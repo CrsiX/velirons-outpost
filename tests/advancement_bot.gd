@@ -3,7 +3,7 @@ extends "res://tests/bot_base.gd"
 ## the town hall (conditions, its price and time, a price in food, cancelling,
 ## a devastated hall pausing it, exclusive locks), each effect (Hall quarters'
 ## home and its resident's death too), both targeting advancements, the
-## save, shared vision in a two-village game and Swift aid's passage between
+## save, Murder holes, the hearth's tier 2, shared vision in a two-village game and Swift aid's passage between
 ## town halls in a three-village one. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/advancement_bot.tscn
 ## Exits 0 when every check passes.
@@ -35,6 +35,8 @@ func _run() -> void:
 	await _test_dialog()
 	await _test_research()
 	_test_effects()
+	await _test_murder_holes()
+	_test_hearth()
 	await _test_targeting()
 	await _test_save()
 	await frames(3)
@@ -150,6 +152,8 @@ func _test_conditions() -> void:
 	check(not deed.call(), "Guild partners: a deed of sales (%s)" % str(r.conditions("guild_partners")))
 	game.stats.count(v, "trade.sold", 10.0)
 	check(deed.call() and r.error("guild_partners").contains("Caravan rights") and r.error("camouflaged_carts").contains("Caravan rights"), "after 10 sales both halves still need Caravan rights (%s)" % r.error("guild_partners"))
+	var died := func() -> bool: return r.conditions("fearless").any(func(c: Array) -> bool: return str(c[0]).contains("villager died") and c[1])
+	check(not died.call(), "Fearless: a deed of a villager dead, none yet (%s)" % str(r.conditions("fearless")))
 	game.waves.wave = 10
 
 
@@ -398,6 +402,71 @@ func _test_hall_quarters() -> void:
 	check(not hall.devastated and pop.cap() == cap0 + 1 and free.size() == 1 and free[0] == hall, "repaired: the room is free again")
 	var again := pop.spawn("gatherer")
 	check(again != null and hall.resident == again, "a new villager moves in")
+	check(r.conditions("fearless").any(func(c: Array) -> bool: return str(c[0]).contains("villager died") and c[1]), "a villager died: Fearless's deed is done (%s)" % str(r.conditions("fearless")))
+
+
+## Murder holes: walls and gates sometimes strike back at melee blows.
+func _test_murder_holes() -> void:
+	var wall: StaticPiece = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall" and not b.devastated)[0]
+	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower")[0]
+	var g := game.waves.spawn_at("goblin", game.map.edge_spawns[0], v, 1)
+	var share := float(Config.ADVANCEMENTS["murder_holes"]["spikes"]["share"])
+	var hits := func(b: Building, category: String, n: int) -> int:
+		var k := 0
+		for i in n:
+			g.hp = g.max_hp
+			wall.hp = wall.max_hp()
+			b.take_damage(0.01, g, category)
+			if g.hp < g.max_hp:
+				k += 1
+		return k
+	check(hits.call(wall, "melee", 200) == 0, "without Murder holes a wall never strikes back")
+	grant("murder_holes")
+	var n: int = hits.call(wall, "melee", 2000)
+	check(n > 50 and n < 160, "Murder holes: about 5 %% of melee blows on a wall strike back (%d of 2000)" % n)
+	g.hp = g.max_hp
+	while is_equal_approx(g.hp, g.max_hp):
+		wall.take_damage(0.01, g, "melee")
+	check(is_equal_approx(g.max_hp - g.hp, g.max_hp * share), "it costs the attacker %.0f %% of its max HP" % (share * 100.0))
+	check(hits.call(wall, "projectile", 400) == 0 and hits.call(wt, "melee", 400) == 0, "never for arrows, never on a wall tower")
+	var kills0 := game.stats.value(v.id, "kill_by.fortifications")
+	while not g.dead:
+		g.hp = minf(g.hp, 0.01)
+		wall.take_damage(0.01, g, "melee")
+	var rat := game.waves.spawn_at("rat", game.map.edge_spawns[0], v, 1)
+	var rider := game.waves.spawn_at("legion_cavalry", game.map.edge_spawns[0], v, 1)
+	var fx: Dictionary = Config.SPIKES_FX
+	check(Building.spikes_radius(rat) < Building.spikes_radius(g) and Building.spikes_radius(g) < Building.spikes_radius(rider)
+		and Building.spikes_radius(rat) >= float(fx["radius"]) * float(fx["min"]) and Building.spikes_radius(rider) <= float(fx["radius"]) * float(fx["max"]),
+		"the stakes fit the enemy: a rat's %.2f < a goblin's %.2f < a rider's %.2f" % [Building.spikes_radius(rat), Building.spikes_radius(g), Building.spikes_radius(rider)])
+	kill(rat)
+	kill(rider)
+	check(g.killer == wall and game.stats.value(v.id, "kill_by.fortifications") == kills0 + 1.0, "a kill counts for the fortifications")
+	await frames(3)
+
+
+## Clean woodcutting or Crop rotation; Fearless.
+func _test_hearth() -> void:
+	var forester: Forester = game.population.civilians.filter(func(c: Civilian) -> bool: return c is Forester)[0]
+	var farm: Farm = v.buildings().filter(func(b: Building) -> bool: return b is Farm)[0]
+	var rate0 := farm.rate()
+	check(forester._extra_wood() == 0, "no extra wood without Clean woodcutting")
+	grant("clean_woodcutting")
+	var extra := 0
+	for i in 2000:
+		extra += forester._extra_wood()
+	check(extra > 1100 and extra < 1300 and r.locked.has("crop_rotation"), "Clean woodcutting: 1 more material on about 60 %% of trips (%d of 2000); Crop rotation locked" % extra)
+	r.done.erase("clean_woodcutting")
+	grant("crop_rotation")
+	check(is_equal_approx(farm.rate(), rate0 + Config.FARM_RATE * 0.2), "Crop rotation: farms +20 %% of the base rate (%.3f -> %.3f)" % [rate0, farm.rate()])
+	r.done.erase("crop_rotation")
+	var farmer: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "farmer")[0]
+	check(is_equal_approx(farmer.flee_radius(), Config.EVADE_RADIUS), "villagers flee at EVADE_RADIUS")
+	grant("fearless")
+	var f := float(Config.ADVANCEMENTS["fearless"]["flee_radius"])
+	check(is_equal_approx(farmer.flee_radius(), Config.EVADE_RADIUS * f) and is_equal_approx(farmer.clear_radius(), float(Config.FLEE["clear_radius"]) * f)
+		and is_equal_approx(game.hero.flee_radius(), Config.EVADE_RADIUS * f), "Fearless: villagers and the hero flee only from enemies this close, and are clear sooner")
+	r.done.erase("fearless")
 
 
 ## Better targeting by unit kind, manual by the tower's switch.

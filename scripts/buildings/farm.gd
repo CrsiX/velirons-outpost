@@ -82,7 +82,7 @@ func has_rats() -> bool:
 
 
 ## Food per second while worked: FARM_RATE, +20 % on meadow (most of its
-## tiles), +10 % next to water, + a relic's bonus.
+## tiles), +10 % next to water, + a relic's bonus (Harvest idol) and Crop rotation's.
 func rate() -> float:
 	if _ground_bonus < 0.0:
 		var meadow := 0
@@ -93,7 +93,7 @@ func rate() -> float:
 			for nb in MapData.neighbors4(t):
 				wet = wet or game.map.is_water(nb)
 		_ground_bonus = (float(Config.ZONES["meadow"].get("farm_bonus", 0.0)) if meadow * 2 > tiles().size() else 0.0) + (Config.FARM_WATER_BONUS if wet else 0.0)
-	return Config.FARM_RATE * (1.0 + _ground_bonus + (village.relic_bonus("food") if village else 0.0))
+	return Config.FARM_RATE * (1.0 + _ground_bonus + (village.relic_bonus("food") + village.adv_bonus("food") if village else 0.0))
 
 
 func take_food() -> int:
@@ -119,7 +119,7 @@ func _work_info(d: Dictionary) -> void:
 	if farmer:
 		lines.append("Worked by a farmer (+%.2f food/s)" % rate())
 		if rate() > Config.FARM_RATE + 0.001:
-			lines.append("Good ground: +%d %% food" % roundi((rate() / Config.FARM_RATE - 1.0) * 100.0))
+			lines.append("Food bonus: +%d %%" % roundi((rate() / Config.FARM_RATE - 1.0) * 100.0))
 		actions.append({"label": "Unassign farmer", "action": func() -> void: game.command("unassign_worker", {"building": nid})})
 	else:
 		lines.append("Idle: assign a farmer to grow food.")

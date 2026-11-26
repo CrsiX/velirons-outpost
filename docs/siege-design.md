@@ -232,6 +232,10 @@ the witch casts at barriers; necromancer, siren, spider mother and snake lurk un
 then go in (docs/enemies-design.md §9); gargoyles fly over; rats and thieves slip; leviathan
 and octopus stay in the water. Raised enemies keep their kind's values.
 
+With the advancement Murder holes a standing wall or gate (never a wall tower) may strike back
+at a melee blow, costing the attacker a share of its max HP (`Building._spikes`;
+docs/advancements-design.md §6). An octopus smashing a wall with an arm is a melee blow too.
+
 ### 5.5 Other buildings
 
 Farms, camps, light stones, barracks, training grounds and watchtowers can be devastated the

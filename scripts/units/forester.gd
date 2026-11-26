@@ -68,7 +68,7 @@ func _tick(delta: float) -> void:
 				village.events.debug("%s cut down %s" % [label(), game.world.tree_label(tree)])
 				game.wrathwoods.on_felled(village)
 			if felled or _timer <= 0.0:
-				carrying = Config.FORESTER_MATERIAL_PER_TRIP
+				carrying = Config.FORESTER_MATERIAL_PER_TRIP + _extra_wood()
 				if felled:
 					tree = Vector2i(-1, -1)
 				sprite.rotation = 0.0
@@ -81,6 +81,13 @@ func _tick(delta: float) -> void:
 				arrive_home()
 				_deliver("home")
 				state = State.IDLE
+
+
+## Clean woodcutting (Config.ADVANCEMENTS "extra_wood"): now and then a trip
+## brings more.
+func _extra_wood() -> int:
+	var e: Dictionary = village.research.effect("extra_wood", {}) if village.research else {}
+	return int(e["amount"]) if not e.is_empty() and randf() < float(e["chance"]) else 0
 
 
 func _camp_ok() -> bool:

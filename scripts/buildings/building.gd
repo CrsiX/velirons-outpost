@@ -303,6 +303,8 @@ func take_damage(amount: float, source: Node = null, category: String = "pure") 
 	var before := hp
 	hp = maxf(hp - amount, 0.0)
 	game.siege.on_damaged(self, source, before - hp)
+	if category == "melee":
+		_spikes(source)
 	queue_redraw()
 	if sprite:
 		for s: Sprite2D in [sprite, Art.flag_of(sprite)]:
@@ -311,6 +313,31 @@ func take_damage(amount: float, source: Node = null, category: String = "pure") 
 				create_tween().tween_property(s, "self_modulate", Color.WHITE, 0.2)
 	if hp <= 0.0:
 		village.construction.on_devastated(self, source)
+
+
+## Murder holes (Config.ADVANCEMENTS "spikes"): a standing wall or gate struck
+## in melee by `source` may cost it a share of its max HP; spikes of wood
+## shoot up under it.
+func _spikes(source: Node) -> void:
+	if not kind in ["wall", "gate"] or not source is Enemy:
+		return
+	var foe := source as Enemy
+	var s: Dictionary = village.research.effect("spikes", {}) if village.research else {}
+	if foe.dead or s.is_empty() or randf() >= float(s["chance"]):
+		return
+	Combat.burst(game, "spikes", foe.position, spikes_radius(foe))
+	foe.take_damage(foe.max_hp * float(s["share"]), self, "pure")
+
+
+## How wide Murder holes' stakes come up under `foe` (Config.SPIKES_FX): by its
+## size on screen, so they fit a rat as well as a rider.
+static func spikes_radius(foe: Enemy) -> float:
+	var fx: Dictionary = Config.SPIKES_FX
+	var f := 1.0
+	if foe.sprite != null and foe.sprite.texture != null:
+		var size := foe.sprite.get_rect().size * foe.sprite.scale.abs()
+		f = clampf(maxf(size.x, size.y) / float(fx["ref_size"]), float(fx["min"]), float(fx["max"]))
+	return float(fx["radius"]) * f
 
 
 ## Devastated or standing again: its look, its solidity, and the siege field.

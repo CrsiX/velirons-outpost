@@ -1024,6 +1024,12 @@ func _research() -> void:
 		d.show_tab(cat)
 		await _frames(6)
 		await shot("research_" + cat)
+	# Some details: Murder holes, Fearless (its deed), an economy pair's half.
+	for pick in [["stronghold", "murder_holes"], ["hearth", "fearless"], ["hearth", "clean_woodcutting"]]:
+		d.show_tab(pick[0])
+		d.select(pick[1])
+		await _frames(6)
+		await shot("research_" + pick[1])
 	d.close()
 	g.select(h)
 	await _frames(6)
@@ -1057,6 +1063,26 @@ func _research() -> void:
 	await _frames(6)
 	await shot("research_tower_targeting")
 	g.deselect()
+	# Murder holes: stakes shooting up under an enemy at a wall.
+	var wall: Building = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall")[0]
+	var out_dir := (Vector2(wall.tile) - Vector2(v.center)).normalized()
+	var side := Vector2(-out_dir.y, out_dir.x)
+	var foes: Array[Enemy] = []
+	for k in [["rat", -1.6], ["orc", 0.0], ["legion_cavalry", 1.8]]:
+		var foe := g.waves.spawn_at(k[0], g.map.edge_spawns[0], v, 1)
+		foe.set_grid_pos(Vector2(wall.tile) + out_dir * 0.9 + side * float(k[1]))
+		foes.append(foe)
+	g.camera.focus((foes[0].position + foes[2].position) * 0.5 + Vector2(120, -30))  # (a little right: the dock covers that side)
+	g.camera.zoom = Vector2(1.6, 1.6)
+	await _frames(2)
+	Engine.time_scale = 0.02  # (slow frames here would end the short effect before the picture)
+	for foe in foes:
+		Combat.local_burst(g, "spikes", foe.position, Building.spikes_radius(foe))
+	await _frames(6)
+	await shot("research_murder_holes_spikes")
+	Engine.time_scale = 1.0
+	for foe in foes:
+		foe.queue_free()
 	# Portrait (a phone): the dialog and the hall's panel.
 	await _size(portrait)
 	g.hud.open_research()

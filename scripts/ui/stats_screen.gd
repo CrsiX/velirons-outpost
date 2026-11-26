@@ -218,7 +218,7 @@ func summary_sections() -> Array[Dictionary]:
 		mil.append(_sub(str(Config.ENEMIES[k].get("plural", Config.ENEMIES[k]["name"] + "s")), "kill." + k, "high"))
 	mil.append(_sub("Raised dead", "kill.raised", "high"))
 	mil.append(_sub("Others", "kill.other", "high"))
-	for by in [["by towers", "tower"], ["by barracks units", "units"], ["by summons", "summons"], ["by the hero", "hero"]]:
+	for by in [["by towers", "tower"], ["by barracks units", "units"], ["by summons", "summons"], ["by the hero", "hero"], ["by fortifications", "fortifications"]]:
 		mil.append(_sub(by[0], "kill_by." + by[1], "high"))
 	mil.append(_row("Ghouls that got up again", "ghoul.rises", "low"))
 	mil.append(_row("Ghouls laid to rest by holy light", "ghoul.laid_to_rest", "high"))

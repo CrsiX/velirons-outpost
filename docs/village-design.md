@@ -356,7 +356,8 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     (Important, with the cause).
   - **Fleeing:** outside the walls, a villager looks several times a second for an enemy within
     `EVADE_RADIUS`. If there is one, they shout, drop or pause the job, run home and rest
-    `EVADE_REST`.
+    `EVADE_REST`. The advancement Fearless shrinks this distance and the "clear" one below
+    (`Civilian.flee_radius`, `clear_radius`; docs/advancements-design.md §6).
   - **Setting off** (`Civilian.head_out`): a path out starts from where the villager stands, not
     from the tile's centre, so a new target never makes it step back first.
   - **Coming back** (`Config.FLEE`, `Civilian._back_to_work`): while running, they periodically
@@ -417,12 +418,15 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     built without a round trip to the village each time.
 - **Farmer:** walks to their farm, takes its stored food (whole units), carries it home and rests;
   fleeing, they still deliver the food they carry. The farm grows food only while it has a farmer
-  and no rats are on it (§7).
+  and no rats are on it (§7). Its rate (`Farm.rate`) adds up good ground, a Harvest idol and
+  Crop rotation.
 - **Forester:** camp → nearest tree within `FORESTER_SEARCH_RADIUS` → chops a session → walks back
   and drops a little material (so material trickles in even while a tree takes long) → rests →
   the same tree again; a tree falls after its total chop time (`TREE_CHOP_TIME`: oaks take longest,
   dead trees and stumps are quick) and its tile becomes meadow. Fleeing, he keeps his load and
-  delivers it at home (`Forester._deliver`).
+  delivers it at home (`Forester._deliver`). Clean woodcutting gives a trip a chance of more
+  material; a Woodcutter's axe chops faster, which fells trees sooner but adds little to the
+  load.
 - **Explorer** (`ExploreJob`, shared with the hero's Explore mode; tunables `Config.EXPLORE`):
   - **Where to go** (`ExploreJob._best_within`): every walkable tile within reach scores the fog it
     would uncover from there per tile walked, with a bonus for keeping the heading

@@ -7,7 +7,8 @@ extends Node2D
 ## wakes up as a wrathwood, a Legion soldier's last breath (release), or
 ## the crown's curse breaking loose (curse: dark tendrils creeping out and a
 ## shadow rising, slower), or dust kicked up (a charging rider's hooves, a
-## mount falling). Fades out on its own.
+## mount falling), or stakes of wood shooting up from the ground (Murder
+## holes). Fades out on its own.
 
 const LIFE := 0.55
 ## Kinds that last longer than LIFE.
@@ -114,6 +115,23 @@ func _draw() -> void:
 			for s in _sparks.slice(0, 10):
 				var p := Vector2(s.x * reach, s.y * reach * 0.5)
 				draw_line(p * 0.82 + Vector2(0, -18), p + Vector2(0, -18), Color(1.0, 0.55, 0.2, fade), 2.5)
+		"spikes":  # Murder holes: sharpened stakes of wood shoot up out of the ground, then sink back
+			var rise := minf(1.0, k * 5.0) * (1.0 - maxf(0.0, k - 0.6) / 0.4)
+			var spread := radius * Iso.HALF_W * 0.6
+			draw_circle(Vector2.ZERO, spread * 0.8, Color(0.22, 0.15, 0.08, 0.5 * fade))
+			var bases: Array[Vector2] = []
+			for i in 7:
+				bases.append(Vector2(_sparks[i * 2].x * spread, _sparks[i * 2].y * spread * 0.5))
+			bases.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)  # (back ones first)
+			for base in bases:
+				var tip := base + Vector2(base.x * 0.25, -60.0 * radius * rise)  # (stakes grow with the radius)
+				var side := Vector2(7.5 * radius, 0.0)
+				var stake := PackedVector2Array([base - side, base + side, tip])
+				draw_colored_polygon(stake, Color(0.62, 0.43, 0.22, fade))
+				draw_colored_polygon(PackedVector2Array([base, base + side, tip]), Color(0.45, 0.3, 0.15, fade))
+				stake.append(base - side)
+				draw_polyline(stake, Color(0.1, 0.07, 0.04, fade), 2.0, true)
+				draw_circle(tip, 2.5 * radius, Color(0.9, 0.8, 0.6, fade))
 		"dust":  # brown-grey puffs low on the ground, drifting out and fading
 			for s in _sparks.slice(0, 8):
 				var p := Vector2(s.x * rx * 0.9, s.y * rx * 0.4 - 6.0 * k)

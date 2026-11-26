@@ -572,6 +572,41 @@ ADV_ICONS = {
   <path d="M18 27 Q30 4 41 21" fill="none" stroke="{INK}" stroke-width="6" stroke-linecap="round"/>
   <path d="M18 27 Q30 4 41 21" fill="none" stroke="{GOLD}" stroke-width="3" stroke-linecap="round"/>
   <path d="M37.5 24 L44.5 18.5 L47.5 30Z" fill="{GOLD}" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>'''),
+    # A wall with sharpened stakes shooting up out of the ground before it.
+    "murder_holes": (f'''
+  <path d="M10 40 L10 14 L16 14 L16 19 L22 19 L22 14 L28 14 L28 19 L34 19 L34 14 L40 14 L40 19 L46 19 L46 14 L54 14 L54 40Z" fill="{STONE_L}" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M10 26 L54 26 M10 33 L54 33 M22 19 L22 26 M38 19 L38 26 M16 26 L16 33 M30 26 L30 33 M46 26 L46 33" stroke="{STONE_D}" stroke-width="1.5"/>
+  <path d="M6 56 L58 56" stroke="#5a4028" stroke-width="5" stroke-linecap="round"/>
+  <path d="M12 56 L16 36 L20 56Z M24 56 L29 30 L34 56Z M38 56 L43 34 L48 56Z" fill="{WOOD_L}" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M16 36 L16 44 M29 30 L29 40 M43 34 L43 43" stroke="{WOOD_D}" stroke-width="1.4"/>'''),
+    # A crimson heart on a round steel shield: the heart doesn't run.
+    "fearless": (f'''
+  <circle cx="32" cy="32" r="23" fill="#8a929c" stroke="{INK}" stroke-width="2.8"/>
+  <circle cx="32" cy="32" r="18.5" fill="#6a727c" stroke="#c9ced6" stroke-width="2"/>
+  <circle cx="32" cy="11.5" r="1.6" fill="#e8ecf0"/>
+  <circle cx="52.5" cy="32" r="1.6" fill="#e8ecf0"/>
+  <circle cx="32" cy="52.5" r="1.6" fill="#e8ecf0"/>
+  <circle cx="11.5" cy="32" r="1.6" fill="#e8ecf0"/>
+  <path d="M32 47 Q15 35 18 24 Q21 15 29 18 Q32 20 32 23.5 Q32 20 35 18 Q43 15 46 24 Q49 35 32 47Z" fill="{CRIMSON}" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M23 24 Q25 20 29 22" fill="none" stroke="#f0a090" stroke-width="2.4" stroke-linecap="round"/>'''),
+    # A cleanly cut log, an axe in it, a green plus: more wood per trip.
+    "clean_woodcutting": (f'''
+  <path d="M10 44 L38 30 L44 42 L16 56Z" fill="{WOOD}" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/>
+  <ellipse cx="41" cy="36" rx="5" ry="7" transform="rotate(-27 41 36)" fill="#e8c98c" stroke="{INK}" stroke-width="2.2"/>
+  <ellipse cx="41" cy="36" rx="2.4" ry="3.6" transform="rotate(-27 41 36)" fill="none" stroke="#a87a44" stroke-width="1.3"/>
+  <path d="M20 40 L14 12" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>
+  <path d="M20 40 L14 12" stroke="{WOOD_L}" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M10 14 Q12 6 22 8 L20 18 Q14 17 10 14Z" fill="#c9ced6" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>''' + _plus(50, 16)),
+    # Three strips of field, green, gold and brown, and an arrow going round.
+    "crop_rotation": (f'''
+  <path d="M8 46 L22 30 L32 30 L20 46Z" fill="#5c8a3a" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M20 46 L32 30 L42 30 L34 46Z" fill="#d8b44a" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M34 46 L42 30 L52 30 L48 46Z" fill="#7a5a38" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M14 42 L26 33 M27 42 L37 33 M41 42 L47 33" stroke="{INK}" stroke-width="1" opacity="0.5"/>
+  <path d="M14 22 Q32 4 50 22" fill="none" stroke="{INK}" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M14 22 Q32 4 50 22" fill="none" stroke="{GOLD}" stroke-width="3" stroke-linecap="round"/>
+  <path d="M44 22 L53 26 L52 16Z" fill="{GOLD}" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M8 52 L56 52" stroke="#5a4028" stroke-width="3" stroke-linecap="round"/>'''),
     "guild_partners": (f'''
   <circle cx="26" cy="30" r="12" fill="{GOLD}" stroke="{INK}" stroke-width="2.6"/>
   <circle cx="26" cy="30" r="7.5" fill="none" stroke="#8a5a26" stroke-width="1.8"/>

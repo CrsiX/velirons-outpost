@@ -1463,7 +1463,8 @@ const EXPLORER_BLOCKED_RADIUS := 4.0
 ## must hold): "wave" (reached), "needs" [advancements; naming both halves of an
 ## exclusive pair needs either of them], "earned_gold" (gold
 ## earned this game, the statistics' earn.gold), "deed" {"stat": a statistics
-## key of this game, "count", "text"}, "coop" (only with several villages);
+## key of this game (a key ending in ".*": the sum of every key under it, e.g.
+## "lost.*" for villagers died of any cause), "count", "text"}, "coop" (only with several villages);
 ## "excludes": the other half of an exclusive pair (researching one locks the
 ## other for good). Effects (Village.adv_bonus sums them over what was researched):
 ##   max_piece_level  walls, gates, wall towers and watchtowers go to this level
@@ -1496,9 +1497,25 @@ const EXPLORER_BLOCKED_RADIUS := 4.0
 ##                    open halls (Village.hall_open, Hero._walk_home); a hall is
 ##                    open at this level or higher, not devastated, in a standing
 ##                    village that researched it, and only while her own village's is
+##   spikes           {"chance", "share"}: a melee blow (category melee) on a standing
+##                    wall or gate (not a wall tower) has this chance to cost its
+##                    attacker this share of its max HP (pure; Building._spikes). A
+##                    kill counts for the village under kill_by.fortifications
+##   extra_wood       {"chance", "amount"}: each forester trip has this chance to
+##                    carry this much more building material
+##   food             farms yield this share more (adds to the ground's bonus and
+##                    a Harvest idol: Farm.rate)
+##   flee_radius      everyone who flees (Civilian.flee_radius, clear_radius) runs from
+##                    enemies only this close (EVADE_RADIUS x this) and is clear at
+##                    FLEE.clear_radius x this; planning around camps keeps EVADE_RADIUS
 ## An advancement with a "caravans", "tax" or "camouflage" effect is the market's: offered only
 ## where a marketplace can be built (Research.offered).
 const ADVANCEMENT_TIERS := {1: 2, 2: 3}
+## Murder holes' stakes (Building.spikes_radius): "radius" (tiles) for an enemy
+## the size of "ref_size" (world px, the larger of its sprite's width and height:
+## an orc's), scaled by size within "min".."max", so a rat gets small stakes and a
+## mounted knight or a wrathwood big ones.
+const SPIKES_FX := {"radius": 0.8, "ref_size": 57.5, "min": 0.6, "max": 2.2}
 ## The categories, in the research dialog's tab order: only a grouping, never a
 ## rule (docs/advancements-design.md §8). Each has an emblem (advancement_category_icon)
 ## and tints its advancements' badges (tools/art/icons.py, ADV_CATEGORY_TINTS).
@@ -1530,10 +1547,13 @@ const ADVANCEMENTS := {
 		"desc": "Melee units and the hero's sword: a 10 % chance of a critical hit for double damage."},
 	"fortifications_5": {"name": "Fortifications V", "tier": 2, "category": "stronghold", "cost": {"gold": 250, "materials": 50}, "time": 90.0, "wave": 20, "needs": ["fortifications_4"], "max_piece_level": 5,
 		"desc": "Walls, gates, wall towers and watchtowers can be upgraded to level 5."},
-	"more_damage": {"name": "More damage", "tier": 2, "category": "arms", "cost": {"gold": 280}, "time": 100.0, "needs": ["faster_attacks"], "damage": 0.1,
+	"more_damage": {"name": "More damage", "tier": 2, "category": "arms", "cost": {"gold": 280}, "time": 100.0, "needs": ["faster_attacks", "vital_points"], "damage": 0.1,
 		"desc": "Every unit deals 10 % more damage."},
 	"drill_2": {"name": "Drill II", "tier": 2, "category": "arms", "cost": {"gold": 240}, "time": 90.0, "wave": 14, "needs": ["drill_1"], "drill": 0.15,
 		"desc": "Level-ups cost another 15 % less (30 % with Drill I)."},
+	"murder_holes": {"name": "Murder holes", "tier": 2, "category": "stronghold", "cost": {"gold": 250, "materials": 50}, "time": 90.0, "needs": ["raised_platforms"],
+		"spikes": {"chance": 0.05, "share": 0.05},
+		"desc": "Walls and gates strike back: a 5 % chance that an enemy's melee blow costs it 5 % of its max HP."},
 	"master_builders": {"name": "Master builders", "tier": 2, "category": "stronghold", "cost": {"gold": 220, "materials": 40}, "time": 75.0, "excludes": "cheaper_repairs", "build_speed": 0.25,
 		"desc": "Builders and the hero build 25 % faster."},
 	"cheaper_repairs": {"name": "Cheaper repairs", "tier": 2, "category": "stronghold", "cost": {"gold": 220, "materials": 40}, "time": 75.0, "excludes": "master_builders", "repair_cost": 0.25,
@@ -1544,6 +1564,14 @@ const ADVANCEMENTS := {
 		"desc": "Recruiting military units costs 20 % less gold."},
 	"hall_quarters": {"name": "Hall quarters", "tier": 2, "category": "hearth", "cost": {"gold": 150, "food": 300}, "time": 90.0, "needs": ["thick_skinned"], "hall_home": true,
 		"desc": "One villager can live in the town hall (huts are filled first). Devastated, the hall kills its resident."},
+	"fearless": {"name": "Fearless", "tier": 2, "category": "hearth", "cost": {"gold": 200}, "time": 90.0, "needs": ["thick_skinned"], "flee_radius": 0.3,
+		"deed": {"stat": "lost.*", "count": 1, "text": "villager died"},
+		"desc": "Villagers (and the hero while she builds, explores or gathers) flee only from enemies right next to them, and go back to work sooner."},
+	"clean_woodcutting": {"name": "Clean woodcutting", "tier": 2, "category": "hearth", "cost": {"gold": 220, "materials": 50}, "time": 75.0, "needs": ["quick_feet"], "excludes": "crop_rotation",
+		"extra_wood": {"chance": 0.6, "amount": 1},
+		"desc": "Each forester trip has a 60 % chance to bring 1 more building material."},
+	"crop_rotation": {"name": "Crop rotation", "tier": 2, "category": "hearth", "cost": {"gold": 220, "food": 50}, "time": 75.0, "needs": ["quick_feet"], "excludes": "clean_woodcutting", "food": 0.2,
+		"desc": "Farms yield 20 % more food (adds to good ground and a Harvest idol)."},
 	"caravan_rights": {"name": "Caravan rights", "tier": 1, "category": "frontier", "cost": {"gold": 120}, "time": 60.0, "caravans": 1,
 		"desc": "Your marketplace may have one more trade caravan on the road."},
 	"guild_partners": {"name": "Guild partners", "tier": 2, "category": "frontier", "cost": {"gold": 200}, "time": 75.0, "needs": ["caravan_rights"], "excludes": "camouflaged_carts", "tax": 0.25,

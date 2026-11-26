@@ -175,7 +175,9 @@ Rules worth knowing:
   earned; later perhaps half the map explored, a volcano found; docs/advancements-design.md).
   They read this game's counters only (`Research.conditions`), so the statistics gain the
   counters deeds need, kept within one game like the rest: `kill_by.melee` (kills by melee
-  units and the hero), alongside `earn.gold` and the per-killer counts.
+  units and the hero), alongside `earn.gold` and the per-killer counts. A deed may read the sum
+  of a group of counters (`"lost.*"`: villagers died of any cause; `Stats.value`). Kills by
+  the walls themselves (Murder holes) count as `kill_by.fortifications`.
 - Exporting a game's statistics (CSV) for players who like spreadsheets.
 
 ## 9. Decisions

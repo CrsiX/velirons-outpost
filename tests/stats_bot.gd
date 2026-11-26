@@ -155,6 +155,8 @@ func _single() -> void:
 	hut.destroy("goblin 99")
 	await frames(2)
 	check(st.value(0, "huts_burned") == 1.0 and st.value(0, "lost.hut") == 1.0, "a burned hut and its villager, lost to the fire")
+	check(st.value(0, "lost.*") >= 1.0 and st.value(0, "lost.*") == st.value(0, "lost.hut") + st.value(0, "lost.enemies") + st.value(0, "lost.starved") + st.value(0, "lost.hall") + st.value(0, "lost.other"),
+		"\"lost.*\" sums the villagers lost to every cause")
 	check(st.closest_call(0) == [huts0 - 1, game.waves.wave], "Closest call: the fewest intact huts so far, and in which wave")
 	var th := game.waves.debug_spawn("thief", v)
 	var stolen := game.thief_steals(th)

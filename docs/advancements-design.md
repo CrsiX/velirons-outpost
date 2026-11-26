@@ -188,6 +188,31 @@ conditions are `Config` values (`ADVANCEMENTS`), agreed when built.
   halls at that level. If a hall closes while she walks to its door, she plans again. Nothing
   new on the map: she goes in at one door and comes out of the other, and the log says so.
 
+- **Murder holes** (needs Raised platforms): walls and gates now and then strike back at an
+  enemy hitting them in melee, costing it a share of its own max HP. Only walls and gates, the
+  pieces enemies stand at and hack; wall towers already shoot. Only melee blows (damage category
+  `melee`, an octopus's arm too): an archer or a caster stands off and is out of reach. A share
+  of the attacker's max HP rather than a number, so it keeps pace with the waves and difficulty
+  on its own, and the big ones lose the most; the chance stays small so it is a bonus, not a
+  defence plan. What the player sees is stakes of wood shooting out of the ground under the
+  attacker (the same for every material), as big as the attacker so they fit a rat and a
+  rider alike (`Config.SPIKES_FX`); no log line. A kill pays its gold and counts under
+  the statistics' *by fortifications*, a source meant to hold any later kills by the walls
+  themselves.
+- **Clean woodcutting *or* Crop rotation** (both need Quick feet): the village's economy leans
+  towards wood or towards food, a contradiction of focus like the other pairs. Clean
+  woodcutting gives a forester's trip a chance of one more building material; the
+  Woodcutter's axe relic chops faster, which mostly fells trees sooner, so this is the one that
+  raises the yield. Crop rotation makes farms yield a share more, adding to good ground and
+  the Harvest idol. The two are tuned to about the same gain.
+- **Fearless** (needs Thick-skinned): everyone who flees from enemies (villagers, explorers,
+  the hero in Build, Explore or Gather) runs only from an enemy right next to them, and is
+  clear sooner, both distances shrunk by one share. Planning around danger (explorers and the
+  hero choosing a route away from camps, the build queue skipping sites near enemies) keeps its
+  distances: it is about not panicking, not about walking into camps. A deed: a villager has
+  died this game, of any cause (the statistics' `lost.*`); a retirement doesn't count. The
+  village has seen death and stops running from it.
+
 The market's three (Caravan rights and this pair) are there exactly where a marketplace can be built (`Game.market_enabled`):
 always in free play and co-op, in a scenario only if it allows a marketplace. Elsewhere they
 are left out of the list, not shown locked.
@@ -239,9 +264,10 @@ Every advancement belongs to one of four **categories**, by what it improves:
 
 - **Arms**: the army in a fight (targeting, attack speed, damage, crits, Drill, recruiting and
   specialising costs).
-- **Stronghold**: walls, towers, building and repairs (Fortifications, Raised platforms, Master
-  builders / Cheaper repairs).
-- **Hearth**: villagers, food, materials, population (Quick feet, Thick-skinned, Hall quarters).
+- **Stronghold**: walls, towers, building and repairs (Fortifications, Raised platforms, Murder
+  holes, Master builders / Cheaper repairs).
+- **Hearth**: villagers, food, materials, population (Quick feet, Thick-skinned, Hall quarters,
+  Fearless, Clean woodcutting / Crop rotation).
 - **Frontier**: everything outside the walls: trade and caravans, loot, vision and exploring
   (Caravan rights, Guild partners / Camouflaged carts, Skilled looting, Shared vision, Swift aid).
 
@@ -280,8 +306,8 @@ yet and stand alone in their trees), so the tree can always be drawn. A need als
 its category, one tree per tab:
 
 - A `needs` runs from tier 1 to tier 2 only, never within a tier.
-- Both halves of a pair have the same `needs` (Guild partners needs Caravan rights, like One
-  more caravan).
+- Both halves of a pair have the same `needs` (Guild partners needs Caravan rights, like
+  Camouflaged carts).
 - A `needs` names both halves of a pair or neither, never one half alone.
 - **Every advancement has an edge** (it needs something, is needed, or is half of a pair).
 - An advancement hidden by a filter (market, co-op) is linked only to others hidden by the same

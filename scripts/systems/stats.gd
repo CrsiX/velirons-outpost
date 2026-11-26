@@ -124,10 +124,20 @@ func set_min(v: Village, key: String, value: float) -> void:
 
 
 ## Counter `key` of village `vid` (0 if never counted).
+## Counter `key` of village `vid`; a key ending in ".*" ("lost.*") is the sum
+## of every counter under it.
 func value(vid: int, key: String) -> float:
 	if vid < 0 or vid >= villages.size():
 		return 0.0
-	return float(villages[vid]["c"].get(key, 0.0))
+	var c: Dictionary = villages[vid]["c"]
+	if not key.ends_with(".*"):
+		return float(c.get(key, 0.0))
+	var prefix := key.left(-1)
+	var sum := 0.0
+	for k: String in c:
+		if k.begins_with(prefix):
+			sum += float(c[k])
+	return sum
 
 
 func has_value(vid: int, key: String) -> bool:
@@ -169,6 +179,8 @@ func on_kill(e: Enemy) -> void:
 		by = "summons"
 	elif k is Hero:
 		by = "hero"
+	elif k is Building:
+		by = "fortifications"  # (Murder holes)
 	count(v, "kills")
 	count(v, "kill." + kill_group(e))
 	count(v, "kill_by." + by)

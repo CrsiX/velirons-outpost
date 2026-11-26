@@ -91,7 +91,7 @@ func _process(delta: float) -> void:
 		_flee_check -= delta
 		if _flee_check <= 0.0:
 			_flee_check = Config.FLEE["check_every"]
-			if not _enemy_within(Config.FLEE["clear_radius"]):
+			if not _enemy_within(clear_radius()):
 				_back_to_work()
 				return
 			if _fleeing_away and enemy_nearby():
@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 		if step_path(delta):
 			if _fleeing_away:
 				# Got away: work again if the coast is clear, else on (or home).
-				if _enemy_within(Config.FLEE["clear_radius"]):
+				if _enemy_within(clear_radius()):
 					_flee_away_or_home()
 				else:
 					_back_to_work()
@@ -113,7 +113,22 @@ func _process(delta: float) -> void:
 
 
 func enemy_nearby() -> bool:
-	return _enemy_within(Config.EVADE_RADIUS)
+	return _enemy_within(flee_radius())
+
+
+## How close an enemy comes before she runs: EVADE_RADIUS, less with Fearless
+## (Config.ADVANCEMENTS "flee_radius").
+func flee_radius() -> float:
+	return Config.EVADE_RADIUS * _fear()
+
+
+## How far the nearest enemy must be before she goes back to work (FLEE.clear_radius, less with Fearless).
+func clear_radius() -> float:
+	return float(Config.FLEE["clear_radius"]) * _fear()
+
+
+func _fear() -> float:
+	return float(village.research.effect("flee_radius", 1.0)) if village != null and village.research != null else 1.0
 
 
 func _enemy_within(r: float) -> bool:
@@ -158,7 +173,7 @@ func flees_away() -> bool:
 
 ## A tile about FLEE.away_distance away, on explored land the village can
 ## reach, in a direction that doesn't lead towards the enemies near it, as
-## far from the nearest of them as can be (at least FLEE.clear_radius); or
+## far from the nearest of them as can be (at least clear_radius()); or
 ## (-1, -1).
 func _away_tile() -> Vector2i:
 	var foes: Array[Vector2] = []
@@ -172,7 +187,7 @@ func _away_tile() -> Vector2i:
 	var towards := sum.normalized()
 	var pathing := game.world.pathing
 	var best := Vector2i(-1, -1)
-	var best_d: float = Config.FLEE["clear_radius"]
+	var best_d := clear_radius()
 	for i in 16:
 		var dir := Vector2.from_angle(TAU * i / 16.0)
 		if dir.dot(towards) > 0.1:
