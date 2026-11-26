@@ -3014,7 +3014,7 @@ func _build_armoury_dialog() -> void:
 func open_armoury(slot: String) -> void:
 	_armoury_slot = slot
 	_armoury_shown = ""
-	_root.move_child(_armoury_panel, -1)  # (over the log and the panels)
+	move_to_top(_armoury_panel)
 	_armoury_panel.visible = true
 	_refresh_armoury()
 	_fit_dialog(_armoury_panel)
@@ -3120,9 +3120,12 @@ func open_research() -> void:
 	research_dialog.open()
 
 
-## Puts `c` over the log and the panels.
+## Puts `c` over the log, the panels and the other dialogs, but under the
+## settings (the pause menu), which stay above every other menu.
 func move_to_top(c: Control) -> void:
 	_root.move_child(c, -1)
+	if is_instance_valid(_settings):
+		_root.move_child(c, _settings.get_index())
 
 
 ## Asks before something final (the confirmation dialog; see _ask).

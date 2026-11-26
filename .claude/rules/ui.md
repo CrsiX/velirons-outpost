@@ -23,6 +23,7 @@ Design reasoning: `docs/ui-design.md`, `docs/tutorial-design.md`, `docs/statisti
 - **Portrait and landscape** switch automatically; the UI keeps the same physical size. In portrait the dock becomes a bottom sheet. HUD code mixing screen positions with its own uses `Hud.to_ui`; on phones the HUD keeps clear of cutouts (`Layout.insets`) while the map fills the screen (`Layout.inset` / `Layout.bleed`).
 - **Touch vs mouse.** A mouse hovers a placement preview and a click builds; a finger shows the preview with Build / Cancel under it. Never pan or drag by `relative` (see gdscript-gotchas). Check/cross use icons, not characters (mobile browsers lack them).
 - **Picking** is by the art's pixels, front-most first, tap again for what is behind (`Config.PICK`, `docs/ui-design.md` §7).
+- **The pause menu (settings) is above every other menu.** A dialog that raises itself when it opens goes through `Hud.move_to_top`, which keeps it under the settings; only what the settings open themselves, or a confirmation asked from them, goes over them.
 - **Costs and popups** follow resources while open (`Hud._refresh_dialogs`). Costs show with icons.
 - **The library is built from Config** (every kind has an entry; library_bot checks). New kinds and categories need entries.
 - **Statistics** count on the host through hooks and the Economy signals; nothing counts before `Stats.start`, after game over, or in the backdrop. Co-op clients ask the host.
