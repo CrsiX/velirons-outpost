@@ -203,6 +203,10 @@ she can do and what is most valuable first:
   (`base()`), including rats on its farms. She heals idling in its centre and keeps earning XP.
 - The village she helps can't give her orders, so help can't be turned into a hijack.
 - **Downed** there, she revives in her own village after the wave and walks back.
+- **Swift aid** (an advancement, docs/advancements-design.md §6): on her way to a post she may
+  walk into an open town hall and come straight out of the one in the post's village, when that
+  is shorter than walking (`Hero._passage_way`). Only her way to a post, never her other modes'
+  trips.
 
 ## 5. Healing
 

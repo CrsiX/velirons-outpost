@@ -173,6 +173,20 @@ conditions are `Config` values (`ADVANCEMENTS`), agreed when built.
   an item, to the guild or to a player; buying doesn't count), so they come to a village that
   trades. Guild partners needs Caravan rights too: both halves of a pair need the same
   (§8.2).
+- **Swift aid** (co-op, needs Shared vision; costs food as well as gold). Between villages the
+  hero walks into one town hall and out of another at once. In co-op she mostly travels between
+  villages to help, and the walk across the map is what makes help come too late; this
+  shortens that walk without making her faster anywhere else. A hall is open while its village
+  stands and has researched it, and the hall is at the advancement's level or higher and not
+  devastated (`Village.hall_open`). Every open hall connects to every other: there are no
+  links between pairs to keep track of. She may use them only while her own village's hall is
+  open, so the research is what opens the way to her, and two allies' halls are no use to a
+  hero whose village didn't pay for it. Only her trips to a post use it (to the village she
+  supports, and home when she leaves Support), and only when walking to one open hall's door
+  and on from the other's is shorter than walking; one passage per trip (`Hero._passage_way`).
+  The passage is instant, with no cooldown or charge: the price is the research and two
+  halls at that level. If a hall closes while she walks to its door, she plans again. Nothing
+  new on the map: she goes in at one door and comes out of the other, and the log says so.
 
 The market's three (Caravan rights and this pair) are there exactly where a marketplace can be built (`Game.market_enabled`):
 always in free play and co-op, in a scenario only if it allows a marketplace. Elsewhere they
@@ -229,7 +243,7 @@ Every advancement belongs to one of four **categories**, by what it improves:
   builders / Cheaper repairs).
 - **Hearth**: villagers, food, materials, population (Quick feet, Thick-skinned, Hall quarters).
 - **Frontier**: everything outside the walls: trade and caravans, loot, vision and exploring
-  (Caravan rights, Guild partners / Camouflaged carts, Skilled looting, Shared vision).
+  (Caravan rights, Guild partners / Camouflaged carts, Skilled looting, Shared vision, Swift aid).
 
 - **Only a grouping.** A category changes nothing in play: no queue per category, no gating
   between categories, no building of its own. The one research queue of §2 stays.
@@ -261,7 +275,7 @@ columns, in `Config` order. The edges come in these shapes:
   be had). Every other `needs` means all of them.
 
 Rules, checked by advancement_bot (all but the edge rule, which waits for the reorganisation:
-Quick feet, Raised platforms, Eye for vital points, Skilled looting and Shared vision have none
+Quick feet, Raised platforms, Eye for vital points and Skilled looting have none
 yet and stand alone in their trees), so the tree can always be drawn. A need also stays within
 its category, one tree per tab:
 
@@ -269,8 +283,7 @@ its category, one tree per tab:
 - Both halves of a pair have the same `needs` (Guild partners needs Caravan rights, like One
   more caravan).
 - A `needs` names both halves of a pair or neither, never one half alone.
-- **Every advancement has an edge** (it needs something, is needed, or is half of a pair). No
-  exceptions: Shared vision gets a co-op partner.
+- **Every advancement has an edge** (it needs something, is needed, or is half of a pair).
 - An advancement hidden by a filter (market, co-op) is linked only to others hidden by the same
   filter, so no shown node loses an edge or needs something never offered.
 

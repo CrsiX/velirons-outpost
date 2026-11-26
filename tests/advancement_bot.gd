@@ -3,7 +3,8 @@ extends "res://tests/bot_base.gd"
 ## the town hall (conditions, its price and time, a price in food, cancelling,
 ## a devastated hall pausing it, exclusive locks), each effect (Hall quarters'
 ## home and its resident's death too), both targeting advancements, the
-## save, and shared vision in a two-village game. Run with:
+## save, shared vision in a two-village game and Swift aid's passage between
+## town halls in a three-village one. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/advancement_bot.tscn
 ## Exits 0 when every check passes.
 
@@ -38,6 +39,7 @@ func _run() -> void:
 	await _test_save()
 	await frames(3)
 	await _test_shared_vision()
+	await _test_swift_aid()
 	Engine.time_scale = 1.0
 	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
 	for f in failures:
@@ -121,7 +123,8 @@ func _test_tree_rules() -> void:
 
 func _test_conditions() -> void:
 	var hall := v.town_hall()
-	check(r.enabled() and r.offered().size() == Config.ADVANCEMENTS.size() - 1, "a free game offers every advancement but the co-op one (shared vision)")
+	var coop := Config.ADVANCEMENTS.keys().filter(func(id: String) -> bool: return Config.ADVANCEMENTS[id].get("coop", false))
+	check(r.enabled() and r.offered().size() == Config.ADVANCEMENTS.size() - coop.size() and not r.offered().has("swift_aid"), "a free game offers every advancement but the co-op ones (%s)" % ", ".join(coop))
 	check(r.error("quick_feet").contains("Town hall level 2"), "at hall level 1: nothing (%s)" % r.error("quick_feet"))
 	hall.level = 2
 	hall.refresh()
@@ -488,5 +491,71 @@ func _test_shared_vision() -> void:
 	var t: Vector2i = b.center
 	check(game.fog.is_watched_by(a.id, t) and game.fog.is_explored_by(a.id, t), "village 1 watches village 2's centre now")
 	check(not game.fog.is_watched_by(b.id, a.center), "one way: village 2 doesn't see village 1's")
+	game.queue_free()
+	await frames(3)
+
+
+## Swift aid: open halls (Village.hall_open) and the hero's passage between them.
+func _test_swift_aid() -> void:
+	game = load("res://scenes/main.tscn").instantiate()
+	game.map_seed = 12
+	game.test_villages = 3
+	game.disable_fog = true
+	add_child(game)
+	await frames(5)
+	game.waves.countdown = 99999.0
+	game.waves.hold = true
+	await clear_enemies()
+	var a := game.villages[0]
+	var b := game.villages[1]
+	var c := game.villages[2]
+	var vision_met := func() -> bool:
+		return a.research.conditions("swift_aid").any(func(cond: Array) -> bool: return "Shared vision" in str(cond[0]) and cond[1])
+	check(a.research.offered().has("swift_aid") and not vision_met.call(), "with three villages Swift aid is offered; it needs Shared vision first")
+	for vil in [a, b, c]:
+		vil.research.current = "shared_vision"
+		vil.research._finish()
+	check(vision_met.call(), "Shared vision researched: that condition is met")
+	var level := int(Config.ADVANCEMENTS["swift_aid"]["hall_passage"])
+	for vil in [a, b, c]:
+		vil.town_hall().level = level
+	check(not a.hall_open(), "a hall isn't open without the research")
+	for vil in [a, b, c]:
+		vil.research.current = "swift_aid"
+		vil.research._finish()
+	check(a.hall_open() and b.hall_open() and c.hall_open(), "researched, at its level: every hall is open")
+	var ha := a.town_hall()
+	ha.level = level - 1
+	check(not a.hall_open(), "below its level a hall is closed")
+	ha.level = level
+	ha.devastated = true
+	check(not a.hall_open(), "a devastated hall is closed")
+	ha.devastated = false
+
+	# Support: she walks to her own hall's door and comes out of the other's at once.
+	var hero := a.hero
+	var jump := {"max": 0.0, "last": hero.grid_pos}
+	check(game.command("hero_mode", {"mode": Hero.Mode.SUPPORT})["ok"], "(Support mode)")
+	hero.set_support_target(b)
+	var there := await wait_until(func() -> bool:
+		jump["max"] = maxf(jump["max"], hero.grid_pos.distance_to(jump["last"]))
+		jump["last"] = hero.grid_pos
+		return hero.at_home and hero.grid_pos.distance_to(Vector2(b.center)) < 0.3, 120.0)
+	var logged := a.events.entries.any(func(e: Dictionary) -> bool: return "takes the passage" in str(e["text"]))
+	check(there and jump["max"] > 5.0 and logged, "she reaches %s through the halls (one step of %.1f tiles, logged)" % [b.village_name, jump["max"]])
+
+	# The network: from b on to c, through b's hall and c's, only while her own village's hall is open.
+	hero.set_support_target(c)
+	ha.level = level - 1
+	hero._walk_home()
+	check(hero._passage.is_empty(), "her own village's hall closed: no passage, even between two open halls")
+	ha.level = level
+	hero._walk_home()
+	check(hero._passage.size() == 2 and hero._passage[1] == c.town_hall(), "her own hall open: a passage to %s's hall" % c.village_name)
+	hero._returning = true
+	c.town_hall().devastated = true
+	await frames(3)
+	check(hero._passage.is_empty(), "a hall closing on her way to the door: she plans again and walks")
+	c.town_hall().devastated = false
 	game.queue_free()
 	await frames(3)

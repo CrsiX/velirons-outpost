@@ -446,6 +446,14 @@ def _camouflage_net():
   <path d="M20 21 Q16 16 12 15 M40 20 Q45 14 50 14" fill="none" stroke="#6a4a2a" stroke-width="2" stroke-linecap="round"/>''' + leaves
 
 
+def _small_hall(x, y):
+    """A small town hall (stone body, red gable roof, open door), its top-left at (x, y)."""
+    return f'''
+  <path d="M{x + 2} {y + 8} L{x + 2} {y + 20} L{x + 16} {y + 20} L{x + 16} {y + 8}Z" fill="{STONE_L}" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M{x} {y + 9} L{x + 9} {y} L{x + 18} {y + 9}Z" fill="{CRIMSON}" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M{x + 6.5} {y + 20} L{x + 6.5} {y + 14} Q{x + 9} {y + 11} {x + 11.5} {y + 14} L{x + 11.5} {y + 20}Z" fill="#ffd27a" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>'''
+
+
 def _plus(x, y):
     return f'''
   <path d="M{x - 6} {y} L{x + 6} {y} M{x} {y - 6} L{x} {y + 6}" stroke="{INK}" stroke-width="5.5" stroke-linecap="round"/>
@@ -559,6 +567,11 @@ ADV_ICONS = {
   <path d="M30 10 L46 10 Q49 10 49 13 L49 20 L30 20 Q33 15 30 10Z" fill="#efe3c8" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>
   <circle cx="44" cy="20" r="3.5" fill="#c83a30" stroke="{INK}" stroke-width="1.5"/>''' + _cart(0, 4) + _plus(48, 40)),
     "camouflaged_carts": (_cart(0, 6) + _camouflage_net()),
+    # Two small halls joined by an arc: the hero's passage from one to the other.
+    "swift_aid": (_small_hall(9, 31) + _small_hall(37, 31) + f'''
+  <path d="M18 27 Q30 4 41 21" fill="none" stroke="{INK}" stroke-width="6" stroke-linecap="round"/>
+  <path d="M18 27 Q30 4 41 21" fill="none" stroke="{GOLD}" stroke-width="3" stroke-linecap="round"/>
+  <path d="M37.5 24 L44.5 18.5 L47.5 30Z" fill="{GOLD}" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>'''),
     "guild_partners": (f'''
   <circle cx="26" cy="30" r="12" fill="{GOLD}" stroke="{INK}" stroke-width="2.6"/>
   <circle cx="26" cy="30" r="7.5" fill="none" stroke="#8a5a26" stroke-width="1.8"/>

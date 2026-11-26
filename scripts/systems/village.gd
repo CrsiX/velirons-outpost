@@ -178,6 +178,17 @@ func caravans_noticed_by(kind: String) -> bool:
 	return only == null or (only as Array).has(kind)
 
 
+## Is its town hall open for Swift aid's passages: researched ("hall_passage",
+## the level from which it opens), at that level or higher, working, in a
+## standing village (docs/advancements-design.md, Hero._walk_home).
+func hall_open() -> bool:
+	var from: Variant = research.effect("hall_passage", null) if research else null
+	if from == null or not is_standing():
+		return false
+	var h := town_hall()
+	return h != null and h.level >= int(from) and h.working()
+
+
 ## Its critical hits ({"chance", "factor"}; empty: none): Eye for vital points.
 func crit() -> Dictionary:
 	return research.effect("crit", {}) if research else {}

@@ -15,6 +15,8 @@ extends Civilian
 ##             it as in Defend mode: its gates, its centre. She keeps her XP,
 ##             heals idling in its centre, and when downed revives at home and
 ##             walks back. The village she helps can't give her orders.
+##             Under Swift aid she may go through two open town halls
+##             (_passage_way).
 ## Whenever she idles in the village centre (any mode) she slowly gets her HP
 ## back: Config.HERO "rest_regen" per second after "rest_delay" seconds; inside
 ## the town hall (Rest) faster (hall_regen).
@@ -171,6 +173,9 @@ var _hall_checked := false
 ## Her fast healing in there is under way (for the log: _note_hall_heal).
 var _hall_healing := false
 var barred := Rect2i()
+## Swift aid: [the open hall she walks into, the one she comes out of] on her
+## way to a post (_walk_home), or empty.
+var _passage: Array[TownHall] = []
 
 
 func find_way(from: Vector2i, to: Vector2i) -> PackedVector2Array:
@@ -268,6 +273,7 @@ func _stop_evading() -> void:
 
 ## Lets go of whatever she was doing: her mode's job, training, a fight.
 func _drop_work() -> void:
+	_passage.clear()
 	if jobs.has(mode):
 		jobs[mode].release()
 		jobs[mode].state = 0
@@ -559,16 +565,23 @@ func _return_home(delta: float) -> void:
 		if not _returning:
 			_returning = true
 			_walk_home()
+		elif not _passage.is_empty() and not _passage_open():
+			_walk_home()  # a hall closed on her way to its door: plan again
 		if step_path(delta):
 			if grid_pos.distance_to(Vector2(home())) < 0.1:
 				_returning = false
 				arrive_home()
+			elif not _passage.is_empty() and grid_pos.distance_to(_passage[0].door_spot()) < 0.1:
+				_pass_through()
 			else:
 				_walk_home()  # that path ended elsewhere: plan again
 
 
-## A walkable path from here to the village centre; straight across if none.
+## A walkable path from here to her post; straight across if none. Between
+## villages under Swift aid it may lead to an open hall's door instead
+## (_passage_way).
 func _walk_home() -> void:
+	_passage.clear()
 	var to := home()
 	var centre := Vector2(to)
 	var p := find_way(current_tile(), to)
@@ -583,7 +596,68 @@ func _walk_home() -> void:
 	if p.is_empty():
 		p = PackedVector2Array([grid_pos, centre])
 	p[p.size() - 1] = centre
-	follow(p)
+	var via := _passage_way(p, to)
+	follow(via if not via.is_empty() else p)
+
+
+# --- Swift aid (docs/advancements-design.md) ----------------------------------------------------
+
+## The way to her post through two open halls (Village.hall_open), when it is
+## shorter than `direct`: to an open hall's door, and on from the door of her
+## post's village's hall. Only while her own village's hall is open too; one
+## passage per trip. Sets _passage; empty when walking is as short.
+func _passage_way(direct: PackedVector2Array, to: Vector2i) -> PackedVector2Array:
+	var dest := base()
+	if game == null or not village.hall_open() or not dest.hall_open():
+		return PackedVector2Array()
+	var exit := dest.town_hall()
+	var tail := find_way(Vector2i(exit.door_front().round()), to)
+	if tail.is_empty():
+		return PackedVector2Array()
+	var rest := Hero.path_length(tail) + exit.door_spot().distance_to(exit.door_front())
+	var best := Hero.path_length(direct)
+	var way := PackedVector2Array()
+	for v in game.villages:
+		if v == dest or not v.hall_open():
+			continue
+		var h := v.town_hall()
+		var head := find_way(current_tile(), Vector2i(h.door_front().round()))
+		if head.is_empty():
+			continue
+		head.insert(0, grid_pos)
+		head[head.size() - 1] = h.door_front()
+		head.append(h.door_spot())
+		var length := Hero.path_length(head) + rest
+		if length < best:
+			best = length
+			way = head
+			_passage.assign([h, exit])
+	return way
+
+
+## Both halls of her passage are still open.
+func _passage_open() -> bool:
+	for h in _passage:
+		if not is_instance_valid(h) or h.village == null or not h.village.hall_open():
+			return false
+	return true
+
+
+## At the first hall's door: out of the other's at once, then on to her post.
+func _pass_through() -> void:
+	var out := _passage[1]
+	_passage.clear()
+	set_grid_pos(out.door_spot())
+	follow(PackedVector2Array([out.door_spot(), out.door_front()]))
+	village.events.info("The hero takes the passage to %s's %s" % [out.village.village_name, out.name_in_text()])
+
+
+## The length of a path (grid tiles).
+static func path_length(p: PackedVector2Array) -> float:
+	var total := 0.0
+	for i in range(1, p.size()):
+		total += p[i - 1].distance_to(p[i])
+	return total
 
 
 ## Distance from `p` (grid) to the nearest tile of `r` (0 inside).

@@ -1022,9 +1022,9 @@ const STALL_LEVELS: Array[Dictionary] = [
 ## own, packed in "item_pack_time" seconds.
 const MARKET := {
 	"levels": [
-		{"stock": 120, "caravans": 2, "tax": 0.3},
-		{"cost": {"materials": 80}, "work_time": 20.0, "stock": 200, "caravans": 3, "tax": 0.2},
-		{"cost": {"materials": 140, "gold": 40}, "work_time": 30.0, "stock": 320, "caravans": 4, "tax": 0.1},
+		{"stock": 120, "caravans": 1, "tax": 0.3},
+		{"cost": {"materials": 80, "gold": 20}, "work_time": 20.0, "stock": 200, "caravans": 2, "tax": 0.2},
+		{"cost": {"materials": 140, "gold": 40}, "work_time": 30.0, "stock": 320, "caravans": 3, "tax": 0.1},
 	],
 	"buy": {"food": {"amount": 20, "gold": 24}, "materials": {"amount": 20, "gold": 30}},
 	"sell": {"food": 14, "materials": 18},
@@ -1491,6 +1491,11 @@ const EXPLORER_BLOCKED_RADIUS := 4.0
 ##                    this share farther; adds to the relics' tower_range
 ##   hall_home        the town hall houses one villager (huts are filled first);
 ##                    a devastated hall kills its resident and houses nobody
+##   hall_passage     (co-op) the town hall's level from which it is open: the
+##                    hero takes the shortest way between villages through two
+##                    open halls (Village.hall_open, Hero._walk_home); a hall is
+##                    open at this level or higher, not devastated, in a standing
+##                    village that researched it, and only while her own village's is
 ## An advancement with a "caravans", "tax" or "camouflage" effect is the market's: offered only
 ## where a marketplace can be built (Research.offered).
 const ADVANCEMENT_TIERS := {1: 2, 2: 3}
@@ -1547,6 +1552,8 @@ const ADVANCEMENTS := {
 	"camouflaged_carts": {"name": "Camouflaged carts", "tier": 2, "category": "frontier", "cost": {"gold": 200}, "time": 75.0, "excludes": "guild_partners", "needs": ["caravan_rights"], "camouflage": ["thief"],
 		"deed": {"stat": "trade.sold", "count": 10, "text": "sales delivered"},
 		"desc": "Your trade caravans travel unnoticed: no enemy but a thief waits for them, blocks them or goes for them. A stray blow or blast can still hit them."},
+	"swift_aid": {"name": "Swift aid", "tier": 2, "category": "frontier", "cost": {"gold": 200, "food": 100}, "time": 75.0, "coop": true, "needs": ["shared_vision"], "hall_passage": 3,
+		"desc": "Between villages, the hero may walk into a town hall and out of another at once. Both halls must be level 3 or higher and not devastated, and both villages must have Swift aid."},
 }
 ## Better targeting (docs/advancements-design.md §5): the rule per unit kind
 ## (and summon kind); anyone not listed keeps the default. Rules: "default"
