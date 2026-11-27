@@ -171,6 +171,16 @@ func kill_gold(base: int) -> int:
 	return base + maxi(1, roundi(base * b))
 
 
+## A corpse's `base` gold or food brought home, with Tanning or Butchery
+## (`key` "corpse_gold" or "corpse_food"): a share more, at least 1 more,
+## nothing on a corpse that gives none.
+func corpse_yield(key: String, base: int) -> int:
+	var b := adv_bonus(key)
+	if base <= 0 or b <= 0.0:
+		return base
+	return base + maxi(1, roundi(base * b))
+
+
 ## Does an enemy of `kind` notice this village's own trade caravans? Every
 ## kind does, except under Camouflaged carts: then only its "camouflage" kinds.
 func caravans_noticed_by(kind: String) -> bool:

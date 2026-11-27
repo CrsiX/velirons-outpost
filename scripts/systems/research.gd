@@ -141,9 +141,6 @@ func conditions(id: String) -> Array[Array]:
 	for group in needs_groups(a.get("needs", [])):
 		var names: Array = group.map(func(n: String) -> String: return str(Config.ADVANCEMENTS[n]["name"]))
 		out.append([" or ".join(names), group.any(func(n: String) -> bool: return has(n))])
-	if a.has("earned_gold"):
-		var earned := game.stats.value(village.id, "earn.gold")
-		out.append(["%d gold earned (%d so far)" % [int(a["earned_gold"]), int(earned)], earned >= float(a["earned_gold"])])
 	if a.has("deed"):
 		var deed: Dictionary = a["deed"]
 		var n := game.stats.value(village.id, str(deed["stat"]))

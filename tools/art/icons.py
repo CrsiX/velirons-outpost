@@ -527,6 +527,25 @@ ADV_ICONS = {
   <circle cx="24" cy="13" r="4.5" fill="{GOLD}" stroke="{INK}" stroke-width="1.8"/>
   <circle cx="41" cy="12" r="4.5" fill="{GOLD}" stroke="{INK}" stroke-width="1.8"/>
   <path d="M28 40 L36 40 M32 36 L32 44" stroke="{GOLD_D}" stroke-width="2.6" stroke-linecap="round"/>'''),
+    # A cleaver over a cut of meat: more food per corpse.
+    "butchery": (f'''
+  <path d="M10 44 Q10 34 24 32 Q40 30 50 38 Q55 43 50 50 Q40 56 24 54 Q10 52 10 44Z" fill="#b8423a" stroke="{INK}" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M16 45 Q22 39 32 40 Q42 41 46 47" fill="none" stroke="#efc8b0" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="44" cy="45" r="3.6" fill="#efe3c8" stroke="{INK}" stroke-width="1.8"/>
+  <g transform="rotate(-30 34 18)">
+    <path d="M42 15 L56 15" stroke="{INK}" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M42 15 L56 15" stroke="{WOOD_L}" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M20 11 L44 11 L44 28 L22 28 Q19 28 19 25 L19 12Z" fill="#c9ced6" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M21 25.5 L42 25.5" stroke="#eef1f5" stroke-width="1.8"/>
+    <circle cx="38" cy="16" r="1.9" fill="{INK}"/>
+  </g>'''),
+    # A hide stretched on a wooden frame by cords: more gold per corpse.
+    "tanning": (f'''
+  <path d="M17 16 L47 16 M17 48 L47 48 M19 14 L19 50 M45 14 L45 50" stroke="{INK}" stroke-width="6" stroke-linecap="round"/>
+  <path d="M17 16 L47 16 M17 48 L47 48 M19 14 L19 50 M45 14 L45 50" stroke="{WOOD_L}" stroke-width="3" stroke-linecap="round"/>
+  <path d="M25 21 Q32 18 39 21 Q42 27 40.5 32 Q42 37 39 43 Q32 46 25 43 Q22 37 23.5 32 Q22 27 25 21Z" fill="#c8945a" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M28 26 Q32 24.5 36 26 M27.5 32 Q32 33.5 36.5 32 M28 38 Q32 39.5 36 38" fill="none" stroke="#9a6a3a" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M25 21 L20 17 M39 21 L44 17 M40.5 32 L44.5 32 M23.5 32 L19.5 32 M25 43 L20 47 M39 43 L44 47" stroke="#efe3c8" stroke-width="1.5" stroke-linecap="round"/>'''),
     "shared_vision": (f'''
   <path d="M8 32 Q32 10 56 32 Q32 54 8 32Z" fill="#efe3c8" stroke="{INK}" stroke-width="2.8" stroke-linejoin="round"/>
   <circle cx="32" cy="32" r="9" fill="#3f7fbf" stroke="{INK}" stroke-width="2.2"/>

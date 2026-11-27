@@ -391,8 +391,6 @@ static func _advancement(id: String) -> Dictionary:
 		f.append("From wave %d" % int(a["wave"]))
 	for group in Research.needs_groups(a.get("needs", [])):
 		f.append("Needs %s" % " or ".join(group.map(func(n: String) -> String: return str(Config.ADVANCEMENTS[n]["name"]))))
-	if a.has("earned_gold"):
-		f.append("Once %d gold has been earned this game" % int(a["earned_gold"]))
 	if a.has("deed"):
 		f.append("Deed: %d %s this game" % [int(a["deed"]["count"]), a["deed"]["text"]])
 	if a.has("excludes"):

@@ -435,7 +435,7 @@ func _run() -> void:
 	var wit: Dictionary = Config.ENEMIES["witch"]
 	check(orc["speed"] < gob["speed"] and orc["hp"] > gob["hp"] and orc["damage"] > gob["damage"] * 2.0, "orcs: slower, tougher, much harder hitting")
 	check(orc["gold_on_kill"] > 0 and orc["gold_on_collect"] == 0 and orc["food_on_collect"] > gob["food_on_collect"], "orcs: gold on kill only, more food when gathered")
-	check(wit["hp"] < gob["hp"] and wit["damage"] == 0 and wit["gold_on_kill"] > gob["gold_on_kill"] and wit["gold_on_collect"] == 0 and wit["food_on_collect"] <= gob["food_on_collect"], "witches: frail, no melee, rich kill, no gold and little food as corpses")
+	check(wit["hp"] < gob["hp"] and wit["damage"] == 0 and wit["gold_on_kill"] > gob["gold_on_kill"] and wit["gold_on_collect"] > gob["gold_on_collect"] and wit["food_on_collect"] <= gob["food_on_collect"], "witches: frail, no melee, rich kill, a corpse with some gold and little food")
 	check(is_equal_approx(wit["spell_cooldown"], 2.0 * Config.unit_stat("archer", "cooldown", 0)), "witch spell cycle is twice an archer's shot interval")
 	Settings.difficulty = Settings.Difficulty.HARD
 	check(is_equal_approx(Config.enemy_stat("goblin", "attack_cooldown"), gob["attack_cooldown"]) and is_equal_approx(Config.enemy_stat("witch", "spell_cooldown"), wit["spell_cooldown"]), "difficulty never stretches cooldowns")

@@ -461,7 +461,8 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     `CORPSE_SAFE_RADIUS`, on land its village has explored): the job is to be a risk the player
     manages, not a suicide the player has to micro-manage;
   - carries up to `GATHERER_CAPACITY` per trip; at home each corpse pays its `gold_on_collect`
-    and `food_on_collect` (a thief's also pays what it stole);
+    and `food_on_collect` (a thief's also pays what it stole; more with Tanning or Butchery,
+    docs/advancements-design.md §6);
   - a sack the hero dropped is picked up first;
   - corpses rot after `CORPSE_LIFETIME`, and a wave's corpses go once the next wave is over, so
     gathering is a race against the clock and the next wave.

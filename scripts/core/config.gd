@@ -1461,8 +1461,7 @@ const EXPLORER_BLOCKED_RADIUS := 4.0
 ## research starts, the same share of each back on cancelling), "time"
 ## (research seconds), "desc"; conditions (all
 ## must hold): "wave" (reached), "needs" [advancements; naming both halves of an
-## exclusive pair needs either of them], "earned_gold" (gold
-## earned this game, the statistics' earn.gold), "deed" {"stat": a statistics
+## exclusive pair needs either of them], "deed" {"stat": a statistics
 ## key of this game (a key ending in ".*": the sum of every key under it, e.g.
 ## "lost.*" for villagers died of any cause), "count", "text"}, "coop" (only with several villages);
 ## "excludes": the other half of an exclusive pair (researching one locks the
@@ -1475,6 +1474,9 @@ const EXPLORER_BLOCKED_RADIUS := 4.0
 ##                    never the hero's. Current HP stays: they heal the rest at home
 ##   drill            unit level-ups cost this share less gold and training XP
 ##   kill_gold        gold per kill this share more (at least +1)
+##   corpse_gold      corpse gold (a corpse brought home, GatherJob) this share more,
+##                    at least +1 where the corpse gives any
+##   corpse_food      the same for a corpse's food
 ##   shared_vision    see the other villages' surveillance (one way)
 ##   crit             {"chance", "factor"}: melee units' and the hero's sword blows
 ##   damage           every unit's damage this share more
@@ -1538,8 +1540,10 @@ const ADVANCEMENTS := {
 		"desc": "Watchtowers, wall towers and the town hall's tower reach 10 % farther (and see farther)."},
 	"drill_1": {"name": "Drill I", "tier": 1, "category": "arms", "cost": {"gold": 150}, "time": 60.0, "wave": 7, "drill": 0.15,
 		"desc": "A unit's level-up costs 15 % less gold and training XP."},
-	"skilled_looting": {"name": "Skilled looting", "tier": 1, "category": "frontier", "cost": {"gold": 120}, "time": 60.0, "earned_gold": 500, "kill_gold": 0.25,
-		"desc": "25 % more gold per kill (at least 1 more)."},
+	"butchery": {"name": "Butchery", "tier": 1, "category": "frontier", "cost": {"gold": 100}, "time": 60.0, "excludes": "tanning", "corpse_food": 0.5,
+		"desc": "A corpse brought home gives 50 % more food (at least 1 more, if it gives any)."},
+	"tanning": {"name": "Tanning", "tier": 1, "category": "frontier", "cost": {"gold": 100}, "time": 60.0, "excludes": "butchery", "corpse_gold": 0.5,
+		"desc": "A corpse brought home gives 50 % more gold (at least 1 more, if it gives any)."},
 	"shared_vision": {"name": "Shared vision", "tier": 1, "category": "frontier", "cost": {"gold": 100}, "time": 45.0, "coop": true, "shared_vision": true,
 		"desc": "You see what the other villages see (they don't see yours)."},
 	"vital_points": {"name": "Eye for vital points", "tier": 1, "category": "arms", "cost": {"gold": 160}, "time": 60.0,
@@ -1580,6 +1584,9 @@ const ADVANCEMENTS := {
 	"camouflaged_carts": {"name": "Camouflaged carts", "tier": 2, "category": "frontier", "cost": {"gold": 200}, "time": 75.0, "excludes": "guild_partners", "needs": ["caravan_rights"], "camouflage": ["thief"],
 		"deed": {"stat": "trade.sold", "count": 10, "text": "sales delivered"},
 		"desc": "Your trade caravans travel unnoticed: no enemy but a thief waits for them, blocks them or goes for them. A stray blow or blast can still hit them."},
+	"skilled_looting": {"name": "Skilled looting", "tier": 2, "category": "frontier", "cost": {"gold": 200}, "time": 75.0, "needs": ["butchery", "tanning"], "kill_gold": 0.25,
+		"deed": {"stat": "earn.gold", "count": 1000, "text": "gold earned"},
+		"desc": "25 % more gold per kill (at least 1 more)."},
 	"swift_aid": {"name": "Swift aid", "tier": 2, "category": "frontier", "cost": {"gold": 200, "food": 100}, "time": 75.0, "coop": true, "needs": ["shared_vision"], "hall_passage": 3,
 		"desc": "Between villages, the hero may walk into a town hall and out of another at once. Both halls must be level 3 or higher and not devastated, and both villages must have Swift aid."},
 }
@@ -2375,7 +2382,7 @@ const ENEMIES := {
 		"desc": "The most common foe: walks the road to a gate and fights whatever blocks its way.",
 		"hp": 20.0, "speed": 1.1,
 		"damage": 4.0, "attack_cooldown": 1.0,
-		"gold_on_kill": 3, "gold_on_collect": 3, "food_on_collect": 2,
+		"gold_on_kill": 3, "gold_on_collect": 1, "food_on_collect": 2,
 		"resist": {"holy": 0.75},
 	},
 	# Same as goblins, but bones give no food.
@@ -2465,7 +2472,7 @@ const ENEMIES := {
 		"desc": "No close combat: she stops at manned towers in range and bewitches their unit, which then stops shooting for a moment.",
 		"hp": 12.0, "speed": 1.0,
 		"damage": 0.0, "attack_cooldown": 1.0,
-		"gold_on_kill": 12, "gold_on_collect": 0, "food_on_collect": 1,
+		"gold_on_kill": 12, "gold_on_collect": 3, "food_on_collect": 1,
 		"spell_range": 3.6,  # tiles: no farther than a level 1 watchtower shoots (TOWER_RANGE)
 		"spell_cooldown": 2.0,
 		"enchant_ratio": 0.45,  # a bewitched unit stops for 45 % of her spell cooldown (0.9 s)
@@ -2525,7 +2532,7 @@ const ENEMIES := {
 		"desc": "Flies along the roads: only ranged attacks and fire elementals can go for it.",
 		"hp": 40.0, "speed": 0.8,
 		"damage": 7.0, "attack_cooldown": 1.2,
-		"gold_on_kill": 8, "gold_on_collect": 0, "food_on_collect": 4,
+		"gold_on_kill": 8, "gold_on_collect": 1, "food_on_collect": 4,
 		"resist": {"poison": 0.0, "holy": 0.75},
 	},
 	# No attack: it raises the dead. When a corpse of another enemy lies within

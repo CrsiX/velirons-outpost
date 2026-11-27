@@ -105,6 +105,15 @@ func _test_tree_rules() -> void:
 	check(pairs, "both halves of a pair: same tier, category and needs")
 	check(halves, "a need names both halves of a pair or neither")
 	check(filters, "a market or co-op advancement is linked only to its own kind")
+	var linked := {}
+	for id: String in Config.ADVANCEMENTS:
+		var a: Dictionary = Config.ADVANCEMENTS[id]
+		if a.has("excludes") or a.has("needs"):
+			linked[id] = true
+		for n: String in a.get("needs", []):
+			linked[n] = true
+	var lone := Config.ADVANCEMENTS.keys().filter(func(id: String) -> bool: return not linked.has(id))
+	check(lone.is_empty(), "every advancement has an edge (%s)" % str(lone))
 	var groups := Research.needs_groups(["better_targeting", "drill_1", "manual_targeting"])
 	check(groups == [["better_targeting", "manual_targeting"], ["drill_1"]], "needing both halves of a pair is one group, met by either (%s)" % str(groups))
 	var lay := ResearchDialog.layout(["better_targeting", "manual_targeting", "faster_attacks", "more_damage", "cheaper_specialising", "cheaper_recruits"])
@@ -133,12 +142,9 @@ func _test_conditions() -> void:
 	check(r.error("quick_feet") == "", "at level 2 tier 1 opens")
 	check(r.error("fortifications_5").contains("Town hall level 3"), "tier 2 waits for level 3")
 	check(r.error("faster_attacks").contains("Wave 10"), "a wave condition (%s)" % r.error("faster_attacks"))
-	check(r.error("skilled_looting").contains("gold earned"), "an earned-gold condition (%s)" % r.error("skilled_looting"))
 	check(r.error("vital_points").contains("melee kills"), "a deed (%s)" % r.error("vital_points"))
 	check(r.error("caravan_rights") == "", "Caravan rights: nothing but the tier")
 	check(Research.is_market("caravan_rights") and Research.is_market("guild_partners") and Research.is_market("camouflaged_carts") and not Research.is_market("drill_1"), "the market's are known by their effects (offered only where a marketplace can be built)")
-	game.stats.count(v, "earn.gold", 500.0)
-	check(r.error("skilled_looting") == "", "500 gold earned: it opens")
 	game.stats.count(v, "kill_by.melee", 40.0)
 	check(r.error("vital_points") == "", "40 melee kills: it opens")
 	game.waves.wave = 10
@@ -148,6 +154,12 @@ func _test_conditions() -> void:
 	check(r.error("drill_2").contains("Wave 14"), "tier 2 at level 3, still its wave (%s)" % r.error("drill_2"))
 	game.waves.wave = 14
 	check(r.error("drill_2").contains("Drill I"), "and a prerequisite (%s)" % r.error("drill_2"))
+	check(r.error("skilled_looting").contains("Butchery or Tanning"), "Skilled looting needs either half of the pair (%s)" % r.error("skilled_looting"))
+	r.done.append("tanning")
+	check(r.error("skilled_looting").contains("gold earned"), "then a deed: gold earned (%s)" % r.error("skilled_looting"))
+	game.stats.count(v, "earn.gold", float(Config.ADVANCEMENTS["skilled_looting"]["deed"]["count"]))
+	check(r.error("skilled_looting") == "", "Tanning and the gold earned: it opens")
+	r.done.erase("tanning")
 	var deed := func() -> bool: return r.conditions("guild_partners").any(func(c: Array) -> bool: return str(c[0]).contains("sales delivered") and c[1])
 	check(not deed.call(), "Guild partners: a deed of sales (%s)" % str(r.conditions("guild_partners")))
 	game.stats.count(v, "trade.sold", 10.0)
@@ -308,6 +320,30 @@ func _test_effects() -> void:
 	# Skilled looting.
 	grant("skilled_looting")
 	check(v.kill_gold(4) == 5 and v.kill_gold(2) == 3 and v.kill_gold(12) == 15, "Skilled looting: +25 %, at least 1 more")
+	# Butchery / Tanning: a corpse brought home (GatherJob, the hero's too).
+	check(v.corpse_yield("corpse_food", 2) == 2, "no Butchery: a corpse's food as it is")
+	var gats := game.population.civilians.filter(func(c: Civilian) -> bool: return c is Gatherer)
+	var gat: Gatherer = gats[0] if not gats.is_empty() else game.population.spawn("gatherer") as Gatherer
+	var deliver := func(kinds: Array[String]) -> Vector2i:
+		var g0 := int(v.economy.amount("gold"))
+		var f0 := int(v.economy.amount("food"))
+		gat.job.carried = kinds.duplicate()
+		gat.job._deliver()
+		return Vector2i(int(v.economy.amount("gold")) - g0, int(v.economy.amount("food")) - f0)
+	var plain: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
+	grant("butchery")
+	var fed: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
+	var gf := Config.enemy_stat_int("goblin", "food_on_collect")
+	var of := Config.enemy_stat_int("orc", "food_on_collect")
+	check(fed.x == plain.x and fed.y == gf + maxi(1, roundi(gf * 0.5)) + of + maxi(1, roundi(of * 0.5)) and r.locked.has("tanning"),
+		"Butchery: +50 %% food per corpse, at least 1, gold unchanged; Tanning locked (%s vs %s)" % [fed, plain])
+	r.done.erase("butchery")
+	r.done.append("tanning")
+	var paid: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
+	var gg := Config.enemy_stat_int("goblin", "gold_on_collect")
+	check(paid.y == plain.y and paid.x == gg + maxi(1, roundi(gg * 0.5)) and Config.enemy_stat_int("orc", "gold_on_collect") == 0,
+		"Tanning: +50 %% corpse gold, at least 1, nothing on a corpse without gold (%s vs %s)" % [paid, plain])
+	r.done.erase("tanning")
 	# Master builders / cheaper repairs; cheaper recruits.
 	var b: Builder = game.population.civilians.filter(func(c: Civilian) -> bool: return c is Builder)[0]
 	var speed0 := b.job.work_speed()

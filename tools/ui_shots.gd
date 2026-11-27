@@ -1024,8 +1024,10 @@ func _research() -> void:
 		d.show_tab(cat)
 		await _frames(6)
 		await shot("research_" + cat)
-	# Some details: Murder holes, Fearless (its deed), an economy pair's half.
-	for pick in [["stronghold", "murder_holes"], ["hearth", "fearless"], ["hearth", "clean_woodcutting"]]:
+	# Some details: Murder holes, Fearless (its deed), an economy pair's half,
+	# Tanning (a pair's half) and Skilled looting (needs either half, and a deed).
+	for pick in [["stronghold", "murder_holes"], ["hearth", "fearless"], ["hearth", "clean_woodcutting"],
+			["frontier", "tanning"], ["frontier", "skilled_looting"]]:
 		d.show_tab(pick[0])
 		d.select(pick[1])
 		await _frames(6)

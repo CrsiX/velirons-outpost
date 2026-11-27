@@ -46,8 +46,8 @@ docs/village-design.md.
   - prerequisites (other advancements): this makes it a tree;
   - the town hall's level;
   - **deeds**: counts from the in-game statistics of *this* game ("X melee kills", "explore
-    half the map", "find a volcano"). Deeds never read statistics from earlier games.
-  - **gold earned** this game, from any source (the statistics' `earn.gold`).
+    half the map", "find a volcano", "gold earned" from any source: `earn.gold`). Deeds never
+    read statistics from earlier games.
 - **Bonuses add up** with relics and other sources; the same advancement can't be had twice
   (Drill I and Drill II are two advancements).
 
@@ -139,8 +139,16 @@ conditions are `Config` values (`ADVANCEMENTS`), agreed when built.
   XP needed at the training grounds. Never a specialisation (that is §6 tier 2's own choice).
 - **Caravan rights:** one more trade caravan in transit at once (docs/market-design.md). No
   condition beyond the tier.
-- **Skilled looting:** more gold per kill (what it is: better at taking what the fallen carry);
-  only once the village has earned some gold this game.
+- **Butchery *or* Tanning:** a corpse brought home (by a gatherer, or the hero in Gather mode:
+  both deliver through `GatherJob`) gives a share more food, or a share more **corpse gold**
+  (docs/GLOSSARY.md: kill gold vs corpse gold). Both are the same share, at least 1 more, and
+  nothing on a corpse that gives none of it: the enemy table (`Config.ENEMIES`,
+  `gold_on_collect` / `food_on_collect`) decides which half pays. Food corpses are the common
+  kinds (goblins, orcs, wolves, ghouls); gold corpses are fewer and richer (vampires, spider
+  mothers, witches), so the choice depends on what a map sends. They are a pair because they
+  are two trades on the same corpse, and either opens Skilled looting. Tanning keeps its name
+  on a skeleton or a thief too: the pair reads better than an exact word. No condition beyond
+  the tier: the only way into Skilled looting must not come late.
 - **Shared vision** (co-op, one way, §4).
 - **Eye for vital points:** melee units, and the hero while she fights with a melee weapon
   (`Hero.has_melee_weapon`), sometimes strike critically; a deed condition: melee kills, the
@@ -161,6 +169,10 @@ conditions are `Config` values (`ADVANCEMENTS`), agreed when built.
   the newest recruits pick it would empty the huts and quietly take away the risk of a burning
   hut. A **devastated** hall kills its resident wherever they are, as a burning hut does; once the
   hall is repaired the room is free again. Not exclusive.
+- **Skilled looting** (needs Butchery or Tanning): more **kill gold** (what it is: better at
+  taking what the fallen carry), the step after making the most of the corpses. A deed as
+  well: gold earned this game, so it comes to a village whose economy already runs, not as
+  an early gold engine.
 - **Guild partners** (a lower guild tax, adding to a Toll charter) ***or*** **Camouflaged carts**
   (needs Caravan rights). With Camouflaged carts, most enemies don't
   notice the village's own trade caravans on any trip, home included. They don't hold a cart at
@@ -269,7 +281,8 @@ Every advancement belongs to one of four **categories**, by what it improves:
 - **Hearth**: villagers, food, materials, population (Quick feet, Thick-skinned, Hall quarters,
   Fearless, Clean woodcutting / Crop rotation).
 - **Frontier**: everything outside the walls: trade and caravans, loot, vision and exploring
-  (Caravan rights, Guild partners / Camouflaged carts, Skilled looting, Shared vision, Swift aid).
+  (Caravan rights, Guild partners / Camouflaged carts, Butchery / Tanning, Skilled looting,
+  Shared vision, Swift aid).
 
 - **Only a grouping.** A category changes nothing in play: no queue per category, no gating
   between categories, no building of its own. The one research queue of §2 stays.
@@ -300,9 +313,7 @@ columns, in `Config` order. The edges come in these shapes:
   names both halves; a `needs` naming both halves of a pair is met by either (both can never
   be had). Every other `needs` means all of them.
 
-Rules, checked by advancement_bot (all but the edge rule, which waits for the reorganisation:
-Quick feet, Raised platforms, Eye for vital points and Skilled looting have none
-yet and stand alone in their trees), so the tree can always be drawn. A need also stays within
+Rules, checked by advancement_bot, so the tree can always be drawn. A need also stays within
 its category, one tree per tab:
 
 - A `needs` runs from tier 1 to tier 2 only, never within a tier.

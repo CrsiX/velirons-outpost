@@ -302,8 +302,8 @@ func _deliver() -> void:
 	var wood := 0  # (a wrathwood's log)
 	carried_gold = 0
 	for k in carried:
-		gold += Config.enemy_stat_int(k, "gold_on_collect")
-		food += Config.enemy_stat_int(k, "food_on_collect")
+		gold += w.village.corpse_yield("corpse_gold", Config.enemy_stat_int(k, "gold_on_collect"))  # (Tanning)
+		food += w.village.corpse_yield("corpse_food", Config.enemy_stat_int(k, "food_on_collect"))  # (Butchery)
 		if Config.ENEMIES[k].has("materials_on_collect"):
 			wood += Config.enemy_stat_int(k, "materials_on_collect")
 	w.village.economy.add("gold", gold, "corpses")
