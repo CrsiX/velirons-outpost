@@ -158,7 +158,7 @@ def shield_line():
 def summoners():
     def summoner(kind, top, bottom, robe, hat, band, held, glow_col, light):
         p = _who(kind, dy=3)
-        return _card(kind, top, bottom, hair_back(p) + neck(p) + body(robe, p, robe=True)
+        return _card(kind, top, bottom, hair_back(p, under_hat=True) + neck(p) + body(robe, p, robe=True)
                      + f'\n    <path d="M21 45 Q32 51 43 45 L40 50 Q32 54 24 50Z" fill="{band}" stroke="{INK}" stroke-width="1.4"/>'
                      + head(p)
                      + f'\n    <path d="M6 23 Q32 15 58 23 Q46 26 32 26 Q18 26 6 23Z" fill="{hat}" stroke="{INK}" stroke-width="{LINE}"/>'

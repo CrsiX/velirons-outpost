@@ -121,14 +121,17 @@ def skin_of(p):
     return p["skin"] if isinstance(p["skin"], str) else SKIN[p["skin"]]
 
 
-def hair_back(p):
-    """The hair behind the head and shoulders: long hair, a bun, a ponytail, an afro, a mane."""
+def hair_back(p, under_hat=False):
+    """The hair behind the head and shoulders: long hair, a bun, a ponytail, an afro, a mane.
+    `under_hat`: long hair starts at a wide brim instead of rounding over the crown, which
+    would show beside a narrow hat's cone."""
     style, name = p["hair"]
     col = HAIR[name]
     d = darker(col, 0.8)
     if style in ("long", "bob"):
         ln = 40 if style == "bob" else 50 if p["sex"] == "f" else 46
-        s = (f'\n    <path d="M18.5 24 Q15 7 32 6 Q49 7 45.5 24 Q47 36 48.5 {ln} Q44 {ln + 3} 40 {ln - 2} L39 36 L25 36 L24 {ln - 2} Q20 {ln + 3} 15.5 {ln} Q17 36 18.5 24Z" fill="{col}" stroke="{INK}" stroke-width="{LINE}" stroke-linejoin="round"/>'
+        top = "M18.5 19 L45.5 19 L45.5 24" if under_hat else "M18.5 24 Q15 7 32 6 Q49 7 45.5 24"
+        s = (f'\n    <path d="{top} Q47 36 48.5 {ln} Q44 {ln + 3} 40 {ln - 2} L39 36 L25 36 L24 {ln - 2} Q20 {ln + 3} 15.5 {ln} Q17 36 18.5 24Z" fill="{col}" stroke="{INK}" stroke-width="{LINE}" stroke-linejoin="round"/>'
              f'\n    <path d="M19 32 Q18.5 {ln - 6} 17.5 {ln - 1} M45 32 Q45.5 {ln - 6} 46.5 {ln - 1}" stroke="{d}" stroke-width="1"/>')
     elif style == "braid":
         s = (f'\n    <path d="M19 24 Q14 30 15.5 38 Q13.5 44 16 50 Q14.5 54 17 58 L20 57 Q18.5 53 20 50 Q18 44 20 38 Q19 31 22 27Z" fill="{col}" stroke="{INK}" stroke-width="{LINE}" stroke-linejoin="round"/>'
