@@ -128,10 +128,11 @@ static func facts(from_kind: String, from_level: int, opt: Dictionary, factor :=
 	if st.has("aura"):  # (its damage is only a counter-strike)
 		_fact(stats, change, "buffs allies %s {dmg}" if change else "buffs allies +%s {dmg}", 100.0 * Config.unit_stat(k, "aura", lv), 100.0 * Config.unit_stat(k, "aura", was), "%")
 	elif st.has("damage"):
+		_fact(stats, change, "%s {dmg}/hit", Config.unit_stat(k, "damage", lv), Config.unit_stat(k, "damage", was))
 		_fact(stats, change, "%s {dmg}/s", _per_s(k, "damage", lv), _per_s(k, "damage", was))
-	_fact(stats, change, "%s {hp}", Config.unit_stat(k, "hp", lv), Config.unit_stat(k, "hp", was))
 	if st.has("heal"):
-		_fact(stats, change, "heals allies %s {hp}/s", _per_s(k, "heal", lv), _per_s(k, "heal", was))
+		_fact(stats, change, "heals allies +%s {hp}/s", _per_s(k, "heal", lv), _per_s(k, "heal", was))
+	_fact(stats, change, "%s {hp}", Config.unit_stat(k, "hp", lv), Config.unit_stat(k, "hp", was))
 	if st.has("max_summons"):
 		_fact(stats, change, "%s summons" if change else "up to %s summons", roundf(Config.unit_stat(k, "max_summons", lv)), roundf(Config.unit_stat(k, "max_summons", was)))
 	if st.has("cry"):

@@ -253,7 +253,9 @@ under it.
     "?" next to other UI elements is meant to follow). The picture buys too: it is the biggest target.
   - **The level-up first** (its button "+1 level" and the price), then the specialisations. A
     level-up shows what it **adds**; a specialisation shows **its own level 1** and its few words
-    (`short_desc`), because it starts over and a difference to the old kind would mislead.
+    (`short_desc`), because it starts over and a difference to the old kind would mislead. An
+    attacker shows its damage per hit beside its damage per second, so a faster attack (more DPS,
+    the same hit) reads as what it is.
   - **Specialisations not reached yet** (`MilitaryUnit.locked_branches`) are shown greyed out under
     a lock with "After level N": the player sees the tree long before the choice.
   - **The title names the unit as it is now** ("Archer 5"); "Downed:" or "Unavailable:" (away in

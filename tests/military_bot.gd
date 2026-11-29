@@ -618,10 +618,11 @@ func _test_branching() -> void:
 	var lvl_facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("apprentice", 0, ap.upgrade_options()[0]))
 	check(lvl_facts.size() >= 2 and lvl_facts.all(func(t: String) -> bool: return t.begins_with("+")), "a level-up shows what it adds (%s)" % ", ".join(lvl_facts))
 	var fire_facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("apprentice", 0, {"to": "fire_mage", "level": 0, "cost": {}}))
-	check(not fire_facts[0].begins_with("+") and "deals fire AoE" in fire_facts, "a specialisation shows its own level 1 and its short description (%s)" % ", ".join(fire_facts))
+	check(fire_facts[0].ends_with("{dmg}/hit") and fire_facts[1].ends_with("{dmg}/s"), "an attacker shows its damage per hit, then per second (%s)" % ", ".join(fire_facts))
+	check(not fire_facts[0].begins_with("+") and "deals fire AoE" in fire_facts,"a specialisation shows its own level 1 and its short description (%s)" % ", ".join(fire_facts))
 	var heal_facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("apprentice", 2, {"to": "healing_mage", "level": 0, "cost": {}}))
 	var priest_facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("acolyte", 2, {"to": "high_priest", "level": 0, "cost": {}}))
-	check(heal_facts.any(func(t: String) -> bool: return t.begins_with("heals allies ") and t.ends_with("{hp}/s")) and not "heals allies" in Config.MILITARY["healing_mage"]["short_desc"], "the healing mage: \"heals allies N {hp}/s\", one line (%s)" % ", ".join(heal_facts))
+	check(heal_facts[0].begins_with("heals allies ") and heal_facts[0].ends_with("{hp}/s") and not "heals allies" in Config.MILITARY["healing_mage"]["short_desc"], "the healing mage: \"heals allies N {hp}/s\" first, above its HP (%s)" % ", ".join(heal_facts))
 	check(priest_facts[0].begins_with("buffs allies +") and priest_facts[0].ends_with("% {dmg}"), "the High Priest: \"%s\"" % priest_facts[0])
 	ap.level = Config.BRANCH_MIN_LEVEL - 1
 	var kinds: Array = ap.upgrade_options().map(func(o: Dictionary) -> String: return o["to"])
