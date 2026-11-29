@@ -1065,16 +1065,29 @@ func _research() -> void:
 	await _frames(6)
 	await shot("research_tower_targeting")
 	g.deselect()
-	# Murder holes: stakes shooting up under an enemy at a wall.
-	var wall: Building = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall")[0]
-	var out_dir := (Vector2(wall.tile) - Vector2(v.center)).normalized()
-	var side := Vector2(-out_dir.y, out_dir.x)
+	# Murder holes: stakes shooting up under an enemy at a wall: three wall
+	# pieces in a row on the side facing the camera (the wall with the largest
+	# x + y and the ones in its row), an enemy just outside each.
+	var walls: Array = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall")
+	walls.sort_custom(func(a: Building, b: Building) -> bool:
+		return a.tile.x - v.center.x + a.tile.y - v.center.y > b.tile.x - v.center.x + b.tile.y - v.center.y)
+	var front: Building = walls[0]
+	var row: Array = walls.filter(func(b: Building) -> bool: return b.tile.y == front.tile.y)
+	var out_dir := Vector2(0, signf(front.tile.y - v.center.y))
+	if row.size() < 3:
+		row = walls.filter(func(b: Building) -> bool: return b.tile.x == front.tile.x)
+		out_dir = Vector2(signf(front.tile.x - v.center.x), 0)
+	row.sort_custom(func(a: Building, b: Building) -> bool:
+		return Vector2(a.tile).distance_squared_to(front.tile) < Vector2(b.tile).distance_squared_to(front.tile))
+	row = row.slice(0, 3)
+	row.sort_custom(func(a: Building, b: Building) -> bool: return a.tile.x + a.tile.y < b.tile.x + b.tile.y)
 	var foes: Array[Enemy] = []
-	for k in [["rat", -1.6], ["orc", 0.0], ["legion_cavalry", 1.8]]:
-		var foe := g.waves.spawn_at(k[0], g.map.edge_spawns[0], v, 1)
-		foe.set_grid_pos(Vector2(wall.tile) + out_dir * 0.9 + side * float(k[1]))
+	for i in 3:
+		var w: Building = row[i]
+		var foe := g.waves.spawn_at(["rat", "orc", "legion_cavalry"][i], g.map.edge_spawns[0], v, 1)
+		foe.set_grid_pos(Vector2(w.tile) + out_dir * 0.9)
 		foes.append(foe)
-	g.camera.focus((foes[0].position + foes[2].position) * 0.5 + Vector2(120, -30))  # (a little right: the dock covers that side)
+	g.camera.focus((foes[0].position + foes[2].position) * 0.5 + Vector2(40, 10))  # (a little right: the dock covers that side)
 	g.camera.zoom = Vector2(1.6, 1.6)
 	await _frames(2)
 	Engine.time_scale = 0.02  # (slow frames here would end the short effect before the picture)
