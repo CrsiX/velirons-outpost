@@ -1524,6 +1524,7 @@ const SPIKES_FX := {"radius": 0.8, "ref_size": 57.5, "min": 0.6, "max": 2.2}
 const ADVANCEMENT_CATEGORIES := {"arms": "Arms", "stronghold": "Stronghold", "hearth": "Hearth", "frontier": "Frontier"}
 const ADVANCEMENTS := {
 	"fortifications_4": {"name": "Fortifications IV", "tier": 1, "category": "stronghold", "cost": {"gold": 150, "materials": 30}, "time": 60.0, "wave": 6, "max_piece_level": 4,
+		"deed": {"stat": "devastated.barrier", "count": 1, "text": "wall, gate or wall tower devastated"},
 		"desc": "Walls, gates, wall towers and watchtowers can be upgraded to level 4."},
 	"better_targeting": {"name": "Better targeting", "tier": 1, "category": "arms", "cost": {"gold": 120}, "time": 45.0, "excludes": "manual_targeting", "targeting": "better",
 		"desc": "Every tower's unit picks its targets by what it is good at attacking."},
@@ -1550,6 +1551,7 @@ const ADVANCEMENTS := {
 		"deed": {"stat": "kill_by.melee", "count": 40, "text": "melee kills (the hero's too)"}, "crit": {"chance": 0.1, "factor": 2.0},
 		"desc": "Melee units and the hero's melee weapons have a 10 % chance of a critical hit for double damage."},
 	"fortifications_5": {"name": "Fortifications V", "tier": 2, "category": "stronghold", "cost": {"gold": 250, "materials": 50}, "time": 90.0, "wave": 20, "needs": ["fortifications_4"], "max_piece_level": 5,
+		"deed": {"stat": "devastated.barrier", "count": 3, "text": "walls, gates or wall towers devastated"},
 		"desc": "Walls, gates, wall towers and watchtowers can be upgraded to level 5."},
 	"more_damage": {"name": "More damage", "tier": 2, "category": "arms", "cost": {"gold": 280}, "time": 100.0, "needs": ["faster_attacks", "vital_points"], "damage": 0.1,
 		"desc": "Every unit deals 10 % more damage."},

@@ -384,6 +384,8 @@ func on_devastated(b: Building, source: Node) -> void:
 	if b is Farm:
 		(b as Farm).rats.clear()
 	game.stats.count(village, "devastated")
+	if Siege.BARRIERS.has(b.kind):
+		game.stats.count(village, "devastated.barrier")  # (the Fortifications deeds)
 	game.siege.on_devastated(b)
 	var by := game.who(source) if source != null else "enemies"
 	village.events.important("%s devastated by %s" % [b.label().capitalize(), by])

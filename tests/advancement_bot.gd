@@ -167,6 +167,25 @@ func _test_conditions() -> void:
 	var died := func() -> bool: return r.conditions("fearless").any(func(c: Array) -> bool: return str(c[0]).contains("villager died") and c[1])
 	check(not died.call(), "Fearless: a deed of a villager dead, none yet (%s)" % str(r.conditions("fearless")))
 	game.waves.wave = 10
+	_test_fortification_deeds()
+
+
+## Fortifications IV / V need walls, gates or wall towers devastated this game
+## (Construction.on_devastated counts them as devastated.barrier).
+func _test_fortification_deeds() -> void:
+	check(r.error("fortifications_4").contains("devastated"), "Fortifications IV: a deed, nothing devastated yet (%s)" % r.error("fortifications_4"))
+	var wall: Building = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall")[0]
+	v.construction.on_devastated(wall, null)
+	check(game.stats.value(v.id, "devastated.barrier") == 1.0 and r.error("fortifications_4") == "", "a wall devastated: Fortifications IV opens (%s)" % r.error("fortifications_4"))
+	wall.repair_hp = wall.max_hp()
+	wall.finish_repair()
+	v.construction.queue.erase(wall)
+	check(not wall.devastated, "the wall is repaired")
+	r.done.append("fortifications_4")
+	check(r.conditions("fortifications_5").any(func(c: Array) -> bool: return str(c[0]).contains("devastated") and not c[1]), "Fortifications V wants 3 (%s)" % str(r.conditions("fortifications_5")))
+	game.stats.count(v, "devastated.barrier", 2.0)
+	check(r.conditions("fortifications_5").any(func(c: Array) -> bool: return str(c[0]).contains("devastated") and c[1]), "3 devastated: Fortifications V's deed is done (%s)" % str(r.conditions("fortifications_5")))
+	r.done.erase("fortifications_4")
 
 
 ## The research dialog (docs/advancements-design.md §8.3): tabs, the tree, the
@@ -314,9 +333,9 @@ func _test_effects() -> void:
 	# Drill.
 	var lvl_cost: int = Config.unit_upgrade_cost("archer", 0)["gold"]
 	grant("drill_1")
-	check(int(ar.upgrade_cost()["gold"]) == roundi(lvl_cost * 0.85), "Drill I: a level-up 15 %% less (%d)" % int(ar.upgrade_cost()["gold"]))
+	check(int(ar.upgrade_cost()["gold"]) == roundi(lvl_cost * 0.9), "Drill I: a level-up 10 %% less (%d)" % int(ar.upgrade_cost()["gold"]))
 	grant("drill_2")
-	check(int(ar.upgrade_cost()["gold"]) == roundi(lvl_cost * 0.7) and is_equal_approx(ar.drill_factor(), 0.7), "Drill II: 30 % less in all, XP too")
+	check(int(ar.upgrade_cost()["gold"]) == roundi(lvl_cost * 0.75) and is_equal_approx(ar.drill_factor(), 0.75), "Drill II: 25 % less in all, XP too")
 	# Skilled looting.
 	grant("skilled_looting")
 	check(v.kill_gold(4) == 5 and v.kill_gold(2) == 3 and v.kill_gold(12) == 15, "Skilled looting: +25 %, at least 1 more")
@@ -356,12 +375,12 @@ func _test_effects() -> void:
 	check(int(wall.repair_cost()["materials"]) < int(full["materials"]), "Cheaper repairs: less material (%s vs %s)" % [str(wall.repair_cost()), str(full)])
 	r.done.erase("cheaper_repairs")
 	grant("cheaper_recruits")
-	check(int(v.recruit_cost("archer")["gold"]) == roundi(40 * 0.8), "cheaper base units: recruiting 20 % less")
+	check(int(v.recruit_cost("archer")["gold"]) == roundi(40 * 0.75), "cheaper base units: recruiting 25 % less")
 	r.done.erase("cheaper_recruits")
 	grant("cheaper_specialising")
 	ar.level = Config.BRANCH_MIN_LEVEL - 1
 	var opts := ar.upgrade_options().filter(func(o: Dictionary) -> bool: return o["to"] != "archer")
-	check(not opts.is_empty() and int(opts[0]["cost"]["gold"]) == roundi(int(Config.MILITARY[opts[0]["to"]]["branch_cost"]["gold"]) * 0.75), "cheaper specialising: 25 % less")
+	check(not opts.is_empty() and int(opts[0]["cost"]["gold"]) == roundi(int(Config.MILITARY[opts[0]["to"]]["branch_cost"]["gold"]) * 0.8), "cheaper specialising: 20 % less")
 	# The market's: more caravans, camouflage, a lower guild tax.
 	var spot := find_spot("market", v.center)
 	var mk := v.construction.place("market", spot) as Market if spot != Vector2i(-1, -1) else null
@@ -426,7 +445,9 @@ func _test_hall_quarters() -> void:
 	check(str(hall.info()["lines"]).contains("Home of a gatherer"), "the hall's panel names its resident")
 	check(int(SaveGame._civilian_state(guest)["hut"]) == hall.nid, "a save names the hall as its home")
 	var lost0 := game.stats.value(v.id, "lost.hall")
+	var barriers0 := game.stats.value(v.id, "devastated.barrier")
 	v.construction.on_devastated(hall, null)
+	check(game.stats.value(v.id, "devastated.barrier") == barriers0, "the hall is no barrier: no Fortifications deed")
 	check(not pop.civilians.has(guest) and hall.resident == null and game.stats.value(v.id, "lost.hall") == lost0 + 1.0,
 		"the hall devastated: its resident dies with it")
 	check(pop.cap() == cap0 and pop.free_homes().is_empty(), "and it is no home while devastated")

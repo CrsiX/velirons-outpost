@@ -410,8 +410,9 @@ def _chevrons(n):
 
 
 def _price_tag(x, y):
+    """A gold price tag at (x, y), its pointed end towards the badge's centre (lower left)."""
     return f'''
-  <g transform="translate({x} {y}) rotate(-25)">
+  <g transform="translate({x} {y}) rotate(-25) scale(-1 1)">
     <path d="M-9 -6 L5 -6 L11 0 L5 6 L-9 6Z" fill="{GOLD}" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>
     <circle cx="5" cy="0" r="1.6" fill="{INK}"/>
     <path d="M-6 0 L1 0" stroke="#8a5a26" stroke-width="2.2" stroke-linecap="round"/>
@@ -466,7 +467,7 @@ ADV_ICONS = {
     "better_targeting": (_target() + f'''
   <path d="M50 14 L35 29" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>
   <path d="M50 14 L35 29" stroke="{WOOD_L}" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M47 11 L54 11 L53 18 M44 14 L51 14 L50 21" fill="none" stroke="#e8e0cc" stroke-width="2" stroke-linecap="round"/>
+  <path d="M46 12 L46 18 L52 18 M43 15 L43 21 L49 21" fill="none" stroke="#e8e0cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M38 23 L33 31 L41 26Z" fill="#9a9a9a" stroke="{INK}" stroke-width="1.5" stroke-linejoin="round"/>'''),
     "manual_targeting": (_target("#3f7fbf") + f'''
   <circle cx="44" cy="44" r="9" fill="#8a929c" stroke="{INK}" stroke-width="2.5"/>
@@ -553,9 +554,9 @@ ADV_ICONS = {
   <circle cx="29" cy="29" r="1.8" fill="#ffffff"/>
   <path d="M12 47 Q20 40 28 47 M36 47 Q44 40 52 47" fill="none" stroke="#5fbf5a" stroke-width="2.6" stroke-linecap="round"/>'''),
     "vital_points": (f'''
-  <path d="M40 14 L48 6 L50 8 L42 16Z" fill="{WOOD_L}" stroke="{INK}" stroke-width="2"/>
+  <path d="M41.6 13.6 L47.6 7.6 L50.4 10.4 L44.4 16.4Z" fill="{WOOD_L}" stroke="{INK}" stroke-width="2"/>
   <path d="M38 12 L46 20" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>
-  <path d="M42 16 L20 38 L17 44 L23 41 L45 19Z" fill="#c9ced6" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M39.5 15.5 L20.5 34.5 L17 41 L23.5 37.5 L42.5 18.5Z" fill="#c9ced6" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>
   <path d="M21 41 L18 38 L12 40 L10 34 L16 32 L14 26 L20 28 L22 22 L26 28 L32 26 L28 32" fill="#d8342c" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round" transform="translate(-4 10)"/>
   <circle cx="14" cy="42" r="3.5" fill="#ffd27a"/>'''),
     "more_damage": (f'''
@@ -608,14 +609,17 @@ ADV_ICONS = {
   <circle cx="11.5" cy="32" r="1.6" fill="#e8ecf0"/>
   <path d="M32 47 Q15 35 18 24 Q21 15 29 18 Q32 20 32 23.5 Q32 20 35 18 Q43 15 46 24 Q49 35 32 47Z" fill="{CRIMSON}" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/>
   <path d="M23 24 Q25 20 29 22" fill="none" stroke="#f0a090" stroke-width="2.4" stroke-linecap="round"/>'''),
-    # A cleanly cut log, an axe in it, a green plus: more wood per trip.
+    # A cleanly cut log, an axe struck into it among flying chips, a green plus: more wood per trip.
     "clean_woodcutting": (f'''
   <path d="M10 44 L38 30 L44 42 L16 56Z" fill="{WOOD}" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/>
   <ellipse cx="41" cy="36" rx="5" ry="7" transform="rotate(-27 41 36)" fill="#e8c98c" stroke="{INK}" stroke-width="2.2"/>
   <ellipse cx="41" cy="36" rx="2.4" ry="3.6" transform="rotate(-27 41 36)" fill="none" stroke="#a87a44" stroke-width="1.3"/>
-  <path d="M20 40 L14 12" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>
-  <path d="M20 40 L14 12" stroke="{WOOD_L}" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M10 14 Q12 6 22 8 L20 18 Q14 17 10 14Z" fill="#c9ced6" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>''' + _plus(50, 16)),
+  <path d="M15.5 41.2 L33 32.5 L28 40 Q22 42.5 15.5 41.2Z" fill="{INK}"/>
+  <path d="M29.3 21.6 L34.7 24.4 L31.3 33.4 L17.3 40.4Z" fill="#c9ced6" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M30.5 27 L22.5 37" stroke="#e8edf2" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M32 23 L16 15" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>
+  <path d="M32 23 L16 15" stroke="{WOOD_L}" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M12 38 L8.5 35 L12 34Z M13 32 L11 28 L15 29Z M36 31 L40 28 L40.5 32Z M35.5 36 L40.5 35.5 L38.5 38.5Z" fill="#e8c98c" stroke="{INK}" stroke-width="1" stroke-linejoin="round"/>''' + _plus(50, 16)),
     # Three strips of field, green, gold and brown, and an arrow going round.
     "crop_rotation": (f'''
   <path d="M8 46 L22 30 L32 30 L20 46Z" fill="#5c8a3a" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>

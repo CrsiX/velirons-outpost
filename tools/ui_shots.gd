@@ -1016,6 +1016,7 @@ func _research() -> void:
 	g.hud.close_confirm()
 	v.research.done.append("manual_targeting")
 	v.research.locked.append("better_targeting")
+	g.stats.count(v, "devastated.barrier")  # (Fortifications IV's deed)
 	g.command("research", {"id": "fortifications_4"})
 	v.research.progress = 0.4 * float(Config.ADVANCEMENTS["fortifications_4"]["time"])
 	d.close()
