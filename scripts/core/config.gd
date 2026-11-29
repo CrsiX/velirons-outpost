@@ -1663,7 +1663,7 @@ const MILITARY := {
 		"speed": 1.6, "attack": "bolt", "range": 3.2, "pierce": true,  # (piercing: for shielded enemies, later)
 		"desc": "Slow, heavy crossbow bolts; reaches further than an archer in the field.",
 		"short_desc": ["slow, heavy bolts", "longer reach"],
-		"stats": {"hp": [44.0, 100.0], "damage": [50.0, 170.0], "cooldown": [2.25, 1.7]},
+		"stats": {"hp": [44.0, 100.0], "damage": [60.0, 240.0], "cooldown": [2.25, 1.7]},
 		"upgrade_cost": [60, 300], "train_xp": [40, 400],
 	},
 	"swiftbowman": {
