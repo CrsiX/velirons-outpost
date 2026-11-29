@@ -1018,8 +1018,11 @@ const STALL_LEVELS: Array[Dictionary] = [
 ## price ("item_gold" / "relic_gold"), minus the guild tax, on arrival. In
 ## co-op an asking price at or below that waits "edge_delay" seconds of the
 ## trader's time for another player, then the guild buys it; "price_steps":
-## the sell dialog's buttons for the asking price. An item is a load of its
-## own, packed in "item_pack_time" seconds.
+## the market dialog's buttons for the asking price. An item is a load of its
+## own, packed in "item_pack_time" seconds. Co-op demands (*Ask the others*):
+## for "demand_lots" lots of a good, at most one per player every
+## "demand_cooldown" seconds of game time (no timer shown: it only keeps the
+## other players' logs readable).
 const MARKET := {
 	"levels": [
 		{"stock": 120, "caravans": 1, "tax": 0.3},
@@ -1047,6 +1050,8 @@ const MARKET := {
 	"edge_delay": 15.0,
 	"price_steps": [-50, -10, 10, 50],
 	"item_pack_time": 6.0,
+	"demand_lots": 5,
+	"demand_cooldown": 3.0,
 }
 
 ## Tower range in tiles. Towers own the range; units own damage and speed.

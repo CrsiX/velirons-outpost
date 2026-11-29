@@ -79,7 +79,8 @@ nothing changes in balance until something is equipped.
   the village holds, a duplicate with its count. Why relics take room: a relic is a thing the
   village keeps like any item, and a full armoury is a reason to sell one or leave one
   lying; uncapped, duplicates would pile up for free.
-- Items leave it by being worn, sold (docs/market-design.md §8) or traded to another player.
+- Items leave it by being worn, sold (docs/market-design.md §8; the armoury dialog's *Sell...* on
+  an item or relic opens the market dialog on it, §11) or traded to another player.
 - A devastated town hall closes the armoury (no swaps), but its relics **keep working**:
   losing every relic to one raid would be too harsh.
 

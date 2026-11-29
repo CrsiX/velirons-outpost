@@ -234,11 +234,9 @@ under it.
 - **Info panel:** opens when you tap a building, a stationed unit or a map object, with title,
   lines and action buttons; it refreshes on a short tick. It sits just above the bottom edge (in
   portrait above the sheet) and grows upwards, away from the thumb.
-  - A long panel (the marketplace's) groups its actions in **sections**: a heading over a
-    group of notes and buttons (an action's `"section"`, `"note"` entries for the text in it).
-    A heading folds its section away and back, remembered while the game runs, so a player
-    keeps open what they use. Its notes set the panel's width, a share of the screen's (so a
-    dialog still fits beside it), and its body **scrolls** once it would reach the top bar.
+  - A panel stays short: lines and a few buttons. What needs more (research, a unit's
+    upgrades, trading) opens a dialog of its own from a button on the panel. Its body
+    **scrolls** once it would reach the top bar (a large UI size, a short screen).
   - Towers and barracks also draw their range on the map.
   - Tapping the selected thing again where nothing else is behind it deselects it (Picking, below).
   - Other villages' buildings can be looked at but not ordered.
@@ -312,7 +310,9 @@ under it.
   A tap opens the **armoury dialog** (`Hud.open_armoury`) on that slot, with a tab per slot:
   what she wears (*Take off*, unless it is the default) and the armoury's items for the slot,
   copies as one row (*Put on*); a last tab, *Relics*, lists the relics the village has (village-wide,
-  map-wide; a duplicate with its count), nothing to press. Its status line says how full the
+  map-wide; a duplicate with its count). An item in the armoury and a relic also have *Sell...*,
+  which opens the market dialog on it (greyed out, saying why, without a working market or a
+  trader). Its status line says how full the
   armoury is (items and relics together) and, when she
   can't change now, why (`Hero.swap_error`); the buttons are greyed out meanwhile. A swap is a
   command (docs/items-design.md §3). The debug page has *Give item...*.
@@ -324,12 +324,15 @@ under it.
   under its progress bar, *Cancel*; exclusive choices ask before they are taken, saying what
   they lock for good. Its layout, node looks, keys and where it opens:
   docs/advancements-design.md §8.3.
-- **Marketplace panel:** buying from the guild's stock, putting goods up for sale, caravans out,
-  the equipment and relic offers, a Sell action per item in the armoury and relic (each saying
-  what the guild pays), what is on sale with its countdown, and in co-op the order book and the
-  other players' items to buy (docs/market-design.md). In co-op, Sell opens a small dialog for
-  the asking price (steps of `MARKET` "price_steps", a button back to the guild's price, a line
-  saying what happens at that price); alone, Sell goes straight to the guild.
+- **Marketplace panel and market dialog** (built: `Market._work_info`, `MarketDialog`,
+  `Hud.open_market`): the panel shows the trader, the guild's next caravan, what is on sale and
+  the next level, with *Open the market...* and the upgrade. The **market dialog** (also the K
+  key and the armoury's *Sell...*) is where all trading is: the market's state in one line, then
+  round tiles on shelves (what the guild sells, what we sell, the other players' items in co-op),
+  each with at most two badges (amount or time left; the price, red to pay, green to get), and
+  the selected tile's details with every button there is for it; selling an item in co-op sets
+  the asking price there (steps of `MARKET` "price_steps", a button back to the guild's price, a
+  line saying what happens at that price). Its reasoning: docs/market-design.md §11.
 - **Tower panel:** with the manual-targeting advancement, a targeting switch per tower (nearest
   the village centre, weakest, strongest, fastest, support first): its current rule and a button
   to the next (`Tower.add_targeting_info`).
@@ -441,6 +444,7 @@ under it.
   - **H** held down follows the hero every frame (`Hud._follow_hero`).
   - F2 saves a screenshot (`Screenshot`, `Config.SCREENSHOT`; the web build downloads it), F3 steps
     the log level, a key calls the next wave like *Call now*.
+  - Keys that open a dialog mirror the panel button that opens it and close it again.
   - The game keys do nothing while the settings or game-over screen are open (`Hud._game_key`).
 - **Layout autoload** (`scripts/core/screen_layout.gd`, "Layout"):
   - **Orientation:** the window is portrait while it is taller than wide. The logical canvas then

@@ -171,9 +171,10 @@ with its own rules; the two must never be confused.
 - **Fixed prices for goods**, no haggling. **Items** (equipment and relics) have an **asking
   price** the seller sets (§8); the first player to accept gets it. No bidding: an asking price
   is the smallest thing that is flexible, and auctions need timers and a UI for a rare event.
-- **Demands:** a player can post a demand ("wants to buy 100 food", the market's *Ask for*
-  action). For now it is only an **Info line in every player's event log**: no reservation, no
-  toast. This may change (a toast or a board) once it has been played.
+- **Demands:** a player can post a demand ("wants to buy 100 food", *Ask the others* in the
+  market dialog's details of a good, §11). For now it is only an **Info line in every player's event log**: no reservation, no
+  toast. At most one ask per player every few seconds (`MARKET` "demand_cooldown"),
+  with no timer shown: it only keeps the other players' logs readable. This may change (a toast or a board) once it has been played.
 - **Without a market** a player can still send gifts by help caravan.
 
 ## 8. The market's item and relic offers, and selling items
@@ -191,16 +192,17 @@ with its own rules; the two must never be confused.
   until then. Why: a relic is a chance to take or let pass, not a shelf to come back to, and
   the next one may be a better fit. A new equipment offer never brings a relic: the relic is
   the trader's, so a market without a trader never offers one, and keeping a trader at work
-  is what earns it. The panel says how much of his time is left. A duplicate may be bought
+  is what earns it. The market dialog says how much of his time is left (§11). A duplicate may be bought
   (the offer says so), but its effect counts once. Like equipment offers, only where items are on.
 
 ### 8.1 Selling an item
 
 - **What:** any item in the armoury (equipment not worn: take it off first) and any relic,
-  sold from the market panel, only while a trader works there. It leaves the armoury at once:
+  sold from the market dialog (its *You sell* shelf, or the armoury's *Sell...*, which opens the
+  dialog on it; §11), only while a trader works there. It leaves the armoury at once:
   a relic's effect stops the moment it goes (unless a duplicate stays), and comes back if it
   is taken back or returns home.
-- **One Sell action, never two.** The panel always shows **what the guild pays**: a share of
+- **One Sell action, never two.** The dialog always shows **what the guild pays**: a share of
   the item's buying price (`MARKET` "item_sell", the same for equipment and relics) minus the
   guild tax. A share, not a flat value per item, so a cheaper item would fetch less.
   - **Single player** (or co-op where no other village has a finished market): no price to
@@ -208,11 +210,11 @@ with its own rules; the two must never be confused.
     where the gold is paid on arrival like any sale.
   - **Co-op:** the seller sets an **asking price** (prefilled with the guild's price; 0 or
     more, never negative: 0 is how an item is given away). It shows in every other player's
-    market panel (seller, item, price; a relic the viewer already has is marked as a
+    market dialog (seller, item, price; a relic the viewer already has is marked as a
     duplicate, still buyable) and as an Info line in their event logs.
     - **Asking at or below the guild's price:** a short countdown (`MARKET` "edge_delay")
       gives the other players a chance. Nobody takes it: the guild buys it at **its own**
-      price, never the asking price. The panel says "sells to the guild in Xs unless a player
+      price, never the asking price. The dialog says "the guild buys it in Xs unless a player
       buys it".
     - **Asking above the guild's price:** it waits for a player as long as it takes; the
       seller can take it back until someone buys it.
@@ -248,7 +250,7 @@ with its own rules; the two must never be confused.
 - **Tests:** `market_bot` (buying, selling through the trader, caravan departure rule,
   turning back, robbery and salvage, a destroyed guild caravan, restocking, the save, order
   book in a two-village game, selling items to the guild and to another player, a cart home to
-  a torn-down market); `advancement_bot` (the market's advancements). Every balancing
+  a torn-down market, the market dialog); `advancement_bot` (the market's advancements). Every balancing
   bot policy builds a marketplace once its economy is steady and sells surpluses
   (docs/balance-bot-design.md §3).
 
@@ -258,3 +260,34 @@ with its own rules; the two must never be confused.
 - A filling Sell button instead of the countdown text (§8.1).
 - What market levels 2 and 3 cost and how much each raises stock and caravans: `Config`, by a
   balance sweep.
+
+## 11. The market dialog (`MarketDialog`)
+
+Trading lives in a dialog of its own, like research and unit upgrades, not in the market's info
+panel: the panel had grown into a long list of buttons and notes with its own scrollbar, and
+an item, its price and its buttons sat far apart. The panel now shows the market's state in a
+few lines, *Open the market...* and its upgrade; the dialog opens from there, from the **K**
+key (a working market needed: not devastated, not being built) and from the armoury's *Sell...*.
+
+- **Everything tradeable is a round tile**, on three shelves: what the guild sells (its goods,
+  the equipment on offer, the trader's relic, or an empty slot counting down to the next), what
+  we sell (our for-sale pile of each good, the armoury's items and our relics, what is on sale)
+  and, in co-op, what the other players sell. One look shows what there is; the shelves never
+  scroll, they wrap.
+- **At most two badges on a tile**, each with one number: at the bottom the amount (the
+  guild's stock, our pile, copies) or the time left (a relic's window, a sale's countdown,
+  "waits", "sold"); at the top the price, **red** where we pay (the guild, another player's
+  asking price) and **green** where we get gold (what the guild pays for our goods and items,
+  our asking price). A price per lot for goods, per piece for items.
+- **Every action is in the details** of the selected tile, beside the shelves (below them in
+  portrait): its name, kind and text, and its buttons: *Buy* a lot or an item, *Sell* a lot
+  and *Take back* from the pile, *Ask the others* (co-op, on the guild's goods), *Sell* an item
+  (in co-op with the asking price's steps above it, which replaces a separate sell dialog),
+  *Take back* an item on sale. One place to look, the same for every kind of thing.
+- **The market's state** (the guild's stock, its next caravan, our caravans on the road, the
+  tax, the trader) is one line at the top; the upgrade is a button beside the X.
+- **It follows the game** without moving under a finger: badges, words and buttons update on a
+  short tick; the tiles are built again only when which ones there are changes. It closes when
+  the market stops working. Keys: arrows between tiles, Enter for the details' first button,
+  Esc and K close it.
+

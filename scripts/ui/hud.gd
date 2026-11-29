@@ -13,11 +13,6 @@ extends CanvasLayer
 ##               building, station or drag a unit, or look at a selection.
 
 const SIDEBAR_W := 320.0
-## The widths a note in the info panel wraps at: a share of the screen's
-## width between these (the panel is then at least that wide; never wider
-## than the screen allows).
-const INFO_W := 520.0
-const INFO_MIN_W := 340.0
 ## The info panel's scroll bar width (it scrolls when taller than the screen).
 const INFO_BAR_W := 8.0
 ## Game speed button cycles through these; 0 = paused.
@@ -84,6 +79,8 @@ var _stats_speed_before := 0
 var upgrade_dialog: UpgradeDialog
 ## The town hall's research dialog (ResearchDialog, docs/advancements-design.md §8.3).
 var research_dialog: ResearchDialog
+## The marketplace's dialog (MarketDialog, docs/market-design.md §11).
+var market_dialog: MarketDialog
 ## The armoury dialog (docs/items-design.md §3, ui-design §7.1): one slot of the
 ## hero's at a time, what she wears there and the armoury's items for it.
 var _armoury_panel: PanelContainer
@@ -120,14 +117,6 @@ var _send_button: Button
 var _send_entry: Dictionary = {}
 var _send_unit_panel: PanelContainer
 # selling an item or relic at the market (co-op: its asking price; docs/market-design.md §8.1)
-var _sell_panel: PanelContainer
-var _sell_title: Label
-var _sell_price_label: Label
-var _sell_note: Label
-var _sell_button: Button
-var _sell_market: Market
-var _sell_item := ""
-var _sell_price := 0
 var _send_unit_title: Label
 var _send_unit_target := -1
 var _send_unit_target_button: Button
@@ -268,14 +257,9 @@ var _info_panel: PanelContainer
 var _info_title: Label
 var _info_lines: VBoxContainer
 var _info_actions: HFlowContainer
-## The panel's body (lines, actions, sections); it scrolls when the screen is too short.
+## The panel's body (lines, actions); it scrolls when the screen is too short.
 var _info_scroll: ScrollContainer
 var _info_body: VBoxContainer
-## Sectioned actions (an action's "section": a heading over its own group of
-## buttons, with "note" entries as text lines in it), after the plain ones.
-var _info_sections: VBoxContainer
-## Info panel sections the player folded (by heading), kept while the game runs.
-static var _info_folded := {}
 var _info_signature := ""
 
 var _mode_panel: PanelContainer
@@ -340,10 +324,10 @@ func setup(p_game: Game) -> void:
 	_stand_warning.visible = false
 	_build_trade_dialog()
 	_build_send_dialog()
-	_build_sell_dialog()
 	await game.build_step()
 	_build_upgrade_dialogs()
 	_build_research_dialog()
+	_build_market_dialog()
 	_build_armoury_dialog()
 	_build_log()
 	_build_overlay()
@@ -856,6 +840,8 @@ func _game_key(event: InputEventKey) -> bool:
 				hotkey_repair()
 		KEY_V:
 			toggle_people(not _people_panel.visible)
+		KEY_K:
+			toggle_market()
 		KEY_N:
 			next_idle_workplace()
 		KEY_X:
@@ -1125,9 +1111,9 @@ func _register_popups() -> void:
 	register_popup(_trade_panel, func() -> void: _trade_panel.visible = false)
 	register_popup(_send_panel, func() -> void: _send_panel.visible = false)
 	register_popup(_send_unit_panel, func() -> void: _send_unit_panel.visible = false)
-	register_popup(_sell_panel, func() -> void: _sell_panel.visible = false)
 	register_popup(upgrade_dialog, upgrade_dialog.close)
 	register_popup(research_dialog, research_dialog.close)
+	register_popup(market_dialog, market_dialog.close)
 	register_popup(_armoury_panel, func() -> void: _armoury_panel.visible = false)
 	register_popup(_confirm_panel, func() -> void: _confirm_panel.visible = false)
 	register_popup(_keys_panel, func() -> void: toggle_keys_help(false))
@@ -1832,7 +1818,7 @@ func _relayout() -> void:
 	_people_scroll.custom_minimum_size.y = clampf(_root.size.y - _top_h - (_sheet_h if _portrait else 0.0) - 110.0, 120.0, 460.0)
 	_trade_panel.offset_top = _top_h + 6.0
 	_trade_panel.offset_left = 10.0 if _portrait else 330.0
-	for p in [_send_panel, _send_unit_panel, _sell_panel]:
+	for p in [_send_panel, _send_unit_panel]:
 		p.offset_top = _top_h + 6.0
 		p.offset_left = 10.0 if _portrait else 330.0
 	_toasts.offset_top = _top_h + 70.0
@@ -2178,7 +2164,7 @@ func _on_build_pressed(kind: String) -> void:
 
 
 func is_over_ui(screen_pos: Vector2) -> bool:
-	for c: Control in [_topbar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, _overlay, _hero_panel, _settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, _confirm_panel, library, stats_screen]:
+	for c: Control in [_topbar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, _overlay, _hero_panel, _settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, _confirm_panel, library, stats_screen]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
 			return true
 	return false
@@ -2220,16 +2206,13 @@ func _build_info_panel() -> void:
 	_info_actions.add_theme_constant_override("h_separation", 6)
 	_info_actions.add_theme_constant_override("v_separation", 6)
 	_info_body.add_child(_info_actions)
-	_info_sections = VBoxContainer.new()
-	_info_sections.add_theme_constant_override("separation", 6)
-	_info_body.add_child(_info_sections)
 	_info_panel.visible = false
 
 
 func show_info(data: Dictionary) -> void:
 	var sig := str(data["title"]) + "|" + "|".join(data["lines"])
 	for a in data["actions"]:
-		sig += "|%s:%s:%s" % [a.get("section", ""), a.get("label", a.get("note", "")), a.get("disabled", false)]
+		sig += "|%s:%s" % [a["label"], a.get("disabled", false)]
 	if not _info_panel.visible:
 		_auto_collapse()  # a new selection: fold the sheet so the panel has room
 		_auto_closed = false  # ...and leave it folded afterwards
@@ -2243,33 +2226,10 @@ func show_info(data: Dictionary) -> void:
 		c.queue_free()
 	for line in data["lines"]:
 		_info_lines.add_child(_rich_line(line, 16))
-	for box: Container in [_info_actions, _info_sections]:
-		for c in box.get_children():
-			box.remove_child(c)
-			c.queue_free()
-	var flow: Container = _info_actions
-	var section := ""
+	for c in _info_actions.get_children():
+		_info_actions.remove_child(c)
+		c.queue_free()
 	for a in data["actions"]:
-		var sec := str(a.get("section", ""))
-		if sec != section or (flow == _info_actions and sec != ""):
-			section = sec
-			if sec != "":
-				_info_sections.add_child(_section_head(sec))
-			flow = HFlowContainer.new()
-			flow.add_theme_constant_override("h_separation", 6)
-			flow.add_theme_constant_override("v_separation", 6)
-			_info_sections.add_child(flow)
-		if _info_folded.has(sec):
-			continue
-		if a.has("note"):  # (a line of its own, the buttons after it in a new row)
-			var note := _rich_line(str(a["note"]), 16)
-			note.custom_minimum_size.x = minf(clampf(_root.size.x * 0.36, INFO_MIN_W, INFO_W), _root.size.x - 60.0)
-			_info_sections.add_child(note)
-			flow = HFlowContainer.new()
-			flow.add_theme_constant_override("h_separation", 6)
-			flow.add_theme_constant_override("v_separation", 6)
-			_info_sections.add_child(flow)
-			continue
 		var b := _button(a["label"], Vector2(0, 50))
 		b.disabled = a.get("disabled", false)
 		var cb: Callable = a["action"]
@@ -2280,32 +2240,8 @@ func show_info(data: Dictionary) -> void:
 				show_info(game.unit_info(game.selected_unit))
 			elif game.selected:
 				show_info(game.building_info(game.selected)))
-		flow.add_child(b)
+		_info_actions.add_child(b)
 	_place_info_panel.call_deferred()
-
-
-## A section's heading in the info panel: a flat button that folds it away and back.
-func _section_head(sec: String) -> Button:
-	var folded := _info_folded.has(sec)
-	var b := Button.new()
-	b.flat = true
-	b.text = ("+  " if folded else "−  ") + sec
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 17)
-	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(k, UiTheme.GOLD)
-	b.tooltip_text = "Show" if folded else "Fold away"
-	b.pressed.connect(func() -> void:
-		if _info_folded.has(sec):
-			_info_folded.erase(sec)
-		else:
-			_info_folded[sec] = true
-		_info_signature = ""
-		if game.selected_unit:
-			show_info(game.unit_info(game.selected_unit))
-		elif game.selected:
-			show_info(game.building_info(game.selected)))
-	return b
 
 
 ## Anchor the panel's bottom edge 10px above the screen bottom (portrait: above
@@ -2728,89 +2664,6 @@ func _build_send_dialog() -> void:
 	_send_unit_panel.visible = false
 
 
-## The sell dialog: an asking price for item or relic `id`, prefilled with
-## what the guild pays (docs/market-design.md §8.1).
-func _build_sell_dialog() -> void:
-	_sell_panel = PanelContainer.new()
-	_root.add_child(_sell_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	v.custom_minimum_size = Vector2(380, 0)
-	_sell_panel.add_child(v)
-	_sell_title = _label("", 20, UiTheme.GOLD)
-	v.add_child(_sell_title)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	v.add_child(row)
-	row.add_child(_icon(Art.tex("icon_gold"), 30))
-	_sell_price_label = _label("0", 18)
-	_sell_price_label.custom_minimum_size.x = 64
-	row.add_child(_sell_price_label)
-	for step: int in Config.MARKET["price_steps"]:
-		var b := _button("%+d" % step, Vector2(50, 44))
-		b.add_theme_font_size_override("font_size", 15)
-		b.pressed.connect(func() -> void:
-			_sell_price = maxi(_sell_price + step, 0)
-			_refresh_sell())
-		row.add_child(b)
-	var guild := _button("Guild's", Vector2(70, 44))
-	guild.add_theme_font_size_override("font_size", 15)
-	guild.tooltip_text = "What the guild pays"
-	guild.pressed.connect(func() -> void:
-		if is_instance_valid(_sell_market):
-			_sell_price = _sell_market.guild_price(_sell_item)
-		_refresh_sell())
-	row.add_child(guild)
-	_sell_note = _label("", 15)
-	_sell_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_sell_note)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	v.add_child(h)
-	_sell_button = _button("Sell", Vector2(0, 50))
-	_sell_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiTheme.style_good(_sell_button)
-	_sell_button.pressed.connect(func() -> void:
-		if is_instance_valid(_sell_market) and _do("market_sell_item", {"building": _sell_market.nid, "item": _sell_item, "price": _sell_price})["ok"]:
-			_sell_panel.visible = false
-		_queue_refresh())
-	h.add_child(_sell_button)
-	var close := _button("Close", Vector2(0, 50))
-	close.pressed.connect(func() -> void: _sell_panel.visible = false)
-	h.add_child(close)
-	_sell_panel.visible = false
-
-
-## Opens the sell dialog for item or relic `id` at `market` (Market._sell_action).
-func open_sell_item(market: Market, id: String) -> void:
-	_sell_market = market
-	_sell_item = id
-	_sell_price = market.guild_price(id)
-	_trade_panel.visible = false
-	_send_panel.visible = false
-	_send_unit_panel.visible = false
-	_sell_panel.visible = true
-	_refresh_sell()
-
-
-func _refresh_sell() -> void:
-	if _sell_panel == null or not is_instance_valid(_sell_market):
-		return
-	if not _portrait and _info_panel.visible:  # (beside the market's panel, never over it)
-		var left := maxf(330.0, _info_panel.position.x + _info_panel.size.x + 10.0)
-		var side := SIDEBAR_W + 20.0 if _side_open else 10.0  # (and clear of the open sidebar)
-		_sell_panel.offset_left = minf(left, _root.size.x - side - _sell_panel.get_combined_minimum_size().x)
-	var guild := _sell_market.guild_price(_sell_item)
-	var name := Relics.name_of(_sell_item) if Relics.is_relic(_sell_item) else str(Config.ITEMS.get(_sell_item, {}).get("name", _sell_item))
-	_sell_title.text = "Sell the %s" % name
-	_sell_price_label.text = str(_sell_price)
-	if _sell_price <= guild:
-		_sell_note.text = "The guild pays %d. At %d gold the other players have %d s to buy it; then the guild buys it for %d." % [guild, _sell_price, roundi(float(Config.MARKET["edge_delay"])), guild]
-	else:
-		_sell_note.text = "The guild pays %d. At %d gold it waits for another player to buy it; you can take it back until then." % [guild, _sell_price]
-	_sell_button.disabled = _sell_market.sell_item_error(_sell_item, _sell_price) != ""
-
-
 func open_send_dialog() -> void:
 	if _send_target < 0 or game.villages[_send_target] == game.player_village:
 		_send_target = _next_other(-1)
@@ -2969,6 +2822,30 @@ func _build_research_dialog() -> void:
 	_root.resized.connect(func() -> void: research_dialog.refit())
 
 
+# --- the market (docs/market-design.md §11) --------------------------------------------
+
+func _build_market_dialog() -> void:
+	market_dialog = MarketDialog.new()
+	_root.add_child(market_dialog)
+	market_dialog.setup(self)
+	_root.resized.connect(func() -> void: market_dialog.refit())
+
+
+## The market dialog on the player's market (the market's panel, the armoury's
+## Sell...); `key` selects a tile ("own:<item>"). A refusal shows as a toast.
+func open_market(key := "") -> void:
+	_trade_panel.visible = false
+	market_dialog.open(key)
+
+
+## K: the market dialog open or closed (a working marketplace needed).
+func toggle_market() -> void:
+	if market_dialog.visible:
+		market_dialog.close()
+	else:
+		open_market()
+
+
 # --- the armoury: the hero's equipment (docs/items-design.md) ----------------------------
 
 func _build_armoury_dialog() -> void:
@@ -3028,7 +2905,7 @@ func _refresh_armoury() -> void:
 	var w := _upgrade_width() + 60.0
 	_armoury_status.text = "Armoury: %d / %d items and relics.  %s" % [arm.count(), arm.cap(), err if err != "" else "She can change now."]
 	_armoury_status.custom_minimum_size.x = w
-	var state := "|".join([_armoury_slot, str(h.equipped), str(arm.items), str(game.player_village.relics), err])
+	var state := "|".join([_armoury_slot, str(h.equipped), str(arm.items), str(game.player_village.relics), err, _armoury_sell_error("")])
 	if state == _armoury_shown:
 		return
 	_armoury_shown = state
@@ -3062,7 +2939,7 @@ func _refresh_armoury() -> void:
 		seen[id] = true
 		_armoury_list.add_child(_armoury_row(id, w, "Put on", err != "", err, func() -> void:
 			_do("equip", {"item": id})
-			_refresh_hero(), list.count(id)))
+			_refresh_hero(), list.count(id), true))
 
 
 ## The armoury's Relics tab: the village-wide and map-wide relics the village
@@ -3076,7 +2953,7 @@ func _armoury_relics(w: float) -> void:
 			if seen.has(id) or Relics.reach(id) != reach:
 				continue
 			seen[id] = true
-			_armoury_list.add_child(_armoury_row(id, w, "", false, "", Callable(), v.relics.count(id)))
+			_armoury_list.add_child(_armoury_row(id, w, "", false, "", Callable(), v.relics.count(id), true))
 		if seen.is_empty():
 			_armoury_list.add_child(_label("None yet.", 15, UiTheme.MUTED))
 	var note := _label("A relic works just by being here; a second of the same does nothing more.", 14, UiTheme.MUTED)
@@ -3085,8 +2962,9 @@ func _armoury_relics(w: float) -> void:
 	_armoury_list.add_child(note)
 
 
-## One item or relic: its icon, name and text, and a button (`action`; "" for none).
-func _armoury_row(id: String, w: float, action: String, off: bool, why: String, pressed: Callable, copies := 1) -> Control:
+## One item or relic: its icon, name and text, and a button (`action`; "" for
+## none); `sell`: also *Sell...*, opening the market dialog on it.
+func _armoury_row(id: String, w: float, action: String, off: bool, why: String, pressed: Callable, copies := 1, sell := false) -> Control:
 	var it: Dictionary = Config.RELICS[id] if Config.RELICS.has(id) else Config.ITEMS[id]
 	var row := HBoxContainer.new()
 	row.name = "Item_" + id
@@ -3105,14 +2983,38 @@ func _armoury_row(id: String, w: float, action: String, off: bool, why: String, 
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size.x = w - 58.0
 	box.add_child(desc)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 6)
+	box.add_child(buttons)
 	if action != "":
-		var b := _button(action, Vector2(w - 58.0, 42))
+		var b := _button(action, Vector2(0, 42))
 		b.name = "Action"
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = off
 		b.tooltip_text = why
 		b.pressed.connect(pressed)
-		box.add_child(b)
+		buttons.add_child(b)
+	if sell:
+		var no := _armoury_sell_error(id)
+		var s := _button("Sell...", Vector2(110, 42))
+		s.name = "Sell"
+		s.disabled = no != ""
+		s.tooltip_text = no if no != "" else "At the marketplace"
+		s.pressed.connect(func() -> void:
+			_armoury_panel.visible = false
+			open_market("own:" + id))
+		buttons.add_child(s)
+	buttons.custom_minimum_size.x = w - 58.0
+	buttons.visible = buttons.get_child_count() > 0
 	return row
+
+
+## Why `id` can't be sold from the armoury now (no working market, no trader...), or "".
+func _armoury_sell_error(id: String) -> String:
+	var why := MarketDialog.open_error(game.player_village)
+	if why != "":
+		return why
+	return game.player_village.market().sell_item_error(id, 0)
 
 
 ## The town hall's research dialog (ResearchDialog).
@@ -3158,6 +3060,8 @@ const KEYS_HELP: Array[Array] = [
 	["X", "Hero panel"],
 	["Shift+X", "Hero: level up now"],
 	["V", "Villager list"],
+	["K", "Market (once one is built)"],
+	["Arrows, Enter", "Market dialog: pick a tile, press its first button"],
 	["T", "Statistics"],
 	["M", "Map"],
 	[".", "Call the next wave now"],
@@ -4141,6 +4045,7 @@ func _refresh() -> void:
 ## unit's availability): earned enough meanwhile, a greyed-out button turns on.
 func _refresh_dialogs() -> void:
 	research_dialog.refresh()
+	market_dialog.refresh()
 	upgrade_dialog.refresh()
 	if _confirm_panel.visible and _confirm_ready.is_valid():
 		_confirm_yes.disabled = not _confirm_ready.call()

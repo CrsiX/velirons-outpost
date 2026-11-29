@@ -298,6 +298,9 @@ func _post_demand(v: Village, a: Dictionary) -> Dictionary:
 		return fail("Only with other villages")
 	if not (Config.MARKET["buy"] as Dictionary).has(good) or amount <= 0:
 		return fail("Nothing like that to ask for")
+	if game.clock - v.demand_at < float(Config.MARKET["demand_cooldown"]):
+		return fail("You just asked the others")
+	v.demand_at = game.clock
 	for other in game.villages:
 		other.events.info("%s wants to buy %d %s" % [v.village_name, amount, "building material" if good == "materials" else good])
 	return ok()

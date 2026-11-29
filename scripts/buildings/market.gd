@@ -234,15 +234,6 @@ func source(good: String) -> Market:
 	return self if stock(good) >= lot else null
 
 
-## The other village a lot of `good` would come from, or "".
-func _source_name(good: String) -> String:
-	if game.is_client:
-		var vid := int(_net_src.get(good, -1))
-		return game.villages[vid].village_name if vid >= 0 and vid != village.id else ""
-	var from := source(good)
-	return from.village.village_name if from != null and from != self else ""
-
-
 ## Why a lot of `good` can't be bought now, or "".
 func buy_error(good: String) -> String:
 	if not (Config.MARKET["buy"] as Dictionary).has(good):
@@ -992,30 +983,34 @@ func info() -> Dictionary:
 	return d
 
 
+## The market's panel: its state in a few lines, the way to the market dialog
+## (MarketDialog, where all trading is) and the upgrade (docs/market-design.md §11).
 func _work_info(d: Dictionary) -> void:
 	var lines: Array[String] = d["lines"]
 	var actions: Array[Dictionary] = d["actions"]
-	var cap := int(capacity())
-	lines.append("The guild's stock: %d {food}  %d {materials}  (up to %d each)" % [int(stored), int(stock_materials), cap])
 	if has_rats():
 		lines.append("%d rat%s eating the guild's food!" % [rats.size(), "" if rats.size() == 1 else "s"])
-	var inc := _net_incoming if game.is_client else incoming() != null
-	lines.append("A guild caravan is on its way." if inc else "Next guild caravan in %d s." % ceili(maxf(restock_timer, 0.0)))
+	var caravan := "a guild caravan is on its way" if guild_coming() else "next guild caravan in %d s" % ceili(maxf(restock_timer, 0.0))
 	if worker == null:
 		lines.append("No trader: nothing you put up for sale leaves. Recruit one in the Village tab.")
-	elif not is_open():
-		lines.append("%s is away: packing waits until he's back." % worker.label().capitalize())
-	var on_road := _net_road if game.is_client else caravans_out().size()
-	lines.append("Trade caravans on the road: %d / %d  ·  guild tax: %d%%" % [on_road, caravan_cap(), roundi(tax() * 100.0)])
+		lines.append(caravan.substr(0, 1).to_upper() + caravan.substr(1) + ".")
+	else:
+		lines.append("Trader: %s  ·  %s" % ["at the stall" if is_open() else "away", caravan])
+	var notes: PackedStringArray = []
+	if not sales.is_empty():
+		notes.append("%d item%s on sale" % [sales.size(), "" if sales.size() == 1 else "s"])
+	if game.items_enabled() and not relic_offer.is_empty():
+		notes.append("a relic on offer")
+	if not notes.is_empty():
+		var t := "  ·  ".join(notes)
+		lines.append(t.substr(0, 1).to_upper() + t.substr(1))
 	if upgrading:
 		lines.append("Upgrading to level %d: %d%% (%s)" % [level + 1, int(100.0 * work_fraction()), _builder_crew_text().to_lower()])
 	elif level < max_level() and not repairing:
 		var nxt := spec_level_at(level + 1)
 		lines.append("Next level: stock %d, %d caravans, guild tax %d%%, {hp} %d." % [int(nxt["stock"]), int(nxt["caravans"]) + int(village.adv_bonus("caravans")), roundi(float(nxt["tax"]) * maxf(0.0, 1.0 - village.relic_bonus("tax") - village.adv_bonus("tax")) * 100.0), roundi(hp_at(level + 1))])
-	_goods_info(actions)
-	if game.items_enabled():
-		_offer_info(actions)
-	_sale_info(actions)
+	if village == game.player_village:
+		actions.append({"label": "Open the market...", "action": func() -> void: game.hud.open_market()})
 	if upgrading:
 		add_cancel_action(lines, actions, "Cancel upgrade")
 	elif level < max_level() and not repairing:
@@ -1026,167 +1021,14 @@ func _work_info(d: Dictionary) -> void:
 		})
 
 
-## The panel's Goods section: buying from the guild's stock (or another
-## player's pile), the for-sale pile, and in co-op the demands.
-func _goods_info(actions: Array[Dictionary]) -> void:
-	const SEC := "Goods"
-	var lot_n := int(Config.MARKET["lot"])
-	var note := "For sale: %d {food}  %d {materials}  (pile up to %d)  ·  packed: %d" % [int(pile["food"]), int(pile["materials"]), int(capacity()), packed_total()]
-	if not orders.is_empty():
-		note += "  ·  other players' orders to pack first: %d" % ordered()
-	actions.append({"section": SEC, "note": note})
-	for good: String in Config.MARKET["buy"]:
-		var lot: Dictionary = Config.MARKET["buy"][good]
-		var where := _source_name(good)
-		actions.append({
-			"section": SEC,
-			"label": "Buy %s  (%s)%s" % [Config.cost_icons({good: lot["amount"]}), Config.cost_icons({"gold": lot["gold"]}), "" if where == "" else "  from %s" % where],
-			"disabled": buy_error(good) != "",
-			"action": func() -> void: game.command("market_buy", {"building": nid, "good": good}),
-		})
-	for good: String in pile:
-		var gold := floori(float(Config.MARKET["sell"][good]) * (1.0 - tax()))
-		actions.append({
-			"section": SEC,
-			"label": "Sell %s  (the guild pays %s)" % [Config.cost_icons({good: lot_n}), Config.cost_icons({"gold": gold})],
-			"disabled": sell_error(good, lot_n) != "",
-			"action": func() -> void: game.command("market_sell", {"building": nid, "good": good, "amount": lot_n}),
-		})
-	for good: String in pile:
-		if int(pile[good]) > 0:
-			actions.append({
-				"section": SEC,
-				"label": "Take back %s" % Config.cost_icons({good: mini(lot_n, int(pile[good]))}),
-				"action": func() -> void: game.command("market_take_back", {"building": nid, "good": good, "amount": lot_n}),
-			})
-	if game.villages.size() > 1:
-		for good: String in Config.MARKET["buy"]:
-			var n := int(Config.MARKET["buy"][good]["amount"]) * 5
-			actions.append({
-				"section": SEC,
-				"label": "Ask for %s (tell the others)" % Config.cost_icons({good: n}),
-				"action": func() -> void: game.command("post_demand", {"good": good, "amount": n}),
-			})
+## Our trade caravans on the road now (a co-op client: what the host says).
+func road_count() -> int:
+	return _net_road if game.is_client else caravans_out().size()
 
 
-## The guild's equipment on offer and the trader's relic: a note and a buy action each.
-func _offer_info(actions: Array[Dictionary]) -> void:
-	const SEC := "Equipment and relics on offer"
-	var left := maxf(0.0, float(Config.MARKET["relic_after"]) - stationed)
-	var when := "%s more of the trader's time here%s" % [_minutes(left), "" if is_open() else " (he is away: it waits)"]
-	if worker == null:
-		actions.append({"section": SEC, "note": "A trader tending the market brings a new relic for sale every %s of his time." % _minutes(float(Config.MARKET["relic_after"]))})
-	elif relic_offer.is_empty():
-		actions.append({"section": SEC, "note": "The next relic for sale: %s." % when})
-	for id in relic_offer.duplicate():
-		var dup := " You have one: a second does nothing more." if Relics.has_relic(village, id) else ""
-		actions.append({"section": SEC, "note": "%s %s: %s. On offer for %s.%s" % [Relics.token(id), Relics.name_of(id), Relics.desc_of(id).trim_suffix("."), when, dup]})
-		actions.append({
-			"section": SEC,
-			"label": "Buy %s %s  (%s)" % [Relics.token(id), Relics.name_of(id), Config.cost_icons({"gold": offer_price(id)})],
-			"disabled": item_buy_error(id) != "",
-			"action": func() -> void: game.command("market_buy_item", {"building": nid, "item": id}),
-		})
-	if item_offer.is_empty():
-		actions.append({"section": SEC, "note": "No equipment on offer: the guild's next caravan brings some."})
-		return
-	var notes: PackedStringArray = []
-	for id in item_offer:
-		var spec: Dictionary = Config.ITEMS[id]
-		notes.append("{item:%s} %s (%s): %s" % [id, spec["name"], Config.ITEM_SLOT_NAMES[spec["slot"]].to_lower(), spec["desc"]])
-	actions.append({"section": SEC, "note": "\n".join(notes)})
-	for id in item_offer.duplicate():
-		actions.append({
-			"section": SEC,
-			"label": "Buy {item:%s} %s  (%s)" % [id, Config.ITEMS[id]["name"], Config.cost_icons({"gold": int(Config.MARKET["item_gold"])})],
-			"disabled": item_buy_error(id) != "",
-			"action": func() -> void: game.command("market_buy_item", {"building": nid, "item": id}),
-		})
-
-
-## Selling items and relics (§8.1): ours on sale (each with Take back while
-## nobody bought it), a Sell action per item in the armoury and relic, and
-## the other players' items to buy.
-func _sale_info(actions: Array[Dictionary]) -> void:
-	const OURS := "Your items and relics"
-	for it in sales:
-		var id := str(it["id"])
-		var what := "%s %s" % [_token(id), display_item(id)]
-		var note := ""
-		if int(it["buyer"]) >= 0:
-			note = "%s: sold to %s for %d gold, packing." % [what, game.villages[int(it["buyer"])].village_name, int(it["gold"])]
-		elif bool(it["guild"]):
-			note = "%s: sold to the guild, packing for the map edge." % what
-		elif float(it["wait"]) >= 0.0:
-			note = "%s at %d gold: the guild buys it in %d s unless a player does%s." % [what, int(it["price"]), ceili(float(it["wait"])), "" if is_open() else " (the trader is away: it waits)"]
-		else:
-			note = "%s at %d gold: it waits for a player." % [what, int(it["price"])]
-		actions.append({"section": OURS, "note": note})
-		if sale_open(it):
-			actions.append({
-				"section": OURS,
-				"label": "Take back %s" % _token(id),
-				"disabled": take_back_item_error(int(it["u"])) != "",
-				"action": func() -> void: game.command("market_take_back_item", {"building": nid, "sale": int(it["u"])}),
-			})
-	var sellable: Array[String] = []
-	if game.items_enabled():
-		for id in village.armoury.items:
-			if not sellable.has(id):
-				sellable.append(id)
-	for id in village.relics:
-		if not sellable.has(id):
-			sellable.append(id)
-	if not sellable.is_empty() and worker == null:
-		actions.append({"section": OURS, "note": "Selling them needs a trader."})
-	for id in sellable:
-		actions.append({
-			"section": OURS,
-			"label": "Sell %s %s  (the guild pays %s)" % [_token(id), display_item(id), Config.cost_icons({"gold": guild_price(id)})],
-			"disabled": sell_item_error(id, 0 if others_can_buy() else -1) != "",
-			"action": func() -> void: _sell_action(id),
-		})
-	const THEIRS := "From other players"
-	for o in offers_for(village):
-		var it: Dictionary = o["s"]
-		var id := str(it["id"])
-		var seller := int(o["m"])
-		var note := "%s %s from %s" % [_token(id), display_item(id), game.villages[int(o["v"])].village_name]
-		if float(it["wait"]) >= 0.0:
-			note += ": the guild takes it in %d s" % ceili(float(it["wait"]))
-		if Relics.is_relic(id) and Relics.has_relic(village, id):
-			note += " (a duplicate: you have one, it does nothing more)"
-		actions.append({"section": THEIRS, "note": note})
-		actions.append({
-			"section": THEIRS,
-			"label": "Buy %s  (%s)" % [_token(id), Config.cost_icons({"gold": int(it["price"])})],
-			"disabled": buy_sale_error(seller, int(it["u"])) != "",
-			"action": func() -> void: game.command("market_buy_sale", {"building": nid, "seller": seller, "sale": int(it["u"])}),
-		})
-
-
-## An item's or relic's name as the player sees it ("Flame sword", "Harvest idol").
-static func display_item(id: String) -> String:
-	return Relics.name_of(id) if Relics.is_relic(id) else str(Config.ITEMS.get(id, {}).get("name", id))
-
-
-## Sell `id`: with someone who could buy it, the HUD's sell dialog asks the
-## price first; otherwise straight to the guild.
-func _sell_action(id: String) -> void:
-	if others_can_buy() and game.hud != null:
-		game.hud.open_sell_item(self, id)
-	else:
-		game.command("market_sell_item", {"building": nid, "item": id, "price": -1})
-
-
-## An item's or relic's icon token (Hud.icon_bbcode).
-static func _token(id: String) -> String:
-	return Relics.token(id) if Relics.is_relic(id) else "{item:%s}" % id
-
-
-## "4 min", "40 s".
-static func _minutes(s: float) -> String:
-	return "%d min" % ceili(s / 60.0) if s >= 60.0 else "%d s" % ceili(s)
+## Is the guild's caravan on its way here (a co-op client: what the host says)?
+func guild_coming() -> bool:
+	return _net_incoming if game.is_client else incoming() != null
 
 
 func _draw() -> void:

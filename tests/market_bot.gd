@@ -1,7 +1,9 @@
 extends "res://tests/bot_base.gd"
 ## Headless test of the marketplace, the trader and trade caravans
 ## (docs/market-design.md): placing (a road, one per village), buying from the
-## guild's stock, selling through the trader and a caravan to the map edge
+## guild's stock, the market dialog (its tiles and badges, buying and selling
+## from the details, K, the armoury's Sell..., closing when the market stops
+## working), selling through the trader and a caravan to the map edge
 ## (gold on arrival, minus the guild tax), the departure rule, turning back, a
 ## thief robbing a caravan and its salvage carried back, a destroyed guild
 ## caravan (finder's fee), the guild's restocking, the save, selling an item
@@ -39,6 +41,7 @@ func _run() -> void:
 		return
 	await _test_trader()
 	_test_buying()
+	await _test_dialog()
 	await _test_selling()
 	await _test_departure_rule()
 	await _test_turn_back()
@@ -140,6 +143,51 @@ func _test_buying() -> void:
 	m.add_stock("materials", -m.stock("materials"))
 	check(not game.command("market_buy", {"building": m.nid, "good": "materials"})["ok"], "sold out: refused (%s)" % m.buy_error("materials"))
 	m.add_stock("materials", m.capacity() / 2.0)
+
+
+## The market dialog (docs/market-design.md §11): the panel leads to it, the
+## tiles carry their amount and price, every action is in the details.
+func _test_dialog() -> void:
+	var hud: Hud = game.hud
+	var d := hud.market_dialog
+	var labels: Array = (m.info()["actions"] as Array).map(func(a: Dictionary) -> String: return str(a["label"]))
+	check(labels.has("Open the market...") and not labels.any(func(l: String) -> bool: return l.begins_with("Buy") or l.begins_with("Sell")), "the panel leads to the dialog and trades nothing itself: %s" % str(labels))
+	hud.toggle_market()
+	await frames(2)
+	check(d.visible and d.tiles.has("buy:food") and d.tiles.has("pile:materials"), "K opens the dialog: the guild's goods and our pile as tiles")
+	var tile: Button = d.tiles.get("buy:food")
+	var lot: Dictionary = Config.MARKET["buy"]["food"]
+	if tile != null:
+		var price_text := (tile.get_node("Price/Text") as Label).text
+		var amount_text := (tile.get_node("Amount/Text") as Label).text
+		check(price_text == str(int(lot["gold"])) and amount_text == str(int(m.stock("food"))), "the guild's food: its price (%s) on top, its stock (%s) below" % [price_text, amount_text])
+	d.select("buy:food")
+	var food := v.economy.amount("food")
+	var gold := v.economy.amount("gold")
+	d.press_button()
+	check(is_equal_approx(v.economy.amount("food"), food + int(lot["amount"])) and is_equal_approx(v.economy.amount("gold"), gold - int(lot["gold"])), "its details' button buys a lot at once")
+	var id := ItemDrops.pool(game)[1]
+	v.armoury.add(id)
+	hud.toggle_market()
+	check(not d.visible, "K again closes it")
+	hud.open_market("own:" + id)  # (the armoury's Sell...)
+	await frames(2)
+	check(d.visible and d.selected == "own:" + id and d.tiles.has("own:" + id), "the armoury's Sell... opens it on that item")
+	var own: Button = d.tiles.get("own:" + id)
+	if own != null:
+		var sb := (own.get_node("Price") as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat
+		check((own.get_node("Price/Text") as Label).text == str(m.guild_price(id)) and sb.bg_color == MarketDialog.GET, "an item to sell: what the guild pays, on green")
+	check(hud._armoury_sell_error(id) == "", "the armoury can sell it (a working market, a trader)")
+	v.armoury.take(id)
+	d.refresh()
+	check(not d.tiles.has("own:" + id), "gone from the armoury: its tile is gone")
+	m.devastated = true
+	d.refresh()
+	check(not d.visible and MarketDialog.open_error(v) != "" and hud._armoury_sell_error(id) != "", "a devastated market closes it and can't be opened (%s)" % MarketDialog.open_error(v))
+	m.devastated = false
+	hud.toggle_market()
+	check(d.visible, "working again: it opens")
+	d.close()
 
 
 func _test_selling() -> void:
@@ -445,6 +493,17 @@ func _test_order_book() -> void:
 	check(ms[1].orders.size() == 1, "an order on b's book")
 	check(await wait_until(func() -> bool: return a.economy.amount("food") >= a_food + int(lot["amount"]), 300.0), "b's trader packs it, the caravan reaches a")
 	check(b.economy.amount("gold") >= b_gold + int(lot["gold"]) - 0.5, "b is paid the full price: no tax between players")
+	# Demands: a log line for everyone, at most one per player per MARKET "demand_cooldown".
+	var ask := {"good": "food", "amount": int(lot["amount"]) * int(Config.MARKET["demand_lots"])}
+	var heard: Array[String] = []  # (b's log lines of a's asks; the log itself drops old lines)
+	b.events.logged.connect(func(_l: int, t: String) -> void:
+		if t.begins_with(a.village_name + " wants to buy"):
+			heard.append(t))
+	check(game.commands.submit(a, "post_demand", ask)["ok"] and heard.size() == 1, "a asks the others for food: a line in b's log")
+	check(not game.commands.submit(a, "post_demand", ask)["ok"] and heard.size() == 1, "asking again at once is refused")
+	check(game.commands.submit(b, "post_demand", ask)["ok"], "the wait is each player's own: b can ask")
+	game.clock += float(Config.MARKET["demand_cooldown"]) + 0.1
+	check(game.commands.submit(a, "post_demand", ask)["ok"], "after the cooldown a can ask again")
 	await _test_coop_items(a, b, ms[0], ms[1])
 	game.queue_free()
 	await frames(3)

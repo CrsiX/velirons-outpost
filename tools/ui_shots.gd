@@ -1335,20 +1335,18 @@ func _relics() -> void:
 		m.restock_timer = 999.0
 		g.camera.focus(m.position + Vector2(0, -50))
 		m.stationed = 95.0  # (no relic yet: how much of the trader's time it still takes)
-		g.select(m)
+		g.hud.open_market("next_relic")
 		await _frames(10)
 		await shot("relics_market_waiting")
-		g.deselect()
 		m.relic_offer.assign(["sun_disc"])
-		g.select(m)
+		g.hud.market_dialog.select("relic:sun_disc")
 		await _frames(10)
 		await shot("relics_market_offer")
 		m.relic_offer.assign(["tithe_box"])
-		g.deselect()
-		g.select(m)
+		g.hud.market_dialog.select("relic:tithe_box")
 		await _frames(10)
 		await shot("relics_market_offer_duplicate")
-		g.deselect()
+		g.hud.market_dialog.close()
 	# A dropped relic, the floating text of one brought home.
 	clear_enemies_of(g)
 	g.hero.set_process(false)
@@ -1421,10 +1419,10 @@ func _item_icons(g: Game) -> void:
 		m.item_offer.assign(["flame_sword", "feather_boots", "rose_necklace"])
 		m.restock_timer = 999.0
 		g.camera.focus(m.position + Vector2(0, -50))
-		g.select(m)
+		g.hud.open_market("offer:0:flame_sword")
 		await _frames(10)
 		await shot("icons_market_offer")
-		g.deselect()
+		g.hud.market_dialog.close()
 	# A carrier's glint, a dropped item, floating texts.
 	clear_enemies_of(g)
 	g.hero.set_grid_pos(Vector2(g.hero.home()))
@@ -1550,10 +1548,11 @@ func _town_hall() -> void:
 
 
 ## The marketplace (docs/market-design.md): its three levels with the trader,
-## trade caravans on the road (ours, the guild's), salvage, its panel with
-## items and a relic to sell and one on sale; then a co-op game: the other
-## player's items to buy, ours on sale (a countdown, one waiting, one sold)
-## and the sell dialog at two prices.
+## trade caravans on the road (ours, the guild's), salvage, its panel, the
+## market dialog (the guild's food selected; items and a relic to sell, one on
+## sale, selling one; the armoury's Sell...); then a co-op game: the other
+## player's items to buy, ours on sale (a countdown, one waiting, one sold),
+## an asking price at two values, a smaller UI and portrait.
 func _market() -> void:
 	var g: Game = load("res://scenes/main.tscn").instantiate()
 	g.map_seed = 4242
@@ -1614,16 +1613,26 @@ func _market() -> void:
 	g.select(m)
 	await _frames(8)
 	await shot("market_panel")
+	g.deselect()
+	g.hud.open_market()
+	await _frames(10)
+	await shot("market_dialog")
 	var pool := ItemDrops.pool(g)
 	for id in pool.slice(0, 4):
 		v.armoury.add(id)
 	v.relics.append("harvest")
 	m.sell_item(pool[3], -1)
-	g.deselect()
-	g.select(m)
+	g.hud.market_dialog.select("own:" + pool[0])
+	await _frames(10)
+	await shot("market_dialog_sell")
+	g.hud.market_dialog.select("sale:%d" % int(m.sales[0]["u"]))
+	await _frames(6)
+	await shot("market_dialog_sold")
+	g.hud.market_dialog.close()
+	g.hud.open_armoury(str(Config.ITEMS[pool[1]]["slot"]))
 	await _frames(8)
-	await shot("market_panel_items")
-	g.deselect()
+	await shot("market_armoury_sell")
+	g.hud._armoury_panel.visible = false
 	g.queue_free()
 	await _frames(3)
 	await _market_coop()
@@ -1677,38 +1686,34 @@ func _market_coop() -> void:
 	ms[0].sell_item(pool[1], 0)
 	ms[1].buy_sale(ms[0].nid, int(ms[0].sales[2]["u"]))
 	g.camera.focus(ms[0].position + Vector2(0, -50))
-	g.select(ms[0])
+	var d := g.hud.market_dialog
+	g.hud.open_market()
 	await _frames(10)
-	await shot("market_coop_panel")
-	Hud._info_folded["Equipment and relics on offer"] = true
-	g.deselect()
-	g.select(ms[0])
-	await _frames(8)
-	await shot("market_coop_folded")
-	g.hud._info_scroll.scroll_vertical = 100000
+	await shot("market_coop_dialog")
+	d.select("theirs:%d:%d" % [ms[1].nid, int(ms[1].sales[0]["u"])])
+	await _frames(6)
+	await shot("market_coop_buy_theirs")
+	d.select("own:" + pool[0])
+	await _frames(6)
+	await shot("market_coop_asking")
+	d.price += 200
+	d.refresh()
 	await _frames(4)
-	await shot("market_coop_scrolled")
-	Hud._info_folded.clear()
+	await shot("market_coop_asking_high")
 	Settings.ui_scale = 0.9
 	Layout.refresh()
-	g.deselect()
-	g.select(ms[0])
 	await _frames(10)
 	await shot("market_coop_scale_90")
 	Settings.ui_scale = 1.0
 	Layout.refresh()
-	g.deselect()
-	g.select(ms[0])
+	await _size(portrait)
+	await _frames(15)
+	await shot("market_coop_portrait")
+	d.select("buy:food")
 	await _frames(6)
-	g.hud.open_sell_item(ms[0], pool[0])
-	await _frames(6)
-	await shot("market_sell_dialog")
-	g.hud._sell_price += 200
-	g.hud._refresh_sell()
-	await _frames(4)
-	await shot("market_sell_dialog_high")
-	g.hud._sell_panel.visible = false
-	g.deselect()
+	await shot("market_coop_portrait_buy")
+	d.close()
+	await _landscape()
 	g.queue_free()
 	await _frames(3)
 
