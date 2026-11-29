@@ -2018,6 +2018,26 @@ const HERO := {
 	"low_hp_xp_below": 0.5,
 	"low_hp_xp_top": 3.0,
 }
+## How the hero looks as she walks, fights and builds (HeroLook; docs/items-design.md
+## §6.1): a shadow, an armless body and an arm holding what she wields, one
+## arm picture per frame (tools/art/hero_look.py reads the frame counts here).
+## Only a picture: it reads her blows, it never times them.
+const HERO_LOOK := {
+	"walk_frames": 3,  # hero_arm_<weapon>_walk_<n>; frame 0 is the resting pose
+	"walk_step": 0.2,  # tiles walked per walking frame
+	"swing_frames": 6,  # hero_arm_<weapon>_swing_<n>
+	"strike_frame": 2,  # the swing frame her blow lands on, the same for every weapon
+	# A swing's seconds at haste x1 (haste speeds a swing up as it does her
+	# cooldown): the frames before the strike frame, the strike frame, the frames
+	# after it. Together shorter than HERO "attack_cooldown".
+	"wind_up": 0.12, "strike": 0.08, "recover": 0.24,
+	"hammer_frames": 4,  # hero_arm_hammer_<n>: building and repairing
+	"hammer_frame_time": 0.11,
+	"lunge": 3.0,  # px her body leans towards her foe on a blow
+	# Still pictures of her (library, statistics): the part of her pieces' canvas
+	# shown, [x, y, w, h] in 1x units from her feet.
+	"still_crop": [-24, -56, 52, 62],
+}
 ## XP the hero earns per action (training earns none). Her XP is a float:
 ## fractions add up, and it is always shown as whole XP rounded down.
 ## The hero spends her own XP on levels (the level-up button in her panel).
@@ -2124,24 +2144,26 @@ const ITEM_SOURCES := {
 	"treasure_gold": 120,
 	"drop_radius": 6,
 }
+## "blow_fx": the small effect a weapon's blow leaves where it lands (a Burst
+## kind; HeroLook.blow_fx). The plain longsword has none, as no soldier's strike does.
 const ITEMS := {
 	# Weapons.
 	"longsword": {"slot": "weapon", "name": "Longsword", "desc": "Her own sword: plain melee."},
-	"flame_sword": {"slot": "weapon", "name": "Flame sword", "attack": "flame_blade", "flame": true,
+	"flame_sword": {"slot": "weapon", "name": "Flame sword", "attack": "flame_blade", "flame": true, "blow_fx": "blow_flame",
 		"desc": "A burning blade: fire instead of melee. Wood burns, ghosts feel it, water monsters hardly do."},
-	"poison_sword": {"slot": "weapon", "name": "Poison-coated sword", "poison": 0.4,
+	"poison_sword": {"slot": "weapon", "name": "Poison-coated sword", "poison": 0.4, "blow_fx": "blow_poison",
 		"desc": "Melee, and every blow leaves a poison dose. The undead, aberrations and buildings ignore it."},
-	"cleaver": {"slot": "weapon", "name": "Cleaver", "lifesteal": 0.25,
+	"cleaver": {"slot": "weapon", "name": "Cleaver", "lifesteal": 0.25, "blow_fx": "blow_cleave",
 		"desc": "A butcher's blade: what she deals heals her."},
-	"mace": {"slot": "weapon", "name": "Mace", "behind": [0.5, 0.9],
+	"mace": {"slot": "weapon", "name": "Mace", "behind": [0.5, 0.9], "blow_fx": "blow_thud",
 		"desc": "Hits through: the enemy behind her target takes part of the blow."},
-	"lance": {"slot": "weapon", "name": "Lance", "reach": 1.75, "hits_flyers": true,
+	"lance": {"slot": "weapon", "name": "Lance", "reach": 1.75, "hits_flyers": true, "blow_fx": "blow_thrust",
 		"desc": "A longer reach, up to flyers, as the halberdier's."},
-	"great_axe": {"slot": "weapon", "name": "Great axe", "circle": [1.4, 0.6], "no_shore_reach": true,
+	"great_axe": {"slot": "weapon", "name": "Great axe", "circle": [1.4, 0.6], "no_shore_reach": true, "blow_fx": "blow_sweep",
 		"desc": "A full circle of blows: every enemy around her, each for less. Too unwieldy to strike from the shore at what is out on deep water."},
-	"blessed_blade": {"slot": "weapon", "name": "Blessed blade", "attack": "blessed_blade",
+	"blessed_blade": {"slot": "weapon", "name": "Blessed blade", "attack": "blessed_blade", "blow_fx": "blow_holy",
 		"desc": "Holy damage: it sears the undead and reaches ghosts."},
-	"throwing_axes": {"slot": "weapon", "name": "Throwing axes", "attack": "throwing_axe", "range": 3.2, "damage": 0.8,
+	"throwing_axes": {"slot": "weapon", "name": "Throwing axes", "attack": "throwing_axe", "range": 3.2, "damage": 0.8, "blow_fx": "blow_chips",
 		"desc": "A short ranged attack: she throws from a few tiles away, at flyers too. No blade, so no critical hits."},
 	# Armour.
 	"leather_armour": {"slot": "armour", "name": "Leather armour", "desc": "Her own leathers: no effect."},

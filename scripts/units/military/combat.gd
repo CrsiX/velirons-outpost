@@ -93,9 +93,9 @@ static func _lifesteal(unit: MilitaryUnit, dealt: float) -> void:
 
 ## The effect on this machine only (each player plays it, e.g. a vampire
 ## changing shape, which every client sees happen by itself).
-static func local_burst(game: Game, kind: String, at: Vector2, radius: float) -> void:
+static func local_burst(game: Game, kind: String, at: Vector2, radius: float, angle := 0.0) -> void:
 	var b: Node2D = BURST_SCRIPT.new()
-	b.setup(kind, radius)
+	b.setup(kind, radius, angle)
 	b.position = at
 	game.world.effects.add_child(b)
 
@@ -125,11 +125,12 @@ static func heal_around(game: Game, center: Vector2, radius: float, amount: floa
 	return n
 
 
-## A short visual effect ("explosion", "heal", "warp") at world position `at`.
-static func burst(game: Game, kind: String, at: Vector2, radius: float) -> void:
-	local_burst(game, kind, at, radius)
+## A short visual effect ("explosion", "heal", "warp") at world position `at`;
+## `angle`: which way it points, for the kinds that do (a lance's thrust).
+static func burst(game: Game, kind: String, at: Vector2, radius: float, angle := 0.0) -> void:
+	local_burst(game, kind, at, radius, angle)
 	if game.replicator and game.replicator.hosting:
-		game.replicator.burst(kind, at, radius)
+		game.replicator.burst(kind, at, radius, angle)
 
 
 # --- holy auras (High Priests) -------------------------------------------------------

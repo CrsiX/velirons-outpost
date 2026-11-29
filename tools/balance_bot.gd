@@ -21,6 +21,8 @@ extends Node
 ##   --shard=i/n       runs only every n-th case from i (to share a sweep)
 ##   --no-detail       leave the timeline and the per-wave rows out
 ##   --require-waves=N exit 1 unless every game survived at least N waves (CI's smoke test)
+##   --save=<file>     save each game that reached the wave cap to this file (a
+##                     .vsave the game can load; one case only; tools/bot_save.sh)
 ## Exits 0 when every case ran (survived waves are the result, not a pass / fail,
 ## unless --require-waves says otherwise).
 
@@ -28,6 +30,7 @@ const SCHEMA := 2
 
 var _args := {}
 var _out_path := ""
+var _save_error := ""
 
 
 func _ready() -> void:
@@ -46,6 +49,10 @@ func _main() -> void:
 			get_tree().quit(2)
 			return
 	var cases := _cases()
+	if _args.has("save") and cases.size() != 1:
+		push_error("--save needs exactly one case (got %d)" % cases.size())
+		get_tree().quit(2)
+		return
 	_out_path = str(_args.get("out", "balance_runs/runs.jsonl"))
 	if not _out_path.is_absolute_path():
 		_out_path = ProjectSettings.globalize_path("res://").path_join(_out_path)
@@ -69,11 +76,11 @@ func _main() -> void:
 	print("BALANCE DONE: %d run(s), %d failed" % [cases.size() - failed, failed])
 	for line in short:
 		print("BALANCE FAIL: " + line)
-	get_tree().quit(1 if failed > 0 or not short.is_empty() else 0)
+	get_tree().quit(1 if failed > 0 or not short.is_empty() or _save_error != "" else 0)
 
 
 ## Every option the bot knows (--help prints them; unknown ones are refused).
-const OPTIONS := ["help", "h", "map", "seeds", "difficulty", "policy", "max-waves", "max-game-seconds", "max-real-seconds", "speed", "out", "label", "overrides", "rev", "shard", "no-detail", "require-waves"]
+const OPTIONS := ["help", "h", "map", "seeds", "difficulty", "policy", "max-waves", "max-game-seconds", "max-real-seconds", "speed", "out", "label", "overrides", "rev", "shard", "no-detail", "require-waves", "save"]
 
 
 func _help() -> String:
@@ -107,6 +114,8 @@ func _help() -> String:
 		"  --shard=I/N        play only every N-th case from I (to split a sweep over processes)",
 		"  --no-detail        leave out the per-wave rows and the timeline (much smaller files)",
 		"  --require-waves=N  exit 1 unless every game survived at least N waves (a smoke test)",
+		"  --save=FILE        save the game to FILE once it reaches --max-waves (one case only;",
+		"                     exit 1 if it ended otherwise). Loadable from the game's save folder",
 		"  --help             this text",
 		"",
 		"Many cases at once, and config variants: python3 tools/balance/sweep.py --help",
@@ -234,6 +243,8 @@ func _play(c: Dictionary) -> Dictionary:
 		elif game.waves.in_progress() and not recorder.waves.is_empty() and game.stats.time - float(recorder.waves[-1]["t_start"]) >= float(limits["wave"]):
 			ended_by = "stalled"
 	Engine.time_scale = 1.0
+	if _args.has("save"):
+		await _save(game, ended_by)
 	recorder.finish(ended_by == "defeat")
 	var rec := _record(c, game, player, recorder, ended_by, history, frames, (Time.get_ticks_msec() - started) / 1000.0, speed)
 	player.queue_free()
@@ -242,6 +253,28 @@ func _play(c: Dictionary) -> Dictionary:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	return rec
+
+
+## --save: writes the game to the file once it has reached the wave cap (the
+## game saves only between waves; the last wave's end may need a frame).
+func _save(game: Game, ended_by: String) -> void:
+	_save_error = "the game ended by %s, not at the wave cap" % ended_by
+	if ended_by == "wave_cap":
+		for i in 30:
+			_save_error = game.save_error()
+			if _save_error == "":
+				break
+			await get_tree().process_frame
+	if _save_error == "":
+		var path := str(_args["save"])
+		if not path.is_absolute_path():
+			path = ProjectSettings.globalize_path("res://").path_join(path)
+		var n := path.get_file().get_basename()
+		_save_error = SaveGame.write(path, SaveGame.header(game, n, false), SaveGame.capture(game))
+		if _save_error == "":
+			print("BALANCE SAVED: wave %d -> %s" % [game.waves.wave, path])
+	if _save_error != "":
+		print("BALANCE SAVE FAILED: " + _save_error)
 
 
 func _record(c: Dictionary, game: Game, player: BalancePlayer, rec: BalanceRecorder, ended_by: String, history: Array, frames: int, real_seconds: float, speed: float) -> Dictionary:

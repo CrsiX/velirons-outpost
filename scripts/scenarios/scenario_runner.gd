@@ -698,7 +698,7 @@ func at(tile) -> Vector2:
 func actor(art: String, tile: Vector2, keep := false) -> Node2D:
 	var n := Node2D.new()
 	n.position = Iso.to_world(tile)
-	n.add_child(Art.sprite(art))
+	n.add_child(HeroLook.still_figure(art) if HeroLook.is_body(art) else Art.sprite(art))  # (the hero: from her pieces)
 	game.world.objects.add_child(n)
 	if cutscene != null and not keep:
 		_scene_actors.append(n)

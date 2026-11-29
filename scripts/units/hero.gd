@@ -77,6 +77,8 @@ var cry_until := -1.0
 var equipped := {}
 ## Seconds until her net (an accessory) can be thrown again.
 var net_cooldown := 0.0
+## Her figure in pieces, the arm that walks, swings and hammers (only a picture).
+var look: HeroLook
 
 
 func setup_hero(p_game: Game, p_village: Village) -> void:
@@ -88,6 +90,7 @@ func setup_hero(p_game: Game, p_village: Village) -> void:
 	max_hp = spec["hp"]
 	hp = max_hp
 	_init_sprite(art_name(village.color, game.villages.size()))
+	look = HeroLook.new(self)
 	UnitFx.add_halo(sprite, game, func() -> Vector2: return grid_pos)
 	UnitFx.add_cry_mark(sprite, game, func() -> Object: return self)
 	set_grid_pos(Vector2(village.center))
@@ -754,11 +757,37 @@ func _strike(foe: Enemy) -> void:
 		_throw(foe, dmg)
 	else:
 		_land_blow(foe, dmg)
-	var tw := create_tween()
-	var lunge := (Iso.to_world(foe.grid_pos) - position).normalized() * 6.0
-	tw.tween_property(sprite, "position", lunge, 0.08)
-	tw.tween_property(sprite, "position", Vector2.ZERO, 0.12)
+	look.on_blow()
 	village.sound("hit", 0.25)
+
+
+## How fast her blow's cooldown runs right now (a war cry, a song): her
+## swing's frames run as fast (HeroLook).
+func blow_rate() -> float:
+	return Combat.haste(game, self, Vector2.INF if immovable() else grid_pos)  # (heavy boots: no song slows her)
+
+
+## Seconds (at blow_rate) until her blow is ready again; 0 or less: ready.
+func blow_in() -> float:
+	return _attack_timer
+
+
+## Her next blow will land on her target as soon as it is ready: she has one
+## within reach (HeroLook starts the swing's wind-up then).
+func blow_foreseen() -> bool:
+	return not dead and not in_hall and is_instance_valid(target) and not target.dead and can_hit(target) and target.grid_pos.distance_to(grid_pos) <= reach_to(target)
+
+
+## Building or repairing on a site right now: her arm hammers (HeroLook).
+func hammering() -> bool:
+	if game.is_client:
+		return look.net_hammering
+	return not dead and camp_target == null and mode == Mode.BUILD and (jobs[Mode.BUILD] as BuildJob).state == BuildJob.State.BUILDING
+
+
+## On a site she stands still: only her arm hammers (BuildJob wobbles a builder).
+func build_motion(_delta: float) -> void:
+	sprite.rotation = 0.0
 
 
 # --- levels -------------------------------------------------------------------------------------
@@ -792,10 +821,14 @@ func level_up() -> bool:
 
 
 func _process(delta: float) -> void:
+	if not dead:
+		look.update(delta)
+	elif look.swinging():
+		look.stop()  # (downed mid-swing: no half-turned figure when she is back)
 	if not dead and not game.is_client:
 		# Her blow's cooldown runs in every mode, also while she flees, and no
 		# mode change resets it: switching modes never gives her an extra blow.
-		_attack_timer -= delta * Combat.haste(game, self, Vector2.INF if immovable() else grid_pos)  # (heavy boots: no song slows her)
+		_attack_timer -= delta * blow_rate()
 		_tick_net(delta)
 		if is_instance_valid(held_by) and not held_by.dead:
 			# An octopus's arm holds her: she fights it, whatever her mode, even fleeing.
@@ -1212,6 +1245,10 @@ func _land_blow(foe: Enemy, dmg: float) -> void:
 		on_action("hit", xp_factor)
 		if e.dead:  # the last hit: a bonus
 			on_action("kill", xp_factor)
+	var struck: Array = []
+	for h in hits:
+		struck.append(h[0])
+	look.blow_fx(foe, struck)
 	if eq("lifesteal", 0.0) > 0.0 and dealt > 0.0:
 		hp = minf(max_hp, hp + dealt * eq("lifesteal", 0.0))
 		queue_redraw()
@@ -1245,9 +1282,11 @@ func _throw(foe: Enemy, dmg: float) -> void:
 	shot.source = self
 	game.world.effects.add_child(shot)
 	var from := position + Vector2(0, -30)
-	shot.launch(a, from, foe, func(t, _at: Vector2) -> void:
+	shot.launch(a, from, foe, func(t, at: Vector2) -> void:
 		if not is_instance_valid(t) or t.dead or not (t as Enemy).targetable():
 			return
+		if is_instance_valid(self):
+			look.throw_fx(at)
 		(t as Enemy).take_damage(dmg, self if is_instance_valid(self) else null, str(a["category"]))
 		if is_instance_valid(self) and not dead:
 			var xp_factor := combat_xp_factor()

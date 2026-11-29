@@ -441,7 +441,10 @@ dock, log level, panels) never go to the host.
     (shared, as the map is shared), public game state (villages standing /
     fallen, wave and countdown, speed, pause, game over), and that player's own
     log lines, toasts and effects.
-- Clients don't simulate: units glide to their new positions. Surveillance is
+- Clients don't simulate: units glide to their new positions. An animation the
+  host's simulation decides (the hero's swing, docs/items-design.md §6.1) comes
+  as an effect saying how to play it, and the client plays the frames itself,
+  close to the host's but not frame for frame. Surveillance is
   the exception: a client works out what its own village watches from its own
   observers (so whatever drives a unit's sight, such as the hero being out,
   must be replicated), and an enemy is shown by that, never by whether the

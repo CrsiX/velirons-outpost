@@ -256,6 +256,13 @@ func wants_to_evade() -> bool:
 
 
 ## Override: called for every action worth experience (only the hero learns).
+## One frame of building on a site: a builder wobbles as it hammers (the
+## hero only swings her arm, Hero.build_motion).
+func build_motion(delta: float) -> void:
+	_bob += delta * 14.0
+	sprite.rotation = sin(_bob) * 0.15
+
+
 func on_action(_kind: String) -> void:
 	pass
 

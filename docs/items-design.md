@@ -207,6 +207,44 @@ chance and duration is a `Config.ITEMS` value. How the open points were settled:
 Dropped: **the horse** (mounted hero). It would have needed the enemy-only mounted rules
 (`Config.MOUNTED`) on the player's side and a mount that dies for good.
 
+### 6.1 How weapons look
+
+Each weapon shows in her hand and swings its own way, so the player can tell what she wields
+from a glance at the fight (`HeroLook`, `Config.HERO_LOOK`, art in `tools/art/hero_look.py`).
+
+- **Pieces, not one picture per weapon.** She is put together from a shadow, an armless body
+  (one per village colour) and an arm holding her weapon. A picture per weapon per colour per
+  frame would multiply into hundreds; the arm is drawn once per weapon and frame, whatever her
+  colour. Every piece shares one canvas, even about her feet, so they line up whichever way she
+  faces. Still pictures of her (the library, the statistics, a cutscene) use the same pieces
+  with her own sword.
+- **Frames, like the snake.** Each weapon has walking frames (the arm sways, by distance walked
+  so she never sways on the spot) and swing frames. The strike frame has the same number for
+  every weapon, so one timing serves them all. Most weapons swing overhead; the lance thrusts;
+  the throwing axe leaves her hand on the strike frame. The great axe's circle is a whirl: her
+  figure narrows, turns and widens again, which reads as a spin without new art. She has no
+  idle animation.
+- **The picture follows the blow, never the other way round.** The damage model doesn't change
+  for a picture: she still hits the moment her cooldown runs out. The arm reads that cooldown
+  and starts the wind-up just early enough for the strike frame to meet the blow. A blow it
+  couldn't see coming (a flyer's counter-strike, a foe stepping into reach) starts at the strike
+  frame; a wind-up that no blow follows goes back down.
+- **Haste speeds up the swing; a slow weapon only pauses longer.** The swing runs on the same
+  haste-scaled clock as her cooldown, so a war cry or a song shortens or lengthens the motion
+  and the pause alike, while a slower base cooldown (feather boots) only lengthens the pause.
+  Her quickest swing must fit inside her base cooldown.
+- **Small marks where a blow lands** (`ITEMS` "blow_fx"): a flicker of flame, a spark of light
+  at the point of impact (not the acolyte's beam), green drops, a red spatter, a thud under the
+  mace's two targets, a streak along the thrust, a hint of a ring round the great axe, chips
+  where a thrown axe strikes. They stay small so a crowded fight doesn't turn into fireworks.
+  The plain longsword (and the First King's Hand) has none: a shield bearer's strike has none
+  either, and the hero's own sword shouldn't look more special than a soldier's.
+- **Building.** On a site she puts her weapon away and hammers; her body stands still and only
+  the arm moves (builders keep their wobble for now).
+- **Co-op.** The host sends a swing when it starts (weapon, how far in, haste, facing) and when a
+  wind-up goes back; whether she hammers travels in her state. Clients play the frames
+  themselves, close to the host's but not frame for frame.
+
 ## 7. Relics
 
 Built: `Config.RELICS` and `Relics` (the pool, who has what, the bonuses, bringing one home).

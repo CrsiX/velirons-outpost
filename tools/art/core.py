@@ -190,10 +190,12 @@ def hanging_banner(a, face, u0, u1, z_top, z_bot, emblem=GOLD):
     a.ellipse(x, y, 2.6, 2.6, emblem, INK, 0.8)
 
 
-def person(name, body, hood=None, hat=None, prop=None, skin="#d8b08c", robe=False, extra=None):
-    """Generic villager, facing right, feet at (0,0), ~42px tall."""
+def person(name, body, hood=None, hat=None, prop=None, skin="#d8b08c", robe=False, extra=None, shadow=True, fixed=None):
+    """Generic villager, facing right, feet at (0,0), ~42px tall. `shadow`: False for a figure
+    put together from pieces (the hero: hero_shadow); `fixed`: a canvas for save()."""
     a = Art()
-    a.shadow(11, 4.5, opacity=0.4)
+    if shadow:
+        a.shadow(11, 4.5, opacity=0.4)
     if prop == "back":
         pass
     # legs
@@ -224,7 +226,7 @@ def person(name, body, hood=None, hat=None, prop=None, skin="#d8b08c", robe=Fals
         hat(a)
     if extra:
         extra(a, "front")
-    a.save(name)
+    a.save(name, fixed=fixed)
 
 
 def _opening(a, face, at, g0, g1, z0, z1, fill, arch=0.0, sw=0.9, opacity=None):

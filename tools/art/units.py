@@ -5,6 +5,7 @@ import math
 import os
 import re
 
+from .hero_look import HERO_CANVAS
 from .core import (
     Art, CRIMSON, fmt, GLOW, _glow, GOLD, GOLD_D, INK, person, ROOT, shade, WOOD, WOOD_D, WOOD_L,
 )
@@ -901,8 +902,9 @@ def village_colors():
 
 
 def hero():
-    """Hero: steel helmet with a plume, blue-steel armour, a cape, raised sword.
-    unit_hero has a crimson cape and plume; in a game of several villages each
+    """Hero: steel helmet with a plume, blue-steel armour, a cape, and no arm: the arm with
+    what she wields and her shadow are pieces of their own (tools/art/hero_look.py), all on
+    one canvas (HERO_CANVAS). unit_hero has a crimson cape and plume; in a game of several villages each
     hero wears her village's colour instead (unit_hero_c<i>, i an index into
     Config.VILLAGE_COLORS): the plume in the colour itself, the cape a darker
     shade of it so it reads as cloth among the dark art."""
@@ -919,18 +921,12 @@ def hero_art(name, cape, plume):
             a.poly([(-6, -14), (6, -14), (5, -26), (-5, -26)], "#6a7a8e", INK, 1)  # breastplate
             a.line([(0, -26), (0, -15)], "#4a5666", 1.2)
             a.poly([(-7, -26), (-3, -27), (-3, -23), (-8, -23)], "#8a96a6", INK, 1)  # pauldron
-            a.line([(4, -22), (10, -27)], INK, 4)  # sword arm
-            a.line([(4, -22), (10, -27)], "#6a7a8e", 2.4)
-            a.line([(8, -29), (13, -25)], INK, 2.4)  # guard
-            a.line([(8, -29), (13, -25)], GOLD, 1.2)
-            a.poly([(10, -28), (11.5, -26.5), (20, -44), (18.5, -45)], "#d0d4dc", INK, 1)  # blade
-            a.line([(11, -27.5), (19, -44)], "#ffffff", 0.6)
 
     def hat(a):
         a.raw('<path d="M-6.5,-32 Q-7,-41 0,-41 Q7,-41 6.5,-32 L4,-31 L4,-34 L-4,-34 L-4,-31 Z" fill="#9aa4b2" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % INK, [(-8, -42), (8, -30)])
         a.raw('<path d="M-1,-41 Q-2,-50 6,-50 Q2,-46 3,-41 Z" fill="%s" stroke="%s" stroke-width="1"/>' % (plume, INK), [(-2, -51), (7, -40)])  # plume
         a.line([(0, -40), (0, -34)], "#6a7482", 1.2)
-    person(name, ("#3a4656", "#2c3644"), hat=hat, extra=extra)
+    person(name, ("#3a4656", "#2c3644"), hat=hat, extra=extra, shadow=False, fixed=HERO_CANVAS)
 
 
 # ----------------------------------------------------------------------- miner

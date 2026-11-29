@@ -8,26 +8,36 @@ extends Node2D
 ## the crown's curse breaking loose (curse: dark tendrils creeping out and a
 ## shadow rising, slower), or dust kicked up (a charging rider's hooves, a
 ## mount falling), or stakes of wood shooting up from the ground (Murder
-## holes). Fades out on its own.
+## holes), or what a hero's weapon leaves where its blow lands (blow_*: small
+## and quick, Config.ITEMS "blow_fx"). Fades out on its own.
 
 const LIFE := 0.55
 ## Kinds that last longer than LIFE.
-const LIVES := {"curse": 2.4}
+const LIVES := {"curse": 2.4, "blow_flame": 0.3, "blow_holy": 0.3, "blow_poison": 0.4, "blow_cleave": 0.35,
+	"blow_thud": 0.35, "blow_thrust": 0.22, "blow_sweep": 0.3, "blow_chips": 0.35}
 
 var kind := "explosion"
 var radius := 1.0
+## Which way it points (radians, on screen): the lance's thrust.
+var angle := 0.0
 var _t := 0.0
 var _life := LIFE
 var _sparks: Array[Vector2] = []
 
 
-func setup(p_kind: String, p_radius: float) -> void:
+func setup(p_kind: String, p_radius: float, p_angle := 0.0) -> void:
 	kind = p_kind
 	radius = p_radius
+	angle = p_angle
 	_life = float(LIVES.get(kind, LIFE))
 	z_index = 6
+	# A hero's blow effect rolls its own dice: the game's random sequence (her
+	# blocks, critical hits) stays as it was without it.
+	var rng := RandomNumberGenerator.new() if kind.begins_with("blow_") else null
 	for i in 14:
-		_sparks.append(Vector2.from_angle(TAU * i / 14.0 + randf() * 0.3) * randf_range(0.6, 1.0))
+		var jitter := rng.randf() if rng else randf()
+		var length := rng.randf_range(0.6, 1.0) if rng else randf_range(0.6, 1.0)
+		_sparks.append(Vector2.from_angle(TAU * i / 14.0 + jitter * 0.3) * length)
 
 
 func _process(delta: float) -> void:
@@ -132,6 +142,47 @@ func _draw() -> void:
 				stake.append(base - side)
 				draw_polyline(stake, Color(0.1, 0.07, 0.04, fade), 2.0, true)
 				draw_circle(tip, 2.5 * radius, Color(0.9, 0.8, 0.6, fade))
+		"blow_flame":  # a burning blade's blow: a small flare and a few tongues of flame
+			draw_circle(Vector2.ZERO, 7.0 * (1.0 - k) + 2.0, Color(1.0, 0.6, 0.15, 0.85 * fade))
+			draw_circle(Vector2.ZERO, 3.5 * (1.0 - k) + 1.0, Color(1.0, 0.92, 0.55, fade))
+			for s in _sparks.slice(0, 4):
+				var p := Vector2(s.x * 7.0, -4.0 - 10.0 * k + s.y * 3.0)
+				draw_line(p, p + Vector2(0.0, -4.0 * fade - 1.0), Color(1.0, 0.5, 0.1, fade), 2.5)
+		"blow_holy":  # a blessed blade's blow: a small spark of light where it strikes
+			draw_circle(Vector2.ZERO, 6.0 * (1.0 - k) + 1.5, Color(1.0, 0.97, 0.8, 0.9 * fade))
+			var l := 4.0 + 7.0 * k
+			for i in 4:
+				var d := Vector2.from_angle(PI / 4.0 + i * PI / 2.0)
+				draw_line(d * 2.0, d * l, Color(1.0, 0.9, 0.5, fade), 1.6)
+		"blow_poison":  # a poisoned blade's blow: a few green drops flicked off
+			for s in _sparks.slice(0, 5):
+				var p := Vector2(s.x * 9.0 * k, -3.0 + 14.0 * k * k + s.y * 3.0)
+				draw_circle(p, 1.8 * fade + 0.6, Color(0.5, 0.85, 0.25, fade))
+		"blow_cleave":  # a cleaver's blow: a dark red spatter
+			for s in _sparks.slice(0, 6):
+				var p: Vector2 = s * (3.0 + 8.0 * k)
+				draw_line(p * 0.6, p, Color(0.55, 0.05, 0.08, fade), 2.0)
+				draw_circle(p, 1.4 * fade + 0.4, Color(0.62, 0.08, 0.1, fade))
+		"blow_thud":  # a mace's blow: a thud on the ground under the one it hits
+			_ellipse(5.0 + 9.0 * k, Color(0.75, 0.68, 0.55, 0.7 * fade), 2.0)
+			for s in _sparks.slice(0, 4):
+				draw_circle(Vector2(s.x * 9.0 * (0.4 + k), s.y * 3.0 - 3.0 * k), 2.0 + 2.5 * k, Color(0.52, 0.44, 0.34, 0.5 * fade))
+		"blow_thrust":  # a lance's thrust: a short streak along it, a glint at its point
+			var d := Vector2.from_angle(angle)
+			draw_line(d * (-14.0 + 6.0 * k), d * 3.0, Color(1.0, 1.0, 1.0, 0.7 * fade), 2.0)
+			draw_circle(d * 3.0, 2.5 * fade + 0.5, Color(1.0, 0.98, 0.9, fade))
+		"blow_sweep":  # a great axe's circle: a faint ring sweeping round her
+			var reach := radius * Iso.HALF_W * (0.3 + 0.12 * k)  # (close round her: a hint, not the whole circle)
+			var pts := PackedVector2Array()
+			for i in 25:
+				var a := -PI / 2.0 + TAU * 0.85 * (float(i) / 24.0) * minf(1.0, k * 3.0)
+				pts.append(Vector2(cos(a) * reach, sin(a) * reach * 0.5 - 10.0))
+			draw_polyline(pts, Color(0.95, 0.95, 1.0, 0.45 * fade), 1.6, true)
+		"blow_chips":  # a thrown axe striking: a few chips and a spark
+			draw_circle(Vector2.ZERO, 3.0 * fade + 0.5, Color(1.0, 0.95, 0.75, fade))
+			for s in _sparks.slice(0, 4):
+				var p: Vector2 = s * (3.0 + 9.0 * k) + Vector2(0.0, 6.0 * k * k)
+				draw_line(p, p + s * 2.5, Color(0.55, 0.42, 0.28, fade), 1.8)
 		"dust":  # brown-grey puffs low on the ground, drifting out and fading
 			for s in _sparks.slice(0, 8):
 				var p := Vector2(s.x * rx * 0.9, s.y * rx * 0.4 - 6.0 * k)

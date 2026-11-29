@@ -25,6 +25,7 @@ from art.enemies import (
     spider_eggs, spider_mother, spiderling, thief, vampire, vampire_bat, vulture, vulture_landed,
     witch, wolf, wrathwood,
 )
+from art.hero_look import hero_arms, hero_shadow
 from art.icons import (
     advancement_icons, app_icon, campaign_icon, flags, icons, item_icons, relic_icons, title_icons,
     upgrade_icons,
@@ -140,6 +141,8 @@ def main():
     warning_light()
     corpse_goblin()
     hero()
+    hero_shadow()
+    hero_arms()
     caravans()
     shield_bearer()
     shield_bearer_branches()

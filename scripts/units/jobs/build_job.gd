@@ -37,8 +37,7 @@ func tick(delta: float) -> void:
 			if not _site_valid():
 				_next_or_home()
 				return
-			w._bob += delta * 14.0
-			w.sprite.rotation = sin(w._bob) * 0.15
+			w.build_motion(delta)
 			_work_acc += delta
 			if _work_acc >= 1.0:
 				_work_acc -= 1.0

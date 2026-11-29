@@ -38,6 +38,9 @@ What matters for design:
   in the numbers is then the only difference between two runs.
 - **Speed 4 by default,** so a run's timing is what a player can get; higher speeds make frames
   coarse and change the game.
+- **A saved game to start from.** `--save` (one case) writes the game the bot reached at the
+  wave cap as an ordinary save, so a later village can be loaded and played or tested from there
+  without playing the early waves by hand; `tools/bot_save.sh` wraps it for the balanced player.
 - **Several processes** (`sweep.py`) because a game is slow and the bot is single-threaded.
 
 ## 3. The player

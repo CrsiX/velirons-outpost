@@ -717,10 +717,12 @@ func _build_awards() -> void:
 
 func _icon(art: String, px: float) -> TextureRect:
 	var r := TextureRect.new()
-	if art != "" and ResourceLoader.exists("res://art/%s.svg" % art):
-		r.texture = Art.tex(art)
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if HeroLook.is_body(art):
+		HeroLook.dress_rect(r, art)  # (put together from her pieces)
+	elif art != "" and ResourceLoader.exists("res://art/%s.svg" % art):
+		r.texture = Art.tex(art)
 	r.custom_minimum_size = Vector2(px, px)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r

@@ -106,6 +106,8 @@ mode button is always an immediate command:
 - Like a builder (the shared `BuildJob`) at reduced efficiency: next site, upgrade or tear-down,
   then home. She runs from enemies like a villager. Her value is as a second builder when the
   village is short of one.
+- On a site she puts her weapon away and her arm hammers, while her body stands still
+  (`Hero.build_motion`; docs/items-design.md §6.1).
 
 ### 4.3 Explore (`HeroExploreJob`, docs/world-objects-design.md §9.1)
 
@@ -288,8 +290,8 @@ today's hero; items change her by modifiers, never flat stats, so they stay wort
 every level (`Hero.eq`: worn items' factors multiply). Items stay when she is downed. Only the
 hero wears equipment. Her blade's reach, category and flyer rule come from her weapon
 (`Hero.reach_to`, `weapon_category`, `reaches_flyers`, `can_hit`), so code that asks what she
-can fight goes through those, not `Config.HERO` directly. Everything else:
-docs/items-design.md.
+can fight goes through those, not `Config.HERO` directly. What she wields shows in her hand
+and in how she swings (docs/items-design.md §6.1). Everything else: docs/items-design.md.
 
 ## 10. The tutorial
 

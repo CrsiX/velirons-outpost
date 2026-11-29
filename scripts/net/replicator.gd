@@ -135,8 +135,14 @@ func shot(attack: String, from: Vector2, to: Vector2) -> void:
 
 
 ## An effect (explosion, heal ring, warp) at `at`, for those who watch it.
-func burst(kind: String, at: Vector2, radius: float) -> void:
-	_fx_for(at, ["burst", kind, at, radius])
+func burst(kind: String, at: Vector2, radius: float, angle := 0.0) -> void:
+	_fx_for(at, ["burst", kind, at, radius, angle])
+
+
+## A hero's swing for her arm on the clients who watch her (HeroLook):
+## [weapon, seconds into it, haste, facing left], or [] when its wind-up went back.
+func hero_swing(h: Hero, swing: Array) -> void:
+	_fx_for(h.position, ["swing", h.nid, swing])
 
 
 func _fx_for(at: Vector2, fx: Array) -> void:
@@ -346,7 +352,7 @@ func _describe(n: Node) -> Array:
 	if n is Hero:
 		var h := n as Hero
 		# (Her XP rounded down: clients only show it.)
-		return [h.nid, "h", {"v": vid}, _unit_state(h).merged({"h": h.at_home, "m": h.mode, "xp": floorf(h.xp), "lv": h.level, "hp": snappedf(h.hp, 0.5), "mhp": h.max_hp, "d": h.dead, "st": h.support_target.id if h.support_target else -1, "s": h.status_text(), "ih": h.in_hall, "eq": h.equipped.duplicate()}), h.current_tile(), vid, false]
+		return [h.nid, "h", {"v": vid}, _unit_state(h).merged({"h": h.at_home, "m": h.mode, "xp": floorf(h.xp), "lv": h.level, "hp": snappedf(h.hp, 0.5), "mhp": h.max_hp, "d": h.dead, "st": h.support_target.id if h.support_target else -1, "s": h.status_text(), "ih": h.in_hall, "eq": h.equipped.duplicate(), "hm": h.hammering()}), h.current_tile(), vid, false]
 	if n is Civilian:
 		var c := n as Civilian
 		if c.dead:
@@ -447,9 +453,13 @@ func _apply(d: Dictionary) -> void:
 				sh.fly(Config.ATTACKS[f[1]], f[2], f[3])
 			"burst":
 				var b: Node2D = Combat.BURST_SCRIPT.new()
-				b.setup(f[1], f[3])
+				b.setup(f[1], f[3], float(f[4]) if f.size() > 4 else 0.0)
 				b.position = f[2]
 				game.world.effects.add_child(b)
+			"swing":
+				var sh_hero = game.entity(f[1])
+				if sh_hero is Hero:
+					(sh_hero as Hero).look.net_swing(f[2])
 	game.world.warnings.show_net(d.get("wl", []))
 
 
@@ -683,6 +693,7 @@ func _apply_state(o, st: Dictionary, first: bool = false) -> void:
 		h.dead = st["d"]
 		h.support_target = game.villages[st["st"]] if st["st"] >= 0 else null
 		h.in_hall = st.get("ih", false)
+		h.look.net_hammering = st.get("hm", false)
 		var eqd: Dictionary = st.get("eq", {})
 		if eqd != h.equipped:
 			h.equipped = eqd.duplicate()

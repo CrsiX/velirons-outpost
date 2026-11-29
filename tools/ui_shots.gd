@@ -166,6 +166,8 @@ func _run() -> void:
 		await _items()
 	if only in ["", "relics"]:
 		await _relics()
+	if only in ["", "hero_look"]:
+		await _hero_look()
 	if only in ["", "scenario"]:
 		await _scenario()
 	if only in ["", "campaign"]:
@@ -1162,6 +1164,107 @@ func _items() -> void:
 	await _item_icons(g)
 	g.queue_free()
 	await _frames(3)
+
+
+## The hero's figure (docs/items-design.md §6.1): a sheet of one swing per
+## weapon (slowed down, the strike frame's effect included), the hammer, her
+## still pictures in the library, and her walking.
+func _hero_look() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 4242
+	add_child(g)
+	await _frames(30)
+	g.fog.reveal_all()
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var v := g.player_village
+	var h := v.hero
+	g.hud.open_library("hero")
+	await _frames(10)
+	await shot("hero_look_library")
+	g.hud.library.close()
+	var cell := Vector2i(250, 150)
+	var cols := 10
+	var weapons: Array[String] = []
+	for id: String in Config.ITEMS:
+		if Config.ITEMS[id]["slot"] == "weapon":
+			weapons.append(id)
+	var sheet := Image.create(cell.x * cols, cell.y * (weapons.size() + 2), false, Image.FORMAT_RGBA8)
+	sheet.fill(Color.BLACK)
+	g.camera.zoom = Vector2(2.4, 2.4)
+	for row in weapons.size():
+		clear_enemies_of(g)
+		h.equipped = {} if weapons[row] == Config.ITEM_DEFAULTS["weapon"] else {"weapon": weapons[row]}
+		h.apply_equipment()
+		h.set_mode(Hero.Mode.DEFEND)
+		g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 500.0, "village": v})
+		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		e.set_grid_pos(Vector2(v.center) + Vector2(1.6, -1.4))  # (beside her on screen, not in front)
+		e.net(9999.0)
+		for i in 600:  # (until she swings at it)
+			await _frames(1)
+			g.camera.focus(h.position + Vector2(10, -24))
+			if h.look.swinging() and h.target == e:
+				break
+		while h.look.swinging():  # (from the start of the next swing)
+			await _frames(1)
+		while not h.look.swinging():
+			await _frames(1)
+		Engine.time_scale = 0.2
+		for c in cols:
+			g.camera.focus(h.position + Vector2(10, -24))
+			await RenderingServer.frame_post_draw
+			_cell(sheet, h, cell, Vector2i(c, row))
+			await _frames(6)
+		Engine.time_scale = 1.0
+	clear_enemies_of(g)
+	h.equipped = {}
+	h.apply_equipment()
+	# Hammering: a watchtower site with no forest in front of her.
+	var spot := Vector2i(-1, -1)
+	for r in range(4, 12):
+		for d in [Vector2i(r, 0), Vector2i(0, r), Vector2i(-r, 0), Vector2i(0, -r), Vector2i(r, r), Vector2i(r, -r), Vector2i(-r, r)]:
+			var t: Vector2i = v.center + d
+			var clear := true
+			for dy in range(0, 4):
+				for dx in range(0, 4):
+					clear = clear and not g.map.is_forest(t + Vector2i(dx, dy))
+			if spot.x < 0 and clear and g.construction.placement_error("tower", t) == "":
+				spot = t
+	g.economy.add("materials", 500, "debug")
+	var placed := g.command("place_building", {"kind": "tower", "tile": spot})
+	h.set_mode(Hero.Mode.BUILD)
+	for i in 3000:
+		await _frames(1)
+		if h.hammering():
+			break
+	print("hammer: spot %s placed %s hammering %s status %s" % [spot, placed, h.hammering(), h.status_text()])
+	Engine.time_scale = 0.3
+	for c in cols:
+		g.camera.focus(h.position + Vector2(10, -24))
+		await RenderingServer.frame_post_draw
+		_cell(sheet, h, cell, Vector2i(c, weapons.size()))
+		await _frames(4)
+	# Walking home.
+	h.set_mode(Hero.Mode.REST)
+	for c in cols:
+		g.camera.focus(h.position + Vector2(10, -24))
+		await RenderingServer.frame_post_draw
+		_cell(sheet, h, cell, Vector2i(c, weapons.size() + 1))
+		await _frames(5)
+	Engine.time_scale = 1.0
+	_n += 1
+	sheet.save_png(out.path_join("%02d_hero_look_sheet.png" % _n))
+	print("shot hero_look_sheet")
+	g.queue_free()
+	await _frames(3)
+
+
+## One cell of the hero's sheet: the screen around her.
+func _cell(sheet: Image, h: Hero, cell: Vector2i, at: Vector2i) -> void:
+	var img := get_viewport().get_texture().get_image()
+	var c := Vector2i(h.get_global_transform_with_canvas().origin + Vector2(50 if not h.sprite.flip_h else -50, -58))
+	sheet.blit_rect(img, Rect2i(c - cell / 2, cell), Vector2i(at.x * cell.x, at.y * cell.y))
 
 
 func clear_enemies_of(_g: Game) -> void:
