@@ -9,6 +9,8 @@ extends RefCounted
 ## Co-op clients play the swings the host sends (Replicator.hero_swing).
 
 const SHADOW := "hero_shadow"
+## Cropped still pieces for dress_rect, by art name.
+static var _crops := {}
 
 var hero: Hero
 var arm: Sprite2D
@@ -255,12 +257,17 @@ static func dress_rect(r: TextureRect, body: String) -> void:
 		r.add_child(layer)
 
 
-static func _cropped(art: String) -> AtlasTexture:
+## Cut from the image, not an AtlasTexture: the stripped engine has no AtlasTexture.
+static func _cropped(art: String) -> Texture2D:
+	if _crops.has(art):
+		return _crops[art]
 	var c: Array = Config.HERO_LOOK["still_crop"]
 	var m := Art.info(art)
-	var t := AtlasTexture.new()
-	t.atlas = Art.tex(art)
-	t.region = Rect2((float(c[0]) + float(m.ax)) * 2.0, (float(c[1]) + float(m.ay)) * 2.0, float(c[2]) * 2.0, float(c[3]) * 2.0)
+	var region := Rect2i(
+		roundi((float(c[0]) + float(m.ax)) * 2.0), roundi((float(c[1]) + float(m.ay)) * 2.0),
+		roundi(float(c[2]) * 2.0), roundi(float(c[3]) * 2.0))
+	var t := ImageTexture.create_from_image(Art.tex(art).get_image().get_region(region))
+	_crops[art] = t
 	return t
 
 
