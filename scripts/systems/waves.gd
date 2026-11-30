@@ -266,7 +266,8 @@ func _share(n: int, hp_scale: float, spawns: Array[Vector2i], target: Village) -
 		var rp: Dictionary = Config.PACKS[kind]
 		if n < int(rp["from_wave"]) or _rng.randf() >= float(rp["chance"]):
 			continue
-		var from: Array = points.duplicate()
+		var from: Array = []
+		from.append_array(points)
 		for l in lairs:
 			if (l.theme()["kinds"] as Array).has(kind):
 				from.append(l)
