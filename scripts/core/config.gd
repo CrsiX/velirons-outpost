@@ -1021,8 +1021,11 @@ const STALL_LEVELS: Array[Dictionary] = [
 ## the market dialog's buttons for the asking price. An item is a load of its
 ## own, packed in "item_pack_time" seconds. Co-op demands (*Ask the others*):
 ## for "demand_lots" lots of a good, at most one per player every
-## "demand_cooldown" seconds of game time (no timer shown: it only keeps the
-## other players' logs readable).
+## "demand_cooldown" seconds of game time (another ask meanwhile does nothing,
+## and nothing says so: it only keeps the other players' logs readable). The
+## market dialog shows at most "dialog_items" of the village's items and relics
+## to sell (most copies first, then the newest), the rest behind a button to the
+## armoury.
 const MARKET := {
 	"levels": [
 		{"stock": 120, "caravans": 1, "tax": 0.3},
@@ -1052,6 +1055,7 @@ const MARKET := {
 	"item_pack_time": 6.0,
 	"demand_lots": 5,
 	"demand_cooldown": 3.0,
+	"dialog_items": 3,
 }
 
 ## Tower range in tiles. Towers own the range; units own damage and speed.

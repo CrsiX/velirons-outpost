@@ -328,7 +328,9 @@ under it.
   `Hud.open_market`): the panel shows the trader, the guild's next caravan, what is on sale and
   the next level, with *Open the market...* and the upgrade. The **market dialog** (also the K
   key and the armoury's *Sell...*) is where all trading is: the market's state in one line, then
-  round tiles on shelves (what the guild sells, what we sell, the other players' items in co-op),
+  round tiles on shelves (what the guild sells, what we sell, the other players' items in co-op;
+  of our items and relics only the few with the most copies, the rest behind a "..." tile that
+  opens the armoury),
   each with at most two badges (amount or time left; the price, red to pay, green to get), and
   the selected tile's details with every button there is for it; selling an item in co-op sets
   the asking price there (steps of `MARKET` "price_steps", a button back to the guild's price, a

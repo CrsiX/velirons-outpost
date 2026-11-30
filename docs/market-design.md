@@ -173,8 +173,8 @@ with its own rules; the two must never be confused.
   is the smallest thing that is flexible, and auctions need timers and a UI for a rare event.
 - **Demands:** a player can post a demand ("wants to buy 100 food", *Ask the others* in the
   market dialog's details of a good, §11). For now it is only an **Info line in every player's event log**: no reservation, no
-  toast. At most one ask per player every few seconds (`MARKET` "demand_cooldown"),
-  with no timer shown: it only keeps the other players' logs readable. This may change (a toast or a board) once it has been played.
+  toast. At most one ask per player every few seconds (`MARKET` "demand_cooldown"); another
+  meanwhile does nothing and nothing says so: it only keeps the other players' logs readable. This may change (a toast or a board) once it has been played.
 - **Without a market** a player can still send gifts by help caravan.
 
 ## 8. The market's item and relic offers, and selling items

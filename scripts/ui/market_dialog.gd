@@ -196,6 +196,7 @@ func refresh() -> void:
 	for e in list:
 		_order.append(str(e["key"]))
 		_rows[str(e["key"])] = int(e["row"])
+	_order.erase("more")  # (a button to the armoury: never selected)
 	if not _order.has(selected):
 		selected = _order[0] if not _order.is_empty() else ""
 	if selected.begins_with("own:") and price_for != selected:
@@ -249,9 +250,13 @@ func entries() -> Array[Dictionary]:
 	for good: String in m.pile:
 		out.append({"key": "pile:" + good, "row": 1, "group": 0, "art": _good_art(good), "amount": str(int(m.pile[good])),
 			"price": floori(float(Config.MARKET["sell"][good]) * (1.0 - tax)), "get": true, "dim": int(m.pile[good]) <= 0})
-	for id in sellable(hud.game.player_village):
-		var n := hud.game.player_village.relics.count(id) if Relics.is_relic(id) else hud.game.player_village.armoury.items.count(id)
+	var v := hud.game.player_village
+	var own := shown_own(v, selected.get_slice(":", 1) if selected.begins_with("own:") else "")
+	for id: String in own["shown"]:
+		var n := copies(v, id)
 		out.append({"key": "own:" + id, "row": 1, "group": 1, "art": _art(id), "amount": "x%d" % n if n > 1 else "", "price": m.guild_price(id), "get": true, "dim": false})
+	if not (own["hidden"] as Array).is_empty():
+		out.append({"key": "more", "row": 1, "group": 1, "art": "", "amount": "+%d" % (own["hidden"] as Array).size(), "price": -1, "get": true, "dim": false})
 	for s in m.sales:
 		var price_now := int(s["gold"]) if int(s["buyer"]) >= 0 else (m.guild_price(str(s["id"])) if bool(s["guild"]) else int(s["price"]))
 		out.append({"key": "sale:%d" % int(s["u"]), "row": 1, "group": 2, "art": _art(str(s["id"])), "amount": _sale_badge(s), "price": price_now, "get": true, "dim": not Market.sale_open(s)})
@@ -262,6 +267,34 @@ func entries() -> Array[Dictionary]:
 			out.append({"key": "theirs:%d:%d" % [int(o["m"]), int(it["u"])], "row": 2, "group": 0, "art": _art(str(it["id"])),
 				"amount": "%d s" % ceili(float(it["wait"])) if float(it["wait"]) >= 0.0 else "", "price": int(it["price"]), "get": false, "dim": false})
 	return out
+
+
+## The items and relics of `v` the dialog shows to sell: {"shown": the
+## MARKET "dialog_items" with the most copies (the newest first among equals;
+## `keep`, if held, always among them), "hidden": the rest, behind the "..."
+## tile that opens the armoury}.
+static func shown_own(v: Village, keep := "") -> Dictionary:
+	v.armoury.note_arrivals()  # (a co-op client's lists arrive without a change signal)
+	var all := sellable(v)
+	all.sort_custom(func(a: String, b: String) -> bool:
+		var ca := copies(v, a)
+		var cb := copies(v, b)
+		return ca > cb if ca != cb else v.armoury.arrival(a) > v.armoury.arrival(b))
+	var n := int(Config.MARKET["dialog_items"])
+	var shown: Array[String] = []
+	shown.assign(all.slice(0, n))
+	if keep != "" and all.has(keep) and not shown.has(keep) and n > 0:
+		shown[n - 1] = keep
+	var hidden: Array[String] = []
+	for id in all:
+		if not shown.has(id):
+			hidden.append(id)
+	return {"shown": shown, "hidden": hidden}
+
+
+## How many of item or relic `id` `v` holds (the armoury's items, or its relics).
+static func copies(v: Village, id: String) -> int:
+	return v.relics.count(id) if Relics.is_relic(id) else v.armoury.items.count(id)
 
 
 ## The items in `v`'s armoury and its relics, each once, in the order they came.
@@ -539,14 +572,34 @@ func _tile(e: Dictionary) -> Button:
 		var icon := _rect(Art.tex(str(e["art"])), (TILE - TILE_ICON) / 2.0)
 		icon.name = "Icon"
 		b.add_child(icon)
+	elif key == "more":
+		b.text = "..."
+		b.add_theme_font_size_override("font_size", 24)
+		b.tooltip_text = "More in the armoury"
 	var amount := _badge(Color("15110d"), Color("5a4a30"))
 	amount.name = "Amount"
 	b.add_child(amount)
 	var cost := _badge(PAY, Color("15110d"))
 	cost.name = "Price"
 	b.add_child(cost)
-	b.pressed.connect(func() -> void: select(key))
+	if key == "more":
+		b.pressed.connect(open_armoury)
+	else:
+		b.pressed.connect(func() -> void: select(key))
 	return b
+
+
+## The "..." tile: the armoury, on the slot of the first item not shown (its
+## Relics tab if only relics are left), where they can be sold too.
+func open_armoury() -> void:
+	var v := hud.game.player_village
+	var hidden: Array = shown_own(v, selected.get_slice(":", 1) if selected.begins_with("own:") else "")["hidden"]
+	var tab := "relics"
+	for id: String in hidden:
+		if not Relics.is_relic(id):
+			tab = str(Config.ITEMS[id]["slot"])
+			break
+	hud.open_armoury(tab)
 
 
 func _badge(bg: Color, border: Color) -> PanelContainer:
@@ -584,7 +637,7 @@ func _update_tile(e: Dictionary) -> void:
 	var icon := b.get_node_or_null("Icon") as TextureRect
 	if icon != null:
 		icon.modulate = Color(1, 1, 1, 0.4) if bool(e["dim"]) else Color.WHITE
-	if b.tooltip_text == "":
+	if b.tooltip_text == "" and str(e["key"]) != "more":
 		b.tooltip_text = str(details(str(e["key"]))["name"])
 
 

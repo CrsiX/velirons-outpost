@@ -14,6 +14,38 @@ var items: Array[String] = []
 ## Slots kept for items bought from other players that are still on the road
 ## (docs/market-design.md §8.1): they count as taken until the item arrives.
 var reserved := 0
+## The order items and relics arrived in (newest: highest), for the market
+## dialog's "newest first": id -> number. Not saved: after a load the lists'
+## order stands in (both only ever grow at the end).
+var _arrived := {}
+var _seen := {}  # id -> copies held when last looked
+var _seq := 0
+
+
+func _ready() -> void:
+	changed.connect(note_arrivals)
+
+
+## Gives what came in since the last look (more copies than then) the next
+## number. On every change; a co-op client's lists are set without one, so the
+## market dialog looks too.
+func note_arrivals() -> void:
+	var now := {}
+	for id in items:
+		now[id] = int(now.get(id, 0)) + 1
+	if village:
+		for id in village.relics:
+			now[id] = int(now.get(id, 0)) + 1
+	for id: String in now:
+		if int(now[id]) > int(_seen.get(id, 0)):
+			_seq += 1
+			_arrived[id] = _seq
+	_seen = now
+
+
+## When item or relic `id` last arrived (higher: newer; 0: never seen).
+func arrival(id: String) -> int:
+	return int(_arrived.get(id, 0))
 
 
 func cap() -> int:

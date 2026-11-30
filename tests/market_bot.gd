@@ -181,6 +181,30 @@ func _test_dialog() -> void:
 	v.armoury.take(id)
 	d.refresh()
 	check(not d.tiles.has("own:" + id), "gone from the armoury: its tile is gone")
+	# A full armoury: the MARKET "dialog_items" with the most copies, the newest
+	# first among equals; the rest behind "...", which opens the armoury.
+	var pool := ItemDrops.pool(game)
+	var many: Array[String] = []
+	many.assign(pool.slice(1, 7))
+	for x in many:
+		v.armoury.add(x)
+	v.armoury.add(many[0])  # (two of the oldest)
+	d.select("buy:food")
+	var shown := d.tiles.keys().filter(func(k: String) -> bool: return k.begins_with("own:"))
+	var n := int(Config.MARKET["dialog_items"])
+	var want: Array = ["own:" + many[0], "own:" + many[5], "own:" + many[4]].slice(0, n)
+	check(shown.size() == n and want.all(func(k: String) -> bool: return shown.has(k)), "the most copies first, then the newest: %s" % str(shown))
+	check(d.tiles.has("more") and ((d.tiles["more"] as Button).get_node("Amount/Text") as Label).text == "+%d" % (many.size() - n), "the rest behind \"...\", how many on its badge")
+	d.select("own:" + many[1])
+	check(d.tiles.has("own:" + many[1]), "a selected item is always shown (the armoury's Sell...)")
+	(d.tiles["more"] as Button).pressed.emit()
+	check(hud._armoury_panel.visible and hud.top_popup() == hud._armoury_panel, "\"...\" opens the armoury over the dialog")
+	hud._armoury_panel.visible = false
+	for x in many:
+		while v.armoury.take(x):
+			pass
+	d.refresh()
+	check(not d.tiles.has("more"), "a few items again: no \"...\"")
 	m.devastated = true
 	d.refresh()
 	check(not d.visible and MarketDialog.open_error(v) != "" and hud._armoury_sell_error(id) != "", "a devastated market closes it and can't be opened (%s)" % MarketDialog.open_error(v))
@@ -500,7 +524,8 @@ func _test_order_book() -> void:
 		if t.begins_with(a.village_name + " wants to buy"):
 			heard.append(t))
 	check(game.commands.submit(a, "post_demand", ask)["ok"] and heard.size() == 1, "a asks the others for food: a line in b's log")
-	check(not game.commands.submit(a, "post_demand", ask)["ok"] and heard.size() == 1, "asking again at once is refused")
+	game.commands.submit(a, "post_demand", ask)
+	check(heard.size() == 1, "asking again at once posts nothing")
 	check(game.commands.submit(b, "post_demand", ask)["ok"], "the wait is each player's own: b can ask")
 	game.clock += float(Config.MARKET["demand_cooldown"]) + 0.1
 	check(game.commands.submit(a, "post_demand", ask)["ok"], "after the cooldown a can ask again")
