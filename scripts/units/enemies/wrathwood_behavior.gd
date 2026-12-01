@@ -166,9 +166,13 @@ func _go(enemy: Enemy, delta: float, goal: Vector2i, replan: float) -> void:
 		_plan = replan
 		_goal = goal
 		var p := enemy.game.world.pathing.wood_path(enemy.current_tile(), goal)
-		if p.size() < 2 and enemy.current_tile() != goal:
-			enemy.path = PackedVector2Array()
-			return
+		if p.size() < 2:
+			if enemy.current_tile() != goal:
+				enemy.path = PackedVector2Array()
+				return
+			# On the goal's tile but off its middle (a wander cut short between
+			# tiles): the last bit, or HOME never gets within reach of GUARD.
+			p = PackedVector2Array([enemy.grid_pos, Vector2(goal)])
 		p[0] = enemy.grid_pos
 		enemy.follow(p)
 	if enemy.path_index < enemy.path.size():
