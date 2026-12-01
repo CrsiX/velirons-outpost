@@ -110,6 +110,12 @@ func _test_kill_xp() -> void:
 	await frames(2)
 
 
+## What holy damage does to the unholy on top of their resist: a Sun disc the
+## village may have picked up during the run (Relics "sun_holy", map-wide).
+func sun_holy() -> float:
+	return 1.0 + Relics.map_bonus(game, "sun_holy")
+
+
 func clear_corpses() -> void:
 	for c in game.corpses.corpses.duplicate():
 		game.corpses.remove(c)
@@ -1412,12 +1418,13 @@ func _test_riders() -> void:
 	var gold0 := game.economy.amount("gold")
 	var kills0 := game.stats.value(v.id, "kill.goblin_raider")
 	r.take_damage(1e9, null, "projectile")
+	var kill_gold := int(game.economy.amount("gold") - gold0)  # (paid at once; read before other income comes in)
 	check(not r.dead and r.kind == "goblin" and r.mount == "" and r.hp == r.max_hp and r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior), "a deadly blow kills only the wolf: the goblin fights on, unhurt (%s)" % r.label())
 	check(is_equal_approx(r.speed / Config.enemy_stat("goblin", "speed"), clampf(r.speed / Config.enemy_stat("goblin", "speed"), 0.9, 1.1)), "on foot it walks at a goblin's speed (%.2f)" % r.speed)
 	r.speed = 0.0  # (it stands where the bot put it)
 	await frames(2)
 	var wolf_corpse := game.corpses.corpses.filter(func(c: Corpse) -> bool: return c.kind == "wolf")
-	check(wolf_corpse.size() == 1 and wolf_corpse[0].grid_pos.distance_to(r.grid_pos) < 0.6 and game.economy.amount("gold") - gold0 == Config.enemy_stat_int("goblin_raider", "gold_on_kill"), "the wolf leaves its corpse where it fell and pays %d gold (%d wolf corpses, %.1f tiles off, %d gold)" % [Config.enemy_stat_int("goblin_raider", "gold_on_kill"), wolf_corpse.size(), wolf_corpse[0].grid_pos.distance_to(r.grid_pos) if not wolf_corpse.is_empty() else -1.0, int(game.economy.amount("gold") - gold0)])
+	check(wolf_corpse.size() == 1 and wolf_corpse[0].grid_pos.distance_to(r.grid_pos) < 0.6 and kill_gold == Config.enemy_stat_int("goblin_raider", "gold_on_kill"), "the wolf leaves its corpse where it fell and pays %d gold (%d wolf corpses, %.1f tiles off, %d gold)" % [Config.enemy_stat_int("goblin_raider", "gold_on_kill"), wolf_corpse.size(), wolf_corpse[0].grid_pos.distance_to(r.grid_pos) if not wolf_corpse.is_empty() else -1.0, kill_gold])
 	check(game.stats.value(v.id, "kill.goblin_raider") == kills0 + 1.0, "the mount counts as a raider killed")
 	kill(r)
 	await frames(2)
