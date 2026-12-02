@@ -162,7 +162,7 @@ func _host() -> void:
 	# Pause for a moment: the client should notice.
 	game.command("set_speed", {"index": 3})
 	await get_tree().process_frame
-	check(game.hud._pause_gray.visible and game.hud._pause_gray.offset_top >= game.hud._topbar.get_global_rect().end.y - 0.5, "paused: our game turns grey, except the top bar")
+	check(game.hud.pause_veil.gray.visible and game.hud.pause_veil.gray.offset_top >= game.hud._topbar.get_global_rect().end.y - 0.5, "paused: our game turns grey, except the top bar")
 	await seconds(3.0)
 	game.command("set_speed", {"index": 0})
 	var left := await wait_until(func() -> bool: return not Net.players.has(cid) or not Net.players[cid]["online"])
@@ -462,13 +462,13 @@ func _client() -> void:
 	game.hud.open_settings()
 	check(game.hud._settings.visible and not get_tree().paused and not game.hud._gray.visible and game.hud._settings_title_button.text == "Leave game", "our settings don't pause the game (it keeps running)")
 	game.hud.close_settings()
-	var saw_pause := await wait_until(func() -> bool: return game.hud._paused_banner != null and game.hud._paused_banner.visible, 150.0)
+	var saw_pause := await wait_until(func() -> bool: return game.hud.pause_veil.banner.visible, 150.0)
 	check(saw_pause, "when the host pauses, we see it")
 	await seconds(1.0)
 	var hud: Hud = game.hud
-	check(hud._pause_gray.visible and hud._pause_gray.offset_top >= hud._topbar.get_global_rect().end.y - 0.5 and hud._paused_banner.get_index() > hud._pause_gray.get_index(), "while paused the game is grey below the top bar (top bar and banner stay in colour)")
+	check(hud.pause_veil.gray.visible and hud.pause_veil.gray.offset_top >= hud._topbar.get_global_rect().end.y - 0.5 and hud.pause_veil.banner.get_index() > hud.pause_veil.gray.get_index(), "while paused the game is grey below the top bar (top bar and banner stay in colour)")
 	# The host is gone: one way out, not two.
 	hud.show_session_ended("The host left the game")
 	await get_tree().process_frame
-	var outs := hud._overlay.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree())
-	check(outs.size() == 1 and outs[0].text == "Main menu" and not hud._pause_gray.visible, "the session-ended dialog has a single Main menu button (%s)" % str(outs.map(func(b: Button) -> String: return b.text)))
+	var outs := hud.end_screen.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree())
+	check(outs.size() == 1 and outs[0].text == "Main menu" and not hud.pause_veil.gray.visible, "the session-ended dialog has a single Main menu button (%s)" % str(outs.map(func(b: Button) -> String: return b.text)))

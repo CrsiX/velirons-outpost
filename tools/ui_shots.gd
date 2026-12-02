@@ -58,7 +58,9 @@ extends Node
 ## bearer, downed, a single option, the archer's, summoner's and acolyte's branches, a sheet of
 ## every unit card, portrait; (`--only=upgrade_dialog`, not in the full run) the same dialog in
 ## landscape and portrait, driven by mouse and keys: hover and press on a buy button, a bought
-## level-up, Esc and the close button; (`--only=portraits`) a sheet of every cutscene portrait;
+## level-up, Esc and the close button; (`--only=hud_overlay`, not in the full run) the end
+## screens (won, lost: hover and press, session ended) and the co-op pause (grey below the top
+## bar, the host's banner) in landscape and portrait; (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
 ## 20:9 phone): the title, a hurt village being rebuilt, a big battle, the map
@@ -211,6 +213,8 @@ func _run() -> void:
 		await _upgrade()
 	if only == "upgrade_dialog":
 		await _upgrade_dialog()
+	if only == "hud_overlay":
+		await _hud_overlay()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -635,6 +639,65 @@ func _upgrade_dialog() -> void:
 	await _landscape()
 	g.queue_free()
 	await _frames(3)
+
+
+## The HUD's overlays (docs/ui-scenes-plan.md 2.1), through the Hud's entry points only.
+func _hud_overlay() -> void:
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		var g: Game = load("res://scenes/main.tscn").instantiate()
+		g.map_seed = 777
+		add_child(g)
+		await _frames(60)
+		g.waves.countdown = 99999.0
+		g.waves.hold = true
+		# Co-op pause as a client sees it (the banner, grey below the top bar).
+		g.networked = true
+		g.is_client = true
+		g.hud.toast("A toast stays in colour", UiTheme.GOOD)
+		g.hud.set_host_paused(true)
+		await _frames(10)
+		await shot("ov_%s_host_paused" % o)
+		g.hud.set_host_paused(false)
+		await _frames(4)
+		await shot("ov_%s_host_resumed" % o)
+		g.hud.set_host_paused(true)
+		g.hud.show_session_ended("The host left the game")
+		await _frames(10)
+		await shot("ov_%s_session_ended" % o)
+		g.networked = false
+		g.is_client = false
+		g.hud.show_game_over("Victory", "The outpost stands.\nYou held out for 12 waves.", true)
+		await _frames(10)
+		await shot("ov_%s_won" % o)
+		g.hud.show_game_over("Defeat", "Every hut lies in ruins.\nYou held out for 3 waves.")
+		await _frames(10)
+		await shot("ov_%s_lost" % o)
+		var main := _button_in(g.hud, func(b: Button) -> bool: return b.text == "Try again" or Hud.button_text(b) == "Try again")
+		if main:
+			var at := _win(main.get_global_transform_with_canvas() * (main.size / 2.0))
+			_mmove(at)
+			await _frames(6)
+			await shot("ov_%s_hover_main" % o)
+			_mouse(at, true)
+			await _frames(4)
+			await shot("ov_%s_pressed_main" % o)
+			_mmove(Vector2(4, 4))  # (let go off the button: nothing happens)
+			await _frames(2)
+			_mouse(Vector2(4, 4), false)
+		var stats := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "Statistics")
+		if stats:
+			_mmove(_win(stats.get_global_transform_with_canvas() * (stats.size / 2.0)))
+			await _frames(6)
+			await shot("ov_%s_hover_stats" % o)
+			_mmove(Vector2(4, 4))
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		await shot("ov_%s_lost_esc" % o)
+		g.queue_free()
+		await _frames(3)
+	await _landscape()
 
 
 ## The first visible button under `root` that `ok` accepts, or null.

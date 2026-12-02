@@ -238,7 +238,7 @@ func _run() -> void:
 	var map := game.map
 	print("viewport ", get_viewport().get_visible_rect().size)
 
-	check(not hud._overlay.visible and not get_tree().paused, "no pop-up over the level; it starts right away")
+	check(not hud.end_screen.visible and not get_tree().paused, "no pop-up over the level; it starts right away")
 	var flags := banner_flags(game.villages)
 	check(flags["shown"] == 0 and game.player_village.banner_tint().a == 0.0, "one village: its banners keep the art's crimson, no tinted flag (%s)" % str(flags))
 
@@ -1614,13 +1614,13 @@ func _run() -> void:
 	# --- defeat -------------------------------------------------------------------------------
 	game.population.kill_random(game.population.count())
 	await frames(2)
-	check(game.game_over and hud._overlay.visible, "losing every villager ends the game")
+	check(game.game_over and hud.end_screen.visible, "losing every villager ends the game")
 	check(game.player_village.fallen and not game.command("recruit_unit", {"kind": "archer"})["ok"], "the village has fallen, and no more commands are taken")
-	check(hud._overlay_button.is_visible_in_tree() and hud._overlay_menu_button.is_visible_in_tree(), "defeat screen offers Try again and Main menu")
+	check(hud.end_screen.main_button.is_visible_in_tree() and hud.end_screen.menu_button.is_visible_in_tree(), "defeat screen offers Try again and Main menu")
 	await frames(2)
-	var panel_rect: Rect2 = (hud._overlay_button.get_parent().get_parent() as Control).get_global_rect()
+	var panel_rect: Rect2 = hud.end_screen.panel.get_global_rect()
 	var vp_center := get_viewport().get_visible_rect().size / 2.0
-	check(panel_rect.get_center().distance_to(vp_center) < 4.0 and hud._overlay.get_global_rect().size == get_viewport().get_visible_rect().size, "defeat screen is centred and covers the whole screen (%s vs %s)" % [panel_rect.get_center(), vp_center])
+	check(panel_rect.get_center().distance_to(vp_center) < 4.0 and hud.end_screen.get_global_rect().size == get_viewport().get_visible_rect().size, "defeat screen is centred and covers the whole screen (%s vs %s)" % [panel_rect.get_center(), vp_center])
 
 	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
 	for f in failures:

@@ -62,7 +62,8 @@ perfect). Simulation code does not change in this stage.
    runs before and after. Shoot on the old code into `shots/ui-scenes/<step>/before/`
    (gitignored). See the ui-screenshots skill.
 3. Build the scene(s) and script(s) following `.claude/rules/ui.md` ("Scenes"); delete the old
-   code. Write `.tscn` files as text; give new `class_name`s an import
+   code. Write `.tscn` files as text, with a `uid=` in the header and a `unique_id=` ending every
+   `[node]` line (`tests/lint.sh` checks); give new `class_name`s an import
    (`gd --headless --path . --import`).
 4. Change the tests' **how** where needed; never their checks or messages.
 5. Lint; run the affected bots one at a time (run-bots skill); before handing over, `tests/run_all.sh`.
@@ -126,8 +127,11 @@ Each step leaves every bot green. Sizes are rough; split a step when it runs lon
 ### 2. The HUD (`hud.gd`), one component at a time
 `main.tscn`'s bare `HUD` node becomes an instance of `ui/hud/hud.tscn` in the first step; each step
 moves one component out of `hud.gd` into its own scene under `ui/hud/`.
-- [ ] **2.1 Overlay:** game over, session ended, paused banner, grey (`_build_overlay`,
-  `show_game_over`, `show_session_ended`, `set_host_paused`, `_update_pause_gray`).
+- [x] **2.1 Overlay.** Done: `ui/hud/hud.tscn` (main.tscn instances it), `ui/hud/end_screen.tscn`
+  (`EndScreen`: game over, won, session ended), `ui/hud/pause_veil.tscn` (`PauseVeil`: co-op grey
+  and banner), `ui/common/grayscale.tscn` + `grayscale.gdshader`; `Hud.show_game_over`,
+  `show_session_ended`, `set_host_paused` stay as entry points. Shots: `--only=hud_overlay`.
+  Hand-written scenes need a `uid=` header and a `unique_id` on every `[node]` (`tests/lint.sh`).
 - [ ] **2.2 Confirm dialog** (`ask`, `_ask`, `close_confirm`, `ask_retire`,
   `ask_back_to_title`) on the base dialog.
 - [ ] **2.3 Settings** with the save and debug pages (`_build_settings`, `_build_save_page`,

@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://raigf7vqhta1e"]
+
+[ext_resource type="Script" path="res://ui/hud/pause_veil.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/common/grayscale.tscn" id="2_gray"]
+
+[node name="PauseVeil" type="Control" unique_id=668389364]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Gray" parent="." instance=ExtResource("2_gray") unique_id=1673971417]
+unique_name_in_owner = true
+layout_mode = 1
+offset_top = 64.0
+
+[node name="Banner" type="Label" parent="." unique_id=1346049670]
+unique_name_in_owner = true
+z_index = 1
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 124.0
+offset_bottom = 124.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 26
+text = "Paused by the host"
+horizontal_alignment = 1

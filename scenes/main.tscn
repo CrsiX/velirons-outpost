@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://geh5g1x542tt" path="res://scripts/world/fog_layer.gd" id="5_fog"]
 [ext_resource type="Script" uid="uid://bun2de5h8p6rb" path="res://scripts/world/world_overlay.gd" id="6_overlay"]
 [ext_resource type="Script" uid="uid://cleu03ysnngwt" path="res://scripts/systems/waves.gd" id="11_waves"]
-[ext_resource type="Script" uid="uid://cvhfjfulfesel" path="res://ui/hud/hud.gd" id="12_hud"]
+[ext_resource type="PackedScene" path="res://ui/hud/hud.tscn" id="12_hud"]
 [ext_resource type="Script" uid="uid://bb15gca3il20m" path="res://scripts/systems/corpses.gd" id="13_corpses"]
 [ext_resource type="Script" uid="uid://bkrfro4nwxdao" path="res://scripts/world/warning_lights.gd" id="14_warnings"]
 
@@ -47,5 +47,4 @@ script = ExtResource("11_waves")
 [node name="Corpses" type="Node" parent="Systems" unique_id=1956253983]
 script = ExtResource("13_corpses")
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=1817867325]
-script = ExtResource("12_hud")
+[node name="HUD" parent="." instance=ExtResource("12_hud") unique_id=1817867325]

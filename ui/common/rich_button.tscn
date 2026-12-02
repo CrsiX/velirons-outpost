@@ -1,12 +1,12 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://yigpshoanf61x"]
 
 [ext_resource type="Script" path="res://ui/common/rich_button.gd" id="1_script"]
 
-[node name="RichButton" type="Button"]
+[node name="RichButton" type="Button" unique_id=192710130]
 focus_mode = 0
 script = ExtResource("1_script")
 
-[node name="Rich" type="RichTextLabel" parent="."]
+[node name="Rich" type="RichTextLabel" parent="." unique_id=1100105415]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15

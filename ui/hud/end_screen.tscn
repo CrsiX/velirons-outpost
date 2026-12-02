@@ -1,0 +1,92 @@
+[gd_scene format=3 uid="uid://q55id22yz1xy3"]
+
+[ext_resource type="Script" path="res://ui/hud/end_screen.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icon_stats.svg" id="2_stats"]
+
+[node name="EndScreen" type="ColorRect" unique_id=782461617]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+script = ExtResource("1_script")
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1498898127]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=2055446872]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="Center/Panel" unique_id=792757341]
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Panel/Box" unique_id=731453555]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 40
+text = "Defeat"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Center/Panel/Box" unique_id=640691974]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "Every hut lies in ruins."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="MainButton" type="Button" parent="Center/Panel/Box" unique_id=2002792104]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+theme_override_constants/icon_max_width = 36
+theme_override_font_sizes/font_size = 24
+text = "Try again"
+
+[node name="TitleButton" type="Button" parent="Center/Panel/Box" unique_id=1437480452]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+text = "Main menu"
+
+[node name="LoadButton" type="Button" parent="Center/Panel/Box" unique_id=1479028541]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+tooltip_text = "Go on from this game's newest save"
+focus_mode = 0
+text = "Load last save"
+
+[node name="MenuButton" type="Button" parent="Center/Panel/Box" unique_id=1377599288]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+text = "Main menu"
+
+[node name="StatsButton" type="Button" parent="Center/Panel/Box" unique_id=2019613948]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+theme_override_constants/icon_max_width = 32
+text = "Statistics"
+icon = ExtResource("2_stats")

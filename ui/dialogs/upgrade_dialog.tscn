@@ -1,22 +1,22 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ivn2o2ih2acej"]
 
 [ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
 [ext_resource type="Script" path="res://ui/dialogs/upgrade_dialog.gd" id="2_script"]
 [ext_resource type="Script" path="res://ui/common/orientation_box.gd" id="3_obox"]
 
-[node name="UpgradeDialog" instance=ExtResource("1_base")]
+[node name="UpgradeDialog" instance=ExtResource("1_base") unique_id=533318456]
 script = ExtResource("2_script")
 
-[node name="Title" parent="Frame/Top/Head" index="0"]
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=210355645]
 text = "Archer 3"
 
-[node name="Scroll" type="ScrollContainer" parent="Frame/Body" index="0"]
+[node name="Scroll" type="ScrollContainer" parent="Frame/Body" index="0" unique_id=812562900]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 0
 
-[node name="List" type="BoxContainer" parent="Frame/Body/Scroll"]
+[node name="List" type="BoxContainer" parent="Frame/Body/Scroll" unique_id=415405591]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 0

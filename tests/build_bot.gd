@@ -508,5 +508,5 @@ func _game_over_toggle() -> void:
 	var open: bool = hud._side_open
 	await tap(center(hud._sidebar_toggle))
 	await frames(4)
-	check(hud._sidebar_toggle.get_index() < hud._overlay.get_index() and hud._side_open == open, "game over: the sidebar's button lies under the end screen and does nothing")
-	hud._overlay.visible = false
+	check(hud._sidebar_toggle.get_index() < hud.end_screen.get_index() and hud._side_open == open, "game over: the sidebar's button lies under the end screen and does nothing")
+	hud.end_screen.visible = false

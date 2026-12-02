@@ -372,11 +372,11 @@ func _play_through() -> void:
 	said = await _watch(sc.cutscene)
 	check(said.has("pell") and said.has("brenna"), "Pell arrives and speaks (%s)" % str(said))
 	await frames(3)
-	check(game.game_over and game.hud._overlay.visible, "the scenario is complete")
-	check(game.hud._overlay_title.text == "Homecoming: complete" and game.hud._overlay_won, "won: %s" % game.hud._overlay_title.text)
+	check(game.game_over and game.hud.end_screen.visible, "the scenario is complete")
+	check(game.hud.end_screen.title.text == "Homecoming: complete" and game.hud.end_screen.won, "won: %s" % game.hud.end_screen.title.text)
 	var hud := game.hud
-	check(hud._overlay_button.text == "Next scenario" and hud._overlay_button.icon == Art.tex("icon_next") and hud._overlay_button.get_index() < hud._overlay_title_button.get_index(), "the main button: Next scenario, with its play arrow, on top")
-	check(hud._overlay_title_button.is_visible_in_tree() and hud._overlay_title_button.text == "Main menu" and hud._overlay_title_button.get_index() < hud._overlay_menu_button.get_index() and hud._overlay_menu_button.text == "Play again", "under it Main menu, then Play again")
+	check(hud.end_screen.main_button.text == "Next scenario" and hud.end_screen.main_button.icon == Art.tex("icon_next") and hud.end_screen.main_button.get_index() < hud.end_screen.title_button.get_index(), "the main button: Next scenario, with its play arrow, on top")
+	check(hud.end_screen.title_button.is_visible_in_tree() and hud.end_screen.title_button.text == "Main menu" and hud.end_screen.title_button.get_index() < hud.end_screen.menu_button.get_index() and hud.end_screen.menu_button.text == "Play again", "under it Main menu, then Play again")
 
 
 ## Every enemy of the waves dies (with `kill_camps`, the camps' guards too).
@@ -417,10 +417,10 @@ func _defeat() -> void:
 	var einar: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.given_name == "Einar")[0]
 	game.population.kill(einar, "from the attack of goblin 1", "enemies")
 	await frames(2)
-	check(game.game_over and game.hud._overlay.visible, "Einar's death ends the scenario")
-	check(game.hud._overlay_title.text == "Homecoming failed", "Homecoming failed (%s)" % game.hud._overlay_title.text)
-	check(game.hud._overlay_sub.text.contains("Einar, Brenna's father, died from the attack of goblin 1"), "the cause is named (%s)" % game.hud._overlay_sub.text)
-	check(game.hud._overlay_button.text == "Try again" and not game.hud._overlay_load_button.visible, "Try again (no save to load)")
+	check(game.game_over and game.hud.end_screen.visible, "Einar's death ends the scenario")
+	check(game.hud.end_screen.title.text == "Homecoming failed", "Homecoming failed (%s)" % game.hud.end_screen.title.text)
+	check(game.hud.end_screen.subtitle.text.contains("Einar, Brenna's father, died from the attack of goblin 1"), "the cause is named (%s)" % game.hud.end_screen.subtitle.text)
+	check(game.hud.end_screen.main_button.text == "Try again" and not game.hud.end_screen.load_button.visible, "Try again (no save to load)")
 	check(not sc.card.visible, "the card is gone")
 
 
@@ -717,14 +717,14 @@ func _scenario_2() -> void:
 	var said := await _watch(sc.cutscene)
 	check(said.has("pell"), "Pell asks for the Wardline (%s)" % str(said))
 	await frames(3)
-	check(game.game_over and game.hud._overlay_won and game.hud._overlay_title.text == "The Old Friend: complete", "won: %s" % game.hud._overlay_title.text)
+	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Old Friend: complete", "won: %s" % game.hud.end_screen.title.text)
 
 	print("-- scenario 2: Pell's death")
 	await _new_game(2)
 	await _skip_scene()
 	game.population.kill(sc.merchant(), "from the attack of goblin 3", "enemies")
 	await frames(2)
-	check(game.game_over and game.hud._overlay_title.text == "The Old Friend failed" and game.hud._overlay_sub.text.contains("Pell must not die"), "Pell dies: the scenario is lost (%s)" % game.hud._overlay_sub.text)
+	check(game.game_over and game.hud.end_screen.title.text == "The Old Friend failed" and game.hud.end_screen.subtitle.text.contains("Pell must not die"), "Pell dies: the scenario is lost (%s)" % game.hud.end_screen.subtitle.text)
 
 	for how in ["torn down", "destroyed"]:
 		print("-- scenario 2: the stall %s" % how)
@@ -738,7 +738,7 @@ func _scenario_2() -> void:
 			check(cmd("tear_down", {"building": st.nid})["ok"], "a tear-down is ordered")
 		else:
 			st.take_damage(1e6)
-		check(await wait_until(func() -> bool: return game.game_over, 120.0) and game.hud._overlay_sub.text.contains("stall was %s" % how), "the stall %s: the scenario is lost (%s)" % [how, game.hud._overlay_sub.text])
+		check(await wait_until(func() -> bool: return game.game_over, 120.0) and game.hud.end_screen.subtitle.text.contains("stall was %s" % how), "the stall %s: the scenario is lost (%s)" % [how, game.hud.end_screen.subtitle.text])
 		Engine.time_scale = 1.0
 
 
@@ -856,7 +856,7 @@ func _scenario_3() -> void:
 		if sc.cutscene != null and closed > 0:
 			talks[closed] = true
 		await _skip_scene()
-	check(sc.ruin_sites.all(func(s: Dictionary) -> bool: return sc.restored(s) != null), "all seven stand again%s" % (" (game over: %s)" % game.hud._overlay_sub.text if game.game_over else ""))
+	check(sc.ruin_sites.all(func(s: Dictionary) -> bool: return sc.restored(s) != null), "all seven stand again%s" % (" (game over: %s)" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(pages == 6 and logbook, "six journal pages and the logbook, signed for both heirs (%d pages)" % pages)
 	check(talks.has(2) and talks.has(4), "Brenna and Pell talk after pages 2 and 4 (%s)" % str(talks.keys()))
 
@@ -908,7 +908,7 @@ func _scenario_3() -> void:
 	Engine.time_scale = 1.0
 	await _watch(sc.cutscene)
 	await frames(3)
-	check(game.game_over and game.hud._overlay_won and game.hud._overlay_title.text == "The Wardline: complete", "won: %s" % game.hud._overlay_title.text)
+	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Wardline: complete", "won: %s" % game.hud.end_screen.title.text)
 
 
 
@@ -1069,7 +1069,7 @@ func _scenario_4() -> void:
 			cmd("call_wave")
 		await wait(0.5)
 		t += 0.5
-	check(not game.game_over and game.waves.all_done(), "nine waves held%s" % (" (game over: %s)" % game.hud._overlay_sub.text if game.game_over else ""))
+	check(not game.game_over and game.waves.all_done(), "nine waves held%s" % (" (game over: %s)" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(crab_water and from_edge.is_empty(), "crabs and the siren come out of the sea only, never from the edge (%s)" % str(from_edge))
 	check(offered, "the rival's offer was made, and refused")
 	check(coins, "the captured Renegade's coins")
@@ -1079,7 +1079,7 @@ func _scenario_4() -> void:
 	said = await _watch(sc.cutscene)
 	check(said.has("pell") and said.has("brenna"), "Pell reads the ledger (%s)" % str(said))
 	await frames(3)
-	check(game.game_over and game.hud._overlay_won and game.hud._overlay_title.text == "The Split: complete", "won: %s" % game.hud._overlay_title.text)
+	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Split: complete", "won: %s" % game.hud.end_screen.title.text)
 
 	print("-- scenario 4: defeats")
 	await _new_game(4)
@@ -1088,23 +1088,23 @@ func _scenario_4() -> void:
 	check(await wait_until(func() -> bool: return sc.cutscene != null, 5.0), "the rival's offer")
 	await _watch(sc.cutscene, 0)
 	await frames(3)
-	check(game.game_over and game.hud._overlay_sub.text.contains("took the rival guild's gold"), "taking the gold loses the scenario (%s)" % game.hud._overlay_sub.text)
+	check(game.game_over and game.hud.end_screen.subtitle.text.contains("took the rival guild's gold"), "taking the gold loses the scenario (%s)" % game.hud.end_screen.subtitle.text)
 	await _new_game(4)
 	await _skip_scene()
 	_warehouse().take_damage(1e6)
 	check(await wait_until(func() -> bool: return game.game_over, 3.0), "the warehouse falls: lost")
-	check(game.hud._overlay_title.text == "The Split failed" and game.hud._overlay_sub.text.contains("warehouse"), "it says so (%s)" % game.hud._overlay_sub.text)
+	check(game.hud.end_screen.title.text == "The Split failed" and game.hud.end_screen.subtitle.text.contains("warehouse"), "it says so (%s)" % game.hud.end_screen.subtitle.text)
 	await _new_game(4)
 	await _skip_scene()
 	var wn: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.given_name == "Wenna")[0]
 	game.population.kill(wn, "when goblin 2 burned her home", "hut")
 	await frames(2)
-	check(game.game_over and game.hud._overlay_sub.text.contains("Wenna"), "Wenna dies: lost (%s)" % game.hud._overlay_sub.text)
+	check(game.game_over and game.hud.end_screen.subtitle.text.contains("Wenna"), "Wenna dies: lost (%s)" % game.hud.end_screen.subtitle.text)
 	await _new_game(4)
 	await _skip_scene()
 	game.hero.take_damage(1e6)
 	await frames(3)
-	check(game.game_over and game.hud._overlay_sub.text.contains("nobody can bring her back"), "Brenna is downed: lost (%s)" % game.hud._overlay_sub.text)
+	check(game.game_over and game.hud.end_screen.subtitle.text.contains("nobody can bring her back"), "Brenna is downed: lost (%s)" % game.hud.end_screen.subtitle.text)
 
 
 # --- scenario 5: The Betrayal ------------------------------------------------------------------
@@ -1288,7 +1288,7 @@ func _scenario_5() -> void:
 		await wait(0.5)
 		t += 0.5
 	get_tree().node_added.disconnect(seen)
-	check(not game.game_over and sc.mark.has("held") and game.waves.wave == 12, "twelve waves held, the evidence found: no more come%s" % (" (game over: %s)" % game.hud._overlay_sub.text if game.game_over else ""))
+	check(not game.game_over and sc.mark.has("held") and game.waves.wave == 12, "twelve waves held, the evidence found: no more come%s" % (" (game over: %s)" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(scenes >= 5, "Sigmund tells it between the waves (%d scenes)" % scenes)
 	check(legion and captains.has("Lysa") and captains.has("Torben"), "the last wave: the Legion, with Lysa and Torben (%s)" % str(captains.keys()))
 	check(gargoyles[0] == 3, "and the old gate's three gargoyles (%d)" % gargoyles[0])
@@ -1300,7 +1300,7 @@ func _scenario_5() -> void:
 	said = await _watch(sc.cutscene)
 	check(said.has("brenna") and said.has("pell"), "Brenna reads the order (%s)" % str(said))
 	await frames(3)
-	check(game.game_over and game.hud._overlay_won and game.hud._overlay_title.text == "The Betrayal: complete", "won: %s" % game.hud._overlay_title.text)
+	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Betrayal: complete", "won: %s" % game.hud.end_screen.title.text)
 
 	print("-- scenario 5: Sigmund, a builder makes room")
 	await _new_game(5)
@@ -1412,7 +1412,7 @@ func _scenario_6() -> void:
 			await _skip_scene()
 		await wait(0.5)
 		t += 0.5
-	check(not game.game_over, "no defeat%s" % (" (%s)" % game.hud._overlay_sub.text if game.game_over else ""))
+	check(not game.game_over, "no defeat%s" % (" (%s)" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(gy.buried >= sc.spec.BURY, "%d of the fallen buried (%d)" % [sc.spec.BURY, gy.buried])
 	check(scenes >= 2, "Anselm tells of the battle between the waves (%d scenes)" % scenes)
 	check(await wait_until(func() -> bool: return sc.cutscene != null, 180.0), "the outro plays")
@@ -1429,7 +1429,7 @@ func _scenario_6() -> void:
 	var actors: Array = sc.mark.get("outro actors", [])
 	check(actors.size() == 4 and is_instance_valid(actors[3]) and Vector2((actors[3] as Node2D).position).distance_to(sc.at(gy.visit_tile())) < 64.0, "Anselm plants the cross there")
 	await frames(3)
-	check(game.game_over and game.hud._overlay_won and game.hud._overlay_title.text == "The Dead: complete", "won: %s" % game.hud._overlay_title.text)
+	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Dead: complete", "won: %s" % game.hud.end_screen.title.text)
 
 	print("-- scenario 6: the gravediggers' hint")
 	await _new_game(6)
@@ -1451,7 +1451,7 @@ func _scenario_6() -> void:
 	for i in sc.spec.FALLEN - sc.spec.BURY + 1:
 		game.corpses.remove(list[i])
 	check(await wait_until(func() -> bool: return game.game_over, 3.0), "too many of the fallen gone: lost")
-	check(game.hud._overlay_sub.text.contains("Too many of the fallen have risen"), "it says why (%s)" % game.hud._overlay_sub.text)
+	check(game.hud.end_screen.subtitle.text.contains("Too many of the fallen have risen"), "it says why (%s)" % game.hud.end_screen.subtitle.text)
 
 
 # --- scenario 7: The Exile --------------------------------------------------------------------
@@ -1541,7 +1541,7 @@ func _scenario_7() -> void:
 		await wait(0.5)
 		t += 0.5
 	get_tree().node_added.disconnect(seen)
-	check(not game.game_over and game.waves.all_done(), "twelve waves held%s" % (" (game over: %s)" % game.hud._overlay_sub.text if game.game_over else ""))
+	check(not game.game_over and game.waves.all_done(), "twelve waves held%s" % (" (game over: %s)" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(checked_in and checked_build and int(sc.mark.get("trust", 0)) == 2, "Fiona's trust in two steps")
 	check(apprentice, "Brenna unlocks the apprentice at the mages' tower")
 	check(band[0] == 11, "wave 5's band came down the north road to the grove (%d)" % band[0])
@@ -1553,7 +1553,7 @@ func _scenario_7() -> void:
 	said = await _watch(sc.cutscene)
 	check(said.has("fiona") and said.has("brenna"), "Fiona's scroll (%s)" % str(said))
 	await frames(3)
-	check(game.game_over and game.hud._overlay_won and game.hud._overlay_title.text == "The Exile: complete", "won: %s" % game.hud._overlay_title.text)
+	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Exile: complete", "won: %s" % game.hud.end_screen.title.text)
 
 	print("-- scenario 7: a druid falls in wave 5")
 	await _new_game(7)
@@ -1563,7 +1563,7 @@ func _scenario_7() -> void:
 	await wait(0.6)
 	game.army.down(_druids()[0], null)
 	check(await wait_until(func() -> bool: return game.game_over, 3.0), "a druid downed while the grove is attacked: lost")
-	check(game.hud._overlay_sub.text.contains("A druid fell"), "it says why (%s)" % game.hud._overlay_sub.text)
+	check(game.hud.end_screen.subtitle.text.contains("A druid fell"), "it says why (%s)" % game.hud.end_screen.subtitle.text)
 
 
 # --- scenario 8: The Pale Court ----------------------------------------------------------------
@@ -1657,7 +1657,7 @@ func _scenario_8() -> void:
 			cmd("call_wave")
 		await wait(0.5)
 		t += 0.5
-	check(not game.game_over and sc.phase == ScenarioRunner.Phase.OUTRO, "the three crypts cleared%s" % (" (game over: %s)" % game.hud._overlay_sub.text if game.game_over else ""))
+	check(not game.game_over and sc.phase == ScenarioRunner.Phase.OUTRO, "the three crypts cleared%s" % (" (game over: %s)" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(crypts.all(func(o: Node) -> bool: return (o as MonsterLair).cleared and not (o as MonsterLair).awake), "they stay cleared")
 	check(offer, "Lothar's offer came, and was refused")
 	check((rurik or named.get("Rurik", "") == "legion_champion") and sc.mark.has("rurik down"), "Rurik stood at the third crypt, and fell (seen %s, %s, fell %s)" % [rurik, named.get("Rurik", ""), sc.mark.has("rurik down")])
@@ -1674,7 +1674,7 @@ func _scenario_8() -> void:
 	said = await _watch(sc.cutscene)
 	check(said.has("priest") and said.has("rhodri"), "the Hand, and Rhodri laughing (%s)" % str(said))
 	await frames(3)
-	check(game.game_over and game.hud._overlay_won and game.hud._overlay_title.text == "The Pale Court: complete", "won: %s" % game.hud._overlay_title.text)
+	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Pale Court: complete", "won: %s" % game.hud.end_screen.title.text)
 
 	print("-- scenario 8: taking the offer")
 	await _new_game(8)
@@ -1683,7 +1683,7 @@ func _scenario_8() -> void:
 	sc.spec._offer(sc)
 	await frames(2)
 	await _watch(sc.cutscene, 0)
-	check(await wait_until(func() -> bool: return game.game_over, 3.0) and game.hud._overlay_sub.text.contains("Rhodri's side"), "going back to Rhodri loses (%s)" % game.hud._overlay_sub.text)
+	check(await wait_until(func() -> bool: return game.game_over, 3.0) and game.hud.end_screen.subtitle.text.contains("Rhodri's side"), "going back to Rhodri loses (%s)" % game.hud.end_screen.subtitle.text)
 
 	print("-- scenario 8: the Legion's kinds")
 	await _new_game(8)
@@ -1769,7 +1769,7 @@ func _s9_priests() -> Array:
 ## Why the game ended, if it did (for a failed check).
 func _s9_why() -> String:
 	if game.game_over:
-		return " (game over: %s)" % game.hud._overlay_sub.text.split("\n")[0]
+		return " (game over: %s)" % game.hud.end_screen.subtitle.text.split("\n")[0]
 	var h := game.hero
 	var sack = sc.mark.get("sack")
 	var lev := sc.named_enemy("Leviathan")
@@ -2054,7 +2054,7 @@ func _s9_rescued() -> void:
 	said = await _watch(sc.cutscene)
 	check(said.has("eldest") and said.has("lysa"), "the priests agree, and Lysa warns her (%s)" % str(said))
 	await frames(3)
-	check(game.game_over and game.hud._overlay_won and game.hud._overlay_title.text == "The Drowned Abbey: complete", "won: %s%s" % [game.hud._overlay_title.text, _s9_why()])
+	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Drowned Abbey: complete", "won: %s%s" % [game.hud.end_screen.title.text, _s9_why()])
 	spare_kinds = []
 
 
@@ -2191,7 +2191,7 @@ func _s9_drowned() -> void:
 	var said := await _watch(sc.cutscene)
 	check(said.has("eldest") and said.has("lysa"), "the outro (%s)" % str(said))
 	await frames(3)
-	check(game.game_over and game.hud._overlay_won, "won: %s%s" % [game.hud._overlay_title.text, _s9_why()])
+	check(game.game_over and game.hud.end_screen.won, "won: %s%s" % [game.hud.end_screen.title.text, _s9_why()])
 	spare_kinds = []
 
 
@@ -2239,7 +2239,7 @@ func _s9_church() -> void:
 	var taken := await wait_until(func() -> bool: return _s9()._relic_at(sc) == "lysa", 30.0)
 	check(taken and game.clock - t0 >= co.SEARCH_TIME - 0.5, "she takes the relic after searching %.1f s (state %d, %.1f s left, leader %s, retreating %s, mount '%s', at %s)" % [game.clock - t0, co.state, co._search_left,
 		is_instance_valid(co.leader), is_instance_valid(lysa) and lysa.retreating, lysa.mount if is_instance_valid(lysa) else "-", lysa.grid_pos if is_instance_valid(lysa) else Vector2.ZERO]
-		+ (" game over: %s" % game.hud._overlay_sub.text if game.game_over else ""))
+		+ (" game over: %s" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(not church.holds_relic and not v.items.has(_s9().RELIC), "the church has lost it")
 
 
@@ -2299,8 +2299,8 @@ func _s9_eldest_dies() -> void:
 	await frames(3)
 	var eldest: Resident = _s9()._priest(sc, true)
 	game.population.kill(eldest, "of a fever", "other")
-	check(await wait_until(func() -> bool: return game.game_over, 5.0) and not game.hud._overlay_won
-		and game.hud._overlay_sub.text.contains("The eldest priest must not die"), "she dies: lost (%s)" % game.hud._overlay_sub.text.split("\n")[0])
+	check(await wait_until(func() -> bool: return game.game_over, 5.0) and not game.hud.end_screen.won
+		and game.hud.end_screen.subtitle.text.contains("The eldest priest must not die"), "she dies: lost (%s)" % game.hud.end_screen.subtitle.text.split("\n")[0])
 
 
 ## Lysa gets to the map edge with the relic: lost.
@@ -2332,7 +2332,7 @@ func _s9_escape() -> void:
 	guard.queue_free()
 	spare_kinds = []
 	Engine.time_scale = 1.0
-	check(game.game_over and not game.hud._overlay_won and game.hud._overlay_sub.text.contains("Lysa"), "lost: %s" % game.hud._overlay_sub.text.split("\n")[0])
+	check(game.game_over and not game.hud.end_screen.won and game.hud.end_screen.subtitle.text.contains("Lysa"), "lost: %s" % game.hud.end_screen.subtitle.text.split("\n")[0])
 
 
 # --- scenario 10: The Last Wardline ------------------------------------------------------------
@@ -2440,7 +2440,7 @@ func _scenario_10() -> void:
 			cmd("call_wave")
 		await wait(0.5)
 		t += 0.5
-	check(not game.game_over and sc.phase == ScenarioRunner.Phase.OUTRO, "sixteen waves held%s" % (" (game over: %s)" % game.hud._overlay_sub.text if game.game_over else ""))
+	check(not game.game_over and sc.phase == ScenarioRunner.Phase.OUTRO, "sixteen waves held%s" % (" (game over: %s)" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(demand, "Lothar's demand came, and was refused")
 	check(sc.mark.has("mages") and game.army.units.filter(func(u: MilitaryUnit) -> bool: return u.kind in ["fire_mage", "ice_mage", "healing_mage"]).size() >= 3, "Fiona's three mages joined")
 	check((torben or named.get("Torben", "") == "legion_captain") and (lysa or named.get("Lysa", "") == "legion_captain"), "Torben and Lysa led attacks")
@@ -2454,7 +2454,7 @@ func _scenario_10() -> void:
 	said = await _watch(sc.cutscene)
 	check(said.has("halvard") and said.has("idris"), "Halvard's thanks, and Fiona's word (%s)" % str(said))
 	await frames(3)
-	check(game.game_over and game.hud._overlay_won and game.hud._overlay_title.text == "The Last Wardline: complete", "won: %s" % game.hud._overlay_title.text)
+	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Last Wardline: complete", "won: %s" % game.hud.end_screen.title.text)
 
 	print("-- scenario 10: opening the gates")
 	await _new_game(10)
@@ -2463,7 +2463,7 @@ func _scenario_10() -> void:
 	sc.spec._demand(sc)
 	await frames(2)
 	await _watch(sc.cutscene, 0)
-	check(await wait_until(func() -> bool: return game.game_over, 3.0) and game.hud._overlay_sub.text.contains("opened the gates"), "surrendering loses (%s)" % game.hud._overlay_sub.text)
+	check(await wait_until(func() -> bool: return game.game_over, 3.0) and game.hud.end_screen.subtitle.text.contains("opened the gates"), "surrendering loses (%s)" % game.hud.end_screen.subtitle.text)
 
 
 # --- scenario 11: The Crown --------------------------------------------------------------------
@@ -2540,7 +2540,7 @@ func _scenario_11() -> void:
 		await wait(0.5)
 		t += 0.5
 	unseen.clear()
-	check(not game.game_over and sc.phase == ScenarioRunner.Phase.OUTRO, "twelve waves held%s" % (" (game over: %s)" % game.hud._overlay_sub.text if game.game_over else ""))
+	check(not game.game_over and sc.phase == ScenarioRunner.Phase.OUTRO, "twelve waves held%s" % (" (game over: %s)" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(fed and food0 > 0.0, "food came by the guild's carts")
 	rhodri = rhodri or sc.mark.has("Rhodri")  # (the scenario saw him: the kill timer may down him before this loop looks)
 	check(rhodri and sc.mark.has("rhodri down") and sc.mark.has("lothar down"), "Rhodri came out, was beaten and fled; Lothar fell (seen %s, marks %s)" % [rhodri, str(sc.mark.keys())])
@@ -2552,5 +2552,5 @@ func _scenario_11() -> void:
 	said = await _watch(sc.cutscene)
 	check(said.has("rhodri") and said.has("cursed"), "Fiona and her brother; the curse (%s)" % str(said))
 	await frames(3)
-	check(game.game_over and game.hud._overlay_won and game.hud._overlay_title.text == "The Crown: complete", "won: %s" % game.hud._overlay_title.text)
-	check(game.hud._overlay_button.text == "Show campaign map" and game.hud._overlay_button.icon == Art.tex("icon_campaign") and game.hud._overlay_title_button.is_visible_in_tree(), "the last scenario: Show campaign map, then Main menu")
+	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Crown: complete", "won: %s" % game.hud.end_screen.title.text)
+	check(game.hud.end_screen.main_button.text == "Show campaign map" and game.hud.end_screen.main_button.icon == Art.tex("icon_campaign") and game.hud.end_screen.title_button.is_visible_in_tree(), "the last scenario: Show campaign map, then Main menu")

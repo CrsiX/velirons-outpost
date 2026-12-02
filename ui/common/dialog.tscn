@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://twye0dz284oda"]
 
 [ext_resource type="Script" path="res://ui/common/dialog.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/icon_no.svg" id="2_close"]
 
-[node name="Dialog" type="PanelContainer"]
+[node name="Dialog" type="PanelContainer" unique_id=803636268]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -13,18 +13,18 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Frame" type="VBoxContainer" parent="."]
+[node name="Frame" type="VBoxContainer" parent="." unique_id=2092683647]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Top" type="VBoxContainer" parent="Frame"]
+[node name="Top" type="VBoxContainer" parent="Frame" unique_id=1851844211]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Head" type="HBoxContainer" parent="Frame/Top"]
+[node name="Head" type="HBoxContainer" parent="Frame/Top" unique_id=967342966]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Frame/Top/Head"]
+[node name="Title" type="Label" parent="Frame/Top/Head" unique_id=2038160226]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -33,14 +33,14 @@ theme_type_variation = &"HeadingLabel"
 text = "Title"
 vertical_alignment = 1
 
-[node name="CloseButton" type="Button" parent="Frame/Top/Head"]
+[node name="CloseButton" type="Button" parent="Frame/Top/Head" unique_id=429754185]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Close"
 
-[node name="Icon" type="TextureRect" parent="Frame/Top/Head/CloseButton"]
+[node name="Icon" type="TextureRect" parent="Frame/Top/Head/CloseButton" unique_id=1691433754]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.22
@@ -52,13 +52,13 @@ texture = ExtResource("2_close")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TitleRule" type="HSeparator" parent="Frame/Top"]
+[node name="TitleRule" type="HSeparator" parent="Frame/Top" unique_id=1043478757]
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Rule"
 theme_override_constants/separation = 16
 
-[node name="Body" type="VBoxContainer" parent="Frame"]
+[node name="Body" type="VBoxContainer" parent="Frame" unique_id=1623702280]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10

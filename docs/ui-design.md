@@ -7,8 +7,8 @@ stationing units, the camera, the speed and pause rules, and the portrait / land
 The tutorial card and its highlights are in docs/tutorial-design.md. The multiplayer join page,
 lobby and co-op dialogs are in docs/multiplayer-design.md.
 
-The UI is still mostly built in code: `ui/hud/hud.gd` (class `Hud`, a CanvasLayer) for the
-game, `ui/title/title_screen.gd` for the title, plus the files named below. It is being moved
+The UI is still mostly built in code: `ui/hud/hud.gd` (class `Hud`, a CanvasLayer, the root of
+`ui/hud/hud.tscn`, which `scenes/main.tscn` instances) for the game, `ui/title/title_screen.gd` for the title, plus the files named below. It is being moved
 into scenes (§0, `docs/ui-scenes-plan.md`). Layout constants (sizes, margins, timings of the
 interface) live in those files, or in the scene once a piece is moved; balance numbers live in
 `scripts/core/config.gd`. This document does not copy either: it says why.
@@ -33,8 +33,11 @@ that owned every panel.
   newest). The stack is an autoload (`PopupStack`), not the HUD's, so dialogs outside a game (the
   title screen, the editor) can use it too; the HUD's other panels register there as well.
 - **Small shared pieces** in `ui/common/`: `RichButton` (a button whose words carry icon tokens,
-  its `Rich` label part of the scene) and `OrientationBox` (a box that is a row in one orientation
-  and a column in the other), so a component's portrait layout is a property, not code.
+  its `Rich` label part of the scene), `OrientationBox` (a box that is a row in one orientation
+  and a column in the other), so a component's portrait layout is a property, not code, and
+  `grayscale.tscn` (a full-rect rect whose shader, `grayscale.gdshader`, turns everything drawn
+  before it grey: the pausing screens' backdrop), a shader file rather than shader code in a
+  script, so the editor shows it.
 - **Call down, signal up; each component refreshes itself.** `Hud` composes the game's components
   and hands them the game; a component issues player actions through `Commands` like every other
   input path (co-op), and signals its parent only to coordinate the UI.
@@ -411,7 +414,8 @@ under it.
     its map, unsaved changes and undo.
   - **Back to title:** red, asks first; "Leave game" in a networked game.
   - **Co-op client:** the dialog doesn't pause, and a note says so. **Co-op host:** pausing greys
-    everything below the top bar for all players.
+    everything below the top bar for all players (`ui/hud/pause_veil.tscn`; clients also see
+    "Paused by the host" over everything).
   - **Debug:** only in a debug build, never a release export; cheats are commands
     (`Commands._debug`), so they also work for a co-op client. On the web it also downloads the
     game log (see *Game log file*).
@@ -425,7 +429,7 @@ under it.
 - **Statistics** (`ui/stats/stats_screen.gd` + `stats_graph.gd`; design: docs/statistics-design.md):
   built from `Game.stats`.
   - Greyed out before `Config.STATS["from_wave"]` (the tooltip says so, a tap only toasts).
-  - The game-over screen stacks the retry / continue actions and *Statistics* under each other (a
+  - The game-over screen (`ui/hud/end_screen.tscn`, also the co-op "session ended" screen) stacks the retry / continue actions and *Statistics* under each other (a
     won scenario's offers *Next scenario*, or after the campaign's last one *Show campaign map*;
     docs/scenario-system-design.md).
   - Pauses like the library and the settings, with the same exceptions.

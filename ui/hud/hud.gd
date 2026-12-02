@@ -60,7 +60,6 @@ var _lib_speed_before := 0
 ## The statistics (bar-chart icon, T); paused like the library.
 var stats_screen: StatsScreen
 var _stats_button: Button
-var _stats_overlay_button: Button
 var _stats_paused := false
 ## Greys the game behind the statistics while they pause it (as the settings do).
 var _stats_gray: ColorRect
@@ -94,10 +93,9 @@ var _confirm_no: Button
 var _confirm_enter := false  # Enter presses the confirm button (set by the caller after `_ask`)
 var _gray: ColorRect
 var _settings_note: Label
-var _paused_banner: Label
-## Co-op: greys out everything below the top bar while the game is paused.
-var _pause_gray: ColorRect
-var _host_paused := false
+## Co-op: greys out everything below the top bar while the game is paused; "Paused by the host".
+var pause_veil: PauseVeil
+const PauseVeilScene := preload("res://ui/hud/pause_veil.tscn")
 # co-op help
 var _send_panel: PanelContainer
 var _send_labels: Dictionary = {}  # resource -> Label
@@ -139,7 +137,6 @@ var _save_hint: Label
 var _save_ok: Button
 var _save_overwrite := false
 var save_list: SaveList
-var _overlay_load_button: Button
 var _debug_main: Control
 var _debug_enemies: Control
 var _debug_items: Control
@@ -263,15 +260,9 @@ var _trade_title: Label
 var _trade_rate: Label
 ## The good the emergency trading panel shows: "food" or "materials".
 var _trade_good := "materials"
-var _overlay: ColorRect
-var _overlay_title: Label
-var _overlay_sub: Label
-var _overlay_button: Button
-var _overlay_menu_button: Button
-## A won scenario: Main menu, under the main button (Next scenario / Show campaign map).
-var _overlay_title_button: Button
-## The overlay shows a won scenario (its second button plays it again).
-var _overlay_won := false
+## The game's end: lost, won, or the co-op session ended.
+var end_screen: EndScreen
+const EndScreenScene := preload("res://ui/hud/end_screen.tscn")
 
 var _press_unit: MilitaryUnit = null
 var _press_pos := Vector2.ZERO
@@ -321,7 +312,7 @@ func setup(p_game: Game) -> void:
 	_build_market_dialog()
 	_build_armoury_dialog()
 	_build_log()
-	_build_overlay()
+	_build_end_screen()
 	_dock_hint = _label("Release to withdraw", 22, UiTheme.GOOD)
 	_dock_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dock_hint.visible = false
@@ -330,6 +321,7 @@ func setup(p_game: Game) -> void:
 	_drag_ghost.visible = false
 	_drag_ghost.modulate.a = 0.85
 	_root.add_child(_drag_ghost)
+	_build_pause_veil()
 	_build_settings()
 	await game.build_step()
 	library = Library.new()
@@ -356,8 +348,8 @@ func setup(p_game: Game) -> void:
 	tactical_map.closed.connect(_on_map_closed)
 	_root.add_child(tactical_map)
 	_root.move_child(tactical_map, _toasts.get_index())  # (under toasts, warnings, dialogs and the log)
-	_overlay.visibility_changed.connect(func() -> void:
-		if _overlay.visible:
+	end_screen.visibility_changed.connect(func() -> void:
+		if end_screen.visible:
 			close_map())
 	_refresh_stats_button()
 	_register_popups()
@@ -808,7 +800,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		take_screenshot()
 	elif event.is_action_pressed(&"cycle_log_level"):
 		cycle_log_level()
-	elif _settings.visible or _overlay.visible or not _game_key(event):
+	elif _settings.visible or end_screen.visible or not _game_key(event):
 		return
 	get_viewport().set_input_as_handled()
 
@@ -1075,7 +1067,7 @@ func _zoom_key(event: InputEvent) -> bool:
 
 ## 1 / 2 / 3: that game speed (not while a dialog that pauses is open).
 func hotkey_speed(speed: float) -> void:
-	if _settings.visible or library.visible or stats_screen.visible or _overlay.visible:
+	if _settings.visible or library.visible or stats_screen.visible or end_screen.visible:
 		return
 	set_speed_index(Game.SPEEDS.find(speed))
 
@@ -1130,7 +1122,7 @@ func escape() -> void:
 		return
 	if game.mode != Game.Mode.NONE:
 		game.cancel_mode()
-	elif not _overlay.visible:
+	elif not end_screen.visible:
 		open_settings()
 
 
@@ -1568,7 +1560,7 @@ func _build_sidebar() -> void:
 
 ## The collapse button: beside the sidebar in landscape, in the sheet's tab row in portrait.
 func _toggle_sidebar() -> void:
-	if _overlay.visible:
+	if end_screen.visible:
 		return  # (the game is over)
 	if _portrait:
 		set_sheet_open(not _sheet_open)
@@ -2136,7 +2128,7 @@ func _on_build_pressed(kind: String) -> void:
 
 
 func is_over_ui(screen_pos: Vector2) -> bool:
-	for c: Control in [_topbar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, _overlay, _hero_panel, _settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, _confirm_panel, library, stats_screen]:
+	for c: Control in [_topbar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, end_screen, _hero_panel, _settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, _confirm_panel, library, stats_screen]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
 			return true
 	return false
@@ -3126,36 +3118,15 @@ func log_lines() -> Array[String]:
 
 # --- settings dialog -----------------------------------------------------------------------
 
-const GRAYSCALE_SHADER := """
-shader_type canvas_item;
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
-void fragment() {
-	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
-	float g = dot(c, vec3(0.299, 0.587, 0.114));
-	COLOR = vec4(vec3(g) * 0.85, 1.0);
-}
-"""
+const GrayscaleScene := preload("res://ui/common/grayscale.tscn")
 
 
 ## A full-size rect that turns everything drawn before it grey.
 func grayscale_rect() -> ColorRect:
-	var r := ColorRect.new()
-	var mat := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = GRAYSCALE_SHADER
-	mat.shader = sh
-	r.material = mat
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return r
+	return GrayscaleScene.instantiate()
 
 
 func _build_settings() -> void:
-	# Co-op pause: the map and HUD below the top bar turn grey (the top bar stays in colour).
-	_pause_gray = grayscale_rect()
-	_root.add_child(_pause_gray)
-	_pause_gray.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Layout.bleed(_pause_gray)
-	_pause_gray.visible = false
 	_settings = Control.new()
 	_settings.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(_settings)
@@ -3465,7 +3436,7 @@ func open_settings() -> void:
 	var pauses := game.is_host_player()
 	if pauses:
 		get_tree().paused = true
-	_gray.visible = pauses and not game.networked  # (co-op: _pause_gray, which spares the top bar)
+	_gray.visible = pauses and not game.networked  # (co-op: the pause veil, which spares the top bar)
 	_settings_note.visible = not pauses
 	_settings_title_button.text = "Leave game" if game.networked else "Back to title"
 	_trade_panel.visible = false
@@ -3493,7 +3464,7 @@ func toggle_map(on: bool) -> void:
 	if not on:
 		close_map()
 		return
-	if tactical_map.visible or game.backdrop != null or _overlay.visible:
+	if tactical_map.visible or game.backdrop != null or end_screen.visible:
 		return
 	if game.mode != Game.Mode.NONE:
 		game.cancel_mode()
@@ -3520,7 +3491,7 @@ func open_library(tab := "") -> void:
 	if library.visible:
 		return
 	close_map()
-	_lib_paused = not game.networked and not _overlay.visible
+	_lib_paused = not game.networked and not end_screen.visible
 	if _lib_paused:
 		_lib_speed_before = _speed_index
 		get_tree().paused = true
@@ -3539,7 +3510,7 @@ func _on_library_closed() -> void:
 
 ## The statistics can be opened (from Config.STATS["from_wave"], and after the game).
 func stats_available() -> bool:
-	return game.waves.wave >= int(Config.STATS["from_wave"]) or game.game_over or _overlay.visible
+	return game.waves.wave >= int(Config.STATS["from_wave"]) or game.game_over or end_screen.visible
 
 
 func _refresh_stats_button() -> void:
@@ -3559,7 +3530,7 @@ func open_stats(tab := "") -> void:
 		toast("Statistics are available from wave %d" % int(Config.STATS["from_wave"]), UiTheme.MUTED)
 		return
 	close_map()
-	_stats_paused = not game.networked and not _overlay.visible
+	_stats_paused = not game.networked and not end_screen.visible
 	if _stats_paused:
 		_stats_speed_before = _speed_index
 		get_tree().paused = true
@@ -3633,156 +3604,52 @@ func hide_drag_feedback() -> void:
 
 # --- overlays -------------------------------------------------------------------------------
 
-func _build_overlay() -> void:
-	_overlay = ColorRect.new()
-	_overlay.color = Color(0, 0, 0, 0.6)
-	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(_overlay)
-	# Anchors AND offsets: anchors alone left a zero-size box in the top-left corner.
-	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Layout.bleed(_overlay)
-	var center := CenterContainer.new()
-	_overlay.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Layout.inset(center)  # (its dim covers the screen, its box stays in the safe area)
-	var panel := PanelContainer.new()
-	center.add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
-	v.custom_minimum_size = Vector2(480, 0)
-	panel.add_child(v)
-	_overlay_title = _label("", 40, UiTheme.GOLD)
-	_overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(_overlay_title)
-	_overlay_sub = _label("", 18)
-	_overlay_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_overlay_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_overlay_sub)
-	_overlay_button = _button("", Vector2(0, 64))
-	_overlay_button.add_theme_font_size_override("font_size", 24)
-	UiTheme.style_primary(_overlay_button)
-	_overlay_button.expand_icon = false
-	_overlay_button.add_theme_constant_override("icon_max_width", 36)
-	v.add_child(_overlay_button)
-	_overlay_title_button = _button("Main menu", Vector2(0, 56))
-	_overlay_title_button.pressed.connect(func() -> void: game.go_to_title())
-	_overlay_title_button.visible = false
-	v.add_child(_overlay_title_button)
-	_overlay_load_button = _button("Load last save", Vector2(0, 56))
-	_overlay_load_button.tooltip_text = "Go on from this game's newest save"
-	_overlay_load_button.pressed.connect(func() -> void:
-		var err := game.load_save(SaveGame.newest_of(game.game_id))
-		if err != "":
-			toast(err, UiTheme.BAD))
-	_overlay_load_button.visible = false
-	v.add_child(_overlay_load_button)
-	_overlay_menu_button = _button("Main menu", Vector2(0, 56))
-	_overlay_menu_button.pressed.connect(func() -> void:
-		if _overlay_won:  # (a scenario: Play again)
-			game.restart()
-		else:
-			game.go_to_title())
-	v.add_child(_overlay_menu_button)
-	_stats_overlay_button = _button("Statistics", Vector2(0, 56))
-	_stats_overlay_button.icon = Art.tex("icon_stats")
-	_stats_overlay_button.expand_icon = false
-	_stats_overlay_button.add_theme_constant_override("icon_max_width", 32)
-	_stats_overlay_button.pressed.connect(func() -> void: open_stats())
-	_stats_overlay_button.visible = false
-	v.add_child(_stats_overlay_button)
-	_overlay.visible = false
+func _build_end_screen() -> void:
+	end_screen = EndScreenScene.instantiate()
+	_root.add_child(end_screen)
+	end_screen.bind(game)
+	end_screen.stats_requested.connect(func() -> void: open_stats())
+	end_screen.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
+
+
+## Co-op pause: the map and HUD below the top bar turn grey (the top bar stays in colour).
+func _build_pause_veil() -> void:
+	pause_veil = PauseVeilScene.instantiate()
+	_root.add_child(pause_veil)
 
 
 ## Co-op client: the host paused the game (or opened its settings).
 func set_host_paused(v: bool) -> void:
-	if _paused_banner == null:
-		_paused_banner = _label("Paused by the host", 26, UiTheme.GOLD)
-		_paused_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_paused_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_root.add_child(_paused_banner)
-		_paused_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-		_paused_banner.offset_top = _top_h + 60.0
-		_paused_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_paused_banner.visible = v
-	_host_paused = v
+	pause_veil.set_host_paused(v)
 	_update_pause_gray()
-
-
-func _paused_banner_off() -> void:
-	_host_paused = false
-	if _paused_banner:
-		_paused_banner.visible = false
 
 
 ## Co-op only: grey below the top bar while the game is paused (by the host:
 ## settings open or speed 0; for clients, as the host's snapshots say).
 func _update_pause_gray() -> void:
-	var on := game.networked and not _overlay.visible and (_host_paused if game.is_client else get_tree().paused)
-	_pause_gray.visible = on
+	var on := game.networked and not end_screen.visible and (pause_veil.host_paused if game.is_client else get_tree().paused)
+	pause_veil.cover(on, to_ui(_topbar.get_global_rect().end).y)
 	if on:
-		_pause_gray.offset_top = to_ui(_topbar.get_global_rect().end).y
 		# What's drawn after the veil keeps its colour: it sits over the map, the
-		# sidebar and the panels, under toasts, dialogs and the paused banner.
+		# sidebar and the panels, under toasts and dialogs (its banner is over everything).
 		var at := _toasts.get_index()
-		if _pause_gray.get_index() != at - 1:
-			_root.move_child(_pause_gray, at - 1 if _pause_gray.get_index() < at else at)
+		if pause_veil.get_index() != at - 1:
+			_root.move_child(pause_veil, at - 1 if pause_veil.get_index() < at else at)
 
 
 ## Co-op: the session is over (the host left, connection lost).
 func show_session_ended(reason: String) -> void:
-	_overlay_title.text = reason
-	_overlay_title.add_theme_color_override("font_color", UiTheme.BAD)
-	_overlay_sub.text = "The game can't go on without the host."
-	_overlay_button.text = "Main menu"
-	_overlay_button.icon = null
-	_overlay_menu_button.visible = false  # (the main button already goes there)
-	_overlay_title_button.visible = false
-	_overlay_load_button.visible = false
-	_overlay.visible = true
+	end_screen.show_session_ended(reason)
 	_info_panel.visible = false
-	_paused_banner_off()
+	pause_veil.set_host_paused(false)
 	_update_pause_gray()
-	_connect_overlay(func() -> void: game.go_to_title())
 
 
-## The game is over: lost, or `won` (a scenario: then the main button plays
-## the next scenario, or after the last one shows the campaign map; Main menu
-## and Play again come under it).
+## The game is over: lost, or `won` (see EndScreen.show_game_over).
 func show_game_over(title: String, subtitle: String, won := false) -> void:
-	_overlay_title.text = title
-	_overlay_title.add_theme_color_override("font_color", UiTheme.GOOD if won else UiTheme.BAD)
-	_overlay_sub.text = subtitle
-	var again_tutorial := game.tutorial != null and game.tutorial.active
-	var next := won and not game.networked and game.scenario != null
-	var last := next and Campaign.scenario(game.scenario_number + 1) == null
-	if next:
-		_overlay_button.text = "Show campaign map" if last else "Next scenario"
-	else:
-		_overlay_button.text = "Main menu" if game.networked or won else ("Try the tutorial again" if again_tutorial else "Try again")
-	_overlay_button.icon = (Art.tex("icon_campaign") if last else Art.tex("icon_next")) if next else null
-	_overlay_won = won
-	_overlay_title_button.visible = next
-	_overlay_menu_button.text = "Play again" if won else "Main menu"
-	_overlay_menu_button.visible = not game.networked  # (networked: the main button is the way out)
-	_overlay_load_button.visible = not game.networked and not game.tutorial_mode and game.backdrop == null and SaveGame.newest_of(game.game_id) != ""
-	_stats_overlay_button.visible = game.backdrop == null
-	_overlay.visible = true
+	end_screen.show_game_over(title, subtitle, won)
 	_refresh_stats_button()
 	_info_panel.visible = false
-	var on_press := func() -> void:
-		if next:
-			game.play_next_scenario()
-		elif game.networked or won:
-			game.go_to_title()
-		else:
-			game.restart(again_tutorial)
-	_connect_overlay(on_press)
-
-
-func _connect_overlay(cb: Callable) -> void:
-	for c in _overlay_button.pressed.get_connections():
-		_overlay_button.pressed.disconnect(c["callable"])
-	_overlay_button.pressed.connect(cb)
 
 
 # --- tutorial hooks (Tutorial) ---------------------------------------------------------------
@@ -3901,7 +3768,7 @@ func ui_size() -> Vector2:
 
 func add_layer(c: Control, on_top: bool) -> void:
 	_root.add_child(c)
-	_root.move_child(c, _pause_gray.get_index() if on_top else upgrade_dialog.get_index())
+	_root.move_child(c, pause_veil.get_index() if on_top else upgrade_dialog.get_index())
 
 
 ## Adds `c` under everything else in the HUD: it draws on the map.

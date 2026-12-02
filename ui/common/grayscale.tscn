@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://2kyb5n2nzinm5"]
+
+[ext_resource type="Shader" path="res://ui/common/grayscale.gdshader" id="1_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gray"]
+shader = ExtResource("1_shader")
+
+[node name="Grayscale" type="ColorRect" unique_id=1795045782]
+material = SubResource("ShaderMaterial_gray")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

@@ -203,7 +203,7 @@ func _play(c: Dictionary) -> Dictionary:
 	var ready := false
 	for i in 600:
 		await get_tree().process_frame
-		if game.stats != null and game.stats.enabled and game.hud != null and game.hud._overlay != null:
+		if game.stats != null and game.stats.enabled and game.hud != null and game.hud.end_screen != null:
 			ready = true
 			break
 	if not ready:

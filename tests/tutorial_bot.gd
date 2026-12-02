@@ -304,14 +304,14 @@ func _defeat() -> void:
 	await _new_game()
 	game.game_over = true
 	game.hud.show_game_over("Fallen", "test")
-	check(game.hud._overlay_button.text == "Try the tutorial again", "defeat offers the tutorial again")
+	check(game.hud.end_screen.main_button.text == "Try the tutorial again", "defeat offers the tutorial again")
 	await frames(1)
 	check(not tut.card.visible, "the card hides on defeat")
-	game.hud._overlay.visible = false
+	game.hud.end_screen.visible = false
 	game.game_over = false
 	tut.finish(true)
 	game.hud.show_game_over("Fallen", "test")
-	check(game.hud._overlay_button.text == "Try again", "after the tutorial: a plain Try again")
+	check(game.hud.end_screen.main_button.text == "Try again", "after the tutorial: a plain Try again")
 	game.queue_free()
 	await frames(2)
 
