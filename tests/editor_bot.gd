@@ -19,6 +19,7 @@ func _run() -> void:
 	check(MapChecks.errors(ed.problems).is_empty(), "a generated map has no errors %s" % str(MapChecks.errors(ed.problems).map(func(p: Dictionary) -> String: return p["text"])))
 	check(ed.iso.visible and not ed.plan.visible and ed.iso.things.get_child_count() > 100, "isometric view with its trees, village and objects")
 	await _views()
+	_keys_help()
 	await _new_maps()
 	_terrain_and_undo()
 	_roads()
@@ -91,6 +92,24 @@ func _views() -> void:
 	await frames(2)
 	check(not ed.plan_mode and ed.iso.visible and ed._to_grid(ed.camera.position).distance_to(g) < 1.5, "and back to isometric")
 	check(ed.tile_at(Iso.tile_to_world(Vector2i(12, 7))) == Vector2i(12, 7), "a point in the isometric view is the tile under it")
+
+
+func _key(code: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.pressed = true
+	return e
+
+
+## F1: the editor's own hotkeys (an InputMap help) in its dialog; F1 or Esc close it.
+func _keys_help() -> void:
+	ed._unhandled_input(_key(KEY_F1))
+	check(ed.ui.has_popup() and (ed.ui._dialog_box.get_child(0) as Label).text == "Hotkeys", "F1 shows the editor's hotkeys")
+	ed._unhandled_input(_key(KEY_F1))
+	check(not ed.ui.has_popup(), "F1 again closes them")
+	ed._unhandled_input(_key(KEY_F1))
+	ed._unhandled_input(_key(KEY_ESCAPE))
+	check(not ed.ui.has_popup(), "so does Esc")
 
 
 func _new_maps() -> void:

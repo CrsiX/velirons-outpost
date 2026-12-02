@@ -768,24 +768,22 @@ func press_button() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not visible or not event.is_pressed() or hud.top_popup() != self:
 		return
-	var k := event as InputEventKey
-	match k.keycode:
-		KEY_LEFT:
-			_step(Vector2.LEFT)
-		KEY_RIGHT:
-			_step(Vector2.RIGHT)
-		KEY_UP:
-			_step(Vector2.UP)
-		KEY_DOWN:
-			_step(Vector2.DOWN)
-		KEY_TAB:
-			if not k.is_echo():
-				_next_tab(-1 if k.shift_pressed else 1)
-		KEY_ENTER, KEY_KP_ENTER:
-			if not k.is_echo():
-				press_button()
-		_:
-			return
+	if event.is_action_pressed(&"ui_left", true):
+		_step(Vector2.LEFT)
+	elif event.is_action_pressed(&"ui_right", true):
+		_step(Vector2.RIGHT)
+	elif event.is_action_pressed(&"ui_up", true):
+		_step(Vector2.UP)
+	elif event.is_action_pressed(&"ui_down", true):
+		_step(Vector2.DOWN)
+	elif event.is_action(&"next_tab"):  # (Shift+Tab too: an action matches with Shift held)
+		if not event.is_echo():
+			_next_tab(-1 if event.is_action(&"previous_tab") else 1)
+	elif event.is_action(&"confirm"):
+		if not event.is_echo():
+			press_button()
+	else:
+		return
 	get_viewport().set_input_as_handled()
 
 

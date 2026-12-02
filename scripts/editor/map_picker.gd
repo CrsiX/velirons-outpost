@@ -325,7 +325,7 @@ func _ask(text: String, yes: String, cb: Callable) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not visible or not event.is_pressed() or event.is_echo():
 		return
-	if (event as InputEventKey).keycode == KEY_ESCAPE:
+	if event.is_action(&"ui_cancel"):
 		if _confirm.visible:
 			_confirm.visible = false
 		else:

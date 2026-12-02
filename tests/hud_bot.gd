@@ -571,7 +571,7 @@ func _test_map() -> void:
 	var cam := game.camera
 	var top := hud._map_button.get_parent()
 	check(hud._map_button.get_index() + 1 == hud._book_button.get_index() and top == hud._book_button.get_parent(), "the map icon sits left of the library")
-	check("M" in hud.KEYS_HELP.map(func(r: Array) -> String: return r[0]), "F1's list has M")
+	check("M" in Hotkeys.help_lines(Hotkeys.GAME_HELP).map(func(l: PackedStringArray) -> String: return l[0]), "F1's list has M")
 	var layers := Settings.map_layers.duplicate()
 	hud.set_dock_open(true)
 	await frames(2)

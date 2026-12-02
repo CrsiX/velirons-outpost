@@ -19,11 +19,6 @@ const INFO_BAR_W := 8.0
 const SPEED_ICONS: Array[String] = ["icon_play", "icon_fast", "icon_fastest", "icon_pause"]
 const TOPBAR_H := 64.0
 const DRAG_THRESHOLD := 12.0
-## Hotkeys for the hero's modes (Support has none: pick it in her panel).
-const HERO_MODE_KEYS := {
-	KEY_P: Hero.Mode.DEFEND, KEY_B: Hero.Mode.BUILD, KEY_E: Hero.Mode.EXPLORE,
-	KEY_G: Hero.Mode.GATHER, KEY_Y: Hero.Mode.TRAIN, KEY_R: Hero.Mode.REST,
-}
 ## The open portrait sheet takes at most this share of the screen's height
 ## (but always shows SHEET_MIN_CONTENT px of entries); the rest scrolls.
 const SHEET_MAX := 0.5
@@ -779,87 +774,86 @@ func toggle_fullscreen() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed():
 		return
-	if _zoom_key(event as InputEventKey) or event.is_echo():
+	if _zoom_key(event) or event.is_echo():
 		return
-	var key := (event as InputEventKey).keycode
-	if _confirm_enter and _confirm_panel.visible and (key == KEY_ENTER or key == KEY_KP_ENTER):
+	if _confirm_enter and _confirm_panel.visible and event.is_action_pressed(&"confirm"):
 		get_viewport().set_input_as_handled()
 		_confirm_yes.pressed.emit()
 		return
-	match key:
-		KEY_F11:
-			toggle_fullscreen()
-		KEY_ESCAPE:
-			escape()
-		KEY_SPACE:
-			toggle_pause()
-		KEY_T:
-			if not _settings.visible and not library.visible:
-				open_stats()
-		KEY_M:
-			if not _settings.visible and not library.visible and not stats_screen.visible:
-				toggle_map(not tactical_map.visible)
-		KEY_1, KEY_KP_1:
-			hotkey_speed(1.0)
-		KEY_2, KEY_KP_2:
-			hotkey_speed(2.0)
-		KEY_3, KEY_KP_3:
-			hotkey_speed(4.0)
-		KEY_H:
-			if not _settings.visible:
-				close_map()
-				go_to_hero()
-				_follow_hero = true
-		KEY_F1:
-			toggle_keys_help(not _keys_panel.visible)
-		KEY_F2:
-			take_screenshot()
-		KEY_F3:
-			cycle_log_level()
-		_:
-			if _settings.visible or _overlay.visible or not _game_key(event as InputEventKey):
-				return
+	if event.is_action_pressed(&"toggle_fullscreen"):
+		toggle_fullscreen()
+	elif event.is_action_pressed(&"ui_cancel"):
+		escape()
+	elif event.is_action_pressed(&"toggle_pause"):
+		toggle_pause()
+	elif event.is_action_pressed(&"open_stats"):
+		if not _settings.visible and not library.visible:
+			open_stats()
+	elif event.is_action_pressed(&"toggle_map"):
+		if not _settings.visible and not library.visible and not stats_screen.visible:
+			toggle_map(not tactical_map.visible)
+	elif event.is_action_pressed(&"speed_1"):
+		hotkey_speed(1.0)
+	elif event.is_action_pressed(&"speed_2"):
+		hotkey_speed(2.0)
+	elif event.is_action_pressed(&"speed_3"):
+		hotkey_speed(4.0)
+	elif event.is_action_pressed(&"view_hero"):
+		if not _settings.visible:
+			close_map()
+			go_to_hero()
+			_follow_hero = true
+	elif event.is_action_pressed(&"keys_help"):
+		toggle_keys_help(not _keys_panel.visible)
+	elif event.is_action_pressed(&"screenshot"):
+		take_screenshot()
+	elif event.is_action_pressed(&"cycle_log_level"):
+		cycle_log_level()
+	elif _settings.visible or _overlay.visible or not _game_key(event):
+		return
 	get_viewport().set_input_as_handled()
 
 
 ## The keys that act on the game (not while the settings or the game-over
-## screen are open). True if `event` was one of them.
-func _game_key(event: InputEventKey) -> bool:
-	if tactical_map.visible and MAP_CLOSING_KEYS.has(event.keycode):
+## screen are open). True if `event` was one of them. (Shift ones first: the
+## plain action matches with Shift held too.)
+func _game_key(event: InputEvent) -> bool:
+	if tactical_map.visible and Hotkeys.MAP_CLOSING.any(func(a: StringName) -> bool: return event.is_action_pressed(a)):
 		close_map()  # (they need the game's view)
-	match event.keycode:
-		KEY_Z:
-			go_to_village()
-		KEY_U:
-			hotkey_upgrade()
-		KEY_Q:
-			if event.shift_pressed:
-				hotkey_repair_all()
-			else:
-				hotkey_repair()
-		KEY_V:
-			toggle_people(not _people_panel.visible)
-		KEY_K:
-			toggle_market()
-		KEY_N:
-			next_idle_workplace()
-		KEY_X:
-			if event.shift_pressed:
-				hotkey_hero_level_up()
-			else:
-				toggle_hero_panel(not _hero_panel.visible)
-		KEY_PERIOD:
-			hotkey_call_wave()
-		KEY_TAB:
-			cycle_units(-1 if event.shift_pressed else 1)
-		KEY_R when game.selected_unit != null:
-			var u := game.selected_unit
-			if _do("withdraw_unit", {"unit": u.nid})["ok"]:
-				game.deselect()
-		_:
-			if not HERO_MODE_KEYS.has(event.keycode):
-				return false
-			hotkey_hero_mode(HERO_MODE_KEYS[event.keycode])
+	if event.is_action_pressed(&"view_village"):
+		go_to_village()
+	elif event.is_action_pressed(&"upgrade"):
+		hotkey_upgrade()
+	elif event.is_action_pressed(&"repair_all"):
+		hotkey_repair_all()
+	elif event.is_action_pressed(&"repair"):
+		hotkey_repair()
+	elif event.is_action_pressed(&"toggle_people"):
+		toggle_people(not _people_panel.visible)
+	elif event.is_action_pressed(&"toggle_market"):
+		toggle_market()
+	elif event.is_action_pressed(&"next_idle_workplace"):
+		next_idle_workplace()
+	elif event.is_action_pressed(&"hero_level_up"):
+		hotkey_hero_level_up()
+	elif event.is_action_pressed(&"toggle_hero_panel"):
+		toggle_hero_panel(not _hero_panel.visible)
+	elif event.is_action_pressed(&"call_wave"):
+		hotkey_call_wave()
+	elif event.is_action_pressed(&"previous_unit"):
+		cycle_units(-1)
+	elif event.is_action_pressed(&"next_unit"):
+		cycle_units(1)
+	elif event.is_action_pressed(&"withdraw_unit") and game.selected_unit != null:
+		var u := game.selected_unit
+		if _do("withdraw_unit", {"unit": u.nid})["ok"]:
+			game.deselect()
+	else:
+		for a: StringName in Hotkeys.HERO_MODES:
+			if event.is_action_pressed(a):
+				hotkey_hero_mode(Hotkeys.HERO_MODES[a])
+				return true
+		return false
 	return true
 
 
@@ -1063,13 +1057,12 @@ func idle_workplaces() -> Array[Building]:
 
 ## + / -: zoom around the middle of the screen (held down, it goes on).
 ## True if it was one of them.
-func _zoom_key(event: InputEventKey) -> bool:
+func _zoom_key(event: InputEvent) -> bool:
 	var f := 0.0
-	match event.keycode:
-		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
-			f = Config.CAMERA_KEY_ZOOM
-		KEY_MINUS, KEY_KP_SUBTRACT:
-			f = 1.0 / Config.CAMERA_KEY_ZOOM
+	if event.is_action_pressed(&"zoom_in", true):
+		f = Config.CAMERA_KEY_ZOOM
+	elif event.is_action_pressed(&"zoom_out", true):
+		f = 1.0 / Config.CAMERA_KEY_ZOOM
 	if f == 0.0:
 		return false
 	if tactical_map.visible:
@@ -1250,9 +1243,9 @@ func _build_hero_panel() -> void:
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.tooltip_text = Hero.MODE_NAMES[i]
-		for k: int in HERO_MODE_KEYS:
-			if HERO_MODE_KEYS[k] == i:
-				b.tooltip_text += " (%s)" % OS.get_keycode_string(k)
+		for a: StringName in Hotkeys.HERO_MODES:
+			if Hotkeys.HERO_MODES[a] == i:
+				b.tooltip_text += " (%s)" % Hotkeys.key_text(a)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void:
 			_do("hero_mode", {"mode": i})
@@ -3038,38 +3031,7 @@ func close_confirm() -> void:
 	_confirm_panel.visible = false
 
 
-## F1: every hotkey, in a dialog (F1 again, Close or Esc close it).
-## Keys that need the game's view (or open a panel): they close the map first.
-const MAP_CLOSING_KEYS: Array[Key] = [KEY_Z, KEY_U, KEY_Q, KEY_N, KEY_TAB, KEY_V, KEY_X]
-const KEYS_HELP: Array[Array] = [
-	["Space", "Pause/resume game"],
-	["1 / 2 / 3", "Speed 1x / 2x / 4x"],
-	["WASD, arrows", "Move the view"],
-	["+ / -, mouse wheel", "Zoom"],
-	["H", "View to the hero (hold to follow)"],
-	["Z", "View to the village centre"],
-	["Tab / Shift+Tab", "Next / previous unit on a post"],
-	["Arrows, Tab, Enter", "Research dialog: pick an advancement, next category, research or cancel"],
-	["N", "Next production building without its worker"],
-	["U", "Upgrade the selected unit or building"],
-	["R", "Withdraw the selected unit (otherwise: hero rests)"],
-	["Q", "Repair the selected building"],
-	["Shift+Q", "Repair all damaged buildings"],
-	["P / B / E / G / Y / R", "Hero: Defend (P), Build (B), Explore (E), Gather (G), Train (Y), Rest (R)"],
-	["X", "Hero panel"],
-	["Shift+X", "Hero: level up now"],
-	["V", "Villager list"],
-	["K", "Market (once one is built)"],
-	["Arrows, Enter", "Market dialog: pick a tile, press its first button"],
-	["T", "Statistics"],
-	["M", "Map"],
-	[".", "Call the next wave now"],
-	["Esc", "Close the newest popup/dialog, or open settings"],
-	["F1", "Shortcut help"],
-	["F2", "Screenshot"],
-	["F3", "Change log level"],
-	["F11", "Full screen"],
-]
+## F1: every hotkey (Hotkeys.GAME_HELP), in a dialog (F1 again, Close or Esc close it).
 var _keys_panel: PanelContainer
 
 
@@ -3085,9 +3047,9 @@ func _build_keys_panel() -> void:
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 4)
 	v.add_child(grid)
-	for row in KEYS_HELP:
-		grid.add_child(_label(row[0], 16, UiTheme.GOLD))
-		grid.add_child(_label(row[1], 16))
+	for line in Hotkeys.help_lines(Hotkeys.GAME_HELP):
+		grid.add_child(_label(line[0], 16, UiTheme.GOLD))
+		grid.add_child(_label(line[1], 16))
 	var close := _button("Close", Vector2(0, 44))
 	close.pressed.connect(func() -> void: toggle_keys_help(false))
 	v.add_child(close)
@@ -3990,7 +3952,7 @@ func _process(delta: float) -> void:
 	if _cancel_button.visible:
 		_place_cancel_button()
 	if _follow_hero:
-		_follow_hero = Input.is_key_pressed(KEY_H) and not _settings.visible
+		_follow_hero = Input.is_action_pressed(&"view_hero") and not _settings.visible
 		if _follow_hero and game.hero:
 			game.camera.focus(game.hero.position)
 	if _log_dirty or not game.events.entries.is_empty():

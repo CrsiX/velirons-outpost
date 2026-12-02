@@ -348,13 +348,13 @@ func _process(delta: float) -> void:
 			_pressing = false
 			pick(_press_pos, true)
 	var dir := Vector2.ZERO
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	if Input.is_action_pressed(&"pan_left") or Input.is_action_pressed(&"ui_left"):
 		dir.x -= 1
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if Input.is_action_pressed(&"pan_right") or Input.is_action_pressed(&"ui_right"):
 		dir.x += 1
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+	if Input.is_action_pressed(&"pan_up") or Input.is_action_pressed(&"ui_up"):
 		dir.y -= 1
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+	if Input.is_action_pressed(&"pan_down") or Input.is_action_pressed(&"ui_down"):
 		dir.y += 1
 	if dir != Vector2.ZERO:
 		pan(-dir.normalized() * float(C["key_pan"]) * real)

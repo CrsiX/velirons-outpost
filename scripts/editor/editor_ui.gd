@@ -91,6 +91,7 @@ var _scroll_from := NO_POS
 var _scrolled := false
 var _dialog: PanelContainer
 var _dialog_box: VBoxContainer
+var _keys_shown := false  # (the dialog shows the hotkeys: F1 closes it)
 var picker: MapPicker
 
 
@@ -1158,6 +1159,7 @@ func has_popup() -> bool:
 
 func _open_dialog(title: String) -> VBoxContainer:
 	_clear(_dialog_box)
+	_keys_shown = false
 	_dialog_box.add_child(_label(title, 22, UiTheme.GOLD))
 	_dialog.visible = true
 	var vp := root.size
@@ -1199,6 +1201,30 @@ func confirm(title: String, text: String, yes: String, cb: Callable) -> void:
 	_dialog_buttons(yes, func() -> void:
 		close_dialog()
 		cb.call())
+
+
+## F1: the editor's hotkeys (Hotkeys.EDITOR_HELP) in the dialog; F1 again, Close or Esc close it.
+func toggle_keys_help() -> void:
+	if _keys_shown and _dialog.visible:
+		close_dialog()
+		return
+	if has_popup():
+		return  # (another dialog is open: it keeps its contents)
+	var box := _open_dialog("Hotkeys")
+	_keys_shown = true
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 4)
+	box.add_child(grid)
+	for line in Hotkeys.help_lines(Hotkeys.EDITOR_HELP):
+		var k := _label(line[0], 15, UiTheme.GOLD)
+		k.autowrap_mode = TextServer.AUTOWRAP_OFF
+		grid.add_child(k)
+		var d := _label(line[1], 15)
+		d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(d)
+	_dialog_buttons("Close", close_dialog, "")
 
 
 ## New: generate a map (size, type, seed, villages) or start a blank one.

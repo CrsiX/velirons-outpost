@@ -124,7 +124,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventPanGesture:
 		position += (event as InputEventPanGesture).delta * 12.0 / zoom
 		_clamp()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	elif event is InputEventKey and event.is_action_pressed(&"ui_cancel", true):
 		cancelled.emit()
 
 
@@ -175,13 +175,13 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	var dir := Vector2.ZERO
 	var arrows: bool = not (arrow_filter.is_valid() and arrow_filter.call())
-	if Input.is_key_pressed(KEY_A) or (arrows and Input.is_key_pressed(KEY_LEFT)):
+	if Input.is_action_pressed(&"pan_left") or (arrows and Input.is_action_pressed(&"ui_left")):
 		dir.x -= 1
-	if Input.is_key_pressed(KEY_D) or (arrows and Input.is_key_pressed(KEY_RIGHT)):
+	if Input.is_action_pressed(&"pan_right") or (arrows and Input.is_action_pressed(&"ui_right")):
 		dir.x += 1
-	if Input.is_key_pressed(KEY_W) or (arrows and Input.is_key_pressed(KEY_UP)):
+	if Input.is_action_pressed(&"pan_up") or (arrows and Input.is_action_pressed(&"ui_up")):
 		dir.y -= 1
-	if Input.is_key_pressed(KEY_S) or (arrows and Input.is_key_pressed(KEY_DOWN)):
+	if Input.is_action_pressed(&"pan_down") or (arrows and Input.is_action_pressed(&"ui_down")):
 		dir.y += 1
 	if dir != Vector2.ZERO:
 		# Real delta so panning speed ignores the game-speed setting.

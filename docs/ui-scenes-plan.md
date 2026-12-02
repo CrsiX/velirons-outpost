@@ -98,7 +98,9 @@ Each step leaves every bot green. Sizes are rough; split a step when it runs lon
   `ui/dialogs/` (upgrade, research, market), `ui/title/` (title screen and `title.tscn`, backdrop,
   loading, multiplayer menu, save list), `ui/library/`, `ui/stats/`, `ui/campaign/`,
   `ui/tactical_map/`; the camera controller is in `scripts/core/`. `tests/lint.sh` lints `ui/`.
-- [ ] **0c Hotkeys as InputMap actions.** Every hotkey in the game and the UI, the map editor's
+- [x] **0c Hotkeys as InputMap actions.** Done: `project.godot` `[input]`, `ui/common/hotkeys.gd`
+  (help rows, `HERO_MODES`, `MAP_CLOSING`, key text); Esc `ui_cancel`, arrows `ui_*`, Space / Enter
+  own; the editor has its own F1. Plan as it was: Every hotkey in the game and the UI, the map editor's
   included, becomes a named action in `project.godot` (`input/...`); code asks
   `event.is_action_pressed(...)` instead of matching `KEY_*`. Actions are defined by **keycode**
   (as today: W is the letter W on any layout; the bots' key events set `keycode` and keep

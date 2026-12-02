@@ -377,21 +377,20 @@ func play_tutorial() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_pressed() and not event.is_echo():
-		match (event as InputEventKey).keycode:
-			KEY_ENTER, KEY_KP_ENTER:
-				if mp_menu.visible or picker.visible or save_list.visible:
-					return
-				if in_singleplayer_page():
-					if _continue_path != "":
-						continue_game()
-					else:
-						_play()
+		if event.is_action(&"confirm"):
+			if mp_menu.visible or picker.visible or save_list.visible:
+				return
+			if in_singleplayer_page():
+				if _continue_path != "":
+					continue_game()
 				else:
-					show_page(_sp_page)
-			KEY_ESCAPE:
-				if picker.visible or save_list.visible:
-					return
-				if mp_menu.visible and Net.is_online():
-					Net.leave()
-				else:
-					show_page(_main_page)
+					_play()
+			else:
+				show_page(_sp_page)
+		elif event.is_action(&"ui_cancel"):
+			if picker.visible or save_list.visible:
+				return
+			if mp_menu.visible and Net.is_online():
+				Net.leave()
+			else:
+				show_page(_main_page)

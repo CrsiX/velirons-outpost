@@ -499,10 +499,8 @@ func _on_gui_input(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if not running or not (event is InputEventKey) or not event.is_pressed():
 		return
-	match (event as InputEventKey).keycode:
-		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
-			if not event.is_echo():
-				advance()
-		KEY_ESCAPE:
-			skip()
+	if event.is_action_pressed(&"cutscene_next"):
+		advance()
+	elif event.is_action_pressed(&"ui_cancel", true):
+		skip()
 	get_viewport().set_input_as_handled()  # (no other key while it plays: the HUD's are off)

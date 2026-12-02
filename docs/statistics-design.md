@@ -118,7 +118,7 @@ Rules worth knowing:
 - **Opening it:** a top-bar button (greyed out, not hidden, before the first
   wave it is available, so the player learns it exists; a tap then only says
   when it opens) and a hotkey; on the game-over screen a button with the same
-  icon. (Hotkeys are listed by `Hud.KEYS_HELP`.)
+  icon. (Hotkeys are listed by `Hotkeys.GAME_HELP`.)
   - It pauses the game in single player (like the library and the settings:
     back at the earlier speed when it closes, still paused if it was paused)
     and shows the game in grayscale behind it. In networked co-op and after

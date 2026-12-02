@@ -847,21 +847,19 @@ func _fit() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not visible or not event.is_pressed() or hud.top_popup() != self:
 		return
-	var k := event as InputEventKey
-	match k.keycode:
-		KEY_LEFT:
-			_step(-1)
-		KEY_RIGHT:
-			_step(1)
-		KEY_UP:
-			_step_row(-1)
-		KEY_DOWN:
-			_step_row(1)
-		KEY_ENTER, KEY_KP_ENTER:
-			if not k.is_echo():
-				press_button()
-		_:
-			return
+	if event.is_action_pressed(&"ui_left", true):
+		_step(-1)
+	elif event.is_action_pressed(&"ui_right", true):
+		_step(1)
+	elif event.is_action_pressed(&"ui_up", true):
+		_step_row(-1)
+	elif event.is_action_pressed(&"ui_down", true):
+		_step_row(1)
+	elif event.is_action(&"confirm"):
+		if not event.is_echo():
+			press_button()
+	else:
+		return
 	get_viewport().set_input_as_handled()
 
 

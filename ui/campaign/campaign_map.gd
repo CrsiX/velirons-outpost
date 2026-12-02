@@ -590,21 +590,20 @@ func _on_map_input(e: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not visible or not event.is_pressed() or event.is_echo():
 		return
-	match (event as InputEventKey).keycode:
-		KEY_ESCAPE:
-			if _card.visible:
-				show_card(0)
-			else:
-				close()
-		KEY_ENTER, KEY_KP_ENTER:
-			if selected > 0 and is_open(selected):
-				play.emit(selected)
-		KEY_LEFT, KEY_UP:
-			step(-1)
-		KEY_RIGHT, KEY_DOWN:
-			step(1)
-		_:
-			return
+	if event.is_action_pressed(&"ui_cancel"):
+		if _card.visible:
+			show_card(0)
+		else:
+			close()
+	elif event.is_action_pressed(&"confirm"):
+		if selected > 0 and is_open(selected):
+			play.emit(selected)
+	elif event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"ui_up"):
+		step(-1)
+	elif event.is_action_pressed(&"ui_right") or event.is_action_pressed(&"ui_down"):
+		step(1)
+	else:
+		return
 	get_viewport().set_input_as_handled()
 
 

@@ -57,7 +57,8 @@ extends Node
 ## (`--only=upgrade`) a unit's upgrade dialog: locked branches, prices too dear, the shield
 ## bearer, downed, a single option, the archer's, summoner's and acolyte's branches, a sheet of
 ## every unit card, portrait; (`--only=portraits`) a sheet of every cutscene portrait;
-## (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
+## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
+## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
 ## 20:9 phone): the title, a hurt village being rebuilt, a big battle, the map
 ## editor and a calm village by a lake.
 ##
@@ -208,6 +209,8 @@ func _run() -> void:
 		await _upgrade()
 	if only in ["", "portraits"]:
 		await _portraits()
+	if only in ["", "keys"]:
+		await _keys()
 	print("done: %d pictures in %s" % [_n, out])
 	get_tree().quit(0)
 
@@ -435,6 +438,50 @@ func _game() -> void:
 	Settings.editor_play = false
 	Settings.custom_map = null
 	g.queue_free()
+	await _frames(3)
+
+
+# --- the hotkeys help (F1) ---------------------------------------------------------------
+
+func _press_key(key: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = key
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _frames(2)
+
+
+func _keys() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.hold = true
+	await _press_key(KEY_F1)
+	await _frames(5)
+	await shot("keys_help")
+	await _size(portrait)
+	await _frames(10)
+	await shot("keys_help_portrait")
+	await _press_key(KEY_F1)
+	await _frames(5)
+	await shot("keys_help_closed_portrait")
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+	_sample_map()
+	var ed: MapEditor = load("res://scenes/map_editor.tscn").instantiate()
+	add_child(ed)
+	await _frames(10)
+	await _press_key(KEY_F1)
+	await _frames(5)
+	await shot("keys_help_editor")
+	await _size(portrait)
+	await _frames(10)
+	await shot("keys_help_editor_portrait")
+	await _landscape()
+	ed.queue_free()
 	await _frames(3)
 
 

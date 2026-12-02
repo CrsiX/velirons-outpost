@@ -463,8 +463,17 @@ under it.
   library and the statistics close themselves. With no popup open, Esc pauses and opens the
   settings; Esc again closes them and the game goes on at its speed before. On the game-over screen
   Esc does nothing.
-- **Hotkeys.** The list is `Hud.KEYS_HELP` (F1 shows it); keep it in step when a key is added. The
-  design rules behind the keys:
+- **Hotkeys.** Every key is an InputMap action in `project.godot`, defined by keycode (W is the
+  letter W on any layout, and synthetic key events with only `keycode` set match). Code asks
+  `is_action_pressed`, never a `KEY_*`; what a key does in context stays in code (R withdraws the
+  selected unit, else the hero rests). Esc is Godot's `ui_cancel` and the dialogs' arrows are
+  `ui_left` / `ui_right` / `ui_up` / `ui_down` (same meaning, and they keep Godot's focus
+  navigation as it was); Space and Enter are our own actions (`toggle_pause`, `confirm`,
+  `cutscene_next`), because `ui_accept` holds both and Space is pause. An action without modifiers
+  matches with Shift held too, so the Shift action is asked first. F1 is built from the InputMap
+  (`Hotkeys.GAME_HELP`, `Hotkeys.EDITOR_HELP`: a description per row, the key text read from the
+  actions), so it follows the bindings; a new key is an action plus a row there. No rebinding page
+  yet. The design rules behind the keys:
   - Hero modes have one key each, mirroring her panel's buttons (their tooltips name the key);
     Support has none, being co-op only.
   - Keys that act on a selection (upgrade, repair, withdraw) mirror the panel buttons and toast why
@@ -568,7 +577,7 @@ nothing is placed, stationed or upgraded on it, so it can never be a second, wor
 - **Keys while it is open:** the game's hotkeys keep working where they don't need the view (speed,
   Space, hero modes, withdraw, call wave, F1 to F3, F11, Esc). +/- and WASD act on the map, not the
   game's camera (`CameraController.set_active`). The keys that move the view or open something
-  close the map first (`Hud.MAP_CLOSING_KEYS` plus H, T).
+  close the map first (`Hotkeys.MAP_CLOSING` plus H, T).
 - **Numbers:** `Config.TACTICAL_MAP` (colours, sizes, refresh times, zoom limits).
 
 ## 13. Event log and floating texts

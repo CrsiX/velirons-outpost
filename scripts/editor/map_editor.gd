@@ -259,40 +259,35 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _key(k: InputEventKey) -> void:
-	var cmd := k.ctrl_pressed or k.meta_pressed
-	match k.keycode:
-		KEY_Z:
-			if cmd and k.shift_pressed:
-				redo()
-			elif cmd:
-				undo()
-		KEY_Y:
-			if cmd:
-				redo()
-		KEY_S:
-			if cmd:
-				ui.save()
-		KEY_TAB:
-			toggle_view()
-		KEY_DELETE, KEY_BACKSPACE:
-			delete_selected()
-		KEY_ESCAPE:
-			if ui.has_popup():
-				ui.ask_leave()  # (closes the dialog)
-			elif not pick_mode.is_empty():
-				pick_mode = {}
-				ui.status("")
-			elif _road_start != NO_TILE or not _drag.is_empty():
-				_road_start = NO_TILE
-				path_preview.clear()
-				_drag = {}
-				_redraw_pointer()
-			elif not selected.is_empty():
-				select({})
-			else:
-				ui.ask_leave()
-		_:
-			return
+	if k.is_action_pressed(&"editor_redo"):  # (before undo: Ctrl+Shift+Z matches undo too)
+		redo()
+	elif k.is_action_pressed(&"editor_undo"):
+		undo()
+	elif k.is_action_pressed(&"editor_save"):
+		ui.save()
+	elif k.is_action_pressed(&"editor_toggle_view"):
+		toggle_view()
+	elif k.is_action_pressed(&"editor_delete"):
+		delete_selected()
+	elif k.is_action_pressed(&"keys_help"):
+		ui.toggle_keys_help()
+	elif k.is_action_pressed(&"ui_cancel"):
+		if ui.has_popup():
+			ui.ask_leave()  # (closes the dialog)
+		elif not pick_mode.is_empty():
+			pick_mode = {}
+			ui.status("")
+		elif _road_start != NO_TILE or not _drag.is_empty():
+			_road_start = NO_TILE
+			path_preview.clear()
+			_drag = {}
+			_redraw_pointer()
+		elif not selected.is_empty():
+			select({})
+		else:
+			ui.ask_leave()
+	else:
+		return
 	get_viewport().set_input_as_handled()
 
 

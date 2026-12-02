@@ -79,9 +79,11 @@ state, the tile under the pointer).
   pick or a road being laid (as Esc). Erasing along a drag is the tools'
   *Erase* options (with a finger the only way). With the File tab open the map
   isn't edited: a click selects the tile, object or village (the inspector
-  shows it). The editor's keys (undo / redo, save, view switch, delete, Esc)
-  are in `map_editor.gd`; Esc closes a dialog, then cancels a pick or a road
-  being drawn, then clears the selection, then asks to leave.
+  shows it). The editor's keys (undo / redo, save, view switch, delete, Esc,
+  F1) are InputMap actions (`editor_*`, `Hotkeys`) handled in `map_editor.gd`;
+  F1 lists them in a dialog (`Hotkeys.EDITOR_HELP`), only in the editor. Esc
+  closes a dialog, then cancels a pick or a road being drawn, then clears the
+  selection, then asks to leave.
 - **Views** (the toggle, or Tab), both fully editable:
   - *Isometric:* the game's renderers, with the overlays drawn on top.
   - *Top-down 2D:* one square per tile, coloured by terrain and tinted by

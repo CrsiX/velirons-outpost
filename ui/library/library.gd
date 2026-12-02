@@ -169,10 +169,9 @@ func _fit() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not visible or not event.is_pressed():
 		return
-	var key := (event as InputEventKey).keycode
-	if key == KEY_F11:
+	if event.is_action(&"toggle_fullscreen"):
 		return  # (fullscreen still works)
-	if key == KEY_ESCAPE and not event.is_echo():
+	if event.is_action_pressed(&"ui_cancel"):
 		close()
 	get_viewport().set_input_as_handled()  # (modal: no Space, Tab, Enter behind it)
 
