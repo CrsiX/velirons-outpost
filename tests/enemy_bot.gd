@@ -437,6 +437,17 @@ func _test_necromancer() -> void:
 
 # --- corpses in the fog --------------------------------------------------------------------------
 
+## Dropped items (sacks) a gatherer of `v` would go for now (GatherJob._pick_sack).
+func _sacks_to_fetch(v: Village) -> int:
+	var n := 0
+	for o in game.world.map_objects:
+		var s := o as Treasure
+		if s != null and s.data.get("sack", false) and s.lootable() and s.is_found_by(v) and not s.reward().has("item") \
+				and not s.reward().has("salvage") and ItemDrops.room_for(v, s.reward()):
+			n += 1
+	return n
+
+
 func _test_fog_corpses() -> void:
 	var v := game.player_village
 	await clear_enemies()
@@ -446,6 +457,10 @@ func _test_fog_corpses() -> void:
 	var explorers := game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "explorer")
 	for ex in explorers:
 		ex.set_process(false)  # (they would go and explore it)
+	# Items dropped by the kills above go first (a gatherer fetches dropped loot before
+	# corpses), each a long walk out and back: they're all home before the timed part.
+	var fetched := await wait_until(func() -> bool: return _sacks_to_fetch(v) == 0 and is_instance_valid(ga) and ga.at_home, 240.0)
+	check(fetched, "(the items dropped earlier are fetched first: %d left)" % _sacks_to_fetch(v))
 	var hidden := game.corpses.spawn("goblin", game.waves.wave, Vector2(t))
 	game.fog.explored_of[v.id][game.map.index(t)] = 0
 	await wait(8.0)
@@ -586,7 +601,7 @@ func _test_vampire() -> void:
 	var hs := [nk.hp, gb.hp, rg.hp]
 	for e in [nk, gb, rg]:
 		e.take_damage(10.0, null, "holy")
-	check(is_equal_approx(hs[0] - nk.hp, 15.0) and is_equal_approx(hs[1] - gb.hp, 7.5) and absf(hs[2] - rg.hp - 15.0) < 0.2, "holy damage: a necromancer takes 1.5 x, a goblin 0.75 x, a raised goblin 2 x that")
+	check(is_equal_approx(hs[0] - nk.hp, 15.0 * sun_holy()) and is_equal_approx(hs[1] - gb.hp, 7.5) and absf(hs[2] - rg.hp - 15.0 * sun_holy()) < 0.2, "holy damage: a necromancer takes 1.5 x, a goblin 0.75 x, a raised goblin 2 x that")
 	await clear_enemies()
 	await clear_corpses()
 
@@ -1418,13 +1433,13 @@ func _test_riders() -> void:
 	var gold0 := game.economy.amount("gold")
 	var kills0 := game.stats.value(v.id, "kill.goblin_raider")
 	r.take_damage(1e9, null, "projectile")
-	var kill_gold := int(game.economy.amount("gold") - gold0)  # (paid at once; read before other income comes in)
+	var kill_gold := int(game.economy.amount("gold") - gold0)  # (paid at once, with any kill-gold relic or advancement; read before other income comes in)
 	check(not r.dead and r.kind == "goblin" and r.mount == "" and r.hp == r.max_hp and r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior), "a deadly blow kills only the wolf: the goblin fights on, unhurt (%s)" % r.label())
 	check(is_equal_approx(r.speed / Config.enemy_stat("goblin", "speed"), clampf(r.speed / Config.enemy_stat("goblin", "speed"), 0.9, 1.1)), "on foot it walks at a goblin's speed (%.2f)" % r.speed)
 	r.speed = 0.0  # (it stands where the bot put it)
 	await frames(2)
 	var wolf_corpse := game.corpses.corpses.filter(func(c: Corpse) -> bool: return c.kind == "wolf")
-	check(wolf_corpse.size() == 1 and wolf_corpse[0].grid_pos.distance_to(r.grid_pos) < 0.6 and kill_gold == Config.enemy_stat_int("goblin_raider", "gold_on_kill"), "the wolf leaves its corpse where it fell and pays %d gold (%d wolf corpses, %.1f tiles off, %d gold)" % [Config.enemy_stat_int("goblin_raider", "gold_on_kill"), wolf_corpse.size(), wolf_corpse[0].grid_pos.distance_to(r.grid_pos) if not wolf_corpse.is_empty() else -1.0, kill_gold])
+	check(wolf_corpse.size() == 1 and wolf_corpse[0].grid_pos.distance_to(r.grid_pos) < 0.6 and kill_gold == v.kill_gold(Config.enemy_stat_int("goblin_raider", "gold_on_kill")), "the wolf leaves its corpse where it fell and pays %d gold (%d wolf corpses, %.1f tiles off, %d gold)" % [v.kill_gold(Config.enemy_stat_int("goblin_raider", "gold_on_kill")), wolf_corpse.size(), wolf_corpse[0].grid_pos.distance_to(r.grid_pos) if not wolf_corpse.is_empty() else -1.0, kill_gold])
 	check(game.stats.value(v.id, "kill.goblin_raider") == kills0 + 1.0, "the mount counts as a raider killed")
 	kill(r)
 	await frames(2)
@@ -1573,7 +1588,7 @@ func _test_riders() -> void:
 	var uw := w.raise_corpse(wc, nec)
 	var hp_w := uw.hp
 	uw.take_damage(4.0, null, "holy")
-	check(uw.kind == "wolf" and uw.raised and uw.is_unholy() and is_equal_approx(hp_w - uw.hp, 8.0), "a raised wolf is an undead wolf: unholy, x2 holy damage")
+	check(uw.kind == "wolf" and uw.raised and uw.is_unholy() and is_equal_approx(hp_w - uw.hp, 8.0 * sun_holy()), "a raised wolf is an undead wolf: unholy, x2 holy damage")
 	kill(uw)
 	var hc := game.corpses.spawn("horse", w.wave, Vector2(road_out(18)))
 	var uh := w.raise_corpse(hc, nec)
@@ -1684,7 +1699,7 @@ func _test_ghosts() -> void:
 		var before := g.hp
 		g.take_damage(dmg[cat], null, cat)
 		got[cat] = before - g.hp
-	check(got["melee"] == 0.0 and got["projectile"] == 0.0 and absf(got["fire"] - 7.5) < 0.01 and absf(got["magical"] - 10.0) < 0.01 and absf(got["pure"] - 10.0) < 0.01 and absf(got["holy"] - 20.0) < 0.01, "solid: melee 0, projectile 0, fire 7.5, magical 10, pure 10, holy 20 of 10 (%s)" % str(got))
+	check(got["melee"] == 0.0 and got["projectile"] == 0.0 and absf(got["fire"] - 7.5) < 0.01 and absf(got["magical"] - 10.0) < 0.01 and absf(got["pure"] - 10.0) < 0.01 and absf(got["holy"] - 20.0 * sun_holy()) < 0.01, "solid: melee 0, projectile 0, fire 7.5, magical 10, pure 10, holy %.0f of 10 (%s)" % [20.0 * sun_holy(), str(got)])
 	# Who can go for it: only units dealing a hurting kind of damage.
 	var can := {}
 	var no := ["archer", "crossbowman", "swiftbowman", "shield_bearer", "warrior", "berserker", "halberdier", "summoner", "druid"]
@@ -1823,8 +1838,13 @@ func _test_ghosts() -> void:
 					good += 1 if d >= float(step[0]) - 0.01 and d <= float(step[1]) + 0.01 else 0
 				var from := lurker.grid_pos
 				lurker.speed = lurker.base_speed
-				await wait(6.0)
-				check(good >= 36 and lurker.grid_pos.distance_to(from) > 1.0 and lb.mode == GhostBehavior.Mode.LURK and lurker.faded, "lurking: it strolls to places %s-%s tiles away (%d of 40 picks), faded, with no clear goal" % [step[0], step[1], good])
+				# (it strolls there and on to the next place, which may lead back: the
+				# farthest it got from where it stood, not where it is after 6 s)
+				var farthest := [0.0]
+				await wait_until(func() -> bool:
+					farthest[0] = maxf(farthest[0], lurker.grid_pos.distance_to(from))
+					return false, 6.0)
+				check(good >= 36 and farthest[0] > 1.0 and lb.mode == GhostBehavior.Mode.LURK and lurker.faded, "lurking: it strolls to places %s-%s tiles away (%d of 40 picks; %.1f tiles from where it stood at most), faded, with no clear goal" % [step[0], step[1], good, farthest[0]])
 	check(lb.retreats == int(gc["retreats"]) and lb.mode == GhostBehavior.Mode.ROAM and lb.target == null, "the %dth escape and it gives up: it roams, its decay starts" % int(gc["retreats"]))
 	var given_up := await wait_until(when_gone(lurker), float(gc["roam_time"]) + 8.0)
 	check(given_up, "and it vanishes within %d s" % int(gc["roam_time"]))
@@ -2006,21 +2026,50 @@ func _test_snake() -> void:
 	check(lurks and v.intact_huts().size() == huts, "at intact walls it lurks; no hut lost")
 	var still := await wait_until(func() -> bool: return not s.moving, 20.0)
 	check(still and s.sprite.texture == Art.tex("unit_snake"), "standing, it is coiled")
-	var prey := stand_villager("forester", s.grid_pos + Vector2(2.5, 0))
-	if not s.in_lurk_range(v, prey.current_tile()):
-		prey.set_grid_pos(s.grid_pos + Vector2(1.0, 0))
-	if not game.world.pathing.is_walkable(prey.current_tile()):  # (woods may come up to the walls)
-		for d in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
-			var t: Vector2i = s.current_tile() + d
-			if game.world.pathing.is_walkable(t) and s.in_lurk_range(v, t):
-				prey.set_grid_pos(Vector2(t))
-				break
-	var bit := await wait_until(func() -> bool: return Poison.of(prey) != null or prey.dead, 30.0)
-	check(bit, "it goes for a villager outside and poisons them")
-	if not bit:
+	# Someone in its hunt radius it has no way to (a pocket across woods or water): it
+	# lets them be and roams on, rather than lying still and staring at them.
+	var here := s.current_tile()
+	var hunt := float(sn["hunt_radius"])
+	var cut_off := Vector2i(-1, -1)
+	var reach := ceili(hunt)
+	for dy in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var t := here + Vector2i(dx, dy)
+			var dist := Vector2(t).distance_to(s.grid_pos)  # (3 tiles at least: out of biting reach, never its own tile)
+			if cut_off == Vector2i(-1, -1) and dist >= 3.0 and dist <= hunt - 1.0 and game.world.pathing.is_walkable(t) \
+					and s.in_lurk_range(v, t) and s.find_way(here, t).size() < 2:
+				cut_off = t
+	var prey := stand_villager("forester", Vector2(cut_off if cut_off != Vector2i(-1, -1) else here))
+	if cut_off != Vector2i(-1, -1):
+		var seen_it := [false, false]  # [went for them, moved]
+		var prey_id := prey.get_instance_id()  # (not the prey itself: a lambda mustn't hold what may be freed)
+		await wait_until(func() -> bool:
+			seen_it[0] = seen_it[0] or (s.behavior as SnakeBehavior)._quarry_id == prey_id
+			seen_it[1] = seen_it[1] or s.moving
+			return false, 8.0)
+		check(not seen_it[0] and seen_it[1] and is_instance_valid(prey) and not prey.dead and Poison.of(prey) == null, "someone it has no way to (%s, from %s): it lets them be and roams on (went for them: %s, moved: %s)" % [cut_off, here, seen_it[0], seen_it[1]])
+	else:
+		print("  (no tile within its hunt radius that it has no way to, from %s: that check is left out)" % here)
+	# Someone it can get to: it goes for them and poisons them.
+	if not is_instance_valid(prey) or prey.dead:
+		prey = stand_villager("forester", s.grid_pos)
+	await wait_until(func() -> bool: return not s.moving, 20.0)  # (it picks whom to go for between stretches: next to it, not where a stretch it is on ends)
+	here = s.current_tile()
+	var spot := Vector2i(-1, -1)
+	for d in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
+		var t: Vector2i = here + d
+		if game.world.pathing.is_walkable(t) and s.in_lurk_range(v, t) and s.find_way(here, t).size() >= 2:  # (woods or water may come up to the walls)
+			spot = t
+			break
+	check(spot != Vector2i(-1, -1), "a tile beside it that it has a way to (%s, from %s)" % [spot, here])
+	prey.set_grid_pos(Vector2(spot))
+	var bit := await wait_until(when_gone(prey, func(x: Object) -> bool: return (x as Civilian).dead or Poison.of(x as Civilian) != null), 30.0)
+	check(bit, "it goes for a villager outside it can get to and poisons them")
+	if not bit and is_instance_valid(prey):
 		print("    snake at %s lurking %s, prey at %s walkable %s in range %s, at home %s, evading %s" % [s.current_tile(), s.lurking, prey.current_tile(),
 			game.world.pathing.is_walkable(prey.current_tile()), s.in_lurk_range(v, prey.current_tile()), prey.at_home, prey.evading])
-	prey.set_process(true)
+	if is_instance_valid(prey):
+		prey.set_process(true)
 	# Through a breach it kills a villager in their hut and is gone; no hut burns.
 	var people := v.population.civilians.size()
 	var w := game.map.building_at(v.gates[0]) as Building

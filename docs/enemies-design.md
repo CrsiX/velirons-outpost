@@ -238,7 +238,8 @@ front of a gate is dull and gives the player nothing to answer, so a lurker keep
 - **Moving:** it roams in short stretches outside the walls with short rests, never further
   from the village than the leash beyond the siege zone (`Enemy.in_lurk_range`), so it stays a
   threat to this village and doesn't wander off into the wild.
-- **Busy, by kind** (`EnemyBehavior.lurk_goal`: where its roaming goes; none: anywhere):
+- **Busy, by kind** (`EnemyBehavior.lurk_goal`: where its roaming goes; none, or a goal it has
+  no way to (across woods or water), anywhere, so it never stands still staring at it):
   - *necromancer:* corpses within the leash, also away from the walls; it walks there, raises,
     and roams on;
   - *spider mother:* her clutches go on (timed and alarmed, §10.9), wherever she roams;
@@ -686,6 +687,8 @@ edge of the defences. It joins the waves after the slimes (`WAVE_MIX`).
 - **At the village it lurks** (§9): it roams outside the walls, keeps out of reach of manned
   towers (`"lurk_shy"`, `LURK.tower_margin`), and goes for whoever is outside within
   `hunt_radius` (`SnakeBehavior.lurk_goal`): foresters, gatherers, farmers, a sortie, the hero.
+  Only one it has a way to: someone across woods or water it lets be and roams on, rather than
+  lying still and staring at them.
   Villagers fear it. Towers can't solve it alone; it asks for soldiers or the hero outside,
   or for keeping the work inside for a while.
 - **Only a breach lets it in**, like every lurker: someone else must break a wall or gate.

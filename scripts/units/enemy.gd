@@ -1634,12 +1634,19 @@ func _lurk_tick(v: Village, delta: float) -> bool:
 	var rest: Array = Config.LURK["rest"]
 	_lurk_rest = randf_range(float(rest[0]), float(rest[1]))
 	var goal := behavior.lurk_goal(self)
-	var to := Vector2i(goal.round()) if goal != Vector2.INF and in_lurk_range(v, Vector2i(goal.round())) else _roam_tile(v)
-	if to != here:
-		var p := find_way(here, to)
-		if p.size() >= 2:
-			p[0] = grid_pos
-			follow(p)
+	var p := PackedVector2Array()
+	if goal != Vector2.INF and in_lurk_range(v, Vector2i(goal.round())):
+		var at := Vector2i(goal.round())
+		if at == here:
+			return true  # (on its quarry's tile: the behaviour bites)
+		p = find_way(here, at)
+	if p.size() < 2:  # (nobody to go for, or no way to them: it roams instead of standing still)
+		var to := _roam_tile(v)
+		if to != here:
+			p = find_way(here, to)
+	if p.size() >= 2:
+		p[0] = grid_pos
+		follow(p)
 	return true
 
 

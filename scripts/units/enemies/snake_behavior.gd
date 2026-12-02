@@ -12,19 +12,27 @@ var _quarry_id := 0
 
 
 ## Lurking: the nearest of ours outside within hunt_radius (a villager out
-## of the walls, the hero, a soldier or an elemental), else it roams.
+## of the walls, the hero, a soldier or an elemental) that it has a way to,
+## else it roams. (One across woods or water it can't get to is let be: it
+## would only lie there and stare.)
 func lurk_goal(enemy: Enemy) -> Vector2:
 	var r := float(enemy.spec()["hunt_radius"])
-	var best: Node = null
-	var best_d := r
+	var near: Array = []  # [distance, node], nearest first
 	var tree := enemy.get_tree()
 	for node in tree.get_nodes_in_group("melee_defenders") + tree.get_nodes_in_group("villagers"):
 		if node.dead or _sheltered(node) or node is TradeCaravan:
 			continue  # (a trade caravan is hit in reach, never hunted)
 		var d: float = (node.grid_pos as Vector2).distance_to(enemy.grid_pos)
-		if d <= best_d:
-			best_d = d
-			best = node
+		if d <= r:
+			near.append([d, node])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var here := enemy.current_tile()
+	var best: Node = null
+	for pair: Array in near:
+		var t := Vector2i((pair[1].grid_pos as Vector2).round())
+		if t == here or enemy.find_way(here, t).size() >= 2:
+			best = pair[1]
+			break
 	var id := best.get_instance_id() if best != null else 0
 	if id != _quarry_id:
 		_quarry_id = id

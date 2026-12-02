@@ -150,16 +150,21 @@ func _test_packs() -> void:
 	w._queue = w._queue.filter(func(sp: Dictionary) -> bool: return sp["kind"] == "rat").slice(0, first_pack)
 	w._spawn_timer = 0.0
 	w.countdown = 0.0  # (spawning runs only between countdowns)
-	var out := await wait_until(func() -> bool: return rats().size() >= first_pack, 20.0)
-	await wait(0.3)
-	var rs := rats()
-	var min_gap := INF
-	for a in rs:
-		for b in rs:
-			if a != b:
-				min_gap = minf(min_gap, a.grid_pos.distance_to(b.grid_pos))
-	# (Loosely: each rat rolls its own speed, so a faster one closes in on the one ahead.)
-	check(out and min_gap > 0.08, "the pack runs with a little space between the rats (closest %.2f tiles)" % min_gap)
+	# Each rat's gap to the one before it, the moment it appears (later a faster one,
+	# each rolling its own speed, may close in on the one ahead).
+	var seen_ids: Array[int] = []
+	var last: Array = [null]  # (the rat that came last; an array: the lambda changes it)
+	var gaps: Array[float] = []
+	var out := await wait_until(func() -> bool:
+		for r in rats():
+			if not seen_ids.has(r.get_instance_id()):
+				if last[0] != null and is_instance_valid(last[0]):
+					gaps.append((r as Enemy).grid_pos.distance_to((last[0] as Enemy).grid_pos))
+				seen_ids.append(r.get_instance_id())
+				last[0] = r
+		return seen_ids.size() >= first_pack, 20.0)
+	var min_gap: float = gaps.min() if not gaps.is_empty() else 0.0
+	check(out and gaps.size() == first_pack - 1 and min_gap > 0.08, "the pack comes out a moment apart: a little space between each rat and the one before (closest %.2f tiles; %s)" % [min_gap, str(gaps.map(func(g: float) -> String: return "%.2f" % g))])
 	# A fire mage's explosion catches several of them (a pack bunched up).
 	for k in rs.size():
 		rs[k].set_grid_pos(rs[0].grid_pos + Vector2(0.3 * k, 0.0))
@@ -822,6 +827,14 @@ func _test_rats_give_up() -> void:
 	await clear_enemies()
 	for u in game.army.stationed():  # (no barracks turning out for the rats)
 		game.army.unstation(u)
+	# Everyone home and still: a rat goes for a villager passing within its
+	# bite range (an explorer, say) and then never gets to the farm in time.
+	var parked: Array[Civilian] = []
+	for c in game.population.civilians:
+		if not c.dead and not (c is Hero):
+			c.set_process(false)
+			c.arrive_home()
+			parked.append(c)
 	var farms: Array = game.world.buildings.filter(func(x: Building) -> bool: return x is Farm and x.working())
 	var decoy: Farm = farms[0]
 	# A bare farm (nothing stored, nobody working it): rats don't stay.
@@ -869,3 +882,6 @@ func _test_rats_give_up() -> void:
 	var earliest: float = gave_up.values().min() if not gave_up.is_empty() else -1.0
 	check(gone and not gave_up.is_empty() and decoy.stored <= 0.001 and earliest >= Config.ENEMIES["rat"]["give_up_after"] - 0.05 and t < Config.ENEMIES["rat"]["vanish_after"], "they eat it empty, then move on once it grew nothing for %.0f s (first at %.1f s, all within %.0f s of arriving: before vanishing at %.0f s)" % [Config.ENEMIES["rat"]["give_up_after"], earliest, t, Config.ENEMIES["rat"]["vanish_after"]])
 	await clear_enemies()
+	for c in parked:
+		if is_instance_valid(c):
+			c.set_process(true)

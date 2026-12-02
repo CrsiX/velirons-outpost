@@ -1112,12 +1112,12 @@ func _run() -> void:
 				return b
 		return null
 	var tm: int = Config.TOWER_LEVELS[1]["cost"]["materials"]
-	game.economy.spend({"materials": maxf(game.economy.amount("materials") - (tm - 1), 0.0)})
+	game.economy.spend({"materials": game.economy.amount("materials")})  # (none: still too few after a forester's delivery or two)
 	game.select(watchtower)
 	await wait(0.6)
 	var up_b: Button = tower_up.call()
 	var greyed := up_b != null and up_b.disabled
-	game.economy.add("materials", 1, "foresters")
+	game.economy.add("materials", tm, "foresters")
 	await wait(0.6)
 	up_b = tower_up.call()
 	check(greyed and up_b != null and not up_b.disabled, "the tower panel open: Upgrade tower is greyed out while too poor, and turns on once the material is there")
