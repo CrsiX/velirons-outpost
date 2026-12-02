@@ -46,7 +46,6 @@ var version_label: Label
 
 
 func _ready() -> void:
-	theme = UiTheme.build()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = false
 	Engine.time_scale = 1.0
@@ -320,9 +319,7 @@ func _update_sp_buttons() -> void:
 	continue_label.visible = continue_button.visible
 	if continue_button.visible:
 		continue_label.text = SaveGame.summary(SaveGame.read(_continue_path, false)["header"])
-		play_button.remove_theme_stylebox_override("normal")
-		play_button.remove_theme_stylebox_override("hover")
-		play_button.remove_theme_stylebox_override("pressed")
+		play_button.theme_type_variation = &""
 	else:
 		UiTheme.style_primary(play_button)
 	difficulty_button.text = "Difficulty: %s" % Settings.difficulty_name()

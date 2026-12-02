@@ -89,12 +89,11 @@ set).
 Each step leaves every bot green. Sizes are rough; split a step when it runs long.
 
 ### 0. Foundations
-- [ ] **0a Theme resource.** Save `UiTheme.build()` as `ui/common/outpost_theme.tres` (a one-off
-  tool script with `ResourceSaver`, then cleaned by hand), set it as `gui/theme/custom`, drop the
-  run-time `theme = UiTheme.build()` assignments. Survey the size / colour combinations the
-  `_label`, `_button`, `_icon_button` helpers produce and turn the recurring ones into type
-  variations (title, muted, gold, danger button, icon button, ...). `UiTheme` keeps the colour
-  constants code still needs for states (good / bad). Shots: title, HUD, a dialog: unchanged.
+- [x] **0a Theme resource.** `ui/common/outpost_theme.tres` is `gui/theme/custom`; no code sets
+  `theme =` any more. Variations: `PrimaryButton`, `GoodButton`, `DangerButton`, `SelectedButton`,
+  `TitleLabel`, `HeadingLabel`, `SubheadingLabel`, `MutedLabel`, `SmallMutedLabel`, `DialogPanel`,
+  `CardPanel`, `OpaquePanel`, `FloatingCard`; `UiTheme.style_*` and the matching panels use them,
+  the label helpers are left for the component steps. A variation applies from the next frame.
 - [ ] **0b Move to `ui/`.** `git mv` (with the `.uid` files) `scripts/ui/*` into feature folders:
   `ui/common/` (theme, shared widgets), `ui/hud/`, `ui/dialogs/`, `ui/title/` (title screen,
   backdrop, loading, multiplayer menu, save list; `scenes/title.tscn` moves here, `Net.TITLE_SCENE`

@@ -65,7 +65,7 @@ func setup(p_hud: Hud) -> void:
 	hud = p_hud
 	name = "MarketDialog"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	add_theme_stylebox_override("panel", UiTheme.box(Color(0.09, 0.08, 0.07), Color("5a4a30")))
+	theme_type_variation = &"OpaquePanel"
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	add_child(v)

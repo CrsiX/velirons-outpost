@@ -58,7 +58,6 @@ var _list: VBoxContainer
 
 func _init() -> void:
 	name = "Library"
-	theme = UiTheme.build()
 	process_mode = Node.PROCESS_MODE_ALWAYS  # (open while the game is paused)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -69,7 +68,7 @@ func _init() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Layout.bleed(dim)  # (in a game it sits in the HUD's safe area: dim the whole screen)
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a14"), UiTheme.GOLD, 4, 14, 16))
+	_panel.theme_type_variation = &"DialogPanel"
 	add_child(_panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
@@ -188,7 +187,7 @@ func _entry(e: Dictionary) -> Control:
 		head.set_meta("entry_name", "")
 		return head
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", UiTheme.box(Color("1f1611"), Color("4a3a26"), 1, 8, 10))
+	box.theme_type_variation = &"CardPanel"
 	box.set_meta("entry_name", e["name"])
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h := HBoxContainer.new()

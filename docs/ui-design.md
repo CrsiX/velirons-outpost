@@ -52,7 +52,13 @@ that owned every panel.
   that `Hud.set_rich_text` / `Hud.icon_bbcode` draw as icons: players read the icon faster than the
   word, and the text stays translatable. Plain words stay readable through `Hud.button_text(b)`
   (tests use it). "HP" stays a word in sentences.
-- **Theme:** `scripts/ui/ui_theme.gd` (`UiTheme.build()` and the button styles).
+- **Theme:** `ui/common/outpost_theme.tres`, the project's custom theme (`gui/theme/custom`), so every
+  Control and the editor see it without a `theme =` anywhere. Its type variations name the looks that
+  recur (buttons for go-ahead / leave / selected, gold headings, muted hints, dialog and card panels)
+  so a scene picks one in the inspector instead of setting sizes and colours. `UiTheme`
+  (`scripts/ui/ui_theme.gd`) keeps the colours code needs for states and `box()` for the one-off
+  style boxes still built in code; its `style_*` helpers set a variation (or, for selection, the
+  theme's `SelectedButton` box as an override, so it doesn't clobber another variation).
 
 ## 2. Title screen (`title_screen.gd`, `title_backdrop.gd`)
 

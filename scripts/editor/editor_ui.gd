@@ -97,7 +97,6 @@ var picker: MapPicker
 func setup(p_editor: MapEditor) -> void:
 	editor = p_editor
 	root = Control.new()
-	root.theme = UiTheme.build()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -151,7 +150,7 @@ func setup(p_editor: MapEditor) -> void:
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_status)
 	_dialog = PanelContainer.new()
-	_dialog.add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a14"), UiTheme.GOLD, 4, 14, 16))
+	_dialog.theme_type_variation = &"DialogPanel"
 	root.add_child(_dialog)
 	_dialog_box = VBoxContainer.new()
 	_dialog_box.add_theme_constant_override("separation", 8)

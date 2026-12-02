@@ -79,7 +79,7 @@ func setup(p_hud: Hud) -> void:
 	name = "ResearchDialog"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# (the theme's panel, opaque: it is wide and may cover the dock's text)
-	add_theme_stylebox_override("panel", UiTheme.box(Color(0.09, 0.08, 0.07), Color("5a4a30")))
+	theme_type_variation = &"OpaquePanel"
 	_grey = ShaderMaterial.new()
 	_grey.shader = Shader.new()
 	_grey.shader.code = GREY_SHADER

@@ -296,7 +296,6 @@ func setup(p_game: Game) -> void:
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.theme = UiTheme.build()
 	add_child(_root)
 	Layout.inset(_root)  # (clear of a phone's camera cutout; the map still fills the screen)
 	_build_topbar()

@@ -97,7 +97,6 @@ func play(p_game: Game, p_steps: Array[Dictionary], p_speakers: Dictionary) -> v
 
 func _build() -> void:
 	_root = Control.new()
-	_root.theme = UiTheme.build()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP  # (the map gets no taps meanwhile)
 	_root.gui_input.connect(_on_gui_input)

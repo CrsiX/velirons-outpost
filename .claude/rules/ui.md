@@ -22,7 +22,7 @@ Design reasoning: `docs/ui-design.md`, `docs/tutorial-design.md`, `docs/statisti
 Every UI piece that is moved, and every new one, follows these; reasoning in `docs/ui-design.md` §0.
 
 - **A scene per thing the player sees as one thing**: a screen, panel, dialog, or a repeated row / card. Scene and script side by side under `ui/<feature>/`, same base name; the root's script has a `class_name`.
-- **The look comes from the project theme** (`gui/theme/custom`) and its type variations, set in the scene (`theme_type_variation`). No colours, font sizes or style boxes set in code, except states that change at run time (good / bad, affordable), which use `UiTheme`'s constants.
+- **The look comes from the project theme** (`ui/common/outpost_theme.tres`, `gui/theme/custom`) and its type variations, set in the scene (`theme_type_variation`); a recurring new look is a new variation there, not code. Never assign `theme =` at run time. No colours, font sizes or style boxes set in code, except states that change at run time (good / bad, affordable), which use `UiTheme`'s constants.
 - **Nodes the script touches have unique names**: `@onready var mode_word: Label = %ModeWord`. Never walk the tree by index. What other code (or a bot) may reach is a public typed member; the rest is private.
 - **Lists:** `const RowScene := preload("x_row.tscn")`, `instantiate()`, then `set_data(...)`. The row script owns its own look and refresh.
 - **Dialogs inherit the base dialog scene**; it registers with the popup stack when shown (Esc, `top_popup`). No Godot `Window` / `AcceptDialog`.

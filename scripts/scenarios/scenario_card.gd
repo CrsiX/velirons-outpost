@@ -23,7 +23,7 @@ var _rows := {}
 func build(p_hud: Hud, heading: String) -> void:
 	hud = p_hud
 	name = "ScenarioCard"
-	add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a14ee"), UiTheme.GOLD, 3, 12, 12))
+	theme_type_variation = &"FloatingCard"
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	add_child(v)

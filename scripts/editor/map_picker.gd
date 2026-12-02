@@ -33,7 +33,6 @@ var _on_cancel := Callable()
 
 func _init() -> void:
 	name = "MapPicker"
-	theme = UiTheme.build()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
