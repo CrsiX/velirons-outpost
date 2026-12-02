@@ -251,7 +251,7 @@ func _sample_map() -> MapData:
 
 
 func _title() -> void:
-	var t: TitleScreen = load("res://scenes/title.tscn").instantiate()
+	var t: TitleScreen = load("res://ui/title/title.tscn").instantiate()
 	add_child(t)
 	await _frames(30)
 	await shot("title_main")
@@ -385,7 +385,7 @@ func _lobby() -> void:
 	var m := _sample_map()
 	Net.host("Shothost", 0)
 	Net.set_custom_map(m)
-	var t: TitleScreen = load("res://scenes/title.tscn").instantiate()
+	var t: TitleScreen = load("res://ui/title/title.tscn").instantiate()
 	add_child(t)
 	await _frames(20)
 	t.show_page(t.mp_menu)
@@ -640,7 +640,7 @@ func _saves() -> void:
 	for portrait in [false, true]:
 		if portrait:
 			await _size(Vector2i(540, 960))
-		var t: TitleScreen = load("res://scenes/title.tscn").instantiate()
+		var t: TitleScreen = load("res://ui/title/title.tscn").instantiate()
 		add_child(t)
 		await _frames(30)
 		t.show_page(t._sp_page)
@@ -1731,7 +1731,7 @@ func _free_spot_in(g: Game, kind: String, near: Vector2i) -> Vector2i:
 # --- a scenario (docs/scenarios-design.md) -------------------------------------------------
 
 func _scenario() -> void:
-	var t: TitleScreen = load("res://scenes/title.tscn").instantiate()
+	var t: TitleScreen = load("res://ui/title/title.tscn").instantiate()
 	add_child(t)
 	await _frames(30)
 	var cm := t.campaign_map
@@ -3403,7 +3403,7 @@ func _store() -> void:
 
 
 func _store_title() -> void:
-	var t: TitleScreen = load("res://scenes/title.tscn").instantiate()
+	var t: TitleScreen = load("res://ui/title/title.tscn").instantiate()
 	add_child(t)
 	await _frames(90)
 	await shot("store_title")

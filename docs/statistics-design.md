@@ -142,7 +142,7 @@ Rules worth knowing:
   - Below it, a line graph: time along the bottom, faint vertical lines at
     each wave start, one line per village in its colour. Tapping or hovering
     shows the exact value.
-  - Drawn with a simple custom `Control._draw()` (`scripts/ui/stats_graph.gd`);
+  - Drawn with a simple custom `Control._draw()` (`ui/stats/stats_graph.gd`);
     no chart library.
 - **Awards tab:** a few cards with art: deadliest tower, busiest gatherer,
   best explorer, the hero's finest wave, closest call and, in co-op, best

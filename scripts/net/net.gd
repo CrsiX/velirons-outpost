@@ -36,7 +36,7 @@ const GAME_SCENE := "res://scenes/main.tscn"
 ## answering for a few seconds while the level is built / loaded.
 const TIMEOUT_MIN := 15000
 const TIMEOUT_MAX := 60000
-const TITLE_SCENE := "res://scenes/title.tscn"
+const TITLE_SCENE := "res://ui/title/title.tscn"
 
 var role := Role.NONE
 ## peer id -> {"name", "color", "ready", "village", "slot", "online", "loaded"}

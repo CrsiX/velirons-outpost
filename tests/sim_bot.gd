@@ -14,10 +14,10 @@ var cmd_log: Array = []
 
 ## Title screen: menu, difficulty toggle and its effect on enemy stats.
 func _test_title() -> void:
-	var title: TitleScreen = load("res://scenes/title.tscn").instantiate()
+	var title: TitleScreen = load("res://ui/title/title.tscn").instantiate()
 	add_child(title)
 	await frames(3)
-	check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/title.tscn", "the game starts on the title screen")
+	check(ProjectSettings.get_setting("application/run/main_scene") == "res://ui/title/title.tscn", "the game starts on the title screen")
 	check(title.singleplayer_button.is_visible_in_tree() and title.exit_button.is_visible_in_tree() and not title.play_button.is_visible_in_tree(), "the title menu offers Singleplayer and Exit")
 	await tap(center(title.singleplayer_button))
 	check(title.play_button.is_visible_in_tree() and title.difficulty_button.is_visible_in_tree() and title.back_button.is_visible_in_tree() and not title.singleplayer_button.is_visible_in_tree(), "Singleplayer opens a sub-menu with Play, Difficulty and Back")

@@ -2,8 +2,8 @@
 paths:
   - "scripts/net/**"
   - "scripts/systems/save_game.gd"
-  - "scripts/ui/save_list.gd"
-  - "scripts/ui/multiplayer_menu.gd"
+  - "ui/title/save_list.gd"
+  - "ui/title/multiplayer_menu.gd"
   - "tests/net_bot.*"
   - "tests/save_bot.*"
   - "tests/coop_bot.*"

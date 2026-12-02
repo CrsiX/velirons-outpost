@@ -639,7 +639,7 @@ func _off_screen(root: Control) -> Array:
 
 
 func _test_title_ui() -> void:
-	var t = load("res://scenes/title.tscn").instantiate()
+	var t = load("res://ui/title/title.tscn").instantiate()
 	add_child(t)
 	await frames(3)
 	t.show_page(t._sp_page)

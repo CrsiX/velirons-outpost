@@ -1,6 +1,6 @@
 ---
 paths:
-  - "scripts/ui/**"
+  - "scripts/core/camera_controller.gd"
   - "ui/**"
   - "scripts/core/screen_layout.gd"
   - "scripts/core/settings.gd"

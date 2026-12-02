@@ -241,7 +241,7 @@ func _first_open() -> void:
 
 func _title() -> void:
 	print("-- title screen")
-	var t = load("res://scenes/title.tscn").instantiate()
+	var t = load("res://ui/title/title.tscn").instantiate()
 	add_child(t)
 	await frames(3)
 	var bb: Button = t.library_button

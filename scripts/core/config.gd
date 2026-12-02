@@ -88,7 +88,7 @@ const TUTORIAL := {
 	"step_pause": 1.0,  # seconds between a finished step and the next card
 }
 
-## The title screen's background (scripts/ui/title_backdrop.gd): real games
+## The title screen's background (ui/title/title_backdrop.gd): real games
 ## that play themselves behind the menu in slow motion, one scene after the
 ## other, each a fresh game on its own fixed map with a fixed setup. No fog,
 ## no sound, no input; enemies at a gate just vanish and the village can't fall.

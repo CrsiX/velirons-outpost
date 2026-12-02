@@ -9,7 +9,7 @@ stays true afterwards lives in `docs/ui-design.md` §0 and `.claude/rules/ui.md`
 The UI is built the way a typical Godot 4 project builds it, so that a senior Godot developer can
 open the project, see each screen, panel and dialog as a scene in the editor, tweak it in the
 inspector, and change one piece without reading the rest. Today almost everything is built in
-code with `X.new()` (`scripts/ui/hud.gd` alone builds the whole HUD), the look comes from
+code with `X.new()` (`ui/hud/hud.gd` alone builds the whole HUD), the look comes from
 `UiTheme.build()` at run time, and nothing shows in the editor.
 
 A behaviour-preserving refactor: the game looks and behaves the same (best effort, not pixel
@@ -94,13 +94,10 @@ Each step leaves every bot green. Sizes are rough; split a step when it runs lon
   `TitleLabel`, `HeadingLabel`, `SubheadingLabel`, `MutedLabel`, `SmallMutedLabel`, `DialogPanel`,
   `CardPanel`, `OpaquePanel`, `FloatingCard`; `UiTheme.style_*` and the matching panels use them,
   the label helpers are left for the component steps. A variation applies from the next frame.
-- [ ] **0b Move to `ui/`.** `git mv` (with the `.uid` files) `scripts/ui/*` into feature folders:
-  `ui/common/` (theme, shared widgets), `ui/hud/`, `ui/dialogs/`, `ui/title/` (title screen,
-  backdrop, loading, multiplayer menu, save list; `scenes/title.tscn` moves here, `Net.TITLE_SCENE`
-  follows), `ui/library/`, `ui/stats/`, `ui/campaign/`, `ui/tactical_map/`, and the camera
-  controller wherever it fits best (it is not UI; `scripts/core/` or `scripts/world/`). Fix
-  `preload`/`load` paths, the rules' `paths:` frontmatter, CLAUDE.md's layout, doc references.
-  `scenes/main.tscn` stays (the game, not the UI). No behaviour change; no shots needed.
+- [x] **0b Move to `ui/`.** `scripts/ui/*` is in `ui/common/` (`ui_theme`), `ui/hud/`,
+  `ui/dialogs/` (upgrade, research, market), `ui/title/` (title screen and `title.tscn`, backdrop,
+  loading, multiplayer menu, save list), `ui/library/`, `ui/stats/`, `ui/campaign/`,
+  `ui/tactical_map/`; the camera controller is in `scripts/core/`. `tests/lint.sh` lints `ui/`.
 - [ ] **0c Hotkeys as InputMap actions.** Every hotkey in the game and the UI, the map editor's
   included, becomes a named action in `project.godot` (`input/...`); code asks
   `event.is_action_pressed(...)` instead of matching `KEY_*`. Actions are defined by **keycode**

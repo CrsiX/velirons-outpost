@@ -417,7 +417,7 @@ func _files() -> void:
 	check(SaveGame.path_for("Auto-1").get_file() != SaveGame.auto_path("1").get_file() and SaveGame.path_for("My / Game!").get_file() == "my-game.vsave",
 		"save names make safe file names, never an autosave's")
 	# The title screen's Continue.
-	var title: TitleScreen = load("res://scenes/title.tscn").instantiate()
+	var title: TitleScreen = load("res://ui/title/title.tscn").instantiate()
 	add_child(title)
 	await frames(2)
 	check(title.continue_button.visible and title._continue_path == SaveGame.newest_single() and title.continue_label.text.begins_with("Wave"),

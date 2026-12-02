@@ -45,7 +45,7 @@ func _run() -> void:
 
 
 func _title_button() -> void:
-	var title: TitleScreen = load("res://scenes/title.tscn").instantiate()
+	var title: TitleScreen = load("res://ui/title/title.tscn").instantiate()
 	add_child(title)
 	await frames(2)
 	var b := title.editor_button
@@ -661,7 +661,7 @@ func _files() -> void:
 
 ## The title's Singleplayer page: Map goes on from Random to Custom... (the picker), then back.
 func _singleplayer_custom(p: String) -> void:
-	var title: TitleScreen = load("res://scenes/title.tscn").instantiate()
+	var title: TitleScreen = load("res://ui/title/title.tscn").instantiate()
 	add_child(title)
 	await frames(2)
 	Settings.custom_map = null

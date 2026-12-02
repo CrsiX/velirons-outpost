@@ -1,7 +1,7 @@
 # Veliron's Outpost: tutorial and library (design)
 
 Status: **built**. Part A: `scripts/tutorial/`, `tests/tutorial_bot.gd`;
-part B: `scripts/ui/library.gd`, `tests/library_bot.gd`. Every question is answered (§7 keeps the
+part B: `ui/library/library.gd`, `tests/library_bot.gd`. Every question is answered (§7 keeps the
 decisions).
 Scope: teaching a new player the game: a guided first game (single player)
 and an in-game library. Every number lives in `scripts/core/config.gd`

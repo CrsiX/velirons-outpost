@@ -2,7 +2,7 @@
 # Runs gdlint over every GDScript file in the project, and checks that every
 # scene, resource and script has its UID in git and every scene node an ID.
 #
-#   tests/lint.sh                     # all of scripts/, tests/ and tools/
+#   tests/lint.sh                     # all of scripts/, ui/, tests/ and tools/
 #   tests/lint.sh scripts/buildings   # only this path
 #   GDLINT=~/.local/bin/gdlint tests/lint.sh
 #
@@ -36,7 +36,7 @@ fi
 
 paths=("$@")
 if [ ${#paths[@]} -eq 0 ]; then
-	paths=(scripts tests tools)
+	paths=(scripts ui tests tools)
 fi
 
 echo "linting: ${paths[*]}"

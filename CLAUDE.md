@@ -53,23 +53,24 @@ Bots: `sim_bot` (single player end to end), `military_bot`, `rat_bot`, `hud_bot`
 
 ```
 scripts/
-  core/       config.gd (all balance numbers), settings (autoload), screen_layout ("Layout" autoload), iso, art + generated art_manifest, sfx, build_info
+  core/       config.gd (all balance numbers), settings (autoload), screen_layout ("Layout" autoload), iso, camera_controller, art + generated art_manifest, sfx, build_info
   world/      map data and generator (gen/), pathing, fog, layers, objects/ (treasure, camp, unlock site, ruined tower, lair, mine)
   systems/    village (one player's village; economy, population, construction, army, research, hero, event log), commands (every action as a checked command), waves, corpses, stats, siege, aqua, wrathwoods, save_game, game_log
   buildings/  building base (HP, devastation, repairs) and every kind
   units/      unit -> civilian -> roles; hero; soldier and military_unit (+ military/ behaviours); enemy (+ enemies/ behaviours); jobs/
   tutorial/   the guided first game
   scenarios/  the campaign: scenario base, scenario_<n>, campaign, scenario_runner, cutscene, journal, scenario helpers
-  ui/         title, start screen ("Loading" autoload), campaign map, menus, hud, tactical map, library, statistics, camera, theme
   net/        Net autoload (ENet session, lobby), lan_discovery, replicator
   editor/     the map editor
   game.gd     composition root: villages, command entry, entity ids, speed, selection, raids, defeat; `clock`
-ui/           the UI as scenes, by feature (being moved here from scripts/ui: docs/ui-scenes-plan.md); common/outpost_theme.tres is the project theme
+ui/           the UI, by feature, scene and script side by side (still mostly built in code; moving into scenes: docs/ui-scenes-plan.md):
+              common/ (outpost_theme.tres is the project theme; ui_theme), hud/, dialogs/ (upgrade, research, market),
+              title/ (title.tscn, backdrop, start screen ("Loading" autoload), multiplayer menu, save list), library/, stats/, campaign/, tactical_map/
 tools/        gen_art.py (art entry point), art/ (the art generator, by kind), balancing bot (balance_bot.*, balance/), map tools, title-map baker, ui_shots, export/stamp scripts, explore_trace
 data/maps/    built-in map files; data/title_maps/ baked backdrop maps
 tests/        the bots, run_all.sh, lint.sh, run_net_test.sh
 docs/         design docs and the glossary
-scenes/       main.tscn, title.tscn
+scenes/       main.tscn (the game), map_editor.tscn
 .github/      CI
 ```
 

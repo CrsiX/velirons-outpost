@@ -7,8 +7,8 @@ stationing units, the camera, the speed and pause rules, and the portrait / land
 The tutorial card and its highlights are in docs/tutorial-design.md. The multiplayer join page,
 lobby and co-op dialogs are in docs/multiplayer-design.md.
 
-The UI is still mostly built in code: `scripts/ui/hud.gd` (class `Hud`, a CanvasLayer) for the
-game, `scripts/ui/title_screen.gd` for the title, plus the files named below. It is being moved
+The UI is still mostly built in code: `ui/hud/hud.gd` (class `Hud`, a CanvasLayer) for the
+game, `ui/title/title_screen.gd` for the title, plus the files named below. It is being moved
 into scenes (§0, `docs/ui-scenes-plan.md`). Layout constants (sizes, margins, timings of the
 interface) live in those files, or in the scene once a piece is moved; balance numbers live in
 `scripts/core/config.gd`. This document does not copy either: it says why.
@@ -56,7 +56,7 @@ that owned every panel.
   Control and the editor see it without a `theme =` anywhere. Its type variations name the looks that
   recur (buttons for go-ahead / leave / selected, gold headings, muted hints, dialog and card panels)
   so a scene picks one in the inspector instead of setting sizes and colours. `UiTheme`
-  (`scripts/ui/ui_theme.gd`) keeps the colours code needs for states and `box()` for the one-off
+  (`ui/common/ui_theme.gd`) keeps the colours code needs for states and `box()` for the one-off
   style boxes still built in code; its `style_*` helpers set a variation (or, for selection, the
   theme's `SelectedButton` box as an override, so it doesn't clobber another variation).
 
@@ -73,7 +73,7 @@ that owned every panel.
   saved to disk. Saves: docs/save-design.md.
 - **Multiplayer page:** `MultiplayerMenu` (docs/multiplayer-design.md). The title screen opens on it
   when a LAN session is still open (coming back from a game).
-- **Campaign map** (`CampaignMap`, `scripts/ui/campaign_map.gd`): *Campaign* opens an old fantasy
+- **Campaign map** (`CampaignMap`, `ui/campaign/campaign_map.gd`): *Campaign* opens an old fantasy
   map of the kingdom filling the whole screen, so the campaign scales to any number of scenarios
   and any screen without a list of cards. The geography is in docs/story-design.md §4a.
   - *One layout file serves picture and route* (`data/campaign_map.json`, `Campaign.layout()` /
@@ -409,14 +409,14 @@ under it.
   - **Debug:** only in a debug build, never a release export; cheats are commands
     (`Commands._debug`), so they also work for a co-op client. On the web it also downloads the
     game log (see *Game log file*).
-- **Library** (`scripts/ui/library.gd`; also on the title screen): tabs of reference pages (see
+- **Library** (`ui/library/library.gd`; also on the title screen): tabs of reference pages (see
   `Library.TAB_NAMES`), each entry with its picture, a short text and its real numbers. Every entry
   is built from Config when its tab opens, so the numbers never go out of date, and it shows
   everything, including what hasn't been found yet. Design: docs/tutorial-design.md §4.
   - In single player it pauses and greys the game; closing returns to the earlier speed (paused
     before: stays paused). Not after game over; in co-op nobody pauses. Space does nothing while
     it is open.
-- **Statistics** (`scripts/ui/stats_screen.gd` + `stats_graph.gd`; design: docs/statistics-design.md):
+- **Statistics** (`ui/stats/stats_screen.gd` + `stats_graph.gd`; design: docs/statistics-design.md):
   built from `Game.stats`.
   - Greyed out before `Config.STATS["from_wave"]` (the tooltip says so, a tap only toasts).
   - The game-over screen stacks the retry / continue actions and *Statistics* under each other (a
@@ -444,7 +444,7 @@ under it.
 
 ## 11. Camera, layout and full screen
 
-- **Camera** (`scripts/ui/camera_controller.gd`):
+- **Camera** (`scripts/core/camera_controller.gd`):
   - **Pan:** drag with the left button or one finger past `DRAG_THRESHOLD`; keys and trackpad
     gestures pan too, independent of game speed and zoom. **Zoom:** wheel (towards the pointer),
     pinch, trackpad magnify, and +/- keys (towards the middle of the screen), within
@@ -517,7 +517,7 @@ under it.
   - The title screen and the lobby are centred with margins and need nothing. In the browser the
     page has no `viewport-fit=cover`, so the browser keeps it out of a cutout itself.
 
-## 12. The tactical map (`scripts/ui/tactical_map.gd`, class `TacticalMap`)
+## 12. The tactical map (`ui/tactical_map/tactical_map.gd`, class `TacticalMap`)
 
 An overview of the whole map from above, to read the situation at a glance: where the land is
 watched, where the enemies are, which posts are manned and what is hurt. It is only an overview:

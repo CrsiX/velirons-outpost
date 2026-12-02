@@ -16,7 +16,7 @@ const MAX_FRAME_SHARE := 6
 
 func _run() -> void:
 	var diff := Settings.difficulty
-	title = load("res://scenes/title.tscn").instantiate()
+	title = load("res://ui/title/title.tscn").instantiate()
 	add_child(title)
 	bd = title.backdrop
 	check(bd != null and bd.modulate == Color.BLACK and bd.game == null, "the title screen starts on black, the game not made yet")
