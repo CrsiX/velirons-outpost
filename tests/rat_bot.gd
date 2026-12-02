@@ -166,6 +166,7 @@ func _test_packs() -> void:
 	var min_gap: float = gaps.min() if not gaps.is_empty() else 0.0
 	check(out and gaps.size() == first_pack - 1 and min_gap > 0.08, "the pack comes out a moment apart: a little space between each rat and the one before (closest %.2f tiles; %s)" % [min_gap, str(gaps.map(func(g: float) -> String: return "%.2f" % g))])
 	# A fire mage's explosion catches several of them (a pack bunched up).
+	var rs := rats()
 	for k in rs.size():
 		rs[k].set_grid_pos(rs[0].grid_pos + Vector2(0.3 * k, 0.0))
 	var pack_hp := rs.map(func(e: Enemy) -> float: return e.hp)
