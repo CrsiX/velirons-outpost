@@ -1,6 +1,7 @@
 ---
 paths:
   - "scripts/ui/**"
+  - "ui/**"
   - "scripts/core/screen_layout.gd"
   - "scripts/core/settings.gd"
   - "scripts/tutorial/**"
@@ -16,7 +17,24 @@ paths:
 
 Design reasoning: `docs/ui-design.md`, `docs/tutorial-design.md`, `docs/statistics-design.md`. Screenshots: ui-screenshots skill.
 
-- **Hotkeys.** The single list is code: `Hud.KEYS_HELP` (shown by F1) must stay in step with every new key; hero-mode keys are `Hud.HERO_MODE_KEYS`; keys that close the tactical map first are `Hud.MAP_CLOSING_KEYS`. Don't copy the table into docs.
+## Scenes (the UI is moving from code into scenes: `docs/ui-scenes-plan.md`)
+
+Every UI piece that is moved, and every new one, follows these; reasoning in `docs/ui-design.md` §0.
+
+- **A scene per thing the player sees as one thing**: a screen, panel, dialog, or a repeated row / card. Scene and script side by side under `ui/<feature>/`, same base name; the root's script has a `class_name`.
+- **The look comes from the project theme** (`gui/theme/custom`) and its type variations, set in the scene (`theme_type_variation`). No colours, font sizes or style boxes set in code, except states that change at run time (good / bad, affordable), which use `UiTheme`'s constants.
+- **Nodes the script touches have unique names**: `@onready var mode_word: Label = %ModeWord`. Never walk the tree by index. What other code (or a bot) may reach is a public typed member; the rest is private.
+- **Lists:** `const RowScene := preload("x_row.tscn")`, `instantiate()`, then `set_data(...)`. The row script owns its own look and refresh.
+- **Dialogs inherit the base dialog scene**; it registers with the popup stack when shown (Esc, `top_popup`). No Godot `Window` / `AcceptDialog`.
+- **Call down, signal up.** The parent hands its children the game / village (`bind(game)`); children issue player actions through `Commands` and signal the parent for UI coordination only.
+- **Each component refreshes itself** (its own `refresh()`); it is not pushed by a central refresh.
+- **Orientation:** a component connects `Layout.changed` in its own `_ready()` and rearranges itself; containers and anchors do the rest. Layout sizes and margins live in the scene (or an `@export` on its script), not as consts in code.
+- Split by architecture (one component per thing the player sees as one thing), not by line counts.
+- Bots reach the UI through public members and `%UniqueName`s; a refactor may change how a bot reaches a node, never what it checks.
+
+## Behaviour
+
+- **Hotkeys.** The single list is code: `Hud.KEYS_HELP` (shown by F1) must stay in step with every new key; hero-mode keys are `Hud.HERO_MODE_KEYS`; keys that close the tactical map first are `Hud.MAP_CLOSING_KEYS`. Don't copy the table into docs. (Moving to InputMap actions, with F1 built from them: step 0c of `docs/ui-scenes-plan.md`; rewrite this line then.)
 - **Esc and popups.** Esc closes the newest open popup like its Close / Cancel (never its OK). Every popup registers with `Hud.register_popup`; with none open, Esc pauses and opens settings. The library and statistics close themselves.
 - **Pausing screens.** Settings, library and statistics pause the game in single player (greyscale behind them), go back to the earlier speed when closed, and never pause in networked co-op.
 - **Stretch and layout.** `canvas_items`, aspect expand; `Layout` switches content scale for portrait and, on desktop, scales the UI by `Config.UI_SCALE` and the user's *UI size* setting. The map does not shrink with it: cameras zoom by `Layout.world_scale` (`CameraController.set_view_zoom`, clamp with `zoom_limits()`). A SubViewport shown in the UI must be sized by the final transform's scale or it is blurry (see `TitleBackdrop._fit`).

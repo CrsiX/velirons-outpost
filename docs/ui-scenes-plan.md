@@ -1,0 +1,168 @@
+# Moving the UI into scenes (plan)
+
+Status: **in progress**. A working plan, followed over several sessions on branch `refactor-ui`
+(worktree `../velirons-outpost-ui-scenes`). Delete this file when the last step is done; what
+stays true afterwards lives in `docs/ui-design.md` §0 and `.claude/rules/ui.md`.
+
+## Goal
+
+The UI is built the way a typical Godot 4 project builds it, so that a senior Godot developer can
+open the project, see each screen, panel and dialog as a scene in the editor, tweak it in the
+inspector, and change one piece without reading the rest. Today almost everything is built in
+code with `X.new()` (`scripts/ui/hud.gd` alone builds the whole HUD), the look comes from
+`UiTheme.build()` at run time, and nothing shows in the editor.
+
+A behaviour-preserving refactor: the game looks and behaves the same (best effort, not pixel
+perfect). Simulation code does not change in this stage.
+
+## Decisions (settled with the user)
+
+1. **UI first; entities later.** Enemies, buildings, the hero and soldiers stay code-built
+   `Node2D`s for now; they are a second stage after this one.
+2. **Refactoring wins over keeping tests unchanged.** Tests may change **how** they reach things
+   (members, node paths), never **what** they check: the same checks, the same messages. No
+   "bot access" layer, no forwarding properties kept only for tests: the architecture must not
+   depend on the test framework.
+3. **One project theme resource** with type variations, set as the project's custom theme, so
+   scenes look right in the editor. First step.
+4. **Folder layout:** a top-level `ui/` grouped by feature, scene and script side by side
+   (`ui/hud/hero_panel.tscn` + `hero_panel.gd`). `scripts/` keeps the simulation.
+5. **Repeated rows and cards are small scenes** (preload, `instantiate()`, `set_data(...)`).
+6. **Responsive layout:** containers and anchors do what they can; what's left lives in the
+   component that owns it, which listens to `Layout.changed` itself. A small reusable
+   `OrientationBox` flips a box between row and column.
+7. **Checking a step:** bots green, lint clean, the new scenes open in the editor, and before /
+   after screenshots of every touched element (landscape and portrait, with its interactions)
+   look the same.
+8. **One branch `refactor-ui`**; the user commits between steps.
+9. **Tests reach components through public typed members** (`hud.hero_panel.mode_word`);
+   index walks (`get_child(0).get_child(0)`) become `%UniqueName` lookups. `Hud.control_named`
+   stays (the tutorial and scenario hints point at controls through it).
+10. **Order of work:** see Steps.
+11. **Dialogs are custom panels, not Godot `Window`s** (embedded windows fight the scaling, touch,
+    safe-area insets and the web build). One base dialog scene, inherited; the popup stack
+    (Esc, `top_popup`) is the base dialog's job.
+12. **Call down, signal up.** `Hud` hands each component the game / village (`bind(game)`);
+    components issue player actions through `Commands` as today and emit signals only for UI
+    coordination, which `Hud` connects.
+13. **Each component refreshes itself.** No new simulation signals in this stage.
+14. **No line-count rule.** Split by sane architecture: one component per thing the player
+    sees as one thing.
+15. **Hotkeys move to InputMap actions in this flow** (step 0c, before the HUD split), every key
+    including the editor's; the F1 help is built from the InputMap.
+16. **No key-rebinding page in this flow**; a separate ticket.
+
+## How every step is done
+
+1. Read the code being moved; grep `tests/` and `tools/` for every member and node it exposes.
+2. **Before shots.** Add a mode to `tools/ui_shots` (`--only=<step>`, e.g. `hud_hero`) that drives
+   the element the way a player does (clicks, keys, touch; open, hover, pressed, error states) in
+   landscape and portrait, through stable entry points only (`hud.open_settings()`,
+   `control_named(...)`, input events), never through the component's insides, so the same mode
+   runs before and after. Shoot on the old code into `shots/ui-scenes/<step>/before/`
+   (gitignored). See the ui-screenshots skill.
+3. Build the scene(s) and script(s) following `.claude/rules/ui.md` ("Scenes"); delete the old
+   code. Write `.tscn` files as text; give new `class_name`s an import
+   (`gd --headless --path . --import`).
+4. Change the tests' **how** where needed; never their checks or messages.
+5. Lint; run the affected bots one at a time (run-bots skill); before handing over, `tests/run_all.sh`.
+6. Open each new scene in the editor on the X display and take a screenshot: it opens without
+   errors, it is laid out and themed in the 2D view.
+7. **After shots** into `shots/ui-scenes/<step>/after/`; look at them beside the before shots and
+   fix what differs (layout, sizes, colours, states).
+8. Update `docs/ui-design.md` / `.claude/rules/ui.md` / CLAUDE.md where a fact changed (paths,
+   names); tick the step below with a one-line note. Leave the changes uncommitted and tell the
+   user what is ready.
+
+Bot couplings known today (each step checks the ones in its area): bots call many private `hud._*`
+members; index walks are in `tests/sim_bot.gd` (`_hero_panel.get_child(0).get_child(0)`,
+`_reserve_grid.get_child(0)`, `_settings.get_child(0)`), `tests/hud_bot.gd`
+(`_confirm_panel.get_child(0)`), `tests/build_bot.gd`, `tests/library_bot.gd` (`lib._list`),
+`tests/editor_bot.gd` (`ui._inspect`, `ui._tile_box`, `ui._tools_box`, `ui._dialog_box`);
+node names bots look up: `"Rich"` (the rich-text label `Hud.set_rich_text` puts in a button),
+`"View"`, `"Price/Text"`, `"Amount/Text"`, `"Price"` (market tiles), `"Icon"`, `"Progress"`,
+`"Action"` (research). `hud._unhandled_key_input` is how bots press keys (events with `keycode`
+set).
+
+## Steps
+
+Each step leaves every bot green. Sizes are rough; split a step when it runs long.
+
+### 0. Foundations
+- [ ] **0a Theme resource.** Save `UiTheme.build()` as `ui/common/outpost_theme.tres` (a one-off
+  tool script with `ResourceSaver`, then cleaned by hand), set it as `gui/theme/custom`, drop the
+  run-time `theme = UiTheme.build()` assignments. Survey the size / colour combinations the
+  `_label`, `_button`, `_icon_button` helpers produce and turn the recurring ones into type
+  variations (title, muted, gold, danger button, icon button, ...). `UiTheme` keeps the colour
+  constants code still needs for states (good / bad). Shots: title, HUD, a dialog: unchanged.
+- [ ] **0b Move to `ui/`.** `git mv` (with the `.uid` files) `scripts/ui/*` into feature folders:
+  `ui/common/` (theme, shared widgets), `ui/hud/`, `ui/dialogs/`, `ui/title/` (title screen,
+  backdrop, loading, multiplayer menu, save list; `scenes/title.tscn` moves here, `Net.TITLE_SCENE`
+  follows), `ui/library/`, `ui/stats/`, `ui/campaign/`, `ui/tactical_map/`, and the camera
+  controller wherever it fits best (it is not UI; `scripts/core/` or `scripts/world/`). Fix
+  `preload`/`load` paths, the rules' `paths:` frontmatter, CLAUDE.md's layout, doc references.
+  `scenes/main.tscn` stays (the game, not the UI). No behaviour change; no shots needed.
+- [ ] **0c Hotkeys as InputMap actions.** Every hotkey in the game and the UI, the map editor's
+  included, becomes a named action in `project.godot` (`input/...`); code asks
+  `event.is_action_pressed(...)` instead of matching `KEY_*`. Actions are defined by **keycode**
+  (as today: W is the letter W on any layout; the bots' key events set `keycode` and keep
+  matching). Context stays in code (R: withdraw the selected unit, else the hero rests; arrows and
+  Enter inside the research and market dialogs). The F1 help is built from the InputMap plus one
+  description per action instead of the hand-kept `KEYS_HELP`; `MAP_CLOSING_KEYS` and
+  `HERO_MODE_KEYS` become action lists. No rebinding page in this flow (a separate ticket; easy once
+  the settings are a scene, 2.3). Shots: F1 help, landscape and portrait. Before the HUD split, so
+  each component takes over the actions it owns.
+
+### 1. Pattern-setter: the upgrade dialog
+- [ ] **1 Upgrade dialog** (`upgrade_dialog.gd`): build the shared pieces on something small and
+  self-contained, then use them everywhere after: `ui/common/dialog.tscn` (base: title row, close
+  button, body; registers with the popup stack when shown), a rich-text button
+  (`RichButton`, the `"Rich"` label as a scene part instead of `Hud.set_rich_text` adding it),
+  `OrientationBox`, and the unit card as a row scene. Settle the `%Name` / `bind` / `refresh`
+  conventions in `.claude/rules/ui.md` from what worked.
+
+### 2. The HUD (`hud.gd`), one component at a time
+`main.tscn`'s bare `HUD` node becomes an instance of `ui/hud/hud.tscn` in the first step; each step
+moves one component out of `hud.gd` into its own scene under `ui/hud/`.
+- [ ] **2.1 Overlay:** game over, session ended, paused banner, grey (`_build_overlay`,
+  `show_game_over`, `show_session_ended`, `set_host_paused`, `_update_pause_gray`).
+- [ ] **2.2 Confirm dialog** (`ask`, `_ask`, `close_confirm`, `ask_retire`,
+  `ask_back_to_title`) on the base dialog.
+- [ ] **2.3 Settings** with the save and debug pages (`_build_settings`, `_build_save_page`,
+  `_build_debug`, `open_settings`, `close_settings`, `_refresh_settings`).
+- [ ] **2.4 Hero panel** (`_build_hero_panel`, `_refresh_hero`, `_draw_hero_hp`, mode buttons).
+- [ ] **2.5 People panel** (rows as a row scene).
+- [ ] **2.6 Top bar** (`_build_topbar`, `_fit_topbar`, `_shrink_topbar`, chips, speed buttons,
+  `_refresh_resources`, `_refresh_wave`).
+- [ ] **2.7 Info panel and placing** (`_build_info_panel`, `show_info`, the mode panel, place
+  confirm, cancel button, mode hint, drag feedback).
+- [ ] **2.8 Toasts and warnings** (builder, food, last stand).
+- [ ] **2.9 Trade and send dialogs.**
+- [ ] **2.10 Armoury dialog** (rows as a row scene).
+- [ ] **2.11 Log and keys help.**
+- [ ] **2.12 Dock pages:** build, village and army pages, entries and reserve cards as row scenes.
+- [ ] **2.13 Dock container:** sidebar / bottom sheet, tabs, sliding, the scroll and drag guards.
+- [ ] **2.14 What remains of `hud.gd`:** composition, the popup stack (if not all in the base
+  dialog), and the game-wide actions no component owns (each component handles its own since 0c).
+
+### 3. The other game dialogs
+- [ ] **3a Research dialog** (`research_dialog.gd`; bots look up `Icon`, `Progress`, `Action`).
+- [ ] **3b Market dialog** (`market_dialog.gd`; bots look up `Price/Text`, `Amount/Text`).
+
+### 4. Full screens
+- [ ] **4a Title screen** and the loading screen.
+- [ ] **4b Multiplayer menu** (join page, lobby) and the save list.
+- [ ] **4c Library.**
+- [ ] **4d Statistics** (the graph keeps drawing itself; the chrome becomes a scene).
+- [ ] **4e Campaign map.**
+- [ ] **4f Tactical map** (its chrome; the map drawing stays code).
+
+### 5. The rest
+- [ ] **5a Map editor UI** (`scripts/editor/`; its bots use `_inspect`, `_tile_box`, `_tools_box`,
+  `_dialog_box`).
+- [ ] **5b Scenario cards, cutscene, journal** (`scripts/scenarios/`).
+- [ ] **5c Tutorial card and highlights** (`scripts/tutorial/`).
+
+### 6. Closing
+- [ ] Rewrite the intro of `docs/ui-design.md` (the UI is in scenes now), check CLAUDE.md and the
+  rules, delete this plan.

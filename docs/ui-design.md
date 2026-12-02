@@ -7,10 +7,37 @@ stationing units, the camera, the speed and pause rules, and the portrait / land
 The tutorial card and its highlights are in docs/tutorial-design.md. The multiplayer join page,
 lobby and co-op dialogs are in docs/multiplayer-design.md.
 
-The whole UI is built in code (no `.tscn` layouts): `scripts/ui/hud.gd` (class `Hud`, a
-CanvasLayer) for the game, `scripts/ui/title_screen.gd` for the title, plus the files named below.
-Layout constants (sizes, margins, timings of the interface) live in those files; balance numbers
-live in `scripts/core/config.gd`. This document does not copy either: it says why.
+The UI is still mostly built in code: `scripts/ui/hud.gd` (class `Hud`, a CanvasLayer) for the
+game, `scripts/ui/title_screen.gd` for the title, plus the files named below. It is being moved
+into scenes (§0, `docs/ui-scenes-plan.md`). Layout constants (sizes, margins, timings of the
+interface) live in those files, or in the scene once a piece is moved; balance numbers live in
+`scripts/core/config.gd`. This document does not copy either: it says why.
+
+## 0. How the UI is built
+
+The goal is a UI built the way a typical Godot 4 project builds it, so a Godot developer finds what
+they expect: each screen, panel, dialog and repeated row is a scene they can open, see and tweak in
+the editor, and change without reading the rest. Building it all in code made layout invisible
+outside a running game, left nothing to tweak in the inspector, and grew `hud.gd` into one file
+that owned every panel.
+
+- **A project theme resource with type variations** instead of a theme built at run time: scenes
+  only look right in the editor if the editor can see the theme, and a variation set in the
+  inspector replaces the helper calls that each picked a size and colour.
+- **Scenes grouped by feature under `ui/`**, scene and script side by side, because that is where
+  a Godot developer looks; `scripts/` keeps the simulation.
+- **Custom dialogs, not Godot `Window`s.** Embedded windows bring their own scaling, input and
+  focus rules, which fight the portrait / landscape content scale, touch, the safe-area insets and
+  the web build. One base dialog scene, inherited, carries the title row, the close button and
+  the popup stack (Esc closes the newest).
+- **Call down, signal up; each component refreshes itself.** `Hud` composes the game's components
+  and hands them the game; a component issues player actions through `Commands` like every other
+  input path (co-op), and signals its parent only to coordinate the UI.
+- **Orientation** is announced by the `Layout` autoload (`Layout.changed`); each component
+  listens and rearranges itself, so the HUD no longer pushes layout into every panel.
+- **Map entities are not UI.** Enemies, buildings, the hero and soldiers are `Node2D`s that draw
+  themselves from generated art and `Config` data. They are not part of this move; whether and how
+  they become scenes is a later, separate stage.
 
 ## 1. Principles
 
