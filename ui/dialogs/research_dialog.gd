@@ -737,10 +737,10 @@ func _start(id: String) -> void:
 		_command("research", {"id": id})
 		return
 	var other := str(Config.ADVANCEMENTS[str(a["excludes"])]["name"])
-	hud.ask("A final choice", UiTheme.GOLD, "Researching %s locks %s for the rest of this game. This can't be undone. Research it?" % [a["name"], other],
+	hud.confirm_dialog.ask("A final choice", UiTheme.GOLD, "Researching %s locks %s for the rest of this game. This can't be undone. Research it?" % [a["name"], other],
 		"Research %s  (%s)" % [a["name"], Config.cost_icons(a["cost"])], false, func() -> void:
 			if _command("research", {"id": id}):
-				hud.close_confirm(),
+				hud.confirm_dialog.close(),
 		func() -> bool: return _research().error(id) == "")
 
 

@@ -255,7 +255,7 @@ func _test_dialog() -> void:
 	d.press_button()
 	await frames(1)
 	check(r.current == "" and PopupStack.top() != d, "a final choice asks first")
-	game.hud.close_confirm()
+	game.hud.confirm_dialog.close()
 	d.close()
 
 

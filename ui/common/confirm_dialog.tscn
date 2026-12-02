@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://lmhv7awdkfg2v"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/common/confirm_dialog.gd" id="2_script"]
+[ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="3_rich"]
+
+[node name="ConfirmDialog" instance=ExtResource("1_base") unique_id=1584445398]
+theme_type_variation = &"OpaquePanel"
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=545802030]
+text = "Retire builder 1?"
+
+[node name="CloseButton" parent="Frame/Top/Head" index="1" unique_id=1454643926]
+visible = false
+
+[node name="Text" type="Label" parent="Frame/Body" index="0" unique_id=977291055]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "Builder 1 will leave the village for good, and their hut is free for a new villager. This can't be undone."
+autowrap_mode = 3
+
+[node name="YesButton" parent="Frame/Body" index="1" instance=ExtResource("3_rich") unique_id=2073117388]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "Retire builder 1"
+rich_text = "Retire builder 1"
+
+[node name="NoButton" type="Button" parent="Frame/Body" index="2" unique_id=1162545627]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+focus_mode = 0
+text = "Cancel"

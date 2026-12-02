@@ -132,8 +132,11 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   and banner), `ui/common/grayscale.tscn` + `grayscale.gdshader`; `Hud.show_game_over`,
   `show_session_ended`, `set_host_paused` stay as entry points. Shots: `--only=hud_overlay`.
   Hand-written scenes need a `uid=` header and a `unique_id` on every `[node]` (`tests/lint.sh`).
-- [ ] **2.2 Confirm dialog** (`ask`, `_ask`, `close_confirm`, `ask_retire`,
-  `ask_back_to_title`) on the base dialog.
+- [x] **2.2 Confirm dialog.** Done: `ui/common/confirm_dialog.tscn` (`ConfirmDialog`: the base
+  dialog with its X hidden and the opaque frame, `OpaquePanel`; `Hud.confirm_dialog`); its
+  `ask(...)` / `close()` replace `Hud.ask` / `close_confirm`; it handles its own Enter and keeps its
+  confirm button up to date itself. `ask_retire` and `ask_back_to_title` stay in `Hud` until the
+  people panel and the settings move. Shots: `--only=confirm_dialog`.
 - [ ] **2.3 Settings** with the save and debug pages (`_build_settings`, `_build_save_page`,
   `_build_debug`, `open_settings`, `close_settings`, `_refresh_settings`).
 - [ ] **2.4 Hero panel** (`_build_hero_panel`, `_refresh_hero`, `_draw_hero_hp`, mode buttons).

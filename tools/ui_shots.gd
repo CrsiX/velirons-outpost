@@ -60,7 +60,9 @@ extends Node
 ## landscape and portrait, driven by mouse and keys: hover and press on a buy button, a bought
 ## level-up, Esc and the close button; (`--only=hud_overlay`, not in the full run) the end
 ## screens (won, lost: hover and press, session ended) and the co-op pause (grey below the top
-## bar, the host's banner) in landscape and portrait; (`--only=portraits`) a sheet of every cutscene portrait;
+## bar, the host's banner) in landscape and portrait; (`--only=confirm_dialog`, not in the full
+## run) the confirmation (retire, back to title over the settings, a final research choice too
+## dear and then affordable): hover and press, Cancel, Esc; (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
 ## 20:9 phone): the title, a hurt village being rebuilt, a big battle, the map
@@ -215,6 +217,8 @@ func _run() -> void:
 		await _upgrade_dialog()
 	if only == "hud_overlay":
 		await _hud_overlay()
+	if only == "confirm_dialog":
+		await _confirm_dialog()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -698,6 +702,103 @@ func _hud_overlay() -> void:
 		g.queue_free()
 		await _frames(3)
 	await _landscape()
+
+
+## The confirmation dialog (docs/ui-scenes-plan.md 2.2), through the Hud's entry points
+## (ask_retire, ask_back_to_title, the research dialog's button), real mouse and key events.
+func _confirm_dialog() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var v := g.player_village
+	var h := v.town_hall()
+	h.level = 3
+	h.refresh()
+	v.research.done.append_array(["quick_feet", "drill_1", "caravan_rights"])
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		g.economy.add("food", 500)
+		for i in 3:
+			g.population.recruit("builder")
+		await _frames(10)
+		var civ: Civilian = null
+		for c in g.population.civilians:
+			if g.population.retire_error(c) == "":
+				civ = c
+				break
+		g.hud.toggle_people(true)
+		await _frames(4)
+		g.hud.ask_retire(civ)
+		await _frames(10)
+		await shot("cd_%s_retire" % o)
+		var yes := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with("Retire ") and b.is_visible_in_tree() and b.get_global_rect().size.y > 50)
+		if yes:
+			var at := _win(yes.get_global_transform_with_canvas() * (yes.size / 2.0))
+			_mmove(at)
+			await _frames(6)
+			await shot("cd_%s_hover_yes" % o)
+			_mouse(at, true)
+			await _frames(4)
+			await shot("cd_%s_pressed_yes" % o)
+			_mmove(Vector2(4, 4))  # (let go off the button: nothing happens)
+			await _frames(2)
+			_mouse(Vector2(4, 4), false)
+		var no := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "Cancel")
+		if no:
+			var at := _win(no.get_global_transform_with_canvas() * (no.size / 2.0))
+			_mmove(at)
+			await _frames(6)
+			await shot("cd_%s_hover_cancel" % o)
+			_mouse(at, true)
+			await _frames(2)
+			_mouse(at, false)
+			await _frames(6)
+			await shot("cd_%s_cancelled" % o)
+			_mmove(Vector2(4, 4))
+		g.hud.ask_retire(civ)
+		await _frames(6)
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		await shot("cd_%s_retire_esc" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		g.hud.open_settings()
+		await _frames(6)
+		g.hud.ask_back_to_title()
+		await _frames(10)
+		await shot("cd_%s_back_to_title" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		await shot("cd_%s_back_to_title_esc" % o)
+		g.hud.close_settings()
+		await _frames(4)
+		g.economy.add("gold", 1000)
+		var d := g.hud.research_dialog
+		g.hud.open_research()
+		await _frames(10)
+		d.show_tab("arms")
+		d.select("manual_targeting")
+		d.press_button()
+		await _frames(10)
+		await shot("cd_%s_final_choice" % o)
+		g.economy.spend({"gold": g.economy.amount("gold")})
+		await _frames(20)
+		await shot("cd_%s_final_choice_too_dear" % o)
+		g.economy.add("gold", 1000)
+		await _frames(20)
+		await shot("cd_%s_final_choice_affordable_again" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		d.close()
+		await _frames(4)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
 
 
 ## The first visible button under `root` that `ok` accepts, or null.
@@ -1235,7 +1336,7 @@ func _research() -> void:
 	d.press_button()
 	await _frames(6)
 	await shot("research_final_choice")
-	g.hud.close_confirm()
+	g.hud.confirm_dialog.close()
 	v.research.done.append("manual_targeting")
 	v.research.locked.append("better_targeting")
 	g.stats.count(v, "devastated.barrier")  # (Fortifications IV's deed)

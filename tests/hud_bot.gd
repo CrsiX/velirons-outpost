@@ -269,16 +269,16 @@ func _test_retire() -> void:
 	var label := c.label()
 	retire.pressed.emit()
 	await frames(2)
-	check(hud._confirm_panel.visible and c.label() in hud._confirm_title.text and game.population.count() == n, "Retire asks first (%s), nobody leaves yet" % hud._confirm_title.text)
-	check(get_viewport().get_visible_rect().encloses(hud._confirm_panel.get_global_rect()), "the question fits on screen")
-	for b in hud._confirm_panel.get_child(0).get_children():
+	check(hud.confirm_dialog.visible and c.label() in hud.confirm_dialog.title.text and game.population.count() == n, "Retire asks first (%s), nobody leaves yet" % hud.confirm_dialog.title.text)
+	check(get_viewport().get_visible_rect().encloses(hud.confirm_dialog.get_global_rect()), "the question fits on screen")
+	for b in hud.confirm_dialog.body.get_children():
 		if b is Button and Hud.button_text(b) == "Cancel":
 			b.pressed.emit()
-	check(not hud._confirm_panel.visible and game.population.count() == n and not c.dead, "Cancel: they stay")
+	check(not hud.confirm_dialog.visible and game.population.count() == n and not c.dead, "Cancel: they stay")
 	retire.pressed.emit()
-	hud._confirm_yes.pressed.emit()
+	hud.confirm_dialog.yes_button.pressed.emit()
 	await frames(2)
-	check(not hud._confirm_panel.visible and game.population.count() == n - 1 and game.population.civilians.all(func(x: Civilian) -> bool: return x.label() != label), "confirmed: %s leaves the village" % label)
+	check(not hud.confirm_dialog.visible and game.population.count() == n - 1 and game.population.civilians.all(func(x: Civilian) -> bool: return x.label() != label), "confirmed: %s leaves the village" % label)
 	check(is_instance_valid(hut) and hut.resident == null and game.population.free_homes().has(hut), "and their hut is free again")
 	check(game.player_village.events.entries.any(func(e: Dictionary) -> bool: return e["text"] == "%s retired and left the village" % label), "and it's logged")
 	check(hud._people_list.get_child_count() == hud.people().size() and hud._people_rows.keys().all(func(x: Object) -> bool: return is_instance_valid(x)), "the list drops them")
@@ -310,9 +310,9 @@ func _test_hud_extras() -> void:
 	# Back to title from the settings: the question shows over them.
 	hud.open_settings()
 	hud.ask_back_to_title()
-	var over := hud._confirm_panel.visible and hud._confirm_panel.get_index() > hud._settings.get_index()
+	var over := hud.confirm_dialog.visible and hud.confirm_dialog.get_index() > hud._settings.get_index()
 	hud.escape()
-	check(over and not hud._confirm_panel.visible and hud._settings.visible, "Back to title asks over the settings, not behind them; Esc answers no")
+	check(over and not hud.confirm_dialog.visible and hud._settings.visible, "Back to title asks over the settings, not behind them; Esc answers no")
 	hud.close_settings()
 	# Space: pause and back to the speed before; paused with the button, Space goes to 1x.
 	var scale := Engine.time_scale
@@ -783,7 +783,7 @@ func _test_hotkeys() -> void:
 	hud.toggle_people(true)
 	hud.ask_retire(civ)
 	hud._unhandled_key_input(_press(KEY_ESCAPE))
-	check(civ != null and not hud._confirm_panel.visible and hud._people_panel.visible and game.population.civilians.size() == count, "Esc closes the newest popup first: the retire question, as Cancel")
+	check(civ != null and not hud.confirm_dialog.visible and hud._people_panel.visible and game.population.civilians.size() == count, "Esc closes the newest popup first: the retire question, as Cancel")
 	hud._unhandled_key_input(_press(KEY_ESCAPE))
 	check(not hud._people_panel.visible and not hud._settings.visible, "Esc again closes the one opened before it")
 	hud.set_speed_index(Game.SPEEDS.find(2.0))

@@ -311,12 +311,19 @@ under it.
     size, a phone's cutout).
   - **Every card the same size** (the biggest one's), so names, pictures and buttons line up.
   - A square **X** beside the title closes it; Esc too, like every popup.
-- **Confirmations** (`Hud._confirm_panel`): used where an action can't be undone cheaply (retiring a
-  villager, leaving a game). The confirm button is red when dangerous; Cancel is always there.
+- **Confirmations** (`ConfirmDialog`, `ui/common/confirm_dialog.tscn`, one per HUD as
+  `Hud.confirm_dialog`): used where an action can't be undone cheaply (retiring a villager, leaving a
+  game, a final research choice). The confirm button is red when dangerous; Cancel (or No) is always
+  there and is the only way out besides Esc, so the base dialog's X is hidden: two buttons that do
+  the same thing would be one too many. Its frame is the opaque one (`OpaquePanel`): it often opens
+  over another dialog, whose words would show through the usual see-through frame. It shows over every other menu, the settings too, since it
+  answers something asked there. The caller's action closes it when it went through, so a refusal
+  (a toast) leaves the question open.
 - **Buttons that cost something follow the resources while their popup is open:** what can't be paid
   is greyed out and turns on as soon as enough is earned. A dialog that only checked the money when
   it opened would make the player close and reopen it. The refresh paths are `Hud._refresh_dialogs`
-  (on every economy change), `Hud._refresh`, the info panel's tick and the HUD tick.
+  (on every economy change), `Hud._refresh`, the info panel's tick and the HUD tick; the dialogs
+  already moved into scenes check themselves (the upgrade dialog, the confirmation every frame).
 - **Hero panel** (top-left): its title names the mode with the mode's icon, then level, HP and XP,
   one icon button per mode (the current one framed; Support only in co-op), a hint for the mode
   (`HERO_MODE_HINTS`), *Level up* and a status line, training progress, and *Go to hero*, which also

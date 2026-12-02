@@ -83,14 +83,9 @@ var _armoury_shown := ""
 ## The hero panel's four slots (hidden where there is no equipment).
 var _hero_equip_row: HBoxContainer
 var _hero_slot_buttons := {}  # slot -> Button
-var _confirm_panel: PanelContainer
-var _confirm_title: Label
-var _confirm_text: Label
-var _confirm_yes: Button
-## Whether the confirmation's OK can be pressed now (checked again as resources come and go); empty: always.
-var _confirm_ready := Callable()
-var _confirm_no: Button
-var _confirm_enter := false  # Enter presses the confirm button (set by the caller after `_ask`)
+## Asks before something final (ask_retire, ask_back_to_title, a final research choice).
+var confirm_dialog: ConfirmDialog
+const ConfirmDialogScene := preload("res://ui/common/confirm_dialog.tscn")
 var _gray: ColorRect
 var _settings_note: Label
 ## Co-op: greys out everything below the top bar while the game is paused; "Paused by the host".
@@ -307,7 +302,9 @@ func setup(p_game: Game) -> void:
 	_build_trade_dialog()
 	_build_send_dialog()
 	await game.build_step()
-	_build_upgrade_dialogs()
+	_build_upgrade_dialog()
+	confirm_dialog = ConfirmDialogScene.instantiate()
+	_root.add_child(confirm_dialog)
 	_build_research_dialog()
 	_build_market_dialog()
 	_build_armoury_dialog()
@@ -767,10 +764,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if _zoom_key(event) or event.is_echo():
 		return
-	if _confirm_enter and _confirm_panel.visible and event.is_action_pressed(&"confirm"):
-		get_viewport().set_input_as_handled()
-		_confirm_yes.pressed.emit()
-		return
 	if event.is_action_pressed(&"toggle_fullscreen"):
 		toggle_fullscreen()
 	elif event.is_action_pressed(&"ui_cancel"):
@@ -1100,7 +1093,6 @@ func _register_popups() -> void:
 	PopupStack.register(research_dialog, research_dialog.close)
 	PopupStack.register(market_dialog, market_dialog.close)
 	PopupStack.register(_armoury_panel, func() -> void: _armoury_panel.visible = false)
-	PopupStack.register(_confirm_panel, func() -> void: _confirm_panel.visible = false)
 	PopupStack.register(_keys_panel, func() -> void: toggle_keys_help(false))
 	PopupStack.register(_settings, close_settings)
 	PopupStack.register(_save_panel, func() -> void: _show_save(false))
@@ -2128,7 +2120,7 @@ func _on_build_pressed(kind: String) -> void:
 
 
 func is_over_ui(screen_pos: Vector2) -> bool:
-	for c: Control in [_topbar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, end_screen, _hero_panel, _settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, _confirm_panel, library, stats_screen]:
+	for c: Control in [_topbar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, end_screen, _hero_panel, _settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
 			return true
 	return false
@@ -2681,7 +2673,7 @@ func _refresh_send() -> void:
 
 ## The upgrade dialog for `unit` (UpgradeDialog).
 func open_upgrade(unit: MilitaryUnit) -> void:
-	_confirm_panel.visible = false
+	confirm_dialog.close()
 	upgrade_dialog.open(unit)
 
 
@@ -2705,78 +2697,31 @@ func ask_retire(c: Civilian) -> void:
 	if err != "":
 		toast(err, UiTheme.BAD)
 		return
-	_ask("Retire %s?" % c.label(), UiTheme.GOLD, "%s will leave the village for good, and their hut is free for a new villager. This can't be undone." % c.label().capitalize(),
+	confirm_dialog.ask("Retire %s?" % c.label(), UiTheme.GOLD, "%s will leave the village for good, and their hut is free for a new villager. This can't be undone." % c.label().capitalize(),
 		"Retire %s" % c.label(), true, func() -> void:
 			if _do("retire_villager", {"civilian": c.nid})["ok"]:
 				toast("%s retired" % c.label().capitalize(), UiTheme.MUTED)
-				_confirm_panel.visible = false
+				confirm_dialog.close()
 				_refresh_people())
 
 
 ## "Back to title" / "Leave game": are you sure? (Esc: no, Enter: yes).
 func ask_back_to_title() -> void:
 	var leave := game.networked
-	_ask("Leave game?" if leave else "Back to title?", UiTheme.BAD, "Are you sure?",
+	confirm_dialog.ask("Leave game?" if leave else "Back to title?", UiTheme.BAD, "Are you sure?",
 		"Yes", true, func() -> void:
-			_confirm_panel.visible = false
-			game.go_to_title())
-	_confirm_no.text = "No"
-	_confirm_enter = true
+			confirm_dialog.close()
+			game.go_to_title(),
+		Callable(), "No", true)
 
 
-## Shows the confirmation dialog: `yes` runs on the confirm button (red when
-## `danger`); Cancel just closes it.
-func _ask(title: String, color: Color, text: String, yes_text: String, danger: bool, yes: Callable, ready := Callable()) -> void:
-	_confirm_enter = false
-	_confirm_no.text = "Cancel"
-	_confirm_title.text = title
-	_confirm_title.add_theme_color_override("font_color", color)
-	_confirm_text.custom_minimum_size.x = _upgrade_width()
-	_confirm_text.text = text
-	set_rich_text(_confirm_yes, yes_text)
-	if danger:
-		UiTheme.style_danger(_confirm_yes)
-	else:
-		UiTheme.style_good(_confirm_yes)
-	for c in _confirm_yes.pressed.get_connections():
-		_confirm_yes.pressed.disconnect(c["callable"])
-	_confirm_yes.pressed.connect(yes)
-	_confirm_ready = ready
-	_confirm_yes.disabled = ready.is_valid() and not ready.call()
-	_root.move_child(_confirm_panel, -1)  # (over the dialog it was asked from, the settings too)
-	_confirm_panel.visible = true
-	_fit_dialog(_confirm_panel)
-	_fit_dialog.call_deferred(_confirm_panel)
-
-
-func _build_upgrade_dialogs() -> void:
+func _build_upgrade_dialog() -> void:
 	upgrade_dialog = UpgradeDialogScene.instantiate()
 	_root.add_child(upgrade_dialog)
 	upgrade_dialog.bind(game)
 	upgrade_dialog.library_requested.connect(open_library)
 	upgrade_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
 	upgrade_dialog.upgraded.connect(_queue_refresh)
-	_confirm_panel = PanelContainer.new()
-	_root.add_child(_confirm_panel)
-	_confirm_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_confirm_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_confirm_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_confirm_panel.add_theme_stylebox_override("panel", UiTheme.box(Color("241838"), Color("b08ae0"), 3, 12, 16))
-	var c := VBoxContainer.new()
-	c.add_theme_constant_override("separation", 10)
-	c.custom_minimum_size = Vector2(400, 0)
-	_confirm_panel.add_child(c)
-	_confirm_title = _label("", 24)
-	c.add_child(_confirm_title)
-	_confirm_text = _label("", 16)
-	_confirm_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	c.add_child(_confirm_text)
-	_confirm_yes = _button("", Vector2(0, 54))
-	c.add_child(_confirm_yes)
-	_confirm_no = _button("Cancel", Vector2(0, 46))
-	_confirm_no.pressed.connect(func() -> void: _confirm_panel.visible = false)
-	c.add_child(_confirm_no)
-	_confirm_panel.visible = false
 
 
 # --- research (docs/advancements-design.md) ----------------------------------------------
@@ -2994,15 +2939,6 @@ func move_to_top(c: Control) -> void:
 	_root.move_child(c, -1)
 	if is_instance_valid(_settings):
 		_root.move_child(c, _settings.get_index())
-
-
-## Asks before something final (the confirmation dialog; see _ask).
-func ask(title: String, color: Color, text: String, yes_text: String, danger: bool, yes: Callable, ready := Callable()) -> void:
-	_ask(title, color, text, yes_text, danger, yes, ready)
-
-
-func close_confirm() -> void:
-	_confirm_panel.visible = false
 
 
 ## F1: every hotkey (Hotkeys.GAME_HELP), in a dialog (F1 again, Close or Esc close it).
@@ -3855,8 +3791,6 @@ func _refresh() -> void:
 func _refresh_dialogs() -> void:
 	research_dialog.refresh()
 	market_dialog.refresh()
-	if _confirm_panel.visible and _confirm_ready.is_valid():
-		_confirm_yes.disabled = not _confirm_ready.call()
 	var bundles: Array = Config.EMERGENCY_TRADE["bundles"]
 	for i in _trade_buttons.size():
 		_trade_buttons[i].disabled = not game.economy.can_afford({"gold": int(Config.EMERGENCY_TRADE[_trade_good]["gold"]) * int(bundles[i])})
