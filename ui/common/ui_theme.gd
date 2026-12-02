@@ -51,3 +51,12 @@ static func style_selected(b: Button, on: bool) -> void:
 		b.add_theme_stylebox_override("normal", ThemeDB.get_project_theme().get_stylebox("normal", "SelectedButton"))
 	else:
 		b.remove_theme_stylebox_override("normal")
+
+
+## A thin rule across, for dividers built in code (the theme's `Rule`; scenes
+## use an HSeparator with that variation).
+static func rule() -> HSeparator:
+	var r := HSeparator.new()
+	r.theme_type_variation = &"Rule"
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r

@@ -515,7 +515,7 @@ func _test_unit_keys() -> void:
 	game.deselect()
 	# F1: the list of hotkeys.
 	hud._unhandled_key_input(_press(KEY_F1))
-	var shown := hud._keys_panel.visible and hud.top_popup() == hud._keys_panel
+	var shown := hud._keys_panel.visible and PopupStack.top() == hud._keys_panel
 	hud._unhandled_key_input(_press(KEY_ESCAPE))
 	check(shown and not hud._keys_panel.visible, "F1 shows the hotkeys; Esc closes them")
 
@@ -579,7 +579,7 @@ func _test_map() -> void:
 	hud._unhandled_key_input(_press(KEY_M))
 	await frames(2)
 	check(not hud._portrait and beside < hud._root.size.x - 1.0 and is_equal_approx(hud._toasts.get_global_rect().end.x, hud._root.get_global_rect().end.x) and is_equal_approx(hud._builder_warning.offset_right, -20.0), "the map covers the sidebar: toasts and warnings centre over it (%.0f, %.0f)" % [beside, hud._toasts.get_global_rect().end.x])
-	check(m.visible and hud.top_popup() == m, "M opens the map, a popup")
+	check(m.visible and PopupStack.top() == m, "M opens the map, a popup")
 	check(not cam.is_processing_unhandled_input() and not cam.is_processing(), "the camera takes no input while the map is open")
 	check(m.offset_top >= hud._top_h - 0.5, "the map stays under the top bar (%.0f, %.0f)" % [m.offset_top, hud._top_h])
 	var clock := game.clock
@@ -769,7 +769,7 @@ func _test_hotkeys() -> void:
 	await _test_unit_keys()
 	# Esc: the newest popup first, as its Cancel / Close; then the settings.
 	for i in 10:
-		if hud.top_popup() == null:
+		if PopupStack.top() == null:
 			break
 		hud.escape()
 	game.cancel_mode()

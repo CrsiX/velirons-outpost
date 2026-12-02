@@ -28,8 +28,13 @@ that owned every panel.
   a Godot developer looks; `scripts/` keeps the simulation.
 - **Custom dialogs, not Godot `Window`s.** Embedded windows bring their own scaling, input and
   focus rules, which fight the portrait / landscape content scale, touch, the safe-area insets and
-  the web build. One base dialog scene, inherited, carries the title row, the close button and
-  the popup stack (Esc closes the newest).
+  the web build. One base dialog scene (`ui/common/dialog.tscn`), inherited, carries the title
+  row, the close button, centring in its parent, and joins the popup stack (Esc closes the
+  newest). The stack is an autoload (`PopupStack`), not the HUD's, so dialogs outside a game (the
+  title screen, the editor) can use it too; the HUD's other panels register there as well.
+- **Small shared pieces** in `ui/common/`: `RichButton` (a button whose words carry icon tokens,
+  its `Rich` label part of the scene) and `OrientationBox` (a box that is a row in one orientation
+  and a column in the other), so a component's portrait layout is a property, not code.
 - **Call down, signal up; each component refreshes itself.** `Hud` composes the game's components
   and hands them the game; a component issues player actions through `Commands` like every other
   input path (co-op), and signals its parent only to coordinate the UI.
@@ -276,8 +281,8 @@ under it.
   - Every building's panel (not huts) shows HP and, when hurt, *Repair* with its cost; gates and
     walls have panels of their own with level and *Upgrade*. A hurt building also shows a thin HP bar
     on the map (docs/siege-design.md §7).
-- **Upgrade dialog** (`UpgradeDialog`, opened by `Hud.open_upgrade`): one card per
-  `MilitaryUnit.upgrade_options()`, so the dialog and the rules can't disagree about what is offered.
+- **Upgrade dialog** (`ui/dialogs/upgrade_dialog.tscn` on the base dialog, opened by
+  `Hud.open_upgrade`): one card (`upgrade_card.tscn`) per `MilitaryUnit.upgrade_options()`, so the dialog and the rules can't disagree about what is offered.
   - **Cards, not sentences.** Each card has the name, a square picture (`unit_card_<kind>`), a few
     facts with icons and a buy button with the price, so options compare at a glance; the long
     explanations live in the library, which the card's **?** opens (on the units tab for now; a
@@ -293,7 +298,8 @@ under it.
     co-op) before it greys everything out.
   - **Fast levelling:** after an upgrade the dialog shows the unit as it is now and stays open while
     something more can be bought, so level 4 to 7 is three clicks. It follows the unit (training,
-    revival, a co-op client's news of the upgrade) on the HUD tick; a client's buttons wait for that
+    revival, a co-op client's news of the upgrade) on its own quarter-second tick and its village's
+    resources as they change; a client's buttons wait for that
     news, so a double click can't pay twice.
   - **Landscape:** cards side by side, one fact per line; **portrait:** stacked, the numbers on one
     line beside the picture, split by middle dots (the food on a second line when they don't fit, never split in the
@@ -458,8 +464,9 @@ under it.
     (`_last_pos`), never by the event's `relative`. Firefox reports `movementX/Y` wrongly for
     touch-made mouse events, which used to fling the map away. After a pinch, the next motion only
     re-anchors the pointer (`_repoint`), because it may be another finger.
-- **Esc** (`Hud.escape`): the HUD keeps a stack of its open popups (`register_popup`); Esc closes
-  the newest one the way its Close / Cancel does (a confirmation is cancelled, never accepted). The
+- **Esc** (`Hud.escape`): the `PopupStack` autoload keeps a stack of the open popups (dialogs on
+  the base dialog join by themselves, other panels call `PopupStack.register`); Esc closes the
+  newest one the way its Close / Cancel does (a confirmation is cancelled, never accepted). The
   library and the statistics close themselves. With no popup open, Esc pauses and opens the
   settings; Esc again closes them and the game goes on at its speed before. On the game-over screen
   Esc does nothing.
@@ -533,7 +540,7 @@ watched, where the enemies are, which posts are manned and what is hurt. It is o
 nothing is placed, stationed or upgraded on it, so it can never be a second, worse way to play.
 
 - **Opening:** the map key or the map icon in the top bar; the same, Esc, the close button or a click
-  on the map closes it. It is a HUD popup (`Hud.register_popup`), so Esc closes it before anything
+  on the map closes it. It is a popup (`PopupStack`), so Esc closes it before anything
   opened under it. Opening it ends placing a building or stationing a unit (`Game.cancel_mode`).
   Not in the title backdrop.
 - **Live:** the game keeps running under it at its speed (nobody pauses; paused stays paused),

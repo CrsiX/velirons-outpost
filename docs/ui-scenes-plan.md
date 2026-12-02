@@ -112,7 +112,11 @@ Each step leaves every bot green. Sizes are rough; split a step when it runs lon
   each component takes over the actions it owns.
 
 ### 1. Pattern-setter: the upgrade dialog
-- [ ] **1 Upgrade dialog** (`upgrade_dialog.gd`): build the shared pieces on something small and
+- [x] **1 Upgrade dialog.** Done: `ui/common/dialog.tscn` (`Dialog`), `PopupStack` autoload (Hud's
+  stack moved there; `Hud.register_popup` / `top_popup` are gone), `RichButton` (only the upgrade
+  dialog uses it; `Hud.set_rich_text` goes as each component moves), `OrientationBox`,
+  `ui/dialogs/upgrade_dialog.tscn` + `upgrade_card.tscn`; conventions in `.claude/rules/ui.md`.
+  Shots: `--only=upgrade_dialog`. Plan as it was: build the shared pieces on something small and
   self-contained, then use them everywhere after: `ui/common/dialog.tscn` (base: title row, close
   button, body; registers with the popup stack when shown), a rich-text button
   (`RichButton`, the `"Rich"` label as a scene part instead of `Hud.set_rich_text` adding it),

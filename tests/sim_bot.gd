@@ -942,7 +942,7 @@ func _run() -> void:
 	var red := hud._settings_title_button.get_theme_stylebox("normal") as StyleBoxFlat
 	check(red.bg_color.r > 0.6 and red.bg_color.g < 0.3 and hud._settings_title_button.pressed.get_connections().size() > 0, "Back to title is red and wired")
 	hud._settings_title_button.pressed.emit()
-	check(hud._confirm_panel.visible and hud._confirm_yes.text == "Yes" and hud._confirm_no.text == "No" and hud.top_popup() == hud._confirm_panel, "Back to title asks first (Yes / No)")
+	check(hud._confirm_panel.visible and hud._confirm_yes.text == "Yes" and hud._confirm_no.text == "No" and PopupStack.top() == hud._confirm_panel, "Back to title asks first (Yes / No)")
 	hud.escape()
 	check(not hud._confirm_panel.visible and hud._settings.visible and is_instance_valid(game) and game.is_inside_tree(), "Esc answers no: still in the game")
 	await tap(center(hud._settings_log_button))

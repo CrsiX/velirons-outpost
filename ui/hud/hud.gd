@@ -65,13 +65,10 @@ var _stats_paused := false
 ## Greys the game behind the statistics while they pause it (as the settings do).
 var _stats_gray: ColorRect
 var _lib_gray: ColorRect
-## Open popups, oldest first: Esc closes the newest (as its Close / Cancel
-## would, never its OK); with none open it opens the settings.
-var _popups: Array[Control] = []
-var _popup_close: Dictionary = {}  # Control -> Callable
 var _stats_speed_before := 0
 ## A military unit's upgrade dialog (open_upgrade).
 var upgrade_dialog: UpgradeDialog
+const UpgradeDialogScene := preload("res://ui/dialogs/upgrade_dialog.tscn")
 ## The town hall's research dialog (ResearchDialog, docs/advancements-design.md §8.3).
 var research_dialog: ResearchDialog
 ## The marketplace's dialog (MarketDialog, docs/market-design.md §11).
@@ -468,6 +465,8 @@ func set_rich_text(b: Button, text: String) -> void:
 
 ## A button's words, also when icons show them (set_rich_text).
 static func button_text(b: Button) -> String:
+	if b is RichButton:
+		return (b as RichButton).plain_text
 	return str(b.get_meta("plain_text", b.text))
 
 
@@ -1094,61 +1093,42 @@ func go_to_hero() -> void:
 
 # --- popups and Esc ----------------------------------------------------------------------
 
-## Every popup the HUD has, with what closes it like its Close / Cancel button.
+## Every popup the HUD has (PopupStack), with what closes it like its Close /
+## Cancel button. (The dialogs built on the base dialog join by themselves.)
+## Any popup shown closes the tactical map.
 func _register_popups() -> void:
-	register_popup(_cancel_button, game.cancel_mode)  # (placing a building or a unit)
-	register_popup(_info_panel, game.deselect)
-	register_popup(_hero_panel, func() -> void: _hero_panel.visible = false)
-	register_popup(_people_panel, func() -> void: toggle_people(false))
-	register_popup(_trade_panel, func() -> void: _trade_panel.visible = false)
-	register_popup(_send_panel, func() -> void: _send_panel.visible = false)
-	register_popup(_send_unit_panel, func() -> void: _send_unit_panel.visible = false)
-	register_popup(upgrade_dialog, upgrade_dialog.close)
-	register_popup(research_dialog, research_dialog.close)
-	register_popup(market_dialog, market_dialog.close)
-	register_popup(_armoury_panel, func() -> void: _armoury_panel.visible = false)
-	register_popup(_confirm_panel, func() -> void: _confirm_panel.visible = false)
-	register_popup(_keys_panel, func() -> void: toggle_keys_help(false))
-	register_popup(_settings, close_settings)
-	register_popup(_save_panel, func() -> void: _show_save(false))
-	register_popup(tactical_map, close_map)
+	PopupStack.opened.connect(_on_popup_opened)
+	PopupStack.register(_cancel_button, game.cancel_mode)  # (placing a building or a unit)
+	PopupStack.register(_info_panel, game.deselect)
+	PopupStack.register(_hero_panel, func() -> void: _hero_panel.visible = false)
+	PopupStack.register(_people_panel, func() -> void: toggle_people(false))
+	PopupStack.register(_trade_panel, func() -> void: _trade_panel.visible = false)
+	PopupStack.register(_send_panel, func() -> void: _send_panel.visible = false)
+	PopupStack.register(_send_unit_panel, func() -> void: _send_unit_panel.visible = false)
+	PopupStack.register(research_dialog, research_dialog.close)
+	PopupStack.register(market_dialog, market_dialog.close)
+	PopupStack.register(_armoury_panel, func() -> void: _armoury_panel.visible = false)
+	PopupStack.register(_confirm_panel, func() -> void: _confirm_panel.visible = false)
+	PopupStack.register(_keys_panel, func() -> void: toggle_keys_help(false))
+	PopupStack.register(_settings, close_settings)
+	PopupStack.register(_save_panel, func() -> void: _show_save(false))
+	PopupStack.register(tactical_map, close_map)
 	if _debug_panel:
-		register_popup(_debug_panel, func() -> void: _show_debug(false))
+		PopupStack.register(_debug_panel, func() -> void: _show_debug(false))
 
 
-## `c` counts as a popup from now on: shown, it goes on top of the stack;
-## Esc calls `close` while it is the newest one open.
-func register_popup(c: Control, close: Callable) -> void:
-	_popup_close[c] = close
-	c.visibility_changed.connect(func() -> void:
-		_popups.erase(c)
-		if c.visible:
-			_popups.append(c)
-			if c != tactical_map:
-				close_map())
-	if c.visible:
-		_popups.append(c)
-
-
-## The newest open popup, or null.
-func top_popup() -> Control:
-	for i in range(_popups.size() - 1, -1, -1):
-		var c := _popups[i]
-		if not is_instance_valid(c):
-			_popups.remove_at(i)
-		elif c.is_visible_in_tree():
-			return c
-	return null
+func _on_popup_opened(c: Control) -> void:
+	if c != tactical_map:
+		close_map()
 
 
 ## Esc: closes the newest popup; with none open it pauses and opens the
 ## settings (from there Esc closes them and the game goes on as before).
 ## (The library and the statistics close themselves on Esc.)
 func escape() -> void:
-	var top := top_popup()
-	if top:
-		(_popup_close[top] as Callable).call()
-	elif game.mode != Game.Mode.NONE:
+	if PopupStack.close_top():
+		return
+	if game.mode != Game.Mode.NONE:
 		game.cancel_mode()
 	elif not _overlay.visible:
 		open_settings()
@@ -2778,10 +2758,12 @@ func _ask(title: String, color: Color, text: String, yes_text: String, danger: b
 
 
 func _build_upgrade_dialogs() -> void:
-	upgrade_dialog = UpgradeDialog.new()
+	upgrade_dialog = UpgradeDialogScene.instantiate()
 	_root.add_child(upgrade_dialog)
-	upgrade_dialog.setup(self)
-	_root.resized.connect(func() -> void: upgrade_dialog.refit())
+	upgrade_dialog.bind(game)
+	upgrade_dialog.library_requested.connect(open_library)
+	upgrade_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
+	upgrade_dialog.upgraded.connect(_queue_refresh)
 	_confirm_panel = PanelContainer.new()
 	_root.add_child(_confirm_panel)
 	_confirm_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -3930,7 +3912,7 @@ func add_map_layer(c: Control) -> void:
 
 # --- refresh ---------------------------------------------------------------------------------
 
-## Refreshes the HUD once this frame is done (from outside: the upgrade dialog).
+## Refreshes the HUD once this frame is done (from outside: the research and market dialogs).
 func refresh_soon() -> void:
 	_queue_refresh()
 
@@ -3963,7 +3945,6 @@ func _process(delta: float) -> void:
 		_refresh_builder_warning(0.0 if get_tree().paused else 0.25 - _tick)
 		_refresh_food_warning()
 		_tick = 0.25
-		upgrade_dialog.refresh()  # (a unit back on its feet, a co-op client's news of an upgrade)
 		_refresh_wave()
 		_refresh_resources()
 		_refresh_hero()
@@ -4007,7 +3988,6 @@ func _refresh() -> void:
 func _refresh_dialogs() -> void:
 	research_dialog.refresh()
 	market_dialog.refresh()
-	upgrade_dialog.refresh()
 	if _confirm_panel.visible and _confirm_ready.is_valid():
 		_confirm_yes.disabled = not _confirm_ready.call()
 	var bundles: Array = Config.EMERGENCY_TRADE["bundles"]

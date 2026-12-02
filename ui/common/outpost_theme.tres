@@ -381,6 +381,46 @@ shadow_color = Color(0, 0, 0, 0.35)
 shadow_size = 4
 shadow_offset = Vector2(0, 2)
 
+[sub_resource type="StyleBoxLine" id="rule_line"]
+color = Color(0.35294118, 0.29019608, 0.18823529, 1)
+
+[sub_resource type="StyleBoxLine" id="card_rule_h"]
+color = Color(0.35294118, 0.29019608, 0.18823529, 1)
+grow_begin = -12.0
+grow_end = -12.0
+
+[sub_resource type="StyleBoxLine" id="card_rule_v"]
+color = Color(0.35294118, 0.29019608, 0.18823529, 1)
+grow_begin = -6.0
+grow_end = -6.0
+vertical = true
+
+[sub_resource type="StyleBoxFlat" id="training_bar_bg"]
+bg_color = Color(0.101960786, 0.14117648, 0.2, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.08235294, 0.06666667, 0.050980393, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="training_bar_fill"]
+bg_color = Color(0.2901961, 0.6039216, 0.9098039, 1)
+border_color = Color(0.2901961, 0.6039216, 0.9098039, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
 [resource]
 default_font_size = 18
 Button/colors/font_color = Color(0.9372549, 0.89019608, 0.78431373, 1)
@@ -398,6 +438,12 @@ Button/styles/normal = SubResource("button_normal")
 Button/styles/pressed = SubResource("button_pressed")
 CardPanel/base_type = &"PanelContainer"
 CardPanel/styles/panel = SubResource("card_panel")
+CardRuleH/base_type = &"HSeparator"
+CardRuleH/constants/separation = 21
+CardRuleH/styles/separator = SubResource("card_rule_h")
+CardRuleV/base_type = &"VSeparator"
+CardRuleV/constants/separation = 49
+CardRuleV/styles/separator = SubResource("card_rule_v")
 DangerButton/base_type = &"Button"
 DangerButton/styles/hover = SubResource("danger_hover")
 DangerButton/styles/normal = SubResource("danger_normal")
@@ -413,6 +459,9 @@ GoodButton/styles/pressed = SubResource("good_pressed")
 HeadingLabel/base_type = &"Label"
 HeadingLabel/colors/font_color = Color(0.78823529, 0.63529412, 0.29019608, 1)
 HeadingLabel/font_sizes/font_size = 22
+IconText/base_type = &"RichTextLabel"
+IconText/colors/default_color = Color(0.9372549, 0.89019608, 0.78431373, 1)
+IconText/font_sizes/normal_font_size = 16
 Label/colors/font_color = Color(0.9372549, 0.89019608, 0.78431373, 1)
 Label/colors/font_outline_color = Color(0.082352941, 0.066666667, 0.050980392, 1)
 Label/constants/outline_size = 4
@@ -427,6 +476,9 @@ PrimaryButton/base_type = &"Button"
 PrimaryButton/styles/hover = SubResource("primary_hover")
 PrimaryButton/styles/normal = SubResource("primary_normal")
 PrimaryButton/styles/pressed = SubResource("primary_pressed")
+Rule/base_type = &"HSeparator"
+Rule/constants/separation = 2
+Rule/styles/separator = SubResource("rule_line")
 SelectedButton/base_type = &"Button"
 SelectedButton/styles/normal = SubResource("selected_normal")
 SmallMutedLabel/base_type = &"Label"
@@ -438,6 +490,9 @@ SubheadingLabel/font_sizes/font_size = 18
 TitleLabel/base_type = &"Label"
 TitleLabel/colors/font_color = Color(0.78823529, 0.63529412, 0.29019608, 1)
 TitleLabel/font_sizes/font_size = 30
+TrainingBar/base_type = &"ProgressBar"
+TrainingBar/styles/background = SubResource("training_bar_bg")
+TrainingBar/styles/fill = SubResource("training_bar_fill")
 VScrollBar/styles/grabber = SubResource("scroll_grabber")
 VScrollBar/styles/grabber_highlight = SubResource("scroll_grabber")
 VScrollBar/styles/grabber_pressed = SubResource("scroll_grabber")

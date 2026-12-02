@@ -98,7 +98,7 @@ func setup(p_hud: Hud) -> void:
 	_status = _rich("", 15)
 	_status.name = "Status"
 	strip.add_child(_status)
-	v.add_child(UpgradeDialog._rule(false, 0.0, 2))
+	v.add_child(UiTheme.rule())
 	_body = HBoxContainer.new()
 	v.add_child(_body)
 	_grid = VBoxContainer.new()
@@ -719,7 +719,7 @@ func _build_details(spec: Dictionary) -> void:
 	_details.add_child(_d["desc"])
 	_d["price"] = null
 	if bool(spec["price"]):
-		_details.add_child(UpgradeDialog._rule(false, 0.0, 2))
+		_details.add_child(UiTheme.rule())
 		_details.add_child(_text("Asking price", 15, UiTheme.MUTED))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 4)
@@ -845,7 +845,7 @@ func _fit() -> void:
 # --- keys --------------------------------------------------------------------------------------
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not visible or not event.is_pressed() or hud.top_popup() != self:
+	if not visible or not event.is_pressed() or PopupStack.top() != self:
 		return
 	if event.is_action_pressed(&"ui_left", true):
 		_step(-1)

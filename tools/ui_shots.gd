@@ -56,7 +56,9 @@ extends Node
 ## (it prints how long picking and measuring take on this renderer).
 ## (`--only=upgrade`) a unit's upgrade dialog: locked branches, prices too dear, the shield
 ## bearer, downed, a single option, the archer's, summoner's and acolyte's branches, a sheet of
-## every unit card, portrait; (`--only=portraits`) a sheet of every cutscene portrait;
+## every unit card, portrait; (`--only=upgrade_dialog`, not in the full run) the same dialog in
+## landscape and portrait, driven by mouse and keys: hover and press on a buy button, a bought
+## level-up, Esc and the close button; (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
 ## 20:9 phone): the title, a hurt village being rebuilt, a big battle, the map
@@ -207,6 +209,8 @@ func _run() -> void:
 		await _tactical_map()
 	if only in ["", "upgrade"]:
 		await _upgrade()
+	if only == "upgrade_dialog":
+		await _upgrade_dialog()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -541,6 +545,114 @@ func _upgrade() -> void:
 	await _landscape()
 	g.queue_free()
 	await _frames(3)
+
+
+## The upgrade dialog in both orientations, through stable entry points only
+## (Hud.open_upgrade, buttons found by their words or tooltip, real mouse and key events).
+func _upgrade_dialog() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var v := g.player_village
+	for kind in ["apprentice", "archer", "summoner", "acolyte"]:
+		g.unlocks[kind] = true
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		var ap := v.army.recruit("apprentice")
+		ap.level = 1
+		ap.train_xp = ap.train_xp_needed() * 0.4
+		g.economy.add("gold", 1000)
+		g.hud.open_upgrade(ap)
+		await _frames(10)
+		await shot("ud_%s_locked" % o)
+		var buy := _button_in(g.hud.upgrade_dialog, func(b: Button) -> bool: return "{lvl}" in Hud.button_text(b) or "+1 " in Hud.button_text(b))
+		if buy:
+			var at := _win(buy.get_global_transform_with_canvas() * (buy.size / 2.0))
+			_mmove(at)
+			await _frames(6)
+			await shot("ud_%s_hover_buy" % o)
+			_mouse(at, true)
+			await _frames(4)
+			await shot("ud_%s_pressed_buy" % o)
+			_mouse(at, false)
+			await _frames(20)
+			await shot("ud_%s_bought" % o)
+			_mmove(Vector2(4, 4))
+		var help := _button_in(g.hud.upgrade_dialog, func(b: Button) -> bool: return b.tooltip_text.ends_with("in the library"))
+		if help:
+			_mmove(_win(help.get_global_transform_with_canvas() * (help.size / 2.0)))
+			await _frames(6)
+			await shot("ud_%s_hover_help" % o)
+			_mmove(Vector2(4, 4))
+		ap.level = Config.BRANCH_MIN_LEVEL - 1
+		ap.train_xp = 0.0
+		g.economy.spend({"gold": g.economy.amount("gold") - 110})
+		await _frames(30)
+		await shot("ud_%s_too_dear" % o)
+		g.economy.add("gold", 2000)
+		var sb := v.army.recruit("shield_bearer")
+		sb.level = 4
+		g.hud.open_upgrade(sb)
+		await _frames(10)
+		await shot("ud_%s_shield_bearer" % o)
+		v.army.down(sb)
+		await _frames(30)
+		await shot("ud_%s_downed" % o)
+		var cb := v.army.recruit("archer")
+		cb.level = Config.BRANCH_MIN_LEVEL - 1
+		v.army.upgrade(cb, "crossbowman")
+		cb.level = 4
+		g.hud.open_upgrade(cb)
+		await _frames(10)
+		await shot("ud_%s_single" % o)
+		for kind in ["archer", "summoner", "acolyte"]:
+			var u := v.army.recruit(kind)
+			u.level = Config.BRANCH_MIN_LEVEL
+			g.hud.open_upgrade(u)
+			await _frames(10)
+			await shot("ud_%s_branches_%s" % [o, kind])
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		await shot("ud_%s_esc_closed" % o)
+		g.hud.open_upgrade(cb)
+		await _frames(10)
+		var close := _button_in(g.hud.upgrade_dialog, func(b: Button) -> bool: return b.tooltip_text == "Close")
+		if close:
+			var cat := _win(close.get_global_transform_with_canvas() * (close.size / 2.0))
+			_mmove(cat)
+			await _frames(6)
+			await shot("ud_%s_hover_close" % o)
+			_mouse(cat, true)
+			await _frames(2)
+			_mouse(cat, false)
+			await _frames(6)
+			await shot("ud_%s_close_clicked" % o)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## The first visible button under `root` that `ok` accepts, or null.
+func _button_in(root: Node, ok: Callable) -> Button:
+	for c in root.get_children():
+		if c is Button and (c as Button).is_visible_in_tree() and ok.call(c):
+			return c
+		var b := _button_in(c, ok)
+		if b:
+			return b
+	return null
+
+
+func _mmove(pos: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = pos
+	e.global_position = pos
+	Input.parse_input_event(e)
 
 
 ## Every unit card big, on one sheet with its kind's name.

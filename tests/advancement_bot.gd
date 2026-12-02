@@ -254,7 +254,7 @@ func _test_dialog() -> void:
 	d.select("manual_targeting")
 	d.press_button()
 	await frames(1)
-	check(r.current == "" and game.hud.top_popup() != d, "a final choice asks first")
+	check(r.current == "" and PopupStack.top() != d, "a final choice asks first")
 	game.hud.close_confirm()
 	d.close()
 

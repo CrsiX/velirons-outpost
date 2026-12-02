@@ -99,7 +99,7 @@ state, the tile under the pointer).
   take as many columns as fit (`SHEET_CELL`). With a finger a tap acts once
   where it lands and a drag pans; the tool options offer "Paint by dragging"
   so a drag paints instead. The inspector's tile is the last one tapped.
-- Esc closes the newest popup, as in the game (`register_popup`); with none
+- Esc closes the newest popup, as in the game (the editor keeps its own list); with none
   open it asks to leave if there are unsaved changes.
 
 ### 4.2 Stage 1: inspect

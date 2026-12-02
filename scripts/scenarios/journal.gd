@@ -55,7 +55,7 @@ func setup(p_game: Game) -> void:
 	_gray.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Layout.bleed(_gray)
 	game.hud.add_layer(self, true)
-	game.hud.register_popup(self, close_page)
+	PopupStack.register(self, close_page)
 
 
 func open(title: String, text: String) -> void:

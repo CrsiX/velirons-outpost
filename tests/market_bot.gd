@@ -198,7 +198,7 @@ func _test_dialog() -> void:
 	d.select("own:" + many[1])
 	check(d.tiles.has("own:" + many[1]), "a selected item is always shown (the armoury's Sell...)")
 	(d.tiles["more"] as Button).pressed.emit()
-	check(hud._armoury_panel.visible and hud.top_popup() == hud._armoury_panel, "\"...\" opens the armoury over the dialog")
+	check(hud._armoury_panel.visible and PopupStack.top() == hud._armoury_panel, "\"...\" opens the armoury over the dialog")
 	hud._armoury_panel.visible = false
 	for x in many:
 		while v.armoury.take(x):

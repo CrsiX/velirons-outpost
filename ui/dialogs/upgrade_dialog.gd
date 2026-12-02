@@ -1,95 +1,71 @@
 class_name UpgradeDialog
-extends PanelContainer
+extends Dialog
 ## The upgrade dialog of a military unit (docs/ui-design.md §7, docs/military-design.md §7):
-## one card per upgrade option (MilitaryUnit.upgrade_options), the level-up first,
-## then the specialisations, and the ones not reached yet (locked_branches) greyed
-## out under a lock. Side by side in landscape, stacked in portrait; a scrollbar
-## only when they don't fit. After an upgrade it shows the unit as it is now and
-## stays open while something more can be bought at once.
+## one card (UpgradeCard) per upgrade option (MilitaryUnit.upgrade_options), the
+## level-up first, then the specialisations, and the ones not reached yet
+## (locked_branches) greyed out under a lock. Side by side in landscape, stacked
+## in portrait; a scrollbar only when they don't fit. After an upgrade it shows
+## the unit as it is now and stays open while something more can be bought at once.
 
-## Card sizes: a landscape card's width and picture; a portrait card's picture.
-const CARD_W := 200.0
-const PICTURE := 128.0
-const PICTURE_PORTRAIT := 96.0
-## A portrait card's width at most.
-const PORTRAIT_W := 520.0
-## Between the numbers on a portrait card's one line: a middle dot.
-const FACT_GAP := "  ·  "
-## The close button's side (a square beside the title).
-const CLOSE_SIDE := 40.0
-## Room kept free around the dialog on the screen.
-const SCREEN_MARGIN := 24.0
+## The player asked for the library on `tab` ("?" on a card).
+signal library_requested(tab: String)
+## A picked upgrade was refused: `error` says why.
+signal failed(error: String)
+## A picked upgrade went through (the rest of the HUD may want to show it).
+signal upgraded
+
+const CardScene := preload("res://ui/dialogs/upgrade_card.tscn")
 ## A co-op client waits this long (real seconds) for the host's answer before
 ## its buttons work again.
 const PENDING_TIME := 2.0
+## How often (game seconds) it looks at the unit while open.
+const TICK := 0.25
 
-var hud: Hud
+## A portrait card's width at most.
+@export var portrait_width := 520.0
+
+var game: Game
 ## The unit it is open for (null: closed).
 var unit: MilitaryUnit
-## One per card, in order: {"to": kind, "locked": bool, "cost": {}, "card", "buy",
-## "picture", "help": Button, "bar": ProgressBar or null}.
-var cards: Array[Dictionary] = []
-var title: Label
-var scroll: ScrollContainer
-var close_button: Button
+## One per upgrade option, in order.
+var cards: Array[UpgradeCard] = []
 
-var _list: BoxContainer
 var _shown := ""  # what the cards were built from (_state)
 var _pending := 0.0  # Time (s) until which a picked upgrade waits for its result
+var _tick := 0.0
+var _economy: Economy
+var _refresh_queued := false
+
+@onready var scroll: ScrollContainer = %Scroll
+## The cards' box: a row in landscape, a column in portrait.
+@onready var list: OrientationBox = %List
 
 
-func setup(p_hud: Hud) -> void:
-	hud = p_hud
-	name = "UpgradeDialog"
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	grow_horizontal = Control.GROW_DIRECTION_BOTH
-	grow_vertical = Control.GROW_DIRECTION_BOTH
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	add_child(v)
-	# The title, and in its row on the right a square X that closes it.
-	# (the title row and the rule under it, with as much room above the row as
-	# between it and the rule: the panel's top margin)
-	var top := VBoxContainer.new()
-	top.add_theme_constant_override("separation", 0)
-	v.add_child(top)
-	var head := HBoxContainer.new()
-	top.add_child(head)
-	title = _text_label("", 22, UiTheme.GOLD)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(title)
-	close_button = Button.new()
-	close_button.focus_mode = Control.FOCUS_NONE
-	close_button.custom_minimum_size = Vector2(CLOSE_SIDE, CLOSE_SIDE)
-	close_button.tooltip_text = "Close"
-	close_button.add_child(_full_rect_texture(Art.tex("icon_no"), CLOSE_SIDE * 0.22))
-	close_button.pressed.connect(close)
-	head.add_child(close_button)
-	top.add_child(_rule(false, 0.0, roundi(2.0 * get_theme_stylebox("panel").get_margin(SIDE_TOP))))
-	scroll = ScrollContainer.new()
-	scroll.follow_focus = false
-	v.add_child(scroll)
-	# (thick enough to grab with a finger)
+func _ready() -> void:
+	super()
+	# (thick enough to grab with a finger; the bars are the scroll container's own)
 	scroll.get_h_scroll_bar().custom_minimum_size.y = 16
 	scroll.get_v_scroll_bar().custom_minimum_size.x = 16
-	visible = false
-	Layout.changed.connect(func(_p: bool) -> void:
-		if visible:
-			_rebuild())
+	Layout.changed.connect(_on_layout_changed)
+
+
+func bind(p_game: Game) -> void:
+	game = p_game
 
 
 func open(u: MilitaryUnit) -> void:
 	unit = u
 	_pending = 0.0
+	_watch(u.village.economy)
 	visible = true
 	_rebuild()
 
 
 func close() -> void:
-	visible = false
 	unit = null
 	_shown = ""
+	_watch(null)
+	super()
 
 
 ## Follows the unit and the resources: rebuilt when the unit changed (a level,
@@ -98,7 +74,7 @@ func close() -> void:
 func refresh() -> void:
 	if not visible:
 		return
-	if not is_instance_valid(unit) or unit.village != hud.game.player_village or (unit.upgrade_options().is_empty() and unit.locked_branches().is_empty()):
+	if not is_instance_valid(unit) or unit.village != game.player_village or (unit.upgrade_options().is_empty() and unit.locked_branches().is_empty()):
 		close()
 		return
 	if _state() != _shown:
@@ -111,6 +87,15 @@ func refresh() -> void:
 	if _pending > 0.0 and _now() > _pending:
 		_pending = 0.0
 	_refresh_buttons()
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_tick -= delta
+	if _tick <= 0.0:
+		_tick = TICK
+		refresh()  # (a unit back on its feet, a co-op client's news of an upgrade)
 
 
 ## The facts on the card for option `opt` of a unit of `from_kind` at
@@ -206,24 +191,24 @@ func _rebuild() -> void:
 	_shown = _state()
 	var keep := Vector2(scroll.scroll_horizontal, scroll.scroll_vertical)
 	title.text = title_text(unit)
-	if _list:
-		scroll.remove_child(_list)
-		_list.queue_free()
+	for c in cards:
+		list.remove_child(c)
+		c.queue_free()
 	cards.clear()
 	var portrait := Layout.portrait
-	_list = VBoxContainer.new() if portrait else HBoxContainer.new()
-	_list.add_theme_constant_override("separation", 0)
-	scroll.add_child(_list)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if portrait else ScrollContainer.SCROLL_MODE_AUTO
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if portrait else ScrollContainer.SCROLL_MODE_DISABLED
 	var opts := unit.upgrade_options()
 	for b in unit.locked_branches():
 		opts.append({"to": b, "level": 0, "cost": {}, "locked": true})
-	var factor := MilitaryUnit.upkeep_factor(hud.game)
+	var factor := MilitaryUnit.upkeep_factor(game)
 	for i in opts.size():
-		if i > 0:
-			_list.add_child(_rule(not portrait, 6.0 if not portrait else 12.0, 21 if portrait else 49))
-		_list.add_child(_card(opts[i], factor, portrait))
+		var card: UpgradeCard = CardScene.instantiate()
+		list.add_child(card)
+		card.set_data(unit, opts[i], factor, i == 0, _card_width())
+		card.picked.connect(_pick)
+		card.help_requested.connect(library_requested.emit.bind("units"))
+		cards.append(card)
 	_refresh_buttons()
 	_fit()
 	_fit.call_deferred()  # (again once the wrapped texts are laid out)
@@ -231,220 +216,35 @@ func _rebuild() -> void:
 	scroll.set_deferred("scroll_vertical", int(keep.y))
 
 
-func _card(opt: Dictionary, factor: float, portrait: bool) -> Control:
-	var to: String = opt["to"]
-	var locked: bool = opt.get("locked", false)
-	var level_up := to == unit.kind
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5 if portrait else 8)
-	var name_label := _text_label(str(Config.MILITARY[to]["name"]), 19, UiTheme.GOLD)
-	v.add_child(name_label)
-	var picture := _picture(to, locked, PICTURE_PORTRAIT if portrait else PICTURE)
-	var lines := VBoxContainer.new()
-	lines.add_theme_constant_override("separation", 2)
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var f := facts(unit.kind, unit.level, opt, factor)
-	if portrait:
-		for t in _number_lines(f, minf(PORTRAIT_W, _room().x - 40.0) - PICTURE_PORTRAIT - 12.0):
-			lines.add_child(_rich_label(t, 16))
-		for t: String in f["desc"]:
-			lines.add_child(_rich_label(t, 16))
-	else:
-		for t in fact_lines(f):
-			lines.add_child(_rich_label(t, 16))
-	if portrait:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		row.add_child(picture)
-		row.add_child(lines)
-		v.add_child(row)
-		var gap := Control.new()  # (the room the cards share: buttons at the bottom)
-		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		v.add_child(gap)
-	else:
-		v.custom_minimum_size.x = CARD_W
-		picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(picture)
-		v.add_child(lines)
-		var gap := Control.new()
-		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		v.add_child(gap)
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 6)
-	v.add_child(buttons)
-	var buy := Button.new()
-	buy.focus_mode = Control.FOCUS_NONE
-	buy.custom_minimum_size = Vector2(0, 48)
-	buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buy.add_theme_font_size_override("font_size", 17)
-	if not level_up and not locked:
-		UiTheme.style_primary(buy)
-	hud.set_rich_text(buy, price_text(opt, level_up))
-	buttons.add_child(buy)
-	var help := Button.new()
-	help.text = "?"
-	help.focus_mode = Control.FOCUS_NONE
-	help.custom_minimum_size = Vector2(48, 48)
-	help.tooltip_text = "%s in the library" % Config.MILITARY[to]["name"]
-	help.pressed.connect(func() -> void: hud.open_library("units"))
-	buttons.add_child(help)
-	var bar: ProgressBar = null
-	if level_up and unit.train_xp > 0.0:
-		bar = ProgressBar.new()
-		bar.custom_minimum_size = Vector2(0, 6)
-		bar.show_percentage = false
-		bar.max_value = 1.0
-		bar.step = 0.0
-		bar.value = unit.trained_share()
-		bar.tooltip_text = "%d%% trained" % floori(100.0 * unit.trained_share())
-		bar.add_theme_stylebox_override("background", UiTheme.box(Color("1a2433"), UiTheme.INK, 1, 3, 0))
-		bar.add_theme_stylebox_override("fill", UiTheme.box(Color("4a9ae8"), Color("4a9ae8"), 0, 3, 0))
-		v.add_child(bar)
-	elif not portrait:
-		var slot := Control.new()  # (the bar's room: the buttons stay in line)
-		slot.custom_minimum_size.y = 6
-		v.add_child(slot)
-	var pick := func() -> void: _pick(to if not level_up else "")
-	buy.pressed.connect(pick)
-	(picture as Button).pressed.connect(pick)
-	if locked or not unit.is_available():
-		for c: CanvasItem in [name_label, picture, lines]:
-			c.modulate = Color(0.55, 0.55, 0.55)
-	cards.append({"to": to, "locked": locked, "cost": opt["cost"], "card": v, "buy": buy, "picture": picture, "help": help, "bar": bar})
-	return v
+## A portrait card's width.
+func _card_width() -> float:
+	return minf(portrait_width, room().x - 40.0)
 
 
-## A portrait card's numbers: on one line if they fit in `width`, else the
-## food on a line of its own.
-func _number_lines(f: Dictionary, width: float) -> Array[String]:
-	var stats := FACT_GAP.join(f["stats"])
-	var out: Array[String] = []
-	if f["food"] == "":
-		out.append(stats)
-	elif _text_width(stats + FACT_GAP + f["food"], 16) <= width:
-		out.append(stats + FACT_GAP + f["food"])
-	else:
-		out.append_array([stats, f["food"]])
-	return out
-
-
-## How wide `text` (icon tokens drawn as icons) is at font size `size`.
-func _text_width(text: String, size: int) -> float:
-	var font := get_theme_font("normal_font", "RichTextLabel")
-	var px := int(size * 1.15)
-	var w := 0.0
-	var words := text
-	for tok: String in Hud.ICON_ART:
-		var n := words.count(tok)
-		w += n * (int(px * float(Hud.ICON_SCALE.get(tok, 1.0))) + 2)
-		words = words.replace(tok, "")
-	return w + font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-
-
-## A thin rule between the cards, or under the title: `vertical` or across,
-## shortened by `inset` at both ends, with `room` around it.
-static func _rule(vertical: bool, inset: float, room: int) -> Separator:
-	var r: Separator
-	if vertical:
-		r = VSeparator.new()
-	else:
-		r = HSeparator.new()
-	var line := StyleBoxLine.new()
-	line.color = Color("5a4a30")
-	line.thickness = 1
-	line.vertical = vertical
-	line.grow_begin = -inset
-	line.grow_end = -inset
-	r.add_theme_stylebox_override("separator", line)
-	r.add_theme_constant_override("separation", room)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return r
-
-
-## The unit's square picture (unit_card_<kind>) on a flat button; a lock over it
-## while the specialisation isn't reached yet.
-func _picture(kind: String, locked: bool, side: float) -> Button:
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.flat = true
-	b.custom_minimum_size = Vector2(side, side)
-	b.tooltip_text = Config.MILITARY[kind]["name"]
-	b.add_child(_full_rect_texture(Art.tex("unit_card_" + kind), 0.0))
-	if locked:
-		b.add_child(_full_rect_texture(Art.tex("icon_lock"), side * 0.2))
-	return b
-
-
-func _full_rect_texture(tex: Texture2D, inset: float) -> TextureRect:
-	var r := TextureRect.new()
-	r.texture = tex
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	r.offset_left = inset
-	r.offset_top = inset
-	r.offset_right = -inset
-	r.offset_bottom = -inset
-	return r
-
-
-func _text_label(text: String, size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-## A line of a card: icons drawn for their tokens. Never wraps: the cards are
-## made wide enough for their facts.
-func _rich_label(text: String, size: int) -> RichTextLabel:
-	var rt := RichTextLabel.new()
-	rt.bbcode_enabled = true
-	rt.fit_content = true
-	rt.scroll_active = false
-	rt.autowrap_mode = TextServer.AUTOWRAP_OFF
-	rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rt.add_theme_font_size_override("normal_font_size", size)
-	rt.add_theme_color_override("default_color", UiTheme.TEXT)
-	rt.text = Hud.icon_bbcode(text, size)
-	rt.set_meta("plain", Config.plain_text(text))
-	return rt
-
-
-## Sized and centred again (the screen changed).
-func refit() -> void:
-	_fit()
+func _on_layout_changed(_portrait: bool) -> void:
+	if visible:
+		_rebuild()
 
 
 ## The dialog at its content's size, with a scrollbar where that is more than
 ## the screen has room for; centred.
 func _fit() -> void:
-	if not visible or _list == null:
+	if not visible or cards.is_empty():
 		return
-	var room := _room()
-	if Layout.portrait:
-		_list.custom_minimum_size.x = minf(PORTRAIT_W, room.x - 40.0)
+	var space := room()
+	list.custom_minimum_size.x = _card_width() if Layout.portrait else 0.0
 	_same_size()
-	var content := _list.get_combined_minimum_size()
+	var content := list.get_combined_minimum_size()
 	scroll.custom_minimum_size = content
-	var over := get_combined_minimum_size() - room
+	var over := get_combined_minimum_size() - space
 	if Layout.portrait:
 		if over.y > 0.0:
 			scroll.custom_minimum_size.y = maxf(content.y - over.y, 120.0)
 			scroll.custom_minimum_size.x = content.x + scroll.get_v_scroll_bar().custom_minimum_size.x + 4.0
 	elif over.x > 0.0:
-		scroll.custom_minimum_size.x = maxf(content.x - over.x, CARD_W)
+		scroll.custom_minimum_size.x = maxf(content.x - over.x, cards[0].card_width)
 		scroll.custom_minimum_size.y = content.y + scroll.get_h_scroll_bar().custom_minimum_size.y + 4.0
-	reset_size()
-	position = ((hud.ui_size() - size) / 2.0).max(Vector2(8, 8)).floor()
-
-
-## The screen's room for the dialog.
-func _room() -> Vector2:
-	return hud.ui_size() - Vector2(SCREEN_MARGIN, SCREEN_MARGIN) * 2.0
+	super()
 
 
 ## Every card as big as the biggest one: the longest name or facts set the
@@ -452,11 +252,10 @@ func _room() -> Vector2:
 func _same_size() -> void:
 	var biggest := Vector2.ZERO
 	for c in cards:
-		var card: Control = c["card"]
-		card.custom_minimum_size = Vector2(0.0 if Layout.portrait else CARD_W, 0.0)
-		biggest = biggest.max(card.get_combined_minimum_size())
+		c.content.custom_minimum_size = Vector2(0.0 if Layout.portrait else c.card_width, 0.0)
+		biggest = biggest.max(c.content.get_combined_minimum_size())
 	for c in cards:
-		(c["card"] as Control).custom_minimum_size = biggest
+		c.content.custom_minimum_size = biggest
 
 
 # --- state ---------------------------------------------------------------------------------
@@ -469,27 +268,37 @@ func _state() -> String:
 	return "|".join([unit.kind, str(unit.level), str(unit.state), str(snappedf(unit.trained_share(), 0.01)), str(unit.locked_branches()), str(kinds), str(Layout.portrait)])
 
 
+## Follows the resources of `economy` (null: none) while open.
+func _watch(economy: Economy) -> void:
+	if _economy and _economy.changed.is_connected(_on_economy_changed):
+		_economy.changed.disconnect(_on_economy_changed)
+	_economy = economy
+	if _economy:
+		_economy.changed.connect(_on_economy_changed)
+
+
+func _on_economy_changed() -> void:
+	if not _refresh_queued:
+		_refresh_queued = true
+		_refresh_once.call_deferred()
+
+
+func _refresh_once() -> void:
+	_refresh_queued = false
+	refresh()
+
+
 func _refresh_buttons() -> void:
 	var ok_unit := unit.is_available() and _pending <= 0.0
 	for c in cards:
-		var buy: Button = c["buy"]
-		var afford: bool = hud.game.economy.can_afford(c["cost"])
-		var on: bool = ok_unit and not c["locked"] and afford
-		buy.disabled = not on
-		(c["picture"] as Button).disabled = not on
-		var rt := buy.get_node_or_null("Rich") as RichTextLabel
-		var red: bool = not c["locked"] and not afford
-		if rt:
-			rt.add_theme_color_override("default_color", UiTheme.BAD if red else UiTheme.TEXT)
-		else:
-			buy.add_theme_color_override("font_disabled_color", UiTheme.BAD if red else Color("7a6f60"))
+		c.set_state(ok_unit, game.economy.can_afford(c.cost))
 
 
 func _anything_buyable() -> bool:
 	if not unit.is_available():
 		return false
 	for c in cards:
-		if not c["locked"] and hud.game.economy.can_afford(c["cost"]):
+		if not c.locked and game.economy.can_afford(c.cost):
 			return true
 	return false
 
@@ -497,14 +306,14 @@ func _anything_buyable() -> bool:
 func _pick(to: String) -> void:
 	if not is_instance_valid(unit) or _pending > 0.0:
 		return
-	var r := hud.game.command("upgrade_unit", {"unit": unit.nid, "to": to})
+	var r := game.command("upgrade_unit", {"unit": unit.nid, "to": to})
 	if not r["ok"]:
-		hud.toast(r["error"], UiTheme.BAD)
+		failed.emit(r["error"])
 		return
 	_pending = _now() + PENDING_TIME
 	_refresh_buttons()
 	refresh()  # (the host has upgraded it already; a co-op client waits for the news)
-	hud.refresh_soon()
+	upgraded.emit()
 
 
 static func _now() -> float:

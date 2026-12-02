@@ -119,7 +119,7 @@ func setup(p_hud: Hud) -> void:
 	_tab_name = _text("", 18, UiTheme.GOLD)
 	_tab_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_tab_name)
-	v.add_child(UpgradeDialog._rule(false, 0.0, 2))
+	v.add_child(UiTheme.rule())
 	_body = HBoxContainer.new()
 	v.add_child(_body)
 	_tree_scroll = ScrollContainer.new()
@@ -766,7 +766,7 @@ func press_button() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not visible or not event.is_pressed() or hud.top_popup() != self:
+	if not visible or not event.is_pressed() or PopupStack.top() != self:
 		return
 	if event.is_action_pressed(&"ui_left", true):
 		_step(Vector2.LEFT)

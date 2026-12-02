@@ -1,0 +1,146 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/dialogs/upgrade_card.gd" id="1_script"]
+[ext_resource type="Script" path="res://ui/common/orientation_box.gd" id="2_obox"]
+[ext_resource type="Texture2D" path="res://art/unit_card_archer.svg" id="3_art"]
+[ext_resource type="Texture2D" path="res://art/icon_lock.svg" id="4_lock"]
+[ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="5_rich"]
+
+[node name="UpgradeCard" type="BoxContainer"]
+theme_override_constants/separation = 0
+script = ExtResource("1_script")
+portrait_separation = 0
+landscape_separation = 0
+
+[node name="VRule" type="VSeparator" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"CardRuleV"
+
+[node name="HRule" type="HSeparator" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"CardRuleH"
+
+[node name="Content" type="BoxContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+vertical = true
+script = ExtResource("2_obox")
+vertical_in_landscape = true
+portrait_separation = 5
+landscape_separation = 8
+
+[node name="NameLabel" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SubheadingLabel"
+theme_override_font_sizes/font_size = 19
+text = "Archer"
+
+[node name="Figure" type="BoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+vertical = true
+script = ExtResource("2_obox")
+vertical_in_portrait = false
+vertical_in_landscape = true
+portrait_separation = 12
+landscape_separation = 8
+
+[node name="Picture" type="Button" parent="Content/Figure"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(128, 128)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+tooltip_text = "Archer"
+flat = true
+
+[node name="Art" type="TextureRect" parent="Content/Figure/Picture"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_art")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lock" type="TextureRect" parent="Content/Figure/Picture"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.2
+anchor_top = 0.2
+anchor_right = 0.8
+anchor_bottom = 0.8
+mouse_filter = 2
+texture = ExtResource("4_lock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lines" type="RichTextLabel" parent="Content/Figure"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"IconText"
+theme_override_constants/line_separation = 2
+bbcode_enabled = true
+text = "12 /hit
+44 HP"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="Gap" type="Control" parent="Content"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Buy" parent="Content/Buttons" instance=ExtResource("5_rich")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "-100 gold"
+
+[node name="Help" type="Button" parent="Content/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+focus_mode = 0
+text = "?"
+
+[node name="Bar" type="ProgressBar" parent="Content"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+theme_type_variation = &"TrainingBar"
+max_value = 1.0
+step = 0.0
+show_percentage = false
+
+[node name="BarSlot" type="Control" parent="Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+mouse_filter = 2
