@@ -226,14 +226,17 @@ func _hit(enemy: Enemy, n: Node, spec: Dictionary) -> void:
 		enemy.blow(n, enemy.stat("damage"))
 
 
-## Can it hit `n` (alive, standing, not sheltered)?
-func _can_hit(n: Node) -> bool:
+## Can it hit `n` (alive, standing, not sheltered)? `n` is a Variant: `_foe`
+## may hold a freed node, and a freed node passed to a `Node` argument is a
+## script error before the check here runs.
+func _can_hit(n: Variant) -> bool:
 	if not is_instance_valid(n):
 		return false
 	if n is Building:
 		var b := n as Building
 		return b.can_be_hurt() and not (b is Hut)
-	return not n.dead and not _sheltered(n)
+	var node := n as Node
+	return not node.get("dead") and not _sheltered(node)
 
 
 static func _flies(n: Node) -> bool:
