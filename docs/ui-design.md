@@ -180,7 +180,9 @@ under it.
 ## 3. The top bar
 
 - **Contents.** The left group holds the resources and the hero; the right group the wave controls
-  and the buttons for map, library, statistics and settings. See `Hud` for the exact list.
+  and the buttons for map, library, statistics and settings. It is `ui/hud/top_bar.tscn`
+  (`TopBar`, `Hud.top_bar`): it refreshes itself, sends Call now and the speed button's changes to
+  the game as commands, and signals the Hud to open the panels its buttons stand for.
   - Food shows its rate next to the amount and turns red while the village starves: the rate is the
     number the player manages, the colour says it is too late.
   - The food and material counters are buttons that open emergency trading for their good, since
@@ -190,10 +192,11 @@ under it.
     watched without opening her panel.
   - The wave text and call button say what the wave is doing ("Fighting...", "Not yet" while the
     tutorial holds the wave).
-- **Landscape:** one row. If it doesn't fit the width, `_fit_topbar` gives up the least useful
+- **Landscape:** one row. If it doesn't fit the width, `TopBar.fit` gives up the least useful
   things first: spacing, then the wave text (the call button and enemy count still say enough),
   then the food rate. It refits whenever its content grows, not only on a resize.
-- **Portrait:** two rows: the wave controls on top, the resources and hero below.
+- **Portrait:** two rows: the wave controls on top, the resources and hero below. The top bar
+  arranges itself on `Layout.changed`; the Hud lays the rest out below its `height()`.
 - **The top-left panels** (hero panel, villager list, emergency trading) share a corner. Opening one
   closes the others, so they never stack over each other.
 
@@ -464,7 +467,8 @@ under it.
   scene tree (`get_tree().paused`) and leaves `time_scale` as it was, so un-pausing returns to the
   speed before.
 - **Space** pauses and remembers the speed; pressed again it goes back to it, or to 1x if the game
-  was paused with the button. Number keys set the speeds directly. Both are ignored while the
+  was paused with the button. The memory is the game's (`Game.toggle_pause`, `resume_index`), not
+  the HUD's: it belongs with the speed it remembers. Number keys set the speeds directly. Both are ignored while the
   settings, library, statistics or game-over screen are open.
 - **Co-op:** only the host sets the speed or pauses (`Game.is_host_player()`). A client's speed
   button shows the host's speed and is disabled.

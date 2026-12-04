@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## All screen UI, built in code: resource bar, wave controls, the dock
+## All screen UI: the top bar (TopBar), the dock
 ## (Build / Village / Army), info panel, trade dialog, toasts and overlays.
 ## Big touch targets throughout; works the same with mouse or fingers.
 ##
@@ -15,9 +15,6 @@ extends CanvasLayer
 const SIDEBAR_W := 320.0
 ## The info panel's scroll bar width (it scrolls when taller than the screen).
 const INFO_BAR_W := 8.0
-## Game speed button cycles through these; 0 = paused.
-const SPEED_ICONS: Array[String] = ["icon_play", "icon_fast", "icon_fastest", "icon_pause"]
-const TOPBAR_H := 64.0
 const DRAG_THRESHOLD := 12.0
 ## The open portrait sheet takes at most this share of the screen's height
 ## (but always shows SHEET_MIN_CONTENT px of entries); the rest scrolls.
@@ -30,29 +27,18 @@ const SHEET_FLICK := 600.0
 var game: Game
 
 var _root: Control
-var _topbar: PanelContainer
-var _gold_label: Label
-var _food_button: Button
-## "(+12/min)" next to the food, smaller and grey.
-var _food_rate_label: Label
-var _materials_button: Button
-var _pop_button: Button
+## The resources, the hero button, the wave and its controls, the speed and the icons.
+var top_bar: TopBar
+const TopBarScene := preload("res://ui/hud/top_bar.tscn")
 ## The villager list (the people button in the top bar, V).
 var people_panel: PeoplePanel
 const PeoplePanelScene := preload("res://ui/hud/people_panel.tscn")
-var _wave_label: Label
-var _enemies_label: Label
-var _call_button: Button
-var _settings_button: Button
-var _book_button: Button
 ## The tactical map (M, the map icon; docs/ui-design.md §12): the game runs on.
 var tactical_map: TacticalMap
-var _map_button: Button
 ## The library (book icon); single player is paused while it's open (it pauses itself).
 var library: Library
 ## The statistics (bar-chart icon, T); paused like the library.
 var stats_screen: StatsScreen
-var _stats_button: Button
 ## A military unit's upgrade dialog (open_upgrade).
 var upgrade_dialog: UpgradeDialog
 const UpgradeDialogScene := preload("res://ui/dialogs/upgrade_dialog.tscn")
@@ -100,18 +86,10 @@ var _log_box: VBoxContainer
 var _log_room := EventLog.MAX_SHOWN
 var _log_dirty := true
 var _dock_hint: Label
-## The top bar's hero button (her XP and health); a tap opens her panel.
-var hero_button: HeroButton
-const HeroButtonScene := preload("res://ui/hud/hero_button.tscn")
 const YES_NO_ICON := 26  # px: the check and cross icons on the placing buttons
 ## The hero's panel, top left (the hero button, X).
 var hero_panel: HeroPanel
 const HeroPanelScene := preload("res://ui/hud/hero_panel.tscn")
-var _speed_button: Button
-var _speed_index := 0
-## Speed to go back to when Space ends a pause Space started (-1: the pause
-## was set with the speed button, so Space goes to 1x).
-var _resume_index := -1
 ## "No builder" banner: shown once the build queue has waited Config.NO_BUILDER_DELAY
 ## game seconds with nobody to work on it (no builder, and the hero alive but not building).
 var _builder_warning: Label
@@ -148,12 +126,8 @@ var _scrolled := false
 const NO_POS := Vector2(-1e9, -1e9)
 
 var _portrait := false
-var _top_h := TOPBAR_H
-var _topbar_box: BoxContainer
-var _top_left: HBoxContainer
-var _top_right: HBoxContainer
-var _spacer_land: Control
-var _spacer_port: Control
+## The top bar's height (_relayout).
+var _top_h := 0.0
 var _relayout_queued := false
 var _tab_buttons: Dictionary = {}
 var _tab_pages: Dictionary = {}
@@ -215,7 +189,7 @@ func setup(p_game: Game) -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	Layout.inset(_root)  # (clear of a phone's camera cutout; the map still fills the screen)
-	_build_topbar()
+	_build_top_bar()
 	await game.build_step()  # (the title backdrop makes it over several frames)
 	_build_hero_panel()
 	await game.build_step()
@@ -227,6 +201,9 @@ func setup(p_game: Game) -> void:
 	_build_keys_panel()
 	await game.build_step()
 	_build_toasts()
+	game.speed_changed.connect(func(i: int) -> void:
+		if Game.SPEEDS[i] == 0.0:
+			toast("Paused", UiTheme.GOLD))
 	_build_builder_warning()
 	_build_food_warning()
 	_stand_warning = _label("", 18, UiTheme.BAD)
@@ -275,7 +252,6 @@ func setup(p_game: Game) -> void:
 	end_screen.visibility_changed.connect(func() -> void:
 		if end_screen.visible:
 			close_map())
-	_refresh_stats_button()
 	_register_popups()
 
 	for sig in [game.waves.changed, game.corpses.changed]:
@@ -283,7 +259,6 @@ func setup(p_game: Game) -> void:
 	bind_village(game.player_village)
 	_select_tab("build")
 	get_viewport().size_changed.connect(_queue_relayout)
-	_root.resized.connect(_fit_topbar)  # (the safe area may settle after a relayout)
 	Layout.changed.connect(func(_p: bool) -> void: _queue_relayout())
 	Layout.safe_area_changed.connect(_queue_relayout)
 	_relayout()
@@ -462,165 +437,22 @@ func _rich_line(text: String, size: int) -> Control:
 	return rt
 
 
-func _chip(icon_name: String, tooltip: String) -> Array:
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	box.tooltip_text = tooltip
-	box.mouse_filter = Control.MOUSE_FILTER_PASS
-	box.add_child(_icon(Art.tex(icon_name), 34))
-	var l := _label("0", 20)
-	box.add_child(l)
-	return [box, l]
-
-
 # --- top bar ------------------------------------------------------------------------
 
-func _build_topbar() -> void:
-	_topbar = PanelContainer.new()
-	_root.add_child(_topbar)
-	_topbar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	# Its buttons' texts change (the wave countdown, Call now's bonus): squeeze
-	# it again as soon as it would run off the screen.
-	_topbar.minimum_size_changed.connect(func() -> void:
-		if _topbar.get_combined_minimum_size().x > _root.size.x + 0.5:
-			_fit_topbar())
-	_topbar.custom_minimum_size.y = TOPBAR_H
-	# Resources and the hero on the left, wave controls on the right: side by
-	# side in landscape; stacked in portrait, the wave controls (wave, speed,
-	# library, settings) on top.
-	_topbar_box = BoxContainer.new()
-	_topbar_box.add_theme_constant_override("separation", 6)
-	_topbar.add_child(_topbar_box)
-	_top_left = HBoxContainer.new()
-	_topbar_box.add_child(_top_left)
-	_top_right = HBoxContainer.new()
-	_top_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_topbar_box.add_child(_top_right)
-	var row := _top_left
-
-	var gold := _chip("icon_gold", "Gold coins: buy and upgrade military units")
-	_gold_label = gold[1]
-	_gold_label.custom_minimum_size.x = 44
-	row.add_child(gold[0])
-	var food := HBoxContainer.new()
-	food.add_theme_constant_override("separation", 2)
-	_food_button = _button("0", Vector2(0, 44))
-	_food_button.icon = Art.tex("icon_food")
-	_food_button.expand_icon = false
-	_food_button.add_theme_constant_override("icon_max_width", 32)
-	_food_button.add_theme_font_size_override("font_size", 20)
-	_food_button.tooltip_text = "Food: recruits and feeds civilians. Farms produce it. Tap to buy more with gold"
-	_food_button.pressed.connect(func() -> void: toggle_trade("food"))
-	food.add_child(_food_button)
-	_food_rate_label = _label("", 15, UiTheme.MUTED)
-	_food_rate_label.custom_minimum_size.x = 66
-	food.add_child(_food_rate_label)
-	row.add_child(food)
-
-	_materials_button = _button("0", Vector2(0, 44))
-	_materials_button.icon = Art.tex("icon_materials")
-	_materials_button.expand_icon = false
-	_materials_button.add_theme_constant_override("icon_max_width", 32)
-	_materials_button.add_theme_font_size_override("font_size", 20)
-	_materials_button.tooltip_text = "Building material: tap to buy more with gold"
-	_materials_button.pressed.connect(func() -> void: toggle_trade("materials"))
-	row.add_child(_materials_button)
-
-	_pop_button = _button("0 / 0", Vector2(0, 44))
-	_pop_button.icon = Art.tex("icon_population")
-	_pop_button.expand_icon = false
-	_pop_button.add_theme_constant_override("icon_max_width", 32)
-	_pop_button.add_theme_font_size_override("font_size", 20)
-	_pop_button.tooltip_text = "Civilians / huts: tap for the list of villagers"
-	_pop_button.pressed.connect(func() -> void: toggle_people(not people_panel.visible))
-	row.add_child(_pop_button)
-
-	hero_button = HeroButtonScene.instantiate()
-	hero_button.pressed.connect(func() -> void: toggle_hero_panel(not hero_panel.visible))
-	row.add_child(hero_button)
-
-	row = _top_right
-	_spacer_land = _spacer()
-	row.add_child(_spacer_land)
-	var enemies := _chip("icon_enemies", "Enemies on the map and still to come this wave")
-	_enemies_label = enemies[1]
-	_enemies_label.custom_minimum_size.x = 34
-	row.add_child(enemies[0])
-	_wave_label = _label("", 18)
-	row.add_child(_wave_label)
-	_spacer_port = _spacer()
-	row.add_child(_spacer_port)
-	_call_button = _button("Call wave", Vector2(150, 44))
-	UiTheme.style_primary(_call_button)
-	_call_button.pressed.connect(func() -> void: _do("call_wave"))
-	row.add_child(_call_button)
-
-	_speed_button = _icon_button("icon_play", "")
-	_speed_button.pressed.connect(func() -> void: set_speed_index((_speed_index + 1) % Game.SPEEDS.size()))
-	game.speed_changed.connect(_on_speed_changed)
-	row.add_child(_speed_button)
+func _build_top_bar() -> void:
+	top_bar = TopBarScene.instantiate()
+	_root.add_child(top_bar)
+	top_bar.bind(game)
+	top_bar.trade_requested.connect(toggle_trade)
+	top_bar.people_requested.connect(func() -> void: toggle_people(not people_panel.visible))
+	top_bar.hero_requested.connect(func() -> void: toggle_hero_panel(not hero_panel.visible))
+	top_bar.map_requested.connect(func() -> void: toggle_map(not tactical_map.visible))
+	top_bar.library_requested.connect(open_library)
+	top_bar.stats_requested.connect(open_stats)
+	top_bar.settings_requested.connect(open_settings)
+	top_bar.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
 	if game.is_host_player():
 		set_speed_index(0)
-	else:
-		_on_speed_changed(game.speed_index)  # (co-op client: shows the host's speed)
-	_map_button = _icon_button("icon_map", "Map: the whole map at a glance (M)")
-	_map_button.pressed.connect(func() -> void: toggle_map(not tactical_map.visible))
-	row.add_child(_map_button)
-	_book_button = _icon_button("icon_book", "Library: enemies, units, buildings, villagers, hero, places")
-	_book_button.pressed.connect(open_library)
-	row.add_child(_book_button)
-	_stats_button = _icon_button("icon_stats", "Statistics (T)")
-	_stats_button.pressed.connect(open_stats)
-	row.add_child(_stats_button)
-	_settings_button = _icon_button("icon_settings", "Settings (pauses the game)")
-	_settings_button.pressed.connect(open_settings)
-	row.add_child(_settings_button)
-
-
-func _spacer() -> Control:
-	var c := Control.new()
-	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return c
-
-
-## Keeps the top bar inside the screen on narrow windows by dropping spacing,
-## then the (redundant) wave text, then the food rate, then tighter still,
-## rather than running off the edge.
-func _fit_topbar() -> void:
-	var width := _root.size.x
-	for r in [_top_left, _top_right]:
-		r.add_theme_constant_override("separation", 16)
-	_wave_label.visible = true
-	_food_rate_label.visible = true
-	if _topbar.get_combined_minimum_size().x > width:
-		for r in [_top_left, _top_right]:
-			r.add_theme_constant_override("separation", 6)
-	if _topbar.get_combined_minimum_size().x > width:
-		_wave_label.visible = false
-	if _topbar.get_combined_minimum_size().x > width:
-		_food_rate_label.visible = false
-	if _topbar.get_combined_minimum_size().x > width:
-		for r in [_top_left, _top_right]:
-			r.add_theme_constant_override("separation", 2)
-
-
-## Back to the screen's width, its rows sorted again (`_process`): grown past
-## its anchors while its minimum size was wider for a moment, it doesn't
-## shrink back by itself, nor do its rows.
-func _shrink_topbar() -> void:
-	_topbar.size = Vector2(_root.size.x, _topbar.get_combined_minimum_size().y)
-	_topbar.queue_sort()
-	_topbar_box.queue_sort()
-
-
-func _icon_button(icon_name: String, tooltip: String) -> Button:
-	var b := _button("", Vector2(48, 44))
-	b.icon = Art.tex(icon_name)
-	b.expand_icon = true
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.tooltip_text = tooltip
-	return b
 
 
 ## 1x, 2x, 4x or paused (0x), shown by the single speed button.
@@ -630,39 +462,14 @@ func set_speed_index(i: int) -> void:
 		toast(r["error"], UiTheme.BAD)
 
 
-## The button follows the game speed, whoever set it.
-func _on_speed_changed(i: int) -> void:
-	_speed_index = i
-	if Game.SPEEDS[i] != 0.0:
-		_resume_index = -1
-	_speed_button.disabled = not game.is_host_player()
-	var speed := Game.SPEEDS[i]
-	_speed_button.icon = Art.tex(SPEED_ICONS[i])
-	var next := Game.SPEEDS[(i + 1) % Game.SPEEDS.size()]
-	_speed_button.tooltip_text = "Speed: %s  (click for %s)" % [_speed_name(speed), _speed_name(next)]
-	if game.events:
-		game.events.debug("game speed: %s" % _speed_name(speed))
-	if speed == 0.0:
-		toast("Paused", UiTheme.GOLD)
-
-
-## Space: pause, remembering the speed; Space again: back to that speed (or
-## to 1x if it was paused with the speed button).
+## Space: pause, and Space again back to the speed before (Game.toggle_pause);
+## not while a screen that pauses by itself is open.
 func toggle_pause() -> void:
 	if settings.visible or library.visible or stats_screen.visible:
 		return
-	var pause := Game.SPEEDS.find(0.0)
-	if _speed_index != pause:
-		var was := _speed_index
-		set_speed_index(pause)
-		if _speed_index == pause:
-			_resume_index = was
-	else:
-		set_speed_index(_resume_index if _resume_index >= 0 else Game.SPEEDS.find(1.0))
-
-
-func _speed_name(speed: float) -> String:
-	return "paused" if speed == 0.0 else "%dx" % int(speed)
+	var r := game.toggle_pause()
+	if not r["ok"]:
+		toast(r["error"], UiTheme.BAD)
 
 
 func toggle_fullscreen() -> void:
@@ -771,8 +578,7 @@ func cycle_log_level() -> void:
 
 ## .: calls the next wave now, like the Call now button (only while it is on).
 func hotkey_call_wave() -> void:
-	if not _call_button.disabled:
-		_do("call_wave")
+	top_bar.call_wave()
 
 
 ## Z: the view moves to the village centre.
@@ -1034,7 +840,7 @@ func bind_village(v: Village) -> void:
 		sig.connect(_queue_refresh)
 	v.hero.changed.connect(_refresh_armoury_if_open)
 	v.armoury.changed.connect(_refresh_armoury_if_open)
-	hero_button.bind_village(v)
+	top_bar.bind_village(v)
 	hero_panel.bind_village(v)
 	people_panel.bind_village(v)
 	v.events.changed.connect(_on_log_changed)
@@ -1336,12 +1142,7 @@ func _relayout() -> void:
 	_portrait = Layout.portrait
 	var vp := _root.size
 
-	_topbar_box.vertical = _portrait
-	_topbar_box.move_child(_top_right, 0 if _portrait else 1)
-	_spacer_land.visible = not _portrait
-	_spacer_port.visible = _portrait
-	_fit_topbar()
-	_top_h = maxf(TOPBAR_H, _topbar.get_combined_minimum_size().y)
+	_top_h = top_bar.height()
 	if tactical_map:
 		tactical_map.set_top(_top_h)
 
@@ -1743,7 +1544,7 @@ func _on_build_pressed(kind: String) -> void:
 
 
 func is_over_ui(screen_pos: Vector2) -> bool:
-	for c: Control in [_topbar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, end_screen, hero_panel, settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
+	for c: Control in [top_bar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, end_screen, hero_panel, settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
 			return true
 	return false
@@ -2715,25 +2516,12 @@ func open_library(tab := "") -> void:
 	library.open(tab, game.player_village.banner_tint())
 
 
-## The statistics can be opened (from Config.STATS["from_wave"], and after the game).
-func stats_available() -> bool:
-	return game.waves.wave >= int(Config.STATS["from_wave"]) or game.game_over or end_screen.visible
-
-
-func _refresh_stats_button() -> void:
-	if _stats_button == null:
-		return
-	var on := stats_available()
-	_stats_button.modulate.a = 1.0 if on else 0.45
-	_stats_button.tooltip_text = "Statistics (T)" if on else "Available in wave %d" % int(Config.STATS["from_wave"])
-
-
 ## The statistics screen (it pauses single player itself while open, like the
 ## library; StatsScreen.open). Before Config.STATS["from_wave"] it only says when.
 func open_stats(tab := "") -> void:
 	if stats_screen.visible:
 		return
-	if not stats_available():
+	if not top_bar.stats_available():
 		toast("Statistics are available from wave %d" % int(Config.STATS["from_wave"]), UiTheme.MUTED)
 		return
 	close_map()
@@ -2802,7 +2590,7 @@ func set_host_paused(v: bool) -> void:
 ## settings open or speed 0; for clients, as the host's snapshots say).
 func _update_pause_gray() -> void:
 	var on := game.networked and not end_screen.visible and (pause_veil.host_paused if game.is_client else get_tree().paused)
-	pause_veil.cover(on, to_ui(_topbar.get_global_rect().end).y)
+	pause_veil.cover(on, to_ui(top_bar.get_global_rect().end).y)
 	if on:
 		# What's drawn after the veil keeps its colour: it sits over the map, the
 		# sidebar and the panels, under toasts and dialogs (its banner is over everything).
@@ -2814,6 +2602,7 @@ func _update_pause_gray() -> void:
 ## Co-op: the session is over (the host left, connection lost).
 func show_session_ended(reason: String) -> void:
 	end_screen.show_session_ended(reason)
+	top_bar.ended = true
 	_info_panel.visible = false
 	pause_veil.set_host_paused(false)
 	_update_pause_gray()
@@ -2822,7 +2611,8 @@ func show_session_ended(reason: String) -> void:
 ## The game is over: lost, or `won` (see EndScreen.show_game_over).
 func show_game_over(title: String, subtitle: String, won := false) -> void:
 	end_screen.show_game_over(title, subtitle, won)
-	_refresh_stats_button()
+	top_bar.ended = true
+	top_bar.refresh()
 	_info_panel.visible = false
 
 
@@ -2846,9 +2636,9 @@ func control_named(n: String) -> Control:
 		"dock":
 			return _sidebar_toggle
 		"call":
-			return _call_button
+			return top_bar.call_button
 		"hero":
-			return hero_button
+			return top_bar.hero_button
 		"hero_mode":
 			return hero_panel.mode_buttons[int(key)]
 		"hero_level":
@@ -2966,8 +2756,6 @@ func _queue_refresh() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta / maxf(Engine.time_scale, 0.001)
-	if _topbar.size.x > _root.size.x + 0.5 or _top_right.get_rect().end.x > _topbar_box.size.x + 0.5:
-		_shrink_topbar()
 	if game.networked:
 		_update_pause_gray()
 	if _place_bar.visible:
@@ -2986,8 +2774,6 @@ func _process(delta: float) -> void:
 		_refresh_builder_warning(0.0 if get_tree().paused else 0.25 - _tick)
 		_refresh_food_warning()
 		_tick = 0.25
-		_refresh_wave()
-		_refresh_resources()
 		_refresh_armoury_if_open()
 		_place_log()
 		if not game.army.downed().is_empty():
@@ -2996,8 +2782,6 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	_refresh_queued = false
-	_refresh_resources()
-	_refresh_wave()
 	for kind in _build_buttons:
 		(_build_buttons[kind] as Button).disabled = not game.economy.can_afford(Config.BUILDINGS[kind]["cost"])
 		(_build_panels[kind] as Control).visible = game.allows_building(kind)
@@ -3033,38 +2817,3 @@ func _refresh_dialogs() -> void:
 	for i in _trade_buttons.size():
 		_trade_buttons[i].disabled = not game.economy.can_afford({"gold": int(Config.EMERGENCY_TRADE[_trade_good]["gold"]) * int(bundles[i])})
 
-
-func _refresh_resources() -> void:
-	var e := game.economy
-	var p := game.population
-	_gold_label.text = str(int(e.amount("gold")))
-	var rate := p.food_per_second() * 60.0
-	_food_button.text = str(int(e.amount("food")))
-	_food_rate_label.text = "(%+d/min)" % roundi(rate)
-	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
-		_food_button.add_theme_color_override(c, UiTheme.BAD if p.starving else UiTheme.TEXT)
-	_materials_button.text = str(int(e.amount("materials")))
-	_pop_button.text = "%d / %d" % [p.count(), p.cap()]
-
-
-func _refresh_wave() -> void:
-	_refresh_stats_button()
-	var w := game.waves
-	_enemies_label.text = str(w.enemies_left())
-	if w.in_progress():
-		_wave_label.text = "Wave %d attacking" % w.wave
-		set_rich_text(_call_button, "Fighting...")
-		_call_button.disabled = true
-	elif w.all_done():
-		_wave_label.text = "All %d waves survived" % w.wave  # (a scenario's last wave)
-		set_rich_text(_call_button, "No more waves")
-		_call_button.disabled = true
-	elif w.call_locked:
-		_wave_label.text = "Wave %d: not yet" % (w.wave + 1)  # (the tutorial starts it)
-		set_rich_text(_call_button, "Not yet")
-		_call_button.disabled = true
-	else:
-		var s := int(ceil(maxf(w.countdown, 0.0)))
-		_wave_label.text = "Wave %d waits" % (w.wave + 1) if w.hold and (game.tutorial_mode or game.scenario) else "Wave %d in %d:%02d" % [w.wave + 1, s / 60, s % 60]
-		set_rich_text(_call_button, "Call now +%d {gold}" % w.early_call_bonus())
-		_call_button.disabled = false

@@ -289,17 +289,17 @@ func _run() -> void:
 	check(not hud._sidebar.visible, "sidebar collapses")
 	await tap(center(hud._sidebar_toggle))
 	check(hud._sidebar.visible, "and expands again")
-	check(hud._settings_button.is_visible_in_tree() and hud._settings_button.icon == Art.tex("icon_settings") and hud._settings_button.pressed.is_connected(hud.open_settings), "a settings (gear) button sits in the top bar where fullscreen was")
+	check(hud.top_bar.settings_button.is_visible_in_tree() and hud.top_bar.settings_button.icon == Art.tex("icon_settings") and hud.top_bar.settings_requested.is_connected(hud.open_settings), "a settings (gear) button sits in the top bar where fullscreen was")
 
 	# --- HUD layout & speed button ------------------------------------------------
 	var vp := get_viewport().get_visible_rect().size
 	await frames(2)
 	check(absf(hud._sidebar.get_global_rect().end.x - vp.x) < 1.0, "sidebar is flush with the right screen edge (%.0f vs %.0f)" % [hud._sidebar.get_global_rect().end.x, vp.x])
-	check(hud._topbar.get_global_rect().end.x <= vp.x + 0.5 and hud._topbar.get_combined_minimum_size().x <= 1280.0, "top bar fits a 1280px-wide screen (needs %.0f)" % hud._topbar.get_combined_minimum_size().x)
+	check(hud.top_bar.get_global_rect().end.x <= vp.x + 0.5 and hud.top_bar.get_combined_minimum_size().x <= 1280.0, "top bar fits a 1280px-wide screen (needs %.0f)" % hud.top_bar.get_combined_minimum_size().x)
 	check(hud._sidebar_toggle.get_global_rect().end.x <= hud._sidebar.get_global_rect().position.x, "sidebar toggle sits left of the sidebar")
 	var speeds_seen: Array[String] = []
 	for i in 4:
-		await tap(center(hud._speed_button))
+		await tap(center(hud.top_bar.speed_button))
 		speeds_seen.append("paused" if get_tree().paused else "%dx" % int(Engine.time_scale))
 	check(speeds_seen == ["2x", "4x", "paused", "1x"], "one speed button cycles 1x > 2x > 4x > paused > 1x (%s)" % str(speeds_seen))
 	await wait(2.0)
@@ -314,7 +314,7 @@ func _run() -> void:
 	await frames(4)
 	var pv := get_viewport().get_visible_rect().size
 	check(Layout.portrait and is_equal_approx(pv.x, 720.0), "turning the screen upright switches to portrait, 720 wide like landscape is 720 high (%s)" % pv)
-	check(hud._topbar_box.vertical and hud._topbar.get_global_rect().end.x <= pv.x + 0.5 and hud._topbar.get_combined_minimum_size().x <= pv.x, "portrait: the top bar takes two rows and fits the width")
+	check(hud.top_bar.box.vertical and hud.top_bar.get_global_rect().end.x <= pv.x + 0.5 and hud.top_bar.get_combined_minimum_size().x <= pv.x, "portrait: the top bar takes two rows and fits the width")
 	var sr := hud._sidebar.get_global_rect()
 	check(absf(sr.end.y - pv.y) < 1.0 and absf(sr.size.x - pv.x) < 1.0 and sr.position.x < 0.5, "portrait: the sidebar is now a bar along the bottom")
 	check(not hud._sheet_scroll.visible and hud._tab_buttons["build"].is_visible_in_tree() and sr.size.y < 120.0, "it starts folded: just the handle and the tabs (%.0f px)" % sr.size.y)
@@ -323,7 +323,7 @@ func _run() -> void:
 	await tap(center(hud._sidebar_toggle))
 	var open_r := hud._sidebar.get_global_rect()
 	check(hud._sheet_scroll.visible and open_r.size.y > sr.size.y + 100.0 and absf(open_r.end.y - pv.y) < 1.0, "the chevron expands it from the bottom (%.0f px)" % open_r.size.y)
-	check(open_r.position.y > hud._topbar.get_global_rect().end.y + 200.0, "the open sheet leaves the map visible above it")
+	check(open_r.position.y > hud.top_bar.get_global_rect().end.y + 200.0, "the open sheet leaves the map visible above it")
 	await tap(center(hud._sidebar_toggle))
 	check(not hud._sheet_scroll.visible, "the chevron folds it again")
 	await tap(center(hud._tab_buttons["village"]))
@@ -366,7 +366,7 @@ func _run() -> void:
 	await tap(center(hud._build_buttons["tower"]))
 	check(game.mode == Game.Mode.BUILD and not hud._sheet_scroll.visible and hud._mode_panel.visible, "portrait: placing a building folds the sheet")
 	var mp := hud._mode_panel.get_global_rect()
-	check(Rect2(Vector2.ZERO, pv).encloses(mp) and mp.position.y >= hud._topbar.get_global_rect().end.y, "the placement hint fits under the top bar")
+	check(Rect2(Vector2.ZERO, pv).encloses(mp) and mp.position.y >= hud.top_bar.get_global_rect().end.y, "the placement hint fits under the top bar")
 	await tap(center(hud._cancel_button))
 	check(game.mode == Game.Mode.NONE and hud._sheet_scroll.visible, "Cancel brings the sheet back")
 	# Selecting something folds the sheet; the info panel sits just above it.
@@ -378,9 +378,9 @@ func _run() -> void:
 	check(hud._sheet_scroll.visible and not hud._info_panel.visible, "opening the sheet closes the info panel")
 	hud.set_sheet_open(false)
 	# Hero and trade panels fit, and only one of them is open at a time.
-	await tap(center(hud.hero_button))
+	await tap(center(hud.top_bar.hero_button))
 	check(hud.hero_panel.visible and Rect2(Vector2.ZERO, pv).encloses(hud.hero_panel.get_global_rect()), "portrait: the hero panel fits the screen")
-	await tap(center(hud._materials_button))
+	await tap(center(hud.top_bar.materials_button))
 	check(hud._trade_panel.visible and not hud.hero_panel.visible and Rect2(Vector2.ZERO, pv).encloses(hud._trade_panel.get_global_rect()), "portrait: the trade dialog fits and replaces the hero panel")
 	hud._trade_panel.visible = false
 	off = hud_buttons_on_screen(hud)
@@ -395,7 +395,7 @@ func _run() -> void:
 	win.size = land_size
 	await frames(4)
 	vp = get_viewport().get_visible_rect().size
-	check(not Layout.portrait and not hud._topbar_box.vertical and not hud._sheet_handle.visible, "turning back gives the landscape layout")
+	check(not Layout.portrait and not hud.top_bar.box.vertical and not hud._sheet_handle.visible, "turning back gives the landscape layout")
 	check(hud._sidebar.visible and hud._sheet_scroll.visible and absf(hud._sidebar.get_global_rect().end.x - vp.x) < 1.0 and hud._sidebar_toggle.get_parent() == hud._root, "the sidebar is back on the right with its toggle")
 	check(hud._sidebar_toggle.get_global_rect().end.x <= hud._sidebar.get_global_rect().position.x and hud_buttons_on_screen(hud) == "", "landscape: toggle beside the sidebar, every button on screen")
 	hud._select_tab("build")
@@ -506,8 +506,8 @@ func _run() -> void:
 	check(hero != null and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.1 and hero.visible, "the hero starts in the village centre")
 	check(hero.mode == Hero.Mode.DEFEND and hero.xp == 0 and is_equal_approx(hero.hp, Config.HERO["hp"]), "the hero starts in Defend mode with 0 XP and full HP")
 	check(not game.population.civilians.has(hero) and game.population.count() == 4, "the hero doesn't count as a villager")
-	check(hud.hero_button.is_visible_in_tree() and Hud.button_text(hud.hero_button) == "XP 0" and hud.hero_button.icon == Art.tex("icon_hero"), "top bar shows the hero button with her XP")
-	await tap(center(hud.hero_button))
+	check(hud.top_bar.hero_button.is_visible_in_tree() and Hud.button_text(hud.top_bar.hero_button) == "XP 0" and hud.top_bar.hero_button.icon == Art.tex("icon_hero"), "top bar shows the hero button with her XP")
+	await tap(center(hud.top_bar.hero_button))
 	check(hud.hero_panel.visible and hud.hero_panel.mode_word.text == "defending" and hud.hero_panel.mode_icon.texture == Art.tex("mode_defend"), "tapping the hero button opens her panel: \"Hero: defending\" with the shield")
 	var shown := hud.hero_panel.mode_buttons.filter(func(b: Button) -> bool: return b.visible)
 	check(shown.size() == Hero.MODE_NAMES.size() - 1 and not hud.hero_panel.mode_buttons[Hero.Mode.SUPPORT].visible and shown.all(func(b: Button) -> bool: return b.text == "" and b.icon != null), "one icon button per mode (no Support in single player)")
@@ -615,16 +615,16 @@ func _run() -> void:
 	var gold := game.economy.amount("gold")
 	var mrate: Dictionary = Config.EMERGENCY_TRADE["materials"]
 	var frate: Dictionary = Config.EMERGENCY_TRADE["food"]
-	await tap(center(hud._materials_button))
+	await tap(center(hud.top_bar.materials_button))
 	check(hud._trade_panel.visible and hud._trade_good == "materials", "tapping materials opens emergency trading for material")
 	await tap(center(hud._trade_buttons[0]))
 	check(game.economy.amount("gold") == gold - int(mrate["gold"]) and game.economy.amount("materials") == mats - 30 + int(mrate["amount"]), "bought %d materials for %d gold" % [mrate["amount"], mrate["gold"]])
 	var food_had := game.economy.amount("food")
-	await tap(center(hud._food_button))
+	await tap(center(hud.top_bar.food_button))
 	check(hud._trade_panel.visible and hud._trade_good == "food", "tapping food switches it to food")
 	await tap(center(hud._trade_buttons[0]))
 	check(game.economy.amount("gold") == gold - int(mrate["gold"]) - int(frate["gold"]) and game.economy.amount("food") >= food_had + int(frate["amount"]) - 1.0, "bought %d food for %d gold" % [frate["amount"], frate["gold"]])
-	await tap(center(hud._food_button))
+	await tap(center(hud.top_bar.food_button))
 	check(not hud._trade_panel.visible, "tapping food again closes it")
 	# The starting farm took the plot next to the walls: clear the trees off the
 	# nearest other 3x3 patch of grass / forest (as foresters would).
@@ -897,7 +897,7 @@ func _run() -> void:
 	check(not game.world.warnings.enabled(), "no warning lights after wave %d" % Config.WARNING_LIGHT_WAVES)
 	game.waves.wave = real_wave
 	await frames(2)
-	check(hud._enemies_label.text == str(game.waves.enemies_left()) and game.waves.enemies_left() == Config.wave_size(1), "HUD shows the enemy count (%s)" % hud._enemies_label.text)
+	check(hud.top_bar.enemies_label.text == str(game.waves.enemies_left()) and game.waves.enemies_left() == Config.wave_size(1), "HUD shows the enemy count (%s)" % hud.top_bar.enemies_label.text)
 	var cleared := await wait_until(func() -> bool: return not game.waves.in_progress(), 240.0)
 	check(cleared, "wave 1 ends")
 	print("  wave 1: gold %d -> %d, civilians %d, huts %d" % [gold3, game.economy.amount("gold"), game.population.count(), game.population.cap()])
@@ -931,7 +931,7 @@ func _run() -> void:
 	check(n_debug == EventLog.MAX_PER_LEVEL and ev.entries.any(func(e: Dictionary) -> bool: return e["text"] == "test important"), "each level keeps only its newest %d messages, so debug spam can't push out important ones" % EventLog.MAX_PER_LEVEL)
 	# Settings: pauses at the current speed, greys the game, colourful dialog.
 	hud.set_speed_index(1)  # 2x
-	await tap(center(hud._settings_button))
+	await tap(center(hud.top_bar.settings_button))
 	check(hud.settings.visible and get_tree().paused, "the gear opens the settings and pauses the game")
 	var dialog := hud.settings.panel
 	check(dialog.get_global_rect().get_center().distance_to(vpl / 2.0) < 4.0, "the dialog is centred")
@@ -977,7 +977,7 @@ func _run() -> void:
 	await wait(5.0)
 	var bonus := game.waves.early_call_bonus()
 	var gold4 := game.economy.amount("gold")
-	await tap(center(hud._call_button))
+	await tap(center(hud.top_bar.call_button))
 	check(game.waves.wave == 2 and game.economy.amount("gold") == gold4 + bonus and bonus > 0, "calling early starts wave 2 with +%d gold" % bonus)
 	await wait_until(func() -> bool: return not game.waves.in_progress(), 240.0)
 	var auto := await wait_until(func() -> bool: return game.waves.wave == 3, Config.WAVE_BUFFER + 5.0)
@@ -1653,7 +1653,7 @@ func _test_hero(far: Vector2i) -> void:
 	var hp_b := brute.hp
 	var fought := await wait_until(func() -> bool: return brute.hp < hp_b and hero.hp < hero.max_hp, 40.0)
 	check(fought, "the hero fights it with her sword, and it fights back")
-	check(hero.xp > 0 and Hud.button_text(hud.hero_button) == "XP %d" % hero.xp, "each hit earns the hero XP, shown in the top bar (XP %d)" % hero.xp)
+	check(hero.xp > 0 and Hud.button_text(hud.top_bar.hero_button) == "XP %d" % hero.xp, "each hit earns the hero XP, shown in the top bar (XP %d)" % hero.xp)
 	var xp_fight := hero.xp
 	# Re-targeting: nearest first, then the strongest.
 	var weak := spawn_dummy("goblin", hero.grid_pos + Vector2(1.5, 0.0), 1.0, far)
@@ -1748,7 +1748,7 @@ func _test_hero(far: Vector2i) -> void:
 	await frames(2)
 	check(hero.dead and not hero.visible and hero.xp == 0 and cs.count() == corpses0, "a downed hero loses all XP, vanishes and leaves no corpse")
 	check(not game.workers().has(hero) and not hero.is_in_group("melee_defenders"), "a downed hero neither works nor fights")
-	check(hud.hero_button.modulate != Color.WHITE and "downed" in hero.status(), "the HUD shows the hero is down")
+	check(hud.top_bar.hero_button.modulate != Color.WHITE and "downed" in hero.status(), "the HUD shows the hero is down")
 	game.waves.wave_finished.emit(game.waves.wave)
 	await frames(2)
 	check(not hero.dead and hero.visible and is_equal_approx(hero.hp, hero.max_hp) and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.5, "she revives in the village centre when the wave is over (dead %s, visible %s, HP %.0f/%.0f, %.2f from the centre, %s)" % [hero.dead, hero.visible, hero.hp, hero.max_hp, hero.grid_pos.distance_to(Vector2(game.player_village.center)), hero.status()])

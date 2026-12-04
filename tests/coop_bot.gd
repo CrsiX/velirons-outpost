@@ -155,7 +155,7 @@ func _test_villages() -> void:
 	vs[1].economy.add("gold", 777 - vs[1].economy.amount("gold"))
 	_play_as(vs[1])
 	await frames(3)
-	check(hud._gold_label.text == "777" and not labels[1].visible and labels[0].visible, "playing village 1: the HUD shows its resources, and the labels follow")
+	check(hud.top_bar.gold_label.text == "777" and not labels[1].visible and labels[0].visible, "playing village 1: the HUD shows its resources, and the labels follow")
 	heard.clear()
 	var r := game.command("recruit_unit", {"kind": "archer"})
 	check(r["ok"] and vs[1].army.units.size() == 1 and vs[0].army.units.is_empty(), "commands act for the current village")
@@ -410,7 +410,7 @@ func _test_help() -> void:
 	# The hero supports the other village (no camp guard on her way to spoil it).
 	await clear_enemies()
 	var hero := v0.hero
-	await _tap(hud.hero_button)
+	await _tap(hud.top_bar.hero_button)
 	check(not hud.hero_panel.support_button.is_visible_in_tree(), "(Defend: no support toggle)")
 	check(game.command("hero_mode", {"mode": Hero.Mode.SUPPORT})["ok"] and hero.support_target == v1, "Support mode picks the other village")
 	hud.hero_panel.refresh()

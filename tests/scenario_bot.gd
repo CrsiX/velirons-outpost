@@ -298,7 +298,7 @@ func _play_through() -> void:
 
 	print("-- card 6: the first wave")
 	check(await _at_card(5, 10.0), "card 6: call the wave")
-	check(game.hud._wave_label.text.ends_with("waits"), "the wave waits (%s)" % game.hud._wave_label.text)
+	check(game.hud.top_bar.wave_label.text.ends_with("waits"), "the wave waits (%s)" % game.hud.top_bar.wave_label.text)
 	check(cmd("call_wave")["ok"], "wave 1 is called")
 	await wait(0.3)
 	check(game.waves.wave == 1 and game.waves.enemies_left() == 3, "wave 1: 3 goblins (%d)" % game.waves.enemies_left())
@@ -358,7 +358,7 @@ func _play_through() -> void:
 		await wait_until(func() -> bool: return not game.waves.in_progress(), 300.0)
 	check(game.waves.all_done() and not game.waves.can_call(), "after wave 5 no more waves come")
 	await frames(2)
-	check(game.hud._wave_label.text == "All 5 waves survived", "the top bar says so (%s)" % game.hud._wave_label.text)
+	check(game.hud.top_bar.wave_label.text == "All 5 waves survived", "the top bar says so (%s)" % game.hud.top_bar.wave_label.text)
 	if game.population.count() <= sc.start_villagers:
 		cmd("recruit_villager", {"role": "farmer"})
 
@@ -771,7 +771,7 @@ func _scenario_3() -> void:
 	var young := game.army.stationed().filter(func(u: MilitaryUnit) -> bool: return u.kind == "archer" and u.level + 1 < Config.BRANCH_MIN_LEVEL)
 	check(not marked.is_empty() and not young.is_empty() and marked.all(func(u: MilitaryUnit) -> bool: return u.level + 1 >= Config.BRANCH_MIN_LEVEL), "the specialise card marks only archers that can specialise (%d marked, %d too young)" % [marked.size(), young.size()])
 	var marks: Control = sc.highlight._map_layer
-	check(marks.get_parent() == sc.card.get_parent() and marks.get_index() < sc.card.get_index() and marks.get_index() < game.hud._topbar.get_index(), "the marks on the map draw under the card and the HUD")
+	check(marks.get_parent() == sc.card.get_parent() and marks.get_index() < sc.card.get_index() and marks.get_index() < game.hud.top_bar.get_index(), "the marks on the map draw under the card and the HUD")
 	check(game.hero.level == sc.spec.hero_level - 1 and game.allows_building("training") and not game.allows_building("stall"), "Brenna at the scenario's level (%d); training grounds allowed" % sc.spec.hero_level)
 	check(game.waves.last_wave == 0 and not game.waves.call_locked, "the waves don't stop by themselves")
 	var w9 := sc.next_wave(9)
@@ -1868,7 +1868,7 @@ func _s9_rescued() -> void:
 	print("-- scenario 9: the card while paused")
 	cmd("set_speed", {"index": Game.SPEEDS.find(0.0)})
 	await frames(2)
-	game.hud.hero_button.pressed.emit()
+	game.hud.top_bar.hero_button.pressed.emit()
 	await frames(3)
 	check(get_tree().paused and sc.card.position.x >= game.hud.corner_panel_rect().end.x, "paused, the hero panel opened: the card moves beside it at once")
 	var tall := sc.card.size.y
@@ -1878,7 +1878,7 @@ func _s9_rescued() -> void:
 	sc.card.set_folded(false)
 	await frames(2)
 	check(absf(sc.card.size.y - tall) < 2.0, "unfolded: as tall as before")
-	game.hud.hero_button.pressed.emit()
+	game.hud.top_bar.hero_button.pressed.emit()
 	cmd("set_speed", {"index": 0})
 	await frames(2)
 

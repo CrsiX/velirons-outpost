@@ -72,7 +72,11 @@ extends Node
 ## (`--only=people_panel`, not in the full run) the villager list in landscape and portrait: the
 ## people button (hover, tap), V, a hurt villager, View (hover, press), Retire (the question, Esc),
 ## destroyed huts (Rebuild all huts too dear, affordable, hover, pressed), it closing the hero
-## panel and the hero panel closing it, X, Esc;
+## panel and the hero panel closing it, X, Esc; (`--only=top_bar`, not in the full run) the top
+## bar in landscape, portrait and a narrow window: hover and press on each button, the wave
+## (call now, fighting, not yet, wave 2), the speed button through its speeds and
+## Space, starving food, statistics greyed and available, food / material / people / map /
+## library / statistics / settings opening;
 ## (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
@@ -236,6 +240,8 @@ func _run() -> void:
 		await _hero_panel()
 	if only == "people_panel":
 		await _people_panel()
+	if only == "top_bar":
+		await _top_bar()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -1165,6 +1171,105 @@ func _people_panel() -> void:
 		g.economy.add("food", 500)
 		g.population.recruit("builder")  # (two huts stay empty for the portrait's rebuild)
 		await _frames(6)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+func _top_bar() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = false
+	var hover := func(b: Control) -> void:
+		_mmove(_win(b.get_global_transform_with_canvas() * (b.size / 2.0)))
+		await _frames(6)
+	var click := func(b: Control) -> void:
+		var at := _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+		_mmove(at)
+		await _frames(2)
+		_mouse(at, true)
+		await _frames(2)
+		_mouse(at, false)
+		await _frames(6)
+	var by_tip := func(t: String) -> Button:
+		return _button_in(g.hud, func(b: Button) -> bool:
+			return Array(t.split("|")).any(func(p: String) -> bool: return b.tooltip_text.begins_with(p)))
+	var top_shot := func(name: String) -> void:
+		await shot(name)
+	for size: Vector2i in [landscape, portrait, Vector2i(900, 600)]:
+		var o := "land" if size == landscape else ("port" if size == portrait else "narrow")
+		await _size(size)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		g.waves.countdown = 125.0
+		await _frames(10)
+		await top_shot.call("tb_%s_bar" % o)
+		# Each button: hover, pressed.
+		for tip in ["Food:", "Building material", "Civilians / huts", "The hero", "Speed:", "Map:", "Library:", "Statistics|Available", "Settings"]:
+			var b: Button = by_tip.call(tip)
+			if b == null:
+				print("no button %s" % tip)
+				continue
+			await hover.call(b)
+			await shot("tb_%s_hover_%s" % [o, tip.get_slice("|", 0).to_lower().replace(" ", "_").replace(":", "").replace("/", "")])
+		var call: Control = g.hud.control_named("call")
+		await hover.call(call)
+		await shot("tb_%s_hover_call" % o)
+		var at := _win(call.get_global_transform_with_canvas() * (call.size / 2.0))
+		_mouse(at, true)
+		await _frames(4)
+		await shot("tb_%s_pressed_call" % o)
+		_mouse(at, false)
+		await _frames(10)
+		await shot("tb_%s_fighting" % o)
+		g.waves._queue.clear()
+		clear_enemies_of(g)
+		await _frames(30)
+		_mmove(Vector2(4, 4))
+		# Not yet; waits; all survived.
+		g.waves.call_locked = true
+		await _frames(20)
+		await shot("tb_%s_not_yet" % o)
+		g.waves.call_locked = false
+		await _frames(20)
+		await shot("tb_%s_call_now_wave2" % o)
+		# Starving.
+		g.population.starving = true
+		await _frames(20)
+		await shot("tb_%s_starving" % o)
+		g.population.starving = false
+		# The speed button through its speeds, Space.
+		var speed: Button = by_tip.call("Speed:")
+		for i in 4:
+			await click.call(speed)
+			await shot("tb_%s_speed_%d" % [o, i])
+		await _press_key(KEY_SPACE)
+		await _frames(6)
+		await shot("tb_%s_space" % o)
+		await _press_key(KEY_SPACE)
+		await _frames(6)
+		await shot("tb_%s_space_again" % o)
+		await _press_key(KEY_1)
+		# What the buttons open.
+		for tip in ["Food:", "Building material", "Civilians / huts", "Map:", "Library:", "Statistics|Available", "Settings"]:
+			var b: Button = by_tip.call(tip)
+			if b == null:
+				continue
+			await click.call(b)
+			await _frames(10)
+			await shot("tb_%s_open_%s" % [o, tip.get_slice("|", 0).to_lower().replace(" ", "_").replace(":", "").replace("/", "")])
+			await _press_key(KEY_ESCAPE)
+			await _frames(10)
+			if g.hud.settings.visible:
+				await _press_key(KEY_ESCAPE)
+				await _frames(10)
+			_mmove(Vector2(4, 4))
+		g.waves.wave = 0
+		g.waves.countdown = 99999.0
+		await _frames(10)
 	await _landscape()
 	g.queue_free()
 	await _frames(3)

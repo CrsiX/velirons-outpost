@@ -50,8 +50,8 @@ func _test_ui() -> void:
 	check(place.text == "" and place.get_combined_minimum_size().x >= 100.0, "under the icons the button has no text of its own, and still its size (%.0f px)" % place.get_combined_minimum_size().x)
 	var recruit: Button = hud._military_buttons["archer"]
 	check(recruit.get_node_or_null("Rich") != null and "icon_gold.svg" in (recruit.get_node("Rich") as RichTextLabel).text, "gold costs show the gold icon")
-	hud.hero_button.refresh()
-	check(hud.hero_button.get_node_or_null("Rich") != null and "icon_xp.svg" in (hud.hero_button.get_node("Rich") as RichTextLabel).text and Hud.button_text(hud.hero_button).begins_with("XP "), "the hero's XP shows the XP icon")
+	hud.top_bar.hero_button.refresh()
+	check(hud.top_bar.hero_button.get_node_or_null("Rich") != null and "icon_xp.svg" in (hud.top_bar.hero_button.get_node("Rich") as RichTextLabel).text and Hud.button_text(hud.top_bar.hero_button).begins_with("XP "), "the hero's XP shows the XP icon")
 	hud.hero_panel.visible = true
 	hud.hero_panel.refresh()
 	check("icon_hp.svg" in hud.hero_panel.stats.text and not "HP" in hud.hero_panel.stats.text, "the hero panel shows her HP with a heart")
@@ -173,19 +173,19 @@ func _test_picking() -> void:
 
 func _test_hero_bar() -> void:
 	var hud := game.hud
-	check(hud.hero_button.get_node_or_null("HealthBar") != null and hud.hero_button.health_bar.size.y >= 6.0, "the hero button has a health bar along its bottom (%.0f px)" % hud.hero_button.health_bar.size.y)
+	check(hud.top_bar.hero_button.get_node_or_null("HealthBar") != null and hud.top_bar.hero_button.health_bar.size.y >= 6.0, "the hero button has a health bar along its bottom (%.0f px)" % hud.top_bar.hero_button.health_bar.size.y)
 	check(HeroButton.hp_color(1.0) == HeroButton.hp_color(0.5) and HeroButton.hp_color(0.49) == HeroButton.hp_color(0.2) and HeroButton.hp_color(0.19) != HeroButton.hp_color(0.2) and HeroButton.hp_color(0.5) != HeroButton.hp_color(0.49), "green from 50 %, yellow from 20 %, red below")
 	var h := game.hero
 	h.hp = h.max_hp * 0.3
-	check(is_equal_approx(hud.hero_button.hp_share(), 0.3), "it shows her share of HP")
+	check(is_equal_approx(hud.top_bar.hero_button.hp_share(), 0.3), "it shows her share of HP")
 	h.hp = h.max_hp
 
 
 func _test_people() -> void:
 	var hud := game.hud
-	check(hud._pop_button.icon == Art.tex("icon_population") and hud._pop_button.text == "%d / %d" % [game.population.count(), game.population.cap()], "the people button shows civilians / huts (%s)" % hud._pop_button.text)
+	check(hud.top_bar.people_button.icon == Art.tex("icon_population") and hud.top_bar.people_button.text == "%d / %d" % [game.population.count(), game.population.cap()], "the people button shows civilians / huts (%s)" % hud.top_bar.people_button.text)
 	hud.hero_panel.visible = true
-	hud._pop_button.pressed.emit()
+	hud.top_bar.people_button.pressed.emit()
 	var pp := hud.people_panel
 	var list := pp.people()
 	check(pp.visible and not hud.hero_panel.visible, "tapping it opens the villager list (and closes the hero panel)")
@@ -319,13 +319,13 @@ func _test_hud_extras() -> void:
 	var pause := Game.SPEEDS.find(0.0)
 	hud.set_speed_index(Game.SPEEDS.find(2.0))
 	hud.toggle_pause()
-	var paused := hud._speed_index == pause
+	var paused := hud.game.speed_index == pause
 	hud.toggle_pause()
-	check(paused and Game.SPEEDS[hud._speed_index] == 2.0, "Space pauses, and Space again goes back to 2x")
+	check(paused and Game.SPEEDS[hud.game.speed_index] == 2.0, "Space pauses, and Space again goes back to 2x")
 	hud.set_speed_index(Game.SPEEDS.find(4.0))
 	hud.set_speed_index(pause)
 	hud.toggle_pause()
-	check(Game.SPEEDS[hud._speed_index] == 1.0, "paused with the speed button, Space goes to 1x")
+	check(Game.SPEEDS[hud.game.speed_index] == 1.0, "paused with the speed button, Space goes to 1x")
 	Engine.time_scale = scale
 	# No builder, the hero not building, something queued: after 5 s a warning.
 	for c in game.population.civilians.duplicate():
@@ -539,11 +539,11 @@ func _test_new_keys() -> void:
 	check(game.events.shown_level == EventLog.Level.NONE and hud.log_lines().is_empty(), "log level None: the log field is empty")
 	game.events.shown_level = EventLog.Level.INFO
 	game.waves.call_locked = true
-	hud._refresh_wave()
+	hud.top_bar.refresh()
 	hud._unhandled_key_input(_press(KEY_PERIOD))
 	var held := not game.waves.in_progress()
 	game.waves.call_locked = false
-	hud._refresh_wave()
+	hud.top_bar.refresh()
 	hud._unhandled_key_input(_press(KEY_PERIOD))
 	check(held and game.waves.in_progress(), ". calls the next wave like Call now, only while that button is on")
 	game.waves._queue.clear()  # (and that wave is over again, for the tests after this one)
@@ -569,8 +569,8 @@ func _test_map() -> void:
 	var hud := game.hud
 	var m := hud.tactical_map
 	var cam := game.camera
-	var top := hud._map_button.get_parent()
-	check(hud._map_button.get_index() + 1 == hud._book_button.get_index() and top == hud._book_button.get_parent(), "the map icon sits left of the library")
+	var top := hud.top_bar.map_button.get_parent()
+	check(hud.top_bar.map_button.get_index() + 1 == hud.top_bar.book_button.get_index() and top == hud.top_bar.book_button.get_parent(), "the map icon sits left of the library")
 	check("M" in Hotkeys.help_lines(Hotkeys.GAME_HELP).map(func(l: PackedStringArray) -> String: return l[0]), "F1's list has M")
 	var layers := Settings.map_layers.duplicate()
 	hud.set_dock_open(true)
@@ -587,7 +587,7 @@ func _test_map() -> void:
 	check(game.clock > clock and not get_tree().paused, "the game runs on under the map")
 	# Keys that don't need the view work with the map open.
 	hud._unhandled_key_input(_press(KEY_2))
-	var speed_ok := Game.SPEEDS[hud._speed_index] == 2.0
+	var speed_ok := Game.SPEEDS[hud.game.speed_index] == 2.0
 	var was_mode: int = game.hero.mode
 	hud._unhandled_key_input(_press(KEY_B))
 	check(speed_ok and game.hero.mode == Hero.Mode.BUILD and m.visible, "2 and B work with the map open, and it stays open")
@@ -711,19 +711,19 @@ func _test_hotkeys() -> void:
 	var speeds_ok := true
 	for pair in [[KEY_1, 1.0], [KEY_2, 2.0], [KEY_3, 4.0]]:
 		hud._unhandled_key_input(_press(pair[0]))
-		speeds_ok = speeds_ok and Game.SPEEDS[hud._speed_index] == pair[1]
+		speeds_ok = speeds_ok and Game.SPEEDS[hud.game.speed_index] == pair[1]
 	check(speeds_ok, "1 / 2 / 3 set the speed to 1x / 2x / 4x")
 	hud._unhandled_key_input(_press(KEY_SPACE))
-	var paused := Game.SPEEDS[hud._speed_index] == 0.0
+	var paused := Game.SPEEDS[hud.game.speed_index] == 0.0
 	hud._unhandled_key_input(_press(KEY_SPACE))
-	check(paused and Game.SPEEDS[hud._speed_index] == 4.0, "Space pauses, and Space again goes back to 4x")
+	check(paused and Game.SPEEDS[hud.game.speed_index] == 4.0, "Space pauses, and Space again goes back to 4x")
 	# The hero's modes: P / B / E / G / Y / R.
 	var was_mode: int = game.hero.mode
 	var modes_ok := true
 	for pair in [[KEY_B, Hero.Mode.BUILD], [KEY_E, Hero.Mode.EXPLORE], [KEY_G, Hero.Mode.GATHER], [KEY_R, Hero.Mode.REST], [KEY_P, Hero.Mode.DEFEND]]:
 		hud._unhandled_key_input(_press(pair[0]))
 		modes_ok = modes_ok and game.hero.mode == pair[1]
-	check(modes_ok and Game.SPEEDS[hud._speed_index] == 4.0, "B / E / G / R / P switch the hero to Build / Explore / Gather / Rest / Defend (P no longer pauses)")
+	check(modes_ok and Game.SPEEDS[hud.game.speed_index] == 4.0, "B / E / G / R / P switch the hero to Build / Explore / Gather / Rest / Defend (P no longer pauses)")
 	game.command("hero_mode", {"mode": was_mode})
 	# U: the selected wall tower is upgraded (queued for a builder).
 	var corner: Building = game.player_village.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower" and b.can_upgrade())[0]
@@ -791,11 +791,11 @@ func _test_hotkeys() -> void:
 	check(hud.settings.visible and get_tree().paused and hud.settings.gray.visible, "with no popup open, Esc pauses and opens the settings")
 	hud._unhandled_key_input(_press(KEY_ESCAPE))
 	await frames(1)
-	check(not hud.settings.visible and not get_tree().paused and Game.SPEEDS[hud._speed_index] == 2.0, "Esc again closes them, and the game goes on at 2x")
+	check(not hud.settings.visible and not get_tree().paused and Game.SPEEDS[hud.game.speed_index] == 2.0, "Esc again closes them, and the game goes on at 2x")
 	hud.set_speed_index(Game.SPEEDS.find(0.0))
 	hud._unhandled_key_input(_press(KEY_ESCAPE))
 	hud._unhandled_key_input(_press(KEY_ESCAPE))
 	await frames(1)
-	check(not hud.settings.visible and Game.SPEEDS[hud._speed_index] == 0.0, "paused before the settings: still paused after")
+	check(not hud.settings.visible and Game.SPEEDS[hud.game.speed_index] == 0.0, "paused before the settings: still paused after")
 	hud.set_speed_index(Game.SPEEDS.find(1.0))
 	Engine.time_scale = scale

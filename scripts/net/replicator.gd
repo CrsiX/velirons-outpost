@@ -541,6 +541,7 @@ func _apply_village(vd: Dictionary) -> void:
 	if vd["speed"] != game.speed_index:
 		game.speed_index = vd["speed"]
 		Engine.time_scale = maxf(Game.SPEEDS[vd["speed"]], 1.0)
+		game.events.debug("game speed: %s" % Game.speed_name(Game.SPEEDS[vd["speed"]]))
 		game.speed_changed.emit(vd["speed"])
 	game.hud.set_host_paused(vd["paused"] or Game.SPEEDS[vd["speed"]] == 0.0)
 	if vd["over"] and not game.game_over:

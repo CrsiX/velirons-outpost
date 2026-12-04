@@ -1,0 +1,203 @@
+[gd_scene format=3 uid="uid://c9x2klgbapqp0"]
+
+[ext_resource type="Script" path="res://ui/hud/top_bar.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="2_rich"]
+[ext_resource type="PackedScene" path="res://ui/hud/hero_button.tscn" id="3_hero"]
+[ext_resource type="Texture2D" path="res://art/icon_gold.svg" id="4_gold"]
+[ext_resource type="Texture2D" path="res://art/icon_food.svg" id="5_food"]
+[ext_resource type="Texture2D" path="res://art/icon_materials.svg" id="6_materials"]
+[ext_resource type="Texture2D" path="res://art/icon_population.svg" id="7_population"]
+[ext_resource type="Texture2D" path="res://art/icon_enemies.svg" id="8_enemies"]
+[ext_resource type="Texture2D" path="res://art/icon_play.svg" id="9_play"]
+[ext_resource type="Texture2D" path="res://art/icon_map.svg" id="10_map"]
+[ext_resource type="Texture2D" path="res://art/icon_book.svg" id="11_book"]
+[ext_resource type="Texture2D" path="res://art/icon_stats.svg" id="12_stats"]
+[ext_resource type="Texture2D" path="res://art/icon_settings.svg" id="13_settings"]
+
+[node name="TopBar" type="PanelContainer" unique_id=1918074316]
+custom_minimum_size = Vector2(0, 64)
+anchors_preset = 10
+anchor_right = 1.0
+script = ExtResource("1_script")
+
+[node name="Box" type="BoxContainer" parent="." unique_id=282383252]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LeftRow" type="HBoxContainer" parent="Box" unique_id=305001870]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="GoldChip" type="HBoxContainer" parent="Box/LeftRow" unique_id=899122799]
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Gold coins: buy and upgrade military units"
+theme_override_constants/separation = 4
+
+[node name="GoldIcon" type="TextureRect" parent="Box/LeftRow/GoldChip" unique_id=1154855057]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4_gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GoldLabel" type="Label" parent="Box/LeftRow/GoldChip" unique_id=1311544636]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"CountLabel"
+text = "0"
+
+[node name="Food" type="HBoxContainer" parent="Box/LeftRow" unique_id=1181942877]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="FoodButton" type="Button" parent="Box/LeftRow/Food" unique_id=245231918]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Food: recruits and feeds civilians. Farms produce it. Tap to buy more with gold"
+theme_type_variation = &"TopBarButton"
+text = "0"
+icon = ExtResource("5_food")
+
+[node name="FoodRate" type="Label" parent="Box/LeftRow/Food" unique_id=1194176150]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+text = "(+0/min)"
+
+[node name="MaterialsButton" type="Button" parent="Box/LeftRow" unique_id=1978877284]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Building material: tap to buy more with gold"
+theme_type_variation = &"TopBarButton"
+text = "0"
+icon = ExtResource("6_materials")
+
+[node name="PeopleButton" type="Button" parent="Box/LeftRow" unique_id=50254556]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Civilians / huts: tap for the list of villagers"
+theme_type_variation = &"TopBarButton"
+text = "0 / 0"
+icon = ExtResource("7_population")
+
+[node name="HeroButton" parent="Box/LeftRow" instance=ExtResource("3_hero") unique_id=1400247181]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RightRow" type="HBoxContainer" parent="Box" unique_id=2129153701]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="SpacerLand" type="Control" parent="Box/RightRow" unique_id=693045255]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="EnemiesChip" type="HBoxContainer" parent="Box/RightRow" unique_id=435839449]
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Enemies on the map and still to come this wave"
+theme_override_constants/separation = 4
+
+[node name="EnemiesIcon" type="TextureRect" parent="Box/RightRow/EnemiesChip" unique_id=319493337]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("8_enemies")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EnemiesLabel" type="Label" parent="Box/RightRow/EnemiesChip" unique_id=1302973766]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"CountLabel"
+text = "0"
+
+[node name="WaveLabel" type="Label" parent="Box/RightRow" unique_id=193531372]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "Wave 1 in 2:00"
+
+[node name="SpacerPort" type="Control" parent="Box/RightRow" unique_id=1832316412]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="CallButton" parent="Box/RightRow" instance=ExtResource("2_rich") unique_id=949514454]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Call wave"
+rich_text = "Call wave"
+
+[node name="SpeedButton" type="Button" parent="Box/RightRow" unique_id=990770701]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 44)
+layout_mode = 2
+focus_mode = 0
+icon = ExtResource("9_play")
+icon_alignment = 1
+expand_icon = true
+
+[node name="MapButton" type="Button" parent="Box/RightRow" unique_id=826576198]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 44)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Map: the whole map at a glance (M)"
+icon = ExtResource("10_map")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BookButton" type="Button" parent="Box/RightRow" unique_id=1435089408]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 44)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Library: enemies, units, buildings, villagers, hero, places"
+icon = ExtResource("11_book")
+icon_alignment = 1
+expand_icon = true
+
+[node name="StatsButton" type="Button" parent="Box/RightRow" unique_id=1387926324]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 44)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Statistics (T)"
+icon = ExtResource("12_stats")
+icon_alignment = 1
+expand_icon = true
+
+[node name="SettingsButton" type="Button" parent="Box/RightRow" unique_id=1066232913]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 44)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Settings (pauses the game)"
+icon = ExtResource("13_settings")
+icon_alignment = 1
+expand_icon = true

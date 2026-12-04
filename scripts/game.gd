@@ -116,6 +116,9 @@ var _info_timer := 0.0
 var commands: Commands
 ## Index into SPEEDS (set by the host only, see apply_speed).
 var speed_index := 0
+## The speed to go back to when toggle_pause ends a pause it started (-1: the
+## pause was set otherwise, so toggle_pause goes to 1x).
+var resume_index := -1
 ## Entities commands can name: id -> Building / MilitaryUnit (see register).
 var _entities: Dictionary = {}
 var _next_nid := 1
@@ -1165,7 +1168,28 @@ func apply_speed(i: int) -> void:
 	get_tree().paused = speed == 0.0
 	if speed > 0.0:
 		Engine.time_scale = speed
+		resume_index = -1
+	if player_village and player_village.events:
+		player_village.events.debug("game speed: %s" % speed_name(speed))
 	speed_changed.emit(i)
+
+
+## Pauses, remembering the speed; again: back to that speed (or to 1x if the
+## game was paused some other way). Through the "set_speed" command (Space).
+func toggle_pause() -> Dictionary:
+	var pause := SPEEDS.find(0.0)
+	if speed_index == pause:
+		return command("set_speed", {"index": resume_index if resume_index >= 0 else SPEEDS.find(1.0)})
+	var was := speed_index
+	var r := command("set_speed", {"index": pause})
+	if speed_index == pause:
+		resume_index = was
+	return r
+
+
+## "paused", "1x", "2x", ...
+static func speed_name(speed: float) -> String:
+	return "paused" if speed == 0.0 else "%dx" % int(speed)
 
 
 ## A building's panel; another village's buildings can be looked at, not ordered.

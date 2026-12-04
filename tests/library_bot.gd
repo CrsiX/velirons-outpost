@@ -142,10 +142,10 @@ func _in_game() -> void:
 	await frames(3)
 	var hud := game.hud
 	var lib := hud.library
-	check(hud._book_button.get_index() < hud._settings_button.get_index(), "the book icon sits left of the settings icon")
+	check(hud.top_bar.book_button.get_index() < hud.top_bar.settings_button.get_index(), "the book icon sits left of the settings icon")
 	hud.set_speed_index(Game.SPEEDS.find(2.0))
 	await frames(1)
-	hud._book_button.pressed.emit()
+	hud.top_bar.book_button.pressed.emit()
 	await frames(2)
 	check(lib.visible and get_tree().paused, "the book icon opens it and pauses the game")
 	check(hud.library.gray.visible and hud.library.gray.get_index() == 0, "paused: the game behind it turns grey, as behind the settings")
@@ -160,7 +160,7 @@ func _in_game() -> void:
 	esc.pressed = true
 	lib._unhandled_key_input(esc)
 	await frames(2)
-	check(not lib.visible and not get_tree().paused and Game.SPEEDS[hud._speed_index] == 2.0, "Escape closes it; the game goes on at 2x")
+	check(not lib.visible and not get_tree().paused and Game.SPEEDS[hud.game.speed_index] == 2.0, "Escape closes it; the game goes on at 2x")
 	hud.open_library()
 	check(lib.tab == Library.TABS.back(), "it opens on the tab shown last")
 	lib.close()
@@ -171,7 +171,7 @@ func _in_game() -> void:
 	check(hud.library.gray.visible, "opened while paused, the game behind it turns grey too")
 	lib.close()
 	await frames(1)
-	check(get_tree().paused and Game.SPEEDS[hud._speed_index] == 0.0, "paused before: still paused after")
+	check(get_tree().paused and Game.SPEEDS[hud.game.speed_index] == 0.0, "paused before: still paused after")
 	hud.set_speed_index(Game.SPEEDS.find(1.0))
 	await frames(1)
 	game.networked = true  # (as in co-op)
@@ -185,13 +185,13 @@ func _in_game() -> void:
 		get_viewport().size = sz
 		await frames(4)
 		var vp := Rect2(Vector2.ZERO, Vector2(sz))
-		check(vp.encloses(hud._topbar.get_global_rect().grow(-0.5)) and hud._settings_button.is_visible_in_tree(), "%dx%d: the top bar with the book icon fits" % [sz.x, sz.y])
-		var wave_y: float = hud._top_right.get_global_rect().position.y
-		var res_y: float = hud._top_left.get_global_rect().position.y
+		check(vp.encloses(hud.top_bar.get_global_rect().grow(-0.5)) and hud.top_bar.settings_button.is_visible_in_tree(), "%dx%d: the top bar with the book icon fits" % [sz.x, sz.y])
+		var wave_y: float = hud.top_bar.right_row.get_global_rect().position.y
+		var res_y: float = hud.top_bar.left_row.get_global_rect().position.y
 		if sz.y > sz.x:
 			check(wave_y < res_y, "portrait: the wave, speed, book and settings row is above the resources and hero")
 		else:
-			check(is_equal_approx(wave_y, res_y) and hud._top_left.get_global_rect().position.x < hud._top_right.get_global_rect().position.x, "landscape: one row, resources on the left")
+			check(is_equal_approx(wave_y, res_y) and hud.top_bar.left_row.get_global_rect().position.x < hud.top_bar.right_row.get_global_rect().position.x, "landscape: one row, resources on the left")
 		hud.open_library("units")
 		await frames(3)
 		var r: Rect2 = lib._panel.get_global_rect()

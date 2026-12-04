@@ -162,7 +162,7 @@ func _host() -> void:
 	# Pause for a moment: the client should notice.
 	game.command("set_speed", {"index": 3})
 	await get_tree().process_frame
-	check(game.hud.pause_veil.gray.visible and game.hud.pause_veil.gray.offset_top >= game.hud._topbar.get_global_rect().end.y - 0.5, "paused: our game turns grey, except the top bar")
+	check(game.hud.pause_veil.gray.visible and game.hud.pause_veil.gray.offset_top >= game.hud.top_bar.get_global_rect().end.y - 0.5, "paused: our game turns grey, except the top bar")
 	await seconds(3.0)
 	game.command("set_speed", {"index": 0})
 	var left := await wait_until(func() -> bool: return not Net.players.has(cid) or not Net.players[cid]["online"])
@@ -455,7 +455,7 @@ func _client() -> void:
 	Net.command_refused.connect(func(t: String, e: String) -> void: refused.append([t, e]))
 	game.command("set_speed", {"index": 1})
 	var no := await wait_until(func() -> bool: return refused.any(func(r: Array) -> bool: return r[0] == "set_speed" and r[1] == "The host sets the speed"), 10.0)
-	check(no and game.hud._speed_button.disabled, "only the host sets the speed (our speed button is off)")
+	check(no and game.hud.top_bar.speed_button.disabled, "only the host sets the speed (our speed button is off)")
 	game.command("send_caravan", {"target": 0, "gold": 50})
 	var paid := await wait_until(func() -> bool: return mine.economy.amount("gold") <= Config.START_RESOURCES["gold"] - Config.MILITARY["archer"]["cost"]["gold"] - 50 + 0.5, 10.0)
 	check(paid, "sending a caravan to the host's village")
@@ -466,7 +466,7 @@ func _client() -> void:
 	check(saw_pause, "when the host pauses, we see it")
 	await seconds(1.0)
 	var hud: Hud = game.hud
-	check(hud.pause_veil.gray.visible and hud.pause_veil.gray.offset_top >= hud._topbar.get_global_rect().end.y - 0.5 and hud.pause_veil.banner.get_index() > hud.pause_veil.gray.get_index(), "while paused the game is grey below the top bar (top bar and banner stay in colour)")
+	check(hud.pause_veil.gray.visible and hud.pause_veil.gray.offset_top >= hud.top_bar.get_global_rect().end.y - 0.5 and hud.pause_veil.banner.get_index() > hud.pause_veil.gray.get_index(), "while paused the game is grey below the top bar (top bar and banner stay in colour)")
 	# The host is gone: one way out, not two.
 	hud.show_session_ended("The host left the game")
 	await get_tree().process_frame

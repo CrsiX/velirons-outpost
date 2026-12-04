@@ -13,7 +13,8 @@ code with `X.new()` (`ui/hud/hud.gd` alone builds the whole HUD), the look comes
 `UiTheme.build()` at run time, and nothing shows in the editor.
 
 A behaviour-preserving refactor: the game looks and behaves the same (best effort, not pixel
-perfect). Simulation code does not change in this stage.
+perfect). Simulation code does not change in this stage (one exception, the user's choice: the
+pause's resume memory moved into `Game` in 2.6).
 
 ## Decisions (settled with the user)
 
@@ -149,8 +150,15 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   `fit(top, room)` from the Hud's relayout; signals `failed`, `retired`) and its rows
   `ui/hud/person_row.tscn` (`PersonRow`: `view_button`, `retire_button`, `status_text`).
   `toggle_people` stays as the entry point. Shots: `--only=people_panel`.
-- [ ] **2.6 Top bar** (`_build_topbar`, `_fit_topbar`, `_shrink_topbar`, chips, speed buttons,
-  `_refresh_resources`, `_refresh_wave`).
+- [x] **2.6 Top bar.** Done: `ui/hud/top_bar.tscn` (`TopBar`, `Hud.top_bar`: refreshes itself,
+  arranges and fits itself, holds the `HeroButton` (`Hud.hero_button` is now `top_bar.hero_button`),
+  `call_wave()` (also the . key), `stats_available()`, `ended`; signals `trade_requested`,
+  `people_requested`, `hero_requested`, `map_requested`, `library_requested`, `stats_requested`,
+  `settings_requested`, `failed`); theme variations `CountLabel`, `TopBarButton`. The speed is the
+  game's: the button sends `set_speed` and follows `Game.speed_changed`; Space's resume memory moved
+  into `Game` (`toggle_pause`, `resume_index`; the user's choice, the one simulation change in this
+  stage) and `Hud._speed_index` is gone (bots read `game.speed_index`). `Hud.set_speed_index` /
+  `toggle_pause` stay as the keys' entry points. Shots: `--only=top_bar`.
 - [ ] **2.7 Info panel and placing** (`_build_info_panel`, `show_info`, the mode panel, place
   confirm, cancel button, mode hint, drag feedback).
 - [ ] **2.8 Toasts and warnings** (builder, food, last stand).
