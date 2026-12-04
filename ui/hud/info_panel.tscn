@@ -1,0 +1,71 @@
+[gd_scene format=3 uid="uid://p35odiww0ydki"]
+
+[ext_resource type="Script" path="res://ui/hud/info_panel.gd" id="1_script"]
+
+[node name="InfoPanel" type="PanelContainer" unique_id=1054481173]
+custom_minimum_size = Vector2(360, 0)
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -180.0
+offset_right = 370.0
+offset_bottom = -10.0
+grow_vertical = 0
+script = ExtResource("1_script")
+
+[node name="Box" type="VBoxContainer" parent="." unique_id=1153018400]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="Box" unique_id=1652257370]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Box/Head" unique_id=46174928]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"HeadingLabel"
+text = "Watchtower"
+
+[node name="CloseButton" type="Button" parent="Box/Head" unique_id=885811707]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 40)
+layout_mode = 2
+focus_mode = 0
+text = "X"
+
+[node name="Scroll" type="ScrollContainer" parent="Box" unique_id=651432059]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 90)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Body" type="VBoxContainer" parent="Box/Scroll" unique_id=627680135]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Lines" type="VBoxContainer" parent="Box/Scroll/Body" unique_id=1504663021]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Actions" type="HFlowContainer" parent="Box/Scroll/Body" unique_id=1267299153]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="SampleLine" type="Label" parent="Box/Scroll/Body/Lines" unique_id=1742093318]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BodyLabel"
+text = "Tower level 1 of 3: range 4.8 tiles"
+
+[node name="SampleAction" type="Button" parent="Box/Scroll/Body/Actions" unique_id=905361772]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+focus_mode = 0
+text = "Withdraw"

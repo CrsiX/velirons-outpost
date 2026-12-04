@@ -651,13 +651,13 @@ func _scenario_2() -> void:
 	var ruin = sc.on_site(site)
 	game.select(ruin)
 	await frames(1)
-	var restore_btns := game.hud._info_actions.get_children().filter(func(c: Node) -> bool: return c is Button)
+	var restore_btns := game.hud.info_panel.actions.get_children().filter(func(c: Node) -> bool: return c is Button)
 	check(restore_btns.size() == 1 and str(ruin.info()["actions"][0]["label"]).begins_with("Restore"), "its panel has its one button: Restore")
 	if restore_btns.size() == 1:
 		(restore_btns[0] as Button).pressed.emit()  # (the HUD's own button: the ruin is freed under it)
 	else:
 		cmd("restore_ruin", {"ruin": ruin.nid})
-	check(game.selected != ruin and not game.hud._info_panel.visible, "its panel is gone with it: no Restore button left to press again")
+	check(game.selected != ruin and not game.hud.info_panel.visible, "its panel is gone with it: no Restore button left to press again")
 	await frames(2)
 	check(sc.on_site(site) is Building and not (sc.on_site(site) is MapObject), "it is being restored")
 	await wait(3.0)

@@ -230,7 +230,10 @@ under it.
   it away (`Game.toggle_build`). Once a building is placed, build mode ends: a stuck mode is the
   worst mistake on touch.
 - While picking, a hint names the building, and a big red Cancel button sits in the bottom corner,
-  where the thumb is.
+  where the thumb is. The hint, Cancel and touch's Build / cross are one scene,
+  `ui/hud/mode_controls.tscn` (`ModeControls`, `Hud.mode_controls`), which places them itself
+  (the Hud tells it the room the top bar and the dock take, `fit`) and signals `hint_toggled` so the
+  Hud folds the portrait sheet meanwhile.
 - **Cancel paths:** the Cancel button, the picked entry again, Esc, right-click, and Android's back
   button (while placing or stationing, `quit_on_go_back` is off and the back request cancels
   instead of quitting).
@@ -270,13 +273,16 @@ under it.
     two curved arrows, one each way (`WorldOverlay._curved_arrow`), so swap and move look different
     before the drop. Arrows are drawn over the buildings with a dark rim so they read on stone.
   - **Dropped on the dock:** it is withdrawn. The dock turns green and a hint says so, because
-    "let go over the menu" is otherwise not discoverable.
+    "let go over the menu" is otherwise not discoverable. The image under the pointer and that hint
+    are `ui/hud/drag_feedback.tscn` (`DragFeedback`, `Hud.drag_feedback`).
   - **Dropped anywhere else:** nothing happens. A slip of the finger must never move an army.
 
 ## 7. Panels and dialogs
 
-- **Info panel:** opens when you tap a building, a stationed unit or a map object, with title,
-  lines and action buttons; it refreshes on a short tick. It sits just above the bottom edge (in
+- **Info panel** (`ui/hud/info_panel.tscn`, `InfoPanel`, `Hud.info_panel`): opens when you tap a
+  building, a stationed unit or a map object, with title, lines and action buttons; the game sends
+  it the selection's info on a short tick (`Hud.show_info`), and unchanged info keeps its buttons
+  so a press isn't cut off. It sits just above the bottom edge (in
   portrait above the sheet) and grows upwards, away from the thumb.
   - A panel stays short: lines and a few buttons. What needs more (research, a unit's
     upgrades, trading) opens a dialog of its own from a button on the panel. Its body

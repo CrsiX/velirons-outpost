@@ -13,8 +13,6 @@ extends CanvasLayer
 ##               building, station or drag a unit, or look at a selection.
 
 const SIDEBAR_W := 320.0
-## The info panel's scroll bar width (it scrolls when taller than the screen).
-const INFO_BAR_W := 8.0
 const DRAG_THRESHOLD := 12.0
 ## The open portrait sheet takes at most this share of the screen's height
 ## (but always shows SHEET_MIN_CONTENT px of entries); the rest scrolls.
@@ -85,8 +83,6 @@ var _log_box: VBoxContainer
 ## How many log lines fit above the info panel and below the top bar (_place_log).
 var _log_room := EventLog.MAX_SHOWN
 var _log_dirty := true
-var _dock_hint: Label
-const YES_NO_ICON := 26  # px: the check and cross icons on the placing buttons
 ## The hero's panel, top left (the hero button, X).
 var hero_panel: HeroPanel
 const HeroPanelScene := preload("res://ui/hud/hero_panel.tscn")
@@ -137,9 +133,6 @@ var _build_panels: Dictionary = {}
 var _press_build := ""
 var _dragging_build := false
 var _build_dragged := false
-var _cancel_button: Button
-var _place_bar: HBoxContainer
-var _place_build: Button
 var _recruit_rows: Dictionary = {}  # role -> _entry() dict {panel, title, button, desc}
 var _military_buttons: Dictionary = {}  # kind -> recruit Button
 var _military_panels: Dictionary = {}  # kind -> its entry (hidden while locked)
@@ -150,17 +143,12 @@ var _upgrade_reserve_button: Button
 var _selected_unit: MilitaryUnit = null
 var _reserve_signature := ""
 
-var _info_panel: PanelContainer
-var _info_title: Label
-var _info_lines: VBoxContainer
-var _info_actions: HFlowContainer
-## The panel's body (lines, actions); it scrolls when the screen is too short.
-var _info_scroll: ScrollContainer
-var _info_body: VBoxContainer
-var _info_signature := ""
-
-var _mode_panel: PanelContainer
-var _mode_label: Label
+## What is selected: its lines and actions (bottom left; portrait: above the sheet).
+var info_panel: InfoPanel
+const InfoPanelScene := preload("res://ui/hud/info_panel.tscn")
+## Placing a building or stationing a unit: the hint, Cancel, touch's Build / Cancel.
+var mode_controls: ModeControls
+const ModeControlsScene := preload("res://ui/hud/mode_controls.tscn")
 var _toasts: VBoxContainer
 var _trade_panel: PanelContainer
 var _trade_buttons: Array[Button] = []
@@ -175,7 +163,9 @@ const EndScreenScene := preload("res://ui/hud/end_screen.tscn")
 var _press_unit: MilitaryUnit = null
 var _press_pos := Vector2.ZERO
 var _dragging_unit := false
-var _drag_ghost: TextureRect
+## A unit's image under the pointer while it is dragged, "Release to withdraw".
+var drag_feedback: DragFeedback
+const DragFeedbackScene := preload("res://ui/hud/drag_feedback.tscn")
 var _refresh_queued := false
 var _tick := 0.0
 ## H was pressed and is still held: the view stays on the hero every frame.
@@ -196,8 +186,18 @@ func setup(p_game: Game) -> void:
 	_build_people_panel()
 	await _build_sidebar()
 	await game.build_step()
-	_build_info_panel()
-	_build_mode_panel()
+	info_panel = InfoPanelScene.instantiate()
+	_root.add_child(info_panel)
+	info_panel.bind(game)
+	info_panel.placed.connect(_place_log)
+	mode_controls = ModeControlsScene.instantiate()
+	_root.add_child(mode_controls)
+	mode_controls.bind(game)
+	mode_controls.hint_toggled.connect(func(shown: bool) -> void:
+		if shown:
+			_auto_collapse()
+		else:
+			_auto_restore())
 	_build_keys_panel()
 	await game.build_step()
 	_build_toasts()
@@ -227,14 +227,8 @@ func setup(p_game: Game) -> void:
 	_build_armoury_dialog()
 	_build_log()
 	_build_end_screen()
-	_dock_hint = _label("Release to withdraw", 22, UiTheme.GOOD)
-	_dock_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_dock_hint.visible = false
-	_root.add_child(_dock_hint)
-	_drag_ghost = _icon(null, 56)
-	_drag_ghost.visible = false
-	_drag_ghost.modulate.a = 0.85
-	_root.add_child(_drag_ghost)
+	drag_feedback = DragFeedbackScene.instantiate()
+	_root.add_child(drag_feedback)
 	_build_pause_veil()
 	_build_settings()
 	await game.build_step()
@@ -681,9 +675,8 @@ func hotkey_repair_all() -> void:
 
 
 func _refresh_selected() -> void:
-	_info_signature = ""
 	if game.selected:
-		show_info(game.building_info(game.selected))
+		info_panel.reshow()
 
 
 ## Tab / Shift+Tab: the next (previous) unit on a post (towers, barracks,
@@ -792,12 +785,11 @@ func go_to_hero() -> void:
 # --- popups and Esc ----------------------------------------------------------------------
 
 ## Every popup the HUD has (PopupStack), with what closes it like its Close /
-## Cancel button. (The dialogs built on the base dialog join by themselves.)
+## Cancel button. (The dialogs built on the base dialog, the info panel and
+## the placing controls' Cancel join by themselves.)
 ## Any popup shown closes the tactical map.
 func _register_popups() -> void:
 	PopupStack.opened.connect(_on_popup_opened)
-	PopupStack.register(_cancel_button, game.cancel_mode)  # (placing a building or a unit)
-	PopupStack.register(_info_panel, game.deselect)
 	PopupStack.register(_trade_panel, func() -> void: _trade_panel.visible = false)
 	PopupStack.register(_send_panel, func() -> void: _send_panel.visible = false)
 	PopupStack.register(_send_unit_panel, func() -> void: _send_unit_panel.visible = false)
@@ -852,7 +844,7 @@ func bind_village(v: Village) -> void:
 		_send_unit_panel.visible = false
 		_send_target = -1
 		_send_unit_target = -1
-	if _info_panel:
+	if info_panel:
 		hide_info()
 	_queue_refresh()
 
@@ -1050,6 +1042,7 @@ func _on_sheet_drag(event: InputEvent, source: Control) -> void:
 			_handle_last = Vector2(y, now)
 			_sheet_h = clampf(_handle_start_h - (y - _handle_press_y), _handle_and_tabs_height(), _sheet_open_height())
 			_sidebar.offset_top = -_sheet_h
+			mode_controls.fit(_top_h, 0.0, _sheet_h)
 			source.accept_event()
 
 
@@ -1115,7 +1108,7 @@ func _fit_sheet() -> void:
 		_sheet_slide = null
 	_sheet_h = _sheet_open_height() if _sheet_open else _handle_and_tabs_height()
 	_sidebar.offset_top = -_sheet_h
-	_place_info_panel()
+	_fit_overlays()
 
 
 func _sheet_open_height() -> float:
@@ -1211,20 +1204,15 @@ func _relayout() -> void:
 		wl.offset_right = _builder_warning.offset_right
 	_place_food_warning()
 	_toasts.offset_right = -SIDEBAR_W if side else 0.0
-	_mode_panel.offset_top = _top_h + 10.0
-	_mode_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _portrait else TextServer.AUTOWRAP_OFF
-	_mode_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _portrait else Control.SIZE_FILL
-	_place_mode_panel()
-	if _portrait:
-		_info_panel.anchor_right = 1.0
-		_info_panel.offset_right = -10.0
-		_info_panel.custom_minimum_size = Vector2.ZERO
-	else:
-		_info_panel.anchor_right = 0.0
-		_info_panel.offset_right = 370.0
-		_info_panel.custom_minimum_size = Vector2(360, 0)
-	_place_info_panel()
+	_fit_overlays()
 	_place_log()
+
+
+## The info panel and the placing controls keep clear of the top bar and the dock.
+func _fit_overlays() -> void:
+	var bottom := _sheet_h if _portrait else 0.0
+	mode_controls.fit(_top_h, SIDEBAR_W if not _portrait and _side_open else 0.0, bottom)
+	info_panel.fit(_top_h, bottom)
 
 
 func _select_tab(tab: String) -> void:
@@ -1431,7 +1419,6 @@ func _refresh_reserve_texts(reserve: Array[MilitaryUnit]) -> void:
 
 func _on_card_down(unit: MilitaryUnit) -> void:
 	_press_unit = unit
-	_drag_ghost.texture = Art.tex("unit_" + unit.kind)
 	_dragging_unit = false
 	_press_pos = _root.get_viewport().get_mouse_position()
 
@@ -1499,7 +1486,7 @@ func _input(event: InputEvent) -> void:
 		var pos: Vector2 = event.position
 		if not _dragging_unit and pos.distance_to(_press_pos) > DRAG_THRESHOLD and not is_over_dock(pos):  # (inside the dock it scrolls)
 			_dragging_unit = true
-			_drag_ghost.visible = true
+			drag_feedback.start(Art.tex("unit_" + _press_unit.kind))
 			_auto_collapse()  # uncover the map to drop onto
 		if _dragging_unit:
 			game.preview_drag(_press_unit, pos)
@@ -1544,222 +1531,45 @@ func _on_build_pressed(kind: String) -> void:
 
 
 func is_over_ui(screen_pos: Vector2) -> bool:
-	for c: Control in [top_bar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, end_screen, hero_panel, settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
+	for c: Control in [top_bar, _sidebar, _sidebar_toggle, info_panel, mode_controls.hint_panel, mode_controls.cancel_button, mode_controls.place_bar, _trade_panel, end_screen, hero_panel, settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
 			return true
 	return false
 
 
-# --- info panel ----------------------------------------------------------------------
+# --- info panel, placing ------------------------------------------------------------
 
-func _build_info_panel() -> void:
-	_info_panel = PanelContainer.new()
-	_root.add_child(_info_panel)
-	_info_panel.anchor_top = 1.0
-	_info_panel.anchor_bottom = 1.0
-	_info_panel.offset_left = 10
-	_info_panel.offset_right = 370
-	_info_panel.offset_bottom = -10
-	_info_panel.custom_minimum_size = Vector2(360, 0)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	_info_panel.add_child(v)
-	var head := HBoxContainer.new()
-	v.add_child(head)
-	_info_title = _label("", 22, UiTheme.GOLD)
-	_info_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(_info_title)
-	var close := _button("X", Vector2(44, 40))
-	close.pressed.connect(func() -> void: game.deselect())
-	head.add_child(close)
-	_info_scroll = ScrollContainer.new()
-	_info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_info_scroll.get_v_scroll_bar().custom_minimum_size.x = INFO_BAR_W
-	v.add_child(_info_scroll)
-	_info_body = VBoxContainer.new()
-	_info_body.add_theme_constant_override("separation", 6)
-	_info_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_info_scroll.add_child(_info_body)
-	_info_lines = VBoxContainer.new()
-	_info_body.add_child(_info_lines)
-	_info_actions = HFlowContainer.new()
-	_info_actions.add_theme_constant_override("h_separation", 6)
-	_info_actions.add_theme_constant_override("v_separation", 6)
-	_info_body.add_child(_info_actions)
-	_info_panel.visible = false
-
-
+## Shows what is selected (Game.building_info / unit_info). In portrait a new
+## selection folds the bottom sheet so the panel has room (and it stays folded).
 func show_info(data: Dictionary) -> void:
-	var sig := str(data["title"]) + "|" + "|".join(data["lines"])
-	for a in data["actions"]:
-		sig += "|%s:%s" % [a["label"], a.get("disabled", false)]
-	if not _info_panel.visible:
-		_auto_collapse()  # a new selection: fold the sheet so the panel has room
-		_auto_closed = false  # ...and leave it folded afterwards
-	_info_panel.visible = true
-	if sig == _info_signature:
-		return  # unchanged: keep buttons alive so presses aren't interrupted
-	_info_signature = sig
-	_info_title.text = data["title"]
-	for c in _info_lines.get_children():
-		_info_lines.remove_child(c)
-		c.queue_free()
-	for line in data["lines"]:
-		_info_lines.add_child(_rich_line(line, 16))
-	for c in _info_actions.get_children():
-		_info_actions.remove_child(c)
-		c.queue_free()
-	for a in data["actions"]:
-		var b := _button(a["label"], Vector2(0, 50))
-		b.disabled = a.get("disabled", false)
-		var cb: Callable = a["action"]
-		b.pressed.connect(func() -> void:
-			cb.call()
-			_info_signature = ""
-			if game.selected_unit:
-				show_info(game.unit_info(game.selected_unit))
-			elif game.selected:
-				show_info(game.building_info(game.selected)))
-		_info_actions.add_child(b)
-	_place_info_panel.call_deferred()
-
-
-## Anchor the panel's bottom edge 10px above the screen bottom (portrait: above
-## the bottom sheet), growing upwards.
-func _place_info_panel() -> void:
-	var bottom := -10.0 - (_sheet_h if _portrait else 0.0)
-	# The body scrolls once the panel would reach the top bar.
-	var body := _info_body.get_combined_minimum_size()
-	var room := _root.size.y - _top_h - 20.0 + bottom - (_info_panel.get_combined_minimum_size().y - _info_scroll.custom_minimum_size.y)
-	var h_room := clampf(body.y, 60.0, maxf(room, 60.0))
-	_info_scroll.custom_minimum_size = Vector2(body.x + (INFO_BAR_W + 6.0 if body.y > h_room else 0.0), h_room)
-	var h := _info_panel.get_combined_minimum_size().y
-	_info_panel.offset_top = bottom - h
-	_info_panel.offset_bottom = bottom
-	_place_log()
+	if not info_panel.visible:
+		_auto_collapse()
+		_auto_closed = false
+	info_panel.show_info(data)
 
 
 func hide_info() -> void:
-	_info_panel.visible = false
-	_info_signature = ""
-	_place_log()
-
-
-# --- mode hint, toasts, trade -----------------------------------------------------------
-
-func _build_mode_panel() -> void:
-	_mode_panel = PanelContainer.new()
-	_root.add_child(_mode_panel)
-	_mode_panel.anchor_left = 0.5
-	_mode_panel.anchor_right = 0.5
-	_mode_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
-	_mode_panel.add_child(h)
-	_mode_label = _label("", 18)
-	_mode_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(_mode_label)
-	_mode_panel.visible = false
-	_mode_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE  # (only a hint: taps go to the map)
-	# Cancel, big, in the bottom corner where the thumb is.
-	_cancel_button = _button("Cancel", Vector2(170, 64))
-	_cancel_button.add_theme_font_size_override("font_size", 22)
-	_yes_no_icon(_cancel_button, "icon_no")
-	UiTheme.style_danger(_cancel_button)
-	_cancel_button.pressed.connect(func() -> void: game.cancel_mode())
-	_cancel_button.visible = false
-	_root.add_child(_cancel_button)
-	# Touch: Build / Cancel under the building shown where it would go.
-	_place_bar = HBoxContainer.new()
-	_place_bar.add_theme_constant_override("separation", 10)
-	_place_build = _button("Build", Vector2(140, 60))
-	_place_build.add_theme_font_size_override("font_size", 22)
-	_yes_no_icon(_place_build, "icon_yes")
-	UiTheme.style_good(_place_build)
-	_place_build.pressed.connect(func() -> void: game.confirm_place())
-	_place_bar.add_child(_place_build)
-	var no := _button("", Vector2(60, 60))
-	_yes_no_icon(no, "icon_no")
-	no.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_danger(no)
-	no.pressed.connect(func() -> void: game.cancel_mode())
-	_place_bar.add_child(no)
-	_place_bar.visible = false
-	_root.add_child(_place_bar)
-
-
-## The yes / no icon of a button (art, not the ✓ / ✕ characters: mobile
-## browsers' fonts lack them), the same size on every button.
-func _yes_no_icon(b: Button, icon_name: String) -> void:
-	b.icon = Art.tex(icon_name)
-	b.expand_icon = false
-	b.add_theme_constant_override("icon_max_width", YES_NO_ICON)
-
-
-## Touch placing: Build (off when `error` says it can't go there) and Cancel
-## under the previewed building; they follow it when the map moves.
-func show_place_confirm(error: String) -> void:
-	_place_build.disabled = error != ""
-	_place_build.tooltip_text = error
-	_place_bar.visible = true
-	_place_place_bar()
-
-
-func hide_place_confirm() -> void:
-	if _place_bar:
-		_place_bar.visible = false
-
-
-func _place_place_bar() -> void:
-	if not _place_bar.visible or game.pending_tile == Game.NO_TILE:
-		return
-	var vp := _root.size
-	var s := _place_bar.get_combined_minimum_size()
-	var at := to_ui(game.pending_screen_pos()) + Vector2(-s.x / 2.0, 34.0)
-	var low := vp.y - s.y - 10.0 - (_sheet_h if _portrait else 0.0)
-	_place_bar.size = s
-	_place_bar.position = Vector2(clampf(at.x, 10.0, vp.x - s.x - 10.0), clampf(at.y, _top_h + 10.0, maxf(_top_h + 10.0, low)))
-
-
-func _place_cancel_button() -> void:
-	var vp := _root.size
-	var s := _cancel_button.get_combined_minimum_size()
-	var right := vp.x - 16.0 - (SIDEBAR_W if not _portrait and _side_open else 0.0)
-	var bottom := vp.y - 16.0 - (_sheet_h if _portrait else 0.0)
-	_cancel_button.size = s
-	_cancel_button.position = Vector2(right - s.x, bottom - s.y)
+	info_panel.hide_info()
 
 
 ## Shows the hint for placing / stationing (or hides it with ""). In portrait
 ## the bottom sheet folds away meanwhile and comes back when it's done.
 func set_mode_hint(text: String) -> void:
-	var was := _mode_panel.visible
-	_mode_label.text = text
-	_mode_panel.visible = text != ""
-	_cancel_button.visible = text != ""
-	_place_mode_panel()
-	if text != "" and not was:
-		_auto_collapse()
-	elif text == "" and was:
-		_auto_restore()
-	_place_cancel_button()
+	mode_controls.set_hint(text)
 
 
-## Centred over the map in landscape; full width under the top bar in portrait.
-func _place_mode_panel() -> void:
-	if _portrait:
-		_mode_panel.anchor_left = 0.0
-		_mode_panel.anchor_right = 1.0
-		_mode_panel.offset_left = 10.0
-		_mode_panel.offset_right = -10.0
-		return
-	_mode_panel.anchor_left = 0.5
-	_mode_panel.anchor_right = 0.5
-	_mode_panel.reset_size()
-	var shift := SIDEBAR_W / 2.0 if _side_open else 0.0
-	_mode_panel.offset_left = -_mode_panel.size.x / 2.0 - shift
-	_mode_panel.offset_right = _mode_panel.size.x / 2.0 - shift
+## Touch placing: Build (off when `error` says it can't go there) and Cancel
+## under the previewed building; they follow it when the map moves.
+func show_place_confirm(error: String) -> void:
+	mode_controls.show_place_confirm(error)
 
+
+func hide_place_confirm() -> void:
+	if mode_controls:
+		mode_controls.hide_place_confirm()
+
+
+# --- toasts, warnings, trade -----------------------------------------------------------
 
 func _build_toasts() -> void:
 	_toasts = VBoxContainer.new()
@@ -2397,8 +2207,8 @@ func _place_log() -> void:
 		return
 	var vp := _root.size
 	var bottom := -10.0 - (_sheet_h if _portrait else 0.0)
-	if _info_panel.visible:
-		bottom = _info_panel.offset_top - 6.0
+	if info_panel.visible:
+		bottom = info_panel.offset_top - 6.0
 	var right := vp.x - 10.0 if _portrait else minf(560.0, vp.x - SIDEBAR_W - 60.0)
 	_log_box.offset_left = 10.0
 	_log_box.offset_right = right
@@ -2539,29 +2349,13 @@ func is_over_dock(screen_pos: Vector2) -> bool:
 ## a free post), "swap" (over a unit it would swap posts with), "withdraw" (over
 ## the dock), "none" (nothing would happen here).
 func show_drag_feedback(tex: Texture2D, screen_pos: Vector2, state: String) -> void:
-	_drag_ghost.texture = tex
-	_drag_ghost.visible = true
-	_drag_ghost.position = to_ui(screen_pos) - _drag_ghost.size / 2.0 - Vector2(0, 30)
-	match state:
-		"move", "swap":
-			_drag_ghost.modulate = Color(0.75, 1.25, 0.75, 0.95)
-		"withdraw":
-			_drag_ghost.modulate = Color(1, 1, 1, 0.95)
-		_:
-			_drag_ghost.modulate = Color(1, 1, 1, 0.55)
-	var withdraw := state == "withdraw"
-	_sidebar.modulate = Color(0.8, 1.2, 0.8) if withdraw else Color.WHITE
-	_dock_hint.visible = withdraw
-	if withdraw:
-		var r := _sidebar.get_rect()
-		_dock_hint.size = Vector2(r.size.x, 30)
-		_dock_hint.position = Vector2(r.position.x, r.position.y - 36 if _portrait else r.position.y + 60)
+	drag_feedback.show_at(tex, to_ui(screen_pos), state, _sidebar.get_rect())
+	_sidebar.modulate = Color(0.8, 1.2, 0.8) if state == "withdraw" else Color.WHITE
 
 
 func hide_drag_feedback() -> void:
-	_drag_ghost.visible = false
+	drag_feedback.stop()
 	_sidebar.modulate = Color.WHITE
-	_dock_hint.visible = false
 
 
 # --- overlays -------------------------------------------------------------------------------
@@ -2603,7 +2397,7 @@ func _update_pause_gray() -> void:
 func show_session_ended(reason: String) -> void:
 	end_screen.show_session_ended(reason)
 	top_bar.ended = true
-	_info_panel.visible = false
+	info_panel.hide_info()
 	pause_veil.set_host_paused(false)
 	_update_pause_gray()
 
@@ -2613,7 +2407,7 @@ func show_game_over(title: String, subtitle: String, won := false) -> void:
 	end_screen.show_game_over(title, subtitle, won)
 	top_bar.ended = true
 	top_bar.refresh()
-	_info_panel.visible = false
+	info_panel.hide_info()
 
 
 # --- tutorial hooks (Tutorial) ---------------------------------------------------------------
@@ -2758,10 +2552,6 @@ func _process(delta: float) -> void:
 	_clock += delta / maxf(Engine.time_scale, 0.001)
 	if game.networked:
 		_update_pause_gray()
-	if _place_bar.visible:
-		_place_place_bar()  # (it follows the building when the map moves)
-	if _cancel_button.visible:
-		_place_cancel_button()
 	if _follow_hero:
 		_follow_hero = Input.is_action_pressed(&"view_hero") and not settings.visible
 		if _follow_hero and game.hero:

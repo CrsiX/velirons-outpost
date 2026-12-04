@@ -123,7 +123,7 @@ func _test_picking() -> void:
 	var stack := w.pick_all(spot)
 	check(stack.size() >= 2 and stack[0] == front and back in stack, "both are under a spot where one hides the other, the front one first (%s)" % [stack])
 	await _tap_at(spot)
-	check(game.selected == front and game.hud._info_panel.visible, "the first tap selects the front one")
+	check(game.selected == front and game.hud.info_panel.visible, "the first tap selects the front one")
 	var line := game._stack_line(front)
 	check(line.begins_with("1 of %d here" % stack.size()), "its panel says more is behind it (%s)" % line)
 	check(not front.see_through and is_equal_approx(front.modulate.a, 1.0), "nothing is see-through while the front one is selected")
@@ -141,7 +141,7 @@ func _test_picking() -> void:
 	check(not front.see_through and is_equal_approx(front.modulate.a, 1.0), "deselected, it is solid again")
 	for i in stack.size() + 1:
 		await _tap_at(spot)
-	check(game.selected == null and game.selected_unit == null and not game.hud._info_panel.visible, "a tap after the last one deselects (what turned see-through on the way keeps its place)")
+	check(game.selected == null and game.selected_unit == null and not game.hud.info_panel.visible, "a tap after the last one deselects (what turned see-through on the way keeps its place)")
 	# A unit's figure on a tower comes before its tower.
 	var tower: Tower = game.player_village.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower" and (b as Tower).free_slot() >= 0)[0]
 	var a := game.army.recruit("archer")
@@ -166,7 +166,7 @@ func _test_picking() -> void:
 	var obj_at := obj.position
 	game.select(obj)
 	w.remove_map_object(obj)
-	check(game.selected == null and not game.hud._info_panel.visible, "a selected map object that is removed is deselected")
+	check(game.selected == null and not game.hud.info_panel.visible, "a selected map object that is removed is deselected")
 	await _tap_at(obj_at)  # (no freed selection behind the tap)
 	game.deselect()
 
@@ -631,7 +631,7 @@ func _test_map() -> void:
 	_map_click(m, m.to_screen(Iso.tile_to_world(corner.tile)), true)
 	var none := game.selected == null and m.visible
 	_map_click(m, m.to_screen(Iso.tile_to_world(corner.tile)))
-	check(none and not m.visible and game.selected == corner and hud._info_panel.visible, "a click on a tower selects it (its panel open); Shift+click selects nothing")
+	check(none and not m.visible and game.selected == corner and hud.info_panel.visible, "a click on a tower selects it (its panel open); Shift+click selects nothing")
 	game.deselect()
 	check(cam.is_processing_unhandled_input() and cam.is_processing(), "closed: the camera takes input again")
 	# Esc, M, other popups and the view keys close it.

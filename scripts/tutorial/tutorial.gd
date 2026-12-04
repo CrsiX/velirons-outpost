@@ -460,8 +460,8 @@ func _place_card() -> void:
 			pos.y = corner.end.y + 6.0
 		else:
 			pos.x = corner.end.x + 10.0
-	if portrait and hud._mode_panel.visible:
-		pos.y = maxf(pos.y, hud.to_ui(hud._mode_panel.get_global_rect().end).y + 6.0)
+	if portrait and hud.mode_controls.hint_panel.visible:
+		pos.y = maxf(pos.y, hud.to_ui(hud.mode_controls.hint_panel.get_global_rect().end).y + 6.0)
 	card.custom_minimum_size.x = w
 	card.size = Vector2(w, 0.0)
 	card.position = pos

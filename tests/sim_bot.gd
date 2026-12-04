@@ -182,7 +182,7 @@ func buttons_in(n: Node) -> Array[Button]:
 func hud_buttons_on_screen(hud: Hud) -> String:
 	var vp := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).grow(0.5)
 	for b in buttons_in(hud._root):
-		if hud._sheet_scroll.is_ancestor_of(b) or hud._info_scroll.is_ancestor_of(b):
+		if hud._sheet_scroll.is_ancestor_of(b) or hud.info_panel.scroll.is_ancestor_of(b):
 			continue  # (scroll areas: their buttons may lie scrolled away)
 		if not vp.encloses(b.get_global_rect()):
 			return "%s '%s' at %s" % [b.get_path(), Hud.button_text(b), b.get_global_rect()]
@@ -364,18 +364,18 @@ func _run() -> void:
 	await frames(3)
 	check(hud._sheet_scroll.visible, "back on the Build page")
 	await tap(center(hud._build_buttons["tower"]))
-	check(game.mode == Game.Mode.BUILD and not hud._sheet_scroll.visible and hud._mode_panel.visible, "portrait: placing a building folds the sheet")
-	var mp := hud._mode_panel.get_global_rect()
+	check(game.mode == Game.Mode.BUILD and not hud._sheet_scroll.visible and hud.mode_controls.hint_panel.visible, "portrait: placing a building folds the sheet")
+	var mp := hud.mode_controls.hint_panel.get_global_rect()
 	check(Rect2(Vector2.ZERO, pv).encloses(mp) and mp.position.y >= hud.top_bar.get_global_rect().end.y, "the placement hint fits under the top bar")
-	await tap(center(hud._cancel_button))
+	await tap(center(hud.mode_controls.cancel_button))
 	check(game.mode == Game.Mode.NONE and hud._sheet_scroll.visible, "Cancel brings the sheet back")
 	# Selecting something folds the sheet; the info panel sits just above it.
 	game.select(game.world.towers()[0])
 	await frames(3)
-	var ip := hud._info_panel.get_global_rect()
+	var ip := hud.info_panel.get_global_rect()
 	check(not hud._sheet_scroll.visible and ip.end.y <= hud._sidebar.get_global_rect().position.y + 0.5 and ip.position.y > 0.0 and ip.end.x <= pv.x + 0.5, "portrait: a selection folds the sheet, its panel sits above it")
 	await tap(center(hud._sidebar_toggle))
-	check(hud._sheet_scroll.visible and not hud._info_panel.visible, "opening the sheet closes the info panel")
+	check(hud._sheet_scroll.visible and not hud.info_panel.visible, "opening the sheet closes the info panel")
 	hud.set_sheet_open(false)
 	# Hero and trade panels fit, and only one of them is open at a time.
 	await tap(center(hud.top_bar.hero_button))
@@ -783,9 +783,9 @@ func _run() -> void:
 	var wa: MilitaryUnit = wt.garrison
 	var t2: Tower = wall_towers[1]
 	await tap(unit_on(wt))
-	check(game.selected_unit == wa and hud._info_panel.visible and hud._info_title.text == "Archer", "tapping the archer on its tower selects the unit, not the tower")
+	check(game.selected_unit == wa and hud.info_panel.visible and hud.info_panel.title.text == "Archer", "tapping the archer on its tower selects the unit, not the tower")
 	var ulabels: Array = []
-	for b in buttons_in(hud._info_actions):
+	for b in buttons_in(hud.info_panel.actions):
 		ulabels.append(Hud.button_text(b))
 	check(ulabels.any(func(l: String) -> bool: return l.begins_with("Upgrade")) and "Withdraw" in ulabels, "the unit panel offers Upgrade and Withdraw (%s)" % str(ulabels))
 	await tap(screen(wt.position + Vector2(0, -6)))
@@ -794,13 +794,13 @@ func _run() -> void:
 	var to2 := screen(t2.position + Vector2(0, -40))
 	check(not hud.is_over_ui(to2) and not hud.is_over_ui(unit_on(wt)), "(both towers are on screen)")
 	await drag(unit_on(wt), to2, false)
-	check(hud._drag_ghost.visible and wt._unit_sprite.modulate.a < 0.5, "dragging: the unit follows the pointer, dimmed on its old post")
+	check(hud.drag_feedback.ghost.visible and wt._unit_sprite.modulate.a < 0.5, "dragging: the unit follows the pointer, dimmed on its old post")
 	check(not game.world.overlay._targets.is_empty() and game.world.overlay._hover == t2.tiles() and game.world.overlay._arrow, "dragging: free posts light up, the one under the pointer in green, with an arrow")
-	check(hud._drag_ghost.modulate.g > hud._drag_ghost.modulate.r, "the unit image turns green over a free post")
+	check(hud.drag_feedback.ghost.modulate.g > hud.drag_feedback.ghost.modulate.r, "the unit image turns green over a free post")
 	mouse(to2, false)
 	await frames(2)
 	check(wa.state == MilitaryUnit.State.MARCHING and wa.post == t2 and wt.garrison == null and t2.incoming == wa, "dropped on a free tower, the unit walks over from its old post")
-	check(not hud._drag_ghost.visible and game.world.overlay._targets.is_empty() and wt._unit_sprite.modulate.a == 1.0, "the drag preview is gone after the drop")
+	check(not hud.drag_feedback.ghost.visible and game.world.overlay._targets.is_empty() and wt._unit_sprite.modulate.a == 1.0, "the drag preview is gone after the drop")
 	await wait_until(func() -> bool: return t2.garrison == wa, 60.0)
 	check(t2.garrison == wa and wa.state == MilitaryUnit.State.STATIONED, "it takes up the new post")
 	check(logged("drag %s from %s to %s" % [wa.label(), wt.label(), t2.label()], EventLog.Level.DEBUG), "debug log: the drag & drop move")
@@ -830,7 +830,7 @@ func _run() -> void:
 	# Onto the dock: withdraw.
 	var dock_at := hud._sidebar.get_global_rect().get_center()
 	await drag(unit_on(t2), dock_at, false)
-	check(hud._dock_hint.visible and hud._sidebar.modulate != Color.WHITE, "over the sidebar it offers to withdraw the unit")
+	check(hud.drag_feedback.dock_hint.visible and hud._sidebar.modulate != Color.WHITE, "over the sidebar it offers to withdraw the unit")
 	mouse(dock_at, false)
 	await frames(2)
 	check(wa.state == MilitaryUnit.State.RETURNING and t2.garrison == null, "dropped on the sidebar, the unit is withdrawn")
@@ -919,7 +919,7 @@ func _run() -> void:
 	hud.hero_panel.refresh()
 	await frames(3)
 	var lb := hud._log_box.get_global_rect()
-	check(not lb.intersects(hud._info_panel.get_global_rect()) and not lb.intersects(hud.hero_panel.get_global_rect()) and hud._log_box.clip_contents, "a full log stays clear of the info and hero panels")
+	check(not lb.intersects(hud.info_panel.get_global_rect()) and not lb.intersects(hud.hero_panel.get_global_rect()) and hud._log_box.clip_contents, "a full log stays clear of the info and hero panels")
 	check(hud._log_box.get_children().all(func(l: Label) -> bool: return not l.visible or lb.encloses(l.get_global_rect().grow(-0.5))), "log lines never spill out of the log field")
 	hud.hero_panel.visible = false
 	game.deselect()
@@ -1106,7 +1106,7 @@ func _run() -> void:
 	check(watchtower.level == 1 and wall_towers.all(func(t: Tower) -> bool: return t.level == 1), "all towers start at level 1")
 	# Its panel open, short of material: Upgrade tower is greyed out, and turns on once enough comes in.
 	var tower_up := func() -> Button:
-		for b in buttons_in(hud._info_actions):
+		for b in buttons_in(hud.info_panel.actions):
 			if Hud.button_text(b).begins_with("Upgrade tower"):
 				return b
 		return null

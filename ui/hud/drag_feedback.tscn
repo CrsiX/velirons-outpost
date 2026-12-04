@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://ipi3d884a5wzr"]
+
+[ext_resource type="Script" path="res://ui/hud/drag_feedback.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/unit_archer.svg" id="2_unit"]
+
+[node name="DragFeedback" type="Control" unique_id=1918681515]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="DockHint" type="Label" parent="." unique_id=610260851]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 960.0
+offset_top = 130.0
+offset_right = 1280.0
+offset_bottom = 160.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6039216, 0.8156863, 0.47843137, 1)
+theme_override_font_sizes/font_size = 22
+text = "Release to withdraw"
+horizontal_alignment = 1
+
+[node name="Ghost" type="TextureRect" parent="." unique_id=671327676]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.85)
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 0
+offset_left = 600.0
+offset_top = 300.0
+offset_right = 656.0
+offset_bottom = 356.0
+mouse_filter = 2
+texture = ExtResource("2_unit")
+expand_mode = 1
+stretch_mode = 5

@@ -1,0 +1,90 @@
+[gd_scene format=3 uid="uid://mcrfjot83l369"]
+
+[ext_resource type="Script" path="res://ui/hud/mode_controls.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icon_no.svg" id="2_no"]
+[ext_resource type="Texture2D" path="res://art/icon_yes.svg" id="3_yes"]
+
+[node name="ModeControls" type="Control" unique_id=1268916401]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="HintPanel" type="PanelContainer" parent="." unique_id=2064182114]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 74.0
+offset_right = 260.0
+offset_bottom = 120.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="HintBox" type="HBoxContainer" parent="HintPanel" unique_id=1088471466]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="HintLabel" type="Label" parent="HintPanel/HintBox" unique_id=330360426]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+text = "Tap explored grass to place a Farm"
+
+[node name="CancelButton" type="Button" parent="." unique_id=1970998762]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 64)
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -186.0
+offset_top = -80.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+theme_type_variation = &"DangerButton"
+theme_override_constants/icon_max_width = 26
+theme_override_font_sizes/font_size = 22
+text = "Cancel"
+icon = ExtResource("2_no")
+
+[node name="PlaceBar" type="HBoxContainer" parent="." unique_id=2047042054]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 160.0
+offset_top = 300.0
+offset_right = 370.0
+offset_bottom = 360.0
+theme_override_constants/separation = 10
+
+[node name="BuildButton" type="Button" parent="PlaceBar" unique_id=493091958]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 60)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+theme_override_constants/icon_max_width = 26
+theme_override_font_sizes/font_size = 22
+text = "Build"
+icon = ExtResource("3_yes")
+
+[node name="NoButton" type="Button" parent="PlaceBar" unique_id=1394072611]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 60)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"DangerButton"
+theme_override_constants/icon_max_width = 26
+icon = ExtResource("2_no")
+icon_alignment = 1

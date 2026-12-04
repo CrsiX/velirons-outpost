@@ -145,7 +145,7 @@ func _mouse() -> void:
 	var button: Button = hud._build_buttons["tower"]
 	await tap(center(button))
 	check(game.mode == Game.Mode.BUILD and game.build_kind == "tower", "the Build entry picks the watchtower")
-	var cb := hud._cancel_button
+	var cb := hud.mode_controls.cancel_button
 	var vp := get_viewport().get_visible_rect()
 	var r := cb.get_global_rect()
 	check(cb.is_visible_in_tree() and vp.encloses(r) and r.size.x >= 160.0 and r.size.y >= 60.0 and r.position.y > vp.size.y * 0.7, "a big Cancel button in the bottom corner (%s)" % str(r))
@@ -185,10 +185,10 @@ func _touch_preview() -> void:
 	var n := count("tower")
 	await tap(on_screen(t1))
 	check(count("tower") == n and game.pending_tile == t1 and game.mode == Game.Mode.BUILD, "the first tap only shows it there %s" % str(t1))
-	var bar := hud._place_bar
+	var bar := hud.mode_controls.place_bar
 	await frames(2)
 	var vp := get_viewport().get_visible_rect()
-	check(bar.is_visible_in_tree() and vp.encloses(bar.get_global_rect()) and not hud._place_build.disabled, "with Build / Cancel beside it, on screen")
+	check(bar.is_visible_in_tree() and vp.encloses(bar.get_global_rect()) and not hud.mode_controls.build_button.disabled, "with Build / Cancel beside it, on screen")
 	check(bar.get_global_rect().position.y > on_screen(t1).y, "under the building")
 	await tap(on_screen(t2))
 	check(game.pending_tile == t2 and count("tower") == n, "a tap elsewhere moves it %s" % str(t2))
@@ -196,7 +196,7 @@ func _touch_preview() -> void:
 	game.camera.focus(game.camera.position + Vector2(60, 40))
 	await frames(2)
 	check(bar.position != before, "Build / Cancel follow it when the map moves")
-	await tap(center(hud._place_build))
+	await tap(center(hud.mode_controls.build_button))
 	check(built_at("tower", t2) and game.mode == Game.Mode.NONE and not bar.visible, "Build builds it, and build mode ends")
 	taken.append(t2)
 	var t3 := spot("tower", taken)
@@ -210,10 +210,10 @@ func _touch_preview() -> void:
 	await frames(2)
 	await tap(center(button))
 	await tap(on_screen(game.player_village.center))
-	check(game.pending_tile == game.player_village.center and hud._place_build.disabled and hud._mode_label.text != "", "a spot it can't go: Build is off, the hint says why (%s)" % hud._mode_label.text)
+	check(game.pending_tile == game.player_village.center and hud.mode_controls.build_button.disabled and hud.mode_controls.hint_label.text != "", "a spot it can't go: Build is off, the hint says why (%s)" % hud.mode_controls.hint_label.text)
 	await tap(on_screen(game.player_village.center))
 	check(game.mode == Game.Mode.BUILD, "tapping it again builds nothing")
-	await tap(center(bar.get_child(1)))
+	await tap(center(hud.mode_controls.no_button))
 	check(game.mode == Game.Mode.NONE and not bar.visible, "its ✕ cancels")
 
 

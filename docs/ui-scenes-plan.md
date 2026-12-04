@@ -159,8 +159,18 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   into `Game` (`toggle_pause`, `resume_index`; the user's choice, the one simulation change in this
   stage) and `Hud._speed_index` is gone (bots read `game.speed_index`). `Hud.set_speed_index` /
   `toggle_pause` stay as the keys' entry points. Shots: `--only=top_bar`.
-- [ ] **2.7 Info panel and placing** (`_build_info_panel`, `show_info`, the mode panel, place
-  confirm, cancel button, mode hint, drag feedback).
+- [x] **2.7 Info panel and placing.** Done: `ui/hud/info_panel.tscn` (`InfoPanel`,
+  `Hud.info_panel`: `show_info` / `hide_info` / `reshow`, `fit(top, bottom)`, joins `PopupStack`
+  (Esc deselects), signals `placed` for the log; `title`, `actions`, `scroll`),
+  `ui/hud/mode_controls.tscn` (`ModeControls`, `Hud.mode_controls`: the hint, Cancel and touch's
+  Build / cross, `fit(top, right, bottom)`, follows the pending building itself, signals
+  `hint_toggled`; `hint_panel`, `hint_label`, `cancel_button`, `place_bar`, `build_button`,
+  `no_button`) and `ui/hud/drag_feedback.tscn` (`DragFeedback`, `Hud.drag_feedback`: `ghost`,
+  `dock_hint`; the dock's green stays the Hud's until 2.13); theme variation `BodyLabel`.
+  `Hud.show_info`, `hide_info`, `set_mode_hint`, `show_place_confirm`, `hide_place_confirm`,
+  `show_drag_feedback`, `hide_drag_feedback` stay as the game's entry points (`show_info` folds the
+  sheet for a new selection). The game still pushes the info on its tick (`Game._info_timer`).
+  Shots: `--only=info_placing`.
 - [ ] **2.8 Toasts and warnings** (builder, food, last stand).
 - [ ] **2.9 Trade and send dialogs.**
 - [ ] **2.10 Armoury dialog** (rows as a row scene).

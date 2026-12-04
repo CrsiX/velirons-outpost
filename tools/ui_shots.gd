@@ -242,6 +242,8 @@ func _run() -> void:
 		await _people_panel()
 	if only == "top_bar":
 		await _top_bar()
+	if only == "info_placing":
+		await _info_placing()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -1273,6 +1275,195 @@ func _top_bar() -> void:
 	await _landscape()
 	g.queue_free()
 	await _frames(3)
+
+
+## Step 2.7: the info panel (a selection's lines and actions), the placing
+## hint with Cancel, touch's Build / Cancel under the building, the stationing
+## hint and the dragged unit's image.
+func _info_placing() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 4242
+	add_child(g)
+	await _frames(60)
+	for k in Config.LOCKED:
+		g.unlocks[k] = true
+	g.fog.reveal_all()
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var v := g.player_village
+	g.economy.add("gold", 5000)
+	g.economy.add("materials", 2000)
+	var towers: Array = g.world.buildings.filter(func(b: Building) -> bool: return b is Tower and b.complete and b.village == v)
+	towers.sort_custom(func(a: Tower, b: Tower) -> bool: return a.tile.y < b.tile.y or (a.tile.y == b.tile.y and a.tile.x < b.tile.x))
+	var t1: Tower = towers[0]
+	var archer := g.army.recruit("archer")
+	g.army.station(archer, t1)
+	var spare := g.army.recruit("archer")
+	Engine.time_scale = 8.0
+	for i in 600:
+		await get_tree().process_frame
+		if t1.garrison == archer and archer.state == MilitaryUnit.State.STATIONED:
+			break
+	Engine.time_scale = 1.0
+	var hover := func(b: Control) -> void:
+		_mmove(_win(b.get_global_transform_with_canvas() * (b.size / 2.0)))
+		await _frames(6)
+	var click := func(b: Control) -> void:
+		var at := _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+		_mmove(at)
+		await _frames(2)
+		_mouse(at, true)
+		await _frames(2)
+		_mouse(at, false)
+		await _frames(6)
+	var starts := func(t: String) -> Button:
+		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with(t))
+	var tile_at := func(t: Vector2i) -> Vector2:
+		return _win(g.camera.world_to_screen(Iso.tile_to_world(t)))
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		Layout.touch = false
+		g.camera.focus(t1.position)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		# A tower with its archer: lines and actions; hover, press, a refresh in place.
+		g.select(t1)
+		await _frames(10)
+		await shot("ip_%s_tower_info" % o)
+		var up: Button = starts.call("Upgrade tower")
+		if up:
+			await hover.call(up)
+			await shot("ip_%s_hover_upgrade" % o)
+			var at := _win(up.get_global_transform_with_canvas() * (up.size / 2.0))
+			_mouse(at, true)
+			await _frames(4)
+			await shot("ip_%s_pressed_upgrade" % o)
+			_mouse(at, false)
+			await _frames(10)
+			await shot("ip_%s_upgraded" % o)
+		var target: Button = starts.call("Target:")
+		if target:
+			await click.call(target)
+			await shot("ip_%s_target_changed" % o)
+		_mmove(Vector2(4, 4))
+		var gold := g.economy.amount("gold")
+		var mats := g.economy.amount("materials")
+		g.economy.add("gold", -gold)
+		g.economy.add("materials", -mats)
+		await _frames(20)
+		await shot("ip_%s_too_dear" % o)
+		g.economy.add("gold", gold)
+		g.economy.add("materials", mats)
+		# The town hall: many lines (it scrolls where the screen is short).
+		g.select(v.town_hall())
+		await _frames(10)
+		await shot("ip_%s_town_hall" % o)
+		# The unit itself.
+		g.select_unit(archer)
+		await _frames(10)
+		await shot("ip_%s_unit" % o)
+		var x := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "X")
+		if x:
+			await hover.call(x)
+			await shot("ip_%s_hover_close" % o)
+			await click.call(x)
+			await shot("ip_%s_closed" % o)
+		g.select(t1)
+		await _frames(6)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("ip_%s_esc" % o)
+		_mmove(Vector2(4, 4))
+		# Placing with a mouse: the hint, Cancel, the preview under the pointer.
+		g.hud.show_tab("build")
+		await _frames(10)
+		var entry: Control = g.hud.control_named("build:farm")
+		await click.call(entry)
+		await _frames(6)
+		var free := _free_spot_in(g, "farm", v.center + Vector2i(6, 6))
+		g.camera.focus(Iso.tile_to_world(free))
+		await _frames(6)
+		_mmove(tile_at.call(free))
+		await _frames(10)
+		await shot("ip_%s_placing" % o)
+		var cancel: Button = _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "Cancel")
+		if cancel:
+			await hover.call(cancel)
+			await shot("ip_%s_hover_cancel" % o)
+			await click.call(cancel)
+			await shot("ip_%s_cancelled" % o)
+		# Placing by touch: Build / Cancel under the building; a spot it can't go.
+		g.hud.show_tab("build")
+		await _frames(10)
+		await click.call(g.hud.control_named("build:farm"))
+		Layout.touch = true
+		g.camera.focus(Iso.tile_to_world(free))
+		await _frames(6)
+		var tp: Vector2 = tile_at.call(free)
+		_touch(tp, true)
+		await _frames(2)
+		_touch(tp, false)
+		await _frames(10)
+		await shot("ip_%s_touch_preview" % o)
+		g.camera.focus(Iso.tile_to_world(v.center))
+		await _frames(6)
+		tp = tile_at.call(v.center)
+		_touch(tp, true)
+		await _frames(2)
+		_touch(tp, false)
+		await _frames(10)
+		await shot("ip_%s_touch_cant" % o)
+		g.cancel_mode()
+		Layout.touch = false
+		await _frames(6)
+		# Stationing a unit from the reserve: the hint and Cancel.
+		g.begin_station(spare)
+		await _frames(10)
+		await shot("ip_%s_stationing" % o)
+		g.cancel_mode()
+		await _frames(6)
+		# Dragging the archer: over a free post, over nothing, over the dock.
+		g.hud.set_dock_open(true)
+		g.camera.focus(t1.position)
+		await _frames(10)
+		var fig := _win(g.camera.world_to_screen(g._figure_pos(archer)))
+		var t2: Tower = towers[1]
+		await _mdrag(fig, _win(g.camera.world_to_screen(t2.position)))
+		await shot("ip_%s_drag_free_post" % o)
+		var empty := _win(g.camera.world_to_screen(Iso.tile_to_world(free)))
+		await _mdrag_on(fig, empty)
+		await shot("ip_%s_drag_nothing" % o)
+		var dock: Vector2
+		if o == "land":
+			dock = _win(Vector2(g.hud.ui_size().x - 120.0, g.hud.ui_size().y * 0.6))
+		else:
+			dock = _win(Vector2(g.hud.ui_size().x * 0.5, g.hud.ui_size().y - 40.0))
+		await _mdrag_on(fig, dock)
+		await shot("ip_%s_drag_dock" % o)
+		# Let go over nothing: it stays.
+		await _mdrag_on(fig, empty)
+		_mouse(empty, false)
+		await _frames(10)
+		await shot("ip_%s_dropped" % o)
+		_mmove(Vector2(4, 4))
+		g.deselect()
+		await _frames(6)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## Moves a held pointer on from wherever it is to `to` (the button stays down).
+func _mdrag_on(from: Vector2, to: Vector2) -> void:
+	for i in range(1, 9):
+		var e := InputEventMouseMotion.new()
+		e.position = from.lerp(to, i / 8.0)
+		e.global_position = e.position
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(e)
+		await _frames(2)
+	await _frames(4)
 
 
 ## The first visible button under `root` that `ok` accepts, or null.
