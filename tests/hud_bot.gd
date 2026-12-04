@@ -392,6 +392,11 @@ func _food_warning_check() -> void:
 	hud.warnings.refresh()
 	check(not hud.warnings.food_warning.visible, "food in store: no warning (starving %s, timer %.1f, food %.1f, paused %s)" % [pop.starving, pop.starve_timer, game.economy.amount("food"), get_tree().paused])
 	game.economy.set_amounts({"food": 500})
+	# Toasts arriving in one frame: no more than the cap show.
+	for i in 6:
+		hud.toast("Toast %d" % i)
+	await frames(2)
+	check(hud.toasts.get_child_count() == hud.toasts.max_shown, "six toasts in one frame: %d show (%d)" % [hud.toasts.max_shown, hud.toasts.get_child_count()])
 
 
 func _press(key: Key) -> InputEventKey:

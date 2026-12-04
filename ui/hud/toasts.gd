@@ -21,8 +21,10 @@ func add(text: String, color: Color = UiTheme.TEXT) -> void:
 	var t: Toast = ToastScene.instantiate()
 	add_child(t)
 	t.set_data(text, color)
-	if get_child_count() > max_shown:
-		get_child(0).queue_free()
+	# (toasts already on their way out still count as children until the frame ends)
+	var live := get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
+	for i in live.size() - max_shown:
+		live[i].queue_free()
 
 
 ## Under the top bar (`top`, its height), `right` kept free on the right (the sidebar).
