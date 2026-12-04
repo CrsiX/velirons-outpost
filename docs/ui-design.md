@@ -349,8 +349,9 @@ under it.
   places it.
 - **Emergency trading** (the food or material button): buy that good with gold, in the
   bundles `EMERGENCY_TRADE` sets, dearer than a marketplace (docs/village-design.md §2).
-- **Toasts:** short coloured messages under the top bar for refusals and notices. They never catch
-  taps, so they can't block play.
+- **Toasts** (`ui/hud/toasts.tscn`, `Toasts`, `Hud.toasts`; each a `Toast`, `ui/hud/toast.tscn`;
+  `Hud.toast` is the entry point): short coloured messages under the top bar for refusals and
+  notices, a few at most, each fading by itself. They never catch taps, so they can't block play.
 - **Picking** (`World.pick_all`, `Game._tap_select`, `Config.PICK`): what is under a tap, front to
   back (the y-sorted drawing order), is every stationed unit's figure (just before its post) and
   every building and found map object whose picture has an opaque pixel there
@@ -406,16 +407,17 @@ under it.
 
 ## 8. Warnings
 
-- The warnings are red text, centred under the top bar, stacked when several show. They never catch taps.
+- The warnings (`ui/hud/warnings.tscn`, `Warnings`, `Hud.warnings`; it checks itself a few times a
+  second) are red text, centred under the top bar, stacked when several show. They never catch taps.
 - **No builder:** something waits in the build queue, there is no builder, and the hero is alive but
   not in Build mode. A silent queue that never moves is the most confusing state in the game, so
   after a delay (`NO_BUILDER_DELAY`) the warning says what to do.
 - **Food shortage:** a countdown over the last seconds before a villager starves while the food is
   at 0 (`STARVATION_WARNING`; docs/village-design.md §2a), so a starvation is never a surprise. It
-  sits right under the no-builder warning when that shows. `Hud.food_warning_text()` picks a tip for
+  sits right under the no-builder warning when that shows. `Warnings.food_warning_text()` picks a tip for
   what is missing (no farm, a farm but no farmer, unassigned workers); when every farm is worked, the
   warning stands alone, since there is nothing to advise.
-- **Last stand** (`Hud.stand_warning_text`): shown for the whole of a town hall's last stand, a
+- **Last stand** (`Warnings.stand_warning_text`): shown for the whole of a town hall's last stand, a
   countdown above the other warnings, saying when the repair can't be paid (docs/village-design.md
   §3b).
 - They count **game seconds** (4x runs them 4x as fast) and paused time doesn't count, so they match

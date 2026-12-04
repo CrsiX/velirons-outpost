@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://z3sij8h92c00o"]
+
+[ext_resource type="Script" path="res://ui/hud/toast.gd" id="1_script"]
+
+[node name="Toast" type="Label" unique_id=2097212141]
+offset_right = 260.0
+offset_bottom = 31.0
+mouse_filter = 2
+theme_type_variation = &"ToastLabel"
+text = "The caravan sets off"
+horizontal_alignment = 1
+script = ExtResource("1_script")

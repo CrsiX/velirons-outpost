@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://5a6rou9ckvll3"]
+
+[ext_resource type="Script" path="res://ui/hud/toasts.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/hud/toast.tscn" id="2_toast"]
+
+[node name="Toasts" type="VBoxContainer" unique_id=730027946]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 134.0
+offset_right = -320.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Sample" parent="." instance=ExtResource("2_toast") unique_id=761591312]
+layout_mode = 2

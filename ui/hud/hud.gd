@@ -86,16 +86,9 @@ var _log_dirty := true
 ## The hero's panel, top left (the hero button, X).
 var hero_panel: HeroPanel
 const HeroPanelScene := preload("res://ui/hud/hero_panel.tscn")
-## "No builder" banner: shown once the build queue has waited Config.NO_BUILDER_DELAY
-## game seconds with nobody to work on it (no builder, and the hero alive but not building).
-var _builder_warning: Label
-var _no_builder_for := 0.0
-## "Food shortage" banner (under the builder's): a countdown over the last
-## Config.STARVATION_WARNING s before a villager starves, with a tip how to fix it.
-var _food_warning: Label
-## "Last stand" banner (above the other two): the countdown while the town
-## hall must be repaired (docs/village-design.md §3b).
-var _stand_warning: Label
+## The red warnings under the top bar: last stand, no builder, food shortage.
+var warnings: Warnings
+const WarningsScene := preload("res://ui/hud/warnings.tscn")
 
 var _sidebar: PanelContainer  # the dock: right sidebar or bottom sheet
 var _sidebar_toggle: Button
@@ -149,7 +142,9 @@ const InfoPanelScene := preload("res://ui/hud/info_panel.tscn")
 ## Placing a building or stationing a unit: the hint, Cancel, touch's Build / Cancel.
 var mode_controls: ModeControls
 const ModeControlsScene := preload("res://ui/hud/mode_controls.tscn")
-var _toasts: VBoxContainer
+## Short messages under the warnings (toast).
+var toasts: Toasts
+const ToastsScene := preload("res://ui/hud/toasts.tscn")
 var _trade_panel: PanelContainer
 var _trade_buttons: Array[Button] = []
 var _trade_title: Label
@@ -200,21 +195,14 @@ func setup(p_game: Game) -> void:
 			_auto_restore())
 	_build_keys_panel()
 	await game.build_step()
-	_build_toasts()
+	toasts = ToastsScene.instantiate()
+	_root.add_child(toasts)
 	game.speed_changed.connect(func(i: int) -> void:
 		if Game.SPEEDS[i] == 0.0:
 			toast("Paused", UiTheme.GOLD))
-	_build_builder_warning()
-	_build_food_warning()
-	_stand_warning = _label("", 18, UiTheme.BAD)
-	_stand_warning.name = "StandWarning"
-	_stand_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_stand_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_stand_warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_stand_warning)
-	_stand_warning.anchor_left = 0.0
-	_stand_warning.anchor_right = 1.0
-	_stand_warning.visible = false
+	warnings = WarningsScene.instantiate()
+	_root.add_child(warnings)
+	warnings.bind(game)
 	_build_trade_dialog()
 	_build_send_dialog()
 	await game.build_step()
@@ -242,7 +230,7 @@ func setup(p_game: Game) -> void:
 	tactical_map.setup(game)
 	tactical_map.closed.connect(_on_map_closed)
 	_root.add_child(tactical_map)
-	_root.move_child(tactical_map, _toasts.get_index())  # (under toasts, warnings, dialogs and the log)
+	_root.move_child(tactical_map, toasts.get_index())  # (under toasts, warnings, dialogs and the log)
 	end_screen.visibility_changed.connect(func() -> void:
 		if end_screen.visible:
 			close_map())
@@ -1194,16 +1182,10 @@ func _relayout() -> void:
 	for p in [_send_panel, _send_unit_panel]:
 		p.offset_top = _top_h + 6.0
 		p.offset_left = 10.0 if _portrait else 330.0
-	_toasts.offset_top = _top_h + 70.0
-	_builder_warning.offset_left = 20.0
 	# (the open sidebar is left free, unless the tactical map covers it)
 	var side := not _portrait and _side_open and not (tactical_map and tactical_map.visible)
-	_builder_warning.offset_right = -(SIDEBAR_W + 20.0) if side else -20.0
-	for wl in [_food_warning, _stand_warning]:
-		wl.offset_left = 20.0
-		wl.offset_right = _builder_warning.offset_right
-	_place_food_warning()
-	_toasts.offset_right = -SIDEBAR_W if side else 0.0
+	toasts.fit(_top_h, SIDEBAR_W if side else 0.0)
+	warnings.fit(_top_h, SIDEBAR_W if side else 0.0)
 	_fit_overlays()
 	_place_log()
 
@@ -1569,118 +1551,11 @@ func hide_place_confirm() -> void:
 		mode_controls.hide_place_confirm()
 
 
-# --- toasts, warnings, trade -----------------------------------------------------------
+# --- toasts, trade ----------------------------------------------------------------
 
-func _build_toasts() -> void:
-	_toasts = VBoxContainer.new()
-	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toasts.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_root.add_child(_toasts)
-	_toasts.anchor_left = 0.0
-	_toasts.anchor_right = 1.0
-
-
-func _build_builder_warning() -> void:
-	_builder_warning = _label("No builder: nothing will be built. Recruit a builder (Village tab) or set the hero to Build.", 18, UiTheme.BAD)
-	_builder_warning.name = "BuilderWarning"
-	_builder_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_builder_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_builder_warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_builder_warning)
-	_builder_warning.anchor_left = 0.0
-	_builder_warning.anchor_right = 1.0
-	_builder_warning.visible = false
-
-
-## Work waiting, but nobody to do it?
-func nobody_builds() -> bool:
-	var h: Hero = game.hero
-	if game.construction.queue.is_empty() or game.population.count("builder") > 0:
-		return false
-	return h != null and not h.dead and h.effective_mode() != Hero.Mode.BUILD
-
-
-func _refresh_builder_warning(delta: float) -> void:
-	_no_builder_for = _no_builder_for + delta if nobody_builds() else 0.0
-	_builder_warning.visible = _no_builder_for >= Config.NO_BUILDER_DELAY
-
-
-func _build_food_warning() -> void:
-	_food_warning = _label("", 18, UiTheme.BAD)
-	_food_warning.name = "FoodWarning"
-	_food_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_food_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_food_warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_food_warning)
-	_food_warning.anchor_left = 0.0
-	_food_warning.anchor_right = 1.0
-	_food_warning.visible = false
-
-
-## The warnings stacked under the top bar, those shown one under the other:
-## the last stand, the builder's, the food shortage.
-func _place_food_warning() -> void:
-	var y := _top_h + 34.0
-	for wl: Label in [_stand_warning, _builder_warning, _food_warning]:
-		wl.offset_top = y
-		if wl.visible:
-			y += wl.get_combined_minimum_size().y + 4.0
-
-
-## Out of food, and a villager starves within Config.STARVATION_WARNING s?
-func food_warning_due() -> bool:
-	var p := game.population
-	return p.starving and p.starve_left() <= Config.STARVATION_WARNING
-
-
-## The food-shortage countdown with its tip, by what is missing:
-## no farm -> build one; farms but no farmer -> recruit one; a free farm and a
-## farmer without a farm -> assign them; all worked -> just the warning.
-func food_warning_text() -> String:
-	var farms: Array[Farm] = []
-	for b in game.world.buildings:
-		if b is Farm and b.kind == "farm" and b.village == game.player_village and b.working():
-			farms.append(b)
-	var tip := ""
-	if farms.is_empty():
-		tip = "Build a farm (Build tab)."
-	elif game.population.count("farmer") == 0:
-		tip = "Recruit a farmer (Village tab)."
-	elif farms.any(func(f: Farm) -> bool: return f.farmer == null) and not game.population.free_farmers().is_empty():
-		tip = "Assign a farmer to a farm (tap the farm)."
-	var left := maxi(ceili(game.population.starve_left()), 1)
-	return "Food shortage: a villager starves in %d." % left + (" " + tip if tip != "" else "")
-
-
-func _refresh_food_warning() -> void:
-	_food_warning.visible = food_warning_due()
-	if _food_warning.visible:
-		_food_warning.text = food_warning_text()
-	_stand_warning.visible = game.player_village.last_stand_left() >= 0.0
-	if _stand_warning.visible:
-		_stand_warning.text = stand_warning_text()
-	_place_food_warning()
-
-
-## The last stand's countdown, and what to do when the repair can't be paid.
-func stand_warning_text() -> String:
-	var v := game.player_village
-	var t := "Last stand: repair the %s within %d s, or the village falls." % [v.hall_text(), maxi(ceili(v.last_stand_left()), 1)]
-	if v.stand_unpaid:
-		t += " Not enough building material for the repair: buy some (tap the material counter)."
-	return t
-
-
+## A short message over the map (Toasts.add); `color` for good, bad, gold, muted.
 func toast(text: String, color: Color = UiTheme.TEXT) -> void:
-	var l := _label(text, 22, color)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toasts.add_child(l)
-	if _toasts.get_child_count() > 4:
-		_toasts.get_child(0).queue_free()
-	var tw := l.create_tween()
-	tw.tween_interval(1.8)
-	tw.tween_property(l, "modulate:a", 0.0, 0.6)
-	tw.tween_callback(l.queue_free)
+	toasts.add(text, color)
 
 
 ## Emergency trading (docs/village-design.md §2): one panel under the top
@@ -2388,7 +2263,7 @@ func _update_pause_gray() -> void:
 	if on:
 		# What's drawn after the veil keeps its colour: it sits over the map, the
 		# sidebar and the panels, under toasts and dialogs (its banner is over everything).
-		var at := _toasts.get_index()
+		var at := toasts.get_index()
 		if pause_veil.get_index() != at - 1:
 			_root.move_child(pause_veil, at - 1 if pause_veil.get_index() < at else at)
 
@@ -2560,9 +2435,6 @@ func _process(delta: float) -> void:
 		_refresh_log()  # (every frame while messages fade)
 	_tick -= delta
 	if _tick <= 0.0:
-		# The builder's warning waits game seconds, not while the game is paused.
-		_refresh_builder_warning(0.0 if get_tree().paused else 0.25 - _tick)
-		_refresh_food_warning()
 		_tick = 0.25
 		_refresh_armoury_if_open()
 		_place_log()

@@ -244,6 +244,8 @@ func _run() -> void:
 		await _top_bar()
 	if only == "info_placing":
 		await _info_placing()
+	if only == "toasts_warnings":
+		await _toasts_warnings()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -1272,6 +1274,104 @@ func _top_bar() -> void:
 		g.waves.wave = 0
 		g.waves.countdown = 99999.0
 		await _frames(10)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## Step 2.8: toasts (stacked, coloured, fading, Space's "Paused") and the red
+## warnings under the top bar (no builder, food shortage, last stand), alone and
+## stacked; beside the open sidebar, the closed one and over the tactical map.
+func _toasts_warnings() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var v := g.player_village
+	var toasts := func() -> void:
+		g.hud.toast("A plain toast")
+		g.hud.toast("A good one", UiTheme.GOOD)
+		g.hud.toast("A gold one", UiTheme.GOLD)
+		g.hud.toast("A bad one: a much longer message that says what went wrong", UiTheme.BAD)
+		g.hud.toast("A muted fifth one pushes out the first", UiTheme.MUTED)
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		await toasts.call()
+		await _frames(6)
+		await shot("tw_%s_toasts" % o)
+		await _game_wait(2.1)
+		await shot("tw_%s_toasts_fading" % o)
+		await _game_wait(1.0)
+		await shot("tw_%s_toasts_gone" % o)
+		await _press_key(KEY_SPACE)
+		await _frames(6)
+		await shot("tw_%s_paused_toast" % o)
+		await _press_key(KEY_SPACE)
+		await _game_wait(3.0)
+		# No builder: something queued, no builder, the hero resting.
+		for c in g.population.civilians.duplicate():
+			if c.role == "builder":
+				g.population.kill(c)
+		g.hero.set_mode(Hero.Mode.REST)
+		g.economy.add("materials", 500)
+		var site: Building = g.construction.place("tower", _free_spot_in(g, "tower", v.center + Vector2i(-6, 6)))
+		await _game_wait(Config.NO_BUILDER_DELAY + 1.0)
+		await shot("tw_%s_no_builder" % o)
+		# Food shortage under it.
+		g.economy.set_amounts({"food": 0})
+		await _frames(2)
+		g.population.starve_timer = Config.STARVATION_INTERVAL - Config.STARVATION_WARNING + 0.5
+		await _frames(20)
+		await shot("tw_%s_builder_food" % o)
+		# Last stand above both.
+		var hall := v.town_hall()
+		var mat := g.economy.amount("materials")
+		g.economy.add("materials", -mat)
+		hall.take_damage(1e6)
+		await _frames(20)
+		g.population.starve_timer = Config.STARVATION_INTERVAL - Config.STARVATION_WARNING + 0.5
+		await _frames(10)
+		await toasts.call()
+		await _frames(6)
+		await shot("tw_%s_all_three_toasts" % o)
+		if o == "land":
+			g.hud.set_dock_open(false)
+			await _frames(10)
+			await shot("tw_land_all_dock_closed")
+			g.hud.set_dock_open(true)
+			await _frames(6)
+			g.hud.toggle_map(true)
+			await _frames(10)
+			await toasts.call()
+			await _frames(6)
+			await shot("tw_land_all_over_map")
+			g.hud.toggle_map(false)
+			await _frames(10)
+		# Only the stand and the food (the hero builds).
+		g.hero.set_mode(Hero.Mode.BUILD)
+		await _frames(20)
+		await shot("tw_%s_stand_food" % o)
+		# Only the stand.
+		g.economy.add("food", 100)
+		await _frames(20)
+		await shot("tw_%s_stand" % o)
+		# Repaired: none.
+		g.economy.add("materials", mat)
+		hall.hp = hall.max_hp()
+		hall.devastated = false
+		v.last_stand = -1.0
+		v.stand_unpaid = false
+		if site != null and is_instance_valid(site):
+			g.construction.cancel(site)
+		await _game_wait(3.0)
+		await shot("tw_%s_none" % o)
+		g.population.recruit("builder")
+		g.economy.add("food", 500)
 	await _landscape()
 	g.queue_free()
 	await _frames(3)

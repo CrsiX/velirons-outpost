@@ -592,19 +592,19 @@ little beyond its range, so a unit is never shot at from the dark.
 
 ## 10. Warnings
 
-All are red banners under the top bar, checked a few times a second in `Hud`. Their timing is in
+All are red banners under the top bar, checked a few times a second by the HUD's `Warnings`. Their timing is in
 config.gd and counts game seconds; paused time doesn't count. They exist because both situations
 are silent failures: nothing visibly breaks, the village just stops progressing or starves.
 
-- **No builder** (`NO_BUILDER_DELAY`, `Hud.nobody_builds`): shown when something waits in the build
+- **No builder** (`NO_BUILDER_DELAY`, `Warnings.nobody_builds`): shown when something waits in the build
   queue, the village has no builder, and the hero is alive but not in Build mode. While the hero is
   downed it doesn't show (she'll be back). It says what to do.
-- **Food shortage** (`STARVATION_WARNING`, `Hud.food_warning_due`, `Hud.food_warning_text`): shown
+- **Food shortage** (`STARVATION_WARNING`, `Warnings.food_warning_due`, `Warnings.food_warning_text`): shown
   only in the last seconds before a villager starves (§2a), as a countdown. It sits under the
   builder warning when both show. A tip says what is missing (no working farm; farms but no
   farmer; a farm without a farmer and a farmer without a farm), or nothing when every farm is
   worked (say, farmers kept home by enemies: nothing the player can fix by building).
-- **Last stand** (`Hud.stand_warning_text`): shown for the whole of a town hall's last stand (§3b)
+- **Last stand** (`Warnings.stand_warning_text`): shown for the whole of a town hall's last stand (§3b)
   as a countdown, above the other two; it says when the village can't pay for the repair
   (`Village.stand_unpaid`).
 

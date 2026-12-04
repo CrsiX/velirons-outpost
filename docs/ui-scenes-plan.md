@@ -171,7 +171,13 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   `show_drag_feedback`, `hide_drag_feedback` stay as the game's entry points (`show_info` folds the
   sheet for a new selection). The game still pushes the info on its tick (`Game._info_timer`).
   Shots: `--only=info_placing`.
-- [ ] **2.8 Toasts and warnings** (builder, food, last stand).
+- [x] **2.8 Toasts and warnings.** Done: `ui/hud/toasts.tscn` (`Toasts`, `Hud.toasts`: `add`,
+  `fit(top, right)`) with its rows `ui/hud/toast.tscn` (`Toast`: fades and frees itself), and
+  `ui/hud/warnings.tscn` (`Warnings`, `Hud.warnings`: checks itself every `interval`, `refresh(game_delta)`,
+  `fit(top, right)`, `nobody_builds` / `food_warning_due` / `food_warning_text` / `stand_warning_text`
+  moved from `Hud`; `stand_warning`, `builder_warning`, `food_warning`, `no_builder_for`; a
+  VBoxContainer stacks them); theme variations `ToastLabel`, `WarningLabel`. `Hud.toast` stays as
+  the entry point. Shots: `--only=toasts_warnings`.
 - [ ] **2.9 Trade and send dialogs.**
 - [ ] **2.10 Armoury dialog** (rows as a row scene).
 - [ ] **2.11 Log and keys help.**

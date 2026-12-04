@@ -334,18 +334,18 @@ func _test_hud_extras() -> void:
 	game.hero.set_mode(Hero.Mode.REST)
 	game.economy.add("materials", 100)
 	var site := game.construction.place("tower", find_spot("tower", game.player_village.center + Vector2i(-6, 6)))
-	hud._no_builder_for = 0.0
-	hud._refresh_builder_warning(3.0)
-	var early := hud._builder_warning.visible
-	hud._refresh_builder_warning(2.5)
-	check(site != null and not early and hud._builder_warning.visible, "no builder, the hero not building: after 5 s a warning says nothing will be built")
+	hud.warnings.no_builder_for = 0.0
+	hud.warnings.refresh(3.0)
+	var early := hud.warnings.builder_warning.visible
+	hud.warnings.refresh(2.5)
+	check(site != null and not early and hud.warnings.builder_warning.visible, "no builder, the hero not building: after 5 s a warning says nothing will be built")
 	game.hero.set_mode(Hero.Mode.BUILD)
-	hud._refresh_builder_warning(0.25)
-	check(not hud._builder_warning.visible, "the hero in Build mode: no warning")
+	hud.warnings.refresh(0.25)
+	check(not hud.warnings.builder_warning.visible, "the hero in Build mode: no warning")
 	game.hero.set_mode(Hero.Mode.REST)
 	game.construction.cancel(site)
-	hud._refresh_builder_warning(0.25)
-	check(not hud._builder_warning.visible, "nothing queued: no warning")
+	hud.warnings.refresh(0.25)
+	check(not hud.warnings.builder_warning.visible, "nothing queued: no warning")
 	await _food_warning_check()
 
 
@@ -368,29 +368,29 @@ func _food_warning_check() -> void:
 	game.economy.set_amounts({"food": 0})
 	await frames(2)
 	pop.starve_timer = 0.0
-	hud._refresh_food_warning()
-	var early := hud._food_warning.visible
+	hud.warnings.refresh()
+	var early := hud.warnings.food_warning.visible
 	pop.starve_timer = Config.STARVATION_INTERVAL - Config.STARVATION_WARNING + 0.5
-	hud._refresh_food_warning()
-	check(pop.starving and not early and hud._food_warning.visible and "Food shortage: a villager starves in 5." in hud._food_warning.text, "food at 0: no warning at first, then a countdown over the last 5 s (%s)" % hud._food_warning.text)
+	hud.warnings.refresh()
+	check(pop.starving and not early and hud.warnings.food_warning.visible and "Food shortage: a villager starves in 5." in hud.warnings.food_warning.text, "food at 0: no warning at first, then a countdown over the last 5 s (%s)" % hud.warnings.food_warning.text)
 	pop.starve_timer = Config.STARVATION_INTERVAL - 0.2
-	check("starves in 1." in hud.food_warning_text(), "the countdown ends at 1")
+	check("starves in 1." in hud.warnings.food_warning_text(), "the countdown ends at 1")
 	pop.starve_timer = Config.STARVATION_INTERVAL - Config.STARVATION_WARNING + 0.5
-	check("Assign a farmer" in hud._food_warning.text, "a free farm and a farmer without one: assign them (%s)" % hud._food_warning.text)
+	check("Assign a farmer" in hud.warnings.food_warning.text, "a free farm and a farmer without one: assign them (%s)" % hud.warnings.food_warning.text)
 	pop.assign_farmer(farm)
 	for c in pop.civilians.duplicate():
 		if c.role == "farmer" and c != farm.farmer:
 			pop.kill(c)
-	var tip := hud.food_warning_text()
+	var tip := hud.warnings.food_warning_text()
 	check(tip.begins_with("Food shortage") and tip.ends_with("starves in 5."), "every farm worked: just the warning, no tip (%s)" % tip)
 	pop.kill(farm.farmer)
-	check("Recruit a farmer" in hud.food_warning_text(), "a farm but no farmer: recruit one")
+	check("Recruit a farmer" in hud.warnings.food_warning_text(), "a farm but no farmer: recruit one")
 	game.construction.order_tear_down(farm)
-	check("Build a farm" in hud.food_warning_text(), "no farm: build one")
+	check("Build a farm" in hud.warnings.food_warning_text(), "no farm: build one")
 	game.economy.add("food", 10)
 	await frames(2)
-	hud._refresh_food_warning()
-	check(not hud._food_warning.visible, "food in store: no warning (starving %s, timer %.1f, food %.1f, paused %s)" % [pop.starving, pop.starve_timer, game.economy.amount("food"), get_tree().paused])
+	hud.warnings.refresh()
+	check(not hud.warnings.food_warning.visible, "food in store: no warning (starving %s, timer %.1f, food %.1f, paused %s)" % [pop.starving, pop.starve_timer, game.economy.amount("food"), get_tree().paused])
 	game.economy.set_amounts({"food": 500})
 
 
@@ -575,10 +575,10 @@ func _test_map() -> void:
 	var layers := Settings.map_layers.duplicate()
 	hud.set_dock_open(true)
 	await frames(2)
-	var beside := hud._toasts.get_global_rect().end.x
+	var beside := hud.toasts.get_global_rect().end.x
 	hud._unhandled_key_input(_press(KEY_M))
 	await frames(2)
-	check(not hud._portrait and beside < hud._root.size.x - 1.0 and is_equal_approx(hud._toasts.get_global_rect().end.x, hud._root.get_global_rect().end.x) and is_equal_approx(hud._builder_warning.offset_right, -20.0), "the map covers the sidebar: toasts and warnings centre over it (%.0f, %.0f)" % [beside, hud._toasts.get_global_rect().end.x])
+	check(not hud._portrait and beside < hud._root.size.x - 1.0 and is_equal_approx(hud.toasts.get_global_rect().end.x, hud._root.get_global_rect().end.x) and is_equal_approx(hud.warnings.offset_right, -20.0), "the map covers the sidebar: toasts and warnings centre over it (%.0f, %.0f)" % [beside, hud.toasts.get_global_rect().end.x])
 	check(m.visible and PopupStack.top() == m, "M opens the map, a popup")
 	check(not cam.is_processing_unhandled_input() and not cam.is_processing(), "the camera takes no input while the map is open")
 	check(m.offset_top >= hud._top_h - 0.5, "the map stays under the top bar (%.0f, %.0f)" % [m.offset_top, hud._top_h])
@@ -623,7 +623,7 @@ func _test_map() -> void:
 	_map_click(m, m.to_screen(Iso.tile_to_world(spot)))
 	check(not m.visible and cam.position.distance_to(Iso.tile_to_world(spot)) < 40.0, "a click centres the view there and closes the map")
 	await frames(2)
-	check(is_equal_approx(hud._toasts.get_global_rect().end.x, beside), "closed: toasts leave the open sidebar free again")
+	check(is_equal_approx(hud.toasts.get_global_rect().end.x, beside), "closed: toasts leave the open sidebar free again")
 	# A click on a building selects it too; Shift+click only moves the view.
 	var corner: Building = game.player_village.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower")[0]
 	game.deselect()

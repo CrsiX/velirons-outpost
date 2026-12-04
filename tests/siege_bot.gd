@@ -887,9 +887,9 @@ func _test_last_stand() -> void:
 	h.take_damage(1e6)
 	check(h.devastated and v.last_stand_left() > 0.0 and v.is_standing(), "devastated: the last stand starts, the village still stands")
 	check(is_equal_approx(v.last_stand_left(), float(Config.TOWN_HALL["last_stand"][Settings.difficulty_key()])), "its countdown is the difficulty's")
-	check(not h.repairing and v.stand_unpaid and "Not enough building material" in game.hud.stand_warning_text(), "no material: the repair waits and the warning says so")
+	check(not h.repairing and v.stand_unpaid and "Not enough building material" in game.hud.warnings.stand_warning_text(), "no material: the repair waits and the warning says so")
 	await wait(0.6)
-	check(game.hud._stand_warning.visible, "the last stand's banner shows")
+	check(game.hud.warnings.stand_warning.visible, "the last stand's banner shows")
 	v.economy.add("materials", mat)
 	await frames(3)
 	check(h.repairing and game.construction.bucket(h) == 0, "with material it is ordered by itself, in the top bucket")
@@ -900,7 +900,7 @@ func _test_last_stand() -> void:
 	check(saved and not h.devastated and h.hp == h.max_hp() and not v.hall_lost and v.is_standing(), "repaired in time: the village stands")
 	check(logs.any(func(l: String) -> bool: return "The town hall is repaired" in l), "logged")
 	await wait(0.6)
-	check(not game.hud._stand_warning.visible, "the banner is gone")
+	check(not game.hud.warnings.stand_warning.visible, "the banner is gone")
 	reset_village()
 
 

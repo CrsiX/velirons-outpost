@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://mg7beszay8bnn"]
+
+[ext_resource type="Script" path="res://ui/hud/warnings.gd" id="1_script"]
+
+[node name="Warnings" type="VBoxContainer" unique_id=401662206]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 20.0
+offset_top = 98.0
+offset_right = -340.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+script = ExtResource("1_script")
+
+[node name="StandWarning" type="Label" parent="." unique_id=820145465]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WarningLabel"
+text = "Last stand: repair the town hall within 109 s, or the village falls."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BuilderWarning" type="Label" parent="." unique_id=2073135877]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WarningLabel"
+text = "No builder: nothing will be built. Recruit a builder (Village tab) or set the hero to Build."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="FoodWarning" type="Label" parent="." unique_id=430105733]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WarningLabel"
+text = "Food shortage: a villager starves in 5. Build a farm (Build tab)."
+horizontal_alignment = 1
+autowrap_mode = 3
