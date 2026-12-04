@@ -69,6 +69,10 @@ extends Node
 ## the paused game; (`--only=hero_panel`, not in the full run) the hero button (health bar full,
 ## hurt, low, down) and her panel in landscape and portrait: the button, X, every mode, Train
 ## without training grounds, level up (hover, press), her equipment, Go to hero, close, Esc;
+## (`--only=people_panel`, not in the full run) the villager list in landscape and portrait: the
+## people button (hover, tap), V, a hurt villager, View (hover, press), Retire (the question, Esc),
+## destroyed huts (Rebuild all huts too dear, affordable, hover, pressed), it closing the hero
+## panel and the hero panel closing it, X, Esc;
 ## (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
@@ -230,6 +234,8 @@ func _run() -> void:
 		await _settings()
 	if only == "hero_panel":
 		await _hero_panel()
+	if only == "people_panel":
+		await _people_panel()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -716,7 +722,7 @@ func _hud_overlay() -> void:
 
 
 ## The confirmation dialog (docs/ui-scenes-plan.md 2.2), through the Hud's entry points
-## (ask_retire, ask_back_to_title, the research dialog's button), real mouse and key events.
+## (PeoplePanel.ask_retire, ask_back_to_title, the research dialog's button), real mouse and key events.
 func _confirm_dialog() -> void:
 	var g: Game = load("res://scenes/main.tscn").instantiate()
 	g.map_seed = 777
@@ -744,7 +750,7 @@ func _confirm_dialog() -> void:
 				break
 		g.hud.toggle_people(true)
 		await _frames(4)
-		g.hud.ask_retire(civ)
+		g.hud.people_panel.ask_retire(civ)
 		await _frames(10)
 		await shot("cd_%s_retire" % o)
 		var yes := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with("Retire ") and b.is_visible_in_tree() and b.get_global_rect().size.y > 50)
@@ -771,7 +777,7 @@ func _confirm_dialog() -> void:
 			await _frames(6)
 			await shot("cd_%s_cancelled" % o)
 			_mmove(Vector2(4, 4))
-		g.hud.ask_retire(civ)
+		g.hud.people_panel.ask_retire(civ)
 		await _frames(6)
 		await _press_key(KEY_ESCAPE)
 		await _frames(4)
@@ -1053,6 +1059,111 @@ func _hero_panel() -> void:
 		g.hud.toggle_hero_panel(false)
 		h.revive()
 		h.level = 0
+		await _frames(6)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## The villager list (docs/ui-scenes-plan.md 2.5), through the Hud's entry points (the people
+## button found by its tooltip, real mouse and key events, buttons found by their words).
+func _people_panel() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var hover := func(b: Control) -> void:
+		_mmove(_win(b.get_global_transform_with_canvas() * (b.size / 2.0)))
+		await _frames(6)
+	var click := func(b: Control) -> void:
+		var at := _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+		_mmove(at)
+		await _frames(2)
+		_mouse(at, true)
+		await _frames(2)
+		_mouse(at, false)
+		await _frames(6)
+	var by_text := func(t: String) -> Button:
+		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == t)
+	var starts := func(t: String) -> Button:
+		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with(t))
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		var pop := _button_in(g.hud, func(b: Button) -> bool: return b.tooltip_text.begins_with("Civilians / huts"))
+		await hover.call(pop)
+		await shot("pp_%s_hover_people_button" % o)
+		await click.call(pop)
+		await _frames(6)
+		await shot("pp_%s_open" % o)
+		# A hurt villager shows its HP.
+		var hurt: Civilian = g.population.civilians[0]
+		hurt.hp = hurt.max_hp * 0.4
+		await _frames(20)
+		await shot("pp_%s_hurt" % o)
+		hurt.hp = hurt.max_hp
+		var view: Button = by_text.call("View")
+		await hover.call(view)
+		await shot("pp_%s_hover_view" % o)
+		var at := _win(view.get_global_transform_with_canvas() * (view.size / 2.0))
+		_mouse(at, true)
+		await _frames(4)
+		await shot("pp_%s_pressed_view" % o)
+		_mouse(at, false)
+		await _frames(10)
+		await shot("pp_%s_viewed" % o)
+		var retire: Button = by_text.call("Retire")
+		await hover.call(retire)
+		await shot("pp_%s_hover_retire" % o)
+		await click.call(retire)
+		await _frames(6)
+		await shot("pp_%s_retire_question" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		await shot("pp_%s_retire_esc" % o)
+		_mmove(Vector2(4, 4))
+		# Destroyed huts: Rebuild all huts, too dear and then affordable.
+		var empty := g.player_village.intact_huts().filter(func(b: Building) -> bool: return not is_instance_valid((b as Hut).resident))
+		for b in empty.slice(0, 2):
+			(b as Hut).destroy("shot")
+		g.economy.add("materials", -g.economy.amount("materials"))
+		await _frames(20)
+		await shot("pp_%s_rebuild_too_dear" % o)
+		g.economy.add("materials", 500)
+		await _frames(20)
+		await shot("pp_%s_rebuild" % o)
+		var rebuild: Button = starts.call("Rebuild all huts")
+		if rebuild:
+			await hover.call(rebuild)
+			await shot("pp_%s_hover_rebuild" % o)
+			await click.call(rebuild)
+			await _frames(10)
+			await shot("pp_%s_rebuilt" % o)
+		_mmove(Vector2(4, 4))
+		# It shares the corner with the hero panel.
+		await click.call(g.hud.control_named("hero"))
+		await _frames(6)
+		await shot("pp_%s_hero_closes_it" % o)
+		await click.call(pop)
+		await _frames(6)
+		await shot("pp_%s_it_closes_hero" % o)
+		_mmove(Vector2(4, 4))
+		var x := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "X")
+		if x:
+			await click.call(x)
+			await _frames(4)
+			await shot("pp_%s_closed" % o)
+		await _press_key(KEY_V)
+		await _frames(6)
+		await shot("pp_%s_key_v" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		await shot("pp_%s_esc" % o)
+		g.economy.add("food", 500)
+		g.population.recruit("builder")  # (two huts stay empty for the portrait's rebuild)
 		await _frames(6)
 	await _landscape()
 	g.queue_free()

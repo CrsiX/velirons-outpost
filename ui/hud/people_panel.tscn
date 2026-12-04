@@ -1,0 +1,76 @@
+[gd_scene format=3 uid="uid://bq7pe0plpnl5v"]
+
+[ext_resource type="Script" path="res://ui/hud/people_panel.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="2_rich"]
+[ext_resource type="Texture2D" path="res://art/icon_population.svg" id="3_pop"]
+
+[node name="PeoplePanel" type="PanelContainer" unique_id=1102938471]
+offset_left = 10.0
+offset_top = 70.0
+script = ExtResource("1_script")
+
+[node name="Box" type="VBoxContainer" parent="." unique_id=1748291056]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="Box" unique_id=322984117]
+layout_mode = 2
+
+[node name="PeopleIcon" type="TextureRect" parent="Box/Head" unique_id=1950372648]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_pop")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Box/Head" unique_id=871264093]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"HeadingLabel"
+text = "Villagers  4 / 9"
+
+[node name="CloseButton" type="Button" parent="Box/Head" unique_id=1630495822]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 40)
+layout_mode = 2
+focus_mode = 0
+text = "X"
+
+[node name="RebuildHutsButton" parent="Box" instance=ExtResource("2_rich") unique_id=467201983]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+tooltip_text = "Queue every destroyed hut for the builders"
+text = "Rebuild all huts (2)  (80 materials)"
+rich_text = "Rebuild all huts (2)  (80 {materials})"
+
+[node name="Scroll" type="ScrollContainer" parent="Box" unique_id=1283946620]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 300)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Box/Scroll" unique_id=592810374]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Empty" type="Label" parent="Box/Scroll/Content" unique_id=1395068271]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 16
+text = "Nobody lives in the village."
+
+[node name="List" type="VBoxContainer" parent="Box/Scroll/Content" unique_id=1857230146]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4

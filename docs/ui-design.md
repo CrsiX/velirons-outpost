@@ -332,9 +332,12 @@ under it.
   to hero*, which also works while she is down (the view goes to where she fell). It refreshes
   itself (her and the armoury's `changed`, a tick while open); the `Hud` places it under the top
   bar and keeps one corner panel open at a time.
-- **Villager list** (the people button): every villager by role with what they are doing (and their
-  HP when hurt), *View* (moves the camera to them) and *Retire* (after a confirmation; frees the hut;
-  the last villager can't retire). With ruined huts it offers *Rebuild all huts*.
+- **Villager list** (the people button, V; `ui/hud/people_panel.tscn`, a row each,
+  `ui/hud/person_row.tscn`): every villager by role with what they are doing (and their HP when
+  hurt), *View* (moves the camera to them) and *Retire* (after a confirmation; frees the hut; the
+  last villager can't retire). With ruined huts it offers *Rebuild all huts*. Like the hero panel it
+  refreshes itself (the village's people, buildings and economy, a tick while open) and the `Hud`
+  places it.
 - **Emergency trading** (the food or material button): buy that good with gold, in the
   bundles `EMERGENCY_TRADE` sets, dearer than a marketplace (docs/village-design.md §2).
 - **Toasts:** short coloured messages under the top bar for refusals and notices. They never catch

@@ -37,14 +37,9 @@ var _food_button: Button
 var _food_rate_label: Label
 var _materials_button: Button
 var _pop_button: Button
-## The villager list (the people button in the top bar).
-var _people_panel: PanelContainer
-var _people_title: Label
-var _people_list: VBoxContainer
-var _people_scroll: ScrollContainer
-var _people_signature := ""
-var _rebuild_huts_button: Button
-var _people_rows: Dictionary = {}  # civilian -> status label
+## The villager list (the people button in the top bar, V).
+var people_panel: PeoplePanel
+const PeoplePanelScene := preload("res://ui/hud/people_panel.tscn")
 var _wave_label: Label
 var _enemies_label: Label
 var _call_button: Button
@@ -73,7 +68,7 @@ var _armoury_status: Label
 var _armoury_tabs := {}  # slot -> Button
 var _armoury_slot := "weapon"
 var _armoury_shown := ""
-## Asks before something final (ask_retire, ask_back_to_title, a final research choice).
+## Asks before something final (retiring a villager, back to the title, a final research choice).
 var confirm_dialog: ConfirmDialog
 const ConfirmDialogScene := preload("res://ui/common/confirm_dialog.tscn")
 ## Co-op: greys out everything below the top bar while the game is paused; "Paused by the host".
@@ -249,6 +244,7 @@ func setup(p_game: Game) -> void:
 	_build_upgrade_dialog()
 	confirm_dialog = ConfirmDialogScene.instantiate()
 	_root.add_child(confirm_dialog)
+	people_panel.bind(game, confirm_dialog)
 	_build_research_dialog()
 	_build_market_dialog()
 	_build_armoury_dialog()
@@ -536,7 +532,7 @@ func _build_topbar() -> void:
 	_pop_button.add_theme_constant_override("icon_max_width", 32)
 	_pop_button.add_theme_font_size_override("font_size", 20)
 	_pop_button.tooltip_text = "Civilians / huts: tap for the list of villagers"
-	_pop_button.pressed.connect(func() -> void: toggle_people(not _people_panel.visible))
+	_pop_button.pressed.connect(func() -> void: toggle_people(not people_panel.visible))
 	row.add_child(_pop_button)
 
 	hero_button = HeroButtonScene.instantiate()
@@ -728,7 +724,7 @@ func _game_key(event: InputEvent) -> bool:
 	elif event.is_action_pressed(&"repair"):
 		hotkey_repair()
 	elif event.is_action_pressed(&"toggle_people"):
-		toggle_people(not _people_panel.visible)
+		toggle_people(not people_panel.visible)
 	elif event.is_action_pressed(&"toggle_market"):
 		toggle_market()
 	elif event.is_action_pressed(&"next_idle_workplace"):
@@ -996,7 +992,6 @@ func _register_popups() -> void:
 	PopupStack.opened.connect(_on_popup_opened)
 	PopupStack.register(_cancel_button, game.cancel_mode)  # (placing a building or a unit)
 	PopupStack.register(_info_panel, game.deselect)
-	PopupStack.register(_people_panel, func() -> void: toggle_people(false))
 	PopupStack.register(_trade_panel, func() -> void: _trade_panel.visible = false)
 	PopupStack.register(_send_panel, func() -> void: _send_panel.visible = false)
 	PopupStack.register(_send_unit_panel, func() -> void: _send_unit_panel.visible = false)
@@ -1041,6 +1036,7 @@ func bind_village(v: Village) -> void:
 	v.armoury.changed.connect(_refresh_armoury_if_open)
 	hero_button.bind_village(v)
 	hero_panel.bind_village(v)
+	people_panel.bind_village(v)
 	v.events.changed.connect(_on_log_changed)
 	_selected_unit = null
 	_reserve_signature = ""
@@ -1072,148 +1068,32 @@ func _build_hero_panel() -> void:
 	hero_panel.resized.connect(_place_log)
 
 
-
 # --- villager list ----------------------------------------------------------------------
 
 func _build_people_panel() -> void:
-	_people_panel = PanelContainer.new()
-	_root.add_child(_people_panel)
-	_people_panel.offset_left = 10
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	v.custom_minimum_size = Vector2(380, 0)
-	_people_panel.add_child(v)
-	var head := HBoxContainer.new()
-	v.add_child(head)
-	head.add_child(_icon(Art.tex("icon_population"), 34))
-	_people_title = _label("Villagers", 22, UiTheme.GOLD)
-	_people_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(_people_title)
-	var close := _button("X", Vector2(44, 40))
-	close.pressed.connect(func() -> void: toggle_people(false))
-	head.add_child(close)
-	_rebuild_huts_button = _button("", Vector2(0, 48))
-	_rebuild_huts_button.tooltip_text = "Queue every destroyed hut for the builders"
-	_rebuild_huts_button.pressed.connect(func() -> void:
-		var r := _do("rebuild_all_huts")
-		if r["ok"] and int(r.get("left", 0)) > 0:
-			toast("Not enough building material for %d more" % int(r["left"]), UiTheme.BAD)
-		_refresh_people())
-	v.add_child(_rebuild_huts_button)
-	_people_scroll = ScrollContainer.new()
-	_people_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_people_scroll.custom_minimum_size = Vector2(0, 300)
-	v.add_child(_people_scroll)
-	_people_list = VBoxContainer.new()
-	_people_list.add_theme_constant_override("separation", 4)
-	_people_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_people_scroll.add_child(_people_list)
-	_people_panel.visible = false
+	people_panel = PeoplePanelScene.instantiate()
+	_root.add_child(people_panel)
+	people_panel.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
+	people_panel.retired.connect(func(who: String) -> void: toast("%s retired" % who, UiTheme.MUTED))
+	people_panel.visibility_changed.connect(_place_log)
+	people_panel.resized.connect(_place_log)
 
 
-## Opens (or closes) the villager list; it shares the corner with the hero
-## panel and the material dialog, so those close.
 ## Shows or hides the hero's panel (the hero button, X); it closes the trade
 ## and villager panels.
 func toggle_hero_panel(on: bool) -> void:
 	hero_panel.visible = on
 	_trade_panel.visible = _trade_panel.visible and not on
-	_people_panel.visible = _people_panel.visible and not on
+	people_panel.visible = people_panel.visible and not on
 
 
+## Opens (or closes) the villager list; it shares the corner with the hero
+## panel and the material dialog, so those close.
 func toggle_people(on: bool) -> void:
-	_people_panel.visible = on
+	people_panel.visible = on
 	if on:
 		hero_panel.visible = false
 		_trade_panel.visible = false
-		_people_signature = ""
-		_refresh_people()
-	_place_log()
-
-
-## Villagers of the current village, by role (Config.CIVILIAN_ORDER) and number.
-func people() -> Array[Civilian]:
-	var out: Array[Civilian] = game.population.civilians.filter(func(c: Civilian) -> bool: return is_instance_valid(c) and not c.dead)
-	out.sort_custom(func(a: Civilian, b: Civilian) -> bool:
-		var ra := Config.CIVILIAN_ORDER.find(a.role)
-		var rb := Config.CIVILIAN_ORDER.find(b.role)
-		return ra < rb if ra != rb else a.uid < b.uid)
-	return out
-
-
-func _refresh_people() -> void:
-	if not _people_panel.visible:
-		return
-	var list := people()
-	_people_title.text = "Villagers  %d / %d" % [list.size(), game.population.cap()]
-	var ruined := game.construction.ruined_huts()
-	_rebuild_huts_button.visible = not ruined.is_empty()
-	if not ruined.is_empty():
-		var each: Dictionary = Hut.rebuild_cost()
-		var all := {}
-		for k in each:
-			all[k] = int(each[k]) * ruined.size()
-		set_rich_text(_rebuild_huts_button, "Rebuild all huts (%d)  (%s)" % [ruined.size(), Config.cost_icons(all)])
-		_rebuild_huts_button.disabled = not game.economy.can_afford(each)
-	var sig := ",".join(list.map(func(c: Civilian) -> String: return str(c.get_instance_id())))
-	if sig != _people_signature:
-		_people_signature = sig
-		_people_rows.clear()
-		for c in _people_list.get_children():
-			_people_list.remove_child(c)
-			c.queue_free()
-		for c in list:
-			_people_list.add_child(_people_row(c))
-		if list.is_empty():
-			_people_list.add_child(_label("Nobody lives in the village.", 16, UiTheme.MUTED))
-	for c in _people_rows:
-		if is_instance_valid(c):
-			_set_rich_label(_people_rows[c], _person_status(c), 15)
-
-
-func _person_status(c: Civilian) -> String:
-	var s := c.status_text()
-	if c.hp < c.max_hp - 0.5:
-		s += "   {hp} %d / %d" % [ceili(c.hp), ceili(c.max_hp)]
-	return s
-
-
-func _people_row(c: Civilian) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var icon := _icon(Art.tex("unit_" + c.role), 36)
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(icon)
-	var text := VBoxContainer.new()
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_theme_constant_override("separation", 0)
-	row.add_child(text)
-	text.add_child(_label(c.label().capitalize(), 17))
-	var status := _rich_line("{hp}", 15) as RichTextLabel
-	status.add_theme_color_override("default_color", UiTheme.MUTED)
-	text.add_child(status)
-	_people_rows[c] = status
-	var go := _button("View", Vector2(84, 42))
-	go.tooltip_text = "Move the view to %s" % c.label()
-	go.name = "View"
-	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # all rows' buttons the same height, centred
-	go.pressed.connect(func() -> void: go_to_person(c))
-	row.add_child(go)
-	var retire := _button("Retire", Vector2(84, 42))
-	retire.name = "Retire"
-	retire.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	retire.tooltip_text = "%s leaves the village for good; their hut becomes free" % c.label().capitalize()
-	retire.pressed.connect(func() -> void: ask_retire(c))
-	row.add_child(retire)
-	return row
-
-
-## Moves the camera to a villager (at home: the village centre).
-func go_to_person(c: Civilian) -> void:
-	if not is_instance_valid(c):
-		return
-	game.events.debug("camera: go to %s" % c.label())
-	game.camera.focus(Iso.tile_to_world(c.village.center) if c.at_home else c.position)
 
 
 ## The armoury follows her and its items while it is open.
@@ -1514,8 +1394,7 @@ func _relayout() -> void:
 		_place_sidebar_toggle()
 
 	hero_panel.offset_top = _top_h + 6.0
-	_people_panel.offset_top = _top_h + 6.0
-	_people_scroll.custom_minimum_size.y = clampf(_root.size.y - _top_h - (_sheet_h if _portrait else 0.0) - 110.0, 120.0, 460.0)
+	people_panel.fit(_top_h + 6.0, _root.size.y - _top_h - (_sheet_h if _portrait else 0.0))
 	_trade_panel.offset_top = _top_h + 6.0
 	_trade_panel.offset_left = 10.0 if _portrait else 330.0
 	for p in [_send_panel, _send_unit_panel]:
@@ -2228,7 +2107,7 @@ func toggle_trade(good: String) -> void:
 	_show_trade(good)
 	_trade_panel.visible = open
 	hero_panel.visible = hero_panel.visible and not open
-	_people_panel.visible = _people_panel.visible and not open
+	people_panel.visible = people_panel.visible and not open
 
 
 func _show_trade(good: String) -> void:
@@ -2370,7 +2249,7 @@ func open_send_dialog() -> void:
 		_send_target = next_other_village(game, -1)
 	_trade_panel.visible = false
 	hero_panel.visible = false
-	_people_panel.visible = false
+	people_panel.visible = false
 	_send_unit_panel.visible = false
 	_send_panel.visible = true
 	_refresh_send()
@@ -2432,22 +2311,6 @@ func _fit_dialog(p: Control) -> void:
 	p.reset_size()
 	var vp := _root.size
 	p.position = ((vp - p.size) / 2.0).max(Vector2(8, 8))
-
-
-## A villager leaves for good, freeing its hut: ask first.
-func ask_retire(c: Civilian) -> void:
-	if not is_instance_valid(c) or c.dead:
-		return
-	var err := game.population.retire_error(c)
-	if err != "":
-		toast(err, UiTheme.BAD)
-		return
-	confirm_dialog.ask("Retire %s?" % c.label(), UiTheme.GOLD, "%s will leave the village for good, and their hut is free for a new villager. This can't be undone." % c.label().capitalize(),
-		"Retire %s" % c.label(), true, func() -> void:
-			if _do("retire_villager", {"civilian": c.nid})["ok"]:
-				toast("%s retired" % c.label().capitalize(), UiTheme.MUTED)
-				confirm_dialog.close()
-				_refresh_people())
 
 
 func _build_upgrade_dialog() -> void:
@@ -2740,7 +2603,7 @@ func _place_log() -> void:
 	_log_box.offset_right = right
 	_log_box.offset_bottom = bottom
 	var top := maxf(bottom - LOG_LINE_H * EventLog.MAX_SHOWN, _top_h + 6.0 - vp.y)  # (never over the top bar)
-	for p in [hero_panel, _people_panel]:
+	for p in [hero_panel, people_panel]:
 		if p.visible:  # stay below the hero panel or the villager list (they open top left)
 			top = maxf(top, to_ui(p.get_global_rect().end).y + 6.0 - vp.y)
 	# As many lines as fit (a tall panel leaves fewer; the newest stay).
@@ -3036,7 +2899,7 @@ func dock_clip(c: Control) -> Rect2:
 ## The panel open in the top-left corner (hero, villager list or building
 ## material; one at a time), or an empty rect while none is.
 func corner_panel_rect() -> Rect2:
-	for p: Control in [hero_panel, _people_panel, _trade_panel]:
+	for p: Control in [hero_panel, people_panel, _trade_panel]:
 		if p.visible:
 			return p.get_global_rect()
 	return Rect2()
@@ -3127,7 +2990,6 @@ func _process(delta: float) -> void:
 		_refresh_resources()
 		_refresh_armoury_if_open()
 		_place_log()
-		_refresh_people()
 		if not game.army.downed().is_empty():
 			_rebuild_reserve()  # (downed countdowns)
 

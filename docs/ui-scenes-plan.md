@@ -79,7 +79,7 @@ Bot couplings known today (each step checks the ones in its area): bots call man
 members; index walks are in `tests/sim_bot.gd` (`_reserve_grid.get_child(0)`), `tests/build_bot.gd`, `tests/library_bot.gd` (`lib._list`),
 `tests/editor_bot.gd` (`ui._inspect`, `ui._tile_box`, `ui._tools_box`, `ui._dialog_box`);
 node names bots look up: `"Rich"` (the rich-text label `Hud.set_rich_text` puts in a button),
-`"View"`, `"Price/Text"`, `"Amount/Text"`, `"Price"` (market tiles), `"Icon"`, `"Progress"`,
+`"Price/Text"`, `"Amount/Text"`, `"Price"` (market tiles), `"Icon"`, `"Progress"`,
 `"Action"` (research). `hud._unhandled_key_input` is how bots press keys (events with `keycode`
 set).
 
@@ -133,7 +133,7 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
 - [x] **2.2 Confirm dialog.** Done: `ui/common/confirm_dialog.tscn` (`ConfirmDialog`: the base
   dialog with its X hidden and the opaque frame, `OpaquePanel`; `Hud.confirm_dialog`); its
   `ask(...)` / `close()` replace `Hud.ask` / `close_confirm`; it handles its own Enter and keeps its
-  confirm button up to date itself. `ask_retire` stays in `Hud` until the people panel moves. Shots: `--only=confirm_dialog`.
+  confirm button up to date itself. Shots: `--only=confirm_dialog`.
 - [x] **2.3 Settings.** Done: `ui/hud/settings/` (`SettingsMenu`: own look, the pause menu;
   `SaveDialog`, `DebugDialog`, `DebugListDialog` (spawn enemy / give item, rows `DebugPick`) inherit
   the base dialog; `Hud.settings`); `ask_back_to_title` moved into it. Pausing is the screen's own
@@ -144,7 +144,11 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   `ui/hud/hero_button.tscn` (`HeroButton`, a `RichButton` with the health bar; `Hud.hero_button`);
   `Hud.other_villages` / `next_other_village` / `village_text` are statics; theme variation `XpBar`.
   `toggle_hero_panel` stays as the entry point. Shots: `--only=hero_panel`.
-- [ ] **2.5 People panel** (rows as a row scene).
+- [x] **2.5 People panel.** Done: `ui/hud/people_panel.tscn` (`PeoplePanel`, `Hud.people_panel`:
+  refreshes itself, joins `PopupStack`, `people()`, `go_to_person`, `ask_retire` (moved from `Hud`),
+  `fit(top, room)` from the Hud's relayout; signals `failed`, `retired`) and its rows
+  `ui/hud/person_row.tscn` (`PersonRow`: `view_button`, `retire_button`, `status_text`).
+  `toggle_people` stays as the entry point. Shots: `--only=people_panel`.
 - [ ] **2.6 Top bar** (`_build_topbar`, `_fit_topbar`, `_shrink_topbar`, chips, speed buttons,
   `_refresh_resources`, `_refresh_wave`).
 - [ ] **2.7 Info panel and placing** (`_build_info_panel`, `show_info`, the mode panel, place

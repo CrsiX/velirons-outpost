@@ -197,7 +197,7 @@ func _play_through() -> void:
 	# The villager list and the material dialog open in that corner too.
 	game.hud._pop_button.pressed.emit()
 	await frames(2)
-	check(game.hud._people_panel.visible and tut.card.position.x >= game.hud._people_panel.get_global_rect().end.x, "and beside the villager list")
+	check(game.hud.people_panel.visible and tut.card.position.x >= game.hud.people_panel.get_global_rect().end.x, "and beside the villager list")
 	game.hud._materials_button.pressed.emit()
 	await frames(2)
 	check(game.hud._trade_panel.visible and tut.card.position.x >= game.hud._trade_panel.get_global_rect().end.x, "and beside the material dialog")
