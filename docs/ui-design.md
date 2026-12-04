@@ -324,10 +324,14 @@ under it.
   it opened would make the player close and reopen it. The refresh paths are `Hud._refresh_dialogs`
   (on every economy change), `Hud._refresh`, the info panel's tick and the HUD tick; the dialogs
   already moved into scenes check themselves (the upgrade dialog, the confirmation every frame).
-- **Hero panel** (top-left): its title names the mode with the mode's icon, then level, HP and XP,
-  one icon button per mode (the current one framed; Support only in co-op), a hint for the mode
-  (`HERO_MODE_HINTS`), *Level up* and a status line, training progress, and *Go to hero*, which also
-  works while she is down (the view goes to where she fell).
+- **Hero panel** (top-left; `ui/hud/hero_panel.tscn`, opened by the top bar's hero button,
+  `ui/hud/hero_button.tscn`, which shows her XP and her health along its bottom): its title names
+  the mode with the mode's icon, then level, HP and XP, her equipment (a slot each, which opens the
+  armoury there), one icon button per mode (the current one framed; Support only in co-op), a hint
+  for the mode (`HeroPanel.MODE_HINTS`), *Level up* and a status line, training progress, and *Go
+  to hero*, which also works while she is down (the view goes to where she fell). It refreshes
+  itself (her and the armoury's `changed`, a tick while open); the `Hud` places it under the top
+  bar and keeps one corner panel open at a time.
 - **Villager list** (the people button): every villager by role with what they are doing (and their
   HP when hurt), *View* (moves the camera to them) and *Retire* (after a confirmation; frees the hut;
   the last villager can't retire). With ruined huts it offers *Rebuild all huts*.

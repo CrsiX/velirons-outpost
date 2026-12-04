@@ -73,9 +73,6 @@ var _armoury_status: Label
 var _armoury_tabs := {}  # slot -> Button
 var _armoury_slot := "weapon"
 var _armoury_shown := ""
-## The hero panel's four slots (hidden where there is no equipment).
-var _hero_equip_row: HBoxContainer
-var _hero_slot_buttons := {}  # slot -> Button
 ## Asks before something final (ask_retire, ask_back_to_title, a final research choice).
 var confirm_dialog: ConfirmDialog
 const ConfirmDialogScene := preload("res://ui/common/confirm_dialog.tscn")
@@ -98,7 +95,6 @@ var _send_unit_target := -1
 var _send_unit_target_button: Button
 var _send_unit_go: Button
 var _send_reserve_button: Button
-var _hero_support_button: Button
 ## The village whose systems the HUD shows (the local player's).
 var _bound: Village
 ## The pause menu (Esc, the gear), over every other menu.
@@ -109,33 +105,13 @@ var _log_box: VBoxContainer
 var _log_room := EventLog.MAX_SHOWN
 var _log_dirty := true
 var _dock_hint: Label
-var _hero_button: Button
-var _hero_hp_bar: Control
-const HERO_HP_BAR := 7.0  # px
+## The top bar's hero button (her XP and health); a tap opens her panel.
+var hero_button: HeroButton
+const HeroButtonScene := preload("res://ui/hud/hero_button.tscn")
 const YES_NO_ICON := 26  # px: the check and cross icons on the placing buttons
-var _hero_panel: PanelContainer
-var _hero_stats: RichTextLabel
-var _hero_status: Label
-## One icon button per mode (Hero.Mode order); the title shows the current one.
-var _hero_mode_buttons: Array[Button] = []
-var _hero_mode_icon: TextureRect
-var _hero_mode_word: Label
-var _hero_name_label: Label
-var _hero_mode_hint: Label
-var _hero_train_label: Label
-var _hero_train_bar: ProgressBar
-var _hero_goto_button: Button
-var _hero_level_button: Button
-
-const HERO_MODE_HINTS: Array[String] = [
-	"Waits in the village centre and fights enemies that come near a gate.",
-	"Builds like a builder, at half speed.",
-	"Explores like an explorer, with a shorter sight range.",
-	"Gathers corpses like a gatherer, 2 at a time.",
-	"Passes her XP on to the unit at the Training Grounds (free level-ups). Only useful with Training Grounds and a unit stationed there; otherwise she defends.",
-	"Walks back to the village centre and rests there, fighting nobody, healing as she idles.",
-	"Walks to another village and defends it like at home: its gates, its centre. She keeps her XP and heals there. That village can't give her orders.",
-]
+## The hero's panel, top left (the hero button, X).
+var hero_panel: HeroPanel
+const HeroPanelScene := preload("res://ui/hud/hero_panel.tscn")
 var _speed_button: Button
 var _speed_index := 0
 ## Speed to go back to when Space ends a pause Space started (-1: the pause
@@ -563,25 +539,9 @@ func _build_topbar() -> void:
 	_pop_button.pressed.connect(func() -> void: toggle_people(not _people_panel.visible))
 	row.add_child(_pop_button)
 
-	_hero_button = _button("XP 0", Vector2(0, 44))
-	_hero_button.icon = Art.tex("icon_hero")
-	_hero_button.expand_icon = false
-	_hero_button.add_theme_constant_override("icon_max_width", 26)  # (room for the health bar)
-	_hero_button.add_theme_font_size_override("font_size", 18)
-	_hero_button.tooltip_text = "The hero: tap for orders"
-	# Her health along the bottom of the button.
-	_hero_hp_bar = Control.new()
-	_hero_hp_bar.name = "HealthBar"
-	_hero_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hero_hp_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_hero_hp_bar.offset_left = 5
-	_hero_hp_bar.offset_right = -5
-	_hero_hp_bar.offset_top = -HERO_HP_BAR - 3
-	_hero_hp_bar.offset_bottom = -3
-	_hero_hp_bar.draw.connect(_draw_hero_hp)
-	_hero_button.add_child(_hero_hp_bar)
-	_hero_button.pressed.connect(func() -> void: toggle_hero_panel(not _hero_panel.visible))
-	row.add_child(_hero_button)
+	hero_button = HeroButtonScene.instantiate()
+	hero_button.pressed.connect(func() -> void: toggle_hero_panel(not hero_panel.visible))
+	row.add_child(hero_button)
 
 	row = _top_right
 	_spacer_land = _spacer()
@@ -776,7 +736,7 @@ func _game_key(event: InputEvent) -> bool:
 	elif event.is_action_pressed(&"hero_level_up"):
 		hotkey_hero_level_up()
 	elif event.is_action_pressed(&"toggle_hero_panel"):
-		toggle_hero_panel(not _hero_panel.visible)
+		toggle_hero_panel(not hero_panel.visible)
 	elif event.is_action_pressed(&"call_wave"):
 		hotkey_call_wave()
 	elif event.is_action_pressed(&"previous_unit"):
@@ -835,7 +795,6 @@ func hotkey_hero_level_up() -> void:
 		return
 	if _do("hero_level_up")["ok"]:
 		toast("Hero: level %d" % (h.level + 1))
-		_refresh_hero()
 
 
 func hotkey_hero_mode(mode: int) -> void:
@@ -843,7 +802,6 @@ func hotkey_hero_mode(mode: int) -> void:
 		return
 	if _do("hero_mode", {"mode": mode})["ok"]:
 		toast("Hero: %s" % Hero.MODE_WORDS[mode])
-		_refresh_hero()
 
 
 ## U: the selected unit (on its post, or the reserve card picked in the Army
@@ -1038,7 +996,6 @@ func _register_popups() -> void:
 	PopupStack.opened.connect(_on_popup_opened)
 	PopupStack.register(_cancel_button, game.cancel_mode)  # (placing a building or a unit)
 	PopupStack.register(_info_panel, game.deselect)
-	PopupStack.register(_hero_panel, func() -> void: _hero_panel.visible = false)
 	PopupStack.register(_people_panel, func() -> void: toggle_people(false))
 	PopupStack.register(_trade_panel, func() -> void: _trade_panel.visible = false)
 	PopupStack.register(_send_panel, func() -> void: _send_panel.visible = false)
@@ -1074,14 +1031,16 @@ func bind_village(v: Village) -> void:
 	if _bound:
 		for sig in [_bound.economy.changed, _bound.population.changed, _bound.army.changed, _bound.construction.changed]:
 			sig.disconnect(_queue_refresh)
-		_bound.hero.changed.disconnect(_refresh_hero)
-		_bound.armoury.changed.disconnect(_refresh_hero)
+		_bound.hero.changed.disconnect(_refresh_armoury_if_open)
+		_bound.armoury.changed.disconnect(_refresh_armoury_if_open)
 		_bound.events.changed.disconnect(_on_log_changed)
 	_bound = v
 	for sig in [v.economy.changed, v.population.changed, v.army.changed, v.construction.changed]:
 		sig.connect(_queue_refresh)
-	v.hero.changed.connect(_refresh_hero)
-	v.armoury.changed.connect(_refresh_hero)
+	v.hero.changed.connect(_refresh_armoury_if_open)
+	v.armoury.changed.connect(_refresh_armoury_if_open)
+	hero_button.bind_village(v)
+	hero_panel.bind_village(v)
 	v.events.changed.connect(_on_log_changed)
 	_selected_unit = null
 	_reserve_signature = ""
@@ -1103,100 +1062,14 @@ func _on_log_changed() -> void:
 # --- hero ----------------------------------------------------------------------------
 
 func _build_hero_panel() -> void:
-	_hero_panel = PanelContainer.new()
-	_root.add_child(_hero_panel)
-	_hero_panel.offset_left = 10
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	v.custom_minimum_size = Vector2(340, 0)
-	_hero_panel.add_child(v)
-	var head := HBoxContainer.new()
-	v.add_child(head)
-	head.add_theme_constant_override("separation", 6)
-	head.add_child(_icon(Art.tex("icon_hero"), 34))
-	_hero_name_label = _label("Hero:", 22, UiTheme.GOLD)
-	head.add_child(_hero_name_label)
-	_hero_mode_icon = _icon(Art.tex(Hero.MODE_ICONS[0]), 30)
-	head.add_child(_hero_mode_icon)
-	_hero_mode_word = _label(Hero.MODE_WORDS[0], 22, UiTheme.GOLD)
-	_hero_mode_word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(_hero_mode_word)
-	var close := _button("X", Vector2(44, 40))
-	close.pressed.connect(func() -> void: _hero_panel.visible = false)
-	head.add_child(close)
-	_hero_stats = RichTextLabel.new()
-	_hero_stats.bbcode_enabled = true
-	_hero_stats.fit_content = true
-	_hero_stats.scroll_active = false
-	_hero_stats.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_hero_stats.add_theme_font_size_override("normal_font_size", 17)
-	_hero_stats.add_theme_color_override("default_color", UiTheme.TEXT)
-	v.add_child(_hero_stats)
-	# Her equipment: a slot each; a tap opens the armoury for it.
-	_hero_equip_row = HBoxContainer.new()
-	_hero_equip_row.name = "Equipment"
-	_hero_equip_row.add_theme_constant_override("separation", 5)
-	v.add_child(_hero_equip_row)
-	for slot: String in Config.ITEM_SLOTS:
-		var sb := _button("", Vector2(42, 52))
-		sb.name = "Slot_" + slot
-		sb.expand_icon = true
-		sb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sb.pressed.connect(func() -> void: open_armoury(slot))
-		_hero_equip_row.add_child(sb)
-		_hero_slot_buttons[slot] = sb
-	# Her modes, one icon each (the current one framed).
-	var modes := HBoxContainer.new()
-	modes.add_theme_constant_override("separation", 5)
-	v.add_child(modes)
-	for i in Hero.MODE_NAMES.size():
-		var b := _button("", Vector2(42, 46))
-		b.icon = Art.tex(Hero.MODE_ICONS[i])
-		b.expand_icon = true
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.tooltip_text = Hero.MODE_NAMES[i]
-		for a: StringName in Hotkeys.HERO_MODES:
-			if Hotkeys.HERO_MODES[a] == i:
-				b.tooltip_text += " (%s)" % Hotkeys.key_text(a)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void:
-			_do("hero_mode", {"mode": i})
-			_refresh_hero())
-		modes.add_child(b)
-		_hero_mode_buttons.append(b)
-	_hero_support_button = _button("", Vector2(0, 48))
-	_hero_support_button.tooltip_text = "Tap to pick the village she supports"
-	_hero_support_button.pressed.connect(func() -> void:
-		var cur: Village = game.hero.support_target
-		_do("hero_support", {"target": _next_other(cur.id if cur else -1)})
-		_refresh_hero())
-	v.add_child(_hero_support_button)
-	_hero_level_button = _button("", Vector2(0, 46))
-	_hero_level_button.tooltip_text = "Spend the hero's XP on her next level: more HP, a harder sword"
-	_hero_level_button.pressed.connect(func() -> void:
-		_do("hero_level_up")
-		_refresh_hero())
-	v.add_child(_hero_level_button)
-	_hero_status = _label("", 15, UiTheme.MUTED)
-	_hero_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_hero_status)
-	_hero_mode_hint = _label("", 14, UiTheme.MUTED)
-	_hero_mode_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_hero_mode_hint)
-	_hero_train_label = _label("", 15)
-	_hero_train_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_hero_train_label)
-	_hero_train_bar = ProgressBar.new()
-	_hero_train_bar.custom_minimum_size = Vector2(0, 14)
-	_hero_train_bar.show_percentage = false
-	_hero_train_bar.add_theme_stylebox_override("background", UiTheme.box(Color("2a1e3a"), Color("15110d"), 1, 4, 0))
-	_hero_train_bar.add_theme_stylebox_override("fill", UiTheme.box(Color("b07cff"), Color("b07cff"), 0, 4, 0))
-	v.add_child(_hero_train_bar)
-	_hero_goto_button = _button("Go to hero", Vector2(0, 48))
-	_hero_goto_button.pressed.connect(go_to_hero)
-	v.add_child(_hero_goto_button)
-	_hero_panel.visible = false
+	hero_panel = HeroPanelScene.instantiate()
+	_root.add_child(hero_panel)
+	hero_panel.bind(game)
+	hero_panel.armoury_requested.connect(open_armoury)
+	hero_panel.go_to_hero_requested.connect(go_to_hero)
+	hero_panel.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
+	hero_panel.visibility_changed.connect(_place_log)
+	hero_panel.resized.connect(_place_log)
 
 
 
@@ -1243,16 +1116,15 @@ func _build_people_panel() -> void:
 ## Shows or hides the hero's panel (the hero button, X); it closes the trade
 ## and villager panels.
 func toggle_hero_panel(on: bool) -> void:
-	_hero_panel.visible = on
+	hero_panel.visible = on
 	_trade_panel.visible = _trade_panel.visible and not on
 	_people_panel.visible = _people_panel.visible and not on
-	_refresh_hero()
 
 
 func toggle_people(on: bool) -> void:
 	_people_panel.visible = on
 	if on:
-		_hero_panel.visible = false
+		hero_panel.visible = false
 		_trade_panel.visible = false
 		_people_signature = ""
 		_refresh_people()
@@ -1344,87 +1216,10 @@ func go_to_person(c: Civilian) -> void:
 	game.camera.focus(Iso.tile_to_world(c.village.center) if c.at_home else c.position)
 
 
-## Green from half health up, yellow down to a fifth, then red.
-static func hero_hp_color(share: float) -> Color:
-	if share >= 0.5:
-		return Color("6fc24a")
-	return Color("e8c23a") if share >= 0.2 else Color("e0503a")
-
-
-func hero_hp_share() -> float:
-	var h: Hero = game.hero
-	return 0.0 if h.dead else clampf(h.hp / maxf(h.max_hp, 1.0), 0.0, 1.0)
-
-
-func _draw_hero_hp() -> void:
-	var r := Rect2(Vector2.ZERO, _hero_hp_bar.size)
-	var share := hero_hp_share()
-	var radius := int(r.size.y / 2.0) + 1
-	_hero_hp_bar.draw_style_box(_bar_box(Color("3a2a10"), radius, Color("15110d")), r.grow(1.5))
-	if share > 0.0:
-		var fill := Rect2(r.position, Vector2(r.size.x * share, r.size.y))
-		_hero_hp_bar.draw_style_box(_bar_box(hero_hp_color(share), mini(radius - 1, int(fill.size.x / 2.0))), fill)
-
-
-static func _bar_box(color: Color, radius: int, border := Color(0, 0, 0, 0)) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = color
-	sb.set_corner_radius_all(radius)
-	sb.anti_aliasing = true
-	if border.a > 0.0:
-		sb.border_color = border
-		sb.set_border_width_all(2)
-	return sb
-
-
-func _refresh_hero() -> void:
-	var h: Hero = game.hero
-	if _armoury_panel and _armoury_panel.visible and not _hero_panel.visible:
-		_refresh_armoury()
-	set_rich_text(_hero_button, "{xp} %d" % h.xp)
-	_hero_button.modulate = Color(1, 0.55, 0.5) if h.dead else Color.WHITE
-	_hero_hp_bar.queue_redraw()
-	_place_log()
-	if not _hero_panel.visible:
-		return
-	_hero_stats.text = icon_bbcode("Level %d     {hp} %d / %d     {xp} %d" % [h.level + 1, int(h.hp), int(h.max_hp), h.xp], 17)
-	var top := h.level >= Config.HERO_MAX_LEVEL - 1
-	set_rich_text(_hero_level_button, "Highest level" if top else "Level up to %d  (%d {xp})" % [h.level + 2, h.level_up_cost()])
-	_hero_level_button.disabled = top or not h.can_level_up() or h.village != game.player_village
-	var st := h.status_text()
-	_hero_status.text = "Now: " + st
-	_hero_mode_icon.texture = Art.tex(Hero.MODE_ICONS[h.mode])
-	_hero_mode_word.text = Hero.MODE_WORDS[h.mode]
-	_hero_name_label.text = "%s:" % h.display_name()
-	for i in _hero_mode_buttons.size():
-		var b := _hero_mode_buttons[i]
-		b.visible = i != Hero.Mode.SUPPORT or game.villages.size() > 1  # (single player: nobody to support)
-		UiTheme.style_selected(b, i == h.mode)
-	_hero_mode_hint.text = HERO_MODE_HINTS[h.mode]
-	_hero_equip_row.visible = game.items_enabled()
-	for slot: String in _hero_slot_buttons:
-		var sb: Button = _hero_slot_buttons[slot]
-		var id := h.worn(slot)
-		sb.icon = Art.tex(Config.item_icon(id))
-		sb.tooltip_text = "%s: %s (tap to change)" % [Config.ITEM_SLOT_NAMES[slot], Config.ITEMS[id]["name"]]
+## The armoury follows her and its items while it is open.
+func _refresh_armoury_if_open() -> void:
 	if _armoury_panel and _armoury_panel.visible:
 		_refresh_armoury()
-	_hero_support_button.visible = h.mode == Hero.Mode.SUPPORT
-	if h.support_target:
-		_hero_support_button.text = "Support: %s   (tap to change)" % _village_text(h.support_target.id)
-	var g := h.ready_grounds()
-	var u: MilitaryUnit = g.trainable_unit() if g else null
-	_hero_train_label.visible = h.mode == Hero.Mode.TRAIN
-	_hero_train_bar.visible = h.mode == Hero.Mode.TRAIN and u != null
-	if h.mode == Hero.Mode.TRAIN:
-		if u == null:
-			_hero_train_label.text = "No unit ready at any Training Grounds: defending instead."
-		else:
-			_hero_train_label.text = "%s level %d -> %d: %d / %d XP needed. Hero has %d XP to give." % [u.display_name(), u.level + 1, u.level + 2, int(u.train_xp), int(u.train_xp_needed()), h.xp]
-			if h.train_pause > 0.0:
-				_hero_train_label.text += "\nLevel up! Training goes on in %d s: change her mode now to keep her XP." % ceili(h.train_pause)
-			_hero_train_bar.max_value = u.train_xp_needed()
-			_hero_train_bar.value = u.train_xp
 
 
 # --- dock: sidebar (landscape) / bottom sheet (portrait) -----------------------------
@@ -1718,7 +1513,7 @@ func _relayout() -> void:
 		_sidebar_toggle.tooltip_text = "Hide / show the sidebar"
 		_place_sidebar_toggle()
 
-	_hero_panel.offset_top = _top_h + 6.0
+	hero_panel.offset_top = _top_h + 6.0
 	_people_panel.offset_top = _top_h + 6.0
 	_people_scroll.custom_minimum_size.y = clampf(_root.size.y - _top_h - (_sheet_h if _portrait else 0.0) - 110.0, 120.0, 460.0)
 	_trade_panel.offset_top = _top_h + 6.0
@@ -2069,7 +1864,7 @@ func _on_build_pressed(kind: String) -> void:
 
 
 func is_over_ui(screen_pos: Vector2) -> bool:
-	for c: Control in [_topbar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, end_screen, _hero_panel, settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
+	for c: Control in [_topbar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, end_screen, hero_panel, settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
 			return true
 	return false
@@ -2432,7 +2227,7 @@ func toggle_trade(good: String) -> void:
 	var open := not (_trade_panel.visible and _trade_good == good)
 	_show_trade(good)
 	_trade_panel.visible = open
-	_hero_panel.visible = _hero_panel.visible and not open
+	hero_panel.visible = hero_panel.visible and not open
 	_people_panel.visible = _people_panel.visible and not open
 
 
@@ -2449,18 +2244,18 @@ func _show_trade(good: String) -> void:
 
 # --- co-op help: send resources, send units ---------------------------------------------
 
-## Other villages, for the "to" toggles.
-func _other_villages() -> Array[Village]:
+## Other villages than the local player's, for the "to" toggles.
+static func other_villages(g: Game) -> Array[Village]:
 	var out: Array[Village] = []
-	for v in game.villages:
-		if v != game.player_village:
+	for v in g.villages:
+		if v != g.player_village:
 			out.append(v)
 	return out
 
 
 ## Next village after `id` among the others (wraps round); -1 if there are none.
-func _next_other(id: int) -> int:
-	var others := _other_villages()
+static func next_other_village(g: Game, id: int) -> int:
+	var others := other_villages(g)
 	if others.is_empty():
 		return -1
 	for i in others.size():
@@ -2469,10 +2264,11 @@ func _next_other(id: int) -> int:
 	return others[0].id
 
 
-func _village_text(id: int) -> String:
+## A village's name for the "to" toggles ("-" for none; "(fallen)" after it).
+static func village_text(g: Game, id: int) -> String:
 	if id < 0:
 		return "-"
-	var v := game.villages[id]
+	var v := g.villages[id]
 	return v.village_name + ("  (fallen)" if v.fallen else "")
 
 
@@ -2506,7 +2302,7 @@ func _build_send_dialog() -> void:
 	_send_target_button = _button("", Vector2(0, 48))
 	_send_target_button.tooltip_text = "Tap to pick the receiving village"
 	_send_target_button.pressed.connect(func() -> void:
-		_send_target = _next_other(_send_target)
+		_send_target = next_other_village(game, _send_target)
 		_refresh_send())
 	v.add_child(_send_target_button)
 	_send_tax_label = _label("", 15)
@@ -2547,7 +2343,7 @@ func _build_send_dialog() -> void:
 	u.add_child(note)
 	_send_unit_target_button = _button("", Vector2(0, 48))
 	_send_unit_target_button.pressed.connect(func() -> void:
-		_send_unit_target = _next_other(_send_unit_target)
+		_send_unit_target = next_other_village(game, _send_unit_target)
 		_refresh_send())
 	u.add_child(_send_unit_target_button)
 	var hu := HBoxContainer.new()
@@ -2571,9 +2367,9 @@ func _build_send_dialog() -> void:
 
 func open_send_dialog() -> void:
 	if _send_target < 0 or game.villages[_send_target] == game.player_village:
-		_send_target = _next_other(-1)
+		_send_target = next_other_village(game, -1)
 	_trade_panel.visible = false
-	_hero_panel.visible = false
+	hero_panel.visible = false
 	_people_panel.visible = false
 	_send_unit_panel.visible = false
 	_send_panel.visible = true
@@ -2584,7 +2380,7 @@ func open_send_unit_dialog() -> void:
 	if _selected_unit == null:
 		return
 	if _send_unit_target < 0 or game.villages[_send_unit_target] == game.player_village:
-		_send_unit_target = _next_other(-1)
+		_send_unit_target = next_other_village(game, -1)
 	_send_panel.visible = false
 	_send_unit_panel.visible = true
 	_refresh_send()
@@ -2608,13 +2404,13 @@ func _refresh_send() -> void:
 		if _send_amounts[res] > 0:
 			any = true
 			got.append("%d %s" % [floori(_send_amounts[res] * (1.0 - tax)), "material" if res == "materials" else res])
-	_send_target_button.text = "To: %s   (tap to change)" % _village_text(_send_target)
+	_send_target_button.text = "To: %s   (tap to change)" % village_text(game, _send_target)
 	var to_name := game.villages[_send_target].village_name if _send_target >= 0 else "-"
 	_send_tax_label.text = "Tax %d %%: %s receives %s" % [roundi(tax * 100.0), to_name, ", ".join(got) if any else "nothing yet"]
 	_send_button.disabled = not any or _send_target < 0
 	if _selected_unit:
 		_send_unit_title.text = "Send %s (level %d)" % [_selected_unit.display_name(), _selected_unit.level + 1]
-	_send_unit_target_button.text = "To: %s   (tap to change)" % _village_text(_send_unit_target)
+	_send_unit_target_button.text = "To: %s   (tap to change)" % village_text(game, _send_unit_target)
 	_send_unit_go.disabled = _selected_unit == null or _send_unit_target < 0
 
 
@@ -2776,7 +2572,7 @@ func _refresh_armoury() -> void:
 		take_off = "Take off" if not arm.full() else "Take off (the armoury is full)"
 	_armoury_list.add_child(_armoury_row(worn, w, take_off, err != "" or arm.full(), err, func() -> void:
 		_do("unequip", {"slot": _armoury_slot})
-		_refresh_hero()))
+		_refresh_armoury()))
 	var list := arm.for_slot(_armoury_slot)
 	_armoury_list.add_child(_label("In the armoury", 17, UiTheme.GOLD))
 	if list.is_empty():
@@ -2789,7 +2585,7 @@ func _refresh_armoury() -> void:
 		seen[id] = true
 		_armoury_list.add_child(_armoury_row(id, w, "Put on", err != "", err, func() -> void:
 			_do("equip", {"item": id})
-			_refresh_hero(), list.count(id), true))
+			_refresh_armoury(), list.count(id), true))
 
 
 ## The armoury's Relics tab: the village-wide and map-wide relics the village
@@ -2944,7 +2740,7 @@ func _place_log() -> void:
 	_log_box.offset_right = right
 	_log_box.offset_bottom = bottom
 	var top := maxf(bottom - LOG_LINE_H * EventLog.MAX_SHOWN, _top_h + 6.0 - vp.y)  # (never over the top bar)
-	for p in [_hero_panel, _people_panel]:
+	for p in [hero_panel, _people_panel]:
 		if p.visible:  # stay below the hero panel or the villager list (they open top left)
 			top = maxf(top, to_ui(p.get_global_rect().end).y + 6.0 - vp.y)
 	# As many lines as fit (a tall panel leaves fewer; the newest stay).
@@ -3189,11 +2985,11 @@ func control_named(n: String) -> Control:
 		"call":
 			return _call_button
 		"hero":
-			return _hero_button
+			return hero_button
 		"hero_mode":
-			return _hero_mode_buttons[int(key)]
+			return hero_panel.mode_buttons[int(key)]
 		"hero_level":
-			return _hero_level_button
+			return hero_panel.level_button
 		"reserve":
 			return _reserve_grid
 	return null
@@ -3240,7 +3036,7 @@ func dock_clip(c: Control) -> Rect2:
 ## The panel open in the top-left corner (hero, villager list or building
 ## material; one at a time), or an empty rect while none is.
 func corner_panel_rect() -> Rect2:
-	for p: Control in [_hero_panel, _people_panel, _trade_panel]:
+	for p: Control in [hero_panel, _people_panel, _trade_panel]:
 		if p.visible:
 			return p.get_global_rect()
 	return Rect2()
@@ -3329,7 +3125,8 @@ func _process(delta: float) -> void:
 		_tick = 0.25
 		_refresh_wave()
 		_refresh_resources()
-		_refresh_hero()
+		_refresh_armoury_if_open()
+		_place_log()
 		_refresh_people()
 		if not game.army.downed().is_empty():
 			_rebuild_reserve()  # (downed countdowns)

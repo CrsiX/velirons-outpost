@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://b7hq2xk4hrbtn"]
+
+[ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="1_rich"]
+[ext_resource type="Script" path="res://ui/hud/hero_button.gd" id="2_script"]
+[ext_resource type="Texture2D" path="res://art/icon_hero.svg" id="3_hero"]
+
+[node name="HeroButton" instance=ExtResource("1_rich") unique_id=1294362535]
+custom_minimum_size = Vector2(0, 44)
+tooltip_text = "The hero: tap for orders"
+theme_override_constants/icon_max_width = 26
+theme_override_font_sizes/font_size = 18
+icon = ExtResource("3_hero")
+script = ExtResource("2_script")
+text = "XP 0"
+rich_text = "{xp} 0"
+
+[node name="HealthBar" type="Control" parent="." index="1" unique_id=1318363]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = -10.0
+offset_right = -5.0
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2

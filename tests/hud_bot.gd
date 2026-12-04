@@ -50,12 +50,12 @@ func _test_ui() -> void:
 	check(place.text == "" and place.get_combined_minimum_size().x >= 100.0, "under the icons the button has no text of its own, and still its size (%.0f px)" % place.get_combined_minimum_size().x)
 	var recruit: Button = hud._military_buttons["archer"]
 	check(recruit.get_node_or_null("Rich") != null and "icon_gold.svg" in (recruit.get_node("Rich") as RichTextLabel).text, "gold costs show the gold icon")
-	hud._refresh_hero()
-	check(hud._hero_button.get_node_or_null("Rich") != null and "icon_xp.svg" in (hud._hero_button.get_node("Rich") as RichTextLabel).text and Hud.button_text(hud._hero_button).begins_with("XP "), "the hero's XP shows the XP icon")
-	hud._hero_panel.visible = true
-	hud._refresh_hero()
-	check("icon_hp.svg" in hud._hero_stats.text and not "HP" in hud._hero_stats.text, "the hero panel shows her HP with a heart")
-	hud._hero_panel.visible = false
+	hud.hero_button.refresh()
+	check(hud.hero_button.get_node_or_null("Rich") != null and "icon_xp.svg" in (hud.hero_button.get_node("Rich") as RichTextLabel).text and Hud.button_text(hud.hero_button).begins_with("XP "), "the hero's XP shows the XP icon")
+	hud.hero_panel.visible = true
+	hud.hero_panel.refresh()
+	check("icon_hp.svg" in hud.hero_panel.stats.text and not "HP" in hud.hero_panel.stats.text, "the hero panel shows her HP with a heart")
+	hud.hero_panel.visible = false
 	var hurt := game.army.recruit("archer")
 	hurt.hp = hurt.max_hp() * 0.5
 	hud._reserve_signature = ""
@@ -173,21 +173,21 @@ func _test_picking() -> void:
 
 func _test_hero_bar() -> void:
 	var hud := game.hud
-	check(hud._hero_button.get_node_or_null("HealthBar") != null and hud._hero_hp_bar.size.y >= 6.0, "the hero button has a health bar along its bottom (%.0f px)" % hud._hero_hp_bar.size.y)
-	check(hud.hero_hp_color(1.0) == hud.hero_hp_color(0.5) and hud.hero_hp_color(0.49) == hud.hero_hp_color(0.2) and hud.hero_hp_color(0.19) != hud.hero_hp_color(0.2) and hud.hero_hp_color(0.5) != hud.hero_hp_color(0.49), "green from 50 %, yellow from 20 %, red below")
+	check(hud.hero_button.get_node_or_null("HealthBar") != null and hud.hero_button.health_bar.size.y >= 6.0, "the hero button has a health bar along its bottom (%.0f px)" % hud.hero_button.health_bar.size.y)
+	check(HeroButton.hp_color(1.0) == HeroButton.hp_color(0.5) and HeroButton.hp_color(0.49) == HeroButton.hp_color(0.2) and HeroButton.hp_color(0.19) != HeroButton.hp_color(0.2) and HeroButton.hp_color(0.5) != HeroButton.hp_color(0.49), "green from 50 %, yellow from 20 %, red below")
 	var h := game.hero
 	h.hp = h.max_hp * 0.3
-	check(is_equal_approx(hud.hero_hp_share(), 0.3), "it shows her share of HP")
+	check(is_equal_approx(hud.hero_button.hp_share(), 0.3), "it shows her share of HP")
 	h.hp = h.max_hp
 
 
 func _test_people() -> void:
 	var hud := game.hud
 	check(hud._pop_button.icon == Art.tex("icon_population") and hud._pop_button.text == "%d / %d" % [game.population.count(), game.population.cap()], "the people button shows civilians / huts (%s)" % hud._pop_button.text)
-	hud._hero_panel.visible = true
+	hud.hero_panel.visible = true
 	hud._pop_button.pressed.emit()
 	var list := hud.people()
-	check(hud._people_panel.visible and not hud._hero_panel.visible, "tapping it opens the villager list (and closes the hero panel)")
+	check(hud._people_panel.visible and not hud.hero_panel.visible, "tapping it opens the villager list (and closes the hero panel)")
 	check(hud._people_list.get_child_count() == list.size() and list.size() == game.population.count(), "one row per villager (%d)" % list.size())
 	var c: Civilian = list[0]
 	var status: RichTextLabel = hud._people_rows[c]
@@ -479,19 +479,19 @@ func _test_unit_keys() -> void:
 	check(opened and not hud._people_panel.visible, "V opens and closes the villager list")
 	# X: the hero's panel.
 	hud._unhandled_key_input(_press(KEY_X))
-	var hero_opened := hud._hero_panel.visible
+	var hero_opened := hud.hero_panel.visible
 	hud._unhandled_key_input(_press(KEY_X))
-	check(hero_opened and not hud._hero_panel.visible, "X shows and hides the hero panel")
+	check(hero_opened and not hud.hero_panel.visible, "X shows and hides the hero panel")
 	# Shift+X: the hero levels up at once with the XP for it, else nothing happens.
 	var lv_key := _press(KEY_X)
 	lv_key.shift_pressed = true
 	var hero_lv: int = game.hero.level
 	game.hero.xp = 0
 	hud._unhandled_key_input(lv_key)
-	check(game.hero.level == hero_lv and not hud._hero_panel.visible, "Shift+X without the XP does nothing")
+	check(game.hero.level == hero_lv and not hud.hero_panel.visible, "Shift+X without the XP does nothing")
 	game.hero.xp = game.hero.level_up_cost()
 	hud._unhandled_key_input(lv_key)
-	check(game.hero.level == hero_lv + 1 and game.hero.xp == 0 and not hud._hero_panel.visible, "Shift+X with the XP levels the hero up (and doesn't open her panel)")
+	check(game.hero.level == hero_lv + 1 and game.hero.xp == 0 and not hud.hero_panel.visible, "Shift+X with the XP levels the hero up (and doesn't open her panel)")
 	# N: a workplace without its worker (whatever the earlier tests left: idle ones come first).
 	var idle_before := hud.idle_workplaces()
 	hud._unhandled_key_input(_press(KEY_N))

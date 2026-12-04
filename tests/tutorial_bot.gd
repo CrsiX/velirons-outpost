@@ -190,7 +190,7 @@ func _play_through() -> void:
 
 	print("-- step 8: the hero explores")
 	check(tut.highlight.target == game.hud.control_named("hero"), "points at the hero button")
-	game.hud._hero_button.pressed.emit()
+	game.hud.hero_button.pressed.emit()
 	await wait(0.5)
 	check(tut.highlight.target == game.hud.control_named("hero_mode:%d" % Hero.Mode.EXPLORE), "then at the Explore mode")
 	check(tut.card.position.x >= game.hud.corner_panel_rect().end.x, "the card moves beside the hero panel")
@@ -204,7 +204,7 @@ func _play_through() -> void:
 	game.hud._trade_panel.visible = false
 	await frames(2)
 	check(is_equal_approx(tut.card.position.x, 10.0), "all closed: back in the corner")
-	game.hud._hero_button.pressed.emit()
+	game.hud.hero_button.pressed.emit()
 	await frames(2)
 	cmd("hero_mode", {"mode": Hero.Mode.EXPLORE})
 	check(await at_step(8, 120.0), "step 9 once she has earned XP")

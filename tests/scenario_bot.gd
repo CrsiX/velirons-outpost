@@ -1868,7 +1868,7 @@ func _s9_rescued() -> void:
 	print("-- scenario 9: the card while paused")
 	cmd("set_speed", {"index": Game.SPEEDS.find(0.0)})
 	await frames(2)
-	game.hud._hero_button.pressed.emit()
+	game.hud.hero_button.pressed.emit()
 	await frames(3)
 	check(get_tree().paused and sc.card.position.x >= game.hud.corner_panel_rect().end.x, "paused, the hero panel opened: the card moves beside it at once")
 	var tall := sc.card.size.y
@@ -1878,7 +1878,7 @@ func _s9_rescued() -> void:
 	sc.card.set_folded(false)
 	await frames(2)
 	check(absf(sc.card.size.y - tall) < 2.0, "unfolded: as tall as before")
-	game.hud._hero_button.pressed.emit()
+	game.hud.hero_button.pressed.emit()
 	cmd("set_speed", {"index": 0})
 	await frames(2)
 

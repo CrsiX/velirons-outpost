@@ -544,10 +544,10 @@ func _test_game() -> void:
 	check(is_instance_valid(fx) and fx.position.y < y0, "and float upwards")
 	var gone := await wait_until(when_gone(fx), 10.0)
 	check(gone, "then fade away")
-	game.hud._hero_panel.visible = true
-	game.hud._refresh_hero()
-	check("Level 2" in game.hud._hero_stats.text and ("Level up to 3  (%d XP)" % hero.level_up_cost()) == Hud.button_text(game.hud._hero_level_button) and game.hud._hero_level_button.disabled, "her panel shows the level and the next level's cost")
-	game.hud._hero_panel.visible = false
+	game.hud.hero_panel.visible = true
+	game.hud.hero_panel.refresh()
+	check("Level 2" in game.hud.hero_panel.stats.text and ("Level up to 3  (%d XP)" % hero.level_up_cost()) == Hud.button_text(game.hud.hero_panel.level_button) and game.hud.hero_panel.level_button.disabled, "her panel shows the level and the next level's cost")
+	game.hud.hero_panel.visible = false
 	check(Config.hero_level_cost(Config.HERO_MAX_LEVEL - 1) == 0 and Config.hero_level_cost(0) < Config.hero_level_cost(Config.HERO_MAX_LEVEL - 2), "each level costs more; none past the last")
 
 	# Relics.

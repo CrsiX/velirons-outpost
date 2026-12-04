@@ -378,10 +378,10 @@ func _run() -> void:
 	check(hud._sheet_scroll.visible and not hud._info_panel.visible, "opening the sheet closes the info panel")
 	hud.set_sheet_open(false)
 	# Hero and trade panels fit, and only one of them is open at a time.
-	await tap(center(hud._hero_button))
-	check(hud._hero_panel.visible and Rect2(Vector2.ZERO, pv).encloses(hud._hero_panel.get_global_rect()), "portrait: the hero panel fits the screen")
+	await tap(center(hud.hero_button))
+	check(hud.hero_panel.visible and Rect2(Vector2.ZERO, pv).encloses(hud.hero_panel.get_global_rect()), "portrait: the hero panel fits the screen")
 	await tap(center(hud._materials_button))
-	check(hud._trade_panel.visible and not hud._hero_panel.visible and Rect2(Vector2.ZERO, pv).encloses(hud._trade_panel.get_global_rect()), "portrait: the trade dialog fits and replaces the hero panel")
+	check(hud._trade_panel.visible and not hud.hero_panel.visible and Rect2(Vector2.ZERO, pv).encloses(hud._trade_panel.get_global_rect()), "portrait: the trade dialog fits and replaces the hero panel")
 	hud._trade_panel.visible = false
 	off = hud_buttons_on_screen(hud)
 	check(off == "", "portrait: still every button on screen %s" % off)
@@ -506,31 +506,30 @@ func _run() -> void:
 	check(hero != null and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.1 and hero.visible, "the hero starts in the village centre")
 	check(hero.mode == Hero.Mode.DEFEND and hero.xp == 0 and is_equal_approx(hero.hp, Config.HERO["hp"]), "the hero starts in Defend mode with 0 XP and full HP")
 	check(not game.population.civilians.has(hero) and game.population.count() == 4, "the hero doesn't count as a villager")
-	check(hud._hero_button.is_visible_in_tree() and Hud.button_text(hud._hero_button) == "XP 0" and hud._hero_button.icon == Art.tex("icon_hero"), "top bar shows the hero button with her XP")
-	await tap(center(hud._hero_button))
-	check(hud._hero_panel.visible and hud._hero_mode_word.text == "defending" and hud._hero_mode_icon.texture == Art.tex("mode_defend"), "tapping the hero button opens her panel: \"Hero: defending\" with the shield")
-	var shown := hud._hero_mode_buttons.filter(func(b: Button) -> bool: return b.visible)
-	check(shown.size() == Hero.MODE_NAMES.size() - 1 and not hud._hero_mode_buttons[Hero.Mode.SUPPORT].visible and shown.all(func(b: Button) -> bool: return b.text == "" and b.icon != null), "one icon button per mode (no Support in single player)")
+	check(hud.hero_button.is_visible_in_tree() and Hud.button_text(hud.hero_button) == "XP 0" and hud.hero_button.icon == Art.tex("icon_hero"), "top bar shows the hero button with her XP")
+	await tap(center(hud.hero_button))
+	check(hud.hero_panel.visible and hud.hero_panel.mode_word.text == "defending" and hud.hero_panel.mode_icon.texture == Art.tex("mode_defend"), "tapping the hero button opens her panel: \"Hero: defending\" with the shield")
+	var shown := hud.hero_panel.mode_buttons.filter(func(b: Button) -> bool: return b.visible)
+	check(shown.size() == Hero.MODE_NAMES.size() - 1 and not hud.hero_panel.mode_buttons[Hero.Mode.SUPPORT].visible and shown.all(func(b: Button) -> bool: return b.text == "" and b.icon != null), "one icon button per mode (no Support in single player)")
 	var seen_modes: Array[String] = []
 	var words: Array[String] = []
 	for i in [Hero.Mode.BUILD, Hero.Mode.EXPLORE, Hero.Mode.GATHER, Hero.Mode.TRAIN, Hero.Mode.REST, Hero.Mode.DEFEND]:
-		await tap(center(hud._hero_mode_buttons[i]))
+		await tap(center(hud.hero_panel.mode_buttons[i]))
 		seen_modes.append(hero.mode_name())
-		words.append(hud._hero_mode_word.text)
+		words.append(hud.hero_panel.mode_word.text)
 	check(seen_modes == ["Build", "Explore", "Gather", "Train", "Rest", "Defend"] and words == ["building", "exploring", "gathering", "training", "resting", "defending"], "tapping a mode's icon sets it; the title names it (%s)" % str(words))
-	check(hud._hero_mode_buttons[Hero.Mode.DEFEND].has_theme_stylebox_override("normal") and not hud._hero_mode_buttons[Hero.Mode.REST].has_theme_stylebox_override("normal"), "the current mode's icon is framed")
-	var col := hud._hero_mode_buttons[0].get_parent()
-	check(col.get_index() < hud._hero_level_button.get_index() and hud._hero_stats.get_index() < col.get_index() and hud._hero_goto_button.get_index() == hud._hero_goto_button.get_parent().get_child_count() - 1, "order: stats, mode icons, level up, ..., Go to hero last")
+	check(hud.hero_panel.mode_buttons[Hero.Mode.DEFEND].has_theme_stylebox_override("normal") and not hud.hero_panel.mode_buttons[Hero.Mode.REST].has_theme_stylebox_override("normal"), "the current mode's icon is framed")
+	var col := hud.hero_panel.mode_buttons[0].get_parent()
+	check(col.get_index() < hud.hero_panel.level_button.get_index() and hud.hero_panel.stats.get_index() < col.get_index() and hud.hero_panel.goto_button.get_index() == hud.hero_panel.goto_button.get_parent().get_child_count() - 1, "order: stats, mode icons, level up, ..., Go to hero last")
 	hero.set_mode(Hero.Mode.TRAIN)
-	hud._refresh_hero()
-	check(hud._hero_train_label.visible and "Training Grounds" in hud._hero_train_label.text and "Training Grounds" in hud._hero_mode_hint.text, "Train mode says it needs training grounds")
+	hud.hero_panel.refresh()
+	check(hud.hero_panel.train_label.visible and "Training Grounds" in hud.hero_panel.train_label.text and "Training Grounds" in hud.hero_panel.mode_hint.text, "Train mode says it needs training grounds")
 	hero.set_mode(Hero.Mode.DEFEND)
 	game.camera.focus(game.camera.position + Vector2(900, 400))
-	await tap(center(hud._hero_goto_button))
+	await tap(center(hud.hero_panel.goto_button))
 	check(game.camera.position.distance_to(hero.position) < 2.0, "'Go to hero' centres the camera on her")
-	var head: Control = hud._hero_panel.get_child(0).get_child(0)
-	await tap(center(head.get_child(head.get_child_count() - 1)))  # (X, at the end of the title row)
-	check(not hud._hero_panel.visible, "the hero panel closes")
+	await tap(center(hud.hero_panel.close_button))  # (X, at the end of the title row)
+	check(not hud.hero_panel.visible, "the hero panel closes")
 	bench_hero(true)
 	var wall_towers := game.world.towers().filter(func(t: Tower) -> bool: return t.kind == "wall_tower")
 	check(wall_towers.size() == 4 and wall_towers.all(func(t: Tower) -> bool: return t.garrison == null), "4 unmanned wall towers")
@@ -916,13 +915,13 @@ func _run() -> void:
 	for i in 12:
 		ev.info("test info line %d, long enough to need most of the width of the field" % i)
 	game.select(game.world.towers()[0])
-	hud._hero_panel.visible = true
-	hud._refresh_hero()
+	hud.hero_panel.visible = true
+	hud.hero_panel.refresh()
 	await frames(3)
 	var lb := hud._log_box.get_global_rect()
-	check(not lb.intersects(hud._info_panel.get_global_rect()) and not lb.intersects(hud._hero_panel.get_global_rect()) and hud._log_box.clip_contents, "a full log stays clear of the info and hero panels")
+	check(not lb.intersects(hud._info_panel.get_global_rect()) and not lb.intersects(hud.hero_panel.get_global_rect()) and hud._log_box.clip_contents, "a full log stays clear of the info and hero panels")
 	check(hud._log_box.get_children().all(func(l: Label) -> bool: return not l.visible or lb.encloses(l.get_global_rect().grow(-0.5))), "log lines never spill out of the log field")
-	hud._hero_panel.visible = false
+	hud.hero_panel.visible = false
 	game.deselect()
 	await frames(2)
 	for i in 25:
@@ -1654,7 +1653,7 @@ func _test_hero(far: Vector2i) -> void:
 	var hp_b := brute.hp
 	var fought := await wait_until(func() -> bool: return brute.hp < hp_b and hero.hp < hero.max_hp, 40.0)
 	check(fought, "the hero fights it with her sword, and it fights back")
-	check(hero.xp > 0 and Hud.button_text(hud._hero_button) == "XP %d" % hero.xp, "each hit earns the hero XP, shown in the top bar (XP %d)" % hero.xp)
+	check(hero.xp > 0 and Hud.button_text(hud.hero_button) == "XP %d" % hero.xp, "each hit earns the hero XP, shown in the top bar (XP %d)" % hero.xp)
 	var xp_fight := hero.xp
 	# Re-targeting: nearest first, then the strongest.
 	var weak := spawn_dummy("goblin", hero.grid_pos + Vector2(1.5, 0.0), 1.0, far)
@@ -1749,7 +1748,7 @@ func _test_hero(far: Vector2i) -> void:
 	await frames(2)
 	check(hero.dead and not hero.visible and hero.xp == 0 and cs.count() == corpses0, "a downed hero loses all XP, vanishes and leaves no corpse")
 	check(not game.workers().has(hero) and not hero.is_in_group("melee_defenders"), "a downed hero neither works nor fights")
-	check(hud._hero_button.modulate != Color.WHITE and "downed" in hero.status(), "the HUD shows the hero is down")
+	check(hud.hero_button.modulate != Color.WHITE and "downed" in hero.status(), "the HUD shows the hero is down")
 	game.waves.wave_finished.emit(game.waves.wave)
 	await frames(2)
 	check(not hero.dead and hero.visible and is_equal_approx(hero.hp, hero.max_hp) and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.5, "she revives in the village centre when the wave is over (dead %s, visible %s, HP %.0f/%.0f, %.2f from the centre, %s)" % [hero.dead, hero.visible, hero.hp, hero.max_hp, hero.grid_pos.distance_to(Vector2(game.player_village.center)), hero.status()])
@@ -1890,9 +1889,9 @@ func _test_hero(far: Vector2i) -> void:
 	hero.set_mode(Hero.Mode.TRAIN)
 	await frames(2)
 	check(hero.effective_mode() == Hero.Mode.DEFEND and "defending" in hero.status(), "Train with no unit at the grounds: the hero defends")
-	hud._hero_panel.visible = true
-	hud._refresh_hero()
-	check("No unit ready" in hud._hero_train_label.text and not hud._hero_train_bar.visible, "the panel says no unit is ready")
+	hud.hero_panel.visible = true
+	hud.hero_panel.refresh()
+	check("No unit ready" in hud.hero_panel.train_label.text and not hud.hero_panel.train_bar.visible, "the panel says no unit is ready")
 	var foe := spawn_dummy("goblin", Vector2(outside_gate(gate, 3)), 1000.0, far)
 	await wait_until(func() -> bool: return hero.target == foe, 10.0)
 	var archer := game.army.recruit("archer")
@@ -1912,16 +1911,16 @@ func _test_hero(far: Vector2i) -> void:
 	var at := await wait_until(func() -> bool: return hero.training_at == grounds and hero.grid_pos.distance_to(Vector2(grounds.work_tile())) < 0.3, 60.0)
 	check(at, "the hero walks to the training grounds")
 	var partial := await wait_until(func() -> bool: return archer.train_xp > 0.0, 10.0)
-	hud._refresh_hero()
-	check(partial and "XP needed" in hud._hero_train_label.text and hud._hero_train_bar.visible and hud._hero_train_bar.value > 0.0, "the panel shows XP needed, XP she has and the progress (%s)" % hud._hero_train_label.text)
+	hud.hero_panel.refresh()
+	check(partial and "XP needed" in hud.hero_panel.train_label.text and hud.hero_panel.train_bar.visible and hud.hero_panel.train_bar.value > 0.0, "the panel shows XP needed, XP she has and the progress (%s)" % hud.hero_panel.train_label.text)
 	check("Training to level 2" in " ".join(grounds.info()["lines"]), "the grounds' panel shows the unit's training progress")
 	var leveled := await wait_until(func() -> bool: return archer.level == 1, 60.0)
 	check(leveled and game.economy.amount("gold") == gold_t, "the archer reaches level 2 by training, without gold")
 	check(hero.xp == 25 and archer.train_xp == 0.0, "exactly the XP needed was passed on (hero has %d left)" % hero.xp)
 	# After a level-up she pauses (real seconds), so her mode can be changed and her XP kept.
 	check(hero.train_pause > 0.0 and "pausing after a level-up" in hero.status() and logged("reached level 2. The hero pauses", EventLog.Level.INFO), "after the level-up the hero pauses, and says so (%s)" % hero.status())
-	hud._refresh_hero()
-	check("change her mode now to keep her XP" in hud._hero_train_label.text, "the hero panel shows the pause")
+	hud.hero_panel.refresh()
+	check("change her mode now to keep her XP" in hud.hero_panel.train_label.text, "the hero panel shows the pause")
 	# 1.5 s by the clock the pause counts (frame time, unscaled), not the wall
 	# clock: headless frames come much faster than real time.
 	var t_pause := 0.0
@@ -1954,7 +1953,7 @@ func _test_hero(far: Vector2i) -> void:
 	check(others_ok, "other military units gain no XP from fighting")
 	game.army.unstation(archer)
 	hero.set_mode(Hero.Mode.DEFEND)
-	hud._hero_panel.visible = false
+	hud.hero_panel.visible = false
 	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 
 

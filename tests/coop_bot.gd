@@ -410,12 +410,12 @@ func _test_help() -> void:
 	# The hero supports the other village (no camp guard on her way to spoil it).
 	await clear_enemies()
 	var hero := v0.hero
-	await _tap(hud._hero_button)
-	check(not hud._hero_support_button.is_visible_in_tree(), "(Defend: no support toggle)")
+	await _tap(hud.hero_button)
+	check(not hud.hero_panel.support_button.is_visible_in_tree(), "(Defend: no support toggle)")
 	check(game.command("hero_mode", {"mode": Hero.Mode.SUPPORT})["ok"] and hero.support_target == v1, "Support mode picks the other village")
-	hud._refresh_hero()
+	hud.hero_panel.refresh()
 	await frames(2)
-	check(hud._hero_support_button.is_visible_in_tree() and v1.village_name in hud._hero_support_button.text and "defends it" in hud._hero_mode_hint.text and hud._hero_mode_word.text == "supporting" and hud._hero_mode_buttons[Hero.Mode.SUPPORT].visible, "the panel shows a second toggle with the village she supports (\"Hero: supporting\", Support icon shown in co-op)")
+	check(hud.hero_panel.support_button.is_visible_in_tree() and v1.village_name in hud.hero_panel.support_button.text and "defends it" in hud.hero_panel.mode_hint.text and hud.hero_panel.mode_word.text == "supporting" and hud.hero_panel.mode_buttons[Hero.Mode.SUPPORT].visible, "the panel shows a second toggle with the village she supports (\"Hero: supporting\", Support icon shown in co-op)")
 	var walk := {"ok": true, "last": hero.grid_pos}
 	var there := await wait_until(func() -> bool:
 		walk["ok"] = walk["ok"] and hero.grid_pos.distance_to(walk["last"]) < 1.0

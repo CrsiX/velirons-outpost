@@ -901,7 +901,7 @@ static func _hero() -> Array[Dictionary]:
 		var name := "Mode: %s" % Hero.MODE_NAMES[i]
 		if i == Hero.Mode.SUPPORT:
 			name += " (co-op)"
-		out.append({"name": name, "art": Hero.MODE_ICONS[i], "text": Hud.HERO_MODE_HINTS[i], "facts": PackedStringArray()})
+		out.append({"name": name, "art": Hero.MODE_ICONS[i], "text": HeroPanel.MODE_HINTS[i], "facts": PackedStringArray()})
 	var xp := PackedStringArray()
 	for k: String in Config.HERO_XP_PER_ACTION:
 		xp.append("%s XP %s" % [str(Config.HERO_XP_PER_ACTION[k]), XP_WORDS.get(k, k)])

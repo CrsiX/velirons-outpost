@@ -689,4 +689,4 @@ func _hp_bar(p: Vector2, share: float, width := 1.0, lift := 2.6) -> void:
 	var rect := Rect2(p - Vector2(bar_size.x / 2.0, bar_size.y + _dot_radius(lift)), bar_size)
 	draw_rect(rect.grow(1.0), Color("15110d"))
 	if share > 0.0:
-		draw_rect(Rect2(rect.position, Vector2(rect.size.x * share, rect.size.y)), Hud.hero_hp_color(share))
+		draw_rect(Rect2(rect.position, Vector2(rect.size.x * share, rect.size.y)), HeroButton.hp_color(share))

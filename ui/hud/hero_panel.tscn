@@ -1,0 +1,250 @@
+[gd_scene format=3 uid="uid://c4hrpnl2x7k9q"]
+
+[ext_resource type="Script" path="res://ui/hud/hero_panel.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="2_rich"]
+[ext_resource type="Texture2D" path="res://art/icon_hero.svg" id="3_hero"]
+[ext_resource type="Texture2D" path="res://art/mode_defend.svg" id="m0_defend"]
+[ext_resource type="Texture2D" path="res://art/mode_build.svg" id="m1_build"]
+[ext_resource type="Texture2D" path="res://art/mode_explore.svg" id="m2_explore"]
+[ext_resource type="Texture2D" path="res://art/mode_gather.svg" id="m3_gather"]
+[ext_resource type="Texture2D" path="res://art/mode_train.svg" id="m4_train"]
+[ext_resource type="Texture2D" path="res://art/mode_rest.svg" id="m5_rest"]
+[ext_resource type="Texture2D" path="res://art/mode_support.svg" id="m6_support"]
+[ext_resource type="Texture2D" path="res://art/item_longsword.svg" id="i_weapon"]
+[ext_resource type="Texture2D" path="res://art/item_leather_armour.svg" id="i_armour"]
+[ext_resource type="Texture2D" path="res://art/item_soldiers_helmet.svg" id="i_accessory"]
+[ext_resource type="Texture2D" path="res://art/item_soldiers_boots.svg" id="i_movement"]
+
+[node name="HeroPanel" type="PanelContainer" unique_id=1569465843]
+offset_left = 10.0
+offset_top = 70.0
+script = ExtResource("1_script")
+
+[node name="Box" type="VBoxContainer" parent="." unique_id=1420735842]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="Box" unique_id=1693924534]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeroIcon" type="TextureRect" parent="Box/Head" unique_id=218178549]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_hero")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameLabel" type="Label" parent="Box/Head" unique_id=109615965]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "Hero:"
+
+[node name="ModeIcon" type="TextureRect" parent="Box/Head" unique_id=1701358961]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("m0_defend")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ModeWord" type="Label" parent="Box/Head" unique_id=503501158]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeadingLabel"
+text = "defending"
+
+[node name="CloseButton" type="Button" parent="Box/Head" unique_id=1751559802]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 40)
+layout_mode = 2
+focus_mode = 0
+text = "X"
+
+[node name="Stats" type="RichTextLabel" parent="Box" unique_id=969960383]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"IconText"
+theme_override_font_sizes/normal_font_size = 17
+bbcode_enabled = true
+text = "Level 1     [img=19x19]res://art/icon_hp.svg[/img] 60 / 60     [img=19x19]res://art/icon_xp.svg[/img] 0"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="Equipment" type="HBoxContainer" parent="Box" unique_id=537220643]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="WeaponSlot" type="Button" parent="Box/Equipment" unique_id=523195154]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+icon = ExtResource("i_weapon")
+icon_alignment = 1
+expand_icon = true
+
+[node name="ArmourSlot" type="Button" parent="Box/Equipment" unique_id=1094969021]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+icon = ExtResource("i_armour")
+icon_alignment = 1
+expand_icon = true
+
+[node name="AccessorySlot" type="Button" parent="Box/Equipment" unique_id=239710572]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+icon = ExtResource("i_accessory")
+icon_alignment = 1
+expand_icon = true
+
+[node name="MovementSlot" type="Button" parent="Box/Equipment" unique_id=1796722339]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+icon = ExtResource("i_movement")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Modes" type="HBoxContainer" parent="Box" unique_id=719818951]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="DefendButton" type="Button" parent="Box/Modes" unique_id=546454480]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+icon = ExtResource("m0_defend")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BuildButton" type="Button" parent="Box/Modes" unique_id=350574957]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+icon = ExtResource("m1_build")
+icon_alignment = 1
+expand_icon = true
+
+[node name="ExploreButton" type="Button" parent="Box/Modes" unique_id=2117745676]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+icon = ExtResource("m2_explore")
+icon_alignment = 1
+expand_icon = true
+
+[node name="GatherButton" type="Button" parent="Box/Modes" unique_id=981170829]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+icon = ExtResource("m3_gather")
+icon_alignment = 1
+expand_icon = true
+
+[node name="TrainButton" type="Button" parent="Box/Modes" unique_id=45683958]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+icon = ExtResource("m4_train")
+icon_alignment = 1
+expand_icon = true
+
+[node name="RestButton" type="Button" parent="Box/Modes" unique_id=506433118]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+icon = ExtResource("m5_rest")
+icon_alignment = 1
+expand_icon = true
+
+[node name="SupportModeButton" type="Button" parent="Box/Modes" unique_id=1235736815]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+icon = ExtResource("m6_support")
+icon_alignment = 1
+expand_icon = true
+
+[node name="SupportButton" type="Button" parent="Box" unique_id=963911105]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+tooltip_text = "Tap to pick the village she supports"
+focus_mode = 0
+text = "Support: -   (tap to change)"
+
+[node name="LevelButton" parent="Box" instance=ExtResource("2_rich") unique_id=262629721]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+tooltip_text = "Spend the hero's XP on her next level: more HP, a harder sword"
+text = "Level up to 2  (50 XP)"
+rich_text = "Level up to 2  (50 {xp})"
+
+[node name="Status" type="Label" parent="Box" unique_id=71266419]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Now: guarding the village"
+autowrap_mode = 3
+
+[node name="ModeHint" type="Label" parent="Box" unique_id=1340544833]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Waits in the village centre and fights enemies that come near a gate."
+autowrap_mode = 3
+
+[node name="TrainLabel" type="Label" parent="Box" unique_id=1844650390]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="TrainBar" type="ProgressBar" parent="Box" unique_id=1310817805]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_type_variation = &"XpBar"
+show_percentage = false
+
+[node name="GotoButton" type="Button" parent="Box" unique_id=258664645]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Go to hero"

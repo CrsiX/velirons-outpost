@@ -66,7 +66,10 @@ extends Node
 ## run) the settings (pause menu) in landscape and portrait: hover and press, the log level, the
 ## Save page (a name in use, save over it), the load list, the Debug page and its enemy and item
 ## lists, Esc back through them, co-op (the game keeps running), the library and statistics greying
-## the paused game; (`--only=portraits`) a sheet of every cutscene portrait;
+## the paused game; (`--only=hero_panel`, not in the full run) the hero button (health bar full,
+## hurt, low, down) and her panel in landscape and portrait: the button, X, every mode, Train
+## without training grounds, level up (hover, press), her equipment, Go to hero, close, Esc;
+## (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
 ## 20:9 phone): the title, a hurt village being rebuilt, a big battle, the map
@@ -225,6 +228,8 @@ func _run() -> void:
 		await _confirm_dialog()
 	if only == "settings":
 		await _settings()
+	if only == "hero_panel":
+		await _hero_panel()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -944,6 +949,111 @@ func _settings() -> void:
 		await _press_key(KEY_ESCAPE)
 		await _frames(6)
 		await shot("st_%s_back_in_game" % o)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## The hero button and her panel (docs/ui-scenes-plan.md 2.4), through the Hud's entry points
+## (control_named, toggle_hero_panel), buttons found by their words, real mouse and key events.
+func _hero_panel() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var h := g.hero
+	for id in ["lance", "full_plate", "swift_boots"]:
+		g.command("debug", {"what": "item", "kind": id})
+	g.command("equip", {"item": "full_plate"})
+	var click := func(b: Control) -> void:
+		var at := _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+		_mmove(at)
+		await _frames(2)
+		_mouse(at, true)
+		await _frames(2)
+		_mouse(at, false)
+		await _frames(6)
+	var by_text := func(t: String) -> Button:
+		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == t)
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		var hb := g.hud.control_named("hero")
+		for share: float in [1.0, 0.4, 0.1]:
+			h.hp = h.max_hp * share
+			await _frames(20)
+			await shot("hp_%s_button_%d" % [o, int(share * 100)])
+		h.hp = h.max_hp
+		var at := _win(hb.get_global_transform_with_canvas() * (hb.size / 2.0))
+		_mmove(at)
+		await _frames(6)
+		await shot("hp_%s_hover_button" % o)
+		await click.call(hb)
+		await _frames(6)
+		await shot("hp_%s_open" % o)
+		for i: int in [Hero.Mode.BUILD, Hero.Mode.EXPLORE, Hero.Mode.GATHER, Hero.Mode.TRAIN, Hero.Mode.REST, Hero.Mode.DEFEND]:
+			var mb := g.hud.control_named("hero_mode:%d" % i)
+			await click.call(mb)
+			await _frames(6)
+			await shot("hp_%s_mode_%s" % [o, h.mode_name().to_lower()])
+		_mmove(Vector2(4, 4))
+		# Level up: not enough XP, then enough (hover, press).
+		h.xp = h.level_up_cost()
+		await _frames(20)
+		await shot("hp_%s_level_ready" % o)
+		var lb := g.hud.control_named("hero_level")
+		var lat := _win(lb.get_global_transform_with_canvas() * (lb.size / 2.0))
+		_mmove(lat)
+		await _frames(6)
+		await shot("hp_%s_hover_level" % o)
+		_mouse(lat, true)
+		await _frames(4)
+		await shot("hp_%s_pressed_level" % o)
+		_mouse(lat, false)
+		await _frames(10)
+		await shot("hp_%s_levelled" % o)
+		_mmove(Vector2(4, 4))
+		# An equipment slot opens the armoury.
+		var slot := _button_in(g.hud, func(b: Button) -> bool: return b.tooltip_text.begins_with("Armour:"))
+		if slot:
+			await click.call(slot)
+			await _frames(6)
+			await shot("hp_%s_armoury" % o)
+			await _press_key(KEY_ESCAPE)
+			await _frames(4)
+		# Go to hero, then the close button, X and Esc.
+		g.camera.focus(g.camera.position + Vector2(600, 300))
+		var go: Button = by_text.call("Go to hero")
+		if go:
+			await click.call(go)
+			await _frames(10)
+			await shot("hp_%s_went_to_hero" % o)
+		var x: Button = by_text.call("X")
+		if x:
+			await click.call(x)
+			await _frames(4)
+			await shot("hp_%s_closed" % o)
+		await _press_key(KEY_X)
+		await _frames(6)
+		await shot("hp_%s_key_x" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		await shot("hp_%s_esc" % o)
+		# Down: the button turns red, the panel says so.
+		h.hp = 1.0
+		h.take_damage(100.0, null)
+		await _frames(20)
+		await shot("hp_%s_down_button" % o)
+		g.hud.toggle_hero_panel(true)
+		await _frames(10)
+		await shot("hp_%s_down_panel" % o)
+		g.hud.toggle_hero_panel(false)
+		h.revive()
+		h.level = 0
+		await _frames(6)
 	await _landscape()
 	g.queue_free()
 	await _frames(3)

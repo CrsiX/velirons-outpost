@@ -76,8 +76,7 @@ perfect). Simulation code does not change in this stage.
    user what is ready.
 
 Bot couplings known today (each step checks the ones in its area): bots call many private `hud._*`
-members; index walks are in `tests/sim_bot.gd` (`_hero_panel.get_child(0).get_child(0)`,
-`_reserve_grid.get_child(0)`), `tests/build_bot.gd`, `tests/library_bot.gd` (`lib._list`),
+members; index walks are in `tests/sim_bot.gd` (`_reserve_grid.get_child(0)`), `tests/build_bot.gd`, `tests/library_bot.gd` (`lib._list`),
 `tests/editor_bot.gd` (`ui._inspect`, `ui._tile_box`, `ui._tools_box`, `ui._dialog_box`);
 node names bots look up: `"Rich"` (the rich-text label `Hud.set_rich_text` puts in a button),
 `"View"`, `"Price/Text"`, `"Amount/Text"`, `"Price"` (market tiles), `"Icon"`, `"Progress"`,
@@ -140,7 +139,11 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   the base dialog; `Hud.settings`); `ask_back_to_title` moved into it. Pausing is the screen's own
   (`ui/common/game_pause.gd`, `GamePause`), the library and statistics too (their `gray`).
   `Hud.open_settings` / `close_settings` stay as entry points. Shots: `--only=settings`.
-- [ ] **2.4 Hero panel** (`_build_hero_panel`, `_refresh_hero`, `_draw_hero_hp`, mode buttons).
+- [x] **2.4 Hero panel.** Done: `ui/hud/hero_panel.tscn` (`HeroPanel`, `Hud.hero_panel`: refreshes
+  itself, joins `PopupStack`, signals `armoury_requested`, `go_to_hero_requested`, `failed`) and
+  `ui/hud/hero_button.tscn` (`HeroButton`, a `RichButton` with the health bar; `Hud.hero_button`);
+  `Hud.other_villages` / `next_other_village` / `village_text` are statics; theme variation `XpBar`.
+  `toggle_hero_panel` stays as the entry point. Shots: `--only=hero_panel`.
 - [ ] **2.5 People panel** (rows as a row scene).
 - [ ] **2.6 Top bar** (`_build_topbar`, `_fit_topbar`, `_shrink_topbar`, chips, speed buttons,
   `_refresh_resources`, `_refresh_wave`).
