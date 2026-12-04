@@ -248,6 +248,8 @@ func _run() -> void:
 		await _toasts_warnings()
 	if only == "trade_send":
 		await _trade_send()
+	if only == "armoury":
+		await _armoury()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -1524,6 +1526,125 @@ func _trade_send() -> void:
 	await _frames(3)
 
 
+## Step 2.10: the armoury dialog (the hero panel's slot buttons): a slot's tab
+## with what she wears and the armoury's items for it, Put on / Take off, the
+## tabs, a full armoury, the relics, Sell... with and without a market.
+func _armoury() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 4242
+	add_child(g)
+	await _frames(60)
+	g.fog.reveal_all()
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var v := g.player_village
+	var hover := func(b: Control) -> void:
+		_mmove(_win(b.get_global_transform_with_canvas() * (b.size / 2.0)))
+		await _frames(6)
+	var click := func(b: Control) -> void:
+		var at := _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+		_mmove(at)
+		await _frames(2)
+		_mouse(at, true)
+		await _frames(2)
+		_mouse(at, false)
+		await _frames(8)
+	var by_text := func(t: String) -> Button:
+		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == t)
+	for id in ["lance", "throwing_axes", "throwing_axes", "full_plate", "net", "swift_boots"]:
+		g.command("debug", {"what": "item", "kind": id})
+	g.command("equip", {"item": "full_plate"})
+	for id in ["harvest", "harvest"]:
+		g.command("debug", {"what": "relic", "kind": id})
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		if not g.hud.hero_panel.visible:
+			await click.call(g.hud.control_named("hero"))
+		var slot: Button = g.hud.hero_panel.slot_buttons["weapon"]
+		await click.call(slot)
+		await shot("ar_%s_weapon" % o)
+		var put_on: Button = by_text.call("Put on")
+		await hover.call(put_on)
+		await shot("ar_%s_hover_put_on" % o)
+		await click.call(put_on)
+		await shot("ar_%s_put_on" % o)
+		var take_off: Button = _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with("Take off"))
+		await click.call(take_off)
+		await shot("ar_%s_taken_off" % o)
+		var sell: Button = by_text.call("Sell...")
+		await hover.call(sell)
+		await shot("ar_%s_hover_sell_off" % o)
+		for tab: String in ["Armour", "Accessory", "Movement", "Relics"]:
+			var t: Button = by_text.call(tab)
+			if t:
+				await hover.call(t)
+				await click.call(t)
+				await shot("ar_%s_tab_%s" % [o, tab.to_lower()])
+		_mmove(Vector2(4, 4))
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("ar_%s_esc" % o)
+		# A full armoury: no taking off.
+		g.hud.open_armoury("armour")
+		var n := 0
+		while not v.armoury.full() and n < 40:
+			g.command("debug", {"what": "item", "kind": "net"})
+			n += 1
+		await _frames(10)
+		await shot("ar_%s_full" % o)
+		var x := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "Close" or b.tooltip_text == "Close")
+		if x:
+			await click.call(x)
+		else:
+			await _press_key(KEY_ESCAPE)
+		await shot("ar_%s_closed" % o)
+		for i in n:
+			v.armoury.take("net")
+		await _frames(4)
+	# A working market: Sell... opens the market dialog on that item.
+	await _landscape()
+	g.economy.add("materials", 2000)
+	g.economy.add("gold", 2000)
+	g.economy.add("food", 2000)
+	var best := Vector2i(-1, -1)
+	var best_d := INF
+	for y in g.map.size:
+		for xx in g.map.size:
+			var t := Vector2i(xx, y)
+			var d := Vector2(t).distance_to(Vector2(v.center))
+			if d < best_d and g.construction.placement_error("market", t) == "":
+				best_d = d
+				best = t
+	var m := v.construction._new_building("market", best, false) as Market
+	m.finish()
+	g.population.recruit("trader")
+	for i in 600:
+		await get_tree().process_frame
+		if m.is_open():
+			break
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		g.hud.open_armoury("weapon")
+		await _frames(10)
+		await shot("ar_%s_market" % o)
+		var sell: Button = by_text.call("Sell...")
+		await hover.call(sell)
+		await shot("ar_%s_hover_sell" % o)
+		await click.call(sell)
+		await _frames(6)
+		await shot("ar_%s_sell_opens_market" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
 ## Step 2.7: the info panel (a selection's lines and actions), the placing
 ## hint with Cancel, touch's Build / Cancel under the building, the stationing
 ## hint and the dragged unit's image.
@@ -2377,7 +2498,7 @@ func _items() -> void:
 	g.hud.open_armoury("weapon")
 	await _frames(10)
 	await shot("items_armoury")
-	g.hud._armoury_panel.visible = false
+	g.hud.armoury_dialog.close()
 	g.hud.toggle_hero_panel(false)
 	g.hud.open_library("weapons")
 	await _frames(10)
@@ -2395,7 +2516,7 @@ func _items() -> void:
 	g.hud.open_armoury("weapon")
 	await _frames(15)
 	await shot("items_armoury_portrait")
-	g.hud._armoury_panel.visible = false
+	g.hud.armoury_dialog.close()
 	await _landscape()
 	await _item_icons(g)
 	g.queue_free()
@@ -2537,7 +2658,7 @@ func _relics() -> void:
 	g.hud.open_armoury("relics")
 	await _frames(10)
 	await shot("relics_armoury")
-	g.hud._armoury_panel.visible = false
+	g.hud.armoury_dialog.close()
 	g.hud.toggle_hero_panel(false)
 	await _frames(3)
 	g.hud.toggle_map(true)
@@ -2633,7 +2754,7 @@ func _item_icons(g: Game) -> void:
 		g.hud.open_armoury(slot)
 		await _frames(10)
 		await shot("icons_armoury_%s" % slot)
-	g.hud._armoury_panel.visible = false
+	g.hud.armoury_dialog.close()
 	g.hud.toggle_hero_panel(false)
 	v.armoury.set_items([])
 	# The market's offer.
@@ -2867,7 +2988,7 @@ func _market() -> void:
 	g.hud.open_armoury(str(Config.ITEMS[pool[1]]["slot"]))
 	await _frames(8)
 	await shot("market_armoury_sell")
-	g.hud._armoury_panel.visible = false
+	g.hud.armoury_dialog.close()
 	g.queue_free()
 	await _frames(3)
 	await _market_coop()

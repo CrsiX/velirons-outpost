@@ -46,12 +46,8 @@ var research_dialog: ResearchDialog
 var market_dialog: MarketDialog
 ## The armoury dialog (docs/items-design.md §3, ui-design §7.1): one slot of the
 ## hero's at a time, what she wears there and the armoury's items for it.
-var _armoury_panel: PanelContainer
-var _armoury_list: VBoxContainer
-var _armoury_status: Label
-var _armoury_tabs := {}  # slot -> Button
-var _armoury_slot := "weapon"
-var _armoury_shown := ""
+var armoury_dialog: ArmouryDialog
+const ArmouryDialogScene := preload("res://ui/hud/armoury_dialog.tscn")
 ## Asks before something final (retiring a villager, back to the title, a final research choice).
 var confirm_dialog: ConfirmDialog
 const ConfirmDialogScene := preload("res://ui/common/confirm_dialog.tscn")
@@ -767,7 +763,6 @@ func _register_popups() -> void:
 	PopupStack.opened.connect(_on_popup_opened)
 	PopupStack.register(research_dialog, research_dialog.close)
 	PopupStack.register(market_dialog, market_dialog.close)
-	PopupStack.register(_armoury_panel, func() -> void: _armoury_panel.visible = false)
 	PopupStack.register(_keys_panel, func() -> void: toggle_keys_help(false))
 	PopupStack.register(tactical_map, close_map)
 
@@ -796,14 +791,10 @@ func bind_village(v: Village) -> void:
 	if _bound:
 		for sig in [_bound.economy.changed, _bound.population.changed, _bound.army.changed, _bound.construction.changed]:
 			sig.disconnect(_queue_refresh)
-		_bound.hero.changed.disconnect(_refresh_armoury_if_open)
-		_bound.armoury.changed.disconnect(_refresh_armoury_if_open)
 		_bound.events.changed.disconnect(_on_log_changed)
 	_bound = v
 	for sig in [v.economy.changed, v.population.changed, v.army.changed, v.construction.changed]:
 		sig.connect(_queue_refresh)
-	v.hero.changed.connect(_refresh_armoury_if_open)
-	v.armoury.changed.connect(_refresh_armoury_if_open)
 	top_bar.bind_village(v)
 	hero_panel.bind_village(v)
 	people_panel.bind_village(v)
@@ -815,6 +806,7 @@ func bind_village(v: Village) -> void:
 		trade_dialog.bind_village(v)
 		send_dialog.bind_village(v)
 		send_unit_dialog.bind_village(v)
+		armoury_dialog.bind_village(v)
 	if info_panel:
 		hide_info()
 	_queue_refresh()
@@ -864,12 +856,6 @@ func toggle_people(on: bool) -> void:
 	if on:
 		hero_panel.visible = false
 		trade_dialog.close()
-
-
-## The armoury follows her and its items while it is open.
-func _refresh_armoury_if_open() -> void:
-	if _armoury_panel and _armoury_panel.visible:
-		_refresh_armoury()
 
 
 # --- dock: sidebar (landscape) / bottom sheet (portrait) -----------------------------
@@ -1624,11 +1610,6 @@ func open_upgrade(unit: MilitaryUnit) -> void:
 	upgrade_dialog.open(unit)
 
 
-## Width of a narrow dialog's content (the armoury's): 420 px, less on narrow screens.
-func _upgrade_width() -> float:
-	return minf(420.0, _root.size.x - 64.0)
-
-
 ## Shrinks a centred dialog to its content and keeps it on screen.
 func _fit_dialog(p: Control) -> void:
 	p.reset_size()
@@ -1681,172 +1662,18 @@ func toggle_market() -> void:
 # --- the armoury: the hero's equipment (docs/items-design.md) ----------------------------
 
 func _build_armoury_dialog() -> void:
-	_armoury_panel = PanelContainer.new()
-	_armoury_panel.name = "ArmouryDialog"
-	_root.add_child(_armoury_panel)
-	_armoury_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_armoury_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_armoury_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	_armoury_panel.add_child(v)
-	v.add_child(_label("The hero's equipment", 21, UiTheme.GOLD))
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 5)
-	v.add_child(tabs)
-	for slot: String in Config.ITEM_SLOTS + ["relics"]:
-		var b := _button(Config.ITEM_SLOT_NAMES.get(slot, "Relics"), Vector2(0, 42))
-		b.name = "Tab_" + slot
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 15)
-		b.clip_text = true
-		b.pressed.connect(func() -> void: open_armoury(slot))
-		tabs.add_child(b)
-		_armoury_tabs[slot] = b
-	_armoury_status = _label("", 15, UiTheme.MUTED)
-	_armoury_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_armoury_status)
-	var scroll := ScrollContainer.new()
-	scroll.name = "Scroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(scroll)
-	_armoury_list = VBoxContainer.new()
-	_armoury_list.add_theme_constant_override("separation", 6)
-	scroll.add_child(_armoury_list)
-	var close := _button("Close", Vector2(0, 44))
-	close.pressed.connect(func() -> void: _armoury_panel.visible = false)
-	v.add_child(close)
-	_armoury_panel.visible = false
+	armoury_dialog = ArmouryDialogScene.instantiate()
+	_root.add_child(armoury_dialog)
+	armoury_dialog.bind(game)
+	armoury_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
+	armoury_dialog.sell_requested.connect(func(id: String) -> void: open_market("own:" + id))
 
 
-## Opens the armoury dialog on the hero's `slot` (the hero panel's slot buttons).
+## Opens the armoury dialog on the hero's `slot` (the hero panel's slot
+## buttons, the market dialog's "..."), over the other dialogs (ArmouryDialog.open).
 func open_armoury(slot: String) -> void:
-	_armoury_slot = slot
-	_armoury_shown = ""
-	move_to_top(_armoury_panel)
-	_armoury_panel.visible = true
-	_refresh_armoury()
-	_fit_dialog(_armoury_panel)
-	_fit_dialog.call_deferred(_armoury_panel)
-
-
-func _refresh_armoury() -> void:
-	var h: Hero = game.hero
-	var arm := game.player_village.armoury
-	var err := h.swap_error()
-	var w := _upgrade_width() + 60.0
-	_armoury_status.text = "Armoury: %d / %d items and relics.  %s" % [arm.count(), arm.cap(), err if err != "" else "She can change now."]
-	_armoury_status.custom_minimum_size.x = w
-	var state := "|".join([_armoury_slot, str(h.equipped), str(arm.items), str(game.player_village.relics), err, _armoury_sell_error("")])
-	if state == _armoury_shown:
-		return
-	_armoury_shown = state
-	for slot: String in _armoury_tabs:
-		UiTheme.style_selected(_armoury_tabs[slot], slot == _armoury_slot)
-	for c in _armoury_list.get_children():
-		_armoury_list.remove_child(c)
-		c.queue_free()
-	var scroll := _armoury_list.get_parent() as ScrollContainer
-	scroll.custom_minimum_size = Vector2(w + 12.0, clampf(_root.size.y - 300.0, 160.0, 460.0))
-	if _armoury_slot == "relics":
-		_armoury_relics(w)
-		return
-	var worn := h.worn(_armoury_slot)
-	_armoury_list.add_child(_label("Wearing", 17, UiTheme.GOLD))
-	var take_off := ""
-	if h.equipped.has(_armoury_slot):
-		take_off = "Take off" if not arm.full() else "Take off (the armoury is full)"
-	_armoury_list.add_child(_armoury_row(worn, w, take_off, err != "" or arm.full(), err, func() -> void:
-		_do("unequip", {"slot": _armoury_slot})
-		_refresh_armoury()))
-	var list := arm.for_slot(_armoury_slot)
-	_armoury_list.add_child(_label("In the armoury", 17, UiTheme.GOLD))
-	if list.is_empty():
-		var none := _label("Nothing for this slot yet.", 15, UiTheme.MUTED)
-		_armoury_list.add_child(none)
-	var seen := {}
-	for id in list:
-		if seen.has(id):
-			continue  # (copies: one row, its count in the name)
-		seen[id] = true
-		_armoury_list.add_child(_armoury_row(id, w, "Put on", err != "", err, func() -> void:
-			_do("equip", {"item": id})
-			_refresh_armoury(), list.count(id), true))
-
-
-## The armoury's Relics tab: the village-wide and map-wide relics the village
-## has (a duplicate: its count, doing nothing more).
-func _armoury_relics(w: float) -> void:
-	var v := game.player_village
-	for reach: String in ["village", "map"]:
-		_armoury_list.add_child(_label("Village-wide: for the village" if reach == "village" else "Map-wide: for everyone", 17, UiTheme.GOLD))
-		var seen := {}
-		for id in v.relics:
-			if seen.has(id) or Relics.reach(id) != reach:
-				continue
-			seen[id] = true
-			_armoury_list.add_child(_armoury_row(id, w, "", false, "", Callable(), v.relics.count(id), true))
-		if seen.is_empty():
-			_armoury_list.add_child(_label("None yet.", 15, UiTheme.MUTED))
-	var note := _label("A relic works just by being here; a second of the same does nothing more.", 14, UiTheme.MUTED)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.x = w
-	_armoury_list.add_child(note)
-
-
-## One item or relic: its icon, name and text, and a button (`action`; "" for
-## none); `sell`: also *Sell...*, opening the market dialog on it.
-func _armoury_row(id: String, w: float, action: String, off: bool, why: String, pressed: Callable, copies := 1, sell := false) -> Control:
-	var it: Dictionary = Config.RELICS[id] if Config.RELICS.has(id) else Config.ITEMS[id]
-	var row := HBoxContainer.new()
-	row.name = "Item_" + id
-	row.add_theme_constant_override("separation", 10)
-	var icon := _icon(Art.tex(Config.relic_icon(id) if Config.RELICS.has(id) else Config.item_icon(id)), 48)
-	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(icon)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
-	row.add_child(box)
-	box.add_child(_label(str(it["name"]) + ("  x%d" % copies if copies > 1 else ""), 17, UiTheme.TEXT))
-	var d := str(it["desc"])
-	if Config.RELICS.has(id):
-		d = d.substr(0, 1).to_upper() + d.substr(1) + "."
-	var desc := _label(d, 14, UiTheme.MUTED)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size.x = w - 58.0
-	box.add_child(desc)
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 6)
-	box.add_child(buttons)
-	if action != "":
-		var b := _button(action, Vector2(0, 42))
-		b.name = "Action"
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.disabled = off
-		b.tooltip_text = why
-		b.pressed.connect(pressed)
-		buttons.add_child(b)
-	if sell:
-		var no := _armoury_sell_error(id)
-		var s := _button("Sell...", Vector2(110, 42))
-		s.name = "Sell"
-		s.disabled = no != ""
-		s.tooltip_text = no if no != "" else "At the marketplace"
-		s.pressed.connect(func() -> void:
-			_armoury_panel.visible = false
-			open_market("own:" + id))
-		buttons.add_child(s)
-	buttons.custom_minimum_size.x = w - 58.0
-	buttons.visible = buttons.get_child_count() > 0
-	return row
-
-
-## Why `id` can't be sold from the armoury now (no working market, no trader...), or "".
-func _armoury_sell_error(id: String) -> String:
-	var why := MarketDialog.open_error(game.player_village)
-	if why != "":
-		return why
-	return game.player_village.market().sell_item_error(id, 0)
+	move_to_top(armoury_dialog)
+	armoury_dialog.open(slot)
 
 
 ## The town hall's research dialog (ResearchDialog).
@@ -2273,7 +2100,6 @@ func _process(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = 0.25
-		_refresh_armoury_if_open()
 		_place_log()
 		if not game.army.downed().is_empty():
 			_rebuild_reserve()  # (downed countdowns)

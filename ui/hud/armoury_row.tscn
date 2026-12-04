@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://66lnq8moquwna"]
+
+[ext_resource type="Script" path="res://ui/hud/armoury_row.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/item_lance.svg" id="2_icon"]
+
+[node name="ArmouryRow" type="HBoxContainer" unique_id=1839032902]
+theme_override_constants/separation = 10
+script = ExtResource("1_script")
+
+[node name="Icon" type="TextureRect" parent="." unique_id=1068810748]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+texture = ExtResource("2_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Box" type="VBoxContainer" parent="." unique_id=292499636]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Name" type="Label" parent="Box" unique_id=1647425280]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 17
+text = "Lance"
+
+[node name="Desc" type="Label" parent="Box" unique_id=828899238]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(422, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "A longer reach, up to flyers, as the halberdier's."
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Box" unique_id=2029947629]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(422, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Action" type="Button" parent="Box/Buttons" unique_id=519082710]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Put on"
+
+[node name="Sell" type="Button" parent="Box/Buttons" unique_id=1525499675]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 42)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "At the marketplace"
+text = "Sell..."

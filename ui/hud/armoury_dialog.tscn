@@ -1,0 +1,84 @@
+[gd_scene format=3 uid="uid://8dnq39clht6bz"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/hud/armoury_dialog.gd" id="2_script"]
+
+[node name="ArmouryDialog" instance=ExtResource("1_base") unique_id=1313312126]
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=593625107]
+text = "The hero's equipment"
+
+[node name="Tabs" type="HBoxContainer" parent="Frame/Body" index="0" unique_id=206846119]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="WeaponTab" type="Button" parent="Frame/Body/Tabs" unique_id=1405954528]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Weapon"
+clip_text = true
+
+[node name="ArmourTab" type="Button" parent="Frame/Body/Tabs" unique_id=1707643745]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Armour"
+clip_text = true
+
+[node name="AccessoryTab" type="Button" parent="Frame/Body/Tabs" unique_id=713649933]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Accessory"
+clip_text = true
+
+[node name="MovementTab" type="Button" parent="Frame/Body/Tabs" unique_id=1270144887]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Movement"
+clip_text = true
+
+[node name="RelicsTab" type="Button" parent="Frame/Body/Tabs" unique_id=1963058365]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Relics"
+clip_text = true
+
+[node name="Status" type="Label" parent="Frame/Body" index="1" unique_id=31902990]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+text = "Armoury: 5 / 12 items and relics.  She can change now."
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Frame/Body" index="2" unique_id=1275096084]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(492, 300)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Frame/Body/Scroll" unique_id=1717641890]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6

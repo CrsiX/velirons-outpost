@@ -188,7 +188,12 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   the tutorial and scenario cards stay in the corner (tutorial_bot checks they don't overlap).
   `Hud.toggle_trade`, `open_send_dialog`, `open_send_unit_dialog` stay as entry points.
   Shots: `--only=trade_send`.
-- [ ] **2.10 Armoury dialog** (rows as a row scene).
+- [x] **2.10 Armoury dialog.** Done: `ui/hud/armoury_dialog.tscn` (`ArmouryDialog`,
+  `Hud.armoury_dialog`: `open(slot)`, `slot`, `tabs`, `sell_error(id)` (was `Hud._armoury_sell_error`),
+  follows her, the armoury and a tick itself; signals `failed`, `sell_requested`) with its rows
+  `ui/hud/armoury_row.tscn` (`ArmouryRow`: `action_button`, `sell_button`, still named `Action` /
+  `Sell`); the base dialog's X replaces the old Close button. `Hud.open_armoury` stays as the entry
+  point (it raises the dialog with `move_to_top`). Shots: `--only=armoury`.
 - [ ] **2.11 Log and keys help.**
 - [ ] **2.12 Dock pages:** build, village and army pages, entries and reserve cards as row scenes.
 - [ ] **2.13 Dock container:** sidebar / bottom sheet, tabs, sliding, the scroll and drag guards.

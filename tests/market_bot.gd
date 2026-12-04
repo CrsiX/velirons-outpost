@@ -177,7 +177,7 @@ func _test_dialog() -> void:
 	if own != null:
 		var sb := (own.get_node("Price") as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat
 		check((own.get_node("Price/Text") as Label).text == str(m.guild_price(id)) and sb.bg_color == MarketDialog.GET, "an item to sell: what the guild pays, on green")
-	check(hud._armoury_sell_error(id) == "", "the armoury can sell it (a working market, a trader)")
+	check(hud.armoury_dialog.sell_error(id) == "", "the armoury can sell it (a working market, a trader)")
 	v.armoury.take(id)
 	d.refresh()
 	check(not d.tiles.has("own:" + id), "gone from the armoury: its tile is gone")
@@ -198,8 +198,8 @@ func _test_dialog() -> void:
 	d.select("own:" + many[1])
 	check(d.tiles.has("own:" + many[1]), "a selected item is always shown (the armoury's Sell...)")
 	(d.tiles["more"] as Button).pressed.emit()
-	check(hud._armoury_panel.visible and PopupStack.top() == hud._armoury_panel, "\"...\" opens the armoury over the dialog")
-	hud._armoury_panel.visible = false
+	check(hud.armoury_dialog.visible and PopupStack.top() == hud.armoury_dialog, "\"...\" opens the armoury over the dialog")
+	hud.armoury_dialog.close()
 	for x in many:
 		while v.armoury.take(x):
 			pass
@@ -207,7 +207,7 @@ func _test_dialog() -> void:
 	check(not d.tiles.has("more"), "a few items again: no \"...\"")
 	m.devastated = true
 	d.refresh()
-	check(not d.visible and MarketDialog.open_error(v) != "" and hud._armoury_sell_error(id) != "", "a devastated market closes it and can't be opened (%s)" % MarketDialog.open_error(v))
+	check(not d.visible and MarketDialog.open_error(v) != "" and hud.armoury_dialog.sell_error(id) != "", "a devastated market closes it and can't be opened (%s)" % MarketDialog.open_error(v))
 	m.devastated = false
 	hud.toggle_market()
 	check(d.visible, "working again: it opens")
