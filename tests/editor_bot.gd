@@ -732,7 +732,7 @@ func _play_flow() -> void:
 	check(game.map.meta.get("name") == "Editor bot map", "Play: the game runs on the editor's map")
 	game.hud.open_settings()
 	await frames(1)
-	check(game.hud._settings_editor_button.visible and "Editor bot map" in game.hud._settings_map_label.text, "its settings offer Back to editor and name the map")
+	check(game.hud.settings.editor_button.visible and "Editor bot map" in game.hud.settings.map_label.text, "its settings offer Back to editor and name the map")
 	game.hud.close_settings()
 	Settings.editor_play = false
 	game.queue_free()

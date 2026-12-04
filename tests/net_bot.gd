@@ -460,7 +460,7 @@ func _client() -> void:
 	var paid := await wait_until(func() -> bool: return mine.economy.amount("gold") <= Config.START_RESOURCES["gold"] - Config.MILITARY["archer"]["cost"]["gold"] - 50 + 0.5, 10.0)
 	check(paid, "sending a caravan to the host's village")
 	game.hud.open_settings()
-	check(game.hud._settings.visible and not get_tree().paused and not game.hud._gray.visible and game.hud._settings_title_button.text == "Leave game", "our settings don't pause the game (it keeps running)")
+	check(game.hud.settings.visible and not get_tree().paused and not game.hud.settings.gray.visible and game.hud.settings.title_button.text == "Leave game", "our settings don't pause the game (it keeps running)")
 	game.hud.close_settings()
 	var saw_pause := await wait_until(func() -> bool: return game.hud.pause_veil.banner.visible, 150.0)
 	check(saw_pause, "when the host pauses, we see it")

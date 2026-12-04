@@ -736,7 +736,7 @@ func _test_map_choice() -> void:
 	await frames(3)
 	check(game.map.map_type == "coast" and game.map.seed_value == 5150, "the menu's map type and seed are used (coast, 5150)")
 	game.hud.open_settings()
-	check("Coast" in game.hud._settings_map_label.text and "5150" in game.hud._settings_map_label.text, "the settings dialog shows the map type and seed")
+	check("Coast" in game.hud.settings.map_label.text and "5150" in game.hud.settings.map_label.text, "the settings dialog shows the map type and seed")
 	game.hud.close_settings()
 	check(Settings.parse_seed("") == 0 and Settings.parse_seed("123") == 123 and Settings.parse_seed("hello") != 0, "seeds: empty = random, digits, or any text")
 	check(Settings.resolve_map_type("random", 3) in Config.MAP_TYPE_ORDER and Settings.resolve_map_type("desert", 3) == "desert", "Random picks one of the map types")

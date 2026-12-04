@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://ftc4ylldmc1kd"]
+
+[ext_resource type="Script" path="res://ui/hud/settings/debug_pick.gd" id="1_script"]
+
+[node name="DebugPick" type="Button" unique_id=2126529912]
+custom_minimum_size = Vector2(180, 52)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Goblin"
+alignment = 0
+expand_icon = true
+script = ExtResource("1_script")

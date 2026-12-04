@@ -462,7 +462,7 @@ func _tutorial() -> void:
 	check(game.save_error() != "", "the tutorial can't be saved")
 	game.hud.open_settings()
 	await frames(1)
-	check(not game.hud._settings_save_button.visible and not game.hud._settings_load_button.visible, "its settings have no Save or Load")
+	check(not game.hud.settings.save_button.visible and not game.hud.settings.load_button.visible, "its settings have no Save or Load")
 	game.hud.close_settings()
 	await _end_game()
 

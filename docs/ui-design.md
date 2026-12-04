@@ -407,8 +407,11 @@ under it.
 
 ## 9. Settings and the library
 
-- **Settings** (gear): pauses the game (single player, or the co-op host) and greys the game out
-  behind the dialog, so it reads as a different mode.
+- **Settings** (gear; `ui/hud/settings/settings_menu.tscn`): pauses the game (single player, or
+  the co-op host) and greys the game out behind the dialog, so it reads as a different mode. It
+  keeps its own centred box with the gear and no close button, the pause menu's own look; what it
+  opens (Save, Debug and the Debug lists) are base dialogs in its place, so Esc steps back one at a
+  time.
   - **Continue** goes back to the speed it had before (Esc does the same).
   - **Save... / Load...** (docs/save-design.md §4.2): Save only between waves (else greyed out, the
     label says why), a name in use asks first; Load asks before leaving the game. Neither in the
@@ -442,7 +445,9 @@ under it.
   - Pauses like the library and the settings, with the same exceptions.
 - **The three top-right buttons behave alike:** settings, library and statistics each pause a
   single-player game, grey it out behind them, and go back to the speed before when closed. One
-  rule is easier to learn than three.
+  rule is easier to learn than three. Each screen pauses itself (`GamePause`, `ui/common/`)
+  rather than the HUD doing it for them: the screen knows when it opens and closes, whoever
+  opened it.
 
 ## 10. Speed and pause
 

@@ -1,0 +1,87 @@
+[gd_scene format=3 uid="uid://dmch3ia42ceq0"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/hud/settings/debug_dialog.gd" id="2_script"]
+[ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="3_rich"]
+
+[node name="DebugDialog" instance=ExtResource("1_base") unique_id=984209103]
+theme_type_variation = &"DialogPanel"
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=720192235]
+text = "Debug"
+
+[node name="Body" parent="Frame" index="1" unique_id=1638971622]
+custom_minimum_size = Vector2(380, 0)
+
+[node name="GoldButton" parent="Frame/Body" index="0" instance=ExtResource("3_rich") unique_id=1337512496]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Add 1000 gold"
+rich_text = "Add 1000 {gold}"
+
+[node name="FoodButton" parent="Frame/Body" index="1" instance=ExtResource("3_rich") unique_id=1716318917]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Add 1000 food"
+rich_text = "Add 1000 {food}"
+
+[node name="MaterialsButton" parent="Frame/Body" index="2" instance=ExtResource("3_rich") unique_id=795713102]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Add 1000 materials"
+rich_text = "Add 1000 {materials}"
+
+[node name="XpButton" parent="Frame/Body" index="3" instance=ExtResource("3_rich") unique_id=106629629]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Add 1000 xp (hero)"
+rich_text = "Add 1000 {xp} (hero)"
+
+[node name="RevealButton" type="Button" parent="Frame/Body" index="4" unique_id=1774043355]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Reveal entire map"
+
+[node name="UnlockButton" type="Button" parent="Frame/Body" index="5" unique_id=1622310273]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Unlock all"
+
+[node name="SpawnButton" type="Button" parent="Frame/Body" index="6" unique_id=1200883971]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Spawn enemy..."
+
+[node name="ItemsButton" type="Button" parent="Frame/Body" index="7" unique_id=298980595]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Give item..."
+
+[node name="LogButton" type="Button" parent="Frame/Body" index="8" unique_id=1157774938]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Download game log"
+
+[node name="BackButton" type="Button" parent="Frame/Body" index="9" unique_id=1830143907]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Back"

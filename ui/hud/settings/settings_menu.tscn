@@ -1,0 +1,161 @@
+[gd_scene format=3 uid="uid://0bkb6ff07lxlg"]
+
+[ext_resource type="Script" path="res://ui/hud/settings/settings_menu.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/common/grayscale.tscn" id="2_gray"]
+[ext_resource type="Texture2D" path="res://art/icon_settings.svg" id="3_icon"]
+[ext_resource type="PackedScene" path="res://ui/hud/settings/save_dialog.tscn" id="4_save"]
+
+[node name="SettingsMenu" type="Control" unique_id=743376841]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Gray" parent="." instance=ExtResource("2_gray") unique_id=1948728683]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="Center" type="CenterContainer" parent="." unique_id=945254491]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=1291785575]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DialogPanel"
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel" unique_id=1938793792]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="Box" type="VBoxContainer" parent="Center/Panel/Margin" unique_id=1813986201]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Head" type="HBoxContainer" parent="Center/Panel/Margin/Box" unique_id=1950835136]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Center/Panel/Margin/Box/Head" unique_id=1366867576]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Center/Panel/Margin/Box/Head" unique_id=949565491]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 34
+text = "Settings"
+
+[node name="ContinueButton" type="Button" parent="Center/Panel/Margin/Box" unique_id=2111301104]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+theme_override_font_sizes/font_size = 24
+text = "Continue"
+
+[node name="SaveButton" type="Button" parent="Center/Panel/Margin/Box" unique_id=492124015]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Save the game on this device"
+text = "Save..."
+
+[node name="LoadButton" type="Button" parent="Center/Panel/Margin/Box" unique_id=2048593023]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Your saved games (also each game's autosave after every wave)"
+text = "Load..."
+
+[node name="LogButton" type="Button" parent="Center/Panel/Margin/Box" unique_id=1590872354]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Which game events the log shows"
+text = "Log level: Info"
+
+[node name="UiSizeButton" type="Button" parent="Center/Panel/Margin/Box" unique_id=569527548]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "How big buttons, panels and text are drawn (Auto: by the screen)"
+text = "UI size: Auto"
+
+[node name="LanguageButton" type="Button" parent="Center/Panel/Margin/Box" unique_id=839577605]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+focus_mode = 0
+icon_alignment = 1
+expand_icon = true
+
+[node name="MapLabel" type="Label" parent="Center/Panel/Margin/Box" unique_id=1021931372]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Type this seed in the menu to play the same map again"
+theme_type_variation = &"MutedLabel"
+text = "Map: Temperate  ·  seed 777"
+horizontal_alignment = 1
+
+[node name="Note" type="Label" parent="Center/Panel/Margin/Box" unique_id=1675615508]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+text = "The game keeps running."
+horizontal_alignment = 1
+
+[node name="DebugButton" type="Button" parent="Center/Panel/Margin/Box" unique_id=614292792]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Debug..."
+
+[node name="EditorButton" type="Button" parent="Center/Panel/Margin/Box" unique_id=1013101794]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+text = "Back to editor"
+
+[node name="TitleButton" type="Button" parent="Center/Panel/Margin/Box" unique_id=600893933]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"DangerButton"
+text = "Back to title"
+
+[node name="SaveDialog" parent="." instance=ExtResource("4_save") unique_id=1948919062]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1

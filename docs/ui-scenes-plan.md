@@ -77,8 +77,7 @@ perfect). Simulation code does not change in this stage.
 
 Bot couplings known today (each step checks the ones in its area): bots call many private `hud._*`
 members; index walks are in `tests/sim_bot.gd` (`_hero_panel.get_child(0).get_child(0)`,
-`_reserve_grid.get_child(0)`, `_settings.get_child(0)`), `tests/hud_bot.gd`
-(`_confirm_panel.get_child(0)`), `tests/build_bot.gd`, `tests/library_bot.gd` (`lib._list`),
+`_reserve_grid.get_child(0)`), `tests/build_bot.gd`, `tests/library_bot.gd` (`lib._list`),
 `tests/editor_bot.gd` (`ui._inspect`, `ui._tile_box`, `ui._tools_box`, `ui._dialog_box`);
 node names bots look up: `"Rich"` (the rich-text label `Hud.set_rich_text` puts in a button),
 `"View"`, `"Price/Text"`, `"Amount/Text"`, `"Price"` (market tiles), `"Icon"`, `"Progress"`,
@@ -135,10 +134,12 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
 - [x] **2.2 Confirm dialog.** Done: `ui/common/confirm_dialog.tscn` (`ConfirmDialog`: the base
   dialog with its X hidden and the opaque frame, `OpaquePanel`; `Hud.confirm_dialog`); its
   `ask(...)` / `close()` replace `Hud.ask` / `close_confirm`; it handles its own Enter and keeps its
-  confirm button up to date itself. `ask_retire` and `ask_back_to_title` stay in `Hud` until the
-  people panel and the settings move. Shots: `--only=confirm_dialog`.
-- [ ] **2.3 Settings** with the save and debug pages (`_build_settings`, `_build_save_page`,
-  `_build_debug`, `open_settings`, `close_settings`, `_refresh_settings`).
+  confirm button up to date itself. `ask_retire` stays in `Hud` until the people panel moves. Shots: `--only=confirm_dialog`.
+- [x] **2.3 Settings.** Done: `ui/hud/settings/` (`SettingsMenu`: own look, the pause menu;
+  `SaveDialog`, `DebugDialog`, `DebugListDialog` (spawn enemy / give item, rows `DebugPick`) inherit
+  the base dialog; `Hud.settings`); `ask_back_to_title` moved into it. Pausing is the screen's own
+  (`ui/common/game_pause.gd`, `GamePause`), the library and statistics too (their `gray`).
+  `Hud.open_settings` / `close_settings` stay as entry points. Shots: `--only=settings`.
 - [ ] **2.4 Hero panel** (`_build_hero_panel`, `_refresh_hero`, `_draw_hero_hp`, mode buttons).
 - [ ] **2.5 People panel** (rows as a row scene).
 - [ ] **2.6 Top bar** (`_build_topbar`, `_fit_topbar`, `_shrink_topbar`, chips, speed buttons,

@@ -3,11 +3,14 @@ extends Control
 ## The library (docs/tutorial-design.md §4): reference pages in tabs
 ## (enemies, units, buildings, villagers, hero, places, damage). Every entry is built
 ## from Config when its tab opens, so the numbers never go out of date. Used
-## by the HUD (book icon in the top bar) and the title screen; whoever opens
-## it pauses the game if it should (Hud.open_library). It shows
-## everything, also what hasn't been found yet.
+## by the HUD (book icon in the top bar) and the title screen. In a game
+## (bind) it pauses single player while it is open, the game grey behind it
+## (GamePause; co-op and a game that is over go on). It shows everything, also
+## what hasn't been found yet.
 
 signal closed
+
+const GrayscaleScene := preload("res://ui/common/grayscale.tscn")
 
 const TABS: Array[String] = ["enemies", "units", "buildings", "villagers", "hero", "weapons", "armour", "accessories", "movement", "relics", "places", "advancements", "damage"]
 const TAB_NAMES := {"enemies": "Enemies", "units": "Units", "buildings": "Buildings", "villagers": "Villagers", "hero": "Hero",
@@ -45,6 +48,10 @@ const LAIR_ZONE_WORDS := {"mountain": "in the mountains", "pine": "in the pine f
 ## The tab shown last (kept for the next time it opens, also on the title screen).
 static var _last_tab := "enemies"
 
+## Greys the game behind it while it pauses it (a game only; null on the title).
+var gray: ColorRect
+var _game: Game
+var _pause := GamePause.new()
 var tab := ""
 ## What the pictures' banner cloth wears (Art.tint_rect): the viewer's village
 ## colour in a game with several villages, else transparent (the art's crimson).
@@ -121,6 +128,11 @@ func _ready() -> void:
 ## Shows the dialog on `p_tab` (empty: the tab shown last), the pictures'
 ## banner cloth in `tint` (banner_tint).
 func open(p_tab := "", tint := Color.TRANSPARENT) -> void:
+	if _game and not visible:
+		if not _game.networked and not _game.game_over:
+			_pause.hold(_game)
+		gray.visible = _pause.active
+		_game.events.debug("open library" + (" (game paused)" if _pause.active else ""))
 	banner_tint = tint
 	visible = true
 	show_tab(p_tab if p_tab in TABS else _last_tab)
@@ -132,7 +144,20 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
+	if _game:
+		_game.events.debug("close library")
+		_pause.release()
 	closed.emit()
+
+
+## In `game` (the HUD's library): it pauses the game while open, as it should.
+func bind(game: Game) -> void:
+	_game = game
+	gray = GrayscaleScene.instantiate()
+	gray.visible = false
+	add_child(gray)
+	move_child(gray, 0)
+	Layout.bleed(gray)
 
 
 func show_tab(key: String) -> void:

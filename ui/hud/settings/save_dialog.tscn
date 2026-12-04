@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://wgpmgaoj5f3r2"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/hud/settings/save_dialog.gd" id="2_script"]
+
+[node name="SaveDialog" instance=ExtResource("1_base") unique_id=314495028]
+theme_type_variation = &"DialogPanel"
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=134831732]
+text = "Save the game"
+
+[node name="NameEdit" type="LineEdit" parent="Frame/Body" index="0" unique_id=1098004920]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Temperate · wave 1"
+
+[node name="Hint" type="Label" parent="Frame/Body" index="1" unique_id=1185006964]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 16
+text = "Saves only between waves. Every game also saves itself after each wave."
+autowrap_mode = 3
+
+[node name="SaveButton" type="Button" parent="Frame/Body" index="2" unique_id=1778727567]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Save"
+
+[node name="BackButton" type="Button" parent="Frame/Body" index="3" unique_id=863738667]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Back"

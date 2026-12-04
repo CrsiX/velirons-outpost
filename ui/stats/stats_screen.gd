@@ -8,6 +8,8 @@ extends Control
 
 signal closed
 
+const GrayscaleScene := preload("res://ui/common/grayscale.tscn")
+
 const TABS: Array[String] = ["summary", "timeline", "awards"]
 const TAB_NAMES := {"summary": "Summary", "timeline": "Timeline", "awards": "Awards"}
 ## Timeline metrics: [name, series key ("army_hp" is computed), icon].
@@ -42,6 +44,9 @@ static var _last_metric := 0
 static var _folded := {}
 
 var game: Game
+## Greys the game behind it while it pauses it.
+var gray: ColorRect
+var _pause := GamePause.new()
 var tab := ""
 var _panel: PanelContainer
 var _tab_buttons := {}
@@ -117,6 +122,11 @@ func _init() -> void:
 
 func setup(p_game: Game) -> void:
 	game = p_game
+	gray = GrayscaleScene.instantiate()
+	gray.visible = false
+	add_child(gray)
+	move_child(gray, 0)
+	Layout.bleed(gray)
 	game.stats.updated.connect(func() -> void:
 		if visible:
 			_rebuild())
@@ -129,6 +139,11 @@ func _ready() -> void:
 
 ## Shows the screen on `p_tab` (empty: the tab shown last).
 func open(p_tab := "") -> void:
+	if not visible:
+		if not game.networked and not game.game_over:
+			_pause.hold(game)
+		gray.visible = _pause.active
+		game.events.debug("open statistics" + (" (game paused)" if _pause.active else ""))
 	visible = true
 	tab = p_tab if p_tab in TABS else _last_tab
 	_rebuild()
@@ -142,6 +157,8 @@ func close() -> void:
 		return
 	close_picker()
 	visible = false
+	game.events.debug("close statistics")
+	_pause.release()
 	closed.emit()
 
 

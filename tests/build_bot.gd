@@ -488,7 +488,7 @@ func _cutout() -> void:
 		hud.open_settings()
 		await frames(3)
 		var full := get_viewport().get_visible_rect()
-		check(hud._gray.get_global_rect().encloses(full) and safe_rect().encloses(hud._settings_panel.get_global_rect()), "%s: the settings grey the whole screen, their box stays clear" % case[2])
+		check(hud.settings.gray.get_global_rect().encloses(full) and safe_rect().encloses(hud.settings.panel.get_global_rect()), "%s: the settings grey the whole screen, their box stays clear" % case[2])
 		hud.close_settings()
 		await frames(2)
 	Layout.clear_forced_insets()

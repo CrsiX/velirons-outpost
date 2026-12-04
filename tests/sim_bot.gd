@@ -933,33 +933,33 @@ func _run() -> void:
 	# Settings: pauses at the current speed, greys the game, colourful dialog.
 	hud.set_speed_index(1)  # 2x
 	await tap(center(hud._settings_button))
-	check(hud._settings.visible and get_tree().paused, "the gear opens the settings and pauses the game")
-	var dialog := hud._settings_continue.get_parent().get_parent() as Control
+	check(hud.settings.visible and get_tree().paused, "the gear opens the settings and pauses the game")
+	var dialog := hud.settings.panel
 	check(dialog.get_global_rect().get_center().distance_to(vpl / 2.0) < 4.0, "the dialog is centred")
-	var gray := hud._settings.get_child(0) as ColorRect
+	var gray := hud.settings.gray
 	check(gray.material is ShaderMaterial and "hint_screen_texture" in (gray.material as ShaderMaterial).shader.code and gray.get_global_rect().size == vpl, "behind it the whole screen is shown in grayscale")
-	check(hud._settings_continue.text == "Continue" and hud._settings_log_button.text == "Log level: Info" and hud._settings_lang_button.icon == Art.tex("flag_gb") and hud._settings_lang_button.text == "" and hud._settings_title_button.text == "Back to title", "buttons: Continue, Log level, a British flag for English, Back to title")
-	var red := hud._settings_title_button.get_theme_stylebox("normal") as StyleBoxFlat
-	check(red.bg_color.r > 0.6 and red.bg_color.g < 0.3 and hud._settings_title_button.pressed.get_connections().size() > 0, "Back to title is red and wired")
-	hud._settings_title_button.pressed.emit()
+	check(hud.settings.continue_button.text == "Continue" and hud.settings.log_button.text == "Log level: Info" and hud.settings.language_button.icon == Art.tex("flag_gb") and hud.settings.language_button.text == "" and hud.settings.title_button.text == "Back to title", "buttons: Continue, Log level, a British flag for English, Back to title")
+	var red := hud.settings.title_button.get_theme_stylebox("normal") as StyleBoxFlat
+	check(red.bg_color.r > 0.6 and red.bg_color.g < 0.3 and hud.settings.title_button.pressed.get_connections().size() > 0, "Back to title is red and wired")
+	hud.settings.title_button.pressed.emit()
 	check(hud.confirm_dialog.visible and hud.confirm_dialog.yes_button.text == "Yes" and hud.confirm_dialog.no_button.text == "No" and PopupStack.top() == hud.confirm_dialog, "Back to title asks first (Yes / No)")
 	hud.escape()
-	check(not hud.confirm_dialog.visible and hud._settings.visible and is_instance_valid(game) and game.is_inside_tree(), "Esc answers no: still in the game")
-	await tap(center(hud._settings_log_button))
+	check(not hud.confirm_dialog.visible and hud.settings.visible and is_instance_valid(game) and game.is_inside_tree(), "Esc answers no: still in the game")
+	await tap(center(hud.settings.log_button))
 	await frames(2)
-	check(hud._settings_log_button.text == "Log level: Important" and hud.log_lines().has("test important") and not hud.log_lines().has("Wave 1 is over"), "log level Important: only important messages, old ones included")
-	await tap(center(hud._settings_log_button))
+	check(hud.settings.log_button.text == "Log level: Important" and hud.log_lines().has("test important") and not hud.log_lines().has("Wave 1 is over"), "log level Important: only important messages, old ones included")
+	await tap(center(hud.settings.log_button))
 	await frames(2)
-	check(hud._settings_log_button.text == "Log level: None" and hud.log_lines().is_empty(), "log level None: the log field is empty")
-	await tap(center(hud._settings_log_button))
+	check(hud.settings.log_button.text == "Log level: None" and hud.log_lines().is_empty(), "log level None: the log field is empty")
+	await tap(center(hud.settings.log_button))
 	await frames(2)
-	check(hud._settings_log_button.text == "Log level: Debug" and hud.log_lines().has("test debug 24") and hud.log_lines().size() == EventLog.MAX_SHOWN, "log level Debug: everything, the newest %d" % EventLog.MAX_SHOWN)
-	await tap(center(hud._settings_log_button))
-	check(hud._settings_log_button.text == "Log level: Info", "and back to Info")
-	await tap(center(hud._settings_lang_button))
-	check(Settings.language == "en" and hud._settings_lang_button.icon == Art.tex("flag_gb"), "language toggles through the supported ones (just English)")
-	await tap(center(hud._settings_continue))
-	check(not hud._settings.visible and not get_tree().paused and is_equal_approx(Engine.time_scale, 2.0), "Continue closes it and resumes at the earlier speed (2x)")
+	check(hud.settings.log_button.text == "Log level: Debug" and hud.log_lines().has("test debug 24") and hud.log_lines().size() == EventLog.MAX_SHOWN, "log level Debug: everything, the newest %d" % EventLog.MAX_SHOWN)
+	await tap(center(hud.settings.log_button))
+	check(hud.settings.log_button.text == "Log level: Info", "and back to Info")
+	await tap(center(hud.settings.language_button))
+	check(Settings.language == "en" and hud.settings.language_button.icon == Art.tex("flag_gb"), "language toggles through the supported ones (just English)")
+	await tap(center(hud.settings.continue_button))
+	check(not hud.settings.visible and not get_tree().paused and is_equal_approx(Engine.time_scale, 2.0), "Continue closes it and resumes at the earlier speed (2x)")
 	hud.set_speed_index(0)
 	Engine.time_scale = 6.0  # (the test's own pace)
 	# Messages disappear 30 s after they were logged.
@@ -1558,7 +1558,7 @@ func _run() -> void:
 	await _test_hero(far_spot)
 
 	# --- the Debug page: debug builds only (the bots run one) --------------------------------
-	var dbg_buttons: Array = hud._settings.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Debug...")
+	var dbg_buttons: Array = hud.settings.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Debug...")
 	check(OS.is_debug_build() and dbg_buttons.size() == 1, "a debug build: the settings dialog has a Debug... button")
 	var gold_d := game.economy.amount("gold")
 	check(game.command("debug", {"what": "gold"})["ok"] and game.economy.amount("gold") == gold_d + Commands.DEBUG_AMOUNT, "and its commands work (+%d gold)" % Commands.DEBUG_AMOUNT)

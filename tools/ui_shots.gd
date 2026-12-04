@@ -62,7 +62,11 @@ extends Node
 ## screens (won, lost: hover and press, session ended) and the co-op pause (grey below the top
 ## bar, the host's banner) in landscape and portrait; (`--only=confirm_dialog`, not in the full
 ## run) the confirmation (retire, back to title over the settings, a final research choice too
-## dear and then affordable): hover and press, Cancel, Esc; (`--only=portraits`) a sheet of every cutscene portrait;
+## dear and then affordable): hover and press, Cancel, Esc; (`--only=settings`, not in the full
+## run) the settings (pause menu) in landscape and portrait: hover and press, the log level, the
+## Save page (a name in use, save over it), the load list, the Debug page and its enemy and item
+## lists, Esc back through them, co-op (the game keeps running), the library and statistics greying
+## the paused game; (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
 ## 20:9 phone): the title, a hurt village being rebuilt, a big battle, the map
@@ -219,6 +223,8 @@ func _run() -> void:
 		await _hud_overlay()
 	if only == "confirm_dialog":
 		await _confirm_dialog()
+	if only == "settings":
+		await _settings()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -769,7 +775,7 @@ func _confirm_dialog() -> void:
 		await _frames(4)
 		g.hud.open_settings()
 		await _frames(6)
-		g.hud.ask_back_to_title()
+		g.hud.settings.ask_back_to_title()
 		await _frames(10)
 		await shot("cd_%s_back_to_title" % o)
 		await _press_key(KEY_ESCAPE)
@@ -796,6 +802,148 @@ func _confirm_dialog() -> void:
 		await _frames(4)
 		d.close()
 		await _frames(4)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## The settings with the save and debug pages (docs/ui-scenes-plan.md 2.3), through the
+## Hud's entry points (open_settings, open_library, open_stats), buttons found by their
+## words, real mouse and key events.
+func _settings() -> void:
+	SaveGame.dir_override = "user://ui_shots_saves"
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	g.save_named("Shot village")
+	var by_text := func(t: String) -> Button:
+		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == t)
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		g.hud.open_settings()
+		await _frames(10)
+		await shot("st_%s_open" % o)
+		var cont: Button = by_text.call("Continue")
+		if cont:
+			_mmove(_win(cont.get_global_transform_with_canvas() * (cont.size / 2.0)))
+			await _frames(6)
+			await shot("st_%s_hover_continue" % o)
+		var lvl := _button_in(g.hud, func(b: Button) -> bool: return b.text.begins_with("Log level"))
+		if lvl:
+			var at := _win(lvl.get_global_transform_with_canvas() * (lvl.size / 2.0))
+			_mmove(at)
+			await _frames(4)
+			_mouse(at, true)
+			await _frames(4)
+			await shot("st_%s_pressed_log" % o)
+			_mouse(at, false)
+			await _frames(6)
+			await shot("st_%s_log_changed" % o)
+			for i in 3:  # (round to where it was)
+				_mouse(at, true)
+				await _frames(2)
+				_mouse(at, false)
+				await _frames(2)
+		_mmove(Vector2(4, 4))
+		# Save...: the name prefilled; a name in use; save over it; Esc back.
+		var save: Button = by_text.call("Save...")
+		if save:
+			var at := _win(save.get_global_transform_with_canvas() * (save.size / 2.0))
+			_mouse(at, true)
+			await _frames(2)
+			_mouse(at, false)
+			await _frames(10)
+			await shot("st_%s_save_page" % o)
+			var edits := g.hud.find_children("*", "LineEdit", true, false).filter(func(e: LineEdit) -> bool: return e.is_visible_in_tree())
+			if not edits.is_empty():
+				var e: LineEdit = edits[0]
+				e.text = "Shot village"
+				e.text_changed.emit(e.text)
+				await _frames(4)
+				await shot("st_%s_save_name_in_use" % o)
+				var ok: Button = by_text.call("Save")
+				if ok:
+					var oat := _win(ok.get_global_transform_with_canvas() * (ok.size / 2.0))
+					_mouse(oat, true)
+					await _frames(2)
+					_mouse(oat, false)
+					await _frames(6)
+					await shot("st_%s_save_over_it" % o)
+			await _press_key(KEY_ESCAPE)
+			await _frames(6)
+			await shot("st_%s_save_esc" % o)
+		# Load...: the saved games, Esc back.
+		var load_b: Button = by_text.call("Load...")
+		if load_b:
+			var at := _win(load_b.get_global_transform_with_canvas() * (load_b.size / 2.0))
+			_mouse(at, true)
+			await _frames(2)
+			_mouse(at, false)
+			await _frames(10)
+			await shot("st_%s_load_list" % o)
+			await _press_key(KEY_ESCAPE)
+			await _frames(6)
+		# Debug...: the page, its enemy and item lists, Back and Esc.
+		var dbg: Button = by_text.call("Debug...")
+		if dbg:
+			var at := _win(dbg.get_global_transform_with_canvas() * (dbg.size / 2.0))
+			_mouse(at, true)
+			await _frames(2)
+			_mouse(at, false)
+			await _frames(10)
+			await shot("st_%s_debug" % o)
+			var spawn: Button = by_text.call("Spawn enemy...")
+			if spawn:
+				spawn.pressed.emit()
+				await _frames(10)
+				await shot("st_%s_debug_enemies" % o)
+				var back: Button = by_text.call("Back")
+				if back:
+					back.pressed.emit()
+					await _frames(6)
+					await shot("st_%s_debug_enemies_back" % o)
+			var give: Button = by_text.call("Give item...")
+			if give:
+				give.pressed.emit()
+				await _frames(10)
+				await shot("st_%s_debug_items" % o)
+				await _press_key(KEY_ESCAPE)
+				await _frames(6)
+				await shot("st_%s_debug_items_esc" % o)
+			await _press_key(KEY_ESCAPE)
+			await _frames(6)
+			await shot("st_%s_debug_esc" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("st_%s_closed" % o)
+		# Co-op: the game keeps running for a client.
+		g.networked = true
+		g.is_client = true
+		g.hud.open_settings()
+		await _frames(10)
+		await shot("st_%s_coop_client" % o)
+		g.hud.close_settings()
+		g.networked = false
+		g.is_client = false
+		await _frames(4)
+		# The library and statistics pause and grey the game too.
+		g.hud.open_library()
+		await _frames(10)
+		await shot("st_%s_library" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		g.waves.wave = maxi(g.waves.wave, int(Config.STATS["from_wave"]))
+		g.hud.open_stats()
+		await _frames(10)
+		await shot("st_%s_stats" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("st_%s_back_in_game" % o)
 	await _landscape()
 	g.queue_free()
 	await _frames(3)
@@ -954,7 +1102,7 @@ func _saves() -> void:
 	g.hud.open_settings()
 	await _frames(5)
 	await shot("saves_settings")
-	g.hud._show_save(true)
+	g.hud.settings.save_button.pressed.emit()
 	await _frames(5)
 	await shot("saves_save_page")
 	g.hud.close_settings()

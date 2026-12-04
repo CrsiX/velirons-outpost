@@ -249,7 +249,7 @@ func _test_dialog() -> void:
 	d.close()
 	game.hud.open_research()
 	check(d.tab == "hearth", "with nothing under way: the tab last open")
-	check(d.get_index() < game.hud._settings.get_index(), "opened, it stays under the pause menu (the settings), which is above every other menu")
+	check(d.get_index() < game.hud.settings.get_index(), "opened, it stays under the pause menu (the settings), which is above every other menu")
 	d.show_tab("arms")
 	d.select("manual_targeting")
 	d.press_button()

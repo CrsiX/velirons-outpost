@@ -53,18 +53,11 @@ var _book_button: Button
 ## The tactical map (M, the map icon; docs/ui-design.md §12): the game runs on.
 var tactical_map: TacticalMap
 var _map_button: Button
-## The library (book icon); single player is paused while it's open.
+## The library (book icon); single player is paused while it's open (it pauses itself).
 var library: Library
-var _lib_paused := false
-var _lib_speed_before := 0
 ## The statistics (bar-chart icon, T); paused like the library.
 var stats_screen: StatsScreen
 var _stats_button: Button
-var _stats_paused := false
-## Greys the game behind the statistics while they pause it (as the settings do).
-var _stats_gray: ColorRect
-var _lib_gray: ColorRect
-var _stats_speed_before := 0
 ## A military unit's upgrade dialog (open_upgrade).
 var upgrade_dialog: UpgradeDialog
 const UpgradeDialogScene := preload("res://ui/dialogs/upgrade_dialog.tscn")
@@ -86,8 +79,6 @@ var _hero_slot_buttons := {}  # slot -> Button
 ## Asks before something final (ask_retire, ask_back_to_title, a final research choice).
 var confirm_dialog: ConfirmDialog
 const ConfirmDialogScene := preload("res://ui/common/confirm_dialog.tscn")
-var _gray: ColorRect
-var _settings_note: Label
 ## Co-op: greys out everything below the top bar while the game is paused; "Paused by the host".
 var pause_veil: PauseVeil
 const PauseVeilScene := preload("res://ui/hud/pause_veil.tscn")
@@ -110,32 +101,9 @@ var _send_reserve_button: Button
 var _hero_support_button: Button
 ## The village whose systems the HUD shows (the local player's).
 var _bound: Village
-var _settings: Control  # grayscale backdrop + dialog, shown while paused
-var _settings_map_label: Label
-## Back to the map editor (a game its Play started).
-var _settings_editor_button: Button
-var _settings_continue: Button
-var _settings_log_button: Button
-var _settings_ui_button: Button
-var _settings_lang_button: Button
-var _settings_title_button: Button
-var _settings_panel: Control
-## Debug builds (OS.is_debug_build): the Debug page (instead of the settings) and its enemy list.
-var _debug_panel: Control
-## Saving and loading (docs/save-design.md §4.2): the settings' Save... and
-## Load..., the save-name page, the save list, and the defeat screen's Load last save.
-var _settings_save_button: Button
-var _settings_load_button: Button
-var _save_panel: Control
-var _save_edit: LineEdit
-var _save_hint: Label
-var _save_ok: Button
-var _save_overwrite := false
-var save_list: SaveList
-var _debug_main: Control
-var _debug_enemies: Control
-var _debug_items: Control
-var _speed_before := 0
+## The pause menu (Esc, the gear), over every other menu.
+var settings: SettingsMenu
+const SettingsMenuScene := preload("res://ui/hud/settings/settings_menu.tscn")
 var _log_box: VBoxContainer
 ## How many log lines fit above the info panel and below the top bar (_place_log).
 var _log_room := EventLog.MAX_SHOWN
@@ -322,24 +290,11 @@ func setup(p_game: Game) -> void:
 	_build_settings()
 	await game.build_step()
 	library = Library.new()
-	library.closed.connect(_on_library_closed)
 	_root.add_child(library)
+	library.bind(game)
 	stats_screen = StatsScreen.new()
 	stats_screen.setup(game)
-	stats_screen.closed.connect(_on_stats_closed)
 	_root.add_child(stats_screen)
-	_stats_gray = grayscale_rect()
-	_stats_gray.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats_screen.add_child(_stats_gray)
-	stats_screen.move_child(_stats_gray, 0)
-	_stats_gray.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Layout.bleed(_stats_gray)
-	_lib_gray = grayscale_rect()
-	_lib_gray.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	library.add_child(_lib_gray)
-	library.move_child(_lib_gray, 0)
-	_lib_gray.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Layout.bleed(_lib_gray)
 	tactical_map = TacticalMap.new()
 	tactical_map.setup(game)
 	tactical_map.closed.connect(_on_map_closed)
@@ -738,7 +693,7 @@ func _on_speed_changed(i: int) -> void:
 ## Space: pause, remembering the speed; Space again: back to that speed (or
 ## to 1x if it was paused with the speed button).
 func toggle_pause() -> void:
-	if _settings.visible or library.visible or stats_screen.visible:
+	if settings.visible or library.visible or stats_screen.visible:
 		return
 	var pause := Game.SPEEDS.find(0.0)
 	if _speed_index != pause:
@@ -771,10 +726,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"toggle_pause"):
 		toggle_pause()
 	elif event.is_action_pressed(&"open_stats"):
-		if not _settings.visible and not library.visible:
+		if not settings.visible and not library.visible:
 			open_stats()
 	elif event.is_action_pressed(&"toggle_map"):
-		if not _settings.visible and not library.visible and not stats_screen.visible:
+		if not settings.visible and not library.visible and not stats_screen.visible:
 			toggle_map(not tactical_map.visible)
 	elif event.is_action_pressed(&"speed_1"):
 		hotkey_speed(1.0)
@@ -783,7 +738,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"speed_3"):
 		hotkey_speed(4.0)
 	elif event.is_action_pressed(&"view_hero"):
-		if not _settings.visible:
+		if not settings.visible:
 			close_map()
 			go_to_hero()
 			_follow_hero = true
@@ -793,7 +748,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		take_screenshot()
 	elif event.is_action_pressed(&"cycle_log_level"):
 		cycle_log_level()
-	elif _settings.visible or end_screen.visible or not _game_key(event):
+	elif settings.visible or end_screen.visible or not _game_key(event):
 		return
 	get_viewport().set_input_as_handled()
 
@@ -856,8 +811,6 @@ func cycle_log_level() -> void:
 	game.events.cycle_level()
 	game.events.debug("log level: %s" % game.events.level_name())
 	toast("Log: %s" % game.events.level_name())
-	if _settings.visible:
-		_refresh_settings()
 
 
 ## .: calls the next wave now, like the Call now button (only while it is on).
@@ -1052,7 +1005,7 @@ func _zoom_key(event: InputEvent) -> bool:
 	if tactical_map.visible:
 		var step := float(Config.TACTICAL_MAP["key_zoom"])
 		tactical_map.zoom_key(step if f > 1.0 else 1.0 / step)
-	elif not _settings.visible:
+	elif not settings.visible:
 		game.camera.zoom_at(get_viewport().get_visible_rect().size / 2.0, f)
 	get_viewport().set_input_as_handled()
 	return true
@@ -1060,7 +1013,7 @@ func _zoom_key(event: InputEvent) -> bool:
 
 ## 1 / 2 / 3: that game speed (not while a dialog that pauses is open).
 func hotkey_speed(speed: float) -> void:
-	if _settings.visible or library.visible or stats_screen.visible or end_screen.visible:
+	if settings.visible or library.visible or stats_screen.visible or end_screen.visible:
 		return
 	set_speed_index(Game.SPEEDS.find(speed))
 
@@ -1094,11 +1047,7 @@ func _register_popups() -> void:
 	PopupStack.register(market_dialog, market_dialog.close)
 	PopupStack.register(_armoury_panel, func() -> void: _armoury_panel.visible = false)
 	PopupStack.register(_keys_panel, func() -> void: toggle_keys_help(false))
-	PopupStack.register(_settings, close_settings)
-	PopupStack.register(_save_panel, func() -> void: _show_save(false))
 	PopupStack.register(tactical_map, close_map)
-	if _debug_panel:
-		PopupStack.register(_debug_panel, func() -> void: _show_debug(false))
 
 
 func _on_popup_opened(c: Control) -> void:
@@ -2120,7 +2069,7 @@ func _on_build_pressed(kind: String) -> void:
 
 
 func is_over_ui(screen_pos: Vector2) -> bool:
-	for c: Control in [_topbar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, end_screen, _hero_panel, _settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
+	for c: Control in [_topbar, _sidebar, _sidebar_toggle, _info_panel, _mode_panel, _cancel_button, _place_bar, _trade_panel, end_screen, _hero_panel, settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
 			return true
 	return false
@@ -2705,16 +2654,6 @@ func ask_retire(c: Civilian) -> void:
 				_refresh_people())
 
 
-## "Back to title" / "Leave game": are you sure? (Esc: no, Enter: yes).
-func ask_back_to_title() -> void:
-	var leave := game.networked
-	confirm_dialog.ask("Leave game?" if leave else "Back to title?", UiTheme.BAD, "Are you sure?",
-		"Yes", true, func() -> void:
-			confirm_dialog.close()
-			game.go_to_title(),
-		Callable(), "No", true)
-
-
 func _build_upgrade_dialog() -> void:
 	upgrade_dialog = UpgradeDialogScene.instantiate()
 	_root.add_child(upgrade_dialog)
@@ -2937,8 +2876,8 @@ func open_research() -> void:
 ## settings (the pause menu), which stay above every other menu.
 func move_to_top(c: Control) -> void:
 	_root.move_child(c, -1)
-	if is_instance_valid(_settings):
-		_root.move_child(c, _settings.get_index())
+	if is_instance_valid(settings):
+		_root.move_child(c, settings.get_index())
 
 
 ## F1: every hotkey (Hotkeys.GAME_HELP), in a dialog (F1 again, Close or Esc close it).
@@ -3063,334 +3002,21 @@ func grayscale_rect() -> ColorRect:
 
 
 func _build_settings() -> void:
-	_settings = Control.new()
-	_settings.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(_settings)
-	_settings.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# Everything drawn before this (the map and the rest of the HUD) turns grey.
-	var gray := grayscale_rect()
-	_gray = gray
-	_settings.add_child(gray)
-	gray.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Layout.bleed(gray)
-	var center := CenterContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_settings.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a14"), UiTheme.GOLD, 4, 14, 22))
-	center.add_child(panel)
-	_settings_panel = panel
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
-	v.custom_minimum_size = Vector2(380, 0)
-	panel.add_child(v)
-	var head := HBoxContainer.new()
-	head.alignment = BoxContainer.ALIGNMENT_CENTER
-	head.add_theme_constant_override("separation", 10)
-	v.add_child(head)
-	head.add_child(_icon(Art.tex("icon_settings"), 40))
-	head.add_child(_label("Settings", 34, UiTheme.GOLD))
-	_settings_continue = _button("Continue", Vector2(0, 60))
-	_settings_continue.add_theme_font_size_override("font_size", 24)
-	UiTheme.style_good(_settings_continue)
-	_settings_continue.pressed.connect(close_settings)
-	v.add_child(_settings_continue)
-	_settings_save_button = _button("Save...", Vector2(0, 52))
-	_settings_save_button.pressed.connect(func() -> void: _show_save(true))
-	v.add_child(_settings_save_button)
-	_settings_load_button = _button("Load...", Vector2(0, 52))
-	_settings_load_button.tooltip_text = "Your saved games (also each game's autosave after every wave)"
-	_settings_load_button.pressed.connect(func() -> void:
-		save_list.choose(false, func(path: String) -> void:
-			var err := game.load_save(path)
-			if err != "":
-				toast(err, UiTheme.BAD),
-		Callable(), "Load a game", "Load", "Leave this game? Progress since the last save is lost."))
-	v.add_child(_settings_load_button)
-	_settings_log_button = _button("", Vector2(0, 56))
-	_settings_log_button.tooltip_text = "Which game events the log shows"
-	_settings_log_button.pressed.connect(func() -> void:
-		game.events.cycle_level()
-		game.events.debug("log level: %s" % game.events.level_name())
-		_refresh_settings())
-	v.add_child(_settings_log_button)
-	_settings_ui_button = _button("", Vector2(0, 56))
-	_settings_ui_button.tooltip_text = "How big buttons, panels and text are drawn (Auto: by the screen)"
-	_settings_ui_button.pressed.connect(func() -> void:
-		Settings.cycle_ui_scale()
-		game.events.debug("UI size: %s" % Settings.ui_scale_name())
-		_refresh_settings())
-	v.add_child(_settings_ui_button)
-	_settings_lang_button = _button("", Vector2(0, 64))
-	_settings_lang_button.visible = false  # temporary for export, we have no support yet, so strip it
-	_settings_lang_button.expand_icon = true
-	_settings_lang_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_settings_lang_button.pressed.connect(func() -> void:
-		Settings.cycle_language()
-		game.events.debug("language: %s" % Settings.language_name())
-		_refresh_settings())
-	v.add_child(_settings_lang_button)
-	_settings_map_label = _label("", 15, UiTheme.MUTED)
-	_settings_map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_settings_map_label.tooltip_text = "Type this seed in the menu to play the same map again"
-	_settings_map_label.mouse_filter = Control.MOUSE_FILTER_PASS
-	v.add_child(_settings_map_label)
-	_settings_note = _label("The game keeps running.", 15, UiTheme.MUTED)
-	_settings_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_settings_note.visible = false
-	v.add_child(_settings_note)
-	if OS.is_debug_build():  # (a debug export, or run from the editor; never a release export)
-		var dbg := _button("Debug...", Vector2(0, 52))
-		dbg.pressed.connect(func() -> void: _show_debug(true))
-		v.add_child(dbg)
-		_build_debug(center)
-	_settings_editor_button = _button("Back to editor", Vector2(0, 56))
-	UiTheme.style_primary(_settings_editor_button)
-	_settings_editor_button.pressed.connect(func() -> void: game.go_to_editor())
-	v.add_child(_settings_editor_button)
-	_settings_title_button = _button("Back to title", Vector2(0, 56))
-	UiTheme.style_danger(_settings_title_button)
-	_settings_title_button.pressed.connect(ask_back_to_title)
-	v.add_child(_settings_title_button)
-	_build_save_page(center)
-	save_list = SaveList.new()
-	_root.add_child(save_list)
-	_settings.visible = false
+	settings = SettingsMenuScene.instantiate()
+	_root.add_child(settings)
+	settings.bind(game, confirm_dialog)
+	settings.toast_requested.connect(toast)
 
 
-## Save...: a name (prefilled "<map> · wave N"), and Save; a name in use asks first.
-func _build_save_page(center: Control) -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a14"), UiTheme.GOLD, 4, 14, 22))
-	panel.visible = false
-	center.add_child(panel)
-	_save_panel = panel
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	v.custom_minimum_size = Vector2(380, 0)
-	panel.add_child(v)
-	var title := _label("Save the game", 30, UiTheme.GOLD)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
-	_save_edit = LineEdit.new()
-	_save_edit.max_length = int(Config.SAVE["name_max"])
-	_save_edit.custom_minimum_size = Vector2(0, 48)
-	_save_edit.add_theme_font_size_override("font_size", 20)
-	_save_edit.text_changed.connect(func(_t: String) -> void:
-		_save_overwrite = false
-		_refresh_save_page())
-	_save_edit.text_submitted.connect(func(_t: String) -> void: _save_now())
-	v.add_child(_save_edit)
-	_save_hint = _label("", 16, UiTheme.MUTED)
-	_save_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_save_hint.custom_minimum_size = Vector2(380, 0)
-	v.add_child(_save_hint)
-	_save_ok = _button("Save", Vector2(0, 56))
-	UiTheme.style_good(_save_ok)
-	_save_ok.pressed.connect(_save_now)
-	v.add_child(_save_ok)
-	var back := _button("Back", Vector2(0, 52))
-	back.pressed.connect(func() -> void: _show_save(false))
-	v.add_child(back)
-
-
-func _show_save(on: bool) -> void:
-	_save_panel.visible = on
-	_settings_panel.visible = not on
-	if on:
-		var map_text := MapJson.map_name(game.map) if not game.map.meta.is_empty() else Settings.map_type_name(game.map.map_type)
-		_save_edit.text = ("%s · %s" % [map_text, SaveGame.wave_text(game.waves.wave).to_lower()]).left(int(Config.SAVE["name_max"]))
-		_save_overwrite = false
-		_refresh_save_page()
-
-
-func _refresh_save_page() -> void:
-	var exists := SaveGame.exists(_save_edit.text)
-	_save_ok.text = "Save over it" if _save_overwrite else "Save"
-	_save_hint.text = "A save named \"%s\" exists already. Save over it?" % _save_edit.text.strip_edges() if _save_overwrite else (
-		"Saves only between waves. Every game also saves itself after each wave." if not exists else "A save with this name exists already.")
-	_save_hint.add_theme_color_override("font_color", UiTheme.BAD if _save_overwrite else UiTheme.MUTED)
-	_save_ok.disabled = _save_edit.text.strip_edges() == ""
-
-
-func _save_now() -> void:
-	var n := _save_edit.text.strip_edges()
-	if n == "":
-		return
-	if SaveGame.exists(n) and not _save_overwrite:
-		_save_overwrite = true
-		_refresh_save_page()
-		return
-	var err := game.save_named(n)
-	if err != "":
-		_save_hint.text = "Couldn't save: %s" % err
-		_save_hint.add_theme_color_override("font_color", UiTheme.BAD)
-		return
-	_show_save(false)
-	toast("Game saved", UiTheme.GOOD)
-
-
-## The Debug page (debug builds only, OS.is_debug_build): cheats as commands (Commands._debug), so
-## they work for a co-op client too.
-func _build_debug(center: Control) -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a14"), UiTheme.GOLD, 4, 14, 22))
-	panel.visible = false
-	center.add_child(panel)
-	_debug_panel = panel
-	var pages := VBoxContainer.new()
-	pages.custom_minimum_size = Vector2(380, 0)
-	panel.add_child(pages)
-	# Main page.
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	pages.add_child(v)
-	_debug_main = v
-	var title := _label("Debug", 34, UiTheme.GOLD)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
-	for e: Array in [["Add 1000 {gold}", "gold"], ["Add 1000 {food}", "food"], ["Add 1000 {materials}", "materials"],
-			["Add 1000 {xp} (hero)", "xp"], ["Reveal entire map", "reveal"], ["Unlock all", "unlock"]]:
-		var what: String = e[1]
-		var b := _button(e[0], Vector2(0, 48))
-		b.pressed.connect(func() -> void: _debug_command({"what": what}))
-		v.add_child(b)
-	var spawn := _button("Spawn enemy...", Vector2(0, 48))
-	spawn.pressed.connect(func() -> void:
-		_debug_main.visible = false
-		_debug_enemies.visible = true)
-	v.add_child(spawn)
-	if game.items_enabled():
-		var give := _button("Give item...", Vector2(0, 48))
-		give.pressed.connect(func() -> void:
-			_debug_main.visible = false
-			_debug_items.visible = true)
-		v.add_child(give)
-	if OS.has_feature("web") and game.game_log and game.game_log.active():  # (no file to look at in a browser)
-		var dl := _button("Download game log", Vector2(0, 48))
-		dl.pressed.connect(func() -> void: game.game_log.download())
-		v.add_child(dl)
-	var back := _button("Back", Vector2(0, 52))
-	UiTheme.style_good(back)
-	back.pressed.connect(func() -> void: _show_debug(false))
-	v.add_child(back)
-	# Enemy list: any kind, at the edge of the map, now.
-	var ev := VBoxContainer.new()
-	ev.add_theme_constant_override("separation", 10)
-	ev.visible = false
-	pages.add_child(ev)
-	_debug_enemies = ev
-	var etitle := _label("Spawn enemy", 30, UiTheme.GOLD)
-	etitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ev.add_child(etitle)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	ev.add_child(grid)
-	for kind: String in Config.ENEMIES:
-		if Config.ENEMIES[kind]["behavior"] == "arm":
-			continue  # (an octopus's arm only comes with its octopus)
-		var name := str(Config.ENEMIES[kind]["name"])
-		var b := _button(name, Vector2(180, 52))
-		b.icon = Art.tex("unit_" + str(Config.ENEMIES[kind]["art"]))
-		b.expand_icon = true
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void: _debug_command({"what": "spawn", "kind": kind}))
-		grid.add_child(b)
-	var eback := _button("Back", Vector2(0, 52))
-	UiTheme.style_good(eback)
-	eback.pressed.connect(func() -> void:
-		_debug_enemies.visible = false
-		_debug_main.visible = true)
-	ev.add_child(eback)
-	# Item list: any equipment into the armoury (no item sources exist yet).
-	var iv := VBoxContainer.new()
-	iv.add_theme_constant_override("separation", 10)
-	iv.visible = false
-	pages.add_child(iv)
-	_debug_items = iv
-	var ititle := _label("Give item", 30, UiTheme.GOLD)
-	ititle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	iv.add_child(ititle)
-	var iscroll := ScrollContainer.new()
-	iscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	iscroll.custom_minimum_size = Vector2(0, 420)
-	iv.add_child(iscroll)
-	var igrid := GridContainer.new()
-	igrid.columns = 2
-	igrid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	igrid.add_theme_constant_override("h_separation", 10)
-	igrid.add_theme_constant_override("v_separation", 10)
-	iscroll.add_child(igrid)
-	for id: String in Config.ITEMS:
-		if not Config.ordinary_item(id):
-			continue
-		var b := _button(str(Config.ITEMS[id]["name"]), Vector2(180, 52))
-		b.icon = Art.tex(Config.item_icon(id))
-		b.expand_icon = true
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.clip_text = true
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void:
-			var r := game.command("debug", {"what": "item", "kind": id})
-			toast("%s: into the armoury" % Config.ITEMS[id]["name"] if r.get("ok", false) else str(r.get("error", "Failed")), UiTheme.GOOD if r.get("ok", false) else Color("ff7a6a")))
-		igrid.add_child(b)
-	var iback := _button("Back", Vector2(0, 52))
-	UiTheme.style_good(iback)
-	iback.pressed.connect(func() -> void:
-		_debug_items.visible = false
-		_debug_main.visible = true)
-	iv.add_child(iback)
-
-
-func _show_debug(on: bool) -> void:
-	if _debug_panel == null:
-		return
-	_debug_panel.visible = on
-	_debug_main.visible = true
-	_debug_enemies.visible = false
-	_debug_items.visible = false
-	_settings_panel.visible = not on
-
-
-## At once, no confirmation; only a refusal shows (as a toast).
-func _debug_command(args: Dictionary) -> void:
-	var r := game.command("debug", args)
-	if not r.get("ok", false):
-		toast(str(r.get("error", "Failed")), Color("ff7a6a"))
-
-
-## Pauses the game (remembering its speed), greys it out and shows the dialog.
+## Pauses the game and shows the settings (SettingsMenu.open).
 func open_settings() -> void:
-	if _settings.visible:
-		return
-	_speed_before = _speed_index
-	# Only the host pauses; for everyone else the game keeps running.
-	var pauses := game.is_host_player()
-	if pauses:
-		get_tree().paused = true
-	_gray.visible = pauses and not game.networked  # (co-op: the pause veil, which spares the top bar)
-	_settings_note.visible = not pauses
-	_settings_title_button.text = "Leave game" if game.networked else "Back to title"
 	_trade_panel.visible = false
-	_refresh_settings()
-	_settings.visible = true
-	game.events.debug("open settings (game paused)" if pauses else "open settings")
+	settings.open()
 
 
 ## Back to the game at the speed it was running at before.
 func close_settings() -> void:
-	if not _settings.visible:
-		return
-	_settings.visible = false
-	_show_debug(false)
-	_show_save(false)
-	game.events.debug("close settings")
-	if game.is_host_player():
-		set_speed_index(_speed_before)
+	settings.close()
 
 
 ## M / the map icon: opens or closes the tactical map (docs/ui-design.md §12).
@@ -3421,27 +3047,13 @@ func _on_map_closed() -> void:
 	_queue_relayout()
 
 
-## The library. Single player pauses while it's open,
-## and goes on at the old speed after; in co-op nobody pauses.
+## The library (it pauses single player itself while open; Library.open).
 func open_library(tab := "") -> void:
 	if library.visible:
 		return
 	close_map()
-	_lib_paused = not game.networked and not end_screen.visible
-	if _lib_paused:
-		_lib_speed_before = _speed_index
-		get_tree().paused = true
-	_lib_gray.visible = _lib_paused
 	_trade_panel.visible = false
 	library.open(tab, game.player_village.banner_tint())
-	game.events.debug("open library" + (" (game paused)" if _lib_paused else ""))
-
-
-func _on_library_closed() -> void:
-	game.events.debug("close library")
-	if _lib_paused:
-		_lib_paused = false
-		set_speed_index(_lib_speed_before)
 
 
 ## The statistics can be opened (from Config.STATS["from_wave"], and after the game).
@@ -3457,8 +3069,8 @@ func _refresh_stats_button() -> void:
 	_stats_button.tooltip_text = "Statistics (T)" if on else "Available in wave %d" % int(Config.STATS["from_wave"])
 
 
-## The statistics screen. Single player pauses while it's open,
-## like the library; in co-op nobody pauses. Before Config.STATS["from_wave"] it only says when.
+## The statistics screen (it pauses single player itself while open, like the
+## library; StatsScreen.open). Before Config.STATS["from_wave"] it only says when.
 func open_stats(tab := "") -> void:
 	if stats_screen.visible:
 		return
@@ -3466,41 +3078,8 @@ func open_stats(tab := "") -> void:
 		toast("Statistics are available from wave %d" % int(Config.STATS["from_wave"]), UiTheme.MUTED)
 		return
 	close_map()
-	_stats_paused = not game.networked and not end_screen.visible
-	if _stats_paused:
-		_stats_speed_before = _speed_index
-		get_tree().paused = true
-	_stats_gray.visible = _stats_paused
 	_trade_panel.visible = false
 	stats_screen.open(tab)
-	game.events.debug("open statistics" + (" (game paused)" if _stats_paused else ""))
-
-
-func _on_stats_closed() -> void:
-	game.events.debug("close statistics")
-	if _stats_paused:
-		_stats_paused = false
-		set_speed_index(_stats_speed_before)
-
-
-func _refresh_settings() -> void:
-	_settings_log_button.text = "Log level: %s" % game.events.level_name()
-	_settings_ui_button.text = "UI size: %s" % Settings.ui_scale_name()
-	if not game.map.meta.is_empty():  # (a map from a file)
-		_settings_map_label.text = "Map: %s  ·  %s" % [MapJson.map_name(game.map), Settings.map_type_name(game.map.map_type)]
-		_settings_map_label.tooltip_text = "A map from a file (Singleplayer: Map: Custom...)"
-	else:
-		_settings_map_label.text = "Map: %s  ·  seed %d" % [Settings.map_type_name(game.map.map_type), game.map.seed_value]
-	_settings_editor_button.visible = Settings.editor_play and not game.networked
-	var savable := game.backdrop == null and not game.tutorial_mode and not game.is_client
-	_settings_save_button.visible = savable
-	var why := game.save_error()
-	_settings_save_button.disabled = why != ""
-	_settings_save_button.tooltip_text = why if why != "" else "Save the game on this device"
-	_settings_save_button.text = "Save... (between waves)" if why == "You can save between waves" else "Save..."
-	_settings_load_button.visible = savable and not game.networked and not Settings.editor_play
-	_settings_lang_button.icon = Art.tex(Settings.language_flag())
-	_settings_lang_button.tooltip_text = "Language: %s" % Settings.language_name()
 
 
 # --- drag feedback -------------------------------------------------------------------------
@@ -3737,7 +3316,7 @@ func _process(delta: float) -> void:
 	if _cancel_button.visible:
 		_place_cancel_button()
 	if _follow_hero:
-		_follow_hero = Input.is_action_pressed(&"view_hero") and not _settings.visible
+		_follow_hero = Input.is_action_pressed(&"view_hero") and not settings.visible
 		if _follow_hero and game.hero:
 			game.camera.focus(game.hero.position)
 	if _log_dirty or not game.events.entries.is_empty():

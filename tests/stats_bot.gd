@@ -179,7 +179,7 @@ func _single() -> void:
 	await frames(2)
 	var scr := hud.stats_screen
 	check(scr.visible and get_tree().paused, "T opens it and pauses the game")
-	check(hud._stats_gray.visible and hud._stats_gray.get_index() == 0, "paused: the game behind it turns grey")
+	check(hud.stats_screen.gray.visible and hud.stats_screen.gray.get_index() == 0, "paused: the game behind it turns grey")
 	hud.toggle_pause()
 	check(get_tree().paused and scr.visible, "Space does nothing while it's open")
 
@@ -216,14 +216,14 @@ func _single() -> void:
 	await frames(1)
 	game.networked = true  # (as in co-op)
 	hud.open_stats()
-	check(scr.visible and not get_tree().paused and not hud._stats_gray.visible, "co-op: it doesn't pause, nor turn grey")
+	check(scr.visible and not get_tree().paused and not hud.stats_screen.gray.visible, "co-op: it doesn't pause, nor turn grey")
 	scr._unhandled_key_input(_key(KEY_T))
 	await frames(1)
 	check(not scr.visible, "T closes it too")
 	game.networked = false
 	hud.set_speed_index(Game.SPEEDS.find(0.0))
 	hud.open_stats()
-	check(scr.visible and hud._stats_gray.visible, "opened while paused, the game behind it turns grey too")
+	check(scr.visible and hud.stats_screen.gray.visible, "opened while paused, the game behind it turns grey too")
 	scr.close()
 	await frames(1)
 	check(get_tree().paused and Game.SPEEDS[hud._speed_index] == 0.0, "paused before: still paused after")

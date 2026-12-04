@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://2merrs1abd6w2"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/hud/settings/debug_list_dialog.gd" id="2_script"]
+
+[node name="DebugListDialog" instance=ExtResource("1_base") unique_id=2106151312]
+theme_type_variation = &"DialogPanel"
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=1009962712]
+text = "Spawn enemy"
+
+[node name="Scroll" type="ScrollContainer" parent="Frame/Body" index="0" unique_id=1770053758]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 420)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Grid" type="GridContainer" parent="Frame/Body/Scroll" unique_id=793620707]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="BackButton" type="Button" parent="Frame/Body" index="1" unique_id=675303756]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Back"
