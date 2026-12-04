@@ -444,9 +444,9 @@ func _build_card() -> void:
 	_build_skip_dialog()
 
 
-## Top left under the top bar; beside the hero panel, villager list or
-## material dialog while one is open (portrait: under it), and under the
-## placing hint in portrait.
+## Top left under the top bar; beside the hero panel or the villager list
+## while one is open (portrait: under it), and under the placing hint in
+## portrait.
 func _place_card() -> void:
 	var hud := game.hud
 	var vp := hud.ui_size()

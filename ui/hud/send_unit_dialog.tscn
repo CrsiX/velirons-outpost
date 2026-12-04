@@ -1,0 +1,38 @@
+[gd_scene format=3 uid="uid://25ofrxyys4j7y"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/hud/send_unit_dialog.gd" id="2_script"]
+
+[node name="SendUnitDialog" instance=ExtResource("1_base") unique_id=1543538425]
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=2095624135]
+text = "Send Archer (level 1)"
+
+[node name="Content" type="VBoxContainer" parent="Frame/Body" index="0" unique_id=236530789]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Note" type="Label" parent="Frame/Body/Content" unique_id=1074792267]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "It walks there and joins that village's army. It can't be called back."
+autowrap_mode = 3
+
+[node name="Target" type="Button" parent="Frame/Body/Content" unique_id=972087508]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "To: Rivermoor   (tap to change)"
+
+[node name="Go" type="Button" parent="Frame/Body/Content" unique_id=1635137813]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Send"

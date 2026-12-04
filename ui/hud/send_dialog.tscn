@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://ped2j3kydfxcc"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/hud/send_dialog.gd" id="2_script"]
+
+[node name="SendDialog" instance=ExtResource("1_base") unique_id=1524292117]
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=274932911]
+text = "Send resources"
+
+[node name="Content" type="VBoxContainer" parent="Frame/Body" index="0" unique_id=1531691013]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Note" type="Label" parent="Frame/Body/Content" unique_id=1773929876]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "A caravan takes them to the other village's centre."
+autowrap_mode = 3
+
+[node name="Rows" type="VBoxContainer" parent="Frame/Body/Content" unique_id=1833962559]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Target" type="Button" parent="Frame/Body/Content" unique_id=1272421008]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Tap to pick the receiving village"
+text = "To: Rivermoor   (tap to change)"
+
+[node name="Tax" type="Label" parent="Frame/Body/Content" unique_id=1225426960]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
+text = "Tax 10 %: Rivermoor receives nothing yet"
+autowrap_mode = 3
+
+[node name="Send" type="Button" parent="Frame/Body/Content" unique_id=1773318964]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Send caravan"

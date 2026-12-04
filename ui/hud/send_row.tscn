@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://0j4ho519bf5lf"]
+
+[ext_resource type="Script" path="res://ui/hud/send_row.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icon_gold.svg" id="2_gold"]
+
+[node name="SendRow" type="HBoxContainer" unique_id=906226297]
+theme_override_constants/separation = 4
+script = ExtResource("1_script")
+
+[node name="Icon" type="TextureRect" parent="." unique_id=1092371570]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Amount" type="Label" parent="." unique_id=1459750503]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+mouse_filter = 2
+text = "0"
+
+[node name="Minus50" type="Button" parent="." unique_id=1393593745]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "-50"
+
+[node name="Minus10" type="Button" parent="." unique_id=682975679]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "-10"
+
+[node name="Plus10" type="Button" parent="." unique_id=2099940032]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "+10"
+
+[node name="Plus50" type="Button" parent="." unique_id=1301280201]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "+50"
+
+[node name="All" type="Button" parent="." unique_id=267542429]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "All"

@@ -178,7 +178,16 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   moved from `Hud`; `stand_warning`, `builder_warning`, `food_warning`, `no_builder_for`; a
   VBoxContainer stacks them); theme variations `ToastLabel`, `WarningLabel`. `Hud.toast` stays as
   the entry point. Shots: `--only=toasts_warnings`.
-- [ ] **2.9 Trade and send dialogs.**
+- [x] **2.9 Trade and send dialogs.** Done: `ui/hud/trade_dialog.tscn` (`TradeDialog`,
+  `Hud.trade_dialog`: `toggle(good)`, `good`, `bundle_buttons`, follows the gold itself),
+  `ui/hud/send_dialog.tscn` (`SendDialog`, `Hud.send_dialog`: `amounts`, `target`, `rows` of
+  `ui/hud/send_row.tscn` (`SendRow`: `step_buttons`), `target_button`, `tax_label`, `send_button`)
+  and `ui/hud/send_unit_dialog.tscn` (`SendUnitDialog`, `Hud.send_unit_dialog`: `open(unit)`,
+  `target_button`, `go_button`), all inheriting the base dialog. The user's choice: they are
+  centred dialogs now, no longer top-left panels; the trade dialog left `Hud.corner_panel_rect`, so
+  the tutorial and scenario cards stay in the corner (tutorial_bot checks they don't overlap).
+  `Hud.toggle_trade`, `open_send_dialog`, `open_send_unit_dialog` stay as entry points.
+  Shots: `--only=trade_send`.
 - [ ] **2.10 Armoury dialog** (rows as a row scene).
 - [ ] **2.11 Log and keys help.**
 - [ ] **2.12 Dock pages:** build, village and army pages, entries and reserve cards as row scenes.

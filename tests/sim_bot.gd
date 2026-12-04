@@ -381,8 +381,8 @@ func _run() -> void:
 	await tap(center(hud.top_bar.hero_button))
 	check(hud.hero_panel.visible and Rect2(Vector2.ZERO, pv).encloses(hud.hero_panel.get_global_rect()), "portrait: the hero panel fits the screen")
 	await tap(center(hud.top_bar.materials_button))
-	check(hud._trade_panel.visible and not hud.hero_panel.visible and Rect2(Vector2.ZERO, pv).encloses(hud._trade_panel.get_global_rect()), "portrait: the trade dialog fits and replaces the hero panel")
-	hud._trade_panel.visible = false
+	check(hud.trade_dialog.visible and not hud.hero_panel.visible and Rect2(Vector2.ZERO, pv).encloses(hud.trade_dialog.get_global_rect()), "portrait: the trade dialog fits and replaces the hero panel")
+	hud.trade_dialog.close()
 	off = hud_buttons_on_screen(hud)
 	check(off == "", "portrait: still every button on screen %s" % off)
 	var plog := hud._log_box.get_global_rect()
@@ -616,16 +616,16 @@ func _run() -> void:
 	var mrate: Dictionary = Config.EMERGENCY_TRADE["materials"]
 	var frate: Dictionary = Config.EMERGENCY_TRADE["food"]
 	await tap(center(hud.top_bar.materials_button))
-	check(hud._trade_panel.visible and hud._trade_good == "materials", "tapping materials opens emergency trading for material")
-	await tap(center(hud._trade_buttons[0]))
+	check(hud.trade_dialog.visible and hud.trade_dialog.good == "materials", "tapping materials opens emergency trading for material")
+	await tap(center(hud.trade_dialog.bundle_buttons[0]))
 	check(game.economy.amount("gold") == gold - int(mrate["gold"]) and game.economy.amount("materials") == mats - 30 + int(mrate["amount"]), "bought %d materials for %d gold" % [mrate["amount"], mrate["gold"]])
 	var food_had := game.economy.amount("food")
 	await tap(center(hud.top_bar.food_button))
-	check(hud._trade_panel.visible and hud._trade_good == "food", "tapping food switches it to food")
-	await tap(center(hud._trade_buttons[0]))
+	check(hud.trade_dialog.visible and hud.trade_dialog.good == "food", "tapping food switches it to food")
+	await tap(center(hud.trade_dialog.bundle_buttons[0]))
 	check(game.economy.amount("gold") == gold - int(mrate["gold"]) - int(frate["gold"]) and game.economy.amount("food") >= food_had + int(frate["amount"]) - 1.0, "bought %d food for %d gold" % [frate["amount"], frate["gold"]])
 	await tap(center(hud.top_bar.food_button))
-	check(not hud._trade_panel.visible, "tapping food again closes it")
+	check(not hud.trade_dialog.visible, "tapping food again closes it")
 	# The starting farm took the plot next to the walls: clear the trees off the
 	# nearest other 3x3 patch of grass / forest (as foresters would).
 	game.fog.reveal(Vector2(game.player_village.center), 12.0)

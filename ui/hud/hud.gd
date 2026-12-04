@@ -58,21 +58,12 @@ const ConfirmDialogScene := preload("res://ui/common/confirm_dialog.tscn")
 ## Co-op: greys out everything below the top bar while the game is paused; "Paused by the host".
 var pause_veil: PauseVeil
 const PauseVeilScene := preload("res://ui/hud/pause_veil.tscn")
-# co-op help
-var _send_panel: PanelContainer
-var _send_labels: Dictionary = {}  # resource -> Label
-var _send_amounts := {"gold": 0, "food": 0, "materials": 0}
-var _send_target := -1  # village id
-var _send_target_button: Button
-var _send_tax_label: Label
-var _send_button: Button
+## Co-op help: resources by caravan (the Village tab), a reserve unit (the Army tab).
+var send_dialog: SendDialog
+const SendDialogScene := preload("res://ui/hud/send_dialog.tscn")
+var send_unit_dialog: SendUnitDialog
+const SendUnitDialogScene := preload("res://ui/hud/send_unit_dialog.tscn")
 var _send_entry: Dictionary = {}
-var _send_unit_panel: PanelContainer
-# selling an item or relic at the market (co-op: its asking price; docs/market-design.md §8.1)
-var _send_unit_title: Label
-var _send_unit_target := -1
-var _send_unit_target_button: Button
-var _send_unit_go: Button
 var _send_reserve_button: Button
 ## The village whose systems the HUD shows (the local player's).
 var _bound: Village
@@ -145,12 +136,9 @@ const ModeControlsScene := preload("res://ui/hud/mode_controls.tscn")
 ## Short messages under the warnings (toast).
 var toasts: Toasts
 const ToastsScene := preload("res://ui/hud/toasts.tscn")
-var _trade_panel: PanelContainer
-var _trade_buttons: Array[Button] = []
-var _trade_title: Label
-var _trade_rate: Label
-## The good the emergency trading panel shows: "food" or "materials".
-var _trade_good := "materials"
+## Emergency trading (the food and material counters in the top bar).
+var trade_dialog: TradeDialog
+const TradeDialogScene := preload("res://ui/hud/trade_dialog.tscn")
 ## The game's end: lost, won, or the co-op session ended.
 var end_screen: EndScreen
 const EndScreenScene := preload("res://ui/hud/end_screen.tscn")
@@ -203,8 +191,6 @@ func setup(p_game: Game) -> void:
 	warnings = WarningsScene.instantiate()
 	_root.add_child(warnings)
 	warnings.bind(game)
-	_build_trade_dialog()
-	_build_send_dialog()
 	await game.build_step()
 	_build_upgrade_dialog()
 	confirm_dialog = ConfirmDialogScene.instantiate()
@@ -214,6 +200,7 @@ func setup(p_game: Game) -> void:
 	_build_market_dialog()
 	_build_armoury_dialog()
 	_build_log()
+	_build_help_dialogs()  # (over the log: they open in the middle)
 	_build_end_screen()
 	drag_feedback = DragFeedbackScene.instantiate()
 	_root.add_child(drag_feedback)
@@ -778,9 +765,6 @@ func go_to_hero() -> void:
 ## Any popup shown closes the tactical map.
 func _register_popups() -> void:
 	PopupStack.opened.connect(_on_popup_opened)
-	PopupStack.register(_trade_panel, func() -> void: _trade_panel.visible = false)
-	PopupStack.register(_send_panel, func() -> void: _send_panel.visible = false)
-	PopupStack.register(_send_unit_panel, func() -> void: _send_unit_panel.visible = false)
 	PopupStack.register(research_dialog, research_dialog.close)
 	PopupStack.register(market_dialog, market_dialog.close)
 	PopupStack.register(_armoury_panel, func() -> void: _armoury_panel.visible = false)
@@ -827,11 +811,10 @@ func bind_village(v: Village) -> void:
 	_selected_unit = null
 	_reserve_signature = ""
 	_log_dirty = true
-	if _send_panel:
-		_send_panel.visible = false
-		_send_unit_panel.visible = false
-		_send_target = -1
-		_send_unit_target = -1
+	if trade_dialog:
+		trade_dialog.bind_village(v)
+		send_dialog.bind_village(v)
+		send_unit_dialog.bind_village(v)
 	if info_panel:
 		hide_info()
 	_queue_refresh()
@@ -866,20 +849,21 @@ func _build_people_panel() -> void:
 
 
 ## Shows or hides the hero's panel (the hero button, X); it closes the trade
-## and villager panels.
+## dialog and the villager list.
 func toggle_hero_panel(on: bool) -> void:
 	hero_panel.visible = on
-	_trade_panel.visible = _trade_panel.visible and not on
+	if on:
+		trade_dialog.close()
 	people_panel.visible = people_panel.visible and not on
 
 
 ## Opens (or closes) the villager list; it shares the corner with the hero
-## panel and the material dialog, so those close.
+## panel, and the trade dialog closes too.
 func toggle_people(on: bool) -> void:
 	people_panel.visible = on
 	if on:
 		hero_panel.visible = false
-		_trade_panel.visible = false
+		trade_dialog.close()
 
 
 ## The armoury follows her and its items while it is open.
@@ -1177,11 +1161,6 @@ func _relayout() -> void:
 
 	hero_panel.offset_top = _top_h + 6.0
 	people_panel.fit(_top_h + 6.0, _root.size.y - _top_h - (_sheet_h if _portrait else 0.0))
-	_trade_panel.offset_top = _top_h + 6.0
-	_trade_panel.offset_left = 10.0 if _portrait else 330.0
-	for p in [_send_panel, _send_unit_panel]:
-		p.offset_top = _top_h + 6.0
-		p.offset_left = 10.0 if _portrait else 330.0
 	# (the open sidebar is left free, unless the tactical map covers it)
 	var side := not _portrait and _side_open and not (tactical_map and tactical_map.visible)
 	toasts.fit(_top_h, SIDEBAR_W if side else 0.0)
@@ -1513,7 +1492,7 @@ func _on_build_pressed(kind: String) -> void:
 
 
 func is_over_ui(screen_pos: Vector2) -> bool:
-	for c: Control in [top_bar, _sidebar, _sidebar_toggle, info_panel, mode_controls.hint_panel, mode_controls.cancel_button, mode_controls.place_bar, _trade_panel, end_screen, hero_panel, settings, _send_panel, _send_unit_panel, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
+	for c: Control in [top_bar, _sidebar, _sidebar_toggle, info_panel, mode_controls.hint_panel, mode_controls.cancel_button, mode_controls.place_bar, trade_dialog, end_screen, hero_panel, settings, send_dialog, send_unit_dialog, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
 			return true
 	return false
@@ -1558,53 +1537,14 @@ func toast(text: String, color: Color = UiTheme.TEXT) -> void:
 	toasts.add(text, color)
 
 
-## Emergency trading (docs/village-design.md §2): one panel under the top
-## bar, for the good whose counter was tapped (`_trade_good`).
-func _build_trade_dialog() -> void:
-	_trade_panel = PanelContainer.new()
-	_root.add_child(_trade_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	_trade_panel.add_child(v)
-	_trade_title = _label("", 20, UiTheme.GOLD)
-	v.add_child(_trade_title)
-	_trade_rate = _label("", 16, UiTheme.MUTED)
-	v.add_child(_trade_rate)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	v.add_child(h)
-	for bundles: int in Config.EMERGENCY_TRADE["bundles"]:
-		var b := _button("", Vector2(0, 50))
-		b.pressed.connect(func() -> void:
-			_do("emergency_buy", {"good": _trade_good, "bundles": bundles}))
-		h.add_child(b)
-		_trade_buttons.append(b)
-	var close := _button("Close", Vector2(0, 44))
-	close.pressed.connect(func() -> void: _trade_panel.visible = false)
-	v.add_child(close)
-	_trade_panel.visible = false
-	_show_trade("materials")
-
-
-## The emergency trading panel for `good` ("food" or "materials"): opens it,
-## or closes it when it already shows that good.
+## Emergency trading for `good` ("food" or "materials"; TradeDialog.toggle):
+## opens it, or closes it when it already shows that good. The hero panel and
+## the villager list close.
 func toggle_trade(good: String) -> void:
-	var open := not (_trade_panel.visible and _trade_good == good)
-	_show_trade(good)
-	_trade_panel.visible = open
-	hero_panel.visible = hero_panel.visible and not open
-	people_panel.visible = people_panel.visible and not open
-
-
-func _show_trade(good: String) -> void:
-	_trade_good = good
-	var rate: Dictionary = Config.EMERGENCY_TRADE[good]
-	var what := "food" if good == "food" else "building material"
-	_trade_title.text = "Emergency trading: %s" % what
-	_trade_rate.text = "%d %s for %d gold" % [int(rate["amount"]), what, int(rate["gold"])]
-	var bundles: Array = Config.EMERGENCY_TRADE["bundles"]
-	for i in _trade_buttons.size():
-		set_rich_text(_trade_buttons[i], "+%d {%s}  (%d {gold})" % [int(rate["amount"]) * int(bundles[i]), good, int(rate["gold"]) * int(bundles[i])])
+	trade_dialog.toggle(good)
+	if trade_dialog.visible:
+		hero_panel.visible = false
+		people_panel.visible = false
 
 
 # --- co-op help: send resources, send units ---------------------------------------------
@@ -1637,146 +1577,43 @@ static func village_text(g: Game, id: int) -> String:
 	return v.village_name + ("  (fallen)" if v.fallen else "")
 
 
-func _build_send_dialog() -> void:
-	_send_panel = PanelContainer.new()
-	_root.add_child(_send_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	v.custom_minimum_size = Vector2(380, 0)
-	_send_panel.add_child(v)
-	v.add_child(_label("Send resources", 20, UiTheme.GOLD))
-	v.add_child(_label("A caravan takes them to the other village's centre.", 14, UiTheme.MUTED))
-	for res in Economy.RESOURCES:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
-		v.add_child(row)
-		row.add_child(_icon(Art.tex("icon_" + res), 30))
-		var l := _label("0", 18)
-		l.custom_minimum_size.x = 64
-		row.add_child(l)
-		_send_labels[res] = l
-		for step in [-50, -10, 10, 50]:
-			var b := _button("%+d" % step, Vector2(50, 44))
-			b.add_theme_font_size_override("font_size", 15)
-			b.pressed.connect(func() -> void: _step_send(res, step))
-			row.add_child(b)
-		var all := _button("All", Vector2(50, 44))
-		all.add_theme_font_size_override("font_size", 15)
-		all.pressed.connect(func() -> void: _step_send(res, 1 << 30))
-		row.add_child(all)
-	_send_target_button = _button("", Vector2(0, 48))
-	_send_target_button.tooltip_text = "Tap to pick the receiving village"
-	_send_target_button.pressed.connect(func() -> void:
-		_send_target = next_other_village(game, _send_target)
-		_refresh_send())
-	v.add_child(_send_target_button)
-	_send_tax_label = _label("", 15)
-	_send_tax_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_send_tax_label)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	v.add_child(h)
-	_send_button = _button("Send caravan", Vector2(0, 50))
-	_send_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiTheme.style_good(_send_button)
-	_send_button.pressed.connect(func() -> void:
-		var args := {"target": _send_target}
-		args.merge(_send_amounts)
-		if _do("send_caravan", args)["ok"]:
-			toast("The caravan sets off for %s" % game.villages[_send_target].village_name, UiTheme.GOLD)
-			for res in _send_amounts:
-				_send_amounts[res] = 0
-			_send_panel.visible = false
-		_refresh_send())
-	h.add_child(_send_button)
-	var close := _button("Close", Vector2(0, 50))
-	close.pressed.connect(func() -> void: _send_panel.visible = false)
-	h.add_child(close)
-	_send_panel.visible = false
-
-	# Sending a reserve unit.
-	_send_unit_panel = PanelContainer.new()
-	_root.add_child(_send_unit_panel)
-	var u := VBoxContainer.new()
-	u.add_theme_constant_override("separation", 8)
-	u.custom_minimum_size = Vector2(340, 0)
-	_send_unit_panel.add_child(u)
-	_send_unit_title = _label("", 20, UiTheme.GOLD)
-	u.add_child(_send_unit_title)
-	var note := _label("It walks there and joins that village's army. It can't be called back.", 14, UiTheme.MUTED)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	u.add_child(note)
-	_send_unit_target_button = _button("", Vector2(0, 48))
-	_send_unit_target_button.pressed.connect(func() -> void:
-		_send_unit_target = next_other_village(game, _send_unit_target)
-		_refresh_send())
-	u.add_child(_send_unit_target_button)
-	var hu := HBoxContainer.new()
-	hu.add_theme_constant_override("separation", 6)
-	u.add_child(hu)
-	_send_unit_go = _button("Send", Vector2(0, 50))
-	_send_unit_go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiTheme.style_good(_send_unit_go)
-	_send_unit_go.pressed.connect(func() -> void:
-		if _selected_unit and _do("send_unit", {"unit": _selected_unit.nid, "target": _send_unit_target})["ok"]:
-			toast("The %s sets off for %s" % [_selected_unit.display_name().to_lower(), game.villages[_send_unit_target].village_name], UiTheme.GOLD)
+func _build_help_dialogs() -> void:
+	trade_dialog = TradeDialogScene.instantiate()
+	_root.add_child(trade_dialog)
+	trade_dialog.bind(game)
+	trade_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
+	send_dialog = SendDialogScene.instantiate()
+	_root.add_child(send_dialog)
+	send_dialog.bind(game)
+	send_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
+	send_dialog.sent.connect(func(to: String) -> void: toast("The caravan sets off for %s" % to, UiTheme.GOLD))
+	send_unit_dialog = SendUnitDialogScene.instantiate()
+	_root.add_child(send_unit_dialog)
+	send_unit_dialog.bind(game)
+	send_unit_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
+	send_unit_dialog.sent.connect(func(u: MilitaryUnit, to: String) -> void:
+		toast("The %s sets off for %s" % [u.display_name().to_lower(), to], UiTheme.GOLD)
+		if _selected_unit == u:
 			_selected_unit = null
-			_send_unit_panel.visible = false
-			_queue_refresh())
-	hu.add_child(_send_unit_go)
-	var close_u := _button("Close", Vector2(0, 50))
-	close_u.pressed.connect(func() -> void: _send_unit_panel.visible = false)
-	hu.add_child(close_u)
-	_send_unit_panel.visible = false
+		_queue_refresh())
 
 
+## The Village tab's *Send resources...*: the send dialog (SendDialog.open);
+## the corner panels and the other help dialogs close.
 func open_send_dialog() -> void:
-	if _send_target < 0 or game.villages[_send_target] == game.player_village:
-		_send_target = next_other_village(game, -1)
-	_trade_panel.visible = false
+	trade_dialog.close()
 	hero_panel.visible = false
 	people_panel.visible = false
-	_send_unit_panel.visible = false
-	_send_panel.visible = true
-	_refresh_send()
+	send_unit_dialog.close()
+	send_dialog.open()
 
 
+## The Army tab's *Send...*: the selected reserve unit (SendUnitDialog.open).
 func open_send_unit_dialog() -> void:
 	if _selected_unit == null:
 		return
-	if _send_unit_target < 0 or game.villages[_send_unit_target] == game.player_village:
-		_send_unit_target = next_other_village(game, -1)
-	_send_panel.visible = false
-	_send_unit_panel.visible = true
-	_refresh_send()
-
-
-func _step_send(res: String, step: int) -> void:
-	var have := int(game.economy.amount(res))
-	_send_amounts[res] = clampi(_send_amounts[res] + step, 0, have)
-	_refresh_send()
-
-
-func _refresh_send() -> void:
-	if _send_panel == null:
-		return
-	var tax := Relics.help_tax(game)
-	var any := false
-	var got: Array[String] = []
-	for res in Economy.RESOURCES:
-		_send_amounts[res] = mini(_send_amounts[res], int(game.economy.amount(res)))
-		(_send_labels[res] as Label).text = str(_send_amounts[res])
-		if _send_amounts[res] > 0:
-			any = true
-			got.append("%d %s" % [floori(_send_amounts[res] * (1.0 - tax)), "material" if res == "materials" else res])
-	_send_target_button.text = "To: %s   (tap to change)" % village_text(game, _send_target)
-	var to_name := game.villages[_send_target].village_name if _send_target >= 0 else "-"
-	_send_tax_label.text = "Tax %d %%: %s receives %s" % [roundi(tax * 100.0), to_name, ", ".join(got) if any else "nothing yet"]
-	_send_button.disabled = not any or _send_target < 0
-	if _selected_unit:
-		_send_unit_title.text = "Send %s (level %d)" % [_selected_unit.display_name(), _selected_unit.level + 1]
-	_send_unit_target_button.text = "To: %s   (tap to change)" % village_text(game, _send_unit_target)
-	_send_unit_go.disabled = _selected_unit == null or _send_unit_target < 0
+	send_dialog.close()
+	send_unit_dialog.open(_selected_unit)
 
 
 # --- unit upgrades: next level, specialisations --------------------------------------------
@@ -1829,7 +1666,7 @@ func _build_market_dialog() -> void:
 ## The market dialog on the player's market (the market's panel, the armoury's
 ## Sell...); `key` selects a tile ("own:<item>"). A refusal shows as a toast.
 func open_market(key := "") -> void:
-	_trade_panel.visible = false
+	trade_dialog.close()
 	market_dialog.open(key)
 
 
@@ -2155,7 +1992,7 @@ func _build_settings() -> void:
 
 ## Pauses the game and shows the settings (SettingsMenu.open).
 func open_settings() -> void:
-	_trade_panel.visible = false
+	trade_dialog.close()
 	settings.open()
 
 
@@ -2197,7 +2034,7 @@ func open_library(tab := "") -> void:
 	if library.visible:
 		return
 	close_map()
-	_trade_panel.visible = false
+	trade_dialog.close()
 	library.open(tab, game.player_village.banner_tint())
 
 
@@ -2210,7 +2047,7 @@ func open_stats(tab := "") -> void:
 		toast("Statistics are available from wave %d" % int(Config.STATS["from_wave"]), UiTheme.MUTED)
 		return
 	close_map()
-	_trade_panel.visible = false
+	trade_dialog.close()
 	stats_screen.open(tab)
 
 
@@ -2355,10 +2192,10 @@ func dock_clip(c: Control) -> Rect2:
 	return _sheet_scroll.get_global_rect() if is_instance_valid(c) and _sheet_scroll.is_ancestor_of(c) else Rect2()
 
 
-## The panel open in the top-left corner (hero, villager list or building
-## material; one at a time), or an empty rect while none is.
+## The panel open in the top-left corner (hero or villager list; one at a
+## time), or an empty rect while none is.
 func corner_panel_rect() -> Rect2:
-	for p: Control in [hero_panel, people_panel, _trade_panel]:
+	for p: Control in [hero_panel, people_panel]:
 		if p.visible:
 			return p.get_global_rect()
 	return Rect2()
@@ -2466,7 +2303,6 @@ func _refresh() -> void:
 		(_military_buttons[kind] as Button).disabled = not game.economy.can_afford(cost)
 		(_military_panels[kind] as Control).visible = game.available(kind)
 	_rebuild_reserve()
-	_refresh_send()
 	_refresh_dialogs()
 
 
@@ -2475,7 +2311,4 @@ func _refresh() -> void:
 func _refresh_dialogs() -> void:
 	research_dialog.refresh()
 	market_dialog.refresh()
-	var bundles: Array = Config.EMERGENCY_TRADE["bundles"]
-	for i in _trade_buttons.size():
-		_trade_buttons[i].disabled = not game.economy.can_afford({"gold": int(Config.EMERGENCY_TRADE[_trade_good]["gold"]) * int(bundles[i])})
 

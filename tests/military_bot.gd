@@ -644,10 +644,10 @@ func _test_branching() -> void:
 	var five: int = int(Config.EMERGENCY_TRADE["materials"]["gold"]) * 5
 	game.economy.spend({"gold": game.economy.amount("gold") - (five - 1)})
 	await frames(2)
-	var trade_off := not hud._trade_buttons[0].disabled and hud._trade_buttons[1].disabled
+	var trade_off := not hud.trade_dialog.bundle_buttons[0].disabled and hud.trade_dialog.bundle_buttons[1].disabled
 	game.economy.add("gold", 1, "kills")
 	await frames(2)
-	check(trade_off and not hud._trade_buttons[1].disabled, "the trade dialog's buttons follow the gold too")
+	check(trade_off and not hud.trade_dialog.bundle_buttons[1].disabled, "the trade dialog's buttons follow the gold too")
 	game.economy.add("gold", gold_had - game.economy.amount("gold"))
 	await frames(2)
 	# "?": the library on its units tab, the dialog still open behind it.

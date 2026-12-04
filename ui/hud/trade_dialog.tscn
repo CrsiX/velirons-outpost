@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://dk1vamv7p9la2"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/hud/trade_dialog.gd" id="2_script"]
+
+[node name="TradeDialog" instance=ExtResource("1_base") unique_id=1523935592]
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=923422372]
+text = "Emergency trading: building material"
+
+[node name="Rate" type="Label" parent="Frame/Body" index="0" unique_id=629956559]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 16
+text = "10 building material for 20 gold"
+
+[node name="Bundles" type="HBoxContainer" parent="Frame/Body" index="1" unique_id=2027733986]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6

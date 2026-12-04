@@ -194,14 +194,14 @@ func _play_through() -> void:
 	await wait(0.5)
 	check(tut.highlight.target == game.hud.control_named("hero_mode:%d" % Hero.Mode.EXPLORE), "then at the Explore mode")
 	check(tut.card.position.x >= game.hud.corner_panel_rect().end.x, "the card moves beside the hero panel")
-	# The villager list and the material dialog open in that corner too.
+	# The villager list opens in that corner too; the material dialog in the middle.
 	game.hud.top_bar.people_button.pressed.emit()
 	await frames(2)
 	check(game.hud.people_panel.visible and tut.card.position.x >= game.hud.people_panel.get_global_rect().end.x, "and beside the villager list")
 	game.hud.top_bar.materials_button.pressed.emit()
 	await frames(2)
-	check(game.hud._trade_panel.visible and tut.card.position.x >= game.hud._trade_panel.get_global_rect().end.x, "and beside the material dialog")
-	game.hud._trade_panel.visible = false
+	check(game.hud.trade_dialog.visible and not tut.card.get_global_rect().intersects(game.hud.trade_dialog.get_global_rect()), "and clear of the material dialog")
+	game.hud.trade_dialog.close()
 	await frames(2)
 	check(is_equal_approx(tut.card.position.x, 10.0), "all closed: back in the corner")
 	game.hud.top_bar.hero_button.pressed.emit()

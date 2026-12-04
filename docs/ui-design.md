@@ -197,8 +197,9 @@ under it.
   then the food rate. It refits whenever its content grows, not only on a resize.
 - **Portrait:** two rows: the wave controls on top, the resources and hero below. The top bar
   arranges itself on `Layout.changed`; the Hud lays the rest out below its `height()`.
-- **The top-left panels** (hero panel, villager list, emergency trading) share a corner. Opening one
-  closes the others, so they never stack over each other.
+- **The top-left panels** (hero panel, villager list) share a corner. Opening one closes the
+  other, so they never stack over each other; emergency trading, a dialog in the middle, closes
+  them too (and they close it).
 
 ## 4. The dock: sidebar and bottom sheet
 
@@ -347,8 +348,14 @@ under it.
   last villager can't retire). With ruined huts it offers *Rebuild all huts*. Like the hero panel it
   refreshes itself (the village's people, buildings and economy, a tick while open) and the `Hud`
   places it.
-- **Emergency trading** (the food or material button): buy that good with gold, in the
-  bundles `EMERGENCY_TRADE` sets, dearer than a marketplace (docs/village-design.md §2).
+- **Emergency trading** (the food or material button; `ui/hud/trade_dialog.tscn`, `TradeDialog`,
+  `Hud.trade_dialog`, a base dialog): buy that good with gold, in the bundles `EMERGENCY_TRADE`
+  sets, dearer than a marketplace (docs/village-design.md §2). Tapping the same counter again
+  closes it; its buttons follow the gold.
+- **Co-op help** (`ui/hud/send_dialog.tscn`, `SendDialog`, a row per resource `SendRow`; and
+  `ui/hud/send_unit_dialog.tscn`, `SendUnitDialog`; `Hud.send_dialog`, `Hud.send_unit_dialog`):
+  base dialogs opened from the Village tab's *Send resources...* and the Army tab's *Send...*
+  (docs/multiplayer-design.md §7).
 - **Toasts** (`ui/hud/toasts.tscn`, `Toasts`, `Hud.toasts`; each a `Toast`, `ui/hud/toast.tscn`;
   `Hud.toast` is the entry point): short coloured messages under the top bar for refusals and
   notices, a few at most, each fading by itself. They never catch taps, so they can't block play.
