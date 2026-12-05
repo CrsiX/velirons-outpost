@@ -348,14 +348,14 @@ func refuse_start(text: String) -> void:
 
 ## The level is built: fade into it once its first frame is drawn. A co-op
 ## host first waits, paused, until every client has built it too (at most
-## Config.LOADING "wait_clients" real seconds), then all start together.
+## Config.LOADING_WAIT_CLIENTS real seconds), then all start together.
 func _fade_in() -> void:
 	await get_tree().process_frame  # (the level's first frame has been drawn)
 	await get_tree().process_frame
 	if networked and not is_client:
 		var was := get_tree().paused
 		get_tree().paused = true
-		var until := Time.get_ticks_msec() + int(float(Config.LOADING["wait_clients"]) * 1000.0)
+		var until := Time.get_ticks_msec() + int(Config.LOADING_WAIT_CLIENTS * 1000.0)
 		Loading.set_waiting(not Net.clients_loaded())
 		while not Net.clients_loaded() and Time.get_ticks_msec() < until:
 			await get_tree().process_frame

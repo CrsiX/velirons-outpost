@@ -47,7 +47,7 @@ the reasoning and points at the symbols.
   are attacked at once. A fallen village's enemies turn to the nearest standing one
   (`Enemy.retarget`).
 - **Leftovers:** once only enemies that can't get in are left (rats, and lurkers that have
-  lurked a while, §9; and only such are still to come), they leave after `LURK.linger`
+  lurked a while, §9; and only such are still to come), they leave after `LURK_LINGER`
   (`Waves._check_leftovers`, `leftovers_leave`): otherwise a rat idling on an empty farm or a
   necromancer at a held wall would stall the wave.
 - **Warning lights** (Easy and Normal only): in the first `WARNING_LIGHT_WAVES` waves a soft red
@@ -113,7 +113,7 @@ soldiers and healing, not with stone.
 - **Each tick is a poison hit**, so resists apply per tick, a mount takes the ticks while it
   lives, and the hit counts for statistics like any other.
 - **Data:** the first tick is the attacker's damage (so difficulty scales it like any blow);
-  decay, tick interval and cut-off are `Config.POISON`, which a poisoner's own `"poison"`
+  decay, tick interval and cut-off are `Config.POISON_DECAY`, `POISON_INTERVAL` and `POISON_CUTOFF`, which a poisoner's own `"poison"`
   entry overrides, and are never scaled (rates and timings, §2). The spider mother's interval
   is longer than her cooldown, so no tick falls between two bites: a fight with her costs
   what it did before her bite was poison, and the rest lingers after it.
@@ -195,7 +195,7 @@ become a second source of truth with exceptions for the vampire or the necromanc
     cheapest way in, hitting the barrier in its way (`damage` × `siege`; a witch casts at it).
     Kinds with `siege` 0 (necromancer, siren, spider mother, snake) can't break anything:
     they lurk until a breach (§9).
-  - `"slip"` (rats, thieves): an intact gate holds them `SIEGE.slip_time`, then they get
+  - `"slip"` (rats, thieves): an intact gate holds them `SIEGE_SLIP_TIME`, then they get
     through unharmed: they are sneaks, not breakers.
   - Flyers fly over walls and gates to the nearest hut.
 - Inside, an enemy walks to the nearest intact hut and burns it (huts have 1 HP), on every
@@ -231,7 +231,7 @@ player held could still cost a hut and a life.
   without having broken in. Outside the walls, or once there is a breach, it raises as before
   (`NecromancerBehavior._raisable`).
 
-**Lurking** (`Enemy.lurker`, `_lurk_tick`; numbers in `Config.LURK`) is a shared state for
+**Lurking** (`Enemy.lurker`, `_lurk_tick`; numbers in the `Config.LURK_*` constants) is a shared state for
 every kind on foot that can't break anything (`siege` 0, entry siege): the necromancer, the
 siren, the spider mother and the snake. Waiting motionless in
 front of a gate is dull and gives the player nothing to answer, so a lurker keeps busy:
@@ -659,7 +659,7 @@ High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers:
   After `enrage_after` of hunting (road and search) its speed rises by `enrage_speed` for good,
   so a hunt can't stall.
 - **Lurking:** when the hunted villager got home while fleeing, that is an escape
-  (`GhostBehavior.retreats`); it fades and lurks (`LURK`): strolls a few tiles at a time near its
+  (`GhostBehavior.retreats`); it fades and lurks (`LURK_*`): strolls a few tiles at a time near its
   target (`lurk_step`, `lurk_leash`) until they come out, then hunts again. After `retreats` escapes
   it gives up, so a ghost can't keep a villager locked in for ever.
 - **Target gone** (dead, retired, given up): it fades and roams (`ROAM`) for `roam_time`, then
@@ -689,7 +689,7 @@ edge of the defences. It joins the waves after the slimes (`WAVE_MIX`).
   buildings.
 - **On its way** it strikes anyone of ours within reach, like a melee kind.
 - **At the village it lurks** (§9): it roams outside the walls, keeps out of reach of manned
-  towers (`"lurk_shy"`, `LURK.tower_margin`), and goes for whoever is outside within
+  towers (`"lurk_shy"`, `LURK_TOWER_MARGIN`), and goes for whoever is outside within
   `hunt_radius` (`SnakeBehavior.lurk_goal`): foresters, gatherers, farmers, a sortie, the hero.
   Only one it has a way to: someone across woods or water it lets be and roams on, rather than
   lying still and staring at them.

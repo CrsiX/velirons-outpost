@@ -129,7 +129,7 @@ she can do and what is most valuable first:
    radius.
 - **Sites she fled from** (`HeroExploreJob._blocked_sites`): she sets a site aside together with
   the enemies she fled from and goes for another; with every site set aside she explores near
-  them (fog near them counts extra, `Config.EXPLORE`) so she stays close, and looks again from
+  them (fog near them counts extra, `Config.EXPLORE_*`) so she stays close, and looks again from
   time to time. Once none of those enemies is alive near the site it is wanted again. This keeps
   her from either suiciding at a site or abandoning it forever.
 - A task that is no longer wanted (looted, guarded, unlocked, claimed) is dropped.

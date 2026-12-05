@@ -361,14 +361,20 @@ const ZONE_FAIR_MIN := {"meadow": 0.25, "trees": 0.25}
 const ZONE_FAIR_CLEAR := 8.0  # no steppe, swamp or ash this close to a village
 const ZONE_FAIR_SPREAD := 0.15  # max difference in zone shares between slices
 ## Trees planted when a village has too few (ZONE_FAIR_MIN["trees"]): they grow
-## as woods of zone "zone" (its ground and tree mix), one tile at a time, on the
-## open tile scoring best. Score = "grow" x forest tiles among its 8 neighbours
-## + "clump" x a noise value (0..1; "noise" is its frequency, so groves form
-## in patches) + "far" x distance from the centre / ZONE_FAIR_RADIUS
-## - "meadow" if it is meadow (kept for farms where possible). "grove": trees
-## in the grove planted when no spot near a village suits the worker camp
-## (nearest its middle first there, the same scoring otherwise).
-const ZONE_FAIR_WOODS := {"zone": "oak", "grow": 1.0, "clump": 2.0, "noise": 0.15, "far": 0.6, "meadow": 1.5, "grove": 14}
+## as woods, one tile at a time, on the open tile scoring best. Score =
+## ZONE_FAIR_WOODS_GROW x forest tiles among its 8 neighbours
+## + ZONE_FAIR_WOODS_CLUMP x a noise value (0..1, so groves form in patches)
+## + ZONE_FAIR_WOODS_FAR x distance from the centre / ZONE_FAIR_RADIUS
+## - ZONE_FAIR_WOODS_MEADOW if it is meadow (kept for farms where possible).
+const ZONE_FAIR_WOODS_ZONE := "oak"  # the woods' zone (its ground and tree mix)
+const ZONE_FAIR_WOODS_GROW := 1.0
+const ZONE_FAIR_WOODS_CLUMP := 2.0
+const ZONE_FAIR_WOODS_NOISE := 0.15  # the clump noise's frequency
+const ZONE_FAIR_WOODS_FAR := 0.6
+const ZONE_FAIR_WOODS_MEADOW := 1.5
+## Trees in the grove planted when no spot near a village suits the worker
+## camp (nearest its middle first there, the same scoring otherwise).
+const ZONE_FAIR_WOODS_GROVE := 14
 ## Villages: within this of their slice's centre, on dry flat land.
 const VILLAGE_CENTER_RADIUS := 12.0
 const VILLAGE_BORDER_GAP := 8.0  # tiles from the slice's border
@@ -423,15 +429,20 @@ const VOLCANO_NO_BUILD := 3.0  # tiles from the crater's centre tile
 const VOLCANO_SLICE_DIST := 26.0  # from every slice centre (villages keep VILLAGE_VOLCANO_DIST)
 ## Tries with the next seed when a generated map fails its checks.
 const MAP_TRIES := 5
-## The start screen (docs/ui-design.md §2a, LoadingScreen): how long it stays
-## plain black (bar gone) once the game is ready, its fade into the game after
-## that (real seconds), and how long a co-op host waits for every client to
-## have built the level before all start together, and how long the title shows
-## why a start gave up (real seconds).
-const LOADING := {"black": 0.1, "fade": 1.0, "wait_clients": 10.0, "notice_time": 4.0}
-## How long each generator stage takes, relative (measured with GEN_PROFILE):
-## the start screen's bar moves by these (docs/ui-design.md §2a).
-const MAP_STAGE_WEIGHTS := {
+## The start screen (docs/ui-design.md §2a, LoadingScreen), in real seconds:
+## how long it stays plain black (bar gone) once the game is ready,
+const LOADING_BLACK := 0.1
+## its fade into the game after that,
+const LOADING_FADE := 1.0
+## how long a co-op host waits for every client to have built the level
+## before all start together,
+const LOADING_WAIT_CLIENTS := 10.0
+## and how long the title shows why a start gave up.
+const LOADING_NOTICE_TIME := 4.0
+## How long each generator stage takes, relative (measured with GEN_PROFILE),
+## by stage (MapGenerator's stage names): the start screen's bar moves by
+## these (docs/ui-design.md §2a).
+const MAP_STAGE_WEIGHTS: Dictionary[String, float] = {
 	"slices": 1.0, "fields": 2.0, "water": 10.0, "relief": 10.0, "zones": 15.0, "villages": 9.0,
 	"aqua": 1.0, "roads": 10.0, "fixes": 1.0, "objects": 32.0, "checks": 9.0,
 }
@@ -628,9 +639,10 @@ const BUILDINGS := {
 const WAREHOUSE := {"raid_damage": 50.0}
 
 ## The battlefield's fallen (scenario 6; Corpse.fallen, Graveyard): a
-## gatherer carries "carry" of them per trip (the dead are heavy), and lays
-## each in its grave in "bury_time" seconds.
-const FALLEN := {"carry": 1, "bury_time": 4.0}
+## gatherer carries this many of them per trip (the dead are heavy),
+const FALLEN_CARRY := 1
+## and lays each in its grave in this many seconds.
+const FALLEN_BURY_TIME := 4.0
 
 ## The trade stall's stages (Building.level 1-3): peddler, stall, guild market.
 ## "stock": goods it holds at most (a lot sold takes its "amount" of goods);
@@ -853,36 +865,33 @@ static func material_cost(cost: Dictionary, material: String) -> Dictionary:
 const REPAIR_SHARE := 0.5
 const REPAIR_TIME_SHARE := 1.0
 ## Enemies at the village (docs/siege-design.md §5).
-const SIEGE := {
-	"approach": 3,  # tiles around the village's pieces where enemies leave their road
-	"hp_per_step": 10.0,  # an intact barrier counts one step's detour per this much HP
-	"switch_margin": 3.0,  # steps cheaper before an enemy leaves the barrier it hits
-	"rescan": 0.5,  # s between an enemy's second thoughts at a barrier
-	"rebuild_interval": 0.4,  # s: a stale field is rebuilt at most this often
-	"slip_time": 4.0,  # s an intact gate holds a rat or thief ("entry": "slip")
-	"slow_cost": 20,  # field cost of a step on shallow water or swamp (ground: 10)
-	# Inside, a raider takes the nearest intact hut with this chance, else the
-	# nearest other target (the town hall, a building inside; §5.3).
-	"raid_hut_weight": 0.5,
-}
+const SIEGE_APPROACH := 3  # tiles around the village's pieces where enemies leave their road
+const SIEGE_HP_PER_STEP := 10.0  # an intact barrier counts one step's detour per this much HP
+const SIEGE_SWITCH_MARGIN := 3.0  # steps cheaper before an enemy leaves the barrier it hits
+const SIEGE_RESCAN := 0.5  # s between an enemy's second thoughts at a barrier
+const SIEGE_REBUILD_INTERVAL := 0.4  # s: a stale field is rebuilt at most this often
+const SIEGE_SLIP_TIME := 4.0  # s an intact gate holds a rat or thief ("entry": "slip")
+const SIEGE_SLOW_COST := 20  # field cost of a step on shallow water or swamp (ground: 10)
+## Inside, a raider takes the nearest intact hut with this chance, else the
+## nearest other target (the town hall, a building inside; §5.3).
+const SIEGE_RAID_HUT_WEIGHT := 0.5
 ## Lurkers (docs/enemies-design.md §9): kinds on foot that can't break
 ## anything ("siege" 0: necromancer, siren, spider mother, snake). At a
-## village with no breach they roam outside its walls, never further from
-## them than SIEGE.approach + leash tiles, a stretch of `stretch` tiles at a
-## time with a rest of `rest` s between, each kind going for what it wants
-## (EnemyBehavior.lurk_goal); kinds with "lurk_shy" keep tower_margin tiles
-## beyond the reach of manned towers. A breach and they go in. Once only
+## village with no breach they roam outside its walls, each kind going for
+## what it wants (EnemyBehavior.lurk_goal). A breach and they go in. Once only
 ## enemies that can't get in are left of a wave (lurkers, rats) and every
-## lurker has lurked min_time s, after `linger` s they leave: rats vanish,
+## lurker has lurked LURK_MIN_TIME, after LURK_LINGER they leave: rats vanish,
 ## lurkers walk back the way they came and vanish at the map edge, no loot.
-const LURK := {
-	"leash": 4.0,
-	"stretch": [2.0, 5.0],
-	"rest": [1.0, 3.0],
-	"tower_margin": 1.0,
-	"min_time": 20.0,
-	"linger": 30.0,
-}
+## Never further from the walls than SIEGE_APPROACH + this many tiles,
+const LURK_LEASH := 4.0
+## a stretch of this many tiles (from, to) at a time,
+const LURK_STRETCH := Vector2(2.0, 5.0)
+## with a rest of this many seconds (from, to) between.
+const LURK_REST := Vector2(1.0, 3.0)
+## Kinds with "lurk_shy" keep this many tiles beyond the reach of manned towers.
+const LURK_TOWER_MARGIN := 1.0
+const LURK_MIN_TIME := 20.0  # s
+const LURK_LINGER := 30.0  # s
 
 const CIVILIANS := {
 	"builder": {
@@ -967,9 +976,12 @@ const CIVILIAN_REGEN := 2.0
 const FOOD_UPKEEP := 0.05  # food per civilian per second
 ## Every military unit eats too (docs/village-design.md §2a), wherever it is
 ## (post, bench, reserve, walking, downed); the hero and summons never do.
-## Food per second: base x (1 + per_level x (level - 1)), x spec for a
-## specialisation (a "branch_of" kind). Scenario.army_upkeep scales it.
-const MILITARY_UPKEEP := {"base": 0.02, "per_level": 0.1, "spec": 1.2}
+## Food per second: MILITARY_UPKEEP_BASE x (1 + MILITARY_UPKEEP_PER_LEVEL x
+## (level - 1)), x MILITARY_UPKEEP_SPEC for a specialisation (a "branch_of"
+## kind). Scenario.army_upkeep scales it.
+const MILITARY_UPKEEP_BASE := 0.02
+const MILITARY_UPKEEP_PER_LEVEL := 0.1
+const MILITARY_UPKEEP_SPEC := 1.2
 ## While a village's food is at 0 (hungry), every military unit of it moves
 ## this share slower, takes this share more damage, and its attack, shot,
 ## cast, summon, heal and war-cry timers run this share slower.
@@ -988,43 +1000,32 @@ const BUILDER_REST := 3.0
 ## How builders (and the hero in Build mode) pick their next job from the
 ## build queue (Construction.claim; docs/village-design.md):
 ## - only jobs they can walk to from the village, and none with a visible
-##   enemy within "danger_radius" tiles;
-## - by bucket: the first bucket that lists both the job ("build", "repair":
-##   a hut rebuild too, "upgrade", "teardown"; Construction.job_type) and the
-##   building's kind ("*": any), earlier buckets first; a bucket marked
-##   "last_stand" only takes the town hall's repair during its last stand;
+##   enemy within BUILD_QUEUE_DANGER_RADIUS tiles;
+## - by bucket (BuildBucket, in data/build_queue/build_queue.tres): the first
+##   bucket that lists both the job ("build", "repair": a hut rebuild and
+##   restoring a ruined watchtower too, "upgrade", "teardown";
+##   Construction.job_type) and the building's kind
+##   ("*": any), earlier buckets first; a bucket marked last_stand only takes
+##   the town hall's repair during its last stand;
 ## - any number of builders (and the hero) work one site, their progress
 ##   adding up: a free job goes by the order above; one that already has
 ##   builders is joined only if the time the help saves there is more than the
 ##   walk to it (the last stand's bucket skips that test: everyone goes);
 ## - within a bucket, jobs already started first, then the lowest score:
-##   tiles from the builder minus "age_tiles_per_min" per minute in the queue;
-## - a job interrupted "demote_after" times (builders fled from it) drops one
-##   bucket, until its wave is over or no enemy has been near it for
-##   "demote_calm" seconds;
-## - a job found unreachable is skipped for "unreachable_retry" seconds;
+##   tiles from the builder minus BUILD_QUEUE_AGE_TILES_PER_MIN per minute in
+##   the queue;
+## - a job interrupted BUILD_QUEUE_DEMOTE_AFTER times (builders fled from it)
+##   drops one bucket, until its wave is over or no enemy has been near it for
+##   BUILD_QUEUE_DEMOTE_CALM seconds;
+## - a job found unreachable is skipped for BUILD_QUEUE_UNREACHABLE_RETRY seconds;
 ## - a builder who finishes a job walks straight on to the next one if it is
-##   within "chain_radius" tiles, instead of going home to rest first.
-const BUILD_QUEUE := {
-	"buckets": [
-		{"jobs": ["repair"], "kinds": ["town_hall"], "last_stand": true},  # (only during its last stand: everyone goes)
-		{"jobs": ["repair"], "kinds": ["gate", "wall", "town_hall"]},
-		{"jobs": ["repair"], "kinds": ["hut"]},
-		{"jobs": ["repair"], "kinds": ["wall_tower"]},
-		{"jobs": ["upgrade"], "kinds": ["gate", "wall"]},
-		{"jobs": ["upgrade"], "kinds": ["wall_tower"]},
-		{"jobs": ["repair"], "kinds": ["tower", "barracks", "training", "grove"]},  # (restoring a ruined watchtower too)
-		{"jobs": ["build"], "kinds": ["tower", "barracks", "training", "grove"]},
-		{"jobs": ["upgrade"], "kinds": ["tower", "barracks", "training", "grove"]},
-		{"jobs": ["*"], "kinds": ["*"]},
-	],
-	"age_tiles_per_min": 10.0,
-	"danger_radius": 5.0,  # (a little more than EVADE_RADIUS)
-	"demote_after": 2,
-	"demote_calm": 30.0,
-	"unreachable_retry": 5.0,
-	"chain_radius": 12.0,
-}
+##   within BUILD_QUEUE_CHAIN_RADIUS tiles, instead of going home to rest first.
+const BUILD_QUEUE_AGE_TILES_PER_MIN := 10.0
+const BUILD_QUEUE_DANGER_RADIUS := 5.0  # (a little more than EVADE_RADIUS)
+const BUILD_QUEUE_DEMOTE_AFTER := 2
+const BUILD_QUEUE_DEMOTE_CALM := 30.0
+const BUILD_QUEUE_UNREACHABLE_RETRY := 5.0
+const BUILD_QUEUE_CHAIN_RADIUS := 12.0
 ## Tearing down a placed building (not huts): a builder takes this share of
 ## its build time, and this share of the building material spent on it
 ## (price plus paid upgrades, rounded down) comes back.
@@ -1042,19 +1043,17 @@ const EVADE_RADIUS := 4.5  # civilians run home when an enemy gets this close
 const CAMP_REVEAL := 1.5
 const EVADE_REST := 6.0
 ## Fleeing (Civilian._evade; docs/village-design.md): while running, a
-## villager (or the hero) looks every "check_every" seconds whether any enemy
-## that scares villagers is still within "clear_radius"; none, it stops and
-## goes back to work from where it stands (resume_work), no walk home.
-## "away_roles" (the hero: only in Explore mode) don't run home at all: they
-## run "away_distance" tiles to explored land that leads away from the
-## enemies (at least "clear_radius" from each), and home only when there is
+## villager (or the hero) looks every FLEE_CHECK_EVERY seconds whether any
+## enemy that scares villagers is still within FLEE_CLEAR_RADIUS; none, it
+## stops and goes back to work from where it stands (resume_work), no walk home.
+const FLEE_CHECK_EVERY := 3.0
+const FLEE_CLEAR_RADIUS := 6.0  # (more than EVADE_RADIUS, so they don't turn straight back)
+## These roles (the hero: only in Explore mode) don't run home at all: they
+## run FLEE_AWAY_DISTANCE tiles to explored land that leads away from the
+## enemies (at least FLEE_CLEAR_RADIUS from each), and home only when there is
 ## no such place.
-const FLEE := {
-	"check_every": 3.0,
-	"clear_radius": 6.0,  # (more than EVADE_RADIUS, so they don't turn straight back)
-	"away_roles": ["explorer", "hero"],
-	"away_distance": 8.0,
-}
+const FLEE_AWAY_ROLES: Array[String] = ["explorer", "hero"]
+const FLEE_AWAY_DISTANCE := 8.0
 const FORESTER_CHOP_SESSION := 4.0  # seconds of chopping per trip
 const FORESTER_REST := 3.0  # rest at the camp between trips
 const FORESTER_MATERIAL_PER_TRIP := 3  # paid every time the forester is back at camp
@@ -1070,7 +1069,7 @@ const GATHERER_REST := 3.0
 const CORPSE_SAFE_RADIUS := 6.0
 const CORPSE_LIFETIME := 240.0  # seconds before an uncollected corpse rots away
 ## The leash on a scout (ExploreJob, docs/village-design.md): the village's
-## nearest fog worth a trip (a fog tile with at least EXPLORE.home_min_share
+## nearest fog worth a trip (a fog tile with at least EXPLORE_HOME_MIN_SHARE
 ## of the scout's view still fog) is d steps from the village; fog more than
 ## d x EXPLORER_WANDER_FACTOR + EXPLORER_WANDER_SLACK steps out is past the
 ## leash.
@@ -1079,41 +1078,42 @@ const EXPLORER_WANDER_SLACK := 8
 const EXPLORER_CLAIM_RADIUS := 7.0
 const EXPLORER_CLAIM_PENALTY := 30
 ## How a scout (explorer, the hero exploring; ExploreJob, docs/village-design.md)
-## picks where to go: every walkable tile it can walk to within "search_reach"
-## tiles (a diagonal step counts √2) scores the fog it would uncover there
-## (unexplored tiles within its sight radius) / (walk + "dist_offset"),
-## x (1 + "momentum" x cos(the angle off its heading)), x "claim_factor" near
-## another scout's target (EXPLORER_CLAIM_RADIUS), / (1 + "leash_pull" x the
-## steps it lies past the leash), x (hero) up to 1 + "site_near_bonus" near a
-## site she had to flee from (within "site_near_radius"). The best is its
-## target; it walks there and picks again on arriving, or once the target has
-## lost all but "replan_share" of the fog it was picked for (looked at every
-## "think_every" seconds). Nothing within reach, or the best more than
-## "leash_hard" steps past the leash: the village's nearest fog. The hero, fled
-## from monsters at a site (claim, loot), sets it aside and looks again after
-## "site_retry" seconds: back to it once the monsters she fled from are dead or
-## gone from it.
+## picks where to go: every walkable tile it can walk to within
+## EXPLORE_SEARCH_REACH tiles (a diagonal step counts √2) scores the fog it
+## would uncover there (unexplored tiles within its sight radius) / (walk +
+## EXPLORE_DIST_OFFSET), x (1 + EXPLORE_MOMENTUM x cos(the angle off its
+## heading)), x EXPLORE_CLAIM_FACTOR near another scout's target
+## (EXPLORER_CLAIM_RADIUS), / (1 + EXPLORE_LEASH_PULL x the steps it lies past
+## the leash), x (hero) up to 1 + EXPLORE_SITE_NEAR_BONUS near a site she had
+## to flee from (within EXPLORE_SITE_NEAR_RADIUS). The best is its target; it
+## walks there and picks again on arriving, or once the target has lost all
+## but EXPLORE_REPLAN_SHARE of the fog it was picked for (looked at every
+## EXPLORE_THINK_EVERY seconds). Nothing within reach, or the best more than
+## EXPLORE_LEASH_HARD steps past the leash: the village's nearest fog. The
+## hero, fled from monsters at a site (claim, loot), sets it aside and looks
+## again after EXPLORE_SITE_RETRY seconds: back to it once the monsters she
+## fled from are dead or gone from it.
+const EXPLORE_SEARCH_REACH := 40.0
+const EXPLORE_DIST_OFFSET := 3.0
+const EXPLORE_MOMENTUM := 0.6
+const EXPLORE_CLAIM_FACTOR := 0.3
+const EXPLORE_REPLAN_SHARE := 0.3
+const EXPLORE_THINK_EVERY := 0.5
+## The leash's nearest fog worth a trip: a fog tile with at least this share
+## of the scout's view still fog (see EXPLORER_WANDER_FACTOR).
+const EXPLORE_HOME_MIN_SHARE := 0.4
+const EXPLORE_LEASH_PULL := 0.25
+const EXPLORE_LEASH_HARD := 12
+const EXPLORE_SITE_RETRY := 15.0
+const EXPLORE_SITE_NEAR_RADIUS := 12.0
+const EXPLORE_SITE_NEAR_BONUS := 2.0
 ## A scout's way there (Pathing.scout_path) prefers fog: a step onto
-## explored land costs "explored_cost", one onto its own trail this trip
-## (every tile within "trail_radius" of where it walked) "trail_cost", a step
-## into fog 1.
-const EXPLORE := {
-	"search_reach": 40.0,
-	"dist_offset": 3.0,
-	"momentum": 0.6,
-	"claim_factor": 0.3,
-	"replan_share": 0.3,
-	"think_every": 0.5,
-	"home_min_share": 0.4,
-	"leash_pull": 0.25,
-	"leash_hard": 12,
-	"explored_cost": 1.5,
-	"trail_cost": 4.0,
-	"trail_radius": 1,
-	"site_retry": 15.0,
-	"site_near_radius": 12.0,
-	"site_near_bonus": 2.0,
-}
+## explored land costs EXPLORE_EXPLORED_COST, one onto its own trail this trip
+## (every tile within EXPLORE_TRAIL_RADIUS of where it walked)
+## EXPLORE_TRAIL_COST, a step into fog 1.
+const EXPLORE_EXPLORED_COST := 1.5
+const EXPLORE_TRAIL_COST := 4.0
+const EXPLORE_TRAIL_RADIUS := 1
 ## A scout (explorer, the hero exploring) that fled from a monster camp's guards
 ## on its way to some fog sets that fog aside, and all fog this close to it,
 ## while those guards live: the way there runs past them (ExploreJob).
@@ -1175,15 +1175,19 @@ const EXPLORER_BLOCKED_RADIUS := 4.0
 ##                    a Harvest idol: Farm.rate)
 ##   flee_radius      everyone who flees (Civilian.flee_radius, clear_radius) runs from
 ##                    enemies only this close (EVADE_RADIUS x this) and is clear at
-##                    FLEE.clear_radius x this; planning around camps keeps EVADE_RADIUS
+##                    FLEE_CLEAR_RADIUS x this; planning around camps keeps EVADE_RADIUS
 ## An advancement with a "caravans", "tax" or "camouflage" effect is the market's: offered only
 ## where a marketplace can be built (Research.offered).
 const ADVANCEMENT_TIERS := {1: 2, 2: 3}
-## Murder holes' stakes (Building.spikes_radius): "radius" (tiles) for an enemy
-## the size of "ref_size" (world px, the larger of its sprite's width and height:
-## an orc's), scaled by size within "min".."max", so a rat gets small stakes and a
-## mounted knight or a wrathwood big ones.
-const SPIKES_FX := {"radius": 0.8, "ref_size": 57.5, "min": 0.6, "max": 2.2}
+## Murder holes' stakes (Building.spikes_radius): SPIKES_FX_RADIUS (tiles) for
+## an enemy the size of SPIKES_FX_REF_SIZE (world px, the larger of its
+## sprite's width and height: an orc's), scaled by size within
+## SPIKES_FX_MIN..SPIKES_FX_MAX, so a rat gets small stakes and a mounted
+## knight or a wrathwood big ones.
+const SPIKES_FX_RADIUS := 0.8
+const SPIKES_FX_REF_SIZE := 57.5
+const SPIKES_FX_MIN := 0.6
+const SPIKES_FX_MAX := 2.2
 ## The categories, in the research dialog's tab order: only a grouping, never a
 ## rule (docs/advancements-design.md §8). Each has an emblem (advancement_category_icon)
 ## and tints its advancements' badges (tools/art/icons.py, ADV_CATEGORY_TINTS).
@@ -1531,11 +1535,14 @@ const ATTACKS := {
 }
 
 ## A poison dose (docs/enemies-design.md §4; Poison): the first tick is the
-## blow's damage, at once; every `interval` s the next, `decay` x the one
-## before, until a tick would be below `cutoff` HP. The poisoner's own
-## "poison" entry overrides any of these. A new dose replaces the running one
-## only if it deals more in total than what that one has left.
-const POISON := {"decay": 0.7, "interval": 1.0, "cutoff": 0.5}
+## blow's damage, at once; every POISON_INTERVAL s the next, POISON_DECAY x
+## the one before, until a tick would be below POISON_CUTOFF HP. The
+## poisoner's own "poison" entry ("decay", "interval", "cutoff") overrides any
+## of these. A new dose replaces the running one only if it deals more in
+## total than what that one has left.
+const POISON_DECAY := 0.7
+const POISON_INTERVAL := 1.0
+const POISON_CUTOFF := 0.5
 
 ## Summoned elementals: "hp" and "damage" multiply the summoner's summon_hp
 ## and summon_damage; "speed" is in tiles per second; "category": what their
@@ -1574,11 +1581,10 @@ static func unit_stat(kind: String, key: String, level: int) -> float:
 	return _curve(ends[0], ends[1], clampi(level, 0, MAX_UNIT_LEVEL - 1), MAX_UNIT_LEVEL, curve)
 
 
-## Food per second a unit of `kind` at `level` (0-based) eats (MILITARY_UPKEEP).
+## Food per second a unit of `kind` at `level` (0-based) eats (MILITARY_UPKEEP_BASE ...).
 static func unit_upkeep(kind: String, level: int) -> float:
-	var u: Dictionary = MILITARY_UPKEEP
-	var spec_x: float = u["spec"] if MILITARY[kind].has("branch_of") else 1.0
-	return float(u["base"]) * (1.0 + float(u["per_level"]) * level) * spec_x
+	var spec_x := MILITARY_UPKEEP_SPEC if MILITARY[kind].has("branch_of") else 1.0
+	return MILITARY_UPKEEP_BASE * (1.0 + MILITARY_UPKEEP_PER_LEVEL * level) * spec_x
 
 
 ## Gold to go from `level` to the next one (0-based), or {} at the top.
@@ -1725,7 +1731,7 @@ const HERO_XP_PER_ACTION := {
 ##   circle ...... [radius, share]: every enemy within radius takes share x her blow
 ##                 (the target too); she still picks where to stand
 ##   no_shore_reach  her blade keeps its own reach against one on deep water
-##                 (no AQUA melee_reach from the shore): such a one is no target
+##                 (no AQUA_MELEE_REACH from the shore): such a one is no target
 ##                 unless in that reach (feather boots: she walks out to it)
 ##   thorns ...... share of a melee hit's damage dealt back to the attacker (pure)
 ##   net ......... [cooldown, range, seconds]: thrown at her target on its own:
@@ -1744,8 +1750,8 @@ const HERO_XP_PER_ACTION := {
 const ITEM_SLOTS: Array[String] = ["weapon", "armour", "accessory", "movement"]
 const ITEM_SLOT_NAMES := {"weapon": "Weapon", "armour": "Armour", "accessory": "Accessory", "movement": "Movement"}
 const ITEM_DEFAULTS := {"weapon": "longsword", "armour": "leather_armour", "accessory": "soldiers_helmet", "movement": "soldiers_boots"}
-## The town hall's armoury: equipment not worn and the village's relics, at most "cap" together.
-const ARMOURY := {"cap": 12}
+## The town hall's armoury: equipment not worn and the village's relics, at most this many together.
+const ARMOURY_CAP := 12
 ## Where items come from (docs/items-design.md §5; ItemDrops). Every item that
 ## isn't a default can come from any source, all equally likely (a scenario
 ## may narrow that, Scenario.item_pool). Only where Game.items_enabled.
@@ -1988,7 +1994,7 @@ const CAMERA_KEY_ZOOM := 1.12
 ## resist (damage taken by category, see Damage.Category, by id; holy: docs/acolyte-design.md §3),
 ## unholy (true: the Inquisitor hunts it; everything a necromancer raises counts too),
 ## library (false: no library entry of its own), library_name (its name there),
-## habitat, submerges and the other water keys (see "crab" and AQUA),
+## habitat, submerges and the other water keys (see "crab" and the AQUA_ consts),
 ## revivable (false: a necromancer can't raise its corpse),
 ## wake_range, wake_time, wake_jitter, rise_hp, min_hp (its corpse rises again, see "ghoul"),
 ## pin_proof (true: a boss; the hero's net never holds it, see ITEMS),
@@ -2002,9 +2008,9 @@ const CAMERA_KEY_ZOOM := 1.12
 ## by an intact gate, then through it; docs/siege-design.md §5.1; "none":
 ## never moves, see "spider_egg"),
 ## siege (damage factor against walls, gates and wall towers; 0 or missing:
-## it can't hurt them and lurks outside until a breach, see LURK),
+## it can't hurt them and lurks outside until a breach, see the LURK_ consts),
 ## family (data/enemy_families/<id>.tres: what the player is told to expect; never a number),
-## poison (a poisoner's dose: "decay", "interval", "cutoff"; see POISON).
+## poison (a poisoner's dose: "decay", "interval", "cutoff"; see POISON_DECAY).
 ## Any enemy that gets into the village burns the nearest intact hut, on every
 ## difficulty (the villager living there, if any, dies with it). Except
 ## rats (they eat food), thieves (they steal gold), vampire bats (they turn
@@ -2129,7 +2135,7 @@ const ENEMIES := {
 	# eats max(gate_eat, gate_eat_share x the village's food) and is gone. A rat
 	# on a farm vanishes after vanish_after seconds without being attacked (no
 	# corpse, no gold); left over when the rest of the wave is gone, they all
-	# vanish within LURK.linger seconds. Killed: a little gold, no corpse.
+	# vanish within LURK_LINGER seconds. Killed: a little gold, no corpse.
 	"rat": {
 		"name": "Rat", "art": "rat", "behavior": "rat", "corpse": false, "family": "beasts",
 		"entry": "slip",
@@ -2233,13 +2239,13 @@ const ENEMIES := {
 	# those eggs and their spiderlings are undead (unholy, raised_holy x holy
 	# damage), but they don't drain away. Laying takes no time. Every bite is
 	# poison, so she can't break walls (siege 0): at intact walls she lurks
-	# (LURK), laying as she roams, until her young or anyone else make a breach.
+	# (LURK_LEASH), laying as she roams, until her young or anyone else make a breach.
 	"spider_mother": {
 		"support": true, "name": "Spider mother", "art": "spider_mother", "behavior": "spider_mother", "family": "beasts",
 		"siege": 0.0, "attack_category": "poison",
 		"desc": "A huge, slow spider with a poisoned bite. Now and then she lays a clutch of eggs; threatened while few of her young are around her, she stops and lays more, and waits for them to hatch. She can't break walls: she waits outside for a breach.",
 		"hp": 90.0, "speed": 0.6,
-		# Her bite is a dose (POISON): its first tick hurts as her old blow did,
+		# Her bite is a dose (POISON_DECAY): its first tick hurts as her old blow did,
 		# and with an interval longer than her cooldown no tick falls between
 		# two bites, so a fight with her costs what it did; the rest lingers.
 		"damage": 9.0, "attack_cooldown": 1.3, "poison": {"decay": 0.6, "interval": 1.5},
@@ -2345,14 +2351,14 @@ const ENEMIES := {
 		"gold_on_kill": 3, "gold_on_collect": 0, "food_on_collect": 0,
 		"resist": {"poison": 0.0, "melee": 0.0, "projectile": 0.0, "fire": 0.75, "holy": 2.0},
 	},
-	# --- water monsters (docs/aquatic-design.md; the shared rules are in AQUA) ---
+	# --- water monsters (docs/aquatic-design.md; the shared rules are the AQUA_ consts) ---
 	# Every kind has a "habitat": "land" (the default), "amphibian" (roads and
 	# water: deep, shallow, fords, bridges; it leaves the water only onto a
 	# road) or "water" (deep water only). "submerges": it can dive on deep
 	# tiles, and is untargetable while diving, down or surfacing.
 	# "min_deep_tiles" / "min_width": the smallest water body it lives in (deep
 	# tiles; widest point in tiles, a one-tile river is 1). "reach": how far
-	# from its water it threatens the land (wave eligibility, AQUA).
+	# from its water it threatens the land (wave eligibility, AQUA_THREAT_RADIUS).
 	# A goblin that can swim: submerged while on deep water, surfaced
 	# everywhere else (never by choice). Fights like a goblin.
 	"crab": {
@@ -2465,7 +2471,7 @@ const ENEMIES := {
 	},
 	# A snake (docs/enemies-design.md §10.14): about a big slime's strength, but
 	# only poison (its own dose: "poison"), so it can't break anything (siege 0):
-	# at a village with no breach it lurks outside the walls (LURK), out of the
+	# at a village with no breach it lurks outside the walls (LURK_LEASH), out of the
 	# towers' reach ("lurk_shy"), and goes for anyone of ours outside within
 	# hunt_radius tiles. Through a breach it kills a villager in their hut
 	# ("raid": "maul") and is gone; it never burns a hut. It slithers: frames
@@ -2765,27 +2771,29 @@ const GHOST := {
 	"roam_time": 20.0, "roam_leg": 8.0,
 }
 
-## The water monsters' shared rules (docs/aquatic-design.md):
-##   dive_time / surface_time .. seconds of diving and of coming up (untargetable)
-##   sink_time ....... a corpse on deep water sinks (fades) over this and is gone
-##   threat_radius ... the land and shallow tiles within this of a village centre
-##                     are what water monsters threaten (wave eligibility)
-##   spawn_shore ..... a water spawn picked by the game keeps this far from them
-##   melee_reach ..... melee reaches a mob on deep water from the tile next to it
-##   warn_after ...... once only water monsters are left in a wave (the rest of it
-##                     dead, nothing more to come), after this many seconds the log
-##                     (Important) and a toast say so, once per wave: the wave ends
-##                     only when they are dead, so towers by the water are needed
-##   leave_after ..... once only water-bound ones (leviathan, octopus: habitat
-##                     "water") are left in a wave, none named or on a post, and
-##                     none in a fight (hurt within 1 s, blasting, an arm out) for
-##                     this many seconds, they go back into the deep (no corpse,
-##                     no gold) and the wave can end
-const AQUA := {
-	"dive_time": 0.5, "surface_time": 0.5, "sink_time": 6.0,
-	"threat_radius": 12.0, "spawn_shore": 8.0, "melee_reach": 1.5,
-	"warn_after": 15.0, "leave_after": 3.0,
-}
+## The water monsters' shared rules (docs/aquatic-design.md).
+## Seconds of diving and of coming up (untargetable).
+const AQUA_DIVE_TIME := 0.5
+const AQUA_SURFACE_TIME := 0.5
+## A corpse on deep water sinks (fades) over this many seconds and is gone.
+const AQUA_SINK_TIME := 6.0
+## The land and shallow tiles within this of a village centre are what water
+## monsters threaten (wave eligibility).
+const AQUA_THREAT_RADIUS := 12.0
+## A water spawn picked by the game keeps this far from the threatened tiles.
+const AQUA_SPAWN_SHORE := 8.0
+## Melee reaches a mob on deep water from the tile next to it.
+const AQUA_MELEE_REACH := 1.5
+## Once only water monsters are left in a wave (the rest of it dead, nothing
+## more to come), after this many seconds the log (Important) and a toast say
+## so, once per wave: the wave ends only when they are dead, so towers by the
+## water are needed.
+const AQUA_WARN_AFTER := 15.0
+## Once only water-bound ones (leviathan, octopus: habitat "water") are left
+## in a wave, none named or on a post, and none in a fight (hurt within 1 s,
+## blasting, an arm out) for this many seconds, they go back into the deep (no
+## corpse, no gold) and the wave can end.
+const AQUA_LEAVE_AFTER := 3.0
 ## The log's line for the first of each water kind in a game (Info; the octopus: Important).
 const AQUA_FIRST := {
 	"crab": "Crabs crawl up out of the water!",

@@ -31,7 +31,7 @@ var hp := Config.CIVILIAN_HP
 var rest_timer := 0.0
 var evading := false
 var _threat_timer := 0.0
-## Fleeing away from enemies (not home: Config.FLEE "away_roles").
+## Fleeing away from enemies (not home: Config.FLEE_AWAY_ROLES).
 var _fleeing_away := false
 ## Seconds until a fleeing villager looks whether the enemies are gone.
 var _flee_check := 0.0
@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 	if evading:
 		_flee_check -= delta
 		if _flee_check <= 0.0:
-			_flee_check = Config.FLEE["check_every"]
+			_flee_check = Config.FLEE_CHECK_EVERY
 			if not _enemy_within(clear_radius()):
 				_back_to_work()
 				return
@@ -122,9 +122,9 @@ func flee_radius() -> float:
 	return Config.EVADE_RADIUS * _fear()
 
 
-## How far the nearest enemy must be before she goes back to work (FLEE.clear_radius, less with Fearless).
+## How far the nearest enemy must be before she goes back to work (FLEE_CLEAR_RADIUS, less with Fearless).
 func clear_radius() -> float:
-	return float(Config.FLEE["clear_radius"]) * _fear()
+	return Config.FLEE_CLEAR_RADIUS * _fear()
 
 
 func _fear() -> float:
@@ -142,7 +142,7 @@ func _enemy_within(r: float) -> bool:
 func _evade() -> void:
 	_reveal_camps()
 	evading = true
-	_flee_check = Config.FLEE["check_every"]
+	_flee_check = Config.FLEE_CHECK_EVERY
 	_on_evade()
 	sprite.rotation = 0.0
 	float_text("Enemies!", Color("ff7a6a"))
@@ -166,12 +166,12 @@ func _flee_away_or_home() -> void:
 	head_home()
 
 
-## Config.FLEE "away_roles" run away from enemies instead of home.
+## Config.FLEE_AWAY_ROLES run away from enemies instead of home.
 func flees_away() -> bool:
-	return role in Config.FLEE["away_roles"]
+	return role in Config.FLEE_AWAY_ROLES
 
 
-## A tile about FLEE.away_distance away, on explored land the village can
+## A tile about FLEE_AWAY_DISTANCE away, on explored land the village can
 ## reach, in a direction that doesn't lead towards the enemies near it, as
 ## far from the nearest of them as can be (at least clear_radius()); or
 ## (-1, -1).
@@ -180,7 +180,7 @@ func _away_tile() -> Vector2i:
 	var sum := Vector2.ZERO
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var g := node as Enemy
-		if not g.dead and g.scary() and g.grid_pos.distance_to(grid_pos) < 3.0 * float(Config.FLEE["away_distance"]):
+		if not g.dead and g.scary() and g.grid_pos.distance_to(grid_pos) < 3.0 * Config.FLEE_AWAY_DISTANCE:
 			foes.append(g.grid_pos)
 			if g.grid_pos.distance_to(grid_pos) < Config.EVADE_RADIUS + 1.0:
 				sum += (g.grid_pos - grid_pos).normalized()
@@ -192,7 +192,7 @@ func _away_tile() -> Vector2i:
 		var dir := Vector2.from_angle(TAU * i / 16.0)
 		if dir.dot(towards) > 0.1:
 			continue  # (towards them)
-		var t := Vector2i((grid_pos + dir * float(Config.FLEE["away_distance"])).round())
+		var t := Vector2i((grid_pos + dir * Config.FLEE_AWAY_DISTANCE).round())
 		if not pathing.is_walkable(t) or not game.fog.is_explored_by(village.id, t) or not pathing.can_reach(village.center, t):
 			continue
 		var d := INF
@@ -236,7 +236,7 @@ func _reveal_camps() -> void:
 func resume_work() -> void:
 	evading = true
 	_fleeing_away = false
-	_flee_check = Config.FLEE["check_every"]
+	_flee_check = Config.FLEE_CHECK_EVERY
 	_on_evade()
 	head_home()
 

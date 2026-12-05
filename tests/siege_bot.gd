@@ -303,7 +303,7 @@ func _test_teardown_refund() -> void:
 	farm.hp = farm.max_hp()
 
 
-## The queue's buckets (Config.BUILD_QUEUE): gate and wall repairs, hut
+## The queue's buckets (BuildQueueData): gate and wall repairs, hut
 ## rebuilds, wall tower repairs, gate and wall upgrades, wall tower upgrades,
 ## military repairs, new military buildings, military upgrades, the rest;
 ## each job ordered in the reverse order, so the queue's own order is no help.
@@ -368,7 +368,7 @@ func _test_huts_first() -> void:
 	await finish_work()
 
 
-## Config.BUILD_QUEUE: within a bucket the nearest job, unless an older one
+## Config.BUILD_QUEUE_*: within a bucket the nearest job, unless an older one
 ## has waited long enough; started jobs first; a job fled from too often
 ## drops a bucket until it has been calm a while; none with an enemy in sight
 ## near it.
@@ -382,7 +382,6 @@ func _test_queue_rules() -> void:
 	cands.sort_custom(func(a: Building, b: Building) -> bool: return Vector2(a.tile).distance_to(from) < Vector2(b.tile).distance_to(from))
 	var near: Building = cands.front()
 	var far: Building = cands.back()
-	var q: Dictionary = Config.BUILD_QUEUE
 	far.take_damage(10.0)
 	c.order_repair(far)  # (older)
 	near.take_damage(10.0)
@@ -391,7 +390,7 @@ func _test_queue_rules() -> void:
 	check(c.bucket(near) == c.bucket(far) and first == near, "the same bucket: the nearest job first")
 	c.release(first, hero, false)
 	var gap := Vector2(far.tile).distance_to(from) - Vector2(near.tile).distance_to(from)
-	far.queued_at -= (gap / float(q["age_tiles_per_min"]) + 0.5) * 60.0
+	far.queued_at -= (gap / Config.BUILD_QUEUE_AGE_TILES_PER_MIN + 0.5) * 60.0
 	first = c.claim(hero)
 	check(first == far, "but one that has waited long enough goes first (%.0f tiles further)" % gap)
 	c.release(first, hero, false)
@@ -413,16 +412,16 @@ func _test_queue_rules() -> void:
 	first = c.claim(hero)
 	check(first == g, "a gate repair before a hut rebuild")
 	var b0 := c.bucket(g)
-	for i in int(q["demote_after"]):
+	for i in Config.BUILD_QUEUE_DEMOTE_AFTER:
 		c.release(g, hero, false, true)
-		if i + 1 < int(q["demote_after"]):
+		if i + 1 < Config.BUILD_QUEUE_DEMOTE_AFTER:
 			c.claim(hero)
 	first = c.claim(hero)
-	check(c.bucket(g) == b0 + 1 and c.bucket(g) == c.bucket(hut) and first == hut, "fled from %d times, the gate drops a bucket: the hut rebuild under way goes first" % int(q["demote_after"]))
+	check(c.bucket(g) == b0 + 1 and c.bucket(g) == c.bucket(hut) and first == hut, "fled from %d times, the gate drops a bucket: the hut rebuild under way goes first" % Config.BUILD_QUEUE_DEMOTE_AFTER)
 	c.release(first, hero, false)
-	c._process(float(q["demote_calm"]) + 0.1)
+	c._process(Config.BUILD_QUEUE_DEMOTE_CALM + 0.1)
 	first = c.claim(hero)
-	check(g.interrupts == 0 and first == g, "and is back after %d s without enemies near it" % int(q["demote_calm"]))
+	check(g.interrupts == 0 and first == g, "and is back after %d s without enemies near it" % int(Config.BUILD_QUEUE_DEMOTE_CALM))
 	c.release(first, hero, false)
 	# An enemy in sight near a job outside the walls: skipped meanwhile. The
 	# gate is worked from inside, safe while no enemy has broken in.
@@ -626,7 +625,7 @@ func _test_no_siege() -> void:
 	var lurks := await wait_until(func() -> bool: return ne.lurking, 90.0)
 	var spots := {}
 	var outside := true
-	var leash := float(Config.SIEGE["approach"]) + float(Config.LURK["leash"]) + 1.0
+	var leash := Config.SIEGE_APPROACH + Config.LURK_LEASH + 1.0
 	var t := 0.0
 	while t < 40.0:
 		await get_tree().process_frame
@@ -668,7 +667,7 @@ func _test_lurkers_leave() -> void:
 	game.waves.countdown = 0.0
 	game.waves.hold = false
 	var ne := spawn("necromancer", Vector2(road_out(6)))
-	var left := await wait_until(func() -> bool: return ne.leaving, float(Config.LURK["min_time"]) + float(Config.LURK["linger"]) + 60.0)
+	var left := await wait_until(func() -> bool: return ne.leaving, Config.LURK_MIN_TIME + Config.LURK_LINGER + 60.0)
 	check(left and intact() == huts, "a lone lurker gives up and leaves; no hut lost")
 	var gone := await wait_until(when_gone(ne, func(x: Object) -> bool: return x.dead), 120.0)
 	check(gone and not game.waves.in_progress(), "it vanishes at the map edge and the wave ends")

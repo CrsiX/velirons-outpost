@@ -208,7 +208,7 @@ conditions are `Config` values (`ADVANCEMENTS`), agreed when built.
   on its own, and the big ones lose the most; the chance stays small so it is a bonus, not a
   defence plan. What the player sees is stakes of wood shooting out of the ground under the
   attacker (the same for every material), as big as the attacker so they fit a rat and a
-  rider alike (`Config.SPIKES_FX`); no log line. A kill pays its gold and counts under
+  rider alike (`Config.SPIKES_FX_*`); no log line. A kill pays its gold and counts under
   the statistics' *by fortifications*, a source meant to hold any later kills by the walls
   themselves.
 - **Clean woodcutting *or* Crop rotation** (both need Quick feet): the village's economy leans

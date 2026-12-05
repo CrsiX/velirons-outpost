@@ -105,7 +105,7 @@ map areas and for colour-blind players.
    snapshots, the first one complete. Everyone is on the start screen
    meanwhile (docs/ui-design.md §2a): black from the host's start, with the
    host's generator bar. The host waits paused for every client, at most
-   `Config.LOADING` "wait_clients", then sends one "go" and all fade in
+   `Config.LOADING_WAIT_CLIENTS`, then sends one "go" and all fade in
    together; a client still building gets "go" once it is ready. The peer
    timeout is generous so nobody drops while a level is being built.
 4. A map that fails every try sends everyone back to the lobby, told why,

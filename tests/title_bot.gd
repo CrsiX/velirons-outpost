@@ -110,7 +110,7 @@ func _start_screen() -> void:
 	check(not seen.is_empty() and seen[-1] == 1.0, "and is full before the fade")
 	check(Loading.covering() and g.world.map != null, "fading in over the made map")
 	check(Loading.value() < 0.0, "with the bar gone (plain black, then the fade)")
-	await wait(float(Config.LOADING["black"]) + float(Config.LOADING["fade"]) + 0.5)
+	await wait(Config.LOADING_BLACK + Config.LOADING_FADE + 0.5)
 	check(not Loading.covering(), "then the black is gone")
 	g.queue_free()
 	await frames(2)

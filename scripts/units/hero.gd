@@ -307,7 +307,7 @@ func _set_home(v: bool) -> void:
 	visible = not dead and not in_hall
 
 
-## Runs away (not home) from enemies only while exploring (Config.FLEE).
+## Runs away (not home) from enemies only while exploring (Config.FLEE_AWAY_ROLES).
 func flees_away() -> bool:
 	return mode == Mode.EXPLORE and super.flees_away()
 

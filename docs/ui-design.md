@@ -114,7 +114,7 @@ live in `scripts/core/config.gd`. This document does not copy either: it says wh
 
 Free play's *Play*, a loaded save and a co-op start go **black at once**, before the level scene
 even loads. Once the game's first frame is drawn the bar goes, the screen stays **plain black** for
-`Config.LOADING` "black", and the game **fades in** over "fade". The game never fades in over the
+`Config.LOADING_BLACK`, and the game **fades in** over `LOADING_FADE`. The game never fades in over the
 bar: a half-faded bar on top of the map looks broken.
 Why: a level takes a moment to make, and a black screen that fades into the map reads as a
 deliberate start instead of a frozen menu. Scenarios, the tutorial and the map editor's Play have
@@ -129,10 +129,10 @@ under it.
   forward. It stays full while the level is built.
 - **Giving up:** after `MAP_TRIES` failed tries the start stops and goes back to the title (free
   play) with a toast naming the seed, or for co-op everyone goes back to the lobby with that line
-  and presses Ready again. The title shows the toast for `LOADING` "notice_time".
+  and presses Ready again. The title shows the toast for `LOADING_NOTICE_TIME`.
 - **Co-op:** the host's start makes every client black too, and sends them its bar. Built, the host
-  waits **paused** until every connected client has built the level too, at most `LOADING`
-  "wait_clients" real seconds, with *Waiting for clients...* under the bar on every screen that
+  waits **paused** until every connected client has built the level too, at most
+  `LOADING_WAIT_CLIENTS` real seconds, with *Waiting for clients...* under the bar on every screen that
   waits. Then one "go" makes everyone fade in together. A client that is later still gets "go"
   as soon as it is ready.
 

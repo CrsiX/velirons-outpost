@@ -76,7 +76,7 @@ func _go_on(i: int) -> void:
 		_go_on(i + 1)
 
 
-## The enemies gone while they run home (Civilian.FLEE): with no rounds there
+## The enemies gone while they run home (Civilian._evade, Config.FLEE_*): with no rounds there
 ## is nothing to do out here, so they run on home (scenario 9's priest, freed
 ## from the octopus).
 func _back_to_work() -> void:

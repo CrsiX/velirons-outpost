@@ -334,15 +334,14 @@ func _spikes(source: Node) -> void:
 	foe.take_damage(foe.max_hp * float(s["share"]), self, Damage.Category.PURE)
 
 
-## How wide Murder holes' stakes come up under `foe` (Config.SPIKES_FX): by its
+## How wide Murder holes' stakes come up under `foe` (Config.SPIKES_FX_*): by its
 ## size on screen, so they fit a rat as well as a rider.
 static func spikes_radius(foe: Enemy) -> float:
-	var fx: Dictionary = Config.SPIKES_FX
 	var f := 1.0
 	if foe.sprite != null and foe.sprite.texture != null:
 		var size := foe.sprite.get_rect().size * foe.sprite.scale.abs()
-		f = clampf(maxf(size.x, size.y) / float(fx["ref_size"]), float(fx["min"]), float(fx["max"]))
-	return float(fx["radius"]) * f
+		f = clampf(maxf(size.x, size.y) / Config.SPIKES_FX_REF_SIZE, Config.SPIKES_FX_MIN, Config.SPIKES_FX_MAX)
+	return Config.SPIKES_FX_RADIUS * f
 
 
 ## Devastated or standing again: its look, its solidity, and the siege field.

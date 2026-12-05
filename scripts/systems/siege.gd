@@ -1,14 +1,14 @@
 class_name Siege
 extends Node
 ## Enemies at the village (docs/siege-design.md §5). Per village a small
-## Dijkstra field over its pieces and the band of Config.SIEGE["approach"]
+## Dijkstra field over its pieces and the band of Config.SIEGE_APPROACH
 ## tiles around them, towards its centre (the path crossing; on a village
 ## without a free centre, its intact huts). Inside the walls a raider picks
 ## its target itself (Enemy, `raid_target`: a hut or the town hall and other
 ## buildings by a coin flip; never the guild warehouse: only thieves go for
 ## that, ThiefBehavior). Costs are in tenths of a step:
-## ground STEP, slow ground SIEGE.slow_cost, an intact gate / wall / wall
-## tower STEP plus STEP per SIEGE.hp_per_step of its HP. So enemies take the
+## ground STEP, slow ground SIEGE_SLOW_COST, an intact gate / wall / wall
+## tower STEP plus STEP per SIEGE_HP_PER_STEP of its HP. So enemies take the
 ## cheapest way in: the weakest barrier, or round to a broken one. Moving is
 ## 4-connected, so a broken corner tower leads nowhere while both walls next
 ## to it stand. Flyers have a field of their own in which nothing blocks, and
@@ -35,8 +35,8 @@ var _scan := 0.0
 ## Village ids whose pieces were hit in the current wave (one toast each).
 var _warned: Dictionary = {}
 ## A raider's chance to go for a hut rather than another target (Enemy's coin
-## flip; Config.SIEGE "raid_hut_weight", which tests may set aside).
-var raid_hut_weight := float(Config.SIEGE["raid_hut_weight"])
+## flip; Config.SIEGE_RAID_HUT_WEIGHT, which tests may set aside).
+var raid_hut_weight := Config.SIEGE_RAID_HUT_WEIGHT
 
 
 func setup(p_game: Game) -> void:
@@ -92,7 +92,7 @@ func tiles_changed(tiles: Array[Vector2i]) -> void:
 
 ## The band around village `v` in which its enemies leave their road.
 func in_zone(v: Village, t: Vector2i) -> bool:
-	return v != null and v.rect.grow(int(Config.SIEGE["approach"])).has_point(t)
+	return v != null and v.rect.grow(Config.SIEGE_APPROACH).has_point(t)
 
 
 ## Cost from `t` to the village centre (BLOCKED: no way, or outside the field).
@@ -232,14 +232,14 @@ func _field(v: Village) -> Dictionary:
 		_fields[v.id] = f
 	if f["version"] != game.world.pathing.version:
 		f["stale"] = true
-	if f["stale"] and (f["urgent"] or game.clock - float(f["at"]) >= float(Config.SIEGE["rebuild_interval"]) or not f.has("value")):
+	if f["stale"] and (f["urgent"] or game.clock - float(f["at"]) >= Config.SIEGE_REBUILD_INTERVAL or not f.has("value")):
 		_build(v, f)
 	return f
 
 
 func _build(v: Village, f: Dictionary) -> void:
 	var map := game.map
-	var area := v.rect.grow(int(Config.SIEGE["approach"]) + 1).intersection(Rect2i(0, 0, map.size, map.size))
+	var area := v.rect.grow(Config.SIEGE_APPROACH + 1).intersection(Rect2i(0, 0, map.size, map.size))
 	f["area"] = area
 	f["stale"] = false
 	f["urgent"] = false
@@ -285,13 +285,13 @@ func _ground_cost(v: Village, t: Vector2i) -> int:
 	if b is Building and b.village == v and BARRIERS.has(b.kind):
 		if b.devastated or not b.complete:
 			return STEP
-		return STEP + ceili(b.hp / float(Config.SIEGE["hp_per_step"]) * STEP)
+		return STEP + ceili(b.hp / Config.SIEGE_HP_PER_STEP * STEP)
 	if b is Hut and b.village == v:
 		return STEP
 	if not game.world.pathing.is_walkable(t):
 		return BLOCKED
 	if game.map.walk_factor(t) < 1.0:
-		return int(Config.SIEGE["slow_cost"])
+		return Config.SIEGE_SLOW_COST
 	return STEP
 
 

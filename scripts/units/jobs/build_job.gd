@@ -82,7 +82,7 @@ func _site_valid() -> bool:
 func _next_or_home() -> void:
 	site = null
 	w.sprite.rotation = 0.0
-	if _take_next(Config.BUILD_QUEUE["chain_radius"]):
+	if _take_next(Config.BUILD_QUEUE_CHAIN_RADIUS):
 		state = State.TO_SITE
 	else:
 		_go_home()

@@ -138,7 +138,7 @@ var sieging := false
 var breach: Building = null
 var _siege_cd := 0.0
 var _siege_scan := 0.0
-## A lurker (lurker()) roaming outside walls it can't break (Config.LURK,
+## A lurker (lurker()) roaming outside walls it can't break (Config.LURK_LEASH,
 ## docs/enemies-design.md §9), and the seconds it has lurked in all.
 var lurking := false
 ## The last barrier it broke while breaking in (its label; for the log).
@@ -518,7 +518,7 @@ func _set_dive(d: Dive) -> void:
 	queue_redraw()
 
 
-## Diving and surfacing take their time (AQUA); a crab dives and surfaces by
+## Diving and surfacing take their time (Config.AQUA_DIVE_TIME); a crab dives and surfaces by
 ## itself on deep water and off it; every kind dives to pass under a bridge.
 func _tick_dive(delta: float) -> void:
 	if can_submerge() and must_be_under() and (dive == Dive.UP or dive == Dive.SURFACING):
@@ -533,7 +533,7 @@ func _tick_dive(delta: float) -> void:
 		_set_dive(Dive.UP)  # (raised: never under again)
 	if dive == Dive.DIVING or dive == Dive.SURFACING:
 		_dive_t += delta
-		var need := float(Config.AQUA["dive_time" if dive == Dive.DIVING else "surface_time"])
+		var need := Config.AQUA_DIVE_TIME if dive == Dive.DIVING else Config.AQUA_SURFACE_TIME
 		if _dive_t >= need:
 			_set_dive(Dive.DOWN if dive == Dive.DIVING else Dive.UP)
 		else:
@@ -547,9 +547,9 @@ func _show_dive() -> void:
 		Dive.DOWN:
 			k = 0.0
 		Dive.DIVING:
-			k = 1.0 - clampf(_dive_t / float(Config.AQUA["dive_time"]), 0.0, 1.0)
+			k = 1.0 - clampf(_dive_t / Config.AQUA_DIVE_TIME, 0.0, 1.0)
 		Dive.SURFACING:
-			k = clampf(_dive_t / float(Config.AQUA["surface_time"]), 0.0, 1.0)
+			k = clampf(_dive_t / Config.AQUA_SURFACE_TIME, 0.0, 1.0)
 	sprite.visible = k > 0.01
 	sprite.modulate.a = k
 	sprite.offset.y = (1.0 - k) * 24.0
@@ -601,9 +601,9 @@ func melee_ok(from: Vector2, flame := false) -> bool:
 
 
 ## A melee attacker's reach towards it: on deep water it is struck from the
-## tile next to it (AQUA melee_reach), so at least that.
+## tile next to it (Config.AQUA_MELEE_REACH), so at least that.
 func melee_reach(base: float) -> float:
-	return maxf(base, float(Config.AQUA["melee_reach"])) if on_deep() else base
+	return maxf(base, Config.AQUA_MELEE_REACH) if on_deep() else base
 
 
 ## Its sprite: unit_<art>, or unit_<art>_<colour> for a slime.
@@ -1265,7 +1265,7 @@ func _may_siege() -> bool:
 		and not (errand != null and errand.has_method("holds") and errand.holds(self))
 
 
-## A "slip" enemy at the end of its road on an intact gate: held for SIEGE.slip_time.
+## A "slip" enemy at the end of its road on an intact gate: held for Config.SIEGE_SLIP_TIME.
 func _held_at_gate(delta: float) -> bool:
 	if entry() != "slip":
 		return false
@@ -1275,7 +1275,7 @@ func _held_at_gate(delta: float) -> bool:
 	if _slip == 0.0 and b.village:
 		b.village.events.debug("%s is held up at %s" % [label(), b.label()])
 	_slip += delta
-	return _slip < float(Config.SIEGE["slip_time"])
+	return _slip < Config.SIEGE_SLIP_TIME
 
 
 ## The road ended (it never got near enough to switch, e.g. raised at the
@@ -1436,11 +1436,11 @@ func _at_barrier(v: Village) -> void:
 	_set_moving(false)
 	face(Vector2(breach.tile))
 	if _siege_scan <= 0.0:
-		_siege_scan = float(Config.SIEGE["rescan"])
+		_siege_scan = Config.SIEGE_RESCAN
 		var here := current_tile()
 		var now := game.siege.way_cost(v, breach.tile, false)
 		var best := game.siege.best_way(v, here, false)
-		if best < Siege.BLOCKED and best + float(Config.SIEGE["switch_margin"]) * Siege.STEP < now:
+		if best < Siege.BLOCKED and best + Config.SIEGE_SWITCH_MARGIN * Siege.STEP < now:
 			breach = null
 			return
 	if _siege_cd > 0.0:
@@ -1538,7 +1538,7 @@ func _raid_target_ok(v: Village, b: Building) -> bool:
 	return b.complete and not b.devastated
 
 
-## The coin flip (Config.SIEGE "raid_hut_weight"): the nearest intact hut or
+## The coin flip (Config.SIEGE_RAID_HUT_WEIGHT): the nearest intact hut or
 ## the nearest other target (the town hall, a building inside the walls;
 ## only for those that can hurt buildings). With only one kind left, that one.
 func _pick_raid_target(v: Village) -> Building:
@@ -1577,7 +1577,7 @@ func on_devastated_target(b: Building) -> void:
 
 # --- lurking (docs/enemies-design.md §9) ---------------------------------------------------
 
-## Can't break anything and goes on foot: a lurker (Config.LURK).
+## Can't break anything and goes on foot: a lurker (Config.LURK_LEASH).
 func lurker() -> bool:
 	return lurker_kind(spec()) and not flies()
 
@@ -1632,8 +1632,7 @@ func _lurk_tick(v: Village, delta: float) -> bool:
 	_lurk_rest -= delta
 	if _lurk_rest > 0.0:
 		return true
-	var rest: Array = Config.LURK["rest"]
-	_lurk_rest = randf_range(float(rest[0]), float(rest[1]))
+	_lurk_rest = randf_range(Config.LURK_REST.x, Config.LURK_REST.y)
 	var goal := behavior.lurk_goal(self)
 	var p := PackedVector2Array()
 	if goal != Vector2.INF and in_lurk_range(v, Vector2i(goal.round())):
@@ -1655,18 +1654,17 @@ func _lurk_tick(v: Village, delta: float) -> bool:
 func in_lurk_range(v: Village, t: Vector2i) -> bool:
 	if v.rect.has_point(t) or not game.world.pathing.is_walkable(t):
 		return false
-	return Hero.rect_distance(v.rect, Vector2(t)) <= float(Config.SIEGE["approach"]) + float(Config.LURK["leash"])
+	return Hero.rect_distance(v.rect, Vector2(t)) <= Config.SIEGE_APPROACH + Config.LURK_LEASH
 
 
 ## Somewhere to roam to: a stretch away, outside `v`'s walls within the
 ## leash; shy kinds ("lurk_shy") out of the reach of manned towers.
 func _roam_tile(v: Village) -> Vector2i:
 	var here := current_tile()
-	var stretch: Array = Config.LURK["stretch"]
 	var shy := bool(spec().get("lurk_shy", false))
 	var fallback := here
 	for i in 16:
-		var d := Vector2.from_angle(randf() * TAU) * randf_range(float(stretch[0]), float(stretch[1]))
+		var d := Vector2.from_angle(randf() * TAU) * randf_range(Config.LURK_STRETCH.x, Config.LURK_STRETCH.y)
 		var t := Vector2i((grid_pos + d).round())
 		if not in_lurk_range(v, t):
 			continue
@@ -1678,9 +1676,9 @@ func _roam_tile(v: Village) -> Vector2i:
 	return fallback
 
 
-## Is `at` within reach (plus LURK tower_margin) of a manned tower of any village?
+## Is `at` within reach (plus Config.LURK_TOWER_MARGIN) of a manned tower of any village?
 func tower_reach(at: Vector2) -> bool:
-	var margin := float(Config.LURK["tower_margin"])
+	var margin := Config.LURK_TOWER_MARGIN
 	for b in game.world.towers():
 		var t := b as Tower
 		if t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED and t.garrison.fights() \
@@ -1719,7 +1717,7 @@ func _siege_push(tiles: float) -> void:
 		var best_k := -INF
 		for n in MapData.neighbors4(t):
 			var val := game.siege.value(v, n, air)
-			if val >= Siege.BLOCKED or val <= here or game.siege.enter_cost(v, n, air) > int(Config.SIEGE["slow_cost"]) or (not air and game.siege.barrier_at(v, n) != null):
+			if val >= Siege.BLOCKED or val <= here or game.siege.enter_cost(v, n, air) > Config.SIEGE_SLOW_COST or (not air and game.siege.barrier_at(v, n) != null):
 				continue
 			# Farther from the huts; between equals, farther from the walls.
 			var k := val * 100.0 + Hero.rect_distance(v.rect, Vector2(n))

@@ -187,7 +187,7 @@ func _after_start_screen() -> void:
 	l.name = "StartNotice"
 	add_child(l)
 	var tw := l.create_tween()
-	tw.tween_interval(float(Config.LOADING["notice_time"]))
+	tw.tween_interval(Config.LOADING_NOTICE_TIME)
 	tw.tween_property(l, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(l.queue_free)
 

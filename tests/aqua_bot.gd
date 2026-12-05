@@ -406,8 +406,8 @@ func _test_corpses() -> void:
 	await frames(2)
 	var c: Corpse = game.corpses.corpses.back() if not game.corpses.corpses.is_empty() else null
 	check(c != null and c.kind == "crab" and c.sinking and not game.corpses.available().has(c), "a crab killed on deep water leaves a corpse that sinks (no gatherer goes for it)")
-	var gone := await wait_until(when_gone(c, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), float(Config.AQUA["sink_time"]) + 3.0)
-	check(gone, "after %s s it is gone" % str(Config.AQUA["sink_time"]))
+	var gone := await wait_until(when_gone(c, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), Config.AQUA_SINK_TIME + 3.0)
+	check(gone, "after %s s it is gone" % str(Config.AQUA_SINK_TIME))
 	var crab2 := spawn("crab", lake_mid)
 	crab2.set_grid_pos(Vector2(shore))
 	crab2.speed = 0.0
@@ -596,7 +596,7 @@ func _test_waves() -> void:
 	var from_lake := game.world.pathing.body_of(lev_at) == game.world.pathing.body_of(lake_mid)
 	check((w.aqua(v)["leviathan"] as Array).has(lev_at) and (lev_at == lake_mid or not from_lake) and out[2]["spawn"] == game.map.edge_spawns[0], "a leviathan comes from the water (the lake's water spawn, or deep in the river: %s), a goblin from the edge" % lev_at)
 	# A wave with a leviathan ends only once it is dead, or once it has been
-	# left alone for AQUA leave_after s: then it goes back into the deep.
+	# left alone for AQUA_LEAVE_AFTER s: then it goes back into the deep.
 	w.scripted.append({"kinds": {"leviathan": 1}, "spawn": lake_mid})
 	w.start_now()
 	await wait_until(func() -> bool: return not w._queue.is_empty() or w._alive > 0, 3.0)
@@ -605,7 +605,7 @@ func _test_waves() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.kind == "leviathan":
 			lev = e
-	var leave := float(Config.AQUA["leave_after"])
+	var leave := Config.AQUA_LEAVE_AFTER
 	check(leave == 3.0 and lev != null and lev.behavior is AquaBehavior, "a leviathan is out (water-bound monsters left alone leave after %s s)" % leave)
 	# Kept in a fight (hurt now and then), it stays.
 	var poke := func() -> bool:
@@ -618,8 +618,8 @@ func _test_waves() -> void:
 	check(not logs.any(func(l: String) -> bool: return l.begins_with("Water monsters are still out there")), "no warning straight away")
 	var warned := await wait_until(func() -> bool:
 		poke.call()
-		return logs.any(func(l: String) -> bool: return l.begins_with("Water monsters are still out there (leviathan)")), float(Config.AQUA["warn_after"]) + 5.0)
-	check(warned, "with only water monsters left, still fighting, after %d s the log says so (and a toast)" % int(Config.AQUA["warn_after"]))
+		return logs.any(func(l: String) -> bool: return l.begins_with("Water monsters are still out there (leviathan)")), Config.AQUA_WARN_AFTER + 5.0)
+	check(warned, "with only water monsters left, still fighting, after %d s the log says so (and a toast)" % int(Config.AQUA_WARN_AFTER))
 	await wait_until(poke, 2.0)
 	check(logs.filter(func(l: String) -> bool: return l.begins_with("Water monsters are still out there")).size() == 1, "once per wave")
 	# Left alone, it goes after leave_after s; no corpse, the wave is over.

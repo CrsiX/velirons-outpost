@@ -39,31 +39,30 @@ static func _fair_land(c: GenContext, v: Dictionary) -> void:
 		open.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a).distance_squared_to(Vector2(centre)) < Vector2(b).distance_squared_to(Vector2(centre)))
 		for t in open.slice(0, need_meadow - meadow):
 			_to_meadow(m, t)
-	# Enough trees: woods grow in patches (Config.ZONE_FAIR_WOODS).
+	# Enough trees: woods grow in patches (Config.ZONE_FAIR_WOODS_*).
 	var need_trees := int(ceil(Config.ZONE_FAIR_MIN["trees"] * land.size()))
 	var trees := land.filter(func(t: Vector2i) -> bool: return m.is_forest(t)).size()
 	if trees < need_trees:
 		var ring := Config.VILLAGE_NEAR_RING + 1
 		var open := land.filter(func(t: Vector2i) -> bool: return not m.is_forest(t) and not m.is_road(t) and maxi(absi(t.x - centre.x), absi(t.y - centre.y)) > ring and not _next_to_road(m, t))
-		_grow_woods(c, centre, open, need_trees - trees, float(Config.ZONE_FAIR_WOODS["far"]))
+		_grow_woods(c, centre, open, need_trees - trees, Config.ZONE_FAIR_WOODS_FAR)
 
 
 ## Plants `count` trees on tiles of `open`, the best scoring first (forest
 ## around it, a noise patch, `far` x distance from `centre`, so negative:
 ## nearest first; meadow last). Each tile
-## becomes woods of ZONE_FAIR_WOODS["zone"], so ground and trees match.
+## becomes woods of ZONE_FAIR_WOODS_ZONE, so ground and trees match.
 static func _grow_woods(c: GenContext, centre: Vector2i, open: Array, count: int, far: float) -> void:
 	var m := c.m
-	var w: Dictionary = Config.ZONE_FAIR_WOODS
 	var noise := FastNoiseLite.new()
 	noise.seed = c.seed_value * 31 + centre.x * 101 + centre.y
-	noise.frequency = float(w["noise"])
+	noise.frequency = Config.ZONE_FAIR_WOODS_NOISE
 	var base := {}
 	for t: Vector2i in open:
-		base[t] = float(w["clump"]) * (noise.get_noise_2d(t.x, t.y) * 0.5 + 0.5) \
+		base[t] = Config.ZONE_FAIR_WOODS_CLUMP * (noise.get_noise_2d(t.x, t.y) * 0.5 + 0.5) \
 			+ far * Vector2(t).distance_to(Vector2(centre)) / Config.ZONE_FAIR_RADIUS \
-			- (float(w["meadow"]) if m.zone(t) == "meadow" else 0.0)
-	var zone: String = w["zone"]
+			- (Config.ZONE_FAIR_WOODS_MEADOW if m.zone(t) == "meadow" else 0.0)
+	var zone := Config.ZONE_FAIR_WOODS_ZONE
 	for i in mini(count, open.size()):
 		var best := -1
 		var best_s := -INF
@@ -73,7 +72,7 @@ static func _grow_woods(c: GenContext, centre: Vector2i, open: Array, count: int
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):
 					if (dx != 0 or dy != 0) and m.is_forest(t + Vector2i(dx, dy)):
-						s += float(w["grow"])
+						s += Config.ZONE_FAIR_WOODS_GROW
 			if s > best_s:
 				best_s = s
 				best = k
@@ -101,7 +100,7 @@ static func _to_meadow(m: MapData, t: Vector2i) -> void:
 
 
 ## A worker camp wants 8+ trees within 5 tiles of a spot near the village (the camp itself needs 6): if
-## no such spot exists, a small round grove of woods is planted (ZONE_FAIR_WOODS["grove"] trees).
+## no such spot exists, a small round grove of woods is planted (ZONE_FAIR_WOODS_GROVE trees).
 static func _camp_trees(c: GenContext, v: Dictionary) -> void:
 	var m := c.m
 	var centre: Vector2i = v["center"]
@@ -125,4 +124,4 @@ static func _camp_trees(c: GenContext, v: Dictionary) -> void:
 			var t := grove + Vector2i(dx, dy)
 			if Vector2(dx, dy).length() <= 3.2 and c.is_land(t) and not m.is_forest(t) and not m.is_road(t) and not _next_to_road(m, t) and not m.in_village(t):
 				open.append(t)
-	_grow_woods(c, grove, open, int(Config.ZONE_FAIR_WOODS["grove"]), -float(Config.ZONE_FAIR_WOODS["far"]))
+	_grow_woods(c, grove, open, Config.ZONE_FAIR_WOODS_GROVE, -Config.ZONE_FAIR_WOODS_FAR)

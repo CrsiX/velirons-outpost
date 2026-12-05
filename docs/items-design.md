@@ -1,7 +1,7 @@
 # Veliron's Outpost: items, equipment and relics (design)
 
 Status: **the equipment is built** (§2-4, §6: `Config.ITEMS`, `ITEM_SLOTS`, `ITEM_DEFAULTS`,
-`ARMOURY`; `Hero` equipment section, `Armoury`, the `equip` / `unequip` commands, the hero
+`ARMOURY_CAP`; `Hero` equipment section, `Armoury`, the `equip` / `unequip` commands, the hero
 panel's slots and the armoury dialog, a library page per slot, `items_bot`), and so is **where
 equipment comes from** (§5: `ItemDrops`, `Config.ITEM_SOURCES`; the market's equipment offer,
 `MARKET` "item_offer"), and so are **relics** (§7: `data/relics/`, `RelicData`, `Relics`; village-wide and
@@ -74,7 +74,7 @@ nothing changes in balance until something is equipped.
 ## 4. The armoury
 
 - The town hall's store of equipment not worn and of the village's relics,
-  capped at a number of both together (`ARMOURY`, `Armoury.count`). Taken-off items go there;
+  capped at a number of both together (`ARMOURY_CAP`, `Armoury.count`). Taken-off items go there;
   nothing is lost by swapping. The armoury dialog has a Relics tab next to the four slots: what
   the village holds, a duplicate with its count. Why relics take room: a relic is a thing the
   village keeps like any item, and a full armoury is a reason to sell one or leave one
@@ -140,7 +140,7 @@ chance and duration is a `Config.ITEMS` value. How the open points were settled:
 
 - **Buckler, magical shield:** "a share of hits" is a chance per hit to block it whole.
 - **Great axe:** her reach stays the sword's, with no reach from the shore at a monster on deep
-  water (`AQUA.melee_reach`, which every other blade gets): such a monster is no target unless it
+  water (`AQUA_MELEE_REACH`, which every other blade gets): such a monster is no target unless it
   is within that reach, and no one in the circle either. In practice the great axe doesn't fight
   water monsters out on deep water (feather boots let her walk out to them). Why: one rule for
   the whole weapon (everything she hits is within the circle, her target always among them),

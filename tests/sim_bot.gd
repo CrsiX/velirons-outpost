@@ -1417,7 +1417,7 @@ func _run() -> void:
 	await wait(1.0)
 	check(game.population.cap() == huts_h - 1, "on hard, an enemy at the gate still destroys exactly one hut")
 	Settings.difficulty = Settings.Difficulty.NORMAL
-	game.siege.raid_hut_weight = float(Config.SIEGE["raid_hut_weight"])
+	game.siege.raid_hut_weight = Config.SIEGE_RAID_HUT_WEIGHT
 	gate_b.set_devastated(false)
 	gate_b.hp = gate_b.max_hp()
 	game.waves.countdown = 99999.0
@@ -1975,7 +1975,7 @@ func still_goblin(at: Vector2) -> Enemy:
 	return e
 
 
-## Config.FLEE: a fleeing villager looks every few seconds whether the enemies
+## Config.FLEE_*: a fleeing villager looks every few seconds whether the enemies
 ## are gone and goes back to work from where it is; an explorer runs away from
 ## them, not home.
 func _test_flee_resume() -> void:
@@ -2001,7 +2001,7 @@ func _test_flee_resume() -> void:
 	var fled := await wait_until(func() -> bool: return fo.evading, 3.0)
 	if is_instance_valid(e):
 		kill(e)
-	var back := await wait_until(func() -> bool: return not fo.evading, float(Config.FLEE["check_every"]) + 1.0)
+	var back := await wait_until(func() -> bool: return not fo.evading, Config.FLEE_CHECK_EVERY + 1.0)
 	check(out and fled and back and not fo.at_home and fo.state != Forester.State.GOING_HOME, "a forester who fled goes back to work once the goblin is gone, without walking home first")
 	# The explorer runs off sideways, away from the goblin, then explores on.
 	var ex: Explorer = null
@@ -2029,11 +2029,11 @@ func _test_flee_resume() -> void:
 	var e2 := still_goblin(at)
 	var fled2 := await wait_until(func() -> bool: return ex.evading, 3.0)
 	var end := ex.path[ex.path.size() - 1] if ex.path.size() > 0 else ex.grid_pos
-	check(far and fled2 and ex._fleeing_away and end.distance_to(at) >= float(Config.FLEE["clear_radius"]) - 0.5 and end.distance_to(Vector2(v.center)) > 3.0,
+	check(far and fled2 and ex._fleeing_away and end.distance_to(at) >= Config.FLEE_CLEAR_RADIUS - 0.5 and end.distance_to(Vector2(v.center)) > 3.0,
 		"an explorer runs away from the goblin, not home (%.1f tiles from it; goblin alive %s)" % [end.distance_to(at), is_instance_valid(e2) and not e2.dead])
 	if is_instance_valid(e2):
 		kill(e2)
-	var back2 := await wait_until(func() -> bool: return not ex.evading, float(Config.FLEE["check_every"]) + 1.0)
+	var back2 := await wait_until(func() -> bool: return not ex.evading, Config.FLEE_CHECK_EVERY + 1.0)
 	check(back2 and not ex.at_home and ex.job.state != ExploreJob.State.RESTING, "and its job goes on from there once it is gone (exploring, or home when nothing is left to find)")
 	game.command("hero_mode", {"mode": hero_mode})
 	await clear_enemies()
@@ -2046,9 +2046,9 @@ func _hunger_checks() -> void:
 	game.economy.add("gold", 500)
 	var base := pop.upkeep()
 	var u := game.army.recruit("archer")
-	check(u != null and is_equal_approx(pop.upkeep() - base, Config.MILITARY_UPKEEP["base"]), "a level 1 archer eats MILITARY_UPKEEP.base food per second")
+	check(u != null and is_equal_approx(pop.upkeep() - base, Config.MILITARY_UPKEEP_BASE), "a level 1 archer eats MILITARY_UPKEEP_BASE food per second")
 	var top := Config.MAX_UNIT_LEVEL - 1
-	var want := float(Config.MILITARY_UPKEEP["base"]) * (1.0 + float(Config.MILITARY_UPKEEP["per_level"]) * top) * float(Config.MILITARY_UPKEEP["spec"])
+	var want := Config.MILITARY_UPKEEP_BASE * (1.0 + Config.MILITARY_UPKEEP_PER_LEVEL * top) * Config.MILITARY_UPKEEP_SPEC
 	check(is_equal_approx(Config.unit_upkeep("crossbowman", top), want), "a level 10 specialisation eats base x (1 + per_level x 9) x spec")
 	check(pop.food_per_second() < 0.0 and is_equal_approx(pop.upkeep(), Config.FOOD_UPKEEP * pop.count() + pop.army_upkeep()), "the food flow counts the army's upkeep")
 	await frames(2)

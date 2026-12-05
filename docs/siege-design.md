@@ -3,7 +3,7 @@
 Status: **built; describes the current code**. Tested by tests/siege_bot.gd.
 Scope: why buildings have HP, devastation, repairs, gate and wall levels, and how enemies
 break into a village. Every number lives in `scripts/core/config.gd` (`BUILDING_HP`,
-`PIECE_PRICES`, `PIECE_LEVELS`, `REPAIR_SHARE`, `REPAIR_TIME_SHARE`, `SIEGE`, each enemy's
+`PIECE_PRICES`, `PIECE_LEVELS`, `REPAIR_SHARE`, `REPAIR_TIME_SHARE`, the `SIEGE_*` constants, each enemy's
 `"siege"` and `"entry"`); the mechanics are in `scripts/systems/siege.gd`. The village is in
 docs/village-design.md, enemies in docs/enemies-design.md.
 
@@ -131,7 +131,7 @@ Each enemy kind has an `"entry"`:
 
 - **`"siege"`** (default for anything walking): it breaks in (§5.2).
 - **`"slip"`** (rats and thieves): stays on its road to the gate; an intact gate holds it
-  briefly (`SIEGE.slip_time`), then it passes unharmed and does what it always did at a
+  briefly (`SIEGE_SLIP_TIME`), then it passes unharmed and does what it always did at a
   gate. The hold keeps a gate meaningful without making small raiders chew through walls
   (which would also make thieves and rats an HP sponge instead of a nuisance). A devastated
   gate doesn't hold it.
@@ -145,14 +145,14 @@ Each enemy kind has an `"entry"`:
 ### 5.2 The siege field
 
 `Siege` (one per village, rebuilt on demand) is a 4-connected Dijkstra field over the village
-and a band (`SIEGE.approach`) round its pieces, towards the **village centre** (the path
+and a band (`SIEGE_APPROACH`) round its pieces, towards the **village centre** (the path
 crossing, docs/village-design.md §3.1; a village without a free centre, from an odd map file:
 towards its intact huts). Inside the walls the enemy picks its own target (§5.3). The guild
 warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.md).
 
 - **Costs:** open ground is cheap; a ruined hut, or a devastated or unfinished piece, counts as
   ground; an intact gate, wall or wall tower costs a detour proportional to its HP
-  (`SIEGE.hp_per_step`); what an enemy can't walk on is out.
+  (`SIEGE_HP_PER_STEP`); what an enemy can't walk on is out.
 - **Why a cost field instead of "attack the gate":** enemies should take the cheapest way in
   *as the player built it*. A level 1 gate is weaker than the walls beside it, so it draws
   them; upgrading it sends them to a wall instead, if the detour is shorter than the HP
@@ -163,12 +163,12 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
   its walls stand, because the hut beside it is only diagonal.
 - **Flyers** use the same field with every tile as ground.
 - **Rebuilding:** marked stale whenever anything it depends on changes, rebuilt when next
-  needed, rate-limited (`SIEGE.rebuild_interval`) except at once after a devastation or
+  needed, rate-limited (`SIEGE_REBUILD_INTERVAL`) except at once after a devastation or
   repair, so the player sees the effect of a fix immediately.
 
 ### 5.3 An enemy breaking in
 
-- **Leaving the road:** an enemy follows its road until it is within `SIEGE.approach` of the
+- **Leaving the road:** an enemy follows its road until it is within `SIEGE_APPROACH` of the
   village's pieces on a tile the field reaches, then is *sieging* (`Enemy.sieging`) and
   follows the field.
 - **At a barrier** it stops and attacks it (`Enemy.breach`):
@@ -179,10 +179,10 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
   - **Blows:** `damage` × the kind's `siege` factor; a witch casts at it instead, when
     nothing better is in range.
   - **Changing its mind:** it rescans periodically but leaves its barrier only for a way
-    clearly cheaper (`SIEGE.switch_margin`), so it doesn't run back and forth.
+    clearly cheaper (`SIEGE_SWITCH_MARGIN`), so it doesn't run back and forth.
 - **Enemies that can't hurt a barrier** (`siege` 0: necromancer, siren, spider mother, snake)
   lurk outside the walls until a breach, and leave once only those who can't get in are left
-  (docs/enemies-design.md §9, `Config.LURK`): a held wall really holds, and a wave can't stall
+  (docs/enemies-design.md §9, `Config.LURK_*`): a held wall really holds, and a wave can't stall
   at a gate nobody guards. They follow the "open" layer of the field, in which intact
   barriers block (`Siege.open_way`, `open_next_step`).
 - **A road that ends short of the village:** the enemy starts its siege (or lurks) from there,
@@ -195,7 +195,7 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
     stone, camp). Never wall pieces from the inside. Only kinds that can hurt buildings (`siege` >
     0) go for anything but huts.
   - **The roll** (`Enemy._pick_raid_target`): whenever it needs a target it takes the **nearest
-    intact hut** and the **nearest other target** and flips between them (`SIEGE.raid_hut_weight`,
+    intact hut** and the **nearest other target** and flips between them (`SIEGE_RAID_HUT_WEIGHT`,
     starting even). With only one kind left there is no roll. It keeps its target until that is
     burnt or devastated; with nothing left it waits inside for the defenders. A building it
     walks up to and hits from a tile beside it, like a wall.

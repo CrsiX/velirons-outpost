@@ -1,7 +1,7 @@
 class_name Construction
 extends Node
 ## Construction orders: validation, placing paid sites, and the job queue
-## that builders claim from (by priority: Config.BUILD_QUEUE, `claim`).
+## that builders claim from (by priority: BuildQueueData, `claim`).
 
 signal changed
 
@@ -198,7 +198,7 @@ func rebuild_all_huts() -> int:
 	return n
 
 
-## The best job for `builder` (Config.BUILD_QUEUE), claimed for it; or null.
+## The best job for `builder` (Config.BUILD_QUEUE_*, BuildQueueData), claimed for it; or null.
 ## Only jobs within `max_dist` tiles of it (a builder going straight on from
 ## one job to the next). Only a builder (or the hero) picking a new job asks,
 ## also after fleeing; work under way is never taken away. `work_speed`: how
@@ -222,7 +222,7 @@ func claim(builder: Node, max_dist := INF, work_speed := 1.0) -> Building:
 		if site.has_builder() and not last_stand_job(site) and not worth_joining(site, d / maxf(float(builder.speed), 0.1), work_speed):
 			continue
 		var key := [b, 0 if site.work_fraction() > 0.0 else 1,
-			d - (game.clock - site.queued_at) / 60.0 * float(Config.BUILD_QUEUE["age_tiles_per_min"])]
+			d - (game.clock - site.queued_at) / 60.0 * Config.BUILD_QUEUE_AGE_TILES_PER_MIN]
 		if best == null or key < best_key:
 			best = site
 			best_key = key
@@ -249,21 +249,21 @@ func last_stand_job(site: Building) -> bool:
 	return site is TownHall and site.repairing and village.last_stand_left() >= 0.0
 
 
-## A job's bucket (Config.BUILD_QUEUE "buckets"; lower goes first), one lower
+## A job's bucket (BuildQueueData.buckets; lower goes first), one lower
 ## while it is demoted (interrupted too often).
 func bucket(site: Building) -> int:
-	var buckets: Array = Config.BUILD_QUEUE["buckets"]
+	var buckets := BuildQueueData.instance().buckets
 	var job := job_type(site)
 	var i := buckets.size() - 1
 	var stand := last_stand_job(site)
 	for j in buckets.size():
-		var b: Dictionary = buckets[j]
-		if b.get("last_stand", false) and not stand:
+		var b := buckets[j]
+		if b.last_stand and not stand:
 			continue
-		if (job in b["jobs"] or "*" in b["jobs"]) and (site.kind in b["kinds"] or "*" in b["kinds"]):
+		if b.takes(job, site.kind):
 			i = j
 			break
-	if site.interrupts >= int(Config.BUILD_QUEUE["demote_after"]) and not stand:
+	if site.interrupts >= Config.BUILD_QUEUE_DEMOTE_AFTER and not stand:
 		i = mini(i + 1, buckets.size() - 1)
 	return i
 
@@ -287,7 +287,7 @@ func in_danger(site: Building) -> bool:
 	var vid := game.map.village_at(stand)
 	if vid >= 0 and not game.siege.breached(vid):
 		return false
-	var r: float = Config.BUILD_QUEUE["danger_radius"]
+	var r := Config.BUILD_QUEUE_DANGER_RADIUS
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
 		if e.dead or not e.scary() or e.grid_pos.distance_to(Vector2(stand)) > r:
@@ -302,7 +302,7 @@ func in_danger(site: Building) -> bool:
 func release(site: Building, builder: Node, unreachable: bool, interrupted := false) -> void:
 	site.builder_crew.erase(builder.get_instance_id())
 	if unreachable:
-		site.set_meta("unreachable_until", game.clock + float(Config.BUILD_QUEUE["unreachable_retry"]))
+		site.set_meta("unreachable_until", game.clock + Config.BUILD_QUEUE_UNREACHABLE_RETRY)
 	if interrupted:
 		site.interrupts += 1
 		site.calm = 0.0
@@ -315,19 +315,19 @@ func _process(delta: float) -> void:
 	if game == null or game.is_client:
 		return
 	for site in queue:
-		if site.interrupts < int(Config.BUILD_QUEUE["demote_after"]):
+		if site.interrupts < Config.BUILD_QUEUE_DEMOTE_AFTER:
 			continue
 		if _enemy_near(site):
 			site.calm = 0.0
 			continue
 		site.calm += delta
-		if site.calm >= float(Config.BUILD_QUEUE["demote_calm"]):
+		if site.calm >= Config.BUILD_QUEUE_DEMOTE_CALM:
 			site.interrupts = 0
 			village.events.debug("%s back to its priority" % site.label())
 
 
 func _enemy_near(site: Building) -> bool:
-	var r: float = Config.BUILD_QUEUE["danger_radius"]
+	var r := Config.BUILD_QUEUE_DANGER_RADIUS
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
 		if not e.dead and e.grid_pos.distance_to(Vector2(site.tile)) <= r:

@@ -67,6 +67,6 @@ Outro: she reads Rhodri's order aloud; the only one left who can stand against h
 
 **What it added to the engine, and why.**
 - **The fallen** (`Corpse.fallen`, `Corpses.spawn_fallen`): own look (Fiona's blue, Rhodri's crimson), kind `skeleton` so raising works unchanged.
-- **The graveyard** (`Graveyard`, campaign-only, prebuilt, can't be torn down): while one stands, gatherers and the hero gathering fetch the fallen and bury them for no pay (`GatherJob` `TO_GRAVE`, `BURYING`). Without it nobody fetches them. Tunables in `Config.FALLEN`.
+- **The graveyard** (`Graveyard`, campaign-only, prebuilt, can't be torn down): while one stands, gatherers and the hero gathering fetch the fallen and bury them for no pay (`GatherJob` `TO_GRAVE`, `BURYING`). Without it nobody fetches them. Tunables: `Config.FALLEN_CARRY`, `FALLEN_BURY_TIME`.
 - **Residents** (`Resident`, `"stays_home"`): generalise the guild master to villagers who never leave their hut, with optional **rounds** (`Resident.rounds`). Roles `priest` and `princess`, neither recruitable.
 - **Unlock sites in a scenario** (`Scenario.sites`, `Scenario.unlocked`, and `"near_site"` to put a prebuilt building beside a map site): shared with scenario 7.

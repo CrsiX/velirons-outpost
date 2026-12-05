@@ -21,7 +21,9 @@ A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
   class first: BalanceConfig.PROFILES.balanced.training is the balancing
   bot's (tools/balance/balance_config.gd).
 A constant whose table has moved to data/ (MIGRATED) or to another script
-(MOVED), or that was split into others (SPLIT), is refused with the new path. Exits 1 and says why when a path isn't
+(MOVED), that was split into others (SPLIT), or a settings bag flattened into
+prefixed constants (FLATTENED: FLEE.clear_radius is now FLEE_CLEAR_RADIUS), is
+refused with the new path. Exits 1 and says why when a path isn't
 found, so a typo never plays as "no change".
 """
 import argparse
@@ -46,6 +48,16 @@ SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
          "EMERGENCY_TRADE": "EMERGENCY_TRADE_AMOUNT.<FOOD|MATERIALS>, EMERGENCY_TRADE_GOLD.<FOOD|MATERIALS>, "
                             "EMERGENCY_TRADE_BUNDLES",
          "ENEMY_FAMILY_ORDER": "enemy_families/<id>.order"}
+# Former config.gd settings bags, flattened into one constant per key named
+# BAG_KEY (FLEE.clear_radius is now FLEE_CLEAR_RADIUS): old name -> {key: what
+# to use instead, where that isn't BAG_KEY or the value changed shape}.
+FLATTENED = {
+    "ZONE_FAIR_WOODS": {}, "LOADING": {}, "AQUA": {}, "EXPLORE": {}, "FLEE": {}, "POISON": {},
+    "FALLEN": {}, "SPIKES_FX": {}, "ARMOURY": {}, "MILITARY_UPKEEP": {}, "SIEGE": {},
+    "LURK": {"stretch": "LURK_STRETCH (now a Vector2(from, to))", "rest": "LURK_REST (now a Vector2(from, to))"},
+    "BUILD_QUEUE": {"buckets": "data/build_queue/build_queue.tres (a list of BuildBucket resources: "
+                               "not a --set path, edit the file)"},
+}
 SKIP = {".git", "balance_runs", "exports", "maps", "venv", "bin"}
 
 
@@ -143,6 +155,11 @@ def find(text, path):
         raise KeyError("%s is no longer in config.gd: use %s" % (name, ".".join([MOVED[name], *keys])))
     if name in SPLIT:
         raise KeyError("%s is no longer in config.gd: use %s" % (name, SPLIT[name]))
+    if name in FLATTENED:
+        if not keys:
+            raise KeyError("%s is no longer in config.gd: it is one constant per key now, %s_<KEY>" % (name, name))
+        new = FLATTENED[name].get(keys[0]) or ".".join(["%s_%s" % (name, keys[0].upper()), *keys[1:]])
+        raise KeyError("%s.%s is no longer in config.gd: use %s" % (name, keys[0], new))
     if name in MIGRATED:
         new = "%s/%s.%s" % (MIGRATED[name], keys[0], ".".join(keys[1:]) or "<property>") if keys else \
             "%s/<id>.<property>" % MIGRATED[name]

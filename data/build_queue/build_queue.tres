@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="BuildQueueData" format=3 uid="uid://boouk26v1c6gk"]
+
+[ext_resource type="Script" uid="uid://bgju2s88tlyh0" path="res://scripts/systems/build_bucket.gd" id="1_6nves"]
+[ext_resource type="Script" uid="uid://d2d6ja1s1kdv4" path="res://scripts/systems/build_queue_data.gd" id="2_nf302"]
+
+[sub_resource type="Resource" id="Resource_y7k5r"]
+script = ExtResource("1_6nves")
+jobs = Array[String](["repair"])
+kinds = Array[String](["town_hall"])
+last_stand = true
+
+[sub_resource type="Resource" id="Resource_8kgv3"]
+script = ExtResource("1_6nves")
+jobs = Array[String](["repair"])
+kinds = Array[String](["gate", "wall", "town_hall"])
+
+[sub_resource type="Resource" id="Resource_5fuug"]
+script = ExtResource("1_6nves")
+jobs = Array[String](["repair"])
+kinds = Array[String](["hut"])
+
+[sub_resource type="Resource" id="Resource_tdx6w"]
+script = ExtResource("1_6nves")
+jobs = Array[String](["repair"])
+kinds = Array[String](["wall_tower"])
+
+[sub_resource type="Resource" id="Resource_cyhli"]
+script = ExtResource("1_6nves")
+jobs = Array[String](["upgrade"])
+kinds = Array[String](["gate", "wall"])
+
+[sub_resource type="Resource" id="Resource_fcj37"]
+script = ExtResource("1_6nves")
+jobs = Array[String](["upgrade"])
+kinds = Array[String](["wall_tower"])
+
+[sub_resource type="Resource" id="Resource_cxfwf"]
+script = ExtResource("1_6nves")
+jobs = Array[String](["repair"])
+kinds = Array[String](["tower", "barracks", "training", "grove"])
+
+[sub_resource type="Resource" id="Resource_18wn6"]
+script = ExtResource("1_6nves")
+jobs = Array[String](["build"])
+kinds = Array[String](["tower", "barracks", "training", "grove"])
+
+[sub_resource type="Resource" id="Resource_aona3"]
+script = ExtResource("1_6nves")
+jobs = Array[String](["upgrade"])
+kinds = Array[String](["tower", "barracks", "training", "grove"])
+
+[sub_resource type="Resource" id="Resource_ggu1t"]
+script = ExtResource("1_6nves")
+jobs = Array[String](["*"])
+kinds = Array[String](["*"])
+
+[resource]
+script = ExtResource("2_nf302")
+buckets = Array[ExtResource("1_6nves")]([SubResource("Resource_y7k5r"), SubResource("Resource_8kgv3"), SubResource("Resource_5fuug"), SubResource("Resource_tdx6w"), SubResource("Resource_cyhli"), SubResource("Resource_fcj37"), SubResource("Resource_cxfwf"), SubResource("Resource_18wn6"), SubResource("Resource_aona3"), SubResource("Resource_ggu1t")])

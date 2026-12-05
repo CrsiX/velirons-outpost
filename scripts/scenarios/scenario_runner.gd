@@ -255,12 +255,12 @@ func _spot_near(kind: String, want: Vector2i, taken: Array[Vector2i]) -> Vector2
 
 
 ## Where a `kind` goes by the water: a free spot next to the walls (within
-## the band where enemies leave their roads, Config.SIEGE.approach) nearest
+## the band where enemies leave their roads, Config.SIEGE_APPROACH) nearest
 ## the water; (-1, -1) if there is none.
 func _spot_by_water(kind: String, taken: Array[Vector2i]) -> Vector2i:
 	var v := game.player_village
 	var size := int(Config.BUILDINGS[kind]["size"])
-	var band := v.rect.grow(int(Config.SIEGE["approach"]) - 1)
+	var band := v.rect.grow(Config.SIEGE_APPROACH - 1)
 	var water: Array[Vector2i] = []
 	var look := v.rect.grow(14)
 	for y in range(look.position.y, look.end.y):

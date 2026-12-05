@@ -513,13 +513,13 @@ static func landings(c: GenContext) -> void:
 ## The water monsters' spawns: WATER_SPAWNS deep tiles in every body of water
 ## some water monster fits that comes near a village: at the map's edge if it
 ## reaches it (the open sea), else as far out in the open water as can be,
-## and away from the shore (AQUA spawn_shore) where possible.
+## and away from the shore (AQUA_SPAWN_SHORE) where possible.
 static func water_spawns(c: GenContext) -> void:
 	var m := c.m
 	m.water_spawns.clear()
 	var lab := Pathing.label_water(m)
 	var bodies: Array = lab["bodies"]
-	var near := float(Config.AQUA["threat_radius"]) + 6.0
+	var near := Config.AQUA_THREAT_RADIUS + 6.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([c.seed_value, "water_spawns"])
 	var land_dist := c.distance_to(func(t: Vector2i) -> bool: return not m.is_deep(t), true)
@@ -548,7 +548,7 @@ static func water_spawns(c: GenContext) -> void:
 				var s := float(land_dist[m.index(t)]) + (20.0 if m.is_edge(t) else 0.0) + rng.randf() * 0.5
 				var far_ok := true
 				for v in m.villages:
-					if Vector2(t).distance_to(Vector2(v["center"])) < float(Config.AQUA["spawn_shore"]) + 2.0:
+					if Vector2(t).distance_to(Vector2(v["center"])) < Config.AQUA_SPAWN_SHORE + 2.0:
 						far_ok = false
 				if not far_ok:
 					s -= 50.0

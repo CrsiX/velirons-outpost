@@ -47,8 +47,8 @@ var _spawn_timer := 0.0
 var _alive := 0
 var _rng := RandomNumberGenerator.new()
 ## Leftovers (docs/enemies-design.md §9): once all that is left of the wave
-## can't get in (rats, lurkers that have lurked LURK min_time), they get
-## LURK linger seconds; then `leftovers_leave` is set: rats vanish
+## can't get in (rats, lurkers that have lurked LURK_MIN_TIME), they get
+## LURK_LINGER seconds; then `leftovers_leave` is set: rats vanish
 ## (RatBehavior), lurkers give up and walk away (Enemy.give_up).
 var leftover_deadline := -1.0
 var leftovers_leave := false
@@ -59,11 +59,11 @@ var _aqua: Dictionary = {}
 ## already (once per game).
 var _aqua_logged := {}
 ## Seconds that only water monsters have been left in this wave, and whether
-## that was announced (AQUA warn_after; once per wave).
+## that was announced (AQUA_WARN_AFTER; once per wave).
 var _water_only := 0.0
 var _water_warned := false
 ## Seconds that only water-bound ones (leviathan, octopus) have been left of
-## this wave with none of them in a fight (AQUA leave_after).
+## this wave with none of them in a fight (AQUA_LEAVE_AFTER).
 var _water_idle := 0.0
 var _water_scan := 0.0
 
@@ -517,7 +517,7 @@ func _process(delta: float) -> void:
 
 
 ## Once nothing but water monsters is left of the wave (nothing more to
-## come), the villages they came for hear about it after AQUA warn_after
+## come), the villages they came for hear about it after AQUA_WARN_AFTER
 ## seconds, once per wave: the wave ends only when those are dead (or gone,
 ## _check_leave).
 func _check_water(delta: float) -> void:
@@ -534,7 +534,7 @@ func _check_water(delta: float) -> void:
 		_water_idle = 0.0
 		return
 	_water_only += step
-	if _check_leave(left, step) or _water_warned or _water_only < float(Config.AQUA["warn_after"]):
+	if _check_leave(left, step) or _water_warned or _water_only < Config.AQUA_WARN_AFTER:
 		return
 	_water_warned = true
 	var per: Dictionary = {}  # village -> kind names
@@ -553,8 +553,8 @@ func _check_water(delta: float) -> void:
 
 ## When the wave's last ones (`left`) are all water-bound (habitat "water":
 ## leviathan, octopus; no amphibian), none named (a scenario's boss) or on a
-## post, and none of them has been in a fight (AquaBehavior.engaged) for AQUA
-## leave_after s, they go back into the deep (Enemy.vanish: no corpse, no
+## post, and none of them has been in a fight (AquaBehavior.engaged) for
+## AQUA_LEAVE_AFTER s, they go back into the deep (Enemy.vanish: no corpse, no
 ## gold) and the wave can end. True when they went.
 func _check_leave(left: Array[Enemy], step: float) -> bool:
 	for e in left:
@@ -563,7 +563,7 @@ func _check_leave(left: Array[Enemy], step: float) -> bool:
 			_water_idle = 0.0
 			return false
 	_water_idle += step
-	if _water_idle < float(Config.AQUA["leave_after"]):
+	if _water_idle < Config.AQUA_LEAVE_AFTER:
 		return false
 	_water_idle = 0.0
 	for e in left:
@@ -589,7 +589,7 @@ func _water_left() -> Array[Enemy]:
 
 
 ## Once no enemy is left but those that can't get in (rats, and lurkers that
-## have lurked LURK min_time; only those still to come), they get LURK linger
+## have lurked LURK_MIN_TIME; only those still to come), they get LURK_LINGER
 ## seconds; then they leave: rats vanish, lurkers give up (Enemy.give_up).
 func _check_leftovers(delta: float) -> void:
 	if leftovers_leave:
@@ -614,12 +614,12 @@ func _check_leftovers(delta: float) -> void:
 		var e := node as Enemy
 		if e.dead or e.wild() or e.behavior is ArmBehavior or _uncounted.has(e):
 			continue
-		if e.leaving or e.kind == "rat" or (e.lurker() and e.lurking and e.lurked >= float(Config.LURK["min_time"])):
+		if e.leaving or e.kind == "rat" or (e.lurker() and e.lurking and e.lurked >= Config.LURK_MIN_TIME):
 			any = true
 		else:
 			return
 	if any:
-		leftover_deadline = float(Config.LURK["linger"])
+		leftover_deadline = Config.LURK_LINGER
 
 
 ## A kind that can't get into a held village: rats, and lurkers (Enemy.lurker).

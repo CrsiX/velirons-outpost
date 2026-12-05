@@ -7,7 +7,7 @@ extends CivilianJob
 ## (a sack) is picked up first, and paid out at home like her loot (never a
 ## campaign relic: scenario 9's sword is the hero's to carry). The
 ## battlefield's fallen (Corpse.fallen; scenario 6) are fetched only while the
-## village has a graveyard, Config.FALLEN carry at a time, and carried there
+## village has a graveyard, Config.FALLEN_CARRY at a time, and carried there
 ## to be buried (TO_GRAVE, BURYING). Salvage (the cargo of a lost trade
 ## caravan, a sack with "salvage" in its reward; docs/market-design.md §6) of
 ## its own village's market is fetched like dropped loot and carried to the
@@ -101,7 +101,7 @@ func tick(delta: float) -> void:
 				target = null
 				w.sprite.rotation = 0.0
 				w.on_action("corpse")
-				if _load() >= capacity or carried_fallen >= int(Config.FALLEN["carry"]):
+				if _load() >= capacity or carried_fallen >= Config.FALLEN_CARRY:
 					_go_home()
 				else:
 					_next_or_home()
@@ -127,7 +127,7 @@ func tick(delta: float) -> void:
 				w.head_home()
 			elif w.step_path(delta):
 				state = State.BURYING
-				_timer = float(Config.FALLEN["bury_time"]) * carried_fallen
+				_timer = Config.FALLEN_BURY_TIME * carried_fallen
 		State.BURYING:
 			var gy := _graveyard()
 			_timer -= delta
@@ -151,7 +151,7 @@ func _pick_next() -> bool:
 		return true
 	# (only corpses on land its village has explored: none in the black fog)
 	var vid := w.village.id
-	var graves := _graveyard() != null and carried_fallen < int(Config.FALLEN["carry"])
+	var graves := _graveyard() != null and carried_fallen < Config.FALLEN_CARRY
 	var options := w.game.corpses.available().filter(func(c: Corpse) -> bool: return w.game.fog.is_explored_by(vid, c.tile()) and (graves or not c.fallen))
 	if options.is_empty():
 		return false

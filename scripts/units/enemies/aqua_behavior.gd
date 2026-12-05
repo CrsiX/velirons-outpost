@@ -86,7 +86,7 @@ func _cache(enemy: Enemy) -> void:
 	if enemy.body < 0:
 		return
 	var c := Vector2(home_village(enemy).center)
-	var r := float(Config.AQUA["threat_radius"]) + float(enemy.spec().get("reach", 5.0))
+	var r := Config.AQUA_THREAT_RADIUS + float(enemy.spec().get("reach", 5.0))
 	if enemy.post.x >= 0:  # (a guard keeps to its post's water)
 		c = Vector2(enemy.post)
 		r = enemy.post_leash

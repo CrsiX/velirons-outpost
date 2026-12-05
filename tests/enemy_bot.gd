@@ -1557,7 +1557,7 @@ func _test_riders() -> void:
 	var rode_in := await wait_until(func() -> bool: return b5.state == MountedBehavior.State.IN, 40.0)
 	var burned := await wait_until(func() -> bool: return v.intact_huts().size() < huts0, 40.0)
 	check(gate_b.devastated and rode_in and burned, "through a broken gate it rides in, mounted, and burns a hut")
-	game.siege.raid_hut_weight = float(Config.SIEGE["raid_hut_weight"])
+	game.siege.raid_hut_weight = Config.SIEGE_RAID_HUT_WEIGHT
 	_mend_walls(v)
 	for b in v.buildings():
 		if b is Hut and not (b as Hut).is_intact():
@@ -1957,7 +1957,7 @@ func _test_poison() -> void:
 	f.at_home = true
 	f.visible = false
 	var hp_home := f.hp
-	await wait(Config.POISON["interval"] + 0.3)
+	await wait(Config.POISON_INTERVAL + 0.3)
 	check(f.hp < hp_home, "a poisoned villager who got home still takes the ticks")
 	f.at_home = false
 	f.visible = true

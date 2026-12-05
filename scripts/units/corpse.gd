@@ -3,7 +3,7 @@ extends Node2D
 ## What's left of a killed enemy. Lies where it fell until a gatherer carries
 ## it home, it rots away (CORPSE_LIFETIME; later near a village holding Grave
 ## salt), or the wave after next is finished.
-## On deep water it sinks: it fades over AQUA sink_time and is gone (nobody
+## On deep water it sinks: it fades over AQUA_SINK_TIME and is gone (nobody
 ## can gather it; a necromancer can still raise it until then).
 ## A battlefield's fallen soldier (scenario 6, `fallen`) lies until it is
 ## buried: it never rots or is cleared away, gatherers carry it to a graveyard
@@ -71,7 +71,7 @@ func setup(p_game: Game, p_kind: String, p_wave: int, at: Vector2) -> void:
 	_sprite = s
 	if game.map and game.map.is_deep(tile()):
 		sinking = true
-		_sink_total = float(Config.AQUA["sink_time"])
+		_sink_total = Config.AQUA_SINK_TIME
 		time_left = _sink_total
 	else:
 		time_left = Config.CORPSE_LIFETIME * (1.0 + _salt())

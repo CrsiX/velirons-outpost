@@ -1,6 +1,6 @@
 class_name ExploreJob
 extends CivilianJob
-## Scouts the fog (Config.EXPLORE):
+## Scouts the fog (Config.EXPLORE_*):
 ## - goes where it would uncover the most fog for the walk, keeping its
 ##   heading if it can: a target about a sight radius into the fog, so its
 ##   sweeps lie a sight width apart;
@@ -70,7 +70,7 @@ func tick(delta: float) -> void:
 			# There, or the fog round the target is mostly seen already: the next one.
 			if arrived or (_think_timer <= 0.0 and _spent()):
 				if not arrived:
-					_think_timer = Config.EXPLORE["think_every"]
+					_think_timer = Config.EXPLORE_THINK_EVERY
 				if not _pick_target():
 					_go_home_idle()
 		State.RETURNING:
@@ -142,12 +142,11 @@ func _walk_to(t: Vector2i) -> bool:
 
 
 func _route(from: Vector2i, to: Vector2i) -> PackedVector2Array:
-	var q: Dictionary = Config.EXPLORE
 	var map := w.game.map
 	if _trail.size() != map.size * map.size:
 		_trail.resize(map.size * map.size)
 		_trail.fill(0)
-	return w.game.world.pathing.scout_path(from, to, w.game.fog.explored_of[w.village.id], _trail, float(q["explored_cost"]), float(q["trail_cost"]), _bar())
+	return w.game.world.pathing.scout_path(from, to, w.game.fog.explored_of[w.village.id], _trail, Config.EXPLORE_EXPLORED_COST, Config.EXPLORE_TRAIL_COST, _bar())
 
 
 ## Marks the tiles round where it stands as its trail.
@@ -163,7 +162,7 @@ func _mark_trail() -> void:
 	if _trail.size() != n * n:
 		_trail.resize(n * n)
 		_trail.fill(0)
-	var r := int(Config.EXPLORE["trail_radius"])
+	var r := Config.EXPLORE_TRAIL_RADIUS
 	for y in range(maxi(0, t.y - r), mini(n, t.y + r + 1)):
 		for x in range(maxi(0, t.x - r), mini(n, t.x + r + 1)):
 			_trail[y * n + x] = 1
@@ -181,13 +180,13 @@ func _pick_target() -> bool:
 	target = chosen
 	_target_gain = gain(stand)
 	_last_pick = w.grid_pos
-	_think_timer = Config.EXPLORE["think_every"]
+	_think_timer = Config.EXPLORE_THINK_EVERY
 	return true
 
 
 ## Most of the fog the target was picked for is seen now.
 func _spent() -> bool:
-	return target == Vector2i(-1, -1) or gain(stand) <= floori(_target_gain * float(Config.EXPLORE["replan_share"]))
+	return target == Vector2i(-1, -1) or gain(stand) <= floori(_target_gain * Config.EXPLORE_REPLAN_SHARE)
 
 
 ## Unexplored tiles it would see from `t` (those FogLayer.reveal uncovers).
@@ -252,7 +251,7 @@ func choose_target(from: Vector2i) -> Vector2i:
 	# Far past the leash (the leash only bends the way back otherwise): the
 	# village's fog.
 	var local_from_village := from_village[map.index(best_local_stand)]
-	if has_home and local_from_village < Pathing.UNREACHABLE and local_from_village > limit + int(Config.EXPLORE["leash_hard"]):
+	if has_home and local_from_village < Pathing.UNREACHABLE and local_from_village > limit + Config.EXPLORE_LEASH_HARD:
 		stand = home[1]
 		return home[0]
 	stand = best_local_stand
@@ -267,7 +266,7 @@ func _village_fog(explored: PackedByteArray, claims: Array[Vector2i], danger: Pa
 	var map := w.game.map
 	var n := map.size
 	var sight := _sight()
-	var need := ceili(sight.size() * float(Config.EXPLORE["home_min_share"]))
+	var need := ceili(sight.size() * Config.EXPLORE_HOME_MIN_SHARE)
 	var best := -1
 	var best_score := Pathing.UNREACHABLE
 	for i in w.game.world.village_order(w.village):
@@ -296,21 +295,20 @@ func _village_fog(explored: PackedByteArray, claims: Array[Vector2i], danger: Pa
 	return [near[0], near[1], from_village[map.index(near[1])]]
 
 
-## The best tile within Config.EXPLORE.search_reach of `from` (see Config.EXPLORE),
+## The best tile within Config.EXPLORE_SEARCH_REACH of `from` (see Config.EXPLORE_*),
 ## past `limit` steps from the village less the farther past:
 ## [target, stand] (the same walkable tile), or [(-1, -1), (-1, -1)].
 func _best_within(from: Vector2i, explored: PackedByteArray, claims: Array[Vector2i], danger: PackedByteArray, from_village: PackedInt32Array, limit: float) -> Array[Vector2i]:
 	var map := w.game.map
 	var n := map.size
-	var q: Dictionary = Config.EXPLORE
 	var reached := PackedInt32Array()
-	var dist := w.game.world.pathing.octile_within(from, float(q["search_reach"]), reached, danger)
+	var dist := w.game.world.pathing.octile_within(from, Config.EXPLORE_SEARCH_REACH, reached, danger)
 	var sight := _sight()
 	var heading := Vector2.ZERO
 	if _last_pick != Vector2.INF and w.grid_pos.distance_to(_last_pick) > 0.5 and not w.at_home:
 		heading = (w.grid_pos - _last_pick).normalized()
 	var here := Vector2(from)
-	var pull := float(q["leash_pull"])
+	var pull := Config.EXPLORE_LEASH_PULL
 	var best := -1
 	var best_score := 0.0
 	for i in reached:
@@ -318,12 +316,12 @@ func _best_within(from: Vector2i, explored: PackedByteArray, claims: Array[Vecto
 		var fog := _gain_in(t, explored, sight)
 		if fog <= 0:
 			continue
-		var score := float(fog) / (dist[i] + float(q["dist_offset"]))
+		var score := float(fog) / (dist[i] + Config.EXPLORE_DIST_OFFSET)
 		if heading != Vector2.ZERO and t != from:
-			score *= 1.0 + float(q["momentum"]) * heading.dot((Vector2(t) - here).normalized())
+			score *= 1.0 + Config.EXPLORE_MOMENTUM * heading.dot((Vector2(t) - here).normalized())
 		for c in claims:
 			if Vector2(c).distance_to(Vector2(t)) < Config.EXPLORER_CLAIM_RADIUS:
-				score *= float(q["claim_factor"])
+				score *= Config.EXPLORE_CLAIM_FACTOR
 				break
 		var vd := from_village[i]
 		if vd < Pathing.UNREACHABLE and float(vd) > limit:

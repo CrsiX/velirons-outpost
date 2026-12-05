@@ -1,6 +1,6 @@
 class_name Poison
 extends Node2D
-## A poison dose on a unit (docs/enemies-design.md §4; numbers: Config.POISON,
+## A poison dose on a unit (docs/enemies-design.md §4; numbers: Config.POISON_DECAY ...,
 ## overridden by the poisoner's own "poison" entry): a tick at once, then one
 ## every `interval` s, each `decay` x the one before, until a tick would be
 ## below `cutoff`. Every tick is a poison hit on the unit it sits on (its
@@ -23,7 +23,7 @@ var _t := 0.0
 
 ## The dose numbers for a poisoner (an Enemy kind's "poison" entry, else the defaults).
 static func params(spec: Dictionary) -> Dictionary:
-	var p: Dictionary = Config.POISON.duplicate()
+	var p := {"decay": Config.POISON_DECAY, "interval": Config.POISON_INTERVAL, "cutoff": Config.POISON_CUTOFF}
 	p.merge(spec.get("poison", {}), true)
 	return p
 

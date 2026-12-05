@@ -4,7 +4,7 @@ extends CanvasLayer
 ## everything from the moment a game is started (free play's Play, a loaded
 ## save, a co-op start), a bar while a map is generated, "Waiting for
 ## clients..." while a co-op start waits for everyone, then plain black for a
-## moment (Config.LOADING "black") and a fade into the game (LOADING "fade",
+## moment (Config.LOADING_BLACK) and a fade into the game (LOADING_FADE,
 ## real time), so the game never fades in over the bar. It lives across the scene change
 ## from the title to the game. Clicks and keys don't reach the game under it.
 
@@ -88,8 +88,8 @@ func set_waiting(on: bool) -> void:
 	_waiting.visible = on and active
 
 
-## The game is ready: the bar goes, plain black for Config.LOADING "black",
-## then a fade into the game over LOADING "fade" (real seconds).
+## The game is ready: the bar goes, plain black for Config.LOADING_BLACK,
+## then a fade into the game over LOADING_FADE (real seconds).
 func finish() -> void:
 	if not active:
 		return
@@ -98,8 +98,8 @@ func finish() -> void:
 	_waiting.visible = false
 	_fade = create_tween()
 	_fade.set_ignore_time_scale(true)
-	_fade.tween_interval(float(Config.LOADING["black"]))
-	_fade.tween_property(_black, "modulate:a", 0.0, float(Config.LOADING["fade"]))
+	_fade.tween_interval(Config.LOADING_BLACK)
+	_fade.tween_property(_black, "modulate:a", 0.0, Config.LOADING_FADE)
 	_fade.tween_callback(_hide)
 
 

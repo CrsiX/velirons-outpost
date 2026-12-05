@@ -183,7 +183,7 @@ func _breach_open(enemy: Enemy) -> bool:
 	_open = false
 	var v := enemy.target_village
 	var siege := game.siege
-	var zone := v.rect.grow(int(Config.SIEGE["approach"]))
+	var zone := v.rect.grow(Config.SIEGE_APPROACH)
 	var t := enemy.current_tile()
 	t = Vector2i(clampi(t.x, zone.position.x, zone.end.x - 1), clampi(t.y, zone.position.y, zone.end.y - 1))
 	if siege.value(v, t, false) >= Siege.BLOCKED:

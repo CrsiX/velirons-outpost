@@ -253,7 +253,7 @@ func _test_weapons() -> void:
 		h.set_grid_pos(Vector2(shore))
 		check(is_equal_approx(h.reach_to(crab), float(Config.HERO["attack_range"])) and not h.can_hit(crab), "great axe: one on deep water off the shore is no target (reach %.1f)" % h.reach_to(crab))
 		wear([])
-		check(h.can_hit(crab) and h.reach_to(crab) >= float(Config.AQUA["melee_reach"]), "a sword strikes it from the shore")
+		check(h.can_hit(crab) and h.reach_to(crab) >= Config.AQUA_MELEE_REACH, "a sword strikes it from the shore")
 		kill(crab)
 		reset_hero()
 	wear(["great_axe"])

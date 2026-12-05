@@ -492,9 +492,8 @@ func _test_murder_holes() -> void:
 		wall.take_damage(0.01, g, Damage.Category.MELEE)
 	var rat := game.waves.spawn_at("rat", game.map.edge_spawns[0], v, 1)
 	var rider := game.waves.spawn_at("legion_cavalry", game.map.edge_spawns[0], v, 1)
-	var fx: Dictionary = Config.SPIKES_FX
 	check(Building.spikes_radius(rat) < Building.spikes_radius(g) and Building.spikes_radius(g) < Building.spikes_radius(rider)
-		and Building.spikes_radius(rat) >= float(fx["radius"]) * float(fx["min"]) and Building.spikes_radius(rider) <= float(fx["radius"]) * float(fx["max"]),
+		and Building.spikes_radius(rat) >= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MIN and Building.spikes_radius(rider) <= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MAX,
 		"the stakes fit the enemy: a rat's %.2f < a goblin's %.2f < a rider's %.2f" % [Building.spikes_radius(rat), Building.spikes_radius(g), Building.spikes_radius(rider)])
 	kill(rat)
 	kill(rider)
@@ -521,7 +520,7 @@ func _test_hearth() -> void:
 	check(is_equal_approx(farmer.flee_radius(), Config.EVADE_RADIUS), "villagers flee at EVADE_RADIUS")
 	grant("fearless")
 	var f := float(Config.ADVANCEMENTS["fearless"]["flee_radius"])
-	check(is_equal_approx(farmer.flee_radius(), Config.EVADE_RADIUS * f) and is_equal_approx(farmer.clear_radius(), float(Config.FLEE["clear_radius"]) * f)
+	check(is_equal_approx(farmer.flee_radius(), Config.EVADE_RADIUS * f) and is_equal_approx(farmer.clear_radius(), Config.FLEE_CLEAR_RADIUS * f)
 		and is_equal_approx(game.hero.flee_radius(), Config.EVADE_RADIUS * f), "Fearless: villagers and the hero flee only from enemies this close, and are clear sooner")
 	r.done.erase("fearless")
 

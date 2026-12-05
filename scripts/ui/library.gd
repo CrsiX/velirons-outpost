@@ -260,7 +260,7 @@ static func tab_note(key: String) -> String:
 		"weapons", "armour", "accessories", "movement":
 			return "The hero's %s slot: one item at a time. She changes it in her panel, from the town hall's armoury, while idle at her post. What she wears in different slots adds up (x times x)." % str(Config.ITEM_SLOT_NAMES[SLOT_TABS[key]]).to_lower()
 		"relics":
-			return "A relic works just by your village having it; it is never worn. Village-wide ones work for their village, map-wide ones for everyone while any village has one. A second of the same does nothing more. Relics take room in the armoury (%d with the items)." % int(Config.ARMOURY["cap"])
+			return "A relic works just by your village having it; it is never worn. Village-wide ones work for their village, map-wide ones for everyone while any village has one. A second of the same does nothing more. Relics take room in the armoury (%d with the items)." % Config.ARMOURY_CAP
 		"damage":
 			return "Every hit is one kind of damage. Some enemies take more or less of a kind (x the damage); buildings take it by their defence class (at the end)."
 	return ""
@@ -507,7 +507,7 @@ static func _enemy(kind: String) -> Dictionary:
 	return {"name": e.get("library_name", e["name"]), "art": "unit_" + str(e["art"]), "text": e.get("desc", ""), "facts": f}
 
 
-## A poisoner's dose (Config.POISON, its "poison"): "Poisons: 11 at once, then
+## A poisoner's dose (Config.POISON_DECAY ..., its "poison"): "Poisons: 11 at once, then
 ## x0.65 every 1.4 s while 0.5 or more (about 30 in all)".
 static func _poison_fact(kind: String) -> String:
 	var p := Poison.params(Config.ENEMIES[kind])

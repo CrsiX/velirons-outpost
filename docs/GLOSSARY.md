@@ -14,7 +14,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Sortie**: a barracks' units turning out to fight when enemies come in range.
 - **Downed**: at 0 HP a unit or the hero is out until it revives (in the reserve, on its bench, or in the village centre). A ghoul's body is downed while a living ghoul is near it: it twitches and will get up. `enemies-design.md` §10.17
 - **Devastated**: a building at 0 HP. It does nothing and shows its ruin; repair brings it back. "Does its job" is `working()`. `siege-design.md`
-- **Build queue**: how builders (and the hero in Build mode) choose the next job. `village-design.md`
+- **Build queue**: how builders (and the hero in Build mode) choose the next job; a **bucket** (`BuildBucket`) is one rank of it, by job and building kind. `village-design.md`
 - **Builder crew**: the builders (and the hero) working one site together; their work adds up, and a builder joins only if that saves more than its walk. `village-design.md`
 - **Tear down**: a builder dismantles a building outside the walls for a partial refund.
 - **Villager**: anyone in a village who is neither the hero nor in the army: the civilian roles and the named campaign villagers. In code, `Civilian`.

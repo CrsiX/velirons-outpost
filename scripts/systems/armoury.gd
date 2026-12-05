@@ -2,7 +2,7 @@ class_name Armoury
 extends Node
 ## The town hall's armoury (docs/items-design.md §4): one village's equipment
 ## items that the hero isn't wearing (Config.ITEMS keys, duplicates allowed),
-## at most Config.ARMOURY "cap" together with the village's village-wide and map-wide
+## at most Config.ARMOURY_CAP together with the village's village-wide and map-wide
 ## relics (Village.relics, kept here too). Taken-off items go here; nothing is
 ## lost by swapping. A devastated town hall closes it: no swaps until it is
 ## repaired; the relics keep working.
@@ -49,7 +49,7 @@ func arrival(id: String) -> int:
 
 
 func cap() -> int:
-	return int(Config.ARMOURY["cap"])
+	return Config.ARMOURY_CAP
 
 
 ## Items and relics it holds, and the slots reserved for items on the way.

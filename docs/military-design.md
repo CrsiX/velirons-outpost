@@ -214,7 +214,7 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
     that sent it (it never arrived).
 - **Healing:** a unit heals `UNIT_REGEN` while it sits on a barracks bench or rests unused in the
   reserve. Healing mages heal too.
-- **Food:** every unit eats (`MILITARY_UPKEEP`), and while its village's food is at 0 it is
+- **Food:** every unit eats (`MILITARY_UPKEEP_*`), and while its village's food is at 0 it is
   hungry: slower and more damage taken. See docs/village-design.md §2a.
 
 ## 5. Barracks

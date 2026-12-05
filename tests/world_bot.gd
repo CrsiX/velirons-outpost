@@ -344,7 +344,7 @@ func _test_game() -> void:
 		runner.set_grid_pos(Vector2(game.world.pathing.nearest_walkable(Vector2i((guard_e.grid_pos + Vector2(3.0, 0)).round()))))
 		var fled := await wait_until(func() -> bool: return runner.evading, 5.0)
 		check(fled and far_camp.is_found_by(v) and game.map.is_explored(far_camp.tile), "a villager fleeing from a camp's guards uncovers the camp (fled %s)" % fled)
-		# (an explorer runs away, not home, and explores on: Config.FLEE; for the
+		# (an explorer runs away, not home, and explores on: Config.FLEE_AWAY_ROLES; for the
 		# checks below it starts from home again)
 		await wait_until(func() -> bool: return runner.at_home or not runner.evading, 60.0)
 		runner.evading = false
@@ -573,7 +573,7 @@ func _test_game() -> void:
 	await frames(3)
 
 
-## An explorer on a fresh map (Config.EXPLORE): it keeps to its targets and
+## An explorer on a fresh map (Config.EXPLORE_*): it keeps to its targets and
 ## its heading, and uncovers much more fog per tile walked than the old
 ## nearest-fog rule did (over 20 maps, medians old -> new: 1.6 -> 6.8 tiles
 ## between targets, a reversal every 3.5 -> 59 tiles, 1.7 -> 2.7 fog tiles per

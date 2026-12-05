@@ -58,11 +58,11 @@ farms and defended farms.
 ### Army upkeep
 
 - Every military unit of a village eats, scaled by level and more for a specialisation
-  (`MILITARY_UPKEEP`, `Config.unit_upkeep`, `Population.army_upkeep`). Tuned so a fresh unit eats
+  (`MILITARY_UPKEEP_*`, `Config.unit_upkeep`, `Population.army_upkeep`). Tuned so a fresh unit eats
   well under a villager's share and a late specialisation nearly a villager's. Early on (a few
   level 1 archers) it hardly shows; the target for a late village (9 villagers, about 15
   units around level 6) is roughly two and a half worked farms, so a bigger army needs a
-  third. Check the curve against the table when changing `MILITARY_UPKEEP`.
+  third. Check the curve against the table when changing `MILITARY_UPKEEP_*`.
 - **Who eats:** every unit the village owns wherever it is (post, bench, walking, sortie,
   reserve, downed), so a unit can't be "parked" to save food. Scenario units that take no
   orders (druids, Fiona's mages) eat too. A unit sent to another village (co-op) eats from its
@@ -360,18 +360,18 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     (`Civilian.flee_radius`, `clear_radius`; docs/advancements-design.md §6).
   - **Setting off** (`Civilian.head_out`): a path out starts from where the villager stands, not
     from the tile's centre, so a new target never makes it step back first.
-  - **Coming back** (`Config.FLEE`, `Civilian._back_to_work`): while running, they periodically
+  - **Coming back** (`Config.FLEE_*`, `Civilian._back_to_work`): while running, they periodically
     check whether any enemy that scares villagers is still within `clear_radius`. If none is, they
     go back to work from where they stand (`resume_work`, as after a load): no walk home, no
     rest, so a single enemy killed at the far edge doesn't cost the economy a full trip. A campaign
     resident with nothing to do out there runs on home.
-  - **Running away** (`FLEE.away_roles`: the explorer, and the hero in Explore mode): going home
+  - **Running away** (`FLEE_AWAY_ROLES`: the explorer, and the hero in Explore mode): going home
     would waste the exploring done, so they run `away_distance` off in a direction that doesn't
     lead towards the enemies, onto explored land the village can reach, as far from the nearest
     enemy as can be (`Civilian._away_tile`). Meeting another enemy, they pick again. Once there:
     back to work if the coast is clear, else away again. Home only when no such place exists.
 - **Builder** (`BuildJob`, shared with the hero at half speed): claims the best job in the
-  build queue (`Construction.claim`, `BUILD_QUEUE`), walks there and builds; one second of work
+  build queue (`Construction.claim`, `BUILD_QUEUE_*`), walks there and builds; one second of work
   is one second of the building's build time. A site left halfway keeps its progress. The same
   job does upgrades, ruined-tower restorations, hut rebuilds, repairs and tear-downs.
 
@@ -398,7 +398,7 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     (`Construction.in_danger`, `danger_radius`). Jobs inside the walls count as safe while
     nobody has broken in, as for fleeing. Otherwise a builder would walk to a site it cannot
     reach, or into the enemy.
-  - **Buckets** (`BUILD_QUEUE.buckets`, `Construction.bucket`) rank by what matters for
+  - **Buckets** (`data/build_queue/build_queue.tres`, `Construction.bucket`) rank by what matters for
     survival, by job type (repair, upgrade, build, teardown) and kind: first restoring what holds
     the enemy off or houses people (gate and wall repairs, hut rebuilds, wall tower repairs), then
     strengthening it (gate, wall and wall tower upgrades), then the army's buildings (repair,
@@ -427,7 +427,7 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
   delivers it at home (`Forester._deliver`). Clean woodcutting gives a trip a chance of more
   material; a Woodcutter's axe chops faster, which fells trees sooner but adds little to the
   load.
-- **Explorer** (`ExploreJob`, shared with the hero's Explore mode; tunables `Config.EXPLORE`):
+- **Explorer** (`ExploreJob`, shared with the hero's Explore mode; tunables `Config.EXPLORE_*`):
   - **Where to go** (`ExploreJob._best_within`): every walkable tile within reach scores the fog it
     would uncover from there per tile walked, with a bonus for keeping the heading
     (`momentum`) and a penalty near another scout's target. A tile whose whole view is fog

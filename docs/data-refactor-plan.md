@@ -44,7 +44,9 @@ These are settled; the steps below follow them.
 - **Settings bags are flattened.** A dict that is one group of named values for a
   system, not a table of kinds (`FLEE`, `POISON`, `LOADING`, `SIEGE`, ...), becomes
   prefixed consts in `config.gd` (`FLEE_CLEAR_RADIUS`). A class with one instance
-  would only be ceremony.
+  would only be ceremony. A `[from, to]` pair becomes a `Vector2`
+  (`LURK_STRETCH`). `variant.py` refuses an old bag path with the new name
+  through its `FLATTENED` map (built in step 6; later bags are added there).
 - **A thing that exists once but is a game thing** (the hero, the marketplace,
   the town hall) gets its data class and one `.tres` like any kind
   (`data/hero/hero.tres`; the marketplace and town hall as `BuildingData`
@@ -201,7 +203,7 @@ read counts were measured when the plan was written and only explain the order.
 | 3 | `damage-categories` | damage category enum, `Resistances`, `DAMAGE_INFO` and `DEFENSE_CLASSES` to data; old string-category tables convert through one function, deleted in the last step | 15 |
 | 4 | `resources` | resource enum (`Economy.Res`), `Cost`; `START_RESOURCES` flattened (`START_GOLD`, ...; `Config.start_resources()` makes the `Cost`), `LAIR_LOOT` and `EMERGENCY_TRADE` (small maps over the resources) stay in `config.gd` as typed dictionaries keyed by `Economy.Res` | 28 |
 | 5 | `enemy-families` | `ENEMY_FAMILIES` | 2 |
-| 6 | `bags-world` | flatten `ZONE_FAIR_WOODS`, `MAP_STAGE_WEIGHTS`, `LOADING`, `LURK`, `AQUA`, `EXPLORE`, `FLEE`, `POISON`, `FALLEN`, `SPIKES_FX`, `ARMOURY`, `MILITARY_UPKEEP`, `SIEGE`, `BUILD_QUEUE` (its bucket list becomes a small typed resource) | |
+| 6 | `bags-world` | flatten `ZONE_FAIR_WOODS`, `LOADING`, `LURK`, `AQUA`, `EXPLORE`, `FLEE`, `POISON`, `FALLEN`, `SPIKES_FX`, `ARMOURY`, `MILITARY_UPKEEP`, `SIEGE`, `BUILD_QUEUE` (its bucket list becomes `BuildBucket`s in `data/build_queue/build_queue.tres`); `MAP_STAGE_WEIGHTS` is a map over the generator's stages, so it stays a typed dictionary | |
 | 7 | `bags-ui` | flatten `UI_SCALE`, `PICK`, `TACTICAL_MAP`, `EDITOR`, `SCREENSHOT`, `SAVE`, `GAME_LOG`, `STATS`, `TUTORIAL`, `TITLE_BACKDROP` (its list of scenes becomes `data/title_scenes/`) | |
 | 8 | `lair-themes` | `LAIR_THEMES` | 8 |
 | 9 | `map-types` | `MAP_TYPES` + `PIECE_MATERIAL_BY_MAP_TYPE` | 11 |
