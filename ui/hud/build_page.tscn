@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://55k9dzvnhcv6w"]
+
+[ext_resource type="Script" path="res://ui/hud/build_page.gd" id="1_script"]
+
+[node name="BuildPage" type="VBoxContainer" unique_id=713233743]
+offset_right = 320.0
+offset_bottom = 600.0
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+script = ExtResource("1_script")
+
+[node name="Grid" type="GridContainer" parent="." unique_id=441546157]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Hint" type="Label" parent="." unique_id=1672471257]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Village huts can only be rebuilt: tap a ruined hut inside the walls."
+autowrap_mode = 3

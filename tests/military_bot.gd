@@ -353,7 +353,7 @@ func _test_downing() -> void:
 	(ar.walker as Soldier).take_damage(1e9)
 	check(ar.is_downed() and not ar.revive_at_post and ar.post == null and tower.incoming == null, "downed on the way: the tower is free again")
 	var hud := game.hud
-	hud._rebuild_reserve()
+	hud.army_page.refresh()
 	await frames(2)
 	check(game.army.downed().has(ar), "the downed unit waits (dimmed) in the reserve list")
 	ar.revive_left = 0.1

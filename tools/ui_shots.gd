@@ -252,6 +252,8 @@ func _run() -> void:
 		await _armoury()
 	if only == "log_keys":
 		await _log_keys()
+	if only == "dock_pages":
+		await _dock_pages()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -1724,6 +1726,107 @@ func _log_keys() -> void:
 		await shot("lk_%s_keys_esc" % o)
 		g.hud.close_settings()
 		await _frames(4)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## Step 2.12: the dock's pages: Build (affordable or not), Village (counts,
+## recruiting), Army (empty, units in stock, a hurt one, a downed one, a
+## picked card with its unit and Upgrade selected).
+func _dock_pages() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var v := g.player_village
+	var hover := func(b: Control) -> void:
+		_mmove(_win(b.get_global_transform_with_canvas() * (b.size / 2.0)))
+		await _frames(6)
+	var click := func(b: Control) -> void:
+		var at := _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+		_mmove(at)
+		await _frames(2)
+		_mouse(at, true)
+		await _frames(2)
+		_mouse(at, false)
+		await _frames(8)
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		g.hud.show_tab("build")
+		await _frames(8)
+		await shot("dp_%s_build" % o)
+		var tower := g.hud.control_named("build:tower")
+		await hover.call(tower)
+		await shot("dp_%s_build_hover" % o)
+		var mats := g.economy.amount("materials")
+		g.economy.add("materials", -mats)
+		await _frames(8)
+		await shot("dp_%s_build_poor" % o)
+		g.economy.add("materials", mats + 500)
+		await _frames(4)
+		var market := g.hud.control_named("build:market")
+		g.hud.scroll_to(market)
+		await _frames(6)
+		await shot("dp_%s_build_scrolled" % o)
+		_mmove(Vector2(4, 4))
+		g.hud.show_tab("village")
+		await _frames(8)
+		await shot("dp_%s_village" % o)
+		var farmer := g.hud.control_named("village:farmer")
+		await hover.call(farmer)
+		await click.call(farmer)
+		await shot("dp_%s_village_recruited" % o)
+		var gatherer := g.hud.control_named("village:gatherer")
+		g.hud.scroll_to(gatherer)
+		await _frames(6)
+		await shot("dp_%s_village_scrolled" % o)
+		_mmove(Vector2(4, 4))
+		g.hud.show_tab("army")
+		await _frames(8)
+		await shot("dp_%s_army_start" % o)
+		g.economy.add("gold", 1000)
+		g.economy.add("food", 500)
+		var archer := g.hud.control_named("army:archer")
+		await click.call(archer)
+		await click.call(archer)
+		await click.call(g.hud.control_named("army:shield_bearer"))
+		var hurt: MilitaryUnit = g.army.reserve()[1]
+		hurt.hp = hurt.max_hp() * 0.4
+		var downed: MilitaryUnit = g.army.reserve()[2]
+		var tw: Tower = g.world.towers().filter(func(t: Building) -> bool: return (t as Tower).can_garrison() and (t as Tower).garrison == null and (t as Tower).incoming == null)[0]
+		g.army.station(downed, tw)
+		await _frames(3)
+		if downed.walker is Soldier:
+			(downed.walker as Soldier).take_damage(1e9)
+		await _frames(12)
+		_mmove(Vector2(4, 4))
+		await shot("dp_%s_army_units" % o)
+		var reserve := g.hud.control_named("reserve")
+		var card := reserve.get_child(0) as Control
+		await hover.call(card)
+		await shot("dp_%s_army_hover_card" % o)
+		await click.call(reserve.get_child(0) as Control)  # (a downed unit's countdown rebuilds the cards)
+		g.cancel_mode()
+		await _frames(8)
+		g.hud.scroll_to(reserve)
+		await _frames(4)
+		await shot("dp_%s_army_picked" % o)
+		var up := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with("Upgrade selected"))
+		if up:
+			await hover.call(up)
+			await shot("dp_%s_army_hover_upgrade" % o)
+		g.hud.scroll_to(g.hud.control_named("army:shield_bearer"))
+		await _frames(6)
+		await shot("dp_%s_army_recruit" % o)
+		_mmove(Vector2(4, 4))
+		g.hud.show_tab("build")
+		await _frames(6)
 	await _landscape()
 	g.queue_free()
 	await _frames(3)

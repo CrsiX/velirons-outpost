@@ -249,8 +249,8 @@ func _play_through() -> void:
 	check(game.save_error() != "", "a scenario can't be saved")
 	check(game.available("archer") and not game.available("shield_bearer"), "archers only")
 	check(not game.allows_building("barracks") and not game.allows_building("training") and game.allows_building("tower"), "no barracks, no training grounds")
-	check(not game.hud._build_panels["barracks"].visible and game.hud._build_panels["tower"].visible, "the Build tab hides the barracks")
-	check(not game.hud._military_panels["shield_bearer"].visible, "the Army tab shows no shield bearer")
+	check(not game.hud.build_page.entries["barracks"].visible and game.hud.build_page.entries["tower"].visible, "the Build tab hides the barracks")
+	check(not game.hud.army_page.entries["shield_bearer"].visible, "the Army tab shows no shield bearer")
 
 	print("-- the intro")
 	check(sc.phase == ScenarioRunner.Phase.INTRO and sc.cutscene != null and sc.cutscene.running, "the intro cutscene plays")
@@ -594,8 +594,8 @@ func _scenario_2() -> void:
 	check(game.waves.hold and game.waves.call_locked and not cmd("call_wave")["ok"], "the first wave waits for the stall; it can't be called")
 	check(game.allows_building("stall") and game.allows_building("barracks") and not game.allows_building("training"), "the stall and barracks can be built, no training grounds")
 	check(game.available("shield_bearer") and not game.available("apprentice"), "shield bearers can be recruited")
-	check(game.hud._build_panels["stall"].visible, "the Build tab shows the stall")
-	check(not game.population.recruit_error("merchant").is_empty() and not game.hud._recruit_rows.has("merchant"), "merchants can't be recruited")
+	check(game.hud.build_page.entries["stall"].visible, "the Build tab shows the stall")
+	check(not game.population.recruit_error("merchant").is_empty() and not game.hud.village_page.entries.has("merchant"), "merchants can't be recruited")
 	await wait(1.0)
 	await _skip_scene()
 	check(sc.phase == ScenarioRunner.Phase.PLAY and sc.card.lesson_title() == "Pell's stall", "play: the stall's card")
@@ -965,7 +965,7 @@ func _scenario_4() -> void:
 	var wenna: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.given_name == "Wenna")[0] if game.population.count("guildmaster") > 0 else null
 	check(wenna is GuildMaster and wenna.label() == "Wenna", "Wenna, the guild master, is a villager")
 	check(wenna != null and wenna.hut.look == "guild_house" and wenna.hut.display_name() == "Guild House", "her hut is the guild house")
-	check(not game.population.recruit_error("guildmaster").is_empty() and not game.hud._recruit_rows.has("guildmaster"), "guild masters can't be recruited")
+	check(not game.population.recruit_error("guildmaster").is_empty() and not game.hud.village_page.entries.has("guildmaster"), "guild masters can't be recruited")
 	check(sc.merchant() != null and sc.merchant().label() == "Pell", "Pell is there")
 	var stall: Stall = sc.stalls()[0] if not sc.stalls().is_empty() else null
 	check(stall != null and stall.level == 3 and stall.display_name() == "Guild Market", "the full guild market")

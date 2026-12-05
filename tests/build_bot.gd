@@ -132,7 +132,7 @@ func count(kind: String) -> int:
 func open_build_tab() -> void:
 	hud.show_tab("build")
 	await frames(2)
-	hud.scroll_to(hud._build_buttons["tower"])
+	hud.scroll_to(hud.build_page.buttons["tower"])
 	await frames(2)
 
 
@@ -142,7 +142,7 @@ func _mouse() -> void:
 	print("-- with a mouse")
 	await use_touch(false)
 	await open_build_tab()
-	var button: Button = hud._build_buttons["tower"]
+	var button: Button = hud.build_page.buttons["tower"]
 	await tap(center(button))
 	check(game.mode == Game.Mode.BUILD and game.build_kind == "tower", "the Build entry picks the watchtower")
 	var cb := hud.mode_controls.cancel_button
@@ -172,7 +172,7 @@ func _touch_preview() -> void:
 	await use_touch(true)
 	check(Layout.touch, "a touch is noticed")
 	await open_build_tab()
-	var button: Button = hud._build_buttons["tower"]
+	var button: Button = hud.build_page.buttons["tower"]
 	var taken: Array[Vector2i] = []
 	for b in game.player_village.buildings():
 		taken.append(b.tile)
@@ -230,14 +230,14 @@ func _drag() -> void:
 		await frames(2)
 		var to := on_screen(t) + (Vector2(0, Game.DRAG_LIFT) if finger else Vector2.ZERO)
 		var n := count("tower")
-		await drag(center(hud._build_buttons["tower"]), to)
+		await drag(center(hud.build_page.buttons["tower"]), to)
 		var how := "a finger (the building shows above it)" if finger else "a mouse"
 		check(built_at("tower", t) and count("tower") == n + 1, "%s: dragged onto the map and let go, it's built there %s" % [how, str(t)])
 		check(game.mode == Game.Mode.NONE and not game.build_drag, "%s: and build mode ends" % how)
 	await use_touch(false)
 	await open_build_tab()
 	var n2 := count("tower")
-	var b: Button = hud._build_buttons["tower"]
+	var b: Button = hud.build_page.buttons["tower"]
 	var map_pos := Vector2(300, 400)
 	mouse(center(b), true)
 	await frames(1)
@@ -332,7 +332,7 @@ func _sheet() -> void:
 	await frames(4)
 	sc.scroll_vertical = 0
 	# A press on an entry's button that turns into a scroll is no tap.
-	var b: Button = hud._build_buttons["farm"]
+	var b: Button = hud.build_page.buttons["farm"]
 	hud.scroll_to(b)
 	await frames(2)
 	var p := center(b)

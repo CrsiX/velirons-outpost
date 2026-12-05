@@ -146,7 +146,7 @@ func _test_villages() -> void:
 	game.build_kind = ""
 	check(ghost_flag != null and ghost_flag.visible and ghost_flag.modulate == game.player_village.color, "the placement preview flies the player's colour")
 	game.world.overlay.clear()
-	var dock_flag := (hud._build_panels["tower"] as Node).find_children("Flag", "TextureRect", true, false)
+	var dock_flag := (hud.build_page.entries["tower"] as Node).find_children("Flag", "TextureRect", true, false)
 	check(dock_flag.size() == 1 and (dock_flag[0] as TextureRect).modulate == game.player_village.color, "the build dock's watchtower flies the player's colour")
 	var labels: Dictionary = game.world._village_labels
 	check(labels.size() == 3 and not labels[0].visible and labels[1].visible and labels[1].text == vs[1].village_name and labels[2].get_theme_color("font_color") == vs[2].color, "the other villages' names float over them in their colour")
@@ -353,8 +353,8 @@ func _test_help() -> void:
 	hud._select_tab("village")
 	hud.set_sheet_open(true)
 	await frames(3)
-	var entry: Button = hud._send_entry["button"]
-	check(hud._send_entry["panel"].is_visible_in_tree(), "co-op: the Village tab offers Send resources")
+	var entry: Button = hud.village_page.send_entry.button
+	check(hud.village_page.send_entry.is_visible_in_tree(), "co-op: the Village tab offers Send resources")
 	await _tap(entry)
 	await frames(2)
 	check(hud.send_dialog.visible and v1.village_name in hud.send_dialog.target_button.text, "it opens the send dialog, addressed to the other village")
@@ -385,11 +385,11 @@ func _test_help() -> void:
 	await frames(2)
 	var r := game.command("recruit_unit", {"kind": "archer"})
 	var u: MilitaryUnit = game.entity(r["id"])
-	hud._selected_unit = u
-	hud._queue_refresh()
+	hud.army_page.selected_unit = u
+	hud.army_page.refresh()
 	await frames(3)
-	check(hud._send_reserve_button.is_visible_in_tree(), "a Send... button sits next to Upgrade selected")
-	await _tap(hud._send_reserve_button)
+	check(hud.army_page.send_button.is_visible_in_tree(), "a Send... button sits next to Upgrade selected")
+	await _tap(hud.army_page.send_button)
 	check(hud.send_unit_dialog.visible and v1.village_name in hud.send_unit_dialog.target_button.text, "it asks where to send the unit")
 	await _tap(hud.send_unit_dialog.go_button)
 	await frames(2)

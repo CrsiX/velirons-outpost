@@ -358,12 +358,12 @@ func _run() -> void:
 			var clip := hud._sheet_scroll.get_global_rect().grow(0.5)
 			if not clip.encloses(b.get_global_rect()) or not Rect2(Vector2.ZERO, pv).encloses(b.get_global_rect()):
 				unreachable.append("%s:%s" % [tab, Hud.button_text(b)])
-	check(unreachable.is_empty() and hud._entry_grids[0].columns == 2, "portrait: all dock buttons are reachable (two columns of entries) %s" % str(unreachable))
+	check(unreachable.is_empty() and hud.build_page.grid.columns == 2, "portrait: all dock buttons are reachable (two columns of entries) %s" % str(unreachable))
 	# Placing a building folds the sheet out of the way; Cancel brings it back.
 	hud._on_tab_pressed("build")
 	await frames(3)
 	check(hud._sheet_scroll.visible, "back on the Build page")
-	await tap(center(hud._build_buttons["tower"]))
+	await tap(center(hud.build_page.buttons["tower"]))
 	check(game.mode == Game.Mode.BUILD and not hud._sheet_scroll.visible and hud.mode_controls.hint_panel.visible, "portrait: placing a building folds the sheet")
 	var mp := hud.mode_controls.hint_panel.get_global_rect()
 	check(Rect2(Vector2.ZERO, pv).encloses(mp) and mp.position.y >= hud.top_bar.get_global_rect().end.y, "the placement hint fits under the top bar")
@@ -595,7 +595,7 @@ func _run() -> void:
 	var road_tile: Vector2i = open_gate() + (open_gate() - game.player_village.center).sign()
 	check(game.construction.placement_error("tower", road_tile) != "", "can't build on a road")
 	# Place it through the real UI: Build tab button, then tap the tile.
-	await tap(center(hud._build_buttons["tower"]))
+	await tap(center(hud.build_page.buttons["tower"]))
 	check(game.mode == Game.Mode.BUILD, "build button enters build mode")
 	await tap(screen(Iso.tile_to_world(spot)))
 	var watchtower: Tower = map.building_at(spot)
@@ -737,10 +737,10 @@ func _run() -> void:
 	hud._select_tab("army")
 	await frames(2)
 	var gold2 := game.economy.amount("gold")
-	await tap(center(hud._military_buttons["archer"]))
+	await tap(center(hud.army_page.recruit_buttons["archer"]))
 	check(game.army.reserve().size() == 1 and game.economy.amount("gold") == gold2 - 40, "archer recruited for 40 gold")
 	await frames(2)
-	var card: Button = hud._reserve_grid.get_child(0)
+	var card: Button = hud.army_page.cards[0]
 	var wt: Tower = wall_towers[0]
 	var target := screen(wt.position + Vector2(0, -50))
 	var start := center(card)
@@ -760,9 +760,9 @@ func _run() -> void:
 	await frames(2)
 	check(game.fog.is_watched(wt.tile + Vector2i(-3, -3)), "a manned tower keeps its whole range under surveillance")
 	# Tap mode: tap a card, then tap the new watchtower.
-	await tap(center(hud._military_buttons["archer"]))
+	await tap(center(hud.army_page.recruit_buttons["archer"]))
 	await frames(2)
-	card = hud._reserve_grid.get_child(0)
+	card = hud.army_page.cards[0]
 	await tap(center(card))
 	check(game.mode == Game.Mode.STATION, "tapping a reserve card enters station mode")
 	await tap(screen(watchtower.position + Vector2(0, -40)))

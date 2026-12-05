@@ -43,12 +43,13 @@ func _run() -> void:
 
 func _test_ui() -> void:
 	var hud := game.hud
-	hud._refresh()
-	var place: Button = hud._build_buttons["tower"]
+	hud.build_page.refresh()
+	hud.army_page.refresh()
+	var place: Button = hud.build_page.buttons["tower"]
 	var rich: RichTextLabel = place.get_node_or_null("Rich")
 	check(rich != null and "icon_materials.svg" in rich.text and Hud.button_text(place).contains("materials"), "costs show their icon (%s)" % Hud.button_text(place))
 	check(place.text == "" and place.get_combined_minimum_size().x >= 100.0, "under the icons the button has no text of its own, and still its size (%.0f px)" % place.get_combined_minimum_size().x)
-	var recruit: Button = hud._military_buttons["archer"]
+	var recruit: Button = hud.army_page.recruit_buttons["archer"]
 	check(recruit.get_node_or_null("Rich") != null and "icon_gold.svg" in (recruit.get_node("Rich") as RichTextLabel).text, "gold costs show the gold icon")
 	hud.top_bar.hero_button.refresh()
 	check(hud.top_bar.hero_button.get_node_or_null("Rich") != null and "icon_xp.svg" in (hud.top_bar.hero_button.get_node("Rich") as RichTextLabel).text and Hud.button_text(hud.top_bar.hero_button).begins_with("XP "), "the hero's XP shows the XP icon")
@@ -58,16 +59,15 @@ func _test_ui() -> void:
 	hud.hero_panel.visible = false
 	var hurt := game.army.recruit("archer")
 	hurt.hp = hurt.max_hp() * 0.5
-	hud._reserve_signature = ""
-	hud._rebuild_reserve()
-	var cards := hud._reserve_grid.get_children().filter(func(c: Node) -> bool: return c.get_node_or_null("Rich") != null)
+	hud.army_page.rebuild_cards()
+	var cards := hud.army_page.cards.filter(func(c: ReserveCard) -> bool: return c.hurt)
 	check(not cards.is_empty() and "icon_hp.svg" in (cards[0].get_node("Rich") as RichTextLabel).text and Hud.button_text(cards[0]).ends_with("HP"), "a hurt unit's card shows a heart and its HP")
-	var page: Control = hud._reserve_grid.get_parent()
+	var page: Control = hud.army_page.reserve_grid.get_parent()
 	var grid_i := -1
 	for c in page.get_children():
-		if c is GridContainer and c != hud._reserve_grid:
+		if c is GridContainer and c != hud.army_page.reserve_grid:
 			grid_i = c.get_index()
-	check(hud._reserve_grid.get_index() < grid_i, "the Army tab shows the units in stock above the recruiting")
+	check(hud.army_page.reserve_grid.get_index() < grid_i, "the Army tab shows the units in stock above the recruiting")
 	check(ResourceLoader.exists("res://art/icon_xp.svg") and ResourceLoader.exists("res://art/unit_rat.svg"), "the XP icon and the rat have their art")
 
 
@@ -435,12 +435,12 @@ func _test_unit_keys() -> void:
 	hud._unhandled_key_input(_press(KEY_R))
 	check(first.state != MilitaryUnit.State.STATIONED and game.selected_unit == null and game.hero.mode == mode, "R withdraws the selected unit (and leaves the hero's mode alone)")
 	var a3 := game.army.recruit("archer")
-	hud._selected_unit = a3
+	hud.army_page.selected_unit = a3
 	game.deselect()
 	hud._unhandled_key_input(_press(KEY_U))
 	check(hud.upgrade_dialog.visible and hud.upgrade_dialog.unit == a3, "U on a reserve card picked in the Army tab opens its upgrade dialog")
 	hud.upgrade_dialog.close()
-	hud._selected_unit = null
+	hud.army_page.selected_unit = null
 	for u: MilitaryUnit in [a1, a2]:
 		game.army.unstation(u)
 	# Q: repair the selected building.

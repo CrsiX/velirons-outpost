@@ -206,6 +206,12 @@ under it.
 - The dock has three tabs, Build, Village and Army. Army shows the units in stock on top and the
   units to recruit below, because stationing is the frequent action; locked kinds stay hidden until
   unlocked. Each entry has an icon, a title, a description and an action button.
+- **The pages** are scenes of their own (`BuildPage`, `VillagePage`, `ArmyPage`, all `DockPage`s),
+  made of entry rows (`DockEntry`) and, in the Army tab, reserve cards (`ReserveCard`). Each page
+  follows the village it shows and the game itself and refreshes once a frame at most, because the
+  same costs and counts change from many places (resources, people, army, buildings, waves,
+  corpses, research). The Army page doesn't remake its cards while one is pressed or dragged
+  (`ArmyPage.held`): that would free the card under the finger.
 - **Landscape: the sidebar** on the right, with a toggle that folds it to the edge for more map.
 - **Portrait: the bottom sheet.** The tabs always show along the bottom edge, where the thumb is; a
   page slides up above them.

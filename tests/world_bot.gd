@@ -271,8 +271,9 @@ func _test_game() -> void:
 	check(w.water != null and w.lava != null and w.ground_top != null, "water, lava and the layer over them are drawn")
 	check(not game.is_unlocked("summoner") and not game.is_unlocked("apprentice") and not game.is_unlocked("miner") and game.is_unlocked("archer") and game.is_unlocked("shield_bearer"), "summoner, apprentice and miner start locked; archer and shield bearer don't")
 	check(game.army.recruit("summoner") == null and game.command("recruit_unit", {"kind": "apprentice"})["error"] == "Not unlocked yet", "locked units can't be recruited")
-	game.hud._refresh()
-	check(not (game.hud._military_panels["summoner"] as Control).visible and (game.hud._military_panels["archer"] as Control).visible and not (game.hud._recruit_rows["miner"]["panel"] as Control).visible, "locked units and the miner aren't in the tabs")
+	game.hud.army_page.refresh()
+	game.hud.village_page.refresh()
+	check(not (game.hud.army_page.entries["summoner"] as Control).visible and (game.hud.army_page.entries["archer"] as Control).visible and not (game.hud.village_page.entries["miner"] as Control).visible, "locked units and the miner aren't in the tabs")
 
 	# Finding objects: an Info line, and only then does the hero know about them.
 	var free_t: Treasure = null
@@ -453,8 +454,9 @@ func _test_game() -> void:
 	hero.set_mode(Hero.Mode.EXPLORE)
 	var unlocked := await wait_until(func() -> bool: return game.is_unlocked("summoner"), 180.0)
 	check(unlocked and circle.used, "the hero unlocks the summoner at the stone circle")
-	game.hud._refresh()
-	check((game.hud._military_panels["summoner"] as Control).visible and game.army.recruit("summoner") != null, "now it's in the Army tab and can be recruited")
+	game.hud.army_page.refresh()
+	game.hud.village_page.refresh()
+	check((game.hud.army_page.entries["summoner"] as Control).visible and game.army.recruit("summoner") != null, "now it's in the Army tab and can be recruited")
 
 	# Mines: walking up to one unlocks the miner for everyone; one miner per mine.
 	var mine: Mine = w.map_objects.filter(func(o: MapObject) -> bool: return o is Mine)[0]

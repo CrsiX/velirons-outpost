@@ -77,7 +77,7 @@ pause's resume memory moved into `Game` in 2.6).
    user what is ready.
 
 Bot couplings known today (each step checks the ones in its area): bots call many private `hud._*`
-members; index walks are in `tests/sim_bot.gd` (`_reserve_grid.get_child(0)`), `tests/build_bot.gd`, `tests/library_bot.gd` (`lib._list`),
+members; index walks are in `tests/build_bot.gd`, `tests/library_bot.gd` (`lib._list`),
 `tests/editor_bot.gd` (`ui._inspect`, `ui._tile_box`, `ui._tools_box`, `ui._dialog_box`);
 node names bots look up: `"Rich"` (the rich-text label `Hud.set_rich_text` puts in a button),
 `"Price/Text"`, `"Amount/Text"`, `"Price"` (market tiles), `"Icon"`, `"Progress"`,
@@ -200,7 +200,18 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   `Hud.keys_dialog`, a base dialog; it now scrolls where the old panel ran off a small screen);
   theme variations `LogLabel`, `HotkeyLabel`. `Hud.toggle_keys_help` stays as the entry point.
   Shots: `--only=log_keys`.
-- [ ] **2.12 Dock pages:** build, village and army pages, entries and reserve cards as row scenes.
+- [x] **2.12 Dock pages.** Done: `ui/hud/build_page.tscn` (`BuildPage`, `Hud.build_page`:
+  `entries`, `buttons`, `grid`; signals `build_pressed`, `build_down`, which the Hud turns into a
+  pick or a drag), `ui/hud/village_page.tscn` (`VillagePage`, `Hud.village_page`: `entries` by
+  role, `send_entry`; signal `send_requested`) and `ui/hud/army_page.tscn` (`ArmyPage`,
+  `Hud.army_page`: `cards`, `reserve_grid`, `selected_unit`, `held` (no rebuild under the finger),
+  `recruit_buttons`, `entries`, `send_button`, `rebuild_cards()`; signals `card_down`,
+  `upgrade_requested`, `send_requested`), all extending `DockPage` (`ui/hud/dock_page.gd`: binds,
+  follows the village, the waves and the corpses and refreshes itself, once a frame; `failed` is a
+  toast). Rows: `ui/hud/dock_entry.tscn` (`DockEntry`) and `ui/hud/reserve_card.tscn`
+  (`ReserveCard`, `hurt`). Theme variations `DockEntryPanel`, `EntryTitleLabel`, `SmallIconText`.
+  The pages leave the Hud's central refresh; `Hud.refresh_soon` still queues theirs. The tabs and
+  the container stay in the Hud until 2.13 (`_tab_pages`). Shots: `--only=dock_pages`.
 - [ ] **2.13 Dock container:** sidebar / bottom sheet, tabs, sliding, the scroll and drag guards.
 - [ ] **2.14 What remains of `hud.gd`:** composition, the popup stack (if not all in the base
   dialog), and the game-wide actions no component owns (each component handles its own since 0c).

@@ -59,8 +59,6 @@ var send_dialog: SendDialog
 const SendDialogScene := preload("res://ui/hud/send_dialog.tscn")
 var send_unit_dialog: SendUnitDialog
 const SendUnitDialogScene := preload("res://ui/hud/send_unit_dialog.tscn")
-var _send_entry: Dictionary = {}
-var _send_reserve_button: Button
 ## The village whose systems the HUD shows (the local player's).
 var _bound: Village
 ## The pause menu (Esc, the gear), over every other menu.
@@ -84,7 +82,6 @@ var _sidebar_toggle: Button
 var _sheet_handle: Control
 var _sheet_scroll: ScrollContainer
 var _tabs_row: HBoxContainer
-var _entry_grids: Array[GridContainer] = []
 var _current_tab := "build"
 var _side_open := true  # landscape sidebar shown
 var _sheet_open := false  # portrait sheet expanded
@@ -109,21 +106,17 @@ var _top_h := 0.0
 var _relayout_queued := false
 var _tab_buttons: Dictionary = {}
 var _tab_pages: Dictionary = {}
-var _build_buttons: Dictionary = {}
-var _build_panels: Dictionary = {}
+## The dock's pages (DockPage): Build, Village, Army.
+var build_page: BuildPage
+const BuildPageScene := preload("res://ui/hud/build_page.tscn")
+var village_page: VillagePage
+const VillagePageScene := preload("res://ui/hud/village_page.tscn")
+var army_page: ArmyPage
+const ArmyPageScene := preload("res://ui/hud/army_page.tscn")
 ## A Build entry pressed (its kind), and whether it's being dragged onto the map.
 var _press_build := ""
 var _dragging_build := false
 var _build_dragged := false
-var _recruit_rows: Dictionary = {}  # role -> _entry() dict {panel, title, button, desc}
-var _military_buttons: Dictionary = {}  # kind -> recruit Button
-var _military_panels: Dictionary = {}  # kind -> its entry (hidden while locked)
-var _selected_info: RichTextLabel
-var _reserve_grid: GridContainer
-var _reserve_label: Label
-var _upgrade_reserve_button: Button
-var _selected_unit: MilitaryUnit = null
-var _reserve_signature := ""
 
 ## What is selected: its lines and actions (bottom left; portrait: above the sheet).
 var info_panel: InfoPanel
@@ -355,56 +348,6 @@ static func icon_bbcode(text: String, font_size: int) -> String:
 	return s
 
 
-## New text (with icon tokens) for a RichTextLabel made by _rich_line.
-func _set_rich_label(rt: RichTextLabel, text: String, size: int) -> void:
-	rt.text = icon_bbcode(text, size)
-	rt.set_meta("plain", Config.plain_text(text))
-
-
-## A reserve card of a hurt unit: its level, and under it a heart and its HP.
-## The card keeps an empty second line; the heart line is drawn over it.
-func _card_hp(card: Button, first: String, hp: int) -> void:
-	card.text = first + "\n "
-	card.set_meta("plain_text", "%s\n%d HP" % [first, hp])
-	var fs := card.get_theme_font_size("font_size")
-	var rt := RichTextLabel.new()
-	rt.name = "Rich"
-	rt.bbcode_enabled = true
-	rt.scroll_active = false
-	rt.autowrap_mode = TextServer.AUTOWRAP_OFF
-	rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rt.add_theme_font_size_override("normal_font_size", fs)
-	rt.add_theme_color_override("default_color", UiTheme.TEXT)
-	rt.text = "[center]%s[/center]" % icon_bbcode("{hp} %d" % hp, fs)
-	var line := card.get_theme_font("font").get_height(fs)
-	var bottom := card.get_theme_stylebox("normal").get_margin(SIDE_BOTTOM)
-	card.add_child(rt)
-	rt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	rt.offset_left = 0
-	rt.offset_right = 0
-	rt.offset_bottom = -bottom + 2
-	rt.offset_top = rt.offset_bottom - line - 3
-
-
-## A label for a line that may hold icon tokens (a RichTextLabel then).
-func _rich_line(text: String, size: int) -> Control:
-	if not "{" in text:
-		var l := _label(text, size)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		return l
-	var rt := RichTextLabel.new()
-	rt.bbcode_enabled = true
-	rt.fit_content = true
-	rt.scroll_active = false
-	rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rt.add_theme_font_size_override("normal_font_size", size)
-	rt.add_theme_color_override("default_color", UiTheme.TEXT)
-	rt.text = icon_bbcode(text, size)
-	rt.set_meta("plain", Config.plain_text(text))
-	return rt
-
-
 # --- top bar ------------------------------------------------------------------------
 
 func _build_top_bar() -> void:
@@ -582,7 +525,7 @@ func hotkey_upgrade() -> void:
 	var b := game.selected
 	var u := game.selected_unit
 	if u == null and not (b is Tower or b is Barracks or b is StaticPiece):
-		u = _selected_unit
+		u = army_page.selected_unit
 	if u != null:
 		if u.upgrade_options().is_empty():
 			toast("%s is at its highest level" % u.display_name(), UiTheme.BAD)
@@ -801,8 +744,8 @@ func bind_village(v: Village) -> void:
 	people_panel.bind_village(v)
 	if log_view:
 		log_view.bind_village(v)
-	_selected_unit = null
-	_reserve_signature = ""
+	for p: DockPage in _tab_pages.values():
+		p.bind_village(v)
 	if trade_dialog:
 		trade_dialog.bind_village(v)
 		send_dialog.bind_village(v)
@@ -902,14 +845,27 @@ func _build_sidebar() -> void:
 	var pages := VBoxContainer.new()
 	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sheet_scroll.add_child(pages)
-	_tab_pages["build"] = _build_page_build()
+	build_page = BuildPageScene.instantiate()
+	pages.add_child(build_page)
+	build_page.bind(game)
+	build_page.build_pressed.connect(_on_build_pressed)
+	build_page.build_down.connect(_on_build_down)
 	await game.build_step()
-	_tab_pages["village"] = _build_page_village()
+	village_page = VillagePageScene.instantiate()
+	pages.add_child(village_page)
+	village_page.bind(game)
+	village_page.send_requested.connect(open_send_dialog)
 	await game.build_step()
-	_tab_pages["army"] = _build_page_army()
+	army_page = ArmyPageScene.instantiate()
+	pages.add_child(army_page)
+	army_page.bind(game)
+	army_page.card_down.connect(_on_card_down)
+	army_page.upgrade_requested.connect(open_upgrade)
+	army_page.send_requested.connect(func(_u: MilitaryUnit) -> void: open_send_unit_dialog())
 	await game.build_step()
-	for p in _tab_pages.values():
-		pages.add_child(p)
+	_tab_pages = {"build": build_page, "village": village_page, "army": army_page}
+	for p: DockPage in _tab_pages.values():
+		p.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
 	pages.minimum_size_changed.connect(func() -> void: _fit_sheet.call_deferred())
 	# A finger scrolls the dock from anywhere on it (as in the library):
 	# its boxes let the touch through, its buttons pass it on.
@@ -1095,9 +1051,9 @@ func _relayout() -> void:
 		tactical_map.set_top(_top_h)
 
 	var cols := 2 if _portrait and vp.x >= 640.0 else 1
-	for g in _entry_grids:
-		g.columns = cols
-	_reserve_grid.columns = maxi(4, int((vp.x - 40.0) / 68.0)) if _portrait else 4
+	for p: DockPage in _tab_pages.values():
+		p.set_columns(cols)
+	army_page.set_reserve_columns(maxi(4, int((vp.x - 40.0) / 68.0)) if _portrait else 4)
 
 	_sheet_handle.visible = _portrait
 	if _portrait:
@@ -1166,91 +1122,6 @@ func _select_tab(tab: String) -> void:
 		UiTheme.style_selected(_tab_buttons[k], k == tab)
 
 
-## Grid for a page's entries: one column, two on a wide enough portrait screen.
-func _entry_grid(parent: Control) -> GridContainer:
-	var g := GridContainer.new()
-	g.columns = 1
-	g.add_theme_constant_override("h_separation", 8)
-	g.add_theme_constant_override("v_separation", 8)
-	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(g)
-	_entry_grids.append(g)
-	return g
-
-
-## Dock entry: icon, title, description and an action button.
-## `art`: the icon's art name when its banner cloth wears this player's colour (Art.tint_rect).
-func _entry(icon_tex: Texture2D, title: String, desc: String, action_text: String, action: Callable, art := "") -> Dictionary:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiTheme.box(Color(1, 1, 1, 0.04), Color("3a3024"), 1, 6, 6))
-	var v := VBoxContainer.new()
-	panel.add_child(v)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
-	v.add_child(h)
-	var ic := _icon(icon_tex, 52)
-	if art != "":
-		Art.tint_rect(ic, art, game.player_village.banner_tint())
-	h.add_child(ic)
-	var tv := VBoxContainer.new()
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(tv)
-	var t := _label(title, 19, UiTheme.GOLD)
-	tv.add_child(t)
-	var d := _label(desc, 14, UiTheme.MUTED)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size.x = 150
-	tv.add_child(d)
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var b := _button(action_text, Vector2(0, 48))
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # long costs wrap instead of widening the sidebar
-	b.pressed.connect(action)
-	v.add_child(b)
-	return {"panel": panel, "title": t, "button": b, "desc": d}
-
-
-func _build_page_build() -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	var grid := _entry_grid(v)
-	for kind in ["tower", "barracks", "farm", "camp", "lightstone", "training", "market", "stall"]:
-		var spec: Dictionary = Config.BUILDINGS[kind]
-		var icon := Art.tex(spec["art"])
-		var e := _entry(icon, spec["name"], spec["desc"], "Place  (%s)" % Config.cost_icons(spec["cost"]), _on_build_pressed.bind(kind), spec["art"])
-		grid.add_child(e["panel"])
-		_build_buttons[kind] = e["button"]
-		_build_panels[kind] = e["panel"]
-		(e["button"] as Button).button_down.connect(_on_build_down.bind(kind))
-		e["button"].tooltip_text = "Tap, then tap the map; or drag it onto the map"
-	var hint := _label("Village huts can only be rebuilt: tap a ruined hut inside the walls.", 14, UiTheme.MUTED)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(hint)
-	return v
-
-
-func _build_page_village() -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	var grid := _entry_grid(v)
-	for role in Config.CIVILIAN_ORDER:
-		var spec: Dictionary = Config.CIVILIANS[role]
-		if not spec.get("recruit", true):
-			continue  # (the priest and the princess come with their scenarios)
-		var action := "Recruit  (%s)" % Config.cost_icons(spec["cost"])
-		var e := _entry(Art.tex("unit_" + role), spec["name"], spec["desc"], action, _recruit.bind(role))
-		grid.add_child(e["panel"])
-		_recruit_rows[role] = e
-	# Co-op: help another village.
-	_send_entry = _entry(Art.tex("unit_caravan"), "Send resources", "Gold, food or material by caravan to another village, minus a tax that grows with the number of players.", "Send resources...", func() -> void: open_send_dialog())
-	grid.add_child(_send_entry["panel"])
-	_send_entry["panel"].visible = game.villages.size() > 1
-	return v
-
-
-func _recruit(role: String) -> void:
-	_do("recruit_villager", {"role": role})
-
-
 ## Runs a command for the player's village; a refusal shows as a toast.
 func _do(type: String, args: Dictionary = {}) -> Dictionary:
 	var r := game.command(type, args)
@@ -1259,110 +1130,11 @@ func _do(type: String, args: Dictionary = {}) -> Dictionary:
 	return r
 
 
-func _build_page_army() -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	var grid := _entry_grid(v)
-	for kind in Config.MILITARY_ORDER:
-		var spec: Dictionary = Config.MILITARY[kind]
-		var eats := Config.unit_upkeep(kind, 0) * MilitaryUnit.upkeep_factor(game) * 60.0
-		var desc: String = spec["desc"] + (" Eats %.1f food a minute." % eats if eats > 0.0 else "")
-		var e := _entry(Art.tex("unit_" + kind), spec["name"], desc, "Recruit  (%s)" % Config.cost_icons(spec["cost"]), func() -> void:
-			_do("recruit_unit", {"kind": kind}))
-		grid.add_child(e["panel"])
-		_military_buttons[kind] = e["button"]
-		_military_panels[kind] = e["panel"]
-	_reserve_label = _label("", 16)
-	_reserve_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_reserve_label)
-	_reserve_grid = GridContainer.new()
-	_reserve_grid.columns = 4
-	_reserve_grid.add_theme_constant_override("h_separation", 6)
-	_reserve_grid.add_theme_constant_override("v_separation", 6)
-	v.add_child(_reserve_grid)
-	_selected_info = _rich_line("{hp}", 15) as RichTextLabel  # (HP with its heart)
-	_selected_info.add_theme_color_override("default_color", UiTheme.MUTED)
-	v.add_child(_selected_info)
-	var rrow := HBoxContainer.new()
-	rrow.add_theme_constant_override("separation", 6)
-	v.add_child(rrow)
-	_upgrade_reserve_button = _button("Upgrade selected", Vector2(0, 48))
-	_upgrade_reserve_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_upgrade_reserve_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_upgrade_reserve_button.pressed.connect(func() -> void:
-		if _selected_unit:
-			open_upgrade(_selected_unit))
-	rrow.add_child(_upgrade_reserve_button)
-	_send_reserve_button = _button("Send...", Vector2(96, 48))
-	_send_reserve_button.tooltip_text = "Send the selected unit to another village"
-	_send_reserve_button.pressed.connect(open_send_unit_dialog)
-	rrow.add_child(_send_reserve_button)
-	# The units in stock first, then what can be recruited.
-	v.add_child(_label("Recruit", 18, UiTheme.GOLD))
-	v.move_child(grid, v.get_child_count() - 1)
-	return v
-
-
-func _rebuild_reserve() -> void:
-	var reserve := game.army.reserve()
-	if _selected_unit and not reserve.has(_selected_unit):
-		_selected_unit = null
-	_refresh_reserve_texts(reserve)
-	# Units downed away from barracks come back here: shown greyed, with a countdown.
-	var cards: Array[MilitaryUnit] = reserve.duplicate()
-	for u in game.army.downed():
-		if not u.revive_at_post:
-			cards.append(u)
-	# Only rebuild the cards when the reserve really changed, and never while a
-	# card is being pressed or dragged (that would free the card under the finger).
-	var sig := ",".join(cards.map(func(u: MilitaryUnit) -> String: return "%d:%s:%d:%d:%d" % [u.id, u.kind, u.level, ceili(u.hp), ceili(u.revive_left)])) + "|%s" % (_selected_unit.id if _selected_unit else -1)
-	if sig == _reserve_signature or _press_unit != null:
-		return
-	_reserve_signature = sig
-	for c in _reserve_grid.get_children():
-		_reserve_grid.remove_child(c)
-		c.queue_free()
-	for u in cards:
-		var card := _button("Lv %d" % (u.level + 1), Vector2(62, 76))
-		if u.is_downed():
-			card.text = "%d s" % ceili(u.revive_left)
-			card.disabled = true
-			card.modulate = Color(1, 1, 1, 0.5)
-			card.tooltip_text = "Downed: back in %d s" % ceili(u.revive_left)
-		elif u.hp < u.max_hp() - 0.5:
-			_card_hp(card, "Lv %d" % (u.level + 1), ceili(u.hp))
-		card.icon = Art.tex("unit_" + u.kind)
-		card.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		card.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		card.expand_icon = true
-		card.add_theme_font_size_override("font_size", 14)
-		if not u.is_downed():
-			card.tooltip_text = "%s: drag onto a tower or barracks, or tap and then tap one" % u.display_name()
-		UiTheme.style_selected(card, u == _selected_unit)
-		if not u.is_downed():
-			card.button_down.connect(_on_card_down.bind(u))
-		_reserve_grid.add_child(card)
-
-
-func _refresh_reserve_texts(reserve: Array[MilitaryUnit]) -> void:
-	_reserve_label.text = "Reserve: %d   Walking: %d   On duty: %d\nDrag a unit onto a tower or the training grounds, or tap it and then tap the building. Units walk there, and walk back when withdrawn." % [reserve.size(), game.army.walking().size(), game.army.stationed().size()]
-	_upgrade_reserve_button.visible = _selected_unit != null
-	_send_reserve_button.visible = _selected_unit != null and game.villages.size() > 1
-	_selected_info.visible = _selected_unit != null
-	if _selected_unit:
-		var opts := _selected_unit.upgrade_options()
-		_upgrade_reserve_button.disabled = opts.is_empty()
-		set_rich_text(_upgrade_reserve_button, "Selected %s is max level" % _selected_unit.display_name().to_lower() if opts.is_empty() else ("Upgrade selected..." if opts.size() > 1 else "Upgrade selected  (%s)" % Config.cost_icons(opts[0]["cost"])))
-		var info: Array[String] = ["%s, level %d: {hp} %d / %d" % [_selected_unit.display_name(), _selected_unit.level + 1, ceili(_selected_unit.hp), ceili(_selected_unit.max_hp())]]
-		info.append_array(_selected_unit.behavior.info_lines(_selected_unit))
-		info.append_array(_selected_unit.food_lines())
-		_set_rich_label(_selected_info, "\n".join(info), 15)
-
-
 # --- reserve card press / drag ----------------------------------------------------------
 
 func _on_card_down(unit: MilitaryUnit) -> void:
 	_press_unit = unit
+	army_page.held = unit
 	_dragging_unit = false
 	_press_pos = _root.get_viewport().get_mouse_position()
 
@@ -1437,8 +1209,9 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 		var unit := _press_unit
 		_press_unit = null
+		army_page.held = null
 		game.end_drag_preview()
-		_queue_refresh()  # catch up on any reserve change deferred during the press
+		army_page.queue_refresh()  # catch up on any reserve change deferred during the press
 		# The release is left unhandled on purpose so the card button resets.
 		if _dragging_unit:
 			_dragging_unit = false
@@ -1446,8 +1219,8 @@ func _input(event: InputEvent) -> void:
 				game.drop_unit(unit, event.position)
 			_auto_restore()
 		else:
-			_selected_unit = unit
-			_queue_refresh()
+			army_page.selected_unit = unit
+			army_page.queue_refresh()
 			game.begin_station(unit)
 
 
@@ -1576,9 +1349,9 @@ func _build_help_dialogs() -> void:
 	send_unit_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
 	send_unit_dialog.sent.connect(func(u: MilitaryUnit, to: String) -> void:
 		toast("The %s sets off for %s" % [u.display_name().to_lower(), to], UiTheme.GOLD)
-		if _selected_unit == u:
-			_selected_unit = null
-		_queue_refresh())
+		if army_page.selected_unit == u:
+			army_page.selected_unit = null
+		army_page.queue_refresh())
 
 
 ## The Village tab's *Send resources...*: the send dialog (SendDialog.open);
@@ -1593,10 +1366,10 @@ func open_send_dialog() -> void:
 
 ## The Army tab's *Send...*: the selected reserve unit (SendUnitDialog.open).
 func open_send_unit_dialog() -> void:
-	if _selected_unit == null:
+	if army_page.selected_unit == null:
 		return
 	send_dialog.close()
-	send_unit_dialog.open(_selected_unit)
+	send_unit_dialog.open(army_page.selected_unit)
 
 
 # --- unit upgrades: next level, specialisations --------------------------------------------
@@ -1614,6 +1387,7 @@ func _build_upgrade_dialog() -> void:
 	upgrade_dialog.library_requested.connect(open_library)
 	upgrade_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
 	upgrade_dialog.upgraded.connect(_queue_refresh)
+	upgrade_dialog.upgraded.connect(func() -> void: army_page.queue_refresh())
 
 
 # --- research (docs/advancements-design.md) ----------------------------------------------
@@ -1870,11 +1644,11 @@ func control_named(n: String) -> Control:
 	var key := parts[1] if parts.size() > 1 else ""
 	match parts[0]:
 		"build":
-			return _build_buttons.get(key)
+			return build_page.buttons.get(key)
 		"army":
-			return _military_buttons.get(key)
+			return army_page.recruit_buttons.get(key)
 		"village":
-			return _recruit_rows[key]["button"] if _recruit_rows.has(key) else null
+			return (village_page.entries[key] as DockEntry).button if village_page.entries.has(key) else null
 		"tab":
 			return _tab_buttons.get(key)
 		"dock":
@@ -1888,7 +1662,7 @@ func control_named(n: String) -> Control:
 		"hero_level":
 			return hero_panel.level_button
 		"reserve":
-			return _reserve_grid
+			return army_page.reserve_grid
 	return null
 
 
@@ -1990,6 +1764,8 @@ func add_map_layer(c: Control) -> void:
 ## Refreshes the HUD once this frame is done (from outside: the research and market dialogs).
 func refresh_soon() -> void:
 	_queue_refresh()
+	for p: DockPage in _tab_pages.values():
+		p.queue_refresh()  # (a research may make units cheaper)
 
 
 func _queue_refresh() -> void:
@@ -2010,34 +1786,10 @@ func _process(delta: float) -> void:
 	if _tick <= 0.0:
 		_tick = 0.25
 		_place_log()
-		if not game.army.downed().is_empty():
-			_rebuild_reserve()  # (downed countdowns)
 
 
 func _refresh() -> void:
 	_refresh_queued = false
-	for kind in _build_buttons:
-		(_build_buttons[kind] as Button).disabled = not game.economy.can_afford(Config.BUILDINGS[kind]["cost"])
-		(_build_panels[kind] as Control).visible = game.allows_building(kind)
-	for role in _recruit_rows:
-		var e: Dictionary = _recruit_rows[role]
-		(e["title"] as Label).text = "%s  ×%d" % [Config.CIVILIANS[role]["name"], game.population.count(role)]
-		(e["button"] as Button).disabled = game.population.recruit_error(role) != ""
-		(e["panel"] as Control).visible = game.available(role)
-		if role == "farmer":
-			(e["desc"] as Label).text = "%s\nWithout a farm: %d" % [Config.CIVILIANS[role]["desc"], game.population.free_farmers().size()]
-		elif role == "forester":
-			(e["desc"] as Label).text = "%s\nWithout a camp: %d" % [Config.CIVILIANS[role]["desc"], game.population.free_foresters().size()]
-		elif role == "miner":
-			(e["desc"] as Label).text = "%s\nIdle: %d, working: %d" % [Config.CIVILIANS[role]["desc"], game.population.free_workers("miner").size(), game.population.count("miner") - game.population.free_workers("miner").size()]
-		elif role == "gatherer":
-			(e["desc"] as Label).text = "%s\nCorpses lying around: %d" % [Config.CIVILIANS[role]["desc"], game.corpses.count()]
-	for kind in _military_buttons:
-		var cost := game.player_village.recruit_cost(kind)  # (cheaper base units)
-		set_rich_text(_military_buttons[kind], "Recruit  (%s)" % Config.cost_icons(cost))
-		(_military_buttons[kind] as Button).disabled = not game.economy.can_afford(cost)
-		(_military_panels[kind] as Control).visible = game.available(kind)
-	_rebuild_reserve()
 	_refresh_dialogs()
 
 

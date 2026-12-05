@@ -1,0 +1,73 @@
+[gd_scene format=3 uid="uid://cbr5oqboasgdd"]
+
+[ext_resource type="Script" path="res://ui/hud/army_page.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="2_rich"]
+
+[node name="ArmyPage" type="VBoxContainer" unique_id=522564293]
+offset_right = 320.0
+offset_bottom = 600.0
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+script = ExtResource("1_script")
+
+[node name="ReserveLabel" type="Label" parent="." unique_id=246286942]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BodyLabel"
+text = "Reserve: 0   Walking: 0   On duty: 0"
+autowrap_mode = 3
+
+[node name="ReserveGrid" type="GridContainer" parent="." unique_id=771911343]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 4
+
+[node name="Info" type="RichTextLabel" parent="." unique_id=679269423]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SmallIconText"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="." unique_id=1563331797]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Upgrade" parent="Buttons" instance=ExtResource("2_rich") unique_id=840785816]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Upgrade selected"
+autowrap_mode = 3
+rich_text = "Upgrade selected"
+
+[node name="Send" type="Button" parent="Buttons" unique_id=1025521687]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Send the selected unit to another village"
+text = "Send..."
+
+[node name="RecruitHeading" type="Label" parent="." unique_id=1467642238]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SubheadingLabel"
+text = "Recruit"
+
+[node name="Grid" type="GridContainer" parent="." unique_id=1672002870]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8

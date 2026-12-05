@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://c8we9e9jitw6z"]
+
+[ext_resource type="Script" path="res://ui/hud/reserve_card.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/unit_archer.svg" id="2_icon"]
+
+[node name="ReserveCard" type="Button" unique_id=1168057273]
+custom_minimum_size = Vector2(62, 76)
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Lv 1"
+icon = ExtResource("2_icon")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("1_script")
+
+[node name="Rich" type="RichTextLabel" parent="." unique_id=933035159]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -26.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"IconText"
+theme_override_font_sizes/normal_font_size = 18
+bbcode_enabled = true
+scroll_active = false
+autowrap_mode = 0
