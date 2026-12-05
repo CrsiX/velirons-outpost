@@ -488,6 +488,76 @@ corner_radius_bottom_left = 4
 shadow_color = Color(0, 0, 0, 0.35)
 shadow_size = 4
 
+[sub_resource type="StyleBoxEmpty" id="research_node_empty"]
+
+[sub_resource type="StyleBoxFlat" id="research_node_hover"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(1, 1, 1, 0.06)
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="research_node_selected"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.29019608, 0.23137255, 0.17254902, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.78823529, 0.63529412, 0.29019608, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="research_bar_bg"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.16470588, 0.1254902, 0.08627451, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.082352941, 0.066666667, 0.050980392, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="research_bar_fill"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.87843137, 0.72156863, 0.29019608, 1)
+border_color = Color(0.87843137, 0.72156863, 0.29019608, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
 [resource]
 default_font_size = 18
 BodyLabel/base_type = &"Label"
@@ -559,6 +629,24 @@ PrimaryButton/base_type = &"Button"
 PrimaryButton/styles/hover = SubResource("primary_hover")
 PrimaryButton/styles/normal = SubResource("primary_normal")
 PrimaryButton/styles/pressed = SubResource("primary_pressed")
+ReasonLabel/base_type = &"Label"
+ReasonLabel/colors/font_color = Color(1, 0.54117647, 0.47843137, 1)
+ReasonLabel/font_sizes/font_size = 14
+ResearchBar/base_type = &"ProgressBar"
+ResearchBar/styles/background = SubResource("research_bar_bg")
+ResearchBar/styles/fill = SubResource("research_bar_fill")
+ResearchNode/base_type = &"Button"
+ResearchNode/styles/disabled = SubResource("research_node_empty")
+ResearchNode/styles/focus = SubResource("research_node_empty")
+ResearchNode/styles/hover = SubResource("research_node_hover")
+ResearchNode/styles/normal = SubResource("research_node_empty")
+ResearchNode/styles/pressed = SubResource("research_node_empty")
+ResearchNodeSelected/base_type = &"Button"
+ResearchNodeSelected/styles/disabled = SubResource("research_node_empty")
+ResearchNodeSelected/styles/focus = SubResource("research_node_empty")
+ResearchNodeSelected/styles/hover = SubResource("research_node_selected")
+ResearchNodeSelected/styles/normal = SubResource("research_node_selected")
+ResearchNodeSelected/styles/pressed = SubResource("research_node_selected")
 Rule/base_type = &"HSeparator"
 Rule/constants/separation = 2
 Rule/styles/separator = SubResource("rule_line")

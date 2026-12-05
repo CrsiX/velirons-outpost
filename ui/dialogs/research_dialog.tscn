@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://m5bwp7f0jjhz9"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/dialogs/research_dialog.gd" id="2_script"]
+[ext_resource type="PackedScene" path="res://ui/dialogs/research_tab.tscn" id="3_tab"]
+[ext_resource type="Script" path="res://ui/common/orientation_box.gd" id="4_obox"]
+[ext_resource type="Script" path="res://ui/dialogs/research_tree.gd" id="5_tree"]
+[ext_resource type="PackedScene" path="res://ui/dialogs/research_details.tscn" id="6_details"]
+
+[node name="ResearchDialog" instance=ExtResource("1_base") unique_id=12472913]
+process_mode = 3
+theme_type_variation = &"OpaquePanel"
+script = ExtResource("2_script")
+
+[node name="Frame" parent="." index="0" unique_id=1349487686]
+theme_override_constants/separation = 8
+
+[node name="Top" parent="Frame" index="0" unique_id=880823547]
+theme_override_constants/separation = 8
+
+[node name="Head" parent="Frame/Top" index="0" unique_id=1173782253]
+theme_override_constants/separation = 8
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=329188060]
+visible = false
+text = "Research"
+
+[node name="Tabs" type="HBoxContainer" parent="Frame/Top/Head" index="1" unique_id=1626510356]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ResearchTab" parent="Frame/Top/Head/Tabs" instance=ExtResource("3_tab") unique_id=2116657010]
+layout_mode = 2
+
+[node name="CloseButton" parent="Frame/Top/Head" index="2" unique_id=87252542]
+size_flags_vertical = 4
+
+[node name="TabName" type="Label" parent="Frame/Top" index="1" unique_id=628600932]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SubheadingLabel"
+text = "Arms"
+horizontal_alignment = 1
+
+[node name="TitleRule" parent="Frame/Top" index="2" unique_id=1732983678]
+theme_override_constants/separation = 2
+
+[node name="Columns" type="BoxContainer" parent="Frame/Body" index="0" unique_id=1335664893]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+script = ExtResource("4_obox")
+portrait_separation = 14
+landscape_separation = 14
+
+[node name="TreeScroll" type="ScrollContainer" parent="Frame/Body/Columns" unique_id=18235102]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(500, 234)
+layout_mode = 2
+vertical_scroll_mode = 0
+
+[node name="Tree" type="Control" parent="Frame/Body/Columns/TreeScroll" unique_id=670206523]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(500, 234)
+layout_mode = 2
+script = ExtResource("5_tree")
+
+[node name="Details" parent="Frame/Body/Columns" instance=ExtResource("6_details") unique_id=681436938]
+unique_name_in_owner = true
+layout_mode = 2

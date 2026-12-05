@@ -256,6 +256,8 @@ func _run() -> void:
 		await _dock_pages()
 	if only == "dock":
 		await _dock()
+	if only == "research_dialog":
+		await _research_dialog()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -1646,6 +1648,114 @@ func _armoury() -> void:
 		await shot("ar_%s_sell_opens_market" % o)
 		await _press_key(KEY_ESCAPE)
 		await _frames(6)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## Step 3a: the research dialog, played with the mouse and the keys: tabs,
+## nodes (hover, click), arrows, Tab / Shift+Tab, Enter (Research, Cancel),
+## a final choice, a narrow portrait (emblem tabs), Esc and its X.
+func _research_dialog() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 4242
+	add_child(g)
+	await _frames(60)
+	g.fog.reveal_all()
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var v := g.player_village
+	g.economy.add("gold", 2000)
+	g.economy.add("food", 400)
+	g.economy.add("materials", 200)
+	v.research.done.append_array(["quick_feet", "drill_1", "caravan_rights"])
+	var h := v.town_hall()
+	h.level = 3
+	h.refresh()
+	var at := func(b: Control) -> Vector2:
+		return _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+	var hover := func(b: Control) -> void:
+		_mmove(at.call(b))
+		await _frames(6)
+	var click := func(b: Control) -> void:
+		var p: Vector2 = at.call(b)
+		_mmove(p)
+		await _frames(2)
+		_mouse(p, true)
+		await _frames(2)
+		_mouse(p, false)
+		await _frames(8)
+	var by_tip := func(t: String) -> Button:
+		return _button_in(g.hud, func(b: Button) -> bool: return b.tooltip_text == t)
+	var by_text := func(t: String) -> Button:
+		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with(t))
+	var key := func(k: Key, shift := false) -> void:
+		for down in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = k
+			e.shift_pressed = shift
+			e.pressed = down
+			Input.parse_input_event(e)
+			await _frames(2)
+		await _frames(4)
+	for size: Vector2i in [landscape, portrait, Vector2i(400, 800)]:
+		var o := "land" if size == landscape else ("port" if size == portrait else "narrow")
+		await _size(size)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		g.hud.open_research()
+		await _frames(10)
+		await shot("rd_%s_open" % o)
+		await hover.call(by_tip.call(str(Config.ADVANCEMENTS["more_damage"]["name"])))
+		await shot("rd_%s_hover_node" % o)
+		await click.call(by_tip.call(str(Config.ADVANCEMENTS["more_damage"]["name"])))
+		await shot("rd_%s_clicked_node" % o)
+		await key.call(KEY_UP)
+		await shot("rd_%s_key_up" % o)
+		await key.call(KEY_RIGHT)
+		await shot("rd_%s_key_right" % o)
+		await hover.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES["hearth"])))
+		await shot("rd_%s_hover_tab" % o)
+		await click.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES["hearth"])))
+		await shot("rd_%s_tab_hearth" % o)
+		await key.call(KEY_TAB)
+		await shot("rd_%s_key_tab" % o)
+		await key.call(KEY_TAB, true)
+		await key.call(KEY_TAB, true)
+		await shot("rd_%s_key_shift_tab" % o)
+		await click.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES["stronghold"])))
+		_mmove(Vector2(4, 4))
+		await key.call(KEY_ENTER)
+		await _frames(10)
+		await shot("rd_%s_under_way" % o)
+		await hover.call(by_text.call("Cancel"))
+		await shot("rd_%s_hover_cancel" % o)
+		await click.call(by_text.call("Cancel"))
+		_mmove(Vector2(4, 4))
+		await _frames(6)
+		await shot("rd_%s_cancelled" % o)
+		await click.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES["arms"])))
+		await click.call(by_tip.call(str(Config.ADVANCEMENTS["manual_targeting"]["name"])))
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("rd_%s_pair_half" % o)
+		await click.call(by_text.call("Research"))
+		await _frames(6)
+		await shot("rd_%s_final_choice" % o)
+		await key.call(KEY_ESCAPE)
+		await shot("rd_%s_final_choice_esc" % o)
+		var gold := g.economy.amount("gold")
+		g.economy.spend({"gold": gold})
+		await _frames(20)
+		await shot("rd_%s_too_dear" % o)
+		g.economy.add("gold", gold)
+		await _frames(20)
+		await key.call(KEY_ESCAPE)
+		await shot("rd_%s_esc" % o)
+		g.hud.open_research()
+		await _frames(10)
+		await click.call(by_tip.call("Close"))
+		await shot("rd_%s_closed_x" % o)
 	await _landscape()
 	g.queue_free()
 	await _frames(3)

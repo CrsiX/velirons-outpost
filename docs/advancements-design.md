@@ -252,7 +252,9 @@ are left out of the list, not shown locked.
 ## 8. Categories and the research dialog
 
 The categories are `Config.ADVANCEMENT_CATEGORIES` (each advancement's `"category"`), the
-dialog is `ResearchDialog` (ui/dialogs/research_dialog.gd). The dependencies between the
+dialog is `ResearchDialog` (ui/dialogs/research_dialog.tscn: its tabs `ResearchTab`, the tree
+`ResearchTree` with its nodes `ResearchNode`, the details `ResearchDetails` with their
+`ResearchCondition` rows). The dependencies between the
 advancements are being reorganised to fit the tree's rules below; new advancements come
 after that.
 

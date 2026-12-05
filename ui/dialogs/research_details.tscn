@@ -1,0 +1,107 @@
+[gd_scene format=3 uid="uid://szdyvbajxr8gb"]
+
+[ext_resource type="Script" path="res://ui/dialogs/research_details.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/adv_better_targeting.svg" id="2_badge"]
+[ext_resource type="PackedScene" path="res://ui/dialogs/research_condition.tscn" id="3_cond"]
+[ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="4_rich"]
+
+[node name="ResearchDetails" type="VBoxContainer" unique_id=1253668508]
+custom_minimum_size = Vector2(300, 0)
+offset_right = 300.0
+offset_bottom = 380.0
+theme_override_constants/separation = 8
+script = ExtResource("1_script")
+
+[node name="Head" type="HBoxContainer" parent="." unique_id=480060959]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Badge" type="TextureRect" parent="Head" unique_id=288551207]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_badge")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Names" type="VBoxContainer" parent="Head" unique_id=456879973]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Name" type="Label" parent="Head/Names" unique_id=242724155]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(234, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HeadingLabel"
+theme_override_font_sizes/font_size = 21
+text = "Better targeting"
+autowrap_mode = 3
+
+[node name="Sub" type="Label" parent="Head/Names" unique_id=544938412]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Arms, tier 1"
+
+[node name="Desc" type="Label" parent="." unique_id=1734671568]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BodyLabel"
+text = "Every tower's unit picks its targets by what it is good at attacking."
+autowrap_mode = 3
+
+[node name="Conditions" type="VBoxContainer" parent="." unique_id=425723920]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="ResearchCondition" parent="Conditions" instance=ExtResource("3_cond") unique_id=50732706]
+layout_mode = 2
+
+[node name="Note" type="Label" parent="Conditions" unique_id=533253534]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "A final choice: researching it locks Manual targeting for good."
+autowrap_mode = 3
+
+[node name="Gap" type="Control" parent="." unique_id=711061021]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Reason" type="Label" parent="." unique_id=1411115145]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ReasonLabel"
+text = "Needs: Town hall level 2"
+autowrap_mode = 3
+
+[node name="Progress" type="ProgressBar" parent="." unique_id=1246134209]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+theme_type_variation = &"ResearchBar"
+max_value = 1.0
+step = 0.0
+value = 0.4
+show_percentage = false
+
+[node name="Action" parent="." instance=ExtResource("4_rich") unique_id=600723978]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Research  (120 gold, 45 s)"
+rich_text = "Research  (120 {gold}, 45 s)"

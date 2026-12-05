@@ -1,0 +1,47 @@
+[gd_scene format=3 uid="uid://084m0nh4puqkl"]
+
+[ext_resource type="Script" path="res://ui/dialogs/research_node.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/adv_better_targeting.svg" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/icon_check.svg" id="3_check"]
+
+[node name="ResearchNode" type="Button" unique_id=308901971]
+custom_minimum_size = Vector2(82, 82)
+offset_right = 82.0
+offset_bottom = 82.0
+focus_mode = 0
+theme_type_variation = &"ResearchNode"
+script = ExtResource("1_script")
+
+[node name="Icon" type="TextureRect" parent="." unique_id=1608956677]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -5.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Mark" type="TextureRect" parent="." unique_id=887617823]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -30.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("3_check")
+expand_mode = 1
+stretch_mode = 5

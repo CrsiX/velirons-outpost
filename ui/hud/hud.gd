@@ -35,6 +35,7 @@ var upgrade_dialog: UpgradeDialog
 const UpgradeDialogScene := preload("res://ui/dialogs/upgrade_dialog.tscn")
 ## The town hall's research dialog (ResearchDialog, docs/advancements-design.md §8.3).
 var research_dialog: ResearchDialog
+const ResearchDialogScene := preload("res://ui/dialogs/research_dialog.tscn")
 ## The marketplace's dialog (MarketDialog, docs/market-design.md §11).
 var market_dialog: MarketDialog
 ## The armoury dialog (docs/items-design.md §3, ui-design §7.1): one slot of the
@@ -677,7 +678,6 @@ func go_to_hero() -> void:
 ## Any popup shown closes the tactical map.
 func _register_popups() -> void:
 	PopupStack.opened.connect(_on_popup_opened)
-	PopupStack.register(research_dialog, research_dialog.close)
 	PopupStack.register(market_dialog, market_dialog.close)
 	PopupStack.register(tactical_map, close_map)
 
@@ -720,6 +720,7 @@ func bind_village(v: Village) -> void:
 		send_dialog.bind_village(v)
 		send_unit_dialog.bind_village(v)
 		armoury_dialog.bind_village(v)
+		research_dialog.bind_village(v)
 	if info_panel:
 		hide_info()
 	_queue_refresh()
@@ -1051,10 +1052,11 @@ func _build_upgrade_dialog() -> void:
 # --- research (docs/advancements-design.md) ----------------------------------------------
 
 func _build_research_dialog() -> void:
-	research_dialog = ResearchDialog.new()
+	research_dialog = ResearchDialogScene.instantiate()
 	_root.add_child(research_dialog)
-	research_dialog.setup(self)
-	_root.resized.connect(func() -> void: research_dialog.refit())
+	research_dialog.bind(game, confirm_dialog)
+	research_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
+	research_dialog.acted.connect(refresh_soon)
 
 
 # --- the market (docs/market-design.md §11) --------------------------------------------
@@ -1100,6 +1102,7 @@ func open_armoury(slot: String) -> void:
 
 ## The town hall's research dialog (ResearchDialog).
 func open_research() -> void:
+	move_to_top(research_dialog)
 	research_dialog.open()
 
 
@@ -1408,7 +1411,7 @@ func add_map_layer(c: Control) -> void:
 
 # --- refresh ---------------------------------------------------------------------------------
 
-## Refreshes the HUD once this frame is done (from outside: the research and market dialogs).
+## Refreshes the HUD once this frame is done (from outside: the research dialog's `acted`, the market dialog).
 func refresh_soon() -> void:
 	_queue_refresh()
 	for p: DockPage in dock.pages.values():
@@ -1442,6 +1445,5 @@ func _refresh() -> void:
 ## Open dialogs whose buttons cost something follow the resources (and the
 ## unit's availability): earned enough meanwhile, a greyed-out button turns on.
 func _refresh_dialogs() -> void:
-	research_dialog.refresh()
 	market_dialog.refresh()
 

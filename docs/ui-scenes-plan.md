@@ -228,7 +228,18 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   dialog), and the game-wide actions no component owns (each component handles its own since 0c).
 
 ### 3. The other game dialogs
-- [ ] **3a Research dialog** (`research_dialog.gd`; bots look up `Icon`, `Progress`, `Action`).
+- [x] **3a Research dialog.** Done: `ui/dialogs/research_dialog.tscn` (`ResearchDialog`,
+  `Hud.research_dialog`: inherits the base dialog, the tabs in its title row (`tabs`, rows
+  `ResearchTab`), `bind(game, confirm)`, `bind_village`, follows its village's research and
+  economy and a tick itself, `step(dir)` / `next_tab(by)` (were `_step` / `_next_tab`), signals
+  `failed`, `acted` (the Hud's `refresh_soon`)), its tree `ResearchTree` (`ui/dialogs/research_tree.gd`
+  on the scene's `%Tree`: the static `layout` (was `ResearchDialog.layout`), `nodes`, `centres`,
+  `node_state`, `step_from`, draws the lines and the halo; nodes `ui/dialogs/research_node.tscn`
+  (`ResearchNode`, still with its `Icon`; grey by `research_grey.gdshader`)) and its details
+  `ui/dialogs/research_details.tscn` (`ResearchDetails`: `progress`, `action_button` (a
+  `RichButton`, still named `Progress` / `Action`), rows `ResearchCondition`). Theme variations
+  `ResearchNode`, `ResearchNodeSelected`, `ResearchBar`, `ReasonLabel`. `Hud.open_research` stays
+  the entry point (it raises the dialog with `move_to_top`). Shots: `--only=research_dialog`.
 - [ ] **3b Market dialog** (`market_dialog.gd`; bots look up `Price/Text`, `Amount/Text`).
 
 ### 4. Full screens

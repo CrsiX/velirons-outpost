@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://a71ehzhsvq7bi"]
+
+[ext_resource type="Script" path="res://ui/dialogs/research_condition.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icon_check.svg" id="2_check"]
+
+[node name="ResearchCondition" type="HBoxContainer" unique_id=169827741]
+offset_right = 280.0
+offset_bottom = 21.0
+theme_override_constants/separation = 6
+script = ExtResource("1_script")
+
+[node name="Mark" type="TextureRect" parent="." unique_id=395845808]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("2_check")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="." unique_id=242131187]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(258, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+text = "Town hall level 2"
+autowrap_mode = 3

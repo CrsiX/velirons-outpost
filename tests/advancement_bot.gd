@@ -116,7 +116,7 @@ func _test_tree_rules() -> void:
 	check(lone.is_empty(), "every advancement has an edge (%s)" % str(lone))
 	var groups := Research.needs_groups(["better_targeting", "drill_1", "manual_targeting"])
 	check(groups == [["better_targeting", "manual_targeting"], ["drill_1"]], "needing both halves of a pair is one group, met by either (%s)" % str(groups))
-	var lay := ResearchDialog.layout(["better_targeting", "manual_targeting", "faster_attacks", "more_damage", "cheaper_specialising", "cheaper_recruits"])
+	var lay := ResearchTree.layout(["better_targeting", "manual_targeting", "faster_attacks", "more_damage", "cheaper_specialising", "cheaper_recruits"])
 	var pos: Dictionary = lay["pos"]
 	check(pos["better_targeting"].y == 0 and pos["more_damage"].y == 1 and pos["faster_attacks"].x == pos["more_damage"].x and absf(pos["better_targeting"].x - pos["manual_targeting"].x) == 1.0,
 		"the tree's layout: tier 1 in row 0, a child over its parent, a pair's halves side by side (%s)" % str(pos))
@@ -126,7 +126,7 @@ func _test_tree_rules() -> void:
 		for id: String in Config.ADVANCEMENTS:
 			if Config.ADVANCEMENTS[id]["category"] == cat:
 				ids.append(id)
-		var p: Dictionary = ResearchDialog.layout(ids)["pos"]
+		var p: Dictionary = ResearchTree.layout(ids)["pos"]
 		for id: String in p:
 			spots["%s|%s" % [cat, p[id]]] = true
 	check(spots.size() == Config.ADVANCEMENTS.size(), "every category's tree: no two nodes on one spot")
@@ -196,24 +196,24 @@ func _test_dialog() -> void:
 	await frames(2)
 	check(d.visible and d.tab == "arms" and d.shown_tabs().size() == Config.ADVANCEMENT_CATEGORIES.size(), "it opens on Arms the first time, every category a tab in a free game (%s)" % str(d.shown_tabs()))
 	check(d.selected == "better_targeting", "selected: the tab's first that can be researched (%s)" % d.selected)
-	check(d.nodes.size() == r.offered_in("arms").size(), "a node for each of the tab's advancements")
-	check((d.centres["faster_attacks"] as Vector2).y > (d.centres["more_damage"] as Vector2).y, "tier 1 is the bottom row")
-	check(d.node_state("drill_2") == "not_yet" and (d.nodes["drill_2"].get_node("Icon") as CanvasItem).material != null, "a node whose conditions aren't met is grey")
+	check(d.tree.nodes.size() == r.offered_in("arms").size(), "a node for each of the tab's advancements")
+	check((d.tree.centres["faster_attacks"] as Vector2).y > (d.tree.centres["more_damage"] as Vector2).y, "tier 1 is the bottom row")
+	check(d.tree.node_state("drill_2") == "not_yet" and (d.tree.nodes["drill_2"].get_node("Icon") as CanvasItem).material != null, "a node whose conditions aren't met is grey")
 	check(game.camera.arrow_filter.call(), "while it is open the arrow keys are the dialog's, not the view's")
-	d._step(Vector2.UP)
+	d.step(Vector2.UP)
 	check(int(Config.ADVANCEMENTS[d.selected]["tier"]) == 2, "an arrow up: to the tier above (%s)" % d.selected)
 	d.show_tab("frontier")
 	d.select("caravan_rights")
-	d._step(Vector2.RIGHT)
+	d.step(Vector2.RIGHT)
 	var right := d.selected
 	d.select("caravan_rights")
-	d._step(Vector2.LEFT)
+	d.step(Vector2.LEFT)
 	check(int(Config.ADVANCEMENTS[right]["tier"]) == 1 and int(Config.ADVANCEMENTS[d.selected]["tier"]) == 1, "left and right stay in the tier (%s, %s)" % [right, d.selected])
 	d.select("camouflaged_carts")
-	d._step(Vector2.DOWN)
+	d.step(Vector2.DOWN)
 	check(d.selected == "caravan_rights", "down from a tier-2 half: what it needs, though not straight under it (%s)" % d.selected)
 	d.select("guild_partners")
-	d._step(Vector2.UP)
+	d.step(Vector2.UP)
 	check(d.selected == "guild_partners", "up from the top tier: nothing")
 	var sizes := {}
 	for id in r.offered():
@@ -223,17 +223,17 @@ func _test_dialog() -> void:
 		sizes[str(d.size)] = true
 	check(sizes.size() == 1, "the dialog keeps its size through every advancement and tab (%s)" % str(sizes.keys()))
 	d.show_tab("arms")
-	d._next_tab(1)
+	d.next_tab(1)
 	check(d.tab == "stronghold", "Tab: the next category")
-	d._next_tab(-1)
-	d._next_tab(-1)
+	d.next_tab(-1)
+	d.next_tab(-1)
 	check(d.tab == "frontier", "Shift+Tab from the first: the last")
 	d.show_tab("hearth")
 	d.select("quick_feet")
 	d.press_button()
 	await frames(2)
-	check(r.current == "quick_feet" and d.node_state("quick_feet") == "current" and d.visible, "Research starts it; the dialog stays open")
-	check(d.find_child("Progress", true, false) != null and (d.find_child("Action", true, false) as Button).get_meta("plain_text", "").begins_with("Cancel"),
+	check(r.current == "quick_feet" and d.tree.node_state("quick_feet") == "current" and d.visible, "Research starts it; the dialog stays open")
+	check(d.details.progress.visible and d.details.action_button.plain_text.begins_with("Cancel"),
 		"under way: its progress bar above Cancel")
 	var info: Dictionary = v.town_hall().info()
 	check((info["lines"] as Array).any(func(l: String) -> bool: return l.begins_with("Researching {adv:quick_feet}") and not l.contains(" s left"))
