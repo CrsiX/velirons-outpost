@@ -429,7 +429,7 @@ func _build_options() -> void:
 	if t in MapEditor.STROKE_TOOLS and not (t == "road" and o["road"] == "path") and not (t == "terrain" and o["fill"]):
 		_options.add_child(_label("Brush", 15, UiTheme.MUTED))
 		var sizes := []
-		for n in Config.EDITOR["brush_sizes"]:
+		for n in Config.EDITOR_BRUSH_SIZES:
 			sizes.append([n, str(n)])
 		_choices(_options, sizes, int(o["brush"]), func(v: Variant) -> void: set_option("brush", v), 4)
 		_toggle(_options, "Round", bool(o["round"]), func(on: bool) -> void: set_option("round", on))
@@ -1279,15 +1279,15 @@ func _generate(st: Dictionary) -> void:
 func show_properties(save_after: bool) -> void:
 	var m := editor.map
 	var box := _open_dialog("Save as" if save_after else "Map properties")
-	var name_edit := _field(box, "Name", str(m.meta.get("name", "")), int(Config.EDITOR["name_max"]))
-	var author_edit := _field(box, "Author", str(m.meta.get("author", "")), int(Config.EDITOR["author_max"]))
+	var name_edit := _field(box, "Name", str(m.meta.get("name", "")), Config.EDITOR_NAME_MAX)
+	var author_edit := _field(box, "Author", str(m.meta.get("author", "")), Config.EDITOR_AUTHOR_MAX)
 	box.add_child(_label("Description", 14, UiTheme.MUTED))
 	var desc := TextEdit.new()
 	desc.text = str(m.meta.get("description", ""))
 	desc.custom_minimum_size = Vector2(0, 90)
 	desc.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	box.add_child(desc)
-	var type_edit := _field(box, "Map type (any name: letters, digits, space, _ and -)", m.map_type, int(Config.EDITOR["map_type_max"]))
+	var type_edit := _field(box, "Map type (any name: letters, digits, space, _ and -)", m.map_type, Config.EDITOR_MAP_TYPE_MAX)
 	_dialog_buttons("Save" if save_after else "OK", func() -> void:
 		var n := name_edit.text.strip_edges()
 		var mt := type_edit.text.strip_edges()
@@ -1297,7 +1297,7 @@ func show_properties(save_after: bool) -> void:
 		if mt == "" or RegEx.create_from_string("^[A-Za-z0-9 _\\-]+$").search(mt) == null:
 			status("The map type: letters, digits, spaces, _ and - only", true)
 			return
-		if desc.text.length() > int(Config.EDITOR["description_max"]):
+		if desc.text.length() > Config.EDITOR_DESCRIPTION_MAX:
 			status("The description is too long", true)
 			return
 		editor.set_properties(n, author_edit.text.strip_edges(), desc.text, mt)

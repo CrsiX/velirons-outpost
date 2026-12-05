@@ -500,7 +500,7 @@ func build_starting() -> void:
 
 
 func _start_spot(kind: String) -> Vector2i:
-	var fixed: Vector2i = Config.TUTORIAL["camp_tile"]
+	var fixed := Config.TUTORIAL_CAMP_TILE
 	if kind == "camp" and game.tutorial_mode and fixed != Vector2i(-1, -1) and placement_error(kind, fixed, true) == "":
 		return fixed
 	# Anywhere near the village, not crowding a gate; a camp wants trees close by.

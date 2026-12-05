@@ -340,11 +340,11 @@ class _Reader:
 		size = sz
 		var m := MapData.new(size)
 		var meta := {
-			"name": text_field(d, "name", 1, int(Config.EDITOR["name_max"]), ""),
-			"author": text_field(d, "author", 0, int(Config.EDITOR["author_max"]), ""),
-			"description": text_field(d, "description", 0, int(Config.EDITOR["description_max"]), ""),
+			"name": text_field(d, "name", 1, Config.EDITOR_NAME_MAX, ""),
+			"author": text_field(d, "author", 0, Config.EDITOR_AUTHOR_MAX, ""),
+			"description": text_field(d, "description", 0, Config.EDITOR_DESCRIPTION_MAX, ""),
 		}
-		var mt = text_field(d, "map_type", 1, int(Config.EDITOR["map_type_max"]), "temperate")
+		var mt = text_field(d, "map_type", 1, Config.EDITOR_MAP_TYPE_MAX, "temperate")
 		if mt != null and RegEx.create_from_string("^[A-Za-z0-9 _\\-]+$").search(mt) == null:
 			err("map_type", "only letters, digits, spaces, _ and - please")
 		m.map_type = str(mt) if mt != null else "temperate"

@@ -184,7 +184,8 @@ func _sorted(list) -> Array:
 
 ## A title map (baked, packed) -> JSON -> MapData -> packed -> MapData.
 func _title_map() -> void:
-	var baked := BakedMap.load_map(str(Config.TITLE_BACKDROP["map_type"]), int(Config.TITLE_BACKDROP["seed"]))
+	var first := TitleSceneData.find(TitleSceneData.ids()[0])
+	var baked := BakedMap.load_map(first.map_type, first.map_seed)
 	check(baked != null, "a title map is baked")
 	if baked == null:
 		return

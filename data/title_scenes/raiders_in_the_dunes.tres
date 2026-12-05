@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="TitleSceneData" format=3 uid="uid://bmttodg0cmdkb"]
+
+[ext_resource type="Script" uid="uid://b18eutb8cefkt" path="res://scripts/ui/title_camera_spot.gd" id="1_tylnx"]
+[ext_resource type="Script" uid="uid://4f38usyl1nss" path="res://scripts/ui/title_enemy_group.gd" id="2_of1lk"]
+[ext_resource type="Script" uid="uid://4f5juwiyprhg" path="res://scripts/ui/title_post.gd" id="3_h615e"]
+[ext_resource type="Script" uid="uid://ywv25beqdbil" path="res://scripts/ui/title_post_unit.gd" id="4_pahh7"]
+[ext_resource type="Script" uid="uid://b6nl223ved1l2" path="res://scripts/ui/title_scene_data.gd" id="5_foscg"]
+
+[sub_resource type="Resource" id="Resource_8g8h0"]
+script = ExtResource("1_tylnx")
+road = 18
+
+[sub_resource type="Resource" id="Resource_tl2ur"]
+script = ExtResource("1_tylnx")
+road = 4
+
+[sub_resource type="Resource" id="Resource_qfyu8"]
+script = ExtResource("2_of1lk")
+kinds = Array[String](["goblin_raider", "goblin_raider", "goblin_raider", "wolf", "wolf"])
+from_road = 24
+every = 18.0
+gap = 1.4
+wave = 8
+
+[sub_resource type="Resource" id="Resource_r1fqk"]
+script = ExtResource("4_pahh7")
+kind = "halberdier"
+level = 4
+
+[sub_resource type="Resource" id="Resource_ocy8q"]
+script = ExtResource("4_pahh7")
+kind = "halberdier"
+level = 3
+
+[sub_resource type="Resource" id="Resource_lk5yd"]
+script = ExtResource("4_pahh7")
+kind = "warrior"
+level = 3
+
+[sub_resource type="Resource" id="Resource_gxvl3"]
+script = ExtResource("3_h615e")
+kind = "barracks"
+at = Vector2i(6, 10)
+level = 3
+units = Array[ExtResource("4_pahh7")]([SubResource("Resource_r1fqk"), SubResource("Resource_ocy8q"), SubResource("Resource_lk5yd")])
+
+[sub_resource type="Resource" id="Resource_xl1pv"]
+script = ExtResource("4_pahh7")
+kind = "crossbowman"
+level = 4
+
+[sub_resource type="Resource" id="Resource_lp8fk"]
+script = ExtResource("3_h615e")
+kind = "tower"
+at = Vector2i(3, 6)
+level = 3
+units = Array[ExtResource("4_pahh7")]([SubResource("Resource_xl1pv")])
+
+[resource]
+script = ExtResource("5_foscg")
+display_name = "Raiders in the dunes"
+order = 7
+map_type = "desert"
+map_seed = 7
+speed = 0.33
+hero = "defend"
+civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+buildings = Array[String](["farm", "camp"])
+posts = Array[ExtResource("3_h615e")]([SubResource("Resource_gxvl3"), SubResource("Resource_lp8fk")])
+enemies = Array[ExtResource("2_of1lk")]([SubResource("Resource_qfyu8")])
+camera_from = SubResource("Resource_8g8h0")
+camera_to = SubResource("Resource_tl2ur")
+camera_zoom = 1.1

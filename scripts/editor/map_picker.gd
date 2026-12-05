@@ -3,7 +3,7 @@ extends Control
 ## Choosing a map file (docs/map-editor-design.md §7, §8): your maps and the
 ## built-in ones, with a preview, the file's problems, and Import. For playing
 ## (`for_play`) a map with errors can't be chosen. On the web, a map of
-## Config.EDITOR["web_large_size"] or more asks first.
+## Config.EDITOR_WEB_LARGE_SIZE or more asks first.
 
 signal picked(map: MapData, path: String)
 signal closed
@@ -259,7 +259,7 @@ static var pretend_web := false
 
 ## The web build warns before opening a map of web_large_size or more (§3).
 static func warns_large(map_size: int) -> bool:
-	return (OS.has_feature("web") or pretend_web) and map_size >= int(Config.EDITOR["web_large_size"])
+	return (OS.has_feature("web") or pretend_web) and map_size >= Config.EDITOR_WEB_LARGE_SIZE
 
 
 static func large_text(map_size: int) -> String:

@@ -385,7 +385,7 @@ func tint() -> Color:
 	if tearing_down:
 		c.a = 0.6
 	if see_through:
-		c.a *= float(Config.PICK["see_through_alpha"])
+		c.a *= Config.PICK_SEE_THROUGH_ALPHA
 	return c
 
 
@@ -633,7 +633,7 @@ func add_tear_down_action(d: Dictionary) -> void:
 	})
 
 
-# --- picking (Config.PICK) ----------------------------------------------------------------
+# --- picking (Config.PICK_*) ----------------------------------------------------------------
 
 ## The sprites that make up its picture on the map: its shown child sprites.
 func pick_sprites() -> Array[Sprite2D]:

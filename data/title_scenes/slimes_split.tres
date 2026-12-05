@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="TitleSceneData" format=3 uid="uid://ckilhhcxo1b7e"]
+
+[ext_resource type="Script" uid="uid://b18eutb8cefkt" path="res://scripts/ui/title_camera_spot.gd" id="1_wu1kb"]
+[ext_resource type="Script" uid="uid://4f38usyl1nss" path="res://scripts/ui/title_enemy_group.gd" id="2_lgcwm"]
+[ext_resource type="Script" uid="uid://4f5juwiyprhg" path="res://scripts/ui/title_post.gd" id="3_u6gg8"]
+[ext_resource type="Script" uid="uid://ywv25beqdbil" path="res://scripts/ui/title_post_unit.gd" id="4_1qai7"]
+[ext_resource type="Script" uid="uid://b6nl223ved1l2" path="res://scripts/ui/title_scene_data.gd" id="5_8ge64"]
+
+[sub_resource type="Resource" id="Resource_j4ded"]
+script = ExtResource("1_wu1kb")
+road = 12
+
+[sub_resource type="Resource" id="Resource_6ltkl"]
+script = ExtResource("1_wu1kb")
+road = 4
+
+[sub_resource type="Resource" id="Resource_wcv6f"]
+script = ExtResource("2_lgcwm")
+kinds = Array[String](["slime3", "slime3", "goblin", "goblin"])
+from_road = 16
+every = 15.0
+gap = 2.0
+wave = 4
+
+[sub_resource type="Resource" id="Resource_0u3m4"]
+script = ExtResource("4_1qai7")
+kind = "swiftbowman"
+level = 4
+
+[sub_resource type="Resource" id="Resource_rexlw"]
+script = ExtResource("3_u6gg8")
+kind = "tower"
+at = Vector2i(4, 7)
+level = 3
+units = Array[ExtResource("4_1qai7")]([SubResource("Resource_0u3m4")])
+
+[sub_resource type="Resource" id="Resource_yhl0c"]
+script = ExtResource("4_1qai7")
+kind = "apprentice"
+level = 4
+
+[sub_resource type="Resource" id="Resource_mx53k"]
+script = ExtResource("3_u6gg8")
+kind = "tower"
+at = Vector2i(8, 11)
+level = 2
+units = Array[ExtResource("4_1qai7")]([SubResource("Resource_yhl0c")])
+
+[resource]
+script = ExtResource("5_8ge64")
+display_name = "Slimes split"
+order = 6
+map_type = "temperate"
+map_seed = 38
+speed = 0.33
+hero = "defend"
+civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+buildings = Array[String](["farm", "camp"])
+posts = Array[ExtResource("3_u6gg8")]([SubResource("Resource_rexlw"), SubResource("Resource_mx53k")])
+enemies = Array[ExtResource("2_lgcwm")]([SubResource("Resource_wcv6f")])
+camera_from = SubResource("Resource_j4ded")
+camera_to = SubResource("Resource_6ltkl")
+camera_zoom = 1.2

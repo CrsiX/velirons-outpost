@@ -1,6 +1,6 @@
 extends Node
 ## Bakes the title backdrop's maps (one per map type and seed its scenes use,
-## Config.TITLE_BACKDROP) into data/title_maps/, so the title screen needn't
+## data/title_scenes/) into data/title_maps/, so the title screen needn't
 ## generate them. Rerun after changing the map generator or the scenes' maps
 ## (tests/title_bot.gd fails when they are stale):
 ##   godot --headless --path . res://tools/bake_title_maps.tscn
@@ -20,9 +20,9 @@ func _ready() -> void:
 ## [map type, seed] of every scene's map, each once.
 static func maps() -> Array:
 	var out: Array = []
-	var cfg := Config.TITLE_BACKDROP
-	for sc: Dictionary in cfg["scenes"]:
-		var key := [str(sc.get("map_type", cfg["map_type"])), int(sc.get("seed", cfg["seed"]))]
+	for id in TitleSceneData.ids():
+		var sc := TitleSceneData.find(id)
+		var key := [sc.map_type, sc.map_seed]
 		if not key in out:
 			out.append(key)
 	return out

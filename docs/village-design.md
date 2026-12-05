@@ -332,7 +332,7 @@ leave out anyway.
     nearest free spot within `START_BUILDING_RADIUS` of the centre that keeps clear of the gates,
     isn't hidden behind walls or trees on screen and is reachable on foot. A farm needs farmland;
     a camp needs trees nearby and prefers the forest's edge (the tutorial pins it:
-    `TUTORIAL.camp_tile`).
+    `TUTORIAL_CAMP_TILE`).
   - Where no spot fits, the village starts without that building (logged). On a harsh map (ash,
     desert, swamp, dense forest) that is a harder start on purpose: the farmer waits for a farm.
   - The starting farmer and forester take them at once (§6).

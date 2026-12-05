@@ -6,7 +6,7 @@ extends RefCounted
 ## wrathwoods, the waves' counter, statistics); what anything is doing right now (paths,
 ## targets, cooldowns) starts afresh after a load.
 ##
-## A save file in Config.SAVE["dir"]: "VOSV", FORMAT (u32), the header's
+## A save file in Config.SAVE_DIR: "VOSV", FORMAT (u32), the header's
 ## length (u32), the header (var_to_bytes, for the save list), the body's raw
 ## length (u32) and the body (var_to_bytes, zstd). Plain values only: entities
 ## refer to each other by nid, villages by index, map objects by index.
@@ -22,12 +22,12 @@ const CARAVAN_SCRIPT := preload("res://scripts/units/caravan.gd")
 const TRADE_CARAVAN_SCRIPT := preload("res://scripts/units/trade_caravan.gd")
 
 
-## Tests: their own folder instead of Config.SAVE["dir"] (never the player's saves).
+## Tests: their own folder instead of Config.SAVE_DIR (never the player's saves).
 static var dir_override := ""
 
 
 static func dir() -> String:
-	return dir_override if dir_override != "" else str(Config.SAVE["dir"])
+	return dir_override if dir_override != "" else Config.SAVE_DIR
 
 
 # --- files -----------------------------------------------------------------------------
@@ -197,14 +197,14 @@ static func auto_path(game_id: String) -> String:
 
 ## Saves `game` under `save_name` (manual); returns "" or why not.
 static func save_named(game: Game, save_name: String) -> String:
-	var n := save_name.strip_edges().left(int(Config.SAVE["name_max"]))
+	var n := save_name.strip_edges().left(Config.SAVE_NAME_MAX)
 	if n == "":
 		return "Give the save a name"
 	return write(path_for(n), header(game, n, false), capture(game))
 
 
 ## The game's autosave (one per game); older games' autosaves beyond
-## Config.SAVE["keep_autosaves"] are deleted. Returns "" or why it failed.
+## Config.SAVE_KEEP_AUTOSAVES are deleted. Returns "" or why it failed.
 static func autosave(game: Game) -> String:
 	var err := write(auto_path(game.game_id), header(game, "Autosave", true), capture(game))
 	if err == "":
@@ -220,7 +220,7 @@ static func _prune_autosaves() -> void:
 				autos.append(e)
 	autos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["header"].get("saved_at", 0)) > int(b["header"].get("saved_at", 0)))
-	for i in range(int(Config.SAVE["keep_autosaves"]), autos.size()):
+	for i in range(Config.SAVE_KEEP_AUTOSAVES, autos.size()):
 		delete(str(autos[i]["path"]))
 
 

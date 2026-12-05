@@ -76,245 +76,93 @@ const START_BUILDING_RADIUS := 9
 const START_REVEAL_RADIUS := 7.5
 
 ## The guided tutorial (docs/tutorial-design.md): its map, the small starting
-## village (no farm, no farmer, no explorer), enough resources for every step,
-## and its two waves. The spots for the steps (watchtower, farm field,
-## barracks) are picked on the road the tutorial waves take (Vector2i(-1, -1):
-## pick; the farm field: the nearest free spot by the village). Its waves come
-## down that road from `spawn_distance` road tiles before the gate.
-const TUTORIAL := {
-	"seed": 1337, "map_type": "highlands", "difficulty": "easy",
-	"civilians": ["builder", "forester"], "buildings": ["camp"],
-	"resources": {"gold": 200, "food": 150, "materials": 150},
-	"tower_tile": Vector2i(-1, -1), "farm_tile": Vector2i(-1, -1), "barracks_tile": Vector2i(-1, -1),
-	"camp_tile": Vector2i(35, 30),  # (north-west of the village, by the forest, in plain view; -1: the usual start spot)
-	"spawn_distance": 18,
-	"waves": [{"goblin": 2}, {"goblin": 5, "orc": 1}],
-	"step_pause": 1.0,  # seconds between a finished step and the next card
-}
+## village (no farm, no farmer, no explorer), enough resources for every step
+## (Config.tutorial_resources), and its two waves.
+const TUTORIAL_SEED := 1337
+const TUTORIAL_MAP_TYPE := "highlands"
+const TUTORIAL_DIFFICULTY := "easy"
+const TUTORIAL_CIVILIANS: Array[String] = ["builder", "forester"]
+const TUTORIAL_BUILDINGS: Array[String] = ["camp"]
+const TUTORIAL_GOLD := 200
+const TUTORIAL_FOOD := 150
+const TUTORIAL_MATERIALS := 150
+## The spots for the steps (watchtower, farm field, barracks) are picked on
+## the road the tutorial waves take (Vector2i(-1, -1): pick; the farm field:
+## the nearest free spot by the village).
+const TUTORIAL_TOWER_TILE := Vector2i(-1, -1)
+const TUTORIAL_FARM_TILE := Vector2i(-1, -1)
+const TUTORIAL_BARRACKS_TILE := Vector2i(-1, -1)
+const TUTORIAL_CAMP_TILE := Vector2i(35, 30)  # (north-west of the village, by the forest, in plain view; -1: the usual start spot)
+## Its waves come down that road from this many road tiles before the gate.
+const TUTORIAL_SPAWN_DISTANCE := 18
+## Its waves, each {enemy kind: count}.
+const TUTORIAL_WAVES: Array[Dictionary] = [{"goblin": 2}, {"goblin": 5, "orc": 1}]
+const TUTORIAL_STEP_PAUSE := 1.0  # seconds between a finished step and the next card
 
 ## The title screen's background (scripts/ui/title_backdrop.gd): real games
 ## that play themselves behind the menu in slow motion, one scene after the
 ## other, each a fresh game on its own fixed map with a fixed setup. No fog,
 ## no sound, no input; enemies at a gate just vanish and the village can't fall.
-## Times are real seconds, except a scene's enemy "at" / "every" (game time).
-## Every key of the defaults below can be set per scene too.
-## The maps ("map_type", "seed") are baked beforehand into data/title_maps/:
-## rerun tools/bake_title_maps.gd after changing them or the map generator
-## (tests/title_bot.gd says when they are stale; a missing one is generated).
-## Scene keys:
-##   "name":    for the log and the tests.
-##   "road":    which road the scene is on: 0 = the shortest from the map edge
-##              to a gate, 1 = the next, ... (several can share their last stretch).
-##   "posts":   what stands there, ready, before it starts. Each one: "kind" (a
-##              BUILDINGS key, or "wall_tower": the village's corner tower
-##              nearest the road's gate), "at" [lo, hi] (by the road, lo to hi
-##              road tiles before the gate; where woods close in there, a
-##              little further along or a few tiles off it) or "shore": true (by the water
-##              nearest the village), "level" (towers, barracks),
-##              "units" [{"kind": a MILITARY key, specialisations too, "level"}]
-##              (barracks: one per bench), "site": true (a construction site
-##              the builders work on instead).
-##   "enemies": groups coming down the road: "kinds" {kind: count}, "from" (road
-##              tiles before the gate), "at" (first, game seconds after the
-##              start), "every" (again and again; 0: once), "gap" (seconds
-##              between two of a group), "wave" (their strength, as in that wave),
-##              "water": true (water monsters: from the deep water nearest the
-##              village in the body of its nearest water spawn, Aqua.eligibility;
-##              without one, down the road).
-##   "camera":  "from" and "to", where it drifts in the scene's time: a number is
-##              the road tile that far before the gate, [x, y] a tile offset from
-##              the village centre, "water" the deep water nearest the village;
-##              "zoom".
-const TITLE_BACKDROP := {
-	"speed": 0.33,  # game speed behind the menu (1.0: normal): slow motion
-	"duration": 40.0,  # per scene
-	"fade_in": 2.5,  # from black, once a scene is ready
-	"fade_out": 1.5,  # to black, before the next scene
-	"black": 0.3,  # at least this long black between two scenes (real seconds)
-	"build_slice": 0.05,  # a scene's game is made over several frames, at most about this long each (seconds), so the menu stays responsive
-	"shade": 0.3,  # darkens the game behind the menu, so it reads (0: none)
-	"random": true,  # every new scene a random one, never the one just played (false: as listed)
-	"map_type": "temperate", "seed": 38,
-	"resources": {"gold": 0, "food": 5000, "materials": 0},
-	"civilians": ["builder", "farmer", "forester", "gatherer"],
-	"buildings": ["farm", "camp"],
-	"hero": "defend",  # her mode (Hero.MODE_NAMES, lower case)
-	"scenes": [
-		{
-			"name": "Archers hold the gate", "road": 1,
-			"posts": [
-				{"kind": "wall_tower", "units": [{"kind": "archer", "level": 4}]},
-				{"kind": "tower", "at": [3, 6], "level": 3, "units": [{"kind": "crossbowman", "level": 3}]},
-				{"kind": "tower", "at": [8, 11], "level": 2, "units": [{"kind": "swiftbowman", "level": 2}]},
-			],
-			"enemies": [{"kinds": {"goblin": 5, "orc": 1}, "from": 18, "at": 0.0, "every": 14.0, "gap": 1.2, "wave": 4}],
-			"camera": {"from": 13, "to": 3, "zoom": 1.1},
-		},
-		{
-			"name": "Fire on the farm", "road": 1,
-			"posts": [
-				{"kind": "farm", "at": [14, 19]},
-				{"kind": "tower", "at": [12, 17], "level": 2, "units": [{"kind": "fire_mage", "level": 4}]},
-			],
-			"enemies": [{"kinds": {"rat": 6}, "from": 26, "at": 0.0, "every": 16.0, "gap": 0.4, "wave": 4}],
-			"camera": {"from": 20, "to": 14, "zoom": 1.2},
-		},
-		{
-			"name": "The barracks turn out", "road": 2,
-			"posts": [
-				{"kind": "barracks", "at": [7, 11], "level": 3, "units": [
-					{"kind": "shield_bearer", "level": 4}, {"kind": "shield_bearer", "level": 4}, {"kind": "shield_bearer", "level": 3}]},
-				{"kind": "tower", "at": [3, 6], "level": 2, "units": [{"kind": "archer", "level": 3}]},
-			],
-			"enemies": [{"kinds": {"orc": 3, "goblin": 2}, "from": 20, "at": 0.0, "every": 16.0, "gap": 1.5, "wave": 4}],
-			"camera": {"from": 15, "to": 6, "zoom": 1.1},
-		},
-		{
-			"name": "Summoner and witch", "road": 2,
-			"posts": [
-				{"kind": "tower", "at": [5, 8], "level": 3, "units": [{"kind": "summoner", "level": 5}]},
-				{"kind": "tower", "at": [10, 13], "level": 2, "units": [{"kind": "archer", "level": 3}]},
-			],
-			"enemies": [{"kinds": {"witch": 1, "goblin": 4}, "from": 20, "at": 0.0, "every": 16.0, "gap": 1.2, "wave": 5}],
-			"camera": {"from": 15, "to": 5, "zoom": 1.1},
-		},
-		{
-			"name": "Flyers over the swamp", "road": 0,
-			"posts": [
-				{"kind": "tower", "at": [21, 24], "level": 3, "units": [{"kind": "ice_mage", "level": 4}]},
-				{"kind": "tower", "at": [25, 28], "level": 3, "units": [{"kind": "crossbowman", "level": 4}]},
-				{"kind": "tower", "at": [17, 20], "level": 2, "units": [{"kind": "fire_summoner", "level": 3}]},
-			],
-			"enemies": [{"kinds": {"gargoyle": 3, "vampire": 2}, "from": 34, "at": 0.0, "every": 16.0, "gap": 1.6, "wave": 10}],
-			"camera": {"from": 30, "to": 18, "zoom": 1.1},
-		},
-		{
-			"name": "Slimes split", "road": 0,
-			"posts": [
-				{"kind": "tower", "at": [4, 7], "level": 3, "units": [{"kind": "swiftbowman", "level": 4}]},
-				{"kind": "tower", "at": [8, 11], "level": 2, "units": [{"kind": "apprentice", "level": 4}]},
-			],
-			"enemies": [{"kinds": {"slime3": 2, "goblin": 2}, "from": 16, "at": 0.0, "every": 15.0, "gap": 2.0, "wave": 4}],
-			"camera": {"from": 12, "to": 4, "zoom": 1.2},
-		},
-		{
-			"name": "Raiders in the dunes", "map_type": "desert", "seed": 7, "road": 0,
-			"posts": [
-				{"kind": "barracks", "at": [6, 10], "level": 3, "units": [
-					{"kind": "halberdier", "level": 4}, {"kind": "halberdier", "level": 3}, {"kind": "warrior", "level": 3}]},
-				{"kind": "tower", "at": [3, 6], "level": 3, "units": [{"kind": "crossbowman", "level": 4}]},
-			],
-			"enemies": [{"kinds": {"goblin_raider": 3, "wolf": 2}, "from": 24, "at": 0.0, "every": 18.0, "gap": 1.4, "wave": 8}],
-			"camera": {"from": 18, "to": 4, "zoom": 1.1},
-		},
-		{
-			"name": "Thieves in the heat", "map_type": "desert", "seed": 7, "road": 1,
-			"posts": [
-				{"kind": "tower", "at": [4, 7], "level": 3, "units": [{"kind": "swiftbowman", "level": 4}]},
-				{"kind": "tower", "at": [9, 12], "level": 2, "units": [{"kind": "ice_mage", "level": 3}]},
-			],
-			"enemies": [{"kinds": {"thief": 3, "goblin": 3}, "from": 20, "at": 0.0, "every": 16.0, "gap": 1.2, "wave": 8}],
-			"camera": {"from": 15, "to": 3, "zoom": 1.1},
-		},
-		{
-			"name": "The spider brood", "map_type": "volcanic", "seed": 5, "road": 0,
-			"posts": [
-				{"kind": "tower", "at": [5, 8], "level": 3, "units": [{"kind": "fire_mage", "level": 5}]},
-				{"kind": "barracks", "at": [10, 14], "level": 2, "units": [{"kind": "berserker", "level": 4}, {"kind": "shield_bearer", "level": 4}]},
-			],
-			"enemies": [{"kinds": {"spider_mother": 1, "goblin": 2}, "from": 22, "at": 0.0, "every": 22.0, "gap": 2.0, "wave": 10}],
-			"camera": {"from": 20, "to": 8, "zoom": 1.15},
-		},
-		{
-			"name": "Ash and bone", "map_type": "volcanic", "seed": 5, "road": 1,
-			"posts": [
-				{"kind": "barracks", "at": [6, 10], "level": 3, "units": [{"kind": "inquisitor", "level": 4}, {"kind": "inquisitor", "level": 3}]},
-				{"kind": "tower", "at": [2, 5], "level": 3, "units": [{"kind": "high_priest", "level": 3}]},
-				{"kind": "tower", "at": [12, 16], "level": 2, "units": [{"kind": "acolyte", "level": 4}]},
-			],
-			"enemies": [{"kinds": {"skeleton": 4, "necromancer": 1}, "from": 22, "at": 0.0, "every": 18.0, "gap": 1.3, "wave": 13}],
-			"camera": {"from": 17, "to": 5, "zoom": 1.1},
-		},
-		{
-			"name": "Crabs on the shore", "map_type": "coast", "seed": 4, "road": 0,
-			"posts": [
-				{"kind": "tower", "shore": true, "level": 2, "units": [{"kind": "archer", "level": 4}]},
-				{"kind": "tower", "shore": true, "level": 3, "units": [{"kind": "fire_mage", "level": 3}]},
-			],
-			"enemies": [{"kinds": {"crab": 5}, "water": true, "at": 0.0, "every": 16.0, "gap": 1.0, "wave": 6}],
-			"camera": {"from": "water", "to": [0, 0], "zoom": 1.1},
-		},
-		{
-			"name": "The leviathan", "map_type": "coast", "seed": 4, "road": 0, "speed": 0.5,
-			"buildings": ["camp"],  # (the farmer works the shore farm, where the leviathan comes up for him)
-			"posts": [
-				{"kind": "farm", "shore": true},
-				{"kind": "tower", "shore": true, "level": 3, "units": [{"kind": "crossbowman", "level": 5}]},
-				{"kind": "tower", "shore": true, "level": 3, "units": [{"kind": "ice_mage", "level": 4}]},
-			],
-			"enemies": [{"kinds": {"leviathan": 1, "crab": 2}, "water": true, "at": 0.0, "every": 30.0, "gap": 1.5, "wave": 12}],
-			"camera": {"from": [0, 0], "to": "water", "zoom": 1.0},
-		},
-		{
-			"name": "A quiet day", "road": 1, "hero": "build",
-			"civilians": ["builder", "farmer", "farmer", "forester", "forester", "gatherer"],
-			"buildings": ["farm", "farm", "camp", "camp"],
-			"posts": [{"kind": "tower", "at": [4, 7], "site": true}],
-			"enemies": [],
-			"camera": {"from": [-5, 4], "to": [3, -3], "zoom": 1.0},
-		},
-	],
-}
+## The scenes (their map, road, village, posts, enemies and camera) are
+## TitleSceneData in data/title_scenes/; what all of them share is here.
+## Times are real seconds.
+const TITLE_BACKDROP_DURATION := 40.0  # per scene
+const TITLE_BACKDROP_FADE_IN := 2.5  # from black, once a scene is ready
+const TITLE_BACKDROP_FADE_OUT := 1.5  # to black, before the next scene
+const TITLE_BACKDROP_BLACK := 0.3  # at least this long black between two scenes
+## A scene's game is made over several frames, at most about this long each
+## (seconds), so the menu stays responsive.
+const TITLE_BACKDROP_BUILD_SLICE := 0.05
+const TITLE_BACKDROP_SHADE := 0.3  # darkens the game behind the menu, so it reads (0: none)
+## Every new scene a random one, never the one just played (false: in order).
+const TITLE_BACKDROP_RANDOM := true
+## What a scene's village starts with (Config.title_backdrop_resources).
+const TITLE_BACKDROP_GOLD := 0
+const TITLE_BACKDROP_FOOD := 5000
+const TITLE_BACKDROP_MATERIALS := 0
 
 ## In-game statistics (docs/statistics-design.md): the Statistics screen
 ## (top-bar button next to the library, key T, the game-over screen).
-##   "from_wave":       the screen opens from this wave on (always at game over);
-##   "sample_interval": game seconds between two samples for the Timeline graphs
-##                      (game time: faster at 2x / 4x, nothing while paused);
-##   "client_refresh":  co-op client: real seconds between two requests for
-##                      fresh numbers while the screen is open;
-##   "unit_sent_value": the "Best neighbour" award: a unit sent counts as much
-##                      as this many resources sent by caravan;
-##   "kill_kinds":      enemy kinds with their own "killed" row (the rest:
-##                      "Others"; raised dead have a row of their own).
-const STATS := {
-	"from_wave": 2,
-	"sample_interval": 15.0,
-	"client_refresh": 5.0,
-	"unit_sent_value": 50,
-	"kill_kinds": ["goblin", "skeleton", "ghoul", "orc", "witch", "rat", "wolf", "goblin_raider", "thief", "gargoyle", "necromancer", "wrathwood"],
-}
+## The screen opens from this wave on (always at game over).
+const STATS_FROM_WAVE := 2
+## Game seconds between two samples for the Timeline graphs (game time:
+## faster at 2x / 4x, nothing while paused).
+const STATS_SAMPLE_INTERVAL := 15.0
+## Co-op client: real seconds between two requests for fresh numbers while
+## the screen is open.
+const STATS_CLIENT_REFRESH := 5.0
+## The "Best neighbour" award: a unit sent counts as much as this many
+## resources sent by caravan.
+const STATS_UNIT_SENT_VALUE := 50
+## Enemy kinds with their own "killed" row (the rest: "Others"; raised dead
+## have a row of their own).
+const STATS_KILL_KINDS: Array[String] = ["goblin", "skeleton", "ghoul", "orc", "witch", "rat", "wolf", "goblin_raider", "thief", "gargoyle", "necromancer", "wrathwood"]
 
 ## Saving and loading games (docs/save-design.md): where the save files go,
+const SAVE_DIR := "user://saves"
 ## how many games keep their autosave (older ones are deleted; manual saves
-## never are), and the longest name a save can have.
-const SAVE := {
-	"dir": "user://saves",
-	"keep_autosaves": 5,
-	"name_max": 30,
-}
+## never are),
+const SAVE_KEEP_AUTOSAVES := 5
+## and the longest name a save can have.
+const SAVE_NAME_MAX := 30
 
 ## The game log file (GameLog): every event-log message of a game, at every
-## level, written to one text file per game in `dir`
+## level, written to one text file per game in GAME_LOG_DIR
 ## (<start date>_<start time>_<game id>.log). A game that is saved and loaded
-## goes on in its file. Only the newest `keep` files are kept (older ones are
-## deleted when a game starts). No file on the web (user:// is hidden in the
-## browser's storage): a debug build keeps the lines in memory and the Debug
-## page downloads them. Not kept for the tutorial, the title backdrop or a
-## co-op client.
-const GAME_LOG := {
-	"dir": "user://game_logs",
-	"keep": 20,
-}
+## goes on in its file. Only the newest GAME_LOG_KEEP files are kept (older
+## ones are deleted when a game starts). No file on the web (user:// is hidden
+## in the browser's storage): a debug build keeps the lines in memory and the
+## Debug page downloads them. Not kept for the tutorial, the title backdrop or
+## a co-op client.
+const GAME_LOG_DIR := "user://game_logs"
+const GAME_LOG_KEEP := 20
 
 ## F2 (Hud, Screenshot): the whole window as a PNG named
-## <prefix>_YYYY-MM-DD_HH-MM-SS.png, saved in the system's pictures folder
-## (Pictures on Linux / Windows / Android) when it exists and can be written,
-## else in `dir`; the web build downloads it instead.
-const SCREENSHOT := {
-	"prefix": "Velirons-Outpost",
-	"dir": "user://screenshots",
-}
+## <SCREENSHOT_PREFIX>_YYYY-MM-DD_HH-MM-SS.png, saved in the system's pictures
+## folder (Pictures on Linux / Windows / Android) when it exists and can be
+## written, else in SCREENSHOT_DIR; the web build downloads it instead.
+const SCREENSHOT_PREFIX := "Velirons-Outpost"
+const SCREENSHOT_DIR := "user://screenshots"
 
 ## World generation (docs/world-design.md). The map is cut into one equal-area
 ## slice per player around its centre; each village sits near its slice's
@@ -1890,15 +1738,14 @@ const SAFE_AREA_POLL := 0.5
 ## How big the UI is drawn (Layout, docs/ui-design.md). Phones and tablets
 ## (and mobile browsers) stretch the 1280x720 canvas over the screen, so the
 ## UI fills it at finger size. A desktop screen sizes it as if its short side
-## had `desktop_rows` canvas rows (Full HD: 1x, 4K: 2x, a 1440p screen 1.33x),
-## never below `min_scale` (a small laptop screen) and never larger than the
-## plain stretch (the canvas never gets smaller than 1280x720). The player's
-## "UI size" (Settings.ui_scale, one of `choices`, 1 = auto) multiplies this.
-const UI_SCALE := {
-	"desktop_rows": 1080,
-	"min_scale": 0.85,
-	"choices": [0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5],
-}
+## had UI_SCALE_DESKTOP_ROWS canvas rows (Full HD: 1x, 4K: 2x, a 1440p screen
+## 1.33x), never below UI_SCALE_MIN_SCALE (a small laptop screen) and never
+## larger than the plain stretch (the canvas never gets smaller than
+## 1280x720). The player's "UI size" (Settings.ui_scale, one of
+## UI_SCALE_CHOICES, 1 = auto) multiplies this.
+const UI_SCALE_DESKTOP_ROWS := 1080
+const UI_SCALE_MIN_SCALE := 0.85
+const UI_SCALE_CHOICES: Array[float] = [0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5]
 
 ## The map view: zoom limits (1 = the art's own size; smaller sees more of the
 ## map) and the factor of one + / - key press (the mouse wheel uses its own).
@@ -1909,59 +1756,73 @@ const CAMERA_MAX_ZOOM := 1.6
 ## thing whose picture (an opaque pixel of its art) or footprint is under it;
 ## a tap on the selection there selects the next one behind it, and after the
 ## last one nothing. A building or map object in front of the selection that
-## hides at least `see_through_share` of its picture is drawn see-through
-## (alpha `see_through_alpha`) and picked after everything else there.
-## `see_through_step`: world pixels between the points sampled to measure
-## that; `see_through_refresh`: seconds between measuring it again while the
-## selection stays.
-const PICK := {
-	"see_through_share": 0.15,
-	"see_through_alpha": 0.45,
-	"see_through_step": 10.0,
-	"see_through_refresh": 1.0,
-}
+## hides at least PICK_SEE_THROUGH_SHARE of its picture is drawn see-through
+## (alpha PICK_SEE_THROUGH_ALPHA) and picked after everything else there.
+const PICK_SEE_THROUGH_SHARE := 0.15
+const PICK_SEE_THROUGH_ALPHA := 0.45
+## World pixels between the points sampled to measure that,
+const PICK_SEE_THROUGH_STEP := 10.0
+## and seconds between measuring it again while the selection stays.
+const PICK_SEE_THROUGH_REFRESH := 1.0
 
 # --- the tactical map (M; docs/ui-design.md §12) ------------------------------------------
-const TACTICAL_MAP := {
-	"margin": 24.0,  # px left free round the fitted map
-	"open_pad": 4.0,  # tiles round the explored land it opens on
-	"min_zoom": 1.0, "max_zoom": 8.0,  # times the fitted size
-	"key_zoom": 1.25,  # + / - step
-	"key_pan": 700.0,  # WASD / arrows, px per real second
-	"long_press": 0.5,  # s: a finger held this long centres the view and keeps the map open
-	"fog_refresh": 0.5,  # s between redraws of the fog while open
-	"fog_dim": 0.55,  # alpha of the dark over explored land that isn't watched
-	"background": Color("14100c"),
-	"site_alpha": 0.55,  # a building site's colour
-	"colors": {
-		"hut": Color("c0783a"), "wall": Color("4a3f36"), "gate": Color("e0bc72"), "wall_tower": Color("1a1411"),
-		"tower": Color("3d342d"), "barracks": Color("7a2a1f"), "farm": Color("d8c060"), "camp": Color("8a6a3a"),
-		"lightstone": Color("9fd8ff"), "other": Color("b09a7a"),
-	},
-	"devastated": Color("5a1810"),
-	"slot": Color("f6f2e6"),  # a post's slot (tower, bench): filled while its unit sits there, a ring while free or away
-	"ring": Color(0.95, 0.85, 0.5, 0.55),  # range rings
-	"unit": Color("4f8fe0"), "villager": Color("7fd36b"), "hero": Color("e0b340"), "downed": Color("8a8a8a"),  # ours out in the field
-	"ally_unit": Color("9a6cf0"), "ally_villager": Color("d2b8ff"),  # co-op: other villages' units (heroes, posts too) and villagers
-	"enemy": Color("e0303a"), "flyer": Color("ff8a7a"), "named": Color("f2c230"), "warning": Color("ff4030"),
-	"dot": 3.0,  # px radius of a unit or enemy at the fitted size (grows a little with the zoom)
-	"hp_bar": Vector2(18, 4),  # px, at the fitted size
-	"rumour": Color("f0d890"), "rumour_size": 20,  # a Cartographer's chart: "?" over a place not found yet (font px at the fitted size)
+const TACTICAL_MAP_MARGIN := 24.0  # px left free round the fitted map
+const TACTICAL_MAP_OPEN_PAD := 4.0  # tiles round the explored land it opens on
+const TACTICAL_MAP_MIN_ZOOM := 1.0  # times the fitted size
+const TACTICAL_MAP_MAX_ZOOM := 8.0
+const TACTICAL_MAP_KEY_ZOOM := 1.25  # + / - step
+const TACTICAL_MAP_KEY_PAN := 700.0  # WASD / arrows, px per real second
+const TACTICAL_MAP_LONG_PRESS := 0.5  # s: a finger held this long centres the view and keeps the map open
+const TACTICAL_MAP_FOG_REFRESH := 0.5  # s between redraws of the fog while open
+const TACTICAL_MAP_FOG_DIM := 0.55  # alpha of the dark over explored land that isn't watched
+const TACTICAL_MAP_BACKGROUND := Color("14100c")
+const TACTICAL_MAP_SITE_ALPHA := 0.55  # a building site's colour
+## By building kind; "other" for the rest.
+const TACTICAL_MAP_COLORS: Dictionary[String, Color] = {
+	"hut": Color("c0783a"), "wall": Color("4a3f36"), "gate": Color("e0bc72"), "wall_tower": Color("1a1411"),
+	"tower": Color("3d342d"), "barracks": Color("7a2a1f"), "farm": Color("d8c060"), "camp": Color("8a6a3a"),
+	"lightstone": Color("9fd8ff"), "other": Color("b09a7a"),
 }
+const TACTICAL_MAP_DEVASTATED := Color("5a1810")
+const TACTICAL_MAP_SLOT := Color("f6f2e6")  # a post's slot (tower, bench): filled while its unit sits there, a ring while free or away
+const TACTICAL_MAP_RING := Color(0.95, 0.85, 0.5, 0.55)  # range rings
+# Ours out in the field:
+const TACTICAL_MAP_UNIT := Color("4f8fe0")
+const TACTICAL_MAP_VILLAGER := Color("7fd36b")
+const TACTICAL_MAP_HERO := Color("e0b340")
+const TACTICAL_MAP_DOWNED := Color("8a8a8a")
+# Co-op: other villages' units (heroes, posts too) and villagers:
+const TACTICAL_MAP_ALLY_UNIT := Color("9a6cf0")
+const TACTICAL_MAP_ALLY_VILLAGER := Color("d2b8ff")
+const TACTICAL_MAP_ENEMY := Color("e0303a")
+const TACTICAL_MAP_FLYER := Color("ff8a7a")
+const TACTICAL_MAP_NAMED := Color("f2c230")
+const TACTICAL_MAP_WARNING := Color("ff4030")
+const TACTICAL_MAP_DOT := 3.0  # px radius of a unit or enemy at the fitted size (grows a little with the zoom)
+const TACTICAL_MAP_HP_BAR := Vector2(18, 4)  # px, at the fitted size
+## A Cartographer's chart: "?" over a place not found yet, in this colour
+## and font size (px at the fitted size).
+const TACTICAL_MAP_RUMOUR := Color("f0d890")
+const TACTICAL_MAP_RUMOUR_SIZE := 20
 
 
 # --- the map editor (docs/map-editor-design.md) --------------------------------------------
-const EDITOR := {
-	"undo_steps": 100,  # edits kept for undo
-	"brush_sizes": [1, 3, 5, 9],  # brush widths (tiles)
-	"min_zoom": 0.05, "max_zoom": 1.6,  # isometric view (the game: CAMERA_MIN_ZOOM)
-	"plan_tile_px": 16.0,  # top-down view: pixels per tile at zoom 1
-	"plan_min_zoom": 0.15, "plan_max_zoom": 6.0,
-	"web_large_size": 150,  # web build: maps this big or bigger warn when opened
-	"name_max": 60, "author_max": 60, "description_max": 1000, "map_type_max": 40,  # file text limits
-	"library_dir": "user://maps",  # your maps
-	"builtin_dir": "res://data/maps",  # maps shipped with the game
-}
+const EDITOR_UNDO_STEPS := 100  # edits kept for undo
+const EDITOR_BRUSH_SIZES: Array[int] = [1, 3, 5, 9]  # brush widths (tiles)
+## Isometric view (the game: CAMERA_MIN_ZOOM).
+const EDITOR_MIN_ZOOM := 0.05
+const EDITOR_MAX_ZOOM := 1.6
+const EDITOR_PLAN_TILE_PX := 16.0  # top-down view: pixels per tile at zoom 1
+const EDITOR_PLAN_MIN_ZOOM := 0.15
+const EDITOR_PLAN_MAX_ZOOM := 6.0
+const EDITOR_WEB_LARGE_SIZE := 150  # web build: maps this big or bigger warn when opened
+# File text limits:
+const EDITOR_NAME_MAX := 60
+const EDITOR_AUTHOR_MAX := 60
+const EDITOR_DESCRIPTION_MAX := 1000
+const EDITOR_MAP_TYPE_MAX := 40
+const EDITOR_LIBRARY_DIR := "user://maps"  # your maps
+const EDITOR_BUILTIN_DIR := "res://data/maps"  # maps shipped with the game
 const CAMERA_KEY_ZOOM := 1.12
 
 # --- enemies ------------------------------------------------------------------------
@@ -2938,6 +2799,16 @@ const EARLY_CALL_GOLD_PER_SECOND := 0.5
 ## What a game starts with (START_GOLD, START_FOOD, START_MATERIALS).
 static func start_resources() -> Cost:
 	return Cost.make(START_GOLD, START_FOOD, START_MATERIALS)
+
+
+## What the tutorial's village starts with (TUTORIAL_GOLD, ...).
+static func tutorial_resources() -> Cost:
+	return Cost.make(TUTORIAL_GOLD, TUTORIAL_FOOD, TUTORIAL_MATERIALS)
+
+
+## What a title backdrop scene's village starts with (TITLE_BACKDROP_GOLD, ...).
+static func title_backdrop_resources() -> Cost:
+	return Cost.make(TITLE_BACKDROP_GOLD, TITLE_BACKDROP_FOOD, TITLE_BACKDROP_MATERIALS)
 
 
 static func wave_size(n: int) -> int:

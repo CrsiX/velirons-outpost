@@ -31,7 +31,7 @@ func _sz(screen_px: float) -> float:
 
 
 func _px() -> float:
-	return float(Config.EDITOR["plan_tile_px"])
+	return Config.EDITOR_PLAN_TILE_PX
 
 
 func tile_poly(t: Vector2i, grow: float = 1.0) -> PackedVector2Array:

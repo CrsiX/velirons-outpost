@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="TitleSceneData" format=3 uid="uid://c2fctuali65pd"]
+
+[ext_resource type="Script" uid="uid://b18eutb8cefkt" path="res://scripts/ui/title_camera_spot.gd" id="1_hal5a"]
+[ext_resource type="Script" uid="uid://4f38usyl1nss" path="res://scripts/ui/title_enemy_group.gd" id="2_apswk"]
+[ext_resource type="Script" uid="uid://4f5juwiyprhg" path="res://scripts/ui/title_post.gd" id="3_dwcu5"]
+[ext_resource type="Script" uid="uid://ywv25beqdbil" path="res://scripts/ui/title_post_unit.gd" id="4_68uy1"]
+[ext_resource type="Script" uid="uid://b6nl223ved1l2" path="res://scripts/ui/title_scene_data.gd" id="5_jnlq8"]
+
+[sub_resource type="Resource" id="Resource_7jrtu"]
+script = ExtResource("1_hal5a")
+anchor = 1
+offset = Vector2i(-5, 4)
+
+[sub_resource type="Resource" id="Resource_k2i3f"]
+script = ExtResource("1_hal5a")
+anchor = 1
+offset = Vector2i(3, -3)
+
+[sub_resource type="Resource" id="Resource_0it1v"]
+script = ExtResource("3_dwcu5")
+kind = "tower"
+at = Vector2i(4, 7)
+site = true
+
+[resource]
+script = ExtResource("5_jnlq8")
+display_name = "A quiet day"
+order = 13
+map_type = "temperate"
+map_seed = 38
+road = 1
+speed = 0.33
+hero = "build"
+civilians = Array[String](["builder", "farmer", "farmer", "forester", "forester", "gatherer"])
+buildings = Array[String](["farm", "farm", "camp", "camp"])
+posts = Array[ExtResource("3_dwcu5")]([SubResource("Resource_0it1v")])
+camera_from = SubResource("Resource_7jrtu")
+camera_to = SubResource("Resource_k2i3f")

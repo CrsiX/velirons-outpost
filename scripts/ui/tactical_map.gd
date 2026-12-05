@@ -10,7 +10,6 @@ extends Control
 
 signal closed
 
-const C := Config.TACTICAL_MAP
 const DRAG_THRESHOLD := 12.0
 ## Slots in a row: centre to centre, in slot-dot radii.
 const SLOT_GAP := 4.0
@@ -59,7 +58,7 @@ func setup(p_game: Game) -> void:
 	clip_contents = true  # (zoomed in, the map stays below the top bar)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = C["background"]
+	bg.color = Config.TACTICAL_MAP_BACKGROUND
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.show_behind_parent = true
 	add_child(bg)
@@ -171,13 +170,13 @@ func _frame_explored() -> void:
 			hi = hi.max(w)
 	if lo.x == INF:
 		return
-	var pad := float(C["open_pad"]) * Vector2(Iso.HALF_W, Iso.HALF_H) * 2.0
+	var pad := Config.TACTICAL_MAP_OPEN_PAD * Vector2(Iso.HALF_W, Iso.HALF_H) * 2.0
 	lo -= pad
 	hi += pad
 	var a := _area()
-	var m: float = C["margin"]
+	var m: float = Config.TACTICAL_MAP_MARGIN
 	var s := minf((a.size.x - 2.0 * m) / (hi.x - lo.x), (a.size.y - 2.0 * m) / (hi.y - lo.y))
-	_zoom = clampf(s / _fit, float(C["min_zoom"]), float(C["max_zoom"]))
+	_zoom = clampf(s / _fit, Config.TACTICAL_MAP_MIN_ZOOM, Config.TACTICAL_MAP_MAX_ZOOM)
 	_center = (lo + hi) / 2.0
 	_clamp()
 
@@ -190,7 +189,7 @@ func _refit() -> void:
 	if game == null:
 		return
 	var n := float(game.map.size)
-	var m: float = C["margin"]
+	var m: float = Config.TACTICAL_MAP_MARGIN
 	var a := _area()
 	_fit = maxf(minf((a.size.x - 2.0 * m) / (n * Iso.HALF_W * 2.0), (a.size.y - 2.0 * m) / (n * Iso.HALF_H * 2.0)), 0.0001)
 	_clamp()
@@ -215,7 +214,7 @@ func _grid_screen(g: Vector2) -> Vector2:
 
 func zoom_at(screen: Vector2, factor: float) -> void:
 	var before := to_world(screen)
-	_zoom = clampf(_zoom * factor, float(C["min_zoom"]), float(C["max_zoom"]))
+	_zoom = clampf(_zoom * factor, Config.TACTICAL_MAP_MIN_ZOOM, Config.TACTICAL_MAP_MAX_ZOOM)
 	_center += before - to_world(screen)
 	_clamp()
 	queue_redraw()
@@ -344,7 +343,7 @@ func _process(delta: float) -> void:
 	# A long press: the view goes there, the map stays.
 	if _pressing and not _dragged:
 		_held += real
-		if _held >= float(C["long_press"]):
+		if _held >= Config.TACTICAL_MAP_LONG_PRESS:
 			_pressing = false
 			pick(_press_pos, true)
 	var dir := Vector2.ZERO
@@ -357,7 +356,7 @@ func _process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		dir.y += 1
 	if dir != Vector2.ZERO:
-		pan(-dir.normalized() * float(C["key_pan"]) * real)
+		pan(-dir.normalized() * Config.TACTICAL_MAP_KEY_PAN * real)
 	if _ground_dirty:
 		_ground_dirty = false
 		_ground.update(_ground_image)
@@ -389,7 +388,7 @@ func _on_tree_felled(t: Vector2i) -> void:
 
 
 func _redraw_fog() -> void:
-	_fog_in = float(C["fog_refresh"])
+	_fog_in = Config.TACTICAL_MAP_FOG_REFRESH
 	var fog := game.fog
 	var n := game.map.size
 	var data := PackedByteArray()
@@ -398,7 +397,7 @@ func _redraw_fog() -> void:
 		var vid := fog.local
 		var explored := fog.explored_of[vid]
 		var watched := fog.watched_of[vid]
-		var dim := int(255.0 * float(C["fog_dim"]))
+		var dim := int(255.0 * Config.TACTICAL_MAP_FOG_DIM)
 		for i in n * n:
 			data[i * 2 + 1] = 255 if explored[i] == 0 else (0 if watched[i] == 1 else dim)
 	if _fog_image == null or _fog_image.get_width() != n:
@@ -454,18 +453,17 @@ func _tile_poly(t: Vector2i, grow := 1.0) -> PackedVector2Array:
 
 
 func _dot_radius(factor := 1.0) -> float:
-	return float(C["dot"]) * factor * clampf(sqrt(_zoom), 1.0, 2.5)
+	return Config.TACTICAL_MAP_DOT * factor * clampf(sqrt(_zoom), 1.0, 2.5)
 
 
 func _building_color(b: Building) -> Color:
-	var colors: Dictionary = C["colors"]
-	var col: Color = colors.get(b.kind, colors["other"])
+	var col: Color = Config.TACTICAL_MAP_COLORS.get(b.kind, Config.TACTICAL_MAP_COLORS["other"])
 	if b.village != null and b.village != game.player_village:
 		col = b.village.color.darkened(0.2)
 	if (b is Hut and (b as Hut).ruined) or b.devastated or b.village == null:
-		col = C["devastated"]
+		col = Config.TACTICAL_MAP_DEVASTATED
 	elif not b.complete:
-		col.a = float(C["site_alpha"])
+		col.a = Config.TACTICAL_MAP_SITE_ALPHA
 	return col
 
 
@@ -489,7 +487,7 @@ func _draw_slots(b: MilitaryPost) -> void:
 	var ours := b.village == game.player_village
 	if not ours and not _watched(b.tile):
 		return
-	var col: Color = C["slot"] if ours else C["ally_unit"]
+	var col: Color = Config.TACTICAL_MAP_SLOT if ours else Config.TACTICAL_MAP_ALLY_UNIT
 	var r := _dot_radius(0.8)
 	for i in b.capacity():
 		var p := _slot_point(b, i)
@@ -531,7 +529,7 @@ func _draw_objects() -> void:
 			draw_colored_polygon(_tile_poly(t), col)
 		if o is MonsterLair and (o as MonsterLair).awake:
 			var c := _footprint_center(o)
-			draw_arc(c, _dot_radius(2.2), 0.0, TAU, 24, C["enemy"], 2.0, true)
+			draw_arc(c, _dot_radius(2.2), 0.0, TAU, 24, Config.TACTICAL_MAP_ENEMY, 2.0, true)
 
 
 ## A Cartographer's chart (RelicData.chart): a "?" over every place the
@@ -542,7 +540,7 @@ func _draw_rumours() -> void:
 	if v == null or v.relic_bonus("chart") <= 0.0 or game.fog.disabled:
 		return
 	var font := ThemeDB.fallback_font
-	var size := roundi(float(C["rumour_size"]) * sqrt(_zoom))
+	var size := roundi(Config.TACTICAL_MAP_RUMOUR_SIZE * sqrt(_zoom))
 	for o in game.world.map_objects:
 		if not is_instance_valid(o) or o.is_found_by(v) or not is_rumour(o):
 			continue
@@ -550,7 +548,7 @@ func _draw_rumours() -> void:
 		var w := font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var at := c + Vector2(-w / 2.0, size * 0.35)
 		draw_string_outline(font, at, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, 0.8))
-		draw_string(font, at, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, size, C["rumour"])
+		draw_string(font, at, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, size, Config.TACTICAL_MAP_RUMOUR)
 
 
 ## Does a chart show `o` as a rumour (a place to find, not a sack or a landmark)?
@@ -579,7 +577,7 @@ func _draw_rings() -> void:
 		for i in pts.size():
 			pts[i] = to_screen(pts[i])
 		pts.append(pts[0])
-		draw_polyline(pts, C["ring"], 1.5, true)
+		draw_polyline(pts, Config.TACTICAL_MAP_RING, 1.5, true)
 
 
 func _ours(n: Node) -> bool:
@@ -596,26 +594,26 @@ func _draw_people() -> void:
 		if c == null or c is Hero or c.dead or not c.visible or c.at_home or c.inside_walls():
 			continue
 		if _ours(c):
-			draw_circle(_grid_screen(c.grid_pos), r * 0.8, C["villager"])
+			draw_circle(_grid_screen(c.grid_pos), r * 0.8, Config.TACTICAL_MAP_VILLAGER)
 		elif _watched(c.current_tile()):
-			draw_circle(_grid_screen(c.grid_pos), r * 0.8, C["ally_villager"])
+			draw_circle(_grid_screen(c.grid_pos), r * 0.8, Config.TACTICAL_MAP_ALLY_VILLAGER)
 	for group in ["field_units", "summons"]:
 		for n in get_tree().get_nodes_in_group(group):
 			var u := n as Unit
 			if u == null or not u.visible or ("dead" in u and u.get("dead")):
 				continue
 			if _ours(u):
-				draw_circle(_grid_screen(u.grid_pos), r, C["unit"])
+				draw_circle(_grid_screen(u.grid_pos), r, Config.TACTICAL_MAP_UNIT)
 			elif _watched(u.current_tile()):
-				draw_circle(_grid_screen(u.grid_pos), r, C["ally_unit"])
+				draw_circle(_grid_screen(u.grid_pos), r, Config.TACTICAL_MAP_ALLY_UNIT)
 	for n in get_tree().get_nodes_in_group("heroes"):
 		var h := n as Hero
 		if h == null or h.village == game.player_village or h.dead or not _watched(h.current_tile()):
 			continue
-		_hero_mark(_grid_screen(h.grid_pos), C["ally_unit"])
+		_hero_mark(_grid_screen(h.grid_pos), Config.TACTICAL_MAP_ALLY_UNIT)
 	var mine: Hero = game.hero
 	if mine != null:
-		_hero_mark(_grid_screen(mine.grid_pos), C["downed"] if mine.dead else C["hero"])
+		_hero_mark(_grid_screen(mine.grid_pos), Config.TACTICAL_MAP_DOWNED if mine.dead else Config.TACTICAL_MAP_HERO)
 
 
 func _hero_mark(p: Vector2, col: Color) -> void:
@@ -639,12 +637,12 @@ func _draw_enemies() -> void:
 	for e in shown_enemies():
 		var p := _grid_screen(e.grid_pos)
 		if e.given_name != "":
-			draw_circle(p, r * 1.5, C["enemy"])
-			draw_arc(p, r * 2.3, 0.0, TAU, 24, C["named"], 2.0, true)
+			draw_circle(p, r * 1.5, Config.TACTICAL_MAP_ENEMY)
+			draw_arc(p, r * 2.3, 0.0, TAU, 24, Config.TACTICAL_MAP_NAMED, 2.0, true)
 		else:
-			draw_circle(p, r, C["flyer"] if e.flies() else C["enemy"])
+			draw_circle(p, r, Config.TACTICAL_MAP_FLYER if e.flies() else Config.TACTICAL_MAP_ENEMY)
 	var pulse := 0.55 + 0.35 * sin(_t * 4.0)
-	var warn: Color = C["warning"]
+	var warn: Color = Config.TACTICAL_MAP_WARNING
 	warn.a = pulse
 	for spot: Vector2 in game.world.warnings.spots:
 		var p := to_screen(spot)
@@ -678,14 +676,14 @@ func _draw_hp_bars() -> void:
 
 
 func _hp_width() -> float:
-	return (C["hp_bar"] as Vector2).x * clampf(sqrt(_zoom), 1.0, 2.0)
+	return Config.TACTICAL_MAP_HP_BAR.x * clampf(sqrt(_zoom), 1.0, 2.0)
 
 
 ## A small bar above `p`, green / yellow / red like the hero's (`width`: a
 ## share of the usual width; `lift`: how far above, in dot radii).
 func _hp_bar(p: Vector2, share: float, width := 1.0, lift := 2.6) -> void:
 	share = clampf(share, 0.0, 1.0)
-	var bar_size := Vector2(_hp_width() * width, (C["hp_bar"] as Vector2).y * clampf(sqrt(_zoom), 1.0, 2.0))
+	var bar_size := Vector2(_hp_width() * width, Config.TACTICAL_MAP_HP_BAR.y * clampf(sqrt(_zoom), 1.0, 2.0))
 	var rect := Rect2(p - Vector2(bar_size.x / 2.0, bar_size.y + _dot_radius(lift)), bar_size)
 	draw_rect(rect.grow(1.0), Color("15110d"))
 	if share > 0.0:

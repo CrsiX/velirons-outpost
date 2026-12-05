@@ -85,7 +85,7 @@ func _views() -> void:
 	await frames(2)
 	check(ed.plan_mode and ed.plan.visible and not ed.iso.visible, "Tab / 2D: the top-down view")
 	check(ed._to_grid(ed.camera.position).distance_to(g) < 1.5, "the same tile stays in the middle")
-	var px := float(Config.EDITOR["plan_tile_px"])
+	var px := Config.EDITOR_PLAN_TILE_PX
 	check(ed.tile_at(Vector2(10.5, 20.5) * px) == Vector2i(10, 20), "a point in the plan is the tile under it")
 	ed.toggle_view()
 	await frames(2)

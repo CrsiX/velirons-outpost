@@ -204,7 +204,7 @@ read counts were measured when the plan was written and only explain the order.
 | 4 | `resources` | resource enum (`Economy.Res`), `Cost`; `START_RESOURCES` flattened (`START_GOLD`, ...; `Config.start_resources()` makes the `Cost`), `LAIR_LOOT` and `EMERGENCY_TRADE` (small maps over the resources) stay in `config.gd` as typed dictionaries keyed by `Economy.Res` | 28 |
 | 5 | `enemy-families` | `ENEMY_FAMILIES` | 2 |
 | 6 | `bags-world` | flatten `ZONE_FAIR_WOODS`, `LOADING`, `LURK`, `AQUA`, `EXPLORE`, `FLEE`, `POISON`, `FALLEN`, `SPIKES_FX`, `ARMOURY`, `MILITARY_UPKEEP`, `SIEGE`, `BUILD_QUEUE` (its bucket list becomes `BuildBucket`s in `data/build_queue/build_queue.tres`); `MAP_STAGE_WEIGHTS` is a map over the generator's stages, so it stays a typed dictionary | |
-| 7 | `bags-ui` | flatten `UI_SCALE`, `PICK`, `TACTICAL_MAP`, `EDITOR`, `SCREENSHOT`, `SAVE`, `GAME_LOG`, `STATS`, `TUTORIAL`, `TITLE_BACKDROP` (its list of scenes becomes `data/title_scenes/`) | |
+| 7 | `bags-ui` | flatten `UI_SCALE`, `PICK`, `TACTICAL_MAP`, `EDITOR`, `SCREENSHOT`, `SAVE`, `GAME_LOG`, `STATS`, `TUTORIAL`, `TITLE_BACKDROP` (its scenes become `TitleSceneData` in `data/title_scenes/`, with `TitlePost`, `TitlePostUnit`, `TitleEnemyGroup` and `TitleCameraSpot` sub-resources; the keys a scene could override (map, speed, hero, village) are each scene's own; the start stock of both is a `Cost` from `Config.tutorial_resources()` / `title_backdrop_resources()`) | |
 | 8 | `lair-themes` | `LAIR_THEMES` | 8 |
 | 9 | `map-types` | `MAP_TYPES` + `PIECE_MATERIAL_BY_MAP_TYPE` | 11 |
 | 10 | `treasures` | `TREASURES` | 15 |

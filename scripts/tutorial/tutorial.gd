@@ -7,8 +7,8 @@ extends Node
 ## on as a normal endless game.
 ##
 ## While it runs: waves wait to be called (wave 1 by the player in step 6,
-## wave 2 by the tutorial after step 10, both from Config.TUTORIAL), corpses
-## don't rot, and the village starts small (Config.TUTORIAL).
+## wave 2 by the tutorial after step 10, both from Config.TUTORIAL_WAVES), corpses
+## don't rot, and the village starts small (Config.TUTORIAL_*).
 
 signal step_started(index: int)
 ## The tutorial is over: `played_on` (a normal game goes on) or back to the title.
@@ -55,15 +55,14 @@ var skip_dialog: Control
 ## Before the world is made: the map, the difficulty, the small village.
 func prepare(p_game: Game) -> void:
 	game = p_game
-	var td: Dictionary = Config.TUTORIAL
-	game.map_seed = int(td["seed"])
-	game.map_type = str(td["map_type"])
+	game.map_seed = Config.TUTORIAL_SEED
+	game.map_type = Config.TUTORIAL_MAP_TYPE
 	game.disable_fog = false
-	game.start_resources = Cost.from_dict(td["resources"])
-	game.start_civilians.assign(td["civilians"])
-	game.start_buildings.assign(td["buildings"])
+	game.start_resources = Config.tutorial_resources()
+	game.start_civilians.assign(Config.TUTORIAL_CIVILIANS)
+	game.start_buildings.assign(Config.TUTORIAL_BUILDINGS)
 	_old_difficulty = Settings.difficulty
-	Settings.difficulty = Settings.difficulty_of(str(td["difficulty"]))
+	Settings.difficulty = Settings.difficulty_of(Config.TUTORIAL_DIFFICULTY)
 
 
 func _exit_tree() -> void:
@@ -78,7 +77,7 @@ func start() -> void:
 	game.corpses.rot = false
 	game.hero.set_mode(Hero.Mode.REST)
 	_pick_spots()
-	for w in Config.TUTORIAL["waves"]:
+	for w in Config.TUTORIAL_WAVES:
 		game.waves.scripted.append({"kinds": w, "spawn": spawn_tile})
 	for t in [tower_tile, farm_tile, barracks_tile]:
 		if t != Vector2i(-1, -1):
@@ -101,19 +100,19 @@ func start() -> void:
 ## road 3 to 7 tiles before the gate, the barracks 8 to 13; the farm on the
 ## nearest free spot by the village.
 func _pick_spots() -> void:
-	var td: Dictionary = Config.TUTORIAL
 	spots = RoadSpots.new(game)
-	if not spots.pick_route(int(td["spawn_distance"]), int(td["seed"])):
+	if not spots.pick_route(Config.TUTORIAL_SPAWN_DISTANCE, Config.TUTORIAL_SEED):
 		return
 	route = spots.route
 	spawn_tile = spots.spawn_tile
-	tower_tile = td["tower_tile"] if td["tower_tile"] != Vector2i(-1, -1) else spots.by_road("tower", 3, 7, [])
+	tower_tile = Config.TUTORIAL_TOWER_TILE if Config.TUTORIAL_TOWER_TILE != Vector2i(-1, -1) else spots.by_road("tower", 3, 7, [])
 	var taken: Array[Vector2i] = [tower_tile]
-	farm_tile = td["farm_tile"]
+	farm_tile = Config.TUTORIAL_FARM_TILE
 	if farm_tile == Vector2i(-1, -1):
 		farm_tile = spots.near_village("farm", taken)
 	taken.append_array(Building.footprint(farm_tile, 3))
-	barracks_tile = td["barracks_tile"] if td["barracks_tile"] != Vector2i(-1, -1) else spots.by_road("barracks", 8, 13, taken)
+	barracks_tile = Config.TUTORIAL_BARRACKS_TILE if Config.TUTORIAL_BARRACKS_TILE != Vector2i(-1, -1) \
+			else spots.by_road("barracks", 8, 13, taken)
 
 
 ## The spot to mark for `kind` (RoadSpots.spot).
@@ -349,7 +348,7 @@ func _step_done() -> void:
 	game.events.debug("tutorial step %d done" % (step + 1))
 	if steps[step].get("id") == "barracks":
 		game.waves.start_now()  # wave 2, for the barracks
-	_next_in = float(Config.TUTORIAL["step_pause"])
+	_next_in = Config.TUTORIAL_STEP_PAUSE
 
 
 ## Updates the highlight; opens the dock on the step's tab when that changes

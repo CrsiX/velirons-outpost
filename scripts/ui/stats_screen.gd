@@ -133,7 +133,7 @@ func open(p_tab := "") -> void:
 	visible = true
 	tab = p_tab if p_tab in TABS else _last_tab
 	_rebuild()
-	_next_refresh = Time.get_ticks_msec() + int(float(Config.STATS["client_refresh"]) * 1000.0)
+	_next_refresh = Time.get_ticks_msec() + int(Config.STATS_CLIENT_REFRESH * 1000.0)
 	game.stats.request()
 	_fit()
 
@@ -160,7 +160,7 @@ func _process(_delta: float) -> void:
 	if not visible or game.stats.ended or get_tree().paused:
 		return
 	if Time.get_ticks_msec() >= _next_refresh:
-		_next_refresh = Time.get_ticks_msec() + int(float(Config.STATS["client_refresh"]) * 1000.0)
+		_next_refresh = Time.get_ticks_msec() + int(Config.STATS_CLIENT_REFRESH * 1000.0)
 		game.stats.request()
 
 
@@ -214,7 +214,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func summary_sections() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var mil: Array = [_row("Enemies killed", "kills", "high", "icon_enemies")]
-	for k: String in Config.STATS["kill_kinds"]:
+	for k: String in Config.STATS_KILL_KINDS:
 		mil.append(_sub(str(Config.ENEMIES[k].get("plural", Config.ENEMIES[k]["name"] + "s")), "kill." + k, "high"))
 	mil.append(_sub("Raised dead", "kill.raised", "high"))
 	mil.append(_sub("Others", "kill.other", "high"))
@@ -651,7 +651,7 @@ func awards() -> Array[Dictionary]:
 		var nb_v := -1
 		var nb := 0.0
 		for vid in st.villages.size():
-			var sent := _sum_prefix(vid, "caravan_sent.") + st.value(vid, "units_sent") * float(Config.STATS["unit_sent_value"])
+			var sent := _sum_prefix(vid, "caravan_sent.") + st.value(vid, "units_sent") * Config.STATS_UNIT_SENT_VALUE
 			if sent > nb:
 				nb = sent
 				nb_v = vid

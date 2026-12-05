@@ -528,7 +528,7 @@ func pick_unit(world_pos: Vector2) -> MilitaryUnit:
 	return best
 
 
-## Everything selectable under `world_pos`, front to back (Config.PICK): the
+## Everything selectable under `world_pos`, front to back (Config.PICK_*): the
 ## figures of stationed units (each just before its post), and the buildings
 ## and found map objects whose picture (an opaque pixel) or footprint is
 ## there. What is drawn see-through comes last.
@@ -579,10 +579,10 @@ func pick_post(world_pos: Vector2) -> Building:
 	return null
 
 
-# --- see-through (Config.PICK) ------------------------------------------------------------
+# --- see-through (Config.PICK_*) ------------------------------------------------------------
 
 ## Draws see-through every building or map object in front of `target` that
-## hides enough of it (Config.PICK); with `target` null, nothing.
+## hides enough of it (Config.PICK_*); with `target` null, nothing.
 func show_through(target: Building) -> void:
 	var fade: Array[int] = []
 	if target != null and is_instance_valid(target):
@@ -596,7 +596,7 @@ func show_through(target: Building) -> void:
 	_see_through = fade
 
 
-## What hides at least PICK.see_through_share of `target`'s picture: its
+## What hides at least PICK_SEE_THROUGH_SHARE of `target`'s picture: its
 ## picture sampled on a grid, and for each building or found object drawn in
 ## front of it the share of those points it covers.
 func _occluders(target: Building) -> Array[int]:
@@ -604,7 +604,7 @@ func _occluders(target: Building) -> Array[int]:
 	var area := target.art_rect()
 	if not area.has_area():
 		return out
-	var step: float = Config.PICK["see_through_step"]
+	var step: float = Config.PICK_SEE_THROUGH_STEP
 	var points: Array[Vector2] = []
 	var y := area.position.y + step / 2.0
 	while y < area.end.y:
@@ -620,7 +620,7 @@ func _occluders(target: Building) -> Array[int]:
 	for o in map_objects:
 		if o.visible:
 			cands.append(o)
-	var need := float(Config.PICK["see_through_share"]) * points.size()
+	var need := Config.PICK_SEE_THROUGH_SHARE * points.size()
 	for c in cands:
 		if c == target or c.position.y <= target.position.y or not c.art_rect().intersects(area):
 			continue

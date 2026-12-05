@@ -1,6 +1,6 @@
 class_name Screenshot
 ## F2: the whole window (the last frame drawn, HUD included) as a PNG
-## (Config.SCREENSHOT). The web build downloads it; elsewhere it goes into the
+## (Config.SCREENSHOT_*). The web build downloads it; elsewhere it goes into the
 ## system's pictures folder if there is one we can write, else into
 ## user://screenshots.
 
@@ -29,7 +29,7 @@ static func take(viewport: Viewport) -> String:
 ## <prefix>_YYYY-MM-DD_HH-MM-SS.png, in local time.
 static func file_name() -> String:
 	var t := Time.get_datetime_dict_from_system()
-	return "%s_%04d-%02d-%02d_%02d-%02d-%02d.png" % [Config.SCREENSHOT["prefix"],
+	return "%s_%04d-%02d-%02d_%02d-%02d-%02d.png" % [Config.SCREENSHOT_PREFIX,
 		t["year"], t["month"], t["day"], t["hour"], t["minute"], t["second"]]
 
 
@@ -40,7 +40,7 @@ static func dirs() -> Array[String]:
 	var pics := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
 	if pics != "" and pics != OS.get_environment("HOME") and DirAccess.dir_exists_absolute(pics):
 		out.append(pics)
-	var own: String = Config.SCREENSHOT["dir"]
+	var own: String = Config.SCREENSHOT_DIR
 	if DirAccess.make_dir_recursive_absolute(own) == OK:
 		out.append(own)
 	return out

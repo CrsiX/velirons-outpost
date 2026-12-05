@@ -136,7 +136,7 @@ func refresh() -> void:
 
 
 ## The UI's drawing scale (canvas units to window pixels) on this device:
-## Config.UI_SCALE, times the player's UI size, never larger than the plain
+## Config.UI_SCALE_*, times the player's UI size, never larger than the plain
 ## stretch of the base canvas over the window (the canvas never gets smaller).
 func ui_scale(window: Vector2i, base: Vector2i) -> float:
 	var stretch := minf(float(window.x) / base.x, float(window.y) / base.y)
@@ -146,7 +146,7 @@ func ui_scale(window: Vector2i, base: Vector2i) -> float:
 		var screen := DisplayServer.screen_get_size()
 		var rows := float(mini(screen.x, screen.y)) if screen.x > 0 and screen.y > 0 \
 				else float(mini(window.x, window.y))
-		auto = maxf(rows / float(Config.UI_SCALE["desktop_rows"]), float(Config.UI_SCALE["min_scale"]))
+		auto = maxf(rows / Config.UI_SCALE_DESKTOP_ROWS, Config.UI_SCALE_MIN_SCALE)
 	return minf(auto * Settings.ui_scale, stretch)
 
 

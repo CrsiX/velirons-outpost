@@ -26,7 +26,7 @@ var campaign_next := false
 var enemy_scale := {}
 
 const PLAYER_FILE := "user://player.cfg"
-## The player's UI size (one of Config.UI_SCALE.choices; 1 = auto), saved
+## The player's UI size (one of Config.UI_SCALE_CHOICES; 1 = auto), saved
 ## with the name and colour. Layout applies it.
 var ui_scale := 1.0
 ## The tactical map's layers that are on (docs/ui-design.md §12), saved with
@@ -40,7 +40,7 @@ func _ready() -> void:
 		player_name = str(cf.get_value("player", "name", ""))
 		player_color = clampi(int(cf.get_value("player", "color", 0)), 0, Config.VILLAGE_COLORS.size() - 1)
 		var u := float(cf.get_value("ui", "scale", 1.0))
-		if (Config.UI_SCALE["choices"] as Array).has(u):
+		if Config.UI_SCALE_CHOICES.has(u):
 			ui_scale = u
 		var layers: Variant = cf.get_value("ui", "map_layers", {})
 		if layers is Dictionary:
@@ -182,7 +182,7 @@ var language := "en"
 
 ## Steps the UI size on (wrapping round), saves it and applies it at once.
 func cycle_ui_scale() -> void:
-	var c: Array = Config.UI_SCALE["choices"]
+	var c: Array = Config.UI_SCALE_CHOICES
 	ui_scale = float(c[(c.find(ui_scale) + 1) % c.size()])
 	save_player()
 	Layout.refresh()

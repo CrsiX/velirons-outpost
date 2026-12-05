@@ -83,11 +83,12 @@ live in `scripts/core/config.gd`. This document does not copy either: it says wh
 - **Layout:** in landscape the title is on top and the menu sits on the left over the backdrop. In
   portrait the title is smaller and the menu is centred lower down. The menu moves up so it never
   runs off the bottom, but never over the title; on short screens the buttons shrink.
-- **The backdrop** (`TitleBackdrop`, settings in `Config.TITLE_BACKDROP`): a real game plays itself
+- **The backdrop** (`TitleBackdrop`, settings in `Config.TITLE_BACKDROP_*`): a real game plays itself
   behind the menu, so the title screen shows what the game is rather than a still picture.
   - Each scene is a fresh `Game` with `backdrop = true` on a fixed map, with its own posts, manned
-    units, timed enemy groups and a drifting camera; the scene list and every number are in
-    `Config.TITLE_BACKDROP`. With `random` on, each next scene is random, never the one just played.
+    units, timed enemy groups and a drifting camera; each scene is a `TitleSceneData` in
+    `data/title_scenes/`, what they share is `Config.TITLE_BACKDROP_*`. With
+    `TITLE_BACKDROP_RANDOM` on, each next scene is random, never the one just played.
   - **Timing:** slow motion, faded in from and out to black, shaded so the menu reads. The screen is
     black until the first scene is made.
   - **Making a scene must never freeze the menu.** The menu shows first, over black; only then is
@@ -286,7 +287,7 @@ under it.
   bundles `EMERGENCY_TRADE_BUNDLES` sets, dearer than a marketplace (docs/village-design.md §2).
 - **Toasts:** short coloured messages under the top bar for refusals and notices. They never catch
   taps, so they can't block play.
-- **Picking** (`World.pick_all`, `Game._tap_select`, `Config.PICK`): what is under a tap, front to
+- **Picking** (`World.pick_all`, `Game._tap_select`, `Config.PICK_*`): what is under a tap, front to
   back (the y-sorted drawing order), is every stationed unit's figure (just before its post) and
   every building and found map object whose picture has an opaque pixel there
   (`Building.covers`) or whose footprint the tap is on. No bounding boxes: a tap on the visible
@@ -299,7 +300,7 @@ under it.
   - **See-through:** a building or map object drawn in front of the selection that hides enough of
     its picture is drawn see-through (`World.show_through`, `Building.see_through`) and comes last
     in the picking order, so what shows through it can be tapped directly. The thresholds are in
-    `Config.PICK`.
+    `Config.PICK_*`.
   - Stationing a unit and dropping one onto a post take the front-most post there
     (`World.pick_post`), not whatever is in front of it.
 
@@ -385,7 +386,7 @@ under it.
     it is open.
 - **Statistics** (`scripts/ui/stats_screen.gd` + `stats_graph.gd`; design: docs/statistics-design.md):
   built from `Game.stats`.
-  - Greyed out before `Config.STATS["from_wave"]` (the tooltip says so, a tap only toasts).
+  - Greyed out before `Config.STATS_FROM_WAVE` (the tooltip says so, a tap only toasts).
   - The game-over screen stacks the retry / continue actions and *Statistics* under each other (a
     won scenario's offers *Next scenario*, or after the campaign's last one *Show campaign map*;
     docs/scenario-system-design.md).
@@ -444,7 +445,7 @@ under it.
     hero, Z for the village) move the view as well as selecting, because finding is the point. Tab
     order is clockwise round the village from the north so it is predictable.
   - **H** held down follows the hero every frame (`Hud._follow_hero`).
-  - F2 saves a screenshot (`Screenshot`, `Config.SCREENSHOT`; the web build downloads it), F3 steps
+  - F2 saves a screenshot (`Screenshot`, `Config.SCREENSHOT_*`; the web build downloads it), F3 steps
     the log level, a key calls the next wave like *Call now*.
   - Keys that open a dialog mirror the panel button that opens it and close it again.
   - The game keys do nothing while the settings or game-over screen are open (`Hud._game_key`).
@@ -452,7 +453,7 @@ under it.
   - **Orientation:** the window is portrait while it is taller than wide. The logical canvas then
     becomes portrait-shaped (`content_scale_size`, stretch `canvas_items`, aspect `expand`), so the
     UI keeps the same physical size in both orientations.
-  - **UI scale** (`Layout.ui_scale`, `Config.UI_SCALE`): phones and tablets stretch the base canvas
+  - **UI scale** (`Layout.ui_scale`, `Config.UI_SCALE_*`): phones and tablets stretch the base canvas
     over the screen so the UI fills it at finger size. A desktop sizes it by its screen instead (a
     fixed number of canvas rows per screen height, bounded below, times the player's UI size, never
     more than the plain stretch), so Full HD isn't drawn at a blown-up 1.5x. Headless runs (the
@@ -507,7 +508,7 @@ nothing is placed, stationed or upgraded on it, so it can never be a second, wor
 - **A click or tap** on a spot centres the game's view there (`CameraController.focus`) and closes
   the map. A building on that tile (a post rather than the unit on it) or a found map object is
   selected too, its panel open (`TacticalMap.building_on`). Shift+click, or a long press with a
-  finger (`TACTICAL_MAP.long_press`), centres the view and keeps the map open, selecting nothing:
+  finger (`TACTICAL_MAP_LONG_PRESS`), centres the view and keeps the map open, selecting nothing:
   that is how to look around without leaving. There is no outline of the view on the map.
 - **Layers**, bottom to top, all from the local player's village (co-op: its own fog):
   1. *Ground* per tile, drawn when the map opens; a felled tree changes its tile at once.
@@ -536,7 +537,7 @@ nothing is placed, stationed or upgraded on it, so it can never be a second, wor
   Space, hero modes, withdraw, call wave, F1 to F3, F11, Esc). +/- and WASD act on the map, not the
   game's camera (`CameraController.set_active`). The keys that move the view or open something
   close the map first (`Hud.MAP_CLOSING_KEYS` plus H, T).
-- **Numbers:** `Config.TACTICAL_MAP` (colours, sizes, refresh times, zoom limits).
+- **Numbers:** `Config.TACTICAL_MAP_*` (colours, sizes, refresh times, zoom limits).
 
 ## 13. Event log and floating texts
 
@@ -550,7 +551,7 @@ nothing is placed, stationed or upgraded on it, so it can never be a second, wor
   - **View:** plain, slightly see-through text without a box, coloured by level, bottom left in
     landscape and across the bottom in portrait. It sits above the info panel when one is open,
     stays clear of the hero panel, and never catches taps.
-- **Game log file** (`scripts/systems/game_log.gd`, `Config.GAME_LOG`): for debugging, every message
+- **Game log file** (`scripts/systems/game_log.gd`, `Config.GAME_LOG_*`): for debugging, every message
   at every level goes into one file per game in `user://game_logs` (not on the web, in the tutorial,
   the title backdrop or on a co-op client). Each line has fixed fields (in-game time, level, wave)
   so the files can be cut and searched by offset; co-op adds the village. A game loaded from a save

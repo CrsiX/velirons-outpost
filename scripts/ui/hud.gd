@@ -1074,7 +1074,7 @@ func _zoom_key(event: InputEventKey) -> bool:
 	if f == 0.0:
 		return false
 	if tactical_map.visible:
-		var step := float(Config.TACTICAL_MAP["key_zoom"])
+		var step := Config.TACTICAL_MAP_KEY_ZOOM
 		tactical_map.zoom_key(step if f > 1.0 else 1.0 / step)
 	elif not _settings.visible:
 		game.camera.zoom_at(get_viewport().get_visible_rect().size / 2.0, f)
@@ -3325,7 +3325,7 @@ func _build_save_page(center: Control) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
 	_save_edit = LineEdit.new()
-	_save_edit.max_length = int(Config.SAVE["name_max"])
+	_save_edit.max_length = Config.SAVE_NAME_MAX
 	_save_edit.custom_minimum_size = Vector2(0, 48)
 	_save_edit.add_theme_font_size_override("font_size", 20)
 	_save_edit.text_changed.connect(func(_t: String) -> void:
@@ -3351,7 +3351,7 @@ func _show_save(on: bool) -> void:
 	_settings_panel.visible = not on
 	if on:
 		var map_text := MapJson.map_name(game.map) if not game.map.meta.is_empty() else Settings.map_type_name(game.map.map_type)
-		_save_edit.text = ("%s · %s" % [map_text, SaveGame.wave_text(game.waves.wave).to_lower()]).left(int(Config.SAVE["name_max"]))
+		_save_edit.text = ("%s · %s" % [map_text, SaveGame.wave_text(game.waves.wave).to_lower()]).left(Config.SAVE_NAME_MAX)
 		_save_overwrite = false
 		_refresh_save_page()
 
@@ -3595,9 +3595,9 @@ func _on_library_closed() -> void:
 		set_speed_index(_lib_speed_before)
 
 
-## The statistics can be opened (from Config.STATS["from_wave"], and after the game).
+## The statistics can be opened (from Config.STATS_FROM_WAVE, and after the game).
 func stats_available() -> bool:
-	return game.waves.wave >= int(Config.STATS["from_wave"]) or game.game_over or _overlay.visible
+	return game.waves.wave >= Config.STATS_FROM_WAVE or game.game_over or _overlay.visible
 
 
 func _refresh_stats_button() -> void:
@@ -3605,16 +3605,16 @@ func _refresh_stats_button() -> void:
 		return
 	var on := stats_available()
 	_stats_button.modulate.a = 1.0 if on else 0.45
-	_stats_button.tooltip_text = "Statistics (T)" if on else "Available in wave %d" % int(Config.STATS["from_wave"])
+	_stats_button.tooltip_text = "Statistics (T)" if on else "Available in wave %d" % Config.STATS_FROM_WAVE
 
 
 ## The statistics screen. Single player pauses while it's open,
-## like the library; in co-op nobody pauses. Before Config.STATS["from_wave"] it only says when.
+## like the library; in co-op nobody pauses. Before Config.STATS_FROM_WAVE it only says when.
 func open_stats(tab := "") -> void:
 	if stats_screen.visible:
 		return
 	if not stats_available():
-		toast("Statistics are available from wave %d" % int(Config.STATS["from_wave"]), UiTheme.MUTED)
+		toast("Statistics are available from wave %d" % Config.STATS_FROM_WAVE, UiTheme.MUTED)
 		return
 	close_map()
 	_stats_paused = not game.networked and not _overlay.visible

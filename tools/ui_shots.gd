@@ -1308,7 +1308,7 @@ func _relics() -> void:
 	g.hud.toggle_map(true)
 	await _frames(5)
 	var tm := g.hud.tactical_map
-	tm._zoom = float(Config.TACTICAL_MAP["min_zoom"])  # (the whole map: the rumours are out in the fog)
+	tm._zoom = Config.TACTICAL_MAP_MIN_ZOOM  # (the whole map: the rumours are out in the fog)
 	tm._center = tm._map_center()
 	tm.queue_redraw()
 	await _frames(10)
@@ -1878,7 +1878,7 @@ func _cut_to_line(sc: ScenarioRunner, who: String, part := "") -> void:
 
 
 ## A scenario's game, its intro running (a few frames past its start).
-## Picking (Config.PICK): the church in scenario 9's village hides a gate and
+## Picking (Config.PICK_*): the church in scenario 9's village hides a gate and
 ## walls behind it; taps at one spot go through them, the church turns
 ## see-through.
 func _picking() -> void:

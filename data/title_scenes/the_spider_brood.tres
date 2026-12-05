@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="TitleSceneData" format=3 uid="uid://mis3g5uyk0gt"]
+
+[ext_resource type="Script" uid="uid://b18eutb8cefkt" path="res://scripts/ui/title_camera_spot.gd" id="1_mmcf8"]
+[ext_resource type="Script" uid="uid://4f38usyl1nss" path="res://scripts/ui/title_enemy_group.gd" id="2_bso22"]
+[ext_resource type="Script" uid="uid://4f5juwiyprhg" path="res://scripts/ui/title_post.gd" id="3_8bvpc"]
+[ext_resource type="Script" uid="uid://ywv25beqdbil" path="res://scripts/ui/title_post_unit.gd" id="4_x7thj"]
+[ext_resource type="Script" uid="uid://b6nl223ved1l2" path="res://scripts/ui/title_scene_data.gd" id="5_e00be"]
+
+[sub_resource type="Resource" id="Resource_dhkva"]
+script = ExtResource("1_mmcf8")
+road = 20
+
+[sub_resource type="Resource" id="Resource_351ur"]
+script = ExtResource("1_mmcf8")
+road = 8
+
+[sub_resource type="Resource" id="Resource_ofiar"]
+script = ExtResource("2_bso22")
+kinds = Array[String](["spider_mother", "goblin", "goblin"])
+from_road = 22
+every = 22.0
+gap = 2.0
+wave = 10
+
+[sub_resource type="Resource" id="Resource_fdssv"]
+script = ExtResource("4_x7thj")
+kind = "fire_mage"
+level = 5
+
+[sub_resource type="Resource" id="Resource_1kglh"]
+script = ExtResource("3_8bvpc")
+kind = "tower"
+at = Vector2i(5, 8)
+level = 3
+units = Array[ExtResource("4_x7thj")]([SubResource("Resource_fdssv")])
+
+[sub_resource type="Resource" id="Resource_mo4mb"]
+script = ExtResource("4_x7thj")
+kind = "berserker"
+level = 4
+
+[sub_resource type="Resource" id="Resource_3aiex"]
+script = ExtResource("4_x7thj")
+kind = "shield_bearer"
+level = 4
+
+[sub_resource type="Resource" id="Resource_dy5ex"]
+script = ExtResource("3_8bvpc")
+kind = "barracks"
+at = Vector2i(10, 14)
+level = 2
+units = Array[ExtResource("4_x7thj")]([SubResource("Resource_mo4mb"), SubResource("Resource_3aiex")])
+
+[resource]
+script = ExtResource("5_e00be")
+display_name = "The spider brood"
+order = 9
+map_type = "volcanic"
+map_seed = 5
+speed = 0.33
+hero = "defend"
+civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+buildings = Array[String](["farm", "camp"])
+posts = Array[ExtResource("3_8bvpc")]([SubResource("Resource_1kglh"), SubResource("Resource_dy5ex")])
+enemies = Array[ExtResource("2_bso22")]([SubResource("Resource_ofiar")])
+camera_from = SubResource("Resource_dhkva")
+camera_to = SubResource("Resource_351ur")
+camera_zoom = 1.15

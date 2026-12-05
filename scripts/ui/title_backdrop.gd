@@ -1,9 +1,9 @@
 class_name TitleBackdrop
 extends TextureRect
-## The title screen's background (Config.TITLE_BACKDROP): real games playing
+## The title screen's background (Config.TITLE_BACKDROP_*): real games playing
 ## themselves behind the menu in slow motion, one scene after the other. Each
-## scene is a fresh Game (Game.backdrop) on its own fixed map, with its posts
-## ready and manned, enemies coming down its road in groups, and the camera
+## scene (TitleSceneData, data/title_scenes/) is a fresh Game (Game.backdrop)
+## on its own fixed map, with its posts ready and manned, enemies coming down its road in groups, and the camera
 ## drifting from one spot to another. Black until the first scene is made
 ## (only once the menu shows), then it fades in; between scenes it fades to
 ## black, makes the next one and fades in again. A scene's map is baked
@@ -22,10 +22,10 @@ const SPOT_RADIUS := 22
 var game: Game = null
 ## The scene plays: made, shown and fading in (or in).
 var playing := false
-## Index into Config.TITLE_BACKDROP["scenes"] of the scene playing now.
+## Index into TitleSceneData.ids() of the scene playing now.
 var index := -1
-## The scene playing now, with the defaults of Config.TITLE_BACKDROP filled in.
-var scene: Dictionary = {}
+## The scene playing now.
+var scene: TitleSceneData = null
 ## The scene's road, from its map-edge spawn to the gate.
 var route: Array[Vector2i] = []
 ## Real seconds into the scene, and game seconds (its enemies' "at").
@@ -44,7 +44,7 @@ var _fade: Tween
 var _building := false
 ## A scene asked for meanwhile (play): made right after (-2: none).
 var _queued := -2
-## Real time (ms) the screen went black, for Config.TITLE_BACKDROP["black"].
+## Real time (ms) the screen went black, for Config.TITLE_BACKDROP_BLACK.
 var _black_since := 0
 
 
@@ -66,7 +66,7 @@ func _ready() -> void:
 	texture = _viewport.get_texture()
 	resized.connect(_fit)
 	_fit()
-	if (Config.TITLE_BACKDROP["scenes"] as Array).is_empty():
+	if TitleSceneData.ids().is_empty():
 		return
 	# The menu shows first, over black; then the first scene is made.
 	await get_tree().process_frame
@@ -89,11 +89,6 @@ func _exit_tree() -> void:
 	Sfx.muted = false
 
 
-## The default of Config.TITLE_BACKDROP, or the scene's own value.
-func value(key: String):
-	return scene.get(key, Config.TITLE_BACKDROP.get(key))
-
-
 ## Plays scene `i` now (tests; -1: the next one, see _pick_next).
 func play(i: int) -> void:
 	if _fade:
@@ -113,16 +108,15 @@ func _next_scene(i := -1) -> void:
 		_viewport.remove_child(game)
 		game.queue_free()
 		game = null
-	var scenes: Array = Config.TITLE_BACKDROP["scenes"]
 	index = i if i >= 0 else _pick_next()
-	scene = scenes[index]
+	scene = TitleSceneData.find(TitleSceneData.ids()[index])
 	clock = 0.0
 	game_time = 0.0
 	_leaving = false
 	_pending.clear()
 	_next_group.clear()
-	for grp: Dictionary in value("enemies"):
-		_next_group.append(float(grp.get("at", 0.0)))
+	for grp in scene.enemies:
+		_next_group.append(grp.at)
 	Sfx.muted = true
 	Engine.time_scale = 1.0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED  # (nothing to see yet)
@@ -134,10 +128,10 @@ func _next_scene(i := -1) -> void:
 
 
 ## The next scene: a random one, never the one just played (with
-## "random" off: the next in the list).
+## TITLE_BACKDROP_RANDOM off: the next in the list).
 func _pick_next() -> int:
-	var count: int = (Config.TITLE_BACKDROP["scenes"] as Array).size()
-	if not Config.TITLE_BACKDROP["random"]:
+	var count := TitleSceneData.ids().size()
+	if not Config.TITLE_BACKDROP_RANDOM:
 		return (index + 1) % count
 	if count == 1:
 		return 0
@@ -155,13 +149,13 @@ func _fade_to(c: Color, seconds: float) -> Tween:
 
 ## Game._ready, before the world is made: the scene's map and village.
 func prepare(g: Game) -> void:
-	g.map_seed = int(value("seed"))
-	g.map_type = str(value("map_type"))
+	g.map_seed = scene.map_seed
+	g.map_type = scene.map_type
 	g.disable_fog = true
 	g.test_villages = 1
-	g.start_resources = Cost.from_dict(value("resources"))
-	g.start_civilians.assign(value("civilians"))
-	g.start_buildings.assign(value("buildings"))
+	g.start_resources = Config.title_backdrop_resources()
+	g.start_civilians.assign(scene.civilians)
+	g.start_buildings.assign(scene.buildings)
 	g.preset_map = BakedMap.load_map(g.map_type, g.map_seed)  # (null: not baked, it's generated)
 
 
@@ -176,19 +170,18 @@ func start(g: Game) -> void:
 	g.waves.hold = true  # (no waves: only the scene's enemies)
 	for key: String in Config.LOCKED:
 		g.unlock(key)
-	var mode := Hero.MODE_NAMES.find(str(value("hero")).capitalize())
+	var mode := Hero.MODE_NAMES.find(scene.hero.capitalize())
 	if mode >= 0:
 		g.hero.set_mode(mode)
-	route = _pick_route(int(value("road")))
+	route = _pick_route(scene.road)
 	var taken: Array[Vector2i] = []
-	for p: Dictionary in value("posts"):
+	for p in scene.posts:
 		_place(p, taken)
-	var cam: Dictionary = value("camera")
-	_cam_from = _anchor(cam.get("from", 0))
-	_cam_to = _anchor(cam.get("to", cam.get("from", 0)))
-	g.camera.set_view_zoom(float(cam.get("zoom", 1.0)))
+	_cam_from = _anchor(scene.camera_from)
+	_cam_to = _anchor(scene.camera_to)
+	g.camera.set_view_zoom(scene.camera_zoom)
 	g.camera.position = _cam_from
-	g.events.debug("title backdrop: %s on road %s" % [value("name"), str(route.back()) if not route.is_empty() else "-"])
+	g.events.debug("title backdrop: %s on road %s" % [scene.display_name, str(route.back()) if not route.is_empty() else "-"])
 	_building = false
 	if _queued != -2:  # (another scene was asked for meanwhile)
 		var q := _queued
@@ -196,7 +189,7 @@ func start(g: Game) -> void:
 		_next_scene(q)
 		return
 	# A moment of black between two scenes, then it plays and fades in.
-	var wait := float(value("black")) - (Time.get_ticks_msec() - _black_since) / 1000.0
+	var wait := Config.TITLE_BACKDROP_BLACK - (Time.get_ticks_msec() - _black_since) / 1000.0
 	if _black_since > 0 and wait > 0.0:
 		await get_tree().create_timer(wait, true, false, true).timeout
 		if game != g:
@@ -204,8 +197,8 @@ func start(g: Game) -> void:
 	g.process_mode = Node.PROCESS_MODE_INHERIT
 	playing = true
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	Engine.time_scale = float(value("speed"))
-	_fade_to(Color.WHITE.darkened(float(value("shade"))), float(value("fade_in")))
+	Engine.time_scale = scene.speed
+	_fade_to(Color.WHITE.darkened(Config.TITLE_BACKDROP_SHADE), Config.TITLE_BACKDROP_FADE_IN)
 	scene_started.emit(index)
 
 
@@ -214,30 +207,25 @@ func _process(delta: float) -> void:
 		return
 	clock += delta / maxf(Engine.time_scale, 0.001)
 	game_time += delta
-	var t := clampf(clock / maxf(float(value("duration")), 0.01), 0.0, 1.0)
+	var t := clampf(clock / maxf(Config.TITLE_BACKDROP_DURATION, 0.01), 0.0, 1.0)
 	game.camera.position = _cam_from.lerp(_cam_to, smoothstep(0.0, 1.0, t))
 	_spawn_due()
-	if not _leaving and clock >= float(value("duration")) - float(value("fade_out")):
+	if not _leaving and clock >= Config.TITLE_BACKDROP_DURATION - Config.TITLE_BACKDROP_FADE_OUT:
 		_leaving = true
-		_fade_to(Color.BLACK, float(value("fade_out"))).finished.connect(_next_scene.bind(-1))
+		_fade_to(Color.BLACK, Config.TITLE_BACKDROP_FADE_OUT).finished.connect(_next_scene.bind(-1))
 
 
 # --- enemies --------------------------------------------------------------------------
 
 func _spawn_due() -> void:
-	var groups: Array = value("enemies")
+	var groups := scene.enemies
 	for i in groups.size():
 		if game_time < _next_group[i]:
 			continue
-		var grp: Dictionary = groups[i]
-		var j := 0
-		for kind: String in grp["kinds"]:
-			for k in int(grp["kinds"][kind]):
-				_pending.append({"kind": kind, "at": _next_group[i] + j * float(grp.get("gap", 1.0)), "from": int(grp.get("from", 18)), "wave": int(grp.get("wave", 1)),
-					"water": bool(grp.get("water", false))})
-				j += 1
-		var every := float(grp.get("every", 0.0))
-		_next_group[i] = _next_group[i] + every if every > 0.0 else INF
+		var grp := groups[i]
+		for j in grp.kinds.size():
+			_pending.append({"kind": grp.kinds[j], "at": _next_group[i] + j * grp.gap, "from": grp.from_road, "wave": grp.wave, "water": grp.water})
+		_next_group[i] = _next_group[i] + grp.every if grp.every > 0.0 else INF
 	for e in _pending.duplicate():
 		if game_time >= float(e["at"]):
 			_pending.erase(e)
@@ -276,7 +264,7 @@ func _pick_route(i: int) -> Array[Vector2i]:
 		return [] as Array[Vector2i]
 	spawns.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return pathing.enemy_distance(a) < pathing.enemy_distance(b))
 	var rng := RandomNumberGenerator.new()
-	rng.seed = int(value("seed"))
+	rng.seed = scene.map_seed
 	return pathing.enemy_route(spawns[posmod(i, spawns.size())], rng)
 
 
@@ -287,60 +275,56 @@ func road_tile(d: int) -> Vector2i:
 	return route[clampi(route.size() - 1 - d, 0, route.size() - 1)]
 
 
-## A camera spot: a number is a road tile that far before the gate, [x, y] a
-## tile offset from the village centre, "water" the deep water nearest the village.
-func _anchor(a) -> Vector2:
-	if a is String and a == "water":
+## A camera spot, in world pixels.
+func _anchor(a: TitleCameraSpot) -> Vector2:
+	if a.anchor == TitleCameraSpot.Anchor.WATER:
 		var w := _nearest(func(t: Vector2i) -> bool: return game.map.is_deep_water(t))
 		return Iso.tile_to_world(w if w.x >= 0 else game.player_village.center)
-	if a is Array:
-		return Iso.tile_to_world(game.player_village.center + Vector2i(int(a[0]), int(a[1])))
-	var t := road_tile(int(a))
+	if a.anchor == TitleCameraSpot.Anchor.VILLAGE:
+		return Iso.tile_to_world(game.player_village.center + a.offset)
+	var t := road_tile(a.road)
 	return Iso.tile_to_world(t if t != Vector2i(-1, -1) else game.player_village.center)
 
 
-func _place(p: Dictionary, taken: Array[Vector2i]) -> void:
+func _place(p: TitlePost, taken: Array[Vector2i]) -> void:
 	var v := game.player_village
-	var kind := str(p["kind"])
+	var kind := p.kind
 	var b: Building = null
 	if kind == "wall_tower":
 		b = _wall_tower()
 	else:
-		var at: Array = p.get("at", [3, 6])
-		var tile := _by_shore(kind, taken) if p.get("shore", false) else _by_road(kind, int(at[0]), int(at[1]), taken)
+		var tile := _by_shore(kind, taken) if p.shore else _by_road(kind, p.at.x, p.at.y, taken)
 		if tile == Vector2i(-1, -1):
-			push_warning("Title backdrop: no room for a %s in %s" % [kind, value("name")])
+			push_warning("Title backdrop: no room for a %s in %s" % [kind, scene.display_name])
 			return
-		var site := bool(p.get("site", false))
-		b = v.construction._new_building(kind, tile, not site)
+		b = v.construction._new_building(kind, tile, not p.site)
 		taken.append_array(Building.footprint(tile, Config.BUILDINGS[kind]["size"]))
-		if site:
+		if p.site:
 			v.construction.queue.append(b)
 			v.construction.changed.emit()
 			return
 	if b == null:
 		return
-	if p.has("level") and "level" in b:
-		b.level = int(p["level"])
+	if p.level > 0 and "level" in b:
+		b.level = p.level
 		b.refresh()
 	if b is Workplace:
 		v.population.assign_worker(b, true)
 	if b is MilitaryPost:
 		var post := b as MilitaryPost
-		var units: Array = p.get("units", [])
-		for i in mini(units.size(), post.capacity()):
-			_man(post, i, units[i])
+		for i in mini(p.units.size(), post.capacity()):
+			_man(post, i, p.units[i])
 
 
 ## A unit of the scene, already on its post (no walking there, no gold).
-func _man(post: MilitaryPost, slot: int, u: Dictionary) -> void:
+func _man(post: MilitaryPost, slot: int, u: TitlePostUnit) -> void:
 	var army := game.player_village.army
-	var unit := MilitaryUnit.new(str(u["kind"]))
+	var unit := MilitaryUnit.new(u.kind)
 	unit.village = game.player_village
 	unit.original_owner = game.player_village
 	unit.nid = game.register(unit)
 	unit.uid = game.next_id(unit.kind)
-	unit.level = clampi(int(u.get("level", 1)) - 1, 0, Config.MAX_UNIT_LEVEL - 1)
+	unit.level = clampi(u.level - 1, 0, Config.MAX_UNIT_LEVEL - 1)
 	unit.hp = unit.max_hp()
 	army.units.append(unit)
 	unit.post = post

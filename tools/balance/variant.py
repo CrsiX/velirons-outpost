@@ -51,12 +51,19 @@ SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
 # Former config.gd settings bags, flattened into one constant per key named
 # BAG_KEY (FLEE.clear_radius is now FLEE_CLEAR_RADIUS): old name -> {key: what
 # to use instead, where that isn't BAG_KEY or the value changed shape}.
+TITLE_SCENE = "data/title_scenes/<id>.tres (each scene its own; not a --set path, edit the file)"
 FLATTENED = {
     "ZONE_FAIR_WOODS": {}, "LOADING": {}, "AQUA": {}, "EXPLORE": {}, "FLEE": {}, "POISON": {},
     "FALLEN": {}, "SPIKES_FX": {}, "ARMOURY": {}, "MILITARY_UPKEEP": {}, "SIEGE": {},
     "LURK": {"stretch": "LURK_STRETCH (now a Vector2(from, to))", "rest": "LURK_REST (now a Vector2(from, to))"},
     "BUILD_QUEUE": {"buckets": "data/build_queue/build_queue.tres (a list of BuildBucket resources: "
                                "not a --set path, edit the file)"},
+    "UI_SCALE": {}, "PICK": {}, "TACTICAL_MAP": {}, "EDITOR": {}, "SCREENSHOT": {}, "SAVE": {}, "GAME_LOG": {},
+    "STATS": {},
+    "TUTORIAL": {"resources": "TUTORIAL_GOLD, TUTORIAL_FOOD, TUTORIAL_MATERIALS"},
+    "TITLE_BACKDROP": {"resources": "TITLE_BACKDROP_GOLD, TITLE_BACKDROP_FOOD, TITLE_BACKDROP_MATERIALS",
+                       **{k: TITLE_SCENE for k in ("scenes", "map_type", "seed", "speed", "hero", "civilians",
+                                                   "buildings")}},
 }
 SKIP = {".git", "balance_runs", "exports", "maps", "venv", "bin"}
 

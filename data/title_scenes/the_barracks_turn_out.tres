@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="TitleSceneData" format=3 uid="uid://dg8khp2ch06eg"]
+
+[ext_resource type="Script" uid="uid://b18eutb8cefkt" path="res://scripts/ui/title_camera_spot.gd" id="1_1paw2"]
+[ext_resource type="Script" uid="uid://4f38usyl1nss" path="res://scripts/ui/title_enemy_group.gd" id="2_avd78"]
+[ext_resource type="Script" uid="uid://4f5juwiyprhg" path="res://scripts/ui/title_post.gd" id="3_80agl"]
+[ext_resource type="Script" uid="uid://ywv25beqdbil" path="res://scripts/ui/title_post_unit.gd" id="4_s3lva"]
+[ext_resource type="Script" uid="uid://b6nl223ved1l2" path="res://scripts/ui/title_scene_data.gd" id="5_ntavb"]
+
+[sub_resource type="Resource" id="Resource_64y0t"]
+script = ExtResource("1_1paw2")
+road = 15
+
+[sub_resource type="Resource" id="Resource_y313j"]
+script = ExtResource("1_1paw2")
+road = 6
+
+[sub_resource type="Resource" id="Resource_ktdw7"]
+script = ExtResource("2_avd78")
+kinds = Array[String](["orc", "orc", "orc", "goblin", "goblin"])
+from_road = 20
+every = 16.0
+gap = 1.5
+wave = 4
+
+[sub_resource type="Resource" id="Resource_jna2s"]
+script = ExtResource("4_s3lva")
+kind = "shield_bearer"
+level = 4
+
+[sub_resource type="Resource" id="Resource_5lgbs"]
+script = ExtResource("4_s3lva")
+kind = "shield_bearer"
+level = 4
+
+[sub_resource type="Resource" id="Resource_gk0aw"]
+script = ExtResource("4_s3lva")
+kind = "shield_bearer"
+level = 3
+
+[sub_resource type="Resource" id="Resource_dn6oh"]
+script = ExtResource("3_80agl")
+kind = "barracks"
+at = Vector2i(7, 11)
+level = 3
+units = Array[ExtResource("4_s3lva")]([SubResource("Resource_jna2s"), SubResource("Resource_5lgbs"), SubResource("Resource_gk0aw")])
+
+[sub_resource type="Resource" id="Resource_joy66"]
+script = ExtResource("4_s3lva")
+kind = "archer"
+level = 3
+
+[sub_resource type="Resource" id="Resource_ul3hs"]
+script = ExtResource("3_80agl")
+kind = "tower"
+at = Vector2i(3, 6)
+level = 2
+units = Array[ExtResource("4_s3lva")]([SubResource("Resource_joy66")])
+
+[resource]
+script = ExtResource("5_ntavb")
+display_name = "The barracks turn out"
+order = 3
+map_type = "temperate"
+map_seed = 38
+road = 2
+speed = 0.33
+hero = "defend"
+civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+buildings = Array[String](["farm", "camp"])
+posts = Array[ExtResource("3_80agl")]([SubResource("Resource_dn6oh"), SubResource("Resource_ul3hs")])
+enemies = Array[ExtResource("2_avd78")]([SubResource("Resource_ktdw7")])
+camera_from = SubResource("Resource_64y0t")
+camera_to = SubResource("Resource_y313j")
+camera_zoom = 1.1

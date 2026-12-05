@@ -1,7 +1,7 @@
 #!/bin/bash
 # Plays one single-player game with the balancing bot's "balanced" player
 # (docs/balance-bot-design.md) up to the end of a given wave and saves it as a
-# .vsave the game can load (put it in the game's save folder, Config.SAVE "dir").
+# .vsave the game can load (put it in the game's save folder, Config.SAVE_DIR).
 #
 #   tools/bot_save.sh <map-seed> <map-type> <difficulty 0-2> <last-wave> <save-file>
 #

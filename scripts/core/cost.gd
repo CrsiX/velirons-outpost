@@ -23,7 +23,7 @@ static func make(p_gold := 0, p_food := 0, p_materials := 0) -> Cost:
 
 
 ## Bridge for the tables that still hold a cost as a dictionary
-## ({"gold": 40, "materials": 10}; TUTORIAL, TITLE_BACKDROP, BUILDINGS, ...):
+## ({"gold": 40, "materials": 10}; BUILDINGS, ...):
 ## the same as a Cost. Deleted once no table does (docs/data-refactor-plan.md,
 ## step 24).
 static func from_dict(d: Dictionary) -> Cost:

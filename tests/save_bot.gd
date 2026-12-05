@@ -412,8 +412,8 @@ func _files() -> void:
 		SaveGame.write(SaveGame.auto_path("old%d" % i), ah, r["body"])
 	SaveGame._prune_autosaves()
 	var autos := SaveGame.list(false).filter(func(e: Dictionary) -> bool: return str(e["path"]).get_file().begins_with(SaveGame.AUTO_PREFIX))
-	check(autos.size() == int(Config.SAVE["keep_autosaves"]) and not FileAccess.file_exists(SaveGame.auto_path("old0")) and FileAccess.file_exists(good),
-		"autosaves are kept for the newest %d games only" % int(Config.SAVE["keep_autosaves"]))
+	check(autos.size() == Config.SAVE_KEEP_AUTOSAVES and not FileAccess.file_exists(SaveGame.auto_path("old0")) and FileAccess.file_exists(good),
+		"autosaves are kept for the newest %d games only" % Config.SAVE_KEEP_AUTOSAVES)
 	check(SaveGame.path_for("Auto-1").get_file() != SaveGame.auto_path("1").get_file() and SaveGame.path_for("My / Game!").get_file() == "my-game.vsave",
 		"save names make safe file names, never an autosave's")
 	# The title screen's Continue.

@@ -71,7 +71,7 @@ func _test_ui() -> void:
 	check(ResourceLoader.exists("res://art/icon_xp.svg") and ResourceLoader.exists("res://art/unit_rat.svg"), "the XP icon and the rat have their art")
 
 
-# --- picking on the map (Config.PICK) -------------------------------------------------------
+# --- picking on the map (Config.PICK_*) -------------------------------------------------------
 
 ## A real tap (press and release) at `world_pos`, with the view centred there.
 func _tap_at(world_pos: Vector2) -> void:
@@ -525,7 +525,7 @@ func _test_new_keys() -> void:
 	var hud := game.hud
 	var name_ok := RegEx.create_from_string("^Velirons-Outpost_\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}\\.png$").search(Screenshot.file_name()) != null
 	var dirs := Screenshot.dirs()
-	check(name_ok and not dirs.is_empty() and dirs[-1] == Config.SCREENSHOT["dir"], "F2's screenshot is named Velirons-Outpost_<date>_<time>.png (%s); last resort: %s (%s)" % [Screenshot.file_name(), Config.SCREENSHOT["dir"], dirs])
+	check(name_ok and not dirs.is_empty() and dirs[-1] == Config.SCREENSHOT_DIR, "F2's screenshot is named Velirons-Outpost_<date>_<time>.png (%s); last resort: %s (%s)" % [Screenshot.file_name(), Config.SCREENSHOT_DIR, dirs])
 	hud._unhandled_key_input(_press(KEY_F2))  # (headless: nothing drawn, so nothing saved, but no harm)
 	check(game.events.entries.any(func(e: Dictionary) -> bool: return (e["text"] as String).begins_with("screenshot: ")), "F2 takes a screenshot (logged)")
 	var names: Array[String] = []

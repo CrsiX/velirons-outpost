@@ -35,7 +35,7 @@ var back_button: Button
 ## Picks a map file for Singleplayer (docs/map-editor-design.md §8).
 var picker: MapPicker
 var library: Library
-## The game playing behind the menu (Config.TITLE_BACKDROP).
+## The game playing behind the menu (TitleBackdrop).
 var backdrop: TitleBackdrop
 var _menu: VBoxContainer
 var _main_page: VBoxContainer

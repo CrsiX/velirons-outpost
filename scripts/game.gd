@@ -60,7 +60,7 @@ var restoring: Dictionary = {}
 ## This game was loaded from a save (or resumed in the lobby).
 var loaded := false
 var _slice_from := 0
-## How the villages start (Config.START_*; the tutorial's: Config.TUTORIAL).
+## How the villages start (Config.START_*; the tutorial's: Config.TUTORIAL_*).
 var start_resources: Cost = Config.start_resources()
 var start_civilians: Array[String] = Config.START_CIVILIANS.duplicate()
 var start_buildings: Array[String] = Config.START_BUILDINGS.duplicate()
@@ -390,13 +390,13 @@ func _use_custom_map() -> void:
 
 ## The title backdrop builds its game over several frames, so the menu over it
 ## stays responsive: once the current frame has spent
-## Config.TITLE_BACKDROP["build_slice"] seconds on it (or with `force`), this
+## Config.TITLE_BACKDROP_BUILD_SLICE seconds on it (or with `force`), this
 ## waits for the next frame. Any other game is made at once (it returns
 ## straight away).
 func build_step(force := false) -> void:
 	if backdrop == null:
 		return
-	if not force and Time.get_ticks_usec() - _slice_from < int(float(Config.TITLE_BACKDROP["build_slice"]) * 1000000.0):
+	if not force and Time.get_ticks_usec() - _slice_from < int(Config.TITLE_BACKDROP_BUILD_SLICE * 1000000.0):
 		return
 	await get_tree().process_frame
 	_slice_from = Time.get_ticks_usec()
@@ -432,7 +432,7 @@ func _refresh_info() -> void:
 
 ## What hides the selection (a unit: its post) is drawn see-through.
 func _show_through() -> void:
-	_through_timer = float(Config.PICK["see_through_refresh"])
+	_through_timer = Config.PICK_SEE_THROUGH_REFRESH
 	var target: Building = selected if is_instance_valid(selected) else null
 	if is_instance_valid(selected_unit) and is_instance_valid(selected_unit.post):
 		target = selected_unit.post
@@ -520,7 +520,7 @@ func deselect() -> void:
 
 ## A tap on the map (not placing or stationing): selects the front-most thing
 ## there; a tap on the selection selects the next one behind it there, and
-## after the last one nothing (Config.PICK, World.pick_all).
+## after the last one nothing (Config.PICK_*, World.pick_all).
 func _tap_select(world_pos: Vector2) -> void:
 	var stack := world.pick_all(world_pos)
 	var cycle: Array = _stack.get("list", [])

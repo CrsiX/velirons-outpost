@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="TitleSceneData" format=3 uid="uid://gvqc0581k3h"]
+
+[ext_resource type="Script" uid="uid://b18eutb8cefkt" path="res://scripts/ui/title_camera_spot.gd" id="1_tljcb"]
+[ext_resource type="Script" uid="uid://4f38usyl1nss" path="res://scripts/ui/title_enemy_group.gd" id="2_bqgn8"]
+[ext_resource type="Script" uid="uid://4f5juwiyprhg" path="res://scripts/ui/title_post.gd" id="3_dda4o"]
+[ext_resource type="Script" uid="uid://ywv25beqdbil" path="res://scripts/ui/title_post_unit.gd" id="4_2lr1y"]
+[ext_resource type="Script" uid="uid://b6nl223ved1l2" path="res://scripts/ui/title_scene_data.gd" id="5_jceou"]
+
+[sub_resource type="Resource" id="Resource_6eapg"]
+script = ExtResource("1_tljcb")
+road = 13
+
+[sub_resource type="Resource" id="Resource_70vgi"]
+script = ExtResource("1_tljcb")
+road = 3
+
+[sub_resource type="Resource" id="Resource_3ivv6"]
+script = ExtResource("2_bqgn8")
+kinds = Array[String](["goblin", "goblin", "goblin", "goblin", "goblin", "orc"])
+from_road = 18
+every = 14.0
+gap = 1.2
+wave = 4
+
+[sub_resource type="Resource" id="Resource_jvp5r"]
+script = ExtResource("4_2lr1y")
+kind = "archer"
+level = 4
+
+[sub_resource type="Resource" id="Resource_rcit8"]
+script = ExtResource("3_dda4o")
+kind = "wall_tower"
+units = Array[ExtResource("4_2lr1y")]([SubResource("Resource_jvp5r")])
+
+[sub_resource type="Resource" id="Resource_c8qh3"]
+script = ExtResource("4_2lr1y")
+kind = "crossbowman"
+level = 3
+
+[sub_resource type="Resource" id="Resource_6cvg5"]
+script = ExtResource("3_dda4o")
+kind = "tower"
+at = Vector2i(3, 6)
+level = 3
+units = Array[ExtResource("4_2lr1y")]([SubResource("Resource_c8qh3")])
+
+[sub_resource type="Resource" id="Resource_gb5io"]
+script = ExtResource("4_2lr1y")
+kind = "swiftbowman"
+level = 2
+
+[sub_resource type="Resource" id="Resource_7jkk3"]
+script = ExtResource("3_dda4o")
+kind = "tower"
+at = Vector2i(8, 11)
+level = 2
+units = Array[ExtResource("4_2lr1y")]([SubResource("Resource_gb5io")])
+
+[resource]
+script = ExtResource("5_jceou")
+display_name = "Archers hold the gate"
+order = 1
+map_type = "temperate"
+map_seed = 38
+road = 1
+speed = 0.33
+hero = "defend"
+civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+buildings = Array[String](["farm", "camp"])
+posts = Array[ExtResource("3_dda4o")]([SubResource("Resource_rcit8"), SubResource("Resource_6cvg5"), SubResource("Resource_7jkk3")])
+enemies = Array[ExtResource("2_bqgn8")]([SubResource("Resource_3ivv6")])
+camera_from = SubResource("Resource_6eapg")
+camera_to = SubResource("Resource_70vgi")
+camera_zoom = 1.1

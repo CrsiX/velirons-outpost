@@ -1,7 +1,7 @@
 class_name GameLog
 extends Node
 ## Writes every event-log message of a game to a text file for debugging
-## (Config.GAME_LOG). One line per message, fixed offsets:
+## (Config.GAME_LOG_*). One line per message, fixed offsets:
 ##   [HH:MM:SS] [D|I|W] [WW] message
 ## in-game time, level (Debug / Info / Important as W), the wave counter
 ## padded to 2 digits. The file starts with a header (game version and commit, map, seed,
@@ -35,7 +35,7 @@ func setup(p_game: Game) -> void:
 		_listen()
 		_write_header()
 		return
-	var dir := str(Config.GAME_LOG["dir"])
+	var dir := Config.GAME_LOG_DIR
 	DirAccess.make_dir_recursive_absolute(dir)
 	path = _existing(dir) if game.loaded else ""
 	var resumed := path != ""
@@ -166,5 +166,5 @@ func _existing(dir: String) -> String:
 func _prune(dir: String) -> void:
 	var files := Array(DirAccess.get_files_at(dir)).filter(func(f: String) -> bool: return f.ends_with(".log"))
 	files.sort()  # (the names start with the date)
-	for i in maxi(0, files.size() - int(Config.GAME_LOG["keep"]) + 1):
+	for i in maxi(0, files.size() - Config.GAME_LOG_KEEP + 1):
 		DirAccess.remove_absolute(dir.path_join(str(files[i])))

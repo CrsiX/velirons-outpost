@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="TitleSceneData" format=3 uid="uid://ch8quqommob5h"]
+
+[ext_resource type="Script" uid="uid://b18eutb8cefkt" path="res://scripts/ui/title_camera_spot.gd" id="1_jwsti"]
+[ext_resource type="Script" uid="uid://4f38usyl1nss" path="res://scripts/ui/title_enemy_group.gd" id="2_00gfn"]
+[ext_resource type="Script" uid="uid://4f5juwiyprhg" path="res://scripts/ui/title_post.gd" id="3_m8hox"]
+[ext_resource type="Script" uid="uid://ywv25beqdbil" path="res://scripts/ui/title_post_unit.gd" id="4_1snph"]
+[ext_resource type="Script" uid="uid://b6nl223ved1l2" path="res://scripts/ui/title_scene_data.gd" id="5_6ow6g"]
+
+[sub_resource type="Resource" id="Resource_eik8n"]
+script = ExtResource("1_jwsti")
+road = 20
+
+[sub_resource type="Resource" id="Resource_xidmb"]
+script = ExtResource("1_jwsti")
+road = 14
+
+[sub_resource type="Resource" id="Resource_7lm45"]
+script = ExtResource("2_00gfn")
+kinds = Array[String](["rat", "rat", "rat", "rat", "rat", "rat"])
+from_road = 26
+every = 16.0
+gap = 0.4
+wave = 4
+
+[sub_resource type="Resource" id="Resource_3hwlt"]
+script = ExtResource("3_m8hox")
+kind = "farm"
+at = Vector2i(14, 19)
+
+[sub_resource type="Resource" id="Resource_kx6f1"]
+script = ExtResource("4_1snph")
+kind = "fire_mage"
+level = 4
+
+[sub_resource type="Resource" id="Resource_6m26v"]
+script = ExtResource("3_m8hox")
+kind = "tower"
+at = Vector2i(12, 17)
+level = 2
+units = Array[ExtResource("4_1snph")]([SubResource("Resource_kx6f1")])
+
+[resource]
+script = ExtResource("5_6ow6g")
+display_name = "Fire on the farm"
+order = 2
+map_type = "temperate"
+map_seed = 38
+road = 1
+speed = 0.33
+hero = "defend"
+civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+buildings = Array[String](["farm", "camp"])
+posts = Array[ExtResource("3_m8hox")]([SubResource("Resource_3hwlt"), SubResource("Resource_6m26v")])
+enemies = Array[ExtResource("2_00gfn")]([SubResource("Resource_7lm45")])
+camera_from = SubResource("Resource_eik8n")
+camera_to = SubResource("Resource_xidmb")
+camera_zoom = 1.2
