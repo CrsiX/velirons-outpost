@@ -7,50 +7,20 @@ extends CanvasLayer
 ## moment (Config.LOADING "black") and a fade into the game (LOADING "fade",
 ## real time), so the game never fades in over the bar. It lives across the scene change
 ## from the title to the game. Clicks and keys don't reach the game under it.
+## The scene (loading_screen.tscn) is the autoload; it shows the bar and the
+## waiting line in the editor.
 
 ## Black, and not yet fading in.
 var active := false
 ## What the next title screen tells the player (a start that gave up): "" for nothing.
 var notice := ""
-var _black: ColorRect
-var _bar: ProgressBar
-var _waiting: Label
+@onready var _black: ColorRect = %Black
+@onready var _bar: ProgressBar = %Bar
+@onready var _waiting: Label = %Waiting
 var _fade: Tween
 
 
 func _ready() -> void:
-	layer = 128
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	_black = ColorRect.new()
-	_black.color = Color.BLACK
-	_black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_black.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_black)
-	_bar = ProgressBar.new()
-	_bar.show_percentage = false
-	_bar.max_value = 1.0
-	_bar.step = 0.0
-	_bar.anchor_left = 0.3
-	_bar.anchor_right = 0.7
-	_bar.anchor_top = 0.62
-	_bar.anchor_bottom = 0.62
-	_bar.offset_top = -9.0
-	_bar.offset_bottom = 9.0
-	_bar.add_theme_stylebox_override("background", UiTheme.box(Color("2a2016"), UiTheme.MUTED, 1, 4, 0))
-	_bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.GOLD, UiTheme.GOLD, 0, 4, 0))
-	_black.add_child(_bar)
-	_waiting = Label.new()
-	_waiting.text = "Waiting for clients..."
-	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_waiting.add_theme_font_size_override("font_size", 20)
-	_waiting.add_theme_color_override("font_color", UiTheme.MUTED)
-	_waiting.anchor_left = 0.0
-	_waiting.anchor_right = 1.0
-	_waiting.anchor_top = 0.62
-	_waiting.anchor_bottom = 0.62
-	_waiting.offset_top = 22.0
-	_waiting.offset_bottom = 52.0
-	_black.add_child(_waiting)
 	_hide()
 
 

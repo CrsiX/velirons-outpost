@@ -263,6 +263,6 @@ func _title() -> void:
 	esc.pressed = true
 	lib._unhandled_key_input(esc)
 	await frames(1)
-	check(not lib.visible and t._main_page.visible, "Escape closes it, the menu stays")
+	check(not lib.visible and t.main_page.visible, "Escape closes it, the menu stays")
 	t.queue_free()
 	await frames(1)

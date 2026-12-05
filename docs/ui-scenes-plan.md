@@ -259,7 +259,16 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   (it raises the dialog with `move_to_top`). Shots: `--only=market_dialog`.
 
 ### 4. Full screens
-- [ ] **4a Title screen** and the loading screen.
+- [x] **4a Title screen** and the loading screen. Done: `ui/title/title.tscn` (`TitleScreen`: the
+  backdrop (`TitleBackdrop`, still code-built inside, a node of the scene), `title_label`, `menu` with
+  `main_page` and `singleplayer_page` and every button, `version_label` (always there, hidden when
+  unknown), `start_notice`; were `_title`, `_menu`, `_main_page`, `_sp_page`, `_continue_path`
+  (`continue_path`), `_update_sp_buttons` (`update_sp_buttons`), `_cycle_map` (`cycle_map`); sizes
+  that follow the orientation and the window's height are exports), `ui/title/loading_screen.tscn`
+  (the `Loading` autoload is the scene). The multiplayer menu, save list, map picker, library and
+  campaign map are still made in code (their own steps). Theme variations `GameTitleLabel`,
+  `TitleMenuButton`, `TitleMenuPrimaryButton`, `NoticeLabel`, `VersionLabel`, `LoadingBar`.
+  Shots: `--only=title_screen`.
 - [ ] **4b Multiplayer menu** (join page, lobby) and the save list.
 - [ ] **4c Library.**
 - [ ] **4d Statistics** (the graph keeps drawing itself; the chrome becomes a scene).

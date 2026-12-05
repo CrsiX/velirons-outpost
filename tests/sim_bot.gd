@@ -50,8 +50,8 @@ func _test_title() -> void:
 	var pv := get_viewport().get_visible_rect()
 	var menu_ok := true
 	for b in [title.play_button, title.difficulty_button, title.back_button]:
-		menu_ok = menu_ok and pv.encloses(b.get_global_rect()) and b.get_global_rect().position.y > title._title.get_global_rect().end.y
-	check(Layout.portrait and menu_ok and pv.encloses(title._title.get_global_rect()), "portrait title screen: title and menu fit, menu below the title")
+		menu_ok = menu_ok and pv.encloses(b.get_global_rect()) and b.get_global_rect().position.y > title.title_label.get_global_rect().end.y
+	check(Layout.portrait and menu_ok and pv.encloses(title.title_label.get_global_rect()), "portrait title screen: title and menu fit, menu below the title")
 	get_window().size = land
 	await frames(4)
 	title.queue_free()

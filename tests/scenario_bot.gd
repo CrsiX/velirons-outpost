@@ -471,7 +471,7 @@ func _title() -> void:
 	var t0 = load("res://ui/title/title.tscn").instantiate()
 	add_child(t0)
 	await frames(2)
-	check(t0.campaign_map.visible and not t0._menu.visible and not Settings.campaign_next, "after the last scenario: the title opens on the campaign map")
+	check(t0.campaign_map.visible and not t0.menu.visible and not Settings.campaign_next, "after the last scenario: the title opens on the campaign map")
 	t0.queue_free()
 	await frames(2)
 	var t = load("res://ui/title/title.tscn").instantiate()
@@ -482,7 +482,7 @@ func _title() -> void:
 	cb.pressed.emit()
 	await frames(2)
 	var cm: CampaignMap = t.campaign_map
-	check(cm.visible and not t._menu.visible, "it opens the campaign map over the whole screen")
+	check(cm.visible and not t.menu.visible, "it opens the campaign map over the whole screen")
 	var places := {}
 	for n in range(1, Campaign.count() + 1):
 		var sp := Campaign.scenario(n)
@@ -550,7 +550,7 @@ func _title() -> void:
 	check(not cm.card_open() and cm.visible, "Esc: the card closes first")
 	Input.parse_input_event(esc)
 	await frames(2)
-	check(not cm.visible and t._menu.visible and t._main_page.visible, "then the map, back to the menu")
+	check(not cm.visible and t.menu.visible and t.main_page.visible, "then the map, back to the menu")
 	t.queue_free()
 	Campaign.reset_progress()
 	await frames(1)

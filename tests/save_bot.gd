@@ -420,7 +420,7 @@ func _files() -> void:
 	var title: TitleScreen = load("res://ui/title/title.tscn").instantiate()
 	add_child(title)
 	await frames(2)
-	check(title.continue_button.visible and title._continue_path == SaveGame.newest_single() and title.continue_label.text.begins_with("Wave"),
+	check(title.continue_button.visible and title.continue_path == SaveGame.newest_single() and title.continue_label.text.begins_with("Wave"),
 		"the Singleplayer page offers Continue, with what it is (%s)" % title.continue_label.text)
 	check(not title.singleplayer_button.get_parent().get_children().any(func(n: Node) -> bool: return n is Button and (n as Button).text == "Continue"),
 		"the main page has no Continue")

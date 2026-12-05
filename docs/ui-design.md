@@ -8,7 +8,7 @@ The tutorial card and its highlights are in docs/tutorial-design.md. The multipl
 lobby and co-op dialogs are in docs/multiplayer-design.md.
 
 The UI is still mostly built in code: `ui/hud/hud.gd` (class `Hud`, a CanvasLayer, the root of
-`ui/hud/hud.tscn`, which `scenes/main.tscn` instances) for the game, `ui/title/title_screen.gd` for the title, plus the files named below. It is being moved
+`ui/hud/hud.tscn`, which `scenes/main.tscn` instances) for the game, `ui/title/title.tscn` (`TitleScreen`) for the title, plus the files named below. It is being moved
 into scenes (§0, `docs/ui-scenes-plan.md`). Layout constants (sizes, margins, timings of the
 interface) live in those files, or in the scene once a piece is moved; balance numbers live in
 `scripts/core/config.gd`. This document does not copy either: it says why.
@@ -68,7 +68,13 @@ that owned every panel.
   style boxes still built in code; its `style_*` helpers set a variation (or, for selection, the
   theme's `SelectedButton` box as an override, so it doesn't clobber another variation).
 
-## 2. Title screen (`title_screen.gd`, `title_backdrop.gd`)
+## 2. Title screen (`title.tscn`, `title_backdrop.gd`)
+
+The screen is a scene: the backdrop, the game's name, the version and the menu's two pages
+(`main_page`, `singleplayer_page`) with their buttons are in it; the multiplayer menu, save list,
+map picker, library and campaign map are still made in code. The title's size, its height and the
+menu buttons' heights for short screens are exports of `TitleScreen`, since they change with the
+orientation and the window's height.
 
 - **Main page:** one button per entry (Campaign, Singleplayer, Multiplayer, Tutorial, Library, Map
   Editor, Exit), each with its own icon at the same size. Exit is hidden in the browser, since a
@@ -151,7 +157,7 @@ that owned every panel.
   (nothing in the editor and in any build made without `tools/export.sh` or CI); the numbers come
   from a stamp file written while a build is exported.
 
-## 2a. The start screen (`loading_screen.gd`, autoload `Loading`)
+## 2a. The start screen (`loading_screen.tscn`, the autoload `Loading`)
 
 Free play's *Play*, a loaded save and a co-op start go **black at once**, before the level scene
 even loads. Once the game's first frame is drawn the bar goes, the screen stays **plain black** for

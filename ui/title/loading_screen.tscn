@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://c4lo7dscr33n8"]
+
+[ext_resource type="Script" uid="uid://davtqcky0enci" path="res://ui/title/loading_screen.gd" id="1_script"]
+
+[node name="Loading" type="CanvasLayer" unique_id=1630577209]
+process_mode = 3
+layer = 128
+script = ExtResource("1_script")
+
+[node name="Black" type="ColorRect" parent="." unique_id=871254306]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Bar" type="ProgressBar" parent="Black" unique_id=1288430517]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.3
+anchor_top = 0.62
+anchor_right = 0.7
+anchor_bottom = 0.62
+offset_top = -9.0
+offset_bottom = 9.0
+grow_horizontal = 2
+theme_type_variation = &"LoadingBar"
+max_value = 1.0
+step = 0.0
+value = 0.4
+show_percentage = false
+
+[node name="Waiting" type="Label" parent="Black" unique_id=410968723]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.62
+anchor_right = 1.0
+anchor_bottom = 0.62
+offset_top = 22.0
+offset_bottom = 52.0
+grow_horizontal = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 20
+text = "Waiting for clients..."
+horizontal_alignment = 1

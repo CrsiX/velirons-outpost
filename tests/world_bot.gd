@@ -644,7 +644,7 @@ func _test_title_ui() -> void:
 	var t = load("res://ui/title/title.tscn").instantiate()
 	add_child(t)
 	await frames(3)
-	t.show_page(t._sp_page)
+	t.show_page(t.singleplayer_page)
 	await frames(4)
 	var seen: Array[String] = []
 	for i in Config.MAP_TYPE_ORDER.size() + 1:
@@ -662,11 +662,11 @@ func _test_title_ui() -> void:
 		get_window().size = sz
 		get_viewport().size = sz
 		await frames(4)
-		t.show_page(t._main_page)
+		t.show_page(t.main_page)
 		await frames(4)
 		var off := _off_screen(t)
 		check(off.is_empty(), "%dx%d: the main page fits on screen %s" % [sz.x, sz.y, str(off)])
-		t.show_page(t._sp_page)
+		t.show_page(t.singleplayer_page)
 		await frames(4)
 		off = _off_screen(t)
 		check(off.is_empty(), "%dx%d: the Singleplayer page fits on screen %s" % [sz.x, sz.y, str(off)])
@@ -682,7 +682,7 @@ func _test_title_ui() -> void:
 		check(m.address_label.visible and m.address_label.text == MultiplayerMenu.host_address_text(LanDiscovery.local_addresses()), "%dx%d: the host sees where others can join (%s)" % [sz.x, sz.y, m.address_label.text])
 		Net.leave()
 		m.refresh()
-		t.show_page(t._main_page)
+		t.show_page(t.main_page)
 		await frames(2)
 	# The host's addresses (docs/multiplayer-design.md §8.2): private IPv4 only,
 	# no loopback, link-local, IPv6, mobile data, container bridges or VPNs.

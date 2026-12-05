@@ -1,8 +1,16 @@
 [gd_scene format=3 uid="uid://xkmteco1n8dk"]
 
 [ext_resource type="Script" uid="uid://gaawhtw6coai" path="res://ui/title/title_screen.gd" id="1_title"]
+[ext_resource type="Script" uid="uid://bhmmhd7wfq6bf" path="res://ui/title/title_backdrop.gd" id="2_backdrop"]
+[ext_resource type="Texture2D" path="res://art/icon_campaign.svg" id="3_campaign"]
+[ext_resource type="Texture2D" path="res://art/icon_singleplayer.svg" id="4_singleplayer"]
+[ext_resource type="Texture2D" path="res://art/icon_multiplayer.svg" id="5_multiplayer"]
+[ext_resource type="Texture2D" path="res://art/icon_tutorial.svg" id="6_tutorial"]
+[ext_resource type="Texture2D" path="res://art/icon_book.svg" id="7_book"]
+[ext_resource type="Texture2D" path="res://art/icon_map_editor.svg" id="8_map_editor"]
+[ext_resource type="Texture2D" path="res://art/icon_exit.svg" id="9_exit"]
 
-[node name="Title" type="Control" unique_id=975637869]
+[node name="Title" type="Control" unique_id=1127848235]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -10,3 +18,245 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_title")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1906884742]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Backdrop" type="TextureRect" parent="." unique_id=405382547]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+script = ExtResource("2_backdrop")
+
+[node name="TitleLabel" type="Label" parent="." unique_id=277872938]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.08
+anchor_right = 1.0
+anchor_bottom = 0.08
+offset_left = 16.0
+offset_right = -16.0
+grow_horizontal = 2
+theme_type_variation = &"GameTitleLabel"
+text = "Veliron's Outpost"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SafeArea" type="Control" parent="." unique_id=1705288495]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="VersionLabel" type="Label" parent="SafeArea" unique_id=741758027]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -26.0
+offset_right = -8.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"VersionLabel"
+horizontal_alignment = 2
+
+[node name="Menu" type="VBoxContainer" parent="." unique_id=1423140637]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 0
+offset_left = 90.0
+offset_top = 288.0
+offset_right = 410.0
+offset_bottom = 700.0
+theme_override_constants/separation = 14
+
+[node name="MainPage" type="VBoxContainer" parent="Menu" unique_id=1856203910]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CampaignButton" type="Button" parent="Menu/MainPage" unique_id=1694012873]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+tooltip_text = "The story of Veliron's last outpost, scenario by scenario"
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Campaign"
+icon = ExtResource("3_campaign")
+
+[node name="SingleplayerButton" type="Button" parent="Menu/MainPage" unique_id=2125691002]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Singleplayer"
+icon = ExtResource("4_singleplayer")
+
+[node name="MultiplayerButton" type="Button" parent="Menu/MainPage" unique_id=1569264924]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Multiplayer"
+icon = ExtResource("5_multiplayer")
+
+[node name="TutorialButton" type="Button" parent="Menu/MainPage" unique_id=1481584890]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+tooltip_text = "A guided first game: learn the basics step by step"
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Tutorial"
+icon = ExtResource("6_tutorial")
+
+[node name="LibraryButton" type="Button" parent="Menu/MainPage" unique_id=1547510257]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+tooltip_text = "Enemies, units, buildings, villagers, hero, places"
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Library"
+icon = ExtResource("7_book")
+
+[node name="EditorButton" type="Button" parent="Menu/MainPage" unique_id=1598375695]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+tooltip_text = "Make, look into and change maps"
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Map Editor"
+icon = ExtResource("8_map_editor")
+
+[node name="ExitButton" type="Button" parent="Menu/MainPage" unique_id=1337456982]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Exit"
+icon = ExtResource("9_exit")
+
+[node name="SingleplayerPage" type="VBoxContainer" parent="Menu" unique_id=959033075]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ContinueButton" type="Button" parent="Menu/SingleplayerPage" unique_id=526916814]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"TitleMenuPrimaryButton"
+text = "Continue"
+
+[node name="ContinueLabel" type="Label" parent="Menu/SingleplayerPage" unique_id=838111619]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 16
+text = "Wave 3, Normal"
+horizontal_alignment = 1
+
+[node name="PlayButton" type="Button" parent="Menu/SingleplayerPage" unique_id=301232644]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"TitleMenuPrimaryButton"
+text = "Play"
+
+[node name="LoadButton" type="Button" parent="Menu/SingleplayerPage" unique_id=593677195]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+tooltip_text = "Your saved games (also each game's autosave after every wave)"
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Load..."
+
+[node name="DifficultyButton" type="Button" parent="Menu/SingleplayerPage" unique_id=1291501452]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Difficulty: Normal"
+
+[node name="MapButton" type="Button" parent="Menu/SingleplayerPage" unique_id=1706248369]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+tooltip_text = "The kind of land: Temperate, Highlands, Coast, Desert, Volcanic or Random; or Custom: a map file"
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Map: Temperate"
+
+[node name="SeedEdit" type="LineEdit" parent="Menu/SingleplayerPage" unique_id=1745951793]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+placeholder_text = "Map seed (empty: random)"
+
+[node name="VillageButton" type="Button" parent="Menu/SingleplayerPage" unique_id=319592509]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+tooltip_text = "Which of the map's villages you play (the others stand empty)"
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Your village: 1 of 2"
+
+[node name="BackButton" type="Button" parent="Menu/SingleplayerPage" unique_id=876040235]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"TitleMenuButton"
+text = "Back"
+
+[node name="StartNotice" type="Label" parent="." unique_id=1019914390]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.1
+anchor_top = 0.88
+anchor_right = 0.9
+anchor_bottom = 0.88
+grow_horizontal = 2
+theme_type_variation = &"NoticeLabel"
+text = "The host left before the game started."
+horizontal_alignment = 1
+autowrap_mode = 3

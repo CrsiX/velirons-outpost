@@ -77,6 +77,10 @@ extends Node
 ## (call now, fighting, not yet, wave 2), the speed button through its speeds and
 ## Space, starving food, statistics greyed and available, food / material / people / map /
 ## library / statistics / settings opening;
+## (`--only=title_screen`, not in the full run) the title screen and the start screen in
+## landscape, portrait and a short window: the main page (hover and press), Singleplayer (Enter,
+## its buttons, a seed typed), Back (Esc), the version, a start that gave up (its notice), the
+## start screen's bar, "Waiting for clients..." and its fade;
 ## (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
@@ -260,6 +264,8 @@ func _run() -> void:
 		await _research_dialog()
 	if only == "market_dialog":
 		await _market_dialog()
+	if only == "title_screen":
+		await _title_screen()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -313,14 +319,14 @@ func _title() -> void:
 	await shot("title_main")
 	Settings.custom_map = _sample_map()
 	Settings.custom_village = 1
-	t.show_page(t._sp_page)
-	t._update_sp_buttons()
+	t.show_page(t.singleplayer_page)
+	t.update_sp_buttons()
 	await _frames(10)
 	await shot("title_singleplayer_custom")
 	Settings.custom_map = null
 	Settings.map_type = "random"
-	t._update_sp_buttons()
-	t._cycle_map()
+	t.update_sp_buttons()
+	t.cycle_map()
 	t.picker.refresh(MapLibrary.user_dir().path_join("shot-map.json"))
 	await _frames(10)
 	await shot("title_picker")
@@ -492,6 +498,85 @@ func _game() -> void:
 	Settings.custom_map = null
 	g.queue_free()
 	await _frames(3)
+
+
+# --- the title screen and the start screen (docs/ui-scenes-plan.md 4a) ---------------------
+
+func _title_screen() -> void:
+	var at := func(b: Control) -> Vector2:
+		return _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+	var key := func(k: Key) -> void:
+		for down in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = k
+			e.pressed = down
+			Input.parse_input_event(e)
+			await _frames(2)
+		await _frames(6)
+	for size: Vector2i in [landscape, portrait, Vector2i(1280, 520)]:
+		var o := "land" if size == landscape else ("port" if size == portrait else "short")
+		await _size(size)
+		Settings.custom_map = null
+		Settings.map_type = "temperate"
+		Settings.map_seed = 0
+		BuildInfo.test_stamp = {"COMMIT": "abc123de", "TAG": "v5.2.1"}
+		Loading.notice = "The host left before the game started."
+		var t: TitleScreen = load("res://ui/title/title.tscn").instantiate()
+		add_child(t)
+		await _frames(12)
+		_mmove(Vector2(4, 4))
+		await shot("ts_%s_main_notice" % o)
+		await _frames(int(float(Config.LOADING["notice_time"]) * 60.0) + 70)
+		_mmove(at.call(t.singleplayer_button))
+		await _frames(6)
+		await shot("ts_%s_main_hover" % o)
+		var p: Vector2 = at.call(t.singleplayer_button)
+		_mouse(p, true)
+		await _frames(3)
+		await shot("ts_%s_main_pressed" % o)
+		_mouse(p, false)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("ts_%s_singleplayer" % o)
+		await key.call(KEY_ESCAPE)
+		await shot("ts_%s_esc_main" % o)
+		await key.call(KEY_ENTER)
+		t.seed_edit.text = "5150"
+		t.seed_edit.text_changed.emit("5150")
+		_mmove(at.call(t.difficulty_button))
+		await _frames(6)
+		await shot("ts_%s_enter_singleplayer_seed" % o)
+		_mmove(at.call(t.back_button))
+		_mouse(at.call(t.back_button), true)
+		await _frames(2)
+		_mouse(at.call(t.back_button), false)
+		await _frames(8)
+		_mmove(Vector2(4, 4))
+		BuildInfo.test_stamp = {}
+		t.show_version()
+		await _frames(4)
+		await shot("ts_%s_back_no_version" % o)
+		BuildInfo.test_stamp = null
+		Loading.begin(true)
+		Loading.progress(0.4)
+		await _frames(4)
+		await shot("ts_%s_loading_bar" % o)
+		Loading.set_waiting(true)
+		await _frames(4)
+		await shot("ts_%s_loading_waiting" % o)
+		Loading.finish()
+		await _frames(int(float(Config.LOADING["black"]) * 60.0) + int(float(Config.LOADING["fade"]) * 30.0))
+		await shot("ts_%s_loading_fading" % o)
+		await _frames(int(float(Config.LOADING["fade"]) * 60.0) + 10)
+		Loading.begin(false)
+		await _frames(4)
+		await shot("ts_%s_loading_black" % o)
+		Loading.cancel()
+		t.queue_free()
+		await _frames(4)
+	Settings.map_seed = 0
+	await _landscape()
 
 
 # --- the hotkeys help (F1) ---------------------------------------------------------------
@@ -2625,8 +2710,8 @@ func _saves() -> void:
 		var t: TitleScreen = load("res://ui/title/title.tscn").instantiate()
 		add_child(t)
 		await _frames(30)
-		t.show_page(t._sp_page)
-		t._update_sp_buttons()
+		t.show_page(t.singleplayer_page)
+		t.update_sp_buttons()
 		await _frames(10)
 		await shot("saves_title_singleplayer" + ("_portrait" if portrait else ""))
 		t.save_list.choose(false, func(_p: String) -> void: pass)

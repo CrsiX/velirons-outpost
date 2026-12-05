@@ -26,7 +26,7 @@ Sfx="*res://scripts/core/sfx.gd"
 Settings="*res://scripts/core/settings.gd"
 Layout="*res://scripts/core/screen_layout.gd"
 Net="*res://scripts/net/net.gd"
-Loading="*res://ui/title/loading_screen.gd"
+Loading="*res://ui/title/loading_screen.tscn"
 PopupStack="*res://ui/common/popup_stack.gd"
 
 [display]
