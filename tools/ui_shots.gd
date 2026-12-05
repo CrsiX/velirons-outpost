@@ -86,6 +86,10 @@ extends Node
 ## players, a map file with villages, the saved-game list (co-op), Leave hovered) and as a
 ## client (ready, not ready), and the save list (Load..., an entry selected, an unreadable
 ## save, Delete asking, Esc, in the game's settings asking to leave), landscape and portrait;
+## (`--only=library`, not in the full run) the library in landscape and portrait: from the book
+## icon in a game (the game grey behind it; hover and press), every tab (hover, pressed), the
+## wheel scrolling an entry list, Close (hover, press), Esc, opened while paused, in co-op (not
+## grey), and from the title screen (Esc back to the menu);
 ## (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
@@ -273,6 +277,8 @@ func _run() -> void:
 		await _title_screen()
 	if only == "multiplayer_menu":
 		await _multiplayer_menu()
+	if only == "library":
+		await _library()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -598,6 +604,129 @@ func _mp_button(root: Node, text: String, nth: int = 0) -> Button:
 				return b
 			found += 1
 	return null
+
+
+func _library() -> void:
+	var at := func(b: Control) -> Vector2:
+		return _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+	var click := func(b: Control) -> void:
+		var p: Vector2 = at.call(b)
+		_mmove(p)
+		_mouse(p, true)
+		await _frames(2)
+		_mouse(p, false)
+		await _frames(8)
+	var wheel := func(p: Vector2, n: int) -> void:
+		for i in n:
+			for down in [true, false]:
+				var e := InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_WHEEL_DOWN
+				e.pressed = down
+				e.position = p
+				e.global_position = p
+				Input.parse_input_event(e)
+			await _frames(2)
+		await _frames(6)
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		var g: Game = load("res://scenes/main.tscn").instantiate()
+		g.map_seed = 777
+		add_child(g)
+		await _frames(60)
+		g.waves.hold = true
+		var book: Button = g.hud.top_bar.book_button
+		_mmove(at.call(book))
+		await _frames(6)
+		await shot("library_%s_book_hover" % o)
+		var p: Vector2 = at.call(book)
+		_mouse(p, true)
+		await _frames(2)
+		await shot("library_%s_book_pressed" % o)
+		_mouse(p, false)
+		await _frames(10)
+		var lib := g.hud.library
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("library_%s_open_%s" % [o, lib.tab])
+		for key: String in Library.TABS:
+			var tb := _button_exact(lib, str(Library.TAB_NAMES[key]))
+			if key == "units":
+				_mmove(at.call(tb))
+				await _frames(6)
+				await shot("library_%s_tab_hover" % o)
+				var q: Vector2 = at.call(tb)
+				_mouse(q, true)
+				await _frames(2)
+				await shot("library_%s_tab_pressed" % o)
+				_mouse(q, false)
+				await _frames(8)
+			else:
+				await click.call(tb)
+			_mmove(Vector2(4, 4))
+			await _frames(6)
+			await shot("library_%s_tab_%s" % [o, key])
+		await click.call(_button_exact(lib, "Enemies"))
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		var mid := _win(Vector2(get_viewport().get_visible_rect().size / 2.0))
+		await wheel.call(mid, 6)
+		await shot("library_%s_scrolled" % o)
+		var close := _button_exact(lib, "Close")
+		_mmove(at.call(close))
+		await _frames(6)
+		await shot("library_%s_close_hover" % o)
+		var c: Vector2 = at.call(close)
+		_mouse(c, true)
+		await _frames(2)
+		await shot("library_%s_close_pressed" % o)
+		_mouse(c, false)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("library_%s_closed" % o)
+		# Esc closes it (opened on the tab shown last).
+		await click.call(book)
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("library_%s_reopened_last_tab" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("library_%s_esc_closed" % o)
+		# Paused before: grey too; co-op: not grey.
+		g.hud.set_speed_index(Game.SPEEDS.find(0.0))
+		g.hud.open_library("hero")
+		await _frames(8)
+		await shot("library_%s_paused_hero" % o)
+		await _press_key(KEY_ESCAPE)
+		g.hud.set_speed_index(Game.SPEEDS.find(1.0))
+		await _frames(4)
+		g.networked = true
+		g.hud.open_library("buildings")
+		await _frames(8)
+		await shot("library_%s_coop_buildings" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		g.networked = false
+		g.queue_free()
+		await _frames(3)
+		# From the title screen.
+		var t: TitleScreen = load("res://ui/title/title.tscn").instantiate()
+		add_child(t)
+		await _frames(20)
+		await click.call(_button_exact(t, "Library"))
+		_mmove(Vector2(4, 4))
+		await _frames(6)
+		await shot("library_%s_title" % o)
+		await click.call(_button_exact(t.library, "Advancements"))
+		_mmove(Vector2(4, 4))
+		await _frames(6)
+		await shot("library_%s_title_advancements" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("library_%s_title_esc" % o)
+		t.queue_free()
+		await _frames(3)
 
 
 func _button_exact(root: Node, text: String) -> Button:
@@ -5054,10 +5183,10 @@ func _ghouls() -> void:
 
 ## Scrolls the library's list to the entry named `name` (or says it isn't there).
 func _scroll_to(lib: Library, name: String) -> void:
-	for c in lib._list.get_children():
+	for c in lib.list.get_children():
 		if str(c.get_meta("entry_name", "")) == name:
 			await _frames(3)
-			lib._scroll.scroll_vertical = int((c as Control).position.y)
+			lib.scroll.scroll_vertical = int((c as Control).position.y)
 			await _frames(3)
 			return
 	print("library: no entry %s (shown: %s)" % [name, ", ".join(lib.shown_names())])
@@ -5195,9 +5324,9 @@ func _undead_spiders() -> void:
 	g.hud.open_library("enemies")
 	await _frames(10)
 	var lib: Library = g.hud.library
-	for c in lib._list.get_children():
+	for c in lib.list.get_children():
 		if str(c.get_meta("entry_name", "")) == "Spider mother":
-			lib._scroll.ensure_control_visible(c)
+			lib.scroll.ensure_control_visible(c)
 	await _frames(10)
 	await shot("undead_library_spider_mother")
 	lib.close()
@@ -5528,9 +5657,9 @@ func _riders() -> void:
 		g.hud.open_library(pair[0])
 		await _frames(10)
 		var lib := g.hud.library
-		for c in lib._list.get_children():
+		for c in lib.list.get_children():
 			if str(c.get_meta("entry_name", "")) == pair[1]:
-				lib._scroll.scroll_vertical = int((c as Control).position.y)
+				lib.scroll.scroll_vertical = int((c as Control).position.y)
 		await _frames(6)
 		await shot("riders_library_" + str(pair[1]).to_lower().replace(" ", "_"))
 		lib.close()

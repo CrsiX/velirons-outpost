@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" path="res://art/icon_exit.svg" id="9_exit"]
 [ext_resource type="PackedScene" path="res://ui/title/multiplayer_menu.tscn" id="10_multiplayer"]
 [ext_resource type="PackedScene" path="res://ui/common/confirm_dialog.tscn" id="11_confirm"]
+[ext_resource type="PackedScene" path="res://ui/library/library.tscn" id="12_library"]
 
 [node name="Title" type="Control" unique_id=1127848235]
 layout_mode = 3
@@ -269,5 +270,9 @@ horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="ConfirmDialog" parent="." instance=ExtResource("11_confirm") unique_id=1137734122]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="Library" parent="." instance=ExtResource("12_library") unique_id=1923775180]
 unique_name_in_owner = true
 layout_mode = 1

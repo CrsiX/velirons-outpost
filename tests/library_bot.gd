@@ -150,7 +150,7 @@ func _in_game() -> void:
 	check(lib.visible and get_tree().paused, "the book icon opens it and pauses the game")
 	check(hud.library.gray.visible and hud.library.gray.get_index() == 0, "paused: the game behind it turns grey, as behind the settings")
 	for tab in Library.TABS:
-		(lib._tab_buttons[tab] as Button).pressed.emit()
+		(lib.tab_buttons[tab] as Button).pressed.emit()
 		await frames(1)
 		check(lib.tab == tab and lib.shown_names() == _names(tab), "tab %s shows its %d entries" % [tab, _names(tab).size()])
 	hud.toggle_pause()
@@ -194,7 +194,7 @@ func _in_game() -> void:
 			check(is_equal_approx(wave_y, res_y) and hud.top_bar.left_row.get_global_rect().position.x < hud.top_bar.right_row.get_global_rect().position.x, "landscape: one row, resources on the left")
 		hud.open_library("units")
 		await frames(3)
-		var r: Rect2 = lib._panel.get_global_rect()
+		var r: Rect2 = lib.panel.get_global_rect()
 		check(vp.encloses(r) and r.size.x >= minf(sz.x - 24.0, 900.0) - 1.0, "%dx%d: the library fits on screen (%s)" % [sz.x, sz.y, str(r)])
 		lib.close()
 		await frames(1)
@@ -212,20 +212,20 @@ func _first_open() -> void:
 	await frames(3)
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var lib := Library.new()
+	var lib: Library = load("res://ui/library/library.tscn").instantiate()
 	layer.add_child(lib)
 	await frames(1)
 	lib.open("enemies")
 	var vp := Rect2(Vector2.ZERO, Vector2(sz))
 	await frames(3)
-	check(vp.encloses(lib._panel.get_global_rect()), "the first open fits on screen (%s)" % str(lib._panel.get_global_rect()))
+	check(vp.encloses(lib.panel.get_global_rect()), "the first open fits on screen (%s)" % str(lib.panel.get_global_rect()))
 	var stops: Array[String] = []
-	for c in lib._list.find_children("*", "Control", true, false):
+	for c in lib.list.find_children("*", "Control", true, false):
 		if (c as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
 			stops.append(str(c.get_class()))
 	check(stops.is_empty(), "nothing in the entries catches the mouse, so they scroll %s" % str(stops))
-	check(lib._scroll.get_v_scroll_bar().max_value > lib._scroll.size.y, "the list is longer than the view: it scrolls")
-	var first: Control = lib._list.get_child(0)
+	check(lib.scroll.get_v_scroll_bar().max_value > lib.scroll.size.y, "the list is longer than the view: it scrolls")
+	var first: Control = lib.list.get_child(0)
 	var at := first.get_global_rect().get_center()
 	var down := InputEventMouseButton.new()
 	down.button_index = MOUSE_BUTTON_WHEEL_DOWN
@@ -234,7 +234,7 @@ func _first_open() -> void:
 	down.global_position = at
 	get_viewport().push_input(down)
 	await frames(2)
-	check(lib._scroll.scroll_vertical > 0, "the wheel over an entry scrolls (%d)" % lib._scroll.scroll_vertical)
+	check(lib.scroll.scroll_vertical > 0, "the wheel over an entry scrolls (%d)" % lib.scroll.scroll_vertical)
 	layer.queue_free()
 	await frames(1)
 

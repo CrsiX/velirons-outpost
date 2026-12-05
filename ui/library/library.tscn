@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://qoq6a7gtkdkc8"]
+
+[ext_resource type="Script" path="res://ui/library/library.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/common/grayscale.tscn" id="2_gray"]
+[ext_resource type="Texture2D" path="res://art/icon_book.svg" id="3_book"]
+
+[node name="Library" type="Control" unique_id=1181235041]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Gray" parent="." instance=ExtResource("2_gray") unique_id=1314846400]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="Dim" type="ColorRect" parent="." unique_id=926424047]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="." unique_id=1705253070]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 190.0
+offset_top = 12.0
+offset_right = 1090.0
+offset_bottom = 708.0
+theme_type_variation = &"DialogPanel"
+
+[node name="Box" type="VBoxContainer" parent="Panel" unique_id=78286020]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Head" type="HBoxContainer" parent="Panel/Box" unique_id=1202902308]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Panel/Box/Head" unique_id=17433804]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_book")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Panel/Box/Head" unique_id=528780134]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TitleLabel"
+text = "Library"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="CloseButton" type="Button" parent="Panel/Box/Head" unique_id=992518213]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 48)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Close"
+
+[node name="Tabs" type="HFlowContainer" parent="Panel/Box" unique_id=642594842]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Note" type="Label" parent="Panel/Box" unique_id=103712059]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Numbers for Normal difficulty, in wave 1. Enemies get 12 % more HP with every wave."
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Box" unique_id=1497915990]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Panel/Box/Scroll" unique_id=1398425442]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8

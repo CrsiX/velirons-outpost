@@ -57,6 +57,7 @@ const SendUnitDialogScene := preload("res://ui/hud/send_unit_dialog.tscn")
 ## The pause menu (Esc, the gear), over every other menu.
 var settings: SettingsMenu
 const SettingsMenuScene := preload("res://ui/hud/settings/settings_menu.tscn")
+const LibraryScene := preload("res://ui/library/library.tscn")
 ## Recent game events, bottom left (portrait: across the bottom).
 var log_view: LogView
 const LogViewScene := preload("res://ui/hud/log_view.tscn")
@@ -167,7 +168,7 @@ func setup(p_game: Game) -> void:
 	_build_pause_veil()
 	_build_settings()
 	await game.build_step()
-	library = Library.new()
+	library = LibraryScene.instantiate()
 	_root.add_child(library)
 	library.bind(game)
 	stats_screen = StatsScreen.new()

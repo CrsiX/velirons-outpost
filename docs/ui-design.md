@@ -76,8 +76,8 @@ The screen is a scene: the backdrop, the game's name, the version and the menu's
 (`main_page`, `singleplayer_page`) with their buttons are in it, and so is the multiplayer menu
 (`multiplayer_menu.tscn`: its join page and lobby are scenes of their own) and the confirmation
 the save list asks with; the save list (`save_list.tscn`, a base dialog over a dim) is instanced
-by the title screen and the settings; the map picker, library and campaign map are still made in
-code. The title's size, its height and the
+by the title screen and the settings; so is the library (`ui/library/library.tscn`, §9); the map
+picker and campaign map are still made in code. The title's size, its height and the
 menu buttons' heights for short screens are exports of `TitleScreen`, since they change with the
 orientation and the window's height.
 
@@ -131,7 +131,7 @@ orientation and the window's height.
   The **trade stall's panel** shows its goods, whether the merchant is there, rats, and one *Buy*
   per lot.
 - **Tutorial** sets `Settings.tutorial_next` and starts the game scene (docs/tutorial-design.md).
-- **Library** opens the same `Library` control the game uses (§9). There is no game to pause here.
+- **Library** opens the same `Library` scene the game uses (§9). There is no game to pause here.
 - **Keys:** Enter opens the Singleplayer page, and on it continues the newest save (or, without
   one, starts a new game). Esc goes back to the main page, or leaves the online session from the
   multiplayer pages. F11 does nothing here (it only works in the game, §11).
@@ -484,10 +484,14 @@ under it.
   - **Debug:** only in a debug build, never a release export; cheats are commands
     (`Commands._debug`), so they also work for a co-op client. On the web it also downloads the
     game log (see *Game log file*).
-- **Library** (`ui/library/library.gd`; also on the title screen): tabs of reference pages (see
+- **Library** (`ui/library/library.tscn`; also on the title screen): tabs of reference pages (see
   `Library.TAB_NAMES`), each entry with its picture, a short text and its real numbers. Every entry
   is built from Config when its tab opens, so the numbers never go out of date, and it shows
-  everything, including what hasn't been found yet. Design: docs/tutorial-design.md §4.
+  everything, including what hasn't been found yet. Design: docs/tutorial-design.md §4. The screen
+  is a scene (its own dim and the grey for a paused game, not a base dialog: it keeps its *Close*
+  and closes itself on Esc); its rows are scenes too (`LibraryTab`, `LibraryEntry`,
+  `LibraryHeading`), and the pages' contents stay code in `Library` (`entries`, `tab_note`), since
+  they are built from Config.
   - In single player it pauses and greys the game; closing returns to the earlier speed (paused
     before: stays paused). Not after game over; in co-op nobody pauses. Space does nothing while
     it is open.

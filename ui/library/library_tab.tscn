@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://ohe6vvr58c2lc"]
+
+[ext_resource type="Script" path="res://ui/library/library_tab.gd" id="1_script"]
+
+[node name="LibraryTab" type="Button" unique_id=674683693]
+custom_minimum_size = Vector2(0, 44)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Enemies"
+script = ExtResource("1_script")

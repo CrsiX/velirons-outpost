@@ -77,7 +77,7 @@ pause's resume memory moved into `Game` in 2.6).
    user what is ready.
 
 Bot couplings known today (each step checks the ones in its area): bots call many private `hud._*`
-members; index walks are in `tests/build_bot.gd`, `tests/library_bot.gd` (`lib._list`),
+members; index walks are in `tests/build_bot.gd`,
 `tests/editor_bot.gd` (`ui._inspect`, `ui._tile_box`, `ui._tools_box`, `ui._dialog_box`);
 node names bots look up: `"Rich"` (the rich-text label `Hud.set_rich_text` puts in a button),
 `"Icon"`, `"Progress"`, `"Action"` (research). `hud._unhandled_key_input` is how bots press keys (events with `keycode`
@@ -288,7 +288,15 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   the shared `ConfirmDialog` (`choose(...)` takes a confirm title and text; the title screen has
   `%ConfirmDialog`, the settings pass the Hud's); Esc on the title goes through
   `PopupStack.close_top()`. Shots: `--only=multiplayer_menu`.
-- [ ] **4c Library.**
+- [x] **4c Library.** Done: `ui/library/library.tscn` (`Library`: its own dim and `gray`, not a base
+  dialog (it keeps its *Close* and its own Esc); `panel`, `close_button`, `note`, `scroll`, `list`
+  (were `_panel`, `_note`, `_scroll`, `_list`), `tab_buttons` (was `_tab_buttons`); the panel's
+  `max_size` and `margin` are exports; the title screen has it as `%Library`, the Hud instances it),
+  rows `library_tab.tscn` (`LibraryTab`), `library_entry.tscn` (`LibraryEntry`: `entry_name`, which
+  `shown_names()` reads instead of a meta) and `library_heading.tscn` (`LibraryHeading`, a
+  section's title). The pages' contents (`entries`, `tab_note`, `item_facts`, `_n`) stay static
+  code in `Library`. Theme variations `LibrarySectionLabel`, `LibraryTextLabel`,
+  `LibraryFactsLabel`. Shots: `--only=library`.
 - [ ] **4d Statistics** (the graph keeps drawing itself; the chrome becomes a scene).
 - [ ] **4e Campaign map.**
 - [ ] **4f Tactical map** (its chrome; the map drawing stays code).

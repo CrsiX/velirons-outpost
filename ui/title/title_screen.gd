@@ -65,7 +65,7 @@ var campaign_map: CampaignMap
 var save_list: SaveList
 ## Picks a map file for Singleplayer (docs/map-editor-design.md §8).
 var picker: MapPicker
-var library: Library
+@onready var library: Library = %Library
 ## The save Continue loads ("": none).
 var continue_path := ""
 
@@ -107,8 +107,6 @@ func _ready() -> void:
 		show_page(main_page)
 
 	update_sp_buttons()
-	library = Library.new()
-	add_child(library)
 	picker = MapPicker.new()
 	add_child(picker)
 	save_list = SaveListScene.instantiate()

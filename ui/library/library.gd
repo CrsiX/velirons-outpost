@@ -6,11 +6,13 @@ extends Control
 ## by the HUD (book icon in the top bar) and the title screen. In a game
 ## (bind) it pauses single player while it is open, the game grey behind it
 ## (GamePause; co-op and a game that is over go on). It shows everything, also
-## what hasn't been found yet.
+## what hasn't been found yet. Its rows: LibraryTab, LibraryEntry, LibraryHeading.
 
 signal closed
 
-const GrayscaleScene := preload("res://ui/common/grayscale.tscn")
+const TabScene := preload("res://ui/library/library_tab.tscn")
+const EntryScene := preload("res://ui/library/library_entry.tscn")
+const HeadingScene := preload("res://ui/library/library_heading.tscn")
 
 const TABS: Array[String] = ["enemies", "units", "buildings", "villagers", "hero", "weapons", "armour", "accessories", "movement", "relics", "places", "advancements", "damage"]
 const TAB_NAMES := {"enemies": "Enemies", "units": "Units", "buildings": "Buildings", "villagers": "Villagers", "hero": "Hero",
@@ -45,83 +47,49 @@ const TREASURE_TEXT := {
 }
 const LAIR_ZONE_WORDS := {"mountain": "in the mountains", "pine": "in the pine forest", "swamp": "in the swamp", "ash": "in the ash land", "steppe": "in the steppe"}
 
+
 ## The tab shown last (kept for the next time it opens, also on the title screen).
 static var _last_tab := "enemies"
 
-## Greys the game behind it while it pauses it (a game only; null on the title).
-var gray: ColorRect
-var _game: Game
-var _pause := GamePause.new()
+## The panel's largest size; on a smaller screen it keeps `margin` from each edge.
+@export var max_size := Vector2(900, 780)
+@export var margin := 12.0
+
 var tab := ""
 ## What the pictures' banner cloth wears (Art.tint_rect): the viewer's village
 ## colour in a game with several villages, else transparent (the art's crimson).
 var banner_tint := Color.TRANSPARENT
-var _panel: PanelContainer
-var _tab_buttons := {}
-var _note: Label
-var _scroll: ScrollContainer
-var _list: VBoxContainer
+## Its tabs by page key (LibraryTab).
+var tab_buttons := {}
+var _game: Game
+var _pause := GamePause.new()
 
-
-func _init() -> void:
-	name = "Library"
-	process_mode = Node.PROCESS_MODE_ALWAYS  # (open while the game is paused)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dim)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Layout.bleed(dim)  # (in a game it sits in the HUD's safe area: dim the whole screen)
-	_panel = PanelContainer.new()
-	_panel.theme_type_variation = &"DialogPanel"
-	add_child(_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	_panel.add_child(v)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
-	v.add_child(head)
-	head.add_child(_icon("icon_book", 40))
-	var title := _label("Library", 30, UiTheme.GOLD)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.clip_text = true
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	head.add_child(title)
-	var close_button := _button("Close", Vector2(110, 48))
-	UiTheme.style_good(close_button)
-	close_button.pressed.connect(close)
-	head.add_child(close_button)
-	var tabs := HFlowContainer.new()
-	tabs.add_theme_constant_override("h_separation", 6)
-	tabs.add_theme_constant_override("v_separation", 6)
-	v.add_child(tabs)
-	for key in TABS:
-		var b := _button(TAB_NAMES[key], Vector2(0, 44))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void: show_tab(key))
-		tabs.add_child(b)
-		_tab_buttons[key] = b
-	_note = _label("", 15, UiTheme.MUTED)
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_note)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(_scroll)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 8)
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(_list)
-	visible = false
+## Greys the game behind it while it pauses it (a game only; always hidden on the title).
+@onready var gray: ColorRect = %Gray
+@onready var dim: ColorRect = %Dim
+@onready var panel: PanelContainer = %Panel
+@onready var close_button: Button = %CloseButton
+@onready var note: Label = %Note
+@onready var scroll: ScrollContainer = %Scroll
+## The entries of the tab shown (LibraryEntry, LibraryHeading).
+@onready var list: VBoxContainer = %List
 
 
 func _ready() -> void:
+	visible = false  # (shown in the editor; closed until opened)
+	Layout.bleed(dim)  # (in a game it sits in the HUD's safe area: dim the whole screen)
+	Layout.bleed(gray)
+	close_button.pressed.connect(close)
+	for key in TABS:
+		var b: LibraryTab = TabScene.instantiate()
+		%Tabs.add_child(b)
+		b.set_data(key)
+		b.pressed.connect(show_tab.bind(key))
+		tab_buttons[key] = b
 	get_viewport().size_changed.connect(_fit)
 	# Wrapped text is tall before it knows its width (the first open): fit
 	# again once it has, so the panel doesn't stay too tall.
-	_panel.minimum_size_changed.connect(func() -> void: _fit.call_deferred())
+	panel.minimum_size_changed.connect(func() -> void: _fit.call_deferred())
 	_fit()
 
 
@@ -153,42 +121,44 @@ func close() -> void:
 ## In `game` (the HUD's library): it pauses the game while open, as it should.
 func bind(game: Game) -> void:
 	_game = game
-	gray = GrayscaleScene.instantiate()
-	gray.visible = false
-	add_child(gray)
-	move_child(gray, 0)
-	Layout.bleed(gray)
 
 
 func show_tab(key: String) -> void:
 	tab = key
 	_last_tab = key
-	for k: String in _tab_buttons:
-		UiTheme.style_selected(_tab_buttons[k], k == key)
-	_note.text = tab_note(key)
-	_note.visible = _note.text != ""
-	for c in _list.get_children():
-		_list.remove_child(c)
+	for k: String in tab_buttons:
+		(tab_buttons[k] as LibraryTab).set_selected(k == key)
+	note.text = tab_note(key)
+	note.visible = note.text != ""
+	for c in list.get_children():
+		list.remove_child(c)
 		c.queue_free()
 	for e in entries(key):
-		_list.add_child(_entry(e))
-	_scroll.scroll_vertical = 0
+		if e.has("heading"):
+			var head: LibraryHeading = HeadingScene.instantiate()
+			list.add_child(head)
+			head.set_data(e)
+		else:
+			var row: LibraryEntry = EntryScene.instantiate()
+			list.add_child(row)
+			row.set_data(e, banner_tint)
+	scroll.scroll_vertical = 0
 
 
-## The names on the tab shown (for the tests).
+## The names on the tab shown (a section's title counts as "").
 func shown_names() -> Array[String]:
 	var out: Array[String] = []
-	for c in _list.get_children():
-		out.append(str(c.get_meta("entry_name", "")))
+	for c in list.get_children():
+		out.append((c as LibraryEntry).entry_name if c is LibraryEntry else "")
 	return out
 
 
-## Up to 900 x 780, a 12 px margin on small screens; centred.
+## Up to max_size, `margin` from the edges on small screens; centred.
 func _fit() -> void:
 	var vp := size if size.x > 0.0 else get_viewport_rect().size  # (in a game: the safe area)
-	var s := Vector2(minf(vp.x - 24.0, 900.0), minf(vp.y - 24.0, 780.0))
-	_panel.size = s
-	_panel.position = ((vp - s) / 2.0).floor()
+	var s := Vector2(minf(vp.x - 2.0 * margin, max_size.x), minf(vp.y - 2.0 * margin, max_size.y))
+	panel.size = s
+	panel.position = ((vp - s) / 2.0).floor()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -199,76 +169,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		close()
 	get_viewport().set_input_as_handled()  # (modal: no Space, Tab, Enter behind it)
-
-
-# --- one entry -------------------------------------------------------------------
-
-## (Nothing in an entry takes the mouse: a drag anywhere scrolls the list.)
-## An entry with "heading" is a section's title instead (its "name" is "").
-func _entry(e: Dictionary) -> Control:
-	if e.has("heading"):
-		var head := _label(str(e["heading"]), 20, UiTheme.GOLD)
-		head.set_meta("entry_name", "")
-		return head
-	var box := PanelContainer.new()
-	box.theme_type_variation = &"CardPanel"
-	box.set_meta("entry_name", e["name"])
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var h := HBoxContainer.new()
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_theme_constant_override("separation", 12)
-	box.add_child(h)
-	var art := str(e.get("art", ""))
-	var pic := _icon(art, 72)
-	Art.tint_rect(pic, art, banner_tint)
-	pic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	h.add_child(pic)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(v)
-	v.add_child(_label(e["name"], 22, UiTheme.GOLD))
-	if str(e.get("text", "")) != "":
-		var t := _label(e["text"], 17)
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(t)
-	var facts: PackedStringArray = e.get("facts", PackedStringArray())
-	if not facts.is_empty():
-		var f := _label("• " + "\n• ".join(facts), 15, Color("cdbf9f"))
-		f.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(f)
-	return box
-
-
-func _icon(art: String, px: float) -> TextureRect:
-	var r := TextureRect.new()
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if HeroLook.is_body(art):
-		HeroLook.dress_rect(r, art)  # (put together from her pieces)
-	elif art != "" and ResourceLoader.exists("res://art/%s.svg" % art):
-		r.texture = Art.tex(art)
-	r.custom_minimum_size = Vector2(px, px)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return r
-
-
-func _label(text: String, px: int, color: Color = UiTheme.TEXT) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", px)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-func _button(text: String, min_size: Vector2) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = min_size
-	b.focus_mode = Control.FOCUS_NONE
-	return b
 
 
 # --- the pages, from Config ------------------------------------------------------------

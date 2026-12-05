@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://sl06akkg2hep8"]
+
+[ext_resource type="Script" path="res://ui/library/library_heading.gd" id="1_script"]
+
+[node name="LibraryHeading" type="Label" unique_id=1588132291]
+theme_type_variation = &"LibrarySectionLabel"
+text = "Tier 1: town hall level 2"
+script = ExtResource("1_script")
