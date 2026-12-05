@@ -37,7 +37,7 @@ A dark-fantasy isometric village-defense game in Godot 4.7 (GL Compatibility ren
 
 - **Godot** 4.7.2 is in `bin/Godot_v4.7.2-stable_linux.x86_64` (the sandbox can't download it). **gdlint** (gdtoolkit) is in `venv/`; run `GDLINT=venv/bin/gdlint tests/lint.sh` with `HOME=$TMPDIR` (it writes a cache under `~/.cache`). If `venv/bin/gdlint` "cannot execute" (the venv's scripts name the project's old folder), point `GDLINT` at a two-line script running `venv/bin/python3 -m gdtoolkit.linter "$@"`.
 - The sandbox can't write `~/.local/share/godot`: run Godot through the `gd` wrapper described in the run-bots skill.
-- Headless runs can't render. An X display exists for screenshots (ui-screenshots skill; needs the sandbox off, which the user allowed for this).
+- Headless runs can't render. Rendered runs (screenshots, a bot drawn for real) use a private virtual display, `xvfb-run -a` (works in the sandbox, software OpenGL); see the ui-screenshots and run-bots skills. The real X display (sandbox off) is only for watching.
 - This sandbox runs GDScript roughly 10x slower than a normal PC: judge timings relatively.
 - After adding a `class_name`, import once (`gd --headless --path . --import`) or other scripts won't find it. After changing the map generator or the title scenes' map type / seed, rebake the title maps (rebake-title-maps skill).
 
