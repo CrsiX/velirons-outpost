@@ -32,7 +32,8 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Starvation / hunger**: villagers die one by one while food is out; military units slow down and take more damage.
 
 ## Combat
-- **Damage category**: melee, projectile, magical, fire, holy, poison or pure; enemies resist or are weak to categories. `enemies-design.md`
+- **Damage category**: melee, projectile, magical, fire, holy, poison or pure (`Damage.Category`); enemies resist or are weak to categories. `enemies-design.md`
+- **Resistances**: what something takes of each damage category, a factor per category (×1 unless set). `enemies-design.md` §3
 - **Poison**: a damage category dealt as a decaying dose over time; buildings, the undead and aberrations are immune. `enemies-design.md` §4
 - **Enemy family**: The Horde, Beasts, Undead, Aquatic, Humans, Aberrations; a description of what may come, never a number. `enemies-design.md` §5
 - **Defence class**: stone defence, wood defence or civilian; how a building takes each damage category. `siege-design.md` §2b

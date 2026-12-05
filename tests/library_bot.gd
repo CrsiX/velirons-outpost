@@ -34,6 +34,31 @@ func _entry(tab: String, name: String) -> Dictionary:
 	return {}
 
 
+## What doesn't match between Damage.Category and Resistances: every category
+## needs a field named by its id, read by factor() for that category alone, and
+## no field may be left over.
+func _resistances_match() -> Array[String]:
+	var out: Array[String] = []
+	var fields: Array[String] = []
+	for p in Resistances.new().get_property_list():
+		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			fields.append(p["name"])
+	for c: Damage.Category in Damage.Category.values():
+		var id := String(Damage.id(c))
+		if not id in fields:
+			out.append("no field %s" % id)
+			continue
+		fields.erase(id)
+		var r := Resistances.new()
+		r.set(id, 0.5)
+		for o: Damage.Category in Damage.Category.values():
+			if not is_equal_approx(r.factor(o), 0.5 if o == c else 1.0):
+				out.append("factor(%s) with %s set" % [Damage.id(o), id])
+	for f in fields:
+		out.append("field %s has no category" % f)
+	return out
+
+
 func _facts(tab: String, name: String) -> String:
 	var e := _entry(tab, name)
 	return "\n".join(e.get("facts", PackedStringArray()))
@@ -79,7 +104,8 @@ func _pages() -> void:
 	var lair := _facts("places", "Monster lair")
 	check(("wave %d" % Config.LAIR_FROM_WAVE) in lair and "Crypt" in lair, "lairs: their wave and kinds\n%s" % lair)
 	# The Damage page: an entry per category, who deals it and who resists it, all from Config.
-	check(Config.DAMAGE_CATEGORIES.all(func(c: String) -> bool: return Config.DAMAGE_INFO.has(c)) and _names("damage").size() == Config.DAMAGE_CATEGORIES.size() + Config.DEFENSE_CLASSES.size(), "damage: an entry for every category (Config.DAMAGE_INFO) and every defence class")
+	check(Damage.Category.values().all(func(c: Damage.Category) -> bool: return DamageCategoryData.of(c) != null) and DamageCategoryData.ids().size() == Damage.Category.size() and _names("damage").size() == Damage.Category.size() + DefenseClassData.ids().size(), "damage: an entry for every category (data/damage_categories/, none more) and every defence class")
+	check(_resistances_match().is_empty(), "Resistances: one field per damage category, each read by factor() (%s)" % [", ".join(_resistances_match())])
 	var poison := _facts("damage", "Poison")
 	check("spider mother" in poison and "snake" in poison and "Skeleton x0" in poison and "Slime x0" in poison and "take x0 of it" in poison, "poison: the spider mother and the snake; the undead, slimes and the raised immune\n%s" % poison)
 	var wood := _facts("damage", "Wood defence")
@@ -96,7 +122,7 @@ func _pages() -> void:
 			fams.append(fam)
 	check(fams == Config.ENEMY_FAMILY_ORDER, "enemies are listed family by family %s" % str(fams))
 	check(Config.ENEMIES.values().all(func(e: Dictionary) -> bool: return Config.ENEMY_FAMILIES.has(e.get("family", ""))), "every enemy kind has a family")
-	check(Config.BUILDINGS.values().all(func(b: Dictionary) -> bool: return Config.DEFENSE_CLASSES.has(b.get("defense", ""))), "every building kind has a defence class")
+	check(Config.BUILDINGS.values().all(func(b: Dictionary) -> bool: return DefenseClassData.exists(b.get("defense", ""))) and Config.PIECE_MATERIALS.values().all(func(m: Dictionary) -> bool: return DefenseClassData.exists(m.get("defense", ""))), "every building kind and wall material has a defence class")
 	var fire := _facts("damage", "Fire")
 	check("fire mage" in fire and "fire elementals" in fire and "Wrathwood x2" in fire and "Crab x0.5" in fire and "Vampire x0.67" in fire, "fire: the fire mage and fire elementals; the wrathwood x2, water monsters and the vampire less\n%s" % fire)
 	var proj := _facts("damage", "Projectile")

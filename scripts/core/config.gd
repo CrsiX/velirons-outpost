@@ -540,7 +540,7 @@ const BUILDING_SIGHT := 3.0  # every other finished building
 const TOWER_SIGHT_BONUS := 0.7  # manned towers see this far beyond their range
 
 ## Buildings the player can order. "size" is the square footprint in tiles;
-## "defense" its defence class (DEFENSE_CLASSES).
+## "defense" its defence class (data/defense_classes/).
 const BUILDINGS := {
 	"tower": {
 		"name": "Watchtower", "cost": {"materials": 30}, "build_time": 8.0, "size": 1, "art": "watchtower", "defense": "stone_defense",
@@ -1525,27 +1525,6 @@ const ATTACKS := {
 	"smite": {"projectile": "", "burst": "holy_flash", "sound": "hit", "category": "holy"},
 }
 
-## What kind of damage a hit does (ATTACKS "category"; enemies: "attack_category",
-## melee if not given). An enemy's "resist" table scales what it takes by
-## category (a vampire takes 0.67 x magical damage). The hero's sword, earth
-## elementals and soldiers' strikes are melee; fireballs (and their splash)
-## and fire elementals are fire, a category of its own (a wrathwood takes
-## x2, water monsters x0.5). Every hit has exactly one category.
-## "pure" (a raised enemy's drain, a flame burning itself up) is never scaled.
-## "poison" comes as a dose over time (POISON, Poison): every tick is a poison hit.
-const DAMAGE_CATEGORIES: Array[String] = ["melee", "projectile", "magical", "fire", "holy", "poison", "pure"]
-## The library's Damage page (Library._damage), one entry per category: its
-## name, picture and a short text. Who deals it and who resists it are read
-## from ATTACKS, SUMMONS, HERO and ENEMIES, so only a new category needs a line here.
-const DAMAGE_INFO := {
-	"melee": {"name": "Melee", "art": "unit_shield_bearer", "text": "Close combat: blades, hammers, fists, claws and teeth."},
-	"projectile": {"name": "Projectile", "art": "unit_archer", "text": "Arrows and bolts."},
-	"magical": {"name": "Magical", "art": "unit_apprentice", "text": "Spells: arcane orbs, frost and warp, a witch's bolt, a leviathan's water."},
-	"fire": {"name": "Fire", "art": "unit_fire_mage", "text": "Fireballs and living flame. Wood burns well; what lives in the water hardly at all."},
-	"holy": {"name": "Holy", "art": "unit_acolyte", "text": "The light of the acolyte line. It sears the undead."},
-	"poison": {"name": "Poison", "art": "unit_spider_mother", "text": "A dose that hurts again and again, a little less each time, until it wears off. No building takes it; the undead and the unnatural have no blood to poison."},
-	"pure": {"name": "Pure", "art": "unit_necromancer", "text": "Nothing makes it stronger or weaker: a raised enemy draining away, a fire elemental burning itself up."},
-}
 ## A poison dose (docs/enemies-design.md §4; Poison): the first tick is the
 ## blow's damage, at once; every `interval` s the next, `decay` x the one
 ## before, until a tick would be below `cutoff` HP. The poisoner's own
@@ -1553,28 +1532,9 @@ const DAMAGE_INFO := {
 ## only if it deals more in total than what that one has left.
 const POISON := {"decay": 0.7, "interval": 1.0, "cutoff": 0.5}
 
-## How buildings take each damage category (docs/siege-design.md §2b): one
-## class per building ("defense" in BUILDINGS; walls, gates and wall towers by
-## their material, PIECE_MATERIALS "defense"). "factors": damage taken by
-## category (missing: x1). It multiplies an enemy's "siege" factor.
-const DEFENSE_CLASSES := {
-	"stone_defense": {"name": "Stone defence", "art": "wall_2", "text": "Stone walls, gates and towers, light stones. Arrows hardly scratch them.",
-		"factors": {"poison": 0.0, "projectile": 0.5}},
-	"wood_defense": {"name": "Wood defence", "art": "barracks", "text": "Palisades, barracks and training grounds. Arrows hardly scratch them, but wood burns.",
-		"factors": {"poison": 0.0, "projectile": 0.5, "fire": 1.5}},
-	"civilian": {"name": "Civilian", "art": "hut", "text": "Every other building. Only poison does nothing to it.",
-		"factors": {"poison": 0.0}},
-}
-const DEFENSE_ORDER: Array[String] = ["stone_defense", "wood_defense", "civilian"]
-
-
-## The factor on damage of `category` to a building of defence class `defense`.
-static func defense_factor(defense: String, category: String) -> float:
-	return float(DEFENSE_CLASSES[defense]["factors"].get(category, 1.0))
-
 ## Summoned elementals: "hp" and "damage" multiply the summoner's summon_hp
 ## and summon_damage; "speed" is in tiles per second; "category": what their
-## blows do (DAMAGE_CATEGORIES).
+## blows do (Damage.Category, by its id).
 ## "regen" (optional): share of its max HP it heals per second while idle
 ## (no target, and SUMMON.regen_delay seconds since its last blow or hurt).
 ## "self_damage": share of the damage it deals that it loses itself, as HP.
@@ -1660,7 +1620,7 @@ const HERO := {
 	# game speed) before training on, so her mode can be changed to keep her XP.
 	"train_pause": 4.0,
 	"damage": 8.0, "attack_cooldown": 0.9, "attack_range": 0.8,
-	"category": "melee",  # his sword's damage (DAMAGE_CATEGORIES)
+	"category": "melee",  # his sword's damage (Damage.Category, by its id)
 	"sight": 4.0,  # surveillance while outside
 	"alert_radius": 6.0,  # Defend: enemies this close to the village's walls (the whole wall ring, measured from its rect) draw her out
 	"leash": 14.0,  # Defend: she won't chase farther than this from the centre
@@ -2021,7 +1981,7 @@ const CAMERA_KEY_ZOOM := 1.12
 ## pack / pack_gap (comes in packs, see "wolf"), mount and the other mounted keys (see "goblin_raider"),
 ## gone (the log's words when it doesn't: "melted away"),
 ## split_into / split_count, colors, level, hp_bar_y (see "slime3"),
-## resist (damage taken by category, see DAMAGE_CATEGORIES; holy: docs/acolyte-design.md §3),
+## resist (damage taken by category, see Damage.Category, by id; holy: docs/acolyte-design.md §3),
 ## unholy (true: the Inquisitor hunts it; everything a necromancer raises counts too),
 ## library (false: no library entry of its own), library_name (its name there),
 ## habitat, submerges and the other water keys (see "crab" and AQUA),

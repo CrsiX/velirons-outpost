@@ -74,13 +74,16 @@ the reasoning and points at the symbols.
 
 ## 3. Damage categories and resistances
 
-- Every hit has exactly one category (`DAMAGE_CATEGORIES`): `melee`, `projectile`, `magical`,
+- Every hit has exactly one category (`Damage.Category`, an enum: code passes the value, never a
+  string): `melee`, `projectile`, `magical`,
   `fire`, `holy`, `poison` (§4), `pure` (a raised enemy's drain; never scaled). Enemy blows
   are `melee` except a kind's `attack_category` (the witch: `magical`); every blow on one of
   ours goes through `Enemy.blow`, which makes a poisoner's blow a dose.
 - `resist` maps a category to a factor on the damage taken (`Enemy.damage_factor`); missing is ×1.
-  The library's *Damage* tab shows all of it, read from Config (`Library._damage`,
-  `Config.DAMAGE_INFO`).
+  The typed form is a `Resistances` resource: one field per category, each ×1 unless set, so a
+  file names only the categories that differ and a new category touches no data file.
+  The library's *Damage* tab shows all of it (`Library._damage`), each category's own text from
+  `data/damage_categories/<id>.tres`.
 - **Fire** is its own category, not magical, so that fireballs and fire elementals can have
   their own weak and strong targets: the wrathwood (wood) burns, water monsters shrug it off,
   and the vampire keeps the resistance it had when fireballs were still magical.

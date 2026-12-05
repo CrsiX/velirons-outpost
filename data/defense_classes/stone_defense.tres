@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DefenseClassData" format=3 uid="uid://b6wqykpf2dy6k"]
+
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="1_rufpj"]
+[ext_resource type="Script" uid="uid://bmuwssv24f32s" path="res://scripts/buildings/defense_class_data.gd" id="2_e5tio"]
+
+[sub_resource type="Resource" id="Resource_4u2f2"]
+script = ExtResource("1_rufpj")
+projectile = 0.5
+poison = 0.0
+
+[resource]
+script = ExtResource("2_e5tio")
+display_name = "Stone defence"
+description = "Stone walls, gates and towers, light stones. Arrows hardly scratch them."
+art = "wall_2"
+resist = SubResource("Resource_4u2f2")

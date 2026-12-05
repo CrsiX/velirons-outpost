@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DamageCategoryData" format=3 uid="uid://bp1d2r77hn31"]
+
+[ext_resource type="Script" uid="uid://cj7b5es4bkqjt" path="res://scripts/core/damage_category_data.gd" id="1_lw8lm"]
+
+[resource]
+script = ExtResource("1_lw8lm")
+display_name = "Holy"
+description = "The light of the acolyte line. It sears the undead."
+art = "unit_acolyte"

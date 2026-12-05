@@ -11,7 +11,9 @@ A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
 (multiplies a number, or every number of a flat array). PATH is either
 - a table's data file and one of its properties, <table>/<id>.<property>:
   relics/hawkeye.tower_range is the property tower_range of
-  data/relics/hawkeye.tres (the names are the data class's fields); or
+  data/relics/hawkeye.tres (the names are the data class's fields), and one
+  more for a resource built into the file: defense_classes/wood_defense.resist.fire
+  (a Resistances field); or
 - a constant of config.gd, then keys of its dictionaries and indexes of its
   arrays, with dots: ENEMIES.goblin.hp, TOWER_LEVELS.1.cost.materials; or
 - the same in another script that holds constants (CONST_FILES), named by its
@@ -31,7 +33,7 @@ from pathlib import Path
 CONFIG = "scripts/core/config.gd"
 # The config.gd tables that are now data files, one per kind, in data/<folder>/
 # (docs/data-refactor-plan.md): a path to the old constant is refused.
-MIGRATED = {"RELICS": "relics"}
+MIGRATED = {"RELICS": "relics", "DAMAGE_INFO": "damage_categories", "DEFENSE_CLASSES": "defense_classes"}
 # Scripts other than config.gd whose constants a --set may change, by class name.
 CONST_FILES = {"BalanceConfig": "tools/balance/balance_config.gd"}
 # Former config.gd constants that are now in one of CONST_FILES: old name -> new path.
@@ -165,12 +167,15 @@ def scale(literal, factor):
     return re.sub(r"-?\d+\.?\d*", mul, literal)
 
 
-def class_script(src, tres):
-    """The path of the data class script a .tres uses."""
-    m = re.search(r'^\[ext_resource type="Script"[^\n]*path="res://([^"]+)"', tres, re.M)
-    if not m:
-        raise KeyError("no data class script in the file")
-    return src / m.group(1)
+def class_script(src, text, start, end):
+    """The path of the data class script of the section text[start:end] (its
+    `script = ExtResource(...)` line)."""
+    script = re.compile(r'^script = ExtResource\("([^"]+)"\)', re.M).search(text, start, end)
+    ext = script and re.search(r'^\[ext_resource type="Script"[^\n]*path="res://([^"]+)" id="%s"\]'
+                               % re.escape(script.group(1)), text, re.M)
+    if not ext:
+        raise KeyError("no data class script")
+    return src / ext.group(1)
 
 
 def class_default(src, script, prop):
@@ -194,36 +199,60 @@ def class_default(src, script, prop):
     raise KeyError("no property %s" % prop)
 
 
+def section(text, header):
+    """The start and end of the section after the line starting with `header`
+    ("[resource]", '[sub_resource type="Resource" id="X"]'): from its first
+    property to the next section or the end."""
+    h = re.compile(r"^%s" % re.escape(header), re.M).search(text)
+    if not h:
+        raise KeyError("no %s section" % header)
+    s = text.index("\n", h.end()) + 1
+    n = re.compile(r"^\[", re.M).search(text, s)
+    return s, n.start() if n else len(text)
+
+
 def patch_data(src, files, path, mult, val):
-    """A --set on a data file: data/<table>/<id>.tres, its property. `files`
-    holds the texts changed so far (by project path)."""
-    m = re.match(r"^([a-z0-9_]+)/([a-z0-9_]+)\.([a-z_][a-z0-9_]*)$", path)
+    """A --set on a data file: data/<table>/<id>.tres, its property, or a
+    property of a resource built into it (relics/hawkeye.tower_range,
+    defense_classes/wood_defense.resist.fire). `files` holds the texts changed
+    so far (by project path)."""
+    m = re.match(r"^([a-z0-9_]+)/([a-z0-9_]+)\.([a-z_][a-z0-9_]*)(?:\.([a-z_][a-z0-9_]*))?$", path)
     if not m:
-        raise ValueError("bad data path %r (<table>/<id>.<property>, e.g. relics/hawkeye.tower_range)" % path)
-    table, kind, prop = m.groups()
+        raise ValueError("bad data path %r (<table>/<id>.<property>[.<property>], e.g. relics/hawkeye.tower_range)" % path)
+    table, kind, prop, inner = m.groups()
     rel = "data/%s/%s.tres" % (table, kind)
     if rel not in files:
         if not (src / rel).is_file():
             raise KeyError("%s: no %s" % (path, rel))
         files[rel] = (src / rel).read_text()
     text = files[rel]
+    s, e = section(text, "[resource]")
+    if inner:
+        sub = re.compile(r'^%s = SubResource\("([^"]+)"\)' % re.escape(prop), re.M).search(text, s, e)
+        if not sub:
+            raise KeyError("%s: %s is not a resource built into %s" % (path, prop, rel))
+        s, e = section(text, '[sub_resource type="Resource" id="%s"]' % sub.group(1))
+        prop = inner
     try:
-        default = class_default(src, class_script(src, text), prop)
+        script_path = class_script(src, text, s, e)
     except KeyError as ex:
         raise KeyError("%s: %s" % (path, ex.args[0])) from None
-    res = text.index("\n[resource]\n")
-    line = re.compile(r"^%s = " % re.escape(prop), re.M).search(text, res)
+    try:
+        default = class_default(src, script_path, prop)
+    except KeyError as ex:
+        raise KeyError("%s: %s" % (path, ex.args[0])) from None
+    line = re.compile(r"^%s = " % re.escape(prop), re.M).search(text, s, e)
     if line:
-        s = line.end()
-        e = value_end(text, s, True)
-        old = text[s:e]
+        ls = line.end()
+        le = value_end(text, ls, True)
+        old = text[ls:le]
     else:
         old = default
     new = scale(old, float(val)) if mult else val
     if line:
-        text = text[:s] + new + text[e:]
+        text = text[:ls] + new + text[le:]
     else:
-        text = text.rstrip("\n") + "\n%s = %s\n" % (prop, new)
+        text = text[:e].rstrip("\n") + "\n%s = %s\n" % (prop, new) + ("\n" if e < len(text) else "") + text[e:]
     files[rel] = text
     return "%s: %s -> %s" % (path, old, new)
 

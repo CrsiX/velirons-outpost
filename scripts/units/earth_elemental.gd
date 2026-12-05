@@ -117,7 +117,7 @@ func _regen(delta: float) -> void:
 ## flames: a fire elemental isn't held off by a siren's water), no flyer for
 ## an earth elemental.
 func _can_hit(e: Enemy) -> bool:
-	if e.faded or not e.hurt_by(str(Config.SUMMONS[summon]["category"])):
+	if e.faded or not e.hurt_by(category()):
 		return false  # (a faded ghost; a ghost takes no melee damage)
 	if e.flies() and not flies():
 		return false  # (an earth elemental can't reach a flyer; a fire elemental flies too)
@@ -188,6 +188,11 @@ func _wander(delta: float) -> void:
 
 
 ## Fire elementals fly (they hover): they fight flyers like anyone.
+## What its blows do (Config.SUMMONS "category").
+func category() -> Damage.Category:
+	return Damage.legacy(Config.SUMMONS[summon]["category"])
+
+
 func flies() -> bool:
 	return Config.SUMMONS[summon]["hover"]
 
@@ -202,12 +207,12 @@ func counter_strike(e: Enemy) -> void:
 
 
 func _strike(foe: Enemy) -> void:
-	foe.take_damage(damage * (1.0 + Combat.holy_bonus(game, grid_pos)), self, str(Config.SUMMONS[summon]["category"]))  # (a High Priest blesses it)
+	foe.take_damage(damage * (1.0 + Combat.holy_bonus(game, grid_pos)), self, category())  # (a High Priest blesses it)
 	if root_time > 0.0 and not foe.dead and foe.root(root_time):
 		village.events.debug("%s roots %s for %.1f s" % [label(), foe.label(), root_time])
 	var burn: float = Config.SUMMONS[summon]["self_damage"]
 	if burn > 0.0:
-		take_damage(damage * burn, self, "pure")  # fire burns itself up
+		take_damage(damage * burn, self, Damage.Category.PURE)  # fire burns itself up
 		if dead:
 			return
 	var tw := create_tween()
@@ -217,7 +222,7 @@ func _strike(foe: Enemy) -> void:
 	village.sound("hit", 0.25)
 
 
-func take_damage(amount: float, source = null, _category: String = "pure") -> void:
+func take_damage(amount: float, source = null, _category := Damage.Category.PURE) -> void:
 	if dead:
 		return
 	hp -= amount
@@ -244,7 +249,7 @@ func _explode() -> void:
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
 		if not e.dead and e.targetable() and e.grid_pos.distance_to(grid_pos) <= r:
-			e.take_damage(dmg, self, str(sm["category"]))
+			e.take_damage(dmg, self, category())
 			hit += 1
 	Combat.burst(game, "explosion", Iso.to_world(grid_pos) + Vector2(0, -16), r)
 	village.sound("hit", 0.25)

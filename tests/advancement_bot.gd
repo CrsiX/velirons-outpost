@@ -468,7 +468,7 @@ func _test_murder_holes() -> void:
 	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower")[0]
 	var g := game.waves.spawn_at("goblin", game.map.edge_spawns[0], v, 1)
 	var share := float(Config.ADVANCEMENTS["murder_holes"]["spikes"]["share"])
-	var hits := func(b: Building, category: String, n: int) -> int:
+	var hits := func(b: Building, category: Damage.Category, n: int) -> int:
 		var k := 0
 		for i in n:
 			g.hp = g.max_hp
@@ -477,19 +477,19 @@ func _test_murder_holes() -> void:
 			if g.hp < g.max_hp:
 				k += 1
 		return k
-	check(hits.call(wall, "melee", 200) == 0, "without Murder holes a wall never strikes back")
+	check(hits.call(wall, Damage.Category.MELEE, 200) == 0, "without Murder holes a wall never strikes back")
 	grant("murder_holes")
-	var n: int = hits.call(wall, "melee", 2000)
+	var n: int = hits.call(wall, Damage.Category.MELEE, 2000)
 	check(n > 50 and n < 160, "Murder holes: about 5 %% of melee blows on a wall strike back (%d of 2000)" % n)
 	g.hp = g.max_hp
 	while is_equal_approx(g.hp, g.max_hp):
-		wall.take_damage(0.01, g, "melee")
+		wall.take_damage(0.01, g, Damage.Category.MELEE)
 	check(is_equal_approx(g.max_hp - g.hp, g.max_hp * share), "it costs the attacker %.0f %% of its max HP" % (share * 100.0))
-	check(hits.call(wall, "projectile", 400) == 0 and hits.call(wt, "melee", 400) == 0, "never for arrows, never on a wall tower")
+	check(hits.call(wall, Damage.Category.PROJECTILE, 400) == 0 and hits.call(wt, Damage.Category.MELEE, 400) == 0, "never for arrows, never on a wall tower")
 	var kills0 := game.stats.value(v.id, "kill_by.fortifications")
 	while not g.dead:
 		g.hp = minf(g.hp, 0.01)
-		wall.take_damage(0.01, g, "melee")
+		wall.take_damage(0.01, g, Damage.Category.MELEE)
 	var rat := game.waves.spawn_at("rat", game.map.edge_spawns[0], v, 1)
 	var rider := game.waves.spawn_at("legion_cavalry", game.map.edge_spawns[0], v, 1)
 	var fx: Dictionary = Config.SPIKES_FX

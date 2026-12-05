@@ -285,25 +285,30 @@ func can_be_hurt() -> bool:
 	return complete and not devastated and village != null and not game.backdrop and not game.is_client
 
 
-## Its defence class (Config.DEFENSE_CLASSES): walls, gates and wall towers
-## by their material, everything else by its kind.
+## Its defence class's id (data/defense_classes/): walls, gates and wall
+## towers by their material, everything else by its kind.
 func defense() -> String:
 	if Config.PIECE_MATERIAL_SCALED.has(kind):
 		return str(Config.PIECE_MATERIALS[made_of]["defense"])
 	return str(Config.BUILDINGS.get(kind, {}).get("defense", "civilian"))
 
 
+## Its defence class (defense()).
+func defense_class() -> DefenseClassData:
+	return DefenseClassData.find(defense())
+
+
 ## Damage from an enemy (`source`), scaled by its defence class for the
 ## blow's `category` (docs/siege-design.md §2b). At 0 HP the building is
 ## devastated (Construction.on_devastated).
-func take_damage(amount: float, source: Node = null, category: String = "pure") -> void:
-	amount *= Config.defense_factor(defense(), category)
+func take_damage(amount: float, source: Node = null, category := Damage.Category.PURE) -> void:
+	amount *= defense_class().resist.factor(category)
 	if amount <= 0.0 or not can_be_hurt():
 		return
 	var before := hp
 	hp = maxf(hp - amount, 0.0)
 	game.siege.on_damaged(self, source, before - hp)
-	if category == "melee":
+	if category == Damage.Category.MELEE:
 		_spikes(source)
 	queue_redraw()
 	if sprite:
@@ -326,7 +331,7 @@ func _spikes(source: Node) -> void:
 	if foe.dead or s.is_empty() or randf() >= float(s["chance"]):
 		return
 	Combat.burst(game, "spikes", foe.position, spikes_radius(foe))
-	foe.take_damage(foe.max_hp * float(s["share"]), self, "pure")
+	foe.take_damage(foe.max_hp * float(s["share"]), self, Damage.Category.PURE)
 
 
 ## How wide Murder holes' stakes come up under `foe` (Config.SPIKES_FX): by its

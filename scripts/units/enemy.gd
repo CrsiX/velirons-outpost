@@ -51,8 +51,9 @@ var behavior: EnemyBehavior
 var uid := 0
 ## Whoever dealt the killing blow (for the log, and who gets the gold).
 var killer: Node = null
-## The killing blow's damage category (a ghoul slain by holy damage is laid to rest).
-var killed_by := ""
+## The killing blow's damage category (a ghoul slain by holy damage is laid to
+## rest); PURE until it is killed.
+var killed_by := Damage.Category.PURE
 ## A ghoul: how many times it has risen again (Waves.rise_ghoul).
 var rises := 0
 ## The village this enemy is sent against (its raid hits that village's huts).
@@ -363,15 +364,15 @@ func spec() -> Dictionary:
 	return Config.ENEMIES[kind]
 
 
-## What kind of damage its blows do (Config.DAMAGE_CATEGORIES).
-func attack_category() -> String:
-	return spec().get("attack_category", "melee")
+## What kind of damage its blows do (its kind's "attack_category", melee if not given).
+func attack_category() -> Damage.Category:
+	return Damage.legacy(spec().get("attack_category", "melee"))
 
 
 ## One blow of its at `foe` (one of ours, not a building) for `amount`: a hit
 ## of its attack_category, or for a poisoner a dose (Poison.give).
 func blow(foe: Node, amount: float) -> void:
-	if attack_category() == "poison":
+	if attack_category() == Damage.Category.POISON:
 		Poison.give(foe, amount, self)
 	else:
 		foe.take_damage(amount, self, attack_category())
@@ -444,23 +445,23 @@ func targetable() -> bool:
 	return not dead and dive == Dive.UP and not retreating and not spared and not faded
 
 
-## Does a hit of `category` (Config.DAMAGE_CATEGORIES) hurt it at all? A ghost
-## takes none of a melee or projectile hit: whoever deals only that can't go for it.
-func hurt_by(category: String) -> bool:
+## Does a hit of `category` hurt it at all? A ghost takes none of a melee or
+## projectile hit: whoever deals only that can't go for it.
+func hurt_by(category: Damage.Category) -> bool:
 	return damage_factor(category) > 0.0
 
 
 ## What it takes of a hit of `category`: its kind's "resist", and for the
 ## raised and undead the necromancer's raised_holy and raised_poison on top.
-func damage_factor(category: String) -> float:
-	var f := float(spec().get("resist", {}).get(category, 1.0))
+func damage_factor(category: Damage.Category) -> float:
+	var f := float(spec().get("resist", {}).get(Damage.id(category), 1.0))
 	if raised or undead:
 		var n: Dictionary = Config.ENEMIES["necromancer"]
-		if category == "holy":
+		if category == Damage.Category.HOLY:
 			f *= float(n["raised_holy"])
-		elif category == "poison":
+		elif category == Damage.Category.POISON:
 			f *= float(n["raised_poison"])
-	if category == "holy" and (raised or undead or spec().get("unholy", false)) and game != null:
+	if category == Damage.Category.HOLY and (raised or undead or spec().get("unholy", false)) and game != null:
 		f *= 1.0 + Relics.map_bonus(game, "sun_holy")  # (a Sun disc)
 	return f
 
@@ -1741,16 +1742,16 @@ func _update_visibility() -> void:
 
 
 ## `source` is whoever dealt the damage (a Tower, or a melee defender);
-## behaviors may react to it. `category` (Config.DAMAGE_CATEGORIES) is scaled
-## by the kind's "resist" table (a vampire takes less from magic).
-func take_damage(amount: float, source: Node = null, category: String = "pure") -> void:
+## behaviors may react to it. `category` is scaled by the kind's "resist"
+## table (a vampire takes less from magic).
+func take_damage(amount: float, source: Node = null, category := Damage.Category.PURE) -> void:
 	if dead or spared or faded:
 		return
 	if mount != "":
 		_hurt_mount(amount, source, category)
 		return
 	amount *= damage_factor(category)
-	if category != "pure":
+	if category != Damage.Category.PURE:
 		amount *= guard()  # (a commander's soldiers)
 	hp -= amount
 	hurt_at = game.clock
@@ -1779,9 +1780,9 @@ func take_damage(amount: float, source: Node = null, category: String = "pure") 
 
 ## A hit on its mount (the animal's "resist"; a commander's guard): none of
 ## it reaches the rider, also when it kills the mount (dismount).
-func _hurt_mount(amount: float, source: Node, category: String) -> void:
-	amount *= float(Config.ENEMIES[mount].get("resist", {}).get(category, 1.0))
-	if category != "pure":
+func _hurt_mount(amount: float, source: Node, category: Damage.Category) -> void:
+	amount *= float(Config.ENEMIES[mount].get("resist", {}).get(Damage.id(category), 1.0))
+	if category != Damage.Category.PURE:
 		amount *= guard()
 	mount_hp -= amount
 	hurt_at = game.clock

@@ -110,14 +110,14 @@ func _test_defaults() -> void:
 	var spec: Dictionary = Config.HERO
 	check(h.equipped.is_empty() and Config.ITEM_SLOTS.all(func(s: String) -> bool: return h.worn(s) == Config.ITEM_DEFAULTS[s]), "a new hero wears the four defaults")
 	check(is_equal_approx(h.speed, float(spec["speed"])) and is_equal_approx(h.attack_cooldown(), float(spec["attack_cooldown"])), "defaults: her speed and blow's cooldown as before")
-	check(is_equal_approx(h.blow_damage(), Config.hero_stat("damage", h.level)) and h.weapon_category() == str(spec["category"]) and h.has_melee_weapon() and not h.throws() and not h.reaches_flyers(), "defaults: her sword's damage and category, melee, no flyers")
+	check(is_equal_approx(h.blow_damage(), Config.hero_stat("damage", h.level)) and h.weapon_category() == Damage.legacy(spec["category"]) and h.has_melee_weapon() and not h.throws() and not h.reaches_flyers(), "defaults: her sword's damage and category, melee, no flyers")
 	var e := spawn("goblin", Vector2(h.home()) + Vector2(4, 0))
 	check(is_equal_approx(h.reach_to(e), float(spec["attack_range"])), "defaults: her reach")
 	check(is_equal_approx((h.jobs[Hero.Mode.BUILD] as BuildJob).efficiency, float(spec["build_efficiency"]))
 		and is_equal_approx((h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).reveal, float(spec["explore_reveal"]))
 		and (h.jobs[Hero.Mode.GATHER] as GatherJob).capacity == int(spec["gather_capacity"]), "defaults: her jobs as before")
 	h.hp = h.max_hp
-	h.take_damage(10.0, e, "melee")
+	h.take_damage(10.0, e, Damage.Category.MELEE)
 	check(is_equal_approx(h.max_hp - h.hp, 10.0), "defaults: a hit hurts her in full")
 	var xp := h.xp
 	h.on_action("kill")
@@ -188,11 +188,11 @@ func _test_weapons() -> void:
 	var base := Config.hero_stat("damage", h.level)
 	# Flame sword and blessed blade: their category.
 	wear(["flame_sword"])
-	check(h.weapon_category() == "fire" and h.has_melee_weapon(), "flame sword: fire, still a blade")
+	check(h.weapon_category() == Damage.Category.FIRE and h.has_melee_weapon(), "flame sword: fire, still a blade")
 	wear(["blessed_blade"])
-	check(h.weapon_category() == "holy", "blessed blade: holy")
+	check(h.weapon_category() == Damage.Category.HOLY, "blessed blade: holy")
 	var ghost := spawn("ghost", home + Vector2(9, 0))
-	check(not ghost.hurt_by(str(Config.HERO["category"])) and ghost.hurt_by(h.weapon_category()), "a ghost: her sword can't hurt it, the blessed blade can")
+	check(not ghost.hurt_by(Damage.legacy(Config.HERO["category"])) and ghost.hurt_by(h.weapon_category()), "a ghost: her sword can't hurt it, the blessed blade can")
 	kill(ghost)
 	# Poison-coated sword: a dose with the blow.
 	wear(["poison_sword"])
@@ -284,22 +284,22 @@ func _test_armour() -> void:
 	var e := spawn("goblin", Vector2(h.home()) + Vector2(3, 0))
 	wear(["full_plate"])
 	h.hp = h.max_hp
-	h.take_damage(10.0, e, "melee")
+	h.take_damage(10.0, e, Damage.Category.MELEE)
 	check(is_equal_approx(h.max_hp - h.hp, 10.0 * float(Config.ITEMS["full_plate"]["taken"])) and is_equal_approx(h.speed, float(Config.HERO["speed"]) * float(Config.ITEMS["full_plate"]["speed"])), "full plate: less damage, slower")
 	wear(["full_plate", "swift_boots"])
 	check(is_equal_approx(h.speed, float(Config.HERO["speed"]) * 0.8 * 1.25), "full plate and swift boots: speed factors multiply")
 	wear(["bearskin"])
 	h.hp = h.max_hp
-	h.take_damage(10.0, e, "melee")
+	h.take_damage(10.0, e, Damage.Category.MELEE)
 	check(is_equal_approx(h.max_hp - h.hp, 10.0 * float(Config.ITEMS["bearskin"]["taken"])), "bearskin: more damage taken")
-	h.take_damage(10.0, e, "pure")
+	h.take_damage(10.0, e, Damage.Category.PURE)
 	check(is_equal_approx(h.max_hp - h.hp, 10.0 * float(Config.ITEMS["bearskin"]["taken"]) + 10.0), "pure damage is never scaled")
 	for pair in [["buckler", "melee"], ["buckler", "projectile"], ["magical_shield", "magical"]]:
 		wear([pair[0]])
 		var blocked := 0
 		for i in 400:
 			h.hp = h.max_hp
-			h.take_damage(1.0, e, pair[1])
+			h.take_damage(1.0, e, Damage.legacy(pair[1]))
 			if h.hp >= h.max_hp:
 				blocked += 1
 		var want := float(Config.ITEMS[pair[0]]["block"][pair[1]])
@@ -308,17 +308,17 @@ func _test_armour() -> void:
 	var hits := 0
 	for i in 100:
 		h.hp = h.max_hp
-		h.take_damage(1.0, e, "magical")
+		h.take_damage(1.0, e, Damage.Category.MAGICAL)
 		if h.hp < h.max_hp:
 			hits += 1
 	check(hits == 100, "a buckler blocks no magic")
 	wear(["thorn_mail"])
 	h.hp = h.max_hp
 	var eh := e.hp
-	h.take_damage(10.0, e, "melee")
+	h.take_damage(10.0, e, Damage.Category.MELEE)
 	check(is_equal_approx(eh - e.hp, 10.0 * float(Config.ITEMS["thorn_mail"]["thorns"])), "thorn mail: a share of a melee hit back")
 	eh = e.hp
-	h.take_damage(10.0, e, "magical")
+	h.take_damage(10.0, e, Damage.Category.MAGICAL)
 	check(e.hp == eh, "thorn mail: nothing back from a spell")
 	kill(e)
 	wear([])
@@ -330,7 +330,7 @@ func _test_accessories() -> void:
 	var e := spawn("goblin", home + Vector2(3, 0))
 	wear(["rose_necklace"])
 	h.hp = h.max_hp
-	h.take_damage(10.0, e, "poison")
+	h.take_damage(10.0, e, Damage.Category.POISON)
 	check(is_equal_approx(h.max_hp - h.hp, 10.0 * float(Config.ITEMS["rose_necklace"]["resist"]["poison"])), "rose necklace: poison hurts less")
 	kill(e)
 	wear(["gatherers_satchel"])
@@ -413,7 +413,7 @@ func _test_movement() -> void:
 	check(rock != Vector2i(-1, -1) and not p.free_open(rock), "feather boots: never over mountains or other impassable ground")
 	var e := spawn("gargoyle", Vector2(h.home()) + Vector2(2, 0))
 	h.hp = h.max_hp
-	h.take_damage(5.0, e, "melee")
+	h.take_damage(5.0, e, Damage.Category.MELEE)
 	check(e.flies() and is_equal_approx(h.max_hp - h.hp, 5.0 * float(Config.ITEMS["feather_boots"]["flyer_taken"])), "feather boots: flyers hit her harder")
 	kill(e)
 	h.set_grid_pos(Vector2(forest))
@@ -624,12 +624,12 @@ func _test_relics() -> void:
 	# Map-wide: for every enemy, once however many.
 	var sk := spawn("skeleton", Vector2(v.center) + Vector2(9, 0))
 	var gob := spawn("goblin", Vector2(v.center) + Vector2(9, 1))
-	var holy0 := sk.damage_factor("holy")
-	var gob0 := gob.damage_factor("holy")
+	var holy0 := sk.damage_factor(Damage.Category.HOLY)
+	var gob0 := gob.damage_factor(Damage.Category.HOLY)
 	v.relics.assign(["sun_disc", "sun_disc"])
-	check(is_equal_approx(sk.damage_factor("holy"), holy0 * (1.0 + RelicData.find(&"sun_disc").sun_holy)) and is_equal_approx(gob.damage_factor("holy"), gob0), "a sun disc (two count once): the undead take more holy damage, others not")
+	check(is_equal_approx(sk.damage_factor(Damage.Category.HOLY), holy0 * (1.0 + RelicData.find(&"sun_disc").sun_holy)) and is_equal_approx(gob.damage_factor(Damage.Category.HOLY), gob0), "a sun disc (two count once): the undead take more holy damage, others not")
 	v.fallen = true
-	check(is_equal_approx(sk.damage_factor("holy"), holy0), "a fallen village's relics work no more")
+	check(is_equal_approx(sk.damage_factor(Damage.Category.HOLY), holy0), "a fallen village's relics work no more")
 	v.fallen = false
 	kill(sk)
 	kill(gob)

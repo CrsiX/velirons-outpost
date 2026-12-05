@@ -338,7 +338,7 @@ static func item_facts(id: String) -> PackedStringArray:
 			f.append("%s x%s" % [factors[k], _n(it[k])])
 	if it.has("attack"):
 		var a: Dictionary = Config.ATTACKS[it["attack"]]
-		f.append("%s damage" % Config.DAMAGE_INFO[a["category"]]["name"])
+		f.append("%s damage" % DamageCategoryData.of(Damage.legacy(a["category"])).display_name)
 		if str(a.get("projectile", "")) != "":
 			f.append("Thrown up to %s tiles, at flyers too" % _n(it["range"]))
 	if it.get("hits_flyers", false):
@@ -352,9 +352,9 @@ static func item_facts(id: String) -> PackedStringArray:
 	if it.has("circle"):
 		f.append("Every enemy within %s tiles takes %s %% of a blow" % [_n(it["circle"][0]), _n(float(it["circle"][1]) * 100.0)])
 	for cat: String in it.get("block", {}):
-		f.append("Blocks %s %% of %s hits" % [_n(float(it["block"][cat]) * 100.0), str(Config.DAMAGE_INFO[cat]["name"]).to_lower()])
+		f.append("Blocks %s %% of %s hits" % [_n(float(it["block"][cat]) * 100.0), DamageCategoryData.of(Damage.legacy(cat)).display_name.to_lower()])
 	for cat: String in it.get("resist", {}):
-		f.append("%s damage taken x%s" % [Config.DAMAGE_INFO[cat]["name"], _n(it["resist"][cat])])
+		f.append("%s damage taken x%s" % [DamageCategoryData.of(Damage.legacy(cat)).display_name, _n(it["resist"][cat])])
 	if it.has("thorns"):
 		f.append("Deals %s %% of a melee hit back" % _n(float(it["thorns"]) * 100.0))
 	if it.has("net"):
@@ -698,7 +698,7 @@ static func _buildings() -> Array[Dictionary]:
 		else:
 			f.append("Cost: %s · built in %s s · %dx%d" % [Config.cost_text(b["cost"]), _n(b["build_time"]), b["size"], b["size"]])
 		f.append(_hp_fact(kind))
-		f.append("Defence: %s" % str(Config.DEFENSE_CLASSES[b["defense"]]["name"]).to_lower())
+		f.append("Defence: %s" % DefenseClassData.find(b["defense"]).display_name.to_lower())
 		match kind:
 			"hut":
 				f.append("Looks like its village: a timber cabin (stone), a flat-roofed sandstone house (sandstone), a dark stone house (basalt), a fisher's hut on stilts (limestone), a turf-roofed blackhouse (granite), an igloo (ice) or a tent (wood)")
@@ -953,22 +953,22 @@ static func _places() -> Array[Dictionary]:
 	return out
 
 
-## One entry per damage category (Config.DAMAGE_INFO): who deals it (units,
+## One entry per damage category (DamageCategoryData): who deals it (units,
 ## elementals, the hero, enemies) and which enemies take more or less of it.
 static func _damage() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for cat in Config.DAMAGE_CATEGORIES:
-		var info: Dictionary = Config.DAMAGE_INFO.get(cat, {"name": cat.capitalize(), "art": "", "text": ""})
+	for c: Damage.Category in Damage.Category.values():
+		var info := DamageCategoryData.of(c)
 		var f := PackedStringArray()
 		var ours := PackedStringArray()
-		if str(Config.HERO["category"]) == cat:
+		if Damage.legacy(Config.HERO["category"]) == c:
 			ours.append("the hero's sword")
 		for kind in Config.MILITARY_TREE:
 			var m: Dictionary = Config.MILITARY[kind]
-			if m["role"] != "healer" and m.has("attack") and str(Config.ATTACKS[m["attack"]].get("category", "pure")) == cat:
+			if m["role"] != "healer" and m.has("attack") and Damage.legacy(Config.ATTACKS[m["attack"]].get("category", "pure")) == c:
 				ours.append(str(m["name"]).to_lower() + (" (counter-strike)" if m["role"] == "support" else ""))
 		for s: String in Config.SUMMONS:
-			if str(Config.SUMMONS[s]["category"]) == cat:
+			if Damage.legacy(Config.SUMMONS[s]["category"]) == c:
 				ours.append(_plural(str(Config.SUMMONS[s]["name"]).to_lower()))
 		if not ours.is_empty():
 			f.append("Ours: " + ", ".join(ours))
@@ -978,13 +978,13 @@ static func _damage() -> Array[Dictionary]:
 			var e: Dictionary = Config.ENEMIES[kind]
 			if not e.get("library", true):
 				continue
-			var c := str(e.get("attack_category", "melee"))
+			var theirs_c := Damage.legacy(e.get("attack_category", "melee"))
 			var hurts := float(e["damage"]) > 0.0 or e.has("attack_category")
-			if c == cat and hurts:
+			if theirs_c == c and hurts:
 				theirs.append(str(e.get("library_name", e["name"])).to_lower())
-			elif c == "magical" and cat == "melee":  # (the spells; an archer's arrows are under Projectile)
+			elif theirs_c == Damage.Category.MAGICAL and c == Damage.Category.MELEE:  # (the spells; an archer's arrows are under Projectile)
 				others.append(str(e.get("library_name", e["name"])).to_lower() + "'s")
-		if cat == "melee" and not theirs.is_empty():
+		if c == Damage.Category.MELEE and not theirs.is_empty():
 			f.append("Enemies: every blow%s" % (" (not the %s spells)" % " or ".join(others) if not others.is_empty() else ""))
 		elif not theirs.is_empty():
 			f.append("Enemies: the " + ", the ".join(theirs))
@@ -992,7 +992,7 @@ static func _damage() -> Array[Dictionary]:
 		var less := PackedStringArray()
 		for kind: String in Config.ENEMIES:
 			var e: Dictionary = Config.ENEMIES[kind]
-			var k := float(e.get("resist", {}).get(cat, 1.0))
+			var k := float(e.get("resist", {}).get(Damage.id(c), 1.0))
 			if not e.get("library", true) or is_equal_approx(k, 1.0):
 				continue
 			var line := "%s x%s" % [e.get("library_name", e["name"]), _n(k)]
@@ -1004,30 +1004,30 @@ static func _damage() -> Array[Dictionary]:
 			f.append("Hurts more: " + ", ".join(more))
 		if not less.is_empty():
 			f.append("Hurts less: " + ", ".join(less))
-		if cat == "holy":
+		if c == Damage.Category.HOLY:
 			f.append("Whatever a necromancer raised, and undead spiders, take x%s more on top" % _n(Config.ENEMIES["necromancer"]["raised_holy"]))
-		if cat == "poison":
+		if c == Damage.Category.POISON:
 			f.append("Whatever a necromancer raised, and undead spiders, take x%s of it" % _n(Config.ENEMIES["necromancer"]["raised_poison"]))
-		if cat == "pure":
+		if c == Damage.Category.PURE:
 			f.append("Nothing resists it")
-		elif more.is_empty() and less.is_empty() and cat != "holy":
+		elif more.is_empty() and less.is_empty() and c != Damage.Category.HOLY:
 			f.append("Every enemy takes it in full")
-		out.append({"name": info["name"], "art": info["art"], "text": info["text"], "facts": f})
+		out.append({"name": info.display_name, "art": info.art, "text": info.description, "facts": f})
 	out.append_array(_defenses())
 	return out
 
 
-## The defence classes (Config.DEFENSE_CLASSES): what each building takes of
+## The defence classes (DefenseClassData): what each building takes of
 ## each damage category, and which buildings are in it.
 static func _defenses() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for d in Config.DEFENSE_ORDER:
-		var c: Dictionary = Config.DEFENSE_CLASSES[d]
+	for d in DefenseClassData.ids():
+		var c := DefenseClassData.find(d)
 		var takes := PackedStringArray()
-		for cat in Config.DAMAGE_CATEGORIES:
-			var k := Config.defense_factor(d, cat)
+		for cat: Damage.Category in Damage.Category.values():
+			var k := c.resist.factor(cat)
 			if not is_equal_approx(k, 1.0):
-				takes.append("%s x%s" % [str(Config.DAMAGE_INFO[cat]["name"]).to_lower(), _n(k)])
+				takes.append("%s x%s" % [DamageCategoryData.of(cat).display_name.to_lower(), _n(k)])
 		var names := PackedStringArray()
 		for kind: String in Config.BUILDINGS:
 			if Config.BUILDINGS[kind]["defense"] == d:
@@ -1042,7 +1042,7 @@ static func _defenses() -> Array[Dictionary]:
 		if not names.is_empty():
 			f.append("Buildings: %s" % ", ".join(names))
 		f.append("Multiplies an enemy's own strength against buildings")
-		out.append({"name": c["name"], "art": c["art"], "text": c["text"], "facts": f})
+		out.append({"name": c.display_name, "art": c.art, "text": c.description, "facts": f})
 	return out
 
 

@@ -2067,7 +2067,7 @@ func _hunger_checks() -> void:
 		var ground := game.world.map.walk_factor(s.current_tile())
 		check(is_equal_approx(s._walk_factor(), ground * (1.0 - Config.HUNGER_PENALTY)), "a hungry soldier walks HUNGER_PENALTY slower")
 		var hp := u.hp
-		s.take_damage(5.0, null, "melee")
+		s.take_damage(5.0, null, Damage.Category.MELEE)
 		check(is_equal_approx(hp - u.hp, 5.0 * (1.0 + Config.HUNGER_PENALTY)), "a hungry soldier takes HUNGER_PENALTY more damage")
 		u.hp = u.max_hp()
 		check(s.sprite.get_node_or_null("HungerMark") != null, "a soldier carries the hunger mark")

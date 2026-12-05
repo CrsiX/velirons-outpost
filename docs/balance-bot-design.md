@@ -211,7 +211,8 @@ The bot runs on a project copy with the numbers changed, never on the real confi
 variant share seeds and the report can compare them, and nothing is half-edited if a run is
 abandoned. A path names a value in config.gd, a value of the bot's own tables
 (`BalanceConfig.BOT.speed`), or a property of one data file in `data/`
-(`relics/hawkeye.tower_range`); a path to a config.gd table that has moved (to `data/` or to
+(`relics/hawkeye.tower_range`), or of a resource built into one
+(`defense_classes/wood_defense.resist.fire`); a path to a config.gd table that has moved (to `data/` or to
 `BalanceConfig`) is refused with the new form. A path that doesn't exist is an error, never a
 silent "no change" (a typo must not look like "no effect"). Once a change is good, make it in config.gd or the data file for real.
 

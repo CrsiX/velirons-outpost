@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DamageCategoryData" format=3 uid="uid://vtv7affsbssw"]
+
+[ext_resource type="Script" uid="uid://cj7b5es4bkqjt" path="res://scripts/core/damage_category_data.gd" id="1_u0uug"]
+
+[resource]
+script = ExtResource("1_u0uug")
+display_name = "Melee"
+description = "Close combat: blades, hammers, fists, claws and teeth."
+art = "unit_shield_bearer"

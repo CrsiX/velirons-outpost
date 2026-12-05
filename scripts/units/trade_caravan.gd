@@ -135,8 +135,8 @@ func inside_walls() -> bool:
 	return false
 
 
-func take_damage(amount: float, source = null, category: String = "pure") -> void:
-	if dead or category == "poison" or game.is_client:
+func take_damage(amount: float, source = null, category := Damage.Category.PURE) -> void:
+	if dead or category == Damage.Category.POISON or game.is_client:
 		return
 	hp -= amount
 	var by: int = source.get_instance_id() if is_instance_valid(source) else 0

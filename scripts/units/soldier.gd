@@ -312,14 +312,14 @@ func _walk_factor() -> float:
 
 # --- taking hits ---------------------------------------------------------------------------
 
-func take_damage(amount: float, source = null, category: String = "pure") -> void:
+func take_damage(amount: float, source = null, category := Damage.Category.PURE) -> void:
 	if dead:
 		return
 	if unit.hungry():
 		amount *= 1.0 + Config.HUNGER_PENALTY
 	unit.hp -= amount
 	# A High Priest hit in melee on a sortie strikes back once its blow is ready.
-	if unit.role() == "support" and category == "melee" and source is Enemy and out_fighting() \
+	if unit.role() == "support" and category == Damage.Category.MELEE and source is Enemy and out_fighting() \
 			and _strike_cd <= 0.0 and unit.hp > 0.0 and not source.dead:
 		_strike_cd = unit.stat("cooldown")
 		face(source.grid_pos)

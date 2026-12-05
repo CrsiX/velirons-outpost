@@ -596,18 +596,18 @@ func _test_defense() -> void:
 	var w := walls_beside(g.tile)[0]
 	check(g.defense() == "stone_defense" and game.player_village.intact_huts()[0].defense() == "civilian", "a stone gate is stone defence, a hut civilian")
 	var hp0 := g.hp
-	g.take_damage(10.0, null, "projectile")
+	g.take_damage(10.0, null, Damage.Category.PROJECTILE)
 	check(is_equal_approx(g.hp, hp0 - 5.0), "a stone gate takes half from arrows (%.1f)" % (hp0 - g.hp))
-	g.take_damage(10.0, null, "poison")
+	g.take_damage(10.0, null, Damage.Category.POISON)
 	check(is_equal_approx(g.hp, hp0 - 5.0), "poison does nothing to it")
 	w.made_of = "wood"
 	var whp := w.hp
-	w.take_damage(10.0, null, "fire")
+	w.take_damage(10.0, null, Damage.Category.FIRE)
 	check(w.defense() == "wood_defense" and is_equal_approx(w.hp, whp - 15.0), "a wooden wall takes x1.5 from fire (%.1f)" % (whp - w.hp))
 	w.made_of = "stone"
 	var huts := intact()
 	var hut: Hut = game.player_village.intact_huts()[0]
-	hut.take_damage(50.0, null, "poison")
+	hut.take_damage(50.0, null, Damage.Category.POISON)
 	check(hut.is_intact() and intact() == huts, "a poison blow doesn't burn a hut")
 	reset_village()
 

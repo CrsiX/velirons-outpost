@@ -2779,7 +2779,7 @@ func _ghouls() -> void:
 		await _frames(3)
 		await shot("ghoul_risen_hurt")
 		# Holy damage: laid to rest, by the waker, never twitching.
-		up.take_damage(1e9, null, "holy")
+		up.take_damage(1e9, null, Damage.Category.HOLY)
 	await _frames(90)
 	for x in g.corpses.corpses:
 		if x.kind == "ghoul":
@@ -3196,7 +3196,7 @@ func _riders() -> void:
 	await shot("riders_raider_circling")
 	# Unhorsed: the goblin by its wolf's corpse.
 	r.speed = 0.0
-	r.take_damage(1e9, null, "projectile")
+	r.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	r.speed = 0.0
 	r.base_speed = 0.0
 	r.follow(PackedVector2Array([r.grid_pos]))
@@ -3228,7 +3228,7 @@ func _riders() -> void:
 		extra["mount_hp"] = 100.0
 		line.append(spawn.call(who[i][0], mid + Vector2(1.2 * i - 1.8, -1.2 * i + 1.8), false, extra))
 		line.back().set_process(false)  # (they stand still for the picture)
-	line[1].take_damage(40.0, null, "projectile")
+	line[1].take_damage(40.0, null, Damage.Category.PROJECTILE)
 	g.camera.focus(Iso.to_world(mid) + Vector2(80, 0))
 	g.camera.zoom = Vector2(1.3, 1.3)
 	await _frames(20)
@@ -3236,7 +3236,7 @@ func _riders() -> void:
 	await shot("riders_mounted_captains")
 	# Rhodri's horse falls: on foot by its corpse.
 	var king := line[3]
-	king.take_damage(1e9, null, "projectile")
+	king.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	king.speed = 0.0
 	king.base_speed = 0.0
 	for e in line.slice(0, 3):

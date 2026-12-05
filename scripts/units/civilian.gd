@@ -382,8 +382,8 @@ func inside_walls() -> bool:
 ## Hurt by an enemy (a blow, a bite, a spell): at 0 HP the villager dies.
 ## Villagers never fight back; they flee (see _evade). Poison already in them
 ## goes on at home too (Poison).
-func take_damage(amount: float, source = null, category: String = "pure") -> void:
-	if dead or (category != "poison" and not is_exposed()):
+func take_damage(amount: float, source = null, category := Damage.Category.PURE) -> void:
+	if dead or (category != Damage.Category.POISON and not is_exposed()):
 		return
 	hp -= amount
 	queue_redraw()
@@ -392,7 +392,7 @@ func take_damage(amount: float, source = null, category: String = "pure") -> voi
 	if hp <= 0.0:
 		hp = 0.0
 		var why := "from the attack of %s" % game.who(source)
-		if category == "poison":
+		if category == Damage.Category.POISON:
 			why = "of %s's poison" % game.who(source) if is_instance_valid(source) else "of poison"
 		village.population.kill(self, why, "enemies")
 	elif not evading and is_exposed() and wants_to_evade():

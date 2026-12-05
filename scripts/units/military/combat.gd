@@ -58,7 +58,7 @@ static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at:
 		var rider := e.mount != ""
 		if rider:  # (a halberdier's blow on a mount: docs/enemies-design.md §10.12)
 			dmg *= float(unit.spec().get("vs_mounted", 1.0))
-		e.take_damage(dmg, source if is_instance_valid(source) else null, a.get("category", "pure"))
+		e.take_damage(dmg, source if is_instance_valid(source) else null, Damage.legacy(a.get("category", "pure")))
 		if unit.has_stat("lifesteal"):
 			_lifesteal(unit, before - maxf(e.hp, 0.0) - maxf(e.mount_hp, 0.0))
 		if rider and e.mount != "" and unit.spec().get("breaks_charge", false):
@@ -76,7 +76,7 @@ static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at:
 		for node in game.get_tree().get_nodes_in_group("enemies"):
 			var o := node as Enemy
 			if o != t and o.targetable() and o.grid_pos.distance_to(center) <= r:
-				o.take_damage(dmg * float(a.get("splash_share", 0.5)), source if is_instance_valid(source) else null, a.get("category", "pure"))
+				o.take_damage(dmg * float(a.get("splash_share", 0.5)), source if is_instance_valid(source) else null, Damage.legacy(a.get("category", "pure")))
 	if a.get("explode", false):
 		burst(game, "explosion", Iso.to_world(center) + Vector2(0, -16), unit.stat("splash") if unit.has_stat("splash") else 1.0)
 

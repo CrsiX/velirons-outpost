@@ -479,7 +479,7 @@ func _test_vampire() -> void:
 	var enemies := Config.ENEMIES
 	await clear_enemies()
 	await clear_corpses()
-	check(Config.ATTACKS.values().all(func(a: Dictionary) -> bool: return Config.DAMAGE_CATEGORIES.has(a.get("category", ""))) and enemies["witch"]["attack_category"] == "magical", "every attack has a damage category (the witch's is magical)")
+	check(Config.ATTACKS.values().all(func(a: Dictionary) -> bool: return Damage.Category.has(str(a.get("category", "")).to_upper())) and enemies["witch"]["attack_category"] == "magical", "every attack has a damage category (the witch's is magical)")
 	var first := -1
 	for n in range(1, 30):
 		if first < 0 and Config.wave_composition(n).has("vampire"):
@@ -507,13 +507,13 @@ func _test_vampire() -> void:
 	check(is_equal_approx(h0 - gob.hp, 10.0), "a goblin takes magic in full")
 	gob.take_damage(1e9)
 	# Never killed in one blow: a deadly hit leaves it a bat with a third of its HP.
-	vp.take_damage(1e9, null, "projectile")
+	vp.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	check(not vp.dead and is_equal_approx(vp.hp, vp.max_hp * enemies["vampire"]["bat_below"]) and vp.airborne, "a deadly blow at full HP: it keeps %d %% of its HP and becomes a bat" % roundi(enemies["vampire"]["bat_below"] * 100))
-	vp.take_damage(1e9, null, "projectile")
+	vp.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	check(vp.dead, "only once: the next deadly blow kills it")
 	var rv := spawn("vampire", at + Vector2(0.0, 0.6), 10.0)
 	rv.make_raised(0.5, 1000.0)
-	rv.take_damage(1e9, null, "projectile")
+	rv.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	check(not rv.dead and absf(rv.hp - rv.max_hp * enemies["vampire"]["bat_below"]) < 0.5 and rv.max_hp < enemies["vampire"]["hp"] * 10.0, "a raised vampire too, at a third of its (halved) max HP")
 	kill(rv)
 	await frames(2)
@@ -578,7 +578,7 @@ func _test_vampire() -> void:
 	var huts := v.intact_huts().size()
 	var people := game.population.count()
 	var near := spawn("vampire", Vector2(road_out(3)), 1.0, true)
-	near.take_damage(1e9, null, "projectile")
+	near.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	var nb2 := near.behavior as VampireBehavior
 	var turned := await wait_until(func() -> bool: return nb2.fled, 10.0)
 	var gate_hp := near.hp
@@ -600,7 +600,7 @@ func _test_vampire() -> void:
 	rg.make_raised(1.0, 1000.0)
 	var hs := [nk.hp, gb.hp, rg.hp]
 	for e in [nk, gb, rg]:
-		e.take_damage(10.0, null, "holy")
+		e.take_damage(10.0, null, Damage.Category.HOLY)
 	check(is_equal_approx(hs[0] - nk.hp, 15.0 * sun_holy()) and is_equal_approx(hs[1] - gb.hp, 7.5) and absf(hs[2] - rg.hp - 15.0 * sun_holy()) < 0.2, "holy damage: a necromancer takes 1.5 x, a goblin 0.75 x, a raised goblin 2 x that")
 	await clear_enemies()
 	await clear_corpses()
@@ -1005,14 +1005,14 @@ func _test_spiders() -> void:
 	check(float(sm["lay_every"]) < float(en["necromancer"]["raise_decay"]), "raised, she lays at least once more before she drains away")
 	check(risen.raised and rb != null and eggs.size() >= 4 and eggs.all(func(e: Enemy) -> bool: return e.undead and e.is_unholy() and Soldier.hunt_class(e) == "unholy"), "a raised mother lays undead eggs: unholy, the Inquisitor hunts them")
 	var hp0 := eggs[0].hp
-	eggs[0].take_damage(0.1, null, "holy")
+	eggs[0].take_damage(0.1, null, Damage.Category.HOLY)
 	check(absf((hp0 - eggs[0].hp) - 0.1 * 0.75 * float(en["necromancer"]["raised_holy"])) < 0.001, "holy damage hurts undead eggs x%s more" % en["necromancer"]["raised_holy"])
 	await wait_until(func() -> bool: return eggs.all(func(e: Enemy) -> bool: return not is_instance_valid(e) or e.shell), hatch_t + 2.0)
 	await frames(2)
 	lings = _of_kind("spiderling")
 	check(not lings.is_empty() and lings.all(func(e: Enemy) -> bool: return e.undead and not e.raised and e.decay_rate == 0.0 and Soldier.hunt_class(e) == "unholy"), "their spiderlings are undead (unholy, no drain)")
 	hp0 = lings[0].hp
-	lings[0].take_damage(1.0, null, "holy")
+	lings[0].take_damage(1.0, null, Damage.Category.HOLY)
 	check(absf((hp0 - lings[0].hp) - 0.75 * float(en["necromancer"]["raised_holy"])) < 0.001, "holy damage hurts undead spiderlings x%s more" % en["necromancer"]["raised_holy"])
 	var plain := spawn("spiderling", Vector2(road_out(12)))
 	check(Soldier.hunt_class(plain) == "" and not plain.is_unholy(), "an ordinary spiderling isn't unholy")
@@ -1075,7 +1075,7 @@ func _test_wrathwood() -> void:
 	var trees := game.wrathwoods
 	var v := game.player_village
 	var wave0: int = game.waves.wave
-	check(Config.DAMAGE_CATEGORIES.has("fire") and Config.ATTACKS["fireball"]["category"] == "fire" and Config.ATTACKS["orb"]["category"] == "magical", "fire is a damage category of its own: fireballs do fire damage, orbs stay magical")
+	check(Config.ATTACKS["fireball"]["category"] == "fire" and Config.ATTACKS["orb"]["category"] == "magical", "fire is a damage category of its own: fireballs do fire damage, orbs stay magical")
 	check(lt["resist"]["fire"] == 2.0 and lt["resist"]["projectile"] == 0.5 and ["crab", "siren", "leviathan", "octopus", "octopus_arm"].all(func(k: String) -> bool: return Config.ENEMIES[k]["resist"]["fire"] == 0.5), "a wrathwood takes x2 fire and x0.5 projectiles; water monsters x0.5 fire")
 	check(int(lt["gold_on_kill"]) == 35 and int(lt["materials_on_collect"]) == 40 and int(lt["gold_on_collect"]) == 0 and int(lt["food_on_collect"]) == 0 and not lt["revivable"], "35 gold a kill; its log: 40 building material, nothing else, and it can't be raised")
 	check(not Config.WAVE_MIX.has("wrathwood") and not Config.wave_composition(40).has("wrathwood"), "it never comes with a wave")
@@ -1196,10 +1196,10 @@ func _test_wrathwood() -> void:
 
 	# Fire and arrows.
 	var hp1 := e.hp
-	e.take_damage(10.0, null, "fire")
+	e.take_damage(10.0, null, Damage.Category.FIRE)
 	var by_fire := hp1 - e.hp
 	hp1 = e.hp
-	e.take_damage(10.0, null, "projectile")
+	e.take_damage(10.0, null, Damage.Category.PROJECTILE)
 	check(is_equal_approx(by_fire, 20.0) and is_equal_approx(hp1 - e.hp, 5.0), "fire hurts it twice as much, arrows half")
 
 	# Killed: gold, a log, and quiet for a few waves.
@@ -1432,7 +1432,7 @@ func _test_riders() -> void:
 	check(is_equal_approx(mh - r.mount_hp, 4.0), "holy damage x1 on the wolf (%.2f of 4)" % (mh - r.mount_hp))
 	var gold0 := game.economy.amount("gold")
 	var kills0 := game.stats.value(v.id, "kill.goblin_raider")
-	r.take_damage(1e9, null, "projectile")
+	r.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	var kill_gold := int(game.economy.amount("gold") - gold0)  # (paid at once, with any kill-gold relic or advancement; read before other income comes in)
 	check(not r.dead and r.kind == "goblin" and r.mount == "" and r.hp == r.max_hp and r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior), "a deadly blow kills only the wolf: the goblin fights on, unhurt (%s)" % r.label())
 	check(is_equal_approx(r.speed / Config.enemy_stat("goblin", "speed"), clampf(r.speed / Config.enemy_stat("goblin", "speed"), 0.9, 1.1)), "on foot it walks at a goblin's speed (%.2f)" % r.speed)
@@ -1587,7 +1587,7 @@ func _test_riders() -> void:
 	var wc := game.corpses.spawn("wolf", w.wave, Vector2(road_out(18)))
 	var uw := w.raise_corpse(wc, nec)
 	var hp_w := uw.hp
-	uw.take_damage(4.0, null, "holy")
+	uw.take_damage(4.0, null, Damage.Category.HOLY)
 	check(uw.kind == "wolf" and uw.raised and uw.is_unholy() and is_equal_approx(hp_w - uw.hp, 8.0 * sun_holy()), "a raised wolf is an undead wolf: unholy, x2 holy damage")
 	kill(uw)
 	var hc := game.corpses.spawn("horse", w.wave, Vector2(road_out(18)))
@@ -1615,7 +1615,7 @@ func _test_riders() -> void:
 	var cap: Enemy = get_tree().get_nodes_in_group("enemies").back()
 	check(cap.mount == "horse" and is_equal_approx(cap.mount_hp, 60.0) and cap.unit_art() == "unit_legion_captain_mounted" and cap.speed > Config.enemy_stat("legion_captain", "speed") * 1.2, "a captain a scenario puts on a horse: its HP, the mounted look, faster")
 	logs.clear()
-	cap.take_damage(1e9, null, "projectile")
+	cap.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	await frames(2)
 	check(cap.mount == "" and cap.kind == "legion_captain" and not cap.dead and not cap.retreating and cap.unit_art() == "unit_legion_captain" and logs.any(func(l: String) -> bool: return "horse falls" in l), "its horse falls: Torben fights on on foot (logged)")
 	check(game.corpses.corpses.any(func(c: Corpse) -> bool: return c.kind == "horse"), "the horse's corpse lies there")
@@ -1691,13 +1691,13 @@ func _test_ghosts() -> void:
 	var dmg := {"melee": 10.0, "projectile": 10.0, "magical": 10.0, "pure": 10.0, "fire": 10.0, "holy": 10.0}
 	var hp0 := g.hp
 	for cat: String in dmg:
-		g.take_damage(dmg[cat], null, cat)
+		g.take_damage(dmg[cat], null, Damage.legacy(cat))
 	check(g.hp == hp0, "faded, it takes no damage of any kind")
 	g.set_faded(false)
 	var got := {}
 	for cat: String in dmg:
 		var before := g.hp
-		g.take_damage(dmg[cat], null, cat)
+		g.take_damage(dmg[cat], null, Damage.legacy(cat))
 		got[cat] = before - g.hp
 	check(got["melee"] == 0.0 and got["projectile"] == 0.0 and absf(got["fire"] - 7.5) < 0.01 and absf(got["magical"] - 10.0) < 0.01 and absf(got["pure"] - 10.0) < 0.01 and absf(got["holy"] - 20.0 * sun_holy()) < 0.01, "solid: melee 0, projectile 0, fire 7.5, magical 10, pure 10, holy %.0f of 10 (%s)" % [20.0 * sun_holy(), str(got)])
 	# Who can go for it: only units dealing a hurting kind of damage.
@@ -1754,7 +1754,7 @@ func _test_ghosts() -> void:
 	check(g2.hp < hp_g and f2.hp < f2.max_hp and e2.hp == e2.max_hp, "revealed, hit by a fire elemental: it hits back at it, and leaves an earth elemental alone")
 	f2.crumble()
 	e2.crumble()
-	g2.take_damage(1.0, tower, "fire")
+	g2.take_damage(1.0, tower, Damage.Category.FIRE)
 	check((g2.behavior as GhostBehavior)._hurt_by != tower, "hurt by a tower (a building), it holds no grudge")
 	g2.vanish()
 	# The hunt: faded while far, solid within melee range + 1, the villager runs and is hurt.
@@ -1918,7 +1918,7 @@ func _test_poison() -> void:
 	print("-- poison")
 	await clear_enemies()
 	var v := game.player_village
-	check("poison" in Config.DAMAGE_CATEGORIES and Config.DAMAGE_INFO.has("poison"), "poison is a damage category")
+	check(DamageCategoryData.of(Damage.Category.POISON) != null, "poison is a damage category")
 	var sm: Dictionary = Config.ENEMIES["spider_mother"]
 	check(sm["attack_category"] == "poison" and float(sm["siege"]) == 0.0 and Enemy.lurker_kind(sm), "the spider mother bites with poison and can't break walls: she lurks")
 	var at := Vector2(road_out(14))
@@ -2177,7 +2177,7 @@ func _test_ghouls() -> void:
 	# Holy damage lays it to rest at once.
 	var holy := spawn("ghoul", at, 5.0)
 	var rest0 := game.stats.value(v.id, "ghoul.laid_to_rest")
-	holy.take_damage(1e9, game.hero, "holy")
+	holy.take_damage(1e9, game.hero, Damage.Category.HOLY)
 	await frames(2)
 	var c4: Corpse = game.corpses.corpses.back()
 	await wait(slow_most * 1.2)
@@ -2185,7 +2185,7 @@ func _test_ghouls() -> void:
 	await clear_corpses()
 	# Fire is no exception.
 	var burnt := spawn("ghoul", at, 5.0)
-	burnt.take_damage(1e9, game.hero, "fire")
+	burnt.take_damage(1e9, game.hero, Damage.Category.FIRE)
 	await frames(2)
 	check(not (game.corpses.corpses.back() as Corpse).at_rest, "killed by fire it can rise again")
 	await clear_corpses()

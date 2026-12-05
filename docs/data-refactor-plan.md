@@ -91,6 +91,11 @@ These are settled; the steps below follow them.
   sure the match covers every field. Costs become a `Cost` resource (`gold`,
   `food`, `materials`). For this, **damage categories and resources become
   enums** instead of strings.
+  Built in step 3: `Damage.Category` (`scripts/core/damage.gd`), `Damage.id(c)`
+  (the id: data file name, `Resistances` field, key of the old string tables)
+  and `Resistances.factor(c)`; `library_bot` checks the match. Tables still
+  naming a category as a string convert it through `Damage.legacy(s)`, the one
+  bridge that step 24 deletes.
 - **Difficulty scaling is explicit.** `DIFFICULTY_SCALED`'s list of field names
   becomes typed getters on the data (`scaled_hp()`, ...), and a scenario's
   `enemy_scale` dict becomes `var enemy_scale: EnemyScale = null` (`hp`,

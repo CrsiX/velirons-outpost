@@ -1703,7 +1703,7 @@ func _scenario_8() -> void:
 	check(is_equal_approx(foot.haste(), 1.0) and is_equal_approx(game.waves.spawn_at("goblin", at, v, 1).haste(), 1.0), "not away from it, and never a goblin (%s at %.1f)" % [foot.haste(), foot.grid_pos.distance_to(flag.grid_pos)])
 	var shield := game.waves.spawn_at("legion_guard", at, v, 1)
 	var hp0 := shield.hp
-	shield.take_damage(10.0, null, "projectile")
+	shield.take_damage(10.0, null, Damage.Category.PROJECTILE)
 	check(is_equal_approx(hp0 - shield.hp, 5.0), "a guardsman takes half from arrows")
 	await clear_enemies()
 	h.set_mode(Hero.Mode.EXPLORE)
@@ -2119,9 +2119,9 @@ func _s9_drowned() -> void:
 	check(await wait_until(func() -> bool: return _s9()._relic_at(sc) == "lysa", 60.0), "Lysa searches the crypt and takes the relic")
 	var lysa := sc.named_enemy("Lysa")
 	check(lysa.mount == "horse", "she rides off with it")
-	lysa.take_damage(lysa.mount_hp + 1.0, h, "pure")  # (every hit lands on her horse first)
+	lysa.take_damage(lysa.mount_hp + 1.0, h, Damage.Category.PURE)  # (every hit lands on her horse first)
 	check(lysa.mount == "" and not lysa.dead and _s9()._relic_at(sc) == "lysa", "her horse falls: she goes on on foot, still with the relic")
-	lysa.take_damage(lysa.hp - lysa.max_hp * 0.2, h, "pure")
+	lysa.take_damage(lysa.hp - lysa.max_hp * 0.2, h, Damage.Category.PURE)
 	check(await wait_until(func() -> bool: return _s9()._relic_at(sc) == "ground", 5.0) and lysa.retreating, "beaten, she falls back and drops it")
 	var wet := 0
 	for i in range(1, lysa.path.size()):
@@ -2364,7 +2364,7 @@ func _scenario_10() -> void:
 	foot._haste_at = -INF
 	check(is_equal_approx(foot.haste(), 1.3) and is_equal_approx(foot.guard(), 0.75), "a footman near the marshal strikes 1.3x as fast and takes 0.75x (%s, %s)" % [foot.haste(), foot.guard()])
 	var hp0 := foot.hp
-	foot.take_damage(8.0, null, "melee")
+	foot.take_damage(8.0, null, Damage.Category.MELEE)
 	check(is_equal_approx(hp0 - foot.hp, 6.0), "8 damage takes 6")
 	marshal.set_grid_pos(Vector2(at) + Vector2(6, 0))
 	foot._haste_at = -INF

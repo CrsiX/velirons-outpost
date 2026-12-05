@@ -390,7 +390,7 @@ func _test_melee_reach() -> void:
 	siren.set_grid_pos(Vector2(shore))
 	check(siren.melee_ok(Vector2(shore)), "on land the hero can strike her")
 	var h := siren.hp
-	siren.take_damage(10.0, null, "melee")
+	siren.take_damage(10.0, null, Damage.Category.MELEE)
 	check(is_equal_approx(h - siren.hp, 15.0), "she takes 1.5 x melee damage")
 	kill(lev)
 	kill(siren)
@@ -441,7 +441,7 @@ func _test_leviathan() -> void:
 	# Hurt badly while up, it dives early.
 	await wait_until(func() -> bool: return lev.dive == Enemy.Dive.UP, 25.0)
 	if lev.dive == Enemy.Dive.UP:
-		lev.take_damage(lev.max_hp * 0.3, null, "projectile")
+		lev.take_damage(lev.max_hp * 0.3, null, Damage.Category.PROJECTILE)
 		var fled := await wait_until(func() -> bool: return lev.dive != Enemy.Dive.UP, 2.0)
 		check(fled, "losing a quarter of its HP while up makes it dive early")
 	# Nobody about: it still comes up now and then, near the village.
@@ -496,7 +496,7 @@ func _test_siren() -> void:
 	_bench_hero(true)
 	home(civ)
 	# Hurt badly in a short time she dives.
-	siren.take_damage(siren.max_hp * 0.35, null, "projectile")
+	siren.take_damage(siren.max_hp * 0.35, null, Damage.Category.PROJECTILE)
 	var dove := await wait_until(func() -> bool: return siren.dive != Enemy.Dive.UP, 2.0)
 	check(dove or not siren.on_deep(), "hurt badly she dives for a while")
 	kill(siren)
@@ -561,7 +561,7 @@ func _test_octopus() -> void:
 	# Hurt badly in a short time it dives and lets go.
 	var d := outside(Vector2(shore))
 	await wait_until(func() -> bool: return is_instance_valid(d.held_by), 10.0)
-	oc.take_damage(oc.max_hp * 0.2, null, "projectile")
+	oc.take_damage(oc.max_hp * 0.2, null, Damage.Category.PROJECTILE)
 	await frames(2)
 	check(oc.dive != Enemy.Dive.UP and d.held_by == null, "losing 15 %% of its HP fast it dives, and every arm lets go")
 	home(d)

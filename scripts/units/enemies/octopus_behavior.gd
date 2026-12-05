@@ -138,7 +138,7 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 				_set_tip(a, spot.move_toward(enemy.grid_pos, 0.35 * clampf(float(a["hit"]) / enemy.stat("smash_cooldown"), 0.0, 1.0)))
 				if float(a["hit"]) <= 0.0:
 					a["hit"] = enemy.stat("smash_cooldown")
-					(b as Building).take_damage(enemy.stat("arm_smash"), enemy, "melee")
+					(b as Building).take_damage(enemy.stat("arm_smash"), enemy, Damage.Category.MELEE)
 			Arm.HOLD:
 				if not up:
 					_retract(a, enemy.stat("arm_cooldown") * 0.5)  # (under a bridge: it lets go)
@@ -230,13 +230,13 @@ func _hold(enemy: Enemy, a: Dictionary, delta: float) -> void:
 				step = Vector2.ZERO
 		u.force_move(step, enemy, true)
 		if a.get("harm", true):
-			u.take_damage(enemy.stat("spell_damage") * delta, enemy, "melee")
+			u.take_damage(enemy.stat("spell_damage") * delta, enemy, Damage.Category.MELEE)
 		_set_tip(a, u.grid_pos)
 		return
 	if to.length() > 0.05:  # (all the way in: under its body is deep water)
 		u.force_move(to.normalized() * minf(enemy.stat("arm_pull") * delta, to.length()), enemy, true)
 	_set_tip(a, u.grid_pos)
-	u.take_damage(enemy.stat("spell_damage") * delta, enemy, "melee")
+	u.take_damage(enemy.stat("spell_damage") * delta, enemy, Damage.Category.MELEE)
 	if not reachable(t):
 		_retract(a, enemy.stat("arm_cooldown"))
 		return
@@ -251,12 +251,12 @@ func _hold(enemy: Enemy, a: Dictionary, delta: float) -> void:
 func _drown(enemy: Enemy, u: Unit) -> void:
 	u.held_by = null
 	if u is Hero:
-		(u as Hero).take_damage((u as Hero).hp + 1.0, enemy, "pure")
+		(u as Hero).take_damage((u as Hero).hp + 1.0, enemy, Damage.Category.PURE)
 	elif u is Civilian:
 		var c := u as Civilian
 		c.village.population.kill(c, "drowned, dragged under by %s" % enemy.label(), "enemies")
 	elif u is Soldier:
-		(u as Soldier).take_damage((u as Soldier).unit.hp + 1.0, enemy, "pure")
+		(u as Soldier).take_damage((u as Soldier).unit.hp + 1.0, enemy, Damage.Category.PURE)
 	elif u is EarthElemental:
 		(u as EarthElemental).crumble()
 

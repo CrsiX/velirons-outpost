@@ -754,18 +754,18 @@ func _test_holy() -> void:
 	# Damage taken.
 	var gob := spawn_dummy("goblin", Vector2(far), 50.0)
 	var h0 := gob.hp
-	gob.take_damage(10.0, null, "holy")
+	gob.take_damage(10.0, null, Damage.Category.HOLY)
 	check(is_equal_approx(h0 - gob.hp, 7.5), "a goblin takes x0.75 holy damage")
 	var sk := spawn_dummy("skeleton", Vector2(far), 50.0)
 	h0 = sk.hp
-	sk.take_damage(10.0, null, "holy")
+	sk.take_damage(10.0, null, Damage.Category.HOLY)
 	check(is_equal_approx(h0 - sk.hp, 12.5), "a skeleton takes x1.25")
 	sk.raised = true
 	h0 = sk.hp
-	sk.take_damage(10.0, null, "holy")
+	sk.take_damage(10.0, null, Damage.Category.HOLY)
 	check(is_equal_approx(h0 - sk.hp, 25.0), "raised by a necromancer: twice that again")
 	h0 = sk.hp
-	sk.take_damage(10.0, null, "melee")
+	sk.take_damage(10.0, null, Damage.Category.MELEE)
 	check(is_equal_approx(h0 - sk.hp, 10.0), "other damage isn't changed")
 	await clear_enemies()
 	# The acolyte: a beam from above, holy damage.
@@ -921,7 +921,7 @@ func _test_holy() -> void:
 	if sortie:
 		var bh := bg.hp
 		pu.walker._strike_cd = 0.0
-		pu.walker.take_damage(1.0, bg, "melee")
+		pu.walker.take_damage(1.0, bg, Damage.Category.MELEE)
 		check(bg.hp < bh, "hit in melee, it strikes back")
 	bg.take_damage(1e9)
 	await wait_until(func() -> bool: return not pu.out, 60.0)

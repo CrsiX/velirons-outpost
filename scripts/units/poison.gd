@@ -55,7 +55,7 @@ static func can_poison(u: Node) -> bool:
 	if not is_instance_valid(u) or u.get("dead"):
 		return false
 	if u is Enemy:
-		return (u as Enemy).hurt_by("poison")
+		return (u as Enemy).hurt_by(Damage.Category.POISON)
 	return u is Civilian or u is Soldier or u is EarthElemental
 
 
@@ -133,7 +133,7 @@ func _tick() -> void:
 	left = interval
 	if dose < cutoff:
 		queue_free()
-	u.take_damage(hit, source if is_instance_valid(source) else null, "poison")
+	u.take_damage(hit, source if is_instance_valid(source) else null, Damage.Category.POISON)
 
 
 ## Green bubbles rising over the unit.

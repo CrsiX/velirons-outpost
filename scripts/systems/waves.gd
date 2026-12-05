@@ -927,9 +927,9 @@ func _on_enemy_killed(g: Enemy) -> void:
 func _ghoul_corpse(g: Enemy, c: Corpse, v: Village) -> void:
 	c.rises = g.rises
 	c.rise_max = g.max_hp * float(g.spec()["rise_hp"])
-	if g.killed_by == "holy" or c.rise_max < float(g.spec()["min_hp"]):
+	if g.killed_by == Damage.Category.HOLY or c.rise_max < float(g.spec()["min_hp"]):
 		c.at_rest = true
-		if g.killed_by == "holy":
+		if g.killed_by == Damage.Category.HOLY:
 			game.stats.count(v, "ghoul.laid_to_rest")
 			v.events.debug("%s is laid to rest by holy light" % g.label())
 

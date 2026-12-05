@@ -100,7 +100,7 @@ func _blast(enemy: Enemy, delta: float) -> void:
 	enemy.fx["jet"] = _victim.grid_pos
 	enemy.fx["wind"] = minf(_blast_t / maxf(windup, 0.01), 1.0)
 	if _blast_t > windup:
-		_victim.take_damage(enemy.stat("spell_damage") * delta, enemy, "magical")
+		_victim.take_damage(enemy.stat("spell_damage") * delta, enemy, Damage.Category.MAGICAL)
 	if _blast_t >= windup + enemy.stat("blast_time"):
 		_end_blast(enemy)
 

@@ -43,8 +43,8 @@ func sight_radius() -> float:
 
 ## 1 HP: any blow that hurts it after its defence class (a poison one
 ## doesn't) burns it (docs/siege-design.md §2b).
-func take_damage(amount: float, source: Node = null, category: String = "pure") -> void:
-	amount *= Config.defense_factor(defense(), category)
+func take_damage(amount: float, source: Node = null, category := Damage.Category.PURE) -> void:
+	amount *= defense_class().resist.factor(category)
 	if amount > 0.0 and is_intact() and can_be_hurt():
 		destroy(game.who(source) if source else "")
 

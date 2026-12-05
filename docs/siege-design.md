@@ -36,8 +36,8 @@ docs/village-design.md, enemies in docs/enemies-design.md.
 
 Since more enemies are going to hit with categories other than melee (the Legion's arrows, the
 spider mother's poison), buildings take damage by category. To keep that readable, there are
-no per-building resist tables, only three **defence classes**, each with one factor table in
-Config (`DEFENSE_CLASSES`), shown in the library's Damage tab:
+no per-building resist tables, only three **defence classes**, each with one `Resistances` in
+its data file (`data/defense_classes/`), shown in the library's Damage tab:
 
 - **Stone defence:** walls, gates and wall towers of every material except wood (ice is stone
   with other art), watchtowers, light stones. Projectiles do half: arrows don't break stone.

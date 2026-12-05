@@ -341,7 +341,7 @@ func _test_destroyed() -> void:
 	check(tc.trip == TradeCaravan.Trip.INCOMING and TradeCaravan.art_for(tc.trip, v) == "unit_trade_cart", "a neutral guild cart from the edge")
 	await wait(1.0)
 	var cargo := int(tc.cargo.get("food", 0))
-	tc.take_damage(1e6, null, "melee")
+	tc.take_damage(1e6, null, Damage.Category.MELEE)
 	await frames(3)
 	var sack := _salvage()
 	check(sack != null and bool(sack.reward()["salvage"]["merchants"]), "destroyed, it leaves the guild's goods as salvage")

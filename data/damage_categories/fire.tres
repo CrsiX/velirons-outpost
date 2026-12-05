@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DamageCategoryData" format=3 uid="uid://b28qcrig6ubns"]
+
+[ext_resource type="Script" uid="uid://cj7b5es4bkqjt" path="res://scripts/core/damage_category_data.gd" id="1_lh3bg"]
+
+[resource]
+script = ExtResource("1_lh3bg")
+display_name = "Fire"
+description = "Fireballs and living flame. Wood burns well; what lives in the water hardly at all."
+art = "unit_fire_mage"

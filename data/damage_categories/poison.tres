@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DamageCategoryData" format=3 uid="uid://b5egn6tqlcfnb"]
+
+[ext_resource type="Script" uid="uid://cj7b5es4bkqjt" path="res://scripts/core/damage_category_data.gd" id="1_4hgwj"]
+
+[resource]
+script = ExtResource("1_4hgwj")
+display_name = "Poison"
+description = "A dose that hurts again and again, a little less each time, until it wears off. No building takes it; the undead and the unnatural have no blood to poison."
+art = "unit_spider_mother"

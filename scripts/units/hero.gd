@@ -1016,18 +1016,18 @@ func _home_regen(_delta: float) -> void:
 
 
 ## A hit on her: what she wears may block it, scale it or strike back
-## (docs/items-design.md §6); "pure" (drowning, a drain) is never changed.
-func take_damage(amount: float, source = null, category: String = "pure") -> void:
+## (docs/items-design.md §6); PURE (drowning, a drain) is never changed.
+func take_damage(amount: float, source = null, category := Damage.Category.PURE) -> void:
 	if dead:
 		return
-	if category != "pure":
+	if category != Damage.Category.PURE:
 		var block := eq_block(category)
 		if block > 0.0 and randf() < block:  # (no roll without a shield: the defaults leave the random sequence alone)
 			float_text("Blocked", Color("cfd8e0"))
 			return
 		var foe: Enemy = source if is_instance_valid(source) and source is Enemy else null
-		if foe != null and category == "melee" and eq("thorns", 0.0) > 0.0 and not foe.dead:
-			foe.take_damage(amount * eq("thorns", 0.0), self, "pure")  # (thorn mail)
+		if foe != null and category == Damage.Category.MELEE and eq("thorns", 0.0) > 0.0 and not foe.dead:
+			foe.take_damage(amount * eq("thorns", 0.0), self, Damage.Category.PURE)  # (thorn mail)
 		amount *= eq("taken") * eq_resist(category)
 		if foe != null and foe.flies():
 			amount *= eq("flyer_taken")
@@ -1148,18 +1148,18 @@ func eq_value(key: String, none: Variant = null) -> Variant:
 
 
 ## The share of a hit of `category` she still takes (resist tables multiply).
-func eq_resist(category: String) -> float:
+func eq_resist(category: Damage.Category) -> float:
 	var f := 1.0
 	for slot: String in equipped:
-		f *= float((Config.ITEMS[equipped[slot]].get("resist", {}) as Dictionary).get(category, 1.0))
+		f *= float((Config.ITEMS[equipped[slot]].get("resist", {}) as Dictionary).get(Damage.id(category), 1.0))
 	return f
 
 
 ## The chance a hit of `category` is blocked whole (several blocks: each gets its chance).
-func eq_block(category: String) -> float:
+func eq_block(category: Damage.Category) -> float:
 	var through := 1.0
 	for slot: String in equipped:
-		through *= 1.0 - float((Config.ITEMS[equipped[slot]].get("block", {}) as Dictionary).get(category, 0.0))
+		through *= 1.0 - float((Config.ITEMS[equipped[slot]].get("block", {}) as Dictionary).get(Damage.id(category), 0.0))
 	return 1.0 - through
 
 
@@ -1169,8 +1169,9 @@ func weapon_attack() -> Dictionary:
 	return Config.ATTACKS[a] if a != "" else {}
 
 
-func weapon_category() -> String:
-	return str(weapon_attack().get("category", Config.HERO["category"]))
+## What her blows do: her weapon's attack's category, else her sword's.
+func weapon_category() -> Damage.Category:
+	return Damage.legacy(weapon_attack().get("category", Config.HERO["category"]))
 
 
 ## Thrown axes: a ranged weapon.
@@ -1287,7 +1288,7 @@ func _throw(foe: Enemy, dmg: float) -> void:
 			return
 		if is_instance_valid(self):
 			look.throw_fx(at)
-		(t as Enemy).take_damage(dmg, self if is_instance_valid(self) else null, str(a["category"]))
+		(t as Enemy).take_damage(dmg, self if is_instance_valid(self) else null, Damage.legacy(a["category"]))
 		if is_instance_valid(self) and not dead:
 			var xp_factor := combat_xp_factor()
 			on_action("hit", xp_factor)

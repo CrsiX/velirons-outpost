@@ -65,7 +65,7 @@ scripts/
   editor/     the map editor
   game.gd     composition root: villages, command entry, entity ids, speed, selection, raids, defeat; `clock`
 tools/        gen_art.py (art entry point), art/ (the art generator, by kind), balancing bot (balance_bot.*, balance/ with its tunables in balance_config.gd), map tools, title-map baker, ui_shots, export/stamp scripts, explore_trace
-data/maps/    built-in map files; data/title_maps/ baked backdrop maps; data/<table>/ tables of kinds (relics so far)
+data/maps/    built-in map files; data/title_maps/ baked backdrop maps; data/<table>/ tables of kinds (relics, damage categories, defence classes so far)
 tests/        the bots, run_all.sh, lint.sh, run_net_test.sh
 docs/         design docs and the glossary
 scenes/       main.tscn, title.tscn
