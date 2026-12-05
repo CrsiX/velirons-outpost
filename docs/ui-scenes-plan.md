@@ -315,7 +315,18 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   contents (`summary_sections`, `awards`) stay code in `StatsScreen`. Theme variations
   `StatsSectionButton`, `StatsVillageLabel`, `StatsLoadingLabel`, `MetricNameLabel`,
   `MetricPickerPanel`. Shots: `--only=stats`.
-- [ ] **4e Campaign map.**
+- [x] **4e Campaign map.** Done: `ui/campaign/campaign_map.tscn` (`CampaignMap`, `%CampaignMap` in
+  `title.tscn`: `map_rect` (the picture; its `gui_input` drags and taps), `route`, `scroll`,
+  `back_button`, `note`, `pin(id)` (now the `CampaignPin`), `free_rect()` (was `_free_rect`);
+  `bar_height` is an export), its pins `ui/campaign/campaign_pin.tscn` (`CampaignPin`: `button`,
+  `seal`, `label`, `show_progress`, `pulse`; signal `chosen`), region names `campaign_region.tscn`
+  (`CampaignRegion`), the route `campaign_route.gd` (`CampaignRoute` on the scene's `%Route`:
+  `stretches`, `draw_in`, still drawn in code), the scroll `campaign_scroll.tscn` (`CampaignScroll`:
+  `rows`, `play_button` (were on the map), `show_scenario`, `roll_up`, `unroll`, `fit`, `taken`;
+  `width` and margins are exports; signals `scenario_chosen`, `play_pressed`) with rows
+  `campaign_row.tscn` (`CampaignRow`). Theme variations `CampaignTitleLabel`, `CampaignPinLabel`,
+  `CampaignRegionLabel`, `ParchmentPanel`, `ParchmentTitleLabel`, `ParchmentLabel`. Shots:
+  `--only=campaign_map`.
 - [ ] **4f Tactical map** (its chrome; the map drawing stays code).
 
 ### 5. The rest

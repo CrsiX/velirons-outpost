@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://kpsa3nmej3jml"]
+
+[ext_resource type="Script" path="res://ui/campaign/campaign_row.gd" id="1_script"]
+
+[node name="CampaignRow" type="Button" unique_id=1804100760]
+custom_minimum_size = Vector2(0, 40)
+focus_mode = 0
+theme_override_constants/icon_max_width = 22
+text = "1. Homecoming"
+alignment = 0
+script = ExtResource("1_script")

@@ -287,6 +287,8 @@ func _run() -> void:
 		await _library()
 	if only == "stats":
 		await _stats()
+	if only == "campaign_map":
+		await _campaign_map()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -735,6 +737,129 @@ func _library() -> void:
 		await shot("library_%s_title_esc" % o)
 		t.queue_free()
 		await _frames(3)
+
+# --- the campaign map (docs/ui-scenes-plan.md 4e) ----------------------------------------
+
+func _campaign_map() -> void:
+	var at := func(c: Control, p: Vector2) -> Vector2:
+		return _win(c.get_global_transform_with_canvas() * p)
+	var mid := func(c: Control) -> Vector2:
+		return _win(c.get_global_transform_with_canvas() * (c.size / 2.0))
+	var click := func(p: Vector2) -> void:
+		_mmove(p)
+		_mouse(p, true)
+		await _frames(2)
+		_mouse(p, false)
+		await _frames(8)
+	var away := Vector2(4, 4)
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		Campaign.reset_progress()
+		for n in [1, 2]:
+			Campaign.complete(n)
+		var t: TitleScreen = load("res://ui/title/title.tscn").instantiate()
+		add_child(t)
+		await _frames(30)
+		var cm := t.campaign_map
+		# Opened by its button, the way a player does (debug build: every place shown).
+		await click.call(mid.call(t.campaign_button))
+		_mmove(away)
+		await _frames(6)
+		await shot("cmap_%s_opening" % o)
+		await _frames(150)
+		await shot("cmap_%s_open" % o)
+		# Back and Play: hover and pressed (released away, so nothing starts).
+		var back := _button_exact(cm, "Back")
+		_mmove(mid.call(back))
+		await _frames(6)
+		await shot("cmap_%s_back_hover" % o)
+		var play := _mp_button(cm, "Play")
+		_mmove(mid.call(play))
+		await _frames(6)
+		await shot("cmap_%s_play_hover" % o)
+		_mouse(mid.call(play), true)
+		await _frames(2)
+		await shot("cmap_%s_play_pressed" % o)
+		_mmove(away)
+		await _frames(2)
+		_mouse(away, false)
+		await _frames(4)
+		# A row on the scroll, then a pin with several scenarios, then one far away.
+		var row := _mp_button(cm, "1.")
+		_mmove(mid.call(row))
+		await _frames(6)
+		await shot("cmap_%s_row_hover" % o)
+		await click.call(mid.call(row))
+		_mmove(away)
+		await _frames(40)
+		await shot("cmap_%s_row_1" % o)
+		await click.call(at.call(cm, cm.place_point("old_fort")))
+		_mmove(away)
+		await _frames(40)
+		await shot("cmap_%s_pin_old_fort" % o)
+		await click.call(at.call(cm, cm.place_point("capital")))
+		_mmove(away)
+		await _frames(40)
+		await shot("cmap_%s_pin_capital" % o)
+		# Arrow keys step, Esc rolls the scroll up.
+		await _press_key(KEY_RIGHT)
+		await _frames(40)
+		await shot("cmap_%s_key_right" % o)
+		await _press_key(KEY_LEFT)
+		await _press_key(KEY_LEFT)
+		await _frames(40)
+		await shot("cmap_%s_key_left2" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(20)
+		await shot("cmap_%s_esc_rolled_up" % o)
+		# A drag pans; a tap on the map with the scroll open rolls it up.
+		var c: Vector2 = mid.call(cm)
+		await _mdrag(c, c + Vector2(-160, -90))
+		_mouse(c + Vector2(-160, -90), false)
+		await _frames(10)
+		await shot("cmap_%s_dragged" % o)
+		await click.call(at.call(cm, cm.place_point("outpost")))
+		_mmove(away)
+		await _frames(10)
+		await shot("cmap_%s_unrolling" % o)
+		await _frames(40)
+		await shot("cmap_%s_pin_outpost" % o)
+		await click.call(mid.call(cm) + Vector2(0, -cm.size.y * 0.3 * get_viewport().get_final_transform().get_scale().y))
+		await _frames(20)
+		await shot("cmap_%s_tapped" % o)
+		# A release build with 1 to 4 done: only what is open, seals, the route drawing in.
+		cm.show_all = false
+		for n in [3, 4]:
+			Campaign.complete(n)
+		cm.open()
+		await _frames(20)
+		await shot("cmap_%s_release_drawing" % o)
+		await _frames(150)
+		await shot("cmap_%s_release" % o)
+		cm.show_card(10)
+		await _frames(40)
+		await shot("cmap_%s_locked" % o)
+		# Esc twice: the scroll, then the map; then Back.
+		await _press_key(KEY_ESCAPE)
+		await _press_key(KEY_ESCAPE)
+		await _frames(10)
+		await shot("cmap_%s_esc_closed" % o)
+		await click.call(mid.call(t.campaign_button))
+		await _frames(30)
+		_mmove(mid.call(back))
+		_mouse(mid.call(back), true)
+		await _frames(2)
+		await shot("cmap_%s_back_pressed" % o)
+		_mouse(mid.call(back), false)
+		await _frames(10)
+		_mmove(away)
+		await shot("cmap_%s_back_closed" % o)
+		t.queue_free()
+		await _frames(3)
+	Campaign.reset_progress()
+	await _landscape()
+
 
 ## Fills the statistics of `g` with made-up numbers and samples (the shots want something to show).
 func _stats_fill(g: Game) -> void:

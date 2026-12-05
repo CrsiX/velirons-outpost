@@ -95,9 +95,13 @@ orientation and the window's height.
   page comes up, rather than one pair of controls moved between them: the settings already hold
   the last name and colour, and a page that owns its controls can be opened in the editor whole.
   The title screen opens on it when a LAN session is still open (coming back from a game).
-- **Campaign map** (`CampaignMap`, `ui/campaign/campaign_map.gd`): *Campaign* opens an old fantasy
-  map of the kingdom filling the whole screen, so the campaign scales to any number of scenarios
-  and any screen without a list of cards. The geography is in docs/story-design.md §4a.
+- **Campaign map** (`CampaignMap`, `ui/campaign/campaign_map.tscn`, `%CampaignMap` in the title
+  scene): *Campaign* opens an old fantasy map of the kingdom filling the whole screen, so the
+  campaign scales to any number of scenarios and any screen without a list of cards. The geography
+  is in docs/story-design.md §4a. Its pieces are scenes: a place's pin with its name and seal
+  (`CampaignPin`), a region's name (`CampaignRegion`), the scroll (`CampaignScroll`, rows
+  `CampaignRow`); the map's view (zoom, glide, drag) stays in `CampaignMap`, and the route draws
+  itself in code (`CampaignRoute`) because it follows the view.
   - *One layout file serves picture and route* (`data/campaign_map.json`, `Campaign.layout()` /
     `places()` / `route()`), so the drawn roads and the route Brenna walks always match. The
     picture (`campaign_map`) is made by `tools/art/campaign_map.py` from it.

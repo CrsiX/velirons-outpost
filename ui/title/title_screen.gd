@@ -58,7 +58,7 @@ const SaveListScene := preload("res://ui/title/save_list.tscn")
 ## Why the last start gave up, fading out (Loading.notice).
 @onready var start_notice: Label = %StartNotice
 ## The campaign's map of Veliron (Campaign opens it).
-var campaign_map: CampaignMap
+@onready var campaign_map: CampaignMap = %CampaignMap
 @onready var mp_menu: MultiplayerMenu = %MultiplayerMenu
 ## Asks before the save list deletes a save.
 @onready var confirm_dialog: ConfirmDialog = %ConfirmDialog
@@ -113,8 +113,6 @@ func _ready() -> void:
 	add_child(save_list)
 	save_list.bind(confirm_dialog)
 	save_list.closed.connect(update_sp_buttons)
-	campaign_map = CampaignMap.new()
-	add_child(campaign_map)
 	campaign_map.play.connect(play_scenario)
 	campaign_map.closed.connect(func() -> void:
 		title_label.visible = true

@@ -1,0 +1,104 @@
+[gd_scene format=3 uid="uid://ob1tuis4sycxc"]
+
+[ext_resource type="Script" path="res://ui/campaign/campaign_map.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/campaign_map.svg" id="2_map"]
+[ext_resource type="Script" path="res://ui/campaign/campaign_route.gd" id="3_route"]
+[ext_resource type="PackedScene" path="res://ui/campaign/campaign_scroll.tscn" id="4_scroll"]
+
+[node name="CampaignMap" type="Control" unique_id=1944976197]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="." unique_id=116331540]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.10196078, 0.070588235, 0.047058824, 1)
+
+[node name="Map" type="TextureRect" parent="." unique_id=1886475916]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 1200.0
+offset_bottom = 750.0
+mouse_filter = 0
+texture = ExtResource("2_map")
+expand_mode = 1
+
+[node name="Regions" type="Control" parent="." unique_id=983020968]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Route" type="Control" parent="." unique_id=119372227]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_route")
+
+[node name="Pins" type="Control" parent="." unique_id=1835941000]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TitleLabel" type="Label" parent="." unique_id=1252111890]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 8.0
+offset_right = 175.0
+offset_bottom = 52.0
+theme_type_variation = &"CampaignTitleLabel"
+text = "Campaign"
+
+[node name="Note" type="Label" parent="." unique_id=1448329939]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 200.0
+offset_top = 20.0
+offset_right = 480.0
+offset_bottom = 41.0
+theme_type_variation = &"MutedLabel"
+
+[node name="BackButton" type="Button" parent="." unique_id=1784347187]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 44)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -132.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = 52.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Back"
+
+[node name="Scroll" parent="." instance=ExtResource("4_scroll") unique_id=263708721]
+unique_name_in_owner = true
+layout_mode = 1

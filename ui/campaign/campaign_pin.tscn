@@ -1,0 +1,49 @@
+[gd_scene format=3 uid="uid://37sopu3w1hp16"]
+
+[ext_resource type="Script" path="res://ui/campaign/campaign_pin.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/pin_outpost.svg" id="2_pin"]
+[ext_resource type="Texture2D" path="res://art/map_seal.svg" id="3_seal"]
+
+[node name="CampaignPin" type="Control" unique_id=519234351]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Button" type="TextureButton" parent="." unique_id=16638052]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+pivot_offset = Vector2(24, 24)
+tooltip_text = "The Outpost"
+texture_normal = ExtResource("2_pin")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Seal" type="TextureRect" parent="." unique_id=393476721]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 9.6
+offset_top = -29.76
+offset_right = 35.6
+offset_bottom = -3.76
+mouse_filter = 2
+texture = ExtResource("3_seal")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="." unique_id=517032103]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 22.0
+offset_bottom = 22.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"CampaignPinLabel"
+text = "The Outpost
+1 · 2 · 3 · 10"
+horizontal_alignment = 1

@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://5mjhhakip03fi"]
+
+[ext_resource type="Script" path="res://ui/campaign/campaign_region.gd" id="1_script"]
+
+[node name="CampaignRegion" type="Label" unique_id=1355798321]
+offset_right = 120.0
+offset_bottom = 26.0
+mouse_filter = 2
+theme_type_variation = &"CampaignRegionLabel"
+text = "VELIRON"
+horizontal_alignment = 1
+script = ExtResource("1_script")

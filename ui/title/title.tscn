@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://ui/title/multiplayer_menu.tscn" id="10_multiplayer"]
 [ext_resource type="PackedScene" path="res://ui/common/confirm_dialog.tscn" id="11_confirm"]
 [ext_resource type="PackedScene" path="res://ui/library/library.tscn" id="12_library"]
+[ext_resource type="PackedScene" path="res://ui/campaign/campaign_map.tscn" id="13_campaign_map"]
 
 [node name="Title" type="Control" unique_id=1127848235]
 layout_mode = 3
@@ -274,5 +275,9 @@ unique_name_in_owner = true
 layout_mode = 1
 
 [node name="Library" parent="." instance=ExtResource("12_library") unique_id=1923775180]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="CampaignMap" parent="." instance=ExtResource("13_campaign_map") unique_id=1790255298]
 unique_name_in_owner = true
 layout_mode = 1
