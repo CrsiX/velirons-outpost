@@ -9,7 +9,7 @@ extends RefCounted
 var p: BalancePlayer
 var game: Game
 var village: Village
-var _params: Dictionary = Config.BALANCE_BOT
+var _params: Dictionary = BalanceConfig.BOT
 
 
 func _init(p_player: BalancePlayer) -> void:
@@ -104,10 +104,10 @@ func _can_afford_after_claims(cost: Dictionary) -> bool:
 
 # --- training (the hero's XP into a unit's levels) ---------------------------------------
 
-## The levels (at most BALANCE_HERO "train_levels") the hero can still train `u`
+## The levels (at most BalanceConfig.HERO "train_levels") the hero can still train `u`
 ## by: 0 when it can't level up any more.
 func _train_levels(u: MilitaryUnit) -> int:
-	return clampi(int(Config.BALANCE_HERO["train_levels"]), 0, Config.MAX_UNIT_LEVEL - 1 - u.level)
+	return clampi(int(BalanceConfig.HERO["train_levels"]), 0, Config.MAX_UNIT_LEVEL - 1 - u.level)
 
 
 ## The hero XP it takes to train `u` through its next `levels` levels (what is

@@ -1,12 +1,12 @@
 class_name BalanceResearch
 extends BalancePart
 ## Research at the town hall, for the policies with a "research" entry
-## (Config.BALANCE_PROFILES; docs/balance-bot-design.md §3). Once the economy
+## (BalanceConfig.PROFILES; docs/balance-bot-design.md §3). Once the economy
 ## is steady (BalanceMarket.steady) it upgrades the town hall by the policy's
 ## "hall_levels". Of the advancements it could take now (every condition met
 ## but the price) it picks one at random, and waits until the gold covers it
-## with "reserve" to spare beyond the army's (BALANCE_BOT "gold_reserve", the
-## next unit), its food with BALANCE_BOT "min_food" left to eat, and its
+## with "reserve" to spare beyond the army's (BalanceConfig.BOT "gold_reserve", the
+## next unit), its food with BalanceConfig.BOT "min_food" left to eat, and its
 ## material (which it claims, as the economy's buildings do). It picks again after each advancement it takes and after each
 ## town hall level, never in between: a random player who sticks to a plan.
 ## Every pick and purchase is a decision (BalancePlayer.decide).

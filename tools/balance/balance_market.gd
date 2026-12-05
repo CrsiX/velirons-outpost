@@ -1,17 +1,17 @@
 class_name BalanceMarket
 extends BalancePart
 ## The marketplace of the balancing bot's player: the same for every policy
-## (Config.BALANCE_ECONOMY "market" and the keys after it;
+## (BalanceConfig.ECONOMY "market" and the keys after it;
 ## docs/balance-bot-design.md §3). It is built once the economy is steady
 ## (`steady`). A trader is kept only while he has something to do: goods
 ## beyond what the village keeps to sell, a sale still on its way, or gold to
 ## spare for the relic he brings. A full village lets someone go to make room
-## for him (BALANCE_ECONOMY "trader_swap") and lets him go again once he has
+## for him (BalanceConfig.ECONOMY "trader_swap") and lets him go again once he has
 ## been idle a while; the economy then recruits the missing role back. Relics
 ## on offer are bought with spare gold. Every such choice is a decision
 ## (BalancePlayer.decide).
 
-var _eco: Dictionary = Config.BALANCE_ECONOMY
+var _eco: Dictionary = BalanceConfig.ECONOMY
 ## Game clock since when the food has grown (-1: it doesn't now).
 var _growing_since := -1.0
 ## Game clock since when the trader has had nothing to do (-1: he has).
@@ -136,7 +136,7 @@ func _swap_out() -> Civilian:
 # --- selling -----------------------------------------------------------------------------
 
 ## What of `good` the village can do without, in whole lots: food beyond
-## "keep_food_s" of upkeep (at least BALANCE_BOT "min_food"), material beyond
+## "keep_food_s" of upkeep (at least BalanceConfig.BOT "min_food"), material beyond
 ## "keep_materials" and what waits for it.
 func _surplus(good: String) -> int:
 	var have := village.economy.amount(good)
@@ -168,7 +168,7 @@ func _sell(m: Market) -> void:
 
 # --- relics ------------------------------------------------------------------------------
 
-## Gold beyond BALANCE_BOT "gold_reserve" and what the military holds back.
+## Gold beyond BalanceConfig.BOT "gold_reserve" and what the military holds back.
 func _spare_gold() -> float:
 	return _gold() - float(_params["gold_reserve"]) - float(p.military.reserved_gold())
 

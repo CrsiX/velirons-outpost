@@ -18,6 +18,6 @@ The procedure for running them is the `run-bots` skill. Rules for writing them:
 - **Scenario tests** (`scenario_bot`) check the hand-edited maps' layout: see the scenarios-and-maps rules before editing a map.
 - **Monster-camp guards** are enemies: filter them when counting a wave.
 - **Library bot** checks that every kind has a library entry and every damage category has a `DAMAGE_INFO` entry; **military_bot** checks the specialisation rule; **save_bot**'s round trip catches missed save state; **sim_bot** checks at the end that no data resource was written (`data_changed` in `bot_base.gd` compares every loaded `data/**.tres` with its file; a new table needs nothing more); **title_bot** fails while the baked title maps are stale.
-- **The balancing bot** plays whole games and writes a JSON line each; see the balance-sweep skill and `docs/balance-bot-design.md`. Its tunables are in `Config` (`BALANCE_BOT`, `BALANCE_PROFILES`).
+- **The balancing bot** plays whole games and writes a JSON line each; see the balance-sweep skill and `docs/balance-bot-design.md`. Its tunables are in `tools/balance/balance_config.gd` (`BalanceConfig.BOT`, `PROFILES`, ...), not in `config.gd`.
 - **Screenshots** of the UI: the ui-screenshots skill.
 - Add a new bot to `tests/run_all.sh` and the CI workflow (`.github/workflows/bots.yml`), one job per bot.

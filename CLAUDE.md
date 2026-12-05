@@ -6,7 +6,7 @@ A dark-fantasy isometric village-defense game in Godot 4.7 (GL Compatibility ren
 
 ## Single source of truth (read first)
 
-- **The code is the source of truth for every number and concrete value.** Balance numbers and tunables live in `scripts/core/config.gd`, documented there, except the tables already moved to `data/<table>/` (one `.tres` per kind, typed by its `XxxData` class; `docs/data-refactor-plan.md`, under way); a campaign scenario's own content and numbers live in its own `scripts/scenarios/scenario_<n>.gd` (the user doesn't want a bloated config.gd).
+- **The code is the source of truth for every number and concrete value.** Balance numbers and tunables live in `scripts/core/config.gd`, documented there, except the tables already moved to `data/<table>/` (one `.tres` per kind, typed by its `XxxData` class; `docs/data-refactor-plan.md`, under way); the balancing bot's own tunables live in `tools/balance/balance_config.gd` (`BalanceConfig`), since they tune a tool, not the game; a campaign scenario's own content and numbers live in its own `scripts/scenarios/scenario_<n>.gd` (the user doesn't want a bloated config.gd).
 - **Never copy a number, stat table or schema into CLAUDE.md, `.claude/rules/`, `docs/` or a skill.** Point at the symbol instead (`Config.ENEMIES.goblin`). Docs explain *why*, never *what*.
 - Where code and a doc disagree, the code wins; fix the doc in the same change.
 - New design work goes into a `docs/*-design.md` first when it is big, as reasoning.
@@ -64,7 +64,7 @@ scripts/
   net/        Net autoload (ENet session, lobby), lan_discovery, replicator
   editor/     the map editor
   game.gd     composition root: villages, command entry, entity ids, speed, selection, raids, defeat; `clock`
-tools/        gen_art.py (art entry point), art/ (the art generator, by kind), balancing bot (balance_bot.*, balance/), map tools, title-map baker, ui_shots, export/stamp scripts, explore_trace
+tools/        gen_art.py (art entry point), art/ (the art generator, by kind), balancing bot (balance_bot.*, balance/ with its tunables in balance_config.gd), map tools, title-map baker, ui_shots, export/stamp scripts, explore_trace
 data/maps/    built-in map files; data/title_maps/ baked backdrop maps; data/<table>/ tables of kinds (relics so far)
 tests/        the bots, run_all.sh, lint.sh, run_net_test.sh
 docs/         design docs and the glossary

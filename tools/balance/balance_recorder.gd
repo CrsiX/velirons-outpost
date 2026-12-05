@@ -47,7 +47,7 @@ func _process(_delta: float) -> void:
 	if game == null or game.stats == null or not game.stats.enabled:
 		return
 	if game.stats.time >= _next_sample:
-		_next_sample += float(Config.BALANCE_BOT["sample_interval"])
+		_next_sample += float(BalanceConfig.BOT["sample_interval"])
 		_sample()
 
 

@@ -13,7 +13,7 @@ extends Node
 ## `all` for every map type / difficulty / policy):
 ##   --map, --seeds, --difficulty, --policy   the cases: their cross product
 ##   --max-waves, --max-game-seconds, --max-real-seconds, --speed
-##                                            override Config.BALANCE_BOT
+##                                            override BalanceConfig.BOT
 ##   --out=<file>      results, appended (default balance_runs/runs.jsonl)
 ##   --label=<text>    names the variant being tested (kept in every record)
 ##   --overrides=<text> what was changed in config (kept; tools/balance/variant.py)
@@ -84,7 +84,7 @@ const OPTIONS := ["help", "h", "map", "seeds", "difficulty", "policy", "max-wave
 
 
 func _help() -> String:
-	var b: Dictionary = Config.BALANCE_BOT
+	var b: Dictionary = BalanceConfig.BOT
 	var lines: Array[String] = [
 		"Balancing bot: plays whole games and appends one JSON line per game to --out.",
 		"",
@@ -94,13 +94,13 @@ func _help() -> String:
 		"  --map=LIST         map types: %s, random   (default temperate)" % ", ".join(Config.MAP_TYPE_ORDER),
 		"  --seeds=LIST       map seeds: 1,2,3 or a range 1-10 or both 1-5,9   (default 1)",
 		"  --difficulty=LIST  easy, normal, hard   (default normal)",
-		"  --policy=LIST      the playing style (Config.BALANCE_PROFILES; default balanced):",
+		"  --policy=LIST      the playing style (BalanceConfig.PROFILES; default balanced):",
 	]
-	for name: String in Config.BALANCE_PROFILES:
-		lines.append("                       %s: %s" % [name, Config.BALANCE_PROFILES[name]["desc"]])
+	for name: String in BalanceConfig.PROFILES:
+		lines.append("                       %s: %s" % [name, BalanceConfig.PROFILES[name]["desc"]])
 	lines.append_array([
 		"",
-		"Limits (defaults from Config.BALANCE_BOT; a run hitting one ends 'censored'):",
+		"Limits (defaults from BalanceConfig.BOT; a run hitting one ends 'censored'):",
 		"  --max-waves=N          stop after N survived waves (default %d, 0 = never)" % int(b["max_waves"]),
 		"  --max-game-seconds=S   game time cap (default %d)" % int(b["max_game_seconds"]),
 		"  --max-real-seconds=S   wall clock cap per game (default %d)" % int(b["max_real_seconds"]),
@@ -160,7 +160,7 @@ func _seeds() -> Array:
 func _cases() -> Array:
 	var maps := _list("map", Config.MAP_TYPE_ORDER, ["temperate"])
 	var diffs := _list("difficulty", ["easy", "normal", "hard"], ["normal"])
-	var policies := _list("policy", Config.BALANCE_PROFILES.keys(), ["balanced"])
+	var policies := _list("policy", BalanceConfig.PROFILES.keys(), ["balanced"])
 	var cases := []
 	for p in policies:
 		for m in maps:
@@ -175,12 +175,12 @@ func _cases() -> Array:
 		if i % sn == si:
 			mine.append(cases[i])
 	for c in mine:
-		assert(Config.BALANCE_PROFILES.has(c["policy"]), "unknown policy %s (have: %s)" % [c["policy"], Config.BALANCE_PROFILES.keys()])
+		assert(BalanceConfig.PROFILES.has(c["policy"]), "unknown policy %s (have: %s)" % [c["policy"], BalanceConfig.PROFILES.keys()])
 	return mine
 
 
 func _param(key: String, arg: String) -> float:
-	return float(_args[arg]) if _args.has(arg) else float(Config.BALANCE_BOT[key])
+	return float(_args[arg]) if _args.has(arg) else float(BalanceConfig.BOT[key])
 
 
 # --- one game ----------------------------------------------------------------------------------------
@@ -223,7 +223,7 @@ func _play(c: Dictionary) -> Dictionary:
 	game.events.logged.connect(func(level: int, text: String) -> void: history.append([level, text]))
 	var limits := {
 		"waves": int(_param("max_waves", "max-waves")), "game": _param("max_game_seconds", "max-game-seconds"),
-		"real": _param("max_real_seconds", "max-real-seconds"), "wave": float(Config.BALANCE_BOT["max_wave_seconds"]),
+		"real": _param("max_real_seconds", "max-real-seconds"), "wave": float(BalanceConfig.BOT["max_wave_seconds"]),
 	}
 	var speed := _param("speed", "speed")
 	var ended_by := ""
@@ -385,7 +385,7 @@ func _config_hash() -> String:
 		"scalars": [Config.WAVE_HP_GROWTH, Config.FIRST_WAVE_DELAY, Config.WAVE_BUFFER, Config.FARM_RATE, Config.FOOD_UPKEEP,
 			Config.MINE_GOLD_RATE, Config.CIVILIAN_HP, Config.UNIT_REGEN, Config.TREE_CHOP_TIME, Config.EMERGENCY_TRADE, Config.MARKET,
 			Config.EARLY_CALL_GOLD_PER_SECOND, Config.WAVE_MIX_CAP, Config.TEARDOWN_REFUND],
-		"bot": [Config.BALANCE_BOT, Config.BALANCE_ECONOMY, Config.BALANCE_HERO, Config.BALANCE_PROFILES],
+		"bot": [BalanceConfig.BOT, BalanceConfig.ECONOMY, BalanceConfig.HERO, BalanceConfig.PROFILES],
 	}
 	return "%08x" % absi(var_to_str(all).hash())
 

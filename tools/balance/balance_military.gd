@@ -1,7 +1,7 @@
 class_name BalanceMilitary
 extends BalancePart
 ## The military part of the balancing bot's player: what differs between the
-## policies (the profile, Config.BALANCE_PROFILES). Defence buildings (towers,
+## policies (the profile, BalanceConfig.PROFILES). Defence buildings (towers,
 ## barracks, training grounds) and where they go, which units man them, tower
 ## and barracks levels, gold into unit levels and specialisations, and calling
 ## the next wave early. It holds back while the economy needs the material
@@ -183,7 +183,7 @@ func _approach_roads() -> Array[Vector2i]:
 
 
 ## Approach roads already inside the range of a post: any post's, or with
-## BALANCE_BOT.barracks_support a post of `kind`'s own sort (towers and
+## BalanceConfig.BOT.barracks_support a post of `kind`'s own sort (towers and
 ## barracks then work together). Fills _support meanwhile: for a barracks,
 ## road -> the highest level of a tower covering it; for a tower, road -> 1
 ## where a barracks fights.
@@ -315,7 +315,7 @@ func _send_to_grounds(g: TrainingGrounds) -> void:
 		if not u.can_train() or u.bound or u.nid == p.hero.finished_unit:
 			continue
 		var onpost := u.state == MilitaryUnit.State.STATIONED and u.post != null and not (u.post is TrainingGrounds)
-		if (u.state != MilitaryUnit.State.RESERVE and not onpost) or _train_levels(u) < int(Config.BALANCE_HERO["train_levels"]):
+		if (u.state != MilitaryUnit.State.RESERVE and not onpost) or _train_levels(u) < int(BalanceConfig.HERO["train_levels"]):
 			continue
 		if float(_hero_xp()) >= _train_need(u, _train_levels(u)) and (best == null or u.level < best.level):
 			best = u

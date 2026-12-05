@@ -1,12 +1,12 @@
 class_name BalanceItems
 extends BalancePart
 ## The hero's equipment, for the policies with an "equipment" entry
-## (Config.BALANCE_PROFILES; docs/balance-bot-design.md §3). For each slot
+## (BalanceConfig.PROFILES; docs/balance-bot-design.md §3). For each slot
 ## still on its default (Config.ITEM_DEFAULTS), the first item the armoury has
 ## for it goes on; after that she keeps what she wears: judging one item
 ## against another would be a balance opinion of its own. Equipment the
 ## marketplace offers for such a slot is bought with gold beyond the policy's
-## "reserve" (over BALANCE_BOT "gold_reserve" and the next unit). Where items
+## "reserve" (over BalanceConfig.BOT "gold_reserve" and the next unit). Where items
 ## come from otherwise (camps, lairs, late waves) the policy's hero settings
 ## decide ("hero": she goes after monster camps). Every item put on or bought
 ## is a decision (BalancePlayer.decide).

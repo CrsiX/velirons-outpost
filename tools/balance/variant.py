@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Makes a copy of the project with some numbers of scripts/core/config.gd or
-of the data files in data/ changed, so a balance idea can be played by the bot
-without touching the real ones (docs/balance-bot-design.md §6).
+"""Makes a copy of the project with some numbers of scripts/core/config.gd, of
+the balancing bot's own tables or of the data files in data/ changed, so a
+balance idea can be played by the bot without touching the real ones (docs/balance-bot-design.md §6).
 
     variant.py --src . --dst /tmp/v1 --set relics/hawkeye.tower_range=0.2 --set 'WAVE_HP_GROWTH*=0.9'
     variant.py --src . --dry --set MILITARY.archer.stats.hp=[40,120]
+    variant.py --src . --dry --set BalanceConfig.BOT.speed=2.0
 
 A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
 (multiplies a number, or every number of a flat array). PATH is either
@@ -12,10 +13,13 @@ A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
   relics/hawkeye.tower_range is the property tower_range of
   data/relics/hawkeye.tres (the names are the data class's fields); or
 - a constant of config.gd, then keys of its dictionaries and indexes of its
-  arrays, with dots: ENEMIES.goblin.hp, TOWER_LEVELS.1.cost.materials.
-A constant whose table has moved to data/ (MIGRATED) is refused with the new
-path. Exits 1 and says why when a path isn't found, so a typo never plays as
-"no change".
+  arrays, with dots: ENEMIES.goblin.hp, TOWER_LEVELS.1.cost.materials; or
+- the same in another script that holds constants (CONST_FILES), named by its
+  class first: BalanceConfig.PROFILES.balanced.training is the balancing
+  bot's (tools/balance/balance_config.gd).
+A constant whose table has moved to data/ (MIGRATED) or to another script
+(MOVED) is refused with the new path. Exits 1 and says why when a path isn't
+found, so a typo never plays as "no change".
 """
 import argparse
 import re
@@ -28,6 +32,11 @@ CONFIG = "scripts/core/config.gd"
 # The config.gd tables that are now data files, one per kind, in data/<folder>/
 # (docs/data-refactor-plan.md): a path to the old constant is refused.
 MIGRATED = {"RELICS": "relics"}
+# Scripts other than config.gd whose constants a --set may change, by class name.
+CONST_FILES = {"BalanceConfig": "tools/balance/balance_config.gd"}
+# Former config.gd constants that are now in one of CONST_FILES: old name -> new path.
+MOVED = {"BALANCE_BOT": "BalanceConfig.BOT", "BALANCE_ECONOMY": "BalanceConfig.ECONOMY",
+         "BALANCE_HERO": "BalanceConfig.HERO", "BALANCE_PROFILES": "BalanceConfig.PROFILES"}
 SKIP = {".git", "balance_runs", "exports", "maps", "venv", "bin"}
 
 
@@ -118,8 +127,11 @@ def children(t, start, end):
 
 
 def find(text, path):
-    """(start, end) of the value at `path` in config text."""
+    """(start, end) of the value at `path` (a constant, then keys) in a
+    script's text."""
     name, *keys = path.split(".")
+    if name in MOVED:
+        raise KeyError("%s is no longer in config.gd: use %s" % (name, ".".join([MOVED[name], *keys])))
     if name in MIGRATED:
         new = "%s/%s.%s" % (MIGRATED[name], keys[0], ".".join(keys[1:]) or "<property>") if keys else \
             "%s/<id>.<property>" % MIGRATED[name]
@@ -225,11 +237,26 @@ def patch(src, files, spec):
     path, mult, val = m.groups()
     if "/" in path:
         return patch_data(src, files, path, mult, val)
-    text = files[CONFIG]
-    s, e = find(text, path)
+    rel, const_path = CONFIG, path
+    head = path.split(".", 1)
+    if head[0] in CONST_FILES:
+        if len(head) < 2:
+            raise KeyError("%s: no constant named (%s.<CONST>.<key>...)" % (path, head[0]))
+        rel, const_path = CONST_FILES[head[0]], head[1]
+        if rel not in files:
+            files[rel] = (src / rel).read_text()
+    text = files[rel]
+    try:
+        s, e = find(text, const_path)
+    except KeyError as ex:
+        if rel == CONFIG:
+            raise
+        msg = ex.args[0]
+        msg = path + msg[len(const_path):] if msg.startswith(const_path) else msg
+        raise KeyError("%s (in %s)" % (msg, rel)) from None
     old = text[s:e]
     new = scale(old, float(val)) if mult else val
-    files[CONFIG] = text[:s] + new + text[e:]
+    files[rel] = text[:s] + new + text[e:]
     return "%s: %s -> %s" % (path, old, new)
 
 

@@ -1,15 +1,15 @@
 class_name BalanceHero
 extends BalancePart
 ## The hero part of the balancing bot's player: the same for every policy
-## (Config.BALANCE_HERO; a policy may override some of its keys, "hero"). She spends her XP on levels, explores in the first
+## (BalanceConfig.HERO; a policy may override some of its keys, "hero"). She spends her XP on levels, explores in the first
 ## waves (between them, and during them while no enemy is near the walls),
 ## then trains the unit at the grounds, defends during waves, rests when she
 ## is nearly downed (she would lose all her XP) and may be sent against known
 ## monster camps. What she does is recorded by the ledger (BalanceLedger:
 ## seconds per mode, XP by source, kills, how often she fell).
 
-## BALANCE_HERO with the policy's own "hero" keys over it.
-var _plan: Dictionary = Config.BALANCE_HERO
+## BalanceConfig.HERO with the policy's own "hero" keys over it.
+var _plan: Dictionary = BalanceConfig.HERO
 ## The hero was sent to rest at low HP and stays there until healed
 ## ("rest_below" / "rest_until").
 var _resting := false
@@ -22,7 +22,7 @@ var finished_unit := -1
 
 func _init(p_player: BalancePlayer) -> void:
 	super(p_player)
-	_plan = Config.BALANCE_HERO.duplicate()
+	_plan = BalanceConfig.HERO.duplicate()
 	_plan.merge(p_player.profile.get("hero", {}), true)
 
 

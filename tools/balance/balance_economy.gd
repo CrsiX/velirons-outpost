@@ -1,7 +1,7 @@
 class_name BalanceEconomy
 extends BalancePart
 ## The economy part of the balancing bot's player: the same for every policy
-## (Config.BALANCE_ECONOMY). It keeps the village alive and building:
+## (BalanceConfig.ECONOMY). It keeps the village alive and building:
 ##
 ##  1. repairs of gates, walls and wall towers,
 ##  2. a working farm (one that stands, and a farmer on it),
@@ -15,11 +15,11 @@ extends BalancePart
 
 const PIECES: Array[String] = ["gate", "wall", "wall_tower"]
 
-var _eco: Dictionary = Config.BALANCE_ECONOMY
+var _eco: Dictionary = BalanceConfig.ECONOMY
 ## Game clock since when no farm stood (-1: one stands).
 var _farmless_since := -1.0
 ## (game clock, building material the foresters brought so far), sampled
-## for the material rate (BALANCE_BOT "material_window").
+## for the material rate (BalanceConfig.BOT "material_window").
 var _material_log: Array[Vector2] = []
 
 
@@ -49,7 +49,7 @@ func second() -> void:
 
 # --- sites nobody builds ------------------------------------------------------------------
 
-## A site no builder has touched for BALANCE_BOT "stuck_site_after" s (it can't
+## A site no builder has touched for BalanceConfig.BOT "stuck_site_after" s (it can't
 ## be reached, say) is cancelled, its tile is not tried again, and the building
 ## is placed again somewhere else: it would hold the queue and, for a farm or a
 ## camp, the military's builds for good.
@@ -267,7 +267,7 @@ func _working(kind: String) -> int:
 ## A farm or camp placed lately still waits to be built. The game's build queue
 ## puts them last (after military repairs, buildings and upgrades), so the
 ## military holds its new buildings and upgrades meanwhile; not for longer than
-## BALANCE_BOT "economy_site_patience" s, or a site nobody can reach would stop it.
+## BalanceConfig.BOT "economy_site_patience" s, or a site nobody can reach would stop it.
 func site_open() -> bool:
 	for kind: String in ["farm", "camp"]:
 		for b in _buildings_of(kind):
