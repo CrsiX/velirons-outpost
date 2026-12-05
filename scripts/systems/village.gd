@@ -237,7 +237,7 @@ func setup() -> void:
 ## A loaded game (docs/save-design.md): the systems empty and the hero made;
 ## SaveGame.restore_entities fills them in (and gives the hero her id).
 func setup_restored() -> void:
-	economy.setup({})
+	economy.setup(Cost.new())
 	construction.setup(self)
 	population.setup(self, false)
 	army.setup(self)
@@ -250,7 +250,7 @@ func setup_restored() -> void:
 ## Co-op client: the same systems, but empty: villagers, buildings and the
 ## hero's state all come from the host (Replicator).
 func setup_client() -> void:
-	economy.setup(Config.START_RESOURCES)
+	economy.setup(Config.start_resources())
 	construction.setup(self)
 	population.setup(self, false)
 	army.setup(self)

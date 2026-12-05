@@ -1,0 +1,43 @@
+class_name Cost
+extends Resource
+## An amount of each resource (Economy.Res): a price, a starting stock (the
+## start of a game, Config.start_resources; a scenario's `resources`), ... One
+## field per resource, named by its id (Economy.id); market_bot checks that
+## `amount` covers every field. In a data file it is a resource built into
+## the file, which stores only the amounts that aren't 0; in code it comes
+## from Cost.make. A Cost is never changed once made: one from a data file is
+## shared by everything that reads it.
+
+@export var gold := 0
+@export var food := 0
+@export var materials := 0
+
+
+## A cost of `p_gold` gold, `p_food` food and `p_materials` building material.
+static func make(p_gold := 0, p_food := 0, p_materials := 0) -> Cost:
+	var c := Cost.new()
+	c.gold = p_gold
+	c.food = p_food
+	c.materials = p_materials
+	return c
+
+
+## Bridge for the tables that still hold a cost as a dictionary
+## ({"gold": 40, "materials": 10}; TUTORIAL, TITLE_BACKDROP, BUILDINGS, ...):
+## the same as a Cost. Deleted once no table does (docs/data-refactor-plan.md,
+## step 24).
+static func from_dict(d: Dictionary) -> Cost:
+	return Cost.make(int(d.get("gold", 0)), int(d.get("food", 0)), int(d.get("materials", 0)))
+
+
+## How much of `res` it is.
+func amount(res: Economy.Res) -> int:
+	match res:
+		Economy.Res.GOLD:
+			return gold
+		Economy.Res.FOOD:
+			return food
+		Economy.Res.MATERIALS:
+			return materials
+	assert(false, "Cost.amount: resource %d has no field" % res)
+	return 0

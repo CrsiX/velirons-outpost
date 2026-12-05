@@ -25,7 +25,7 @@ func _init() -> void:
 	# barracks), Pell's wagon, the graveyard by the chapel.
 	difficulty = "easy"
 	enemy_scale = {"hp": 1.0, "damage": 1.0, "spell_damage": 1.0}
-	resources = {"gold": 240, "food": 90, "materials": 200}
+	resources = Cost.make(240, 90, 200)  # gold, food, materials
 	civilians = ["builder", "builder", "farmer", "forester", "merchant", "priest"]
 	names = {"merchant": "Pell", "priest": "Anselm"}
 	homes = {"Anselm": {"art": "priest_house", "name": "Anselm's House"}}

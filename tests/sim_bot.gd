@@ -486,7 +486,7 @@ func _run() -> void:
 	check(start_farm != null and start_farm.complete and start_camps.size() == 1 and start_camps[0].complete, "a farm and a worker camp stand near the village from the start")
 	var start_camp: WorkerCamp = start_camps[0] if not start_camps.is_empty() else null
 	check(start_camp != null and Vector2(start_camp.tile).distance_to(Vector2(game.player_village.center)) < 10.0 and game.construction._trees_near(start_camp.tile, 5) >= 6, "the starting camp is close to the village, by the trees")
-	check(game.economy.amount("materials") == Config.START_RESOURCES["materials"] and game.economy.amount("gold") == Config.START_RESOURCES["gold"], "the starting buildings were free")
+	check(game.economy.amount("materials") == Config.START_MATERIALS and game.economy.amount("gold") == Config.START_GOLD, "the starting buildings were free")
 	check(start_farm != null and start_farm.farmer == civs("farmer")[0] and start_camp != null and start_camp.forester == civs("forester")[0], "the starting farmer and forester work there")
 	# Keep material income out of the exact economy checks below; the camp
 	# section puts this forester back to work.
@@ -614,17 +614,19 @@ func _run() -> void:
 
 	# --- trade + farm -------------------------------------------------------------
 	var gold := game.economy.amount("gold")
-	var mrate: Dictionary = Config.EMERGENCY_TRADE["materials"]
-	var frate: Dictionary = Config.EMERGENCY_TRADE["food"]
+	var m_amount: int = Config.EMERGENCY_TRADE_AMOUNT[Economy.Res.MATERIALS]
+	var m_gold: int = Config.EMERGENCY_TRADE_GOLD[Economy.Res.MATERIALS]
+	var f_amount: int = Config.EMERGENCY_TRADE_AMOUNT[Economy.Res.FOOD]
+	var f_gold: int = Config.EMERGENCY_TRADE_GOLD[Economy.Res.FOOD]
 	await tap(center(hud._materials_button))
 	check(hud._trade_panel.visible and hud._trade_good == "materials", "tapping materials opens emergency trading for material")
 	await tap(center(hud._trade_buttons[0]))
-	check(game.economy.amount("gold") == gold - int(mrate["gold"]) and game.economy.amount("materials") == mats - 30 + int(mrate["amount"]), "bought %d materials for %d gold" % [mrate["amount"], mrate["gold"]])
+	check(game.economy.amount("gold") == gold - m_gold and game.economy.amount("materials") == mats - 30 + m_amount, "bought %d materials for %d gold" % [m_amount, m_gold])
 	var food_had := game.economy.amount("food")
 	await tap(center(hud._food_button))
 	check(hud._trade_panel.visible and hud._trade_good == "food", "tapping food switches it to food")
 	await tap(center(hud._trade_buttons[0]))
-	check(game.economy.amount("gold") == gold - int(mrate["gold"]) - int(frate["gold"]) and game.economy.amount("food") >= food_had + int(frate["amount"]) - 1.0, "bought %d food for %d gold" % [frate["amount"], frate["gold"]])
+	check(game.economy.amount("gold") == gold - m_gold - f_gold and game.economy.amount("food") >= food_had + f_amount - 1.0, "bought %d food for %d gold" % [f_amount, f_gold])
 	await tap(center(hud._food_button))
 	check(not hud._trade_panel.visible, "tapping food again closes it")
 	# The starting farm took the plot next to the walls: clear the trees off the
@@ -857,7 +859,7 @@ func _run() -> void:
 	other.queue_free()
 	var mat_c0 := game.economy.amount("materials")
 	var rb := game.command("emergency_buy", {"good": "materials", "bundles": 1})
-	check(rb["ok"] and game.economy.amount("materials") == mat_c0 + int(Config.EMERGENCY_TRADE["materials"]["amount"]), "a valid command is applied")
+	check(rb["ok"] and game.economy.amount("materials") == mat_c0 + Config.EMERGENCY_TRADE_AMOUNT[Economy.Res.MATERIALS], "a valid command is applied")
 	var plain := cmd_log.all(func(c: Array) -> bool: return bytes_to_var(var_to_bytes(c[1])) == c[1] and not c[1].values().any(func(x) -> bool: return x is Object))
 	check(not cmd_log.is_empty() and plain, "command arguments are plain data that survive serialisation (%d commands so far)" % cmd_log.size())
 

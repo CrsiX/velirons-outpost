@@ -151,9 +151,9 @@ func _loot(v: Village) -> Dictionary:
 			return {"equipment": id}
 	var k := 1.0 + Config.LAIR_LOOT_GROWTH * maxi(game.waves.wave - Config.LAIR_FROM_WAVE, 0)
 	var out := {}
-	for key in Config.LAIR_LOOT:
-		var r: Array = Config.LAIR_LOOT[key]
-		out[key] = roundi(rng.randi_range(int(r[0]), int(r[1])) * k)
+	for res: Economy.Res in Config.LAIR_LOOT:
+		var r: Vector2i = Config.LAIR_LOOT[res]
+		out[Economy.id(res)] = roundi(rng.randi_range(r.x, r.y) * k)
 	return out
 
 

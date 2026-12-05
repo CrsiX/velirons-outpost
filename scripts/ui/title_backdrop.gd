@@ -159,7 +159,7 @@ func prepare(g: Game) -> void:
 	g.map_type = str(value("map_type"))
 	g.disable_fog = true
 	g.test_villages = 1
-	g.start_resources = (value("resources") as Dictionary).duplicate()
+	g.start_resources = Cost.from_dict(value("resources"))
 	g.start_civilians.assign(value("civilians"))
 	g.start_buildings.assign(value("buildings"))
 	g.preset_map = BakedMap.load_map(g.map_type, g.map_seed)  # (null: not baked, it's generated)

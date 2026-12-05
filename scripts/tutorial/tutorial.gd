@@ -59,7 +59,7 @@ func prepare(p_game: Game) -> void:
 	game.map_seed = int(td["seed"])
 	game.map_type = str(td["map_type"])
 	game.disable_fog = false
-	game.start_resources = (td["resources"] as Dictionary).duplicate()
+	game.start_resources = Cost.from_dict(td["resources"])
 	game.start_civilians.assign(td["civilians"])
 	game.start_buildings.assign(td["buildings"])
 	_old_difficulty = Settings.difficulty

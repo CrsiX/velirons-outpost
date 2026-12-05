@@ -381,9 +381,9 @@ func _config_hash() -> String:
 	var all := {
 		"enemies": Config.ENEMIES, "military": Config.MILITARY, "summons": Config.SUMMONS, "buildings": Config.BUILDINGS,
 		"civilians": Config.CIVILIANS, "hero": Config.HERO, "hero_levels": Config.HERO_LEVELS, "tower_levels": Config.TOWER_LEVELS,
-		"barracks_levels": Config.BARRACKS_LEVELS, "wave_mix": Config.WAVE_MIX, "start": Config.START_RESOURCES,
+		"barracks_levels": Config.BARRACKS_LEVELS, "wave_mix": Config.WAVE_MIX, "start": [Config.START_GOLD, Config.START_FOOD, Config.START_MATERIALS],
 		"scalars": [Config.WAVE_HP_GROWTH, Config.FIRST_WAVE_DELAY, Config.WAVE_BUFFER, Config.FARM_RATE, Config.FOOD_UPKEEP,
-			Config.MINE_GOLD_RATE, Config.CIVILIAN_HP, Config.UNIT_REGEN, Config.TREE_CHOP_TIME, Config.EMERGENCY_TRADE, Config.MARKET,
+			Config.MINE_GOLD_RATE, Config.CIVILIAN_HP, Config.UNIT_REGEN, Config.TREE_CHOP_TIME, Config.EMERGENCY_TRADE_AMOUNT, Config.EMERGENCY_TRADE_GOLD, Config.EMERGENCY_TRADE_BUNDLES, Config.MARKET,
 			Config.EARLY_CALL_GOLD_PER_SECOND, Config.WAVE_MIX_CAP, Config.TEARDOWN_REFUND],
 		"bot": [BalanceConfig.BOT, BalanceConfig.ECONOMY, BalanceConfig.HERO, BalanceConfig.PROFILES],
 	}
@@ -395,5 +395,5 @@ func _headline() -> Dictionary:
 	return {
 		"wave_hp_growth": Config.WAVE_HP_GROWTH, "goblin_hp": Config.ENEMIES["goblin"]["hp"], "goblin_damage": Config.ENEMIES["goblin"]["damage"],
 		"archer_hp": Config.MILITARY["archer"]["stats"]["hp"], "archer_damage": Config.MILITARY["archer"]["stats"]["damage"],
-		"archer_cost": Config.MILITARY["archer"]["cost"]["gold"], "start": Config.START_RESOURCES, "wave_buffer": Config.WAVE_BUFFER,
+		"archer_cost": Config.MILITARY["archer"]["cost"]["gold"], "start": {"gold": Config.START_GOLD, "food": Config.START_FOOD, "materials": Config.START_MATERIALS}, "wave_buffer": Config.WAVE_BUFFER,
 	}

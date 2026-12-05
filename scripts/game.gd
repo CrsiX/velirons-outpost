@@ -61,7 +61,7 @@ var restoring: Dictionary = {}
 var loaded := false
 var _slice_from := 0
 ## How the villages start (Config.START_*; the tutorial's: Config.TUTORIAL).
-var start_resources: Dictionary = Config.START_RESOURCES.duplicate()
+var start_resources: Cost = Config.start_resources()
 var start_civilians: Array[String] = Config.START_CIVILIANS.duplicate()
 var start_buildings: Array[String] = Config.START_BUILDINGS.duplicate()
 

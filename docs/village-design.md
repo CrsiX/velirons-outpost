@@ -25,7 +25,7 @@ docs/world-design.md. Co-op transfers are in docs/multiplayer-design.md.
 
 ## 2. Resources
 
-Each resource has a clear source and sink (`START_RESOURCES`, `CIVILIANS`, `BUILDINGS`):
+Each resource has a clear source and sink (`START_GOLD` and the other starting amounts, `CIVILIANS`, `BUILDINGS`):
 
 - **Gold:** earned from enemies (kills at once, corpses brought home), calling a wave early,
   treasures, lairs and mines. Spent on military units and upgrades, military buildings, buying
@@ -37,7 +37,7 @@ Each resource has a clear source and sink (`START_RESOURCES`, `CIVILIANS`, `BUIL
 
 - **Upkeep:** every villager eats (`FOOD_UPKEEP`), the miner too. The
   army eats as well (§2a); the hero never.
-- **Emergency trading** (tap the food or the material counter, `EMERGENCY_TRADE`): gold for
+- **Emergency trading** (tap the food or the material counter, `EMERGENCY_TRADE_AMOUNT` / `_GOLD`): gold for
   food or material with no marketplace, at a deliberately poor rate, an emergency valve rather
   than an economy. It always costs more per unit than buying at a marketplace, or the
   marketplace would be pointless (market_bot checks it). Command `emergency_buy`.

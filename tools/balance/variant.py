@@ -15,12 +15,13 @@ A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
   more for a resource built into the file: defense_classes/wood_defense.resist.fire
   (a Resistances field); or
 - a constant of config.gd, then keys of its dictionaries and indexes of its
-  arrays, with dots: ENEMIES.goblin.hp, TOWER_LEVELS.1.cost.materials; or
+  arrays, with dots: ENEMIES.goblin.hp, TOWER_LEVELS.1.cost.materials; an
+  enum key by its value's name: EMERGENCY_TRADE_GOLD.FOOD (Economy.Res.FOOD); or
 - the same in another script that holds constants (CONST_FILES), named by its
   class first: BalanceConfig.PROFILES.balanced.training is the balancing
   bot's (tools/balance/balance_config.gd).
 A constant whose table has moved to data/ (MIGRATED) or to another script
-(MOVED) is refused with the new path. Exits 1 and says why when a path isn't
+(MOVED), or that was split into others (SPLIT), is refused with the new path. Exits 1 and says why when a path isn't
 found, so a typo never plays as "no change".
 """
 import argparse
@@ -39,6 +40,10 @@ CONST_FILES = {"BalanceConfig": "tools/balance/balance_config.gd"}
 # Former config.gd constants that are now in one of CONST_FILES: old name -> new path.
 MOVED = {"BALANCE_BOT": "BalanceConfig.BOT", "BALANCE_ECONOMY": "BalanceConfig.ECONOMY",
          "BALANCE_HERO": "BalanceConfig.HERO", "BALANCE_PROFILES": "BalanceConfig.PROFILES"}
+# Former config.gd constants split into other constants: old name -> what to use.
+SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
+         "EMERGENCY_TRADE": "EMERGENCY_TRADE_AMOUNT.<FOOD|MATERIALS>, EMERGENCY_TRADE_GOLD.<FOOD|MATERIALS>, "
+                            "EMERGENCY_TRADE_BUNDLES"}
 SKIP = {".git", "balance_runs", "exports", "maps", "venv", "bin"}
 
 
@@ -134,6 +139,8 @@ def find(text, path):
     name, *keys = path.split(".")
     if name in MOVED:
         raise KeyError("%s is no longer in config.gd: use %s" % (name, ".".join([MOVED[name], *keys])))
+    if name in SPLIT:
+        raise KeyError("%s is no longer in config.gd: use %s" % (name, SPLIT[name]))
     if name in MIGRATED:
         new = "%s/%s.%s" % (MIGRATED[name], keys[0], ".".join(keys[1:]) or "<property>") if keys else \
             "%s/<id>.<property>" % MIGRATED[name]
@@ -149,7 +156,7 @@ def find(text, path):
             raise KeyError("%s: %r is not a dictionary or array" % (path, text[s:e][:30]))
         found = None
         for key, vs, ve in children(text, s, e):
-            if str(key) == k:
+            if str(key) == k or str(key).endswith("." + k):
                 found = (vs, ve)
                 break
         if found is None:
@@ -159,9 +166,17 @@ def find(text, path):
 
 
 def scale(literal, factor):
+    """`literal` (a number, a flat array of them, or a Vector2/Vector2i, a
+    range) with every number times `factor` (a Vector2i's rounded)."""
     def mul(m):
         v = float(m.group(0)) * factor
         return repr(round(v, 6)) if "." in m.group(0) or v != int(v) else str(int(v))
+    vec = re.match(r"^(Vector2i?)\((.*)\)$", literal.strip(), re.S)
+    if vec:
+        inner = scale(vec.group(2), factor)
+        if vec.group(1) == "Vector2i":
+            inner = re.sub(r"-?\d+\.\d*", lambda m: str(round(float(m.group(0)))), inner)
+        return "%s(%s)" % (vec.group(1), inner)
     if re.search(r"[A-Za-z_\"]", literal):
         raise ValueError("can't scale %r (not just numbers)" % literal)
     return re.sub(r"-?\d+\.?\d*", mul, literal)

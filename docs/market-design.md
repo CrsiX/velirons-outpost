@@ -20,7 +20,7 @@ the *merchant*, Pell.
 
 - **Surpluses go nowhere without it.** A village with plenty of food and too little gold has
   no outlet; the only other trade is emergency trading at the food and material counters
-  (`EMERGENCY_TRADE`), a deliberately poor rate in one direction, always dearer than the
+  (`EMERGENCY_TRADE_AMOUNT` / `_GOLD`), a deliberately poor rate in one direction, always dearer than the
   market's (docs/village-design.md §2). A market turns a surplus into what the village
   lacks, and gives co-op players a reason to trade instead of only gifting.
 - **Gold must stay hard to get.** Gold pays for the army; if food or material turn into gold

@@ -926,8 +926,9 @@ static func _places() -> Array[Dictionary]:
 		var th: Dictionary = Config.LAIR_THEMES[Config.LAIRS[zone]]
 		lair.append("%s, %s: sends %s" % [str(th["name"]).capitalize(), LAIR_ZONE_WORDS.get(zone, zone), _kinds_plural(th["kinds"])])
 	var loot := PackedStringArray()
-	for res: String in Config.LAIR_LOOT:
-		loot.append("%s %s" % [_range(Config.LAIR_LOOT[res]), res])
+	for res: Economy.Res in Config.LAIR_LOOT:
+		var r: Vector2i = Config.LAIR_LOOT[res]
+		loot.append("%s %s" % [_span(r.x, r.y), Economy.id(res)])
 	lair.append("Cleared: %s (more in later waves), sometimes a relic; then it sleeps %d waves" % [", ".join(loot), Config.LAIR_QUIET_WAVES])
 	out.append({"name": "Monster lair", "art": "lair_cave",
 		"text": "A den of monsters. Awake, it sends enemies out with every wave, and guards stand by it. The hero can clear it (Attack with the hero).",

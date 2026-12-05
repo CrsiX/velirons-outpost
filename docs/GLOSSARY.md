@@ -33,6 +33,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 
 ## Combat
 - **Damage category**: melee, projectile, magical, fire, holy, poison or pure (`Damage.Category`); enemies resist or are weak to categories. `enemies-design.md`
+- **Resources**: gold, food and (building) material (`Economy.Res`); a **cost** is an amount of each (`Cost`). `village-design.md` §2
 - **Resistances**: what something takes of each damage category, a factor per category (×1 unless set). `enemies-design.md` §3
 - **Poison**: a damage category dealt as a decaying dose over time; buildings, the undead and aberrations are immune. `enemies-design.md` §4
 - **Enemy family**: The Horde, Beasts, Undead, Aquatic, Humans, Aberrations; a description of what may come, never a number. `enemies-design.md` §5

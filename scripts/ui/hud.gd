@@ -2508,7 +2508,7 @@ func _build_trade_dialog() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
 	v.add_child(h)
-	for bundles: int in Config.EMERGENCY_TRADE["bundles"]:
+	for bundles: int in Config.EMERGENCY_TRADE_BUNDLES:
 		var b := _button("", Vector2(0, 50))
 		b.pressed.connect(func() -> void:
 			_do("emergency_buy", {"good": _trade_good, "bundles": bundles}))
@@ -2533,13 +2533,15 @@ func toggle_trade(good: String) -> void:
 
 func _show_trade(good: String) -> void:
 	_trade_good = good
-	var rate: Dictionary = Config.EMERGENCY_TRADE[good]
+	var res := Economy.res_of(good)
+	var amount: int = Config.EMERGENCY_TRADE_AMOUNT[res]
+	var gold: int = Config.EMERGENCY_TRADE_GOLD[res]
 	var what := "food" if good == "food" else "building material"
 	_trade_title.text = "Emergency trading: %s" % what
-	_trade_rate.text = "%d %s for %d gold" % [int(rate["amount"]), what, int(rate["gold"])]
-	var bundles: Array = Config.EMERGENCY_TRADE["bundles"]
+	_trade_rate.text = "%d %s for %d gold" % [amount, what, gold]
+	var bundles := Config.EMERGENCY_TRADE_BUNDLES
 	for i in _trade_buttons.size():
-		set_rich_text(_trade_buttons[i], "+%d {%s}  (%d {gold})" % [int(rate["amount"]) * int(bundles[i]), good, int(rate["gold"]) * int(bundles[i])])
+		set_rich_text(_trade_buttons[i], "+%d {%s}  (%d {gold})" % [amount * bundles[i], good, gold * bundles[i]])
 
 
 # --- co-op help: send resources, send units ---------------------------------------------
@@ -4048,9 +4050,9 @@ func _refresh_dialogs() -> void:
 	upgrade_dialog.refresh()
 	if _confirm_panel.visible and _confirm_ready.is_valid():
 		_confirm_yes.disabled = not _confirm_ready.call()
-	var bundles: Array = Config.EMERGENCY_TRADE["bundles"]
+	var gold: int = Config.EMERGENCY_TRADE_GOLD[Economy.res_of(_trade_good)]
 	for i in _trade_buttons.size():
-		_trade_buttons[i].disabled = not game.economy.can_afford({"gold": int(Config.EMERGENCY_TRADE[_trade_good]["gold"]) * int(bundles[i])})
+		_trade_buttons[i].disabled = not game.economy.can_afford({"gold": gold * Config.EMERGENCY_TRADE_BUNDLES[i]})
 
 
 func _refresh_resources() -> void:

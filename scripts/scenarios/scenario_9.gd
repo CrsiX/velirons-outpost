@@ -34,7 +34,7 @@ func _init() -> void:
 	# stall by the quay; two of the band in the reserve.
 	difficulty = "easy"
 	enemy_scale = {"hp": 1.15, "damage": 1.15, "spell_damage": 1.15}
-	resources = {"gold": 300, "food": 170, "materials": 260}
+	resources = Cost.make(300, 170, 260)  # gold, food, materials
 	civilians = ["builder", "builder", "farmer", "forester", "gatherer", "merchant", "priest", "priest"]
 	names = {"merchant": "Pell"}
 	buildings = ["farm", "camp"]

@@ -96,6 +96,13 @@ These are settled; the steps below follow them.
   and `Resistances.factor(c)`; `library_bot` checks the match. Tables still
   naming a category as a string convert it through `Damage.legacy(s)`, the one
   bridge that step 24 deletes.
+  Built in step 4: `Economy.Res`, `Economy.id(r)` (the economy's string id,
+  `"gold"`, which saves, commands and the statistics keep using),
+  `Economy.res_of(id)`, and `Cost` (`scripts/core/cost.gd`; `Cost.make(gold,
+  food, materials)`, `amount(r)`; `market_bot` checks the match). Tables still
+  holding a cost dict convert it through `Cost.from_dict(d)`, the one bridge
+  that step 24 deletes. The economy's own API still takes cost dicts; a step
+  that gives a table `Cost` fields adds the `Economy` methods it needs.
 - **Difficulty scaling is explicit.** `DIFFICULTY_SCALED`'s list of field names
   becomes typed getters on the data (`scaled_hp()`, ...), and a scenario's
   `enemy_scale` dict becomes `var enemy_scale: EnemyScale = null` (`hp`,
@@ -192,7 +199,7 @@ read counts were measured when the plan was written and only explain the order.
 | 1 | `relics` (pilot) | `RELICS` to `data/relics/`; the registry, the `sim_bot` unchanged-data check, `variant.py` paths, the art tool's reader, an export check that `data/` ends up in a build | 35 |
 | 2 | `balance-bot` | `BALANCE_*` move to `tools/balance/` (still dicts) | 35 |
 | 3 | `damage-categories` | damage category enum, `Resistances`, `DAMAGE_INFO` and `DEFENSE_CLASSES` to data; old string-category tables convert through one function, deleted in the last step | 15 |
-| 4 | `resources` | resource enum, `Cost`; `START_RESOURCES`, `LAIR_LOOT`, `EMERGENCY_TRADE` | 28 |
+| 4 | `resources` | resource enum (`Economy.Res`), `Cost`; `START_RESOURCES` flattened (`START_GOLD`, ...; `Config.start_resources()` makes the `Cost`), `LAIR_LOOT` and `EMERGENCY_TRADE` (small maps over the resources) stay in `config.gd` as typed dictionaries keyed by `Economy.Res` | 28 |
 | 5 | `enemy-families` | `ENEMY_FAMILIES` | 2 |
 | 6 | `bags-world` | flatten `ZONE_FAIR_WOODS`, `MAP_STAGE_WEIGHTS`, `LOADING`, `LURK`, `AQUA`, `EXPLORE`, `FLEE`, `POISON`, `FALLEN`, `SPIKES_FX`, `ARMOURY`, `MILITARY_UPKEEP`, `SIEGE`, `BUILD_QUEUE` (its bucket list becomes a small typed resource) | |
 | 7 | `bags-ui` | flatten `UI_SCALE`, `PICK`, `TACTICAL_MAP`, `EDITOR`, `SCREENSHOT`, `SAVE`, `GAME_LOG`, `STATS`, `TUTORIAL`, `TITLE_BACKDROP` (its list of scenes becomes `data/title_scenes/`) | |
@@ -212,7 +219,7 @@ read counts were measured when the plan was written and only explain the order.
 | 21 | `buildings` | `BUILDINGS` + `TOWER_RANGE`, `BUILDING_HP`, `PIECE_PRICES`, `PIECE_LEVELS`, `WAREHOUSE`, `TOWN_HALL`, `STALL_LEVELS`, `TOWER_LEVELS`, `BARRACKS_LEVELS` | ~190 |
 | 22 | `market` | `MARKET` as a `BuildingData` subclass (needs step 21) | 91 |
 | 23 | `enemies` | `ENEMIES` + `WAVE_MIX`, `PACKS`, `AQUA_FIRST`, `GHOST`, `VULTURES`, `WRATHWOOD`, `MOUNTED` (the behaviour subclasses); `DIFFICULTY_SCALED` becomes typed getters, `Scenario.enemy_scale` an `EnemyScale` | ~270 |
-| 24 | `typed-lookups` | every dict left in `config.gd` gets a typed dictionary type, with enum keys where they exist; delete the string-category bridge from step 3 | |
+| 24 | `typed-lookups` | every dict left in `config.gd` gets a typed dictionary type, with enum keys where they exist; delete the string-category bridge from step 3 and `Cost.from_dict` from step 4 | |
 
 A step may find that a dict belongs elsewhere than this table says (a side map
 with a second owner, a bag that is really a table); it follows the rules above

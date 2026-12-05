@@ -113,7 +113,7 @@ const BOT := {
 ##                      can't wait: a repair, a ruined hut, the farm; and food
 ##                      below "buy_food_below" while the food runs out. At the
 ##                      marketplace when it sells and is cheaper, else by
-##                      emergency trading (Config.EMERGENCY_TRADE);
+##                      emergency trading (Config.EMERGENCY_TRADE_*);
 ##   "market":         builds a marketplace once the economy is steady: every
 ##                      farm and camp the schedule wants by now stands and is
 ##                      worked, nothing waits for material, the food has grown

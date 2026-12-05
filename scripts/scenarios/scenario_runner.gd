@@ -109,7 +109,7 @@ func prepare(p_game: Game, p_spec: Scenario) -> void:
 		map_problems = MapChecks.run(m, false)
 		game.preset_map = m.for_game([clampi(spec.village, 0, m.villages.size() - 1)])
 	game.disable_fog = false
-	game.start_resources = spec.resources.duplicate()
+	game.start_resources = spec.resources
 	game.start_civilians.assign(spec.civilians)
 	game.start_buildings.assign(spec.buildings)
 	_old_difficulty = Settings.difficulty

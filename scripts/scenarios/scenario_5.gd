@@ -28,7 +28,7 @@ func _init() -> void:
 	# outside the south gate. No farm.
 	difficulty = "easy"
 	enemy_scale = {"hp": 0.95, "damage": 0.95, "spell_damage": 0.95}
-	resources = {"gold": 220, "food": 150, "materials": 220}
+	resources = Cost.make(220, 150, 220)  # gold, food, materials
 	civilians = ["merchant"]
 	names = {"merchant": "Pell"}
 	buildings = []

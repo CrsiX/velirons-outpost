@@ -1,7 +1,8 @@
 class_name Config
 extends RefCounted
 ## Every tunable number lives here so balancing is one-file work.
-## Costs are dictionaries of resource -> amount ("gold", "food", "materials").
+## Costs are dictionaries of resource -> amount ("gold", "food", "materials")
+## in the tables not yet moved to data/; a moved one holds a Cost.
 
 const MAP_SIZE := 75
 const VILLAGE_CENTER := Vector2i(MAP_SIZE / 2, MAP_SIZE / 2)
@@ -59,7 +60,10 @@ const VILLAGE_LAYOUT: Array[String] = [
 ## The pieces VILLAGE_LAYOUT's letters stand for ("" for the town hall's other tiles).
 const VILLAGE_LAYOUT_KINDS := {"T": "wall_tower", "W": "wall", "G": "gate", "H": "hut", "X": "town_hall"}
 
-const START_RESOURCES := {"gold": 150, "food": 120, "materials": 70}
+## What a game starts with (Config.start_resources; a scenario has its own).
+const START_GOLD := 150
+const START_FOOD := 120
+const START_MATERIALS := 70
 const START_CIVILIANS: Array[String] = ["builder", "farmer", "forester", "explorer"]
 ## Built for free near the village at the start (the camp close to the
 ## forest); the starting farmer and forester work them. Each goes on the
@@ -516,7 +520,8 @@ const LAIR_THEMES := {
 ## A cleared lair's loot (a sack at its door): x (1 + LAIR_LOOT_GROWTH per
 ## wave past LAIR_FROM_WAVE); sometimes a relic instead (one the clearing
 ## village doesn't have yet).
-const LAIR_LOOT := {"gold": [60, 100], "materials": [20, 40]}
+## Ranges by resource, from x to y.
+const LAIR_LOOT: Dictionary[Economy.Res, Vector2i] = {Economy.Res.GOLD: Vector2i(60, 100), Economy.Res.MATERIALS: Vector2i(20, 40)}
 const LAIR_LOOT_GROWTH := 0.1
 const LAIR_RELIC_CHANCE := 0.25
 ## Mines on the outer edge of mountain ranges, linked to the roads, worked
@@ -1863,15 +1868,14 @@ const SUMMON := {
 }
 
 ## Emergency trading (docs/village-design.md §2): gold for food or building
-## material from the top bar, no marketplace needed, `amount` for `gold` a
-## bundle, bought `bundles` at a time. Always dearer per unit than the
-## marketplace's buying (MARKET "buy"), or the marketplace would be pointless:
-## market_bot checks it.
-const EMERGENCY_TRADE := {
-	"food": {"amount": 10, "gold": 17},
-	"materials": {"amount": 10, "gold": 20},
-	"bundles": [1, 5],
-}
+## material from the top bar, no marketplace needed: a bundle is
+## EMERGENCY_TRADE_AMOUNT of the resource for EMERGENCY_TRADE_GOLD gold, bought
+## so many bundles at a time as the buttons EMERGENCY_TRADE_BUNDLES offer.
+## Always dearer per unit than the marketplace's buying (MARKET "buy"), or the
+## marketplace would be pointless: market_bot checks it.
+const EMERGENCY_TRADE_AMOUNT: Dictionary[Economy.Res, int] = {Economy.Res.FOOD: 10, Economy.Res.MATERIALS: 10}
+const EMERGENCY_TRADE_GOLD: Dictionary[Economy.Res, int] = {Economy.Res.FOOD: 17, Economy.Res.MATERIALS: 20}
+const EMERGENCY_TRADE_BUNDLES: Array[int] = [1, 5]
 
 ## Phones: how often (seconds) the screen's safe area (a camera cutout or
 ## notch the UI keeps clear of, see Layout.insets) is read again.
@@ -2932,6 +2936,11 @@ const WAVE_BUFFER := 30.0  # seconds after the previous wave is gone
 const WAVE_SPAWN_GAP := 1.1
 const WAVE_HP_GROWTH := 1.12
 const EARLY_CALL_GOLD_PER_SECOND := 0.5
+
+
+## What a game starts with (START_GOLD, START_FOOD, START_MATERIALS).
+static func start_resources() -> Cost:
+	return Cost.make(START_GOLD, START_FOOD, START_MATERIALS)
 
 
 static func wave_size(n: int) -> int:

@@ -283,7 +283,7 @@ under it.
   HP when hurt), *View* (moves the camera to them) and *Retire* (after a confirmation; frees the hut;
   the last villager can't retire). With ruined huts it offers *Rebuild all huts*.
 - **Emergency trading** (the food or material button): buy that good with gold, in the
-  bundles `EMERGENCY_TRADE` sets, dearer than a marketplace (docs/village-design.md §2).
+  bundles `EMERGENCY_TRADE_BUNDLES` sets, dearer than a marketplace (docs/village-design.md §2).
 - **Toasts:** short coloured messages under the top bar for refusals and notices. They never catch
   taps, so they can't block play.
 - **Picking** (`World.pick_all`, `Game._tap_select`, `Config.PICK`): what is under a tap, front to

@@ -526,8 +526,8 @@ func _emergency_buy(v: Village, a: Dictionary) -> Dictionary:
 		return fail("Pick how much to buy")
 	if not v.economy.emergency_buy(good, n):
 		return fail("Not enough gold")
-	var rate: Dictionary = Config.EMERGENCY_TRADE[good]
-	v.events.debug("emergency trading: %d %s for %d gold" % [int(rate["amount"]) * n, "food" if good == "food" else "building material", int(rate["gold"]) * n])
+	var res := Economy.res_of(good)
+	v.events.debug("emergency trading: %d %s for %d gold" % [Config.EMERGENCY_TRADE_AMOUNT[res] * n, "food" if good == "food" else "building material", Config.EMERGENCY_TRADE_GOLD[res] * n])
 	return ok()
 
 

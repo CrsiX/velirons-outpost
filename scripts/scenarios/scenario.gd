@@ -36,7 +36,8 @@ var difficulty := "normal"
 ## Enemy values scaled by these instead of by the difficulty: {"hp": 0.5, ...}
 ## (keys of Config.DIFFICULTY_SCALED). Below Easy is fine.
 var enemy_scale := {}
-var resources := {"gold": 0, "food": 0, "materials": 0}
+## What the village starts with.
+var resources := Cost.new()
 ## The villagers at the start, by role (Config.CIVILIANS keys).
 var civilians: Array[String] = []
 ## Names for villagers: role -> name, given to the first of that role.

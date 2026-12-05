@@ -30,7 +30,7 @@ func _init() -> void:
 	# watchtowers, no barracks yet; Pell lives in a hut; food is short.
 	difficulty = "easy"
 	enemy_scale = {"hp": 0.6, "damage": 0.6, "spell_damage": 0.6}
-	resources = {"gold": 120, "food": 60, "materials": 110}
+	resources = Cost.make(120, 60, 110)  # gold, food, materials
 	civilians = ["builder", "farmer", "forester", "gatherer", "merchant"]
 	names = {"forester": "Einar", "merchant": "Pell"}
 	buildings = ["farm", "camp"]

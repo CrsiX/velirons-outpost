@@ -414,11 +414,13 @@ func trade() -> void:
 ## Buys at least `lack` of `good` (as gold allows) the cheaper way.
 func _buy(good: String, lack: int) -> void:
 	var spare := int(_gold() - float(_params["gold_reserve"]))
-	var em: Dictionary = Config.EMERGENCY_TRADE[good]
+	var em_res := Economy.res_of(good)
+	var em_amount: int = Config.EMERGENCY_TRADE_AMOUNT[em_res]
+	var em_gold: int = Config.EMERGENCY_TRADE_GOLD[em_res]
 	var m := village.market()
 	var lot: Dictionary = Config.MARKET["buy"].get(good, {})
 	var market_ok := m != null and not lot.is_empty() and m.buy_error(good) == "" \
-			and float(lot["gold"]) / float(lot["amount"]) < float(em["gold"]) / float(em["amount"])
+			and float(lot["gold"]) / float(lot["amount"]) < float(em_gold) / float(em_amount)
 	if market_ok:
 		var got := 0
 		while got < lack and spare >= int(lot["gold"]) and m.buy_error(good) == "":
@@ -430,6 +432,6 @@ func _buy(good: String, lack: int) -> void:
 		if got >= lack:
 			return
 		lack -= got
-	var bundles := mini(ceili(float(lack) / float(em["amount"])), spare / int(em["gold"]))
+	var bundles := mini(ceili(float(lack) / float(em_amount)), spare / em_gold)
 	if bundles >= 1:
 		_cmd("emergency_buy", {"good": good, "bundles": bundles})

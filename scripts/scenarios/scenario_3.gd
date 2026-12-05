@@ -25,7 +25,7 @@ func _init() -> void:
 	# ruined barracks along the border road.
 	difficulty = "easy"
 	enemy_scale = {"hp": 0.75, "damage": 0.75, "spell_damage": 0.75}
-	resources = {"gold": 260, "food": 160, "materials": 280}
+	resources = Cost.make(260, 160, 280)  # gold, food, materials
 	civilians = ["builder", "builder", "farmer", "farmer", "forester", "gatherer", "merchant"]
 	names = {"forester": "Einar", "merchant": "Pell"}
 	buildings = ["farm", "camp"]

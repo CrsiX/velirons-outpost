@@ -238,7 +238,7 @@ func _play_through() -> void:
 	check(sc.pieces("wall").filter(func(b: Building) -> bool: return not b.devastated).size() == 3, "3 walls stand")
 	var standing: Building = sc.pieces("gate").filter(func(b: Building) -> bool: return not b.devastated)[0]
 	check(standing.hp < standing.max_hp(), "the standing gate is hurt (%d / %d)" % [standing.hp, standing.max_hp()])
-	check(int(v.economy.amount("materials")) == int(sc.spec.resources["materials"]), "the scenario's resources")
+	check(int(v.economy.amount("materials")) == sc.spec.resources.materials, "the scenario's resources")
 	check(game.hero.label() == "Brenna" and game.hero.display_name() == "Brenna", "the hero is Brenna")
 	check(game.hero.grid_pos.distance_to(Vector2(sc.spec.hero_start)) < 0.1, "she starts by the road, at her tent")
 	check(is_instance_valid(sc.tent_node), "the tent stands there")

@@ -1,6 +1,8 @@
 class_name Economy
 extends Node
-## The three resources. Costs are dictionaries: {"gold": 40, "food": 10, ...}.
+## The three resources (Res). The economy names a resource by its id ("gold",
+## Economy.id), as do saves, commands and the statistics; costs it takes are
+## still dictionaries ({"gold": 40, "food": 10, ...}), a starting stock is a Cost.
 
 signal changed
 ## Income with a source ("kills", "farms", ...; see add), for the statistics.
@@ -8,14 +10,32 @@ signal earned(res: String, amount: float, source: String)
 ## Spending with a purpose ("buildings", "units", ...; negative: a refund).
 signal spent(res: String, amount: float, what: String)
 
+## The resources. A new one is a value here, its id in RESOURCES, a field of
+## Cost (its `amount` match too); market_bot checks that they agree.
+enum Res { GOLD, FOOD, MATERIALS }
+
+## Every resource's id, in the order of Res.
 const RESOURCES: Array[String] = ["gold", "food", "materials"]
 
 var _amounts := {"gold": 0.0, "food": 0.0, "materials": 0.0}
 
 
-func setup(start: Dictionary) -> void:
-	for res in RESOURCES:
-		_amounts[res] = float(start.get(res, 0))
+## The resource's id (GOLD is "gold"): the economy's name for it.
+static func id(res: Res) -> String:
+	return RESOURCES[res]
+
+
+## The resource whose id is `res_id` ("gold" is GOLD).
+static func res_of(res_id: String) -> Res:
+	var i := RESOURCES.find(res_id)
+	assert(i >= 0, "no resource %s" % res_id)
+	return i as Res
+
+
+## Starts with `start` of each resource.
+func setup(start: Cost) -> void:
+	for i in RESOURCES.size():
+		_amounts[RESOURCES[i]] = float(start.amount(i as Res))
 	changed.emit()
 
 
@@ -79,10 +99,10 @@ func consume_food(value: float) -> bool:
 
 
 ## Emergency trading: gold -> `good` (food or materials), `bundles` of
-## Config.EMERGENCY_TRADE[good] at a time.
+## Config.EMERGENCY_TRADE_AMOUNT for Config.EMERGENCY_TRADE_GOLD at a time.
 func emergency_buy(good: String, bundles: int) -> bool:
-	var rate: Dictionary = Config.EMERGENCY_TRADE[good]
-	if not spend({"gold": int(rate["gold"]) * bundles}, "trade"):
+	var res := res_of(good)
+	if not spend({"gold": Config.EMERGENCY_TRADE_GOLD[res] * bundles}, "trade"):
 		return false
-	add(good, int(rate["amount"]) * bundles, "trade")
+	add(good, Config.EMERGENCY_TRADE_AMOUNT[res] * bundles, "trade")
 	return true
