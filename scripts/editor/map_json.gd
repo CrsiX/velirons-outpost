@@ -763,7 +763,7 @@ class _Reader:
 		match str(d["kind"]):
 			"treasure":
 				var kind = o.get("treasure")
-				if not Config.TREASURES.has(kind):
+				if not (kind is String and TreasureData.exists(StringName(kind))):
 					err(where + ".treasure", "unknown treasure \"%s\"" % str(kind))
 				d["treasure"] = kind
 				d["tier"] = _tier(o.get("tier"), where + ".tier")

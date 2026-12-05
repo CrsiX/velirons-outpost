@@ -32,14 +32,6 @@ const XP_WORDS := {
 	"explore": "per exploring step that uncovers land", "corpse": "per corpse picked up",
 	"kill": "more for the blow that kills an enemy", "loot": "per treasure looted",
 }
-const TREASURE_TEXT := {
-	"chest": "A chest buried in the wilds, full of gold.",
-	"ruins": "Old walls overgrown by the forest: building material and some gold.",
-	"shrine": "A holy place: its blessing gives the hero XP, or else heals your units.",
-	"standing_stones": "A ring of old stones. Gold, and sometimes a relic.",
-	"shipwreck": "A wreck washed up on the beach: gold and food.",
-	"dragon_bones": "The bones of a dragon in the ash land: lots of gold, sometimes a relic.",
-}
 const LAIR_ZONE_WORDS := {"mountain": "in the mountains", "pine": "in the pine forest", "swamp": "in the swamp", "ash": "in the ash land", "steppe": "in the steppe"}
 
 ## The tab shown last (kept for the next time it opens, also on the title screen).
@@ -885,7 +877,7 @@ static func _hero() -> Array[Dictionary]:
 	for k: String in Config.HERO_XP_PER_ACTION:
 		xp.append("%s XP %s" % [str(Config.HERO_XP_PER_ACTION[k]), XP_WORDS.get(k, k)])
 	xp.append("Below %d %% of her HP, a fight's XP grows, up to %s times as much near death" % [roundi(float(Config.HERO["low_hp_xp_below"]) * 100.0), str(Config.HERO["low_hp_xp_top"])])
-	xp.append("A shrine's blessing: %s XP" % _range(Config.TREASURES["shrine"]["reward"]["hero_xp"]))
+	xp.append("A shrine's blessing: %s XP" % _range(TreasureData.find(&"shrine").loot_range(TreasureLoot.Kind.HERO_XP)))
 	xp.append("Training a unit earns nothing: she passes her XP on")
 	out.append({"name": "Earning XP", "art": "icon_xp", "text": "Everything the hero does earns XP, except training.", "facts": xp})
 	return out
@@ -894,20 +886,20 @@ static func _hero() -> Array[Dictionary]:
 static func _places() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var scale_top: float = Config.TREASURE_TIER_SCALE[-1]
-	for kind: String in Config.TREASURES:
-		var t: Dictionary = Config.TREASURES[kind]
-		if t.get("campaign", false):
+	for kind in TreasureData.ids():
+		var t := TreasureData.find(kind)
+		if t.campaign:
 			continue
 		var f := PackedStringArray()
-		f.append("Found %s" % _zones_text(t["zones"]))
+		f.append("Found %s" % _zones_text(t.zones))
 		var r := PackedStringArray()
-		for res: String in t["reward"]:
-			r.append("%s %s" % [_range(t["reward"][res]), "XP for the hero" if res == "hero_xp" else res])
+		for l in t.loot:
+			r.append("%s %s" % [_range(l.amount), "XP for the hero" if l.kind == TreasureLoot.Kind.HERO_XP else l.key()])
 		f.append("Holds %s (farther from the village: up to x%s)" % [", ".join(r), _n(scale_top)])
-		if t.get("relic", false):
+		if t.may_hold_relic:
 			f.append("May hold a relic instead")
-		f.append("The hero loots it in Explore mode: %s s, and the reward is paid when she's home" % _n(t["loot_time"]))
-		out.append({"name": t["name"], "art": kind, "text": TREASURE_TEXT.get(kind, ""), "facts": f})
+		f.append("The hero loots it in Explore mode: %s s, and the reward is paid when she's home" % _n(t.loot_time))
+		out.append({"name": t.display_name, "art": String(kind), "text": t.description, "facts": f})
 	out.append({"name": "Relics", "art": Config.relic_icon(RelicData.ids()[0]),
 		"text": "Rare finds in some treasures and lairs, and at the marketplace. Every relic is on the Relics page.",
 		"facts": PackedStringArray(["At most %d in a map's treasures" % Config.RELIC_MAX, "A cleared lair's loot: a relic %d %% of the time" % roundi(Config.LAIR_RELIC_CHANCE * 100.0)])})
@@ -1103,5 +1095,5 @@ static func _span(a: float, b: float) -> String:
 	return _n(a) if is_equal_approx(a, b) else "%s to %s" % [_n(a), _n(b)]
 
 
-static func _range(r: Array) -> String:
-	return _span(float(r[0]), float(r[1]))
+static func _range(r: Vector2i) -> String:
+	return _span(float(r.x), float(r.y))

@@ -292,24 +292,7 @@ const TREASURE_DISTANCE := Vector2(10.0, 35.0)  # from the slice's village
 const TREASURE_TIER_DIST: Array[float] = [18.0, 26.0]  # tier 1 closer than 18, tier 2 than 26, else 3
 const TREASURE_TIER_SCALE: Array[float] = [1.0, 1.5, 2.0]  # rewards x this per tier
 const OBJECT_SPACING := 6.0  # objects at least this far apart
-## Per kind: zones it appears in ([] = any; "beach" / "hills" are special),
-## pick weight, loot time and reward (ranges, x the tier scale). "relic": may
-## hold a relic instead; "heal_units" / "hero_xp": the shrine's blessings.
-const TREASURES := {
-	"chest": {"name": "Buried chest", "zones": [], "weight": 3.0, "loot_time": 4.0, "reward": {"gold": [40, 80]}},
-	"ruins": {"name": "Overgrown ruins", "zones": ["oak", "pine", "heath"], "weight": 2.0, "loot_time": 8.0, "reward": {"materials": [30, 60], "gold": [20, 40]}},
-	"shrine": {"name": "Shrine", "zones": ["meadow", "heath"], "weight": 2.0, "loot_time": 6.0, "reward": {"hero_xp": [80, 120]}, "alt_reward": {"heal_units": [1, 1]}},
-	"standing_stones": {"name": "Standing stones", "zones": ["heath", "hills"], "weight": 1.5, "loot_time": 6.0, "reward": {"gold": [50, 90]}, "relic": true},
-	"shipwreck": {"name": "Shipwreck", "zones": ["beach"], "weight": 5.0, "loot_time": 8.0, "reward": {"gold": [60, 120], "food": [20, 40]}},
-	"dragon_bones": {"name": "Dragon bones", "zones": ["ash"], "weight": 5.0, "loot_time": 10.0, "reward": {"gold": [100, 150]}, "relic": true},
-	# The campaign's drowned abbey (scenario 9), placed by its map file: never
-	# generated, not in the library. Its reward is an item (the relic sword).
-	"abbey": {"name": "Drowned abbey", "zones": [], "weight": 0.0, "loot_time": 8.0, "reward": {}, "campaign": true},
-	# The capital's throne hall (scenario 11), 3x3: a landmark, never looted
-	# ("landmark": what its panel says instead).
-	"throne_hall": {"name": "Throne hall", "zones": [], "weight": 0.0, "loot_time": 1.0, "reward": {}, "campaign": true,
-		"landmark": "The throne hall of Veliron. Rhodri sits within, with what is left of his court."},
-}
+## The kinds of treasure are in data/treasures/ (TreasureData).
 ## The kinds of relic are in data/relics/ (RelicData).
 const RELIC_MAX := 2  # relics per map
 ## Monster camps guard some far treasures: neutral monsters that stay by the

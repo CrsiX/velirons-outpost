@@ -22,6 +22,7 @@ Kinds differ by terrain, so they differ from slice to slice, but count and tiers
 - **Relics** (small permanent bonuses) replace gold only sometimes, only on higher tiers and at most a few per map, so they stay special. Cleared lairs can drop one too (§9.6).
 - **Looting** is automatic in Explore mode; there is no "Send hero" button: fewer choices. The reward is paid when the looter gets home, like corpses. A hero downed on the way (or switched to another mode) drops it as a sack that the hero or a gatherer can pick up. Only a first loot earns XP, so dropping and re-taking can't be farmed.
 - **First come, first served**, in anyone's slice; the log tells everyone. This is deliberate co-op tension at low cost.
+- **The kinds** are in `data/treasures/` (`TreasureData`). A kind's loot is an ordered array (`TreasureLoot`), not a map by resource: the generator rolls the parts in that order, so a seed's map depends on it (a saved map keeps Godot's sorted keys, which would reorder a map).
 
 ### 9.3 Guarded treasures: monster camps
 

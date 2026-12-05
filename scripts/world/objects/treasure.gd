@@ -38,13 +38,18 @@ func display_name() -> String:
 		if reward().has("relic"):
 			return "Dropped relic"
 		return "Dropped loot"
-	return Config.TREASURES[data["treasure"]]["name"]
+	return kind_data().display_name
 
 
 func loot_time() -> float:
 	if data.get("sack", false):
 		return 1.5
-	return float(Config.TREASURES[data["treasure"]]["loot_time"])
+	return kind_data().loot_time
+
+
+## Its kind's data (data/treasures/); not for a sack.
+func kind_data() -> TreasureData:
+	return TreasureData.find(StringName(str(data["treasure"])))
 
 
 func reward() -> Dictionary:
@@ -73,7 +78,7 @@ func guard() -> MonsterCamp:
 
 ## What it is if it is no treasure but a place to see (the throne hall), or "".
 func landmark() -> String:
-	return "" if data.get("sack", false) else str(Config.TREASURES[data["treasure"]].get("landmark", ""))
+	return "" if data.get("sack", false) else kind_data().landmark
 
 
 ## Can the hero go for it now?

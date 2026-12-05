@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TreasureData" format=3 uid="uid://g7wrbodv406g"]
+
+[ext_resource type="Script" uid="uid://brv7utf1lit4y" path="res://scripts/world/objects/treasure_loot.gd" id="1_163f5"]
+[ext_resource type="Script" uid="uid://dlo5uk2fll4gt" path="res://scripts/world/objects/treasure_data.gd" id="2_y61b1"]
+
+[sub_resource type="Resource" id="Resource_ukeqn"]
+script = ExtResource("1_163f5")
+kind = 4
+amount = Vector2i(1, 1)
+
+[sub_resource type="Resource" id="Resource_awbwt"]
+script = ExtResource("1_163f5")
+kind = 3
+amount = Vector2i(80, 120)
+
+[resource]
+script = ExtResource("2_y61b1")
+display_name = "Shrine"
+description = "A holy place: its blessing gives the hero XP, or else heals your units."
+zones = Array[String](["meadow", "heath"])
+weight = 2.0
+loot_time = 6.0
+loot = Array[ExtResource("1_163f5")]([SubResource("Resource_awbwt")])
+alt_loot = Array[ExtResource("1_163f5")]([SubResource("Resource_ukeqn")])
+order = 2

@@ -215,20 +215,13 @@ func _treasures() -> void:
 			if t.x < 0:
 				continue
 			var kind := _treasure_kind(t)
-			var spec: Dictionary = Config.TREASURES[kind]
+			var spec := TreasureData.find(StringName(kind))
 			var o := {"kind": "treasure", "treasure": kind, "art": kind, "tile": t, "size": 1, "slice": s, "tier": tier, "guard": -1}
-			var reward_src: Dictionary = spec["reward"]
-			if spec.has("alt_reward") and c.rng.randf() < 0.5:
-				reward_src = spec["alt_reward"]
-			var reward := {}
-			for key in reward_src:
-				var r: Array = reward_src[key]
-				var base := c.rng.randi_range(int(r[0]), int(r[1]))
-				reward[key] = base if key == "heal_units" else roundi(base * Config.TREASURE_TIER_SCALE[tier - 1])
-			if spec.get("relic", false) and tier >= 2 and relics < Config.RELIC_MAX and c.rng.randf() < 0.5:
+			var reward := spec.roll(c.rng, Config.TREASURE_TIER_SCALE[tier - 1])
+			if spec.may_hold_relic and tier >= 2 and relics < Config.RELIC_MAX and c.rng.randf() < 0.5:
 				reward = {"relic": relic_keys[c.rng.randi() % relic_keys.size()]}
 				relics += 1
-			elif tier >= 2 and reward_src.has("gold") and items < int(Config.ITEM_SOURCES["treasure_max"]) and item_rng.randf() < float(Config.ITEM_SOURCES["treasure"]):
+			elif tier >= 2 and reward.has("gold") and items < int(Config.ITEM_SOURCES["treasure_max"]) and item_rng.randf() < float(Config.ITEM_SOURCES["treasure"]):
 				reward = {"equipment": item_keys[item_rng.randi() % item_keys.size()]}
 				items += 1
 			o["reward"] = reward
@@ -240,15 +233,17 @@ func _treasures() -> void:
 func _treasure_kind(t: Vector2i) -> String:
 	var z := m.zone(t)
 	var weights := {}
-	for kind in Config.TREASURES:
-		if Config.TREASURES[kind].get("campaign", false):
+	for id in TreasureData.ids():
+		var spec := TreasureData.find(id)
+		if spec.campaign:
 			continue
-		var zones: Array = Config.TREASURES[kind]["zones"]
+		var kind := String(id)
+		var zones := spec.zones
 		var fits := zones.is_empty() or zones.has(z) or (zones.has("beach") and c.beaches.has(t)) or (zones.has("hills") and c.h(t) > 0.65)
 		if kind == "shipwreck" and not c.beaches.has(t):
 			fits = false
 		if fits:
-			weights[kind] = Config.TREASURES[kind]["weight"]
+			weights[kind] = spec.weight
 	return c.pick(weights) if not weights.is_empty() else "chest"
 
 

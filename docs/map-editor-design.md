@@ -299,7 +299,7 @@ in `data/maps/` are living examples. This section keeps the reasons.
 
 Every object has an `id` (unique in the file, referenced by other objects
 instead of list positions, so reordering never breaks a link), `kind`,
-`tile`, `size`, and the kind's fields (`MapJson`; `Config.TREASURES`,
+`tile`, `size`, and the kind's fields (`MapJson`; `data/treasures/`,
 `data/relics/`, `Config.UNLOCK_SITES`).
 
 - The `art` of the kinds whose art follows from their fields isn't stored.

@@ -668,8 +668,8 @@ func _object_info(i: int) -> void:
 		"treasure":
 			_inspect.add_child(_label("Kind", 14, UiTheme.MUTED))
 			var kinds := []
-			for k in Config.TREASURES:
-				kinds.append([k, Config.TREASURES[k]["name"]])
+			for k in TreasureData.ids():
+				kinds.append([String(k), TreasureData.find(k).display_name])
 			_choices(_inspect, kinds, o["treasure"], func(v: Variant) -> void: set_field.call("treasure", v))
 			_tier_row(o, set_field)
 			_inspect.add_child(_label("Reward", 14, UiTheme.MUTED))
