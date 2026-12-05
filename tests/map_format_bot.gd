@@ -345,7 +345,7 @@ func _with_camp(d: Dictionary, monsters: Array, guards: int = -1) -> Dictionary:
 
 ## The generator gives a village one material, by map type.
 func _generated_material(m: MapData, map_type: String) -> void:
-	var want: String = Config.PIECE_MATERIAL_BY_MAP_TYPE.get(map_type, "stone")
+	var want := MapTypeData.material_for(map_type)
 	check(m.village_layout.all(func(p: Dictionary) -> bool: return p["material"] == want), "%s: every piece, huts too, is %s" % [map_type, want])
 
 

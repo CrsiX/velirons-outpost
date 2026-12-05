@@ -102,7 +102,7 @@ static func _stamp(c: GenContext, center: Vector2i, s: int) -> void:
 		GenZones.clear(c, t, "meadow" if z in ["steppe", "swamp", "ash"] else z)
 		m.decor.erase(t)
 	# One material for the whole village, by map type.
-	var mat: String = Config.PIECE_MATERIAL_BY_MAP_TYPE.get(c.type_key, "stone")
+	var mat := c.type.piece_material
 	for p in MapData.standard_pieces(center, mat):
 		p["owner"] = id
 		m.village_layout.append(p)

@@ -676,7 +676,7 @@ func _singleplayer_custom(p: String) -> void:
 	check(Settings.custom_map != null and MapJson.map_name(Settings.custom_map) == "Editor bot map" and "Editor bot map" in title.map_button.text, "the chosen map is the next game's, its name on the Map button")
 	check(not title.seed_edit.visible and not title.village_button.visible, "no seed for a map file; one village: no village choice")
 	title._cycle_map()
-	check(Settings.custom_map == null and Settings.map_type == Config.MAP_TYPE_ORDER[0] and title.seed_edit.visible, "Map again: back to the first map type")
+	check(Settings.custom_map == null and Settings.map_type == MapTypeData.first() and title.seed_edit.visible, "Map again: back to the first map type")
 	title.queue_free()
 	await frames(2)
 

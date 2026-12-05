@@ -53,7 +53,7 @@ func _run() -> void:
 func _test_context() -> void:
 	var c := GenContext.new(7, 2, "temperate")
 	check(c.m != null and c.m.size == Config.map_size(2), "a 2 player context starts on a %dx%d map" % [Config.map_size(2), Config.map_size(2)])
-	check(c.m.map_type == "temperate" and not c.type.is_empty(), "with its map type's settings")
+	check(c.m.map_type == "temperate" and c.type == MapTypeData.find(&"temperate"), "with its map type's settings")
 	check(GenContext.new(7, 99, "temperate").players == Config.MAX_PLAYERS, "more players than %d are clamped" % Config.MAX_PLAYERS)
 	check(GenContext.new(7, 1, "nonsense").type_key == "temperate", "and an unknown map type falls back to temperate")
 
@@ -178,7 +178,7 @@ func _test_map_data() -> void:
 ## A seed has to give the same map every time: the title screen's baked maps
 ## (data/title_maps/) and tools/map_shot.sh both rely on it.
 func _test_determinism() -> void:
-	for type in Config.MAP_TYPE_ORDER:
+	for type in MapTypeData.keys():
 		var a := MapGenerator.generate(555, 2, type)
 		var b := MapGenerator.generate(555, 2, type)
 		check(a.to_bytes() == b.to_bytes(), "%s: the same seed gives the same map twice" % type)
@@ -251,7 +251,7 @@ func _test_sizes() -> void:
 	var t0 := Time.get_ticks_msec()
 	for n in Config.MAP_SIZES:
 		var specs: Array = []
-		for type in Config.MAP_TYPE_ORDER:
+		for type in MapTypeData.keys():
 			specs.append([type, 1])
 		var most := int(Config.MAP_SIZE_SLOTS[n])
 		if most > 1:
@@ -277,10 +277,10 @@ func _sweep() -> void:
 	var max_fail := clampf(float(_env("MAPGEN_MAX_FAIL_SHARE", "0.25")), 0.0, 1.0)
 	var types: Array[String] = []
 	for t in _env("MAPGEN_TYPES", "").split(",", false):
-		if Config.MAP_TYPES.has(t.strip_edges()):
+		if MapTypeData.exists(StringName(t.strip_edges())):
 			types.append(t.strip_edges())
 	if types.is_empty():
-		types.assign(Config.MAP_TYPE_ORDER)
+		types.assign(MapTypeData.keys())
 	var counts: Array[int] = []
 	for s in _env("MAPGEN_PLAYERS", "1,2,4").split(",", false):
 		counts.append(clampi(int(s.strip_edges()), 1, Config.MAX_PLAYERS))

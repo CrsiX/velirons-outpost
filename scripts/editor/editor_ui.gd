@@ -1224,7 +1224,7 @@ func show_new() -> void:
 		if not st["blank"]:
 			body.add_child(_label("Map type", 14, UiTheme.MUTED))
 			var types := []
-			for k in Config.MAP_TYPE_ORDER + ["random"]:
+			for k in MapTypeData.keys() + ["random"]:
 				types.append([k, Settings.map_type_name(k)])
 			_choices(body, types, st["type"], func(v: Variant) -> void:
 				st["type"] = v

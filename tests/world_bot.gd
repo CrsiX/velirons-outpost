@@ -110,7 +110,7 @@ func _map_errors(m: MapData, players: int, type: String) -> Array[String]:
 				if not ok and m.get_terrain(t) != MapData.Terrain.LAVA and not m.crossings.has(t):
 					e.append("ash land at %s without a volcano" % str(t))
 					return e
-	if steppe > float(Config.MAP_TYPES[type].get("steppe_max", Config.DESERT_MAX_SHARE)) * n + 1:
+	if steppe > MapTypeData.find(StringName(type)).steppe_cap() * n + 1:
 		e.append("steppe %d %%" % roundi(100.0 * steppe / n))
 	if meadow < 0.05 * n:
 		e.append("meadow only %d %%" % roundi(100.0 * meadow / n))
@@ -645,7 +645,7 @@ func _test_title_ui() -> void:
 	t.show_page(t._sp_page)
 	await frames(4)
 	var seen: Array[String] = []
-	for i in Config.MAP_TYPE_ORDER.size() + 1:
+	for i in MapTypeData.ids().size() + 1:
 		t.map_button.pressed.emit()  # (this crashed once: a typed array)
 		await frames(1)
 		if t.picker.visible:  # (after Random: Custom..., a map file; cancelled, back to the first type)
@@ -732,7 +732,7 @@ func _test_map_choice() -> void:
 	check("Coast" in game.hud._settings_map_label.text and "5150" in game.hud._settings_map_label.text, "the settings dialog shows the map type and seed")
 	game.hud.close_settings()
 	check(Settings.parse_seed("") == 0 and Settings.parse_seed("123") == 123 and Settings.parse_seed("hello") != 0, "seeds: empty = random, digits, or any text")
-	check(Settings.resolve_map_type("random", 3) in Config.MAP_TYPE_ORDER and Settings.resolve_map_type("desert", 3) == "desert", "Random picks one of the map types")
+	check(Settings.resolve_map_type("random", 3) in MapTypeData.keys() and Settings.resolve_map_type("desert", 3) == "desert", "Random picks one of the map types")
 	Settings.map_type = "temperate"
 	Settings.map_seed = 0
 	game.queue_free()

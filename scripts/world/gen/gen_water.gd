@@ -19,8 +19,7 @@ static func place(c: GenContext) -> void:
 
 static func _coast(c: GenContext) -> void:
 	var m := c.m
-	var edges_range: Array = c.type.get("coast_edges", [0, 0])
-	var k := c.rng.randi_range(int(edges_range[0]), int(edges_range[1]))
+	var k := c.rng.randi_range(c.type.coast_edges.x, c.type.coast_edges.y)
 	if c.players >= 5:
 		k = mini(k, 1)  # narrow slices: keep more land edge
 	if k <= 0:
@@ -136,7 +135,7 @@ static func _edge_tiles(m: MapData) -> Array[Vector2i]:
 static func _lakes(c: GenContext) -> void:
 	var m := c.m
 	var area_scale := float(m.size * m.size) / (75.0 * 75.0)
-	var n := c.count_in(Config.LAKE_COUNT, area_scale * float(c.type.get("lakes", 1.0)))
+	var n := c.count_in(Config.LAKE_COUNT, area_scale * c.type.lakes)
 	var keep_off := Config.LAKE_VILLAGE_DIST + Config.VILLAGE_CENTER_RADIUS + 3.0
 	for lake in n:
 		var best := Vector2i(-1, -1)
@@ -190,7 +189,7 @@ static func _water_within(c: GenContext, t: Vector2i, r: int) -> bool:
 
 static func _rivers(c: GenContext) -> void:
 	var m := c.m
-	var n := c.count_in(Config.RIVER_COUNT, float(c.type.get("rivers", 1.0)) * c.length_scale)
+	var n := c.count_in(Config.RIVER_COUNT, c.type.rivers * c.length_scale)
 	if n <= 0:
 		return
 	for r in n:
@@ -300,7 +299,7 @@ static func near_villages(c: GenContext) -> void:
 	for vi in c.m.villages.size():
 		if not c.sea.is_empty():
 			_inlet(c, vi)
-		elif rng.randf() < float(c.type.get("lagoon", 0.0)):
+		elif rng.randf() < c.type.lagoon:
 			_lagoon(c, vi, rng)
 
 

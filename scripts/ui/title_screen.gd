@@ -300,14 +300,14 @@ func _cycle_difficulty() -> void:
 func _cycle_map() -> void:
 	if Settings.custom_map:
 		Settings.custom_map = null
-		Settings.map_type = Config.MAP_TYPE_ORDER[0]
+		Settings.map_type = MapTypeData.first()
 	elif Settings.map_type == "random":
 		picker.choose(func(m: MapData, _p: String) -> void:
 			Settings.custom_map = m
 			Settings.custom_village = 0
 			_update_sp_buttons(),
 		func() -> void:
-			Settings.map_type = Config.MAP_TYPE_ORDER[0]
+			Settings.map_type = MapTypeData.first()
 			_update_sp_buttons())
 	else:
 		Settings.cycle_map_type()

@@ -114,7 +114,7 @@ static func name_error(n: String) -> String:
 	return ""
 
 
-## Map type for the next game (Config.MAP_TYPES, or "random") and seed (0: random).
+## Map type for the next game (data/map_types/, or "random") and seed (0: random).
 var map_type := "temperate"
 var map_seed := 0
 ## A map from a file for the next single-player games instead of a generated
@@ -139,21 +139,25 @@ func take_pending_save() -> Dictionary:
 
 
 func cycle_map_type() -> void:
-	var order: Array[String] = Config.MAP_TYPE_ORDER.duplicate()
+	var order := MapTypeData.keys()
 	order.append("random")
 	map_type = order[(order.find(map_type) + 1) % order.size()]
 
 
 func map_type_name(key: String = "") -> String:
 	var k := map_type if key == "" else key
-	return "Random" if k == "random" else Config.MAP_TYPES.get(k, {"name": k})["name"]
+	if k == "random":
+		return "Random"
+	var t := MapTypeData.find(StringName(k))
+	return t.display_name if t else k
 
 
 ## The actual type for a game: "random" becomes one of the types, by the seed.
 static func resolve_map_type(key: String, seed_value: int) -> String:
-	if Config.MAP_TYPES.has(key):
+	if MapTypeData.exists(StringName(key)):
 		return key
-	return Config.MAP_TYPE_ORDER[posmod(seed_value, Config.MAP_TYPE_ORDER.size())]
+	var order := MapTypeData.keys()
+	return order[posmod(seed_value, order.size())]
 
 
 ## A typed-in seed: digits as they are, any other text hashed; "" = random (0).

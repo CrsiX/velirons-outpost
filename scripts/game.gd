@@ -18,7 +18,7 @@ const SPEEDS: Array[float] = [1.0, 2.0, 4.0, 0.0]
 
 const VILLAGE_SCRIPT := preload("res://scripts/systems/village.gd")
 
-## Map type (Config.MAP_TYPES) and seed; 0 = random seed.
+## Map type (data/map_types/) and seed; 0 = random seed.
 @export var map_seed := 0  # 0 = random every game
 var map_type := "temperate"
 ## No fog of war at all (every tile explored and watched): only for the

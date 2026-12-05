@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="MapTypeData" format=3 uid="uid://q8gwuvegehot"]
+
+[ext_resource type="Script" uid="uid://cnjik3ermr4ax" path="res://scripts/world/gen/map_type_data.gd" id="1_l1lf6"]
+
+[resource]
+script = ExtResource("1_l1lf6")
+display_name = "Temperate"
+volcanoes = Vector2i(0, 1)
+lagoon = 0.3

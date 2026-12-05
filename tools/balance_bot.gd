@@ -91,7 +91,7 @@ func _help() -> String:
 		"  godot --headless --fixed-fps 60 --path . res://tools/balance_bot.tscn -- [options]",
 		"",
 		"Cases (the cross product of these is played; lists with commas, `all` = every value):",
-		"  --map=LIST         map types: %s, random   (default temperate)" % ", ".join(Config.MAP_TYPE_ORDER),
+		"  --map=LIST         map types: %s, random   (default temperate)" % ", ".join(MapTypeData.keys()),
 		"  --seeds=LIST       map seeds: 1,2,3 or a range 1-10 or both 1-5,9   (default 1)",
 		"  --difficulty=LIST  easy, normal, hard   (default normal)",
 		"  --policy=LIST      the playing style (BalanceConfig.PROFILES; default balanced):",
@@ -158,7 +158,7 @@ func _seeds() -> Array:
 
 
 func _cases() -> Array:
-	var maps := _list("map", Config.MAP_TYPE_ORDER, ["temperate"])
+	var maps := _list("map", MapTypeData.keys(), ["temperate"])
 	var diffs := _list("difficulty", ["easy", "normal", "hard"], ["normal"])
 	var policies := _list("policy", BalanceConfig.PROFILES.keys(), ["balanced"])
 	var cases := []

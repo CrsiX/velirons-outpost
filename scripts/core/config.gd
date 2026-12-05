@@ -167,17 +167,7 @@ const SCREENSHOT_DIR := "user://screenshots"
 ## World generation (docs/world-design.md). The map is cut into one equal-area
 ## slice per player around its centre; each village sits near its slice's
 ## centre. Zones come from height x moisture; ash land only around volcanoes.
-const MAP_TYPE_ORDER: Array[String] = ["temperate", "highlands", "coast", "desert", "volcanic"]
-## Per type: shifts of the height / moisture fields, sea edges, multipliers for
-## lakes, rivers, mountains and mines, the volcano count range, lava rivers,
-## the chance of a lagoon by each village (LAGOON_SIZE).
-const MAP_TYPES := {
-	"temperate": {"name": "Temperate", "height": 0.0, "moisture": 0.0, "coast_edges": [0, 0], "lakes": 1.0, "rivers": 1.0, "mountains": 1.0, "volcanoes": [0, 1], "mines": 1.0, "lagoon": 0.3},
-	"highlands": {"name": "Highlands", "height": 0.15, "moisture": -0.05, "coast_edges": [0, 0], "lakes": 0.5, "rivers": 1.5, "mountains": 1.6, "volcanoes": [0, 1], "mines": 1.5, "lagoon": 0.2},
-	"coast": {"name": "Coast", "height": -0.05, "moisture": 0.08, "coast_edges": [1, 2], "lakes": 0.7, "rivers": 1.0, "mountains": 0.8, "volcanoes": [0, 0], "mines": 1.0, "lagoon": 0.0},
-	"desert": {"name": "Desert", "height": 0.0, "moisture": -0.22, "coast_edges": [0, 0], "lakes": 0.3, "rivers": 0.3, "mountains": 1.0, "volcanoes": [0, 1], "mines": 1.0, "steppe_max": 0.4, "lagoon": 0.1},
-	"volcanic": {"name": "Volcanic", "height": 0.1, "moisture": -0.1, "coast_edges": [0, 0], "lakes": 0.5, "rivers": 0.0, "mountains": 1.2, "volcanoes": [1, 3], "mines": 1.0, "lava_rivers": true, "lagoon": 0.0},
-}
+## Map types (docs/world-design.md §8) are in data/map_types/ (MapTypeData).
 ## Zones: ground art (variants), tree share and tree mix (weights), decoration
 ## props (not trees; walkable; cleared by buildings) and rules. "peaks": what
 ## stands on the zone's mountain tiles instead of peaks (the city's houses),
@@ -202,7 +192,7 @@ const ZONES := {
 ## ash comes on top, around volcanoes.
 const ZONE_SIZE := 22.0  # typical zone diameter, tiles
 const ZONE_BLEND := 0.06  # field noise at zone borders (share of the 0..1 range)
-const DESERT_MAX_SHARE := 0.2  # steppe at most this share of the map (Desert type: its "steppe_max")
+const DESERT_MAX_SHARE := 0.2  # steppe at most this share of the map (a map type may set its own steppe_max)
 const VILLAGE_NEAR_RING := 4  # tiles from a village centre (Chebyshev) where no woods are planted and no object goes
 const ZONE_FAIR_RADIUS := 12.0  # around every village: enough meadow and trees
 const ZONE_FAIR_MIN := {"meadow": 0.25, "trees": 0.25}
@@ -632,8 +622,8 @@ const PIECE_LEVELS := {
 ## (PIECE_PRICES, PIECE_LEVELS, TOWER_LEVELS: each amount rounded, at least 1) and
 ## build and upgrade times of walls, gates and wall towers (PIECE_MATERIAL_SCALED;
 ## a hut only looks the part). Every piece has its own (map files, format 5); the
-## generator gives a village one material, by map type (PIECE_MATERIAL_BY_MAP_TYPE,
-## else stone): sandstone in the desert, basalt by volcanoes, sea-worn pale
+## generator gives a village one material, by map type (its
+## piece_material in data/map_types/, else stone): sandstone in the desert, basalt by volcanoes, sea-worn pale
 ## limestone on the coast, rough dry-stone granite (round
 ## brochs for towers) in the highlands. Ice (blocks of glacier ice under
 ## snow, icicles, igloos for huts) has no map type: only hand-made maps have it. Wood is an improvised
@@ -672,7 +662,6 @@ const TOWN_HALL := {
 	"last_stand": {"easy": 150.0, "normal": 110.0, "hard": 75.0},
 	"retry_factor": 1.5,
 }
-const PIECE_MATERIAL_BY_MAP_TYPE := {"volcanic": "basalt", "desert": "sandstone", "coast": "limestone", "highlands": "granite"}
 
 
 ## Art name `art` ("wall_2", "gate_ruin", "wall_tower_front") in `material`: "wood_wall_2".

@@ -77,7 +77,7 @@ village should look like a Highlands village.
   gives a village's huts its material, the editor can paint each. A scenario's special
   homes (`Hut.look`) keep their own art.
 - **Where it comes from:** the generator gives a village one material by map type
-  (`PIECE_MATERIAL_BY_MAP_TYPE`), never mixed. Ice (no map type of its own yet), wood and mixed
+  (its `piece_material`, `data/map_types/`), never mixed. Ice (no map type of its own yet), wood and mixed
   villages come only from map files (docs/map-editor-design.md §4); older files get their map
   type's material. Watchtowers have none.
 

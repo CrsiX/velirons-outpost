@@ -1,0 +1,82 @@
+class_name MapTypeData
+extends Resource
+## One map type (docs/world-design.md §8; MapGenerator, GenContext.type): how it
+## shifts the generator's fields and scales its water, mountains and mines, and
+## what its villages are built of. The id ("desert") is what saves, map files
+## and the lobby name. Values in data/map_types/<id>.tres: the numbers of every
+## table are in data/, single tunable values in config.gd. Never written at
+## runtime.
+
+## What the player calls it ("Highlands").
+@export var display_name := ""
+## Shifts of the rank-normalised height and moisture fields.
+@export var height := 0.0
+@export var moisture := 0.0
+## How many map edges are sea, from x to y (a random count in between).
+@export var coast_edges := Vector2i.ZERO
+## Multipliers for the lake and river counts, the mountain share and the mines.
+@export var lakes := 1.0
+@export var rivers := 1.0
+@export var mountains := 1.0
+@export var mines := 1.0
+## Volcanoes, from x to y.
+@export var volcanoes := Vector2i.ZERO
+## Rivers run as lava.
+@export var lava_rivers := false
+## The chance of a lagoon by each village (Config.LAGOON_SIZE).
+@export var lagoon := 0.0
+## Steppe at most this share of the map; 0: Config.DESERT_MAX_SHARE.
+@export var steppe_max := 0.0
+## What the generator builds its villages' pieces of (Config.PIECE_MATERIALS,
+## docs/siege-design.md §2a).
+@export var piece_material := "stone"
+## Its place in lists (the Map button's cycle, "random" picks by it; the
+## first is the default type).
+@export var order := 0
+
+static var _table: DataTable
+
+
+## Steppe at most this share of the map.
+func steppe_cap() -> float:
+	return steppe_max if steppe_max > 0.0 else Config.DESERT_MAX_SHARE
+
+
+## The table of every map type (data/map_types/).
+static func table() -> DataTable:
+	if _table == null:
+		_table = DataTable.new("res://data/map_types")
+	return _table
+
+
+## Map type `id`'s data, null if there is no such type.
+static func find(id: StringName) -> MapTypeData:
+	return table().find(id) as MapTypeData
+
+
+static func exists(id: StringName) -> bool:
+	return table().has(id)
+
+
+## Every map type's id, in order.
+static func ids() -> Array[StringName]:
+	return table().ids()
+
+
+## Every map type's id as a String (as saves, map files and Settings keep it), in order.
+static func keys() -> Array[String]:
+	var out: Array[String] = []
+	for id in ids():
+		out.append(String(id))
+	return out
+
+
+## The default map type (the first).
+static func first() -> String:
+	return String(ids()[0])
+
+
+## What map type `id`'s villages are built of; stone for an unknown type.
+static func material_for(id: String) -> String:
+	var t := find(StringName(id))
+	return t.piece_material if t else "stone"

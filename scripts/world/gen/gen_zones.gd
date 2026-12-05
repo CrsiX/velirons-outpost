@@ -26,7 +26,7 @@ static func paint(c: GenContext) -> void:
 			if z == "steppe":
 				steppe.append(Vector2(-mo, k))
 	# Cap the steppe: the wettest of it becomes meadow.
-	var cap := int(float(c.type.get("steppe_max", Config.DESERT_MAX_SHARE)) * m.size * m.size)
+	var cap := int(c.type.steppe_cap() * m.size * m.size)
 	if steppe.size() > cap:
 		steppe.sort()
 		for r in steppe.size() - cap:

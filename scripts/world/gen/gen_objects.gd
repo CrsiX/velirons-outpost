@@ -115,7 +115,7 @@ func _add(o: Dictionary) -> int:
 # --- mines --------------------------------------------------------------------------------------
 
 func _mines() -> void:
-	var want := Config.MINES_PER_SLICE * float(c.type.get("mines", 1.0)) * c.area_scale
+	var want := Config.MINES_PER_SLICE * c.type.mines * c.area_scale
 	# Outer-edge mountain tiles per slice (a walkable, reachable tile in front).
 	var by_slice: Array = []
 	for s in c.players:
