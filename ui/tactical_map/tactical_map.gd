@@ -6,7 +6,9 @@ extends Control
 ## see and HP bars. Only an overview: a click centres the game's view there
 ## (and closes the map, unless Shift or a long press keeps it open); the
 ## wheel / pinch / + - zoom it, a drag or WASD pans it. The game runs on.
-## The HUD opens and closes it (Hud.open_map / close_map).
+## The HUD opens and closes it (Hud.open_map / close_map). Its chrome (the
+## background, the layer toggles and Close along the top) is the scene; the map
+## itself is drawn here.
 
 signal closed
 
@@ -14,21 +16,17 @@ const C := Config.TACTICAL_MAP
 const DRAG_THRESHOLD := 12.0
 ## Slots in a row: centre to centre, in slot-dot radii.
 const SLOT_GAP := 4.0
-## The toggles, in their order along the top: layer key -> [icon, tooltip].
-const LAYERS := {
-	"rings": ["icon_range", "Range rings of manned towers and barracks"],
-	"hp": ["icon_hp", "HP bars: the hero, units and damaged buildings"],
-	"units": ["icon_army", "Our people: the hero, units, summons, villagers outside"],
-	"enemies": ["icon_enemies", "Enemies on watched land"],
-}
+
+## Free space between the toggles and the map area (px).
+@export var bar_gap := 4.0
 
 var game: Game
 ## The game's view is centred on this world point when the map is clicked
 ## there (set by `pick`, for tests).
 var last_focus := Vector2.INF
-var buttons: Dictionary = {}  # layer key -> Button
+## Layer key -> its toggle along the top, in their order.
+var buttons: Dictionary = {}
 
-var _bar: HBoxContainer
 var _ground: ImageTexture
 var _ground_image: Image
 ## A felled tree changed a tile since the ground texture was last uploaded.
@@ -50,56 +48,27 @@ var _held := 0.0
 var _touches: Dictionary = {}  # index -> screen position
 var _pinch := 0.0
 
+@onready var close_button: Button = %CloseButton
+@onready var _bar: HBoxContainer = %Bar
 
-func setup(p_game: Game) -> void:
-	game = p_game
+
+func _ready() -> void:
 	visible = false
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	clip_contents = true  # (zoomed in, the map stays below the top bar)
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = C["background"]
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.show_behind_parent = true
-	add_child(bg)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Layout.bleed(bg)
-	_bar = HBoxContainer.new()
-	_bar.add_theme_constant_override("separation", 8)
-	add_child(_bar)
-	_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_bar.offset_left = 10
-	_bar.offset_right = -10
-	_bar.offset_top = 8
-	for key: String in LAYERS:
-		var b := _icon_button(LAYERS[key][0], LAYERS[key][1])
-		b.toggle_mode = true
-		b.button_pressed = bool(Settings.map_layers.get(key, true))
+	Layout.bleed(%Background)
+	buttons = {"rings": %RingsToggle, "hp": %HpToggle, "units": %UnitsToggle, "enemies": %EnemiesToggle}
+	for key: String in buttons:
+		var b: Button = buttons[key]
+		b.set_pressed_no_signal(is_on(key))
 		b.toggled.connect(func(on: bool) -> void: set_layer(key, on))
-		_bar.add_child(b)
-		buttons[key] = b
 		_show_toggle(key)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar.add_child(gap)
-	var close_button := _icon_button("icon_no", "Close the map (M, Esc)")
 	close_button.pressed.connect(close)
-	_bar.add_child(close_button)
 	resized.connect(_refit)
+
+
+## The game whose map this shows (after `add_child`).
+func bind(p_game: Game) -> void:
+	game = p_game
 	game.world.tree_felled.connect(_on_tree_felled)
-
-
-func _icon_button(icon_name: String, tooltip: String) -> Button:
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(48, 44)
-	b.focus_mode = Control.FOCUS_NONE
-	b.icon = Art.tex(icon_name)
-	b.expand_icon = true
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.tooltip_text = tooltip
-	return b
 
 
 ## Keeps the map below the top bar (`top`: its height in the HUD's units).
@@ -150,7 +119,7 @@ func _show_toggle(key: String) -> void:
 
 ## The area the map is drawn in: under the toggles.
 func _area() -> Rect2:
-	var top := _bar.position.y + _bar.size.y + 4.0
+	var top := _bar.position.y + _bar.size.y + bar_gap
 	return Rect2(Vector2(0, top), Vector2(size.x, maxf(size.y - top, 1.0)))
 
 

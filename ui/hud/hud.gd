@@ -54,6 +54,7 @@ var send_dialog: SendDialog
 const SendDialogScene := preload("res://ui/hud/send_dialog.tscn")
 var send_unit_dialog: SendUnitDialog
 const SendUnitDialogScene := preload("res://ui/hud/send_unit_dialog.tscn")
+const TacticalMapScene := preload("res://ui/tactical_map/tactical_map.tscn")
 ## The pause menu (Esc, the gear), over every other menu.
 var settings: SettingsMenu
 const SettingsMenuScene := preload("res://ui/hud/settings/settings_menu.tscn")
@@ -175,11 +176,11 @@ func setup(p_game: Game) -> void:
 	stats_screen = StatsScene.instantiate()
 	_root.add_child(stats_screen)
 	stats_screen.bind(game)
-	tactical_map = TacticalMap.new()
-	tactical_map.setup(game)
-	tactical_map.closed.connect(_on_map_closed)
+	tactical_map = TacticalMapScene.instantiate()
 	_root.add_child(tactical_map)
 	_root.move_child(tactical_map, toasts.get_index())  # (under toasts, warnings, dialogs and the log)
+	tactical_map.bind(game)
+	tactical_map.closed.connect(_on_map_closed)
 	end_screen.visibility_changed.connect(func() -> void:
 		if end_screen.visible:
 			close_map())

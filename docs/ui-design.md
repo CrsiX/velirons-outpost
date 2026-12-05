@@ -619,11 +619,13 @@ under it.
   - The title screen and the lobby are centred with margins and need nothing. In the browser the
     page has no `viewport-fit=cover`, so the browser keeps it out of a cutout itself.
 
-## 12. The tactical map (`ui/tactical_map/tactical_map.gd`, class `TacticalMap`)
+## 12. The tactical map (`ui/tactical_map/tactical_map.tscn`, class `TacticalMap`)
 
 An overview of the whole map from above, to read the situation at a glance: where the land is
 watched, where the enemies are, which posts are manned and what is hurt. It is only an overview:
 nothing is placed, stationed or upgraded on it, so it can never be a second, worse way to play.
+Its chrome (the background, the toggles and Close) is the scene; the map itself is drawn in code
+(`TacticalMap._draw`), because it follows the view and the game every frame.
 
 - **Opening:** the map key or the map icon in the top bar; the same, Esc, the close button or a click
   on the map closes it. It is a popup (`PopupStack`), so Esc closes it before anything

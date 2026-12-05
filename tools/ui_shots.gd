@@ -50,7 +50,8 @@ extends Node
 ## levels 1 to 5 round each village, cloth pixels compared with the colour;
 ## (`--only=map`) the tactical map (M): manned towers with their rings, a hurt
 ## wall, the hero and units out, goblins on the roads, zoomed, toggles off,
-## portrait;
+## portrait; (`--only=tactical_map`, not in the full run) its chrome: M, each toggle hovered
+## and clicked off and on, the wheel, Close hovered and pressed, Esc, landscape and portrait;
 ## (`--only=picking`) picking on the map in scenario 9's harbour village: taps
 ## through the church to the gate and wall behind it, the church see-through
 ## (it prints how long picking and measuring take on this renderer).
@@ -289,6 +290,8 @@ func _run() -> void:
 		await _stats()
 	if only == "campaign_map":
 		await _campaign_map()
+	if only == "tactical_map":
+		await _tactical_map_chrome()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -3316,6 +3319,84 @@ func _tactical_map() -> void:
 	await _size(Vector2i(540, 960))
 	await _frames(10)
 	await shot("map_portrait")
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## The tactical map's chrome (docs/ui-scenes-plan.md 4f), as a player drives it: M opens it,
+## each toggle hovered and clicked off and on, the wheel, Close hovered and pressed, Esc,
+## landscape and portrait.
+func _tactical_map_chrome() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	for k in Settings.map_layers.keys():
+		Settings.map_layers[k] = true
+	var mid := func(c: Control) -> Vector2:
+		return _win(c.get_global_transform_with_canvas() * (c.size / 2.0))
+	var click := func(p: Vector2) -> void:
+		_mmove(p)
+		await _frames(2)
+		_mouse(p, true)
+		await _frames(2)
+		_mouse(p, false)
+		await _frames(6)
+	var away := Vector2(4, 4)
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		_mmove(away)
+		await _press_key(KEY_M)
+		await _frames(10)
+		var m := g.hud.tactical_map
+		await shot("tmap_%s_open" % o)
+		for key: String in ["rings", "hp", "units", "enemies"]:
+			var b: Button = m.buttons[key]
+			_mmove(mid.call(b))
+			await _frames(6)
+			await shot("tmap_%s_hover_%s" % [o, key])
+			await click.call(mid.call(b))
+			_mmove(away)
+			await _frames(4)
+			await shot("tmap_%s_off_%s" % [o, key])
+		for key: String in ["rings", "hp", "units", "enemies"]:
+			await click.call(mid.call(m.buttons[key]))
+		_mmove(away)
+		await _frames(4)
+		await shot("tmap_%s_all_on" % o)
+		# The wheel zooms about the pointer.
+		var c: Vector2 = mid.call(m)
+		for i in 4:
+			var w := InputEventMouseButton.new()
+			w.button_index = MOUSE_BUTTON_WHEEL_UP
+			w.pressed = true
+			w.position = c
+			w.global_position = c
+			Input.parse_input_event(w)
+			await _frames(2)
+		await _frames(4)
+		await shot("tmap_%s_wheel" % o)
+		var close: Button = _button_in(m, func(b: Button) -> bool: return b.tooltip_text.begins_with("Close the map"))
+		_mmove(mid.call(close))
+		await _frames(6)
+		await shot("tmap_%s_close_hover" % o)
+		_mouse(mid.call(close), true)
+		await _frames(2)
+		await shot("tmap_%s_close_pressed" % o)
+		_mouse(mid.call(close), false)
+		await _frames(6)
+		_mmove(away)
+		await shot("tmap_%s_closed" % o)
+		await _press_key(KEY_M)
+		await _frames(6)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("tmap_%s_esc" % o)
 	await _landscape()
 	g.queue_free()
 	await _frames(3)

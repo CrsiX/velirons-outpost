@@ -327,13 +327,27 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   `campaign_row.tscn` (`CampaignRow`). Theme variations `CampaignTitleLabel`, `CampaignPinLabel`,
   `CampaignRegionLabel`, `ParchmentPanel`, `ParchmentTitleLabel`, `ParchmentLabel`. Shots:
   `--only=campaign_map`.
-- [ ] **4f Tactical map** (its chrome; the map drawing stays code).
+- [x] **4f Tactical map.** Done: `ui/tactical_map/tactical_map.tscn` (`TacticalMap`, the Hud
+  instances it: `bind(game)` (was `setup`), the background (`%Background`; its colour moved from
+  `Config.TACTICAL_MAP` into the scene, the user's choice), the toggles `%RingsToggle`, `%HpToggle`,
+  `%UnitsToggle`, `%EnemiesToggle` (still `buttons` by layer key; the `LAYERS` table is gone, icons
+  and tooltips are in the scene), `close_button`; `bar_gap` is an export). The map drawing stays
+  code. Shots: `--only=tactical_map`.
 
 ### 5. The rest
 - [ ] **5a Map editor UI** (`scripts/editor/`; its bots use `_inspect`, `_tile_box`, `_tools_box`,
   `_dialog_box`).
 - [ ] **5b Scenario cards, cutscene, journal** (`scripts/scenarios/`).
 - [ ] **5c Tutorial card and highlights** (`scripts/tutorial/`).
+
+### Later (after this plan; the user's note)
+- **Look values in `config.gd`.** A data refactoring of `config.gd` should move the colour
+  palettes out of it too, the tactical map's (`Config.TACTICAL_MAP`: buildings, units, enemies,
+  rings, rumours) first; its background already moved into its scene in 4f. Suggested: a text
+  resource (a small `Resource` class with `@export` colours, saved as a `.tres`), not exports on
+  the scene: it is data, not a node; it opens in the inspector and diffs as text; and code outside
+  the scene can load it too (`MapPlan.OBJECT_COLORS` is shared by the tactical map, the map editor's
+  overlay and `tools/map_shot.gd`). Not decided yet.
 
 ### 6. Closing
 - [ ] Rewrite the intro of `docs/ui-design.md` (the UI is in scenes now), check CLAUDE.md and the

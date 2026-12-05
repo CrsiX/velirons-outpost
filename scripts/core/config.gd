@@ -2309,7 +2309,6 @@ const TACTICAL_MAP := {
 	"long_press": 0.5,  # s: a finger held this long centres the view and keeps the map open
 	"fog_refresh": 0.5,  # s between redraws of the fog while open
 	"fog_dim": 0.55,  # alpha of the dark over explored land that isn't watched
-	"background": Color("14100c"),
 	"site_alpha": 0.55,  # a building site's colour
 	"colors": {
 		"hut": Color("c0783a"), "wall": Color("4a3f36"), "gate": Color("e0bc72"), "wall_tower": Color("1a1411"),
