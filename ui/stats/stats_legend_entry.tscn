@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://c7q2m9tlegd4e"]
+
+[ext_resource type="Script" path="res://ui/stats/stats_legend_entry.gd" id="1_script"]
+
+[node name="StatsLegendEntry" type="Label" unique_id=1739204418]
+mouse_filter = 2
+theme_type_variation = &"BodyLabel"
+text = "■ Rivermoor"
+script = ExtResource("1_script")

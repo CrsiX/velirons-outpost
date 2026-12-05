@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://blrb4kqurfdve"]
+
+[ext_resource type="Script" path="res://ui/stats/award_card.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/watchtower.svg" id="2_pic"]
+
+[node name="AwardCard" type="PanelContainer" unique_id=154016612]
+custom_minimum_size = Vector2(280, 0)
+offset_right = 300.0
+offset_bottom = 120.0
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"CardPanel"
+script = ExtResource("1_script")
+
+[node name="Row" type="HBoxContainer" parent="." unique_id=1650071891]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Picture" type="TextureRect" parent="Row" unique_id=480160166]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_pic")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Words" type="VBoxContainer" parent="Row" unique_id=1695735813]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="AwardTitle" type="Label" parent="Row/Words" unique_id=80021131]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SubheadingLabel"
+text = "Deadliest tower"
+
+[node name="Text" type="Label" parent="Row/Words" unique_id=1164435246]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+text = "North tower: 24 kills"
+autowrap_mode = 3
+
+[node name="Detail" type="Label" parent="Row/Words" unique_id=62619278]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Level 2 tower, archer"
+autowrap_mode = 3

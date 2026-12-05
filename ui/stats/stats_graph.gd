@@ -1,23 +1,19 @@
 class_name StatsGraph
 extends Control
-## The Timeline's line graph (StatsScreen): time along the bottom, a faint
-## line at each wave start with its number, one line per village in its
-## colour. Hovering or tapping shows the values at that time.
+## The Timeline's line graph (StatsTimeline's %Graph): time along the bottom,
+## a faint line at each wave start with its number, one line per village in
+## its colour. Hovering or tapping shows the values at that time. It draws
+## itself (_draw); it clips what it draws.
 
 const PAD_LEFT := 56.0
 const PAD_RIGHT := 12.0
 const PAD_TOP := 22.0
 const PAD_BOTTOM := 26.0
 
-## {"name", "times", "marks", "lines": [{"name", "color", "values"}]} (StatsScreen._timeline_data).
+## {"name", "times", "marks", "lines": [{"name", "color", "values"}]} (StatsScreen.timeline_data).
 var data: Dictionary = {}
 ## The sample under the pointer (-1: none).
 var hover := -1
-
-
-func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_PASS
-	clip_contents = true
 
 
 func set_data(d: Dictionary) -> void:

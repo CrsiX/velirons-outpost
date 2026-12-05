@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://b3ef85atczc7f"]
+
+[ext_resource type="Script" path="res://ui/stats/stats_row_name.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icon_enemies.svg" id="2_icon"]
+
+[node name="StatsRowName" type="HBoxContainer" unique_id=735659941]
+custom_minimum_size = Vector2(300, 0)
+mouse_filter = 2
+theme_override_constants/separation = 6
+script = ExtResource("1_script")
+
+[node name="Icon" type="TextureRect" parent="." unique_id=1476285448]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RowName" type="Label" parent="." unique_id=285559707]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+text = "Enemies killed"

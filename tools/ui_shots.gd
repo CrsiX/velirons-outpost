@@ -90,6 +90,12 @@ extends Node
 ## icon in a game (the game grey behind it; hover and press), every tab (hover, pressed), the
 ## wheel scrolling an entry list, Close (hover, press), Esc, opened while paused, in co-op (not
 ## grey), and from the title screen (Esc back to the menu);
+## (`--only=stats`, not in the full run) the statistics in landscape and portrait: from the
+## top bar's button (hover and press; the game grey behind it), the Summary (a section folded
+## and opened, the wheel), every tab (hover, pressed), the Timeline (the graph hovered, the
+## metric picker opened, an icon hovered and picked, a tap outside, Esc closing only the
+## picker), the Awards, Close (hover, press), T reopening on the last tab and Esc, co-op (not
+## grey), and two villages on one device (columns, the best marked, the legend);
 ## (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
@@ -279,6 +285,8 @@ func _run() -> void:
 		await _multiplayer_menu()
 	if only == "library":
 		await _library()
+	if only == "stats":
+		await _stats()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -726,6 +734,195 @@ func _library() -> void:
 		await _frames(6)
 		await shot("library_%s_title_esc" % o)
 		t.queue_free()
+		await _frames(3)
+
+## Fills the statistics of `g` with made-up numbers and samples (the shots want something to show).
+func _stats_fill(g: Game) -> void:
+	var st := g.stats
+	g.waves.wave = maxi(g.waves.wave, 4)
+	for v in g.villages:
+		var k := float(v.id + 1)
+		for key in ["kills", "kill.goblin", "kill_by.tower", "kill_by.hero", "earn.gold", "earn.gold.kills", "earn.food", "earn.food.farms",
+				"spend.gold", "spend.gold.units", "built", "recruit.builder", "units_recruited", "hero.kills", "hero.xp", "waves", "explored"]:
+			st.count(v, key, roundf(k * (7.0 + float(key.length()))))
+		st.count(v, "lost.enemies", k)
+		st.count(v, "caravans_sent", k)
+		st.count(v, "caravan_sent.gold", 40.0 * k)
+		st.villages[v.id]["c"]["fastest_wave"] = 70.0 + 20.0 * k
+		st.villages[v.id]["c"]["fastest_wave_n"] = 2.0
+		st.credit(v, "gatherers", "Mira", 4.0 * k)
+		st.credit(v, "explorers", "Tob", 90.0 * k)
+		(st.villages[v.id]["hero_waves"] as Dictionary)[2] = int(3 * k)
+		(st.villages[v.id]["towers"] as Dictionary)[9000 + v.id] = ["north tower", int(12 * k), 2, "archer"]
+	for i in 6:
+		st.time += 15.0
+		if i == 1 or i == 4:
+			st.wave_marks.append([st.time, 2 if i == 1 else 3])
+		for v in g.villages:
+			v.economy.add("gold", 40 + 30 * (i % 3) + 25 * v.id)
+			v.economy.add("food", 20 * i)
+		st._sample()
+	st.updated.emit()
+
+
+func _stats() -> void:
+	var at := func(b: Control) -> Vector2:
+		return _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+	var click := func(b: Control) -> void:
+		var p: Vector2 = at.call(b)
+		_mmove(p)
+		_mouse(p, true)
+		await _frames(2)
+		_mouse(p, false)
+		await _frames(8)
+	var away := func() -> void:
+		_mmove(Vector2(4, 4))
+		await _frames(6)
+	var tip := func(root: Node, t: String) -> Button:
+		for n in root.find_children("*", "Button", true, false):
+			if (n as Button).is_visible_in_tree() and (n as Button).tooltip_text == t:
+				return n
+		return null
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		var g: Game = load("res://scenes/main.tscn").instantiate()
+		g.map_seed = 777
+		add_child(g)
+		await _frames(60)
+		g.waves.hold = true
+		_stats_fill(g)
+		g.hud.top_bar.refresh()
+		await _frames(4)
+		var scr := g.hud.stats_screen
+		var btn: Button = g.hud.top_bar.stats_button
+		_mmove(at.call(btn))
+		await _frames(6)
+		await shot("stats_%s_button_hover" % o)
+		var p: Vector2 = at.call(btn)
+		_mouse(p, true)
+		await _frames(2)
+		await shot("stats_%s_button_pressed" % o)
+		_mouse(p, false)
+		await _frames(10)
+		await away.call()
+		await shot("stats_%s_open_last_tab" % o)
+		await click.call(_button_exact(scr, "Summary"))
+		await away.call()
+		await shot("stats_%s_summary" % o)
+		await click.call(_button_exact(scr, "▾ Military"))
+		await away.call()
+		await shot("stats_%s_military_folded" % o)
+		await click.call(_button_exact(scr, "▸ Military"))
+		await away.call()
+		var mid := _win(Vector2(get_viewport().get_visible_rect().size / 2.0))
+		for i in 6:
+			for down in [true, false]:
+				var e := InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_WHEEL_DOWN
+				e.pressed = down
+				e.position = mid
+				e.global_position = mid
+				Input.parse_input_event(e)
+			await _frames(2)
+		await _frames(6)
+		await shot("stats_%s_summary_scrolled" % o)
+		# The tabs: hover and press on Timeline, then the graph and the picker.
+		var tb := _button_exact(scr, "Timeline")
+		_mmove(at.call(tb))
+		await _frames(6)
+		await shot("stats_%s_tab_hover" % o)
+		var q: Vector2 = at.call(tb)
+		_mouse(q, true)
+		await _frames(2)
+		await shot("stats_%s_tab_pressed" % o)
+		_mouse(q, false)
+		await _frames(8)
+		await away.call()
+		await shot("stats_%s_timeline" % o)
+		var graph: Control = scr.find_children("*", "StatsGraph", true, false)[0]
+		var gr := graph.get_global_rect()
+		_mmove(_win(Vector2(gr.position.x + gr.size.x * 0.6, gr.get_center().y)))
+		await _frames(6)
+		await shot("stats_%s_graph_hover" % o)
+		var pick: Button = null
+		for m: Array in StatsScreen.METRICS:
+			if pick == null:
+				pick = tip.call(scr, str(m[0]))
+		var target := "Food" if pick.tooltip_text != "Food" else "Gold"
+		_mmove(at.call(pick))
+		await _frames(6)
+		await shot("stats_%s_pick_hover" % o)
+		await click.call(pick)
+		await shot("stats_%s_picker_open" % o)
+		var icon: Button = tip.call(scr, target)
+		_mmove(at.call(icon))
+		await _frames(6)
+		await shot("stats_%s_picker_icon_hover" % o)
+		await click.call(icon)
+		await away.call()
+		await shot("stats_%s_%s_picked" % [o, target.to_lower()])
+		await click.call(tip.call(scr, target))
+		_mmove(Vector2(6, 6))
+		_mouse(_win(Vector2(6, 6)), true)
+		await _frames(2)
+		_mouse(_win(Vector2(6, 6)), false)
+		await _frames(6)
+		await shot("stats_%s_picker_tap_outside" % o)
+		await click.call(tip.call(scr, target))
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		await away.call()
+		await shot("stats_%s_picker_esc" % o)
+		await click.call(_button_exact(scr, "Awards"))
+		await away.call()
+		await shot("stats_%s_awards" % o)
+		var close := _button_exact(scr, "Close")
+		_mmove(at.call(close))
+		await _frames(6)
+		await shot("stats_%s_close_hover" % o)
+		var c: Vector2 = at.call(close)
+		_mouse(c, true)
+		await _frames(2)
+		await shot("stats_%s_close_pressed" % o)
+		_mouse(c, false)
+		await _frames(10)
+		await away.call()
+		await shot("stats_%s_closed" % o)
+		await _press_key(KEY_T)
+		await _frames(6)
+		await shot("stats_%s_t_reopened_last_tab" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("stats_%s_esc_closed" % o)
+		g.networked = true
+		g.hud.open_stats("summary")
+		await _frames(8)
+		await shot("stats_%s_coop" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		g.networked = false
+		g.queue_free()
+		await _frames(3)
+		# Two villages on one device.
+		var g2: Game = load("res://scenes/main.tscn").instantiate()
+		g2.map_seed = 777
+		g2.test_villages = 2
+		add_child(g2)
+		await _frames(60)
+		g2.waves.hold = true
+		_stats_fill(g2)
+		g2.hud.open_stats("summary")
+		await _frames(8)
+		await shot("stats_%s_two_summary" % o)
+		await click.call(_button_exact(g2.hud.stats_screen, "Timeline"))
+		await away.call()
+		await shot("stats_%s_two_timeline" % o)
+		await click.call(_button_exact(g2.hud.stats_screen, "Awards"))
+		await away.call()
+		await shot("stats_%s_two_awards" % o)
+		g2.hud.stats_screen.close()
+		g2.queue_free()
 		await _frames(3)
 
 

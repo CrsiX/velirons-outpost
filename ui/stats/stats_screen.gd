@@ -1,17 +1,24 @@
 class_name StatsScreen
 extends Control
 ## The statistics screen (docs/statistics-design.md §6): tabs Summary (the
-## counters, a column per village), Timeline (a line graph of the samples)
-## and Awards. Built from Game.stats whenever it opens or the numbers change.
-## Opened by the HUD (bar-chart icon in the top bar, T, the game-over screen),
-## which pauses the game if it should (Hud.open_stats).
+## counters, a column per village), Timeline (StatsTimeline: a line graph of
+## the samples) and Awards. Filled from Game.stats whenever it opens or the
+## numbers change; its rows: StatsSectionButton, StatsRowName, StatsValue,
+## StatsVillageLabel, AwardCard (the Timeline's legend: StatsLegendEntry); the
+## metric picker is MetricPicker. Opened by the HUD (bar-chart icon in the top
+## bar, T, the game-over screen); it pauses single player itself while open
+## (GamePause), the game grey behind it.
 
 signal closed
 
-const GrayscaleScene := preload("res://ui/common/grayscale.tscn")
+const SectionScene := preload("res://ui/stats/stats_section_button.tscn")
+const GridScene := preload("res://ui/stats/stats_grid.tscn")
+const RowNameScene := preload("res://ui/stats/stats_row_name.tscn")
+const ValueScene := preload("res://ui/stats/stats_value.tscn")
+const VillageLabelScene := preload("res://ui/stats/stats_village_label.tscn")
+const AwardScene := preload("res://ui/stats/award_card.tscn")
 
 const TABS: Array[String] = ["summary", "timeline", "awards"]
-const TAB_NAMES := {"summary": "Summary", "timeline": "Timeline", "awards": "Awards"}
 ## Timeline metrics: [name, series key ("army_hp" is computed), icon].
 const METRICS: Array = [
 	["Gold", "gold", "icon_gold"], ["Food", "food", "icon_food"], ["Material", "materials", "icon_materials"],
@@ -39,102 +46,59 @@ const FOUND_NAMES := {
 const LOST_NAMES := {"enemies": "killed by enemies", "starved": "starved", "hut": "hut burned", "hall": "town hall devastated", "other": "other causes"}
 
 static var _last_tab := "summary"
-static var _last_metric := 0
+## The Timeline's metric (an index into METRICS), kept while the game runs.
+static var last_metric := 0
 ## Folded Summary sections (by title), kept while the game runs.
 static var _folded := {}
 
+## The panel's largest size; on a smaller screen it keeps `margin` from each edge.
+@export var max_size := Vector2(960, 780)
+@export var margin := 12.0
+
 var game: Game
-## Greys the game behind it while it pauses it.
-var gray: ColorRect
-var _pause := GamePause.new()
 var tab := ""
-var _panel: PanelContainer
-var _tab_buttons := {}
-var _scroll: ScrollContainer
-var _list: VBoxContainer
+## Its tabs by key (TABS).
+var tab_buttons := {}
+var _pause := GamePause.new()
 var _next_refresh := 0
-## The Timeline's metric picker: a grid of icons over everything, shown under
-## (or above) its button and kept on the screen; a tap outside closes it.
-var _picker: Control
-var _picker_box: PanelContainer
 
-
-func _init() -> void:
-	name = "StatsScreen"
-	process_mode = Node.PROCESS_MODE_ALWAYS  # (open while the game is paused)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dim)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Layout.bleed(dim)  # (in a game it sits in the HUD's safe area: dim the whole screen)
-	_panel = PanelContainer.new()
-	_panel.theme_type_variation = &"DialogPanel"
-	add_child(_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	_panel.add_child(v)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
-	v.add_child(head)
-	head.add_child(_icon("icon_stats", 40))
-	var title := _label("Statistics", 30, UiTheme.GOLD)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.clip_text = true
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	head.add_child(title)
-	var close_button := _button("Close", Vector2(110, 48))
-	UiTheme.style_good(close_button)
-	close_button.pressed.connect(close)
-	head.add_child(close_button)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 6)
-	v.add_child(tabs)
-	for key in TABS:
-		var b := _button(TAB_NAMES[key], Vector2(0, 44))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void: show_tab(key))
-		tabs.add_child(b)
-		_tab_buttons[key] = b
-	_scroll = ScrollContainer.new()
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(_scroll)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 8)
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(_list)
-	_picker = Control.new()
-	_picker.mouse_filter = Control.MOUSE_FILTER_STOP
-	_picker.visible = false
-	add_child(_picker)
-	_picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_picker.gui_input.connect(func(e: InputEvent) -> void:
-		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.is_pressed():
-			close_picker())
-	_picker_box = PanelContainer.new()
-	_picker_box.add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a14"), UiTheme.GOLD, 3, 10, 8))
-	_picker.add_child(_picker_box)
-	visible = false
-
-
-func setup(p_game: Game) -> void:
-	game = p_game
-	gray = GrayscaleScene.instantiate()
-	gray.visible = false
-	add_child(gray)
-	move_child(gray, 0)
-	Layout.bleed(gray)
-	game.stats.updated.connect(func() -> void:
-		if visible:
-			_rebuild())
+## Greys the game behind it while it pauses it.
+@onready var gray: ColorRect = %Gray
+@onready var dim: ColorRect = %Dim
+@onready var panel: PanelContainer = %Panel
+@onready var close_button: Button = %CloseButton
+## "Loading…" until a co-op client has the host's numbers.
+@onready var loading: Label = %Loading
+@onready var scroll: ScrollContainer = %Scroll
+## The Summary tab: the village names (co-op), then per section a
+## StatsSectionButton and a grid of StatsRowName and StatsValue cells.
+@onready var summary: VBoxContainer = %Summary
+@onready var timeline: StatsTimeline = %Timeline
+## The Awards tab: an AwardCard per award.
+@onready var awards_box: HFlowContainer = %Awards
+@onready var picker: MetricPicker = %Picker
 
 
 func _ready() -> void:
+	visible = false  # (shown in the editor; closed until opened)
+	Layout.bleed(dim)  # (in a game it sits in the HUD's safe area: dim the whole screen)
+	Layout.bleed(gray)
+	close_button.pressed.connect(close)
+	tab_buttons = {"summary": %SummaryTab, "timeline": %TimelineTab, "awards": %AwardsTab}
+	for key: String in tab_buttons:
+		(tab_buttons[key] as Button).pressed.connect(show_tab.bind(key))
+	timeline.pick_pressed.connect(func() -> void: picker.open(timeline.pick_button.get_global_rect(), last_metric))
+	picker.picked.connect(select_metric)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
+
+
+## Shows the numbers of `p_game` (after add_child).
+func bind(p_game: Game) -> void:
+	game = p_game
+	game.stats.updated.connect(func() -> void:
+		if visible:
+			_rebuild())
 
 
 ## Shows the screen on `p_tab` (empty: the tab shown last).
@@ -155,7 +119,7 @@ func open(p_tab := "") -> void:
 func close() -> void:
 	if not visible:
 		return
-	close_picker()
+	picker.close()
 	visible = false
 	game.events.debug("close statistics")
 	_pause.release()
@@ -165,8 +129,8 @@ func close() -> void:
 func show_tab(key: String) -> void:
 	tab = key
 	_last_tab = key
-	_scroll.scroll_vertical = 0
-	_scroll.scroll_horizontal = 0
+	scroll.scroll_vertical = 0
+	scroll.scroll_horizontal = 0
 	_rebuild()
 
 
@@ -181,32 +145,38 @@ func _process(_delta: float) -> void:
 
 
 func _rebuild() -> void:
-	for k: String in _tab_buttons:
-		UiTheme.style_selected(_tab_buttons[k], k == tab)
-	var keep := Vector2i(_scroll.scroll_horizontal, _scroll.scroll_vertical)
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if tab == "summary" else ScrollContainer.SCROLL_MODE_DISABLED
-	if not game.stats.ready_to_show():
-		_list.add_child(_label("Loading…", 20, UiTheme.MUTED))
+	for k: String in tab_buttons:
+		UiTheme.style_selected(tab_buttons[k], k == tab)
+	var keep := Vector2i(scroll.scroll_horizontal, scroll.scroll_vertical)
+	for box: Container in [summary, awards_box]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if tab == "summary" else ScrollContainer.SCROLL_MODE_DISABLED
+	var can_show := game.stats.ready_to_show()
+	loading.visible = not can_show
+	summary.visible = can_show and tab == "summary"
+	timeline.visible = can_show and tab == "timeline"
+	awards_box.visible = can_show and tab == "awards"
+	if not can_show:
 		return
 	match tab:
 		"summary":
 			_build_summary()
 		"timeline":
-			_build_timeline()
+			timeline.set_data(last_metric, timeline_data(last_metric), game.stats.villages)
 		"awards":
 			_build_awards()
-	_scroll.set_deferred("scroll_horizontal", keep.x)
-	_scroll.set_deferred("scroll_vertical", keep.y)
+	scroll.set_deferred("scroll_horizontal", keep.x)
+	scroll.set_deferred("scroll_vertical", keep.y)
 
 
+## Up to max_size, `margin` from the edges on small screens; centred.
 func _fit() -> void:
 	var vp := size if size.x > 0.0 else get_viewport_rect().size  # (in a game: the safe area)
-	var s := Vector2(minf(vp.x - 24.0, 960.0), minf(vp.y - 24.0, 780.0))
-	_panel.size = s
-	_panel.position = ((vp - s) / 2.0).floor()
+	var s := Vector2(minf(vp.x - 2.0 * margin, max_size.x), minf(vp.y - 2.0 * margin, max_size.y))
+	panel.size = s
+	panel.position = ((vp - s) / 2.0).floor()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -214,8 +184,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.is_action(&"toggle_fullscreen"):
 		return  # (fullscreen still works)
-	if event.is_action_pressed(&"ui_cancel") and _picker.visible:
-		close_picker()
+	if event.is_action_pressed(&"ui_cancel") and picker.visible:
+		picker.close()
 	elif event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"open_stats"):
 		close()
 	get_viewport().set_input_as_handled()  # (modal: no Space, Tab, Enter behind it)
@@ -366,28 +336,30 @@ func _row_has(r: Dictionary, vid: int) -> bool:
 func _build_summary() -> void:
 	var n := game.stats.villages.size()
 	if n > 1:
-		var head := _grid(n)
-		head.add_child(_label("", 16))
+		var head: GridContainer = GridScene.instantiate()
+		head.columns = n + 1
+		summary.add_child(head)
+		var corner: StatsVillageLabel = VillageLabelScene.instantiate()
+		head.add_child(corner)
+		corner.set_data("", Color.TRANSPARENT)
 		for vid in n:
-			var l := _label(str(game.stats.villages[vid]["name"]), 17, game.stats.villages[vid]["color"])
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			var l: StatsVillageLabel = VillageLabelScene.instantiate()
 			head.add_child(l)
-		_list.add_child(head)
+			l.set_data(str(game.stats.villages[vid]["name"]), game.stats.villages[vid]["color"])
 	for sec in summary_sections():
 		var title: String = sec["title"]
 		var folded := bool(_folded.get(title, false))
-		var b := _button(("▸ " if folded else "▾ ") + title, Vector2(0, 40))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 20)
-		b.add_theme_color_override("font_color", UiTheme.GOLD)
-		b.set_meta("section", title)
+		var b: StatsSectionButton = SectionScene.instantiate()
+		summary.add_child(b)
+		b.set_data(title, folded)
 		b.pressed.connect(func() -> void:
 			_folded[title] = not bool(_folded.get(title, false))
 			_rebuild())
-		_list.add_child(b)
 		if folded:
 			continue
-		var grid := _grid(n)
+		var grid: GridContainer = GridScene.instantiate()
+		grid.columns = n + 1
+		summary.add_child(grid)
 		for r: Dictionary in sec["rows"]:
 			var vals: Array[float] = []
 			var any := false
@@ -397,48 +369,14 @@ func _build_summary() -> void:
 					any = true
 			if r["sub"] and not any:
 				continue  # (sub-rows only where something happened)
-			grid.add_child(_row_label(r))
+			var row_name: StatsRowName = RowNameScene.instantiate()
+			grid.add_child(row_name)
+			row_name.set_data(r)
 			var best := _best(r, vals) if n > 1 else -1
 			for vid in n:
-				var l := _label(_format(r, vid, vals[vid]), 16 if not r["sub"] else 15, UiTheme.GOLD if vid == best else (UiTheme.TEXT if not r["sub"] else UiTheme.MUTED))
-				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-				l.custom_minimum_size = Vector2(120, 0)
-				if vid == best:
-					l.set_meta("best", true)
-				grid.add_child(l)
-		_list.add_child(grid)
-
-
-func _grid(n: int) -> GridContainer:
-	var g := GridContainer.new()
-	g.columns = n + 1
-	g.add_theme_constant_override("h_separation", 18)
-	g.add_theme_constant_override("v_separation", 4)
-	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return g
-
-
-func _row_label(r: Dictionary) -> Control:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	h.custom_minimum_size = Vector2(300, 0)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if r["sub"]:
-		var pad := Control.new()
-		pad.custom_minimum_size = Vector2(22, 0)
-		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(pad)
-	elif r["icon"] != "":
-		h.add_child(_icon(r["icon"], 22))
-	else:
-		var pad2 := Control.new()
-		pad2.custom_minimum_size = Vector2(22, 0)
-		pad2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(pad2)
-	var l := _label(r["name"], 15 if r["sub"] else 16, UiTheme.MUTED if r["sub"] else UiTheme.TEXT)
-	l.set_meta("row", r["name"])
-	h.add_child(l)
-	return h
+				var cell: StatsValue = ValueScene.instantiate()
+				grid.add_child(cell)
+				cell.set_data(_format(r, vid, vals[vid]), r["sub"], vid == best)
 
 
 ## Co-op: the village with the best value in the row (-1: no rank, a tie, or nothing yet).
@@ -496,96 +434,15 @@ static func format_time(seconds: float) -> String:
 
 # --- Timeline -----------------------------------------------------------------------------
 
-func _build_timeline() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	_list.add_child(row)
-	var pick := _icon_button(METRICS[_last_metric][2], METRICS[_last_metric][0], true)
-	pick.set_meta("metric_pick", true)
-	pick.pressed.connect(func() -> void: open_picker(pick))
-	row.add_child(pick)
-	var name_label := _label(METRICS[_last_metric][0], 22)
-	name_label.set_meta("metric_name", true)
-	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(name_label)
-	var graph := StatsGraph.new()
-	graph.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	graph.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	graph.custom_minimum_size = Vector2(0, 300)
-	_list.add_child(graph)
-	graph.set_data(_timeline_data(_last_metric))
-	if game.stats.villages.size() > 1:
-		var legend := HFlowContainer.new()
-		legend.add_theme_constant_override("h_separation", 16)
-		for v in game.stats.villages:
-			legend.add_child(_label("■ " + str(v["name"]), 16, v["color"]))
-		_list.add_child(legend)
-
-
-## A button with just an icon (`art`), scaled to fit; `tip` on hover. With
-## `drop`, a small chevron says it opens a picker.
-func _icon_button(art: String, tip: String, drop := false) -> Button:
-	var b := _button("", Vector2(76 if drop else 56, 52))
-	b.tooltip_text = tip
-	var c := CenterContainer.new()
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(c)
-	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var h := HBoxContainer.new()
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_theme_constant_override("separation", 4)
-	c.add_child(h)
-	h.add_child(_icon(art, 34))
-	if drop:
-		h.add_child(_icon("icon_sheet_down", 14))
-	return b
-
-
-## Opens the metric picker by `anchor`: every metric as an icon, in as many
-## columns as fit, so the whole grid is on the screen (no scrolling).
-func open_picker(anchor: Control) -> void:
-	for c in _picker_box.get_children():
-		_picker_box.remove_child(c)
-		c.queue_free()
-	var vp := size if size.x > 0.0 else get_viewport_rect().size
-	var grid := GridContainer.new()
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	grid.columns = clampi(int((vp.x - 40.0) / 62.0), 1, 7)
-	_picker_box.add_child(grid)
-	for i in METRICS.size():
-		var b := _icon_button(METRICS[i][2], METRICS[i][0])
-		b.set_meta("metric", i)
-		UiTheme.style_selected(b, i == _last_metric)
-		b.pressed.connect(func() -> void: select_metric(i))
-		grid.add_child(b)
-	_picker.visible = true
-	_picker_box.reset_size()
-	var s := _picker_box.get_combined_minimum_size()
-	_picker_box.size = s
-	var a := anchor.get_global_rect()
-	var pos := Vector2(a.position.x, a.end.y + 6.0)
-	if pos.y + s.y > vp.y - 8.0:  # (no room below: above it)
-		pos.y = a.position.y - 6.0 - s.y
-	pos.x = clampf(pos.x, 8.0, maxf(vp.x - 8.0 - s.x, 8.0))
-	pos.y = clampf(pos.y, 8.0, maxf(vp.y - 8.0 - s.y, 8.0))
-	_picker_box.position = pos.floor()
-
-
-func close_picker() -> void:
-	if _picker:
-		_picker.visible = false
-
-
-## The Timeline shows metric `i` (the picker closes).
+## The Timeline shows metric `i` (StatsTimeline; the picker closes).
 func select_metric(i: int) -> void:
-	_last_metric = i
-	close_picker()
+	last_metric = i
+	picker.close()
 	_rebuild()
 
 
 ## What the graph shows for metric `i`: {"name", "times", "marks", "lines": [{"name", "color", "values"}]}.
-func _timeline_data(i: int) -> Dictionary:
+func timeline_data(i: int) -> Dictionary:
 	var key: String = METRICS[i][1]
 	var lines: Array = []
 	for vid in game.stats.villages.size():
@@ -692,69 +549,7 @@ func _of(vid: int, coop: bool) -> String:
 
 
 func _build_awards() -> void:
-	var list := awards()
-	var flow := HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 10)
-	flow.add_theme_constant_override("v_separation", 10)
-	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_list.add_child(flow)
-	for a in list:
-		var box := PanelContainer.new()
-		box.theme_type_variation = &"CardPanel"
-		box.custom_minimum_size = Vector2(280, 0)
-		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.set_meta("award", a["title"])
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 12)
-		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(h)
-		var pic := _icon(a["art"], 64)
-		Art.tint_rect(pic, a["art"], a.get("tint", Color.TRANSPARENT))
-		h.add_child(pic)
-		var v := VBoxContainer.new()
-		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(v)
-		v.add_child(_label(a["title"], 18, UiTheme.GOLD))
-		var t := _label(a["text"], 16)
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(t)
-		if a["detail"] != "":
-			var d := _label(a["detail"], 14, UiTheme.MUTED)
-			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(d)
-		flow.add_child(box)
-
-
-# --- helpers ------------------------------------------------------------------------------
-
-func _icon(art: String, px: float) -> TextureRect:
-	var r := TextureRect.new()
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if HeroLook.is_body(art):
-		HeroLook.dress_rect(r, art)  # (put together from her pieces)
-	elif art != "" and ResourceLoader.exists("res://art/%s.svg" % art):
-		r.texture = Art.tex(art)
-	r.custom_minimum_size = Vector2(px, px)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return r
-
-
-func _label(text: String, px: int, color: Color = UiTheme.TEXT) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", px)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-func _button(text: String, min_size: Vector2) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = min_size
-	b.focus_mode = Control.FOCUS_NONE
-	return b
+	for a in awards():
+		var card: AwardCard = AwardScene.instantiate()
+		awards_box.add_child(card)
+		card.set_data(a)

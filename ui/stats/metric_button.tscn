@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://1adxch3rakr"]
+
+[ext_resource type="Script" path="res://ui/stats/metric_button.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icon_gold.svg" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/icon_sheet_down.svg" id="3_chevron"]
+
+[node name="MetricButton" type="Button" unique_id=1846232696]
+custom_minimum_size = Vector2(76, 52)
+focus_mode = 0
+tooltip_text = "Gold"
+script = ExtResource("1_script")
+
+[node name="Center" type="CenterContainer" parent="." unique_id=303679617]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Center" unique_id=1732152181]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="Center/Row" unique_id=280286305]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Chevron" type="TextureRect" parent="Center/Row" unique_id=1650379610]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_chevron")
+expand_mode = 1
+stretch_mode = 5

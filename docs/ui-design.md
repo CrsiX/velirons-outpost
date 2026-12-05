@@ -495,8 +495,13 @@ under it.
   - In single player it pauses and greys the game; closing returns to the earlier speed (paused
     before: stays paused). Not after game over; in co-op nobody pauses. Space does nothing while
     it is open.
-- **Statistics** (`ui/stats/stats_screen.gd` + `stats_graph.gd`; design: docs/statistics-design.md):
-  built from `Game.stats`.
+- **Statistics** (`ui/stats/stats_screen.tscn`; design: docs/statistics-design.md): filled from
+  `Game.stats`. Like the library, a scene with its own dim and grey, not a base dialog (it keeps
+  its *Close* and closes itself on Esc or T). Its rows and cards are scenes (`StatsSectionButton`,
+  `StatsRowName`, `StatsValue`, `StatsVillageLabel`, `StatsLegendEntry`, `AwardCard`), so are the Timeline
+  (`StatsTimeline`) and the metric picker (`MetricPicker`, icons `MetricButton`); what the
+  Summary and the Awards say stays code in `StatsScreen` (`summary_sections`, `awards`), and the
+  graph (`StatsGraph`) still draws itself.
   - Greyed out before `Config.STATS["from_wave"]` (the tooltip says so, a tap only toasts).
   - The game-over screen (`ui/hud/end_screen.tscn`, also the co-op "session ended" screen) stacks the retry / continue actions and *Statistics* under each other (a
     won scenario's offers *Next scenario*, or after the campaign's last one *Show campaign map*;

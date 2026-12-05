@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://5sge0651vjvl"]
+
+[ext_resource type="Script" path="res://ui/stats/metric_picker.gd" id="1_script"]
+
+[node name="MetricPicker" type="Control" unique_id=192431030]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Box" type="PanelContainer" parent="." unique_id=1666426924]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 180.0
+offset_top = 200.0
+offset_right = 620.0
+offset_bottom = 330.0
+theme_type_variation = &"MetricPickerPanel"
+
+[node name="Grid" type="GridContainer" parent="Box" unique_id=416207936]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 7

@@ -1,0 +1,143 @@
+[gd_scene format=3 uid="uid://b5dxetkiwgvln"]
+
+[ext_resource type="Script" path="res://ui/stats/stats_screen.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/common/grayscale.tscn" id="2_gray"]
+[ext_resource type="Texture2D" path="res://art/icon_stats.svg" id="3_icon"]
+[ext_resource type="PackedScene" path="res://ui/stats/stats_timeline.tscn" id="4_timeline"]
+[ext_resource type="PackedScene" path="res://ui/stats/metric_picker.tscn" id="5_picker"]
+
+[node name="StatsScreen" type="Control" unique_id=1123964260]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Gray" parent="." instance=ExtResource("2_gray") unique_id=1815217618]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="Dim" type="ColorRect" parent="." unique_id=36465736]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="." unique_id=973751324]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 160.0
+offset_top = 12.0
+offset_right = 1120.0
+offset_bottom = 708.0
+theme_type_variation = &"DialogPanel"
+
+[node name="Box" type="VBoxContainer" parent="Panel" unique_id=1870527773]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Head" type="HBoxContainer" parent="Panel/Box" unique_id=1216791223]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Panel/Box/Head" unique_id=96075922]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Panel/Box/Head" unique_id=970219936]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TitleLabel"
+text = "Statistics"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="CloseButton" type="Button" parent="Panel/Box/Head" unique_id=1684381917]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 48)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Close"
+
+[node name="Tabs" type="HBoxContainer" parent="Panel/Box" unique_id=675118999]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SummaryTab" type="Button" parent="Panel/Box/Tabs" unique_id=835223927]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Summary"
+
+[node name="TimelineTab" type="Button" parent="Panel/Box/Tabs" unique_id=1023870199]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Timeline"
+
+[node name="AwardsTab" type="Button" parent="Panel/Box/Tabs" unique_id=1197644690]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Awards"
+
+[node name="Loading" type="Label" parent="Panel/Box" unique_id=665930103]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"StatsLoadingLabel"
+text = "Loading…"
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Box" unique_id=660421383]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="List" type="VBoxContainer" parent="Panel/Box/Scroll" unique_id=1052547384]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Summary" type="VBoxContainer" parent="Panel/Box/Scroll/List" unique_id=1350550797]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Timeline" parent="Panel/Box/Scroll/List" instance=ExtResource("4_timeline") unique_id=490141818]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Awards" type="HFlowContainer" parent="Panel/Box/Scroll/List" unique_id=1291714313]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+
+[node name="Picker" parent="." instance=ExtResource("5_picker") unique_id=25874372]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1

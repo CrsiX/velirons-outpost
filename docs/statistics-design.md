@@ -137,7 +137,7 @@ Rules worth knowing:
   - A metric picker: a small button with the current metric's icon and its
     name beside it. A tap opens a grid of icons only (name on hover), placed
     so it is kept wholly on the screen and never needs scrolling, also on a
-    phone (`StatsScreen.open_picker`). A name list would not fit a phone
+    phone (`MetricPicker`, `ui/stats/metric_picker.tscn`). A name list would not fit a phone
     without scrolling.
   - Below it, a line graph: time along the bottom, faint vertical lines at
     each wave start, one line per village in its colour. Tapping or hovering

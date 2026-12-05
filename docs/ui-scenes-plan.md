@@ -297,7 +297,24 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   section's title). The pages' contents (`entries`, `tab_note`, `item_facts`, `_n`) stay static
   code in `Library`. Theme variations `LibrarySectionLabel`, `LibraryTextLabel`,
   `LibraryFactsLabel`. Shots: `--only=library`.
-- [ ] **4d Statistics** (the graph keeps drawing itself; the chrome becomes a scene).
+- [x] **4d Statistics.** Done: `ui/stats/stats_screen.tscn` (`StatsScreen`: its own dim and `gray`
+  like the library, not a base dialog; `bind(game)` (was `setup`), `panel`, `close_button`,
+  `tab_buttons` (in the scene now), `loading` (was a row), `scroll`, the three pages `summary`,
+  `timeline`, `awards_box` (one shown; were rows of `_list`), `picker` (was `_picker` /
+  `_picker_box`); `last_metric` (was `_last_metric`), `timeline_data` (was `_timeline_data`);
+  `max_size` and `margin` are exports; the Hud instances it), the Timeline
+  `ui/stats/stats_timeline.tscn` (`StatsTimeline`: `pick_button`, `metric_label`, `graph` (the
+  `StatsGraph`, still drawing itself), `legend`; signal `pick_pressed`), the picker
+  `metric_picker.tscn` (`MetricPicker`: `box`, `buttons`, `open(anchor_rect, selected)`; signal
+  `picked`; was `open_picker` / `close_picker`) with icons `metric_button.tscn` (`MetricButton`,
+  `metric`), rows `stats_section_button.tscn` (`StatsSectionButton`, `section`),
+  `stats_grid.tscn`, `stats_row_name.tscn` (`StatsRowName`, `row_name`), `stats_value.tscn`
+  (`StatsValue`, `best`), `stats_village_label.tscn` (`StatsVillageLabel`: a column's village),
+  `stats_legend_entry.tscn` (`StatsLegendEntry`) and `award_card.tscn` (`AwardCard`, `award_title`); the bot reads these members
+  instead of the metas `row`, `section`, `best`, `award`, `metric*`. The Summary's and Awards'
+  contents (`summary_sections`, `awards`) stay code in `StatsScreen`. Theme variations
+  `StatsSectionButton`, `StatsVillageLabel`, `StatsLoadingLabel`, `MetricNameLabel`,
+  `MetricPickerPanel`. Shots: `--only=stats`.
 - [ ] **4e Campaign map.**
 - [ ] **4f Tactical map** (its chrome; the map drawing stays code).
 

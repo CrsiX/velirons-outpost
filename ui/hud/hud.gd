@@ -58,6 +58,7 @@ const SendUnitDialogScene := preload("res://ui/hud/send_unit_dialog.tscn")
 var settings: SettingsMenu
 const SettingsMenuScene := preload("res://ui/hud/settings/settings_menu.tscn")
 const LibraryScene := preload("res://ui/library/library.tscn")
+const StatsScene := preload("res://ui/stats/stats_screen.tscn")
 ## Recent game events, bottom left (portrait: across the bottom).
 var log_view: LogView
 const LogViewScene := preload("res://ui/hud/log_view.tscn")
@@ -171,9 +172,9 @@ func setup(p_game: Game) -> void:
 	library = LibraryScene.instantiate()
 	_root.add_child(library)
 	library.bind(game)
-	stats_screen = StatsScreen.new()
-	stats_screen.setup(game)
+	stats_screen = StatsScene.instantiate()
 	_root.add_child(stats_screen)
+	stats_screen.bind(game)
 	tactical_map = TacticalMap.new()
 	tactical_map.setup(game)
 	tactical_map.closed.connect(_on_map_closed)

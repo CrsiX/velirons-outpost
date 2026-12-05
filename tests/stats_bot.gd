@@ -34,52 +34,57 @@ func _tower() -> Tower:
 	return null
 
 
-## Every control under `n` that has meta `key` (optionally equal to `value`).
 ## The Timeline's metric picker: an icon button with the metric's name beside
 ## it, opening a grid of small icons that fits on the screen (landscape and portrait).
 func _metric_picker(scr: StatsScreen) -> void:
-	var pick: Button = _with_meta(scr, "metric_pick")[0]
-	var name_label: Label = _with_meta(scr, "metric_name")[0]
-	check(pick.text == "" and name_label.text == StatsScreen.METRICS[StatsScreen._last_metric][0], "the picker shows only an icon, the metric's name beside it (%s)" % name_label.text)
+	var pick: MetricButton = scr.timeline.pick_button
+	var name_label: Label = scr.timeline.metric_label
+	check(pick.text == "" and name_label.text == StatsScreen.METRICS[StatsScreen.last_metric][0], "the picker shows only an icon, the metric's name beside it (%s)" % name_label.text)
 	var sizes := [get_window().size]
 	for sz in [Vector2i(400, 700), Vector2i(1280, 720)]:
 		get_window().size = sz
 		get_viewport().size = sz
 		await frames(4)
-		pick = _with_meta(scr, "metric_pick")[0]
+		pick = scr.timeline.pick_button
 		pick.pressed.emit()
 		await frames(2)
-		var icons := _with_meta(scr._picker, "metric")
+		var icons := scr.picker.buttons
 		var vp := scr.get_viewport_rect()
-		var box := scr._picker_box.get_global_rect()
+		var box := scr.picker.box.get_global_rect()
 		var small := icons.all(func(b: Button) -> bool: return b.size.x <= 80.0 and b.size.y <= 80.0 and b.text == "")
-		check(scr._picker.visible and icons.size() == StatsScreen.METRICS.size() and small, "%dx%d: the picker opens: every metric as a small icon, no text" % [sz.x, sz.y])
+		check(scr.picker.visible and icons.size() == StatsScreen.METRICS.size() and small, "%dx%d: the picker opens: every metric as a small icon, no text" % [sz.x, sz.y])
 		check(vp.encloses(box), "%dx%d: and the whole picker is on the screen (%s in %s)" % [sz.x, sz.y, box, vp])
 		if sz.x == 400:
-			(icons[1] as Button).pressed.emit()  # Food
+			icons[1].pressed.emit()  # Food
 			await frames(2)
-			check(not scr._picker.visible and StatsScreen._last_metric == 1 and (_with_meta(scr, "metric_name")[0] as Label).text == "Food"
+			check(not scr.picker.visible and StatsScreen.last_metric == 1 and scr.timeline.metric_label.text == "Food"
 				and (scr.find_children("*", "StatsGraph", true, false)[0] as StatsGraph).data["name"] == "Food", "a tap on an icon picks it: the name beside it and the graph follow")
 		else:
 			var tap := InputEventMouseButton.new()
 			tap.button_index = MOUSE_BUTTON_LEFT
 			tap.pressed = true
-			scr._picker.gui_input.emit(tap)
+			scr.picker.gui_input.emit(tap)
 			await frames(1)
-			check(not scr._picker.visible, "a tap outside the icons closes it")
+			check(not scr.picker.visible, "a tap outside the icons closes it")
 	get_window().size = sizes[0]
 	get_viewport().size = sizes[0]
-	StatsScreen._last_metric = 0
+	StatsScreen.last_metric = 0
 	await frames(3)
 
 
-func _with_meta(n: Node, key: String, value: Variant = null) -> Array[Node]:
-	var out: Array[Node] = []
-	for c in n.get_children():
-		if c.has_meta(key) and (value == null or c.get_meta(key) == value):
-			out.append(c)
-		out.append_array(_with_meta(c, key, value))
-	return out
+## The Summary's rows named `row_name`.
+func _rows(scr: StatsScreen, row_name: String) -> Array:
+	return scr.summary.find_children("*", "StatsRowName", true, false).filter(func(n: StatsRowName) -> bool: return n.row_name == row_name)
+
+
+## The Summary's section buttons titled `title`.
+func _sections(scr: StatsScreen, title: String) -> Array:
+	return scr.summary.find_children("*", "StatsSectionButton", true, false).filter(func(n: StatsSectionButton) -> bool: return n.section == title)
+
+
+## The award cards' titles.
+func _award_titles(scr: StatsScreen) -> Array:
+	return scr.awards_box.find_children("*", "AwardCard", true, false).map(func(n: AwardCard) -> String: return n.award_title)
 
 
 func _single() -> void:
@@ -186,16 +191,16 @@ func _single() -> void:
 	# The tabs.
 	scr.show_tab("summary")
 	await frames(2)
-	check(not _with_meta(scr, "row", "Enemies killed").is_empty() and not _with_meta(scr, "row", "Goblins").is_empty(), "Summary: the kill rows")
-	check(_with_meta(scr, "row", "Gargoyles").is_empty(), "sub-rows only where something happened")
-	check(_with_meta(scr, "section", "Co-op").is_empty(), "no Co-op section with one village")
-	var mil: Button = _with_meta(scr, "section", "Military")[0]
+	check(not _rows(scr, "Enemies killed").is_empty() and not _rows(scr, "Goblins").is_empty(), "Summary: the kill rows")
+	check(_rows(scr, "Gargoyles").is_empty(), "sub-rows only where something happened")
+	check(_sections(scr, "Co-op").is_empty(), "no Co-op section with one village")
+	var mil: Button = _sections(scr, "Military")[0]
 	mil.pressed.emit()
 	await frames(2)
-	check(_with_meta(scr, "row", "Enemies killed").is_empty(), "a section folds")
-	(_with_meta(scr, "section", "Military")[0] as Button).pressed.emit()
+	check(_rows(scr, "Enemies killed").is_empty(), "a section folds")
+	(_sections(scr, "Military")[0] as Button).pressed.emit()
 	await frames(2)
-	check(not _with_meta(scr, "row", "Enemies killed").is_empty(), "and opens again")
+	check(not _rows(scr, "Enemies killed").is_empty(), "and opens again")
 	scr.show_tab("timeline")
 	await frames(2)
 	var graphs := scr.find_children("*", "StatsGraph", true, false)
@@ -206,7 +211,7 @@ func _single() -> void:
 	await _metric_picker(scr)
 	scr.show_tab("awards")
 	await frames(2)
-	var titles := _with_meta(scr, "award").map(func(n: Node) -> String: return n.get_meta("award"))
+	var titles := _award_titles(scr)
 	check("Deadliest tower" in titles and "Hero's finest wave" in titles and "Closest call" in titles, "Awards: %s" % str(titles))
 	check(not "Best neighbour" in titles, "no Best neighbour alone")
 	scr._unhandled_key_input(_key(KEY_ESCAPE))
@@ -294,8 +299,8 @@ func _villages() -> void:
 	check(get_tree().paused, "several villages on one device: pauses like single player")
 	var grids := scr.find_children("*", "GridContainer", true, false)
 	check(not grids.is_empty() and (grids[0] as GridContainer).columns == 3, "a column per village")
-	check(not _with_meta(scr, "section", "Co-op").is_empty(), "the Co-op section with 2 villages")
-	var best := _with_meta(scr, "best")
+	check(not _sections(scr, "Co-op").is_empty(), "the Co-op section with 2 villages")
+	var best := scr.summary.find_children("*", "StatsValue", true, false).filter(func(n: StatsValue) -> bool: return n.best)
 	check(not best.is_empty(), "the best value in a row is marked")
 	scr.show_tab("timeline")
 	await frames(2)
@@ -303,7 +308,7 @@ func _villages() -> void:
 	check(graph.data["lines"].size() == 2, "the Timeline has a line per village")
 	scr.show_tab("awards")
 	await frames(2)
-	var titles := _with_meta(scr, "award").map(func(n: Node) -> String: return n.get_meta("award"))
+	var titles := _award_titles(scr)
 	check("Best neighbour" in titles, "Awards: Best neighbour in co-op")
 	scr.close()
 	await frames(1)

@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://b0ylazj9pdgz1"]
+
+[ext_resource type="Script" path="res://ui/stats/stats_section_button.gd" id="1_script"]
+
+[node name="StatsSectionButton" type="Button" unique_id=599054066]
+custom_minimum_size = Vector2(0, 40)
+focus_mode = 0
+theme_type_variation = &"StatsSectionButton"
+text = "▾ Military"
+alignment = 0
+script = ExtResource("1_script")
