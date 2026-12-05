@@ -16,6 +16,7 @@ paths:
 - **A finished building may be devastated.** "Does its job" is `working()`, not `complete`. `level` lives on `Building`.
 - **Monster-camp guards are enemies too** (`CampBehavior`): filter them out when counting a wave's enemies. Wild enemies (wrathwood, camp guards) count for no wave.
 - **`game.gd` modes:** `tutorial_mode`, `scenario`, `backdrop`, `networked`; a game can also be `loaded` (`Game.restoring` while it is built). A new game-wide rule may need to respect all of them. A game ends through `Game.end_game`.
+- **Data is never written at runtime.** A table's Resources (`data/<table>/`, through its registry such as `RelicData.find`) are loaded once and shared by everything: `data.hp *= scale` would change every goblin, for the rest of the run. Per-unit or per-game values live on the unit or the game. sim_bot checks after a game that every loaded data resource still equals its file (`bot_base.data_changed`).
 - **After adding a `class_name`**, run the import once (see the run-bots skill) or other scripts won't find it.
 - **Tools that need autoloads** must run as a scene, not with `-s`.
 - **Web input.** The web build turns every `pointermove` into a mouse-motion event, fingers too, and Firefox reports `relative` wrongly for touch: never pan or drag by `relative`, use position differences (see `camera_controller.gd`). Touch also arrives as ScreenTouch/ScreenDrag.

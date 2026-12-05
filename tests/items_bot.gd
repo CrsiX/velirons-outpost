@@ -570,21 +570,21 @@ func _test_relics() -> void:
 		sk.mark_looted()
 	# The list.
 	var shape := true
-	for k: String in Config.RELICS:
-		var r: Dictionary = Config.RELICS[k]
-		shape = shape and str(r.get("reach", "")) in ["village", "map"] and r.has("name") and r.has("desc") and not Config.ITEMS.has(k)
-	check(shape, "every relic is village-wide or map-wide, named, described, and no item shares its id")
+	for k in RelicData.ids():
+		var r := RelicData.find(k)
+		shape = shape and r.display_name != "" and r.description != "" and not Config.ITEMS.has(k)
+	check(shape, "every relic is named and described, and no item shares its id")
 	check(Config.ITEMS.keys().all(func(id: String) -> bool: return not Relics.is_relic(id) and not Config.ITEMS[id].has("relic")), "no equipment is a relic: equipment is worn, a relic never")
 	var pool := Relics.pool(game)
-	check(pool.has("hawkeye") and pool.has("sun_disc") and not pool.has("peace_ribbon") and pool.all(func(id: String) -> bool: return Config.RELICS.has(id)), "single player: every relic but the peace ribbon (co-op only) can come, and only relics")
+	check(pool.has("hawkeye") and pool.has("sun_disc") and not pool.has("peace_ribbon") and pool.all(func(id: String) -> bool: return RelicData.exists(id)), "single player: every relic but the peace ribbon (co-op only) can come, and only relics")
 	check(Relics.pool_for(2).has("peace_ribbon"), "two villages: the peace ribbon too")
-	check(Relics.usable(game, "peace_ribbon", 3) != "peace_ribbon" and Relics.reach(Relics.usable(game, "peace_ribbon", 3)) == "village" and Relics.usable(game, "stormglass", 3) == "stormglass", "a relic this game can't use is swapped for a village-wide one")
+	check(Relics.usable(game, "peace_ribbon", 3) != "peace_ribbon" and Relics.reach(Relics.usable(game, "peace_ribbon", 3)) == RelicData.Reach.VILLAGE and Relics.usable(game, "stormglass", 3) == "stormglass", "a relic this game can't use is swapped for a village-wide one")
 	# Village-wide, a duplicate once.
 	check(v.kill_gold(100) == 100, "no relic: plain kill gold")
 	Treasure.pay(v, {"relic": "tithe_box"})
-	check(v.relics == ["tithe_box"] and v.kill_gold(100) == 100 + roundi(100 * float(Config.RELICS["tithe_box"]["kill_gold"])), "a tithe box: more gold per kill (%d)" % v.kill_gold(100))
+	check(v.relics == ["tithe_box"] and v.kill_gold(100) == 100 + roundi(100 * RelicData.find(&"tithe_box").kill_gold), "a tithe box: more gold per kill (%d)" % v.kill_gold(100))
 	Treasure.pay(v, {"relic": "tithe_box"})
-	check(v.relics.count("tithe_box") == 2 and v.kill_gold(100) == 100 + roundi(100 * float(Config.RELICS["tithe_box"]["kill_gold"])), "a second tithe box is kept but counts once")
+	check(v.relics.count("tithe_box") == 2 and v.kill_gold(100) == 100 + roundi(100 * RelicData.find(&"tithe_box").kill_gold), "a second tithe box is kept but counts once")
 	check(Relics.has_relic(v, "tithe_box") and v.armoury.count() == 2, "relics take room in the armoury (%d)" % v.armoury.count())
 	v.relics.clear()
 	# Mason's seal: repairs.
@@ -605,19 +605,19 @@ func _test_relics() -> void:
 		v.relics.clear()
 		var r0 := u.rate(game)
 		v.relics.assign(["kings_banner"])
-		check(is_equal_approx(u.rate(game), r0 * (1.0 + float(Config.RELICS["kings_banner"]["tower_attack"]))), "old kings' banner: a unit in a tower attacks faster")
+		check(is_equal_approx(u.rate(game), r0 * (1.0 + RelicData.find(&"kings_banner").tower_attack)), "old kings' banner: a unit in a tower attacks faster")
 		u.state = MilitaryUnit.State.RESERVE
 		check(is_equal_approx(u.rate(game), r0), "but not out of it")
 		u.post = null
 	# Woodcutter's axe, toll charter, cartographer's chart: their bonus.
 	v.relics.assign(["woodcutters_axe", "cartographers_chart"])
-	check(is_equal_approx(v.relic_bonus("chop"), float(Config.RELICS["woodcutters_axe"]["chop"])) and v.relic_bonus("chart") > 0.0, "the woodcutter's axe and the cartographer's chart count")
+	check(is_equal_approx(v.relic_bonus("chop"), RelicData.find(&"woodcutters_axe").chop) and v.relic_bonus("chart") > 0.0, "the woodcutter's axe and the cartographer's chart count")
 	var camp_like := game.world.map_objects.filter(func(o: MapObject) -> bool: return is_instance_valid(o) and o is MonsterCamp)
 	check(not camp_like.is_empty() and TacticalMap.is_rumour(camp_like[0]), "the chart shows a camp as a rumour")
 	# Grave salt: corpses near the village rot later.
 	v.relics.assign(["grave_salt"])
 	var c := game.corpses.spawn("goblin", 0, Vector2(v.center) + Vector2(3, 0))
-	check(is_equal_approx(c.time_left, Config.CORPSE_LIFETIME * (1.0 + float(Config.RELICS["grave_salt"]["corpse_life"]))), "grave salt: a corpse by the village rots later (%.0f s)" % c.time_left)
+	check(is_equal_approx(c.time_left, Config.CORPSE_LIFETIME * (1.0 + RelicData.find(&"grave_salt").corpse_life)), "grave salt: a corpse by the village rots later (%.0f s)" % c.time_left)
 	game.corpses.remove(c)
 	c.queue_free()
 	v.relics.clear()
@@ -627,15 +627,15 @@ func _test_relics() -> void:
 	var holy0 := sk.damage_factor("holy")
 	var gob0 := gob.damage_factor("holy")
 	v.relics.assign(["sun_disc", "sun_disc"])
-	check(is_equal_approx(sk.damage_factor("holy"), holy0 * (1.0 + float(Config.RELICS["sun_disc"]["sun_holy"]))) and is_equal_approx(gob.damage_factor("holy"), gob0), "a sun disc (two count once): the undead take more holy damage, others not")
+	check(is_equal_approx(sk.damage_factor("holy"), holy0 * (1.0 + RelicData.find(&"sun_disc").sun_holy)) and is_equal_approx(gob.damage_factor("holy"), gob0), "a sun disc (two count once): the undead take more holy damage, others not")
 	v.fallen = true
 	check(is_equal_approx(sk.damage_factor("holy"), holy0), "a fallen village's relics work no more")
 	v.fallen = false
 	kill(sk)
 	kill(gob)
 	v.relics.assign(["stormglass", "peace_ribbon"])
-	check(is_equal_approx(Relics.dive_time(game, 6.0), 6.0 * (1.0 - float(Config.RELICS["stormglass"]["dive"]))), "stormglass: a hurt water monster's dive is shorter")
-	check(is_equal_approx(Relics.map_bonus(game, "help_tax"), float(Config.RELICS["peace_ribbon"]["help_tax"])), "peace ribbon: the help tax is lower")
+	check(is_equal_approx(Relics.dive_time(game, 6.0), 6.0 * (1.0 - RelicData.find(&"stormglass").dive)), "stormglass: a hurt water monster's dive is shorter")
+	check(is_equal_approx(Relics.map_bonus(game, "help_tax"), RelicData.find(&"peace_ribbon").help_tax), "peace ribbon: the help tax is lower")
 	v.relics.clear()
 	# A full armoury: looters leave it, and one brought home waits by the hall.
 	var full: Array[String] = []

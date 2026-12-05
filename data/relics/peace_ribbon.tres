@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://batwsc35ddwkc"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_y5y1r"]
+
+[resource]
+script = ExtResource("1_y5y1r")
+display_name = "Peace ribbon"
+description = "for everyone: the tax on help between villages is halved"
+reach = 1
+coop = true
+order = 12
+help_tax = 0.5

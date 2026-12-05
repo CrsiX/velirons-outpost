@@ -400,7 +400,7 @@ func _test_effects() -> void:
 		grant("guild_partners")
 		check(is_equal_approx(mk.tax(), tax0 * 0.75) and mk.guild_price("hearth") > 0, "Guild partners: the guild tax a quarter lower (%.3f)" % mk.tax())
 		v.relics.append("toll_charter")
-		check(is_equal_approx(mk.tax(), tax0 * (1.0 - 0.25 - float(Config.RELICS["toll_charter"]["tax"]))), "and it adds to a Toll charter")
+		check(is_equal_approx(mk.tax(), tax0 * (1.0 - 0.25 - RelicData.find(&"toll_charter").tax)), "and it adds to a Toll charter")
 		v.relics.erase("toll_charter")
 	# Eye for vital points.
 	grant("vital_points")

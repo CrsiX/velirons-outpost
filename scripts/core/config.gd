@@ -767,46 +767,8 @@ const TREASURES := {
 	"throne_hall": {"name": "Throne hall", "zones": [], "weight": 0.0, "loot_time": 1.0, "reward": {}, "campaign": true,
 		"landmark": "The throne hall of Veliron. Rhodri sits within, with what is left of his court."},
 }
-const RELIC_MAX := 2  # per map
-## Relics (docs/items-design.md §7; Relics): special finds with a static
-## effect that works just by a village having one; never worn. "reach":
-## "village" (village-wide: for the village that has it) or "map" (for every
-## village or every enemy on the map while any standing village has one).
-## A duplicate counts once (two Sun discs on the map: one Sun disc). Relics
-## take room in the armoury (ARMOURY "cap").
-## "coop": only comes in games of two villages or more. Effects (shares):
-##   tower_range .. towers (and the town hall) reach this share farther
-##   revive ....... downed units come back this share sooner (negative: less time)
-##   hero_rest .... HP per second more for the hero healing at home (centre or hall)
-##   food ......... farms yield this share more
-##   chop ......... foresters chop this share faster (they carry no more)
-##   repair_cost .. repairs cost this share less (with Cheaper repairs)
-##   kill_gold .... gold per kill this share more, at least 1 (with Skilled looting)
-##   tower_attack . units in a tower (the town hall's post too) attack this share faster
-##   chart ........ places not found yet show as a rumour ("?") on the tactical map
-##   tax .......... the marketplace's tax is this share lower
-##   corpse_life .. corpses nearest this village rot this share later
-##   sun_holy ..... (map) undead enemies take this share more holy damage
-##   help_tax ..... (map) the tax on help sent between villages is this share lower
-##   dive ......... (map) a siren's and an octopus's dive when hurt is this share shorter
-const RELICS := {
-	# Owned.
-	"hawkeye": {"reach": "village", "name": "Hawk-eye relic", "desc": "+10 % tower range", "tower_range": 0.1},
-	"phoenix": {"reach": "village", "name": "Phoenix feather", "desc": "units revive 20 % faster", "revive": -0.2},
-	"hearth": {"reach": "village", "name": "Hearth stone", "desc": "+1 hero HP per second while resting at home", "hero_rest": 1.0},
-	"harvest": {"reach": "village", "name": "Harvest idol", "desc": "+10 % food from farms", "food": 0.1},
-	"woodcutters_axe": {"reach": "village", "name": "Woodcutter's axe", "desc": "foresters chop 25 % faster", "chop": 0.25},
-	"masons_seal": {"reach": "village", "name": "Mason's seal", "desc": "repairs cost 20 % less", "repair_cost": 0.2},
-	"tithe_box": {"reach": "village", "name": "Tithe box", "desc": "15 % more gold per kill", "kill_gold": 0.15},
-	"kings_banner": {"reach": "village", "name": "Old kings' banner", "desc": "units in towers attack 10 % faster", "tower_attack": 0.1},
-	"cartographers_chart": {"reach": "village", "name": "Cartographer's chart", "desc": "places not found yet show as rumours on the tactical map", "chart": 1.0},
-	"toll_charter": {"reach": "village", "name": "Toll charter", "desc": "the marketplace's tax is a third lower", "tax": 0.34},
-	"grave_salt": {"reach": "village", "name": "Grave salt", "desc": "corpses near the village rot 50 % later", "corpse_life": 0.5},
-	# Map-wide.
-	"sun_disc": {"reach": "map", "name": "Sun disc", "desc": "for everyone: the undead take 25 % more holy damage", "sun_holy": 0.25},
-	"peace_ribbon": {"reach": "map", "coop": true, "name": "Peace ribbon", "desc": "for everyone: the tax on help between villages is halved", "help_tax": 0.5},
-	"stormglass": {"reach": "map", "name": "Stormglass", "desc": "for everyone: sirens and octopuses stay under half as long when hurt", "dive": 0.5},
-}
+## The kinds of relic are in data/relics/ (RelicData).
+const RELIC_MAX := 2  # relics per map
 ## Monster camps guard some far treasures: neutral monsters that stay by the
 ## camp and fight whoever comes close. Cleared only on the player's order.
 const CAMP_CHANCE: Array[float] = [0.0, 0.5, 1.0]  # a camp guards a treasure of tier 1/2/3 (every slice has one tier-3 camp)

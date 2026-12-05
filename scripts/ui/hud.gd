@@ -2946,8 +2946,8 @@ func _refresh_armoury() -> void:
 ## has (a duplicate: its count, doing nothing more).
 func _armoury_relics(w: float) -> void:
 	var v := game.player_village
-	for reach: String in ["village", "map"]:
-		_armoury_list.add_child(_label("Village-wide: for the village" if reach == "village" else "Map-wide: for everyone", 17, UiTheme.GOLD))
+	for reach: RelicData.Reach in [RelicData.Reach.VILLAGE, RelicData.Reach.MAP]:
+		_armoury_list.add_child(_label("Village-wide: for the village" if reach == RelicData.Reach.VILLAGE else "Map-wide: for everyone", 17, UiTheme.GOLD))
 		var seen := {}
 		for id in v.relics:
 			if seen.has(id) or Relics.reach(id) != reach:
@@ -2965,20 +2965,19 @@ func _armoury_relics(w: float) -> void:
 ## One item or relic: its icon, name and text, and a button (`action`; "" for
 ## none); `sell`: also *Sell...*, opening the market dialog on it.
 func _armoury_row(id: String, w: float, action: String, off: bool, why: String, pressed: Callable, copies := 1, sell := false) -> Control:
-	var it: Dictionary = Config.RELICS[id] if Config.RELICS.has(id) else Config.ITEMS[id]
+	var relic := RelicData.find(id)
 	var row := HBoxContainer.new()
 	row.name = "Item_" + id
 	row.add_theme_constant_override("separation", 10)
-	var icon := _icon(Art.tex(Config.relic_icon(id) if Config.RELICS.has(id) else Config.item_icon(id)), 48)
+	var icon := _icon(Art.tex(Config.relic_icon(id) if relic != null else Config.item_icon(id)), 48)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(icon)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
 	row.add_child(box)
-	box.add_child(_label(str(it["name"]) + ("  x%d" % copies if copies > 1 else ""), 17, UiTheme.TEXT))
-	var d := str(it["desc"])
-	if Config.RELICS.has(id):
-		d = d.substr(0, 1).to_upper() + d.substr(1) + "."
+	var title := relic.display_name if relic != null else str(Config.ITEMS[id]["name"])
+	box.add_child(_label(title + ("  x%d" % copies if copies > 1 else ""), 17, UiTheme.TEXT))
+	var d := str(Config.ITEMS[id]["desc"]) if relic == null else relic.description.substr(0, 1).to_upper() + relic.description.substr(1) + "."
 	var desc := _label(d, 14, UiTheme.MUTED)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size.x = w - 58.0

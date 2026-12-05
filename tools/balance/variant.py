@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Makes a copy of the project with some numbers of scripts/core/config.gd
-changed, so a balance idea can be played by the bot without touching the real
-config (docs/balance-bot-design.md §6).
+"""Makes a copy of the project with some numbers of scripts/core/config.gd or
+of the data files in data/ changed, so a balance idea can be played by the bot
+without touching the real ones (docs/balance-bot-design.md §6).
 
-    variant.py --src . --dst /tmp/v1 --set ENEMIES.goblin.hp=30 --set 'WAVE_HP_GROWTH*=0.9'
+    variant.py --src . --dst /tmp/v1 --set relics/hawkeye.tower_range=0.2 --set 'WAVE_HP_GROWTH*=0.9'
     variant.py --src . --dry --set MILITARY.archer.stats.hp=[40,120]
 
-A --set is PATH=VALUE (the GDScript literal, put in as written) or PATH*=FACTOR
-(multiplies a number, or every number of a flat array). PATH is a constant of
-config.gd, then keys of its dictionaries and indexes of its arrays, with dots:
-ENEMIES.goblin.hp, TOWER_LEVELS.1.cost.materials, MILITARY.archer.stats.hp.
-Exits 1 and says why when a path isn't found, so a typo never plays as
+A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
+(multiplies a number, or every number of a flat array). PATH is either
+- a table's data file and one of its properties, <table>/<id>.<property>:
+  relics/hawkeye.tower_range is the property tower_range of
+  data/relics/hawkeye.tres (the names are the data class's fields); or
+- a constant of config.gd, then keys of its dictionaries and indexes of its
+  arrays, with dots: ENEMIES.goblin.hp, TOWER_LEVELS.1.cost.materials.
+A constant whose table has moved to data/ (MIGRATED) is refused with the new
+path. Exits 1 and says why when a path isn't found, so a typo never plays as
 "no change".
 """
 import argparse
@@ -21,6 +25,9 @@ import sys
 from pathlib import Path
 
 CONFIG = "scripts/core/config.gd"
+# The config.gd tables that are now data files, one per kind, in data/<folder>/
+# (docs/data-refactor-plan.md): a path to the old constant is refused.
+MIGRATED = {"RELICS": "relics"}
 SKIP = {".git", "balance_runs", "exports", "maps", "venv", "bin"}
 
 
@@ -113,6 +120,11 @@ def children(t, start, end):
 def find(text, path):
     """(start, end) of the value at `path` in config text."""
     name, *keys = path.split(".")
+    if name in MIGRATED:
+        new = "%s/%s.%s" % (MIGRATED[name], keys[0], ".".join(keys[1:]) or "<property>") if keys else \
+            "%s/<id>.<property>" % MIGRATED[name]
+        raise KeyError("%s is no longer in config.gd but in data/%s/, one file per kind: use %s "
+                       "(the property names are the data class's fields)" % (name, MIGRATED[name], new))
     m = re.search(r"^const %s\b[^=\n]*=[ \t]*" % re.escape(name), text, re.M)
     if not m:
         raise KeyError("no constant %s" % name)
@@ -141,15 +153,84 @@ def scale(literal, factor):
     return re.sub(r"-?\d+\.?\d*", mul, literal)
 
 
-def patch(text, spec):
-    m = re.match(r"^([\w.]+?)(\*?)=(.*)$", spec)
+def class_script(src, tres):
+    """The path of the data class script a .tres uses."""
+    m = re.search(r'^\[ext_resource type="Script"[^\n]*path="res://([^"]+)"', tres, re.M)
+    if not m:
+        raise KeyError("no data class script in the file")
+    return src / m.group(1)
+
+
+def class_default(src, script, prop):
+    """The literal `prop` has by default in the data class `script` or a class it
+    extends; KeyError if no class declares it."""
+    while script is not None:
+        code = script.read_text()
+        m = re.search(r"^@export\S*(?:\([^)]*\))?\s+var %s\b\s*(?::\s*[\w.\[\]]*\s*)?:?=\s*(.*?)\s*(?:#.*)?$"
+                      % re.escape(prop), code, re.M)
+        if m:
+            return m.group(1)
+        if re.search(r"^@export\S*(?:\([^)]*\))?\s+var %s\b" % re.escape(prop), code, re.M):
+            raise KeyError("%s has no default in %s" % (prop, script.name))
+        parent = re.search(r"^extends\s+(\w+)", code, re.M)
+        script = None
+        if parent and parent.group(1) != "Resource":
+            for f in (src / "scripts").rglob("*.gd"):
+                if re.search(r"^class_name\s+%s\b" % parent.group(1), f.read_text(), re.M):
+                    script = f
+                    break
+    raise KeyError("no property %s" % prop)
+
+
+def patch_data(src, files, path, mult, val):
+    """A --set on a data file: data/<table>/<id>.tres, its property. `files`
+    holds the texts changed so far (by project path)."""
+    m = re.match(r"^([a-z0-9_]+)/([a-z0-9_]+)\.([a-z_][a-z0-9_]*)$", path)
+    if not m:
+        raise ValueError("bad data path %r (<table>/<id>.<property>, e.g. relics/hawkeye.tower_range)" % path)
+    table, kind, prop = m.groups()
+    rel = "data/%s/%s.tres" % (table, kind)
+    if rel not in files:
+        if not (src / rel).is_file():
+            raise KeyError("%s: no %s" % (path, rel))
+        files[rel] = (src / rel).read_text()
+    text = files[rel]
+    try:
+        default = class_default(src, class_script(src, text), prop)
+    except KeyError as ex:
+        raise KeyError("%s: %s" % (path, ex.args[0])) from None
+    res = text.index("\n[resource]\n")
+    line = re.compile(r"^%s = " % re.escape(prop), re.M).search(text, res)
+    if line:
+        s = line.end()
+        e = value_end(text, s, True)
+        old = text[s:e]
+    else:
+        old = default
+    new = scale(old, float(val)) if mult else val
+    if line:
+        text = text[:s] + new + text[e:]
+    else:
+        text = text.rstrip("\n") + "\n%s = %s\n" % (prop, new)
+    files[rel] = text
+    return "%s: %s -> %s" % (path, old, new)
+
+
+def patch(src, files, spec):
+    """Applies one --set to `files` (changed texts by project path); returns
+    the line saying what changed."""
+    m = re.match(r"^([\w./]+?)(\*?)=(.*)$", spec)
     if not m:
         raise ValueError("bad --set %r (PATH=VALUE or PATH*=FACTOR)" % spec)
     path, mult, val = m.groups()
+    if "/" in path:
+        return patch_data(src, files, path, mult, val)
+    text = files[CONFIG]
     s, e = find(text, path)
     old = text[s:e]
     new = scale(old, float(val)) if mult else val
-    return text[:s] + new + text[e:], "%s: %s -> %s" % (path, old, new)
+    files[CONFIG] = text[:s] + new + text[e:]
+    return "%s: %s -> %s" % (path, old, new)
 
 
 def main():
@@ -160,10 +241,10 @@ def main():
     ap.add_argument("--dry", action="store_true", help="only show what would change")
     a = ap.parse_args()
     src = Path(a.src).resolve()
-    text = (src / CONFIG).read_text()
+    files = {CONFIG: (src / CONFIG).read_text()}
     for spec in a.sets:
         try:
-            text, line = patch(text, spec)
+            line = patch(src, files, spec)
         except (KeyError, ValueError) as ex:
             sys.exit("error: %s" % ex)
         print(line)
@@ -180,7 +261,8 @@ def main():
         top = Path(d) == src
         return [n for n in names if (n.startswith(".") and n != ".godot") or (top and n in skip)]
     shutil.copytree(src, dst, ignore=ignore)
-    (dst / CONFIG).write_text(text)
+    for rel, text in files.items():
+        (dst / rel).write_text(text)
 
 
 if __name__ == "__main__":

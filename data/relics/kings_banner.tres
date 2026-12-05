@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://dj2m4pxjhbdsv"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_p1wu2"]
+
+[resource]
+script = ExtResource("1_p1wu2")
+display_name = "Old kings' banner"
+description = "units in towers attack 10 % faster"
+order = 7
+tower_attack = 0.1

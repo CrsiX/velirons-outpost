@@ -534,7 +534,7 @@ func _draw_objects() -> void:
 			draw_arc(c, _dot_radius(2.2), 0.0, TAU, 24, C["enemy"], 2.0, true)
 
 
-## A Cartographer's chart (Config.RELICS "chart"): a "?" over every place the
+## A Cartographer's chart (RelicData.chart): a "?" over every place the
 ## village hasn't found yet (treasures, camps, lairs, sites, mines, ruined
 ## towers), without saying what it is. Not dropped sacks or landmarks.
 func _draw_rumours() -> void:

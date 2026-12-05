@@ -6,7 +6,7 @@ A dark-fantasy isometric village-defense game in Godot 4.7 (GL Compatibility ren
 
 ## Single source of truth (read first)
 
-- **The code is the source of truth for every number and concrete value.** Balance numbers and tunables live in `scripts/core/config.gd`, documented there; a campaign scenario's own content and numbers live in its own `scripts/scenarios/scenario_<n>.gd` (the user doesn't want a bloated config.gd).
+- **The code is the source of truth for every number and concrete value.** Balance numbers and tunables live in `scripts/core/config.gd`, documented there, except the tables already moved to `data/<table>/` (one `.tres` per kind, typed by its `XxxData` class; `docs/data-refactor-plan.md`, under way); a campaign scenario's own content and numbers live in its own `scripts/scenarios/scenario_<n>.gd` (the user doesn't want a bloated config.gd).
 - **Never copy a number, stat table or schema into CLAUDE.md, `.claude/rules/`, `docs/` or a skill.** Point at the symbol instead (`Config.ENEMIES.goblin`). Docs explain *why*, never *what*.
 - Where code and a doc disagree, the code wins; fix the doc in the same change.
 - New design work goes into a `docs/*-design.md` first when it is big, as reasoning.
@@ -53,7 +53,7 @@ Bots: `sim_bot` (single player end to end), `military_bot`, `rat_bot`, `hud_bot`
 
 ```
 scripts/
-  core/       config.gd (all balance numbers), settings (autoload), screen_layout ("Layout" autoload), iso, art + generated art_manifest, sfx, build_info
+  core/       config.gd (balance numbers), data_table (a data/<table>/ folder as a registry), settings (autoload), screen_layout ("Layout" autoload), iso, art + generated art_manifest, sfx, build_info
   world/      map data and generator (gen/), pathing, fog, layers, objects/ (treasure, camp, unlock site, ruined tower, lair, mine)
   systems/    village (one player's village; economy, population, construction, army, research, hero, event log), commands (every action as a checked command), waves, corpses, stats, siege, aqua, wrathwoods, save_game, game_log
   buildings/  building base (HP, devastation, repairs) and every kind
@@ -65,7 +65,7 @@ scripts/
   editor/     the map editor
   game.gd     composition root: villages, command entry, entity ids, speed, selection, raids, defeat; `clock`
 tools/        gen_art.py (art entry point), art/ (the art generator, by kind), balancing bot (balance_bot.*, balance/), map tools, title-map baker, ui_shots, export/stamp scripts, explore_trace
-data/maps/    built-in map files; data/title_maps/ baked backdrop maps
+data/maps/    built-in map files; data/title_maps/ baked backdrop maps; data/<table>/ tables of kinds (relics so far)
 tests/        the bots, run_all.sh, lint.sh, run_net_test.sh
 docs/         design docs and the glossary
 scenes/       main.tscn, title.tscn

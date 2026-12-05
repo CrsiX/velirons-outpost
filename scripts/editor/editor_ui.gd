@@ -273,9 +273,9 @@ func _grid(parent: Control, columns: int) -> GridContainer:
 ## gets a village-wide one instead, Relics.usable).
 static func relic_choice_name(id: String) -> String:
 	var tags: Array[String] = []
-	if Relics.reach(id) == "map":
+	if Relics.reach(id) == RelicData.Reach.MAP:
 		tags.append("map-wide")
-	if Config.RELICS.get(id, {}).get("coop", false):
+	if RelicData.exists(id) and RelicData.find(id).coop:
 		tags.append("co-op only")
 	return Relics.name_of(id) + (" (%s)" % ", ".join(tags) if not tags.is_empty() else "")
 

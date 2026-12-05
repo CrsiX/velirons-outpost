@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://do7i6qovfj3om"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_pbyml"]
+
+[resource]
+script = ExtResource("1_pbyml")
+display_name = "Phoenix feather"
+description = "units revive 20 % faster"
+order = 1
+revive = -0.2

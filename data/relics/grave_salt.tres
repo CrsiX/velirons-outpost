@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://t7736k0cetm4"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_fah8s"]
+
+[resource]
+script = ExtResource("1_fah8s")
+display_name = "Grave salt"
+description = "corpses near the village rot 50 % later"
+order = 10
+corpse_life = 0.5

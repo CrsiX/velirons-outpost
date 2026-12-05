@@ -1,33 +1,31 @@
 class_name Relics
 ## Relics (docs/items-design.md §7): special finds whose static effect works
-## just by a village having one, never worn. Village-wide relics
-## (Config.RELICS "reach" "village") work for the village that has them
-## (Village.relics, duplicates kept, room in the armoury), map-wide ones
-## ("map") for everyone while any standing village has one. A duplicate
-## counts once. Every relic source (generated treasures, lairs, the market's
-## relic offer) picks through `pool`; whatever brings one home goes through
-## `bring_home`.
+## just by a village having one, never worn. Their data is RelicData
+## (data/relics/). Village-wide relics (RelicData.Reach.VILLAGE) work for the
+## village that has them (Village.relics, duplicates kept, room in the
+## armoury), map-wide ones (MAP) for everyone while any standing village has
+## one. A duplicate counts once. Every relic source (generated treasures, lairs,
+## the market's relic offer) picks through `pool`; whatever brings one home
+## goes through `bring_home`.
 
 
 static func is_relic(id: String) -> bool:
-	return Config.RELICS.has(id)
-
-
-static func spec(id: String) -> Dictionary:
-	return Config.RELICS.get(id, {})
+	return RelicData.exists(id)
 
 
 static func name_of(id: String) -> String:
-	return str(spec(id).get("name", id))
+	var r := RelicData.find(id)
+	return r.display_name if r != null else id
 
 
 static func desc_of(id: String) -> String:
-	return str(spec(id).get("desc", ""))
+	var r := RelicData.find(id)
+	return r.description if r != null else ""
 
 
-## "village" or "map".
-static func reach(id: String) -> String:
-	return str(spec(id).get("reach", "village"))
+static func reach(id: String) -> RelicData.Reach:
+	var r := RelicData.find(id)
+	return r.reach if r != null else RelicData.Reach.VILLAGE
 
 
 ## Its icon's text token (Hud.icon_bbcode).
@@ -39,9 +37,9 @@ static func token(id: String) -> String:
 ## only with two villages or more).
 static func pool_for(players: int) -> Array[String]:
 	var out: Array[String] = []
-	for k: String in Config.RELICS:
-		if not Config.RELICS[k].get("coop", false) or players > 1:
-			out.append(k)
+	for k in RelicData.ids():
+		if not RelicData.find(k).coop or players > 1:
+			out.append(String(k))
 	return out
 
 
@@ -67,7 +65,7 @@ static func usable(game: Game, id: String, n: int) -> String:
 	var p := pool(game)
 	if p.has(id) or p.is_empty():
 		return id
-	var local := p.filter(func(k: String) -> bool: return reach(k) == "village")
+	var local := p.filter(func(k: String) -> bool: return reach(k) == RelicData.Reach.VILLAGE)
 	return str(local[absi(n) % local.size()]) if not local.is_empty() else str(p[absi(n) % p.size()])
 
 
@@ -76,21 +74,25 @@ static func has_relic(v: Village, id: String) -> bool:
 	return v.relics.has(id)
 
 
-## The sum of effect `key` over `v`'s village-wide relics, each kind once.
-static func bonus(v: Village, key: String) -> float:
+## The sum of effect `effect` (a RelicData effect field) over `v`'s
+## village-wide relics, each kind once.
+static func bonus(v: Village, effect: StringName) -> float:
+	assert(RelicData.is_effect(effect), "no relic effect %s" % effect)
 	var sum := 0.0
 	var seen := {}
-	for r in v.relics:
-		if seen.has(r) or not Config.RELICS.has(r) or str(Config.RELICS[r]["reach"]) != "village":
+	for id in v.relics:
+		var r := RelicData.find(id)
+		if seen.has(id) or r == null or r.reach != RelicData.Reach.VILLAGE:
 			continue
-		seen[r] = true
-		sum += float(Config.RELICS[r].get(key, 0.0))
+		seen[id] = true
+		sum += float(r.get(effect))
 	return sum
 
 
-## The sum of map-wide effect `key` over the map-wide relics any standing
-## village has, each kind once however many have it.
-static func map_bonus(game: Game, key: String) -> float:
+## The sum of map-wide effect `effect` (a RelicData effect field) over the
+## map-wide relics any standing village has, each kind once however many have it.
+static func map_bonus(game: Game, effect: StringName) -> float:
+	assert(RelicData.is_effect(effect), "no relic effect %s" % effect)
 	if game == null:
 		return 0.0
 	var sum := 0.0
@@ -98,11 +100,12 @@ static func map_bonus(game: Game, key: String) -> float:
 	for v: Village in game.villages:
 		if v.fallen:
 			continue
-		for r in v.relics:
-			if seen.has(r) or not Config.RELICS.has(r) or str(Config.RELICS[r]["reach"]) != "map":
+		for id in v.relics:
+			var r := RelicData.find(id)
+			if seen.has(id) or r == null or r.reach != RelicData.Reach.MAP:
 				continue
-			seen[r] = true
-			sum += float(Config.RELICS[r].get(key, 0.0))
+			seen[id] = true
+			sum += float(r.get(effect))
 	return sum
 
 

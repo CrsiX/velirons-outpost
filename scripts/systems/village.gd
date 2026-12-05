@@ -52,7 +52,7 @@ var stand_emptied := false
 ## The last stand's repair waits for building material (the warning says so).
 var stand_unpaid := false
 var _hall: TownHall
-## The village-wide and map-wide relics it has (Config.RELICS keys, duplicates kept:
+## The village-wide and map-wide relics it has (RelicData ids, duplicates kept:
 ## each counts once; docs/items-design.md §7). They take room in the armoury.
 var relics: Array[String] = []
 ## Co-op client: the other players' items it can buy (Market.offers_for, from the host).
@@ -100,8 +100,6 @@ func create(p_game: Game, p_id: int, p_name: String, p_color: Color) -> void:
 	add_child(armoury)
 
 
-## Sum of a bonus over the village-wide relics this village has, each kind once
-## ("food", "revive"...; Relics.bonus).
 ## Which of Config.VILLAGE_COLORS it wears (the art of its carts and wagons is
 ## drawn once per colour); a colour not in the list falls back to its number.
 func color_slot() -> int:
@@ -116,8 +114,10 @@ func banner_tint() -> Color:
 	return color if game.villages.size() > 1 else Color.TRANSPARENT
 
 
-func relic_bonus(key: String) -> float:
-	return Relics.bonus(self, key)
+## Sum of a bonus over the village-wide relics this village has, each kind once
+## (a RelicData effect: "food", "revive"...; Relics.bonus).
+func relic_bonus(effect: StringName) -> float:
+	return Relics.bonus(self, effect)
 
 
 # --- advancements (docs/advancements-design.md; Research) -----------------------------------

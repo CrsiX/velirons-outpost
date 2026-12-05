@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://cv07geak6iy6a"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_ncb4w"]
+
+[resource]
+script = ExtResource("1_ncb4w")
+display_name = "Hearth stone"
+description = "+1 hero HP per second while resting at home"
+order = 2
+hero_rest = 1.0

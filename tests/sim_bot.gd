@@ -1622,6 +1622,11 @@ func _run() -> void:
 	var vp_center := get_viewport().get_visible_rect().size / 2.0
 	check(panel_rect.get_center().distance_to(vp_center) < 4.0 and hud._overlay.get_global_rect().size == get_viewport().get_visible_rect().size, "defeat screen is centred and covers the whole screen (%s vs %s)" % [panel_rect.get_center(), vp_center])
 
+	# --- data is never written at runtime (gdscript-gotchas) -------------------------------
+	check(not RelicData.ids().is_empty(), "the data tables load (%d relics)" % RelicData.ids().size())
+	var changed := data_changed()
+	check(changed.is_empty(), "every data resource is unchanged after a game %s" % str(changed))
+
 	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
 	for f in failures:
 		print("  - " + f)

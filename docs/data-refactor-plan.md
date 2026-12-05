@@ -102,6 +102,9 @@ These are settled; the steps below follow them.
   adding a file. Where order matters (the library, the family order), the data
   has an `order` field. Without the registry every call site would build a path
   and `load()` it, and every list of all kinds would scan the folder itself.
+  Built in the pilot: `DataTable` (`scripts/core/data_table.gd`) lists and
+  loads one folder; each data class holds one lazily and gives typed static
+  access (`RelicData.find(id)`, `exists(id)`, `ids()`, `table()`).
 - **Data is never written at runtime.** Loaded Resources are shared and cached:
   `data.hp *= scale` would change every goblin. Per-unit values live on the unit.
   The rule goes into `.claude/rules/gdscript-gotchas.md`, and `sim_bot` checks

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://2fbpa53r0dsh"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_r82fb"]
+
+[resource]
+script = ExtResource("1_r82fb")
+display_name = "Harvest idol"
+description = "+10 % food from farms"
+order = 3
+food = 0.1

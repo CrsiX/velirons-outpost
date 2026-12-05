@@ -227,7 +227,7 @@ func _single() -> void:
 	w.remove_tree(trees[0])
 	w.chop_tree(trees[1], 2.5)
 	game.fog.reveal(Vector2(c + Vector2i(12, 0)), 4.0, v.id)
-	v.relics.append(Config.RELICS.keys()[0])
+	v.relics.append(String(RelicData.ids()[0]))
 	await frames(10)
 	# Right before saving (no frame in between): a forester at his tree, a builder out in the field.
 	var forester: Forester = null

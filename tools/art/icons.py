@@ -1311,12 +1311,8 @@ RELIC_ICONS = {
 
 
 def relic_icons():
-    """One per Config.RELICS key; the generator stops if one is missing."""
-    with open(os.path.join(ROOT, "scripts", "core", "config.gd")) as f:
-        cfg = f.read()
-    block = cfg[cfg.index("const RELICS := {"):]
-    block = block[:block.index("\n}")]
-    keys = re.findall(r'^\t"([a-z_]+)":', block, re.M)
+    """One per relic (data/relics/<id>.tres); the generator stops if one is missing."""
+    keys = [n[:-len(".tres")] for n in os.listdir(os.path.join(ROOT, "data", "relics")) if n.endswith(".tres")]
     missing = [k for k in keys if k not in RELIC_ICONS]
     if missing:
         raise SystemExit("relic icons missing for: %s" % ", ".join(missing))

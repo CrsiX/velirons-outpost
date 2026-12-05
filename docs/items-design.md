@@ -4,12 +4,12 @@ Status: **the equipment is built** (§2-4, §6: `Config.ITEMS`, `ITEM_SLOTS`, `I
 `ARMOURY`; `Hero` equipment section, `Armoury`, the `equip` / `unequip` commands, the hero
 panel's slots and the armoury dialog, a library page per slot, `items_bot`), and so is **where
 equipment comes from** (§5: `ItemDrops`, `Config.ITEM_SOURCES`; the market's equipment offer,
-`MARKET` "item_offer"), and so are **relics** (§7: `Config.RELICS`, `Relics`; village-wide and
+`MARKET` "item_offer"), and so are **relics** (§7: `data/relics/`, `RelicData`, `Relics`; village-wide and
 map-wide relics in `Village.relics` and the armoury's Relics tab; the market's relic offer,
 brought by its trader, `MARKET` "relic_after"; the library's Relics page; the tactical map's
 rumours), and so is **selling them** at the market, to the guild or another player
 (docs/market-design.md §8.1). Numbers live in
-`scripts/core/config.gd`, never here.
+`scripts/core/config.gd` and the relics' in `data/relics/`, never here.
 Scope: items (equipment and relics), the hero's slots, the armoury, where items come from,
 the item list. Buying and selling items is in docs/market-design.md; the town hall (home of the
 armoury) in docs/village-design.md; the hero in docs/hero-design.md.
@@ -248,16 +248,17 @@ from a glance at the fight (`HeroLook`, `Config.HERO_LOOK`, art in `tools/art/he
 
 ## 7. Relics
 
-Built: `Config.RELICS` and `Relics` (the pool, who has what, the bonuses, bringing one home).
+Built: `RelicData` (one file per relic in `data/relics/`) and `Relics` (the pool, who has what,
+the bonuses, bringing one home).
 Relics are special, individual goods with a static village-wide or map-wide effect that works
 just by a village having one; **a relic is never worn, and no equipment is a relic** (§2).
-They are not unique on the map; a duplicate counts once. Every number is in `Config.RELICS`;
+They are not unique on the map; a duplicate counts once. Every number is in `data/relics/`;
 here only what each does. Kept in `Village.relics`, with room in the armoury (§4); a devastated
 hall closes the armoury, but its relics keep working.
 
-- **Village-wide** (`"reach": "village"`): works for the village that has it, read through
+- **Village-wide** (`reach` `VILLAGE`): works for the village that has it, read through
   `Village.relic_bonus` (`Relics.bonus`), each kind once.
-- **Map-wide** (`"map"`): works for everyone while any village that hasn't fallen has one,
+- **Map-wide** (`MAP`): works for everyone while any village that hasn't fallen has one,
   once however many have it (`Relics.map_bonus`). Why only standing villages: a fallen village
   can use nothing, and its relics shouldn't outlive it.
 

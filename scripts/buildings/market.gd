@@ -36,7 +36,7 @@ var orders: Array[Dictionary] = []
 var restock_timer := 0.0
 ## Items on offer (Config.ITEMS keys), MARKET "item_offer" of them at most.
 var item_offer: Array[String] = []
-## The relic on offer (Relics.pool: a Config.RELICS key), at most one: the
+## The relic on offer (Relics.pool: a RelicData id), at most one: the
 ## trader brought it; empty once it is bought.
 var relic_offer: Array[String] = []
 ## Seconds the trader has tended it since he brought the last relic (MARKET

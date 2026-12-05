@@ -218,7 +218,7 @@ she can do and what is most valuable first:
   in Rest mode (`Hero.hall_regen`: a share of her max HP per second with a floor,
   `hall_regen_share`, `hall_regen_min`, so it keeps pace as she levels). The delay stops her
   healing in the middle of a fight she merely paused. Relics add to both
-  (`RELICS.hearth.hero_rest`).
+  (`data/relics/hearth.tres`, `hero_rest`).
 - **Healing mages** heal her (every village's hero), by their tower's range or their own radius.
 - Nothing else heals her; she doesn't use the villagers' home healing, so the village centre is
   the place that matters.

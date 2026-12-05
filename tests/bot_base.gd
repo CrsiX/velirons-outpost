@@ -19,6 +19,58 @@ func check(cond: bool, msg: String) -> void:
 		failures.append(msg)
 
 
+## The data files (data/**.tres) whose loaded, shared copy differs from the
+## file: data is never written at runtime (gdscript-gotchas), so this stays
+## empty. Each as "<path>: <property>". Only what was loaded is compared.
+func data_changed(dir := "res://data") -> Array[String]:
+	var out: Array[String] = []
+	for f in ResourceLoader.list_directory(dir):
+		var path := dir.path_join(f)
+		if f.ends_with("/"):
+			out.append_array(data_changed(path))
+		elif f.ends_with(".tres") and ResourceLoader.has_cached(path):
+			var disk := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+			_data_diff(load(path), disk, path, out)
+	return out
+
+
+func _data_diff(live: Object, disk: Object, where: String, out: Array[String]) -> void:
+	for p in live.get_property_list():
+		var key: String = p["name"]
+		if p["usage"] & PROPERTY_USAGE_STORAGE and key != "resource_path" and not _data_same(live.get(key), disk.get(key)):
+			out.append("%s: %s" % [where, key])
+
+
+## Equal by value; a resource built into the file (no path of its own) by its
+## properties, one from another file by identity (both come from the cache).
+func _data_same(a: Variant, b: Variant) -> bool:
+	if typeof(a) != typeof(b):
+		return false
+	if a is Resource and b is Resource and a != b and ((a as Resource).resource_path.is_empty() or "::" in (a as Resource).resource_path):
+		var inner: Array[String] = []
+		_data_diff(a, b, "", inner)
+		return inner.is_empty()
+	if a is Array:
+		var x: Array = a
+		var y: Array = b
+		if x.size() != y.size():
+			return false
+		for i in x.size():
+			if not _data_same(x[i], y[i]):
+				return false
+		return true
+	if a is Dictionary:
+		var x: Dictionary = a
+		var y: Dictionary = b
+		if x.size() != y.size():
+			return false
+		for k: Variant in x:
+			if not y.has(k) or not _data_same(x[k], y[k]):
+				return false
+		return true
+	return a == b
+
+
 func frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame

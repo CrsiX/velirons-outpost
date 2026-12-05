@@ -311,17 +311,18 @@ static func _items(slot: String) -> Array[Dictionary]:
 ## Every relic (docs/items-design.md §7): village-wide, then map-wide.
 static func _relics() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var text := {"village": "A village-wide relic: it works for the village that has it, from the armoury.",
-		"map": "A map-wide relic: it works for every village while any one has it, once however many have it."}
-	for reach: String in ["village", "map"]:
+	var text := {RelicData.Reach.VILLAGE: "A village-wide relic: it works for the village that has it, from the armoury.",
+		RelicData.Reach.MAP: "A map-wide relic: it works for every village while any one has it, once however many have it."}
+	for reach: RelicData.Reach in [RelicData.Reach.VILLAGE, RelicData.Reach.MAP]:
 		for id in Relics.pool_for(Config.MAX_PLAYERS):
-			if Relics.reach(id) != reach:
+			var r := RelicData.find(id)
+			if r.reach != reach:
 				continue
-			var f := PackedStringArray([Relics.desc_of(id).substr(0, 1).to_upper() + Relics.desc_of(id).substr(1)])
-			if Config.RELICS.get(id, {}).get("coop", false):
+			var f := PackedStringArray([r.description.substr(0, 1).to_upper() + r.description.substr(1)])
+			if r.coop:
 				f.append("Co-op games only")
 			f.append("From relic treasures, lairs, and the marketplace: its trader brings a new one every %s min (%d gold)" % [_n(float(Config.MARKET["relic_after"]) / 60.0), int(Config.MARKET["relic_gold"])])
-			out.append({"name": Relics.name_of(id), "art": Config.relic_icon(id), "text": text[reach], "facts": f})
+			out.append({"name": r.display_name, "art": Config.relic_icon(id), "text": text[reach], "facts": f})
 	return out
 
 
@@ -906,7 +907,7 @@ static func _places() -> Array[Dictionary]:
 			f.append("May hold a relic instead")
 		f.append("The hero loots it in Explore mode: %s s, and the reward is paid when she's home" % _n(t["loot_time"]))
 		out.append({"name": t["name"], "art": kind, "text": TREASURE_TEXT.get(kind, ""), "facts": f})
-	out.append({"name": "Relics", "art": Config.relic_icon(Config.RELICS.keys()[0]),
+	out.append({"name": "Relics", "art": Config.relic_icon(RelicData.ids()[0]),
 		"text": "Rare finds in some treasures and lairs, and at the marketplace. Every relic is on the Relics page.",
 		"facts": PackedStringArray(["At most %d in a map's treasures" % Config.RELIC_MAX, "A cleared lair's loot: a relic %d %% of the time" % roundi(Config.LAIR_RELIC_CHANCE * 100.0)])})
 	var camp := PackedStringArray()

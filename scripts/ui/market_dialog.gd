@@ -455,7 +455,7 @@ func _item_text(d: Dictionary, id: String) -> void:
 	d["art"] = _art(id)
 	if Relics.is_relic(id):
 		d["name"] = Relics.name_of(id)
-		d["sub"] = "Relic  ·  " + ("village-wide" if Relics.reach(id) == "village" else "map-wide: for everyone")
+		d["sub"] = "Relic  ·  " + ("village-wide" if Relics.reach(id) == RelicData.Reach.VILLAGE else "map-wide: for everyone")
 		var t := Relics.desc_of(id)
 		d["desc"] = t.substr(0, 1).to_upper() + t.substr(1) + "."
 	else:
