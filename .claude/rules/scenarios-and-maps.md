@@ -6,6 +6,7 @@ paths:
   - "tools/citadel_map.gd"
   - "tools/abbey_map.gd"
   - "scripts/editor/**"
+  - "ui/editor/**"
   - "tests/scenario_bot.*"
   - "tests/editor_bot.*"
   - "tests/map_format_bot.*"

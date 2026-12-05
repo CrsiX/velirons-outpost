@@ -1,0 +1,85 @@
+[gd_scene format=3 uid="uid://6f3fg2dkn6740"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/editor/new_map_dialog.gd" id="2_script"]
+[ext_resource type="PackedScene" path="res://ui/editor/choice_grid.tscn" id="3_grid"]
+
+[node name="NewMapDialog" instance=ExtResource("1_base") unique_id=1339635904]
+theme_type_variation = &"DialogPanel"
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=1124393604]
+text = "New map"
+
+[node name="Body" parent="Frame" index="1" unique_id=233862103]
+custom_minimum_size = Vector2(420, 0)
+theme_override_constants/separation = 8
+
+[node name="SizeLabel" type="Label" parent="Frame/Body" index="0" unique_id=815185327]
+layout_mode = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Size"
+
+[node name="Sizes" parent="Frame/Body" index="1" instance=ExtResource("3_grid") unique_id=534065043]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 4
+
+[node name="BlankToggle" type="CheckBox" parent="Frame/Body" index="2" unique_id=383235595]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"EditorCheckBox"
+text = "Blank (all meadow, nothing on it)"
+
+[node name="Generated" type="VBoxContainer" parent="Frame/Body" index="3" unique_id=1590020856]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TypeLabel" type="Label" parent="Frame/Body/Generated" unique_id=552748061]
+layout_mode = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Map type"
+
+[node name="Types" parent="Frame/Body/Generated" instance=ExtResource("3_grid") unique_id=1575409320]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 3
+
+[node name="VillagesLabel" type="Label" parent="Frame/Body/Generated" unique_id=1379398316]
+layout_mode = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Villages"
+
+[node name="Villages" parent="Frame/Body/Generated" instance=ExtResource("3_grid") unique_id=19912299]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 4
+
+[node name="SeedEdit" type="LineEdit" parent="Frame/Body/Generated" unique_id=1706577351]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Seed (empty: random)"
+
+[node name="Buttons" type="HBoxContainer" parent="Frame/Body" index="4" unique_id=86588514]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MakeButton" type="Button" parent="Frame/Body/Buttons" unique_id=1804420865]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"EditorGoodButton"
+text = "Make it"
+
+[node name="CancelButton" type="Button" parent="Frame/Body/Buttons" unique_id=25435703]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"EditorButton"
+text = "Cancel"

@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://ui/common/confirm_dialog.tscn" id="11_confirm"]
 [ext_resource type="PackedScene" path="res://ui/library/library.tscn" id="12_library"]
 [ext_resource type="PackedScene" path="res://ui/campaign/campaign_map.tscn" id="13_campaign_map"]
+[ext_resource type="PackedScene" path="res://ui/common/map_picker.tscn" id="14_map_picker"]
 
 [node name="Title" type="Control" unique_id=1127848235]
 layout_mode = 3
@@ -269,6 +270,11 @@ theme_type_variation = &"NoticeLabel"
 text = "The host left before the game started."
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="MapPicker" parent="." instance=ExtResource("14_map_picker") unique_id=806387122]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
 
 [node name="ConfirmDialog" parent="." instance=ExtResource("11_confirm") unique_id=1137734122]
 unique_name_in_owner = true

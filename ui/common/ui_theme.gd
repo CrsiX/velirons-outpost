@@ -10,6 +10,8 @@ const MUTED := Color("a8997c")
 const GOLD := Color("c9a24a")
 const BAD := Color("ff8a7a")
 const GOOD := Color("9ad07a")
+## A warning, not an error (the map editor's problems).
+const WARN := Color("f2c230")
 
 
 static func box(bg: Color, border: Color, border_w: int = 2, radius: int = 8, pad: int = 8) -> StyleBoxFlat:

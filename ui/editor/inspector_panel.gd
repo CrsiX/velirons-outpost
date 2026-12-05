@@ -1,0 +1,364 @@
+class_name MapInspector
+extends EditorSidePanel
+## The map editor's inspector (docs/map-editor-design.md §4.1), the right side
+## panel: the selection (a tile, an object with its fields, a village), the
+## tile under the pointer (with a finger: the last one tapped), the layer
+## switches and the map's problems. It follows the editor's selection and
+## changes itself.
+
+## Something the player typed can't be used (a camp's monsters): the status line says why.
+signal failed(text: String)
+
+const ChoiceGridScene := preload("res://ui/editor/choice_grid.tscn")
+const ProblemScene := preload("res://ui/editor/problem_button.tscn")
+## The layer switches: [key of MapEditor.layers, words].
+const LAYERS := [["zones", "Zones (isometric)"], ["slices", "Slices"], ["grid", "Grid"], ["passable", "Blocked / shallow"],
+	["buildable", "Buildable land"], ["spawns", "Spawns"], ["water_spawns", "Water spawns"], ["villages", "Villages"], ["objects", "Objects"],
+	["rings", "Camp rings, fronts"], ["problems", "Problem marks"]]
+
+var editor: MapEditor
+## The road steps from every tile to each village's gates (built when needed, dropped on a change).
+var _road_fields: Array[PackedInt32Array] = []
+## The map's bodies of deep water (Pathing.label_water), made when needed.
+var _water: Dictionary = {}
+
+## The selection: what it is and its fields.
+@onready var selection: VBoxContainer = %Selection
+## The tile under the pointer.
+@onready var tile_box: VBoxContainer = %TileBox
+@onready var layers: GridContainer = %Layers
+@onready var problems_title: Label = %ProblemsTitle
+@onready var problems: VBoxContainer = %Problems
+
+
+func bind(p_editor: MapEditor) -> void:
+	editor = p_editor
+	editor.changed.connect(func() -> void:
+		_road_fields.clear()
+		_water = {})
+	editor.selection_changed.connect(show_selection)
+
+
+## Everything again (the map or the width changed).
+func rebuild() -> void:
+	build_layers()
+	show_selection()
+
+
+# --- layers and problems ---------------------------------------------------------------------
+
+func build_layers() -> void:
+	clear(layers)
+	layers.columns = cols(1, LAYERS.size() + 1, 210.0)
+	for n: Array in LAYERS:
+		var key: String = n[0]
+		var c := make_toggle(n[1], bool(editor.layers.get(key, false)), func(on: bool) -> void:
+			editor.layers[key] = on
+			editor.redraw_layers())
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		layers.add_child(c)
+	var flow := int(editor.layers["flow"])
+	var b := make_button("Road steps: %s" % ("off" if flow < 0 else "village %d" % (flow + 1)))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.tooltip_text = "How many road tiles from each road tile to a village's gates"
+	b.pressed.connect(func() -> void:
+		var n := editor.map.villages.size()
+		editor.layers["flow"] = -1 if flow + 1 >= n else flow + 1
+		editor.redraw_layers()
+		build_layers())
+	layers.add_child(b)
+
+
+func show_problems() -> void:
+	if editor == null or editor.map == null:
+		return
+	clear(problems)
+	var errors := MapChecks.errors(editor.problems).size()
+	var warnings := editor.problems.size() - errors
+	problems_title.text = "Problems (%d %s, %d %s)" % [errors, "error" if errors == 1 else "errors", warnings, "warning" if warnings == 1 else "warnings"]
+	if editor.problems.is_empty():
+		var l := make_label("None: the map can be played.", &"EditorSmallLabel")
+		l.add_theme_color_override("font_color", UiTheme.GOOD)
+		problems.add_child(l)
+	for p in editor.problems:
+		var b: ProblemButton = ProblemScene.instantiate()
+		problems.add_child(b)
+		b.set_data(p)
+		var t: Vector2i = p["tile"]
+		b.pressed.connect(func() -> void:
+			editor.view_tile(t)
+			editor.select({"type": "tile", "tile": t}))
+
+
+# --- the selection ---------------------------------------------------------------------------
+
+func show_selection() -> void:
+	clear(selection)
+	if editor == null or editor.map == null:
+		return
+	var m := editor.map
+	var sel := editor.selected
+	match str(sel.get("type", "")):
+		"tile":
+			_tile_details(selection, sel["tile"])
+		"object":
+			_object_info(int(sel["index"]))
+		"village":
+			_village_info(int(sel["index"]))
+		_:
+			selection.add_child(make_label("%s\n%dx%d · %s · %d %s · %d objects" % [MapJson.map_name(m), m.size, m.size, Settings.map_type_name(m.map_type),
+				m.villages.size(), "village" if m.villages.size() == 1 else "villages", m.objects.size()], &"EditorSmallLabel"))
+			selection.add_child(make_label("Nothing selected: open the File tab and click a tile, object or village.", &"SmallMutedLabel"))
+
+
+## The tile under the pointer (with a finger: the last one tapped).
+func show_tile(t: Vector2i) -> void:
+	clear(tile_box)
+	if editor.map == null or not editor.map.in_bounds(t):
+		return
+	tile_box.add_child(make_label("Last tapped" if Layout.touch else "Under the pointer", &"EditorGoldLabel"))
+	_tile_details(tile_box, t)
+
+
+## Tile `t` in words, and its road steps to each village's gates, into `box`.
+func _tile_details(box: Control, t: Vector2i) -> void:
+	box.add_child(make_label(tile_text(t), &"EditorSmallLabel"))
+	var m := editor.map
+	if _road_fields.size() != m.villages.size():
+		_road_fields.clear()
+		for v in m.villages:
+			_road_fields.append(GenChecks.road_field(m, v["gates"]) if not (v["gates"] as Array).is_empty() else PackedInt32Array())
+	for i in m.villages.size():
+		if _road_fields[i].is_empty():
+			continue
+		var d := _road_fields[i][m.index(t)]
+		if d < 1 << 29:
+			box.add_child(make_label("Road steps to village %d: %d" % [i + 1, d], &"SmallMutedLabel"))
+	var w := water_text(t)
+	if w != "":
+		box.add_child(make_label(w, &"SmallMutedLabel"))
+
+
+## What tile `t` is, in words (the inspector, the status line).
+func tile_text(t: Vector2i) -> String:
+	var m := editor.map
+	if not m.in_bounds(t):
+		return ""
+	var parts := ["Tile %d, %d" % [t.x, t.y], EditorToolsPanel.TERRAIN_NAMES[m.get_terrain(t)], Config.ZONES[m.zone(t)]["name"], "slice %d" % (m.slice_of[m.index(t)] + 1)]
+	if m.props.has(t):
+		parts.append(str(m.props[t]))
+	if m.decor.has(t):
+		parts.append(str(m.decor[t]))
+	if m.crossings.has(t):
+		parts.append(str(m.crossings[t][0]))
+	if m.beaches.has(t):
+		parts.append("beach")
+	for p in m.village_layout:
+		if MapData.piece_footprint(p).has(t):
+			parts.append("%s (%s)" % [str(p["kind"]).replace("_", " "), str(Config.PIECE_MATERIALS[p["material"]]["name"]).to_lower()])
+	return " · ".join(parts)
+
+
+## The body of deep water under `t` in words ("" if none): its size, its
+## width and which water monsters fit in it.
+func water_text(t: Vector2i) -> String:
+	var m := editor.map
+	if not m.is_deep(t):
+		return ""
+	if _water.is_empty() or (_water["of"] as PackedInt32Array).size() != m.size * m.size:
+		_water = Pathing.label_water(m)
+	var b := int(_water["of"][m.index(t)])
+	if b < 0:
+		return ""
+	var body: Dictionary = _water["bodies"][b]
+	var fits := Pathing.kinds_fitting(body)
+	var names := PackedStringArray()
+	for k in fits:
+		names.append(str(Config.ENEMIES[k]["name"]).to_lower())
+	return "Water body: %d deep tiles, %d wide · %s" % [int(body["deep"]), int(body["width"]), "fits " + ", ".join(names) if not names.is_empty() else "too small for water monsters"]
+
+
+## A grid of choices in the selection; `pick` gets the chosen value.
+func _choices(items: Array, current: Variant, pick: Callable, columns: int = 2) -> void:
+	var g: ChoiceGrid = ChoiceGridScene.instantiate()
+	selection.add_child(g)
+	g.set_items(items, current, cols(columns, items.size()))
+	g.picked.connect(pick)
+
+
+## A relic in the treasure's picker: its name, and what kind of relic it is
+## unless village-wide ("map-wide", "co-op only": a game that can't use it
+## gets a village-wide one instead, Relics.usable).
+static func relic_choice_name(id: String) -> String:
+	var tags: Array[String] = []
+	if Relics.reach(id) == "map":
+		tags.append("map-wide")
+	if Config.RELICS.get(id, {}).get("coop", false):
+		tags.append("co-op only")
+	return Relics.name_of(id) + (" (%s)" % ", ".join(tags) if not tags.is_empty() else "")
+
+
+func _object_info(i: int) -> void:
+	var m := editor.map
+	if i >= m.objects.size():
+		return
+	var o := m.objects[i]
+	var t: Vector2i = o["tile"]
+	selection.add_child(make_label("%s %d at %d, %d (%dx%d, slice %d)" % [str(o["kind"]).capitalize(), i + 1, t.x, t.y, int(o.get("size", 1)), int(o.get("size", 1)), int(o.get("slice", 0)) + 1], &"EditorLabel"))
+	var set_field := func(key: String, value: Variant) -> void: editor.set_object_field(key, value)
+	match str(o["kind"]):
+		"treasure":
+			selection.add_child(make_label("Kind", &"SmallMutedLabel"))
+			var kinds := []
+			for k in Config.TREASURES:
+				kinds.append([k, Config.TREASURES[k]["name"]])
+			_choices(kinds, o["treasure"], func(v: Variant) -> void: set_field.call("treasure", v))
+			_tier_row(o, set_field)
+			selection.add_child(make_label("Reward", &"SmallMutedLabel"))
+			var reward: Dictionary = (o.get("reward", {}) as Dictionary).duplicate()
+			for k in ["gold", "food", "materials", "hero_xp", "heal_units"]:
+				var key: String = k
+				_spin_row(k.replace("_", " ").capitalize(), 0, 9999, int(reward.get(k, 0)), func(v: float) -> void:
+					var r: Dictionary = (editor.map.objects[i].get("reward", {}) as Dictionary).duplicate()
+					if int(v) > 0:
+						r[key] = int(v)
+					else:
+						r.erase(key)
+					set_field.call("reward", r))
+			selection.add_child(make_label("Relic (instead of the rest; docs/items-design.md §7)", &"SmallMutedLabel"))
+			var relics := [["", "No relic"]]
+			for r in Relics.pool_for(Config.MAX_PLAYERS):
+				relics.append([r, relic_choice_name(r)])
+			_choices(relics, str(reward.get("relic", "")), func(v: Variant) -> void:
+				var r: Dictionary = (editor.map.objects[i].get("reward", {}) as Dictionary).duplicate()
+				if str(v) == "":
+					r.erase("relic")
+				else:
+					r = {"relic": v}
+				set_field.call("reward", r), 1)
+			selection.add_child(make_label("Item (instead of the rest; docs/items-design.md §5)", &"SmallMutedLabel"))
+			var items := [["", "No item"]]
+			for id: String in ItemDrops.pool(null):
+				items.append([id, str(Config.ITEMS[id]["name"])])
+			_choices(items, str(reward.get("equipment", "")), func(v: Variant) -> void:
+				var r: Dictionary = (editor.map.objects[i].get("reward", {}) as Dictionary).duplicate()
+				if str(v) == "":
+					r.erase("equipment")
+				else:
+					r = {"equipment": v}
+				set_field.call("reward", r))
+		"camp":
+			_tier_row(o, set_field)
+			var g := int(o.get("guards", -1))
+			selection.add_child(make_label("Guards treasure %d" % (g + 1) if g >= 0 else "Guards nothing", &"EditorSmallLabel"))
+			var pick := make_button("Pick its treasure")
+			pick.pressed.connect(func() -> void: editor.start_pick("guards", i))
+			selection.add_child(pick)
+			selection.add_child(make_label("Monsters (comma-separated enemy kinds)", &"SmallMutedLabel"))
+			var le := LineEdit.new()
+			le.text = ", ".join(o.get("monsters", []))
+			le.text_submitted.connect(func(text: String) -> void: _set_monsters(text, set_field))
+			le.focus_exited.connect(func() -> void: _set_monsters(le.text, set_field))
+			selection.add_child(le)
+		"unlock":
+			var sites := []
+			for k in Config.UNLOCK_SITES:
+				sites.append([k, Config.UNLOCK_SITES[k]["name"]])
+			_choices(sites, o["site"], func(v: Variant) -> void: set_field.call("site", v), 1)
+			_spin_row("Awakens at wave", 1, 200, int(o.get("wave", 1)), func(v: float) -> void: set_field.call("wave", int(v)), false)
+		"lair":
+			var arts := []
+			for a in ArtManifest.SPRITES:
+				if str(a).begins_with("lair_"):
+					arts.append([a, str(a).trim_prefix("lair_").replace("_", " ")])
+			_choices(arts, o["art"], func(v: Variant) -> void: set_field.call("art", v))
+		"ruin":
+			var bk := str(o.get("building", "tower"))
+			selection.add_child(make_label("A ruined %s: restored, it becomes one again (placed as 1x1: a watchtower, 2x2: barracks)" % str(Config.BUILDINGS[bk]["name"]).to_lower(), &"EditorSmallLabel"))
+	if o.has("front"):
+		var f: Vector2i = o["front"]
+		selection.add_child(make_label("Front: %d, %d" % [f.x, f.y], &"EditorSmallLabel"))
+		var pick := make_button("Pick its front tile")
+		pick.pressed.connect(func() -> void: editor.start_pick("front", i))
+		selection.add_child(pick)
+	var del := make_button("Delete")
+	del.theme_type_variation = &"EditorDangerButton"
+	del.pressed.connect(func() -> void: editor.delete_selected())
+	selection.add_child(del)
+
+
+## A number field: its name (taking the room with `fill`) and a spin box.
+func _spin_row(text: String, lo: int, hi: int, value: int, cb: Callable, fill: bool = true) -> void:
+	var row := HBoxContainer.new()
+	var l := make_label(text, &"EditorSmallLabel")
+	if fill:
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var sb := SpinBox.new()
+	sb.min_value = lo
+	sb.max_value = hi
+	sb.value = value
+	sb.value_changed.connect(cb)
+	row.add_child(sb)
+	selection.add_child(row)
+
+
+func _tier_row(o: Dictionary, set_field: Callable) -> void:
+	selection.add_child(make_label("Tier", &"SmallMutedLabel"))
+	_choices([[1, "1 (near)"], [2, "2"], [3, "3 (far)"]], int(o.get("tier", 1)), func(v: Variant) -> void: set_field.call("tier", v), 3)
+
+
+func _set_monsters(text: String, set_field: Callable) -> void:
+	var list: Array = []
+	for part in text.split(","):
+		var k := part.strip_edges().to_lower()
+		if k == "":
+			continue
+		if not Config.ENEMIES.has(k):
+			failed.emit("Unknown enemy \"%s\"" % k)
+			return
+		list.append(k)
+	set_field.call("monsters", list)
+
+
+func _village_info(i: int) -> void:
+	var m := editor.map
+	if i >= m.villages.size():
+		return
+	var v: Dictionary = m.villages[i]
+	var c: Vector2i = v["center"]
+	var head := make_label("Village %d, centre %d, %d" % [i + 1, c.x, c.y], &"EditorLabel")
+	head.add_theme_color_override("font_color", Config.VILLAGE_COLORS[i % Config.VILLAGE_COLORS.size()])  # (its village colour, from the data)
+	selection.add_child(head)
+	var pieces := m.village_pieces(i)
+	var huts := pieces.filter(func(p: Dictionary) -> bool: return p["kind"] == "hut").size()
+	selection.add_child(make_label("%d pieces (%d huts), %d gates, %d spawns, slice %d%s" % [pieces.size(), huts, (v["gates"] as Array).size(),
+		(v["home_spawns"] as Array).size(), int(v.get("slice", 0)) + 1, "" if MapChecks.standard_layout(m, i) else "\nNot the standard layout"], &"EditorSmallLabel"))
+	var row := HBoxContainer.new()
+	selection.add_child(row)
+	for d in [[-1, "Number -1"], [1, "Number +1"]]:
+		var b := make_button(d[1])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var by: int = d[0]
+		b.pressed.connect(func() -> void: editor.move_village_number(i, by))
+		row.add_child(b)
+	var mats := {}
+	for p in pieces:
+		mats[p["material"]] = true
+	var names := []
+	for k in Config.PIECE_MATERIAL_ORDER:
+		if mats.has(k):
+			names.append(str(Config.PIECE_MATERIALS[k]["name"]).to_lower())
+	selection.add_child(make_label("Made of %s. Make it all:" % (", ".join(names) if not names.is_empty() else "nothing"), &"EditorSmallLabel"))
+	var items := []
+	for k in Config.PIECE_MATERIAL_ORDER:
+		items.append([k, str(Config.PIECE_MATERIALS[k]["name"])])
+	var all_of := str(mats.keys()[0]) if names.size() == 1 else ""
+	_choices(items, all_of, func(v: Variant) -> void: editor.set_village_material(i, str(v)))
+	var centre := make_button("Pick its centre")
+	centre.pressed.connect(func() -> void: editor.start_pick("center", i))
+	selection.add_child(centre)
+	var del := make_button("Delete village")
+	del.theme_type_variation = &"EditorDangerButton"
+	del.pressed.connect(func() -> void: editor.delete_selected())
+	selection.add_child(del)

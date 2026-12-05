@@ -4,7 +4,7 @@ extends Node2D
 ## Holds the map being edited, its file, the tool and its options, the layer
 ## switches, the selection, undo / redo and the checks; shows the map in the
 ## isometric view (IsoView) or the top-down one (PlanView), with overlays;
-## routes the pointer to the tools (EditorTools); the panels are EditorUi.
+## routes the pointer to the tools (EditorTools); the panels are EditorUi (ui/editor/editor_ui.tscn).
 
 signal changed
 signal selection_changed
@@ -16,6 +16,8 @@ const TOOLS: Array[String] = ["file", "terrain", "zone", "props", "decor", "beac
 const STROKE_TOOLS: Array[String] = ["terrain", "zone", "props", "decor", "beach", "slice", "road"]
 const NO_TILE := Vector2i(-1, -1)
 const NO_POS := Vector2(-1e9, -1e9)
+## The panels' scene (loaded, not preloaded: its scripts name MapEditor).
+const EDITOR_UI_SCENE := "res://ui/editor/editor_ui.tscn"
 
 var map: MapData
 ## The file it came from / is saved to ("" = not saved yet; a built-in map: saved as a copy).
@@ -82,10 +84,10 @@ func _ready() -> void:
 	plan = PlanView.new()
 	plan.name = "Plan"
 	add_child(plan)
-	ui = EditorUi.new()
+	ui = (load(EDITOR_UI_SCENE) as PackedScene).instantiate()
 	ui.name = "UI"
 	add_child(ui)
-	ui.setup(self)
+	ui.bind(self)
 	var s := Settings.editor_session
 	if not s.is_empty() and s.get("map") is MapData:
 		_restore(s)

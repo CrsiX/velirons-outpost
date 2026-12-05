@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://dn5b329f9avm6"]
+
+[ext_resource type="Script" path="res://ui/editor/problem_button.gd" id="1_script"]
+
+[node name="ProblemButton" type="Button" unique_id=236208649]
+custom_minimum_size = Vector2(0, 30)
+focus_mode = 0
+theme_type_variation = &"EditorProblemButton"
+text = "Error: The map has no village"
+alignment = 0
+autowrap_mode = 3
+script = ExtResource("1_script")

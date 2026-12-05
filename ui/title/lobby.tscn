@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/title/lobby.gd" id="1_script"]
 [ext_resource type="Script" path="res://ui/common/orientation_box.gd" id="2_orientation"]
-[ext_resource type="Script" path="res://scripts/editor/map_preview.gd" id="3_preview"]
+[ext_resource type="Script" path="res://ui/common/map_preview.gd" id="3_preview"]
 [ext_resource type="PackedScene" path="res://ui/title/village_identity.tscn" id="4_identity"]
 
 [node name="Lobby" type="VBoxContainer" unique_id=202000714]

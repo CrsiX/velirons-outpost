@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://ban1q7j5i8ura"]
+
+[ext_resource type="PackedScene" path="res://ui/editor/side_panel.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/editor/tools_panel.gd" id="2_script"]
+[ext_resource type="Texture2D" path="res://art/icon_undo.svg" id="3_undo"]
+[ext_resource type="Texture2D" path="res://art/icon_redo.svg" id="4_redo"]
+[ext_resource type="PackedScene" path="res://ui/editor/choice_grid.tscn" id="5_grid"]
+
+[node name="ToolsPanel" instance=ExtResource("1_base") unique_id=670123626]
+script = ExtResource("2_script")
+fold_tip = "Fold the tools away"
+show_tip = "Show the tools"
+
+[node name="Heading" parent="Side" index="0" unique_id=324375672]
+text = "Tools"
+
+[node name="TopRow" type="HBoxContainer" parent="Side/Scroll/Content" index="0" unique_id=1644445418]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="UndoButton" type="Button" parent="Side/Scroll/Content/TopRow" unique_id=163344171]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 36)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Undo (Ctrl+Z)"
+theme_type_variation = &"EditorButton"
+theme_override_constants/icon_max_width = 24
+icon = ExtResource("3_undo")
+icon_alignment = 1
+
+[node name="RedoButton" type="Button" parent="Side/Scroll/Content/TopRow" unique_id=1932044462]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 36)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Redo (Ctrl+Y)"
+theme_type_variation = &"EditorButton"
+theme_override_constants/icon_max_width = 24
+icon = ExtResource("4_redo")
+icon_alignment = 1
+
+[node name="ViewButton" type="Button" parent="Side/Scroll/Content/TopRow" unique_id=1341064439]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Isometric or top-down view (Tab)"
+theme_type_variation = &"EditorButton"
+text = "2D"
+
+[node name="ToolGrid" parent="Side/Scroll/Content" index="1" instance=ExtResource("5_grid") unique_id=25902623]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Options" type="VBoxContainer" parent="Side/Scroll/Content" index="2" unique_id=433275024]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6

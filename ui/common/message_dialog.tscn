@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://i4tb773rqy104"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/common/message_dialog.gd" id="2_script"]
+
+[node name="MessageDialog" instance=ExtResource("1_base") unique_id=1344882319]
+theme_type_variation = &"DialogPanel"
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=85064644]
+text = "It can't be played yet"
+
+[node name="Text" type="Label" parent="Frame/Body" index="0" unique_id=1935065778]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"EditorLabel"
+text = "Error: village 1 has no town hall."
+autowrap_mode = 3
+
+[node name="OkButton" type="Button" parent="Frame/Body" index="1" unique_id=1997014229]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "OK"

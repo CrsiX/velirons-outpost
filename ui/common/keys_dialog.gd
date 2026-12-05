@@ -1,8 +1,12 @@
 class_name KeysDialog
 extends Dialog
 ## F1: every hotkey of the game (Hotkeys.GAME_HELP, the key text read from the
-## InputMap), a row each: the keys and what they do. F1 again, its X or Esc
-## close it. It scrolls when the screen is too small for it.
+## InputMap), or of the map editor (Hotkeys.EDITOR_HELP, `editor_keys`), a row
+## each: the keys and what they do. F1 again, its X or Esc close it. It
+## scrolls when the screen is too small for it.
+
+## The map editor's hotkeys instead of the game's.
+@export var editor_keys := false
 
 @onready var scroll: ScrollContainer = %Scroll
 @onready var grid: GridContainer = %Grid
@@ -10,7 +14,7 @@ extends Dialog
 
 func _ready() -> void:
 	super()
-	for line in Hotkeys.help_lines(Hotkeys.GAME_HELP):
+	for line in Hotkeys.help_lines(Hotkeys.EDITOR_HELP if editor_keys else Hotkeys.GAME_HELP):
 		for part: int in 2:
 			var l := Label.new()
 			l.theme_type_variation = &"HotkeyLabel" if part == 0 else &"BodyLabel"

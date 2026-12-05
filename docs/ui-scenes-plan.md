@@ -78,7 +78,6 @@ pause's resume memory moved into `Game` in 2.6).
 
 Bot couplings known today (each step checks the ones in its area): bots call many private `hud._*`
 members; index walks are in `tests/build_bot.gd`,
-`tests/editor_bot.gd` (`ui._inspect`, `ui._tile_box`, `ui._tools_box`, `ui._dialog_box`);
 node names bots look up: `"Rich"` (the rich-text label `Hud.set_rich_text` puts in a button),
 `"Icon"`, `"Progress"`, `"Action"` (research). `hud._unhandled_key_input` is how bots press keys (events with `keycode`
 set).
@@ -335,8 +334,33 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   code. Shots: `--only=tactical_map`.
 
 ### 5. The rest
-- [ ] **5a Map editor UI** (`scripts/editor/`; its bots use `_inspect`, `_tile_box`, `_tools_box`,
-  `_dialog_box`).
+- [x] **5a Map editor UI.** Done: `ui/editor/editor_ui.tscn` (`EditorUi`, `MapEditor.ui`, loaded
+  at run time (its scripts name `MapEditor`): `bind(editor)` (was `setup`), `relayout()` (was
+  `_fit`), `portrait`, `status_label`, `open_height()`, `generate(st)` (was `_generate`), the File
+  tab's actions; `narrow`, `status_height`, `margin` are exports), its side panels inheriting
+  `ui/editor/side_panel.tscn` (`EditorSidePanel`: `heading`, `scroll`, `content`, `open`, `width`,
+  `cols()`, finger scrolling and the scroll guard): `tools_panel.tscn` (`EditorToolsPanel`,
+  `ui.tools_panel`: `undo_button`, `redo_button`, `view_button`, `tool_grid`, `options`,
+  `save_button`, `TOOL_NAMES` and the hints, static `slice_color` (was `EditorUi`); signals
+  `file_action`, `tool_changed`) and `inspector_panel.tscn` (`MapInspector`, `ui.inspector`:
+  `selection` (was `_inspect`), `tile_box`, `layers`, `problems`, `tile_text`, `water_text`,
+  static `relic_choice_name`; rows `problem_button.tscn` (`ProblemButton`); signal `failed`), the
+  portrait sheet `editor_sheet.tscn` (`EditorSheet`, `ui.sheet`: `handle`, `tabs`, `tab`, `open`,
+  `h`, `press_tab` (was `_on_tab_pressed`), drags itself; signal `moved`), the choices
+  `choice_grid.tscn` (`ChoiceGrid`: `set_items`, `buttons`, signal `picked`) with rows
+  `choice_button.tscn` (`ChoiceButton`), and the dialogs (base dialogs now, with an X; Esc goes
+  through `PopupStack`) `new_map_dialog.tscn` (`NewMapDialog`), `map_properties_dialog.tscn`
+  (`MapPropertiesDialog`), `play_map_dialog.tscn` (`PlayMapDialog`). Messages, questions and F1
+  use the shared `ui/common/message_dialog.tscn` (`MessageDialog`, new), `ConfirmDialog` and
+  `KeysDialog` (moved from `ui/hud/`; `editor_keys`). The map picker moved to
+  `ui/common/map_picker.tscn` (`MapPicker`, a base dialog with `dims_screen` like the save list:
+  `ok_button`, `delete_button`, `import_button`, `cancel_button`, `info_label`,
+  `problems_label`, `bind(confirm)` (Delete and a big map ask with the `ConfirmDialog`); rows
+  `map_picker_entry.tscn` (`MapPickerEntry`); the title has it as `%MapPicker`) with
+  `MapPreview` (`ui/common/map_preview.gd`). Theme variations `EditorPanel`, `EditorSheetPanel`,
+  `EditorHeadingButton`, `EditorButton`, `EditorGoodButton`, `EditorDangerButton`,
+  `EditorCheckBox`, `EditorLabel`, `EditorSmallLabel`, `EditorGoldLabel`, `EditorProblemButton`,
+  `EditorStatusLabel`; `UiTheme.WARN`. Shots: `--only=map_editor`.
 - [ ] **5b Scenario cards, cutscene, journal** (`scripts/scenarios/`).
 - [ ] **5c Tutorial card and highlights** (`scripts/tutorial/`).
 

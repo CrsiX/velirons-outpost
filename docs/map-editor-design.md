@@ -58,7 +58,14 @@ Tools panel on the left, the map in the middle, inspector on the right, a
 status line at the bottom (map name, size, type, seed, villages, saved
 state, the tile under the pointer).
 
-- No top bar: the tools panel (`EditorUi.LEFT_W`) starts with undo and
+The panels are scenes in `ui/editor/` (`editor_ui.tscn`, `EditorUi`: the
+layout and the File tab's actions; the two side panels inherit one scene,
+`EditorSidePanel`; the portrait sheet is `EditorSheet`; New, Properties and
+Play are base dialogs). Messages, questions and F1 use the game's shared
+`MessageDialog`, `ConfirmDialog` and `KeysDialog`. The map editor itself
+(`scripts/editor/`) stays the simulation side: the map, tools, undo, checks.
+
+- No top bar: the tools panel (`EditorToolsPanel`, its `width`) starts with undo and
   redo and the view toggle, then the tools. The first, **File**, holds the
   file operations (New, Open, Save, Save as, Import, Export), Properties,
   Play and Exit (back to the title screen).
@@ -92,11 +99,11 @@ state, the tile under the pointer).
     painting; cheap to draw even at the biggest size.
   - Switching keeps the tile under the view's centre and the zoom level
     (as far as the views allow).
-- **Mobile / portrait** (or narrow, `EditorUi.NARROW`): the two side panels
+- **Mobile / portrait** (or narrow, `EditorUi.narrow`): the two side panels
   are the pages of a bottom sheet, as the game's dock: a handle over two
   tabs, Tools and Inspector, always along the bottom (same behaviour and
   constants as the game's: `Dock.SHEET_MAX`, `Dock.SHEET_FLICK`). The grids
-  take as many columns as fit (`SHEET_CELL`). With a finger a tap acts once
+  take as many columns as fit (`EditorSidePanel.SHEET_CELL`). With a finger a tap acts once
   where it lands and a drag pans; the tool options offer "Paint by dragging"
   so a drag paints instead. The inspector's tile is the last one tapped.
 - Esc closes the newest popup, as in the game (the editor keeps its own list); with none
@@ -359,7 +366,7 @@ keeps a half-finished map openable.
   file under your maps; to change a scenario's map, Export it over its file in
   `data/maps/`. (If loading JSON turns out too slow for big maps, they can be
   baked into `.res` files like the title maps; not planned until measured.)
-- **The map picker** (`MapPicker`) is shared by the editor, Singleplayer and
+- **The map picker** (`MapPicker`, `ui/common/map_picker.tscn`) is shared by the editor, Singleplayer and
   the lobby. A file that breaks the format can't be chosen, and for playing
   neither can a map with errors.
 - **Import** always runs the format check (§6.3) and lists every problem

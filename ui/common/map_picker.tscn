@@ -1,0 +1,119 @@
+[gd_scene format=3 uid="uid://jm4uiat1o95vi"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/common/map_picker.gd" id="2_script"]
+[ext_resource type="Script" path="res://ui/common/orientation_box.gd" id="3_orientation"]
+[ext_resource type="Script" path="res://ui/common/map_preview.gd" id="4_preview"]
+
+[node name="MapPicker" instance=ExtResource("1_base") unique_id=1597653915]
+process_mode = 3
+custom_minimum_size = Vector2(1000, 640)
+theme_type_variation = &"DialogPanel"
+script = ExtResource("2_script")
+screen_margin = 16.0
+dims_screen = true
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=1610361381]
+theme_type_variation = &"TitleLabel"
+text = "Choose a map"
+
+[node name="Body" parent="Frame" index="1" unique_id=1176226237]
+size_flags_vertical = 3
+
+[node name="Panes" type="BoxContainer" parent="Frame/Body" index="0" unique_id=1699148146]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+script = ExtResource("3_orientation")
+portrait_separation = 16
+landscape_separation = 16
+
+[node name="Scroll" type="ScrollContainer" parent="Frame/Body/Panes" unique_id=1903830685]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Frame/Body/Panes/Scroll" unique_id=272116820]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="EmptyLabel" type="Label" parent="Frame/Body/Panes/Scroll/List" unique_id=1760237966]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 17
+text = "No maps yet. Make one in the Map Editor, or Import a file."
+autowrap_mode = 3
+
+[node name="Right" type="VBoxContainer" parent="Frame/Body/Panes" unique_id=2003426604]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Preview" type="Control" parent="Frame/Body/Panes/Right" unique_id=1945001329]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 160)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("4_preview")
+
+[node name="Info" type="Label" parent="Frame/Body/Panes/Right" unique_id=1613790504]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Shot map
+100x100 · 2 villages · Temperate
+by ui_shots
+Two villages for the pictures."
+autowrap_mode = 3
+
+[node name="Problems" type="Label" parent="Frame/Body/Panes/Right" unique_id=1482954956]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_type_variation = &"ReasonLabel"
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="Buttons" type="HFlowContainer" parent="Frame/Body/Panes/Right" unique_id=916117421]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="OkButton" type="Button" parent="Frame/Body/Panes/Right/Buttons" unique_id=1563338895]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Use this map"
+
+[node name="DeleteButton" type="Button" parent="Frame/Body/Panes/Right/Buttons" unique_id=921858457]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"DangerButton"
+text = "Delete"
+
+[node name="ImportButton" type="Button" parent="Frame/Body/Panes/Right/Buttons" unique_id=1286399223]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Import..."
+
+[node name="CancelButton" type="Button" parent="Frame/Body/Panes/Right/Buttons" unique_id=1330133187]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Cancel"

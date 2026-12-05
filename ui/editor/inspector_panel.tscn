@@ -1,0 +1,51 @@
+[gd_scene format=3 uid="uid://c1rys4vpkqj3a"]
+
+[ext_resource type="PackedScene" path="res://ui/editor/side_panel.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/editor/inspector_panel.gd" id="2_script"]
+
+[node name="Inspector" instance=ExtResource("1_base") unique_id=446777366]
+offset_right = 310.0
+script = ExtResource("2_script")
+width = 310.0
+left = false
+fold_tip = "Fold the inspector away"
+show_tip = "Show the inspector"
+
+[node name="Heading" parent="Side" index="0" unique_id=111475936]
+text = "Inspector"
+icon_alignment = 0
+
+[node name="Content" parent="Side/Scroll" index="0" unique_id=594194891]
+theme_override_constants/separation = 8
+
+[node name="Selection" type="VBoxContainer" parent="Side/Scroll/Content" index="0" unique_id=985452215]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TileBox" type="VBoxContainer" parent="Side/Scroll/Content" index="1" unique_id=1528340858]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="LayersTitle" type="Label" parent="Side/Scroll/Content" index="2" unique_id=740476244]
+layout_mode = 2
+theme_type_variation = &"SubheadingLabel"
+text = "Layers"
+
+[node name="Layers" type="GridContainer" parent="Side/Scroll/Content" index="3" unique_id=1243430338]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+
+[node name="ProblemsTitle" type="Label" parent="Side/Scroll/Content" index="4" unique_id=1082277149]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SubheadingLabel"
+text = "Problems"
+autowrap_mode = 3
+
+[node name="Problems" type="VBoxContainer" parent="Side/Scroll/Content" index="5" unique_id=723271425]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2

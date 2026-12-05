@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://ryexdosis3quj"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/editor/play_map_dialog.gd" id="2_script"]
+[ext_resource type="PackedScene" path="res://ui/editor/choice_grid.tscn" id="3_grid"]
+
+[node name="PlayMapDialog" instance=ExtResource("1_base") unique_id=513317881]
+theme_type_variation = &"DialogPanel"
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=324627654]
+text = "Play this map"
+
+[node name="Body" parent="Frame" index="1" unique_id=626548035]
+custom_minimum_size = Vector2(420, 0)
+theme_override_constants/separation = 8
+
+[node name="VillageLabel" type="Label" parent="Frame/Body" index="0" unique_id=430415065]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Your village (the others stand empty)"
+
+[node name="Villages" parent="Frame/Body" index="1" instance=ExtResource("3_grid") unique_id=1055879211]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 4
+
+[node name="DifficultyButton" type="Button" parent="Frame/Body" index="2" unique_id=1704714786]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"EditorButton"
+text = "Difficulty: Normal"
+
+[node name="Buttons" type="HBoxContainer" parent="Frame/Body" index="3" unique_id=1308740797]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlayButton" type="Button" parent="Frame/Body/Buttons" unique_id=1155958210]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"EditorGoodButton"
+text = "Play"
+
+[node name="CancelButton" type="Button" parent="Frame/Body/Buttons" unique_id=1334924012]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"EditorButton"
+text = "Cancel"

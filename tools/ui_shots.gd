@@ -97,6 +97,12 @@ extends Node
 ## metric picker opened, an icon hovered and picked, a tap outside, Esc closing only the
 ## picker), the Awards, Close (hover, press), T reopening on the last tab and Esc, co-op (not
 ## grey), and two villages on one device (columns, the best marked, the legend);
+## (`--only=map_editor`, not in the full run) the map editor's panels and dialogs in landscape
+## and portrait, by clicks and keys: every tool tab, the tile under the pointer, the side
+## panels folded, the inspector on each kind of object, a village and a tile, New (sizes,
+## a type, Blank), Properties, Save as, Play, the map picker and its Delete question (Esc),
+## F1, the questions (unsaved changes, a big map on the web, leaving), a message, and the
+## portrait sheet opened by a tab and dragged down;
 ## (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
@@ -292,6 +298,8 @@ func _run() -> void:
 		await _campaign_map()
 	if only == "tactical_map":
 		await _tactical_map_chrome()
+	if only == "map_editor":
+		await _map_editor_ui()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -454,16 +462,16 @@ func _editor() -> void:
 	ed.ui.set_tool("terrain")
 	await _frames(3)
 	await shot("editor_portrait_folded")
-	ed.ui._on_tab_pressed("tools")
+	ed.ui.sheet.press_tab("tools")
 	await _frames(5)
 	await shot("editor_portrait_tools")
 	ed.ui.set_tool("file")
 	await _frames(5)
 	await shot("editor_portrait_file")
-	ed.ui._on_tab_pressed("info")
+	ed.ui.sheet.press_tab("info")
 	await _frames(5)
 	await shot("editor_portrait_info")
-	ed.ui._on_tab_pressed("info")
+	ed.ui.sheet.press_tab("info")
 	await _landscape()
 	ed.queue_free()
 	await _frames(3)
@@ -3399,6 +3407,184 @@ func _tactical_map_chrome() -> void:
 		await shot("tmap_%s_esc" % o)
 	await _landscape()
 	g.queue_free()
+	await _frames(3)
+
+
+# --- the map editor's panels and dialogs (docs/ui-scenes-plan.md 5a) ------------------------
+
+## Clicks the visible button labelled `text` under `root` (hovered first).
+func _click_text(root: Node, text: String) -> bool:
+	var b := _button_exact(root, text)
+	if b == null:
+		print("no button %s" % text)
+		return false
+	var sc := b.get_parent()
+	while sc != null and not sc is ScrollContainer:
+		sc = sc.get_parent()
+	if sc:
+		(sc as ScrollContainer).ensure_control_visible(b)
+		await _frames(3)
+	var p := _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+	_mmove(p)
+	await _frames(2)
+	_mouse(p, true)
+	await _frames(2)
+	_mouse(p, false)
+	await _frames(6)
+	return true
+
+
+## Esc, only while the editor shows a popup (else Esc would leave it).
+func _esc_popup(ed: MapEditor) -> void:
+	if ed.ui.has_popup():
+		await _press_key(KEY_ESCAPE)
+
+
+func _map_editor_ui() -> void:
+	_sample_map()
+	var ed: MapEditor = load("res://scenes/map_editor.tscn").instantiate()
+	add_child(ed)
+	await _frames(10)
+	var r := MapLibrary.load_file(MapLibrary.user_dir().path_join("shot-map.json"))
+	ed.set_map(r["map"], MapLibrary.user_dir().path_join("shot-map.json"), false)
+	ed.camera.zoom = Vector2(0.5, 0.5)
+	ed.view_tile(ed.map.villages[0]["center"])
+	var away := Vector2(640, 700)
+	var first_of := func(kind: String) -> int:
+		for i in ed.map.objects.size():
+			if ed.map.objects[i]["kind"] == kind:
+				return i
+		return -1
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		_mmove(_win(Vector2(4, 4)))
+		await _frames(4)
+		if o == "port":
+			await shot("me_port_folded")
+			await _click_text(ed, "Tools")
+			await _frames(6)
+		await shot("me_%s_file" % o)
+		var tool_names := ["Terrain", "Zone", "Trees, peaks", "Decor", "Beach", "Road", "Volcano", "Village", "Pieces", "Spawn", "Water spawn", "Slice", "Objects"]
+		for t: String in tool_names:
+			await _click_text(ed, t)
+			await _frames(4)
+			await shot("me_%s_tool_%s" % [o, t.to_lower().replace(", ", "_").replace(" ", "_")])
+		await _click_text(ed, "File")
+		if o == "land":
+			_mmove(_win(Vector2(640, 360)))
+			await _frames(6)
+			await shot("me_land_hover_tile")
+			await _click_text(ed, "Tools")
+			await _click_text(ed, "Inspector")
+			_mmove(_win(Vector2(4, 4)))
+			await _frames(4)
+			await shot("me_land_folded")
+			await _click_text(ed, "Tools")
+			await _click_text(ed, "Inspector")
+		else:
+			await _click_text(ed, "Inspector")
+			await _frames(6)
+			await shot("me_port_inspector")
+		for kind: String in ["treasure", "camp", "unlock", "lair", "ruin", "mine"]:
+			var i: int = first_of.call(kind)
+			if i < 0:
+				continue
+			ed.select({"type": "object", "index": i})
+			await _frames(6)
+			await shot("me_%s_inspect_%s" % [o, kind])
+		ed.select({"type": "village", "index": 0})
+		await _frames(6)
+		await shot("me_%s_inspect_village" % o)
+		ed.select({"type": "tile", "tile": ed.map.villages[0]["center"] + Vector2i(0, 4)})
+		await _frames(6)
+		await shot("me_%s_inspect_tile" % o)
+		ed.select({})
+		await _frames(4)
+		if o == "port":
+			for i in 2:
+				if _button_exact(ed, "New") == null:
+					await _click_text(ed, "Tools")
+					await _frames(6)
+		for d: String in ["New", "Properties", "Save as", "Play"]:
+			await _click_text(ed, d)
+			await _frames(6)
+			await shot("me_%s_dialog_%s" % [o, d.to_lower().replace(" ", "_")])
+			if d == "New":
+				await _click_text(ed, "100")
+				await _click_text(ed, "Highlands")
+				await shot("me_%s_dialog_new_picked" % o)
+				var blank := ed.find_children("*", "CheckBox", true, false).filter(func(c: CheckBox) -> bool: return c.is_visible_in_tree() and c.text.begins_with("Blank"))
+				if not blank.is_empty():
+					var cb: CheckBox = blank[0]
+					var p := _win(cb.get_global_transform_with_canvas() * (cb.size / 2.0))
+					_mouse(p, true)
+					await _frames(2)
+					_mouse(p, false)
+					await _frames(6)
+					await shot("me_%s_dialog_new_blank" % o)
+			await _esc_popup(ed)
+			await _frames(4)
+		await shot("me_%s_dialogs_closed" % o)
+		await _click_text(ed, "Open")
+		await _frames(8)
+		await shot("me_%s_picker" % o)
+		await _click_text(ed, "Delete")
+		await _frames(4)
+		await shot("me_%s_picker_delete" % o)
+		await _esc_popup(ed)
+		await _frames(4)
+		await shot("me_%s_picker_delete_esc" % o)
+		await _esc_popup(ed)
+		await _frames(4)
+		await shot("me_%s_picker_closed" % o)
+		await _press_key(KEY_F1)
+		await _frames(6)
+		await shot("me_%s_keys" % o)
+		await _press_key(KEY_F1)
+		await _frames(4)
+		ed.dirty = true
+		ed.ui.refresh()
+		await _click_text(ed, "New")
+		await _click_text(ed, "Make it")
+		await _frames(4)
+		await shot("me_%s_confirm_unsaved" % o)
+		await _esc_popup(ed)
+		await _esc_popup(ed)
+		MapPicker.pretend_web = true
+		await _click_text(ed, "New")
+		await _click_text(ed, "150")
+		await _click_text(ed, "Make it")
+		await _frames(4)
+		await shot("me_%s_confirm_big" % o)
+		await _esc_popup(ed)
+		await _esc_popup(ed)
+		MapPicker.pretend_web = false
+		await _click_text(ed, "Exit")
+		await _frames(4)
+		await shot("me_%s_confirm_leave" % o)
+		await _esc_popup(ed)
+		ed.ui.message("It can't be played yet", "Error: village 1 has no town hall.\nError: village 2 has no spawn.")
+		await _frames(6)
+		await shot("me_%s_message" % o)
+		await _esc_popup(ed)
+		ed.dirty = false
+		ed.ui.refresh()
+		await _frames(4)
+		await shot("me_%s_end" % o)
+		if o == "port":
+			var tab := _button_exact(ed, "Tools")
+			var from := _win(tab.get_global_transform_with_canvas() * (tab.size / 2.0))
+			_mouse(from, true)
+			await _frames(2)
+			await _mdrag_on(from, from + Vector2(0, 300))
+			_mouse(from + Vector2(0, 300), false)
+			await _frames(10)
+			await shot("me_port_dragged_down")
+	_mmove(away)
+	await _landscape()
+	ed.queue_free()
 	await _frames(3)
 
 

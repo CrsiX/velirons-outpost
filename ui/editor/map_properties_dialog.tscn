@@ -1,0 +1,76 @@
+[gd_scene format=3 uid="uid://0dd9l3v5cbtq5"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/editor/map_properties_dialog.gd" id="2_script"]
+
+[node name="MapPropertiesDialog" instance=ExtResource("1_base") unique_id=1616098913]
+theme_type_variation = &"DialogPanel"
+script = ExtResource("2_script")
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=1421334773]
+text = "Map properties"
+
+[node name="Body" parent="Frame" index="1" unique_id=71333933]
+custom_minimum_size = Vector2(420, 0)
+theme_override_constants/separation = 8
+
+[node name="NameLabel" type="Label" parent="Frame/Body" index="0" unique_id=1538574264]
+layout_mode = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Name"
+
+[node name="NameEdit" type="LineEdit" parent="Frame/Body" index="1" unique_id=299070446]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AuthorLabel" type="Label" parent="Frame/Body" index="2" unique_id=630043163]
+layout_mode = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Author"
+
+[node name="AuthorEdit" type="LineEdit" parent="Frame/Body" index="3" unique_id=1242297127]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="DescriptionLabel" type="Label" parent="Frame/Body" index="4" unique_id=394734681]
+layout_mode = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Description"
+
+[node name="DescriptionEdit" type="TextEdit" parent="Frame/Body" index="5" unique_id=1621536775]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 90)
+layout_mode = 2
+wrap_mode = 1
+
+[node name="TypeLabel" type="Label" parent="Frame/Body" index="6" unique_id=589810448]
+layout_mode = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Map type (any name: letters, digits, space, _ and -)"
+autowrap_mode = 3
+
+[node name="TypeEdit" type="LineEdit" parent="Frame/Body" index="7" unique_id=1354785000]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Frame/Body" index="8" unique_id=243301820]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OkButton" type="Button" parent="Frame/Body/Buttons" unique_id=1670417567]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"EditorGoodButton"
+text = "OK"
+
+[node name="CancelButton" type="Button" parent="Frame/Body/Buttons" unique_id=1265063094]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"EditorButton"
+text = "Cancel"

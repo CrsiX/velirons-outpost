@@ -1,0 +1,99 @@
+[gd_scene format=3 uid="uid://6bms5xdclo57p"]
+
+[ext_resource type="Script" path="res://ui/editor/editor_ui.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/editor/tools_panel.tscn" id="2_tools"]
+[ext_resource type="PackedScene" path="res://ui/editor/inspector_panel.tscn" id="3_inspector"]
+[ext_resource type="PackedScene" path="res://ui/editor/editor_sheet.tscn" id="4_sheet"]
+[ext_resource type="PackedScene" path="res://ui/editor/new_map_dialog.tscn" id="5_new"]
+[ext_resource type="PackedScene" path="res://ui/editor/map_properties_dialog.tscn" id="6_properties"]
+[ext_resource type="PackedScene" path="res://ui/editor/play_map_dialog.tscn" id="7_play"]
+[ext_resource type="PackedScene" path="res://ui/common/keys_dialog.tscn" id="8_keys"]
+[ext_resource type="PackedScene" path="res://ui/common/message_dialog.tscn" id="9_message"]
+[ext_resource type="PackedScene" path="res://ui/common/map_picker.tscn" id="10_picker"]
+[ext_resource type="PackedScene" path="res://ui/common/confirm_dialog.tscn" id="11_confirm"]
+
+[node name="EditorUi" type="CanvasLayer" unique_id=826082072]
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="." unique_id=1696839907]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ToolsPanel" parent="Root" instance=ExtResource("2_tools") unique_id=912914023]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 336.0
+offset_bottom = 688.0
+
+[node name="Inspector" parent="Root" instance=ExtResource("3_inspector") unique_id=827733018]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 964.0
+offset_top = 6.0
+offset_right = 1274.0
+offset_bottom = 688.0
+
+[node name="Sheet" parent="Root" instance=ExtResource("4_sheet") unique_id=639351631]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 6.0
+offset_top = 600.0
+offset_right = 534.0
+offset_bottom = 680.0
+
+[node name="Status" type="Label" parent="Root" unique_id=1453599423]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 10.0
+offset_top = 694.0
+offset_right = 1270.0
+offset_bottom = 720.0
+mouse_filter = 2
+theme_type_variation = &"EditorStatusLabel"
+text = "Shot map · 100x100 · Temperate (seed 4242) · 2 villages · saved"
+clip_text = true
+
+[node name="NewMapDialog" parent="Root" instance=ExtResource("5_new") unique_id=1318069811]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="PropertiesDialog" parent="Root" instance=ExtResource("6_properties") unique_id=924414212]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="PlayDialog" parent="Root" instance=ExtResource("7_play") unique_id=895955549]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="KeysDialog" parent="Root" instance=ExtResource("8_keys") unique_id=632823020]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+editor_keys = true
+
+[node name="MessageDialog" parent="Root" instance=ExtResource("9_message") unique_id=138334613]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="MapPicker" parent="Root" instance=ExtResource("10_picker") unique_id=1817403992]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="ConfirmDialog" parent="Root" instance=ExtResource("11_confirm") unique_id=1418395826]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1

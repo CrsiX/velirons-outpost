@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://jikrtj4b1i0hk"]
+
+[ext_resource type="Script" path="res://ui/common/map_picker_entry.gd" id="1_script"]
+
+[node name="MapPickerEntry" type="Button" unique_id=210611304]
+custom_minimum_size = Vector2(0, 46)
+focus_mode = 0
+theme_override_font_sizes/font_size = 17
+text = "Shot map   100x100 · 2 villages"
+alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+script = ExtResource("1_script")

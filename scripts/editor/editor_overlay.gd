@@ -113,7 +113,7 @@ func _draw_slices(m: MapData) -> void:
 	var w := 3.0
 	for y in m.size:
 		for x in m.size:
-			draw_colored_polygon(tile_poly(Vector2i(x, y)), Color(EditorUi.slice_color(m.slice_of[y * m.size + x]), 0.28))
+			draw_colored_polygon(tile_poly(Vector2i(x, y)), Color(EditorToolsPanel.slice_color(m.slice_of[y * m.size + x]), 0.28))
 	for y in m.size:
 		for x in m.size:
 			var s := m.slice_of[y * m.size + x]
@@ -126,7 +126,7 @@ func _draw_slices(m: MapData) -> void:
 		if m.villages.any(func(v: Dictionary) -> bool: return int(v.get("slice", -1)) == i) and editor.layers.get("villages", true):
 			continue
 		var c: Vector2 = m.slices[i]["center"]
-		_label(pt(c), "Slice %d" % (i + 1), EditorUi.slice_color(i), 17)
+		_label(pt(c), "Slice %d" % (i + 1), EditorToolsPanel.slice_color(i), 17)
 
 
 func _draw_flow(m: MapData, vi: int) -> void:

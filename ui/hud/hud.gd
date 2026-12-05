@@ -65,7 +65,7 @@ var log_view: LogView
 const LogViewScene := preload("res://ui/hud/log_view.tscn")
 ## F1: every hotkey.
 var keys_dialog: KeysDialog
-const KeysDialogScene := preload("res://ui/hud/keys_dialog.tscn")
+const KeysDialogScene := preload("res://ui/common/keys_dialog.tscn")
 ## The hero's panel, top left (the hero button, X).
 var hero_panel: HeroPanel
 const HeroPanelScene := preload("res://ui/hud/hero_panel.tscn")

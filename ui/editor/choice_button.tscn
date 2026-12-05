@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://8huhllytwcjh9"]
+
+[ext_resource type="Script" path="res://ui/editor/choice_button.gd" id="1_script"]
+
+[node name="ChoiceButton" type="Button" unique_id=198427150]
+custom_minimum_size = Vector2(0, 36)
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"EditorButton"
+text = "Choice"
+clip_text = true
+script = ExtResource("1_script")

@@ -10,7 +10,8 @@ const SaveListScene := preload("res://ui/title/save_list.tscn")
 ##                  Play, Load..., Difficulty, Map (a type, or a map file: Custom...),
 ##                  the village (a map file with several), seed, Back;
 ##   Multiplayer  - village name and colour, host / join, lobby (MultiplayerMenu).
-## The save list (Load..., the lobby's Saved game...) asks through the scene's ConfirmDialog.
+## The save list (Load..., the lobby's Saved game...) and the map picker (Custom...) ask
+## through the scene's ConfirmDialog.
 
 ## Sizes that follow the orientation and the window's height (the rest is in the scene).
 @export var title_size_landscape := 84
@@ -63,8 +64,8 @@ const SaveListScene := preload("res://ui/title/save_list.tscn")
 ## Asks before the save list deletes a save.
 @onready var confirm_dialog: ConfirmDialog = %ConfirmDialog
 var save_list: SaveList
-## Picks a map file for Singleplayer (docs/map-editor-design.md §8).
-var picker: MapPicker
+## Picks a map file for Singleplayer and the lobby (docs/map-editor-design.md §8).
+@onready var picker: MapPicker = %MapPicker
 @onready var library: Library = %Library
 ## The save Continue loads ("": none).
 var continue_path := ""
@@ -107,8 +108,7 @@ func _ready() -> void:
 		show_page(main_page)
 
 	update_sp_buttons()
-	picker = MapPicker.new()
-	add_child(picker)
+	picker.bind(confirm_dialog)
 	save_list = SaveListScene.instantiate()
 	add_child(save_list)
 	save_list.bind(confirm_dialog)
@@ -303,9 +303,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			else:
 				show_page(singleplayer_page)
 		elif event.is_action(&"ui_cancel"):
-			if picker.visible:
-				return
-			if PopupStack.close_top():  # (the save list, its question)
+			if PopupStack.close_top():  # (the save list, the map picker, their questions)
 				get_viewport().set_input_as_handled()
 				return
 			if mp_menu.visible and Net.is_online():

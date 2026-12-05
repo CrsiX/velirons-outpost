@@ -104,7 +104,7 @@ func _key(code: Key) -> InputEventKey:
 ## F1: the editor's own hotkeys (an InputMap help) in its dialog; F1 or Esc close it.
 func _keys_help() -> void:
 	ed._unhandled_input(_key(KEY_F1))
-	check(ed.ui.has_popup() and (ed.ui._dialog_box.get_child(0) as Label).text == "Hotkeys", "F1 shows the editor's hotkeys")
+	check(ed.ui.has_popup() and ed.ui.keys_dialog.visible and ed.ui.keys_dialog.title.text == "Hotkeys", "F1 shows the editor's hotkeys")
 	ed._unhandled_input(_key(KEY_F1))
 	check(not ed.ui.has_popup(), "F1 again closes them")
 	ed._unhandled_input(_key(KEY_F1))
@@ -113,15 +113,15 @@ func _keys_help() -> void:
 
 
 func _new_maps() -> void:
-	await ed.ui._generate({"size": 50, "type": "highlands", "seed": "77", "villages": 1, "blank": false})
+	await ed.ui.generate({"size": 50, "type": "highlands", "seed": "77", "villages": 1, "blank": false})
 	check(ed.map.size == 50 and ed.map.map_type == "highlands" and ed.dirty and ed.path == "", "New: a 50x50 highlands map, not saved yet")
 	check(ed.map.meta["origin"]["generator_seed"] == 77, "it remembers its generator seed")
-	await ed.ui._generate({"size": 100, "type": "temperate", "seed": "", "villages": 3, "blank": false})
+	await ed.ui.generate({"size": 100, "type": "temperate", "seed": "", "villages": 3, "blank": false})
 	check(ed.map.size == 100 and ed.map.villages.size() == 3, "New: 100x100 with three villages")
-	await ed.ui._generate({"size": 75, "type": "temperate", "seed": "", "villages": 1, "blank": true})
+	await ed.ui.generate({"size": 75, "type": "temperate", "seed": "", "villages": 1, "blank": true})
 	check(ed.map.size == 75 and ed.map.villages.is_empty() and ed.map.objects.is_empty() and ed.map.count_terrain(MapData.Terrain.GRASS) == 75 * 75, "New, blank: all meadow, nothing on it")
 	check(ed.problems.any(func(p: Dictionary) -> bool: return p["text"] == "The map has no village"), "a blank map: 'no village' is an error")
-	await ed.ui._generate({"size": 75, "type": "temperate", "seed": "38", "villages": 1, "blank": false})
+	await ed.ui.generate({"size": 75, "type": "temperate", "seed": "38", "villages": 1, "blank": false})
 	check(ed.map.size == 75 and not ed.can_undo(), "back to a 75x75 map; undo starts over")
 
 
@@ -287,7 +287,7 @@ func _villages() -> void:
 	ed._press(edge)
 	check((ed.map.villages[1]["home_spawns"] as Array).has(edge), "again: it belongs to the selected village")
 	ed._press(Vector2i(5, 5))
-	check(ed.ui._status.text.begins_with("A spawn goes on a road tile"), "off the edge road: refused, with why")
+	check(ed.ui.status_label.text.begins_with("A spawn goes on a road tile"), "off the edge road: refused, with why")
 	ed.move_village_number(1, -1)
 	check((ed.map.villages[0]["home_spawns"] as Array).has(edge) and ed.map.village_pieces(0).size() == _pieces() - 1, "Number -1: villages 1 and 2 swap")
 	ed.select({"type": "village", "index": 0})
@@ -440,10 +440,10 @@ func _mouse_buttons() -> void:
 	check(ed._undo.size() == n and m.terrain[forest] == MapData.Terrain.FOREST, "Trees, peaks: a right-click does nothing")
 	ed.tool = "volcano"
 	ed._erase(a)
-	check(ed._undo.size() == n and ed.ui._status.text == "No volcano there", "Volcano: nothing to remove, it says so")
+	check(ed._undo.size() == n and ed.ui.status_label.text == "No volcano there", "Volcano: nothing to remove, it says so")
 	ed.tool = "spawn"
 	ed._erase(a)
-	check(ed._undo.size() == n and ed.ui._status.text == "No spawn there", "Spawn: nothing to remove, it says so")
+	check(ed._undo.size() == n and ed.ui.status_label.text == "No spawn there", "Spawn: nothing to remove, it says so")
 	var spawns: Array = m.villages[0]["home_spawns"]
 	var sp: Vector2i = spawns[0]
 	var count := spawns.size()
@@ -495,13 +495,13 @@ func _inspector_and_layers() -> void:
 	var ui := ed.ui
 	ed.select({"type": "object", "index": 0})
 	await frames(1)
-	check(ui._inspect.get_child_count() > 2 and (ui._inspect.get_child(0) as Label).text.begins_with(str(ed.map.objects[0]["kind"]).capitalize()), "Inspector: the selected object, with its fields")
+	check(ui.inspector.selection.get_child_count() > 2 and (ui.inspector.selection.get_child(0) as Label).text.begins_with(str(ed.map.objects[0]["kind"]).capitalize()), "Inspector: the selected object, with its fields")
 	ed.select({"type": "village", "index": 0})
 	await frames(1)
-	check((ui._inspect.get_child(0) as Label).text.begins_with("Village 1"), "the selected village")
+	check((ui.inspector.selection.get_child(0) as Label).text.begins_with("Village 1"), "the selected village")
 	ed.select({"type": "tile", "tile": Vector2i(3, 4)})
 	await frames(1)
-	check((ui._inspect.get_child(0) as Label).text.begins_with("Tile 3, 4"), "a tile")
+	check((ui.inspector.selection.get_child(0) as Label).text.begins_with("Tile 3, 4"), "a tile")
 	for k in ed.layers:
 		if k != "flow":
 			ed.layers[k] = true
@@ -516,20 +516,20 @@ func _inspector_and_layers() -> void:
 		ed.layers[k] = false
 	ed.layers["flow"] = -1
 	ed.redraw_layers()
-	check(ui._problems_box.get_child_count() >= 1, "the problems list is filled")
+	check(ui.inspector.problems.get_child_count() >= 1, "the problems list is filled")
 	for t in MapEditor.TOOLS:
 		ui.set_tool(t)
 		await frames(1)
-	check(ed.tool == MapEditor.TOOLS[-1] and ui._options.get_child_count() > 1, "every tool has its options")
+	check(ed.tool == MapEditor.TOOLS[-1] and ui.tools_panel.options.get_child_count() > 1, "every tool has its options")
 	ui.set_tool("file")
 	ed.select({})
 	ed.hover = Vector2i(5, 6)
 	ui.show_hover(ed.hover)
 	await frames(1)
-	check(ui._tile_box.get_child_count() >= 2 and (ui._tile_box.get_child(1) as Label).text.begins_with("Tile 5, 6"), "the inspector shows the tile under the pointer")
+	check(ui.inspector.tile_box.get_child_count() >= 2 and (ui.inspector.tile_box.get_child(1) as Label).text.begins_with("Tile 5, 6"), "the inspector shows the tile under the pointer")
 	var v0: Vector2i = ed.map.villages[0]["center"]
 	ui.show_hover(v0 + Vector2i(0, 4))
-	check(_texts(ui._tile_box).any(func(t: String) -> bool: return t.begins_with("Road steps to village 1")), "with its road steps to each village")
+	check(_texts(ui.inspector.tile_box).any(func(t: String) -> bool: return t.begins_with("Road steps to village 1")), "with its road steps to each village")
 
 
 func _texts(n: Node) -> Array[String]:
@@ -556,36 +556,36 @@ func _panels() -> void:
 	var ui := ed.ui
 	await frames(2)
 	var vw := ui.root.size.x
-	check(ui._left.position.y <= 8.0 and ui._right.position.y <= 8.0 and absf(ui._left.size.x - EditorUi.LEFT_W) < 1.0, "landscape: the tools and the inspector reach the top (no top bar)")
+	check(ui.tools_panel.position.y <= 8.0 and ui.inspector.position.y <= 8.0 and absf(ui.tools_panel.size.x - ui.tools_panel.width) < 1.0, "landscape: the tools and the inspector reach the top (no top bar)")
 	check(not MapEditor.TOOLS.has("look") and MapEditor.TOOLS[0] == "file", "no Look tool; the File tab comes first")
 	ui.set_tool("file")
 	await frames(1)
-	var names := _texts(ui._options)
+	var names := _texts(ui.tools_panel.options)
 	check(["New", "Open", "Save", "Save as", "Import", "Export", "Properties", "Play", "Exit"].all(func(t: String) -> bool: return names.has(t) or names.has(t + "*")) and not names.has("Back"), "the File tab: New, Open, Save, Save as, Import, Export, Properties, Play, Exit")
-	check(ui._undo_button.text == "" and ui._undo_button.icon != null and ui._redo_button.icon != null and ui._view_button.text in ["2D", "Isometric"], "undo and redo are icons, by the view toggle")
-	ui._left_head.pressed.emit()
+	check(ui.tools_panel.undo_button.text == "" and ui.tools_panel.undo_button.icon != null and ui.tools_panel.redo_button.icon != null and ui.tools_panel.view_button.text in ["2D", "Isometric"], "undo and redo are icons, by the view toggle")
+	ui.tools_panel.heading.pressed.emit()
 	await frames(2)
-	check(not ui._left_open and not ui._left_scroll.visible and ui._left.size.x < 160.0 and ui._left.position == Vector2(6, 6) and ui._left_head.visible, "Tools folded: only its heading, at the top left (%.0f x %.0f px)" % [ui._left.size.x, ui._left.size.y])
+	check(not ui.tools_panel.open and not ui.tools_panel.scroll.visible and ui.tools_panel.size.x < 160.0 and ui.tools_panel.position == Vector2(6, 6) and ui.tools_panel.heading.visible, "Tools folded: only its heading, at the top left (%.0f x %.0f px)" % [ui.tools_panel.size.x, ui.tools_panel.size.y])
 	check(not ui.is_over_panel(Vector2(150, 300)), "the map gets the room")
 	ui.set_panel_open(false, false)
 	await frames(2)
-	check(not ui._right_scroll.visible and ui._right.size.x < 200.0 and absf(ui._right.position.x + ui._right.size.x - (vw - 6.0)) < 1.5 and ui._right.position.y <= 8.0, "the inspector folds to the right edge, at the top")
-	check(ui._left_head.icon != ui._right_head.icon, "each with the chevron the other way")
-	ui._left_head.pressed.emit()
-	ui._right_head.pressed.emit()
+	check(not ui.inspector.scroll.visible and ui.inspector.size.x < 200.0 and absf(ui.inspector.position.x + ui.inspector.size.x - (vw - 6.0)) < 1.5 and ui.inspector.position.y <= 8.0, "the inspector folds to the right edge, at the top")
+	check(ui.tools_panel.heading.icon != ui.inspector.heading.icon, "each with the chevron the other way")
+	ui.tools_panel.heading.pressed.emit()
+	ui.inspector.heading.pressed.emit()
 	await frames(2)
-	check(ui._left_open and ui._right_open and absf(ui._left.size.x - EditorUi.LEFT_W) < 1.0 and absf(ui._right.size.x - EditorUi.RIGHT_W) < 1.0, "and both open again")
+	check(ui.tools_panel.open and ui.inspector.open and absf(ui.tools_panel.size.x - ui.tools_panel.width) < 1.0 and absf(ui.inspector.size.x - ui.inspector.width) < 1.0, "and both open again")
 	ed.tool = "slice"
 	ui.set_tool("slice")
 	await frames(2)
 	var sb: Array[Button] = []
-	sb.assign(_buttons(ui._options).filter(func(b: Button) -> bool: return b.tooltip_text.begins_with("Slice")))
+	sb.assign(_buttons(ui.tools_panel.options).filter(func(b: Button) -> bool: return b.tooltip_text.begins_with("Slice")))
 	check(sb.size() == Config.MAX_PLAYERS and sb[0].text == "Slice 1" and sb[7].text == "Slice 8", "Slice: 8 buttons, Slice 1 to Slice 8 (%s)" % ", ".join(sb.map(func(b: Button) -> String: return b.text)))
 	var font := sb[0].get_theme_font("font")
 	check(font.get_string_size("Slice 8", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x <= sb[7].size.x - 8.0, "the whole name fits (%.0f px wide buttons)" % sb[7].size.x)
 	var c0 := (sb[0].get_theme_stylebox("normal") as StyleBoxFlat).bg_color
 	var c1 := (sb[1].get_theme_stylebox("normal") as StyleBoxFlat).bg_color
-	check(c0 != c1 and sb[2].get_theme_color("font_color").is_equal_approx(EditorUi.slice_color(2).lightened(0.45)), "each in its village colour")
+	check(c0 != c1 and sb[2].get_theme_color("font_color").is_equal_approx(EditorToolsPanel.slice_color(2).lightened(0.45)), "each in its village colour")
 	ui.set_tool("file")
 
 
@@ -596,20 +596,20 @@ func _portrait_sheet() -> void:
 	get_window().size = Vector2i(720, 1280)
 	get_viewport().size = Vector2i(720, 1280)
 	await frames(4)
-	check(ui._portrait and ui._sheet.visible and not ui._left_head.visible and not ui._left.visible and not ui._right.visible, "portrait: a folded bottom sheet, the handle over the two tabs")
+	check(ui.portrait and ui.sheet.visible and not ui.tools_panel.heading.visible and not ui.tools_panel.visible and not ui.inspector.visible, "portrait: a folded bottom sheet, the handle over the two tabs")
 	var vh := ui.root.size.y
-	ui._on_tab_pressed("tools")
+	ui.sheet.press_tab("tools")
 	await frames(3)
-	check(ui._sheet_open and ui._left.visible and not ui._right.visible and ui._sheet_h <= vh * Dock.SHEET_MAX + 0.5, "Tools opens it, at most half the screen (%.0f of %.0f px)" % [ui._sheet_h, vh])
-	var grid := ui._tools_box.get_child(1) as GridContainer
+	check(ui.sheet.open and ui.tools_panel.visible and not ui.inspector.visible and ui.sheet.h <= vh * Dock.SHEET_MAX + 0.5, "Tools opens it, at most half the screen (%.0f of %.0f px)" % [ui.sheet.h, vh])
+	var grid := ui.tools_panel.tool_grid
 	check(grid.columns >= 4, "the tools sit in %d columns" % grid.columns)
-	ui._on_tab_pressed("info")
+	ui.sheet.press_tab("info")
 	await frames(3)
-	check(ui._right.visible and not ui._left.visible and ui._layers_box.columns >= 2, "Inspector: its page, the layers in %d columns" % ui._layers_box.columns)
-	ui._on_tab_pressed("info")
+	check(ui.inspector.visible and not ui.tools_panel.visible and ui.inspector.layers.columns >= 2, "Inspector: its page, the layers in %d columns" % ui.inspector.layers.columns)
+	ui.sheet.press_tab("info")
 	await frames(3)
-	check(not ui._sheet_open and not ui._right.visible, "the open tab folds it")
-	var from := ui._handle.get_global_rect().get_center()
+	check(not ui.sheet.open and not ui.inspector.visible, "the open tab folds it")
+	var from := ui.sheet.handle.get_global_rect().get_center()
 	_gui_mouse(from, true)
 	await frames(1)
 	for i in range(1, 7):
@@ -617,15 +617,15 @@ func _portrait_sheet() -> void:
 		await frames(1)
 	_gui_mouse(from - Vector2(0, 360), false)
 	await frames(15)
-	check(ui._sheet_open and ui._right.visible and absf(ui._sheet_h - ui._open_h()) < 1.0, "dragging the handle up opens it")
-	_gui_mouse(ui._handle.get_global_rect().get_center(), true)
-	_gui_mouse(ui._handle.get_global_rect().get_center(), false)
+	check(ui.sheet.open and ui.inspector.visible and absf(ui.sheet.h - ui.open_height()) < 1.0, "dragging the handle up opens it")
+	_gui_mouse(ui.sheet.handle.get_global_rect().get_center(), true)
+	_gui_mouse(ui.sheet.handle.get_global_rect().get_center(), false)
 	await frames(3)
-	check(not ui._sheet_open, "a tap on the handle folds it")
+	check(not ui.sheet.open, "a tap on the handle folds it")
 	get_window().size = Vector2i(1280, 720)
 	get_viewport().size = Vector2i(1280, 720)
 	await frames(4)
-	check(not ui._portrait and ui._left.visible and ui._right.visible and not ui._sheet.visible, "back to landscape: the side panels")
+	check(not ui.portrait and ui.tools_panel.visible and ui.inspector.visible and not ui.sheet.visible, "back to landscape: the side panels")
 
 
 func _gui_mouse(pos: Vector2, pressed: bool) -> void:
@@ -657,10 +657,10 @@ func _files() -> void:
 	ed.ui.picker.open(false, "Open a map", "Open")
 	ed.ui.picker.refresh(p)
 	await frames(2)
-	check(ed.ui.picker.visible and ed.ui.picker.selected_path() == p and not ed.ui.picker._ok.disabled, "Open: the picker lists it, ready to open")
+	check(ed.ui.picker.visible and ed.ui.picker.selected_path() == p and not ed.ui.picker.ok_button.disabled, "Open: the picker lists it, ready to open")
 	var opened := []
 	ed.ui.picker.picked.connect(func(m: MapData, path: String) -> void: opened.append(path), CONNECT_ONE_SHOT)
-	ed.ui.picker._choose()
+	ed.ui.picker.ok_button.pressed.emit()
 	await frames(2)
 	check(opened == [p] and ed.path == p and not ed.dirty, "opening it: the editor has that file")
 	# A broken file is listed, and can't be opened.
@@ -671,7 +671,7 @@ func _files() -> void:
 	ed.ui.picker.open(false)
 	ed.ui.picker.refresh(bad)
 	await frames(1)
-	check(ed.ui.picker._ok.disabled and "can't be read" in ed.ui.picker._problems.text, "a broken file: listed, its problems shown, it can't be opened")
+	check(ed.ui.picker.ok_button.disabled and "can't be read" in ed.ui.picker.problems_label.text, "a broken file: listed, its problems shown, it can't be opened")
 	ed.ui.picker.close()
 	DirAccess.remove_absolute(bad)
 	ed.path = p
@@ -690,7 +690,7 @@ func _singleplayer_custom(p: String) -> void:
 	await frames(1)
 	check(title.picker.visible and title.picker.for_play, "Singleplayer: after Random, Map opens the map picker (for playing)")
 	title.picker.refresh(p)
-	title.picker._choose()
+	title.picker.ok_button.pressed.emit()
 	await frames(1)
 	check(Settings.custom_map != null and MapJson.map_name(Settings.custom_map) == "Editor bot map" and "Editor bot map" in title.map_button.text, "the chosen map is the next game's, its name on the Map button")
 	check(not title.seed_edit.visible and not title.village_button.visible, "no seed for a map file; one village: no village choice")
@@ -751,11 +751,11 @@ func _web_warning() -> void:
 	MapPicker.pretend_web = true
 	ed.ui.show_new()
 	await frames(1)
-	_press_text(ed.ui._dialog_box, "150")
+	_press_text(ed.ui.new_dialog, "150")
 	await frames(1)
-	_press_text(ed.ui._dialog_box, "Make it")
+	_press_text(ed.ui.new_dialog, "Make it")
 	await frames(1)
-	check(ed.ui._dialog.visible and (ed.ui._dialog_box.get_child(0) as Label).text == "A big map" and "may run slowly in the browser" in (ed.ui._dialog_box.get_child(1) as Label).text, "web, New 150x150: it asks first")
+	check(ed.ui.confirm_dialog.visible and ed.ui.confirm_dialog.title.text == "A big map" and "may run slowly in the browser" in ed.ui.confirm_dialog.text.text, "web, New 150x150: it asks first")
 	ed.ui.close_dialog()
 	check(ed.map.size == 75, "and nothing is made until it's confirmed")
 

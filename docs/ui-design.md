@@ -562,7 +562,7 @@ under it.
   `ui_left` / `ui_right` / `ui_up` / `ui_down` (same meaning, and they keep Godot's focus
   navigation as it was); Space and Enter are our own actions (`toggle_pause`, `confirm`,
   `cutscene_next`), because `ui_accept` holds both and Space is pause. An action without modifiers
-  matches with Shift held too, so the Shift action is asked first. F1 (`ui/hud/keys_dialog.tscn`,
+  matches with Shift held too, so the Shift action is asked first. F1 (`ui/common/keys_dialog.tscn`,
   `KeysDialog`, `Hud.keys_dialog`, a base dialog that scrolls when the screen is too small) is built from the InputMap
   (`Hotkeys.GAME_HELP`, `Hotkeys.EDITOR_HELP`: a description per row, the key text read from the
   actions), so it follows the bindings; a new key is an action plus a row there. No rebinding page

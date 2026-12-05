@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
 [ext_resource type="Script" path="res://ui/title/save_list.gd" id="2_script"]
 [ext_resource type="Script" path="res://ui/common/orientation_box.gd" id="3_orientation"]
-[ext_resource type="Script" path="res://scripts/editor/map_preview.gd" id="4_preview"]
+[ext_resource type="Script" path="res://ui/common/map_preview.gd" id="4_preview"]
 
 [node name="SaveList" instance=ExtResource("1_base") unique_id=1422826653]
 process_mode = 3
