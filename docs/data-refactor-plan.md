@@ -1,0 +1,259 @@
+# Data refactor plan
+
+A plan, not a design doc: how the game's balance tables move out of
+`scripts/core/config.gd` into typed Godot Resources, and the refactors that
+follow (string kind checks become types, `enemy.gd` is split, duck typing goes).
+Each phase is done when every bot passes and lint is clean. When the plan is
+finished, this file is deleted and what it leaves behind (the rules, the layout)
+is described where it belongs (CLAUDE.md, `.claude/rules/`, the design docs).
+
+## Why
+
+`config.gd` holds the balance as nested string-keyed dictionaries, read through
+thousands of `["key"]` and `.get("key", default)` lookups, often with a cast
+(`float(Config.FLEE["clear_radius"])`). A typo in a key is a runtime error or a
+silent `null`, there is no autocomplete, the same optional key is defaulted at
+every call site (and not always to the same value), and finding "the goblin's
+HP" means searching a file of over 3,000 lines.
+
+Goal: **correctness, autocomplete and type safety**, in a layout a senior Godot
+developer recognises without explanation. Speed is not a goal.
+
+## Decisions
+
+These are settled; the steps below follow them.
+
+### Where the data lives
+
+- **Tables of kinds become Resources.** One typed class per table,
+  `class_name EnemyData extends Resource` with `@export` fields, and one `.tres`
+  file per kind: the goblin's HP is in `data/enemies/goblin.tres`. The kind's id
+  is its file name (`goblin.tres` is `&"goblin"`); ids in saves, on the network,
+  in scenarios and in wave lists stay the same strings, so save and net formats
+  don't change because of this.
+- **Values in `data/`, code in `scripts/`.** The class lives next to the code that
+  uses it (`scripts/units/enemy_data.gd`); its values live in `data/<table>/`,
+  beside the existing `data/maps/`. This keeps the project's split by type and
+  gives one rule as simple as the old one: every table's numbers are in `data/`,
+  every single tunable value is still in `config.gd`. The Godot docs' own advice
+  is to group by feature (a thing's files together); moving to feature folders is
+  a separate, much larger move (all of `scripts/`), maybe later (phase 6). Each
+  `XxxData` class's header comment names its folder and says this in one line.
+- **Single tunable values stay in `config.gd`** (`FARM_RATE`, `WAVE_HP_GROWTH`, ...).
+  They are already typed consts; a typo in one is a compile error.
+- **Settings bags are flattened.** A dict that is one group of named values for a
+  system, not a table of kinds (`FLEE`, `POISON`, `LOADING`, `SIEGE`, ...), becomes
+  prefixed consts in `config.gd` (`FLEE_CLEAR_RADIUS`). A class with one instance
+  would only be ceremony.
+- **A thing that exists once but is a game thing** (the hero, the marketplace,
+  the town hall) gets its data class and one `.tres` like any kind
+  (`data/hero/hero.tres`; the marketplace and town hall as `BuildingData`
+  subclasses in `data/buildings/`), so its numbers are found where the others are.
+- **Side maps fold into their owner.** A dict keyed by the ids of one table
+  (`TOWER_RANGE` by building, `LOCKED` and `TARGETING_BETTER` by military unit,
+  `AQUA_FIRST` and `WAVE_MIX` and `PACKS` by enemy, `PIECE_MATERIAL_BY_MAP_TYPE`
+  by map type, `BRIDGE_STYLES` by zone) becomes a field of that table's data
+  class, in the owner's step. A settings bag used by exactly one kind (`GHOST`,
+  `VULTURES`, `WRATHWOOD`) folds into that kind's data the same way. A map whose
+  keys don't all belong to one table (`ROAD_COSTS`, `LAIRS`, `TREE_CHOP_TIME`)
+  stays in `config.gd` as a typed dictionary const.
+- **Level arrays** (`TOWER_LEVELS`, `BARRACKS_LEVELS`, `STALL_LEVELS`, the
+  `"levels"` inside `MARKET`, `TOWN_HALL`, `PIECE_LEVELS`) become one `.tres` per
+  table holding a typed array (`Array[TowerLevelData]`); there's no id to name
+  files by.
+- **The balancing bot's tables** (`BALANCE_BOT`, `BALANCE_ECONOMY`,
+  `BALANCE_HERO`, `BALANCE_PROFILES`) tune a tool, not the game, and their
+  `"like"` inheritance has no clean Resource form (a Resource has no "unset, take
+  the parent's"). They move to `tools/balance/` and stay dicts.
+- **Small maps over a fixed list** (by difficulty, by item slot, by advancement
+  category or tier: `TRAIN_XP_DIFFICULTY`, `DIFFICULTY_MULTIPLIERS`,
+  `ITEM_SLOT_NAMES`, `ADVANCEMENT_TIERS`, ...) stay in `config.gd` with typed
+  dictionary types; where the list has become an enum, the enum is the key.
+
+### The data classes
+
+- **Inheritance for kind-specific fields.** A base class holds what every kind
+  has; a kind with fields of its own gets a subclass (`GhoulData extends
+  EnemyData` for `wake_range`, `rise_hp`, ...; `SlimeData`, `MountedData`, ...).
+  The inspector's "New ..." offers the subclasses. If a kind ever needs two
+  subclasses' fields at once, that part moves to a sub-resource then.
+- **Defaults are in the field declarations**, so every `.get(k, default)` goes
+  away and callers read `data.habitat`. A default is only ever a neutral value
+  (0, 1.0, false, "land", none): a real balance number always appears in a
+  `.tres` (or a `config.gd` const), so tuning never means editing a class. Values
+  shared by every kind of a table (`SUMMON`'s for all summons) are not class
+  defaults; they are flattened consts. Where two call sites used different
+  defaults for the same key, the step reports it as a bug and asks.
+- **Maps keyed by another list become typed resources.** Resistances become a
+  `Resistances` resource with one field per damage category (default 1.0; a
+  `.tres` only stores the ones that differ, so a new category touches no data
+  file), with `factor(category)` matching over the categories; a bot check makes
+  sure the match covers every field. Costs become a `Cost` resource (`gold`,
+  `food`, `materials`). For this, **damage categories and resources become
+  enums** instead of strings.
+- **Difficulty scaling is explicit.** `DIFFICULTY_SCALED`'s list of field names
+  becomes typed getters on the data (`scaled_hp()`, ...), and a scenario's
+  `enemy_scale` dict becomes `var enemy_scale: EnemyScale = null` (`hp`,
+  `damage`, `spell_damage`, each 1.0 by default): null means "use the
+  difficulty". GDScript has no optional float; a null object is the typed way.
+- **One registry per table** maps an id to its data and lists every kind. It
+  finds its kinds by listing `data/<table>/` with `ResourceLoader.list_directory`
+  (which handles the `.remap` names exported builds use), so adding a kind is
+  adding a file. Where order matters (the library, the family order), the data
+  has an `order` field. Without the registry every call site would build a path
+  and `load()` it, and every list of all kinds would scan the folder itself.
+- **Data is never written at runtime.** Loaded Resources are shared and cached:
+  `data.hp *= scale` would change every goblin. Per-unit values live on the unit.
+  The rule goes into `.claude/rules/gdscript-gotchas.md`, and `sim_bot` checks
+  after a game that every data resource is unchanged.
+
+### Scenarios
+
+Scenarios keep their own numbers in their own file (`scenario_<n>.gd`). No
+scenario overwrites a table entry today (the tables are consts). What touches
+the tables, and how it changes:
+
+- `enemy_scale` in all eleven scenarios (applied through
+  `Settings.enemy_multiplier`): becomes the typed `EnemyScale` above.
+- The scenario's own settings (`pieces_hp`, `piece_levels`, `army_upkeep`,
+  `resources`, `hero_level`, waves): stay as they are; `resources` becomes a `Cost`.
+- Ids pointing into tables (`campaign_items`, `units`, `build`, wave kinds,
+  `rotate_kinds`, `sites`, `unlocked`): stay strings; `scenario_bot` checks that
+  every id names an existing kind.
+- Read-only lookups (`scenario_3`, `scenario_9`, `scenario_runner`): switch to
+  the typed data in the step of their table.
+
+### Tools that read config.gd as text
+
+They change in the step of the table they read:
+
+- `tools/balance/variant.py` (`--set` paths): migrated tables take a new path,
+  the data file plus the property, `enemies/goblin.hp`; an old path to a
+  migrated table fails with a message naming the new one. Flattened bags take
+  the new const name.
+- The art generator: `tools/art/icons.py` (`ADVANCEMENTS`, `RELICS`),
+  `tools/art/hero_look.py` (`HERO_LOOK`), `tools/art/unit_cards.py`
+  (`MILITARY`), `tools/art/units.py` (`VILLAGE_COLORS`, which stays in
+  `config.gd`). After a step that changes what they read, `gen_art.py` must give
+  the same art as before (compare the output).
+
+### Saves
+
+Old saves may stop loading at any point during the refactor; no migration.
+After the whole plan, `SaveGame.FORMAT` is bumped once **if** the save layout
+actually changed (phase 3 is the likely cause), and not otherwise.
+
+## Phase 1: tables become Resources
+
+### Every step
+
+One table (or one batch of settings bags, see below) per step:
+
+1. Write the data class(es) and the registry; import once (`--import`) for the
+   new `class_name`s.
+2. Write a one-off converter (headless script) that reads the `Config` dict and
+   writes the `.tres` files with `ResourceSaver.save`. Nothing is typed by hand.
+3. Write a one-off check that loads every new resource and compares every field
+   with the old dict; it must pass before anything else changes.
+4. Switch every reader (scripts, tools, tests, scenarios) to the typed data;
+   fold in the side maps and bags this table owns.
+5. Delete the old dict, the converter and the check. The old and new forms never
+   both stay in the tree.
+6. Update what names the old dict: docs (`Config.ENEMIES.goblin` becomes
+   `data/enemies/goblin.tres`), rules, skills, `variant.py`, the art tools,
+   `docs/GLOSSARY.md` if a term changes.
+7. Run every bot (one at a time) and lint. If anything fails, fix it in the
+   same step.
+8. When the check, every bot and lint passed: say so, and commit the step with
+   exactly `git commit -m "Data refactor: table <name>"` (for example
+   `git commit -m "Data refactor: table enemies"`), one line, no co-author
+   line. Then go on to the next step without asking. This is the user's
+   exception to "never commit", for this plan only.
+
+### Order
+
+After the pilot and three foundation steps (2 to 4, which later steps build on),
+smallest first (reads, side maps included), so the pattern settles on small
+tables before the big ones; a step never comes before one it builds on. Settings
+bags are flattened in batches by area (one commit each, named after the batch),
+since they're mechanical and running every bot per bag would cost too much. The
+read counts were measured when the plan was written and only explain the order.
+
+| # | Step (commit name) | What moves | Reads |
+|---|---|---|---|
+| 1 | `relics` (pilot) | `RELICS` to `data/relics/`; the registry, the `sim_bot` unchanged-data check, `variant.py` paths, the art tool's reader, an export check that `data/` ends up in a build | 35 |
+| 2 | `balance-bot` | `BALANCE_*` move to `tools/balance/` (still dicts) | 35 |
+| 3 | `damage-categories` | damage category enum, `Resistances`, `DAMAGE_INFO` and `DEFENSE_CLASSES` to data; old string-category tables convert through one function, deleted in the last step | 15 |
+| 4 | `resources` | resource enum, `Cost`; `START_RESOURCES`, `LAIR_LOOT`, `EMERGENCY_TRADE` | 28 |
+| 5 | `enemy-families` | `ENEMY_FAMILIES` | 2 |
+| 6 | `bags-world` | flatten `ZONE_FAIR_WOODS`, `MAP_STAGE_WEIGHTS`, `LOADING`, `LURK`, `AQUA`, `EXPLORE`, `FLEE`, `POISON`, `FALLEN`, `SPIKES_FX`, `ARMOURY`, `MILITARY_UPKEEP`, `SIEGE`, `BUILD_QUEUE` (its bucket list becomes a small typed resource) | |
+| 7 | `bags-ui` | flatten `UI_SCALE`, `PICK`, `TACTICAL_MAP`, `EDITOR`, `SCREENSHOT`, `SAVE`, `GAME_LOG`, `STATS`, `TUTORIAL`, `TITLE_BACKDROP` (its list of scenes becomes `data/title_scenes/`) | |
+| 8 | `lair-themes` | `LAIR_THEMES` | 8 |
+| 9 | `map-types` | `MAP_TYPES` + `PIECE_MATERIAL_BY_MAP_TYPE` | 11 |
+| 10 | `treasures` | `TREASURES` | 15 |
+| 11 | `attacks` | `ATTACKS` | 19 |
+| 12 | `piece-materials` | `PIECE_MATERIALS` | 19 |
+| 13 | `zones` | `ZONES` + `BRIDGE_STYLES` | 30 |
+| 14 | `unlock-sites` | `UNLOCK_SITES` | 34 |
+| 15 | `civilians` | `CIVILIANS` | 39 |
+| 16 | `summons` | `SUMMONS`; `SUMMON` flattened | 61 |
+| 17 | `hero` | `HERO` + `HERO_LEVELS`, `HERO_XP_PER_ACTION`, `HERO_LOOK` to `data/hero/hero.tres` | ~90 |
+| 18 | `advancements` | `ADVANCEMENTS` | 101 |
+| 19 | `military` | `MILITARY` + `LOCKED`, `TARGETING_BETTER` | ~110 |
+| 20 | `items` | `ITEMS` + `ITEM_DEFAULTS`, `ITEM_SOURCES` | ~120 |
+| 21 | `buildings` | `BUILDINGS` + `TOWER_RANGE`, `BUILDING_HP`, `PIECE_PRICES`, `PIECE_LEVELS`, `WAREHOUSE`, `TOWN_HALL`, `STALL_LEVELS`, `TOWER_LEVELS`, `BARRACKS_LEVELS` | ~190 |
+| 22 | `market` | `MARKET` as a `BuildingData` subclass (needs step 21) | 91 |
+| 23 | `enemies` | `ENEMIES` + `WAVE_MIX`, `PACKS`, `AQUA_FIRST`, `GHOST`, `VULTURES`, `WRATHWOOD`, `MOUNTED` (the behaviour subclasses); `DIFFICULTY_SCALED` becomes typed getters, `Scenario.enemy_scale` an `EnemyScale` | ~270 |
+| 24 | `typed-lookups` | every dict left in `config.gd` gets a typed dictionary type, with enum keys where they exist; delete the string-category bridge from step 3 | |
+
+A step may find that a dict belongs elsewhere than this table says (a side map
+with a second owner, a bag that is really a table); it follows the rules above
+and fixes this table in the same commit.
+
+### Done when
+
+No `const X := {` table is left in `config.gd` beyond the small typed lookups;
+no `Config.X["key"]` read is left; CLAUDE.md says "tables in `data/<table>/`,
+single values in `config.gd`" (the "one config.gd" rule is gone); the design
+docs point at data files; every bot passes and lint is clean.
+
+## Phase 2: kind checks become types (outline)
+
+About 60 `kind == "..."` checks, most in `library.gd`, `construction.gd`,
+`static_piece.gd`, `map_data.gd`, `editor_tools.gd`, `scenario_runner.gd` and
+`tower.gd`. Each becomes one of:
+
+- **a subclass**, where behaviour differs: `Wall` and `Gate` extend
+  `StaticPiece`, and `is Gate` replaces `kind == "gate"`
+  (`static_piece.gd`'s `is_solid`, `sight_radius`, `display_name`);
+- **a data field**, where it's only a property (`data.is_solid`);
+- **a `StringName` const**, for story code that checks one particular id (a
+  scenario's own enemy or building).
+
+Detailed plan once phase 1 is done.
+
+## Phase 3: split `enemy.gd` (outline)
+
+`enemy.gd` is about 2,000 lines with about 80 member variables, many used by one
+kind only (ghoul rises, vulture meals, slime colour, vampire flight, ghost
+hiding, thief loot). Two moves:
+
+- state and logic of one kind go into its behaviour (`scripts/units/enemies/*_behavior.gd`);
+- concerns several kinds share become child-node components: breaking in
+  (siege), diving (water monsters), status effects (slow, root, throw-back),
+  raised-undead decay.
+
+`Enemy` keeps movement, HP, death and targeting. Detailed plan once phase 2 is
+done; this phase is the likely cause of a save format bump.
+
+## Phase 4: no duck typing (outline)
+
+The `has_method` calls (`flies`, `tending`, `label`, `holds`,
+`counter_strike`, `act_center`) become virtual methods on the shared base class
+(`flies()` returning false on `Unit`) or typed `is` checks (`worker is Trader`).
+A lint step fails on any new `has_method` in `scripts/`.
+
+## Not decided
+
+- Phase 5: moving the single values out of `config.gd` into their areas.
+- Phase 6: feature folders (`enemies/` holding code and data together).
