@@ -149,7 +149,7 @@ func _mouse() -> void:
 	var vp := get_viewport().get_visible_rect()
 	var r := cb.get_global_rect()
 	check(cb.is_visible_in_tree() and vp.encloses(r) and r.size.x >= 160.0 and r.size.y >= 60.0 and r.position.y > vp.size.y * 0.7, "a big Cancel button in the bottom corner (%s)" % str(r))
-	check(not hud._sidebar.get_global_rect().intersects(r), "beside the sidebar, not over it")
+	check(not hud.dock.panel.get_global_rect().intersects(r), "beside the sidebar, not over it")
 	await tap(center(button))
 	check(game.mode == Game.Mode.NONE and not cb.visible, "tapping the entry again puts it away")
 	await tap(center(button))
@@ -277,12 +277,12 @@ func _blockers(n: Node, out: Array[String]) -> Array[String]:
 
 
 func sheet_h() -> float:
-	return -hud._sidebar.offset_top
+	return -hud.dock.panel.offset_top
 
 
 ## Drags the handle (or `at`) by `dy` px in `steps` frames, then lets go.
 func drag_handle(dy: float, steps: int, at := Vector2(-1, -1)) -> void:
-	var from := center(hud._sheet_handle) if at == Vector2(-1, -1) else at
+	var from := center(hud.dock.handle) if at == Vector2(-1, -1) else at
 	mouse(from, true)
 	await frames(1)
 	for i in range(1, steps + 1):
@@ -305,8 +305,8 @@ func _sheet() -> void:
 			hud.show_tab(tab)
 			await frames(3)
 			var vh := get_viewport().get_visible_rect().size.y
-			check(hud.is_portrait() and sheet_h() <= vh * Hud.SHEET_MAX + 0.5, "%dx%d %s: the open sheet takes at most half the screen (%.0f of %.0f px)" % [sz.x, sz.y, tab, sheet_h(), vh])
-			var blocking := _blockers(hud._sheet_scroll, [] as Array[String])
+			check(hud.is_portrait() and sheet_h() <= vh * Dock.SHEET_MAX + 0.5, "%dx%d %s: the open sheet takes at most half the screen (%.0f of %.0f px)" % [sz.x, sz.y, tab, sheet_h(), vh])
+			var blocking := _blockers(hud.dock.scroll, [] as Array[String])
 			check(blocking.is_empty(), "%s: a finger scrolls it from anywhere (nothing stops the drag: %s)" % [tab, ", ".join(blocking)])
 	hud.show_tab("build")
 	await _wheel_over_dock("portrait, the sheet open")
@@ -318,12 +318,12 @@ func _sheet() -> void:
 	# A page longer than the screen (e.g. many units in the reserve): capped, it scrolls.
 	var filler := Control.new()
 	filler.custom_minimum_size = Vector2(0, 1500)
-	hud._tab_pages["build"].add_child(filler)
+	hud.dock.pages["build"].add_child(filler)
 	await frames(4)
 	var vh := get_viewport().get_visible_rect().size.y
-	var sc := hud._sheet_scroll
+	var sc := hud.dock.scroll
 	var long: float = sc.get_child(0).get_combined_minimum_size().y
-	check(absf(sheet_h() - vh * Hud.SHEET_MAX) < 1.0 and long > sc.size.y, "a page taller than that: the sheet stops at half the screen (%.0f px), its entries scroll (%.0f of %.0f px)" % [sheet_h(), sc.size.y, long])
+	check(absf(sheet_h() - vh * Dock.SHEET_MAX) < 1.0 and long > sc.size.y, "a page taller than that: the sheet stops at half the screen (%.0f px), its entries scroll (%.0f of %.0f px)" % [sheet_h(), sc.size.y, long])
 	check(filler.mouse_filter == Control.MOUSE_FILTER_IGNORE, "what's added later lets the finger through too")
 	sc.scroll_vertical = 10000
 	await frames(2)
@@ -355,21 +355,21 @@ func _sheet() -> void:
 	hud.set_dock_open(false)
 	await frames(3)
 	var lo := sheet_h()
-	var from := center(hud._sheet_handle)
+	var from := center(hud.dock.handle)
 	mouse(from, true)
 	await frames(1)
 	for i in range(1, 11):
 		motion(from + Vector2(0, -8.0 * i))
 		await frames(1)
-	check(absf(sheet_h() - (lo + 80.0)) < 2.0 and hud._sheet_scroll.visible, "dragging the handle up, the sheet follows the finger (%.0f -> %.0f px)" % [lo, sheet_h()])
+	check(absf(sheet_h() - (lo + 80.0)) < 2.0 and hud.dock.scroll.visible, "dragging the handle up, the sheet follows the finger (%.0f -> %.0f px)" % [lo, sheet_h()])
 	for i in range(1, 11):
 		motion(from + Vector2(0, -80.0 + 6.0 * i))
 		await frames(1)
 	mouse(from + Vector2(0, -20.0), false)
 	await frames(12)
 	check(not hud.dock_open() and absf(sheet_h() - lo) < 1.0, "let go slowly, not far up: it slides back closed")
-	await drag_handle(-hud._sheet_open_height() * 0.7, 40)
-	check(hud.dock_open() and absf(sheet_h() - hud._sheet_open_height()) < 1.0, "dragged most of the way up: it opens (%.0f px)" % sheet_h())
+	await drag_handle(-hud.dock.sheet_open_height() * 0.7, 40)
+	check(hud.dock_open() and absf(sheet_h() - hud.dock.sheet_open_height()) < 1.0, "dragged most of the way up: it opens (%.0f px)" % sheet_h())
 	await drag_handle(60.0, 3)
 	check(not hud.dock_open(), "a quick flick down: it closes")
 	await drag_handle(-60.0, 3)
@@ -377,35 +377,35 @@ func _sheet() -> void:
 	await drag_handle(60.0, 3)
 	hud.set_dock_open(true)  # (at once, while it's still gliding shut)
 	await frames(12)
-	check(hud.dock_open() and absf(sheet_h() - hud._sheet_open_height()) < 1.0, "opened while gliding shut: it stays open")
-	await tap(center(hud._sheet_handle))
+	check(hud.dock_open() and absf(sheet_h() - hud.dock.sheet_open_height()) < 1.0, "opened while gliding shut: it stays open")
+	await tap(center(hud.dock.handle))
 	check(not hud.dock_open(), "a tap on the handle still closes it")
-	await tap(center(hud._sidebar_toggle))
+	await tap(center(hud.dock.toggle_button))
 	check(hud.dock_open(), "and the button beside the tabs still opens it")
 	# The tabs, the gaps between them and that button drag it too; a tap stays a tap.
 	hud.show_tab("build")
 	await frames(2)
-	var village: Button = hud._tab_buttons["village"]
-	await drag_handle(hud._sheet_open_height(), 30, center(village))
-	check(not hud.dock_open() and hud._current_tab == "build", "a tab dragged down closes it, and doesn't switch to Village")
-	await drag_handle(-hud._sheet_open_height() * 0.7, 30, center(village))
-	check(hud.dock_open() and hud._current_tab == "build" and absf(sheet_h() - hud._sheet_open_height()) < 1.0, "dragged up: it opens, still on Build")
+	var village: Button = hud.dock.tab_buttons["village"]
+	await drag_handle(hud.dock.sheet_open_height(), 30, center(village))
+	check(not hud.dock_open() and hud.dock.current_tab == "build", "a tab dragged down closes it, and doesn't switch to Village")
+	await drag_handle(-hud.dock.sheet_open_height() * 0.7, 30, center(village))
+	check(hud.dock_open() and hud.dock.current_tab == "build" and absf(sheet_h() - hud.dock.sheet_open_height()) < 1.0, "dragged up: it opens, still on Build")
 	await tap(center(village))
-	check(hud._current_tab == "village" and hud.dock_open(), "a tap on a tab switches it")
-	var b_rect := (hud._tab_buttons["build"] as Control).get_global_rect()
+	check(hud.dock.current_tab == "village" and hud.dock_open(), "a tap on a tab switches it")
+	var b_rect := (hud.dock.tab_buttons["build"] as Control).get_global_rect()
 	var gap := Vector2(b_rect.end.x + 3.0, b_rect.get_center().y)
-	check(not b_rect.has_point(gap) and not village.get_global_rect().has_point(gap) and hud._tabs_row.get_global_rect().has_point(gap), "(a spot between two tabs)")
+	check(not b_rect.has_point(gap) and not village.get_global_rect().has_point(gap) and hud.dock.tabs_row.get_global_rect().has_point(gap), "(a spot between two tabs)")
 	await drag_handle(60.0, 3, gap)
 	check(not hud.dock_open(), "the gap between the tabs: a flick down closes it")
-	b_rect = (hud._tab_buttons["build"] as Control).get_global_rect()  # (closed, the tabs sit lower)
+	b_rect = (hud.dock.tab_buttons["build"] as Control).get_global_rect()  # (closed, the tabs sit lower)
 	await drag_handle(-60.0, 3, Vector2(b_rect.end.x + 3.0, b_rect.get_center().y))
 	check(hud.dock_open(), "and a flick up opens it")
-	var toggle := center(hud._sidebar_toggle)
-	await drag_handle(hud._sheet_open_height() * 0.7, 30, toggle)
+	var toggle := center(hud.dock.toggle_button)
+	await drag_handle(hud.dock.sheet_open_height() * 0.7, 30, toggle)
 	check(not hud.dock_open(), "the open / close button dragged down: closed")
-	await drag_handle(-hud._sheet_open_height() * 0.2, 30, center(hud._sidebar_toggle))
-	check(not hud.dock_open() and absf(sheet_h() - hud._handle_and_tabs_height()) < 1.0, "dragged up only a little and slowly: back closed (not tapped open)")
-	await tap(center(hud._sidebar_toggle))
+	await drag_handle(-hud.dock.sheet_open_height() * 0.2, 30, center(hud.dock.toggle_button))
+	check(not hud.dock_open() and absf(sheet_h() - hud.dock.folded_height()) < 1.0, "dragged up only a little and slowly: back closed (not tapped open)")
+	await tap(center(hud.dock.toggle_button))
 	check(hud.dock_open(), "a tap on it opens at once")
 	get_window().size = Vector2i(1280, 720)
 	get_viewport().size = Vector2i(1280, 720)
@@ -435,7 +435,7 @@ func _wheel_over_dock(where: String) -> void:
 	await frames(2)
 	var cam := game.camera
 	cam.zoom = Vector2.ONE
-	var rect := hud._sidebar.get_global_rect()
+	var rect := hud.dock.panel.get_global_rect()
 	var over := rect.get_center()
 	for button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 		for i in 12:  # (on past either end of the list)
@@ -483,7 +483,7 @@ func _cutout() -> void:
 		await frames(4)
 		hud.set_dock_open(true)
 		await frames(4)
-		var bad := outside_safe(hud.top_bar) + outside_safe(hud._sidebar)
+		var bad := outside_safe(hud.top_bar) + outside_safe(hud.dock.panel)
 		check(bad.is_empty() and safe_rect().encloses(hud.top_bar.get_global_rect()), "%s: the top bar and the dock stay clear of it %s" % [case[2], bad])
 		hud.open_settings()
 		await frames(3)
@@ -505,8 +505,8 @@ func _game_over_toggle() -> void:
 	await use_touch(false)
 	hud.show_game_over("Defeat", "Every hut lies in ruins.")
 	await frames(4)
-	var open: bool = hud._side_open
-	await tap(center(hud._sidebar_toggle))
+	var open: bool = hud.dock.side_open
+	await tap(center(hud.dock.toggle_button))
 	await frames(4)
-	check(hud._sidebar_toggle.get_index() < hud.end_screen.get_index() and hud._side_open == open, "game over: the sidebar's button lies under the end screen and does nothing")
+	check(hud.dock.get_index() < hud.end_screen.get_index() and hud.dock.side_open == open, "game over: the sidebar's button lies under the end screen and does nothing")
 	hud.end_screen.visible = false

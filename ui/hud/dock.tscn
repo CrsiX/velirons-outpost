@@ -1,0 +1,144 @@
+[gd_scene format=3 uid="uid://92cytuzi9oixs"]
+
+[ext_resource type="Script" path="res://ui/hud/dock.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/mode_build.svg" id="2_build"]
+[ext_resource type="Texture2D" path="res://art/icon_village.svg" id="3_village"]
+[ext_resource type="Texture2D" path="res://art/icon_army.svg" id="4_army"]
+[ext_resource type="PackedScene" path="res://ui/hud/build_page.tscn" id="5_build"]
+[ext_resource type="PackedScene" path="res://ui/hud/village_page.tscn" id="6_village"]
+[ext_resource type="PackedScene" path="res://ui/hud/army_page.tscn" id="7_army"]
+[ext_resource type="Texture2D" path="res://art/icon_collapse.svg" id="8_collapse"]
+
+[node name="Dock" type="Control" unique_id=742082469]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Panel" type="PanelContainer" parent="." unique_id=1333004207]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -320.0
+offset_top = 70.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="Box" type="VBoxContainer" parent="Panel" unique_id=1140492806]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Handle" type="Control" parent="Panel/Box" unique_id=726917563]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+tooltip_text = "Drag up to open, down to close"
+mouse_default_cursor_shape = 9
+
+[node name="Grip" type="Panel" parent="Panel/Box/Handle" unique_id=759864780]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -36.0
+offset_top = -3.5
+offset_right = 36.0
+offset_bottom = 3.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"SheetGrip"
+
+[node name="Tabs" type="HBoxContainer" parent="Panel/Box" unique_id=535984198]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+theme_override_constants/separation = 6
+
+[node name="BuildTab" type="Button" parent="Panel/Box/Tabs" unique_id=1462508882]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_constants/icon_max_width = 22
+theme_override_font_sizes/font_size = 16
+text = "Build"
+icon = ExtResource("2_build")
+clip_text = true
+
+[node name="VillageTab" type="Button" parent="Panel/Box/Tabs" unique_id=1524894657]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_constants/icon_max_width = 22
+theme_override_font_sizes/font_size = 16
+text = "Village"
+icon = ExtResource("3_village")
+clip_text = true
+
+[node name="ArmyTab" type="Button" parent="Panel/Box/Tabs" unique_id=767074409]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_constants/icon_max_width = 22
+theme_override_font_sizes/font_size = 16
+text = "Army"
+icon = ExtResource("4_army")
+clip_text = true
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Box" unique_id=1235037115]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Pages" type="VBoxContainer" parent="Panel/Box/Scroll" unique_id=1932601881]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BuildPage" parent="Panel/Box/Scroll/Pages" instance=ExtResource("5_build") unique_id=2001825825]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="VillagePage" parent="Panel/Box/Scroll/Pages" instance=ExtResource("6_village") unique_id=1543043252]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="ArmyPage" parent="Panel/Box/Scroll/Pages" instance=ExtResource("7_army") unique_id=809054120]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Toggle" type="Button" parent="." unique_id=434362963]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 64)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -364.0
+offset_top = 82.0
+offset_right = -324.0
+offset_bottom = 146.0
+grow_horizontal = 0
+focus_mode = 0
+icon = ExtResource("8_collapse")
+icon_alignment = 1
+expand_icon = true

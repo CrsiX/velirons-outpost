@@ -254,6 +254,8 @@ func _run() -> void:
 		await _log_keys()
 	if only == "dock_pages":
 		await _dock_pages()
+	if only == "dock":
+		await _dock()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -1726,6 +1728,109 @@ func _log_keys() -> void:
 		await shot("lk_%s_keys_esc" % o)
 		g.hud.close_settings()
 		await _frames(4)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## Step 2.13: the dock itself: the landscape sidebar folded and shown, its
+## button hovered; the portrait sheet folded, opened by the chevron and by a
+## tab, pulled half-way by its handle, scrolled, and green under a unit card
+## dragged back onto it.
+func _dock() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	g.economy.add("gold", 1000)
+	g.economy.add("food", 500)
+	g.army.recruit("archer")
+	var center := func(c: Control) -> Vector2:
+		return _win(c.get_global_transform_with_canvas() * (c.size / 2.0))
+	var press_move := func(at: Vector2) -> void:  # (a motion with the button held)
+		var e := InputEventMouseMotion.new()
+		e.position = at
+		e.global_position = at
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(e)
+	var tap := func(c: Control) -> void:
+		var at: Vector2 = center.call(c)
+		_mmove(at)
+		await _frames(2)
+		_mouse(at, true)
+		await _frames(2)
+		_mouse(at, false)
+		await _frames(10)
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		g.hud.show_tab("build")
+		await _frames(8)
+		await shot("dk_%s_start" % o)
+		var toggle := g.hud.control_named("dock")
+		_mmove(center.call(toggle))
+		await _frames(6)
+		await shot("dk_%s_hover_toggle" % o)
+		await tap.call(toggle)
+		await shot("dk_%s_toggled" % o)
+		await tap.call(g.hud.control_named("dock"))
+		await shot("dk_%s_toggled_back" % o)
+		await tap.call(g.hud.control_named("tab:village"))
+		await shot("dk_%s_tab_village" % o)
+		await tap.call(g.hud.control_named("tab:army"))
+		await shot("dk_%s_tab_army" % o)
+		if size == portrait:
+			await tap.call(g.hud.control_named("tab:army"))  # (the open tab folds it)
+			await shot("dk_port_tab_again")
+			# Pull the folded sheet up by its handle, half-way: a shot mid-drag.
+			var tab_rect := g.hud.control_named("tab:build").get_global_rect()
+			var from := _win(Vector2(tab_rect.end.x + 40.0, tab_rect.position.y - 22.0))  # (the handle, over the tabs)
+			_mouse(from, true)
+			await _frames(2)
+			for i in range(1, 9):
+				press_move.call(from + Vector2(0, -20.0 * i))
+				await _frames(2)
+			await _frames(4)
+			await shot("dk_port_handle_mid_drag")
+			_mouse(from + Vector2(0, -160.0), false)
+			await _frames(20)
+			await shot("dk_port_handle_let_go")
+		g.hud.show_tab("build")
+		await _frames(6)
+		g.hud.scroll_to(g.hud.control_named("build:market"))
+		await _frames(8)
+		await shot("dk_%s_scrolled" % o)
+		# A unit card dragged out onto the map and back over the dock.
+		g.hud.show_tab("army")
+		await _frames(8)
+		var card: Control = g.hud.control_named("reserve").get_child(0)
+		var at: Vector2 = center.call(card)
+		_mmove(at)
+		await _frames(2)
+		_mouse(at, true)
+		await _frames(2)
+		var out := _win(Vector2(120, 300))
+		for i in range(1, 7):
+			press_move.call(at.lerp(out, i / 6.0))
+			await _frames(2)
+		await _frames(6)
+		await shot("dk_%s_card_on_map" % o)
+		var back: Vector2 = center.call(g.hud.control_named("tab:army"))
+		for i in range(1, 7):
+			press_move.call(out.lerp(back, i / 6.0))
+			await _frames(2)
+		await _frames(6)
+		await shot("dk_%s_card_over_dock" % o)
+		_mouse(back, false)
+		await _frames(20)
+		await shot("dk_%s_card_dropped" % o)
+		_mmove(Vector2(4, 4))
+		g.hud.show_tab("build")
+		await _frames(6)
 	await _landscape()
 	g.queue_free()
 	await _frames(3)

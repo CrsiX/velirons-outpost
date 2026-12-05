@@ -27,7 +27,7 @@ func _out_of_view() -> void:
 	var hud: Hud = game.hud
 	var h: TutorialHighlight = tut.highlight
 	var area := hud.map_rect()
-	var side := hud._sidebar.get_global_rect()
+	var side := hud.dock.panel.get_global_rect()
 	check(is_equal_approx(area.position.y, hud.top_height()) and area.end.x <= side.position.x + 0.5, "the map area: below the top bar, left of the sidebar (%s)" % str(area))
 	await put_tile_at(tut.tower_tile, get_viewport().get_visible_rect().get_center())
 	check(h.tiles_in_view(), "the spot in the middle: in view")
@@ -125,9 +125,9 @@ func _play_through() -> void:
 	check(tut.step == 1 and tut._title.text == "Build a watchtower" and not tut._go.visible, "Let's go: step 2")
 	await wait(0.5)
 	check(not game.hud.dock_open() and tut.highlight.target == game.hud.control_named("dock"), "step 2 points at the folded dock's button first")
-	game.hud._sidebar_toggle.pressed.emit()
+	game.hud.dock.toggle_button.pressed.emit()
 	await wait(0.5)
-	check(game.hud.dock_open() and game.hud._current_tab == "build", "opened, it shows the Build tab")
+	check(game.hud.dock_open() and game.hud.dock.current_tab == "build", "opened, it shows the Build tab")
 	check(tut.highlight.target == game.hud.control_named("build:tower") and tut.highlight.tiles == [tut.tower_tile], "then the Watchtower entry and the spot")
 	await _out_of_view()
 	check(game.waves.countdown == Config.FIRST_WAVE_DELAY, "no countdown")
@@ -145,7 +145,7 @@ func _play_through() -> void:
 
 	print("-- step 4: an archer")
 	check(tut.highlight.target == game.hud.control_named("army:archer"), "points at the archer entry (Army tab)")
-	check(game.hud._current_tab == "army", "the Army tab opened")
+	check(game.hud.dock.current_tab == "army", "the Army tab opened")
 	var u: MilitaryUnit = game.entity(int(cmd("recruit_unit", {"kind": "archer"})["id"]))
 	cmd("station_unit", {"unit": u.nid, "post": tower.nid})
 	await frames(20)
@@ -153,7 +153,7 @@ func _play_through() -> void:
 	check(await at_step(4, 60.0), "step 5 once the archer is on the tower")
 
 	print("-- step 5: a farm")
-	check(game.hud._current_tab == "build" and tut.highlight.target == game.hud.control_named("build:farm"), "points at the farm entry")
+	check(game.hud.dock.current_tab == "build" and tut.highlight.target == game.hud.control_named("build:farm"), "points at the farm entry")
 	check(tut.highlight.tiles.size() == 9, "and marks the 3x3 field")
 	cmd("place_building", {"kind": "farm", "tile": tut.farm_tile})
 	await wait(1.0)

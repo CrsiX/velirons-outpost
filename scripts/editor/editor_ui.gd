@@ -1026,18 +1026,18 @@ func _folded_h() -> float:
 	return _sheet.get_combined_minimum_size().y
 
 
-## The open sheet's height: its page's entries, at most Hud.SHEET_MAX of the
-## screen (but at least Hud.SHEET_MIN_CONTENT px of entries); the rest scrolls.
+## The open sheet's height: its page's entries, at most Dock.SHEET_MAX of the
+## screen (but at least Dock.SHEET_MIN_CONTENT px of entries); the rest scrolls.
 func _open_h() -> float:
 	var page := _left if _tab == "tools" else _right
 	var scroll := _left_scroll if _tab == "tools" else _right_scroll
 	var content: float = (scroll.get_child(0) as Control).get_combined_minimum_size().y + page.get_theme_stylebox("panel").get_minimum_size().y + 4.0
 	var folded := _folded_h()
-	return folded + minf(content, maxf(root.size.y * Hud.SHEET_MAX - folded, Hud.SHEET_MIN_CONTENT))
+	return folded + minf(content, maxf(root.size.y * Dock.SHEET_MAX - folded, Dock.SHEET_MIN_CONTENT))
 
 
 ## Dragging the sheet by its handle, a tab or the gap between them: it follows
-## the finger, and on letting go a flick (Hud.SHEET_FLICK) or else the nearer
+## the finger, and on letting go a flick (Dock.SHEET_FLICK) or else the nearer
 ## end decides. A tap does what it always did (the handle opens / folds, a tab
 ## switches).
 func _on_sheet_drag(event: InputEvent, source: Control) -> void:
@@ -1055,7 +1055,7 @@ func _on_sheet_drag(event: InputEvent, source: Control) -> void:
 		elif _sheet_dragging:
 			_sheet_dragging = false
 			var open := _sheet_h > (_folded_h() + _open_h()) / 2.0
-			if absf(_drag_speed) > Hud.SHEET_FLICK:
+			if absf(_drag_speed) > Dock.SHEET_FLICK:
 				open = _drag_speed < 0.0
 			var from := _sheet_h
 			_sheet_open = open

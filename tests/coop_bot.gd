@@ -315,8 +315,8 @@ func logged_all(part: String) -> bool:
 
 
 func _tap(c: Control) -> void:
-	if game and game.hud._sheet_scroll.is_ancestor_of(c):
-		game.hud._sheet_scroll.ensure_control_visible(c)  # (scroll to it, as a player would)
+	if game and game.hud.dock.scroll.is_ancestor_of(c):
+		game.hud.dock.scroll.ensure_control_visible(c)  # (scroll to it, as a player would)
 		await frames(2)
 	var pos := c.get_global_rect().get_center()
 	for pressed in [true, false]:
@@ -350,8 +350,8 @@ func _test_help() -> void:
 	var tax := Config.help_tax(2)
 
 	# Resources by caravan, through the Village tab.
-	hud._select_tab("village")
-	hud.set_sheet_open(true)
+	hud.dock.select_tab("village")
+	hud.dock.set_sheet_open(true)
 	await frames(3)
 	var entry: Button = hud.village_page.send_entry.button
 	check(hud.village_page.send_entry.is_visible_in_tree(), "co-op: the Village tab offers Send resources")
@@ -381,7 +381,7 @@ func _test_help() -> void:
 	check(not game.command("send_caravan", {"target": 1, "gold": 999999})["ok"] and not game.command("send_caravan", {"target": 0, "gold": 1})["ok"] and not game.command("send_caravan", {"target": 1})["ok"], "can't send more than you have, to yourself, or nothing")
 
 	# A reserve unit to the other village.
-	hud._select_tab("army")
+	hud.dock.select_tab("army")
 	await frames(2)
 	var r := game.command("recruit_unit", {"kind": "archer"})
 	var u: MilitaryUnit = game.entity(r["id"])

@@ -12,15 +12,8 @@ extends CanvasLayer
 ##               or tap a tab). It gets out of the way while you place a
 ##               building, station or drag a unit, or look at a selection.
 
-const SIDEBAR_W := 320.0
+## A press that moves further than this (px) is a drag, not a tap.
 const DRAG_THRESHOLD := 12.0
-## The open portrait sheet takes at most this share of the screen's height
-## (but always shows SHEET_MIN_CONTENT px of entries); the rest scrolls.
-const SHEET_MAX := 0.5
-const SHEET_MIN_CONTENT := 150.0
-## Dragging the sheet's handle: let go faster than this (px/s) and it opens or
-## closes that way, whatever the height; slower, it goes to the nearer end.
-const SHEET_FLICK := 600.0
 
 var game: Game
 
@@ -77,42 +70,18 @@ const HeroPanelScene := preload("res://ui/hud/hero_panel.tscn")
 var warnings: Warnings
 const WarningsScene := preload("res://ui/hud/warnings.tscn")
 
-var _sidebar: PanelContainer  # the dock: right sidebar or bottom sheet
-var _sidebar_toggle: Button
-var _sheet_handle: Control
-var _sheet_scroll: ScrollContainer
-var _tabs_row: HBoxContainer
-var _current_tab := "build"
-var _side_open := true  # landscape sidebar shown
-var _sheet_open := false  # portrait sheet expanded
-var _sheet_h := 0.0
-var _auto_closed := false  # sheet folded away for a placement / drag, reopen after
-var _handle_press_y := 0.0
-var _handle_start_h := 0.0
-var _handle_dragging := false
-var _handle_last := Vector2.ZERO  # (y, time in s) of the last move, for the speed
-var _handle_speed := 0.0  # px/s, + downwards
-var _sheet_slide: Tween  # (the glide after a drag; stopped by any new layout)
-var _clock := 0.0  # real seconds (frame time, without the game speed)
-## Where a press in the dock's scroll area began (NO_POS: elsewhere), and
-## whether it has since moved enough to be a scroll rather than a tap.
-var _scroll_from := NO_POS
-var _scrolled := false
-const NO_POS := Vector2(-1e9, -1e9)
+## The dock: the Build, Village and Army tabs (sidebar or bottom sheet).
+var dock: Dock
+const DockScene := preload("res://ui/hud/dock.tscn")
 
 var _portrait := false
 ## The top bar's height (_relayout).
 var _top_h := 0.0
 var _relayout_queued := false
-var _tab_buttons: Dictionary = {}
-var _tab_pages: Dictionary = {}
-## The dock's pages (DockPage): Build, Village, Army.
+## The dock's pages (Dock.pages): Build, Village, Army.
 var build_page: BuildPage
-const BuildPageScene := preload("res://ui/hud/build_page.tscn")
 var village_page: VillagePage
-const VillagePageScene := preload("res://ui/hud/village_page.tscn")
 var army_page: ArmyPage
-const ArmyPageScene := preload("res://ui/hud/army_page.tscn")
 ## A Build entry pressed (its kind), and whether it's being dragged onto the map.
 var _press_build := ""
 var _dragging_build := false
@@ -158,7 +127,7 @@ func setup(p_game: Game) -> void:
 	_build_hero_panel()
 	await game.build_step()
 	_build_people_panel()
-	await _build_sidebar()
+	await _build_dock()
 	await game.build_step()
 	info_panel = InfoPanelScene.instantiate()
 	_root.add_child(info_panel)
@@ -169,9 +138,9 @@ func setup(p_game: Game) -> void:
 	mode_controls.bind(game)
 	mode_controls.hint_toggled.connect(func(shown: bool) -> void:
 		if shown:
-			_auto_collapse()
+			dock.auto_collapse()
 		else:
-			_auto_restore())
+			dock.auto_restore())
 	keys_dialog = KeysDialogScene.instantiate()
 	_root.add_child(keys_dialog)
 	await game.build_step()
@@ -217,8 +186,9 @@ func setup(p_game: Game) -> void:
 
 	for sig in [game.waves.changed, game.corpses.changed]:
 		sig.connect(_queue_refresh)
+	end_screen.visibility_changed.connect(func() -> void: dock.frozen = end_screen.visible)
 	bind_village(game.player_village)
-	_select_tab("build")
+	dock.select_tab("build")
 	get_viewport().size_changed.connect(_queue_relayout)
 	Layout.changed.connect(func(_p: bool) -> void: _queue_relayout())
 	Layout.safe_area_changed.connect(_queue_relayout)
@@ -744,8 +714,7 @@ func bind_village(v: Village) -> void:
 	people_panel.bind_village(v)
 	if log_view:
 		log_view.bind_village(v)
-	for p: DockPage in _tab_pages.values():
-		p.bind_village(v)
+	dock.bind_village(v)
 	if trade_dialog:
 		trade_dialog.bind_village(v)
 		send_dialog.bind_village(v)
@@ -800,239 +769,27 @@ func toggle_people(on: bool) -> void:
 
 # --- dock: sidebar (landscape) / bottom sheet (portrait) -----------------------------
 
-func _build_sidebar() -> void:
-	_sidebar = PanelContainer.new()
-	_root.add_child(_sidebar)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	_sidebar.add_child(v)
-
-	# Grab handle on top of the bottom sheet: tap it, or drag it up / down.
-	_sheet_handle = Control.new()
-	_sheet_handle.custom_minimum_size = Vector2(0, 28)  # (room for a finger)
-	_sheet_handle.mouse_filter = Control.MOUSE_FILTER_STOP
-	_sheet_handle.mouse_default_cursor_shape = Control.CURSOR_VSIZE
-	_sheet_handle.tooltip_text = "Drag up to open, down to close"
-	_sheet_handle.draw.connect(func() -> void:
-		var w := 72.0
-		var r := Rect2((_sheet_handle.size.x - w) / 2.0, (_sheet_handle.size.y - 7.0) / 2.0, w, 7.0)
-		_sheet_handle.draw_style_box(UiTheme.box(UiTheme.MUTED, UiTheme.MUTED, 0, 4, 0), r))
-	_sheet_handle.gui_input.connect(_on_sheet_drag.bind(_sheet_handle))
-	v.add_child(_sheet_handle)
-
-	_tabs_row = HBoxContainer.new()
-	_tabs_row.add_theme_constant_override("separation", 6)
-	_tabs_row.mouse_filter = Control.MOUSE_FILTER_STOP  # (the gaps between the tabs drag the sheet too)
-	_tabs_row.gui_input.connect(_on_sheet_drag.bind(_tabs_row))
-	v.add_child(_tabs_row)
-	for tab in [["build", "Build", "mode_build"], ["village", "Village", "icon_village"], ["army", "Army", "icon_army"]]:
-		var b := _button(tab[1], Vector2(0, 48))
-		b.icon = Art.tex(tab[2])
-		b.expand_icon = false
-		b.add_theme_constant_override("icon_max_width", 22)
-		b.add_theme_font_size_override("font_size", 16)
-		b.clip_text = true  # may shrink instead of pushing the panel wider
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(_on_tab_pressed.bind(tab[0]))
-		b.gui_input.connect(_on_sheet_drag.bind(b))  # (a tap switches the tab, a drag moves the sheet)
-		_tabs_row.add_child(b)
-		_tab_buttons[tab[0]] = b
-
-	_sheet_scroll = ScrollContainer.new()
-	_sheet_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_sheet_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(_sheet_scroll)
-	var pages := VBoxContainer.new()
-	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sheet_scroll.add_child(pages)
-	build_page = BuildPageScene.instantiate()
-	pages.add_child(build_page)
-	build_page.bind(game)
+func _build_dock() -> void:
+	dock = DockScene.instantiate()
+	_root.add_child(dock)
+	build_page = dock.build_page
+	village_page = dock.village_page
+	army_page = dock.army_page
 	build_page.build_pressed.connect(_on_build_pressed)
 	build_page.build_down.connect(_on_build_down)
-	await game.build_step()
-	village_page = VillagePageScene.instantiate()
-	pages.add_child(village_page)
-	village_page.bind(game)
 	village_page.send_requested.connect(open_send_dialog)
-	await game.build_step()
-	army_page = ArmyPageScene.instantiate()
-	pages.add_child(army_page)
-	army_page.bind(game)
 	army_page.card_down.connect(_on_card_down)
 	army_page.upgrade_requested.connect(open_upgrade)
 	army_page.send_requested.connect(func(_u: MilitaryUnit) -> void: open_send_unit_dialog())
-	await game.build_step()
-	_tab_pages = {"build": build_page, "village": village_page, "army": army_page}
-	for p: DockPage in _tab_pages.values():
+	for p: DockPage in dock.pages.values():
 		p.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
-	pages.minimum_size_changed.connect(func() -> void: _fit_sheet.call_deferred())
-	# A finger scrolls the dock from anywhere on it (as in the library):
-	# its boxes let the touch through, its buttons pass it on.
-	_touch_scrollable(pages)
-	get_tree().node_added.connect(func(n: Node) -> void:
-		if n is Control and _sheet_scroll.is_ancestor_of(n):
-			_touch_scrollable.call_deferred(n))
-
-	_sidebar_toggle = _button("", Vector2(40, 64))
-	_sidebar_toggle.expand_icon = true
-	_sidebar_toggle.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_root.add_child(_sidebar_toggle)
-	_sidebar_toggle.pressed.connect(_toggle_sidebar)
-	_sidebar_toggle.gui_input.connect(_on_sheet_drag.bind(_sidebar_toggle))
-	_sidebar.resized.connect(_place_sidebar_toggle)
-
-
-## The collapse button: beside the sidebar in landscape, in the sheet's tab row in portrait.
-func _toggle_sidebar() -> void:
-	if end_screen.visible:
-		return  # (the game is over)
-	if _portrait:
-		set_sheet_open(not _sheet_open)
-	else:
-		_side_open = not _side_open
-		_relayout()
-
-
-func set_sheet_open(open: bool, manual: bool = true) -> void:
-	if manual:
-		_auto_closed = false
-	if open == _sheet_open:
-		return
-	_sheet_open = open
-	if open and _portrait and game.selected:
-		game.deselect()  # the sheet and the info panel share the bottom of the screen
-	_relayout()
-
-
-## Dragging the sheet (portrait) by its handle, a tab, the gaps between the
-## tabs or the open / close button: the sheet follows the finger, and on
-## letting go a flick (SHEET_FLICK) or else the nearer end decides. A tap
-## does what it always did: the handle opens / closes, a tab switches, the
-## button opens / closes at once.
-func _on_sheet_drag(event: InputEvent, source: Control) -> void:
-	if not _portrait:
-		return
-	var now := _clock
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		var y: float = event.global_position.y
-		if event.pressed:
-			_handle_press_y = y
-			_handle_start_h = _sheet_h
-			_handle_dragging = false
-			_handle_speed = 0.0
-			_handle_last = Vector2(y, now)
-		elif _handle_dragging:
-			_handle_dragging = false
-			var lo := _handle_and_tabs_height()
-			var hi := _sheet_open_height()
-			var open := _sheet_h > (lo + hi) / 2.0
-			if absf(_handle_speed) > SHEET_FLICK:
-				open = _handle_speed < 0.0
-			var from := _sheet_h
-			set_sheet_open(open)
-			_relayout()
-			_slide_sheet(from)
-			source.accept_event()  # (a drag is no tap)
-		elif source == _sheet_handle:
-			set_sheet_open(not _sheet_open)
-		if source == _sheet_handle:
-			source.accept_event()
-	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		var y: float = event.global_position.y
-		if not _handle_dragging and absf(y - _handle_press_y) > DRAG_THRESHOLD:
-			_handle_dragging = true
-			_sheet_scroll.visible = true  # (the entries show while it's pulled up)
-			if source is BaseButton:
-				source.disabled = true  # (drops its press: letting go won't tap it)
-				source.disabled = false
-		if _handle_dragging:
-			var dt := now - _handle_last.y
-			if dt > 0.0:
-				_handle_speed = lerpf(_handle_speed, (y - _handle_last.x) / dt, 0.6)
-			_handle_last = Vector2(y, now)
-			_sheet_h = clampf(_handle_start_h - (y - _handle_press_y), _handle_and_tabs_height(), _sheet_open_height())
-			_sidebar.offset_top = -_sheet_h
-			mode_controls.fit(_top_h, 0.0, _sheet_h)
-			source.accept_event()
-
-
-## After a drag: the sheet glides from height `from` to where it settled.
-func _slide_sheet(from: float) -> void:
-	var to := _sidebar.offset_top
-	if is_equal_approx(-from, to):
-		return
-	_sidebar.offset_top = -from
-	_sheet_slide = create_tween()
-	_sheet_slide.tween_property(_sidebar, "offset_top", to, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-
-
-func _on_tab_pressed(tab: String) -> void:
-	if _portrait:
-		if not _sheet_open:
-			set_sheet_open(true)
-		elif tab == _current_tab:
-			set_sheet_open(false)  # tapping the open tab folds the sheet
-	_select_tab(tab)
-	if _portrait:
-		_relayout()  # the sheet fits the new page's height
-
-
-## Folds the sheet away while the player needs the map (placing, stationing,
-## dragging a unit); `_auto_restore` brings it back afterwards.
-func _auto_collapse() -> void:
-	if _portrait and _sheet_open:
-		set_sheet_open(false, false)
-		_auto_closed = true
-
-
-func _auto_restore() -> void:
-	if _auto_closed:
-		_auto_closed = false
-		set_sheet_open(true, false)
-
-
-func _place_sidebar_toggle() -> void:
-	if _portrait:
-		return
-	var right := -maxf(_sidebar.size.x, SIDEBAR_W) - 4.0 if _sidebar.visible else -4.0
-	_sidebar_toggle.anchor_left = 1.0
-	_sidebar_toggle.anchor_right = 1.0
-	_sidebar_toggle.anchor_top = 0.0
-	_sidebar_toggle.anchor_bottom = 0.0
-	_sidebar_toggle.offset_left = right - 40.0
-	_sidebar_toggle.offset_right = right
-	_sidebar_toggle.offset_top = _top_h + 12.0
-	_sidebar_toggle.offset_bottom = _top_h + 76.0
+	dock.layout_changed.connect(_relayout)
+	dock.sheet_moved.connect(_fit_overlays)
+	dock.sheet_dragged.connect(func() -> void: mode_controls.fit(_top_h, 0.0, dock.sheet_h))
+	await dock.bind(game)
 
 
 # --- layout ------------------------------------------------------------------------------
-
-## Portrait sheet height. Open: as tall as the page needs, at most
-## SHEET_MAX of the screen (its entries scroll). Re-run when the page's size
-## settles, because wrapped text only knows its height once it has been laid out.
-func _fit_sheet() -> void:
-	if not _portrait or _handle_dragging:
-		return
-	if _sheet_slide:
-		_sheet_slide.kill()
-		_sheet_slide = null
-	_sheet_h = _sheet_open_height() if _sheet_open else _handle_and_tabs_height()
-	_sidebar.offset_top = -_sheet_h
-	_fit_overlays()
-
-
-func _sheet_open_height() -> float:
-	var vp := _root.size
-	var folded := _handle_and_tabs_height()
-	var content: float = _sheet_scroll.get_child(0).get_combined_minimum_size().y + 8.0
-	return folded + minf(content, maxf(vp.y * SHEET_MAX - folded, SHEET_MIN_CONTENT))
-
-
-func _handle_and_tabs_height() -> float:
-	var style := _sidebar.get_theme_stylebox("panel")
-	var sep := float(_sheet_handle.get_parent().get_theme_constant("separation"))
-	return _sheet_handle.get_combined_minimum_size().y + sep + _tabs_row.get_combined_minimum_size().y + style.get_minimum_size().y
 
 func _queue_relayout() -> void:
 	if not _relayout_queued:
@@ -1044,82 +801,27 @@ func _queue_relayout() -> void:
 func _relayout() -> void:
 	_relayout_queued = false
 	_portrait = Layout.portrait
-	var vp := _root.size
-
 	_top_h = top_bar.height()
 	if tactical_map:
 		tactical_map.set_top(_top_h)
+	dock.arrange(_portrait, _top_h, _root.size)
 
-	var cols := 2 if _portrait and vp.x >= 640.0 else 1
-	for p: DockPage in _tab_pages.values():
-		p.set_columns(cols)
-	army_page.set_reserve_columns(maxi(4, int((vp.x - 40.0) / 68.0)) if _portrait else 4)
-
-	_sheet_handle.visible = _portrait
-	if _portrait:
-		_sidebar.visible = true
-		_sidebar.anchor_left = 0.0
-		_sidebar.anchor_right = 1.0
-		_sidebar.anchor_top = 1.0
-		_sidebar.anchor_bottom = 1.0
-		_sidebar.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_sidebar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		_sheet_scroll.visible = _sheet_open
-		_sidebar.offset_left = 0.0
-		_sidebar.offset_right = 0.0
-		_sidebar.offset_bottom = 0.0
-		_fit_sheet()
-		if _sidebar_toggle.get_parent() != _tabs_row:
-			_sidebar_toggle.reparent(_tabs_row, false)
-		_sidebar_toggle.custom_minimum_size = Vector2(56, 48)
-		_sidebar_toggle.icon = Art.tex("icon_sheet_down" if _sheet_open else "icon_sheet_up")
-		_sidebar_toggle.tooltip_text = "Close the panel" if _sheet_open else "Open the panel"
-	else:
-		_sidebar.visible = _side_open
-		_sheet_scroll.visible = true
-		_sidebar.anchor_left = 1.0
-		_sidebar.anchor_right = 1.0
-		_sidebar.anchor_top = 0.0
-		_sidebar.anchor_bottom = 1.0
-		# Grow towards the left so the panel always hugs the right screen edge,
-		# even if its content ever wants more than SIDEBAR_W.
-		_sidebar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		_sidebar.grow_vertical = Control.GROW_DIRECTION_END
-		_sidebar.offset_left = -SIDEBAR_W
-		_sidebar.offset_right = 0.0
-		_sidebar.offset_top = _top_h + 6.0
-		_sidebar.offset_bottom = 0.0
-		_sheet_h = 0.0
-		if _sidebar_toggle.get_parent() != _root:
-			_sidebar_toggle.reparent(_root, false)
-			_root.move_child(_sidebar_toggle, _sidebar.get_index() + 1)  # (under the dialogs and the game-over screen, as built)
-		_sidebar_toggle.custom_minimum_size = Vector2(40, 64)
-		_sidebar_toggle.icon = Art.tex("icon_collapse" if _side_open else "icon_expand")
-		_sidebar_toggle.tooltip_text = "Hide / show the sidebar"
-		_place_sidebar_toggle()
-
+	var sheet_h := dock.sheet_h if _portrait else 0.0
 	hero_panel.offset_top = _top_h + 6.0
-	people_panel.fit(_top_h + 6.0, _root.size.y - _top_h - (_sheet_h if _portrait else 0.0))
+	people_panel.fit(_top_h + 6.0, _root.size.y - _top_h - sheet_h)
 	# (the open sidebar is left free, unless the tactical map covers it)
-	var side := not _portrait and _side_open and not (tactical_map and tactical_map.visible)
-	toasts.fit(_top_h, SIDEBAR_W if side else 0.0)
-	warnings.fit(_top_h, SIDEBAR_W if side else 0.0)
+	var side := dock.side_width() if not (tactical_map and tactical_map.visible) else 0.0
+	toasts.fit(_top_h, side)
+	warnings.fit(_top_h, side)
 	_fit_overlays()
 	_place_log()
 
 
 ## The info panel and the placing controls keep clear of the top bar and the dock.
 func _fit_overlays() -> void:
-	var bottom := _sheet_h if _portrait else 0.0
-	mode_controls.fit(_top_h, SIDEBAR_W if not _portrait and _side_open else 0.0, bottom)
+	var bottom := dock.sheet_h if _portrait else 0.0
+	mode_controls.fit(_top_h, dock.side_width(), bottom)
 	info_panel.fit(_top_h, bottom)
-
-
-func _select_tab(tab: String) -> void:
-	_current_tab = tab
-	for k in _tab_pages:
-		_tab_pages[k].visible = k == tab
-		UiTheme.style_selected(_tab_buttons[k], k == tab)
 
 
 ## Runs a command for the player's village; a refusal shows as a toast.
@@ -1148,51 +850,8 @@ func _on_build_down(kind: String) -> void:
 	_press_pos = _root.get_viewport().get_mouse_position()
 
 
-## Lets drags anywhere on `n` (and below it) reach the scroll container:
-## buttons (and anything with a tooltip) pass them on, the rest ignores the
-## mouse; sliders and text fields keep theirs.
-func _touch_scrollable(n: Variant) -> void:  # Variant: a deferred call may get a freed node
-	if not is_instance_valid(n) or not n is Control:
-		return
-	var c := n as Control
-	if c is Range or c is LineEdit or c is TextEdit or c is ScrollContainer:
-		pass  # (they need the drag themselves)
-	elif c is BaseButton or c.tooltip_text != "":
-		c.mouse_filter = Control.MOUSE_FILTER_PASS
-	else:
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for k in c.get_children():
-		_touch_scrollable(k)
-
-
-## A press in the dock that turns into a scroll is no tap: its button
-## doesn't fire on release.
-func _dock_scroll_guard(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			var inside := _sheet_scroll.is_visible_in_tree() and _sheet_scroll.get_global_rect().has_point(event.position)
-			_scroll_from = event.position if inside else NO_POS
-			_scrolled = false
-		else:
-			if _scrolled and not _dragging_build and not _dragging_unit:
-				_cancel_presses(_sheet_scroll)
-			_scroll_from = NO_POS
-			_scrolled = false
-	elif event is InputEventMouseMotion and _scroll_from != NO_POS and not _scrolled:
-		if absf(event.position.y - _scroll_from.y) > DRAG_THRESHOLD and is_over_dock(event.position):
-			_scrolled = true
-
-
-func _cancel_presses(n: Node) -> void:
-	for k in n.get_children():
-		if k is BaseButton and not k.toggle_mode and k.is_pressed() and not k.disabled:
-			k.disabled = true  # (resets the press)
-			k.disabled = false
-		_cancel_presses(k)
-
-
 func _input(event: InputEvent) -> void:
-	_dock_scroll_guard(event)
+	dock.scroll_guard(event, _dragging_build or _dragging_unit)
 	if _press_build != "":
 		_build_drag_input(event)
 		return
@@ -1203,7 +862,7 @@ func _input(event: InputEvent) -> void:
 		if not _dragging_unit and pos.distance_to(_press_pos) > DRAG_THRESHOLD and not is_over_dock(pos):  # (inside the dock it scrolls)
 			_dragging_unit = true
 			drag_feedback.start(Art.tex("unit_" + _press_unit.kind))
-			_auto_collapse()  # uncover the map to drop onto
+			dock.auto_collapse()  # uncover the map to drop onto
 		if _dragging_unit:
 			game.preview_drag(_press_unit, pos)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
@@ -1217,7 +876,7 @@ func _input(event: InputEvent) -> void:
 			_dragging_unit = false
 			if not is_over_ui(event.position):
 				game.drop_unit(unit, event.position)
-			_auto_restore()
+			dock.auto_restore()
 		else:
 			army_page.selected_unit = unit
 			army_page.queue_refresh()
@@ -1237,7 +896,7 @@ func _build_drag_input(event: InputEvent) -> void:
 			_dragging_build = false
 			_build_dragged = true  # (let go on the entry: that's no tap)
 			game.drop_build(event.position)
-			_auto_restore()
+			dock.auto_restore()
 
 
 func _on_build_pressed(kind: String) -> void:
@@ -1248,7 +907,7 @@ func _on_build_pressed(kind: String) -> void:
 
 
 func is_over_ui(screen_pos: Vector2) -> bool:
-	for c: Control in [top_bar, _sidebar, _sidebar_toggle, info_panel, mode_controls.hint_panel, mode_controls.cancel_button, mode_controls.place_bar, trade_dialog, end_screen, hero_panel, settings, send_dialog, send_unit_dialog, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
+	for c: Control in [top_bar, dock.panel, dock.toggle_button, info_panel, mode_controls.hint_panel, mode_controls.cancel_button, mode_controls.place_bar, trade_dialog, end_screen, hero_panel, settings, send_dialog, send_unit_dialog, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
 			return true
 	return false
@@ -1260,8 +919,7 @@ func is_over_ui(screen_pos: Vector2) -> bool:
 ## selection folds the bottom sheet so the panel has room (and it stays folded).
 func show_info(data: Dictionary) -> void:
 	if not info_panel.visible:
-		_auto_collapse()
-		_auto_closed = false
+		dock.auto_collapse(false)
 	info_panel.show_info(data)
 
 
@@ -1474,10 +1132,10 @@ func _place_log() -> void:
 	if log_view == null:
 		return
 	var vp := _root.size
-	var bottom := -10.0 - (_sheet_h if _portrait else 0.0)
+	var bottom := -10.0 - (dock.sheet_h if _portrait else 0.0)
 	if info_panel.visible:
 		bottom = info_panel.offset_top - 6.0
-	var right := vp.x - 10.0 if _portrait else minf(560.0, vp.x - SIDEBAR_W - 60.0)
+	var right := vp.x - 10.0 if _portrait else minf(560.0, vp.x - dock.sidebar_width - 60.0)
 	var top := maxf(bottom - log_view.line_height * EventLog.MAX_SHOWN, _top_h + 6.0 - vp.y)  # (never over the top bar)
 	for p in [hero_panel, people_panel]:
 		if p.visible:
@@ -1566,20 +1224,20 @@ func open_stats(tab := "") -> void:
 # --- drag feedback -------------------------------------------------------------------------
 
 func is_over_dock(screen_pos: Vector2) -> bool:
-	return _sidebar != null and _sidebar.is_visible_in_tree() and _sidebar.get_global_rect().has_point(screen_pos)
+	return dock != null and dock.is_over(screen_pos)
 
 
 ## The unit's image under the pointer while it is dragged. `state`: "move" (over
 ## a free post), "swap" (over a unit it would swap posts with), "withdraw" (over
 ## the dock), "none" (nothing would happen here).
 func show_drag_feedback(tex: Texture2D, screen_pos: Vector2, state: String) -> void:
-	drag_feedback.show_at(tex, to_ui(screen_pos), state, _sidebar.get_rect())
-	_sidebar.modulate = Color(0.8, 1.2, 0.8) if state == "withdraw" else Color.WHITE
+	drag_feedback.show_at(tex, to_ui(screen_pos), state, dock.panel.get_rect())
+	dock.show_withdraw(state == "withdraw")
 
 
 func hide_drag_feedback() -> void:
 	drag_feedback.stop()
-	_sidebar.modulate = Color.WHITE
+	dock.show_withdraw(false)
 
 
 # --- overlays -------------------------------------------------------------------------------
@@ -1650,9 +1308,9 @@ func control_named(n: String) -> Control:
 		"village":
 			return (village_page.entries[key] as DockEntry).button if village_page.entries.has(key) else null
 		"tab":
-			return _tab_buttons.get(key)
+			return dock.tab_buttons.get(key)
 		"dock":
-			return _sidebar_toggle
+			return dock.toggle_button
 		"call":
 			return top_bar.call_button
 		"hero":
@@ -1669,39 +1327,28 @@ func control_named(n: String) -> Control:
 ## Opens the dock on `tab` (portrait: the bottom sheet; landscape: the
 ## sidebar); `open` false: only picks the tab, the dock stays as it is.
 func show_tab(tab: String, open := true) -> void:
-	_select_tab(tab)
-	if not open:
-		return
-	if _portrait:
-		set_sheet_open(true)
-		_relayout()
-	elif not _side_open:
-		_side_open = true
-		_relayout()
+	dock.show_tab(tab, open)
 
 
 ## The sidebar (landscape) / bottom sheet (portrait) is shown.
 func dock_open() -> bool:
-	return _sheet_open if _portrait else _side_open
+	return dock.is_open()
 
 
 ## Shows or folds both the sidebar and the sheet (whichever the screen uses).
 func set_dock_open(open: bool) -> void:
-	_side_open = open
-	set_sheet_open(open)
-	_relayout()
+	dock.set_open(open)
 
 
 ## Scrolls the dock so that `c` (an entry in it) is in view.
 func scroll_to(c: Control) -> void:
-	if is_instance_valid(c) and c.is_visible_in_tree() and _sheet_scroll.is_ancestor_of(c):
-		_sheet_scroll.ensure_control_visible(c)
+	dock.scroll_to(c)
 
 
 ## The dock's scroll area on screen, if `c` is in it (outlines are clipped to
 ## it); else an empty rect.
 func dock_clip(c: Control) -> Rect2:
-	return _sheet_scroll.get_global_rect() if is_instance_valid(c) and _sheet_scroll.is_ancestor_of(c) else Rect2()
+	return dock.clip(c)
 
 
 ## The panel open in the top-left corner (hero or villager list; one at a
@@ -1718,8 +1365,8 @@ func corner_panel_rect() -> Rect2:
 func map_rect() -> Rect2:
 	var vp := _root.get_global_rect()
 	var r := Rect2(vp.position.x, vp.position.y + _top_h, vp.size.x, vp.size.y - _top_h)
-	if _sidebar.visible:
-		var side := _sidebar.get_global_rect()
+	if dock.panel.visible:
+		var side := dock.panel.get_global_rect()
 		if _portrait:
 			r.size.y = maxf(0.0, side.position.y - r.position.y)
 		else:
@@ -1764,7 +1411,7 @@ func add_map_layer(c: Control) -> void:
 ## Refreshes the HUD once this frame is done (from outside: the research and market dialogs).
 func refresh_soon() -> void:
 	_queue_refresh()
-	for p: DockPage in _tab_pages.values():
+	for p: DockPage in dock.pages.values():
 		p.queue_refresh()  # (a research may make units cheaper)
 
 
@@ -1775,7 +1422,6 @@ func _queue_refresh() -> void:
 
 
 func _process(delta: float) -> void:
-	_clock += delta / maxf(Engine.time_scale, 0.001)
 	if game.networked:
 		_update_pause_gray()
 	if _follow_hero:

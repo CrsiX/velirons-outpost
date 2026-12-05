@@ -215,20 +215,27 @@ under it.
 - **Landscape: the sidebar** on the right, with a toggle that folds it to the edge for more map.
 - **Portrait: the bottom sheet.** The tabs always show along the bottom edge, where the thumb is; a
   page slides up above them.
-  - **Height:** as tall as the page needs, but at most about half the screen (`SHEET_MAX`), so the
+  - **Height:** as tall as the page needs, but at most about half the screen (`Dock.SHEET_MAX`), so the
     map stays visible, and never so short that it shows less than a few entries
-    (`SHEET_MIN_CONTENT`).
+    (`Dock.SHEET_MIN_CONTENT`).
   - **Tap:** a tab or the chevron opens the sheet. Tapping the open tab, the chevron or the handle
     folds it. A tap on another tab only switches the tab.
   - **Drag:** the handle, any tab, the gaps between tabs and the chevron all pull the sheet along
     with the finger, because a thumb doesn't aim at one small handle. On release a flick
-    (`SHEET_FLICK`) decides the direction, otherwise the nearer end wins.
+    (`Dock.SHEET_FLICK`) decides the direction, otherwise the nearer end wins.
   - **Scrolling:** entries scroll by finger from anywhere on them. Buttons pass drags on to the
     scroll container, and a press that became a scroll doesn't fire its button on release.
   - **Folding by itself:** the sheet folds away while you place a building, station a unit or drag a
-    unit card, and comes back afterwards (`_auto_collapse` / `_auto_restore`), so it never covers
+    unit card, and comes back afterwards (`Dock.auto_collapse` / `auto_restore`), so it never covers
     where you are working. A new selection folds it too, so the info panel has room above it.
-- The layout constants are in `hud.gd`, not `config.gd`, because they aren't balance numbers. The
+- The dock is one scene (`ui/hud/dock.tscn`, `Dock`): the panel (sidebar or sheet) with its handle,
+  tabs and pages, and the button beside it, which moves into the tab row in portrait. It lays
+  itself out when the Hud tells it the orientation and the top bar's height (`arrange`) and signals
+  when it opened, folded or changed height, so the Hud can move what keeps clear of it. Its scroll
+  guard sees every input event first (the Hud passes them on), because a press that became a
+  scroll must not fire its button.
+- The layout constants are in the dock (`Dock`), not `config.gd`, because they aren't balance
+  numbers; the sheet's are constants because the map editor's sheet behaves the same. The
   warning delays are tunables, so they are in config (`NO_BUILDER_DELAY`, `STARVATION_WARNING`).
 
 ## 5. Placing buildings (`Game.begin_build` and friends)

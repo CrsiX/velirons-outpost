@@ -166,7 +166,7 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   Build / cross, `fit(top, right, bottom)`, follows the pending building itself, signals
   `hint_toggled`; `hint_panel`, `hint_label`, `cancel_button`, `place_bar`, `build_button`,
   `no_button`) and `ui/hud/drag_feedback.tscn` (`DragFeedback`, `Hud.drag_feedback`: `ghost`,
-  `dock_hint`; the dock's green stays the Hud's until 2.13); theme variation `BodyLabel`.
+  `dock_hint`; the dock's green is `Dock.show_withdraw` since 2.13); theme variation `BodyLabel`.
   `Hud.show_info`, `hide_info`, `set_mode_hint`, `show_place_confirm`, `hide_place_confirm`,
   `show_drag_feedback`, `hide_drag_feedback` stay as the game's entry points (`show_info` folds the
   sheet for a new selection). The game still pushes the info on its tick (`Game._info_timer`).
@@ -212,7 +212,18 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   (`ReserveCard`, `hurt`). Theme variations `DockEntryPanel`, `EntryTitleLabel`, `SmallIconText`.
   The pages leave the Hud's central refresh; `Hud.refresh_soon` still queues theirs. The tabs and
   the container stay in the Hud until 2.13 (`_tab_pages`). Shots: `--only=dock_pages`.
-- [ ] **2.13 Dock container:** sidebar / bottom sheet, tabs, sliding, the scroll and drag guards.
+- [x] **2.13 Dock container.** Done: `ui/hud/dock.tscn` (`Dock`, `Hud.dock`: `panel` (was
+  `Hud._sidebar`), `toggle_button`, `handle`, `tabs_row`, `tab_buttons`, `scroll`, `pages` (the three
+  pages are instanced in it; `Hud.build_page` etc. still point at them), `current_tab`,
+  `side_open`, `sheet_open`, `sheet_h`, `select_tab`, `press_tab` (was `_on_tab_pressed`),
+  `set_sheet_open`, `sheet_open_height`, `folded_height` (was `_handle_and_tabs_height`),
+  `arrange(portrait, top_h, size)` from `Hud._relayout`, `scroll_guard(event, dragging)` from
+  `Hud._input`, `auto_collapse` / `auto_restore`, `show_withdraw`, `frozen` (game over); signals
+  `layout_changed`, `sheet_moved`, `sheet_dragged`). `SHEET_MAX`, `SHEET_MIN_CONTENT`,
+  `SHEET_FLICK` moved from `Hud` to `Dock` (the map editor reads them); `sidebar_width` is an export.
+  The handle's grip is the theme variation `SheetGrip`. `Hud.show_tab`, `dock_open`,
+  `set_dock_open`, `scroll_to`, `dock_clip`, `is_over_dock` stay as entry points. Shots:
+  `--only=dock`.
 - [ ] **2.14 What remains of `hud.gd`:** composition, the popup stack (if not all in the base
   dialog), and the game-wide actions no component owns (each component handles its own since 0c).
 

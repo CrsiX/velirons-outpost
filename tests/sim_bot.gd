@@ -182,7 +182,7 @@ func buttons_in(n: Node) -> Array[Button]:
 func hud_buttons_on_screen(hud: Hud) -> String:
 	var vp := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).grow(0.5)
 	for b in buttons_in(hud._root):
-		if hud._sheet_scroll.is_ancestor_of(b) or hud.info_panel.scroll.is_ancestor_of(b):
+		if hud.dock.scroll.is_ancestor_of(b) or hud.info_panel.scroll.is_ancestor_of(b):
 			continue  # (scroll areas: their buttons may lie scrolled away)
 		if not vp.encloses(b.get_global_rect()):
 			return "%s '%s' at %s" % [b.get_path(), Hud.button_text(b), b.get_global_rect()]
@@ -285,18 +285,18 @@ func _run() -> void:
 	cam.zoom = Vector2(0.75, 0.75)
 	cam.focus(Iso.tile_to_world(game.player_village.center))
 	await frames(2)
-	await tap(center(hud._sidebar_toggle))
-	check(not hud._sidebar.visible, "sidebar collapses")
-	await tap(center(hud._sidebar_toggle))
-	check(hud._sidebar.visible, "and expands again")
+	await tap(center(hud.dock.toggle_button))
+	check(not hud.dock.panel.visible, "sidebar collapses")
+	await tap(center(hud.dock.toggle_button))
+	check(hud.dock.panel.visible, "and expands again")
 	check(hud.top_bar.settings_button.is_visible_in_tree() and hud.top_bar.settings_button.icon == Art.tex("icon_settings") and hud.top_bar.settings_requested.is_connected(hud.open_settings), "a settings (gear) button sits in the top bar where fullscreen was")
 
 	# --- HUD layout & speed button ------------------------------------------------
 	var vp := get_viewport().get_visible_rect().size
 	await frames(2)
-	check(absf(hud._sidebar.get_global_rect().end.x - vp.x) < 1.0, "sidebar is flush with the right screen edge (%.0f vs %.0f)" % [hud._sidebar.get_global_rect().end.x, vp.x])
+	check(absf(hud.dock.panel.get_global_rect().end.x - vp.x) < 1.0, "sidebar is flush with the right screen edge (%.0f vs %.0f)" % [hud.dock.panel.get_global_rect().end.x, vp.x])
 	check(hud.top_bar.get_global_rect().end.x <= vp.x + 0.5 and hud.top_bar.get_combined_minimum_size().x <= 1280.0, "top bar fits a 1280px-wide screen (needs %.0f)" % hud.top_bar.get_combined_minimum_size().x)
-	check(hud._sidebar_toggle.get_global_rect().end.x <= hud._sidebar.get_global_rect().position.x, "sidebar toggle sits left of the sidebar")
+	check(hud.dock.toggle_button.get_global_rect().end.x <= hud.dock.panel.get_global_rect().position.x, "sidebar toggle sits left of the sidebar")
 	var speeds_seen: Array[String] = []
 	for i in 4:
 		await tap(center(hud.top_bar.speed_button))
@@ -309,74 +309,74 @@ func _run() -> void:
 	# --- portrait: the device is turned upright -----------------------------------
 	var win := get_window()
 	var land_size := win.size
-	check(not Layout.portrait and not hud._sheet_handle.visible, "landscape to begin with (window %s)" % land_size)
+	check(not Layout.portrait and not hud.dock.handle.visible, "landscape to begin with (window %s)" % land_size)
 	win.size = Vector2i(1080, 2400)
 	await frames(4)
 	var pv := get_viewport().get_visible_rect().size
 	check(Layout.portrait and is_equal_approx(pv.x, 720.0), "turning the screen upright switches to portrait, 720 wide like landscape is 720 high (%s)" % pv)
 	check(hud.top_bar.box.vertical and hud.top_bar.get_global_rect().end.x <= pv.x + 0.5 and hud.top_bar.get_combined_minimum_size().x <= pv.x, "portrait: the top bar takes two rows and fits the width")
-	var sr := hud._sidebar.get_global_rect()
+	var sr := hud.dock.panel.get_global_rect()
 	check(absf(sr.end.y - pv.y) < 1.0 and absf(sr.size.x - pv.x) < 1.0 and sr.position.x < 0.5, "portrait: the sidebar is now a bar along the bottom")
-	check(not hud._sheet_scroll.visible and hud._tab_buttons["build"].is_visible_in_tree() and sr.size.y < 120.0, "it starts folded: just the handle and the tabs (%.0f px)" % sr.size.y)
+	check(not hud.dock.scroll.visible and hud.dock.tab_buttons["build"].is_visible_in_tree() and sr.size.y < 120.0, "it starts folded: just the handle and the tabs (%.0f px)" % sr.size.y)
 	var off := hud_buttons_on_screen(hud)
 	check(off == "", "portrait: every button is on screen %s" % off)
-	await tap(center(hud._sidebar_toggle))
-	var open_r := hud._sidebar.get_global_rect()
-	check(hud._sheet_scroll.visible and open_r.size.y > sr.size.y + 100.0 and absf(open_r.end.y - pv.y) < 1.0, "the chevron expands it from the bottom (%.0f px)" % open_r.size.y)
+	await tap(center(hud.dock.toggle_button))
+	var open_r := hud.dock.panel.get_global_rect()
+	check(hud.dock.scroll.visible and open_r.size.y > sr.size.y + 100.0 and absf(open_r.end.y - pv.y) < 1.0, "the chevron expands it from the bottom (%.0f px)" % open_r.size.y)
 	check(open_r.position.y > hud.top_bar.get_global_rect().end.y + 200.0, "the open sheet leaves the map visible above it")
-	await tap(center(hud._sidebar_toggle))
-	check(not hud._sheet_scroll.visible, "the chevron folds it again")
-	await tap(center(hud._tab_buttons["village"]))
-	check(hud._sheet_scroll.visible and hud._tab_pages["village"].visible, "tapping a tab opens the sheet on that page")
-	await tap(center(hud._tab_buttons["village"]))
-	check(not hud._sheet_scroll.visible, "tapping the open tab folds the sheet")
+	await tap(center(hud.dock.toggle_button))
+	check(not hud.dock.scroll.visible, "the chevron folds it again")
+	await tap(center(hud.dock.tab_buttons["village"]))
+	check(hud.dock.scroll.visible and hud.dock.pages["village"].visible, "tapping a tab opens the sheet on that page")
+	await tap(center(hud.dock.tab_buttons["village"]))
+	check(not hud.dock.scroll.visible, "tapping the open tab folds the sheet")
 	# Swipe the handle up to open, down to close.
-	var hc := center(hud._sheet_handle)
+	var hc := center(hud.dock.handle)
 	mouse(hc, true)
 	await frames(1)
 	motion(hc + Vector2(0, -60), Vector2(0, -60))
 	mouse(hc + Vector2(0, -80), false)
 	await frames(3)
-	check(hud._sheet_scroll.visible, "swiping the handle up opens the sheet")
-	hc = center(hud._sheet_handle)
+	check(hud.dock.scroll.visible, "swiping the handle up opens the sheet")
+	hc = center(hud.dock.handle)
 	mouse(hc, true)
 	await frames(1)
 	motion(hc + Vector2(0, 60), Vector2(0, 60))
 	mouse(hc + Vector2(0, 80), false)
 	await frames(3)
-	check(not hud._sheet_scroll.visible, "swiping it down folds the sheet")
+	check(not hud.dock.scroll.visible, "swiping it down folds the sheet")
 	# Every button of every page can be scrolled into view inside the open sheet.
-	hud.set_sheet_open(true)
+	hud.dock.set_sheet_open(true)
 	var unreachable: Array[String] = []
 	for tab in ["build", "village", "army"]:
-		if hud._current_tab != tab:
-			hud._on_tab_pressed(tab)
+		if hud.dock.current_tab != tab:
+			hud.dock.press_tab(tab)
 		await frames(3)
-		for b in buttons_in(hud._tab_pages[tab]):
-			hud._sheet_scroll.ensure_control_visible(b)
+		for b in buttons_in(hud.dock.pages[tab]):
+			hud.dock.scroll.ensure_control_visible(b)
 			await frames(2)
-			var clip := hud._sheet_scroll.get_global_rect().grow(0.5)
+			var clip := hud.dock.scroll.get_global_rect().grow(0.5)
 			if not clip.encloses(b.get_global_rect()) or not Rect2(Vector2.ZERO, pv).encloses(b.get_global_rect()):
 				unreachable.append("%s:%s" % [tab, Hud.button_text(b)])
 	check(unreachable.is_empty() and hud.build_page.grid.columns == 2, "portrait: all dock buttons are reachable (two columns of entries) %s" % str(unreachable))
 	# Placing a building folds the sheet out of the way; Cancel brings it back.
-	hud._on_tab_pressed("build")
+	hud.dock.press_tab("build")
 	await frames(3)
-	check(hud._sheet_scroll.visible, "back on the Build page")
+	check(hud.dock.scroll.visible, "back on the Build page")
 	await tap(center(hud.build_page.buttons["tower"]))
-	check(game.mode == Game.Mode.BUILD and not hud._sheet_scroll.visible and hud.mode_controls.hint_panel.visible, "portrait: placing a building folds the sheet")
+	check(game.mode == Game.Mode.BUILD and not hud.dock.scroll.visible and hud.mode_controls.hint_panel.visible, "portrait: placing a building folds the sheet")
 	var mp := hud.mode_controls.hint_panel.get_global_rect()
 	check(Rect2(Vector2.ZERO, pv).encloses(mp) and mp.position.y >= hud.top_bar.get_global_rect().end.y, "the placement hint fits under the top bar")
 	await tap(center(hud.mode_controls.cancel_button))
-	check(game.mode == Game.Mode.NONE and hud._sheet_scroll.visible, "Cancel brings the sheet back")
+	check(game.mode == Game.Mode.NONE and hud.dock.scroll.visible, "Cancel brings the sheet back")
 	# Selecting something folds the sheet; the info panel sits just above it.
 	game.select(game.world.towers()[0])
 	await frames(3)
 	var ip := hud.info_panel.get_global_rect()
-	check(not hud._sheet_scroll.visible and ip.end.y <= hud._sidebar.get_global_rect().position.y + 0.5 and ip.position.y > 0.0 and ip.end.x <= pv.x + 0.5, "portrait: a selection folds the sheet, its panel sits above it")
-	await tap(center(hud._sidebar_toggle))
-	check(hud._sheet_scroll.visible and not hud.info_panel.visible, "opening the sheet closes the info panel")
-	hud.set_sheet_open(false)
+	check(not hud.dock.scroll.visible and ip.end.y <= hud.dock.panel.get_global_rect().position.y + 0.5 and ip.position.y > 0.0 and ip.end.x <= pv.x + 0.5, "portrait: a selection folds the sheet, its panel sits above it")
+	await tap(center(hud.dock.toggle_button))
+	check(hud.dock.scroll.visible and not hud.info_panel.visible, "opening the sheet closes the info panel")
+	hud.dock.set_sheet_open(false)
 	# Hero and trade panels fit, and only one of them is open at a time.
 	await tap(center(hud.top_bar.hero_button))
 	check(hud.hero_panel.visible and Rect2(Vector2.ZERO, pv).encloses(hud.hero_panel.get_global_rect()), "portrait: the hero panel fits the screen")
@@ -386,7 +386,7 @@ func _run() -> void:
 	off = hud_buttons_on_screen(hud)
 	check(off == "", "portrait: still every button on screen %s" % off)
 	var plog := hud.log_view.get_global_rect()
-	check(absf(plog.size.x - (pv.x - 20.0)) < 1.5 and plog.end.y <= hud._sidebar.get_global_rect().position.y + 0.5, "portrait: the log runs across the screen, just above the bottom bar")
+	check(absf(plog.size.x - (pv.x - 20.0)) < 1.5 and plog.end.y <= hud.dock.panel.get_global_rect().position.y + 0.5, "portrait: the log runs across the screen, just above the bottom bar")
 	# A tablet held upright gets a wider portrait canvas.
 	win.size = Vector2i(1536, 2048)
 	await frames(4)
@@ -395,10 +395,10 @@ func _run() -> void:
 	win.size = land_size
 	await frames(4)
 	vp = get_viewport().get_visible_rect().size
-	check(not Layout.portrait and not hud.top_bar.box.vertical and not hud._sheet_handle.visible, "turning back gives the landscape layout")
-	check(hud._sidebar.visible and hud._sheet_scroll.visible and absf(hud._sidebar.get_global_rect().end.x - vp.x) < 1.0 and hud._sidebar_toggle.get_parent() == hud._root, "the sidebar is back on the right with its toggle")
-	check(hud._sidebar_toggle.get_global_rect().end.x <= hud._sidebar.get_global_rect().position.x and hud_buttons_on_screen(hud) == "", "landscape: toggle beside the sidebar, every button on screen")
-	hud._select_tab("build")
+	check(not Layout.portrait and not hud.top_bar.box.vertical and not hud.dock.handle.visible, "turning back gives the landscape layout")
+	check(hud.dock.panel.visible and hud.dock.scroll.visible and absf(hud.dock.panel.get_global_rect().end.x - vp.x) < 1.0 and hud.dock.toggle_button.get_parent() == hud.dock, "the sidebar is back on the right with its toggle")
+	check(hud.dock.toggle_button.get_global_rect().end.x <= hud.dock.panel.get_global_rect().position.x and hud_buttons_on_screen(hud) == "", "landscape: toggle beside the sidebar, every button on screen")
+	hud.dock.select_tab("build")
 	game.waves.countdown = 99999.0
 
 	# --- map -------------------------------------------------------------------
@@ -734,7 +734,7 @@ func _run() -> void:
 
 	# --- army: recruit + drag & drop onto a wall tower ------------------------------
 	game.economy.add("gold", 500)
-	hud._select_tab("army")
+	hud.dock.select_tab("army")
 	await frames(2)
 	var gold2 := game.economy.amount("gold")
 	await tap(center(hud.army_page.recruit_buttons["archer"]))
@@ -828,9 +828,9 @@ func _run() -> void:
 	await drag(unit_on(t2), screen(Iso.tile_to_world(bare)))
 	check(wa.post == t2 and t2.garrison == wa and wa.state == MilitaryUnit.State.STATIONED, "dropped on open ground: nothing happens")
 	# Onto the dock: withdraw.
-	var dock_at := hud._sidebar.get_global_rect().get_center()
+	var dock_at := hud.dock.panel.get_global_rect().get_center()
 	await drag(unit_on(t2), dock_at, false)
-	check(hud.drag_feedback.dock_hint.visible and hud._sidebar.modulate != Color.WHITE, "over the sidebar it offers to withdraw the unit")
+	check(hud.drag_feedback.dock_hint.visible and hud.dock.panel.modulate != Color.WHITE, "over the sidebar it offers to withdraw the unit")
 	mouse(dock_at, false)
 	await frames(2)
 	check(wa.state == MilitaryUnit.State.RETURNING and t2.garrison == null, "dropped on the sidebar, the unit is withdrawn")

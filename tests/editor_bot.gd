@@ -600,7 +600,7 @@ func _portrait_sheet() -> void:
 	var vh := ui.root.size.y
 	ui._on_tab_pressed("tools")
 	await frames(3)
-	check(ui._sheet_open and ui._left.visible and not ui._right.visible and ui._sheet_h <= vh * Hud.SHEET_MAX + 0.5, "Tools opens it, at most half the screen (%.0f of %.0f px)" % [ui._sheet_h, vh])
+	check(ui._sheet_open and ui._left.visible and not ui._right.visible and ui._sheet_h <= vh * Dock.SHEET_MAX + 0.5, "Tools opens it, at most half the screen (%.0f of %.0f px)" % [ui._sheet_h, vh])
 	var grid := ui._tools_box.get_child(1) as GridContainer
 	check(grid.columns >= 4, "the tools sit in %d columns" % grid.columns)
 	ui._on_tab_pressed("info")

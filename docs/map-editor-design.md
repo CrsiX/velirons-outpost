@@ -95,7 +95,7 @@ state, the tile under the pointer).
 - **Mobile / portrait** (or narrow, `EditorUi.NARROW`): the two side panels
   are the pages of a bottom sheet, as the game's dock: a handle over two
   tabs, Tools and Inspector, always along the bottom (same behaviour and
-  constants as the game's: `Hud.SHEET_MAX`, `Hud.SHEET_FLICK`). The grids
+  constants as the game's: `Dock.SHEET_MAX`, `Dock.SHEET_FLICK`). The grids
   take as many columns as fit (`SHEET_CELL`). With a finger a tap acts once
   where it lands and a drag pans; the tool options offer "Paint by dragging"
   so a drag paints instead. The inspector's tile is the last one tapped.
