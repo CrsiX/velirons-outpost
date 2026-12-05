@@ -2003,7 +2003,7 @@ const CAMERA_KEY_ZOOM := 1.12
 ## never moves, see "spider_egg"),
 ## siege (damage factor against walls, gates and wall towers; 0 or missing:
 ## it can't hurt them and lurks outside until a breach, see LURK),
-## family (ENEMY_FAMILIES: what the player is told to expect; never a number),
+## family (data/enemy_families/<id>.tres: what the player is told to expect; never a number),
 ## poison (a poisoner's dose: "decay", "interval", "cutoff"; see POISON).
 ## Any enemy that gets into the village burns the nearest intact hut, on every
 ## difficulty (the villager living there, if any, dies with it). Except
@@ -2011,17 +2011,6 @@ const CAMERA_KEY_ZOOM := 1.12
 ## back at the gate), kinds with a raid (maul), and kinds with a raid_chance roll for it.
 ## A held wall loses no hut to ground enemies (docs/enemies-design.md §9):
 ## only through a breach does anything on foot get in to burn one.
-## Enemy families (docs/enemies-design.md §5): a description of what may come,
-## for the library and scenario texts. Nothing in the simulation reads them.
-const ENEMY_FAMILIES := {
-	"horde": {"name": "The Horde", "text": "Thinking monsters in warbands: numbers, wolves to ride, raids on the huts."},
-	"beasts": {"name": "Beasts", "text": "Packs, speed, poison, flyers, and things that come off the road."},
-	"undead": {"name": "Undead", "text": "Holy light hurts them, poison doesn't; corpses left lying rise again."},
-	"aquatic": {"name": "Aquatic", "text": "They come by water and dive; fire does little to them."},
-	"humans": {"name": "Humans", "text": "Thieves, witches and soldiers: tricks, ranged attacks and commanders."},
-	"aberrations": {"name": "Aberrations", "text": "Unnatural things: slimes that split, stone that flies. No blood to poison."},
-}
-const ENEMY_FAMILY_ORDER: Array[String] = ["horde", "beasts", "undead", "aquatic", "humans", "aberrations"]
 ## The pastel colours a slime can roll (equal chances), see "slime3".
 const SLIME_COLORS: Array[String] = ["red", "blue", "yellow", "green", "pink"]
 const ENEMIES := {

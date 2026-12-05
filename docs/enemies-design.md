@@ -152,7 +152,8 @@ become a second source of truth with exceptions for the vampire or the necromanc
   the holy and poison rules, not by the family.
 - The necromancer is a living sorcerer, but for the player it belongs with what it raises.
 - **In code:** one `family` field per `ENEMIES` entry and a table of the families' names and
-  "expect..." texts (`ENEMY_FAMILIES`, `ENEMY_FAMILY_ORDER`). Nothing in the simulation reads them; the library groups
+  "expect..." texts, one file per family in `data/enemy_families/` (`EnemyFamilyData`; its
+  `order` is the library's). Nothing in the simulation reads them; the library groups
   enemies by family and names it on each enemy's page, and a scenario's text may refer to a
   family. A new kind needs a family.
 

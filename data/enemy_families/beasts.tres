@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EnemyFamilyData" format=3 uid="uid://dky74xfrxwsy7"]
+
+[ext_resource type="Script" uid="uid://d0jf2pa8ij5xd" path="res://scripts/units/enemy_family_data.gd" id="1_4hu3s"]
+
+[resource]
+script = ExtResource("1_4hu3s")
+display_name = "Beasts"
+description = "Packs, speed, poison, flyers, and things that come off the road."
+order = 1

@@ -16,7 +16,7 @@ paths:
 
 Design reasoning: `docs/enemies-design.md`, `docs/siege-design.md`, `docs/aquatic-design.md`.
 
-- **Every enemy kind is one documented entry in `Config.ENEMIES`**; `WAVE_MIX` says who joins from which wave and in what share. Don't put kind stats in scripts. A new kind needs its library entry, its family (`ENEMY_FAMILIES`: a description only, never a number), its holy/poison/damage factors, its art, and a check in enemy_bot.
+- **Every enemy kind is one documented entry in `Config.ENEMIES`**; `WAVE_MIX` says who joins from which wave and in what share. Don't put kind stats in scripts. A new kind needs its library entry, its family (`data/enemy_families/`: a description only, never a number), its holy/poison/damage factors, its art, and a check in enemy_bot.
 - **Read every enemy number through `Enemy.stat()`** (`Config.enemy_stat`), never straight from the kind's entry: that is where difficulty scaling and a boss's `power` apply.
 - **Difficulty scales strength and loot** (`DIFFICULTY_SCALED`), never cooldowns or ranges. Summoned elementals are not scaled by difficulty.
 - **Damage categories.** Resists live in the kind's `resist` (read through `Enemy.damage_factor`); "unholy" kinds and anything raised or undead take extra holy damage and no poison. Keep these in the data so the library's Damage tab stays right. Every enemy blow on one of ours goes through `Enemy.blow` (a poisoner's blow is a `Poison` dose); every blow on a building passes its category (defence classes, `data/defense_classes/`, `Building.defense_class`).

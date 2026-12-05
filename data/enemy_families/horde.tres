@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="EnemyFamilyData" format=3 uid="uid://dii4723u8j5fv"]
+
+[ext_resource type="Script" uid="uid://d0jf2pa8ij5xd" path="res://scripts/units/enemy_family_data.gd" id="1_d05eh"]
+
+[resource]
+script = ExtResource("1_d05eh")
+display_name = "The Horde"
+description = "Thinking monsters in warbands: numbers, wolves to ride, raids on the huts."

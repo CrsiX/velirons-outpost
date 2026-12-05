@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EnemyFamilyData" format=3 uid="uid://duca7a3u3ut0c"]
+
+[ext_resource type="Script" uid="uid://d0jf2pa8ij5xd" path="res://scripts/units/enemy_family_data.gd" id="1_pjloy"]
+
+[resource]
+script = ExtResource("1_pjloy")
+display_name = "Aquatic"
+description = "They come by water and dive; fire does little to them."
+order = 3

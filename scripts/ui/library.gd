@@ -403,10 +403,10 @@ static func _advancement(id: String) -> Dictionary:
 	return {"name": a["name"], "art": Config.advancement_icon(id), "text": a["desc"], "facts": f}
 
 
-## Every enemy kind with an entry, family by family (Config.ENEMY_FAMILY_ORDER).
+## Every enemy kind with an entry, family by family (EnemyFamilyData's order).
 static func _enemies() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for fam in Config.ENEMY_FAMILY_ORDER:
+	for fam in EnemyFamilyData.ids():
 		for kind: String in Config.ENEMIES:
 			var e: Dictionary = Config.ENEMIES[kind]
 			if e.get("library", true) and e["family"] == fam:  # (not the smaller slimes: part of the slime's entry)
@@ -416,8 +416,8 @@ static func _enemies() -> Array[Dictionary]:
 
 static func _enemy(kind: String) -> Dictionary:
 	var e: Dictionary = Config.ENEMIES[kind]
-	var fam: Dictionary = Config.ENEMY_FAMILIES[e["family"]]
-	var f := PackedStringArray(["%s: %s" % [fam["name"], fam["text"]]])
+	var fam := EnemyFamilyData.find(StringName(e["family"]))
+	var f := PackedStringArray(["%s: %s" % [fam.display_name, fam.description]])
 	var from := _enemy_from_wave(kind)
 	if from > 0:
 		f.append("In the waves from wave %d%s" % [from, " (in packs)" if Config.PACKS.has(kind) or e.has("pack") else ""])

@@ -34,7 +34,8 @@ from pathlib import Path
 CONFIG = "scripts/core/config.gd"
 # The config.gd tables that are now data files, one per kind, in data/<folder>/
 # (docs/data-refactor-plan.md): a path to the old constant is refused.
-MIGRATED = {"RELICS": "relics", "DAMAGE_INFO": "damage_categories", "DEFENSE_CLASSES": "defense_classes"}
+MIGRATED = {"RELICS": "relics", "DAMAGE_INFO": "damage_categories", "DEFENSE_CLASSES": "defense_classes",
+            "ENEMY_FAMILIES": "enemy_families"}
 # Scripts other than config.gd whose constants a --set may change, by class name.
 CONST_FILES = {"BalanceConfig": "tools/balance/balance_config.gd"}
 # Former config.gd constants that are now in one of CONST_FILES: old name -> new path.
@@ -43,7 +44,8 @@ MOVED = {"BALANCE_BOT": "BalanceConfig.BOT", "BALANCE_ECONOMY": "BalanceConfig.E
 # Former config.gd constants split into other constants: old name -> what to use.
 SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
          "EMERGENCY_TRADE": "EMERGENCY_TRADE_AMOUNT.<FOOD|MATERIALS>, EMERGENCY_TRADE_GOLD.<FOOD|MATERIALS>, "
-                            "EMERGENCY_TRADE_BUNDLES"}
+                            "EMERGENCY_TRADE_BUNDLES",
+         "ENEMY_FAMILY_ORDER": "enemy_families/<id>.order"}
 SKIP = {".git", "balance_runs", "exports", "maps", "venv", "bin"}
 
 
