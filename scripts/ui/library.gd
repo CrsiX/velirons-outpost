@@ -499,9 +499,10 @@ static func _enemy(kind: String) -> Dictionary:
 		loot += "; leaves no corpse"
 	f.append(loot)
 	var lairs := PackedStringArray()
-	for art: String in Config.LAIR_THEMES:
-		if kind in Config.LAIR_THEMES[art]["kinds"]:
-			lairs.append(str(Config.LAIR_THEMES[art]["name"]))
+	for id in LairThemeData.ids():
+		var th := LairThemeData.find(id)
+		if kind in th.kinds:
+			lairs.append(th.display_name)
 	if not lairs.is_empty():
 		f.append("Comes out of monster lairs: %s" % ", ".join(lairs))
 	return {"name": e.get("library_name", e["name"]), "art": "unit_" + str(e["art"]), "text": e.get("desc", ""), "facts": f}
@@ -923,8 +924,8 @@ static func _places() -> Array[Dictionary]:
 	var lair := PackedStringArray()
 	lair.append("The first wakes at wave %d, then one more every %d waves" % [Config.LAIR_FROM_WAVE, Config.LAIR_EVERY])
 	for zone: String in Config.LAIRS:
-		var th: Dictionary = Config.LAIR_THEMES[Config.LAIRS[zone]]
-		lair.append("%s, %s: sends %s" % [str(th["name"]).capitalize(), LAIR_ZONE_WORDS.get(zone, zone), _kinds_plural(th["kinds"])])
+		var th := LairThemeData.find(StringName(Config.LAIRS[zone]))
+		lair.append("%s, %s: sends %s" % [th.display_name.capitalize(), LAIR_ZONE_WORDS.get(zone, zone), _kinds_plural(th.kinds)])
 	var loot := PackedStringArray()
 	for res: Economy.Res in Config.LAIR_LOOT:
 		var r: Vector2i = Config.LAIR_LOOT[res]

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LairThemeData" format=3 uid="uid://c37jcvc5joclj"]
+
+[ext_resource type="Script" uid="uid://bbyxio34bxs2d" path="res://scripts/world/objects/lair_theme_data.gd" id="1_nqwko"]
+
+[resource]
+script = ExtResource("1_nqwko")
+display_name = "crypt"
+kinds = Array[String](["skeleton", "necromancer", "vampire"])
+guards = Array[String](["skeleton", "skeleton", "skeleton"])
+order = 4

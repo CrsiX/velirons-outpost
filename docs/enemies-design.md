@@ -37,7 +37,7 @@ the reasoning and points at the symbols.
 - **Lairs** (docs/world-design.md): from `LAIR_FROM_WAVE`, one lair per village area wakes, the
   next every `LAIR_EVERY` waves. An awake lair is one more spawn point for its slice's share
   (it adds no enemies, so waking one changes where they come from, not how many). It sends only
-  its theme's kinds (`LAIR_THEMES`, those whose `from_wave` has come, else goblins): a lair
+  its theme's kinds (`data/lair_themes/`, those whose `from_wave` has come, else goblins): a lair
   entry of another kind swaps with a fitting edge entry or turns into a fitting kind. Its
   guards have that wave's HP scale. Cleared by the hero, it sleeps `LAIR_QUIET_WAVES`.
 - **Co-op** (LAN): one wave for the whole game. Every village gets the single-player wave from
@@ -390,7 +390,7 @@ Tough and slow, pays food from its corpse.
 
 - **Spider mother:** from `WAVE_MIX` (capped per wave and village, one more every few waves:
   `max_count`, `max_count_every`, `Config.wave_max_count`) and out of hollow-tree lairs
-  (`LAIR_THEMES.lair_tree`; a lair's entries aren't held to `max_count`). Bigger than an orc,
+  (`data/lair_themes/lair_tree.tres`; a lair's entries aren't held to `max_count`). Bigger than an orc,
   otherwise a melee fighter like it (`SpiderMotherBehavior` extends `MeleeBehavior`; breaks
   walls and gates, burns a hut when she gets in), plus her eggs. The point of her: kill her
   early and she leaves little; let her lay and the wave multiplies, so she pressures the
@@ -798,7 +798,7 @@ numbers are in `ENEMIES.ghoul` and `PACKS.ghoul`.
   fights). Only the hero needs the order (the camp's panel: *Attack with the hero*), so she
   doesn't wander into camps by herself. Guards also fight whoever walks close. Explorers avoid
   them.
-- Lair guards (`LAIR_THEMES.guards`) work the same way, with the waking wave's HP scale.
+- Lair guards (a theme's `guards`, `data/lair_themes/`) work the same way, with the waking wave's HP scale.
 - Wave counts ignore guards (filter `CampBehavior`).
 
 ## 12. Support flag, trade caravans, open ideas

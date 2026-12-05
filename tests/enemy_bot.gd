@@ -649,7 +649,7 @@ func _test_lairs() -> void:
 	check(not a.awake and a.alive().is_empty(), "before its wave a lair sleeps, with no guards")
 	w.wave = 10
 	game.world.wake_lairs(10)
-	var guards: Array = Config.LAIR_THEMES["lair_crypt"]["guards"]
+	var guards := LairThemeData.find(&"lair_crypt").guards
 	check(a.awake and not b.awake and a.alive().size() == guards.size() and a.alive().all(func(g: Enemy) -> bool: return g.behavior is CampBehavior and is_equal_approx(g.hp_scale, pow(Config.WAVE_HP_GROWTH, 9))), "at wave 10 the first lair wakes up, with %d guards as strong as the wave" % guards.size())
 	check(a._glow != null and a._glow.visible, "awake, it glows red")
 	check(logs.any(func(l: String) -> bool: return "Something stirs in a crypt somewhere to the" in l and "Skeletons will come out" in l), "not found yet: the log says roughly which way it is and what comes out")
@@ -839,7 +839,7 @@ func _test_spiders() -> void:
 		if Config.wave_composition(n).has("spider_mother"):
 			first = n
 			break
-	check(first == 9 and "spider_mother" in Config.LAIR_THEMES["lair_tree"]["kinds"], "spider mothers march from wave 9 (%d) and come out of hollow trees" % first)
+	check(first == 9 and "spider_mother" in LairThemeData.find(&"lair_tree").kinds, "spider mothers march from wave 9 (%d) and come out of hollow trees" % first)
 	var caps := [9, 13, 14, 19, 24].map(func(n: int) -> int: return Config.wave_max_count("spider_mother", n))
 	check(caps == [2, 2, 3, 4, 5] and Config.wave_max_count("goblin", 30) == -1 and Config.wave_max_count("leviathan", 40) == 2, "at most 2 a wave, one more every 5 waves (waves 9/13/14/19/24: %s)" % str(caps))
 	var art_ok := true

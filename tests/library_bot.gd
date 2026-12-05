@@ -122,6 +122,10 @@ func _pages() -> void:
 			fams.append(fam)
 	check(fams == EnemyFamilyData.ids(), "enemies are listed family by family %s" % str(fams))
 	check(Config.ENEMIES.values().all(func(e: Dictionary) -> bool: return EnemyFamilyData.exists(StringName(e.get("family", "")))), "every enemy kind has a family")
+	check(Config.LAIRS.values().all(func(t: String) -> bool: return LairThemeData.exists(StringName(t))), "every zone's lair has a theme")
+	for t in LairThemeData.ids():
+		var th := LairThemeData.find(t)
+		check((th.kinds + th.guards).all(func(k: String) -> bool: return Config.ENEMIES.has(k)), "lair theme %s names enemy kinds" % t)
 	check(Config.BUILDINGS.values().all(func(b: Dictionary) -> bool: return DefenseClassData.exists(b.get("defense", ""))) and Config.PIECE_MATERIALS.values().all(func(m: Dictionary) -> bool: return DefenseClassData.exists(m.get("defense", ""))), "every building kind and wall material has a defence class")
 	var fire := _facts("damage", "Fire")
 	check("fire mage" in fire and "fire elementals" in fire and "Wrathwood x2" in fire and "Crab x0.5" in fire and "Vampire x0.67" in fire, "fire: the fire mage and fire elementals; the wrathwood x2, water monsters and the vampire less\n%s" % fire)

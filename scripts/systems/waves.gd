@@ -269,7 +269,7 @@ func _share(n: int, hp_scale: float, spawns: Array[Vector2i], target: Village) -
 		var from: Array = []
 		from.append_array(points)
 		for l in lairs:
-			if (l.theme()["kinds"] as Array).has(kind):
+			if l.theme().kinds.has(kind):
 				from.append(l)
 		var packs := _rng.randi_range(int(rp["packs"][0]), int(rp["packs"][1])) + (n - int(rp["from_wave"])) / int(rp["more_every"])
 		for p in packs:
