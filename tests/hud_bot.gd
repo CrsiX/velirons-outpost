@@ -520,9 +520,9 @@ func _test_unit_keys() -> void:
 	game.deselect()
 	# F1: the list of hotkeys.
 	hud._unhandled_key_input(_press(KEY_F1))
-	var shown := hud._keys_panel.visible and PopupStack.top() == hud._keys_panel
+	var shown := hud.keys_dialog.visible and PopupStack.top() == hud.keys_dialog
 	hud._unhandled_key_input(_press(KEY_ESCAPE))
-	check(shown and not hud._keys_panel.visible, "F1 shows the hotkeys; Esc closes them")
+	check(shown and not hud.keys_dialog.visible, "F1 shows the hotkeys; Esc closes them")
 
 
 ## F2 (a screenshot), F3 (the log level) and . (call the wave).
@@ -540,8 +540,8 @@ func _test_new_keys() -> void:
 	check(names == ["Important", "None", "Debug", "Info"], "F3 cycles the log: Info -> Important -> None -> Debug -> Info (%s)" % [names])
 	game.events.cycle_level()
 	game.events.cycle_level()
-	hud._refresh_log()
-	check(game.events.shown_level == EventLog.Level.NONE and hud.log_lines().is_empty(), "log level None: the log field is empty")
+	hud.log_view.refresh()
+	check(game.events.shown_level == EventLog.Level.NONE and hud.log_view.lines().is_empty(), "log level None: the log field is empty")
 	game.events.shown_level = EventLog.Level.INFO
 	game.waves.call_locked = true
 	hud.top_bar.refresh()

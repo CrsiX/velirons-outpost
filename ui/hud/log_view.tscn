@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://kuc87cp2i9qa2"]
+
+[ext_resource type="Script" path="res://ui/hud/log_view.gd" id="1_script"]
+
+[node name="LogView" type="VBoxContainer" unique_id=1904818006]
+clip_contents = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -240.0
+offset_right = 560.0
+offset_bottom = -10.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 2
+script = ExtResource("1_script")

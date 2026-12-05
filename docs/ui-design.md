@@ -521,7 +521,8 @@ under it.
   `ui_left` / `ui_right` / `ui_up` / `ui_down` (same meaning, and they keep Godot's focus
   navigation as it was); Space and Enter are our own actions (`toggle_pause`, `confirm`,
   `cutscene_next`), because `ui_accept` holds both and Space is pause. An action without modifiers
-  matches with Shift held too, so the Shift action is asked first. F1 is built from the InputMap
+  matches with Shift held too, so the Shift action is asked first. F1 (`ui/hud/keys_dialog.tscn`,
+  `KeysDialog`, `Hud.keys_dialog`, a base dialog that scrolls when the screen is too small) is built from the InputMap
   (`Hotkeys.GAME_HELP`, `Hotkeys.EDITOR_HELP`: a description per row, the key text read from the
   actions), so it follows the bindings; a new key is an action plus a row there. No rebinding page
   yet. The design rules behind the keys:
@@ -633,7 +634,8 @@ nothing is placed, stationed or upgraded on it, so it can never be a second, wor
 
 ## 13. Event log and floating texts
 
-- **Event log** (`scripts/systems/event_log.gd` for the data, `Hud` for the view):
+- **Event log** (`scripts/systems/event_log.gd` for the data; the view is `ui/hud/log_view.tscn`,
+  `LogView`, `Hud.log_view`, its lines of the theme's `LogLabel`, placed by the `Hud`):
   - **Levels:** Important (deaths, destroyed huts, with the cause), Info (waves, returns, finished
     buildings, training, finds, unlocks) and Debug (every action and event). The game starts at
     Info.

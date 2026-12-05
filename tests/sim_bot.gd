@@ -385,7 +385,7 @@ func _run() -> void:
 	hud.trade_dialog.close()
 	off = hud_buttons_on_screen(hud)
 	check(off == "", "portrait: still every button on screen %s" % off)
-	var plog := hud._log_box.get_global_rect()
+	var plog := hud.log_view.get_global_rect()
 	check(absf(plog.size.x - (pv.x - 20.0)) < 1.5 and plog.end.y <= hud._sidebar.get_global_rect().position.y + 0.5, "portrait: the log runs across the screen, just above the bottom bar")
 	# A tablet held upright gets a wider portrait canvas.
 	win.size = Vector2i(1536, 2048)
@@ -499,7 +499,7 @@ func _run() -> void:
 	check(game.world.buildings.all(func(b: Building) -> bool: return b.village == pvil) and game.workers().all(func(c: Civilian) -> bool: return c.village == pvil), "every building, villager and the hero belong to the village")
 	check(pvil.is_standing() and not pvil.fallen and pvil.intact_huts().size() == game.population.cap(), "the village is standing")
 	check(civs("farmer")[0].label() == "farmer 1" and game.world.towers()[0].label() == "wall tower 1" and game.world.huts()[0].label() == "hut 1", "entities are numbered per kind for the log (farmer 1, wall tower 1, hut 1)")
-	check(game.events.shown_level == EventLog.Level.INFO and hud.log_lines().all(func(t: String) -> bool: return not logged(t, EventLog.Level.DEBUG)), "the log shows Info and up at the start")
+	check(game.events.shown_level == EventLog.Level.INFO and hud.log_view.lines().all(func(t: String) -> bool: return not logged(t, EventLog.Level.DEBUG)), "the log shows Info and up at the start")
 	check(logged("assign farmer 1 to farm 1 (automatic)", EventLog.Level.DEBUG) and logged("farmer 1 moves into hut", EventLog.Level.DEBUG), "debug log: villagers moving in and being assigned")
 	# --- hero at the start ---------------------------------------------------------
 	var hero := game.hero
@@ -906,21 +906,21 @@ func _run() -> void:
 	var ev := game.events
 	var cd0 := game.waves.countdown  # (restored below for the countdown check)
 	await frames(2)
-	check(logged("Wave 1 begins", EventLog.Level.INFO) and hud.log_lines().has("Wave 1 is over"), "the log shows the wave starting and ending at Info level (%s)" % str(hud.log_lines()))
-	check(logged("killed goblin", EventLog.Level.DEBUG) and not hud.log_lines().any(func(t: String) -> bool: return t.begins_with("killed")), "kills are logged at debug level, hidden at Info")
-	var lr := hud._log_box.get_global_rect()
+	check(logged("Wave 1 begins", EventLog.Level.INFO) and hud.log_view.lines().has("Wave 1 is over"), "the log shows the wave starting and ending at Info level (%s)" % str(hud.log_view.lines()))
+	check(logged("killed goblin", EventLog.Level.DEBUG) and not hud.log_view.lines().any(func(t: String) -> bool: return t.begins_with("killed")), "kills are logged at debug level, hidden at Info")
+	var lr := hud.log_view.get_global_rect()
 	var vpl := get_viewport().get_visible_rect().size
-	check(lr.position.x < 12.0 and absf(lr.end.y - (vpl.y - 10.0)) < 1.5 and lr.size.y <= EventLog.MAX_SHOWN * hud.LOG_LINE_H + 1.0, "the log sits bottom left with a capped height (%s)" % lr)
-	check(hud._log_box.mouse_filter == Control.MOUSE_FILTER_IGNORE and hud._log_box.get_class() == "VBoxContainer" and hud._log_box.get_children().all(func(l: Label) -> bool: return (l.get_theme_color("font_color") as Color).a < 0.85), "the log is bare, see-through text that never catches taps")
+	check(lr.position.x < 12.0 and absf(lr.end.y - (vpl.y - 10.0)) < 1.5 and lr.size.y <= EventLog.MAX_SHOWN * hud.log_view.line_height + 1.0, "the log sits bottom left with a capped height (%s)" % lr)
+	check(hud.log_view.mouse_filter == Control.MOUSE_FILTER_IGNORE and hud.log_view.get_class() == "VBoxContainer" and hud.log_view.get_children().all(func(l: Label) -> bool: return (l.get_theme_color("font_color") as Color).a < 0.85), "the log is bare, see-through text that never catches taps")
 	for i in 12:
 		ev.info("test info line %d, long enough to need most of the width of the field" % i)
 	game.select(game.world.towers()[0])
 	hud.hero_panel.visible = true
 	hud.hero_panel.refresh()
 	await frames(3)
-	var lb := hud._log_box.get_global_rect()
-	check(not lb.intersects(hud.info_panel.get_global_rect()) and not lb.intersects(hud.hero_panel.get_global_rect()) and hud._log_box.clip_contents, "a full log stays clear of the info and hero panels")
-	check(hud._log_box.get_children().all(func(l: Label) -> bool: return not l.visible or lb.encloses(l.get_global_rect().grow(-0.5))), "log lines never spill out of the log field")
+	var lb := hud.log_view.get_global_rect()
+	check(not lb.intersects(hud.info_panel.get_global_rect()) and not lb.intersects(hud.hero_panel.get_global_rect()) and hud.log_view.clip_contents, "a full log stays clear of the info and hero panels")
+	check(hud.log_view.get_children().all(func(l: Label) -> bool: return not l.visible or lb.encloses(l.get_global_rect().grow(-0.5))), "log lines never spill out of the log field")
 	hud.hero_panel.visible = false
 	game.deselect()
 	await frames(2)
@@ -946,13 +946,13 @@ func _run() -> void:
 	check(not hud.confirm_dialog.visible and hud.settings.visible and is_instance_valid(game) and game.is_inside_tree(), "Esc answers no: still in the game")
 	await tap(center(hud.settings.log_button))
 	await frames(2)
-	check(hud.settings.log_button.text == "Log level: Important" and hud.log_lines().has("test important") and not hud.log_lines().has("Wave 1 is over"), "log level Important: only important messages, old ones included")
+	check(hud.settings.log_button.text == "Log level: Important" and hud.log_view.lines().has("test important") and not hud.log_view.lines().has("Wave 1 is over"), "log level Important: only important messages, old ones included")
 	await tap(center(hud.settings.log_button))
 	await frames(2)
-	check(hud.settings.log_button.text == "Log level: None" and hud.log_lines().is_empty(), "log level None: the log field is empty")
+	check(hud.settings.log_button.text == "Log level: None" and hud.log_view.lines().is_empty(), "log level None: the log field is empty")
 	await tap(center(hud.settings.log_button))
 	await frames(2)
-	check(hud.settings.log_button.text == "Log level: Debug" and hud.log_lines().has("test debug 24") and hud.log_lines().size() == EventLog.MAX_SHOWN, "log level Debug: everything, the newest %d" % EventLog.MAX_SHOWN)
+	check(hud.settings.log_button.text == "Log level: Debug" and hud.log_view.lines().has("test debug 24") and hud.log_view.lines().size() == EventLog.MAX_SHOWN, "log level Debug: everything, the newest %d" % EventLog.MAX_SHOWN)
 	await tap(center(hud.settings.log_button))
 	check(hud.settings.log_button.text == "Log level: Info", "and back to Info")
 	await tap(center(hud.settings.language_button))
@@ -970,7 +970,7 @@ func _run() -> void:
 	ev.info("fresh message")
 	ev._prune_timer = 0.0  # (it prunes every 0.5 s of real time; the test runs faster)
 	await frames(3)
-	check(aged > 0 and not ev.entries.any(func(e: Dictionary) -> bool: return e.has("aged")) and hud.log_lines().has("fresh message"), "messages are cleared %d s after they were logged; newer ones stay" % int(EventLog.LIFETIME))
+	check(aged > 0 and not ev.entries.any(func(e: Dictionary) -> bool: return e.has("aged")) and hud.log_view.lines().has("fresh message"), "messages are cleared %d s after they were logged; newer ones stay" % int(EventLog.LIFETIME))
 	game.waves.countdown = cd0
 	check(game.economy.amount("gold") > gold3, "archers killed enemies for gold")
 	check(absf(game.waves.countdown - Config.WAVE_BUFFER) < 2.0, "next wave counts down from %ds after the last enemy" % int(Config.WAVE_BUFFER))

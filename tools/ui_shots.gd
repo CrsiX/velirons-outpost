@@ -250,6 +250,8 @@ func _run() -> void:
 		await _trade_send()
 	if only == "armoury":
 		await _armoury()
+	if only == "log_keys":
+		await _log_keys()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -1640,6 +1642,88 @@ func _armoury() -> void:
 		await shot("ar_%s_sell_opens_market" % o)
 		await _press_key(KEY_ESCAPE)
 		await _frames(6)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## Step 2.11: the event log (levels, beside the hero panel, above the info
+## panel and the sheet, fading) and the F1 hotkeys dialog.
+func _log_keys() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var click := func(b: Control) -> void:
+		var at := _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+		_mmove(at)
+		await _frames(2)
+		_mouse(at, true)
+		await _frames(2)
+		_mouse(at, false)
+		await _frames(6)
+	var fill := func() -> void:
+		for i in 6:
+			g.events.debug("debug line %d" % i)
+			g.events.info("info line %d: something happened in the village" % i)
+		g.events.important("an important line")
+		g.events.important("a very long important line that goes on and on so that it has to be cut short at the edge of the log field")
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		await fill.call()
+		await _frames(6)
+		await shot("lk_%s_log" % o)
+		g.hud.toggle_hero_panel(true)
+		await _frames(6)
+		await shot("lk_%s_log_hero_panel" % o)
+		g.hud.toggle_hero_panel(false)
+		g.select(g.world.towers()[0] if not g.world.towers().is_empty() else g.player_village.town_hall())
+		await _frames(10)
+		await shot("lk_%s_log_info_panel" % o)
+		g.deselect()
+		if o == "port":
+			g.hud.set_dock_open(true)
+			await _frames(10)
+			await shot("lk_port_log_sheet_open")
+			g.hud.set_dock_open(false)
+			await _frames(6)
+		for i in 4:
+			await _press_key(KEY_F3)
+			await _frames(6)
+			await shot("lk_%s_level_%s" % [o, g.events.level_name().to_lower()])
+		await _game_wait(EventLog.LIFETIME - 1.5)
+		await shot("lk_%s_log_fading" % o)
+		await _game_wait(3.0)
+		await shot("lk_%s_log_gone" % o)
+		# F1: the hotkeys.
+		await _press_key(KEY_F1)
+		await _frames(6)
+		await shot("lk_%s_keys" % o)
+		var x := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "Close" or b.tooltip_text == "Close")
+		if x:
+			_mmove(_win(x.get_global_transform_with_canvas() * (x.size / 2.0)))
+			await _frames(6)
+			await shot("lk_%s_keys_hover_close" % o)
+			await click.call(x)
+		await shot("lk_%s_keys_closed" % o)
+		g.hud.toggle_keys_help(false)
+		await _press_key(KEY_F1)
+		await _frames(6)
+		await _press_key(KEY_F1)
+		await _frames(6)
+		await shot("lk_%s_keys_f1_again" % o)
+		await _press_key(KEY_F1)
+		await _frames(6)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("lk_%s_keys_esc" % o)
+		g.hud.close_settings()
+		await _frames(4)
 	await _landscape()
 	g.queue_free()
 	await _frames(3)

@@ -194,7 +194,12 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   `ui/hud/armoury_row.tscn` (`ArmouryRow`: `action_button`, `sell_button`, still named `Action` /
   `Sell`); the base dialog's X replaces the old Close button. `Hud.open_armoury` stays as the entry
   point (it raises the dialog with `move_to_top`). Shots: `--only=armoury`.
-- [ ] **2.11 Log and keys help.**
+- [x] **2.11 Log and keys help.** Done: `ui/hud/log_view.tscn` (`LogView`, `Hud.log_view`:
+  `fit(left, right, top, bottom)` from `Hud._place_log`, `refresh()`, `lines()` (was
+  `Hud.log_lines`), follows its village's log itself) and `ui/hud/keys_dialog.tscn` (`KeysDialog`,
+  `Hud.keys_dialog`, a base dialog; it now scrolls where the old panel ran off a small screen);
+  theme variations `LogLabel`, `HotkeyLabel`. `Hud.toggle_keys_help` stays as the entry point.
+  Shots: `--only=log_keys`.
 - [ ] **2.12 Dock pages:** build, village and army pages, entries and reserve cards as row scenes.
 - [ ] **2.13 Dock container:** sidebar / bottom sheet, tabs, sliding, the scroll and drag guards.
 - [ ] **2.14 What remains of `hud.gd`:** composition, the popup stack (if not all in the base

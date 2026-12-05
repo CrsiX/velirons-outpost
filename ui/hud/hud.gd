@@ -66,10 +66,12 @@ var _bound: Village
 ## The pause menu (Esc, the gear), over every other menu.
 var settings: SettingsMenu
 const SettingsMenuScene := preload("res://ui/hud/settings/settings_menu.tscn")
-var _log_box: VBoxContainer
-## How many log lines fit above the info panel and below the top bar (_place_log).
-var _log_room := EventLog.MAX_SHOWN
-var _log_dirty := true
+## Recent game events, bottom left (portrait: across the bottom).
+var log_view: LogView
+const LogViewScene := preload("res://ui/hud/log_view.tscn")
+## F1: every hotkey.
+var keys_dialog: KeysDialog
+const KeysDialogScene := preload("res://ui/hud/keys_dialog.tscn")
 ## The hero's panel, top left (the hero button, X).
 var hero_panel: HeroPanel
 const HeroPanelScene := preload("res://ui/hud/hero_panel.tscn")
@@ -177,7 +179,8 @@ func setup(p_game: Game) -> void:
 			_auto_collapse()
 		else:
 			_auto_restore())
-	_build_keys_panel()
+	keys_dialog = KeysDialogScene.instantiate()
+	_root.add_child(keys_dialog)
 	await game.build_step()
 	toasts = ToastsScene.instantiate()
 	_root.add_child(toasts)
@@ -471,7 +474,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			go_to_hero()
 			_follow_hero = true
 	elif event.is_action_pressed(&"keys_help"):
-		toggle_keys_help(not _keys_panel.visible)
+		toggle_keys_help(not keys_dialog.visible)
 	elif event.is_action_pressed(&"screenshot"):
 		take_screenshot()
 	elif event.is_action_pressed(&"cycle_log_level"):
@@ -763,7 +766,6 @@ func _register_popups() -> void:
 	PopupStack.opened.connect(_on_popup_opened)
 	PopupStack.register(research_dialog, research_dialog.close)
 	PopupStack.register(market_dialog, market_dialog.close)
-	PopupStack.register(_keys_panel, func() -> void: toggle_keys_help(false))
 	PopupStack.register(tactical_map, close_map)
 
 
@@ -791,17 +793,16 @@ func bind_village(v: Village) -> void:
 	if _bound:
 		for sig in [_bound.economy.changed, _bound.population.changed, _bound.army.changed, _bound.construction.changed]:
 			sig.disconnect(_queue_refresh)
-		_bound.events.changed.disconnect(_on_log_changed)
 	_bound = v
 	for sig in [v.economy.changed, v.population.changed, v.army.changed, v.construction.changed]:
 		sig.connect(_queue_refresh)
 	top_bar.bind_village(v)
 	hero_panel.bind_village(v)
 	people_panel.bind_village(v)
-	v.events.changed.connect(_on_log_changed)
+	if log_view:
+		log_view.bind_village(v)
 	_selected_unit = null
 	_reserve_signature = ""
-	_log_dirty = true
 	if trade_dialog:
 		trade_dialog.bind_village(v)
 		send_dialog.bind_village(v)
@@ -810,10 +811,6 @@ func bind_village(v: Village) -> void:
 	if info_panel:
 		hide_info()
 	_queue_refresh()
-
-
-func _on_log_changed() -> void:
-	_log_dirty = true
 
 
 # --- hero ----------------------------------------------------------------------------
@@ -1610,13 +1607,6 @@ func open_upgrade(unit: MilitaryUnit) -> void:
 	upgrade_dialog.open(unit)
 
 
-## Shrinks a centred dialog to its content and keeps it on screen.
-func _fit_dialog(p: Control) -> void:
-	p.reset_size()
-	var vp := _root.size
-	p.position = ((vp - p.size) / 2.0).max(Vector2(8, 8))
-
-
 func _build_upgrade_dialog() -> void:
 	upgrade_dialog = UpgradeDialogScene.instantiate()
 	_root.add_child(upgrade_dialog)
@@ -1689,115 +1679,36 @@ func move_to_top(c: Control) -> void:
 		_root.move_child(c, settings.get_index())
 
 
-## F1: every hotkey (Hotkeys.GAME_HELP), in a dialog (F1 again, Close or Esc close it).
-var _keys_panel: PanelContainer
-
-
-func _build_keys_panel() -> void:
-	_keys_panel = PanelContainer.new()
-	_root.add_child(_keys_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	_keys_panel.add_child(v)
-	v.add_child(_label("Hotkeys", 24, UiTheme.GOLD))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 4)
-	v.add_child(grid)
-	for line in Hotkeys.help_lines(Hotkeys.GAME_HELP):
-		grid.add_child(_label(line[0], 16, UiTheme.GOLD))
-		grid.add_child(_label(line[1], 16))
-	var close := _button("Close", Vector2(0, 44))
-	close.pressed.connect(func() -> void: toggle_keys_help(false))
-	v.add_child(close)
-	_keys_panel.visible = false
-
-
+## F1: the hotkeys dialog (KeysDialog), or closed again with `on` false.
 func toggle_keys_help(on: bool) -> void:
-	_keys_panel.visible = on
 	if on:
-		_fit_dialog(_keys_panel)
+		move_to_top(keys_dialog)
+	keys_dialog.toggle(on)
 
 
 # --- event log field -------------------------------------------------------------------
 
-const LOG_COLORS := [Color("b8ab90"), Color("efe3c8"), Color("ff9a86")]  # debug, info, important
-const LOG_LINE_H := 23.0  # a 15 px line with its outline
-
-
-## Recent game events as plain, slightly see-through text (no box): bottom
-## left in landscape, across the bottom in portrait. Never catches taps.
 func _build_log() -> void:
-	_log_box = VBoxContainer.new()
-	_log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_log_box.alignment = BoxContainer.ALIGNMENT_END  # newest at the bottom
-	_log_box.add_theme_constant_override("separation", 0)
-	_log_box.anchor_top = 1.0
-	_log_box.anchor_bottom = 1.0
-	_log_box.clip_contents = true  # never spills past its capped height
-	_root.add_child(_log_box)
+	log_view = LogViewScene.instantiate()
+	_root.add_child(log_view)
 
 
 ## Above the info panel if one is open, else above the bottom sheet (portrait)
-## or the screen edge; at most MAX_SHOWN lines high, and never up over the top bar.
+## or the screen edge; at most EventLog.MAX_SHOWN lines high, never up over
+## the top bar, and below the hero panel or the villager list (top left).
 func _place_log() -> void:
-	if _log_box == null:
+	if log_view == null:
 		return
 	var vp := _root.size
 	var bottom := -10.0 - (_sheet_h if _portrait else 0.0)
 	if info_panel.visible:
 		bottom = info_panel.offset_top - 6.0
 	var right := vp.x - 10.0 if _portrait else minf(560.0, vp.x - SIDEBAR_W - 60.0)
-	_log_box.offset_left = 10.0
-	_log_box.offset_right = right
-	_log_box.offset_bottom = bottom
-	var top := maxf(bottom - LOG_LINE_H * EventLog.MAX_SHOWN, _top_h + 6.0 - vp.y)  # (never over the top bar)
+	var top := maxf(bottom - log_view.line_height * EventLog.MAX_SHOWN, _top_h + 6.0 - vp.y)  # (never over the top bar)
 	for p in [hero_panel, people_panel]:
-		if p.visible:  # stay below the hero panel or the villager list (they open top left)
+		if p.visible:
 			top = maxf(top, to_ui(p.get_global_rect().end).y + 6.0 - vp.y)
-	# As many lines as fit (a tall panel leaves fewer; the newest stay).
-	var room := clampi(floori((bottom - top) / LOG_LINE_H), 0, EventLog.MAX_SHOWN)
-	if room != _log_room:
-		_log_room = room
-		_log_dirty = true
-	_log_box.offset_top = bottom - LOG_LINE_H * room
-	_log_box.visible = room > 0
-
-
-func _refresh_log() -> void:
-	_log_dirty = false
-	var shown := game.events.visible_entries()
-	if shown.size() > _log_room:
-		shown = shown.slice(shown.size() - _log_room)  # (only what fits, the newest)
-	while _log_box.get_child_count() < shown.size():
-		var nl := _label("", 15)
-		nl.clip_text = true
-		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nl.custom_minimum_size.y = LOG_LINE_H
-		nl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.45))
-		nl.add_theme_constant_override("outline_size", 3)
-		_log_box.add_child(nl)
-	var now := game.events.now()
-	for i in _log_box.get_child_count():
-		var l := _log_box.get_child(i) as Label
-		l.visible = i < shown.size()
-		if not l.visible:
-			continue
-		var e: Dictionary = shown[i]
-		l.text = e["text"]
-		var age: float = now - e["time"]
-		var fade := clampf((EventLog.LIFETIME - age) / 3.0, 0.0, 1.0)  # fades out in its last 3 s
-		l.add_theme_color_override("font_color", Color(LOG_COLORS[e["level"]], 0.78 * fade))
-
-
-## Log lines currently displayed.
-func log_lines() -> Array[String]:
-	var out: Array[String] = []
-	for l in _log_box.get_children():
-		if (l as Label).visible:
-			out.append((l as Label).text)
-	return out
+	log_view.fit(10.0, right, top, bottom)
 
 
 # --- settings dialog -----------------------------------------------------------------------
@@ -2095,8 +2006,6 @@ func _process(delta: float) -> void:
 		_follow_hero = Input.is_action_pressed(&"view_hero") and not settings.visible
 		if _follow_hero and game.hero:
 			game.camera.focus(game.hero.position)
-	if _log_dirty or not game.events.entries.is_empty():
-		_refresh_log()  # (every frame while messages fade)
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = 0.25
