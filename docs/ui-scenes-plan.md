@@ -269,7 +269,25 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   campaign map are still made in code (their own steps). Theme variations `GameTitleLabel`,
   `TitleMenuButton`, `TitleMenuPrimaryButton`, `NoticeLabel`, `VersionLabel`, `LoadingBar`.
   Shots: `--only=title_screen`.
-- [ ] **4b Multiplayer menu** (join page, lobby) and the save list.
+- [x] **4b Multiplayer menu** (join page, lobby) and the save list. Done: `ui/title/multiplayer_menu.tscn`
+  (`MultiplayerMenu`, `%MultiplayerMenu` in `title.tscn`: `join_page`, `lobby`, `bind(picker,
+  save_list)`; shows the page that fits the session and listens for games while shown), its pages
+  `ui/title/join_page.tscn` (`JoinPage`: `identity`, `host_button`, `games_box`, `address_edit`,
+  `join_button`, `status_label`, `back_button`, `join`, `game_button(g)`, `refresh_games`;
+  signals `back_pressed`, `hosted`) and `ui/title/lobby.tscn` (`Lobby`: `panes` (an
+  `OrientationBox`), `players_pane`, `players_box`, `address_label`, `preview`, `settings_pane`,
+  `identity`, the buttons, `seed_edit`, `status_label` (was `lobby_status`); static `is_open()`,
+  `host_address_text` (was on `MultiplayerMenu`); signal `left`), the name and colour
+  `ui/title/village_identity.tscn` (`VillageIdentity`: `name_edit`, `swatches`, `color`,
+  `show_settings()`; one per page instead of one pair moved between them), rows
+  `colour_swatch.tscn` (`ColourSwatch`), `network_game_button.tscn` (`NetworkGameButton`),
+  `lobby_player_row.tscn` (`LobbyPlayerRow`). The save list `ui/title/save_list.tscn` (`SaveList`)
+  inherits the base dialog (`dims_screen`, new: a `ScreenDim` under it; sized to the room up to
+  `max_size`; `preview` (was `_preview`), `load_button`, `delete_button`, `cancel_button`,
+  `bind(confirm)`), rows `save_entry.tscn` (`SaveEntry`); Delete and loading over a game ask with
+  the shared `ConfirmDialog` (`choose(...)` takes a confirm title and text; the title screen has
+  `%ConfirmDialog`, the settings pass the Hud's); Esc on the title goes through
+  `PopupStack.close_top()`. Shots: `--only=multiplayer_menu`.
 - [ ] **4c Library.**
 - [ ] **4d Statistics** (the graph keeps drawing itself; the chrome becomes a scene).
 - [ ] **4e Campaign map.**

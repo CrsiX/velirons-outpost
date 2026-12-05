@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://u77fcgjw74xi4"]
+
+[ext_resource type="Script" path="res://ui/title/multiplayer_menu.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/title/join_page.tscn" id="2_join"]
+[ext_resource type="PackedScene" path="res://ui/title/lobby.tscn" id="3_lobby"]
+
+[node name="MultiplayerMenu" type="VBoxContainer" unique_id=563367909]
+custom_minimum_size = Vector2(400, 0)
+theme_override_constants/separation = 10
+script = ExtResource("1_script")
+
+[node name="JoinPage" parent="." instance=ExtResource("2_join") unique_id=1317119012]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Lobby" parent="." instance=ExtResource("3_lobby") unique_id=2020015839]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2

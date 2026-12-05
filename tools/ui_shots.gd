@@ -81,6 +81,11 @@ extends Node
 ## landscape, portrait and a short window: the main page (hover and press), Singleplayer (Enter,
 ## its buttons, a seed typed), Back (Esc), the version, a start that gave up (its notice), the
 ## start screen's bar, "Waiting for clients..." and its fade;
+## (`--only=multiplayer_menu`, not in the full run) the multiplayer join page (a colour hovered
+## and picked, a name typed, games found, Join with no address), the lobby as host (alone, with
+## players, a map file with villages, the saved-game list (co-op), Leave hovered) and as a
+## client (ready, not ready), and the save list (Load..., an entry selected, an unreadable
+## save, Delete asking, Esc, in the game's settings asking to leave), landscape and portrait;
 ## (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
@@ -266,6 +271,8 @@ func _run() -> void:
 		await _market_dialog()
 	if only == "title_screen":
 		await _title_screen()
+	if only == "multiplayer_menu":
+		await _multiplayer_menu()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -576,6 +583,182 @@ func _title_screen() -> void:
 		t.queue_free()
 		await _frames(4)
 	Settings.map_seed = 0
+	await _landscape()
+
+
+# --- the multiplayer menu and the save list (docs/ui-scenes-plan.md 4b) --------------------
+
+## The visible button under `root` whose text begins with `text` (or whose tooltip is it).
+func _mp_button(root: Node, text: String, nth: int = 0) -> Button:
+	var found := 0
+	for n in root.find_children("*", "Button", true, false):
+		var b := n as Button
+		if b.is_visible_in_tree() and ((text != "" and b.text.begins_with(text)) or b.tooltip_text == text):
+			if found == nth:
+				return b
+			found += 1
+	return null
+
+
+func _button_exact(root: Node, text: String) -> Button:
+	for n in root.find_children("*", "Button", true, false):
+		if (n as Button).is_visible_in_tree() and (n as Button).text == text:
+			return n
+	return null
+
+
+func _multiplayer_menu() -> void:
+	SaveGame.dir_override = "user://ui_shots_saves"
+	DirAccess.make_dir_recursive_absolute(SaveGame.dir())
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	add_child(g)
+	await _frames(60)
+	g.save_named("Shot village")
+	g.save_named("Second village")
+	var bad := FileAccess.open(SaveGame.dir().path_join("broken.%s" % SaveGame.EXT), FileAccess.WRITE)
+	bad.store_string("not a save")
+	bad.close()
+	# In the game: Load... asks before leaving it.
+	g.hud.open_settings()
+	await _frames(5)
+	var at := func(b: Control) -> Vector2:
+		return _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+	var click := func(b: Control) -> void:
+		var p: Vector2 = at.call(b)
+		_mmove(p)
+		_mouse(p, true)
+		await _frames(2)
+		_mouse(p, false)
+		await _frames(8)
+	await click.call(_mp_button(g.hud, "Load..."))
+	await shot("mp_game_save_list")
+	await click.call(_button_exact(g.hud.settings.save_list, "Load"))
+	await _frames(4)
+	await shot("mp_game_save_list_leave_asks")
+	await _press_key(KEY_ESCAPE)
+	await _frames(4)
+	await shot("mp_game_save_list_leave_esc")
+	await _press_key(KEY_ESCAPE)
+	await _frames(4)
+	await shot("mp_game_save_list_closed")
+	g.hud.close_settings()
+	g.queue_free()
+	await _frames(3)
+	var name_was := Settings.player_name
+	var color_was := Settings.player_color
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		Settings.player_name = "Shothost"
+		Settings.player_color = 0
+		var t: TitleScreen = load("res://ui/title/title.tscn").instantiate()
+		add_child(t)
+		await _frames(20)
+		# The save list from Singleplayer: Load...
+		t.show_page(t.singleplayer_page)
+		await _frames(4)
+		await click.call(_mp_button(t, "Load..."))
+		_mmove(Vector2(4, 4))
+		await _frames(6)
+		await shot("mp_%s_saves" % o)
+		await click.call(_mp_button(t.save_list, "Second village"))
+		_mmove(at.call(_mp_button(t.save_list, "Shot village")))
+		await _frames(6)
+		await shot("mp_%s_saves_second_hover" % o)
+		await click.call(_mp_button(t.save_list, "broken"))
+		await shot("mp_%s_saves_broken" % o)
+		await click.call(_button_exact(t.save_list, "Delete"))
+		await _frames(4)
+		await shot("mp_%s_saves_delete_asks" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		await shot("mp_%s_saves_delete_esc" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(4)
+		await shot("mp_%s_saves_closed" % o)
+		# The join page.
+		t.show_page(t.main_page)
+		await _frames(4)
+		await click.call(_mp_button(t, "Multiplayer"))
+		_mmove(Vector2(4, 4))
+		await _frames(6)
+		await shot("mp_%s_join" % o)
+		_mmove(at.call(_mp_button(t.mp_menu, "Village colour", 2)))
+		await _frames(6)
+		await shot("mp_%s_join_colour_hover" % o)
+		await click.call(_mp_button(t.mp_menu, "Village colour", 2))
+		await click.call(_mp_button(t.mp_menu, "Join"))
+		var edit := t.mp_menu.find_children("*", "LineEdit", true, false)[0] as LineEdit
+		edit.text = "Bob"
+		edit.text_changed.emit("Bob")
+		var now := Time.get_ticks_msec() / 1000.0 + 3600.0  # (heard "now": not dropped as stale while shooting)
+		Net.discovery._games = {
+			"a": {"address": "192.168.1.20", "port": Net.GAME_PORT, "name": "Ada", "players": 2, "max": 4, "difficulty": "Normal", "proto": Net.PROTOCOL, "seen": now, "running": false, "wave": 0, "missing": []},
+			"b": {"address": "192.168.1.21", "port": Net.GAME_PORT, "name": "Cyra", "players": 3, "max": 3, "difficulty": "Hard", "proto": Net.PROTOCOL, "seen": now, "running": true, "wave": 4, "missing": ["Bob"]},
+			"c": {"address": "192.168.1.22", "port": Net.GAME_PORT, "name": "Dain", "players": 1, "max": 4, "difficulty": "Easy", "proto": Net.PROTOCOL + 1, "seen": now, "running": false, "wave": 0, "missing": []},
+		}
+		Net.discovery.games_changed.emit()
+		_mmove(at.call(_mp_button(t.mp_menu, "Ada")))
+		await _frames(6)
+		await shot("mp_%s_join_games_empty_address" % o)
+		Net.discovery._games = {}
+		Net.discovery.games_changed.emit()
+		edit.text = "Shothost"
+		edit.text_changed.emit("Shothost")
+		# The lobby, as host.
+		await click.call(_mp_button(t.mp_menu, "Host game"))
+		_mmove(Vector2(4, 4))
+		await _frames(10)
+		await shot("mp_%s_lobby_alone" % o)
+		Net.players[2] = {"name": "Bram", "color": 3, "ready": true, "slot": -1}
+		Net.players[3] = {"name": "A very long village name", "color": 5, "ready": false, "slot": -1}
+		Net.lobby_changed.emit()
+		_mmove(at.call(_mp_button(t.mp_menu, "Leave")))
+		await _frames(10)
+		await shot("mp_%s_lobby_players_leave_hover" % o)
+		Net.players.erase(3)
+		Net.set_custom_map(_sample_map())
+		Net.players[2]["slot"] = 1
+		Net.lobby_changed.emit()
+		_mmove(Vector2(4, 4))
+		await _frames(10)
+		await shot("mp_%s_lobby_map_file" % o)
+		Net.set_map(Config.MAP_TYPE_ORDER[0], 0)
+		await click.call(_mp_button(t.mp_menu, "Saved game..."))
+		_mmove(Vector2(4, 4))
+		await _frames(6)
+		await shot("mp_%s_lobby_coop_saves" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("mp_%s_lobby_coop_saves_esc" % o)
+		# As a client (faked: the host's own lobby seen with a client's controls).
+		Net.role = Net.Role.CLIENT
+		Net.players[1]["ready"] = false
+		Net.lobby_changed.emit()
+		await _frames(8)
+		await shot("mp_%s_client_not_ready" % o)
+		Net.players[1]["ready"] = true
+		Net.lobby_changed.emit()
+		await _frames(8)
+		await shot("mp_%s_client_ready" % o)
+		Net.role = Net.Role.HOST
+		Net.players[1]["ready"] = false
+		Net.players.erase(2)
+		await click.call(_mp_button(t.mp_menu, "Leave"))
+		_mmove(Vector2(4, 4))
+		await _frames(6)
+		await shot("mp_%s_left" % o)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("mp_%s_esc_main" % o)
+		t.queue_free()
+		await _frames(4)
+	Settings.player_name = name_was
+	Settings.player_color = color_was
+	Settings.save_player()
+	for f in DirAccess.get_files_at(SaveGame.dir()):
+		DirAccess.remove_absolute(SaveGame.dir().path_join(f))
+	SaveGame.dir_override = ""
 	await _landscape()
 
 

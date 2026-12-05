@@ -1,0 +1,160 @@
+[gd_scene format=3 uid="uid://pvqvndblxwpvi"]
+
+[ext_resource type="Script" path="res://ui/title/lobby.gd" id="1_script"]
+[ext_resource type="Script" path="res://ui/common/orientation_box.gd" id="2_orientation"]
+[ext_resource type="Script" path="res://scripts/editor/map_preview.gd" id="3_preview"]
+[ext_resource type="PackedScene" path="res://ui/title/village_identity.tscn" id="4_identity"]
+
+[node name="Lobby" type="VBoxContainer" unique_id=202000714]
+theme_override_constants/separation = 10
+script = ExtResource("1_script")
+
+[node name="Heading" type="Label" parent="." unique_id=1449716519]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Lobby"
+autowrap_mode = 3
+
+[node name="Panes" type="BoxContainer" parent="." unique_id=698222975]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 24
+script = ExtResource("2_orientation")
+portrait_separation = 24
+landscape_separation = 24
+
+[node name="PlayersPane" type="VBoxContainer" parent="Panes" unique_id=422899445]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="PlayersHeading" type="Label" parent="Panes/PlayersPane" unique_id=1859125040]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+theme_override_font_sizes/font_size = 20
+text = "Players"
+autowrap_mode = 3
+
+[node name="PlayersBox" type="VBoxContainer" parent="Panes/PlayersPane" unique_id=224499229]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="AddressLabel" type="Label" parent="Panes/PlayersPane" unique_id=1747076086]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 16
+text = "Others can join at 192.168.1.20"
+autowrap_mode = 3
+
+[node name="Preview" type="Control" parent="Panes/PlayersPane" unique_id=1774084088]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(220, 220)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_preview")
+
+[node name="SettingsPane" type="VBoxContainer" parent="Panes" unique_id=758696503]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Identity" parent="Panes/SettingsPane" instance=ExtResource("4_identity") unique_id=466281811]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ApplyButton" type="Button" parent="Panes/SettingsPane" unique_id=1477921744]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Use this name and colour"
+
+[node name="GameHeading" type="Label" parent="Panes/SettingsPane" unique_id=1901904167]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+theme_override_font_sizes/font_size = 20
+text = "Game"
+autowrap_mode = 3
+
+[node name="DifficultyButton" type="Button" parent="Panes/SettingsPane" unique_id=1091013571]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Difficulty: Normal"
+
+[node name="MapRow" type="HBoxContainer" parent="Panes/SettingsPane" unique_id=1309558433]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MapButton" type="Button" parent="Panes/SettingsPane/MapRow" unique_id=1843401513]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Map: Temperate"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="ResumeButton" type="Button" parent="Panes/SettingsPane/MapRow" unique_id=1872011008]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Go on with a co-op game the host saved: it needs as many players as it has villages"
+theme_override_font_sizes/font_size = 20
+text = "Saved game..."
+
+[node name="SeedEdit" type="LineEdit" parent="Panes/SettingsPane" unique_id=1115241461]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+placeholder_text = "Map seed (empty: random)"
+
+[node name="ReadyButton" type="Button" parent="Panes/SettingsPane" unique_id=2004804449]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+theme_override_constants/icon_max_width = 24
+theme_override_font_sizes/font_size = 20
+text = "Ready"
+icon_alignment = 2
+
+[node name="StartButton" type="Button" parent="Panes/SettingsPane" unique_id=928806342]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+theme_override_font_sizes/font_size = 20
+text = "Start"
+
+[node name="StatusLabel" type="Label" parent="Panes/SettingsPane" unique_id=1777877384]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReasonLabel"
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="LeaveButton" type="Button" parent="Panes/SettingsPane" unique_id=1261723556]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"DangerButton"
+theme_override_font_sizes/font_size = 20
+text = "Leave"

@@ -106,7 +106,7 @@ Debug-spawned enemies aren't saved.
 
 ### 4.3 The save list
 
-A dialog like the map picker (`MapPicker`): the saves, newest first, each row
+A dialog (`SaveList`, `ui/title/save_list.tscn`, the base dialog over a dim): the saves, newest first, each row
 with name, kind, wave, map, difficulty, villages, play time and date. The
 selected one shows the map preview with the villages marked, **only as far as
 it was explored** (`SaveGame.seen`): the rest is black and no hidden object or
@@ -116,6 +116,7 @@ tell the villages apart (it shows each player what the others explored; fine
 for co-op). Saves that can't be loaded (another version, broken file) are
 listed greyed out with the reason, so they can still be deleted. The
 single-player list shows single-player saves; the lobby's shows co-op saves.
+Delete, and loading over a running game, ask first with the shared `ConfirmDialog`.
 
 ## 5. Autosave
 

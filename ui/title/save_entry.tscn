@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://uzlzb2oefofo0"]
+
+[ext_resource type="Script" path="res://ui/title/save_entry.gd" id="1_script"]
+
+[node name="SaveEntry" type="Button" unique_id=997825957]
+custom_minimum_size = Vector2(0, 46)
+focus_mode = 0
+theme_override_font_sizes/font_size = 17
+text = "Shot village   Wave 3 · Normal"
+alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+script = ExtResource("1_script")

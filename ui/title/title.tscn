@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" path="res://art/icon_book.svg" id="7_book"]
 [ext_resource type="Texture2D" path="res://art/icon_map_editor.svg" id="8_map_editor"]
 [ext_resource type="Texture2D" path="res://art/icon_exit.svg" id="9_exit"]
+[ext_resource type="PackedScene" path="res://ui/title/multiplayer_menu.tscn" id="10_multiplayer"]
+[ext_resource type="PackedScene" path="res://ui/common/confirm_dialog.tscn" id="11_confirm"]
 
 [node name="Title" type="Control" unique_id=1127848235]
 layout_mode = 3
@@ -246,6 +248,11 @@ focus_mode = 0
 theme_type_variation = &"TitleMenuButton"
 text = "Back"
 
+[node name="MultiplayerMenu" parent="Menu" instance=ExtResource("10_multiplayer") unique_id=1475480109]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
 [node name="StartNotice" type="Label" parent="." unique_id=1019914390]
 unique_name_in_owner = true
 visible = false
@@ -260,3 +267,7 @@ theme_type_variation = &"NoticeLabel"
 text = "The host left before the game started."
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="ConfirmDialog" parent="." instance=ExtResource("11_confirm") unique_id=1137734122]
+unique_name_in_owner = true
+layout_mode = 1

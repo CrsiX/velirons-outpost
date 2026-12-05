@@ -30,7 +30,9 @@ that owned every panel.
   focus rules, which fight the portrait / landscape content scale, touch, the safe-area insets and
   the web build. One base dialog scene (`ui/common/dialog.tscn`), inherited, carries the title
   row, the close button, centring in its parent, and joins the popup stack (Esc closes the
-  newest). The stack is an autoload (`PopupStack`), not the HUD's, so dialogs outside a game (the
+  newest). A dialog that must keep the screen behind it out of reach (the save list) sets
+  `dims_screen`: a dim just under it in its parent, rather than a full-screen wrapper around the
+  dialog, so it stays one dialog with the same entry points. The stack is an autoload (`PopupStack`), not the HUD's, so dialogs outside a game (the
   title screen, the editor) can use it too; the HUD's other panels register there as well.
 - **Small shared pieces** in `ui/common/`: `RichButton` (a button whose words carry icon tokens,
   its `Rich` label part of the scene), `OrientationBox` (a box that is a row in one orientation
@@ -71,8 +73,11 @@ that owned every panel.
 ## 2. Title screen (`title.tscn`, `title_backdrop.gd`)
 
 The screen is a scene: the backdrop, the game's name, the version and the menu's two pages
-(`main_page`, `singleplayer_page`) with their buttons are in it; the multiplayer menu, save list,
-map picker, library and campaign map are still made in code. The title's size, its height and the
+(`main_page`, `singleplayer_page`) with their buttons are in it, and so is the multiplayer menu
+(`multiplayer_menu.tscn`: its join page and lobby are scenes of their own) and the confirmation
+the save list asks with; the save list (`save_list.tscn`, a base dialog over a dim) is instanced
+by the title screen and the settings; the map picker, library and campaign map are still made in
+code. The title's size, its height and the
 menu buttons' heights for short screens are exports of `TitleScreen`, since they change with the
 orientation and the window's height.
 
@@ -85,8 +90,11 @@ orientation and the window's height.
   is chosen from the map picker. The choices live in the `Settings` autoload: they carry over into
   the game and back but last only until the app closes. Only the multiplayer name and colour are
   saved to disk. Saves: docs/save-design.md.
-- **Multiplayer page:** `MultiplayerMenu` (docs/multiplayer-design.md). The title screen opens on it
-  when a LAN session is still open (coming back from a game).
+- **Multiplayer page:** `MultiplayerMenu` (docs/multiplayer-design.md), two pages: `JoinPage` and
+  `Lobby`. Each has its own `VillageIdentity` (name and colour), filled from the settings when its
+  page comes up, rather than one pair of controls moved between them: the settings already hold
+  the last name and colour, and a page that owns its controls can be opened in the editor whole.
+  The title screen opens on it when a LAN session is still open (coming back from a game).
 - **Campaign map** (`CampaignMap`, `ui/campaign/campaign_map.gd`): *Campaign* opens an old fantasy
   map of the kingdom filling the whole screen, so the campaign scales to any number of scenarios
   and any screen without a list of cards. The geography is in docs/story-design.md §4a.

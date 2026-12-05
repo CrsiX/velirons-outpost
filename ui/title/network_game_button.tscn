@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://6ztsa5pljz4tm"]
+
+[ext_resource type="Script" path="res://ui/title/network_game_button.gd" id="1_script"]
+
+[node name="NetworkGameButton" type="Button" unique_id=245871003]
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Ada   2/4   Normal"
+script = ExtResource("1_script")

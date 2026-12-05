@@ -13,6 +13,7 @@ signal toast_requested(text: String, color: Color)
 
 const DebugDialogScene := preload("res://ui/hud/settings/debug_dialog.tscn")
 const DebugListScene := preload("res://ui/hud/settings/debug_list_dialog.tscn")
+const SaveListScene := preload("res://ui/title/save_list.tscn")
 
 ## The saved games, for Load... (over the settings).
 var save_list: SaveList
@@ -72,7 +73,7 @@ func _ready() -> void:
 	debug_button.visible = OS.is_debug_build()  # (a debug export, or run from the editor; never a release export)
 	save_dialog.closed.connect(_on_dialog_closed)
 	save_dialog.toast_requested.connect(toast_requested.emit)
-	save_list = SaveList.new()
+	save_list = SaveListScene.instantiate()
 	add_child(save_list)
 
 
@@ -81,6 +82,7 @@ func bind(game: Game, confirm: ConfirmDialog) -> void:
 	_game = game
 	_confirm = confirm
 	save_dialog.bind(game)
+	save_list.bind(confirm)
 	if OS.is_debug_build():
 		_build_debug()
 
@@ -156,7 +158,7 @@ func _choose_save() -> void:
 		var err := _game.load_save(path)
 		if err != "":
 			toast_requested.emit(err, UiTheme.BAD),
-	Callable(), "Load a game", "Load", "Leave this game? Progress since the last save is lost.")
+	Callable(), "Load a game", "Load", "Leave this game?", "Progress since the last save is lost.")
 
 
 ## The Debug page and its enemy and item lists (debug builds only).

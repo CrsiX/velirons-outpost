@@ -1,0 +1,112 @@
+[gd_scene format=3 uid="uid://omfholuq5hhtb"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/title/save_list.gd" id="2_script"]
+[ext_resource type="Script" path="res://ui/common/orientation_box.gd" id="3_orientation"]
+[ext_resource type="Script" path="res://scripts/editor/map_preview.gd" id="4_preview"]
+
+[node name="SaveList" instance=ExtResource("1_base") unique_id=1422826653]
+process_mode = 3
+custom_minimum_size = Vector2(1000, 640)
+theme_type_variation = &"DialogPanel"
+script = ExtResource("2_script")
+screen_margin = 16.0
+dims_screen = true
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=1701626911]
+theme_type_variation = &"TitleLabel"
+text = "Saved games"
+
+[node name="Body" parent="Frame" index="1" unique_id=244703978]
+size_flags_vertical = 3
+
+[node name="Panes" type="BoxContainer" parent="Frame/Body" index="0" unique_id=2070511988]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+script = ExtResource("3_orientation")
+portrait_separation = 16
+landscape_separation = 16
+
+[node name="Scroll" type="ScrollContainer" parent="Frame/Body/Panes" unique_id=2106962417]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Frame/Body/Panes/Scroll" unique_id=115915294]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="EmptyLabel" type="Label" parent="Frame/Body/Panes/Scroll/List" unique_id=728933749]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 17
+text = "No saved games yet."
+autowrap_mode = 3
+
+[node name="Right" type="VBoxContainer" parent="Frame/Body/Panes" unique_id=1525326836]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Preview" type="Control" parent="Frame/Body/Panes/Right" unique_id=448536791]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 160)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("4_preview")
+
+[node name="Info" type="Label" parent="Frame/Body/Panes/Right" unique_id=418389230]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Shot village
+Saved · Wave 3 · Normal
+Shot village
+Played 12 min · saved 2026-12-05 14:00:00"
+autowrap_mode = 3
+
+[node name="Problems" type="Label" parent="Frame/Body/Panes/Right" unique_id=1095455396]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_type_variation = &"ReasonLabel"
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="Buttons" type="HFlowContainer" parent="Frame/Body/Panes/Right" unique_id=589367424]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="LoadButton" type="Button" parent="Frame/Body/Panes/Right/Buttons" unique_id=1047795708]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Load"
+
+[node name="DeleteButton" type="Button" parent="Frame/Body/Panes/Right/Buttons" unique_id=103796032]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"DangerButton"
+text = "Delete"
+
+[node name="CancelButton" type="Button" parent="Frame/Body/Panes/Right/Buttons" unique_id=1465748528]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Cancel"

@@ -1,0 +1,82 @@
+[gd_scene format=3 uid="uid://nrppoq2xljraf"]
+
+[ext_resource type="Script" path="res://ui/title/join_page.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/title/village_identity.tscn" id="2_identity"]
+
+[node name="JoinPage" type="VBoxContainer" unique_id=1108498268]
+theme_override_constants/separation = 10
+script = ExtResource("1_script")
+
+[node name="YourVillage" type="Label" parent="." unique_id=397493348]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+theme_override_font_sizes/font_size = 20
+text = "Your village"
+autowrap_mode = 3
+
+[node name="Identity" parent="." instance=ExtResource("2_identity") unique_id=694263529]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HostButton" type="Button" parent="." unique_id=1825770694]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 20
+text = "Host game"
+
+[node name="GamesHeading" type="Label" parent="." unique_id=1391450005]
+layout_mode = 2
+theme_type_variation = &"SubheadingLabel"
+text = "Games on your network"
+autowrap_mode = 3
+
+[node name="GamesBox" type="VBoxContainer" parent="." unique_id=1127313455]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="NoGamesLabel" type="Label" parent="." unique_id=1958129238]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 16
+text = "Looking for games..."
+autowrap_mode = 3
+
+[node name="AddressRow" type="HBoxContainer" parent="." unique_id=1717745426]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AddressEdit" type="LineEdit" parent="AddressRow" unique_id=1222004616]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Join by address (e.g. 192.168.1.20)"
+
+[node name="JoinButton" type="Button" parent="AddressRow" unique_id=1187921903]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 48)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Join"
+
+[node name="StatusLabel" type="Label" parent="." unique_id=812307807]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReasonLabel"
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="BackButton" type="Button" parent="." unique_id=159975047]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Back"

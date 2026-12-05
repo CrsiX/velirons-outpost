@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://bukgu5178ngke"]
+
+[ext_resource type="Script" path="res://ui/title/colour_swatch.gd" id="1_script"]
+
+[node name="ColourSwatch" type="Button" unique_id=1648720721]
+custom_minimum_size = Vector2(40, 40)
+focus_mode = 0
+tooltip_text = "Village colour"
+script = ExtResource("1_script")

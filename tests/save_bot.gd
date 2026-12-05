@@ -430,7 +430,7 @@ func _files() -> void:
 	var shown := SaveGame.read(title.save_list.selected_path())
 	var fog: PackedByteArray = shown["body"]["fog"][0]
 	var m := SaveGame.saved_map(shown["body"])
-	var img: Image = title.save_list._preview._tex.get_image()
+	var img: Image = title.save_list.preview._tex.get_image()
 	var hidden := 0
 	var leaked := 0
 	for i in fog.size():

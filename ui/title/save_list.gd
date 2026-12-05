@@ -1,223 +1,149 @@
 class_name SaveList
-extends Control
+extends Dialog
 ## The saved games (docs/save-design.md §4.3), newest first: name, Autosave
 ## or Saved, wave, map, difficulty, villages, play time and date; the
 ## selected one with its map's preview. Load (Use in the lobby), Delete
 ## (after a confirmation), Cancel / Esc. Saves that can't be loaded are
 ## listed greyed out with the reason (they can still be deleted). Used by the
 ## Singleplayer menu (single-player saves), the settings dialog in a game and
-## the lobby (co-op saves).
+## the lobby (co-op saves). Sized to the screen, up to `max_size`, over a dim.
 
-signal closed
+const EntryScene := preload("res://ui/title/save_entry.tscn")
 
-var _title: Label
-var _list: VBoxContainer
-var _preview: MapPreview
-var _info: Label
-var _problems: Label
-var _ok: Button
-var _delete: Button
-var _panes: BoxContainer
-var _panel: PanelContainer
-const MAX_SIZE := Vector2(1400, 900)
-var _confirm: PanelContainer
-var _confirm_text: Label
-var _confirm_yes: Button
+## The largest it gets on a big screen.
+@export var max_size := Vector2(1400, 900)
+
 var _entries: Array[Dictionary] = []
 var _selected := -1
 var _coop := false
 ## Called with the path when one is chosen; `_on_cancel` if it closes without.
 var _callback := Callable()
 var _on_cancel := Callable()
-## Asked before a choice counts (Leave this game?); empty: no question.
-var _confirm_choice := ""
+## Asked before a choice counts (Leave this game?); empty title: no question.
+var _confirm_title := ""
+var _confirm_text := ""
+## Asks before Delete and before a choice that needs it (bind()).
+var _confirm: ConfirmDialog
+
+## The selected save's map, through its fog.
+@onready var preview: MapPreview = %Preview
+@onready var load_button: Button = %LoadButton
+@onready var delete_button: Button = %DeleteButton
+@onready var cancel_button: Button = %CancelButton
+@onready var _list: VBoxContainer = %List
+@onready var _empty_label: Label = %EmptyLabel
+@onready var _info: Label = %Info
+@onready var _problems: Label = %Problems
 
 
-func _init() -> void:
-	name = "SaveList"
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.7)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dim)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a14"), UiTheme.GOLD, 4, 14, 16))
-	add_child(_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	_panel.add_child(v)
-	_title = _label("Saved games", 28, UiTheme.GOLD)
-	v.add_child(_title)
-	_panes = BoxContainer.new()
-	_panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_panes.add_theme_constant_override("separation", 16)
-	v.add_child(_panes)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_panes.add_child(scroll)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 6)
-	scroll.add_child(_list)
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 8)
-	_panes.add_child(right)
-	_preview = MapPreview.new()
-	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_preview.custom_minimum_size = Vector2(160, 160)
-	right.add_child(_preview)
-	_info = _label("", 17)
-	right.add_child(_info)
-	_problems = _label("", 15, UiTheme.BAD)
-	right.add_child(_problems)
-	var buttons := HFlowContainer.new()
-	buttons.add_theme_constant_override("h_separation", 8)
-	buttons.add_theme_constant_override("v_separation", 8)
-	right.add_child(buttons)
-	_ok = _button("Load", buttons)
-	UiTheme.style_good(_ok)
-	_ok.pressed.connect(_choose)
-	_delete = _button("Delete", buttons)
-	UiTheme.style_danger(_delete)
-	_delete.pressed.connect(_ask_delete)
-	_button("Cancel", buttons).pressed.connect(close)
-	_build_confirm()
-	visible = false
-	Layout.changed.connect(func(_p: bool) -> void: _fit())
-	resized.connect(_fit)
-	_fit()
+func _ready() -> void:
+	super()
+	load_button.pressed.connect(_choose)
+	delete_button.pressed.connect(_ask_delete)
+	cancel_button.pressed.connect(close)
 
 
-func _label(text: String, px: int, col: Color = UiTheme.TEXT) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", px)
-	l.add_theme_color_override("font_color", col)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return l
-
-
-func _button(text: String, parent: Control) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(120, 48)
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 18)
-	parent.add_child(b)
-	return b
-
-
-func _fit() -> void:
-	_panes.vertical = Layout.portrait
-	var s := (size - Vector2(32, 32)).min(MAX_SIZE)
-	_panel.position = ((size - s) / 2.0).floor()
-	_panel.size = s
+## `confirm` asks before Delete and before a choice that needs it.
+func bind(confirm: ConfirmDialog) -> void:
+	_confirm = confirm
 
 
 ## Shows the saves (`coop`: the co-op ones, else the single-player ones);
 ## `cb` gets the chosen file's path, `cancelled` runs if it closes without;
-## `confirm` (if not empty) is asked first.
-func choose(coop: bool, cb: Callable, cancelled: Callable = Callable(), title: String = "Load a game", ok_text: String = "Load", confirm: String = "") -> void:
+## with a `confirm_title`, that (and `confirm_text`) is asked first.
+func choose(coop: bool, cb: Callable, cancelled: Callable = Callable(), title_text: String = "Load a game", ok_text: String = "Load", confirm_title: String = "", confirm_text: String = "") -> void:
 	_coop = coop
-	_confirm_choice = confirm
+	_confirm_title = confirm_title
+	_confirm_text = confirm_text
 	_callback = cb
 	_on_cancel = cancelled
-	_title.text = title
-	_ok.text = ok_text
-	visible = true
-	_confirm.visible = false
+	title.text = title_text
+	load_button.text = ok_text
 	refresh()
+	open_dialog()
+	if not get_tree().process_frame.is_connected(refit):  # (its wrapped labels know their width a frame later)
+		get_tree().process_frame.connect(refit, CONNECT_ONE_SHOT)
 
 
 func close() -> void:
 	if not visible:
 		return
-	visible = false
 	var cb := _on_cancel
 	_on_cancel = Callable()
 	_callback = Callable()
+	super()
 	if cb.is_valid():
 		cb.call()
-	closed.emit()
 
 
 ## Lists the saves again (the first one selected).
 func refresh() -> void:
 	_entries = SaveGame.list(_coop)
 	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
-	if _entries.is_empty():
-		_list.add_child(_label("No saved co-op games yet. The host saves between waves; every game also saves itself after each wave." if _coop
-			else "No saved games yet. Save between waves (Settings: Save...); every game also saves itself after each wave.", 17, UiTheme.MUTED))
+		if c is SaveEntry:
+			_list.remove_child(c)
+			c.queue_free()
+	_empty_label.visible = _entries.is_empty()
+	_empty_label.text = ("No saved co-op games yet. The host saves between waves; every game also saves itself after each wave." if _coop
+		else "No saved games yet. Save between waves (Settings: Save...); every game also saves itself after each wave.")
 	for i in _entries.size():
-		var e := _entries[i]
-		var h: Dictionary = e["header"]
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(0, 46)
-		b.clip_text = true
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		b.add_theme_font_size_override("font_size", 17)
-		if e["error"] != "":
-			b.text = "%s   (%s)" % [str(e["path"]).get_file().get_basename(), str(e["error"]).to_lower()]
-			b.modulate = Color(1, 1, 1, 0.55)
-		else:
-			b.text = "%s   %s" % [str(h.get("name", "?")), SaveGame.summary(h)]
-		b.set_meta("i", i)
-		b.pressed.connect(func() -> void: select(i))
+		var b: SaveEntry = EntryScene.instantiate()
 		_list.add_child(b)
+		b.set_data(i, _entries[i])
+		b.pressed.connect(select.bind(i))
 	select(0 if not _entries.is_empty() else -1)
 
 
 ## Shows entry `i`: what it is, and its map.
 func select(i: int) -> void:
 	_selected = i
-	for b in _list.get_children():
-		if b is Button:
-			UiTheme.style_selected(b, int(b.get_meta("i", -1)) == i)
+	for c in _list.get_children():
+		if c is SaveEntry:
+			(c as SaveEntry).set_selected((c as SaveEntry).index == i)
 	_problems.text = ""
 	if i < 0 or i >= _entries.size():
-		_preview.show_map(null)
+		preview.show_map(null)
 		_info.text = ""
-		_ok.disabled = true
-		_delete.visible = false
+		load_button.disabled = true
+		delete_button.visible = false
 		return
 	var e := _entries[i]
-	_delete.visible = true
+	delete_button.visible = true
 	if e["error"] != "":
-		_preview.show_map(null)
+		preview.show_map(null)
 		_info.text = str(e["path"]).get_file()
 		_problems.text = "It can't be loaded: %s." % str(e["error"]).to_lower()
-		_ok.disabled = true
+		load_button.disabled = true
 		return
 	var r := SaveGame.read(str(e["path"]))
 	if r["error"] != "":
-		_preview.show_map(null)
+		preview.show_map(null)
 		_problems.text = "It can't be loaded: %s." % str(r["error"]).to_lower()
-		_ok.disabled = true
+		load_button.disabled = true
 		return
 	var h: Dictionary = r["header"]
-	_preview.show_map(SaveGame.saved_map(r["body"]), SaveGame.seen(r["body"]))
-	_preview.labels.clear()
+	preview.show_map(SaveGame.saved_map(r["body"]), SaveGame.seen(r["body"]))
+	preview.labels.clear()
 	var names := PackedStringArray()
 	var vs: Array = h.get("villages", [])
 	for k in vs.size():
-		_preview.labels[k] = str(vs[k]["name"])
+		preview.labels[k] = str(vs[k]["name"])
 		names.append(str(vs[k]["name"]))
-	_preview.queue_redraw()
+	preview.queue_redraw()
 	_info.text = "%s\n%s · %s\n%s\nPlayed %s · saved %s" % [str(h.get("name", "")), "Autosave" if h.get("auto", false) else "Saved",
 		SaveGame.summary(h), ", ".join(names), _duration(float(h.get("play_time", 0.0))),
 		Time.get_datetime_string_from_unix_time(int(h.get("saved_at", 0)) + _tz_bias(), true)]
-	_ok.disabled = false
+	load_button.disabled = false
+
+
+func selected_path() -> String:
+	return str(_entries[_selected]["path"]) if _selected >= 0 and _selected < _entries.size() else ""
+
+
+## As big as the screen allows, up to `max_size`.
+func _fit() -> void:
+	custom_minimum_size = room().min(max_size)
+	super()
 
 
 static func _duration(seconds: float) -> String:
@@ -229,16 +155,12 @@ static func _tz_bias() -> int:
 	return int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 
 
-func selected_path() -> String:
-	return str(_entries[_selected]["path"]) if _selected >= 0 and _selected < _entries.size() else ""
-
-
 func _choose() -> void:
 	var p := selected_path()
 	if p == "":
 		return
-	if _confirm_choice != "":
-		_ask(_confirm_choice, _ok.text, func() -> void: _emit(p))
+	if _confirm_title != "":
+		_ask(_confirm_title, _confirm_text, load_button.text, _emit.bind(p))
 		return
 	_emit(p)
 
@@ -257,51 +179,16 @@ func _ask_delete() -> void:
 	if p == "":
 		return
 	var h: Dictionary = _entries[_selected]["header"]
-	_ask("Delete \"%s\"? This can't be undone." % str(h.get("name", p.get_file())), "Delete", func() -> void:
+	_ask("Delete \"%s\"?" % str(h.get("name", p.get_file())), "This can't be undone.", "Delete", func() -> void:
 		SaveGame.delete(p)
 		refresh())
 
 
-func _build_confirm() -> void:
-	_confirm = PanelContainer.new()
-	_confirm.add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a14"), UiTheme.GOLD, 4, 14, 16))
-	add_child(_confirm)
-	_confirm.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_confirm.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_confirm.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	_confirm.add_child(v)
-	_confirm_text = _label("", 18)
-	_confirm_text.custom_minimum_size = Vector2(320, 0)
-	v.add_child(_confirm_text)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
-	v.add_child(h)
-	_confirm_yes = _button("OK", h)
-	UiTheme.style_danger(_confirm_yes)
-	_button("Cancel", h).pressed.connect(func() -> void: _confirm.visible = false)
-	_confirm.visible = false
-
-
-func _ask(text: String, yes: String, cb: Callable) -> void:
-	_confirm_text.text = text
-	_confirm_yes.text = yes
-	for c in _confirm_yes.pressed.get_connections():
-		_confirm_yes.pressed.disconnect(c["callable"])
-	_confirm_yes.pressed.connect(func() -> void:
-		_confirm.visible = false
-		cb.call())
-	_confirm.visible = true
-	_confirm.reset_size()
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not visible or not event.is_pressed() or event.is_echo():
+## Asks `question` under `title_text` (red); `yes` runs on `yes_text`.
+func _ask(title_text: String, question: String, yes_text: String, yes: Callable) -> void:
+	if _confirm == null:
+		yes.call()
 		return
-	if event.is_action(&"ui_cancel"):
-		if _confirm.visible:
-			_confirm.visible = false
-		else:
-			close()
-		get_viewport().set_input_as_handled()
+	_confirm.ask(title_text, UiTheme.BAD, question, yes_text, true, func() -> void:
+		_confirm.close()
+		yes.call())

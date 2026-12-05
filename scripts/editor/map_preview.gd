@@ -12,7 +12,8 @@ var _tex: ImageTexture
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(200, 200)
+	if custom_minimum_size == Vector2.ZERO:  # (a scene sets its own)
+		custom_minimum_size = Vector2(200, 200)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 

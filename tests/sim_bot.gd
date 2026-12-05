@@ -26,11 +26,11 @@ func _test_title() -> void:
 	check(title.multiplayer_button.is_visible_in_tree(), "the main menu also offers Multiplayer")
 	await tap(center(title.multiplayer_button))
 	var mp := title.mp_menu
-	check(mp.is_visible_in_tree() and mp.name_edit.is_visible_in_tree() and mp.swatches.size() == Config.VILLAGE_COLORS.size() and mp.host_button.is_visible_in_tree() and mp.address_edit.is_visible_in_tree() and mp.back_button.is_visible_in_tree(), "Multiplayer: village name, colours, Host game, games found, join by address, Back")
+	check(mp.is_visible_in_tree() and mp.join_page.identity.name_edit.is_visible_in_tree() and mp.join_page.identity.swatches.size() == Config.VILLAGE_COLORS.size() and mp.join_page.host_button.is_visible_in_tree() and mp.join_page.address_edit.is_visible_in_tree() and mp.join_page.back_button.is_visible_in_tree(), "Multiplayer: village name, colours, Host game, games found, join by address, Back")
 	check(Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).encloses(mp.get_global_rect()), "the multiplayer page fits the screen")
-	await tap(center(mp.swatches[3]))
+	await tap(center(mp.join_page.identity.swatches[3]))
 	check(Settings.player_color == 3, "picking a colour")
-	await tap(center(mp.back_button))
+	await tap(center(mp.join_page.back_button))
 	check(title.singleplayer_button.is_visible_in_tree() and not mp.is_visible_in_tree() and not Net.is_online(), "Back returns to the main menu")
 	await tap(center(title.singleplayer_button))
 	var seen: Array[String] = [title.difficulty_button.text]

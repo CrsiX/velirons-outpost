@@ -2,6 +2,7 @@ class_name TitleScreen
 extends Control
 
 const EDITOR_SCENE := "res://scenes/map_editor.tscn"
+const SaveListScene := preload("res://ui/title/save_list.tscn")
 ## Title screen: a game playing itself behind (TitleBackdrop), game name and a menu in pages:
 ##   main         - Campaign, Singleplayer, Multiplayer, Tutorial, Library, Map Editor, Exit;
 ##   Campaign     - the campaign's map of Veliron (CampaignMap, over the whole screen);
@@ -9,6 +10,7 @@ const EDITOR_SCENE := "res://scenes/map_editor.tscn"
 ##                  Play, Load..., Difficulty, Map (a type, or a map file: Custom...),
 ##                  the village (a map file with several), seed, Back;
 ##   Multiplayer  - village name and colour, host / join, lobby (MultiplayerMenu).
+## The save list (Load..., the lobby's Saved game...) asks through the scene's ConfirmDialog.
 
 ## Sizes that follow the orientation and the window's height (the rest is in the scene).
 @export var title_size_landscape := 84
@@ -57,7 +59,9 @@ const EDITOR_SCENE := "res://scenes/map_editor.tscn"
 @onready var start_notice: Label = %StartNotice
 ## The campaign's map of Veliron (Campaign opens it).
 var campaign_map: CampaignMap
-var mp_menu: MultiplayerMenu
+@onready var mp_menu: MultiplayerMenu = %MultiplayerMenu
+## Asks before the save list deletes a save.
+@onready var confirm_dialog: ConfirmDialog = %ConfirmDialog
 var save_list: SaveList
 ## Picks a map file for Singleplayer (docs/map-editor-design.md §8).
 var picker: MapPicker
@@ -95,8 +99,6 @@ func _ready() -> void:
 	back_button.pressed.connect(func() -> void: show_page(main_page))
 	seed_edit.text = str(Settings.map_seed) if Settings.map_seed != 0 else ""
 	seed_edit.text_changed.connect(func(t: String) -> void: Settings.map_seed = Settings.parse_seed(t))
-	mp_menu = MultiplayerMenu.new()
-	menu.add_child(mp_menu)
 	mp_menu.back_pressed.connect(func() -> void: show_page(main_page))
 
 	if Net.is_online() and not Net.in_game:
@@ -109,9 +111,9 @@ func _ready() -> void:
 	add_child(library)
 	picker = MapPicker.new()
 	add_child(picker)
-	mp_menu.picker = picker
-	save_list = SaveList.new()
+	save_list = SaveListScene.instantiate()
 	add_child(save_list)
+	save_list.bind(confirm_dialog)
 	save_list.closed.connect(update_sp_buttons)
 	campaign_map = CampaignMap.new()
 	add_child(campaign_map)
@@ -119,7 +121,7 @@ func _ready() -> void:
 	campaign_map.closed.connect(func() -> void:
 		title_label.visible = true
 		menu.visible = true)
-	mp_menu.save_list = save_list
+	mp_menu.bind(picker, save_list)
 	get_viewport().size_changed.connect(_layout)
 	# Pages change height (Singleplayer, the multiplayer join page and lobby): fit again.
 	menu.minimum_size_changed.connect(func() -> void: _layout.call_deferred())
@@ -139,7 +141,7 @@ func _after_start_screen() -> void:
 	if text == "":
 		return
 	if mp_menu.visible:
-		mp_menu.lobby_status.text = text
+		mp_menu.lobby.status_label.text = text
 		return
 	move_child(start_notice, -1)  # (over the screens made in code)
 	start_notice.text = text
@@ -167,7 +169,7 @@ func _layout() -> void:
 	title_label.add_theme_font_size_override("font_size", title_size)
 	title_label.anchor_top = title_top_portrait if portrait else title_top_landscape
 	title_label.anchor_bottom = title_label.anchor_top
-	var mp := mp_menu != null and mp_menu.visible
+	var mp := mp_menu.visible
 	var wide := mp and mp_menu.lobby.visible and not portrait  # (the lobby's two panes)
 	var vp := get_viewport_rect().size
 	var half := minf(vp.x / 2.0 - 16.0, lobby_half_width if wide else (multiplayer_half_width if mp else menu_half_width))
@@ -200,8 +202,7 @@ func _layout() -> void:
 func show_page(page: Control) -> void:
 	main_page.visible = page == main_page
 	singleplayer_page.visible = page == singleplayer_page
-	if mp_menu:
-		mp_menu.visible = page == mp_menu
+	mp_menu.visible = page == mp_menu
 	_layout.call_deferred()
 
 
@@ -306,7 +307,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			else:
 				show_page(singleplayer_page)
 		elif event.is_action(&"ui_cancel"):
-			if picker.visible or save_list.visible:
+			if picker.visible:
+				return
+			if PopupStack.close_top():  # (the save list, its question)
+				get_viewport().set_input_as_handled()
 				return
 			if mp_menu.visible and Net.is_online():
 				Net.leave()
