@@ -1,0 +1,44 @@
+[gd_scene format=3 uid="uid://bq3mkt2shelf7"]
+
+[ext_resource type="Script" path="res://ui/dialogs/market_shelf.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/dialogs/market_tile.tscn" id="2_tile"]
+
+[node name="MarketShelf" type="BoxContainer" unique_id=1460287315]
+offset_right = 640.0
+offset_bottom = 76.0
+script = ExtResource("1_script")
+portrait_separation = 6
+landscape_separation = 10
+
+[node name="Label" type="Label" parent="." unique_id=1122334901]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 76)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+text = "The guild sells"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Flow" type="HFlowContainer" parent="." unique_id=301948577]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(510, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 26
+
+[node name="Empty" type="Label" parent="Flow" unique_id=1834012976]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+text = "Nothing for sale from the other players."
+
+[node name="MarketTile" parent="Flow" instance=ExtResource("2_tile") unique_id=905114283]
+layout_mode = 2
+
+[node name="MarketTile2" parent="Flow" instance=ExtResource("2_tile") unique_id=1597732210]
+layout_mode = 2

@@ -1,0 +1,73 @@
+[gd_scene format=3 uid="uid://b2mkt5dialog3"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/dialogs/market_dialog.gd" id="2_script"]
+[ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="3_rich"]
+[ext_resource type="Script" path="res://ui/common/orientation_box.gd" id="4_obox"]
+[ext_resource type="PackedScene" path="res://ui/dialogs/market_shelf.tscn" id="5_shelf"]
+[ext_resource type="PackedScene" path="res://ui/dialogs/market_details.tscn" id="6_details"]
+
+[node name="MarketDialog" instance=ExtResource("1_base") unique_id=1585213940]
+process_mode = 3
+theme_type_variation = &"OpaquePanel"
+script = ExtResource("2_script")
+
+[node name="Frame" parent="." index="0" unique_id=102528860]
+theme_override_constants/separation = 8
+
+[node name="Top" parent="Frame" index="0" unique_id=873953113]
+theme_override_constants/separation = 8
+
+[node name="Head" parent="Frame/Top" index="0" unique_id=2085611125]
+theme_override_constants/separation = 8
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=1008790052]
+text = "Marketplace  ·  Level 1/3"
+
+[node name="Upgrade" parent="Frame/Top/Head" index="1" instance=ExtResource("3_rich") unique_id=1405532127]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Upgrade  (20 gold  80 materials)"
+rich_text = "Upgrade  (20 {gold}  80 {materials})"
+
+[node name="StatusStrip" type="PanelContainer" parent="Frame/Top" index="1" unique_id=1903361027]
+layout_mode = 2
+theme_type_variation = &"MarketStatusPanel"
+
+[node name="Status" type="RichTextLabel" parent="Frame/Top/StatusStrip" unique_id=1177262814]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1100, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"IconText"
+theme_override_font_sizes/normal_font_size = 15
+bbcode_enabled = true
+text = "Guild's stock 60 / 120      Next guild caravan 998 s      Caravans on the road 0 / 1      Guild tax 30%      Trader at the stall"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="TitleRule" parent="Frame/Top" index="2" unique_id=2004312721]
+theme_override_constants/separation = 2
+
+[node name="Columns" type="BoxContainer" parent="Frame/Body" index="0" unique_id=704218805]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+script = ExtResource("4_obox")
+portrait_separation = 16
+landscape_separation = 16
+
+[node name="Shelves" type="VBoxContainer" parent="Frame/Body/Columns" unique_id=1062145379]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="MarketShelf" parent="Frame/Body/Columns/Shelves" instance=ExtResource("5_shelf") unique_id=1772055321]
+layout_mode = 2
+
+[node name="Details" parent="Frame/Body/Columns" instance=ExtResource("6_details") unique_id=166015617]
+unique_name_in_owner = true
+layout_mode = 2

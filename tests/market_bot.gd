@@ -155,11 +155,11 @@ func _test_dialog() -> void:
 	hud.toggle_market()
 	await frames(2)
 	check(d.visible and d.tiles.has("buy:food") and d.tiles.has("pile:materials"), "K opens the dialog: the guild's goods and our pile as tiles")
-	var tile: Button = d.tiles.get("buy:food")
+	var tile: MarketTile = d.tiles.get("buy:food")
 	var lot: Dictionary = Config.MARKET["buy"]["food"]
 	if tile != null:
-		var price_text := (tile.get_node("Price/Text") as Label).text
-		var amount_text := (tile.get_node("Amount/Text") as Label).text
+		var price_text := tile.price_label.text
+		var amount_text := tile.amount_label.text
 		check(price_text == str(int(lot["gold"])) and amount_text == str(int(m.stock("food"))), "the guild's food: its price (%s) on top, its stock (%s) below" % [price_text, amount_text])
 	d.select("buy:food")
 	var food := v.economy.amount("food")
@@ -173,10 +173,11 @@ func _test_dialog() -> void:
 	hud.open_market("own:" + id)  # (the armoury's Sell...)
 	await frames(2)
 	check(d.visible and d.selected == "own:" + id and d.tiles.has("own:" + id), "the armoury's Sell... opens it on that item")
-	var own: Button = d.tiles.get("own:" + id)
+	var own: MarketTile = d.tiles.get("own:" + id)
 	if own != null:
-		var sb := (own.get_node("Price") as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat
-		check((own.get_node("Price/Text") as Label).text == str(m.guild_price(id)) and sb.bg_color == MarketDialog.GET, "an item to sell: what the guild pays, on green")
+		var sb := own.price_badge.get_theme_stylebox("panel") as StyleBoxFlat
+		var green := (ThemeDB.get_project_theme().get_stylebox("panel", "PriceBadgeGet") as StyleBoxFlat).bg_color
+		check(own.price_label.text == str(m.guild_price(id)) and sb.bg_color == green, "an item to sell: what the guild pays, on green")
 	check(hud.armoury_dialog.sell_error(id) == "", "the armoury can sell it (a working market, a trader)")
 	v.armoury.take(id)
 	d.refresh()
@@ -194,7 +195,7 @@ func _test_dialog() -> void:
 	var n := int(Config.MARKET["dialog_items"])
 	var want: Array = ["own:" + many[0], "own:" + many[5], "own:" + many[4]].slice(0, n)
 	check(shown.size() == n and want.all(func(k: String) -> bool: return shown.has(k)), "the most copies first, then the newest: %s" % str(shown))
-	check(d.tiles.has("more") and ((d.tiles["more"] as Button).get_node("Amount/Text") as Label).text == "+%d" % (many.size() - n), "the rest behind \"...\", how many on its badge")
+	check(d.tiles.has("more") and (d.tiles["more"] as MarketTile).amount_label.text == "+%d" % (many.size() - n), "the rest behind \"...\", how many on its badge")
 	d.select("own:" + many[1])
 	check(d.tiles.has("own:" + many[1]), "a selected item is always shown (the armoury's Sell...)")
 	(d.tiles["more"] as Button).pressed.emit()

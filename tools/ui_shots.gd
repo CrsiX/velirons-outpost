@@ -258,6 +258,8 @@ func _run() -> void:
 		await _dock()
 	if only == "research_dialog":
 		await _research_dialog()
+	if only == "market_dialog":
+		await _market_dialog()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -1756,6 +1758,228 @@ func _research_dialog() -> void:
 		await _frames(10)
 		await click.call(by_tip.call("Close"))
 		await shot("rd_%s_closed_x" % o)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## Step 3b: the market dialog, played with the mouse and the keys: K, tiles
+## (hover, click), arrows, Enter (buy), selling the pile and an item, "..." to
+## the armoury, the upgrade, a refusal's reason, a narrow portrait, Esc and
+## its X; then co-op: the other players' shelf and the asking price's buttons.
+func _market_dialog() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 4242
+	add_child(g)
+	await _frames(30)
+	g.fog.reveal_all()
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var v := g.player_village
+	g.economy.add("materials", 2000)
+	g.economy.add("gold", 2000)
+	g.economy.add("food", 2000)
+	var m := _shots_market(g, v, 99.0)
+	g.population.recruit("trader")
+	for i in 600:
+		await get_tree().process_frame
+		if m.is_open():
+			break
+	m.put_up("food", 60)
+	m.put_up("materials", 40)
+	var pool := ItemDrops.pool(g)
+	m.item_offer.assign(pool.slice(6, 8))  # (not among ours: each name on one tile)
+	m.relic_offer.assign(["sun_disc"])
+	m.restock_timer = 999.0
+	for id in pool.slice(0, 5):
+		v.armoury.add(id)
+	v.armoury.add(pool[0])
+	v.relics.append("harvest")
+	m.sell_item(pool[4], -1)
+	var at := func(b: Control) -> Vector2:
+		return _win(b.get_global_transform_with_canvas() * (b.size / 2.0))
+	var hover := func(b: Control) -> void:
+		_mmove(at.call(b))
+		await _frames(6)
+	var click := func(b: Control) -> void:
+		var p: Vector2 = at.call(b)
+		_mmove(p)
+		await _frames(2)
+		_mouse(p, true)
+		await _frames(2)
+		_mouse(p, false)
+		await _frames(8)
+	var by_tip := func(t: String) -> Button:
+		return _button_in(g.hud, func(b: Button) -> bool: return b.tooltip_text == t)
+	var by_text := func(t: String) -> Button:
+		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with(t))
+	var key := func(k: Key) -> void:
+		for down in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = k
+			e.pressed = down
+			Input.parse_input_event(e)
+			await _frames(2)
+		await _frames(4)
+	var item_name := str(Config.ITEMS[pool[0]]["name"])
+	for size: Vector2i in [landscape, portrait, Vector2i(400, 800)]:
+		var o := "land" if size == landscape else ("port" if size == portrait else "narrow")
+		await _size(size)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		await key.call(KEY_K)
+		await _frames(6)
+		await shot("md_%s_open" % o)
+		await hover.call(by_tip.call("Building material"))
+		await shot("md_%s_hover_tile" % o)
+		await click.call(by_tip.call("Building material"))
+		await shot("md_%s_clicked_tile" % o)
+		_mmove(Vector2(4, 4))
+		await key.call(KEY_RIGHT)
+		await shot("md_%s_key_right" % o)
+		await key.call(KEY_DOWN)
+		await shot("md_%s_key_down" % o)
+		await key.call(KEY_UP)
+		await key.call(KEY_LEFT)
+		await key.call(KEY_LEFT)
+		await shot("md_%s_key_up_left" % o)
+		await key.call(KEY_ENTER)
+		await _frames(6)
+		await shot("md_%s_enter_bought" % o)
+		await click.call(by_tip.call("Food for sale"))
+		await hover.call(by_text.call("Sell"))
+		await shot("md_%s_pile_hover_sell" % o)
+		await click.call(by_text.call("Sell"))
+		_mmove(Vector2(4, 4))
+		await _frames(6)
+		await shot("md_%s_pile_sold" % o)
+		await click.call(by_tip.call(item_name))
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("md_%s_own_item" % o)
+		await click.call(by_tip.call(Relics.name_of("sun_disc")))
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("md_%s_relic" % o)
+		await hover.call(by_text.call("Upgrade"))
+		await shot("md_%s_hover_upgrade" % o)
+		var gold := g.economy.amount("gold")
+		g.economy.spend({"gold": gold})
+		await _frames(20)
+		await shot("md_%s_too_dear" % o)
+		g.economy.add("gold", gold)
+		await _frames(20)
+		await click.call(by_tip.call("More in the armoury"))
+		await _frames(6)
+		await shot("md_%s_more_armoury" % o)
+		await key.call(KEY_ESCAPE)
+		await shot("md_%s_armoury_esc" % o)
+		await key.call(KEY_ESCAPE)
+		await shot("md_%s_esc" % o)
+		g.hud.open_market()
+		await _frames(10)
+		await click.call(by_tip.call("Close"))
+		await shot("md_%s_closed_x" % o)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+	await _market_dialog_coop()
+
+
+## A finished market near `v`'s centre (`room`: tiles from it at most).
+func _shots_market(g: Game, v: Village, room: float) -> Market:
+	var best := Vector2i(-1, -1)
+	var best_d := INF
+	for y in g.map.size:
+		for x in g.map.size:
+			var t := Vector2i(x, y)
+			var d := Vector2(t).distance_to(Vector2(v.center))
+			if d < best_d and d < room and v.construction.placement_error("market", t) == "":
+				best_d = d
+				best = t
+	var m := v.construction._new_building("market", best, false) as Market
+	m.finish()
+	return m
+
+
+## Step 3b in co-op: the other players' shelf, buying theirs, the asking price.
+func _market_dialog_coop() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 12
+	g.test_villages = 2
+	add_child(g)
+	await _frames(30)
+	g.fog.reveal_all()
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	var ms: Array[Market] = []
+	for v: Village in g.villages:
+		v.economy.add("gold", 2000)
+		v.economy.add("materials", 2000)
+		v.economy.add("food", 2000)
+		ms.append(_shots_market(g, v, 16.0))
+		v.population.recruit("trader")
+	for i in 900:
+		await get_tree().process_frame
+		if ms[0].is_open() and ms[1].is_open():
+			break
+	var a := g.villages[0]
+	var b := g.villages[1]
+	var pool := ItemDrops.pool(g)
+	ms[0].item_offer.assign(pool.slice(6, 8))  # (not among ours: each name on one tile)
+	ms[0].restock_timer = 999.0
+	for id in pool.slice(0, 4):
+		a.armoury.add(id)
+		b.armoury.add(id)
+	b.relics.append("hawkeye")
+	ms[1].sell_item(pool[0], ms[1].guild_price(pool[0]))
+	ms[1].sell_item("hawkeye", 300)
+	ms[0].sell_item(pool[3], 500)
+	var at := func(c: Control) -> Vector2:
+		return _win(c.get_global_transform_with_canvas() * (c.size / 2.0))
+	var click := func(c: Control) -> void:
+		var p: Vector2 = at.call(c)
+		_mmove(p)
+		await _frames(2)
+		_mouse(p, true)
+		await _frames(2)
+		_mouse(p, false)
+		await _frames(8)
+	var by_tip := func(t: String) -> Button:
+		return _button_in(g.hud, func(c: Button) -> bool: return c.tooltip_text == t)
+	var by_text := func(t: String) -> Button:
+		return _button_in(g.hud, func(c: Button) -> bool: return Hud.button_text(c) == t)
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		await _frames(10)
+		g.hud.open_market()
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		await shot("mdc_%s_open" % o)
+		await click.call(by_tip.call(Relics.name_of("hawkeye")))
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("mdc_%s_theirs" % o)
+		await click.call(by_tip.call(str(Config.ITEMS[pool[1]]["name"])))
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("mdc_%s_asking" % o)
+		await click.call(by_text.call("+50"))
+		await click.call(by_text.call("+50"))
+		await click.call(by_text.call("+10"))
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("mdc_%s_asking_high" % o)
+		await click.call(by_text.call("Guild's"))
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("mdc_%s_asking_guild" % o)
+		await click.call(by_tip.call(str(Config.ITEMS[pool[3]]["name"])))
+		_mmove(Vector2(4, 4))
+		await _frames(4)
+		await shot("mdc_%s_on_sale" % o)
+		g.hud.market_dialog.close()
 	await _landscape()
 	g.queue_free()
 	await _frames(3)

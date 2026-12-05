@@ -473,7 +473,7 @@ func _apply_village(vd: Dictionary) -> void:
 		if not game.unlocks.has(key):
 			game.unlocks[key] = true
 			game.world.on_unlocked(key)
-			game.hud._queue_refresh()
+			game.hud.refresh_soon()
 	v.relics.assign(vd.get("rel", []))
 	v.armoury.reserved = int(vd.get("armr", 0))
 	v.net_offers.assign(vd.get("offers", []))

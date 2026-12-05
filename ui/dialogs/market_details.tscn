@@ -1,0 +1,146 @@
+[gd_scene format=3 uid="uid://dm4kt3details9"]
+
+[ext_resource type="Script" path="res://ui/dialogs/market_details.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icon_food.svg" id="2_art"]
+[ext_resource type="Texture2D" path="res://art/icon_gold.svg" id="3_gold"]
+[ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="4_rich"]
+
+[node name="MarketDetails" type="VBoxContainer" unique_id=1309844120]
+custom_minimum_size = Vector2(340, 330)
+offset_right = 340.0
+offset_bottom = 330.0
+theme_override_constants/separation = 8
+script = ExtResource("1_script")
+
+[node name="Head" type="HBoxContainer" parent="." unique_id=1688120411]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Art" type="TextureRect" parent="Head" unique_id=95503317]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_art")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Names" type="VBoxContainer" parent="Head" unique_id=1023889547]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Name" type="Label" parent="Head/Names" unique_id=1874512096]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(274, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HeadingLabel"
+theme_override_font_sizes/font_size = 21
+text = "Food"
+autowrap_mode = 3
+
+[node name="Sub" type="Label" parent="Head/Names" unique_id=1491377380]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(274, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "The guild's stock: 60 of 120"
+autowrap_mode = 3
+
+[node name="Desc" type="Label" parent="." unique_id=670142218]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BodyLabel"
+text = "Bought at once from the guild's stock, 20 at a time. The guild's caravans refill it."
+autowrap_mode = 3
+
+[node name="PriceBox" type="VBoxContainer" parent="." unique_id=2011873345]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Rule" type="HSeparator" parent="PriceBox" unique_id=163280199]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Rule"
+
+[node name="AskingPrice" type="Label" parent="PriceBox" unique_id=1218556040]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+text = "Asking price"
+
+[node name="PriceRow" type="HBoxContainer" parent="PriceBox" unique_id=544187730]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Coin" type="TextureRect" parent="PriceBox/PriceRow" unique_id=1376904125]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3_gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Price" type="Label" parent="PriceBox/PriceRow" unique_id=1590846237]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+text = "67"
+
+[node name="GuildPrice" type="Button" parent="PriceBox/PriceRow" unique_id=1009247616]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 40)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "What the guild pays"
+theme_type_variation = &"SmallButton"
+text = "Guild's"
+
+[node name="Note" type="Label" parent="." unique_id=1771653290]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "The guild's next caravan brings a new offer."
+autowrap_mode = 3
+
+[node name="Gap" type="Control" parent="." unique_id=1135067218]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Reason" type="Label" parent="." unique_id=1647390651]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ReasonLabel"
+text = "Not enough gold"
+autowrap_mode = 3
+
+[node name="Action" parent="." instance=ExtResource("4_rich") unique_id=1220334478]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Buy 20 food  (24 gold)"
+rich_text = "Buy 20 {food}  (24 {gold})"
+
+[node name="Action2" parent="." instance=ExtResource("4_rich") unique_id=1975043360]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Take back 20 food"
+rich_text = "Take back 20 {food}"

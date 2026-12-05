@@ -344,9 +344,9 @@ under it.
   (a toast) leaves the question open.
 - **Buttons that cost something follow the resources while their popup is open:** what can't be paid
   is greyed out and turns on as soon as enough is earned. A dialog that only checked the money when
-  it opened would make the player close and reopen it. The refresh paths are `Hud._refresh_dialogs`
-  (on every economy change), `Hud._refresh`, the info panel's tick and the HUD tick; the dialogs
-  already moved into scenes check themselves (the upgrade dialog, the confirmation every frame).
+  it opened would make the player close and reopen it. Each dialog checks itself: its village's
+  economy signal and a short tick of its own while open (the confirmation every frame); the info
+  panel follows the game's push on its tick.
 - **Hero panel** (top-left; `ui/hud/hero_panel.tscn`, opened by the top bar's hero button,
   `ui/hud/hero_button.tscn`, which shows her XP and her health along its bottom): its title names
   the mode with the mode's icon, then level, HP and XP, her equipment (a slot each, which opens the
@@ -412,8 +412,9 @@ under it.
   under its progress bar, *Cancel*; exclusive choices ask before they are taken, saying what
   they lock for good. Its layout, node looks, keys and where it opens:
   docs/advancements-design.md §8.3.
-- **Marketplace panel and market dialog** (built: `Market._work_info`, `MarketDialog`,
-  `Hud.open_market`): the panel shows the trader, the guild's next caravan, what is on sale and
+- **Marketplace panel and market dialog** (built: `Market._work_info`, `MarketDialog` in
+  `ui/dialogs/market_dialog.tscn` with its shelves `MarketShelf`, tiles `MarketTile` and details
+  `MarketDetails`, `Hud.open_market`): the panel shows the trader, the guild's next caravan, what is on sale and
   the next level, with *Open the market...* and the upgrade. The **market dialog** (also the K
   key and the armoury's *Sell...*) is where all trading is: the market's state in one line, then
   round tiles on shelves (what the guild sells, what we sell, the other players' items in co-op;

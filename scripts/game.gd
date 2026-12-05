@@ -1274,7 +1274,7 @@ func unlock(key: String, v: Village = null, who: Node = null) -> void:
 	for vil in villages:
 		vil.toast("%s unlocked!" % what, UiTheme.GOLD)
 	world.on_unlocked(key)
-	hud._queue_refresh()
+	hud.refresh_soon()
 
 
 ## Next number for `key` (a kind or role), counting from 1 per game.

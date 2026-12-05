@@ -38,6 +38,7 @@ var research_dialog: ResearchDialog
 const ResearchDialogScene := preload("res://ui/dialogs/research_dialog.tscn")
 ## The marketplace's dialog (MarketDialog, docs/market-design.md §11).
 var market_dialog: MarketDialog
+const MarketDialogScene := preload("res://ui/dialogs/market_dialog.tscn")
 ## The armoury dialog (docs/items-design.md §3, ui-design §7.1): one slot of the
 ## hero's at a time, what she wears there and the armoury's items for it.
 var armoury_dialog: ArmouryDialog
@@ -53,8 +54,6 @@ var send_dialog: SendDialog
 const SendDialogScene := preload("res://ui/hud/send_dialog.tscn")
 var send_unit_dialog: SendUnitDialog
 const SendUnitDialogScene := preload("res://ui/hud/send_unit_dialog.tscn")
-## The village whose systems the HUD shows (the local player's).
-var _bound: Village
 ## The pause menu (Esc, the gear), over every other menu.
 var settings: SettingsMenu
 const SettingsMenuScene := preload("res://ui/hud/settings/settings_menu.tscn")
@@ -110,7 +109,6 @@ var _dragging_unit := false
 ## A unit's image under the pointer while it is dragged, "Release to withdraw".
 var drag_feedback: DragFeedback
 const DragFeedbackScene := preload("res://ui/hud/drag_feedback.tscn")
-var _refresh_queued := false
 var _tick := 0.0
 ## H was pressed and is still held: the view stays on the hero every frame.
 var _follow_hero := false
@@ -185,8 +183,6 @@ func setup(p_game: Game) -> void:
 			close_map())
 	_register_popups()
 
-	for sig in [game.waves.changed, game.corpses.changed]:
-		sig.connect(_queue_refresh)
 	end_screen.visibility_changed.connect(func() -> void: dock.frozen = end_screen.visible)
 	bind_village(game.player_village)
 	dock.select_tab("build")
@@ -194,7 +190,6 @@ func setup(p_game: Game) -> void:
 	Layout.changed.connect(func(_p: bool) -> void: _queue_relayout())
 	Layout.safe_area_changed.connect(_queue_relayout)
 	_relayout()
-	_refresh()
 	process_mode = Node.PROCESS_MODE_ALWAYS  # (only once it's made)
 
 
@@ -678,7 +673,6 @@ func go_to_hero() -> void:
 ## Any popup shown closes the tactical map.
 func _register_popups() -> void:
 	PopupStack.opened.connect(_on_popup_opened)
-	PopupStack.register(market_dialog, market_dialog.close)
 	PopupStack.register(tactical_map, close_map)
 
 
@@ -703,12 +697,6 @@ func escape() -> void:
 
 ## Shows `v`'s economy, villagers, army, hero and log (the local player's village).
 func bind_village(v: Village) -> void:
-	if _bound:
-		for sig in [_bound.economy.changed, _bound.population.changed, _bound.army.changed, _bound.construction.changed]:
-			sig.disconnect(_queue_refresh)
-	_bound = v
-	for sig in [v.economy.changed, v.population.changed, v.army.changed, v.construction.changed]:
-		sig.connect(_queue_refresh)
 	top_bar.bind_village(v)
 	hero_panel.bind_village(v)
 	people_panel.bind_village(v)
@@ -721,9 +709,9 @@ func bind_village(v: Village) -> void:
 		send_unit_dialog.bind_village(v)
 		armoury_dialog.bind_village(v)
 		research_dialog.bind_village(v)
+		market_dialog.bind_village(v)
 	if info_panel:
 		hide_info()
-	_queue_refresh()
 
 
 # --- hero ----------------------------------------------------------------------------
@@ -1045,7 +1033,6 @@ func _build_upgrade_dialog() -> void:
 	upgrade_dialog.bind(game)
 	upgrade_dialog.library_requested.connect(open_library)
 	upgrade_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
-	upgrade_dialog.upgraded.connect(_queue_refresh)
 	upgrade_dialog.upgraded.connect(func() -> void: army_page.queue_refresh())
 
 
@@ -1062,16 +1049,19 @@ func _build_research_dialog() -> void:
 # --- the market (docs/market-design.md §11) --------------------------------------------
 
 func _build_market_dialog() -> void:
-	market_dialog = MarketDialog.new()
+	market_dialog = MarketDialogScene.instantiate()
 	_root.add_child(market_dialog)
-	market_dialog.setup(self)
-	_root.resized.connect(func() -> void: market_dialog.refit())
+	market_dialog.bind(game)
+	market_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
+	market_dialog.acted.connect(refresh_soon)
+	market_dialog.armoury_requested.connect(open_armoury)
 
 
 ## The market dialog on the player's market (the market's panel, the armoury's
 ## Sell...); `key` selects a tile ("own:<item>"). A refusal shows as a toast.
 func open_market(key := "") -> void:
 	trade_dialog.close()
+	move_to_top(market_dialog)
 	market_dialog.open(key)
 
 
@@ -1411,17 +1401,11 @@ func add_map_layer(c: Control) -> void:
 
 # --- refresh ---------------------------------------------------------------------------------
 
-## Refreshes the HUD once this frame is done (from outside: the research dialog's `acted`, the market dialog).
+## Refreshes the dock's pages once this frame is done (from outside: the
+## research and market dialogs' `acted`, a new unlock).
 func refresh_soon() -> void:
-	_queue_refresh()
 	for p: DockPage in dock.pages.values():
 		p.queue_refresh()  # (a research may make units cheaper)
-
-
-func _queue_refresh() -> void:
-	if not _refresh_queued:
-		_refresh_queued = true
-		_refresh.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -1435,15 +1419,4 @@ func _process(delta: float) -> void:
 	if _tick <= 0.0:
 		_tick = 0.25
 		_place_log()
-
-
-func _refresh() -> void:
-	_refresh_queued = false
-	_refresh_dialogs()
-
-
-## Open dialogs whose buttons cost something follow the resources (and the
-## unit's availability): earned enough meanwhile, a greyed-out button turns on.
-func _refresh_dialogs() -> void:
-	market_dialog.refresh()
 

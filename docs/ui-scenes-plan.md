@@ -80,8 +80,7 @@ Bot couplings known today (each step checks the ones in its area): bots call man
 members; index walks are in `tests/build_bot.gd`, `tests/library_bot.gd` (`lib._list`),
 `tests/editor_bot.gd` (`ui._inspect`, `ui._tile_box`, `ui._tools_box`, `ui._dialog_box`);
 node names bots look up: `"Rich"` (the rich-text label `Hud.set_rich_text` puts in a button),
-`"Price/Text"`, `"Amount/Text"`, `"Price"` (market tiles), `"Icon"`, `"Progress"`,
-`"Action"` (research). `hud._unhandled_key_input` is how bots press keys (events with `keycode`
+`"Icon"`, `"Progress"`, `"Action"` (research). `hud._unhandled_key_input` is how bots press keys (events with `keycode`
 set).
 
 ## Steps
@@ -240,7 +239,24 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   `RichButton`, still named `Progress` / `Action`), rows `ResearchCondition`). Theme variations
   `ResearchNode`, `ResearchNodeSelected`, `ResearchBar`, `ReasonLabel`. `Hud.open_research` stays
   the entry point (it raises the dialog with `move_to_top`). Shots: `--only=research_dialog`.
-- [ ] **3b Market dialog** (`market_dialog.gd`; bots look up `Price/Text`, `Amount/Text`).
+- [x] **3b Market dialog.** Done: `ui/dialogs/market_dialog.tscn` (`MarketDialog`,
+  `Hud.market_dialog`: inherits the base dialog, its Upgrade (`upgrade_button`, a `RichButton`)
+  beside the X and the market's state line (`status`) under the title row, `bind(game)`,
+  `bind_village`, follows its village's economy and a tick itself, `open(key)`, `select`,
+  `press_button`, `tiles` (key -> `MarketTile`), `selected`, `price`; signals `failed`, `acted`
+  (the Hud's `refresh_soon`), `armoury_requested` (the "..." tile)), its shelves
+  `ui/dialogs/market_shelf.tscn` (`MarketShelf`, an `OrientationBox`: the name beside the tiles in
+  landscape, above them in portrait), tiles `ui/dialogs/market_tile.tscn` (`MarketTile`:
+  `price_label`, `amount_label`, `price_badge`; the bot reads them instead of `Price/Text` and
+  `Amount/Text`) and details `ui/dialogs/market_details.tscn` (`MarketDetails`: `buttons`, the
+  asking price's steps; signals `action_pressed`, `price_stepped`, `guild_price_pressed`). Theme
+  variations `MarketTile`, `MarketTileSelected`, `MarketTileEmpty`, `MarketTileEmptySelected`,
+  `MarketBadge`, `PriceBadgePay`, `PriceBadgeGet`, `BadgeLabel`, `TileGroupRule`,
+  `MarketStatusPanel`, `SmallButton`; `MarketDialog.PAY` / `GET` are gone (market_bot compares
+  with `PriceBadgeGet`'s colour). The Hud's central refresh (`_queue_refresh`, `_refresh`,
+  `_refresh_dialogs`) went with it, its last user; `refresh_soon` queues the dock pages (game.gd and
+  the replicator call it on an unlock). `Hud.open_market` / `toggle_market` stay the entry points
+  (it raises the dialog with `move_to_top`). Shots: `--only=market_dialog`.
 
 ### 4. Full screens
 - [ ] **4a Title screen** and the loading screen.

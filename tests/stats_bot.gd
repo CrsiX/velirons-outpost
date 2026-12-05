@@ -288,7 +288,6 @@ func _villages() -> void:
 	st.count(game.villages[0], "caravan_sent.gold", 100)
 	st.count(game.villages[0], "caravans_sent")
 	game.waves.wave = 3
-	game.hud._refresh()
 	game.hud.open_stats("summary")
 	await frames(3)
 	var scr := game.hud.stats_screen
