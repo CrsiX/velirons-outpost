@@ -168,26 +168,11 @@ const SCREENSHOT_DIR := "user://screenshots"
 ## slice per player around its centre; each village sits near its slice's
 ## centre. Zones come from height x moisture; ash land only around volcanoes.
 ## Map types (docs/world-design.md §8) are in data/map_types/ (MapTypeData).
-## Zones: ground art (variants), tree share and tree mix (weights), decoration
-## props (not trees; walkable; cleared by buildings) and rules. "peaks": what
-## stands on the zone's mountain tiles instead of peaks (the city's houses),
-## drawn on the zone's own ground. The city is never generated: only map files
-## (the campaign's capital) have it.
+## Zones (their ground, trees, decoration, rules and bridge look) are in
+## data/zones/ (ZoneData).
 ## Decorations no zone scatters, for hand-made maps (the map editor offers
 ## them with the zones' own): the dried-up well in scenario 5's fort.
 const EXTRA_DECOR: Array[String] = ["well_dry"]
-const ZONE_ORDER: Array[String] = ["meadow", "oak", "pine", "heath", "steppe", "swamp", "ash", "city"]
-const ZONES := {
-	"meadow": {"name": "Meadow", "ground": ["tile_meadow_0", "tile_meadow_1", "tile_meadow_2"], "trees": 0.06, "mix": {"tree_oak": 1, "tree_oak_1": 1, "tree_oak_2": 1}, "decor": 0.0, "decor_mix": {}, "farm_bonus": 0.2},
-	"oak": {"name": "Oak woods", "ground": ["tile_grass_0", "tile_grass_1", "tile_grass_2"], "forest_floor": "tile_forest_oak", "trees": 0.45, "mix": {"tree_oak": 2, "tree_oak_1": 2, "tree_oak_2": 2, "tree_pine_0": 1}, "decor": 0.01, "decor_mix": {"boulder": 1, "boulder_1": 1}},
-	"pine": {"name": "Pine forest", "ground": ["tile_grass_dark_0", "tile_grass_dark_1"], "forest_floor": "tile_forest", "trees": 0.85, "mix": {"tree_pine_0": 3, "tree_pine_1": 3, "tree_pine_2": 2, "tree_dead": 0.5, "tree_dead_1": 0.5}, "decor": 0.0, "decor_mix": {}},
-	"heath": {"name": "Heath", "ground": ["tile_heath_0", "tile_heath_1"], "trees": 0.15, "mix": {"tree_dead": 1, "tree_dead_1": 1}, "decor": 0.06, "decor_mix": {"boulder": 1, "boulder_1": 1}},
-	"steppe": {"name": "Steppe", "ground": ["tile_desert_0", "tile_desert_1"], "trees": 0.03, "mix": {"tree_dead": 1, "tree_dead_1": 1}, "decor": 0.03, "decor_mix": {"cactus": 1}, "no_farms": true},
-	"swamp": {"name": "Swamp", "ground": ["tile_swamp_0", "tile_swamp_1"], "trees": 0.2, "mix": {"tree_dead": 1, "tree_dead_1": 1}, "decor": 0.18, "decor_mix": {"reeds": 1}, "no_farms": true, "walk": 0.7},
-	"ash": {"name": "Ash land", "ground": ["tile_ash_0", "tile_ash_1"], "trees": 0.05, "mix": {"stump_charred": 1}, "decor": 0.05, "decor_mix": {"lava_rock": 1}, "no_farms": true},
-	"city": {"name": "City", "ground": ["tile_cobble_0", "tile_cobble_1", "tile_cobble_2"], "trees": 0.0, "mix": {}, "decor": 0.05, "decor_mix": {"city_rubble": 1}, "no_farms": true,
-		"peaks": ["house_0", "house_1", "house_2", "house_3", "house_ruin_0", "house_ruin_1", "house_ruin_2"]},
-}
 ## Land shares of the zones from height x moisture (before map-type shifts);
 ## ash comes on top, around volcanoes.
 const ZONE_SIZE := 22.0  # typical zone diameter, tiles
@@ -258,8 +243,6 @@ const LAGOON_SIZE := Vector2i(60, 110)
 const LAGOON_DIST := 6.0
 const LAGOON_MIN_WIDTH := 3
 const WATER_SPAWNS := Vector2i(1, 2)
-## Bridge look by the zone around it (the look only).
-const BRIDGE_STYLES := {"meadow": "stone", "oak": "stone", "pine": "timber", "heath": "timber", "steppe": "rope", "swamp": "stilts", "ash": "charred", "city": "stone"}
 ## Mountains and volcanoes.
 const MOUNTAIN_SHARE := Vector2(0.05, 0.08)  # of the map, x the type's "mountains"
 const VOLCANO_ASH_RADIUS := 6.0
@@ -811,7 +794,7 @@ const TEARDOWN_REFUND := 0.33
 const FARMER_REST := 4.0
 const HARVEST_TIME := 2.5
 const FARM_RATE := 0.4  # food per second while a farmer is assigned
-const FARM_WATER_BONUS := 0.1  # a farm next to water (meadow: ZONES.meadow.farm_bonus)
+const FARM_WATER_BONUS := 0.1  # a farm next to water (meadow: data/zones/meadow.tres farm_bonus)
 const FARM_CAPACITY := 40.0
 const EXPLORER_REVEAL := 2.6
 const EVADE_RADIUS := 4.5  # civilians run home when an enemy gets this close

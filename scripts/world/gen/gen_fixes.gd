@@ -80,7 +80,7 @@ static func _grow_woods(c: GenContext, centre: Vector2i, open: Array, count: int
 		open.remove_at(best)
 		m.set_zone(t, zone)
 		m.set_terrain(t, MapData.Terrain.FOREST)
-		m.props[t] = c.pick(Config.ZONES[zone]["mix"])
+		m.props[t] = c.pick_art(ZoneData.find(zone).tree_mix)
 		m.decor.erase(t)
 
 

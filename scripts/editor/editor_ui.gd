@@ -388,8 +388,8 @@ func _build_options() -> void:
 			_toggle(_options, "Fill an area", bool(o["fill"]), func(on: bool) -> void: set_option("fill", on))
 		"zone":
 			var items := []
-			for z in Config.ZONE_ORDER:
-				items.append([z, Config.ZONES[z]["name"]])
+			for z in ZoneData.keys():
+				items.append([z, ZoneData.find(z).display_name])
 			_choices(_options, items, o["zone"], func(v: Variant) -> void: set_option("zone", v))
 		"props":
 			var items := [["auto", "Auto (the zone's)"]]
@@ -500,8 +500,8 @@ static func slice_color(s: int) -> Color:
 
 func _tree_arts() -> Array:
 	var out := []
-	for z in Config.ZONE_ORDER:
-		for a in Config.ZONES[z]["mix"]:
+	for z in ZoneData.ids():
+		for a in ZoneData.find(z).tree_arts():
 			if not out.has(a):
 				out.append(a)
 	return out
@@ -509,8 +509,8 @@ func _tree_arts() -> Array:
 
 func _decor_arts() -> Array:
 	var out := []
-	for z in Config.ZONE_ORDER:
-		for a in Config.ZONES[z].get("decor_mix", {}):
+	for z in ZoneData.ids():
+		for a in ZoneData.find(z).decor_arts():
 			if not out.has(a):
 				out.append(a)
 	out.append_array(Config.EXTRA_DECOR)
@@ -641,7 +641,7 @@ func tile_text(t: Vector2i) -> String:
 	var m := editor.map
 	if not m.in_bounds(t):
 		return ""
-	var parts := ["Tile %d, %d" % [t.x, t.y], TERRAIN_NAMES[m.get_terrain(t)], Config.ZONES[m.zone(t)]["name"], "slice %d" % (m.slice_of[m.index(t)] + 1)]
+	var parts := ["Tile %d, %d" % [t.x, t.y], TERRAIN_NAMES[m.get_terrain(t)], m.zone_data(t).display_name, "slice %d" % (m.slice_of[m.index(t)] + 1)]
 	if m.props.has(t):
 		parts.append(str(m.props[t]))
 	if m.decor.has(t):

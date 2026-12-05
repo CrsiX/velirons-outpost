@@ -30,7 +30,7 @@ static func paint(c: GenContext) -> void:
 	if steppe.size() > cap:
 		steppe.sort()
 		for r in steppe.size() - cap:
-			m.zones[int(steppe[r].y)] = Config.ZONE_ORDER.find("meadow")
+			m.zones[int(steppe[r].y)] = ZoneData.index_of("meadow")
 	_vegetate(c)
 
 
@@ -59,16 +59,16 @@ static func _vegetate(c: GenContext) -> void:
 			if not c.is_land(t):
 				continue
 			var z := m.zone(t)
-			var spec: Dictionary = Config.ZONES[z]
+			var spec := ZoneData.find(z)
 			m.set_terrain(t, MapData.Terrain.DESERT if z == "steppe" else MapData.Terrain.GRASS)
 			if c.beaches.has(t):
 				continue
-			var p := float(spec["trees"]) * (0.45 + 1.1 * (clump.get_noise_2d(x, y) * 0.5 + 0.5))
+			var p := spec.trees * (0.45 + 1.1 * (clump.get_noise_2d(x, y) * 0.5 + 0.5))
 			if c.rng.randf() < p:
 				m.set_terrain(t, MapData.Terrain.FOREST)
-				m.props[t] = c.pick(spec["mix"])
-			elif c.rng.randf() < float(spec.get("decor", 0.0)):
-				m.decor[t] = c.pick(spec["decor_mix"])
+				m.props[t] = c.pick_art(spec.tree_mix)
+			elif c.rng.randf() < spec.decor:
+				m.decor[t] = c.pick_art(spec.decor_mix)
 
 
 ## Makes `t` open, walkable land of zone `z` (no trees, no decoration).

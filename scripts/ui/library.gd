@@ -1052,7 +1052,7 @@ static func _zones_text(zones: Array) -> String:
 			"hills":
 				w.append("in the hills")
 			_:
-				w.append("in the " + str(Config.ZONES[z]["name"]).to_lower() if Config.ZONES.has(z) else z)
+				w.append("in the " + ZoneData.find(z).display_name.to_lower() if ZoneData.exists(z) else z)
 	return ", ".join(w)
 
 

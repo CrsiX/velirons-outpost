@@ -10,16 +10,17 @@ extends RefCounted
 const PEAK_ARTS: Array[String] = ["mountain_0", "mountain_1", "mountain_2", "mountain_3"]
 
 
-## What stands on mountain tile `t`: its zone's "peaks" (the city's houses), else PEAK_ARTS.
-static func peaks(m: MapData, t: Vector2i) -> Array:
-	return Config.ZONES[m.zone(t)].get("peaks", PEAK_ARTS)
+## What stands on mountain tile `t`: its zone's peaks (the city's houses), else PEAK_ARTS.
+static func peaks(m: MapData, t: Vector2i) -> Array[String]:
+	var own := m.zone_data(t).peaks
+	return own if not own.is_empty() else PEAK_ARTS
 
 
 ## Every mountain prop there is (peaks and every zone's own).
 static func all_peaks() -> Array[String]:
 	var out: Array[String] = PEAK_ARTS.duplicate()
-	for z in Config.ZONE_ORDER:
-		for a in Config.ZONES[z].get("peaks", []):
+	for z in ZoneData.ids():
+		for a in ZoneData.find(z).peaks:
 			if not out.has(a):
 				out.append(a)
 	return out
@@ -97,7 +98,7 @@ static func set_crossing(m: MapData, t: Vector2i, under: int) -> void:
 	if under == MapData.Terrain.SHALLOW:
 		m.crossings[t] = ["tile_ford", under]
 		return
-	var style: String = Config.BRIDGE_STYLES.get(m.zone(t), "timber")
+	var style := m.zone_data(t).bridge_style
 	if under == MapData.Terrain.LAVA:
 		style = "charred"
 	var along_x := m.is_road(t + Vector2i.LEFT) or m.is_road(t + Vector2i.RIGHT)
@@ -106,26 +107,25 @@ static func set_crossing(m: MapData, t: Vector2i, under: int) -> void:
 
 
 static func tree_for(m: MapData, t: Vector2i) -> String:
-	var mix: Dictionary = Config.ZONES[m.zone(t)]["mix"]
+	var mix := m.zone_data(t).tree_mix
 	if mix.is_empty():
 		return "tree_oak"
 	var total := 0.0
-	for k in mix:
-		total += float(mix[k])
+	for a in mix:
+		total += a.weight
 	var r := float(_hash(t) % 10000) / 10000.0 * total
-	for k in mix:
-		r -= float(mix[k])
+	for a in mix:
+		r -= a.weight
 		if r < 0.0:
-			return k
-	return mix.keys()[0]
+			return a.art
+	return mix[0].art
 
 
 static func decor_for(m: MapData, t: Vector2i) -> String:
-	var mix: Dictionary = Config.ZONES[m.zone(t)].get("decor_mix", {})
-	if mix.is_empty():
-		return Config.ZONES["oak"]["decor_mix"].keys()[_hash(t) % 2]  # a boulder
-	var keys: Array = mix.keys()
-	return keys[_hash(t) % keys.size()]
+	var arts := m.zone_data(t).decor_arts()
+	if arts.is_empty():
+		return ZoneData.find(&"oak").decor_arts()[_hash(t) % 2]  # a boulder
+	return arts[_hash(t) % arts.size()]
 
 
 static func in_volcano(m: MapData, t: Vector2i) -> bool:
@@ -154,8 +154,8 @@ static func object_tiles(m: MapData) -> Dictionary:
 
 
 static func _is_tree(art: String) -> bool:
-	for z in Config.ZONES:
-		if (Config.ZONES[z]["mix"] as Dictionary).has(art):
+	for z in ZoneData.ids():
+		if ZoneData.find(z).tree_arts().has(art):
 			return true
 	return art.begins_with("tree_") or art.begins_with("stump")
 

@@ -511,7 +511,7 @@ Costs, sizes and build times are in `BUILDINGS`. What each is for:
   not torn down: docs/scenario-system-design.md and docs/military-design.md §6.
 
 - **Farm output** (`Farm.rate`, `FARM_RATE`): while it has a farmer and no rats. A bonus when
-  more than half its tiles are meadow (`ZONES.meadow.farm_bonus`) and when a tile borders water
+  more than half its tiles are meadow (`farm_bonus` in `data/zones/meadow.tres`) and when a tile borders water
   (`FARM_WATER_BONUS`), so *where* the player puts a farm matters. Relics can add more
   (`relic_bonus("food")`). It stores up to `FARM_CAPACITY`, which is what rats eat and what a
   farmer lost to a raid costs. One plain farm feeds fewer villagers than the village has huts,

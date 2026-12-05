@@ -77,8 +77,8 @@ func placement_error(kind: String, tile: Vector2i, free: bool = false) -> String
 				return "Water is in the way"
 			MapData.Terrain.LAVA:
 				return "Lava is in the way"
-		if kind == "farm" and Config.ZONES[map.zone(t)].get("no_farms", false):
-			return "Nothing grows in the %s" % Config.ZONES[map.zone(t)]["name"].to_lower()
+		if kind == "farm" and map.zone_data(t).no_farms:
+			return "Nothing grows in the %s" % map.zone_data(t).display_name.to_lower()
 		if map.near_crater(t):
 			return "Too close to the volcano"
 	if kind == "market":

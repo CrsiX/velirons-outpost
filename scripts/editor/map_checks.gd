@@ -216,14 +216,14 @@ static func _warnings(out: Array[Dictionary], m: MapData) -> void:
 			if not m.village_links.any(func(l: Vector2i) -> bool: return l.x == i or l.y == i):
 				_add(out, "warning", "Village %d has no road to another village" % (i + 1), m.villages[i]["center"])
 		var shares := GenChecks.zone_shares(m)
-		for z in Config.ZONE_ORDER:
+		for z in ZoneData.keys():
 			var lo := INF
 			var hi := -INF
 			for s in mini(n, shares.size()):
 				lo = minf(lo, shares[s].get(z, 0.0))
 				hi = maxf(hi, shares[s].get(z, 0.0))
 			if hi - lo > Config.ZONE_FAIR_SPREAD:
-				_add(out, "warning", "%s land differs by %d points between slices" % [Config.ZONES[z]["name"], roundi((hi - lo) * 100)], NO_TILE)
+				_add(out, "warning", "%s land differs by %d points between slices" % [ZoneData.find(z).display_name, roundi((hi - lo) * 100)], NO_TILE)
 	for s in n:
 		if not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] == "treasure" and int(o.get("slice", -1)) == s):
 			_add(out, "warning", "Slice %d has no treasure" % (s + 1), NO_TILE)

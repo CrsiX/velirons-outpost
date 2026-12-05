@@ -132,7 +132,7 @@ func _test_map_data() -> void:
 				and v != MapData.Terrain.WATER and v != MapData.Terrain.LAVA
 			if m.is_passable(t) != passable and bad_pass.x < 0:
 				bad_pass = t
-			if not Config.ZONES.has(m.zone(t)) and bad_zone.x < 0:
+			if not ZoneData.exists(m.zone(t)) and bad_zone.x < 0:
 				bad_zone = t
 			slowest = minf(slowest, m.walk_factor(t))
 	check(bad_index.x < 0, "index() runs row by row over every tile")
@@ -350,7 +350,7 @@ func _one(seed_value: int, players: int, type: String) -> void:
 	for name in TERRAIN_NAMES:
 		terrain_bits.append("%s:%.3f" % [name, shares[name]])
 	var zone_bits: Array[String] = []
-	for z in Config.ZONE_ORDER:
+	for z in ZoneData.keys():
 		zone_bits.append("%s:%.3f" % [z, shares["zone_" + z]])
 	var object_bits: Array[String] = []
 	for kind: String in row["objects"]:
@@ -373,13 +373,13 @@ func _shares(m: MapData) -> Dictionary:
 	for v in TERRAIN_NAMES.size():
 		out[TERRAIN_NAMES[v]] = m.count_terrain(v) / area
 	var per_zone := PackedInt32Array()
-	per_zone.resize(Config.ZONE_ORDER.size())
+	per_zone.resize(ZoneData.count())
 	for i in m.zones.size():
 		var z := int(m.zones[i])
 		if z >= 0 and z < per_zone.size():
 			per_zone[z] += 1
-	for z in Config.ZONE_ORDER.size():
-		out["zone_" + Config.ZONE_ORDER[z]] = per_zone[z] / area
+	for z in ZoneData.count():
+		out["zone_" + ZoneData.id_at(z)] = per_zone[z] / area
 	return out
 
 
@@ -408,7 +408,7 @@ func _structure(m: MapData, players: int, type: String, seed_value: int) -> int:
 	var bad_slice := 0
 	for i in mini(tiles, mini(m.terrain.size(), mini(m.zones.size(), m.slice_of.size()))):
 		bad_terrain += 1 if m.terrain[i] >= TERRAIN_NAMES.size() else 0
-		bad_zone += 1 if m.zones[i] >= Config.ZONE_ORDER.size() else 0
+		bad_zone += 1 if m.zones[i] >= ZoneData.count() else 0
 		bad_slice += 1 if m.slice_of[i] >= players else 0
 	n += _fault(bad_terrain == 0, "every tile has a terrain the game knows", where)
 	n += _fault(bad_zone == 0, "every tile has a zone the game knows", where)
@@ -526,7 +526,7 @@ func _makeup() -> void:
 			if sum / g.size() >= 0.001:
 				terrain_bits.append("%s %.2f" % [name, sum / g.size()])
 		var zone_bits: Array[String] = []
-		for z in Config.ZONE_ORDER:
+		for z in ZoneData.keys():
 			var sum := 0.0
 			for r in g:
 				sum += float((r["shares"] as Dictionary)["zone_" + z])

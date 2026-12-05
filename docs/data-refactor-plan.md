@@ -210,7 +210,7 @@ read counts were measured when the plan was written and only explain the order.
 | 10 | `treasures` | `TREASURES` | 15 |
 | 11 | `attacks` | `ATTACKS` | 19 |
 | 12 | `piece-materials` | `PIECE_MATERIALS` | 19 |
-| 13 | `zones` | `ZONES` + `BRIDGE_STYLES` | 30 |
+| 13 | `zones` | `ZONES` + `BRIDGE_STYLES`, `ZONE_ORDER` (the `order` field; tree and decoration mixes are ordered `ZoneArt` lists) | 30 |
 | 14 | `unlock-sites` | `UNLOCK_SITES` | 34 |
 | 15 | `civilians` | `CIVILIANS` | 39 |
 | 16 | `summons` | `SUMMONS`; `SUMMON` flattened | 61 |

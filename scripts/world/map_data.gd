@@ -2,7 +2,7 @@ class_name MapData
 extends RefCounted
 ## Pure tile data: terrain, zones, fog, and which building occupies which tile.
 ## Terrain says what a tile does (walkable, buildable, road, water...); the
-## zone (Config.ZONE_ORDER index) how it looks and what grows there.
+## zone (ZoneData index) how it looks and what grows there.
 
 enum Terrain { GRASS, ROAD, FOREST, DESERT, MOUNTAIN, WATER, SHALLOW, LAVA }
 
@@ -28,7 +28,7 @@ var edge_spawns: Array[Vector2i] = []
 var village_layout: Array[Dictionary] = []  # (+ "owner": village id)
 ## Tall terrain props (trees on forest, peaks on mountains): tile -> art name.
 var props: Dictionary = {}
-## Zone per tile (index into Config.ZONE_ORDER).
+## Zone per tile (ZoneData index: the zone's place in order).
 var zones: PackedByteArray
 ## Small walkable props (reeds, boulders, cacti): tile -> art. Cleared by buildings.
 var decor: Dictionary = {}
@@ -152,11 +152,16 @@ func is_passable(t: Vector2i) -> bool:
 
 
 func zone(t: Vector2i) -> String:
-	return Config.ZONE_ORDER[zones[index(t)]] if in_bounds(t) else "meadow"
+	return ZoneData.id_at(zones[index(t)]) if in_bounds(t) else "meadow"
+
+
+## The data of `t`'s zone (meadow's off the map).
+func zone_data(t: Vector2i) -> ZoneData:
+	return ZoneData.at(zones[index(t)]) if in_bounds(t) else ZoneData.find(&"meadow")
 
 
 func set_zone(t: Vector2i, z: String) -> void:
-	zones[index(t)] = Config.ZONE_ORDER.find(z)
+	zones[index(t)] = ZoneData.index_of(z)
 
 
 ## Walking speed factor on `t`: shallow water and fords x SHALLOW_WALK, swamp
@@ -168,7 +173,7 @@ func walk_factor(t: Vector2i) -> float:
 	if v == Terrain.SHALLOW or (crossings.has(t) and int(crossings[t][1]) == Terrain.SHALLOW):
 		return Config.SHALLOW_WALK
 	if v != Terrain.ROAD:
-		return float(Config.ZONES[zone(t)].get("walk", 1.0))
+		return zone_data(t).walk
 	return 1.0
 
 

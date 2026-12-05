@@ -2485,7 +2485,7 @@ func _scenario_11() -> void:
 				city += 1
 				if game.map.is_mountain(tt) and str(game.map.props.get(tt, "")).begins_with("house"):
 					houses += 1
-			if game.map.is_passable(tt) and not bool(Config.ZONES[game.map.zone(tt)].get("no_farms", false)):
+			if game.map.is_passable(tt) and not game.map.zone_data(tt).no_farms:
 				farmable += 1
 	check(city > 1000 and houses > 150, "a city: cobbles and houses (%d city tiles, %d houses)" % [city, houses])
 	check(farmable < 200 and not sc.allows_building("farm"), "no fields: nothing to farm, no farms to build (%d)" % farmable)

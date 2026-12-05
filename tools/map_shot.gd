@@ -123,18 +123,17 @@ func _render(m: MapData) -> void:
 				var under := int(m.crossings[t][1]) if m.crossings.has(t) else v
 				var h := posmod(t.x * 7 + t.y * 13 + (t.x * t.y) % 5, 3)
 				var w := Iso.tile_to_world(t)
-				var zone: Dictionary = Config.ZONES[m.zone(t)]
+				var zone := m.zone_data(t)
 				match layer:
 					0:
 						if v == MapData.Terrain.MOUNTAIN:
 							_blit_centered("tile_rock", w)
-						elif v == MapData.Terrain.FOREST and zone.has("forest_floor"):
-							_blit_centered(zone["forest_floor"], w)
+						elif v == MapData.Terrain.FOREST and zone.forest_floor != "":
+							_blit_centered(zone.forest_floor, w)
 						elif m.zone(t) == "steppe" or m.beaches.has(t):
 							_blit_centered("tile_meadow_%d" % h, w)
 						else:
-							var arts: Array = zone["ground"]
-							_blit_centered(arts[h % arts.size()], w)
+							_blit_centered(zone.ground[h % zone.ground.size()], w)
 					1:
 						if m.beaches.has(t) and v != MapData.Terrain.ROAD:
 							_blit_centered("tile_sand", w)

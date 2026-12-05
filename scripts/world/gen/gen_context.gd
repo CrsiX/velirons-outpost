@@ -89,6 +89,19 @@ func shuffle(arr: Array) -> void:
 		arr[j] = tmp
 
 
+## An art from a zone's mix (ZoneData.tree_mix, decor_mix) by weight, "" from an empty one.
+func pick_art(mix: Array[ZoneArt]) -> String:
+	var total := 0.0
+	for a in mix:
+		total += a.weight
+	var r := rng.randf() * total
+	for a in mix:
+		r -= a.weight
+		if r <= 0.0:
+			return a.art
+	return mix[0].art if not mix.is_empty() else ""
+
+
 func pick(weights: Dictionary) -> String:
 	var total := 0.0
 	for k in weights:

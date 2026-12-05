@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3 uid="uid://bntda3kmke3oy"]
+
+[ext_resource type="Script" path="res://scripts/world/zone_art.gd" id="1_aeb10"]
+[ext_resource type="Script" path="res://scripts/world/zone_data.gd" id="2_gybnm"]
+
+[sub_resource type="Resource" id="Resource_levom"]
+script = ExtResource("1_aeb10")
+art = "reeds"
+
+[sub_resource type="Resource" id="Resource_rr5k8"]
+script = ExtResource("1_aeb10")
+art = "tree_dead"
+
+[sub_resource type="Resource" id="Resource_h7ksb"]
+script = ExtResource("1_aeb10")
+art = "tree_dead_1"
+
+[resource]
+script = ExtResource("2_gybnm")
+display_name = "Swamp"
+ground = Array[String](["tile_swamp_0", "tile_swamp_1"])
+trees = 0.2
+tree_mix = Array[ExtResource("1_aeb10")]([SubResource("Resource_rr5k8"), SubResource("Resource_h7ksb")])
+decor = 0.18
+decor_mix = Array[ExtResource("1_aeb10")]([SubResource("Resource_levom")])
+no_farms = true
+walk = 0.7
+bridge_style = "stilts"
+order = 5

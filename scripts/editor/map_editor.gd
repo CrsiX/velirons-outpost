@@ -439,7 +439,7 @@ func _erase(t: Vector2i) -> void:
 				_stamp(t)
 		"zone":
 			ui.set_option("zone", map.zone(t))
-			ui.status("Zone: %s" % Config.ZONES[map.zone(t)]["name"])
+			ui.status("Zone: %s" % map.zone_data(t).display_name)
 		"slice":
 			ui.set_option("slice", int(map.slice_of[map.index(t)]))
 			ui.status("Slice %d" % (map.slice_of[map.index(t)] + 1))

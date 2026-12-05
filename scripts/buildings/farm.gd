@@ -92,7 +92,7 @@ func rate() -> float:
 				meadow += 1
 			for nb in MapData.neighbors4(t):
 				wet = wet or game.map.is_water(nb)
-		_ground_bonus = (float(Config.ZONES["meadow"].get("farm_bonus", 0.0)) if meadow * 2 > tiles().size() else 0.0) + (Config.FARM_WATER_BONUS if wet else 0.0)
+		_ground_bonus = (ZoneData.find(&"meadow").farm_bonus if meadow * 2 > tiles().size() else 0.0) + (Config.FARM_WATER_BONUS if wet else 0.0)
 	return Config.FARM_RATE * (1.0 + _ground_bonus + (village.relic_bonus("food") + village.adv_bonus("food") if village else 0.0))
 
 

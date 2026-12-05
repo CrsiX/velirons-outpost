@@ -11,7 +11,7 @@ const FORMAT := "velirons-outpost-map"
 const VERSION := 7
 ## One character per tile; the index is the MapData.Terrain value.
 const TERRAIN_CODES := ".RFDMWSL"
-## One character per tile; the index is the Config.ZONE_ORDER index.
+## One character per tile; the index is the zone's (ZoneData.index_of, its order).
 const ZONE_CODES := "mophswac"
 const PALETTE_LETTERS := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 const UNDER := {"water": MapData.Terrain.WATER, "shallow": MapData.Terrain.SHALLOW, "lava": MapData.Terrain.LAVA}

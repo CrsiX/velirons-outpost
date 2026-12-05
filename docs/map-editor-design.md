@@ -141,7 +141,7 @@ stroke (a drag counts as one).
   mode (flood fill of the same terrain).
 - **Zone brush:** every zone (changes look, farm rules and walking speed,
   not terrain). The city is never generated (the campaign's capital):
-  cobblestone ground, and on its mountain tiles houses (`ZONES.city.peaks`:
+  cobblestone ground, and on its mountain tiles houses (`peaks` in `data/zones/city.tres`:
   standing and ruined) in place of peaks, drawn on the cobbles.
 - **Trees / props:** paint a specific prop art, or "auto" (picked from the
   zone's mix like the generator does). **Decor** the same; besides the zones'

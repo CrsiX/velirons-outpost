@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3 uid="uid://cr3me6btgrhdd"]
+
+[ext_resource type="Script" path="res://scripts/world/zone_art.gd" id="1_wjxfw"]
+[ext_resource type="Script" path="res://scripts/world/zone_data.gd" id="2_2g7hd"]
+
+[sub_resource type="Resource" id="Resource_7ww43"]
+script = ExtResource("1_wjxfw")
+art = "tree_pine_0"
+weight = 3.0
+
+[sub_resource type="Resource" id="Resource_2eyyx"]
+script = ExtResource("1_wjxfw")
+art = "tree_pine_1"
+weight = 3.0
+
+[sub_resource type="Resource" id="Resource_v8ike"]
+script = ExtResource("1_wjxfw")
+art = "tree_pine_2"
+weight = 2.0
+
+[sub_resource type="Resource" id="Resource_43d8y"]
+script = ExtResource("1_wjxfw")
+art = "tree_dead"
+weight = 0.5
+
+[sub_resource type="Resource" id="Resource_0sgnn"]
+script = ExtResource("1_wjxfw")
+art = "tree_dead_1"
+weight = 0.5
+
+[resource]
+script = ExtResource("2_2g7hd")
+display_name = "Pine forest"
+ground = Array[String](["tile_grass_dark_0", "tile_grass_dark_1"])
+forest_floor = "tile_forest"
+trees = 0.85
+tree_mix = Array[ExtResource("1_wjxfw")]([SubResource("Resource_7ww43"), SubResource("Resource_2eyyx"), SubResource("Resource_v8ike"), SubResource("Resource_43d8y"), SubResource("Resource_0sgnn")])
+bridge_style = "timber"
+order = 2
