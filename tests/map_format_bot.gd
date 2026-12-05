@@ -354,7 +354,7 @@ func _materials(m: MapData) -> void:
 	var mixed := m.copy()
 	var k := 0
 	for p in mixed.village_layout:
-		p["material"] = Config.PIECE_MATERIAL_ORDER[k % Config.PIECE_MATERIAL_ORDER.size()] if p["kind"] != "hut" else "basalt"
+		p["material"] = PieceMaterialData.keys()[k % PieceMaterialData.keys().size()] if p["kind"] != "hut" else "basalt"
 		k += 1
 	var text := MapJson.write(mixed)
 	var hut_lines := Array(text.split("\n")).filter(func(l: String) -> bool: return '"kind": "hut"' in l)
@@ -386,7 +386,8 @@ func _play_materials() -> void:
 	Settings.custom_map = MapJson.read(MapJson.write(g))["map"]
 	Settings.custom_village = 0
 	await _start_game()
-	var f := float(Config.PIECE_MATERIALS["wood"]["factor"])
+	var wood := PieceMaterialData.find(&"wood")
+	var f := wood.factor
 	var wall: StaticPiece = null
 	var gate: StaticPiece = null
 	var tower: Tower = null
@@ -401,9 +402,9 @@ func _play_materials() -> void:
 		elif b.kind == "wall_tower" and tower == null:
 			tower = b
 	check(wall != null and wall.made_of == "wood" and is_equal_approx(wall.max_hp(), Config.BUILDING_HP["wall"][0] * f) and wall.hp == wall.max_hp(), "a wooden wall has %s %% of a stone wall's HP" % Library._n(f * 100.0))
-	check(gate != null and gate.upgrade_cost() == Config.material_cost(Config.PIECE_LEVELS["gate"][1]["cost"], "wood") and int(gate.upgrade_cost()["materials"]) < int(Config.PIECE_LEVELS["gate"][1]["cost"]["materials"]), "its upgrade costs less (%s)" % (str(gate.upgrade_cost()) if gate else ""))
+	check(gate != null and gate.upgrade_cost() == wood.scaled_cost(Config.PIECE_LEVELS["gate"][1]["cost"]) and int(gate.upgrade_cost()["materials"]) < int(Config.PIECE_LEVELS["gate"][1]["cost"]["materials"]), "its upgrade costs less (%s)" % (str(gate.upgrade_cost()) if gate else ""))
 	check(gate != null and is_equal_approx(gate.build_time, float(Config.PIECE_PRICES["gate"]["build_time"]) * f) and gate.materials_spent() == roundi(float(Config.PIECE_PRICES["gate"]["cost"]["materials"]) * f), "and it counts a cheaper price and a shorter build time for repairs")
-	check(tower != null and tower.made_of == "wood" and is_equal_approx(tower.hp_at(3), Config.BUILDING_HP["wall_tower"][2] * f) and tower.upgrade_cost() == Config.material_cost(Config.TOWER_LEVELS[1]["cost"], "wood"), "a wooden wall tower too: HP and upgrades")
+	check(tower != null and tower.made_of == "wood" and is_equal_approx(tower.hp_at(3), Config.BUILDING_HP["wall_tower"][2] * f) and tower.upgrade_cost() == wood.scaled_cost(Config.TOWER_LEVELS[1]["cost"]), "a wooden wall tower too: HP and upgrades")
 	check(wall != null and wall._look() == "wood_wall" and tower != null and tower._look() == "wood_wall_tower" and tower._front_art() == "wood_wall_tower_front", "they look wooden")
 	check(tower != null and Art.info(tower._art())["platform"] < Art.info("wall_tower")["platform"], "the wooden tower's deck is lower: its unit stands on it")
 	check(other != null and other.made_of == "sandstone" and is_equal_approx(other.max_hp(), Config.BUILDING_HP["wall"][0]) and other._look() == "sandstone_wall", "a sandstone wall among them is as strong as stone and looks its own")

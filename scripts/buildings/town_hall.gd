@@ -8,7 +8,7 @@ extends Tower
 ## (Village.last_stand, §3b): it must be repaired to full HP in time. It
 ## follows the village's piece material like the walls. From level
 ## "bench_from" its bench (HallBench, a one-bench barracks on its front tile)
-## takes a unit too. A material may name it otherwise (PIECE_MATERIALS "hall":
+## takes a unit too. A material may name it otherwise (its hall_name in data/piece_materials/:
 ## wood's is the Field Command, a war tent): display_name, name_in_text.
 ## With the advancement Hall quarters it is a home for one villager
 ## (`resident`, Village.hall_home), filled after the huts.
@@ -72,7 +72,8 @@ func post_for(unit: MilitaryUnit, ok: Callable) -> MilitaryPost:
 
 
 func display_name() -> String:
-	return str(Config.PIECE_MATERIALS[made_of].get("hall", "Town Hall"))
+	var own := material().hall_name
+	return own if own != "" else "Town Hall"
 
 
 ## Its name inside a sentence ("the town hall", "the Field Command").
@@ -151,7 +152,7 @@ func can_upgrade() -> bool:
 
 
 func upgrade_cost() -> Dictionary:
-	return Config.material_cost(Config.TOWN_HALL["levels"][level]["cost"], made_of) if level < max_level() else {}
+	return material().scaled_cost(Config.TOWN_HALL["levels"][level]["cost"]) if level < max_level() else {}
 
 
 func start_upgrade() -> void:
@@ -163,9 +164,9 @@ func start_upgrade() -> void:
 
 ## Its price (Config.PIECE_PRICES) plus the upgrades paid for: what repairs count.
 func materials_spent() -> int:
-	var n := int(Config.material_cost(Building.price(kind).get("cost", {}), made_of).get("materials", 0))
+	var n := int(material().scaled_cost(Building.price(kind).get("cost", {})).get("materials", 0))
 	for i in range(1, level):
-		n += int(Config.material_cost(Config.TOWN_HALL["levels"][i]["cost"], made_of).get("materials", 0))
+		n += int(material().scaled_cost(Config.TOWN_HALL["levels"][i]["cost"]).get("materials", 0))
 	return n
 
 

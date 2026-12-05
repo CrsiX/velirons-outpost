@@ -59,7 +59,7 @@ func can_upgrade() -> bool:
 
 
 func upgrade_cost() -> Dictionary:
-	return Config.material_cost(Config.PIECE_LEVELS[kind][level]["cost"], made_of) if level < max_level() else {}
+	return material().scaled_cost(Config.PIECE_LEVELS[kind][level]["cost"]) if level < max_level() else {}
 
 
 func start_upgrade() -> void:
@@ -83,7 +83,7 @@ func finish_upgrade() -> void:
 func materials_spent() -> int:
 	var n := super.materials_spent()
 	for i in range(1, level):
-		n += int(Config.material_cost(Config.PIECE_LEVELS[kind][i]["cost"], made_of).get("materials", 0))
+		n += int(material().scaled_cost(Config.PIECE_LEVELS[kind][i]["cost"]).get("materials", 0))
 	return n
 
 

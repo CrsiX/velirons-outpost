@@ -27,9 +27,9 @@ extends Resource
 @export var lagoon := 0.0
 ## Steppe at most this share of the map; 0: Config.DESERT_MAX_SHARE.
 @export var steppe_max := 0.0
-## What the generator builds its villages' pieces of (Config.PIECE_MATERIALS,
-## docs/siege-design.md §2a).
-@export var piece_material := "stone"
+## What the generator builds its villages' pieces of: a material's id
+## (data/piece_materials/, docs/siege-design.md §2a; mapgen_bot checks it names one).
+@export var piece_material := ""
 ## Its place in lists (the Map button's cycle, "random" picks by it; the
 ## first is the default type).
 @export var order := 0

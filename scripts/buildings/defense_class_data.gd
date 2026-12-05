@@ -2,7 +2,7 @@ class_name DefenseClassData
 extends Resource
 ## How buildings take each damage category (docs/siege-design.md §2b): one
 ## class per building (BUILDINGS "defense"; walls, gates and wall towers by
-## their material, PIECE_MATERIALS "defense"; Building.defense_class). Values
+## their material, its defense in data/piece_materials/; Building.defense_class). Values
 ## in data/defense_classes/<id>.tres: the numbers of every table are in data/,
 ## single tunable values in config.gd. Never written at runtime.
 ## `resist` multiplies an enemy's own "siege" factor.

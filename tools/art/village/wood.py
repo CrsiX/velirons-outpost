@@ -5,7 +5,7 @@ import random
 from ..core import Art, CRIMSON, CRIMSON_D, diamond, GLOW, INK, IRON, IRON_L, P, ROPE, ROPE_D
 
 
-# Wood (Config.PIECE_MATERIALS): an improvised palisade for forward outposts:
+# Wood (data/piece_materials/wood.tres): an improvised palisade for forward outposts:
 # sharpened logs of uneven height, rope lashings, patched rails; level 2 a
 # second rank behind with iron bands, level 3 a heavy stockade with hides over
 # the top, stakes in front and a lantern. Walls run along gx like the stone ones.

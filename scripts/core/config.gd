@@ -599,31 +599,8 @@ const PIECE_LEVELS := {
 	"wall": [{}, {"cost": {"materials": 35}, "work_time": 8.0}, {"cost": {"materials": 70}, "work_time": 12.0},
 		{"cost": {"materials": 110}, "work_time": 16.0}, {"cost": {"materials": 160}, "work_time": 20.0}],
 }
-## What a village's pieces are made of (docs/siege-design.md §2a). "art" prefixes
-## their art names (stone: the plain names: "wall_2", "sandstone_wall_2", "wood_hut":
-## a tent); "factor" scales the HP (BUILDING_HP), prices and upgrade costs
-## (PIECE_PRICES, PIECE_LEVELS, TOWER_LEVELS: each amount rounded, at least 1) and
-## build and upgrade times of walls, gates and wall towers (PIECE_MATERIAL_SCALED;
-## a hut only looks the part). Every piece has its own (map files, format 5); the
-## generator gives a village one material, by map type (its
-## piece_material in data/map_types/, else stone): sandstone in the desert, basalt by volcanoes, sea-worn pale
-## limestone on the coast, rough dry-stone granite (round
-## brochs for towers) in the highlands. Ice (blocks of glacier ice under
-## snow, icicles, igloos for huts) has no map type: only hand-made maps have it. Wood is an improvised
-## palisade with tents for forward outposts: only hand-made maps have it.
-## "hall": the name its town hall goes by instead (wood's is the Field Command,
-## a war tent; TownHall.display_name).
-const PIECE_MATERIALS := {
-	"stone": {"name": "Stone", "art": "", "factor": 1.0, "defense": "stone_defense"},
-	"sandstone": {"name": "Sandstone", "art": "sandstone_", "factor": 1.0, "defense": "stone_defense"},
-	"basalt": {"name": "Basalt", "art": "basalt_", "factor": 1.0, "defense": "stone_defense"},
-	"limestone": {"name": "Limestone", "art": "limestone_", "factor": 1.0, "defense": "stone_defense"},
-	"granite": {"name": "Granite", "art": "granite_", "factor": 1.0, "defense": "stone_defense"},
-	"ice": {"name": "Ice", "art": "ice_", "factor": 1.0, "defense": "stone_defense"},
-	"wood": {"name": "Wood", "art": "wood_", "factor": 0.6, "defense": "wood_defense", "hall": "Field Command"},
-}
-const PIECE_MATERIAL_ORDER: Array[String] = ["stone", "sandstone", "basalt", "limestone", "granite", "ice", "wood"]
-## The pieces whose HP, costs and times the material's factor scales.
+## The pieces whose HP, costs and times their material's factor scales
+## (data/piece_materials/, docs/siege-design.md §2a).
 const PIECE_MATERIAL_SCALED: Array[String] = ["wall", "gate", "wall_tower", "town_hall"]
 ## The town hall (docs/village-design.md §3a, §3b): one per village, 2x2, placed
 ## by the map. "levels": upgrades like towers (index = level - 1). From level
@@ -647,11 +624,6 @@ const TOWN_HALL := {
 }
 
 
-## Art name `art` ("wall_2", "gate_ruin", "wall_tower_front") in `material`: "wood_wall_2".
-static func piece_art(material: String, art: String) -> String:
-	return str(PIECE_MATERIALS[material]["art"]) + art
-
-
 ## `cost` with every amount times `factor`, rounded, at least 1 (advancements' discounts).
 static func scaled_cost(cost: Dictionary, factor: float) -> Dictionary:
 	if is_equal_approx(factor, 1.0):
@@ -659,15 +631,6 @@ static func scaled_cost(cost: Dictionary, factor: float) -> Dictionary:
 	var out := {}
 	for k in cost:
 		out[k] = maxi(1, roundi(float(cost[k]) * factor)) if int(cost[k]) > 0 else cost[k]
-	return out
-
-
-## `cost` for a piece of `material`: every amount times its factor, rounded, at least 1.
-static func material_cost(cost: Dictionary, material: String) -> Dictionary:
-	var f := float(PIECE_MATERIALS[material]["factor"])
-	var out := {}
-	for k in cost:
-		out[k] = maxi(1, roundi(float(cost[k]) * f)) if int(cost[k]) > 0 else cost[k]
 	return out
 
 

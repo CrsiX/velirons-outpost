@@ -56,6 +56,7 @@ func _test_context() -> void:
 	check(c.m.map_type == "temperate" and c.type == MapTypeData.find(&"temperate"), "with its map type's settings")
 	check(GenContext.new(7, 99, "temperate").players == Config.MAX_PLAYERS, "more players than %d are clamped" % Config.MAX_PLAYERS)
 	check(GenContext.new(7, 1, "nonsense").type_key == "temperate", "and an unknown map type falls back to temperate")
+	check(MapTypeData.ids().all(func(t: StringName) -> bool: return PieceMaterialData.exists(StringName(MapTypeData.find(t).piece_material))), "every map type builds its villages of a material in data/piece_materials/")
 
 	# pick(): weighted, only ever a key it was given, never one weighted 0.
 	var weights := {"a": 3.0, "b": 1.0, "c": 0.0}

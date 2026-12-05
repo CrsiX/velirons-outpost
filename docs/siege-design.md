@@ -48,7 +48,7 @@ its data file (`data/defense_classes/`), shown in the library's Damage tab:
 - **Poison does nothing to any building.** A poisoner threatens people, not walls (enemies
   §4a).
 - **Who decides:** a building kind names its class in `BUILDINGS` (`"defense"`); walls, gates
-  and wall towers take theirs from their material (§2a, `PIECE_MATERIALS`), because a village's
+  and wall towers take theirs from their material (§2a, its `defense` in `data/piece_materials/`), because a village's
   pieces share one kind each (`Building.defense`). The druids' grove is a barracks, so wood.
 - **The factor multiplies the blow's `siege` factor.** `siege` is how good the enemy is at
   breaking things, the class is what the building is made of; they are independent.
@@ -62,17 +62,17 @@ its data file (`data/defense_classes/`), shown in the library's Damage tab:
 ## 2a. Materials of walls, gates and wall towers
 
 Every wall, gate and wall tower is made of one material (`Building.made_of`, from the map's
-village layout; `Config.PIECE_MATERIALS`). Materials are mostly about identity: a Highlands
+village layout; `data/piece_materials/`, `Building.material`). Materials are mostly about identity: a Highlands
 village should look like a Highlands village.
 
 - Stone, sandstone, basalt, limestone, granite and ice are alike in play. Wood is the one with a
   gameplay meaning: an improvised palisade for forward outposts, cheaper and weaker by one
   factor that scales HP, price, upgrade costs and build / repair / upgrade times together
-  (`PIECE_MATERIAL_SCALED`, `Config.material_cost`), so it stays internally consistent
+  (`PIECE_MATERIAL_SCALED`, `PieceMaterialData.scaled_cost`), so it stays internally consistent
   instead of needing its own tables. Its town hall is the Field Command, a tent
   (docs/village-design.md §3a), the same in play.
 - Each material has its own art for every level and its ruin; the name is the stone name
-  with a prefix (`Config.piece_art`). Look descriptions live in `tools/art/village/` (a module per material).
+  with a prefix (`PieceMaterialData.art_name`). Look descriptions live in `tools/art/village/` (a module per material).
 - Huts have a material for their look only; the factor never touches them. The generator
   gives a village's huts its material, the editor can paint each. A scenario's special
   homes (`Hut.look`) keep their own art.

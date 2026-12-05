@@ -293,11 +293,11 @@ func _choices(parent: Control, items: Array, current: Variant, pick: Callable, c
 	return g
 
 
-## The materials of walls, gates and wall towers (Config.PIECE_MATERIALS) as choices for option "material".
+## The materials of walls, gates and wall towers (data/piece_materials/) as choices for option "material".
 func _material_choices(o: Dictionary) -> void:
 	var items := []
-	for k in Config.PIECE_MATERIAL_ORDER:
-		items.append([k, Config.PIECE_MATERIALS[k]["name"]])
+	for k in PieceMaterialData.keys():
+		items.append([k, PieceMaterialData.find(k).display_name])
 	_choices(_options, items, o["material"], func(v: Variant) -> void: set_option("material", v))
 
 
@@ -652,7 +652,7 @@ func tile_text(t: Vector2i) -> String:
 		parts.append("beach")
 	for p in m.village_layout:
 		if MapData.piece_footprint(p).has(t):
-			parts.append("%s (%s)" % [str(p["kind"]).replace("_", " "), str(Config.PIECE_MATERIALS[p["material"]]["name"]).to_lower()])
+			parts.append("%s (%s)" % [str(p["kind"]).replace("_", " "), PieceMaterialData.find(StringName(str(p["material"]))).display_name.to_lower()])
 	return " · ".join(parts)
 
 
@@ -802,13 +802,13 @@ func _village_info(i: int) -> void:
 	for p in pieces:
 		mats[p["material"]] = true
 	var names := []
-	for k in Config.PIECE_MATERIAL_ORDER:
+	for k in PieceMaterialData.keys():
 		if mats.has(k):
-			names.append(str(Config.PIECE_MATERIALS[k]["name"]).to_lower())
+			names.append(PieceMaterialData.find(k).display_name.to_lower())
 	_inspect.add_child(_label("Made of %s. Make it all:" % (", ".join(names) if not names.is_empty() else "nothing"), 14))
-	var mrow := _grid(_inspect, _cols(2, Config.PIECE_MATERIAL_ORDER.size()))
-	for k in Config.PIECE_MATERIAL_ORDER:
-		var mb := _button(str(Config.PIECE_MATERIALS[k]["name"]))
+	var mrow := _grid(_inspect, _cols(2, PieceMaterialData.ids().size()))
+	for k in PieceMaterialData.keys():
+		var mb := _button(PieceMaterialData.find(k).display_name)
 		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UiTheme.style_selected(mb, names.size() == 1 and mats.has(k))
 		var mk: String = k

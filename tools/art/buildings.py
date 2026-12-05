@@ -1138,7 +1138,7 @@ def training_grounds():
 
 # ------------------------------------------------------------ the town hall
 
-# Per material (Config.PIECE_MATERIALS; the fortification marks use them too;
+# Per material (data/piece_materials/; the fortification marks use them too;
 # wood's hall is the Field Command tent, tools/art/field_command.py): wall faces (top, lit left, shaded right),
 # joints, roof (lit front slope, shaded hip, ridge/eave trim), window light,
 # door, accent (shields, trim; banners are cloth, always crimson: Art.cloth).
@@ -1480,6 +1480,6 @@ def town_halls():
 
 
 def Config_piece_prefix(mat):
-    """Config.PIECE_MATERIALS[mat]["art"]: stone has no prefix."""
+    """art_prefix in data/piece_materials/<mat>.tres: stone has no prefix."""
     return "" if mat == "stone" else {"basalt": "basalt_", "sandstone": "sandstone_", "limestone": "limestone_",
                                        "granite": "granite_", "ice": "ice_", "wood": "wood_"}[mat]

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PieceMaterialData" format=3 uid="uid://dymhgtiv1mqwc"]
+
+[ext_resource type="Script" uid="uid://dmiwmcmde0xr" path="res://scripts/buildings/piece_material_data.gd" id="1_80wwy"]
+
+[resource]
+script = ExtResource("1_80wwy")
+display_name = "Granite"
+art_prefix = "granite_"
+defense = "stone_defense"
+order = 4

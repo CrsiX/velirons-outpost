@@ -38,7 +38,8 @@ CONFIG = "scripts/core/config.gd"
 # (docs/data-refactor-plan.md): a path to the old constant is refused.
 MIGRATED = {"RELICS": "relics", "DAMAGE_INFO": "damage_categories", "DEFENSE_CLASSES": "defense_classes",
             "ENEMY_FAMILIES": "enemy_families", "LAIR_THEMES": "lair_themes", "MAP_TYPES": "map_types",
-            "PIECE_MATERIAL_BY_MAP_TYPE": "map_types", "TREASURES": "treasures", "ATTACKS": "attacks"}
+            "PIECE_MATERIAL_BY_MAP_TYPE": "map_types", "TREASURES": "treasures", "ATTACKS": "attacks",
+            "PIECE_MATERIALS": "piece_materials"}
 # Scripts other than config.gd whose constants a --set may change, by class name.
 CONST_FILES = {"BalanceConfig": "tools/balance/balance_config.gd"}
 # Former config.gd constants that are now in one of CONST_FILES: old name -> new path.
@@ -48,7 +49,8 @@ MOVED = {"BALANCE_BOT": "BalanceConfig.BOT", "BALANCE_ECONOMY": "BalanceConfig.E
 SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
          "EMERGENCY_TRADE": "EMERGENCY_TRADE_AMOUNT.<FOOD|MATERIALS>, EMERGENCY_TRADE_GOLD.<FOOD|MATERIALS>, "
                             "EMERGENCY_TRADE_BUNDLES",
-         "ENEMY_FAMILY_ORDER": "enemy_families/<id>.order"}
+         "ENEMY_FAMILY_ORDER": "enemy_families/<id>.order",
+         "PIECE_MATERIAL_ORDER": "piece_materials/<id>.order"}
 # Former config.gd settings bags, flattened into one constant per key named
 # BAG_KEY (FLEE.clear_radius is now FLEE_CLEAR_RADIUS): old name -> {key: what
 # to use instead, where that isn't BAG_KEY or the value changed shape}.

@@ -643,8 +643,8 @@ class _Reader:
 					continue
 				# None given (format 4): the map type's, as the generator would.
 				var mat = p.get("material", MapTypeData.material_for(m.map_type))
-				if not Config.PIECE_MATERIALS.has(mat):
-					err(pw + ".material", "must be one of %s" % ", ".join(Config.PIECE_MATERIAL_ORDER))
+				if not (mat is String and PieceMaterialData.exists(StringName(mat))):
+					err(pw + ".material", "must be one of %s" % ", ".join(PieceMaterialData.keys()))
 					continue
 				if t == null:
 					continue

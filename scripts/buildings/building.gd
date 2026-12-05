@@ -18,7 +18,7 @@ var complete := true
 var progress := 0.0
 var build_time := 1.0
 ## What a village piece (wall, gate, wall tower, hut) is made of
-## (Config.PIECE_MATERIALS): its look, and for walls, gates and wall towers its
+## (a data/piece_materials/ id; material()): its look, and for walls, gates and wall towers its
 ## HP, costs and times. Everything else is "stone" (factor 1). Set before setup().
 var made_of := "stone"
 ## Its builder crew: the builders (and the hero) working on this job now
@@ -260,9 +260,14 @@ func hp_at(lv: int) -> float:
 	return float(list[clampi(lv - 1, 0, list.size() - 1)]) * material_factor()
 
 
-## Its material's factor on HP, costs and times (Config.PIECE_MATERIALS).
+## What it is made of (made_of's data).
+func material() -> PieceMaterialData:
+	return PieceMaterialData.find(StringName(made_of))
+
+
+## Its material's factor on HP, costs and times.
 func material_factor() -> float:
-	return float(Config.PIECE_MATERIALS[made_of]["factor"]) if Config.PIECE_MATERIAL_SCALED.has(kind) else 1.0
+	return material().factor if Config.PIECE_MATERIAL_SCALED.has(kind) else 1.0
 
 
 ## The colour its banner cloth wears (Village.banner_tint; Art.apply's `tint`).
@@ -272,7 +277,7 @@ func banner_tint() -> Color:
 
 ## Its art name `art` in its material: "wall_2" -> "wood_wall_2".
 func material_art(art: String) -> String:
-	return Config.piece_art(made_of, art)
+	return material().art_name(art)
 
 
 func hp_share() -> float:
@@ -289,7 +294,7 @@ func can_be_hurt() -> bool:
 ## towers by their material, everything else by its kind.
 func defense() -> String:
 	if Config.PIECE_MATERIAL_SCALED.has(kind):
-		return str(Config.PIECE_MATERIALS[made_of]["defense"])
+		return material().defense
 	return str(Config.BUILDINGS.get(kind, {}).get("defense", "civilian"))
 
 
@@ -502,7 +507,7 @@ func teardown_time() -> float:
 ## Building material spent on it: its price plus paid upgrades (override).
 ## The village's pieces count their Config.PIECE_PRICES.
 func materials_spent() -> int:
-	return int(Config.material_cost(Building.price(kind).get("cost", {}), made_of).get("materials", 0))
+	return int(material().scaled_cost(Building.price(kind).get("cost", {})).get("materials", 0))
 
 
 ## What a finished tear-down gives back: a share of the material spent on

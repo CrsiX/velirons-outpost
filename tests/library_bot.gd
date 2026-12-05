@@ -126,7 +126,7 @@ func _pages() -> void:
 	for t in LairThemeData.ids():
 		var th := LairThemeData.find(t)
 		check((th.kinds + th.guards).all(func(k: String) -> bool: return Config.ENEMIES.has(k)), "lair theme %s names enemy kinds" % t)
-	check(Config.BUILDINGS.values().all(func(b: Dictionary) -> bool: return DefenseClassData.exists(b.get("defense", ""))) and Config.PIECE_MATERIALS.values().all(func(m: Dictionary) -> bool: return DefenseClassData.exists(m.get("defense", ""))), "every building kind and wall material has a defence class")
+	check(Config.BUILDINGS.values().all(func(b: Dictionary) -> bool: return DefenseClassData.exists(b.get("defense", ""))) and PieceMaterialData.ids().all(func(m: StringName) -> bool: return DefenseClassData.exists(StringName(PieceMaterialData.find(m).defense))), "every building kind and wall material has a defence class")
 	var fire := _facts("damage", "Fire")
 	check("fire mage" in fire and "fire elementals" in fire and "Wrathwood x2" in fire and "Crab x0.5" in fire and "Vampire x0.67" in fire, "fire: the fire mage and fire elementals; the wrathwood x2, water monsters and the vampire less\n%s" % fire)
 	var proj := _facts("damage", "Projectile")

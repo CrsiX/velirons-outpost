@@ -93,9 +93,10 @@ func refresh_things() -> void:
 func _add_piece(p: Dictionary, ruined: bool) -> void:
 	var kind: String = p["kind"]
 	var mat: String = p.get("material", "stone")
-	var art := Config.piece_art(mat, kind)
+	var pm := PieceMaterialData.find(StringName(mat))
+	var art := pm.art_name(kind)
 	if ruined:
-		art = Config.piece_art(mat, "town_hall_ruin" if kind == "town_hall" else "hut_ruin")
+		art = pm.art_name("town_hall_ruin" if kind == "town_hall" else "hut_ruin")
 	var s := Art.sprite(art)
 	s.position = Building.anchor_world(p["tile"], MapData.piece_size(kind))
 	if kind in ["wall", "gate"]:
@@ -103,7 +104,7 @@ func _add_piece(p: Dictionary, ruined: bool) -> void:
 	things.add_child(s)
 	_built.append(s)
 	if kind == "wall_tower":
-		var f := Art.sprite(Config.piece_art(mat, "wall_tower_front"))
+		var f := Art.sprite(pm.art_name("wall_tower_front"))
 		f.position = Vector2(0, 0.01)
 		s.add_child(f)
 

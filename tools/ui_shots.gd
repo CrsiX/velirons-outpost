@@ -1520,7 +1520,7 @@ func _town_hall() -> void:
 		h.refresh()
 		await _frames(8)
 		await shot("hall_level_%d" % lvl)
-	for mat: String in Config.PIECE_MATERIAL_ORDER:
+	for mat: String in PieceMaterialData.keys():
 		for b in v.buildings():
 			if World.PIECE_SCRIPTS.has(b.kind):
 				b.made_of = mat
@@ -3710,7 +3710,7 @@ func _banners() -> void:
 	g.waves.countdown = 99999.0
 	g.waves.hold = true
 	_banner_village(g.player_village, "stone")
-	for mat: String in Config.PIECE_MATERIAL_ORDER:
+	for mat: String in PieceMaterialData.keys():
 		_banner_village(g.player_village, mat)
 		await _banner_shot(g, g.player_village, "banners_crimson_%s" % mat)
 	g.queue_free()
@@ -3724,7 +3724,7 @@ func _banners() -> void:
 	g.waves.countdown = 99999.0
 	g.waves.hold = true
 	for v in g.villages:
-		_banner_village(v, Config.PIECE_MATERIAL_ORDER[v.id % Config.PIECE_MATERIAL_ORDER.size()])
+		_banner_village(v, PieceMaterialData.keys()[v.id % PieceMaterialData.keys().size()])
 	for v in g.villages:  # (playing as each in turn: the others' villages lie in the fog)
 		g.player_village = v
 		g.fog.set_local(v.id)

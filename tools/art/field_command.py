@@ -320,7 +320,7 @@ def field_command_ruin():
 
 def field_commands():
     """The Field Command's three levels on the hall's one canvas, the deck's
-    front rails and the ruin, under the wood hall's names (Config.piece_art)."""
+    front rails and the ruin, under the wood hall's names (PieceMaterialData.art_name)."""
     for lvl in (1, 2, 3):
         name = "wood_town_hall" if lvl == 1 else "wood_town_hall_%d" % lvl
         fc = field_command(lvl)

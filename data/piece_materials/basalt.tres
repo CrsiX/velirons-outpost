@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PieceMaterialData" format=3 uid="uid://cytsx5yo4p12k"]
+
+[ext_resource type="Script" uid="uid://dmiwmcmde0xr" path="res://scripts/buildings/piece_material_data.gd" id="1_ldvpl"]
+
+[resource]
+script = ExtResource("1_ldvpl")
+display_name = "Basalt"
+art_prefix = "basalt_"
+defense = "stone_defense"
+order = 2
