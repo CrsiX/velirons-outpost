@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AttackData" format=3 uid="uid://d4bxsgpsqrbah"]
+
+[ext_resource type="Script" uid="uid://bsuqo1al2y3ky" path="res://scripts/units/attack_data.gd" id="1_20wg8"]
+
+[resource]
+script = ExtResource("1_20wg8")
+projectile = "fireball"
+whirl = true
+speed = 380.0
+splash_share = 0.6
+explode = true
+sound = "hit"
+category = 3

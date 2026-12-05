@@ -329,9 +329,9 @@ static func item_facts(id: String) -> PackedStringArray:
 		if it.has(k):
 			f.append("%s x%s" % [factors[k], _n(it[k])])
 	if it.has("attack"):
-		var a: Dictionary = Config.ATTACKS[it["attack"]]
-		f.append("%s damage" % DamageCategoryData.of(Damage.legacy(a["category"])).display_name)
-		if str(a.get("projectile", "")) != "":
+		var a := AttackData.find(StringName(str(it["attack"])))
+		f.append("%s damage" % DamageCategoryData.of(a.category).display_name)
+		if a.projectile != "":
 			f.append("Thrown up to %s tiles, at flyers too" % _n(it["range"]))
 	if it.get("hits_flyers", false):
 		f.append("Reaches flyers")
@@ -646,7 +646,7 @@ static func _units() -> Array[Dictionary]:
 			var h: Dictionary = m["hunt"]
 			f.append("Hunts witches (up to %s tiles away) before the unholy (up to %s), then anything else" % [_n(h["witch"]["max"]), _n(h["unholy"]["max"])])
 		if m.has("attack"):
-			f.append("Damage type: %s" % Config.ATTACKS[m["attack"]]["category"])
+			f.append("Damage type: %s" % Damage.id(AttackData.find(StringName(str(m["attack"]))).category))
 		if m.has("summon"):
 			f.append("Summons: %s" % Config.SUMMONS[m["summon"]]["name"])
 		f.append("Speed %s tiles/s" % _n(m["speed"]))
@@ -959,7 +959,7 @@ static func _damage() -> Array[Dictionary]:
 			ours.append("the hero's sword")
 		for kind in Config.MILITARY_TREE:
 			var m: Dictionary = Config.MILITARY[kind]
-			if m["role"] != "healer" and m.has("attack") and Damage.legacy(Config.ATTACKS[m["attack"]].get("category", "pure")) == c:
+			if m["role"] != "healer" and m.has("attack") and AttackData.find(StringName(str(m["attack"]))).category == c:
 				ours.append(str(m["name"]).to_lower() + (" (counter-strike)" if m["role"] == "support" else ""))
 		for s: String in Config.SUMMONS:
 			if Damage.legacy(Config.SUMMONS[s]["category"]) == c:

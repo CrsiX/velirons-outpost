@@ -1323,31 +1323,6 @@ const MILITARY_ORDER: Array[String] = ["archer", "shield_bearer", "summoner", "a
 ## Kinds in tech-tree order (base unit, then its specialisations).
 const MILITARY_TREE: Array[String] = ["archer", "crossbowman", "swiftbowman", "shield_bearer", "warrior", "berserker", "halberdier", "summoner", "fire_summoner", "druid", "apprentice", "fire_mage", "ice_mage", "healing_mage", "spatial_mage", "acolyte", "inquisitor", "high_priest"]
 
-## What a unit's attack looks like and does. "projectile": art of the shot
-## ("" = no shot); "whirl": the shot spins; "arc": arrows fly on an arc.
-## Effects: "splash" (damage to others within the unit's "splash" radius,
-## times splash_share), "slow" (the unit's "slow" speed factor for "slow_time"
-## s), "push" (thrown back "push" tiles along its road, once per push_immunity s),
-## "heal" (heals allies within the unit's "radius"); "burst": an effect played
-## on the target with every hit (Burst kinds).
-const ATTACKS := {
-	"arrow": {"projectile": "arrow", "arc": true, "sound": "shoot", "category": "projectile"},
-	"swift_arrow": {"projectile": "swift_arrow", "arc": true, "sound": "shoot", "category": "projectile"},
-	"bolt": {"projectile": "crossbow_bolt", "arc": false, "speed": 900.0, "sound": "shoot", "category": "projectile"},
-	"orb": {"projectile": "arcane_orb", "whirl": true, "speed": 420.0, "sound": "hit", "category": "magical"},
-	"fireball": {"projectile": "fireball", "whirl": true, "speed": 380.0, "splash_share": 0.6, "explode": true, "sound": "hit", "category": "fire"},
-	"frost": {"projectile": "frost_orb", "whirl": true, "speed": 420.0, "sound": "hit", "category": "magical"},
-	"warp": {"projectile": "warp_orb", "whirl": true, "speed": 460.0, "push_immunity": 4.0, "sound": "hit", "category": "magical"},
-	"heal": {"projectile": "", "sound": "recruit", "category": "holy"},
-	"strike": {"projectile": "", "sound": "hit", "category": "melee"},
-	# The hero's weapons (ITEMS "attack"): a burning blade, a holy blade, thrown axes.
-	"flame_blade": {"projectile": "", "sound": "hit", "category": "fire"},
-	"blessed_blade": {"projectile": "", "sound": "hit", "category": "holy"},
-	"throwing_axe": {"projectile": "throwing_axe", "whirl": true, "speed": 620.0, "sound": "shoot", "category": "projectile"},
-	"holy_beam": {"projectile": "", "burst": "holy_beam", "sound": "recruit", "category": "holy"},
-	"smite": {"projectile": "", "burst": "holy_flash", "sound": "hit", "category": "holy"},
-}
-
 ## A poison dose (docs/enemies-design.md §4; Poison): the first tick is the
 ## blow's damage, at once; every POISON_INTERVAL s the next, POISON_DECAY x
 ## the one before, until a tick would be below POISON_CUTOFF HP. The
@@ -1533,8 +1508,8 @@ const HERO_XP_PER_ACTION := {
 ##     xp .......... XP she earns              explore ..... how far she sees exploring
 ##   resist ...... {category: x damage taken of that category}
 ##   block ....... {category: chance a hit of that category is blocked whole}
-##   attack ...... weapon: an ATTACKS key; its "category" replaces her sword's,
-##                 a "projectile" makes her a thrower (range: "range" tiles)
+##   attack ...... weapon: an attack's id (data/attacks/); its category replaces
+##                 her sword's, a projectile makes her a thrower (range: "range" tiles)
 ##   hits_flyers . her blade reaches flyers (as the halberdier's)
 ##   flame ....... a burning blade: reaches a siren in water (Enemy.melee_ok)
 ##   poison ...... a dose with each blow, its first tick this share of the hit

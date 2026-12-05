@@ -79,6 +79,11 @@ func spec() -> Dictionary:
 	return Config.MILITARY[kind]
 
 
+## Its attack's data (its spec's "attack"); only for a unit that has one.
+func attack_data() -> AttackData:
+	return AttackData.find(StringName(str(spec()["attack"])))
+
+
 func display_name() -> String:
 	return spec()["name"]
 
@@ -197,7 +202,7 @@ func hits_flyers() -> bool:
 func damage_category() -> Damage.Category:
 	if role() == "summoner":
 		return Damage.legacy(Config.SUMMONS[spec().get("summon", "earth")]["category"])
-	return Damage.legacy(Config.ATTACKS[spec()["attack"]]["category"])
+	return attack_data().category
 
 
 ## Is `e` worth turning out for: does its damage hurt it at all (a ghost takes no

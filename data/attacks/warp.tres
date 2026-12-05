@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AttackData" format=3 uid="uid://d0fjc8pdc40pw"]
+
+[ext_resource type="Script" uid="uid://bsuqo1al2y3ky" path="res://scripts/units/attack_data.gd" id="1_xs53p"]
+
+[resource]
+script = ExtResource("1_xs53p")
+projectile = "warp_orb"
+whirl = true
+speed = 460.0
+push_immunity = 4.0
+sound = "hit"
+category = 2

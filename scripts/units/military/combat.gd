@@ -1,6 +1,6 @@
 class_name Combat
 extends RefCounted
-## How military units' attacks play out (Config.ATTACKS), the same from a
+## How military units' attacks play out (AttackData), the same from a
 ## tower and out in the field: the shot, then the hit's damage and effect
 ## (splash, slow, push back, a berserker's lifesteal), and healing for
 ## healers. Also the High Priests' holy auras (docs/acolyte-design.md §6):
@@ -15,12 +15,12 @@ const BURST_SCRIPT := preload("res://scripts/units/military/burst.gd")
 ## `unit` attacks `target` from world position `from`. `source` is who the
 ## enemy sees as the attacker (a tower, or the unit's body outside).
 static func attack(game: Game, unit: MilitaryUnit, from: Vector2, target: Enemy, source: Node) -> void:
-	var a: Dictionary = Config.ATTACKS[unit.spec()["attack"]]
+	var a := unit.attack_data()
 	var dmg := unit.stat("damage") if unit.has_stat("damage") else 0.0
 	if is_instance_valid(source) and source.has_method("act_center"):
 		dmg *= 1.0 + holy_bonus(game, source.act_center())
-	unit.village.sound(a.get("sound", "shoot"), 0.15)
-	if a["projectile"] == "":  # a melee strike lands at once
+	unit.village.sound(a.sound, 0.15)
+	if a.projectile == "":  # a melee strike lands at once
 		if unit.role() == "melee":
 			dmg *= critical(game, unit.village, target)
 		hit(game, unit, target, dmg, source, target.hit_point())
@@ -47,7 +47,7 @@ static func critical(game: Game, v: Village, target: Node) -> float:
 ## The hit: damage, then the unit's effect. `t` is untyped: the target may
 ## have been freed while the shot was flying.
 static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at: Vector2) -> void:
-	var a: Dictionary = Config.ATTACKS[unit.spec()["attack"]]
+	var a := unit.attack_data()
 	if is_instance_valid(t) and not t.dead and not (t as Enemy).targetable():
 		return  # it dived meanwhile: the shot fizzles
 	var center := Iso.to_grid(at)
@@ -58,7 +58,7 @@ static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at:
 		var rider := e.mount != ""
 		if rider:  # (a halberdier's blow on a mount: docs/enemies-design.md §10.12)
 			dmg *= float(unit.spec().get("vs_mounted", 1.0))
-		e.take_damage(dmg, source if is_instance_valid(source) else null, Damage.legacy(a.get("category", "pure")))
+		e.take_damage(dmg, source if is_instance_valid(source) else null, a.category)
 		if unit.has_stat("lifesteal"):
 			_lifesteal(unit, before - maxf(e.hp, 0.0) - maxf(e.mount_hp, 0.0))
 		if rider and e.mount != "" and unit.spec().get("breaks_charge", false):
@@ -68,16 +68,16 @@ static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at:
 			if unit.has_stat("slow"):
 				e.slow(unit.stat("slow"), unit.stat("slow_time"))
 			if unit.has_stat("push"):
-				e.push_back(unit.stat("push"), a.get("push_immunity", 4.0))
-	if a.has("burst"):  # (the acolyte's beam from above, the inquisitor's flash)
-		burst(game, a["burst"], Iso.to_world(center), 1.0)
+				e.push_back(unit.stat("push"), a.push_immunity)
+	if a.burst != "":  # (the acolyte's beam from above, the inquisitor's flash)
+		burst(game, a.burst, Iso.to_world(center), 1.0)
 	if unit.has_stat("splash"):
 		var r := unit.stat("splash")
 		for node in game.get_tree().get_nodes_in_group("enemies"):
 			var o := node as Enemy
 			if o != t and o.targetable() and o.grid_pos.distance_to(center) <= r:
-				o.take_damage(dmg * float(a.get("splash_share", 0.5)), source if is_instance_valid(source) else null, Damage.legacy(a.get("category", "pure")))
-	if a.get("explode", false):
+				o.take_damage(dmg * a.splash_share, source if is_instance_valid(source) else null, a.category)
+	if a.explode:
 		burst(game, "explosion", Iso.to_world(center) + Vector2(0, -16), unit.stat("splash") if unit.has_stat("splash") else 1.0)
 
 

@@ -87,13 +87,13 @@ func _test_config() -> void:
 		if not (it.has("name") and it.has("desc") and str(it.get("slot", "")) in Config.ITEM_SLOTS):
 			ok = false
 			why = id
-		if it.has("attack") and not Config.ATTACKS.has(it["attack"]):
+		if it.has("attack") and not AttackData.exists(StringName(str(it["attack"]))):
 			ok = false
 			why = id + " (attack)"
 		if not ResourceLoader.exists("res://art/%s.svg" % Config.item_icon(id)):
 			ok = false
 			why = id + " (icon)"
-	check(ok, "every item: a name, a text, a slot, its attack in ATTACKS, its icon (%s)" % why)
+	check(ok, "every item: a name, a text, a slot, its attack in data/attacks/, its icon (%s)" % why)
 	var defaults_ok := true
 	for slot: String in Config.ITEM_SLOTS:
 		var d: Dictionary = Config.ITEMS[Config.ITEM_DEFAULTS[slot]]

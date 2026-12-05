@@ -129,7 +129,7 @@ func float_text(text: String, pos: Vector2, col: Color) -> void:
 			_peers[id]["ft"].append([text, pos, col])
 
 
-## A unit's shot (Config.ATTACKS key) from `from` to `to`, for those who watch it.
+## A unit's shot (an AttackData id) from `from` to `to`, for those who watch it.
 func shot(attack: String, from: Vector2, to: Vector2) -> void:
 	_fx_for(to, ["shot", attack, from, to])
 
@@ -450,7 +450,7 @@ func _apply(d: Dictionary) -> void:
 			"shot":
 				var sh := Shot.new()
 				game.world.effects.add_child(sh)
-				sh.fly(Config.ATTACKS[f[1]], f[2], f[3])
+				sh.fly(AttackData.find(StringName(str(f[1]))), f[2], f[3])
 			"burst":
 				var b: Node2D = Combat.BURST_SCRIPT.new()
 				b.setup(f[1], f[3], float(f[4]) if f.size() > 4 else 0.0)

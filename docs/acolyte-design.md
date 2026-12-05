@@ -4,7 +4,7 @@ Status: **built** (decisions in §9 confirmed with the user). Tested by tests/mi
 Scope: a recruitable unit, the **Acolyte**, with holy damage, two specialisations (the
 **Inquisitor** and the **High Priest**), unlocked at a site, the **Ruined chapel**.
 Numbers live in `scripts/core/config.gd` (`MILITARY.acolyte`, `.inquisitor`, `.high_priest`,
-`ATTACKS`, `UNLOCK_SITES.chapel`, `ENEMIES.*.resist`), never here. General unit rules (levels,
+`UNLOCK_SITES.chapel`, `ENEMIES.*.resist`) and `data/attacks/`, never here. General unit rules (levels,
 HP, downing, barracks, specialising): docs/military-design.md.
 
 ## 1. Summary
@@ -50,7 +50,7 @@ The factors are data on each enemy, not here. The reasoning:
 
 - **Stats** are the archer's shape with damage a little lower, so level 3 acolyte vs archer is a
   trade: holy damage and the aura-friendly line vs raw DPS.
-- **The beam** (`ATTACKS.holy_beam`: no projectile, a `"burst"`): the hit lands at once, the
+- **The beam** (`data/attacks/holy_beam.tres`: no projectile, a `burst`): the hit lands at once, the
   effect only dresses it (golden beam from high above, flash on the ground). It is replicated
   like every burst.
 - **Light and prayer:** the spec's `"glow"` puts the light behind the figure wherever it is

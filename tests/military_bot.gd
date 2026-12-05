@@ -204,7 +204,7 @@ func _test_config() -> void:
 		for b in sp.get("branches", []):
 			tree_ok = tree_ok and Config.MILITARY.has(b) and Config.MILITARY[b]["branch_of"] == k and not Config.MILITARY[b]["recruit"]
 		tree_ok = tree_ok and Config.MILITARY_TREE.has(k) and behaviors_have(sp["role"])
-		tree_ok = tree_ok and (not sp.has("attack") or Config.ATTACKS.has(sp["attack"]))
+		tree_ok = tree_ok and (not sp.has("attack") or AttackData.exists(StringName(str(sp["attack"]))))
 		for key in sp["stats"]:
 			var a := Config.unit_stat(k, key, 0)
 			var z := Config.unit_stat(k, key, Config.MAX_UNIT_LEVEL - 1)

@@ -3,9 +3,9 @@
 Status: **built** (decisions in §12 confirmed). Piercing (crossbowman) waits for shielded enemies.
 Scope: why units, levels, HP and downing, barracks and the tech tree of specialisations work as
 they do. Every number (stats, costs, ranges, timers, curves) lives in
-`scripts/core/config.gd` (`MILITARY`, `ATTACKS`, `SUMMONS`, `SUMMON`, `BARRACKS_LEVELS`,
+`scripts/core/config.gd` (`MILITARY`, `SUMMONS`, `SUMMON`, `BARRACKS_LEVELS`,
 `UNIT_REVIVE_TIME`, `UNIT_REGEN`, `SORTIE_LEASH`, `TOWER_RANGE`,
-`TOWER_LEVELS`) and is not repeated here; the docs/library page reads it from there.
+`TOWER_LEVELS`) and `data/attacks/` and is not repeated here; the docs/library page reads it from there.
 
 ## 1. Summary
 
@@ -100,7 +100,7 @@ In between, a specialisation may fall a little short of the base unit of the sam
 1. The healing mage and the High Priest have no real attack: only their HP counts.
 tests/military_bot.gd checks both rules for every specialisation (`_spec_rule_breaks`).
 
-Damage categories (`ATTACKS` "category"): arrows and bolts are *projectile*, orbs, frost and warp
+Damage categories (an attack's `category`, `data/attacks/`): arrows and bolts are *projectile*, orbs, frost and warp
 are *magical*, fireballs (and their splash) and fire elementals' blows are *fire* (a category of
 its own: docs/enemies-design.md §3), the acolyte line is *holy*, the shield bearer's line strikes
 *melee*. The library's Damage tab is built from this data.
@@ -309,7 +309,7 @@ Everything stays in the config, readable by a person. The shape (not the values)
 
 - `MILITARY[kind]` holds name, role, posts, recruit flag, cost, speed, attack, range,
   `"stats"`, `"upgrade_cost"`, `"train_xp"`, `"branches"` / `"branch_of"` and `"branch_cost"`.
-- `ATTACKS` holds what a shot looks like, its damage category and fixed effect values; `SUMMONS`
+- `data/attacks/<id>.tres` (`AttackData`) holds what a shot looks like, its damage category and fixed effect values; `SUMMONS`
   and `SUMMON` hold the summon kinds and their shared values.
 - `"stats"`: key → [level 1, top level]. Everything that grows with the level is a stat of the
   unit, also the effects (`splash`, `slow`, `slow_time`, `heal`, `radius`, `push`, `aura`, and the
@@ -331,7 +331,7 @@ The design intent: each specialisation reads as its role at a glance and shares 
 silhouette where it is a branch (the mages are the apprentice in a different colour with their
 own staff top; the shield bearer's line gets progressively more armour or wildness). Effects
 (war cry ring and chevrons, bolts, orbs, fireballs, frost, healing pulse, warp) are bursts and
-projectiles from `ATTACKS`. Revive countdowns and bench markers are UI icons. The acolyte line's
+projectiles from `data/attacks/`. Revive countdowns and bench markers are UI icons. The acolyte line's
 art is in docs/acolyte-design.md.
 
 ## 12. Decisions (confirmed)

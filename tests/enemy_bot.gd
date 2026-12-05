@@ -479,7 +479,7 @@ func _test_vampire() -> void:
 	var enemies := Config.ENEMIES
 	await clear_enemies()
 	await clear_corpses()
-	check(Config.ATTACKS.values().all(func(a: Dictionary) -> bool: return Damage.Category.has(str(a.get("category", "")).to_upper())) and enemies["witch"]["attack_category"] == "magical", "every attack has a damage category (the witch's is magical)")
+	check(AttackData.ids().all(func(id: StringName) -> bool: return Damage.Category.values().has(AttackData.find(id).category)) and enemies["witch"]["attack_category"] == "magical", "every attack has a damage category (the witch's is magical)")
 	var first := -1
 	for n in range(1, 30):
 		if first < 0 and Config.wave_composition(n).has("vampire"):
@@ -1075,7 +1075,7 @@ func _test_wrathwood() -> void:
 	var trees := game.wrathwoods
 	var v := game.player_village
 	var wave0: int = game.waves.wave
-	check(Config.ATTACKS["fireball"]["category"] == "fire" and Config.ATTACKS["orb"]["category"] == "magical", "fire is a damage category of its own: fireballs do fire damage, orbs stay magical")
+	check(AttackData.find(&"fireball").category == Damage.Category.FIRE and AttackData.find(&"orb").category == Damage.Category.MAGICAL, "fire is a damage category of its own: fireballs do fire damage, orbs stay magical")
 	check(lt["resist"]["fire"] == 2.0 and lt["resist"]["projectile"] == 0.5 and ["crab", "siren", "leviathan", "octopus", "octopus_arm"].all(func(k: String) -> bool: return Config.ENEMIES[k]["resist"]["fire"] == 0.5), "a wrathwood takes x2 fire and x0.5 projectiles; water monsters x0.5 fire")
 	check(int(lt["gold_on_kill"]) == 35 and int(lt["materials_on_collect"]) == 40 and int(lt["gold_on_collect"]) == 0 and int(lt["food_on_collect"]) == 0 and not lt["revivable"], "35 gold a kill; its log: 40 building material, nothing else, and it can't be raised")
 	check(not Config.WAVE_MIX.has("wrathwood") and not Config.wave_composition(40).has("wrathwood"), "it never comes with a wave")

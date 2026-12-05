@@ -38,7 +38,7 @@ CONFIG = "scripts/core/config.gd"
 # (docs/data-refactor-plan.md): a path to the old constant is refused.
 MIGRATED = {"RELICS": "relics", "DAMAGE_INFO": "damage_categories", "DEFENSE_CLASSES": "defense_classes",
             "ENEMY_FAMILIES": "enemy_families", "LAIR_THEMES": "lair_themes", "MAP_TYPES": "map_types",
-            "PIECE_MATERIAL_BY_MAP_TYPE": "map_types", "TREASURES": "treasures"}
+            "PIECE_MATERIAL_BY_MAP_TYPE": "map_types", "TREASURES": "treasures", "ATTACKS": "attacks"}
 # Scripts other than config.gd whose constants a --set may change, by class name.
 CONST_FILES = {"BalanceConfig": "tools/balance/balance_config.gd"}
 # Former config.gd constants that are now in one of CONST_FILES: old name -> new path.

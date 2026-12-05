@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="AttackData" format=3 uid="uid://ce2bqtkyf4nkm"]
+
+[ext_resource type="Script" uid="uid://bsuqo1al2y3ky" path="res://scripts/units/attack_data.gd" id="1_3trt4"]
+
+[resource]
+script = ExtResource("1_3trt4")
+sound = "hit"
+category = 3

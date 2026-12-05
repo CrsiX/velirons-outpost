@@ -1163,20 +1163,22 @@ func eq_block(category: Damage.Category) -> float:
 	return 1.0 - through
 
 
-## Her weapon's attack (Config.ATTACKS), or {} for her plain sword.
-func weapon_attack() -> Dictionary:
+## Her weapon's attack, or null for her plain sword.
+func weapon_attack() -> AttackData:
 	var a := str(Config.ITEMS[worn("weapon")].get("attack", ""))
-	return Config.ATTACKS[a] if a != "" else {}
+	return AttackData.find(StringName(a)) if a != "" else null
 
 
 ## What her blows do: her weapon's attack's category, else her sword's.
 func weapon_category() -> Damage.Category:
-	return Damage.legacy(weapon_attack().get("category", Config.HERO["category"]))
+	var a := weapon_attack()
+	return a.category if a != null else Damage.legacy(Config.HERO["category"])
 
 
 ## Thrown axes: a ranged weapon.
 func throws() -> bool:
-	return str(weapon_attack().get("projectile", "")) != ""
+	var a := weapon_attack()
+	return a != null and a.projectile != ""
 
 
 func reaches_flyers() -> bool:
@@ -1288,7 +1290,7 @@ func _throw(foe: Enemy, dmg: float) -> void:
 			return
 		if is_instance_valid(self):
 			look.throw_fx(at)
-		(t as Enemy).take_damage(dmg, self if is_instance_valid(self) else null, Damage.legacy(a["category"]))
+		(t as Enemy).take_damage(dmg, self if is_instance_valid(self) else null, a.category)
 		if is_instance_valid(self) and not dead:
 			var xp_factor := combat_xp_factor()
 			on_action("hit", xp_factor)
