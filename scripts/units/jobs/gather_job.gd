@@ -100,7 +100,7 @@ func tick(delta: float) -> void:
 				w.game.corpses.remove(target)
 				target = null
 				w.sprite.rotation = 0.0
-				w.on_action("corpse")
+				w.on_action(HeroData.XpAction.CORPSE)
 				if _load() >= capacity or carried_fallen >= Config.FALLEN_CARRY:
 					_go_home()
 				else:
@@ -283,7 +283,7 @@ func _deliver_salvage() -> void:
 	var fee := m.take_salvage(s["goods"], bool(s["merchants"]), str(s.get("item", "")), int(s.get("price", -1)))
 	w.village.events.info("%s brought salvage back to %s: %s%s" % [w.label().capitalize(), m.label(), TradeCaravan.salvage_text(s), (", +%d gold finder's fee" % fee) if fee > 0 else ""])
 	w.float_text("+%d {gold}" % fee if fee > 0 else "Salvage back", UiTheme.GOLD)
-	w.on_action("salvage")
+	w.on_action(HeroData.XpAction.SALVAGE)
 	w.village.sound("coin")
 
 

@@ -398,7 +398,7 @@ func _test_game() -> void:
 		e.set_process(false)
 	logs.clear()
 	game.command("attack_camp", {"camp": camp.nid})
-	var gave_up := await wait_until(func() -> bool: return hero.camp_target == null, float(Config.HERO["camp_give_up"]) + 3.0)
+	var gave_up := await wait_until(func() -> bool: return hero.camp_target == null, HeroData.instance().camp_give_up + 3.0)
 	check(rock.x >= 0 and gave_up and logs.any(func(l: String) -> bool: return "can't get at" in l), "a camp she can't reach: she gives the order up")
 	for i in camp.alive().size():
 		camp.alive()[i].set_grid_pos(spots[i])
@@ -536,7 +536,7 @@ func _test_game() -> void:
 	var cost := hero.level_up_cost()
 	hero.xp = cost + 7
 	var up := game.command("hero_level_up")
-	check(up["ok"] and hero.level == 1 and hero.xp == 7 and is_equal_approx(hero.max_hp, Config.hero_stat("hp", 1)) and Config.hero_stat("damage", 1) > Config.HERO["damage"], "spending %d XP she reaches level 2: %d HP, %.0f damage" % [cost, int(hero.max_hp), Config.hero_stat("damage", 1)])
+	check(up["ok"] and hero.level == 1 and hero.xp == 7 and is_equal_approx(hero.max_hp, HeroData.instance().hp_at(1)) and HeroData.instance().damage_at(1) > HeroData.instance().damage_at(0), "spending %d XP she reaches level 2: %d HP, %.0f damage" % [cost, int(hero.max_hp), HeroData.instance().damage_at(1)])
 	var fx := hero.get_node_or_null("LevelUpFx")
 	check(fx != null and fx.get_child_count() == 3 and (fx.get_child(1) as Sprite2D).texture == Art.tex("levelup_chevrons"), "glowing chevrons rise over her head")
 	var y0: float = fx.position.y if fx else 0.0
@@ -548,7 +548,7 @@ func _test_game() -> void:
 	game.hud._refresh_hero()
 	check("Level 2" in game.hud._hero_stats.text and ("Level up to 3  (%d XP)" % hero.level_up_cost()) == Hud.button_text(game.hud._hero_level_button) and game.hud._hero_level_button.disabled, "her panel shows the level and the next level's cost")
 	game.hud._hero_panel.visible = false
-	check(Config.hero_level_cost(Config.HERO_MAX_LEVEL - 1) == 0 and Config.hero_level_cost(0) < Config.hero_level_cost(Config.HERO_MAX_LEVEL - 2), "each level costs more; none past the last")
+	check(HeroData.instance().level_cost(HeroData.instance().max_level - 1) == 0 and HeroData.instance().level_cost(0) < HeroData.instance().level_cost(HeroData.instance().max_level - 2), "each level costs more; none past the last")
 
 	# Relics.
 	var tower: Tower = w.buildings.filter(func(b: Building) -> bool: return b is Tower)[0]

@@ -41,7 +41,7 @@ func tick(delta: float) -> void:
 			_work_acc += delta
 			if _work_acc >= 1.0:
 				_work_acc -= 1.0
-				w.on_action("build_second")
+				w.on_action(HeroData.XpAction.BUILD_SECOND)
 			if site.add_progress(delta * work_speed()):
 				w.village.construction.complete(site)
 				_next_or_home()

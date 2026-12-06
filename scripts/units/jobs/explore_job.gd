@@ -62,7 +62,7 @@ func tick(delta: float) -> void:
 				_reveal_timer = 0.15
 				var fresh := w.game.fog.reveal(w.grid_pos, reveal, w.village.id)
 				if fresh > 0:
-					w.on_action("explore")
+					w.on_action(HeroData.XpAction.EXPLORE)
 					w.game.stats.credit(w.village, "explorers", w.label(), fresh)
 			var arrived := w.step_path(delta)
 			_mark_trail()

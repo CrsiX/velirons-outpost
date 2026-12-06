@@ -71,7 +71,7 @@ func _test_config() -> void:
 		fastest = maxf(fastest, CivilianData.find(k).speed)
 	for k in Config.MILITARY:
 		fastest = maxf(fastest, float(Config.MILITARY[k]["speed"]))
-	fastest = maxf(fastest, float(Config.HERO["speed"]))
+	fastest = maxf(fastest, HeroData.instance().speed)
 	fastest = maxf(fastest, Config.CARAVAN_SPEED)
 	for s in SummonData.ids():
 		fastest = maxf(fastest, SummonData.find(s).speed)

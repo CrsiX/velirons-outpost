@@ -75,11 +75,11 @@ func spawn(kind: String, at: Vector2, hp_scale: float = 1.0, walk: bool = false)
 	return e
 
 
-## The hero's blow that kills an enemy earns HERO_XP_PER_ACTION "kill" on top of its "hit".
+## The hero's blow that kills an enemy earns HeroData xp_kill on top of its xp_hit.
 func _test_kill_xp() -> void:
 	var hero := game.hero
-	var per_hit := int(Config.HERO_XP_PER_ACTION["hit"])
-	var bonus := int(Config.HERO_XP_PER_ACTION["kill"])
+	var per_hit := int(HeroData.instance().xp_hit)
+	var bonus := int(HeroData.instance().xp_kill)
 	check(bonus == 10, "the kill bonus is 10 XP")
 	var g := spawn("goblin", Vector2(game.player_village.center) + Vector2(1, 0), 1000.0)
 	var hp0 := hero.hp
@@ -91,9 +91,9 @@ func _test_kill_xp() -> void:
 	xp0 = hero.xp
 	hero._strike(g)
 	check(g.dead and hero.xp - xp0 == per_hit + bonus, "the last hit: %d + %d XP (+%d)" % [per_hit, bonus, hero.xp - xp0])
-	# Badly hurt, a fight pays more: x1 at HERO "low_hp_xp_below", the top factor at 0 HP.
-	var below := float(Config.HERO["low_hp_xp_below"])
-	var top := float(Config.HERO["low_hp_xp_top"])
+	# Badly hurt, a fight pays more: x1 at HeroData low_hp_xp_below, the top factor at 0 HP.
+	var below := HeroData.instance().low_hp_xp_below
+	var top := HeroData.instance().low_hp_xp_top
 	hero.hp = hero.max_hp * below
 	check(is_equal_approx(hero.combat_xp_factor(), 1.0), "at %d %% HP a fight's XP is as usual" % roundi(below * 100.0))
 	hero.hp = hero.max_hp * below * 0.5

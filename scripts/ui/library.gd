@@ -27,10 +27,10 @@ const STAT_NAMES := {
 	"rage": "Rage (strikes faster as HP drops)", "lifesteal": "Lifesteal when low",
 	"root": "Each thornling blow roots for (s)",
 }
-const XP_WORDS := {
-	"hit": "per hit in a fight", "build_second": "per second of building",
-	"explore": "per exploring step that uncovers land", "corpse": "per corpse picked up",
-	"kill": "more for the blow that kills an enemy", "loot": "per treasure looted",
+const XP_WORDS: Dictionary[HeroData.XpAction, String] = {
+	HeroData.XpAction.HIT: "per hit in a fight", HeroData.XpAction.BUILD_SECOND: "per second of building",
+	HeroData.XpAction.EXPLORE: "per exploring step that uncovers land", HeroData.XpAction.CORPSE: "per corpse picked up",
+	HeroData.XpAction.KILL: "more for the blow that kills an enemy", HeroData.XpAction.LOOT: "per treasure looted",
 }
 const LAIR_ZONE_WORDS := {"mountain": "in the mountains", "pine": "in the pine forest", "swamp": "in the swamp", "ash": "in the ash land", "steppe": "in the steppe"}
 
@@ -708,7 +708,7 @@ static func _buildings() -> Array[Dictionary]:
 					var cost := " (%s)" % Config.cost_text(l["cost"]) if l.has("cost") else ""
 					f.append("Level %d%s: %d bench%s, turns out at %s tiles" % [i + 1, cost, l["slots"], "" if int(l["slots"]) == 1 else "es", _n(l["range"])])
 			"training":
-				f.append("The hero passes on %s XP per second" % _n(Config.HERO["train_rate"]))
+				f.append("The hero passes on %s XP per second" % _n(HeroData.instance().train_rate))
 			"lightstone":
 				f.append("Lights up %s tiles around it" % _n(Config.LIGHTSTONE_SIGHT))
 			"market":
@@ -858,16 +858,16 @@ static func _villagers() -> Array[Dictionary]:
 
 static func _hero() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var h: Dictionary = Config.HERO
-	var top := Config.HERO_MAX_LEVEL - 1
+	var h := HeroData.instance()
+	var top := h.max_level - 1
 	var f := PackedStringArray()
-	f.append("HP %s · sword damage %s (level 1 to %d)" % [_span(Config.hero_stat("hp", 0), Config.hero_stat("hp", top)), _span(Config.hero_stat("damage", 0), Config.hero_stat("damage", top)), Config.HERO_MAX_LEVEL])
-	f.append("A blow every %s s · speed %s tiles/s" % [_n(h["attack_cooldown"]), _n(h["speed"])])
-	f.append("Levels are bought with her own XP: %d XP for level 2, up to %d for level %d" % [Config.hero_level_cost(0), Config.hero_level_cost(top - 1), Config.HERO_MAX_LEVEL])
-	f.append("Idle in the village centre she heals %s HP per second" % _n(h["rest_regen"]))
-	f.append("Resting in the town hall (Rest mode): %s %% of her max HP per second, at least %s (not while it is devastated)" % [_n(float(h["hall_regen_share"]) * 100.0), _n(h["hall_regen_min"])])
+	f.append("HP %s · sword damage %s (level 1 to %d)" % [_span(h.hp_at(0), h.hp_at(top)), _span(h.damage_at(0), h.damage_at(top)), h.max_level])
+	f.append("A blow every %s s · speed %s tiles/s" % [_n(h.attack_cooldown), _n(h.speed)])
+	f.append("Levels are bought with her own XP: %d XP for level 2, up to %d for level %d" % [h.level_cost(0), h.level_cost(top - 1), h.max_level])
+	f.append("Idle in the village centre she heals %s HP per second" % _n(h.rest_regen))
+	f.append("Resting in the town hall (Rest mode): %s %% of her max HP per second, at least %s (not while it is devastated)" % [_n(h.hall_regen_share * 100.0), _n(h.hall_regen_min)])
 	f.append("Downed: she loses her unspent XP (never her levels) and is back when the wave is over")
-	out.append({"name": h["name"], "art": "unit_hero",
+	out.append({"name": h.display_name, "art": "unit_hero",
 		"text": "Your champion: she fights with a sword and can do a little of every villager's job. She eats nothing and needs no hut. Tap her in the top bar to give her orders.",
 		"facts": f})
 	for i in Hero.MODE_NAMES.size():
@@ -876,9 +876,9 @@ static func _hero() -> Array[Dictionary]:
 			name += " (co-op)"
 		out.append({"name": name, "art": Hero.MODE_ICONS[i], "text": Hud.HERO_MODE_HINTS[i], "facts": PackedStringArray()})
 	var xp := PackedStringArray()
-	for k: String in Config.HERO_XP_PER_ACTION:
-		xp.append("%s XP %s" % [str(Config.HERO_XP_PER_ACTION[k]), XP_WORDS.get(k, k)])
-	xp.append("Below %d %% of her HP, a fight's XP grows, up to %s times as much near death" % [roundi(float(Config.HERO["low_hp_xp_below"]) * 100.0), str(Config.HERO["low_hp_xp_top"])])
+	for a: HeroData.XpAction in HeroData.XpAction.values():
+		xp.append("%s XP %s" % [_n(h.xp_for(a)), XP_WORDS.get(a, HeroData.xp_id(a))])
+	xp.append("Below %d %% of her HP, a fight's XP grows, up to %s times as much near death" % [roundi(h.low_hp_xp_below * 100.0), str(h.low_hp_xp_top)])
 	xp.append("A shrine's blessing: %s XP" % _range(TreasureData.find(&"shrine").loot_range(TreasureLoot.Kind.HERO_XP)))
 	xp.append("Training a unit earns nothing: she passes her XP on")
 	out.append({"name": "Earning XP", "art": "icon_xp", "text": "Everything the hero does earns XP, except training.", "facts": xp})
@@ -958,7 +958,7 @@ static func _damage() -> Array[Dictionary]:
 		var info := DamageCategoryData.of(c)
 		var f := PackedStringArray()
 		var ours := PackedStringArray()
-		if Damage.legacy(Config.HERO["category"]) == c:
+		if HeroData.instance().category == c:
 			ours.append("the hero's sword")
 		for kind in Config.MILITARY_TREE:
 			var m: Dictionary = Config.MILITARY[kind]

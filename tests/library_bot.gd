@@ -59,6 +59,31 @@ func _resistances_match() -> Array[String]:
 	return out
 
 
+
+## What doesn't match between HeroData.XpAction and the hero's XP fields: every
+## action needs a field xp_<id>, read by xp_for() for that action alone, and no
+## xp_ field may be left over.
+func _hero_xp_match() -> Array[String]:
+	var out: Array[String] = []
+	var fields: Array[String] = []
+	for p in HeroData.new().get_property_list():
+		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and str(p["name"]).begins_with("xp_"):
+			fields.append(p["name"])
+	for a: HeroData.XpAction in HeroData.XpAction.values():
+		var field := "xp_" + HeroData.xp_id(a)
+		if not field in fields:
+			out.append("no field %s" % field)
+			continue
+		fields.erase(field)
+		var d := HeroData.new()
+		d.set(field, 7.0)
+		for o: HeroData.XpAction in HeroData.XpAction.values():
+			if not is_equal_approx(d.xp_for(o), 7.0 if o == a else 0.0):
+				out.append("xp_for(%s) with %s set" % [HeroData.xp_id(o), field])
+	for f in fields:
+		out.append("field %s has no action" % f)
+	return out
+
 func _facts(tab: String, name: String) -> String:
 	var e := _entry(tab, name)
 	return "\n".join(e.get("facts", PackedStringArray()))
@@ -100,7 +125,8 @@ func _pages() -> void:
 	check(("%s tiles" % Library._n(Config.TOWER_RANGE["tower"])) in _facts("buildings", "Watchtower"), "watchtower: its range")
 	check("3 benches" in _facts("buildings", "Barracks"), "barracks: its levels")
 	check("found first" in _facts("villagers", "Miner"), "miner locked")
-	check(("%d XP for level 2" % Config.hero_level_cost(0)) in _facts("hero", "Hero"), "hero: level cost")
+	check(("%d XP for level 2" % HeroData.instance().level_cost(0)) in _facts("hero", "Hero"), "hero: level cost")
+	check(_hero_xp_match().is_empty(), "HeroData: one xp_ field per XP action, each read by xp_for() (%s)" % [", ".join(_hero_xp_match())])
 	var lair := _facts("places", "Monster lair")
 	check(("wave %d" % Config.LAIR_FROM_WAVE) in lair and "Crypt" in lair, "lairs: their wave and kinds\n%s" % lair)
 	# The Damage page: an entry per category, who deals it and who resists it, all from Config.

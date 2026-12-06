@@ -26,7 +26,7 @@ armoury) in docs/village-design.md; the hero in docs/hero-design.md.
 
 - An **item** is one single thing a village has: equipment or a relic, **never both**.
 - **Effects are modifiers, never flat stats:** a share of damage, a damage category, a chance,
-  a flag ("reaches flyers"). The hero's damage grows from level 1 to `HERO_MAX_LEVEL`; a flat
+  a flag ("reaches flyers"). The hero's damage grows from level 1 to `HeroData.max_level`; a flat
   "+10 damage" would be huge at level 1 and nothing at level 20.
 - **Equipment works only while the hero wears it; a relic works just by the village having it,
   and is never worn.** A ring works on her finger; a banner works by being in the town hall.
@@ -211,7 +211,7 @@ Dropped: **the horse** (mounted hero). It would have needed the enemy-only mount
 ### 6.1 How weapons look
 
 Each weapon shows in her hand and swings its own way, so the player can tell what she wields
-from a glance at the fight (`HeroLook`, `Config.HERO_LOOK`, art in `tools/art/hero_look.py`).
+from a glance at the fight (`HeroLook`, `HeroData.look` in `data/hero/hero.tres`, art in `tools/art/hero_look.py`).
 
 - **Pieces, not one picture per weapon.** She is put together from a shadow, an armless body
   (one per village colour) and an arm holding her weapon. A picture per weapon per colour per

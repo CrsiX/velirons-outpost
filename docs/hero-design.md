@@ -3,8 +3,8 @@
 Status: **built; describes the current code**. Tested by tests/sim_bot.gd (modes, XP, levels,
 training, downing), tests/world_bot.gd (Explore claims and loot) and tests/coop_bot.gd (Support).
 Scope: why the hero works the way she does: her panel, her modes, healing, XP, levels, being
-downed. Every number lives in `scripts/core/config.gd` (`HERO`, `HERO_LEVELS`,
-`HERO_MAX_LEVEL`, `HERO_XP_PER_ACTION`, `UNIT_REVEAL`, `TRAIN_XP_DIFFICULTY`); the behaviour is in
+downed. Her numbers are in `data/hero/hero.tres` (`HeroData`: stats, levels, XP per action, her look),
+the shared ones in `scripts/core/config.gd` (`UNIT_REVEAL`, `TRAIN_XP_DIFFICULTY`); the behaviour is in
 `scripts/units/hero.gd`. See docs/military-design.md for units and training grounds,
 docs/world-objects-design.md §9 for the special objects she claims and loots.
 
@@ -30,9 +30,9 @@ docs/world-objects-design.md §9 for the special objects she claims and loots.
 - **Downed** at 0 HP: she loses her unspent XP (never her levels) and comes back when the wave is
   over, or, downed between waves, when the next one begins.
 
-## 2. Base stats (`HERO`)
+## 2. Base stats (`HeroData`)
 
-`Config.HERO` holds her base stats and the tunables of each mode (speed, sword, sight, alert
+`data/hero/hero.tres` holds her base stats and the tunables of each mode (speed, sword, sight, alert
 radius, leash, build efficiency, reveal radius, gather capacity, training rate and pause, rest
 regeneration). The design points behind them:
 
@@ -140,8 +140,8 @@ she can do and what is most valuable first:
   explored land and picks up dropped loot first. XP is paid when a corpse is picked up, while the
   gold and food are paid at home as for any gatherer. She runs from enemies like a villager.
 - She also carries **salvage** (a robbed or destroyed trade caravan's cargo) back to her
-  village's marketplace like a gatherer, and earns extra XP for it (`HERO_XP_PER_ACTION`
-  "salvage", docs/market-design.md). Only Gather does this; exploring leaves salvage alone.
+  village's marketplace like a gatherer, and earns extra XP for it (`HeroData.xp_salvage`,
+  docs/market-design.md). Only Gather does this; exploring leaves salvage alone.
 
 ### 4.5 Attack a camp (an order, not a mode)
 
@@ -157,7 +157,7 @@ she can do and what is most valuable first:
 - A mode button is a new order: any mode (her current one too) cancels the camp order at once.
   The player is never trapped in an order.
 - She gives the order up by herself when she can't get at any monster for a short time
-  (`HERO.camp_give_up`), so she never stands stuck on it.
+  (`HeroData.camp_give_up`), so she never stands stuck on it.
 
 ### 4.6 Train
 
@@ -168,7 +168,7 @@ she can do and what is most valuable first:
   what the unit's next level needs. XP needed is the kind's `MILITARY[kind].train_xp` curve,
   scaled by difficulty (`TRAIN_XP_DIFFICULTY`).
 - When the progress is full the unit **levels up for free** (no gold).
-- **The pause:** after each level-up, if she still has XP, she stops for `HERO.train_pause` in
+- **The pause:** after each level-up, if she still has XP, she stops for `HeroData.train_pause` in
   **real** time, whatever the game speed, so the player has time to switch her mode and keep the
   rest of her XP. Without it the XP would drain into the next level whether the player wanted it
   or not.
@@ -213,8 +213,8 @@ she can do and what is most valuable first:
 ## 5. Healing
 
 - **Resting idle** at the centre of the village she guards, in any mode, heals her: idle means at
-  home, not fleeing, no target, near the centre; after a short delay (`HERO.rest_delay`) she
-  regenerates up to max HP: slowly in the centre (`HERO.rest_regen`), fast inside the town hall
+  home, not fleeing, no target, near the centre; after a short delay (`HeroData.rest_delay`) she
+  regenerates up to max HP: slowly in the centre (`HeroData.rest_regen`), fast inside the town hall
   in Rest mode (`Hero.hall_regen`: a share of her max HP per second with a floor,
   `hall_regen_share`, `hall_regen_min`, so it keeps pace as she levels). The delay stops her
   healing in the middle of a fight she merely paused. Relics add to both
@@ -223,18 +223,18 @@ she can do and what is most valuable first:
 - Nothing else heals her; she doesn't use the villagers' home healing, so the village centre is
   the place that matters.
 
-## 6. XP (`HERO_XP_PER_ACTION`)
+## 6. XP (`HeroData.XpAction`)
 
 XP comes from every kind of work she does (a sword hit, with a bonus for the killing blow;
 seconds of building; reveals of fog; claims; corpses picked up; treasures looted), so every
 mode makes her stronger and Explore, Gather and Build are not a sacrifice. The weights are in
-`HERO_XP_PER_ACTION`.
+`HeroData` (`xp_<action>`, one per `XpAction`; library_bot checks they match).
 
 - **XP is a fraction, shown whole.** Every amount is a float, so small rates and factors
   add up exactly instead of being rounded away per action. Everything the player sees
   shows it rounded down, so the *Level up* button only lights up once the full cost is there.
   Co-op clients only get the rounded-down value: they only show it.
-- **Fighting hurt pays more** (`HERO` "low_hp_xp_below", "low_hp_xp_top"): below a share of her
+- **Fighting hurt pays more** (`HeroData.low_hp_xp_below`, `low_hp_xp_top`): below a share of her
   max HP, her `hit` and `kill` XP is multiplied, rising in a straight line from x1 at that share
   to the top factor at 0 HP (`Hero.combat_xp_factor`). Why: being downed loses all unspent XP,
   so keeping her in the fight while badly hurt is a gamble the player can choose to take,
@@ -252,13 +252,13 @@ mode makes her stronger and Explore, Gather and Build are not a sacrifice. The w
 - Salvage brought back to the marketplace pays XP (§4.4).
 - Debug builds: *+1000 XP* in the Debug dialog (command `_debug` "xp").
 
-## 7. Levels (`HERO_LEVELS`, `HERO_MAX_LEVEL`)
+## 7. Levels (`HeroData` levels group)
 
 - She spends her own XP in her panel (*Level up*, command `hero_level_up`), one level at a time:
   the player decides when, and whether to keep XP for the training grounds instead.
-- **HP and damage** grow linearly across the levels (`Config.hero_stat`), and a level-up adds the
+- **HP and damage** grow linearly across the levels (`HeroData.hp_at`, `damage_at`: `hp_levels` / `damage_levels`, from level 1 to `max_level`), and a level-up adds the
   max HP difference at once. **The XP cost** per step also grows linearly
-  (`Config.hero_level_cost`). Linear, not exponential, so a late level is always within reach and
+  (`HeroData.level_cost`, `level_costs`). Linear, not exponential, so a late level is always within reach and
   the choice between levels and training stays alive. The per-level table is derived from these
   curves; read it off the functions rather than keeping a copy.
 - **The effect:** glowing green chevrons rise over her head, the log and a floating "Level N!" say
@@ -290,7 +290,7 @@ today's hero; items change her by modifiers, never flat stats, so they stay wort
 every level (`Hero.eq`: worn items' factors multiply). Items stay when she is downed. Only the
 hero wears equipment. Her blade's reach, category and flyer rule come from her weapon
 (`Hero.reach_to`, `weapon_category`, `reaches_flyers`, `can_hit`), so code that asks what she
-can fight goes through those, not `Config.HERO` directly. What she wields shows in her hand
+can fight goes through those, not `HeroData` directly. What she wields shows in her hand
 and in how she swings (docs/items-design.md §6.1). Everything else: docs/items-design.md.
 
 ## 10. The tutorial

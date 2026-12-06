@@ -53,7 +53,14 @@ SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
                             "EMERGENCY_TRADE_BUNDLES",
          "ENEMY_FAMILY_ORDER": "enemy_families/<id>.order",
          "PIECE_MATERIAL_ORDER": "piece_materials/<id>.order",
-         "CIVILIAN_ORDER": "civilians/<id>.order"}
+         "CIVILIAN_ORDER": "civilians/<id>.order",
+         # the hero: one data file, data/hero/hero.tres
+         "HERO": "hero/hero.<property> (hp and damage: hero/hero.hp_levels, hero/hero.damage_levels)",
+         "HERO_LEVELS": "hero/hero.hp_levels, hero/hero.damage_levels, hero/hero.level_costs "
+                        "(each a Vector2(level 1, last level))",
+         "HERO_MAX_LEVEL": "hero/hero.max_level",
+         "HERO_XP_PER_ACTION": "hero/hero.xp_<action> (hero/hero.xp_kill)",
+         "HERO_LOOK": "hero/hero.look.<property>"}
 # Former config.gd settings bags, flattened into one constant per key named
 # BAG_KEY (FLEE.clear_radius is now FLEE_CLEAR_RADIUS): old name -> {key: what
 # to use instead, where that isn't BAG_KEY or the value changed shape}.

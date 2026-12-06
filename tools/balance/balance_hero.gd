@@ -160,7 +160,7 @@ func _threat() -> bool:
 		var e := node as Enemy
 		if e.wild():
 			continue
-		if rect.has_point(e.current_tile()) or Hero.rect_distance(rect, e.grid_pos) <= Config.HERO["alert_radius"]:
+		if rect.has_point(e.current_tile()) or Hero.rect_distance(rect, e.grid_pos) <= HeroData.instance().alert_radius:
 			return true
 	return false
 

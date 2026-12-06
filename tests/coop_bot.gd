@@ -438,7 +438,7 @@ func _test_help() -> void:
 	hero.hp = hero.max_hp * 0.5
 	var back := await wait_until(func() -> bool: return hero.at_home and hero.grid_pos.distance_to(Vector2(v1.center)) < 0.3, 60.0)
 	var hp_b := hero.hp
-	await wait_until(func() -> bool: return hero.hp > hp_b + 1.0, Config.HERO["rest_delay"] + 6.0)
+	await wait_until(func() -> bool: return hero.hp > hp_b + 1.0, HeroData.instance().rest_delay + 6.0)
 	check(back and hero.hp > hp_b, "back at %s's centre she rests and heals there" % v1.village_name)
 	hero.take_damage(1e9)
 	game.waves.wave_finished.emit(game.waves.wave)

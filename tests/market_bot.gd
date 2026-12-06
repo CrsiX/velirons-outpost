@@ -327,7 +327,7 @@ func _test_robbery() -> void:
 	game.command("hero_mode", {"mode": Hero.Mode.GATHER})
 	var xp := game.hero.xp
 	check(await wait_until(func() -> bool: return int(m.pile["materials"]) >= pile + 40, 120.0), "the hero gathering carries it back: onto the for-sale pile")
-	check(game.hero.xp >= xp + int(Config.HERO_XP_PER_ACTION["salvage"]), "and earns XP for it")
+	check(game.hero.xp >= xp + HeroData.instance().xp_salvage, "and earns XP for it")
 	game.command("hero_mode", {"mode": Hero.Mode.DEFEND})
 	_bench_hero(true)
 	m.pile["materials"] = 0

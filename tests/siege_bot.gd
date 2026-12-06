@@ -544,7 +544,7 @@ func _test_fight_first() -> void:
 	_bench_hero(true)
 	await clear_enemies()
 	hero.hp = 100.0
-	hero.max_hp = Config.hero_stat("hp", hero.level)
+	hero.max_hp = HeroData.instance().hp_at(hero.level)
 	hero.hp = hero.max_hp
 	reset_village()
 
@@ -711,7 +711,7 @@ func _test_hero_targets() -> void:
 	var by_wall := Vector2(r.position.x - 4, r.position.y - 4)
 	var far := true
 	for gt in v.gates:
-		far = far and by_wall.distance_to(Vector2(gt)) > Config.HERO["alert_radius"]
+		far = far and by_wall.distance_to(Vector2(gt)) > HeroData.instance().alert_radius
 	var e := spawn_still("goblin", by_wall)
 	hero.set_grid_pos(Vector2(v.center))
 	check(far and hero._pick_enemy() == e, "the hero goes for enemies by the walls, not only by the gates")

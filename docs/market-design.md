@@ -149,7 +149,7 @@ with its own rules; the two must never be confused.
   - an **item** goes back on sale where it was (§8);
   - **the guild's** cargo goes back into the buying stock, and the player gets a small
     **finder's fee** in gold (`Config`), far below the goods' value.
-- **The hero earns XP** for salvage she brings back (`HERO_XP_PER_ACTION.salvage`).
+- **The hero earns XP** for salvage she brings back (`data/hero/hero.tres` `xp_salvage`).
 - **Why not free:** if the guild's cargo dropped as free loot, players would steer enemies onto
   its caravans for free goods. The departure rule (§5) and a fee far below the value keep that
   from paying.

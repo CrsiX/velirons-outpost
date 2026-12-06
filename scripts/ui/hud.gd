@@ -1483,7 +1483,7 @@ func _refresh_hero() -> void:
 	if not _hero_panel.visible:
 		return
 	_hero_stats.text = icon_bbcode("Level %d     {hp} %d / %d     {xp} %d" % [h.level + 1, int(h.hp), int(h.max_hp), h.xp], 17)
-	var top := h.level >= Config.HERO_MAX_LEVEL - 1
+	var top := h.level >= HeroData.instance().max_level - 1
 	set_rich_text(_hero_level_button, "Highest level" if top else "Level up to %d  (%d {xp})" % [h.level + 2, h.level_up_cost()])
 	_hero_level_button.disabled = top or not h.can_level_up() or h.village != game.player_village
 	var st := h.status_text()

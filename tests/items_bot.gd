@@ -107,21 +107,21 @@ func _test_config() -> void:
 
 ## Today's hero, exactly, with nothing equipped.
 func _test_defaults() -> void:
-	var spec: Dictionary = Config.HERO
+	var spec := HeroData.instance()
 	check(h.equipped.is_empty() and Config.ITEM_SLOTS.all(func(s: String) -> bool: return h.worn(s) == Config.ITEM_DEFAULTS[s]), "a new hero wears the four defaults")
-	check(is_equal_approx(h.speed, float(spec["speed"])) and is_equal_approx(h.attack_cooldown(), float(spec["attack_cooldown"])), "defaults: her speed and blow's cooldown as before")
-	check(is_equal_approx(h.blow_damage(), Config.hero_stat("damage", h.level)) and h.weapon_category() == Damage.legacy(spec["category"]) and h.has_melee_weapon() and not h.throws() and not h.reaches_flyers(), "defaults: her sword's damage and category, melee, no flyers")
+	check(is_equal_approx(h.speed, spec.speed) and is_equal_approx(h.attack_cooldown(), spec.attack_cooldown), "defaults: her speed and blow's cooldown as before")
+	check(is_equal_approx(h.blow_damage(), spec.damage_at(h.level)) and h.weapon_category() == spec.category and h.has_melee_weapon() and not h.throws() and not h.reaches_flyers(), "defaults: her sword's damage and category, melee, no flyers")
 	var e := spawn("goblin", Vector2(h.home()) + Vector2(4, 0))
-	check(is_equal_approx(h.reach_to(e), float(spec["attack_range"])), "defaults: her reach")
-	check(is_equal_approx((h.jobs[Hero.Mode.BUILD] as BuildJob).efficiency, float(spec["build_efficiency"]))
-		and is_equal_approx((h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).reveal, float(spec["explore_reveal"]))
-		and (h.jobs[Hero.Mode.GATHER] as GatherJob).capacity == int(spec["gather_capacity"]), "defaults: her jobs as before")
+	check(is_equal_approx(h.reach_to(e), spec.attack_range), "defaults: her reach")
+	check(is_equal_approx((h.jobs[Hero.Mode.BUILD] as BuildJob).efficiency, spec.build_efficiency)
+		and is_equal_approx((h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).reveal, spec.explore_reveal)
+		and (h.jobs[Hero.Mode.GATHER] as GatherJob).capacity == spec.gather_capacity, "defaults: her jobs as before")
 	h.hp = h.max_hp
 	h.take_damage(10.0, e, Damage.Category.MELEE)
 	check(is_equal_approx(h.max_hp - h.hp, 10.0), "defaults: a hit hurts her in full")
 	var xp := h.xp
-	h.on_action("kill")
-	check(h.xp - xp == int(Config.HERO_XP_PER_ACTION["kill"]), "defaults: XP as before")
+	h.on_action(HeroData.XpAction.KILL)
+	check(h.xp - xp == HeroData.instance().xp_kill, "defaults: XP as before")
 	check(not h.immovable() and not h.drown_proof() and h.ghost_light() == 0.0, "defaults: no special powers")
 	kill(e)
 	reset_hero()
@@ -185,14 +185,14 @@ func _test_swaps() -> void:
 
 func _test_weapons() -> void:
 	var home := Vector2(h.home())
-	var base := Config.hero_stat("damage", h.level)
+	var base := HeroData.instance().damage_at(h.level)
 	# Flame sword and blessed blade: their category.
 	wear(["flame_sword"])
 	check(h.weapon_category() == Damage.Category.FIRE and h.has_melee_weapon(), "flame sword: fire, still a blade")
 	wear(["blessed_blade"])
 	check(h.weapon_category() == Damage.Category.HOLY, "blessed blade: holy")
 	var ghost := spawn("ghost", home + Vector2(9, 0))
-	check(not ghost.hurt_by(Damage.legacy(Config.HERO["category"])) and ghost.hurt_by(h.weapon_category()), "a ghost: her sword can't hurt it, the blessed blade can")
+	check(not ghost.hurt_by(HeroData.instance().category) and ghost.hurt_by(h.weapon_category()), "a ghost: her sword can't hurt it, the blessed blade can")
 	kill(ghost)
 	# Poison-coated sword: a dose with the blow.
 	wear(["poison_sword"])
@@ -251,7 +251,7 @@ func _test_weapons() -> void:
 	if water != Vector2i(-1, -1):
 		var crab := spawn("goblin", Vector2(water))
 		h.set_grid_pos(Vector2(shore))
-		check(is_equal_approx(h.reach_to(crab), float(Config.HERO["attack_range"])) and not h.can_hit(crab), "great axe: one on deep water off the shore is no target (reach %.1f)" % h.reach_to(crab))
+		check(is_equal_approx(h.reach_to(crab), HeroData.instance().attack_range) and not h.can_hit(crab), "great axe: one on deep water off the shore is no target (reach %.1f)" % h.reach_to(crab))
 		wear([])
 		check(h.can_hit(crab) and h.reach_to(crab) >= Config.AQUA_MELEE_REACH, "a sword strikes it from the shore")
 		kill(crab)
@@ -262,7 +262,7 @@ func _test_weapons() -> void:
 	# Lance: reach and flyers.
 	wear(["lance"])
 	g = spawn("goblin", home + Vector2(4, 0))
-	check(is_equal_approx(h.reach_to(g), float(Config.HERO["attack_range"]) * float(Config.ITEMS["lance"]["reach"])) and h.reaches_flyers(), "lance: a longer reach, and flyers")
+	check(is_equal_approx(h.reach_to(g), HeroData.instance().attack_range * float(Config.ITEMS["lance"]["reach"])) and h.reaches_flyers(), "lance: a longer reach, and flyers")
 	kill(g)
 	# Throwing axes: a ranged attack, no crits, flyers too.
 	wear(["throwing_axes"])
@@ -285,9 +285,9 @@ func _test_armour() -> void:
 	wear(["full_plate"])
 	h.hp = h.max_hp
 	h.take_damage(10.0, e, Damage.Category.MELEE)
-	check(is_equal_approx(h.max_hp - h.hp, 10.0 * float(Config.ITEMS["full_plate"]["taken"])) and is_equal_approx(h.speed, float(Config.HERO["speed"]) * float(Config.ITEMS["full_plate"]["speed"])), "full plate: less damage, slower")
+	check(is_equal_approx(h.max_hp - h.hp, 10.0 * float(Config.ITEMS["full_plate"]["taken"])) and is_equal_approx(h.speed, HeroData.instance().speed * float(Config.ITEMS["full_plate"]["speed"])), "full plate: less damage, slower")
 	wear(["full_plate", "swift_boots"])
-	check(is_equal_approx(h.speed, float(Config.HERO["speed"]) * 0.8 * 1.25), "full plate and swift boots: speed factors multiply")
+	check(is_equal_approx(h.speed, HeroData.instance().speed * 0.8 * 1.25), "full plate and swift boots: speed factors multiply")
 	wear(["bearskin"])
 	h.hp = h.max_hp
 	h.take_damage(10.0, e, Damage.Category.MELEE)
@@ -334,13 +334,13 @@ func _test_accessories() -> void:
 	check(is_equal_approx(h.max_hp - h.hp, 10.0 * float(Config.ITEMS["rose_necklace"]["resist"]["poison"])), "rose necklace: poison hurts less")
 	kill(e)
 	wear(["gatherers_satchel"])
-	check((h.jobs[Hero.Mode.GATHER] as GatherJob).capacity == roundi(int(Config.HERO["gather_capacity"]) * float(Config.ITEMS["gatherers_satchel"]["gather"])), "gatherer's satchel: she carries more")
+	check((h.jobs[Hero.Mode.GATHER] as GatherJob).capacity == roundi(HeroData.instance().gather_capacity * float(Config.ITEMS["gatherers_satchel"]["gather"])), "gatherer's satchel: she carries more")
 	wear(["builders_gloves"])
-	check(is_equal_approx((h.jobs[Hero.Mode.BUILD] as BuildJob).efficiency, float(Config.HERO["build_efficiency"]) * float(Config.ITEMS["builders_gloves"]["build"])), "builder's gloves: she builds faster")
+	check(is_equal_approx((h.jobs[Hero.Mode.BUILD] as BuildJob).efficiency, HeroData.instance().build_efficiency * float(Config.ITEMS["builders_gloves"]["build"])), "builder's gloves: she builds faster")
 	wear(["scholars_tome"])
 	var xp := h.xp
-	h.on_action("kill")
-	check(is_equal_approx(h.xp - xp, float(Config.HERO_XP_PER_ACTION["kill"]) * float(Config.ITEMS["scholars_tome"]["xp"])), "scholar's tome: more XP (%.2f)" % (h.xp - xp))
+	h.on_action(HeroData.XpAction.KILL)
+	check(is_equal_approx(h.xp - xp, HeroData.instance().xp_kill * float(Config.ITEMS["scholars_tome"]["xp"])), "scholar's tome: more XP (%.2f)" % (h.xp - xp))
 	reset_hero()
 	# Lantern: ghosts near her show themselves.
 	var ghost := spawn("ghost", home + Vector2(2, 0))
@@ -384,12 +384,12 @@ func _test_movement() -> void:
 	var p := game.world.pathing
 	var map := game.map
 	wear(["swift_boots"])
-	check(is_equal_approx(h.speed, float(Config.HERO["speed"]) * float(Config.ITEMS["swift_boots"]["speed"])), "swift boots: faster")
+	check(is_equal_approx(h.speed, HeroData.instance().speed * float(Config.ITEMS["swift_boots"]["speed"])), "swift boots: faster")
 	wear(["pathfinders_boots"])
-	check(is_equal_approx((h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).reveal, float(Config.HERO["explore_reveal"]) * float(Config.ITEMS["pathfinders_boots"]["explore"])), "pathfinder's boots: a wider area explored")
+	check(is_equal_approx((h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).reveal, HeroData.instance().explore_reveal * float(Config.ITEMS["pathfinders_boots"]["explore"])), "pathfinder's boots: a wider area explored")
 	# Feather boots: forest, deep water and walls; nothing slows her.
 	wear(["feather_boots"])
-	check(is_equal_approx(h.attack_cooldown(), float(Config.HERO["attack_cooldown"]) * float(Config.ITEMS["feather_boots"]["cooldown"])) and h.drown_proof(), "feather boots: slower blows, deep water can't drown her")
+	check(is_equal_approx(h.attack_cooldown(), HeroData.instance().attack_cooldown * float(Config.ITEMS["feather_boots"]["cooldown"])) and h.drown_proof(), "feather boots: slower blows, deep water can't drown her")
 	var forest := Vector2i(-1, -1)
 	var deep := Vector2i(-1, -1)
 	for y in map.size:
@@ -711,6 +711,6 @@ func _test_save() -> void:
 	check(Array(v.armoury.items) == ["lance", "lance", "net"], "loaded: the armoury holds the same")
 	check(Array(v.relics) == ["sun_disc", "sun_disc", "hawkeye"] and Relics.map_bonus(game, "sun_holy") > 0.0, "loaded: the relics, a duplicate too, and they work")
 	check(h.net_cooldown > 0.0 and h.net_cooldown <= 7.5, "loaded: the net's cooldown goes on (%.2f)" % h.net_cooldown)
-	check(is_equal_approx(h.speed, float(Config.HERO["speed"]) * float(Config.ITEMS["swift_boots"]["speed"])), "loaded: her boots work again")
+	check(is_equal_approx(h.speed, HeroData.instance().speed * float(Config.ITEMS["swift_boots"]["speed"])), "loaded: her boots work again")
 	game.queue_free()
 	await frames(3)

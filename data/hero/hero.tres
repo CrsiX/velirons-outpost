@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="HeroData" format=3 uid="uid://bengcu7tptq2r"]
+
+[ext_resource type="Script" uid="uid://yastx3c1ka2v" path="res://scripts/units/hero_look_data.gd" id="1_qr52a"]
+[ext_resource type="Script" uid="uid://bxtwuyrt3rpxw" path="res://scripts/units/hero_data.gd" id="2_06ebh"]
+
+[sub_resource type="Resource" id="Resource_x7jgs"]
+script = ExtResource("1_qr52a")
+walk_frames = 3
+walk_step = 0.2
+swing_frames = 6
+strike_frame = 2
+wind_up = 0.12
+strike = 0.08
+recover = 0.24
+hammer_frames = 4
+hammer_frame_time = 0.11
+lunge = 3.0
+still_crop = Rect2i(-24, -56, 52, 62)
+
+[resource]
+script = ExtResource("2_06ebh")
+display_name = "Hero"
+speed = 1.8
+train_pause = 4.0
+attack_cooldown = 0.9
+attack_range = 0.8
+category = 0
+sight = 4.0
+alert_radius = 6.0
+leash = 14.0
+build_efficiency = 0.5
+explore_reveal = 1.8
+gather_capacity = 2
+train_rate = 10.0
+rest_regen = 3.0
+hall_regen_share = 0.04
+hall_regen_min = 8.0
+rest_delay = 3.0
+camp_give_up = 3.0
+low_hp_xp_below = 0.5
+low_hp_xp_top = 3.0
+max_level = 20
+hp_levels = Vector2(60, 320)
+damage_levels = Vector2(8, 64)
+level_costs = Vector2(50, 400)
+xp_hit = 2.0
+xp_kill = 10.0
+xp_build_second = 1.5
+xp_explore = 1.0
+xp_corpse = 4.0
+xp_loot = 10.0
+xp_salvage = 8.0
+look = SubResource("Resource_x7jgs")

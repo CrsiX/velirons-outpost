@@ -504,7 +504,7 @@ func _run() -> void:
 	# --- hero at the start ---------------------------------------------------------
 	var hero := game.hero
 	check(hero != null and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.1 and hero.visible, "the hero starts in the village centre")
-	check(hero.mode == Hero.Mode.DEFEND and hero.xp == 0 and is_equal_approx(hero.hp, Config.HERO["hp"]), "the hero starts in Defend mode with 0 XP and full HP")
+	check(hero.mode == Hero.Mode.DEFEND and hero.xp == 0 and is_equal_approx(hero.hp, HeroData.instance().hp_at(0)), "the hero starts in Defend mode with 0 XP and full HP")
 	check(not game.population.civilians.has(hero) and game.population.count() == 4, "the hero doesn't count as a villager")
 	check(hud._hero_button.is_visible_in_tree() and Hud.button_text(hud._hero_button) == "XP 0" and hud._hero_button.icon == Art.tex("icon_hero"), "top bar shows the hero button with her XP")
 	await tap(center(hud._hero_button))
@@ -1694,11 +1694,11 @@ func _test_hero(far: Vector2i) -> void:
 	# Resting in the centre brings her HP back, slowly and only up to the max.
 	hero.hp = hero.max_hp * 0.5
 	var hp_low := hero.hp
-	await wait(Config.HERO["rest_delay"] * 0.5)
-	check(is_equal_approx(hero.hp, hp_low), "no healing in the first %.0f s of idling" % Config.HERO["rest_delay"])
-	await wait(Config.HERO["rest_delay"] + 4.0)
+	await wait(HeroData.instance().rest_delay * 0.5)
+	check(is_equal_approx(hero.hp, hp_low), "no healing in the first %.0f s of idling" % HeroData.instance().rest_delay)
+	await wait(HeroData.instance().rest_delay + 4.0)
 	var gained := hero.hp - hp_low
-	check(gained > 0.0 and gained <= Config.HERO["rest_regen"] * (Config.HERO["rest_delay"] + 4.5), "idle in the village centre she slowly gets HP back (+%.1f)" % gained)
+	check(gained > 0.0 and gained <= HeroData.instance().rest_regen * (HeroData.instance().rest_delay + 4.5), "idle in the village centre she slowly gets HP back (+%.1f)" % gained)
 	hero.hp = hero.max_hp - 0.3
 	await wait(2.0)
 	check(is_equal_approx(hero.hp, hero.max_hp) and logged("the hero is fully rested", EventLog.Level.DEBUG), "healing stops at her max HP")
@@ -1728,10 +1728,10 @@ func _test_hero(far: Vector2i) -> void:
 	game.waves.countdown = 99999.0
 	hero.hp = 1.0
 	var hp_r := hero.hp
-	await wait_until(func() -> bool: return hero._idle_time >= Config.HERO["rest_delay"] + 2.0, 30.0)
+	await wait_until(func() -> bool: return hero._idle_time >= HeroData.instance().rest_delay + 2.0, 30.0)
 	var rate := hero.hall_regen()
-	check(rate == maxf(hero.max_hp * float(Config.HERO["hall_regen_share"]), float(Config.HERO["hall_regen_min"])) and rate > float(Config.HERO["rest_regen"]), "in the hall she heals max(max HP x %s, %s) per second (%.1f), faster than in the centre" % [str(Config.HERO["hall_regen_share"]), str(Config.HERO["hall_regen_min"]), rate])
-	check(hero.hp > hp_r + float(Config.HERO["rest_regen"]) * 2.5 and "in the town hall" in hero.status(), "Rest: she heals there, fast (%s, +%.1f)" % [hero.status(), hero.hp - hp_r])
+	check(rate == maxf(hero.max_hp * HeroData.instance().hall_regen_share, HeroData.instance().hall_regen_min) and rate > HeroData.instance().rest_regen, "in the hall she heals max(max HP x %s, %s) per second (%.1f), faster than in the centre" % [str(HeroData.instance().hall_regen_share), str(HeroData.instance().hall_regen_min), rate])
+	check(hero.hp > hp_r + HeroData.instance().rest_regen * 2.5 and "in the town hall" in hero.status(), "Rest: she heals there, fast (%s, +%.1f)" % [hero.status(), hero.hp - hp_r])
 	check(logged("the hero starts healing in the town hall", EventLog.Level.DEBUG), "the start of her healing in there is logged (Debug)")
 	# A devastated hall: out into the centre, the slow rate.
 	hall.devastated = true
@@ -1784,7 +1784,7 @@ func _test_hero(far: Vector2i) -> void:
 		await get_tree().process_frame
 		t_run += get_process_delta_time()
 		max_carried = maxi(max_carried, gj.carried.size())
-	check(max_carried == Config.HERO["gather_capacity"] and game.economy.amount("gold") > gold_g, "Gather: the hero brings %d corpses home for gold" % max_carried)
+	check(max_carried == HeroData.instance().gather_capacity and game.economy.amount("gold") > gold_g, "Gather: the hero brings %d corpses home for gold" % max_carried)
 	check(hero.xp >= max_carried, "each corpse earns her XP (XP %d)" % hero.xp)
 	cs.clear_wave(99)
 
@@ -1866,7 +1866,7 @@ func _test_hero(far: Vector2i) -> void:
 	var gap := INF
 	for k in range(1, blow_times.size()):
 		gap = minf(gap, blow_times[k] - blow_times[k - 1])
-	check(blow_times.size() >= 3 and gap >= Config.HERO["attack_cooldown"] - 0.02, "switching modes while she fights gives no faster blows (%d blows in 8 s, the closest %.2f s apart, cooldown %.1f s)" % [blow_times.size(), gap, Config.HERO["attack_cooldown"]])
+	check(blow_times.size() >= 3 and gap >= HeroData.instance().attack_cooldown - 0.02, "switching modes while she fights gives no faster blows (%d blows in 8 s, the closest %.2f s apart, cooldown %.1f s)" % [blow_times.size(), gap, HeroData.instance().attack_cooldown])
 	hero.set_mode(Hero.Mode.DEFEND)
 	chaser.take_damage(1e9)
 	hero.set_mode(Hero.Mode.EXPLORE)
@@ -1935,7 +1935,7 @@ func _test_hero(far: Vector2i) -> void:
 	while t_pause < 1.5:
 		await get_tree().process_frame
 		t_pause += get_process_delta_time() / maxf(Engine.time_scale, 0.001)
-	check(hero.xp == 25 and archer.train_xp == 0.0, "during the pause (%.0f s, even at %.0fx speed) no XP goes on" % [Config.HERO["train_pause"], Engine.time_scale])
+	check(hero.xp == 25 and archer.train_xp == 0.0, "during the pause (%.0f s, even at %.0fx speed) no XP goes on" % [HeroData.instance().train_pause, Engine.time_scale])
 	hero.set_mode(Hero.Mode.DEFEND)
 	await frames(2)
 	check(hero.xp == 25 and hero.train_pause == 0.0, "changing her mode then keeps her XP")

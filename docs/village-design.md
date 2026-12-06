@@ -189,7 +189,7 @@ build, tear down or move it: it is the village, not something in it. Numbers are
 `Config.TOWN_HALL`, `BUILDING_HP` and `PIECE_PRICES`. It gathers the jobs that had no building:
 
 - **The hero's home:** in Rest mode she goes inside and heals fast, out of reach (`Hero.hall_regen`);
-  idle in the centre beside it she heals slowly (`HERO.rest_regen`). While it is devastated she
+  idle in the centre beside it she heals slowly (`data/hero/hero.tres` `rest_regen`). While it is devastated she
   rests in the centre (docs/hero-design.md §4.7, §5). She changes equipment there, only
   while idle at her post (docs/items-design.md §3).
 - **The armoury** (`Armoury`, one per village): the equipment the hero isn't wearing

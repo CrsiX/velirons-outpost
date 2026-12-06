@@ -2,7 +2,7 @@ class_name HeroLook
 extends RefCounted
 ## The hero's figure (docs/items-design.md §6.1): her shadow, her armless body
 ## (Unit.sprite) and an arm holding what she wields, shown in frames
-## (Config.HERO_LOOK; the art: tools/art/hero_look.py). The arm walks, swings
+## (HeroData.look, data/hero/hero.tres; the art: tools/art/hero_look.py). The arm walks, swings
 ## and hammers. Only a picture: it reads her blows (Hero.blow_in,
 ## blow_foreseen, on_blow) and never times them, so the swing's wind-up starts
 ## when her cooldown is about to run out and the strike frame meets the blow.
@@ -53,14 +53,14 @@ static func arm_art(weapon: String, pose: String, i: int) -> String:
 # --- every frame -------------------------------------------------------------------------------
 
 func update(delta: float) -> void:
-	var look: Dictionary = Config.HERO_LOOK
+	var look := HeroData.instance().look
 	var art := ""
 	if _t >= 0.0:
 		art = _swing(delta)
 	if art == "" and hero.hammering():
 		_hammer_t += delta
-		var n := int(look["hammer_frames"])
-		art = arm_art("hammer", "", int(_hammer_t / float(look["hammer_frame_time"])) % n)
+		var n := look.hammer_frames
+		art = arm_art("hammer", "", int(_hammer_t / look.hammer_frame_time) % n)
 	elif art == "":
 		_hammer_t = 0.0
 		art = arm_art(hero.worn("weapon"), "walk", _walk_frame())
@@ -69,7 +69,7 @@ func update(delta: float) -> void:
 		arm.scale = Vector2.ONE
 	arm.flip_h = hero.sprite.flip_h
 	if not hero.game.is_client and _t < 0.0 and hero.blow_foreseen():
-		var lead := float(look["wind_up"])
+		var lead := look.wind_up
 		if hero.blow_in() > 0.0 and hero.blow_in() <= lead:
 			_start(lead - hero.blow_in())
 
@@ -83,8 +83,8 @@ func _walk_frame() -> int:
 	if not hero.moving:
 		_walked = 0.0
 		return 0
-	var n := int(Config.HERO_LOOK["walk_frames"])
-	var k := int(_walked / float(Config.HERO_LOOK["walk_step"])) % (2 * (n - 1))
+	var n := HeroData.instance().look.walk_frames
+	var k := int(_walked / HeroData.instance().look.walk_step) % (2 * (n - 1))
 	return 0 if k % 2 == 0 else k / 2 + 1
 
 
@@ -105,8 +105,8 @@ func stop() -> void:
 
 ## A swing's three parts: before the strike frame, the strike frame, after it.
 static func _parts() -> Array[float]:
-	var look: Dictionary = Config.HERO_LOOK
-	return [float(look["wind_up"]), float(look["strike"]), float(look["recover"])]
+	var look := HeroData.instance().look
+	return [look.wind_up, look.strike, look.recover]
 
 
 ## A swing starts `t` seconds in (the host; the clients hear of it).
@@ -170,11 +170,11 @@ func _swing(delta: float) -> String:
 
 
 ## The swing frame `t` seconds in: the wind-up's frames, the strike frame
-## (HERO_LOOK strike_frame, the same for every weapon), the way back.
+## (HeroLookData.strike_frame, the same for every weapon), the way back.
 static func swing_frame(t: float) -> int:
 	var p := _parts()
-	var s := int(Config.HERO_LOOK["strike_frame"])
-	var after := int(Config.HERO_LOOK["swing_frames"]) - s - 1
+	var s := HeroData.instance().look.strike_frame
+	var after := HeroData.instance().look.swing_frames - s - 1
 	if t < p[0]:
 		return mini(int(t / p[0] * s), s - 1)
 	if t < p[0] + p[1]:
@@ -192,7 +192,7 @@ func _spin(k: float) -> void:
 
 ## Her body leans towards her foe for a moment.
 func _lunge() -> void:
-	var dx := float(Config.HERO_LOOK["lunge"]) * (-1.0 if hero.sprite.flip_h else 1.0)
+	var dx := HeroData.instance().look.lunge * (-1.0 if hero.sprite.flip_h else 1.0)
 	var tw := hero.create_tween()
 	tw.tween_property(hero.sprite, "position:x", dx, 0.08)
 	tw.tween_property(hero.sprite, "position:x", 0.0, 0.12)
@@ -242,7 +242,7 @@ static func still_pieces(body: String) -> Array[String]:
 
 
 ## `r` (a TextureRect) shows the hero `body` put together from her pieces,
-## cut to her figure (HERO_LOOK still_crop) so she fills it like other units.
+## cut to her figure (HeroLookData.still_crop) so she fills it like other units.
 static func dress_rect(r: TextureRect, body: String) -> void:
 	var pieces := still_pieces(body)
 	r.texture = _cropped(pieces[1])
@@ -261,11 +261,11 @@ static func dress_rect(r: TextureRect, body: String) -> void:
 static func _cropped(art: String) -> Texture2D:
 	if _crops.has(art):
 		return _crops[art]
-	var c: Array = Config.HERO_LOOK["still_crop"]
+	var c := HeroData.instance().look.still_crop
 	var m := Art.info(art)
 	var region := Rect2i(
-		roundi((float(c[0]) + float(m.ax)) * 2.0), roundi((float(c[1]) + float(m.ay)) * 2.0),
-		roundi(float(c[2]) * 2.0), roundi(float(c[3]) * 2.0))
+		roundi((float(c.position.x) + float(m.ax)) * 2.0), roundi((float(c.position.y) + float(m.ay)) * 2.0),
+		c.size.x * 2, c.size.y * 2)
 	var t := ImageTexture.create_from_image(Art.tex(art).get_image().get_region(region))
 	_crops[art] = t
 	return t

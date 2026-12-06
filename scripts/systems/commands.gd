@@ -533,7 +533,7 @@ func _emergency_buy(v: Village, a: Dictionary) -> Dictionary:
 
 func _hero_level_up(v: Village, _a: Dictionary) -> Dictionary:
 	var h := v.hero
-	if h.level >= Config.HERO_MAX_LEVEL - 1:
+	if h.level >= HeroData.instance().max_level - 1:
 		return fail("The hero is at her highest level")
 	if not h.can_level_up():
 		return fail("Not enough XP (%d / %d)" % [h.xp, h.level_up_cost()])

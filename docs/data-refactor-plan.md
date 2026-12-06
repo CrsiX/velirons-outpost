@@ -149,7 +149,7 @@ They change in the step of the table they read:
   migrated table fails with a message naming the new one. Flattened bags take
   the new const name.
 - The art generator: `tools/art/icons.py` (`ADVANCEMENTS`, `RELICS`),
-  `tools/art/hero_look.py` (`HERO_LOOK`), `tools/art/unit_cards.py`
+  `tools/art/hero_look.py` (`HERO_LOOK`, now `data/hero/hero.tres`), `tools/art/unit_cards.py`
   (`MILITARY`), `tools/art/units.py` (`VILLAGE_COLORS`, which stays in
   `config.gd`). After a step that changes what they read, `gen_art.py` must give
   the same art as before (compare the output).
@@ -214,7 +214,7 @@ read counts were measured when the plan was written and only explain the order.
 | 14 | `unlock-sites` | `UNLOCK_SITES` | 34 |
 | 15 | `civilians` | `CIVILIANS` + `CIVILIAN_ORDER` (the `order` field), `Config.worker_role` (`CivilianData.worker_role`); `LOCKED` names the miner too but stays for step 19 | 39 |
 | 16 | `summons` | `SUMMONS`; `SUMMON` flattened | 61 |
-| 17 | `hero` | `HERO` + `HERO_LEVELS`, `HERO_XP_PER_ACTION`, `HERO_LOOK` to `data/hero/hero.tres` | ~90 |
+| 17 | `hero` | `HERO` + `HERO_LEVELS`, `HERO_MAX_LEVEL`, `HERO_XP_PER_ACTION`, `HERO_LOOK` to `data/hero/hero.tres` (`HeroData`, look a `HeroLookData` sub-resource; level ranges are `Vector2`s, XP actions the enum `HeroData.XpAction`) | ~90 |
 | 18 | `advancements` | `ADVANCEMENTS` | 101 |
 | 19 | `military` | `MILITARY` + `LOCKED`, `TARGETING_BETTER` | ~110 |
 | 20 | `items` | `ITEMS` + `ITEM_DEFAULTS`, `ITEM_SOURCES` | ~120 |

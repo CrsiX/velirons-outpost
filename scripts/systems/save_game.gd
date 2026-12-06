@@ -722,7 +722,7 @@ static func _restore_hero(game: Game, h: Hero, d: Dictionary, field: Array[Civil
 	h.nid = int(d["n"])
 	game.register_as(h, h.nid)
 	h.level = int(d["lvl"])
-	h.max_hp = Config.hero_stat("hp", h.level)
+	h.max_hp = HeroData.instance().hp_at(h.level)
 	h.xp = float(d["xp"])
 	h.mode = int(d["mode"]) as Hero.Mode
 	var sup := int(d["sup"])

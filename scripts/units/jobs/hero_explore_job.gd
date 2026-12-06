@@ -158,13 +158,13 @@ func _finish() -> void:
 	task = Task.NONE
 	if o is UnlockSite:
 		var site := o as UnlockSite
-		w.on_action("explore")
+		w.on_action(HeroData.XpAction.EXPLORE)
 		w.game.unlock(site.unlocks(), v, w)
 		w.float_text("%s unlocked!" % Config.MILITARY[site.unlocks()]["name"], UiTheme.GOLD)
 		_look = 0.0
 	elif o is RuinedTower:
 		(o as RuinedTower).claim(v)
-		w.on_action("explore")
+		w.on_action(HeroData.XpAction.EXPLORE)
 		v.events.info("The hero claimed a ruined watchtower. Tap it to restore it (half the cost).")
 		w.float_text("Claimed!", v.color)
 		_look = 0.0
@@ -173,7 +173,7 @@ func _finish() -> void:
 		carrying = tr.reward().duplicate()
 		carrying_from = tr.display_name().to_lower()
 		if not tr.data.get("sack", false):
-			w.on_action("loot")  # (none for picking up dropped loot again)
+			w.on_action(HeroData.XpAction.LOOT)  # (none for picking up dropped loot again)
 		tr.mark_looted()
 		v.events.info("The hero looted %s (%s) and carries it home." % [_a(carrying_from), Treasure.reward_text(carrying)])
 		for other in w.game.villages:

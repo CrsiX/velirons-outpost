@@ -263,7 +263,7 @@ func build_motion(delta: float) -> void:
 	sprite.rotation = sin(_bob) * 0.15
 
 
-func on_action(_kind: String) -> void:
+func on_action(_action: HeroData.XpAction) -> void:
 	pass
 
 
