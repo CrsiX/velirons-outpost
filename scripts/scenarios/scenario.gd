@@ -59,7 +59,7 @@ var pieces_hp := 1.0
 ## "wall_tower"): every one of that kind at that level, at full HP.
 var piece_levels := {}
 ## Posts and buildings that stand finished at the start, manned:
-## {"kind": a Config.BUILDINGS key, or "wall_tower" (the corner tower nearest
+## {"kind": a building kind (data/buildings/), or "wall_tower" (the corner tower nearest
 ## that road's gate, or the one on "tile": a gate lies halfway between two
 ## corners, so the nearest is a tie), "road": which road (0: the one nearest the village by
 ## road, 1: the next, ...), "at": [lo, hi] road tiles before its gate (or

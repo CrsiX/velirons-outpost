@@ -76,7 +76,7 @@ scenes/       main.tscn, title.tscn
 
 - `game.gd` modes: `tutorial_mode`, `scenario`, `backdrop`, `networked`; a game can be `loaded`. A new game-wide rule may need to respect all of them.
 - Every player action is a command (`Commands`) so co-op clients work; the host simulates.
-- Difficulty scales enemy strength and loot only (`DIFFICULTY_SCALED`), never cooldowns or ranges. The one stated exception: a town hall's last-stand countdown (`TOWN_HALL.last_stand`).
+- Difficulty scales enemy strength and loot only (`DIFFICULTY_SCALED`), never cooldowns or ranges. The one stated exception: a town hall's last-stand countdown (`TownHallData.last_stand`, `data/buildings/town_hall.tres`).
 - Game speed is `Engine.time_scale`; real-time code must not be scaled by it.
 - Save state: a field that must survive a load needs a `SaveGame.capture` / restore line; a layout change bumps `SaveGame.FORMAT`.
 - The game log file (`GameLog`) goes in `user://game_logs`, never a folder named `logs` (Godot's own). It isn't written on the web, in the tutorial, the title backdrop or for a co-op client.

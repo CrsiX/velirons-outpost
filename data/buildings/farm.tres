@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://ixv1picuxnxt"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_15jll"]
+[ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="2_tigsq"]
+
+[sub_resource type="Resource" id="Resource_iyd7s"]
+script = ExtResource("1_15jll")
+materials = 50
+
+[resource]
+script = ExtResource("2_tigsq")
+display_name = "Farm"
+description = "3x3, outside the walls. Produces food while a farmer works it."
+order = 1
+cost = SubResource("Resource_iyd7s")
+build_time = 12.0
+size = 3
+art = "farm_field"
+defense = "civilian"
+hp = Array[float]([100.0])

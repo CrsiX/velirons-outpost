@@ -45,6 +45,7 @@ func _run() -> void:
 	_town_halls()
 	_site_ids()
 	_item_ids()
+	_building_ids()
 	if only.is_empty() or "1" in only:
 		_map_file()
 		await _play_through()
@@ -223,6 +224,25 @@ func _item_ids() -> void:
 			if not ItemData.ordinary(id):
 				bad.append(id)
 		check(bad.is_empty(), "scenario %d: every item it names exists (unknown: %s)" % [n, str(bad)])
+
+
+## Every building kind a scenario names exists (data/buildings/): what it lets
+## the player build (`build`: kinds that can be ordered), what stands at the
+## start (`prebuilt`), its pieces' levels and the pieces left standing.
+func _building_ids() -> void:
+	for n in range(1, Campaign.count() + 1):
+		var spec := Campaign.scenario(n)
+		var bad: Array[String] = []
+		for k in spec.build:
+			if not BuildingData.is_building(StringName(k)):
+				bad.append(k)
+		for p in spec.prebuilt:
+			if not BuildingData.exists(StringName(str(p.get("kind", "")))):
+				bad.append(str(p.get("kind", "")))
+		for k: String in spec.piece_levels.keys() + spec.pieces_standing.keys():
+			if not BuildingData.exists(StringName(k)):
+				bad.append(k)
+		check(bad.is_empty(), "scenario %d: every building kind it names exists (unknown: %s)" % [n, str(bad)])
 
 
 ## A scenario without a town hall: no hall, no research, no armoury, even
@@ -1049,7 +1069,7 @@ func _scenario_4() -> void:
 	var gold0 := v.economy.amount("gold")
 	Engine.time_scale = 4.0
 	check(await wait_until(when_gone(thief, func(x: Object) -> bool: return w.hp < w.max_hp() or x.dead), 300.0), "it gets there")
-	check(is_equal_approx(w.hp, w.max_hp() - float(Config.WAREHOUSE["raid_damage"])), "and plunders it: %d HP (%d / %d)" % [int(Config.WAREHOUSE["raid_damage"]), w.hp, w.max_hp()])
+	check(is_equal_approx(w.hp, w.max_hp() - Warehouse.raid_damage()), "and plunders it: %d HP (%d / %d)" % [int(Warehouse.raid_damage()), w.hp, w.max_hp()])
 	check(is_instance_valid(thief) and tb.escaping and thief.loot_gold > 0 and v.economy.amount("gold") < gold0, "and runs off with gold (%d)" % (thief.loot_gold if is_instance_valid(thief) else -1))
 	check(v.intact_huts().size() == huts, "no hut burned for it")
 	if is_instance_valid(thief):

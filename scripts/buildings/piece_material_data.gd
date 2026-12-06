@@ -17,10 +17,10 @@ extends Resource
 ## Prefixes its pieces' art names ("sandstone_": "sandstone_wall_2"; "wood_hut"
 ## is a tent); "": the plain names (stone).
 @export var art_prefix := ""
-## Scales the HP (BUILDING_HP), prices and upgrade costs (PIECE_PRICES,
-## PIECE_LEVELS, TOWER_LEVELS, the town hall's levels: each amount rounded, at
-## least 1) and build and upgrade times of the pieces in
-## Config.PIECE_MATERIAL_SCALED; a hut only looks the part.
+## Scales the HP, prices and upgrade costs (each amount rounded, at least 1)
+## and build and upgrade times of the kinds in data/buildings/ that are
+## material_scaled (walls, gates, wall towers, the town hall); a hut only
+## looks the part.
 @export var factor := 1.0
 ## The defence class (data/defense_classes/) of its walls, gates and wall towers.
 @export var defense := ""
@@ -39,11 +39,8 @@ func art_name(art: String) -> String:
 
 
 ## `cost` for a piece of this material: every amount times its factor, rounded, at least 1.
-func scaled_cost(cost: Dictionary) -> Dictionary:
-	var out := {}
-	for k in cost:
-		out[k] = maxi(1, roundi(float(cost[k]) * factor)) if int(cost[k]) > 0 else cost[k]
-	return out
+func scaled_cost(cost: Cost) -> Cost:
+	return cost.scaled(factor)
 
 
 ## The table of every material (data/piece_materials/).

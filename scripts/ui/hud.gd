@@ -1904,9 +1904,9 @@ func _build_page_build() -> Control:
 	v.add_theme_constant_override("separation", 8)
 	var grid := _entry_grid(v)
 	for kind in ["tower", "barracks", "farm", "camp", "lightstone", "training", "market", "stall"]:
-		var spec: Dictionary = Config.BUILDINGS[kind]
-		var icon := Art.tex(spec["art"])
-		var e := _entry(icon, spec["name"], spec["desc"], "Place  (%s)" % Config.cost_icons(spec["cost"]), _on_build_pressed.bind(kind), spec["art"])
+		var spec := BuildingData.find(StringName(kind))
+		var icon := Art.tex(spec.art)
+		var e := _entry(icon, spec.display_name, spec.description, "Place  (%s)" % spec.cost.icons(), _on_build_pressed.bind(kind), spec.art)
 		grid.add_child(e["panel"])
 		_build_buttons[kind] = e["button"]
 		_build_panels[kind] = e["panel"]
@@ -4023,7 +4023,7 @@ func _refresh() -> void:
 	_refresh_resources()
 	_refresh_wave()
 	for kind in _build_buttons:
-		(_build_buttons[kind] as Button).disabled = not game.economy.can_afford(Config.BUILDINGS[kind]["cost"])
+		(_build_buttons[kind] as Button).disabled = not game.economy.can_afford_cost(BuildingData.find(StringName(kind)).cost)
 		(_build_panels[kind] as Control).visible = game.allows_building(kind)
 	for role in _recruit_rows:
 		var e: Dictionary = _recruit_rows[role]

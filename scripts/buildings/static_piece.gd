@@ -1,7 +1,7 @@
 class_name StaticPiece
 extends Building
 ## Village walls and gates. They hold enemies back until devastated
-## (docs/siege-design.md) and level up to 3 for more HP (Config.PIECE_LEVELS).
+## (docs/siege-design.md) and level up to 3 for more HP (their level_table in data/buildings/).
 
 var flip := false
 
@@ -51,7 +51,7 @@ func display_name() -> String:
 
 ## Its top level: Config.PIECE_BASE_MAX_LEVEL, higher with the Fortifications advancements.
 func max_level() -> int:
-	return mini((Config.PIECE_LEVELS[kind] as Array).size(), village.max_piece_level() if village else Config.PIECE_BASE_MAX_LEVEL)
+	return mini(building_data().level_count(), village.max_piece_level() if village else Config.PIECE_BASE_MAX_LEVEL)
 
 
 func can_upgrade() -> bool:
@@ -59,13 +59,13 @@ func can_upgrade() -> bool:
 
 
 func upgrade_cost() -> Dictionary:
-	return material().scaled_cost(Config.PIECE_LEVELS[kind][level]["cost"]) if level < max_level() else {}
+	return material().scaled_cost(building_data().at_level(level + 1).cost).to_dict() if level < max_level() else {}
 
 
 func start_upgrade() -> void:
 	upgrading = true
 	upgrade_progress = 0.0
-	upgrade_time = Config.PIECE_LEVELS[kind][level]["work_time"] * material_factor()
+	upgrade_time = building_data().at_level(level + 1).work_time * material_factor()
 	queue_redraw()
 
 
@@ -79,11 +79,11 @@ func finish_upgrade() -> void:
 	refresh()
 
 
-## Its price (Config.PIECE_PRICES) plus the upgrades paid for: what repairs count.
+## Its price plus the upgrades paid for: what repairs count.
 func materials_spent() -> int:
 	var n := super.materials_spent()
 	for i in range(1, level):
-		n += int(material().scaled_cost(Config.PIECE_LEVELS[kind][i]["cost"]).get("materials", 0))
+		n += material().scaled_cost(building_data().at_level(i + 1).cost).materials
 	return n
 
 

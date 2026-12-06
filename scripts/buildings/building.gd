@@ -97,9 +97,10 @@ func setup(p_game: Game, p_kind: String, p_tile: Vector2i, p_complete: bool) -> 
 	kind = p_kind
 	tile = p_tile
 	complete = p_complete
-	if Config.BUILDINGS.has(kind):
-		size = Config.BUILDINGS[kind]["size"]
-	build_time = float(Building.price(kind).get("build_time", 1.0)) * material_factor()
+	var d := building_data()
+	if d:
+		size = d.size
+	build_time = (d.build_time if d else 1.0) * material_factor()
 	hp = max_hp()
 	position = Building.anchor_world(tile, size)
 	add_to_group("observers")
@@ -127,16 +128,15 @@ static func anchor_world(anchor: Vector2i, p_size: int) -> Vector2:
 	return Iso.to_world(Vector2(anchor) + Vector2(half, half))
 
 
-## A kind's price and build time: Config.BUILDINGS, or for the village's
-## pieces Config.PIECE_PRICES (never bought; it counts for repairs).
-static func price(p_kind: String) -> Dictionary:
-	if Config.BUILDINGS.has(p_kind):
-		return Config.BUILDINGS[p_kind]
-	return Config.PIECE_PRICES.get(p_kind, {})
+## Its kind's data (data/buildings/<kind>.tres); null for a kind without
+## any (the town hall's bench, map objects).
+func building_data() -> BuildingData:
+	return BuildingData.find(StringName(kind))
 
 
 func display_name() -> String:
-	return Config.BUILDINGS[kind]["name"] if Config.BUILDINGS.has(kind) else kind.capitalize()
+	var d := building_data()
+	return d.display_name if d else kind.capitalize()
 
 
 ## Log name, numbered per kind: "watchtower 2", "farm 1", "hut 4".
@@ -249,15 +249,15 @@ func add_progress(dt: float) -> bool:
 
 # --- HP, devastation and repairs (docs/siege-design.md) -------------------------------------
 
-## Max HP at its level (Config.BUILDING_HP, times its material's factor).
+## Max HP at its level (its data's hp, times its material's factor).
 func max_hp() -> float:
 	return hp_at(level)
 
 
 ## Max HP at level `lv`.
 func hp_at(lv: int) -> float:
-	var list: Array = Config.BUILDING_HP.get(kind, [1.0])
-	return float(list[clampi(lv - 1, 0, list.size() - 1)]) * material_factor()
+	var d := building_data()
+	return (d.hp_at(lv) if d else 1.0) * material_factor()
 
 
 ## What it is made of (made_of's data).
@@ -267,7 +267,8 @@ func material() -> PieceMaterialData:
 
 ## Its material's factor on HP, costs and times.
 func material_factor() -> float:
-	return material().factor if Config.PIECE_MATERIAL_SCALED.has(kind) else 1.0
+	var d := building_data()
+	return material().factor if d and d.material_scaled else 1.0
 
 
 ## The colour its banner cloth wears (Village.banner_tint; Art.apply's `tint`).
@@ -293,9 +294,10 @@ func can_be_hurt() -> bool:
 ## Its defence class's id (data/defense_classes/): walls, gates and wall
 ## towers by their material, everything else by its kind.
 func defense() -> String:
-	if Config.PIECE_MATERIAL_SCALED.has(kind):
+	var d := building_data()
+	if d and d.material_scaled:
 		return material().defense
-	return str(Config.BUILDINGS.get(kind, {}).get("defense", "civilian"))
+	return d.defense if d and d.defense != "" else "civilian"
 
 
 ## Its defence class (defense()).
@@ -460,9 +462,9 @@ func free_for_work() -> bool:
 ## What was paid for the construction under way.
 func paid_cost() -> Dictionary:
 	var out := {}
-	if not Config.BUILDINGS.has(kind):
+	if not BuildingData.is_building(StringName(kind)):
 		return out
-	var cost: Dictionary = Building.price(kind)["cost"]
+	var cost := building_data().cost.to_dict()
 	for res in cost:
 		out[res] = ceili(cost[res] * paid_share)
 	return out
@@ -505,9 +507,10 @@ func teardown_time() -> float:
 
 
 ## Building material spent on it: its price plus paid upgrades (override).
-## The village's pieces count their Config.PIECE_PRICES.
+## The village's pieces count their price too (data/buildings/), never paid.
 func materials_spent() -> int:
-	return int(material().scaled_cost(Building.price(kind).get("cost", {})).get("materials", 0))
+	var d := building_data()
+	return material().scaled_cost(d.cost).materials if d else 0
 
 
 ## What a finished tear-down gives back: a share of the material spent on

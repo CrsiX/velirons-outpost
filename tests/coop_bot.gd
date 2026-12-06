@@ -276,7 +276,7 @@ func _test_last_stand(vs: Array[Village], v2: Village) -> void:
 	var mat := v2.economy.amount("materials")
 	v2.economy.add("materials", -mat)  # (no repair can be paid: nobody saves it here)
 	h.take_damage(1e9)
-	var normal := float(Config.TOWN_HALL["last_stand"][Settings.difficulty_key()])
+	var normal := TownHallData.instance().last_stand(Settings.difficulty)
 	check(h.devastated and is_equal_approx(v2.last_stand_left(), normal) and not v2.fallen, "a devastated town hall: the last stand starts, the village still stands")
 	check(vs[0].events.entries.any(func(e: Dictionary) -> bool: return e["text"].begins_with("Town %s falls in" % v2.village_name) and e["level"] == EventLog.Level.IMPORTANT), "the other players hear: Town %s falls in x s" % v2.village_name)
 	v2.last_stand = 0.2
@@ -288,8 +288,8 @@ func _test_last_stand(vs: Array[Village], v2: Village) -> void:
 	await frames(3)
 	v2.population.spawn("builder")
 	await frames(3)
-	var want := normal * float(Config.TOWN_HALL["retry_factor"])
-	check(absf(v2.last_stand_left() - want) < 1.0 and v2.fallen, "emptied and given a villager again: a second chance, %s x as long (%.1f of %.1f s)" % [str(Config.TOWN_HALL["retry_factor"]), v2.last_stand_left(), want])
+	var want := normal * TownHallData.instance().retry_factor
+	check(absf(v2.last_stand_left() - want) < 1.0 and v2.fallen, "emptied and given a villager again: a second chance, %s x as long (%.1f of %.1f s)" % [str(TownHallData.instance().retry_factor), v2.last_stand_left(), want])
 	v2.last_stand = 0.2
 	await wait(0.6)
 	for c in v2.population.civilians.duplicate():

@@ -194,7 +194,7 @@ func _test_elemental_regen() -> void:
 
 
 func _test_config() -> void:
-	var min_tower: float = Config.TOWER_RANGE.values().min()
+	var min_tower := minf((BuildingData.find(&"tower") as TowerData).base_range, (BuildingData.find(&"wall_tower") as TowerData).base_range)
 	var ranges_ok := true
 	var tree_ok := true
 	var curves_ok := true
@@ -240,7 +240,7 @@ func _test_config() -> void:
 			top = maxi(top, MilitaryData.find(k).upgrade_cost_at(lv).gold)
 	check(top <= 300 and MilitaryData.find(&"archer").upgrade_cost_at(Config.MAX_UNIT_LEVEL - 1).is_zero(), "upgrades cost at most 300 gold; none past level 10")
 	check(Config.unit_revive_time(9) > Config.unit_revive_time(0), "revive time grows with the level (%.0f to %.0f s)" % [Config.unit_revive_time(0), Config.unit_revive_time(9)])
-	check(Config.BARRACKS_LEVELS.map(func(l: Dictionary) -> int: return l["slots"]) == [1, 2, 3], "barracks: 1 / 2 / 3 benches")
+	check(BuildingData.find(&"barracks").level_table.levels.map(func(l: BarracksLevelData) -> int: return l.slots) == [1, 2, 3], "barracks: 1 / 2 / 3 benches")
 
 
 func behaviors_have(role: MilitaryData.Role) -> bool:

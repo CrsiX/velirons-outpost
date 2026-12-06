@@ -21,7 +21,7 @@ In all three, Brenna is away from home: **no revive** (`hero_revives` false), so
 - Map: `data/maps/guildtown.json`, a Coast map with the village on a sea inlet, started by `tools/make_scenario_map.gd -- 4` and hand-edited in the map editor since: the guild's city quay (city zone, timber piers into the harbour) north-west of the walls, where the warehouse stands (`_spot_by_water` puts it on the free land nearest the water).
 
 **What it added to the engine, and why.**
-- **`Warehouse`** (campaign-only, prebuilt) with the thieves' special behaviour (`ThiefBehavior`): they take their road to where it passes nearest, cross over, plunder and run back. Tunables in `Config.WAREHOUSE`.
+- **`Warehouse`** (campaign-only, prebuilt) with the thieves' special behaviour (`ThiefBehavior`): they take their road to where it passes nearest, cross over, plunder and run back. Its numbers are in `data/buildings/warehouse.tres` (`WarehouseData`).
 - **`must_stand`** on `Scenario`: kinds that must not fall.
 - **`GuildMaster`**, the first resident who never leaves her hut (safe while it stands, dies with it), and `Scenario.homes` / `Hut.look` so a named villager's hut can look like a guild house.
 

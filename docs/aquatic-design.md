@@ -99,7 +99,7 @@ heavy burst that hurts far more than any one land enemy.
   then stay up a minimum next time, so it can't dodge forever.
 - **Range as a design lever.** Its blast range sits between level 2 and level 3 tower reach:
   level 1-2 watchtowers can't answer it, so the player must upgrade or place towers well. Tune
-  against `TOWER_RANGE` / `TOWER_LEVELS`.
+  against the watchtower's range (`TowerData.range_at`).
 - It makes shore land dangerous to build on and work on (farms by water, foresters, gatherers)
   rather than threatening the walls.
 

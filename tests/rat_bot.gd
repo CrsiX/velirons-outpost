@@ -493,7 +493,7 @@ func _test_teardown() -> void:
 	check((info_d["actions"] as Array).any(func(x: Dictionary) -> bool: return x["label"] == "Stop tear-down"), "its panel offers \"Stop tear-down\"")
 	var home := await wait_until(func() -> bool: return u.state == MilitaryUnit.State.RESERVE, 60.0)
 	check(home, "the unit walks back into the reserve")
-	var want := floori(Config.BUILDINGS["tower"]["cost"]["materials"] * Config.TEARDOWN_REFUND)
+	var want := floori(BuildingData.find(&"tower").cost.materials * Config.TEARDOWN_REFUND)
 	var gone := await wait_until(when_gone(tower, func(x: Object) -> bool: return (x as Node).is_queued_for_deletion()), 90.0)
 	await frames(2)
 	if not gone:
@@ -504,12 +504,12 @@ func _test_teardown() -> void:
 	b.level = 2
 	b.hp = b.max_hp()
 	b.fit_slots()
-	var spent: int = Config.BUILDINGS["barracks"]["cost"]["materials"] + Config.BARRACKS_LEVELS[1]["cost"]["materials"]
+	var spent: int = BuildingData.find(&"barracks").cost.materials + BuildingData.find(&"barracks").at_level(2).cost.materials
 	check(b.teardown_refund() == floori(spent * Config.TEARDOWN_REFUND), "paid upgrades count towards the refund (%d)" % b.teardown_refund())
 	game.construction.order_upgrade(b)
 	var before := game.economy.amount("materials")
 	game.command("tear_down", {"building": b.nid})
-	check(not b.upgrading and game.economy.amount("materials") == before + int(Config.BARRACKS_LEVELS[2]["cost"].get("materials", 0)), "a pending upgrade is called off and refunded")
+	check(not b.upgrading and game.economy.amount("materials") == before + BuildingData.find(&"barracks").at_level(3).cost.materials, "a pending upgrade is called off and refunded")
 	check(game.command("stop_tear_down", {"building": b.nid})["ok"] and not b.tearing_down and b.working() and not game.construction.queue.has(b), "Stop tear-down: it works again as before")
 	# A farm: its farmer is freed (or moves to another vacant farm); huts can't go.
 	ensure_role("farmer")
@@ -538,7 +538,7 @@ func _test_teardown() -> void:
 ## A spot for `kind` near `near` with open ground all round it (trees may
 ## come right up to the walls, which would box a tower in).
 func open_spot(kind: String, near: Vector2i) -> Vector2i:
-	var size: int = Config.BUILDINGS[kind]["size"]
+	var size: int = BuildingData.find(StringName(kind)).size
 	var best := find_spot(kind, near)
 	var best_d := INF
 	for dy in range(-10, 11):

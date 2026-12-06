@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://b3s70862pdlrq"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_k6ndk"]
+[ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="2_jdbe8"]
+
+[sub_resource type="Resource" id="Resource_mot5p"]
+script = ExtResource("1_k6ndk")
+materials = 40
+
+[resource]
+script = ExtResource("2_jdbe8")
+display_name = "Graveyard"
+description = "3x3. Gatherers carry the fallen of the battlefield here and bury them, so no necromancer can raise them again."
+order = 10
+cost = SubResource("Resource_mot5p")
+build_time = 16.0
+size = 3
+art = "graveyard"
+defense = "civilian"
+hp = Array[float]([150.0])
+campaign = true

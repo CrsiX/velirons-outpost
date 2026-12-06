@@ -47,7 +47,7 @@ func pick_route(length: int, seed_value: int, which: int = 0) -> bool:
 ## before the gate (nearest to the middle of that stretch), clear of `taken`;
 ## else the nearest free one by the village.
 func by_road(kind: String, lo: int, hi: int, taken: Array[Vector2i]) -> Vector2i:
-	var size: int = Config.BUILDINGS[kind]["size"]
+	var size: int = BuildingData.find(StringName(kind)).size
 	var best := Vector2i(-1, -1)
 	var best_score := INF
 	var n := route.size()
@@ -127,7 +127,7 @@ func spot(kind: String, picked: Vector2i) -> Vector2i:
 func fits(kind: String, t: Vector2i, taken: Array[Vector2i]) -> bool:
 	if game.construction.placement_error(kind, t, true) != "":
 		return false
-	for f in Building.footprint(t, Config.BUILDINGS[kind]["size"]):
+	for f in Building.footprint(t, BuildingData.find(StringName(kind)).size):
 		for k in taken:
 			if maxi(absi(f.x - k.x), absi(f.y - k.y)) <= 1:
 				return false

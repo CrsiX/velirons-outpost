@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://cic7tvq1ctrk7"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_xemeq"]
+[ext_resource type="Resource" uid="uid://cfmpc0va6k5xp" path="res://data/building_levels/wall.tres" id="2_a67os"]
+[ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="3_s2pk1"]
+
+[sub_resource type="Resource" id="Resource_imlc7"]
+script = ExtResource("1_xemeq")
+materials = 30
+
+[resource]
+script = ExtResource("3_s2pk1")
+display_name = "Village Wall"
+description = "Holds enemies back. Enemies break through where it's weakest; a broken wall lets them in past the gate."
+order = 16
+cost = SubResource("Resource_imlc7")
+build_time = 10.0
+art = "wall"
+hp = Array[float]([100.0, 200.0, 400.0, 600.0, 800.0])
+level_table = ExtResource("2_a67os")
+piece = true
+material_scaled = true

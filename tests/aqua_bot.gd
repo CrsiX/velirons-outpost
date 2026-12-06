@@ -236,10 +236,10 @@ func _test_config() -> void:
 	var c: Dictionary = Config.ENEMIES["crab"]
 	var g: Dictionary = Config.ENEMIES["goblin"]
 	check(c["hp"] == g["hp"] and c["damage"] == g["damage"] and c["speed"] == g["speed"], "a crab is a goblin that can swim")
-	var l3: float = Config.TOWER_RANGE["tower"] + Config.TOWER_LEVELS[2]["range_bonus"]
-	var l2: float = Config.TOWER_RANGE["tower"] + Config.TOWER_LEVELS[1]["range_bonus"]
+	var l3 := (BuildingData.find(&"tower") as TowerData).range_at(3)
+	var l2 := (BuildingData.find(&"tower") as TowerData).range_at(2)
 	var blast: float = Config.ENEMIES["leviathan"]["blast_range"]
-	check(blast > l2 and blast < l3 and blast < Config.TOWER_RANGE["wall_tower"], "the leviathan outranges a level 2 watchtower (%.1f > %.1f), not a level 3 one or a wall tower" % [blast, l2])
+	check(blast > l2 and blast < l3 and blast < (BuildingData.find(&"wall_tower") as TowerData).base_range, "the leviathan outranges a level 2 watchtower (%.1f > %.1f), not a level 3 one or a wall tower" % [blast, l2])
 	check(not Config.ENEMIES["leviathan"].get("revivable", true) and not Config.ENEMIES["octopus"].get("revivable", true), "leviathan and octopus corpses can't be raised")
 	check(not Config.ENEMIES["octopus_arm"].get("library", true) and not Config.WAVE_MIX.has("octopus_arm"), "an octopus's arm is no wave member and has no library entry")
 	var water_kinds := ["crab", "siren", "leviathan", "octopus"]

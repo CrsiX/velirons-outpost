@@ -20,7 +20,7 @@ extends Resource
 @export var recruitable := false
 ## At most this many per village (0: no limit).
 @export var max_count := 0
-## The building kind it works at (a Config.BUILDINGS key; "" none): new ones
+## The building kind it works at (a BuildingData id in data/buildings/; "" none): new ones
 ## go straight to a vacant one (Population, Workplace).
 @export var works_at := ""
 ## A Resident's status at home ("praying for the dead"; "" for "at home").

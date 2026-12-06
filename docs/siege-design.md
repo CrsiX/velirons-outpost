@@ -2,8 +2,9 @@
 
 Status: **built; describes the current code**. Tested by tests/siege_bot.gd.
 Scope: why buildings have HP, devastation, repairs, gate and wall levels, and how enemies
-break into a village. Every number lives in `scripts/core/config.gd` (`BUILDING_HP`,
-`PIECE_PRICES`, `PIECE_LEVELS`, `REPAIR_SHARE`, `REPAIR_TIME_SHARE`, the `SIEGE_*` constants, each enemy's
+break into a village. Every number lives in the buildings' data (`data/buildings/`: HP per
+level, prices, also the pieces'; upgrade levels in `data/building_levels/`), in
+`scripts/core/config.gd` (`REPAIR_SHARE`, `REPAIR_TIME_SHARE`, the `SIEGE_*` constants, each enemy's
 `"siege"` and `"entry"`); the mechanics are in `scripts/systems/siege.gd`. The village is in
 docs/village-design.md, enemies in docs/enemies-design.md.
 
@@ -23,7 +24,7 @@ docs/village-design.md, enemies in docs/enemies-design.md.
 
 ## 2. HP
 
-`Config.BUILDING_HP` gives each kind's max HP per level (index = level − 1).
+A kind's data (`BuildingData.hp`) gives its max HP per level (index = level − 1).
 
 - A finished building starts at full HP; construction sites have none and take no damage.
 - **Upgrades** raise the max HP and add the difference to current HP, so a damaged piece
@@ -47,7 +48,7 @@ its data file (`data/defense_classes/`), shown in the library's Damage tab:
   graveyard, grove, ...). Normal damage.
 - **Poison does nothing to any building.** A poisoner threatens people, not walls (enemies
   §4a).
-- **Who decides:** a building kind names its class in `BUILDINGS` (`"defense"`); walls, gates
+- **Who decides:** a building kind names its class in its data (`defense`); walls, gates
   and wall towers take theirs from their material (§2a, its `defense` in `data/piece_materials/`), because a village's
   pieces share one kind each (`Building.defense`). The druids' grove is a barracks, so wood.
 - **The factor multiplies the blow's `siege` factor.** `siege` is how good the enemy is at
@@ -68,7 +69,7 @@ village should look like a Highlands village.
 - Stone, sandstone, basalt, limestone, granite and ice are alike in play. Wood is the one with a
   gameplay meaning: an improvised palisade for forward outposts, cheaper and weaker by one
   factor that scales HP, price, upgrade costs and build / repair / upgrade times together
-  (`PIECE_MATERIAL_SCALED`, `PieceMaterialData.scaled_cost`), so it stays internally consistent
+  (`BuildingData.material_scaled`, `PieceMaterialData.scaled_cost`), so it stays internally consistent
   instead of needing its own tables. Its town hall is the Field Command, a tent
   (docs/village-design.md §3a), the same in play.
 - Each material has its own art for every level and its ruin; the name is the stone name
@@ -113,15 +114,15 @@ and a toast says so.
   site. The building gets back the HP paid for. Damage taken during a repair isn't added to
   it: order another afterwards (no moving target).
 - **Cancelling** refunds like a site.
-- **The village pieces were never bought**, so `PIECE_PRICES` gives them a price (and build
+- **The village pieces were never bought**, so their data gives them a price (and build
   time) for the repair formula; a restored ruin counts its full list price.
 - **Huts** are repaired all or nothing (*Rebuild*, half the price); *Rebuild all huts* queues
   every ruin.
 - **The ruined watchtower** (docs/world-objects-design.md §9.5) is claimed by the hero; *Restore*
   turns it into a devastated watchtower of the claimer and orders its repair at once, for
   half a watchtower's price: cheaper than building new, as the reward for claiming it.
-- **Gate and wall levels** (`PIECE_LEVELS`): up to level 3 for material and a builder's time,
-  like towers. They only add HP and look. Wall towers use `TOWER_LEVELS` and also gain HP.
+- **Gate and wall levels** (`data/building_levels/gate.tres`, `wall.tres`): up to level 3 for material and a builder's time,
+  like towers. They only add HP and look. Wall towers use the towers' levels (`data/building_levels/tower.tres`) and also gain HP.
 
 ## 5. Enemies at the village
 
@@ -245,9 +246,9 @@ scenario tactics later.
 
 ### 5.6 The town hall
 
-- **HP and defence:** a `BUILDING_HP` entry per level (`"town_hall"`), stone defence, following
-  the village's piece material like the walls (§2a, `PIECE_MATERIAL_SCALED`, docs/village-design.md
-  §3a). Its repair price and time are in `PIECE_PRICES` (it was never bought). Like a hut it never
+- **HP and defence:** HP per level (`data/buildings/town_hall.tres`), stone defence, following
+  the village's piece material like the walls (§2a, `material_scaled`, docs/village-design.md
+  §3a). Its repair price and time are its data's `cost` and `build_time` (it was never bought). Like a hut it never
   blocks its tiles: villagers go in and out, and the corner tower behind it can always be
   reached across it, even with trees right outside the walls.
 - **A raid target:** an enemy inside picks it by the coin flip (§5.3) as "the nearest other

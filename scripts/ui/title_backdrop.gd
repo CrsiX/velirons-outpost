@@ -298,7 +298,7 @@ func _place(p: TitlePost, taken: Array[Vector2i]) -> void:
 			push_warning("Title backdrop: no room for a %s in %s" % [kind, scene.display_name])
 			return
 		b = v.construction._new_building(kind, tile, not p.site)
-		taken.append_array(Building.footprint(tile, Config.BUILDINGS[kind]["size"]))
+		taken.append_array(Building.footprint(tile, BuildingData.find(StringName(kind)).size))
 		if p.site:
 			v.construction.queue.append(b)
 			v.construction.changed.emit()
@@ -359,7 +359,7 @@ func _by_road(kind: String, lo: int, hi: int, taken: Array[Vector2i]) -> Vector2
 
 ## `off`: how far off the road it may stand (0: touching it).
 func _by_road_in(kind: String, lo: int, hi: int, taken: Array[Vector2i], off := 0) -> Vector2i:
-	var size: int = Config.BUILDINGS[kind]["size"]
+	var size: int = BuildingData.find(StringName(kind)).size
 	var best := Vector2i(-1, -1)
 	var best_score := INF
 	var n := route.size()
@@ -381,7 +381,7 @@ func _by_road_in(kind: String, lo: int, hi: int, taken: Array[Vector2i], off := 
 
 ## A free spot for `kind` on the shore (by water) nearest the village, clear of `taken`.
 func _by_shore(kind: String, taken: Array[Vector2i]) -> Vector2i:
-	var size: int = Config.BUILDINGS[kind]["size"]
+	var size: int = BuildingData.find(StringName(kind)).size
 	return _nearest(func(t: Vector2i) -> bool:
 		if not _fits(kind, t, taken):
 			return false
@@ -420,7 +420,7 @@ func _touches_road(t: Vector2i, size: int) -> bool:
 func _fits(kind: String, t: Vector2i, taken: Array[Vector2i]) -> bool:
 	if game.player_village.construction.placement_error(kind, t, true) != "":
 		return false
-	for f in Building.footprint(t, Config.BUILDINGS[kind]["size"]):
+	for f in Building.footprint(t, BuildingData.find(StringName(kind)).size):
 		for k in taken:
 			if maxi(absi(f.x - k.x), absi(f.y - k.y)) <= 1:
 				return false

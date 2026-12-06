@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://b8m2radbewju1"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_cv2b2"]
+[ext_resource type="Resource" uid="uid://c1xlhyrcuw156" path="res://data/building_levels/stall.tres" id="2_j4vve"]
+[ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="3_dnchk"]
+
+[sub_resource type="Resource" id="Resource_voexh"]
+script = ExtResource("1_cv2b2")
+materials = 30
+
+[resource]
+script = ExtResource("3_dnchk")
+display_name = "Trade Stall"
+description = "2x2. The merchant's stall: while he tends it, gold buys building material and food from his stock. Rats eat his goods."
+order = 8
+cost = SubResource("Resource_voexh")
+build_time = 12.0
+size = 2
+art = "stall"
+defense = "civilian"
+hp = Array[float]([100.0, 150.0, 200.0])
+level_table = ExtResource("2_j4vve")
+campaign = true

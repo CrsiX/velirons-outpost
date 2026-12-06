@@ -233,14 +233,14 @@ func _post(g: Game, p: TitlePost, used: Array) -> Building:
 		return null
 	for b in g.player_village.buildings():
 		if p.shore and b.kind == p.kind and not used.has(b) and not g.map.in_village(b.tile) \
-				and Building.footprint(b.tile, Config.BUILDINGS[b.kind]["size"]).any(func(f: Vector2i) -> bool: return MapData.neighbors4(f).any(func(n: Vector2i) -> bool: return g.map.is_water(n))):
+				and Building.footprint(b.tile, BuildingData.find(StringName(b.kind)).size).any(func(f: Vector2i) -> bool: return MapData.neighbors4(f).any(func(n: Vector2i) -> bool: return g.map.is_water(n))):
 			return b
 	for b in g.player_village.buildings():
 		if b.kind == p.kind and not used.has(b) and not g.map.in_village(b.tile) and not p.shore:
 			# (By the road lo to hi tiles before the gate; where woods close in
 			# there, a little further along or a few tiles off it: TitleBackdrop._by_road.)
 			for d in range(maxi(0, p.at.x - 6), p.at.y + 7):
-				for f in Building.footprint(b.tile, Config.BUILDINGS[b.kind]["size"]):
+				for f in Building.footprint(b.tile, BuildingData.find(StringName(b.kind)).size):
 					var r := bd.road_tile(d)
 					if maxi(absi(f.x - r.x), absi(f.y - r.y)) <= 4:
 						return b

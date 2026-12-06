@@ -383,10 +383,10 @@ func _git_rev() -> String:
 ## hash were balanced the same.
 func _config_hash() -> String:
 	var all := {
-		"enemies": Config.ENEMIES, "military": _data_values(MilitaryData.table()), "summons": _data_values(SummonData.table()), "summon": [Config.SUMMON_ATTACK_COOLDOWN, Config.SUMMON_ATTACK_RANGE, Config.SUMMON_SIGHT, Config.SUMMON_LEASH, Config.SUMMON_REGEN_DELAY], "buildings": Config.BUILDINGS,
+		"enemies": Config.ENEMIES, "military": _data_values(MilitaryData.table()), "summons": _data_values(SummonData.table()), "summon": [Config.SUMMON_ATTACK_COOLDOWN, Config.SUMMON_ATTACK_RANGE, Config.SUMMON_SIGHT, Config.SUMMON_LEASH, Config.SUMMON_REGEN_DELAY], "buildings": _data_values(BuildingData.table()),
 		"civilians": _data_values(CivilianData.table()), "hero": _props(HeroData.instance()), "advancements": _data_values(AdvancementData.table()), "items": _data_values(ItemData.table()),
-		"item_sources": [Config.ITEM_SOURCES_CAMP, Config.ITEM_SOURCES_LAIR, Config.ITEM_SOURCES_LAIR_LOOT, Config.ITEM_SOURCES_WAVE_FROM, Config.ITEM_SOURCES_WAVE, Config.ITEM_SOURCES_TREASURE, Config.ITEM_SOURCES_TREASURE_MAX, Config.ITEM_SOURCES_TREASURE_GOLD, Config.ITEM_SOURCES_DROP_RADIUS], "tower_levels": Config.TOWER_LEVELS,
-		"barracks_levels": Config.BARRACKS_LEVELS, "wave_mix": Config.WAVE_MIX, "start": [Config.START_GOLD, Config.START_FOOD, Config.START_MATERIALS],
+		"item_sources": [Config.ITEM_SOURCES_CAMP, Config.ITEM_SOURCES_LAIR, Config.ITEM_SOURCES_LAIR_LOOT, Config.ITEM_SOURCES_WAVE_FROM, Config.ITEM_SOURCES_WAVE, Config.ITEM_SOURCES_TREASURE, Config.ITEM_SOURCES_TREASURE_MAX, Config.ITEM_SOURCES_TREASURE_GOLD, Config.ITEM_SOURCES_DROP_RADIUS],
+		"wave_mix": Config.WAVE_MIX, "start": [Config.START_GOLD, Config.START_FOOD, Config.START_MATERIALS],
 		"scalars": [Config.WAVE_HP_GROWTH, Config.FIRST_WAVE_DELAY, Config.WAVE_BUFFER, Config.FARM_RATE, Config.FOOD_UPKEEP,
 			Config.MINE_GOLD_RATE, Config.CIVILIAN_HP, Config.UNIT_REGEN, Config.TREE_CHOP_TIME, Config.EMERGENCY_TRADE_AMOUNT, Config.EMERGENCY_TRADE_GOLD, Config.EMERGENCY_TRADE_BUNDLES, Config.MARKET,
 			Config.EARLY_CALL_GOLD_PER_SECOND, Config.WAVE_MIX_CAP, Config.TEARDOWN_REFUND],
@@ -410,8 +410,20 @@ static func _props(r: Resource) -> Dictionary:
 		var key: String = p["name"]
 		if p["usage"] & PROPERTY_USAGE_STORAGE and key != "resource_path" and key != "script":
 			var v: Variant = r.get(key)
-			out[key] = _props(v) if v is Resource else v
+			out[key] = _value(v)
 	return out
+
+
+## `v` as plain data: a resource by its properties, an array of them each so.
+static func _value(v: Variant) -> Variant:
+	if v is Resource:
+		return _props(v)
+	if v is Array:
+		var out := []
+		for x: Variant in v:
+			out.append(_value(x))
+		return out
+	return v
 
 
 ## A few numbers that tell which balance a record was made with at a glance.

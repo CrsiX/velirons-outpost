@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildingLevels" format=3 uid="uid://cvxckct6wemb5"]
+
+[ext_resource type="Script" uid="uid://cykggqtnv10ri" path="res://scripts/buildings/building_level_data.gd" id="1_ptc6k"]
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="2_2x8db"]
+[ext_resource type="Script" uid="uid://cxwcvfyx0211k" path="res://scripts/buildings/barracks_level_data.gd" id="3_0evif"]
+[ext_resource type="Script" uid="uid://ilqddo1tw2g3" path="res://scripts/buildings/building_levels.gd" id="4_xq7h2"]
+
+[sub_resource type="Resource" id="Resource_82ytl"]
+script = ExtResource("2_2x8db")
+
+[sub_resource type="Resource" id="Resource_7rb8m"]
+script = ExtResource("3_0evif")
+slots = 1
+turn_out_range = 4.0
+cost = SubResource("Resource_82ytl")
+
+[sub_resource type="Resource" id="Resource_kisky"]
+script = ExtResource("2_2x8db")
+materials = 60
+
+[sub_resource type="Resource" id="Resource_rrv0v"]
+script = ExtResource("3_0evif")
+slots = 2
+turn_out_range = 5.0
+cost = SubResource("Resource_kisky")
+work_time = 10.0
+
+[sub_resource type="Resource" id="Resource_bgy30"]
+script = ExtResource("2_2x8db")
+materials = 90
+
+[sub_resource type="Resource" id="Resource_1xtlk"]
+script = ExtResource("3_0evif")
+slots = 3
+turn_out_range = 6.0
+cost = SubResource("Resource_bgy30")
+work_time = 14.0
+
+[resource]
+script = ExtResource("4_xq7h2")
+levels = Array[ExtResource("1_ptc6k")]([SubResource("Resource_7rb8m"), SubResource("Resource_rrv0v"), SubResource("Resource_1xtlk")])

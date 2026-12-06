@@ -343,107 +343,16 @@ const LIGHTSTONE_SIGHT := 5.0  # light stones watch this far, entirely passively
 const BUILDING_SIGHT := 3.0  # every other finished building
 const TOWER_SIGHT_BONUS := 0.7  # manned towers see this far beyond their range
 
-## Buildings the player can order. "size" is the square footprint in tiles;
-## "defense" its defence class (data/defense_classes/).
-const BUILDINGS := {
-	"tower": {
-		"name": "Watchtower", "cost": {"materials": 30}, "build_time": 8.0, "size": 1, "art": "watchtower", "defense": "stone_defense",
-		"desc": "Built in the wilderness by a builder. Station an archer on it.",
-	},
-	"farm": {
-		"name": "Farm", "cost": {"materials": 50}, "build_time": 12.0, "size": 3, "art": "farm_field", "defense": "civilian",
-		"desc": "3x3, outside the walls. Produces food while a farmer works it.",
-	},
-	"hut": {
-		# (Never built new: a ruined hut is rebuilt for REPAIR_SHARE of this, i.e. 40.)
-		"name": "Village Hut", "cost": {"materials": 80}, "build_time": 10.0, "size": 1, "art": "hut", "defense": "civilian",
-		"desc": "Houses one civilian. Can only be rebuilt on a ruined lot.",
-	},
-	"camp": {
-		"name": "Worker Camp", "cost": {"materials": 25}, "build_time": 6.0, "size": 1, "art": "worker_camp", "defense": "civilian",
-		"desc": "Base for one forester, who cuts nearby trees for building material.",
-	},
-	"barracks": {
-		"name": "Barracks", "cost": {"materials": 20, "gold": 30}, "build_time": 16.0, "size": 2, "art": "barracks", "defense": "wood_defense",
-		"desc": "2x2. Units wait on its benches (1 per level, up to 3) and turn out when enemies come near. Upgrade for more benches and range.",
-	},
-	"training": {
-		"name": "Training Grounds", "cost": {"materials": 40, "gold": 40}, "build_time": 14.0, "size": 2, "art": "training_grounds", "defense": "wood_defense",
-		"desc": "2x2. Station a military unit here; the hero (in Train mode) passes on her XP to level it up for free.",
-	},
-	"lightstone": {
-		"name": "Light Stone", "cost": {"materials": 20}, "build_time": 10.0, "size": 1, "art": "light_stone", "defense": "stone_defense",
-		"desc": "Rune pillar that lights up the land around it. Needs no one to man it.",
-	},
-	# One per village, on a road (MARKET; docs/market-design.md). Off in the
-	# campaign unless a scenario switches it on (Scenario.market).
-	"market": {
-		"name": "Marketplace", "cost": {"materials": 90, "gold": 30}, "build_time": 20.0, "size": 3, "art": "market", "defense": "civilian",
-		"desc": "3x3, by a road; one per village. Buy food and material for gold; a trader sells your surplus by trade caravan. Rats eat its food.",
-	},
-	# The merchant's trade stall (docs/scenarios-design.md §7.4): only in the
-	# campaign's scenarios that allow it ("campaign": never in a normal game).
-	# Its level is its stage (STALL_LEVELS); the merchant works it.
-	"stall": {
-		"name": "Trade Stall", "cost": {"materials": 30}, "build_time": 12.0, "size": 2, "art": "stall", "defense": "civilian",
-		"campaign": true,
-		"desc": "2x2. The merchant's stall: while he tends it, gold buys building material and food from his stock. Rats eat his goods.",
-	},
-	# The guild's warehouse (scenario 4: it must not fall); prebuilt by a
-	# scenario, never placed by the player. Enemies breaking in go for it as
-	# for a hut and plunder it (WAREHOUSE).
-	"warehouse": {
-		"name": "Guild Warehouse", "cost": {"materials": 80}, "build_time": 20.0, "size": 2, "art": "warehouse", "defense": "civilian",
-		"campaign": true,
-		"desc": "2x2. The guild's stock. Enemies that break in go for it as for a hut and plunder it.",
-	},
-	# The battlefield's graveyard by the chapel (scenario 6); prebuilt by the
-	# scenario. Gatherers carry the fallen (Corpse.fallen) here to be buried.
-	"graveyard": {
-		"name": "Graveyard", "cost": {"materials": 40}, "build_time": 16.0, "size": 3, "art": "graveyard", "defense": "civilian",
-		"campaign": true,
-		"desc": "3x3. Gatherers carry the fallen of the battlefield here and bury them, so no necromancer can raise them again.",
-	},
-	# The druids' grove by their stone circle (scenario 7): barracks whose
-	# benches only druids sit on; prebuilt by the scenario at level 3.
-	"grove": {
-		"name": "Druids' Grove", "cost": {"materials": 40}, "build_time": 16.0, "size": 2, "art": "grove", "defense": "wood_defense",
-		"campaign": true,
-		"desc": "2x2. The druids' own barracks by their stone circle. They turn out for enemies near it, but take no orders.",
-	},
-	# The harbour village's church (scenario 9): prebuilt by the scenario in
-	# its place inside the walls ("inside": a prebuilt one may stand there).
-	# The priests keep the First King's Hand there once it is home (Church).
-	"church": {
-		"name": "Church", "cost": {"materials": 120}, "build_time": 30.0, "size": 3, "art": "church", "defense": "civilian",
-		"campaign": true, "inside": true,
-		"desc": "3x3, inside the walls. The priests' church, where they keep the First King's Hand once it is home.",
-	},
-}
-
-## The guild warehouse (Warehouse; docs/scenarios-design.md §7.7):
-## raid_damage: HP an enemy that gets to it takes (it is gone then, as after
-## burning a hut).
-const WAREHOUSE := {"raid_damage": 50.0}
+## Every building kind, the village's pieces too, is a BuildingData (or a
+## subclass: TowerData, TownHallData, WarehouseData) in data/buildings/: its
+## price, build time, size, HP per level, defence class and the like; its
+## upgrade levels are in data/building_levels/ (BuildingLevels).
 
 ## The battlefield's fallen (scenario 6; Corpse.fallen, Graveyard): a
 ## gatherer carries this many of them per trip (the dead are heavy),
 const FALLEN_CARRY := 1
 ## and lays each in its grave in this many seconds.
 const FALLEN_BURY_TIME := 4.0
-
-## The trade stall's stages (Building.level 1-3): peddler, stall, guild market.
-## "stock": goods it holds at most (a lot sold takes its "amount" of goods);
-## "refill": goods per minute while the merchant tends it; "lots": what gold
-## buys, {good: {"amount", "gold"}}.
-const STALL_LEVELS: Array[Dictionary] = [
-	{"name": "Peddler's Stall", "stock": 30, "refill": 6.0,
-		"lots": {"materials": {"amount": 10, "gold": 15}, "food": {"amount": 10, "gold": 12}}},
-	{"name": "Trade Stall", "stock": 60, "refill": 12.0,
-		"lots": {"materials": {"amount": 15, "gold": 20}, "food": {"amount": 15, "gold": 15}}},
-	{"name": "Guild Market", "stock": 120, "refill": 24.0,
-		"lots": {"materials": {"amount": 25, "gold": 30}, "food": {"amount": 25, "gold": 22}}},
-]
 
 ## The marketplace (Market; docs/market-design.md): one per village, 3x3,
 ## touching a road. Gold is the only currency. "levels" (index = level - 1):
@@ -515,97 +424,8 @@ const MARKET := {
 	"dialog_items": 3,
 }
 
-## Tower range in tiles. Towers own the range; units own damage and speed.
-const TOWER_RANGE := {"tower": 3.6, "wall_tower": 4.8}
-## Tower levels (wall towers and watchtowers alike start at 1). Levels only add
-## range for the stationed unit. Upgrading costs building material and a
-## builder's time; the tower keeps fighting meanwhile.
-## Levels 4 and 5 only with the Fortifications IV / V advancements
-## (AdvancementData max_piece_level; Village.max_piece_level).
-const TOWER_LEVELS: Array[Dictionary] = [
-	{"range_bonus": 0.0},
-	{"range_bonus": 0.8, "cost": {"materials": 30}, "work_time": 8.0},
-	{"range_bonus": 1.6, "cost": {"materials": 55}, "work_time": 12.0},
-	{"range_bonus": 2.2, "cost": {"materials": 90}, "work_time": 16.0},
-	{"range_bonus": 2.8, "cost": {"materials": 130}, "work_time": 20.0},
-]
 ## Without the Fortifications advancements, walls, gates and towers stop at this level.
 const PIECE_BASE_MAX_LEVEL := 3
-
-## Building HP (docs/siege-design.md §2): max HP per kind and level (index =
-## level - 1; kinds without levels have one entry). Huts have 1: any enemy
-## that reaches one burns it. Upgrades add the difference to the current HP.
-const BUILDING_HP := {
-	"gate": [80.0, 160.0, 320.0, 480.0, 640.0],
-	"wall": [100.0, 200.0, 400.0, 600.0, 800.0],
-	"wall_tower": [200.0, 400.0, 800.0, 1200.0, 1600.0],
-	"tower": [100.0, 200.0, 400.0, 600.0, 800.0],
-	"barracks": [150.0, 250.0, 400.0],
-	"farm": [100.0],
-	"camp": [50.0],
-	"lightstone": [80.0],
-	"training": [150.0],
-	"stall": [100.0, 150.0, 200.0],
-	"market": [150.0, 250.0, 400.0],
-	"warehouse": [500.0],  # (10 thieves' plunder: WAREHOUSE.raid_damage)
-	"graveyard": [150.0],
-	"grove": [400.0, 400.0, 400.0],
-	"church": [400.0],
-	"hut": [1.0],
-	"town_hall": [400.0, 600.0, 800.0],
-}
-## The village's pieces were never bought: their price and build time count
-## for repairs (and tear-down shares, should they ever be torn down).
-const PIECE_PRICES := {
-	"gate": {"cost": {"materials": 40}, "build_time": 10.0},
-	"wall": {"cost": {"materials": 30}, "build_time": 10.0},
-	"wall_tower": {"cost": {"materials": 60}, "build_time": 14.0},
-	# (Its build time is the repair time from devastated: one builder makes it
-	# well inside the last stand on Hard, TOWN_HALL "last_stand".)
-	"town_hall": {"cost": {"materials": 120}, "build_time": 30.0},
-}
-## Gate and wall levels (all start at 1): only more HP (BUILDING_HP) and a
-## look. Like tower upgrades: building material and a builder's time.
-const PIECE_LEVELS := {
-	"gate": [{}, {"cost": {"materials": 30}, "work_time": 8.0}, {"cost": {"materials": 60}, "work_time": 12.0},
-		{"cost": {"materials": 100}, "work_time": 16.0}, {"cost": {"materials": 150}, "work_time": 20.0}],
-	"wall": [{}, {"cost": {"materials": 35}, "work_time": 8.0}, {"cost": {"materials": 70}, "work_time": 12.0},
-		{"cost": {"materials": 110}, "work_time": 16.0}, {"cost": {"materials": 160}, "work_time": 20.0}],
-}
-## The pieces whose HP, costs and times their material's factor scales
-## (data/piece_materials/, docs/siege-design.md §2a).
-const PIECE_MATERIAL_SCALED: Array[String] = ["wall", "gate", "wall_tower", "town_hall"]
-## The town hall (docs/village-design.md §3a, §3b): one per village, 2x2, placed
-## by the map. "levels": upgrades like towers (index = level - 1). From level
-## "post_from" it holds a tower post with a watchtower's range at level
-## "post_range_level" (TOWER_RANGE.tower + that TOWER_LEVELS range_bonus).
-## From level "bench_from" one barracks bench on its front tile (HallBench),
-## turning out with the range of a barracks at level "bench_range_level".
-## "last_stand": seconds to repair it to full HP once devastated, per difficulty
-## (the one value difficulty scales besides enemy strength and loot);
-## "retry_factor": that times this for a co-op village that gets a villager
-## again while its hall is devastated.
-const TOWN_HALL := {
-	"size": 2,
-	"levels": [{}, {"cost": {"materials": 80}, "work_time": 20.0}, {"cost": {"materials": 140}, "work_time": 30.0}],
-	"post_from": 2,
-	"post_range_level": 3,
-	"bench_from": 3,
-	"bench_range_level": 1,
-	"last_stand": {"easy": 150.0, "normal": 110.0, "hard": 75.0},
-	"retry_factor": 1.5,
-}
-
-
-## `cost` with every amount times `factor`, rounded, at least 1 (advancements' discounts).
-static func scaled_cost(cost: Dictionary, factor: float) -> Dictionary:
-	if is_equal_approx(factor, 1.0):
-		return cost.duplicate()
-	var out := {}
-	for k in cost:
-		out[k] = maxi(1, roundi(float(cost[k]) * factor)) if int(cost[k]) > 0 else cost[k]
-	return out
-
 
 ## Repairs (docs/siege-design.md §4): building material only, REPAIR_SHARE of
 ## the material spent on the building (price plus paid upgrades) times the
@@ -862,14 +682,6 @@ const SORTIE_LEASH := 2.0
 const POISON_DECAY := 0.7
 const POISON_INTERVAL := 1.0
 const POISON_CUTOFF := 0.5
-
-## Barracks levels: benches (unit slots) and how near enemies must come before
-## everyone on the benches turns out. Upgrades cost material and a builder's time.
-const BARRACKS_LEVELS: Array[Dictionary] = [
-	{"slots": 1, "range": 4.0},
-	{"slots": 2, "range": 5.0, "cost": {"materials": 60}, "work_time": 10.0},
-	{"slots": 3, "range": 6.0, "cost": {"materials": 90}, "work_time": 14.0},
-]
 
 
 ## Seconds a downed unit of `level` needs to revive.
@@ -1196,7 +1008,7 @@ const ENEMIES := {
 		"hp": 12.0, "speed": 1.0,
 		"damage": 0.0, "attack_cooldown": 1.0,
 		"gold_on_kill": 12, "gold_on_collect": 3, "food_on_collect": 1,
-		"spell_range": 3.6,  # tiles: no farther than a level 1 watchtower shoots (TOWER_RANGE)
+		"spell_range": 3.6,  # tiles: no farther than a level 1 watchtower shoots (data/buildings/tower.tres)
 		"spell_cooldown": 2.0,
 		"enchant_ratio": 0.45,  # a bewitched unit stops for 45 % of her spell cooldown (0.9 s)
 		"spell_damage": 5.0,  # to elementals, the hero, units and villagers outside (tower units take none)
@@ -1305,7 +1117,7 @@ const ENEMIES := {
 	# (lay_spread tiles) as she walks, without stopping: the first once she is
 	# within lay_near tiles of a manned tower or barracks of ours whose units
 	# fight (lay_near: a little more than a level 3 wall tower's range,
-	# TOWER_RANGE + TOWER_LEVELS: 6.4), or when she is first alarmed; then
+	# TowerData.range_at: 6.4), or when she is first alarmed; then
 	# every lay_every s. She lays at most max_clutches clutches (timed and
 	# alarmed together; raised, she counts afresh); then she just fights.
 	# Alarmed (one of ours who fights within alarm_range, or a manned tower

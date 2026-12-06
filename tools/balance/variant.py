@@ -11,12 +11,13 @@ A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
 (multiplies a number, or every number of a flat array). PATH is either
 - a table's data file and one of its properties, <table>/<id>.<property>:
   relics/hawkeye.tower_range is the property tower_range of
-  data/relics/hawkeye.tres (the names are the data class's fields), and one
-  more for a resource built into the file: defense_classes/wood_defense.resist.fire
+  data/relics/hawkeye.tres (the names are the data class's fields), and more
+  for a resource built into the file: defense_classes/wood_defense.resist.fire
   (a Resistances field; one the file doesn't store yet is added, with its
-  class's defaults for the fields not set); or
+  class's defaults for the fields not set); an element of a list by its
+  index: buildings/gate.hp[1], building_levels/tower.levels[1].cost.materials; or
 - a constant of config.gd, then keys of its dictionaries and indexes of its
-  arrays, with dots: ENEMIES.goblin.hp, TOWER_LEVELS.1.cost.materials; an
+  arrays, with dots: ENEMIES.goblin.hp, MARKET.levels.1.cost.materials; an
   enum key by its value's name: EMERGENCY_TRADE_GOLD.FOOD (Economy.Res.FOOD); or
 - the same in another script that holds constants (CONST_FILES), named by its
   class first: BalanceConfig.PROFILES.balanced.training is the balancing
@@ -42,7 +43,7 @@ MIGRATED = {"RELICS": "relics", "DAMAGE_INFO": "damage_categories", "DEFENSE_CLA
             "PIECE_MATERIAL_BY_MAP_TYPE": "map_types", "TREASURES": "treasures", "ATTACKS": "attacks",
             "PIECE_MATERIALS": "piece_materials", "ZONES": "zones", "BRIDGE_STYLES": "zones", "ZONE_ORDER": "zones",
             "UNLOCK_SITES": "unlock_sites", "CIVILIANS": "civilians", "SUMMONS": "summons",
-            "ADVANCEMENTS": "advancements", "MILITARY": "military", "ITEMS": "items"}
+            "ADVANCEMENTS": "advancements", "MILITARY": "military", "ITEMS": "items", "BUILDINGS": "buildings"}
 # Scripts other than config.gd whose constants a --set may change, by class name.
 CONST_FILES = {"BalanceConfig": "tools/balance/balance_config.gd"}
 # Former config.gd constants that are now in one of CONST_FILES: old name -> new path.
@@ -70,7 +71,22 @@ SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
          "MILITARY_TREE": "military/<kind>.order",
          # the hero's equipment: data/items/<id>.tres (ItemData; list-valued effects became
          # named fields: items/mace.behind_share, items/great_axe.circle_radius, items/net.net_time)
-         "ITEM_DEFAULTS": "items/<id>.slot_default"}
+         "ITEM_DEFAULTS": "items/<id>.slot_default",
+         # buildings: data/buildings/<kind>.tres (BuildingData and its subclasses), their
+         # upgrade levels data/building_levels/<name>.tres (a list: levels[0] is level 1)
+         "TOWER_RANGE": "buildings/<tower|wall_tower>.base_range",
+         "BUILDING_HP": "buildings/<kind>.hp (a list: buildings/<kind>.hp[0] is level 1)",
+         "PIECE_PRICES": "buildings/<kind>.cost.<resource>, buildings/<kind>.build_time",
+         "PIECE_MATERIAL_SCALED": "buildings/<kind>.material_scaled",
+         "PIECE_LEVELS": "building_levels/<gate|wall>.levels[<i>].<property> (cost.materials, work_time)",
+         "TOWER_LEVELS": "building_levels/tower.levels[<i>].<property> (range_bonus, cost.materials, work_time)",
+         "BARRACKS_LEVELS": "building_levels/barracks.levels[<i>].<property> (slots, turn_out_range, cost.materials, "
+                            "work_time)",
+         "STALL_LEVELS": "building_levels/stall.levels[<i>].<property> (stock, refill, lots[<j>].amount, "
+                         "lots[<j>].gold)",
+         "WAREHOUSE": "buildings/warehouse.raid_damage",
+         "TOWN_HALL": "buildings/town_hall.<property> (last_stand_easy, last_stand_normal, last_stand_hard, "
+                      "retry_factor, post_from, ...; its levels: building_levels/town_hall.levels[<i>].<property>)"}
 # Former config.gd settings bags, flattened into one constant per key named
 # BAG_KEY (FLEE.clear_radius is now FLEE_CLEAR_RADIUS): old name -> {key: what
 # to use instead, where that isn't BAG_KEY or the value changed shape}.
@@ -220,6 +236,9 @@ def scale(literal, factor):
     def mul(m):
         v = float(m.group(0)) * factor
         return repr(round(v, 6)) if "." in m.group(0) or v != int(v) else str(int(v))
+    typed = re.match(r"^(Array\[\w+\])\((.*)\)$", literal.strip(), re.S)
+    if typed:
+        return "%s(%s)" % (typed.group(1), scale(typed.group(2), factor))
     vec = re.match(r"^(Vector2i?)\((.*)\)$", literal.strip(), re.S)
     if vec:
         inner = scale(vec.group(2), factor)
@@ -315,15 +334,28 @@ def add_sub_resource(src, text, prop):
         + text[e:]
 
 
+SEGMENT = re.compile(r"^([a-z_][a-z0-9_]*)(?:\[(\d+)\])?$")
+
+
+def array_items(text, s, e):
+    """The elements of the array literal text[s:e] (`[...]`, or a typed
+    `Array[float]([...])`): [(start, end)]."""
+    b = text.index("([", s) + 1 if text.startswith("Array[", s) else text.index("[", s)
+    return [(vs, ve) for _, vs, ve in children(text, b, value_end(text, b, False))]
+
+
 def patch_data(src, files, path, mult, val):
-    """A --set on a data file: data/<table>/<id>.tres, its property, or a
-    property of a resource built into it (relics/hawkeye.tower_range,
-    defense_classes/wood_defense.resist.fire). `files` holds the texts changed
-    so far (by project path)."""
-    m = re.match(r"^([a-z0-9_]+)/([a-z0-9_]+)\.([a-z_][a-z0-9_]*)(?:\.([a-z_][a-z0-9_]*))?$", path)
-    if not m:
-        raise ValueError("bad data path %r (<table>/<id>.<property>[.<property>], e.g. relics/hawkeye.tower_range)" % path)
-    table, kind, prop, inner = m.groups()
+    """A --set on a data file: data/<table>/<id>.tres, a property of it, of a
+    resource built into it, or an element of an array, one step per dot
+    (relics/hawkeye.tower_range, defense_classes/wood_defense.resist.fire,
+    buildings/gate.hp[1], building_levels/tower.levels[1].cost.materials).
+    `files` holds the texts changed so far (by project path)."""
+    m = re.match(r"^([a-z0-9_]+)/([a-z0-9_]+)\.(.+)$", path)
+    segs = m and [SEGMENT.match(x) for x in m.group(3).split(".")]
+    if not m or not all(segs):
+        raise ValueError("bad data path %r (<table>/<id>.<property>[.<property>], a list element as "
+                         "<property>[<index>], e.g. relics/hawkeye.tower_range)" % path)
+    table, kind = m.group(1), m.group(2)
     rel = "data/%s/%s.tres" % (table, kind)
     if rel not in files:
         if not (src / rel).is_file():
@@ -331,17 +363,32 @@ def patch_data(src, files, path, mult, val):
         files[rel] = (src / rel).read_text()
     text = files[rel]
     s, e = section(text, "[resource]")
-    if inner:
-        sub = re.compile(r'^%s = SubResource\("([^"]+)"\)' % re.escape(prop), re.M).search(text, s, e)
-        if not sub:
-            try:
-                text = add_sub_resource(src, text, prop)
-            except KeyError as ex:
-                raise KeyError("%s: %s" % (path, ex.args[0])) from None
-            s, e = section(text, "[resource]")
-            sub = re.compile(r'^%s = SubResource\("([^"]+)"\)' % re.escape(prop), re.M).search(text, s, e)
+    for depth, seg in enumerate(segs[:-1]):
+        prop, idx = seg.group(1), seg.group(2)
+        line = re.compile(r"^%s = " % re.escape(prop), re.M).search(text, s, e)
+        if idx is None:
+            sub = line and re.match(r'SubResource\("([^"]+)"\)', text[line.end():])
+            if not line and depth == 0:
+                try:
+                    text = add_sub_resource(src, text, prop)
+                except KeyError as ex:
+                    raise KeyError("%s: %s" % (path, ex.args[0])) from None
+                s, e = section(text, "[resource]")
+                line = re.compile(r"^%s = " % re.escape(prop), re.M).search(text, s, e)
+                sub = re.match(r'SubResource\("([^"]+)"\)', text[line.end():])
+            if not sub:
+                raise KeyError("%s: %s is not a resource built into %s" % (path, prop, rel))
+        else:
+            if not line:
+                raise KeyError("%s: %s has no list %s" % (path, rel, prop))
+            items = array_items(text, line.end(), value_end(text, line.end(), True))
+            if int(idx) >= len(items):
+                raise KeyError("%s: %s has %d entries" % (path, prop, len(items)))
+            sub = re.match(r'SubResource\("([^"]+)"\)', text[items[int(idx)][0]:])
+            if not sub:
+                raise KeyError("%s: %s[%s] is not a resource built into %s" % (path, prop, idx, rel))
         s, e = section(text, '[sub_resource type="Resource" id="%s"]' % sub.group(1))
-        prop = inner
+    prop, idx = segs[-1].group(1), segs[-1].group(2)
     try:
         script_path = class_script(src, text, s, e)
     except KeyError as ex:
@@ -351,7 +398,15 @@ def patch_data(src, files, path, mult, val):
     except KeyError as ex:
         raise KeyError("%s: %s" % (path, ex.args[0])) from None
     line = re.compile(r"^%s = " % re.escape(prop), re.M).search(text, s, e)
-    if line:
+    if idx is not None:
+        if not line:
+            raise KeyError("%s: %s has no list %s" % (path, rel, prop))
+        items = array_items(text, line.end(), value_end(text, line.end(), True))
+        if int(idx) >= len(items):
+            raise KeyError("%s: %s has %d entries" % (path, prop, len(items)))
+        ls, le = items[int(idx)]
+        old = text[ls:le]
+    elif line:
         ls = line.end()
         le = value_end(text, ls, True)
         old = text[ls:le]
@@ -369,7 +424,7 @@ def patch_data(src, files, path, mult, val):
 def patch(src, files, spec):
     """Applies one --set to `files` (changed texts by project path); returns
     the line saying what changed."""
-    m = re.match(r"^([\w./]+?)(\*?)=(.*)$", spec)
+    m = re.match(r"^([\w./\[\]]+?)(\*?)=(.*)$", spec)
     if not m:
         raise ValueError("bad --set %r (PATH=VALUE or PATH*=FACTOR)" % spec)
     path, mult, val = m.groups()

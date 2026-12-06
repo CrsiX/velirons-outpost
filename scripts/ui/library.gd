@@ -691,15 +691,16 @@ static func _units() -> Array[Dictionary]:
 
 static func _buildings() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for kind: String in Config.BUILDINGS:
-		var b: Dictionary = Config.BUILDINGS[kind]
+	for id in BuildingData.buildings():
+		var kind := String(id)
+		var b := BuildingData.find(id)
 		var f := PackedStringArray()
 		if kind == "hut":
-			f.append("Rebuild: %s · %s s" % [Config.cost_text(Hut.rebuild_cost()), _n(b["build_time"])])
+			f.append("Rebuild: %s · %s s" % [Config.cost_text(Hut.rebuild_cost()), _n(b.build_time)])
 		else:
-			f.append("Cost: %s · built in %s s · %dx%d" % [Config.cost_text(b["cost"]), _n(b["build_time"]), b["size"], b["size"]])
+			f.append("Cost: %s · built in %s s · %dx%d" % [b.cost.text(), _n(b.build_time), b.size, b.size])
 		f.append(_hp_fact(kind))
-		f.append("Defence: %s" % DefenseClassData.find(b["defense"]).display_name.to_lower())
+		f.append("Defence: %s" % DefenseClassData.find(b.defense).display_name.to_lower())
 		match kind:
 			"hut":
 				f.append("Looks like its village: a timber cabin (stone), a flat-roofed sandstone house (sandstone), a dark stone house (basalt), a fisher's hut on stilts (limestone), a turf-roofed blackhouse (granite), an igloo (ice) or a tent (wood)")
@@ -711,10 +712,10 @@ static func _buildings() -> Array[Dictionary]:
 			"camp":
 				f.append("A forester brings %d building material per trip" % Config.FORESTER_MATERIAL_PER_TRIP)
 			"barracks":
-				for i in Config.BARRACKS_LEVELS.size():
-					var l: Dictionary = Config.BARRACKS_LEVELS[i]
-					var cost := " (%s)" % Config.cost_text(l["cost"]) if l.has("cost") else ""
-					f.append("Level %d%s: %d bench%s, turns out at %s tiles" % [i + 1, cost, l["slots"], "" if int(l["slots"]) == 1 else "es", _n(l["range"])])
+				for i in b.level_count():
+					var l := b.at_level(i + 1) as BarracksLevelData
+					var cost := " (%s)" % l.cost.text() if not l.cost.is_zero() else ""
+					f.append("Level %d%s: %d bench%s, turns out at %s tiles" % [i + 1, cost, l.slots, "" if l.slots == 1 else "es", _n(l.turn_out_range)])
 			"training":
 				f.append("The hero passes on %s XP per second" % _n(HeroData.instance().train_rate))
 			"lightstone":
@@ -722,58 +723,46 @@ static func _buildings() -> Array[Dictionary]:
 			"market":
 				f.append_array(_market_facts())
 			"warehouse":
-				f.append("Each enemy that gets to it takes %s HP; it can't be torn down" % _n(Config.WAREHOUSE["raid_damage"]))
-		if b.get("campaign", false):
+				f.append("Each enemy that gets to it takes %s HP; it can't be torn down" % _n(Warehouse.raid_damage()))
+		if b.campaign:
 			f.append("Only in the campaign")
-		out.append({"name": b["name"], "art": b["art"], "text": b["desc"], "facts": f})
+		out.append({"name": b.display_name, "art": b.art, "text": b.description, "facts": f})
+	var wt := BuildingData.find(&"wall_tower")
 	out.append({
-		"name": "Wall Tower", "art": "wall_tower",
-		"text": "The towers at the corners of the village walls. They come with the village; station a unit on them and upgrade them like watchtowers.",
+		"name": wt.display_name, "art": wt.art, "text": wt.description,
 		"facts": PackedStringArray([_hp_fact("wall_tower"), _material_fact()]) + _tower_facts("wall_tower"),
 	})
-	var th: Dictionary = Config.TOWN_HALL
+	var th := TownHallData.instance()
 	var hf := PackedStringArray([_hp_fact("town_hall"), _material_fact()])
-	var tl: Array = th["levels"]
-	for i in range(1, tl.size()):
+	for i in range(1, th.level_count()):
 		var adds := ""
-		if i + 1 == int(th["post_from"]):
-			adds = ", a tower post (range %s tiles)" % _n(Config.TOWER_RANGE["tower"] + Config.TOWER_LEVELS[int(th["post_range_level"]) - 1]["range_bonus"])
-		elif i + 1 == int(th["bench_from"]):
-			adds = ", a barracks bench by its door (turns out at %s tiles)" % _n(Config.BARRACKS_LEVELS[int(th["bench_range_level"]) - 1]["range"])
-		hf.append("Level %d: %s%s" % [i + 1, Config.cost_text(tl[i]["cost"]), adds])
-	var ls: Dictionary = th["last_stand"]
-	hf.append("Last stand: %s / %s / %s s (easy / normal / hard) to repair it once devastated, or the village falls" % [_n(ls["easy"]), _n(ls["normal"]), _n(ls["hard"])])
-	hf.append("Repairs count it as %s, a full repair takes a builder %s s" % [Config.cost_text(Config.PIECE_PRICES["town_hall"]["cost"]), _n(Config.PIECE_PRICES["town_hall"]["build_time"])])
+		if i + 1 == th.post_from:
+			adds = ", a tower post (range %s tiles)" % _n(TownHall.post_range())
+		elif i + 1 == th.bench_from:
+			adds = ", a barracks bench by its door (turns out at %s tiles)" % _n(HallBench.bench_range())
+		hf.append("Level %d: %s%s" % [i + 1, th.at_level(i + 1).cost.text(), adds])
+	hf.append("Last stand: %s / %s / %s s (easy / normal / hard) to repair it once devastated, or the village falls" % [_n(th.last_stand_easy), _n(th.last_stand_normal), _n(th.last_stand_hard)])
+	hf.append("Repairs count it as %s, a full repair takes a builder %s s" % [th.cost.text(), _n(th.build_time)])
 	for m in PieceMaterialData.ids():
 		var pm := PieceMaterialData.find(m)
 		if pm.hall_name != "":
 			hf.append("A %s hall is the %s, a war tent: a town hall in all but its look and name" % [pm.display_name.to_lower(), pm.hall_name])
-	out.append({
-		"name": "Town Hall", "art": "town_hall",
-		"text": "The heart of the village, 2x2 in its back quarter; the hero rests there. Enemies inside the walls may go for it instead of a hut. Devastated, it must be repaired to full HP before the last stand runs out, or the village falls.",
-		"facts": hf,
-	})
-	for kind: String in Config.PIECE_LEVELS:
+	out.append({"name": th.display_name, "art": th.art, "text": th.description, "facts": hf})
+	for kind: String in ["gate", "wall"]:
+		var p := BuildingData.find(StringName(kind))
 		var f := PackedStringArray([_hp_fact(kind)])
-		var levels: Array = Config.PIECE_LEVELS[kind]
-		for i in range(1, levels.size()):
-			f.append("Level %d: %s%s" % [i + 1, Config.cost_text(levels[i]["cost"]), _fort_note(i + 1)])
-		f.append("Repairs count it as %s" % Config.cost_text(Config.PIECE_PRICES[kind]["cost"]))
+		for i in range(1, p.level_count()):
+			f.append("Level %d: %s%s" % [i + 1, p.at_level(i + 1).cost.text(), _fort_note(i + 1)])
+		f.append("Repairs count it as %s" % p.cost.text())
 		f.append(_material_fact())
-		out.append({
-			"name": "Village Gate" if kind == "gate" else "Village Wall", "art": kind,
-			"text": "Holds enemies back until they break it; the cheapest way in is the gate unless a wall is weaker. Upgrade it for more HP."
-				if kind == "gate" else "Holds enemies back. Enemies break through where it's weakest; a broken wall lets them in past the gate.",
-			"facts": f,
-		})
+		out.append({"name": p.display_name, "art": p.art, "text": p.description, "facts": f})
 	return out
 
 
 ## "HP 100 / 200 / 400" (per level) and what a repair costs.
 static func _hp_fact(kind: String) -> String:
-	var hp: Array = Config.BUILDING_HP.get(kind, [1.0])
 	var parts := PackedStringArray()
-	for v in hp:
+	for v in BuildingData.find(StringName(kind)).hp:
 		parts.append(_n(v))
 	if kind == "hut":
 		return "HP 1: any enemy that gets to it burns it"
@@ -807,10 +796,11 @@ static func _fort_note(lv: int) -> String:
 
 static func _tower_facts(kind: String) -> PackedStringArray:
 	var f := PackedStringArray()
-	f.append("Range %s tiles" % _n(Config.TOWER_RANGE[kind]))
-	for i in range(1, Config.TOWER_LEVELS.size()):
-		var l: Dictionary = Config.TOWER_LEVELS[i]
-		f.append("Level %d (%s): +%s range%s" % [i + 1, Config.cost_text(l["cost"]), _n(l["range_bonus"]), _fort_note(i + 1)])
+	var d := BuildingData.find(StringName(kind)) as TowerData
+	f.append("Range %s tiles" % _n(d.base_range))
+	for i in range(1, d.level_count()):
+		var l := d.at_level(i + 1) as TowerLevelData
+		f.append("Level %d (%s): +%s range%s" % [i + 1, l.cost.text(), _n(l.range_bonus), _fort_note(i + 1)])
 	return f
 
 
@@ -939,7 +929,7 @@ static func _places() -> Array[Dictionary]:
 	out.append({"name": "Mine", "art": "mine",
 		"text": "A gold mine at the edge of the mountains, with a road to it. Whoever walks up to one first unlocks the miner for every village. One miner works it at a time.",
 		"facts": PackedStringArray(["%s gold per second while a miner works it" % _n(Config.MINE_GOLD_RATE)])})
-	var tower_cost: Dictionary = Config.BUILDINGS["tower"]["cost"]
+	var tower_cost := BuildingData.find(&"tower").cost.to_dict()
 	var restore := {}
 	for res: String in tower_cost:
 		restore[res] = roundi(tower_cost[res] * Config.REPAIR_SHARE)
@@ -1034,9 +1024,9 @@ static func _defenses() -> Array[Dictionary]:
 			if not is_equal_approx(k, 1.0):
 				takes.append("%s x%s" % [DamageCategoryData.of(cat).display_name.to_lower(), _n(k)])
 		var names := PackedStringArray()
-		for kind: String in Config.BUILDINGS:
-			if Config.BUILDINGS[kind]["defense"] == d:
-				names.append(str(Config.BUILDINGS[kind]["name"]).to_lower())
+		for kind in BuildingData.buildings():
+			if BuildingData.find(kind).defense == d:
+				names.append(BuildingData.find(kind).display_name.to_lower())
 		var mats := PackedStringArray()
 		for m in PieceMaterialData.ids():
 			if PieceMaterialData.find(m).defense == d:

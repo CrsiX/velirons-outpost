@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WarehouseData" format=3 uid="uid://dqmegekhlsbvc"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_qj2nf"]
+[ext_resource type="Script" uid="uid://dvk7nh3m85y46" path="res://scripts/buildings/warehouse_data.gd" id="2_7o37a"]
+
+[sub_resource type="Resource" id="Resource_8hlgv"]
+script = ExtResource("1_qj2nf")
+materials = 80
+
+[resource]
+script = ExtResource("2_7o37a")
+raid_damage = 50.0
+display_name = "Guild Warehouse"
+description = "2x2. The guild's stock. Enemies that break in go for it as for a hut and plunder it."
+order = 9
+cost = SubResource("Resource_8hlgv")
+build_time = 20.0
+size = 2
+art = "warehouse"
+defense = "civilian"
+hp = Array[float]([500.0])
+campaign = true

@@ -174,7 +174,7 @@ func _unassign_miner(v: Village, a: Dictionary) -> Dictionary:
 
 func _place_building(v: Village, a: Dictionary) -> Dictionary:
 	var kind := str(a.get("kind", ""))
-	if not Config.BUILDINGS.has(kind) or not Construction.KIND_SCRIPTS.has(kind) or not game.allows_building(kind):
+	if not BuildingData.is_building(StringName(kind)) or not Construction.KIND_SCRIPTS.has(kind) or not game.allows_building(kind):
 		return fail("Can't build that")
 	var tile: Vector2i = a.get("tile", Vector2i(-1, -1))
 	var err := v.construction.placement_error(kind, tile)

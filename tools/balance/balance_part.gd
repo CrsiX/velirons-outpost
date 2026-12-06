@@ -127,7 +127,7 @@ func _train_need(u: MilitaryUnit, levels: int) -> float:
 func _place(kind: String) -> void:
 	if not _site_room():
 		return
-	var cost: Dictionary = Config.BUILDINGS[kind]["cost"]
+	var cost := BuildingData.find(StringName(kind)).cost.to_dict()
 	if not _can_afford(cost):
 		_note_missing(cost, true, _critical_kind(kind))
 		return
@@ -156,7 +156,7 @@ func _retry(_kind: String) -> float:
 
 
 func _spot(kind: String) -> Vector2i:
-	var size: int = Config.BUILDINGS[kind]["size"]
+	var size := BuildingData.find(StringName(kind)).size
 	var c := village.center
 	var radius := int(_params["scan_radius"])
 	var best := Vector2i(-1, -1)

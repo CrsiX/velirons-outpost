@@ -651,7 +651,7 @@ func _run() -> void:
 	check(farm_spot != Vector2i(-1, -1), "found a 3x3 farm spot")
 	var before_farm := game.economy.amount("materials")
 	var farm: Farm = game.construction.place("farm", farm_spot)
-	check(farm != null and before_farm - game.economy.amount("materials") == Config.BUILDINGS["farm"]["cost"]["materials"], "farm placed for 50 materials")
+	check(farm != null and before_farm - game.economy.amount("materials") == BuildingData.find(&"farm").cost.materials, "farm placed for 50 materials")
 	check(game.construction.placement_error("tower", farm_spot + Vector2i(1, 1)) != "", "farm occupies its 3x3 footprint")
 	done = await wait_until(func() -> bool: return farm.complete, 90.0)
 	check(done, "builder completes the farm")
@@ -1113,7 +1113,7 @@ func _run() -> void:
 			if Hud.button_text(b).begins_with("Upgrade tower"):
 				return b
 		return null
-	var tm: int = Config.TOWER_LEVELS[1]["cost"]["materials"]
+	var tm: int = BuildingData.find(&"tower").at_level(2).cost.materials
 	game.economy.spend({"materials": game.economy.amount("materials")})  # (none: still too few after a forester's delivery or two)
 	game.select(watchtower)
 	await wait(0.6)
@@ -1127,7 +1127,7 @@ func _run() -> void:
 	game.economy.add("materials", 200)
 	var r1 := watchtower.range_tiles()
 	var m1 := game.economy.amount("materials")
-	check(game.construction.order_upgrade(watchtower) and game.economy.amount("materials") == m1 - Config.TOWER_LEVELS[1]["cost"]["materials"], "tower upgrade ordered for building material")
+	check(game.construction.order_upgrade(watchtower) and game.economy.amount("materials") == m1 - BuildingData.find(&"tower").at_level(2).cost.materials, "tower upgrade ordered for building material")
 	check(watchtower.upgrading and watchtower.complete and watchtower.garrison != null, "tower stays finished and manned while upgrading")
 	game.waves._spawn({"kind": "goblin", "spawn": far_spot, "hp_scale": 1000.0})
 	var dummy: Enemy = get_tree().get_nodes_in_group("enemies").back()
@@ -1139,7 +1139,7 @@ func _run() -> void:
 	dummy.take_damage(1e9)  # (a goblin this close would make the builder flee)
 	var up_done := await wait_until(func() -> bool: return not watchtower.upgrading and watchtower.level == 2, 120.0)
 	check(up_done and watchtower.level == 2, "a builder completes the tower upgrade")
-	check(is_equal_approx(watchtower.range_tiles(), r1 + Config.TOWER_LEVELS[1]["range_bonus"]), "tower level raises the unit's range (%.1f -> %.1f)" % [r1, watchtower.range_tiles()])
+	check(is_equal_approx(watchtower.range_tiles(), r1 + (BuildingData.find(&"tower").at_level(2) as TowerLevelData).range_bonus), "tower level raises the unit's range (%.1f -> %.1f)" % [r1, watchtower.range_tiles()])
 	check(watchtower.sprite.texture == Art.tex("watchtower_2"), "level 2 tower looks different")
 	game.waves.countdown = 99999.0
 
@@ -1526,7 +1526,7 @@ func _run() -> void:
 		check(mat_back == mat_c and map.building_at(cspot) == null, "cancelling an untouched construction site refunds it in full and frees the tile")
 
 	# ...and a site a builder has worked on only gives back what is left of it.
-	var price: int = Config.BUILDINGS["tower"]["cost"]["materials"]
+	var price: int = BuildingData.find(&"tower").cost.materials
 	for share in [0.5, 0.9]:
 		var pspot := find_spot("tower", game.player_village.center + Vector2i(6, 0))
 		var psite := game.construction.place("tower", pspot)
@@ -1545,7 +1545,7 @@ func _run() -> void:
 	var utower := game.construction.place("tower", uspot) as Tower
 	if utower:
 		game.construction.complete(utower)  # (stand it up at once: the upgrade is what we test)
-		var uprice: int = Config.TOWER_LEVELS[1]["cost"]["materials"]
+		var uprice: int = BuildingData.find(&"tower").at_level(2).cost.materials
 		for share in [0.0, 0.5, 0.9]:
 			check(game.construction.order_upgrade(utower), "the tower takes an upgrade order")
 			utower.upgrade_progress = utower.upgrade_time * share
@@ -1884,7 +1884,7 @@ func _test_hero(far: Vector2i) -> void:
 	check(grounds != null and grounds is TrainingGrounds, "training grounds placed")
 	if grounds == null:
 		return
-	var cost: Dictionary = Config.BUILDINGS["training"]["cost"]
+	var cost := BuildingData.find(&"training").cost.to_dict()
 	check(game.economy.amount("materials") == m0 - cost["materials"] and game.economy.amount("gold") == g0 - cost["gold"], "training grounds cost %d materials and %d gold" % [cost["materials"], cost["gold"]])
 	check(grounds.tiles().size() == 4 and grounds.tiles().all(func(t: Vector2i) -> bool: return map.building_at(t) == grounds), "training grounds take 2x2 tiles")
 	var xp_b := hero.xp

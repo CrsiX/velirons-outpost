@@ -34,7 +34,7 @@ func think() -> void:
 	if m == null:
 		p.hut_for_trader = false
 		if steady() and _wave() >= int(_eco["market_from_wave"]) and not p.repair_wanted:
-			var cost: Dictionary = Config.BUILDINGS["market"]["cost"]
+			var cost := BuildingData.find(&"market").cost.to_dict()
 			if not _can_afford(cost):
 				_claim(cost)
 				return

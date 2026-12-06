@@ -201,7 +201,7 @@ func _prebuild() -> void:
 				push_warning("scenario %d: no room for a prebuilt %s (%s)" % [spec.number, kind, str(p)])
 				continue
 			b = v.construction._new_building(kind, t, true)
-			taken.append_array(Building.footprint(t, int(Config.BUILDINGS[kind]["size"])))
+			taken.append_array(Building.footprint(t, BuildingData.find(StringName(kind)).size))
 			for q in b.tiles():
 				game.world.clear_decor(q)  # (the decor isn't drawn yet: nothing else clears it)
 			game.fog.reveal(Vector2(t), 3.0, v.id)
@@ -239,7 +239,7 @@ func _restore_ruin(kind: String, i: int) -> Building:
 ## (off the roads, within 6 tiles); (-1, -1) if there is none.
 func _spot_near(kind: String, want: Vector2i, taken: Array[Vector2i]) -> Vector2i:
 	var v := game.player_village
-	var size := int(Config.BUILDINGS[kind]["size"])
+	var size := BuildingData.find(StringName(kind)).size
 	var best := Vector2i(-1, -1)
 	var best_d := INF
 	for dy in range(-6, 7):
@@ -259,7 +259,7 @@ func _spot_near(kind: String, want: Vector2i, taken: Array[Vector2i]) -> Vector2
 ## the water; (-1, -1) if there is none.
 func _spot_by_water(kind: String, taken: Array[Vector2i]) -> Vector2i:
 	var v := game.player_village
-	var size := int(Config.BUILDINGS[kind]["size"])
+	var size := BuildingData.find(StringName(kind)).size
 	var band := v.rect.grow(Config.SIEGE_APPROACH - 1)
 	var water: Array[Vector2i] = []
 	var look := v.rect.grow(14)
@@ -293,7 +293,7 @@ func _spot_by_site(kind: String, site_kind: String, taken: Array[Vector2i]) -> V
 	if s == null:
 		return Vector2i(-1, -1)
 	var v := game.player_village
-	var size := int(Config.BUILDINGS[kind]["size"])
+	var size := BuildingData.find(StringName(kind)).size
 	var best := Vector2i(-1, -1)
 	var best_d := INF
 	for dy in range(-6, 7):
@@ -972,7 +972,7 @@ func allows(key: String) -> bool:
 
 func allows_building(kind: String) -> bool:
 	if spec.build.is_empty():
-		return not Config.BUILDINGS.get(kind, {}).get("campaign", false)
+		return not (BuildingData.exists(StringName(kind)) and BuildingData.find(StringName(kind)).campaign)
 	return spec.build.has(kind)
 
 

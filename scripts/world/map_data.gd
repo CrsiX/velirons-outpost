@@ -298,7 +298,7 @@ static func standard_pieces(center: Vector2i, material := "stone") -> Array[Dict
 
 ## Side length of a village piece's square footprint (the town hall's 2, else 1).
 static func piece_size(kind: String) -> int:
-	return int(Config.TOWN_HALL["size"]) if kind == "town_hall" else 1
+	return BuildingData.find(&"town_hall").size if kind == "town_hall" else 1
 
 
 ## Every tile piece `p` ({kind, tile}) covers.

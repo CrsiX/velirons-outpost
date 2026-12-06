@@ -110,7 +110,7 @@ func _pages() -> void:
 	_all_in(_names("enemies"), Config.ENEMIES.values().filter(func(e: Dictionary) -> bool: return e.get("library", true)).map(func(e: Dictionary) -> String: return e.get("library_name", e["name"])), "enemies")
 	_all_in(_names("units"), MilitaryData.ids().map(func(k: StringName) -> String: return MilitaryData.find(k).display_name), "units, specialisations too")
 	_all_in(_names("units"), SummonData.ids().map(func(k: StringName) -> String: return SummonData.find(k).display_name), "summoned elementals")
-	_all_in(_names("buildings"), Config.BUILDINGS.values().map(func(b: Dictionary) -> String: return b["name"]) + ["Wall Tower"], "buildings")
+	_all_in(_names("buildings"), BuildingData.buildings().map(func(k: StringName) -> String: return BuildingData.find(k).display_name) + ["Wall Tower"], "buildings")
 	_all_in(_names("villagers"), CivilianData.ids().map(func(k: StringName) -> String: return CivilianData.find(k).display_name), "villagers, locked ones too")
 	var modes: Array = []
 	for m in Hero.MODE_NAMES:
@@ -133,7 +133,7 @@ func _pages() -> void:
 	check("Barracks only" in _facts("units", "Shield Bearer"), "shield bearers: barracks only")
 	check("found first" in _facts("units", "Summoner") and "stone circle" in _facts("units", "Summoner"), "summoner: found at the stone circle")
 	check("specialisation of the Apprentice" in _facts("units", "Fire Mage"), "fire mage: an apprentice's specialisation")
-	check(("%s tiles" % Library._n(Config.TOWER_RANGE["tower"])) in _facts("buildings", "Watchtower"), "watchtower: its range")
+	check(("%s tiles" % Library._n((BuildingData.find(&"tower") as TowerData).base_range)) in _facts("buildings", "Watchtower"), "watchtower: its range")
 	check("3 benches" in _facts("buildings", "Barracks"), "barracks: its levels")
 	check("found first" in _facts("villagers", "Miner"), "miner locked")
 	check(("%d XP for level 2" % HeroData.instance().level_cost(0)) in _facts("hero", "Hero"), "hero: level cost")
@@ -164,7 +164,8 @@ func _pages() -> void:
 	for t in LairThemeData.ids():
 		var th := LairThemeData.find(t)
 		check((th.kinds + th.guards).all(func(k: String) -> bool: return Config.ENEMIES.has(k)), "lair theme %s names enemy kinds" % t)
-	check(Config.BUILDINGS.values().all(func(b: Dictionary) -> bool: return DefenseClassData.exists(b.get("defense", ""))) and PieceMaterialData.ids().all(func(m: StringName) -> bool: return DefenseClassData.exists(StringName(PieceMaterialData.find(m).defense))), "every building kind and wall material has a defence class")
+	check(BuildingData.buildings().all(func(k: StringName) -> bool: return DefenseClassData.exists(StringName(BuildingData.find(k).defense))) and PieceMaterialData.ids().all(func(m: StringName) -> bool: return DefenseClassData.exists(StringName(PieceMaterialData.find(m).defense))), "every building kind and wall material has a defence class")
+	check(CivilianData.ids().all(func(r: StringName) -> bool: return CivilianData.find(r).works_at == "" or BuildingData.is_building(StringName(CivilianData.find(r).works_at))), "every villager's workplace is a building kind")
 	var fire := _facts("damage", "Fire")
 	check("fire mage" in fire and "fire elementals" in fire and "Wrathwood x2" in fire and "Crab x0.5" in fire and "Vampire x0.67" in fire, "fire: the fire mage and fire elementals; the wrathwood x2, water monsters and the vampire less\n%s" % fire)
 	var proj := _facts("damage", "Projectile")

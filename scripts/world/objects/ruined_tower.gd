@@ -22,7 +22,7 @@ func art() -> String:
 
 
 func display_name() -> String:
-	return "Ruined %s" % str(Config.BUILDINGS[building()]["name"]).to_lower()
+	return "Ruined %s" % BuildingData.find(StringName(building())).display_name.to_lower()
 
 
 func claimable() -> bool:
@@ -33,7 +33,7 @@ func claimable() -> bool:
 ## (docs/siege-design.md §4).
 static func restore_cost(kind: String = "tower") -> Dictionary:
 	var out := {}
-	var full: Dictionary = Config.BUILDINGS[kind]["cost"]
+	var full := BuildingData.find(StringName(kind)).cost.to_dict()
 	for k in full:
 		out[k] = ceili(full[k] * Config.REPAIR_SHARE)
 	return out
@@ -65,7 +65,7 @@ func info() -> Dictionary:
 	if village == null:
 		lines.append("Nobody's. The hero can claim it (Explore mode).")
 	elif village == game.player_village:
-		lines.append("Yours. A builder can restore it into a %s." % str(Config.BUILDINGS[building()]["name"]).to_lower())
+		lines.append("Yours. A builder can restore it into a %s." % BuildingData.find(StringName(building())).display_name.to_lower())
 		var cost := restore_cost(building())
 		actions.append({
 			"label": "Restore (%s)" % Config.cost_icons(cost),

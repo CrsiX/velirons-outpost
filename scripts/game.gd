@@ -450,7 +450,7 @@ func begin_build(kind: String) -> void:
 	station_unit = null
 	pending_tile = NO_TILE
 	hud.hide_place_confirm()
-	hud.set_mode_hint("Tap explored grass to place a %s" % Config.BUILDINGS[kind]["name"])
+	hud.set_mode_hint("Tap explored grass to place a %s" % BuildingData.find(StringName(kind)).display_name)
 	get_tree().quit_on_go_back = false  # (Android's back button cancels instead)
 
 
@@ -608,7 +608,7 @@ func _try_place(tile: Vector2i) -> bool:
 ## there with Build / Cancel beside it; a tap on that building, or Build,
 ## places it; a tap elsewhere moves it.
 func _touch_place(tile: Vector2i) -> void:
-	if pending_tile != NO_TILE and tile in Building.footprint(pending_tile, Config.BUILDINGS[build_kind]["size"]):
+	if pending_tile != NO_TILE and tile in Building.footprint(pending_tile, BuildingData.find(StringName(build_kind)).size):
 		confirm_place()
 	else:
 		show_pending(tile)
@@ -619,7 +619,7 @@ func show_pending(tile: Vector2i) -> void:
 	_preview(tile)
 	var err := construction.placement_error(build_kind, tile)
 	hud.show_place_confirm(err)
-	hud.set_mode_hint(err if err != "" else "Tap Build (or the %s) to build it here, or tap elsewhere to move it" % Config.BUILDINGS[build_kind]["name"].to_lower())
+	hud.set_mode_hint(err if err != "" else "Tap Build (or the %s) to build it here, or tap elsewhere to move it" % BuildingData.find(StringName(build_kind)).display_name.to_lower())
 
 
 ## The Build button beside the previewed building.
@@ -630,7 +630,7 @@ func confirm_place() -> void:
 
 ## Where the previewed building stands on screen (Build / Cancel go below it).
 func pending_screen_pos() -> Vector2:
-	var size: int = Config.BUILDINGS[build_kind]["size"]
+	var size: int = BuildingData.find(StringName(build_kind)).size
 	return camera.world_to_screen(Building.anchor_world(pending_tile, size))
 
 
@@ -668,10 +668,11 @@ func drop_build(screen_pos: Vector2) -> void:
 
 func _preview(tile: Vector2i) -> void:
 	var ok := construction.placement_error(build_kind, tile) == ""
-	var size: int = Config.BUILDINGS[build_kind]["size"]
+	var bd := BuildingData.find(StringName(build_kind))
+	var size := bd.size
 	var tiles := Building.footprint(tile, size)
-	var art: String = Config.BUILDINGS[build_kind]["art"]
-	var rng := Config.TOWER_RANGE.get(build_kind, 0.0) as float
+	var art := bd.art
+	var rng := (bd as TowerData).base_range if bd is TowerData else 0.0
 	if build_kind == "lightstone":
 		rng = Config.LIGHTSTONE_SIGHT
 	world.overlay.show_ghost(art, Building.anchor_world(tile, size), tiles, ok, Vector2(tile), rng, player_village.banner_tint())
@@ -1252,7 +1253,7 @@ func allows_building(kind: String) -> bool:
 	if kind == "market" and not market_enabled():
 		return false
 	if scenario == null:
-		return not Config.BUILDINGS.get(kind, {}).get("campaign", false)
+		return not (BuildingData.exists(StringName(kind)) and BuildingData.find(StringName(kind)).campaign)
 	return scenario.allows_building(kind)
 
 

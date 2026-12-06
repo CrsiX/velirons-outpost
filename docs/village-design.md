@@ -25,7 +25,7 @@ docs/world-design.md. Co-op transfers are in docs/multiplayer-design.md.
 
 ## 2. Resources
 
-Each resource has a clear source and sink (`START_GOLD` and the other starting amounts, `data/civilians/`, `BUILDINGS`):
+Each resource has a clear source and sink (`START_GOLD` and the other starting amounts, `data/civilians/`, `data/buildings/`):
 
 - **Gold:** earned from enemies (kills at once, corpses brought home), calling a wave early,
   treasures, lairs and mines. Spent on military units and upgrades, military buildings, buying
@@ -115,7 +115,7 @@ farms and defended farms.
 - **Layout** (`VILLAGE_LAYOUT`, §3.1): a 7×7 block, walls round it, a gate in the middle of each
   side, a wall tower at each corner, huts and the town hall inside. Walls, gates, wall towers and
   the hall come in several materials (docs/siege-design.md §2a).
-  - Wall towers take units like watchtowers, with their own range (`TOWER_RANGE.wall_tower`).
+  - Wall towers take units like watchtowers, with their own range (`data/buildings/wall_tower.tres`, `base_range`).
   - Walls, gates and wall towers have HP and hold enemies back until broken; gates and walls
     level up for more HP (docs/siege-design.md).
 - **Inside the walls is safe** while no enemy is in there. Villagers there don't flee and
@@ -186,7 +186,7 @@ Every village has exactly one (`TownHall`, a village piece like the walls), exce
 scenario that leaves it out (§3c). It is placed by the map
 generator or the map editor (docs/world-design.md, docs/map-editor-design.md). The player can't
 build, tear down or move it: it is the village, not something in it. Numbers are in
-`Config.TOWN_HALL`, `BUILDING_HP` and `PIECE_PRICES`. It gathers the jobs that had no building:
+`data/buildings/town_hall.tres` (`TownHallData`) and its levels in `data/building_levels/town_hall.tres`. It gathers the jobs that had no building:
 
 - **The hero's home:** in Rest mode she goes inside and heals fast, out of reach (`Hero.hall_regen`);
   idle in the centre beside it she heals slowly (`data/hero/hero.tres` `rest_regen`). While it is devastated she
@@ -217,7 +217,7 @@ named so wherever the village's own hall is named (`hall_name` in `data/piece_ma
 hall with a clock reads as a settled town; the tent tells the player the place is a camp. Its
 deck and bench stand where any hall's do, so units on it stand in the same spots.
 
-**Levels** (1 to 3, `TOWN_HALL.levels`), upgraded like towers with building material and a
+**Levels** (1 to 3, `data/building_levels/town_hall.tres`), upgraded like towers with building material and a
 builder's time (the *Upgrade* command towers use):
 
 - **Level 1:** no advancements at all.
@@ -227,11 +227,11 @@ builder's time (the *Upgrade* command towers use):
   The picture puts the tower a little back along the view axis (`HALL_TOWER_BACK` in
   tools/art/buildings.py), so its unit is drawn centred over the hall but a bit in the background. It takes the same units as every tower
   (ranged, summoner, healer, support), with the range of a level-3 watchtower
-  (`TOWER_RANGE.tower` plus the `TOWER_LEVELS` range bonus of `post_range_level`; the Hawk-eye
+  (the watchtower's `base_range` plus the range bonus of level `post_range_level`, `TownHall.post_range`; the Hawk-eye
   relic adds as everywhere, and the advancement Raised platforms). It has no upgrades of its own: the hall's level is its level.
 - **Level 3:** opens tier 2 and adds one **barracks bench** on the front
   (bottom-right) tile (`bench_from`). Its unit sorties with the activation range of a barracks at
-  level `bench_range_level` (`BARRACKS_LEVELS`): the last line of defence against a breach and
+  level `bench_range_level` (`data/building_levels/barracks.tres`): the last line of defence against a breach and
   what stands just outside the gates.
   - **How it is built:** the bench is a post of its own for the army (`HallBench`, a one-bench
     `Barracks`), so every sortie, revive, aura and upkeep rule of barracks applies unchanged. It
@@ -267,7 +267,7 @@ which the village can still save itself.
 1. **Damaged above 0:** nothing special; repaired like any building.
 2. **At 0 HP while villagers live:** the last stand starts. The hall must be back at **full HP**
    before the countdown ends, or the village falls (single player: defeat).
-   - The countdown is a `Config` value per difficulty (`TOWN_HALL.last_stand`): the one stated
+   - The countdown is a value per difficulty (`TownHallData` `last_stand_*` in `data/buildings/town_hall.tres`): the one stated
      exception to "difficulty scales enemy strength and loot only". It counts game seconds
      (`Village.last_stand`, ticked by the host).
    - The repair is ordered by itself (`Village._order_hall_repair`) and goes into the build
@@ -278,7 +278,7 @@ which the village can still save itself.
    - Material is charged as usual. If the village can't pay, the warning says so: the emergency
      material trade (§2) is the way out, which is the valve's real reason to exist.
    - Builders still flee, so a breach still in the walls stalls the repair. That is the drama.
-   - The hall's full repair time (`PIECE_PRICES.town_hall`) is short enough that one builder
+   - The hall's full repair time (its `build_time` in `data/buildings/town_hall.tres`) is short enough that one builder
      makes it on Hard with no enemy around and time to spare for the walk; two make it easily.
    - A constant warning, like starvation's, shows the seconds left (§10). In co-op the other
      players get an Important log line, "Town <name> falls in x s", so they can send help.
@@ -287,7 +287,7 @@ which the village can still save itself.
 3. **All villagers dead:** the village falls, whatever the hall's state. With no villagers the
    hall doesn't matter.
 4. **Co-op, a fallen village gets a villager again** while its hall is devastated: a last stand
-   with the countdown times `TOWN_HALL.retry_factor` (`Village.stand_retry`). Done in time, it
+   with the countdown times `TownHallData.retry_factor` (`Village.stand_retry`). Done in time, it
    stands; if not, it falls again. A hall devastated while nobody lives there has fallen at once.
    A village whose first stand ran out with people still alive gets no second chance from that:
    only once it has had nobody and gets a villager again (`Village.stand_emptied`), as written,
@@ -489,12 +489,12 @@ The player's decisions are about *where*, so *who* is automatic:
 
 ## 7. Buildings outside the walls
 
-Every building has HP (`BUILDING_HP`). Enemies can wear it down; at 0 it is devastated and does
+Every building has HP (its data's `hp`, per level). Enemies can wear it down; at 0 it is devastated and does
 nothing until a builder repairs it for material (docs/siege-design.md). Which enemies go for
 buildings outside the walls is in docs/siege-design.md (so far the octopus's arms, the
 wrathwood and, in the campaign, the guild warehouse).
 
-Costs, sizes and build times are in `BUILDINGS`. What each is for:
+Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What each is for:
 
 - **Watchtower:** holds one military unit; the cheap, flexible way to extend the defence.
 - **Farm:** one farmer; grows food.
@@ -517,9 +517,9 @@ Costs, sizes and build times are in `BUILDINGS`. What each is for:
   (`relic_bonus("food")`). It stores up to `FARM_CAPACITY`, which is what rats eat and what a
   farmer lost to a raid costs. One plain farm feeds fewer villagers than the village has huts,
   so a full village needs a bonus or a second farm.
-- **Watchtower and wall-tower levels** (`TOWER_LEVELS`): a builder does the work while the tower
+- **Watchtower and wall-tower levels** (`data/building_levels/tower.tres`): a builder does the work while the tower
   keeps fighting. Levels add range (and HP, decorations), not new abilities.
-- **Barracks levels** (`BARRACKS_LEVELS`): the level adds benches and turn-out range.
+- **Barracks levels** (`data/building_levels/barracks.tres`): the level adds benches and turn-out range.
 - **Placing** (`Construction.placement_error`, first failing rule wins): every tile must be on the
   map and explored by this village, outside the walls, free of other buildings and objects, and
   buildable terrain (not road, trees, mountains, water, lava, nor near a crater:
@@ -584,7 +584,7 @@ little beyond its range, so a unit is never shot at from the dark.
   explore as well (`Building.explore_radius`), because their job is to look out: a **manned
   tower** explores all it watches (its range plus `TOWER_SIGHT_BONUS`), so its archer never shoots
   into black land nobody can see; a **working light stone** explores what it lights; a **barracks
-  with a unit on its benches** explores its turn-out area (`BARRACKS_LEVELS` range), so the player
+  with a unit on its benches** explores its turn-out area (`turn_out_range`), so the player
   sees the land the turn-out covers. It doesn't watch that area (only as a building); the units
   watch for themselves once they turn out.
 - Placing needs explored land, so a manned tower opens room for the next one further out; that is

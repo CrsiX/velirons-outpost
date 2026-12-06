@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://dr5jk8no44cst"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_og46y"]
+[ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="2_m22ec"]
+
+[sub_resource type="Resource" id="Resource_jbbrg"]
+script = ExtResource("1_og46y")
+materials = 80
+
+[resource]
+script = ExtResource("2_m22ec")
+display_name = "Village Hut"
+description = "Houses one civilian. Can only be rebuilt on a ruined lot."
+order = 2
+cost = SubResource("Resource_jbbrg")
+build_time = 10.0
+art = "hut"
+defense = "civilian"
+hp = Array[float]([1.0])

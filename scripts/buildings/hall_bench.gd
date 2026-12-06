@@ -1,9 +1,9 @@
 class_name HallBench
 extends Barracks
 ## The town hall's bench (docs/village-design.md §3a): from level
-## Config.TOWN_HALL "bench_from" one barracks bench on the hall's front
+## TownHallData bench_from one barracks bench on the hall's front
 ## (bottom-right) tile, whose unit turns out with the range of a barracks at
-## level "bench_range_level". For the army it is a barracks of its own (every
+## level bench_range_level. For the army it is a barracks of its own (every
 ## sortie, revive and aura rule of barracks applies); otherwise it is part of
 ## the hall: no tiles of its own, no HP, never picked, no panel (the hall's
 ## shows it), never saved or sent to co-op clients by itself (TownHall carries
@@ -61,7 +61,12 @@ func max_level() -> int:
 
 
 func activation_range() -> float:
-	return Config.BARRACKS_LEVELS[int(Config.TOWN_HALL["bench_range_level"]) - 1]["range"]
+	return HallBench.bench_range()
+
+
+## A barracks' turn-out range at the hall's bench_range_level.
+static func bench_range() -> float:
+	return (BuildingData.find(&"barracks").at_level(TownHallData.instance().bench_range_level) as BarracksLevelData).turn_out_range
 
 
 ## Its unit turns out from the bench tile.

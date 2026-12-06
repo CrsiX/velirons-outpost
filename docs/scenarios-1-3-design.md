@@ -38,7 +38,7 @@ A defeat is quick to retry and its screen names the cause. One-time hints fire a
 
 **Why it is built this way.**
 - Baseline: village repaired, farm, camp, two archer towers, no barracks, specialisations still locked. Same map as scenario 1; the ruin from scenario 1 still waits outside.
-- **Pell and the stall** (`Merchant`, `Stall`, `Config.STALL_LEVELS`, `"campaign": true` in `Config.BUILDINGS`). The stall is campaign-only, buildable only where a scenario lists it. Its level is its stage (peddler, stall, guild market) and a scenario sets it (`prebuilt`), because there is no in-play upgrade. Pell lives in a hut and works the stall, and it is open and its goods refill only while he tends it. He flees enemies like any villager.
+- **Pell and the stall** (`Merchant`, `Stall`, its stages in `data/building_levels/stall.tres`, `campaign` on in `data/buildings/stall.tres`). The stall is campaign-only, buildable only where a scenario lists it. Its level is its stage (peddler, stall, guild market) and a scenario sets it (`prebuilt`), because there is no in-play upgrade. Pell lives in a hut and works the stall, and it is open and its goods refill only while he tends it. He flees enemies like any villager.
 - Rats treat the stall as a farm (`Stall` extends `Farm`; its stored food is its goods), so barracks and the hero guard it as they do a farm. Farm-only rules check `kind == "farm"`, so the stall never counts as food production.
 - Wave 1 cannot be called: its countdown starts once the stall stands, which makes placing it the first act.
 - Pell must not die, and once the stall has stood, losing it loses the scenario. Nothing in its waves attacks buildings and rats only eat goods, so in practice only a tear-down loses it.

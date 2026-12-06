@@ -46,16 +46,16 @@ func enqueue(b: Building) -> void:
 ## "" if `kind` can be placed with its anchor on `tile`, else the reason.
 ## `free`: a starting building, so no cost and no need for explored land.
 func placement_error(kind: String, tile: Vector2i, free: bool = false) -> String:
-	var spec: Dictionary = Config.BUILDINGS[kind]
+	var spec := BuildingData.find(StringName(kind))
 	var map := game.map
-	for t in Building.footprint(tile, spec["size"]):
+	for t in Building.footprint(tile, spec.size):
 		if not map.in_bounds(t):
 			return "Outside the map"
 		if not free and not game.fog.is_explored_by(village.id, t):
 			return "Unexplored land"
-		if map.in_village(t) and not (game.scenario and game.scenario.spec.build_inside) and not (free and spec.get("inside", false)):
+		if map.in_village(t) and not (game.scenario and game.scenario.spec.build_inside) and not (free and spec.inside):
 			# Inside, only a 1x1 building on a free tile (docs/village-design.md §3.1).
-			if int(spec["size"]) != 1 or kind == "hut" or free:
+			if spec.size != 1 or kind == "hut" or free:
 				return "Must be outside the village walls"
 			if map.is_village_path(t):
 				return "Keep the village's paths free"
@@ -85,10 +85,10 @@ func placement_error(kind: String, tile: Vector2i, free: bool = false) -> String
 		var err := _market_error(tile)
 		if err != "":
 			return err
-	if SOLID_KINDS.has(kind) and not _reachable_side(Building.footprint(tile, spec["size"])):
+	if SOLID_KINDS.has(kind) and not _reachable_side(Building.footprint(tile, spec.size)):
 		return "Nobody could get to it: keep a way free next to it"
-	if not free and not village.economy.can_afford(spec["cost"]):
-		return "Not enough building material" if spec["cost"].keys() == ["materials"] else "Not enough resources"
+	if not free and not village.economy.can_afford_cost(spec.cost):
+		return "Not enough building material" if spec.cost.to_dict().keys() == ["materials"] else "Not enough resources"
 	return ""
 
 
@@ -97,7 +97,7 @@ func _market_error(tile: Vector2i) -> String:
 	for b in village.buildings():
 		if b.kind == "market":
 			return "The village has a marketplace already"
-	var foot := Building.footprint(tile, int(Config.BUILDINGS["market"]["size"]))
+	var foot := Building.footprint(tile, BuildingData.find(&"market").size)
 	for t in foot:
 		for n in MapData.neighbors4(t):
 			if not foot.has(n) and game.map.in_bounds(n) and game.map.get_terrain(n) == MapData.Terrain.ROAD:
@@ -153,10 +153,11 @@ func _new_building(kind: String, tile: Vector2i, complete: bool) -> Building:
 func place(kind: String, tile: Vector2i) -> Building:
 	if placement_error(kind, tile) != "":
 		return null
-	village.economy.spend(Config.BUILDINGS[kind]["cost"], "buildings")
+	var cost := BuildingData.find(StringName(kind)).cost
+	village.economy.spend_cost(cost, "buildings")
 	var b := _new_building(kind, tile, false)
 	enqueue(b)
-	village.events.debug("place %s at %s for %s" % [b.label(), str(tile), Config.cost_text(Config.BUILDINGS[kind]["cost"])])
+	village.events.debug("place %s at %s for %s" % [b.label(), str(tile), cost.text()])
 	village.sound("place")
 	changed.emit()
 	return b
@@ -492,7 +493,7 @@ func build_starting() -> void:
 	for kind in game.start_buildings:
 		var spot := _start_spot(kind)
 		if spot == Vector2i(-1, -1):
-			village.events.info("No room for a %s near the village: it starts without one" % Config.BUILDINGS[kind]["name"].to_lower())
+			village.events.info("No room for a %s near the village: it starts without one" % BuildingData.find(StringName(kind)).display_name.to_lower())
 			continue
 		var b := _new_building(kind, spot, true)
 		village.events.debug("%s stands ready at %s (free at the start)" % [b.label(), str(spot)])

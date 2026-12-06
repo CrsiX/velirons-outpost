@@ -44,12 +44,12 @@ func display_name() -> String:
 
 ## Its top level: Config.PIECE_BASE_MAX_LEVEL, higher with the Fortifications advancements.
 func max_level() -> int:
-	return mini(Config.TOWER_LEVELS.size(), village.max_piece_level() if village else Config.PIECE_BASE_MAX_LEVEL)
+	return mini(building_data().level_count(), village.max_piece_level() if village else Config.PIECE_BASE_MAX_LEVEL)
 
 
 ## Range of the stationed unit: tower base range plus the level bonus.
 func range_tiles() -> float:
-	var r: float = Config.TOWER_RANGE[kind] + Config.TOWER_LEVELS[level - 1]["range_bonus"]
+	var r := (building_data() as TowerData).range_at(level)
 	return r * village.tower_range_factor() if village else r
 
 
@@ -61,18 +61,18 @@ func can_upgrade() -> bool:
 func materials_spent() -> int:
 	var n := super.materials_spent()
 	for i in range(1, level):
-		n += int(material().scaled_cost(Config.TOWER_LEVELS[i]["cost"]).get("materials", 0))
+		n += material().scaled_cost(building_data().at_level(i + 1).cost).materials
 	return n
 
 
 func upgrade_cost() -> Dictionary:
-	return material().scaled_cost(Config.TOWER_LEVELS[level]["cost"]) if level < max_level() else {}
+	return material().scaled_cost(building_data().at_level(level + 1).cost).to_dict() if level < max_level() else {}
 
 
 func start_upgrade() -> void:
 	upgrading = true
 	upgrade_progress = 0.0
-	upgrade_time = Config.TOWER_LEVELS[level]["work_time"] * material_factor()
+	upgrade_time = building_data().at_level(level + 1).work_time * material_factor()
 	queue_redraw()
 
 
@@ -261,7 +261,7 @@ func info() -> Dictionary:
 		lines.append("Upgrading to level %d: %d%% (%s)" % [level + 1, int(100.0 * work_fraction()), _builder_crew_text().to_lower()])
 		add_cancel_action(lines, actions, "Cancel upgrade")
 	elif level < max_level() and not repairing:
-		var bonus: float = Config.TOWER_LEVELS[level]["range_bonus"] - Config.TOWER_LEVELS[level - 1]["range_bonus"]
+		var bonus := (building_data().at_level(level + 1) as TowerLevelData).range_bonus - (building_data().at_level(level) as TowerLevelData).range_bonus
 		actions.append({
 			"label": "Upgrade tower (%s)" % Config.cost_icons(upgrade_cost()),
 			"disabled": not village.economy.can_afford(upgrade_cost()),

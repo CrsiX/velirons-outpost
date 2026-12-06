@@ -4,8 +4,8 @@ Status: **built** (decisions in §12 confirmed). Piercing (crossbowman) waits fo
 Scope: why units, levels, HP and downing, barracks and the tech tree of specialisations work as
 they do. Every number (stats, costs, ranges, timers, curves) lives in
 `data/military/<kind>.tres` (`MilitaryData` and its subclasses), `scripts/core/config.gd`
-(`SUMMON_*`, `BARRACKS_LEVELS`, `UNIT_REVIVE_TIME`, `UNIT_REGEN`, `SORTIE_LEASH`, `TOWER_RANGE`,
-`TOWER_LEVELS`), `data/attacks/` and `data/summons/` and is not repeated here; the docs/library page reads it from there.
+(`SUMMON_*`, `UNIT_REVIVE_TIME`, `UNIT_REGEN`, `SORTIE_LEASH`), the towers' and barracks' data
+(`data/buildings/`, their levels in `data/building_levels/`), `data/attacks/` and `data/summons/` and is not repeated here; the docs/library page reads it from there.
 
 ## 1. Summary
 
@@ -109,7 +109,7 @@ its own: docs/enemies-design.md §3), the acolyte line is *holy*, the shield bea
 **Own range.** Used out in the field (barracks sorties). It never grows with upgrades and is
 always smaller than the smallest tower range (a test enforces this), so a tower is always the
 safer and farther-reaching post and a sortie is a trade of safety for presence. On a tower, a unit
-uses the tower's range (`TOWER_RANGE` plus the level's `range_bonus`, and the Hawk-eye relic).
+uses the tower's range (its `base_range` plus the level's `range_bonus`, `TowerData.range_at`, and the Hawk-eye relic).
 
 **Summoners.** `interval` is the time between summons while enemies are in reach, `max_summons`
 the cap alive at once; both are level stats.
@@ -221,8 +221,8 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
 ## 5. Barracks
 
 - **Building:** 2×2, placed outside the walls like other buildings, built by builders (material
-  and gold; `BUILDINGS`).
-- **Levels** (`BARRACKS_LEVELS`: slots, activation range, upgrade cost): upgraded like towers with
+  and gold; `data/buildings/barracks.tres`).
+- **Levels** (`data/building_levels/barracks.tres`: slots, turn-out range, upgrade cost): upgraded like towers with
   building material and a builder's time. Higher levels add a bench and range.
 - **Art** (`barracks`, `barracks_2`, `barracks_3`): like the training grounds (yard, small hut,
   fence) but without the weapons lying around: benches (one per level), a table with food and

@@ -57,7 +57,7 @@ func can_repair() -> bool:
 ## A ruined hut is rebuilt for REPAIR_SHARE of a hut's price.
 static func rebuild_cost() -> Dictionary:
 	var out := {}
-	var full: Dictionary = Config.BUILDINGS["hut"]["cost"]
+	var full := BuildingData.find(&"hut").cost.to_dict()
 	for k in full:
 		out[k] = ceili(full[k] * Config.REPAIR_SHARE)
 	return out

@@ -1,8 +1,8 @@
 # Veliron's Outpost: marketplace, trader and trade (design)
 
 Status: **built**, except folding Pell's stall into the marketplace (§2): the stall is still its
-own campaign building (`Stall`, `Config.STALL_LEVELS`). The code: `Market` (`Config.MARKET`,
-`Config.BUILDINGS.market`), `Trader` (`data/civilians/trader.tres`), `TradeCaravan`, salvage as a
+own campaign building (`Stall`, `data/building_levels/stall.tres`). The code: `Market` (`Config.MARKET`,
+`data/buildings/market.tres`), `Trader` (`data/civilians/trader.tres`), `TradeCaravan`, salvage as a
 dropped-loot sack (`GatherJob`), `ThiefBehavior`; the market's advancements in
 `data/advancements/` (docs/advancements-design.md); tested by `market_bot`. Numbers live in
 `scripts/core/config.gd`, never here.
@@ -31,8 +31,7 @@ the *merchant*, Pell.
 
 ## 2. The marketplace building
 
-- **One per village**, 3×3, buildable from wave 1, with a noticeable cost (`Config.BUILDINGS`,
-  kind `market`). One per village keeps its upgrades meaningful and means one trader at most.
+- **One per village**, 3×3, buildable from wave 1, with a noticeable cost (`data/buildings/market.tres`). One per village keeps its upgrades meaningful and means one trader at most.
 - **Placement:** it must touch a road tile. It is **not** forced outside the walls: in a
   hand-made map, or a later generator, a road may run inside. In practice it stands outside,
   exposed to raids and sieges; that exposure is part of the price.

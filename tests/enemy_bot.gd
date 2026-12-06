@@ -161,7 +161,7 @@ func _test_config() -> void:
 	check(enemies["gargoyle"].get("flying", false) and is_equal_approx(enemies["gargoyle"]["speed"], enemies["orc"]["speed"]) and enemies["gargoyle"]["gold_on_kill"] > 0 and enemies["gargoyle"]["gold_on_collect"] < enemies["gargoyle"]["food_on_collect"], "the gargoyle flies, as slow as an orc; kill gold, a corpse mostly of food")
 	check(enemies["necromancer"]["speed"] < enemies["skeleton"]["speed"] and enemies["necromancer"]["speed"] > enemies["orc"]["speed"] and enemies["necromancer"]["damage"] == 0.0 and enemies["necromancer"]["hp"] == enemies["goblin"]["hp"], "the necromancer: between skeleton and orc in speed, goblin HP, no attack")
 	check(enemies["necromancer"]["gold_on_kill"] >= 4 * enemies["goblin"]["gold_on_kill"] and enemies["necromancer"]["gold_on_collect"] == 0 and enemies["necromancer"]["food_on_collect"] == 0 and not enemies["necromancer"].get("revivable", true), "much gold on kill; its corpse yields nothing and can't be raised")
-	check(enemies["witch"]["spell_range"] <= Config.TOWER_RANGE["tower"] + Config.TOWER_LEVELS[0]["range_bonus"], "a witch can't outrange a level 1 watchtower (%.1f vs %.1f)" % [enemies["witch"]["spell_range"], Config.TOWER_RANGE["tower"]])
+	check(enemies["witch"]["spell_range"] <= (BuildingData.find(&"tower") as TowerData).range_at(1), "a witch can't outrange a level 1 watchtower (%.1f vs %.1f)" % [enemies["witch"]["spell_range"], (BuildingData.find(&"tower") as TowerData).base_range])
 	var firsts := {}
 	for kind in ["thief", "gargoyle", "necromancer"]:
 		for n in range(1, 30):
@@ -855,7 +855,7 @@ func _test_spiders() -> void:
 	m.base_speed = 0.25
 	await frames(2)
 	var lay_r := float(sm["lay_near"])
-	var wt3 := float(Config.TOWER_RANGE["wall_tower"] + Config.TOWER_LEVELS[2]["range_bonus"])  # (level 3: the top without the Fortifications advancements)
+	var wt3 := (BuildingData.find(&"wall_tower") as TowerData).range_at(3)  # (level 3: the top without the Fortifications advancements)
 	check(lay_r > wt3 and lay_r < wt3 + 1.0 and float(sm["lay_every"]) == 15.0, "she lays her first clutch within %s tiles of a manned post (a level 3 wall tower: %.1f), then every %s s" % [sm["lay_near"], wt3, sm["lay_every"]])
 	check(not mb.started and _of_kind("spider_egg").is_empty() and not SpiderMotherBehavior.post_near(m, lay_r), "far out on the road, with no manned post near, she lays nothing")
 	var towers := game.world.towers()

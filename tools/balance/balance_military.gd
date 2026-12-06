@@ -108,14 +108,14 @@ func _water_defence() -> void:
 		_water_only_since = game.clock
 	if game.clock - _water_only_since < 15.0 or float(p.no_spot.get("water", -1.0)) > game.clock:
 		return
-	var cost: Dictionary = Config.BUILDINGS["tower"]["cost"]
+	var cost := BuildingData.find(&"tower").cost.to_dict()
 	if not _can_afford(cost):
 		_note_missing(cost)
 		return
 	var target := foes[0].current_tile()
 	var best := Vector2i(-1, -1)
 	var best_d := INF
-	var reach: float = Config.TOWER_RANGE["tower"] + float(Config.TOWER_LEVELS[Config.PIECE_BASE_MAX_LEVEL - 1]["range_bonus"])  # (the top level without the Fortifications advancements)
+	var reach := (BuildingData.find(&"tower") as TowerData).range_at(Config.PIECE_BASE_MAX_LEVEL)  # (the top level without the Fortifications advancements)
 	for dy in range(-7, 8):
 		for dx in range(-7, 8):
 			var t := target + Vector2i(dx, dy)
@@ -137,7 +137,7 @@ func _score(kind: String, t: Vector2i, size: int, ctx: Dictionary) -> float:
 		return super._score(kind, t, size, ctx)  # training grounds, light stones: close to home
 	var c := _centre(t, size)
 	var dist := c.distance_to(Vector2(village.center))
-	var reach: float = Config.TOWER_RANGE["tower"] if kind == "tower" else float(Config.BARRACKS_LEVELS[0]["range"])
+	var reach := (BuildingData.find(&"tower") as TowerData).base_range if kind == "tower" else _barracks_range()
 	var gain := 0
 	var support := 0.0
 	for r in _approach_roads():
@@ -194,7 +194,7 @@ func _covered_roads(kind: String) -> Dictionary:
 	for post in village.buildings():
 		if not (post is MilitaryPost) or post is TrainingGrounds or post.tearing_down:
 			continue
-		var reach: float = (post as Tower).range_tiles() if post is Tower else float(Config.BARRACKS_LEVELS[0]["range"])
+		var reach: float = (post as Tower).range_tiles() if post is Tower else _barracks_range()
 		var pc := _centre(post.tile, post.size)
 		var own := not together or (post is Tower) == (kind == "tower")
 		for r in _approach_roads():
@@ -460,7 +460,12 @@ func _training_due() -> bool:
 
 
 func _training_reserve() -> int:
-	return int(Config.BUILDINGS["training"]["cost"].get("gold", 0)) if _training_due() else 0
+	return BuildingData.find(&"training").cost.gold if _training_due() else 0
+
+
+## A level-1 barracks' turn-out range.
+static func _barracks_range() -> float:
+	return (BuildingData.find(&"barracks").at_level(1) as BarracksLevelData).turn_out_range
 
 
 ## Gold that other spending leaves alone: the unit an empty post waits for,

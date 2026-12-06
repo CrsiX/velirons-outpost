@@ -2,7 +2,7 @@ class_name Barracks
 extends MilitaryPost
 ## 2x2 yard with a hut, benches, a table with food and drink and a straw
 ## puppet full of arrows (docs/military-design.md §5). Units stationed here
-## sit on the benches (one per level, Config.BARRACKS_LEVELS). When an enemy
+## sit on the benches (one per level: BarracksLevelData). When an enemy
 ## comes within the barracks' range, everyone on the benches turns out and
 ## fights (Soldier sortie), and walks back once no enemy is left. Upgrades
 ## (building material and a builder's time) add a bench and range. Units heal
@@ -43,16 +43,21 @@ func post_kind() -> String:
 
 
 func capacity() -> int:
-	return Config.BARRACKS_LEVELS[level - 1]["slots"]
+	return _level_data(level).slots
 
 
 func max_level() -> int:
-	return Config.BARRACKS_LEVELS.size()
+	return building_data().level_count()
+
+
+## Level `lv`'s benches and range.
+func _level_data(lv: int) -> BarracksLevelData:
+	return building_data().at_level(lv) as BarracksLevelData
 
 
 ## Enemies this close (tiles from the yard's middle) make everyone turn out.
 func activation_range() -> float:
-	return Config.BARRACKS_LEVELS[level - 1]["range"]
+	return _level_data(level).turn_out_range
 
 
 func act_center() -> Vector2:
@@ -164,18 +169,18 @@ func can_upgrade() -> bool:
 func materials_spent() -> int:
 	var n := super.materials_spent()
 	for i in range(1, level):
-		n += int(Config.BARRACKS_LEVELS[i]["cost"].get("materials", 0))
+		n += building_data().at_level(i + 1).cost.materials
 	return n
 
 
 func upgrade_cost() -> Dictionary:
-	return Config.BARRACKS_LEVELS[level]["cost"] if level < max_level() else {}
+	return building_data().at_level(level + 1).cost.to_dict() if level < max_level() else {}
 
 
 func start_upgrade() -> void:
 	upgrading = true
 	upgrade_progress = 0.0
-	upgrade_time = Config.BARRACKS_LEVELS[level]["work_time"]
+	upgrade_time = building_data().at_level(level + 1).work_time
 	queue_redraw()
 
 
@@ -243,8 +248,8 @@ func info() -> Dictionary:
 		lines.append("Upgrading to level %d: %d%% (%s)" % [level + 1, int(100.0 * work_fraction()), _builder_crew_text().to_lower()])
 		add_cancel_action(lines, actions, "Cancel upgrade")
 	elif level < max_level() and not repairing:
-		var nxt: Dictionary = Config.BARRACKS_LEVELS[level]
-		lines.append("Next level: %d benches, range %.1f, {hp} %d." % [nxt["slots"], nxt["range"], roundi(hp_at(level + 1))])
+		var nxt := _level_data(level + 1)
+		lines.append("Next level: %d benches, range %.1f, {hp} %d." % [nxt.slots, nxt.turn_out_range, roundi(hp_at(level + 1))])
 		actions.append({
 			"label": "Upgrade barracks (%s)" % Config.cost_icons(upgrade_cost()),
 			"disabled": not village.economy.can_afford(upgrade_cost()),

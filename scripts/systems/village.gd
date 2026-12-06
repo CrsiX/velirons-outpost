@@ -377,9 +377,9 @@ func on_hall_devastated() -> void:
 
 
 func _start_last_stand(retry: bool) -> void:
-	var secs := float(Config.TOWN_HALL["last_stand"][Settings.difficulty_key()])
+	var secs := TownHallData.instance().last_stand(Settings.difficulty)
 	if retry:
-		secs *= float(Config.TOWN_HALL["retry_factor"])
+		secs *= TownHallData.instance().retry_factor
 	last_stand = secs
 	stand_retry = retry
 	stand_emptied = false

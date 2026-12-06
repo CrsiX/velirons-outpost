@@ -1,7 +1,7 @@
 class_name Stall
 extends Farm
 ## The merchant's trade stall (2x2; docs/scenarios-1-3-design.md, scenario 2), only in the
-## campaign's scenarios. Its level is its stage (Config.STALL_LEVELS: peddler,
+## campaign's scenarios. Its level is its stage (StallLevelData: peddler,
 ## stall, guild market). While the merchant tends it, its stock of goods
 ## (`stored`, as a farm's food) refills, and gold buys lots of building
 ## material or food from it (`buy`, the "trade" command). It is a Farm to the
@@ -33,20 +33,21 @@ func refresh() -> void:
 	queue_redraw()
 
 
-func spec_level() -> Dictionary:
-	return Config.STALL_LEVELS[clampi(level, 1, Config.STALL_LEVELS.size()) - 1]
+## Its stage's data.
+func spec_level() -> StallLevelData:
+	return building_data().at_level(clampi(level, 1, max_level())) as StallLevelData
 
 
 func display_name() -> String:
-	return str(spec_level()["name"])
+	return spec_level().display_name
 
 
 func max_level() -> int:
-	return Config.STALL_LEVELS.size()
+	return building_data().level_count()
 
 
 func capacity() -> float:
-	return float(spec_level()["stock"])
+	return float(spec_level().stock)
 
 
 ## Open for trade: finished, standing, and the merchant is there.
@@ -64,7 +65,7 @@ func _process(delta: float) -> void:
 		return
 	var before := stored
 	if is_open() and not has_rats():
-		stored = minf(stored + float(spec_level()["refill"]) / 60.0 * delta, capacity())
+		stored = minf(stored + spec_level().refill / 60.0 * delta, capacity())
 	since_gain = 0.0 if stored > before else since_gain + delta
 	var dimmed := sprite.modulate.r < 0.9
 	if complete and dimmed == is_open():
@@ -73,15 +74,14 @@ func _process(delta: float) -> void:
 
 ## Why a lot of `good` can't be bought now, or "".
 func buy_error(good: String) -> String:
-	var lots: Dictionary = spec_level()["lots"]
-	if not lots.has(good):
+	var lot := spec_level().lot(good)
+	if lot == null:
 		return "The merchant doesn't sell that"
 	if not is_open():
 		return "The merchant isn't at his stall" if working() else "The stall is closed"
-	var lot: Dictionary = lots[good]
-	if stored < float(lot["amount"]):
+	if stored < float(lot.amount):
 		return "Sold out: wait for new goods"
-	if not village.economy.can_afford({"gold": lot["gold"]}):
+	if not village.economy.can_afford({"gold": lot.gold}):
 		return "Not enough gold"
 	return ""
 
@@ -90,14 +90,14 @@ func buy_error(good: String) -> String:
 func buy(good: String) -> int:
 	if buy_error(good) != "":
 		return 0
-	var lot: Dictionary = spec_level()["lots"][good]
-	var amount := int(lot["amount"])
-	village.economy.spend({"gold": lot["gold"]}, "trade")
+	var lot := spec_level().lot(good)
+	var amount := lot.amount
+	village.economy.spend({"gold": lot.gold}, "trade")
 	village.economy.add(good, amount, "trade")
 	stored -= amount
 	sold += 1
 	game.stats.count(village, "trade")
-	village.events.debug("buy %d %s at %s for %d gold" % [amount, good, label(), int(lot["gold"])])
+	village.events.debug("buy %d %s at %s for %d gold" % [amount, good, label(), lot.gold])
 	village.sound("coin")
 	return amount
 
@@ -115,12 +115,11 @@ func _work_info(d: Dictionary) -> void:
 		lines.append("%s is away: no trade until he's back." % worker.label().capitalize())
 	else:
 		lines.append("%s is at his stall." % worker.label().capitalize())
-	var lots: Dictionary = spec_level()["lots"]
-	for good: String in lots:
-		var lot: Dictionary = lots[good]
+	for lot in spec_level().lots:
+		var good := Economy.id(lot.good)
 		var err := buy_error(good)
 		actions.append({
-			"label": "Buy %s  (%s)" % [Config.cost_icons({good: lot["amount"]}), Config.cost_icons({"gold": lot["gold"]})],
+			"label": "Buy %s  (%s)" % [Config.cost_icons({good: lot.amount}), Config.cost_icons({"gold": lot.gold})],
 			"disabled": err != "",
 			"action": func() -> void: game.command("trade", {"building": nid, "good": good}),
 		})

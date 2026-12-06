@@ -69,7 +69,7 @@ func _finish() -> void:
 func _test_config() -> void:
 	var mk: Dictionary = Config.MARKET
 	var lv: Array = mk["levels"]
-	var ok := lv.size() == 3 and (Config.BUILDING_HP["market"] as Array).size() == lv.size()
+	var ok := lv.size() == 3 and BuildingData.find(&"market").hp.size() == lv.size()
 	for i in lv.size():
 		ok = ok and int(lv[i]["stock"]) > 0 and int(lv[i]["caravans"]) > 0 and float(lv[i]["tax"]) >= 0.0
 		if i > 0:

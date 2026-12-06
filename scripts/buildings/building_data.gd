@@ -1,0 +1,103 @@
+class_name BuildingData
+extends Resource
+## One building kind (Building; docs/village-design.md, docs/siege-design.md):
+## what the player orders (watchtower, farm, barracks, ...), the campaign's own
+## kinds (stall, warehouse, graveyard, grove, church) and the village's pieces
+## the map places (gate, wall, wall tower, town hall). The id ("tower") is
+## what saves, commands, the co-op messages, scenarios (`build`, `pieces_hp`,
+## `piece_levels`) and map files name. Kinds with fields of their own are
+## subclasses (TowerData, TownHallData, WarehouseData). Its upgrade levels are
+## a BuildingLevels file of their own in data/building_levels/, which kinds
+## share (watchtowers and wall towers). Values in data/buildings/<id>.tres:
+## the numbers of every table are in data/, single tunable values in
+## config.gd (PIECE_BASE_MAX_LEVEL, REPAIR_SHARE, ...). Never written at runtime.
+
+## What the player calls it ("Watchtower").
+@export var display_name := ""
+## The line in the Build tab and the library.
+@export_multiline var description := ""
+## Its place in lists (the library; the pieces after the rest).
+@export var order := 0
+## What it costs to build; for a village piece (never bought) the price repairs
+## and tear-down shares count.
+@export var cost: Cost = Cost.new()
+## A builder's seconds to build it; for a piece the repair time from devastated.
+@export var build_time := 0.0
+## Its square footprint, in tiles.
+@export var size := 1
+## Its art name (the Build tab, the library, the placing preview).
+@export var art := ""
+## Its defence class (data/defense_classes/); "": by its material (the
+## pieces whose material scales them; Building.defense).
+@export var defense := ""
+## Max HP per level (index = level - 1; a kind without levels has one entry;
+## docs/siege-design.md §2). Upgrades add the difference to the current HP.
+@export var hp: Array[float] = []
+## Its upgrade levels (level 1 first), shared with other kinds; null: it has
+## one level only.
+@export var level_table: BuildingLevels = null
+## A village piece (gate, wall, wall tower, town hall): placed by the map,
+## never bought, so not a kind the Build tab or the place command takes.
+@export var piece := false
+## Its material's factor (data/piece_materials/) scales its HP, price,
+## upgrade costs and build and upgrade times (docs/siege-design.md §2a).
+@export var material_scaled := false
+## Only in the campaign's scenarios that list it ("build"), never in a normal game.
+@export var campaign := false
+## A prebuilt one may stand inside the walls (the church).
+@export var inside := false
+
+static var _table: DataTable
+
+
+## Max HP at level `lv` (1-based; past the last entry: the last), before any material factor.
+func hp_at(lv: int) -> float:
+	if hp.is_empty():
+		return 1.0
+	return hp[clampi(lv - 1, 0, hp.size() - 1)]
+
+
+## How many levels it has (1 without a level table).
+func level_count() -> int:
+	return level_table.levels.size() if level_table else 1
+
+
+## Level `lv`'s entry (1-based): its upgrade cost and time, and what a subclass
+## of BuildingLevelData adds; null without a level table.
+func at_level(lv: int) -> BuildingLevelData:
+	return level_table.levels[lv - 1] if level_table else null
+
+
+## The table of every building kind (data/buildings/).
+static func table() -> DataTable:
+	if _table == null:
+		_table = DataTable.new("res://data/buildings")
+	return _table
+
+
+## Kind `id`'s data, null if there is no such kind.
+static func find(id: StringName) -> BuildingData:
+	return table().find(id) as BuildingData
+
+
+static func exists(id: StringName) -> bool:
+	return table().has(id)
+
+
+## Every kind's id, in order.
+static func ids() -> Array[StringName]:
+	return table().ids()
+
+
+## Every kind but the village's pieces (what can be ordered, the hut
+## rebuilt), in order.
+static func buildings() -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(ids().filter(func(id: StringName) -> bool: return not find(id).piece))
+	return out
+
+
+## Is `id` a kind that can be ordered or rebuilt (not a village piece)?
+static func is_building(id: StringName) -> bool:
+	var d := find(id)
+	return d != null and not d.piece

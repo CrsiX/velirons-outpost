@@ -14,7 +14,7 @@ from .wood import WOOD_DECK, wood_gate, wood_wall, wood_wall_tower
 
 # Per piece kind and material: the front face (gy), the height its marks go up
 # to, and the half width of a tower (the Fortifications advancements,
-# docs/advancements-design.md; Config.TOWER_LEVELS, PIECE_LEVELS).
+# docs/advancements-design.md; data/building_levels/).
 FORT_GEOMETRY = {
     "wall": {"stone": (0.14, 34), "wood": (0.06, 36), "sandstone": (0.14, 32), "basalt": (0.14, 34),
              "limestone": (0.13, 32), "granite": (0.15, 28), "ice": (0.15, 28)},

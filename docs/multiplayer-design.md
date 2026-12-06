@@ -124,7 +124,7 @@ map areas and for colour-blind players.
   so they can send their hero or units; its countdown reaches its own player's
   client in the snapshot. A fallen village that gets a villager again while its
   hall is devastated gets a last stand with a longer countdown
-  (`TOWN_HALL.retry_factor`); if that one fails it stays fallen, with no new
+  (`TownHallData.retry_factor`); if that one fails it stays fallen, with no new
   countdown, until its hall is at full HP and it has a villager.
 - **Fallen villages:**
   - Their wave share keeps coming (§4.2), and enemies bound for a fallen

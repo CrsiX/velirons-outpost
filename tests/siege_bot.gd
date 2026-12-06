@@ -182,12 +182,13 @@ func finish_work() -> bool:
 # --- config ---------------------------------------------------------------------------------------
 
 func _test_config() -> void:
-	var hp := Config.BUILDING_HP
-	check(hp["gate"].slice(0, 3) == [80.0, 160.0, 320.0] and hp["wall"].slice(0, 3) == [100.0, 200.0, 400.0] and hp["wall_tower"].slice(0, 3) == [200.0, 400.0, 800.0] and hp["hut"] == [1.0], "HP: gate 80/160/320, wall 100/200/400, wall tower 200/400/800 (levels 1-3), hut 1")
-	check(hp["gate"][0] < hp["wall"][0], "a gate is weaker than a wall at level 1")
-	for kind in Config.BUILDINGS:
-		check(hp.has(kind), "%s has HP" % kind)
-	check(int(Config.BUILDINGS["hut"]["cost"]["materials"]) == 80 and int(Hut.rebuild_cost()["materials"]) == 40, "a hut lists 80 material; rebuilding one costs 40")
+	var hp := func(kind: StringName) -> Array: return Array(BuildingData.find(kind).hp)
+	check(hp.call(&"gate").slice(0, 3) == [80.0, 160.0, 320.0] and hp.call(&"wall").slice(0, 3) == [100.0, 200.0, 400.0] and hp.call(&"wall_tower").slice(0, 3) == [200.0, 400.0, 800.0] and hp.call(&"hut") == [1.0], "HP: gate 80/160/320, wall 100/200/400, wall tower 200/400/800 (levels 1-3), hut 1")
+	check(hp.call(&"gate")[0] < hp.call(&"wall")[0], "a gate is weaker than a wall at level 1")
+	for kind in BuildingData.ids():
+		var d := BuildingData.find(kind)
+		check(not d.hp.is_empty() and (d.level_table == null or d.hp.size() == d.level_count()), "%s has HP for each level" % kind)
+	check(BuildingData.find(&"hut").cost.materials == 80 and int(Hut.rebuild_cost()["materials"]) == 40, "a hut lists 80 material; rebuilding one costs 40")
 	check(RuinedTower.restore_cost() == {"materials": 15}, "restoring a ruined watchtower: half its price")
 	for art in ["wall_ruin", "gate_ruin", "wall_tower_ruin", "rubble", "gate_2", "gate_3", "wall_2", "wall_3"]:
 		check(ResourceLoader.exists("res://art/%s.svg" % art), "art: %s" % art)
@@ -771,7 +772,7 @@ func _test_town_hall() -> void:
 	var v := game.player_village
 	var h := hall()
 	check(h != null and h.tiles().size() == 4 and h.tile == v.center - Vector2i(2, 2), "the town hall: 2x2 in the back quarter")
-	check(h.hp == float(Config.BUILDING_HP["town_hall"][0]) and not h.is_solid() and h.defense() == "stone_defense", "full HP, stone defence; walkable like a hut")
+	check(h.hp == BuildingData.find(&"town_hall").hp[0] and not h.is_solid() and h.defense() == "stone_defense", "full HP, stone defence; walkable like a hut")
 	check(not h.can_tear_down() and not h.can_garrison() and h.repair_cost().is_empty(), "never torn down; no post at level 1")
 	check(v.center == v.rect.position + Vector2i(3, 3) and game.map.building_at(v.center) == null, "the centre is the free middle of the path cross")
 	check(game.hero.home() == v.center, "the hero's post is the centre")
@@ -793,8 +794,8 @@ func _test_hall_levels() -> void:
 	var h := hall()
 	var r := game.command("upgrade_tower", {"building": h.nid})
 	await finish_work()
-	check(r["ok"] and h.level == 2 and h.hp == float(Config.BUILDING_HP["town_hall"][1]) and h.can_garrison(), "level 2: more HP, and a tower post")
-	var want: float = Config.TOWER_RANGE["tower"] + Config.TOWER_LEVELS[2]["range_bonus"]
+	check(r["ok"] and h.level == 2 and h.hp == BuildingData.find(&"town_hall").hp[1] and h.can_garrison(), "level 2: more HP, and a tower post")
+	var want := (BuildingData.find(&"tower") as TowerData).range_at(3)
 	check(is_equal_approx(h.range_tiles(), want), "its post shoots as far as a level-3 watchtower (%.1f)" % h.range_tiles())
 	var ar := game.army.recruit("archer")
 	game.army.station(ar, h)
@@ -822,7 +823,8 @@ func _test_hall_bench(h: TownHall) -> void:
 	await finish_work()
 	check(h.level == 3 and b.working() and b.capacity() == 1, "level 3: one bench")
 	check(b.tile == h.tile + Vector2i(1, 1) and b.act_center() == Vector2(h.tile + Vector2i(1, 1)), "on the front (bottom-right) tile, where its unit turns out from")
-	check(is_equal_approx(b.activation_range(), float(Config.BARRACKS_LEVELS[int(Config.TOWN_HALL["bench_range_level"]) - 1]["range"])), "with a level-%d barracks' range (%.1f)" % [int(Config.TOWN_HALL["bench_range_level"]), b.activation_range()])
+	var bench_lv := TownHallData.instance().bench_range_level
+	check(is_equal_approx(b.activation_range(), (BuildingData.find(&"barracks").at_level(bench_lv) as BarracksLevelData).turn_out_range), "with a level-%d barracks' range (%.1f)" % [bench_lv, b.activation_range()])
 	check(b.tiles().is_empty() and game.map.building_at(b.tile) == h and not b.can_be_hurt(), "part of the hall: no tiles, no HP of its own")
 	var sb: MilitaryUnit = game.army.reserve().filter(func(u: MilitaryUnit) -> bool: return u.kind == "shield_bearer")[0]
 	var archer := game.army.recruit("archer")
@@ -885,7 +887,7 @@ func _test_last_stand() -> void:
 	v.economy.add("materials", -mat)
 	h.take_damage(1e6)
 	check(h.devastated and v.last_stand_left() > 0.0 and v.is_standing(), "devastated: the last stand starts, the village still stands")
-	check(is_equal_approx(v.last_stand_left(), float(Config.TOWN_HALL["last_stand"][Settings.difficulty_key()])), "its countdown is the difficulty's")
+	check(is_equal_approx(v.last_stand_left(), TownHallData.instance().last_stand(Settings.difficulty)), "its countdown is the difficulty's")
 	check(not h.repairing and v.stand_unpaid and "Not enough building material" in game.hud.stand_warning_text(), "no material: the repair waits and the warning says so")
 	await wait(0.6)
 	check(game.hud._stand_warning.visible, "the last stand's banner shows")
