@@ -103,6 +103,11 @@ extends Node
 ## a type, Blank), Properties, Save as, Play, the map picker and its Delete question (Esc),
 ## F1, the questions (unsaved changes, a big map on the web, leaving), a message, and the
 ## portrait sheet opened by a tab and dragged down;
+## (`--only=scenario_ui`, not in the full run) a scenario's cutscene, card and journal in
+## landscape and portrait: a title card, a line typing and whole, the narrator's slanted line,
+## Skip (hover, press), the card (its heading hovered, folded by a click and opened again, a
+## hint, objectives done and failed), a journal page (Close hovered and pressed, Esc), and
+## scenario 4's offer (a choice hovered);
 ## (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
@@ -300,6 +305,8 @@ func _run() -> void:
 		await _tactical_map_chrome()
 	if only == "map_editor":
 		await _map_editor_ui()
+	if only == "scenario_ui":
+		await _scenario_ui()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -4843,6 +4850,137 @@ func _cut_to_line(sc: ScenarioRunner, who: String, part := "") -> void:
 			c.advance()
 			c.advance()
 		await _frames(1)
+
+
+# --- a scenario's cutscene, card and journal (docs/ui-scenes-plan.md 5b) -------------------
+
+func _scenario_ui() -> void:
+	var away := Vector2(4, 4)
+	var mid := func(c: Control) -> Vector2:
+		return _win(c.get_global_transform_with_canvas() * (c.size / 2.0))
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		_mmove(away)
+		Settings.scenario_next = 2
+		var g: Game = load("res://scenes/main.tscn").instantiate()
+		add_child(g)
+		var sc: ScenarioRunner = null
+		for i in 900:
+			await _frames(1)
+			sc = g.scenario
+			if sc and sc.cutscene and sc.cutscene.index >= 0 and sc.cutscene.steps[sc.cutscene.index].has("title"):
+				break
+		await _frames(70)
+		await shot("scui_%s_title_card" % o)
+		for i in 900:
+			await _frames(1)
+			if sc.cutscene.line != "":
+				break
+		await _frames(8)
+		await shot("scui_%s_line_typing" % o)
+		sc.cutscene.advance()
+		await _frames(4)
+		await shot("scui_%s_line_whole" % o)
+		for i in 2000:
+			var c := sc.cutscene
+			if c.line != "" and bool(c.steps[c.index].get("italic", false)):
+				break
+			if c.line != "":
+				c.advance()
+				c.advance()
+			await _frames(1)
+		await _frames(120)
+		await shot("scui_%s_italic" % o)
+		var skip := _button_exact(sc.cutscene, "Skip")
+		_mmove(mid.call(skip))
+		await _frames(6)
+		await shot("scui_%s_skip_hover" % o)
+		_mouse(mid.call(skip), true)
+		await _frames(2)
+		await shot("scui_%s_skip_pressed" % o)
+		_mouse(mid.call(skip), false)
+		await _frames(4)
+		_mmove(away)
+		await _frames(60)
+		await shot("scui_%s_card" % o)
+		var head := _button_in(sc.card, func(b: Button) -> bool: return b.text.begins_with("Scenario"))
+		_mmove(mid.call(head))
+		await _frames(6)
+		await shot("scui_%s_card_head_hover" % o)
+		_mouse(mid.call(head), true)
+		await _frames(2)
+		_mouse(mid.call(head), false)
+		await _frames(6)
+		_mmove(away)
+		await _frames(4)
+		await shot("scui_%s_card_folded" % o)
+		_mouse(mid.call(head), true)
+		await _frames(2)
+		_mouse(mid.call(head), false)
+		await _frames(6)
+		_mmove(away)
+		await _frames(4)
+		await shot("scui_%s_card_unfolded" % o)
+		sc.card.show_hint(str(sc.hints[0]["text"]))
+		await _frames(6)
+		await shot("scui_%s_card_hint" % o)
+		sc.card.show_hint("")
+		var ids: Array = sc.objectives.map(func(ob: Dictionary) -> String: return str(ob["id"]))
+		sc.card.lesson_done()
+		sc.card.set_objective(ids[0], true, "")
+		if ids.size() > 1:
+			sc.card.set_objective(ids[1], false, "3 / 9")
+		if ids.size() > 2:
+			sc.card.set_objective(ids[2], false, "", true)
+		await _frames(6)
+		await shot("scui_%s_card_objectives" % o)
+		sc.show_journal("A garrison journal, page 1", "The road is quiet tonight.\nWe lit the stones at dusk, as the captain wants it, and counted the carts that came up from the river: four, and one without a driver.\n\nNobody wants to say what that means.")
+		await _frames(10)
+		await shot("scui_%s_journal" % o)
+		var close := _button_exact(sc.journal, "Close")
+		_mmove(mid.call(close))
+		await _frames(6)
+		await shot("scui_%s_journal_close_hover" % o)
+		_mouse(mid.call(close), true)
+		await _frames(2)
+		await shot("scui_%s_journal_close_pressed" % o)
+		_mouse(mid.call(close), false)
+		await _frames(6)
+		_mmove(away)
+		await shot("scui_%s_journal_closed" % o)
+		sc.show_journal("Foreign coins", "Silver, but not ours.")
+		await _frames(6)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("scui_%s_journal_esc" % o)
+		g.queue_free()
+		await _frames(3)
+		g = await _scenario_game(4)
+		sc = g.scenario
+		sc.cutscene.skip()
+		await _frames(30)
+		sc.spec.on_wave_finished(sc, 3)
+		for i in 900:
+			await _frames(1)
+			if sc.cutscene and sc.cutscene.choosing():
+				break
+			if sc.cutscene and sc.cutscene.line != "":
+				sc.cutscene.advance()
+				sc.cutscene.advance()
+		await _frames(30)
+		await shot("scui_%s_choice" % o)
+		var pick := _button_in(sc.cutscene, func(b: Button) -> bool: return b.text != "Skip")
+		_mmove(mid.call(pick))
+		await _frames(6)
+		await shot("scui_%s_choice_hover" % o)
+		_mmove(away)
+		sc.cutscene.choose(1)
+		await _frames(10)
+		sc.cutscene.skip()
+		g.queue_free()
+		await _frames(3)
+	await _landscape()
 
 
 ## A scenario's game, its intro running (a few frames past its start).

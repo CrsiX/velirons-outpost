@@ -321,7 +321,7 @@ func _play_through() -> void:
 	var gate: Building = sc.pieces("gate").filter(func(b: Building) -> bool: return b.devastated)[0]
 	check(cmd("repair", {"building": gate.nid})["ok"], "a gate repair is ordered")
 	check(await wait_until(func() -> bool: return sc.step >= sc.steps.size(), 10.0), "the cards are over")
-	check(not sc.card._lesson.visible, "only the objectives are left on the card")
+	check(not sc.card.lesson.visible, "only the objectives are left on the card")
 
 	print("-- rebuilding and the waves")
 	var guard := Timer.new()  # (enemies die as they come: this tests the flow, not the balance)
@@ -781,7 +781,7 @@ func _scenario_3() -> void:
 	check(sc.card.lesson_title() == "Claim the ruins", "the first card: claim the ruins")
 	check(not sc.spec._dark_road(sc).is_empty(), "the road out to the ruins is dark")
 	check(sc.spec._known_dark_road(sc).is_empty(), "no tower restored yet: no road to light (the light card would wait)")
-	check(not sc._goal_shown.has("lit") and not sc.card._rows["lit"]["tick"].get_parent().visible, "no posts manned: the light objective isn't shown yet")
+	check(not sc._goal_shown.has("lit") and not sc.card.rows["lit"].visible, "no posts manned: the light objective isn't shown yet")
 	var camps := game.world.map_objects.filter(func(o: MapObject) -> bool: return o is MonsterCamp and not (o is MonsterLair) and not (o as MonsterCamp).cleared)
 	check(not camps.is_empty(), "monster camps by the road")
 	if not camps.is_empty():
@@ -879,7 +879,7 @@ func _scenario_3() -> void:
 		cmd("recruit_unit", {"kind": "shield_bearer" if post is Barracks else "archer"})
 		cmd("station_unit", {"unit": game.army.reserve()[0].nid, "post": post.nid})
 	check(await wait_until(func() -> bool: return sc._goal_state.get("towers", false) and sc._goal_state.get("barracks", false), 300.0), "every restored post is manned (%s)" % str(sc._goal_state))
-	check(await wait_until(func() -> bool: return sc._goal_shown.has("lit") and sc.card._rows["lit"]["tick"].get_parent().visible, 5.0) and sc.spec._dark_between_manned(sc), "dark road between manned posts: the light objective shows")
+	check(await wait_until(func() -> bool: return sc._goal_shown.has("lit") and sc.card.rows["lit"].visible, 5.0) and sc.spec._dark_between_manned(sc), "dark road between manned posts: the light objective shows")
 
 	print("-- scenario 3: the light card")
 	check(sc.spec._known_dark_road(sc).all(func(tt: Vector2i) -> bool: return game.map.is_explored(tt)), "the light card counts only road the village has explored")
@@ -930,7 +930,7 @@ func _cutscene_choice() -> void:
 		{"say": "", "text": "after"},
 		{"say": "", "text": "the end"},
 	]
-	var c := Cutscene.new()
+	var c: Cutscene = load("res://ui/scenarios/cutscene.tscn").instantiate()
 	c.play(game, steps, {})
 	await frames(2)
 	c.skip()
@@ -1188,7 +1188,7 @@ func _scenario_5() -> void:
 	var said := await _watch(sc.cutscene)
 	check(said.has("pell") and said.has("brenna"), "the intro: Brenna and Pell (%s)" % str(said))
 	check(sc.card.lesson_title() == "An empty fort", "the empty fort card")
-	check(not (sc.card._rows["roof"]["tick"] as Control).get_parent().visible, "Sigmund's roof isn't an objective yet")
+	check(not (sc.card.rows["roof"] as Control).visible, "Sigmund's roof isn't an objective yet")
 
 	print("-- scenario 5: Sigmund, the huts full")
 	for role in ["farmer", "forester", "gatherer"]:
@@ -1202,7 +1202,7 @@ func _scenario_5() -> void:
 	check(not game.waves.hold and game.waves.countdown > 0.0, "wave 1 is on its way (%.0f s)" % game.waves.countdown)
 	await wait(1.0)
 	check(not sc.mark.has("sigmund in") and game.population.count() == 4, "no hut free, no builder: he waits")
-	check((sc.card._rows["roof"]["tick"] as Control).get_parent().visible and not sc._goal_state.get("roof", true), "the objective: give Sigmund a roof")
+	check((sc.card.rows["roof"] as Control).visible and not sc._goal_state.get("roof", true), "the objective: give Sigmund a roof")
 	check(sc._hints_shown.has("roof"), "a hint: retire someone")
 	var gath: Civilian = game.population.civilians.filter(func(x: Civilian) -> bool: return x.role == "gatherer")[0]
 	cmd("retire_villager", {"civilian": gath.nid})
@@ -1242,10 +1242,10 @@ func _scenario_5() -> void:
 		o.mark_looted()
 		check(await wait_until(func() -> bool: return sc.journal != null and sc.journal.visible, 10.0), "a found piece: its page")
 		if pages == 0:
-			check(get_tree().paused and sc.journal._gray.visible, "the game waits behind it, grey")
+			check(get_tree().paused and sc.journal.gray.visible, "the game waits behind it, grey")
 		pages += 1
 		_close_journal()
-		check(not sc.journal._gray.visible, "closed, the game has its colours back")
+		check(not sc.journal.gray.visible, "closed, the game has its colours back")
 	check(pages == 3 and int(sc.mark.get("found", 0)) == 3, "all three found (%d)" % int(sc.mark.get("found", 0)))
 	check(await wait_until(func() -> bool: return sc._goal_state.get("evidence", false), 5.0), "the evidence objective is met")
 
@@ -1893,8 +1893,8 @@ func _s9_rescued() -> void:
 			if d < best and _s9()._by_water(sc, st) and game.construction.placement_error("tower", st) == "":
 				best = d
 				shore = st
-	var row := func() -> bool: return ((sc.card._rows["watch"]["tick"] as Control).get_parent() as Control).visible
-	check(sc.card._rows.has("watch") and row.call() and not sc.objectives[0]["done"].call(), "an objective says so: build a watchtower by the shore")
+	var row := func() -> bool: return (sc.card.rows["watch"] as Control).visible
+	check(sc.card.rows.has("watch") and row.call() and not sc.objectives[0]["done"].call(), "an objective says so: build a watchtower by the shore")
 	check(cmd("place_building", {"kind": "tower", "tile": shore})["ok"], "a watchtower placed by the shore %s" % shore)
 	await wait(0.6)
 	check(game.waves.hold and game.waves.wave == 0, "placed: wave 1 still waits")
@@ -1935,7 +1935,7 @@ func _s9_rescued() -> void:
 	check(sc.cutscene != null and not sc.mark.has("countdown"), "a scene: the alarm, and no time running yet")
 	var hp0 := p.hp
 	await wait(5.0)  # (the scene left on screen a while, nobody clicking on)
-	check(sc.cutscene != null and p.hp >= hp0 and not sc.mark.has("countdown") and ob.hold_left(p) > 1000.0 and not sc.card._rows.is_empty()
+	check(sc.cutscene != null and p.hp >= hp0 and not sc.mark.has("countdown") and ob.hold_left(p) > 1000.0 and not sc.card.rows.is_empty()
 		and not p.dead, "the scene left open for 5 s: no damage, no countdown (HP %.0f of %.0f, hold %.0f)" % [p.hp, hp0, ob.hold_left(p)])
 	check(is_instance_valid(p.held_by) and not (p.held_by as Enemy).targetable() and not (octo as Enemy).targetable(),
 		"meanwhile nobody can shoot the octopus or its arm (towers would cut him free before the player could act)")
@@ -2085,9 +2085,9 @@ func _s9_drowned() -> void:
 			a["wait"] = 0.0
 	check(await wait_until(func() -> bool: return sc.mark.has("drowned"), 30.0), "nobody cuts him free: he drowns")
 	await wait(0.6)
-	var goal: Dictionary = sc.card._rows.get("rescue", {})
-	check(not goal.is_empty() and (goal["cross"] as Control).visible and not (goal["tick"] as Control).visible
-		and (goal["text"] as Label).get_theme_color("font_color") == UiTheme.BAD and not game.game_over,
+	var goal: ObjectiveRow = sc.card.rows.get("rescue")
+	check(goal != null and goal.cross.visible and not goal.tick.visible
+		and goal.text_label.get_theme_color("font_color") == UiTheme.BAD and not game.game_over,
 		"the objective is crossed out in red: failed, but the scenario goes on")
 	check(_s9_priests().size() == 1 and h.home_override == sc.mark.get("tent") and not game.map.in_village(h.home_override), "the priests shut Brenna out: her tent outside the walls is her home")
 	check(h.barred == game.player_village.rect, "she may not set foot in the village, not even in a gate")

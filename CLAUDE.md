@@ -59,13 +59,14 @@ scripts/
   buildings/  building base (HP, devastation, repairs) and every kind
   units/      unit -> civilian -> roles; hero; soldier and military_unit (+ military/ behaviours); enemy (+ enemies/ behaviours); jobs/
   tutorial/   the guided first game
-  scenarios/  the campaign: scenario base, scenario_<n>, campaign, scenario_runner, cutscene, journal, scenario helpers
+  scenarios/  the campaign: scenario base, scenario_<n>, campaign, scenario_runner, scenario helpers
   net/        Net autoload (ENet session, lobby), lan_discovery, replicator
   editor/     the map editor (map, tools, overlays, checks, JSON; its panels are in ui/editor/)
   game.gd     composition root: villages, command entry, entity ids, speed, selection, raids, defeat; `clock`
 ui/           the UI, by feature, scene and script side by side (still mostly built in code; moving into scenes: docs/ui-scenes-plan.md):
               common/ (outpost_theme.tres is the project theme; ui_theme; base dialog, PopupStack autoload, shared pieces, the map picker), hud/, dialogs/ (upgrade, research, market),
               title/ (title.tscn, backdrop, start screen ("Loading" autoload), multiplayer menu, save list), library/, stats/, campaign/, tactical_map/,
+              scenarios/ (a scenario's card, cutscene, journal page),
               editor/ (the map editor's panels and dialogs)
 tools/        gen_art.py (art entry point), art/ (the art generator, by kind), balancing bot (balance_bot.*, balance/), map tools, title-map baker, ui_shots, export/stamp scripts, explore_trace
 data/maps/    built-in map files; data/title_maps/ baked backdrop maps

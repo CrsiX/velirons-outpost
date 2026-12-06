@@ -1,0 +1,88 @@
+[gd_scene format=3 uid="uid://jiastp00n9s5m"]
+
+[ext_resource type="Script" path="res://ui/scenarios/scenario_card.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icon_check.svg" id="2_check"]
+
+[node name="ScenarioCard" type="PanelContainer" unique_id=358570724]
+process_mode = 3
+offset_left = 10.0
+offset_top = 70.0
+offset_right = 370.0
+offset_bottom = 400.0
+theme_type_variation = &"FloatingCard"
+script = ExtResource("1_script")
+
+[node name="Box" type="VBoxContainer" parent="." unique_id=730902302]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="Button" parent="Box" unique_id=691993687]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Fold or unfold"
+theme_type_variation = &"CardHeadingButton"
+text = "Scenario 1: Homecoming  ▾"
+flat = true
+alignment = 0
+
+[node name="Body" type="VBoxContainer" parent="Box" unique_id=2102307292]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Lesson" type="VBoxContainer" parent="Box/Body" unique_id=1447452354]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LessonHead" type="HBoxContainer" parent="Box/Body/Lesson" unique_id=251178010]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Tick" type="TextureRect" parent="Box/Body/Lesson/LessonHead" unique_id=1506960004]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_check")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Box/Body/Lesson/LessonHead" unique_id=1547021590]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CardTitleLabel"
+text = "Rebuild the huts"
+autowrap_mode = 3
+
+[node name="Text" type="Label" parent="Box/Body/Lesson" unique_id=2093626508]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+text = "The teaching card's text: what to do now, and how."
+autowrap_mode = 3
+
+[node name="Hint" type="Label" parent="Box/Body" unique_id=1371362879]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "A hint, once, when something goes wrong."
+autowrap_mode = 3
+
+[node name="Rule" type="HSeparator" parent="Box/Body" unique_id=126484124]
+layout_mode = 2
+
+[node name="ObjectivesLabel" type="Label" parent="Box/Body" unique_id=1427251716]
+layout_mode = 2
+theme_type_variation = &"CardSectionLabel"
+text = "Objectives"
+
+[node name="Goals" type="VBoxContainer" parent="Box/Body" unique_id=2012643822]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2

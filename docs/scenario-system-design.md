@@ -1,6 +1,6 @@
 # The scenario system
 
-Part of the scenario design; index in scenarios-design.md. The code is the source of truth for fields and cutscene steps (`scripts/scenarios/scenario.gd`, `cutscene.gd`, `scenario_runner.gd`); this page keeps why the system is shaped as it is and the rules every scenario must respect.
+Part of the scenario design; index in scenarios-design.md. The code is the source of truth for fields and cutscene steps (`scripts/scenarios/scenario.gd`, `scenario_runner.gd`, `ui/scenarios/cutscene.gd`); this page keeps why the system is shaped as it is and the rules every scenario must respect.
 
 ## Shape
 

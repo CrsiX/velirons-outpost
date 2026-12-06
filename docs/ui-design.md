@@ -127,10 +127,10 @@ orientation and the window's height.
     already played); debug builds open them all. The file carries a format number, and another format
     is read as no progress rather than migrated.
 - **In a scenario** (docs/scenario-system-design.md): its **card** sits top left where the tutorial's
-  does (`ScenarioCard`): a heading that folds the card, the teaching card, an orange hint when one
+  does (`ScenarioCard`, `ui/scenarios/scenario_card.tscn`, rows `ObjectiveRow`): a heading that folds the card, the teaching card, an orange hint when one
   comes up, and the objectives with their progress. The highlight is the tutorial's. **Cutscenes**
-  (`Cutscene`, a layer over everything) hide the HUD and use black bars and a dialogue box at the
-  bottom so they read as film, with *Skip* always at hand. A **journal page** (`Journal`) is a
+  (`Cutscene`, `ui/scenarios/cutscene.tscn`, a layer over everything) hide the HUD and use black bars and a dialogue box at the
+  bottom so they read as film, with *Skip* always at hand. A **journal page** (`Journal`, `ui/scenarios/journal.tscn`) is a
   parchment panel over a dimmed, paused game (single player) with *Close* (a HUD popup, so Esc too).
   The **trade stall's panel** shows its goods, whether the merchant is there, rats, and one *Buy*
   per lot.

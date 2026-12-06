@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://c1beuglu242i8"]
+
+[ext_resource type="Script" path="res://ui/scenarios/journal.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/common/grayscale.tscn" id="2_gray"]
+
+[node name="Journal" type="Control" unique_id=684017304]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Gray" parent="." instance=ExtResource("2_gray") unique_id=1785679541]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1671508464]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=1457384432]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"JournalPanel"
+
+[node name="Page" type="VBoxContainer" parent="Center/Panel" unique_id=1571654745]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Panel/Page" unique_id=372632015]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"JournalTitleLabel"
+text = "A garrison journal, page 1"
+autowrap_mode = 3
+
+[node name="Text" type="Label" parent="Center/Panel/Page" unique_id=840166194]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"JournalTextLabel"
+text = "The road is quiet tonight. We lit the stones at dusk."
+autowrap_mode = 3
+
+[node name="CloseButton" type="Button" parent="Center/Panel/Page" unique_id=909117368]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Close"

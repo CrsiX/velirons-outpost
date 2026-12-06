@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://qzm5f8c415q94"]
+
+[node name="CutsceneChoice" type="Button" unique_id=884370626]
+custom_minimum_size = Vector2(0, 46)
+focus_mode = 0
+theme_type_variation = &"CutsceneChoiceButton"
+text = "Refuse"

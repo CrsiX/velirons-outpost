@@ -1,0 +1,167 @@
+[gd_scene format=3 uid="uid://d77t0xjc6al4d"]
+
+[ext_resource type="Script" path="res://ui/scenarios/cutscene.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/portrait_brenna.svg" id="2_portrait"]
+
+[node name="Cutscene" type="CanvasLayer" unique_id=1266435676]
+process_mode = 3
+layer = 40
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="." unique_id=892940938]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TopBar" type="ColorRect" parent="Root" unique_id=475570340]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 0.09
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="BottomBar" type="ColorRect" parent="Root" unique_id=1861665444]
+layout_mode = 1
+anchor_top = 0.91
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Fader" type="ColorRect" parent="Root" unique_id=2024441197]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="Safe" type="Control" parent="Root" unique_id=117850246]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Root/Safe" unique_id=810481196]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"CutsceneTitleLabel"
+horizontal_alignment = 1
+
+[node name="Sub" type="Label" parent="Root/Safe" unique_id=154612220]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_top = 56.0
+offset_bottom = 56.0
+grow_horizontal = 2
+grow_vertical = 1
+theme_type_variation = &"CutsceneSubLabel"
+horizontal_alignment = 1
+
+[node name="Box" type="PanelContainer" parent="Root/Safe" unique_id=1029650018]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(900, 150)
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -450.0
+offset_right = 450.0
+offset_bottom = -25.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"CutsceneBox"
+
+[node name="Row" type="HBoxContainer" parent="Root/Safe/Box" unique_id=1033337597]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Portrait" type="TextureRect" parent="Root/Safe/Box/Row" unique_id=257654177]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 112)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+texture = ExtResource("2_portrait")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lines" type="VBoxContainer" parent="Root/Safe/Box/Row" unique_id=1842410670]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Root/Safe/Box/Row/Lines" unique_id=2037146791]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CutsceneNameLabel"
+text = "Brenna"
+
+[node name="Text" type="Label" parent="Root/Safe/Box/Row/Lines" unique_id=114627563]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"CutsceneLineLabel"
+text = "Smoke over the village. We're late."
+autowrap_mode = 3
+
+[node name="More" type="Label" parent="Root/Safe/Box/Row/Lines" unique_id=1173759675]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallMutedLabel"
+text = "Tap to go on"
+horizontal_alignment = 2
+
+[node name="Choices" type="HBoxContainer" parent="Root/Safe/Box/Row/Lines" unique_id=1379683014]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 2
+
+[node name="SkipButton" type="Button" parent="Root/Safe" unique_id=1527749802]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 46)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -124.0
+offset_top = 10.0
+offset_right = -14.0
+offset_bottom = 56.0
+grow_horizontal = 0
+focus_mode = 0
+theme_type_variation = &"CutsceneButton"
+text = "Skip"

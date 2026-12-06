@@ -23,6 +23,9 @@ const HINT_TIME := 14.0
 ## Tiles revealed around the tent, and along the hero's way to the village.
 const TENT_REVEAL := 3.5
 const WAY_REVEAL := 2.2
+const CardScene := preload("res://ui/scenarios/scenario_card.tscn")
+const CutsceneScene := preload("res://ui/scenarios/cutscene.tscn")
+const JournalScene := preload("res://ui/scenarios/journal.tscn")
 
 var game: Game
 var spec: Scenario
@@ -465,10 +468,10 @@ func start() -> void:
 	highlight.name = "ScenarioHighlight"
 	game.hud.add_layer(highlight, true)
 	Layout.bleed(highlight)
-	card = ScenarioCard.new()
-	card.build(game.hud, "Scenario %d: %s" % [spec.number, spec.title])
-	card.set_folded(false)
+	card = CardScene.instantiate()
 	game.hud.add_layer(card, false)
+	card.bind(game.hud, "Scenario %d: %s" % [spec.number, spec.title])
+	card.set_folded(false)
 	steps = spec.steps(self)
 	hints = spec.hints(self)
 	objectives = spec.objectives(self)
@@ -659,8 +662,7 @@ func _play(list: Array[Dictionary], then: Callable) -> void:
 		card.visible = false
 	if highlight:
 		highlight.visible = false
-	cutscene = Cutscene.new()
-	cutscene.name = "Cutscene"
+	cutscene = CutsceneScene.instantiate()
 	cutscene.finished.connect(func(skipped: bool) -> void:
 		cutscene = null
 		_drop_scene_actors()
@@ -1310,8 +1312,9 @@ func lit(t: Vector2i) -> bool:
 ## (single player); Close or Esc goes on.
 func show_journal(title: String, text: String) -> void:
 	if journal == null:
-		journal = Journal.new()
-		journal.setup(game)
+		journal = JournalScene.instantiate()
+		game.hud.add_layer(journal, true)
+		journal.bind(game)
 	journal.open(title, text)
 
 

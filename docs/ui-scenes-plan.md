@@ -361,7 +361,21 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   `EditorHeadingButton`, `EditorButton`, `EditorGoodButton`, `EditorDangerButton`,
   `EditorCheckBox`, `EditorLabel`, `EditorSmallLabel`, `EditorGoldLabel`, `EditorProblemButton`,
   `EditorStatusLabel`; `UiTheme.WARN`. Shots: `--only=map_editor`.
-- [ ] **5b Scenario cards, cutscene, journal** (`scripts/scenarios/`).
+- [x] **5b Scenario cards, cutscene, journal.** Done: in `ui/scenarios/` (the scripts moved there
+  from `scripts/scenarios/`; `ScenarioRunner` instances the scenes): `scenario_card.tscn`
+  (`ScenarioCard`, `sc.card`: `bind(hud, heading)` (was `build`), `head`, `body`, `lesson` (was
+  `_lesson`), `rows` (was `_rows`: objective id -> `ObjectiveRow` instead of a dictionary of its
+  parts); the widths and gaps are exports) with rows `objective_row.tscn` (`ObjectiveRow`:
+  `tick`, `cross`, `dot`, `text_label`, `set_data`, `set_state`), `cutscene.tscn` (`Cutscene`, a
+  `CanvasLayer`: instance it and `play(...)` (bots too); the bars' share is the scene's anchors,
+  the box's and the narrow screen's sizes are exports) with choices `cutscene_choice.tscn`, and
+  `journal.tscn` (`Journal`: `bind(game)` (was `setup`), added by the runner to the HUD, its grey
+  (`gray`) inside it, `close_button`, `max_width` and `margin` exports; it still pauses with
+  `apply_speed` as before). Theme variations `CardHeadingButton`, `CardTitleLabel`,
+  `CardSectionLabel`, `HintLabel`, `ObjectiveLabel`, `ObjectiveDotLabel`, `CutsceneBox`,
+  `CutsceneTitleLabel`, `CutsceneSubLabel`, `CutsceneNameLabel`, `CutsceneLineLabel`,
+  `CutsceneButton`, `CutsceneChoiceButton`, `JournalPanel`, `JournalTitleLabel`,
+  `JournalTextLabel`. Shots: `--only=scenario_ui`.
 - [ ] **5c Tutorial card and highlights** (`scripts/tutorial/`).
 
 ### Later (after this plan; the user's note)

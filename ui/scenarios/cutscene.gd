@@ -5,7 +5,9 @@ extends CanvasLayer
 ## bottom (portrait, name, line), black bars above and below. A tap, a click,
 ## Space or Enter shows the whole line, then the next one; Skip (top right) or
 ## Esc ends the cutscene at once. The game runs on at 1x meanwhile (people
-## walk), with the HUD hidden and the map's input off.
+## walk), with the HUD hidden and the map's input off. It is the scene
+## ui/scenarios/cutscene.tscn: instance it and call play(); choices are
+## cutscene_choice.tscn buttons.
 ##
 ## Steps (Dictionaries), played in order:
 ##   {"say": speaker id ("" the narrator), "text": "..."}   waits for a tap
@@ -41,7 +43,20 @@ signal tapped
 const TYPE_SPEED := 0.022
 ## How far an italic line leans (the glyphs' shear).
 const ITALIC_SLANT := 0.25
-const BAR := 0.09  # the black bars' share of the screen height
+const ChoiceScene := preload("res://ui/scenarios/cutscene_choice.tscn")
+
+## The speech box's widest and its height; on a narrower screen it keeps
+## `box_margin` from each side, and sits `box_lift` into the bottom bar.
+@export var max_box_width := 900.0
+@export var box_height := 150.0
+@export var box_margin := 12.0
+@export var box_lift := 40.0
+## Below this width (canvas px) the portrait and title card are smaller.
+@export var narrow_width := 640.0
+@export var portrait_size := 112.0
+@export var narrow_portrait_size := 80.0
+@export var title_size := 64
+@export var narrow_title_size := 44
 
 var game: Game
 var steps: Array[Dictionary] = []
@@ -66,153 +81,53 @@ var _follow_offset := Vector2.ZERO
 ## How quickly the camera catches up with it (per real second; low while it glides there).
 var _follow_rate := 0.0
 
-var _root: Control
-var _bars: Array[ColorRect] = []
-var _fader: ColorRect
-var _box: PanelContainer
-var _portrait: TextureRect
-var _name: Label
-var _text: Label
-var _more: Label
-var _choices: HBoxContainer
-var _title: Label
-var _sub: Label
-var skip_button: Button
+@onready var skip_button: Button = %SkipButton
+@onready var _root: Control = %Root
+@onready var _top_bar: ColorRect = %TopBar
+@onready var _fader: ColorRect = %Fader
+@onready var _box: PanelContainer = %Box
+@onready var _portrait: TextureRect = %Portrait
+@onready var _name: Label = %Name
+@onready var _text: Label = %Text
+@onready var _more: Label = %More
+@onready var _choices: HBoxContainer = %Choices
+@onready var _title: Label = %Title
+@onready var _sub: Label = %Sub
 
 
-
-## Plays `p_steps` over `p_game` (call once; it frees itself when done).
+## Plays `p_steps` over `p_game` (call once on a new instance of the scene;
+## it frees itself when done).
 func play(p_game: Game, p_steps: Array[Dictionary], p_speakers: Dictionary) -> void:
 	game = p_game
 	steps = p_steps
 	speakers = p_speakers
-	layer = 40
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	_build()
 	game.add_child(self)
 	running = true
 	_hold_game(true)
 	_run()
 
 
-func _build() -> void:
-	_root = Control.new()
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP  # (the map gets no taps meanwhile)
+func _ready() -> void:
+	_box.visible = false  # (shown in the editor; a line shows it)
 	_root.gui_input.connect(_on_gui_input)
-	add_child(_root)
-	for top in [true, false]:
-		var bar := ColorRect.new()
-		bar.color = Color.BLACK
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar.anchor_left = 0.0
-		bar.anchor_right = 1.0
-		bar.anchor_top = 0.0 if top else 1.0 - BAR
-		bar.anchor_bottom = BAR if top else 1.0
-		_root.add_child(bar)
-		_bars.append(bar)
-	_fader = ColorRect.new()
-	_fader.color = Color(0, 0, 0, 0)
-	_fader.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fader.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(_fader)
-	var safe := Control.new()  # (clear of a phone's camera cutout)
-	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(safe)
-	Layout.inset(safe)
-	_title = _label("", 64, UiTheme.GOLD)
-	_title.add_theme_color_override("font_outline_color", UiTheme.INK)
-	_title.add_theme_constant_override("outline_size", 12)
-	_title.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_title.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_title.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.modulate.a = 0.0
-	safe.add_child(_title)
-	_sub = _label("", 26, UiTheme.TEXT)
-	_sub.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_sub.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_sub.offset_top = 56.0
-	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sub.modulate.a = 0.0
-	safe.add_child(_sub)
-	_box = PanelContainer.new()
-	_box.add_theme_stylebox_override("panel", UiTheme.box(Color("1c1410ee"), UiTheme.GOLD, 3, 12, 16))
-	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_box.anchor_left = 0.5
-	_box.anchor_right = 0.5
-	_box.anchor_top = 1.0
-	_box.anchor_bottom = 1.0
-	_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_box.visible = false
-	safe.add_child(_box)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 16)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_box.add_child(h)
-	_portrait = TextureRect.new()
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.custom_minimum_size = Vector2(112, 112)
-	_portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(_portrait)
-	var v := VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 6)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(v)
-	_name = _label("", 24, UiTheme.GOLD)
-	v.add_child(_name)
-	_text = _label("", 21, UiTheme.TEXT)
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(_text)
-	_more = _label("Tap to go on", 14, UiTheme.MUTED)
-	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	v.add_child(_more)
-	_choices = HBoxContainer.new()
-	_choices.alignment = BoxContainer.ALIGNMENT_END
-	_choices.add_theme_constant_override("separation", 12)
-	_choices.visible = false
-	v.add_child(_choices)
-	skip_button = Button.new()
-	skip_button.text = "Skip"
-	skip_button.focus_mode = Control.FOCUS_NONE
-	skip_button.custom_minimum_size = Vector2(110, 46)
-	skip_button.add_theme_font_size_override("font_size", 20)
-	skip_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	skip_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	skip_button.offset_right = -14.0
-	skip_button.offset_top = 10.0
 	skip_button.pressed.connect(skip)
-	safe.add_child(skip_button)
-	_layout()
+	Layout.inset(%Safe)  # (clear of a phone's camera cutout)
 	_root.resized.connect(_layout)
+	_layout()
 
 
-func _label(t: String, size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-## The box: at most 900 px wide, above the bottom bar.
+## The box: at most max_box_width wide, above the bottom bar.
 func _layout() -> void:
 	var vp := _root.size
-	var w := minf(vp.x - 24.0, 900.0)
-	_box.custom_minimum_size = Vector2(w, 150.0)
+	var w := minf(vp.x - 2.0 * box_margin, max_box_width)
+	_box.custom_minimum_size = Vector2(w, box_height)
 	_box.offset_left = -w / 2.0
 	_box.offset_right = w / 2.0
-	_box.offset_bottom = -maxf(vp.y * BAR - 40.0, 10.0)
-	var narrow := vp.x < 640.0
-	_portrait.custom_minimum_size = Vector2(80, 80) if narrow else Vector2(112, 112)
-	_title.add_theme_font_size_override("font_size", 44 if narrow else 64)
+	_box.offset_bottom = -maxf(vp.y * _top_bar.anchor_bottom - box_lift, 10.0)
+	var narrow := vp.x < narrow_width
+	var p := narrow_portrait_size if narrow else portrait_size
+	_portrait.custom_minimum_size = Vector2(p, p)
+	_title.add_theme_font_size_override("font_size", narrow_title_size if narrow else title_size)
 
 
 # --- playing ----------------------------------------------------------------------------
@@ -304,7 +219,10 @@ func _show_line(who: String, t: String, italic := false) -> void:
 		_portrait.texture = Art.tex(str(sp["portrait"]))
 	_name.visible = not narrator
 	_name.text = str(sp.get("name", ""))
-	_name.add_theme_color_override("font_color", sp.get("color", UiTheme.GOLD))
+	if sp.has("color"):
+		_name.add_theme_color_override("font_color", sp["color"])
+	else:
+		_name.remove_theme_color_override("font_color")
 	_text.text = t
 	if italic:
 		_text.add_theme_font_override("font", _italic_font())
@@ -330,15 +248,12 @@ func _choose(who: String, t: String, list: Array, italic := false) -> void:
 		c.queue_free()
 	var picked := [-1]
 	for k in list.size():
-		var b := Button.new()
+		var b: Button = ChoiceScene.instantiate()
+		_choices.add_child(b)
 		b.text = str(list[k]["text"])
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 46)
-		b.add_theme_font_size_override("font_size", 19)
 		b.pressed.connect(func() -> void:
 			picked[0] = k
 			tapped.emit())
-		_choices.add_child(b)
 	_choices.visible = true
 	_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	_choices.mouse_filter = Control.MOUSE_FILTER_PASS

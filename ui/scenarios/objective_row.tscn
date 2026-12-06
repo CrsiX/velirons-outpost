@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://4k8shgbypoj7z"]
+
+[ext_resource type="Script" path="res://ui/scenarios/objective_row.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icon_check.svg" id="2_check"]
+[ext_resource type="Texture2D" path="res://art/icon_no.svg" id="3_no"]
+
+[node name="ObjectiveRow" type="HBoxContainer" unique_id=2056241622]
+theme_override_constants/separation = 6
+script = ExtResource("1_script")
+
+[node name="Tick" type="TextureRect" parent="." unique_id=2130260343]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_check")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cross" type="TextureRect" parent="." unique_id=644029593]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_no")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Dot" type="Label" parent="." unique_id=102739350]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+theme_type_variation = &"ObjectiveDotLabel"
+text = "•"
+horizontal_alignment = 1
+
+[node name="Text" type="Label" parent="." unique_id=268923780]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ObjectiveLabel"
+text = "Survive 7 waves"
+autowrap_mode = 3
