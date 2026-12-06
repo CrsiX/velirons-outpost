@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://bcnp3kd1imeqm"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_82exc"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_hhrea"]
+
+[sub_resource type="Resource" id="Resource_fs7hb"]
+script = ExtResource("1_82exc")
+gold = 200
+materials = 40
+
+[resource]
+script = ExtResource("2_hhrea")
+display_name = "Raised platforms"
+description = "Watchtowers, wall towers and the town hall's tower reach and see 10 % farther."
+tier = 1
+category = 1
+cost = SubResource("Resource_fs7hb")
+time = 75.0
+order = 6
+wave = 10
+tower_range = 0.1

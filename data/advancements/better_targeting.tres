@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://nbvj4ga87w6q"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_7i37w"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_3vr7n"]
+
+[sub_resource type="Resource" id="Resource_6mhme"]
+script = ExtResource("1_7i37w")
+gold = 120
+
+[resource]
+script = ExtResource("2_3vr7n")
+display_name = "Better targeting"
+description = "Every tower's unit picks its targets by what it is good at attacking."
+tier = 1
+cost = SubResource("Resource_6mhme")
+time = 45.0
+order = 1
+excludes = "manual_targeting"
+targeting = "better"

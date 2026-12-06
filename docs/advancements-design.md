@@ -1,10 +1,13 @@
 # Veliron's Outpost: advancements (design)
 
 Status: **built**. Tested by tests/advancement_bot.gd. Every number
-lives in `scripts/core/config.gd` (`ADVANCEMENTS`, `ADVANCEMENT_TIERS`, `TARGETING_*`), never here.
-The research is `Research` (one per village), the effects are read where they apply through
-`Village` (`adv_bonus`, `max_piece_level`, `walk_bonus`, `targeting`, `kill_gold`, `crit`,
-`recruit_cost`).
+lives in the data, never here: each advancement is an `AdvancementData` in
+`data/advancements/<id>.tres` (its conditions and effects documented in the class), the tiers
+and category names in `scripts/core/config.gd` (`ADVANCEMENT_TIERS`, `ADVANCEMENT_CATEGORIES`,
+`TARGETING_*`). The research is `Research` (one per village), the effects are read where they
+apply through `Village` (`adv_bonus` for the shares, summed by field name like the relics'
+`relic_bonus`; `adv_with` for the rest; `max_piece_level`, `walk_bonus`, `targeting`,
+`kill_gold`, `crit`, `recruit_cost`).
 Scope: what advancements are, how they are researched and unlocked, exclusive choices, the
 targeting advancements, the list, and the categories and the research dialog (§8,
 `ResearchDialog`). The town hall (where research happens) is in
@@ -115,7 +118,7 @@ switch: **nearest the village centre** (the default), **weakest first**, **stron
 ## 6. The list
 
 Everything here was agreed in the design session as a starting list; amounts, costs and
-conditions are `Config` values (`ADVANCEMENTS`), agreed when built.
+conditions are data values (`data/advancements/`), agreed when built.
 
 ### Tier 1 (town hall level 2)
 
@@ -251,7 +254,8 @@ are left out of the list, not shown locked.
 
 ## 8. Categories and the research dialog
 
-The categories are `Config.ADVANCEMENT_CATEGORIES` (each advancement's `"category"`), the
+The categories are `AdvancementData.Category` (each advancement's `category`; names in
+`Config.ADVANCEMENT_CATEGORIES`), the
 dialog is `ResearchDialog` (scripts/ui/research_dialog.gd). The dependencies between the
 advancements are being reorganised to fit the tree's rules below; new advancements come
 after that.

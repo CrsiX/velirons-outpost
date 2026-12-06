@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://bttladifa4qqt"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_pwjli"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_1h62b"]
+
+[sub_resource type="Resource" id="Resource_d5un3"]
+script = ExtResource("1_pwjli")
+gold = 100
+
+[resource]
+script = ExtResource("2_1h62b")
+display_name = "Quick feet"
+description = "Foresters, farmers, gatherers and builders walk 15 % faster."
+tier = 1
+category = 2
+cost = SubResource("Resource_d5un3")
+time = 45.0
+order = 4
+walk = Dictionary[String, float]({
+"builder": 0.15,
+"farmer": 0.15,
+"forester": 0.15,
+"gatherer": 0.15
+})

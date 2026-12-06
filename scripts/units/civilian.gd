@@ -117,7 +117,7 @@ func enemy_nearby() -> bool:
 
 
 ## How close an enemy comes before she runs: EVADE_RADIUS, less with Fearless
-## (Config.ADVANCEMENTS "flee_radius").
+## (AdvancementData flee_radius).
 func flee_radius() -> float:
 	return Config.EVADE_RADIUS * _fear()
 
@@ -128,7 +128,8 @@ func clear_radius() -> float:
 
 
 func _fear() -> float:
-	return float(village.research.effect("flee_radius", 1.0)) if village != null and village.research != null else 1.0
+	var a: AdvancementData = village.adv_with(&"flee_radius") if village != null else null
+	return a.flee_radius if a != null else 1.0
 
 
 func _enemy_within(r: float) -> bool:

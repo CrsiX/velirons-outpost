@@ -218,7 +218,7 @@ func _no_hall(v: Village) -> void:
 	sc.spec.advancements = true
 	sc.spec.items = true
 	check(not v.research.enabled() and not game.items_enabled(), "no research, no equipment without a hall, whatever the scenario's own switches")
-	var adv_id := str(Config.ADVANCEMENTS.keys()[0])
+	var adv_id := AdvancementData.ids()[0]
 	check(not game.command("research", {"id": adv_id})["ok"], "research is refused")
 	var item_id := ""
 	for id: String in Config.ITEMS:

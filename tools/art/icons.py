@@ -336,10 +336,10 @@ def app_icon():
 
 # ------------------------------------------------------------- advancement icons
 
-# The advancements' icons (Config.ADVANCEMENTS; "adv_<id>"): one badge for all, a dark
+# The advancements' icons (data/advancements/; "adv_<id>"): one badge for all, a dark
 # disc with an iron ring (tier 1) or a gold one (tier 2), its inner disc tinted by the
 # advancement's category (ADV_CATEGORY_TINTS), and the advancement's sign in it. Tier and
-# category are read from config.gd (_advancement_specs), the one place they are set.
+# category are read from the data files (_advancement_specs), the one place they are set.
 ADV_RING = {1: "#9aa0a8", 2: "#e0b84a"}
 # Dark enough for every sign to stay readable: crimson, cold slate, warm umber, deep moss.
 ADV_CATEGORY_TINTS = {"arms": "#4a2024", "stronghold": "#2e3642", "hearth": "#4a3220", "frontier": "#263a22"}
@@ -354,14 +354,22 @@ def _adv_badge(tier, category, symbol):
 
 
 def _advancement_specs():
-    """{id: (tier, category)} for every Config.ADVANCEMENTS entry, read from config.gd."""
-    with open(os.path.join(ROOT, "scripts", "core", "config.gd")) as f:
-        cfg = f.read()
-    block = cfg[cfg.index("const ADVANCEMENTS := {"):]
-    block = block[:block.index("\n}")]
+    """{id: (tier, category)} for every advancement (data/advancements/<id>.tres); the
+    category's id is its AdvancementData.Category name in lower case."""
+    with open(os.path.join(ROOT, "scripts", "systems", "advancement_data.gd")) as f:
+        enum = re.search(r"^enum Category \{([^}]*)\}", f.read(), re.M).group(1)
+    categories = [c.strip().lower() for c in enum.split(",") if c.strip()]
+    folder = os.path.join(ROOT, "data", "advancements")
     out = {}
-    for m in re.finditer(r'^\t"([a-z_0-9]+)": \{"name": [^\n]*?"tier": (\d), "category": "([a-z]+)"', block, re.M):
-        out[m.group(1)] = (int(m.group(2)), m.group(3))
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".tres"):
+            continue
+        with open(os.path.join(folder, name)) as f:
+            text = f.read()
+        tier = re.search(r"^tier = (\d+)$", text, re.M)
+        category = re.search(r"^category = (\d+)$", text, re.M)  # (absent: the first, the default)
+        if tier:
+            out[name[:-len(".tres")]] = (int(tier.group(1)), categories[int(category.group(1)) if category else 0])
     return out
 
 
@@ -639,7 +647,7 @@ ADV_ICONS = {
 }
 
 
-# The categories' emblems (Config.ADVANCEMENT_CATEGORIES; "adv_cat_<id>"), shown on the
+# The categories' emblems (AdvancementData.Category; "adv_cat_<id>"), shown on the
 # research dialog's tabs: crossed blades, a crenellated tower, a hearth fire, a compass rose.
 ADV_CATEGORY_EMBLEMS = {
     "arms": f'''
@@ -671,8 +679,8 @@ ADV_CATEGORY_EMBLEMS = {
 
 
 def advancement_icons():
-    """One per Config.ADVANCEMENTS key; the generator stops if one is missing or has
-    no tier and category in config.gd."""
+    """One per advancement (data/advancements/<id>.tres); the generator stops if one is
+    missing or has no tier in its file."""
     specs = _advancement_specs()
     missing = [k for k in specs if k not in ADV_ICONS] + [k for k in ADV_ICONS if k not in specs]
     if missing:

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://bb204dr5v0bsd"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_j0pea"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_nagob"]
+
+[sub_resource type="Resource" id="Resource_bywxf"]
+script = ExtResource("1_j0pea")
+gold = 150
+materials = 30
+
+[resource]
+script = ExtResource("2_nagob")
+display_name = "Fortifications IV"
+description = "Walls, gates, wall towers and watchtowers can be upgraded to level 4."
+tier = 1
+category = 1
+cost = SubResource("Resource_bywxf")
+time = 60.0
+wave = 6
+deed_stat = "devastated.barrier"
+deed_count = 1
+deed_text = "wall, gate or wall tower devastated"
+max_piece_level = 4

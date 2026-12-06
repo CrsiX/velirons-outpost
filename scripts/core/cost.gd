@@ -30,6 +30,16 @@ static func from_dict(d: Dictionary) -> Cost:
 	return Cost.make(int(d.get("gold", 0)), int(d.get("food", 0)), int(d.get("materials", 0)))
 
 
+## As saves and records keep an amount paid: {"gold": 150, "materials": 30}
+## (resource ids, the amounts that aren't 0).
+func to_dict() -> Dictionary:
+	var out := {}
+	for i in Economy.RESOURCES.size():
+		if amount(i as Economy.Res) != 0:
+			out[Economy.RESOURCES[i]] = amount(i as Economy.Res)
+	return out
+
+
 ## How much of `res` it is.
 func amount(res: Economy.Res) -> int:
 	match res:

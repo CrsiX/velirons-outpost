@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://ds0gxr48td0e8"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_cfurm"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_cclke"]
+
+[sub_resource type="Resource" id="Resource_00sh0"]
+script = ExtResource("1_cfurm")
+gold = 200
+
+[resource]
+script = ExtResource("2_cclke")
+display_name = "Fearless"
+description = "Villagers (and the hero while building, exploring or gathering) flee only from enemies right next to them, and go back to work sooner."
+tier = 2
+category = 2
+cost = SubResource("Resource_00sh0")
+time = 90.0
+order = 21
+needs = Array[String](["thick_skinned"])
+deed_stat = "lost.*"
+deed_count = 1
+deed_text = "villager died"
+flee_radius = 0.3

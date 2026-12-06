@@ -83,11 +83,11 @@ func _tick(delta: float) -> void:
 				state = State.IDLE
 
 
-## Clean woodcutting (Config.ADVANCEMENTS "extra_wood"): now and then a trip
+## Clean woodcutting (AdvancementData extra_wood_chance, extra_wood_amount): now and then a trip
 ## brings more.
 func _extra_wood() -> int:
-	var e: Dictionary = village.research.effect("extra_wood", {}) if village.research else {}
-	return int(e["amount"]) if not e.is_empty() and randf() < float(e["chance"]) else 0
+	var e := village.adv_with(&"extra_wood_chance")
+	return e.extra_wood_amount if e != null and randf() < e.extra_wood_chance else 0
 
 
 func _camp_ok() -> bool:

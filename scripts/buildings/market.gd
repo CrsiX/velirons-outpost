@@ -123,7 +123,7 @@ func tax() -> float:
 
 ## Trade caravans of ours that may be on the road at once (the level's, plus advancements).
 func caravan_cap() -> int:
-	return int(spec_level()["caravans"]) + int(village.adv_bonus("caravans"))
+	return int(spec_level()["caravans"]) + village.extra_caravans()
 
 
 ## Grows nothing: no food for the village (Population.food_per_second).
@@ -1008,7 +1008,7 @@ func _work_info(d: Dictionary) -> void:
 		lines.append("Upgrading to level %d: %d%% (%s)" % [level + 1, int(100.0 * work_fraction()), _builder_crew_text().to_lower()])
 	elif level < max_level() and not repairing:
 		var nxt := spec_level_at(level + 1)
-		lines.append("Next level: stock %d, %d caravans, guild tax %d%%, {hp} %d." % [int(nxt["stock"]), int(nxt["caravans"]) + int(village.adv_bonus("caravans")), roundi(float(nxt["tax"]) * maxf(0.0, 1.0 - village.relic_bonus("tax") - village.adv_bonus("tax")) * 100.0), roundi(hp_at(level + 1))])
+		lines.append("Next level: stock %d, %d caravans, guild tax %d%%, {hp} %d." % [int(nxt["stock"]), int(nxt["caravans"]) + village.extra_caravans(), roundi(float(nxt["tax"]) * maxf(0.0, 1.0 - village.relic_bonus("tax") - village.adv_bonus("tax")) * 100.0), roundi(hp_at(level + 1))])
 	if village == game.player_village:
 		actions.append({"label": "Open the market...", "action": func() -> void: game.hud.open_market()})
 	if upgrading:

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://01b7g63nw0f1"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_yq0cr"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_muj8q"]
+
+[sub_resource type="Resource" id="Resource_ius5o"]
+script = ExtResource("1_yq0cr")
+gold = 120
+
+[resource]
+script = ExtResource("2_muj8q")
+display_name = "Caravan rights"
+description = "Your marketplace may have one more trade caravan on the road."
+tier = 1
+category = 3
+cost = SubResource("Resource_ius5o")
+time = 60.0
+order = 24
+caravans = 1

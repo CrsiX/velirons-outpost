@@ -79,7 +79,7 @@ func candidates() -> Array[String]:
 
 
 func _cost_of(id: String) -> Dictionary:
-	return Config.ADVANCEMENTS[id]["cost"]
+	return AdvancementData.find(id).cost.to_dict()
 
 
 ## The town hall up to the policy's level for this wave, once the economy is

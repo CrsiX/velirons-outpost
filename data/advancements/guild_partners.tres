@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://bhnc2axypcftn"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_3ibst"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_5iung"]
+
+[sub_resource type="Resource" id="Resource_uuf77"]
+script = ExtResource("1_3ibst")
+gold = 200
+
+[resource]
+script = ExtResource("2_5iung")
+display_name = "Guild partners"
+description = "The guild tax is a quarter lower (adds to a Toll charter)."
+tier = 2
+category = 3
+cost = SubResource("Resource_uuf77")
+time = 75.0
+order = 25
+needs = Array[String](["caravan_rights"])
+deed_stat = "trade.sold"
+deed_count = 10
+deed_text = "sales delivered"
+excludes = "camouflaged_carts"
+tax = 0.25

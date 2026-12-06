@@ -325,18 +325,18 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 		village.construction.on_devastated(self, source)
 
 
-## Murder holes (Config.ADVANCEMENTS "spikes"): a standing wall or gate struck
+## Murder holes (AdvancementData spikes_chance, spikes_share): a standing wall or gate struck
 ## in melee by `source` may cost it a share of its max HP; spikes of wood
 ## shoot up under it.
 func _spikes(source: Node) -> void:
 	if not kind in ["wall", "gate"] or not source is Enemy:
 		return
 	var foe := source as Enemy
-	var s: Dictionary = village.research.effect("spikes", {}) if village.research else {}
-	if foe.dead or s.is_empty() or randf() >= float(s["chance"]):
+	var s := village.adv_with(&"spikes_chance")
+	if foe.dead or s == null or randf() >= s.spikes_chance:
 		return
 	Combat.burst(game, "spikes", foe.position, spikes_radius(foe))
-	foe.take_damage(foe.max_hp * float(s["share"]), self, Damage.Category.PURE)
+	foe.take_damage(foe.max_hp * s.spikes_share, self, Damage.Category.PURE)
 
 
 ## How wide Murder holes' stakes come up under `foe` (Config.SPIKES_FX_*): by its

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://b420jckcxffk4"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_au1te"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_bqh47"]
+
+[sub_resource type="Resource" id="Resource_rgbl0"]
+script = ExtResource("1_au1te")
+gold = 240
+
+[resource]
+script = ExtResource("2_bqh47")
+display_name = "Drill II"
+description = "A unit's level-up costs another 15 % less gold and training XP."
+tier = 2
+cost = SubResource("Resource_rgbl0")
+time = 90.0
+order = 14
+wave = 14
+needs = Array[String](["drill_1"])
+drill = 0.15

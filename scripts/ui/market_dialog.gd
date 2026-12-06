@@ -663,7 +663,7 @@ func _update_head() -> void:
 			_upgrade.set_meta("label", label)
 			hud.set_rich_text(_upgrade, label)
 		var nxt := m.spec_level_at(m.level + 1)
-		_upgrade.tooltip_text = "Level %d: stock %d, %d caravans on the road at once, a lower guild tax" % [m.level + 1, int(nxt["stock"]), int(nxt["caravans"]) + int(m.village.adv_bonus("caravans"))]
+		_upgrade.tooltip_text = "Level %d: stock %d, %d caravans on the road at once, a lower guild tax" % [m.level + 1, int(nxt["stock"]), int(nxt["caravans"]) + m.village.extra_caravans()]
 	else:
 		_upgrade.visible = false
 	var road := m.road_count()

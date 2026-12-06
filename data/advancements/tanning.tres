@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://cueqoimydksol"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_d006b"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_redas"]
+
+[sub_resource type="Resource" id="Resource_ujex4"]
+script = ExtResource("1_d006b")
+gold = 100
+
+[resource]
+script = ExtResource("2_redas")
+display_name = "Tanning"
+description = "A corpse brought home gives 50 % more gold (at least 1 more, if it gives any)."
+tier = 1
+category = 3
+cost = SubResource("Resource_ujex4")
+time = 60.0
+order = 9
+excludes = "butchery"
+corpse_gold = 0.5

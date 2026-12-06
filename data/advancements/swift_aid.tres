@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://niywvf2q3osu"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_aybm6"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_6dsk3"]
+
+[sub_resource type="Resource" id="Resource_m7pcm"]
+script = ExtResource("1_aybm6")
+gold = 200
+food = 100
+
+[resource]
+script = ExtResource("2_6dsk3")
+display_name = "Swift aid"
+description = "The hero may quickly travel between villages' town halls. Both halls must be level 3 or higher and not devastated, and both villages must have Swift aid."
+tier = 2
+category = 3
+cost = SubResource("Resource_m7pcm")
+time = 75.0
+order = 28
+needs = Array[String](["shared_vision"])
+coop = true
+hall_passage = 3

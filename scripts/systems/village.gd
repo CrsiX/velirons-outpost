@@ -122,16 +122,23 @@ func relic_bonus(effect: StringName) -> float:
 
 # --- advancements (docs/advancements-design.md; Research) -----------------------------------
 
-## The sum of advancement effect `key` this village has researched (0: none).
-func adv_bonus(key: String) -> float:
-	return research.bonus(key) if research else 0.0
+## The sum of advancement share `effect` this village has researched (an
+## AdvancementData effect: "food", "drill"...; Research.bonus; 0: none).
+func adv_bonus(effect: StringName) -> float:
+	return research.bonus(effect) if research else 0.0
+
+
+## The advancement it researched that has `effect` (an AdvancementData field
+## set; Research.first_with), else null.
+func adv_with(effect: StringName) -> AdvancementData:
+	return research.first_with(effect) if research else null
 
 
 ## Its town hall while it is a home (the advancement Hall quarters, a working
 ## hall), else null.
 func hall_home() -> TownHall:
 	var h := town_hall()
-	if h == null or not h.working() or research == null or not research.effect("hall_home", false):
+	if h == null or not h.working() or adv_with(&"hall_home") == null:
 		return null
 	return h
 
@@ -146,8 +153,8 @@ func tower_range_factor() -> float:
 func max_piece_level() -> int:
 	var lv := Config.PIECE_BASE_MAX_LEVEL
 	if research:
-		for id in research.done:
-			lv = maxi(lv, int(Config.ADVANCEMENTS[id].get("max_piece_level", 0)))
+		for a in research.researched():
+			lv = maxi(lv, a.max_piece_level)
 	return lv
 
 
@@ -155,14 +162,24 @@ func max_piece_level() -> int:
 func walk_bonus(role: String) -> float:
 	var sum := 0.0
 	if research:
-		for id in research.done:
-			sum += float((Config.ADVANCEMENTS[id].get("walk", {}) as Dictionary).get(role, 0.0))
+		for a in research.researched():
+			sum += a.walk.get(role, 0.0)
 	return sum
 
 
 ## "better", "manual" or "" (the default rule): its targeting advancement.
 func targeting() -> String:
-	return str(research.effect("targeting", "")) if research else ""
+	var a := adv_with(&"targeting")
+	return a.targeting if a else ""
+
+
+## How many more trade caravans its marketplace may have on the road (Caravan rights).
+func extra_caravans() -> int:
+	var n := 0
+	if research:
+		for a in research.researched():
+			n += a.caravans
+	return n
 
 
 ## Gold for a kill worth `base` (Skilled looting and a Tithe box: a share
@@ -177,7 +194,7 @@ func kill_gold(base: int) -> int:
 ## A corpse's `base` gold or food brought home, with Tanning or Butchery
 ## (`key` "corpse_gold" or "corpse_food"): a share more, at least 1 more,
 ## nothing on a corpse that gives none.
-func corpse_yield(key: String, base: int) -> int:
+func corpse_yield(key: StringName, base: int) -> int:
 	var b := adv_bonus(key)
 	if base <= 0 or b <= 0.0:
 		return base
@@ -185,26 +202,26 @@ func corpse_yield(key: String, base: int) -> int:
 
 
 ## Does an enemy of `kind` notice this village's own trade caravans? Every
-## kind does, except under Camouflaged carts: then only its "camouflage" kinds.
+## kind does, except under Camouflaged carts: then only its `camouflage` kinds.
 func caravans_noticed_by(kind: String) -> bool:
-	var only: Variant = research.effect("camouflage", null) if research else null
-	return only == null or (only as Array).has(kind)
+	var a := adv_with(&"camouflage")
+	return a == null or a.camouflage.has(kind)
 
 
-## Is its town hall open for Swift aid's passages: researched ("hall_passage",
+## Is its town hall open for Swift aid's passages: researched (`hall_passage`,
 ## the level from which it opens), at that level or higher, working, in a
 ## standing village (docs/advancements-design.md, Hero._walk_home).
 func hall_open() -> bool:
-	var from: Variant = research.effect("hall_passage", null) if research else null
-	if from == null or not is_standing():
+	var a := adv_with(&"hall_passage")
+	if a == null or not is_standing():
 		return false
 	var h := town_hall()
-	return h != null and h.level >= int(from) and h.working()
+	return h != null and h.level >= a.hall_passage and h.working()
 
 
-## Its critical hits ({"chance", "factor"}; empty: none): Eye for vital points.
-func crit() -> Dictionary:
-	return research.effect("crit", {}) if research else {}
+## Its critical hits (crit_chance, crit_factor; null: none): Eye for vital points.
+func crit() -> AdvancementData:
+	return adv_with(&"crit_chance")
 
 
 ## A military unit's recruiting price here (cheaper base units).

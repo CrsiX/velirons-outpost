@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://cjdclcamyjnms"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_n55c8"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_k08u7"]
+
+[sub_resource type="Resource" id="Resource_81ilg"]
+script = ExtResource("1_n55c8")
+gold = 100
+
+[resource]
+script = ExtResource("2_k08u7")
+display_name = "Shared vision"
+description = "You see what the other villages see (they don't see yours)."
+tier = 1
+category = 3
+cost = SubResource("Resource_81ilg")
+time = 45.0
+order = 10
+coop = true
+shared_vision = true

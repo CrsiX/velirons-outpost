@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://q3ya0xfvhdo0"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_e3igf"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_lwtq1"]
+
+[sub_resource type="Resource" id="Resource_6t0r4"]
+script = ExtResource("1_e3igf")
+gold = 220
+food = 50
+
+[resource]
+script = ExtResource("2_lwtq1")
+display_name = "Crop rotation"
+description = "Farms yield 20 % more food (adds to good ground and a Harvest idol)."
+tier = 2
+category = 2
+cost = SubResource("Resource_6t0r4")
+time = 75.0
+order = 23
+needs = Array[String](["quick_feet"])
+excludes = "clean_woodcutting"
+food = 0.2

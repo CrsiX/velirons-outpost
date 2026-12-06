@@ -521,7 +521,7 @@ const TOWER_RANGE := {"tower": 3.6, "wall_tower": 4.8}
 ## range for the stationed unit. Upgrading costs building material and a
 ## builder's time; the tower keeps fighting meanwhile.
 ## Levels 4 and 5 only with the Fortifications IV / V advancements
-## (ADVANCEMENTS "max_piece_level"; Village.max_piece_level).
+## (AdvancementData max_piece_level; Village.max_piece_level).
 const TOWER_LEVELS: Array[Dictionary] = [
 	{"range_bonus": 0.0},
 	{"range_bonus": 0.8, "cost": {"materials": 30}, "work_time": 8.0},
@@ -651,7 +651,7 @@ const LOCKED := {"summoner": "stone_circle", "apprentice": "mage_tower", "acolyt
 
 ## Villagers have HP: any enemy can hurt them (they flee, never fight); at 0
 ## they die. At home they heal CIVILIAN_REGEN per second. Thick-skinned
-## (ADVANCEMENTS "civilian_hp") raises the max HP, never the regen.
+## (AdvancementData civilian_hp) raises the max HP, never the regen.
 const CIVILIAN_HP := 20.0
 const CIVILIAN_REGEN := 2.0
 const FOOD_UPKEEP := 0.05  # food per civilian per second
@@ -802,64 +802,10 @@ const EXPLORER_BLOCKED_RADIUS := 4.0
 
 ## --- Advancements (docs/advancements-design.md) -------------------------------------------
 ## Researched at the town hall, one at a time, for a price and research time;
-## one village's own, for this game only. Tier 1 needs the hall at level
-## ADVANCEMENT_TIERS[1], tier 2 at ADVANCEMENT_TIERS[2]. Per advancement:
-## "name", "tier", "category" (an ADVANCEMENT_CATEGORIES key), "cost" (any of gold, food and materials: paid when the
-## research starts, the same share of each back on cancelling), "time"
-## (research seconds), "desc"; conditions (all
-## must hold): "wave" (reached), "needs" [advancements; naming both halves of an
-## exclusive pair needs either of them], "deed" {"stat": a statistics
-## key of this game (a key ending in ".*": the sum of every key under it, e.g.
-## "lost.*" for villagers died of any cause), "count", "text"}, "coop" (only with several villages);
-## "excludes": the other half of an exclusive pair (researching one locks the
-## other for good). Effects (Village.adv_bonus sums them over what was researched):
-##   max_piece_level  walls, gates, wall towers and watchtowers go to this level
-##   targeting        "better" (a rule per unit kind: TARGETING_BETTER) or "manual" (a switch per tower)
-##   attack_rate      every unit's attack, cast, summon and heal timers this share faster
-##   walk             {role: share}: these villagers walk this share faster
-##   civilian_hp      every villager's max HP this share more (1.0 = +100 %, double);
-##                    never the hero's. Current HP stays: they heal the rest at home
-##   drill            unit level-ups cost this share less gold and training XP
-##   kill_gold        gold per kill this share more (at least +1)
-##   corpse_gold      corpse gold (a corpse brought home, GatherJob) this share more,
-##                    at least +1 where the corpse gives any
-##   corpse_food      the same for a corpse's food
-##   shared_vision    see the other villages' surveillance (one way)
-##   crit             {"chance", "factor"}: melee units' and the hero's sword blows
-##   damage           every unit's damage this share more
-##   build_speed      builders and the hero build this share faster
-##   repair_cost      repairs cost this share less building material
-##   branch_cost      specialising costs this share less gold
-##   recruit_cost     recruiting military units costs this share less gold
-##   caravans         the marketplace may have this many more trade caravans on the road
-##   tax              the guild tax this share lower (adds to a Toll charter)
-##   camouflage       [enemy kinds]: only these notice the village's own trade
-##                    caravans (TradeCaravan.noticed_by); the rest don't hold them
-##                    at the market, turn them back or go for them. Accidental
-##                    harm (cleave, splash, blasts) still hits them
-##   tower_range      towers (watchtowers, wall towers, the town hall's post) reach
-##                    this share farther; adds to the relics' tower_range
-##   hall_home        the town hall houses one villager (huts are filled first);
-##                    a devastated hall kills its resident and houses nobody
-##   hall_passage     (co-op) the town hall's level from which it is open: the
-##                    hero takes the shortest way between villages through two
-##                    open halls (Village.hall_open, Hero._walk_home); a hall is
-##                    open at this level or higher, not devastated, in a standing
-##                    village that researched it, and only while her own village's is
-##   spikes           {"chance", "share"}: a melee blow (category melee) on a standing
-##                    wall or gate (not a wall tower) has this chance to cost its
-##                    attacker this share of its max HP (pure; Building._spikes). A
-##                    kill counts for the village under kill_by.fortifications
-##   extra_wood       {"chance", "amount"}: each forester trip has this chance to
-##                    carry this much more building material
-##   food             farms yield this share more (adds to the ground's bonus and
-##                    a Harvest idol: Farm.rate)
-##   flee_radius      everyone who flees (Civilian.flee_radius, clear_radius) runs from
-##                    enemies only this close (EVADE_RADIUS x this) and is clear at
-##                    FLEE_CLEAR_RADIUS x this; planning around camps keeps EVADE_RADIUS
-## An advancement with a "caravans", "tax" or "camouflage" effect is the market's: offered only
-## where a marketplace can be built (Research.offered).
-const ADVANCEMENT_TIERS := {1: 2, 2: 3}
+## one village's own, for this game only. Each is an AdvancementData in
+## data/advancements/ (its conditions and effects are documented there). Tier 1
+## needs the hall at level ADVANCEMENT_TIERS[1], tier 2 at ADVANCEMENT_TIERS[2].
+const ADVANCEMENT_TIERS: Dictionary[int, int] = {1: 2, 2: 3}
 ## Murder holes' stakes (Building.spikes_radius): SPIKES_FX_RADIUS (tiles) for
 ## an enemy the size of SPIKES_FX_REF_SIZE (world px, the larger of its
 ## sprite's width and height: an orc's), scaled by size within
@@ -869,79 +815,13 @@ const SPIKES_FX_RADIUS := 0.8
 const SPIKES_FX_REF_SIZE := 57.5
 const SPIKES_FX_MIN := 0.6
 const SPIKES_FX_MAX := 2.2
-## The categories, in the research dialog's tab order: only a grouping, never a
-## rule (docs/advancements-design.md §8). Each has an emblem (advancement_category_icon)
-## and tints its advancements' badges (tools/art/icons.py, ADV_CATEGORY_TINTS).
-const ADVANCEMENT_CATEGORIES := {"arms": "Arms", "stronghold": "Stronghold", "hearth": "Hearth", "frontier": "Frontier"}
-const ADVANCEMENTS := {
-	"fortifications_4": {"name": "Fortifications IV", "tier": 1, "category": "stronghold", "cost": {"gold": 150, "materials": 30}, "time": 60.0, "wave": 6, "max_piece_level": 4,
-		"deed": {"stat": "devastated.barrier", "count": 1, "text": "wall, gate or wall tower devastated"},
-		"desc": "Walls, gates, wall towers and watchtowers can be upgraded to level 4."},
-	"better_targeting": {"name": "Better targeting", "tier": 1, "category": "arms", "cost": {"gold": 120}, "time": 45.0, "excludes": "manual_targeting", "targeting": "better",
-		"desc": "Every tower's unit picks its targets by what it is good at attacking."},
-	"manual_targeting": {"name": "Manual targeting", "tier": 1, "category": "arms", "cost": {"gold": 120}, "time": 45.0, "excludes": "better_targeting", "targeting": "manual",
-		"desc": "Every tower gets a switch to choose which enemies that tower's unit focuses on."},
-	"faster_attacks": {"name": "Faster attacks", "tier": 1, "category": "arms", "cost": {"gold": 180}, "time": 75.0, "wave": 10, "attack_rate": 0.1,
-		"desc": "Every unit attacks 10 % faster."},
-	"quick_feet": {"name": "Quick feet", "tier": 1, "category": "hearth", "cost": {"gold": 100}, "time": 45.0,
-		"walk": {"forester": 0.15, "farmer": 0.15, "gatherer": 0.15, "builder": 0.15},
-		"desc": "Foresters, farmers, gatherers and builders walk 15 % faster."},
-	"thick_skinned": {"name": "Thick-skinned", "tier": 1, "category": "hearth", "cost": {"gold": 120, "food": 50}, "time": 60.0, "wave": 5, "civilian_hp": 1.0,
-		"desc": "Double every villager's max HP."},
-	"raised_platforms": {"name": "Raised platforms", "tier": 1, "category": "stronghold", "cost": {"gold": 200, "materials": 40}, "time": 75.0, "wave": 10, "tower_range": 0.1,
-		"desc": "Watchtowers, wall towers and the town hall's tower reach and see 10 % farther."},
-	"drill_1": {"name": "Drill I", "tier": 1, "category": "arms", "cost": {"gold": 150}, "time": 60.0, "wave": 7, "drill": 0.1,
-		"desc": "A unit's level-up costs 10 % less gold and training XP."},
-	"butchery": {"name": "Butchery", "tier": 1, "category": "frontier", "cost": {"gold": 100}, "time": 60.0, "excludes": "tanning", "corpse_food": 0.5,
-		"desc": "A corpse brought home gives 50 % more food (at least 1 more, if it gives any)."},
-	"tanning": {"name": "Tanning", "tier": 1, "category": "frontier", "cost": {"gold": 100}, "time": 60.0, "excludes": "butchery", "corpse_gold": 0.5,
-		"desc": "A corpse brought home gives 50 % more gold (at least 1 more, if it gives any)."},
-	"shared_vision": {"name": "Shared vision", "tier": 1, "category": "frontier", "cost": {"gold": 100}, "time": 45.0, "coop": true, "shared_vision": true,
-		"desc": "You see what the other villages see (they don't see yours)."},
-	"vital_points": {"name": "Eye for vital points", "tier": 1, "category": "arms", "cost": {"gold": 160}, "time": 60.0,
-		"deed": {"stat": "kill_by.melee", "count": 40, "text": "melee kills (the hero's too)"}, "crit": {"chance": 0.1, "factor": 2.0},
-		"desc": "Melee units and the hero's melee weapons have a 10 % chance of a critical hit for double damage."},
-	"fortifications_5": {"name": "Fortifications V", "tier": 2, "category": "stronghold", "cost": {"gold": 250, "materials": 50}, "time": 90.0, "wave": 20, "needs": ["fortifications_4"], "max_piece_level": 5,
-		"deed": {"stat": "devastated.barrier", "count": 3, "text": "walls, gates or wall towers devastated"},
-		"desc": "Walls, gates, wall towers and watchtowers can be upgraded to level 5."},
-	"more_damage": {"name": "More damage", "tier": 2, "category": "arms", "cost": {"gold": 280}, "time": 100.0, "needs": ["faster_attacks", "vital_points"], "damage": 0.1,
-		"desc": "Every unit deals 10 % more damage."},
-	"drill_2": {"name": "Drill II", "tier": 2, "category": "arms", "cost": {"gold": 240}, "time": 90.0, "wave": 14, "needs": ["drill_1"], "drill": 0.15,
-		"desc": "A unit's level-up costs another 15 % less gold and training XP."},
-	"murder_holes": {"name": "Murder holes", "tier": 2, "category": "stronghold", "cost": {"gold": 250, "materials": 50}, "time": 90.0, "needs": ["raised_platforms"],
-		"spikes": {"chance": 0.05, "share": 0.05},
-		"desc": "Walls and gates have a 5 % chance to deal 5 % of an enemy's max HP when it strikes them in melee."},
-	"master_builders": {"name": "Master builders", "tier": 2, "category": "stronghold", "cost": {"gold": 220, "materials": 40}, "time": 75.0, "excludes": "cheaper_repairs", "build_speed": 0.25,
-		"desc": "Builders and the hero build 25 % faster."},
-	"cheaper_repairs": {"name": "Cheaper repairs", "tier": 2, "category": "stronghold", "cost": {"gold": 220, "materials": 40}, "time": 75.0, "excludes": "master_builders", "repair_cost": 0.25,
-		"desc": "Repairs cost 25 % less building material."},
-	"cheaper_specialising": {"name": "Cheaper specialising", "tier": 2, "category": "arms", "cost": {"gold": 240, "food": 80}, "time": 75.0, "excludes": "cheaper_recruits", "branch_cost": 0.2,
-		"desc": "Specialising a unit costs 20 % less gold."},
-	"cheaper_recruits": {"name": "Cheaper base units", "tier": 2, "category": "arms", "cost": {"gold": 240, "food": 80}, "time": 75.0, "excludes": "cheaper_specialising", "recruit_cost": 0.25,
-		"desc": "Recruiting military units costs 25 % less gold."},
-	"hall_quarters": {"name": "Hall quarters", "tier": 2, "category": "hearth", "cost": {"gold": 150, "food": 300}, "time": 90.0, "needs": ["thick_skinned"], "hall_home": true,
-		"desc": "One villager can live in the town hall like in a hut (huts are filled first)."},
-	"fearless": {"name": "Fearless", "tier": 2, "category": "hearth", "cost": {"gold": 200}, "time": 90.0, "needs": ["thick_skinned"], "flee_radius": 0.3,
-		"deed": {"stat": "lost.*", "count": 1, "text": "villager died"},
-		"desc": "Villagers (and the hero while building, exploring or gathering) flee only from enemies right next to them, and go back to work sooner."},
-	"clean_woodcutting": {"name": "Clean woodcutting", "tier": 2, "category": "hearth", "cost": {"gold": 220, "materials": 50}, "time": 75.0, "needs": ["quick_feet"], "excludes": "crop_rotation",
-		"extra_wood": {"chance": 0.6, "amount": 1},
-		"desc": "Foresters bring 20 % more building material home per trip."},
-	"crop_rotation": {"name": "Crop rotation", "tier": 2, "category": "hearth", "cost": {"gold": 220, "food": 50}, "time": 75.0, "needs": ["quick_feet"], "excludes": "clean_woodcutting", "food": 0.2,
-		"desc": "Farms yield 20 % more food (adds to good ground and a Harvest idol)."},
-	"caravan_rights": {"name": "Caravan rights", "tier": 1, "category": "frontier", "cost": {"gold": 120}, "time": 60.0, "caravans": 1,
-		"desc": "Your marketplace may have one more trade caravan on the road."},
-	"guild_partners": {"name": "Guild partners", "tier": 2, "category": "frontier", "cost": {"gold": 200}, "time": 75.0, "needs": ["caravan_rights"], "excludes": "camouflaged_carts", "tax": 0.25,
-		"deed": {"stat": "trade.sold", "count": 10, "text": "sales delivered"},
-		"desc": "The guild tax is a quarter lower (adds to a Toll charter)."},
-	"camouflaged_carts": {"name": "Camouflaged carts", "tier": 2, "category": "frontier", "cost": {"gold": 200}, "time": 75.0, "excludes": "guild_partners", "needs": ["caravan_rights"], "camouflage": ["thief"],
-		"deed": {"stat": "trade.sold", "count": 10, "text": "sales delivered"},
-		"desc": "Your trade caravans travel almost unseen: only thieves wait for them, block them or go after them."},
-	"skilled_looting": {"name": "Skilled looting", "tier": 2, "category": "frontier", "cost": {"gold": 200}, "time": 75.0, "needs": ["butchery", "tanning"], "kill_gold": 0.25,
-		"deed": {"stat": "earn.gold", "count": 1000, "text": "gold earned"},
-		"desc": "Earn 25 % more gold per kill (at least 1 more)."},
-	"swift_aid": {"name": "Swift aid", "tier": 2, "category": "frontier", "cost": {"gold": 200, "food": 100}, "time": 75.0, "coop": true, "needs": ["shared_vision"], "hall_passage": 3,
-		"desc": "The hero may quickly travel between villages' town halls. Both halls must be level 3 or higher and not devastated, and both villages must have Swift aid."},
+## The categories' names (AdvancementData.Category, in the research dialog's
+## tab order): only a grouping, never a rule (docs/advancements-design.md §8).
+## Each has an emblem (advancement_category_icon) and tints its advancements'
+## badges (tools/art/icons.py, ADV_CATEGORY_TINTS).
+const ADVANCEMENT_CATEGORIES: Dictionary[AdvancementData.Category, String] = {
+	AdvancementData.Category.ARMS: "Arms", AdvancementData.Category.STRONGHOLD: "Stronghold",
+	AdvancementData.Category.HEARTH: "Hearth", AdvancementData.Category.FRONTIER: "Frontier",
 }
 ## Better targeting (docs/advancements-design.md §5): the rule per unit kind
 ## (and summon kind); anyone not listed keeps the default. Rules: "default"
@@ -2557,8 +2437,8 @@ static func advancement_icon(id: String) -> String:
 
 
 ## An advancement category's emblem (art name; tools/art/icons.py, ADV_CATEGORY_EMBLEMS).
-static func advancement_category_icon(category: String) -> String:
-	return "adv_cat_" + category
+static func advancement_category_icon(category: AdvancementData.Category) -> String:
+	return "adv_cat_" + AdvancementData.category_id(category)
 
 
 static func cost_text(cost: Dictionary) -> String:

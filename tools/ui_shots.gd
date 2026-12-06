@@ -1018,23 +1018,22 @@ func _research() -> void:
 	v.research.locked.append("better_targeting")
 	g.stats.count(v, "devastated.barrier")  # (Fortifications IV's deed)
 	g.command("research", {"id": "fortifications_4"})
-	v.research.progress = 0.4 * float(Config.ADVANCEMENTS["fortifications_4"]["time"])
+	v.research.progress = 0.4 * AdvancementData.find(&"fortifications_4").time
 	d.close()
 	g.hud.open_research()
 	await _frames(10)
 	await shot("research_stronghold_under_way")
-	for cat in ["arms", "hearth", "frontier"]:
+	for cat in [AdvancementData.Category.ARMS, AdvancementData.Category.HEARTH, AdvancementData.Category.FRONTIER]:
 		d.show_tab(cat)
 		await _frames(6)
-		await shot("research_" + cat)
+		await shot("research_" + AdvancementData.category_id(cat))
 	# Some details: Murder holes, Fearless (its deed), an economy pair's half,
 	# Tanning (a pair's half) and Skilled looting (needs either half, and a deed).
-	for pick in [["stronghold", "murder_holes"], ["hearth", "fearless"], ["hearth", "clean_woodcutting"],
-			["frontier", "tanning"], ["frontier", "skilled_looting"]]:
-		d.show_tab(pick[0])
-		d.select(pick[1])
+	for pick: String in ["murder_holes", "fearless", "clean_woodcutting", "tanning", "skilled_looting"]:
+		d.show_tab(AdvancementData.find(pick).category)
+		d.select(pick)
 		await _frames(6)
-		await shot("research_" + pick[1])
+		await shot("research_" + pick)
 	d.close()
 	g.select(h)
 	await _frames(6)
@@ -1106,7 +1105,7 @@ func _research() -> void:
 	g.hud.open_research()
 	await _frames(15)
 	await shot("research_stronghold_portrait")
-	d.show_tab("arms")
+	d.show_tab(AdvancementData.Category.ARMS)
 	await _frames(6)
 	await shot("research_arms_portrait")
 	d.close()

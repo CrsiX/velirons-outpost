@@ -4,7 +4,7 @@ Status: **built**, except folding Pell's stall into the marketplace (§2): the s
 own campaign building (`Stall`, `Config.STALL_LEVELS`). The code: `Market` (`Config.MARKET`,
 `Config.BUILDINGS.market`), `Trader` (`data/civilians/trader.tres`), `TradeCaravan`, salvage as a
 dropped-loot sack (`GatherJob`), `ThiefBehavior`; the market's advancements in
-`Config.ADVANCEMENTS` (docs/advancements-design.md); tested by `market_bot`. Numbers live in
+`data/advancements/` (docs/advancements-design.md); tested by `market_bot`. Numbers live in
 `scripts/core/config.gd`, never here.
 Scope: the marketplace building, the trader villager, buying and selling, trade caravans,
 salvage, the co-op order book, and the market's item and relic offers and sales. Items

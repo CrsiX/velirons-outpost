@@ -171,11 +171,12 @@ func _pages() -> void:
 	for e in adv:
 		if e.has("heading"):
 			continue
-		var a: Dictionary = Config.ADVANCEMENTS.values().filter(func(x: Dictionary) -> bool: return x["name"] == e["name"])[0]
-		var at := [int(a["tier"]), cats.find(a["category"])]
+		var id: String = AdvancementData.ids().filter(func(x: String) -> bool: return AdvancementData.find(x).display_name == e["name"])[0]
+		var a := AdvancementData.find(id)
+		var at := [a.tier, cats.find(a.category)]
 		in_order = in_order and (at[0] > last[0] or (at[0] == last[0] and at[1] >= last[1]))
 		last = at
-	check(heads.size() == 2 and in_order and adv.size() == Config.ADVANCEMENTS.size() + 2, "advancements: a section per tier, by category within it")
+	check(heads.size() == 2 and in_order and adv.size() == AdvancementData.ids().size() + 2, "advancements: a section per tier, by category within it")
 	# Every entry has text or facts, and its art exists.
 	var bad: Array[String] = []
 	var empty: Array[String] = []

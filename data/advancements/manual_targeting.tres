@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://bjr36l4ewhft"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_1q8e4"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_3fw4q"]
+
+[sub_resource type="Resource" id="Resource_hxjny"]
+script = ExtResource("1_1q8e4")
+gold = 120
+
+[resource]
+script = ExtResource("2_3fw4q")
+display_name = "Manual targeting"
+description = "Every tower gets a switch to choose which enemies that tower's unit focuses on."
+tier = 1
+cost = SubResource("Resource_hxjny")
+time = 45.0
+order = 2
+excludes = "better_targeting"
+targeting = "manual"

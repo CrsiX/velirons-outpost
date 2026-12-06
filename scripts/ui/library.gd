@@ -362,37 +362,37 @@ static func item_facts(id: String) -> PackedStringArray:
 	return f
 
 
-## Every advancement (Config.ADVANCEMENTS), a section per tier, by category
+## Every advancement (data/advancements/), a section per tier, by category
 ## within it (Config.ADVANCEMENT_CATEGORIES' order): what it does, what it costs
 ## and takes, its conditions, and the other half of an exclusive pair.
 static func _advancements() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for tier in [1, 2]:
-		out.append({"name": "", "heading": "Tier %d: town hall level %d" % [tier, int(Config.ADVANCEMENT_TIERS[tier])]})
-		for cat: String in Config.ADVANCEMENT_CATEGORIES:
-			for id: String in Config.ADVANCEMENTS:
-				var a: Dictionary = Config.ADVANCEMENTS[id]
-				if int(a["tier"]) == tier and a["category"] == cat:
+		out.append({"name": "", "heading": "Tier %d: town hall level %d" % [tier, Config.ADVANCEMENT_TIERS[tier]]})
+		for cat: AdvancementData.Category in Config.ADVANCEMENT_CATEGORIES:
+			for id in AdvancementData.ids():
+				var a := AdvancementData.find(id)
+				if a.tier == tier and a.category == cat:
 					out.append(_advancement(id))
 	return out
 
 
 static func _advancement(id: String) -> Dictionary:
-	var a: Dictionary = Config.ADVANCEMENTS[id]
+	var a := AdvancementData.find(id)
 	var f := PackedStringArray()
-	f.append("%s, tier %d" % [Config.ADVANCEMENT_CATEGORIES[a["category"]], int(a["tier"])])
-	f.append("Research: %s, %s s" % [Config.cost_text(a["cost"]), _n(a["time"])])
-	if a.has("wave"):
-		f.append("From wave %d" % int(a["wave"]))
-	for group in Research.needs_groups(a.get("needs", [])):
-		f.append("Needs %s" % " or ".join(group.map(func(n: String) -> String: return str(Config.ADVANCEMENTS[n]["name"]))))
-	if a.has("deed"):
-		f.append("Deed: %d %s this game" % [int(a["deed"]["count"]), a["deed"]["text"]])
-	if a.has("excludes"):
-		f.append("Exclusive with %s: one locks the other for good" % Config.ADVANCEMENTS[str(a["excludes"])]["name"])
-	if a.get("coop", false):
+	f.append("%s, tier %d" % [Config.ADVANCEMENT_CATEGORIES[a.category], a.tier])
+	f.append("Research: %s, %s s" % [a.cost.text(), _n(a.time)])
+	if a.wave > 0:
+		f.append("From wave %d" % a.wave)
+	for group in Research.needs_groups(a.needs):
+		f.append("Needs %s" % " or ".join(group.map(func(n: String) -> String: return AdvancementData.find(n).display_name)))
+	if a.deed_stat != "":
+		f.append("Deed: %d %s this game" % [a.deed_count, a.deed_text])
+	if a.excludes != "":
+		f.append("Exclusive with %s: one locks the other for good" % AdvancementData.find(a.excludes).display_name)
+	if a.coop:
 		f.append("Only with other villages (co-op)")
-	return {"name": a["name"], "art": Config.advancement_icon(id), "text": a["desc"], "facts": f}
+	return {"name": a.display_name, "art": Config.advancement_icon(id), "text": a.description, "facts": f}
 
 
 ## Every enemy kind with an entry, family by family (EnemyFamilyData's order).
@@ -791,9 +791,9 @@ static func _material_fact() -> String:
 static func _fort_note(lv: int) -> String:
 	if lv <= Config.PIECE_BASE_MAX_LEVEL:
 		return ""
-	for id: String in Config.ADVANCEMENTS:
-		if int(Config.ADVANCEMENTS[id].get("max_piece_level", 0)) == lv:
-			return " (with %s)" % Config.ADVANCEMENTS[id]["name"]
+	for id in AdvancementData.ids():
+		if AdvancementData.find(id).max_piece_level == lv:
+			return " (with %s)" % AdvancementData.find(id).display_name
 	return ""
 
 

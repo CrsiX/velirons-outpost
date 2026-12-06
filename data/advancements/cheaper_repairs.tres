@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://dg2m1yl5235ei"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_epyxl"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_b5ncg"]
+
+[sub_resource type="Resource" id="Resource_50p8j"]
+script = ExtResource("1_epyxl")
+gold = 220
+materials = 40
+
+[resource]
+script = ExtResource("2_b5ncg")
+display_name = "Cheaper repairs"
+description = "Repairs cost 25 % less building material."
+tier = 2
+category = 1
+cost = SubResource("Resource_50p8j")
+time = 75.0
+order = 17
+excludes = "master_builders"
+repair_cost = 0.25

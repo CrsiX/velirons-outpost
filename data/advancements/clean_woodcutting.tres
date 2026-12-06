@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://dtvtd62ymr6f0"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_lvly1"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_fbsau"]
+
+[sub_resource type="Resource" id="Resource_nchsd"]
+script = ExtResource("1_lvly1")
+gold = 220
+materials = 50
+
+[resource]
+script = ExtResource("2_fbsau")
+display_name = "Clean woodcutting"
+description = "Foresters bring 20 % more building material home per trip."
+tier = 2
+category = 2
+cost = SubResource("Resource_nchsd")
+time = 75.0
+order = 22
+needs = Array[String](["quick_feet"])
+excludes = "crop_rotation"
+extra_wood_chance = 0.6
+extra_wood_amount = 1

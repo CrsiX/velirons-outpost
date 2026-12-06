@@ -33,15 +33,15 @@ static func attack(game: Game, unit: MilitaryUnit, from: Vector2, target: Enemy,
 		game.replicator.shot(unit.spec()["attack"], from, target.hit_point())
 
 
-## A melee blow's damage factor by `v`'s Eye for vital points: its "factor"
-## with its "chance" (shown over `target`), else 1.
+## A melee blow's damage factor by `v`'s Eye for vital points: its crit_factor
+## with its crit_chance (shown over `target`), else 1.
 static func critical(game: Game, v: Village, target: Node) -> float:
-	var c := v.crit() if v != null else {}
-	if c.is_empty() or randf() >= float(c["chance"]):
+	var c: AdvancementData = v.crit() if v != null else null
+	if c == null or randf() >= c.crit_chance:
 		return 1.0
 	if is_instance_valid(target) and target is Node2D:
 		game.world.float_text("Critical!", (target as Node2D).position + Vector2(0, -60), Color("ffd27a"))
-	return float(c["factor"])
+	return c.crit_factor
 
 
 ## The hit: damage, then the unit's effect. `t` is untyped: the target may

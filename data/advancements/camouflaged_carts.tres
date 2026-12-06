@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://bjru3o15rbmn3"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_j8000"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_gp5se"]
+
+[sub_resource type="Resource" id="Resource_ifbwd"]
+script = ExtResource("1_j8000")
+gold = 200
+
+[resource]
+script = ExtResource("2_gp5se")
+display_name = "Camouflaged carts"
+description = "Your trade caravans travel almost unseen: only thieves wait for them, block them or go after them."
+tier = 2
+category = 3
+cost = SubResource("Resource_ifbwd")
+time = 75.0
+order = 26
+needs = Array[String](["caravan_rights"])
+deed_stat = "trade.sold"
+deed_count = 10
+deed_text = "sales delivered"
+excludes = "guild_partners"
+camouflage = Array[String](["thief"])

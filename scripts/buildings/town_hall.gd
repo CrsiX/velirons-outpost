@@ -236,10 +236,10 @@ func _research_info(lines: Array[String], actions: Array[Dictionary]) -> void:
 	if not r.enabled():
 		return
 	if r.current != "":
-		var a: Dictionary = Config.ADVANCEMENTS[r.current]
-		lines.append("Researching {adv:%s} %s%s" % [r.current, a["name"], "  (paused: devastated)" if devastated else ""])
-	elif level < int(Config.ADVANCEMENT_TIERS[1]):
-		lines.append("Advancements: from town hall level %d." % int(Config.ADVANCEMENT_TIERS[1]))
+		var a := AdvancementData.find(r.current)
+		lines.append("Researching {adv:%s} %s%s" % [r.current, a.display_name, "  (paused: devastated)" if devastated else ""])
+	elif level < Config.ADVANCEMENT_TIERS[1]:
+		lines.append("Advancements: from town hall level %d." % Config.ADVANCEMENT_TIERS[1])
 		actions.append({"label": "Research...", "action": func() -> void: game.hud.open_research()})
 		return
 	lines.append("Advancements researched: %d" % r.done.size())
@@ -287,7 +287,7 @@ func add_hp_info(lines: Array[String], actions: Array[Dictionary]) -> void:
 func own_bar_fraction() -> float:
 	if village == null or village.research == null or village.research.current == "":
 		return -1.0
-	return village.research.progress / float(Config.ADVANCEMENTS[village.research.current]["time"])
+	return village.research.progress / AdvancementData.find(village.research.current).time
 
 
 func own_bar_color() -> Color:

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://dj5hwsiorkn2f"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_8modg"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_e8rua"]
+
+[sub_resource type="Resource" id="Resource_kofj1"]
+script = ExtResource("1_8modg")
+gold = 120
+food = 50
+
+[resource]
+script = ExtResource("2_e8rua")
+display_name = "Thick-skinned"
+description = "Double every villager's max HP."
+tier = 1
+category = 2
+cost = SubResource("Resource_kofj1")
+time = 60.0
+order = 5
+wave = 5
+civilian_hp = 1.0

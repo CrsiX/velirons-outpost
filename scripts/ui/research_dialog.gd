@@ -1,7 +1,7 @@
 class_name ResearchDialog
 extends PanelContainer
 ## The town hall's research dialog (docs/advancements-design.md §8.3): a tab per
-## advancement category (Config.ADVANCEMENT_CATEGORIES) with a square X, the
+## advancement category (AdvancementData.Category) with a square X, the
 ## category's tree (icons only; tier 1 the bottom row, tier 2 the top one, a
 ## dotted line between them, lines going up from what is needed to what needs
 ## it), and the selected advancement's details with its one button (Research,
@@ -51,16 +51,16 @@ void fragment() {
 
 var hud: Hud
 ## The category shown, and the advancement selected in it ("": none).
-var tab := "arms"
+var tab := AdvancementData.Category.ARMS
 var selected := ""
-## The tab last open in this game (not saved); "" before the first time.
-var last_tab := ""
+## The tab last open in this game (not saved); -1 before the first time.
+var last_tab := -1
 ## The nodes of the tab shown: id -> its Button; and their centres in the tree.
 var nodes: Dictionary = {}
 var centres: Dictionary = {}
 
 var _tabs_box: HBoxContainer
-var _tab_buttons: Dictionary = {}  # category -> Button
+var _tab_buttons: Dictionary[AdvancementData.Category, Button] = {}
 var _tab_name: Label  # (the selected tab's name, under the bar while the tabs show emblems only)
 var _body: BoxContainer
 var _tree_scroll: ScrollContainer
@@ -93,9 +93,9 @@ func setup(p_hud: Hud) -> void:
 	_tabs_box.add_theme_constant_override("separation", 6)
 	_tabs_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_tabs_box)
-	for cat: String in Config.ADVANCEMENT_CATEGORIES:
+	for cat: AdvancementData.Category in Config.ADVANCEMENT_CATEGORIES:
 		var b := Button.new()
-		b.name = "Tab_" + cat
+		b.name = "Tab_" + AdvancementData.category_id(cat)
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(CLOSE_SIDE + 8.0, CLOSE_SIDE)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -103,7 +103,7 @@ func setup(p_hud: Hud) -> void:
 		b.expand_icon = false
 		b.add_theme_constant_override("icon_max_width", 26)
 		b.add_theme_font_size_override("font_size", 17)
-		b.tooltip_text = str(Config.ADVANCEMENT_CATEGORIES[cat])
+		b.tooltip_text = Config.ADVANCEMENT_CATEGORIES[cat]
 		b.pressed.connect(func() -> void: show_tab(cat))
 		_tabs_box.add_child(b)
 		_tab_buttons[cat] = b
@@ -146,9 +146,9 @@ func setup(p_hud: Hud) -> void:
 ## this game, else Arms.
 func open() -> void:
 	var r := _research()
-	var cat := last_tab if last_tab != "" else "arms"
+	var cat: AdvancementData.Category = last_tab as AdvancementData.Category if last_tab >= 0 else AdvancementData.Category.ARMS
 	if r.current != "":
-		cat = str(Config.ADVANCEMENTS[r.current]["category"])
+		cat = AdvancementData.find(r.current).category
 	visible = true
 	hud.move_to_top(self)
 	show_tab(cat)
@@ -162,7 +162,7 @@ func close() -> void:
 ## Shows category `cat` (the first one with anything offered, if it has
 ## nothing), selecting the research under way, else its first that can be
 ## researched, else its first.
-func show_tab(cat: String) -> void:
+func show_tab(cat: AdvancementData.Category) -> void:
 	var shown := shown_tabs()
 	if shown.is_empty():
 		return
@@ -185,9 +185,9 @@ func show_tab(cat: String) -> void:
 
 
 ## The categories with anything offered in this game, in their order.
-func shown_tabs() -> Array[String]:
-	var out: Array[String] = []
-	for cat: String in Config.ADVANCEMENT_CATEGORIES:
+func shown_tabs() -> Array[AdvancementData.Category]:
+	var out: Array[AdvancementData.Category] = []
+	for cat: AdvancementData.Category in Config.ADVANCEMENT_CATEGORIES:
 		if not _research().offered_in(cat).is_empty():
 			out.append(cat)
 	return out
@@ -225,7 +225,7 @@ func _research() -> Research:
 ## button's refund follows in _update_bar.)
 func _state() -> String:
 	var r := _research()
-	var parts: Array[String] = [tab, selected, r.current, str(r.done), str(r.locked), str(Layout.portrait), str(hud.ui_size())]
+	var parts: Array[String] = [str(tab), selected, r.current, str(r.done), str(r.locked), str(Layout.portrait), str(hud.ui_size())]
 	for id in r.offered():
 		parts.append(r.error(id))
 	return "|".join(parts)
@@ -235,11 +235,11 @@ func _state() -> String:
 
 ## Where each of `ids` (one category's) stands: {"pos": {id: Vector2(slot, row)},
 ## "width": slots}; row 0 is tier 1 (drawn at the bottom), row 1 tier 2. Each
-## group of advancements joined by lines gets its own columns, in Config order;
+## group of advancements joined by lines gets its own columns, in the data's order;
 ## its wider row takes one slot per node (a pair's halves side by side), the
 ## other row stands over or under what it is joined to.
 static func layout(ids: Array[String], gap := GROUP_GAP) -> Dictionary:
-	var order: Array = Config.ADVANCEMENTS.keys()
+	var order := AdvancementData.ids()
 	var sorted: Array[String] = ids.duplicate()
 	sorted.sort_custom(func(a: String, b: String) -> bool: return order.find(a) < order.find(b))
 	# The groups: joined by a need or an exclusion.
@@ -251,9 +251,10 @@ static func layout(ids: Array[String], gap := GROUP_GAP) -> Dictionary:
 			x = group[x]
 		return x
 	for id in sorted:
-		var links: Array = Config.ADVANCEMENTS[id].get("needs", []).duplicate()
-		if Config.ADVANCEMENTS[id].has("excludes"):
-			links.append(Config.ADVANCEMENTS[id]["excludes"])
+		var a := AdvancementData.find(id)
+		var links: Array[String] = a.needs.duplicate()
+		if a.excludes != "":
+			links.append(a.excludes)
 		for n: String in links:
 			if group.has(n):
 				group[find.call(n)] = find.call(id)
@@ -277,7 +278,7 @@ static func layout(ids: Array[String], gap := GROUP_GAP) -> Dictionary:
 static func _layout_group(g: Array, pos: Dictionary, x0: float) -> float:
 	var rows: Array[Array] = [[], []]
 	for id: String in g:
-		rows[int(Config.ADVANCEMENTS[id]["tier"]) - 1].append(id)
+		rows[AdvancementData.find(id).tier - 1].append(id)
 	var wide := 0 if rows[0].size() >= rows[1].size() else 1
 	var other := 1 - wide
 	var n := rows[wide].size()
@@ -285,7 +286,7 @@ static func _layout_group(g: Array, pos: Dictionary, x0: float) -> float:
 	# of what it needs.
 	var units := _units(rows[wide])
 	if wide == 1:
-		var order: Array = Config.ADVANCEMENTS.keys()
+		var order := AdvancementData.ids()
 		units.sort_custom(func(a: Array, b: Array) -> bool: return _mean_index(a, order) < _mean_index(b, order))
 	var x := 0.0
 	for u: Array in units:
@@ -334,7 +335,7 @@ static func _units(row: Array) -> Array[Array]:
 		if seen.has(id):
 			continue
 		seen[id] = true
-		var partner := str(Config.ADVANCEMENTS[id].get("excludes", ""))
+		var partner := AdvancementData.find(id).excludes
 		if partner != "" and row.has(partner):
 			seen[partner] = true
 			out.append([id, partner])
@@ -347,17 +348,17 @@ static func _units(row: Array) -> Array[Array]:
 static func _links(id: String, row: Array) -> Array[String]:
 	var out: Array[String] = []
 	for other: String in row:
-		if (Config.ADVANCEMENTS[id].get("needs", []) as Array).has(other) or (Config.ADVANCEMENTS[other].get("needs", []) as Array).has(id):
+		if AdvancementData.find(id).needs.has(other) or AdvancementData.find(other).needs.has(id):
 			out.append(other)
 	return out
 
 
-## The mean Config index of what a unit of tier 2 needs (its own, if nothing).
+## The mean index (in the data's order) of what a unit of tier 2 needs (its own, if nothing).
 static func _mean_index(u: Array, order: Array) -> float:
 	var sum := 0.0
 	var count := 0
 	for id: String in u:
-		for n: String in Config.ADVANCEMENTS[id].get("needs", []):
+		for n in AdvancementData.find(id).needs:
 			sum += order.find(n)
 			count += 1
 	return sum / count if count > 0 else float(order.find(u[0])) + order.size()
@@ -372,12 +373,12 @@ func _rebuild() -> void:
 	# The tabs: names while they fit, else emblems with the selected one's name below.
 	var width := minf(PORTRAIT_W, room.x) if portrait else room.x
 	var names := width - CLOSE_SIDE - 8.0 >= shown.size() * TAB_NAMES_MIN
-	for cat: String in _tab_buttons:
+	for cat: AdvancementData.Category in _tab_buttons:
 		var b: Button = _tab_buttons[cat]
 		b.visible = shown.has(cat)
-		b.text = str(Config.ADVANCEMENT_CATEGORIES[cat]) if names else ""
+		b.text = Config.ADVANCEMENT_CATEGORIES[cat] if names else ""
 		UiTheme.style_selected(b, cat == tab)
-	_tab_name.text = str(Config.ADVANCEMENT_CATEGORIES[tab])
+	_tab_name.text = Config.ADVANCEMENT_CATEGORIES[tab]
 	_tab_name.visible = not names
 	# The body: the tree beside the details, or over them.
 	if (_body is VBoxContainer) != portrait:
@@ -452,7 +453,7 @@ func _node_button(id: String) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(_node + 10.0, _node + 10.0)
 	b.size = b.custom_minimum_size
-	b.tooltip_text = str(Config.ADVANCEMENTS[id]["name"])
+	b.tooltip_text = AdvancementData.find(id).display_name
 	var empty := StyleBoxEmpty.new()
 	for s: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(s, empty)
@@ -512,8 +513,7 @@ func _draw_tree() -> void:
 	var half := _node / 2.0
 	var drawn_pairs := {}
 	for id: String in centres:
-		var a: Dictionary = Config.ADVANCEMENTS[id]
-		var partner := str(a.get("excludes", ""))
+		var partner := AdvancementData.find(id).excludes
 		var paired := centres.has(partner)
 		# A pair's bar, once for the pair.
 		if paired and not drawn_pairs.has(partner):
@@ -530,7 +530,7 @@ func _draw_tree() -> void:
 				to = ((centres[id] as Vector2) + (centres[partner] as Vector2)) / 2.0
 			elif _same_needs(id, partner):
 				continue  # (the partner drew the stem)
-		for g in Research.needs_groups(a.get("needs", [])):
+		for g in Research.needs_groups(AdvancementData.find(id).needs):
 			if not centres.has(g[0]):
 				continue
 			var from: Vector2 = centres[g[0]] - Vector2(0.0, half)
@@ -549,8 +549,8 @@ func _draw_tree() -> void:
 
 
 static func _same_needs(a: String, b: String) -> bool:
-	var x: Array = Config.ADVANCEMENTS[a].get("needs", []).duplicate()
-	var y: Array = Config.ADVANCEMENTS[b].get("needs", []).duplicate()
+	var x: Array[String] = AdvancementData.find(a).needs.duplicate()
+	var y: Array[String] = AdvancementData.find(b).needs.duplicate()
 	x.sort()
 	y.sort()
 	return x == y
@@ -572,7 +572,7 @@ func _build_details(w: float) -> void:
 ## else for measuring (_details_height), with the longest reason it could show.
 func _fill_details(box: VBoxContainer, id: String, w: float, live: bool) -> void:
 	var r := _research()
-	var a: Dictionary = Config.ADVANCEMENTS[id]
+	var a := AdvancementData.find(id)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	box.add_child(head)
@@ -585,11 +585,11 @@ func _fill_details(box: VBoxContainer, id: String, w: float, live: bool) -> void
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_child(names)
-	var title := _wrapped(str(a["name"]), 21, UiTheme.GOLD, w - 66.0)
+	var title := _wrapped(a.display_name, 21, UiTheme.GOLD, w - 66.0)
 	title.name = "Name"
 	names.add_child(title)
-	names.add_child(_text("%s, tier %d" % [Config.ADVANCEMENT_CATEGORIES[a["category"]], int(a["tier"])], 14, UiTheme.MUTED))
-	var desc := _wrapped(str(a["desc"]), 16, UiTheme.TEXT, w)
+	names.add_child(_text("%s, tier %d" % [Config.ADVANCEMENT_CATEGORIES[a.category], a.tier], 14, UiTheme.MUTED))
+	var desc := _wrapped(a.description, 16, UiTheme.TEXT, w)
 	desc.name = "Desc"
 	box.add_child(desc)
 	var conds := VBoxContainer.new()
@@ -604,8 +604,8 @@ func _fill_details(box: VBoxContainer, id: String, w: float, live: bool) -> void
 		row.add_child(mark)
 		row.add_child(_wrapped(str(c[0]), 15, UiTheme.GOOD if c[1] else UiTheme.MUTED, w - 22.0))
 		conds.add_child(row)
-	if a.has("excludes"):
-		conds.add_child(_wrapped("A final choice: researching it locks %s for good." % Config.ADVANCEMENTS[str(a["excludes"])]["name"], 14, UiTheme.MUTED, w))
+	if a.excludes != "":
+		conds.add_child(_wrapped("A final choice: researching it locks %s for good." % AdvancementData.find(a.excludes).display_name, 14, UiTheme.MUTED, w))
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(gap)
@@ -639,12 +639,12 @@ func _fill_details(box: VBoxContainer, id: String, w: float, live: bool) -> void
 		button.text = "Researched"
 		button.disabled = true
 	elif r.locked.has(id):
-		button.text = "Locked by %s" % Config.ADVANCEMENTS[str(a["excludes"])]["name"]
+		button.text = "Locked by %s" % AdvancementData.find(a.excludes).display_name
 		button.disabled = true
 	else:
-		hud.set_rich_text(button, "Research  (%s, %d s)" % [Config.cost_icons(a["cost"]), int(a["time"])])
+		hud.set_rich_text(button, "Research  (%s, %d s)" % [a.cost.icons(), int(a.time)])
 		button.disabled = why != ""
-		if a.has("excludes") and why == "":
+		if a.excludes != "" and why == "":
 			UiTheme.style_primary(button)
 		button.pressed.connect(func() -> void: _start(id))
 	box.add_child(button)
@@ -662,7 +662,7 @@ func _longest_reason(id: String) -> String:
 	for c in r.conditions(id):
 		cands.append("Needs: %s" % c[0])
 	for other in r.offered():
-		cands.append("Already researching %s" % Config.ADVANCEMENTS[other]["name"])
+		cands.append("Already researching %s" % AdvancementData.find(other).display_name)
 	for t in cands:
 		if t.length() > out.length():
 			out = t
@@ -719,7 +719,7 @@ func _update_bar() -> void:
 	var r := _research()
 	if r.current == "" or _bar == null:
 		return
-	_bar.value = r.progress / float(Config.ADVANCEMENTS[r.current]["time"])
+	_bar.value = r.progress / AdvancementData.find(r.current).time
 	_bar.tooltip_text = "%d s left" % ceili(r.time_left())
 	var back := r.cancel_refund()
 	var label := "Cancel  (+%s)" % Config.cost_icons(back) if not back.is_empty() else "Cancel"
@@ -732,13 +732,13 @@ func _update_bar() -> void:
 
 ## Starts a research; an exclusive one asks first, saying what it locks for good.
 func _start(id: String) -> void:
-	var a: Dictionary = Config.ADVANCEMENTS[id]
-	if not a.has("excludes"):
+	var a := AdvancementData.find(id)
+	if a.excludes == "":
 		_command("research", {"id": id})
 		return
-	var other := str(Config.ADVANCEMENTS[str(a["excludes"])]["name"])
-	hud.ask("A final choice", UiTheme.GOLD, "Researching %s locks %s for the rest of this game. This can't be undone. Research it?" % [a["name"], other],
-		"Research %s  (%s)" % [a["name"], Config.cost_icons(a["cost"])], false, func() -> void:
+	var other := AdvancementData.find(a.excludes).display_name
+	hud.ask("A final choice", UiTheme.GOLD, "Researching %s locks %s for the rest of this game. This can't be undone. Research it?" % [a.display_name, other],
+		"Research %s  (%s)" % [a.display_name, a.cost.icons()], false, func() -> void:
 			if _command("research", {"id": id}):
 				hud.close_confirm(),
 		func() -> bool: return _research().error(id) == "")
