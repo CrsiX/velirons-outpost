@@ -611,8 +611,8 @@ static func _units() -> Array[Dictionary]:
 		else:
 			f.append("Recruit: %s" % Config.cost_text(m["cost"]))
 		if Config.LOCKED.has(kind):
-			var site: Dictionary = Config.UNLOCK_SITES[Config.LOCKED[kind]]
-			f.append("Has to be found first: the hero unlocks it at a %s (from wave %d)" % [str(site["name"]).to_lower(), site["wave"]])
+			var site := UnlockSiteData.find(StringName(str(Config.LOCKED[kind])))
+			f.append("Has to be found first: the hero unlocks it at a %s (from wave %d)" % [site.display_name.to_lower(), site.wave])
 		for stat: String in m["stats"]:
 			var stat_name: String = "Seconds between heals" if stat == "cooldown" and m["role"] == "healer" else STAT_NAMES.get(stat, stat)
 			if m["role"] == "support" and stat in ["damage", "cooldown"]:
@@ -937,13 +937,14 @@ static func _places() -> Array[Dictionary]:
 	out.append({"name": "Ruined watchtower", "art": "watchtower_ruin",
 		"text": "An old watchtower, fallen apart. Only the hero can claim it (Explore mode); then a builder restores it, and it's yours.",
 		"facts": PackedStringArray(["Claiming takes %s s" % _n(Config.RUIN_CLAIM_TIME), "Restoring costs %s (half a watchtower)" % Config.cost_text(restore)])})
-	for kind: String in Config.UNLOCK_SITES:
-		var s: Dictionary = Config.UNLOCK_SITES[kind]
+	for id in UnlockSiteData.ids():
+		var kind := String(id)
+		var s := UnlockSiteData.find(id)
 		var art := kind if ResourceLoader.exists("res://art/%s.svg" % kind) else kind + "_ruin"
-		out.append({"name": s["name"], "art": art, "text": s["rumour"],
+		out.append({"name": s.display_name, "art": art, "text": s.rumour,
 			"facts": PackedStringArray([
-				"Awakens at wave %d" % s["wave"],
-				"The hero unlocks the %s there for every village (Explore mode, %s s)" % [str(Config.MILITARY[s["unlocks"]]["name"]).to_lower(), _n(s["visit_time"])],
+				"Awakens at wave %d" % s.wave,
+				"The hero unlocks the %s there for every village (Explore mode, %s s)" % [str(Config.MILITARY[s.unlocks]["name"]).to_lower(), _n(s.visit_time)],
 			])})
 	return out
 

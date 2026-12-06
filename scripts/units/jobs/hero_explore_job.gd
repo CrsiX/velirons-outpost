@@ -147,7 +147,7 @@ func _duration() -> float:
 	if obj is Treasure:
 		return (obj as Treasure).loot_time()
 	if obj is UnlockSite:
-		return float((obj as UnlockSite).spec()["visit_time"])
+		return (obj as UnlockSite).spec().visit_time
 	return Config.RUIN_CLAIM_TIME
 
 

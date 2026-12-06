@@ -728,8 +728,8 @@ func _object_info(i: int) -> void:
 			_inspect.add_child(le)
 		"unlock":
 			var sites := []
-			for k in Config.UNLOCK_SITES:
-				sites.append([k, Config.UNLOCK_SITES[k]["name"]])
+			for k in UnlockSiteData.ids():
+				sites.append([String(k), UnlockSiteData.find(k).display_name])
 			_choices(_inspect, sites, o["site"], func(v: Variant) -> void: set_field.call("site", v), 1)
 			var row := HBoxContainer.new()
 			row.add_child(_label("Awakens at wave", 14))

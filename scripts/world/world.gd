@@ -283,9 +283,10 @@ func _on_explored(vid: int, tiles: Array[Vector2i]) -> void:
 ## Unit-unlock sites awaken at their wave (every copy at once); each player
 ## hears about it: where it is if they found a copy, a rumour otherwise.
 func _on_wave_started(n: int) -> void:
-	for kind in Config.UNLOCK_SITES:
-		var spec: Dictionary = Config.UNLOCK_SITES[kind]
-		var from := int(spec["wave"])
+	for id in UnlockSiteData.ids():
+		var kind := String(id)
+		var spec := UnlockSiteData.find(id)
+		var from := spec.wave
 		if game.scenario and game.scenario.spec.sites.has(kind):
 			from = int(game.scenario.spec.sites[kind])  # (< 0: only when the scenario says)
 		if n < from or from < 0:
@@ -295,11 +296,11 @@ func _on_wave_started(n: int) -> void:
 			continue
 		for s in sites:
 			(s as UnlockSite).awaken()
-		if game.is_client or game.is_unlocked(spec["unlocks"]):
+		if game.is_client or game.is_unlocked(spec.unlocks):
 			continue
 		for v in game.villages:
 			var known := map_objects.any(func(o: MapObject) -> bool: return o is UnlockSite and o.data["site"] == kind and o.is_found_by(v))
-			v.events.info(spec["awake"] if known else spec["rumour"])
+			v.events.info(spec.awake_text if known else spec.rumour)
 
 
 ## Everything unlocked: the unlock sites for that unit have nothing left to give.

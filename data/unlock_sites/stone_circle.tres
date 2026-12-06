@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UnlockSiteData" format=3 uid="uid://c03bkck0dvjty"]
+
+[ext_resource type="Script" uid="uid://cdxd4645bvlfo" path="res://scripts/world/objects/unlock_site_data.gd" id="1_gvj4s"]
+
+[resource]
+script = ExtResource("1_gvj4s")
+display_name = "Stone circle"
+unlocks = "summoner"
+wave = 3
+distance = Vector2(12, 18)
+visit_time = 5.0
+rumour = "Travellers speak of an old stone circle somewhere in the wilderness. Whoever finds it can call forth summoners."
+awake_text = "The stone circle has awakened. The hero can unlock the summoner there (Explore mode)."

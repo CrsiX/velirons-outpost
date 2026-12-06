@@ -2,7 +2,7 @@ class_name UnlockSite
 extends MapObject
 ## A unit-unlock site (docs/world-design.md §9.4): a stone circle
 ## (summoner), a mage's tower (apprentice) or a ruined chapel (acolyte; see
-## Config.UNLOCK_SITES). Dormant scenery until its wave;
+## data/unlock_sites/). Dormant scenery until its wave;
 ## then every copy awakens and the first hero to spend `visit_time` there
 ## (Explore mode goes for it first) unlocks the unit for every player. The
 ## other copies stay as scenery.
@@ -14,8 +14,8 @@ var used := false
 var claimed_by: Node = null
 
 
-func spec() -> Dictionary:
-	return Config.UNLOCK_SITES[data["site"]]
+func spec() -> UnlockSiteData:
+	return UnlockSiteData.find(StringName(str(data["site"])))
 
 
 func art() -> String:
@@ -26,7 +26,7 @@ func art() -> String:
 
 
 func display_name() -> String:
-	return spec()["name"]
+	return spec().display_name
 
 
 func unlocks() -> String:

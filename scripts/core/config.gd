@@ -288,17 +288,7 @@ const CAMP_HP_SCALE := 1.5  # camp monsters are a bit tougher than wave enemies
 ## Unit-unlock sites: dormant until their wave, then the hero unlocks the unit
 ## there for every player. Copies: max(1, floor(players x UNLOCK_SITE_SHARE)).
 ## When new units are added later: ask how each one is unlocked.
-const UNLOCK_SITES := {
-	"stone_circle": {"name": "Stone circle", "unlocks": "summoner", "wave": 3, "distance": [12.0, 18.0], "visit_time": 5.0,
-		"rumour": "Travellers speak of an old stone circle somewhere in the wilderness. Whoever finds it can call forth summoners.",
-		"awake": "The stone circle has awakened. The hero can unlock the summoner there (Explore mode)."},
-	"mage_tower": {"name": "Mage's tower", "unlocks": "apprentice", "wave": 5, "distance": [15.0, 22.0], "visit_time": 5.0,
-		"rumour": "Travellers speak of a mage's tower lost in the wilderness. Whoever finds it can train apprentices.",
-		"awake": "A light shines in the mage's tower. The hero can unlock the apprentice there (Explore mode)."},
-	"chapel": {"name": "Ruined chapel", "unlocks": "acolyte", "wave": 6, "distance": [16.0, 24.0], "visit_time": 5.0,
-		"rumour": "Travellers speak of a ruined chapel where a light still burns. Whoever finds it can ordain acolytes.",
-		"awake": "Light falls through the roof of the ruined chapel. The hero can unlock the acolyte there (Explore mode)."},
-}
+## The kinds of site are in data/unlock_sites/ (UnlockSiteData).
 const UNLOCK_SITE_SHARE := 0.5
 ## Ruined watchtowers: claimed by the hero (Explore mode), restored by a builder.
 const RUINED_TOWERS := Vector2i(0, 2)  # per slice

@@ -193,8 +193,8 @@ func _map_errors(m: MapData, players: int, type: String) -> Array[String]:
 			if not ok:
 				e.append("%s at %s unreachable" % [o["kind"], str(t)])
 	var copies := maxi(1, players / 2)
-	for key in Config.UNLOCK_SITES:
-		var slices: Array = sites.get(key, [])
+	for key in UnlockSiteData.ids():
+		var slices: Array = sites.get(String(key), [])
 		if slices.size() != copies:
 			e.append("%d copies of the %s (want %d)" % [slices.size(), key, copies])
 		var uniq := {}
@@ -426,9 +426,9 @@ func _test_game() -> void:
 				fog_e[game.map.index(t)] = 0
 	game.fog.explored_of[v.id] = fog_e
 	logs.clear()
-	game.waves.wave_started.emit(Config.UNLOCK_SITES["stone_circle"]["wave"])
+	game.waves.wave_started.emit(UnlockSiteData.find(&"stone_circle").wave)
 	await frames(2)
-	check(circle.awake and logs.has(Config.UNLOCK_SITES["stone_circle"]["rumour"]), "at its wave it awakens; not found yet: a rumour in the log")
+	check(circle.awake and logs.has(UnlockSiteData.find(&"stone_circle").rumour), "at its wave it awakens; not found yet: a rumour in the log")
 	logs.clear()
 	game.fog.reveal(Vector2(circle.tile), 1.5, v.id)
 	await frames(2)

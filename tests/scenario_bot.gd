@@ -43,6 +43,7 @@ func _run() -> void:
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=").split(",")
 	_town_halls()
+	_site_ids()
 	if only.is_empty() or "1" in only:
 		_map_file()
 		await _play_through()
@@ -189,6 +190,22 @@ func _town_halls() -> void:
 			var texts := MapChecks.run(m, false).map(func(p: Dictionary) -> String: return str(p["text"]))
 			check(not texts.any(func(t: String) -> bool: return "town hall" in t), "scenario %d: its map checks leave the hall to the switch" % n)
 
+
+
+## Every unlock site a scenario names (`sites`) is a site of
+## data/unlock_sites/, and every unit it unlocks from the start (`unlocked`)
+## is one a site or a mine unlocks (Config.LOCKED).
+func _site_ids() -> void:
+	for n in range(1, Campaign.count() + 1):
+		var spec := Campaign.scenario(n)
+		var bad: Array[String] = []
+		for k: String in spec.sites:
+			if not UnlockSiteData.exists(StringName(k)):
+				bad.append(k)
+		for k in spec.unlocked:
+			if not Config.LOCKED.has(k):
+				bad.append(k)
+		check(bad.is_empty(), "scenario %d: every unlock site and locked unit it names exists (unknown: %s)" % [n, str(bad)])
 
 ## A scenario without a town hall: no hall, no research, no armoury, even
 ## with its advancements and items switched on.

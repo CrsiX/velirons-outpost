@@ -747,7 +747,7 @@ func _test_holy() -> void:
 		factors_ok = factors_ok and is_equal_approx(float(Config.ENEMIES[k].get("resist", {}).get("holy", 1.0)), want[k])
 	check(factors_ok, "holy factors per enemy kind as designed")
 	check(Config.ENEMIES.keys().filter(func(k: String) -> bool: return Config.ENEMIES[k].get("unholy", false)) == ["skeleton", "ghoul", "necromancer", "vampire", "ghost"], "skeletons, ghouls, necromancers, vampires and ghosts are unholy")
-	check(Config.LOCKED.get("acolyte", "") == "chapel" and Config.UNLOCK_SITES["chapel"]["wave"] == 6 and Config.UNLOCK_SITES["chapel"]["distance"].map(func(v) -> int: return int(v)) == [16, 24], "the acolyte is unlocked at the ruined chapel, from wave 6, 16-24 tiles out")
+	check(Config.LOCKED.get("acolyte", "") == "chapel" and UnlockSiteData.find(&"chapel").wave == 6 and UnlockSiteData.find(&"chapel").distance == Vector2(16, 24), "the acolyte is unlocked at the ruined chapel, from wave 6, 16-24 tiles out")
 	check(Config.MILITARY["acolyte"]["cost"] == {"gold": 50} and Config.MILITARY["acolyte"]["range"] < Config.MILITARY["archer"]["range"], "acolyte: 50 gold, shorter field range than the archer")
 	check(absf(Config.unit_stat("acolyte", "hp", 0) - Config.unit_stat("archer", "hp", 0)) < 0.01 and _dps("acolyte", 9) <= _dps("archer", 9) and _dps("acolyte", 9) > 0.7 * _dps("archer", 9), "acolyte: archer HP, a little less DPS")
 	check(Config.MILITARY["inquisitor"]["posts"] == ["barracks"], "the inquisitor never goes on towers")

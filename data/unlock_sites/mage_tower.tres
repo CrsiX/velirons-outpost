@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockSiteData" format=3 uid="uid://gymnlkdjjb3g"]
+
+[ext_resource type="Script" uid="uid://cdxd4645bvlfo" path="res://scripts/world/objects/unlock_site_data.gd" id="1_8o5u3"]
+
+[resource]
+script = ExtResource("1_8o5u3")
+display_name = "Mage's tower"
+unlocks = "apprentice"
+wave = 5
+distance = Vector2(15, 22)
+visit_time = 5.0
+rumour = "Travellers speak of a mage's tower lost in the wilderness. Whoever finds it can train apprentices."
+awake_text = "A light shines in the mage's tower. The hero can unlock the apprentice there (Explore mode)."
+order = 1

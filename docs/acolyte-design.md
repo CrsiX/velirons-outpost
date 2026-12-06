@@ -4,7 +4,7 @@ Status: **built** (decisions in §9 confirmed with the user). Tested by tests/mi
 Scope: a recruitable unit, the **Acolyte**, with holy damage, two specialisations (the
 **Inquisitor** and the **High Priest**), unlocked at a site, the **Ruined chapel**.
 Numbers live in `scripts/core/config.gd` (`MILITARY.acolyte`, `.inquisitor`, `.high_priest`,
-`UNLOCK_SITES.chapel`, `ENEMIES.*.resist`) and `data/attacks/`, never here. General unit rules (levels,
+`ENEMIES.*.resist`), `data/unlock_sites/chapel.tres` and `data/attacks/`, never here. General unit rules (levels,
 HP, downing, barracks, specialising): docs/military-design.md.
 
 ## 1. Summary
@@ -107,7 +107,7 @@ The factors are data on each enemy, not here. The reasoning:
 
 ## 7. Ruined chapel (unlock site)
 
-- **Config:** `UNLOCK_SITES.chapel` (wave, distance, visit time, what it unlocks);
+- **Data:** `data/unlock_sites/chapel.tres` (wave, distance, visit time, what it unlocks);
   `LOCKED.acolyte = "chapel"`. It sits farther out than the other sites and awakens later,
   because the acolyte is a late counter to late enemies.
 - **Look** (art `chapel_ruin` / `chapel_awake`): a small stone chapel with a broken roof, a bell

@@ -136,7 +136,7 @@ var must_stand: Array[String] = []
 var arms_first := false
 ## Corpses rot as usual (false: they lie until gathered or the next wave ends).
 var corpses_rot := true
-## When the map's unit-unlock sites awaken, by site (Config.UNLOCK_SITES key):
+## When the map's unit-unlock sites awaken, by site (data/unlock_sites/ id):
 ## the wave (0: at the start; -1: only when the scenario awakens it,
 ## ScenarioRunner.awaken_site). Sites left out awaken as in a normal game.
 var sites := {}

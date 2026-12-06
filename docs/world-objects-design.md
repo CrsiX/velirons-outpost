@@ -41,6 +41,7 @@ Summoner, apprentice and acolyte are found on the map instead of being in the Ar
 - **Dormant scenery first:** the sites exist from the start and can be found, but nothing happens there before their wave. At the wave every copy awakens; each player is told by whether *their own village* already found a copy (another player's find doesn't count): a rumour if not (no marker, the site still has to be explored), "has awakened" if so.
 - The hero unlocks it by visiting (Explore mode goes for it first, §9.1). Other copies stay as scenery.
 - **When new units are added later: ask how each one is unlocked** before building it.
+- The kinds are in `data/unlock_sites/` (`UnlockSiteData`, one file per site); the generator places them in their `order`, which is part of the map a seed makes.
 
 ### 9.5 Ruined watchtowers
 

@@ -15,7 +15,7 @@ extends Node
 ## "add_ruins": ruins placed by a road, {"edge": the map edge its road comes
 ## from ("north", "south", "west", "east"), "at": road tiles from the gate,
 ## "building": "tower" or "barracks"}. "add_sites": unit-unlock sites placed
-## the same way, {"edge", "at", "site": a Config.UNLOCK_SITES key}.
+## the same way, {"edge", "at", "site": a data/unlock_sites/ id}.
 ## "add_lairs": monster lairs by a road, {"edge", "at", "art": a lair art},
 ## their door on the road. "add_camps": a treasure by a road with a camp
 ## beside it, {"edge", "at", "treasure", "reward", "monsters": [kinds]}.
@@ -298,8 +298,9 @@ func _add_site(m: MapData, si: Dictionary) -> String:
 	var site := str(si["site"])
 	var o: Dictionary = m.objects[res]
 	o["site"] = site
-	o["unlocks"] = Config.UNLOCK_SITES[site]["unlocks"]
-	o["wave"] = int(Config.UNLOCK_SITES[site]["wave"])
+	var sd := UnlockSiteData.find(StringName(site))
+	o["unlocks"] = sd.unlocks
+	o["wave"] = sd.wave
 	o["art"] = MapJson.object_art(o)
 	return ""
 

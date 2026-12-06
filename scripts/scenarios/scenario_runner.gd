@@ -1173,8 +1173,9 @@ func awaken_site(kind: String, tell := true) -> void:
 	if s == null or s.awake:
 		return
 	s.awaken()
-	if tell and not game.is_unlocked(str(Config.UNLOCK_SITES[kind]["unlocks"])):
-		game.events.info(str(Config.UNLOCK_SITES[kind]["awake"]))
+	var sd := UnlockSiteData.find(StringName(kind))
+	if tell and not game.is_unlocked(sd.unlocks):
+		game.events.info(sd.awake_text)
 
 
 ## The village's merchant (the stall's man), or null.

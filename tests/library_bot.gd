@@ -85,7 +85,7 @@ func _pages() -> void:
 	_all_in(_names("relics"), relic_names, "every relic: village-wide and map-wide")
 	check(not _names("relics").any(func(n: String) -> bool: return Config.ITEMS.values().any(func(it: Dictionary) -> bool: return it["name"] == n)), "the Relics page lists no equipment")
 	check("Co-op games only" in _facts("relics", "Peace ribbon"), "the peace ribbon: co-op only")
-	_all_in(_names("places"), Config.UNLOCK_SITES.values().map(func(s: Dictionary) -> String: return s["name"]), "unit-unlock sites")
+	_all_in(_names("places"), UnlockSiteData.ids().map(func(id: StringName) -> String: return UnlockSiteData.find(id).display_name), "unit-unlock sites")
 	# The numbers are Config's.
 	var gob := _facts("enemies", "Goblin")
 	check(("HP %s" % Library._n(Config.enemy_stat("goblin", "hp"))) in gob and "from wave 1" in gob, "goblin: HP and first wave from Config\n%s" % gob)

@@ -784,15 +784,16 @@ class _Reader:
 				d["monsters"] = list
 			"unlock":
 				var site = o.get("site")
-				if not Config.UNLOCK_SITES.has(site):
+				if not (site is String) or not UnlockSiteData.exists(StringName(site)):
 					err(where + ".site", "unknown site \"%s\"" % str(site))
 					return false
-				var unlocks = o.get("unlocks", Config.UNLOCK_SITES[site]["unlocks"])
+				var sd := UnlockSiteData.find(StringName(site))
+				var unlocks = o.get("unlocks", sd.unlocks)
 				if not (unlocks is String) or not (Config.MILITARY.has(unlocks) or Config.CIVILIANS.has(unlocks)):
 					err(where + ".unlocks", "unknown unit \"%s\"" % str(unlocks))
 				d["site"] = site
 				d["unlocks"] = unlocks
-				var wave = whole(o.get("wave", Config.UNLOCK_SITES[site]["wave"]), where + ".wave")
+				var wave = whole(o.get("wave", sd.wave), where + ".wave")
 				if wave != null and wave < 1:
 					err(where + ".wave", "must be 1 or more")
 				d["wave"] = wave

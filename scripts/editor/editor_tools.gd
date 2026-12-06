@@ -447,7 +447,8 @@ static func add_object(m: MapData, kind: String, t: Vector2i, size: int = 1) -> 
 				return "A camp guards a treasure: place one first (one without a camp)"
 			o.merge({"tier": int(m.objects[g]["tier"]), "guards": g, "monsters": (Config.CAMP_MONSTERS[int(m.objects[g]["tier"]) - 1] as Array).duplicate()})
 		"unlock":
-			o.merge({"site": "stone_circle", "unlocks": Config.UNLOCK_SITES["stone_circle"]["unlocks"], "wave": int(Config.UNLOCK_SITES["stone_circle"]["wave"])})
+			var sd := UnlockSiteData.find(&"stone_circle")
+			o.merge({"site": "stone_circle", "unlocks": sd.unlocks, "wave": sd.wave})
 		"lair":
 			o["art"] = "lair_cave" if size == 1 else "lair_cave_big"
 			o["front"] = _front(m, t, size)
@@ -520,8 +521,9 @@ static func set_object_field(m: MapData, i: int, key: String, value: Variant) ->
 		return
 	o[key] = value
 	if key == "site":
-		o["unlocks"] = Config.UNLOCK_SITES[value]["unlocks"]
-		o["wave"] = int(Config.UNLOCK_SITES[value]["wave"])
+		var sd := UnlockSiteData.find(StringName(str(value)))
+		o["unlocks"] = sd.unlocks
+		o["wave"] = sd.wave
 	if key == "tier" and o["kind"] == "camp":
 		o["monsters"] = (Config.CAMP_MONSTERS[int(value) - 1] as Array).duplicate()
 	if o["kind"] != "lair":

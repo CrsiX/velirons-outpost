@@ -266,7 +266,7 @@ func _test_sizes() -> void:
 			for o in m.objects:
 				if o["kind"] == "unlock":
 					sites[o["site"]] = true
-			if m.size != n or not errs.is_empty() or treasures < m.villages.size() or sites.size() < Config.UNLOCK_SITES.size():
+			if m.size != n or not errs.is_empty() or treasures < m.villages.size() or sites.size() < UnlockSiteData.ids().size():
 				bad.append("%s/%d: size %d, %d treasures, %d sites, %s" % [s[0], s[1], m.size, treasures, sites.size(), str(errs.slice(0, 2))])
 		check(bad.is_empty(), "%dx%d maps (every type at 1 village%s): playable, with treasures and every unlock site %s" % [n, n, (", and %d" % most) if most > 1 else "", "; ".join(bad)])
 	print("  (sizes: %.1f s)" % ((Time.get_ticks_msec() - t0) / 1000.0))
