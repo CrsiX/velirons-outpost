@@ -192,7 +192,7 @@ func _test_people() -> void:
 	var c: Civilian = list[0]
 	var status: RichTextLabel = hud._people_rows[c]
 	check(status.get_meta("plain", "") == c.status_text(), "each row says what the villager does (%s: %s)" % [c.label(), c.status_text()])
-	var orders := list.map(func(x: Civilian) -> int: return Config.CIVILIAN_ORDER.find(x.role))
+	var orders := list.map(func(x: Civilian) -> int: return CivilianData.find(x.role).order)
 	var sorted := orders.duplicate()
 	sorted.sort()
 	check(orders == sorted, "sorted by role")

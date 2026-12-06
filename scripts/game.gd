@@ -1239,7 +1239,7 @@ func unlock(key: String, v: Village = null, who: Node = null) -> void:
 	if is_unlocked(key):
 		return
 	unlocks[key] = true
-	var what: String = Config.MILITARY[key]["name"] if Config.MILITARY.has(key) else Config.CIVILIANS[key]["name"]
+	var what: String = Config.MILITARY[key]["name"] if Config.MILITARY.has(key) else CivilianData.find(key).display_name
 	var by := ""
 	if v:
 		by = "%s's %s" % [v.village_name, (who.label() if who else "people")] if villages.size() > 1 else (who.label().capitalize() if who else "Your people")

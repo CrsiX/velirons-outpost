@@ -38,7 +38,7 @@ var difficulty := "normal"
 var enemy_scale := {}
 ## What the village starts with.
 var resources := Cost.new()
-## The villagers at the start, by role (Config.CIVILIANS keys).
+## The villagers at the start, by role (CivilianData ids).
 var civilians: Array[String] = []
 ## Names for villagers: role -> name, given to the first of that role.
 var names := {}

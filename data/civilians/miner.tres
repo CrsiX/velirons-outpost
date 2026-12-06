@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CivilianData" format=3 uid="uid://chraylwvtbmke"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_noy12"]
+[ext_resource type="Script" uid="uid://cmfd0lb1a3hkp" path="res://scripts/units/civilian_data.gd" id="2_qfed6"]
+
+[sub_resource type="Resource" id="Resource_mwj5g"]
+script = ExtResource("1_noy12")
+food = 30
+
+[resource]
+script = ExtResource("2_qfed6")
+display_name = "Miner"
+description = "Works a mine in the mountains for gold. Stays at the mine, safe inside; one miner per mine."
+cost = SubResource("Resource_mwj5g")
+speed = 1.5
+recruitable = true
+order = 5

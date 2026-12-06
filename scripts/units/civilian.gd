@@ -39,7 +39,7 @@ var _flee_check := 0.0
 
 ## Its walking speed: its role's, plus what its village's advancements add (Quick feet).
 func walk_speed() -> float:
-	return float(Config.CIVILIANS[role]["speed"]) * (1.0 + (village.walk_bonus(role) if village else 0.0))
+	return CivilianData.find(role).speed * (1.0 + (village.walk_bonus(role) if village else 0.0))
 
 
 ## The share its max HP is raised by (Thick-skinned: "civilian_hp").
@@ -61,7 +61,7 @@ func setup(p_game: Game, p_role: String) -> void:
 
 
 func display_name() -> String:
-	return Config.CIVILIANS[role]["name"]
+	return CivilianData.find(role).display_name
 
 
 ## What it's doing, for panels (status(); on co-op clients as the host says).
@@ -268,7 +268,7 @@ func on_action(_kind: String) -> void:
 
 
 ## The building this villager works at (farm, camp), or null. Roles with a
-## workplace ("works_at" in Config.CIVILIANS) implement assign(b) / unassign() too.
+## workplace (CivilianData.works_at) implement assign(b) / unassign() too.
 func workplace() -> Building:
 	return null
 

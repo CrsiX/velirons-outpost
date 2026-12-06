@@ -75,7 +75,7 @@ func _pages() -> void:
 	_all_in(_names("units"), Config.MILITARY_TREE.map(func(k: String) -> String: return Config.MILITARY[k]["name"]), "units, specialisations too")
 	_all_in(_names("units"), Config.SUMMONS.values().map(func(s: Dictionary) -> String: return s["name"]), "summoned elementals")
 	_all_in(_names("buildings"), Config.BUILDINGS.values().map(func(b: Dictionary) -> String: return b["name"]) + ["Wall Tower"], "buildings")
-	_all_in(_names("villagers"), Config.CIVILIAN_ORDER.map(func(k: String) -> String: return Config.CIVILIANS[k]["name"]), "villagers, locked ones too")
+	_all_in(_names("villagers"), CivilianData.ids().map(func(k: StringName) -> String: return CivilianData.find(k).display_name), "villagers, locked ones too")
 	var modes: Array = []
 	for m in Hero.MODE_NAMES:
 		modes.append("Mode: %s" % m + (" (co-op)" if m == "Support" else ""))

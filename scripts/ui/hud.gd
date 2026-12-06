@@ -1354,12 +1354,12 @@ func toggle_people(on: bool) -> void:
 	_place_log()
 
 
-## Villagers of the current village, by role (Config.CIVILIAN_ORDER) and number.
+## Villagers of the current village, by role (CivilianData.order) and number.
 func people() -> Array[Civilian]:
 	var out: Array[Civilian] = game.population.civilians.filter(func(c: Civilian) -> bool: return is_instance_valid(c) and not c.dead)
 	out.sort_custom(func(a: Civilian, b: Civilian) -> bool:
-		var ra := Config.CIVILIAN_ORDER.find(a.role)
-		var rb := Config.CIVILIAN_ORDER.find(b.role)
+		var ra := CivilianData.find(a.role).order
+		var rb := CivilianData.find(b.role).order
 		return ra < rb if ra != rb else a.uid < b.uid)
 	return out
 
@@ -1920,12 +1920,13 @@ func _build_page_village() -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	var grid := _entry_grid(v)
-	for role in Config.CIVILIAN_ORDER:
-		var spec: Dictionary = Config.CIVILIANS[role]
-		if not spec.get("recruit", true):
+	for id in CivilianData.ids():
+		var role := String(id)
+		var spec := CivilianData.find(id)
+		if not spec.recruitable:
 			continue  # (the priest and the princess come with their scenarios)
-		var action := "Recruit  (%s)" % Config.cost_icons(spec["cost"])
-		var e := _entry(Art.tex("unit_" + role), spec["name"], spec["desc"], action, _recruit.bind(role))
+		var action := "Recruit  (%s)" % spec.cost.icons()
+		var e := _entry(Art.tex("unit_" + role), spec.display_name, spec.description, action, _recruit.bind(role))
 		grid.add_child(e["panel"])
 		_recruit_rows[role] = e
 	# Co-op: help another village.
@@ -4021,17 +4022,18 @@ func _refresh() -> void:
 		(_build_panels[kind] as Control).visible = game.allows_building(kind)
 	for role in _recruit_rows:
 		var e: Dictionary = _recruit_rows[role]
-		(e["title"] as Label).text = "%s  ×%d" % [Config.CIVILIANS[role]["name"], game.population.count(role)]
+		var spec := CivilianData.find(role)
+		(e["title"] as Label).text = "%s  ×%d" % [spec.display_name, game.population.count(role)]
 		(e["button"] as Button).disabled = game.population.recruit_error(role) != ""
 		(e["panel"] as Control).visible = game.available(role)
 		if role == "farmer":
-			(e["desc"] as Label).text = "%s\nWithout a farm: %d" % [Config.CIVILIANS[role]["desc"], game.population.free_farmers().size()]
+			(e["desc"] as Label).text = "%s\nWithout a farm: %d" % [spec.description, game.population.free_farmers().size()]
 		elif role == "forester":
-			(e["desc"] as Label).text = "%s\nWithout a camp: %d" % [Config.CIVILIANS[role]["desc"], game.population.free_foresters().size()]
+			(e["desc"] as Label).text = "%s\nWithout a camp: %d" % [spec.description, game.population.free_foresters().size()]
 		elif role == "miner":
-			(e["desc"] as Label).text = "%s\nIdle: %d, working: %d" % [Config.CIVILIANS[role]["desc"], game.population.free_workers("miner").size(), game.population.count("miner") - game.population.free_workers("miner").size()]
+			(e["desc"] as Label).text = "%s\nIdle: %d, working: %d" % [spec.description, game.population.free_workers("miner").size(), game.population.count("miner") - game.population.free_workers("miner").size()]
 		elif role == "gatherer":
-			(e["desc"] as Label).text = "%s\nCorpses lying around: %d" % [Config.CIVILIANS[role]["desc"], game.corpses.count()]
+			(e["desc"] as Label).text = "%s\nCorpses lying around: %d" % [spec.description, game.corpses.count()]
 	for kind in _military_buttons:
 		var cost := game.player_village.recruit_cost(kind)  # (cheaper base units)
 		set_rich_text(_military_buttons[kind], "Recruit  (%s)" % Config.cost_icons(cost))

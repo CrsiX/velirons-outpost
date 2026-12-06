@@ -92,7 +92,7 @@ func _test_config() -> void:
 		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			res_ok = res_ok and Economy.RESOURCES.has(str(p["name"]))
 	check(res_ok, "every resource has its id (Economy.RESOURCES) and its Cost field, and Cost.amount reads it")
-	check(Config.CIVILIANS["trader"]["works_at"] == "market" and int(Config.CIVILIANS["trader"]["max"]) == 1, "the trader works at the market, one per village")
+	check(CivilianData.find(&"trader").works_at == "market" and CivilianData.find(&"trader").max_count == 1, "the trader works at the market, one per village")
 	for art in ["market", "market_2", "market_3", "unit_trader", "unit_trade_cart", "unit_trade_cart_c0", "salvage"]:
 		check(ResourceLoader.exists("res://art/%s.svg" % art), "art: %s" % art)
 

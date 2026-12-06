@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CivilianData" format=3 uid="uid://ctae0s7h103i7"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_yd1p0"]
+[ext_resource type="Script" uid="uid://cmfd0lb1a3hkp" path="res://scripts/units/civilian_data.gd" id="2_365xk"]
+
+[sub_resource type="Resource" id="Resource_5y6k8"]
+script = ExtResource("1_yd1p0")
+food = 25
+
+[resource]
+script = ExtResource("2_365xk")
+display_name = "Farmer"
+description = "Works one farm and carries its food home."
+cost = SubResource("Resource_5y6k8")
+speed = 1.5
+recruitable = true
+works_at = "farm"
+order = 1

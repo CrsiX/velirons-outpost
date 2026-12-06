@@ -404,7 +404,7 @@ func _set_targeting(v: Village, a: Dictionary) -> Dictionary:
 
 func _recruit_villager(v: Village, a: Dictionary) -> Dictionary:
 	var role := str(a.get("role", ""))
-	if not Config.CIVILIANS.has(role):
+	if not CivilianData.exists(role):
 		return fail("Unknown villager")
 	var err := v.population.recruit_error(role)
 	if err != "":

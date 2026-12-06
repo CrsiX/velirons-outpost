@@ -322,7 +322,7 @@ func _test_effects() -> void:
 		"Raised platforms: wall towers and the hall's post reach farther (%.2f -> %.2f)" % [wt_range, wt.range_tiles()])
 	# Quick feet (researched above).
 	var forester: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "forester")[0]
-	check(is_equal_approx(forester.speed, float(Config.CIVILIANS["forester"]["speed"]) * 1.15), "Quick feet: foresters walk 15 % faster")
+	check(is_equal_approx(forester.speed, CivilianData.find(&"forester").speed * 1.15), "Quick feet: foresters walk 15 % faster")
 	# Faster attacks, more damage.
 	var ar := game.army.recruit("archer")
 	var rate0 := ar.rate(game)

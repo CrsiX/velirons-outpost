@@ -41,3 +41,23 @@ func amount(res: Economy.Res) -> int:
 			return materials
 	assert(false, "Cost.amount: resource %d has no field" % res)
 	return 0
+
+
+## For the log: "60 gold, 30 materials" (the amounts that aren't 0; as
+## Config.cost_text).
+func text() -> String:
+	var parts: PackedStringArray = []
+	for i in Economy.RESOURCES.size():
+		if amount(i as Economy.Res) != 0:
+			parts.append("%d %s" % [amount(i as Economy.Res), Economy.RESOURCES[i]])
+	return ", ".join(parts)
+
+
+## For the UI, with icon tokens: "60 {gold}  30 {materials}" (as
+## Config.cost_icons).
+func icons() -> String:
+	var parts: PackedStringArray = []
+	for i in Economy.RESOURCES.size():
+		if amount(i as Economy.Res) != 0:
+			parts.append("%d {%s}" % [amount(i as Economy.Res), Economy.RESOURCES[i]])
+	return "  ".join(parts)

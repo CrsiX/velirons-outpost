@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CivilianData" format=3 uid="uid://dmtcun3icj73p"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_so8dy"]
+[ext_resource type="Script" uid="uid://cmfd0lb1a3hkp" path="res://scripts/units/civilian_data.gd" id="2_xqqqf"]
+
+[sub_resource type="Resource" id="Resource_13g1b"]
+script = ExtResource("1_so8dy")
+
+[resource]
+script = ExtResource("2_xqqqf")
+display_name = "Guild Master"
+description = "Keeps the guild's books in the guild house and never leaves it. She dies if it burns."
+cost = SubResource("Resource_13g1b")
+speed = 1.2
+stays_home = "keeping the guild's books"
+order = 8

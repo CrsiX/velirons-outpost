@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CivilianData" format=3 uid="uid://dd7jn71qxtcrq"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_7udgr"]
+[ext_resource type="Script" uid="uid://cmfd0lb1a3hkp" path="res://scripts/units/civilian_data.gd" id="2_rgk3d"]
+
+[sub_resource type="Resource" id="Resource_3vr31"]
+script = ExtResource("1_7udgr")
+
+[resource]
+script = ExtResource("2_rgk3d")
+display_name = "Princess"
+description = "The old king's daughter holds her court in her house and never leaves it. She dies if it burns."
+cost = SubResource("Resource_3vr31")
+speed = 1.2
+stays_home = "holding her court"
+order = 10

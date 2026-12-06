@@ -267,8 +267,8 @@ func summary_sections() -> Array[Dictionary]:
 
 	var vil: Array = [_row("Villagers recruited", "_recruited", "high", "icon_population")]
 	vil[0]["get"] = func(vid: int) -> float: return _sum_prefix(vid, "recruit.")
-	for role: String in Config.CIVILIANS:
-		vil.append(_sub(Config.CIVILIANS[role]["name"] + "s", "recruit." + role, "high"))
+	for role in CivilianData.ids():
+		vil.append(_sub(CivilianData.find(role).display_name + "s", "recruit." + role, "high"))
 	vil.append(_row("Villagers lost", "_lost", "low"))
 	vil[-1]["get"] = func(vid: int) -> float: return _sum_prefix(vid, "lost.")
 	for cause: String in LOST_NAMES:

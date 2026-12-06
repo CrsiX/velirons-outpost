@@ -1508,8 +1508,8 @@ func _run() -> void:
 	for b in game.world.buildings:
 		var inf: Dictionary = b.info()
 		texts += " ".join(inf["lines"]) + " "
-	for role in Config.CIVILIANS:
-		texts += Config.CIVILIANS[role]["desc"] + " "
+	for role in CivilianData.ids():
+		texts += CivilianData.find(role).description + " "
 	for kind in Config.MILITARY:
 		texts += Config.MILITARY[kind]["desc"] + " "
 	check(not "oblin" in texts, "building panels and descriptions say enemies, not goblins")

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CivilianData" format=3 uid="uid://dfyrjfuj4g4ot"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_2xrpj"]
+[ext_resource type="Script" uid="uid://cmfd0lb1a3hkp" path="res://scripts/units/civilian_data.gd" id="2_pllno"]
+
+[sub_resource type="Resource" id="Resource_rnndb"]
+script = ExtResource("1_2xrpj")
+food = 30
+
+[resource]
+script = ExtResource("2_pllno")
+display_name = "Builder"
+description = "Walks to construction sites and builds them."
+cost = SubResource("Resource_rnndb")
+speed = 1.7
+recruitable = true

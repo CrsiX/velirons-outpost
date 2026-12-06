@@ -25,7 +25,7 @@ docs/world-design.md. Co-op transfers are in docs/multiplayer-design.md.
 
 ## 2. Resources
 
-Each resource has a clear source and sink (`START_GOLD` and the other starting amounts, `CIVILIANS`, `BUILDINGS`):
+Each resource has a clear source and sink (`START_GOLD` and the other starting amounts, `data/civilians/`, `BUILDINGS`):
 
 - **Gold:** earned from enemies (kills at once, corpses brought home), calling a wave early,
   treasures, lairs and mines. Spent on military units and upgrades, military buildings, buying
@@ -342,9 +342,9 @@ leave out anyway.
 
 ## 5. Villagers
 
-Roles, costs, speeds, rests and work times are in `CIVILIANS` and the `*_REST` / `*_TIME`
-constants. The **trader** works the marketplace and sells what the player puts up for sale;
-at most one per village (`"max"`), and without a marketplace he idles like a farmer without a
+Roles, costs and speeds are in `data/civilians/` (one `CivilianData` per role), rests and work
+times in the `*_REST` / `*_TIME` constants. The **trader** works the marketplace and sells what the player puts up for sale;
+at most one per village (`max_count`), and without a marketplace he idles like a farmer without a
 farm (docs/market-design.md). Roles that don't work from a recruit button: the **merchant**, **guild master**,
 **priest** and **princess** exist only in the campaign (docs/scenarios-4-6-design.md, scenarios-7-9-design.md; the last
 three are `Resident`s who stay home), and the **miner** is locked until anyone walks up to a mine
@@ -475,7 +475,8 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
 
 ## 6. Automatic worker assignment
 
-A role with `works_at` in `CIVILIANS` (farmer, forester) is a worker (`Config.worker_role`).
+A role with a `works_at` in its `data/civilians/` file (farmer, forester) is a worker
+(`CivilianData.worker_role`).
 The player's decisions are about *where*, so *who* is automatic:
 
 - A new worker, or one freed by a tear-down, takes the vacant finished workplace of its kind
@@ -611,7 +612,7 @@ are silent failures: nothing visibly breaks, the village just stops progressing 
 ## 11. Villager list and Retire
 
 - **Opening it:** the people button in the top bar (villagers / huts). On top **Rebuild all huts
-  (n)** with its cost (§3), then every villager by role (`CIVILIAN_ORDER`), with what they are
+  (n)** with its cost (§3), then every villager by role (`CivilianData.order`), with what they are
   doing now and their HP when hurt.
 - **View** moves the camera to the villager, or to the village centre for those at home.
 - **Retire** asks for confirmation. The villager leaves for good; their hut and workplace are free

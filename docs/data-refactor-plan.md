@@ -212,7 +212,7 @@ read counts were measured when the plan was written and only explain the order.
 | 12 | `piece-materials` | `PIECE_MATERIALS` | 19 |
 | 13 | `zones` | `ZONES` + `BRIDGE_STYLES`, `ZONE_ORDER` (the `order` field; tree and decoration mixes are ordered `ZoneArt` lists) | 30 |
 | 14 | `unlock-sites` | `UNLOCK_SITES` | 34 |
-| 15 | `civilians` | `CIVILIANS` | 39 |
+| 15 | `civilians` | `CIVILIANS` + `CIVILIAN_ORDER` (the `order` field), `Config.worker_role` (`CivilianData.worker_role`); `LOCKED` names the miner too but stays for step 19 | 39 |
 | 16 | `summons` | `SUMMONS`; `SUMMON` flattened | 61 |
 | 17 | `hero` | `HERO` + `HERO_LEVELS`, `HERO_XP_PER_ACTION`, `HERO_LOOK` to `data/hero/hero.tres` | ~90 |
 | 18 | `advancements` | `ADVANCEMENTS` | 101 |

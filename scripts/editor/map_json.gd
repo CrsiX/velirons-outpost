@@ -789,7 +789,7 @@ class _Reader:
 					return false
 				var sd := UnlockSiteData.find(StringName(site))
 				var unlocks = o.get("unlocks", sd.unlocks)
-				if not (unlocks is String) or not (Config.MILITARY.has(unlocks) or Config.CIVILIANS.has(unlocks)):
+				if not (unlocks is String) or not (Config.MILITARY.has(unlocks) or CivilianData.exists(unlocks)):
 					err(where + ".unlocks", "unknown unit \"%s\"" % str(unlocks))
 				d["site"] = site
 				d["unlocks"] = unlocks

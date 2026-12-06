@@ -380,7 +380,7 @@ func _git_rev() -> String:
 func _config_hash() -> String:
 	var all := {
 		"enemies": Config.ENEMIES, "military": Config.MILITARY, "summons": Config.SUMMONS, "buildings": Config.BUILDINGS,
-		"civilians": Config.CIVILIANS, "hero": Config.HERO, "hero_levels": Config.HERO_LEVELS, "tower_levels": Config.TOWER_LEVELS,
+		"civilians": _data_values(CivilianData.table()), "hero": Config.HERO, "hero_levels": Config.HERO_LEVELS, "tower_levels": Config.TOWER_LEVELS,
 		"barracks_levels": Config.BARRACKS_LEVELS, "wave_mix": Config.WAVE_MIX, "start": [Config.START_GOLD, Config.START_FOOD, Config.START_MATERIALS],
 		"scalars": [Config.WAVE_HP_GROWTH, Config.FIRST_WAVE_DELAY, Config.WAVE_BUFFER, Config.FARM_RATE, Config.FOOD_UPKEEP,
 			Config.MINE_GOLD_RATE, Config.CIVILIAN_HP, Config.UNIT_REGEN, Config.TREE_CHOP_TIME, Config.EMERGENCY_TRADE_AMOUNT, Config.EMERGENCY_TRADE_GOLD, Config.EMERGENCY_TRADE_BUNDLES, Config.MARKET,
@@ -388,6 +388,25 @@ func _config_hash() -> String:
 		"bot": [BalanceConfig.BOT, BalanceConfig.ECONOMY, BalanceConfig.HERO, BalanceConfig.PROFILES],
 	}
 	return "%08x" % absi(var_to_str(all).hash())
+
+
+## A table's values as plain data, by id (a resource built into a file by its
+## properties), for the hash.
+static func _data_values(t: DataTable) -> Dictionary:
+	var out := {}
+	for id in t.ids():
+		out[id] = _props(t.find(id))
+	return out
+
+
+static func _props(r: Resource) -> Dictionary:
+	var out := {}
+	for p in r.get_property_list():
+		var key: String = p["name"]
+		if p["usage"] & PROPERTY_USAGE_STORAGE and key != "resource_path" and key != "script":
+			var v: Variant = r.get(key)
+			out[key] = _props(v) if v is Resource else v
+	return out
 
 
 ## A few numbers that tell which balance a record was made with at a glance.

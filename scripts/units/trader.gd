@@ -1,7 +1,7 @@
 class_name Trader
 extends Civilian
 ## The trader (docs/market-design.md §3): one per village, lives in a hut and
-## works at the marketplace (Config.CIVILIANS "trader", works_at "market").
+## works at the marketplace (data/civilians/trader.tres, works_at "market").
 ## He walks there and stays by it, packing what the village put up for sale
 ## into loads for the trade caravans (Market._pack: only while he tends it).
 ## Without a market he idles at home; like anyone outside he runs home from

@@ -643,77 +643,8 @@ const LURK_TOWER_MARGIN := 1.0
 const LURK_MIN_TIME := 20.0  # s
 const LURK_LINGER := 30.0  # s
 
-const CIVILIANS := {
-	"builder": {
-		"name": "Builder", "cost": {"food": 30}, "speed": 1.7,
-		"desc": "Walks to construction sites and builds them.",
-	},
-	"farmer": {
-		"name": "Farmer", "cost": {"food": 25}, "speed": 1.5,
-		"desc": "Works one farm and carries its food home.",
-		"works_at": "farm",  # new farmers go straight to a farm without one
-	},
-	"explorer": {
-		"name": "Explorer", "cost": {"food": 25}, "speed": 2.0,
-		"desc": "Scouts the fog on their own. Flees from enemies.",
-	},
-	"gatherer": {
-		"name": "Gatherer", "cost": {"food": 30}, "speed": 1.6,
-		"desc": "Collects enemy corpses once it's safe, for gold and a little food.",
-	},
-	"forester": {
-		"name": "Forester", "cost": {"food": 25}, "speed": 1.5,
-		"desc": "Works from a worker camp, chopping nearby trees for building material.",
-		"works_at": "camp",
-	},
-	"miner": {
-		"name": "Miner", "cost": {"food": 30}, "speed": 1.5,
-		"desc": "Works a mine in the mountains for gold. Stays at the mine, safe inside; one miner per mine.",
-	},
-	# One per village ("max"); works at the marketplace (MARKET).
-	"trader": {
-		"name": "Trader", "cost": {"food": 30}, "speed": 1.5, "max": 1,
-		"desc": "Works at the marketplace: packs the goods you put up for sale and sends them off by trade caravan. One per village.",
-		"works_at": "market",
-	},
-	# Can't be recruited: only a campaign scenario has one (Pell; docs/scenarios-design.md §7.4).
-	"merchant": {
-		"name": "Merchant", "cost": {}, "speed": 1.5, "recruit": false,
-		"desc": "Tends the trade stall: while he is there, gold buys his goods. Flees from enemies.",
-		"works_at": "stall",
-	},
-	# Can't be recruited: only a campaign scenario has one (Wenna, scenario 4;
-	# docs/scenarios-design.md §7.7). Stays in her hut, the guild house.
-	"guildmaster": {
-		"name": "Guild Master", "cost": {}, "speed": 1.2, "recruit": false,
-		"desc": "Keeps the guild's books in the guild house and never leaves it. She dies if it burns.",
-		"stays_home": "keeping the guild's books",
-	},
-	# Can't be recruited: Anselm, the battlefield's priest (scenario 6), and
-	# scenario 9's priests. At home ("stays_home": what he does there);
-	# Anselm walks his rounds too (Resident.rounds: the chapel, the graveyard).
-	"priest": {
-		"name": "Priest", "cost": {}, "speed": 1.1, "recruit": false,
-		"desc": "Prays for the dead, in his house or at the graves. He runs home from enemies, and dies if his house burns.",
-		"stays_home": "praying for the dead",
-	},
-	# Can't be recruited: Fiona, the old king's daughter (scenario 7). Stays in
-	# her house.
-	"princess": {
-		"name": "Princess", "cost": {}, "speed": 1.2, "recruit": false,
-		"desc": "The old king's daughter holds her court in her house and never leaves it. She dies if it burns.",
-		"stays_home": "holding her court",
-	},
-}
-## The role that works at buildings of `kind` ("" if none), from "works_at".
-static func worker_role(kind: String) -> String:
-	for role in CIVILIANS:
-		if CIVILIANS[role].get("works_at", "") == kind:
-			return role
-	return ""
-
-
-const CIVILIAN_ORDER: Array[String] = ["builder", "farmer", "forester", "explorer", "gatherer", "miner", "trader", "merchant", "guildmaster", "priest", "princess"]
+## Villager roles (what each costs, its speed, where it works) are data:
+## CivilianData in data/civilians/.
 ## Unit kinds and villager roles that have to be unlocked first, and how
 ## (docs/world-design.md §9.4, §9.6). Unlocks are global: for every village.
 const LOCKED := {"summoner": "stone_circle", "apprentice": "mage_tower", "acolyte": "chapel", "miner": "mine"}

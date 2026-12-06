@@ -828,13 +828,14 @@ static func _market_facts() -> PackedStringArray:
 
 static func _villagers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for role in Config.CIVILIAN_ORDER:
-		var c: Dictionary = Config.CIVILIANS[role]
+	for id in CivilianData.ids():
+		var role := String(id)
+		var c := CivilianData.find(id)
 		var f := PackedStringArray()
-		f.append("Recruit: %s" % Config.cost_text(c["cost"]) if c.get("recruit", true) else "Can't be recruited")
+		f.append("Recruit: %s" % c.cost.text() if c.recruitable else "Can't be recruited")
 		if Config.LOCKED.has(role):
 			f.append("Has to be found first: unlocked when someone first walks up to a mine")
-		f.append("HP %d, heals %s per second at home · speed %s tiles/s" % [int(Config.CIVILIAN_HP), _n(Config.CIVILIAN_REGEN), _n(c["speed"])])
+		f.append("HP %d, heals %s per second at home · speed %s tiles/s" % [int(Config.CIVILIAN_HP), _n(Config.CIVILIAN_REGEN), _n(c.speed)])
 		f.append("Eats %s food per minute" % _n(Config.FOOD_UPKEEP * 60.0))
 		match role:
 			"farmer":
@@ -851,7 +852,7 @@ static func _villagers() -> Array[Dictionary]:
 				f.append("Packs %s goods per second into loads of up to %d for the trade caravans" % [_n(Config.MARKET["pack_rate"]), int(Config.MARKET["load"])])
 				f.append("Without one the market only sells to you")
 				f.append("Every %s min of his time there he brings a new relic for sale (%d gold); one not bought by then is gone" % [_n(float(Config.MARKET["relic_after"]) / 60.0), int(Config.MARKET["relic_gold"])])
-		out.append({"name": c["name"], "art": "unit_" + role, "text": c["desc"], "facts": f})
+		out.append({"name": c.display_name, "art": "unit_" + role, "text": c.description, "facts": f})
 	return out
 
 

@@ -1,8 +1,9 @@
 class_name Economy
 extends Node
 ## The three resources (Res). The economy names a resource by its id ("gold",
-## Economy.id), as do saves, commands and the statistics; costs it takes are
-## still dictionaries ({"gold": 40, "food": 10, ...}), a starting stock is a Cost.
+## Economy.id), as do saves, commands and the statistics. A cost from a table
+## moved to data/ is a Cost (can_afford_cost, spend_cost); the other tables'
+## costs are still dictionaries ({"gold": 40, "food": 10, ...}).
 
 signal changed
 ## Income with a source ("kills", "farms", ...; see add), for the statistics.
@@ -59,6 +60,29 @@ func spend(cost: Dictionary, what: String = "") -> bool:
 		_amounts[res] -= cost[res]
 		if what != "":
 			spent.emit(res, float(cost[res]), what)
+	changed.emit()
+	return true
+
+
+## can_afford for a Cost.
+func can_afford_cost(cost: Cost) -> bool:
+	for i in RESOURCES.size():
+		if _amounts[RESOURCES[i]] + 0.0001 < cost.amount(i as Res):
+			return false
+	return true
+
+
+## spend for a Cost (the statistics count only the resources it takes).
+func spend_cost(cost: Cost, what: String = "") -> bool:
+	if not can_afford_cost(cost):
+		return false
+	for i in RESOURCES.size():
+		var value := cost.amount(i as Res)
+		if value == 0:
+			continue
+		_amounts[RESOURCES[i]] -= value
+		if what != "":
+			spent.emit(RESOURCES[i], float(value), what)
 	changed.emit()
 	return true
 

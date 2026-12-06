@@ -144,7 +144,7 @@ func _single() -> void:
 	game.economy.add("gold", 500)
 	check(st.value(0, "earn.food") == food0, "resources without a source (debug, start) aren't earnings")
 	v.population.recruit("builder")
-	check(st.value(0, "recruit.builder") == 1.0 and st.value(0, "spend.food.villagers") == float(Config.CIVILIANS["builder"]["cost"]["food"]), "a recruit: counted, and its food as spent on villagers")
+	check(st.value(0, "recruit.builder") == 1.0 and st.value(0, "spend.food.villagers") == float(CivilianData.find(&"builder").cost.food), "a recruit: counted, and its food as spent on villagers")
 	v.army.recruit("archer")
 	check(st.value(0, "units_recruited") == 1.0 and st.value(0, "spend.gold.units") == float(Config.MILITARY["archer"]["cost"]["gold"]), "an archer: counted, and its gold as spent on units")
 	var huts0 := v.intact_huts().size()

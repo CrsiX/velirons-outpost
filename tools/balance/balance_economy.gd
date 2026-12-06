@@ -222,7 +222,7 @@ func _villagers() -> void:
 		var err := pop.recruit_error(role)
 		if err == "No free home (%d/%d)" % [pop.count(), pop.cap()]:
 			return
-		if err != "" or village.economy.amount("food") < float(Config.CIVILIANS[role]["cost"]["food"]) + float(_params["min_food"]):
+		if err != "" or village.economy.amount("food") < float(CivilianData.find(role).cost.food) + float(_params["min_food"]):
 			return
 		_cmd("recruit_villager", {"role": role})
 

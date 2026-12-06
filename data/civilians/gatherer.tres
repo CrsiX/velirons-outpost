@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CivilianData" format=3 uid="uid://w4t7jerk7thc"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_m60vi"]
+[ext_resource type="Script" uid="uid://cmfd0lb1a3hkp" path="res://scripts/units/civilian_data.gd" id="2_eenvh"]
+
+[sub_resource type="Resource" id="Resource_2egwl"]
+script = ExtResource("1_m60vi")
+food = 30
+
+[resource]
+script = ExtResource("2_eenvh")
+display_name = "Gatherer"
+description = "Collects enemy corpses once it's safe, for gold and a little food."
+cost = SubResource("Resource_2egwl")
+speed = 1.6
+recruitable = true
+order = 4

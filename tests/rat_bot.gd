@@ -67,8 +67,8 @@ func _test_config() -> void:
 	for k in Config.ENEMIES:
 		if k != "rat":
 			fastest = maxf(fastest, float(Config.ENEMIES[k]["speed"]))
-	for k in Config.CIVILIANS:
-		fastest = maxf(fastest, float(Config.CIVILIANS[k]["speed"]))
+	for k in CivilianData.ids():
+		fastest = maxf(fastest, CivilianData.find(k).speed)
 	for k in Config.MILITARY:
 		fastest = maxf(fastest, float(Config.MILITARY[k]["speed"]))
 	fastest = maxf(fastest, float(Config.HERO["speed"]))
