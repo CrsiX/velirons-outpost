@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://0yfjhubzn7uzt"]
+
+[ext_resource type="Script" path="res://ui/tutorial/tutorial_card.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icon_check.svg" id="2_check"]
+
+[node name="TutorialCard" type="PanelContainer" unique_id=548453449]
+offset_left = 10.0
+offset_top = 70.0
+offset_right = 370.0
+offset_bottom = 330.0
+theme_type_variation = &"FloatingCard"
+script = ExtResource("1_script")
+
+[node name="Box" type="VBoxContainer" parent="." unique_id=2000661831]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="Box" unique_id=1008544825]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Tick" type="TextureRect" parent="Box/Head" unique_id=1044844369]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_check")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Box/Head" unique_id=652939423]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeadingLabel"
+text = "Build a watchtower"
+autowrap_mode = 3
+
+[node name="Text" type="Label" parent="Box" unique_id=216078858]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Enemies come along the roads. Build a watchtower on the marked spot by the road."
+autowrap_mode = 3
+
+[node name="GoButton" type="Button" parent="Box" unique_id=1599008150]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Let's go"
+
+[node name="EndRow" type="HBoxContainer" parent="Box" unique_id=1103533975]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlayOnButton" type="Button" parent="Box/EndRow" unique_id=1083952350]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Play on"
+
+[node name="TitleButton" type="Button" parent="Box/EndRow" unique_id=1299786006]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Back to title"
+
+[node name="Foot" type="HBoxContainer" parent="Box" unique_id=1438512379]
+layout_mode = 2
+
+[node name="Progress" type="Label" parent="Box/Foot" unique_id=1499634924]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"SmallMutedLabel"
+text = "Step 2 of 13"
+
+[node name="SkipButton" type="Button" parent="Box/Foot" unique_id=764595385]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.65882353, 0.6, 0.48627451, 1)
+theme_override_font_sizes/font_size = 15
+text = "Skip tutorial"
+flat = true

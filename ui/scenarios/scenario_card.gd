@@ -121,22 +121,9 @@ func set_objective(id: String, done: bool, detail: String, failed := false) -> v
 		(rows[id] as ObjectiveRow).set_state(done, detail, failed)
 
 
-## Top left under the top bar; beside a panel open in that corner (portrait:
-## under it), and under the placing hint in portrait.
+## Top left under the top bar, beside a panel open in that corner.
 func place() -> void:
-	var vp := hud.ui_size()
-	var portrait := hud.is_portrait()
-	var w := minf(vp.x - 2.0 * margin, portrait_max_width) if portrait else landscape_width
-	var pos := Vector2(margin, hud.top_height() + gap)
-	var corner := hud.corner_panel_rect()
-	corner.position = hud.to_ui(corner.position)
-	if corner.has_area():
-		if portrait:
-			pos.y = corner.end.y + gap
-		else:
-			pos.x = corner.end.x + margin
-	if portrait and hud.mode_controls.hint_panel.visible:
-		pos.y = maxf(pos.y, hud.to_ui(hud.mode_controls.hint_panel.get_global_rect().end).y + gap)
+	var w := minf(hud.ui_size().x - 2.0 * margin, portrait_max_width) if hud.is_portrait() else landscape_width
 	custom_minimum_size.x = w
 	size = Vector2(w, 0.0)
-	position = pos
+	position = hud.corner_card_position(margin, gap)

@@ -1,6 +1,7 @@
 # Veliron's Outpost: tutorial and library (design)
 
-Status: **built**. Part A: `scripts/tutorial/`, `tests/tutorial_bot.gd`;
+Status: **built**. Part A: `scripts/tutorial/` (the steps), its card and skip question in
+`ui/tutorial/` and the highlight in `ui/common/highlight.tscn`, `tests/tutorial_bot.gd`;
 part B: `ui/library/library.gd`, `tests/library_bot.gd`. Every question is answered (§7 keeps the
 decisions).
 Scope: teaching a new player the game: a guided first game (single player)
@@ -133,7 +134,7 @@ this order and are worded as they are:
 
 - **Skip tutorial** asks first, offering *Play on* (like the end card: a
   normal game from the next wave), *Back to title* (red) and *Back to the
-  tutorial* (the dialog is one of the HUD's popups, so Esc closes it).
+  tutorial* (a dialog over the dimmed game, which takes no taps meanwhile; Esc closes it).
 - The player can't really fail in the two tutorial waves: they're tuned to
   lose to one archer. Should the village fall anyway, the defeat screen
   offers *Try the tutorial again*.

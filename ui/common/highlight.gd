@@ -1,16 +1,22 @@
 class_name TutorialHighlight
 extends Control
-## The tutorial's pointer (docs/tutorial-design.md §3.2): a pulsing gold
-## outline around a HUD control and / or a pulsing diamond on map tiles or
-## an outline around units' figures on their posts, with a bobbing arrow at it. A tile off the map's part of the screen (off screen,
-## or under the top bar or the open dock: Hud.map_rect) gets only an arrow at
-## that area's edge, pointing its way. Takes no input. The outline around a
-## HUD control draws over the HUD; the marks on the map draw under all of it
-## (cards, panels, popups), on a layer of their own (Hud.add_map_layer).
+## The guided cards' pointer (the tutorial's and a scenario's;
+## docs/tutorial-design.md §3.2): a pulsing outline around a HUD control
+## and / or a pulsing diamond on map tiles or an outline around units' figures
+## on their posts, with a bobbing arrow at it. A tile off the map's part of the
+## screen (off screen, or under the top bar or the open dock: Hud.map_rect)
+## gets only an arrow at that area's edge, pointing its way. Takes no input.
+## The outline around a HUD control draws over the HUD; the marks on the map
+## draw under all of it (cards, panels, popups), on a layer of their own
+## (`map_layer`, Hud.add_map_layer). Add it to the HUD, then `bind(game)`.
 
-const GOLD := Color("ffd76a")
-const ARROW := 22.0  # px, arrow head length
-const EDGE := 40.0  # px: tiles this close to the map area's edge count as out of view
+## The outline's and the arrows' colour (pulsing), and the arrows' edge.
+@export var color := Color("ffd76a")
+@export var arrow_edge := Color("15110d")
+## The arrow head's length.
+@export var arrow_size := 22.0
+## Tiles this close to the map area's edge count as out of view.
+@export var edge := 40.0
 
 var game: Game
 ## The HUD control to outline (null: none) and the rect to clip it to (the
@@ -21,40 +27,38 @@ var clip := Rect2()
 var tiles: Array[Vector2i] = []
 ## Stationed units whose figures (on a tower, a bench...) to outline, empty: none.
 var units: Array[MilitaryUnit] = []
+## The tile and unit marks draw here: the map's part of the screen, clipped,
+## so they never spill over the top bar or the dock. Not a node of this
+## scene: it lives at the bottom of the HUD (made in bind).
+var map_layer: Control
 var _t := 0.0
-## The tile marks draw here: the map's part of the screen, clipped, so they
-## never spill over the top bar or the dock.
-var _map_layer := Control.new()
 
 
-func _init(p_game: Game) -> void:
-	game = p_game
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_map_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_map_layer.clip_contents = true
-	_map_layer.draw.connect(_draw_tiles)
+func _ready() -> void:
 	visibility_changed.connect(_on_visibility_changed)
 
 
-func _enter_tree() -> void:
-	if _map_layer.get_parent() == null:
-		game.hud.add_map_layer(_map_layer)
+## Its game; adds its map layer under the HUD (call after adding it to the HUD).
+func bind(p_game: Game) -> void:
+	game = p_game
+	map_layer = Control.new()
+	map_layer.name = name + "Marks"
+	map_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_layer.clip_contents = true
+	map_layer.draw.connect(_draw_tiles)
+	map_layer.visible = is_visible_in_tree()
+	game.hud.add_map_layer(map_layer)
 
 
 ## Its map layer goes with it (the HUD may be going too: no remove_child).
 func _exit_tree() -> void:
-	if is_instance_valid(_map_layer):
-		_map_layer.queue_free()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_map_layer) and not _map_layer.is_inside_tree():
-		_map_layer.free()  # (never added)
+	if is_instance_valid(map_layer):
+		map_layer.queue_free()
 
 
 func _on_visibility_changed() -> void:
-	_map_layer.visible = is_visible_in_tree()
+	if is_instance_valid(map_layer):
+		map_layer.visible = is_visible_in_tree()
 
 
 func point_at(control: Control, p_clip: Rect2, p_tiles: Array[Vector2i], p_units: Array[MilitaryUnit] = []) -> void:
@@ -87,12 +91,14 @@ func unit_screen_rects() -> Array[Rect2]:
 
 
 func _process(delta: float) -> void:
+	if game == null:
+		return
 	_t += delta
 	var area := game.hud.map_rect()
-	_map_layer.global_position = area.position
-	_map_layer.size = area.size
+	map_layer.global_position = area.position
+	map_layer.size = area.size
 	queue_redraw()
-	_map_layer.queue_redraw()
+	map_layer.queue_redraw()
 
 
 func _pulse() -> float:
@@ -100,7 +106,7 @@ func _pulse() -> float:
 
 
 func _draw() -> void:
-	var col := GOLD
+	var col := color
 	col.a = 0.55 + 0.45 * _pulse()
 	var bob := 6.0 * sin(_t * 5.0)
 	if is_instance_valid(target) and target.is_visible_in_tree():
@@ -133,15 +139,15 @@ func tiles_screen_pos() -> Vector2:
 ## True when the marked tiles show on the map (not off screen, not under the
 ## top bar or the open dock): they get the diamond; else only the edge arrow.
 func tiles_in_view() -> bool:
-	return not tiles.is_empty() and game.hud.map_rect().grow(-EDGE).has_point(tiles_screen_pos())
+	return not tiles.is_empty() and game.hud.map_rect().grow(-edge).has_point(tiles_screen_pos())
 
 
-## On _map_layer (its own coordinates: the map area's top left is 0, 0).
+## On map_layer (its own coordinates: the map area's top left is 0, 0).
 func _draw_tiles() -> void:
 	_draw_units()
 	if tiles.is_empty():
 		return
-	var col := GOLD
+	var col := color
 	col.a = 0.55 + 0.45 * _pulse()
 	var bob := 6.0 * sin(_t * 5.0)
 	var lo := tiles[0]
@@ -149,17 +155,17 @@ func _draw_tiles() -> void:
 	for t in tiles:
 		lo = Vector2i(mini(lo.x, t.x), mini(lo.y, t.y))
 		hi = Vector2i(maxi(hi.x, t.x), maxi(hi.y, t.y))
-	var area := Rect2(Vector2.ZERO, _map_layer.size)
-	var xf := Transform2D(0.0, -_map_layer.get_global_rect().position) * get_viewport().get_canvas_transform()
+	var area := Rect2(Vector2.ZERO, map_layer.size)
+	var xf := Transform2D(0.0, -map_layer.get_global_rect().position) * get_viewport().get_canvas_transform()
 	var g := 0.5 + 0.08 * _pulse()
 	var c := (Vector2(lo) + Vector2(hi)) / 2.0
-	var margin := area.grow(-EDGE)
+	var margin := area.grow(-edge)
 	var mid := xf * Iso.to_world(c)
 	if not tiles_in_view():
 		# Out of view: an arrow at the edge of the map area, pointing the way.
 		var centre := area.get_center()
 		var dir := (mid - centre).normalized()
-		_arrow(centre + dir * _edge_distance(margin, centre, dir), dir, col, _map_layer)
+		_arrow(centre + dir * _edge_distance(margin, centre, dir), dir, col, map_layer)
 		return
 	var half := (Vector2(hi - lo) + Vector2.ONE) / 2.0 * (g / 0.5)
 	var pts := PackedVector2Array()
@@ -167,40 +173,40 @@ func _draw_tiles() -> void:
 		pts.append(xf * Iso.to_world(c + d * half))
 	var fill := col
 	fill.a = 0.18 + 0.12 * _pulse()
-	_map_layer.draw_colored_polygon(pts, fill)
+	map_layer.draw_colored_polygon(pts, fill)
 	pts.append(pts[0])
-	_map_layer.draw_polyline(pts, col, 4.0, true)
+	map_layer.draw_polyline(pts, col, 4.0, true)
 	# The arrow above its north corner, kept below the top bar.
 	var tip := pts[0] - Vector2(0, 10.0 + bob)
-	tip.y = maxf(tip.y, area.position.y + ARROW * 1.9)
-	_arrow(tip, Vector2.DOWN, col, _map_layer)
+	tip.y = maxf(tip.y, area.position.y + arrow_size * 1.9)
+	_arrow(tip, Vector2.DOWN, col, map_layer)
 
 
-## On _map_layer: an outline around every outlined unit's figure in view, an
+## On map_layer: an outline around every outlined unit's figure in view, an
 ## arrow over each; none in view: an arrow at the map area's edge towards the first.
 func _draw_units() -> void:
 	var rects := unit_screen_rects()
 	if rects.is_empty():
 		return
-	var col := GOLD
+	var col := color
 	col.a = 0.55 + 0.45 * _pulse()
 	var bob := 6.0 * sin(_t * 5.0)
-	var off := _map_layer.get_global_rect().position
-	var area := Rect2(Vector2.ZERO, _map_layer.size)
-	var margin := area.grow(-EDGE)
+	var off := map_layer.get_global_rect().position
+	var area := Rect2(Vector2.ZERO, map_layer.size)
+	var margin := area.grow(-edge)
 	var shown := false
 	for g in rects:
 		var r := Rect2(g.position - off, g.size).grow(3.0 + 2.0 * _pulse())
 		if not margin.has_point(r.get_center()):
 			continue
 		shown = true
-		_map_layer.draw_rect(r, col, false, 3.0)
-		var tip := Vector2(r.get_center().x, maxf(r.position.y - 8.0 - bob, ARROW * 1.9))
-		_arrow(tip, Vector2.DOWN, col, _map_layer)
+		map_layer.draw_rect(r, col, false, 3.0)
+		var tip := Vector2(r.get_center().x, maxf(r.position.y - 8.0 - bob, arrow_size * 1.9))
+		_arrow(tip, Vector2.DOWN, col, map_layer)
 	if not shown:
 		var centre := area.get_center()
 		var dir := (rects[0].get_center() - off - centre).normalized()
-		_arrow(centre + dir * _edge_distance(margin, centre, dir), dir, col, _map_layer)
+		_arrow(centre + dir * _edge_distance(margin, centre, dir), dir, col, map_layer)
 
 
 ## How far from `from` along `dir` the edge of `r` is.
@@ -219,9 +225,9 @@ func _edge_distance(r: Rect2, from: Vector2, dir: Vector2) -> float:
 
 ## An arrow whose tip is at `tip`, pointing along `dir`.
 func _arrow(tip: Vector2, dir: Vector2, col: Color, on: CanvasItem = self) -> void:
-	var back := tip - dir * ARROW
-	var side := Vector2(-dir.y, dir.x) * ARROW * 0.6
+	var back := tip - dir * arrow_size
+	var side := Vector2(-dir.y, dir.x) * arrow_size * 0.6
 	var head := PackedVector2Array([tip, back + side, back - side])
 	on.draw_colored_polygon(head, col)
-	on.draw_polyline(PackedVector2Array([tip, back + side, back - side, tip]), UiTheme.INK, 2.0, true)
-	on.draw_line(back, back - dir * ARROW * 0.9, col, 6.0, true)
+	on.draw_polyline(PackedVector2Array([tip, back + side, back - side, tip]), arrow_edge, 2.0, true)
+	on.draw_line(back, back - dir * arrow_size * 0.9, col, 6.0, true)

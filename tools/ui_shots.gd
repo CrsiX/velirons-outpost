@@ -108,6 +108,11 @@ extends Node
 ## Skip (hover, press), the card (its heading hovered, folded by a click and opened again, a
 ## hint, objectives done and failed), a journal page (Close hovered and pressed, Esc), and
 ## scenario 4's offer (a choice hovered);
+## (`--only=tutorial_ui`, not in the full run) the tutorial's card, highlight and skip question in
+## landscape and portrait: the welcome (Let's go hovered and pressed), the folded dock's button
+## outlined, the Build entry and the marked spot, the spot out of view (the edge arrow), a step
+## done, the card beside the hero panel, Skip tutorial (hover, the question, its buttons hovered,
+## Back to the tutorial, Esc) and the end card;
 ## (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
@@ -307,6 +312,8 @@ func _run() -> void:
 		await _map_editor_ui()
 	if only == "scenario_ui":
 		await _scenario_ui()
+	if only == "tutorial_ui":
+		await _tutorial_ui()
 	if only in ["", "portraits"]:
 		await _portraits()
 	if only in ["", "keys"]:
@@ -4978,6 +4985,85 @@ func _scenario_ui() -> void:
 		sc.cutscene.choose(1)
 		await _frames(10)
 		sc.cutscene.skip()
+		g.queue_free()
+		await _frames(3)
+	await _landscape()
+
+
+func _tutorial_ui() -> void:
+	var away := Vector2(4, 4)
+	var mid := func(c: Control) -> Vector2:
+		return _win(c.get_global_transform_with_canvas() * (c.size / 2.0))
+	var hover_press := func(b: Button, name: String) -> void:
+		_mmove(mid.call(b))
+		await _frames(6)
+		await shot(name + "_hover")
+		_mouse(mid.call(b), true)
+		await _frames(2)
+		await shot(name + "_pressed")
+		_mouse(mid.call(b), false)
+		await _frames(6)
+		_mmove(away)
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		await _size(size)
+		_mmove(away)
+		Settings.tutorial_next = true
+		var g: Game = load("res://scenes/main.tscn").instantiate()
+		add_child(g)
+		await _frames(40)
+		var tut := g.tutorial
+		await shot("tut_%s_welcome" % o)
+		await hover_press.call(_button_exact(g.hud, "Let's go"), "tut_%s_go" % o)
+		await _frames(20)
+		await shot("tut_%s_step2_dock" % o)
+		g.hud.set_dock_open(true)
+		await _frames(30)
+		await shot("tut_%s_step2_entry" % o)
+		g.camera.focus(Iso.to_world(tut.tower_tile))
+		await _frames(20)
+		await shot("tut_%s_step2_spot" % o)
+		g.camera.focus(Iso.to_world(tut.tower_tile + Vector2i(30, 30)))
+		await _frames(20)
+		await shot("tut_%s_spot_away" % o)
+		g.camera.focus(Iso.to_world(tut.tower_tile))
+		g.hud.set_dock_open(false)
+		await _frames(20)
+		g.hud.toggle_hero_panel(true)
+		await _frames(20)
+		await shot("tut_%s_beside_hero" % o)
+		g.hud.toggle_hero_panel(false)
+		await _frames(10)
+		var skip := _button_exact(g.hud, "Skip tutorial")
+		await hover_press.call(skip, "tut_%s_skip" % o)
+		await _frames(10)
+		await shot("tut_%s_skip_question" % o)
+		for t in ["Play on", "Back to title", "Back to the tutorial"]:
+			var b := _button_exact(tut.skip_dialog, t)
+			_mmove(mid.call(b))
+			await _frames(6)
+			await shot("tut_%s_skip_hover_%s" % [o, t.to_snake_case()])
+		_mmove(away)
+		var back := _button_exact(tut.skip_dialog, "Back to the tutorial")
+		_mouse(mid.call(back), true)
+		await _frames(2)
+		_mouse(mid.call(back), false)
+		await _frames(10)
+		await shot("tut_%s_skip_back" % o)
+		tut.open_skip_dialog()
+		await _frames(6)
+		await _press_key(KEY_ESCAPE)
+		await _frames(6)
+		await shot("tut_%s_skip_esc" % o)
+		tut._step_done()
+		await _frames(10)
+		await shot("tut_%s_step_done" % o)
+		tut._begin(tut.steps.size() - 1)
+		await _frames(10)
+		await shot("tut_%s_end_card" % o)
+		await hover_press.call(_button_exact(g.hud, "Play on"), "tut_%s_end_play_on" % o)
+		await _frames(10)
+		await shot("tut_%s_played_on" % o)
 		g.queue_free()
 		await _frames(3)
 	await _landscape()

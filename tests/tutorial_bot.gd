@@ -106,8 +106,8 @@ func _play_through() -> void:
 	check(int(v.economy.amount("materials")) == int(Config.TUTORIAL["resources"]["materials"]), "the tutorial's resources")
 	check(game.hero.mode == Hero.Mode.REST, "the hero rests")
 	check(game.waves.hold and not game.corpses.rot, "waves wait, corpses don't rot")
-	check(tut.card.visible and tut._title.text == "Welcome!" and tut._progress.text == "Step 1 of 13", "card: step 1 of 13, the welcome")
-	check(tut._go.is_visible_in_tree() and tut._go.text == "Let's go", "with a Let's go button")
+	check(tut.card.visible and tut.card.title_label.text == "Welcome!" and tut.card.progress_label.text == "Step 1 of 13", "card: step 1 of 13, the welcome")
+	check(tut.card.go_button.is_visible_in_tree() and tut.card.go_button.text == "Let's go", "with a Let's go button")
 	check(not game.hud.dock_open(), "the dock starts folded")
 	var camp: Building = v.buildings().filter(func(b: Building) -> bool: return b.kind == "camp")[0]
 	check(camp.tile == Config.TUTORIAL["camp_tile"] and not game.construction._hidden(camp.tile), "the camp stands in plain view by the forest (%s)" % str(camp.tile))
@@ -121,8 +121,8 @@ func _play_through() -> void:
 	await wait(1.0)
 	var hall := game.player_village.town_hall()
 	check(game.hero.in_hall and hall.get_children().any(func(c: Node) -> bool: return c.name.begins_with("Snore")), "the resting hero snores in the town hall")
-	tut._go.pressed.emit()
-	check(tut.step == 1 and tut._title.text == "Build a watchtower" and not tut._go.visible, "Let's go: step 2")
+	tut.card.go_button.pressed.emit()
+	check(tut.step == 1 and tut.card.title_label.text == "Build a watchtower" and not tut.card.go_button.visible, "Let's go: step 2")
 	await wait(0.5)
 	check(not game.hud.dock_open() and tut.highlight.target == game.hud.control_named("dock"), "step 2 points at the folded dock's button first")
 	game.hud.dock.toggle_button.pressed.emit()
@@ -173,7 +173,7 @@ func _play_through() -> void:
 	check(game.waves._queue.all(func(sp: Dictionary) -> bool: return sp["spawn"] == tut.spawn_tile), "from the tutorial's road")
 	await wait(2.0)
 	check(tut.step == 5 and game.corpses.count() == 0, "step 6 done, but step 7 waits for the wave")
-	check(tut._text.text == steps_wait_text(), "the card: here they come")
+	check(tut.card.text_label.text == steps_wait_text(), "the card: here they come")
 	check(await wait_until(func() -> bool: return tut.step == 6, 120.0), "step 7 comes...")
 	check(game.corpses.count() > 0, "...with the first corpse")
 
@@ -263,7 +263,7 @@ func _play_through() -> void:
 	check(await at_step(12, 120.0), "step 13 once it's finished (level %d)" % tower.level)
 
 	print("-- step 13: the end")
-	check(tut._end_row.visible and not tut._skip.visible, "the end card: Play on / Back to title")
+	check(tut.card.end_row.visible and not tut.card.skip_button.visible, "the end card: Play on / Back to title")
 	check(await wait_until(func() -> bool: return not game.waves.in_progress(), 180.0), "wave 2 is over")
 	Engine.time_scale = 1.0
 	check(game.waves.wave == 2 and not game.waves.can_call(), "wave 3 waits for the end card")
@@ -283,7 +283,7 @@ func _play_through() -> void:
 func _skip() -> void:
 	print("-- skip")
 	await _new_game()
-	tut._skip.pressed.emit()
+	tut.card.skip_button.pressed.emit()
 	check(tut.skip_dialog.visible, "Skip tutorial asks first")
 	var back: Button = tut.skip_dialog.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Back to the tutorial")[0]
 	back.pressed.emit()

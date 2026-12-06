@@ -66,7 +66,7 @@ scripts/
 ui/           the UI, by feature, scene and script side by side (still mostly built in code; moving into scenes: docs/ui-scenes-plan.md):
               common/ (outpost_theme.tres is the project theme; ui_theme; base dialog, PopupStack autoload, shared pieces, the map picker), hud/, dialogs/ (upgrade, research, market),
               title/ (title.tscn, backdrop, start screen ("Loading" autoload), multiplayer menu, save list), library/, stats/, campaign/, tactical_map/,
-              scenarios/ (a scenario's card, cutscene, journal page),
+              scenarios/ (a scenario's card, cutscene, journal page), tutorial/ (the tutorial's card, its skip question),
               editor/ (the map editor's panels and dialogs)
 tools/        gen_art.py (art entry point), art/ (the art generator, by kind), balancing bot (balance_bot.*, balance/), map tools, title-map baker, ui_shots, export/stamp scripts, explore_trace
 data/maps/    built-in map files; data/title_maps/ baked backdrop maps

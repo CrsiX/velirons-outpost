@@ -26,6 +26,7 @@ const WAY_REVEAL := 2.2
 const CardScene := preload("res://ui/scenarios/scenario_card.tscn")
 const CutsceneScene := preload("res://ui/scenarios/cutscene.tscn")
 const JournalScene := preload("res://ui/scenarios/journal.tscn")
+const HighlightScene := preload("res://ui/common/highlight.tscn")
 
 var game: Game
 var spec: Scenario
@@ -464,9 +465,10 @@ func start() -> void:
 	if spec.hero_start != Vector2i(-1, -1) and game.map.in_bounds(spec.hero_start):
 		_place_hero_at_start()
 	_smoke_ruins()
-	highlight = TutorialHighlight.new(game)
+	highlight = HighlightScene.instantiate()
 	highlight.name = "ScenarioHighlight"
 	game.hud.add_layer(highlight, true)
+	highlight.bind(game)
 	Layout.bleed(highlight)
 	card = CardScene.instantiate()
 	game.hud.add_layer(card, false)

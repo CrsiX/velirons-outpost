@@ -376,7 +376,18 @@ moves one component out of `hud.gd` into its own scene under `ui/hud/`.
   `CutsceneTitleLabel`, `CutsceneSubLabel`, `CutsceneNameLabel`, `CutsceneLineLabel`,
   `CutsceneButton`, `CutsceneChoiceButton`, `JournalPanel`, `JournalTitleLabel`,
   `JournalTextLabel`. Shots: `--only=scenario_ui`.
-- [ ] **5c Tutorial card and highlights** (`scripts/tutorial/`).
+- [x] **5c Tutorial card and highlights.** Done: `ui/tutorial/tutorial_card.tscn` (`TutorialCard`,
+  `tut.card`: `bind(hud)`, `show_step(...)`, `show_done()`, places itself every frame; `title_label`,
+  `text_label`, `progress_label`, `go_button`, `end_row`, `play_on_button`, `title_button`,
+  `skip_button` (were `Tutorial._title`, `_text`, `_progress`, `_go`, `_end_row`, `_skip`); signals
+  `go_pressed`, `skip_pressed`, `finish_pressed`), `ui/tutorial/skip_dialog.tscn`
+  (`TutorialSkipDialog`, `tut.skip_dialog`: a base dialog, X hidden, `dims_screen` (the user's
+  choice: the game dims behind it now); signal `finish_pressed`) and the highlight
+  `ui/common/highlight.tscn` (`TutorialHighlight`, moved from `scripts/tutorial/`, the scenarios use
+  it too: `bind(game)` (was `_init`), `map_layer` (was `_map_layer`), its colours and sizes are
+  exports; still drawn in code). Both cards place themselves with `Hud.corner_card_position` (was
+  duplicated). `tutorial.gd` and `road_spots.gd` stay in `scripts/tutorial/` (the steps). Shots:
+  `--only=tutorial_ui`.
 
 ### Later (after this plan; the user's note)
 - **Look values in `config.gd`.** A data refactoring of `config.gd` should move the colour

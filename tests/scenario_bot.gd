@@ -770,7 +770,7 @@ func _scenario_3() -> void:
 	var marked: Array = (spec_card["point"] as Callable).call().get("units", [])
 	var young := game.army.stationed().filter(func(u: MilitaryUnit) -> bool: return u.kind == "archer" and u.level + 1 < Config.BRANCH_MIN_LEVEL)
 	check(not marked.is_empty() and not young.is_empty() and marked.all(func(u: MilitaryUnit) -> bool: return u.level + 1 >= Config.BRANCH_MIN_LEVEL), "the specialise card marks only archers that can specialise (%d marked, %d too young)" % [marked.size(), young.size()])
-	var marks: Control = sc.highlight._map_layer
+	var marks: Control = sc.highlight.map_layer
 	check(marks.get_parent() == sc.card.get_parent() and marks.get_index() < sc.card.get_index() and marks.get_index() < game.hud.top_bar.get_index(), "the marks on the map draw under the card and the HUD")
 	check(game.hero.level == sc.spec.hero_level - 1 and game.allows_building("training") and not game.allows_building("stall"), "Brenna at the scenario's level (%d); training grounds allowed" % sc.spec.hero_level)
 	check(game.waves.last_wave == 0 and not game.waves.call_locked, "the waves don't stop by themselves")

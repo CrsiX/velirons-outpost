@@ -15,6 +15,9 @@ signal step_started(index: int)
 signal finished(played_on: bool)
 
 const POLL := 0.25
+const CardScene := preload("res://ui/tutorial/tutorial_card.tscn")
+const SkipScene := preload("res://ui/tutorial/skip_dialog.tscn")
+const HighlightScene := preload("res://ui/common/highlight.tscn")
 
 var game: Game
 ## Running: steps are shown and checked (false once finished or skipped).
@@ -41,15 +44,8 @@ var _corpses_placed := false
 var _old_difficulty = null  # (Settings.Difficulty)
 
 var highlight: TutorialHighlight
-var card: PanelContainer
-var _title: Label
-var _tick: TextureRect
-var _text: Label
-var _progress: Label
-var _skip: Button
-var _end_row: HBoxContainer
-var _go: Button
-var skip_dialog: Control
+var card: TutorialCard
+var skip_dialog: TutorialSkipDialog
 
 
 ## Before the world is made: the map, the difficulty, the small village.
@@ -84,11 +80,20 @@ func start() -> void:
 		if t != Vector2i(-1, -1):
 			game.fog.reveal(Vector2(t), 2.5, game.player_village.id)
 	_build_steps()
-	highlight = TutorialHighlight.new(game)
-	highlight.name = "TutorialHighlight"
-	game.hud.add_layer(highlight, true)  # (before the card: the skip dialog goes over it)
+	highlight = HighlightScene.instantiate()
+	game.hud.add_layer(highlight, true)  # (before the skip dialog: it goes over it)
+	highlight.bind(game)
 	Layout.bleed(highlight)  # (it draws at screen positions: the whole screen)
-	_build_card()
+	card = CardScene.instantiate()
+	game.hud.add_layer(card, false)
+	card.bind(game.hud)
+	card.go_pressed.connect(_on_go)
+	card.skip_pressed.connect(open_skip_dialog)
+	card.finish_pressed.connect(finish)
+	card.visible = true
+	skip_dialog = SkipScene.instantiate()
+	game.hud.add_layer(skip_dialog, true)
+	skip_dialog.finish_pressed.connect(finish)
 	game.hud.set_dock_open(false)  # (the first thing to tap: open it)
 	game.events.debug("tutorial: tower %s, farm %s, barracks %s, waves from %s" % [tower_tile, farm_tile, barracks_tile, spawn_tile])
 	_begin(0)
@@ -289,20 +294,10 @@ func _begin(i: int) -> void:
 	var s: Dictionary = steps[i]
 	if s.has("start"):
 		(s["start"] as Callable).call()
-	_title.text = s["title"]
-	_title.add_theme_color_override("font_color", UiTheme.GOLD)
-	_tick.visible = false
-	_text.text = s["text"]
-	_progress.text = "Step %d of %d" % [i + 1, steps.size()]
-	var last := i == steps.size() - 1
-	_end_row.visible = last
-	_skip.visible = not last
-	_go.visible = s.has("button")
-	_go.text = str(s.get("button", ""))
+	card.show_step(i, steps.size(), s["title"], s["text"], str(s.get("button", "")))
 	game.events.debug("tutorial step %d: %s" % [i + 1, s["title"]])
 	_poll = 0.0
 	_point()
-	_place_card()
 	step_started.emit(i)
 
 
@@ -314,7 +309,6 @@ func _process(delta: float) -> void:
 	highlight.visible = not over
 	if over:
 		return
-	_place_card()
 	game.waves.call_locked = game.waves.wave >= 1  # (the tutorial starts wave 2)
 	if _next_in >= 0.0:
 		_next_in -= delta
@@ -322,7 +316,7 @@ func _process(delta: float) -> void:
 			var next: Dictionary = steps[step + 1]
 			if next.has("ready") and not (next["ready"] as Callable).call():
 				_next_in = 0.0  # (keeps waiting: step 7 comes with the first corpse)
-				_text.text = str(next.get("wait_text", _text.text))
+				card.text_label.text = str(next.get("wait_text", card.text_label.text))
 				if next.get("id") == "gatherers":
 					_corpse_fallback()
 			else:
@@ -341,9 +335,7 @@ func _process(delta: float) -> void:
 
 
 func _step_done() -> void:
-	_tick.visible = true
-	_title.add_theme_color_override("font_color", UiTheme.GOOD)
-	_progress.text = "Well done!"
+	card.show_done()
 	highlight.clear()
 	Sfx.play("chime", 0.0)
 	game.events.debug("tutorial step %d done" % (step + 1))
@@ -389,116 +381,7 @@ func _corpse_fallback() -> void:
 		game.corpses.spawn("goblin", w.wave, at + Vector2(0.3 * k, -0.2 * k))
 
 
-# --- the card -----------------------------------------------------------------------
-
-func _build_card() -> void:
-	var hud := game.hud
-	card = PanelContainer.new()
-	card.name = "TutorialCard"
-	card.add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a14ee"), UiTheme.GOLD, 3, 12, 14))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	card.add_child(v)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
-	v.add_child(head)
-	_tick = hud._icon(Art.tex("icon_check"), 28)
-	_tick.visible = false
-	head.add_child(_tick)
-	_title = hud._label("", 22, UiTheme.GOLD)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head.add_child(_title)
-	_text = hud._label("", 17)
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_text)
-	_go = hud._button("", Vector2(0, 50))
-	UiTheme.style_good(_go)
-	_go.pressed.connect(_on_go)
-	v.add_child(_go)
-	_end_row = HBoxContainer.new()
-	_end_row.add_theme_constant_override("separation", 8)
-	v.add_child(_end_row)
-	var on := hud._button("Play on", Vector2(0, 50))
-	on.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiTheme.style_good(on)
-	on.pressed.connect(finish.bind(true))
-	_end_row.add_child(on)
-	var title := hud._button("Back to title", Vector2(0, 50))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.pressed.connect(finish.bind(false))
-	_end_row.add_child(title)
-	var foot := HBoxContainer.new()
-	v.add_child(foot)
-	_progress = hud._label("", 14, UiTheme.MUTED)
-	_progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_progress.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(_progress)
-	_skip = hud._button("Skip tutorial", Vector2(0, 36))
-	_skip.flat = true
-	_skip.add_theme_font_size_override("font_size", 15)
-	_skip.add_theme_color_override("font_color", UiTheme.MUTED)
-	_skip.pressed.connect(open_skip_dialog)
-	foot.add_child(_skip)
-	hud.add_layer(card, false)
-	_build_skip_dialog()
-
-
-## Top left under the top bar; beside the hero panel or the villager list
-## while one is open (portrait: under it), and under the placing hint in
-## portrait.
-func _place_card() -> void:
-	var hud := game.hud
-	var vp := hud.ui_size()
-	var portrait := hud.is_portrait()
-	var w := minf(vp.x - 20.0, 520.0) if portrait else 360.0
-	var pos := Vector2(10.0, hud.top_height() + 6.0)
-	var corner := hud.corner_panel_rect()
-	corner.position = hud.to_ui(corner.position)
-	if corner.has_area():
-		if portrait:
-			pos.y = corner.end.y + 6.0
-		else:
-			pos.x = corner.end.x + 10.0
-	if portrait and hud.mode_controls.hint_panel.visible:
-		pos.y = maxf(pos.y, hud.to_ui(hud.mode_controls.hint_panel.get_global_rect().end).y + 6.0)
-	card.custom_minimum_size.x = w
-	card.size = Vector2(w, 0.0)
-	card.position = pos
-
-
-func _build_skip_dialog() -> void:
-	var hud := game.hud
-	skip_dialog = CenterContainer.new()
-	skip_dialog.name = "TutorialSkip"
-	skip_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	skip_dialog.mouse_filter = Control.MOUSE_FILTER_STOP
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a14"), UiTheme.GOLD, 4, 14, 22))
-	skip_dialog.add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	v.custom_minimum_size = Vector2(minf(400.0, game.get_viewport().get_visible_rect().size.x - 64.0), 0)
-	panel.add_child(v)
-	v.add_child(hud._label("Skip the tutorial?", 26, UiTheme.GOLD))
-	var t := hud._label("You can play on in this village.", 17)
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(t)
-	var on := hud._button("Play on", Vector2(0, 54))
-	UiTheme.style_good(on)
-	on.pressed.connect(finish.bind(true))
-	v.add_child(on)
-	var title := hud._button("Back to title", Vector2(0, 50))
-	UiTheme.style_danger(title)
-	title.pressed.connect(finish.bind(false))
-	v.add_child(title)
-	var back := hud._button("Back to the tutorial", Vector2(0, 46))
-	back.pressed.connect(func() -> void: skip_dialog.visible = false)
-	v.add_child(back)
-	skip_dialog.visible = false
-	hud.add_layer(skip_dialog, true)
-	PopupStack.register(skip_dialog, func() -> void: skip_dialog.visible = false)
-
+# --- the card ---------------------------------------------------------------------
 
 ## A step's button (the welcome's "Let's go"): straight on to the next step.
 func _on_go() -> void:
@@ -507,7 +390,7 @@ func _on_go() -> void:
 
 
 func open_skip_dialog() -> void:
-	skip_dialog.visible = true
+	skip_dialog.open_dialog()
 
 
 # --- the end --------------------------------------------------------------------------

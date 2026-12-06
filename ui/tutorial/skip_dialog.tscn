@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://mjlus4c9fq4ci"]
+
+[ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/tutorial/skip_dialog.gd" id="2_script"]
+
+[node name="TutorialSkipDialog" instance=ExtResource("1_base") unique_id=2020726306]
+theme_type_variation = &"DialogPanel"
+script = ExtResource("2_script")
+dims_screen = true
+
+[node name="Frame" parent="." index="0" unique_id=1049118212]
+theme_override_constants/separation = 12
+
+[node name="Title" parent="Frame/Top/Head" index="0" unique_id=1656700575]
+theme_override_font_sizes/font_size = 26
+text = "Skip the tutorial?"
+
+[node name="CloseButton" parent="Frame/Top/Head" index="1" unique_id=322404073]
+visible = false
+
+[node name="TitleRule" parent="Frame/Top" index="1" unique_id=1720917910]
+visible = false
+
+[node name="Body" parent="Frame" index="1" unique_id=862415275]
+theme_override_constants/separation = 12
+
+[node name="Text" type="Label" parent="Frame/Body" index="0" unique_id=257413204]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "You can play on in this village."
+autowrap_mode = 3
+
+[node name="PlayOnButton" type="Button" parent="Frame/Body" index="1" unique_id=529346744]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoodButton"
+text = "Play on"
+
+[node name="TitleButton" type="Button" parent="Frame/Body" index="2" unique_id=2116060078]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"DangerButton"
+text = "Back to title"
+
+[node name="BackButton" type="Button" parent="Frame/Body" index="3" unique_id=467692504]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+focus_mode = 0
+text = "Back to the tutorial"

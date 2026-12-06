@@ -1356,6 +1356,24 @@ func corner_panel_rect() -> Rect2:
 	return Rect2()
 
 
+## Where a guided card goes (the tutorial's, a scenario's; UI coordinates):
+## top left, `gap` under the top bar, `margin` from the left; beside a panel
+## open in that corner (portrait: `gap` under it), and under the placing hint
+## in portrait.
+func corner_card_position(margin: float, gap: float) -> Vector2:
+	var pos := Vector2(margin, top_height() + gap)
+	var corner := corner_panel_rect()
+	corner.position = to_ui(corner.position)
+	if corner.has_area():
+		if _portrait:
+			pos.y = corner.end.y + gap
+		else:
+			pos.x = corner.end.x + margin
+	if _portrait and mode_controls.hint_panel.visible:
+		pos.y = maxf(pos.y, to_ui(mode_controls.hint_panel.get_global_rect().end).y + gap)
+	return pos
+
+
 ## The part of the screen where the map shows: below the top bar, above the
 ## bottom sheet (portrait) or left of the open sidebar (landscape).
 func map_rect() -> Rect2:
