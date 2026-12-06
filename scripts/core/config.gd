@@ -645,9 +645,9 @@ const LURK_LINGER := 30.0  # s
 
 ## Villager roles (what each costs, its speed, where it works) are data:
 ## CivilianData in data/civilians/.
-## Unit kinds and villager roles that have to be unlocked first, and how
-## (docs/world-design.md §9.4, §9.6). Unlocks are global: for every village.
-const LOCKED := {"summoner": "stone_circle", "apprentice": "mage_tower", "acolyte": "chapel", "miner": "mine"}
+## Unit kinds and villager roles that have to be unlocked first are data
+## (MilitaryData.locked, CivilianData.locked; Game.locked_kinds); unlocks are
+## global, for every village (docs/world-design.md §9.4, §9.6).
 
 ## Villagers have HP: any enemy can hurt them (they flee, never fight); at 0
 ## they die. At home they heal CIVILIAN_REGEN per second. Thick-skinned
@@ -658,8 +658,8 @@ const FOOD_UPKEEP := 0.05  # food per civilian per second
 ## Every military unit eats too (docs/village-design.md §2a), wherever it is
 ## (post, bench, reserve, walking, downed); the hero and summons never do.
 ## Food per second: MILITARY_UPKEEP_BASE x (1 + MILITARY_UPKEEP_PER_LEVEL x
-## (level - 1)), x MILITARY_UPKEEP_SPEC for a specialisation (a "branch_of"
-## kind). Scenario.army_upkeep scales it.
+## (level - 1)), x MILITARY_UPKEEP_SPEC for a specialisation (MilitaryData.branch_of set;
+## MilitaryData.upkeep_at). Scenario.army_upkeep scales it.
 const MILITARY_UPKEEP_BASE := 0.02
 const MILITARY_UPKEEP_PER_LEVEL := 0.1
 const MILITARY_UPKEEP_SPEC := 1.2
@@ -824,16 +824,11 @@ const ADVANCEMENT_CATEGORIES: Dictionary[AdvancementData.Category, String] = {
 	AdvancementData.Category.HEARTH: "Hearth", AdvancementData.Category.FRONTIER: "Frontier",
 }
 ## Better targeting (docs/advancements-design.md §5): the rule per unit kind
-## (and summon kind); anyone not listed keeps the default. Rules: "default"
-## (nearest the village centre), "weakest", "strongest", "fastest", "group"
-## (most enemies around it), "pushable" (what a throw-back moves first),
-## "unholy" (unholy first), "support" (the support flag first).
-const TARGETING_BETTER := {
-	"swiftbowman": "weakest", "crossbowman": "strongest", "apprentice": "weakest",
-	"fire_mage": "group", "ice_mage": "fastest", "spatial_mage": "pushable",
-	"acolyte": "unholy", "inquisitor": "unholy",
-	"earth": "strongest", "fire": "group", "thorn": "fastest",
-}
+## and summon kind is data (MilitaryData.targeting_better,
+## SummonData.targeting_better); anyone else keeps the default. Rules:
+## "default" (nearest the village centre), "weakest", "strongest", "fastest",
+## "group" (most enemies around it), "pushable" (what a throw-back moves
+## first), "unholy" (unholy first), "support" (the support flag first).
 ## Manual targeting: the switch every tower gets, in its order (the first is the default).
 const TARGETING_MANUAL: Array[String] = ["default", "weakest", "strongest", "fastest", "support"]
 const TARGETING_NAMES := {"default": "Nearest the centre", "weakest": "Weakest first", "strongest": "Strongest first",
@@ -843,30 +838,9 @@ const TARGETING_GROUP_RADIUS := 1.5
 
 
 ## --- Military (docs/military-design.md) ------------------------------------------------
-## Every unit goes up to MAX_UNIT_LEVEL. Stats are given for level 1 and level 10
-## ("stats": key -> [level 1, level 10]); levels in between follow the curve
-## (t = 0 at level 1 .. 1 at level 10, value = a + (b - a) * t^curve; "curve"
-## for all of a unit's stats, "curves": stat -> its own exponent).
-## "upgrade_cost" / "train_xp": gold / hero XP to reach level 2 and level 10
-## (along the same curve), "branch_cost": gold to turn into this specialisation.
-## A specialisation's level 1 is never weaker than its base unit's level 3
-## (where it branches: HP, DPS, summons), and its level 10 is stronger than
-## the base unit's level 10 (tests/military_bot.gd).
-## Roles: "ranged" (towers or barracks; own "range" in the field, never upgraded,
-## always below the smallest tower range), "melee" (barracks only), "summoner"
-## (summons elementals; no attack of its own), "healer" (heals allies around it),
-## "support" (High Priest: an aura, see docs/acolyte-design.md).
-## Optional: "glow" (a soft pulsing light behind the figure: its colour),
-## "cast_art" (sprite shown for a moment on every attack), "hunt" (melee
-## target priorities, see "inquisitor"), "aura" stat and "necro_slow" (see
-## "high_priest"), "range" on a melee unit (its reach, else UNIT_MELEE_RANGE),
-## "hits_flyers" (a melee unit that can go for flyers), "vs_mounted" (its
-## damage factor against a mount, never the rider: docs/enemies-design.md
-## §10.12) and "breaks_charge" (a charge on it gives no bonus; its blow halts a
-## mount for MOUNTED halt_time s and spends its charge), the war cry (see
-## "warrior") and rage and lifesteal (see "berserker").
-## "short_desc": a specialisation's few words on its upgrade dialog card (what
-## it does; written by hand, the behaviour itself is code).
+## Every unit kind is a MilitaryData (or a subclass) in data/military/: its
+## stats for level 1 and level MAX_UNIT_LEVEL, the curve between them, its
+## costs, role and posts (documented there).
 const MAX_UNIT_LEVEL := 10
 ## From this level a base unit can also turn into level 1 of a specialisation.
 const BRANCH_MIN_LEVEL := 3
@@ -878,197 +852,6 @@ const UNIT_REGEN := 1.0
 ## barracks' range units chase before turning back.
 const UNIT_MELEE_RANGE := 0.8
 const SORTIE_LEASH := 2.0
-
-const MILITARY := {
-	"archer": {
-		"name": "Archer", "role": "ranged", "posts": ["tower", "barracks"], "recruit": true,
-		"cost": {"gold": 40}, "speed": 1.8, "attack": "arrow", "range": 2.6,
-		"desc": "Shoots arrows, from a tower or out of the barracks.",
-		"stats": {"hp": [30.0, 90.0], "damage": [7.0, 40.0], "cooldown": [1.0, 0.45]},
-		"upgrade_cost": [45, 300], "train_xp": [30, 400],
-		"branches": ["crossbowman", "swiftbowman"],
-	},
-	"crossbowman": {
-		"name": "Crossbowman", "role": "ranged", "posts": ["tower", "barracks"], "recruit": false,
-		"branch_of": "archer", "branch_cost": {"gold": 100},
-		"speed": 1.6, "attack": "bolt", "range": 3.2, "pierce": true,  # (piercing: for shielded enemies, later)
-		"desc": "Slow, heavy crossbow bolts; reaches further than an archer in the field.",
-		"short_desc": ["slow, heavy bolts", "longer reach"],
-		"stats": {"hp": [44.0, 100.0], "damage": [60.0, 240.0], "cooldown": [2.25, 1.7]},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-	},
-	"swiftbowman": {
-		"name": "Swiftbowman", "role": "ranged", "posts": ["tower", "barracks"], "recruit": false,
-		"branch_of": "archer", "branch_cost": {"gold": 100},
-		"speed": 2.0, "attack": "swift_arrow", "range": 2.6,
-		"desc": "A hail of light arrows: tiny hits, very fast.",
-		"short_desc": ["very fast, light arrows"],
-		"stats": {"hp": [44.0, 95.0], "damage": [7.5, 18.0], "cooldown": [0.3, 0.18]},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-	},
-	"shield_bearer": {
-		"name": "Shield Bearer", "role": "melee", "posts": ["barracks"], "recruit": true,
-		"cost": {"gold": 50}, "speed": 1.3, "attack": "strike",
-		"desc": "Barracks only. Huge shield, lots of HP, little damage: holds enemies up.",
-		"stats": {"hp": [55.0, 180.0], "damage": [3.0, 12.0], "cooldown": [1.2, 0.9]},
-		"upgrade_cost": [40, 250], "train_xp": [30, 350],
-		"branches": ["warrior", "berserker", "halberdier"],
-	},
-	# War cry: out on a sortie, at once and then every cry_interval s, every ally
-	# within cry_radius tiles (units out, tower units, summons, heroes, himself)
-	# is hasted by "cry" for "cry_time" s: all its attack, summon and heal timers
-	# run 1 + cry times as fast. One haste per unit, never stacked: an equal or
-	# stronger cry refills it, a weaker one counts once it has run out.
-	"warrior": {
-		"name": "Warrior", "role": "melee", "posts": ["barracks"], "recruit": false,
-		"branch_of": "shield_bearer", "branch_cost": {"gold": 100},
-		"speed": 1.4, "attack": "strike", "cry_interval": 10.0, "cry_radius": 2.5,
-		"desc": "Barracks only. Mail, shield and sword, the most HP of all; his war cry makes allies near him attack faster.",
-		"short_desc": ["the most HP of all"],
-		"stats": {"hp": [90.0, 300.0], "damage": [6.0, 30.0], "cooldown": [1.15, 0.85], "cry": [0.1, 0.5], "cry_time": [3.0, 5.0]},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-	},
-	# Rage: his strike interval x (1 - rage x share of HP missing). Lifesteal:
-	# while below lifesteal_below of his max HP, he gets back "lifesteal" x the
-	# HP his blows really take (never above his max).
-	"berserker": {
-		"name": "Berserker", "role": "melee", "posts": ["barracks"], "recruit": false,
-		"branch_of": "shield_bearer", "branch_cost": {"gold": 100},
-		"speed": 1.6, "attack": "strike", "lifesteal_below": 0.5,
-		"desc": "Barracks only. A great axe and no armour: the more HP he has lost, the faster he strikes, and when low he heals from his blows.",
-		"short_desc": ["heals on hits when low"],
-		"stats": {"hp": [85.0, 200.0], "damage": [8.0, 71.0], "cooldown": [1.15, 0.8], "rage": [0.3, 0.8], "lifesteal": [0.1, 0.25]},
-		"curves": {"lifesteal": 1.5},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-	},
-	"halberdier": {
-		"name": "Halberdier", "role": "melee", "posts": ["barracks"], "recruit": false,
-		"branch_of": "shield_bearer", "branch_cost": {"gold": 100},
-		"speed": 1.3, "attack": "strike", "range": 1.2, "hits_flyers": true,
-		"vs_mounted": 2.5, "breaks_charge": true,
-		"desc": "Barracks only. A long halberd reaches farther than other blades, up to flyers, and is the bane of riders.",
-		"short_desc": ["hits flyers", "bane of riders"],
-		"stats": {"hp": [85.0, 200.0], "damage": [9.0, 76.0], "cooldown": [1.25, 0.85]},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-	},
-	"summoner": {
-		"name": "Summoner", "role": "summoner", "posts": ["tower", "barracks"], "recruit": true,
-		"cost": {"gold": 60}, "speed": 1.4, "summon": "earth",
-		"desc": "Summons earth elementals while enemies are near. Fragile, no attack of its own.",
-		"stats": {"hp": [18.0, 50.0], "interval": [6.0, 2.5], "max_summons": [2.0, 8.0], "summon_hp": [20.0, 90.0], "summon_damage": [4.0, 18.0]},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-		"branches": ["fire_summoner", "druid"],
-	},
-	"fire_summoner": {
-		"name": "Fire Summoner", "role": "summoner", "posts": ["tower", "barracks"], "recruit": false,
-		"branch_of": "summoner", "branch_cost": {"gold": 100},
-		"speed": 1.4, "summon": "fire",
-		"desc": "Summons fire elementals, fast: quick and frail, they burn themselves up and explode when they die.",
-		"short_desc": ["fast, exploding fire elementals"],
-		"stats": {"hp": [26.0, 55.0], "interval": [3.0, 1.6], "max_summons": [4.0, 8.0], "summon_hp": [36.0, 95.0], "summon_damage": [7.5, 20.0]},
-		"upgrade_cost": [70, 300], "train_xp": [45, 400],
-	},
-	"apprentice": {
-		"name": "Apprentice", "role": "ranged", "posts": ["tower", "barracks"], "recruit": true,
-		"cost": {"gold": 55}, "speed": 1.6, "attack": "orb", "range": 2.8,
-		"desc": "A young mage: whirling dark-blue orbs. Grows into a specialised mage.",
-		"stats": {"hp": [20.0, 60.0], "damage": [8.0, 40.0], "cooldown": [1.0, 0.55]},
-		"upgrade_cost": [50, 300], "train_xp": [35, 400],
-		"branches": ["fire_mage", "ice_mage", "healing_mage", "spatial_mage"],
-	},
-	"fire_mage": {
-		"name": "Fire Mage", "role": "ranged", "posts": ["tower", "barracks"], "recruit": false,
-		"branch_of": "apprentice", "branch_cost": {"gold": 120},
-		"speed": 1.6, "attack": "fireball", "range": 2.8,
-		"desc": "Fireballs that explode: an apprentice's damage, splashed over whole groups.",
-		"short_desc": ["deals fire AoE"],
-		"stats": {"hp": [29.0, 65.0], "damage": [16.0, 42.0], "cooldown": [0.95, 0.55], "splash": [1.2, 1.8]},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-	},
-	"ice_mage": {
-		"name": "Ice Mage", "role": "ranged", "posts": ["tower", "barracks"], "recruit": false,
-		"branch_of": "apprentice", "branch_cost": {"gold": 120},
-		"speed": 1.6, "attack": "frost", "range": 2.8,
-		"desc": "Frost orbs: a bit more damage, and the enemy hit is slowed for a while.",
-		"short_desc": ["slows enemies"],
-		"stats": {"hp": [29.0, 65.0], "damage": [16.0, 44.0], "cooldown": [0.95, 0.55], "slow": [0.7, 0.4], "slow_time": [2.0, 3.5]},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-	},
-	"healing_mage": {
-		"name": "Healing Mage", "role": "healer", "posts": ["tower", "barracks"], "recruit": false,
-		"branch_of": "apprentice", "branch_cost": {"gold": 120},
-		"speed": 1.6, "attack": "heal",
-		"desc": "No damage. Heals every allied unit and hero around it (not summons): in a tower as far as the tower reaches, elsewhere within its own radius.",
-		"short_desc": ["no damage"],
-		"stats": {"hp": [29.0, 65.0], "heal": [6.0, 30.0], "cooldown": [3.0, 1.4], "radius": [2.5, 3.5]},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-	},
-	"spatial_mage": {
-		"name": "Spatial Mage", "role": "ranged", "posts": ["tower", "barracks"], "recruit": false,
-		"branch_of": "apprentice", "branch_cost": {"gold": 120},
-		"speed": 1.6, "attack": "warp", "range": 2.8,
-		"desc": "An apprentice's damage, and the enemy hit is thrown back along its road.",
-		"short_desc": ["teleports enemies back"],
-		"stats": {"hp": [29.0, 65.0], "damage": [16.0, 42.0], "cooldown": [0.95, 0.55], "push": [1.5, 4.0]},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-	},
-	"acolyte": {
-		"name": "Acolyte", "role": "ranged", "posts": ["tower", "barracks"], "recruit": true,
-		"cost": {"gold": 50}, "speed": 1.7, "attack": "holy_beam", "range": 1.6,
-		"glow": "#ffe9a0", "cast_art": "unit_acolyte_cast",
-		"desc": "Prays, and a beam of holy light falls on the enemy from above. Short reach out of the barracks; holy damage hurts the undead most.",
-		"stats": {"hp": [30.0, 90.0], "damage": [6.5, 36.0], "cooldown": [1.0, 0.48]},
-		"upgrade_cost": [50, 300], "train_xp": [35, 400],
-		"branches": ["inquisitor", "high_priest"],
-	},
-	# Holy melee. Target: the lowest "effective distance" (real distance minus
-	# the bonus of the enemy's class) among enemies within the barracks' reach;
-	# a class's enemies farther than its max are ignored. Classes: "witch"
-	# (the witch), "unholy" (ENEMIES "unholy", or raised). It drops its fight
-	# only for an enemy at least hunt_switch tiles better.
-	"inquisitor": {
-		"name": "Inquisitor", "role": "melee", "posts": ["barracks"], "recruit": false,
-		"branch_of": "acolyte", "branch_cost": {"gold": 100},
-		"speed": 1.6, "attack": "smite",
-		"hunt": {"witch": {"bonus": 4.0, "max": 7.0}, "unholy": {"bonus": 2.0, "max": 5.0}}, "hunt_switch": 1.0,
-		"desc": "Holy cross and warhammer. Hunts witches first, then the undead, then anything else. Barracks only.",
-		"short_desc": ["holy melee, barracks only", "hunts witches and undead"],
-		"stats": {"hp": [45.0, 140.0], "damage": [17.0, 57.0], "cooldown": [1.1, 0.75]},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-	},
-	# No attack: a weak melee counter-strike (damage / cooldown) when hit in
-	# melee. Aura: allies within reach (on a tower the tower's range, out of
-	# the barracks on a sortie its own "range") deal +aura x damage (the
-	# strongest aura counts, never stacked); necromancers in it, or raising a
-	# corpse in it, take necro_slow x as long.
-	"high_priest": {
-		"name": "High Priest", "role": "support", "posts": ["tower", "barracks"], "recruit": false,
-		"branch_of": "acolyte", "branch_cost": {"gold": 100},
-		"speed": 1.5, "attack": "strike", "range": 2.6, "glow": "#fff2c0", "necro_slow": 2.0,
-		"desc": "Blesses every ally around it: more damage for units, towers, the hero and summons. Units downed on a barracks bench in it get back on their feet sooner. Necromancers raise slower near it.",
-		"short_desc": ["faster revives on benches", "slows necromancy"],
-		"stats": {"hp": [44.0, 95.0], "aura": [0.02, 0.2], "revive": [1.25, 3.0], "damage": [3.0, 10.0], "cooldown": [1.4, 1.0]},
-		"upgrade_cost": [60, 300], "train_xp": [40, 400],
-	},
-	# The summoner's plant branch (docs/military-design.md §3b): thornlings,
-	# slow and sturdy, whose every blow roots the enemy in place for "root"
-	# seconds (then it is immune for a while: data/summons/thorn.tres root_immunity).
-	# Scenario 7's grove druids are druids that take no orders
-	# (MilitaryUnit.bound).
-	"druid": {
-		"name": "Druid", "role": "summoner", "posts": ["tower", "barracks"], "recruit": false,
-		"branch_of": "summoner", "branch_cost": {"gold": 100},
-		"speed": 1.3, "summon": "thorn",
-		"desc": "Calls up thornlings: slow and tough, and every blow roots the enemy in place for a moment.",
-		"short_desc": ["thornlings root enemies"],
-		"stats": {"hp": [26.0, 56.0], "interval": [5.0, 2.5], "max_summons": [3.0, 8.0], "summon_hp": [36.0, 100.0], "summon_damage": [7.2, 23.0], "root": [0.6, 1.2]},
-		"upgrade_cost": [70, 300], "train_xp": [45, 400],
-	},
-}
-## Recruitable units in the Army tab (specialisations come from upgrades).
-const MILITARY_ORDER: Array[String] = ["archer", "shield_bearer", "summoner", "apprentice", "acolyte"]
-## Kinds in tech-tree order (base unit, then its specialisations).
-const MILITARY_TREE: Array[String] = ["archer", "crossbowman", "swiftbowman", "shield_bearer", "warrior", "berserker", "halberdier", "summoner", "fire_summoner", "druid", "apprentice", "fire_mage", "ice_mage", "healing_mage", "spatial_mage", "acolyte", "inquisitor", "high_priest"]
 
 ## A poison dose (docs/enemies-design.md §4; Poison): the first tick is the
 ## blow's damage, at once; every POISON_INTERVAL s the next, POISON_DECAY x
@@ -1089,49 +872,11 @@ const BARRACKS_LEVELS: Array[Dictionary] = [
 ]
 
 
-## A unit's stat at `level` (0-based: 0 = level 1), from the curve (see MILITARY).
-static func unit_stat(kind: String, key: String, level: int) -> float:
-	var spec: Dictionary = MILITARY[kind]
-	var ends: Array = spec["stats"][key]
-	var curve: float = spec.get("curves", {}).get(key, spec.get("curve", 1.0))
-	return _curve(ends[0], ends[1], clampi(level, 0, MAX_UNIT_LEVEL - 1), MAX_UNIT_LEVEL, curve)
-
-
-## Food per second a unit of `kind` at `level` (0-based) eats (MILITARY_UPKEEP_BASE ...).
-static func unit_upkeep(kind: String, level: int) -> float:
-	var spec_x := MILITARY_UPKEEP_SPEC if MILITARY[kind].has("branch_of") else 1.0
-	return MILITARY_UPKEEP_BASE * (1.0 + MILITARY_UPKEEP_PER_LEVEL * level) * spec_x
-
-
-## Gold to go from `level` to the next one (0-based), or {} at the top.
-static func unit_upgrade_cost(kind: String, level: int) -> Dictionary:
-	if level >= MAX_UNIT_LEVEL - 1:
-		return {}
-	var spec: Dictionary = MILITARY[kind]
-	var ends: Array = spec["upgrade_cost"]
-	var v := _curve(ends[0], ends[1], level, MAX_UNIT_LEVEL - 1, spec.get("curve", 1.0))
-	return {"gold": roundi(v / 5.0) * 5}
-
-
-## Hero XP for the next level at the training grounds (before the difficulty factor).
-static func unit_train_xp(kind: String, level: int) -> float:
-	if level >= MAX_UNIT_LEVEL - 1:
-		return 0.0
-	var spec: Dictionary = MILITARY[kind]
-	var ends: Array = spec["train_xp"]
-	return roundf(_curve(ends[0], ends[1], level, MAX_UNIT_LEVEL - 1, spec.get("curve", 1.0)))
-
-
 ## Seconds a downed unit of `level` needs to revive.
 static func unit_revive_time(level: int) -> float:
 	return lerpf(UNIT_REVIVE_TIME[0], UNIT_REVIVE_TIME[1], float(clampi(level, 0, MAX_UNIT_LEVEL - 1)) / (MAX_UNIT_LEVEL - 1))
 
 
-## Value `i` of `n` steps from `first` to `last` (t^curve; 1 = linear).
-static func _curve(first: float, last: float, i: int, n: int, curve: float) -> float:
-	if n <= 1:
-		return last
-	return lerpf(first, last, pow(float(i) / float(n - 1), curve))
 ## Training XP needed is multiplied by this per difficulty (see Settings).
 const TRAIN_XP_DIFFICULTY := {"easy": 0.8, "normal": 1.0, "hard": 1.5}
 ## Training and gold mix: a unit's training progress towards its next level

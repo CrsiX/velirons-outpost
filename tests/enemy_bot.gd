@@ -18,7 +18,7 @@ func _run() -> void:
 	game.map_seed = SEED
 	game.disable_fog = true
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true
 	await frames(3)
 	game.wrathwoods.allowed = false  # (only _test_wrathwood wakes trees)
@@ -1451,7 +1451,7 @@ func _test_riders() -> void:
 	r2.charge_ready = true
 	mh = r2.mount_hp
 	Combat.hit(game, hb, r2, 4.0, null, r2.hit_point())
-	check(is_equal_approx(mh - r2.mount_hp, 4.0 * float(Config.MILITARY["halberdier"]["vs_mounted"])) and r2._halt_left > 0.0 and not r2.charge_ready, "a halberdier does x%s to a mount, halts it and breaks its charge" % str(Config.MILITARY["halberdier"]["vs_mounted"]))
+	check(is_equal_approx(mh - r2.mount_hp, 4.0 * MilitaryData.find(&"halberdier").vs_mounted) and r2._halt_left > 0.0 and not r2.charge_ready, "a halberdier does x%s to a mount, halts it and breaks its charge" % str(MilitaryData.find(&"halberdier").vs_mounted))
 	# Riding off its road (a hunt): on foot it goes back to its road, so the
 	# end of where it rode never counts as reaching the village.
 	var chase_end := at + Vector2(2.0, 2.0)

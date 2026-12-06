@@ -44,7 +44,7 @@ enum Category { ARMS, STRONGHOLD, HEARTH, FRONTIER }
 @export_group("Effects")
 ## Walls, gates, wall towers and watchtowers go to this level (0: no change).
 @export var max_piece_level := 0
-## "better" (a rule per unit kind: TARGETING_BETTER) or "manual" (a switch per tower).
+## "better" (a rule per unit kind: MilitaryData.targeting_better) or "manual" (a switch per tower).
 @export var targeting := ""
 ## Every unit's attack, cast, summon and heal timers this share faster.
 @export var attack_rate := 0.0

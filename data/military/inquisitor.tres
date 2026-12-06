@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="InquisitorData" format=3 uid="uid://bcev18jlhvqna"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_lu8nn"]
+[ext_resource type="Script" uid="uid://lm5v7mbxw1ao" path="res://scripts/units/inquisitor_data.gd" id="2_i2vj6"]
+
+[sub_resource type="Resource" id="Resource_xmweb"]
+script = ExtResource("1_lu8nn")
+gold = 100
+
+[sub_resource type="Resource" id="Resource_xxv76"]
+script = ExtResource("1_lu8nn")
+
+[resource]
+script = ExtResource("2_i2vj6")
+hunt_witch = Vector2(4, 7)
+hunt_unholy = Vector2(2, 5)
+hunt_switch = 1.0
+display_name = "Inquisitor"
+description = "Holy cross and warhammer. Hunts witches first, then the undead, then anything else. Barracks only."
+short_description = Array[String](["holy melee, barracks only", "hunts witches and undead"])
+order = 16
+role = 1
+posts = Array[String](["barracks"])
+cost = SubResource("Resource_xxv76")
+branch_of = "acolyte"
+branch_cost = SubResource("Resource_xmweb")
+speed = 1.6
+attack = &"smite"
+targeting_better = "unholy"
+upgrade_gold = Vector2(60, 300)
+train_xp = Vector2(40, 400)
+hp = Vector2(45, 140)
+damage = Vector2(17, 57)
+cooldown = Vector2(1.1, 0.75)

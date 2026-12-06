@@ -230,7 +230,7 @@ func _fill_posts() -> void:
 		var u := _reserve_unit_for(post)
 		if u == null:
 			var kind := _next_kind(cls)
-			if kind == "" or not _can_afford_after_claims(Config.MILITARY[kind]["cost"]):
+			if kind == "" or not _can_afford_after_claims(MilitaryData.find(StringName(kind)).cost.to_dict()):
 				continue
 			var r := _cmd("recruit_unit", {"kind": kind})
 			if not r["ok"]:
@@ -265,7 +265,7 @@ func _next_kind(cls: String) -> String:
 	var post := "barracks" if cls == "barracks" else "tower"
 	var usable: Array[String] = []
 	for k: String in kinds:
-		if game.is_unlocked(k) and (Config.MILITARY[k]["posts"] as Array).has(post):
+		if game.is_unlocked(k) and MilitaryData.find(StringName(k)).posts.has(post):
 			usable.append(k)
 	if usable.is_empty():
 		return "" if kinds.is_empty() else (kinds[0] if game.is_unlocked(kinds[0]) else "")
@@ -420,13 +420,13 @@ func _unit_upgrades() -> void:
 		var opts := u.upgrade_options().filter(func(o: Dictionary) -> bool: return o["to"] == to)
 		if opts.is_empty():
 			continue
-		var cost: Dictionary = opts[0]["cost"]
-		if float(cost.get("gold", 0)) > spare:
-			_saving = int(cost.get("gold", 0))
+		var cost: Cost = opts[0]["cost"]
+		if float(cost.gold) > spare:
+			_saving = cost.gold
 			break  # (saving up for the lowest one: the units wait)
 		var r := _cmd("upgrade_unit", {"unit": u.nid, "to": to})
 		if r["ok"]:
-			spare -= float(cost.get("gold", 0))
+			spare -= float(cost.gold)
 
 
 ## What `u` becomes next: its profile's specialisation as soon as it can, else
@@ -445,7 +445,7 @@ func _upgrade_choice(u: MilitaryUnit) -> String:
 ## A specialisation that can't serve where the unit stands would send it back
 ## to the reserve: only with a barracks to go to.
 func _branch_fits(u: MilitaryUnit, branch: String) -> bool:
-	var posts: Array = Config.MILITARY[branch]["posts"]
+	var posts := MilitaryData.find(StringName(branch)).posts
 	if u.post != null and posts.has(u.post.post_kind()):
 		return true
 	return not _buildings_of("barracks").is_empty() and posts.has("barracks")
@@ -477,7 +477,7 @@ func _next_unit_cost() -> int:
 			continue
 		var kind := _next_kind(_post_class(post))
 		if kind != "":
-			return int(Config.MILITARY[kind]["cost"].get("gold", 0))
+			return MilitaryData.find(StringName(kind)).cost.gold
 	return 0
 
 

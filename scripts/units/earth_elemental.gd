@@ -145,7 +145,7 @@ func _pick_target() -> void:
 		if d <= Config.SUMMON_SIGHT and e.grid_pos.distance_to(Vector2(home)) <= Config.SUMMON_LEASH + Config.SUMMON_SIGHT:
 			seen.append(e)
 	# Its tower's targeting rule first (Targeting), then the nearest; eggs last.
-	var keys := Targeting.keys(Targeting.rule(village, tower if is_instance_valid(tower) else null, summon), seen)
+	var keys := Targeting.keys(Targeting.rule(village, tower if is_instance_valid(tower) else null, data().targeting_better), seen)
 	var best_rule := INF
 	for node in seen:
 		var e := node as Enemy

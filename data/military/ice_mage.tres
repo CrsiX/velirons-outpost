@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MilitaryData" format=3 uid="uid://dgllav02stjey"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_tv3b8"]
+[ext_resource type="Script" uid="uid://bpcvi6tyedjj" path="res://scripts/units/military_data.gd" id="2_eodbj"]
+
+[sub_resource type="Resource" id="Resource_8dagb"]
+script = ExtResource("1_tv3b8")
+gold = 120
+
+[sub_resource type="Resource" id="Resource_t7u2f"]
+script = ExtResource("1_tv3b8")
+
+[resource]
+script = ExtResource("2_eodbj")
+display_name = "Ice Mage"
+description = "Frost orbs: a bit more damage, and the enemy hit is slowed for a while."
+short_description = Array[String](["slows enemies"])
+order = 12
+posts = Array[String](["tower", "barracks"])
+cost = SubResource("Resource_t7u2f")
+branch_of = "apprentice"
+branch_cost = SubResource("Resource_8dagb")
+speed = 1.6
+attack = &"frost"
+field_range = 2.8
+targeting_better = "fastest"
+upgrade_gold = Vector2(60, 300)
+train_xp = Vector2(40, 400)
+hp = Vector2(29, 65)
+damage = Vector2(16, 44)
+cooldown = Vector2(0.95, 0.55)
+slow = Vector2(0.7, 0.4)
+slow_time = Vector2(2, 3.5)

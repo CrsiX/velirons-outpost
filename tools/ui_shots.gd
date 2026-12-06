@@ -499,8 +499,8 @@ func _upgrade() -> void:
 ## Every unit card big, on one sheet with its kind's name.
 func _unit_cards() -> void:
 	var cards: Array[Array] = []
-	for kind: String in Config.MILITARY:
-		cards.append(["unit_card_" + kind, str(Config.MILITARY[kind].name)])
+	for kind in MilitaryData.ids():
+		cards.append(["unit_card_" + kind, MilitaryData.find(kind).display_name])
 	await _card_sheet("unit_cards", cards)
 
 
@@ -669,7 +669,7 @@ func _swap() -> void:
 	_sg.map_seed = 4242
 	add_child(_sg)
 	await _frames(30)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		_sg.unlocks[k] = true
 	_sg.fog.reveal_all()
 	_sg.waves.countdown = 99999.0
@@ -3419,7 +3419,7 @@ func _store_game(map_seed: int) -> Game:
 	g.waves.countdown = 74.0  # (held there: a believable clock on the bar)
 	g.waves.hold = true
 	g.fog.reveal_all()
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		g.unlocks[k] = true
 	g.economy.add("gold", 50000)
 	g.economy.add("materials", 5000)

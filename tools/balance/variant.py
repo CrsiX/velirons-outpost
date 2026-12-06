@@ -4,7 +4,7 @@ the balancing bot's own tables or of the data files in data/ changed, so a
 balance idea can be played by the bot without touching the real ones (docs/balance-bot-design.md §6).
 
     variant.py --src . --dst /tmp/v1 --set relics/hawkeye.tower_range=0.2 --set 'WAVE_HP_GROWTH*=0.9'
-    variant.py --src . --dry --set MILITARY.archer.stats.hp=[40,120]
+    variant.py --src . --dry --set "military/archer.hp=Vector2(40, 120)"
     variant.py --src . --dry --set BalanceConfig.BOT.speed=2.0
 
 A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
@@ -42,7 +42,7 @@ MIGRATED = {"RELICS": "relics", "DAMAGE_INFO": "damage_categories", "DEFENSE_CLA
             "PIECE_MATERIAL_BY_MAP_TYPE": "map_types", "TREASURES": "treasures", "ATTACKS": "attacks",
             "PIECE_MATERIALS": "piece_materials", "ZONES": "zones", "BRIDGE_STYLES": "zones", "ZONE_ORDER": "zones",
             "UNLOCK_SITES": "unlock_sites", "CIVILIANS": "civilians", "SUMMONS": "summons",
-            "ADVANCEMENTS": "advancements"}
+            "ADVANCEMENTS": "advancements", "MILITARY": "military"}
 # Scripts other than config.gd whose constants a --set may change, by class name.
 CONST_FILES = {"BalanceConfig": "tools/balance/balance_config.gd"}
 # Former config.gd constants that are now in one of CONST_FILES: old name -> new path.
@@ -61,7 +61,13 @@ SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
                         "(each a Vector2(level 1, last level))",
          "HERO_MAX_LEVEL": "hero/hero.max_level",
          "HERO_XP_PER_ACTION": "hero/hero.xp_<action> (hero/hero.xp_kill)",
-         "HERO_LOOK": "hero/hero.look.<property>"}
+         "HERO_LOOK": "hero/hero.look.<property>",
+         # military units: data/military/<kind>.tres (MilitaryData and its subclasses)
+         "LOCKED": "military/<kind>.locked, civilians/<role>.locked (which site unlocks it: "
+                   "unlock_sites/<id>.unlocks)",
+         "TARGETING_BETTER": "military/<kind>.targeting_better, summons/<id>.targeting_better",
+         "MILITARY_ORDER": "military/<kind>.recruit and military/<kind>.order",
+         "MILITARY_TREE": "military/<kind>.order"}
 # Former config.gd settings bags, flattened into one constant per key named
 # BAG_KEY (FLEE.clear_radius is now FLEE_CLEAR_RADIUS): old name -> {key: what
 # to use instead, where that isn't BAG_KEY or the value changed shape}.

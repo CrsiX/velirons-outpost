@@ -93,7 +93,7 @@ func _run() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
 	game.map_seed = SEED
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true  # (this test predates unit unlocks: tests/world_bot.gd)
 	await frames(3)
 	game.fog.reveal_all()  # (the whole map known, as the Debug page's Reveal does)
@@ -120,14 +120,14 @@ func _run() -> void:
 # --- config ------------------------------------------------------------------------------
 
 func _dps(kind: String, lv: int) -> float:
-	return Config.unit_stat(kind, "damage", lv) / Config.unit_stat(kind, "cooldown", lv)
+	return MilitaryData.find(StringName(kind)).stat_at(MilitaryData.Stat.DAMAGE, lv) / MilitaryData.find(StringName(kind)).stat_at(MilitaryData.Stat.COOLDOWN, lv)
 
 
 ## Elementals' damage per blow, all of them together: max_summons x
 ## summon_damage x the summon kind's damage factor.
 func _summon_output(kind: String, lv: int) -> float:
-	var f := SummonData.find(StringName(str(Config.MILITARY[kind].get("summon", "earth")))).damage
-	return roundi(Config.unit_stat(kind, "max_summons", lv)) * Config.unit_stat(kind, "summon_damage", lv) * f
+	var f := SummonData.find((MilitaryData.find(StringName(kind)) as SummonerData).summon).damage
+	return roundi(MilitaryData.find(StringName(kind)).stat_at(MilitaryData.Stat.MAX_SUMMONS, lv)) * MilitaryData.find(StringName(kind)).stat_at(MilitaryData.Stat.SUMMON_DAMAGE, lv) * f
 
 
 ## The specialisation rules (docs/military-design.md §3), as the list of what
@@ -142,29 +142,30 @@ func _spec_rule_breaks() -> Array[String]:
 	var out: Array[String] = []
 	var b3 := Config.BRANCH_MIN_LEVEL - 1
 	var top := Config.MAX_UNIT_LEVEL - 1
-	for k in Config.MILITARY:
-		var sp: Dictionary = Config.MILITARY[k]
-		if not sp.has("branch_of"):
+	for id in MilitaryData.ids():
+		var k := String(id)
+		var sp := MilitaryData.find(id)
+		if not sp.is_branch():
 			continue
-		var b: String = sp["branch_of"]
-		var attacks: bool = sp["role"] in ["ranged", "melee"]
-		if Config.unit_stat(k, "hp", 0) < Config.unit_stat(b, "hp", b3) - 0.001:
+		var b := sp.branch_of
+		var attacks := sp.role in [MilitaryData.Role.RANGED, MilitaryData.Role.MELEE]
+		if MilitaryData.find(StringName(k)).stat_at(MilitaryData.Stat.HP, 0) < MilitaryData.find(StringName(b)).stat_at(MilitaryData.Stat.HP, b3) - 0.001:
 			out.append("%s L1 HP" % k)
 		if attacks and _dps(k, 0) < _dps(b, b3) - 0.001:
 			out.append("%s L1 DPS" % k)
-		if sp["stats"].has("interval"):
-			for key in ["summon_hp", "summon_damage"]:
-				if Config.unit_stat(k, key, 0) < Config.unit_stat(b, key, b3) - 0.001:
-					out.append("%s L1 %s" % [k, key])
-			if roundi(Config.unit_stat(k, "max_summons", 0)) < roundi(Config.unit_stat(b, "max_summons", b3)):
+		if sp is SummonerData:
+			for key in [MilitaryData.Stat.SUMMON_HP, MilitaryData.Stat.SUMMON_DAMAGE]:
+				if sp.stat_at(key, 0) < MilitaryData.find(StringName(b)).stat_at(key, b3) - 0.001:
+					out.append("%s L1 %s" % [k, MilitaryData.Stat.keys()[key]])
+			if roundi(MilitaryData.find(StringName(k)).stat_at(MilitaryData.Stat.MAX_SUMMONS, 0)) < roundi(MilitaryData.find(StringName(b)).stat_at(MilitaryData.Stat.MAX_SUMMONS, b3)):
 				out.append("%s L1 max_summons" % k)
-			if Config.unit_stat(k, "interval", 0) > Config.unit_stat(b, "interval", b3) + 0.001:
+			if MilitaryData.find(StringName(k)).stat_at(MilitaryData.Stat.INTERVAL, 0) > MilitaryData.find(StringName(b)).stat_at(MilitaryData.Stat.INTERVAL, b3) + 0.001:
 				out.append("%s L1 interval" % k)
-		if Config.unit_stat(k, "hp", top) <= Config.unit_stat(b, "hp", top):
+		if MilitaryData.find(StringName(k)).stat_at(MilitaryData.Stat.HP, top) <= MilitaryData.find(StringName(b)).stat_at(MilitaryData.Stat.HP, top):
 			out.append("%s L10 HP" % k)
 		if attacks and _dps(k, top) <= _dps(b, top):
 			out.append("%s L10 DPS" % k)
-		if sp["stats"].has("interval") and _summon_output(k, top) <= _summon_output(b, top):
+		if sp is SummonerData and _summon_output(k, top) <= _summon_output(b, top):
 			out.append("%s L10 summon output" % k)
 	return out
 
@@ -197,42 +198,52 @@ func _test_config() -> void:
 	var ranges_ok := true
 	var tree_ok := true
 	var curves_ok := true
-	for k in Config.MILITARY:
-		var sp: Dictionary = Config.MILITARY[k]
-		if sp.has("range"):
-			ranges_ok = ranges_ok and sp["range"] < min_tower
-		for b in sp.get("branches", []):
-			tree_ok = tree_ok and Config.MILITARY.has(b) and Config.MILITARY[b]["branch_of"] == k and not Config.MILITARY[b]["recruit"]
-		tree_ok = tree_ok and Config.MILITARY_TREE.has(k) and behaviors_have(sp["role"])
-		tree_ok = tree_ok and (not sp.has("attack") or AttackData.exists(StringName(str(sp["attack"]))))
-		for key in sp["stats"]:
-			var a := Config.unit_stat(k, key, 0)
-			var z := Config.unit_stat(k, key, Config.MAX_UNIT_LEVEL - 1)
-			var ends: Array = sp["stats"][key]
-			curves_ok = curves_ok and is_equal_approx(a, ends[0]) and is_equal_approx(z, ends[1])
+	for id in MilitaryData.ids():
+		var sp := MilitaryData.find(id)
+		ranges_ok = ranges_ok and sp.field_range < min_tower
+		if sp.is_branch():
+			tree_ok = tree_ok and MilitaryData.exists(StringName(sp.branch_of)) and not MilitaryData.find(StringName(sp.branch_of)).is_branch() and not sp.recruit
+		tree_ok = tree_ok and behaviors_have(sp.role) and sp.has_stat(MilitaryData.Stat.HP)
+		tree_ok = tree_ok and (sp.attack == &"" or AttackData.exists(sp.attack)) and (sp.attack != &"") == (sp.role != MilitaryData.Role.SUMMONER)
+		tree_ok = tree_ok and (sp is SummonerData) == (sp.role == MilitaryData.Role.SUMMONER) and (not sp is SummonerData or SummonData.exists((sp as SummonerData).summon))
+		for key in sp.stats():
+			var a := sp.stat_at(key, 0)
+			var z := sp.stat_at(key, Config.MAX_UNIT_LEVEL - 1)
+			var ends := sp.range_of(key)
+			curves_ok = curves_ok and is_equal_approx(a, ends.x) and is_equal_approx(z, ends.y)
 	check(Config.MAX_UNIT_LEVEL == 10, "units go up to level 10")
 	check(ranges_ok, "every unit's own range is below the smallest tower range (%.1f)" % min_tower)
-	check(tree_ok, "tech tree: every branch exists, points back, can't be recruited; roles and attacks exist")
+	check(tree_ok, "tech tree: every branch's base unit exists and is no branch itself, branches can't be recruited; roles, attacks and summons exist")
+	# Which site unlocks which unit is said once (UnlockSiteData.unlocks); which units are locked too (MilitaryData.locked).
+	var site_units: Array[String] = []
+	for sid in UnlockSiteData.ids():
+		site_units.append(UnlockSiteData.find(sid).unlocks)
+	var locked_units: Array[String] = []
+	for id in MilitaryData.ids():
+		if MilitaryData.find(id).locked:
+			locked_units.append(String(id))
+	site_units.sort()
+	locked_units.sort()
+	check(site_units == locked_units, "every locked unit has an unlock site, and every site unlocks a locked unit (%s, %s)" % [site_units, locked_units])
 	check(curves_ok, "stat curves run from their level 1 to their level 10 values")
-	var pinned := Config.MILITARY.values().filter(func(sp: Dictionary) -> bool: return sp.has("pinned") or sp.has("upgrade_cost_pinned") or sp.has("train_xp_pinned"))
-	check(pinned.is_empty() and is_equal_approx(Config.unit_stat("archer", "damage", 3), 7.0 + 33.0 / 3.0), "every unit runs on its curves only (no pinned levels)")
-	check(Config.unit_stat("swiftbowman", "cooldown", 0) * 2.0 <= Config.unit_stat("archer", "cooldown", 2), "swiftbowman: at least twice the fire rate")
+	check(is_equal_approx(MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.DAMAGE, 3), 7.0 + 33.0 / 3.0), "every unit runs on its curves only (no pinned levels)")
+	check(MilitaryData.find(&"swiftbowman").stat_at(MilitaryData.Stat.COOLDOWN, 0) * 2.0 <= MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.COOLDOWN, 2), "swiftbowman: at least twice the fire rate")
 	var breaks := _spec_rule_breaks()
 	check(breaks.is_empty(), "every specialisation: level 1 at least as strong as its base unit's level 3, level 10 stronger than its level 10 %s" % str(breaks))
-	check(Config.unit_stat("crossbowman", "cooldown", 0) > 2.0 * Config.unit_stat("archer", "cooldown", 2) and Config.MILITARY["crossbowman"]["range"] > Config.MILITARY["archer"]["range"], "crossbowman: much slower fire, more range")
-	check(Config.unit_stat("shield_bearer", "hp", 0) >= 0.8 * Config.ENEMIES["orc"]["hp"] and Config.unit_stat("shield_bearer", "hp", 0) > 1.5 * Config.unit_stat("archer", "hp", 0) and Config.MILITARY["shield_bearer"]["posts"] == ["barracks"], "shield bearer: orc-like HP, barracks only")
-	check(Config.unit_stat("apprentice", "hp", 0) < Config.unit_stat("archer", "hp", 0), "HP: apprentice < archer")
-	check(Config.unit_stat("ice_mage", "slow", 9) < Config.unit_stat("ice_mage", "slow", 0), "the ice mage's slow grows with its level")
+	check(MilitaryData.find(&"crossbowman").stat_at(MilitaryData.Stat.COOLDOWN, 0) > 2.0 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.COOLDOWN, 2) and MilitaryData.find(&"crossbowman").field_range > MilitaryData.find(&"archer").field_range, "crossbowman: much slower fire, more range")
+	check(MilitaryData.find(&"shield_bearer").stat_at(MilitaryData.Stat.HP, 0) >= 0.8 * Config.ENEMIES["orc"]["hp"] and MilitaryData.find(&"shield_bearer").stat_at(MilitaryData.Stat.HP, 0) > 1.5 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.HP, 0) and Array(MilitaryData.find(&"shield_bearer").posts) == ["barracks"], "shield bearer: orc-like HP, barracks only")
+	check(MilitaryData.find(&"apprentice").stat_at(MilitaryData.Stat.HP, 0) < MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.HP, 0), "HP: apprentice < archer")
+	check(MilitaryData.find(&"ice_mage").stat_at(MilitaryData.Stat.SLOW, 9) < MilitaryData.find(&"ice_mage").stat_at(MilitaryData.Stat.SLOW, 0), "the ice mage's slow grows with its level")
 	var top := 0
-	for k in Config.MILITARY:
+	for k in MilitaryData.ids():
 		for lv in Config.MAX_UNIT_LEVEL - 1:
-			top = maxi(top, int(Config.unit_upgrade_cost(k, lv).get("gold", 0)))
-	check(top <= 300 and Config.unit_upgrade_cost("archer", Config.MAX_UNIT_LEVEL - 1).is_empty(), "upgrades cost at most 300 gold; none past level 10")
+			top = maxi(top, MilitaryData.find(k).upgrade_cost_at(lv).gold)
+	check(top <= 300 and MilitaryData.find(&"archer").upgrade_cost_at(Config.MAX_UNIT_LEVEL - 1).is_zero(), "upgrades cost at most 300 gold; none past level 10")
 	check(Config.unit_revive_time(9) > Config.unit_revive_time(0), "revive time grows with the level (%.0f to %.0f s)" % [Config.unit_revive_time(0), Config.unit_revive_time(9)])
 	check(Config.BARRACKS_LEVELS.map(func(l: Dictionary) -> int: return l["slots"]) == [1, 2, 3], "barracks: 1 / 2 / 3 benches")
 
 
-func behaviors_have(role: String) -> bool:
+func behaviors_have(role: MilitaryData.Role) -> bool:
 	return MilitaryUnit.BEHAVIORS.has(role)
 
 
@@ -391,7 +402,7 @@ func _manned(kind: String, near_gate := false) -> Array:
 			break
 	if tower == null:
 		tower = await build("tower", game.player_village.center + Vector2i(0, -6))
-	var base: String = Config.MILITARY[kind].get("branch_of", kind)
+	var base := MilitaryData.find(StringName(kind)).branch_of if MilitaryData.find(StringName(kind)).is_branch() else kind
 	game.economy.add("gold", 2000)
 	var u := game.army.recruit(base)
 	if kind != base:
@@ -429,7 +440,7 @@ func _test_effects() -> void:
 	e.speed = 1.0
 	e.base_speed = 1.0
 	var slowed := await wait_until(func() -> bool: return e.is_slowed(), 10.0)
-	check(slowed and e.speed < 1.0 and is_equal_approx(e.speed, Config.unit_stat("ice_mage", "slow", 0)), "frost orbs slow the enemy hit (x%.2f)" % e.speed)
+	check(slowed and e.speed < 1.0 and is_equal_approx(e.speed, MilitaryData.find(&"ice_mage").stat_at(MilitaryData.Stat.SLOW, 0)), "frost orbs slow the enemy hit (x%.2f)" % e.speed)
 	e.speed = 0.0
 	await clear_enemies()
 	game.army.unstation(im[0])
@@ -460,7 +471,7 @@ func _test_effects() -> void:
 	# Healing mage: heals units and heroes of every village, not summons.
 	var hm: Array = await _manned("healing_mage")
 	var tw: Tower = hm[1]
-	check(is_equal_approx(HealerBehavior.heal_radius(tw, hm[0]), tw.act_range()) and not is_equal_approx(tw.act_range(), hm[0].stat("radius")), "in a tower it heals as far as the tower reaches (%.1f tiles, not its own %.1f)" % [tw.act_range(), hm[0].stat("radius")])
+	check(is_equal_approx(HealerBehavior.heal_radius(tw, hm[0]), tw.act_range()) and not is_equal_approx(tw.act_range(), hm[0].stat(MilitaryData.Stat.RADIUS)), "in a tower it heals as far as the tower reaches (%.1f tiles, not its own %.1f)" % [tw.act_range(), hm[0].stat(MilitaryData.Stat.RADIUS)])
 	var hurt := game.army.recruit("archer")
 	var far: Soldier = game.army._spawn_walker(hurt, tw.outer_tile())
 	far.set_process(false)
@@ -471,14 +482,14 @@ func _test_effects() -> void:
 	far.set_grid_pos(tw.act_center() + Vector2(tw.act_range() + 0.6, 0.0))
 	await frames(2)
 	var hp1 := hurt.hp
-	await wait(Config.unit_stat("healing_mage", "cooldown", hm[0].level) * 2.0 + 0.5)
+	await wait(MilitaryData.find(&"healing_mage").stat_at(MilitaryData.Stat.COOLDOWN, hm[0].level) * 2.0 + 0.5)
 	check(is_equal_approx(hurt.hp, hp1), "one just outside it doesn't")
 	far.queue_free()
 	hurt.walker = null
 	hurt.state = MilitaryUnit.State.RESERVE
 	var field: Soldier = game.army._spawn_walker(hurt, tw.outer_tile())
 	field.set_process(false)
-	check(is_equal_approx(HealerBehavior.heal_radius(field, hm[0]), hm[0].stat("radius")), "out of a tower (in the field): its own radius (%.1f tiles)" % hm[0].stat("radius"))
+	check(is_equal_approx(HealerBehavior.heal_radius(field, hm[0]), hm[0].stat(MilitaryData.Stat.RADIUS)), "out of a tower (in the field): its own radius (%.1f tiles)" % hm[0].stat(MilitaryData.Stat.RADIUS))
 	field.queue_free()
 	hurt.walker = null
 	var hero := game.hero
@@ -520,9 +531,9 @@ func _test_effects() -> void:
 	check(summoned and beh.summons[0].summon == "fire", "the fire summoner summons fire elementals")
 	if summoned:
 		var fe: EarthElemental = beh.summons[0]
-		var expected := Config.unit_stat("fire_summoner", "summon_hp", 0) * SummonData.find(&"fire").hp
+		var expected := MilitaryData.find(&"fire_summoner").stat_at(MilitaryData.Stat.SUMMON_HP, 0) * SummonData.find(&"fire").hp
 		check(is_equal_approx(fe.max_hp, expected), "less HP (%.0f), more damage (%.1f)" % [fe.max_hp, fe.damage])
-		check(Config.unit_stat("fire_summoner", "interval", 0) < Config.unit_stat("summoner", "interval", 0), "it summons faster than a summoner")
+		check(MilitaryData.find(&"fire_summoner").stat_at(MilitaryData.Stat.INTERVAL, 0) < MilitaryData.find(&"summoner").stat_at(MilitaryData.Stat.INTERVAL, 0), "it summons faster than a summoner")
 		var r := SummonData.find(&"fire").explode_radius
 		var close := await wait_until(when_gone(fe, func(x: Object) -> bool: return not x.dead and x.grid_pos.distance_to(foe.grid_pos) <= r), 20.0)
 		check(close, "the fire elemental reaches the orc")
@@ -552,7 +563,7 @@ func _test_effects() -> void:
 	check(grown and dbeh.summons[0].summon == "thorn" and dbeh.summons[0].label().begins_with("thornling"), "the druid calls up thornlings")
 	if grown:
 		var th: EarthElemental = dbeh.summons[0]
-		check(is_equal_approx(th.max_hp, Config.unit_stat("druid", "summon_hp", 0) * SummonData.find(&"thorn").hp) and is_equal_approx(th.root_time, Config.unit_stat("druid", "root", 0)), "more HP (%.0f), roots for %.1f s" % [th.max_hp, th.root_time])
+		check(is_equal_approx(th.max_hp, MilitaryData.find(&"druid").stat_at(MilitaryData.Stat.SUMMON_HP, 0) * SummonData.find(&"thorn").hp) and is_equal_approx(th.root_time, MilitaryData.find(&"druid").stat_at(MilitaryData.Stat.ROOT, 0)), "more HP (%.0f), roots for %.1f s" % [th.max_hp, th.root_time])
 		check(th.speed < SummonData.find(&"earth").speed, "slower than an earth elemental")
 		check(await wait_until(func() -> bool: return dfoe.is_rooted(), 20.0), "its blow roots the enemy")
 	dfoe.take_damage(1e9)
@@ -586,7 +597,7 @@ func _test_effects() -> void:
 	var sbeh: SummonerBehavior = su.behavior
 	var summoned_out := await wait_until(func() -> bool: return su.out and not sbeh.summons.is_empty(), 30.0)
 	check(summoned_out, "an enemy near: it goes out and summons")
-	check(is_instance_valid(su.walker) and su.walker.is_in_group("melee_defenders") and not su.has_stat("damage"), "out there enemies can attack it; it has no attack of its own")
+	check(is_instance_valid(su.walker) and su.walker.is_in_group("melee_defenders") and not su.has_stat(MilitaryData.Stat.DAMAGE), "out there enemies can attack it; it has no attack of its own")
 	# A witch goes for it too, though it never attacks her (no manned tower near).
 	for t in game.world.towers():
 		if t.garrison:
@@ -617,12 +628,12 @@ func _test_branching() -> void:
 	check(Hud.button_text(dlg.cards[0]["buy"]).begins_with("+1 level  -") and not (dlg.cards[0]["buy"] as Button).disabled, "the level-up comes first: \"%s\"" % Hud.button_text(dlg.cards[0]["buy"]))
 	var lvl_facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("apprentice", 0, ap.upgrade_options()[0]))
 	check(lvl_facts.size() >= 2 and lvl_facts.all(func(t: String) -> bool: return t.begins_with("+")), "a level-up shows what it adds (%s)" % ", ".join(lvl_facts))
-	var fire_facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("apprentice", 0, {"to": "fire_mage", "level": 0, "cost": {}}))
+	var fire_facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("apprentice", 0, {"to": "fire_mage", "level": 0, "cost": Cost.new()}))
 	check(fire_facts[0].ends_with("{dmg}/hit") and fire_facts[1].ends_with("{dmg}/s"), "an attacker shows its damage per hit, then per second (%s)" % ", ".join(fire_facts))
 	check(not fire_facts[0].begins_with("+") and "deals fire AoE" in fire_facts,"a specialisation shows its own level 1 and its short description (%s)" % ", ".join(fire_facts))
-	var heal_facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("apprentice", 2, {"to": "healing_mage", "level": 0, "cost": {}}))
-	var priest_facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("acolyte", 2, {"to": "high_priest", "level": 0, "cost": {}}))
-	check(heal_facts[0].begins_with("heals allies ") and heal_facts[0].ends_with("{hp}/s") and not "heals allies" in Config.MILITARY["healing_mage"]["short_desc"], "the healing mage: \"heals allies N {hp}/s\" first, above its HP (%s)" % ", ".join(heal_facts))
+	var heal_facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("apprentice", 2, {"to": "healing_mage", "level": 0, "cost": Cost.new()}))
+	var priest_facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("acolyte", 2, {"to": "high_priest", "level": 0, "cost": Cost.new()}))
+	check(heal_facts[0].begins_with("heals allies ") and heal_facts[0].ends_with("{hp}/s") and not "heals allies" in MilitaryData.find(&"healing_mage").short_description, "the healing mage: \"heals allies N {hp}/s\" first, above its HP (%s)" % ", ".join(heal_facts))
 	check(priest_facts[0].begins_with("buffs allies +") and priest_facts[0].ends_with("% {dmg}"), "the High Priest: \"%s\"" % priest_facts[0])
 	ap.level = Config.BRANCH_MIN_LEVEL - 1
 	var kinds: Array = ap.upgrade_options().map(func(o: Dictionary) -> String: return o["to"])
@@ -633,7 +644,7 @@ func _test_branching() -> void:
 	var ice: Dictionary = dlg.cards.filter(func(c: Dictionary) -> bool: return c["to"] == "ice_mage")[0]
 	# Too poor while it's open: greyed out, the price red; gold earned meanwhile turns it on (also the trade dialog's buttons).
 	var gold_had := game.economy.amount("gold")
-	var ice_cost := int(ice["cost"]["gold"])
+	var ice_cost := (ice["cost"] as Cost).gold
 	game.economy.spend({"gold": gold_had - (ice_cost - 1)})
 	await frames(2)
 	var ice_btn: Button = ice["buy"]
@@ -665,7 +676,7 @@ func _test_branching() -> void:
 	await frames(2)
 	check(ap.kind == "ice_mage" and ap.level == 0 and dlg.visible and dlg.cards.size() == 1 and dlg.title.text == "Ice Mage 1", "its picture upgrades too: an ice mage 1, and the dialog offers its level 2")
 	# Only enough for one: it closes after it.
-	game.economy.spend({"gold": game.economy.amount("gold") - int(ap.upgrade_cost()["gold"])})
+	game.economy.spend({"gold": game.economy.amount("gold") - ap.upgrade_cost().gold})
 	await tap(dlg.cards[0]["picture"])
 	await frames(2)
 	check(ap.level == 1 and not dlg.visible, "with no gold left for another, it closes after the upgrade")
@@ -719,15 +730,15 @@ func _test_branching() -> void:
 	# Training progress takes its share off the next level's gold, 1:1; specialising stays full price.
 	var tr := game.army.recruit("archer")
 	tr.level = Config.BRANCH_MIN_LEVEL - 1
-	var full := int(Config.unit_upgrade_cost("archer", tr.level)["gold"])
+	var full := MilitaryData.find(&"archer").upgrade_cost_at(tr.level).gold
 	tr.train_xp = tr.train_xp_needed() * 0.6
-	var part := int(tr.upgrade_cost()["gold"])
-	var branch_full: bool = tr.upgrade_options().filter(func(o: Dictionary) -> bool: return o["to"] == "crossbowman")[0]["cost"] == Config.MILITARY["crossbowman"]["branch_cost"]
+	var part := tr.upgrade_cost().gold
+	var branch_full: bool = tr.upgrade_options().filter(func(o: Dictionary) -> bool: return o["to"] == "crossbowman")[0]["cost"] == MilitaryData.find(&"crossbowman").branch_cost
 	check(part == roundi(full * 0.4) and branch_full, "60 %% trained leaves 40 %% of the level's gold (%d of %d); a specialisation costs its full price" % [part, full])
 	game.economy.add("gold", 1000)
 	var gold_before := game.economy.amount("gold")
 	game.army.upgrade(tr)
-	check(gold_before - game.economy.amount("gold") == part and tr.train_xp == 0.0 and tr.upgrade_cost()["gold"] == Config.unit_upgrade_cost("archer", tr.level)["gold"], "the upgrade charges the rest and resets the training")
+	check(gold_before - game.economy.amount("gold") == part and tr.train_xp == 0.0 and tr.upgrade_cost().gold == MilitaryData.find(&"archer").upgrade_cost_at(tr.level).gold, "the upgrade charges the rest and resets the training")
 
 
 # --- the acolyte line: holy damage, the Inquisitor, the High Priest ---------------------------
@@ -747,10 +758,10 @@ func _test_holy() -> void:
 		factors_ok = factors_ok and is_equal_approx(float(Config.ENEMIES[k].get("resist", {}).get("holy", 1.0)), want[k])
 	check(factors_ok, "holy factors per enemy kind as designed")
 	check(Config.ENEMIES.keys().filter(func(k: String) -> bool: return Config.ENEMIES[k].get("unholy", false)) == ["skeleton", "ghoul", "necromancer", "vampire", "ghost"], "skeletons, ghouls, necromancers, vampires and ghosts are unholy")
-	check(Config.LOCKED.get("acolyte", "") == "chapel" and UnlockSiteData.find(&"chapel").wave == 6 and UnlockSiteData.find(&"chapel").distance == Vector2(16, 24), "the acolyte is unlocked at the ruined chapel, from wave 6, 16-24 tiles out")
-	check(Config.MILITARY["acolyte"]["cost"] == {"gold": 50} and Config.MILITARY["acolyte"]["range"] < Config.MILITARY["archer"]["range"], "acolyte: 50 gold, shorter field range than the archer")
-	check(absf(Config.unit_stat("acolyte", "hp", 0) - Config.unit_stat("archer", "hp", 0)) < 0.01 and _dps("acolyte", 9) <= _dps("archer", 9) and _dps("acolyte", 9) > 0.7 * _dps("archer", 9), "acolyte: archer HP, a little less DPS")
-	check(Config.MILITARY["inquisitor"]["posts"] == ["barracks"], "the inquisitor never goes on towers")
+	check(MilitaryData.find(&"acolyte").locked and UnlockSiteData.find(&"chapel").unlocks == "acolyte" and UnlockSiteData.find(&"chapel").wave == 6 and UnlockSiteData.find(&"chapel").distance == Vector2(16, 24), "the acolyte is unlocked at the ruined chapel, from wave 6, 16-24 tiles out")
+	check(MilitaryData.find(&"acolyte").cost.to_dict() == {"gold": 50} and MilitaryData.find(&"acolyte").field_range < MilitaryData.find(&"archer").field_range, "acolyte: 50 gold, shorter field range than the archer")
+	check(absf(MilitaryData.find(&"acolyte").stat_at(MilitaryData.Stat.HP, 0) - MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.HP, 0)) < 0.01 and _dps("acolyte", 9) <= _dps("archer", 9) and _dps("acolyte", 9) > 0.7 * _dps("archer", 9), "acolyte: archer HP, a little less DPS")
+	check(Array(MilitaryData.find(&"inquisitor").posts) == ["barracks"], "the inquisitor never goes on towers")
 	# Damage taken.
 	var gob := spawn_dummy("goblin", Vector2(far), 50.0)
 	var h0 := gob.hp
@@ -786,7 +797,7 @@ func _test_holy() -> void:
 	check(tw.garrison == null and tw._unit_sprite.get_node_or_null("Glow") == null, "it leaves the tower at once")
 	check(await wait_until(func() -> bool: return acu.state == MilitaryUnit.State.RESERVE, 90.0), "and walks back into the reserve")
 	# The hunt: witches, then the unholy, then the rest, by effective distance.
-	var hunt: Dictionary = Config.MILITARY["inquisitor"]["hunt"]
+	var hunt := MilitaryData.find(&"inquisitor") as InquisitorData
 	var w := spawn_dummy("witch", Vector2(far), 50.0)
 	var s2 := spawn_dummy("skeleton", Vector2(far), 50.0)
 	var g2 := spawn_dummy("goblin", Vector2(far), 50.0)
@@ -818,7 +829,7 @@ func _test_holy() -> void:
 	var body := ac2.walker as Soldier
 	var glowed := ac2_out and body.sprite.get_node_or_null("Glow") != null
 	check(ac2_out and game.army.upgrade(ac2, "inquisitor") and ac2.walker == body, "an acolyte out on a sortie becomes an inquisitor")
-	check(glowed and body.sprite.get_meta("unit_kind", "") == "inquisitor" and body.sprite.get_node_or_null("Glow") == null and is_equal_approx(body.speed, Config.MILITARY["inquisitor"]["speed"]),
+	check(glowed and body.sprite.get_meta("unit_kind", "") == "inquisitor" and body.sprite.get_node_or_null("Glow") == null and is_equal_approx(body.speed, MilitaryData.find(&"inquisitor").speed),
 		"the one out there turns into an inquisitor at once: its look (no acolyte glow) and its speed")
 	bait.take_damage(1e9)
 	await wait_until(func() -> bool: return not ac2.out, 60.0)
@@ -832,7 +843,7 @@ func _test_holy() -> void:
 	await frames(2)
 	var edge := pt.act_center() + Vector2(pt.act_range() - 0.1, 0.0)
 	var out := pt.act_center() + Vector2(pt.act_range() + 0.3, 0.0)
-	check(is_equal_approx(Combat.holy_bonus(game, edge), Config.unit_stat("high_priest", "aura", 0)) and Combat.holy_bonus(game, out) == 0.0, "a High Priest on a tower: +%d %% damage as far as the tower reaches" % roundi(Config.unit_stat("high_priest", "aura", 0) * 100))
+	check(is_equal_approx(Combat.holy_bonus(game, edge), MilitaryData.find(&"high_priest").stat_at(MilitaryData.Stat.AURA, 0)) and Combat.holy_bonus(game, out) == 0.0, "a High Priest on a tower: +%d %% damage as far as the tower reaches" % roundi(MilitaryData.find(&"high_priest").stat_at(MilitaryData.Stat.AURA, 0) * 100))
 	check(is_equal_approx(Combat.necro_slow(game, edge), 2.0) and Combat.necro_slow(game, out) == 1.0, "necromancers in it raise twice as slowly")
 	pu.level = Config.MAX_UNIT_LEVEL - 1
 	await frames(1)
@@ -890,8 +901,8 @@ func _test_holy() -> void:
 	check(is_equal_approx(Combat.holy_bonus(game, barracks.act_center()), 0.2) and Combat.holy_bonus(game, barracks.act_center() + Vector2(reach + 0.3, 0.0)) == 0.0, "on its bench its aura works too, within its own %.1f tiles" % reach)
 	check(await ghost_revealed(barracks.act_center()), "and it reveals a ghost by the barracks")
 	# Units downed on a bench in it come back faster (x3 at level 10).
-	var x := Config.unit_stat("high_priest", "revive", pu.level)
-	check(is_equal_approx(x, 3.0) and is_equal_approx(Config.unit_stat("high_priest", "revive", 0), 1.25), "revive speed-up: x1.25 at level 1, x3 at level 10")
+	var x := MilitaryData.find(&"high_priest").stat_at(MilitaryData.Stat.REVIVE, pu.level)
+	check(is_equal_approx(x, 3.0) and is_equal_approx(MilitaryData.find(&"high_priest").stat_at(MilitaryData.Stat.REVIVE, 0), 1.25), "revive speed-up: x1.25 at level 1, x3 at level 10")
 	check(is_equal_approx(Combat.revive_rate(game, barracks), x), "its own barracks is in it")
 	check(is_equal_approx(barracks.yard_distance(barracks.act_center()), 0.0) and is_equal_approx(barracks.yard_distance(Vector2(barracks.tile) + Vector2(-1.5, 0.5)), 1.0), "a barracks counts by the nearest point of its yard")
 	var mate: MilitaryUnit = barracks.slots[1] if barracks.slots.size() > 1 else null
@@ -911,9 +922,9 @@ func _test_holy() -> void:
 	var bg := spawn_dummy("goblin", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(2.0, 0)).round()))), 200.0)
 	var sortie := await wait_until(func() -> bool: return pu.out and is_instance_valid(pu.walker), 20.0)
 	await frames(1)
-	check(sortie and Combat.holy_bonus(game, pu.walker.grid_pos) > 0.0, "out on a sortie it is (its own %.1f tiles)" % Config.MILITARY["high_priest"]["range"])
+	check(sortie and Combat.holy_bonus(game, pu.walker.grid_pos) > 0.0, "out on a sortie it is (its own %.1f tiles)" % MilitaryData.find(&"high_priest").field_range)
 	if sortie:
-		var out_reach: float = Config.MILITARY["high_priest"]["range"]
+		var out_reach: float = MilitaryData.find(&"high_priest").field_range
 		var at: Vector2 = pu.walker.grid_pos
 		var near_ok := await ghost_revealed(at + Vector2(out_reach * 0.4, 0.0))
 		var far_ok := not await ghost_revealed(at + Vector2(out_reach + 2.5, 0.0))
@@ -950,20 +961,20 @@ func _benched(kind: String) -> MilitaryUnit:
 func _test_shield_branches() -> void:
 	await clear_enemies()
 	# The config: three barracks-only branches, never weaker than a level 3 shield bearer.
-	var sb_hp := Config.unit_stat("shield_bearer", "hp", Config.BRANCH_MIN_LEVEL - 1)
+	var sb_hp := MilitaryData.find(&"shield_bearer").stat_at(MilitaryData.Stat.HP, Config.BRANCH_MIN_LEVEL - 1)
 	var sb_dps := _dps("shield_bearer", Config.BRANCH_MIN_LEVEL - 1)
-	check(Config.MILITARY["shield_bearer"]["branches"] == ["warrior", "berserker", "halberdier"], "the shield bearer branches into warrior, berserker and halberdier")
+	check(MilitaryData.branches_of(&"shield_bearer") == [&"warrior", &"berserker", &"halberdier"], "the shield bearer branches into warrior, berserker and halberdier")
 	var ok := true
 	for k in ["warrior", "berserker", "halberdier"]:
-		var sp: Dictionary = Config.MILITARY[k]
-		ok = ok and sp["posts"] == ["barracks"] and sp["branch_cost"] == {"gold": 100} and sp["role"] == "melee"
-		ok = ok and Config.unit_stat(k, "hp", 0) >= sb_hp and _dps(k, 0) >= sb_dps
+		var sp := MilitaryData.find(StringName(k))
+		ok = ok and Array(sp.posts) == ["barracks"] and sp.branch_cost.to_dict() == {"gold": 100} and sp.role == MilitaryData.Role.MELEE
+		ok = ok and MilitaryData.find(StringName(k)).stat_at(MilitaryData.Stat.HP, 0) >= sb_hp and _dps(k, 0) >= sb_dps
 	check(ok, "all three: barracks only, 100 gold, and level 1 at least as strong as a level %d shield bearer (%.0f HP, %.1f DPS)" % [Config.BRANCH_MIN_LEVEL, sb_hp, sb_dps])
 	var top := Config.MAX_UNIT_LEVEL - 1
 	check(absf(_dps("berserker", top) - _dps("archer", top)) < 1.5 and absf(_dps("halberdier", top) - _dps("archer", top)) < 1.5, "berserker and halberdier at level 10 deal an archer's DPS (%.0f / %.0f / %.0f)" % [_dps("berserker", top), _dps("halberdier", top), _dps("archer", top)])
-	var ls5 := Config.unit_stat("berserker", "lifesteal", 4)
-	check(is_equal_approx(ls5, 0.1 + 0.15 * pow(4.0 / 9.0, 1.5)) and is_equal_approx(Config.unit_stat("berserker", "lifesteal", top), 0.25), "the berserker's lifesteal follows its own curve (%.3f at level 5, 0.25 at 10)" % ls5)
-	check(is_equal_approx(Config.unit_stat("berserker", "rage", 0), 0.3) and is_equal_approx(Config.unit_stat("berserker", "damage", 4), 8.0 + 63.0 * 4.0 / 9.0), "its other stats stay linear")
+	var ls5 := MilitaryData.find(&"berserker").stat_at(MilitaryData.Stat.LIFESTEAL, 4)
+	check(is_equal_approx(ls5, 0.1 + 0.15 * pow(4.0 / 9.0, 1.5)) and is_equal_approx(MilitaryData.find(&"berserker").stat_at(MilitaryData.Stat.LIFESTEAL, top), 0.25), "the berserker's lifesteal follows its own curve (%.3f at level 5, 0.25 at 10)" % ls5)
+	check(is_equal_approx(MilitaryData.find(&"berserker").stat_at(MilitaryData.Stat.RAGE, 0), 0.3) and is_equal_approx(MilitaryData.find(&"berserker").stat_at(MilitaryData.Stat.DAMAGE, 4), 8.0 + 63.0 * 4.0 / 9.0), "its other stats stay linear")
 
 	# Haste: one per unit, refilled by an equal or stronger cry, never stacked.
 	var probe := game.army.recruit("archer")
@@ -992,7 +1003,7 @@ func _test_shield_branches() -> void:
 	bz.hp = bz.max_hp()
 	check(is_equal_approx(bz.rate(game), 1.0), "a berserker at full HP strikes at its normal pace")
 	bz.hp = bz.max_hp() * 0.1
-	var want := 1.0 / (1.0 - Config.unit_stat("berserker", "rage", top) * 0.9)
+	var want := 1.0 / (1.0 - MilitaryData.find(&"berserker").stat_at(MilitaryData.Stat.RAGE, top) * 0.9)
 	check(is_equal_approx(bz.rate(game), want), "at 10 %% HP %.1fx as fast" % want)
 	var dummy := spawn_dummy("goblin", Vector2(far), 200.0)
 	bz.hp = bz.max_hp() * 0.4
@@ -1000,7 +1011,7 @@ func _test_shield_branches() -> void:
 	var eh := dummy.hp
 	Combat.attack(game, bz, Vector2.ZERO, dummy, null)
 	var dealt := eh - dummy.hp
-	check(dealt > 0.0 and is_equal_approx(bz.hp - hb, dealt * Config.unit_stat("berserker", "lifesteal", top)), "below half HP its blow heals it by 25 %% of the damage dealt (+%.1f HP)" % (bz.hp - hb))
+	check(dealt > 0.0 and is_equal_approx(bz.hp - hb, dealt * MilitaryData.find(&"berserker").stat_at(MilitaryData.Stat.LIFESTEAL, top)), "below half HP its blow heals it by 25 %% of the damage dealt (+%.1f HP)" % (bz.hp - hb))
 	bz.hp = bz.max_hp() * 0.6
 	hb = bz.hp
 	Combat.attack(game, bz, Vector2.ZERO, dummy, null)
@@ -1016,13 +1027,13 @@ func _test_shield_branches() -> void:
 	var hero_home := hero.grid_pos
 	var spot := tt.act_center() + Vector2(2.0, 0.0)
 	hero.set_grid_pos(spot + Vector2(0.0, 0.5))
-	var n := Combat.war_cry(game, game.player_village, spot, float(Config.MILITARY["warrior"]["cry_radius"]), 0.4, 4.0)
+	var n := Combat.war_cry(game, game.player_village, spot, (MilitaryData.find(&"warrior") as WarriorData).cry_radius, 0.4, 4.0)
 	check(n >= 2 and Combat.haste(game, tu) > 1.0 and Combat.haste(game, hero) > 1.0, "a war cry reaches the unit on a tower 2 tiles away and the hero (%d hasted)" % n)
 	var mark := tt._unit_sprite.get_node("CryMark") as CanvasItem
 	check(await wait_until(func() -> bool: return mark.visible, 1.0), "the tower's unit shows the war cry's chevrons")
 	tu.cry_until = -1.0
 	hero.cry_until = -1.0
-	Combat.war_cry(game, game.player_village, tt.act_center() + Vector2(3.0, 0.0), float(Config.MILITARY["warrior"]["cry_radius"]), 0.4, 4.0)
+	Combat.war_cry(game, game.player_village, tt.act_center() + Vector2(3.0, 0.0), (MilitaryData.find(&"warrior") as WarriorData).cry_radius, 0.4, 4.0)
 	check(is_equal_approx(Combat.haste(game, tu), 1.0), "not from 3 tiles away")
 	check(await wait_until(func() -> bool: return not mark.visible, 1.0), "the chevrons go when the haste is over")
 	hero.set_grid_pos(hero_home)
@@ -1033,7 +1044,7 @@ func _test_shield_branches() -> void:
 	var bc := barracks.act_center()
 	var foe := spawn_dummy("goblin", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(2.0, 0)).round()))), 200.0)
 	var cried := await wait_until(func() -> bool: return wr.out and Combat.haste(game, wr) > 1.0, 20.0)
-	check(cried and is_equal_approx(Combat.haste(game, wr), 1.0 + wr.stat("cry")), "out on a sortie the warrior shouts at once: +%d %% attack speed, himself included" % roundi(wr.stat("cry") * 100.0))
+	check(cried and is_equal_approx(Combat.haste(game, wr), 1.0 + wr.stat(MilitaryData.Stat.CRY)), "out on a sortie the warrior shouts at once: +%d %% attack speed, himself included" % roundi(wr.stat(MilitaryData.Stat.CRY) * 100.0))
 	foe.take_damage(1e9)
 	await wait_until(func() -> bool: return not wr.out, 60.0)
 

@@ -11,3 +11,4 @@ damage = 1.0
 speed = 1.1
 category = 0
 regen = 0.04
+targeting_better = "strongest"

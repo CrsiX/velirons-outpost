@@ -40,7 +40,7 @@ var _chase_tile := Vector2i(-9999, -9999)
 func setup(p_game: Game, p_unit: MilitaryUnit, from: Vector2i) -> void:
 	game = p_game
 	unit = p_unit
-	speed = unit.spec()["speed"]
+	speed = unit.data().speed
 	_init_sprite("unit_" + unit.kind)
 	UnitFx.show_unit(sprite, unit.kind)
 	UnitFx.add_halo(sprite, game, func() -> Vector2: return grid_pos)
@@ -76,7 +76,7 @@ func walk_to(tile: Vector2i) -> bool:
 ## Its unit became another kind (specialised while out or on the way): its
 ## look and its walking speed follow.
 func refresh_kind() -> void:
-	speed = unit.spec()["speed"]
+	speed = unit.data().speed
 	sprite.self_modulate = Color.WHITE  # (a berserker's red; _process sets it again for one)
 	UnitFx.show_unit(sprite, unit.kind)
 	queue_redraw()
@@ -97,7 +97,7 @@ func start_sortie(b: Barracks, p_farm: Farm = null) -> void:
 
 
 func _process(delta: float) -> void:
-	if unit and unit.has_stat("rage"):  # (the berserker: redder the more HP it has lost)
+	if unit and unit.has_stat(MilitaryData.Stat.RAGE):  # (the berserker: redder the more HP it has lost)
 		var missing := clampf(1.0 - unit.hp / unit.max_hp(), 0.0, 1.0)
 		sprite.self_modulate = Color(1.0, 1.0 - 0.6 * missing, 1.0 - 0.6 * missing)
 	if game.is_client:
@@ -148,7 +148,7 @@ func _sortie(delta: float) -> void:
 		return
 	_think -= delta
 	_strike_cd -= delta * unit.rate(game, grid_pos)
-	if unit.has_stat("cry"):
+	if unit.has_stat(MilitaryData.Stat.CRY):
 		_war_cry(delta)
 	if _think <= 0.0:
 		_think = 0.3
@@ -161,35 +161,35 @@ func _sortie(delta: float) -> void:
 			mode = Mode.BACK
 			if not walk_to(barracks.work_tile()):
 				_to_bench()
-		elif unit.role() in ["healer", "summoner", "support"]:
+		elif unit.role() in [MilitaryData.Role.HEALER, MilitaryData.Role.SUMMONER, MilitaryData.Role.SUPPORT]:
 			unit.behavior.tick(self, unit, delta)
 		return
 	_calm = 0.0
 	match unit.role():
-		"melee":
+		MilitaryData.Role.MELEE:
 			if target.grid_pos.distance_to(grid_pos) > target.melee_reach(unit.field_range()):
 				_close_in(delta, target.grid_pos)
 			else:
 				_set_moving(false)
 				face(target.grid_pos)
 				if _strike_cd <= 0.0:
-					_strike_cd = unit.stat("cooldown")
+					_strike_cd = unit.stat(MilitaryData.Stat.COOLDOWN)
 					Combat.attack(game, unit, muzzle_position(), target, self)
 					recoil()
-		"ranged":
+		MilitaryData.Role.RANGED:
 			if target.grid_pos.distance_to(grid_pos) > unit.field_range() * 0.95:
 				_close_in(delta, target.grid_pos)
 			else:
 				_set_moving(false)
 				unit.behavior.tick(self, unit, delta)
-		"healer", "support":
+		MilitaryData.Role.HEALER, MilitaryData.Role.SUPPORT:
 			var mates := _comrades_center()
 			if mates.distance_to(grid_pos) > 1.2:
 				_close_in(delta, mates)
 			else:
 				_set_moving(false)
 			unit.behavior.tick(self, unit, delta)
-		"summoner":
+		MilitaryData.Role.SUMMONER:
 			_set_moving(false)  # summons from just outside the barracks
 			unit.behavior.tick(self, unit, delta)
 
@@ -210,7 +210,7 @@ func _nearest_foe() -> Enemy:
 	var best: Enemy = null
 	var best_d := INF
 	var flyers := unit.hits_flyers()
-	var hunt: Dictionary = unit.spec().get("hunt", {})
+	var hunt := unit.data() as InquisitorData
 	var current_d := INF
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
@@ -220,7 +220,7 @@ func _nearest_foe() -> Enemy:
 			continue  # (a ghost takes no melee or projectile damage)
 		if e.flies() and not flyers:
 			continue  # (out of a blade's reach: it only gets hit back, see counter_strike)
-		if unit.role() == "melee" and not e.melee_ok(grid_pos):
+		if unit.role() == MilitaryData.Role.MELEE and not e.melee_ok(grid_pos):
 			continue  # (under water out of reach, or a siren in the water)
 		var d := _hunt_distance(e, e.grid_pos.distance_to(grid_pos), hunt) + (Enemy.LOW_PRIORITY_TILES if e.low_priority() else 0.0)
 		if e == target:
@@ -228,7 +228,7 @@ func _nearest_foe() -> Enemy:
 		if d < best_d:
 			best_d = d
 			best = e
-	if not hunt.is_empty() and current_d < INF and best_d > current_d - float(unit.spec().get("hunt_switch", 0.0)):
+	if hunt != null and current_d < INF and best_d > current_d - hunt.hunt_switch:
 		return target  # not clearly better: it stays in its fight
 	return best
 
@@ -243,13 +243,15 @@ static func hunt_class(e: Enemy) -> String:
 	return ""
 
 
-## `d` (tiles) minus the bonus of `e`'s class in `hunt`, if it is within that
-## class's max; beyond it, `e` counts like any other enemy.
-static func _hunt_distance(e: Enemy, d: float, hunt: Dictionary) -> float:
-	var c := hunt_class(e) if not hunt.is_empty() else ""
-	if c == "" or not hunt.has(c) or d > float(hunt[c]["max"]):
+## `d` (tiles) minus the bonus of `e`'s class in `hunt` (an inquisitor's
+## data; null: none), if it is within that class's max; beyond it, `e` counts
+## like any other enemy.
+static func _hunt_distance(e: Enemy, d: float, hunt: InquisitorData) -> float:
+	var c := hunt_class(e) if hunt != null else ""
+	var h := hunt.hunt_of(c) if c != "" else Vector2.ZERO
+	if h == Vector2.ZERO or d > h.y:
 		return d
-	return d - float(hunt[c]["bonus"])
+	return d - h.x
 
 
 ## A warrior out on a sortie: at once, and then every cry_interval seconds,
@@ -258,17 +260,17 @@ func _war_cry(delta: float) -> void:
 	_cry_cd -= delta * unit.hunger_rate()
 	if _cry_cd > 0.0:
 		return
-	_cry_cd = float(unit.spec()["cry_interval"])
-	Combat.war_cry(game, village, grid_pos, float(unit.spec()["cry_radius"]), unit.stat("cry"), unit.stat("cry_time"))
+	_cry_cd = (unit.data() as WarriorData).cry_interval
+	Combat.war_cry(game, village, grid_pos, (unit.data() as WarriorData).cry_radius, unit.stat(MilitaryData.Stat.CRY), unit.stat(MilitaryData.Stat.CRY_TIME))
 	village.events.debug("%s shouts a war cry" % label())
 	recoil()
 
 
 ## A flyer hit it: a melee unit whose blow is ready strikes back at once.
 func counter_strike(e: Enemy) -> void:
-	if dead or not out_fighting() or unit.role() != "melee" or _strike_cd > 0.0 or e.dead:
+	if dead or not out_fighting() or unit.role() != MilitaryData.Role.MELEE or _strike_cd > 0.0 or e.dead:
 		return
-	_strike_cd = unit.stat("cooldown")
+	_strike_cd = unit.stat(MilitaryData.Stat.COOLDOWN)
 	face(e.grid_pos)
 	Combat.attack(game, unit, muzzle_position(), e, self)
 	recoil()
@@ -319,9 +321,9 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 		amount *= 1.0 + Config.HUNGER_PENALTY
 	unit.hp -= amount
 	# A High Priest hit in melee on a sortie strikes back once its blow is ready.
-	if unit.role() == "support" and category == Damage.Category.MELEE and source is Enemy and out_fighting() \
+	if unit.role() == MilitaryData.Role.SUPPORT and category == Damage.Category.MELEE and source is Enemy and out_fighting() \
 			and _strike_cd <= 0.0 and unit.hp > 0.0 and not source.dead:
-		_strike_cd = unit.stat("cooldown")
+		_strike_cd = unit.stat(MilitaryData.Stat.COOLDOWN)
 		face(source.grid_pos)
 		Combat.attack(game, unit, muzzle_position(), source, self)
 		recoil()

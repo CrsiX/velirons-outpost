@@ -30,6 +30,23 @@ static func from_dict(d: Dictionary) -> Cost:
 	return Cost.make(int(d.get("gold", 0)), int(d.get("food", 0)), int(d.get("materials", 0)))
 
 
+## This cost times `factor` (a discount), each amount that isn't 0 at
+## least 1 (as Config.scaled_cost). A new Cost, or this one for a factor of 1.
+func scaled(factor: float) -> Cost:
+	if is_equal_approx(factor, 1.0):
+		return self
+	return Cost.make(_scaled(gold, factor), _scaled(food, factor), _scaled(materials, factor))
+
+
+static func _scaled(v: int, factor: float) -> int:
+	return maxi(1, roundi(float(v) * factor)) if v > 0 else v
+
+
+## Nothing at all (a unit's upgrade at the top level).
+func is_zero() -> bool:
+	return gold == 0 and food == 0 and materials == 0
+
+
 ## As saves and records keep an amount paid: {"gold": 150, "materials": 30}
 ## (resource ids, the amounts that aren't 0).
 func to_dict() -> Dictionary:

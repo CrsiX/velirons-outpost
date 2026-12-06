@@ -115,7 +115,7 @@ func _test_villages() -> void:
 	game.test_villages = 3
 	game.disable_fog = false
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true  # (this test predates unit unlocks: tests/world_bot.gd)
 	await frames(3)
 	var hud := game.hud
@@ -338,7 +338,7 @@ func _test_help() -> void:
 	game.map_seed = SEEDS[1]
 	game.test_villages = 2
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true  # (this test predates unit unlocks: tests/world_bot.gd)
 	await frames(3)
 	var hud := game.hud

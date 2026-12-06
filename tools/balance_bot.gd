@@ -379,7 +379,7 @@ func _git_rev() -> String:
 ## hash were balanced the same.
 func _config_hash() -> String:
 	var all := {
-		"enemies": Config.ENEMIES, "military": Config.MILITARY, "summons": _data_values(SummonData.table()), "summon": [Config.SUMMON_ATTACK_COOLDOWN, Config.SUMMON_ATTACK_RANGE, Config.SUMMON_SIGHT, Config.SUMMON_LEASH, Config.SUMMON_REGEN_DELAY], "buildings": Config.BUILDINGS,
+		"enemies": Config.ENEMIES, "military": _data_values(MilitaryData.table()), "summons": _data_values(SummonData.table()), "summon": [Config.SUMMON_ATTACK_COOLDOWN, Config.SUMMON_ATTACK_RANGE, Config.SUMMON_SIGHT, Config.SUMMON_LEASH, Config.SUMMON_REGEN_DELAY], "buildings": Config.BUILDINGS,
 		"civilians": _data_values(CivilianData.table()), "hero": _props(HeroData.instance()), "advancements": _data_values(AdvancementData.table()), "tower_levels": Config.TOWER_LEVELS,
 		"barracks_levels": Config.BARRACKS_LEVELS, "wave_mix": Config.WAVE_MIX, "start": [Config.START_GOLD, Config.START_FOOD, Config.START_MATERIALS],
 		"scalars": [Config.WAVE_HP_GROWTH, Config.FIRST_WAVE_DELAY, Config.WAVE_BUFFER, Config.FARM_RATE, Config.FOOD_UPKEEP,
@@ -413,6 +413,7 @@ static func _props(r: Resource) -> Dictionary:
 func _headline() -> Dictionary:
 	return {
 		"wave_hp_growth": Config.WAVE_HP_GROWTH, "goblin_hp": Config.ENEMIES["goblin"]["hp"], "goblin_damage": Config.ENEMIES["goblin"]["damage"],
-		"archer_hp": Config.MILITARY["archer"]["stats"]["hp"], "archer_damage": Config.MILITARY["archer"]["stats"]["damage"],
-		"archer_cost": Config.MILITARY["archer"]["cost"]["gold"], "start": {"gold": Config.START_GOLD, "food": Config.START_FOOD, "materials": Config.START_MATERIALS}, "wave_buffer": Config.WAVE_BUFFER,
+		"archer_hp": [MilitaryData.find(&"archer").hp.x, MilitaryData.find(&"archer").hp.y],
+		"archer_damage": [MilitaryData.find(&"archer").damage.x, MilitaryData.find(&"archer").damage.y],
+		"archer_cost": MilitaryData.find(&"archer").cost.gold, "start": {"gold": Config.START_GOLD, "food": Config.START_FOOD, "materials": Config.START_MATERIALS}, "wave_buffer": Config.WAVE_BUFFER,
 	}

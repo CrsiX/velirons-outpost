@@ -58,7 +58,7 @@ farms and defended farms.
 ### Army upkeep
 
 - Every military unit of a village eats, scaled by level and more for a specialisation
-  (`MILITARY_UPKEEP_*`, `Config.unit_upkeep`, `Population.army_upkeep`). Tuned so a fresh unit eats
+  (`MILITARY_UPKEEP_*`, `MilitaryData.upkeep_at`, `Population.army_upkeep`). Tuned so a fresh unit eats
   well under a villager's share and a late specialisation nearly a villager's. Early on (a few
   level 1 archers) it hardly shows; the target for a late village (9 villagers, about 15
   units around level 6) is roughly two and a half worked farms, so a bigger army needs a
@@ -348,7 +348,7 @@ at most one per village (`max_count`), and without a marketplace he idles like a
 farm (docs/market-design.md). Roles that don't work from a recruit button: the **merchant**, **guild master**,
 **priest** and **princess** exist only in the campaign (docs/scenarios-4-6-design.md, scenarios-7-9-design.md; the last
 three are `Resident`s who stay home), and the **miner** is locked until anyone walks up to a mine
-(`LOCKED.miner`).
+(`CivilianData.locked`).
 
 - **Every villager** has HP (`CIVILIAN_HP`) and heals at home (`CIVILIAN_REGEN`). The advancement
   Thick-skinned raises every villager's max HP, never the hero's (docs/advancements-design.md §6).

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SummonerData" format=3 uid="uid://h0waihbmduqj"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_g2a15"]
+[ext_resource type="Script" uid="uid://dit8khx12j0u3" path="res://scripts/units/summoner_data.gd" id="2_tyah5"]
+
+[sub_resource type="Resource" id="Resource_kgoiw"]
+script = ExtResource("1_g2a15")
+gold = 100
+
+[sub_resource type="Resource" id="Resource_s4sjd"]
+script = ExtResource("1_g2a15")
+
+[resource]
+script = ExtResource("2_tyah5")
+summon = &"fire"
+interval = Vector2(3, 1.6)
+max_summons = Vector2(4, 8)
+summon_hp = Vector2(36, 95)
+summon_damage = Vector2(7.5, 20)
+display_name = "Fire Summoner"
+description = "Summons fire elementals, fast: quick and frail, they burn themselves up and explode when they die."
+short_description = Array[String](["fast, exploding fire elementals"])
+order = 8
+role = 2
+posts = Array[String](["tower", "barracks"])
+cost = SubResource("Resource_s4sjd")
+branch_of = "summoner"
+branch_cost = SubResource("Resource_kgoiw")
+speed = 1.4
+upgrade_gold = Vector2(70, 300)
+train_xp = Vector2(45, 400)
+hp = Vector2(26, 55)

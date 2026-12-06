@@ -122,29 +122,29 @@ static func facts(from_kind: String, from_level: int, opt: Dictionary, factor :=
 	var k: String = opt["to"]
 	var lv: int = opt["level"]
 	var change := k == from_kind
-	var st: Dictionary = Config.MILITARY[k]["stats"]
+	var md := MilitaryData.find(StringName(k))
 	var stats: Array[String] = []
 	var was := from_level
-	if st.has("aura"):  # (its damage is only a counter-strike)
-		_fact(stats, change, "buffs allies %s {dmg}" if change else "buffs allies +%s {dmg}", 100.0 * Config.unit_stat(k, "aura", lv), 100.0 * Config.unit_stat(k, "aura", was), "%")
-	elif st.has("damage"):
-		_fact(stats, change, "%s {dmg}/hit", Config.unit_stat(k, "damage", lv), Config.unit_stat(k, "damage", was))
-		_fact(stats, change, "%s {dmg}/s", _per_s(k, "damage", lv), _per_s(k, "damage", was))
-	if st.has("heal"):
-		_fact(stats, change, "heals allies +%s {hp}/s", _per_s(k, "heal", lv), _per_s(k, "heal", was))
-	_fact(stats, change, "%s {hp}", Config.unit_stat(k, "hp", lv), Config.unit_stat(k, "hp", was))
-	if st.has("max_summons"):
-		_fact(stats, change, "%s summons" if change else "up to %s summons", roundf(Config.unit_stat(k, "max_summons", lv)), roundf(Config.unit_stat(k, "max_summons", was)))
-	if st.has("cry"):
-		_fact(stats, change, "war cry %s", 100.0 * Config.unit_stat(k, "cry", lv), 100.0 * Config.unit_stat(k, "cry", was), "%")
-	if st.has("rage"):
-		_fact(stats, change, "rage %s" if change else "rage up to %s", _rage(k, lv), _rage(k, was), "x")
+	if md.has_stat(MilitaryData.Stat.AURA):  # (its damage is only a counter-strike)
+		_fact(stats, change, "buffs allies %s {dmg}" if change else "buffs allies +%s {dmg}", 100.0 * md.stat_at(MilitaryData.Stat.AURA, lv), 100.0 * md.stat_at(MilitaryData.Stat.AURA, was), "%")
+	elif md.has_stat(MilitaryData.Stat.DAMAGE):
+		_fact(stats, change, "%s {dmg}/hit", md.stat_at(MilitaryData.Stat.DAMAGE, lv), md.stat_at(MilitaryData.Stat.DAMAGE, was))
+		_fact(stats, change, "%s {dmg}/s", _per_s(md, MilitaryData.Stat.DAMAGE, lv), _per_s(md, MilitaryData.Stat.DAMAGE, was))
+	if md.has_stat(MilitaryData.Stat.HEAL):
+		_fact(stats, change, "heals allies +%s {hp}/s", _per_s(md, MilitaryData.Stat.HEAL, lv), _per_s(md, MilitaryData.Stat.HEAL, was))
+	_fact(stats, change, "%s {hp}", md.stat_at(MilitaryData.Stat.HP, lv), md.stat_at(MilitaryData.Stat.HP, was))
+	if md.has_stat(MilitaryData.Stat.MAX_SUMMONS):
+		_fact(stats, change, "%s summons" if change else "up to %s summons", roundf(md.stat_at(MilitaryData.Stat.MAX_SUMMONS, lv)), roundf(md.stat_at(MilitaryData.Stat.MAX_SUMMONS, was)))
+	if md.has_stat(MilitaryData.Stat.CRY):
+		_fact(stats, change, "war cry %s", 100.0 * md.stat_at(MilitaryData.Stat.CRY, lv), 100.0 * md.stat_at(MilitaryData.Stat.CRY, was), "%")
+	if md.has_stat(MilitaryData.Stat.RAGE):
+		_fact(stats, change, "rage %s" if change else "rage up to %s", _rage(md, lv), _rage(md, was), "x")
 	var food: Array[String] = []
 	if factor > 0.0:
-		_fact(food, change, "%s {food}/min", Config.unit_upkeep(k, lv) * factor * 60.0, Config.unit_upkeep(k, was) * factor * 60.0)
+		_fact(food, change, "%s {food}/min", md.upkeep_at(lv) * factor * 60.0, md.upkeep_at(was) * factor * 60.0)
 	var desc: Array[String] = []
 	if not change:
-		desc.assign(Config.MILITARY[k].get("short_desc", []))
+		desc.assign(md.short_description)
 	return {"stats": stats, "food": food[0] if not food.is_empty() else "", "desc": desc}
 
 
@@ -170,14 +170,14 @@ static func _fact(out: Array[String], change: bool, fmt: String, now: float, bef
 	out.append(fmt % (t + suffix))
 
 
-## `key` (damage or heal) per second at `level`.
-static func _per_s(kind: String, key: String, level: int) -> float:
-	return Config.unit_stat(kind, key, level) / Config.unit_stat(kind, "cooldown", level)
+## Stat `s` (damage or heal) of `md` per second at `level`.
+static func _per_s(md: MilitaryData, s: MilitaryData.Stat, level: int) -> float:
+	return md.stat_at(s, level) / md.stat_at(MilitaryData.Stat.COOLDOWN, level)
 
 
 ## How much faster rage makes it at most (a berserker).
-static func _rage(kind: String, level: int) -> float:
-	return 1.0 / maxf(1.0 - Config.unit_stat(kind, "rage", level), 0.05)
+static func _rage(md: MilitaryData, level: int) -> float:
+	return 1.0 / maxf(1.0 - md.stat_at(MilitaryData.Stat.RAGE, level), 0.05)
 
 
 ## The buy button's words: a level-up "+1 {lvl}  -120 {gold}", a specialisation
@@ -186,9 +186,10 @@ static func price_text(opt: Dictionary, level_up: bool) -> String:
 	if opt.get("locked", false):
 		return "After level %d" % Config.BRANCH_MIN_LEVEL
 	var parts: PackedStringArray = []
-	for res in ["gold", "food", "materials"]:
-		if opt["cost"].has(res):
-			parts.append("-%d {%s}" % [opt["cost"][res], res])
+	var cost: Cost = opt["cost"]
+	for i in Economy.RESOURCES.size():
+		if cost.amount(i as Economy.Res) != 0:
+			parts.append("-%d {%s}" % [cost.amount(i as Economy.Res), Economy.RESOURCES[i]])
 	return ("+1 {lvl}  " if level_up else "") + "  ".join(parts)
 
 
@@ -218,7 +219,7 @@ func _rebuild() -> void:
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if portrait else ScrollContainer.SCROLL_MODE_DISABLED
 	var opts := unit.upgrade_options()
 	for b in unit.locked_branches():
-		opts.append({"to": b, "level": 0, "cost": {}, "locked": true})
+		opts.append({"to": b, "level": 0, "cost": Cost.new(), "locked": true})
 	var factor := MilitaryUnit.upkeep_factor(hud.game)
 	for i in opts.size():
 		if i > 0:
@@ -237,7 +238,7 @@ func _card(opt: Dictionary, factor: float, portrait: bool) -> Control:
 	var level_up := to == unit.kind
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5 if portrait else 8)
-	var name_label := _text_label(str(Config.MILITARY[to]["name"]), 19, UiTheme.GOLD)
+	var name_label := _text_label(MilitaryData.find(StringName(to)).display_name, 19, UiTheme.GOLD)
 	v.add_child(name_label)
 	var picture := _picture(to, locked, PICTURE_PORTRAIT if portrait else PICTURE)
 	var lines := VBoxContainer.new()
@@ -285,7 +286,7 @@ func _card(opt: Dictionary, factor: float, portrait: bool) -> Control:
 	help.text = "?"
 	help.focus_mode = Control.FOCUS_NONE
 	help.custom_minimum_size = Vector2(48, 48)
-	help.tooltip_text = "%s in the library" % Config.MILITARY[to]["name"]
+	help.tooltip_text = "%s in the library" % MilitaryData.find(StringName(to)).display_name
 	help.pressed.connect(func() -> void: hud.open_library("units"))
 	buttons.add_child(help)
 	var bar: ProgressBar = null
@@ -368,7 +369,7 @@ func _picture(kind: String, locked: bool, side: float) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.flat = true
 	b.custom_minimum_size = Vector2(side, side)
-	b.tooltip_text = Config.MILITARY[kind]["name"]
+	b.tooltip_text = MilitaryData.find(StringName(kind)).display_name
 	b.add_child(_full_rect_texture(Art.tex("unit_card_" + kind), 0.0))
 	if locked:
 		b.add_child(_full_rect_texture(Art.tex("icon_lock"), side * 0.2))
@@ -473,7 +474,7 @@ func _refresh_buttons() -> void:
 	var ok_unit := unit.is_available() and _pending <= 0.0
 	for c in cards:
 		var buy: Button = c["buy"]
-		var afford: bool = hud.game.economy.can_afford(c["cost"])
+		var afford: bool = hud.game.economy.can_afford_cost(c["cost"])
 		var on: bool = ok_unit and not c["locked"] and afford
 		buy.disabled = not on
 		(c["picture"] as Button).disabled = not on
@@ -489,7 +490,7 @@ func _anything_buyable() -> bool:
 	if not unit.is_available():
 		return false
 	for c in cards:
-		if not c["locked"] and hud.game.economy.can_afford(c["cost"]):
+		if not c["locked"] and hud.game.economy.can_afford_cost(c["cost"]):
 			return true
 	return false
 

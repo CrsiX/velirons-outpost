@@ -1,7 +1,7 @@
 class_name MilitaryUnit
 extends RefCounted
 ## A military unit owned by the army (any kind: archer, shield bearer, mages...;
-## see Config.MILITARY and docs/military-design.md). Not a scene node itself:
+## see MilitaryData and docs/military-design.md). Not a scene node itself:
 ## it waits in the reserve (sidebar), walks as a `Soldier` node, sits on a
 ## post (tower, training grounds, a barracks bench), or is out on a barracks
 ## sortie (a Soldier again). On a tower its behavior acts through the tower.
@@ -12,11 +12,11 @@ extends RefCounted
 ## can be done with them. They heal on benches and unused in the reserve.
 
 const BEHAVIORS := {
-	"ranged": preload("res://scripts/units/military/ranged_behavior.gd"),
-	"summoner": preload("res://scripts/units/military/summoner_behavior.gd"),
-	"healer": preload("res://scripts/units/military/healer_behavior.gd"),
-	"melee": preload("res://scripts/units/military/military_behavior.gd"),
-	"support": preload("res://scripts/units/military/support_behavior.gd"),
+	MilitaryData.Role.RANGED: preload("res://scripts/units/military/ranged_behavior.gd"),
+	MilitaryData.Role.SUMMONER: preload("res://scripts/units/military/summoner_behavior.gd"),
+	MilitaryData.Role.HEALER: preload("res://scripts/units/military/healer_behavior.gd"),
+	MilitaryData.Role.MELEE: preload("res://scripts/units/military/military_behavior.gd"),
+	MilitaryData.Role.SUPPORT: preload("res://scripts/units/military/support_behavior.gd"),
 }
 
 enum State { RESERVE, MARCHING, STATIONED, RETURNING, TRAVELLING, DOWNED }
@@ -75,17 +75,18 @@ func set_kind(p_kind: String) -> void:
 	behavior = BEHAVIORS[role()].new()
 
 
-func spec() -> Dictionary:
-	return Config.MILITARY[kind]
+## Its kind's data (data/military/<kind>.tres).
+func data() -> MilitaryData:
+	return MilitaryData.find(StringName(kind))
 
 
-## Its attack's data (its spec's "attack"); only for a unit that has one.
+## Its attack's data (MilitaryData.attack); only for a unit that has one.
 func attack_data() -> AttackData:
-	return AttackData.find(StringName(str(spec()["attack"])))
+	return AttackData.find(data().attack)
 
 
 func display_name() -> String:
-	return spec()["name"]
+	return data().display_name
 
 
 ## Log name, numbered per kind: "archer 5".
@@ -99,9 +100,8 @@ func fixed() -> bool:
 	return bound
 
 
-## "ranged", "melee", "summoner", "healer" or "support".
-func role() -> String:
-	return spec()["role"]
+func role() -> MilitaryData.Role:
+	return data().role
 
 
 ## Can it serve on this kind of post ("tower", "barracks"; training grounds
@@ -109,7 +109,7 @@ func role() -> String:
 func fits(post_kind: String) -> bool:
 	if post_kind == "grove":
 		return kind == "druid"
-	return post_kind == "training" or spec()["posts"].has(post_kind)
+	return post_kind == "training" or data().posts.has(post_kind)
 
 
 func state_text() -> String:
@@ -122,31 +122,31 @@ func state_text() -> String:
 	return "in reserve"
 
 
-## A stat of the current level ("damage", "cooldown", "interval", ...); its
+## A stat of the current level (DAMAGE, COOLDOWN, INTERVAL, ...); its
 ## damage with what its village's advancements add (More damage).
-func stat(key: String) -> float:
-	var v := Config.unit_stat(kind, key, level)
-	if key in DAMAGE_STATS and village != null:
+func stat(s: MilitaryData.Stat) -> float:
+	var v := data().stat_at(s, level)
+	if s in DAMAGE_STATS and village != null:
 		v *= 1.0 + village.adv_bonus("damage")
 	return v
 
 
 ## The stats More damage raises (its own blows and its summons').
-const DAMAGE_STATS: Array[String] = ["damage", "summon_damage"]
+const DAMAGE_STATS: Array[MilitaryData.Stat] = [MilitaryData.Stat.DAMAGE, MilitaryData.Stat.SUMMON_DAMAGE]
 
 
-func has_stat(key: String) -> bool:
-	return spec()["stats"].has(key)
+func has_stat(s: MilitaryData.Stat) -> bool:
+	return data().has_stat(s)
 
 
 func max_hp() -> float:
-	return stat("hp")
+	return stat(MilitaryData.Stat.HP)
 
 
-## Food per second it eats (Config.unit_upkeep, scaled by a scenario's
+## Food per second it eats (MilitaryData.upkeep_at, scaled by a scenario's
 ## army_upkeep; Population.army_upkeep sums them).
 func upkeep() -> float:
-	return Config.unit_upkeep(kind, level) * upkeep_factor(village.game if village else null)
+	return data().upkeep_at(level) * upkeep_factor(village.game if village else null)
 
 
 ## A scenario's army_upkeep (1 in a free game).
@@ -185,23 +185,23 @@ func rate(game: Game, pos := Vector2.INF) -> float:
 		r *= 1.0 + village.adv_bonus("attack_rate")  # (Faster attacks)
 		if post is Tower and state == State.STATIONED:
 			r *= 1.0 + village.relic_bonus("tower_attack")  # (the Old kings' banner)
-	if has_stat("rage"):
+	if has_stat(MilitaryData.Stat.RAGE):
 		var missing := clampf(1.0 - hp / max_hp(), 0.0, 1.0)
-		r /= maxf(1.0 - stat("rage") * missing, 0.05)
+		r /= maxf(1.0 - stat(MilitaryData.Stat.RAGE) * missing, 0.05)
 	return r
 
 
 ## Can it go for flyers? Every unit that shoots or casts; of the melee units
-## only those with "hits_flyers" (the halberdier).
+## only those with hits_flyers (the halberdier).
 func hits_flyers() -> bool:
-	return role() != "melee" or spec().get("hits_flyers", false)
+	return role() != MilitaryData.Role.MELEE or data().hits_flyers
 
 
 ## The kind of damage it deals: its attack's, or its summons' for a summoner.
 ## Only for a unit that fights().
 func damage_category() -> Damage.Category:
-	if role() == "summoner":
-		return SummonData.find(StringName(str(spec().get("summon", "earth")))).category
+	if data() is SummonerData:
+		return SummonData.find((data() as SummonerData).summon).category
 	return attack_data().category
 
 
@@ -215,12 +215,12 @@ func can_face(e: Enemy) -> bool:
 ## Does it fight at all? Not a Healing Mage or a High Priest (no attack); a
 ## summoner does (its elementals).
 func fights() -> bool:
-	return role() not in ["healer", "support"]
+	return role() not in [MilitaryData.Role.HEALER, MilitaryData.Role.SUPPORT]
 
 
 ## Own range out in the field (ranged units; never upgraded; a melee unit's reach).
 func field_range() -> float:
-	return float(spec().get("range", Config.UNIT_MELEE_RANGE))
+	return data().field_range if data().field_range > 0.0 else Config.UNIT_MELEE_RANGE
 
 
 func is_downed() -> bool:
@@ -245,7 +245,7 @@ func can_train() -> bool:
 func train_xp_needed() -> float:
 	if level >= Config.MAX_UNIT_LEVEL - 1:
 		return 0.0
-	return Config.unit_train_xp(kind, level) * Config.TRAIN_XP_DIFFICULTY[Settings.difficulty_key()] * drill_factor()
+	return data().train_xp_at(level) * Config.TRAIN_XP_DIFFICULTY[Settings.difficulty_key()] * drill_factor()
 
 
 ## What its village's Drill advancements leave of a level-up's gold and XP (1: all).
@@ -259,11 +259,11 @@ func can_upgrade() -> bool:
 
 ## Gold for the next level, less what training has already paid for
 ## (`trained_share` × TRAIN_GOLD_DISCOUNT of it; at least 1 gold).
-func upgrade_cost() -> Dictionary:
-	var cost := Config.scaled_cost(Config.unit_upgrade_cost(kind, level), drill_factor())
+func upgrade_cost() -> Cost:
+	var cost := data().upgrade_cost_at(level).scaled(drill_factor())
 	var off := trained_share() * Config.TRAIN_GOLD_DISCOUNT
-	if cost.has("gold") and off > 0.0:
-		cost["gold"] = maxi(1, roundi(cost["gold"] * (1.0 - clampf(off, 0.0, 1.0))))
+	if cost.gold > 0 and off > 0.0:
+		cost = Cost.make(maxi(1, roundi(cost.gold * (1.0 - clampf(off, 0.0, 1.0)))), cost.food, cost.materials)
 	return cost
 
 
@@ -275,7 +275,7 @@ func trained_share() -> float:
 
 ## Every way to upgrade it now: the next level of its own kind; from
 ## BRANCH_MIN_LEVEL on, level 1 of each specialisation it branches into.
-## [{"to": kind, "level": 0-based, "cost": {}}]
+## [{"to": kind, "level": 0-based, "cost": Cost}]
 func upgrade_options() -> Array[Dictionary]:
 	var out_opts: Array[Dictionary] = []
 	if fixed():
@@ -283,9 +283,9 @@ func upgrade_options() -> Array[Dictionary]:
 	if can_upgrade():
 		out_opts.append({"to": kind, "level": level + 1, "cost": upgrade_cost()})
 	if level + 1 >= Config.BRANCH_MIN_LEVEL and (village == null or village.game.allows_branches()):
-		for b in spec().get("branches", []):
-			var branch := Config.scaled_cost(Config.MILITARY[b]["branch_cost"], 1.0 - (village.adv_bonus("branch_cost") if village else 0.0))
-			out_opts.append({"to": b, "level": 0, "cost": branch})
+		for b in MilitaryData.branches_of(StringName(kind)):
+			var branch := MilitaryData.find(b).branch_cost.scaled(1.0 - (village.adv_bonus("branch_cost") if village else 0.0))
+			out_opts.append({"to": String(b), "level": 0, "cost": branch})
 	return out_opts
 
 
@@ -295,5 +295,6 @@ func locked_branches() -> Array[String]:
 	var out: Array[String] = []
 	if fixed() or level + 1 >= Config.BRANCH_MIN_LEVEL or (village != null and not village.game.allows_branches()):
 		return out
-	out.assign(spec().get("branches", []))
+	for b in MilitaryData.branches_of(StringName(kind)):
+		out.append(String(b))
 	return out

@@ -1952,11 +1952,12 @@ func _build_page_army() -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	var grid := _entry_grid(v)
-	for kind in Config.MILITARY_ORDER:
-		var spec: Dictionary = Config.MILITARY[kind]
-		var eats := Config.unit_upkeep(kind, 0) * MilitaryUnit.upkeep_factor(game) * 60.0
-		var desc: String = spec["desc"] + (" Eats %.1f food a minute." % eats if eats > 0.0 else "")
-		var e := _entry(Art.tex("unit_" + kind), spec["name"], desc, "Recruit  (%s)" % Config.cost_icons(spec["cost"]), func() -> void:
+	for id in MilitaryData.recruitable():
+		var kind := String(id)
+		var md := MilitaryData.find(id)
+		var eats := md.upkeep_at(0) * MilitaryUnit.upkeep_factor(game) * 60.0
+		var desc := md.description + (" Eats %.1f food a minute." % eats if eats > 0.0 else "")
+		var e := _entry(Art.tex("unit_" + kind), md.display_name, desc, "Recruit  (%s)" % md.cost.icons(), func() -> void:
 			_do("recruit_unit", {"kind": kind}))
 		grid.add_child(e["panel"])
 		_military_buttons[kind] = e["button"]
@@ -2041,7 +2042,7 @@ func _refresh_reserve_texts(reserve: Array[MilitaryUnit]) -> void:
 	if _selected_unit:
 		var opts := _selected_unit.upgrade_options()
 		_upgrade_reserve_button.disabled = opts.is_empty()
-		set_rich_text(_upgrade_reserve_button, "Selected %s is max level" % _selected_unit.display_name().to_lower() if opts.is_empty() else ("Upgrade selected..." if opts.size() > 1 else "Upgrade selected  (%s)" % Config.cost_icons(opts[0]["cost"])))
+		set_rich_text(_upgrade_reserve_button, "Selected %s is max level" % _selected_unit.display_name().to_lower() if opts.is_empty() else ("Upgrade selected..." if opts.size() > 1 else "Upgrade selected  (%s)" % (opts[0]["cost"] as Cost).icons()))
 		var info: Array[String] = ["%s, level %d: {hp} %d / %d" % [_selected_unit.display_name(), _selected_unit.level + 1, ceili(_selected_unit.hp), ceili(_selected_unit.max_hp())]]
 		info.append_array(_selected_unit.behavior.info_lines(_selected_unit))
 		info.append_array(_selected_unit.food_lines())
@@ -4036,8 +4037,8 @@ func _refresh() -> void:
 			(e["desc"] as Label).text = "%s\nCorpses lying around: %d" % [spec.description, game.corpses.count()]
 	for kind in _military_buttons:
 		var cost := game.player_village.recruit_cost(kind)  # (cheaper base units)
-		set_rich_text(_military_buttons[kind], "Recruit  (%s)" % Config.cost_icons(cost))
-		(_military_buttons[kind] as Button).disabled = not game.economy.can_afford(cost)
+		set_rich_text(_military_buttons[kind], "Recruit  (%s)" % cost.icons())
+		(_military_buttons[kind] as Button).disabled = not game.economy.can_afford_cost(cost)
 		(_military_panels[kind] as Control).visible = game.available(kind)
 	_rebuild_reserve()
 	_refresh_send()

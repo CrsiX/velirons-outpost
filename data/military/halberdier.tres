@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="MilitaryData" format=3 uid="uid://d0bdyc0ookpom"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_ujk5m"]
+[ext_resource type="Script" uid="uid://bpcvi6tyedjj" path="res://scripts/units/military_data.gd" id="2_gwg1b"]
+
+[sub_resource type="Resource" id="Resource_7r8ua"]
+script = ExtResource("1_ujk5m")
+gold = 100
+
+[sub_resource type="Resource" id="Resource_b0p4a"]
+script = ExtResource("1_ujk5m")
+
+[resource]
+script = ExtResource("2_gwg1b")
+display_name = "Halberdier"
+description = "Barracks only. A long halberd reaches farther than other blades, up to flyers, and is the bane of riders."
+short_description = Array[String](["hits flyers", "bane of riders"])
+order = 6
+role = 1
+posts = Array[String](["barracks"])
+cost = SubResource("Resource_b0p4a")
+branch_of = "shield_bearer"
+branch_cost = SubResource("Resource_7r8ua")
+speed = 1.3
+attack = &"strike"
+field_range = 1.2
+hits_flyers = true
+vs_mounted = 2.5
+breaks_charge = true
+upgrade_gold = Vector2(60, 300)
+train_xp = Vector2(40, 400)
+hp = Vector2(85, 200)
+damage = Vector2(9, 76)
+cooldown = Vector2(1.25, 0.85)

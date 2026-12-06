@@ -15,17 +15,17 @@ const TAB_NAMES := {"enemies": "Enemies", "units": "Units", "buildings": "Buildi
 	"places": "Places", "advancements": "Advancements", "damage": "Damage"}
 ## The hero's equipment pages, one per slot (Config.ITEM_SLOTS).
 const SLOT_TABS := {"weapons": "weapon", "armour": "armour", "accessories": "accessory", "movement": "movement"}
-## Unit stats (Config.MILITARY "stats") in words.
-const STAT_NAMES := {
-	"hp": "HP", "damage": "Damage per hit", "cooldown": "Seconds between attacks",
-	"interval": "Seconds between summons", "max_summons": "Elementals at once",
-	"summon_hp": "Elemental HP", "summon_damage": "Elemental damage per hit",
-	"heal": "Heals per pulse", "radius": "Heal radius out of a tower (tiles)", "splash": "Splash radius (tiles)",
-	"slow": "Slowed to (x speed)", "slow_time": "Slow lasts (s)", "push": "Throws back (tiles)",
-	"aura": "Allies deal more damage",
-	"cry": "War cry: allies attack faster", "cry_time": "War cry lasts (s)",
-	"rage": "Rage (strikes faster as HP drops)", "lifesteal": "Lifesteal when low",
-	"root": "Each thornling blow roots for (s)",
+## Unit stats (MilitaryData.Stat) in words.
+const STAT_NAMES: Dictionary[MilitaryData.Stat, String] = {
+	MilitaryData.Stat.HP: "HP", MilitaryData.Stat.DAMAGE: "Damage per hit", MilitaryData.Stat.COOLDOWN: "Seconds between attacks",
+	MilitaryData.Stat.INTERVAL: "Seconds between summons", MilitaryData.Stat.MAX_SUMMONS: "Elementals at once",
+	MilitaryData.Stat.SUMMON_HP: "Elemental HP", MilitaryData.Stat.SUMMON_DAMAGE: "Elemental damage per hit",
+	MilitaryData.Stat.HEAL: "Heals per pulse", MilitaryData.Stat.RADIUS: "Heal radius out of a tower (tiles)", MilitaryData.Stat.SPLASH: "Splash radius (tiles)",
+	MilitaryData.Stat.SLOW: "Slowed to (x speed)", MilitaryData.Stat.SLOW_TIME: "Slow lasts (s)", MilitaryData.Stat.PUSH: "Throws back (tiles)",
+	MilitaryData.Stat.AURA: "Allies deal more damage",
+	MilitaryData.Stat.CRY: "War cry: allies attack faster", MilitaryData.Stat.CRY_TIME: "War cry lasts (s)",
+	MilitaryData.Stat.RAGE: "Rage (strikes faster as HP drops)", MilitaryData.Stat.LIFESTEAL: "Lifesteal when low",
+	MilitaryData.Stat.ROOT: "Each thornling blow roots for (s)",
 }
 const XP_WORDS: Dictionary[HeroData.XpAction, String] = {
 	HeroData.XpAction.HIT: "per hit in a fight", HeroData.XpAction.BUILD_SECOND: "per second of building",
@@ -573,7 +573,7 @@ static func _mounted_facts(kind: String) -> PackedStringArray:
 	if str(e.get("raid", "")) == "maul":
 		f.append("Once in, it kills a villager in their hut and is gone; it burns no hut")
 	if e.has("mount") or kind == "wolf":
-		f.append("A halberdier does x%s damage to a mount" % _n(Config.MILITARY["halberdier"]["vs_mounted"]))
+		f.append("A halberdier does x%s damage to a mount" % _n(MilitaryData.find(&"halberdier").vs_mounted))
 	if str(e["behavior"]) == "flee":
 		f.append("There is no living one: only a fallen mount's corpse. Raised by a necromancer it never fights: it bolts away from our people and falls apart")
 	return f
@@ -602,62 +602,65 @@ static func _enemy_from_wave(kind: String) -> int:
 static func _units() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var top := Config.MAX_UNIT_LEVEL - 1
-	for kind in Config.MILITARY_TREE:
-		var m: Dictionary = Config.MILITARY[kind]
+	for id in MilitaryData.ids():
+		var kind := String(id)
+		var m := MilitaryData.find(id)
 		var f := PackedStringArray()
-		f.append("On towers and in the barracks" if "tower" in m["posts"] else "Barracks only")
-		if m.has("branch_of"):
-			f.append("A specialisation of the %s: from level %d, for %s" % [Config.MILITARY[m["branch_of"]]["name"], Config.BRANCH_MIN_LEVEL, Config.cost_text(m["branch_cost"])])
+		f.append("On towers and in the barracks" if "tower" in m.posts else "Barracks only")
+		if m.is_branch():
+			f.append("A specialisation of the %s: from level %d, for %s" % [MilitaryData.find(StringName(m.branch_of)).display_name, Config.BRANCH_MIN_LEVEL, m.branch_cost.text()])
 		else:
-			f.append("Recruit: %s" % Config.cost_text(m["cost"]))
-		if Config.LOCKED.has(kind):
-			var site := UnlockSiteData.find(StringName(str(Config.LOCKED[kind])))
-			f.append("Has to be found first: the hero unlocks it at a %s (from wave %d)" % [site.display_name.to_lower(), site.wave])
-		for stat: String in m["stats"]:
-			var stat_name: String = "Seconds between heals" if stat == "cooldown" and m["role"] == "healer" else STAT_NAMES.get(stat, stat)
-			if m["role"] == "support" and stat in ["damage", "cooldown"]:
+			f.append("Recruit: %s" % m.cost.text())
+		if m.locked:
+			for site_id in UnlockSiteData.ids():
+				var site := UnlockSiteData.find(site_id)
+				if site.unlocks == kind:
+					f.append("Has to be found first: the hero unlocks it at a %s (from wave %d)" % [site.display_name.to_lower(), site.wave])
+		for stat in m.stats():
+			var stat_name: String = "Seconds between heals" if stat == MilitaryData.Stat.COOLDOWN and m.role == MilitaryData.Role.HEALER else STAT_NAMES.get(stat, String(MilitaryData.Stat.keys()[stat]).to_lower())
+			if m.role == MilitaryData.Role.SUPPORT and stat in [MilitaryData.Stat.DAMAGE, MilitaryData.Stat.COOLDOWN]:
 				stat_name = "Counter-strike: " + stat_name.to_lower()
-			var lo := Config.unit_stat(kind, stat, 0)
-			var hi := Config.unit_stat(kind, stat, top)
-			if stat == "aura":
+			var lo := m.stat_at(stat, 0)
+			var hi := m.stat_at(stat, top)
+			if stat == MilitaryData.Stat.AURA:
 				f.append("%s: +%d %% to +%d %% (the strongest aura counts)" % [stat_name, roundi(lo * 100.0), roundi(hi * 100.0)])
-			elif stat in ["cry", "lifesteal"]:
+			elif stat in [MilitaryData.Stat.CRY, MilitaryData.Stat.LIFESTEAL]:
 				f.append("%s: +%d %% to +%d %%" % [stat_name, roundi(lo * 100.0), roundi(hi * 100.0)])
 			else:
 				f.append("%s: %s" % [stat_name, _span(lo, hi)])
-		if m.has("cry_interval"):
-			f.append("Shouts on a sortie, every %s s: every ally within %s tiles (also on towers) is hasted; cries don't stack" % [_n(m["cry_interval"]), _n(m["cry_radius"])])
-		if m.has("lifesteal_below"):
-			f.append("The more HP he has lost, the faster he strikes (time between blows x (1 - rage x share of HP lost)); below %d %% HP his blows heal him" % roundi(float(m["lifesteal_below"]) * 100.0))
-		if m.get("hits_flyers", false):
+		if m is WarriorData:
+			f.append("Shouts on a sortie, every %s s: every ally within %s tiles (also on towers) is hasted; cries don't stack" % [_n((m as WarriorData).cry_interval), _n((m as WarriorData).cry_radius)])
+		if m is BerserkerData:
+			f.append("The more HP he has lost, the faster he strikes (time between blows x (1 - rage x share of HP lost)); below %d %% HP his blows heal him" % roundi((m as BerserkerData).lifesteal_below * 100.0))
+		if m.hits_flyers:
 			f.append("Reaches flyers")
-		if m.has("vs_mounted"):
-			f.append("The bane of riders: x%s damage to a mount (never to the rider on foot)%s" % [_n(m["vs_mounted"]), "; breaks their charges and halts the mount for %s s" % _n(Config.MOUNTED["halt_time"]) if m.get("breaks_charge", false) else ""])
-		if m.has("range"):
-			if m["role"] == "melee":
-				f.append("Reach: %s tiles" % _n(m["range"]))
-			elif m["role"] == "support":
-				f.append("Aura: as far as its tower reaches; out on a barracks sortie %s tiles" % _n(m["range"]))
+		if m.vs_mounted != 1.0:
+			f.append("The bane of riders: x%s damage to a mount (never to the rider on foot)%s" % [_n(m.vs_mounted), "; breaks their charges and halts the mount for %s s" % _n(Config.MOUNTED["halt_time"]) if m.breaks_charge else ""])
+		if m.field_range > 0.0:
+			if m.role == MilitaryData.Role.MELEE:
+				f.append("Reach: %s tiles" % _n(m.field_range))
+			elif m.role == MilitaryData.Role.SUPPORT:
+				f.append("Aura: as far as its tower reaches; out on a barracks sortie %s tiles" % _n(m.field_range))
 			else:
-				f.append("Range out of the barracks: %s tiles" % _n(m["range"]))
-		if m.has("necro_slow"):
-			f.append("Necromancers in its aura raise %s x slower" % _n(m["necro_slow"]))
-		if m.has("hunt"):
-			var h: Dictionary = m["hunt"]
-			f.append("Hunts witches (up to %s tiles away) before the unholy (up to %s), then anything else" % [_n(h["witch"]["max"]), _n(h["unholy"]["max"])])
-		if m.has("attack"):
-			f.append("Damage type: %s" % Damage.id(AttackData.find(StringName(str(m["attack"]))).category))
-		if m.has("summon"):
-			f.append("Summons: %s" % SummonData.find(StringName(str(m["summon"]))).display_name)
-		f.append("Speed %s tiles/s" % _n(m["speed"]))
-		f.append("Eats %s to %s food a minute (level 1 to %d); while the food is at 0 it is hungry: %d %% slower, %d %% more damage taken" % [_n(snappedf(Config.unit_upkeep(kind, 0) * 60.0, 0.1)), _n(snappedf(Config.unit_upkeep(kind, top) * 60.0, 0.1)), Config.MAX_UNIT_LEVEL, roundi(Config.HUNGER_PENALTY * 100.0), roundi(Config.HUNGER_PENALTY * 100.0)])
-		f.append("Level 2 costs %s, or %d hero XP at the training grounds" % [Config.cost_text(Config.unit_upgrade_cost(kind, 0)), int(Config.unit_train_xp(kind, 0))])
-		if m.has("branches"):
+				f.append("Range out of the barracks: %s tiles" % _n(m.field_range))
+		if m is SupportData:
+			f.append("Necromancers in its aura raise %s x slower" % _n((m as SupportData).necro_slow))
+		if m is InquisitorData:
+			f.append("Hunts witches (up to %s tiles away) before the unholy (up to %s), then anything else" % [_n((m as InquisitorData).hunt_witch.y), _n((m as InquisitorData).hunt_unholy.y)])
+		if m.attack != &"":
+			f.append("Damage type: %s" % Damage.id(AttackData.find(m.attack).category))
+		if m is SummonerData:
+			f.append("Summons: %s" % SummonData.find((m as SummonerData).summon).display_name)
+		f.append("Speed %s tiles/s" % _n(m.speed))
+		f.append("Eats %s to %s food a minute (level 1 to %d); while the food is at 0 it is hungry: %d %% slower, %d %% more damage taken" % [_n(snappedf(m.upkeep_at(0) * 60.0, 0.1)), _n(snappedf(m.upkeep_at(top) * 60.0, 0.1)), Config.MAX_UNIT_LEVEL, roundi(Config.HUNGER_PENALTY * 100.0), roundi(Config.HUNGER_PENALTY * 100.0)])
+		f.append("Level 2 costs %s, or %d hero XP at the training grounds" % [m.upgrade_cost_at(0).text(), int(m.train_xp_at(0))])
+		var branches := MilitaryData.branches_of(id)
+		if not branches.is_empty():
 			var names := PackedStringArray()
-			for b: String in m["branches"]:
-				names.append(str(Config.MILITARY[b]["name"]))
+			for b in branches:
+				names.append(MilitaryData.find(b).display_name)
 			f.append("From level %d it can become: %s" % [Config.BRANCH_MIN_LEVEL, ", ".join(names)])
-		out.append({"name": m["name"], "art": "unit_" + kind, "text": m["desc"], "facts": f})
+		out.append({"name": m.display_name, "art": "unit_" + kind, "text": m.description, "facts": f})
 	for s in SummonData.ids():
 		var sp := SummonData.find(s)
 		var f := PackedStringArray()
@@ -674,9 +677,10 @@ static func _units() -> Array[Dictionary]:
 		if sp.explode > 0.0:
 			f.append("Explodes when killed: %s x its blow's damage (%s) to every enemy within %s tiles" % [_n(sp.explode), Damage.id(sp.category), _n(sp.explode_radius)])
 		var by := ""
-		for kind: String in Config.MILITARY:
-			if Config.MILITARY[kind].get("summon", "") == String(s):
-				by = str(Config.MILITARY[kind]["name"])
+		for kind in MilitaryData.ids():
+			var md := MilitaryData.find(kind)
+			if md is SummonerData and (md as SummonerData).summon == s:
+				by = md.display_name
 		out.append({"name": sp.display_name, "art": sp.art, "text": "Summoned by the %s while enemies are near. It fights close by its post." % by, "facts": f})
 	return out
 
@@ -833,7 +837,7 @@ static func _villagers() -> Array[Dictionary]:
 		var c := CivilianData.find(id)
 		var f := PackedStringArray()
 		f.append("Recruit: %s" % c.cost.text() if c.recruitable else "Can't be recruited")
-		if Config.LOCKED.has(role):
+		if c.locked:
 			f.append("Has to be found first: unlocked when someone first walks up to a mine")
 		f.append("HP %d, heals %s per second at home · speed %s tiles/s" % [int(Config.CIVILIAN_HP), _n(Config.CIVILIAN_REGEN), _n(c.speed)])
 		f.append("Eats %s food per minute" % _n(Config.FOOD_UPKEEP * 60.0))
@@ -945,7 +949,7 @@ static func _places() -> Array[Dictionary]:
 		out.append({"name": s.display_name, "art": art, "text": s.rumour,
 			"facts": PackedStringArray([
 				"Awakens at wave %d" % s.wave,
-				"The hero unlocks the %s there for every village (Explore mode, %s s)" % [str(Config.MILITARY[s.unlocks]["name"]).to_lower(), _n(s.visit_time)],
+				"The hero unlocks the %s there for every village (Explore mode, %s s)" % [Game.kind_name(s.unlocks).to_lower(), _n(s.visit_time)],
 			])})
 	return out
 
@@ -960,10 +964,10 @@ static func _damage() -> Array[Dictionary]:
 		var ours := PackedStringArray()
 		if HeroData.instance().category == c:
 			ours.append("the hero's sword")
-		for kind in Config.MILITARY_TREE:
-			var m: Dictionary = Config.MILITARY[kind]
-			if m["role"] != "healer" and m.has("attack") and AttackData.find(StringName(str(m["attack"]))).category == c:
-				ours.append(str(m["name"]).to_lower() + (" (counter-strike)" if m["role"] == "support" else ""))
+		for kind in MilitaryData.ids():
+			var m := MilitaryData.find(kind)
+			if m.role != MilitaryData.Role.HEALER and m.attack != &"" and AttackData.find(m.attack).category == c:
+				ours.append(m.display_name.to_lower() + (" (counter-strike)" if m.role == MilitaryData.Role.SUPPORT else ""))
 		for s in SummonData.ids():
 			if SummonData.find(s).category == c:
 				ours.append(_plural(SummonData.find(s).display_name.to_lower()))

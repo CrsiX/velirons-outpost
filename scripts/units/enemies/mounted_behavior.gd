@@ -233,7 +233,7 @@ func _skipped(enemy: Enemy, node) -> bool:
 static func _prey_ok(node, all: bool) -> bool:
 	if not is_instance_valid(node) or node.dead or _sheltered(node) or node is TradeCaravan:
 		return false  # (a trade caravan is hit in reach, never hunted)
-	return all or not (node is Soldier and (node as Soldier).unit.role() != "melee")
+	return all or not (node is Soldier and (node as Soldier).unit.role() != MilitaryData.Role.MELEE)
 
 
 ## The nearest Dread Legion soldier on foot (not itself, not falling back).
@@ -323,9 +323,9 @@ func _strike(enemy: Enemy, foe: Node) -> void:
 	enemy.blow(foe, dmg)
 
 
-## Does `foe` break a rider's charge (a halberdier, MILITARY "breaks_charge")?
+## Does `foe` break a rider's charge (a halberdier, MilitaryData.breaks_charge)?
 static func breaks_charge(foe: Node) -> bool:
-	return foe is Soldier and (foe as Soldier).unit.spec().get("breaks_charge", false)
+	return foe is Soldier and (foe as Soldier).unit.data().breaks_charge
 
 
 # --- round the village, and off at a gate -------------------------------------------------------

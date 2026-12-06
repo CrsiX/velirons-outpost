@@ -227,7 +227,7 @@ func _run() -> void:
 	game.map_seed = SEED
 	game.disable_fog = false  # the test needs real fog
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true  # (this test predates unit unlocks: tests/world_bot.gd)
 	for e in game.events.entries:  # logged while the level was set up
 		history.append([e["level"], e["text"]])
@@ -436,7 +436,7 @@ func _run() -> void:
 	check(orc["speed"] < gob["speed"] and orc["hp"] > gob["hp"] and orc["damage"] > gob["damage"] * 2.0, "orcs: slower, tougher, much harder hitting")
 	check(orc["gold_on_kill"] > 0 and orc["gold_on_collect"] == 0 and orc["food_on_collect"] > gob["food_on_collect"], "orcs: gold on kill only, more food when gathered")
 	check(wit["hp"] < gob["hp"] and wit["damage"] == 0 and wit["gold_on_kill"] > gob["gold_on_kill"] and wit["gold_on_collect"] > gob["gold_on_collect"] and wit["food_on_collect"] <= gob["food_on_collect"], "witches: frail, no melee, rich kill, a corpse with some gold and little food")
-	check(is_equal_approx(wit["spell_cooldown"], 2.0 * Config.unit_stat("archer", "cooldown", 0)), "witch spell cycle is twice an archer's shot interval")
+	check(is_equal_approx(wit["spell_cooldown"], 2.0 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.COOLDOWN, 0)), "witch spell cycle is twice an archer's shot interval")
 	Settings.difficulty = Settings.Difficulty.HARD
 	check(is_equal_approx(Config.enemy_stat("goblin", "attack_cooldown"), gob["attack_cooldown"]) and is_equal_approx(Config.enemy_stat("witch", "spell_cooldown"), wit["spell_cooldown"]), "difficulty never stretches cooldowns")
 	Settings.difficulty = Settings.Difficulty.NORMAL
@@ -1177,8 +1177,8 @@ func _run() -> void:
 	var first: EarthElemental = sb.summons[0] if got else null
 	if first:
 		check(is_equal_approx(first.max_hp, Config.ENEMIES["goblin"]["hp"]) and is_equal_approx(first.damage, Config.ENEMIES["goblin"]["damage"]), "a level-1 elemental is as strong as a goblin")
-	await wait(Config.unit_stat("summoner", "interval", 0) * 4.0)
-	check(sb.summons.size() <= roundi(summoner.stat("max_summons")), "summons never exceed the cap (%d/%d)" % [sb.summons.size(), roundi(summoner.stat("max_summons"))])
+	await wait(MilitaryData.find(&"summoner").stat_at(MilitaryData.Stat.INTERVAL, 0) * 4.0)
+	check(sb.summons.size() <= roundi(summoner.stat(MilitaryData.Stat.MAX_SUMMONS)), "summons never exceed the cap (%d/%d)" % [sb.summons.size(), roundi(summoner.stat(MilitaryData.Stat.MAX_SUMMONS))])
 	var hp_b := brute.hp
 	var fought := await wait_until(func() -> bool: return brute.hp < hp_b and sb.summons.any(func(e) -> bool: return is_instance_valid(e) and e.hp < e.max_hp), 30.0)
 	if not fought:
@@ -1195,11 +1195,11 @@ func _run() -> void:
 		if is_instance_valid(e) and not e.dead:
 			survivor = e
 	var old_hp := survivor.max_hp if survivor else 0.0
-	var old_cap := roundi(summoner.stat("max_summons"))  # (rounded, as SummonerBehavior does)
-	var old_interval := summoner.stat("interval")
+	var old_cap := roundi(summoner.stat(MilitaryData.Stat.MAX_SUMMONS))  # (rounded, as SummonerBehavior does)
+	var old_interval := summoner.stat(MilitaryData.Stat.INTERVAL)
 	check(game.army.upgrade(summoner), "summoner upgraded with gold")
-	check(summoner.stat("interval") < old_interval and roundi(summoner.stat("max_summons")) > old_cap, "upgrade: faster summoning and a higher cap")
-	var is_new := func(e) -> bool: return is_instance_valid(e) and not e.dead and e != survivor and is_equal_approx(e.max_hp, summoner.stat("summon_hp"))
+	check(summoner.stat(MilitaryData.Stat.INTERVAL) < old_interval and roundi(summoner.stat(MilitaryData.Stat.MAX_SUMMONS)) > old_cap, "upgrade: faster summoning and a higher cap")
+	var is_new := func(e) -> bool: return is_instance_valid(e) and not e.dead and e != survivor and is_equal_approx(e.max_hp, summoner.stat(MilitaryData.Stat.SUMMON_HP))
 	await wait_until(func() -> bool: return sb.summons.any(is_new), 30.0)
 	var newest: Array = sb.summons.filter(is_new)
 	check(not newest.is_empty(), "new summons get the upgraded stats")
@@ -1510,8 +1510,8 @@ func _run() -> void:
 		texts += " ".join(inf["lines"]) + " "
 	for role in CivilianData.ids():
 		texts += CivilianData.find(role).description + " "
-	for kind in Config.MILITARY:
-		texts += Config.MILITARY[kind]["desc"] + " "
+	for kind in MilitaryData.ids():
+		texts += MilitaryData.find(kind).description + " "
 	check(not "oblin" in texts, "building panels and descriptions say enemies, not goblins")
 
 	# --- cancelling construction refunds ---------------------------------------------------------
@@ -1913,7 +1913,7 @@ func _test_hero(far: Vector2i) -> void:
 
 	# Training: XP moves from the hero to the unit, which levels up without gold.
 	var need0 := archer.train_xp_needed()
-	check(is_equal_approx(need0, Config.MILITARY["archer"]["train_xp"][0]), "level 2 needs %d XP on normal" % int(need0))
+	check(is_equal_approx(need0, MilitaryData.find(&"archer").train_xp.x), "level 2 needs %d XP on normal" % int(need0))
 	hero.xp = int(need0) + 25
 	var gold_t := game.economy.amount("gold")
 	var at := await wait_until(func() -> bool: return hero.training_at == grounds and hero.grid_pos.distance_to(Vector2(grounds.work_tile())) < 0.3, 60.0)
@@ -2049,7 +2049,7 @@ func _hunger_checks() -> void:
 	check(u != null and is_equal_approx(pop.upkeep() - base, Config.MILITARY_UPKEEP_BASE), "a level 1 archer eats MILITARY_UPKEEP_BASE food per second")
 	var top := Config.MAX_UNIT_LEVEL - 1
 	var want := Config.MILITARY_UPKEEP_BASE * (1.0 + Config.MILITARY_UPKEEP_PER_LEVEL * top) * Config.MILITARY_UPKEEP_SPEC
-	check(is_equal_approx(Config.unit_upkeep("crossbowman", top), want), "a level 10 specialisation eats base x (1 + per_level x 9) x spec")
+	check(is_equal_approx(MilitaryData.find(&"crossbowman").upkeep_at(top), want), "a level 10 specialisation eats base x (1 + per_level x 9) x spec")
 	check(pop.food_per_second() < 0.0 and is_equal_approx(pop.upkeep(), Config.FOOD_UPKEEP * pop.count() + pop.army_upkeep()), "the food flow counts the army's upkeep")
 	await frames(2)
 	check(pop.starving and u.hungry() and is_equal_approx(u.rate(game), 1.0 - Config.HUNGER_PENALTY), "food at 0: the army is hungry, its timers run HUNGER_PENALTY slower")

@@ -119,7 +119,7 @@ static func check(b: Dictionary) -> String:
 		if not Population.ROLE_SCRIPTS.has(d["r"]):
 			return bad
 	for d: Dictionary in b["units"]:
-		if not Config.MILITARY.has(d["k"]):
+		if not MilitaryData.exists(StringName(str(d["k"]))):
 			return bad
 	for list in [b["guards"], b["corpses"]]:
 		for d: Dictionary in list:

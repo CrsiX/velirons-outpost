@@ -15,7 +15,7 @@ func _run() -> void:
 	game.map_seed = SEED
 	game.disable_fog = true
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true
 	await frames(3)
 	game.waves.countdown = 99999.0

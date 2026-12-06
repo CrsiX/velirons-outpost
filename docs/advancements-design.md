@@ -4,7 +4,8 @@ Status: **built**. Tested by tests/advancement_bot.gd. Every number
 lives in the data, never here: each advancement is an `AdvancementData` in
 `data/advancements/<id>.tres` (its conditions and effects documented in the class), the tiers
 and category names in `scripts/core/config.gd` (`ADVANCEMENT_TIERS`, `ADVANCEMENT_CATEGORIES`,
-`TARGETING_*`). The research is `Research` (one per village), the effects are read where they
+`TARGETING_*`; Better targeting's rule per kind is `targeting_better` in `data/military/` and
+`data/summons/`). The research is `Research` (one per village), the effects are read where they
 apply through `Village` (`adv_bonus` for the shares, summed by field name like the relics'
 `relic_bonus`; `adv_with` for the rest; `max_piece_level`, `walk_bonus`, `targeting`,
 `kill_gold`, `crit`, `recruit_cost`).

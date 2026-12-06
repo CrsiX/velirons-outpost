@@ -965,7 +965,7 @@ func _end_pointing_hint() -> void:
 
 ## Whether this scenario lets the village have `key` (a military kind or a villager role).
 func allows(key: String) -> bool:
-	if Config.MILITARY.has(key):
+	if MilitaryData.exists(StringName(key)):
 		return spec.recruiting and (spec.units.is_empty() or spec.units.has(key))
 	return true
 

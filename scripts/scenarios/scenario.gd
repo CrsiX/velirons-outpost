@@ -126,7 +126,7 @@ var hero_revives := true
 var fail_on_villager_death := false
 ## Named villagers whose death is a defeat ("Pell").
 var must_live: Array[String] = []
-## The army's food upkeep, as a factor of Config.unit_upkeep (0: units eat nothing).
+## The army's food upkeep, as a factor of MilitaryData.upkeep_at (0: units eat nothing).
 var army_upkeep := 1.0
 ## Building kinds that must not fall: once every one of a kind is devastated
 ## (or gone), the scenario is lost (the guild warehouse).
@@ -140,7 +140,7 @@ var corpses_rot := true
 ## the wave (0: at the start; -1: only when the scenario awakens it,
 ## ScenarioRunner.awaken_site). Sites left out awaken as in a normal game.
 var sites := {}
-## Units and roles unlocked from the start (Config.LOCKED keys), as if found.
+## Units and roles unlocked from the start (of Game.locked_kinds()), as if found.
 var unlocked: Array[String] = []
 ## The map's monster lairs, nearest the village first: {"wake": the wave it
 ## wakes up at, "guards": [kinds] (its theme's if left out), "guard_hp": their

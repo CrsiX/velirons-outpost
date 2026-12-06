@@ -3,8 +3,8 @@
 Status: **built** (decisions in §12 confirmed). Piercing (crossbowman) waits for shielded enemies.
 Scope: why units, levels, HP and downing, barracks and the tech tree of specialisations work as
 they do. Every number (stats, costs, ranges, timers, curves) lives in
-`scripts/core/config.gd` (`MILITARY`, `SUMMON_*`, `BARRACKS_LEVELS`,
-`UNIT_REVIVE_TIME`, `UNIT_REGEN`, `SORTIE_LEASH`, `TOWER_RANGE`,
+`data/military/<kind>.tres` (`MilitaryData` and its subclasses), `scripts/core/config.gd`
+(`SUMMON_*`, `BARRACKS_LEVELS`, `UNIT_REVIVE_TIME`, `UNIT_REGEN`, `SORTIE_LEASH`, `TOWER_RANGE`,
 `TOWER_LEVELS`), `data/attacks/` and `data/summons/` and is not repeated here; the docs/library page reads it from there.
 
 ## 1. Summary
@@ -16,7 +16,7 @@ they do. Every number (stats, costs, ranges, timers, curves) lives in
 - **Barracks** (2×2, three levels): benches with the units sitting on them. When an enemy comes
   within the barracks' range, every unit stationed there goes out and fights; when none is
   left, they come back. They give the army a mobile, riskier alternative to the safe tower.
-- **Roles** (`role` in `MILITARY`):
+- **Roles** (`MilitaryData.role`):
   - *Ranged* (archers, the acolyte, the attacking mages): towers or barracks. Out in the field
     they use their own range, shorter than any tower's.
   - *Melee* (the shield bearer and its Warrior, Berserker, Halberdier; the Inquisitor): barracks
@@ -58,14 +58,15 @@ Acolyte ────────────┬──────►  Inquisitor
   specialisation's `branch_cost`. Example: archer 5 → archer 6, crossbowman 1 or swiftbowman 1.
   The branch is a real choice: it resets the level but opens a different role.
 - Specialised units level up like any unit and have no further branches.
-- Only the five base units (`MILITARY_ORDER`) can be recruited; specialisations come only from
-  upgrades. The summoner, apprentice and acolyte must be unlocked first (`LOCKED`,
+- Only the five base units (`MilitaryData.recruit`) can be recruited; specialisations come only
+  from upgrades. The summoner, apprentice and acolyte must be unlocked first
+  (`MilitaryData.locked`; the site that unlocks each says so in `UnlockSiteData.unlocks`,
   docs/world-objects-design.md §9.4).
 
 ## 3. Unit roster
 
 Per-level values follow a curve between level 1 and the top level (§8); the roster's actual
-stats are in `Config.MILITARY` (the library shows them). Each unit's role in the design:
+stats are in `data/military/` (the library shows them). Each unit's role in the design:
 
 - **Archer:** the all-round tower unit; the baseline others are measured against.
 - **Crossbowman:** slow, heavy bolts and more range, the "big hit" archer. `pierce` is a reserved
@@ -303,26 +304,30 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
 - **Training grounds:** the hero can train a unit to its next level within its own kind only.
   Specialising always costs gold: training can't make a branch decision for the player.
 
-## 8. Config layout (`config.gd`)
+## 8. Data layout (`data/military/`)
 
-Everything stays in the config, readable by a person. The shape (not the values):
+One file per kind, the readable form of the design. The shape (not the values):
 
-- `MILITARY[kind]` holds name, role, posts, recruit flag, cost, speed, attack, range,
-  `"stats"`, `"upgrade_cost"`, `"train_xp"`, `"branches"` / `"branch_of"` and `"branch_cost"`.
+- `MilitaryData` (`scripts/units/military_data.gd`) holds what every kind has: name, role, posts,
+  recruit flag, cost, `locked`, `branch_of` and `branch_cost`, speed, attack, `field_range`,
+  Better targeting's rule, the melee extras (`hits_flyers`, `vs_mounted`, `breaks_charge`), the
+  `upgrade_gold` and `train_xp` curves, and the stats every kind may have (`hp`, `damage`,
+  `cooldown`, the blow effects `splash`, `slow`, `slow_time`, `push`). Specialisations aren't
+  listed on their base unit: `MilitaryData.branches_of` finds them by `branch_of`, in `order`.
+- A group of kinds with fields of their own is a subclass: `SummonerData` (`summon`,
+  `interval`, `max_summons`, `summon_hp`, `summon_damage`, `root`), `HealerData` (`heal`,
+  `radius`), `SupportData` (`aura`, `revive`, `necro_slow`), `WarriorData` (the war cry),
+  `BerserkerData` (rage, lifesteal), `InquisitorData` (the hunt).
 - `data/attacks/<id>.tres` (`AttackData`) holds what a shot looks like, its damage category and fixed effect values;
   `data/summons/<id>.tres` (`SummonData`) the summon kinds, and `config.gd`'s `SUMMON_*` their shared values.
-- `"stats"`: key → [level 1, top level]. Everything that grows with the level is a stat of the
-  unit, also the effects (`splash`, `slow`, `slow_time`, `heal`, `radius`, `push`, `aura`, and the
-  summoners' `interval`, `max_summons`, `summon_hp`, `summon_damage`).
+- Every stat that grows with the level is a `Vector2`: level 1 and the top level. Everything that
+  grows with the level is a stat of the unit, also the effects. A stat is named in code by
+  `MilitaryData.Stat` (`MilitaryUnit.stat`, `MilitaryData.stat_at`); a kind without it has (0, 0).
 - Every level follows the curve between those two values: no level is fixed by hand (one rule for
-  every unit keeps balance reviewable). `"upgrade_cost"` / `"train_xp"` follow the same curve.
-- `"curve"` (optional, default linear) is an exponent on all of a unit's stats; `"curves"` sets it
-  per stat (the berserker's lifesteal); a stat not named uses `"curve"`.
-- Melee extras: `"hits_flyers"`, `"range"` for a reach other than `UNIT_MELEE_RANGE`,
-  `"cry_interval"` / `"cry_radius"` (warrior), `"lifesteal_below"` (berserker); the growing parts
-  are stats.
-- `Config.unit_stat(kind, key, level)` reads a stat; `unit_upgrade_cost` and `unit_train_xp` the
-  others.
+  every unit keeps balance reviewable). `upgrade_gold` / `train_xp` follow the same curve.
+- `curve` (default linear) is an exponent on all of a unit's stats; a subclass may give one stat
+  its own (`BerserkerData.lifesteal_curve`).
+- `MilitaryData.upkeep_at`, `upgrade_cost_at` and `train_xp_at` give the rest per level.
 
 ## 9. Art
 

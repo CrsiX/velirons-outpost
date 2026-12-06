@@ -160,7 +160,7 @@ func _finish() -> void:
 		var site := o as UnlockSite
 		w.on_action(HeroData.XpAction.EXPLORE)
 		w.game.unlock(site.unlocks(), v, w)
-		w.float_text("%s unlocked!" % Config.MILITARY[site.unlocks()]["name"], UiTheme.GOLD)
+		w.float_text("%s unlocked!" % Game.kind_name(site.unlocks()), UiTheme.GOLD)
 		_look = 0.0
 	elif o is RuinedTower:
 		(o as RuinedTower).claim(v)

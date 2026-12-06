@@ -1189,12 +1189,39 @@ func building_info(b: Building) -> Dictionary:
 
 # --- unlocks (docs/world-design.md §9.4): global, for every village --------------------
 
-## Unlocked unit kinds / villager roles (Config.LOCKED keys).
+## Unlocked unit kinds / villager roles (of locked_kinds()).
 var unlocks: Dictionary = {}
 
 
+## Every unit kind and villager role that has to be unlocked first
+## (MilitaryData.locked, CivilianData.locked).
+static func locked_kinds() -> Array[String]:
+	var out: Array[String] = []
+	for id in MilitaryData.ids():
+		if MilitaryData.find(id).locked:
+			out.append(String(id))
+	for id in CivilianData.ids():
+		if CivilianData.find(id).locked:
+			out.append(String(id))
+	return out
+
+
+## What the player calls unit kind or villager role `key` ("Summoner").
+static func kind_name(key: String) -> String:
+	var m := MilitaryData.find(StringName(key))
+	return m.display_name if m != null else CivilianData.find(StringName(key)).display_name
+
+
+static func is_locked(key: String) -> bool:
+	var m := MilitaryData.find(StringName(key))
+	if m != null:
+		return m.locked
+	var c := CivilianData.find(StringName(key))
+	return c != null and c.locked
+
+
 func is_unlocked(key: String) -> bool:
-	return not Config.LOCKED.has(key) or unlocks.has(key)
+	return not is_locked(key) or unlocks.has(key)
 
 
 ## Can the village have `key` (a unit kind or villager role) now: unlocked,
@@ -1239,7 +1266,7 @@ func unlock(key: String, v: Village = null, who: Node = null) -> void:
 	if is_unlocked(key):
 		return
 	unlocks[key] = true
-	var what: String = Config.MILITARY[key]["name"] if Config.MILITARY.has(key) else CivilianData.find(key).display_name
+	var what := kind_name(key)
 	var by := ""
 	if v:
 		by = "%s's %s" % [v.village_name, (who.label() if who else "people")] if villages.size() > 1 else (who.label().capitalize() if who else "Your people")

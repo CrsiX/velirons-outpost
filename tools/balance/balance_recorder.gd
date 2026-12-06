@@ -60,11 +60,11 @@ func now() -> float:
 ## Nominal damage per second of a military unit (its stats, no targets, no
 ## misses): damage / cooldown; a summoner: its cap of elementals striking.
 static func unit_dps(u: MilitaryUnit) -> float:
-	if u.has_stat("damage") and u.has_stat("cooldown"):
-		return u.stat("damage") / maxf(u.stat("cooldown"), 0.01)
-	if u.has_stat("summon_damage"):
-		var s := SummonData.find(StringName(str(u.spec()["summon"])))
-		return u.stat("max_summons") * u.stat("summon_damage") * s.damage / Config.SUMMON_ATTACK_COOLDOWN
+	if u.has_stat(MilitaryData.Stat.DAMAGE) and u.has_stat(MilitaryData.Stat.COOLDOWN):
+		return u.stat(MilitaryData.Stat.DAMAGE) / maxf(u.stat(MilitaryData.Stat.COOLDOWN), 0.01)
+	if u.has_stat(MilitaryData.Stat.SUMMON_DAMAGE):
+		var s := SummonData.find((u.data() as SummonerData).summon)
+		return u.stat(MilitaryData.Stat.MAX_SUMMONS) * u.stat(MilitaryData.Stat.SUMMON_DAMAGE) * s.damage / Config.SUMMON_ATTACK_COOLDOWN
 	return 0.0
 
 

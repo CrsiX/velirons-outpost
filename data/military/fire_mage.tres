@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MilitaryData" format=3 uid="uid://wql4bhstagpk"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_ngyk1"]
+[ext_resource type="Script" uid="uid://bpcvi6tyedjj" path="res://scripts/units/military_data.gd" id="2_i1jju"]
+
+[sub_resource type="Resource" id="Resource_8qriq"]
+script = ExtResource("1_ngyk1")
+gold = 120
+
+[sub_resource type="Resource" id="Resource_r1sci"]
+script = ExtResource("1_ngyk1")
+
+[resource]
+script = ExtResource("2_i1jju")
+display_name = "Fire Mage"
+description = "Fireballs that explode: an apprentice's damage, splashed over whole groups."
+short_description = Array[String](["deals fire AoE"])
+order = 11
+posts = Array[String](["tower", "barracks"])
+cost = SubResource("Resource_r1sci")
+branch_of = "apprentice"
+branch_cost = SubResource("Resource_8qriq")
+speed = 1.6
+attack = &"fireball"
+field_range = 2.8
+targeting_better = "group"
+upgrade_gold = Vector2(60, 300)
+train_xp = Vector2(40, 400)
+hp = Vector2(29, 65)
+damage = Vector2(16, 42)
+cooldown = Vector2(0.95, 0.55)
+splash = Vector2(1.2, 1.8)

@@ -140,7 +140,7 @@ func enemy_near() -> bool:
 	var c := act_center()
 	var r := activation_range()
 	var no_flyers := not units().any(func(u: MilitaryUnit) -> bool: return u.hits_flyers())
-	var only_melee := units().all(func(u: MilitaryUnit) -> bool: return u.role() == "melee")
+	var only_melee := units().all(func(u: MilitaryUnit) -> bool: return u.role() == MilitaryData.Role.MELEE)
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
 		if not e.targetable() or (e.flies() and no_flyers):

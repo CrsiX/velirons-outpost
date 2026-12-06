@@ -25,6 +25,9 @@ extends Resource
 @export var works_at := ""
 ## A Resident's status at home ("praying for the dead"; "" for "at home").
 @export var stays_home := ""
+## It has to be found first (docs/village-design.md): the miner, unlocked
+## for every village when someone first walks up to a mine.
+@export var locked := false
 ## Its place in lists (the dock, the library, the villager list).
 @export var order := 0
 

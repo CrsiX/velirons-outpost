@@ -97,7 +97,7 @@ func _all_in(names: Array[String], wanted: Array, what: String) -> void:
 func _pages() -> void:
 	print("-- the pages")
 	_all_in(_names("enemies"), Config.ENEMIES.values().filter(func(e: Dictionary) -> bool: return e.get("library", true)).map(func(e: Dictionary) -> String: return e.get("library_name", e["name"])), "enemies")
-	_all_in(_names("units"), Config.MILITARY_TREE.map(func(k: String) -> String: return Config.MILITARY[k]["name"]), "units, specialisations too")
+	_all_in(_names("units"), MilitaryData.ids().map(func(k: StringName) -> String: return MilitaryData.find(k).display_name), "units, specialisations too")
 	_all_in(_names("units"), SummonData.ids().map(func(k: StringName) -> String: return SummonData.find(k).display_name), "summoned elementals")
 	_all_in(_names("buildings"), Config.BUILDINGS.values().map(func(b: Dictionary) -> String: return b["name"]) + ["Wall Tower"], "buildings")
 	_all_in(_names("villagers"), CivilianData.ids().map(func(k: StringName) -> String: return CivilianData.find(k).display_name), "villagers, locked ones too")
@@ -118,7 +118,7 @@ func _pages() -> void:
 	check("leaves no corpse" in _facts("enemies", "Rat") and "in packs" in _facts("enemies", "Rat"), "rats: packs, no corpse")
 	check("Flies" in _facts("enemies", "Gargoyle"), "gargoyles fly")
 	var arch := _facts("units", "Archer")
-	check(("Recruit: %s" % Config.cost_text(Config.MILITARY["archer"]["cost"])) in arch and "Crossbowman, Swiftbowman" in arch, "archer: cost and specialisations\n%s" % arch)
+	check(("Recruit: %s" % MilitaryData.find(&"archer").cost.text()) in arch and "Crossbowman, Swiftbowman" in arch, "archer: cost and specialisations\n%s" % arch)
 	check("Barracks only" in _facts("units", "Shield Bearer"), "shield bearers: barracks only")
 	check("found first" in _facts("units", "Summoner") and "stone circle" in _facts("units", "Summoner"), "summoner: found at the stone circle")
 	check("specialisation of the Apprentice" in _facts("units", "Fire Mage"), "fire mage: an apprentice's specialisation")

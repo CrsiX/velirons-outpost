@@ -55,14 +55,14 @@ func found_message(_v: Village) -> String:
 	if used or game.is_unlocked(unlocks()):
 		return ""
 	if awake:
-		return "Found the awakened %s. The hero can unlock the %s there (Explore mode)." % [display_name().to_lower(), Config.MILITARY[unlocks()]["name"].to_lower()]
+		return "Found the awakened %s. The hero can unlock the %s there (Explore mode)." % [display_name().to_lower(), Game.kind_name(unlocks()).to_lower()]
 	return "Found an old %s. Nothing stirs here yet." % display_name().to_lower()
 
 
 func info() -> Dictionary:
 	var d := super.info()
 	var lines: Array[String] = d["lines"]
-	var unit: String = Config.MILITARY[unlocks()]["name"].to_lower()
+	var unit := Game.kind_name(unlocks()).to_lower()
 	if game.is_unlocked(unlocks()):
 		lines.append("The %s is unlocked for every village." % unit)
 	elif awake:

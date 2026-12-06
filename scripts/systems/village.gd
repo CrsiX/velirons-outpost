@@ -225,8 +225,8 @@ func crit() -> AdvancementData:
 
 
 ## A military unit's recruiting price here (cheaper base units).
-func recruit_cost(kind: String) -> Dictionary:
-	return Config.scaled_cost(Config.MILITARY[kind]["cost"], 1.0 - adv_bonus("recruit_cost"))
+func recruit_cost(kind: String) -> Cost:
+	return MilitaryData.find(StringName(kind)).cost.scaled(1.0 - adv_bonus("recruit_cost"))
 
 
 ## Takes this village's place on the generated map (MapData.villages[id]).

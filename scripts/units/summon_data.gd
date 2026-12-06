@@ -1,8 +1,8 @@
 class_name SummonData
 extends Resource
 ## One kind of summoned elemental (EarthElemental; docs/military-design.md):
-## earth, fire, a druid's thornling. A summoner names it by its id (MILITARY
-## "summon"), and saves and the co-op messages do too. What every kind shares
+## earth, fire, a druid's thornling. A summoner names it by its id
+## (SummonerData.summon), and saves and the co-op messages do too. What every kind shares
 ## is in config.gd (SUMMON_*). Values in data/summons/<id>.tres: the numbers of
 ## every table are in data/, single tunable values in config.gd. Never written
 ## at runtime.
@@ -35,6 +35,8 @@ extends Resource
 ## Its blows root (the summoner's "root" seconds); a rooted enemy then can't
 ## be rooted again for this many seconds (Enemy.root).
 @export var root_immunity := 0.0
+## Its rule under Better targeting (Targeting; docs/advancements-design.md §5).
+@export_enum("default", "weakest", "strongest", "fastest", "group", "pushable", "unholy", "support") var targeting_better := "default"
 
 static var _table: DataTable
 

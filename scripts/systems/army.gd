@@ -48,7 +48,7 @@ func _in_state(s: int) -> Array[MilitaryUnit]:
 
 
 func recruit(kind: String) -> MilitaryUnit:
-	if not game.is_unlocked(kind) or not Config.MILITARY[kind].get("recruit", false) or not village.economy.spend(village.recruit_cost(kind), "units"):
+	if not game.is_unlocked(kind) or not MilitaryData.find(StringName(kind)).recruit or not village.economy.spend_cost(village.recruit_cost(kind), "units"):
 		return null
 	var u := MilitaryUnit.new(kind)
 	u.village = village
@@ -57,7 +57,7 @@ func recruit(kind: String) -> MilitaryUnit:
 	u.uid = game.next_id(kind)
 	units.append(u)
 	game.stats.count(village, "units_recruited")
-	village.events.debug("recruit %s for %s" % [u.label(), Config.cost_text(village.recruit_cost(kind))])
+	village.events.debug("recruit %s for %s" % [u.label(), village.recruit_cost(kind).text()])
 	village.sound("recruit")
 	changed.emit()
 	return u
@@ -428,7 +428,7 @@ func upgrade_error(unit: MilitaryUnit, to: String = "") -> String:
 	var kind := unit.kind if to == "" else to
 	for opt in unit.upgrade_options():
 		if opt["to"] == kind:
-			if not village.economy.can_afford(opt["cost"]):
+			if not village.economy.can_afford_cost(opt["cost"]):
 				return "Not enough gold"
 			return ""
 	return "Already at max level" if kind == unit.kind else "It can't become that"
@@ -443,13 +443,13 @@ func upgrade(unit: MilitaryUnit, to: String = "") -> bool:
 		return false
 	var kind := unit.kind if to == "" else to
 	var opt: Dictionary = unit.upgrade_options().filter(func(o: Dictionary) -> bool: return o["to"] == kind)[0]
-	village.economy.spend(opt["cost"], "upgrades")
+	village.economy.spend_cost(opt["cost"], "upgrades")
 	var was := unit.display_name()
 	var was_kind := unit.kind
 	_set_level(unit, kind, opt["level"])
 	game.stats.count(village, "units_upgraded" if kind == was_kind else "units_specialised")
 	if kind == was_kind:
-		village.events.debug("level-up %s to level %d for %s" % [unit.label(), unit.level + 1, Config.cost_text(opt["cost"])])
+		village.events.debug("level-up %s to level %d for %s" % [unit.label(), unit.level + 1, (opt["cost"] as Cost).text()])
 	else:
 		village.events.info("%s trained as a %s" % [was, unit.display_name()])
 		if is_instance_valid(unit.post) and unit.state in [MilitaryUnit.State.STATIONED, MilitaryUnit.State.MARCHING] and not unit.fits(unit.post.post_kind()):

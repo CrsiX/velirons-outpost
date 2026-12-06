@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="MilitaryData" format=3 uid="uid://c8srkbybbrvwh"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_4n6qc"]
+[ext_resource type="Script" uid="uid://bpcvi6tyedjj" path="res://scripts/units/military_data.gd" id="2_2ghma"]
+
+[sub_resource type="Resource" id="Resource_dl25b"]
+script = ExtResource("1_4n6qc")
+
+[sub_resource type="Resource" id="Resource_kvm8e"]
+script = ExtResource("1_4n6qc")
+gold = 55
+
+[resource]
+script = ExtResource("2_2ghma")
+display_name = "Apprentice"
+description = "A young mage: whirling dark-blue orbs. Grows into a specialised mage."
+order = 10
+posts = Array[String](["tower", "barracks"])
+recruit = true
+cost = SubResource("Resource_kvm8e")
+locked = true
+branch_cost = SubResource("Resource_dl25b")
+speed = 1.6
+attack = &"orb"
+field_range = 2.8
+targeting_better = "weakest"
+upgrade_gold = Vector2(50, 300)
+train_xp = Vector2(35, 400)
+hp = Vector2(20, 60)
+damage = Vector2(8, 40)
+cooldown = Vector2(1, 0.55)

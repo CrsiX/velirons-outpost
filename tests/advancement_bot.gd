@@ -20,7 +20,7 @@ func _run() -> void:
 	game.map_seed = SEED
 	game.disable_fog = true
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true
 	await frames(3)
 	game.waves.countdown = 99999.0
@@ -335,16 +335,16 @@ func _test_effects() -> void:
 	# Faster attacks, more damage.
 	var ar := game.army.recruit("archer")
 	var rate0 := ar.rate(game)
-	var dmg0 := ar.stat("damage")
+	var dmg0 := ar.stat(MilitaryData.Stat.DAMAGE)
 	grant("faster_attacks")
 	grant("more_damage")
-	check(is_equal_approx(ar.rate(game), rate0 * 1.1) and is_equal_approx(ar.stat("damage"), dmg0 * 1.1), "faster attacks +10 %, more damage +10 %")
+	check(is_equal_approx(ar.rate(game), rate0 * 1.1) and is_equal_approx(ar.stat(MilitaryData.Stat.DAMAGE), dmg0 * 1.1), "faster attacks +10 %, more damage +10 %")
 	# Drill.
-	var lvl_cost: int = Config.unit_upgrade_cost("archer", 0)["gold"]
+	var lvl_cost: int = MilitaryData.find(&"archer").upgrade_cost_at(0).gold
 	grant("drill_1")
-	check(int(ar.upgrade_cost()["gold"]) == roundi(lvl_cost * 0.9), "Drill I: a level-up 10 %% less (%d)" % int(ar.upgrade_cost()["gold"]))
+	check(ar.upgrade_cost().gold == roundi(lvl_cost * 0.9), "Drill I: a level-up 10 %% less (%d)" % ar.upgrade_cost().gold)
 	grant("drill_2")
-	check(int(ar.upgrade_cost()["gold"]) == roundi(lvl_cost * 0.75) and is_equal_approx(ar.drill_factor(), 0.75), "Drill II: 25 % less in all, XP too")
+	check(ar.upgrade_cost().gold == roundi(lvl_cost * 0.75) and is_equal_approx(ar.drill_factor(), 0.75), "Drill II: 25 % less in all, XP too")
 	# Skilled looting.
 	grant("skilled_looting")
 	check(v.kill_gold(4) == 5 and v.kill_gold(2) == 3 and v.kill_gold(12) == 15, "Skilled looting: +25 %, at least 1 more")
@@ -384,12 +384,12 @@ func _test_effects() -> void:
 	check(int(wall.repair_cost()["materials"]) < int(full["materials"]), "Cheaper repairs: less material (%s vs %s)" % [str(wall.repair_cost()), str(full)])
 	r.done.erase("cheaper_repairs")
 	grant("cheaper_recruits")
-	check(int(v.recruit_cost("archer")["gold"]) == roundi(40 * 0.75), "cheaper base units: recruiting 25 % less")
+	check(v.recruit_cost("archer").gold == roundi(40 * 0.75), "cheaper base units: recruiting 25 % less")
 	r.done.erase("cheaper_recruits")
 	grant("cheaper_specialising")
 	ar.level = Config.BRANCH_MIN_LEVEL - 1
 	var opts := ar.upgrade_options().filter(func(o: Dictionary) -> bool: return o["to"] != "archer")
-	check(not opts.is_empty() and int(opts[0]["cost"]["gold"]) == roundi(int(Config.MILITARY[opts[0]["to"]]["branch_cost"]["gold"]) * 0.8), "cheaper specialising: 20 % less")
+	check(not opts.is_empty() and (opts[0]["cost"] as Cost).gold == roundi(MilitaryData.find(StringName(opts[0]["to"])).branch_cost.gold * 0.8), "cheaper specialising: 20 % less")
 	# The market's: more caravans, camouflage, a lower guild tax.
 	var spot := find_spot("market", v.center)
 	var mk := v.construction.place("market", spot) as Market if spot != Vector2i(-1, -1) else null
@@ -538,8 +538,8 @@ func _test_hearth() -> void:
 func _test_targeting() -> void:
 	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower")[0]
 	check(v.targeting() == "manual", "(manual targeting researched above)")
-	check(Targeting.rule(v, wt, "archer") == "default", "a tower starts at nearest the centre")
-	check(game.command("set_targeting", {"building": wt.nid, "mode": "strongest"})["ok"] and Targeting.rule(v, wt, "archer") == "strongest", "its switch: strongest first")
+	check(Targeting.rule(v, wt, MilitaryData.find(&"archer").targeting_better) == "default", "a tower starts at nearest the centre")
+	check(game.command("set_targeting", {"building": wt.nid, "mode": "strongest"})["ok"] and Targeting.rule(v, wt, MilitaryData.find(&"archer").targeting_better) == "strongest", "its switch: strongest first")
 	var info := game.building_info(wt)
 	check(str(info["lines"]).contains("Targets: Strongest first") and info["actions"].any(func(a: Dictionary) -> bool: return str(a["label"]).begins_with("Target:")), "the tower's panel shows the switch")
 	var ar := game.army.recruit("archer")
@@ -553,8 +553,8 @@ func _test_targeting() -> void:
 	# Better targeting: by kind.
 	r.done.erase("manual_targeting")
 	r.done.append("better_targeting")
-	check(Targeting.rule(v, wt, "crossbowman") == "strongest" and Targeting.rule(v, wt, "ice_mage") == "fastest" and Targeting.rule(v, wt, "archer") == "default", "better targeting: by the unit's kind")
-	check(Targeting.rule(v, null, "crossbowman") == "default", "out of a barracks (no tower): the default")
+	check(Targeting.rule(v, wt, MilitaryData.find(&"crossbowman").targeting_better) == "strongest" and Targeting.rule(v, wt, MilitaryData.find(&"ice_mage").targeting_better) == "fastest" and Targeting.rule(v, wt, MilitaryData.find(&"archer").targeting_better) == "default", "better targeting: by the unit's kind")
+	check(Targeting.rule(v, null, MilitaryData.find(&"crossbowman").targeting_better) == "default", "out of a barracks (no tower): the default")
 	await clear_enemies()
 
 

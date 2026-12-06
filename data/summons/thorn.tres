@@ -12,3 +12,4 @@ speed = 0.8
 category = 0
 regen = 0.04
 root_immunity = 2.0
+targeting_better = "fastest"

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SummonerData" format=3 uid="uid://cfwvbqwe6c4bt"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_omm8w"]
+[ext_resource type="Script" uid="uid://dit8khx12j0u3" path="res://scripts/units/summoner_data.gd" id="2_r1np6"]
+
+[sub_resource type="Resource" id="Resource_ivrub"]
+script = ExtResource("1_omm8w")
+
+[sub_resource type="Resource" id="Resource_1f7lw"]
+script = ExtResource("1_omm8w")
+gold = 60
+
+[resource]
+script = ExtResource("2_r1np6")
+summon = &"earth"
+interval = Vector2(6, 2.5)
+max_summons = Vector2(2, 8)
+summon_hp = Vector2(20, 90)
+summon_damage = Vector2(4, 18)
+display_name = "Summoner"
+description = "Summons earth elementals while enemies are near. Fragile, no attack of its own."
+order = 7
+role = 2
+posts = Array[String](["tower", "barracks"])
+recruit = true
+cost = SubResource("Resource_1f7lw")
+locked = true
+branch_cost = SubResource("Resource_ivrub")
+speed = 1.4
+upgrade_gold = Vector2(60, 300)
+train_xp = Vector2(40, 400)
+hp = Vector2(18, 50)

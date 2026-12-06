@@ -168,7 +168,7 @@ func start(g: Game) -> void:
 	g.camera.set_process_input(false)
 	g.camera.set_process_unhandled_input(false)
 	g.waves.hold = true  # (no waves: only the scene's enemies)
-	for key: String in Config.LOCKED:
+	for key in Game.locked_kinds():
 		g.unlock(key)
 	var mode := Hero.MODE_NAMES.find(scene.hero.capitalize())
 	if mode >= 0:

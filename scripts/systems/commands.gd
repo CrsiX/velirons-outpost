@@ -444,7 +444,7 @@ func _unassign_worker(v: Village, a: Dictionary) -> Dictionary:
 
 func _recruit_unit(v: Village, a: Dictionary) -> Dictionary:
 	var kind := str(a.get("kind", ""))
-	if not Config.MILITARY.has(kind):
+	if not MilitaryData.exists(StringName(kind)):
 		return fail("Unknown unit")
 	if not game.is_unlocked(kind):
 		return fail("Not unlocked yet")
@@ -459,7 +459,7 @@ func _upgrade_unit(v: Village, a: Dictionary) -> Dictionary:
 	if u.state == MilitaryUnit.State.TRAVELLING:
 		return fail("It's on its way to another village")
 	var to := str(a.get("to", ""))
-	if to != "" and not Config.MILITARY.has(to):
+	if to != "" and not MilitaryData.exists(StringName(to)):
 		return fail("It can't become that")
 	var err := v.army.upgrade_error(u, to)
 	if err != "":
@@ -701,7 +701,7 @@ func _debug(v: Village, a: Dictionary) -> Dictionary:
 				all.append(Vector2i(i % game.map.size, i / game.map.size))
 			game.fog.explore_tiles(all, v.id)
 		"unlock":
-			for key: String in Config.LOCKED:
+			for key in Game.locked_kinds():
 				game.unlock(key, v)
 		"item":
 			var id := str(a.get("kind", ""))

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MilitaryData" format=3 uid="uid://bw1hgl1lvbjn4"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_bm57b"]
+[ext_resource type="Script" uid="uid://bpcvi6tyedjj" path="res://scripts/units/military_data.gd" id="2_ygmc3"]
+
+[sub_resource type="Resource" id="Resource_7o6lt"]
+script = ExtResource("1_bm57b")
+gold = 100
+
+[sub_resource type="Resource" id="Resource_8idle"]
+script = ExtResource("1_bm57b")
+
+[resource]
+script = ExtResource("2_ygmc3")
+display_name = "Crossbowman"
+description = "Slow, heavy crossbow bolts; reaches further than an archer in the field."
+short_description = Array[String](["slow, heavy bolts", "longer reach"])
+order = 1
+posts = Array[String](["tower", "barracks"])
+cost = SubResource("Resource_8idle")
+branch_of = "archer"
+branch_cost = SubResource("Resource_7o6lt")
+speed = 1.6
+attack = &"bolt"
+field_range = 3.2
+pierce = true
+targeting_better = "strongest"
+upgrade_gold = Vector2(60, 300)
+train_xp = Vector2(40, 400)
+hp = Vector2(44, 100)
+damage = Vector2(60, 240)
+cooldown = Vector2(2.25, 1.7)

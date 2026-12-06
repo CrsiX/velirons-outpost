@@ -194,7 +194,7 @@ func _town_halls() -> void:
 
 ## Every unlock site a scenario names (`sites`) is a site of
 ## data/unlock_sites/, and every unit it unlocks from the start (`unlocked`)
-## is one a site or a mine unlocks (Config.LOCKED).
+## is one a site or a mine unlocks (Game.locked_kinds()).
 func _site_ids() -> void:
 	for n in range(1, Campaign.count() + 1):
 		var spec := Campaign.scenario(n)
@@ -203,7 +203,7 @@ func _site_ids() -> void:
 			if not UnlockSiteData.exists(StringName(k)):
 				bad.append(k)
 		for k in spec.unlocked:
-			if not Config.LOCKED.has(k):
+			if not Game.is_locked(k):
 				bad.append(k)
 		check(bad.is_empty(), "scenario %d: every unlock site and locked unit it names exists (unknown: %s)" % [n, str(bad)])
 

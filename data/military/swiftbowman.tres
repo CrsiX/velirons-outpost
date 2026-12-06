@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="MilitaryData" format=3 uid="uid://bdkrqirilltdu"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_usboa"]
+[ext_resource type="Script" uid="uid://bpcvi6tyedjj" path="res://scripts/units/military_data.gd" id="2_x4uon"]
+
+[sub_resource type="Resource" id="Resource_fqbuv"]
+script = ExtResource("1_usboa")
+gold = 100
+
+[sub_resource type="Resource" id="Resource_mos0s"]
+script = ExtResource("1_usboa")
+
+[resource]
+script = ExtResource("2_x4uon")
+display_name = "Swiftbowman"
+description = "A hail of light arrows: tiny hits, very fast."
+short_description = Array[String](["very fast, light arrows"])
+order = 2
+posts = Array[String](["tower", "barracks"])
+cost = SubResource("Resource_mos0s")
+branch_of = "archer"
+branch_cost = SubResource("Resource_fqbuv")
+speed = 2.0
+attack = &"swift_arrow"
+field_range = 2.6
+targeting_better = "weakest"
+upgrade_gold = Vector2(60, 300)
+train_xp = Vector2(40, 400)
+hp = Vector2(44, 95)
+damage = Vector2(7.5, 18)
+cooldown = Vector2(0.3, 0.18)

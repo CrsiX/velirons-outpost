@@ -15,7 +15,7 @@ func _run() -> void:
 	game.map_seed = SEED
 	game.disable_fog = true
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true
 	await frames(3)
 	game.waves.countdown = 99999.0
@@ -69,8 +69,8 @@ func _test_config() -> void:
 			fastest = maxf(fastest, float(Config.ENEMIES[k]["speed"]))
 	for k in CivilianData.ids():
 		fastest = maxf(fastest, CivilianData.find(k).speed)
-	for k in Config.MILITARY:
-		fastest = maxf(fastest, float(Config.MILITARY[k]["speed"]))
+	for k in MilitaryData.ids():
+		fastest = maxf(fastest, MilitaryData.find(k).speed)
 	fastest = maxf(fastest, HeroData.instance().speed)
 	fastest = maxf(fastest, Config.CARAVAN_SPEED)
 	for s in SummonData.ids():
@@ -174,7 +174,7 @@ func _test_packs() -> void:
 	var corpses0 := game.corpses.count()
 	var fm := MilitaryUnit.new("fire_mage")
 	fm.village = game.player_village
-	Combat.hit(game, fm, rs[0], fm.stat("damage"), null, rs[0].hit_point())
+	Combat.hit(game, fm, rs[0], fm.stat(MilitaryData.Stat.DAMAGE), null, rs[0].hit_point())
 	var hurt := 0
 	for k in rs.size():
 		if not is_instance_valid(rs[k]) or rs[k].dead or rs[k].hp < pack_hp[k]:

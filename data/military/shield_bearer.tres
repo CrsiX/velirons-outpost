@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="MilitaryData" format=3 uid="uid://cerugqqna5mib"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_y7fbc"]
+[ext_resource type="Script" uid="uid://bpcvi6tyedjj" path="res://scripts/units/military_data.gd" id="2_mruwe"]
+
+[sub_resource type="Resource" id="Resource_r7s7c"]
+script = ExtResource("1_y7fbc")
+
+[sub_resource type="Resource" id="Resource_i74ry"]
+script = ExtResource("1_y7fbc")
+gold = 50
+
+[resource]
+script = ExtResource("2_mruwe")
+display_name = "Shield Bearer"
+description = "Barracks only. Huge shield, lots of HP, little damage: holds enemies up."
+order = 3
+role = 1
+posts = Array[String](["barracks"])
+recruit = true
+cost = SubResource("Resource_i74ry")
+branch_cost = SubResource("Resource_r7s7c")
+speed = 1.3
+attack = &"strike"
+upgrade_gold = Vector2(40, 250)
+train_xp = Vector2(30, 350)
+hp = Vector2(55, 180)
+damage = Vector2(3, 12)
+cooldown = Vector2(1.2, 0.9)

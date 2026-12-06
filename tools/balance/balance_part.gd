@@ -117,7 +117,7 @@ func _train_need(u: MilitaryUnit, levels: int) -> float:
 	var diff: float = Config.TRAIN_XP_DIFFICULTY[Settings.difficulty_key()]
 	for i in range(1, levels):
 		if u.level + i < Config.MAX_UNIT_LEVEL - 1:
-			total += Config.unit_train_xp(u.kind, u.level + i) * diff
+			total += u.data().train_xp_at(u.level + i) * diff
 	return maxf(total, 0.0)
 
 

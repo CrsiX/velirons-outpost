@@ -1,7 +1,7 @@
 class_name AttackData
 extends Resource
 ## One attack (docs/military-design.md): what a unit's or the hero's weapon's
-## blow or shot looks like and does (Combat, Shot). Units (MILITARY "attack"),
+## blow or shot looks like and does (Combat, Shot). Units (MilitaryData.attack),
 ## the hero's weapons (ITEMS "attack") and the co-op shot messages name it by
 ## its id ("fireball"). How hard it hits and how far it reaches are the
 ## unit's stats or the item's. Values in data/attacks/<id>.tres: the numbers
