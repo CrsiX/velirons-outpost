@@ -44,6 +44,7 @@ func _run() -> void:
 			only = a.trim_prefix("--only=").split(",")
 	_town_halls()
 	_site_ids()
+	_item_ids()
 	if only.is_empty() or "1" in only:
 		_map_file()
 		await _play_through()
@@ -207,6 +208,23 @@ func _site_ids() -> void:
 				bad.append(k)
 		check(bad.is_empty(), "scenario %d: every unlock site and locked unit it names exists (unknown: %s)" % [n, str(bad)])
 
+
+## Every item a scenario names exists (data/items/): what it hands over in its
+## setup (`campaign_items`) is a campaign item, what its random sources may
+## give (`item_pool`) an ordinary one.
+func _item_ids() -> void:
+	for n in range(1, Campaign.count() + 1):
+		var spec := Campaign.scenario(n)
+		var bad: Array[String] = []
+		for id in spec.campaign_items:
+			if not ItemData.is_campaign(id):
+				bad.append(id)
+		for id in spec.item_pool:
+			if not ItemData.ordinary(id):
+				bad.append(id)
+		check(bad.is_empty(), "scenario %d: every item it names exists (unknown: %s)" % [n, str(bad)])
+
+
 ## A scenario without a town hall: no hall, no research, no armoury, even
 ## with its advancements and items switched on.
 func _no_hall(v: Village) -> void:
@@ -221,8 +239,8 @@ func _no_hall(v: Village) -> void:
 	var adv_id := AdvancementData.ids()[0]
 	check(not game.command("research", {"id": adv_id})["ok"], "research is refused")
 	var item_id := ""
-	for id: String in Config.ITEMS:
-		if not Config.ITEM_DEFAULTS.values().has(id):
+	for id in ItemData.ids():
+		if not ItemData.find(id).slot_default:
 			item_id = id
 			break
 	v.armoury.add(item_id)

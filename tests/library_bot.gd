@@ -38,9 +38,20 @@ func _entry(tab: String, name: String) -> Dictionary:
 ## needs a field named by its id, read by factor() for that category alone, and
 ## no field may be left over.
 func _resistances_match() -> Array[String]:
+	return _by_category_match(func() -> Resource: return Resistances.new(), func(r: Resource, c: Damage.Category) -> float: return (r as Resistances).factor(c), 1.0)
+
+
+## The same for BlockChances (chance(), 0 by default).
+func _blocks_match() -> Array[String]:
+	return _by_category_match(func() -> Resource: return BlockChances.new(), func(r: Resource, c: Damage.Category) -> float: return (r as BlockChances).chance(c), 0.0)
+
+
+## What doesn't match between Damage.Category and a resource with one field per
+## category (made by `make`, read by `read`, each field `none` by default).
+func _by_category_match(make: Callable, read: Callable, none: float) -> Array[String]:
 	var out: Array[String] = []
 	var fields: Array[String] = []
-	for p in Resistances.new().get_property_list():
+	for p in (make.call() as Resource).get_property_list():
 		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			fields.append(p["name"])
 	for c: Damage.Category in Damage.Category.values():
@@ -49,11 +60,11 @@ func _resistances_match() -> Array[String]:
 			out.append("no field %s" % id)
 			continue
 		fields.erase(id)
-		var r := Resistances.new()
+		var r: Resource = make.call()
 		r.set(id, 0.5)
 		for o: Damage.Category in Damage.Category.values():
-			if not is_equal_approx(r.factor(o), 0.5 if o == c else 1.0):
-				out.append("factor(%s) with %s set" % [Damage.id(o), id])
+			if not is_equal_approx(float(read.call(r, o)), 0.5 if o == c else none):
+				out.append("read(%s) with %s set" % [Damage.id(o), id])
 	for f in fields:
 		out.append("field %s has no category" % f)
 	return out
@@ -108,7 +119,7 @@ func _pages() -> void:
 	_all_in(_names("places"), TreasureData.ids().map(func(id: StringName) -> TreasureData: return TreasureData.find(id)).filter(func(t: TreasureData) -> bool: return not t.campaign).map(func(t: TreasureData) -> String: return t.display_name) + ["Relics", "Monster camp", "Monster lair", "Mine", "Ruined watchtower"], "treasures and places")
 	var relic_names: Array = RelicData.ids().map(func(id: StringName) -> String: return RelicData.find(id).display_name)
 	_all_in(_names("relics"), relic_names, "every relic: village-wide and map-wide")
-	check(not _names("relics").any(func(n: String) -> bool: return Config.ITEMS.values().any(func(it: Dictionary) -> bool: return it["name"] == n)), "the Relics page lists no equipment")
+	check(not _names("relics").any(func(n: String) -> bool: return ItemData.ids().any(func(id: String) -> bool: return ItemData.find(id).display_name == n)), "the Relics page lists no equipment")
 	check("Co-op games only" in _facts("relics", "Peace ribbon"), "the peace ribbon: co-op only")
 	_all_in(_names("places"), UnlockSiteData.ids().map(func(id: StringName) -> String: return UnlockSiteData.find(id).display_name), "unit-unlock sites")
 	# The numbers are Config's.
@@ -132,6 +143,7 @@ func _pages() -> void:
 	# The Damage page: an entry per category, who deals it and who resists it, all from Config.
 	check(Damage.Category.values().all(func(c: Damage.Category) -> bool: return DamageCategoryData.of(c) != null) and DamageCategoryData.ids().size() == Damage.Category.size() and _names("damage").size() == Damage.Category.size() + DefenseClassData.ids().size(), "damage: an entry for every category (data/damage_categories/, none more) and every defence class")
 	check(_resistances_match().is_empty(), "Resistances: one field per damage category, each read by factor() (%s)" % [", ".join(_resistances_match())])
+	check(_blocks_match().is_empty(), "BlockChances: one field per damage category, each read by chance() (%s)" % [", ".join(_blocks_match())])
 	var poison := _facts("damage", "Poison")
 	check("spider mother" in poison and "snake" in poison and "Skeleton x0" in poison and "Slime x0" in poison and "take x0 of it" in poison, "poison: the spider mother and the snake; the undead, slimes and the raised immune\n%s" % poison)
 	var wood := _facts("damage", "Wood defence")

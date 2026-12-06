@@ -459,10 +459,10 @@ func _item_text(d: Dictionary, id: String) -> void:
 		var t := Relics.desc_of(id)
 		d["desc"] = t.substr(0, 1).to_upper() + t.substr(1) + "."
 	else:
-		var spec: Dictionary = Config.ITEMS[id]
-		d["name"] = str(spec["name"])
-		d["sub"] = str(Config.ITEM_SLOT_NAMES[spec["slot"]])
-		d["desc"] = str(spec["desc"])
+		var it := ItemData.find(id)
+		d["name"] = it.display_name
+		d["sub"] = Config.ITEM_SLOT_NAMES[it.slot]
+		d["desc"] = it.description
 
 
 static func _art(id: String) -> String:
@@ -594,10 +594,10 @@ func _tile(e: Dictionary) -> Button:
 func open_armoury() -> void:
 	var v := hud.game.player_village
 	var hidden: Array = shown_own(v, selected.get_slice(":", 1) if selected.begins_with("own:") else "")["hidden"]
-	var tab := "relics"
+	var tab := Hud.ARMOURY_RELICS
 	for id: String in hidden:
 		if not Relics.is_relic(id):
-			tab = str(Config.ITEMS[id]["slot"])
+			tab = ItemData.find(id).slot
 			break
 	hud.open_armoury(tab)
 

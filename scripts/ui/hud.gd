@@ -86,12 +86,14 @@ var market_dialog: MarketDialog
 var _armoury_panel: PanelContainer
 var _armoury_list: VBoxContainer
 var _armoury_status: Label
-var _armoury_tabs := {}  # slot -> Button
-var _armoury_slot := "weapon"
+## The armoury dialog's tab for its Relics, beside one per ItemData.Slot.
+const ARMOURY_RELICS := -1
+var _armoury_tabs := {}  # ItemData.Slot or ARMOURY_RELICS -> Button
+var _armoury_slot: int = ItemData.Slot.WEAPON
 var _armoury_shown := ""
 ## The hero panel's four slots (hidden where there is no equipment).
 var _hero_equip_row: HBoxContainer
-var _hero_slot_buttons := {}  # slot -> Button
+var _hero_slot_buttons := {}  # ItemData.Slot -> Button
 var _confirm_panel: PanelContainer
 var _confirm_title: Label
 var _confirm_text: Label
@@ -1232,9 +1234,9 @@ func _build_hero_panel() -> void:
 	_hero_equip_row.name = "Equipment"
 	_hero_equip_row.add_theme_constant_override("separation", 5)
 	v.add_child(_hero_equip_row)
-	for slot: String in Config.ITEM_SLOTS:
+	for slot: ItemData.Slot in ItemData.Slot.values():
 		var sb := _button("", Vector2(42, 52))
-		sb.name = "Slot_" + slot
+		sb.name = "Slot_" + ItemData.slot_id(slot)
 		sb.expand_icon = true
 		sb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1497,11 +1499,11 @@ func _refresh_hero() -> void:
 		UiTheme.style_selected(b, i == h.mode)
 	_hero_mode_hint.text = HERO_MODE_HINTS[h.mode]
 	_hero_equip_row.visible = game.items_enabled()
-	for slot: String in _hero_slot_buttons:
+	for slot: ItemData.Slot in _hero_slot_buttons:
 		var sb: Button = _hero_slot_buttons[slot]
 		var id := h.worn(slot)
 		sb.icon = Art.tex(Config.item_icon(id))
-		sb.tooltip_text = "%s: %s (tap to change)" % [Config.ITEM_SLOT_NAMES[slot], Config.ITEMS[id]["name"]]
+		sb.tooltip_text = "%s: %s (tap to change)" % [Config.ITEM_SLOT_NAMES[slot], ItemData.find(id).display_name]
 	if _armoury_panel and _armoury_panel.visible:
 		_refresh_armoury()
 	_hero_support_button.visible = h.mode == Hero.Mode.SUPPORT
@@ -2866,9 +2868,9 @@ func _build_armoury_dialog() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 5)
 	v.add_child(tabs)
-	for slot: String in Config.ITEM_SLOTS + ["relics"]:
-		var b := _button(Config.ITEM_SLOT_NAMES.get(slot, "Relics"), Vector2(0, 42))
-		b.name = "Tab_" + slot
+	for slot: int in ItemData.Slot.values() + [ARMOURY_RELICS]:
+		var b := _button(Config.ITEM_SLOT_NAMES[slot] if slot != ARMOURY_RELICS else "Relics", Vector2(0, 42))
+		b.name = "Tab_" + (ItemData.slot_id(slot as ItemData.Slot) if slot != ARMOURY_RELICS else "relics")
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size", 15)
 		b.clip_text = true
@@ -2891,8 +2893,9 @@ func _build_armoury_dialog() -> void:
 	_armoury_panel.visible = false
 
 
-## Opens the armoury dialog on the hero's `slot` (the hero panel's slot buttons).
-func open_armoury(slot: String) -> void:
+## Opens the armoury dialog on the hero's `slot` (an ItemData.Slot, or
+## ARMOURY_RELICS for the Relics tab; the hero panel's slot buttons).
+func open_armoury(slot: int) -> void:
 	_armoury_slot = slot
 	_armoury_shown = ""
 	move_to_top(_armoury_panel)
@@ -2909,29 +2912,30 @@ func _refresh_armoury() -> void:
 	var w := _upgrade_width() + 60.0
 	_armoury_status.text = "Armoury: %d / %d items and relics.  %s" % [arm.count(), arm.cap(), err if err != "" else "She can change now."]
 	_armoury_status.custom_minimum_size.x = w
-	var state := "|".join([_armoury_slot, str(h.equipped), str(arm.items), str(game.player_village.relics), err, _armoury_sell_error("")])
+	var state := "|".join([str(_armoury_slot), str(h.equipped), str(arm.items), str(game.player_village.relics), err, _armoury_sell_error("")])
 	if state == _armoury_shown:
 		return
 	_armoury_shown = state
-	for slot: String in _armoury_tabs:
+	for slot: int in _armoury_tabs:
 		UiTheme.style_selected(_armoury_tabs[slot], slot == _armoury_slot)
 	for c in _armoury_list.get_children():
 		_armoury_list.remove_child(c)
 		c.queue_free()
 	var scroll := _armoury_list.get_parent() as ScrollContainer
 	scroll.custom_minimum_size = Vector2(w + 12.0, clampf(_root.size.y - 300.0, 160.0, 460.0))
-	if _armoury_slot == "relics":
+	if _armoury_slot == ARMOURY_RELICS:
 		_armoury_relics(w)
 		return
-	var worn := h.worn(_armoury_slot)
+	var slot := _armoury_slot as ItemData.Slot
+	var worn := h.worn(slot)
 	_armoury_list.add_child(_label("Wearing", 17, UiTheme.GOLD))
 	var take_off := ""
-	if h.equipped.has(_armoury_slot):
+	if h.equipped.has(slot):
 		take_off = "Take off" if not arm.full() else "Take off (the armoury is full)"
 	_armoury_list.add_child(_armoury_row(worn, w, take_off, err != "" or arm.full(), err, func() -> void:
-		_do("unequip", {"slot": _armoury_slot})
+		_do("unequip", {"slot": slot})
 		_refresh_hero()))
-	var list := arm.for_slot(_armoury_slot)
+	var list := arm.for_slot(slot)
 	_armoury_list.add_child(_label("In the armoury", 17, UiTheme.GOLD))
 	if list.is_empty():
 		var none := _label("Nothing for this slot yet.", 15, UiTheme.MUTED)
@@ -2979,9 +2983,9 @@ func _armoury_row(id: String, w: float, action: String, off: bool, why: String, 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
 	row.add_child(box)
-	var title := relic.display_name if relic != null else str(Config.ITEMS[id]["name"])
+	var title := relic.display_name if relic != null else ItemData.find(id).display_name
 	box.add_child(_label(title + ("  x%d" % copies if copies > 1 else ""), 17, UiTheme.TEXT))
-	var d := str(Config.ITEMS[id]["desc"]) if relic == null else relic.description.substr(0, 1).to_upper() + relic.description.substr(1) + "."
+	var d := ItemData.find(id).description if relic == null else relic.description.substr(0, 1).to_upper() + relic.description.substr(1) + "."
 	var desc := _label(d, 14, UiTheme.MUTED)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size.x = w - 58.0
@@ -3478,10 +3482,10 @@ func _build_debug(center: Control) -> void:
 	igrid.add_theme_constant_override("h_separation", 10)
 	igrid.add_theme_constant_override("v_separation", 10)
 	iscroll.add_child(igrid)
-	for id: String in Config.ITEMS:
-		if not Config.ordinary_item(id):
+	for id in ItemData.ids():
+		if not ItemData.ordinary(id):
 			continue
-		var b := _button(str(Config.ITEMS[id]["name"]), Vector2(180, 52))
+		var b := _button(ItemData.find(id).display_name, Vector2(180, 52))
 		b.icon = Art.tex(Config.item_icon(id))
 		b.expand_icon = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -3489,7 +3493,7 @@ func _build_debug(center: Control) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void:
 			var r := game.command("debug", {"what": "item", "kind": id})
-			toast("%s: into the armoury" % Config.ITEMS[id]["name"] if r.get("ok", false) else str(r.get("error", "Failed")), UiTheme.GOOD if r.get("ok", false) else Color("ff7a6a")))
+			toast("%s: into the armoury" % ItemData.find(id).display_name if r.get("ok", false) else str(r.get("error", "Failed")), UiTheme.GOOD if r.get("ok", false) else Color("ff7a6a")))
 		igrid.add_child(b)
 	var iback := _button("Back", Vector2(0, 52))
 	UiTheme.style_good(iback)

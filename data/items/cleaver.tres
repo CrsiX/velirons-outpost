@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://deftuljljg66a"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_lpdl2"]
+
+[resource]
+script = ExtResource("1_lpdl2")
+display_name = "Cleaver"
+description = "A butcher's blade: what she deals heals her."
+order = 3
+blow_fx = "blow_cleave"
+lifesteal = 0.25

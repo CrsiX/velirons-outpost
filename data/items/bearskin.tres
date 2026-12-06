@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bsvcjktoeuh2p"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_ibnvg"]
+
+[resource]
+script = ExtResource("1_ibnvg")
+display_name = "Bearskin"
+description = "Wild: faster, harder blows, but she takes more damage."
+slot = 1
+order = 11
+damage = 1.2
+speed = 1.1
+taken = 1.25

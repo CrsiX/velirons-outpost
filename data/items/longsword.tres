@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://j1gwh0ft64uj"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_rjorm"]
+
+[resource]
+script = ExtResource("1_rjorm")
+display_name = "Longsword"
+description = "Her own sword: plain melee."
+slot_default = true

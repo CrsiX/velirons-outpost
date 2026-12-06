@@ -37,12 +37,12 @@ func _init(h: Hero) -> void:
 	shadow.show_behind_parent = true
 	hero.add_child(shadow)
 	hero.move_child(shadow, 0)
-	arm = Art.sprite(arm_art(hero.worn("weapon"), "walk", 0))
+	arm = Art.sprite(arm_art(hero.worn(ItemData.Slot.WEAPON), "walk", 0))
 	arm.scale = Vector2.ONE  # (inside her body's sprite, which is drawn at half scale)
 	hero.sprite.add_child(arm)
 
 
-## The arm picture for `weapon` (a Config.ITEMS key, or "hammer") in `pose`
+## The arm picture for `weapon` (an item id, data/items/, or "hammer") in `pose`
 ## ("walk", "swing"; the hammer has its frames alone), frame `i`.
 static func arm_art(weapon: String, pose: String, i: int) -> String:
 	if weapon == "hammer":
@@ -63,7 +63,7 @@ func update(delta: float) -> void:
 		art = arm_art("hammer", "", int(_hammer_t / look.hammer_frame_time) % n)
 	elif art == "":
 		_hammer_t = 0.0
-		art = arm_art(hero.worn("weapon"), "walk", _walk_frame())
+		art = arm_art(hero.worn(ItemData.Slot.WEAPON), "walk", _walk_frame())
 	if arm.texture != Art.tex(art):
 		Art.apply(arm, art)
 		arm.scale = Vector2.ONE
@@ -99,7 +99,7 @@ func swinging() -> bool:
 func stop() -> void:
 	_t = -1.0
 	_spin(0.0)
-	Art.apply(arm, arm_art(hero.worn("weapon"), "walk", 0))
+	Art.apply(arm, arm_art(hero.worn(ItemData.Slot.WEAPON), "walk", 0))
 	arm.scale = Vector2.ONE
 
 
@@ -114,7 +114,7 @@ func _start(t: float) -> void:
 	_t = t
 	_struck = false
 	_abort = false
-	_weapon = hero.worn("weapon")
+	_weapon = hero.worn(ItemData.Slot.WEAPON)
 	if hero.game.replicator and hero.game.replicator.hosting:
 		hero.game.replicator.hero_swing(hero, [_weapon, snappedf(t, 0.01), snappedf(hero.blow_rate(), 0.01), hero.sprite.flip_h])
 
@@ -165,7 +165,7 @@ func _swing(delta: float) -> String:
 		_t = -1.0
 		_spin(0.0)
 		return ""
-	_spin(_t / total if Config.ITEMS[_weapon].has("circle") else 0.0)
+	_spin(_t / total if ItemData.find(_weapon).has_effect(&"circle_radius") else 0.0)
 	return arm_art(_weapon, "swing", swing_frame(_t))
 
 
@@ -200,18 +200,18 @@ func _lunge() -> void:
 
 # --- what a blow leaves where it lands -----------------------------------------------------
 
-## The small effect of her weapon where a blow lands (Config.ITEMS "blow_fx";
+## The small effect of her weapon where a blow lands (ItemData.blow_fx;
 ## none for her plain sword): on `foe`, or on each of `hits` (the mace's
 ## two), round her (the great axe's circle), along the thrust (the lance).
 func blow_fx(foe: Enemy, hits: Array) -> void:
-	var kind := str(Config.ITEMS[hero.worn("weapon")].get("blow_fx", ""))
+	var kind := hero.worn_item(ItemData.Slot.WEAPON).blow_fx
 	if kind == "" or not is_instance_valid(foe):
 		return
 	var g := hero.game
 	match kind:
 		"blow_sweep":
-			var circle: Array = hero.eq_value("circle", [1.0])
-			Combat.burst(g, kind, hero.position, float(circle[0]))
+			var circle := hero.worn_with(&"circle_radius")
+			Combat.burst(g, kind, hero.position, circle.circle_radius if circle != null else 1.0)
 		"blow_thud":
 			for e: Variant in hits:
 				if is_instance_valid(e):
@@ -224,7 +224,7 @@ func blow_fx(foe: Enemy, hits: Array) -> void:
 
 ## Where a thrown axe lands (Hero._throw).
 func throw_fx(at: Vector2) -> void:
-	var kind := str(Config.ITEMS[hero.worn("weapon")].get("blow_fx", ""))
+	var kind := hero.worn_item(ItemData.Slot.WEAPON).blow_fx
 	if kind != "":
 		Combat.burst(hero.game, kind, at, 0.3)
 
@@ -238,7 +238,7 @@ static func is_body(art: String) -> bool:
 
 ## Her figure standing with her own sword: shadow, `body`, arm.
 static func still_pieces(body: String) -> Array[String]:
-	return [SHADOW, body, arm_art(str(Config.ITEM_DEFAULTS["weapon"]), "walk", 0)]
+	return [SHADOW, body, arm_art(ItemData.default_id(ItemData.Slot.WEAPON), "walk", 0)]
 
 
 ## `r` (a TextureRect) shows the hero `body` put together from her pieces,

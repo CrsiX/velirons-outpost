@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://5ny5u8wna5db"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_exngt"]
+
+[resource]
+script = ExtResource("1_exngt")
+display_name = "Blessed blade"
+description = "Holy damage: it sears the undead and reaches ghosts."
+order = 7
+blow_fx = "blow_holy"
+attack = &"blessed_blade"

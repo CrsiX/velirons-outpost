@@ -107,7 +107,7 @@ const CAMP_GUARD_HP := 4.0
 ## one, whom the octopus catches.
 const ELDEST := "Eldest priest"
 const YOUNGER := "Priest"
-## The relic (the sword rescued here), as the treasure's item (a Config.ITEMS
+## The relic (the sword rescued here), as the treasure's item (data/items/, a
 ## campaign item; scenarios 10 and 11 start with it, Scenario.campaign_items).
 const RELIC := "first_kings_hand"
 ## The map's church (its centre: data/maps/drowned_abbey.json, tools/abbey_map.gd).

@@ -733,8 +733,8 @@ static func _restore_hero(game: Game, h: Hero, d: Dictionary, field: Array[Civil
 	h.cry_until = float(d["cry"][1])
 	h.equipped.clear()
 	var eqd: Dictionary = d["eq"]
-	for slot: String in eqd:
-		if slot in Config.ITEM_SLOTS and Config.ITEMS.has(str(eqd[slot])):
+	for slot: Variant in eqd:
+		if typeof(slot) == TYPE_INT and slot in ItemData.Slot.values() and ItemData.exists(str(eqd[slot])):
 			h.equipped[slot] = str(eqd[slot])
 	h.apply_equipment()
 	var eqt: Dictionary = d.get("eqt", {})  # (her items' timers: the net's cooldown)

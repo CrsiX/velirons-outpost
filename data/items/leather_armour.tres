@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://6j6rio7gpbqv"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_c4l5k"]
+
+[resource]
+script = ExtResource("1_c4l5k")
+display_name = "Leather armour"
+description = "Her own leathers: no effect."
+slot = 1
+order = 9
+slot_default = true

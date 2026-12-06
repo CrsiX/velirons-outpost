@@ -884,150 +884,35 @@ const TRAIN_XP_DIFFICULTY := {"easy": 0.8, "normal": 1.0, "hard": 1.5}
 ## leaves 40 % of the gold to pay). Never off a specialisation.
 const TRAIN_GOLD_DISCOUNT := 1.0
 
-## The hero's equipment (docs/items-design.md §3, §6). Four slots; an empty
-## slot is its default item (ITEM_DEFAULTS), which is exactly the plain hero:
-## a default has no effect keys and is never an item in the armoury.
-## Every equipment item works while worn. Effect keys (all optional; numbers
-## are modifiers, never flat stats, so they hold at every level):
-##   Factors (x; worn items' factors multiply, and with every other source):
-##     damage ...... her blows' damage        cooldown .... time between blows
-##     reach ....... her blade's reach        speed ....... walking speed
-##     taken ....... damage she takes          flyer_taken . damage flyers deal her
-##     gather ...... what she carries gathering   build ... her building speed
-##     xp .......... XP she earns              explore ..... how far she sees exploring
-##   resist ...... {category: x damage taken of that category}
-##   block ....... {category: chance a hit of that category is blocked whole}
-##   attack ...... weapon: an attack's id (data/attacks/); its category replaces
-##                 her sword's, a projectile makes her a thrower (range: "range" tiles)
-##   hits_flyers . her blade reaches flyers (as the halberdier's)
-##   flame ....... a burning blade: reaches a siren in water (Enemy.melee_ok)
-##   poison ...... a dose with each blow, its first tick this share of the hit
-##   lifesteal ... heals her this share of the damage dealt
-##   behind ...... [share, reach]: the enemy behind the target (on the line from
-##                 her through it, within reach of the spot a tile beyond) takes
-##                 the share too
-##   circle ...... [radius, share]: every enemy within radius takes share x her blow
-##                 (the target too); she still picks where to stand
-##   no_shore_reach  her blade keeps its own reach against one on deep water
-##                 (no AQUA_MELEE_REACH from the shore): such a one is no target
-##                 unless in that reach (feather boots: she walks out to it)
-##   thorns ...... share of a melee hit's damage dealt back to the attacker (pure)
-##   net ......... [cooldown, range, seconds]: thrown at her target on its own:
-##                 it can't move or attack (Enemy.net); never at water-only
-##                 kinds, "pin_proof" ones or named ones
-##   ghost_light . ghosts within this many tiles of her are revealed
-##   free_walk ... crosses forest, deep water and walls (Pathing.free_path), no
-##                 ground slows her, deep water doesn't drown her
-##   immovable ... nothing moves or holds her (Unit.immovable): songs, grapples,
-##                 roots, nets; terrain still slows her
-## "name", "desc" (the library's and the armoury's text; no numbers), "slot".
-## Equipment works only while worn; it is never a relic (docs/items-design.md §2).
-## "campaign": a campaign item (docs/items-design.md §5): only a scenario gives
-## it, kept in Village.items; never worn, never in the armoury, a random
-## source, a market, a sale or a map file (Config.ordinary_item).
-const ITEM_SLOTS: Array[String] = ["weapon", "armour", "accessory", "movement"]
-const ITEM_SLOT_NAMES := {"weapon": "Weapon", "armour": "Armour", "accessory": "Accessory", "movement": "Movement"}
-const ITEM_DEFAULTS := {"weapon": "longsword", "armour": "leather_armour", "accessory": "soldiers_helmet", "movement": "soldiers_boots"}
+## The hero's equipment (docs/items-design.md §3, §6): one item per slot
+## (ItemData.Slot), each item's values in data/items/<id>.tres (ItemData).
+## The slots' names, for the hero panel, the armoury and the library.
+const ITEM_SLOT_NAMES: Dictionary[ItemData.Slot, String] = {ItemData.Slot.WEAPON: "Weapon", ItemData.Slot.ARMOUR: "Armour", ItemData.Slot.ACCESSORY: "Accessory", ItemData.Slot.MOVEMENT: "Movement"}
 ## The town hall's armoury: equipment not worn and the village's relics, at most this many together.
 const ARMOURY_CAP := 12
-## Where items come from (docs/items-design.md §5; ItemDrops). Every item that
-## isn't a default can come from any source, all equally likely (a scenario
-## may narrow that, Scenario.item_pool). Only where Game.items_enabled.
-##   camp .......... chance per monster camp that one of its guards carries an item
-##   lair .......... chance, each time a lair wakes, that one of its guards carries one
-##   lair_loot ..... chance a cleared lair's sack holds an item (after LAIR_RELIC_CHANCE)
-##   wave_from ..... late-wave carriers only from this wave on
-##   wave .......... chance per wave (from wave_from) that one wave enemy carries one
-##   treasure ...... chance a generated treasure of tier 2 or 3 that holds
-##                   gold holds an item instead (never a shrine; a relic first)
-##   treasure_max .. items in treasures per village slice at most
-##   treasure_gold . gold a treasure holding an item pays where items are off
-##   drop_radius ... tiles around a fallen carrier searched for a free spot
-##                   for the sack (none: the item is lost)
+## Where items come from (docs/items-design.md §5; ItemDrops). Every ordinary
+## item (ItemData.ordinary) can come from any source, all equally likely (a
+## scenario may narrow that, Scenario.item_pool). Only where Game.items_enabled.
 ## A carrier is never a water-only, flying, "pin_proof" or named enemy.
-const ITEM_SOURCES := {
-	"camp": 0.35,
-	"lair": 0.5,
-	"lair_loot": 0.15,
-	"wave_from": 8,
-	"wave": 0.3,
-	"treasure": 0.35,
-	"treasure_max": 2,
-	"treasure_gold": 120,
-	"drop_radius": 6,
-}
-## "blow_fx": the small effect a weapon's blow leaves where it lands (a Burst
-## kind; HeroLook.blow_fx). The plain longsword has none, as no soldier's strike does.
-const ITEMS := {
-	# Weapons.
-	"longsword": {"slot": "weapon", "name": "Longsword", "desc": "Her own sword: plain melee."},
-	"flame_sword": {"slot": "weapon", "name": "Flame sword", "attack": "flame_blade", "flame": true, "blow_fx": "blow_flame",
-		"desc": "A burning blade: fire instead of melee. Wood burns, ghosts feel it, water monsters hardly do."},
-	"poison_sword": {"slot": "weapon", "name": "Poison-coated sword", "poison": 0.4, "blow_fx": "blow_poison",
-		"desc": "Melee, and every blow leaves a poison dose. The undead, aberrations and buildings ignore it."},
-	"cleaver": {"slot": "weapon", "name": "Cleaver", "lifesteal": 0.25, "blow_fx": "blow_cleave",
-		"desc": "A butcher's blade: what she deals heals her."},
-	"mace": {"slot": "weapon", "name": "Mace", "behind": [0.5, 0.9], "blow_fx": "blow_thud",
-		"desc": "Hits through: the enemy behind her target takes part of the blow."},
-	"lance": {"slot": "weapon", "name": "Lance", "reach": 1.75, "hits_flyers": true, "blow_fx": "blow_thrust",
-		"desc": "A longer reach, up to flyers, as the halberdier's."},
-	"great_axe": {"slot": "weapon", "name": "Great axe", "circle": [1.4, 0.6], "no_shore_reach": true, "blow_fx": "blow_sweep",
-		"desc": "A full circle of blows: every enemy around her, each for less. Too unwieldy to strike from the shore at what is out on deep water."},
-	"blessed_blade": {"slot": "weapon", "name": "Blessed blade", "attack": "blessed_blade", "blow_fx": "blow_holy",
-		"desc": "Holy damage: it sears the undead and reaches ghosts."},
-	"throwing_axes": {"slot": "weapon", "name": "Throwing axes", "attack": "throwing_axe", "range": 3.2, "damage": 0.8, "blow_fx": "blow_chips",
-		"desc": "A short ranged attack: she throws from a few tiles away, at flyers too. No blade, so no critical hits."},
-	# Armour.
-	"leather_armour": {"slot": "armour", "name": "Leather armour", "desc": "Her own leathers: no effect."},
-	"full_plate": {"slot": "armour", "name": "Full plate", "speed": 0.8, "taken": 0.7,
-		"desc": "Slower, but she takes less damage."},
-	"bearskin": {"slot": "armour", "name": "Bearskin", "speed": 1.1, "damage": 1.2, "taken": 1.25,
-		"desc": "Wild: faster, harder blows, but she takes more damage."},
-	"buckler": {"slot": "armour", "name": "Buckler", "block": {"melee": 0.25, "projectile": 0.25},
-		"desc": "Blocks some melee and projectile hits entirely."},
-	"magical_shield": {"slot": "armour", "name": "Magical shield", "block": {"magical": 0.5},
-		"desc": "Negates some magical hits entirely."},
-	"thorn_mail": {"slot": "armour", "name": "Thorn mail", "thorns": 0.3,
-		"desc": "Whoever strikes her in melee is cut by the thorns."},
-	# Accessories.
-	"soldiers_helmet": {"slot": "accessory", "name": "Soldier's helmet", "desc": "Her own helmet: no effect."},
-	"net": {"slot": "accessory", "name": "Net", "net": [12.0, 3.0, 3.0],
-		"desc": "Thrown on its own now and then: her target is pinned and can't attack for a few seconds. Never water-only enemies or the mightiest foes."},
-	"rose_necklace": {"slot": "accessory", "name": "Rose necklace", "resist": {"poison": 0.4},
-		"desc": "Poison hurts her far less."},
-	"ring_of_might": {"slot": "accessory", "name": "Ring of might", "damage": 1.2,
-		"desc": "Harder blows."},
-	"lantern": {"slot": "accessory", "name": "Lantern", "ghost_light": 3.5,
-		"desc": "Ghosts near her show themselves: solid, they can be fought."},
-	"gatherers_satchel": {"slot": "accessory", "name": "Gatherer's satchel", "gather": 2.0,
-		"desc": "She carries more when gathering."},
-	"builders_gloves": {"slot": "accessory", "name": "Builder's gloves", "build": 1.6,
-		"desc": "She builds faster."},
-	"scholars_tome": {"slot": "accessory", "name": "Scholar's tome", "xp": 1.25,
-		"desc": "She earns more XP."},
-	# Movement.
-	"soldiers_boots": {"slot": "movement", "name": "Soldier's boots", "desc": "Her own boots: no effect."},
-	"swift_boots": {"slot": "movement", "name": "Swift boots", "speed": 1.25,
-		"desc": "She walks faster."},
-	"feather_boots": {"slot": "movement", "name": "Feather boots", "free_walk": true, "cooldown": 1.3, "flyer_taken": 2.0,
-		"desc": "Free movement: she crosses forest, deep water and walls, and nothing slows her. Her blows come slower, and flyers hit her much harder. Deep water can't drown her."},
-	"heavy_boots": {"slot": "movement", "name": "Heavy steel boots", "speed": 0.85, "immovable": true,
-		"desc": "Slower, but nothing moves or holds her: no song, grapple, roots or net. Swamp and shallow water still slow her."},
-	"pathfinders_boots": {"slot": "movement", "name": "Pathfinder's boots", "explore": 1.5,
-		"desc": "She sees a wider area when exploring."},
-	# Campaign items.
-	"first_kings_hand": {"slot": "weapon", "name": "First King's Hand", "campaign": true,
-		"desc": "The sword of the first king, who founded the Wardline: a relic, not a weapon for battle. Only House Aldmoor wields it."},
-}
-## Can a game hand `id` out, sell or trade it: an ITEMS key that is neither a
-## slot's default nor a campaign item.
-static func ordinary_item(id: String) -> bool:
-	return ITEMS.has(id) and not ITEM_DEFAULTS.values().has(id) and not ITEMS[id].get("campaign", false)
-
-
-## Is `id` a campaign item (ITEMS "campaign": the First King's Hand)?
-static func campaign_item(id: String) -> bool:
-	return bool(ITEMS.get(id, {}).get("campaign", false))
+## The chance per monster camp that one of its guards carries an item.
+const ITEM_SOURCES_CAMP := 0.35
+## The chance, each time a lair wakes, that one of its guards carries one.
+const ITEM_SOURCES_LAIR := 0.5
+## The chance a cleared lair's sack holds an item (after LAIR_RELIC_CHANCE).
+const ITEM_SOURCES_LAIR_LOOT := 0.15
+## Late-wave carriers only from this wave on.
+const ITEM_SOURCES_WAVE_FROM := 8
+## The chance per wave (from ITEM_SOURCES_WAVE_FROM) that one wave enemy carries one.
+const ITEM_SOURCES_WAVE := 0.3
+## The chance a generated treasure of tier 2 or 3 that holds gold holds an
+## item instead (never a shrine; a relic first).
+const ITEM_SOURCES_TREASURE := 0.35
+## Items in treasures per village slice at most.
+const ITEM_SOURCES_TREASURE_MAX := 2
+## Gold a treasure holding an item pays where items are off.
+const ITEM_SOURCES_TREASURE_GOLD := 120
+## Tiles around a fallen carrier searched for a free spot for the sack (none: the item is lost).
+const ITEM_SOURCES_DROP_RADIUS := 6
 
 
 ## An item's icon (art name; tools/art/icons.py, ITEM_ICONS, draws one for each).
@@ -1191,7 +1076,7 @@ const CAMERA_KEY_ZOOM := 1.12
 ## habitat, submerges and the other water keys (see "crab" and the AQUA_ consts),
 ## revivable (false: a necromancer can't raise its corpse),
 ## wake_range, wake_time, wake_jitter, rise_hp, min_hp (its corpse rises again, see "ghoul"),
-## pin_proof (true: a boss; the hero's net never holds it, see ITEMS),
+## pin_proof (true: a boss; the hero's net never holds it, ItemData.net_cooldown),
 ## fixed_hp (true: its hp is never scaled by difficulty or wave, see "spider_egg"),
 ## low_priority (true: towers and fighters go for it only when nothing else is in reach),
 ## scares (false: villagers don't run from it, see "spider_egg"),
@@ -1500,7 +1385,7 @@ const ENEMIES := {
 	# (still looking like its tree; it can be hit). Its corpse is a log of
 	# living wood: materials_on_collect building material, nothing else.
 	"wrathwood": {
-		"pin_proof": true,  # (a boss: the hero's net never holds it; ITEMS net)
+		"pin_proof": true,  # (a boss: the hero's net never holds it; ItemData net)
 		"name": "Wrathwood", "art": "wrathwood", "behavior": "wrathwood", "revivable": false, "family": "beasts",
 		"entry": "none", "siege": 3.0,
 		"desc": "A tree that woke up under a forester's axe. It goes after him, then smashes his camp, and guards its old spot for good. Fire hurts it twice as much; arrows barely scratch it.",
@@ -1748,7 +1633,7 @@ const ENEMIES := {
 	# falls back (CaptainBehavior): untargetable, retreat_speed x as fast, back
 	# the way it came and off the map. ("Commanding abilities": open.)
 	"legion_captain": {
-		"pin_proof": true,  # (a boss: the hero's net never holds it; ITEMS net)
+		"pin_proof": true,  # (a boss: the hero's net never holds it; ItemData net)
 		"name": "Legion Captain", "art": "legion_captain", "behavior": "captain", "corpse": false, "family": "humans",
 		"siege": 1.0, "campaign": true, "release": true,
 		"desc": "Leads the Dread Legion's soldiers: plumed helm, a captain's cloak. It falls back when beaten instead of falling.",
@@ -1798,7 +1683,7 @@ const ENEMIES := {
 	# a boss. Each blow also hits every other one of ours within cleave_radius
 	# of its target for cleave x the damage (MeleeBehavior, CampBehavior).
 	"legion_champion": {
-		"pin_proof": true,  # (a boss: the hero's net never holds it; ITEMS net)
+		"pin_proof": true,  # (a boss: the hero's net never holds it; ItemData net)
 		"name": "Court Champion", "art": "legion_champion", "behavior": "melee", "corpse": false, "family": "humans",
 		"siege": 2.0, "campaign": true, "release": true,
 		"desc": "The Pale Court's champion in pale plate, with a greatsword whose blows cleave through everyone around its target.",
@@ -1819,7 +1704,7 @@ const ENEMIES := {
 	# it came (faster by retreat_speed) and is gone.
 	# The marshal: scenario 10's Halvard; can be killed.
 	"legion_marshal": {
-		"pin_proof": true,  # (a boss: the hero's net never holds it; ITEMS net)
+		"pin_proof": true,  # (a boss: the hero's net never holds it; ItemData net)
 		"support": true, "name": "Legion Marshal", "art": "legion_marshal", "behavior": "commander", "corpse": false, "family": "humans",
 		"siege": 2.0, "campaign": true, "release": true,
 		"desc": "The Dread Legion's marshal: he leads its soldiers in the field. Those near him strike faster and take less harm, and while he lives fresh soldiers keep coming down the roads.",
@@ -1834,7 +1719,7 @@ const ENEMIES := {
 	# The king (scenario 11's Rhodri): a commander whose blows cleave, downed
 	# at 0 HP instead of killed.
 	"legion_king": {
-		"pin_proof": true,  # (a boss: the hero's net never holds it; ITEMS net)
+		"pin_proof": true,  # (a boss: the hero's net never holds it; ItemData net)
 		"support": true, "name": "The Crowned King", "art": "legion_king", "behavior": "commander", "corpse": false, "family": "humans",
 		"siege": 2.0, "campaign": true, "release": false,
 		"desc": "Rhodri on the field, the reworked crown on his head. His blows cleave, his soldiers fight harder near him, and he is not so easily killed.",

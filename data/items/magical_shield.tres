@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://44fulxecpllj"]
+
+[ext_resource type="Script" uid="uid://bds548o3p86ug" path="res://scripts/core/block_chances.gd" id="1_ck0vj"]
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="2_i40fe"]
+
+[sub_resource type="Resource" id="Resource_itvl7"]
+script = ExtResource("1_ck0vj")
+magical = 0.5
+
+[resource]
+script = ExtResource("2_i40fe")
+display_name = "Magical shield"
+description = "Negates some magical hits entirely."
+slot = 1
+order = 13
+block = SubResource("Resource_itvl7")

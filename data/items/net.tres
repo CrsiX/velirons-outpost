@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bvk7us33pxk8v"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_nonlw"]
+
+[resource]
+script = ExtResource("1_nonlw")
+display_name = "Net"
+description = "Thrown on its own now and then: her target is pinned and can't attack for a few seconds. Never water-only enemies or the mightiest foes."
+slot = 2
+order = 16
+net_cooldown = 12.0
+net_range = 3.0
+net_time = 3.0

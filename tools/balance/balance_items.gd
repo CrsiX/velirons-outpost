@@ -2,7 +2,7 @@ class_name BalanceItems
 extends BalancePart
 ## The hero's equipment, for the policies with an "equipment" entry
 ## (BalanceConfig.PROFILES; docs/balance-bot-design.md §3). For each slot
-## still on its default (Config.ITEM_DEFAULTS), the first item the armoury has
+## still on its default (ItemData.slot_default), the first item the armoury has
 ## for it goes on; after that she keeps what she wears: judging one item
 ## against another would be a balance opinion of its own. Equipment the
 ## marketplace offers for such a slot is bought with gold beyond the policy's
@@ -30,15 +30,15 @@ func think() -> void:
 	_buy()
 	if h.swap_error() != "":
 		return
-	for slot: String in Config.ITEM_SLOTS:
+	for slot: ItemData.Slot in ItemData.Slot.values():
 		if h.equipped.has(slot):
 			continue  # (she keeps what she wears)
 		var have := village.armoury.for_slot(slot)
 		if have.is_empty():
 			continue
 		if _cmd("equip", {"item": have[0]})["ok"]:
-			worn.append({"t": snappedf(game.clock, 0.1), "wave": _wave(), "slot": slot, "id": have[0]})
-			p.decide("items", "the hero puts on the %s (%s; she had the default)" % [have[0], slot])
+			worn.append({"t": snappedf(game.clock, 0.1), "wave": _wave(), "slot": ItemData.slot_id(slot), "id": have[0]})
+			p.decide("items", "the hero puts on the %s (%s; she had the default)" % [have[0], ItemData.slot_id(slot)])
 
 
 ## The first item on offer for a slot that is still on its default and that
@@ -49,7 +49,7 @@ func _buy() -> void:
 		return
 	var h := village.hero
 	for id: String in m.item_offer:
-		var slot := str(Config.ITEMS[id]["slot"])
+		var slot := ItemData.find(id).slot
 		if h.equipped.has(slot) or not village.armoury.for_slot(slot).is_empty():
 			continue
 		var price := Market.offer_price(id)
@@ -58,5 +58,5 @@ func _buy() -> void:
 			return
 		if _cmd("market_buy_item", {"building": m.nid, "item": id})["ok"]:
 			bought.append({"t": snappedf(game.clock, 0.1), "wave": _wave(), "id": id, "gold": price})
-			p.decide("items", "bought the %s at the marketplace for %d gold (her %s is the default)" % [id, price, slot])
+			p.decide("items", "bought the %s at the marketplace for %d gold (her %s is the default)" % [id, price, ItemData.slot_id(slot)])
 		return

@@ -174,13 +174,13 @@ func _start_wave() -> void:
 	changed.emit()
 
 
-## Late waves (docs/items-design.md §5): from ITEM_SOURCES "wave_from", with
+## Late waves (docs/items-design.md §5): from ITEM_SOURCES_WAVE_FROM, with
 ## its "wave" chance one enemy of the wave's queue that can carry gets an
 ## item ("item" in its entry; _spawn gives it).
 func _wave_carrier(n: int) -> void:
-	if n < int(Config.ITEM_SOURCES["wave_from"]) or not ItemDrops.carriers_on(game):
+	if n < Config.ITEM_SOURCES_WAVE_FROM or not ItemDrops.carriers_on(game):
 		return
-	if _rng.randf() >= float(Config.ITEM_SOURCES["wave"]):
+	if _rng.randf() >= Config.ITEM_SOURCES_WAVE:
 		return
 	var able: Array[int] = []
 	for i in _queue.size():
@@ -691,7 +691,7 @@ func _add(g: Enemy, target: Village) -> void:
 ## at its head, next to come); `extra` goes into each one's queue entry
 ## ("name", "art": Enemy.set_identity; "hp_x": its HP times that, "power": its
 ## damage, Enemy.power; "on_spawn": a Callable(Enemy) called once it is on the
-## map; "gap": seconds before the next one comes; "item": a Config.ITEMS key
+## map; "gap": seconds before the next one comes; "item": an item id (data/items/)
 ## it carries, ItemDrops).
 func add_to_wave(kind: String, tile: Vector2i, count: int = 1, extra: Dictionary = {}, front := false) -> void:
 	var hp_scale := pow(Config.WAVE_HP_GROWTH, maxi(wave, 1) - 1)

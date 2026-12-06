@@ -13,8 +13,8 @@ const TABS: Array[String] = ["enemies", "units", "buildings", "villagers", "hero
 const TAB_NAMES := {"enemies": "Enemies", "units": "Units", "buildings": "Buildings", "villagers": "Villagers", "hero": "Hero",
 	"weapons": "Weapons", "armour": "Armour", "accessories": "Accessories", "movement": "Movement", "relics": "Relics",
 	"places": "Places", "advancements": "Advancements", "damage": "Damage"}
-## The hero's equipment pages, one per slot (Config.ITEM_SLOTS).
-const SLOT_TABS := {"weapons": "weapon", "armour": "armour", "accessories": "accessory", "movement": "movement"}
+## The hero's equipment pages, one per slot (ItemData.Slot).
+const SLOT_TABS: Dictionary[String, ItemData.Slot] = {"weapons": ItemData.Slot.WEAPON, "armour": ItemData.Slot.ARMOUR, "accessories": ItemData.Slot.ACCESSORY, "movement": ItemData.Slot.MOVEMENT}
 ## Unit stats (MilitaryData.Stat) in words.
 const STAT_NAMES: Dictionary[MilitaryData.Stat, String] = {
 	MilitaryData.Stat.HP: "HP", MilitaryData.Stat.DAMAGE: "Damage per hit", MilitaryData.Stat.COOLDOWN: "Seconds between attacks",
@@ -250,7 +250,7 @@ static func tab_note(key: String) -> String:
 		"units":
 			return "Values go from level 1 to level %d. On a tower a unit shoots as far as the tower reaches." % Config.MAX_UNIT_LEVEL
 		"weapons", "armour", "accessories", "movement":
-			return "The hero's %s slot: one item at a time. She changes it in her panel, from the town hall's armoury, while idle at her post. What she wears in different slots adds up (x times x)." % str(Config.ITEM_SLOT_NAMES[SLOT_TABS[key]]).to_lower()
+			return "The hero's %s slot: one item at a time. She changes it in her panel, from the town hall's armoury, while idle at her post. What she wears in different slots adds up (x times x)." % Config.ITEM_SLOT_NAMES[SLOT_TABS[key]].to_lower()
 		"relics":
 			return "A relic works just by your village having it; it is never worn. Village-wide ones work for their village, map-wide ones for everyone while any village has one. A second of the same does nothing more. Relics take room in the armoury (%d with the items)." % Config.ARMOURY_CAP
 		"damage":
@@ -284,19 +284,19 @@ static func entries(key: String) -> Array[Dictionary]:
 	return []
 
 
-## The hero's equipment for `slot` (Config.ITEMS): the default first, then the
+## The hero's equipment for `slot` (data/items/): the default first, then the
 ## rest, each with what it does in numbers (item_facts). Never a campaign item:
 ## no game can give one but its scenario.
-static func _items(slot: String) -> Array[Dictionary]:
+static func _items(slot: ItemData.Slot) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var ids: Array[String] = [str(Config.ITEM_DEFAULTS[slot])]
-	for id: String in Config.ITEMS:
-		if str(Config.ITEMS[id]["slot"]) == slot and not ids.has(id) and not Config.campaign_item(id):
+	var ids: Array[String] = [ItemData.default_id(slot)]
+	for id in ItemData.ids():
+		if ItemData.find(id).slot == slot and not ids.has(id) and not ItemData.is_campaign(id):
 			ids.append(id)
 	for id in ids:
-		var it: Dictionary = Config.ITEMS[id]
-		var name := str(it["name"]) + (" (default)" if id == Config.ITEM_DEFAULTS[slot] else "")
-		out.append({"name": name, "art": Config.item_icon(id), "text": it["desc"], "facts": item_facts(id)})
+		var it := ItemData.find(id)
+		var name := it.display_name + (" (default)" if it.slot_default else "")
+		out.append({"name": name, "art": Config.item_icon(id), "text": it.description, "facts": item_facts(id)})
 	return out
 
 
@@ -318,44 +318,48 @@ static func _relics() -> Array[Dictionary]:
 	return out
 
 
-## What item `id` does, in numbers, one line per effect key.
+## What item `id` does, in numbers, one line per effect.
 static func item_facts(id: String) -> PackedStringArray:
-	var it: Dictionary = Config.ITEMS[id]
+	var it := ItemData.find(id)
 	var f := PackedStringArray()
-	var factors := {"damage": "Damage", "cooldown": "Time between blows", "reach": "Reach", "speed": "Walking speed",
-		"taken": "Damage taken", "flyer_taken": "Damage taken from flyers", "gather": "Carried when gathering",
-		"build": "Building speed", "xp": "XP earned", "explore": "Sight when exploring"}
-	for k: String in factors:
-		if it.has(k):
-			f.append("%s x%s" % [factors[k], _n(it[k])])
-	if it.has("attack"):
-		var a := AttackData.find(StringName(str(it["attack"])))
+	var factors := {&"damage": "Damage", &"cooldown": "Time between blows", &"reach": "Reach", &"speed": "Walking speed",
+		&"taken": "Damage taken", &"flyer_taken": "Damage taken from flyers", &"gather": "Carried when gathering",
+		&"build": "Building speed", &"xp": "XP earned", &"explore": "Sight when exploring"}
+	for k: StringName in factors:
+		if it.has_effect(k):
+			f.append("%s x%s" % [factors[k], _n(it.get(k))])
+	if it.attack != &"":
+		var a := AttackData.find(it.attack)
 		f.append("%s damage" % DamageCategoryData.of(a.category).display_name)
 		if a.projectile != "":
-			f.append("Thrown up to %s tiles, at flyers too" % _n(it["range"]))
-	if it.get("hits_flyers", false):
+			f.append("Thrown up to %s tiles, at flyers too" % _n(it.throw_range))
+	if it.hits_flyers:
 		f.append("Reaches flyers")
-	if it.has("poison"):
-		f.append("Poison dose: its first tick %s %% of the blow" % _n(float(it["poison"]) * 100.0))
-	if it.has("lifesteal"):
-		f.append("Heals %s %% of the damage dealt" % _n(float(it["lifesteal"]) * 100.0))
-	if it.has("behind"):
-		f.append("The enemy behind takes %s %%" % _n(float(it["behind"][0]) * 100.0))
-	if it.has("circle"):
-		f.append("Every enemy within %s tiles takes %s %% of a blow" % [_n(it["circle"][0]), _n(float(it["circle"][1]) * 100.0)])
-	for cat: String in it.get("block", {}):
-		f.append("Blocks %s %% of %s hits" % [_n(float(it["block"][cat]) * 100.0), DamageCategoryData.of(Damage.legacy(cat)).display_name.to_lower()])
-	for cat: String in it.get("resist", {}):
-		f.append("%s damage taken x%s" % [DamageCategoryData.of(Damage.legacy(cat)).display_name, _n(it["resist"][cat])])
-	if it.has("thorns"):
-		f.append("Deals %s %% of a melee hit back" % _n(float(it["thorns"]) * 100.0))
-	if it.has("net"):
-		f.append("Every %s s, at up to %s tiles: held %s s" % [_n(it["net"][0]), _n(it["net"][1]), _n(it["net"][2])])
-	if it.has("ghost_light"):
-		f.append("Reveals ghosts within %s tiles" % _n(it["ghost_light"]))
-	if it.get("free_walk", false):
+	if it.poison > 0.0:
+		f.append("Poison dose: its first tick %s %% of the blow" % _n(it.poison * 100.0))
+	if it.lifesteal > 0.0:
+		f.append("Heals %s %% of the damage dealt" % _n(it.lifesteal * 100.0))
+	if it.behind_share > 0.0:
+		f.append("The enemy behind takes %s %%" % _n(it.behind_share * 100.0))
+	if it.circle_radius > 0.0:
+		f.append("Every enemy within %s tiles takes %s %% of a blow" % [_n(it.circle_radius), _n(it.circle_share * 100.0)])
+	if it.block != null:
+		for cat: Damage.Category in Damage.Category.values():
+			if it.block.chance(cat) != 0.0:
+				f.append("Blocks %s %% of %s hits" % [_n(it.block.chance(cat) * 100.0), DamageCategoryData.of(cat).display_name.to_lower()])
+	if it.resist != null:
+		for cat: Damage.Category in Damage.Category.values():
+			if it.resist.factor(cat) != 1.0:
+				f.append("%s damage taken x%s" % [DamageCategoryData.of(cat).display_name, _n(it.resist.factor(cat))])
+	if it.thorns > 0.0:
+		f.append("Deals %s %% of a melee hit back" % _n(it.thorns * 100.0))
+	if it.net_cooldown > 0.0:
+		f.append("Every %s s, at up to %s tiles: held %s s" % [_n(it.net_cooldown), _n(it.net_range), _n(it.net_time)])
+	if it.ghost_light > 0.0:
+		f.append("Reveals ghosts within %s tiles" % _n(it.ghost_light))
+	if it.free_walk:
 		f.append("Crosses forest, deep water and walls")
-	if it.get("immovable", false):
+	if it.immovable:
 		f.append("Nothing moves or holds her")
 	if f.is_empty():
 		f.append("No effect: the plain hero")

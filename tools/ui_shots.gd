@@ -1138,7 +1138,7 @@ func _items() -> void:
 	g.hud.toggle_hero_panel(true)
 	await _frames(10)
 	await shot("items_hero_panel")
-	g.hud.open_armoury("weapon")
+	g.hud.open_armoury(ItemData.Slot.WEAPON)
 	await _frames(10)
 	await shot("items_armoury")
 	g.hud._armoury_panel.visible = false
@@ -1156,7 +1156,7 @@ func _items() -> void:
 	await _frames(10)
 	await shot("items_net")
 	await _size(Vector2i(540, 960))
-	g.hud.open_armoury("weapon")
+	g.hud.open_armoury(ItemData.Slot.WEAPON)
 	await _frames(15)
 	await shot("items_armoury_portrait")
 	g.hud._armoury_panel.visible = false
@@ -1186,15 +1186,15 @@ func _hero_look() -> void:
 	var cell := Vector2i(250, 150)
 	var cols := 10
 	var weapons: Array[String] = []
-	for id: String in Config.ITEMS:
-		if Config.ITEMS[id]["slot"] == "weapon":
+	for id in ItemData.ids():
+		if ItemData.find(id).slot == ItemData.Slot.WEAPON:
 			weapons.append(id)
 	var sheet := Image.create(cell.x * cols, cell.y * (weapons.size() + 2), false, Image.FORMAT_RGBA8)
 	sheet.fill(Color.BLACK)
 	g.camera.zoom = Vector2(2.4, 2.4)
 	for row in weapons.size():
 		clear_enemies_of(g)
-		h.equipped = {} if weapons[row] == Config.ITEM_DEFAULTS["weapon"] else {"weapon": weapons[row]}
+		h.equipped = {} if weapons[row] == ItemData.default_id(ItemData.Slot.WEAPON) else {ItemData.Slot.WEAPON: weapons[row]}
 		h.apply_equipment()
 		h.set_mode(Hero.Mode.DEFEND)
 		g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 500.0, "village": v})
@@ -1298,7 +1298,7 @@ func _relics() -> void:
 	v.relics.assign(["hawkeye", "tithe_box", "tithe_box", "cartographers_chart", "kings_banner", "sun_disc", "stormglass"])
 	v.armoury.set_items(["net"])
 	g.hud.toggle_hero_panel(true)
-	g.hud.open_armoury("relics")
+	g.hud.open_armoury(Hud.ARMOURY_RELICS)
 	await _frames(10)
 	await shot("relics_armoury")
 	g.hud._armoury_panel.visible = false
@@ -1388,15 +1388,15 @@ func _item_icons(g: Game) -> void:
 	g.hud.library.close()
 	await _frames(3)
 	var all: Array[String] = []
-	for id: String in Config.ITEMS:
-		if not Config.ITEM_DEFAULTS.values().has(id):
+	for id in ItemData.ids():
+		if not ItemData.find(id).slot_default:
 			all.append(id)
 	v.armoury.set_items(all)  # (over the cap: only to show every icon)
 	g.hud.toggle_hero_panel(true)
-	for slot: String in Config.ITEM_SLOTS:
+	for slot: ItemData.Slot in ItemData.Slot.values():
 		g.hud.open_armoury(slot)
 		await _frames(10)
-		await shot("icons_armoury_%s" % slot)
+		await shot("icons_armoury_%s" % ItemData.slot_id(slot))
 	g.hud._armoury_panel.visible = false
 	g.hud.toggle_hero_panel(false)
 	v.armoury.set_items([])
@@ -1628,7 +1628,7 @@ func _market() -> void:
 	await _frames(6)
 	await shot("market_dialog_sold")
 	g.hud.market_dialog.close()
-	g.hud.open_armoury(str(Config.ITEMS[pool[1]]["slot"]))
+	g.hud.open_armoury(ItemData.find(pool[1]).slot)
 	await _frames(8)
 	await shot("market_armoury_sell")
 	g.hud._armoury_panel.visible = false

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://d4af3aw4n78y7"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_yj8q3"]
+
+[resource]
+script = ExtResource("1_yj8q3")
+display_name = "Pathfinder's boots"
+description = "She sees a wider area when exploring."
+slot = 3
+order = 27
+explore = 1.5

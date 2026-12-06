@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://dlpyjstnfk4ep"]
+
+[ext_resource type="Script" uid="uid://bds548o3p86ug" path="res://scripts/core/block_chances.gd" id="1_h6edg"]
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="2_hno6h"]
+
+[sub_resource type="Resource" id="Resource_glmt0"]
+script = ExtResource("1_h6edg")
+melee = 0.25
+projectile = 0.25
+
+[resource]
+script = ExtResource("2_hno6h")
+display_name = "Buckler"
+description = "Blocks some melee and projectile hits entirely."
+slot = 1
+order = 12
+block = SubResource("Resource_glmt0")

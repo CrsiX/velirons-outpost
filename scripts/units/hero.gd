@@ -27,7 +27,7 @@ extends Civilian
 ## in the village centre when the wave is over (downed between waves: when the
 ## next one begins), still in the same mode.
 ## She has no hut, eats nothing and doesn't count as a villager.
-## Equipment (docs/items-design.md): four slots (Config.ITEM_SLOTS); an empty
+## Equipment (docs/items-design.md): four slots (ItemData.Slot); an empty
 ## slot is its default item, today's plain hero. Worn items change her by
 ## modifiers (`eq`), multiplied across slots; swaps only while she is idle at
 ## her post at home and the town hall stands (`swap_error`). Kept when downed.
@@ -73,7 +73,7 @@ var _camp_stuck := 0.0
 ## A warrior's war cry (Combat.war_cry): her sword is faster until Game.clock reaches cry_until.
 var cry_bonus := 0.0
 var cry_until := -1.0
-## What she wears: slot -> Config.ITEMS key; a slot not in it holds its default.
+## What she wears: ItemData.Slot -> item id (data/items/); a slot not in it holds its default.
 var equipped := {}
 ## Seconds until her net (an accessory) can be thrown again.
 var net_cooldown := 0.0
@@ -182,24 +182,24 @@ var _passage: Array[TownHall] = []
 
 
 func find_way(from: Vector2i, to: Vector2i) -> PackedVector2Array:
-	if eq_flag("free_walk") and not barred.has_area():
+	if eq_flag(&"free_walk") and not barred.has_area():
 		return game.world.pathing.free_path(from, to)  # (feather boots)
 	return game.world.pathing.find_path_outside(from, to, barred)
 
 
 ## Feather boots: no ground slows her.
 func _walk_factor() -> float:
-	return 1.0 if eq_flag("free_walk") else super._walk_factor()
+	return 1.0 if eq_flag(&"free_walk") else super._walk_factor()
 
 
 ## Heavy steel boots: nothing moves or holds her (Unit.force_move).
 func immovable() -> bool:
-	return eq_flag("immovable")
+	return eq_flag(&"immovable")
 
 
 ## Feather boots: an octopus can pull her into deep water, but it can't drown her.
 func drown_proof() -> bool:
-	return eq_flag("free_walk")
+	return eq_flag(&"free_walk")
 
 
 ## Her max HP is her level's alone: Thick-skinned is for villagers only.
@@ -209,7 +209,7 @@ func hp_share() -> float:
 
 ## Her walking speed (HeroData), times what she wears.
 func walk_speed() -> float:
-	return HeroData.instance().speed * eq("speed")
+	return HeroData.instance().speed * eq(&"speed")
 
 
 func home_spot() -> Vector2i:
@@ -319,7 +319,7 @@ func wants_to_evade() -> bool:
 
 ## Pays the XP for one `action`, times `factor` (combat_xp_factor).
 func on_action(action: HeroData.XpAction, factor: float = 1.0) -> void:
-	var n := HeroData.instance().xp_for(action) * eq("xp") * factor  # (a scholar's tome)
+	var n := HeroData.instance().xp_for(action) * eq(&"xp") * factor  # (a scholar's tome)
 	xp += n
 	game.stats.count(village, "hero.xp", n)
 	game.stats.count(village, "hero.xp." + HeroData.xp_id(action), n)
@@ -1026,11 +1026,11 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 			float_text("Blocked", Color("cfd8e0"))
 			return
 		var foe: Enemy = source if is_instance_valid(source) and source is Enemy else null
-		if foe != null and category == Damage.Category.MELEE and eq("thorns", 0.0) > 0.0 and not foe.dead:
-			foe.take_damage(amount * eq("thorns", 0.0), self, Damage.Category.PURE)  # (thorn mail)
-		amount *= eq("taken") * eq_resist(category)
+		if foe != null and category == Damage.Category.MELEE and eq(&"thorns") > 0.0 and not foe.dead:
+			foe.take_damage(amount * eq(&"thorns"), self, Damage.Category.PURE)  # (thorn mail)
+		amount *= eq(&"taken") * eq_resist(category)
 		if foe != null and foe.flies():
-			amount *= eq("flyer_taken")
+			amount *= eq(&"flyer_taken")
 	hp -= amount
 	queue_redraw()
 	sprite.modulate = Color(1.0, 0.5, 0.45)
@@ -1115,58 +1115,71 @@ func _draw() -> void:
 # --- equipment (docs/items-design.md) -------------------------------------------------------
 
 ## The item in `slot`: what she wears there, or its default.
-func worn(slot: String) -> String:
-	return str(equipped.get(slot, Config.ITEM_DEFAULTS[slot]))
+func worn(slot: ItemData.Slot) -> String:
+	return str(equipped.get(slot, ItemData.default_id(slot)))
 
 
-## A modifier `key` of what she wears (Config.ITEMS): factors multiply across
-## the slots; a slot without it counts `none` (1: no change; 0 for a share).
-func eq(key: String, none := 1.0) -> float:
+## What she wears in `slot` (its default if nothing).
+func worn_item(slot: ItemData.Slot) -> ItemData:
+	return ItemData.find(worn(slot))
+
+
+## A modifier of what she wears, by its ItemData field name: factors (1 by
+## default) multiply across the slots; a share (0 by default) is 0 unless a
+## worn item has it (several multiply).
+func eq(field: StringName) -> float:
+	var none: float = ItemData.neutral(field)
 	var f := 1.0
 	var any := false
-	for slot: String in equipped:
-		var it: Dictionary = Config.ITEMS[equipped[slot]]
-		if it.has(key) and typeof(it[key]) in [TYPE_FLOAT, TYPE_INT]:
-			f *= float(it[key])
+	for slot: ItemData.Slot in equipped:
+		var v: float = worn_item(slot).get(field)
+		if v != none:
+			f *= v
 			any = true
 	return f if any else none
 
 
-func eq_flag(key: String) -> bool:
-	for slot: String in equipped:
-		if Config.ITEMS[equipped[slot]].get(key, false):
+## Does a worn item have flag `field` (an ItemData bool)?
+func eq_flag(field: StringName) -> bool:
+	assert(ItemData.neutral(field) is bool, "Hero.eq_flag: %s is no flag" % field)
+	for slot: ItemData.Slot in equipped:
+		if worn_item(slot).get(field):
 			return true
 	return false
 
 
-## The first worn item's value for `key` (a list or table), or `none`.
-func eq_value(key: String, none: Variant = null) -> Variant:
-	for slot: String in Config.ITEM_SLOTS:
-		if equipped.has(slot) and Config.ITEMS[equipped[slot]].has(key):
-			return Config.ITEMS[equipped[slot]][key]
-	return none
+## The first worn item (in slot order) with effect `field`, or null.
+func worn_with(field: StringName) -> ItemData:
+	for slot: ItemData.Slot in ItemData.Slot.values():
+		if equipped.has(slot) and worn_item(slot).has_effect(field):
+			return worn_item(slot)
+	return null
 
 
-## The share of a hit of `category` she still takes (resist tables multiply).
+## The share of a hit of `category` she still takes (resistances multiply).
 func eq_resist(category: Damage.Category) -> float:
 	var f := 1.0
-	for slot: String in equipped:
-		f *= float((Config.ITEMS[equipped[slot]].get("resist", {}) as Dictionary).get(Damage.id(category), 1.0))
+	for slot: ItemData.Slot in equipped:
+		var r := worn_item(slot).resist
+		if r != null:
+			f *= r.factor(category)
 	return f
 
 
 ## The chance a hit of `category` is blocked whole (several blocks: each gets its chance).
 func eq_block(category: Damage.Category) -> float:
 	var through := 1.0
-	for slot: String in equipped:
-		through *= 1.0 - float((Config.ITEMS[equipped[slot]].get("block", {}) as Dictionary).get(Damage.id(category), 0.0))
+	for slot: ItemData.Slot in equipped:
+		var b := worn_item(slot).block
+		if b != null:
+			through *= 1.0 - b.chance(category)
 	return 1.0 - through
 
 
 ## Her weapon's attack, or null for her plain sword.
 func weapon_attack() -> AttackData:
-	var a := str(Config.ITEMS[worn("weapon")].get("attack", ""))
-	return AttackData.find(StringName(a)) if a != "" else null
+	var a := worn_item(ItemData.Slot.WEAPON).attack
+	return AttackData.find(a) if a != &"" else null
 
 
 ## What her blows do: her weapon's attack's category, else her sword's.
@@ -1182,7 +1195,7 @@ func throws() -> bool:
 
 
 func reaches_flyers() -> bool:
-	return throws() or eq_flag("hits_flyers")
+	return throws() or eq_flag(&"hits_flyers")
 
 
 ## Can she go for `e` with her weapon from where she stands? A thrown axe:
@@ -1192,9 +1205,9 @@ func reaches_flyers() -> bool:
 func can_hit(e: Enemy) -> bool:
 	if throws():
 		return e.targetable()
-	if not e.melee_ok(grid_pos, eq_flag("flame")):
+	if not e.melee_ok(grid_pos, eq_flag(&"flame")):
 		return false
-	if eq_flag("no_shore_reach") and not eq_flag("free_walk") and e.on_deep():
+	if eq_flag(&"no_shore_reach") and not eq_flag(&"free_walk") and e.on_deep():
 		return e.grid_pos.distance_to(grid_pos) <= reach_to(e)
 	return true
 
@@ -1203,18 +1216,18 @@ func can_hit(e: Enemy) -> bool:
 ## the shore (Enemy.melee_reach), except one with no shore reach (the great axe).
 func reach_to(e: Enemy) -> float:
 	if throws():
-		return float(Config.ITEMS[worn("weapon")]["range"])
-	var base := HeroData.instance().attack_range * eq("reach")
-	return base if eq_flag("no_shore_reach") else e.melee_reach(base)
+		return worn_item(ItemData.Slot.WEAPON).throw_range
+	var base := HeroData.instance().attack_range * eq(&"reach")
+	return base if eq_flag(&"no_shore_reach") else e.melee_reach(base)
 
 
 func attack_cooldown() -> float:
-	return HeroData.instance().attack_cooldown * eq("cooldown")
+	return HeroData.instance().attack_cooldown * eq(&"cooldown")
 
 
 ## One blow's damage before blessings and crits: her level's, times what she wears.
 func blow_damage() -> float:
-	return HeroData.instance().damage_at(level) * eq("damage")
+	return HeroData.instance().damage_at(level) * eq(&"damage")
 
 
 ## A blade's blow on `foe` (and, with a great axe, everyone around her; with a
@@ -1222,18 +1235,18 @@ func blow_damage() -> float:
 func _land_blow(foe: Enemy, dmg: float) -> void:
 	var cat := weapon_category()
 	var hits: Array[Array] = [[foe, dmg]]
-	var circle: Array = eq_value("circle", [])
-	if not circle.is_empty():
+	var circle := worn_with(&"circle_radius")
+	if circle != null:
 		hits.clear()
 		for node in get_tree().get_nodes_in_group("enemies"):
 			var e := node as Enemy
-			if e.grid_pos.distance_to(grid_pos) <= float(circle[0]) and e.hurt_by(cat) and can_hit(e) and (reaches_flyers() or not e.flies() or e == foe):
-				hits.append([e, dmg * float(circle[1])])
-	var behind: Array = eq_value("behind", [])
-	if not behind.is_empty():
-		var b := _behind(foe, float(behind[1]))
+			if e.grid_pos.distance_to(grid_pos) <= circle.circle_radius and e.hurt_by(cat) and can_hit(e) and (reaches_flyers() or not e.flies() or e == foe):
+				hits.append([e, dmg * circle.circle_share])
+	var behind := worn_with(&"behind_share")
+	if behind != null:
+		var b := _behind(foe, behind.behind_reach)
 		if b != null:
-			hits.append([b, dmg * float(behind[0])])
+			hits.append([b, dmg * behind.behind_share])
 	var dealt := 0.0
 	var xp_factor := combat_xp_factor()  # (before the lifesteal below heals her)
 	for h in hits:
@@ -1243,8 +1256,8 @@ func _land_blow(foe: Enemy, dmg: float) -> void:
 		var before := e.hp + e.mount_hp
 		e.take_damage(h[1], self, cat)
 		dealt += before - maxf(e.hp, 0.0) - maxf(e.mount_hp, 0.0)
-		if eq("poison", 0.0) > 0.0 and not e.dead:
-			Poison.give(e, float(h[1]) * eq("poison", 0.0), self)
+		if eq(&"poison") > 0.0 and not e.dead:
+			Poison.give(e, float(h[1]) * eq(&"poison"), self)
 		on_action(HeroData.XpAction.HIT, xp_factor)
 		if e.dead:  # the last hit: a bonus
 			on_action(HeroData.XpAction.KILL, xp_factor)
@@ -1252,8 +1265,8 @@ func _land_blow(foe: Enemy, dmg: float) -> void:
 	for h in hits:
 		struck.append(h[0])
 	look.blow_fx(foe, struck)
-	if eq("lifesteal", 0.0) > 0.0 and dealt > 0.0:
-		hp = minf(max_hp, hp + dealt * eq("lifesteal", 0.0))
+	if eq(&"lifesteal") > 0.0 and dealt > 0.0:
+		hp = minf(max_hp, hp + dealt * eq(&"lifesteal"))
 		queue_redraw()
 		changed.emit()
 
@@ -1297,27 +1310,27 @@ func _throw(foe: Enemy, dmg: float) -> void:
 			if t.dead:
 				on_action(HeroData.XpAction.KILL, xp_factor))
 	if game.replicator and game.replicator.hosting:
-		game.replicator.shot(str(Config.ITEMS[worn("weapon")]["attack"]), from, foe.hit_point())
+		game.replicator.shot(String(worn_item(ItemData.Slot.WEAPON).attack), from, foe.hit_point())
 
 
 ## Her net (an accessory) on its cooldown: thrown at her target when it is in range.
 func _tick_net(delta: float) -> void:
-	var n: Array = eq_value("net", [])
-	if n.is_empty():
+	var n := worn_with(&"net_cooldown")
+	if n == null:
 		return
 	net_cooldown = maxf(net_cooldown - delta, 0.0)
 	if net_cooldown > 0.0 or not is_instance_valid(target) or target.dead or in_hall:
 		return
-	if target.grid_pos.distance_to(grid_pos) > float(n[1]) or not target.can_be_netted():
+	if target.grid_pos.distance_to(grid_pos) > n.net_range or not target.can_be_netted():
 		return
-	target.net(float(n[2]))
-	net_cooldown = float(n[0])
+	target.net(n.net_time)
+	net_cooldown = n.net_cooldown
 	village.events.debug("the hero nets %s" % target.label())
 
 
 ## Ghosts within this many tiles of her show themselves (a lantern); 0: none.
 func ghost_light() -> float:
-	return 0.0 if dead or in_hall else eq("ghost_light", 0.0)
+	return 0.0 if dead or in_hall else eq(&"ghost_light")
 
 
 ## Why she can't change her equipment now ("" when she can): only while she is
@@ -1336,26 +1349,26 @@ func swap_error() -> String:
 	return ""
 
 
-## Puts on `id` (Config.ITEMS); whatever was in its slot goes to the armoury.
+## Puts on `id` (data/items/); whatever was in its slot goes to the armoury.
 ## The caller checks the armoury holds it and swap_error.
 func equip(id: String) -> void:
-	var slot := str(Config.ITEMS[id]["slot"])
+	var it := ItemData.find(id)
 	village.armoury.take(id)
-	var old := worn(slot)
-	equipped[slot] = id
-	if old != Config.ITEM_DEFAULTS[slot]:
+	var old := worn(it.slot)
+	equipped[it.slot] = id
+	if old != ItemData.default_id(it.slot):
 		village.armoury.items.append(old)  # (the place `id` left: never over the cap)
 		village.armoury.changed.emit()
-	village.events.info("The hero puts on the %s" % str(Config.ITEMS[id]["name"]).to_lower())
+	village.events.info("The hero puts on the %s" % it.display_name.to_lower())
 	apply_equipment()
 
 
 ## Takes off what is in `slot` (back to its default); it goes to the armoury.
-func unequip(slot: String) -> void:
+func unequip(slot: ItemData.Slot) -> void:
 	var old := worn(slot)
 	equipped.erase(slot)
 	village.armoury.add(old)
-	village.events.info("The hero takes off the %s" % str(Config.ITEMS[old]["name"]).to_lower())
+	village.events.info("The hero takes off the %s" % ItemData.find(old).display_name.to_lower())
 	apply_equipment()
 
 
@@ -1363,7 +1376,7 @@ func unequip(slot: String) -> void:
 func apply_equipment() -> void:
 	var spec := HeroData.instance()
 	speed = walk_speed()
-	(jobs[Mode.BUILD] as BuildJob).efficiency = spec.build_efficiency * eq("build")
-	(jobs[Mode.EXPLORE] as HeroExploreJob).reveal = spec.explore_reveal * eq("explore")
-	(jobs[Mode.GATHER] as GatherJob).capacity = roundi(spec.gather_capacity * eq("gather"))
+	(jobs[Mode.BUILD] as BuildJob).efficiency = spec.build_efficiency * eq(&"build")
+	(jobs[Mode.EXPLORE] as HeroExploreJob).reveal = spec.explore_reveal * eq(&"explore")
+	(jobs[Mode.GATHER] as GatherJob).capacity = roundi(spec.gather_capacity * eq(&"gather"))
 	changed.emit()

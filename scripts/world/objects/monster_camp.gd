@@ -34,7 +34,7 @@ func display_name() -> String:
 ## Host: the monsters come out at the start.
 func spawn_monsters() -> void:
 	_spawn_guards(data.get("monsters", []), Config.CAMP_HP_SCALE)
-	ItemDrops.maybe_carrier(game, monsters, float(Config.ITEM_SOURCES["camp"]), _item_rng())
+	ItemDrops.maybe_carrier(game, monsters, Config.ITEM_SOURCES_CAMP, _item_rng())
 
 
 ## Random numbers for who carries an item (docs/items-design.md §5).

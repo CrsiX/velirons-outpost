@@ -554,17 +554,17 @@ func _hero_mode(v: Village, a: Dictionary) -> Dictionary:
 	return ok()
 
 
-## The hero puts on `item` (Config.ITEMS key) from the armoury; what she wore
+## The hero puts on `item` (an item id, data/items/) from the armoury; what she wore
 ## in its slot goes back there (docs/items-design.md §3).
 func _equip(v: Village, a: Dictionary) -> Dictionary:
 	var id := str(a.get("item", ""))
-	if not Config.ordinary_item(id):
+	if not ItemData.ordinary(id):
 		return fail("Unknown item")
 	var err := v.hero.swap_error()
 	if err != "":
 		return fail(err)
 	if not v.armoury.has(id):
-		return fail("The armoury has no %s" % str(Config.ITEMS[id]["name"]).to_lower())
+		return fail("The armoury has no %s" % ItemData.find(id).display_name.to_lower())
 	v.hero.equip(id)
 	return ok()
 
@@ -572,8 +572,8 @@ func _equip(v: Village, a: Dictionary) -> Dictionary:
 ## The hero takes off what she wears in `slot`: it goes to the armoury, she is
 ## back to the slot's default.
 func _unequip(v: Village, a: Dictionary) -> Dictionary:
-	var slot := str(a.get("slot", ""))
-	if not slot in Config.ITEM_SLOTS:
+	var slot := int(a.get("slot", -1))
+	if not slot in ItemData.Slot.values():
 		return fail("Unknown slot")
 	if not v.hero.equipped.has(slot):
 		return fail("Nothing to take off")
@@ -582,7 +582,7 @@ func _unequip(v: Village, a: Dictionary) -> Dictionary:
 		return fail(err)
 	if v.armoury.full():
 		return fail("The armoury is full (%d)" % v.armoury.cap())
-	v.hero.unequip(slot)
+	v.hero.unequip(slot as ItemData.Slot)
 	return ok()
 
 
@@ -707,7 +707,7 @@ func _debug(v: Village, a: Dictionary) -> Dictionary:
 			var id := str(a.get("kind", ""))
 			if not game.items_enabled():
 				return fail("There is no equipment here")
-			if not Config.ordinary_item(id):
+			if not ItemData.ordinary(id):
 				return fail("Unknown item '%s'" % id)
 			if not v.armoury.add(id):
 				return fail("The armoury is full (%d)" % v.armoury.cap())

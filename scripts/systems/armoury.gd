@@ -1,7 +1,7 @@
 class_name Armoury
 extends Node
 ## The town hall's armoury (docs/items-design.md §4): one village's equipment
-## items that the hero isn't wearing (Config.ITEMS keys, duplicates allowed),
+## items that the hero isn't wearing (item ids, data/items/, duplicates allowed),
 ## at most Config.ARMOURY_CAP together with the village's village-wide and map-wide
 ## relics (Village.relics, kept here too). Taken-off items go here; nothing is
 ## lost by swapping. A devastated town hall closes it: no swaps until it is
@@ -78,9 +78,9 @@ func is_open() -> bool:
 
 
 ## Puts `id` in (false when full, or not an item it can hold: never a
-## default or a campaign item, Config.ordinary_item).
+## default or a campaign item, ItemData.ordinary).
 func add(id: String) -> bool:
-	if full() or not Config.ordinary_item(id):
+	if full() or not ItemData.ordinary(id):
 		return false
 	items.append(id)
 	changed.emit()
@@ -97,11 +97,11 @@ func take(id: String) -> bool:
 	return true
 
 
-## Its items for `slot`, in the order of Config.ITEMS, one entry per copy.
-func for_slot(slot: String) -> Array[String]:
+## Its items for `slot`, in the items' order (ItemData.ids), one entry per copy.
+func for_slot(slot: ItemData.Slot) -> Array[String]:
 	var out: Array[String] = []
-	for id: String in Config.ITEMS:
-		if str(Config.ITEMS[id]["slot"]) == slot:
+	for id in ItemData.ids():
+		if ItemData.find(id).slot == slot:
 			for k in items.count(id):
 				out.append(id)
 	return out

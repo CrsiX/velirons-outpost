@@ -916,7 +916,7 @@ ITEM_ICONS = {
     <path d="M32 6 L35 10 L32 13 L29 10Z" fill="{STEEL}" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>
   </g>'''),
     "blessed_blade": ("weapon", _item_glow("bg", "#fff0a0", 23) + _rays(32, 32, 11, 22, 12, "#ffe070", 2.4, 0.26) + _sword(blade="#fff4cc", edge="#ffffff", guard=GOLD, pommel=GOLD) + _sparkle(16, 18, 4.5, "#fff6c0") + _sparkle(48, 46, 3.5, "#fff6c0")),
-    # ---- campaign items (Config.ITEMS "campaign"): the First King's Hand, upright,
+    # ---- campaign items (ItemData.campaign, data/items/): the First King's Hand, upright,
     # ornate, glowing like a coal under ash
     "first_kings_hand": ("weapon", _item_glow("kh", "#ff8a3a", 24, op=0.6) + _sword(blade="#dfe3ea", edge="#ffffff", guard=GOLD, grip="#7a1c1c", pommel=GOLD, angle=0, behind=f'''
     <path d="M20 41.5 L16 36 L22 39Z M44 41.5 L48 36 L42 39Z" fill="{GOLD}" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/>''') + f'''

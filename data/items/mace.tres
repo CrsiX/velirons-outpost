@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bvm1kl3jpb4g8"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_jk5t7"]
+
+[resource]
+script = ExtResource("1_jk5t7")
+display_name = "Mace"
+description = "Hits through: the enemy behind her target takes part of the blow."
+order = 4
+blow_fx = "blow_thud"
+behind_share = 0.5
+behind_reach = 0.9

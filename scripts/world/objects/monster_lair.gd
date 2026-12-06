@@ -94,7 +94,7 @@ func on_wave(n: int) -> void:
 	_spawn_guards(guard_kinds if not guard_kinds.is_empty() else theme().guards, guard_hp if guard_hp > 0.0 else pow(Config.WAVE_HP_GROWTH, n - 1))
 	for e in monsters:
 		e.wave = n
-	ItemDrops.maybe_carrier(game, monsters, float(Config.ITEM_SOURCES["lair"]), _item_rng())
+	ItemDrops.maybe_carrier(game, monsters, Config.ITEM_SOURCES_LAIR, _item_rng())
 	refresh()
 	_announce(n, again)
 
@@ -145,7 +145,7 @@ func _loot(v: Village) -> Dictionary:
 		var id := Relics.random(game, rng, v)
 		if id != "":
 			return {"relic": id}
-	if game.items_enabled() and rng.randf() < float(Config.ITEM_SOURCES["lair_loot"]):
+	if game.items_enabled() and rng.randf() < Config.ITEM_SOURCES_LAIR_LOOT:
 		var id := ItemDrops.random_item(game, rng)
 		if id != "":
 			return {"equipment": id}

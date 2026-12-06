@@ -221,7 +221,7 @@ func _treasures() -> void:
 			if spec.may_hold_relic and tier >= 2 and relics < Config.RELIC_MAX and c.rng.randf() < 0.5:
 				reward = {"relic": relic_keys[c.rng.randi() % relic_keys.size()]}
 				relics += 1
-			elif tier >= 2 and reward.has("gold") and items < int(Config.ITEM_SOURCES["treasure_max"]) and item_rng.randf() < float(Config.ITEM_SOURCES["treasure"]):
+			elif tier >= 2 and reward.has("gold") and items < Config.ITEM_SOURCES_TREASURE_MAX and item_rng.randf() < Config.ITEM_SOURCES_TREASURE:
 				reward = {"equipment": item_keys[item_rng.randi() % item_keys.size()]}
 				items += 1
 			o["reward"] = reward

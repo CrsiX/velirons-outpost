@@ -1,15 +1,15 @@
 # Veliron's Outpost: items, equipment and relics (design)
 
-Status: **the equipment is built** (§2-4, §6: `Config.ITEMS`, `ITEM_SLOTS`, `ITEM_DEFAULTS`,
+Status: **the equipment is built** (§2-4, §6: `data/items/` and `ItemData`, its `Slot` and `slot_default`,
 `ARMOURY_CAP`; `Hero` equipment section, `Armoury`, the `equip` / `unequip` commands, the hero
 panel's slots and the armoury dialog, a library page per slot, `items_bot`), and so is **where
-equipment comes from** (§5: `ItemDrops`, `Config.ITEM_SOURCES`; the market's equipment offer,
+equipment comes from** (§5: `ItemDrops`, `Config.ITEM_SOURCES_*`; the market's equipment offer,
 `MARKET` "item_offer"), and so are **relics** (§7: `data/relics/`, `RelicData`, `Relics`; village-wide and
 map-wide relics in `Village.relics` and the armoury's Relics tab; the market's relic offer,
 brought by its trader, `MARKET` "relic_after"; the library's Relics page; the tactical map's
 rumours), and so is **selling them** at the market, to the guild or another player
 (docs/market-design.md §8.1). Numbers live in
-`scripts/core/config.gd` and the relics' in `data/relics/`, never here.
+`data/items/` (equipment), `data/relics/` (relics) and `scripts/core/config.gd` (single values), never here.
 Scope: items (equipment and relics), the hero's slots, the armoury, where items come from,
 the item list. Buying and selling items is in docs/market-design.md; the town hall (home of the
 armoury) in docs/village-design.md; the hero in docs/hero-design.md.
@@ -86,7 +86,7 @@ nothing changes in balance until something is equipped.
 
 ## 5. Where items come from
 
-Built (`ItemDrops`, `Config.ITEM_SOURCES`; relics: `Relics`, §7). Every
+Built (`ItemDrops`, `Config.ITEM_SOURCES_*`; relics: `Relics`, §7). Every
 non-default piece of equipment can come from every equipment source, all equally likely: there is no rarity, and a
 rarity would push every game towards the same few rare "best" items.
 
@@ -123,20 +123,20 @@ rarity would push every game towards the same few rare "best" items.
   entry's `"item"` in `Waves.add_to_wave`, `ItemDrops.give` / `drop`, a map treasure's
   `"equipment"`). Equipment is introduced around scenario 4
   (docs/scenarios-design.md); no scenario uses it yet.
-- **Campaign items** (`Config.ITEMS` `"campaign"`, `Config.campaign_item`): story items only a
+- **Campaign items** (`ItemData.campaign`, `ItemData.is_campaign`): story items only a
   scenario gives, today the First King's Hand (rescued in scenario 9). Scenario 9 gives it as
   its abbey's `"item"` reward; scenarios 10 and 11 hand it over in their setup as if it came
   from 9 (`Scenario.campaign_items`), since nothing carries over. A village keeps them in
   `Village.items`, never in the armoury, so they can't be worn, sold or traded; no random source,
   market offer, map file, the editor or the debug page gives one, and the library doesn't list
-  them (`Config.ordinary_item` is the one check). Why: a story relic bought in a skirmish would
-  cheapen it, and the Hand isn't Brenna's to wield (only House Aldmoor's). Why an `ITEMS`
-  entry at all: one name, text and icon for it, where a bare string was before.
+  them (`ItemData.ordinary` is the one check). Why: a story relic bought in a skirmish would
+  cheapen it, and the Hand isn't Brenna's to wield (only House Aldmoor's). Why an item
+  file at all: one name, text and icon for it, where a bare string was before.
 
 ## 6. Equipment list
 
 All of them are built. Every share,
-chance and duration is a `Config.ITEMS` value. How the open points were settled:
+chance and duration is a value in `data/items/`. How the open points were settled:
 
 - **Buckler, magical shield:** "a share of hits" is a chance per hit to block it whole.
 - **Great axe:** her reach stays the sword's, with no reach from the shore at a monster on deep
@@ -234,7 +234,7 @@ from a glance at the fight (`HeroLook`, `HeroData.look` in `data/hero/hero.tres`
   haste-scaled clock as her cooldown, so a war cry or a song shortens or lengthens the motion
   and the pause alike, while a slower base cooldown (feather boots) only lengthens the pause.
   Her quickest swing must fit inside her base cooldown.
-- **Small marks where a blow lands** (`ITEMS` "blow_fx"): a flicker of flame, a spark of light
+- **Small marks where a blow lands** (`ItemData.blow_fx`): a flicker of flame, a spark of light
   at the point of impact (not the acolyte's beam), green drops, a red spatter, a thud under the
   mace's two targets, a streak along the thrust, a hint of a ring round the great axe, chips
   where a thrown axe strikes. They stay small so a crowded fight doesn't turn into fireworks.

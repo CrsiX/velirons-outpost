@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://cw8qartu0owfn"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_a7uke"]
+
+[resource]
+script = ExtResource("1_a7uke")
+display_name = "Throwing axes"
+description = "A short ranged attack: she throws from a few tiles away, at flyers too. No blade, so no critical hits."
+order = 8
+blow_fx = "blow_chips"
+damage = 0.8
+attack = &"throwing_axe"
+throw_range = 3.2

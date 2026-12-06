@@ -42,7 +42,7 @@ MIGRATED = {"RELICS": "relics", "DAMAGE_INFO": "damage_categories", "DEFENSE_CLA
             "PIECE_MATERIAL_BY_MAP_TYPE": "map_types", "TREASURES": "treasures", "ATTACKS": "attacks",
             "PIECE_MATERIALS": "piece_materials", "ZONES": "zones", "BRIDGE_STYLES": "zones", "ZONE_ORDER": "zones",
             "UNLOCK_SITES": "unlock_sites", "CIVILIANS": "civilians", "SUMMONS": "summons",
-            "ADVANCEMENTS": "advancements", "MILITARY": "military"}
+            "ADVANCEMENTS": "advancements", "MILITARY": "military", "ITEMS": "items"}
 # Scripts other than config.gd whose constants a --set may change, by class name.
 CONST_FILES = {"BalanceConfig": "tools/balance/balance_config.gd"}
 # Former config.gd constants that are now in one of CONST_FILES: old name -> new path.
@@ -67,7 +67,10 @@ SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
                    "unlock_sites/<id>.unlocks)",
          "TARGETING_BETTER": "military/<kind>.targeting_better, summons/<id>.targeting_better",
          "MILITARY_ORDER": "military/<kind>.recruit and military/<kind>.order",
-         "MILITARY_TREE": "military/<kind>.order"}
+         "MILITARY_TREE": "military/<kind>.order",
+         # the hero's equipment: data/items/<id>.tres (ItemData; list-valued effects became
+         # named fields: items/mace.behind_share, items/great_axe.circle_radius, items/net.net_time)
+         "ITEM_DEFAULTS": "items/<id>.slot_default"}
 # Former config.gd settings bags, flattened into one constant per key named
 # BAG_KEY (FLEE.clear_radius is now FLEE_CLEAR_RADIUS): old name -> {key: what
 # to use instead, where that isn't BAG_KEY or the value changed shape}.
@@ -79,7 +82,7 @@ FLATTENED = {
     "BUILD_QUEUE": {"buckets": "data/build_queue/build_queue.tres (a list of BuildBucket resources: "
                                "not a --set path, edit the file)"},
     "UI_SCALE": {}, "PICK": {}, "TACTICAL_MAP": {}, "EDITOR": {}, "SCREENSHOT": {}, "SAVE": {}, "GAME_LOG": {},
-    "STATS": {}, "SUMMON": {},
+    "STATS": {}, "SUMMON": {}, "ITEM_SOURCES": {},
     "TUTORIAL": {"resources": "TUTORIAL_GOLD, TUTORIAL_FOOD, TUTORIAL_MATERIALS"},
     "TITLE_BACKDROP": {"resources": "TITLE_BACKDROP_GOLD, TITLE_BACKDROP_FOOD, TITLE_BACKDROP_MATERIALS",
                        **{k: TITLE_SCENE for k in ("scenes", "map_type", "seed", "speed", "hero", "civilians",

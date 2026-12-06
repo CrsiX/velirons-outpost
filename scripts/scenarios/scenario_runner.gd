@@ -361,7 +361,7 @@ func _man_prebuilt() -> void:
 func _fill_reserve() -> void:
 	give_units(spec.reserve)
 	for id in spec.campaign_items:
-		if Config.campaign_item(id) and not game.player_village.items.has(id):
+		if ItemData.is_campaign(id) and not game.player_village.items.has(id):
 			game.player_village.items.append(id)
 
 

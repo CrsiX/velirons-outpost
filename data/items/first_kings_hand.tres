@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://ce5n2cmr8fx44"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_xtp2t"]
+
+[resource]
+script = ExtResource("1_xtp2t")
+display_name = "First King's Hand"
+description = "The sword of the first king, who founded the Wardline: a relic, not a weapon for battle. Only House Aldmoor wields it."
+order = 28
+campaign = true

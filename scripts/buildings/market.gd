@@ -34,7 +34,7 @@ var packed := {"food": 0, "materials": 0}
 var orders: Array[Dictionary] = []
 ## Seconds until the guild sends its next caravan.
 var restock_timer := 0.0
-## Items on offer (Config.ITEMS keys), MARKET "item_offer" of them at most.
+## Items on offer (item ids, data/items/), MARKET "item_offer" of them at most.
 var item_offer: Array[String] = []
 ## The relic on offer (Relics.pool: a RelicData id), at most one: the
 ## trader brought it; empty once it is bought.
@@ -345,7 +345,7 @@ func buy_item(id: String) -> bool:
 		return true
 	item_offer.erase(id)
 	village.armoury.add(id)
-	village.events.info("Bought the %s for %d gold: it is in the armoury" % [str(Config.ITEMS[id]["name"]).to_lower(), gold])
+	village.events.info("Bought the %s for %d gold: it is in the armoury" % [ItemData.find(id).display_name.to_lower(), gold])
 	return true
 
 
@@ -576,7 +576,7 @@ static func refund_item_order(buyer: Village, gold: int, id: String, why: String
 static func item_name(id: String) -> String:
 	if Relics.is_relic(id):
 		return Relics.name_of(id)
-	return str(Config.ITEMS.get(id, {}).get("name", id)).to_lower()
+	return ItemData.name_of(id).to_lower()
 
 
 ## Item or relic `id` leaves `v`'s armoury (a relic's effect with it).

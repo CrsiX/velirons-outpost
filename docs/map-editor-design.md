@@ -308,7 +308,7 @@ instead of list positions, so reordering never breaks a link), `kind`,
   camp naming it).
 - Treasures carry their `reward` in the file (a hand-made map decides what
   its treasure gives; since format 7 that may be an item, `"equipment"`, a
-  `Config.ITEMS` key that isn't a default; where items are off it pays gold instead, or a
+  item id (`data/items/`) that isn't a default; where items are off it pays gold instead, or a
   `"relic"`: any relic, village-wide or map-wide, docs/items-design.md §7; the editor's picker
   says which kind, and a game that can't use one, a co-op one alone, gets a village-wide relic
   instead); an unlock site's `unlocks` and `wave` and a camp's

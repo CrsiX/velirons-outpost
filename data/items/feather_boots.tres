@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://dcpf8mdxykvqw"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_6gvek"]
+
+[resource]
+script = ExtResource("1_6gvek")
+display_name = "Feather boots"
+description = "Free movement: she crosses forest, deep water and walls, and nothing slows her. Her blows come slower, and flyers hit her much harder. Deep water can't drown her."
+slot = 3
+order = 25
+cooldown = 1.3
+flyer_taken = 2.0
+free_walk = true

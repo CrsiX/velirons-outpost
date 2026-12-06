@@ -705,7 +705,7 @@ func _object_info(i: int) -> void:
 			_inspect.add_child(_label("Item (instead of the rest; docs/items-design.md §5)", 14, UiTheme.MUTED))
 			var items := [["", "No item"]]
 			for id: String in ItemDrops.pool(null):
-				items.append([id, str(Config.ITEMS[id]["name"])])
+				items.append([id, ItemData.find(id).display_name])
 			_choices(_inspect, items, str(reward.get("equipment", "")), func(v: Variant) -> void:
 				var r: Dictionary = (editor.map.objects[i].get("reward", {}) as Dictionary).duplicate()
 				if str(v) == "":

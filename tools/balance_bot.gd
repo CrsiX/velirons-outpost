@@ -351,7 +351,11 @@ func _market_record(player: BalancePlayer) -> Dictionary:
 ## What the hero wore at the end, and (an "equipment" policy) what she put on and bought.
 func _items_record(player: BalancePlayer) -> Dictionary:
 	var h := player.village.hero
-	var out := {"worn": h.equipped.duplicate() if is_instance_valid(h) else {}, "relics": Array(player.village.relics)}
+	var worn := {}  # slot id ("weapon") -> item id
+	if is_instance_valid(h):
+		for slot: ItemData.Slot in h.equipped:
+			worn[ItemData.slot_id(slot)] = h.equipped[slot]
+	var out := {"worn": worn, "relics": Array(player.village.relics)}
 	if player.items != null:
 		out["put_on"] = player.items.worn
 		out["bought"] = player.items.bought
@@ -380,7 +384,8 @@ func _git_rev() -> String:
 func _config_hash() -> String:
 	var all := {
 		"enemies": Config.ENEMIES, "military": _data_values(MilitaryData.table()), "summons": _data_values(SummonData.table()), "summon": [Config.SUMMON_ATTACK_COOLDOWN, Config.SUMMON_ATTACK_RANGE, Config.SUMMON_SIGHT, Config.SUMMON_LEASH, Config.SUMMON_REGEN_DELAY], "buildings": Config.BUILDINGS,
-		"civilians": _data_values(CivilianData.table()), "hero": _props(HeroData.instance()), "advancements": _data_values(AdvancementData.table()), "tower_levels": Config.TOWER_LEVELS,
+		"civilians": _data_values(CivilianData.table()), "hero": _props(HeroData.instance()), "advancements": _data_values(AdvancementData.table()), "items": _data_values(ItemData.table()),
+		"item_sources": [Config.ITEM_SOURCES_CAMP, Config.ITEM_SOURCES_LAIR, Config.ITEM_SOURCES_LAIR_LOOT, Config.ITEM_SOURCES_WAVE_FROM, Config.ITEM_SOURCES_WAVE, Config.ITEM_SOURCES_TREASURE, Config.ITEM_SOURCES_TREASURE_MAX, Config.ITEM_SOURCES_TREASURE_GOLD, Config.ITEM_SOURCES_DROP_RADIUS], "tower_levels": Config.TOWER_LEVELS,
 		"barracks_levels": Config.BARRACKS_LEVELS, "wave_mix": Config.WAVE_MIX, "start": [Config.START_GOLD, Config.START_FOOD, Config.START_MATERIALS],
 		"scalars": [Config.WAVE_HP_GROWTH, Config.FIRST_WAVE_DELAY, Config.WAVE_BUFFER, Config.FARM_RATE, Config.FOOD_UPKEEP,
 			Config.MINE_GOLD_RATE, Config.CIVILIAN_HP, Config.UNIT_REGEN, Config.TREE_CHOP_TIME, Config.EMERGENCY_TRADE_AMOUNT, Config.EMERGENCY_TRADE_GOLD, Config.EMERGENCY_TRADE_BUNDLES, Config.MARKET,

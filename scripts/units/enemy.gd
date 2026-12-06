@@ -79,7 +79,7 @@ var loot_gold := 0
 ## A trade caravan's cargo a thief took (TradeCaravan.rob): {"goods",
 ## "market", "merchants": the guild's goods, "item", "price"}; killed, it leaves it as salvage.
 var loot_cargo: Dictionary = {}
-## An item it carries (a Config.ITEMS key, "" for none; docs/items-design.md
+## An item it carries (an item id, data/items/, "" for none; docs/items-design.md
 ## §5, ItemDrops): killed, it drops it in a sack. Shown by a glint (fx "glint").
 var carried_item := ""
 ## A name of its own (the campaign's Legion captains: "Lysa"), shown over
@@ -294,7 +294,7 @@ func is_rooted() -> bool:
 	return _root_left > 0.0
 
 
-## Can the hero's net (Config.ITEMS "net") hold it? Not a water-only kind, a
+## Can the hero's net (ItemData.net_cooldown) hold it? Not a water-only kind, a
 ## boss ("pin_proof", or one with a name), one under a net already, or one
 ## that isn't up.
 func can_be_netted() -> bool:
