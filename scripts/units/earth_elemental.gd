@@ -3,7 +3,7 @@ extends Unit
 ## A small elemental summoned next to its summoner (on a tower, or outside its
 ## barracks). It wanders around there until it spots an enemy, then walks up
 ## to it and fights in close combat. Enemies fight back; at 0 hp it crumbles
-## (no corpse). Kinds (Config.SUMMONS): earth; fire, which hovers and
+## (no corpse). Kinds (SummonData): earth; fire, which hovers and
 ## flickers, is quick and frail, hits hard, burns itself with every hit and
 ## explodes when killed; and the
 ## druid's thornlings, slow and tough, whose every blow roots (Enemy.root).
@@ -22,7 +22,7 @@ var home := Vector2i.ZERO
 var uid := 0
 ## Its summoner's village.
 var village: Village
-## "earth" / "fire" / "thorn" (Config.SUMMONS).
+## "earth" / "fire" / "thorn" (a SummonData id).
 var summon := "earth"
 ## The tower its summoner stands on (null: a barracks sortie): its targeting
 ## (Targeting.rule) is the elemental's too.
@@ -30,6 +30,11 @@ var tower: Node = null
 ## Seconds each blow roots its enemy for (thornlings: their druid's "root"; 0: none).
 var root_time := 0.0
 var _flicker := 0.0
+
+
+## Its kind's data.
+func data() -> SummonData:
+	return SummonData.find(StringName(summon))
 
 
 func label() -> String:
@@ -42,7 +47,7 @@ var cry_until := -1.0
 var _think_timer := 0.0
 var _idle_timer := 0.0
 var _chase_tile := Vector2i(-9999, -9999)
-## Seconds until it may heal again (SUMMONS "regen"): reset by fighting or being hurt.
+## Seconds until it may heal again (SummonData.regen): reset by fighting or being hurt.
 var _busy_left := 0.0
 
 
@@ -53,9 +58,9 @@ func setup(p_game: Game, p_home: Vector2i, spawn_tile: Vector2i, p_hp: float, p_
 	hp = p_hp
 	damage = p_damage
 	summon = p_summon
-	var sm: Dictionary = Config.SUMMONS[summon]
-	speed = sm["speed"]
-	_init_sprite(sm["art"])
+	var sm := data()
+	speed = sm.speed
+	_init_sprite(sm.art)
 	UnitFx.add_halo(sprite, game, func() -> Vector2: return grid_pos)
 	UnitFx.add_cry_mark(sprite, game, func() -> Object: return self)
 	set_grid_pos(Vector2(spawn_tile))
@@ -85,13 +90,13 @@ func _process(delta: float) -> void:
 	if is_instance_valid(target) and not target.dead and not _can_hit(target):
 		target = null
 	if is_instance_valid(target) and not target.dead:
-		_busy_left = Config.SUMMON["regen_delay"]
+		_busy_left = Config.SUMMON_REGEN_DELAY
 		var dist := target.grid_pos.distance_to(grid_pos)
-		if dist <= target.melee_reach(Config.SUMMON["attack_range"]):
+		if dist <= target.melee_reach(Config.SUMMON_ATTACK_RANGE):
 			_set_moving(false)
 			face(target.grid_pos)
 			if _attack_timer <= 0.0:
-				_attack_timer = Config.SUMMON["attack_cooldown"]
+				_attack_timer = Config.SUMMON_ATTACK_COOLDOWN
 				_strike(target)
 		else:
 			if path_index >= path.size() or target.current_tile() != _chase_tile:
@@ -106,7 +111,7 @@ func _process(delta: float) -> void:
 ## "regen" share of its max HP per second.
 func _regen(delta: float) -> void:
 	_busy_left -= delta
-	var rate: float = Config.SUMMONS[summon].get("regen", 0.0)
+	var rate := data().regen
 	if rate <= 0.0 or _busy_left > 0.0 or hp >= max_hp or is_instance_valid(held_by):
 		return
 	hp = minf(max_hp, hp + rate * max_hp * delta)
@@ -137,7 +142,7 @@ func _pick_target() -> void:
 			continue
 		var d := e.grid_pos.distance_to(grid_pos)
 		# Only enemies it can see, and not too far from its post.
-		if d <= Config.SUMMON["sight"] and e.grid_pos.distance_to(Vector2(home)) <= Config.SUMMON["leash"] + Config.SUMMON["sight"]:
+		if d <= Config.SUMMON_SIGHT and e.grid_pos.distance_to(Vector2(home)) <= Config.SUMMON_LEASH + Config.SUMMON_SIGHT:
 			seen.append(e)
 	# Its tower's targeting rule first (Targeting), then the nearest; eggs last.
 	var keys := Targeting.keys(Targeting.rule(village, tower if is_instance_valid(tower) else null, summon), seen)
@@ -177,7 +182,7 @@ func _wander(delta: float) -> void:
 	if _idle_timer > 0.0:
 		return
 	_idle_timer = randf_range(1.0, 3.0)
-	var leash: float = Config.SUMMON["leash"]
+	var leash: float = Config.SUMMON_LEASH
 	for _i in 8:
 		var t := home + Vector2i(randi_range(-int(leash), int(leash)), randi_range(-int(leash), int(leash)))
 		if Vector2(t).distance_to(Vector2(home)) <= leash and game.world.pathing.is_walkable(t):
@@ -188,21 +193,21 @@ func _wander(delta: float) -> void:
 
 
 ## Fire elementals fly (they hover): they fight flyers like anyone.
-## What its blows do (Config.SUMMONS "category").
+## What its blows do.
 func category() -> Damage.Category:
-	return Damage.legacy(Config.SUMMONS[summon]["category"])
+	return data().category
 
 
 func flies() -> bool:
-	return Config.SUMMONS[summon]["hover"]
+	return data().hover
 
 
 ## A flyer hit it: if its blow is ready it strikes back at once.
 func counter_strike(e: Enemy) -> void:
 	if dead or _attack_timer > 0.0 or e.dead:
 		return
-	_attack_timer = Config.SUMMON["attack_cooldown"]
-	_busy_left = Config.SUMMON["regen_delay"]
+	_attack_timer = Config.SUMMON_ATTACK_COOLDOWN
+	_busy_left = Config.SUMMON_REGEN_DELAY
 	_strike(e)
 
 
@@ -210,7 +215,7 @@ func _strike(foe: Enemy) -> void:
 	foe.take_damage(damage * (1.0 + Combat.holy_bonus(game, grid_pos)), self, category())  # (a High Priest blesses it)
 	if root_time > 0.0 and not foe.dead and foe.root(root_time):
 		village.events.debug("%s roots %s for %.1f s" % [label(), foe.label(), root_time])
-	var burn: float = Config.SUMMONS[summon]["self_damage"]
+	var burn := data().self_damage
 	if burn > 0.0:
 		take_damage(damage * burn, self, Damage.Category.PURE)  # fire burns itself up
 		if dead:
@@ -226,7 +231,7 @@ func take_damage(amount: float, source = null, _category := Damage.Category.PURE
 	if dead:
 		return
 	hp -= amount
-	_busy_left = Config.SUMMON["regen_delay"]
+	_busy_left = Config.SUMMON_REGEN_DELAY
 	queue_redraw()
 	sprite.modulate = Color(1.0, 0.55, 0.45)
 	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.15)
@@ -236,14 +241,14 @@ func take_damage(amount: float, source = null, _category := Damage.Category.PURE
 		crumble()
 
 
-## Killed, a fire elemental bursts (SUMMONS "explode"): its blow's damage x
+## Killed, a fire elemental bursts (SummonData.explode): its blow's damage x
 ## "explode" to every enemy within "explode_radius" it could be hit by.
 func _explode() -> void:
-	var sm: Dictionary = Config.SUMMONS[summon]
-	var share: float = sm.get("explode", 0.0)
+	var sm := data()
+	var share := sm.explode
 	if share <= 0.0:
 		return
-	var r: float = sm["explode_radius"]
+	var r := sm.explode_radius
 	var dmg := damage * share * (1.0 + Combat.holy_bonus(game, grid_pos))
 	var hit := 0
 	for node in get_tree().get_nodes_in_group("enemies"):
@@ -272,7 +277,7 @@ func crumble() -> void:
 
 
 func sight_radius() -> float:
-	return 0.0 if dead else Config.SUMMON["sight"]
+	return 0.0 if dead else Config.SUMMON_SIGHT
 
 
 func sight_center() -> Vector2:

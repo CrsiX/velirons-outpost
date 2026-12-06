@@ -136,7 +136,7 @@ func _chase(enemy: Enemy, delta: float) -> bool:
 		_to_road(enemy, "no farm near")
 		return false
 	var d: float = foe.grid_pos.distance_to(enemy.grid_pos)
-	if d <= Config.SUMMON["attack_range"]:
+	if d <= Config.SUMMON_ATTACK_RANGE:
 		enemy.face(foe.grid_pos)
 		if _bite <= 0.0:
 			_bite = float(enemy.spec()["attack_cooldown"])

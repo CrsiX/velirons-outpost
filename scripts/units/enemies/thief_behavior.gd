@@ -53,7 +53,7 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 		if prey == null:
 			return false
 		_prey_scan = 0.0
-	if prey.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON["attack_range"] + 0.2:
+	if prey.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE + 0.2:
 		enemy.set_cargo(prey.rob(enemy))
 		prey = null
 		_escape_to_edge(enemy)

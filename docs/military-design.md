@@ -3,9 +3,9 @@
 Status: **built** (decisions in §12 confirmed). Piercing (crossbowman) waits for shielded enemies.
 Scope: why units, levels, HP and downing, barracks and the tech tree of specialisations work as
 they do. Every number (stats, costs, ranges, timers, curves) lives in
-`scripts/core/config.gd` (`MILITARY`, `SUMMONS`, `SUMMON`, `BARRACKS_LEVELS`,
+`scripts/core/config.gd` (`MILITARY`, `SUMMON_*`, `BARRACKS_LEVELS`,
 `UNIT_REVIVE_TIME`, `UNIT_REGEN`, `SORTIE_LEASH`, `TOWER_RANGE`,
-`TOWER_LEVELS`) and `data/attacks/` and is not repeated here; the docs/library page reads it from there.
+`TOWER_LEVELS`), `data/attacks/` and `data/summons/` and is not repeated here; the docs/library page reads it from there.
 
 ## 1. Summary
 
@@ -113,8 +113,8 @@ uses the tower's range (`TOWER_RANGE` plus the level's `range_bonus`, and the Ha
 **Summoners.** `interval` is the time between summons while enemies are in reach, `max_summons`
 the cap alive at once; both are level stats.
 
-**Summons** (`SUMMONS`; `hp` and `damage` are factors on the summoner's `summon_hp` and
-`summon_damage` at the moment of summoning; shared values in `SUMMON`):
+**Summons** (`data/summons/<id>.tres`, `SummonData`; `hp` and `damage` are factors on the summoner's `summon_hp` and
+`summon_damage` at the moment of summoning; shared values in the `SUMMON_*` consts):
 
 - **Earth elemental:** a level 1 one is exactly as strong as a Normal goblin (difficulty scales
   goblins, not elementals), so the summoner's early power is easy to reason about.
@@ -141,7 +141,7 @@ so tower upgrades widen it; elsewhere within its own radius.
 ### 3b. The druid
 
 The summoner's plant branch (no unlock of its own; priced like the fire summoner). It summons
-**thornlings** (`SUMMONS.thorn`, `EarthElemental` with `summon` "thorn"): slow, tough, hitting
+**thornlings** (`data/summons/thorn.tres`, `EarthElemental` with `summon` "thorn"): slow, tough, hitting
 lightly. **Every blow roots** the enemy it hits (`Enemy.root`) for the druid's `root` stat at the
 moment of summoning: a rooted enemy can't walk (`Enemy._walk_factor` is 0) but fights, casts and
 shoots on; tendrils curl round its feet (`Enemy._draw_roots`, not on co-op clients). A root
@@ -309,8 +309,8 @@ Everything stays in the config, readable by a person. The shape (not the values)
 
 - `MILITARY[kind]` holds name, role, posts, recruit flag, cost, speed, attack, range,
   `"stats"`, `"upgrade_cost"`, `"train_xp"`, `"branches"` / `"branch_of"` and `"branch_cost"`.
-- `data/attacks/<id>.tres` (`AttackData`) holds what a shot looks like, its damage category and fixed effect values; `SUMMONS`
-  and `SUMMON` hold the summon kinds and their shared values.
+- `data/attacks/<id>.tres` (`AttackData`) holds what a shot looks like, its damage category and fixed effect values;
+  `data/summons/<id>.tres` (`SummonData`) the summon kinds, and `config.gd`'s `SUMMON_*` their shared values.
 - `"stats"`: key → [level 1, top level]. Everything that grows with the level is a stat of the
   unit, also the effects (`splash`, `slow`, `slow_time`, `heal`, `radius`, `push`, `aura`, and the
   summoners' `interval`, `max_summons`, `summon_hp`, `summon_damage`).

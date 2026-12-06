@@ -68,7 +68,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			enraged = true
 			enemy.set_walk_speed(enemy.base_speed * float(gc["enrage_speed"]))
 			enemy.target_village.events.debug("%s hunts faster" % enemy.label())
-	var reach := float(Config.SUMMON["attack_range"])
+	var reach := Config.SUMMON_ATTACK_RANGE
 	var close := (mode == Mode.ROAD or mode == Mode.SEARCH) and enemy.grid_pos.distance_to(target.grid_pos) <= reach + float(gc["solid_margin"])
 	enemy.set_faded(not (_lit or close))
 	if mode == Mode.ROAM:

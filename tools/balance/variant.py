@@ -13,7 +13,8 @@ A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
   relics/hawkeye.tower_range is the property tower_range of
   data/relics/hawkeye.tres (the names are the data class's fields), and one
   more for a resource built into the file: defense_classes/wood_defense.resist.fire
-  (a Resistances field); or
+  (a Resistances field; one the file doesn't store yet is added, with its
+  class's defaults for the fields not set); or
 - a constant of config.gd, then keys of its dictionaries and indexes of its
   arrays, with dots: ENEMIES.goblin.hp, TOWER_LEVELS.1.cost.materials; an
   enum key by its value's name: EMERGENCY_TRADE_GOLD.FOOD (Economy.Res.FOOD); or
@@ -40,7 +41,7 @@ MIGRATED = {"RELICS": "relics", "DAMAGE_INFO": "damage_categories", "DEFENSE_CLA
             "ENEMY_FAMILIES": "enemy_families", "LAIR_THEMES": "lair_themes", "MAP_TYPES": "map_types",
             "PIECE_MATERIAL_BY_MAP_TYPE": "map_types", "TREASURES": "treasures", "ATTACKS": "attacks",
             "PIECE_MATERIALS": "piece_materials", "ZONES": "zones", "BRIDGE_STYLES": "zones", "ZONE_ORDER": "zones",
-            "UNLOCK_SITES": "unlock_sites", "CIVILIANS": "civilians"}
+            "UNLOCK_SITES": "unlock_sites", "CIVILIANS": "civilians", "SUMMONS": "summons"}
 # Scripts other than config.gd whose constants a --set may change, by class name.
 CONST_FILES = {"BalanceConfig": "tools/balance/balance_config.gd"}
 # Former config.gd constants that are now in one of CONST_FILES: old name -> new path.
@@ -64,7 +65,7 @@ FLATTENED = {
     "BUILD_QUEUE": {"buckets": "data/build_queue/build_queue.tres (a list of BuildBucket resources: "
                                "not a --set path, edit the file)"},
     "UI_SCALE": {}, "PICK": {}, "TACTICAL_MAP": {}, "EDITOR": {}, "SCREENSHOT": {}, "SAVE": {}, "GAME_LOG": {},
-    "STATS": {},
+    "STATS": {}, "SUMMON": {},
     "TUTORIAL": {"resources": "TUTORIAL_GOLD, TUTORIAL_FOOD, TUTORIAL_MATERIALS"},
     "TITLE_BACKDROP": {"resources": "TITLE_BACKDROP_GOLD, TITLE_BACKDROP_FOOD, TITLE_BACKDROP_MATERIALS",
                        **{k: TITLE_SCENE for k in ("scenes", "map_type", "seed", "speed", "hero", "civilians",
@@ -257,6 +258,46 @@ def section(text, header):
     return s, n.start() if n else len(text)
 
 
+def class_file(src, name):
+    """The script declaring `class_name name`, or None."""
+    for f in (src / "scripts").rglob("*.gd"):
+        if re.search(r"^class_name\s+%s\b" % re.escape(name), f.read_text(), re.M):
+            return f
+    return None
+
+
+def add_sub_resource(src, text, prop):
+    """`text` (a data file) with property `prop` of its [resource] stored as a
+    new resource built into it, as the data class makes it by default
+    (`@export var cost: Cost = Cost.new()`): its own fields then take their
+    class defaults. KeyError if `prop` isn't such a field."""
+    s, e = section(text, "[resource]")
+    default = class_default(src, class_script(src, text, s, e), prop)
+    m = re.match(r"^(\w+)\.new\(\)$", default)
+    script = m and class_file(src, m.group(1))
+    if not script:
+        raise KeyError("%s is not a resource built into the data file (its default is %s)" % (prop, default))
+    res_path = "res://" + script.relative_to(src).as_posix()
+    ext = re.search(r'^\[ext_resource type="Script"[^\n]*path="%s" id="([^"]+)"\]' % re.escape(res_path), text, re.M)
+    if ext:
+        ext_id = ext.group(1)
+    else:
+        ext_id = "variant_%s" % m.group(1).lower()
+        uid_file = script.with_name(script.name + ".uid")
+        uid = ' uid="%s"' % uid_file.read_text().strip() if uid_file.is_file() else ""
+        last = list(re.finditer(r"^\[ext_resource [^\n]*\]\n", text, re.M))
+        at = last[-1].end() if last else text.index("\n\n") + 1
+        line = '[ext_resource type="Script"%s path="%s" id="%s"]\n' % (uid, res_path, ext_id)
+        text = text[:at] + ("" if last else "\n") + line + text[at:]
+    sub_id = "Resource_variant_%s" % prop
+    h = re.compile(r"^\[resource\]", re.M).search(text)
+    text = text[:h.start()] + '[sub_resource type="Resource" id="%s"]\nscript = ExtResource("%s")\n\n' % (sub_id, ext_id) \
+        + text[h.start():]
+    s, e = section(text, "[resource]")
+    return text[:e].rstrip("\n") + '\n%s = SubResource("%s")\n' % (prop, sub_id) + ("\n" if e < len(text) else "") \
+        + text[e:]
+
+
 def patch_data(src, files, path, mult, val):
     """A --set on a data file: data/<table>/<id>.tres, its property, or a
     property of a resource built into it (relics/hawkeye.tower_range,
@@ -276,7 +317,12 @@ def patch_data(src, files, path, mult, val):
     if inner:
         sub = re.compile(r'^%s = SubResource\("([^"]+)"\)' % re.escape(prop), re.M).search(text, s, e)
         if not sub:
-            raise KeyError("%s: %s is not a resource built into %s" % (path, prop, rel))
+            try:
+                text = add_sub_resource(src, text, prop)
+            except KeyError as ex:
+                raise KeyError("%s: %s" % (path, ex.args[0])) from None
+            s, e = section(text, "[resource]")
+            sub = re.compile(r'^%s = SubResource\("([^"]+)"\)' % re.escape(prop), re.M).search(text, s, e)
         s, e = section(text, '[sub_resource type="Resource" id="%s"]' % sub.group(1))
         prop = inner
     try:

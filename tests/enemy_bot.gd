@@ -1765,7 +1765,7 @@ func _test_ghosts() -> void:
 	var hb := hunter.behavior as GhostBehavior
 	await frames(2)
 	check(hunter.faded and not prey.enemy_nearby(), "hunting from afar it is faded, and the villager doesn't run")
-	var reach := float(Config.SUMMON["attack_range"]) + float(gc["solid_margin"])
+	var reach := Config.SUMMON_ATTACK_RANGE + float(gc["solid_margin"])
 	var arrived := await wait_until(func() -> bool: return is_instance_valid(hunter) and hunter.grid_pos.distance_to(prey.grid_pos) <= reach - 0.05, 40.0)
 	await frames(3)
 	check(arrived and not hunter.faded and prey.enemy_nearby(), "within melee range + %s tiles of its target it turns solid, and the villager sees it" % gc["solid_margin"])

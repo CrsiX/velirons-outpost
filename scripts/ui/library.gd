@@ -431,7 +431,7 @@ static func _enemy(kind: String) -> Dictionary:
 	if kind == "ghost":
 		var gc := Config.GHOST
 		f.append("Hunts one villager of the village, picked when it appears: it follows the road for %d %% of the way, then flies straight over land, forest, water and walls to them" % roundi(100.0 * float(gc["road_share"])))
-		f.append("Faded (no one can hit it, it can't hit, villagers don't see it) unless lit by a light stone or a High Priest's aura, or close to its target (within %s tiles of reach); then it is solid and the villager runs" % _n(float(Config.SUMMON["attack_range"]) + float(gc["solid_margin"])))
+		f.append("Faded (no one can hit it, it can't hit, villagers don't see it) unless lit by a light stone or a High Priest's aura, or close to its target (within %s tiles of reach); then it is solid and the villager runs" % _n(Config.SUMMON_ATTACK_RANGE + float(gc["solid_margin"])))
 		f.append("A solid ghost inside the walls counts as a breach. A miner is driven out of his mine when it stands next to it")
 		f.append("Floats, never walks. When its target runs home and hides it lurks faded, strolling about, until they come out again; after %d such escapes it gives up" % int(gc["retreats"]))
 		f.append("After %s s of hunting it moves %sx as fast. Its target gone (dead, retired or given up), it roams faded and vanishes after %s s: no gold" % [_n(gc["enrage_after"]), _n(gc["enrage_speed"]), _n(gc["roam_time"])])
@@ -648,7 +648,7 @@ static func _units() -> Array[Dictionary]:
 		if m.has("attack"):
 			f.append("Damage type: %s" % Damage.id(AttackData.find(StringName(str(m["attack"]))).category))
 		if m.has("summon"):
-			f.append("Summons: %s" % Config.SUMMONS[m["summon"]]["name"])
+			f.append("Summons: %s" % SummonData.find(StringName(str(m["summon"]))).display_name)
 		f.append("Speed %s tiles/s" % _n(m["speed"]))
 		f.append("Eats %s to %s food a minute (level 1 to %d); while the food is at 0 it is hungry: %d %% slower, %d %% more damage taken" % [_n(snappedf(Config.unit_upkeep(kind, 0) * 60.0, 0.1)), _n(snappedf(Config.unit_upkeep(kind, top) * 60.0, 0.1)), Config.MAX_UNIT_LEVEL, roundi(Config.HUNGER_PENALTY * 100.0), roundi(Config.HUNGER_PENALTY * 100.0)])
 		f.append("Level 2 costs %s, or %d hero XP at the training grounds" % [Config.cost_text(Config.unit_upgrade_cost(kind, 0)), int(Config.unit_train_xp(kind, 0))])
@@ -658,26 +658,26 @@ static func _units() -> Array[Dictionary]:
 				names.append(str(Config.MILITARY[b]["name"]))
 			f.append("From level %d it can become: %s" % [Config.BRANCH_MIN_LEVEL, ", ".join(names)])
 		out.append({"name": m["name"], "art": "unit_" + kind, "text": m["desc"], "facts": f})
-	for s: String in Config.SUMMONS:
-		var sp: Dictionary = Config.SUMMONS[s]
+	for s in SummonData.ids():
+		var sp := SummonData.find(s)
 		var f := PackedStringArray()
-		f.append("HP and damage come from the summoner's level (x%s HP, x%s damage)" % [_n(sp["hp"]), _n(sp["damage"])])
-		f.append("Speed %s tiles/s" % _n(sp["speed"]))
-		if sp["hover"]:
+		f.append("HP and damage come from the summoner's level (x%s HP, x%s damage)" % [_n(sp.hp), _n(sp.damage)])
+		f.append("Speed %s tiles/s" % _n(sp.speed))
+		if sp.hover:
 			f.append("Hovers: it can fight flyers")
-		if sp.has("root_immunity"):
-			f.append("Every blow roots the enemy in place (it still fights); then it can't be rooted for %s s. Flyers can't be rooted" % _n(sp["root_immunity"]))
-		if float(sp.get("regen", 0.0)) > 0.0:
-			f.append("Heals %s %% of its HP per second while idle (%s s after its last fight)" % [_n(float(sp["regen"]) * 100.0), _n(Config.SUMMON["regen_delay"])])
-		if float(sp["self_damage"]) > 0.0:
-			f.append("Burns itself up: loses %s %% of the damage it deals as HP" % _n(float(sp["self_damage"]) * 100.0))
-		if float(sp.get("explode", 0.0)) > 0.0:
-			f.append("Explodes when killed: %s x its blow's damage (%s) to every enemy within %s tiles" % [_n(sp["explode"]), str(sp["category"]), _n(sp["explode_radius"])])
+		if sp.root_immunity > 0.0:
+			f.append("Every blow roots the enemy in place (it still fights); then it can't be rooted for %s s. Flyers can't be rooted" % _n(sp.root_immunity))
+		if sp.regen > 0.0:
+			f.append("Heals %s %% of its HP per second while idle (%s s after its last fight)" % [_n(sp.regen * 100.0), _n(Config.SUMMON_REGEN_DELAY)])
+		if sp.self_damage > 0.0:
+			f.append("Burns itself up: loses %s %% of the damage it deals as HP" % _n(sp.self_damage * 100.0))
+		if sp.explode > 0.0:
+			f.append("Explodes when killed: %s x its blow's damage (%s) to every enemy within %s tiles" % [_n(sp.explode), Damage.id(sp.category), _n(sp.explode_radius)])
 		var by := ""
 		for kind: String in Config.MILITARY:
-			if Config.MILITARY[kind].get("summon", "") == s:
+			if Config.MILITARY[kind].get("summon", "") == String(s):
 				by = str(Config.MILITARY[kind]["name"])
-		out.append({"name": sp["name"], "art": sp["art"], "text": "Summoned by the %s while enemies are near. It fights close by its post." % by, "facts": f})
+		out.append({"name": sp.display_name, "art": sp.art, "text": "Summoned by the %s while enemies are near. It fights close by its post." % by, "facts": f})
 	return out
 
 
@@ -964,9 +964,9 @@ static func _damage() -> Array[Dictionary]:
 			var m: Dictionary = Config.MILITARY[kind]
 			if m["role"] != "healer" and m.has("attack") and AttackData.find(StringName(str(m["attack"]))).category == c:
 				ours.append(str(m["name"]).to_lower() + (" (counter-strike)" if m["role"] == "support" else ""))
-		for s: String in Config.SUMMONS:
-			if Damage.legacy(Config.SUMMONS[s]["category"]) == c:
-				ours.append(_plural(str(Config.SUMMONS[s]["name"]).to_lower()))
+		for s in SummonData.ids():
+			if SummonData.find(s).category == c:
+				ours.append(_plural(SummonData.find(s).display_name.to_lower()))
 		if not ours.is_empty():
 			f.append("Ours: " + ", ".join(ours))
 		var theirs := PackedStringArray()

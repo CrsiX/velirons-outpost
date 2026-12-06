@@ -379,7 +379,7 @@ func _git_rev() -> String:
 ## hash were balanced the same.
 func _config_hash() -> String:
 	var all := {
-		"enemies": Config.ENEMIES, "military": Config.MILITARY, "summons": Config.SUMMONS, "buildings": Config.BUILDINGS,
+		"enemies": Config.ENEMIES, "military": Config.MILITARY, "summons": _data_values(SummonData.table()), "summon": [Config.SUMMON_ATTACK_COOLDOWN, Config.SUMMON_ATTACK_RANGE, Config.SUMMON_SIGHT, Config.SUMMON_LEASH, Config.SUMMON_REGEN_DELAY], "buildings": Config.BUILDINGS,
 		"civilians": _data_values(CivilianData.table()), "hero": Config.HERO, "hero_levels": Config.HERO_LEVELS, "tower_levels": Config.TOWER_LEVELS,
 		"barracks_levels": Config.BARRACKS_LEVELS, "wave_mix": Config.WAVE_MIX, "start": [Config.START_GOLD, Config.START_FOOD, Config.START_MATERIALS],
 		"scalars": [Config.WAVE_HP_GROWTH, Config.FIRST_WAVE_DELAY, Config.WAVE_BUFFER, Config.FARM_RATE, Config.FOOD_UPKEEP,

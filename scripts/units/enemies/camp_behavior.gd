@@ -47,7 +47,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if is_instance_valid(_foe) and not _foe.dead:
 		var d: float = _foe.grid_pos.distance_to(enemy.grid_pos)
 		enemy.face(_foe.grid_pos)
-		if d > Config.SUMMON["attack_range"]:
+		if d > Config.SUMMON_ATTACK_RANGE:
 			var step: Vector2 = enemy.grid_pos.move_toward(_foe.grid_pos, enemy.speed * delta)
 			if step.distance_to(centre) <= Config.CAMP_LEASH:
 				enemy.set_grid_pos(step)

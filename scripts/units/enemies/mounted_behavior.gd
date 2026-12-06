@@ -255,7 +255,7 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 	if not is_instance_valid(_prey) or _prey.dead:
 		return true  # (it stops; the next think picks what next)
 	var to: Vector2 = _prey.grid_pos
-	if to.distance_to(enemy.grid_pos) <= Config.SUMMON["attack_range"]:
+	if to.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE:
 		enemy.face(to)
 		if _attack_timer <= 0.0:
 			_strike(enemy, _prey)
@@ -408,7 +408,7 @@ func _start_gate(enemy: Enemy) -> void:
 func _gate(enemy: Enemy, delta: float) -> bool:
 	_gate_t += delta
 	for node in enemy.get_tree().get_nodes_in_group("melee_defenders"):
-		if not node.dead and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON["attack_range"]:
+		if not node.dead and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE:
 			enemy.face(node.grid_pos)
 			if _attack_timer <= 0.0:
 				_strike(enemy, node)

@@ -63,8 +63,8 @@ static func unit_dps(u: MilitaryUnit) -> float:
 	if u.has_stat("damage") and u.has_stat("cooldown"):
 		return u.stat("damage") / maxf(u.stat("cooldown"), 0.01)
 	if u.has_stat("summon_damage"):
-		var s: Dictionary = Config.SUMMONS[str(u.spec()["summon"])]
-		return u.stat("max_summons") * u.stat("summon_damage") * float(s["damage"]) / float(Config.SUMMON["attack_cooldown"])
+		var s := SummonData.find(StringName(str(u.spec()["summon"])))
+		return u.stat("max_summons") * u.stat("summon_damage") * s.damage / Config.SUMMON_ATTACK_COOLDOWN
 	return 0.0
 
 

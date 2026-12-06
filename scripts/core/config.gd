@@ -1172,7 +1172,7 @@ const MILITARY := {
 	},
 	# The summoner's plant branch (docs/military-design.md §3b): thornlings,
 	# slow and sturdy, whose every blow roots the enemy in place for "root"
-	# seconds (then it is immune for a while: SUMMONS.thorn.root_immunity).
+	# seconds (then it is immune for a while: data/summons/thorn.tres root_immunity).
 	# Scenario 7's grove druids are druids that take no orders
 	# (MilitaryUnit.bound).
 	"druid": {
@@ -1199,26 +1199,6 @@ const MILITARY_TREE: Array[String] = ["archer", "crossbowman", "swiftbowman", "s
 const POISON_DECAY := 0.7
 const POISON_INTERVAL := 1.0
 const POISON_CUTOFF := 0.5
-
-## Summoned elementals: "hp" and "damage" multiply the summoner's summon_hp
-## and summon_damage; "speed" is in tiles per second; "category": what their
-## blows do (Damage.Category, by its id).
-## "regen" (optional): share of its max HP it heals per second while idle
-## (no target, and SUMMON.regen_delay seconds since its last blow or hurt).
-## "self_damage": share of the damage it deals that it loses itself, as HP.
-## "explode" (optional): killed, it bursts: "explode" x its blow's damage, of its
-## own category, to every enemy within "explode_radius" tiles (flyers too, not
-## divers). Dismissed (its summoner withdrawn, downed, specialised) it doesn't.
-const SUMMONS := {
-	"earth": {"name": "Earth Elemental", "art": "unit_earth_elemental", "hp": 1.0, "damage": 1.0, "speed": 1.1, "self_damage": 0.0, "hover": false, "category": "melee", "regen": 0.04},
-	# Fire elementals hover and flicker; frail and quick, they burn themselves with
-	# every blow (self_damage) and explode when they die.
-	"fire": {"name": "Fire Elemental", "art": "unit_fire_elemental", "hp": 0.5, "damage": 2.5, "speed": 1.8, "self_damage": 0.25, "hover": true, "category": "fire", "regen": 0.04, "explode": 2.5, "explode_radius": 1.2},
-	# The druid's thornlings: slow and tough; each blow roots the enemy (the
-	# druid's "root" seconds); a rooted enemy is then immune to roots for
-	# root_immunity seconds. Flyers can't be rooted (nor reached).
-	"thorn": {"name": "Thornling", "art": "unit_thornling", "hp": 1.5, "damage": 0.8, "speed": 0.8, "self_damage": 0.0, "hover": false, "category": "melee", "root_immunity": 2.0, "regen": 0.04},
-}
 
 ## Barracks levels: benches (unit slots) and how near enemies must come before
 ## everyone on the benches turns out. Upgrades cost material and a builder's time.
@@ -1518,16 +1498,19 @@ static func relic_icon(id: String) -> String:
 	return "relic_" + id
 
 
-## What every summoned elemental shares (their own numbers are in SUMMONS).
-## HP and damage come from the summoner's level; at level 1 an earth elemental
-## is as strong as a Normal goblin.
-const SUMMON := {
-	"attack_cooldown": 1.0,
-	"attack_range": 0.8,  # close combat
-	"sight": 3.5,  # notices enemies this close
-	"leash": 4.0,  # wanders and chases within this distance of its tower
-	"regen_delay": 2.0,  # seconds after its last blow or hurt before it heals (SUMMONS "regen")
-}
+## What every summoned elemental shares (each kind's own numbers are in
+## data/summons/, SummonData). HP and damage come from the summoner's level; at
+## level 1 an earth elemental is as strong as a Normal goblin.
+## Seconds between its blows.
+const SUMMON_ATTACK_COOLDOWN := 1.0
+## Close combat: how near its foe must be.
+const SUMMON_ATTACK_RANGE := 0.8
+## It notices enemies this close.
+const SUMMON_SIGHT := 3.5
+## It wanders and chases within this distance of its tower.
+const SUMMON_LEASH := 4.0
+## Seconds after its last blow or hurt before it heals (SummonData.regen).
+const SUMMON_REGEN_DELAY := 2.0
 
 ## Emergency trading (docs/village-design.md §2): gold for food or building
 ## material from the top bar, no marketplace needed: a bundle is
@@ -2415,8 +2398,8 @@ const VULTURES := {
 ##   replan ......... seconds between plotting that flight again
 ##   detour_chance .. per replan, the flight may take a detour first ...
 ##   detour_length .. ... to a point this many tiles off (flavour)
-##   solid_margin ... hunting, it turns solid within melee range (SUMMON
-##                    attack_range) plus this many tiles of its target, else faded
+##   solid_margin ... hunting, it turns solid within melee range
+##                    (SUMMON_ATTACK_RANGE) plus this many tiles of its target, else faded
 ##   faded_alpha .... how it is drawn faded (its opacity)
 ##   phase_time ..... seconds its look takes to change between faded and solid
 ##   enrage_after ... hunting for this long in all, its speed is multiplied by ...

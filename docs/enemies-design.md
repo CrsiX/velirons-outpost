@@ -267,14 +267,14 @@ Every enemy kind in its own section; one sharing a behaviour with others is grou
 ### 10.1 Melee kinds: goblin, skeleton, orc
 
 - `MeleeBehavior`: walks the road; when a melee defender (the hero, a soldier outside, an
-  elemental) or an exposed villager is within `SUMMON.attack_range`, it stops, lunges and hits
+  elemental) or an exposed villager is within `SUMMON_ATTACK_RANGE`, it stops, lunges and hits
   every `attack_cooldown`, then walks on. Enemies with 0 damage never stop.
 - Goblin: the basic attacker and wave filler. Skeleton: goblin stats without the food, so the
   same fight pays differently and is unholy (the first target for holy damage). Orc: slower,
   tougher, hits much harder, pays its worth as food from the corpse rather than gold: it
   rewards gathering.
 - A level-1 earth elemental is as strong as a Normal goblin, and as fast, by design: the
-  summoner's baseline is "one goblin per elemental" (`SUMMONS.earth`).
+  summoner's baseline is "one goblin per elemental" (`data/summons/earth.tres`).
 
 ### 10.2 Witch
 

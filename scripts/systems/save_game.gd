@@ -126,7 +126,7 @@ static func check(b: Dictionary) -> String:
 			if not Config.ENEMIES.has(d["k"]):
 				return bad
 	for d: Dictionary in b["elementals"]:
-		if not Config.SUMMONS.has(d["sm"]):
+		if not SummonData.exists(StringName(str(d["sm"]))):
 			return bad
 	return ""
 

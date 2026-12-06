@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SummonData" format=3 uid="uid://c3d2wbo2rmmnw"]
+
+[ext_resource type="Script" uid="uid://cxp4jtu8vuqrp" path="res://scripts/units/summon_data.gd" id="1_74dch"]
+
+[resource]
+script = ExtResource("1_74dch")
+display_name = "Fire Elemental"
+art = "unit_fire_elemental"
+hp = 0.5
+damage = 2.5
+speed = 1.8
+self_damage = 0.25
+hover = true
+category = 3
+regen = 0.04
+explode = 2.5
+explode_radius = 1.2

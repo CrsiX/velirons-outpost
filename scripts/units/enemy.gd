@@ -280,12 +280,12 @@ func is_slowed() -> bool:
 
 ## A thornling's blow roots it in place for `seconds`: it can't walk (_walk_factor),
 ## but fights, casts and shoots on. Not a flyer, not while rooted, and not again
-## until SUMMONS.thorn.root_immunity seconds after a root wore off. Whether it took.
+## until data/summons/thorn.tres root_immunity seconds after a root wore off. Whether it took.
 func root(seconds: float) -> bool:
 	if dead or flies() or _root_left > 0.0 or game.clock < _root_free_at:
 		return false
 	_root_left = seconds
-	_root_free_at = game.clock + seconds + float(Config.SUMMONS["thorn"]["root_immunity"])
+	_root_free_at = game.clock + seconds + SummonData.find(&"thorn").root_immunity
 	queue_redraw()
 	return true
 

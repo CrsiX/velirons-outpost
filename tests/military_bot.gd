@@ -126,7 +126,7 @@ func _dps(kind: String, lv: int) -> float:
 ## Elementals' damage per blow, all of them together: max_summons x
 ## summon_damage x the summon kind's damage factor.
 func _summon_output(kind: String, lv: int) -> float:
-	var f: float = Config.SUMMONS[Config.MILITARY[kind].get("summon", "earth")]["damage"]
+	var f := SummonData.find(StringName(str(Config.MILITARY[kind].get("summon", "earth")))).damage
 	return roundi(Config.unit_stat(kind, "max_summons", lv)) * Config.unit_stat(kind, "summon_damage", lv) * f
 
 
@@ -169,27 +169,27 @@ func _spec_rule_breaks() -> Array[String]:
 	return out
 
 
-## An idle elemental (every kind) heals its SUMMONS "regen" share of its max
-## HP per second, SUMMON.regen_delay after it was last hurt.
+## An idle elemental (every kind) heals its SummonData.regen share of its max
+## HP per second, SUMMON_REGEN_DELAY after it was last hurt.
 func _test_elemental_regen() -> void:
 	var t := find_spot("lightstone", game.player_village.center + Vector2i(0, 9))
 	var els: Array[EarthElemental] = []
-	for kind: String in Config.SUMMONS:
+	for kind in SummonData.ids():
 		var el: EarthElemental = SummonerBehavior.ELEMENTAL_SCRIPT.new()
-		el.setup(game, t, t, 100.0, 1.0, kind)
+		el.setup(game, t, t, 100.0, 1.0, String(kind))
 		el.village = game.player_village
 		game.world.objects.add_child(el)
 		el.take_damage(50.0)
 		els.append(el)
 	await wait(1.0)
 	var waited := els.all(func(el: EarthElemental) -> bool: return el.hp == 50.0)
-	await wait(Config.SUMMON["regen_delay"] + 1.0)
+	await wait(Config.SUMMON_REGEN_DELAY + 1.0)
 	var ok := true
 	for el in els:
-		var rate: float = Config.SUMMONS[el.summon]["regen"]
+		var rate := el.data().regen
 		ok = ok and rate > 0.0 and el.hp > 50.0 and el.hp <= 50.0 + 100.0 * rate * 3.0
 		el.crumble()
-	check(waited and ok, "idle elementals (earth, fire, thornling) heal by their regen, %s s after they were hurt" % Config.SUMMON["regen_delay"])
+	check(waited and ok, "idle elementals (earth, fire, thornling) heal by their regen, %s s after they were hurt" % Config.SUMMON_REGEN_DELAY)
 
 
 func _test_config() -> void:
@@ -520,16 +520,16 @@ func _test_effects() -> void:
 	check(summoned and beh.summons[0].summon == "fire", "the fire summoner summons fire elementals")
 	if summoned:
 		var fe: EarthElemental = beh.summons[0]
-		var expected := Config.unit_stat("fire_summoner", "summon_hp", 0) * Config.SUMMONS["fire"]["hp"]
+		var expected := Config.unit_stat("fire_summoner", "summon_hp", 0) * SummonData.find(&"fire").hp
 		check(is_equal_approx(fe.max_hp, expected), "less HP (%.0f), more damage (%.1f)" % [fe.max_hp, fe.damage])
 		check(Config.unit_stat("fire_summoner", "interval", 0) < Config.unit_stat("summoner", "interval", 0), "it summons faster than a summoner")
-		var r: float = Config.SUMMONS["fire"]["explode_radius"]
+		var r := SummonData.find(&"fire").explode_radius
 		var close := await wait_until(when_gone(fe, func(x: Object) -> bool: return not x.dead and x.grid_pos.distance_to(foe.grid_pos) <= r), 20.0)
 		check(close, "the fire elemental reaches the orc")
 		if close:
 			var before := foe.hp
 			fe.take_damage(fe.hp + 1.0)
-			var blast: float = fe.damage * float(Config.SUMMONS["fire"]["explode"]) * (1.0 + Combat.holy_bonus(game, fe.grid_pos))
+			var blast: float = fe.damage * SummonData.find(&"fire").explode * (1.0 + Combat.holy_bonus(game, fe.grid_pos))
 			check(fe.dead and is_equal_approx(before - foe.hp, blast), "killed, it explodes: %.1f fire damage to the orc (%.1f)" % [before - foe.hp, blast])
 	var fresh := await wait_until(func() -> bool: return not beh.summons.is_empty(), 20.0)
 	if fresh:
@@ -552,8 +552,8 @@ func _test_effects() -> void:
 	check(grown and dbeh.summons[0].summon == "thorn" and dbeh.summons[0].label().begins_with("thornling"), "the druid calls up thornlings")
 	if grown:
 		var th: EarthElemental = dbeh.summons[0]
-		check(is_equal_approx(th.max_hp, Config.unit_stat("druid", "summon_hp", 0) * Config.SUMMONS["thorn"]["hp"]) and is_equal_approx(th.root_time, Config.unit_stat("druid", "root", 0)), "more HP (%.0f), roots for %.1f s" % [th.max_hp, th.root_time])
-		check(th.speed < Config.SUMMONS["earth"]["speed"], "slower than an earth elemental")
+		check(is_equal_approx(th.max_hp, Config.unit_stat("druid", "summon_hp", 0) * SummonData.find(&"thorn").hp) and is_equal_approx(th.root_time, Config.unit_stat("druid", "root", 0)), "more HP (%.0f), roots for %.1f s" % [th.max_hp, th.root_time])
+		check(th.speed < SummonData.find(&"earth").speed, "slower than an earth elemental")
 		check(await wait_until(func() -> bool: return dfoe.is_rooted(), 20.0), "its blow roots the enemy")
 	dfoe.take_damage(1e9)
 	game.army.unstation(dr[0])
@@ -570,7 +570,7 @@ func _test_effects() -> void:
 	await wait(0.6)
 	check(not walker.is_rooted() and walker.grid_pos.distance_to(at) > 0.05, "the roots let go: it walks on")
 	check(not walker.root(1.0), "then it is immune for a while")
-	await wait(float(Config.SUMMONS["thorn"]["root_immunity"]) + 0.2)
+	await wait(SummonData.find(&"thorn").root_immunity + 0.2)
 	check(walker.root(0.5), "and can be rooted again after it")
 	var gar := game.waves.spawn_at("gargoyle", game.map.edge_spawns[0], game.player_village, 1)
 	check(not gar.root(1.0), "flyers can't be rooted")

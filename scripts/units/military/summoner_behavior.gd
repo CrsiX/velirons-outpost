@@ -1,6 +1,6 @@
 class_name SummonerBehavior
 extends MilitaryBehavior
-## Summons elementals (earth, fire or a druid's thornlings, Config.SUMMONS; the unit's "summon")
+## Summons elementals (earth, fire or a druid's thornlings, SummonData; the unit's "summon")
 ## next to its post while enemies are within the post's range or sight: a tower,
 ## or the summoner itself standing outside its barracks. Level-ups speed up
 ## summoning, raise the cap and make *newly* summoned elementals stronger
@@ -26,11 +26,11 @@ func tick(post: Node, unit: MilitaryUnit, delta: float) -> void:
 	_timer = unit.stat("interval")
 	post.face(threats[0].grid_pos)
 	var kind: String = unit.spec().get("summon", "earth")
-	var sm: Dictionary = Config.SUMMONS[kind]
+	var sm := SummonData.find(StringName(kind))
 	var e: EarthElemental = ELEMENTAL_SCRIPT.new()
 	e.village = post.village
 	var home := Vector2i(Vector2(post.act_center()).round())
-	e.setup(post.game, home, post.outer_tile(), unit.stat("summon_hp") * sm["hp"], unit.stat("summon_damage") * sm["damage"], kind)
+	e.setup(post.game, home, post.outer_tile(), unit.stat("summon_hp") * sm.hp, unit.stat("summon_damage") * sm.damage, kind)
 	if unit.spec()["stats"].has("root"):
 		e.root_time = unit.stat("root")
 	e.tower = post if post is Tower else null
@@ -64,9 +64,9 @@ func on_leave(post: Node, unit: MilitaryUnit) -> void:
 
 func info_lines(unit: MilitaryUnit) -> Array[String]:
 	_prune()
-	var sm: Dictionary = Config.SUMMONS[unit.spec().get("summon", "earth")]
+	var sm := SummonData.find(StringName(str(unit.spec().get("summon", "earth"))))
 	return [
 		"Summons every %.1f s, up to %d at once (%d active)" % [unit.stat("interval"), roundi(unit.stat("max_summons")), summons.size()],
-		"New %ss: %.0f hp, %.0f damage%s" % [str(sm["name"]).to_lower(), unit.stat("summon_hp") * sm["hp"], unit.stat("summon_damage") * sm["damage"],
+		"New %ss: %.0f hp, %.0f damage%s" % [sm.display_name.to_lower(), unit.stat("summon_hp") * sm.hp, unit.stat("summon_damage") * sm.damage,
 			", each blow roots for %.1f s" % unit.stat("root") if unit.spec()["stats"].has("root") else ""],
 	]

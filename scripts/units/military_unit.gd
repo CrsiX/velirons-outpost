@@ -201,7 +201,7 @@ func hits_flyers() -> bool:
 ## Only for a unit that fights().
 func damage_category() -> Damage.Category:
 	if role() == "summoner":
-		return Damage.legacy(Config.SUMMONS[spec().get("summon", "earth")]["category"])
+		return SummonData.find(StringName(str(spec().get("summon", "earth")))).category
 	return attack_data().category
 
 
