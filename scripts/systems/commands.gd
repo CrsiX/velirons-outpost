@@ -141,7 +141,7 @@ func _restore_ruin(v: Village, a: Dictionary) -> Dictionary:
 	if not (ruin is RuinedTower) or ruin.village != v:
 		return fail("That isn't your ruin")
 	var cost := RuinedTower.restore_cost((ruin as RuinedTower).building())
-	if not v.economy.can_afford(cost):
+	if not v.economy.can_afford_cost(cost):
 		return fail("Not enough building material")
 	var site := v.construction.restore_ruin(ruin, cost)
 	return ok({"site": site.nid}) if site else fail("Can't restore it now")
@@ -296,9 +296,9 @@ func _post_demand(v: Village, a: Dictionary) -> Dictionary:
 	var amount := int(a.get("amount", 0))
 	if game.villages.size() < 2:
 		return fail("Only with other villages")
-	if not (Config.MARKET["buy"] as Dictionary).has(good) or amount <= 0:
+	if MarketData.instance().good_of(good) == null or amount <= 0:
 		return fail("Nothing like that to ask for")
-	if game.clock - v.demand_at < float(Config.MARKET["demand_cooldown"]):
+	if game.clock - v.demand_at < MarketData.instance().demand_cooldown:
 		return ok()  # (asked a moment ago: nothing more, and nothing shown)
 	v.demand_at = game.clock
 	for other in game.villages:

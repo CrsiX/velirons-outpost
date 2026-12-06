@@ -23,7 +23,7 @@ static func make(p_gold := 0, p_food := 0, p_materials := 0) -> Cost:
 
 
 ## Bridge for the tables that still hold a cost as a dictionary
-## ({"gold": 40, "materials": 10}; MARKET, ...):
+## ({"gold": 40, "materials": 10}):
 ## the same as a Cost. Deleted once no table does (docs/data-refactor-plan.md,
 ## step 24).
 static func from_dict(d: Dictionary) -> Cost:
@@ -40,6 +40,12 @@ func scaled(factor: float) -> Cost:
 
 static func _scaled(v: int, factor: float) -> int:
 	return maxi(1, roundi(float(v) * factor)) if v > 0 else v
+
+
+## This cost times `share` (part of a price: a hut's rebuild, a ruin's
+## restoring), each amount rounded up. A new Cost.
+func share_up(share: float) -> Cost:
+	return Cost.make(ceili(gold * share), ceili(food * share), ceili(materials * share))
 
 
 ## Nothing at all (a unit's upgrade at the top level).

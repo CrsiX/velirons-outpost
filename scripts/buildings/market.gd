@@ -9,13 +9,14 @@ extends Farm
 ##     by the trader into loads that leave by trade caravan (TradeCaravan):
 ##     to the map edge (gold on arrival, minus the guild tax), or to another
 ##     player who bought from it (`orders`; the co-op order book, no tax).
-## Its levels (Config.MARKET "levels") raise the stock, the caravans on the
+## Its levels (MarketLevelData) raise the stock, the caravans on the
 ## road at once and lower the guild tax. It is a Farm to the rats; it grows nothing.
+## Its numbers: MarketData (data/buildings/market.tres, market_data()).
 ## Equipment (docs/market-design.md §8, where Game.items_enabled): a few
 ## random items on offer (`item_offer`), rolled anew by each guild caravan
 ## that arrives; bought for gold into the armoury, no trader needed.
 ## A relic (`relic_offer`, Relics.pool; docs/items-design.md §7) comes only
-## from the trader: a new one every MARKET "relic_after" seconds he tends it
+## from the trader: a new one every MarketData.relic_after seconds he tends it
 ## (`stationed`), the old one gone whether bought or not.
 ## Items and relics the village sells (`sales`, §8.1): out of the armoury,
 ## each a load of its own, to the guild or (co-op) to a player at an asking
@@ -34,13 +35,13 @@ var packed := {"food": 0, "materials": 0}
 var orders: Array[Dictionary] = []
 ## Seconds until the guild sends its next caravan.
 var restock_timer := 0.0
-## Items on offer (item ids, data/items/), MARKET "item_offer" of them at most.
+## Items on offer (item ids, data/items/), MarketData.item_offer of them at most.
 var item_offer: Array[String] = []
 ## The relic on offer (Relics.pool: a RelicData id), at most one: the
 ## trader brought it; empty once it is bought.
 var relic_offer: Array[String] = []
-## Seconds the trader has tended it since he brought the last relic (MARKET
-## "relic_after" brings the next): counts while he is at the market
+## Seconds the trader has tended it since he brought the last relic
+## (MarketData.relic_after brings the next): counts while he is at the market
 ## (is_open), offer or not; pauses while he is away.
 var stationed := 0.0
 ## Items and relics up for sale (docs/market-design.md §8.1), oldest first:
@@ -96,34 +97,40 @@ func refresh() -> void:
 func finish() -> void:
 	super.finish()
 	if not game.is_client:
-		stored = floorf(capacity() * float(Config.MARKET["start_stock"]))
+		stored = floorf(capacity() * market_data().start_stock)
 		stock_materials = stored
-		restock_timer = float(Config.MARKET["restock_every"])
+		restock_timer = market_data().restock_every
 		roll_items()
 
 
-func spec_level() -> Dictionary:
-	return Config.MARKET["levels"][clampi(level, 1, max_level()) - 1]
+## The marketplace's data (data/buildings/market.tres).
+func market_data() -> MarketData:
+	return MarketData.instance()
+
+
+## Its level's data.
+func spec_level() -> MarketLevelData:
+	return market_data().level(level)
 
 
 func max_level() -> int:
-	return (Config.MARKET["levels"] as Array).size()
+	return market_data().level_count()
 
 
 ## Goods of each kind the buying stock and the for-sale pile hold at most.
 func capacity() -> float:
-	return float(spec_level()["stock"])
+	return float(spec_level().stock)
 
 
 ## The guild tax: the share of a sale to the guild it takes (a Toll charter
 ## and the Guild partners advancement cut it, adding up).
 func tax() -> float:
-	return float(spec_level()["tax"]) * maxf(0.0, 1.0 - village.relic_bonus("tax") - village.adv_bonus("tax"))
+	return spec_level().tax * maxf(0.0, 1.0 - village.relic_bonus("tax") - village.adv_bonus("tax"))
 
 
 ## Trade caravans of ours that may be on the road at once (the level's, plus advancements).
 func caravan_cap() -> int:
-	return int(spec_level()["caravans"]) + village.extra_caravans()
+	return spec_level().caravans + village.extra_caravans()
 
 
 ## Grows nothing: no food for the village (Population.food_per_second).
@@ -168,7 +175,7 @@ func ordered(good: String = "") -> int:
 ## For the replicator: what a client's panel needs.
 func net_state() -> Dictionary:
 	var src := {}
-	for good: String in Config.MARKET["buy"]:
+	for good in market_data().good_ids():
 		var m := source(good)
 		src[good] = m.village.id if m != null else -1
 	return {"sm": int(stock_materials), "pile": pile.duplicate(), "pk": packed.duplicate(), "ord": orders.duplicate(true),
@@ -224,7 +231,7 @@ func source(good: String) -> Market:
 			return null
 		var other := game.villages[vid].market() if vid != village.id else self
 		return other if other != null else self  # (a market we can't see: ours stands in for the name)
-	var lot := int(Config.MARKET["buy"][good]["amount"])
+	var lot := market_data().good_of(good).amount
 	for v in game.villages:
 		if v == village or v.fallen:
 			continue
@@ -236,13 +243,14 @@ func source(good: String) -> Market:
 
 ## Why a lot of `good` can't be bought now, or "".
 func buy_error(good: String) -> String:
-	if not (Config.MARKET["buy"] as Dictionary).has(good):
+	var lot := market_data().good_of(good)
+	if lot == null:
 		return "The market doesn't sell that"
 	if not working():
 		return "The market is closed" if complete else "The market isn't built yet"
 	if source(good) == null:
 		return "Sold out: wait for the guild's next caravan"
-	if not village.economy.can_afford({"gold": Config.MARKET["buy"][good]["gold"]}):
+	if not village.economy.can_afford({"gold": lot.gold}):
 		return "Not enough gold"
 	return ""
 
@@ -253,9 +261,9 @@ func buy_error(good: String) -> String:
 func buy(good: String) -> int:
 	if buy_error(good) != "":
 		return 0
-	var lot: Dictionary = Config.MARKET["buy"][good]
-	var amount := int(lot["amount"])
-	var gold := int(lot["gold"])
+	var lot := market_data().good_of(good)
+	var amount := lot.amount
+	var gold := lot.gold
 	var from := source(good)
 	village.economy.spend({"gold": gold}, "trade")
 	bought += 1
@@ -282,21 +290,21 @@ func roll_items() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	item_offer.clear()
-	for k in int(Config.MARKET["item_offer"]):
+	for k in market_data().item_offer:
 		var id := ItemDrops.random_item(game, rng)
 		if id != "":
 			item_offer.append(id)
 	village.events.debug("%s offers %s" % [label(), ", ".join(item_offer)])
 
 
-## The trader tended it for `delta` more seconds (host): every MARKET
-## "relic_after" of them he brings a new relic for sale; one still on offer is
+## The trader tended it for `delta` more seconds (host): every
+## MarketData.relic_after of them he brings a new relic for sale; one still on offer is
 ## gone then (a relic can be bought only in its window).
 func tend_relic(delta: float) -> void:
 	if game.is_client or not game.items_enabled():
 		return
 	stationed += delta
-	if stationed < float(Config.MARKET["relic_after"]):
+	if stationed < market_data().relic_after:
 		return
 	stationed = 0.0
 	var rng := RandomNumberGenerator.new()
@@ -313,7 +321,8 @@ func tend_relic(delta: float) -> void:
 
 ## What item or relic `id` costs here (gold).
 static func offer_price(id: String) -> int:
-	return int(Config.MARKET["relic_gold" if Relics.is_relic(id) else "item_gold"])
+	var md := MarketData.instance()
+	return md.relic_gold if Relics.is_relic(id) else md.item_gold
 
 
 ## Why item or relic `id` can't be bought now, or "".
@@ -358,7 +367,7 @@ func guild_price(id: String) -> int:
 
 ## What the guild pays for `id` before the tax: a share of its buying price.
 static func guild_value(id: String) -> float:
-	return float(offer_price(id)) * float(Config.MARKET["item_sell"])
+	return float(offer_price(id)) * MarketData.instance().item_sell
 
 
 ## Could another player buy an item from us now: a standing village with a
@@ -426,7 +435,7 @@ func _new_sale(id: String, price: int) -> Dictionary:
 	else:
 		sale["price"] = price
 		if price <= guild_price(id):
-			sale["wait"] = float(Config.MARKET["edge_delay"])
+			sale["wait"] = market_data().edge_delay
 	return sale
 
 
@@ -660,10 +669,11 @@ func take_back(good: String, amount: int) -> int:
 
 ## Gold a load of `goods` fetches at the map edge before the tax.
 static func edge_value(goods: Dictionary) -> int:
-	var lot := float(Config.MARKET["lot"])
+	var md := MarketData.instance()
 	var g := 0.0
-	for k in goods:
-		g += float(goods[k]) * float(Config.MARKET["sell"].get(k, 0)) / lot
+	for k: String in goods:
+		var mg := md.good_of(k)
+		g += float(goods[k]) * float(mg.sell_gold if mg else 0) / float(md.lot)
 	return floori(g)
 
 
@@ -699,9 +709,9 @@ func _restock(delta: float) -> void:
 	restock_timer -= delta
 	if restock_timer > 0.0:
 		return
-	restock_timer = float(Config.MARKET["restock_every"])
+	restock_timer = market_data().restock_every
 	var cargo := {}
-	var each := floorf(capacity() * float(Config.MARKET["restock"]))
+	var each := floorf(capacity() * market_data().restock)
 	for good in ["food", "materials"]:
 		var room := floorf(capacity() - stock(good))
 		if room >= 1.0:
@@ -719,17 +729,17 @@ func _restock(delta: float) -> void:
 ## The trader packs: orders first (another player's purchase), then an item
 ## sold (a load of its own), then the for-sale pile into a load for the edge.
 func _pack(delta: float) -> void:
-	var rate_now := float(Config.MARKET["pack_rate"]) * delta
+	var rate_now := market_data().pack_rate * delta
 	if not orders.is_empty():
 		var o := orders[0]
 		o["packed"] = minf(float(o["packed"]) + rate_now, float(o["amount"]))
 		return
 	var it := _sold_sale()
-	var pack_time := float(Config.MARKET["item_pack_time"])
+	var pack_time := market_data().item_pack_time
 	if not it.is_empty() and float(it["packed"]) < pack_time:
 		it["packed"] = minf(float(it["packed"]) + delta, pack_time)
 		return
-	var room := int(Config.MARKET["load"]) - packed_total()
+	var room := market_data().caravan_load - packed_total()
 	if room <= 0 or pile_total() <= 0:
 		_pack_acc = 0.0
 		return
@@ -775,10 +785,10 @@ func _dispatch() -> void:
 		village.events.info("Trade caravan leaves for %s with %d %s" % [buyer.village_name, int(o["amount"]), _good_name(o["good"])])
 		return
 	var it := _sold_sale()
-	if not it.is_empty() and float(it["packed"]) + 0.001 >= float(Config.MARKET["item_pack_time"]):
+	if not it.is_empty() and float(it["packed"]) + 0.001 >= market_data().item_pack_time:
 		_dispatch_item(it, out)
 		return
-	var full := packed_total() >= int(Config.MARKET["load"])
+	var full := packed_total() >= market_data().caravan_load
 	var whole := {}
 	for good in packed:
 		if int(packed[good]) > 0:
@@ -876,7 +886,7 @@ func edge_tile() -> Vector2i:
 	return best
 
 
-## No enemy our village can see is within MARKET "blocked_radius" of `path`
+## No enemy our village can see is within MarketData.blocked_radius of `path`
 ## (camp guards stay at their camps and don't count; for our own carts, not
 ## the `guild`'s, neither do enemies that don't notice them: Camouflaged carts).
 func route_clear(path: PackedVector2Array, guild := false) -> bool:
@@ -894,7 +904,8 @@ func take_salvage(goods: Dictionary, guild: bool, item := "", price := -1) -> in
 	for good in goods:
 		if guild:
 			add_stock(good, float(goods[good]))
-			fee += floori(float(goods[good]) * float(Config.MARKET["buy"][good]["gold"]) / float(Config.MARKET["buy"][good]["amount"]) * float(Config.MARKET["finder_fee"]))
+			var mg := market_data().good_of(good)
+			fee += floori(float(goods[good]) * float(mg.gold) / float(mg.amount) * market_data().finder_fee)
 		else:
 			pile[good] = int(pile.get(good, 0)) + int(goods[good])
 	if fee > 0:
@@ -907,23 +918,24 @@ func can_upgrade() -> bool:
 	return free_for_work() and level < max_level()
 
 
-func upgrade_cost() -> Dictionary:
-	return spec_level_at(level + 1).get("cost", {}) if level < max_level() else {}
+func upgrade_cost() -> Cost:
+	return spec_level_at(level + 1).cost if level < max_level() else Cost.new()
 
 
-func spec_level_at(lv: int) -> Dictionary:
-	return Config.MARKET["levels"][clampi(lv, 1, max_level()) - 1]
+## Level `lv`'s data (1-based).
+func spec_level_at(lv: int) -> MarketLevelData:
+	return market_data().level(lv)
 
 
 func start_upgrade() -> void:
 	upgrading = true
 	upgrade_progress = 0.0
-	upgrade_time = float(spec_level_at(level + 1)["work_time"])
+	upgrade_time = spec_level_at(level + 1).work_time
 	queue_redraw()
 
 
-func pending_upgrade_cost() -> Dictionary:
-	return upgrade_cost() if upgrading else {}
+func pending_upgrade_cost() -> Cost:
+	return upgrade_cost() if upgrading else Cost.new()
 
 
 func finish_upgrade() -> void:
@@ -936,7 +948,7 @@ func finish_upgrade() -> void:
 func materials_spent() -> int:
 	var n := super.materials_spent()
 	for i in range(2, level + 1):
-		n += int(spec_level_at(i).get("cost", {}).get("materials", 0))
+		n += spec_level_at(i).cost.materials
 	return n
 
 
@@ -1008,15 +1020,15 @@ func _work_info(d: Dictionary) -> void:
 		lines.append("Upgrading to level %d: %d%% (%s)" % [level + 1, int(100.0 * work_fraction()), _builder_crew_text().to_lower()])
 	elif level < max_level() and not repairing:
 		var nxt := spec_level_at(level + 1)
-		lines.append("Next level: stock %d, %d caravans, guild tax %d%%, {hp} %d." % [int(nxt["stock"]), int(nxt["caravans"]) + village.extra_caravans(), roundi(float(nxt["tax"]) * maxf(0.0, 1.0 - village.relic_bonus("tax") - village.adv_bonus("tax")) * 100.0), roundi(hp_at(level + 1))])
+		lines.append("Next level: stock %d, %d caravans, guild tax %d%%, {hp} %d." % [nxt.stock, nxt.caravans + village.extra_caravans(), roundi(nxt.tax * maxf(0.0, 1.0 - village.relic_bonus("tax") - village.adv_bonus("tax")) * 100.0), roundi(hp_at(level + 1))])
 	if village == game.player_village:
 		actions.append({"label": "Open the market...", "action": func() -> void: game.hud.open_market()})
 	if upgrading:
 		add_cancel_action(lines, actions, "Cancel upgrade")
 	elif level < max_level() and not repairing:
 		actions.append({
-			"label": "Upgrade market (%s)" % Config.cost_icons(upgrade_cost()),
-			"disabled": not village.economy.can_afford(upgrade_cost()),
+			"label": "Upgrade market (%s)" % upgrade_cost().icons(),
+			"disabled": not village.economy.can_afford_cost(upgrade_cost()),
 			"action": func() -> void: game.command("upgrade_tower", {"building": nid}),
 		})
 

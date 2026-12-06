@@ -313,7 +313,7 @@ static func _relics() -> Array[Dictionary]:
 			var f := PackedStringArray([r.description.substr(0, 1).to_upper() + r.description.substr(1)])
 			if r.coop:
 				f.append("Co-op games only")
-			f.append("From relic treasures, lairs, and the marketplace: its trader brings a new one every %s min (%d gold)" % [_n(float(Config.MARKET["relic_after"]) / 60.0), int(Config.MARKET["relic_gold"])])
+			f.append("From relic treasures, lairs, and the marketplace: its trader brings a new one every %s min (%d gold)" % [_n(MarketData.instance().relic_after / 60.0), MarketData.instance().relic_gold])
 			out.append({"name": r.display_name, "art": Config.relic_icon(id), "text": text[reach], "facts": f})
 	return out
 
@@ -696,7 +696,7 @@ static func _buildings() -> Array[Dictionary]:
 		var b := BuildingData.find(id)
 		var f := PackedStringArray()
 		if kind == "hut":
-			f.append("Rebuild: %s · %s s" % [Config.cost_text(Hut.rebuild_cost()), _n(b.build_time)])
+			f.append("Rebuild: %s · %s s" % [Hut.rebuild_cost().text(), _n(b.build_time)])
 		else:
 			f.append("Cost: %s · built in %s s · %dx%d" % [b.cost.text(), _n(b.build_time), b.size, b.size])
 		f.append(_hp_fact(kind))
@@ -804,23 +804,23 @@ static func _tower_facts(kind: String) -> PackedStringArray:
 	return f
 
 
-## The marketplace (Config.MARKET): prices, levels, caravans, salvage.
+## The marketplace (data/buildings/market.tres): prices, levels, caravans, salvage.
 static func _market_facts() -> PackedStringArray:
-	var mk: Dictionary = Config.MARKET
+	var mk := MarketData.instance()
 	var f := PackedStringArray()
-	for good: String in mk["buy"]:
+	for g in mk.goods:
+		var good := Economy.id(g.good)
 		var word := "building material" if good == "materials" else good
-		f.append("Buy %d %s for %d gold; sold to the guild at the map edge %d fetch %d gold before the guild tax" % [int(mk["buy"][good]["amount"]), word, int(mk["buy"][good]["gold"]), int(mk["lot"]), int(mk["sell"][good])])
-	var lv: Array = mk["levels"]
-	for i in lv.size():
-		var l: Dictionary = lv[i]
-		var cost := " (%s)" % Config.cost_text(l["cost"]) if l.has("cost") else ""
-		f.append("Level %d%s: stock %d, %d trade caravan%s on the road, guild tax %d %%" % [i + 1, cost, int(l["stock"]), int(l["caravans"]), "" if int(l["caravans"]) == 1 else "s", roundi(float(l["tax"]) * 100.0)])
-	f.append("The guild (the Silver Thread Guild) sends a caravan every %s s to refill the stock; trade caravans have %d HP and turn back from enemies on the road" % [_n(mk["restock_every"]), int(mk["hp"])])
+		f.append("Buy %d %s for %d gold; sold to the guild at the map edge %d fetch %d gold before the guild tax" % [g.amount, word, g.gold, mk.lot, g.sell_gold])
+	for i in mk.level_count():
+		var l := mk.level(i + 1)
+		var cost := " (%s)" % l.cost.text() if not l.cost.is_zero() else ""
+		f.append("Level %d%s: stock %d, %d trade caravan%s on the road, guild tax %d %%" % [i + 1, cost, l.stock, l.caravans, "" if l.caravans == 1 else "s", roundi(l.tax * 100.0)])
+	f.append("The guild (the Silver Thread Guild) sends a caravan every %s s to refill the stock; trade caravans have %d HP and turn back from enemies on the road" % [_n(mk.restock_every), int(mk.caravan_hp)])
 	f.append("Co-op: purchases come from other players' for-sale piles first, by caravan, with no tax")
-	f.append("Items and relics from the armoury sell to the guild for %d %% of their price, minus the guild tax; each one is a load of its own (a trader needed)" % roundi(float(mk["item_sell"]) * 100.0))
-	f.append("Co-op: an item has an asking price (0 or more); at or below the guild's, the others have %s s to buy it before the guild does" % _n(mk["edge_delay"]))
-	f.append("Lost cargo lies as salvage: gatherers carry it back (finder's fee %d %% for the guild's goods)" % roundi(float(mk["finder_fee"]) * 100.0))
+	f.append("Items and relics from the armoury sell to the guild for %d %% of their price, minus the guild tax; each one is a load of its own (a trader needed)" % roundi(mk.item_sell * 100.0))
+	f.append("Co-op: an item has an asking price (0 or more); at or below the guild's, the others have %s s to buy it before the guild does" % _n(mk.edge_delay))
+	f.append("Lost cargo lies as salvage: gatherers carry it back (finder's fee %d %% for the guild's goods)" % roundi(mk.finder_fee * 100.0))
 	return f
 
 
@@ -847,9 +847,9 @@ static func _villagers() -> Array[Dictionary]:
 			"miner":
 				f.append("A mine gives %s gold per second" % _n(Config.MINE_GOLD_RATE))
 			"trader":
-				f.append("Packs %s goods per second into loads of up to %d for the trade caravans" % [_n(Config.MARKET["pack_rate"]), int(Config.MARKET["load"])])
+				f.append("Packs %s goods per second into loads of up to %d for the trade caravans" % [_n(MarketData.instance().pack_rate), MarketData.instance().caravan_load])
 				f.append("Without one the market only sells to you")
-				f.append("Every %s min of his time there he brings a new relic for sale (%d gold); one not bought by then is gone" % [_n(float(Config.MARKET["relic_after"]) / 60.0), int(Config.MARKET["relic_gold"])])
+				f.append("Every %s min of his time there he brings a new relic for sale (%d gold); one not bought by then is gone" % [_n(MarketData.instance().relic_after / 60.0), MarketData.instance().relic_gold])
 		out.append({"name": c.display_name, "art": "unit_" + role, "text": c.description, "facts": f})
 	return out
 

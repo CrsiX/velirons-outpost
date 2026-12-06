@@ -173,8 +173,8 @@ func materials_spent() -> int:
 	return n
 
 
-func upgrade_cost() -> Dictionary:
-	return building_data().at_level(level + 1).cost.to_dict() if level < max_level() else {}
+func upgrade_cost() -> Cost:
+	return building_data().at_level(level + 1).cost if level < max_level() else Cost.new()
 
 
 func start_upgrade() -> void:
@@ -184,8 +184,8 @@ func start_upgrade() -> void:
 	queue_redraw()
 
 
-func pending_upgrade_cost() -> Dictionary:
-	return upgrade_cost() if upgrading else {}
+func pending_upgrade_cost() -> Cost:
+	return upgrade_cost() if upgrading else Cost.new()
 
 
 func finish_upgrade() -> void:
@@ -251,8 +251,8 @@ func info() -> Dictionary:
 		var nxt := _level_data(level + 1)
 		lines.append("Next level: %d benches, range %.1f, {hp} %d." % [nxt.slots, nxt.turn_out_range, roundi(hp_at(level + 1))])
 		actions.append({
-			"label": "Upgrade barracks (%s)" % Config.cost_icons(upgrade_cost()),
-			"disabled": not village.economy.can_afford(upgrade_cost()),
+			"label": "Upgrade barracks (%s)" % upgrade_cost().icons(),
+			"disabled": not village.economy.can_afford_cost(upgrade_cost()),
 			"action": func() -> void: game.command("upgrade_tower", {"building": nid}),
 		})
 	return d

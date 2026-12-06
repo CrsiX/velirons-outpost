@@ -80,9 +80,9 @@ func _trader_reason(m: Market) -> String:
 	if m.pile_total() > 0 or m.packed_total() > 0 or not m.caravans_out().is_empty():
 		return "goods are still for sale"
 	for good: String in ["food", "materials"]:
-		if _surplus(good) >= int(Config.MARKET["lot"]):
+		if _surplus(good) >= MarketData.instance().lot:
 			return "%d %s to sell" % [_surplus(good), good]
-	if game.items_enabled() and _spare_gold() >= float(Config.MARKET["relic_gold"]) + float(_eco["relic_spare"]):
+	if game.items_enabled() and _spare_gold() >= float(MarketData.instance().relic_gold) + float(_eco["relic_spare"]):
 		return "gold to spare for the relic he brings"
 	return ""
 
@@ -149,14 +149,14 @@ func _surplus(good: String) -> int:
 		keep = float(_eco["keep_materials"]) + float(p.want_materials)
 		if p.repair_wanted:
 			return 0
-	var lot := int(Config.MARKET["lot"])
+	var lot := MarketData.instance().lot
 	return maxi(0, floori((have - keep) / float(lot))) * lot
 
 
 func _sell(m: Market) -> void:
 	for good: String in ["food", "materials"]:
 		var room := int(m.capacity()) - m.pile_total()
-		var n := mini(_surplus(good), room - room % int(Config.MARKET["lot"]))
+		var n := mini(_surplus(good), room - room % MarketData.instance().lot)
 		if n <= 0:
 			continue
 		if _cmd("market_sell", {"building": m.nid, "good": good, "amount": n})["ok"]:

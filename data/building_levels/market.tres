@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="BuildingLevels" format=3 uid="uid://bq5pw8j6tna2i"]
+
+[ext_resource type="Script" uid="uid://cykggqtnv10ri" path="res://scripts/buildings/building_level_data.gd" id="1_0mpnj"]
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="2_0fpxj"]
+[ext_resource type="Script" uid="uid://crsh3b1clnnd3" path="res://scripts/buildings/market_level_data.gd" id="3_u1njt"]
+[ext_resource type="Script" uid="uid://ilqddo1tw2g3" path="res://scripts/buildings/building_levels.gd" id="4_bdqxw"]
+
+[sub_resource type="Resource" id="Resource_fbxln"]
+script = ExtResource("2_0fpxj")
+
+[sub_resource type="Resource" id="Resource_ienlo"]
+script = ExtResource("3_u1njt")
+stock = 120
+caravans = 1
+tax = 0.3
+cost = SubResource("Resource_fbxln")
+
+[sub_resource type="Resource" id="Resource_yexnj"]
+script = ExtResource("2_0fpxj")
+gold = 20
+materials = 80
+
+[sub_resource type="Resource" id="Resource_1ugky"]
+script = ExtResource("3_u1njt")
+stock = 200
+caravans = 2
+tax = 0.2
+cost = SubResource("Resource_yexnj")
+work_time = 20.0
+
+[sub_resource type="Resource" id="Resource_jc5u0"]
+script = ExtResource("2_0fpxj")
+gold = 40
+materials = 140
+
+[sub_resource type="Resource" id="Resource_42638"]
+script = ExtResource("3_u1njt")
+stock = 320
+caravans = 3
+tax = 0.1
+cost = SubResource("Resource_jc5u0")
+work_time = 30.0
+
+[resource]
+script = ExtResource("4_bdqxw")
+levels = Array[ExtResource("1_0mpnj")]([SubResource("Resource_ienlo"), SubResource("Resource_1ugky"), SubResource("Resource_42638")])

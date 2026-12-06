@@ -397,7 +397,7 @@ func _tower_upgrades() -> void:
 		var want := want_barracks if b is Barracks else want_tower
 		if b.level >= want:
 			continue
-		var cost: Dictionary = b.upgrade_cost()
+		var cost: Dictionary = (b.upgrade_cost() as Cost).to_dict()
 		if not _can_afford(cost):
 			_note_missing(cost, false)
 			continue

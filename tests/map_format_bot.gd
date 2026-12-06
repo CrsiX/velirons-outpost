@@ -402,9 +402,9 @@ func _play_materials() -> void:
 		elif b.kind == "wall_tower" and tower == null:
 			tower = b
 	check(wall != null and wall.made_of == "wood" and is_equal_approx(wall.max_hp(), BuildingData.find(&"wall").hp[0] * f) and wall.hp == wall.max_hp(), "a wooden wall has %s %% of a stone wall's HP" % Library._n(f * 100.0))
-	check(gate != null and gate.upgrade_cost() == wood.scaled_cost(BuildingData.find(&"gate").at_level(2).cost).to_dict() and int(gate.upgrade_cost()["materials"]) < BuildingData.find(&"gate").at_level(2).cost.materials, "its upgrade costs less (%s)" % (str(gate.upgrade_cost()) if gate else ""))
+	check(gate != null and gate.upgrade_cost().to_dict() == wood.scaled_cost(BuildingData.find(&"gate").at_level(2).cost).to_dict() and gate.upgrade_cost().materials < BuildingData.find(&"gate").at_level(2).cost.materials, "its upgrade costs less (%s)" % (gate.upgrade_cost().text() if gate else ""))
 	check(gate != null and is_equal_approx(gate.build_time, BuildingData.find(&"gate").build_time * f) and gate.materials_spent() == roundi(float(BuildingData.find(&"gate").cost.materials) * f), "and it counts a cheaper price and a shorter build time for repairs")
-	check(tower != null and tower.made_of == "wood" and is_equal_approx(tower.hp_at(3), BuildingData.find(&"wall_tower").hp[2] * f) and tower.upgrade_cost() == wood.scaled_cost(BuildingData.find(&"wall_tower").at_level(2).cost).to_dict(), "a wooden wall tower too: HP and upgrades")
+	check(tower != null and tower.made_of == "wood" and is_equal_approx(tower.hp_at(3), BuildingData.find(&"wall_tower").hp[2] * f) and tower.upgrade_cost().to_dict() == wood.scaled_cost(BuildingData.find(&"wall_tower").at_level(2).cost).to_dict(), "a wooden wall tower too: HP and upgrades")
 	check(wall != null and wall._look() == "wood_wall" and tower != null and tower._look() == "wood_wall_tower" and tower._front_art() == "wood_wall_tower_front", "they look wooden")
 	check(tower != null and Art.info(tower._art())["platform"] < Art.info("wall_tower")["platform"], "the wooden tower's deck is lower: its unit stands on it")
 	check(other != null and other.made_of == "sandstone" and is_equal_approx(other.max_hp(), BuildingData.find(&"wall").hp[0]) and other._look() == "sandstone_wall", "a sandstone wall among them is as strong as stone and looks its own")

@@ -354,75 +354,15 @@ const FALLEN_CARRY := 1
 ## and lays each in its grave in this many seconds.
 const FALLEN_BURY_TIME := 4.0
 
-## The marketplace (Market; docs/market-design.md): one per village, 3x3,
-## touching a road. Gold is the only currency. "levels" (index = level - 1):
-## the upgrade's "cost" and "work_time" (like towers), "stock": goods of each
-## kind the guild's buying stock and the for-sale pile hold at most,
-## "caravans": the village's own trade caravans on the road at once, "tax":
-## the guild tax: the share taken from sales to the guild at the map edge (none
-## between players). "buy": a lot bought for gold ({good: {"amount", "gold"}},
-## filled from other players' for-sale piles first, then the guild's stock);
-## "sell": gold one lot of a good fetches at the edge before the tax; "lot": goods put up for
-## sale (or taken back) per order. "start_stock": share of "stock" a new market
-## has. The trader packs "pack_rate" goods per second into a load of at most
-## "load"; a load leaves when full or when the pile is empty. The guild's
-## caravans: one at a time, every "restock_every" seconds while the stock has
-## room, carrying "restock" x that level's "stock" of each good. Trade caravans
-## have "hp" and walk at "speed"; out on the road they turn back when a
-## visible enemy is within "blocked_radius" of the way ahead (looking
-## "look_ahead" waypoints on); none sets off while one is that close to its
-## route. "finder_fee": gold for salvage of the guild's goods brought back,
-## as a share of what the goods cost to buy. Equipment (docs/market-design.md
-## §8, only where Game.items_enabled): "item_offer" random items on offer,
-## rolled anew by each guild caravan that arrives, each for "item_gold";
-## buying one needs no trader, only room in the armoury. Relics
-## (docs/market-design.md §8): every "relic_after" seconds of a trader tending
-## the market (his stationed time; it pauses while he is away) he brings a new
-## relic for sale (Relics.pool), for "relic_gold": one not bought by then is
-## gone, one bought leaves the offer empty until then. Selling an item or a
-## relic (§8.1, a trader needed): the guild pays "item_sell" x its buying
-## price ("item_gold" / "relic_gold"), minus the guild tax, on arrival. In
-## co-op an asking price at or below that waits "edge_delay" seconds of the
-## trader's time for another player, then the guild buys it; "price_steps":
-## the market dialog's buttons for the asking price. An item is a load of its
-## own, packed in "item_pack_time" seconds. Co-op demands (*Ask the others*):
-## for "demand_lots" lots of a good, at most one per player every
-## "demand_cooldown" seconds of game time (another ask meanwhile does nothing,
-## and nothing says so: it only keeps the other players' logs readable). The
-## market dialog shows at most "dialog_items" of the village's items and relics
-## to sell (most copies first, then the newest), the rest behind a button to the
-## armoury.
-const MARKET := {
-	"levels": [
-		{"stock": 120, "caravans": 1, "tax": 0.3},
-		{"cost": {"materials": 80, "gold": 20}, "work_time": 20.0, "stock": 200, "caravans": 2, "tax": 0.2},
-		{"cost": {"materials": 140, "gold": 40}, "work_time": 30.0, "stock": 320, "caravans": 3, "tax": 0.1},
-	],
-	"buy": {"food": {"amount": 20, "gold": 24}, "materials": {"amount": 20, "gold": 30}},
-	"sell": {"food": 14, "materials": 18},
-	"lot": 20,
-	"start_stock": 0.5,
-	"pack_rate": 2.0,
-	"load": 60,
-	"restock_every": 90.0,
-	"restock": 0.4,
-	"hp": 60.0,
-	"speed": 1.2,
-	"blocked_radius": 4.0,
-	"look_ahead": 12,
-	"finder_fee": 0.15,
-	"item_offer": 3,
-	"item_gold": 160,
-	"relic_after": 300.0,
-	"relic_gold": 320,
-	"item_sell": 0.6,
-	"edge_delay": 15.0,
-	"price_steps": [-50, -10, 10, 50],
-	"item_pack_time": 6.0,
-	"demand_lots": 5,
-	"demand_cooldown": 3.0,
-	"dialog_items": 3,
-}
+## The marketplace's numbers (prices, levels, caravans, equipment and
+## relics on offer) are data: MarketData in data/buildings/market.tres, its
+## levels in data/building_levels/market.tres.
+## The market dialog (MarketDialog): the steps of its asking-price buttons
+## (co-op), and how many of the village's items and relics it shows to sell
+## (most copies first, then the newest; the rest behind a tile that opens the
+## armoury).
+const MARKET_PRICE_STEPS: Array[int] = [-50, -10, 10, 50]
+const MARKET_DIALOG_ITEMS := 3
 
 ## Without the Fortifications advancements, walls, gates and towers stop at this level.
 const PIECE_BASE_MAX_LEVEL := 3
@@ -755,7 +695,7 @@ const SUMMON_REGEN_DELAY := 2.0
 ## material from the top bar, no marketplace needed: a bundle is
 ## EMERGENCY_TRADE_AMOUNT of the resource for EMERGENCY_TRADE_GOLD gold, bought
 ## so many bundles at a time as the buttons EMERGENCY_TRADE_BUNDLES offer.
-## Always dearer per unit than the marketplace's buying (MARKET "buy"), or the
+## Always dearer per unit than the marketplace's buying (MarketData.goods, data/buildings/market.tres), or the
 ## marketplace would be pointless: market_bot checks it.
 const EMERGENCY_TRADE_AMOUNT: Dictionary[Economy.Res, int] = {Economy.Res.FOOD: 10, Economy.Res.MATERIALS: 10}
 const EMERGENCY_TRADE_GOLD: Dictionary[Economy.Res, int] = {Economy.Res.FOOD: 17, Economy.Res.MATERIALS: 20}
@@ -1053,7 +993,7 @@ const ENEMIES := {
 		"damage": 4.0, "attack_cooldown": 1.0,
 		"gold_on_kill": 2, "gold_on_collect": 3, "food_on_collect": 0,
 		"steal_share": 0.04,
-		"rob_reach": 4.0,  # a trade caravan this close is robbed instead (MARKET; ThiefBehavior)
+		"rob_reach": 4.0,  # a trade caravan this close is robbed instead (ThiefBehavior)
 		"resist": {"holy": 0.75},
 	},
 	# The first flyer: it keeps to the roads, but no ground slows it (swamps,

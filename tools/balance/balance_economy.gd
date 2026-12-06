@@ -98,7 +98,7 @@ func _repair(wanted: Callable) -> void:
 func _rebuild_huts() -> void:
 	if village.construction.ruined_huts().is_empty():
 		return
-	var rebuild := Hut.rebuild_cost()
+	var rebuild := Hut.rebuild_cost().to_dict()
 	if _can_afford(rebuild):
 		_cmd("rebuild_all_huts")
 	else:
@@ -108,7 +108,7 @@ func _rebuild_huts() -> void:
 
 func _restore_ruins() -> void:
 	for o in game.world.map_objects:  # claimed ruins become watchtowers
-		if o is RuinedTower and o.village == village and not p.repair_wanted and _site_room() and _can_afford(RuinedTower.restore_cost()):
+		if o is RuinedTower and o.village == village and not p.repair_wanted and _site_room() and _can_afford(RuinedTower.restore_cost().to_dict()):
 			_cmd("restore_ruin", {"ruin": o.nid})
 
 
@@ -418,17 +418,17 @@ func _buy(good: String, lack: int) -> void:
 	var em_amount: int = Config.EMERGENCY_TRADE_AMOUNT[em_res]
 	var em_gold: int = Config.EMERGENCY_TRADE_GOLD[em_res]
 	var m := village.market()
-	var lot: Dictionary = Config.MARKET["buy"].get(good, {})
-	var market_ok := m != null and not lot.is_empty() and m.buy_error(good) == "" \
-			and float(lot["gold"]) / float(lot["amount"]) < float(em_gold) / float(em_amount)
+	var lot := MarketData.instance().good_of(good)
+	var market_ok := m != null and lot != null and m.buy_error(good) == "" \
+			and float(lot.gold) / float(lot.amount) < float(em_gold) / float(em_amount)
 	if market_ok:
 		var got := 0
-		while got < lack and spare >= int(lot["gold"]) and m.buy_error(good) == "":
+		while got < lack and spare >= lot.gold and m.buy_error(good) == "":
 			var r := _cmd("market_buy", {"building": m.nid, "good": good})
 			if not r["ok"]:
 				break
-			got += int(r.get("amount", lot["amount"]))
-			spare -= int(lot["gold"])
+			got += int(r.get("amount", lot.amount))
+			spare -= lot.gold
 		if got >= lack:
 			return
 		lack -= got

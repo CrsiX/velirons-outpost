@@ -31,12 +31,8 @@ func claimable() -> bool:
 
 ## Half the price of a `kind` (rounded up): the repair of a devastated one
 ## (docs/siege-design.md §4).
-static func restore_cost(kind: String = "tower") -> Dictionary:
-	var out := {}
-	var full := BuildingData.find(StringName(kind)).cost.to_dict()
-	for k in full:
-		out[k] = ceili(full[k] * Config.REPAIR_SHARE)
-	return out
+static func restore_cost(kind: String = "tower") -> Cost:
+	return BuildingData.find(StringName(kind)).cost.share_up(Config.REPAIR_SHARE)
 
 
 func claim(v: Village) -> void:
@@ -68,8 +64,8 @@ func info() -> Dictionary:
 		lines.append("Yours. A builder can restore it into a %s." % BuildingData.find(StringName(building())).display_name.to_lower())
 		var cost := restore_cost(building())
 		actions.append({
-			"label": "Restore (%s)" % Config.cost_icons(cost),
-			"disabled": not village.economy.can_afford(cost),
+			"label": "Restore (%s)" % cost.icons(),
+			"disabled": not village.economy.can_afford_cost(cost),
 			"action": func() -> void: game.command("restore_ruin", {"ruin": nid}),
 		})
 	else:

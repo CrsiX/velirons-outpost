@@ -124,8 +124,8 @@ func _reachable_side(footprint: Array[Vector2i]) -> bool:
 ## A claimed ruined watchtower becomes a devastated watchtower of ours, and
 ## its repair is ordered at once (`cost`: half a watchtower's price, as for
 ## any devastated one; docs/siege-design.md §4).
-func restore_ruin(ruin: RuinedTower, cost: Dictionary) -> Building:
-	if not village.economy.spend(cost, "repairs"):
+func restore_ruin(ruin: RuinedTower, cost: Cost) -> Building:
+	if not village.economy.spend_cost(cost, "repairs"):
 		return null
 	var tile := ruin.tile
 	var kind := ruin.building()
@@ -133,9 +133,9 @@ func restore_ruin(ruin: RuinedTower, cost: Dictionary) -> Building:
 	game.world.remove_map_object(ruin)
 	var b := _new_building(kind, tile, true)
 	b.set_devastated(true)
-	b.start_repair(cost)
+	b.start_repair(cost.to_dict())
 	enqueue(b)
-	village.events.info("A builder will restore the %s (%s)" % [what, Config.cost_text(cost)])
+	village.events.info("A builder will restore the %s (%s)" % [what, cost.text()])
 	village.sound("place")
 	changed.emit()
 	return b
@@ -164,7 +164,7 @@ func place(kind: String, tile: Vector2i) -> Building:
 
 
 func order_rebuild(hut: Hut) -> bool:
-	if not hut.ruined or not hut.complete or not village.economy.spend(Hut.rebuild_cost(), "buildings"):
+	if not hut.ruined or not hut.complete or not village.economy.spend_cost(Hut.rebuild_cost(), "buildings"):
 		return false
 	hut.paid_share = Config.REPAIR_SHARE  # (a cancel refunds from what was paid)
 	hut.start_rebuild()
@@ -338,9 +338,9 @@ func _enemy_near(site: Building) -> bool:
 
 ## A tower or barracks: its next level, for building material and a builder's time.
 func order_upgrade(tower: Building) -> bool:
-	if not tower.can_upgrade() or not village.economy.spend(tower.upgrade_cost(), "upgrades"):
+	if not tower.can_upgrade() or not village.economy.spend_cost(tower.upgrade_cost(), "upgrades"):
 		return false
-	village.events.debug("order upgrade of %s to level %d for %s" % [tower.label(), tower.level + 1, Config.cost_text(tower.upgrade_cost())])
+	village.events.debug("order upgrade of %s to level %d for %s" % [tower.label(), tower.level + 1, tower.upgrade_cost().text()])
 	tower.start_upgrade()
 	enqueue(tower)
 	village.sound("place")

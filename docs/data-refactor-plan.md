@@ -219,7 +219,7 @@ read counts were measured when the plan was written and only explain the order.
 | 19 | `military` | `MILITARY` + `LOCKED`, `TARGETING_BETTER` | ~110 |
 | 20 | `items` | `ITEMS` + `ITEM_DEFAULTS`, `ITEM_SOURCES` | ~120 |
 | 21 | `buildings` | `BUILDINGS` + `TOWER_RANGE`, `BUILDING_HP`, `PIECE_PRICES`, `PIECE_LEVELS`, `WAREHOUSE`, `TOWN_HALL`, `STALL_LEVELS`, `TOWER_LEVELS`, `BARRACKS_LEVELS` | ~190 |
-| 22 | `market` | `MARKET` as a `BuildingData` subclass (needs step 21) | 91 |
+| 22 | `market` | `MARKET` as `MarketData` (a `BuildingData` subclass; its goods `MarketGood`s, its levels `MarketLevelData` in `data/building_levels/market.tres`); the market dialog's `price_steps` and `dialog_items` flattened (`MARKET_PRICE_STEPS`, `MARKET_DIALOG_ITEMS`); the buildings' upgrade, rebuild and restore prices become `Cost`s (needs step 21) | 91 |
 | 23 | `enemies` | `ENEMIES` + `WAVE_MIX`, `PACKS`, `AQUA_FIRST`, `GHOST`, `VULTURES`, `WRATHWOOD`, `MOUNTED` (the behaviour subclasses); `DIFFICULTY_SCALED` becomes typed getters, `Scenario.enemy_scale` an `EnemyScale` | ~270 |
 | 24 | `typed-lookups` | every dict left in `config.gd` gets a typed dictionary type, with enum keys where they exist; delete the string-category bridge from step 3 and `Cost.from_dict` from step 4 | |
 

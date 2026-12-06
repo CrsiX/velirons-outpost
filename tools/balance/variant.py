@@ -17,7 +17,7 @@ A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
   class's defaults for the fields not set); an element of a list by its
   index: buildings/gate.hp[1], building_levels/tower.levels[1].cost.materials; or
 - a constant of config.gd, then keys of its dictionaries and indexes of its
-  arrays, with dots: ENEMIES.goblin.hp, MARKET.levels.1.cost.materials; an
+  arrays, with dots: ENEMIES.goblin.hp, TREE_CHOP_TIME.tree_oak; an
   enum key by its value's name: EMERGENCY_TRADE_GOLD.FOOD (Economy.Res.FOOD); or
 - the same in another script that holds constants (CONST_FILES), named by its
   class first: BalanceConfig.PROFILES.balanced.training is the balancing
@@ -86,7 +86,13 @@ SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
                          "lots[<j>].gold)",
          "WAREHOUSE": "buildings/warehouse.raid_damage",
          "TOWN_HALL": "buildings/town_hall.<property> (last_stand_easy, last_stand_normal, last_stand_hard, "
-                      "retry_factor, post_from, ...; its levels: building_levels/town_hall.levels[<i>].<property>)"}
+                      "retry_factor, post_from, ...; its levels: building_levels/town_hall.levels[<i>].<property>)",
+         # the marketplace: data/buildings/market.tres (MarketData), its levels data/building_levels/market.tres
+         "MARKET": "buildings/market.<property> (lot, restock_every, relic_after, ...; hp, speed, load: caravan_hp, "
+                   "caravan_speed, caravan_load; buy and sell: goods[<i>].amount, goods[<i>].gold, goods[<i>].sell_gold, "
+                   "goods[0] food, goods[1] materials; levels: building_levels/market.levels[<i>].<property> (stock, "
+                   "caravans, tax, cost.materials, work_time); price_steps, dialog_items: MARKET_PRICE_STEPS, "
+                   "MARKET_DIALOG_ITEMS)"}
 # Former config.gd settings bags, flattened into one constant per key named
 # BAG_KEY (FLEE.clear_radius is now FLEE_CLEAR_RADIUS): old name -> {key: what
 # to use instead, where that isn't BAG_KEY or the value changed shape}.

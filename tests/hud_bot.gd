@@ -234,7 +234,7 @@ func _test_people() -> void:
 	hud._refresh_people()
 	var ruined := game.construction.ruined_huts().size()
 	check(ruined == 3 and hud._rebuild_huts_button.visible and Hud.button_text(hud._rebuild_huts_button).begins_with("Rebuild all huts (3)") and hud._rebuild_huts_button.get_index() < hud._people_scroll.get_index(), "3 destroyed huts: \"%s\" at the top of the list" % Hud.button_text(hud._rebuild_huts_button))
-	var per := int(Hut.rebuild_cost()["materials"])
+	var per := Hut.rebuild_cost().materials
 	game.economy.add("materials", per * 2 - game.economy.amount("materials"))
 	hud._rebuild_huts_button.pressed.emit()
 	check(game.construction.ruined_huts().size() == 1 and game.construction.queue.filter(func(x: Building) -> bool: return x is Hut).size() == 2, "it queues as many as the material pays for (2 of 3)")

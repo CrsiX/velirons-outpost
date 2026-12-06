@@ -334,7 +334,7 @@ under it.
   opens the armoury),
   each with at most two badges (amount or time left; the price, red to pay, green to get), and
   the selected tile's details with every button there is for it; selling an item in co-op sets
-  the asking price there (steps of `MARKET` "price_steps", a button back to the guild's price, a
+  the asking price there (steps of `Config.MARKET_PRICE_STEPS`, a button back to the guild's price, a
   line saying what happens at that price). Its reasoning: docs/market-design.md §11.
 - **Tower panel:** with the manual-targeting advancement, a targeting switch per tower (nearest
   the village centre, weakest, strongest, fastest, support first): its current rule and a button

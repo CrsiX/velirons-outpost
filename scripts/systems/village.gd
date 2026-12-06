@@ -58,7 +58,7 @@ var relics: Array[String] = []
 ## Co-op client: the other players' items it can buy (Market.offers_for, from the host).
 var net_offers: Array[Dictionary] = []
 ## Game.clock when this player last asked the others for goods (host; not
-## saved: it only spaces the asks, MARKET "demand_cooldown").
+## saved: it only spaces the asks, MarketData.demand_cooldown).
 var demand_at := -INF
 ## Campaign items it holds (items with ItemData.campaign: the First King's Hand),
 ## brought home as a treasure's "item" or given by the scenario

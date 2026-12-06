@@ -545,15 +545,15 @@ func _test_sources() -> void:
 		return
 	m.finish()
 	v.construction.queue.erase(m)
-	check(m.item_offer.size() == int(Config.MARKET["item_offer"]) and m.item_offer.all(func(id: String) -> bool: return pool.has(id)), "the market offers %d random items" % int(Config.MARKET["item_offer"]))
+	check(m.item_offer.size() == MarketData.instance().item_offer and m.item_offer.all(func(id: String) -> bool: return pool.has(id)), "the market offers %d random items" % MarketData.instance().item_offer)
 	var want := m.item_offer[0]
-	v.economy.add("gold", int(Config.MARKET["item_gold"]) * 2, "debug")
+	v.economy.add("gold", MarketData.instance().item_gold * 2, "debug")
 	var gold := v.economy.amount("gold")
 	v.armoury.set_items(full)
 	check(not game.command("market_buy_item", {"building": m.nid, "item": want}).get("ok", false), "no buying into a full armoury")
 	v.armoury.set_items([])
 	check(game.command("market_buy_item", {"building": m.nid, "item": want}).get("ok", false) and v.armoury.has(want), "bought: into the armoury")
-	check(v.economy.amount("gold") == gold - int(Config.MARKET["item_gold"]) and m.item_offer.size() == int(Config.MARKET["item_offer"]) - 1, "for its price, and off the offer")
+	check(v.economy.amount("gold") == gold - MarketData.instance().item_gold and m.item_offer.size() == MarketData.instance().item_offer - 1, "for its price, and off the offer")
 	check(not game.command("market_buy_item", {"building": m.nid, "item": "longsword"}).get("ok", false), "only what is on offer")
 	var body := SaveGame.capture(game)
 	var found := false
@@ -667,7 +667,7 @@ func _test_relics() -> void:
 		check(m.relic_offer.is_empty() and m.worker == null, "no trader: a new equipment offer brings no relic")
 		await frames(30)
 		check(m.relic_offer.is_empty() and m.stationed == 0.0, "and no trader's time counts")
-		var after := float(Config.MARKET["relic_after"])
+		var after := MarketData.instance().relic_after
 		m.tend_relic(after * 0.6)
 		m.tend_relic(after * 0.3)
 		check(m.relic_offer.is_empty() and is_equal_approx(m.stationed, after * 0.9), "the trader's time adds up, short of a relic")
@@ -679,10 +679,10 @@ func _test_relics() -> void:
 		m.tend_relic(after * 0.5)
 		check(m.relic_offer.size() == 1 and m.relic_offer[0] != "peace_ribbon" and m.stationed == 0.0, "not bought in its time: it is gone, a new one instead (%s)" % str(m.relic_offer))
 		var want := m.relic_offer[0]
-		v.economy.add("gold", int(Config.MARKET["relic_gold"]), "debug")
+		v.economy.add("gold", MarketData.instance().relic_gold, "debug")
 		var gold := v.economy.amount("gold")
 		check(game.command("market_buy_item", {"building": m.nid, "item": want}).get("ok", false) and Relics.has_relic(v, want), "bought the %s" % want)
-		check(v.economy.amount("gold") == gold - int(Config.MARKET["relic_gold"]) and m.relic_offer.is_empty(), "for the relic price, and off the offer")
+		check(v.economy.amount("gold") == gold - MarketData.instance().relic_gold and m.relic_offer.is_empty(), "for the relic price, and off the offer")
 		m.tend_relic(after * 0.9)
 		check(m.relic_offer.is_empty(), "bought: the offer stays empty for the rest of its time")
 		m.tend_relic(after * 0.1)

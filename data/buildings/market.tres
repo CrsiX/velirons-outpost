@@ -1,15 +1,51 @@
-[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://0lj3q2i3us7d"]
+[gd_resource type="Resource" script_class="MarketData" format=3 uid="uid://0lj3q2i3us7d"]
 
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_yuw5l"]
-[ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="2_0pk3v"]
+[ext_resource type="Script" uid="uid://b7ijmowbec4vu" path="res://scripts/buildings/market_good.gd" id="2_xd4gl"]
+[ext_resource type="Resource" uid="uid://bq5pw8j6tna2i" path="res://data/building_levels/market.tres" id="3_uyp33"]
+[ext_resource type="Script" uid="uid://cs3lg44atmhue" path="res://scripts/buildings/market_data.gd" id="4_y25w2"]
 
 [sub_resource type="Resource" id="Resource_xd4gl"]
 script = ExtResource("1_yuw5l")
 gold = 30
 materials = 90
 
+[sub_resource type="Resource" id="Resource_y7xcg"]
+script = ExtResource("2_xd4gl")
+amount = 20
+gold = 24
+sell_gold = 14
+
+[sub_resource type="Resource" id="Resource_u85og"]
+script = ExtResource("2_xd4gl")
+good = 2
+amount = 20
+gold = 30
+sell_gold = 18
+
 [resource]
-script = ExtResource("2_0pk3v")
+script = ExtResource("4_y25w2")
+goods = Array[ExtResource("2_xd4gl")]([SubResource("Resource_y7xcg"), SubResource("Resource_u85og")])
+lot = 20
+start_stock = 0.5
+restock_every = 90.0
+restock = 0.4
+pack_rate = 2.0
+caravan_load = 60
+caravan_hp = 60.0
+caravan_speed = 1.2
+blocked_radius = 4.0
+look_ahead = 12
+finder_fee = 0.15
+item_offer = 3
+item_gold = 160
+relic_after = 300.0
+relic_gold = 320
+item_sell = 0.6
+edge_delay = 15.0
+item_pack_time = 6.0
+demand_lots = 5
+demand_cooldown = 3.0
 display_name = "Marketplace"
 description = "3x3, by a road; one per village. Buy food and material for gold; a trader sells your surplus by trade caravan. Rats eat its food."
 order = 7
@@ -19,3 +55,4 @@ size = 3
 art = "market"
 defense = "civilian"
 hp = Array[float]([150.0, 250.0, 400.0])
+level_table = ExtResource("3_uyp33")

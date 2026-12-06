@@ -188,8 +188,8 @@ func _test_config() -> void:
 	for kind in BuildingData.ids():
 		var d := BuildingData.find(kind)
 		check(not d.hp.is_empty() and (d.level_table == null or d.hp.size() == d.level_count()), "%s has HP for each level" % kind)
-	check(BuildingData.find(&"hut").cost.materials == 80 and int(Hut.rebuild_cost()["materials"]) == 40, "a hut lists 80 material; rebuilding one costs 40")
-	check(RuinedTower.restore_cost() == {"materials": 15}, "restoring a ruined watchtower: half its price")
+	check(BuildingData.find(&"hut").cost.materials == 80 and Hut.rebuild_cost().materials == 40, "a hut lists 80 material; rebuilding one costs 40")
+	check(RuinedTower.restore_cost().to_dict() == {"materials": 15}, "restoring a ruined watchtower: half its price")
 	for art in ["wall_ruin", "gate_ruin", "wall_tower_ruin", "rubble", "gate_2", "gate_3", "wall_2", "wall_3"]:
 		check(ResourceLoader.exists("res://art/%s.svg" % art), "art: %s" % art)
 	check(Config.ENEMIES["rat"].get("entry", "") == "slip" and Config.ENEMIES["thief"].get("entry", "") == "slip", "rats and thieves slip through gates")
@@ -281,7 +281,7 @@ func _test_farm() -> void:
 func _test_levels() -> void:
 	var g := gate()
 	g.take_damage(30.0)
-	check(g.can_upgrade() and g.upgrade_cost() == {"materials": 30}, "a gate can be upgraded (30 material)")
+	check(g.can_upgrade() and g.upgrade_cost().to_dict() == {"materials": 30}, "a gate can be upgraded (30 material)")
 	var r := game.command("upgrade_tower", {"building": g.nid})
 	await finish_work()
 	check(r["ok"] and g.level == 2 and g.max_hp() == 160.0 and g.hp == 130.0, "level 2: 160 max HP, keeping the 30 it was missing (%.0f)" % g.hp)
@@ -290,7 +290,7 @@ func _test_levels() -> void:
 	check(g.devastated and not g.can_upgrade() and g.sprite.texture == Art.tex("gate_ruin"), "a devastated gate: its ruin, no upgrade")
 	check(g.repair_cost() == {"materials": 35}, "its repair: half of price and upgrade (%s)" % str(g.repair_cost()))
 	var w := walls_beside(g.tile)[0]
-	check(w.upgrade_cost() == {"materials": 35}, "a wall upgrades for 35")
+	check(w.upgrade_cost().to_dict() == {"materials": 35}, "a wall upgrades for 35")
 	reset_village()
 
 

@@ -58,8 +58,8 @@ func can_upgrade() -> bool:
 	return village != null and free_for_work() and level < max_level()
 
 
-func upgrade_cost() -> Dictionary:
-	return material().scaled_cost(building_data().at_level(level + 1).cost).to_dict() if level < max_level() else {}
+func upgrade_cost() -> Cost:
+	return material().scaled_cost(building_data().at_level(level + 1).cost) if level < max_level() else Cost.new()
 
 
 func start_upgrade() -> void:
@@ -69,8 +69,8 @@ func start_upgrade() -> void:
 	queue_redraw()
 
 
-func pending_upgrade_cost() -> Dictionary:
-	return upgrade_cost() if upgrading else {}
+func pending_upgrade_cost() -> Cost:
+	return upgrade_cost() if upgrading else Cost.new()
 
 
 func finish_upgrade() -> void:
@@ -104,8 +104,8 @@ func info() -> Dictionary:
 	elif level < max_level() and village != null and not devastated and not repairing:
 		lines.append("Next level: {hp} %d" % roundi(hp_at(level + 1)))
 		actions.append({
-			"label": "Upgrade %s (%s)" % ["gate" if kind == "gate" else "wall", Config.cost_icons(upgrade_cost())],
-			"disabled": not can_upgrade() or not village.economy.can_afford(upgrade_cost()),
+			"label": "Upgrade %s (%s)" % ["gate" if kind == "gate" else "wall", upgrade_cost().icons()],
+			"disabled": not can_upgrade() or not village.economy.can_afford_cost(upgrade_cost()),
 			"action": func() -> void: game.command("upgrade_tower", {"building": nid}),
 		})
 	return {"title": title, "lines": lines, "actions": actions}

@@ -180,8 +180,8 @@ func info() -> Dictionary:
 			adds = ", a barracks bench by its door"
 		lines.append("Next level: {hp} %d%s" % [roundi(hp_at(level + 1)), adds])
 		actions.append({
-			"label": "Upgrade %s (%s)" % [name_in_text(), Config.cost_icons(upgrade_cost())],
-			"disabled": not can_upgrade() or not village.economy.can_afford(upgrade_cost()),
+			"label": "Upgrade %s (%s)" % [name_in_text(), upgrade_cost().icons()],
+			"disabled": not can_upgrade() or not village.economy.can_afford_cost(upgrade_cost()),
 			"action": func() -> void: game.command("upgrade_tower", {"building": nid}),
 		})
 	_research_info(lines, actions)

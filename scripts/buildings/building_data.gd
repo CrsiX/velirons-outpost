@@ -6,7 +6,7 @@ extends Resource
 ## the map places (gate, wall, wall tower, town hall). The id ("tower") is
 ## what saves, commands, the co-op messages, scenarios (`build`, `pieces_hp`,
 ## `piece_levels`) and map files name. Kinds with fields of their own are
-## subclasses (TowerData, TownHallData, WarehouseData). Its upgrade levels are
+## subclasses (TowerData, TownHallData, WarehouseData, MarketData). Its upgrade levels are
 ## a BuildingLevels file of their own in data/building_levels/, which kinds
 ## share (watchtowers and wall towers). Values in data/buildings/<id>.tres:
 ## the numbers of every table are in data/, single tunable values in

@@ -4,9 +4,9 @@ Status: **the equipment is built** (§2-4, §6: `data/items/` and `ItemData`, it
 `ARMOURY_CAP`; `Hero` equipment section, `Armoury`, the `equip` / `unequip` commands, the hero
 panel's slots and the armoury dialog, a library page per slot, `items_bot`), and so is **where
 equipment comes from** (§5: `ItemDrops`, `Config.ITEM_SOURCES_*`; the market's equipment offer,
-`MARKET` "item_offer"), and so are **relics** (§7: `data/relics/`, `RelicData`, `Relics`; village-wide and
+`MarketData.item_offer`), and so are **relics** (§7: `data/relics/`, `RelicData`, `Relics`; village-wide and
 map-wide relics in `Village.relics` and the armoury's Relics tab; the market's relic offer,
-brought by its trader, `MARKET` "relic_after"; the library's Relics page; the tactical map's
+brought by its trader, `MarketData.relic_after`; the library's Relics page; the tactical map's
 rumours), and so is **selling them** at the market, to the guild or another player
 (docs/market-design.md §8.1). Numbers live in
 `data/items/` (equipment), `data/relics/` (relics) and `scripts/core/config.gd` (single values), never here.

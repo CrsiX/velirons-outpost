@@ -486,7 +486,7 @@ func cancel_refund() -> Dictionary:
 	var share := refund_share()
 	var paid := paid_cost()
 	if complete:
-		paid = repair_paid if repairing else pending_upgrade_cost()
+		paid = repair_paid if repairing else pending_upgrade_cost().to_dict()
 	for res in paid:
 		var n := floori(paid[res] * share)
 		if n > 0:
@@ -541,9 +541,9 @@ func cancel_upgrade() -> void:
 	queue_redraw()
 
 
-## Override: cost refunded when an ordered upgrade is cancelled.
-func pending_upgrade_cost() -> Dictionary:
-	return {}
+## Override: cost refunded when an ordered upgrade is cancelled (nothing: zero).
+func pending_upgrade_cost() -> Cost:
+	return Cost.new()
 
 
 func finish() -> void:

@@ -121,8 +121,8 @@ const BOT := {
 ##                      come (false: never);
 ##   "keep_food_s", "keep_materials": what is never sold: this many seconds of
 ##                      food upkeep (at least "min_food"), this much material
-##                      (plus what waits for it); the rest is sold in Config.MARKET
-##                      "lot"s while a trader works the market;
+##                      (plus what waits for it); the rest is sold in lots
+##                      (MarketData.lot) while a trader works the market;
 ##   "relic_spare":    a relic on offer is bought with gold beyond this much
 ##                      (over BOT "gold_reserve" and the next unit);
 ##                      spare gold is also a reason to keep a trader (he brings

@@ -65,8 +65,8 @@ func materials_spent() -> int:
 	return n
 
 
-func upgrade_cost() -> Dictionary:
-	return material().scaled_cost(building_data().at_level(level + 1).cost).to_dict() if level < max_level() else {}
+func upgrade_cost() -> Cost:
+	return material().scaled_cost(building_data().at_level(level + 1).cost) if level < max_level() else Cost.new()
 
 
 func start_upgrade() -> void:
@@ -76,8 +76,8 @@ func start_upgrade() -> void:
 	queue_redraw()
 
 
-func pending_upgrade_cost() -> Dictionary:
-	return upgrade_cost() if upgrading else {}
+func pending_upgrade_cost() -> Cost:
+	return upgrade_cost() if upgrading else Cost.new()
 
 
 func finish_upgrade() -> void:
@@ -263,8 +263,8 @@ func info() -> Dictionary:
 	elif level < max_level() and not repairing:
 		var bonus := (building_data().at_level(level + 1) as TowerLevelData).range_bonus - (building_data().at_level(level) as TowerLevelData).range_bonus
 		actions.append({
-			"label": "Upgrade tower (%s)" % Config.cost_icons(upgrade_cost()),
-			"disabled": not village.economy.can_afford(upgrade_cost()),
+			"label": "Upgrade tower (%s)" % upgrade_cost().icons(),
+			"disabled": not village.economy.can_afford_cost(upgrade_cost()),
 			"action": func() -> void: game.command("upgrade_tower", {"building": nid}),
 		})
 		lines.append("Next level: +%.1f range, {hp} %d" % [bonus, roundi(hp_at(level + 1))])

@@ -944,8 +944,9 @@ func hotkey_upgrade() -> void:
 	if not b.can_upgrade():
 		toast("Can't upgrade that now", UiTheme.BAD)
 		return
-	if not game.economy.can_afford(b.upgrade_cost()):
-		toast("Not enough for the upgrade (%s)" % Config.cost_text(b.upgrade_cost()), UiTheme.BAD)
+	var cost: Cost = b.upgrade_cost()
+	if not game.economy.can_afford_cost(cost):
+		toast("Not enough for the upgrade (%s)" % cost.text(), UiTheme.BAD)
 		return
 	if _do("upgrade_tower", {"building": b.nid})["ok"]:
 		_refresh_selected()
@@ -1374,12 +1375,10 @@ func _refresh_people() -> void:
 	var ruined := game.construction.ruined_huts()
 	_rebuild_huts_button.visible = not ruined.is_empty()
 	if not ruined.is_empty():
-		var each: Dictionary = Hut.rebuild_cost()
-		var all := {}
-		for k in each:
-			all[k] = int(each[k]) * ruined.size()
-		set_rich_text(_rebuild_huts_button, "Rebuild all huts (%d)  (%s)" % [ruined.size(), Config.cost_icons(all)])
-		_rebuild_huts_button.disabled = not game.economy.can_afford(each)
+		var each := Hut.rebuild_cost()
+		var all := Cost.make(each.gold * ruined.size(), each.food * ruined.size(), each.materials * ruined.size())
+		set_rich_text(_rebuild_huts_button, "Rebuild all huts (%d)  (%s)" % [ruined.size(), all.icons()])
+		_rebuild_huts_button.disabled = not game.economy.can_afford_cost(each)
 	var sig := ",".join(list.map(func(c: Civilian) -> String: return str(c.get_instance_id())))
 	if sig != _people_signature:
 		_people_signature = sig

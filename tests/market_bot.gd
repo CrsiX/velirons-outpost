@@ -67,17 +67,18 @@ func _finish() -> void:
 
 
 func _test_config() -> void:
-	var mk: Dictionary = Config.MARKET
-	var lv: Array = mk["levels"]
-	var ok := lv.size() == 3 and BuildingData.find(&"market").hp.size() == lv.size()
-	for i in lv.size():
-		ok = ok and int(lv[i]["stock"]) > 0 and int(lv[i]["caravans"]) > 0 and float(lv[i]["tax"]) >= 0.0
-		if i > 0:
-			ok = ok and int(lv[i]["stock"]) > int(lv[i - 1]["stock"]) and float(lv[i]["tax"]) < float(lv[i - 1]["tax"]) and lv[i].has("cost") and lv[i].has("work_time")
+	var mk := MarketData.instance()
+	var ok := mk.level_count() == 3 and mk.hp.size() == mk.level_count()
+	for i in range(1, mk.level_count() + 1):
+		var l := mk.level(i)
+		ok = ok and l.stock > 0 and l.caravans > 0 and l.tax >= 0.0
+		if i > 1:
+			ok = ok and l.stock > mk.level(i - 1).stock and l.tax < mk.level(i - 1).tax and not l.cost.is_zero() and l.work_time > 0.0
 	check(ok, "market levels: more stock and lower tax each level, an upgrade cost and time, HP for each")
+	check(mk.good_ids() == ["food", "materials"] and mk.lot > 0, "the market trades food and building material, in that order")
 	for good in ["food", "materials"]:
-		var buy_each := float(mk["buy"][good]["gold"]) / float(mk["buy"][good]["amount"])
-		var sell_each := float(mk["sell"][good]) / float(mk["lot"])
+		var buy_each := float(mk.good_of(good).gold) / float(mk.good_of(good).amount)
+		var sell_each := float(mk.good_of(good).sell_gold) / float(mk.lot)
 		check(sell_each < buy_each, "%s sells for less than it costs to buy (%.2f < %.2f gold each)" % [good, sell_each, buy_each])
 		var res := Economy.res_of(good)
 		var emergency_each := float(Config.EMERGENCY_TRADE_GOLD[res]) / float(Config.EMERGENCY_TRADE_AMOUNT[res])
@@ -120,7 +121,7 @@ func _test_placing() -> void:
 	check(v.construction.placement_error("market", t2) == "The village has a marketplace already" or t2 == Vector2i(-1, -1), "one per village: a second one is refused (%s)" % v.construction.placement_error("market", t2))
 	m.finish()
 	v.construction.queue.erase(m)
-	check(m.working() and is_equal_approx(m.stock("food"), floorf(m.capacity() * float(Config.MARKET["start_stock"]))), "finished, the guild's stock starts at %d each" % int(m.stock("food")))
+	check(m.working() and is_equal_approx(m.stock("food"), floorf(m.capacity() * MarketData.instance().start_stock)), "finished, the guild's stock starts at %d each" % int(m.stock("food")))
 
 
 func _test_trader() -> void:
@@ -133,11 +134,11 @@ func _test_trader() -> void:
 	m.relic_offer.clear()
 	m.stationed = 0.0
 	check(await wait_until(func() -> bool: return m.stationed > 0.5, 10.0), "his time at the market counts towards a relic (%.1f s)" % m.stationed)
-	m.stationed = float(Config.MARKET["relic_after"]) - 0.5
-	check(await wait_until(func() -> bool: return not m.relic_offer.is_empty(), 10.0) and m.stationed < 1.0, "every %s s of his time he brings a relic for sale (%s)" % [str(Config.MARKET["relic_after"]), str(m.relic_offer)])
+	m.stationed = MarketData.instance().relic_after - 0.5
+	check(await wait_until(func() -> bool: return not m.relic_offer.is_empty(), 10.0) and m.stationed < 1.0, "every %s s of his time he brings a relic for sale (%s)" % [str(MarketData.instance().relic_after), str(m.relic_offer)])
 	var first: String = m.relic_offer[0] if not m.relic_offer.is_empty() else ""
 	m.relic_offer.assign(["peace_ribbon"])  # (marks the old one: a new one replaces it)
-	m.stationed = float(Config.MARKET["relic_after"]) - 0.5
+	m.stationed = MarketData.instance().relic_after - 0.5
 	check(await wait_until(func() -> bool: return m.stationed < 1.0, 10.0) and m.relic_offer.size() == 1 and m.relic_offer[0] != "peace_ribbon", "not bought in time: the next one replaces it (first %s, now %s)" % [first, str(m.relic_offer)])
 	m.relic_offer.clear()
 
@@ -146,10 +147,10 @@ func _test_buying() -> void:
 	var gold := v.economy.amount("gold")
 	var food := v.economy.amount("food")
 	var stock := m.stock("food")
-	var lot: Dictionary = Config.MARKET["buy"]["food"]
+	var lot := MarketData.instance().good_of("food")
 	var r := game.command("market_buy", {"building": m.nid, "good": "food"})
-	check(r["ok"] and is_equal_approx(v.economy.amount("gold"), gold - int(lot["gold"])) and is_equal_approx(v.economy.amount("food"), food + int(lot["amount"])), "buying a lot of food: gold for food, at once")
-	check(is_equal_approx(m.stock("food"), stock - int(lot["amount"])), "it comes out of the guild's stock")
+	check(r["ok"] and is_equal_approx(v.economy.amount("gold"), gold - lot.gold) and is_equal_approx(v.economy.amount("food"), food + lot.amount), "buying a lot of food: gold for food, at once")
+	check(is_equal_approx(m.stock("food"), stock - lot.amount), "it comes out of the guild's stock")
 	m.add_stock("materials", -m.stock("materials"))
 	check(not game.command("market_buy", {"building": m.nid, "good": "materials"})["ok"], "sold out: refused (%s)" % m.buy_error("materials"))
 	m.add_stock("materials", m.capacity() / 2.0)
@@ -166,16 +167,16 @@ func _test_dialog() -> void:
 	await frames(2)
 	check(d.visible and d.tiles.has("buy:food") and d.tiles.has("pile:materials"), "K opens the dialog: the guild's goods and our pile as tiles")
 	var tile: Button = d.tiles.get("buy:food")
-	var lot: Dictionary = Config.MARKET["buy"]["food"]
+	var lot := MarketData.instance().good_of("food")
 	if tile != null:
 		var price_text := (tile.get_node("Price/Text") as Label).text
 		var amount_text := (tile.get_node("Amount/Text") as Label).text
-		check(price_text == str(int(lot["gold"])) and amount_text == str(int(m.stock("food"))), "the guild's food: its price (%s) on top, its stock (%s) below" % [price_text, amount_text])
+		check(price_text == str(lot.gold) and amount_text == str(int(m.stock("food"))), "the guild's food: its price (%s) on top, its stock (%s) below" % [price_text, amount_text])
 	d.select("buy:food")
 	var food := v.economy.amount("food")
 	var gold := v.economy.amount("gold")
 	d.press_button()
-	check(is_equal_approx(v.economy.amount("food"), food + int(lot["amount"])) and is_equal_approx(v.economy.amount("gold"), gold - int(lot["gold"])), "its details' button buys a lot at once")
+	check(is_equal_approx(v.economy.amount("food"), food + lot.amount) and is_equal_approx(v.economy.amount("gold"), gold - lot.gold), "its details' button buys a lot at once")
 	var id := ItemDrops.pool(game)[1]
 	v.armoury.add(id)
 	hud.toggle_market()
@@ -191,7 +192,7 @@ func _test_dialog() -> void:
 	v.armoury.take(id)
 	d.refresh()
 	check(not d.tiles.has("own:" + id), "gone from the armoury: its tile is gone")
-	# A full armoury: the MARKET "dialog_items" with the most copies, the newest
+	# A full armoury: the Config.MARKET_DIALOG_ITEMS with the most copies, the newest
 	# first among equals; the rest behind "...", which opens the armoury.
 	var pool := ItemDrops.pool(game)
 	var many: Array[String] = []
@@ -201,7 +202,7 @@ func _test_dialog() -> void:
 	v.armoury.add(many[0])  # (two of the oldest)
 	d.select("buy:food")
 	var shown := d.tiles.keys().filter(func(k: String) -> bool: return k.begins_with("own:"))
-	var n := int(Config.MARKET["dialog_items"])
+	var n := Config.MARKET_DIALOG_ITEMS
 	var want: Array = ["own:" + many[0], "own:" + many[5], "own:" + many[4]].slice(0, n)
 	check(shown.size() == n and want.all(func(k: String) -> bool: return shown.has(k)), "the most copies first, then the newest: %s" % str(shown))
 	check(d.tiles.has("more") and ((d.tiles["more"] as Button).get_node("Amount/Text") as Label).text == "+%d" % (many.size() - n), "the rest behind \"...\", how many on its badge")
@@ -225,7 +226,7 @@ func _test_dialog() -> void:
 
 
 func _test_selling() -> void:
-	var lot := int(Config.MARKET["lot"])
+	var lot := MarketData.instance().lot
 	var food := v.economy.amount("food")
 	var r := game.command("market_sell", {"building": m.nid, "good": "food", "amount": lot})
 	check(r["ok"] and is_equal_approx(v.economy.amount("food"), food - lot) and int(m.pile["food"]) + m.packed_total() >= lot - 1, "put up for sale: it leaves the village's stock at once")
@@ -285,7 +286,7 @@ func _test_turn_back() -> void:
 	var e := _foe("goblin", ahead)
 	game.fog.update_surveillance()
 	check(await wait_until(func() -> bool: return tc.returning, 5.0), "an enemy on the road ahead: it turns back")
-	var full := int(Config.MARKET["load"])
+	var full := MarketData.instance().caravan_load
 	m.packed["food"] = full - 10  # (the trader packed another load meanwhile; the enemy keeps it in)
 	var pile := int(m.pile["food"])
 	check(await wait_until(when_gone(tc, func(x: TradeCaravan) -> bool: return x.dead), 60.0) and m.packed_total() == full and int(m.pile["food"]) == pile + 20,
@@ -362,7 +363,7 @@ func _test_destroyed() -> void:
 	var r := game.command("recruit_villager", {"role": "gatherer"})
 	check(r["ok"], "a gatherer is recruited")
 	check(await wait_until(func() -> bool: return m.stock("food") >= stock + cargo - 0.5, 150.0), "a gatherer carries it to the market: into the guild's stock")
-	var fee := floori(cargo * float(Config.MARKET["buy"]["food"]["gold"]) / float(Config.MARKET["buy"]["food"]["amount"]) * float(Config.MARKET["finder_fee"]))
+	var fee := floori(cargo * float(MarketData.instance().good_of("food").gold) / float(MarketData.instance().good_of("food").amount) * MarketData.instance().finder_fee)
 	check(fee > 0 and v.economy.amount("gold") >= gold + fee - 0.5, "for a finder's fee (%d gold)" % fee)
 
 
@@ -517,18 +518,18 @@ func _test_order_book() -> void:
 	b.population.recruit("trader")
 	await wait_until(func() -> bool: return ms[1].is_open(), 30.0)
 	ms[1].put_up("food", 60)  # (and a buys at once, before b's trader packs any of it for the edge)
-	var lot: Dictionary = Config.MARKET["buy"]["food"]
+	var lot := MarketData.instance().good_of("food")
 	check(ms[0].source("food") == ms[1], "a's purchase is filled from b's pile first")
 	var a_gold := a.economy.amount("gold")
 	var a_food := a.economy.amount("food")
 	var b_gold := b.economy.amount("gold")
 	var r := game.commands.submit(a, "market_buy", {"building": ms[0].nid, "good": "food"})
-	check(r["ok"] and is_equal_approx(a.economy.amount("gold"), a_gold - int(lot["gold"])) and is_equal_approx(a.economy.amount("food"), a_food), "a pays now; the food comes by caravan")
+	check(r["ok"] and is_equal_approx(a.economy.amount("gold"), a_gold - lot.gold) and is_equal_approx(a.economy.amount("food"), a_food), "a pays now; the food comes by caravan")
 	check(ms[1].orders.size() == 1, "an order on b's book")
-	check(await wait_until(func() -> bool: return a.economy.amount("food") >= a_food + int(lot["amount"]), 300.0), "b's trader packs it, the caravan reaches a")
-	check(b.economy.amount("gold") >= b_gold + int(lot["gold"]) - 0.5, "b is paid the full price: no tax between players")
-	# Demands: a log line for everyone, at most one per player per MARKET "demand_cooldown".
-	var ask := {"good": "food", "amount": int(lot["amount"]) * int(Config.MARKET["demand_lots"])}
+	check(await wait_until(func() -> bool: return a.economy.amount("food") >= a_food + lot.amount, 300.0), "b's trader packs it, the caravan reaches a")
+	check(b.economy.amount("gold") >= b_gold + lot.gold - 0.5, "b is paid the full price: no tax between players")
+	# Demands: a log line for everyone, at most one per player per MarketData.demand_cooldown.
+	var ask := {"good": "food", "amount": lot.amount * MarketData.instance().demand_lots}
 	var heard: Array[String] = []  # (b's log lines of a's asks; the log itself drops old lines)
 	b.events.logged.connect(func(_l: int, t: String) -> void:
 		if t.begins_with(a.village_name + " wants to buy"):
@@ -537,7 +538,7 @@ func _test_order_book() -> void:
 	game.commands.submit(a, "post_demand", ask)
 	check(heard.size() == 1, "asking again at once posts nothing")
 	check(game.commands.submit(b, "post_demand", ask)["ok"], "the wait is each player's own: b can ask")
-	game.clock += float(Config.MARKET["demand_cooldown"]) + 0.1
+	game.clock += MarketData.instance().demand_cooldown + 0.1
 	check(game.commands.submit(a, "post_demand", ask)["ok"], "after the cooldown a can ask again")
 	await _test_coop_items(a, b, ms[0], ms[1])
 	game.queue_free()
@@ -557,7 +558,7 @@ func _test_coop_items(a: Village, b: Village, ma: Market, mb: Market) -> void:
 	var r := game.commands.submit(b, "market_sell_item", {"building": mb.nid, "item": id, "price": guild})
 	var u := int(r.get("sale", 0))
 	var it := mb.sale(u)
-	check(r["ok"] and not it.is_empty() and is_equal_approx(float(it["wait"]), float(Config.MARKET["edge_delay"])), "at the guild's price: a countdown for the others first")
+	check(r["ok"] and not it.is_empty() and is_equal_approx(float(it["wait"]), MarketData.instance().edge_delay), "at the guild's price: a countdown for the others first")
 	check(Market.offers_for(a).any(func(o: Dictionary) -> bool: return int(o["s"]["u"]) == u), "a sees it among the other players' items")
 	var a_gold := a.economy.amount("gold")
 	var b_gold := b.economy.amount("gold")

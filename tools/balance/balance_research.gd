@@ -89,7 +89,7 @@ func _upgrade_hall(hall: TownHall) -> void:
 		return
 	if not p.market.steady() or not _site_room():
 		return
-	var cost: Dictionary = hall.upgrade_cost()
+	var cost := hall.upgrade_cost().to_dict()
 	if not _can_afford(cost):
 		_claim(cost)  # (the military waits: the hall is the way to the tiers)
 		return

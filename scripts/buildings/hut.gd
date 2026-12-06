@@ -55,12 +55,8 @@ func can_repair() -> bool:
 
 
 ## A ruined hut is rebuilt for REPAIR_SHARE of a hut's price.
-static func rebuild_cost() -> Dictionary:
-	var out := {}
-	var full := BuildingData.find(&"hut").cost.to_dict()
-	for k in full:
-		out[k] = ceili(full[k] * Config.REPAIR_SHARE)
-	return out
+static func rebuild_cost() -> Cost:
+	return BuildingData.find(&"hut").cost.share_up(Config.REPAIR_SHARE)
 
 
 ## Burns the hut down; whoever lived here dies with it.
@@ -112,11 +108,11 @@ func info() -> Dictionary:
 	elif ruined:
 		d["title"] = "Ruined Hut"
 		lines.append("Destroyed by enemies.")
-		lines.append("Rebuild for %s." % Config.cost_icons(Hut.rebuild_cost()))
+		lines.append("Rebuild for %s." % Hut.rebuild_cost().icons())
 		var actions: Array[Dictionary] = d["actions"]
 		actions.append({
 			"label": "Rebuild",
-			"disabled": not village.economy.can_afford(Hut.rebuild_cost()),
+			"disabled": not village.economy.can_afford_cost(Hut.rebuild_cost()),
 			"action": func() -> void: game.command("rebuild_hut", {"building": nid}),
 		})
 	else:

@@ -231,15 +231,15 @@ func entries() -> Array[Dictionary]:
 	var m := market
 	var items := hud.game.items_enabled()
 	# The guild's goods, equipment on offer and the trader's relic.
-	for good: String in Config.MARKET["buy"]:
-		var lot: Dictionary = Config.MARKET["buy"][good]
+	for lot in MarketData.instance().goods:
+		var good := Economy.id(lot.good)
 		out.append({"key": "buy:" + good, "row": 0, "group": 0, "art": _good_art(good), "amount": str(int(m.stock(good))),
-			"price": int(lot["gold"]), "get": false, "dim": m.source(good) == null})
+			"price": lot.gold, "get": false, "dim": m.source(good) == null})
 	if items:
 		for i in m.item_offer.size():
 			var id := m.item_offer[i]
 			out.append({"key": "offer:%d:%s" % [i, id], "row": 0, "group": 1, "art": Config.item_icon(id), "amount": "", "price": Market.offer_price(id), "get": false, "dim": false})
-		var left := _minutes(maxf(0.0, float(Config.MARKET["relic_after"]) - m.stationed))
+		var left := _minutes(maxf(0.0, MarketData.instance().relic_after - m.stationed))
 		if not m.relic_offer.is_empty():
 			var r := m.relic_offer[0]
 			out.append({"key": "relic:" + r, "row": 0, "group": 2, "art": Config.relic_icon(r), "amount": left, "price": Market.offer_price(r), "get": false, "dim": false})
@@ -249,7 +249,7 @@ func entries() -> Array[Dictionary]:
 	var tax := m.tax()
 	for good: String in m.pile:
 		out.append({"key": "pile:" + good, "row": 1, "group": 0, "art": _good_art(good), "amount": str(int(m.pile[good])),
-			"price": floori(float(Config.MARKET["sell"][good]) * (1.0 - tax)), "get": true, "dim": int(m.pile[good]) <= 0})
+			"price": floori(float(MarketData.instance().good_of(good).sell_gold) * (1.0 - tax)), "get": true, "dim": int(m.pile[good]) <= 0})
 	var v := hud.game.player_village
 	var own := shown_own(v, selected.get_slice(":", 1) if selected.begins_with("own:") else "")
 	for id: String in own["shown"]:
@@ -270,7 +270,7 @@ func entries() -> Array[Dictionary]:
 
 
 ## The items and relics of `v` the dialog shows to sell: {"shown": the
-## MARKET "dialog_items" with the most copies (the newest first among equals;
+## Config.MARKET_DIALOG_ITEMS with the most copies (the newest first among equals;
 ## `keep`, if held, always among them), "hidden": the rest, behind the "..."
 ## tile that opens the armoury}.
 static func shown_own(v: Village, keep := "") -> Dictionary:
@@ -280,7 +280,7 @@ static func shown_own(v: Village, keep := "") -> Dictionary:
 		var ca := copies(v, a)
 		var cb := copies(v, b)
 		return ca > cb if ca != cb else v.armoury.arrival(a) > v.armoury.arrival(b))
-	var n := int(Config.MARKET["dialog_items"])
+	var n := Config.MARKET_DIALOG_ITEMS
 	var shown: Array[String] = []
 	shown.assign(all.slice(0, n))
 	if keep != "" and all.has(keep) and not shown.has(keep) and n > 0:
@@ -331,8 +331,8 @@ func details(key: String) -> Dictionary:
 	var arg := key.get_slice(":", 1)
 	match kind:
 		"buy":
-			var lot: Dictionary = Config.MARKET["buy"][arg]
-			var n := int(lot["amount"])
+			var lot := MarketData.instance().good_of(arg)
+			var n := lot.amount
 			var from := m.source(arg)
 			d["art"] = _good_art(arg)
 			d["name"] = _good_title(arg)
@@ -342,15 +342,15 @@ func details(key: String) -> Dictionary:
 			else:
 				d["desc"] = "Bought at once from the guild's stock, %d at a time. The guild's caravans refill it." % n
 			var err := m.buy_error(arg)
-			buttons.append({"text": "Buy %s  (%s)" % [Config.cost_icons({arg: n}), Config.cost_icons({"gold": lot["gold"]})], "disabled": err != "", "why": err, "style": "primary",
+			buttons.append({"text": "Buy %s  (%s)" % [Config.cost_icons({arg: n}), Config.cost_icons({"gold": lot.gold})], "disabled": err != "", "why": err, "style": "primary",
 				"action": func() -> void: _command("market_buy", {"building": m.nid, "good": arg})})
 			if hud.game.villages.size() > 1:
-				var ask := n * int(Config.MARKET["demand_lots"])
+				var ask := n * MarketData.instance().demand_lots
 				buttons.append({"text": "Ask the others for %s" % Config.cost_icons({arg: ask}), "disabled": false, "why": "", "style": "",
 					"action": func() -> void: _command("post_demand", {"good": arg, "amount": ask})})
 		"pile":
-			var lot_n := int(Config.MARKET["lot"])
-			var gold := floori(float(Config.MARKET["sell"][arg]) * (1.0 - m.tax()))
+			var lot_n := MarketData.instance().lot
+			var gold := floori(float(MarketData.instance().good_of(arg).sell_gold) * (1.0 - m.tax()))
 			d["art"] = _good_art(arg)
 			d["name"] = "%s for sale" % _good_title(arg)
 			d["sub"] = "Your pile: %d  ·  packed: %d  ·  the pile holds %d" % [int(m.pile[arg]), int(m.packed[arg]), int(m.capacity())]
@@ -375,7 +375,7 @@ func details(key: String) -> Dictionary:
 				"action": func() -> void: _command("market_buy_item", {"building": m.nid, "item": id})})
 		"relic":
 			_item_text(d, arg)
-			d["note"] = "On offer for %s more of the trader's time here%s." % [_minutes(maxf(0.0, float(Config.MARKET["relic_after"]) - m.stationed)), "" if m.is_open() else " (he is away: it waits)"]
+			d["note"] = "On offer for %s more of the trader's time here%s." % [_minutes(maxf(0.0, MarketData.instance().relic_after - m.stationed)), "" if m.is_open() else " (he is away: it waits)"]
 			if Relics.has_relic(v, arg):
 				d["note"] += " You have one: a second does nothing more."
 			var err := m.item_buy_error(arg)
@@ -385,9 +385,9 @@ func details(key: String) -> Dictionary:
 			d["art"] = "icon_lock"
 			d["name"] = "The next relic"
 			if m.worker == null:
-				d["desc"] = "A trader tending the market brings a new relic for sale every %s of his time." % _minutes(float(Config.MARKET["relic_after"]))
+				d["desc"] = "A trader tending the market brings a new relic for sale every %s of his time." % _minutes(MarketData.instance().relic_after)
 			else:
-				d["desc"] = "Your trader brings one in %s more of his time here%s." % [_minutes(maxf(0.0, float(Config.MARKET["relic_after"]) - m.stationed)), "" if m.is_open() else " (he is away: it waits)"]
+				d["desc"] = "Your trader brings one in %s more of his time here%s." % [_minutes(maxf(0.0, MarketData.instance().relic_after - m.stationed)), "" if m.is_open() else " (he is away: it waits)"]
 		"own":
 			_item_text(d, arg)
 			d["sub"] += "  ·  in your armoury" if not Relics.is_relic(arg) else ""
@@ -396,7 +396,7 @@ func details(key: String) -> Dictionary:
 				var at := price if price_for == key else guild
 				d["price"] = true
 				if at <= guild:
-					d["note"] = "The guild pays %d. At %d gold the other players have %d s to buy it; then the guild buys it for %d." % [guild, at, roundi(float(Config.MARKET["edge_delay"])), guild]
+					d["note"] = "The guild pays %d. At %d gold the other players have %d s to buy it; then the guild buys it for %d." % [guild, at, roundi(MarketData.instance().edge_delay), guild]
 				else:
 					d["note"] = "The guild pays %d. At %d gold it waits for another player to buy it; you can take it back until then." % [guild, at]
 				var err := m.sell_item_error(arg, at)
@@ -657,13 +657,13 @@ func _update_head() -> void:
 		_upgrade.text = "Upgrading: %d%%" % int(100.0 * m.work_fraction())
 	elif m.level < m.max_level() and not m.repairing:
 		_upgrade.visible = true
-		_upgrade.disabled = not m.village.economy.can_afford(m.upgrade_cost())
-		var label := "Upgrade  (%s)" % Config.cost_icons(m.upgrade_cost())
+		_upgrade.disabled = not m.village.economy.can_afford_cost(m.upgrade_cost())
+		var label := "Upgrade  (%s)" % m.upgrade_cost().icons()
 		if _upgrade.get_meta("label", "") != label:
 			_upgrade.set_meta("label", label)
 			hud.set_rich_text(_upgrade, label)
 		var nxt := m.spec_level_at(m.level + 1)
-		_upgrade.tooltip_text = "Level %d: stock %d, %d caravans on the road at once, a lower guild tax" % [m.level + 1, int(nxt["stock"]), int(nxt["caravans"]) + m.village.extra_caravans()]
+		_upgrade.tooltip_text = "Level %d: stock %d, %d caravans on the road at once, a lower guild tax" % [m.level + 1, nxt.stock, nxt.caravans + m.village.extra_caravans()]
 	else:
 		_upgrade.visible = false
 	var road := m.road_count()
@@ -734,7 +734,7 @@ func _build_details(spec: Dictionary) -> void:
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(value)
 		_d["price"] = value
-		for step: int in Config.MARKET["price_steps"]:
+		for step in Config.MARKET_PRICE_STEPS:
 			row.add_child(_price_button("%+d" % step, func() -> void: price = maxi(price + step, 0)))
 		var guild := _price_button("Guild's", func() -> void: price = market.guild_price(selected.get_slice(":", 1)))
 		guild.tooltip_text = "What the guild pays"
