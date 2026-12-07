@@ -10,7 +10,7 @@ lobby and co-op dialogs are in docs/multiplayer-design.md.
 The whole UI is built in code (no `.tscn` layouts): `scripts/ui/hud.gd` (class `Hud`, a
 CanvasLayer) for the game, `scripts/ui/title_screen.gd` for the title, plus the files named below.
 Layout constants (sizes, margins, timings of the interface) live in those files; balance numbers
-live in `scripts/core/config.gd`. This document does not copy either: it says why.
+live in `scripts/core/config.gd` (single values) and `data/` (tables). This document does not copy either: it says why.
 
 ## 1. Principles
 

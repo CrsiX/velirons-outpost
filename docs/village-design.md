@@ -5,8 +5,8 @@ Status: **built; describes the current code**. Tested by tests/sim_bot.gd (also 
 and tests/siege_bot.gd (the town hall, the last stand, several builders on a site).
 Scope: one player's village: resources, huts and villagers, the town hall, the buildings outside
 the walls, the warnings and the villager list. Sections marked *(designed, not built)* describe
-agreed design the code doesn't have yet; the rest describes the code. Every number lives in `scripts/core/config.gd` (the tables
-named below); this document says why they are shaped as they are. Military units, barracks
+agreed design the code doesn't have yet; the rest describes the code. Every number lives in `data/` (the tables
+named below: `data/buildings/`, `data/civilians/`, ...) or, for single values, in `scripts/core/config.gd`; this document says why they are shaped as they are. Military units, barracks
 sorties and training are in docs/military-design.md. The map, special objects and mines are in
 docs/world-design.md. Co-op transfers are in docs/multiplayer-design.md.
 

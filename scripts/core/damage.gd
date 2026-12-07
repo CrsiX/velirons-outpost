@@ -22,11 +22,3 @@ static func id(category: Category) -> StringName:
 	var key: String = Category.keys()[category]
 	return StringName(key.to_lower())
 
-
-## Bridge for the tables that still name a category as a string
-## (none left but tests): the category named `category` ("melee").
-## Deleted once no table does (docs/data-refactor-plan.md, step 24).
-static func legacy(category: String) -> Category:
-	var c: int = Category.get(category.to_upper(), -1)
-	assert(c >= 0, "no damage category %s" % category)
-	return c as Category

@@ -32,7 +32,7 @@ var portrait := "portrait_brenna"
 # --- the baseline (docs/scenarios-design.md §1: nothing carries over) -----------------------
 
 ## "easy", "normal" or "hard": scales what `enemy_scale` doesn't (speed and
-## loot; Config.DIFFICULTY_MULTIPLIERS).
+## loot; Config.difficulty_multiplier).
 var difficulty := "normal"
 ## The enemies' hp, damage and spell damage scaled by these instead of by the
 ## difficulty (null: by the difficulty). Below Easy is fine.

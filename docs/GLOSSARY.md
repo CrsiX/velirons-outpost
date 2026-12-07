@@ -1,6 +1,6 @@
 # Glossary
 
-Game terms as used in code, docs and tests. One line each, no numbers (the code has them: usually `scripts/core/config.gd`). Longer reasoning is in the doc named at the end of a line.
+Game terms as used in code, docs and tests. One line each, no numbers (the code has them: a table's in `data/<table>/`, a single value in `scripts/core/config.gd`). Longer reasoning is in the doc named at the end of a line.
 
 ## Village and economy
 - **Outpost / village**: the walled block of huts, walls, gates, wall towers and (usually) the town hall a player runs. `village-design.md`

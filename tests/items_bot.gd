@@ -301,16 +301,17 @@ func _test_armour() -> void:
 	check(is_equal_approx(h.max_hp - h.hp, 10.0 * ItemData.find(&"bearskin").taken), "bearskin: more damage taken")
 	h.take_damage(10.0, e, Damage.Category.PURE)
 	check(is_equal_approx(h.max_hp - h.hp, 10.0 * ItemData.find(&"bearskin").taken + 10.0), "pure damage is never scaled")
-	for pair in [["buckler", "melee"], ["buckler", "projectile"], ["magical_shield", "magical"]]:
+	for pair in [["buckler", Damage.Category.MELEE], ["buckler", Damage.Category.PROJECTILE], ["magical_shield", Damage.Category.MAGICAL]]:
 		wear([pair[0]])
+		var cat: Damage.Category = pair[1]
 		var blocked := 0
 		for i in 400:
 			h.hp = h.max_hp
-			h.take_damage(1.0, e, Damage.legacy(pair[1]))
+			h.take_damage(1.0, e, cat)
 			if h.hp >= h.max_hp:
 				blocked += 1
-		var want: float = ItemData.find(pair[0]).block.get(pair[1])
-		check(absf(blocked / 400.0 - want) < 0.08, "%s: blocks about %d %% of %s hits whole (%d of 400)" % [pair[0], int(want * 100.0), pair[1], blocked])
+		var want: float = ItemData.find(pair[0]).block.chance(cat)
+		check(absf(blocked / 400.0 - want) < 0.08, "%s: blocks about %d %% of %s hits whole (%d of 400)" % [pair[0], int(want * 100.0), Damage.id(cat), blocked])
 	wear(["buckler"])
 	var hits := 0
 	for i in 100:

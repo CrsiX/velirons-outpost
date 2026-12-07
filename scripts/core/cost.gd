@@ -22,14 +22,6 @@ static func make(p_gold := 0, p_food := 0, p_materials := 0) -> Cost:
 	return c
 
 
-## Bridge for the tables that still hold a cost as a dictionary
-## ({"gold": 40, "materials": 10}):
-## the same as a Cost. Deleted once no table does (docs/data-refactor-plan.md,
-## step 24).
-static func from_dict(d: Dictionary) -> Cost:
-	return Cost.make(int(d.get("gold", 0)), int(d.get("food", 0)), int(d.get("materials", 0)))
-
-
 ## This cost times `factor` (a discount), each amount that isn't 0 at
 ## least 1. A new Cost, or this one for a factor of 1.
 func scaled(factor: float) -> Cost:

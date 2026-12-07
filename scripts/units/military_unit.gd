@@ -245,7 +245,7 @@ func can_train() -> bool:
 func train_xp_needed() -> float:
 	if level >= Config.MAX_UNIT_LEVEL - 1:
 		return 0.0
-	return data().train_xp_at(level) * Config.TRAIN_XP_DIFFICULTY[Settings.difficulty_key()] * drill_factor()
+	return data().train_xp_at(level) * Config.TRAIN_XP_DIFFICULTY[Settings.difficulty] * drill_factor()
 
 
 ## What its village's Drill advancements leave of a level-up's gold and XP (1: all).

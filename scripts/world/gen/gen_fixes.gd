@@ -3,7 +3,7 @@ extends RefCounted
 ## Stage 9 (docs/world-design.md §3.2): small local repairs after the big
 ## stages, per village:
 ##   - fair land: no steppe, swamp or ash within ZONE_FAIR_CLEAR, and at least
-##     ZONE_FAIR_MIN meadow and trees within ZONE_FAIR_RADIUS,
+##     ZONE_FAIR_MIN_MEADOW meadow and ZONE_FAIR_MIN_TREES trees within ZONE_FAIR_RADIUS,
 ##   - trees within reach of the worker camp.
 
 
@@ -32,7 +32,7 @@ static func _fair_land(c: GenContext, v: Dictionary) -> void:
 	if land.is_empty():
 		return
 	# Enough meadow: the nearest open tiles become meadow.
-	var need_meadow := int(ceil(Config.ZONE_FAIR_MIN["meadow"] * land.size()))
+	var need_meadow := int(ceil(Config.ZONE_FAIR_MIN_MEADOW * land.size()))
 	var meadow := land.filter(func(t: Vector2i) -> bool: return m.zone(t) == "meadow").size()
 	if meadow < need_meadow:
 		var open := land.filter(func(t: Vector2i) -> bool: return m.zone(t) != "meadow" and not m.is_forest(t))
@@ -40,7 +40,7 @@ static func _fair_land(c: GenContext, v: Dictionary) -> void:
 		for t in open.slice(0, need_meadow - meadow):
 			_to_meadow(m, t)
 	# Enough trees: woods grow in patches (Config.ZONE_FAIR_WOODS_*).
-	var need_trees := int(ceil(Config.ZONE_FAIR_MIN["trees"] * land.size()))
+	var need_trees := int(ceil(Config.ZONE_FAIR_MIN_TREES * land.size()))
 	var trees := land.filter(func(t: Vector2i) -> bool: return m.is_forest(t)).size()
 	if trees < need_trees:
 		var ring := Config.VILLAGE_NEAR_RING + 1

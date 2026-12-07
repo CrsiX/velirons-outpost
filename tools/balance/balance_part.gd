@@ -114,7 +114,7 @@ func _train_levels(u: MilitaryUnit) -> int:
 ## still missing of the next one, then each following level whole).
 func _train_need(u: MilitaryUnit, levels: int) -> float:
 	var total := u.train_xp_needed() - u.train_xp
-	var diff: float = Config.TRAIN_XP_DIFFICULTY[Settings.difficulty_key()]
+	var diff: float = Config.TRAIN_XP_DIFFICULTY[Settings.difficulty]
 	for i in range(1, levels):
 		if u.level + i < Config.MAX_UNIT_LEVEL - 1:
 			total += u.data().train_xp_at(u.level + i) * diff

@@ -8,7 +8,7 @@ Scope: every enemy kind, how waves are put together and escalate, difficulty, da
 categories, flyers, corpses and raids. **Every number lives in the data**: one
 file per kind in `data/enemies/` (`EnemyData` and its subclasses, with the kind's `wave_mix`
 and `packs`), the single tunables in `scripts/core/config.gd` (`WAVE_*`, `MOUNTED_*`,
-`DIFFICULTY_MULTIPLIERS`, ...); this doc keeps the reasoning and points at the symbols.
+`DIFFICULTY_MULTIPLIERS`, `DIFFICULTY_SPEED_MULTIPLIERS`, ...); this doc keeps the reasoning and points at the symbols.
 
 ## 1. Wave flow
 
@@ -59,7 +59,8 @@ and `packs`), the single tunables in `scripts/core/config.gd` (`WAVE_*`, `MOUNTE
 
 ## 2. Difficulty
 
-- `Config.DIFFICULTY_MULTIPLIERS` (per value, else its `"all"`). Hard's speed multiplier is
+- `Config.DIFFICULTY_MULTIPLIERS` for strength and loot, `DIFFICULTY_SPEED_MULTIPLIERS` for speed
+  (both keyed by `Settings.Difficulty`; `Config.difficulty_multiplier`). Hard's speed multiplier is
   deliberately milder than its others: speed and HP together decide how long an enemy stays in
   a tower's range, so scaling both fully made Hard far steeper than Easy is gentle.
 - It multiplies exactly the values `EnemyData`'s `scaled_*` getters return (strength and loot:

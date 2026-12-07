@@ -42,7 +42,7 @@ func _test_title() -> void:
 	check(seen == ["Difficulty: Normal", "Difficulty: Hard", "Difficulty: Easy", "Difficulty: Normal"], "difficulty toggles normal > hard > easy > normal")
 	check(is_equal_approx(mults[1], 1.5) and is_equal_approx(mults[2], 0.67) and is_equal_approx(mults[3], 1.0), "enemy values scale x1.5 on hard, x0.67 on easy")
 	Settings.difficulty = Settings.Difficulty.HARD
-	check(is_equal_approx(EnemyData.find(&"goblin").scaled_speed(), EnemyData.find(&"goblin").speed * Config.difficulty_multiplier("hard", "speed")) and EnemyData.find(&"goblin").scaled_gold_on_kill() == roundi(EnemyData.find(&"goblin").gold_on_kill * 1.5), "difficulty scales speed (by its own factor) and loot too")
+	check(is_equal_approx(EnemyData.find(&"goblin").scaled_speed(), EnemyData.find(&"goblin").speed * Config.difficulty_multiplier(Settings.Difficulty.HARD, &"speed")) and EnemyData.find(&"goblin").scaled_gold_on_kill() == roundi(EnemyData.find(&"goblin").gold_on_kill * 1.5), "difficulty scales speed (by its own factor) and loot too")
 	Settings.difficulty = Settings.Difficulty.NORMAL
 	var land := get_window().size
 	get_window().size = Vector2i(1080, 2400)

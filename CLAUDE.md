@@ -6,7 +6,7 @@ A dark-fantasy isometric village-defense game in Godot 4.7 (GL Compatibility ren
 
 ## Single source of truth (read first)
 
-- **The code is the source of truth for every number and concrete value.** Balance numbers and tunables live in `scripts/core/config.gd`, documented there, except the tables already moved to `data/<table>/` (one `.tres` per kind, typed by its `XxxData` class; `docs/data-refactor-plan.md`, under way); the balancing bot's own tunables live in `tools/balance/balance_config.gd` (`BalanceConfig`), since they tune a tool, not the game; a campaign scenario's own content and numbers live in its own `scripts/scenarios/scenario_<n>.gd` (the user doesn't want a bloated config.gd).
+- **The code is the source of truth for every number and concrete value.** Tables of kinds live in `data/<table>/` (one `.tres` per kind, typed by its `XxxData` class, whose header documents the fields); single tunable values, and small typed lookups over a fixed list, in `scripts/core/config.gd`, documented there; the balancing bot's own tunables live in `tools/balance/balance_config.gd` (`BalanceConfig`), since they tune a tool, not the game; a campaign scenario's own content and numbers live in its own `scripts/scenarios/scenario_<n>.gd` (the user doesn't want a bloated config.gd).
 - **Never copy a number, stat table or schema into CLAUDE.md, `.claude/rules/`, `docs/` or a skill.** Point at the symbol instead (`data/enemies/goblin.tres`, `Config.WAVE_FILLER`). Docs explain *why*, never *what*.
 - Where code and a doc disagree, the code wins; fix the doc in the same change.
 - New design work goes into a `docs/*-design.md` first when it is big, as reasoning.
@@ -16,7 +16,7 @@ A dark-fantasy isometric village-defense game in Godot 4.7 (GL Compatibility ren
 - Never modify anything in `exports/` (build outputs). Don't touch `README.md`.
 - Never commit: the user commits themselves. Leave changes in the working tree and say what is ready.
 - New player units: ask the user how each one is unlocked before building it. Work out a plan before adding new units.
-- Every tunable goes into `config.gd` (see above), never hard-coded in scripts.
+- Every tunable goes into its table's data file or `config.gd` (see above), never hard-coded in scripts.
 - Hand-edited scenario maps are never regenerated; see `.claude/rules/scenarios-and-maps.md` (and the edit-handmade-map skill).
 - Run test bots one at a time, never in parallel.
 - The memory directory (`~/.claude/projects/.../memory/`) can't be written (sandbox), so lasting notes go in the matching rules file or doc, only for very new concepts here.
@@ -53,7 +53,7 @@ Bots: `sim_bot` (single player end to end), `military_bot`, `rat_bot`, `hud_bot`
 
 ```
 scripts/
-  core/       config.gd (balance numbers), data_table (a data/<table>/ folder as a registry), settings (autoload), screen_layout ("Layout" autoload), iso, art + generated art_manifest, sfx, build_info
+  core/       config.gd (single tunable values), data_table (a data/<table>/ folder as a registry), settings (autoload), screen_layout ("Layout" autoload), iso, art + generated art_manifest, sfx, build_info
   world/      map data and generator (gen/), pathing, fog, layers, objects/ (treasure, camp, unlock site, ruined tower, lair, mine)
   systems/    village (one player's village; economy, population, construction, army, research, hero, event log), commands (every action as a checked command), waves, corpses, stats, siege, aqua, wrathwoods, save_game, game_log
   buildings/  building base (HP, devastation, repairs) and every kind

@@ -208,14 +208,9 @@ func language_flag() -> String:
 	return LANGUAGE_INFO[language]["flag"]
 
 
-## "easy" / "normal" / "hard", for string-keyed config tables.
-func difficulty_key() -> String:
-	return NAMES[difficulty].to_lower()
-
-
 ## What the enemy field `field` that difficulty scales (EnemyData's scaled_*
 ## getters: hp, speed, damage, spell_damage, gold_on_kill, collect) is
-## multiplied by: the difficulty's (Config.DIFFICULTY_MULTIPLIERS), unless a
+## multiplied by: the difficulty's (Config.difficulty_multiplier), unless a
 ## scenario sets its own hp, damage and spell damage (enemy_scale).
 func enemy_multiplier(field: StringName) -> float:
 	if enemy_scale != null:
@@ -226,4 +221,4 @@ func enemy_multiplier(field: StringName) -> float:
 				return enemy_scale.damage
 			&"spell_damage":
 				return enemy_scale.spell_damage
-	return Config.difficulty_multiplier(difficulty_key(), field)
+	return Config.difficulty_multiplier(difficulty, field)

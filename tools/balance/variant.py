@@ -17,8 +17,8 @@ A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
   class's defaults for the fields not set); an element of a list by its
   index: buildings/gate.hp[1], building_levels/tower.levels[1].cost.materials; or
 - a constant of config.gd, then keys of its dictionaries and indexes of its
-  arrays, with dots: TREE_CHOP_TIME.tree_oak, DIFFICULTY_MULTIPLIERS.hard.speed; an
-  enum key by its value's name: EMERGENCY_TRADE_GOLD.FOOD (Economy.Res.FOOD); or
+  arrays, with dots: TREE_CHOP_TIME.tree_oak; an enum key by its value's name:
+  EMERGENCY_TRADE_GOLD.FOOD (Economy.Res.FOOD), DIFFICULTY_SPEED_MULTIPLIERS.HARD; or
 - the same in another script that holds constants (CONST_FILES), named by its
   class first: BalanceConfig.PROFILES.balanced.training is the balancing
   bot's (tools/balance/balance_config.gd).
@@ -104,7 +104,12 @@ SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
          "VULTURES": "enemies/vulture.<property> (pack, gap: enemies/vulture.birds, enemies/vulture.bird_gap)",
          "WRATHWOOD": "enemies/wrathwood.<property> (the enemy's reach: enemies/wrathwood.strike_reach)",
          "SLIME_COLORS": "enemies/<slime1|slime2|slime3>.colors",
-         "DIFFICULTY_SCALED": "DIFFICULTY_MULTIPLIERS (what scales is the scaled_* getters of EnemyData)"}
+         "DIFFICULTY_SCALED": "DIFFICULTY_MULTIPLIERS, DIFFICULTY_SPEED_MULTIPLIERS (what scales is the scaled_* getters "
+                              "of EnemyData)"}
+# Constants that kept their name but whose keys changed: name -> the paths to use.
+RESHAPED = {"DIFFICULTY_MULTIPLIERS": "DIFFICULTY_MULTIPLIERS.<EASY|NORMAL|HARD> (Settings.Difficulty; speed: "
+                                     "DIFFICULTY_SPEED_MULTIPLIERS.<EASY|NORMAL|HARD>)",
+            "TRAIN_XP_DIFFICULTY": "TRAIN_XP_DIFFICULTY.<EASY|NORMAL|HARD> (Settings.Difficulty)"}
 # Former config.gd settings bags, flattened into one constant per key named
 # BAG_KEY (FLEE.clear_radius is now FLEE_CLEAR_RADIUS): old name -> {key: what
 # to use instead, where that isn't BAG_KEY or the value changed shape}.
@@ -116,7 +121,7 @@ FLATTENED = {
     "BUILD_QUEUE": {"buckets": "data/build_queue/build_queue.tres (a list of BuildBucket resources: "
                                "not a --set path, edit the file)"},
     "UI_SCALE": {}, "PICK": {}, "TACTICAL_MAP": {}, "EDITOR": {}, "SCREENSHOT": {}, "SAVE": {}, "GAME_LOG": {},
-    "STATS": {}, "SUMMON": {}, "ITEM_SOURCES": {},
+    "STATS": {}, "SUMMON": {}, "ITEM_SOURCES": {}, "ZONE_FAIR_MIN": {},
     "MOUNTED": {"mounts": "enemies/horse.ridden_hp, enemies/horse.ridden_speed"},
     "TUTORIAL": {"resources": "TUTORIAL_GOLD, TUTORIAL_FOOD, TUTORIAL_MATERIALS"},
     "TITLE_BACKDROP": {"resources": "TITLE_BACKDROP_GOLD, TITLE_BACKDROP_FOOD, TITLE_BACKDROP_MATERIALS",
@@ -244,7 +249,8 @@ def find(text, path):
                 found = (vs, ve)
                 break
         if found is None:
-            raise KeyError("%s: no key %s" % (path, k))
+            hint = ": use %s" % RESHAPED[name] if name in RESHAPED else ""
+            raise KeyError("%s: no key %s%s" % (path, k, hint))
         s, e = found
     return s, e
 

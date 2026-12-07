@@ -2,7 +2,8 @@
 
 Scope: the map generator (vegetation zones, roads, water, volcanoes), map
 types and special objects. Every number lives in `scripts/core/config.gd`
-and the generator under `scripts/world/gen/`; this document gives the
+(single values) or `data/` (`data/map_types/`, `data/zones/`, `data/lair_themes/`, ...),
+and the behaviour in the generator under `scripts/world/gen/`; this document gives the
 reasons, not the values.
 
 The design is split over four files; section numbers are kept, so a citation

@@ -1,8 +1,9 @@
 class_name Config
 extends RefCounted
-## Every tunable number lives here so balancing is one-file work.
-## Costs are dictionaries of resource -> amount ("gold", "food", "materials")
-## in the tables not yet moved to data/; a moved one holds a Cost.
+## Every single tunable value of the game lives here, with small typed lookups
+## over a fixed list (keyed by an enum where there is one). Tables of kinds
+## (enemies, buildings, units, items, ...) are in data/<table>/, one .tres per
+## kind, typed by its XxxData class; a cost there is a Cost.
 
 const MAP_SIZE := 75
 const VILLAGE_CENTER := Vector2i(MAP_SIZE / 2, MAP_SIZE / 2)
@@ -26,7 +27,7 @@ static func map_size(players: int) -> int:
 ## games use map_size(players); the map editor makes and loads any of these.
 const MAP_SIZES: Array[int] = [50, 75, 100, 125, 150, 175, 200]
 ## How many villages a map of each size may hold.
-const MAP_SIZE_SLOTS := {50: 1, 75: 2, 100: 4, 125: 6, 150: 8, 175: 8, 200: 8}
+const MAP_SIZE_SLOTS: Dictionary[int, int] = {50: 1, 75: 2, 100: 4, 125: 6, 150: 8, 175: 8, 200: 8}
 
 
 ## The generator's per-slice amounts (treasures, ruins, lairs, mines) are tuned
@@ -58,7 +59,7 @@ const VILLAGE_LAYOUT: Array[String] = [
 	"TWWGWWT",
 ]
 ## The pieces VILLAGE_LAYOUT's letters stand for ("" for the town hall's other tiles).
-const VILLAGE_LAYOUT_KINDS := {"T": "wall_tower", "W": "wall", "G": "gate", "H": "hut", "X": "town_hall"}
+const VILLAGE_LAYOUT_KINDS: Dictionary[String, String] = {"T": "wall_tower", "W": "wall", "G": "gate", "H": "hut", "X": "town_hall"}
 
 ## What a game starts with (Config.start_resources; a scenario has its own).
 const START_GOLD := 150
@@ -180,10 +181,12 @@ const ZONE_BLEND := 0.06  # field noise at zone borders (share of the 0..1 range
 const DESERT_MAX_SHARE := 0.2  # steppe at most this share of the map (a map type may set its own steppe_max)
 const VILLAGE_NEAR_RING := 4  # tiles from a village centre (Chebyshev) where no woods are planted and no object goes
 const ZONE_FAIR_RADIUS := 12.0  # around every village: enough meadow and trees
-const ZONE_FAIR_MIN := {"meadow": 0.25, "trees": 0.25}
+## Least share of meadow and of forest tiles among the land within ZONE_FAIR_RADIUS.
+const ZONE_FAIR_MIN_MEADOW := 0.25
+const ZONE_FAIR_MIN_TREES := 0.25
 const ZONE_FAIR_CLEAR := 8.0  # no steppe, swamp or ash this close to a village
 const ZONE_FAIR_SPREAD := 0.15  # max difference in zone shares between slices
-## Trees planted when a village has too few (ZONE_FAIR_MIN["trees"]): they grow
+## Trees planted when a village has too few (ZONE_FAIR_MIN_TREES): they grow
 ## as woods, one tile at a time, on the open tile scoring best. Score =
 ## ZONE_FAIR_WOODS_GROW x forest tiles among its 8 neighbours
 ## + ZONE_FAIR_WOODS_CLUMP x a noise value (0..1, so groves form in patches)
@@ -207,7 +210,7 @@ const VILLAGE_SEA_DIST := 10.0
 ## Roads (A*, 4 directions, on a cost map by zone; see docs/world-design.md §5).
 const VILLAGE_MIN_LINKS := 2  # road links per village with 3+ players (1 with 2)
 const ROAD_DETOUR_MAX := 2.5  # a link longer than this x the straight distance is dropped
-const ROAD_COSTS := {"road": 0.3, "meadow": 1.0, "steppe": 1.0, "heath": 1.6, "oak": 1.6, "pine": 2.5, "swamp": 2.5, "ash": 2.0, "city": 1.0, "crossing": 4.0, "pass": 15.0}
+const ROAD_COSTS: Dictionary[String, float] = {"road": 0.3, "meadow": 1.0, "steppe": 1.0, "heath": 1.6, "oak": 1.6, "pine": 2.5, "swamp": 2.5, "ash": 2.0, "city": 1.0, "crossing": 4.0, "pass": 15.0}
 const ROAD_COST_NOISE := 0.3
 const ROAD_BESIDE_COST := 2.0  # extra cost next to an existing road: merge or keep away
 const SP_SPAWNS := Vector2i(3, 5)  # single player: edge spawns
@@ -296,7 +299,7 @@ const RUIN_DISTANCE := Vector2(12.0, 40.0)
 const RUIN_CLAIM_TIME := 5.0
 ## Monster lairs: their look by zone (1x1 or 2x2), which is also their theme
 ## (data/lair_themes/<look>.tres: name, kinds it sends, guards).
-const LAIRS := {"mountain": "lair_cave", "pine": "lair_tree", "swamp": "lair_ruin", "ash": "lair_pit", "steppe": "lair_crypt"}
+const LAIRS: Dictionary[String, String] = {"mountain": "lair_cave", "pine": "lair_tree", "swamp": "lair_ruin", "ash": "lair_pit", "steppe": "lair_crypt"}
 const LAIRS_PER_SLICE := Vector2i(0, 2)
 const LAIR_DISTANCE := 25.0
 ## Every lair gets a winding road to the network: bent through one or two
@@ -501,7 +504,7 @@ const FORESTER_MATERIAL_PER_TRIP := 3  # paid every time the forester is back at
 const FORESTER_SEARCH_RADIUS := 10.0  # trees farther than this from the camp are ignored
 ## Total chopping time (seconds) before a tree falls and its tile turns to
 ## meadow, per tree art/flavour.
-const TREE_CHOP_TIME := {"tree_pine_0": 20.0, "tree_pine_1": 28.0, "tree_pine_2": 24.0, "tree_oak": 36.0, "tree_oak_1": 36.0, "tree_oak_2": 36.0,
+const TREE_CHOP_TIME: Dictionary[String, float] = {"tree_pine_0": 20.0, "tree_pine_1": 28.0, "tree_pine_2": 24.0, "tree_oak": 36.0, "tree_oak_1": 36.0, "tree_oak_2": 36.0,
 	"tree_dead": 10.0, "tree_dead_1": 10.0, "stump_charred": 8.0}
 const GATHERER_CAPACITY := 6  # corpses carried per trip
 const GATHERER_LOOT_TIME := 1.0  # seconds per corpse
@@ -591,7 +594,7 @@ const ADVANCEMENT_CATEGORIES: Dictionary[AdvancementData.Category, String] = {
 ## first), "unholy" (unholy first), "support" (the support flag first).
 ## Manual targeting: the switch every tower gets, in its order (the first is the default).
 const TARGETING_MANUAL: Array[String] = ["default", "weakest", "strongest", "fastest", "support"]
-const TARGETING_NAMES := {"default": "Nearest the centre", "weakest": "Weakest first", "strongest": "Strongest first",
+const TARGETING_NAMES: Dictionary[String, String] = {"default": "Nearest the centre", "weakest": "Weakest first", "strongest": "Strongest first",
 	"fastest": "Fastest first", "support": "Support first", "group": "Biggest group", "pushable": "What it can throw back", "unholy": "Unholy first"}
 ## "group": enemies within this many tiles of a target count as its group.
 const TARGETING_GROUP_RADIUS := 1.5
@@ -630,7 +633,7 @@ static func unit_revive_time(level: int) -> float:
 
 
 ## Training XP needed is multiplied by this per difficulty (see Settings).
-const TRAIN_XP_DIFFICULTY := {"easy": 0.8, "normal": 1.0, "hard": 1.5}
+const TRAIN_XP_DIFFICULTY: Dictionary[Settings.Difficulty, float] = {Settings.Difficulty.EASY: 0.8, Settings.Difficulty.NORMAL: 1.0, Settings.Difficulty.HARD: 1.5}
 ## Training and gold mix: a unit's training progress towards its next level
 ## takes this share of it off that level's gold price (1.0: 1:1, so 60 % trained
 ## leaves 40 % of the gold to pay). Never off a specialisation.
@@ -846,23 +849,20 @@ const BARRACKS_FARM_RANGE_FACTOR := 2.0
 const FARM_DEFENSE_LEASH := 4.0
 
 ## What the difficulty multiplies an enemy's strength and loot by (EnemyData's
-## scaled_* getters; the fields hp, speed, damage, spell_damage, gold_on_kill,
-## and collect for what its corpse brings): a field listed by name takes its
-## own factor, every other one "all". Timings and ranges are not scaled (a
-## bigger cooldown would make "hard" enemies weaker). (Hard's enemies are only
-## a little faster: speed and HP together decide how long they stay in a
-## tower's range.) A scenario may set its own (Scenario.enemy_scale, an EnemyScale).
-const DIFFICULTY_MULTIPLIERS := {
-	"easy": {"all": 0.67},
-	"normal": {"all": 1.0},
-	"hard": {"all": 1.5, "speed": 1.2},
-}
+## scaled_* getters: hp, speed, damage, spell_damage, gold_on_kill, and
+## collect for what its corpse brings): DIFFICULTY_SPEED_MULTIPLIERS for its
+## speed, DIFFICULTY_MULTIPLIERS for everything else. Timings and ranges are
+## not scaled (a bigger cooldown would make "hard" enemies weaker). (Hard's
+## enemies are only a little faster: speed and HP together decide how long
+## they stay in a tower's range.) A scenario may set its own
+## (Scenario.enemy_scale, an EnemyScale).
+const DIFFICULTY_MULTIPLIERS: Dictionary[Settings.Difficulty, float] = {Settings.Difficulty.EASY: 0.67, Settings.Difficulty.NORMAL: 1.0, Settings.Difficulty.HARD: 1.5}
+const DIFFICULTY_SPEED_MULTIPLIERS: Dictionary[Settings.Difficulty, float] = {Settings.Difficulty.EASY: 0.67, Settings.Difficulty.NORMAL: 1.0, Settings.Difficulty.HARD: 1.2}
 
 
-## The DIFFICULTY_MULTIPLIERS factor of value `key` on `difficulty` ("easy" ...).
-static func difficulty_multiplier(difficulty: String, key: String) -> float:
-	var row: Dictionary = DIFFICULTY_MULTIPLIERS[difficulty]
-	return float(row.get(key, row["all"]))
+## What `difficulty` multiplies enemy field `field` (&"hp", &"speed", ...) by.
+static func difficulty_multiplier(difficulty: Settings.Difficulty, field: StringName) -> float:
+	return DIFFICULTY_SPEED_MULTIPLIERS[difficulty] if field == &"speed" else DIFFICULTY_MULTIPLIERS[difficulty]
 
 
 ## Which enemies march in wave n: each kind with a wave mix (EnemyData.wave_mix,
