@@ -1,6 +1,6 @@
 class_name FleeBehavior
 extends EnemyBehavior
-## The undead horse (Config.ENEMIES["horse"]; docs/enemies-design.md §10.12): it
+## The undead horse (data/enemies/horse.tres; docs/enemies-design.md §10.12): it
 ## never fights. It bolts to the spot within flee_search tiles with the fewest
 ## of our people and towers around (looking again every flee_every s) and
 ## dies of the raised drain. Unraised (a debug one) it vanishes after flee_time s.
@@ -14,12 +14,12 @@ var _age := 0.0
 
 func tick(enemy: Enemy, delta: float) -> bool:
 	_age += delta
-	if not enemy.raised and _age >= float(enemy.spec()["flee_time"]):
+	if not enemy.raised and _age >= _flee(enemy).flee_time:
 		enemy.vanish()
 		return true
 	_again -= delta
 	if _again <= 0.0:
-		_again = float(enemy.spec()["flee_every"])
+		_again = _flee(enemy).flee_every
 		_bolt(enemy)
 	enemy.walk_own(delta)
 	return true
@@ -29,7 +29,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 func _bolt(enemy: Enemy) -> void:
 	var game := enemy.game
 	var pathing := game.world.pathing
-	var r := float(enemy.spec()["flee_search"])
+	var r := _flee(enemy).flee_search
 	var best := enemy.current_tile()
 	var best_k := _danger(enemy, enemy.grid_pos)
 	for i in 16:
@@ -62,3 +62,8 @@ static func _danger(enemy: Enemy, at: Vector2) -> float:
 		if t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED and t.act_center().distance_to(at) <= t.range_tiles():
 			n += 2.0
 	return n
+
+
+## Its kind's data.
+static func _flee(e: Enemy) -> FleeData:
+	return e.data() as FleeData

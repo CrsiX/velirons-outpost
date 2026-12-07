@@ -17,7 +17,7 @@ A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
   class's defaults for the fields not set); an element of a list by its
   index: buildings/gate.hp[1], building_levels/tower.levels[1].cost.materials; or
 - a constant of config.gd, then keys of its dictionaries and indexes of its
-  arrays, with dots: ENEMIES.goblin.hp, TREE_CHOP_TIME.tree_oak; an
+  arrays, with dots: TREE_CHOP_TIME.tree_oak, DIFFICULTY_MULTIPLIERS.hard.speed; an
   enum key by its value's name: EMERGENCY_TRADE_GOLD.FOOD (Economy.Res.FOOD); or
 - the same in another script that holds constants (CONST_FILES), named by its
   class first: BalanceConfig.PROFILES.balanced.training is the balancing
@@ -43,7 +43,8 @@ MIGRATED = {"RELICS": "relics", "DAMAGE_INFO": "damage_categories", "DEFENSE_CLA
             "PIECE_MATERIAL_BY_MAP_TYPE": "map_types", "TREASURES": "treasures", "ATTACKS": "attacks",
             "PIECE_MATERIALS": "piece_materials", "ZONES": "zones", "BRIDGE_STYLES": "zones", "ZONE_ORDER": "zones",
             "UNLOCK_SITES": "unlock_sites", "CIVILIANS": "civilians", "SUMMONS": "summons",
-            "ADVANCEMENTS": "advancements", "MILITARY": "military", "ITEMS": "items", "BUILDINGS": "buildings"}
+            "ADVANCEMENTS": "advancements", "MILITARY": "military", "ITEMS": "items", "BUILDINGS": "buildings",
+            "ENEMIES": "enemies"}
 # Scripts other than config.gd whose constants a --set may change, by class name.
 CONST_FILES = {"BalanceConfig": "tools/balance/balance_config.gd"}
 # Former config.gd constants that are now in one of CONST_FILES: old name -> new path.
@@ -92,7 +93,18 @@ SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
                    "caravan_speed, caravan_load; buy and sell: goods[<i>].amount, goods[<i>].gold, goods[<i>].sell_gold, "
                    "goods[0] food, goods[1] materials; levels: building_levels/market.levels[<i>].<property> (stock, "
                    "caravans, tax, cost.materials, work_time); price_steps, dialog_items: MARKET_PRICE_STEPS, "
-                   "MARKET_DIALOG_ITEMS)"}
+                   "MARKET_DIALOG_ITEMS)",
+         # enemies: data/enemies/<kind>.tres (EnemyData and its subclasses); the side tables
+         # became fields (or sub-resources) of the kind's own file
+         "WAVE_MIX": "enemies/<kind>.wave_mix.<property> (from_wave, share, growth, max_share, needs_water, "
+                     "max_count, max_count_every, chance)",
+         "PACKS": "enemies/<kind>.packs.<property> (from_wave, chance, count, more_every, size, gap)",
+         "AQUA_FIRST": "enemies/<kind>.aqua_first",
+         "GHOST": "enemies/ghost.<property>",
+         "VULTURES": "enemies/vulture.<property> (pack, gap: enemies/vulture.birds, enemies/vulture.bird_gap)",
+         "WRATHWOOD": "enemies/wrathwood.<property> (the enemy's reach: enemies/wrathwood.strike_reach)",
+         "SLIME_COLORS": "enemies/<slime1|slime2|slime3>.colors",
+         "DIFFICULTY_SCALED": "DIFFICULTY_MULTIPLIERS (what scales is the scaled_* getters of EnemyData)"}
 # Former config.gd settings bags, flattened into one constant per key named
 # BAG_KEY (FLEE.clear_radius is now FLEE_CLEAR_RADIUS): old name -> {key: what
 # to use instead, where that isn't BAG_KEY or the value changed shape}.
@@ -105,6 +117,7 @@ FLATTENED = {
                                "not a --set path, edit the file)"},
     "UI_SCALE": {}, "PICK": {}, "TACTICAL_MAP": {}, "EDITOR": {}, "SCREENSHOT": {}, "SAVE": {}, "GAME_LOG": {},
     "STATS": {}, "SUMMON": {}, "ITEM_SOURCES": {},
+    "MOUNTED": {"mounts": "enemies/horse.ridden_hp, enemies/horse.ridden_speed"},
     "TUTORIAL": {"resources": "TUTORIAL_GOLD, TUTORIAL_FOOD, TUTORIAL_MATERIALS"},
     "TITLE_BACKDROP": {"resources": "TITLE_BACKDROP_GOLD, TITLE_BACKDROP_FOOD, TITLE_BACKDROP_MATERIALS",
                        **{k: TITLE_SCENE for k in ("scenes", "map_type", "seed", "speed", "hero", "civilians",

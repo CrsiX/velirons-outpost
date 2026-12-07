@@ -1,6 +1,6 @@
 class_name VulturePack
 extends RefCounted
-## A pack of vultures (docs/enemies-design.md §10.11; Config.VULTURES): the
+## A pack of vultures (docs/enemies-design.md §10.11; VultureData): the
 ## corpse it is after and what it does together. SEEK: its birds fly to its
 ## target and eat it; gone, the pack takes the edible corpse nearest to it.
 ## None left: SEARCH for search_time s, then LEAVE for the map edge nearest
@@ -31,7 +31,7 @@ static func edible(c) -> bool:
 	if not is_instance_valid(c) or c.is_queued_for_deletion():
 		return false
 	var corpse := c as Corpse
-	return not corpse.sinking and not (Config.VULTURES["never_eats"] as Array).has(corpse.kind) and corpse.game.corpses.corpses.has(corpse)
+	return not corpse.sinking and not (EnemyData.find(&"vulture") as VultureData).never_eats.has(corpse.kind) and corpse.game.corpses.corpses.has(corpse)
 
 
 ## Its birds still alive.
@@ -64,14 +64,14 @@ func think(delta: float) -> void:
 	if f == _frame:
 		return
 	_frame = f
-	var vc: Dictionary = Config.VULTURES
+	var vc := EnemyData.find(&"vulture") as VultureData
 	match mode:
 		Mode.SEEK:
 			if not edible(target):
 				target = nearest(middle())
 				if target == null:
 					mode = Mode.SEARCH
-					_search_left = float(vc["search_time"])
+					_search_left = vc.search_time
 					_scan = 0.0
 					_note("vultures find no corpse and search (%s)")
 				else:

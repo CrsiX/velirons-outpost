@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ThiefData" format=3 uid="uid://chrxua4kv027w"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_1asss"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_jwngp"]
+[ext_resource type="Script" uid="uid://bv0lefeene6o4" path="res://scripts/units/enemies/thief_data.gd" id="3_t3bdk"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_0a1vg"]
+
+[sub_resource type="Resource" id="Resource_lqup1"]
+script = ExtResource("1_1asss")
+gold = 3
+
+[sub_resource type="Resource" id="Resource_r5oaw"]
+script = ExtResource("2_jwngp")
+holy = 0.75
+
+[sub_resource type="Resource" id="Resource_ofu8i"]
+script = ExtResource("4_0a1vg")
+order = 7
+from_wave = 7
+share = 0.08
+growth = 0.01
+max_share = 0.15
+
+[resource]
+script = ExtResource("3_t3bdk")
+steal_share = 0.04
+rob_reach = 4.0
+behavior = "thief"
+display_name = "Thief"
+description = "Quick on its feet. At a gate it burns nothing: it steals gold and runs back. It robs trade caravans too. Kill it to get the loot back."
+art = "thief"
+order = 9
+family = &"humans"
+hp = 20.0
+speed = 1.5
+damage = 4.0
+attack_cooldown = 1.0
+resist = SubResource("Resource_r5oaw")
+gold_on_kill = 2
+collect = SubResource("Resource_lqup1")
+entry = "slip"
+wave_mix = SubResource("Resource_ofu8i")

@@ -38,16 +38,16 @@ func wild() -> bool:
 ## everyone else of ours within cleave_radius of `foe` takes cleave x its
 ## damage (soldiers, summons, the hero, villagers outside).
 static func cleave(enemy: Enemy, foe: Node) -> void:
-	var share := float(enemy.spec().get("cleave", 0.0))
+	var share := enemy.data().cleave
 	if share <= 0.0 or not is_instance_valid(foe):
 		return
-	var r := float(enemy.spec()["cleave_radius"])
+	var r := enemy.data().cleave_radius
 	var at: Vector2 = foe.grid_pos
 	var tree := enemy.get_tree()
 	for node in tree.get_nodes_in_group("melee_defenders") + tree.get_nodes_in_group("villagers"):
 		if node == foe or node.dead or _sheltered(node) or (node.grid_pos as Vector2).distance_to(at) > r:
 			continue
-		enemy.blow(node, enemy.stat("damage") * share)
+		enemy.blow(node, enemy.hit_damage() * share)
 
 
 ## Called every frame. Return true to hold the enemy in place this frame
@@ -60,12 +60,12 @@ func tick(_enemy: Enemy, _delta: float) -> bool:
 ## its way, `damage` x the kind's `siege`. Returns the seconds until the next
 ## (0: it can't hurt it, and waits).
 func siege_attack(enemy: Enemy, b: Building) -> float:
-	var dmg := enemy.stat("damage") * float(enemy.spec().get("siege", 0.0))
+	var dmg := enemy.hit_damage() * enemy.data().siege
 	if dmg <= 0.0:
 		return 0.0
 	enemy.swing(Vector2(b.tile))
 	b.take_damage(dmg, enemy, enemy.attack_category())
-	return enemy.stat("attack_cooldown") / enemy.haste()
+	return enemy.data().attack_cooldown / enemy.haste()
 
 
 ## Lurking outside walls it can't break (Enemy.lurker, Config.LURK_LEASH): where it

@@ -44,6 +44,7 @@ func _run() -> void:
 			only = a.trim_prefix("--only=").split(",")
 	_town_halls()
 	_site_ids()
+	_enemy_ids()
 	_item_ids()
 	_building_ids()
 	if only.is_empty() or "1" in only:
@@ -75,7 +76,7 @@ func _run() -> void:
 	if is_instance_valid(game):
 		game.queue_free()
 		await frames(2)
-	check(Settings.difficulty == Settings.Difficulty.HARD and Settings.enemy_scale.is_empty(), "the player's difficulty is back, no scenario scale left, once the game is gone")
+	check(Settings.difficulty == Settings.Difficulty.HARD and Settings.enemy_scale == null, "the player's difficulty is back, no scenario scale left, once the game is gone")
 	if only.is_empty() or "1" in only or "title" in only:
 		await _title()
 	Settings.difficulty = diff
@@ -210,6 +211,29 @@ func _site_ids() -> void:
 		check(bad.is_empty(), "scenario %d: every unlock site and locked unit it names exists (unknown: %s)" % [n, str(bad)])
 
 
+## Every enemy kind a scenario names exists (data/enemies/): its waves'
+## kinds, what more each wave brings (`more_each_wave`, `rotate_kinds`,
+## `repeat_steps`) and its lairs' guards and kinds.
+func _enemy_ids() -> void:
+	for n in range(1, Campaign.count() + 1):
+		var spec := Campaign.scenario(n)
+		var named: Array = []
+		for wd in spec.waves:
+			named.append_array((wd.get("kinds", {}) as Dictionary).keys())
+		named.append_array(spec.more_each_wave.keys())
+		named.append_array(spec.rotate_kinds)
+		for st in spec.repeat_steps:
+			named.append_array(st.keys())
+		for l in spec.lairs:
+			named.append_array(l.get("guards", []))
+			named.append_array(l.get("kinds", []))
+		var bad: Array[String] = []
+		for k in named:
+			if not EnemyData.exists(StringName(str(k))) and not bad.has(str(k)):
+				bad.append(str(k))
+		check(bad.is_empty(), "scenario %d: every enemy kind it names exists (unknown: %s)" % [n, str(bad)])
+
+
 ## Every item a scenario names exists (data/items/): what it hands over in its
 ## setup (`campaign_items`) is a campaign item, what its random sources may
 ## give (`item_pool`) an ordinary one.
@@ -280,8 +304,8 @@ func _play_through() -> void:
 	check(sc.error == "" and MapJson.map_name(game.map) == "Brenna's Home", "its map comes from its file (%s)" % sc.error)
 	check(sc.refusal == "", "its start isn't refused (%s)" % sc.refusal)
 	_no_hall(v)
-	check(Settings.difficulty == Settings.Difficulty.EASY and is_equal_approx(Config.enemy_stat("goblin", "hp"), 10.0), "Easy, with goblins at half HP (weaker than Easy)")
-	check(is_equal_approx(Config.enemy_stat("goblin", "speed"), 1.1 * 0.67), "speed as on Easy")
+	check(Settings.difficulty == Settings.Difficulty.EASY and is_equal_approx(EnemyData.find(&"goblin").scaled_hp(), 10.0), "Easy, with goblins at half HP (weaker than Easy)")
+	check(is_equal_approx(EnemyData.find(&"goblin").scaled_speed(), 1.1 * 0.67), "speed as on Easy")
 	var roles := v.population.civilians.map(func(c: Civilian) -> String: return c.role)
 	roles.sort()
 	check(roles == ["builder", "farmer", "forester"], "a builder, a farmer and a forester (%s)" % str(roles))
@@ -1226,7 +1250,7 @@ func _scenario_5() -> void:
 	var unknown: Array[String] = []
 	for wd: Dictionary in (sc.spec.waves as Array) + steps.map(func(st: Dictionary) -> Dictionary: return {"kinds": st}):
 		for k: String in wd["kinds"]:
-			if not Config.ENEMIES.has(k) and not unknown.has(k):
+			if not EnemyData.exists(k) and not unknown.has(k):
 				unknown.append(k)
 	check(unknown.is_empty(), "every kind in the waves and EXTRA_STEPS is an enemy (unknown: %s)" % str(unknown))
 	var piled := {}  # (what EXTRA_STEPS adds up to so far)
@@ -1286,7 +1310,7 @@ func _scenario_5() -> void:
 	check(is_equal_approx(lysa.hp, lysa.max_hp * 0.3), "with 30 % of her HP")
 	Engine.time_scale = 4.0
 	check(await wait_until(when_gone(lysa, func(x: Object) -> bool: return x.dead), 120.0), "she walks back up her road and leaves the map")
-	var legion_names: Array = Config.ENEMIES.keys().filter(func(k: String) -> bool: return k.begins_with("legion_")).map(func(k: String) -> String: return str(Config.ENEMIES[k]["name"]))
+	var legion_names: Array = EnemyData.ids().filter(func(k: StringName) -> bool: return String(k).begins_with("legion_")).map(func(k: StringName) -> String: return EnemyData.find(k).display_name)
 	var lib := Library.entries("enemies").filter(func(e: Dictionary) -> bool: return legion_names.has(str(e["name"])))
 	check(lib.size() == legion_names.size() and lib.size() == 9 and lib.all(func(e: Dictionary) -> bool: return (e["facts"] as PackedStringArray).has("The Dread Legion: people, bound to Rhodri. Only in the campaign")), "the library has every Legion kind, as people (%d)" % lib.size())
 
@@ -1769,7 +1793,7 @@ func _scenario_8() -> void:
 	check(await wait_until(func() -> bool: return h.hp < hp1, 8.0), "a Legion archer shoots Brenna out in the open")
 	h.set_process(true)
 	var champ := game.waves.spawn_at("legion_champion", at, v, 1)
-	check(champ.max_hp >= 500.0 and champ.spec()["cleave"] > 0.0 and champ.spec()["release"], "the court champion: a boss whose blows cleave")
+	check(champ.max_hp >= 500.0 and champ.data().cleave > 0.0 and champ.data().release, "the court champion: a boss whose blows cleave")
 	await clear_enemies()
 
 
@@ -1859,8 +1883,8 @@ func _s9_rescued() -> void:
 	check(ab != null and ab.guard() != null and ab.guard().alive().filter(func(e: Enemy) -> bool: return e.kind == "vampire").size() == 2, "vampires hold its crypt")
 	var abbot = sc.mark.get("abbot")
 	check(abbot is Enemy and (abbot as Enemy).given_name == "Fallen Abbot" and (abbot as Enemy).power == _s9().ABBOT_POWER
-		and (abbot as Enemy).max_hp >= Config.enemy_stat("vampire", "hp") * Config.CAMP_HP_SCALE * (_s9().ABBOT_HP - 0.1) and ab.guard().monsters.size() == 3
-		and ab.guard().monsters.all(func(e: Enemy) -> bool: return e.max_hp >= Config.enemy_stat(e.kind, "hp") * Config.CAMP_HP_SCALE * (_s9().CAMP_GUARD_HP - 0.1) and (e == abbot or e.power == 1.0)),
+		and (abbot as Enemy).max_hp >= EnemyData.find(&"vampire").scaled_hp() * Config.CAMP_HP_SCALE * (_s9().ABBOT_HP - 0.1) and ab.guard().monsters.size() == 3
+		and ab.guard().monsters.all(func(e: Enemy) -> bool: return e.max_hp >= EnemyData.find(e.kind).scaled_hp() * Config.CAMP_HP_SCALE * (_s9().CAMP_GUARD_HP - 0.1) and (e == abbot or e.power == 1.0)),
 		"the Fallen Abbot leads them (x%d HP, x%d damage); the others have x%d HP" % [int(_s9().ABBOT_HP), int(_s9().ABBOT_POWER), int(_s9().CAMP_GUARD_HP)])
 	var ruins := game.world.map_objects.filter(func(o: Node) -> bool: return o is RuinedTower and Vector2((o as RuinedTower).tile).distance_to(Vector2(ab.tile)) < 7.0)
 	check(ruins.size() == 3 and ruins.filter(func(o: Node) -> bool: return (o as RuinedTower).building() == "barracks").size() == 1, "two ruined watchtowers and a ruined barracks on the island (%d)" % ruins.size())
@@ -2056,7 +2080,7 @@ func _s9_rescued() -> void:
 	await wait_until(func() -> bool: return co.members.size() >= 9, 20.0)
 	check(co != null and co.leader == sc.named_enemy("Lysa") and co.members.size() >= 9, "her soldiers march with her as a company (%d)" % (co.members.size() if co else 0))
 	var lysa := sc.named_enemy("Lysa")
-	check(lysa != null and lysa.mount == "horse" and lysa.mount_max >= _s9().LYSA_HORSE_HP and lysa.base_speed <= lysa.stat("speed") + 0.01,
+	check(lysa != null and lysa.mount == "horse" and lysa.mount_max >= _s9().LYSA_HORSE_HP and lysa.base_speed <= lysa.data().scaled_speed() + 0.01,
 		"she rides at their head, at their pace (horse %.0f HP, %.2f tiles/s)" % [lysa.mount_max if lysa else 0.0, lysa.base_speed if lysa else 0.0])
 	await wait(4.0)
 	var near_her := co.members.filter(func(m: Enemy) -> bool: return m.grid_pos.distance_to(lysa.grid_pos) < 5.0).size() if lysa else 0
@@ -2084,7 +2108,7 @@ func _s9_rescued() -> void:
 	await wait(0.5)
 	check(sc._goal_shown.has("leviathan"), "the objective: slay the leviathan")
 	var lev := sc.named_enemy("Leviathan")
-	check(lev != null and lev.max_hp >= Config.enemy_stat("leviathan", "hp") * 4.9 and lev.power == _s9().LEVIATHAN_POWER, "a boss: five times the HP")
+	check(lev != null and lev.max_hp >= EnemyData.find(&"leviathan").scaled_hp() * 4.9 and lev.power == _s9().LEVIATHAN_POWER, "a boss: five times the HP")
 	await _through_scene()
 	spare = ""
 	kill(lev, h)
@@ -2559,7 +2583,7 @@ func _scenario_11() -> void:
 	var at := sc.spawn_near(hall.tile)
 	var king := game.waves.spawn_at("legion_king", at, v, 1)
 	await frames(2)
-	check(king.spec()["cleave"] > 0.0 and king.spec().has("command_radius"), "the king: a commander whose blows cleave")
+	check(king.data().cleave > 0.0 and king.data() is CommanderData, "the king: a commander whose blows cleave")
 	kill(king, h)
 	# (At once: his way back may start where he stands, and then he's gone in a frame.)
 	check(not king.dead and king.retreating and king.hp >= 1.0 and not king.targetable(), "at 0 HP he is downed, not killed, and can't be hit")

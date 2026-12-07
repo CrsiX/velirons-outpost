@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://csss5jc7hvlu6"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_nlmec"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_jow7y"]
+[ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_4uo8u"]
+
+[sub_resource type="Resource" id="Resource_yrljv"]
+script = ExtResource("1_nlmec")
+
+[sub_resource type="Resource" id="Resource_3hgu3"]
+script = ExtResource("2_jow7y")
+holy = 0.75
+
+[resource]
+script = ExtResource("3_4uo8u")
+display_name = "Spiderling"
+description = "Hatched from a spider mother's eggs. Weak and quick; it gnaws at gates and walls, but burns no huts."
+art = "spiderling"
+order = 15
+family = &"beasts"
+gone = "scuttled off"
+hp = 8.0
+speed = 1.8
+damage = 1.5
+attack_cooldown = 1.0
+resist = SubResource("Resource_3hgu3")
+gold_on_kill = 1
+collect = SubResource("Resource_yrljv")
+corpse = false
+hp_bar_y = -20.0
+siege = 1.0
+raid_chance = 0.0

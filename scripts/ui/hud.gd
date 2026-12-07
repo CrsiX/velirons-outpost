@@ -3445,12 +3445,14 @@ func _build_debug(center: Control) -> void:
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	ev.add_child(grid)
-	for kind: String in Config.ENEMIES:
-		if Config.ENEMIES[kind]["behavior"] == "arm":
+	for id in EnemyData.ids():
+		var kind := String(id)
+		var ed := EnemyData.find(id)
+		if ed.behavior == "arm":
 			continue  # (an octopus's arm only comes with its octopus)
-		var name := str(Config.ENEMIES[kind]["name"])
+		var name := ed.display_name
 		var b := _button(name, Vector2(180, 52))
-		b.icon = Art.tex("unit_" + str(Config.ENEMIES[kind]["art"]))
+		b.icon = Art.tex("unit_" + ed.art)
 		b.expand_icon = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

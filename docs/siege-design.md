@@ -228,7 +228,7 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
 
 ### 5.4 Who attacks barriers
 
-Per kind, `"entry"` and `"siege"` in `Config.ENEMIES` decide: walking melee kinds break in;
+Per kind, `entry` and `siege` in the kind's file (`data/enemies/<id>.tres`) decide: walking melee kinds break in;
 the witch casts at barriers; necromancer, siren, spider mother and snake lurk until a breach,
 then go in (docs/enemies-design.md §9); gargoyles fly over; rats and thieves slip; leviathan
 and octopus stay in the water. Raised enemies keep their kind's values.

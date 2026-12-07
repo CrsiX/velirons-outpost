@@ -231,7 +231,7 @@ func _test_config() -> void:
 	var breaks := _spec_rule_breaks()
 	check(breaks.is_empty(), "every specialisation: level 1 at least as strong as its base unit's level 3, level 10 stronger than its level 10 %s" % str(breaks))
 	check(MilitaryData.find(&"crossbowman").stat_at(MilitaryData.Stat.COOLDOWN, 0) > 2.0 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.COOLDOWN, 2) and MilitaryData.find(&"crossbowman").field_range > MilitaryData.find(&"archer").field_range, "crossbowman: much slower fire, more range")
-	check(MilitaryData.find(&"shield_bearer").stat_at(MilitaryData.Stat.HP, 0) >= 0.8 * Config.ENEMIES["orc"]["hp"] and MilitaryData.find(&"shield_bearer").stat_at(MilitaryData.Stat.HP, 0) > 1.5 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.HP, 0) and Array(MilitaryData.find(&"shield_bearer").posts) == ["barracks"], "shield bearer: orc-like HP, barracks only")
+	check(MilitaryData.find(&"shield_bearer").stat_at(MilitaryData.Stat.HP, 0) >= 0.8 * EnemyData.find(&"orc").hp and MilitaryData.find(&"shield_bearer").stat_at(MilitaryData.Stat.HP, 0) > 1.5 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.HP, 0) and Array(MilitaryData.find(&"shield_bearer").posts) == ["barracks"], "shield bearer: orc-like HP, barracks only")
 	check(MilitaryData.find(&"apprentice").stat_at(MilitaryData.Stat.HP, 0) < MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.HP, 0), "HP: apprentice < archer")
 	check(MilitaryData.find(&"ice_mage").stat_at(MilitaryData.Stat.SLOW, 9) < MilitaryData.find(&"ice_mage").stat_at(MilitaryData.Stat.SLOW, 0), "the ice mage's slow grows with its level")
 	var top := 0
@@ -755,9 +755,9 @@ func _test_holy() -> void:
 	var want := {"goblin": 0.75, "skeleton": 1.25, "ghoul": 1.25, "orc": 0.75, "witch": 1.0, "rat": 1.0, "thief": 0.75, "gargoyle": 0.75, "necromancer": 1.5, "vampire": 1.5}
 	var factors_ok := true
 	for k in want:
-		factors_ok = factors_ok and is_equal_approx(float(Config.ENEMIES[k].get("resist", {}).get("holy", 1.0)), want[k])
+		factors_ok = factors_ok and is_equal_approx(EnemyData.find(k).resist.holy, want[k])
 	check(factors_ok, "holy factors per enemy kind as designed")
-	check(Config.ENEMIES.keys().filter(func(k: String) -> bool: return Config.ENEMIES[k].get("unholy", false)) == ["skeleton", "ghoul", "necromancer", "vampire", "ghost"], "skeletons, ghouls, necromancers, vampires and ghosts are unholy")
+	check(EnemyData.ids().filter(func(k: StringName) -> bool: return EnemyData.find(k).unholy) == [&"skeleton", &"ghoul", &"necromancer", &"vampire", &"ghost"], "skeletons, ghouls, necromancers, vampires and ghosts are unholy")
 	check(MilitaryData.find(&"acolyte").locked and UnlockSiteData.find(&"chapel").unlocks == "acolyte" and UnlockSiteData.find(&"chapel").wave == 6 and UnlockSiteData.find(&"chapel").distance == Vector2(16, 24), "the acolyte is unlocked at the ruined chapel, from wave 6, 16-24 tiles out")
 	check(MilitaryData.find(&"acolyte").cost.to_dict() == {"gold": 50} and MilitaryData.find(&"acolyte").field_range < MilitaryData.find(&"archer").field_range, "acolyte: 50 gold, shorter field range than the archer")
 	check(absf(MilitaryData.find(&"acolyte").stat_at(MilitaryData.Stat.HP, 0) - MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.HP, 0)) < 0.01 and _dps("acolyte", 9) <= _dps("archer", 9) and _dps("acolyte", 9) > 0.7 * _dps("archer", 9), "acolyte: archer HP, a little less DPS")

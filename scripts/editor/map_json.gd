@@ -778,7 +778,7 @@ class _Reader:
 					err(where + ".monsters", "must be a list of enemy kinds")
 				else:
 					for k in mons:
-						if not Config.ENEMIES.has(k):
+						if not EnemyData.exists(k):
 							err(where + ".monsters", "unknown enemy \"%s\"" % str(k))
 						list.append(k)
 				d["monsters"] = list

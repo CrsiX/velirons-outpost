@@ -1,6 +1,6 @@
 class_name SpiderMotherBehavior
 extends MeleeBehavior
-## Spider mothers (Config.ENEMIES["spider_mother"]): fight like an orc
+## Spider mothers (data/enemies/spider_mother.tres): fight like an orc
 ## (MeleeBehavior) and lay clutches of eggs (Waves.lay_eggs) as she walks,
 ## without stopping: the first once she is within lay_near of a manned tower or
 ## barracks whose units fight (or when she is first alarmed), then one every
@@ -29,7 +29,7 @@ var _was_waiting := false
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
-	var spec := enemy.spec()
+	var spec := _mother(enemy)
 	if enemy.raised:
 		started = true  # (raised, she lays at once: _lay starts at 0)
 	if started:
@@ -44,28 +44,28 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_was_waiting = false
 		note(enemy, "%s's clutch has hatched or is gone: she moves on" % enemy.label())
 	clutch.clear()
-	if clutches >= int(spec["max_clutches"]):
+	if clutches >= spec.max_clutches:
 		return fighting  # (laid out)
 	if _alarm_scan <= 0.0 or _hurt:
 		_alarm_scan = 0.3
-		var alarmed := _hurt or _fighter_near(enemy, float(spec["alarm_range"]))
+		var alarmed := _hurt or _fighter_near(enemy, spec.alarm_range)
 		_hurt = false
-		if alarmed and _alarm_cd <= 0.0 and guards(enemy) < int(spec["guard_count"]):
+		if alarmed and _alarm_cd <= 0.0 and guards(enemy) < spec.guard_count:
 			started = true
-			_alarm_cd = float(spec["alarm_cooldown"])
-			_lay = float(spec["lay_every"])
+			_alarm_cd = spec.alarm_cooldown
+			_lay = spec.lay_every
 			clutches += 1
 			clutch = enemy.game.waves.lay_eggs(enemy)
-			note(enemy, "%s stops to lay eggs and guard them (clutch %d of %d)" % [enemy.label(), clutches, int(spec["max_clutches"])])
+			note(enemy, "%s stops to lay eggs and guard them (clutch %d of %d)" % [enemy.label(), clutches, spec.max_clutches])
 			return true
-		if not started and post_near(enemy, float(spec["lay_near"])):
+		if not started and post_near(enemy, spec.lay_near):
 			started = true
 			note(enemy, "%s is near a manned post and starts laying as she walks" % enemy.label())
 	if started and _lay <= 0.0:
-		_lay = float(spec["lay_every"])
+		_lay = spec.lay_every
 		clutches += 1
 		enemy.game.waves.lay_eggs(enemy)
-		if clutches >= int(spec["max_clutches"]):
+		if clutches >= spec.max_clutches:
 			note(enemy, "%s has laid all her clutches and fights on" % enemy.label())
 	return fighting
 
@@ -101,13 +101,18 @@ static func post_near(enemy: Enemy, r: float) -> bool:
 
 ## Her young within guard_radius: living spiderlings and unhatched eggs.
 static func guards(enemy: Enemy) -> int:
-	var spec := enemy.spec()
-	var egg := str(spec["lays"])
-	var young := [egg, str(Config.ENEMIES[egg]["hatch_into"])]
-	var r := float(spec["guard_radius"])
+	var spec := _mother(enemy)
+	var egg := spec.lays
+	var young := [egg, (EnemyData.find(egg) as EggData).hatch_into]
+	var r := spec.guard_radius
 	var n := 0
 	for node in enemy.get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
 		if not e.dead and young.has(e.kind) and e.grid_pos.distance_to(enemy.grid_pos) <= r:
 			n += 1
 	return n
+
+
+## Its kind's data.
+static func _mother(e: Enemy) -> SpiderMotherData:
+	return e.data() as SpiderMotherData

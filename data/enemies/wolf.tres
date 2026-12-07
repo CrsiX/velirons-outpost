@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://cncixwkpa2vv0"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_hbrlh"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_iaieg"]
+[ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_eksmc"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_kdfox"]
+
+[sub_resource type="Resource" id="Resource_2b6o2"]
+script = ExtResource("1_hbrlh")
+food = 3
+
+[sub_resource type="Resource" id="Resource_cbmln"]
+script = ExtResource("2_iaieg")
+
+[sub_resource type="Resource" id="Resource_xs001"]
+script = ExtResource("4_kdfox")
+order = 4
+from_wave = 5
+share = 0.06
+growth = 0.02
+max_share = 0.15
+
+[resource]
+script = ExtResource("3_eksmc")
+display_name = "Wolf"
+plural = "Wolves"
+description = "Hunts in packs. Through a gate it kills a villager in their hut and is gone."
+art = "wolf"
+order = 25
+family = &"beasts"
+first = "Wolves! They hunt in packs, and a wolf through the gate kills a villager in their hut."
+hp = 13.0
+speed = 1.4
+damage = 4.0
+attack_cooldown = 0.8
+resist = SubResource("Resource_cbmln")
+gold_on_kill = 2
+collect = SubResource("Resource_2b6o2")
+siege = 0.5
+raid = "maul"
+pack = Vector2i(2, 3)
+pack_gap = 0.3
+wave_mix = SubResource("Resource_xs001")

@@ -1158,7 +1158,7 @@ def corpse_wolf():
 # ---------------------------------------------------------------- snake (docs/enemies-design.md §10.14)
 
 SNAKE, SNAKE_D, SNAKE_L, SNAKE_BELLY, SNAKE_MARK = "#6f7d3c", "#4a5527", "#8e9c55", "#cfc58e", "#33391b"
-SNAKE_FRAMES = 6  # the slither cycle (Config.ENEMIES.snake "slither")
+SNAKE_FRAMES = 6  # the slither cycle (data/enemies/snake.tres "slither")
 SNAKE_LEN = 46.0  # body length, tail to snout, in pixels
 
 

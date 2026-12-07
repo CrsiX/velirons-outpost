@@ -116,7 +116,7 @@ func _single() -> void:
 	await frames(2)
 	check(st.value(0, "kills") == 1.0 and st.value(0, "kill.goblin") == 1.0 and st.value(0, "kill_by.hero") == 1.0, "a goblin killed by the hero: counted by kind and by whom")
 	check(st.value(0, "hero.kills") == 1.0 and not (st.villages[0]["hero_waves"] as Dictionary).is_empty(), "the hero's kills, per wave too")
-	check(st.value(0, "earn.gold.kills") - gold0 == float(Config.enemy_stat("goblin", "gold_on_kill")), "its kill gold counts as gold from kills")
+	check(st.value(0, "earn.gold.kills") - gold0 == float(EnemyData.find(&"goblin").scaled_gold_on_kill()), "its kill gold counts as gold from kills")
 	var tower := _tower()
 	var o := game.waves.debug_spawn("orc", v)
 	kill(o, tower)

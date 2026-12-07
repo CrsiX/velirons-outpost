@@ -234,7 +234,7 @@ func _nearest_foe() -> Enemy:
 
 
 ## An Inquisitor's priority class of `e`: "witch", "unholy" (Enemy.is_unholy:
-## ENEMIES "unholy", raised by a necromancer, or undead) or "".
+## EnemyData.unholy, raised by a necromancer, or undead) or "".
 static func hunt_class(e: Enemy) -> String:
 	if e.kind == "witch":
 		return "witch"

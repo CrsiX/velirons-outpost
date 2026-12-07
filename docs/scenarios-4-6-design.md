@@ -45,7 +45,7 @@ Outro: she reads Rhodri's order aloud; the only one left who can stand against h
 - Map: `data/maps/old_fort.json`, laid out by `tools/citadel_map.gd`, hand-edited since. What code ties to it (`SIGMUND_TENT`, prebuilt offsets, evidence by treasure tier, scenario_bot's layout checks) and how to edit it: `.claude/rules/scenarios-and-maps.md` and the `edit-handmade-map` skill.
 
 **What it added to the engine, and why.**
-- **The Dread Legion** (`Config.ENEMIES`, `"campaign": true`: only where a scenario sends them). A fallen Legion soldier is **released** (`"release"`: pale colour warms, a breath rises, no corpse), so every kill reads as freeing a person, not killing a monster. Kinds: footman, captain.
+- **The Dread Legion** (`data/enemies/legion_*.tres`, `campaign`: only where a scenario sends them). A fallen Legion soldier is **released** (`release`: pale colour warms, a breath rises, no corpse), so every kill reads as freeing a person, not killing a monster. Kinds: footman, captain.
 - **Captains never die** (`CaptainBehavior`, `Enemy.retreating`): below a share of their HP they fall back off the map, untargetable, because the story needs Lysa and Torben later (scenarios 9 and 10).
 - **Named enemies** (`Enemy.set_identity`: a queue entry's `name` and `art`).
 - **Adding to a running wave** (`ScenarioRunner.add_enemies`, `Waves.add_to_wave`), plus `spawn_near` and `keep_in_sight` helpers, so a scripted arrival counts for the wave in progress.

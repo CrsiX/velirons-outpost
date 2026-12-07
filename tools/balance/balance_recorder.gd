@@ -149,7 +149,7 @@ func _on_wave_started(n: int) -> void:
 		var k: String = spec["kind"]
 		comp[k] = int(comp.get(k, 0)) + 1
 		hp_scale = float(spec["hp_scale"])
-		hp_total += Config.enemy_stat(k, "hp") * hp_scale
+		hp_total += EnemyData.find(k).scaled_hp() * hp_scale
 	_counters_at_start = _counters()
 	_row = {
 		"wave": n, "t_start": now(), "enemies": game.waves.enemies_left(), "hp_total": snappedf(hp_total, 0.1), "hp_scale": snappedf(hp_scale, 0.0001),

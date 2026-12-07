@@ -1,6 +1,6 @@
 class_name NecromancerBehavior
 extends EnemyBehavior
-## Necromancers (Config.ENEMIES["necromancer"]) have no attack. When the
+## Necromancers (data/enemies/necromancer.tres) have no attack. When the
 ## corpse of another enemy lies within raise_range (and nobody else is raising
 ## or carrying it), one stops and channels on it for cast_time seconds (a
 ## green beam, Enemy.channel_to); then it rises again (Waves.raise_corpse)
@@ -27,7 +27,7 @@ var _lurk_corpse_id := 0
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
-	var cast := float(enemy.spec()["cast_time"])
+	var cast := _necro(enemy).cast_time
 	_cool -= delta
 	if corpse != null:
 		if not _corpse_ok(enemy):
@@ -51,7 +51,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_ally_scan -= delta
 	if _ally_scan <= 0.0:
 		_ally_scan = 0.3
-		var held := _fighter_near(enemy, float(enemy.spec()["raise_range"]))
+		var held := _fighter_near(enemy, _necro(enemy).raise_range)
 		if held != _held:
 			note(enemy, ("%s stands and waits: a fighter of ours is near" if held else "%s walks on: no fighter near") % enemy.label())
 		_held = held
@@ -116,7 +116,7 @@ func _stop(enemy: Enemy) -> void:
 ## claimed by a gatherer or another necromancer.
 static func _find(enemy: Enemy) -> Corpse:
 	var best: Corpse = null
-	var best_d := float(enemy.spec()["raise_range"])
+	var best_d := _necro(enemy).raise_range
 	for c in enemy.game.corpses.corpses:
 		if not _raisable(enemy, c):
 			continue
@@ -134,3 +134,8 @@ static func _raisable(enemy: Enemy, c: Corpse) -> bool:
 		return false
 	var vid := enemy.game.map.village_at(Vector2i(c.grid_pos.round()))
 	return vid < 0 or vid >= enemy.game.villages.size() or enemy.game.siege.open_way(enemy.game.villages[vid])
+
+
+## Its kind's data.
+static func _necro(e: Enemy) -> NecromancerData:
+	return e.data() as NecromancerData

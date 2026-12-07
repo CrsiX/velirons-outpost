@@ -12,7 +12,7 @@ var _foe: Node = null  # a melee defender
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
-	if enemy.stat("damage") <= 0.0 or not enemy.targetable():
+	if enemy.hit_damage() <= 0.0 or not enemy.targetable():
 		return false  # (a crab under water swims on)
 	_attack_timer -= delta
 	_scan_timer -= delta
@@ -36,7 +36,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		return false
 	enemy.face(_foe.grid_pos)
 	if _attack_timer <= 0.0:
-		_attack_timer = enemy.stat("attack_cooldown") / enemy.haste()
+		_attack_timer = enemy.data().attack_cooldown / enemy.haste()
 		enemy.swing(_foe.grid_pos)
 		cleave(enemy, _foe)
 		_hit(enemy, _foe)
@@ -48,4 +48,4 @@ func tick(enemy: Enemy, delta: float) -> bool:
 
 ## One blow at `foe` (a vampire drains from it, see VampireBehavior).
 func _hit(enemy: Enemy, foe: Node) -> void:
-	enemy.blow(foe, enemy.stat("damage"))
+	enemy.blow(foe, enemy.hit_damage())

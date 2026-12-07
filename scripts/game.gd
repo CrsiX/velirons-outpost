@@ -928,7 +928,7 @@ func thief_steals(g: Enemy, store: Building = null) -> int:
 	var v: Village = g.target_village if is_instance_valid(g.target_village) else player_village
 	var gold := int(v.economy.amount("gold"))
 	var w := maxi(1, waves.wave)
-	var n := maxi(maxi(randi_range(w, 2 * w), roundi(gold * float(g.spec()["steal_share"]))), 0)
+	var n := maxi(maxi(randi_range(w, 2 * w), roundi(gold * (g.data() as ThiefData).steal_share)), 0)
 	n = mini(n, gold)
 	v.economy.add("gold", -n)
 	stats.count(v, "stolen", n)
@@ -943,7 +943,7 @@ func thief_steals(g: Enemy, store: Building = null) -> int:
 ## Whether `g`, getting in, raids at all: always, or with its kind's
 ## raid_chance (the small slimes). Rolled once per enemy (Enemy.raids).
 func raid_roll(g: Enemy) -> bool:
-	return raid_rng.randf() < float(g.spec().get("raid_chance", 1.0))
+	return raid_rng.randf() < g.data().raid_chance
 
 
 func on_enemy_reached_gate(g: Enemy) -> void:
@@ -957,21 +957,21 @@ func on_enemy_reached_gate(g: Enemy) -> void:
 		stats.count(v, "necro.raised_gate")
 	if g.kind == "rat":
 		# Rats burn nothing: they eat food and are gone.
-		var spec: Dictionary = g.spec()
-		var eat := maxi(int(spec["gate_eat"]), roundi(v.economy.amount("food") * float(spec["gate_eat_share"])))
+		var spec := g.data() as RatData
+		var eat := maxi(spec.gate_eat, roundi(v.economy.amount("food") * spec.gate_eat_share))
 		eat = mini(eat, int(v.economy.amount("food")))
 		v.economy.add("food", -eat)
 		stats.count(v, "rat_food_gate", eat)
 		v.events.info("%s got into the village and ate %d food" % [g.label().capitalize(), eat])
 		v.toast("A rat ate %d food!" % eat, Color("ffb07a"))
 		return
-	if str(g.spec().get("raid", "")) == "maul":
+	if g.data().raid == "maul":
 		_maul(g, v)
 		return
 	if g.raid_done:
 		return  # (it devastated the town hall: that was its raid)
 	if not (g.raids == 1 if g.raids >= 0 else raid_roll(g)):
-		v.events.debug("%s got into the village and %s" % [g.label().capitalize(), str(g.spec().get("gone", "melted away"))])
+		v.events.debug("%s got into the village and %s" % [g.label().capitalize(), g.data().gone])
 		return
 	v.events.debug("%s broke into the village" % g.label())
 	# The hut it got to (docs/siege-design.md §5.3); one at random if it came
@@ -1008,7 +1008,7 @@ func _maul(g: Enemy, v: Village) -> void:
 		return
 	v.population.kill(hut.resident, "when %s got into their hut" % g.label(), "enemies")
 	v.sound("raid")
-	v.toast("A %s got into the village and killed a villager!" % str(g.spec()["name"]).to_lower(), Color("ff7a6a"))
+	v.toast("A %s got into the village and killed a villager!" % g.data().display_name.to_lower(), Color("ff7a6a"))
 	check_defeat()
 
 

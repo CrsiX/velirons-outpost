@@ -1,7 +1,8 @@
 # Veliron's Outpost: water monsters (design)
 
 Status: **built** (all of it). Numbers live in `scripts/core/config.gd`
-(`ENEMIES`, the `AQUA_*` constants, `AQUA_FIRST`, `WAVE_MIX`, the generator's `COAST_INLET_*`, `LAGOON_*`,
+and the data (each kind's `data/enemies/<id>.tres`, with its `wave_mix` and `aqua_first`;
+the `AQUA_*` constants, the generator's `COAST_INLET_*`, `LAGOON_*`,
 `WATER_SPAWNS` and each map type's `"lagoon"`); this doc keeps the reasoning only. All numbers
 are first guesses: tune with the bot and by playing.
 
@@ -78,7 +79,7 @@ necromancer's own corpse already used). A raised crab or siren never submerges.
 ## 4. Crab (amphibian)
 
 A goblin that can swim: `"behavior": "melee"` with the amphibian field and goblin-like stats
-(`ENEMIES.crab`). It exists to make rivers and the sea a second front without a new mechanic.
+(`data/enemies/crab.tres`). It exists to make rivers and the sea a second front without a new mechanic.
 It submerges by itself while on deep tiles, never by choice, and at a gate burns a hut like a
 goblin.
 
@@ -196,9 +197,9 @@ rare: late, only where the conditions are right (§9), and only now and then (`c
   edge or inside the water, each in an eligible body. The generator and the editor place them
   (docs/map-editor-design.md). Amphibians may also use ordinary edge spawns. With no `water_spawns` in an eligible
   body the game picks a random deep tile of it away from the threatened shore.
-- **Waves.** `WAVE_MIX` entries get `"needs": "water"`; where not eligible their share goes to
-  the filler. Every water kind is an ordinary `WAVE_MIX` member and counts towards the wave's
-  size. Two optional keys: `max_count` (cap per wave and village) and `chance` (rolled per wave
+- **Waves.** Their `wave_mix` has `needs_water`; where not eligible their share goes to
+  the filler. Every water kind is an ordinary wave mix member and counts towards the wave's
+  size. Two optional fields: `max_count` (cap per wave and village) and `chance` (rolled per wave
   and village by the waves' `_rng`, in `Waves._start_wave`, outside the pure `wave_composition`).
   There are no boss waves.
 - **A wave ends only when they are dead** *(decided)*, with the one exception of water-bound
@@ -211,11 +212,11 @@ rare: late, only where the conditions are right (§9), and only now and then (`c
 
 ## 10. Config
 
-`ENEMIES`: `crab`, `leviathan`, `siren`, `octopus`, `octopus_arm` (`habitat`, `submerges`,
+`data/enemies/`: `crab`, `leviathan`, `siren`, `octopus`, `octopus_arm` (`habitat`, `submerges`,
 `min_deep_tiles`, `min_width`, `revivable`, their numbers; HP, damage and loot scale with the
-difficulty like every enemy's, `DIFFICULTY_SCALED`). `AQUA_*`: dive and surface times,
-sink time, threat radius, spawn distance from the shore, melee reach, the wave's warn and leave times. `WAVE_MIX` (+`needs`, `max_count`, `chance`). All
-documented there.
+difficulty like every enemy's, the `scaled_*` getters). `AQUA_*`: dive and surface times,
+sink time, threat radius, spawn distance from the shore, melee reach, the wave's warn and leave times. Each kind's `wave_mix` (+`needs_water`, `max_count`,
+`chance`). All documented there.
 
 ## 12. Later
 

@@ -4,8 +4,7 @@ extends RefCounted
 ## exactly one. A category's library text is its DamageCategoryData
 ## (data/damage_categories/<id>.tres); what each thing takes of it is a
 ## Resistances. Who deals it: AttackData.category (towers' and the hero's
-## weapons), SummonData.category, HeroData.category, ENEMIES "attack_category"
-## (melee if not given).
+## weapons), SummonData.category, HeroData.category, EnemyData.attack_category.
 ## The hero's sword, earth elementals and soldiers' strikes are melee;
 ## fireballs (and their splash) and fire elementals are fire (a wrathwood takes
 ## x2, water monsters x0.5). PURE (a raised enemy's drain, a flame burning
@@ -25,7 +24,7 @@ static func id(category: Category) -> StringName:
 
 
 ## Bridge for the tables that still name a category as a string
-## (ENEMIES, ITEMS): the category named `category` ("melee").
+## (none left but tests): the category named `category` ("melee").
 ## Deleted once no table does (docs/data-refactor-plan.md, step 24).
 static func legacy(category: String) -> Category:
 	var c: int = Category.get(category.to_upper(), -1)

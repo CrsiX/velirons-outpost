@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="SlimeData" format=3 uid="uid://dpxm8i2rd5qvp"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_ep5dq"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_cu6hk"]
+[ext_resource type="Script" uid="uid://byr1u7cvmguqa" path="res://scripts/units/enemies/slime_data.gd" id="3_k7ywp"]
+
+[sub_resource type="Resource" id="Resource_qd5cg"]
+script = ExtResource("1_ep5dq")
+
+[sub_resource type="Resource" id="Resource_bh0bu"]
+script = ExtResource("2_cu6hk")
+poison = 0.0
+
+[resource]
+script = ExtResource("3_k7ywp")
+level = 1
+colors = Array[String](["red", "blue", "yellow", "green", "pink"])
+display_name = "Small slime"
+description = "The smallest and quickest slime. It just dies. In the village, it burns a hut only a quarter of the time."
+art = "slime1"
+order = 6
+family = &"aberrations"
+library = false
+hp = 10.0
+speed = 1.4
+damage = 2.75
+attack_cooldown = 1.2
+resist = SubResource("Resource_bh0bu")
+gold_on_kill = 1
+collect = SubResource("Resource_qd5cg")
+corpse = false
+hp_bar_y = -19.0
+siege = 1.0
+raid_chance = 0.1

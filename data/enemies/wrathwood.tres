@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="WrathwoodData" format=3 uid="uid://cfwc5ccvhebr6"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_oyj5v"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_vlt0a"]
+[ext_resource type="Script" uid="uid://hed5sluq6s8f" path="res://scripts/units/enemies/wrathwood_data.gd" id="3_156xv"]
+
+[sub_resource type="Resource" id="Resource_cmncq"]
+script = ExtResource("1_oyj5v")
+materials = 40
+
+[sub_resource type="Resource" id="Resource_613mw"]
+script = ExtResource("2_vlt0a")
+projectile = 0.5
+fire = 2.0
+holy = 0.75
+
+[resource]
+script = ExtResource("3_156xv")
+wake_time = 3.0
+strike_reach = 1.0
+regrow = 0.04
+regrow_radius = 2.5
+home_boost = 2.0
+home_boost_time = 10.0
+wander_time = 20.0
+wander_radius = 3.0
+territory = 4.0
+leash = 6.0
+grip_every = 8.0
+grip_radius = 1.6
+grip_cast = 0.6
+grip_time = 2.0
+wake_chance = Dictionary[String, float]({
+"tree_oak": 0.015,
+"tree_oak_1": 0.015,
+"tree_oak_2": 0.015,
+"tree_pine_0": 0.003,
+"tree_pine_1": 0.003,
+"tree_pine_2": 0.003
+})
+remember = 0.0005
+max_chance = 0.03
+from_wave = 8
+quiet_waves = 3
+behavior = "wrathwood"
+display_name = "Wrathwood"
+description = "A tree that woke up under a forester's axe. It goes after him, then smashes his camp, and guards its old spot for good. Fire hurts it twice as much; arrows barely scratch it."
+art = "wrathwood"
+order = 16
+family = &"beasts"
+hp = 220.0
+speed = 0.45
+damage = 22.0
+attack_cooldown = 2.5
+resist = SubResource("Resource_613mw")
+pin_proof = true
+gold_on_kill = 35
+collect = SubResource("Resource_cmncq")
+revivable = false
+hp_bar_y = -84.0
+entry = "none"
+siege = 3.0

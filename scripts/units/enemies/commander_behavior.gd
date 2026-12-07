@@ -1,6 +1,6 @@
 class_name CommanderBehavior
 extends MountedBehavior
-## A Dread Legion commander (Config.ENEMIES "legion_marshal", "legion_king";
+## A Dread Legion commander (CommanderData: "legion_marshal", "legion_king";
 ## the campaign's Halvard and Rhodri, docs/scenarios-design.md §7.16): fights
 ## like a champion (its blows may cleave, MeleeBehavior), leads the Legion
 ## soldiers near it (its command aura: Enemy.haste, Enemy.guard), and every
@@ -17,10 +17,10 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if enemy.retreating:
 		return false  # (only walks away)
 	if _rally < 0.0:
-		_rally = float(enemy.spec()["first_rally"])
+		_rally = _commander(enemy).first_rally
 	_rally -= delta
 	if _rally <= 0.0:
-		_rally = float(enemy.spec()["rally_every"])
+		_rally = _commander(enemy).rally_every
 		_send_rally(enemy)
 	return super.tick(enemy, delta)
 
@@ -32,15 +32,18 @@ func _send_rally(enemy: Enemy) -> void:
 	if spawns.is_empty() or not waves.in_progress():
 		return
 	var at: Vector2i = spawns[randi() % spawns.size()]
-	var rally: Dictionary = enemy.spec()["rally"]
-	for k: String in rally:
-		waves.add_to_wave(k, at, int(rally[k]))
+	var rally := _commander(enemy).rally
+	var counts: Dictionary[String, int] = {}  # (kind -> how many, in the rally's order)
+	for k in rally:
+		counts[k] = counts.get(k, 0) + 1
+	for k: String in counts:
+		waves.add_to_wave(k, at, counts[k])
 	if enemy.target_village:
 		enemy.target_village.events.info("%s rallies the Legion: more soldiers come down the road" % enemy.label().capitalize())
 
 
 func on_hurt(enemy: Enemy) -> void:
-	if not enemy.spec().get("downed", false) or enemy.hp > 0.0:
+	if not _commander(enemy).downed or enemy.hp > 0.0:
 		return
 	enemy.hp = 1.0
 	if enemy.retreating:
@@ -49,7 +52,7 @@ func on_hurt(enemy: Enemy) -> void:
 	_foe = null
 	if enemy.sieging:
 		enemy.leave_siege()
-	enemy.speed = enemy.base_speed * float(enemy.spec()["retreat_speed"])
+	enemy.speed = enemy.base_speed * enemy.data().retreat_speed
 	enemy.base_speed = enemy.speed
 	enemy.modulate.a = 0.75
 	if enemy.target_village:
@@ -64,3 +67,8 @@ func on_path_end(enemy: Enemy) -> bool:
 		return super.on_path_end(enemy)
 	enemy.vanish()
 	return true
+
+
+## Its kind's data.
+static func _commander(e: Enemy) -> CommanderData:
+	return e.data() as CommanderData

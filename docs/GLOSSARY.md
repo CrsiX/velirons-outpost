@@ -79,7 +79,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Armoury**: the town hall's store of the village's relics and of equipment not worn (`Armoury`, capped).
 - **Carrier / glint**: an enemy carrying an item (`Enemy.carried_item`), marked by a drawn glint (`ItemDrops.draw_glint`; a dropped item's sack glints too); killed, it drops the item in a sack. `items-design.md`
 - **Dropped item**: an item lying on the map in a sack (`"equipment"` in a dropped-loot reward) until a gatherer or the hero brings it to the armoury. `items-design.md`
-- **Pin-proof**: an enemy kind the hero's net never holds (a boss; `pin_proof` in `ENEMIES`). `items-design.md`
+- **Pin-proof**: an enemy kind the hero's net never holds (a boss; `pin_proof` in its `data/enemies/` file). `items-design.md`
 
 ## Campaign
 - **Scenario**: one campaign level, one file; it has a baseline, waves, cards, objectives, cutscenes. `scenarios-design.md`

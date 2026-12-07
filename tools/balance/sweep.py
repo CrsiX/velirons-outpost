@@ -4,7 +4,7 @@ for the project as it is and for variants of its config (docs/balance-bot-design
 
     sweep.py --godot gd --jobs 3 --map temperate,coast --seeds 1-10 --difficulty normal \\
              --policy balanced --out balance_runs/base.jsonl
-    sweep.py ... --variant goblin30 --set ENEMIES.goblin.hp=30 --out balance_runs/goblin.jsonl
+    sweep.py ... --variant goblin30 --set enemies/goblin.hp=30 --out balance_runs/goblin.jsonl
     sweep.py ... --report balance_runs/report     # and make the report at the end
 
 Everything not named here goes to the bot as it is (--max-waves=20 and so on).

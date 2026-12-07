@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://cmnu0gbxia5u4"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_k871p"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_powyv"]
+[ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_tsokr"]
+
+[sub_resource type="Resource" id="Resource_nm75t"]
+script = ExtResource("1_k871p")
+gold = 1
+food = 2
+
+[sub_resource type="Resource" id="Resource_mdrv5"]
+script = ExtResource("2_powyv")
+holy = 0.75
+
+[resource]
+script = ExtResource("3_tsokr")
+display_name = "Goblin"
+description = "The most common foe: walks the road to a gate and fights whatever blocks its way."
+art = "goblin"
+family = &"horde"
+hp = 20.0
+speed = 1.1
+damage = 4.0
+attack_cooldown = 1.0
+resist = SubResource("Resource_mdrv5")
+gold_on_kill = 3
+collect = SubResource("Resource_nm75t")
+siege = 1.0

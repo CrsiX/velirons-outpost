@@ -29,7 +29,7 @@ func _init() -> void:
 	# The baseline: the village rebuilt, a farm and a camp, two manned
 	# watchtowers, no barracks yet; Pell lives in a hut; food is short.
 	difficulty = "easy"
-	enemy_scale = {"hp": 0.6, "damage": 0.6, "spell_damage": 0.6}
+	enemy_scale = EnemyScale.make(0.6, 0.6, 0.6)
 	resources = Cost.make(120, 60, 110)  # gold, food, materials
 	civilians = ["builder", "farmer", "forester", "gatherer", "merchant"]
 	names = {"forester": "Einar", "merchant": "Pell"}

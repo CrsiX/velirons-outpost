@@ -21,7 +21,7 @@ func _init() -> void:
 	# The baseline: the village at its strongest: every hut, Pell's guild
 	# market, barracks, training grounds, the Wardline restored and manned.
 	difficulty = "easy"
-	enemy_scale = {"hp": 1.15, "damage": 1.15, "spell_damage": 1.15}
+	enemy_scale = EnemyScale.make(1.15, 1.15, 1.15)
 	resources = Cost.make(450, 320, 360)  # gold, food, materials
 	campaign_items = ["first_kings_hand"]  # (from scenario 9)
 	civilians = ["builder", "builder", "farmer", "farmer", "forester", "gatherer", "gatherer", "merchant"]

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://br868t8jdvy3h"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_61vdl"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_rp6p0"]
+[ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_agj6y"]
+
+[sub_resource type="Resource" id="Resource_3iqe2"]
+script = ExtResource("1_61vdl")
+
+[sub_resource type="Resource" id="Resource_nu2al"]
+script = ExtResource("2_rp6p0")
+
+[resource]
+script = ExtResource("3_agj6y")
+display_name = "Legion Footman"
+description = "A soldier of the Dread Legion, bound to Rhodri: pale, silent, and marching in step. A person, not a monster."
+art = "legion_footman"
+order = 28
+family = &"humans"
+campaign = true
+release = true
+hp = 38.0
+speed = 0.95
+damage = 7.0
+attack_cooldown = 1.1
+resist = SubResource("Resource_nu2al")
+gold_on_kill = 5
+collect = SubResource("Resource_3iqe2")
+corpse = false
+siege = 1.0
+escort = true

@@ -123,7 +123,7 @@ static func check(b: Dictionary) -> String:
 			return bad
 	for list in [b["guards"], b["corpses"]]:
 		for d: Dictionary in list:
-			if not Config.ENEMIES.has(d["k"]):
+			if not EnemyData.exists(d["k"]):
 				return bad
 	for d: Dictionary in b["elementals"]:
 		if not SummonData.exists(StringName(str(d["sm"]))):

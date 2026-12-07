@@ -435,7 +435,7 @@ func _test_movement() -> void:
 	# A wrathwood's roots: they grow on her, then fall off at once.
 	var tree := spawn("wrathwood", at + Vector2(1, 0))
 	var wb := tree.behavior as WrathwoodBehavior
-	var total := float(tree.spec()["grip_time"])
+	var total := (tree.data() as WrathwoodData).grip_time
 	wb._held[h] = total
 	var steps := 0
 	while wb._held.has(h) and steps < 600:
@@ -477,9 +477,9 @@ func _test_sources() -> void:
 	check(probe.carried_item == "", "no enemy carries one")
 	probe.queue_free()
 	var never := true
-	for kind: String in Config.ENEMIES:
-		var sp: Dictionary = Config.ENEMIES[kind]
-		if (str(sp.get("habitat", "land")) == "water" or sp.get("flying", false) or sp.get("pin_proof", false)) and ItemDrops.can_carry(kind):
+	for id in EnemyData.ids():
+		var sp := EnemyData.find(id)
+		if (sp.habitat == "water" or sp.flying or sp.pin_proof) and ItemDrops.can_carry(String(id)):
 			never = false
 	check(never and ItemDrops.can_carry("goblin") and not ItemDrops.can_carry("goblin", "Lysa"), "carriers: never water-only, flying, bosses or named ones")
 	check(ItemDrops.carriers_on(game), "single player has random carriers")

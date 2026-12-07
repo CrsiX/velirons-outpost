@@ -623,7 +623,7 @@ func water_text(t: Vector2i) -> String:
 	var fits := Pathing.kinds_fitting(body)
 	var names := PackedStringArray()
 	for k in fits:
-		names.append(str(Config.ENEMIES[k]["name"]).to_lower())
+		names.append(EnemyData.find(k).display_name.to_lower())
 	return "Water body: %d deep tiles, %d wide · %s" % [int(body["deep"]), int(body["width"]), "fits " + ", ".join(names) if not names.is_empty() else "too small for water monsters"]
 
 
@@ -772,7 +772,7 @@ func _set_monsters(text: String, set_field: Callable) -> void:
 		var k := part.strip_edges().to_lower()
 		if k == "":
 			continue
-		if not Config.ENEMIES.has(k):
+		if not EnemyData.exists(k):
 			status("Unknown enemy \"%s\"" % k, true)
 			return
 		list.append(k)

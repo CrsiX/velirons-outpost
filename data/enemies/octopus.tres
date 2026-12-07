@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="OctopusData" format=3 uid="uid://2vac4kdivayt"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_k5ot3"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_yuij1"]
+[ext_resource type="Script" uid="uid://c5ro3e8ncb1a3" path="res://scripts/units/enemies/octopus_data.gd" id="3_bp3lq"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_w118u"]
+
+[sub_resource type="Resource" id="Resource_im8vi"]
+script = ExtResource("1_k5ot3")
+
+[sub_resource type="Resource" id="Resource_onju5"]
+script = ExtResource("2_yuij1")
+fire = 0.5
+
+[sub_resource type="Resource" id="Resource_tfhe4"]
+script = ExtResource("4_w118u")
+order = 16
+from_wave = 20
+share = 0.01
+max_share = 0.01
+needs_water = true
+max_count = 1
+chance = 0.25
+
+[resource]
+script = ExtResource("3_bp3lq")
+arms = 8
+arm_range = 4.5
+arm_cooldown = 6.0
+arm_stagger = 0.75
+arm_reach_speed = 8.0
+arm_pull = 0.6
+arm_respawn = 30.0
+arm_smash = 8.0
+smash_cooldown = 2.0
+dive_lockout = 20.0
+behavior = "octopus"
+display_name = "Gigantic octopus"
+description = "Rare and huge. Its eight arms grab people near the shore and drag them into the deep. Cut an arm to free whoever it holds."
+art = "octopus"
+order = 22
+family = &"aquatic"
+hp = 1200.0
+speed = 0.5
+attack_cooldown = 1.0
+spell_damage = 3.0
+resist = SubResource("Resource_onju5")
+gold_on_kill = 250
+collect = SubResource("Resource_im8vi")
+revivable = false
+hp_bar_y = -70.0
+habitat = "water"
+submerges = true
+min_deep_tiles = 80
+min_width = 3
+reach = 5.5
+aqua_first = "A gigantic octopus rises from the deep!"
+dive_loss = 0.15
+dive_window = 6.0
+dive_time = 6.0
+wave_mix = SubResource("Resource_tfhe4")

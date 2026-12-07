@@ -193,7 +193,7 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
 - Against mounted enemies (docs/enemies-design.md §10.12) its blows do extra to the mount, never to
   the rider once on foot (`Combat.hit`). It breaks charges (`breaks_charge`): a rider's charge on
   it gives no bonus, and each of its blows on a mounted enemy halts the mount briefly
-  (`MOUNTED.halt_time`) and spends its charge. Spear against cavalry.
+  (`Config.MOUNTED_HALT_TIME`) and spends its charge. Spear against cavalry.
 
 ## 4. HP, downing and revival
 

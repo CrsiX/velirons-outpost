@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="SlimeData" format=3 uid="uid://b8k6vucdc7ny6"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_cld0e"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_6otpw"]
+[ext_resource type="Script" uid="uid://byr1u7cvmguqa" path="res://scripts/units/enemies/slime_data.gd" id="3_d5fyw"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_y3ndx"]
+
+[sub_resource type="Resource" id="Resource_yxuf0"]
+script = ExtResource("1_cld0e")
+
+[sub_resource type="Resource" id="Resource_yicuo"]
+script = ExtResource("2_6otpw")
+poison = 0.0
+
+[sub_resource type="Resource" id="Resource_wlukd"]
+script = ExtResource("4_y3ndx")
+order = 2
+from_wave = 4
+share = 0.06
+growth = 0.02
+max_share = 0.15
+
+[resource]
+script = ExtResource("3_d5fyw")
+level = 3
+split_into = "slime2"
+split_count = 2
+colors = Array[String](["red", "blue", "yellow", "green", "pink"])
+display_name = "Big slime"
+library_name = "Slime"
+description = "Slain, it splits into two smaller slimes, and each of those into two more."
+art = "slime3"
+order = 4
+family = &"aberrations"
+hp = 40.0
+speed = 0.8
+damage = 11.0
+attack_cooldown = 1.2
+resist = SubResource("Resource_yicuo")
+gold_on_kill = 3
+collect = SubResource("Resource_yxuf0")
+corpse = false
+hp_bar_y = -33.0
+siege = 1.0
+wave_mix = SubResource("Resource_wlukd")

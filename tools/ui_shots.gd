@@ -2433,7 +2433,7 @@ func _spiders() -> void:
 		if (node as Enemy).kind == "spider_egg":
 			eggs.append(node)
 	for e in eggs:
-		(e.behavior as EggBehavior).age = float(e.spec()["hatch_time"]) - 0.6
+		(e.behavior as EggBehavior).age = (e.data() as EggData).hatch_time - 0.6
 	await _frames(12)
 	await shot("spiders_eggs_wobble")
 	await _frames(40)
@@ -2913,7 +2913,7 @@ func _undead_spiders() -> void:
 	await _frames(10)
 	await shot("undead_mother_rises_lays")
 	# Undead eggs wobble, hatch; undead spiderlings walk to the village.
-	await _game_wait(float(Config.ENEMIES["spider_egg"]["hatch_time"]) - 0.8)
+	await _game_wait((EnemyData.find(&"spider_egg") as EggData).hatch_time - 0.8)
 	await shot("undead_eggs_wobble")
 	await _game_wait(1.2)
 	var lings: Array[Enemy] = count.call("spiderling")
@@ -2996,7 +2996,7 @@ func _wrathwood() -> void:
 		g.queue_free()
 		return
 	var b := e.behavior as WrathwoodBehavior
-	await _game_wait(float(e.spec()["wake_time"]) + 1.5)
+	await _game_wait((e.data() as WrathwoodData).wake_time + 1.5)
 	await shot("wrathwood_chasing")
 	# Its roots hold the hero.
 	var h := g.hero

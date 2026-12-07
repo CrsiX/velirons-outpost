@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://3x8b82ix7sss"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_pgbkk"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_ftdu2"]
+[ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_7nwqe"]
+
+[sub_resource type="Resource" id="Resource_r4r2c"]
+script = ExtResource("1_pgbkk")
+
+[sub_resource type="Resource" id="Resource_yfom2"]
+script = ExtResource("2_ftdu2")
+
+[resource]
+script = ExtResource("3_7nwqe")
+display_name = "Legion Banner-bearer"
+description = "Carries the Legion's pale banner. Legion soldiers near it strike and shoot faster: kill it first."
+art = "legion_banner"
+order = 32
+family = &"humans"
+support = true
+campaign = true
+release = true
+hp = 45.0
+speed = 0.9
+damage = 3.0
+attack_cooldown = 1.2
+resist = SubResource("Resource_yfom2")
+gold_on_kill = 8
+collect = SubResource("Resource_r4r2c")
+corpse = false
+hp_bar_y = -58.0
+siege = 0.5
+banner_radius = 2.5
+banner_haste = 0.25
+escort = true

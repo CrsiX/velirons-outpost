@@ -51,6 +51,6 @@ static func keys(rule: String, foes: Array) -> Dictionary:
 			"unholy":
 				k = 0.0 if e.is_unholy() else 1.0
 			"support":
-				k = 0.0 if e.spec().get("support", false) else 1.0
+				k = 0.0 if e.data().support else 1.0
 		out[e.get_instance_id()] = k
 	return out

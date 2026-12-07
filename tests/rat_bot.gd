@@ -62,11 +62,11 @@ func rats() -> Array:
 # --- config ---------------------------------------------------------------------------------
 
 func _test_config() -> void:
-	var rat: Dictionary = Config.ENEMIES["rat"]
+	var rat := EnemyData.find(&"rat") as RatData
 	var fastest := 0.0
-	for k in Config.ENEMIES:
-		if k != "rat":
-			fastest = maxf(fastest, float(Config.ENEMIES[k]["speed"]))
+	for k in EnemyData.ids():
+		if k != &"rat":
+			fastest = maxf(fastest, EnemyData.find(k).speed)
 	for k in CivilianData.ids():
 		fastest = maxf(fastest, CivilianData.find(k).speed)
 	for k in MilitaryData.ids():
@@ -75,11 +75,11 @@ func _test_config() -> void:
 	fastest = maxf(fastest, Config.CARAVAN_SPEED)
 	for s in SummonData.ids():
 		fastest = maxf(fastest, SummonData.find(s).speed)
-	check(float(rat["speed"]) > fastest, "rats are faster than any other unit (%.1f > %.1f)" % [rat["speed"], fastest])
-	check(float(rat["hp"]) < float(Config.ENEMIES["goblin"]["hp"]) / 2.0, "rats are frail (%.0f HP)" % rat["hp"])
-	var dps := float(rat["damage"]) / float(rat["attack_cooldown"])
+	check(rat.speed > fastest, "rats are faster than any other unit (%.1f > %.1f)" % [rat.speed, fastest])
+	check(rat.hp < EnemyData.find(&"goblin").hp / 2.0, "rats are frail (%.0f HP)" % rat.hp)
+	var dps := rat.damage / rat.attack_cooldown
 	check(dps < 1.0, "their bites do very little damage (%.2f per second)" % dps)
-	check(not rat.get("corpse", true) and float(rat["bite_range"]) < float(rat["farm_search"]), "no corpse; they bite closer than they look for farms")
+	check(not rat.corpse and rat.bite_range < rat.farm_search, "no corpse; they bite closer than they look for farms")
 
 
 # --- packs ------------------------------------------------------------------------------------
@@ -88,17 +88,17 @@ func _test_config() -> void:
 ## whole packs of their size, each from one spawn, and never alone in a wave.
 func _test_ghoul_packs() -> void:
 	var w := game.waves
-	var gp: Dictionary = Config.PACKS["ghoul"]
-	check(not Config.WAVE_MIX.has("ghoul"), "ghouls aren't in the wave mix: only in packs")
-	var before: Array = w._share(int(gp["from_wave"]) - 1, 1.0, game.map.edge_spawns, game.player_village)
-	check(not before.any(func(sp: Dictionary) -> bool: return sp["kind"] == "ghoul"), "no ghouls before wave %d" % gp["from_wave"])
+	var gp := EnemyData.find(&"ghoul").packs
+	check(EnemyData.find(&"ghoul").wave_mix == null, "ghouls aren't in the wave mix: only in packs")
+	var before: Array = w._share(gp.from_wave - 1, 1.0, game.map.edge_spawns, game.player_village)
+	check(not before.any(func(sp: Dictionary) -> bool: return sp["kind"] == "ghoul"), "no ghouls before wave %d" % gp.from_wave)
 	var runs: Array[int] = []
 	var same_spawn := true
 	var lone := false
 	var tries := 0
 	while runs.is_empty() and tries < 60:
 		tries += 1
-		var share: Array = w._share(int(gp["from_wave"]) + 2, 1.0, game.map.edge_spawns, game.player_village)
+		var share: Array = w._share(gp.from_wave + 2, 1.0, game.map.edge_spawns, game.player_village)
 		var count := share.filter(func(sp: Dictionary) -> bool: return sp["kind"] == "ghoul").size()
 		lone = lone or count == 1
 		var i := 0
@@ -112,16 +112,16 @@ func _test_ghoul_packs() -> void:
 				i += n
 			else:
 				i += 1
-	var lo := int(gp["size"][0])
-	var hi := int(gp["size"][1])
-	check(not runs.is_empty() and runs.all(func(n: int) -> bool: return n >= lo and n <= hi) and same_spawn, "from wave %d ghouls come in packs of %d-%d from one spawn %s" % [gp["from_wave"], lo, hi, str(runs)])
+	var lo := gp.size.x
+	var hi := gp.size.y
+	check(not runs.is_empty() and runs.all(func(n: int) -> bool: return n >= lo and n <= hi) and same_spawn, "from wave %d ghouls come in packs of %d-%d from one spawn %s" % [gp.from_wave, lo, hi, str(runs)])
 	check(not lone and lo >= 2, "a ghoul never comes alone")
 
 
 func _test_packs() -> void:
 	var w := game.waves
-	var before: Array = w._share(Config.PACKS["rat"]["from_wave"] - 1, 1.0, game.map.edge_spawns, game.player_village)
-	check(not before.any(func(sp: Dictionary) -> bool: return sp["kind"] == "rat"), "no rats before wave %d" % Config.PACKS["rat"]["from_wave"])
+	var before: Array = w._share(EnemyData.find(&"rat").packs.from_wave - 1, 1.0, game.map.edge_spawns, game.player_village)
+	check(not before.any(func(sp: Dictionary) -> bool: return sp["kind"] == "rat"), "no rats before wave %d" % EnemyData.find(&"rat").packs.from_wave)
 	var share: Array = []
 	for tries in 40:
 		share = w._share(6, 1.0, game.map.edge_spawns, game.player_village)
@@ -141,7 +141,7 @@ func _test_packs() -> void:
 			i += n
 		else:
 			i += 1
-	check(not runs.is_empty() and runs.all(func(n: int) -> bool: return n >= Config.PACKS["rat"]["size"][0] and n <= Config.PACKS["rat"]["size"][1]) and same_spawn, "later waves bring packs of 4-7 rats from one spawn %s" % str(runs))
+	check(not runs.is_empty() and runs.all(func(n: int) -> bool: return n >= EnemyData.find(&"rat").packs.size.x and n <= EnemyData.find(&"rat").packs.size.y) and same_spawn, "later waves bring packs of 4-7 rats from one spawn %s" % str(runs))
 	# Spawned: a moment apart, so a little space between them.
 	for sp in share:
 		if sp["kind"] == "rat":
@@ -227,16 +227,16 @@ func _test_farm() -> void:
 	var t := 0.0
 	var gone := false
 	var gold0 := game.economy.amount("gold")
-	while t < Config.ENEMIES["rat"]["vanish_after"] + 8.0:
+	while t < (EnemyData.find(&"rat") as RatData).vanish_after + 8.0:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		farm.stored = maxf(farm.stored, 10.0)  # (food left: they stay)
 		if is_instance_valid(kept) and not kept.dead and int(t * 10) % 50 == 0:
 			kept.behavior.on_damaged(kept, game.hero)  # (someone keeps after it)
 		gone = not is_instance_valid(rs[0]) or rs[0].dead
-		if gone and t > Config.ENEMIES["rat"]["vanish_after"] + 1.0:
+		if gone and t > (EnemyData.find(&"rat") as RatData).vanish_after + 1.0:
 			break
-	check(gone and t >= Config.ENEMIES["rat"]["vanish_after"] - 0.5, "a rat left alone on a farm vanishes after %.0f s (%.0f s)" % [Config.ENEMIES["rat"]["vanish_after"], t])
+	check(gone and t >= (EnemyData.find(&"rat") as RatData).vanish_after - 0.5, "a rat left alone on a farm vanishes after %.0f s (%.0f s)" % [(EnemyData.find(&"rat") as RatData).vanish_after, t])
 	check(is_instance_valid(kept) and not kept.dead, "one that is attacked stays")
 	check(game.economy.amount("gold") == gold0, "vanishing rats give no gold")
 	await clear_enemies()
@@ -273,7 +273,7 @@ func _test_gate() -> void:
 		if f is Farm:
 			f.complete = true
 	var eaten := 300 - int(v.economy.amount("food"))
-	var want := maxi(Config.ENEMIES["rat"]["gate_eat"], roundi(300 * Config.ENEMIES["rat"]["gate_eat_share"]))
+	var want := maxi((EnemyData.find(&"rat") as RatData).gate_eat, roundi(300 * (EnemyData.find(&"rat") as RatData).gate_eat_share))
 	# (the villagers eat a little meanwhile)
 	check(got_in and eaten >= want and eaten <= want + 2 and v.intact_huts().size() == huts, "a rat through the gate eats max(5, 5 %%) of the food (%d) and burns nothing" % eaten)
 	check(logs.any(func(l: String) -> bool: return "got into the village and ate %d food" % want in l), "the log says so")
@@ -288,7 +288,7 @@ func _test_gate() -> void:
 	for f in game.world.buildings:
 		if f is Farm:
 			f.complete = true
-	check(logs.any(func(l: String) -> bool: return "ate %d food" % Config.ENEMIES["rat"]["gate_eat"] in l), "with little food left, it eats at least %d" % Config.ENEMIES["rat"]["gate_eat"])
+	check(logs.any(func(l: String) -> bool: return "ate %d food" % (EnemyData.find(&"rat") as RatData).gate_eat in l), "with little food left, it eats at least %d" % (EnemyData.find(&"rat") as RatData).gate_eat)
 
 
 # --- villagers ---------------------------------------------------------------------------------
@@ -881,7 +881,7 @@ func _test_rats_give_up() -> void:
 				else:
 					gone = false
 	var earliest: float = gave_up.values().min() if not gave_up.is_empty() else -1.0
-	check(gone and not gave_up.is_empty() and decoy.stored <= 0.001 and earliest >= Config.ENEMIES["rat"]["give_up_after"] - 0.05 and t < Config.ENEMIES["rat"]["vanish_after"], "they eat it empty, then move on once it grew nothing for %.0f s (first at %.1f s, all within %.0f s of arriving: before vanishing at %.0f s)" % [Config.ENEMIES["rat"]["give_up_after"], earliest, t, Config.ENEMIES["rat"]["vanish_after"]])
+	check(gone and not gave_up.is_empty() and decoy.stored <= 0.001 and earliest >= (EnemyData.find(&"rat") as RatData).give_up_after - 0.05 and t < (EnemyData.find(&"rat") as RatData).vanish_after, "they eat it empty, then move on once it grew nothing for %.0f s (first at %.1f s, all within %.0f s of arriving: before vanishing at %.0f s)" % [(EnemyData.find(&"rat") as RatData).give_up_after, earliest, t, (EnemyData.find(&"rat") as RatData).vanish_after])
 	await clear_enemies()
 	for c in parked:
 		if is_instance_valid(c):

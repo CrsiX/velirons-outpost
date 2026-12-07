@@ -156,7 +156,7 @@ this order and are worded as they are:
   here.
   - Enemy numbers are for the chosen difficulty, in wave 1; unit values go
     from level 1 to the top level.
-  - Enemy texts are `Config.ENEMIES` "desc"; the places' texts live in
+  - Enemy texts are each kind's `description` (`data/enemies/`); the places' texts live in
     `library.gd`.
   - The damage tab is built from the damage data (who deals a category, who
     resists it), so a changed attack, resistance or category shows up by

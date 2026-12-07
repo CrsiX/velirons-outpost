@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="NecromancerData" format=3 uid="uid://c334q40n2ko6h"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_k5ir5"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_wmjqr"]
+[ext_resource type="Script" uid="uid://bnp3h7076yu4e" path="res://scripts/units/enemies/necromancer_data.gd" id="3_3qu8l"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_vnsaq"]
+
+[sub_resource type="Resource" id="Resource_blpcd"]
+script = ExtResource("1_k5ir5")
+
+[sub_resource type="Resource" id="Resource_hakaj"]
+script = ExtResource("2_wmjqr")
+holy = 1.5
+poison = 0.0
+
+[sub_resource type="Resource" id="Resource_xkstt"]
+script = ExtResource("4_vnsaq")
+order = 9
+from_wave = 13
+share = 0.04
+growth = 0.005
+max_share = 0.08
+
+[resource]
+script = ExtResource("3_3qu8l")
+cast_time = 5.0
+raise_range = 3.0
+raise_hp = 0.5
+raise_decay = 20.0
+raise_gold = 0.5
+raised_holy = 2.0
+raised_poison = 0.0
+behavior = "necromancer"
+display_name = "Necromancer"
+description = "No attack: it stops by the corpses of other enemies and raises them again for a while."
+art = "necromancer"
+order = 11
+family = &"undead"
+support = true
+hp = 20.0
+speed = 0.95
+attack_cooldown = 1.0
+resist = SubResource("Resource_hakaj")
+gold_on_kill = 25
+collect = SubResource("Resource_blpcd")
+revivable = false
+unholy = true
+wave_mix = SubResource("Resource_xkstt")

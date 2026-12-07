@@ -114,7 +114,7 @@ func prepare(p_game: Game, p_spec: Scenario) -> void:
 	game.start_buildings.assign(spec.buildings)
 	_old_difficulty = Settings.difficulty
 	Settings.difficulty = Settings.difficulty_of(spec.difficulty)
-	Settings.enemy_scale = spec.enemy_scale.duplicate()
+	Settings.enemy_scale = spec.enemy_scale
 
 
 ## Why `spec`'s town hall switch and map `m` disagree, or "" (docs/village-design.md
@@ -134,7 +134,7 @@ static func hall_error(p_spec: Scenario, m: MapData) -> String:
 func _exit_tree() -> void:
 	if _old_difficulty != null:
 		Settings.difficulty = _old_difficulty
-	Settings.enemy_scale = {}
+	Settings.enemy_scale = null
 
 
 ## The world is made, the villagers aren't yet: the village as the scenario

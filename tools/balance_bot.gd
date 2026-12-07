@@ -383,13 +383,14 @@ func _git_rev() -> String:
 ## hash were balanced the same.
 func _config_hash() -> String:
 	var all := {
-		"enemies": Config.ENEMIES, "military": _data_values(MilitaryData.table()), "summons": _data_values(SummonData.table()), "summon": [Config.SUMMON_ATTACK_COOLDOWN, Config.SUMMON_ATTACK_RANGE, Config.SUMMON_SIGHT, Config.SUMMON_LEASH, Config.SUMMON_REGEN_DELAY], "buildings": _data_values(BuildingData.table()),
+		"enemies": _data_values(EnemyData.table()), "military": _data_values(MilitaryData.table()), "summons": _data_values(SummonData.table()), "summon": [Config.SUMMON_ATTACK_COOLDOWN, Config.SUMMON_ATTACK_RANGE, Config.SUMMON_SIGHT, Config.SUMMON_LEASH, Config.SUMMON_REGEN_DELAY], "buildings": _data_values(BuildingData.table()),
 		"civilians": _data_values(CivilianData.table()), "hero": _props(HeroData.instance()), "advancements": _data_values(AdvancementData.table()), "items": _data_values(ItemData.table()),
 		"item_sources": [Config.ITEM_SOURCES_CAMP, Config.ITEM_SOURCES_LAIR, Config.ITEM_SOURCES_LAIR_LOOT, Config.ITEM_SOURCES_WAVE_FROM, Config.ITEM_SOURCES_WAVE, Config.ITEM_SOURCES_TREASURE, Config.ITEM_SOURCES_TREASURE_MAX, Config.ITEM_SOURCES_TREASURE_GOLD, Config.ITEM_SOURCES_DROP_RADIUS],
-		"wave_mix": Config.WAVE_MIX, "start": [Config.START_GOLD, Config.START_FOOD, Config.START_MATERIALS],
+		"start": [Config.START_GOLD, Config.START_FOOD, Config.START_MATERIALS],
 		"scalars": [Config.WAVE_HP_GROWTH, Config.FIRST_WAVE_DELAY, Config.WAVE_BUFFER, Config.FARM_RATE, Config.FOOD_UPKEEP,
 			Config.MINE_GOLD_RATE, Config.CIVILIAN_HP, Config.UNIT_REGEN, Config.TREE_CHOP_TIME, Config.EMERGENCY_TRADE_AMOUNT, Config.EMERGENCY_TRADE_GOLD, Config.EMERGENCY_TRADE_BUNDLES,
-			Config.EARLY_CALL_GOLD_PER_SECOND, Config.WAVE_MIX_CAP, Config.TEARDOWN_REFUND],
+			Config.EARLY_CALL_GOLD_PER_SECOND, Config.WAVE_MIX_CAP, Config.TEARDOWN_REFUND, Config.DIFFICULTY_MULTIPLIERS,
+			Config.MOUNTED_APPROACH, Config.MOUNTED_RING, Config.MOUNTED_CIRCLE_TIME, Config.MOUNTED_HUNT_RADIUS, Config.MOUNTED_CHASE, Config.MOUNTED_ESCORT_RADIUS, Config.MOUNTED_CHARGE_DISTANCE, Config.MOUNTED_CHARGE_X, Config.MOUNTED_HALT_TIME],
 		"bot": [BalanceConfig.BOT, BalanceConfig.ECONOMY, BalanceConfig.HERO, BalanceConfig.PROFILES],
 	}
 	return "%08x" % absi(var_to_str(all).hash())
@@ -429,7 +430,7 @@ static func _value(v: Variant) -> Variant:
 ## A few numbers that tell which balance a record was made with at a glance.
 func _headline() -> Dictionary:
 	return {
-		"wave_hp_growth": Config.WAVE_HP_GROWTH, "goblin_hp": Config.ENEMIES["goblin"]["hp"], "goblin_damage": Config.ENEMIES["goblin"]["damage"],
+		"wave_hp_growth": Config.WAVE_HP_GROWTH, "goblin_hp": EnemyData.find(&"goblin").hp, "goblin_damage": EnemyData.find(&"goblin").damage,
 		"archer_hp": [MilitaryData.find(&"archer").hp.x, MilitaryData.find(&"archer").hp.y],
 		"archer_damage": [MilitaryData.find(&"archer").damage.x, MilitaryData.find(&"archer").damage.y],
 		"archer_cost": MilitaryData.find(&"archer").cost.gold, "start": {"gold": Config.START_GOLD, "food": Config.START_FOOD, "materials": Config.START_MATERIALS}, "wave_buffer": Config.WAVE_BUFFER,

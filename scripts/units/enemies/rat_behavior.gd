@@ -1,6 +1,6 @@
 class_name RatBehavior
 extends EnemyBehavior
-## Rats (Config.ENEMIES["rat"]): they don't burn huts, they go for farms.
+## Rats (data/enemies/rat.tres): they don't burn huts, they go for farms.
 ##   ROAD     - walking the road like any enemy, looking out for a farm within
 ##              `farm_search`, and for villagers or units within `bite_range`;
 ##   TO_FARM  - off the road to the farm (walking where villagers can walk);
@@ -67,7 +67,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 func _think(enemy: Enemy) -> void:
 	if state == State.CHASE:
 		return
-	var victim := _nearest_victim(enemy, float(enemy.spec()["bite_range"]))
+	var victim := _nearest_victim(enemy, _rat(enemy).bite_range)
 	if victim:
 		if state == State.ON_FARM and is_instance_valid(farm):
 			farm.remove_rat(enemy)  # (off the field while it bites; it comes back)
@@ -77,7 +77,7 @@ func _think(enemy: Enemy) -> void:
 		enemy.game.log_for(victim, EventLog.Level.DEBUG, "%s goes for %s" % [enemy.label(), enemy.game.who(victim)])
 		return
 	if state == State.ROAD:
-		var f := _nearest_farm(enemy, float(enemy.spec()["farm_search"]), ignored)
+		var f := _nearest_farm(enemy, _rat(enemy).farm_search, ignored)
 		if f:
 			_go_farm(enemy, f)
 
@@ -87,18 +87,18 @@ func _on_farm(enemy: Enemy, delta: float) -> bool:
 		_to_road(enemy, "its farm is gone")
 		return false
 	_idle += delta
-	if _idle >= float(enemy.spec()["vanish_after"]):
+	if _idle >= _rat(enemy).vanish_after:
 		enemy.game.log_for(farm, EventLog.Level.DEBUG, "%s had its fill and is gone" % enemy.label())
 		_leave_farm()
 		enemy.vanish()
 		return true
-	var eaten := minf(farm.stored, float(enemy.spec()["farm_eat"]) * delta)
+	var eaten := minf(farm.stored, _rat(enemy).farm_eat * delta)
 	farm.stored -= eaten
 	enemy.game.stats.count(farm.village, "rat_food_farm", eaten)
 	_give_up -= delta
 	if _give_up <= 0.0:
-		_give_up = float(enemy.spec()["give_up_check"])
-		if farm.barren(float(enemy.spec()["give_up_after"])) and _rng.randf() < float(enemy.spec()["give_up_chance"]):
+		_give_up = _rat(enemy).give_up_check
+		if farm.barren(_rat(enemy).give_up_after) and _rng.randf() < _rat(enemy).give_up_chance:
 			enemy.game.log_for(farm, EventLog.Level.DEBUG, "%s finds nothing left on %s and moves on" % [enemy.label(), farm.label()])
 			ignored[farm] = true
 			_to_road(enemy, "nothing left to eat")
@@ -121,7 +121,7 @@ func _on_farm(enemy: Enemy, delta: float) -> bool:
 
 
 func _chase(enemy: Enemy, delta: float) -> bool:
-	var reach := float(enemy.spec()["bite_range"])
+	var reach := _rat(enemy).bite_range
 	var lost: bool = not is_instance_valid(foe) or foe.dead or _unseen(enemy, foe) or foe.grid_pos.distance_to(enemy.grid_pos) > reach * 1.6
 	if lost:
 		note(enemy, "%s lets %s be" % [enemy.label(), enemy.game.who(foe)])
@@ -129,7 +129,7 @@ func _chase(enemy: Enemy, delta: float) -> bool:
 		if _farm_ok() and not ignored.has(farm):
 			_go_farm(enemy, farm)
 			return true
-		var f := _nearest_farm(enemy, float(enemy.spec()["farm_search"]), ignored)
+		var f := _nearest_farm(enemy, _rat(enemy).farm_search, ignored)
 		if f:
 			_go_farm(enemy, f)
 			return true
@@ -139,9 +139,9 @@ func _chase(enemy: Enemy, delta: float) -> bool:
 	if d <= Config.SUMMON_ATTACK_RANGE:
 		enemy.face(foe.grid_pos)
 		if _bite <= 0.0:
-			_bite = float(enemy.spec()["attack_cooldown"])
+			_bite = enemy.data().attack_cooldown
 			enemy.swing(foe.grid_pos)
-			enemy.blow(foe, enemy.stat("damage"))
+			enemy.blow(foe, enemy.hit_damage())
 		return true
 	_repath -= delta
 	if _repath <= 0.0:
@@ -231,3 +231,8 @@ func _to_road(enemy: Enemy, why := "") -> void:
 	for t in route.slice(1):
 		pts.append(Vector2(t))
 	enemy.follow(pts)
+
+
+## Its kind's data.
+static func _rat(e: Enemy) -> RatData:
+	return e.data() as RatData

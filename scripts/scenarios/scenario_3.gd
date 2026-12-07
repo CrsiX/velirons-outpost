@@ -24,7 +24,7 @@ func _init() -> void:
 	# stall; no training grounds yet. The Wardline: six ruined watchtowers and a
 	# ruined barracks along the border road.
 	difficulty = "easy"
-	enemy_scale = {"hp": 0.75, "damage": 0.75, "spell_damage": 0.75}
+	enemy_scale = EnemyScale.make(0.75, 0.75, 0.75)
 	resources = Cost.make(260, 160, 280)  # gold, food, materials
 	civilians = ["builder", "builder", "farmer", "farmer", "forester", "gatherer", "merchant"]
 	names = {"forester": "Einar", "merchant": "Pell"}

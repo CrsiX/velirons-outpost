@@ -403,93 +403,93 @@ static func _advancement(id: String) -> Dictionary:
 static func _enemies() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for fam in EnemyFamilyData.ids():
-		for kind: String in Config.ENEMIES:
-			var e: Dictionary = Config.ENEMIES[kind]
-			if e.get("library", true) and e["family"] == fam:  # (not the smaller slimes: part of the slime's entry)
-				out.append(_enemy(kind))
+		for id in EnemyData.ids():
+			var e := EnemyData.find(id)
+			if e.library and e.family == fam:  # (not the smaller slimes: part of the slime's entry)
+				out.append(_enemy(String(id)))
 	return out
 
 
 static func _enemy(kind: String) -> Dictionary:
-	var e: Dictionary = Config.ENEMIES[kind]
-	var fam := EnemyFamilyData.find(StringName(e["family"]))
+	var e := EnemyData.find(kind)
+	var fam := EnemyFamilyData.find(e.family)
 	var f := PackedStringArray(["%s: %s" % [fam.display_name, fam.description]])
 	var from := _enemy_from_wave(kind)
 	if from > 0:
-		f.append("In the waves from wave %d%s" % [from, " (in packs)" if Config.PACKS.has(kind) or e.has("pack") else ""])
-	f.append("HP %s · speed %s tiles/s" % [_n(Config.enemy_stat(kind, "hp")), _n(Config.enemy_stat(kind, "speed"))])
+		f.append("In the waves from wave %d%s" % [from, " (in packs)" if e.packs != null or e.pack != Vector2i.ZERO else ""])
+	f.append("HP %s · speed %s tiles/s" % [_n(e.scaled_hp()), _n(e.scaled_speed())])
 	f.append_array(_mounted_facts(kind))
-	if kind == Wrathwoods.KIND:
-		var lt := Config.WRATHWOOD
-		var ch: Dictionary = lt["chance"]
-		f.append("Never in a wave: from wave %d, a tree may wake up when a forester starts on it (oaks %s %%, pines %s %%; %s %% more for every tree the village has felled, at most %s %%)" % [int(lt["from_wave"]), _n(float(ch["tree_oak"]) * 100.0), _n(float(ch["tree_pine_0"]) * 100.0), _n(float(lt["remember"]) * 100.0), _n(float(lt["max_chance"]) * 100.0)])
-		f.append("Walks through forest. Chases its forester, smashes his camp, then guards its old spot (attacks within %s tiles)" % _n(e["territory"]))
-		f.append("Heals %s %% of its HP per second near trees; now and then its roots hold everyone close by in place for %s s" % [_n(float(e["regrow"]) * 100.0), _n(e["grip_time"])])
-		f.append("Blows on buildings x%s" % _n(e["siege"]))
-	if kind == "vulture":
-		var vc := Config.VULTURES
-		f.append("From wave %d, for the corpses left lying at a wave's start: a pack of %d-%d for every %d corpses, at most %d packs (on top of the wave)" % [int(vc["from_wave"]), int(vc["pack"][0]), int(vc["pack"][1]), int(vc["per_corpses"]), int(vc["max_packs"])])
+	if e is WrathwoodData:
+		var lt := e as WrathwoodData
+		var ch := lt.wake_chance
+		f.append("Never in a wave: from wave %d, a tree may wake up when a forester starts on it (oaks %s %%, pines %s %%; %s %% more for every tree the village has felled, at most %s %%)" % [lt.from_wave, _n(ch["tree_oak"] * 100.0), _n(ch["tree_pine_0"] * 100.0), _n(lt.remember * 100.0), _n(lt.max_chance * 100.0)])
+		f.append("Walks through forest. Chases its forester, smashes his camp, then guards its old spot (attacks within %s tiles)" % _n(lt.territory))
+		f.append("Heals %s %% of its HP per second near trees; now and then its roots hold everyone close by in place for %s s" % [_n(lt.regrow * 100.0), _n(lt.grip_time)])
+		f.append("Blows on buildings x%s" % _n(lt.siege))
+	if e is VultureData:
+		var vc := e as VultureData
+		f.append("From wave %d, for the corpses left lying at a wave's start: a pack of %d-%d for every %d corpses, at most %d packs (on top of the wave)" % [vc.from_wave, vc.birds.x, vc.birds.y, vc.per_corpses, vc.max_packs])
 		f.append("Flies its own way, over open land and water, never over forest or mountains. Lands to eat: on the ground melee reaches it")
-		f.append("A meal takes %s s; after each one the corpse is gone with a %d %% chance. Each meal: +%d %% HP and damage, at most %d meals" % [_n(vc["eat_time"]), roundi(100.0 * float(vc["vanish_chance"])), roundi(100.0 * float(vc["grow"])), int(vc["max_meals"])])
-		f.append("Fights only for itself and its corpse; shot at by a tower it flies off for %s s. With nothing left to eat it leaves the map" % _n(vc["flee_time"]))
-	if kind == "ghost":
-		var gc := Config.GHOST
-		f.append("Hunts one villager of the village, picked when it appears: it follows the road for %d %% of the way, then flies straight over land, forest, water and walls to them" % roundi(100.0 * float(gc["road_share"])))
-		f.append("Faded (no one can hit it, it can't hit, villagers don't see it) unless lit by a light stone or a High Priest's aura, or close to its target (within %s tiles of reach); then it is solid and the villager runs" % _n(Config.SUMMON_ATTACK_RANGE + float(gc["solid_margin"])))
+		f.append("A meal takes %s s; after each one the corpse is gone with a %d %% chance. Each meal: +%d %% HP and damage, at most %d meals" % [_n(vc.eat_time), roundi(100.0 * vc.vanish_chance), roundi(100.0 * vc.grow), vc.max_meals])
+		f.append("Fights only for itself and its corpse; shot at by a tower it flies off for %s s. With nothing left to eat it leaves the map" % _n(vc.flee_time))
+	if e is GhostData:
+		var gc := e as GhostData
+		f.append("Hunts one villager of the village, picked when it appears: it follows the road for %d %% of the way, then flies straight over land, forest, water and walls to them" % roundi(100.0 * gc.road_share))
+		f.append("Faded (no one can hit it, it can't hit, villagers don't see it) unless lit by a light stone or a High Priest's aura, or close to its target (within %s tiles of reach); then it is solid and the villager runs" % _n(Config.SUMMON_ATTACK_RANGE + gc.solid_margin))
 		f.append("A solid ghost inside the walls counts as a breach. A miner is driven out of his mine when it stands next to it")
-		f.append("Floats, never walks. When its target runs home and hides it lurks faded, strolling about, until they come out again; after %d such escapes it gives up" % int(gc["retreats"]))
-		f.append("After %s s of hunting it moves %sx as fast. Its target gone (dead, retired or given up), it roams faded and vanishes after %s s: no gold" % [_n(gc["enrage_after"]), _n(gc["enrage_speed"]), _n(gc["roam_time"])])
+		f.append("Floats, never walks. When its target runs home and hides it lurks faded, strolling about, until they come out again; after %d such escapes it gives up" % gc.retreats)
+		f.append("After %s s of hunting it moves %sx as fast. Its target gone (dead, retired or given up), it roams faded and vanishes after %s s: no gold" % [_n(gc.enrage_after), _n(gc.enrage_speed), _n(gc.roam_time)])
 		f.append("Lit and hurt, it fights back at whoever hurt it that it can reach, never at towers")
-	if e.has("rise_hp"):
-		var j: Array = e["wake_jitter"]
-		f.append("Slain, its body twitches while another living ghoul stays within %s tiles of it, and after %s-%s s it gets up again; the timer starts afresh when no ghoul is near. A High Priest's aura makes it take longer" % [_n(e["wake_range"]), _n(float(e["wake_time"]) * float(j[0])), _n(float(e["wake_time"]) * float(j[1]))])
-		f.append("Each new life has %d %% of the max HP of the one before; below %s HP it stays dead. Killed by holy damage, it is laid to rest for good" % [roundi(100.0 * float(e["rise_hp"])), _n(e["min_hp"])])
+	if e is GhoulData:
+		var gd := e as GhoulData
+		f.append("Slain, its body twitches while another living ghoul stays within %s tiles of it, and after %s-%s s it gets up again; the timer starts afresh when no ghoul is near. A High Priest's aura makes it take longer" % [_n(gd.wake_range), _n(gd.wake_time * gd.wake_jitter.x), _n(gd.wake_time * gd.wake_jitter.y)])
+		f.append("Each new life has %d %% of the max HP of the one before; below %s HP it stays dead. Killed by holy damage, it is laid to rest for good" % [roundi(100.0 * gd.rise_hp), _n(gd.min_hp)])
 		f.append("Pays its kill gold every time it dies; its body can be gathered also while it twitches. A necromancer can't raise it")
-	if e.has("lays"):
-		var egg: Dictionary = Config.ENEMIES[e["lays"]]
-		f.append("Lays %d-%d eggs as she walks, the first time within %s tiles of a manned tower or barracks, then every %s s, %d clutches at most; each has %s HP and hatches into a %s after %s s" % [e["clutch"][0], e["clutch"][1], _n(e["lay_near"]), _n(e["lay_every"]), e["max_clutches"], _n(egg["hp"]), str(Config.ENEMIES[egg["hatch_into"]]["name"]).to_lower(), _n(egg["hatch_time"])])
-		f.append("Threatened (a fighter of ours within %s tiles, a tower, or a hit) while fewer than %d of her young are around her, she stops, lays a clutch and waits for it to hatch" % [_n(e["alarm_range"]), int(e["guard_count"])])
+	if e is SpiderMotherData:
+		var sm := e as SpiderMotherData
+		var egg := EnemyData.find(sm.lays) as EggData
+		f.append("Lays %d-%d eggs as she walks, the first time within %s tiles of a manned tower or barracks, then every %s s, %d clutches at most; each has %s HP and hatches into a %s after %s s" % [sm.clutch.x, sm.clutch.y, _n(sm.lay_near), _n(sm.lay_every), sm.max_clutches, _n(egg.hp), EnemyData.find(egg.hatch_into).display_name.to_lower(), _n(egg.hatch_time)])
+		f.append("Threatened (a fighter of ours within %s tiles, a tower, or a hit) while fewer than %d of her young are around her, she stops, lays a clutch and waits for it to hatch" % [_n(sm.alarm_range), sm.guard_count])
 		f.append("Raised by a necromancer she lays undead eggs at once: unholy, and holy damage hurts them twice as much")
-	if e.get("habitat", "land") == "land" and Config.WAVE_MIX.get(kind, {}).has("max_count"):
+	if e.habitat == "land" and e.wave_mix != null and e.wave_mix.max_count > 0:
 		f.append(_max_count_text(kind))
 	if kind == "spiderling":
 		f.append("Hatches from a spider mother's eggs; hatched from undead eggs it is undead (unholy, x2 holy damage)")
-	if e.get("raid_chance", 1.0) <= 0.0:
+	if e.raid_chance <= 0.0:
 		f.append("Breaks gates and walls, but burns no huts")
-	if e.has("split_into"):
-		f.append("Slain, it splits into %d smaller slimes, and each of those into %d more" % [e["split_count"], Config.ENEMIES[e["split_into"]]["split_count"]])
-	if float(e["damage"]) > 0.0:
-		f.append("Hits for %s every %s s" % [_n(Config.enemy_stat(kind, "damage")), _n(e["attack_cooldown"])])
+	if e is SlimeData and (e as SlimeData).split_into != "":
+		var sl := e as SlimeData
+		f.append("Slain, it splits into %d smaller slimes, and each of those into %d more" % [sl.split_count, (EnemyData.find(sl.split_into) as SlimeData).split_count])
+	if e.damage > 0.0:
+		f.append("Hits for %s every %s s" % [_n(e.scaled_damage()), _n(e.attack_cooldown)])
 	else:
 		f.append("Doesn't fight in close combat")
-	if e.get("attack_category", "") == "poison":
+	if e.attack_category == Damage.Category.POISON:
 		f.append(_poison_fact(kind))
-	elif e.has("attack_category"):
-		f.append("Does %s damage" % e["attack_category"])
+	elif e.attack_category != Damage.Category.MELEE:
+		f.append("Does %s damage" % Damage.id(e.attack_category))
 	if Enemy.lurker_kind(e):
-		f.append("Can't break walls or gates: at a village it lurks outside them%s until there is a breach, then goes in" % (", out of the towers' reach," if e.get("lurk_shy", false) else ""))
-	if e.get("flying", false):
+		f.append("Can't break walls or gates: at a village it lurks outside them%s until there is a breach, then goes in" % (", out of the towers' reach," if e.lurk_shy else ""))
+	if e.flying:
 		f.append("Flies: only ranged attacks and fire elementals reach it")
-	for cat: String in e.get("resist", {}):
-		f.append("Takes %s x %s damage" % [_n(e["resist"][cat]), cat])
-	if e.get("unholy", false):
+	for c: int in Damage.Category.values():
+		var k := e.resist.factor(c as Damage.Category)
+		if not is_equal_approx(k, 1.0):
+			f.append("Takes %s x %s damage" % [_n(k), Damage.id(c as Damage.Category)])
+	if e.unholy:
 		f.append("Unholy: the inquisitor hunts it")
 	f.append_array(_water_facts(kind))
-	if e.get("campaign", false):
+	if e.campaign:
 		f.append("The Dread Legion: people, bound to Rhodri. Only in the campaign")
-	if e.has("retreat_below"):
-		f.append("Never killed: below %d %% of its HP it falls back and leaves" % roundi(100.0 * float(e["retreat_below"])))
-	var loot := "Killed: %d gold" % Config.enemy_stat_int(kind, "gold_on_kill")
-	if e.has("mount"):
-		loot = "Its %s slain: %d gold and a corpse (%s)" % [str(Config.ENEMIES[e["mount"]]["name"]).to_lower(), Config.enemy_stat_int(kind, "gold_on_kill"), _corpse_text(str(e["mount"]))]
-	elif e.get("corpse", true):
-		var c := PackedStringArray()
-		for res in ["gold", "food", "materials"]:
-			var v := Config.enemy_stat_int(kind, res + "_on_collect") if e.has(res + "_on_collect") else 0
-			if v > 0:
-				c.append("%d %s" % [v, "building material" if res == "materials" else res])
-		loot += "; its corpse, brought home: %s" % (", ".join(c) if not c.is_empty() else "nothing")
-	elif e.get("release", false):
+	if e is CaptainData:
+		f.append("Never killed: below %d %% of its HP it falls back and leaves" % roundi(100.0 * (e as CaptainData).retreat_below))
+	var loot := "Killed: %d gold" % e.scaled_gold_on_kill()
+	if e is MountedData:
+		var mount := (e as MountedData).mount
+		loot = "Its %s slain: %d gold and a corpse (%s)" % [EnemyData.find(mount).display_name.to_lower(), e.scaled_gold_on_kill(), _corpse_text(mount)]
+	elif e.corpse:
+		loot += "; its corpse, brought home: %s" % _corpse_text(kind)
+	elif e.release:
 		loot += "; released, it leaves no corpse"
 	else:
 		loot += "; leaves no corpse"
@@ -501,105 +501,110 @@ static func _enemy(kind: String) -> Dictionary:
 			lairs.append(th.display_name)
 	if not lairs.is_empty():
 		f.append("Comes out of monster lairs: %s" % ", ".join(lairs))
-	return {"name": e.get("library_name", e["name"]), "art": "unit_" + str(e["art"]), "text": e.get("desc", ""), "facts": f}
+	return {"name": e.library_title(), "art": "unit_" + e.art, "text": e.description, "facts": f}
 
 
-## A poisoner's dose (Config.POISON_DECAY ..., its "poison"): "Poisons: 11 at once, then
+## A poisoner's dose (Config.POISON_DECAY ..., its EnemyData.poison): "Poisons: 11 at once, then
 ## x0.65 every 1.4 s while 0.5 or more (about 30 in all)".
 static func _poison_fact(kind: String) -> String:
-	var p := Poison.params(Config.ENEMIES[kind])
-	var first := Config.enemy_stat(kind, "damage")
-	var all := Poison.total(first, float(p["decay"]), float(p["cutoff"]))
-	return "Poisons: %s at once, then x%s every %s s while %s or more (about %s in all); the undead, slimes and gargoyles can't be poisoned, nor can buildings" % [_n(first), _n(p["decay"]), _n(p["interval"]), _n(p["cutoff"]), _n(roundf(all))]
+	var e := EnemyData.find(kind)
+	var p := Poison.params(e)
+	var first := e.scaled_damage()
+	var all := Poison.total(first, p.decay, p.cutoff)
+	return "Poisons: %s at once, then x%s every %s s while %s or more (about %s in all); the undead, slimes and gargoyles can't be poisoned, nor can buildings" % [_n(first), _n(p.decay), _n(p.interval), _n(p.cutoff), _n(roundf(all))]
 
 
-## What a water monster does (docs/aquatic-design.md), from Config.
+## What a water monster does (docs/aquatic-design.md), from its data.
 static func _water_facts(kind: String) -> PackedStringArray:
-	var e: Dictionary = Config.ENEMIES[kind]
+	var e := EnemyData.find(kind)
 	var f := PackedStringArray()
-	match str(e.get("habitat", "land")):
+	match e.habitat:
 		"amphibian":
 			f.append("Swims: comes along the roads and through rivers, lakes and the sea, and leaves the water only onto a road")
 		"water":
 			f.append("Lives in deep water and never leaves it")
 		_:
 			return f
-	if e.get("submerges", false):
+	if e.submerges:
 		f.append("Dives under deep water, where nothing can hit it")
-	var mix: Dictionary = Config.WAVE_MIX.get(kind, {})
-	if mix.get("needs", "") == "water":
-		f.append("Comes only to villages by water it can live in (%d+ deep tiles, %d+ wide)" % [int(e.get("min_deep_tiles", 1)), int(e.get("min_width", 1))])
-	if mix.has("chance"):
-		f.append("Rare: in %d %% of the waves, at most %d" % [roundi(100.0 * float(mix["chance"])), int(mix.get("max_count", 1))])
-	elif mix.has("max_count"):
+	var mix := e.wave_mix
+	if mix != null and mix.needs_water:
+		f.append("Comes only to villages by water it can live in (%d+ deep tiles, %d+ wide)" % [e.min_deep_tiles, e.min_width])
+	if mix != null and mix.chance < 1.0:
+		f.append("Rare: in %d %% of the waves, at most %d" % [roundi(100.0 * mix.chance), mix.max_count if mix.max_count > 0 else 1])
+	elif mix != null and mix.max_count > 0:
 		f.append(_max_count_text(kind))
-	match kind:
-		"leviathan":
-			f.append("Water blast: %s damage per second for %s s, range %s tiles, every %s s" % [_n(Config.enemy_stat(kind, "spell_damage")), _n(e["blast_time"]), _n(e["blast_range"]), _n(e["blast_cooldown"])])
-			f.append("Out of reach of level 1 and 2 watchtowers: a level 3 one or a wall tower reaches it")
-		"siren":
-			f.append("Song (%s tiles): pulls our people towards her and slows every unit's attacks, by up to %d %%" % [_n(e["song_radius"]), roundi(100.0 * float(e["song_slow"]))])
-			f.append("In the water only ranged attacks reach her; a High Priest's aura shields from the song and lets melee strike her")
-			f.append("Holds back while she lures our people; after %s s without luring anyone, or %s s in all, she walks to the gate" % [_n(e["patience"]), _n(e["max_hold"])])
-		"octopus":
-			f.append("%d arms reaching %s tiles: each grabs one of ours and drags them into the deep (%s damage per second)" % [int(e["arms"]), _n(e["arm_range"]), _n(Config.enemy_stat(kind, "spell_damage"))])
-			f.append("Cut an arm (%s HP) to free whoever it holds; it grows back after %s s" % [_n(Config.enemy_stat("octopus_arm", "hp")), _n(e["arm_respawn"])])
-	if e.get("corpse", true):
+	if e is LeviathanData:
+		var lv := e as LeviathanData
+		f.append("Water blast: %s damage per second for %s s, range %s tiles, every %s s" % [_n(e.scaled_spell_damage()), _n(lv.blast_time), _n(lv.blast_range), _n(lv.blast_cooldown)])
+		f.append("Out of reach of level 1 and 2 watchtowers: a level 3 one or a wall tower reaches it")
+	elif e is SirenData:
+		var sr := e as SirenData
+		f.append("Song (%s tiles): pulls our people towards her and slows every unit's attacks, by up to %d %%" % [_n(sr.song_radius), roundi(100.0 * sr.song_slow)])
+		f.append("In the water only ranged attacks reach her; a High Priest's aura shields from the song and lets melee strike her")
+		f.append("Holds back while she lures our people; after %s s without luring anyone, or %s s in all, she walks to the gate" % [_n(sr.patience), _n(sr.max_hold)])
+	elif e is OctopusData:
+		var oc := e as OctopusData
+		f.append("%d arms reaching %s tiles: each grabs one of ours and drags them into the deep (%s damage per second)" % [oc.arms, _n(oc.arm_range), _n(e.scaled_spell_damage())])
+		f.append("Cut an arm (%s HP) to free whoever it holds; it grows back after %s s" % [_n(EnemyData.find(&"octopus_arm").scaled_hp()), _n(oc.arm_respawn)])
+	if e.corpse:
 		f.append("Its corpse sinks in deep water")
 	return f
 
 
-## The first wave `kind` marches in (0: only from lairs and camps).
-## "At most 2 in a wave" (and how the cap grows), from WAVE_MIX.
+## "At most 2 in a wave" (and how the cap grows), from its WaveMix.
 static func _max_count_text(kind: String) -> String:
-	var mix: Dictionary = Config.WAVE_MIX[kind]
-	var t := "At most %d in a wave" % int(mix["max_count"])
-	if int(mix.get("max_count_every", 0)) > 0:
-		t += ", one more every %d waves" % int(mix["max_count_every"])
+	var mix := EnemyData.find(kind).wave_mix
+	var t := "At most %d in a wave" % mix.max_count
+	if mix.max_count_every > 0:
+		t += ", one more every %d waves" % mix.max_count_every
 	return t
 
 
 ## A rider's, a wolf's and the undead horse's lines (docs/enemies-design.md §10.12).
 static func _mounted_facts(kind: String) -> PackedStringArray:
-	var e: Dictionary = Config.ENEMIES[kind]
-	var m := Config.MOUNTED
+	var e := EnemyData.find(kind)
 	var f := PackedStringArray()
-	if e.has("mount"):
-		var rider: String = e["rider"]
-		f.append("Rides a %s with %s HP: every hit lands on it, and none carries over to the rider; then it fights on as a %s (%s HP)" % [str(Config.ENEMIES[e["mount"]]["name"]).to_lower(), _n(float(e["mount_hp"]) * Settings.enemy_multiplier("hp")), str(Config.ENEMIES[rider]["name"]).to_lower(), _n(Config.enemy_stat(rider, "hp"))])
-		if str(e.get("hunts", "melee")) == "all":
-			f.append("Mounted it never hits a gate or wall: it rides round the village and runs down anyone of ours outside within %s tiles, villagers too" % _n(m["hunt_radius"]))
+	if e is MountedData:
+		var md := e as MountedData
+		var rider := EnemyData.find(md.rider)
+		f.append("Rides a %s with %s HP: every hit lands on it, and none carries over to the rider; then it fights on as a %s (%s HP)" % [EnemyData.find(md.mount).display_name.to_lower(), _n(md.mount_hp * Settings.enemy_multiplier(&"hp")), rider.display_name.to_lower(), _n(rider.scaled_hp())])
+		if md.hunts == "all":
+			f.append("Mounted it never hits a gate or wall: it rides round the village and runs down anyone of ours outside within %s tiles, villagers too" % _n(Config.MOUNTED_HUNT_RADIUS))
 		else:
-			f.append("Mounted it never hits a gate or wall: it keeps with the Legion's soldiers on foot and rides down our melee fighters within %s tiles" % _n(m["hunt_radius"]))
+			f.append("Mounted it never hits a gate or wall: it keeps with the Legion's soldiers on foot and rides down our melee fighters within %s tiles" % _n(Config.MOUNTED_HUNT_RADIUS))
 		f.append("Through a broken gate or wall it rides in like anyone and burns a hut")
-		f.append("After %s s at the village without a fight it gets off at a gate and breaks in on foot" % _n(m["circle_time"]))
-		f.append("Charges: after riding %s tiles without a fight its next blow does x%s (not on a halberdier, who also halts its mount)" % [_n(m["charge_distance"]), _n(m["charge_x"])])
-	if str(e.get("raid", "")) == "maul":
+		f.append("After %s s at the village without a fight it gets off at a gate and breaks in on foot" % _n(Config.MOUNTED_CIRCLE_TIME))
+		f.append("Charges: after riding %s tiles without a fight its next blow does x%s (not on a halberdier, who also halts its mount)" % [_n(Config.MOUNTED_CHARGE_DISTANCE), _n(Config.MOUNTED_CHARGE_X)])
+	if e.raid == "maul":
 		f.append("Once in, it kills a villager in their hut and is gone; it burns no hut")
-	if e.has("mount") or kind == "wolf":
+	if e is MountedData or kind == "wolf":
 		f.append("A halberdier does x%s damage to a mount" % _n(MilitaryData.find(&"halberdier").vs_mounted))
-	if str(e["behavior"]) == "flee":
+	if e.behavior == "flee":
 		f.append("There is no living one: only a fallen mount's corpse. Raised by a necromancer it never fights: it bolts away from our people and falls apart")
 	return f
 
 
 ## What a corpse of `kind` brings home ("3 food"; "nothing").
 static func _corpse_text(kind: String) -> String:
+	var loot := EnemyData.find(kind).scaled_collect()
 	var c := PackedStringArray()
-	for res in ["gold", "food", "materials"]:
-		var v := Config.enemy_stat_int(kind, res + "_on_collect") if Config.ENEMIES[kind].has(res + "_on_collect") else 0
+	for r: int in Economy.Res.values():
+		var v := loot.amount(r as Economy.Res)
 		if v > 0:
-			c.append("%d %s" % [v, "building material" if res == "materials" else res])
+			c.append("%d %s" % [v, "building material" if r == Economy.Res.MATERIALS else Economy.id(r as Economy.Res)])
 	return ", ".join(c) if not c.is_empty() else "nothing"
 
 
+## The first wave `kind` marches in (0: only from lairs and camps).
 static func _enemy_from_wave(kind: String) -> int:
 	if kind == Config.WAVE_FILLER:
 		return 1
-	if Config.WAVE_MIX.has(kind):
-		return int(Config.WAVE_MIX[kind]["from_wave"])
-	if Config.PACKS.has(kind):
-		return int(Config.PACKS[kind]["from_wave"])
+	var e := EnemyData.find(kind)
+	if e.wave_mix != null:
+		return e.wave_mix.from_wave
+	if e.packs != null:
+		return e.packs.from_wave
 	return 0
 
 
@@ -639,7 +644,7 @@ static func _units() -> Array[Dictionary]:
 		if m.hits_flyers:
 			f.append("Reaches flyers")
 		if m.vs_mounted != 1.0:
-			f.append("The bane of riders: x%s damage to a mount (never to the rider on foot)%s" % [_n(m.vs_mounted), "; breaks their charges and halts the mount for %s s" % _n(Config.MOUNTED["halt_time"]) if m.breaks_charge else ""])
+			f.append("The bane of riders: x%s damage to a mount (never to the rider on foot)%s" % [_n(m.vs_mounted), "; breaks their charges and halts the mount for %s s" % _n(Config.MOUNTED_HALT_TIME) if m.breaks_charge else ""])
 		if m.field_range > 0.0:
 			if m.role == MilitaryData.Role.MELEE:
 				f.append("Reach: %s tiles" % _n(m.field_range))
@@ -969,28 +974,28 @@ static func _damage() -> Array[Dictionary]:
 			f.append("Ours: " + ", ".join(ours))
 		var theirs := PackedStringArray()
 		var others := PackedStringArray()
-		for kind: String in Config.ENEMIES:
-			var e: Dictionary = Config.ENEMIES[kind]
-			if not e.get("library", true):
+		for id in EnemyData.ids():
+			var e := EnemyData.find(id)
+			if not e.library:
 				continue
-			var theirs_c := Damage.legacy(e.get("attack_category", "melee"))
-			var hurts := float(e["damage"]) > 0.0 or e.has("attack_category")
+			var theirs_c := e.attack_category
+			var hurts := e.damage > 0.0 or theirs_c != Damage.Category.MELEE
 			if theirs_c == c and hurts:
-				theirs.append(str(e.get("library_name", e["name"])).to_lower())
+				theirs.append(e.library_title().to_lower())
 			elif theirs_c == Damage.Category.MAGICAL and c == Damage.Category.MELEE:  # (the spells; an archer's arrows are under Projectile)
-				others.append(str(e.get("library_name", e["name"])).to_lower() + "'s")
+				others.append(e.library_title().to_lower() + "'s")
 		if c == Damage.Category.MELEE and not theirs.is_empty():
 			f.append("Enemies: every blow%s" % (" (not the %s spells)" % " or ".join(others) if not others.is_empty() else ""))
 		elif not theirs.is_empty():
 			f.append("Enemies: the " + ", the ".join(theirs))
 		var more := PackedStringArray()
 		var less := PackedStringArray()
-		for kind: String in Config.ENEMIES:
-			var e: Dictionary = Config.ENEMIES[kind]
-			var k := float(e.get("resist", {}).get(Damage.id(c), 1.0))
-			if not e.get("library", true) or is_equal_approx(k, 1.0):
+		for id in EnemyData.ids():
+			var e := EnemyData.find(id)
+			var k := e.resist.factor(c)
+			if not e.library or is_equal_approx(k, 1.0):
 				continue
-			var line := "%s x%s" % [e.get("library_name", e["name"]), _n(k)]
+			var line := "%s x%s" % [e.library_title(), _n(k)]
 			if k > 1.0:
 				more.append(line)
 			else:
@@ -1000,9 +1005,9 @@ static func _damage() -> Array[Dictionary]:
 		if not less.is_empty():
 			f.append("Hurts less: " + ", ".join(less))
 		if c == Damage.Category.HOLY:
-			f.append("Whatever a necromancer raised, and undead spiders, take x%s more on top" % _n(Config.ENEMIES["necromancer"]["raised_holy"]))
+			f.append("Whatever a necromancer raised, and undead spiders, take x%s more on top" % _n((EnemyData.find(&"necromancer") as NecromancerData).raised_holy))
 		if c == Damage.Category.POISON:
-			f.append("Whatever a necromancer raised, and undead spiders, take x%s of it" % _n(Config.ENEMIES["necromancer"]["raised_poison"]))
+			f.append("Whatever a necromancer raised, and undead spiders, take x%s of it" % _n((EnemyData.find(&"necromancer") as NecromancerData).raised_poison))
 		if c == Damage.Category.PURE:
 			f.append("Nothing resists it")
 		elif more.is_empty() and less.is_empty() and c != Damage.Category.HOLY:
@@ -1067,7 +1072,7 @@ static func _kind_names(kinds: Array) -> String:
 	var w := PackedStringArray()
 	for k in order:
 		var n: int = counts[k]
-		var name := str(Config.ENEMIES[k]["name"]).to_lower()
+		var name := EnemyData.find(k).display_name.to_lower()
 		w.append(name if n == 1 else "%d %s" % [n, _plural(name)])
 	return ", ".join(w)
 
@@ -1076,7 +1081,7 @@ static func _kind_names(kinds: Array) -> String:
 static func _kinds_plural(kinds: Array) -> String:
 	var w := PackedStringArray()
 	for k: String in kinds:
-		w.append(_plural(str(Config.ENEMIES[k]["name"]).to_lower()))
+		w.append(_plural(EnemyData.find(k).display_name.to_lower()))
 	if w.size() < 2:
 		return ", ".join(w)
 	return ", ".join(w.slice(0, -1)) + " and " + w[-1]

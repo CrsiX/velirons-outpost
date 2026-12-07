@@ -713,13 +713,13 @@ func _debug(v: Village, a: Dictionary) -> Dictionary:
 				return fail("The armoury is full (%d)" % v.armoury.cap())
 		"spawn":
 			var kind := str(a.get("kind", ""))
-			if not Config.ENEMIES.has(kind) or Config.ENEMIES[kind]["behavior"] == "arm":
+			if not EnemyData.exists(kind) or EnemyData.find(kind).behavior == "arm":
 				return fail("Unknown enemy '%s'" % kind)
 			if kind == Wrathwoods.KIND:
 				if game.wrathwoods.debug_wake(v) == null:
 					return fail("No tree in sight")
 			elif game.waves.debug_spawn(kind, v) == null:
-				return fail("No spawn point" if str(Config.ENEMIES[kind].get("habitat", "land")) != "water" else "No water it can live in")
+				return fail("No spawn point" if EnemyData.find(kind).habitat != "water" else "No water it can live in")
 		_:
 			return fail("Unknown debug action '%s'" % what)
 	v.events.debug("debug: %s %s" % [what, str(a.get("kind", ""))])

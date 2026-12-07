@@ -21,9 +21,9 @@ var scenario_next := 0
 ## The title screen opens on the campaign map (set by a won last scenario's
 ## Show campaign map, taken by TitleScreen).
 var campaign_next := false
-## While a scenario runs: enemy values scaled by these instead of the
-## difficulty's multiplier ({"hp": 0.5, ...}; Scenario.enemy_scale).
-var enemy_scale := {}
+## While a scenario runs: its own enemy strength (Scenario.enemy_scale;
+## null: the difficulty's multipliers for everything).
+var enemy_scale: EnemyScale = null
 
 const PLAYER_FILE := "user://player.cfg"
 ## The player's UI size (one of Config.UI_SCALE_CHOICES; 1 = auto), saved
@@ -213,8 +213,17 @@ func difficulty_key() -> String:
 	return NAMES[difficulty].to_lower()
 
 
-## What enemy value `key` (Config.DIFFICULTY_SCALED) is multiplied by: the
-## difficulty's (Config.DIFFICULTY_MULTIPLIERS), unless a scenario sets its
-## own (enemy_scale).
-func enemy_multiplier(key: String) -> float:
-	return float(enemy_scale[key]) if enemy_scale.has(key) else Config.difficulty_multiplier(difficulty_key(), key)
+## What the enemy field `field` that difficulty scales (EnemyData's scaled_*
+## getters: hp, speed, damage, spell_damage, gold_on_kill, collect) is
+## multiplied by: the difficulty's (Config.DIFFICULTY_MULTIPLIERS), unless a
+## scenario sets its own hp, damage and spell damage (enemy_scale).
+func enemy_multiplier(field: StringName) -> float:
+	if enemy_scale != null:
+		match field:
+			&"hp":
+				return enemy_scale.hp
+			&"damage":
+				return enemy_scale.damage
+			&"spell_damage":
+				return enemy_scale.spell_damage
+	return Config.difficulty_multiplier(difficulty_key(), field)

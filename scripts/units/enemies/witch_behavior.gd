@@ -34,7 +34,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		return false
 	enemy.face(_target_grid(target))
 	if _cooldown <= 0.0:
-		_cooldown = enemy.stat("spell_cooldown")
+		_cooldown = _witch(enemy).spell_cooldown
 		var bolt: SpellBolt = BOLT_SCRIPT.new()
 		enemy.game.world.effects.add_child(bolt)
 		bolt.launch(enemy, target)
@@ -42,7 +42,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_casts[id] = _casts.get(id, 0) + 1
 		var who := enemy.game.who(target)
 		enemy.game.log_for(target, EventLog.Level.DEBUG, "%s casts a spell at %s" % [enemy.label(), who])
-		if _casts[id] == int(enemy.stat("spell_ignore_after")):
+		if _casts[id] == int(_witch(enemy).spell_ignore_after):
 			enemy.game.log_for(target, EventLog.Level.DEBUG, "%s now ignores %s (%d spells without an answer)" % [enemy.label(), who, _casts[id]])
 	return true
 
@@ -50,7 +50,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 ## At a barrier with nothing better in range: a bolt at it, spell_damage x
 ## her `siege`, every spell_cooldown.
 func siege_attack(enemy: Enemy, b: Building) -> float:
-	var dmg := enemy.stat("spell_damage") * float(enemy.spec().get("siege", 0.0))
+	var dmg := enemy.spell_damage() * enemy.data().siege
 	if dmg <= 0.0:
 		return 0.0
 	var bolt: SpellBolt = BOLT_SCRIPT.new()
@@ -58,7 +58,7 @@ func siege_attack(enemy: Enemy, b: Building) -> float:
 	bolt.launch(enemy, b)
 	bolt.damage = dmg
 	bolt.at_building = true
-	return enemy.stat("spell_cooldown")
+	return _witch(enemy).spell_cooldown
 
 
 ## How many spells she has cast at `n` since it last attacked her.
@@ -67,7 +67,7 @@ func casts_at(n: Node) -> int:
 
 
 func is_ignoring(n: Node, enemy: Enemy) -> bool:
-	return casts_at(n) >= int(enemy.stat("spell_ignore_after"))
+	return casts_at(n) >= int(_witch(enemy).spell_ignore_after)
 
 
 func on_damaged(enemy: Enemy, source: Node) -> void:
@@ -79,7 +79,7 @@ func on_damaged(enemy: Enemy, source: Node) -> void:
 
 
 func _choose_target(enemy: Enemy) -> Node:
-	var reach := enemy.stat("spell_range")
+	var reach := _witch(enemy).spell_range
 	if _valid(attacker) and not is_ignoring(attacker, enemy) and _target_grid(attacker).distance_to(enemy.grid_pos) <= reach:
 		return attacker
 	var best: Node = null
@@ -116,3 +116,8 @@ static func _valid(n) -> bool:
 
 static func _target_grid(n: Node) -> Vector2:
 	return Vector2(n.tile) if n is Tower else n.grid_pos
+
+
+## Its kind's data.
+static func _witch(e: Enemy) -> WitchData:
+	return e.data() as WitchData

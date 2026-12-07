@@ -71,7 +71,7 @@ func kinds_for(n: int) -> Array[String]:
 		return kinds_any.duplicate()
 	var out: Array[String] = []
 	for k in theme().kinds:
-		if k == Config.WAVE_FILLER or (Config.WAVE_MIX.has(k) and n >= int(Config.WAVE_MIX[k]["from_wave"])):
+		if k == Config.WAVE_FILLER or (EnemyData.exists(k) and EnemyData.find(k).wave_mix != null and n >= EnemyData.find(k).wave_mix.from_wave):
 			out.append(k)
 	if out.is_empty():
 		out.append(Config.WAVE_FILLER)
@@ -233,7 +233,7 @@ func refresh() -> void:
 static func _plural_list(kinds: Array[String]) -> String:
 	var names: Array[String] = []
 	for k in kinds:
-		var n := str(Config.ENEMIES[k]["name"])
+		var n := EnemyData.find(k).display_name
 		names.append(n + ("es" if n.ends_with("ch") else "s"))
 	if names.size() == 1:
 		return names[0]

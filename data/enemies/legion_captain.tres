@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="CaptainData" format=3 uid="uid://5hq3up2y7xyl"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_0sklu"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_m1qml"]
+[ext_resource type="Script" uid="uid://bj7738kfq8vt1" path="res://scripts/units/enemies/captain_data.gd" id="3_wyny1"]
+
+[sub_resource type="Resource" id="Resource_3eik7"]
+script = ExtResource("1_0sklu")
+
+[sub_resource type="Resource" id="Resource_3dhwn"]
+script = ExtResource("2_m1qml")
+
+[resource]
+script = ExtResource("3_wyny1")
+retreat_below = 0.3
+behavior = "captain"
+display_name = "Legion Captain"
+description = "Leads the Dread Legion's soldiers: plumed helm, a captain's cloak. It falls back when beaten instead of falling."
+art = "legion_captain"
+order = 29
+family = &"humans"
+campaign = true
+release = true
+hp = 140.0
+speed = 0.95
+damage = 12.0
+attack_cooldown = 1.2
+resist = SubResource("Resource_3dhwn")
+pin_proof = true
+collect = SubResource("Resource_3eik7")
+corpse = false
+hp_bar_y = -52.0
+siege = 1.0
+retreat_speed = 1.4
+escort = true

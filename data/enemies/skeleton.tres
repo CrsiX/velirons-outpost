@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://xh8n8jnrdioe"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_6e0iy"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_6xmi0"]
+[ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_s7qy5"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_2765a"]
+
+[sub_resource type="Resource" id="Resource_wix1q"]
+script = ExtResource("1_6e0iy")
+gold = 3
+
+[sub_resource type="Resource" id="Resource_7swr6"]
+script = ExtResource("2_6xmi0")
+holy = 1.25
+poison = 0.0
+
+[sub_resource type="Resource" id="Resource_f6q1b"]
+script = ExtResource("4_2765a")
+from_wave = 2
+share = 0.12
+growth = 0.06
+max_share = 0.35
+
+[resource]
+script = ExtResource("3_s7qy5")
+display_name = "Skeleton"
+description = "A goblin's strength in bones. Its corpse gives gold, but no food."
+art = "skeleton"
+order = 1
+family = &"undead"
+hp = 20.0
+speed = 1.1
+damage = 4.0
+attack_cooldown = 1.0
+resist = SubResource("Resource_7swr6")
+gold_on_kill = 3
+collect = SubResource("Resource_wix1q")
+unholy = true
+siege = 1.0
+wave_mix = SubResource("Resource_f6q1b")

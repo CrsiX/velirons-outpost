@@ -20,9 +20,10 @@ func launch(p_witch: Enemy, p_target: Node) -> void:
 	target = p_target
 	witch = p_witch
 	_game = p_witch.game
-	damage = p_witch.stat("spell_damage")
-	enchant = p_witch.stat("spell_cooldown") * p_witch.stat("enchant_ratio")
-	speed_px = p_witch.stat("spell_speed") * Iso.HALF_W * 1.4
+	damage = p_witch.spell_damage()
+	var w := p_witch.data() as WitchData
+	enchant = w.spell_cooldown * w.enchant_ratio
+	speed_px = w.spell_speed * Iso.HALF_W * 1.4
 	global_position = p_witch.hit_point() + Vector2(8, -6)
 	_sprite = Art.sprite("spell_bolt")
 	add_child(_sprite)

@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="SnakeData" format=3 uid="uid://cesubc0l681e6"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_dg8uc"]
+[ext_resource type="Script" uid="uid://xjy5rflhte6" path="res://scripts/units/poison_dose.gd" id="2_k3q7w"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="3_351kx"]
+[ext_resource type="Script" uid="uid://bsyde3v0lpo2n" path="res://scripts/units/enemies/snake_data.gd" id="4_qvp5p"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="5_qhv7n"]
+
+[sub_resource type="Resource" id="Resource_4y63h"]
+script = ExtResource("1_dg8uc")
+food = 4
+
+[sub_resource type="Resource" id="Resource_d6jyw"]
+script = ExtResource("2_k3q7w")
+decay = 0.65
+interval = 1.4
+
+[sub_resource type="Resource" id="Resource_ijp2r"]
+script = ExtResource("3_351kx")
+
+[sub_resource type="Resource" id="Resource_p8gra"]
+script = ExtResource("5_qhv7n")
+order = 5
+from_wave = 6
+share = 0.05
+growth = 0.01
+max_share = 0.12
+
+[resource]
+script = ExtResource("4_qvp5p")
+hunt_radius = 6.0
+behavior = "snake"
+display_name = "Snake"
+description = "Poisons whoever it bites. It can't break walls: it lurks outside them, out of the towers' reach, and goes for anyone working outside. Through a breach it kills a villager in their hut."
+art = "snake"
+order = 24
+family = &"beasts"
+first = "A snake! It can't break the walls; it lurks outside them and poisons whoever works out there."
+hp = 40.0
+speed = 0.8
+damage = 11.0
+attack_cooldown = 1.2
+attack_category = 5
+resist = SubResource("Resource_ijp2r")
+poison = SubResource("Resource_d6jyw")
+gold_on_kill = 3
+collect = SubResource("Resource_4y63h")
+slither = 6
+slither_step = 0.12
+hp_bar_y = -36.0
+lurk_shy = true
+raid = "maul"
+wave_mix = SubResource("Resource_p8gra")

@@ -107,7 +107,7 @@ func _all_in(names: Array[String], wanted: Array, what: String) -> void:
 
 func _pages() -> void:
 	print("-- the pages")
-	_all_in(_names("enemies"), Config.ENEMIES.values().filter(func(e: Dictionary) -> bool: return e.get("library", true)).map(func(e: Dictionary) -> String: return e.get("library_name", e["name"])), "enemies")
+	_all_in(_names("enemies"), EnemyData.ids().filter(func(k: StringName) -> bool: return EnemyData.find(k).library).map(func(k: StringName) -> String: return EnemyData.find(k).library_title()), "enemies")
 	_all_in(_names("units"), MilitaryData.ids().map(func(k: StringName) -> String: return MilitaryData.find(k).display_name), "units, specialisations too")
 	_all_in(_names("units"), SummonData.ids().map(func(k: StringName) -> String: return SummonData.find(k).display_name), "summoned elementals")
 	_all_in(_names("buildings"), BuildingData.buildings().map(func(k: StringName) -> String: return BuildingData.find(k).display_name) + ["Wall Tower"], "buildings")
@@ -124,8 +124,8 @@ func _pages() -> void:
 	_all_in(_names("places"), UnlockSiteData.ids().map(func(id: StringName) -> String: return UnlockSiteData.find(id).display_name), "unit-unlock sites")
 	# The numbers are Config's.
 	var gob := _facts("enemies", "Goblin")
-	check(("HP %s" % Library._n(Config.enemy_stat("goblin", "hp"))) in gob and "from wave 1" in gob, "goblin: HP and first wave from Config\n%s" % gob)
-	check("from wave %d" % Config.WAVE_MIX["vampire"]["from_wave"] in _facts("enemies", "Vampire") and "magical" in _facts("enemies", "Vampire"), "vampire: its wave and its resistance")
+	check(("HP %s" % Library._n(EnemyData.find(&"goblin").scaled_hp())) in gob and "from wave 1" in gob, "goblin: HP and first wave from Config\n%s" % gob)
+	check("from wave %d" % EnemyData.find(&"vampire").wave_mix.from_wave in _facts("enemies", "Vampire") and "magical" in _facts("enemies", "Vampire"), "vampire: its wave and its resistance")
 	check("leaves no corpse" in _facts("enemies", "Rat") and "in packs" in _facts("enemies", "Rat"), "rats: packs, no corpse")
 	check("Flies" in _facts("enemies", "Gargoyle"), "gargoyles fly")
 	var arch := _facts("units", "Archer")
@@ -154,16 +154,16 @@ func _pages() -> void:
 	# Enemies come family by family.
 	var fams: Array[StringName] = []
 	for e in Library.entries("enemies"):
-		var kind: String = Config.ENEMIES.keys().filter(func(k: String) -> bool: return Config.ENEMIES[k].get("library_name", Config.ENEMIES[k]["name"]) == e["name"])[0]
-		var fam := StringName(Config.ENEMIES[kind]["family"])
+		var kind: StringName = EnemyData.ids().filter(func(k: StringName) -> bool: return EnemyData.find(k).library_title() == e["name"])[0]
+		var fam := EnemyData.find(kind).family
 		if fams.is_empty() or fams[-1] != fam:
 			fams.append(fam)
 	check(fams == EnemyFamilyData.ids(), "enemies are listed family by family %s" % str(fams))
-	check(Config.ENEMIES.values().all(func(e: Dictionary) -> bool: return EnemyFamilyData.exists(StringName(e.get("family", "")))), "every enemy kind has a family")
+	check(EnemyData.ids().all(func(k: StringName) -> bool: return EnemyFamilyData.exists(EnemyData.find(k).family)), "every enemy kind has a family")
 	check(Config.LAIRS.values().all(func(t: String) -> bool: return LairThemeData.exists(StringName(t))), "every zone's lair has a theme")
 	for t in LairThemeData.ids():
 		var th := LairThemeData.find(t)
-		check((th.kinds + th.guards).all(func(k: String) -> bool: return Config.ENEMIES.has(k)), "lair theme %s names enemy kinds" % t)
+		check((th.kinds + th.guards).all(func(k: String) -> bool: return EnemyData.exists(k)), "lair theme %s names enemy kinds" % t)
 	check(BuildingData.buildings().all(func(k: StringName) -> bool: return DefenseClassData.exists(StringName(BuildingData.find(k).defense))) and PieceMaterialData.ids().all(func(m: StringName) -> bool: return DefenseClassData.exists(StringName(PieceMaterialData.find(m).defense))), "every building kind and wall material has a defence class")
 	check(CivilianData.ids().all(func(r: StringName) -> bool: return CivilianData.find(r).works_at == "" or BuildingData.is_building(StringName(CivilianData.find(r).works_at))), "every villager's workplace is a building kind")
 	var fire := _facts("damage", "Fire")

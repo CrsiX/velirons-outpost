@@ -804,16 +804,16 @@ static func label_water(map: MapData) -> Dictionary:
 	return {"of": of, "bodies": out}
 
 
-## The water monsters (WAVE_MIX "needs": "water") that can live in `body`
-## (a label_water entry).
+## The water monsters (WaveMix.needs_water) that can live in `body`
+## (a label_water entry), in the wave mix's order.
 static func kinds_fitting(body: Dictionary) -> Array[String]:
 	var out: Array[String] = []
-	for kind: String in Config.WAVE_MIX:
-		if Config.WAVE_MIX[kind].get("needs", "") != "water":
+	for id in EnemyData.wave_ids():
+		var e := EnemyData.find(id)
+		if not e.wave_mix.needs_water:
 			continue
-		var e: Dictionary = Config.ENEMIES[kind]
-		if int(body["deep"]) >= int(e.get("min_deep_tiles", 1)) and int(body["width"]) >= int(e.get("min_width", 1)):
-			out.append(kind)
+		if int(body["deep"]) >= e.min_deep_tiles and int(body["width"]) >= e.min_width:
+			out.append(String(id))
 	return out
 
 
@@ -842,12 +842,12 @@ func body_of(t: Vector2i) -> int:
 	return water_body[map.index(t)] if map.in_bounds(t) else -1
 
 
-## Whether a kind (Config.ENEMIES) can live in body `b`.
+## Whether a kind (EnemyData) can live in body `b`.
 func body_fits(b: int, kind: String) -> bool:
 	if b < 0 or b >= bodies.size():
 		return false
-	var e: Dictionary = Config.ENEMIES[kind]
-	return int(bodies[b]["deep"]) >= int(e.get("min_deep_tiles", 1)) and int(bodies[b]["width"]) >= int(e.get("min_width", 1))
+	var e := EnemyData.find(kind)
+	return int(bodies[b]["deep"]) >= e.min_deep_tiles and int(bodies[b]["width"]) >= e.min_width
 
 
 ## Grid waypoints over deep water from `from` to `to` (same body; empty if none).

@@ -2,8 +2,10 @@ class_name Enemy
 extends Unit
 ## Any attacker. The base class only walks the road flow field to the nearest
 ## gate, takes damage and dies; everything else is the kind's behavior script
-## (Config.ENEMIES[kind]["behavior"], see scripts/units/enemies/). All numbers
-## come from Config.ENEMIES[kind] via stat(), scaled by difficulty.
+## (its EnemyData's behavior, see scripts/units/enemies/). All numbers come
+## from its kind's data (data(), data/enemies/<kind>.tres); strength and loot
+## through the data's scaled_* getters (difficulty) and hit_damage() /
+## spell_damage() (a boss's power too).
 
 signal killed(enemy: Enemy)
 signal reached_gate(enemy: Enemy)
@@ -115,7 +117,7 @@ var channel_to := Vector2.INF
 var _fly_t := 0.0
 var _fly_base := Vector2.ZERO
 var _shadow: Polygon2D
-## A slime's colour (Config.SLIME_COLORS), rolled at spawn; "" for the rest.
+## A slime's colour (one of SlimeData.colors), rolled at spawn; "" for the rest.
 var color := ""
 var _sack: Sprite2D
 var dive := Dive.UP
@@ -186,12 +188,12 @@ var _haste := 1.0
 var _guard := 1.0
 var _haste_at := -INF
 ## Riding (docs/enemies-design.md §10.12): the animal it rides ("wolf",
-## "horse": an ENEMIES kind; "" on foot) and the mount's HP. While the mount
+## "horse": an enemy kind; "" on foot) and the mount's HP. While the mount
 ## lives every hit lands on it (take_damage), none on the rider.
 var mount := ""
 var mount_hp := 0.0
 var mount_max := 0.0
-## Ridden MOUNTED charge_distance tiles without a fight: its next blow is a
+## Ridden MOUNTED_CHARGE_DISTANCE tiles without a fight: its next blow is a
 ## charge (MountedBehavior).
 var charge_ready := false
 var _ridden := 0.0
@@ -211,12 +213,13 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 	game = p_game
 	kind = p_kind
 	hp_scale = p_hp_scale
-	max_hp = float(spec()["hp"]) if spec().get("fixed_hp", false) else stat("hp") * hp_scale
+	var d := data()
+	max_hp = d.hp if d.fixed_hp else d.scaled_hp() * hp_scale
 	hp = max_hp
-	speed = stat("speed") * randf_range(0.92, 1.08)
+	speed = d.scaled_speed() * randf_range(0.92, 1.08)
 	base_speed = speed
-	var colors: Array = spec().get("colors", [])
-	if not colors.is_empty():
+	if d is SlimeData and not (d as SlimeData).colors.is_empty():
+		var colors := (d as SlimeData).colors
 		color = colors[randi() % colors.size()]
 	_init_sprite(unit_art())
 	var pts := PackedVector2Array()
@@ -229,9 +232,9 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 	home_tile = route[0]
 	set_grid_pos(pts[0])
 	follow(pts)
-	behavior = BEHAVIORS[spec()["behavior"]].new()
-	if spec().has("mount"):
-		give_mount(str(spec()["mount"]), float(spec()["mount_hp"]))
+	behavior = BEHAVIORS[d.behavior].new()
+	if d is MountedData:
+		give_mount((d as MountedData).mount, (d as MountedData).mount_hp)
 	if flies() or hovers():
 		_take_off()
 	if habitat() == "water" and game.world and game.world.pathing:
@@ -298,7 +301,7 @@ func is_rooted() -> bool:
 ## boss ("pin_proof", or one with a name), one under a net already, or one
 ## that isn't up.
 func can_be_netted() -> bool:
-	return targetable() and _net_left <= 0.0 and habitat() != "water" and not spec().get("pin_proof", false) and given_name == ""
+	return targetable() and _net_left <= 0.0 and habitat() != "water" and not data().pin_proof and given_name == ""
 
 
 ## Under the hero's net for `seconds`: no walking, no blows, no spells (its
@@ -360,13 +363,19 @@ func push_back(tiles: float, immunity: float) -> bool:
 	return true
 
 
-func spec() -> Dictionary:
-	return Config.ENEMIES[kind]
+## Its kind's data (data/enemies/<kind>.tres; read only).
+func data() -> EnemyData:
+	return EnemyData.find(kind)
 
 
-## What kind of damage its blows do (its kind's "attack_category", melee if not given).
+## Its riding kind's data, or null (MountedData: it rides by itself).
+func mounted_data() -> MountedData:
+	return data() as MountedData
+
+
+## What kind of damage its blows do (its kind's attack_category).
 func attack_category() -> Damage.Category:
-	return Damage.legacy(spec().get("attack_category", "melee"))
+	return data().attack_category
 
 
 ## One blow of its at `foe` (one of ours, not a building) for `amount`: a hit
@@ -381,14 +390,14 @@ func blow(foe: Node, amount: float) -> void:
 ## Flies (gargoyles; a vampire in bat form): keeps to the roads, but no
 ## ground slows it, and only ranged attacks and other flyers can go for it.
 func flies() -> bool:
-	return (airborne or spec().get("flying", false)) and not landed
+	return (airborne or data().flying) and not landed
 
 
 # --- water monsters (docs/aquatic-design.md) -------------------------------------------
 
 ## "land", "amphibian" (roads and water) or "water" (deep water only).
 func habitat() -> String:
-	return str(spec().get("habitat", "land"))
+	return data().habitat
 
 
 ## Walks the amphibians' flow field (roads and water). Raised from its corpse
@@ -399,7 +408,7 @@ func is_amphibian() -> bool:
 
 ## Can it dive? Only a kind that submerges, never a raised one.
 func can_submerge() -> bool:
-	return spec().get("submerges", false) and not raised
+	return data().submerges and not raised
 
 
 ## On a deep water tile (where it may dive; melee reaches it only from the shore).
@@ -454,24 +463,24 @@ func hurt_by(category: Damage.Category) -> bool:
 ## What it takes of a hit of `category`: its kind's "resist", and for the
 ## raised and undead the necromancer's raised_holy and raised_poison on top.
 func damage_factor(category: Damage.Category) -> float:
-	var f := float(spec().get("resist", {}).get(Damage.id(category), 1.0))
+	var f := data().resist.factor(category)
 	if raised or undead:
-		var n: Dictionary = Config.ENEMIES["necromancer"]
+		var n := EnemyData.find(&"necromancer") as NecromancerData
 		if category == Damage.Category.HOLY:
-			f *= float(n["raised_holy"])
+			f *= n.raised_holy
 		elif category == Damage.Category.POISON:
-			f *= float(n["raised_poison"])
-	if category == Damage.Category.HOLY and (raised or undead or spec().get("unholy", false)) and game != null:
+			f *= n.raised_poison
+	if category == Damage.Category.HOLY and (raised or undead or data().unholy) and game != null:
 		f *= 1.0 + Relics.map_bonus(game, "sun_holy")  # (a Sun disc)
 	return f
 
 
 ## Villagers run from it? (Not a kind that "scares" nobody, nor a faded ghost.)
 func scary() -> bool:
-	return spec().get("scares", true) and not faded
+	return data().scares and not faded
 
 
-## A ghost turns faded or solid (the look takes GHOST.phase_time).
+## A ghost turns faded or solid (the look takes GhostData.phase_time).
 func set_faded(on: bool) -> void:
 	if faded == on:
 		return
@@ -480,9 +489,10 @@ func set_faded(on: bool) -> void:
 		_fade_tween.kill()
 	if dead:
 		return
-	var to: float = float(Config.GHOST["faded_alpha"]) if on else 1.0
+	var gd := data() as GhostData
+	var to: float = gd.faded_alpha if on else 1.0
 	_fade_tween = create_tween()
-	_fade_tween.tween_property(self, "modulate:a", to, float(Config.GHOST["phase_time"]))
+	_fade_tween.tween_property(self, "modulate:a", to, gd.phase_time)
 
 
 ## Down (or on its way down or up): ripples instead of the monster.
@@ -523,7 +533,7 @@ func _set_dive(d: Dive) -> void:
 func _tick_dive(delta: float) -> void:
 	if can_submerge() and must_be_under() and (dive == Dive.UP or dive == Dive.SURFACING):
 		dive_down()
-	if spec().get("auto_submerge", false) and can_submerge():
+	if data().auto_submerge and can_submerge():
 		if on_deep() or must_be_under():
 			if dive == Dive.UP or dive == Dive.SURFACING:
 				dive_down()
@@ -560,7 +570,7 @@ func _show_dive() -> void:
 ## while in water (deep, shallow or a ford; on roads and land it walks).
 func _wades() -> bool:
 	if habitat() == "water":
-		return spec()["behavior"] != "arm"
+		return data().behavior != "arm"
 	return habitat() == "amphibian" and game.map != null and game.map.in_water(current_tile())
 
 
@@ -593,7 +603,7 @@ func melee_ok(from: Vector2, flame := false) -> bool:
 	if not targetable():
 		return false
 	var t := current_tile()
-	if not flame and spec().get("melee_proof_in_water", false) and game.map.in_water(t) and not Combat.in_holy_aura(game, from):
+	if not flame and data().melee_proof_in_water and game.map.in_water(t) and not Combat.in_holy_aura(game, from):
 		return false
 	if game.map.is_deep(t):
 		return game.world.pathing.stand_near(t, from) != Vector2i(-1, -1)
@@ -637,7 +647,7 @@ func set_color(c: String) -> void:
 
 ## Jelly (slimes): squashes and stretches as it walks.
 func is_jelly() -> bool:
-	return spec().has("colors")
+	return data() is SlimeData
 
 
 ## Split off a bigger slime: it pops out of it.
@@ -673,7 +683,7 @@ func _set_moving(v: bool) -> void:
 
 ## Slithers (a snake: its kind's "slither" frames) instead of walking.
 func slithers() -> bool:
-	return spec().has("slither")
+	return data().slither > 0
 
 
 ## The next slither frame: one every slither_step tiles it moved, so it never
@@ -682,7 +692,7 @@ func _slither() -> void:
 	if _slither_from != Vector2.INF:
 		_slither_dist += grid_pos.distance_to(_slither_from)
 	_slither_from = grid_pos
-	var f := int(_slither_dist / float(spec()["slither_step"])) % int(spec()["slither"])
+	var f := int(_slither_dist / data().slither_step) % data().slither
 	_show_art("unit_%s_slither_%d" % [art_base(), f])
 
 
@@ -702,26 +712,25 @@ func _show_art(art: String) -> void:
 func art_base() -> String:
 	if airborne:
 		return "vampire_bat"
-	if landed and spec().has("landed_art"):
-		return str(spec()["landed_art"])
-	var base := art_override if art_override != "" else str(spec()["art"])
-	return base + "_mounted" if mount != "" and not spec().has("mount") else base
+	if landed and data().landed_art != "":
+		return data().landed_art
+	var base := art_override if art_override != "" else data().art
+	return base + "_mounted" if mount != "" and not data() is MountedData else base
 
 
 # --- riding (docs/enemies-design.md §10.12) ---------------------------------------------------
 
-## On a mount: `animal` (an ENEMIES kind) with `base_hp` HP, scaled like its
+## On a mount: `animal` (an enemy kind) with `base_hp` HP, scaled like its
 ## own HP (wave, difficulty). A kind that doesn't ride by itself (a captain
-## a scenario puts on a horse) gets MOUNTED mounts' speed.
+## a scenario puts on a horse) gets the animal's ridden_speed.
 func give_mount(animal: String, base_hp: float) -> void:
 	mount = animal
-	mount_max = base_hp * hp_scale * Settings.enemy_multiplier("hp")
+	mount_max = base_hp * hp_scale * Settings.enemy_multiplier(&"hp")
 	mount_hp = mount_max
 	_ridden = 0.0
 	_ride_from = grid_pos
-	if not spec().has("mount"):
-		var m: Dictionary = Config.MOUNTED["mounts"][animal]
-		set_walk_speed(float(m["speed"]) * Settings.enemy_multiplier("speed") * randf_range(0.92, 1.08))
+	if not data() is MountedData:
+		set_walk_speed(EnemyData.find(animal).ridden_speed * Settings.enemy_multiplier(&"speed") * randf_range(0.92, 1.08))
 		_refresh_art()
 	queue_redraw()
 
@@ -754,11 +763,11 @@ func dismount(source: Node = null, slain := true) -> void:
 	charge_ready = false
 	_halt_left = 0.0
 	Combat.burst(game, "dust", position, 0.7)
-	var rider := str(spec().get("rider", ""))
+	var rider := mounted_data().rider if mounted_data() != null else ""
 	if rider != "":
 		_become(rider)
 	else:
-		set_walk_speed(stat("speed") * randf_range(0.92, 1.08) * (float(spec().get("retreat_speed", 1.0)) if retreating else 1.0))
+		set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08) * (data().retreat_speed if retreating else 1.0))
 		_refresh_art()
 	# Riding, its path was wherever it rode (a hunt, the ring round the
 	# village): on foot that path's end would count as its road's end, so it
@@ -795,10 +804,10 @@ func _become(new_kind: String) -> void:
 	var old := label()
 	kind = new_kind
 	uid = game.next_id(kind)
-	max_hp = stat("hp") * hp_scale
+	max_hp = data().scaled_hp() * hp_scale
 	hp = max_hp * share
-	set_walk_speed(stat("speed") * randf_range(0.92, 1.08))
-	behavior = BEHAVIORS[spec()["behavior"]].new()
+	set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08))
+	behavior = BEHAVIORS[data().behavior].new()
 	_refresh_art()
 	if is_instance_valid(target_village):
 		target_village.events.debug("%s fights on as %s" % [old, label()])
@@ -807,7 +816,7 @@ func _become(new_kind: String) -> void:
 ## The mount runs off the map: its picture galloping away and fading (a
 ## look only: no corpse, no gold).
 func _run_off(animal: String) -> void:
-	var s := Art.sprite("unit_" + str(Config.ENEMIES[animal]["art"]))
+	var s := Art.sprite("unit_" + EnemyData.find(animal).art)
 	var away := Vector2.RIGHT
 	if is_instance_valid(target_village):
 		away = (grid_pos - Vector2(target_village.center)).normalized()
@@ -841,7 +850,7 @@ func _tick_ride(delta: float) -> void:
 		_halt_left -= delta
 	_ridden += grid_pos.distance_to(_ride_from)
 	_ride_from = grid_pos
-	if not charge_ready and errand == null and _ridden >= float(Config.MOUNTED["charge_distance"]):
+	if not charge_ready and errand == null and _ridden >= Config.MOUNTED_CHARGE_DISTANCE:
 		charge_ready = true
 
 
@@ -944,7 +953,7 @@ func _land() -> void:
 func _walk_factor() -> float:
 	if _root_left > 0.0 or _halt_left > 0.0:
 		return 0.0  # (held by roots, or a halberdier halted its mount)
-	return 1.0 if flies() or habitat() != "land" or spec().get("ethereal", false) else super._walk_factor()
+	return 1.0 if flies() or habitat() != "land" or data().ethereal else super._walk_factor()
 
 
 ## A thief with stolen gold: it shows a coin sack.
@@ -983,7 +992,7 @@ func make_undead() -> void:
 
 ## Unholy: its kind is, or it was raised or is undead (the Inquisitor hunts it).
 func is_unholy() -> bool:
-	return raised or undead or spec().get("unholy", false)
+	return raised or undead or data().unholy
 
 
 ## Not part of any wave (a camp guard, a wrathwood; EnemyBehavior.wild; a
@@ -994,7 +1003,7 @@ func wild() -> bool:
 
 ## Comes last for whoever picks a target (a spider egg; see LOW_PRIORITY_TILES).
 func low_priority() -> bool:
-	return spec().get("low_priority", false)
+	return data().low_priority
 
 
 ## An egg hatched (Waves.hatch): its broken shell stays shell_time s, out of
@@ -1011,14 +1020,14 @@ func hatch_out() -> void:
 		return
 	vanished.emit(self)
 	var tw := create_tween()
-	tw.tween_interval(float(spec().get("shell_time", 3.0)))
+	tw.tween_interval((data() as EggData).shell_time)
 	tw.tween_property(self, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(queue_free)
 
 
 func _show_shell() -> void:
 	shell = true
-	Art.apply(sprite, "unit_%s_shell" % spec()["art"])
+	Art.apply(sprite, "unit_%s_shell" % data().art)
 	sprite.rotation = 0.0
 	sprite.scale = Vector2(0.5, 0.5)
 	queue_redraw()
@@ -1035,15 +1044,17 @@ func net_shell() -> void:
 func label() -> String:
 	if given_name != "":
 		return given_name
-	return "%s %d" % [str(spec()["name"]).to_lower(), uid]
+	return "%s %d" % [data().display_name.to_lower(), uid]
 
 
-## A config value for this kind, difficulty-scaled where appropriate (and
-## `power` for a boss's damage).
-func stat(key: String) -> float:
-	if power != 1.0 and (key == "damage" or key == "spell_damage"):
-		return Config.enemy_stat(kind, key) * power
-	return Config.enemy_stat(kind, key)
+## Its blows' damage: its kind's, scaled by difficulty, x `power` (a boss).
+func hit_damage() -> float:
+	return data().scaled_damage() * power
+
+
+## Its spells' damage: its kind's, scaled by difficulty, x `power` (a boss).
+func spell_damage() -> float:
+	return data().scaled_spell_damage() * power
 
 
 ## How much faster its blows and shots come: a Dread Legion soldier within a
@@ -1077,13 +1088,14 @@ func _lead() -> void:
 		var b := e as Enemy
 		if b.dead or b.retreating:
 			continue
-		var sp := b.spec()
+		var sp := b.data()
 		var d := b.grid_pos.distance_to(grid_pos)
-		if sp.has("banner_haste") and d <= float(sp["banner_radius"]):
-			_haste = maxf(_haste, 1.0 + float(sp["banner_haste"]))
-		if sp.has("command_haste") and d <= float(sp["command_radius"]):
-			_haste = maxf(_haste, 1.0 + float(sp["command_haste"]))
-			_guard = minf(_guard, float(sp["command_guard"]))
+		if sp.banner_haste > 0.0 and d <= sp.banner_radius:
+			_haste = maxf(_haste, 1.0 + sp.banner_haste)
+		var cd := sp as CommanderData
+		if cd != null and d <= cd.command_radius:
+			_haste = maxf(_haste, 1.0 + cd.command_haste)
+			_guard = minf(_guard, cd.command_guard)
 
 
 ## Tiles left until the village centre (lower = more dangerous): breaking
@@ -1157,7 +1169,7 @@ func _process(delta: float) -> void:
 		net_follow(delta)  # the host simulates; we just follow
 		_update_visibility()  # (by our own village's fog, not the host's)
 		return
-	if spec().has("submerges"):
+	if data().submerges:
 		_tick_dive(delta)
 	_push_immune -= delta
 	if mount != "":
@@ -1255,7 +1267,7 @@ func _log_get_in(how: String) -> void:
 
 ## How it gets into a village: "siege" (break in) or "slip" (held by a gate).
 func entry() -> String:
-	return str(spec().get("entry", "siege"))
+	return data().entry
 
 
 ## May break into its village by the siege field now?
@@ -1458,7 +1470,7 @@ func _at_barrier(v: Village) -> void:
 ## gone; anything else: it picks again). Kinds with a raid of their own
 ## (a wolf's maul) get in at once. Returns true (it is busy here).
 func _raid_tick(v: Village, delta: float, how: String) -> bool:
-	if str(spec().get("raid", "")) != "":
+	if data().raid != "":
 		_get_in(how)
 		return true
 	if raids < 0:
@@ -1546,7 +1558,7 @@ func _pick_raid_target(v: Village) -> Building:
 	var other: Building = null
 	var hut_d := INF
 	var other_d := INF
-	var breaks := float(spec().get("siege", 0.0)) > 0.0
+	var breaks := data().siege > 0.0
 	for b in v.buildings():
 		if not _raid_target_ok(v, b) or Siege.BARRIERS.has(b.kind) or b is Warehouse or b is HallBench:
 			continue
@@ -1579,14 +1591,13 @@ func on_devastated_target(b: Building) -> void:
 
 ## Can't break anything and goes on foot: a lurker (Config.LURK_LEASH).
 func lurker() -> bool:
-	return lurker_kind(spec()) and not flies()
+	return lurker_kind(data()) and not flies()
 
 
-## A kind (its ENEMIES entry) that lurks: breaks in by the siege field but
-## can't hurt a barrier, and isn't a flyer or a fleeing raised horse.
-static func lurker_kind(sp: Dictionary) -> bool:
-	return str(sp.get("entry", "siege")) == "siege" and float(sp.get("siege", 0.0)) <= 0.0 \
-		and not sp.get("flying", false) and str(sp.get("behavior", "")) != "flee"
+## A kind that lurks: breaks in by the siege field but can't hurt a barrier,
+## and isn't a flyer or a fleeing raised horse.
+static func lurker_kind(sp: EnemyData) -> bool:
+	return sp.entry == "siege" and sp.siege <= 0.0 and not sp.flying and sp.behavior != "flee"
 
 
 ## A lurker at its village: in through a breach if there is one (the open
@@ -1661,7 +1672,7 @@ func in_lurk_range(v: Village, t: Vector2i) -> bool:
 ## leash; shy kinds ("lurk_shy") out of the reach of manned towers.
 func _roam_tile(v: Village) -> Vector2i:
 	var here := current_tile()
-	var shy := bool(spec().get("lurk_shy", false))
+	var shy := data().lurk_shy
 	var fallback := here
 	for i in 16:
 		var d := Vector2.from_angle(randf() * TAU) * randf_range(Config.LURK_STRETCH.x, Config.LURK_STRETCH.y)
@@ -1764,7 +1775,7 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 		remove_from_group("enemies")
 		behavior.on_death(self)
 		killed.emit(self)
-		if spec().get("release", false):
+		if data().release:
 			_release()
 			return
 		var tw := create_tween().set_parallel()
@@ -1779,7 +1790,7 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 ## A hit on its mount (the animal's "resist"; a commander's guard): none of
 ## it reaches the rider, also when it kills the mount (dismount).
 func _hurt_mount(amount: float, source: Node, category: Damage.Category) -> void:
-	amount *= float(Config.ENEMIES[mount].get("resist", {}).get(Damage.id(category), 1.0))
+	amount *= EnemyData.find(mount).resist.factor(category)
 	if category != Damage.Category.PURE:
 		amount *= guard()
 	mount_hp -= amount
@@ -1831,7 +1842,7 @@ func _fly(delta: float) -> void:
 
 ## Floats instead of walking (a ghost): bobs gently over its shadow, moving or not.
 func hovers() -> bool:
-	return spec().get("hover", false)
+	return data().hover
 
 
 func _hover(delta: float) -> void:
@@ -1846,13 +1857,13 @@ func _hover(delta: float) -> void:
 func _draw() -> void:
 	if not dead:
 		_draw_water()
-	if not dead and spec().has("banner_radius"):
+	if not dead and data().banner_radius > 0.0:
 		# A banner-bearer: a faint pale ring on the ground, as far as its banner reaches.
-		var r := float(spec()["banner_radius"]) * Iso.HALF_W * 1.414
+		var r := data().banner_radius * Iso.HALF_W * 1.414
 		_ring(Vector2.ZERO, r, r * 0.5, Color(0.86, 0.88, 0.95, 0.22), 2.0)
-	if not dead and not retreating and spec().has("command_radius"):
+	if not dead and not retreating and data() is CommanderData:
 		# A commander: a double ring, cold gold, as far as its command reaches.
-		var r := float(spec()["command_radius"]) * Iso.HALF_W * 1.414
+		var r := (data() as CommanderData).command_radius * Iso.HALF_W * 1.414
 		_ring(Vector2.ZERO, r, r * 0.5, Color(0.92, 0.84, 0.6, 0.26), 2.0)
 		_ring(Vector2.ZERO, r * 0.94, r * 0.47, Color(0.92, 0.84, 0.6, 0.14), 1.5)
 	if _root_left > 0.0 and not dead:
@@ -1891,8 +1902,8 @@ func _draw_glint() -> void:
 ## Where its HP bar goes: its kind's hp_bar_y, higher on a horse it doesn't
 ## ride by itself (a captain a scenario mounted).
 func _bar_y() -> float:
-	var y := float(spec().get("hp_bar_y", -46.0))
-	return y - 18.0 if mount != "" and not spec().has("mount") else y
+	var y := data().hp_bar_y
+	return y - 18.0 if mount != "" and not data() is MountedData else y
 
 
 ## Water monsters: ripples and a trail of bubbles while under; a siren's song

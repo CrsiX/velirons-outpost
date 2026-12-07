@@ -24,7 +24,7 @@ func _init() -> void:
 	# garrison of two (an archer on a wall tower, a shield bearer in the
 	# barracks), Pell's wagon, the graveyard by the chapel.
 	difficulty = "easy"
-	enemy_scale = {"hp": 1.0, "damage": 1.0, "spell_damage": 1.0}
+	enemy_scale = EnemyScale.make(1.0, 1.0, 1.0)
 	resources = Cost.make(240, 90, 200)  # gold, food, materials
 	civilians = ["builder", "builder", "farmer", "forester", "merchant", "priest"]
 	names = {"merchant": "Pell", "priest": "Anselm"}

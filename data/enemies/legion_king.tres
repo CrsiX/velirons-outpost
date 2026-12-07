@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="CommanderData" format=3 uid="uid://bp12uvpprjljd"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_lw07m"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_lkiil"]
+[ext_resource type="Script" uid="uid://bgp0qvx5c0d65" path="res://scripts/units/enemies/commander_data.gd" id="3_ad5pe"]
+
+[sub_resource type="Resource" id="Resource_8a8sk"]
+script = ExtResource("1_lw07m")
+
+[sub_resource type="Resource" id="Resource_ff2x0"]
+script = ExtResource("2_lkiil")
+projectile = 0.75
+
+[resource]
+script = ExtResource("3_ad5pe")
+command_radius = 3.5
+command_haste = 0.35
+command_guard = 0.7
+rally_every = 25.0
+first_rally = 15.0
+rally = Array[String](["legion_footman", "legion_footman", "legion_guard"])
+downed = true
+behavior = "commander"
+display_name = "The Crowned King"
+description = "Rhodri on the field, the reworked crown on his head. His blows cleave, his soldiers fight harder near him, and he is not so easily killed."
+art = "legion_king"
+order = 35
+family = &"humans"
+support = true
+campaign = true
+hp = 1000.0
+speed = 0.85
+damage = 18.0
+attack_cooldown = 1.4
+resist = SubResource("Resource_ff2x0")
+pin_proof = true
+collect = SubResource("Resource_8a8sk")
+corpse = false
+hp_bar_y = -66.0
+siege = 2.0
+retreat_speed = 1.4
+cleave = 0.6
+cleave_radius = 1.3
+escort = true

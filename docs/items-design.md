@@ -151,7 +151,7 @@ chance and duration is a value in `data/items/`. How the open points were settle
   so no critical hits (every other weapon crits).
 - **Flame sword:** reaches a siren in water the way a fire elemental's blow does.
 - **Net:** on its cooldown she throws it at her current target in range; the target neither
-  moves nor attacks (`Enemy.net`). Bosses are kinds marked `pin_proof` in `ENEMIES`, plus
+  moves nor attacks (`Enemy.net`). Bosses are kinds marked `pin_proof` in their `data/enemies/` file, plus
   every named enemy and every water-only kind.
 - **Rose necklace:** a share less poison, not immunity. **Cleaver:** heals a
   share of the damage actually dealt. **Thorn mail:** reflects a share of a melee hit as pure
@@ -206,7 +206,7 @@ chance and duration is a value in `data/items/`. How the open points were settle
 | Pathfinder's boots | explores a wider area |
 
 Dropped: **the horse** (mounted hero). It would have needed the enemy-only mounted rules
-(`Config.MOUNTED`) on the player's side and a mount that dies for good.
+(the `MOUNTED_*` constants) on the player's side and a mount that dies for good.
 
 ### 6.1 How weapons look
 

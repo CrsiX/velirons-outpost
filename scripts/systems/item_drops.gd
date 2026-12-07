@@ -36,10 +36,10 @@ static func carriers_on(game: Game) -> bool:
 ## Can an enemy of `kind` carry an item: not water-only, flying, a boss
 ## ("pin_proof") or a campaign's named one (`given_name`).
 static func can_carry(kind: String, given_name: String = "") -> bool:
-	var spec: Dictionary = Config.ENEMIES.get(kind, {})
-	if spec.is_empty() or given_name != "":
+	var spec := EnemyData.find(kind)
+	if spec == null or given_name != "":
 		return false
-	return str(spec.get("habitat", "land")) != "water" and not spec.get("flying", false) and not spec.get("pin_proof", false) and str(spec.get("behavior", "")) != "arm"
+	return spec.habitat != "water" and not spec.flying and not spec.pin_proof and spec.behavior != "arm"
 
 
 ## `e` carries `id` from now on (shown by its glint).

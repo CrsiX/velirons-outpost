@@ -4,7 +4,7 @@ Status: **built** (decisions in §9 confirmed with the user). Tested by tests/mi
 Scope: a recruitable unit, the **Acolyte**, with holy damage, two specialisations (the
 **Inquisitor** and the **High Priest**), unlocked at a site, the **Ruined chapel**.
 Numbers live in `data/military/` (`acolyte.tres`, `inquisitor.tres`, `high_priest.tres`),
-`scripts/core/config.gd` (`ENEMIES.*.resist`), `data/unlock_sites/chapel.tres` and `data/attacks/`, never here. General unit rules (levels,
+`data/enemies/<id>.tres` (`resist`), `data/unlock_sites/chapel.tres` and `data/attacks/`, never here. General unit rules (levels,
 HP, downing, barracks, specialising): docs/military-design.md.
 
 ## 1. Summary
@@ -32,7 +32,7 @@ Acolyte ────────────┬──────►  Inquisitor
   (ranged, holy)    └──────►  High Priest  (aura: allies deal more damage; necromancers raise slower)
 ```
 
-## 3. Holy damage factors (`resist` "holy" in `ENEMIES`)
+## 3. Holy damage factors (`resist.holy` in `data/enemies/`)
 
 The factors are data on each enemy, not here. The reasoning:
 

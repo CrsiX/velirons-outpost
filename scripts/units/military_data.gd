@@ -80,7 +80,7 @@ enum Stat {
 ## Its damage factor against a mount, never the rider (docs/enemies-design.md §10.12).
 @export var vs_mounted := 1.0
 ## A charge on it gives no bonus; its blow halts a mount for
-## MOUNTED halt_time s and spends its charge.
+## Config.MOUNTED_HALT_TIME s and spends its charge.
 @export var breaks_charge := false
 
 @export_group("Levels")

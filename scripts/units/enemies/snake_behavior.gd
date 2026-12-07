@@ -1,6 +1,6 @@
 class_name SnakeBehavior
 extends MeleeBehavior
-## The snake (Config.ENEMIES["snake"]; docs/enemies-design.md §10.14): bites
+## The snake (data/enemies/snake.tres; docs/enemies-design.md §10.14): bites
 ## like a melee kind, but its bite is a poison dose (Enemy.blow). It can't
 ## break anything, so at a village without a breach it lurks (Enemy.lurker):
 ## out of the towers' reach ("lurk_shy") it goes for the nearest of ours
@@ -16,7 +16,7 @@ var _quarry_id := 0
 ## else it roams. (One across woods or water it can't get to is let be: it
 ## would only lie there and stare.)
 func lurk_goal(enemy: Enemy) -> Vector2:
-	var r := float(enemy.spec()["hunt_radius"])
+	var r := _snake(enemy).hunt_radius
 	var near: Array = []  # [distance, node], nearest first
 	var tree := enemy.get_tree()
 	for node in tree.get_nodes_in_group("melee_defenders") + tree.get_nodes_in_group("villagers"):
@@ -41,3 +41,8 @@ func lurk_goal(enemy: Enemy) -> Vector2:
 		else:
 			note(enemy, "%s, lurking, finds no one to bite and roams" % enemy.label())
 	return best.grid_pos if best != null else Vector2.INF
+
+
+## Its kind's data.
+static func _snake(e: Enemy) -> SnakeData:
+	return e.data() as SnakeData

@@ -34,15 +34,15 @@ func _test_title() -> void:
 	check(title.singleplayer_button.is_visible_in_tree() and not mp.is_visible_in_tree() and not Net.is_online(), "Back returns to the main menu")
 	await tap(center(title.singleplayer_button))
 	var seen: Array[String] = [title.difficulty_button.text]
-	var mults: Array[float] = [Config.enemy_stat("goblin", "hp") / Config.ENEMIES["goblin"]["hp"]]
+	var mults: Array[float] = [EnemyData.find(&"goblin").scaled_hp() / EnemyData.find(&"goblin").hp]
 	for i in 3:
 		await tap(center(title.difficulty_button))
 		seen.append(title.difficulty_button.text)
-		mults.append(Config.enemy_stat("goblin", "hp") / Config.ENEMIES["goblin"]["hp"])
+		mults.append(EnemyData.find(&"goblin").scaled_hp() / EnemyData.find(&"goblin").hp)
 	check(seen == ["Difficulty: Normal", "Difficulty: Hard", "Difficulty: Easy", "Difficulty: Normal"], "difficulty toggles normal > hard > easy > normal")
 	check(is_equal_approx(mults[1], 1.5) and is_equal_approx(mults[2], 0.67) and is_equal_approx(mults[3], 1.0), "enemy values scale x1.5 on hard, x0.67 on easy")
 	Settings.difficulty = Settings.Difficulty.HARD
-	check(is_equal_approx(Config.enemy_stat("goblin", "speed"), Config.ENEMIES["goblin"]["speed"] * Config.difficulty_multiplier("hard", "speed")) and Config.enemy_stat_int("goblin", "gold_on_kill") == roundi(Config.ENEMIES["goblin"]["gold_on_kill"] * 1.5), "difficulty scales speed (by its own factor) and loot too")
+	check(is_equal_approx(EnemyData.find(&"goblin").scaled_speed(), EnemyData.find(&"goblin").speed * Config.difficulty_multiplier("hard", "speed")) and EnemyData.find(&"goblin").scaled_gold_on_kill() == roundi(EnemyData.find(&"goblin").gold_on_kill * 1.5), "difficulty scales speed (by its own factor) and loot too")
 	Settings.difficulty = Settings.Difficulty.NORMAL
 	var land := get_window().size
 	get_window().size = Vector2i(1080, 2400)
@@ -410,13 +410,12 @@ func _run() -> void:
 		100 * forest / total, 100 * desert / total, 100 * mountain / total, map.count_terrain(MapData.Terrain.ROAD)])
 	check(map.size == 75, "map is 75x75")
 	# Enemy config is complete and readable.
-	var required := ["name", "art", "behavior", "hp", "speed", "damage", "attack_cooldown", "gold_on_kill", "gold_on_collect", "food_on_collect"]
 	var cfg_ok := true
-	for kind in Config.ENEMIES:
-		var e: Dictionary = Config.ENEMIES[kind]
-		cfg_ok = cfg_ok and required.all(func(k: String) -> bool: return e.has(k)) and Enemy.BEHAVIORS.has(e["behavior"])
-		cfg_ok = cfg_ok and ResourceLoader.exists("res://art/unit_%s.svg" % e["art"]) and (not e.get("corpse", true) or ResourceLoader.exists("res://art/corpse_%s.svg" % e["art"]))
-	check(cfg_ok, "every enemy has all config keys, a known behavior and its art")
+	for kind in EnemyData.ids():
+		var e := EnemyData.find(kind)
+		cfg_ok = cfg_ok and e.display_name != "" and e.art != "" and e.hp > 0.0 and e.attack_cooldown > 0.0 and Enemy.BEHAVIORS.has(e.behavior)
+		cfg_ok = cfg_ok and ResourceLoader.exists("res://art/unit_%s.svg" % e.art) and (not e.corpse or ResourceLoader.exists("res://art/corpse_%s.svg" % e.art))
+	check(cfg_ok, "every enemy kind has its name, art, HP, cooldown, a known behavior and its art")
 	var mix_ok := true
 	for n in range(1, 16):
 		var comp := Config.wave_composition(n)
@@ -424,22 +423,24 @@ func _run() -> void:
 		for k in comp:
 			in_wave += comp[k]
 		mix_ok = mix_ok and in_wave == Config.wave_size(n)
-		for kind in Config.WAVE_MIX:
-			if n < Config.WAVE_MIX[kind]["from_wave"] and comp.has(kind):
+		for kind in EnemyData.wave_ids():
+			if n < EnemyData.find(kind).wave_mix.from_wave and comp.has(String(kind)):
 				mix_ok = false
 	check(mix_ok, "wave mix adds up and nobody shows up before their first wave")
-	check(not Config.wave_composition(4).has("witch") and Config.wave_composition(5).has("witch"), "witches first appear in wave %d" % Config.WAVE_MIX["witch"]["from_wave"])
-	check(not Config.wave_composition(2).has("orc") and Config.wave_composition(3).has("orc"), "orcs first appear in wave %d" % Config.WAVE_MIX["orc"]["from_wave"])
-	var gob: Dictionary = Config.ENEMIES["goblin"]
-	var orc: Dictionary = Config.ENEMIES["orc"]
-	var wit: Dictionary = Config.ENEMIES["witch"]
-	check(orc["speed"] < gob["speed"] and orc["hp"] > gob["hp"] and orc["damage"] > gob["damage"] * 2.0, "orcs: slower, tougher, much harder hitting")
-	check(orc["gold_on_kill"] > 0 and orc["gold_on_collect"] == 0 and orc["food_on_collect"] > gob["food_on_collect"], "orcs: gold on kill only, more food when gathered")
-	check(wit["hp"] < gob["hp"] and wit["damage"] == 0 and wit["gold_on_kill"] > gob["gold_on_kill"] and wit["gold_on_collect"] > gob["gold_on_collect"] and wit["food_on_collect"] <= gob["food_on_collect"], "witches: frail, no melee, rich kill, a corpse with some gold and little food")
-	check(is_equal_approx(wit["spell_cooldown"], 2.0 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.COOLDOWN, 0)), "witch spell cycle is twice an archer's shot interval")
+	check(not Config.wave_composition(4).has("witch") and Config.wave_composition(5).has("witch"), "witches first appear in wave %d" % EnemyData.find(&"witch").wave_mix.from_wave)
+	check(not Config.wave_composition(2).has("orc") and Config.wave_composition(3).has("orc"), "orcs first appear in wave %d" % EnemyData.find(&"orc").wave_mix.from_wave)
+	var gob := EnemyData.find(&"goblin")
+	var orc := EnemyData.find(&"orc")
+	var wit := EnemyData.find(&"witch") as WitchData
+	check(orc.speed < gob.speed and orc.hp > gob.hp and orc.damage > gob.damage * 2.0, "orcs: slower, tougher, much harder hitting")
+	check(orc.gold_on_kill > 0 and orc.collect.gold == 0 and orc.collect.food > gob.collect.food, "orcs: gold on kill only, more food when gathered")
+	check(wit.hp < gob.hp and wit.damage == 0 and wit.gold_on_kill > gob.gold_on_kill and wit.collect.gold > gob.collect.gold and wit.collect.food <= gob.collect.food, "witches: frail, no melee, rich kill, a corpse with some gold and little food")
+	check(is_equal_approx(wit.spell_cooldown, 2.0 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.COOLDOWN, 0)), "witch spell cycle is twice an archer's shot interval")
 	Settings.difficulty = Settings.Difficulty.HARD
-	check(is_equal_approx(Config.enemy_stat("goblin", "attack_cooldown"), gob["attack_cooldown"]) and is_equal_approx(Config.enemy_stat("witch", "spell_cooldown"), wit["spell_cooldown"]), "difficulty never stretches cooldowns")
+	var hard_hp := gob.scaled_hp()
+	var hard_gold := gob.scaled_gold_on_kill()
 	Settings.difficulty = Settings.Difficulty.NORMAL
+	check(hard_hp > gob.scaled_hp() and hard_gold > gob.scaled_gold_on_kill(), "difficulty scales strength and loot (the scaled_* getters); cooldowns and ranges are read as they are")
 	# (the zones in detail: tests/world_bot.gd)
 	check(forest > total * 0.12 and forest < total * 0.7, "a good share of forest (%d%%)" % (100 * forest / total))
 	check(desert <= total * Config.DESERT_MAX_SHARE + 1, "at most 20% steppe")
@@ -1002,7 +1003,7 @@ func _run() -> void:
 	var g_before := game.economy.amount("gold")
 	var n_before := cs.count()
 	victim.take_damage(1e9)
-	check(game.economy.amount("gold") == g_before + Config.ENEMIES["goblin"]["gold_on_kill"], "killing pays gold_on_kill instantly")
+	check(game.economy.amount("gold") == g_before + EnemyData.find(&"goblin").gold_on_kill, "killing pays gold_on_kill instantly")
 	check(cs.count() == n_before + 1 and cs.corpses.back().tile() == victim.current_tile(), "a corpse is left where the enemy died")
 	game.waves.countdown = 99999.0  # the test goblin's death re-armed the wave timer
 	# Skeletons: gold only, no food; bones stay behind.
@@ -1011,17 +1012,17 @@ func _run() -> void:
 	bones.speed = 0.0
 	var gs := game.economy.amount("gold")
 	bones.take_damage(1e9)
-	check(bones.kind == "skeleton" and game.economy.amount("gold") == gs + Config.enemy_stat_int("skeleton", "gold_on_kill"), "a killed skeleton pays gold")
+	check(bones.kind == "skeleton" and game.economy.amount("gold") == gs + EnemyData.find(&"skeleton").scaled_gold_on_kill(), "a killed skeleton pays gold")
 	check(cs.corpses.back().kind == "skeleton", "and leaves its bones")
 	var no_food := true
 	for dif in [Settings.Difficulty.EASY, Settings.Difficulty.NORMAL, Settings.Difficulty.HARD]:
 		Settings.difficulty = dif
-		no_food = no_food and Config.enemy_stat_int("skeleton", "food_on_collect") == 0 and Config.enemy_stat_int("skeleton", "gold_on_collect") > 0
+		no_food = no_food and EnemyData.find(&"skeleton").scaled_collect().food == 0 and EnemyData.find(&"skeleton").scaled_collect().gold > 0
 	Settings.difficulty = Settings.Difficulty.HARD
-	var goblin_spec: Dictionary = Config.ENEMIES["goblin"]
-	var hard_ok := is_equal_approx(Config.enemy_stat("goblin", "hp"), float(goblin_spec["hp"]) * 1.5) \
-		and is_equal_approx(Config.enemy_stat("goblin", "speed"), float(goblin_spec["speed"]) * 1.2) \
-		and is_equal_approx(Config.enemy_stat("goblin", "damage"), float(goblin_spec["damage"]) * 1.5)
+	var goblin_spec := EnemyData.find(&"goblin")
+	var hard_ok := is_equal_approx(goblin_spec.scaled_hp(), goblin_spec.hp * 1.5) \
+		and is_equal_approx(goblin_spec.scaled_speed(), goblin_spec.speed * 1.2) \
+		and is_equal_approx(goblin_spec.scaled_damage(), goblin_spec.damage * 1.5)
 	Settings.difficulty = Settings.Difficulty.NORMAL
 	check(no_food, "skeleton corpses give gold but never food, on every difficulty")
 	check(hard_ok, "on Hard enemies have x1.5 HP and damage, but only x1.2 speed (per value)")
@@ -1081,8 +1082,8 @@ func _run() -> void:
 			break
 	check(trip_done, "gatherer fetches corpses and walks home")
 	check(max_carried == Config.GATHERER_CAPACITY, "gatherer carries up to %d corpses per trip (%d)" % [Config.GATHERER_CAPACITY, max_carried])
-	var exp_gold: int = delivered * Config.ENEMIES["goblin"]["gold_on_collect"]
-	var exp_food: int = delivered * Config.ENEMIES["goblin"]["food_on_collect"]
+	var exp_gold: int = delivered * EnemyData.find(&"goblin").collect.gold
+	var exp_food: int = delivered * EnemyData.find(&"goblin").collect.food
 	check(game.economy.amount("gold") >= g0 + exp_gold, "delivery pays gold_on_collect (+%d)" % exp_gold)
 	check(game.economy.amount("food") >= f0g + exp_food - 10.0, "delivery pays food_on_collect (+%d)" % exp_food)
 	check(not _guard_touched, "gatherer never went for the guarded corpse")
@@ -1176,7 +1177,7 @@ func _run() -> void:
 	check(got, "summoner summons earth elementals when an enemy comes into sight")
 	var first: EarthElemental = sb.summons[0] if got else null
 	if first:
-		check(is_equal_approx(first.max_hp, Config.ENEMIES["goblin"]["hp"]) and is_equal_approx(first.damage, Config.ENEMIES["goblin"]["damage"]), "a level-1 elemental is as strong as a goblin")
+		check(is_equal_approx(first.max_hp, EnemyData.find(&"goblin").hp) and is_equal_approx(first.damage, EnemyData.find(&"goblin").damage), "a level-1 elemental is as strong as a goblin")
 	await wait(MilitaryData.find(&"summoner").stat_at(MilitaryData.Stat.INTERVAL, 0) * 4.0)
 	check(sb.summons.size() <= roundi(summoner.stat(MilitaryData.Stat.MAX_SUMMONS)), "summons never exceed the cap (%d/%d)" % [sb.summons.size(), roundi(summoner.stat(MilitaryData.Stat.MAX_SUMMONS))])
 	var hp_b := brute.hp
@@ -1215,10 +1216,10 @@ func _run() -> void:
 	# --- orc ---------------------------------------------------------------------------------
 	game.waves._spawn({"kind": "orc", "spawn": far_spot, "hp_scale": 1.0})
 	var brute_orc: Enemy = get_tree().get_nodes_in_group("enemies").back()
-	check(brute_orc.kind == "orc" and brute_orc.behavior is MeleeBehavior and brute_orc.max_hp == Config.enemy_stat("orc", "hp"), "orcs spawn with their own stats and melee behavior")
+	check(brute_orc.kind == "orc" and brute_orc.behavior is MeleeBehavior and brute_orc.max_hp == EnemyData.find(&"orc").scaled_hp(), "orcs spawn with their own stats and melee behavior")
 	var g_orc := game.economy.amount("gold")
 	brute_orc.take_damage(1e9)
-	check(game.economy.amount("gold") == g_orc + Config.enemy_stat_int("orc", "gold_on_kill") and cs.corpses.back().kind == "orc", "a killed orc pays gold and leaves a corpse")
+	check(game.economy.amount("gold") == g_orc + EnemyData.find(&"orc").scaled_gold_on_kill() and cs.corpses.back().kind == "orc", "a killed orc pays gold and leaves a corpse")
 	cs.remove(cs.corpses.back())
 	game.waves.countdown = 99999.0
 
@@ -1232,7 +1233,7 @@ func _run() -> void:
 		for dx in range(-5, 6):
 			var t := wt_tower.tile + Vector2i(dx, dy)
 			var d := Vector2(t).distance_to(Vector2(wt_tower.tile))
-			if wspot2 == Vector2i(-1, -1) and d >= 2.5 and d <= Config.ENEMIES["witch"]["spell_range"] and game.world.pathing.is_walkable(t) and not map.in_village(t):
+			if wspot2 == Vector2i(-1, -1) and d >= 2.5 and d <= (EnemyData.find(&"witch") as WitchData).spell_range and game.world.pathing.is_walkable(t) and not map.in_village(t):
 				wspot2 = t
 	game.waves._spawn({"kind": "witch", "spawn": far_spot, "hp_scale": 1000.0})
 	var hag: Enemy = get_tree().get_nodes_in_group("enemies").back()
@@ -1242,8 +1243,8 @@ func _run() -> void:
 	var bewitched := await wait_until(func() -> bool: return wt_tower.is_enchanted(), 10.0)
 	check(bewitched, "a witch in range bewitches the manned tower with her spell")
 	check(wt_tower._spell_glow.visible, "the bewitched unit has a pink glow around its head")
-	var expected_enchant: float = Config.ENEMIES["witch"]["spell_cooldown"] * Config.ENEMIES["witch"]["enchant_ratio"]
-	check(wt_tower.enchanted <= expected_enchant + 0.01 and wt_tower.enchanted > expected_enchant - 0.5, "the spell lasts %.0f%% of her cooldown (%.2fs)" % [100 * Config.ENEMIES["witch"]["enchant_ratio"], expected_enchant])
+	var expected_enchant: float = (EnemyData.find(&"witch") as WitchData).spell_cooldown * (EnemyData.find(&"witch") as WitchData).enchant_ratio
+	check(wt_tower.enchanted <= expected_enchant + 0.01 and wt_tower.enchanted > expected_enchant - 0.5, "the spell lasts %.0f%% of her cooldown (%.2fs)" % [100 * (EnemyData.find(&"witch") as WitchData).enchant_ratio, expected_enchant])
 	# While bewitched the unit fires nothing new.
 	var seen_arrows := {}
 	for n in game.world.effects.get_children():
@@ -1306,7 +1307,7 @@ func _run() -> void:
 		if t.garrison:
 			game.army.unstation(t.garrison)
 	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
-	var reach: float = Config.ENEMIES["witch"]["spell_range"]
+	var reach: float = (EnemyData.find(&"witch") as WitchData).spell_range
 	# A tower whose unit can't hurt her (a healing mage): a fresh watchtower.
 	var lone: Tower = null
 	if lone == null:
@@ -1318,8 +1319,8 @@ func _run() -> void:
 	healer.set_kind("healing_mage")
 	game.army.station(healer, lone)
 	await wait_until(func() -> bool: return lone.garrison != null, 60.0)
-	var limit := int(Config.ENEMIES["witch"]["spell_ignore_after"])
-	var cast_cd: float = Config.ENEMIES["witch"]["spell_cooldown"]
+	var limit := (EnemyData.find(&"witch") as WitchData).spell_ignore_after
+	var cast_cd: float = (EnemyData.find(&"witch") as WitchData).spell_cooldown
 	var outward := (Vector2(lone.tile) - Vector2(game.player_village.center)).normalized()
 	var stall_pos := Vector2(lone.tile) + outward * (minf(lone.range_tiles(), reach) - 0.6)
 	game.waves._spawn({"kind": "witch", "spawn": far_spot, "hp_scale": 1.0})

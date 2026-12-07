@@ -62,7 +62,7 @@ static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at:
 		if unit.has_stat(MilitaryData.Stat.LIFESTEAL):
 			_lifesteal(unit, before - maxf(e.hp, 0.0) - maxf(e.mount_hp, 0.0))
 		if rider and e.mount != "" and unit.data().breaks_charge:
-			e.halt(float(Config.MOUNTED["halt_time"]))
+			e.halt(Config.MOUNTED_HALT_TIME)
 			e.spend_charge()
 		if not e.dead:
 			if unit.has_stat(MilitaryData.Stat.SLOW):
@@ -290,8 +290,8 @@ static func songs(game: Game) -> Array[Dictionary]:
 		var e := node as Enemy
 		if e.dead or not e.fx.has("song"):
 			continue
-		var sp := e.spec()
-		_songs.append({"e": e, "c": e.grid_pos, "r": float(e.fx["song"]), "slow": float(sp.get("song_slow", 0.0)), "pull": float(sp.get("song_pull", 0.0))})
+		var sp := e.data() as SirenData
+		_songs.append({"e": e, "c": e.grid_pos, "r": float(e.fx["song"]), "slow": sp.song_slow if sp else 0.0, "pull": sp.song_pull if sp else 0.0})
 	return _songs
 
 

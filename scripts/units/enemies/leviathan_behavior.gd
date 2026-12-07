@@ -44,24 +44,24 @@ func _tick_swim(enemy: Enemy, delta: float) -> void:
 	_idle += delta
 	if enemy.dive != Enemy.Dive.DOWN:
 		return  # (still going under)
-	var blast_r := enemy.stat("blast_range")
+	var blast_r := _levi(enemy).blast_range
 	_plan -= delta
 	if _plan <= 0.0 or _goal.x < 0:
 		_plan = 1.5
-		_goal = _spot(enemy, blast_r - 0.3, _last_spot, enemy.stat("move_on"))
+		_goal = _spot(enemy, blast_r - 0.3, _last_spot, _levi(enemy).move_on)
 	var there := _swim(enemy, delta)
 	if not there:
 		return
 	enemy._set_moving(false)
 	var someone := nearest_within(enemy, people(enemy.game), blast_r) != null
-	if someone or _idle >= enemy.stat("idle_surface"):
+	if someone or _idle >= _levi(enemy).idle_surface:
 		_come_up(enemy)
 
 
 func _come_up(enemy: Enemy) -> void:
 	state = State.UP
 	_up_t = 0.0
-	_up_for = randf_range(enemy.stat("surface_min"), enemy.stat("surface_max"))
+	_up_for = randf_range(_levi(enemy).surface_min, _levi(enemy).surface_max)
 	_hp_up = enemy.hp
 	_idle = 0.0
 	enemy.surface()
@@ -74,14 +74,14 @@ func _tick_up(enemy: Enemy, delta: float) -> void:
 		return  # (still coming up)
 	_up_t += delta
 	_blast(enemy, delta)
-	var early := _hp_up - enemy.hp >= enemy.stat("flee_share") * enemy.max_hp and _up_t >= _min_up
+	var early := _hp_up - enemy.hp >= _levi(enemy).flee_share * enemy.max_hp and _up_t >= _min_up
 	if early or _up_t >= _up_for:
-		_min_up = enemy.stat("flee_min_up") if early else 0.0
+		_min_up = _levi(enemy).flee_min_up if early else 0.0
 		_go_down(enemy)
 
 
 func _blast(enemy: Enemy, delta: float) -> void:
-	var blast_r := enemy.stat("blast_range")
+	var blast_r := _levi(enemy).blast_range
 	if _blast_t < 0.0:
 		if _cooldown > 0.0:
 			return
@@ -89,19 +89,19 @@ func _blast(enemy: Enemy, delta: float) -> void:
 		if _victim == null:
 			return
 		_blast_t = 0.0
-		_cooldown = enemy.stat("blast_cooldown")
+		_cooldown = _levi(enemy).blast_cooldown
 		enemy.game.log_for(_victim, EventLog.Level.DEBUG, "%s blasts water at %s" % [enemy.label(), enemy.game.who(_victim)])
 	if not reachable(_victim) or (_victim.grid_pos as Vector2).distance_to(enemy.grid_pos) > blast_r + 0.5:
 		_end_blast(enemy)
 		return
 	_blast_t += delta
-	var windup := enemy.stat("blast_windup")
+	var windup := _levi(enemy).blast_windup
 	enemy.face(_victim.grid_pos)
 	enemy.fx["jet"] = _victim.grid_pos
 	enemy.fx["wind"] = minf(_blast_t / maxf(windup, 0.01), 1.0)
 	if _blast_t > windup:
-		_victim.take_damage(enemy.stat("spell_damage") * delta, enemy, Damage.Category.MAGICAL)
-	if _blast_t >= windup + enemy.stat("blast_time"):
+		_victim.take_damage(enemy.spell_damage() * delta, enemy, Damage.Category.MAGICAL)
+	if _blast_t >= windup + _levi(enemy).blast_time:
 		_end_blast(enemy)
 
 
@@ -129,3 +129,8 @@ func engaged(enemy: Enemy) -> bool:
 
 func on_death(enemy: Enemy) -> void:
 	_end_blast(enemy)
+
+
+## Its kind's data.
+static func _levi(e: Enemy) -> LeviathanData:
+	return e.data() as LeviathanData

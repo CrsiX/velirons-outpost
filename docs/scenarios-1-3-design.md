@@ -10,7 +10,7 @@ Scenarios 1 to 3 also carry the old tutorial. Its steps are spread across them a
 
 **Story.** Brenna Hale, a royal knight, wakes in a small tent on the south road, having slept on the way home. She walks to a half-burned outpost and her father Einar, the village lumberjack. The kingdom is in trouble, but the village is remote and the war is only a rumour. The outro ends on a figure with a lit lantern and a cart on the road: Pell, her old friend. The intro sets the scene from the road, with the village far off, broken and smoking.
 
-**Intent: easy-ish to play, harsh if done wrong.** It must teach at once: care for your villagers, care for the economy. The easy side is deliberate. Enemies are weaker than Easy (`Settings.enemy_scale`), wave 1 waits until the player calls it (so tower and archer come first, as in the old tutorial), and the first waves are small. The harsh side is that any villager's death is a defeat. Every way to lose is a lesson:
+**Intent: easy-ish to play, harsh if done wrong.** It must teach at once: care for your villagers, care for the economy. The easy side is deliberate. Enemies are weaker than Easy (`Scenario.enemy_scale`, an `EnemyScale`), wave 1 waits until the player calls it (so tower and archer come first, as in the old tutorial), and the first waves are small. The harsh side is that any villager's death is a defeat. Every way to lose is a lesson:
 - Starvation kills a villager when food stays at 0, so the farm comes early.
 - A builder, farmer or forester left outside during a wave is hurt, so watch the roads.
 - The village is open (broken walls, gates only hold a while), so enemies must be stopped before they reach people or burn a hut.

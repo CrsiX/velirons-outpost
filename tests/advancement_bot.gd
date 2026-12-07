@@ -361,15 +361,15 @@ func _test_effects() -> void:
 	var plain: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
 	grant("butchery")
 	var fed: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
-	var gf := Config.enemy_stat_int("goblin", "food_on_collect")
-	var of := Config.enemy_stat_int("orc", "food_on_collect")
+	var gf := EnemyData.find(&"goblin").scaled_collect().food
+	var of := EnemyData.find(&"orc").scaled_collect().food
 	check(fed.x == plain.x and fed.y == gf + maxi(1, roundi(gf * 0.5)) + of + maxi(1, roundi(of * 0.5)) and r.locked.has("tanning"),
 		"Butchery: +50 %% food per corpse, at least 1, gold unchanged; Tanning locked (%s vs %s)" % [fed, plain])
 	r.done.erase("butchery")
 	r.done.append("tanning")
 	var paid: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
-	var gg := Config.enemy_stat_int("goblin", "gold_on_collect")
-	check(paid.y == plain.y and paid.x == gg + maxi(1, roundi(gg * 0.5)) and Config.enemy_stat_int("orc", "gold_on_collect") == 0,
+	var gg := EnemyData.find(&"goblin").scaled_collect().gold
+	check(paid.y == plain.y and paid.x == gg + maxi(1, roundi(gg * 0.5)) and EnemyData.find(&"orc").scaled_collect().gold == 0,
 		"Tanning: +50 %% corpse gold, at least 1, nothing on a corpse without gold (%s vs %s)" % [paid, plain])
 	r.done.erase("tanning")
 	# Master builders / cheaper repairs; cheaper recruits.

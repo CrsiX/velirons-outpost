@@ -31,11 +31,12 @@ var portrait := "portrait_brenna"
 
 # --- the baseline (docs/scenarios-design.md §1: nothing carries over) -----------------------
 
-## "easy", "normal" or "hard": scales what `enemy_scale` doesn't (Config.DIFFICULTY_SCALED).
+## "easy", "normal" or "hard": scales what `enemy_scale` doesn't (speed and
+## loot; Config.DIFFICULTY_MULTIPLIERS).
 var difficulty := "normal"
-## Enemy values scaled by these instead of by the difficulty: {"hp": 0.5, ...}
-## (keys of Config.DIFFICULTY_SCALED). Below Easy is fine.
-var enemy_scale := {}
+## The enemies' hp, damage and spell damage scaled by these instead of by the
+## difficulty (null: by the difficulty). Below Easy is fine.
+var enemy_scale: EnemyScale = null
 ## What the village starts with.
 var resources := Cost.new()
 ## The villagers at the start, by role (CivilianData ids).
@@ -178,7 +179,7 @@ var repeat_base := 0
 var wave_gap := 30.0
 ## Amphibians (crabs, sirens) come out of the water only, never from the map edge.
 var amphibians_from_water := false
-## Vultures come for the corpses from this wave (-1: Config.VULTURES from_wave).
+## Vultures come for the corpses from this wave (-1: VultureData.from_wave).
 var vultures_from_wave := -1
 
 # --- who speaks ---------------------------------------------------------------------------

@@ -104,7 +104,7 @@ switch: **nearest the village centre** (the default), **weakest first**, **stron
 **fastest first**, **support first**.
 
 - "Support first" goes for the back line of a wave: enemy kinds with the `support` flag in
-  `Config.ENEMIES` (a hand-kept list: witch, necromancer, spider mother, siren, Legion
+  the enemy files (`EnemyData.support`, a hand-kept list: witch, necromancer, spider mother, siren, Legion
   banner-bearer, Legion marshal, the Crowned King; docs/enemies-design.md §12), then falls
   back to the default.
 - The setting belongs to the **tower**, not the unit: it stays when the unit changes, and for
@@ -146,8 +146,8 @@ conditions are data values (`data/advancements/`), agreed when built.
 - **Butchery *or* Tanning:** a corpse brought home (by a gatherer, or the hero in Gather mode:
   both deliver through `GatherJob`) gives a share more food, or a share more **corpse gold**
   (docs/GLOSSARY.md: kill gold vs corpse gold). Both are the same share, at least 1 more, and
-  nothing on a corpse that gives none of it: the enemy table (`Config.ENEMIES`,
-  `gold_on_collect` / `food_on_collect`) decides which half pays. Food corpses are the common
+  nothing on a corpse that gives none of it: the enemy files (`data/enemies/`,
+  `collect.gold` / `collect.food`) decide which half pays. Food corpses are the common
   kinds (goblins, orcs, wolves, ghouls); gold corpses are fewer and richer (vampires, spider
   mothers, witches), so the choice depends on what a map sends. They are a pair because they
   are two trades on the same corpse, and either opens Skilled looting. Tanning keeps its name

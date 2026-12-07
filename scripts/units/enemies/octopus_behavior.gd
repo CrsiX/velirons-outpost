@@ -59,7 +59,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_plan -= delta
 	if _plan <= 0.0 or _goal.x < 0:
 		_plan = 2.0
-		_goal = _spot(enemy, enemy.stat("arm_range") - 0.5)
+		_goal = _spot(enemy, _octo(enemy).arm_range - 0.5)
 	if _swim(enemy, delta):
 		enemy._set_moving(false)
 	_tick_arms(enemy, delta)
@@ -68,9 +68,9 @@ func tick(enemy: Enemy, delta: float) -> bool:
 
 func _start(enemy: Enemy) -> void:
 	_started = true
-	var hp := Config.enemy_stat("octopus_arm", "hp") * enemy.hp_scale
-	for i in int(enemy.spec()["arms"]):
-		arms.append({"state": Arm.IDLE, "hp": hp, "cd": i * enemy.stat("arm_stagger"), "node": null, "target": null, "tip": enemy.grid_pos, "respawn": 0.0})
+	var hp := EnemyData.find(&"octopus_arm").scaled_hp() * enemy.hp_scale
+	for i in _octo(enemy).arms:
+		arms.append({"state": Arm.IDLE, "hp": hp, "cd": i * _octo(enemy).arm_stagger, "node": null, "target": null, "tip": enemy.grid_pos, "respawn": 0.0})
 
 
 func _tick_arms(enemy: Enemy, delta: float) -> void:
@@ -92,13 +92,13 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 				a["respawn"] -= delta
 				if a["respawn"] <= 0.0:
 					a["state"] = Arm.IDLE
-					a["hp"] = Config.enemy_stat("octopus_arm", "hp") * enemy.hp_scale
+					a["hp"] = EnemyData.find(&"octopus_arm").scaled_hp() * enemy.hp_scale
 					a["cd"] = 0.0
 					home_village(enemy).events.debug("%s grows its arm back" % enemy.label())
 			Arm.IDLE:
 				a["cd"] -= delta
 				if up and a["cd"] <= 0.0 and not is_instance_valid(focus):
-					var t := nearest_within(enemy, folk, enemy.stat("arm_range"), taken)
+					var t := nearest_within(enemy, folk, _octo(enemy).arm_range, taken)
 					if t == null:
 						t = _building_in_reach(enemy, taken)
 					if t != null:
@@ -107,11 +107,11 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 			Arm.REACH:
 				var t = a["target"]
 				var far: bool = a.get("far", false)  # (a scenario's grab: whatever the reach)
-				if not up or not _target_ok(t) or (not far and _target_pos(enemy, t).distance_to(enemy.grid_pos) > enemy.stat("arm_range") + 1.0):
-					_retract(a, enemy.stat("arm_cooldown") * 0.5)
+				if not up or not _target_ok(t) or (not far and _target_pos(enemy, t).distance_to(enemy.grid_pos) > _octo(enemy).arm_range + 1.0):
+					_retract(a, _octo(enemy).arm_cooldown * 0.5)
 					continue
 				var to := _target_pos(enemy, t)
-				var tip: Vector2 = (a["tip"] as Vector2).move_toward(to, enemy.stat("arm_reach_speed") * delta)
+				var tip: Vector2 = (a["tip"] as Vector2).move_toward(to, _octo(enemy).arm_reach_speed * delta)
 				_set_tip(a, tip)
 				if tip.distance_to(to) < 0.15:
 					if t is Building:
@@ -130,18 +130,18 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 			Arm.SMASH:
 				var b = a["target"]
 				if not up or not _target_ok(b):
-					_retract(a, enemy.stat("arm_cooldown") * 0.5)
+					_retract(a, _octo(enemy).arm_cooldown * 0.5)
 					continue
 				a["hit"] = float(a["hit"]) - delta
 				var spot := _target_pos(enemy, b)
 				# (the tip rises and slams down)
-				_set_tip(a, spot.move_toward(enemy.grid_pos, 0.35 * clampf(float(a["hit"]) / enemy.stat("smash_cooldown"), 0.0, 1.0)))
+				_set_tip(a, spot.move_toward(enemy.grid_pos, 0.35 * clampf(float(a["hit"]) / _octo(enemy).smash_cooldown, 0.0, 1.0)))
 				if float(a["hit"]) <= 0.0:
-					a["hit"] = enemy.stat("smash_cooldown")
-					(b as Building).take_damage(enemy.stat("arm_smash"), enemy, Damage.Category.MELEE)
+					a["hit"] = _octo(enemy).smash_cooldown
+					(b as Building).take_damage(_octo(enemy).arm_smash, enemy, Damage.Category.MELEE)
 			Arm.HOLD:
 				if not up:
-					_retract(a, enemy.stat("arm_cooldown") * 0.5)  # (under a bridge: it lets go)
+					_retract(a, _octo(enemy).arm_cooldown * 0.5)  # (under a bridge: it lets go)
 					continue
 				_hold(enemy, a, delta)
 		if a["state"] == Arm.REACH or a["state"] == Arm.HOLD or a["state"] == Arm.SMASH:
@@ -156,7 +156,7 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 ## (not huts, not taken by another arm), or null.
 func _building_in_reach(enemy: Enemy, taken: Dictionary) -> Node:
 	var best: Node = null
-	var best_d := enemy.stat("arm_range")
+	var best_d := _octo(enemy).arm_range
 	for b in enemy.game.world.buildings:
 		if b is Hut or taken.has(b) or not b.can_be_hurt():
 			continue
@@ -188,7 +188,7 @@ static func _target_ok(t) -> bool:
 func _reach(enemy: Enemy, a: Dictionary, t: Node) -> void:
 	var node: Enemy = load("res://scripts/units/enemy.gd").new()
 	node.setup(enemy.game, [enemy.current_tile()] as Array[Vector2i], enemy.hp_scale, "octopus_arm")
-	node.max_hp = Config.enemy_stat("octopus_arm", "hp") * enemy.hp_scale
+	node.max_hp = EnemyData.find(&"octopus_arm").scaled_hp() * enemy.hp_scale
 	node.hp = a["hp"]
 	node.wave = enemy.wave
 	node.target_village = enemy.target_village
@@ -215,7 +215,7 @@ func _set_tip(a: Dictionary, tip: Vector2) -> void:
 func _hold(enemy: Enemy, a: Dictionary, delta: float) -> void:
 	var t = a["target"]
 	if not reachable(t):
-		_retract(a, enemy.stat("arm_cooldown"))
+		_retract(a, _octo(enemy).arm_cooldown)
 		return
 	var u := t as Unit
 	_set_tip(a, u.grid_pos)
@@ -225,25 +225,25 @@ func _hold(enemy: Enemy, a: Dictionary, delta: float) -> void:
 		a["wait"] = wait - delta
 		var step := Vector2.ZERO  # (held still: a forced move all the same, so it can't walk off)
 		if to.length() > 0.05 and not enemy.game.map.is_water(u.current_tile()):
-			step = to.normalized() * minf(enemy.stat("arm_pull") * delta, to.length())
+			step = to.normalized() * minf(_octo(enemy).arm_pull * delta, to.length())
 			if enemy.game.map.is_deep(Vector2i((u.grid_pos + step).round())):
 				step = Vector2.ZERO
 		u.force_move(step, enemy, true)
 		if a.get("harm", true):
-			u.take_damage(enemy.stat("spell_damage") * delta, enemy, Damage.Category.MELEE)
+			u.take_damage(enemy.spell_damage() * delta, enemy, Damage.Category.MELEE)
 		_set_tip(a, u.grid_pos)
 		return
 	if to.length() > 0.05:  # (all the way in: under its body is deep water)
-		u.force_move(to.normalized() * minf(enemy.stat("arm_pull") * delta, to.length()), enemy, true)
+		u.force_move(to.normalized() * minf(_octo(enemy).arm_pull * delta, to.length()), enemy, true)
 	_set_tip(a, u.grid_pos)
-	u.take_damage(enemy.stat("spell_damage") * delta, enemy, Damage.Category.MELEE)
+	u.take_damage(enemy.spell_damage() * delta, enemy, Damage.Category.MELEE)
 	if not reachable(t):
-		_retract(a, enemy.stat("arm_cooldown"))
+		_retract(a, _octo(enemy).arm_cooldown)
 		return
 	var flies: bool = (u.has_method("flies") and u.flies()) or u.drown_proof()  # (feather boots)
 	if enemy.game.map.is_deep(u.current_tile()) and not flies:
 		_drown(enemy, u)
-		_retract(a, enemy.stat("arm_cooldown"))
+		_retract(a, _octo(enemy).arm_cooldown)
 
 
 ## Pulled under: a villager or a unit dies (is downed), the hero is downed,
@@ -302,7 +302,7 @@ func grab(enemy: Enemy, t: Node, wait: float, harm := true) -> bool:
 			return true
 	for a in arms:
 		if a["state"] in [Arm.REACH, Arm.HOLD, Arm.SMASH]:
-			_retract(a, enemy.stat("arm_cooldown") * 0.5)
+			_retract(a, _octo(enemy).arm_cooldown * 0.5)
 	for a in arms:
 		if a["state"] == Arm.IDLE:
 			_reach(enemy, a, t)
@@ -339,20 +339,20 @@ func arm_cut(enemy: Enemy, node: Enemy) -> void:
 		a.erase("wait")
 		a.erase("far")
 		a.erase("harm")
-		a["respawn"] = enemy.stat("arm_respawn")
+		a["respawn"] = _octo(enemy).arm_respawn
 		home_village(enemy).events.debug("%s loses an arm" % enemy.label())
 
 
 func on_hurt(enemy: Enemy) -> void:
 	if _lockout > 0.0 or _dive_left > 0.0 or enemy.dive != Enemy.Dive.UP:
 		return
-	if recent_loss(_hp_log, _clock, enemy.stat("dive_window"), enemy.hp) >= enemy.stat("dive_loss") * enemy.max_hp and enemy.dive_down():
+	if recent_loss(_hp_log, _clock, _octo(enemy).dive_window, enemy.hp) >= _octo(enemy).dive_loss * enemy.max_hp and enemy.dive_down():
 		for a in arms:
 			if a["state"] == Arm.REACH or a["state"] == Arm.HOLD or a["state"] == Arm.SMASH:
-				_retract(a, enemy.stat("arm_cooldown") * 0.5)
+				_retract(a, _octo(enemy).arm_cooldown * 0.5)
 		enemy.fx.erase("arms")
-		_dive_left = Relics.dive_time(enemy.game, enemy.stat("dive_time"))  # (a Stormglass)
-		_lockout = _dive_left + enemy.stat("dive_lockout")
+		_dive_left = Relics.dive_time(enemy.game, _octo(enemy).dive_time)  # (a Stormglass)
+		_lockout = _dive_left + _octo(enemy).dive_lockout
 		_hp_log.clear()
 		home_village(enemy).events.debug("%s dives, letting go of everything" % enemy.label())
 
@@ -367,3 +367,8 @@ func on_death(enemy: Enemy) -> void:
 		if a["state"] == Arm.REACH or a["state"] == Arm.HOLD or a["state"] == Arm.SMASH:
 			_retract(a, 0.0)
 	enemy.fx.erase("arms")
+
+
+## Its kind's data.
+static func _octo(e: Enemy) -> OctopusData:
+	return e.data() as OctopusData

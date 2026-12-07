@@ -1084,11 +1084,11 @@ func status() -> String:
 		Mode.DEFEND:
 			if mode == Mode.TRAIN:
 				return "defending (no unit ready at training grounds)"
-			return "fighting a %s" % target.spec()["name"].to_lower() if is_instance_valid(target) and not target.dead else "guarding the village"
+			return "fighting a %s" % target.data().display_name.to_lower() if is_instance_valid(target) and not target.dead else "guarding the village"
 		Mode.SUPPORT:
 			var b := base()
 			if is_instance_valid(target) and not target.dead:
-				return "fighting a %s at %s" % [target.spec()["name"].to_lower(), b.village_name]
+				return "fighting a %s at %s" % [target.data().display_name.to_lower(), b.village_name]
 			if b == village:
 				return "no village to support"
 			return "defending %s" % b.village_name if at_home or grid_pos.distance_to(Vector2(b.center)) < 6.0 else "on the way to %s" % b.village_name

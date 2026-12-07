@@ -105,7 +105,7 @@ func _on_killed(e: Enemy) -> void:
 	left = monsters.size()
 	game.stats.on_kill(e)
 	var v := game.village_of(e.killer)
-	var gold := Config.enemy_stat_int(e.kind, "gold_on_kill")
+	var gold := e.data().scaled_gold_on_kill()
 	if v:
 		gold = v.kill_gold(gold)  # (Skilled looting)
 		v.economy.add("gold", gold, "kills")
