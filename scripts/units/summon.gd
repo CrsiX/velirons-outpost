@@ -1,4 +1,4 @@
-class_name EarthElemental
+class_name Summon
 extends Unit
 ## A small elemental summoned next to its summoner (on a tower, or outside its
 ## barracks). It wanders around there until it spots an enemy, then walks up
@@ -8,7 +8,7 @@ extends Unit
 ## explodes when killed; and the
 ## druid's thornlings, slow and tough, whose every blow roots (Enemy.root).
 
-signal died(elemental: EarthElemental)
+signal died(elemental: Summon)
 
 var max_hp := 20.0
 var hp := 20.0

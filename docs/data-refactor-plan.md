@@ -158,7 +158,10 @@ They change in the step of the table they read:
 
 Old saves may stop loading at any point during the refactor; no migration.
 After the whole plan, `SaveGame.FORMAT` is bumped once **if** the save layout
-actually changed (phase 3 is the likely cause), and not otherwise.
+actually changed (phase 3 is the likely cause), and not otherwise. Phase 1
+already changed it once (step 20: the hero's `"eq"` is keyed by the
+`ItemData.Slot` value, no longer the slot's name; an older save loads with the
+hero's equipment dropped), so the bump is due.
 
 ## Phase 1: tables become Resources
 

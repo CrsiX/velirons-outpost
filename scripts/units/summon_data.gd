@@ -1,6 +1,6 @@
 class_name SummonData
 extends Resource
-## One kind of summoned elemental (EarthElemental; docs/military-design.md):
+## One kind of summon (Summon; docs/military-design.md):
 ## earth, fire, a druid's thornling. A summoner names it by its id
 ## (SummonerData.summon), and saves and the co-op messages do too. What every kind shares
 ## is in config.gd (SUMMON_*). Values in data/summons/<id>.tres: the numbers of

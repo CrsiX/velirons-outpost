@@ -60,7 +60,7 @@ static func can_poison(u: Node) -> bool:
 		return false
 	if u is Enemy:
 		return (u as Enemy).hurt_by(Damage.Category.POISON)
-	return u is Civilian or u is Soldier or u is EarthElemental
+	return u is Civilian or u is Soldier or u is Summon
 
 
 ## `source` poisons `u` with a first tick of `first`: a new dose, or one that

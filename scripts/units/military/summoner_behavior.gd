@@ -6,9 +6,9 @@ extends MilitaryBehavior
 ## summoning, raise the cap and make *newly* summoned elementals stronger
 ## (existing ones keep their stats). The summoner has no attack of its own.
 
-const ELEMENTAL_SCRIPT := preload("res://scripts/units/earth_elemental.gd")
+const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
 
-var summons: Array[EarthElemental] = []
+var summons: Array[Summon] = []
 var _timer := 1.0
 
 
@@ -27,7 +27,7 @@ func tick(post: Node, unit: MilitaryUnit, delta: float) -> void:
 	post.face(threats[0].grid_pos)
 	var kind := String((unit.data() as SummonerData).summon)
 	var sm := SummonData.find(StringName(kind))
-	var e: EarthElemental = ELEMENTAL_SCRIPT.new()
+	var e: Summon = SUMMON_SCRIPT.new()
 	e.village = post.village
 	var home := Vector2i(Vector2(post.act_center()).round())
 	e.setup(post.game, home, post.outer_tile(), unit.stat(MilitaryData.Stat.SUMMON_HP) * sm.hp, unit.stat(MilitaryData.Stat.SUMMON_DAMAGE) * sm.damage, kind)
@@ -44,7 +44,7 @@ func tick(post: Node, unit: MilitaryUnit, delta: float) -> void:
 
 
 ## Drops dead or freed elementals. The lambda parameter is deliberately
-## untyped: a freed object can't be passed as an EarthElemental, which would
+## untyped: a freed object can't be passed as a Summon, which would
 ## make filter() fail (this happened when summons died while the tower was
 ## bewitched and not ticking).
 func _prune() -> void:

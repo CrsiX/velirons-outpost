@@ -218,7 +218,7 @@ static func necro_slow(game: Game, pos: Vector2) -> float:
 
 ## How fast `holder`'s attack, summon and heal timers run (1 = normal): 1 + its
 ## war-cry haste while that lasts, times a siren's slow at `pos` (grid; INF:
-## none). `holder`: a MilitaryUnit, Hero or EarthElemental (each has
+## none). `holder`: a MilitaryUnit, Hero or Summon (each has
 ## cry_bonus / cry_until), or null.
 static func haste(game: Game, holder: Object, pos := Vector2.INF) -> float:
 	var song := song_rate(game, pos) if pos != Vector2.INF else 1.0
@@ -246,7 +246,7 @@ static func war_cry(game: Game, village: Village, center: Vector2, radius: float
 		if not h.dead and h.grid_pos.distance_to(center) <= radius:
 			holders.append(h)
 	for node in game.get_tree().get_nodes_in_group("summons"):
-		var e := node as EarthElemental
+		var e := node as Summon
 		if not e.dead and e.grid_pos.distance_to(center) <= radius:
 			holders.append(e)
 	for h in holders:

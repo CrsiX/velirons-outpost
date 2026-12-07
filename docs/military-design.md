@@ -122,7 +122,7 @@ the cap alive at once; both are level stats.
 - **Fire elemental:** a flyer with less HP, more speed and much more damage (fire). It burns itself
   with its own blows (`self_damage`) and **explodes when killed** (`explode`: its blow's damage to
   every enemy in `explode_radius`, flyers too, not divers), also when burnt up, not when dismissed
-  (its summoner withdrawn, downed or specialised) nor drowned (`EarthElemental._explode`). The
+  (its summoner withdrawn, downed or specialised) nor drowned (`Summon._explode`). The
   explosion is meant to make killing a fire elemental a cost to the enemy, a rough match for a
   fire mage's hit.
 - **Thornling:** slow, tough, less damage; every blow roots (§3b).
@@ -142,7 +142,7 @@ so tower upgrades widen it; elsewhere within its own radius.
 ### 3b. The druid
 
 The summoner's plant branch (no unlock of its own; priced like the fire summoner). It summons
-**thornlings** (`data/summons/thorn.tres`, `EarthElemental` with `summon` "thorn"): slow, tough, hitting
+**thornlings** (`data/summons/thorn.tres`, `Summon` with `summon` "thorn"): slow, tough, hitting
 lightly. **Every blow roots** the enemy it hits (`Enemy.root`) for the druid's `root` stat at the
 moment of summoning: a rooted enemy can't walk (`Enemy._walk_factor` is 0) but fights, casts and
 shoots on; tendrils curl round its feet (`Enemy._draw_roots`, not on co-op clients). A root

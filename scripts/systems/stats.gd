@@ -175,7 +175,7 @@ func on_kill(e: Enemy) -> void:
 		by = "tower"
 	elif k is Soldier:
 		by = "units"
-	elif k is EarthElemental:
+	elif k is Summon:
 		by = "summons"
 	elif k is Hero:
 		by = "hero"

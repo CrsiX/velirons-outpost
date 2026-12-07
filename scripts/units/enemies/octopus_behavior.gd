@@ -257,8 +257,8 @@ func _drown(enemy: Enemy, u: Unit) -> void:
 		c.village.population.kill(c, "drowned, dragged under by %s" % enemy.label(), "enemies")
 	elif u is Soldier:
 		(u as Soldier).take_damage((u as Soldier).unit.hp + 1.0, enemy, Damage.Category.PURE)
-	elif u is EarthElemental:
-		(u as EarthElemental).crumble()
+	elif u is Summon:
+		(u as Summon).crumble()
 
 
 ## The arm lets go and goes back to the body; `cooldown` s before it reaches again.

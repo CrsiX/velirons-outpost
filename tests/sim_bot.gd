@@ -1175,7 +1175,7 @@ func _run() -> void:
 			game.army.unstation(t.garrison)  # let the elementals do the fighting
 	var got := await wait_until(func() -> bool: return sb.summons.size() >= 1, 20.0)
 	check(got, "summoner summons earth elementals when an enemy comes into sight")
-	var first: EarthElemental = sb.summons[0] if got else null
+	var first: Summon = sb.summons[0] if got else null
 	if first:
 		check(is_equal_approx(first.max_hp, EnemyData.find(&"goblin").hp) and is_equal_approx(first.damage, EnemyData.find(&"goblin").damage), "a level-1 elemental is as strong as a goblin")
 	await wait(MilitaryData.find(&"summoner").stat_at(MilitaryData.Stat.INTERVAL, 0) * 4.0)
@@ -1186,12 +1186,12 @@ func _run() -> void:
 		print("  detail: brute at %s hp %.0f/%.0f; summons: %s" % [brute.grid_pos, brute.hp, hp_b, str(sb.summons.map(func(e) -> String: return "%s tgt=%s hp=%.0f path=%d/%d" % [e.grid_pos, e.target != null, e.hp, e.path_index, e.path.size()]))])
 	check(fought, "elementals fight the enemy in close combat, and it fights back")
 	var corpses_before := cs.count()
-	var doomed: EarthElemental = sb.summons[0] if not sb.summons.is_empty() else null
+	var doomed: Summon = sb.summons[0] if not sb.summons.is_empty() else null
 	if doomed:
 		doomed.take_damage(1e9)
 		await frames(3)
 		check(doomed.dead and cs.count() == corpses_before, "a slain elemental leaves no corpse")
-	var survivor: EarthElemental = null
+	var survivor: Summon = null
 	for e in sb.summons:
 		if is_instance_valid(e) and not e.dead:
 			survivor = e
@@ -1277,10 +1277,10 @@ func _run() -> void:
 	hag2.speed = 0.0
 	hag2.set_grid_pos(Vector2(sm_spot))
 	var wb: WitchBehavior = hag2.behavior
-	var engaged := await wait_until(func() -> bool: return wb.attacker is EarthElemental, 40.0)
+	var engaged := await wait_until(func() -> bool: return wb.attacker is Summon, 40.0)
 	check(engaged, "an elemental attacks the witch")
 	if engaged:
-		var foe: EarthElemental = wb.attacker
+		var foe: Summon = wb.attacker
 		var hp0 := foe.hp
 		var retaliates := await wait_until(func() -> bool: return wb.target == foe, 5.0)
 		check(retaliates, "the witch turns her spells on whoever attacks her")

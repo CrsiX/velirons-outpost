@@ -48,7 +48,7 @@ static func people(game: Game, sortie_only := false) -> Array[Node]:
 			continue
 		out.append(s)
 	for node in tree.get_nodes_in_group("summons"):
-		var el := node as EarthElemental
+		var el := node as Summon
 		if not el.dead:
 			out.append(el)
 	return out

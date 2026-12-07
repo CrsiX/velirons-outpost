@@ -15,7 +15,7 @@ const FORMAT := 11
 const MAGIC := "VOSV"
 const EXT := "vsave"
 const AUTO_PREFIX := "auto-"
-const ELEMENTAL_SCRIPT := preload("res://scripts/units/earth_elemental.gd")
+const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
 const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
 const CORPSE_SCRIPT := preload("res://scripts/units/corpse.gd")
 const CARAVAN_SCRIPT := preload("res://scripts/units/caravan.gd")
@@ -823,7 +823,7 @@ static func _restore_elemental(game: Game, d: Dictionary) -> void:
 	var u := game.entity(int(d["by"])) as MilitaryUnit
 	if u == null or u.state != MilitaryUnit.State.STATIONED or not (u.behavior is SummonerBehavior):
 		return
-	var e: EarthElemental = ELEMENTAL_SCRIPT.new()
+	var e: Summon = SUMMON_SCRIPT.new()
 	e.village = u.village
 	var pos: Vector2 = d["pos"]
 	e.setup(game, d["home"], Vector2i(pos.round()), float(d["mhp"]), float(d["dmg"]), str(d["sm"]))

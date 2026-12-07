@@ -244,13 +244,13 @@ func _test_gargoyle() -> void:
 	game.hero.set_mode(Hero.Mode.DEFEND)
 	await frames(2)
 	check(game.hero._pick_enemy() == null, "the hero doesn't go for a gargoyle at the gate")
-	var el: EarthElemental = preload("res://scripts/units/earth_elemental.gd").new()
+	var el: Summon = preload("res://scripts/units/summon.gd").new()
 	el.village = v
 	el.setup(game, Vector2i(near.round()), Vector2i(near.round()) + Vector2i(1, 0), 50.0, 5.0, "earth")
 	game.world.objects.add_child(el)
 	el._pick_target()
 	var earth_t := el.target
-	var fire: EarthElemental = preload("res://scripts/units/earth_elemental.gd").new()
+	var fire: Summon = preload("res://scripts/units/summon.gd").new()
 	fire.village = v
 	fire.setup(game, Vector2i(near.round()), Vector2i(near.round()) + Vector2i(1, 0), 50.0, 5.0, "fire")
 	game.world.objects.add_child(fire)
@@ -1652,8 +1652,8 @@ func stand_villager(role: String, at: Vector2) -> Civilian:
 
 
 ## A summoned elemental of `kind` standing at `at`.
-func _elemental(kind: String, at: Vector2, hp := 100.0) -> EarthElemental:
-	var el: EarthElemental = SummonerBehavior.ELEMENTAL_SCRIPT.new()
+func _elemental(kind: String, at: Vector2, hp := 100.0) -> Summon:
+	var el: Summon = SummonerBehavior.SUMMON_SCRIPT.new()
 	el.setup(game, Vector2i(at.round()), Vector2i(at.round()), hp, 2.0, kind)
 	el.village = game.player_village
 	game.world.objects.add_child(el)

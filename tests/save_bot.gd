@@ -10,7 +10,7 @@ extends "res://tests/bot_base.gd"
 ## Exits 0 when every check passes.
 
 const DIR := "user://save_bot"
-const ELEMENTAL_SCRIPT := preload("res://scripts/units/earth_elemental.gd")
+const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
 
 
 func _run() -> void:
@@ -185,7 +185,7 @@ func _single() -> void:
 	var summoner := v.army.recruit("summoner")
 	v.army.station(summoner, walls[1])
 	v.army._on_arrived(summoner.walker)
-	var el: EarthElemental = ELEMENTAL_SCRIPT.new()
+	var el: Summon = SUMMON_SCRIPT.new()
 	el.village = v
 	el.setup(game, walls[1].tile, walls[1].work_tile(), 30.0, 5.0, "earth")
 	el.uid = game.next_id("elemental")
@@ -312,7 +312,7 @@ func _single() -> void:
 	var summ2 := game.entity(ids["summoner"]) as MilitaryUnit
 	var summons: Array = (summ2.behavior as SummonerBehavior).summons
 	# (idle, it heals its SummonData.regen per second from the load on)
-	check(summons.size() == 1 and (summons[0] as EarthElemental).hp >= 16.99 and (summons[0] as EarthElemental).hp < 20.0, "the summoner's elemental is back, as hurt as it was")
+	check(summons.size() == 1 and (summons[0] as Summon).hp >= 16.99 and (summons[0] as Summon).hp < 20.0, "the summoner's elemental is back, as hurt as it was")
 	h = game.hero
 	check(h.level == 1 and h.xp == 33 and not h.at_home and (h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).task == HeroExploreJob.Task.CARRYING and not h.path.is_empty(),
 		"the hero: level 2, her XP, out in the field carrying her loot home (%d, %d, %s, %d)" % [h.level, h.xp, h.at_home, (h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).task])

@@ -174,16 +174,16 @@ func _spec_rule_breaks() -> Array[String]:
 ## HP per second, SUMMON_REGEN_DELAY after it was last hurt.
 func _test_elemental_regen() -> void:
 	var t := find_spot("lightstone", game.player_village.center + Vector2i(0, 9))
-	var els: Array[EarthElemental] = []
+	var els: Array[Summon] = []
 	for kind in SummonData.ids():
-		var el: EarthElemental = SummonerBehavior.ELEMENTAL_SCRIPT.new()
+		var el: Summon = SummonerBehavior.SUMMON_SCRIPT.new()
 		el.setup(game, t, t, 100.0, 1.0, String(kind))
 		el.village = game.player_village
 		game.world.objects.add_child(el)
 		el.take_damage(50.0)
 		els.append(el)
 	await wait(1.0)
-	var waited := els.all(func(el: EarthElemental) -> bool: return el.hp == 50.0)
+	var waited := els.all(func(el: Summon) -> bool: return el.hp == 50.0)
 	await wait(Config.SUMMON_REGEN_DELAY + 1.0)
 	var ok := true
 	for el in els:
@@ -496,7 +496,7 @@ func _test_effects() -> void:
 	hero.hp = hero.max_hp * 0.4
 	var hero_home := hero.grid_pos
 	hero.set_grid_pos(hm[1].act_center() + Vector2(0.5, 0.5))
-	var el: EarthElemental = SummonerBehavior.ELEMENTAL_SCRIPT.new()
+	var el: Summon = SummonerBehavior.SUMMON_SCRIPT.new()
 	el.setup(game, hm[1].outer_tile(), hm[1].outer_tile(), 50.0, 1.0)
 	el.village = game.player_village
 	game.world.objects.add_child(el)
@@ -530,7 +530,7 @@ func _test_effects() -> void:
 	var summoned := await wait_until(func() -> bool: return not beh.summons.is_empty(), 20.0)
 	check(summoned and beh.summons[0].summon == "fire", "the fire summoner summons fire elementals")
 	if summoned:
-		var fe: EarthElemental = beh.summons[0]
+		var fe: Summon = beh.summons[0]
 		var expected := MilitaryData.find(&"fire_summoner").stat_at(MilitaryData.Stat.SUMMON_HP, 0) * SummonData.find(&"fire").hp
 		check(is_equal_approx(fe.max_hp, expected), "less HP (%.0f), more damage (%.1f)" % [fe.max_hp, fe.damage])
 		check(MilitaryData.find(&"fire_summoner").stat_at(MilitaryData.Stat.INTERVAL, 0) < MilitaryData.find(&"summoner").stat_at(MilitaryData.Stat.INTERVAL, 0), "it summons faster than a summoner")
@@ -544,7 +544,7 @@ func _test_effects() -> void:
 			check(fe.dead and is_equal_approx(before - foe.hp, blast), "killed, it explodes: %.1f fire damage to the orc (%.1f)" % [before - foe.hp, blast])
 	var fresh := await wait_until(func() -> bool: return not beh.summons.is_empty(), 20.0)
 	if fresh:
-		var fe2: EarthElemental = beh.summons[0]
+		var fe2: Summon = beh.summons[0]
 		var full := fe2.max_hp
 		var burned := await wait_until(when_gone(fe2, func(x: Object) -> bool: return x.dead or x.hp < full), 20.0)
 		check(burned, "hitting burns the fire elemental itself")
@@ -562,7 +562,7 @@ func _test_effects() -> void:
 	var grown := await wait_until(func() -> bool: return not dbeh.summons.is_empty(), 20.0)
 	check(grown and dbeh.summons[0].summon == "thorn" and dbeh.summons[0].label().begins_with("thornling"), "the druid calls up thornlings")
 	if grown:
-		var th: EarthElemental = dbeh.summons[0]
+		var th: Summon = dbeh.summons[0]
 		check(is_equal_approx(th.max_hp, MilitaryData.find(&"druid").stat_at(MilitaryData.Stat.SUMMON_HP, 0) * SummonData.find(&"thorn").hp) and is_equal_approx(th.root_time, MilitaryData.find(&"druid").stat_at(MilitaryData.Stat.ROOT, 0)), "more HP (%.0f), roots for %.1f s" % [th.max_hp, th.root_time])
 		check(th.speed < SummonData.find(&"earth").speed, "slower than an earth elemental")
 		check(await wait_until(func() -> bool: return dfoe.is_rooted(), 20.0), "its blow roots the enemy")
@@ -879,7 +879,7 @@ func _test_holy() -> void:
 	hero.set_grid_pos(Vector2(far))
 	check(await wait_until(func() -> bool: return not halo.visible, 2.0), "outside it's gone")
 	hero.set_grid_pos(hero_home)
-	var el: EarthElemental = SummonerBehavior.ELEMENTAL_SCRIPT.new()
+	var el: Summon = SummonerBehavior.SUMMON_SCRIPT.new()
 	el.setup(game, pt.outer_tile(), pt.outer_tile(), 50.0, 4.0)
 	el.village = game.player_village
 	game.world.objects.add_child(el)

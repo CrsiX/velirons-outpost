@@ -3,7 +3,7 @@ paths:
   - "scripts/units/military_unit.gd"
   - "scripts/units/military/**"
   - "scripts/units/soldier.gd"
-  - "scripts/units/earth_elemental.gd"
+  - "scripts/units/summon.gd"
   - "scripts/buildings/barracks.gd"
   - "scripts/buildings/grove.gd"
   - "scripts/buildings/training_grounds.gd"
