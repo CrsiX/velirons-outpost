@@ -180,7 +180,7 @@ func _single() -> void:
 	check(hud.top_bar.stats_available() and hud.top_bar.stats_button.modulate.a == 1.0, "from wave 2 it's available")
 	hud.set_speed_index(Game.SPEEDS.find(2.0))
 	await frames(1)
-	hud._unhandled_key_input(_key(KEY_T))
+	hud.game_keys._unhandled_key_input(_key(KEY_T))
 	await frames(2)
 	var scr := hud.stats_screen
 	check(scr.visible and get_tree().paused, "T opens it and pauses the game")

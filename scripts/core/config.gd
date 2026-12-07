@@ -3329,8 +3329,8 @@ static func wave_spawn_points(n: int) -> int:
 	return mini(1 + n / 2, 4)
 
 
-## A cost for the UI, with icons: "60 {gold}, 30 {materials}" (Hud.set_rich_text
-## draws the tokens as icons). For the log use cost_text.
+## A cost for the UI, with icons: "60 {gold}, 30 {materials}" (a RichButton, or
+## Hud.icon_bbcode, draws the tokens as icons). For the log use cost_text.
 static func cost_icons(cost: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	for res in ["gold", "food", "materials"]:

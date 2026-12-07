@@ -1,7 +1,9 @@
 class_name Hud
 extends CanvasLayer
 ## All screen UI: the top bar (TopBar), the dock
-## (Build / Village / Army), info panel, trade dialog, toasts and overlays.
+## (Build / Village / Army), info panel, trade dialog, toasts and overlays;
+## its components are scenes it instances and binds (`setup`). The hotkeys are
+## its GameKeys node (`game_keys`).
 ## Big touch targets throughout; works the same with mouse or fingers.
 ##
 ## Two layouts, picked by `Layout.portrait` whenever the screen turns or resizes:
@@ -113,8 +115,8 @@ var _dragging_unit := false
 var drag_feedback: DragFeedback
 const DragFeedbackScene := preload("res://ui/hud/drag_feedback.tscn")
 var _tick := 0.0
-## H was pressed and is still held: the view stays on the hero every frame.
-var _follow_hero := false
+## The game's hotkeys (a node of this scene).
+@onready var game_keys: GameKeys = %GameKeys
 
 
 func setup(p_game: Game) -> void:
@@ -185,6 +187,7 @@ func setup(p_game: Game) -> void:
 		if end_screen.visible:
 			close_map())
 	_register_popups()
+	game_keys.bind(game, self)
 
 	end_screen.visibility_changed.connect(func() -> void: dock.frozen = end_screen.visible)
 	bind_village(game.player_village)
@@ -196,95 +199,13 @@ func setup(p_game: Game) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # (only once it's made)
 
 
-# --- small builders -----------------------------------------------------------------
-
-func _icon(tex: Texture2D, size: float) -> TextureRect:
-	var r := TextureRect.new()
-	r.texture = tex
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	r.custom_minimum_size = Vector2(size, size)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return r
-
-
-func _label(text: String, size: int = 18, color: Color = UiTheme.TEXT) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-func _button(text: String, min_size: Vector2 = Vector2(0, 52)) -> Button:
-	var b := Button.new()
-	b.custom_minimum_size = min_size
-	b.focus_mode = Control.FOCUS_NONE
-	set_rich_text(b, text)
-	return b
-
+# --- icon tokens in texts ({gold}, {xp}, {adv:<id>}, ...) -----------------------------
 
 const ICON_ART := {"{gold}": "icon_gold", "{food}": "icon_food", "{materials}": "icon_materials", "{xp}": "icon_xp", "{hp}": "icon_hp", "{dmg}": "icon_dmg", "{lvl}": "icon_lvl"}
 
 
-## Button text with icons: {gold} {food} {materials} {xp} are drawn as their
-## icons by a RichTextLabel on the button, which then has no text of its own.
-## Its size is worked out from the text instead. The plain words stay
-## readable through button_text(b).
-func set_rich_text(b: Button, text: String) -> void:
-	var plain := Config.plain_text(text)
-	b.set_meta("plain_text", plain)
-	if not b.has_meta("base_min_size"):
-		b.set_meta("base_min_size", b.custom_minimum_size)
-	var base: Vector2 = b.get_meta("base_min_size")
-	var rt: RichTextLabel = b.get_node_or_null("Rich")
-	if not "{" in text:
-		b.text = text
-		b.custom_minimum_size = base
-		if rt:
-			rt.queue_free()
-			b.remove_child(rt)
-		return
-	b.text = ""
-	if rt == null:
-		rt = RichTextLabel.new()
-		rt.name = "Rich"
-		rt.bbcode_enabled = true
-		rt.scroll_active = false
-		rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rt.add_theme_color_override("default_color", UiTheme.TEXT)
-		b.add_child(rt)
-		rt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		rt.offset_right = -6
-		if not b.has_meta("rich_dim"):
-			b.set_meta("rich_dim", true)
-			b.draw.connect(func() -> void:
-				var r := b.get_node_or_null("Rich") as RichTextLabel
-				if r:
-					r.modulate.a = 0.45 if b.disabled else 1.0)
-	var fs := b.get_theme_font_size("font_size")
-	rt.add_theme_font_size_override("normal_font_size", fs)
-	# (a button with its own icon: the text goes to the right of it)
-	var icon_w := b.get_theme_constant("icon_max_width") + b.get_theme_constant("h_separation") if b.icon else 0
-	rt.offset_left = 6 + icon_w
-	rt.text = "[center]%s[/center]" % icon_bbcode(text, fs)
-	# The size the button's own text would have given it, icons instead of words.
-	var words := text
-	var icons := 0
-	for tok in ICON_ART:
-		icons += words.count(tok)
-		words = words.replace(tok, "")
-	var font := b.get_theme_font("font")
-	var style := b.get_theme_stylebox("normal")
-	var w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + icons * (int(fs * 1.15) + 2) + icon_w + 12 + style.get_margin(SIDE_LEFT) + style.get_margin(SIDE_RIGHT)
-	var h := font.get_height(fs) + style.get_margin(SIDE_TOP) + style.get_margin(SIDE_BOTTOM)
-	b.custom_minimum_size = Vector2(maxf(base.x, ceilf(w)), maxf(base.y, ceilf(h)))
-
-
-## A button's words, also when icons show them (set_rich_text).
+## A button's words, also when icons show them (a RichButton, or a button
+## that keeps them in its `plain_text` meta, like ReserveCard).
 static func button_text(b: Button) -> String:
 	if b is RichButton:
 		return (b as RichButton).plain_text
@@ -345,327 +266,28 @@ func set_speed_index(i: int) -> void:
 ## Space: pause, and Space again back to the speed before (Game.toggle_pause);
 ## not while a screen that pauses by itself is open.
 func toggle_pause() -> void:
-	if settings.visible or library.visible or stats_screen.visible:
+	if pausing_screen_open():
 		return
 	var r := game.toggle_pause()
 	if not r["ok"]:
 		toast(r["error"], UiTheme.BAD)
 
 
-func toggle_fullscreen() -> void:
-	var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fs else DisplayServer.WINDOW_MODE_FULLSCREEN)
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_pressed():
-		return
-	if _zoom_key(event) or event.is_echo():
-		return
-	if event.is_action_pressed(&"toggle_fullscreen"):
-		toggle_fullscreen()
-	elif event.is_action_pressed(&"ui_cancel"):
-		escape()
-	elif event.is_action_pressed(&"toggle_pause"):
-		toggle_pause()
-	elif event.is_action_pressed(&"open_stats"):
-		if not settings.visible and not library.visible:
-			open_stats()
-	elif event.is_action_pressed(&"toggle_map"):
-		if not settings.visible and not library.visible and not stats_screen.visible:
-			toggle_map(not tactical_map.visible)
-	elif event.is_action_pressed(&"speed_1"):
-		hotkey_speed(1.0)
-	elif event.is_action_pressed(&"speed_2"):
-		hotkey_speed(2.0)
-	elif event.is_action_pressed(&"speed_3"):
-		hotkey_speed(4.0)
-	elif event.is_action_pressed(&"view_hero"):
-		if not settings.visible:
-			close_map()
-			go_to_hero()
-			_follow_hero = true
-	elif event.is_action_pressed(&"keys_help"):
-		toggle_keys_help(not keys_dialog.visible)
-	elif event.is_action_pressed(&"screenshot"):
-		take_screenshot()
-	elif event.is_action_pressed(&"cycle_log_level"):
-		cycle_log_level()
-	elif settings.visible or end_screen.visible or not _game_key(event):
-		return
-	get_viewport().set_input_as_handled()
-
-
-## The keys that act on the game (not while the settings or the game-over
-## screen are open). True if `event` was one of them. (Shift ones first: the
-## plain action matches with Shift held too.)
-func _game_key(event: InputEvent) -> bool:
-	if tactical_map.visible and Hotkeys.MAP_CLOSING.any(func(a: StringName) -> bool: return event.is_action_pressed(a)):
-		close_map()  # (they need the game's view)
-	if event.is_action_pressed(&"view_village"):
-		go_to_village()
-	elif event.is_action_pressed(&"upgrade"):
-		hotkey_upgrade()
-	elif event.is_action_pressed(&"repair_all"):
-		hotkey_repair_all()
-	elif event.is_action_pressed(&"repair"):
-		hotkey_repair()
-	elif event.is_action_pressed(&"toggle_people"):
-		toggle_people(not people_panel.visible)
-	elif event.is_action_pressed(&"toggle_market"):
-		toggle_market()
-	elif event.is_action_pressed(&"next_idle_workplace"):
-		next_idle_workplace()
-	elif event.is_action_pressed(&"hero_level_up"):
-		hotkey_hero_level_up()
-	elif event.is_action_pressed(&"toggle_hero_panel"):
-		toggle_hero_panel(not hero_panel.visible)
-	elif event.is_action_pressed(&"call_wave"):
-		hotkey_call_wave()
-	elif event.is_action_pressed(&"previous_unit"):
-		cycle_units(-1)
-	elif event.is_action_pressed(&"next_unit"):
-		cycle_units(1)
-	elif event.is_action_pressed(&"withdraw_unit") and game.selected_unit != null:
-		var u := game.selected_unit
-		if _do("withdraw_unit", {"unit": u.nid})["ok"]:
-			game.deselect()
-	else:
-		for a: StringName in Hotkeys.HERO_MODES:
-			if event.is_action_pressed(a):
-				hotkey_hero_mode(Hotkeys.HERO_MODES[a])
-				return true
-		return false
-	return true
-
-
-## F2: a screenshot of the whole window (Screenshot); a toast says where it went.
-func take_screenshot() -> void:
-	var where := Screenshot.take(get_viewport())
-	game.events.debug("screenshot: %s" % (where if where != "" else "failed"))
-	if where == "":
-		toast("No screenshot: it could not be saved", UiTheme.BAD)
-	else:
-		toast(("Screenshot downloaded: %s" if OS.has_feature("web") else "Screenshot saved: %s") % where)
-
-
-## F3: the log level steps on (like the settings' Log level button).
-func cycle_log_level() -> void:
-	game.events.cycle_level()
-	game.events.debug("log level: %s" % game.events.level_name())
-	toast("Log: %s" % game.events.level_name())
-
-
-## .: calls the next wave now, like the Call now button (only while it is on).
-func hotkey_call_wave() -> void:
-	top_bar.call_wave()
-
-
-## Z: the view moves to the village centre.
-func go_to_village() -> void:
-	game.events.debug("camera: go to the village")
-	game.camera.focus(Iso.tile_to_world(game.player_village.center))
-
-
-## P / B / E / G / Y / R: the hero switches to that mode now (like her panel's
-## mode buttons; a toast says so, since the panel may be closed).
-## Shift+X: the hero's next level at once when she has the XP for it (like the
-## *Level up* button in her panel); otherwise nothing happens.
-func hotkey_hero_level_up() -> void:
-	var h: Hero = game.hero
-	if h == null or h.village != game.player_village or not h.can_level_up():
-		return
-	if _do("hero_level_up")["ok"]:
-		toast("Hero: level %d" % (h.level + 1))
-
-
-func hotkey_hero_mode(mode: int) -> void:
-	if game.hero == null:
-		return
-	if _do("hero_mode", {"mode": mode})["ok"]:
-		toast("Hero: %s" % Hero.MODE_WORDS[mode])
-
-
-## U: the selected unit (on its post, or the reserve card picked in the Army
-## tab) gets its upgrade dialog; a selected tower, barracks, gate or wall is
-## upgraded (a builder's job in the build queue), like the *Upgrade* button in
-## its panel.
-func hotkey_upgrade() -> void:
-	var b := game.selected
-	var u := game.selected_unit
-	if u == null and not (b is Tower or b is Barracks or b is StaticPiece):
-		u = army_page.selected_unit
-	if u != null:
-		if u.upgrade_options().is_empty():
-			toast("%s is at its highest level" % u.display_name(), UiTheme.BAD)
-		else:
-			open_upgrade(u)
-		return
-	if not (b is Tower or b is Barracks or b is StaticPiece) or b.village != game.player_village:
-		return
-	if b.level >= b.max_level():
-		toast("Already at its highest level", UiTheme.BAD)
-		return
-	if b.upgrading:
-		toast("Upgrade already ordered", UiTheme.BAD)
-		return
-	if not b.can_upgrade():
-		toast("Can't upgrade that now", UiTheme.BAD)
-		return
-	if not game.economy.can_afford(b.upgrade_cost()):
-		toast("Not enough for the upgrade (%s)" % Config.cost_text(b.upgrade_cost()), UiTheme.BAD)
-		return
-	if _do("upgrade_tower", {"building": b.nid})["ok"]:
-		_refresh_selected()
-
-
-## Q: the selected building is repaired (a ruined hut rebuilt), like the
-## *Repair* button in its panel.
-func hotkey_repair() -> void:
-	var b := game.selected
-	if b == null or b is MapObject or b.village != game.player_village:
-		return
-	var r := _do("rebuild_hut" if b is Hut and (b as Hut).ruined else "repair", {"building": b.nid})
-	if r["ok"]:
-		_refresh_selected()
-
-
-## Shift+Q: Q for every damaged building and destroyed hut of the village, one
-## `repair` / `rebuild_hut` command each, nearest to the village centre first (so
-## the build queue's age favours the nearest), until the building material runs out.
-func hotkey_repair_all() -> void:
-	var v := game.player_village
-	var centre := Vector2(v.center)
-	var jobs: Array[Building] = []
-	for b in v.buildings():
-		var h := b as Hut
-		if h != null:
-			if h.ruined and h.complete:
-				jobs.append(b)
-		elif not b is Warehouse and b.can_repair():
-			jobs.append(b)
-	if jobs.is_empty():
-		return
-	jobs.sort_custom(func(a: Building, b: Building) -> bool: return Vector2(a.tile).distance_to(centre) < Vector2(b.tile).distance_to(centre))
-	var n := 0
-	for b in jobs:
-		var r := game.command("rebuild_hut" if b is Hut else "repair", {"building": b.nid})
-		if not r["ok"]:
-			if n == 0:
-				toast(r["error"], UiTheme.BAD)  # (a scenario's lock, or no material)
-				return
-			break
-		n += 1
-	toast("Repairing %d" % n + (" (%d left: not enough material)" % (jobs.size() - n) if n < jobs.size() else ""))
-	_refresh_selected()
-
-
-func _refresh_selected() -> void:
-	if game.selected:
-		info_panel.reshow()
-
-
-## Tab / Shift+Tab: the next (previous) unit on a post (towers, barracks,
-## training grounds), clockwise round the village from the north, is
-## selected and the view centred on it. Units walking, downed or in the
-## reserve have no post and are left out.
-func cycle_units(step: int) -> void:
-	var units := posted_units()
-	if units.is_empty():
-		return
-	var i := units.find(game.selected_unit)
-	i = (0 if step > 0 else units.size() - 1) if i < 0 else posmod(i + step, units.size())
-	var u := units[i]
-	game.select_unit(u)
-	game.camera.focus(unit_position(u))
-
-
-## The player's units on a post, clockwise round the village centre (on the
-## screen) from the north; units on one post by their number.
-func posted_units() -> Array[MilitaryUnit]:
-	var units: Array[MilitaryUnit] = game.army.stationed().filter(func(u: MilitaryUnit) -> bool: return is_instance_valid(u.post))
-	var c := Iso.tile_to_world(game.player_village.center)
-	var angle := func(u: MilitaryUnit) -> float:
-		var d := u.post.position - c
-		return fposmod(atan2(d.y, d.x) + PI / 2.0, TAU)
-	units.sort_custom(func(a: MilitaryUnit, b: MilitaryUnit) -> bool:
-		if a.post != b.post:
-			return angle.call(a) < angle.call(b)
-		return a.id < b.id)
-	return units
-
-
-## Where a unit is seen: its body while it is out (a sortie), else its figure
-## on its post.
-func unit_position(u: MilitaryUnit) -> Vector2:
-	if u.out and is_instance_valid(u.walker) and u.walker is Node2D:
-		return (u.walker as Node2D).position
-	var r := u.post.unit_rect(u)
-	return u.post.position + (r.get_center() if r.has_area() else Vector2.ZERO)
-
-
-## N: the next workplace without its worker (a farm without a farmer, a camp
-## without a forester, a free mine once miners are known), nearest the village
-## first, is selected and the view moved there. Nothing if there is none.
-func next_idle_workplace() -> void:
-	var list := idle_workplaces()
-	if list.is_empty():
-		return
-	var b: Building = list[(list.find(game.selected) + 1) % list.size()]
-	game.select(b)
-	game.camera.focus(b.position)
-
-
-func idle_workplaces() -> Array[Building]:
-	var v := game.player_village
-	var list: Array[Building] = []
-	for b in v.buildings():
-		if b is Workplace and b.complete and b.working() and not b.tearing_down and (b as Workplace).worker_role() != "" and not is_instance_valid((b as Workplace).worker):
-			list.append(b)
-	if game.is_unlocked("miner"):
-		for o in game.world.map_objects:
-			if o is Mine and (o as Mine).is_free() and o.is_found_by(v):
-				list.append(o)
-	var c := Vector2(v.center)
-	list.sort_custom(func(a: Building, b: Building) -> bool: return Vector2(a.tile).distance_squared_to(c) < Vector2(b.tile).distance_squared_to(c))
-	return list
-
-
-## + / -: zoom around the middle of the screen (held down, it goes on).
-## True if it was one of them.
-func _zoom_key(event: InputEvent) -> bool:
-	var f := 0.0
-	if event.is_action_pressed(&"zoom_in", true):
-		f = Config.CAMERA_KEY_ZOOM
-	elif event.is_action_pressed(&"zoom_out", true):
-		f = 1.0 / Config.CAMERA_KEY_ZOOM
-	if f == 0.0:
-		return false
-	if tactical_map.visible:
-		var step := float(Config.TACTICAL_MAP["key_zoom"])
-		tactical_map.zoom_key(step if f > 1.0 else 1.0 / step)
-	elif not settings.visible:
-		game.camera.zoom_at(get_viewport().get_visible_rect().size / 2.0, f)
-	get_viewport().set_input_as_handled()
-	return true
-
-
-## 1 / 2 / 3: that game speed (not while a dialog that pauses is open).
-func hotkey_speed(speed: float) -> void:
-	if settings.visible or library.visible or stats_screen.visible or end_screen.visible:
-		return
-	set_speed_index(Game.SPEEDS.find(speed))
-
-
 ## H and the hero panel's button: the view moves to the hero, or, while she is
 ## down, to where she fell (she stays there, unseen, until she revives). While
-## H is held the view stays on her (`_follow_hero`, `_process`).
+## H is held the view stays on her (`GameKeys.follow_hero`).
 func go_to_hero() -> void:
 	var h: Hero = game.hero
 	if h == null:
 		return
 	game.events.debug("camera: go to the hero")
 	game.camera.focus(h.position)
+
+
+## The settings, the library or the statistics is open: a screen that pauses
+## the game by itself (the speed keys and Space wait, the map stays shut).
+func pausing_screen_open() -> bool:
+	return settings.visible or library.visible or stats_screen.visible
 
 
 # --- popups and Esc ----------------------------------------------------------------------
@@ -814,14 +436,6 @@ func _fit_overlays() -> void:
 	var bottom := dock.sheet_h if _portrait else 0.0
 	mode_controls.fit(_top_h, dock.side_width(), bottom)
 	info_panel.fit(_top_h, bottom)
-
-
-## Runs a command for the player's village; a refusal shows as a toast.
-func _do(type: String, args: Dictionary = {}) -> Dictionary:
-	var r := game.command(type, args)
-	if not r["ok"]:
-		toast(r["error"], UiTheme.BAD)
-	return r
 
 
 # --- reserve card press / drag ----------------------------------------------------------
@@ -1141,14 +755,6 @@ func _place_log() -> void:
 
 # --- settings dialog -----------------------------------------------------------------------
 
-const GrayscaleScene := preload("res://ui/common/grayscale.tscn")
-
-
-## A full-size rect that turns everything drawn before it grey.
-func grayscale_rect() -> ColorRect:
-	return GrayscaleScene.instantiate()
-
-
 func _build_settings() -> void:
 	settings = SettingsMenuScene.instantiate()
 	_root.add_child(settings)
@@ -1178,7 +784,7 @@ func toggle_map(on: bool) -> void:
 		return
 	if game.mode != Game.Mode.NONE:
 		game.cancel_mode()
-	_follow_hero = false
+	game_keys.follow_hero = false
 	game.camera.set_active(false)
 	tactical_map.set_top(_top_h)
 	tactical_map.open()
@@ -1396,8 +1002,6 @@ func is_portrait() -> bool:
 	return _portrait
 
 
-## Adds a tutorial control: `on_top` (the highlight) over all of the HUD but
-## the settings dialog; else (the card) under the dialogs.
 ## A point on the screen in the HUD's own coordinates (its root sits inside
 ## the safe area, see Layout.insets).
 func to_ui(screen_pos: Vector2) -> Vector2:
@@ -1409,6 +1013,8 @@ func ui_size() -> Vector2:
 	return _root.size
 
 
+## Adds a tutorial or scenario control: `on_top` (the highlight) over all of
+## the HUD but the settings dialog; else (the card) under the dialogs.
 func add_layer(c: Control, on_top: bool) -> void:
 	_root.add_child(c)
 	_root.move_child(c, pause_veil.get_index() if on_top else upgrade_dialog.get_index())
@@ -1432,10 +1038,6 @@ func refresh_soon() -> void:
 func _process(delta: float) -> void:
 	if game.networked:
 		_update_pause_gray()
-	if _follow_hero:
-		_follow_hero = Input.is_action_pressed(&"view_hero") and not settings.visible
-		if _follow_hero and game.hero:
-			game.camera.focus(game.hero.position)
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = 0.25

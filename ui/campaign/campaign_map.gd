@@ -146,10 +146,6 @@ func to_screen(p: Vector2) -> Vector2:
 	return (p - center) * zoom + size / 2.0
 
 
-func to_map(p: Vector2) -> Vector2:
-	return (p - size / 2.0) / zoom + center
-
-
 ## Where place `id`'s pin stands (its centre, in this control).
 func place_point(id: String) -> Vector2:
 	return to_screen(_places[id]["at"])

@@ -418,26 +418,26 @@ func _test_unit_keys() -> void:
 	for pair in [[a1, corners[0]], [a2, corners[1]]]:
 		game.army.station(pair[0], pair[1])
 		game.army._on_arrived((pair[0] as MilitaryUnit).walker)
-	var order := hud.posted_units()
-	hud._unhandled_key_input(_press(KEY_TAB))
+	var order := hud.game_keys.posted_units()
+	hud.game_keys._unhandled_key_input(_press(KEY_TAB))
 	var first := game.selected_unit
-	var cam_ok := game.camera.position.distance_to(hud.unit_position(first)) < 2.0
-	hud._unhandled_key_input(_press(KEY_TAB))
+	var cam_ok := game.camera.position.distance_to(hud.game_keys.unit_position(first)) < 2.0
+	hud.game_keys._unhandled_key_input(_press(KEY_TAB))
 	var second := game.selected_unit
 	var back := _press(KEY_TAB)
 	back.shift_pressed = true
-	hud._unhandled_key_input(back)
+	hud.game_keys._unhandled_key_input(back)
 	check(order.size() >= 2 and first == order[0] and second == order[1] and game.selected_unit == first and cam_ok, "Tab selects the next posted unit and centres the view on it; Shift+Tab goes back")
-	hud._unhandled_key_input(_press(KEY_U))
+	hud.game_keys._unhandled_key_input(_press(KEY_U))
 	check(hud.upgrade_dialog.visible and hud.upgrade_dialog.unit == first, "U on a selected unit opens its upgrade dialog")
 	hud.upgrade_dialog.close()
 	var mode: int = game.hero.mode
-	hud._unhandled_key_input(_press(KEY_R))
+	hud.game_keys._unhandled_key_input(_press(KEY_R))
 	check(first.state != MilitaryUnit.State.STATIONED and game.selected_unit == null and game.hero.mode == mode, "R withdraws the selected unit (and leaves the hero's mode alone)")
 	var a3 := game.army.recruit("archer")
 	hud.army_page.selected_unit = a3
 	game.deselect()
-	hud._unhandled_key_input(_press(KEY_U))
+	hud.game_keys._unhandled_key_input(_press(KEY_U))
 	check(hud.upgrade_dialog.visible and hud.upgrade_dialog.unit == a3, "U on a reserve card picked in the Army tab opens its upgrade dialog")
 	hud.upgrade_dialog.close()
 	hud.army_page.selected_unit = null
@@ -448,7 +448,7 @@ func _test_unit_keys() -> void:
 	game.economy.add("materials", 500)
 	corner.hp = corner.max_hp() * 0.5
 	game.select(corner)
-	hud._unhandled_key_input(_press(KEY_Q))
+	hud.game_keys._unhandled_key_input(_press(KEY_Q))
 	check(corner.repairing, "Q orders the selected building's repair")
 	game.command("cancel_site", {"building": corner.nid})
 	corner.hp = corner.max_hp()
@@ -467,39 +467,39 @@ func _test_unit_keys() -> void:
 	far_b.hp = far_b.max_hp() * 0.5
 	var shift_q := _press(KEY_Q)
 	shift_q.shift_pressed = true
-	hud._unhandled_key_input(shift_q)
+	hud.game_keys._unhandled_key_input(shift_q)
 	check(near_b.repairing and far_b.repairing, "Shift+Q orders every damaged building's repair")
 	check(game.construction.queue.find(near_b) < game.construction.queue.find(far_b), "nearest the village centre first in the queue")
 	game.command("cancel_site", {"building": near_b.nid})
 	game.command("cancel_site", {"building": far_b.nid})
 	near_b.hp = near_b.max_hp()
 	far_b.hp = far_b.max_hp()
-	hud._unhandled_key_input(shift_q)
+	hud.game_keys._unhandled_key_input(shift_q)
 	check(not near_b.repairing and not far_b.repairing, "Shift+Q with nothing damaged does nothing")
 	game.economy.add("materials", -1000)
 	# V: the villager list.
-	hud._unhandled_key_input(_press(KEY_V))
+	hud.game_keys._unhandled_key_input(_press(KEY_V))
 	var opened := hud.people_panel.visible
-	hud._unhandled_key_input(_press(KEY_V))
+	hud.game_keys._unhandled_key_input(_press(KEY_V))
 	check(opened and not hud.people_panel.visible, "V opens and closes the villager list")
 	# X: the hero's panel.
-	hud._unhandled_key_input(_press(KEY_X))
+	hud.game_keys._unhandled_key_input(_press(KEY_X))
 	var hero_opened := hud.hero_panel.visible
-	hud._unhandled_key_input(_press(KEY_X))
+	hud.game_keys._unhandled_key_input(_press(KEY_X))
 	check(hero_opened and not hud.hero_panel.visible, "X shows and hides the hero panel")
 	# Shift+X: the hero levels up at once with the XP for it, else nothing happens.
 	var lv_key := _press(KEY_X)
 	lv_key.shift_pressed = true
 	var hero_lv: int = game.hero.level
 	game.hero.xp = 0
-	hud._unhandled_key_input(lv_key)
+	hud.game_keys._unhandled_key_input(lv_key)
 	check(game.hero.level == hero_lv and not hud.hero_panel.visible, "Shift+X without the XP does nothing")
 	game.hero.xp = game.hero.level_up_cost()
-	hud._unhandled_key_input(lv_key)
+	hud.game_keys._unhandled_key_input(lv_key)
 	check(game.hero.level == hero_lv + 1 and game.hero.xp == 0 and not hud.hero_panel.visible, "Shift+X with the XP levels the hero up (and doesn't open her panel)")
 	# N: a workplace without its worker (whatever the earlier tests left: idle ones come first).
-	var idle_before := hud.idle_workplaces()
-	hud._unhandled_key_input(_press(KEY_N))
+	var idle_before := hud.game_keys.idle_workplaces()
+	hud.game_keys._unhandled_key_input(_press(KEY_N))
 	var first_ok := game.selected == (idle_before[0] if not idle_before.is_empty() else null)
 	game.deselect()
 	var w: Workplace = null
@@ -510,8 +510,8 @@ func _test_unit_keys() -> void:
 	var reached := false
 	if w:
 		game.command("unassign_worker", {"building": w.nid})
-		for i in hud.idle_workplaces().size():
-			hud._unhandled_key_input(_press(KEY_N))
+		for i in hud.game_keys.idle_workplaces().size():
+			hud.game_keys._unhandled_key_input(_press(KEY_N))
 			if game.selected == w:
 				reached = game.camera.position.distance_to(w.position) < 2.0
 				break
@@ -519,9 +519,9 @@ func _test_unit_keys() -> void:
 	check(first_ok and w != null and reached, "N picks the nearest workplace without its worker (none: nothing), and steps on to the next")
 	game.deselect()
 	# F1: the list of hotkeys.
-	hud._unhandled_key_input(_press(KEY_F1))
+	hud.game_keys._unhandled_key_input(_press(KEY_F1))
 	var shown := hud.keys_dialog.visible and PopupStack.top() == hud.keys_dialog
-	hud._unhandled_key_input(_press(KEY_ESCAPE))
+	hud.game_keys._unhandled_key_input(_press(KEY_ESCAPE))
 	check(shown and not hud.keys_dialog.visible, "F1 shows the hotkeys; Esc closes them")
 
 
@@ -531,11 +531,11 @@ func _test_new_keys() -> void:
 	var name_ok := RegEx.create_from_string("^Velirons-Outpost_\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}\\.png$").search(Screenshot.file_name()) != null
 	var dirs := Screenshot.dirs()
 	check(name_ok and not dirs.is_empty() and dirs[-1] == Config.SCREENSHOT["dir"], "F2's screenshot is named Velirons-Outpost_<date>_<time>.png (%s); last resort: %s (%s)" % [Screenshot.file_name(), Config.SCREENSHOT["dir"], dirs])
-	hud._unhandled_key_input(_press(KEY_F2))  # (headless: nothing drawn, so nothing saved, but no harm)
+	hud.game_keys._unhandled_key_input(_press(KEY_F2))  # (headless: nothing drawn, so nothing saved, but no harm)
 	check(game.events.entries.any(func(e: Dictionary) -> bool: return (e["text"] as String).begins_with("screenshot: ")), "F2 takes a screenshot (logged)")
 	var names: Array[String] = []
 	for i in 4:
-		hud._unhandled_key_input(_press(KEY_F3))
+		hud.game_keys._unhandled_key_input(_press(KEY_F3))
 		names.append(game.events.level_name())
 	check(names == ["Important", "None", "Debug", "Info"], "F3 cycles the log: Info -> Important -> None -> Debug -> Info (%s)" % [names])
 	game.events.cycle_level()
@@ -545,11 +545,11 @@ func _test_new_keys() -> void:
 	game.events.shown_level = EventLog.Level.INFO
 	game.waves.call_locked = true
 	hud.top_bar.refresh()
-	hud._unhandled_key_input(_press(KEY_PERIOD))
+	hud.game_keys._unhandled_key_input(_press(KEY_PERIOD))
 	var held := not game.waves.in_progress()
 	game.waves.call_locked = false
 	hud.top_bar.refresh()
-	hud._unhandled_key_input(_press(KEY_PERIOD))
+	hud.game_keys._unhandled_key_input(_press(KEY_PERIOD))
 	check(held and game.waves.in_progress(), ". calls the next wave like Call now, only while that button is on")
 	game.waves._queue.clear()  # (and that wave is over again, for the tests after this one)
 	await clear_enemies()
@@ -581,7 +581,7 @@ func _test_map() -> void:
 	hud.set_dock_open(true)
 	await frames(2)
 	var beside := hud.toasts.get_global_rect().end.x
-	hud._unhandled_key_input(_press(KEY_M))
+	hud.game_keys._unhandled_key_input(_press(KEY_M))
 	await frames(2)
 	check(not hud._portrait and beside < hud._root.size.x - 1.0 and is_equal_approx(hud.toasts.get_global_rect().end.x, hud._root.get_global_rect().end.x) and is_equal_approx(hud.warnings.offset_right, -20.0), "the map covers the sidebar: toasts and warnings centre over it (%.0f, %.0f)" % [beside, hud.toasts.get_global_rect().end.x])
 	check(m.visible and PopupStack.top() == m, "M opens the map, a popup")
@@ -591,18 +591,18 @@ func _test_map() -> void:
 	await wait(0.5)
 	check(game.clock > clock and not get_tree().paused, "the game runs on under the map")
 	# Keys that don't need the view work with the map open.
-	hud._unhandled_key_input(_press(KEY_2))
+	hud.game_keys._unhandled_key_input(_press(KEY_2))
 	var speed_ok := Game.SPEEDS[hud.game.speed_index] == 2.0
 	var was_mode: int = game.hero.mode
-	hud._unhandled_key_input(_press(KEY_B))
+	hud.game_keys._unhandled_key_input(_press(KEY_B))
 	check(speed_ok and game.hero.mode == Hero.Mode.BUILD and m.visible, "2 and B work with the map open, and it stays open")
 	game.command("hero_mode", {"mode": was_mode})
-	hud._unhandled_key_input(_press(KEY_3))
+	hud.game_keys._unhandled_key_input(_press(KEY_3))
 	var cam_zoom := cam.zoom
 	var z := m._zoom
-	hud._unhandled_key_input(_press(KEY_PLUS))
+	hud.game_keys._unhandled_key_input(_press(KEY_PLUS))
 	check(m._zoom > z and cam.zoom == cam_zoom, "+ zooms the map, not the game's view")
-	hud._unhandled_key_input(_press(KEY_MINUS))
+	hud.game_keys._unhandled_key_input(_press(KEY_MINUS))
 	# A drag pans and doesn't pick.
 	var c0 := m._center
 	var e := InputEventMouseButton.new()
@@ -644,7 +644,7 @@ func _test_map() -> void:
 	hud.escape()
 	var esc_ok := not m.visible
 	hud.toggle_map(true)
-	hud._unhandled_key_input(_press(KEY_M))
+	hud.game_keys._unhandled_key_input(_press(KEY_M))
 	check(esc_ok and not m.visible, "Esc and M close the map")
 	hud.toggle_map(true)
 	hud.toggle_people(true)
@@ -652,7 +652,7 @@ func _test_map() -> void:
 	hud.toggle_people(false)
 	hud.toggle_map(true)
 	cam.focus(Vector2.ZERO)
-	hud._unhandled_key_input(_press(KEY_Z))
+	hud.game_keys._unhandled_key_input(_press(KEY_Z))
 	check(not m.visible and cam.position.distance_to(Iso.tile_to_world(game.player_village.center)) < 2.0, "Z closes the map and moves the view to the village")
 	hud.toggle_map(true)
 	hud.open_library()
@@ -715,18 +715,18 @@ func _test_hotkeys() -> void:
 	var scale := Engine.time_scale
 	var speeds_ok := true
 	for pair in [[KEY_1, 1.0], [KEY_2, 2.0], [KEY_3, 4.0]]:
-		hud._unhandled_key_input(_press(pair[0]))
+		hud.game_keys._unhandled_key_input(_press(pair[0]))
 		speeds_ok = speeds_ok and Game.SPEEDS[hud.game.speed_index] == pair[1]
 	check(speeds_ok, "1 / 2 / 3 set the speed to 1x / 2x / 4x")
-	hud._unhandled_key_input(_press(KEY_SPACE))
+	hud.game_keys._unhandled_key_input(_press(KEY_SPACE))
 	var paused := Game.SPEEDS[hud.game.speed_index] == 0.0
-	hud._unhandled_key_input(_press(KEY_SPACE))
+	hud.game_keys._unhandled_key_input(_press(KEY_SPACE))
 	check(paused and Game.SPEEDS[hud.game.speed_index] == 4.0, "Space pauses, and Space again goes back to 4x")
 	# The hero's modes: P / B / E / G / Y / R.
 	var was_mode: int = game.hero.mode
 	var modes_ok := true
 	for pair in [[KEY_B, Hero.Mode.BUILD], [KEY_E, Hero.Mode.EXPLORE], [KEY_G, Hero.Mode.GATHER], [KEY_R, Hero.Mode.REST], [KEY_P, Hero.Mode.DEFEND]]:
-		hud._unhandled_key_input(_press(pair[0]))
+		hud.game_keys._unhandled_key_input(_press(pair[0]))
 		modes_ok = modes_ok and game.hero.mode == pair[1]
 	check(modes_ok and Game.SPEEDS[hud.game.speed_index] == 4.0, "B / E / G / R / P switch the hero to Build / Explore / Gather / Rest / Defend (P no longer pauses)")
 	game.command("hero_mode", {"mode": was_mode})
@@ -734,7 +734,7 @@ func _test_hotkeys() -> void:
 	var corner: Building = game.player_village.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower" and b.can_upgrade())[0]
 	game.economy.add("materials", 500)
 	game.select(corner)
-	hud._unhandled_key_input(_press(KEY_U))
+	hud.game_keys._unhandled_key_input(_press(KEY_U))
 	check(corner.upgrading and game.player_village.construction.queue.has(corner), "U orders the selected tower's upgrade")
 	game.command("cancel_site", {"building": corner.nid})
 	game.economy.add("materials", -500)
@@ -742,27 +742,27 @@ func _test_hotkeys() -> void:
 	# Zoom.
 	var cam := game.camera
 	cam.zoom = Vector2.ONE
-	hud._unhandled_key_input(_press(KEY_PLUS))
+	hud.game_keys._unhandled_key_input(_press(KEY_PLUS))
 	var zin := cam.zoom.x
-	hud._unhandled_key_input(_press(KEY_MINUS))
-	hud._unhandled_key_input(_press(KEY_MINUS))
+	hud.game_keys._unhandled_key_input(_press(KEY_MINUS))
+	hud.game_keys._unhandled_key_input(_press(KEY_MINUS))
 	check(zin > 1.0 and cam.zoom.x < 1.0, "+ zooms in, - zooms out")
 	for i in 40:
-		hud._unhandled_key_input(_press(KEY_MINUS))
+		hud.game_keys._unhandled_key_input(_press(KEY_MINUS))
 	check(is_equal_approx(cam.zoom.x, Config.CAMERA_MIN_ZOOM) and Config.CAMERA_MIN_ZOOM < 0.3, "zooming out stops at %.2f" % Config.CAMERA_MIN_ZOOM)
 	cam.zoom = Vector2.ONE
 	# H: to the hero.
 	cam.focus(Iso.tile_to_world(game.player_village.center + Vector2i(15, 15)))
-	hud._unhandled_key_input(_press(KEY_H))
+	hud.game_keys._unhandled_key_input(_press(KEY_H))
 	check(cam.position.distance_to(game.hero.position) < 2.0, "H centres the view on the hero")
-	hud._unhandled_key_input(_press(KEY_Z))
+	hud.game_keys._unhandled_key_input(_press(KEY_Z))
 	check(cam.position.distance_to(Iso.tile_to_world(game.player_village.center)) < 2.0, "Z centres the view on the village")
 	# H held: the view follows her; let go, it stays where it is.
 	var key := _press(KEY_H)
 	Input.parse_input_event(key)
 	game.hero.position += Vector2(200, 100)
 	await frames(2)
-	check(hud._follow_hero and cam.position.distance_to(game.hero.position) < 2.0, "H held keeps the view on the hero")
+	check(hud.game_keys.follow_hero and cam.position.distance_to(game.hero.position) < 2.0, "H held keeps the view on the hero")
 	var up := key.duplicate() as InputEventKey
 	up.pressed = false
 	Input.parse_input_event(up)
@@ -770,7 +770,7 @@ func _test_hotkeys() -> void:
 	var left_at := cam.position
 	game.hero.position += Vector2(-200, -100)
 	await frames(2)
-	check(not hud._follow_hero and cam.position == left_at, "H let go: the view stops following")
+	check(not hud.game_keys.follow_hero and cam.position == left_at, "H let go: the view stops following")
 	await _test_unit_keys()
 	# Esc: the newest popup first, as its Cancel / Close; then the settings.
 	for i in 10:
@@ -787,19 +787,19 @@ func _test_hotkeys() -> void:
 	var count := game.population.civilians.size()
 	hud.toggle_people(true)
 	hud.people_panel.ask_retire(civ)
-	hud._unhandled_key_input(_press(KEY_ESCAPE))
+	hud.game_keys._unhandled_key_input(_press(KEY_ESCAPE))
 	check(civ != null and not hud.confirm_dialog.visible and hud.people_panel.visible and game.population.civilians.size() == count, "Esc closes the newest popup first: the retire question, as Cancel")
-	hud._unhandled_key_input(_press(KEY_ESCAPE))
+	hud.game_keys._unhandled_key_input(_press(KEY_ESCAPE))
 	check(not hud.people_panel.visible and not hud.settings.visible, "Esc again closes the one opened before it")
 	hud.set_speed_index(Game.SPEEDS.find(2.0))
-	hud._unhandled_key_input(_press(KEY_ESCAPE))
+	hud.game_keys._unhandled_key_input(_press(KEY_ESCAPE))
 	check(hud.settings.visible and get_tree().paused and hud.settings.gray.visible, "with no popup open, Esc pauses and opens the settings")
-	hud._unhandled_key_input(_press(KEY_ESCAPE))
+	hud.game_keys._unhandled_key_input(_press(KEY_ESCAPE))
 	await frames(1)
 	check(not hud.settings.visible and not get_tree().paused and Game.SPEEDS[hud.game.speed_index] == 2.0, "Esc again closes them, and the game goes on at 2x")
 	hud.set_speed_index(Game.SPEEDS.find(0.0))
-	hud._unhandled_key_input(_press(KEY_ESCAPE))
-	hud._unhandled_key_input(_press(KEY_ESCAPE))
+	hud.game_keys._unhandled_key_input(_press(KEY_ESCAPE))
+	hud.game_keys._unhandled_key_input(_press(KEY_ESCAPE))
 	await frames(1)
 	check(not hud.settings.visible and Game.SPEEDS[hud.game.speed_index] == 0.0, "paused before the settings: still paused after")
 	hud.set_speed_index(Game.SPEEDS.find(1.0))

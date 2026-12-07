@@ -27,25 +27,6 @@ static func box(bg: Color, border: Color, border_w: int = 2, radius: int = 8, pa
 	return sb
 
 
-## The game's buttons. The look itself is in the project theme
-## (ui/common/outpost_theme.tres); these pick its variations for buttons built
-## in code. A scene sets `theme_type_variation` in the inspector instead.
-
-## Crimson "the main thing to do here" button (Play, Buy).
-static func style_primary(b: Button) -> void:
-	b.theme_type_variation = &"PrimaryButton"
-
-
-## Green "go ahead" button (Continue).
-static func style_good(b: Button) -> void:
-	b.theme_type_variation = &"GoodButton"
-
-
-## Bright red button for leaving the game (Back to title).
-static func style_danger(b: Button) -> void:
-	b.theme_type_variation = &"DangerButton"
-
-
 ## Selection is a state that comes and goes: the theme's `SelectedButton` look
 ## as an override, so a button keeps whatever variation it has.
 static func style_selected(b: Button, on: bool) -> void:
@@ -54,11 +35,3 @@ static func style_selected(b: Button, on: bool) -> void:
 	else:
 		b.remove_theme_stylebox_override("normal")
 
-
-## A thin rule across, for dividers built in code (the theme's `Rule`; scenes
-## use an HSeparator with that variation).
-static func rule() -> HSeparator:
-	var r := HSeparator.new()
-	r.theme_type_variation = &"Rule"
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return r

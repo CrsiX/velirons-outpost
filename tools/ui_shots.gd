@@ -548,7 +548,7 @@ func _game() -> void:
 	await _frames(3)
 
 
-# --- the title screen and the start screen (docs/ui-scenes-plan.md 4a) ---------------------
+# --- the title screen and the start screen ---------------------
 
 func _title_screen() -> void:
 	var at := func(b: Control) -> Vector2:
@@ -627,7 +627,7 @@ func _title_screen() -> void:
 	await _landscape()
 
 
-# --- the multiplayer menu and the save list (docs/ui-scenes-plan.md 4b) --------------------
+# --- the multiplayer menu and the save list --------------------
 
 ## The visible button under `root` whose text begins with `text` (or whose tooltip is it).
 func _mp_button(root: Node, text: String, nth: int = 0) -> Button:
@@ -763,7 +763,7 @@ func _library() -> void:
 		t.queue_free()
 		await _frames(3)
 
-# --- the campaign map (docs/ui-scenes-plan.md 4e) ----------------------------------------
+# --- the campaign map ----------------------------------------
 
 func _campaign_map() -> void:
 	var at := func(c: Control, p: Vector2) -> Vector2:
@@ -1430,7 +1430,7 @@ func _upgrade_dialog() -> void:
 	await _frames(3)
 
 
-## The HUD's overlays (docs/ui-scenes-plan.md 2.1), through the Hud's entry points only.
+## The HUD's overlays, through the Hud's entry points only.
 func _hud_overlay() -> void:
 	for size: Vector2i in [landscape, portrait]:
 		var o := "land" if size == landscape else "port"
@@ -1489,7 +1489,7 @@ func _hud_overlay() -> void:
 	await _landscape()
 
 
-## The confirmation dialog (docs/ui-scenes-plan.md 2.2), through the Hud's entry points
+## The confirmation dialog, through the Hud's entry points
 ## (PeoplePanel.ask_retire, ask_back_to_title, the research dialog's button), real mouse and key events.
 func _confirm_dialog() -> void:
 	var g: Game = load("res://scenes/main.tscn").instantiate()
@@ -1586,7 +1586,7 @@ func _confirm_dialog() -> void:
 	await _frames(3)
 
 
-## The settings with the save and debug pages (docs/ui-scenes-plan.md 2.3), through the
+## The settings with the save and debug pages, through the
 ## Hud's entry points (open_settings, open_library, open_stats), buttons found by their
 ## words, real mouse and key events.
 func _settings() -> void:
@@ -1728,7 +1728,7 @@ func _settings() -> void:
 	await _frames(3)
 
 
-## The hero button and her panel (docs/ui-scenes-plan.md 2.4), through the Hud's entry points
+## The hero button and her panel, through the Hud's entry points
 ## (control_named, toggle_hero_panel), buttons found by their words, real mouse and key events.
 func _hero_panel() -> void:
 	var g: Game = load("res://scenes/main.tscn").instantiate()
@@ -1833,7 +1833,7 @@ func _hero_panel() -> void:
 	await _frames(3)
 
 
-## The villager list (docs/ui-scenes-plan.md 2.5), through the Hud's entry points (the people
+## The villager list, through the Hud's entry points (the people
 ## button found by its tooltip, real mouse and key events, buttons found by their words).
 func _people_panel() -> void:
 	var g: Game = load("res://scenes/main.tscn").instantiate()
@@ -3346,7 +3346,7 @@ func _tactical_map() -> void:
 	await _frames(3)
 
 
-## The tactical map's chrome (docs/ui-scenes-plan.md 4f), as a player drives it: M opens it,
+## The tactical map's chrome, as a player drives it: M opens it,
 ## each toggle hovered and clicked off and on, the wheel, Close hovered and pressed, Esc,
 ## landscape and portrait.
 func _tactical_map_chrome() -> void:
@@ -3424,7 +3424,7 @@ func _tactical_map_chrome() -> void:
 	await _frames(3)
 
 
-# --- the map editor's panels and dialogs (docs/ui-scenes-plan.md 5a) ------------------------
+# --- the map editor's panels and dialogs ------------------------
 
 ## Clicks the visible button labelled `text` under `root` (hovered first).
 func _click_text(root: Node, text: String) -> bool:
@@ -4859,7 +4859,7 @@ func _cut_to_line(sc: ScenarioRunner, who: String, part := "") -> void:
 		await _frames(1)
 
 
-# --- a scenario's cutscene, card and journal (docs/ui-scenes-plan.md 5b) -------------------
+# --- a scenario's cutscene, card and journal -------------------
 
 func _scenario_ui() -> void:
 	var away := Vector2(4, 4)

@@ -19,5 +19,5 @@ rm -rf $XDG_DATA_HOME/velirons_outpost/logs; exit $rc
 `export CI=true; timeout 2700 gd --headless --path . --fixed-fps 60 res://tests/<bot>.tscn 2>&1 | grep -E "FAIL|CHECKS|SCRIPT ERROR|Parse Error"`
    A bot that fails to parse hangs until its timeout, so watch for `Parse Error`.
 4. Net: `tests/run_net_test.sh <path to gd>`. Everything in sequence: `GODOT=<gd> tests/run_all.sh`.
-5. Lint: `HOME=$TMPDIR GDLINT=venv/bin/gdlint tests/lint.sh` (if it can't execute, point `GDLINT` at a script running `venv/bin/python3 -m gdtoolkit.linter "$@"`).
+5. Lint: `HOME=$SCRATCH GDLINT=venv/bin/gdlint tests/lint.sh` (any writable folder; an empty `HOME`, as `$TMPDIR` may be, fails with "Permission denied" on every file). If it can't execute, point `GDLINT` at a script running `venv/bin/python3 -m gdtoolkit.linter "$@"`.
 6. Baseline: everything passes; the only local exception is title_bot's frame-time check without `CI`. Game creation takes several seconds headless and the sandbox is slow: judge timings relatively.

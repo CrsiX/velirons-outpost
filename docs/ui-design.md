@@ -7,19 +7,24 @@ stationing units, the camera, the speed and pause rules, and the portrait / land
 The tutorial card and its highlights are in docs/tutorial-design.md. The multiplayer join page,
 lobby and co-op dialogs are in docs/multiplayer-design.md.
 
-The UI is still mostly built in code: `ui/hud/hud.gd` (class `Hud`, a CanvasLayer, the root of
-`ui/hud/hud.tscn`, which `scenes/main.tscn` instances) for the game, `ui/title/title.tscn` (`TitleScreen`) for the title, plus the files named below. It is being moved
-into scenes (§0, `docs/ui-scenes-plan.md`). Layout constants (sizes, margins, timings of the
-interface) live in those files, or in the scene once a piece is moved; balance numbers live in
-`scripts/core/config.gd`. This document does not copy either: it says why.
+The UI is built from scenes under `ui/`, grouped by feature, each scene beside its script: the
+game's HUD is `ui/hud/hud.tscn` (class `Hud`, a CanvasLayer, which `scenes/main.tscn` instances
+and which composes the HUD's components), the title is `ui/title/title.tscn` (`TitleScreen`), the
+map editor's panels are `ui/editor/editor_ui.tscn`; the other files are named below. Layout sizes
+and margins live in the scenes (or as exports on their scripts); balance numbers live in
+`scripts/core/config.gd`. This document does not copy either: it says why. What is still open
+from moving the UI into scenes is in `docs/TODO-ui-scenes-plan.md`.
 
 ## 0. How the UI is built
 
-The goal is a UI built the way a typical Godot 4 project builds it, so a Godot developer finds what
-they expect: each screen, panel, dialog and repeated row is a scene they can open, see and tweak in
-the editor, and change without reading the rest. Building it all in code made layout invisible
-outside a running game, left nothing to tweak in the inspector, and grew `hud.gd` into one file
-that owned every panel.
+The UI is built the way a typical Godot 4 project builds it, so a Godot developer finds what they
+expect: each screen, panel, dialog and repeated row is a scene they can open, see and tweak in the
+editor, and change without reading the rest. It used to be built in code, which made layout
+invisible outside a running game, left nothing to tweak in the inspector, and grew `hud.gd` into
+one file that owned every panel. What stays code is drawing that follows the view or the data (the
+tactical map, the campaign route, the research tree's lines, the statistics graph, the tutorial's
+highlight) and the few style boxes made from data (`UiTheme.box`: a village's colour swatch, the
+map editor's slices).
 
 - **A project theme resource with type variations** instead of a theme built at run time: scenes
   only look right in the editor if the editor can see the theme, and a variation set in the
@@ -44,10 +49,15 @@ that owned every panel.
   and hands them the game; a component issues player actions through `Commands` like every other
   input path (co-op), and signals its parent only to coordinate the UI.
 - **Orientation** is announced by the `Layout` autoload (`Layout.changed`); each component
-  listens and rearranges itself, so the HUD no longer pushes layout into every panel.
+  listens and rearranges itself. The `Hud` only tells the pieces that share the screen where they
+  may go (their `fit(...)`: below the top bar, beside the dock, above the info panel), since that
+  depends on the others.
+- **Tests reach the UI through public typed members and `%UniqueName`s**, never by walking the
+  tree by index or through a layer kept for them: the architecture must not depend on the test
+  framework. Moving a piece may change how a bot reaches a node, never what it checks.
 - **Map entities are not UI.** Enemies, buildings, the hero and soldiers are `Node2D`s that draw
-  themselves from generated art and `Config` data. They are not part of this move; whether and how
-  they become scenes is a later, separate stage.
+  themselves from generated art and `Config` data. Whether and how they become scenes is a later,
+  separate stage (`docs/TODO-ui-scenes-plan.md`).
 
 ## 1. Principles
 
@@ -59,7 +69,7 @@ that owned every panel.
   window should behave like a phone, and a tablet like a desktop. Every screen listens to
   `Layout.changed` or the viewport's `size_changed` and rearranges.
 - **Costs and XP as icons.** Texts hold tokens (`{gold}`, `{food}`, `{materials}`, `{xp}`, `{hp}`)
-  that `Hud.set_rich_text` / `Hud.icon_bbcode` draw as icons: players read the icon faster than the
+  that a `RichButton` / `Hud.icon_bbcode` draw as icons: players read the icon faster than the
   word, and the text stays translatable. Plain words stay readable through `Hud.button_text(b)`
   (tests use it). "HP" stays a word in sentences.
 - **Theme:** `ui/common/outpost_theme.tres`, the project's custom theme (`gui/theme/custom`), so every
@@ -77,7 +87,8 @@ The screen is a scene: the backdrop, the game's name, the version and the menu's
 (`multiplayer_menu.tscn`: its join page and lobby are scenes of their own) and the confirmation
 the save list asks with; the save list (`save_list.tscn`, a base dialog over a dim) is instanced
 by the title screen and the settings; so is the library (`ui/library/library.tscn`, §9); the map
-picker and campaign map are still made in code. The title's size, its height and the
+picker (`%MapPicker`, `ui/common/map_picker.tscn`) and the campaign map (`%CampaignMap`, below)
+are in the title scene. The title's size, its height and the
 menu buttons' heights for short screens are exports of `TitleScreen`, since they change with the
 orientation and the window's height.
 
@@ -559,7 +570,13 @@ under it.
 - **Hotkeys.** Every key is an InputMap action in `project.godot`, defined by keycode (W is the
   letter W on any layout, and synthetic key events with only `keycode` set match). Code asks
   `is_action_pressed`, never a `KEY_*`; what a key does in context stays in code (R withdraws the
-  selected unit, else the hero rests). Esc is Godot's `ui_cancel` and the dialogs' arrows are
+  selected unit, else the hero rests). The game's keys are one node, `GameKeys`
+  (`ui/hud/game_keys.gd`, `Hud.game_keys`, a node of the HUD's scene), not the `Hud` itself: they
+  are input handling, not a panel, and one place shows what every key does and when it does
+  nothing. It acts on the game through commands like the buttons it mirrors, and opens and closes
+  panels through the `Hud`'s entry points, which know what may be open together. Keys that belong
+  to one dialog or screen (its arrows and Enter, Esc in the library) are that component's own; the
+  HUD's components come later in the tree, so they see a key first. Esc is Godot's `ui_cancel` and the dialogs' arrows are
   `ui_left` / `ui_right` / `ui_up` / `ui_down` (same meaning, and they keep Godot's focus
   navigation as it was); Space and Enter are our own actions (`toggle_pause`, `confirm`,
   `cutscene_next`), because `ui_accept` holds both and Space is pause. An action without modifiers
@@ -573,17 +590,17 @@ under it.
   - Keys that act on a selection (upgrade, repair, withdraw) mirror the panel buttons and toast why
     they refuse.
   - Shift turns a key into its bulk or "at once" form: Shift+Q repairs every damaged building and
-    destroyed hut (`Hud.hotkey_repair_all`: the same commands as Q, nearest the village centre
+    destroyed hut (`GameKeys.repair_all`: the same commands as Q, nearest the village centre
     first so the build queue's age favours the nearest, until the material runs out), Shift+X
     levels the hero up when she has the XP (her panel's *Level up*).
   - Keys that find things (Tab through posted units, N for a workplace without its worker, H for the
     hero, Z for the village) move the view as well as selecting, because finding is the point. Tab
     order is clockwise round the village from the north so it is predictable.
-  - **H** held down follows the hero every frame (`Hud._follow_hero`).
+  - **H** held down follows the hero every frame (`GameKeys.follow_hero`).
   - F2 saves a screenshot (`Screenshot`, `Config.SCREENSHOT`; the web build downloads it), F3 steps
     the log level, a key calls the next wave like *Call now*.
   - Keys that open a dialog mirror the panel button that opens it and close it again.
-  - The game keys do nothing while the settings or game-over screen are open (`Hud._game_key`).
+  - The game keys do nothing while the settings or game-over screen are open (`GameKeys._game_key`).
 - **Layout autoload** (`scripts/core/screen_layout.gd`, "Layout"):
   - **Orientation:** the window is portrait while it is taller than wide. The logical canvas then
     becomes portrait-shaped (`content_scale_size`, stretch `canvas_items`, aspect `expand`), so the

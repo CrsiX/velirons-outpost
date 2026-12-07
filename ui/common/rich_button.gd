@@ -35,11 +35,6 @@ func set_bad(bad: bool) -> void:
 		remove_theme_color_override("font_disabled_color")
 
 
-## The colour the icon words are drawn in now.
-func text_color() -> Color:
-	return _rich.get_theme_color("default_color")
-
-
 func _draw() -> void:
 	_rich.modulate.a = 0.45 if disabled else 1.0
 
