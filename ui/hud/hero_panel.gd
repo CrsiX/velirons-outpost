@@ -69,7 +69,7 @@ func _ready() -> void:
 	close_button.pressed.connect(close)
 	support_button.pressed.connect(func() -> void:
 		var cur: Village = _game.hero.support_target
-		_do("hero_support", {"target": Hud.next_other_village(_game, cur.id if cur else -1)}))
+		_do("hero_support", {"target": _game.player_village.next_other(cur.id if cur else -1)}))
 	level_button.pressed.connect(func() -> void: _do("hero_level_up"))
 	goto_button.pressed.connect(go_to_hero_requested.emit)
 	visibility_changed.connect(refresh)

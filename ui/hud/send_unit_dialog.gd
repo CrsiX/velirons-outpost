@@ -25,7 +25,7 @@ var _village: Village
 func _ready() -> void:
 	super()
 	target_button.pressed.connect(func() -> void:
-		target = Hud.next_other_village(_game, target)
+		target = _game.player_village.next_other(target)
 		refresh())
 	go_button.pressed.connect(_send)
 
@@ -49,7 +49,7 @@ func open(u: MilitaryUnit) -> void:
 		return
 	unit = u
 	if target < 0 or _game.villages[target] == _village:
-		target = Hud.next_other_village(_game, -1)
+		target = _game.player_village.next_other(-1)
 	open_dialog()
 	refresh()
 

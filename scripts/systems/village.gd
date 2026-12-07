@@ -295,6 +295,23 @@ func intact_huts() -> Array[Building]:
 	return game.world.intact_huts().filter(func(b: Building) -> bool: return b.village == self)
 
 
+## Its workplaces without their worker, nearest the centre first: finished,
+## working buildings with a worker role and nobody in it, and the free mines
+## it has found once miners are unlocked.
+func idle_workplaces() -> Array[Building]:
+	var list: Array[Building] = []
+	for b in buildings():
+		if b is Workplace and b.complete and b.working() and not b.tearing_down and (b as Workplace).worker_role() != "" and not is_instance_valid((b as Workplace).worker):
+			list.append(b)
+	if game.is_unlocked("miner"):
+		for o in game.world.map_objects:
+			if o is Mine and (o as Mine).is_free() and o.is_found_by(self):
+				list.append(o)
+	var c := Vector2(center)
+	list.sort_custom(func(a: Building, b: Building) -> bool: return Vector2(a.tile).distance_squared_to(c) < Vector2(b.tile).distance_squared_to(c))
+	return list
+
+
 ## Everyone who can take on villager jobs here: villagers plus the hero.
 func workers() -> Array[Civilian]:
 	var out: Array[Civilian] = population.civilians.duplicate()
@@ -334,6 +351,28 @@ func town_hall() -> TownHall:
 ## (without a hall, just the villager).
 func is_standing() -> bool:
 	return population.count() > 0 and not hall_lost
+
+
+## Every village in the game but this one, in village order (co-op: where it
+## can send resources, units or its hero to).
+func others() -> Array[Village]:
+	var out: Array[Village] = []
+	for v in game.villages:
+		if v != self:
+			out.append(v)
+	return out
+
+
+## The id of the village after `other_id` among the others (wraps round; the
+## first one if `other_id` is not one of them); -1 if there are none.
+func next_other(other_id: int) -> int:
+	var list := others()
+	if list.is_empty():
+		return -1
+	for i in list.size():
+		if list[i].id == other_id:
+			return list[(i + 1) % list.size()].id
+	return list[0].id
 
 
 # --- the last stand (docs/village-design.md §3b) ------------------------------------------

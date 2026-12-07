@@ -231,6 +231,15 @@ func is_available() -> bool:
 	return state != State.DOWNED and state != State.TRAVELLING
 
 
+## Where it is seen (world position): its body while it is out (a sortie),
+## else its figure on its post. Only for a unit on a post.
+func seen_position() -> Vector2:
+	if out and is_instance_valid(walker) and walker is Node2D:
+		return (walker as Node2D).position
+	var r := post.unit_rect(self)
+	return post.position + (r.get_center() if r.has_area() else Vector2.ZERO)
+
+
 func heal(amount: float) -> void:
 	if not is_downed():
 		hp = minf(max_hp(), hp + amount)

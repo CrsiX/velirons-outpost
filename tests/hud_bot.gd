@@ -418,10 +418,10 @@ func _test_unit_keys() -> void:
 	for pair in [[a1, corners[0]], [a2, corners[1]]]:
 		game.army.station(pair[0], pair[1])
 		game.army._on_arrived((pair[0] as MilitaryUnit).walker)
-	var order := hud.game_keys.posted_units()
+	var order := game.army.posted()
 	hud.game_keys._unhandled_key_input(_press(KEY_TAB))
 	var first := game.selected_unit
-	var cam_ok := game.camera.position.distance_to(hud.game_keys.unit_position(first)) < 2.0
+	var cam_ok := game.camera.position.distance_to(first.seen_position()) < 2.0
 	hud.game_keys._unhandled_key_input(_press(KEY_TAB))
 	var second := game.selected_unit
 	var back := _press(KEY_TAB)
@@ -498,7 +498,7 @@ func _test_unit_keys() -> void:
 	hud.game_keys._unhandled_key_input(lv_key)
 	check(game.hero.level == hero_lv + 1 and game.hero.xp == 0 and not hud.hero_panel.visible, "Shift+X with the XP levels the hero up (and doesn't open her panel)")
 	# N: a workplace without its worker (whatever the earlier tests left: idle ones come first).
-	var idle_before := hud.game_keys.idle_workplaces()
+	var idle_before := game.player_village.idle_workplaces()
 	hud.game_keys._unhandled_key_input(_press(KEY_N))
 	var first_ok := game.selected == (idle_before[0] if not idle_before.is_empty() else null)
 	game.deselect()
@@ -510,7 +510,7 @@ func _test_unit_keys() -> void:
 	var reached := false
 	if w:
 		game.command("unassign_worker", {"building": w.nid})
-		for i in hud.game_keys.idle_workplaces().size():
+		for i in game.player_village.idle_workplaces().size():
 			hud.game_keys._unhandled_key_input(_press(KEY_N))
 			if game.selected == w:
 				reached = game.camera.position.distance_to(w.position) < 2.0

@@ -35,6 +35,22 @@ func stationed() -> Array[MilitaryUnit]:
 	return _in_state(MilitaryUnit.State.STATIONED)
 
 
+## Its units on a post (towers, barracks, training grounds), clockwise round
+## the village centre (on the screen) from the north; units on one post by
+## their number. Units walking, downed or in the reserve have no post.
+func posted() -> Array[MilitaryUnit]:
+	var out: Array[MilitaryUnit] = stationed().filter(func(u: MilitaryUnit) -> bool: return is_instance_valid(u.post))
+	var c := Iso.tile_to_world(village.center)
+	var angle := func(u: MilitaryUnit) -> float:
+		var d := u.post.position - c
+		return fposmod(atan2(d.y, d.x) + PI / 2.0, TAU)
+	out.sort_custom(func(a: MilitaryUnit, b: MilitaryUnit) -> bool:
+		if a.post != b.post:
+			return angle.call(a) < angle.call(b)
+		return a.id < b.id)
+	return out
+
+
 func downed() -> Array[MilitaryUnit]:
 	return _in_state(MilitaryUnit.State.DOWNED)
 

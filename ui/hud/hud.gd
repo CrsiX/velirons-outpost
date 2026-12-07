@@ -569,27 +569,8 @@ func toggle_trade(good: String) -> void:
 
 # --- co-op help: send resources, send units ---------------------------------------------
 
-## Other villages than the local player's, for the "to" toggles.
-static func other_villages(g: Game) -> Array[Village]:
-	var out: Array[Village] = []
-	for v in g.villages:
-		if v != g.player_village:
-			out.append(v)
-	return out
-
-
-## Next village after `id` among the others (wraps round); -1 if there are none.
-static func next_other_village(g: Game, id: int) -> int:
-	var others := other_villages(g)
-	if others.is_empty():
-		return -1
-	for i in others.size():
-		if others[i].id == id:
-			return others[(i + 1) % others.size()].id
-	return others[0].id
-
-
-## A village's name for the "to" toggles ("-" for none; "(fallen)" after it).
+## A village's name for the "to" toggles (the send dialogs, the hero panel's
+## Support): "-" for none, "(fallen)" after a fallen one. Display text, so UI-side.
 static func village_text(g: Game, id: int) -> String:
 	if id < 0:
 		return "-"

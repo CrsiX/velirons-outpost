@@ -148,65 +148,26 @@ func go_to_village() -> void:
 ## selected and the view centred on it. Units walking, downed or in the
 ## reserve have no post and are left out.
 func cycle_units(step: int) -> void:
-	var units := posted_units()
+	var units := game.army.posted()
 	if units.is_empty():
 		return
 	var i := units.find(game.selected_unit)
 	i = (0 if step > 0 else units.size() - 1) if i < 0 else posmod(i + step, units.size())
 	var u := units[i]
 	game.select_unit(u)
-	game.camera.focus(unit_position(u))
-
-
-## The player's units on a post, clockwise round the village centre (on the
-## screen) from the north; units on one post by their number.
-func posted_units() -> Array[MilitaryUnit]:
-	var units: Array[MilitaryUnit] = game.army.stationed().filter(func(u: MilitaryUnit) -> bool: return is_instance_valid(u.post))
-	var c := Iso.tile_to_world(game.player_village.center)
-	var angle := func(u: MilitaryUnit) -> float:
-		var d := u.post.position - c
-		return fposmod(atan2(d.y, d.x) + PI / 2.0, TAU)
-	units.sort_custom(func(a: MilitaryUnit, b: MilitaryUnit) -> bool:
-		if a.post != b.post:
-			return angle.call(a) < angle.call(b)
-		return a.id < b.id)
-	return units
-
-
-## Where a unit is seen: its body while it is out (a sortie), else its figure
-## on its post.
-func unit_position(u: MilitaryUnit) -> Vector2:
-	if u.out and is_instance_valid(u.walker) and u.walker is Node2D:
-		return (u.walker as Node2D).position
-	var r := u.post.unit_rect(u)
-	return u.post.position + (r.get_center() if r.has_area() else Vector2.ZERO)
+	game.camera.focus(u.seen_position())
 
 
 ## N: the next workplace without its worker (a farm without a farmer, a camp
 ## without a forester, a free mine once miners are known), nearest the village
 ## first, is selected and the view moved there. Nothing if there is none.
 func next_idle_workplace() -> void:
-	var list := idle_workplaces()
+	var list := game.player_village.idle_workplaces()
 	if list.is_empty():
 		return
 	var b: Building = list[(list.find(game.selected) + 1) % list.size()]
 	game.select(b)
 	game.camera.focus(b.position)
-
-
-func idle_workplaces() -> Array[Building]:
-	var v := game.player_village
-	var list: Array[Building] = []
-	for b in v.buildings():
-		if b is Workplace and b.complete and b.working() and not b.tearing_down and (b as Workplace).worker_role() != "" and not is_instance_valid((b as Workplace).worker):
-			list.append(b)
-	if game.is_unlocked("miner"):
-		for o in game.world.map_objects:
-			if o is Mine and (o as Mine).is_free() and o.is_found_by(v):
-				list.append(o)
-	var c := Vector2(v.center)
-	list.sort_custom(func(a: Building, b: Building) -> bool: return Vector2(a.tile).distance_squared_to(c) < Vector2(b.tile).distance_squared_to(c))
-	return list
 
 
 # --- the selection ---------------------------------------------------------------------------

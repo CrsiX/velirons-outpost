@@ -595,7 +595,9 @@ under it.
     levels the hero up when she has the XP (her panel's *Level up*).
   - Keys that find things (Tab through posted units, N for a workplace without its worker, H for the
     hero, Z for the village) move the view as well as selecting, because finding is the point. Tab
-    order is clockwise round the village from the north so it is predictable.
+    order is clockwise round the village from the north so it is predictable. What they find is
+    the game's answer, not the keys' (`Army.posted`, `Village.idle_workplaces`,
+    `MilitaryUnit.seen_position`).
   - **H** held down follows the hero every frame (`GameKeys.follow_hero`).
   - F2 saves a screenshot (`Screenshot`, `Config.SCREENSHOT`; the web build downloads it), F3 steps
     the log level, a key calls the next wave like *Call now*.

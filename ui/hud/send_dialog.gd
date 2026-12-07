@@ -37,7 +37,7 @@ func _ready() -> void:
 		row.stepped.connect(step.bind(res))
 		rows[res] = row
 	target_button.pressed.connect(func() -> void:
-		target = Hud.next_other_village(_game, target)
+		target = _game.player_village.next_other(target)
 		refresh())
 	send_button.pressed.connect(_send)
 
@@ -58,7 +58,7 @@ func bind_village(v: Village) -> void:
 
 func open() -> void:
 	if target < 0 or _game.villages[target] == _village:
-		target = Hud.next_other_village(_game, -1)
+		target = _game.player_village.next_other(-1)
 	open_dialog()
 	refresh()
 
