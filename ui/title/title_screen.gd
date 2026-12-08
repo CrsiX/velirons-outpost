@@ -57,7 +57,7 @@ const SaveListScene := preload("res://ui/title/save_list.tscn")
 ## The build's version and commit, small in the bottom right (BuildInfo); hidden when unknown.
 @onready var version_label: Label = %VersionLabel
 ## Web only, left of the version: reloads the page with its files fetched anew (hard_reload).
-@onready var refresh_link: LinkButton = %RefreshLink
+@onready var refresh_link: Button = %RefreshLink
 ## Why the last start gave up, fading out (Loading.notice).
 @onready var start_notice: Label = %StartNotice
 ## The campaign's map of Veliron (Campaign opens it).

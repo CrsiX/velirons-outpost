@@ -61,7 +61,12 @@ get built and *who* mans the towers, the units will do the rest.
 * Server backend for "good" online multiplayer experience (lobbies, chats,
   rankings, tournaments, ...) while also improving local LAN-only plays
 
-## Tests & Tools
+## Builds & Tests & Tools
+
+The exports from CI and its bots use stripped templates for reduced binary
+size. See the `build_conf/` directory for those. They essentially disable
+everything not required by the game. If a new feature needs any of the
+disabled classes, do not hesitate to re-enable currently disabled classes.
 
 `tests/` holds headless bots that play the game and check what happens.
 Each is a scene that exits 0 when every check passed.

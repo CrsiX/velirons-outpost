@@ -21,6 +21,8 @@ shadow_offset = Vector2(0, 2)
 
 [sub_resource type="StyleBoxEmpty" id="button_focus"]
 
+[sub_resource type="StyleBoxEmpty" id="refresh_link"]
+
 [sub_resource type="StyleBoxFlat" id="button_hover"]
 content_margin_left = 8.0
 content_margin_top = 8.0
@@ -1103,12 +1105,17 @@ PrimaryButton/styles/pressed = SubResource("primary_pressed")
 ReasonLabel/base_type = &"Label"
 ReasonLabel/colors/font_color = Color(1, 0.54117647, 0.47843137, 1)
 ReasonLabel/font_sizes/font_size = 14
-RefreshLink/base_type = &"LinkButton"
+RefreshLink/base_type = &"Button"
 RefreshLink/colors/font_color = Color(0.65882353, 0.6, 0.48627451, 1)
 RefreshLink/colors/font_focus_color = Color(0.65882353, 0.6, 0.48627451, 1)
 RefreshLink/colors/font_hover_color = Color(0.9, 0.82, 0.6, 1)
 RefreshLink/colors/font_pressed_color = Color(0.9, 0.82, 0.6, 1)
 RefreshLink/font_sizes/font_size = 12
+RefreshLink/styles/disabled = SubResource("refresh_link")
+RefreshLink/styles/focus = SubResource("refresh_link")
+RefreshLink/styles/hover = SubResource("refresh_link")
+RefreshLink/styles/normal = SubResource("refresh_link")
+RefreshLink/styles/pressed = SubResource("refresh_link")
 ResearchBar/base_type = &"ProgressBar"
 ResearchBar/styles/background = SubResource("research_bar_bg")
 ResearchBar/styles/fill = SubResource("research_bar_fill")

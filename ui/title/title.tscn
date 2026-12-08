@@ -87,7 +87,7 @@ mouse_filter = 2
 theme_override_constants/separation = 10
 alignment = 2
 
-[node name="RefreshLink" type="LinkButton" parent="SafeArea/VersionRow" unique_id=602847193]
+[node name="RefreshLink" type="Button" parent="SafeArea/VersionRow" unique_id=602847193]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -95,7 +95,7 @@ size_flags_vertical = 4
 tooltip_text = "Reload the game and fetch its files anew"
 theme_type_variation = &"RefreshLink"
 text = "[Refresh]"
-underline = 2
+flat = true
 
 [node name="VersionLabel" type="Label" parent="SafeArea/VersionRow" unique_id=741758027]
 unique_name_in_owner = true
