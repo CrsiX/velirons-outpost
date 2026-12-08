@@ -5,8 +5,10 @@ extends Control
 ## button beside it that folds it away; in portrait a bottom sheet whose
 ## handle, tabs and chevron open it, fold it or pull it along with the finger.
 ## It scrolls by finger from anywhere on its entries, and a press that became
-## a scroll is no tap. The root covers the HUD and lets the mouse through:
-## `panel` is the sidebar / sheet, `toggle_button` its button.
+## a scroll is no tap. A Build entry or a reserve card pressed and dragged off
+## the dock goes onto the map: the building is placed, the unit stationed
+## where it is let go; a tap picks it. The root covers the HUD and lets the
+## mouse through: `panel` is the sidebar / sheet, `toggle_button` its button.
 
 ## The dock changed its size or opened / folded by itself: the Hud lays out
 ## what keeps clear of it.
@@ -16,6 +18,15 @@ signal layout_changed
 signal sheet_moved
 ## The sheet is being pulled by the finger: the placing controls follow it.
 signal sheet_dragged
+## A reserve card's press became a drag onto the map: the Hud shows the unit
+## under the pointer.
+signal unit_drag_started(unit: MilitaryUnit)
+## A reserve card dragged onto the map was let go at `screen_pos`: the Hud
+## stations the unit there unless the pointer is over the HUD.
+signal unit_dropped(unit: MilitaryUnit, screen_pos: Vector2)
+
+## A press that moves further than this (px) is a drag, not a tap.
+const DRAG_THRESHOLD := 12.0
 
 ## Width of the landscape sidebar.
 @export var sidebar_width := 320.0
@@ -59,6 +70,15 @@ var _slide: Tween  # (the glide after a drag; stopped by any new layout)
 var _clock := 0.0  # real seconds (frame time, without the game speed)
 var _scroll_from := NO_POS
 var _scrolled := false
+## A Build entry pressed (its kind), whether it is being dragged onto the map,
+## and whether the press just ended as a drag (its tap then does nothing).
+var _press_build := ""
+var _dragging_build := false
+var _build_dragged := false
+## The unit whose reserve card is pressed, and whether it is being dragged.
+var _press_unit: MilitaryUnit = null
+var _dragging_unit := false
+var _press_pos := Vector2.ZERO
 
 @onready var panel: PanelContainer = %Panel
 @onready var handle: Control = %Handle
@@ -81,6 +101,9 @@ func _ready() -> void:
 		b.gui_input.connect(_on_sheet_drag.bind(b))  # (a tap switches the tab, a drag moves the sheet)
 	toggle_button.pressed.connect(toggle)
 	toggle_button.gui_input.connect(_on_sheet_drag.bind(toggle_button))
+	build_page.build_pressed.connect(_on_build_page_build_pressed)
+	build_page.build_down.connect(_on_build_page_build_down)
+	army_page.card_down.connect(_on_army_page_card_down)
 	panel.resized.connect(_place_toggle)
 	%Pages.minimum_size_changed.connect(func() -> void: _fit_sheet.call_deferred())
 	# A finger scrolls the dock from anywhere on it (as in the library):
@@ -108,6 +131,16 @@ func bind_village(v: Village) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta / maxf(Engine.time_scale, 0.001)
+
+
+## Follows a press on a Build entry or a reserve card (every input event, so
+## the pointer is followed off the dock), and guards the scroll.
+func _input(event: InputEvent) -> void:
+	_scroll_guard(event, _dragging_build or _dragging_unit)
+	if _press_build != "":
+		_build_drag_input(event)
+	elif _press_unit != null:
+		_unit_drag_input(event)
 
 
 # --- layout ------------------------------------------------------------------------------
@@ -355,7 +388,7 @@ func _on_sheet_drag(event: InputEvent, source: Control) -> void:
 			source.accept_event()
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		var y: float = event.global_position.y
-		if not _dragging and absf(y - _press_y) > Hud.DRAG_THRESHOLD:
+		if not _dragging and absf(y - _press_y) > DRAG_THRESHOLD:
 			_dragging = true
 			scroll.visible = true  # (the entries show while it's pulled up)
 			if source is BaseButton:
@@ -402,9 +435,9 @@ func _touch_scrollable(n: Variant) -> void:  # Variant: a deferred call may get 
 
 
 ## A press in the dock that turns into a scroll is no tap: its button doesn't
-## fire on release. The Hud passes every input event here first; `dragging`:
-## an entry or a card is being dragged out onto the map (no scroll).
-func scroll_guard(event: InputEvent, dragging: bool) -> void:
+## fire on release. Every input event passes here first; `dragging`: an entry
+## or a card is being dragged out onto the map (no scroll).
+func _scroll_guard(event: InputEvent, dragging: bool) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			var inside := scroll.is_visible_in_tree() and scroll.get_global_rect().has_point(event.position)
@@ -416,7 +449,7 @@ func scroll_guard(event: InputEvent, dragging: bool) -> void:
 			_scroll_from = NO_POS
 			_scrolled = false
 	elif event is InputEventMouseMotion and _scroll_from != NO_POS and not _scrolled:
-		if absf(event.position.y - _scroll_from.y) > Hud.DRAG_THRESHOLD and is_over(event.position):
+		if absf(event.position.y - _scroll_from.y) > DRAG_THRESHOLD and is_over(event.position):
 			_scrolled = true
 
 
@@ -426,3 +459,78 @@ func _cancel_presses(n: Node) -> void:
 			k.disabled = true  # (resets the press)
 			k.disabled = false
 		_cancel_presses(k)
+
+
+# --- dragging out onto the map -------------------------------------------------------------
+
+## A pressed Build entry: dragged off the dock it becomes the building to
+## place, following the pointer, and is placed where it is let go
+## (Game.drag_build, Game.drop_build).
+func _build_drag_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var pos: Vector2 = event.position
+		if not _dragging_build and pos.distance_to(_press_pos) > DRAG_THRESHOLD and not is_over(pos):
+			_dragging_build = true  # (inside the dock a drag still scrolls it)
+		if _dragging_build:
+			game.drag_build(_press_build, pos)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		_press_build = ""
+		if _dragging_build:
+			_dragging_build = false
+			_build_dragged = true  # (let go on the entry: that's no tap)
+			game.drop_build(event.position)
+			auto_restore()
+
+
+## A pressed reserve card: dragged off the dock the unit follows the pointer
+## over the map (Game.preview_drag) and the Hud is told where it is let go;
+## a tap picks the card and starts stationing it (Game.begin_station).
+func _unit_drag_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var pos: Vector2 = event.position
+		if not _dragging_unit and pos.distance_to(_press_pos) > DRAG_THRESHOLD and not is_over(pos):  # (inside the dock it scrolls)
+			_dragging_unit = true
+			unit_drag_started.emit(_press_unit)
+			auto_collapse()  # uncover the map to drop onto
+		if _dragging_unit:
+			game.preview_drag(_press_unit, pos)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		var unit := _press_unit
+		_press_unit = null
+		army_page.held = null
+		game.end_drag_preview()
+		army_page.queue_refresh()  # catch up on any reserve change deferred during the press
+		# The release is left unhandled on purpose so the card button resets.
+		if _dragging_unit:
+			_dragging_unit = false
+			unit_dropped.emit(unit, event.position)
+			auto_restore()
+		else:
+			army_page.selected_unit = unit
+			army_page.queue_refresh()
+			game.begin_station(unit)
+
+
+# --- signal handlers -----------------------------------------------------------------------
+
+func _on_build_page_build_down(kind: String) -> void:
+	_press_build = kind
+	_dragging_build = false
+	_build_dragged = false
+	_press_pos = get_viewport().get_mouse_position()
+
+
+## A tap picks the building to place (Game.toggle_build); the release that
+## ends a drag is no tap.
+func _on_build_page_build_pressed(kind: String) -> void:
+	if _build_dragged:
+		_build_dragged = false
+		return
+	game.toggle_build(kind)
+
+
+func _on_army_page_card_down(unit: MilitaryUnit) -> void:
+	_press_unit = unit
+	army_page.held = unit
+	_dragging_unit = false
+	_press_pos = get_viewport().get_mouse_position()

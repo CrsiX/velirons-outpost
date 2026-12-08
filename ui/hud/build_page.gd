@@ -3,7 +3,7 @@ extends DockPage
 ## The dock's Build tab: an entry per building the player can place, with its
 ## cost (greyed out while the village can't pay; hidden where the game doesn't
 ## allow it, Game.allows_building). A tap picks the building to place; a drag
-## off the dock places it where it is let go (the Hud follows the press).
+## off the dock places it where it is let go (the Dock follows the press).
 
 ## An entry's button was tapped (Game.toggle_build, unless it was a drag).
 signal build_pressed(kind: String)

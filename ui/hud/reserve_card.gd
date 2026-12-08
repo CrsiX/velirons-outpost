@@ -5,7 +5,7 @@ extends Button
 ## one (away from the barracks) is greyed out with its countdown. Drag it onto
 ## a tower or barracks, or tap it and then tap one.
 
-## Pressed on a unit that can be stationed (the Hud follows the press).
+## Pressed on a unit that can be stationed (the Dock follows the press).
 signal pressed_down(unit: MilitaryUnit)
 
 var unit: MilitaryUnit

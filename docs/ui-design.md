@@ -65,8 +65,8 @@ map editor's slices).
 
 - **One UI for mouse, keyboard and touch.** Targets are finger-sized everywhere, so the same
   controls work on a phone and on a desktop. A press only counts as a drag after it moves
-  `DRAG_THRESHOLD` (one value shared by `Hud`, `Game` and `CameraController`, so a tap is a tap
-  everywhere). A press that turns into a scroll or a drag never fires a button.
+  `DRAG_THRESHOLD` (the same value in `Dock`, `Game`, `CameraController` and `TacticalMap`, so a
+  tap is a tap everywhere). A press that turns into a scroll or a drag never fires a button.
 - **Two layouts, chosen by shape, not device** (§11): landscape and portrait. A narrow desktop
   window should behave like a phone, and a tablet like a desktop. Every screen listens to
   `Layout.changed` or the viewport's `size_changed` and rearranges.
@@ -270,8 +270,14 @@ under it.
   tabs and pages, and the button beside it, which moves into the tab row in portrait. It lays
   itself out when the Hud tells it the orientation and the top bar's height (`arrange`) and signals
   when it opened, folded or changed height, so the Hud can move what keeps clear of it. Its scroll
-  guard sees every input event first (the Hud passes them on), because a press that became a
-  scroll must not fire its button.
+  guard sees every input event (the dock's own `_input`), because a press that became a scroll must
+  not fire its button.
+- **Dragging out of the dock is the dock's** (`Dock._input`): a press on a Build entry or a reserve
+  card, the drag past `DRAG_THRESHOLD` once the pointer has left the dock, and the drop. It needs
+  only the dock and the game (`Game.drag_build` / `drop_build`, `preview_drag`, `begin_station`),
+  so the Hud is not in the way. It signals the Hud only for what is the HUD's: a card's drag
+  starting (`unit_drag_started`: the unit's image under the pointer, `Hud.drag_feedback`) and its
+  drop (`unit_dropped`: the Hud stations it unless the pointer is over the HUD, `Hud.is_over_ui`).
 - The layout constants are in the dock (`Dock`), not `config.gd`, because they aren't balance
   numbers; the sheet's are constants because the map editor's sheet behaves the same. The
   warning delays are tunables, so they are in config (`NO_BUILDER_DELAY`, `STARVATION_WARNING`).
@@ -307,7 +313,8 @@ under it.
 ## 6. Stationing and moving units
 
 - **From the reserve:** tap a unit card, then a finished post (`Game.begin_station`), or drag the
-  card onto a post. Free posts are highlighted and a hint names the unit. A refusal shows as a toast.
+  card onto a post (the dock follows the press, §4). Free posts are highlighted and a hint names the
+  unit. A refusal shows as a toast.
 - **Stationed units:** tapping a unit's figure on its tower selects it (`Game.select_unit`). The
   camera's `press_filter` (`Game._claim_press`) gives such a press to the unit, so the map doesn't
   pan when the finger meant the unit (§7, Picking).

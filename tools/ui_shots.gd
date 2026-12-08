@@ -113,6 +113,10 @@ extends Node
 ## outlined, the Build entry and the marked spot, the spot out of view (the edge arrow), a step
 ## done, the card beside the hero panel, Skip tutorial (hover, the question, its buttons hovered,
 ## Back to the tutorial, Esc) and the end card;
+## (`--only=dock_drag`, not in the full run) dragging from the dock onto the map in landscape
+## and portrait: a Build entry dragged by mouse (mid-drag and dropped), a tap on one, a reserve
+## card dragged onto a tower (mid-drag and dropped), and in portrait a Build entry dragged by
+## finger (touch events);
 ## (`--only=portraits`) a sheet of every cutscene portrait;
 ## (`--only=keys`) the hotkeys help (F1, a real key press) in the game, landscape and
 ## portrait, and in the map editor; (`--only=store`, not in the full run) the store pictures at 2400x1080 (a
@@ -292,6 +296,8 @@ func _run() -> void:
 		await _dock_pages()
 	if only == "dock":
 		await _dock()
+	if only == "dock_drag":
+		await _dock_drag()
 	if only == "research_dialog":
 		await _research_dialog()
 	if only == "market_dialog":
@@ -1566,7 +1572,7 @@ func _confirm_dialog() -> void:
 		var d := g.hud.research_dialog
 		g.hud.open_research()
 		await _frames(10)
-		d.show_tab("arms")
+		d.show_tab(AdvancementData.Category.ARMS)
 		d.select("manual_targeting")
 		d.press_button()
 		await _frames(10)
@@ -2317,7 +2323,7 @@ func _armoury() -> void:
 		_mmove(Vector2(4, 4))
 		if not g.hud.hero_panel.visible:
 			await click.call(g.hud.control_named("hero"))
-		var slot: Button = g.hud.hero_panel.slot_buttons["weapon"]
+		var slot: Button = g.hud.hero_panel.slot_buttons[ItemData.Slot.WEAPON]
 		await click.call(slot)
 		await shot("ar_%s_weapon" % o)
 		var put_on: Button = by_text.call("Put on")
@@ -2460,16 +2466,16 @@ func _research_dialog() -> void:
 		await shot("rd_%s_key_up" % o)
 		await key.call(KEY_RIGHT)
 		await shot("rd_%s_key_right" % o)
-		await hover.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES["hearth"])))
+		await hover.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES[AdvancementData.Category.HEARTH])))
 		await shot("rd_%s_hover_tab" % o)
-		await click.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES["hearth"])))
+		await click.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES[AdvancementData.Category.HEARTH])))
 		await shot("rd_%s_tab_hearth" % o)
 		await key.call(KEY_TAB)
 		await shot("rd_%s_key_tab" % o)
 		await key.call(KEY_TAB, true)
 		await key.call(KEY_TAB, true)
 		await shot("rd_%s_key_shift_tab" % o)
-		await click.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES["stronghold"])))
+		await click.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES[AdvancementData.Category.STRONGHOLD])))
 		_mmove(Vector2(4, 4))
 		await key.call(KEY_ENTER)
 		await _frames(10)
@@ -2480,7 +2486,7 @@ func _research_dialog() -> void:
 		_mmove(Vector2(4, 4))
 		await _frames(6)
 		await shot("rd_%s_cancelled" % o)
-		await click.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES["arms"])))
+		await click.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES[AdvancementData.Category.ARMS])))
 		await click.call(by_tip.call(AdvancementData.find("manual_targeting").display_name))
 		_mmove(Vector2(4, 4))
 		await _frames(4)
@@ -2909,6 +2915,109 @@ func _dock() -> void:
 		_mmove(Vector2(4, 4))
 		g.hud.show_tab("build")
 		await _frames(6)
+	await _landscape()
+	g.queue_free()
+	await _frames(3)
+
+
+## Dragging from the dock onto the map (docs/ui-design.md §4): a Build entry
+## by mouse (and, in portrait, by finger) and a reserve card onto a tower.
+func _dock_drag() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 777
+	add_child(g)
+	await _frames(60)
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	g.fog.reveal_all()
+	g.economy.add("gold", 5000)
+	g.economy.add("materials", 2000)
+	g.economy.add("food", 500)
+	var v := g.player_village
+	var center := func(c: Control) -> Vector2:
+		return _win(c.get_global_transform_with_canvas() * (c.size / 2.0))
+	var on_map := func(world_pos: Vector2) -> Vector2:
+		return _win(g.camera.world_to_screen(world_pos))
+	var towers: Array = g.world.buildings.filter(func(b: Building) -> bool: return b is Tower and b.complete and b.village == v)
+	towers.sort_custom(func(a: Tower, b: Tower) -> bool: return a.tile.y < b.tile.y or (a.tile.y == b.tile.y and a.tile.x < b.tile.x))
+	for size: Vector2i in [landscape, portrait]:
+		var o := "land" if size == landscape else "port"
+		var tower: Tower = towers[0] if size == landscape else towers[1]  # (an unmanned one each time)
+		await _size(size)
+		g.camera.focus(tower.position + (Vector2(0, 200) if size == portrait else Vector2.ZERO))  # (portrait: above the sheet)
+		await _frames(10)
+		_mmove(Vector2(4, 4))
+		# A Build entry (a light stone) dragged onto the map by mouse, to a free
+		# spot in the map's upper middle (clear of the dock, the log and the edges).
+		g.hud.show_tab("build")
+		await _frames(8)
+		var vp := g.get_viewport().get_visible_rect().size
+		var spot := Vector2i(-1, -1)
+		for fy in range(25, 45, 3):  # (near an edge the map would pan)
+			for fx in range(20, 60, 3):
+				var tile := Iso.to_tile(g.camera.screen_to_world(Vector2(vp.x * fx / 100.0, vp.y * fy / 100.0)))
+				if spot == Vector2i(-1, -1) and g.construction.placement_error("lightstone", tile) == "":
+					spot = tile
+		print("light stone spot %s" % spot)
+		var to: Vector2 = on_map.call(Iso.tile_to_world(spot))
+		g.hud.scroll_to(g.hud.build_page.buttons["lightstone"])  # (below the first entries)
+		await _frames(6)
+		var from: Vector2 = center.call(g.hud.build_page.buttons["lightstone"])
+		_mmove(from)
+		await _frames(2)
+		await _mdrag(from, to)
+		await shot("dd_%s_build_mid_drag" % o)
+		_mouse(to, false)
+		await _frames(10)
+		await shot("dd_%s_build_dropped" % o)
+		g.cancel_mode()
+		_mmove(Vector2(4, 4))
+		await _frames(6)
+		# A tap on a Build entry picks the building to place.
+		g.hud.show_tab("build")
+		await _frames(8)
+		var b: Control = g.hud.build_page.buttons["tower"]
+		var at: Vector2 = center.call(b)
+		_mmove(at)
+		await _frames(2)
+		_mouse(at, true)
+		await _frames(2)
+		_mouse(at, false)
+		await _frames(10)
+		await shot("dd_%s_build_tapped" % o)
+		g.cancel_mode()
+		await _frames(6)
+		# A reserve card dragged onto a tower.
+		var unit := g.army.recruit("archer")
+		g.hud.show_tab("army")
+		await _frames(10)
+		var card: Control = g.hud.army_page.cards.filter(func(c: ReserveCard) -> bool: return c.unit == unit)[0]
+		at = center.call(card)
+		var post: Vector2 = on_map.call(tower.position + Vector2(0, -40))
+		_mmove(at)
+		await _frames(2)
+		await _mdrag(at, post)
+		await shot("dd_%s_card_mid_drag" % o)
+		_mouse(post, false)
+		await _frames(20)
+		await shot("dd_%s_card_dropped" % o)
+		g.deselect()
+		_mmove(Vector2(4, 4))
+		await _frames(6)
+		if size == portrait:
+			# A Build entry dragged by finger.
+			g.hud.show_tab("build")
+			await _frames(8)
+			g.hud.scroll_to(g.hud.build_page.buttons["lightstone"])
+			await _frames(6)
+			from = center.call(g.hud.build_page.buttons["lightstone"])
+			await _tdrag(from, to)
+			await shot("dd_port_build_touch_mid_drag")
+			_touch(to, false)
+			await _frames(10)
+			await shot("dd_port_build_touch_dropped")
+			g.cancel_mode()
+			await _frames(6)
 	await _landscape()
 	g.queue_free()
 	await _frames(3)

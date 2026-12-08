@@ -1,0 +1,99 @@
+---
+paths:
+  - "**/*.gd"
+  - "**/*.tscn"
+  - "**/*.tres"
+---
+
+# GDScript style and project structure
+
+The official Godot GDScript style guide and its "Project organization" page, plus what a senior Godot developer expects on top. `.gdlintrc` enforces what a linter can; the rest is review. Engine traps are in `gdscript-gotchas.md`, UI scene rules in `ui.md`. New code and code you rework follow this; don't reformat untouched files just to comply (it buries real changes in the diff).
+
+## Project structure
+
+- **Group by feature, not by file type.** A scene, its script and its own resources sit side by side under one feature folder (`ui/hud/dock.tscn` + `dock.gd`), not in `scenes/`, `scripts/`, `textures/` trees. The simulation (`scripts/`) has no scenes of its own yet; when map entities become scenes they move into feature folders the same way.
+- **File and folder names are `snake_case`**, the file named after its `class_name` (`TownHall` → `town_hall.gd`). Godot exports are case-sensitive on Linux, Android and the web.
+- **Data is Resources.** A table of kinds is a `Resource` class (`XxxData`, typed `@export`s, documented in its header) with one `.tres` per kind under `data/<table>/`. Never a `Dictionary` literal standing in for a typed record.
+- **Autoloads are few** and only for truly global services (`Settings`, `Layout`, `Net`, `PopupStack`, `Loading`, ...). Game state belongs to `Game` and its `Village`s, reached by passing references (`bind(game)`), not by a new autoload.
+- **`.gd.uid` and scene `uid=` / `unique_id=` are committed** (reproducible builds, `build.md`). Never hand-edit a scene the editor can save; if you must, see `ui.md` ("Hand-written `.tscn`").
+
+## Naming
+
+| Thing | Style | Example |
+|---|---|---|
+| `class_name`, inner class, enum name, node in a scene | `PascalCase` | `class_name ScreenDim`, `%ModeWord` |
+| function, variable, signal, file | `snake_case` | `func refresh()`, `var unit_count` |
+| constant, enum member | `CONSTANT_CASE` | `const DRAG_THRESHOLD`, `State.IDLE` |
+| preloaded scene / script, type alias | `PascalCase` | `const RowScene := preload(...)`, `const State = BuildJob.State` |
+| private member | leading `_` | `var _root`, `func _fit()` |
+| bool | reads as a question | `is_open`, `can_afford`, `has_hero` |
+
+- **Signals are past tense** (`died`, `upgraded`, `layout_changed`) or `<thing>_requested` for a child asking its parent to act (`library_requested`). Not `on_x` / `do_x`.
+- **Handlers are `_on_<emitter>_<signal>`** (`_on_close_button_pressed`), the name the editor generates.
+- **`_` means private and is honoured**: no other script, nor a bot, calls or reads a `_member`. If a bot needs it, make it a public, documented member.
+- Leading-underscore for an unused parameter (`_delta`) as the linter asks.
+
+## Order inside a script
+
+The style guide's order; lint does not enforce it (`.gdlintrc` leaves `class-definitions-order` off for the large older files), so keep it by hand:
+
+1. `@tool`, `@icon`, `@static_unload`
+2. `class_name`, then `extends`
+3. `##` doc comment of the class
+4. `signal`s
+5. `enum`s
+6. `const`s (preloaded scenes included)
+7. static variables
+8. `@export` variables
+9. remaining public variables, then private (`_`) ones
+10. `@onready` variables
+11. `_static_init()`, static functions
+12. built-in virtuals in lifecycle order: `_init`, `_enter_tree`, `_ready`, `_process`, `_physics_process`, `_input`, `_unhandled_input`, `_unhandled_key_input`, `_notification`, `_exit_tree`, other overrides (`_draw`, `_get_property_list`, ...)
+13. public methods, then private methods
+14. signal handlers (`_on_*`) last
+15. inner classes
+
+Don't interleave constants with variables (a `preload` beside the `var` that holds its instance is the common slip): group them.
+
+## Formatting
+
+- **Tabs** for indentation; continuation lines get two indent levels. One statement per line.
+- **Two blank lines** between functions and between top-level blocks; one inside a function to separate steps.
+- `.gdlintrc` turns line length off; still break a line that no longer fits a normal editor (a long `if` into named locals, a long call one argument per line with a trailing comma).
+- Double quotes. `and` / `or` / `not`, not `&&` / `||` / `!`. No parentheses around `if` / `while` conditions. Spaces around operators and after commas, none inside brackets.
+- Number literals: `0.5` not `.5`, `1.0` not `1.`; underscores in long numbers (`1_000_000`); lowercase hex.
+- `##` doc comments on every `class_name` and every public member whose name doesn't say it all; they show in the editor's help. `#` for notes inside code. Comments say *why*; numbers stay in the code (CLAUDE.md).
+- **Comments go on their own line above the code they explain**, at its indentation. Keep end-of-line comments for a word or two where a line above would be clumsy. Never wrap a comment in parentheses: `# keeps the button's press`, not `# (keeps the button's press)`. Older code still uses `# (...)` at line ends: convert the comments in lines you touch anyway, not whole files.
+
+## Static typing (always)
+
+- **Type everything**: variables, parameters, return values (`-> void` too), typed arrays and dictionaries (`Array[Unit]`, `Dictionary[StringName, int]`). `:=` only when the type is obvious from the right-hand side (a literal, a constructor, `preload`); otherwise write it. Warnings are errors here (`gdscript-gotchas.md`).
+- Cast with `as` and check for `null` where a value may be another type; prefer `is` checks to duck-typed `has_method`.
+- `StringName` (`&"name"`) for action names, groups, animation and meta keys; `NodePath` (`^"path"`) where a path is the parameter type.
+- No `Variant` unless it is truly any value (or the freed-node case in `gdscript-gotchas.md`).
+
+## Nodes, scenes and communication
+
+- **Call down, signal up.** A parent calls methods on its children and passes them their dependencies; a child never reaches up to call into its parent's logic (`get_parent().do_x()`, `owner` chains, absolute paths like `/root/...`) and never assumes what its parent is; reading the parent's geometry to place itself (`Dialog` centring, `ScreenDim`) is fine. Siblings talk through their common parent. Large decoupled events go through a signal on the object that owns the state (`economy.changed`), not a global event bus.
+- **Reach nodes by `%UniqueName`** in `@onready` typed vars. No `get_node("A/B/C")`, `$A/B/C` chains or `get_child(i)`.
+- **A scene is self-contained**: it runs when opened alone in the editor (F6) without errors, its dependencies are injected (`bind(...)`) or `@export`ed, and it never needs a specific place in the tree.
+- **Compose in scenes, not code**, where the structure is static: nodes, layout, theme variations and signal connections between a scene's own nodes belong in the `.tscn`. Instance and `add_child` in code only for what is dynamic (list rows, things built from data). Connect in code with `signal.connect(callable)`, never string-based `connect("name", ...)`.
+- **Configure with `@export`**, not magic values in `_ready`: a layout margin or a colour a designer would tweak is an export or a theme item; a game tunable is in `data/` or `Config`.
+- **`@export` typed node references** (`@export var target: Node2D`) or injected references, rather than node paths in strings.
+- **`_ready` order is children first.** Don't rely on a sibling's `_ready` having run; have the parent wire them.
+- **Process only when needed**: `set_process(false)` while hidden or idle, prefer signals and `Timer`s / `create_tween()` to polling in `_process`.
+- Free with `queue_free()`; a node that can outlive its target checks `is_instance_valid`.
+
+## Resources and data
+
+- Resources loaded from `data/` are shared and read-only at runtime (`gdscript-gotchas.md`); `duplicate()` before changing one for a single unit.
+- `preload` (a `const`) for what a script always needs; `load` / `ResourceLoader` only for what is chosen at runtime.
+- Custom resources get a `class_name`, typed `@export`s and a header doc; they open in the inspector and diff as text (`.tres`). Binary `.res` only for generated bulk data nobody edits by hand (the baked title maps, `data/title_maps/`).
+
+## What review looks for beyond lint
+
+- One responsibility per script; a script that is really several things is split by architecture (what the player or the simulation sees as one thing), not by line count.
+- Public API is small, typed and documented; everything else is `_`.
+- No hard-coded tunables, colours or font sizes in code (CLAUDE.md, `ui.md`).
+- No `print` in game code except deliberate debug output behind a flag: use the game log (`GameLog`) or `push_warning` / `push_error`.
+- Every player action is a `Commands` entry (co-op), every saved field has its `SaveGame` line.

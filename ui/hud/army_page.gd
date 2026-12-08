@@ -6,7 +6,7 @@ extends DockPage
 ## *Send...*; then an entry per unit kind to recruit (MilitaryData.recruitable),
 ## hidden while locked.
 
-## A reserve card was pressed (the Hud follows it: a tap or a drag).
+## A reserve card was pressed (the Dock follows it: a tap or a drag).
 signal card_down(unit: MilitaryUnit)
 ## *Upgrade selected* (the Hud opens the upgrade dialog).
 signal upgrade_requested(unit: MilitaryUnit)

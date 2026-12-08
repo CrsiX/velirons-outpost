@@ -14,9 +14,6 @@ extends CanvasLayer
 ##               or tap a tab). It gets out of the way while you place a
 ##               building, station or drag a unit, or look at a selection.
 
-## A press that moves further than this (px) is a drag, not a tap.
-const DRAG_THRESHOLD := 12.0
-
 var game: Game
 
 var _root: Control
@@ -87,10 +84,6 @@ var _relayout_queued := false
 var build_page: BuildPage
 var village_page: VillagePage
 var army_page: ArmyPage
-## A Build entry pressed (its kind), and whether it's being dragged onto the map.
-var _press_build := ""
-var _dragging_build := false
-var _build_dragged := false
 
 ## What is selected: its lines and actions (bottom left; portrait: above the sheet).
 var info_panel: InfoPanel
@@ -108,9 +101,6 @@ const TradeDialogScene := preload("res://ui/hud/trade_dialog.tscn")
 var end_screen: EndScreen
 const EndScreenScene := preload("res://ui/hud/end_screen.tscn")
 
-var _press_unit: MilitaryUnit = null
-var _press_pos := Vector2.ZERO
-var _dragging_unit := false
 ## A unit's image under the pointer while it is dragged, "Release to withdraw".
 var drag_feedback: DragFeedback
 const DragFeedbackScene := preload("res://ui/hud/drag_feedback.tscn")
@@ -350,10 +340,7 @@ func _build_dock() -> void:
 	build_page = dock.build_page
 	village_page = dock.village_page
 	army_page = dock.army_page
-	build_page.build_pressed.connect(_on_build_pressed)
-	build_page.build_down.connect(_on_build_down)
 	village_page.send_requested.connect(open_send_dialog)
-	army_page.card_down.connect(_on_card_down)
 	army_page.upgrade_requested.connect(open_upgrade)
 	army_page.send_requested.connect(func(_u: MilitaryUnit) -> void: open_send_unit_dialog())
 	for p: DockPage in dock.pages.values():
@@ -361,6 +348,8 @@ func _build_dock() -> void:
 	dock.layout_changed.connect(_relayout)
 	dock.sheet_moved.connect(_fit_overlays)
 	dock.sheet_dragged.connect(func() -> void: mode_controls.fit(_top_h, 0.0, dock.sheet_h))
+	dock.unit_drag_started.connect(_on_dock_unit_drag_started)
+	dock.unit_dropped.connect(_on_dock_unit_dropped)
 	await dock.bind(game)
 
 
@@ -397,87 +386,6 @@ func _fit_overlays() -> void:
 	var bottom := dock.sheet_h if _portrait else 0.0
 	mode_controls.fit(_top_h, dock.side_width(), bottom)
 	info_panel.fit(_top_h, bottom)
-
-
-# --- reserve card press / drag ----------------------------------------------------------
-
-func _on_card_down(unit: MilitaryUnit) -> void:
-	_press_unit = unit
-	army_page.held = unit
-	_dragging_unit = false
-	_press_pos = _root.get_viewport().get_mouse_position()
-
-
-## A Build entry pressed: dragged off the dock it becomes the building to
-## place, following the pointer (a plain tap picks it, see Game.toggle_build).
-func _on_build_down(kind: String) -> void:
-	_press_build = kind
-	_dragging_build = false
-	_build_dragged = false
-	_press_pos = _root.get_viewport().get_mouse_position()
-
-
-func _input(event: InputEvent) -> void:
-	dock.scroll_guard(event, _dragging_build or _dragging_unit)
-	if _press_build != "":
-		_build_drag_input(event)
-		return
-	if _press_unit == null:
-		return
-	if event is InputEventMouseMotion:
-		var pos: Vector2 = event.position
-		if not _dragging_unit and pos.distance_to(_press_pos) > DRAG_THRESHOLD and not is_over_dock(pos):  # (inside the dock it scrolls)
-			_dragging_unit = true
-			drag_feedback.start(Art.tex("unit_" + _press_unit.kind))
-			dock.auto_collapse()  # uncover the map to drop onto
-		if _dragging_unit:
-			game.preview_drag(_press_unit, pos)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-		var unit := _press_unit
-		_press_unit = null
-		army_page.held = null
-		game.end_drag_preview()
-		army_page.queue_refresh()  # catch up on any reserve change deferred during the press
-		# The release is left unhandled on purpose so the card button resets.
-		if _dragging_unit:
-			_dragging_unit = false
-			if not is_over_ui(event.position):
-				game.drop_unit(unit, event.position)
-			dock.auto_restore()
-		else:
-			army_page.selected_unit = unit
-			army_page.queue_refresh()
-			game.begin_station(unit)
-
-
-func _build_drag_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		var pos: Vector2 = event.position
-		if not _dragging_build and pos.distance_to(_press_pos) > DRAG_THRESHOLD and not is_over_dock(pos):
-			_dragging_build = true  # (inside the dock a drag still scrolls it)
-		if _dragging_build:
-			game.drag_build(_press_build, pos)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-		_press_build = ""
-		if _dragging_build:
-			_dragging_build = false
-			_build_dragged = true  # (let go on the entry: that's no tap)
-			game.drop_build(event.position)
-			dock.auto_restore()
-
-
-func _on_build_pressed(kind: String) -> void:
-	if _build_dragged:
-		_build_dragged = false
-		return
-	game.toggle_build(kind)
-
-
-func is_over_ui(screen_pos: Vector2) -> bool:
-	for c: Control in [top_bar, dock.panel, dock.toggle_button, info_panel, mode_controls.hint_panel, mode_controls.cancel_button, mode_controls.place_bar, trade_dialog, end_screen, hero_panel, settings, send_dialog, send_unit_dialog, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
-		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
-			return true
-	return false
 
 
 # --- info panel, placing ------------------------------------------------------------
@@ -768,6 +676,15 @@ func open_stats(tab := "") -> void:
 
 # --- drag feedback -------------------------------------------------------------------------
 
+## A screen position is over a part of the HUD that is shown (a drop or a
+## tap there is not on the map).
+func is_over_ui(screen_pos: Vector2) -> bool:
+	for c: Control in [top_bar, dock.panel, dock.toggle_button, info_panel, mode_controls.hint_panel, mode_controls.cancel_button, mode_controls.place_bar, trade_dialog, end_screen, hero_panel, settings, send_dialog, send_unit_dialog, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
+		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
+			return true
+	return false
+
+
 func is_over_dock(screen_pos: Vector2) -> bool:
 	return dock != null and dock.is_over(screen_pos)
 
@@ -783,6 +700,18 @@ func show_drag_feedback(tex: Texture2D, screen_pos: Vector2, state: String) -> v
 func hide_drag_feedback() -> void:
 	drag_feedback.stop()
 	dock.show_withdraw(false)
+
+
+## A reserve card dragged out of the dock (the dock follows the press).
+func _on_dock_unit_drag_started(unit: MilitaryUnit) -> void:
+	drag_feedback.start(Art.tex("unit_" + unit.kind))
+
+
+## Let go over the map: stationed there if it can go there; over the HUD:
+## nothing happens.
+func _on_dock_unit_dropped(unit: MilitaryUnit, screen_pos: Vector2) -> void:
+	if not is_over_ui(screen_pos):
+		game.drop_unit(unit, screen_pos)
 
 
 # --- overlays -------------------------------------------------------------------------------
