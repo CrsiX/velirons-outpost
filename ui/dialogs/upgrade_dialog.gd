@@ -103,11 +103,11 @@ func _process(delta: float) -> void:
 ## level 1. {"stats": its numbers, "food": what it eats ("" if nothing to
 ## say), "desc": its short description}, all with icon tokens. `factor`: the
 ## game's upkeep_factor.
-static func facts(from_kind: String, from_level: int, opt: Dictionary, factor := 1.0) -> Dictionary:
-	var k: String = opt["to"]
+static func facts(from_kind: StringName, from_level: int, opt: Dictionary, factor := 1.0) -> Dictionary:
+	var k: StringName = opt["to"]
 	var lv: int = opt["level"]
 	var change := k == from_kind
-	var md := MilitaryData.find(StringName(k))
+	var md := MilitaryData.find(k)
 	var stats: Array[String] = []
 	var was := from_level
 	if md.has_stat(MilitaryData.Stat.AURA):  # (its damage is only a counter-strike)

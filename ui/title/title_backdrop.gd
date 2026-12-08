@@ -240,7 +240,7 @@ func _spawn_due() -> void:
 ## nearest the village (Aqua.eligibility, as the waves use), at the deep tile
 ## nearest the village, as a scene is short; (-1, -1) when it has none (an
 ## amphibian then comes down the road).
-func water_spawn(kind: String) -> Vector2i:
+func water_spawn(kind: StringName) -> Vector2i:
 	var spawns: Array = game.waves.aqua(game.player_village).get(kind, [])
 	var c := Vector2(game.player_village.center)
 	var best := Vector2i(-1, -1)
@@ -298,7 +298,7 @@ func _place(p: TitlePost, taken: Array[Vector2i]) -> void:
 			push_warning("Title backdrop: no room for a %s in %s" % [kind, scene.display_name])
 			return
 		b = v.construction._new_building(kind, tile, not p.site)
-		taken.append_array(Building.footprint(tile, BuildingData.find(StringName(kind)).size))
+		taken.append_array(Building.footprint(tile, BuildingData.find(kind).size))
 		if p.site:
 			v.construction.queue.append(b)
 			v.construction.changed.emit()
@@ -346,7 +346,7 @@ func _wall_tower() -> Tower:
 ## A free spot for `kind` right by the road, `lo` to `hi` road tiles before
 ## the gate (nearest the middle of that stretch), clear of `taken`; where the
 ## woods close in there, a little further along the road.
-func _by_road(kind: String, lo: int, hi: int, taken: Array[Vector2i]) -> Vector2i:
+func _by_road(kind: StringName, lo: int, hi: int, taken: Array[Vector2i]) -> Vector2i:
 	var spot := _by_road_in(kind, lo, hi, taken)
 	var widen := 0
 	while spot.x < 0 and widen < 3:
@@ -358,8 +358,8 @@ func _by_road(kind: String, lo: int, hi: int, taken: Array[Vector2i]) -> Vector2
 
 
 ## `off`: how far off the road it may stand (0: touching it).
-func _by_road_in(kind: String, lo: int, hi: int, taken: Array[Vector2i], off := 0) -> Vector2i:
-	var size: int = BuildingData.find(StringName(kind)).size
+func _by_road_in(kind: StringName, lo: int, hi: int, taken: Array[Vector2i], off := 0) -> Vector2i:
+	var size: int = BuildingData.find(kind).size
 	var best := Vector2i(-1, -1)
 	var best_score := INF
 	var n := route.size()
@@ -380,8 +380,8 @@ func _by_road_in(kind: String, lo: int, hi: int, taken: Array[Vector2i], off := 
 
 
 ## A free spot for `kind` on the shore (by water) nearest the village, clear of `taken`.
-func _by_shore(kind: String, taken: Array[Vector2i]) -> Vector2i:
-	var size: int = BuildingData.find(StringName(kind)).size
+func _by_shore(kind: StringName, taken: Array[Vector2i]) -> Vector2i:
+	var size: int = BuildingData.find(kind).size
 	return _nearest(func(t: Vector2i) -> bool:
 		if not _fits(kind, t, taken):
 			return false
@@ -417,10 +417,10 @@ func _touches_road(t: Vector2i, size: int) -> bool:
 
 
 ## Free for `kind` (ignoring cost), not on or right next to `taken`.
-func _fits(kind: String, t: Vector2i, taken: Array[Vector2i]) -> bool:
+func _fits(kind: StringName, t: Vector2i, taken: Array[Vector2i]) -> bool:
 	if game.player_village.construction.placement_error(kind, t, true) != "":
 		return false
-	for f in Building.footprint(t, BuildingData.find(StringName(kind)).size):
+	for f in Building.footprint(t, BuildingData.find(kind).size):
 		for k in taken:
 			if maxi(absi(f.x - k.x), absi(f.y - k.y)) <= 1:
 				return false

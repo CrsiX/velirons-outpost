@@ -22,7 +22,7 @@ var quiet_until := -1
 ## ([]: its theme's, as their waves come), its guards ([]: its theme's) and
 ## their HP scale (<= 0: the waking wave's), and whether a cleared one stays
 ## cleared for good.
-var kinds_any: Array[String] = []
+var kinds_any: Array[StringName] = []
 var guard_kinds: Array = []
 var guard_hp := 0.0
 var stays_cleared := false
@@ -66,10 +66,10 @@ func door() -> Vector2i:
 
 ## The kinds it sends in wave `n` (those whose wave has come; rats come in
 ## packs, not here), at least goblins.
-func kinds_for(n: int) -> Array[String]:
+func kinds_for(n: int) -> Array[StringName]:
 	if not kinds_any.is_empty():
 		return kinds_any.duplicate()
-	var out: Array[String] = []
+	var out: Array[StringName] = []
 	for k in theme().kinds:
 		if k == Config.WAVE_FILLER or (EnemyData.exists(k) and EnemyData.find(k).wave_mix != null and n >= EnemyData.find(k).wave_mix.from_wave):
 			out.append(k)
@@ -230,7 +230,7 @@ func refresh() -> void:
 		_glow.visible = awake
 
 ## "Orcs and gargoyles".
-static func _plural_list(kinds: Array[String]) -> String:
+static func _plural_list(kinds: Array[StringName]) -> String:
 	var names: Array[String] = []
 	for k in kinds:
 		var n := EnemyData.find(k).display_name

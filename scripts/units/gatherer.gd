@@ -11,7 +11,7 @@ var state: int:
 	get: return job.state
 var target: Corpse:
 	get: return job.target
-var carried: Array[String]:
+var carried: Array[StringName]:
 	get: return job.carried
 
 

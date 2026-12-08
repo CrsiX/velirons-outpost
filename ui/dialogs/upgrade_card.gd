@@ -24,7 +24,7 @@ const FACT_GAP := "  ·  "
 @export var picture_gap := 12.0
 
 ## The kind it upgrades to (the unit's own kind for the level-up).
-var to := ""
+var to: StringName = &""
 ## Not reached yet (shown greyed out under a lock).
 var locked := false
 var level_up := false
@@ -63,7 +63,7 @@ func set_data(unit: MilitaryUnit, opt: Dictionary, factor: float, first: bool, w
 	cost = opt["cost"]
 	_v_rule.visible = not first and not portrait
 	_h_rule.visible = not first and portrait
-	var nm := MilitaryData.find(StringName(to)).display_name
+	var nm := MilitaryData.find(to).display_name
 	_name_label.text = nm
 	var side := picture_side_portrait if portrait else picture_side
 	picture.custom_minimum_size = Vector2(side, side)

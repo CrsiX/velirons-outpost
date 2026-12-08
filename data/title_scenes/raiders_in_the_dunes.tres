@@ -16,7 +16,7 @@ road = 4
 
 [sub_resource type="Resource" id="Resource_qfyu8"]
 script = ExtResource("2_of1lk")
-kinds = Array[String](["goblin_raider", "goblin_raider", "goblin_raider", "wolf", "wolf"])
+kinds = Array[StringName]([&"goblin_raider", &"goblin_raider", &"goblin_raider", &"wolf", &"wolf"])
 from_road = 24
 every = 18.0
 gap = 1.4
@@ -65,7 +65,7 @@ map_seed = 7
 speed = 0.33
 hero = "defend"
 civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
-buildings = Array[String](["farm", "camp"])
+buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_h615e")]([SubResource("Resource_gxvl3"), SubResource("Resource_lp8fk")])
 enemies = Array[ExtResource("2_of1lk")]([SubResource("Resource_qfyu8")])
 camera_from = SubResource("Resource_8g8h0")

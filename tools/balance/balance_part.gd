@@ -50,7 +50,7 @@ func _scheduled(table: Array, none: int = 0) -> int:
 	return out
 
 
-func _buildings_of(kind: String) -> Array[Building]:
+func _buildings_of(kind: StringName) -> Array[Building]:
 	var out: Array[Building] = []
 	for b in village.buildings():
 		if b.kind == kind and not b.tearing_down:
@@ -124,10 +124,10 @@ func _train_need(u: MilitaryUnit, levels: int) -> float:
 # --- placing ----------------------------------------------------------------------------
 
 ## Places a `kind` where it is worth most; remembers when there was no spot.
-func _place(kind: String) -> void:
+func _place(kind: StringName) -> void:
 	if not _site_room():
 		return
-	var cost := BuildingData.find(StringName(kind)).cost.to_dict()
+	var cost := BuildingData.find(kind).cost.to_dict()
 	if not _can_afford(cost):
 		_note_missing(cost, true, _critical_kind(kind))
 		return
@@ -146,17 +146,17 @@ func _place(kind: String) -> void:
 
 
 ## Whether gold may buy the material for a `kind` that can't be afforded.
-func _critical_kind(_kind: String) -> bool:
+func _critical_kind(_kind: StringName) -> bool:
 	return false
 
 
 ## Seconds before a `kind` that found no spot is tried again.
-func _retry(_kind: String) -> float:
+func _retry(_kind: StringName) -> float:
 	return 20.0
 
 
-func _spot(kind: String) -> Vector2i:
-	var size := BuildingData.find(StringName(kind)).size
+func _spot(kind: StringName) -> Vector2i:
+	var size := BuildingData.find(kind).size
 	var c := village.center
 	var radius := int(_params["scan_radius"])
 	var best := Vector2i(-1, -1)
@@ -175,11 +175,11 @@ func _spot(kind: String) -> Vector2i:
 
 
 ## Whatever _score needs once per search (the roads a post covers already).
-func _spot_context(_kind: String) -> Dictionary:
+func _spot_context(_kind: StringName) -> Dictionary:
 	return {}
 
 
-func _score(_kind: String, t: Vector2i, size: int, _ctx: Dictionary) -> float:
+func _score(_kind: StringName, t: Vector2i, size: int, _ctx: Dictionary) -> float:
 	return -_centre(t, size).distance_to(Vector2(village.center))  # close to home
 
 

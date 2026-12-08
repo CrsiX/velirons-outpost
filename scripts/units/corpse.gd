@@ -13,7 +13,7 @@ extends Node2D
 ## out it rises (Waves.rise_ghoul). Laid to rest (`at_rest`), it never does.
 
 var game: Game
-var kind := "goblin"
+var kind: StringName = &"goblin"
 var wave := 0
 var grid_pos := Vector2.ZERO
 var time_left := Config.CORPSE_LIFETIME
@@ -58,7 +58,7 @@ func label() -> String:
 	return "corpse %d" % uid
 
 
-func setup(p_game: Game, p_kind: String, p_wave: int, at: Vector2) -> void:
+func setup(p_game: Game, p_kind: StringName, p_wave: int, at: Vector2) -> void:
 	game = p_game
 	kind = p_kind
 	wave = p_wave

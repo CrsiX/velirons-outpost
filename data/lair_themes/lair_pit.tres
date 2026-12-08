@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_0f0et")
 display_name = "smoking pit"
-kinds = Array[String](["orc", "gargoyle"])
-guards = Array[String](["orc", "orc", "goblin"])
+kinds = Array[StringName]([&"orc", &"gargoyle"])
+guards = Array[StringName]([&"orc", &"orc", &"goblin"])
 order = 3

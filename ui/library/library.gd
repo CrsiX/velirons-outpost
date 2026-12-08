@@ -329,11 +329,11 @@ static func _enemies() -> Array[Dictionary]:
 		for id in EnemyData.ids():
 			var e := EnemyData.find(id)
 			if e.library and e.family == fam:  # (not the smaller slimes: part of the slime's entry)
-				out.append(_enemy(String(id)))
+				out.append(_enemy(id))
 	return out
 
 
-static func _enemy(kind: String) -> Dictionary:
+static func _enemy(kind: StringName) -> Dictionary:
 	var e := EnemyData.find(kind)
 	var fam := EnemyFamilyData.find(e.family)
 	var f := PackedStringArray(["%s: %s" % [fam.display_name, fam.description]])
@@ -429,7 +429,7 @@ static func _enemy(kind: String) -> Dictionary:
 
 ## A poisoner's dose (Config.POISON_DECAY ..., its EnemyData.poison): "Poisons: 11 at once, then
 ## x0.65 every 1.4 s while 0.5 or more (about 30 in all)".
-static func _poison_fact(kind: String) -> String:
+static func _poison_fact(kind: StringName) -> String:
 	var e := EnemyData.find(kind)
 	var p := Poison.params(e)
 	var first := e.scaled_damage()
@@ -438,7 +438,7 @@ static func _poison_fact(kind: String) -> String:
 
 
 ## What a water monster does (docs/aquatic-design.md), from its data.
-static func _water_facts(kind: String) -> PackedStringArray:
+static func _water_facts(kind: StringName) -> PackedStringArray:
 	var e := EnemyData.find(kind)
 	var f := PackedStringArray()
 	match e.habitat:
@@ -476,7 +476,7 @@ static func _water_facts(kind: String) -> PackedStringArray:
 
 
 ## "At most 2 in a wave" (and how the cap grows), from its WaveMix.
-static func _max_count_text(kind: String) -> String:
+static func _max_count_text(kind: StringName) -> String:
 	var mix := EnemyData.find(kind).wave_mix
 	var t := "At most %d in a wave" % mix.max_count
 	if mix.max_count_every > 0:
@@ -485,7 +485,7 @@ static func _max_count_text(kind: String) -> String:
 
 
 ## A rider's, a wolf's and the undead horse's lines (docs/enemies-design.md §10.12).
-static func _mounted_facts(kind: String) -> PackedStringArray:
+static func _mounted_facts(kind: StringName) -> PackedStringArray:
 	var e := EnemyData.find(kind)
 	var f := PackedStringArray()
 	if e is MountedData:
@@ -509,7 +509,7 @@ static func _mounted_facts(kind: String) -> PackedStringArray:
 
 
 ## What a corpse of `kind` brings home ("3 food"; "nothing").
-static func _corpse_text(kind: String) -> String:
+static func _corpse_text(kind: StringName) -> String:
 	var loot := EnemyData.find(kind).scaled_collect()
 	var c := PackedStringArray()
 	for r: int in Economy.Res.values():
@@ -520,7 +520,7 @@ static func _corpse_text(kind: String) -> String:
 
 
 ## The first wave `kind` marches in (0: only from lairs and camps).
-static func _enemy_from_wave(kind: String) -> int:
+static func _enemy_from_wave(kind: StringName) -> int:
 	if kind == Config.WAVE_FILLER:
 		return 1
 	var e := EnemyData.find(kind)
@@ -535,7 +535,7 @@ static func _units() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var top := Config.MAX_UNIT_LEVEL - 1
 	for id in MilitaryData.ids():
-		var kind := String(id)
+		var kind := id
 		var m := MilitaryData.find(id)
 		var f := PackedStringArray()
 		f.append("On towers and in the barracks" if "tower" in m.posts else "Barracks only")
@@ -620,7 +620,7 @@ static func _units() -> Array[Dictionary]:
 static func _buildings() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for id in BuildingData.buildings():
-		var kind := String(id)
+		var kind := id
 		var b := BuildingData.find(id)
 		var f := PackedStringArray()
 		if kind == "hut":
@@ -676,8 +676,8 @@ static func _buildings() -> Array[Dictionary]:
 		if pm.hall_name != "":
 			hf.append("A %s hall is the %s, a war tent: a town hall in all but its look and name" % [pm.display_name.to_lower(), pm.hall_name])
 	out.append({"name": th.display_name, "art": th.art, "text": th.description, "facts": hf})
-	for kind: String in ["gate", "wall"]:
-		var p := BuildingData.find(StringName(kind))
+	for kind: StringName in [&"gate", &"wall"]:
+		var p := BuildingData.find(kind)
 		var f := PackedStringArray([_hp_fact(kind)])
 		for i in range(1, p.level_count()):
 			f.append("Level %d: %s%s" % [i + 1, p.at_level(i + 1).cost.text(), _fort_note(i + 1)])
@@ -688,9 +688,9 @@ static func _buildings() -> Array[Dictionary]:
 
 
 ## "HP 100 / 200 / 400" (per level) and what a repair costs.
-static func _hp_fact(kind: String) -> String:
+static func _hp_fact(kind: StringName) -> String:
 	var parts := PackedStringArray()
-	for v in BuildingData.find(StringName(kind)).hp:
+	for v in BuildingData.find(kind).hp:
 		parts.append(_n(v))
 	if kind == "hut":
 		return "HP 1: any enemy that gets to it burns it"
@@ -722,9 +722,9 @@ static func _fort_note(lv: int) -> String:
 	return ""
 
 
-static func _tower_facts(kind: String) -> PackedStringArray:
+static func _tower_facts(kind: StringName) -> PackedStringArray:
 	var f := PackedStringArray()
-	var d := BuildingData.find(StringName(kind)) as TowerData
+	var d := BuildingData.find(kind) as TowerData
 	f.append("Range %s tiles" % _n(d.base_range))
 	for i in range(1, d.level_count()):
 		var l := d.at_level(i + 1) as TowerLevelData

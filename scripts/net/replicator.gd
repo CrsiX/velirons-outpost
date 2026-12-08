@@ -254,7 +254,7 @@ func _snapshot_for(id: int, all: Array) -> Dictionary:
 func _village_data(v: Village) -> Dictionary:
 	var army := []
 	for u in v.army.units:
-		army.append([u.nid, u.kind, u.level, u.state, game.id_of(u.post), u.train_xp, u.uid, u.travel_to.id if u.travel_to else -1, snappedf(u.hp, 0.5), ceilf(u.revive_left), u.slot, u.out, u.revive_at_post])
+		army.append([u.nid, String(u.kind), u.level, u.state, game.id_of(u.post), u.train_xp, u.uid, u.travel_to.id if u.travel_to else -1, snappedf(u.hp, 0.5), ceilf(u.revive_left), u.slot, u.out, u.revive_at_post])
 	var w := game.waves
 	# Map objects' states (docs/world-design.md §9), global unlocks, relics.
 	var objs := []
@@ -286,7 +286,7 @@ func _village_data(v: Village) -> Dictionary:
 
 
 func _building_spawn(b: Building) -> Dictionary:
-	var s := {"k": b.kind, "t": b.tile, "v": b.village.id if b.village else -1, "f": b.get("flip") == true, "u": b.uid}
+	var s := {"k": String(b.kind), "t": b.tile, "v": b.village.id if b.village else -1, "f": b.get("flip") == true, "u": b.uid}
 	if b.made_of != "stone":
 		s["m"] = b.made_of
 	return s
@@ -319,7 +319,7 @@ func _building_state(b: Building) -> Dictionary:
 		var inc := []
 		for i in b.slots.size():
 			var g: MilitaryUnit = b.slots[i]
-			sl.append([g.nid, g.kind, g.level, snappedf(g.train_xp, 1.0), g.out, g.is_downed()] if g else [])
+			sl.append([g.nid, String(g.kind), g.level, snappedf(g.train_xp, 1.0), g.out, g.is_downed()] if g else [])
 			inc.append(b.incoming_slots[i].nid if b.incoming_slots[i] else 0)
 		st["sl"] = sl
 		st["in"] = inc
@@ -327,7 +327,7 @@ func _building_state(b: Building) -> Dictionary:
 		var be := (b as TownHall).bench
 		var bu: MilitaryUnit = be.slots[0]
 		st["bn"] = be.nid
-		st["bsl"] = [bu.nid, bu.kind, bu.level, snappedf(bu.train_xp, 1.0), bu.out, bu.is_downed()] if bu else []
+		st["bsl"] = [bu.nid, String(bu.kind), bu.level, snappedf(bu.train_xp, 1.0), bu.out, bu.is_downed()] if bu else []
 		st["bin"] = be.incoming_slots[0].nid if be.incoming_slots[0] else 0
 	if b is Hut:
 		st["r"] = b.ruined
@@ -362,11 +362,11 @@ func _describe(n: Node) -> Array:
 		var e := n as Enemy
 		if e.dead and not e.shell:  # (a hatched egg's shell stays a while)
 			return []
-		return [e.nid, "e", {"k": e.kind, "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": e.loot_gold, "lc": not e.loot_cargo.is_empty(), "rz": e.raised, "ud": e.undead, "sh": e.shell, "air": e.airborne, "ld": e.landed, "fd": e.fed, "fa": e.faded, "ch": e.channel_to if e.channel_to != Vector2.INF else null, "dv": int(e.dive), "efx": e.fx, "k": e.kind, "mt": e.mount, "mh": snappedf(e.mount_hp, 0.5), "mm": e.mount_max, "cg": e.charge_ready}), e.current_tile(), -1, false]
+		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": e.loot_gold, "lc": not e.loot_cargo.is_empty(), "rz": e.raised, "ud": e.undead, "sh": e.shell, "air": e.airborne, "ld": e.landed, "fd": e.fed, "fa": e.faded, "ch": e.channel_to if e.channel_to != Vector2.INF else null, "dv": int(e.dive), "efx": e.fx, "k": String(e.kind), "mt": e.mount, "mh": snappedf(e.mount_hp, 0.5), "mm": e.mount_max, "cg": e.charge_ready}), e.current_tile(), -1, false]
 	if n is Soldier:
 		var s := n as Soldier
 		vid = s.unit.village.id if s.unit.village else -1
-		return [s.nid, "s", {"k": s.unit.kind, "n": s.unit.nid, "v": vid}, _unit_state(s).merged({"hp": snappedf(s.unit.hp, 0.5), "l": s.unit.level, "k": s.unit.kind}), s.current_tile(), vid, false]
+		return [s.nid, "s", {"k": String(s.unit.kind), "n": s.unit.nid, "v": vid}, _unit_state(s).merged({"hp": snappedf(s.unit.hp, 0.5), "l": s.unit.level, "k": String(s.unit.kind)}), s.current_tile(), vid, false]
 	if n is Summon:
 		var el := n as Summon
 		if el.dead:
@@ -382,7 +382,7 @@ func _describe(n: Node) -> Array:
 		return [ca.nid, "ca", {"from": ca.from.id, "to": ca.to.id, "u": ca.uid}, _unit_state(ca), ca.current_tile(), vid, false]
 	if n is Corpse:
 		var co := n as Corpse
-		return [co.nid, "co", {"k": co.kind, "u": co.uid, "p": co.grid_pos}, {"a": snappedf(co.modulate.a, 0.1), "dn": co.downed}, co.tile(), -1, false]
+		return [co.nid, "co", {"k": String(co.kind), "u": co.uid, "p": co.grid_pos}, {"a": snappedf(co.modulate.a, 0.1), "dn": co.downed}, co.tile(), -1, false]
 	return []
 
 

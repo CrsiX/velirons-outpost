@@ -24,7 +24,7 @@ enum State { RESERVE, MARCHING, STATIONED, RETURNING, TRAVELLING, DOWNED }
 static var _next_id := 1
 
 var id := 0
-var kind := ""
+var kind: StringName = &""
 ## Takes no orders (fixed()): set by a scenario (scenario 7's grove druids).
 var bound := false
 ## 0-based: 0 = level 1 ... Config.MAX_UNIT_LEVEL - 1.
@@ -62,7 +62,7 @@ var cry_bonus := 0.0
 var cry_until := -1.0
 
 
-func _init(p_kind: String) -> void:
+func _init(p_kind: StringName) -> void:
 	id = _next_id
 	_next_id += 1
 	set_kind(p_kind)
@@ -70,14 +70,14 @@ func _init(p_kind: String) -> void:
 
 
 ## Becomes `p_kind` (recruiting, or specialising), with that kind's behavior.
-func set_kind(p_kind: String) -> void:
+func set_kind(p_kind: StringName) -> void:
 	kind = p_kind
 	behavior = BEHAVIORS[role()].new()
 
 
 ## Its kind's data (data/military/<kind>.tres).
 func data() -> MilitaryData:
-	return MilitaryData.find(StringName(kind))
+	return MilitaryData.find(kind)
 
 
 ## Its attack's data (MilitaryData.attack); only for a unit that has one.
@@ -292,7 +292,7 @@ func upgrade_options() -> Array[Dictionary]:
 	if can_upgrade():
 		out_opts.append({"to": kind, "level": level + 1, "cost": upgrade_cost()})
 	if level + 1 >= Config.BRANCH_MIN_LEVEL and (village == null or village.game.allows_branches()):
-		for b in MilitaryData.branches_of(StringName(kind)):
+		for b in MilitaryData.branches_of(kind):
 			var branch := MilitaryData.find(b).branch_cost.scaled(1.0 - (village.adv_bonus("branch_cost") if village else 0.0))
 			out_opts.append({"to": String(b), "level": 0, "cost": branch})
 	return out_opts
@@ -304,6 +304,6 @@ func locked_branches() -> Array[String]:
 	var out: Array[String] = []
 	if fixed() or level + 1 >= Config.BRANCH_MIN_LEVEL or (village != null and not village.game.allows_branches()):
 		return out
-	for b in MilitaryData.branches_of(StringName(kind)):
+	for b in MilitaryData.branches_of(kind):
 		out.append(String(b))
 	return out

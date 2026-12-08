@@ -16,7 +16,7 @@ road = 3
 
 [sub_resource type="Resource" id="Resource_3ivv6"]
 script = ExtResource("2_bqgn8")
-kinds = Array[String](["goblin", "goblin", "goblin", "goblin", "goblin", "orc"])
+kinds = Array[StringName]([&"goblin", &"goblin", &"goblin", &"goblin", &"goblin", &"orc"])
 from_road = 18
 every = 14.0
 gap = 1.2
@@ -66,7 +66,7 @@ road = 1
 speed = 0.33
 hero = "defend"
 civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
-buildings = Array[String](["farm", "camp"])
+buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_dda4o")]([SubResource("Resource_rcit8"), SubResource("Resource_6cvg5"), SubResource("Resource_7jkk3")])
 enemies = Array[ExtResource("2_bqgn8")]([SubResource("Resource_3ivv6")])
 camera_from = SubResource("Resource_6eapg")

@@ -243,7 +243,7 @@ docs point at data files; every bot passes and lint is clean.
 
 ## Phase 2: kind checks become types
 
-Status: **not started**.
+Status: **in progress** (steps 0 and 1 committed).
 
 About 100 checks compare a kind with a quoted id (`b.kind == "gate"`,
 `kind in ["wall", "gate"]`, `Siege.BARRIERS.has(b.kind)`). Each one is a
@@ -350,6 +350,20 @@ Out of scope:
   stays with the farm (growing, the field, the shed, the farmer) stays in
   `Farm`. `balance_recorder.gd`'s `is Farm and not (b is Stall)` becomes
   `is Farm`.
+- **`BenchPost`** (`scripts/buildings/bench_post.gd`, `extends MilitaryPost`):
+  a post whose units sit on benches, turn out when enemies come in range
+  (sortie) and revive on their bench. `Barracks` and `HallBench` extend it;
+  today `HallBench` (the town hall's bench) extends `Barracks`, so the
+  barracks helpers (`tutorial.gd`, `scenario_2.gd`) need
+  `and not b is HallBench`. What every bench post shares (benches and their
+  sitters, turn-out range, `act_center`, reviving at the post) moves to
+  `BenchPost`; the 2x2 yard, its art and the barracks level table stay in
+  `Barracks`. `Grove` stays under `Barracks` (its data calls it the druids'
+  own barracks, and it uses the barracks levels). Every `is Barracks` is
+  reviewed: the army, combat, sortie, tactical map and spider mother checks
+  mean any bench post and become `is BenchPost`; the barracks helpers, the
+  balancing bot's barracks wants and the tests keep `is Barracks`, and the
+  `not b is HallBench` exclusions go. Glossary: *Bench post*.
 - **`BuildingData.script_class: Script`** replaces `Construction.KIND_SCRIPTS`
   and `World.PIECE_SCRIPTS`: each `.tres` names the script its building is made
   of (`gate.tres` names `gate.gd`), so adding a building is adding a file. The
@@ -417,12 +431,13 @@ after step 0, which the plan allows.
 | 3 | barrier | `Data refactor: barrier kinds` | `Gate`, `BarrierPart`, `BuildingData.barrier` and `solid`: `static_piece.gd`, `building.gd` (`_spikes`), `siege.gd`, `pathing.gd`, `construction.gd` (`Siege.BARRIERS`), `enemy.gd` (waiting at a gate, raid targets). Murder holes on wall towers (balance change, docs). Glossary: *Barrier*, already added. |
 | 4 | tower | `Data refactor: tower kinds` | `Watchtower`: `tower.gd`, the `towers()` helpers in `scenario_runner.gd` and `tutorial.gd`, `title_backdrop.gd`, `map_shot.gd`, the balancing bot's tower checks (`balance_military.gd`). |
 | 5 | larder | `Data refactor: larder kinds` | `Larder` under `Farm`, `Stall`, `Market`; every `is Farm` reviewed (rats: `rat_behavior.gd`, `barracks.gd`, `scenario_2.gd`; saves and the replicator; `population.gd`), the `farms()` helpers (`scenario_runner.gd`, `tutorial.gd`), `warnings.gd`, `balance_recorder.gd`. Glossary: *Larder*, already added. |
-| 6 | building | `Data refactor: building kinds` | The rest of the buildings: `construction.gd` (the hut's size rule, farms and deserts or barren zones, one marketplace by a road, the tutorial's camp), `game.gd` (lightstone, market), `library.gd` (hut), `scenario_runner.gd` (wall tower pieces), the map pieces (`map_data.gd`, `editor_tools.gd`'s town hall and camp, `iso_view.gd`, `MapPlan.PIECE_COLORS` as a `BuildingData` field). |
-| 7 | enemy | `Data refactor: enemy kinds` | Rat (`game.gd`, `waves.gd`), octopus (`waves.gd`'s log level, a data field), witch (`soldier.gd`), wolf and spiderling (`library.gd`), `Config.WAVE_FILLER` in `library.gd`, `corpse.gd`. |
-| 8 | military | `Data refactor: military kinds` | Military units: `military_unit.gd` (the grove takes only druids: a field of `MilitaryData` or of the grove's data), `military_data.gd`, the hero's look (`hero_look.gd`) if it compares ids, the unit checks the scenarios share. The `BEHAVIORS` map stays (see Wanted later). |
-| 9 | story | `Data refactor: story kinds` | What is left in story code becomes named `StringName` consts in its own file: `scenario_3.gd` (archer), `scenario_7.gd` (druid), `scenario_9.gd` (vampire), `scenario_11.gd` (camp), `legion_company.gd` (legion captain), `tutorial.gd`, `scenario_runner.gd`'s generic id lookups (`must_stand`, sites; these take ids from the scenario and are not kind checks). |
-| 10 | tools | `Data refactor: tools` | `tools/ui_shots.gd` (about 23 checks), the rest of the balancing bot (`balance_military.gd`, `balance_economy.gd`, `balance_part.gd`), `tools/map_shot.gd`. Tool consts are local to the tool. |
-| 11 | linting | `Data refactor: linting` | A check in `tests/lint.sh` that fails on a kind compared with a quoted literal (`kind ==`, `!=`, `in` followed by `"` or `&"`) in `scripts/`, `ui/` and `tools/`; `.claude/rules/gdscript-gotchas.md` says why and points at this phase's rules (moved there when this plan is deleted). |
+| 6 | bench | `Data refactor: bench kinds` | `BenchPost` between `MilitaryPost` and `Barracks`, `HallBench` moved under it (see Design); every `is Barracks` / `as Barracks` reviewed (`army.gd`, `combat.gd`, `game.gd`, `tactical_map.gd`, `spider_mother_behavior.gd`, `game_keys.gd`, `commands.gd`, `tutorial.gd`, `scenario_2.gd`, the balancing bot, `ui_shots.gd`, tests). Docs: `military-design.md`, `village-design.md` (the hall's bench). Glossary: *Bench post*. |
+| 7 | building | `Data refactor: building kinds` | The rest of the buildings: `construction.gd` (the hut's size rule, farms and deserts or barren zones, one marketplace by a road, the tutorial's camp), `game.gd` (lightstone, market), `library.gd` (hut), `scenario_runner.gd` (wall tower pieces), the map pieces (`map_data.gd`, `editor_tools.gd`'s town hall and camp, `iso_view.gd`, `MapPlan.PIECE_COLORS` as a `BuildingData` field). |
+| 8 | enemy | `Data refactor: enemy kinds` | Rat (`game.gd`, `waves.gd`), octopus (`waves.gd`'s log level, a data field), witch (`soldier.gd`), wolf and spiderling (`library.gd`), `Config.WAVE_FILLER` in `library.gd`, `corpse.gd`. |
+| 9 | military | `Data refactor: military kinds` | Military units: `military_unit.gd` (the grove takes only druids: a field of `MilitaryData` or of the grove's data), `military_data.gd`, the hero's look (`hero_look.gd`) if it compares ids, the unit checks the scenarios share. The `BEHAVIORS` map stays (see Wanted later). |
+| 10 | story | `Data refactor: story kinds` | What is left in story code becomes named `StringName` consts in its own file: `scenario_3.gd` (archer), `scenario_7.gd` (druid), `scenario_9.gd` (vampire), `scenario_11.gd` (camp), `legion_company.gd` (legion captain), `tutorial.gd`, `scenario_runner.gd`'s generic id lookups (`must_stand`, sites; these take ids from the scenario and are not kind checks). |
+| 11 | tools | `Data refactor: tools` | `tools/ui_shots.gd` (about 23 checks), the rest of the balancing bot (`balance_military.gd`, `balance_economy.gd`, `balance_part.gd`), `tools/map_shot.gd`. Tool consts are local to the tool. |
+| 12 | linting | `Data refactor: linting` | A check in `tests/lint.sh` that fails on a kind compared with a quoted literal (`kind ==`, `!=`, `in` followed by `"` or `&"`) in the `.gd` files of `scripts/`, `ui/` and `tools/` (only GDScript: the Python art tools compare their own style names, not game kinds); `.claude/rules/gdscript-gotchas.md` says why and points at this phase's rules (moved there when this plan is deleted). |
 
 A step may find that a check belongs to another step; it does it where it
 fits best and fixes this table in the same commit.
@@ -430,10 +445,10 @@ fits best and fixes this table in the same commit.
 ### Done when
 
 No kind compared with a quoted literal is left outside story consts (the lint
-check of step 11 passes); `KIND_SCRIPTS`, `PIECE_SCRIPTS`, `Siege.BARRIERS`
-and `Pathing.FREE_WALK_KINDS` are gone; `is Farm` and `is Tower` need no kind
-check beside them; the design docs, `.claude/rules/` and the glossary describe
-`Gate`, `Watchtower`, `Larder`, `BarrierPart` and `script_class`; every bot
+check of step 12 passes); `KIND_SCRIPTS`, `PIECE_SCRIPTS`, `Siege.BARRIERS`
+and `Pathing.FREE_WALK_KINDS` are gone; `is Farm`, `is Tower` and `is Barracks` need no kind
+or class check beside them; the design docs, `.claude/rules/` and the glossary describe
+`Gate`, `Watchtower`, `Larder`, `BenchPost`, `BarrierPart` and `script_class`; every bot
 passes and lint is clean.
 
 ## Phase 3: split `enemy.gd` (outline)

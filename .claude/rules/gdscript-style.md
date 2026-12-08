@@ -69,7 +69,7 @@ Don't interleave constants with variables (a `preload` beside the `var` that hol
 
 - **Type everything**: variables, parameters, return values (`-> void` too), typed arrays and dictionaries (`Array[Unit]`, `Dictionary[StringName, int]`). `:=` only when the type is obvious from the right-hand side (a literal, a constructor, `preload`); otherwise write it. Warnings are errors here (`gdscript-gotchas.md`).
 - Cast with `as` and check for `null` where a value may be another type; prefer `is` checks to duck-typed `has_method`.
-- `StringName` (`&"name"`) for action names, groups, animation and meta keys; `NodePath` (`^"path"`) where a path is the parameter type.
+- `StringName` (`&"name"`) for action names, groups, animation and meta keys, and for the ids of kinds: `kind` on `Building`, `Enemy`, `MilitaryUnit` and `Corpse` (and `Game.build_kind`) is a `StringName` like the registries' ids (`BuildingData.find(kind)`, no conversion), and so is a list of kinds (`Array[StringName]`, in data files too: `Array[StringName]([&"orc"])`). `NodePath` (`^"path"`) where a path is the parameter type.
 - No `Variant` unless it is truly any value (or the freed-node case in `gdscript-gotchas.md`).
 
 ## Nodes, scenes and communication

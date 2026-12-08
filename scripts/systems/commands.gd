@@ -173,8 +173,8 @@ func _unassign_miner(v: Village, a: Dictionary) -> Dictionary:
 # --- buildings -----------------------------------------------------------------------
 
 func _place_building(v: Village, a: Dictionary) -> Dictionary:
-	var kind := str(a.get("kind", ""))
-	if not BuildingData.is_building(StringName(kind)) or not Construction.KIND_SCRIPTS.has(kind) or not game.allows_building(kind):
+	var kind := StringName(str(a.get("kind", "")))
+	if not BuildingData.is_building(kind) or not Construction.KIND_SCRIPTS.has(kind) or not game.allows_building(kind):
 		return fail("Can't build that")
 	var tile: Vector2i = a.get("tile", Vector2i(-1, -1))
 	var err := v.construction.placement_error(kind, tile)
@@ -443,8 +443,8 @@ func _unassign_worker(v: Village, a: Dictionary) -> Dictionary:
 # --- army ----------------------------------------------------------------------------
 
 func _recruit_unit(v: Village, a: Dictionary) -> Dictionary:
-	var kind := str(a.get("kind", ""))
-	if not MilitaryData.exists(StringName(kind)):
+	var kind := StringName(str(a.get("kind", "")))
+	if not MilitaryData.exists(kind):
 		return fail("Unknown unit")
 	if not game.is_unlocked(kind):
 		return fail("Not unlocked yet")
@@ -458,8 +458,8 @@ func _upgrade_unit(v: Village, a: Dictionary) -> Dictionary:
 		return fail("That isn't your unit")
 	if u.state == MilitaryUnit.State.TRAVELLING:
 		return fail("It's on its way to another village")
-	var to := str(a.get("to", ""))
-	if to != "" and not MilitaryData.exists(StringName(to)):
+	var to := StringName(str(a.get("to", "")))
+	if to != &"" and not MilitaryData.exists(to):
 		return fail("It can't become that")
 	var err := v.army.upgrade_error(u, to)
 	if err != "":

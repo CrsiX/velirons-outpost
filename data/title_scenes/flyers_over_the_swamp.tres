@@ -16,7 +16,7 @@ road = 18
 
 [sub_resource type="Resource" id="Resource_eugwm"]
 script = ExtResource("2_y0yjn")
-kinds = Array[String](["gargoyle", "gargoyle", "gargoyle", "vampire", "vampire"])
+kinds = Array[StringName]([&"gargoyle", &"gargoyle", &"gargoyle", &"vampire", &"vampire"])
 from_road = 34
 every = 16.0
 gap = 1.6
@@ -67,7 +67,7 @@ map_seed = 38
 speed = 0.33
 hero = "defend"
 civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
-buildings = Array[String](["farm", "camp"])
+buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_e41v3")]([SubResource("Resource_2vq33"), SubResource("Resource_or1bx"), SubResource("Resource_j6tc6")])
 enemies = Array[ExtResource("2_y0yjn")]([SubResource("Resource_eugwm")])
 camera_from = SubResource("Resource_gb5iu")

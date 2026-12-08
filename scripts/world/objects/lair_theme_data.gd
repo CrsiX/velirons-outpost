@@ -10,9 +10,9 @@ extends Resource
 @export var display_name := ""
 ## The enemy kinds it sends with a wave (those whose wave has come; goblins
 ## otherwise).
-@export var kinds: Array[String] = []
+@export var kinds: Array[StringName] = []
 ## The enemy kinds standing guard by it when it wakes, one per guard.
-@export var guards: Array[String] = []
+@export var guards: Array[StringName] = []
 ## Its place in lists (the library).
 @export var order := 0
 

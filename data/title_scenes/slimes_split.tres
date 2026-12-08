@@ -16,7 +16,7 @@ road = 4
 
 [sub_resource type="Resource" id="Resource_wcv6f"]
 script = ExtResource("2_lgcwm")
-kinds = Array[String](["slime3", "slime3", "goblin", "goblin"])
+kinds = Array[StringName]([&"slime3", &"slime3", &"goblin", &"goblin"])
 from_road = 16
 every = 15.0
 gap = 2.0
@@ -55,7 +55,7 @@ map_seed = 38
 speed = 0.33
 hero = "defend"
 civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
-buildings = Array[String](["farm", "camp"])
+buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_u6gg8")]([SubResource("Resource_rexlw"), SubResource("Resource_mx53k")])
 enemies = Array[ExtResource("2_lgcwm")]([SubResource("Resource_wcv6f")])
 camera_from = SubResource("Resource_j4ded")

@@ -84,7 +84,7 @@ enum Category { ARMS, STRONGHOLD, HEARTH, FRONTIER }
 ## Enemy kinds: only these notice the village's own trade caravans
 ## (TradeCaravan.noticed_by); the rest don't hold them at the market, turn them
 ## back or go for them. Accidental harm (cleave, splash, blasts) still hits them.
-@export var camouflage: Array[String] = []
+@export var camouflage: Array[StringName] = []
 ## Towers (watchtowers, wall towers, the town hall's post) reach this share
 ## farther; adds to the relics' tower_range.
 @export var tower_range := 0.0

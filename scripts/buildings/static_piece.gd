@@ -16,7 +16,7 @@ func _build_visuals() -> void:
 func _look() -> String:
 	if devastated:
 		return material_art("%s_ruin" % kind)
-	return material_art(kind if level == 1 else "%s_%d" % [kind, level])
+	return material_art(String(kind) if level == 1 else "%s_%d" % [kind, level])
 
 
 func has_ruin_art() -> bool:

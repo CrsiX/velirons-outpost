@@ -47,7 +47,7 @@ var names := {}
 ## (Wenna's guild house).
 var homes := {}
 ## Built for free at the start (Config.START_BUILDINGS' rules).
-var buildings: Array[String] = []
+var buildings: Array[StringName] = []
 ## How many of the village's 9 huts stand (the ones nearest the centre); the
 ## rest are ruins.
 var huts_standing := 9
@@ -96,11 +96,11 @@ var walk_text := ""
 # --- rules --------------------------------------------------------------------------------
 
 ## Military kinds that can be recruited ([]: all, as unlocked on the map).
-var units: Array[String] = []
+var units: Array[StringName] = []
 ## Units can be recruited at all (false: only those the scenario gives).
 var recruiting := true
 ## Buildings that can be placed ([]: all).
-var build: Array[String] = []
+var build: Array[StringName] = []
 ## Buildings may go inside the village's walls too, on free tiles off the
 ## road (scenario 5's fort, where barracks and training grounds stand inside).
 var build_inside := false
@@ -131,7 +131,7 @@ var must_live: Array[String] = []
 var army_upkeep := 1.0
 ## Building kinds that must not fall: once every one of a kind is devastated
 ## (or gone), the scenario is lost (the guild warehouse).
-var must_stand: Array[String] = []
+var must_stand: Array[StringName] = []
 ## Towers and posts shoot an octopus's arm holding one of ours before any
 ## other target (Enemy.holding; scenario 9's priest), not the octopus.
 var arms_first := false
@@ -171,7 +171,7 @@ var first_wave_call := true
 ## instead of the last (0: the last).
 var repeat_last := false
 var more_each_wave := {}
-var rotate_kinds: Array[String] = []
+var rotate_kinds: Array[StringName] = []
 var rotate_count := 0
 var repeat_steps: Array[Dictionary] = []
 var repeat_base := 0

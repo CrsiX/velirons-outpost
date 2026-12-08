@@ -21,4 +21,4 @@ deed_stat = "trade.sold"
 deed_count = 10
 deed_text = "sales delivered"
 excludes = "guild_partners"
-camouflage = Array[String](["thief"])
+camouflage = Array[StringName]([&"thief"])

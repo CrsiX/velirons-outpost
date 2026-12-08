@@ -63,8 +63,8 @@ func _in_state(s: int) -> Array[MilitaryUnit]:
 	return units.filter(func(u: MilitaryUnit) -> bool: return u.state == s)
 
 
-func recruit(kind: String) -> MilitaryUnit:
-	if not game.is_unlocked(kind) or not MilitaryData.find(StringName(kind)).recruit or not village.economy.spend_cost(village.recruit_cost(kind), "units"):
+func recruit(kind: StringName) -> MilitaryUnit:
+	if not game.is_unlocked(kind) or not MilitaryData.find(kind).recruit or not village.economy.spend_cost(village.recruit_cost(kind), "units"):
 		return null
 	var u := MilitaryUnit.new(kind)
 	u.village = village
@@ -438,10 +438,10 @@ func train(unit: MilitaryUnit, amount: float) -> float:
 
 ## "" if `unit` can take upgrade `to` (its own kind: the next level; a
 ## specialisation: its level 1) now, else why not.
-func upgrade_error(unit: MilitaryUnit, to: String = "") -> String:
+func upgrade_error(unit: MilitaryUnit, to: StringName = &"") -> String:
 	if unit == null or not unit.is_available():
 		return "Not now: it's downed or away"
-	var kind := unit.kind if to == "" else to
+	var kind := unit.kind if to == &"" else to
 	for opt in unit.upgrade_options():
 		if opt["to"] == kind:
 			if not village.economy.can_afford_cost(opt["cost"]):
@@ -454,10 +454,10 @@ func upgrade_error(unit: MilitaryUnit, to: String = "") -> String:
 ## specialisation `to` (from BRANCH_MIN_LEVEL on). Paid in gold. A unit that
 ## can't stay on its post as its new kind (an Inquisitor on a tower) walks
 ## back into the reserve.
-func upgrade(unit: MilitaryUnit, to: String = "") -> bool:
+func upgrade(unit: MilitaryUnit, to: StringName = &"") -> bool:
 	if upgrade_error(unit, to) != "":
 		return false
-	var kind := unit.kind if to == "" else to
+	var kind := unit.kind if to == &"" else to
 	var opt: Dictionary = unit.upgrade_options().filter(func(o: Dictionary) -> bool: return o["to"] == kind)[0]
 	village.economy.spend_cost(opt["cost"], "upgrades")
 	var was := unit.display_name()
@@ -476,7 +476,7 @@ func upgrade(unit: MilitaryUnit, to: String = "") -> bool:
 	return true
 
 
-func _set_level(unit: MilitaryUnit, kind: String, level: int) -> void:
+func _set_level(unit: MilitaryUnit, kind: StringName, level: int) -> void:
 	var ratio := unit.hp / maxf(unit.max_hp(), 1.0)
 	if kind != unit.kind:
 		unit.behavior.on_leave(unit.walker if unit.out else unit.post, unit)

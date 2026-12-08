@@ -6,12 +6,12 @@ extends DockPage
 ## off the dock places it where it is let go (the Dock follows the press).
 
 ## An entry's button was tapped (Game.toggle_build, unless it was a drag).
-signal build_pressed(kind: String)
+signal build_pressed(kind: StringName)
 ## An entry's button went down: it may become a drag onto the map.
-signal build_down(kind: String)
+signal build_down(kind: StringName)
 
 ## The buildings offered, in order.
-const KINDS: Array[String] = ["watchtower", "barracks", "farm", "camp", "lightstone", "training", "market", "stall"]
+const KINDS: Array[StringName] = ["watchtower", "barracks", "farm", "camp", "lightstone", "training", "market", "stall"]
 
 ## Kind -> its entry.
 var entries := {}
@@ -27,7 +27,7 @@ func set_columns(n: int) -> void:
 
 func _build() -> void:
 	for kind in KINDS:
-		var spec := BuildingData.find(StringName(kind))
+		var spec := BuildingData.find(kind)
 		var e := _entry(grid)
 		e.set_data(Art.tex(spec.art), spec.display_name, spec.description, "Place  (%s)" % spec.cost.icons(), spec.art, game.player_village.banner_tint())
 		e.button.tooltip_text = "Tap, then tap the map; or drag it onto the map"
@@ -38,6 +38,6 @@ func _build() -> void:
 
 
 func _refresh() -> void:
-	for kind: String in entries:
-		(buttons[kind] as Button).disabled = not village.economy.can_afford_cost(BuildingData.find(StringName(kind)).cost)
+	for kind: StringName in entries:
+		(buttons[kind] as Button).disabled = not village.economy.can_afford_cost(BuildingData.find(kind).cost)
 		(entries[kind] as Control).visible = game.allows_building(kind)

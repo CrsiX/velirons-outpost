@@ -43,7 +43,7 @@ const LOW_PRIORITY_TILES := 1000.0
 ## or surfacing (all three untargetable).
 enum Dive { UP, DIVING, DOWN, SURFACING }
 
-var kind := ""
+var kind: StringName = &""
 var max_hp := 10.0
 var hp := 10.0
 var wave := 0
@@ -209,7 +209,7 @@ var _net_sprite: Sprite2D = null
 var ride_in := false
 
 
-func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: String) -> void:
+func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: StringName) -> void:
 	game = p_game
 	kind = p_kind
 	hp_scale = p_hp_scale
@@ -799,7 +799,7 @@ func back_to_road() -> void:
 ## Turns into `new_kind` where it stands (a raider's goblin): a new number,
 ## its HP (the same share of it), speed, behavior and look; its wave and
 ## target stay (Enemy.dismount puts it back on its road).
-func _become(new_kind: String) -> void:
+func _become(new_kind: StringName) -> void:
 	var share := hp / max_hp if max_hp > 0.0 else 1.0
 	var old := label()
 	kind = new_kind
@@ -866,7 +866,7 @@ func _charge_look(delta: float) -> void:
 
 
 ## Co-op client: the host's mount, its HP and the charge (and the kind it is now).
-func net_mount(p_kind: String, p_mount: String, p_hp: float, p_max: float, p_charge: bool) -> void:
+func net_mount(p_kind: StringName, p_mount: String, p_hp: float, p_max: float, p_charge: bool) -> void:
 	var looks := false
 	if p_kind != kind:
 		kind = p_kind

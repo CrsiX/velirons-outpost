@@ -4,7 +4,7 @@ extends Resource
 ## (TitleSceneData.enemies). Times are game seconds. Never written at runtime.
 
 ## Its enemies' kinds, one entry per enemy, in the order they come.
-@export var kinds: Array[String] = []
+@export var kinds: Array[StringName] = []
 ## Road tiles before the gate where they come from.
 @export var from_road := 0
 ## First, game seconds after the start.

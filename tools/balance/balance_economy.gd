@@ -164,13 +164,13 @@ func _ensure_farm() -> void:
 	p.no_farm = _farm_wanted()
 
 
-func _critical_kind(kind: String) -> bool:
+func _critical_kind(kind: StringName) -> bool:
 	# (gold buys material only for a farm: the one that is missing, or the one
 	# the schedule wants by now)
 	return kind == "farm" and (p.no_farm or _farms().size() < _scheduled(_eco["farms"]))
 
 
-func _retry(kind: String) -> float:
+func _retry(kind: StringName) -> float:
 	return 4.0 if kind == "farm" and p.no_farm else 20.0
 
 
@@ -355,7 +355,7 @@ func economy_first() -> bool:
 	return _wave() == 0 and _buildings_of("camp").size() < _camps()
 
 
-func _score(kind: String, t: Vector2i, size: int, ctx: Dictionary) -> float:
+func _score(kind: StringName, t: Vector2i, size: int, ctx: Dictionary) -> float:
 	var c := _centre(t, size)
 	var dist := c.distance_to(Vector2(village.center))
 	match kind:

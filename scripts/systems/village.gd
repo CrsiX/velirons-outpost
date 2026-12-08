@@ -203,7 +203,7 @@ func corpse_yield(key: StringName, base: int) -> int:
 
 ## Does an enemy of `kind` notice this village's own trade caravans? Every
 ## kind does, except under Camouflaged carts: then only its `camouflage` kinds.
-func caravans_noticed_by(kind: String) -> bool:
+func caravans_noticed_by(kind: StringName) -> bool:
 	var a := adv_with(&"camouflage")
 	return a == null or a.camouflage.has(kind)
 
@@ -225,8 +225,8 @@ func crit() -> AdvancementData:
 
 
 ## A military unit's recruiting price here (cheaper base units).
-func recruit_cost(kind: String) -> Cost:
-	return MilitaryData.find(StringName(kind)).cost.scaled(1.0 - adv_bonus("recruit_cost"))
+func recruit_cost(kind: StringName) -> Cost:
+	return MilitaryData.find(kind).cost.scaled(1.0 - adv_bonus("recruit_cost"))
 
 
 ## Takes this village's place on the generated map (MapData.villages[id]).

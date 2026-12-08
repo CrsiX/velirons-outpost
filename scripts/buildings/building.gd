@@ -10,7 +10,7 @@ var game: Game
 var village: Village
 ## Id that commands use to name this building (Game.register).
 var nid := 0
-var kind := ""
+var kind: StringName = &""
 ## Anchor tile. For odd-sized footprints this is the centre tile.
 var tile := Vector2i.ZERO
 var size := 1
@@ -92,7 +92,7 @@ var sprite: Sprite2D
 var see_through := false
 
 
-func setup(p_game: Game, p_kind: String, p_tile: Vector2i, p_complete: bool) -> void:
+func setup(p_game: Game, p_kind: StringName, p_tile: Vector2i, p_complete: bool) -> void:
 	game = p_game
 	kind = p_kind
 	tile = p_tile
@@ -131,7 +131,7 @@ static func anchor_world(anchor: Vector2i, p_size: int) -> Vector2:
 ## Its kind's data (data/buildings/<kind>.tres); null for a kind without
 ## any (the town hall's bench, map objects).
 func building_data() -> BuildingData:
-	return BuildingData.find(StringName(kind))
+	return BuildingData.find(kind)
 
 
 func display_name() -> String:
@@ -462,7 +462,7 @@ func free_for_work() -> bool:
 ## What was paid for the construction under way.
 func paid_cost() -> Dictionary:
 	var out := {}
-	if not BuildingData.is_building(StringName(kind)):
+	if not BuildingData.is_building(kind):
 		return out
 	var cost := building_data().cost.to_dict()
 	for res in cost:

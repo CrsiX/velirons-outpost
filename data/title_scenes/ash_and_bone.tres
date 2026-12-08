@@ -16,7 +16,7 @@ road = 5
 
 [sub_resource type="Resource" id="Resource_ia5as"]
 script = ExtResource("2_4tri3")
-kinds = Array[String](["skeleton", "skeleton", "skeleton", "skeleton", "necromancer"])
+kinds = Array[StringName]([&"skeleton", &"skeleton", &"skeleton", &"skeleton", &"necromancer"])
 from_road = 22
 every = 18.0
 gap = 1.3
@@ -73,7 +73,7 @@ road = 1
 speed = 0.33
 hero = "defend"
 civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
-buildings = Array[String](["farm", "camp"])
+buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_phr56")]([SubResource("Resource_y71dx"), SubResource("Resource_bnxcj"), SubResource("Resource_0kc3n")])
 enemies = Array[ExtResource("2_4tri3")]([SubResource("Resource_ia5as")])
 camera_from = SubResource("Resource_v07nb")

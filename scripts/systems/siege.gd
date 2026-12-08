@@ -21,7 +21,7 @@ extends Node
 const STEP := 10
 const BLOCKED := Pathing.UNREACHABLE
 ## The village's pieces enemies have to get through.
-const BARRIERS: Array[String] = ["gate", "wall", "wall_tower"]
+const BARRIERS: Array[StringName] = ["gate", "wall", "wall_tower"]
 
 var game: Game
 ## Per village id: {"area": Rect2i, "enter": [ground, air, open] PackedInt32Array,

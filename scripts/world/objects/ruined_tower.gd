@@ -13,8 +13,8 @@ var claimed_by: Node = null
 
 
 ## What it was, and becomes again: "watchtower" or "barracks".
-func building() -> String:
-	return str(data.get("building", "watchtower"))
+func building() -> StringName:
+	return StringName(str(data.get("building", "watchtower")))
 
 
 func art() -> String:
@@ -22,7 +22,7 @@ func art() -> String:
 
 
 func display_name() -> String:
-	return "Ruined %s" % BuildingData.find(StringName(building())).display_name.to_lower()
+	return "Ruined %s" % BuildingData.find(building()).display_name.to_lower()
 
 
 func claimable() -> bool:
@@ -31,8 +31,8 @@ func claimable() -> bool:
 
 ## Half the price of a `kind` (rounded up): the repair of a devastated one
 ## (docs/siege-design.md §4).
-static func restore_cost(kind: String = "watchtower") -> Cost:
-	return BuildingData.find(StringName(kind)).cost.share_up(Config.REPAIR_SHARE)
+static func restore_cost(kind: StringName = &"watchtower") -> Cost:
+	return BuildingData.find(kind).cost.share_up(Config.REPAIR_SHARE)
 
 
 func claim(v: Village) -> void:
@@ -61,7 +61,7 @@ func info() -> Dictionary:
 	if village == null:
 		lines.append("Nobody's. The hero can claim it (Explore mode).")
 	elif village == game.player_village:
-		lines.append("Yours. A builder can restore it into a %s." % BuildingData.find(StringName(building())).display_name.to_lower())
+		lines.append("Yours. A builder can restore it into a %s." % BuildingData.find(building()).display_name.to_lower())
 		var cost := restore_cost(building())
 		actions.append({
 			"label": "Restore (%s)" % cost.icons(),

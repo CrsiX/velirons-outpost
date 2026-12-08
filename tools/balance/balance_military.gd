@@ -128,11 +128,11 @@ func _water_defence() -> void:
 		_cmd("place_building", {"kind": "watchtower", "tile": best})
 
 
-func _spot_context(kind: String) -> Dictionary:
+func _spot_context(kind: StringName) -> Dictionary:
 	return _covered_roads(kind) if kind == "watchtower" or kind == "barracks" else {}
 
 
-func _score(kind: String, t: Vector2i, size: int, ctx: Dictionary) -> float:
+func _score(kind: StringName, t: Vector2i, size: int, ctx: Dictionary) -> float:
 	if kind != "watchtower" and kind != "barracks":
 		return super._score(kind, t, size, ctx)  # training grounds, light stones: close to home
 	var c := _centre(t, size)
@@ -187,7 +187,7 @@ func _approach_roads() -> Array[Vector2i]:
 ## barracks then work together). Fills _support meanwhile: for a barracks,
 ## road -> the highest level of a tower covering it; for a tower, road -> 1
 ## where a barracks fights.
-func _covered_roads(kind: String) -> Dictionary:
+func _covered_roads(kind: StringName) -> Dictionary:
 	var out := {}
 	_support.clear()
 	var together: bool = _params["barracks_support"]
@@ -230,7 +230,7 @@ func _fill_posts() -> void:
 		var u := _reserve_unit_for(post)
 		if u == null:
 			var kind := _next_kind(cls)
-			if kind == "" or not _can_afford_after_claims(MilitaryData.find(StringName(kind)).cost.to_dict()):
+			if kind == "" or not _can_afford_after_claims(MilitaryData.find(kind).cost.to_dict()):
 				continue
 			var r := _cmd("recruit_unit", {"kind": kind})
 			if not r["ok"]:
@@ -482,7 +482,7 @@ func _next_unit_cost() -> int:
 			continue
 		var kind := _next_kind(_post_class(post))
 		if kind != "":
-			return MilitaryData.find(StringName(kind)).cost.gold
+			return MilitaryData.find(kind).cost.gold
 	return 0
 
 

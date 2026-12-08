@@ -63,10 +63,10 @@ var _slice_from := 0
 ## How the villages start (Config.START_*; the tutorial's: Config.TUTORIAL_*).
 var start_resources: Cost = Config.start_resources()
 var start_civilians: Array[String] = Config.START_CIVILIANS.duplicate()
-var start_buildings: Array[String] = Config.START_BUILDINGS.duplicate()
+var start_buildings: Array[StringName] = Config.START_BUILDINGS.duplicate()
 
 var mode := Mode.NONE
-var build_kind := ""
+var build_kind: StringName = &""
 ## Touch: the tile the building to place is shown on, waiting for Build (NO_TILE: none yet).
 var pending_tile := NO_TILE
 ## A Build entry is being dragged onto the map.
@@ -444,7 +444,7 @@ func _show_through() -> void:
 
 # --- modes ------------------------------------------------------------------------
 
-func begin_build(kind: String) -> void:
+func begin_build(kind: StringName) -> void:
 	if game_over:
 		return
 	deselect()
@@ -453,12 +453,12 @@ func begin_build(kind: String) -> void:
 	station_unit = null
 	pending_tile = NO_TILE
 	hud.hide_place_confirm()
-	hud.set_mode_hint("Tap explored grass to place a %s" % BuildingData.find(StringName(kind)).display_name)
+	hud.set_mode_hint("Tap explored grass to place a %s" % BuildingData.find(kind).display_name)
 	get_tree().quit_on_go_back = false  # (Android's back button cancels instead)
 
 
 ## The Build entry: picks `kind`, or (picked already) puts it away again.
-func toggle_build(kind: String) -> void:
+func toggle_build(kind: StringName) -> void:
 	if mode == Mode.BUILD and build_kind == kind:
 		cancel_mode()
 	else:
@@ -471,7 +471,7 @@ func begin_station(unit: MilitaryUnit) -> void:
 	deselect()
 	mode = Mode.STATION
 	station_unit = unit
-	build_kind = ""
+	build_kind = &""
 	hud.set_mode_hint("Tap a finished tower or training grounds to station the %s" % unit.display_name().to_lower())
 	_highlight_towers()
 	get_tree().quit_on_go_back = false
@@ -479,7 +479,7 @@ func begin_station(unit: MilitaryUnit) -> void:
 
 func cancel_mode() -> void:
 	mode = Mode.NONE
-	build_kind = ""
+	build_kind = &""
 	station_unit = null
 	pending_tile = NO_TILE
 	build_drag = false
@@ -598,7 +598,7 @@ func _on_hovered(world_pos: Vector2) -> void:
 
 
 func _try_place(tile: Vector2i) -> bool:
-	var r := command("place_building", {"kind": build_kind, "tile": tile})
+	var r := command("place_building", {"kind": String(build_kind), "tile": tile})
 	_preview(tile)
 	if not r["ok"]:
 		hud.toast(r["error"], Color("ff9a8a"))
@@ -611,7 +611,7 @@ func _try_place(tile: Vector2i) -> bool:
 ## there with Build / Cancel beside it; a tap on that building, or Build,
 ## places it; a tap elsewhere moves it.
 func _touch_place(tile: Vector2i) -> void:
-	if pending_tile != NO_TILE and tile in Building.footprint(pending_tile, BuildingData.find(StringName(build_kind)).size):
+	if pending_tile != NO_TILE and tile in Building.footprint(pending_tile, BuildingData.find(build_kind).size):
 		confirm_place()
 	else:
 		show_pending(tile)
@@ -622,7 +622,7 @@ func show_pending(tile: Vector2i) -> void:
 	_preview(tile)
 	var err := construction.placement_error(build_kind, tile)
 	hud.show_place_confirm(err)
-	hud.set_mode_hint(err if err != "" else "Tap Build (or the %s) to build it here, or tap elsewhere to move it" % BuildingData.find(StringName(build_kind)).display_name.to_lower())
+	hud.set_mode_hint(err if err != "" else "Tap Build (or the %s) to build it here, or tap elsewhere to move it" % BuildingData.find(build_kind).display_name.to_lower())
 
 
 ## The Build button beside the previewed building.
@@ -633,7 +633,7 @@ func confirm_place() -> void:
 
 ## Where the previewed building stands on screen (Build / Cancel go below it).
 func pending_screen_pos() -> Vector2:
-	var size: int = BuildingData.find(StringName(build_kind)).size
+	var size: int = BuildingData.find(build_kind).size
 	return camera.world_to_screen(Building.anchor_world(pending_tile, size))
 
 
@@ -646,7 +646,7 @@ func drag_build_tile(screen_pos: Vector2) -> Vector2i:
 	return Iso.to_tile(camera.screen_to_world(screen_pos + lift))
 
 
-func drag_build(kind: String, screen_pos: Vector2) -> void:
+func drag_build(kind: StringName, screen_pos: Vector2) -> void:
 	if mode != Mode.BUILD or build_kind != kind:
 		begin_build(kind)
 	build_drag = true
@@ -671,7 +671,7 @@ func drop_build(screen_pos: Vector2) -> void:
 
 func _preview(tile: Vector2i) -> void:
 	var ok := construction.placement_error(build_kind, tile) == ""
-	var bd := BuildingData.find(StringName(build_kind))
+	var bd := BuildingData.find(build_kind)
 	var size := bd.size
 	var tiles := Building.footprint(tile, size)
 	var art := bd.art
@@ -1273,11 +1273,11 @@ func items_enabled() -> bool:
 
 ## Can `kind` be built (a scenario may allow only some buildings; the
 ## campaign's own kinds, the stall, only where a scenario lists them)?
-func allows_building(kind: String) -> bool:
+func allows_building(kind: StringName) -> bool:
 	if kind == "market" and not market_enabled():
 		return false
 	if scenario == null:
-		return not (BuildingData.exists(StringName(kind)) and BuildingData.find(StringName(kind)).campaign)
+		return not (BuildingData.exists(kind) and BuildingData.find(kind).campaign)
 	return scenario.allows_building(kind)
 
 

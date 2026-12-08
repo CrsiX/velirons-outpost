@@ -16,7 +16,7 @@ anchor = 1
 
 [sub_resource type="Resource" id="Resource_1hc8i"]
 script = ExtResource("2_088e8")
-kinds = Array[String](["crab", "crab", "crab", "crab", "crab"])
+kinds = Array[StringName]([&"crab", &"crab", &"crab", &"crab", &"crab"])
 from_road = 18
 every = 16.0
 gap = 1.0
@@ -56,7 +56,7 @@ map_seed = 4
 speed = 0.33
 hero = "defend"
 civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
-buildings = Array[String](["farm", "camp"])
+buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_q3pow")]([SubResource("Resource_i3rm6"), SubResource("Resource_x3yhl")])
 enemies = Array[ExtResource("2_088e8")]([SubResource("Resource_1hc8i")])
 camera_from = SubResource("Resource_roym0")

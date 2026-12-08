@@ -352,22 +352,22 @@ func _test_effects() -> void:
 	check(v.corpse_yield("corpse_food", 2) == 2, "no Butchery: a corpse's food as it is")
 	var gats := game.population.civilians.filter(func(c: Civilian) -> bool: return c is Gatherer)
 	var gat: Gatherer = gats[0] if not gats.is_empty() else game.population.spawn("gatherer") as Gatherer
-	var deliver := func(kinds: Array[String]) -> Vector2i:
+	var deliver := func(kinds: Array[StringName]) -> Vector2i:
 		var g0 := int(v.economy.amount("gold"))
 		var f0 := int(v.economy.amount("food"))
 		gat.job.carried = kinds.duplicate()
 		gat.job._deliver()
 		return Vector2i(int(v.economy.amount("gold")) - g0, int(v.economy.amount("food")) - f0)
-	var plain: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
+	var plain: Vector2i = deliver.call([&"goblin", &"orc"] as Array[StringName])
 	grant("butchery")
-	var fed: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
+	var fed: Vector2i = deliver.call([&"goblin", &"orc"] as Array[StringName])
 	var gf := EnemyData.find(&"goblin").scaled_collect().food
 	var of := EnemyData.find(&"orc").scaled_collect().food
 	check(fed.x == plain.x and fed.y == gf + maxi(1, roundi(gf * 0.5)) + of + maxi(1, roundi(of * 0.5)) and r.locked.has("tanning"),
 		"Butchery: +50 %% food per corpse, at least 1, gold unchanged; Tanning locked (%s vs %s)" % [fed, plain])
 	r.done.erase("butchery")
 	r.done.append("tanning")
-	var paid: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
+	var paid: Vector2i = deliver.call([&"goblin", &"orc"] as Array[StringName])
 	var gg := EnemyData.find(&"goblin").scaled_collect().gold
 	check(paid.y == plain.y and paid.x == gg + maxi(1, roundi(gg * 0.5)) and EnemyData.find(&"orc").scaled_collect().gold == 0,
 		"Tanning: +50 %% corpse gold, at least 1, nothing on a corpse without gold (%s vs %s)" % [paid, plain])

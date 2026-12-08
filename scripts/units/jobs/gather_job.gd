@@ -19,7 +19,7 @@ enum State { RESTING, TO_CORPSE, LOOTING, RETURNING, TO_GRAVE, BURYING, TO_MARKE
 
 var state := State.RESTING
 var target: Corpse = null
-var carried: Array[String] = []  # enemy kinds
+var carried: Array[StringName] = []  # enemy kinds
 ## The fallen carried, for the graveyard.
 var carried_fallen := 0
 ## Stolen gold found on thieves' corpses, carried with them.

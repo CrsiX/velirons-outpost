@@ -29,11 +29,11 @@ var _scan := 0.0
 
 
 ## Shows `unit_kind`'s figure on `s`, with its glow if it has one.
-static func show_unit(s: Sprite2D, unit_kind: String) -> void:
+static func show_unit(s: Sprite2D, unit_kind: StringName) -> void:
 	Art.apply(s, "unit_" + unit_kind)
 	s.set_meta("unit_kind", unit_kind)
 	var g := s.get_node_or_null("Glow") as UnitFx
-	var md := MilitaryData.find(StringName(unit_kind))
+	var md := MilitaryData.find(unit_kind)
 	var col := md.glow if md != null else Color(0, 0, 0, 0)
 	if col.a == 0.0:
 		if g:
@@ -49,11 +49,11 @@ static func show_unit(s: Sprite2D, unit_kind: String) -> void:
 
 
 ## An attack: the casting frame for a moment, and the glow flares.
-static func cast(s: Sprite2D, unit_kind: String) -> void:
+static func cast(s: Sprite2D, unit_kind: StringName) -> void:
 	var g := s.get_node_or_null("Glow") as UnitFx
 	if g:
 		g._flare = 1.0
-	var md := MilitaryData.find(StringName(unit_kind))
+	var md := MilitaryData.find(unit_kind)
 	var art := md.cast_art if md != null else ""
 	if art == "":
 		return

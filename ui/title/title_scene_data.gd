@@ -24,7 +24,7 @@ extends Resource
 @export var hero := ""
 ## The village's start (Game.start_civilians, Game.start_buildings).
 @export var civilians: Array[String] = []
-@export var buildings: Array[String] = []
+@export var buildings: Array[StringName] = []
 ## What stands there, ready, before it starts.
 @export var posts: Array[TitlePost] = []
 ## Groups of enemies coming down the road.

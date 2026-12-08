@@ -121,7 +121,7 @@ func _pick_spots() -> void:
 
 
 ## The spot to mark for `kind` (RoadSpots.spot).
-func _spot(kind: String, picked: Vector2i) -> Vector2i:
+func _spot(kind: StringName, picked: Vector2i) -> Vector2i:
 	return spots.spot(kind, picked) if spots else picked
 
 
@@ -196,7 +196,7 @@ func _build_steps() -> void:
 
 ## Placing a `kind`: its Build entry (until placing), and the marked spot
 ## (explored, RoadSpots.reveal).
-func _place_point(kind: String, tiles: Array) -> Dictionary:
+func _place_point(kind: StringName, tiles: Array) -> Dictionary:
 	RoadSpots.reveal(game, tiles)
 	var placing := game.mode == Game.Mode.BUILD and game.build_kind == kind
 	return {"hud": [] if placing else ["build:" + kind, "tab:build", "dock"], "tab": "build", "tiles": tiles}
@@ -204,7 +204,7 @@ func _place_point(kind: String, tiles: Array) -> Dictionary:
 
 ## Manning `posts`: the recruit entry for `kind`, the reserve while a unit
 ## waits there, nothing in the dock while one walks to its post.
-func _unit_point(kind: String, posts: Array) -> Dictionary:
+func _unit_point(kind: StringName, posts: Array) -> Dictionary:
 	var tiles := _first_tiles(posts)
 	if not game.army.reserve().is_empty():
 		return {"hud": ["reserve", "tab:army", "dock"], "tab": "army", "tiles": tiles}

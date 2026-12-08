@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_q4vyh")
 display_name = "sunken ruin"
-kinds = Array[String](["skeleton", "witch"])
-guards = Array[String](["skeleton", "skeleton", "witch"])
+kinds = Array[StringName]([&"skeleton", &"witch"])
+guards = Array[StringName]([&"skeleton", &"skeleton", &"witch"])
 order = 2

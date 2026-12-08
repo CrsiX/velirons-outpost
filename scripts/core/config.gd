@@ -71,7 +71,7 @@ const START_CIVILIANS: Array[String] = ["builder", "farmer", "forester", "explor
 ## nearest free spot within START_BUILDING_RADIUS of the centre that isn't
 ## next to a gate; where none fits (a farm among ash, sand, swamp or trees),
 ## the village simply starts without it. The map makes no room for them.
-const START_BUILDINGS: Array[String] = ["farm", "camp"]
+const START_BUILDINGS: Array[StringName] = ["farm", "camp"]
 ## How far from the village centre (tiles, square) a starting building may stand.
 const START_BUILDING_RADIUS := 9
 const START_REVEAL_RADIUS := 7.5
@@ -83,7 +83,7 @@ const TUTORIAL_SEED := 1337
 const TUTORIAL_MAP_TYPE := "highlands"
 const TUTORIAL_DIFFICULTY := "easy"
 const TUTORIAL_CIVILIANS: Array[String] = ["builder", "forester"]
-const TUTORIAL_BUILDINGS: Array[String] = ["camp"]
+const TUTORIAL_BUILDINGS: Array[StringName] = ["camp"]
 const TUTORIAL_GOLD := 200
 const TUTORIAL_FOOD := 150
 const TUTORIAL_MATERIALS := 150

@@ -45,8 +45,8 @@ func enqueue(b: Building) -> void:
 
 ## "" if `kind` can be placed with its anchor on `tile`, else the reason.
 ## `free`: a starting building, so no cost and no need for explored land.
-func placement_error(kind: String, tile: Vector2i, free: bool = false) -> String:
-	var spec := BuildingData.find(StringName(kind))
+func placement_error(kind: StringName, tile: Vector2i, free: bool = false) -> String:
+	var spec := BuildingData.find(kind)
 	var map := game.map
 	for t in Building.footprint(tile, spec.size):
 		if not map.in_bounds(t):
@@ -142,7 +142,7 @@ func restore_ruin(ruin: RuinedTower, cost: Cost) -> Building:
 
 
 ## A new building of ours on the map: a site, or already `complete`.
-func _new_building(kind: String, tile: Vector2i, complete: bool) -> Building:
+func _new_building(kind: StringName, tile: Vector2i, complete: bool) -> Building:
 	var b: Building = KIND_SCRIPTS[kind].new()
 	b.village = village
 	b.setup(game, kind, tile, complete)
@@ -150,10 +150,10 @@ func _new_building(kind: String, tile: Vector2i, complete: bool) -> Building:
 	return b
 
 
-func place(kind: String, tile: Vector2i) -> Building:
+func place(kind: StringName, tile: Vector2i) -> Building:
 	if placement_error(kind, tile) != "":
 		return null
-	var cost := BuildingData.find(StringName(kind)).cost
+	var cost := BuildingData.find(kind).cost
 	village.economy.spend_cost(cost, "buildings")
 	var b := _new_building(kind, tile, false)
 	enqueue(b)
@@ -493,14 +493,14 @@ func build_starting() -> void:
 	for kind in game.start_buildings:
 		var spot := _start_spot(kind)
 		if spot == Vector2i(-1, -1):
-			village.events.info("No room for a %s near the village: it starts without one" % BuildingData.find(StringName(kind)).display_name.to_lower())
+			village.events.info("No room for a %s near the village: it starts without one" % BuildingData.find(kind).display_name.to_lower())
 			continue
 		var b := _new_building(kind, spot, true)
 		village.events.debug("%s stands ready at %s (free at the start)" % [b.label(), str(spot)])
 		game.fog.reveal(Vector2(spot), 2.5, village.id)
 
 
-func _start_spot(kind: String) -> Vector2i:
+func _start_spot(kind: StringName) -> Vector2i:
 	var fixed := Config.TUTORIAL_CAMP_TILE
 	if kind == "camp" and game.tutorial_mode and fixed != Vector2i(-1, -1) and placement_error(kind, fixed, true) == "":
 		return fixed

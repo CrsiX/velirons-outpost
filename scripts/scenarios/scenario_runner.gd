@@ -182,7 +182,7 @@ func _prebuild() -> void:
 	var v := game.player_village
 	var taken: Array[Vector2i] = []
 	for p in spec.prebuilt:
-		var kind := str(p["kind"])
+		var kind: StringName = p["kind"]
 		var b: Building = null
 		if kind == "wall_tower" and p.has("tile"):
 			b = _wall_tower_at(p["tile"])
@@ -205,7 +205,7 @@ func _prebuild() -> void:
 				push_warning("scenario %d: no room for a prebuilt %s (%s)" % [spec.number, kind, str(p)])
 				continue
 			b = v.construction._new_building(kind, t, true)
-			taken.append_array(Building.footprint(t, BuildingData.find(StringName(kind)).size))
+			taken.append_array(Building.footprint(t, BuildingData.find(kind).size))
 			for q in b.tiles():
 				game.world.clear_decor(q)  # (the decor isn't drawn yet: nothing else clears it)
 			game.fog.reveal(Vector2(t), 3.0, v.id)
@@ -221,7 +221,7 @@ func _prebuild() -> void:
 
 ## The map's ruin of a `kind` ("watchtower", "barracks") number `i` (nearest the
 ## village first), standing restored and finished; null if there is none.
-func _restore_ruin(kind: String, i: int) -> Building:
+func _restore_ruin(kind: StringName, i: int) -> Building:
 	if not _ruin_order.has(kind):  # (in the map's order, before any is restored)
 		var c := Vector2(game.player_village.center)
 		var all := game.world.map_objects.filter(func(o: Node) -> bool: return o is RuinedTower and (o as RuinedTower).building() == kind)
@@ -241,9 +241,9 @@ func _restore_ruin(kind: String, i: int) -> Building:
 
 ## Where a `kind` goes near `want`: there, else the free spot nearest it
 ## (off the roads, within 6 tiles); (-1, -1) if there is none.
-func _spot_near(kind: String, want: Vector2i, taken: Array[Vector2i]) -> Vector2i:
+func _spot_near(kind: StringName, want: Vector2i, taken: Array[Vector2i]) -> Vector2i:
 	var v := game.player_village
-	var size := BuildingData.find(StringName(kind)).size
+	var size := BuildingData.find(kind).size
 	var best := Vector2i(-1, -1)
 	var best_d := INF
 	for dy in range(-6, 7):
@@ -261,9 +261,9 @@ func _spot_near(kind: String, want: Vector2i, taken: Array[Vector2i]) -> Vector2
 ## Where a `kind` goes by the water: a free spot next to the walls (within
 ## the band where enemies leave their roads, Config.SIEGE_APPROACH) nearest
 ## the water; (-1, -1) if there is none.
-func _spot_by_water(kind: String, taken: Array[Vector2i]) -> Vector2i:
+func _spot_by_water(kind: StringName, taken: Array[Vector2i]) -> Vector2i:
 	var v := game.player_village
-	var size := BuildingData.find(StringName(kind)).size
+	var size := BuildingData.find(kind).size
 	var band := v.rect.grow(Config.SIEGE_APPROACH - 1)
 	var water: Array[Vector2i] = []
 	var look := v.rect.grow(14)
@@ -292,12 +292,12 @@ func _spot_by_water(kind: String, taken: Array[Vector2i]) -> Vector2i:
 
 ## Where a `kind` goes by the map's unlock site of `site_kind`: the free spot
 ## nearest it (off the roads, within 6 tiles); (-1, -1) if there is none.
-func _spot_by_site(kind: String, site_kind: String, taken: Array[Vector2i]) -> Vector2i:
+func _spot_by_site(kind: StringName, site_kind: String, taken: Array[Vector2i]) -> Vector2i:
 	var s := site(site_kind)
 	if s == null:
 		return Vector2i(-1, -1)
 	var v := game.player_village
-	var size := BuildingData.find(StringName(kind)).size
+	var size := BuildingData.find(kind).size
 	var best := Vector2i(-1, -1)
 	var best_d := INF
 	for dy in range(-6, 7):
@@ -974,9 +974,9 @@ func allows(key: String) -> bool:
 	return true
 
 
-func allows_building(kind: String) -> bool:
+func allows_building(kind: StringName) -> bool:
 	if spec.build.is_empty():
-		return not (BuildingData.exists(StringName(kind)) and BuildingData.find(StringName(kind)).campaign)
+		return not (BuildingData.exists(kind) and BuildingData.find(kind).campaign)
 	return spec.build.has(kind)
 
 
@@ -1109,7 +1109,7 @@ func farms() -> Array:
 
 
 ## The village's pieces of `kind` ("gate", "wall", "wall_tower", "hut").
-func pieces(kind: String) -> Array:
+func pieces(kind: StringName) -> Array:
 	return game.player_village.buildings().filter(func(b: Building) -> bool: return b.kind == kind)
 
 
@@ -1130,7 +1130,7 @@ func spawn_near(near: Vector2i) -> Vector2i:
 ## `count` more of `kind` for the wave under way, from road tile `tile`
 ## (they count for the wave); `extra`: "name", "art" (a named Legion captain);
 ## `front`: they come next, before the rest of the wave.
-func add_enemies(kind: String, tile: Vector2i, count: int = 1, extra: Dictionary = {}, front := false) -> void:
+func add_enemies(kind: StringName, tile: Vector2i, count: int = 1, extra: Dictionary = {}, front := false) -> void:
 	if tile != Vector2i(-1, -1):
 		game.waves.add_to_wave(kind, tile, count, extra, front)
 
@@ -1150,7 +1150,7 @@ func keep_in_sight(who: Node2D, radius: float) -> void:
 
 
 ## Whether an enemy of `kind` is about now (not counting wild ones: camp guards, wrathwoods).
-func enemy_about(kind: String) -> bool:
+func enemy_about(kind: StringName) -> bool:
 	return game.get_tree().get_nodes_in_group("enemies").any(func(e: Node) -> bool: return (e as Enemy).kind == kind and not (e as Enemy).wild())
 
 
@@ -1177,7 +1177,7 @@ func awaken_site(kind: String, tell := true) -> void:
 	if s == null or s.awake:
 		return
 	s.awaken()
-	var sd := UnlockSiteData.find(StringName(kind))
+	var sd := UnlockSiteData.find(kind)
 	if tell and not game.is_unlocked(sd.unlocks):
 		game.events.info(sd.awake_text)
 
@@ -1334,7 +1334,7 @@ func first_tiles(list: Array) -> Array[Vector2i]:
 
 ## Placing a `kind`: its Build entry (until placing), and the marked tiles
 ## (explored, RoadSpots.reveal).
-func place_point(kind: String, tiles: Array) -> Dictionary:
+func place_point(kind: StringName, tiles: Array) -> Dictionary:
 	RoadSpots.reveal(game, tiles)
 	var placing := game.mode == Game.Mode.BUILD and game.build_kind == kind
 	return {"hud": [] if placing else ["build:" + kind, "tab:build", "dock"], "tab": "build", "tiles": tiles}
@@ -1342,7 +1342,7 @@ func place_point(kind: String, tiles: Array) -> Dictionary:
 
 ## Manning `posts`: the recruit entry for `kind`, the reserve while a unit
 ## waits there, nothing in the dock while one walks to its post.
-func unit_point(kind: String, posts: Array) -> Dictionary:
+func unit_point(kind: StringName, posts: Array) -> Dictionary:
 	var tiles := first_tiles(posts)
 	if not game.army.reserve().is_empty():
 		return {"hud": ["reserve", "tab:army", "dock"], "tab": "army", "tiles": tiles}

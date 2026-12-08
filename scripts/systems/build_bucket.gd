@@ -8,11 +8,11 @@ extends Resource
 ## "teardown"); "*" for any.
 @export var jobs: Array[String] = []
 ## Building kinds; "*" for any.
-@export var kinds: Array[String] = []
+@export var kinds: Array[StringName] = []
 ## Only the town hall's repair during its last stand (everyone goes).
 @export var last_stand := false
 
 
 ## Does this bucket take a `job` on a building of `kind`?
-func takes(job: String, kind: String) -> bool:
+func takes(job: String, kind: StringName) -> bool:
 	return (job in jobs or "*" in jobs) and (kind in kinds or "*" in kinds)

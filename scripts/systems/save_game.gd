@@ -272,7 +272,7 @@ static func capture(game: Game) -> Dictionary:
 		objs.append(d)
 		if o is MonsterCamp:
 			for e in (o as MonsterCamp).alive():
-				guards.append({"camp": o.index, "k": e.kind, "hp": e.hp, "hs": e.hp_scale, "w": e.wave, "pos": e.grid_pos,
+				guards.append({"camp": o.index, "k": String(e.kind), "hp": e.hp, "hs": e.hp_scale, "w": e.wave, "pos": e.grid_pos,
 					"home": (e.behavior as CampBehavior).home if e.behavior is CampBehavior else e.grid_pos, "u": e.uid, "n": e.nid, "c": e.color, "it": e.carried_item})
 	b["live"] = live
 	b["objects"] = objs
@@ -327,7 +327,7 @@ static func capture(game: Game) -> Dictionary:
 	var corpses: Array = []
 	for c in game.corpses.corpses:
 		if is_instance_valid(c):
-			corpses.append({"k": c.kind, "w": c.wave, "pos": c.grid_pos, "tl": c.time_left, "u": c.uid, "n": c.nid, "eg": c.extra_gold, "hs": c.hp_scale, "gr": [c.rises, c.rise_max, c.at_rest]})
+			corpses.append({"k": String(c.kind), "w": c.wave, "pos": c.grid_pos, "tl": c.time_left, "u": c.uid, "n": c.nid, "eg": c.extra_gold, "hs": c.hp_scale, "gr": [c.rises, c.rise_max, c.at_rest]})
 	b["corpses"] = corpses
 	b["waves"] = {"wave": game.waves.wave, "countdown": game.waves.countdown}
 	b["wrathwoods"] = game.wrathwoods.save_state()
@@ -336,7 +336,7 @@ static func capture(game: Game) -> Dictionary:
 
 
 static func _building_state(bd: Building) -> Dictionary:
-	var d := {"k": bd.kind, "t": bd.tile, "v": bd.village.id if bd.village else -1, "u": bd.uid, "n": bd.nid,
+	var d := {"k": String(bd.kind), "t": bd.tile, "v": bd.village.id if bd.village else -1, "u": bd.uid, "n": bd.nid,
 		"c": bd.complete, "p": bd.progress, "ps": bd.paid_share, "up": bd.upgrading, "upp": bd.upgrade_progress,
 		"upt": bd.upgrade_time, "td": bd.tearing_down, "tdp": bd.teardown_progress,
 		"lvl": bd.level, "hp": bd.hp, "dv": bd.devastated}
@@ -385,7 +385,7 @@ static func _civilian_state(c: Civilian) -> Dictionary:
 
 
 static func _gather_state(job: GatherJob) -> Dictionary:
-	return {"carried": Array(job.carried), "gold": job.carried_gold, "loot": job.loot.duplicate()}
+	return {"carried": job.carried.map(func(k: StringName) -> String: return String(k)), "gold": job.carried_gold, "loot": job.loot.duplicate()}
 
 
 static func _hero_state(h: Hero) -> Dictionary:
@@ -400,7 +400,7 @@ static func _hero_state(h: Hero) -> Dictionary:
 
 
 static func _unit_state(u: MilitaryUnit) -> Dictionary:
-	var d := {"k": u.kind, "lvl": u.level, "st": int(u.state), "post": u.post.nid if is_instance_valid(u.post) else 0, "slot": u.slot,
+	var d := {"k": String(u.kind), "lvl": u.level, "st": int(u.state), "post": u.post.nid if is_instance_valid(u.post) else 0, "slot": u.slot,
 		"hp": u.hp, "rl": u.revive_left, "rap": u.revive_at_post, "txp": u.train_xp, "u": u.uid, "v": u.village.id, "n": u.nid,
 		"oo": u.original_owner.id if u.original_owner else -1, "tt": u.travel_to.id if u.travel_to else -1,
 		"cry": [u.cry_bonus, u.cry_until]}
