@@ -20,11 +20,8 @@ attempt to kill its inhabitants: goblins, skeletons, rats, slimes, witches,
 gargoyles, vampires and many more come down the winding roads from the
 map edge towards the village gates. Villagers build, farm and scout on
 their own. Your military units try their best to defend the outpost, but
-need to be assigned to their stations, so you decide *where*
-things get built and *who* mans the towers.
-
-Large parts of this game were built with gen AI, therefore the
-internal project structure is quite messy and the code reeks of gen AI.
+need to be assigned to their stations, so you decide *where* things
+get built and *who* mans the towers, the units will do the rest.
 
 ## Features
 
@@ -45,18 +42,24 @@ internal project structure is quite messy and the code reeks of gen AI.
 * Unique, strong hero unit with many different traits that can be chosen by
   the player: defending the village, exploring, gathering resources,
   building, training, resting
+* Hero equipments and village relics for special buffs and new attack patterns
+* Research through the town hall (advancements) for greater boni
+* Markets and trade system with the outside world or other players (coop only)
 * Tutorial playthrough that teaches the most important parts of the game
-* LAN co-op multiplayer up to 8 players, not supported in web version
+* LAN co-op multiplayer up to 8 players, not supported in web version (yet?)
 * Statistics and in-game timelines to see how good each village operated
 
 ## Roadmap
 
-* Per-unit targeting strategy
+* Completing the campaign and extending it a little, potentially with even
+  harsher scenarios later
+* More terrains and map types with different monsters coming in different maps
+  and reworking the map generation (>2 player maps look very ugly)
+* Making the game developer-accessible
+* Nice background music and SFX
 * Web-based multiplayer support that also works across LAN and web somehow
-* Hard-coded mid-bosses every 25 waves with many special abilities to keep
-  things spicy
-* Actually usable relics and perhaps more exploration in late-game
-* Some end-the-game win-condition
+* Server backend for "good" online multiplayer experience (lobbies, chats,
+  rankings, tournaments, ...) while also improving local LAN-only plays
 
 ## Tests & Tools
 
@@ -66,6 +69,18 @@ The helper `run_all.sh` can be used to run all, or some specific tests.
 Notably, the `net_bot` needs two processes because it simulates LAN play.
 
 There is a simulation script in `tools/balance` that simulates entire game
-playthroughs used for balancing.
+playthroughs used for balancing. It can also save games to continue playing
+manually afterwards.
 
 Use the helpers `tools/export.sh` and `tools/release.sh`, respectively.
+
+## Use of LLMs (large lying machines)
+
+Large parts of this game were built with gen AI, therefore the
+internal project structure is quite messy and the code reeks of gen AI.
+The author did not fill the role of the game developer, but rather only the
+role of the game designer. The features and behavior were designed and
+formally written down in `docs/` with AI used to implement that spec.
+The author acknowledges that this game is not a piece of art but a piece of
+trash. Still, it brings great joy to play it, since it's a cross-over design
+between tower defense and economy/simulation games.
