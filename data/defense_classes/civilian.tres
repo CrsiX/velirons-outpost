@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DefenseClassData" format=3 uid="uid://dq2mj1v3khomo"]
+
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="1_g0t2b"]
+[ext_resource type="Script" uid="uid://bmuwssv24f32s" path="res://scripts/buildings/defense_class_data.gd" id="2_ctyt5"]
+
+[sub_resource type="Resource" id="Resource_txtmj"]
+script = ExtResource("1_g0t2b")
+poison = 0.0
+
+[resource]
+script = ExtResource("2_ctyt5")
+display_name = "Civilian"
+description = "Every other building. Only poison does nothing to it."
+art = "hut"
+order = 2
+resist = SubResource("Resource_txtmj")

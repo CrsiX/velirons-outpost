@@ -1,6 +1,6 @@
 class_name VultureBehavior
 extends MeleeBehavior
-## A vulture (docs/enemies-design.md §10.11; Config.VULTURES): flies its own
+## A vulture (docs/enemies-design.md §10.11; VultureData): flies its own
 ## way (Pathing.sky_path) to its pack's corpse (VulturePack), lands and eats
 ## it for eat_time s (a ground target meanwhile), and each finished meal makes
 ## it stronger (grow, at most max_meals) and may finish the corpse
@@ -39,7 +39,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_base_hp = enemy.max_hp
 		_base_power = enemy.power
 	pack.think(delta)
-	var vc: Dictionary = Config.VULTURES
+	var vc := enemy.data() as VultureData
 	var clock := enemy.game.clock
 	if clock < _flee_until:
 		if state != State.FLEE:
@@ -50,7 +50,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if state == State.FLEE:
 		state = State.FLY
 	if state == State.CHASE:
-		if _chasing(enemy, float(vc["chase"])):
+		if _chasing(enemy, vc.chase):
 			if super.tick(enemy, delta):
 				return true
 			if _fly_to(enemy, _foe_hit.grid_pos, delta):
@@ -70,11 +70,11 @@ func tick(enemy: Enemy, delta: float) -> bool:
 				_land(enemy, c)
 		VulturePack.Mode.SEARCH:
 			if _search_to == Vector2.INF or enemy.grid_pos.distance_to(_search_to) < 0.3:
-				_search_to = _search_point(enemy, float(vc["search_spread"]))
+				_search_to = _search_point(enemy, vc.search_spread)
 			if _fly_to(enemy, _search_to, delta):
 				enemy._set_moving(false)
 		VulturePack.Mode.LEAVE:
-			_leave(enemy, delta, float(vc["hidden_time"]))
+			_leave(enemy, delta, vc.hidden_time)
 	return true
 
 
@@ -106,7 +106,7 @@ func _eat(enemy: Enemy, delta: float) -> void:
 	if super.tick(enemy, delta):
 		return  # (it defends its corpse; the meal waits)
 	_meal += delta
-	if _meal >= float(Config.VULTURES["eat_time"]):
+	if _meal >= (enemy.data() as VultureData).eat_time:
 		_meal = 0.0
 		finish_meal(enemy, randf())
 
@@ -115,19 +115,19 @@ func _eat(enemy: Enemy, delta: float) -> void:
 ## then the corpse is gone if `roll` < vanish_chance. It goes on eating
 ## what's left.
 func finish_meal(enemy: Enemy, roll: float) -> void:
-	var vc: Dictionary = Config.VULTURES
+	var vc := enemy.data() as VultureData
 	var c := _meal_on
 	if not VulturePack.edible(c):
 		return
-	if enemy.fed < int(vc["max_meals"]):
-		var gain := _base_hp * float(vc["grow"])
+	if enemy.fed < vc.max_meals:
+		var gain := _base_hp * vc.grow
 		enemy.max_hp += gain
 		enemy.hp += gain
 		enemy.set_fed(enemy.fed + 1)
-		enemy.power = _base_power * (1.0 + float(vc["grow"]) * enemy.fed)
+		enemy.power = _base_power * (1.0 + vc.grow * enemy.fed)
 		enemy.queue_redraw()
 	var v := enemy.target_village
-	if roll < float(vc["vanish_chance"]):
+	if roll < vc.vanish_chance:
 		if c.fallen:
 			v.events.important("A vulture has eaten one of the fallen")
 		else:
@@ -198,15 +198,15 @@ func _search_point(enemy: Enemy, spread: float) -> Vector2:
 func on_damaged(enemy: Enemy, source: Node) -> void:
 	if not is_instance_valid(source):
 		return
-	var vc: Dictionary = Config.VULTURES
+	var vc := enemy.data() as VultureData
 	if source is Building:  # (a tower: it can't get at it, so it flees)
 		var b := source as Building
 		var c := (b as Tower).act_center() if b is Tower else Vector2(b.tile)
-		var reach := ((b as Tower).range_tiles() if b is Tower else 4.0) + float(vc["flee_margin"])
+		var reach := ((b as Tower).range_tiles() if b is Tower else 4.0) + vc.flee_margin
 		var away := enemy.grid_pos - c
 		away = away.normalized() if away.length() > 0.01 else Vector2.RIGHT.rotated(randf() * TAU)
 		_flee_to = _open_near(enemy, c + away * reach)
-		_flee_until = enemy.game.clock + float(vc["flee_time"])
+		_flee_until = enemy.game.clock + vc.flee_time
 		if state != State.FLEE:
 			enemy.target_village.events.debug("%s flees from %s" % [enemy.label(), b.label()])
 		return

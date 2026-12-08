@@ -20,7 +20,7 @@ static func run(c: GenContext) -> void:
 			c.fail("village %d has fewer than 2 approaches" % vi)
 	if c.players > 1:
 		var shares := zone_shares(m)
-		for z in Config.ZONE_ORDER:
+		for z in ZoneData.keys():
 			var lo := INF
 			var hi := -INF
 			for s in c.players:

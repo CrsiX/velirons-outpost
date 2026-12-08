@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MapTypeData" format=3 uid="uid://bjg7wx20c42xp"]
+
+[ext_resource type="Script" uid="uid://cnjik3ermr4ax" path="res://scripts/world/gen/map_type_data.gd" id="1_kqoyb"]
+
+[resource]
+script = ExtResource("1_kqoyb")
+display_name = "Volcanic"
+height = 0.1
+moisture = -0.1
+lakes = 0.5
+rivers = 0.0
+mountains = 1.2
+volcanoes = Vector2i(1, 3)
+lava_rivers = true
+piece_material = "basalt"
+order = 4

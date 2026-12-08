@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CivilianData" format=3 uid="uid://bsap43ixxequu"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_70hhk"]
+[ext_resource type="Script" uid="uid://cmfd0lb1a3hkp" path="res://scripts/units/civilian_data.gd" id="2_5ykr5"]
+
+[sub_resource type="Resource" id="Resource_f2igg"]
+script = ExtResource("1_70hhk")
+food = 30
+
+[resource]
+script = ExtResource("2_5ykr5")
+display_name = "Trader"
+description = "Works at the marketplace: packs the goods you put up for sale and sends them off by trade caravan. One per village."
+cost = SubResource("Resource_f2igg")
+speed = 1.5
+recruitable = true
+max_count = 1
+works_at = "market"
+order = 6

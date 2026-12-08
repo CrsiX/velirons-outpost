@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AttackData" format=3 uid="uid://d2cnon24iwhth"]
+
+[ext_resource type="Script" uid="uid://bsuqo1al2y3ky" path="res://scripts/units/attack_data.gd" id="1_owusa"]
+
+[resource]
+script = ExtResource("1_owusa")
+projectile = "throwing_axe"
+whirl = true
+speed = 620.0
+sound = "shoot"
+category = 1

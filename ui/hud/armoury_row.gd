@@ -9,7 +9,7 @@ signal action_pressed(id: String)
 ## *Sell...* was pressed.
 signal sell_pressed(id: String)
 
-## The item or relic shown (Config.ITEMS / Config.RELICS key).
+## The item or relic shown (an ItemData or RelicData id).
 var id := ""
 
 @onready var icon: TextureRect = %Icon
@@ -31,14 +31,11 @@ func _ready() -> void:
 func set_data(p_id: String, copies: int, action: String, off: bool, why: String, sell: bool, sell_error: String) -> void:
 	id = p_id
 	name = "Item_" + p_id
-	var relic := Config.RELICS.has(p_id)
-	var it: Dictionary = Config.RELICS[p_id] if relic else Config.ITEMS[p_id]
-	icon.texture = Art.tex(Config.relic_icon(p_id) if relic else Config.item_icon(p_id))
-	name_label.text = str(it["name"]) + ("  x%d" % copies if copies > 1 else "")
-	var d := str(it["desc"])
-	if relic:
-		d = d.substr(0, 1).to_upper() + d.substr(1) + "."
-	desc_label.text = d
+	var relic := RelicData.find(p_id)
+	icon.texture = Art.tex(Config.relic_icon(p_id) if relic != null else Config.item_icon(p_id))
+	var title := relic.display_name if relic != null else ItemData.find(p_id).display_name
+	name_label.text = title + ("  x%d" % copies if copies > 1 else "")
+	desc_label.text = ItemData.find(p_id).description if relic == null else relic.description.substr(0, 1).to_upper() + relic.description.substr(1) + "."
 	action_button.visible = action != ""
 	action_button.text = action
 	action_button.disabled = off

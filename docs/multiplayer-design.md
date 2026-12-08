@@ -105,7 +105,7 @@ map areas and for colour-blind players.
    snapshots, the first one complete. Everyone is on the start screen
    meanwhile (docs/ui-design.md §2a): black from the host's start, with the
    host's generator bar. The host waits paused for every client, at most
-   `Config.LOADING` "wait_clients", then sends one "go" and all fade in
+   `Config.LOADING_WAIT_CLIENTS`, then sends one "go" and all fade in
    together; a client still building gets "go" once it is ready. The peer
    timeout is generous so nobody drops while a level is being built.
 4. A map that fails every try sends everyone back to the lobby, told why,
@@ -124,7 +124,7 @@ map areas and for colour-blind players.
   so they can send their hero or units; its countdown reaches its own player's
   client in the snapshot. A fallen village that gets a villager again while its
   hall is devastated gets a last stand with a longer countdown
-  (`TOWN_HALL.retry_factor`); if that one fails it stays fallen, with no new
+  (`TownHallData.retry_factor`); if that one fails it stays fallen, with no new
   countdown, until its hall is at full HP and it has a villager.
 - **Fallen villages:**
   - Their wave share keeps coming (§4.2), and enemies bound for a fallen

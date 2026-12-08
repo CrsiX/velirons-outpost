@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://d02lys5nex05d"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_wruct"]
+
+[resource]
+script = ExtResource("1_wruct")
+display_name = "Cartographer's chart"
+description = "places not found yet show as rumours on the tactical map"
+order = 8
+chart = 1.0

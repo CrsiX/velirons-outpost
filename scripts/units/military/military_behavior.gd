@@ -23,14 +23,14 @@ func on_leave(_post: Node, _unit: MilitaryUnit) -> void:
 ## Stat lines for panels and the army tab.
 func info_lines(unit: MilitaryUnit) -> Array[String]:
 	var out: Array[String] = []
-	if unit.has_stat("damage"):
-		out.append("Damage %.0f, every %.2f s" % [unit.stat("damage"), unit.stat("cooldown")])
-	if unit.has_stat("cry"):
-		out.append("War cry every %.0f s: allies within %.1f tiles +%d%% attack speed for %.1f s" % [unit.spec()["cry_interval"], unit.spec()["cry_radius"], roundi(100.0 * unit.stat("cry")), unit.stat("cry_time")])
-	if unit.has_stat("rage"):
-		out.append("Rage: up to %.1fx as fast near 0 HP" % (1.0 / maxf(1.0 - unit.stat("rage"), 0.05)))
-		out.append("Below %d%% HP it heals %d%% of the damage it deals" % [roundi(100.0 * float(unit.spec()["lifesteal_below"])), roundi(100.0 * unit.stat("lifesteal"))])
-	if unit.role() == "melee" and unit.hits_flyers():
+	if unit.has_stat(MilitaryData.Stat.DAMAGE):
+		out.append("Damage %.0f, every %.2f s" % [unit.stat(MilitaryData.Stat.DAMAGE), unit.stat(MilitaryData.Stat.COOLDOWN)])
+	if unit.has_stat(MilitaryData.Stat.CRY):
+		out.append("War cry every %.0f s: allies within %.1f tiles +%d%% attack speed for %.1f s" % [(unit.data() as WarriorData).cry_interval, (unit.data() as WarriorData).cry_radius, roundi(100.0 * unit.stat(MilitaryData.Stat.CRY)), unit.stat(MilitaryData.Stat.CRY_TIME)])
+	if unit.has_stat(MilitaryData.Stat.RAGE):
+		out.append("Rage: up to %.1fx as fast near 0 HP" % (1.0 / maxf(1.0 - unit.stat(MilitaryData.Stat.RAGE), 0.05)))
+		out.append("Below %d%% HP it heals %d%% of the damage it deals" % [roundi(100.0 * (unit.data() as BerserkerData).lifesteal_below), roundi(100.0 * unit.stat(MilitaryData.Stat.LIFESTEAL))])
+	if unit.role() == MilitaryData.Role.MELEE and unit.hits_flyers():
 		out.append("Reaches flyers (reach %.1f tiles)" % unit.field_range())
 	return out
 
@@ -48,7 +48,7 @@ static func enemies_near(post: Node, radius: float, unit: MilitaryUnit = null) -
 		if e.targetable() and e.grid_pos.distance_to(c) <= radius and (unit == null or unit.can_face(e)):
 			out.append(e)
 	var arms_first: bool = post.game.scenario != null and post.game.scenario.spec.arms_first
-	var keys := Targeting.keys(Targeting.rule(post.village, post, unit.kind) if unit != null else "default", out)
+	var keys := Targeting.keys(Targeting.rule(post.village, post, unit.data().targeting_better) if unit != null else "default", out)
 	out.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		if arms_first and a.holding != b.holding:
 			return a.holding  # (an octopus's arm with one of ours in its grip: cut it first)

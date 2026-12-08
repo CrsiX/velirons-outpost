@@ -146,17 +146,16 @@ func _tile_arts(t: Vector2i) -> PackedStringArray:
 	var v := map.get_terrain(t)
 	var h := posmod(t.x * 7 + t.y * 13 + (t.x * t.y) % 5, 3)
 	var zname := map.zone(t)
-	var zone: Dictionary = Config.ZONES[zname]
+	var zone := map.zone_data(t)
 	var base := ""
-	if v == MapData.Terrain.MOUNTAIN and not zone.has("peaks"):
+	if v == MapData.Terrain.MOUNTAIN and zone.peaks.is_empty():
 		base = "tile_rock"  # (a city's houses stand on its cobbles)
-	elif v == MapData.Terrain.FOREST and zone.has("forest_floor"):
-		base = zone["forest_floor"]
+	elif v == MapData.Terrain.FOREST and zone.forest_floor != "":
+		base = zone.forest_floor
 	elif zname == "steppe" or map.beaches.has(t):
 		base = "tile_meadow_%d" % h  # (under the sand's soft rim)
 	else:
-		var arts: Array = zone["ground"]
-		base = arts[h % arts.size()]
+		base = zone.ground[h % zone.ground.size()]
 	var sand := ""
 	if map.beaches.has(t) and v != MapData.Terrain.ROAD:
 		sand = "tile_sand"
@@ -164,7 +163,7 @@ func _tile_arts(t: Vector2i) -> PackedStringArray:
 		sand = "tile_desert_%d" % (h % 2)
 	var road := ""
 	if v == MapData.Terrain.ROAD and not map.crossings.has(t):
-		road = "tile_road_pass" if _mountains_beside(t) >= 2 and not zone.has("peaks") else "tile_road"
+		road = "tile_road_pass" if _mountains_beside(t) >= 2 and zone.peaks.is_empty() else "tile_road"
 	elif map.is_village_path(t):
 		road = "tile_village_path"  # (the path cross inside the walls: grass underneath, kept free)
 	return PackedStringArray([base, sand, road])

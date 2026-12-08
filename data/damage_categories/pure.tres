@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DamageCategoryData" format=3 uid="uid://bbq271cxxw5kb"]
+
+[ext_resource type="Script" uid="uid://cj7b5es4bkqjt" path="res://scripts/core/damage_category_data.gd" id="1_06hne"]
+
+[resource]
+script = ExtResource("1_06hne")
+display_name = "Pure"
+description = "Nothing makes it stronger or weaker: a raised enemy draining away, a fire elemental burning itself up."
+art = "unit_necromancer"

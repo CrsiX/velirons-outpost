@@ -1,7 +1,7 @@
 class_name PlanView
 extends Node2D
 ## The map editor's top-down 2D view: one square per tile (MapPlan colours,
-## Config.EDITOR["plan_tile_px"] wide), from a one-pixel-per-tile texture drawn
+## Config.EDITOR_PLAN_TILE_PX wide), from a one-pixel-per-tile texture drawn
 ## without smoothing. Edits change single pixels. Objects, spawns and the
 ## other marks are drawn by the overlay on top.
 
@@ -13,7 +13,7 @@ var _tex: ImageTexture
 
 func setup(m: MapData, overlays: Array) -> void:
 	map = m
-	px = float(Config.EDITOR["plan_tile_px"])
+	px = Config.EDITOR_PLAN_TILE_PX
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_img = MapPlan.image(map)
 	_tex = ImageTexture.create_from_image(_img)

@@ -4,7 +4,7 @@ class_name ItemDrops
 ## treasures and lairs holding an item, and the random pick behind all of them.
 ## An item on the ground is a dropped-loot sack with "equipment" in its reward:
 ## it stays until a gatherer (or the hero gathering or exploring) brings it to
-## the town hall's armoury. Numbers: Config.ITEM_SOURCES.
+## the town hall's armoury. Numbers: Config.ITEM_SOURCES_*.
 
 
 ## The items a random source may give: every item that isn't a default or a
@@ -14,8 +14,8 @@ static func pool(game: Game) -> Array[String]:
 	var only: Array[String] = []
 	if game != null and game.scenario != null:
 		only = game.scenario.spec.item_pool
-	for id: String in Config.ITEMS:
-		if not Config.ordinary_item(id):
+	for id in ItemData.ids():
+		if not ItemData.ordinary(id):
 			continue
 		if only.is_empty() or only.has(id):
 			out.append(id)
@@ -36,15 +36,15 @@ static func carriers_on(game: Game) -> bool:
 ## Can an enemy of `kind` carry an item: not water-only, flying, a boss
 ## ("pin_proof") or a campaign's named one (`given_name`).
 static func can_carry(kind: String, given_name: String = "") -> bool:
-	var spec: Dictionary = Config.ENEMIES.get(kind, {})
-	if spec.is_empty() or given_name != "":
+	var spec := EnemyData.find(kind)
+	if spec == null or given_name != "":
 		return false
-	return str(spec.get("habitat", "land")) != "water" and not spec.get("flying", false) and not spec.get("pin_proof", false) and str(spec.get("behavior", "")) != "arm"
+	return spec.habitat != "water" and not spec.flying and not spec.pin_proof and spec.behavior != "arm"
 
 
 ## `e` carries `id` from now on (shown by its glint).
 static func give(e: Enemy, id: String) -> void:
-	if not Config.ordinary_item(id):
+	if not ItemData.ordinary(id):
 		return
 	e.carried_item = id
 	e.fx["glint"] = true
@@ -108,7 +108,7 @@ static func draw_glint(ci: CanvasItem, c: Vector2) -> void:
 
 
 ## Item `id` lies on the ground near `at` from now on (a sack); null when no
-## free tile is within ITEM_SOURCES "drop_radius".
+## free tile is within ITEM_SOURCES_DROP_RADIUS.
 static func drop(game: Game, at: Vector2i, id: String) -> Treasure:
 	var t := free_tile(game, at)
 	if t == Vector2i(-1, -1):
@@ -120,7 +120,7 @@ static func drop(game: Game, at: Vector2i, id: String) -> Treasure:
 ## forest (a sack under the trees is hard to see), or (-1, -1).
 static func free_tile(game: Game, at: Vector2i) -> Vector2i:
 	var wooded := Vector2i(-1, -1)
-	for r in int(Config.ITEM_SOURCES["drop_radius"]) + 1:
+	for r in Config.ITEM_SOURCES_DROP_RADIUS + 1:
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				if maxi(absi(dx), absi(dy)) != r:
@@ -148,7 +148,7 @@ static func room_for(v: Village, reward: Dictionary) -> bool:
 ## An item brought home (Treasure.pay): into the armoury; a full one leaves it
 ## in a sack by the town hall for later. Returns the floating text's part.
 static func bring_home(v: Village, id: String) -> String:
-	var name := str(Config.ITEMS.get(id, {}).get("name", id))
+	var name := ItemData.name_of(id)
 	if v.armoury.add(id):
 		v.events.important("%s is in the armoury now. Tap the hero to equip it." % name)
 		return "{item:%s} %s" % [id, name]

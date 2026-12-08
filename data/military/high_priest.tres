@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="SupportData" format=3 uid="uid://le0p7xxo658x"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_csyf1"]
+[ext_resource type="Script" uid="uid://2aejh2prskdy" path="res://scripts/units/support_data.gd" id="2_1r8xj"]
+
+[sub_resource type="Resource" id="Resource_xt0hj"]
+script = ExtResource("1_csyf1")
+gold = 100
+
+[sub_resource type="Resource" id="Resource_q2wp3"]
+script = ExtResource("1_csyf1")
+
+[resource]
+script = ExtResource("2_1r8xj")
+necro_slow = 2.0
+aura = Vector2(0.02, 0.2)
+revive = Vector2(1.25, 3)
+display_name = "High Priest"
+description = "Blesses every ally around it: more damage for units, towers, the hero and summons. Units downed on a barracks bench in it get back on their feet sooner. Necromancers raise slower near it."
+short_description = Array[String](["faster revives on benches", "slows necromancy"])
+order = 17
+role = 4
+posts = Array[String](["tower", "barracks"])
+cost = SubResource("Resource_q2wp3")
+branch_of = "acolyte"
+branch_cost = SubResource("Resource_xt0hj")
+speed = 1.5
+attack = &"strike"
+field_range = 2.6
+glow = Color(1, 0.9490196, 0.7529412, 1)
+upgrade_gold = Vector2(60, 300)
+train_xp = Vector2(40, 400)
+hp = Vector2(44, 95)
+damage = Vector2(3, 10)
+cooldown = Vector2(1.4, 1)

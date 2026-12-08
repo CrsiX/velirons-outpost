@@ -167,7 +167,7 @@ func toggle_view() -> void:
 	var tile_w := Iso.HALF_W * 2.0
 	plan_mode = not plan_mode
 	_set_view_bounds()
-	var px := float(Config.EDITOR["plan_tile_px"])
+	var px := Config.EDITOR_PLAN_TILE_PX
 	z = z * tile_w / px if plan_mode else z * px / tile_w
 	var lim := camera.zoom_limits()
 	z = clampf(z, lim.x, lim.y)
@@ -181,26 +181,26 @@ func _set_view_bounds() -> void:
 	iso.visible = not plan_mode
 	plan.visible = plan_mode
 	if plan_mode:
-		var px := float(Config.EDITOR["plan_tile_px"])
+		var px := Config.EDITOR_PLAN_TILE_PX
 		camera.bounds = Rect2(Vector2.ZERO, Vector2(map.size, map.size) * px)
-		camera.min_zoom = float(Config.EDITOR["plan_min_zoom"])
-		camera.max_zoom = float(Config.EDITOR["plan_max_zoom"])
+		camera.min_zoom = Config.EDITOR_PLAN_MIN_ZOOM
+		camera.max_zoom = Config.EDITOR_PLAN_MAX_ZOOM
 	else:
 		var s := float(map.size) - 0.5
 		var r := Rect2(Iso.to_world(Vector2(-0.5, -0.5)), Vector2.ZERO)
 		for p in [Vector2(s, -0.5), Vector2(-0.5, s), Vector2(s, s)]:
 			r = r.expand(Iso.to_world(p))
 		camera.bounds = r
-		camera.min_zoom = float(Config.EDITOR["min_zoom"])
-		camera.max_zoom = float(Config.EDITOR["max_zoom"])
+		camera.min_zoom = Config.EDITOR_MIN_ZOOM
+		camera.max_zoom = Config.EDITOR_MAX_ZOOM
 
 
 func _to_world(g: Vector2) -> Vector2:
-	return (g + Vector2(0.5, 0.5)) * float(Config.EDITOR["plan_tile_px"]) if plan_mode else Iso.to_world(g)
+	return (g + Vector2(0.5, 0.5)) * Config.EDITOR_PLAN_TILE_PX if plan_mode else Iso.to_world(g)
 
 
 func _to_grid(w: Vector2) -> Vector2:
-	return w / float(Config.EDITOR["plan_tile_px"]) - Vector2(0.5, 0.5) if plan_mode else Iso.to_grid(w)
+	return w / Config.EDITOR_PLAN_TILE_PX - Vector2(0.5, 0.5) if plan_mode else Iso.to_grid(w)
 
 
 ## The tile under world position `w` (in the current view).
@@ -436,7 +436,7 @@ func _erase(t: Vector2i) -> void:
 				_stamp(t)
 		"zone":
 			ui.set_option("zone", map.zone(t))
-			ui.status("Zone: %s" % Config.ZONES[map.zone(t)]["name"])
+			ui.status("Zone: %s" % map.zone_data(t).display_name)
 		"slice":
 			ui.set_option("slice", int(map.slice_of[map.index(t)]))
 			ui.status("Slice %d" % (map.slice_of[map.index(t)] + 1))
@@ -597,7 +597,7 @@ func _refresh(tiles: Array, things: bool) -> void:
 
 func _push_undo(before: PackedByteArray) -> void:
 	_undo.append(before)
-	if _undo.size() > int(Config.EDITOR["undo_steps"]):
+	if _undo.size() > Config.EDITOR_UNDO_STEPS:
 		_undo.pop_front()
 	_redo.clear()
 

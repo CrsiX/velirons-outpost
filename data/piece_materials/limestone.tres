@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PieceMaterialData" format=3 uid="uid://bobius103j6op"]
+
+[ext_resource type="Script" uid="uid://dmiwmcmde0xr" path="res://scripts/buildings/piece_material_data.gd" id="1_22amj"]
+
+[resource]
+script = ExtResource("1_22amj")
+display_name = "Limestone"
+art_prefix = "limestone_"
+defense = "stone_defense"
+order = 3

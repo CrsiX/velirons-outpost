@@ -29,8 +29,8 @@ func _init() -> void:
 	# The baseline: the village rebuilt, a farm and a camp, two manned
 	# watchtowers, no barracks yet; Pell lives in a hut; food is short.
 	difficulty = "easy"
-	enemy_scale = {"hp": 0.6, "damage": 0.6, "spell_damage": 0.6}
-	resources = {"gold": 120, "food": 60, "materials": 110}
+	enemy_scale = EnemyScale.make(0.6, 0.6, 0.6)
+	resources = Cost.make(120, 60, 110)  # gold, food, materials
 	civilians = ["builder", "farmer", "forester", "gatherer", "merchant"]
 	names = {"forester": "Einar", "merchant": "Pell"}
 	buildings = ["farm", "camp"]
@@ -284,8 +284,7 @@ func _goods_in(r: ScenarioRunner) -> bool:
 func _can_buy(b: Stall) -> bool:
 	if not b.is_open():
 		return false
-	var lots: Dictionary = b.spec_level()["lots"]
-	return lots.values().any(func(l: Dictionary) -> bool: return b.stored >= float(l["amount"]))
+	return b.spec_level().lots.any(func(l: StallLot) -> bool: return b.stored >= float(l.amount))
 
 
 ## The village's gates, walls and wall towers.

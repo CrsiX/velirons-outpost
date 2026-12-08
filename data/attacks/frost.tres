@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AttackData" format=3 uid="uid://crvsexcqy6pgq"]
+
+[ext_resource type="Script" uid="uid://bsuqo1al2y3ky" path="res://scripts/units/attack_data.gd" id="1_0iuhs"]
+
+[resource]
+script = ExtResource("1_0iuhs")
+projectile = "frost_orb"
+whirl = true
+speed = 420.0
+sound = "hit"
+category = 2

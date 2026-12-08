@@ -10,7 +10,7 @@ var rng := RandomNumberGenerator.new()
 var seed_value := 0
 var players := 1
 var type_key := "temperate"
-var type: Dictionary = {}
+var type: MapTypeData
 ## 0..1 fields (height and moisture are rank-normalised, then shifted by the
 ## map type), and a -1..1 detail noise for ragged borders.
 var height := PackedFloat32Array()
@@ -46,8 +46,8 @@ func _init(p_seed: int, p_players: int, p_type: String, p_size: int = 0) -> void
 	seed_value = p_seed
 	rng.seed = p_seed
 	players = clampi(p_players, 1, Config.MAX_PLAYERS)
-	type_key = p_type if Config.MAP_TYPES.has(p_type) else "temperate"
-	type = Config.MAP_TYPES[type_key]
+	type_key = p_type if MapTypeData.exists(StringName(p_type)) else "temperate"
+	type = MapTypeData.find(StringName(type_key))
 	var n := p_size if p_size > 0 else Config.map_size(players)
 	area_scale = Config.gen_area_scale(n, players)
 	length_scale = Config.gen_length_scale(n, players)
@@ -87,6 +87,19 @@ func shuffle(arr: Array) -> void:
 		var tmp = arr[k]
 		arr[k] = arr[j]
 		arr[j] = tmp
+
+
+## An art from a zone's mix (ZoneData.tree_mix, decor_mix) by weight, "" from an empty one.
+func pick_art(mix: Array[ZoneArt]) -> String:
+	var total := 0.0
+	for a in mix:
+		total += a.weight
+	var r := rng.randf() * total
+	for a in mix:
+		r -= a.weight
+		if r <= 0.0:
+			return a.art
+	return mix[0].art if not mix.is_empty() else ""
 
 
 func pick(weights: Dictionary) -> String:

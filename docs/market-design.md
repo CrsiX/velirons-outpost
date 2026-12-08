@@ -1,11 +1,11 @@
 # Veliron's Outpost: marketplace, trader and trade (design)
 
 Status: **built**, except folding Pell's stall into the marketplace (§2): the stall is still its
-own campaign building (`Stall`, `Config.STALL_LEVELS`). The code: `Market` (`Config.MARKET`,
-`Config.BUILDINGS.market`), `Trader` (`Config.CIVILIANS.trader`), `TradeCaravan`, salvage as a
+own campaign building (`Stall`, `data/building_levels/stall.tres`). The code: `Market` (`MarketData` in
+`data/buildings/market.tres`, its levels `MarketLevelData` in `data/building_levels/market.tres`), `Trader` (`data/civilians/trader.tres`), `TradeCaravan`, salvage as a
 dropped-loot sack (`GatherJob`), `ThiefBehavior`; the market's advancements in
-`Config.ADVANCEMENTS` (docs/advancements-design.md); tested by `market_bot`. Numbers live in
-`scripts/core/config.gd`, never here.
+`data/advancements/` (docs/advancements-design.md); tested by `market_bot`. Numbers live in
+those data files (the market dialog's own in `scripts/core/config.gd`), never here.
 Scope: the marketplace building, the trader villager, buying and selling, trade caravans,
 salvage, the co-op order book, and the market's item and relic offers and sales. Items
 themselves (equipment, relics) are in docs/items-design.md; the town hall in
@@ -20,7 +20,7 @@ the *merchant*, Pell.
 
 - **Surpluses go nowhere without it.** A village with plenty of food and too little gold has
   no outlet; the only other trade is emergency trading at the food and material counters
-  (`EMERGENCY_TRADE`), a deliberately poor rate in one direction, always dearer than the
+  (`EMERGENCY_TRADE_AMOUNT` / `_GOLD`), a deliberately poor rate in one direction, always dearer than the
   market's (docs/village-design.md §2). A market turns a surplus into what the village
   lacks, and gives co-op players a reason to trade instead of only gifting.
 - **Gold must stay hard to get.** Gold pays for the army; if food or material turn into gold
@@ -31,8 +31,7 @@ the *merchant*, Pell.
 
 ## 2. The marketplace building
 
-- **One per village**, 3×3, buildable from wave 1, with a noticeable cost (`Config.BUILDINGS`,
-  kind `market`). One per village keeps its upgrades meaningful and means one trader at most.
+- **One per village**, 3×3, buildable from wave 1, with a noticeable cost (`data/buildings/market.tres`). One per village keeps its upgrades meaningful and means one trader at most.
 - **Placement:** it must touch a road tile. It is **not** forced outside the walls: in a
   hand-made map, or a later generator, a road may run inside. In practice it stands outside,
   exposed to raids and sieges; that exposure is part of the price.
@@ -149,7 +148,7 @@ with its own rules; the two must never be confused.
   - an **item** goes back on sale where it was (§8);
   - **the guild's** cargo goes back into the buying stock, and the player gets a small
     **finder's fee** in gold (`Config`), far below the goods' value.
-- **The hero earns XP** for salvage she brings back (`HERO_XP_PER_ACTION.salvage`).
+- **The hero earns XP** for salvage she brings back (`data/hero/hero.tres` `xp_salvage`).
 - **Why not free:** if the guild's cargo dropped as free loot, players would steer enemies onto
   its caravans for free goods. The departure rule (§5) and a fee far below the value keep that
   from paying.
@@ -173,7 +172,7 @@ with its own rules; the two must never be confused.
   is the smallest thing that is flexible, and auctions need timers and a UI for a rare event.
 - **Demands:** a player can post a demand ("wants to buy 100 food", *Ask the others* in the
   market dialog's details of a good, §11). For now it is only an **Info line in every player's event log**: no reservation, no
-  toast. At most one ask per player every few seconds (`MARKET` "demand_cooldown"); another
+  toast. At most one ask per player every few seconds (`MarketData.demand_cooldown`); another
   meanwhile does nothing and nothing says so: it only keeps the other players' logs readable. This may change (a toast or a board) once it has been played.
 - **Without a market** a player can still send gifts by help caravan.
 
@@ -184,8 +183,7 @@ with its own rules; the two must never be confused.
   only room in the armoury, and every item costs the same (there is no rarity,
   docs/items-design.md §5). Not a catalogue: a full shop would make every game end with the
   same best kit. Only where items are on (`Game.items_enabled`).
-- **Relic offers:** every time a trader has been stationed long enough (`MARKET`
-  "relic_after"; the time pauses while he is away) he brings **one relic offer**: a random
+- **Relic offers:** every time a trader has been stationed long enough (`MarketData.relic_after`; the time pauses while he is away) he brings **one relic offer**: a random
   relic (`Relics.pool`, one the village doesn't have where it can), at a gold price, bought the
   same way as equipment. **It is there only for that window:** when his next stretch is up,
   a relic not bought is gone and a new one takes its place; one bought leaves the offer empty
@@ -203,7 +201,7 @@ with its own rules; the two must never be confused.
   a relic's effect stops the moment it goes (unless a duplicate stays), and comes back if it
   is taken back or returns home.
 - **One Sell action, never two.** The dialog always shows **what the guild pays**: a share of
-  the item's buying price (`MARKET` "item_sell", the same for equipment and relics) minus the
+  the item's buying price (`MarketData.item_sell`, the same for equipment and relics) minus the
   guild tax. A share, not a flat value per item, so a cheaper item would fetch less.
   - **Single player** (or co-op where no other village has a finished market): no price to
     set. The guild buys it at once; the trader packs it and a caravan takes it to the edge,
@@ -212,7 +210,7 @@ with its own rules; the two must never be confused.
     more, never negative: 0 is how an item is given away). It shows in every other player's
     market dialog (seller, item, price; a relic the viewer already has is marked as a
     duplicate, still buyable) and as an Info line in their event logs.
-    - **Asking at or below the guild's price:** a short countdown (`MARKET` "edge_delay")
+    - **Asking at or below the guild's price:** a short countdown (`MarketData.edge_delay`)
       gives the other players a chance. Nobody takes it: the guild buys it at **its own**
       price, never the asking price. The dialog says "the guild buys it in Xs unless a player
       buys it".
@@ -225,7 +223,7 @@ with its own rules; the two must never be confused.
   gold is taken at once and held; the seller gets it when the item arrives, the buyer gets it
   back if it is lost.
 - **It travels as a load of its own** (§5): one crate, one caravan slot, after a short packing
-  time (`MARKET` "item_pack_time"). Robbed or destroyed, it lies as an item sack, salvage of
+  time (`MarketData.item_pack_time`). Robbed or destroyed, it lies as an item sack, salvage of
   the seller's market (§6), and a buyer has the gold back; brought back, it is on sale again at
   its asking price. A cart that turns back keeps it sold as it was (to its buyer or the guild)
   and takes it out again.

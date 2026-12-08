@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3 uid="uid://d7m8kw0u2bv2"]
+
+[ext_resource type="Script" path="res://scripts/world/zone_art.gd" id="1_chjb2"]
+[ext_resource type="Script" path="res://scripts/world/zone_data.gd" id="2_h2fuj"]
+
+[sub_resource type="Resource" id="Resource_hnfr4"]
+script = ExtResource("1_chjb2")
+art = "cactus"
+
+[sub_resource type="Resource" id="Resource_5mu1w"]
+script = ExtResource("1_chjb2")
+art = "tree_dead"
+
+[sub_resource type="Resource" id="Resource_najd2"]
+script = ExtResource("1_chjb2")
+art = "tree_dead_1"
+
+[resource]
+script = ExtResource("2_h2fuj")
+display_name = "Steppe"
+ground = Array[String](["tile_desert_0", "tile_desert_1"])
+trees = 0.03
+tree_mix = Array[ExtResource("1_chjb2")]([SubResource("Resource_5mu1w"), SubResource("Resource_najd2")])
+decor = 0.03
+decor_mix = Array[ExtResource("1_chjb2")]([SubResource("Resource_hnfr4")])
+no_farms = true
+bridge_style = "rope"
+order = 4

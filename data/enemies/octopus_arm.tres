@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://c04ue37ghpuq7"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_1af45"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_jxrx0"]
+[ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_okjjx"]
+
+[sub_resource type="Resource" id="Resource_cuaav"]
+script = ExtResource("1_1af45")
+
+[sub_resource type="Resource" id="Resource_v7hhf"]
+script = ExtResource("2_jxrx0")
+fire = 0.5
+
+[resource]
+script = ExtResource("3_okjjx")
+behavior = "arm"
+display_name = "Tentacle"
+description = "An arm of the gigantic octopus."
+art = "octopus_arm"
+order = 23
+family = &"aquatic"
+library = false
+hp = 30.0
+attack_cooldown = 1.0
+resist = SubResource("Resource_v7hhf")
+collect = SubResource("Resource_cuaav")
+corpse = false
+hp_bar_y = -30.0
+habitat = "water"

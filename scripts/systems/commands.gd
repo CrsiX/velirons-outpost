@@ -141,7 +141,7 @@ func _restore_ruin(v: Village, a: Dictionary) -> Dictionary:
 	if not (ruin is RuinedTower) or ruin.village != v:
 		return fail("That isn't your ruin")
 	var cost := RuinedTower.restore_cost((ruin as RuinedTower).building())
-	if not v.economy.can_afford(cost):
+	if not v.economy.can_afford_cost(cost):
 		return fail("Not enough building material")
 	var site := v.construction.restore_ruin(ruin, cost)
 	return ok({"site": site.nid}) if site else fail("Can't restore it now")
@@ -174,7 +174,7 @@ func _unassign_miner(v: Village, a: Dictionary) -> Dictionary:
 
 func _place_building(v: Village, a: Dictionary) -> Dictionary:
 	var kind := str(a.get("kind", ""))
-	if not Config.BUILDINGS.has(kind) or not Construction.KIND_SCRIPTS.has(kind) or not game.allows_building(kind):
+	if not BuildingData.is_building(StringName(kind)) or not Construction.KIND_SCRIPTS.has(kind) or not game.allows_building(kind):
 		return fail("Can't build that")
 	var tile: Vector2i = a.get("tile", Vector2i(-1, -1))
 	var err := v.construction.placement_error(kind, tile)
@@ -296,9 +296,9 @@ func _post_demand(v: Village, a: Dictionary) -> Dictionary:
 	var amount := int(a.get("amount", 0))
 	if game.villages.size() < 2:
 		return fail("Only with other villages")
-	if not (Config.MARKET["buy"] as Dictionary).has(good) or amount <= 0:
+	if MarketData.instance().good_of(good) == null or amount <= 0:
 		return fail("Nothing like that to ask for")
-	if game.clock - v.demand_at < float(Config.MARKET["demand_cooldown"]):
+	if game.clock - v.demand_at < MarketData.instance().demand_cooldown:
 		return ok()  # (asked a moment ago: nothing more, and nothing shown)
 	v.demand_at = game.clock
 	for other in game.villages:
@@ -404,7 +404,7 @@ func _set_targeting(v: Village, a: Dictionary) -> Dictionary:
 
 func _recruit_villager(v: Village, a: Dictionary) -> Dictionary:
 	var role := str(a.get("role", ""))
-	if not Config.CIVILIANS.has(role):
+	if not CivilianData.exists(role):
 		return fail("Unknown villager")
 	var err := v.population.recruit_error(role)
 	if err != "":
@@ -444,7 +444,7 @@ func _unassign_worker(v: Village, a: Dictionary) -> Dictionary:
 
 func _recruit_unit(v: Village, a: Dictionary) -> Dictionary:
 	var kind := str(a.get("kind", ""))
-	if not Config.MILITARY.has(kind):
+	if not MilitaryData.exists(StringName(kind)):
 		return fail("Unknown unit")
 	if not game.is_unlocked(kind):
 		return fail("Not unlocked yet")
@@ -459,7 +459,7 @@ func _upgrade_unit(v: Village, a: Dictionary) -> Dictionary:
 	if u.state == MilitaryUnit.State.TRAVELLING:
 		return fail("It's on its way to another village")
 	var to := str(a.get("to", ""))
-	if to != "" and not Config.MILITARY.has(to):
+	if to != "" and not MilitaryData.exists(StringName(to)):
 		return fail("It can't become that")
 	var err := v.army.upgrade_error(u, to)
 	if err != "":
@@ -526,14 +526,14 @@ func _emergency_buy(v: Village, a: Dictionary) -> Dictionary:
 		return fail("Pick how much to buy")
 	if not v.economy.emergency_buy(good, n):
 		return fail("Not enough gold")
-	var rate: Dictionary = Config.EMERGENCY_TRADE[good]
-	v.events.debug("emergency trading: %d %s for %d gold" % [int(rate["amount"]) * n, "food" if good == "food" else "building material", int(rate["gold"]) * n])
+	var res := Economy.res_of(good)
+	v.events.debug("emergency trading: %d %s for %d gold" % [Config.EMERGENCY_TRADE_AMOUNT[res] * n, "food" if good == "food" else "building material", Config.EMERGENCY_TRADE_GOLD[res] * n])
 	return ok()
 
 
 func _hero_level_up(v: Village, _a: Dictionary) -> Dictionary:
 	var h := v.hero
-	if h.level >= Config.HERO_MAX_LEVEL - 1:
+	if h.level >= HeroData.instance().max_level - 1:
 		return fail("The hero is at her highest level")
 	if not h.can_level_up():
 		return fail("Not enough XP (%d / %d)" % [h.xp, h.level_up_cost()])
@@ -554,17 +554,17 @@ func _hero_mode(v: Village, a: Dictionary) -> Dictionary:
 	return ok()
 
 
-## The hero puts on `item` (Config.ITEMS key) from the armoury; what she wore
+## The hero puts on `item` (an item id, data/items/) from the armoury; what she wore
 ## in its slot goes back there (docs/items-design.md §3).
 func _equip(v: Village, a: Dictionary) -> Dictionary:
 	var id := str(a.get("item", ""))
-	if not Config.ordinary_item(id):
+	if not ItemData.ordinary(id):
 		return fail("Unknown item")
 	var err := v.hero.swap_error()
 	if err != "":
 		return fail(err)
 	if not v.armoury.has(id):
-		return fail("The armoury has no %s" % str(Config.ITEMS[id]["name"]).to_lower())
+		return fail("The armoury has no %s" % ItemData.find(id).display_name.to_lower())
 	v.hero.equip(id)
 	return ok()
 
@@ -572,8 +572,8 @@ func _equip(v: Village, a: Dictionary) -> Dictionary:
 ## The hero takes off what she wears in `slot`: it goes to the armoury, she is
 ## back to the slot's default.
 func _unequip(v: Village, a: Dictionary) -> Dictionary:
-	var slot := str(a.get("slot", ""))
-	if not slot in Config.ITEM_SLOTS:
+	var slot := int(a.get("slot", -1))
+	if not slot in ItemData.Slot.values():
 		return fail("Unknown slot")
 	if not v.hero.equipped.has(slot):
 		return fail("Nothing to take off")
@@ -582,7 +582,7 @@ func _unequip(v: Village, a: Dictionary) -> Dictionary:
 		return fail(err)
 	if v.armoury.full():
 		return fail("The armoury is full (%d)" % v.armoury.cap())
-	v.hero.unequip(slot)
+	v.hero.unequip(slot as ItemData.Slot)
 	return ok()
 
 
@@ -701,25 +701,25 @@ func _debug(v: Village, a: Dictionary) -> Dictionary:
 				all.append(Vector2i(i % game.map.size, i / game.map.size))
 			game.fog.explore_tiles(all, v.id)
 		"unlock":
-			for key: String in Config.LOCKED:
+			for key in Game.locked_kinds():
 				game.unlock(key, v)
 		"item":
 			var id := str(a.get("kind", ""))
 			if not game.items_enabled():
 				return fail("There is no equipment here")
-			if not Config.ordinary_item(id):
+			if not ItemData.ordinary(id):
 				return fail("Unknown item '%s'" % id)
 			if not v.armoury.add(id):
 				return fail("The armoury is full (%d)" % v.armoury.cap())
 		"spawn":
 			var kind := str(a.get("kind", ""))
-			if not Config.ENEMIES.has(kind) or Config.ENEMIES[kind]["behavior"] == "arm":
+			if not EnemyData.exists(kind) or EnemyData.find(kind).behavior == "arm":
 				return fail("Unknown enemy '%s'" % kind)
 			if kind == Wrathwoods.KIND:
 				if game.wrathwoods.debug_wake(v) == null:
 					return fail("No tree in sight")
 			elif game.waves.debug_spawn(kind, v) == null:
-				return fail("No spawn point" if str(Config.ENEMIES[kind].get("habitat", "land")) != "water" else "No water it can live in")
+				return fail("No spawn point" if EnemyData.find(kind).habitat != "water" else "No water it can live in")
 		_:
 			return fail("Unknown debug action '%s'" % what)
 	v.events.debug("debug: %s %s" % [what, str(a.get("kind", ""))])

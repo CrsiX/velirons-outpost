@@ -41,7 +41,7 @@ func tick(delta: float) -> void:
 			_work_acc += delta
 			if _work_acc >= 1.0:
 				_work_acc -= 1.0
-				w.on_action("build_second")
+				w.on_action(HeroData.XpAction.BUILD_SECOND)
 			if site.add_progress(delta * work_speed()):
 				w.village.construction.complete(site)
 				_next_or_home()
@@ -82,7 +82,7 @@ func _site_valid() -> bool:
 func _next_or_home() -> void:
 	site = null
 	w.sprite.rotation = 0.0
-	if _take_next(Config.BUILD_QUEUE["chain_radius"]):
+	if _take_next(Config.BUILD_QUEUE_CHAIN_RADIUS):
 		state = State.TO_SITE
 	else:
 		_go_home()

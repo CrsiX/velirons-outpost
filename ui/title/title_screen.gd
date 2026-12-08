@@ -46,7 +46,7 @@ const SaveListScene := preload("res://ui/title/save_list.tscn")
 @onready var seed_edit: LineEdit = %SeedEdit
 @onready var village_button: Button = %VillageButton
 @onready var back_button: Button = %BackButton
-## The game playing behind the menu (Config.TITLE_BACKDROP).
+## The game playing behind the menu (TitleBackdrop).
 @onready var backdrop: TitleBackdrop = %Backdrop
 ## The game's name over the menu.
 @onready var title_label: Label = %TitleLabel
@@ -144,7 +144,7 @@ func _after_start_screen() -> void:
 	start_notice.modulate.a = 1.0
 	start_notice.visible = true
 	var tw := start_notice.create_tween()
-	tw.tween_interval(float(Config.LOADING["notice_time"]))
+	tw.tween_interval(Config.LOADING_NOTICE_TIME)
 	tw.tween_property(start_notice, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(start_notice.hide)
 
@@ -215,14 +215,14 @@ func _cycle_difficulty() -> void:
 func cycle_map() -> void:
 	if Settings.custom_map:
 		Settings.custom_map = null
-		Settings.map_type = Config.MAP_TYPE_ORDER[0]
+		Settings.map_type = MapTypeData.first()
 	elif Settings.map_type == "random":
 		picker.choose(func(m: MapData, _p: String) -> void:
 			Settings.custom_map = m
 			Settings.custom_village = 0
 			update_sp_buttons(),
 		func() -> void:
-			Settings.map_type = Config.MAP_TYPE_ORDER[0]
+			Settings.map_type = MapTypeData.first()
 			update_sp_buttons())
 	else:
 		Settings.cycle_map_type()

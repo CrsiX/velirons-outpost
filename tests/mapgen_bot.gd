@@ -53,9 +53,10 @@ func _run() -> void:
 func _test_context() -> void:
 	var c := GenContext.new(7, 2, "temperate")
 	check(c.m != null and c.m.size == Config.map_size(2), "a 2 player context starts on a %dx%d map" % [Config.map_size(2), Config.map_size(2)])
-	check(c.m.map_type == "temperate" and not c.type.is_empty(), "with its map type's settings")
+	check(c.m.map_type == "temperate" and c.type == MapTypeData.find(&"temperate"), "with its map type's settings")
 	check(GenContext.new(7, 99, "temperate").players == Config.MAX_PLAYERS, "more players than %d are clamped" % Config.MAX_PLAYERS)
 	check(GenContext.new(7, 1, "nonsense").type_key == "temperate", "and an unknown map type falls back to temperate")
+	check(MapTypeData.ids().all(func(t: StringName) -> bool: return PieceMaterialData.exists(StringName(MapTypeData.find(t).piece_material))), "every map type builds its villages of a material in data/piece_materials/")
 
 	# pick(): weighted, only ever a key it was given, never one weighted 0.
 	var weights := {"a": 3.0, "b": 1.0, "c": 0.0}
@@ -131,7 +132,7 @@ func _test_map_data() -> void:
 				and v != MapData.Terrain.WATER and v != MapData.Terrain.LAVA
 			if m.is_passable(t) != passable and bad_pass.x < 0:
 				bad_pass = t
-			if not Config.ZONES.has(m.zone(t)) and bad_zone.x < 0:
+			if not ZoneData.exists(m.zone(t)) and bad_zone.x < 0:
 				bad_zone = t
 			slowest = minf(slowest, m.walk_factor(t))
 	check(bad_index.x < 0, "index() runs row by row over every tile")
@@ -178,7 +179,7 @@ func _test_map_data() -> void:
 ## A seed has to give the same map every time: the title screen's baked maps
 ## (data/title_maps/) and tools/map_shot.sh both rely on it.
 func _test_determinism() -> void:
-	for type in Config.MAP_TYPE_ORDER:
+	for type in MapTypeData.keys():
 		var a := MapGenerator.generate(555, 2, type)
 		var b := MapGenerator.generate(555, 2, type)
 		check(a.to_bytes() == b.to_bytes(), "%s: the same seed gives the same map twice" % type)
@@ -251,7 +252,7 @@ func _test_sizes() -> void:
 	var t0 := Time.get_ticks_msec()
 	for n in Config.MAP_SIZES:
 		var specs: Array = []
-		for type in Config.MAP_TYPE_ORDER:
+		for type in MapTypeData.keys():
 			specs.append([type, 1])
 		var most := int(Config.MAP_SIZE_SLOTS[n])
 		if most > 1:
@@ -265,7 +266,7 @@ func _test_sizes() -> void:
 			for o in m.objects:
 				if o["kind"] == "unlock":
 					sites[o["site"]] = true
-			if m.size != n or not errs.is_empty() or treasures < m.villages.size() or sites.size() < Config.UNLOCK_SITES.size():
+			if m.size != n or not errs.is_empty() or treasures < m.villages.size() or sites.size() < UnlockSiteData.ids().size():
 				bad.append("%s/%d: size %d, %d treasures, %d sites, %s" % [s[0], s[1], m.size, treasures, sites.size(), str(errs.slice(0, 2))])
 		check(bad.is_empty(), "%dx%d maps (every type at 1 village%s): playable, with treasures and every unlock site %s" % [n, n, (", and %d" % most) if most > 1 else "", "; ".join(bad)])
 	print("  (sizes: %.1f s)" % ((Time.get_ticks_msec() - t0) / 1000.0))
@@ -277,10 +278,10 @@ func _sweep() -> void:
 	var max_fail := clampf(float(_env("MAPGEN_MAX_FAIL_SHARE", "0.25")), 0.0, 1.0)
 	var types: Array[String] = []
 	for t in _env("MAPGEN_TYPES", "").split(",", false):
-		if Config.MAP_TYPES.has(t.strip_edges()):
+		if MapTypeData.exists(StringName(t.strip_edges())):
 			types.append(t.strip_edges())
 	if types.is_empty():
-		types.assign(Config.MAP_TYPE_ORDER)
+		types.assign(MapTypeData.keys())
 	var counts: Array[int] = []
 	for s in _env("MAPGEN_PLAYERS", "1,2,4").split(",", false):
 		counts.append(clampi(int(s.strip_edges()), 1, Config.MAX_PLAYERS))
@@ -349,7 +350,7 @@ func _one(seed_value: int, players: int, type: String) -> void:
 	for name in TERRAIN_NAMES:
 		terrain_bits.append("%s:%.3f" % [name, shares[name]])
 	var zone_bits: Array[String] = []
-	for z in Config.ZONE_ORDER:
+	for z in ZoneData.keys():
 		zone_bits.append("%s:%.3f" % [z, shares["zone_" + z]])
 	var object_bits: Array[String] = []
 	for kind: String in row["objects"]:
@@ -372,13 +373,13 @@ func _shares(m: MapData) -> Dictionary:
 	for v in TERRAIN_NAMES.size():
 		out[TERRAIN_NAMES[v]] = m.count_terrain(v) / area
 	var per_zone := PackedInt32Array()
-	per_zone.resize(Config.ZONE_ORDER.size())
+	per_zone.resize(ZoneData.count())
 	for i in m.zones.size():
 		var z := int(m.zones[i])
 		if z >= 0 and z < per_zone.size():
 			per_zone[z] += 1
-	for z in Config.ZONE_ORDER.size():
-		out["zone_" + Config.ZONE_ORDER[z]] = per_zone[z] / area
+	for z in ZoneData.count():
+		out["zone_" + ZoneData.id_at(z)] = per_zone[z] / area
 	return out
 
 
@@ -407,7 +408,7 @@ func _structure(m: MapData, players: int, type: String, seed_value: int) -> int:
 	var bad_slice := 0
 	for i in mini(tiles, mini(m.terrain.size(), mini(m.zones.size(), m.slice_of.size()))):
 		bad_terrain += 1 if m.terrain[i] >= TERRAIN_NAMES.size() else 0
-		bad_zone += 1 if m.zones[i] >= Config.ZONE_ORDER.size() else 0
+		bad_zone += 1 if m.zones[i] >= ZoneData.count() else 0
 		bad_slice += 1 if m.slice_of[i] >= players else 0
 	n += _fault(bad_terrain == 0, "every tile has a terrain the game knows", where)
 	n += _fault(bad_zone == 0, "every tile has a zone the game knows", where)
@@ -525,7 +526,7 @@ func _makeup() -> void:
 			if sum / g.size() >= 0.001:
 				terrain_bits.append("%s %.2f" % [name, sum / g.size()])
 		var zone_bits: Array[String] = []
-		for z in Config.ZONE_ORDER:
+		for z in ZoneData.keys():
 			var sum := 0.0
 			for r in g:
 				sum += float((r["shares"] as Dictionary)["zone_" + z])

@@ -1,7 +1,7 @@
 class_name StaticPiece
 extends Building
 ## Village walls and gates. They hold enemies back until devastated
-## (docs/siege-design.md) and level up to 3 for more HP (Config.PIECE_LEVELS).
+## (docs/siege-design.md) and level up to 3 for more HP (their level_table in data/buildings/).
 
 var flip := false
 
@@ -51,26 +51,26 @@ func display_name() -> String:
 
 ## Its top level: Config.PIECE_BASE_MAX_LEVEL, higher with the Fortifications advancements.
 func max_level() -> int:
-	return mini((Config.PIECE_LEVELS[kind] as Array).size(), village.max_piece_level() if village else Config.PIECE_BASE_MAX_LEVEL)
+	return mini(building_data().level_count(), village.max_piece_level() if village else Config.PIECE_BASE_MAX_LEVEL)
 
 
 func can_upgrade() -> bool:
 	return village != null and free_for_work() and level < max_level()
 
 
-func upgrade_cost() -> Dictionary:
-	return Config.material_cost(Config.PIECE_LEVELS[kind][level]["cost"], made_of) if level < max_level() else {}
+func upgrade_cost() -> Cost:
+	return material().scaled_cost(building_data().at_level(level + 1).cost) if level < max_level() else Cost.new()
 
 
 func start_upgrade() -> void:
 	upgrading = true
 	upgrade_progress = 0.0
-	upgrade_time = Config.PIECE_LEVELS[kind][level]["work_time"] * material_factor()
+	upgrade_time = building_data().at_level(level + 1).work_time * material_factor()
 	queue_redraw()
 
 
-func pending_upgrade_cost() -> Dictionary:
-	return upgrade_cost() if upgrading else {}
+func pending_upgrade_cost() -> Cost:
+	return upgrade_cost() if upgrading else Cost.new()
 
 
 func finish_upgrade() -> void:
@@ -79,11 +79,11 @@ func finish_upgrade() -> void:
 	refresh()
 
 
-## Its price (Config.PIECE_PRICES) plus the upgrades paid for: what repairs count.
+## Its price plus the upgrades paid for: what repairs count.
 func materials_spent() -> int:
 	var n := super.materials_spent()
 	for i in range(1, level):
-		n += int(Config.material_cost(Config.PIECE_LEVELS[kind][i]["cost"], made_of).get("materials", 0))
+		n += material().scaled_cost(building_data().at_level(i + 1).cost).materials
 	return n
 
 
@@ -104,8 +104,8 @@ func info() -> Dictionary:
 	elif level < max_level() and village != null and not devastated and not repairing:
 		lines.append("Next level: {hp} %d" % roundi(hp_at(level + 1)))
 		actions.append({
-			"label": "Upgrade %s (%s)" % ["gate" if kind == "gate" else "wall", Config.cost_icons(upgrade_cost())],
-			"disabled": not can_upgrade() or not village.economy.can_afford(upgrade_cost()),
+			"label": "Upgrade %s (%s)" % ["gate" if kind == "gate" else "wall", upgrade_cost().icons()],
+			"disabled": not can_upgrade() or not village.economy.can_afford_cost(upgrade_cost()),
 			"action": func() -> void: game.command("upgrade_tower", {"building": nid}),
 		})
 	return {"title": title, "lines": lines, "actions": actions}

@@ -1,7 +1,7 @@
 class_name ResearchDialog
 extends Dialog
 ## The town hall's research dialog (docs/advancements-design.md §8.3): a tab per
-## advancement category (Config.ADVANCEMENT_CATEGORIES, ResearchTab) beside the
+## advancement category (AdvancementData.Category, ResearchTab) beside the
 ## X, the category's tree (ResearchTree), and the selected advancement's
 ## details (ResearchDetails) with its one button (Research, or Cancel under the
 ## progress bar of the research under way). The details are below the tree in
@@ -30,12 +30,12 @@ const TICK := 0.25
 @export var scrollbar := 16.0
 
 ## The category shown, and the advancement selected in it ("": none).
-var tab := "arms"
+var tab := AdvancementData.Category.ARMS
 var selected := ""
-## The tab last open in this game (not saved); "" before the first time.
-var last_tab := ""
+## The tab last open in this game (not saved); -1 before the first time.
+var last_tab := -1
 ## Category -> its ResearchTab.
-var tabs: Dictionary = {}
+var tabs: Dictionary[AdvancementData.Category, ResearchTab] = {}
 
 var _game: Game
 var _village: Village
@@ -59,7 +59,7 @@ func _ready() -> void:
 	for c in tabs_box.get_children():
 		tabs_box.remove_child(c)
 		c.free()  # (the scene's sample)
-	for cat: String in Config.ADVANCEMENT_CATEGORIES:
+	for cat: AdvancementData.Category in Config.ADVANCEMENT_CATEGORIES:
 		var b: ResearchTab = TabScene.instantiate()
 		tabs_box.add_child(b)
 		b.set_data(cat)
@@ -94,9 +94,9 @@ func research() -> Research:
 ## this game, else Arms.
 func open() -> void:
 	var r := research()
-	var cat := last_tab if last_tab != "" else "arms"
+	var cat: AdvancementData.Category = last_tab as AdvancementData.Category if last_tab >= 0 else AdvancementData.Category.ARMS
 	if r.current != "":
-		cat = str(Config.ADVANCEMENTS[r.current]["category"])
+		cat = AdvancementData.find(r.current).category
 	if _pick_tab(cat):
 		open_dialog()
 
@@ -109,16 +109,16 @@ func close() -> void:
 ## Shows category `cat` (the first one with anything offered, if it has
 ## nothing), selecting the research under way, else its first that can be
 ## researched, else its first.
-func show_tab(cat: String) -> void:
+func show_tab(cat: AdvancementData.Category) -> void:
 	if _pick_tab(cat):
 		_shown = ""
 		refresh()
 
 
 ## The categories with anything offered in this game, in their order.
-func shown_tabs() -> Array[String]:
-	var out: Array[String] = []
-	for cat: String in Config.ADVANCEMENT_CATEGORIES:
+func shown_tabs() -> Array[AdvancementData.Category]:
+	var out: Array[AdvancementData.Category] = []
+	for cat: AdvancementData.Category in Config.ADVANCEMENT_CATEGORIES:
 		if not research().offered_in(cat).is_empty():
 			out.append(cat)
 	return out
@@ -200,7 +200,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 ## Sets `tab` and `selected` for category `cat`; false with nothing offered.
-func _pick_tab(cat: String) -> bool:
+func _pick_tab(cat: AdvancementData.Category) -> bool:
 	var shown := shown_tabs()
 	if shown.is_empty():
 		return false
@@ -226,7 +226,7 @@ func _pick_tab(cat: String) -> bool:
 ## button's refund follows in ResearchDetails.update_bar.)
 func _state() -> String:
 	var r := research()
-	var parts: Array[String] = [tab, selected, r.current, str(r.done), str(r.locked), str(Layout.portrait), str(get_parent_area_size())]
+	var parts: Array[String] = [str(tab), selected, r.current, str(r.done), str(r.locked), str(Layout.portrait), str(get_parent_area_size())]
 	for id in r.offered():
 		parts.append(r.error(id))
 	return "|".join(parts)
@@ -241,11 +241,11 @@ func _rebuild() -> void:
 	var width := minf(portrait_width, space.x) if portrait else space.x
 	var close_w := close_button.get_combined_minimum_size().x + (tabs_box.get_parent() as Control).get_theme_constant("separation")
 	var names := width - close_w >= shown.size() * tab_names_min
-	for cat: String in tabs:
-		var b: ResearchTab = tabs[cat]
+	for cat: AdvancementData.Category in tabs:
+		var b := tabs[cat]
 		b.visible = shown.has(cat)
 		b.show_state(names, cat == tab)
-	tab_name.text = str(Config.ADVANCEMENT_CATEGORIES[tab])
+	tab_name.text = Config.ADVANCEMENT_CATEGORIES[tab]
 	tab_name.visible = not names
 	# The tree's size: the widest tab's, so switching tabs keeps the dialog still.
 	var slots := 1.0
@@ -293,13 +293,13 @@ func _on_action(id: String) -> void:
 
 ## Starts a research; an exclusive one asks first, saying what it locks for good.
 func _start(id: String) -> void:
-	var a: Dictionary = Config.ADVANCEMENTS[id]
-	if not a.has("excludes"):
+	var a := AdvancementData.find(id)
+	if a.excludes == "":
 		_command("research", {"id": id})
 		return
-	var other := str(Config.ADVANCEMENTS[str(a["excludes"])]["name"])
-	_confirm.ask("A final choice", UiTheme.GOLD, "Researching %s locks %s for the rest of this game. This can't be undone. Research it?" % [a["name"], other],
-		"Research %s  (%s)" % [a["name"], Config.cost_icons(a["cost"])], false, func() -> void:
+	var other := AdvancementData.find(a.excludes).display_name
+	_confirm.ask("A final choice", UiTheme.GOLD, "Researching %s locks %s for the rest of this game. This can't be undone. Research it?" % [a.display_name, other],
+		"Research %s  (%s)" % [a.display_name, a.cost.icons()], false, func() -> void:
 			if _command("research", {"id": id}):
 				_confirm.close(),
 		func() -> bool: return research().error(id) == "")

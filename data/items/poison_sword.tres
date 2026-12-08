@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bdntvowe8a50t"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_pih06"]
+
+[resource]
+script = ExtResource("1_pih06")
+display_name = "Poison-coated sword"
+description = "Melee, and every blow leaves a poison dose. The undead, aberrations and buildings ignore it."
+order = 2
+blow_fx = "blow_poison"
+poison = 0.4

@@ -52,15 +52,15 @@ var stand_emptied := false
 ## The last stand's repair waits for building material (the warning says so).
 var stand_unpaid := false
 var _hall: TownHall
-## The village-wide and map-wide relics it has (Config.RELICS keys, duplicates kept:
+## The village-wide and map-wide relics it has (RelicData ids, duplicates kept:
 ## each counts once; docs/items-design.md §7). They take room in the armoury.
 var relics: Array[String] = []
 ## Co-op client: the other players' items it can buy (Market.offers_for, from the host).
 var net_offers: Array[Dictionary] = []
 ## Game.clock when this player last asked the others for goods (host; not
-## saved: it only spaces the asks, MARKET "demand_cooldown").
+## saved: it only spaces the asks, MarketData.demand_cooldown).
 var demand_at := -INF
-## Campaign items it holds (Config.ITEMS "campaign" keys: the First King's Hand),
+## Campaign items it holds (items with ItemData.campaign: the First King's Hand),
 ## brought home as a treasure's "item" or given by the scenario
 ## (Scenario.campaign_items). Never in the armoury.
 var items: Array[String] = []
@@ -100,8 +100,6 @@ func create(p_game: Game, p_id: int, p_name: String, p_color: Color) -> void:
 	add_child(armoury)
 
 
-## Sum of a bonus over the village-wide relics this village has, each kind once
-## ("food", "revive"...; Relics.bonus).
 ## Which of Config.VILLAGE_COLORS it wears (the art of its carts and wagons is
 ## drawn once per colour); a colour not in the list falls back to its number.
 func color_slot() -> int:
@@ -116,22 +114,31 @@ func banner_tint() -> Color:
 	return color if game.villages.size() > 1 else Color.TRANSPARENT
 
 
-func relic_bonus(key: String) -> float:
-	return Relics.bonus(self, key)
+## Sum of a bonus over the village-wide relics this village has, each kind once
+## (a RelicData effect: "food", "revive"...; Relics.bonus).
+func relic_bonus(effect: StringName) -> float:
+	return Relics.bonus(self, effect)
 
 
 # --- advancements (docs/advancements-design.md; Research) -----------------------------------
 
-## The sum of advancement effect `key` this village has researched (0: none).
-func adv_bonus(key: String) -> float:
-	return research.bonus(key) if research else 0.0
+## The sum of advancement share `effect` this village has researched (an
+## AdvancementData effect: "food", "drill"...; Research.bonus; 0: none).
+func adv_bonus(effect: StringName) -> float:
+	return research.bonus(effect) if research else 0.0
+
+
+## The advancement it researched that has `effect` (an AdvancementData field
+## set; Research.first_with), else null.
+func adv_with(effect: StringName) -> AdvancementData:
+	return research.first_with(effect) if research else null
 
 
 ## Its town hall while it is a home (the advancement Hall quarters, a working
 ## hall), else null.
 func hall_home() -> TownHall:
 	var h := town_hall()
-	if h == null or not h.working() or research == null or not research.effect("hall_home", false):
+	if h == null or not h.working() or adv_with(&"hall_home") == null:
 		return null
 	return h
 
@@ -146,8 +153,8 @@ func tower_range_factor() -> float:
 func max_piece_level() -> int:
 	var lv := Config.PIECE_BASE_MAX_LEVEL
 	if research:
-		for id in research.done:
-			lv = maxi(lv, int(Config.ADVANCEMENTS[id].get("max_piece_level", 0)))
+		for a in research.researched():
+			lv = maxi(lv, a.max_piece_level)
 	return lv
 
 
@@ -155,14 +162,24 @@ func max_piece_level() -> int:
 func walk_bonus(role: String) -> float:
 	var sum := 0.0
 	if research:
-		for id in research.done:
-			sum += float((Config.ADVANCEMENTS[id].get("walk", {}) as Dictionary).get(role, 0.0))
+		for a in research.researched():
+			sum += a.walk.get(role, 0.0)
 	return sum
 
 
 ## "better", "manual" or "" (the default rule): its targeting advancement.
 func targeting() -> String:
-	return str(research.effect("targeting", "")) if research else ""
+	var a := adv_with(&"targeting")
+	return a.targeting if a else ""
+
+
+## How many more trade caravans its marketplace may have on the road (Caravan rights).
+func extra_caravans() -> int:
+	var n := 0
+	if research:
+		for a in research.researched():
+			n += a.caravans
+	return n
 
 
 ## Gold for a kill worth `base` (Skilled looting and a Tithe box: a share
@@ -177,7 +194,7 @@ func kill_gold(base: int) -> int:
 ## A corpse's `base` gold or food brought home, with Tanning or Butchery
 ## (`key` "corpse_gold" or "corpse_food"): a share more, at least 1 more,
 ## nothing on a corpse that gives none.
-func corpse_yield(key: String, base: int) -> int:
+func corpse_yield(key: StringName, base: int) -> int:
 	var b := adv_bonus(key)
 	if base <= 0 or b <= 0.0:
 		return base
@@ -185,31 +202,31 @@ func corpse_yield(key: String, base: int) -> int:
 
 
 ## Does an enemy of `kind` notice this village's own trade caravans? Every
-## kind does, except under Camouflaged carts: then only its "camouflage" kinds.
+## kind does, except under Camouflaged carts: then only its `camouflage` kinds.
 func caravans_noticed_by(kind: String) -> bool:
-	var only: Variant = research.effect("camouflage", null) if research else null
-	return only == null or (only as Array).has(kind)
+	var a := adv_with(&"camouflage")
+	return a == null or a.camouflage.has(kind)
 
 
-## Is its town hall open for Swift aid's passages: researched ("hall_passage",
+## Is its town hall open for Swift aid's passages: researched (`hall_passage`,
 ## the level from which it opens), at that level or higher, working, in a
 ## standing village (docs/advancements-design.md, Hero._walk_home).
 func hall_open() -> bool:
-	var from: Variant = research.effect("hall_passage", null) if research else null
-	if from == null or not is_standing():
+	var a := adv_with(&"hall_passage")
+	if a == null or not is_standing():
 		return false
 	var h := town_hall()
-	return h != null and h.level >= int(from) and h.working()
+	return h != null and h.level >= a.hall_passage and h.working()
 
 
-## Its critical hits ({"chance", "factor"}; empty: none): Eye for vital points.
-func crit() -> Dictionary:
-	return research.effect("crit", {}) if research else {}
+## Its critical hits (crit_chance, crit_factor; null: none): Eye for vital points.
+func crit() -> AdvancementData:
+	return adv_with(&"crit_chance")
 
 
 ## A military unit's recruiting price here (cheaper base units).
-func recruit_cost(kind: String) -> Dictionary:
-	return Config.scaled_cost(Config.MILITARY[kind]["cost"], 1.0 - adv_bonus("recruit_cost"))
+func recruit_cost(kind: String) -> Cost:
+	return MilitaryData.find(StringName(kind)).cost.scaled(1.0 - adv_bonus("recruit_cost"))
 
 
 ## Takes this village's place on the generated map (MapData.villages[id]).
@@ -237,7 +254,7 @@ func setup() -> void:
 ## A loaded game (docs/save-design.md): the systems empty and the hero made;
 ## SaveGame.restore_entities fills them in (and gives the hero her id).
 func setup_restored() -> void:
-	economy.setup({})
+	economy.setup(Cost.new())
 	construction.setup(self)
 	population.setup(self, false)
 	army.setup(self)
@@ -250,7 +267,7 @@ func setup_restored() -> void:
 ## Co-op client: the same systems, but empty: villagers, buildings and the
 ## hero's state all come from the host (Replicator).
 func setup_client() -> void:
-	economy.setup(Config.START_RESOURCES)
+	economy.setup(Config.start_resources())
 	construction.setup(self)
 	population.setup(self, false)
 	army.setup(self)
@@ -399,9 +416,9 @@ func on_hall_devastated() -> void:
 
 
 func _start_last_stand(retry: bool) -> void:
-	var secs := float(Config.TOWN_HALL["last_stand"][Settings.difficulty_key()])
+	var secs := TownHallData.instance().last_stand(Settings.difficulty)
 	if retry:
-		secs *= float(Config.TOWN_HALL["retry_factor"])
+		secs *= TownHallData.instance().retry_factor
 	last_stand = secs
 	stand_retry = retry
 	stand_emptied = false

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DamageCategoryData" format=3 uid="uid://b3p1w2xyjx7ow"]
+
+[ext_resource type="Script" uid="uid://cj7b5es4bkqjt" path="res://scripts/core/damage_category_data.gd" id="1_eh05o"]
+
+[resource]
+script = ExtResource("1_eh05o")
+display_name = "Projectile"
+description = "Arrows and bolts."
+art = "unit_archer"

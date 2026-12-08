@@ -23,8 +23,8 @@ static func make(c: GenContext) -> void:
 			hraw[k] = hn.get_noise_2d(x, y)
 			mraw[k] = mn.get_noise_2d(x, y)
 			c.detail[k] = dn.get_noise_2d(x, y)
-	c.height = _ranked(hraw, float(c.type.get("height", 0.0)))
-	c.moisture = _ranked(mraw, float(c.type.get("moisture", 0.0)))
+	c.height = _ranked(hraw, c.type.height)
+	c.moisture = _ranked(mraw, c.type.moisture)
 
 
 static func _noise(p_seed: int, freq: float, octaves: int) -> FastNoiseLite:

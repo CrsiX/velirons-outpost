@@ -27,8 +27,8 @@ func _init() -> void:
 	# training grounds inside; only Pell, his wagon (a peddler's stall again)
 	# outside the south gate. No farm.
 	difficulty = "easy"
-	enemy_scale = {"hp": 0.95, "damage": 0.95, "spell_damage": 0.95}
-	resources = {"gold": 220, "food": 150, "materials": 220}
+	enemy_scale = EnemyScale.make(0.95, 0.95, 0.95)
+	resources = Cost.make(220, 150, 220)  # gold, food, materials
 	civilians = ["merchant"]
 	names = {"merchant": "Pell"}
 	buildings = []

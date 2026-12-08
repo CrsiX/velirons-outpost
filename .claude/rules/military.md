@@ -3,7 +3,7 @@ paths:
   - "scripts/units/military_unit.gd"
   - "scripts/units/military/**"
   - "scripts/units/soldier.gd"
-  - "scripts/units/earth_elemental.gd"
+  - "scripts/units/summon.gd"
   - "scripts/buildings/barracks.gd"
   - "scripts/buildings/grove.gd"
   - "scripts/buildings/training_grounds.gd"
@@ -16,9 +16,9 @@ paths:
 Design reasoning: `docs/military-design.md`, `docs/acolyte-design.md`, `docs/hero-design.md`.
 
 - **New player units: ask the user how each one is unlocked before building it.**
-- **All numbers come from `Config`** (`MILITARY` curves, `SUMMONS`, `ATTACKS`, upkeep). Every unit runs on its curves only; no hand-set levels.
+- **All numbers come from the data**: `data/military/<kind>.tres` (`MilitaryData` and its subclasses: curves, costs, roles), `Config` (`SUMMON_*`, upkeep), `data/attacks/` and `data/summons/`. Every unit runs on its curves only; no hand-set levels. A stat is named by `MilitaryData.Stat`; a field only some kinds have goes into the subclass of that group (`SummonerData`, ...), and its stat into that class's `range_of`.
 - **Specialisation rule.** Branching from a level-`BRANCH_MIN_LEVEL` base unit into a level-1 specialisation must never lower HP or DPS (summoners: summons): a specialisation's level 1 is at least as strong as its base unit at the branch level, and its top level is stronger than the base unit's top level (a higher ceiling). In between it may fall a little short. Branching from a higher level may lose stats: that is the player's choice. `military_bot`'s `_spec_rule_breaks` checks both.
-- **Damage data stays in Config.** The library's Damage tab (`Library._damage`) is built from it: who deals each category (`ATTACKS`, `SUMMONS` / `HERO` "category", enemies' "attack_category") and who resists it (`resist`). Don't hard-code damage facts in unit scripts. A new category needs a `DAMAGE_INFO` entry (library_bot checks). Every hit is exactly one category.
+- **Damage data stays in the data.** The library's Damage tab (`Library._damage`) is built from it: who deals each category (`AttackData.category`, `SummonData.category`, `HeroData.category`, `EnemyData.attack_category`) and who resists it (`resist`). Don't hard-code damage facts in unit scripts. Every hit is exactly one category, a `Damage.Category` value (`Damage.id` gives its string id: its data file's name and its `Resistances` field). A new category is a `Damage.Category` value, a `Resistances` field (and its `factor` case) and a `data/damage_categories/` file (library_bot checks all three).
 - Units on towers can't be hurt; outside (walking, barracks sorties) they can. Units leaving a post walk, and only reappear in the reserve once home.
 - Summons crumble when their summoner is withdrawn, downed, specialised or back on its bench.
 - Buffs and auras follow the "strongest counts, no stacking" principle where the docs say so; keep new ones consistent (`Combat` helpers).

@@ -13,7 +13,7 @@ extends Node
 ## `all` for every map type / difficulty / policy):
 ##   --map, --seeds, --difficulty, --policy   the cases: their cross product
 ##   --max-waves, --max-game-seconds, --max-real-seconds, --speed
-##                                            override Config.BALANCE_BOT
+##                                            override BalanceConfig.BOT
 ##   --out=<file>      results, appended (default balance_runs/runs.jsonl)
 ##   --label=<text>    names the variant being tested (kept in every record)
 ##   --overrides=<text> what was changed in config (kept; tools/balance/variant.py)
@@ -84,23 +84,23 @@ const OPTIONS := ["help", "h", "map", "seeds", "difficulty", "policy", "max-wave
 
 
 func _help() -> String:
-	var b: Dictionary = Config.BALANCE_BOT
+	var b: Dictionary = BalanceConfig.BOT
 	var lines: Array[String] = [
 		"Balancing bot: plays whole games and appends one JSON line per game to --out.",
 		"",
 		"  godot --headless --fixed-fps 60 --path . res://tools/balance_bot.tscn -- [options]",
 		"",
 		"Cases (the cross product of these is played; lists with commas, `all` = every value):",
-		"  --map=LIST         map types: %s, random   (default temperate)" % ", ".join(Config.MAP_TYPE_ORDER),
+		"  --map=LIST         map types: %s, random   (default temperate)" % ", ".join(MapTypeData.keys()),
 		"  --seeds=LIST       map seeds: 1,2,3 or a range 1-10 or both 1-5,9   (default 1)",
 		"  --difficulty=LIST  easy, normal, hard   (default normal)",
-		"  --policy=LIST      the playing style (Config.BALANCE_PROFILES; default balanced):",
+		"  --policy=LIST      the playing style (BalanceConfig.PROFILES; default balanced):",
 	]
-	for name: String in Config.BALANCE_PROFILES:
-		lines.append("                       %s: %s" % [name, Config.BALANCE_PROFILES[name]["desc"]])
+	for name: String in BalanceConfig.PROFILES:
+		lines.append("                       %s: %s" % [name, BalanceConfig.PROFILES[name]["desc"]])
 	lines.append_array([
 		"",
-		"Limits (defaults from Config.BALANCE_BOT; a run hitting one ends 'censored'):",
+		"Limits (defaults from BalanceConfig.BOT; a run hitting one ends 'censored'):",
 		"  --max-waves=N          stop after N survived waves (default %d, 0 = never)" % int(b["max_waves"]),
 		"  --max-game-seconds=S   game time cap (default %d)" % int(b["max_game_seconds"]),
 		"  --max-real-seconds=S   wall clock cap per game (default %d)" % int(b["max_real_seconds"]),
@@ -158,9 +158,9 @@ func _seeds() -> Array:
 
 
 func _cases() -> Array:
-	var maps := _list("map", Config.MAP_TYPE_ORDER, ["temperate"])
+	var maps := _list("map", MapTypeData.keys(), ["temperate"])
 	var diffs := _list("difficulty", ["easy", "normal", "hard"], ["normal"])
-	var policies := _list("policy", Config.BALANCE_PROFILES.keys(), ["balanced"])
+	var policies := _list("policy", BalanceConfig.PROFILES.keys(), ["balanced"])
 	var cases := []
 	for p in policies:
 		for m in maps:
@@ -175,12 +175,12 @@ func _cases() -> Array:
 		if i % sn == si:
 			mine.append(cases[i])
 	for c in mine:
-		assert(Config.BALANCE_PROFILES.has(c["policy"]), "unknown policy %s (have: %s)" % [c["policy"], Config.BALANCE_PROFILES.keys()])
+		assert(BalanceConfig.PROFILES.has(c["policy"]), "unknown policy %s (have: %s)" % [c["policy"], BalanceConfig.PROFILES.keys()])
 	return mine
 
 
 func _param(key: String, arg: String) -> float:
-	return float(_args[arg]) if _args.has(arg) else float(Config.BALANCE_BOT[key])
+	return float(_args[arg]) if _args.has(arg) else float(BalanceConfig.BOT[key])
 
 
 # --- one game ----------------------------------------------------------------------------------------
@@ -223,7 +223,7 @@ func _play(c: Dictionary) -> Dictionary:
 	game.events.logged.connect(func(level: int, text: String) -> void: history.append([level, text]))
 	var limits := {
 		"waves": int(_param("max_waves", "max-waves")), "game": _param("max_game_seconds", "max-game-seconds"),
-		"real": _param("max_real_seconds", "max-real-seconds"), "wave": float(Config.BALANCE_BOT["max_wave_seconds"]),
+		"real": _param("max_real_seconds", "max-real-seconds"), "wave": float(BalanceConfig.BOT["max_wave_seconds"]),
 	}
 	var speed := _param("speed", "speed")
 	var ended_by := ""
@@ -351,7 +351,11 @@ func _market_record(player: BalancePlayer) -> Dictionary:
 ## What the hero wore at the end, and (an "equipment" policy) what she put on and bought.
 func _items_record(player: BalancePlayer) -> Dictionary:
 	var h := player.village.hero
-	var out := {"worn": h.equipped.duplicate() if is_instance_valid(h) else {}, "relics": Array(player.village.relics)}
+	var worn := {}  # slot id ("weapon") -> item id
+	if is_instance_valid(h):
+		for slot: ItemData.Slot in h.equipped:
+			worn[ItemData.slot_id(slot)] = h.equipped[slot]
+	var out := {"worn": worn, "relics": Array(player.village.relics)}
 	if player.items != null:
 		out["put_on"] = player.items.worn
 		out["bought"] = player.items.bought
@@ -379,21 +383,55 @@ func _git_rev() -> String:
 ## hash were balanced the same.
 func _config_hash() -> String:
 	var all := {
-		"enemies": Config.ENEMIES, "military": Config.MILITARY, "summons": Config.SUMMONS, "buildings": Config.BUILDINGS,
-		"civilians": Config.CIVILIANS, "hero": Config.HERO, "hero_levels": Config.HERO_LEVELS, "tower_levels": Config.TOWER_LEVELS,
-		"barracks_levels": Config.BARRACKS_LEVELS, "wave_mix": Config.WAVE_MIX, "start": Config.START_RESOURCES,
+		"enemies": _data_values(EnemyData.table()), "military": _data_values(MilitaryData.table()), "summons": _data_values(SummonData.table()), "summon": [Config.SUMMON_ATTACK_COOLDOWN, Config.SUMMON_ATTACK_RANGE, Config.SUMMON_SIGHT, Config.SUMMON_LEASH, Config.SUMMON_REGEN_DELAY], "buildings": _data_values(BuildingData.table()),
+		"civilians": _data_values(CivilianData.table()), "hero": _props(HeroData.instance()), "advancements": _data_values(AdvancementData.table()), "items": _data_values(ItemData.table()),
+		"item_sources": [Config.ITEM_SOURCES_CAMP, Config.ITEM_SOURCES_LAIR, Config.ITEM_SOURCES_LAIR_LOOT, Config.ITEM_SOURCES_WAVE_FROM, Config.ITEM_SOURCES_WAVE, Config.ITEM_SOURCES_TREASURE, Config.ITEM_SOURCES_TREASURE_MAX, Config.ITEM_SOURCES_TREASURE_GOLD, Config.ITEM_SOURCES_DROP_RADIUS],
+		"start": [Config.START_GOLD, Config.START_FOOD, Config.START_MATERIALS],
 		"scalars": [Config.WAVE_HP_GROWTH, Config.FIRST_WAVE_DELAY, Config.WAVE_BUFFER, Config.FARM_RATE, Config.FOOD_UPKEEP,
-			Config.MINE_GOLD_RATE, Config.CIVILIAN_HP, Config.UNIT_REGEN, Config.TREE_CHOP_TIME, Config.EMERGENCY_TRADE, Config.MARKET,
-			Config.EARLY_CALL_GOLD_PER_SECOND, Config.WAVE_MIX_CAP, Config.TEARDOWN_REFUND],
-		"bot": [Config.BALANCE_BOT, Config.BALANCE_ECONOMY, Config.BALANCE_HERO, Config.BALANCE_PROFILES],
+			Config.MINE_GOLD_RATE, Config.CIVILIAN_HP, Config.UNIT_REGEN, Config.TREE_CHOP_TIME, Config.EMERGENCY_TRADE_AMOUNT, Config.EMERGENCY_TRADE_GOLD, Config.EMERGENCY_TRADE_BUNDLES,
+			Config.EARLY_CALL_GOLD_PER_SECOND, Config.WAVE_MIX_CAP, Config.TEARDOWN_REFUND, Config.DIFFICULTY_MULTIPLIERS, Config.DIFFICULTY_SPEED_MULTIPLIERS,
+			Config.MOUNTED_APPROACH, Config.MOUNTED_RING, Config.MOUNTED_CIRCLE_TIME, Config.MOUNTED_HUNT_RADIUS, Config.MOUNTED_CHASE, Config.MOUNTED_ESCORT_RADIUS, Config.MOUNTED_CHARGE_DISTANCE, Config.MOUNTED_CHARGE_X, Config.MOUNTED_HALT_TIME],
+		"bot": [BalanceConfig.BOT, BalanceConfig.ECONOMY, BalanceConfig.HERO, BalanceConfig.PROFILES],
 	}
 	return "%08x" % absi(var_to_str(all).hash())
+
+
+## A table's values as plain data, by id (a resource built into a file by its
+## properties), for the hash.
+static func _data_values(t: DataTable) -> Dictionary:
+	var out := {}
+	for id in t.ids():
+		out[id] = _props(t.find(id))
+	return out
+
+
+static func _props(r: Resource) -> Dictionary:
+	var out := {}
+	for p in r.get_property_list():
+		var key: String = p["name"]
+		if p["usage"] & PROPERTY_USAGE_STORAGE and key != "resource_path" and key != "script":
+			var v: Variant = r.get(key)
+			out[key] = _value(v)
+	return out
+
+
+## `v` as plain data: a resource by its properties, an array of them each so.
+static func _value(v: Variant) -> Variant:
+	if v is Resource:
+		return _props(v)
+	if v is Array:
+		var out := []
+		for x: Variant in v:
+			out.append(_value(x))
+		return out
+	return v
 
 
 ## A few numbers that tell which balance a record was made with at a glance.
 func _headline() -> Dictionary:
 	return {
-		"wave_hp_growth": Config.WAVE_HP_GROWTH, "goblin_hp": Config.ENEMIES["goblin"]["hp"], "goblin_damage": Config.ENEMIES["goblin"]["damage"],
-		"archer_hp": Config.MILITARY["archer"]["stats"]["hp"], "archer_damage": Config.MILITARY["archer"]["stats"]["damage"],
-		"archer_cost": Config.MILITARY["archer"]["cost"]["gold"], "start": Config.START_RESOURCES, "wave_buffer": Config.WAVE_BUFFER,
+		"wave_hp_growth": Config.WAVE_HP_GROWTH, "goblin_hp": EnemyData.find(&"goblin").hp, "goblin_damage": EnemyData.find(&"goblin").damage,
+		"archer_hp": [MilitaryData.find(&"archer").hp.x, MilitaryData.find(&"archer").hp.y],
+		"archer_damage": [MilitaryData.find(&"archer").damage.x, MilitaryData.find(&"archer").damage.y],
+		"archer_cost": MilitaryData.find(&"archer").cost.gold, "start": {"gold": Config.START_GOLD, "food": Config.START_FOOD, "materials": Config.START_MATERIALS}, "wave_buffer": Config.WAVE_BUFFER,
 	}

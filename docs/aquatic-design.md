@@ -1,7 +1,8 @@
 # Veliron's Outpost: water monsters (design)
 
 Status: **built** (all of it). Numbers live in `scripts/core/config.gd`
-(`ENEMIES`, `AQUA`, `AQUA_FIRST`, `WAVE_MIX`, the generator's `COAST_INLET_*`, `LAGOON_*`,
+and the data (each kind's `data/enemies/<id>.tres`, with its `wave_mix` and `aqua_first`;
+the `AQUA_*` constants, the generator's `COAST_INLET_*`, `LAGOON_*`,
 `WATER_SPAWNS` and each map type's `"lagoon"`); this doc keeps the reasoning only. All numbers
 are first guesses: tune with the bot and by playing.
 
@@ -51,7 +52,7 @@ element against the player's explosive answer, so fire mages are a weaker counte
 ### 2.2 Corpses *(decided)*
 
 Every aquatic mob leaves a corpse that can be raised or gathered like any other, with one rule
-for **deep water**: the corpse sinks (`AQUA.sink_time`) and is then removed, so it can't be
+for **deep water**: the corpse sinks (`AQUA_SINK_TIME`) and is then removed, so it can't be
 raised or gathered. The necromancer's channel is longer than the sinking leaves room for, so
 only a channel started right after the kill can finish; the existing "corpse gone mid-spell
 ends it" holds. Corpses in shallow water and on land stay as usual.
@@ -78,7 +79,7 @@ necromancer's own corpse already used). A raised crab or siren never submerges.
 ## 4. Crab (amphibian)
 
 A goblin that can swim: `"behavior": "melee"` with the amphibian field and goblin-like stats
-(`ENEMIES.crab`). It exists to make rivers and the sea a second front without a new mechanic.
+(`data/enemies/crab.tres`). It exists to make rivers and the sea a second front without a new mechanic.
 It submerges by itself while on deep tiles, never by choice, and at a gate burns a hut like a
 goblin.
 
@@ -99,7 +100,7 @@ heavy burst that hurts far more than any one land enemy.
   then stay up a minimum next time, so it can't dodge forever.
 - **Range as a design lever.** Its blast range sits between level 2 and level 3 tower reach:
   level 1-2 watchtowers can't answer it, so the player must upgrade or place towers well. Tune
-  against `TOWER_RANGE` / `TOWER_LEVELS`.
+  against the watchtower's range (`TowerData.range_at`).
 - It makes shore land dangerous to build on and work on (farms by water, foresters, gatherers)
   rather than threatening the walls.
 
@@ -185,7 +186,7 @@ rare: late, only where the conditions are right (§9), and only now and then (`c
 
 - **Eligibility.** A kind joins a village's wave only if some water body fits its
   `min_deep_tiles` and `min_width` **and** has a deep tile within the kind's `reach` of a
-  threatened tile: a land or shallow tile within `AQUA.threat_radius` of the village centre that
+  threatened tile: a land or shallow tile within `AQUA_THREAT_RADIUS` of the village centre that
   a villager, unit or the hero can stand on. Crab and siren additionally need an amphibian path
   from some spawn to a gate (§3). Computed once per game (per village in co-op).
 - **Killable.** Because they block the wave, a body is only eligible if a tower can be built on
@@ -196,9 +197,9 @@ rare: late, only where the conditions are right (§9), and only now and then (`c
   edge or inside the water, each in an eligible body. The generator and the editor place them
   (docs/map-editor-design.md). Amphibians may also use ordinary edge spawns. With no `water_spawns` in an eligible
   body the game picks a random deep tile of it away from the threatened shore.
-- **Waves.** `WAVE_MIX` entries get `"needs": "water"`; where not eligible their share goes to
-  the filler. Every water kind is an ordinary `WAVE_MIX` member and counts towards the wave's
-  size. Two optional keys: `max_count` (cap per wave and village) and `chance` (rolled per wave
+- **Waves.** Their `wave_mix` has `needs_water`; where not eligible their share goes to
+  the filler. Every water kind is an ordinary wave mix member and counts towards the wave's
+  size. Two optional fields: `max_count` (cap per wave and village) and `chance` (rolled per wave
   and village by the waves' `_rng`, in `Waves._start_wave`, outside the pure `wave_composition`).
   There are no boss waves.
 - **A wave ends only when they are dead** *(decided)*, with the one exception of water-bound
@@ -211,11 +212,11 @@ rare: late, only where the conditions are right (§9), and only now and then (`c
 
 ## 10. Config
 
-`ENEMIES`: `crab`, `leviathan`, `siren`, `octopus`, `octopus_arm` (`habitat`, `submerges`,
+`data/enemies/`: `crab`, `leviathan`, `siren`, `octopus`, `octopus_arm` (`habitat`, `submerges`,
 `min_deep_tiles`, `min_width`, `revivable`, their numbers; HP, damage and loot scale with the
-difficulty like every enemy's, `DIFFICULTY_SCALED`). `AQUA`: dive and surface times,
-`sink_time`, `threat_radius`, grapple numbers. `WAVE_MIX` (+`needs`, `max_count`, `chance`). All
-documented there.
+difficulty like every enemy's, the `scaled_*` getters). `AQUA_*`: dive and surface times,
+sink time, threat radius, spawn distance from the shore, melee reach, the wave's warn and leave times. Each kind's `wave_mix` (+`needs_water`, `max_count`,
+`chance`). All documented there.
 
 ## 12. Later
 
@@ -253,7 +254,7 @@ documented there.
   width (rivers do); the leviathan and the octopus need ever bigger ones (`min_deep_tiles`,
   `min_width`). `"reach"` in each entry feeds eligibility; distances to threatened tiles are
   Chebyshev steps.
-- *Melee reach* (§2.1): `AQUA.melee_reach`, so a unit on the tile beside (diagonals too) reaches
+- *Melee reach* (§2.1): `AQUA_MELEE_REACH`, so a unit on the tile beside (diagonals too) reaches
   it. Chasing a monster on deep water goes to the walkable tile next to it nearest to the
   attacker (`Pathing.stand_near`).
 - *Who engages* (§2.1a): towers through `MilitaryBehavior.enemies_near` (targetable only); the
@@ -289,10 +290,10 @@ documented there.
 - *Water monsters left at the end of a wave:* once nothing but water monsters is left:
   - *Water-bound ones left alone go:* when all that is left is water-bound (habitat `"water"`),
     none named (a scenario's boss, like scenario 9's leviathan) or on a post (a guard), and none
-    has been in a fight for `AQUA.leave_after`, they go back into the deep
+    has been in a fight for `AQUA_LEAVE_AFTER`, they go back into the deep
     (`Waves._check_leave`, `Enemy.vanish`: no corpse, no gold) and the wave can end. Without
     this a leviathan the player can't reach would hold the wave forever. "In a fight"
     (`AquaBehavior.engaged`): hurt lately, a leviathan blasting, an octopus with an arm out.
-  - Otherwise the wave ends only when they are dead. After `AQUA.warn_after` the villages they
+  - Otherwise the wave ends only when they are dead. After `AQUA_WARN_AFTER` the villages they
     came for hear it once per wave (log, Important, and a toast) so the player knows to build
     towers by the water.

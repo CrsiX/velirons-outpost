@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://dvwd1nmobeawn"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_7foey"]
+
+[resource]
+script = ExtResource("1_7foey")
+display_name = "Stormglass"
+description = "for everyone: sirens and octopuses stay under half as long when hurt"
+reach = 1
+order = 13
+dive = 0.5

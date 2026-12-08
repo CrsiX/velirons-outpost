@@ -34,15 +34,15 @@ func _test_title() -> void:
 	check(title.singleplayer_button.is_visible_in_tree() and not mp.is_visible_in_tree() and not Net.is_online(), "Back returns to the main menu")
 	await tap(center(title.singleplayer_button))
 	var seen: Array[String] = [title.difficulty_button.text]
-	var mults: Array[float] = [Config.enemy_stat("goblin", "hp") / Config.ENEMIES["goblin"]["hp"]]
+	var mults: Array[float] = [EnemyData.find(&"goblin").scaled_hp() / EnemyData.find(&"goblin").hp]
 	for i in 3:
 		await tap(center(title.difficulty_button))
 		seen.append(title.difficulty_button.text)
-		mults.append(Config.enemy_stat("goblin", "hp") / Config.ENEMIES["goblin"]["hp"])
+		mults.append(EnemyData.find(&"goblin").scaled_hp() / EnemyData.find(&"goblin").hp)
 	check(seen == ["Difficulty: Normal", "Difficulty: Hard", "Difficulty: Easy", "Difficulty: Normal"], "difficulty toggles normal > hard > easy > normal")
 	check(is_equal_approx(mults[1], 1.5) and is_equal_approx(mults[2], 0.67) and is_equal_approx(mults[3], 1.0), "enemy values scale x1.5 on hard, x0.67 on easy")
 	Settings.difficulty = Settings.Difficulty.HARD
-	check(is_equal_approx(Config.enemy_stat("goblin", "speed"), Config.ENEMIES["goblin"]["speed"] * Config.difficulty_multiplier("hard", "speed")) and Config.enemy_stat_int("goblin", "gold_on_kill") == roundi(Config.ENEMIES["goblin"]["gold_on_kill"] * 1.5), "difficulty scales speed (by its own factor) and loot too")
+	check(is_equal_approx(EnemyData.find(&"goblin").scaled_speed(), EnemyData.find(&"goblin").speed * Config.difficulty_multiplier(Settings.Difficulty.HARD, &"speed")) and EnemyData.find(&"goblin").scaled_gold_on_kill() == roundi(EnemyData.find(&"goblin").gold_on_kill * 1.5), "difficulty scales speed (by its own factor) and loot too")
 	Settings.difficulty = Settings.Difficulty.NORMAL
 	var land := get_window().size
 	get_window().size = Vector2i(1080, 2400)
@@ -227,7 +227,7 @@ func _run() -> void:
 	game.map_seed = SEED
 	game.disable_fog = false  # the test needs real fog
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true  # (this test predates unit unlocks: tests/world_bot.gd)
 	for e in game.events.entries:  # logged while the level was set up
 		history.append([e["level"], e["text"]])
@@ -410,13 +410,12 @@ func _run() -> void:
 		100 * forest / total, 100 * desert / total, 100 * mountain / total, map.count_terrain(MapData.Terrain.ROAD)])
 	check(map.size == 75, "map is 75x75")
 	# Enemy config is complete and readable.
-	var required := ["name", "art", "behavior", "hp", "speed", "damage", "attack_cooldown", "gold_on_kill", "gold_on_collect", "food_on_collect"]
 	var cfg_ok := true
-	for kind in Config.ENEMIES:
-		var e: Dictionary = Config.ENEMIES[kind]
-		cfg_ok = cfg_ok and required.all(func(k: String) -> bool: return e.has(k)) and Enemy.BEHAVIORS.has(e["behavior"])
-		cfg_ok = cfg_ok and ResourceLoader.exists("res://art/unit_%s.svg" % e["art"]) and (not e.get("corpse", true) or ResourceLoader.exists("res://art/corpse_%s.svg" % e["art"]))
-	check(cfg_ok, "every enemy has all config keys, a known behavior and its art")
+	for kind in EnemyData.ids():
+		var e := EnemyData.find(kind)
+		cfg_ok = cfg_ok and e.display_name != "" and e.art != "" and e.hp > 0.0 and e.attack_cooldown > 0.0 and Enemy.BEHAVIORS.has(e.behavior)
+		cfg_ok = cfg_ok and ResourceLoader.exists("res://art/unit_%s.svg" % e.art) and (not e.corpse or ResourceLoader.exists("res://art/corpse_%s.svg" % e.art))
+	check(cfg_ok, "every enemy kind has its name, art, HP, cooldown, a known behavior and its art")
 	var mix_ok := true
 	for n in range(1, 16):
 		var comp := Config.wave_composition(n)
@@ -424,22 +423,24 @@ func _run() -> void:
 		for k in comp:
 			in_wave += comp[k]
 		mix_ok = mix_ok and in_wave == Config.wave_size(n)
-		for kind in Config.WAVE_MIX:
-			if n < Config.WAVE_MIX[kind]["from_wave"] and comp.has(kind):
+		for kind in EnemyData.wave_ids():
+			if n < EnemyData.find(kind).wave_mix.from_wave and comp.has(String(kind)):
 				mix_ok = false
 	check(mix_ok, "wave mix adds up and nobody shows up before their first wave")
-	check(not Config.wave_composition(4).has("witch") and Config.wave_composition(5).has("witch"), "witches first appear in wave %d" % Config.WAVE_MIX["witch"]["from_wave"])
-	check(not Config.wave_composition(2).has("orc") and Config.wave_composition(3).has("orc"), "orcs first appear in wave %d" % Config.WAVE_MIX["orc"]["from_wave"])
-	var gob: Dictionary = Config.ENEMIES["goblin"]
-	var orc: Dictionary = Config.ENEMIES["orc"]
-	var wit: Dictionary = Config.ENEMIES["witch"]
-	check(orc["speed"] < gob["speed"] and orc["hp"] > gob["hp"] and orc["damage"] > gob["damage"] * 2.0, "orcs: slower, tougher, much harder hitting")
-	check(orc["gold_on_kill"] > 0 and orc["gold_on_collect"] == 0 and orc["food_on_collect"] > gob["food_on_collect"], "orcs: gold on kill only, more food when gathered")
-	check(wit["hp"] < gob["hp"] and wit["damage"] == 0 and wit["gold_on_kill"] > gob["gold_on_kill"] and wit["gold_on_collect"] > gob["gold_on_collect"] and wit["food_on_collect"] <= gob["food_on_collect"], "witches: frail, no melee, rich kill, a corpse with some gold and little food")
-	check(is_equal_approx(wit["spell_cooldown"], 2.0 * Config.unit_stat("archer", "cooldown", 0)), "witch spell cycle is twice an archer's shot interval")
+	check(not Config.wave_composition(4).has("witch") and Config.wave_composition(5).has("witch"), "witches first appear in wave %d" % EnemyData.find(&"witch").wave_mix.from_wave)
+	check(not Config.wave_composition(2).has("orc") and Config.wave_composition(3).has("orc"), "orcs first appear in wave %d" % EnemyData.find(&"orc").wave_mix.from_wave)
+	var gob := EnemyData.find(&"goblin")
+	var orc := EnemyData.find(&"orc")
+	var wit := EnemyData.find(&"witch") as WitchData
+	check(orc.speed < gob.speed and orc.hp > gob.hp and orc.damage > gob.damage * 2.0, "orcs: slower, tougher, much harder hitting")
+	check(orc.gold_on_kill > 0 and orc.collect.gold == 0 and orc.collect.food > gob.collect.food, "orcs: gold on kill only, more food when gathered")
+	check(wit.hp < gob.hp and wit.damage == 0 and wit.gold_on_kill > gob.gold_on_kill and wit.collect.gold > gob.collect.gold and wit.collect.food <= gob.collect.food, "witches: frail, no melee, rich kill, a corpse with some gold and little food")
+	check(is_equal_approx(wit.spell_cooldown, 2.0 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.COOLDOWN, 0)), "witch spell cycle is twice an archer's shot interval")
 	Settings.difficulty = Settings.Difficulty.HARD
-	check(is_equal_approx(Config.enemy_stat("goblin", "attack_cooldown"), gob["attack_cooldown"]) and is_equal_approx(Config.enemy_stat("witch", "spell_cooldown"), wit["spell_cooldown"]), "difficulty never stretches cooldowns")
+	var hard_hp := gob.scaled_hp()
+	var hard_gold := gob.scaled_gold_on_kill()
 	Settings.difficulty = Settings.Difficulty.NORMAL
+	check(hard_hp > gob.scaled_hp() and hard_gold > gob.scaled_gold_on_kill(), "difficulty scales strength and loot (the scaled_* getters); cooldowns and ranges are read as they are")
 	# (the zones in detail: tests/world_bot.gd)
 	check(forest > total * 0.12 and forest < total * 0.7, "a good share of forest (%d%%)" % (100 * forest / total))
 	check(desert <= total * Config.DESERT_MAX_SHARE + 1, "at most 20% steppe")
@@ -486,7 +487,7 @@ func _run() -> void:
 	check(start_farm != null and start_farm.complete and start_camps.size() == 1 and start_camps[0].complete, "a farm and a worker camp stand near the village from the start")
 	var start_camp: WorkerCamp = start_camps[0] if not start_camps.is_empty() else null
 	check(start_camp != null and Vector2(start_camp.tile).distance_to(Vector2(game.player_village.center)) < 10.0 and game.construction._trees_near(start_camp.tile, 5) >= 6, "the starting camp is close to the village, by the trees")
-	check(game.economy.amount("materials") == Config.START_RESOURCES["materials"] and game.economy.amount("gold") == Config.START_RESOURCES["gold"], "the starting buildings were free")
+	check(game.economy.amount("materials") == Config.START_MATERIALS and game.economy.amount("gold") == Config.START_GOLD, "the starting buildings were free")
 	check(start_farm != null and start_farm.farmer == civs("farmer")[0] and start_camp != null and start_camp.forester == civs("forester")[0], "the starting farmer and forester work there")
 	# Keep material income out of the exact economy checks below; the camp
 	# section puts this forester back to work.
@@ -504,7 +505,7 @@ func _run() -> void:
 	# --- hero at the start ---------------------------------------------------------
 	var hero := game.hero
 	check(hero != null and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.1 and hero.visible, "the hero starts in the village centre")
-	check(hero.mode == Hero.Mode.DEFEND and hero.xp == 0 and is_equal_approx(hero.hp, Config.HERO["hp"]), "the hero starts in Defend mode with 0 XP and full HP")
+	check(hero.mode == Hero.Mode.DEFEND and hero.xp == 0 and is_equal_approx(hero.hp, HeroData.instance().hp_at(0)), "the hero starts in Defend mode with 0 XP and full HP")
 	check(not game.population.civilians.has(hero) and game.population.count() == 4, "the hero doesn't count as a villager")
 	check(hud.top_bar.hero_button.is_visible_in_tree() and IconTokens.plain(hud.top_bar.hero_button) == "XP 0" and hud.top_bar.hero_button.icon == Art.tex("icon_hero"), "top bar shows the hero button with her XP")
 	await tap(center(hud.top_bar.hero_button))
@@ -613,17 +614,19 @@ func _run() -> void:
 
 	# --- trade + farm -------------------------------------------------------------
 	var gold := game.economy.amount("gold")
-	var mrate: Dictionary = Config.EMERGENCY_TRADE["materials"]
-	var frate: Dictionary = Config.EMERGENCY_TRADE["food"]
+	var m_amount: int = Config.EMERGENCY_TRADE_AMOUNT[Economy.Res.MATERIALS]
+	var m_gold: int = Config.EMERGENCY_TRADE_GOLD[Economy.Res.MATERIALS]
+	var f_amount: int = Config.EMERGENCY_TRADE_AMOUNT[Economy.Res.FOOD]
+	var f_gold: int = Config.EMERGENCY_TRADE_GOLD[Economy.Res.FOOD]
 	await tap(center(hud.top_bar.materials_button))
 	check(hud.trade_dialog.visible and hud.trade_dialog.good == "materials", "tapping materials opens emergency trading for material")
 	await tap(center(hud.trade_dialog.bundle_buttons[0]))
-	check(game.economy.amount("gold") == gold - int(mrate["gold"]) and game.economy.amount("materials") == mats - 30 + int(mrate["amount"]), "bought %d materials for %d gold" % [mrate["amount"], mrate["gold"]])
+	check(game.economy.amount("gold") == gold - m_gold and game.economy.amount("materials") == mats - 30 + m_amount, "bought %d materials for %d gold" % [m_amount, m_gold])
 	var food_had := game.economy.amount("food")
 	await tap(center(hud.top_bar.food_button))
 	check(hud.trade_dialog.visible and hud.trade_dialog.good == "food", "tapping food switches it to food")
 	await tap(center(hud.trade_dialog.bundle_buttons[0]))
-	check(game.economy.amount("gold") == gold - int(mrate["gold"]) - int(frate["gold"]) and game.economy.amount("food") >= food_had + int(frate["amount"]) - 1.0, "bought %d food for %d gold" % [frate["amount"], frate["gold"]])
+	check(game.economy.amount("gold") == gold - m_gold - f_gold and game.economy.amount("food") >= food_had + f_amount - 1.0, "bought %d food for %d gold" % [f_amount, f_gold])
 	await tap(center(hud.top_bar.food_button))
 	check(not hud.trade_dialog.visible, "tapping food again closes it")
 	# The starting farm took the plot next to the walls: clear the trees off the
@@ -648,7 +651,7 @@ func _run() -> void:
 	check(farm_spot != Vector2i(-1, -1), "found a 3x3 farm spot")
 	var before_farm := game.economy.amount("materials")
 	var farm: Farm = game.construction.place("farm", farm_spot)
-	check(farm != null and before_farm - game.economy.amount("materials") == Config.BUILDINGS["farm"]["cost"]["materials"], "farm placed for 50 materials")
+	check(farm != null and before_farm - game.economy.amount("materials") == BuildingData.find(&"farm").cost.materials, "farm placed for 50 materials")
 	check(game.construction.placement_error("tower", farm_spot + Vector2i(1, 1)) != "", "farm occupies its 3x3 footprint")
 	done = await wait_until(func() -> bool: return farm.complete, 90.0)
 	check(done, "builder completes the farm")
@@ -856,7 +859,7 @@ func _run() -> void:
 	other.queue_free()
 	var mat_c0 := game.economy.amount("materials")
 	var rb := game.command("emergency_buy", {"good": "materials", "bundles": 1})
-	check(rb["ok"] and game.economy.amount("materials") == mat_c0 + int(Config.EMERGENCY_TRADE["materials"]["amount"]), "a valid command is applied")
+	check(rb["ok"] and game.economy.amount("materials") == mat_c0 + Config.EMERGENCY_TRADE_AMOUNT[Economy.Res.MATERIALS], "a valid command is applied")
 	var plain := cmd_log.all(func(c: Array) -> bool: return bytes_to_var(var_to_bytes(c[1])) == c[1] and not c[1].values().any(func(x) -> bool: return x is Object))
 	check(not cmd_log.is_empty() and plain, "command arguments are plain data that survive serialisation (%d commands so far)" % cmd_log.size())
 
@@ -999,7 +1002,7 @@ func _run() -> void:
 	var g_before := game.economy.amount("gold")
 	var n_before := cs.count()
 	victim.take_damage(1e9)
-	check(game.economy.amount("gold") == g_before + Config.ENEMIES["goblin"]["gold_on_kill"], "killing pays gold_on_kill instantly")
+	check(game.economy.amount("gold") == g_before + EnemyData.find(&"goblin").gold_on_kill, "killing pays gold_on_kill instantly")
 	check(cs.count() == n_before + 1 and cs.corpses.back().tile() == victim.current_tile(), "a corpse is left where the enemy died")
 	game.waves.countdown = 99999.0  # the test goblin's death re-armed the wave timer
 	# Skeletons: gold only, no food; bones stay behind.
@@ -1008,17 +1011,17 @@ func _run() -> void:
 	bones.speed = 0.0
 	var gs := game.economy.amount("gold")
 	bones.take_damage(1e9)
-	check(bones.kind == "skeleton" and game.economy.amount("gold") == gs + Config.enemy_stat_int("skeleton", "gold_on_kill"), "a killed skeleton pays gold")
+	check(bones.kind == "skeleton" and game.economy.amount("gold") == gs + EnemyData.find(&"skeleton").scaled_gold_on_kill(), "a killed skeleton pays gold")
 	check(cs.corpses.back().kind == "skeleton", "and leaves its bones")
 	var no_food := true
 	for dif in [Settings.Difficulty.EASY, Settings.Difficulty.NORMAL, Settings.Difficulty.HARD]:
 		Settings.difficulty = dif
-		no_food = no_food and Config.enemy_stat_int("skeleton", "food_on_collect") == 0 and Config.enemy_stat_int("skeleton", "gold_on_collect") > 0
+		no_food = no_food and EnemyData.find(&"skeleton").scaled_collect().food == 0 and EnemyData.find(&"skeleton").scaled_collect().gold > 0
 	Settings.difficulty = Settings.Difficulty.HARD
-	var goblin_spec: Dictionary = Config.ENEMIES["goblin"]
-	var hard_ok := is_equal_approx(Config.enemy_stat("goblin", "hp"), float(goblin_spec["hp"]) * 1.5) \
-		and is_equal_approx(Config.enemy_stat("goblin", "speed"), float(goblin_spec["speed"]) * 1.2) \
-		and is_equal_approx(Config.enemy_stat("goblin", "damage"), float(goblin_spec["damage"]) * 1.5)
+	var goblin_spec := EnemyData.find(&"goblin")
+	var hard_ok := is_equal_approx(goblin_spec.scaled_hp(), goblin_spec.hp * 1.5) \
+		and is_equal_approx(goblin_spec.scaled_speed(), goblin_spec.speed * 1.2) \
+		and is_equal_approx(goblin_spec.scaled_damage(), goblin_spec.damage * 1.5)
 	Settings.difficulty = Settings.Difficulty.NORMAL
 	check(no_food, "skeleton corpses give gold but never food, on every difficulty")
 	check(hard_ok, "on Hard enemies have x1.5 HP and damage, but only x1.2 speed (per value)")
@@ -1078,8 +1081,8 @@ func _run() -> void:
 			break
 	check(trip_done, "gatherer fetches corpses and walks home")
 	check(max_carried == Config.GATHERER_CAPACITY, "gatherer carries up to %d corpses per trip (%d)" % [Config.GATHERER_CAPACITY, max_carried])
-	var exp_gold: int = delivered * Config.ENEMIES["goblin"]["gold_on_collect"]
-	var exp_food: int = delivered * Config.ENEMIES["goblin"]["food_on_collect"]
+	var exp_gold: int = delivered * EnemyData.find(&"goblin").collect.gold
+	var exp_food: int = delivered * EnemyData.find(&"goblin").collect.food
 	check(game.economy.amount("gold") >= g0 + exp_gold, "delivery pays gold_on_collect (+%d)" % exp_gold)
 	check(game.economy.amount("food") >= f0g + exp_food - 10.0, "delivery pays food_on_collect (+%d)" % exp_food)
 	check(not _guard_touched, "gatherer never went for the guarded corpse")
@@ -1110,7 +1113,7 @@ func _run() -> void:
 			if IconTokens.plain(b).begins_with("Upgrade tower"):
 				return b
 		return null
-	var tm: int = Config.TOWER_LEVELS[1]["cost"]["materials"]
+	var tm: int = BuildingData.find(&"tower").at_level(2).cost.materials
 	game.economy.spend({"materials": game.economy.amount("materials")})  # (none: still too few after a forester's delivery or two)
 	game.select(watchtower)
 	await wait(0.6)
@@ -1124,7 +1127,7 @@ func _run() -> void:
 	game.economy.add("materials", 200)
 	var r1 := watchtower.range_tiles()
 	var m1 := game.economy.amount("materials")
-	check(game.construction.order_upgrade(watchtower) and game.economy.amount("materials") == m1 - Config.TOWER_LEVELS[1]["cost"]["materials"], "tower upgrade ordered for building material")
+	check(game.construction.order_upgrade(watchtower) and game.economy.amount("materials") == m1 - BuildingData.find(&"tower").at_level(2).cost.materials, "tower upgrade ordered for building material")
 	check(watchtower.upgrading and watchtower.complete and watchtower.garrison != null, "tower stays finished and manned while upgrading")
 	game.waves._spawn({"kind": "goblin", "spawn": far_spot, "hp_scale": 1000.0})
 	var dummy: Enemy = get_tree().get_nodes_in_group("enemies").back()
@@ -1136,7 +1139,7 @@ func _run() -> void:
 	dummy.take_damage(1e9)  # (a goblin this close would make the builder flee)
 	var up_done := await wait_until(func() -> bool: return not watchtower.upgrading and watchtower.level == 2, 120.0)
 	check(up_done and watchtower.level == 2, "a builder completes the tower upgrade")
-	check(is_equal_approx(watchtower.range_tiles(), r1 + Config.TOWER_LEVELS[1]["range_bonus"]), "tower level raises the unit's range (%.1f -> %.1f)" % [r1, watchtower.range_tiles()])
+	check(is_equal_approx(watchtower.range_tiles(), r1 + (BuildingData.find(&"tower").at_level(2) as TowerLevelData).range_bonus), "tower level raises the unit's range (%.1f -> %.1f)" % [r1, watchtower.range_tiles()])
 	check(watchtower.sprite.texture == Art.tex("watchtower_2"), "level 2 tower looks different")
 	game.waves.countdown = 99999.0
 
@@ -1171,32 +1174,32 @@ func _run() -> void:
 			game.army.unstation(t.garrison)  # let the elementals do the fighting
 	var got := await wait_until(func() -> bool: return sb.summons.size() >= 1, 20.0)
 	check(got, "summoner summons earth elementals when an enemy comes into sight")
-	var first: EarthElemental = sb.summons[0] if got else null
+	var first: Summon = sb.summons[0] if got else null
 	if first:
-		check(is_equal_approx(first.max_hp, Config.ENEMIES["goblin"]["hp"]) and is_equal_approx(first.damage, Config.ENEMIES["goblin"]["damage"]), "a level-1 elemental is as strong as a goblin")
-	await wait(Config.unit_stat("summoner", "interval", 0) * 4.0)
-	check(sb.summons.size() <= roundi(summoner.stat("max_summons")), "summons never exceed the cap (%d/%d)" % [sb.summons.size(), roundi(summoner.stat("max_summons"))])
+		check(is_equal_approx(first.max_hp, EnemyData.find(&"goblin").hp) and is_equal_approx(first.damage, EnemyData.find(&"goblin").damage), "a level-1 elemental is as strong as a goblin")
+	await wait(MilitaryData.find(&"summoner").stat_at(MilitaryData.Stat.INTERVAL, 0) * 4.0)
+	check(sb.summons.size() <= roundi(summoner.stat(MilitaryData.Stat.MAX_SUMMONS)), "summons never exceed the cap (%d/%d)" % [sb.summons.size(), roundi(summoner.stat(MilitaryData.Stat.MAX_SUMMONS))])
 	var hp_b := brute.hp
 	var fought := await wait_until(func() -> bool: return brute.hp < hp_b and sb.summons.any(func(e) -> bool: return is_instance_valid(e) and e.hp < e.max_hp), 30.0)
 	if not fought:
 		print("  detail: brute at %s hp %.0f/%.0f; summons: %s" % [brute.grid_pos, brute.hp, hp_b, str(sb.summons.map(func(e) -> String: return "%s tgt=%s hp=%.0f path=%d/%d" % [e.grid_pos, e.target != null, e.hp, e.path_index, e.path.size()]))])
 	check(fought, "elementals fight the enemy in close combat, and it fights back")
 	var corpses_before := cs.count()
-	var doomed: EarthElemental = sb.summons[0] if not sb.summons.is_empty() else null
+	var doomed: Summon = sb.summons[0] if not sb.summons.is_empty() else null
 	if doomed:
 		doomed.take_damage(1e9)
 		await frames(3)
 		check(doomed.dead and cs.count() == corpses_before, "a slain elemental leaves no corpse")
-	var survivor: EarthElemental = null
+	var survivor: Summon = null
 	for e in sb.summons:
 		if is_instance_valid(e) and not e.dead:
 			survivor = e
 	var old_hp := survivor.max_hp if survivor else 0.0
-	var old_cap := roundi(summoner.stat("max_summons"))  # (rounded, as SummonerBehavior does)
-	var old_interval := summoner.stat("interval")
+	var old_cap := roundi(summoner.stat(MilitaryData.Stat.MAX_SUMMONS))  # (rounded, as SummonerBehavior does)
+	var old_interval := summoner.stat(MilitaryData.Stat.INTERVAL)
 	check(game.army.upgrade(summoner), "summoner upgraded with gold")
-	check(summoner.stat("interval") < old_interval and roundi(summoner.stat("max_summons")) > old_cap, "upgrade: faster summoning and a higher cap")
-	var is_new := func(e) -> bool: return is_instance_valid(e) and not e.dead and e != survivor and is_equal_approx(e.max_hp, summoner.stat("summon_hp"))
+	check(summoner.stat(MilitaryData.Stat.INTERVAL) < old_interval and roundi(summoner.stat(MilitaryData.Stat.MAX_SUMMONS)) > old_cap, "upgrade: faster summoning and a higher cap")
+	var is_new := func(e) -> bool: return is_instance_valid(e) and not e.dead and e != survivor and is_equal_approx(e.max_hp, summoner.stat(MilitaryData.Stat.SUMMON_HP))
 	await wait_until(func() -> bool: return sb.summons.any(is_new), 30.0)
 	var newest: Array = sb.summons.filter(is_new)
 	check(not newest.is_empty(), "new summons get the upgraded stats")
@@ -1212,10 +1215,10 @@ func _run() -> void:
 	# --- orc ---------------------------------------------------------------------------------
 	game.waves._spawn({"kind": "orc", "spawn": far_spot, "hp_scale": 1.0})
 	var brute_orc: Enemy = get_tree().get_nodes_in_group("enemies").back()
-	check(brute_orc.kind == "orc" and brute_orc.behavior is MeleeBehavior and brute_orc.max_hp == Config.enemy_stat("orc", "hp"), "orcs spawn with their own stats and melee behavior")
+	check(brute_orc.kind == "orc" and brute_orc.behavior is MeleeBehavior and brute_orc.max_hp == EnemyData.find(&"orc").scaled_hp(), "orcs spawn with their own stats and melee behavior")
 	var g_orc := game.economy.amount("gold")
 	brute_orc.take_damage(1e9)
-	check(game.economy.amount("gold") == g_orc + Config.enemy_stat_int("orc", "gold_on_kill") and cs.corpses.back().kind == "orc", "a killed orc pays gold and leaves a corpse")
+	check(game.economy.amount("gold") == g_orc + EnemyData.find(&"orc").scaled_gold_on_kill() and cs.corpses.back().kind == "orc", "a killed orc pays gold and leaves a corpse")
 	cs.remove(cs.corpses.back())
 	game.waves.countdown = 99999.0
 
@@ -1229,7 +1232,7 @@ func _run() -> void:
 		for dx in range(-5, 6):
 			var t := wt_tower.tile + Vector2i(dx, dy)
 			var d := Vector2(t).distance_to(Vector2(wt_tower.tile))
-			if wspot2 == Vector2i(-1, -1) and d >= 2.5 and d <= Config.ENEMIES["witch"]["spell_range"] and game.world.pathing.is_walkable(t) and not map.in_village(t):
+			if wspot2 == Vector2i(-1, -1) and d >= 2.5 and d <= (EnemyData.find(&"witch") as WitchData).spell_range and game.world.pathing.is_walkable(t) and not map.in_village(t):
 				wspot2 = t
 	game.waves._spawn({"kind": "witch", "spawn": far_spot, "hp_scale": 1000.0})
 	var hag: Enemy = get_tree().get_nodes_in_group("enemies").back()
@@ -1239,8 +1242,8 @@ func _run() -> void:
 	var bewitched := await wait_until(func() -> bool: return wt_tower.is_enchanted(), 10.0)
 	check(bewitched, "a witch in range bewitches the manned tower with her spell")
 	check(wt_tower._spell_glow.visible, "the bewitched unit has a pink glow around its head")
-	var expected_enchant: float = Config.ENEMIES["witch"]["spell_cooldown"] * Config.ENEMIES["witch"]["enchant_ratio"]
-	check(wt_tower.enchanted <= expected_enchant + 0.01 and wt_tower.enchanted > expected_enchant - 0.5, "the spell lasts %.0f%% of her cooldown (%.2fs)" % [100 * Config.ENEMIES["witch"]["enchant_ratio"], expected_enchant])
+	var expected_enchant: float = (EnemyData.find(&"witch") as WitchData).spell_cooldown * (EnemyData.find(&"witch") as WitchData).enchant_ratio
+	check(wt_tower.enchanted <= expected_enchant + 0.01 and wt_tower.enchanted > expected_enchant - 0.5, "the spell lasts %.0f%% of her cooldown (%.2fs)" % [100 * (EnemyData.find(&"witch") as WitchData).enchant_ratio, expected_enchant])
 	# While bewitched the unit fires nothing new.
 	var seen_arrows := {}
 	for n in game.world.effects.get_children():
@@ -1273,10 +1276,10 @@ func _run() -> void:
 	hag2.speed = 0.0
 	hag2.set_grid_pos(Vector2(sm_spot))
 	var wb: WitchBehavior = hag2.behavior
-	var engaged := await wait_until(func() -> bool: return wb.attacker is EarthElemental, 40.0)
+	var engaged := await wait_until(func() -> bool: return wb.attacker is Summon, 40.0)
 	check(engaged, "an elemental attacks the witch")
 	if engaged:
-		var foe: EarthElemental = wb.attacker
+		var foe: Summon = wb.attacker
 		var hp0 := foe.hp
 		var retaliates := await wait_until(func() -> bool: return wb.target == foe, 5.0)
 		check(retaliates, "the witch turns her spells on whoever attacks her")
@@ -1303,7 +1306,7 @@ func _run() -> void:
 		if t.garrison:
 			game.army.unstation(t.garrison)
 	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
-	var reach: float = Config.ENEMIES["witch"]["spell_range"]
+	var reach: float = (EnemyData.find(&"witch") as WitchData).spell_range
 	# A tower whose unit can't hurt her (a healing mage): a fresh watchtower.
 	var lone: Tower = null
 	if lone == null:
@@ -1315,8 +1318,8 @@ func _run() -> void:
 	healer.set_kind("healing_mage")
 	game.army.station(healer, lone)
 	await wait_until(func() -> bool: return lone.garrison != null, 60.0)
-	var limit := int(Config.ENEMIES["witch"]["spell_ignore_after"])
-	var cast_cd: float = Config.ENEMIES["witch"]["spell_cooldown"]
+	var limit := (EnemyData.find(&"witch") as WitchData).spell_ignore_after
+	var cast_cd: float = (EnemyData.find(&"witch") as WitchData).spell_cooldown
 	var outward := (Vector2(lone.tile) - Vector2(game.player_village.center)).normalized()
 	var stall_pos := Vector2(lone.tile) + outward * (minf(lone.range_tiles(), reach) - 0.6)
 	game.waves._spawn({"kind": "witch", "spawn": far_spot, "hp_scale": 1.0})
@@ -1414,7 +1417,7 @@ func _run() -> void:
 	await wait(1.0)
 	check(game.population.cap() == huts_h - 1, "on hard, an enemy at the gate still destroys exactly one hut")
 	Settings.difficulty = Settings.Difficulty.NORMAL
-	game.siege.raid_hut_weight = float(Config.SIEGE["raid_hut_weight"])
+	game.siege.raid_hut_weight = Config.SIEGE_RAID_HUT_WEIGHT
 	gate_b.set_devastated(false)
 	gate_b.hp = gate_b.max_hp()
 	game.waves.countdown = 99999.0
@@ -1505,10 +1508,10 @@ func _run() -> void:
 	for b in game.world.buildings:
 		var inf: Dictionary = b.info()
 		texts += " ".join(inf["lines"]) + " "
-	for role in Config.CIVILIANS:
-		texts += Config.CIVILIANS[role]["desc"] + " "
-	for kind in Config.MILITARY:
-		texts += Config.MILITARY[kind]["desc"] + " "
+	for role in CivilianData.ids():
+		texts += CivilianData.find(role).description + " "
+	for kind in MilitaryData.ids():
+		texts += MilitaryData.find(kind).description + " "
 	check(not "oblin" in texts, "building panels and descriptions say enemies, not goblins")
 
 	# --- cancelling construction refunds ---------------------------------------------------------
@@ -1523,7 +1526,7 @@ func _run() -> void:
 		check(mat_back == mat_c and map.building_at(cspot) == null, "cancelling an untouched construction site refunds it in full and frees the tile")
 
 	# ...and a site a builder has worked on only gives back what is left of it.
-	var price: int = Config.BUILDINGS["tower"]["cost"]["materials"]
+	var price: int = BuildingData.find(&"tower").cost.materials
 	for share in [0.5, 0.9]:
 		var pspot := find_spot("tower", game.player_village.center + Vector2i(6, 0))
 		var psite := game.construction.place("tower", pspot)
@@ -1542,7 +1545,7 @@ func _run() -> void:
 	var utower := game.construction.place("tower", uspot) as Tower
 	if utower:
 		game.construction.complete(utower)  # (stand it up at once: the upgrade is what we test)
-		var uprice: int = Config.TOWER_LEVELS[1]["cost"]["materials"]
+		var uprice: int = BuildingData.find(&"tower").at_level(2).cost.materials
 		for share in [0.0, 0.5, 0.9]:
 			check(game.construction.order_upgrade(utower), "the tower takes an upgrade order")
 			utower.upgrade_progress = utower.upgrade_time * share
@@ -1621,6 +1624,11 @@ func _run() -> void:
 	var vp_center := get_viewport().get_visible_rect().size / 2.0
 	check(panel_rect.get_center().distance_to(vp_center) < 4.0 and hud.end_screen.get_global_rect().size == get_viewport().get_visible_rect().size, "defeat screen is centred and covers the whole screen (%s vs %s)" % [panel_rect.get_center(), vp_center])
 
+	# --- data is never written at runtime (gdscript-gotchas) -------------------------------
+	check(not RelicData.ids().is_empty(), "the data tables load (%d relics)" % RelicData.ids().size())
+	var changed := data_changed()
+	check(changed.is_empty(), "every data resource is unchanged after a game %s" % str(changed))
+
 	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
 	for f in failures:
 		print("  - " + f)
@@ -1686,11 +1694,11 @@ func _test_hero(far: Vector2i) -> void:
 	# Resting in the centre brings her HP back, slowly and only up to the max.
 	hero.hp = hero.max_hp * 0.5
 	var hp_low := hero.hp
-	await wait(Config.HERO["rest_delay"] * 0.5)
-	check(is_equal_approx(hero.hp, hp_low), "no healing in the first %.0f s of idling" % Config.HERO["rest_delay"])
-	await wait(Config.HERO["rest_delay"] + 4.0)
+	await wait(HeroData.instance().rest_delay * 0.5)
+	check(is_equal_approx(hero.hp, hp_low), "no healing in the first %.0f s of idling" % HeroData.instance().rest_delay)
+	await wait(HeroData.instance().rest_delay + 4.0)
 	var gained := hero.hp - hp_low
-	check(gained > 0.0 and gained <= Config.HERO["rest_regen"] * (Config.HERO["rest_delay"] + 4.5), "idle in the village centre she slowly gets HP back (+%.1f)" % gained)
+	check(gained > 0.0 and gained <= HeroData.instance().rest_regen * (HeroData.instance().rest_delay + 4.5), "idle in the village centre she slowly gets HP back (+%.1f)" % gained)
 	hero.hp = hero.max_hp - 0.3
 	await wait(2.0)
 	check(is_equal_approx(hero.hp, hero.max_hp) and logged("the hero is fully rested", EventLog.Level.DEBUG), "healing stops at her max HP")
@@ -1720,10 +1728,10 @@ func _test_hero(far: Vector2i) -> void:
 	game.waves.countdown = 99999.0
 	hero.hp = 1.0
 	var hp_r := hero.hp
-	await wait_until(func() -> bool: return hero._idle_time >= Config.HERO["rest_delay"] + 2.0, 30.0)
+	await wait_until(func() -> bool: return hero._idle_time >= HeroData.instance().rest_delay + 2.0, 30.0)
 	var rate := hero.hall_regen()
-	check(rate == maxf(hero.max_hp * float(Config.HERO["hall_regen_share"]), float(Config.HERO["hall_regen_min"])) and rate > float(Config.HERO["rest_regen"]), "in the hall she heals max(max HP x %s, %s) per second (%.1f), faster than in the centre" % [str(Config.HERO["hall_regen_share"]), str(Config.HERO["hall_regen_min"]), rate])
-	check(hero.hp > hp_r + float(Config.HERO["rest_regen"]) * 2.5 and "in the town hall" in hero.status(), "Rest: she heals there, fast (%s, +%.1f)" % [hero.status(), hero.hp - hp_r])
+	check(rate == maxf(hero.max_hp * HeroData.instance().hall_regen_share, HeroData.instance().hall_regen_min) and rate > HeroData.instance().rest_regen, "in the hall she heals max(max HP x %s, %s) per second (%.1f), faster than in the centre" % [str(HeroData.instance().hall_regen_share), str(HeroData.instance().hall_regen_min), rate])
+	check(hero.hp > hp_r + HeroData.instance().rest_regen * 2.5 and "in the town hall" in hero.status(), "Rest: she heals there, fast (%s, +%.1f)" % [hero.status(), hero.hp - hp_r])
 	check(logged("the hero starts healing in the town hall", EventLog.Level.DEBUG), "the start of her healing in there is logged (Debug)")
 	# A devastated hall: out into the centre, the slow rate.
 	hall.devastated = true
@@ -1776,7 +1784,7 @@ func _test_hero(far: Vector2i) -> void:
 		await get_tree().process_frame
 		t_run += get_process_delta_time()
 		max_carried = maxi(max_carried, gj.carried.size())
-	check(max_carried == Config.HERO["gather_capacity"] and game.economy.amount("gold") > gold_g, "Gather: the hero brings %d corpses home for gold" % max_carried)
+	check(max_carried == HeroData.instance().gather_capacity and game.economy.amount("gold") > gold_g, "Gather: the hero brings %d corpses home for gold" % max_carried)
 	check(hero.xp >= max_carried, "each corpse earns her XP (XP %d)" % hero.xp)
 	cs.clear_wave(99)
 
@@ -1858,7 +1866,7 @@ func _test_hero(far: Vector2i) -> void:
 	var gap := INF
 	for k in range(1, blow_times.size()):
 		gap = minf(gap, blow_times[k] - blow_times[k - 1])
-	check(blow_times.size() >= 3 and gap >= Config.HERO["attack_cooldown"] - 0.02, "switching modes while she fights gives no faster blows (%d blows in 8 s, the closest %.2f s apart, cooldown %.1f s)" % [blow_times.size(), gap, Config.HERO["attack_cooldown"]])
+	check(blow_times.size() >= 3 and gap >= HeroData.instance().attack_cooldown - 0.02, "switching modes while she fights gives no faster blows (%d blows in 8 s, the closest %.2f s apart, cooldown %.1f s)" % [blow_times.size(), gap, HeroData.instance().attack_cooldown])
 	hero.set_mode(Hero.Mode.DEFEND)
 	chaser.take_damage(1e9)
 	hero.set_mode(Hero.Mode.EXPLORE)
@@ -1876,7 +1884,7 @@ func _test_hero(far: Vector2i) -> void:
 	check(grounds != null and grounds is TrainingGrounds, "training grounds placed")
 	if grounds == null:
 		return
-	var cost: Dictionary = Config.BUILDINGS["training"]["cost"]
+	var cost := BuildingData.find(&"training").cost.to_dict()
 	check(game.economy.amount("materials") == m0 - cost["materials"] and game.economy.amount("gold") == g0 - cost["gold"], "training grounds cost %d materials and %d gold" % [cost["materials"], cost["gold"]])
 	check(grounds.tiles().size() == 4 and grounds.tiles().all(func(t: Vector2i) -> bool: return map.building_at(t) == grounds), "training grounds take 2x2 tiles")
 	var xp_b := hero.xp
@@ -1905,7 +1913,7 @@ func _test_hero(far: Vector2i) -> void:
 
 	# Training: XP moves from the hero to the unit, which levels up without gold.
 	var need0 := archer.train_xp_needed()
-	check(is_equal_approx(need0, Config.MILITARY["archer"]["train_xp"][0]), "level 2 needs %d XP on normal" % int(need0))
+	check(is_equal_approx(need0, MilitaryData.find(&"archer").train_xp.x), "level 2 needs %d XP on normal" % int(need0))
 	hero.xp = int(need0) + 25
 	var gold_t := game.economy.amount("gold")
 	var at := await wait_until(func() -> bool: return hero.training_at == grounds and hero.grid_pos.distance_to(Vector2(grounds.work_tile())) < 0.3, 60.0)
@@ -1927,7 +1935,7 @@ func _test_hero(far: Vector2i) -> void:
 	while t_pause < 1.5:
 		await get_tree().process_frame
 		t_pause += get_process_delta_time() / maxf(Engine.time_scale, 0.001)
-	check(hero.xp == 25 and archer.train_xp == 0.0, "during the pause (%.0f s, even at %.0fx speed) no XP goes on" % [Config.HERO["train_pause"], Engine.time_scale])
+	check(hero.xp == 25 and archer.train_xp == 0.0, "during the pause (%.0f s, even at %.0fx speed) no XP goes on" % [HeroData.instance().train_pause, Engine.time_scale])
 	hero.set_mode(Hero.Mode.DEFEND)
 	await frames(2)
 	check(hero.xp == 25 and hero.train_pause == 0.0, "changing her mode then keeps her XP")
@@ -1967,7 +1975,7 @@ func still_goblin(at: Vector2) -> Enemy:
 	return e
 
 
-## Config.FLEE: a fleeing villager looks every few seconds whether the enemies
+## Config.FLEE_*: a fleeing villager looks every few seconds whether the enemies
 ## are gone and goes back to work from where it is; an explorer runs away from
 ## them, not home.
 func _test_flee_resume() -> void:
@@ -1993,7 +2001,7 @@ func _test_flee_resume() -> void:
 	var fled := await wait_until(func() -> bool: return fo.evading, 3.0)
 	if is_instance_valid(e):
 		kill(e)
-	var back := await wait_until(func() -> bool: return not fo.evading, float(Config.FLEE["check_every"]) + 1.0)
+	var back := await wait_until(func() -> bool: return not fo.evading, Config.FLEE_CHECK_EVERY + 1.0)
 	check(out and fled and back and not fo.at_home and fo.state != Forester.State.GOING_HOME, "a forester who fled goes back to work once the goblin is gone, without walking home first")
 	# The explorer runs off sideways, away from the goblin, then explores on.
 	var ex: Explorer = null
@@ -2021,11 +2029,11 @@ func _test_flee_resume() -> void:
 	var e2 := still_goblin(at)
 	var fled2 := await wait_until(func() -> bool: return ex.evading, 3.0)
 	var end := ex.path[ex.path.size() - 1] if ex.path.size() > 0 else ex.grid_pos
-	check(far and fled2 and ex._fleeing_away and end.distance_to(at) >= float(Config.FLEE["clear_radius"]) - 0.5 and end.distance_to(Vector2(v.center)) > 3.0,
+	check(far and fled2 and ex._fleeing_away and end.distance_to(at) >= Config.FLEE_CLEAR_RADIUS - 0.5 and end.distance_to(Vector2(v.center)) > 3.0,
 		"an explorer runs away from the goblin, not home (%.1f tiles from it; goblin alive %s)" % [end.distance_to(at), is_instance_valid(e2) and not e2.dead])
 	if is_instance_valid(e2):
 		kill(e2)
-	var back2 := await wait_until(func() -> bool: return not ex.evading, float(Config.FLEE["check_every"]) + 1.0)
+	var back2 := await wait_until(func() -> bool: return not ex.evading, Config.FLEE_CHECK_EVERY + 1.0)
 	check(back2 and not ex.at_home and ex.job.state != ExploreJob.State.RESTING, "and its job goes on from there once it is gone (exploring, or home when nothing is left to find)")
 	game.command("hero_mode", {"mode": hero_mode})
 	await clear_enemies()
@@ -2038,10 +2046,10 @@ func _hunger_checks() -> void:
 	game.economy.add("gold", 500)
 	var base := pop.upkeep()
 	var u := game.army.recruit("archer")
-	check(u != null and is_equal_approx(pop.upkeep() - base, Config.MILITARY_UPKEEP["base"]), "a level 1 archer eats MILITARY_UPKEEP.base food per second")
+	check(u != null and is_equal_approx(pop.upkeep() - base, Config.MILITARY_UPKEEP_BASE), "a level 1 archer eats MILITARY_UPKEEP_BASE food per second")
 	var top := Config.MAX_UNIT_LEVEL - 1
-	var want := float(Config.MILITARY_UPKEEP["base"]) * (1.0 + float(Config.MILITARY_UPKEEP["per_level"]) * top) * float(Config.MILITARY_UPKEEP["spec"])
-	check(is_equal_approx(Config.unit_upkeep("crossbowman", top), want), "a level 10 specialisation eats base x (1 + per_level x 9) x spec")
+	var want := Config.MILITARY_UPKEEP_BASE * (1.0 + Config.MILITARY_UPKEEP_PER_LEVEL * top) * Config.MILITARY_UPKEEP_SPEC
+	check(is_equal_approx(MilitaryData.find(&"crossbowman").upkeep_at(top), want), "a level 10 specialisation eats base x (1 + per_level x 9) x spec")
 	check(pop.food_per_second() < 0.0 and is_equal_approx(pop.upkeep(), Config.FOOD_UPKEEP * pop.count() + pop.army_upkeep()), "the food flow counts the army's upkeep")
 	await frames(2)
 	check(pop.starving and u.hungry() and is_equal_approx(u.rate(game), 1.0 - Config.HUNGER_PENALTY), "food at 0: the army is hungry, its timers run HUNGER_PENALTY slower")
@@ -2061,7 +2069,7 @@ func _hunger_checks() -> void:
 		var ground := game.world.map.walk_factor(s.current_tile())
 		check(is_equal_approx(s._walk_factor(), ground * (1.0 - Config.HUNGER_PENALTY)), "a hungry soldier walks HUNGER_PENALTY slower")
 		var hp := u.hp
-		s.take_damage(5.0, null, "melee")
+		s.take_damage(5.0, null, Damage.Category.MELEE)
 		check(is_equal_approx(hp - u.hp, 5.0 * (1.0 + Config.HUNGER_PENALTY)), "a hungry soldier takes HUNGER_PENALTY more damage")
 		u.hp = u.max_hp()
 		check(s.sprite.get_node_or_null("HungerMark") != null, "a soldier carries the hunger mark")

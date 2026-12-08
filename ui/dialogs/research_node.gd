@@ -26,7 +26,7 @@ static var _grey: ShaderMaterial
 func set_data(p_id: String, state: String, selected: bool, side: float) -> void:
 	id = p_id
 	name = "Adv_" + id
-	tooltip_text = str(Config.ADVANCEMENTS[id]["name"])
+	tooltip_text = AdvancementData.find(id).display_name
 	custom_minimum_size = Vector2(side + frame, side + frame)
 	size = custom_minimum_size
 	theme_type_variation = &"ResearchNodeSelected" if selected else &"ResearchNode"

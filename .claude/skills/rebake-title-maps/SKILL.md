@@ -5,7 +5,7 @@ description: Rebake the title backdrop's maps after changing the map generator o
 
 # Rebake the title maps
 
-The backdrop's maps are baked into `data/title_maps/` (`BakedMap`). After changing the map generator or a backdrop scene's map type / seed:
+The backdrop's maps are baked into `data/title_maps/` (`BakedMap`). After changing the map generator or a backdrop scene's map type / seed (`map_type`, `map_seed` in `data/title_scenes/<id>.tres`):
 
 `gd --headless --path . res://tools/bake_title_maps.tscn`
 

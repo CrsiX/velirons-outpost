@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://dlesuc0wkhr5d"]
+
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="1_386kc"]
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="2_anm3p"]
+
+[sub_resource type="Resource" id="Resource_rfwnk"]
+script = ExtResource("1_386kc")
+poison = 0.4
+
+[resource]
+script = ExtResource("2_anm3p")
+display_name = "Rose necklace"
+description = "Poison hurts her far less."
+slot = 2
+order = 17
+resist = SubResource("Resource_rfwnk")

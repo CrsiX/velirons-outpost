@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://b81skby1b22ta"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_nuqnt"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_yt4fk"]
+
+[sub_resource type="Resource" id="Resource_d7dqv"]
+script = ExtResource("1_nuqnt")
+gold = 180
+
+[resource]
+script = ExtResource("2_yt4fk")
+display_name = "Faster attacks"
+description = "Every unit attacks 10 % faster."
+tier = 1
+cost = SubResource("Resource_d7dqv")
+time = 75.0
+order = 3
+wave = 10
+attack_rate = 0.1

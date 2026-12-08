@@ -2,13 +2,13 @@ class_name TownHall
 extends Tower
 ## The village's town hall (docs/village-design.md §3a): one per village, 2x2
 ## in its back quarter, placed by the map; never built, moved or torn down.
-## It levels up like a tower (Config.TOWN_HALL "levels"); from level
-## "post_from" it holds a tower post on its centre (a Tower in all but its
+## It levels up like a tower (data/buildings/town_hall.tres, TownHallData);
+## from level post_from it holds a tower post on its centre (a Tower in all but its
 ## look and range). Devastated, the village's last stand starts
 ## (Village.last_stand, §3b): it must be repaired to full HP in time. It
 ## follows the village's piece material like the walls. From level
-## "bench_from" its bench (HallBench, a one-bench barracks on its front tile)
-## takes a unit too. A material may name it otherwise (PIECE_MATERIALS "hall":
+## bench_from its bench (HallBench, a one-bench barracks on its front tile)
+## takes a unit too. A material may name it otherwise (its hall_name in data/piece_materials/:
 ## wood's is the Field Command, a war tent): display_name, name_in_text.
 ## With the advancement Hall quarters it is a home for one villager
 ## (`resident`, Village.hall_home), filled after the huts.
@@ -26,11 +26,6 @@ var bench: HallBench
 var resident: Civilian = null
 ## Whether the research bar was drawn last frame (one redraw more to clear it).
 var _research_shown := false
-
-
-func setup(p_game: Game, p_kind: String, p_tile: Vector2i, p_complete: bool) -> void:
-	size = int(Config.TOWN_HALL["size"])
-	super.setup(p_game, p_kind, p_tile, p_complete)
 
 
 ## Its bench, on the front (bottom-right) tile. An ownerless hall has none.
@@ -57,9 +52,9 @@ func door_front() -> Vector2:
 	return door_spot() + Vector2(0.0, 1.0)
 
 
-## The bench on its front tile (from level "bench_from").
+## The bench on its front tile (from level bench_from).
 func has_bench() -> bool:
-	return level >= int(Config.TOWN_HALL["bench_from"])
+	return level >= TownHallData.instance().bench_from
 
 
 ## Where `unit` goes when dropped on the hall: its tower post if `ok` (an
@@ -72,7 +67,8 @@ func post_for(unit: MilitaryUnit, ok: Callable) -> MilitaryPost:
 
 
 func display_name() -> String:
-	return str(Config.PIECE_MATERIALS[made_of].get("hall", "Town Hall"))
+	var own := material().hall_name
+	return own if own != "" else "Town Hall"
 
 
 ## Its name inside a sentence ("the town hall", "the Field Command").
@@ -110,21 +106,21 @@ func refresh() -> void:
 
 
 func max_level() -> int:
-	return (Config.TOWN_HALL["levels"] as Array).size()
+	return building_data().level_count()
 
 
-## The tower post on its centre (from level "post_from").
+## The tower post on its centre (from level post_from).
 func has_post() -> bool:
-	return level >= int(Config.TOWN_HALL["post_from"])
+	return level >= TownHallData.instance().post_from
 
 
 func can_garrison() -> bool:
 	return working() and has_post()
 
 
-## A watchtower's range at level "post_range_level"; no upgrades of its own.
+## A watchtower's range at level post_range_level; no upgrades of its own.
 func range_tiles() -> float:
-	var r: float = Config.TOWER_RANGE["tower"] + Config.TOWER_LEVELS[int(Config.TOWN_HALL["post_range_level"]) - 1]["range_bonus"]
+	var r := TownHall.post_range()
 	return r * village.tower_range_factor() if village else r
 
 
@@ -150,23 +146,10 @@ func can_upgrade() -> bool:
 	return village != null and free_for_work() and level < max_level()
 
 
-func upgrade_cost() -> Dictionary:
-	return Config.material_cost(Config.TOWN_HALL["levels"][level]["cost"], made_of) if level < max_level() else {}
-
-
-func start_upgrade() -> void:
-	upgrading = true
-	upgrade_progress = 0.0
-	upgrade_time = float(Config.TOWN_HALL["levels"][level]["work_time"]) * material_factor()
-	queue_redraw()
-
-
-## Its price (Config.PIECE_PRICES) plus the upgrades paid for: what repairs count.
-func materials_spent() -> int:
-	var n := int(Config.material_cost(Building.price(kind).get("cost", {}), made_of).get("materials", 0))
-	for i in range(1, level):
-		n += int(Config.material_cost(Config.TOWN_HALL["levels"][i]["cost"], made_of).get("materials", 0))
-	return n
+## The range of its tower post: a watchtower's at level post_range_level
+## (before the village's own factor).
+static func post_range() -> float:
+	return (BuildingData.find(&"tower") as TowerData).range_at(TownHallData.instance().post_range_level)
 
 
 func info() -> Dictionary:
@@ -191,14 +174,14 @@ func info() -> Dictionary:
 		add_cancel_action(lines, actions, "Cancel upgrade")
 	elif level < max_level() and not devastated and not repairing:
 		var adds := ""
-		if level + 1 == int(Config.TOWN_HALL["post_from"]):
+		if level + 1 == TownHallData.instance().post_from:
 			adds = ", a tower post on its roof"
-		elif level + 1 == int(Config.TOWN_HALL["bench_from"]):
+		elif level + 1 == TownHallData.instance().bench_from:
 			adds = ", a barracks bench by its door"
 		lines.append("Next level: {hp} %d%s" % [roundi(hp_at(level + 1)), adds])
 		actions.append({
-			"label": "Upgrade %s (%s)" % [name_in_text(), Config.cost_icons(upgrade_cost())],
-			"disabled": not can_upgrade() or not village.economy.can_afford(upgrade_cost()),
+			"label": "Upgrade %s (%s)" % [name_in_text(), upgrade_cost().icons()],
+			"disabled": not can_upgrade() or not village.economy.can_afford_cost(upgrade_cost()),
 			"action": func() -> void: game.command("upgrade_tower", {"building": nid}),
 		})
 	_research_info(lines, actions)
@@ -235,10 +218,10 @@ func _research_info(lines: Array[String], actions: Array[Dictionary]) -> void:
 	if not r.enabled():
 		return
 	if r.current != "":
-		var a: Dictionary = Config.ADVANCEMENTS[r.current]
-		lines.append("Researching {adv:%s} %s%s" % [r.current, a["name"], "  (paused: devastated)" if devastated else ""])
-	elif level < int(Config.ADVANCEMENT_TIERS[1]):
-		lines.append("Advancements: from town hall level %d." % int(Config.ADVANCEMENT_TIERS[1]))
+		var a := AdvancementData.find(r.current)
+		lines.append("Researching {adv:%s} %s%s" % [r.current, a.display_name, "  (paused: devastated)" if devastated else ""])
+	elif level < Config.ADVANCEMENT_TIERS[1]:
+		lines.append("Advancements: from town hall level %d." % Config.ADVANCEMENT_TIERS[1])
 		actions.append({"label": "Research...", "action": func() -> void: game.hud.open_research()})
 		return
 	lines.append("Advancements researched: %d" % r.done.size())
@@ -286,7 +269,7 @@ func add_hp_info(lines: Array[String], actions: Array[Dictionary]) -> void:
 func own_bar_fraction() -> float:
 	if village == null or village.research == null or village.research.current == "":
 		return -1.0
-	return village.research.progress / float(Config.ADVANCEMENTS[village.research.current]["time"])
+	return village.research.progress / AdvancementData.find(village.research.current).time
 
 
 func own_bar_color() -> Color:

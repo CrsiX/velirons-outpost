@@ -3,23 +3,25 @@ extends RefCounted
 ## Which enemy a unit goes for first (docs/advancements-design.md §5). The
 ## default for everyone is the one nearest the village centre
 ## (Enemy.remaining). A village with Better targeting gives every tower's unit
-## (and its elementals) the rule of its kind (Config.TARGETING_BETTER); with
+## (and its elementals) the rule of its kind (MilitaryData.targeting_better,
+## SummonData.targeting_better); with
 ## Manual targeting every tower has a switch (Tower.targeting) its unit and its
 ## elementals follow. Barracks sorties keep the default. Scenario overrides (an
 ## octopus's arm holding one of ours) and spider eggs last stay above any rule
 ## (MilitaryBehavior.enemies_near).
 
 
-## The rule for a unit or summon of `kind` acting from `post` (a Tower, or a
+## The rule for a unit or summon whose kind's Better targeting rule is
+## `better` (its data's targeting_better), acting from `post` (a Tower, or a
 ## Soldier out of its barracks; null: none).
-static func rule(v: Village, post: Node, kind: String) -> String:
+static func rule(v: Village, post: Node, better: String) -> String:
 	if v == null or not (post is Tower):
 		return "default"
 	match v.targeting():
 		"manual":
 			return (post as Tower).targeting
 		"better":
-			return str(Config.TARGETING_BETTER.get(kind, "default"))
+			return better
 	return "default"
 
 
@@ -49,6 +51,6 @@ static func keys(rule: String, foes: Array) -> Dictionary:
 			"unholy":
 				k = 0.0 if e.is_unholy() else 1.0
 			"support":
-				k = 0.0 if e.spec().get("support", false) else 1.0
+				k = 0.0 if e.data().support else 1.0
 		out[e.get_instance_id()] = k
 	return out

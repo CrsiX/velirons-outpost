@@ -3,7 +3,7 @@ extends Node2D
 ## What's left of a killed enemy. Lies where it fell until a gatherer carries
 ## it home, it rots away (CORPSE_LIFETIME; later near a village holding Grave
 ## salt), or the wave after next is finished.
-## On deep water it sinks: it fades over AQUA sink_time and is gone (nobody
+## On deep water it sinks: it fades over AQUA_SINK_TIME and is gone (nobody
 ## can gather it; a necromancer can still raise it until then).
 ## A battlefield's fallen soldier (scenario 6, `fallen`) lies until it is
 ## buried: it never rots or is cleared away, gatherers carry it to a graveyard
@@ -64,14 +64,14 @@ func setup(p_game: Game, p_kind: String, p_wave: int, at: Vector2) -> void:
 	wave = p_wave
 	grid_pos = at
 	position = Iso.to_world(at)
-	revivable = Config.ENEMIES[kind].get("revivable", true)
-	var s := Art.sprite("corpse_" + Config.ENEMIES[kind]["art"])
+	revivable = EnemyData.find(kind).revivable
+	var s := Art.sprite("corpse_" + EnemyData.find(kind).art)
 	s.flip_h = randf() < 0.5
 	add_child(s)
 	_sprite = s
 	if game.map and game.map.is_deep(tile()):
 		sinking = true
-		_sink_total = float(Config.AQUA["sink_time"])
+		_sink_total = Config.AQUA_SINK_TIME
 		time_left = _sink_total
 	else:
 		time_left = Config.CORPSE_LIFETIME * (1.0 + _salt())
@@ -96,8 +96,9 @@ func tile() -> Vector2i:
 	return Vector2i(grid_pos.round())
 
 
-func spec() -> Dictionary:
-	return Config.ENEMIES[kind]
+## Its kind's data (data/enemies/<kind>.tres).
+func data() -> EnemyData:
+	return EnemyData.find(kind)
 
 
 func _process(delta: float) -> void:
@@ -131,7 +132,7 @@ func _process(delta: float) -> void:
 
 ## A living ghoul within wake_range (null: none). `prefer` first, if it still is.
 func waker(prefer: Enemy = null) -> Enemy:
-	var r := float(spec()["wake_range"])
+	var r := (data() as GhoulData).wake_range
 	if prefer != null and is_instance_valid(prefer) and _wakes(prefer, r):
 		return prefer
 	for n in get_tree().get_nodes_in_group("enemies"):
@@ -156,8 +157,8 @@ func _wake_tick(delta: float) -> void:
 			if downed:
 				_set_downed(false)
 		elif not downed:
-			var j: Array = spec()["wake_jitter"]
-			_wake_left = float(spec()["wake_time"]) * randf_range(float(j[0]), float(j[1]))
+			var gd := data() as GhoulData
+			_wake_left = gd.wake_time * randf_range(gd.wake_jitter.x, gd.wake_jitter.y)
 			_set_downed(true)
 	if not downed:
 		return
@@ -187,14 +188,14 @@ func _twitch(delta: float) -> void:
 		return
 	_twitch_in = randf_range(0.6, 2.0)
 	_twitch_left = randf_range(0.2, 0.4)
-	Art.apply(_sprite, "corpse_%s_twitch" % str(spec()["art"]))
+	Art.apply(_sprite, "corpse_%s_twitch" % data().art)
 	_sprite.position = Vector2(randf_range(-1.5, 1.5), -randf_range(0.5, 2.0))
 	_sprite.rotation = randf_range(-0.08, 0.08)
 
 
 func _end_twitch() -> void:
 	_twitch_left = 0.0
-	Art.apply(_sprite, "corpse_" + str(spec()["art"]))
+	Art.apply(_sprite, "corpse_" + data().art)
 	_sprite.position = Vector2.ZERO
 	_sprite.rotation = 0.0
 

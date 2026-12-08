@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://d2k3rcy6o1er7"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_ul2pc"]
+
+[resource]
+script = ExtResource("1_ul2pc")
+display_name = "Lance"
+description = "A longer reach, up to flyers, as the halberdier's."
+order = 5
+blow_fx = "blow_thrust"
+reach = 1.75
+hits_flyers = true

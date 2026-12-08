@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BerserkerData" format=3 uid="uid://ukdfu4j0muw6"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_qufen"]
+[ext_resource type="Script" uid="uid://dmlmnqbciejjh" path="res://scripts/units/berserker_data.gd" id="2_e5os2"]
+
+[sub_resource type="Resource" id="Resource_6rlsk"]
+script = ExtResource("1_qufen")
+gold = 100
+
+[sub_resource type="Resource" id="Resource_qrbn4"]
+script = ExtResource("1_qufen")
+
+[resource]
+script = ExtResource("2_e5os2")
+lifesteal_below = 0.5
+lifesteal_curve = 1.5
+rage = Vector2(0.3, 0.8)
+lifesteal = Vector2(0.1, 0.25)
+display_name = "Berserker"
+description = "Barracks only. A great axe and no armour: the more HP he has lost, the faster he strikes, and when low he heals from his blows."
+short_description = Array[String](["heals on hits when low"])
+order = 5
+role = 1
+posts = Array[String](["barracks"])
+cost = SubResource("Resource_qrbn4")
+branch_of = "shield_bearer"
+branch_cost = SubResource("Resource_6rlsk")
+speed = 1.6
+attack = &"strike"
+upgrade_gold = Vector2(60, 300)
+train_xp = Vector2(40, 400)
+hp = Vector2(85, 200)
+damage = Vector2(8, 71)
+cooldown = Vector2(1.15, 0.8)

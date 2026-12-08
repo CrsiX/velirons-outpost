@@ -24,8 +24,8 @@ func _init() -> void:
 	# The baseline: the guild's town, its staff in the huts, the full guild
 	# market, a small garrison; the warehouse by the harbour.
 	difficulty = "easy"
-	enemy_scale = {"hp": 0.9, "damage": 0.9, "spell_damage": 0.9}
-	resources = {"gold": 200, "food": 170, "materials": 200}
+	enemy_scale = EnemyScale.make(0.9, 0.9, 0.9)
+	resources = Cost.make(200, 170, 200)  # gold, food, materials
 	civilians = ["builder", "builder", "farmer", "forester", "gatherer", "merchant", "guildmaster"]
 	names = {"merchant": "Pell", "guildmaster": "Wenna"}
 	homes = {"Wenna": {"art": "guild_house", "name": "Guild House"}}

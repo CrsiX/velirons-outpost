@@ -9,7 +9,7 @@ extends RefCounted
 var p: BalancePlayer
 var game: Game
 var village: Village
-var _params: Dictionary = Config.BALANCE_BOT
+var _params: Dictionary = BalanceConfig.BOT
 
 
 func _init(p_player: BalancePlayer) -> void:
@@ -104,20 +104,20 @@ func _can_afford_after_claims(cost: Dictionary) -> bool:
 
 # --- training (the hero's XP into a unit's levels) ---------------------------------------
 
-## The levels (at most BALANCE_HERO "train_levels") the hero can still train `u`
+## The levels (at most BalanceConfig.HERO "train_levels") the hero can still train `u`
 ## by: 0 when it can't level up any more.
 func _train_levels(u: MilitaryUnit) -> int:
-	return clampi(int(Config.BALANCE_HERO["train_levels"]), 0, Config.MAX_UNIT_LEVEL - 1 - u.level)
+	return clampi(int(BalanceConfig.HERO["train_levels"]), 0, Config.MAX_UNIT_LEVEL - 1 - u.level)
 
 
 ## The hero XP it takes to train `u` through its next `levels` levels (what is
 ## still missing of the next one, then each following level whole).
 func _train_need(u: MilitaryUnit, levels: int) -> float:
 	var total := u.train_xp_needed() - u.train_xp
-	var diff: float = Config.TRAIN_XP_DIFFICULTY[Settings.difficulty_key()]
+	var diff: float = Config.TRAIN_XP_DIFFICULTY[Settings.difficulty]
 	for i in range(1, levels):
 		if u.level + i < Config.MAX_UNIT_LEVEL - 1:
-			total += Config.unit_train_xp(u.kind, u.level + i) * diff
+			total += u.data().train_xp_at(u.level + i) * diff
 	return maxf(total, 0.0)
 
 
@@ -127,7 +127,7 @@ func _train_need(u: MilitaryUnit, levels: int) -> float:
 func _place(kind: String) -> void:
 	if not _site_room():
 		return
-	var cost: Dictionary = Config.BUILDINGS[kind]["cost"]
+	var cost := BuildingData.find(StringName(kind)).cost.to_dict()
 	if not _can_afford(cost):
 		_note_missing(cost, true, _critical_kind(kind))
 		return
@@ -156,7 +156,7 @@ func _retry(_kind: String) -> float:
 
 
 func _spot(kind: String) -> Vector2i:
-	var size: int = Config.BUILDINGS[kind]["size"]
+	var size := BuildingData.find(StringName(kind)).size
 	var c := village.center
 	var radius := int(_params["scan_radius"])
 	var best := Vector2i(-1, -1)

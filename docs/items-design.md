@@ -1,15 +1,15 @@
 # Veliron's Outpost: items, equipment and relics (design)
 
-Status: **the equipment is built** (§2-4, §6: `Config.ITEMS`, `ITEM_SLOTS`, `ITEM_DEFAULTS`,
-`ARMOURY`; `Hero` equipment section, `Armoury`, the `equip` / `unequip` commands, the hero
+Status: **the equipment is built** (§2-4, §6: `data/items/` and `ItemData`, its `Slot` and `slot_default`,
+`ARMOURY_CAP`; `Hero` equipment section, `Armoury`, the `equip` / `unequip` commands, the hero
 panel's slots and the armoury dialog, a library page per slot, `items_bot`), and so is **where
-equipment comes from** (§5: `ItemDrops`, `Config.ITEM_SOURCES`; the market's equipment offer,
-`MARKET` "item_offer"), and so are **relics** (§7: `Config.RELICS`, `Relics`; village-wide and
+equipment comes from** (§5: `ItemDrops`, `Config.ITEM_SOURCES_*`; the market's equipment offer,
+`MarketData.item_offer`), and so are **relics** (§7: `data/relics/`, `RelicData`, `Relics`; village-wide and
 map-wide relics in `Village.relics` and the armoury's Relics tab; the market's relic offer,
-brought by its trader, `MARKET` "relic_after"; the library's Relics page; the tactical map's
+brought by its trader, `MarketData.relic_after`; the library's Relics page; the tactical map's
 rumours), and so is **selling them** at the market, to the guild or another player
 (docs/market-design.md §8.1). Numbers live in
-`scripts/core/config.gd`, never here.
+`data/items/` (equipment), `data/relics/` (relics) and `scripts/core/config.gd` (single values), never here.
 Scope: items (equipment and relics), the hero's slots, the armoury, where items come from,
 the item list. Buying and selling items is in docs/market-design.md; the town hall (home of the
 armoury) in docs/village-design.md; the hero in docs/hero-design.md.
@@ -26,7 +26,7 @@ armoury) in docs/village-design.md; the hero in docs/hero-design.md.
 
 - An **item** is one single thing a village has: equipment or a relic, **never both**.
 - **Effects are modifiers, never flat stats:** a share of damage, a damage category, a chance,
-  a flag ("reaches flyers"). The hero's damage grows from level 1 to `HERO_MAX_LEVEL`; a flat
+  a flag ("reaches flyers"). The hero's damage grows from level 1 to `HeroData.max_level`; a flat
   "+10 damage" would be huge at level 1 and nothing at level 20.
 - **Equipment works only while the hero wears it; a relic works just by the village having it,
   and is never worn.** A ring works on her finger; a banner works by being in the town hall.
@@ -74,7 +74,7 @@ nothing changes in balance until something is equipped.
 ## 4. The armoury
 
 - The town hall's store of equipment not worn and of the village's relics,
-  capped at a number of both together (`ARMOURY`, `Armoury.count`). Taken-off items go there;
+  capped at a number of both together (`ARMOURY_CAP`, `Armoury.count`). Taken-off items go there;
   nothing is lost by swapping. The armoury dialog has a Relics tab next to the four slots: what
   the village holds, a duplicate with its count. Why relics take room: a relic is a thing the
   village keeps like any item, and a full armoury is a reason to sell one or leave one
@@ -86,7 +86,7 @@ nothing changes in balance until something is equipped.
 
 ## 5. Where items come from
 
-Built (`ItemDrops`, `Config.ITEM_SOURCES`; relics: `Relics`, §7). Every
+Built (`ItemDrops`, `Config.ITEM_SOURCES_*`; relics: `Relics`, §7). Every
 non-default piece of equipment can come from every equipment source, all equally likely: there is no rarity, and a
 rarity would push every game towards the same few rare "best" items.
 
@@ -123,24 +123,24 @@ rarity would push every game towards the same few rare "best" items.
   entry's `"item"` in `Waves.add_to_wave`, `ItemDrops.give` / `drop`, a map treasure's
   `"equipment"`). Equipment is introduced around scenario 4
   (docs/scenarios-design.md); no scenario uses it yet.
-- **Campaign items** (`Config.ITEMS` `"campaign"`, `Config.campaign_item`): story items only a
+- **Campaign items** (`ItemData.campaign`, `ItemData.is_campaign`): story items only a
   scenario gives, today the First King's Hand (rescued in scenario 9). Scenario 9 gives it as
   its abbey's `"item"` reward; scenarios 10 and 11 hand it over in their setup as if it came
   from 9 (`Scenario.campaign_items`), since nothing carries over. A village keeps them in
   `Village.items`, never in the armoury, so they can't be worn, sold or traded; no random source,
   market offer, map file, the editor or the debug page gives one, and the library doesn't list
-  them (`Config.ordinary_item` is the one check). Why: a story relic bought in a skirmish would
-  cheapen it, and the Hand isn't Brenna's to wield (only House Aldmoor's). Why an `ITEMS`
-  entry at all: one name, text and icon for it, where a bare string was before.
+  them (`ItemData.ordinary` is the one check). Why: a story relic bought in a skirmish would
+  cheapen it, and the Hand isn't Brenna's to wield (only House Aldmoor's). Why an item
+  file at all: one name, text and icon for it, where a bare string was before.
 
 ## 6. Equipment list
 
 All of them are built. Every share,
-chance and duration is a `Config.ITEMS` value. How the open points were settled:
+chance and duration is a value in `data/items/`. How the open points were settled:
 
 - **Buckler, magical shield:** "a share of hits" is a chance per hit to block it whole.
 - **Great axe:** her reach stays the sword's, with no reach from the shore at a monster on deep
-  water (`AQUA.melee_reach`, which every other blade gets): such a monster is no target unless it
+  water (`AQUA_MELEE_REACH`, which every other blade gets): such a monster is no target unless it
   is within that reach, and no one in the circle either. In practice the great axe doesn't fight
   water monsters out on deep water (feather boots let her walk out to them). Why: one rule for
   the whole weapon (everything she hits is within the circle, her target always among them),
@@ -151,7 +151,7 @@ chance and duration is a `Config.ITEMS` value. How the open points were settled:
   so no critical hits (every other weapon crits).
 - **Flame sword:** reaches a siren in water the way a fire elemental's blow does.
 - **Net:** on its cooldown she throws it at her current target in range; the target neither
-  moves nor attacks (`Enemy.net`). Bosses are kinds marked `pin_proof` in `ENEMIES`, plus
+  moves nor attacks (`Enemy.net`). Bosses are kinds marked `pin_proof` in their `data/enemies/` file, plus
   every named enemy and every water-only kind.
 - **Rose necklace:** a share less poison, not immunity. **Cleaver:** heals a
   share of the damage actually dealt. **Thorn mail:** reflects a share of a melee hit as pure
@@ -206,12 +206,12 @@ chance and duration is a `Config.ITEMS` value. How the open points were settled:
 | Pathfinder's boots | explores a wider area |
 
 Dropped: **the horse** (mounted hero). It would have needed the enemy-only mounted rules
-(`Config.MOUNTED`) on the player's side and a mount that dies for good.
+(the `MOUNTED_*` constants) on the player's side and a mount that dies for good.
 
 ### 6.1 How weapons look
 
 Each weapon shows in her hand and swings its own way, so the player can tell what she wields
-from a glance at the fight (`HeroLook`, `Config.HERO_LOOK`, art in `tools/art/hero_look.py`).
+from a glance at the fight (`HeroLook`, `HeroData.look` in `data/hero/hero.tres`, art in `tools/art/hero_look.py`).
 
 - **Pieces, not one picture per weapon.** She is put together from a shadow, an armless body
   (one per village colour) and an arm holding her weapon. A picture per weapon per colour per
@@ -234,7 +234,7 @@ from a glance at the fight (`HeroLook`, `Config.HERO_LOOK`, art in `tools/art/he
   haste-scaled clock as her cooldown, so a war cry or a song shortens or lengthens the motion
   and the pause alike, while a slower base cooldown (feather boots) only lengthens the pause.
   Her quickest swing must fit inside her base cooldown.
-- **Small marks where a blow lands** (`ITEMS` "blow_fx"): a flicker of flame, a spark of light
+- **Small marks where a blow lands** (`ItemData.blow_fx`): a flicker of flame, a spark of light
   at the point of impact (not the acolyte's beam), green drops, a red spatter, a thud under the
   mace's two targets, a streak along the thrust, a hint of a ring round the great axe, chips
   where a thrown axe strikes. They stay small so a crowded fight doesn't turn into fireworks.
@@ -248,16 +248,17 @@ from a glance at the fight (`HeroLook`, `Config.HERO_LOOK`, art in `tools/art/he
 
 ## 7. Relics
 
-Built: `Config.RELICS` and `Relics` (the pool, who has what, the bonuses, bringing one home).
+Built: `RelicData` (one file per relic in `data/relics/`) and `Relics` (the pool, who has what,
+the bonuses, bringing one home).
 Relics are special, individual goods with a static village-wide or map-wide effect that works
 just by a village having one; **a relic is never worn, and no equipment is a relic** (§2).
-They are not unique on the map; a duplicate counts once. Every number is in `Config.RELICS`;
+They are not unique on the map; a duplicate counts once. Every number is in `data/relics/`;
 here only what each does. Kept in `Village.relics`, with room in the armoury (§4); a devastated
 hall closes the armoury, but its relics keep working.
 
-- **Village-wide** (`"reach": "village"`): works for the village that has it, read through
+- **Village-wide** (`reach` `VILLAGE`): works for the village that has it, read through
   `Village.relic_bonus` (`Relics.bonus`), each kind once.
-- **Map-wide** (`"map"`): works for everyone while any village that hasn't fallen has one,
+- **Map-wide** (`MAP`): works for everyone while any village that hasn't fallen has one,
   once however many have it (`Relics.map_bonus`). Why only standing villages: a fallen village
   can use nothing, and its relics shouldn't outlive it.
 

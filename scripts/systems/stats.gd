@@ -2,7 +2,7 @@ class_name Stats
 extends Node
 ## In-game statistics (docs/statistics-design.md): counters that add up events
 ## as they happen (the Summary), samples of each village's state every
-## Config.STATS["sample_interval"] game seconds (the Timeline), and what the
+## Config.STATS_SAMPLE_INTERVAL game seconds (the Timeline), and what the
 ## awards need. One per game, under Game/Systems. The host (or single player)
 ## counts; a co-op client asks the host for everything (request / from_net).
 ## The title backdrop counts nothing.
@@ -69,7 +69,7 @@ func start() -> void:
 	game.waves.wave_started.connect(_on_wave_started)
 	game.waves.wave_finished.connect(_on_wave_finished)
 	_sample()
-	_next_sample = float(Config.STATS["sample_interval"])
+	_next_sample = Config.STATS_SAMPLE_INTERVAL
 
 
 func _process(delta: float) -> void:
@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(h) and not h.dead and h.mode == Hero.Mode.SUPPORT and h.support_target != null and h.support_target != v:
 			count(v, "hero.support_time", delta)
 	if time >= _next_sample:
-		_next_sample += float(Config.STATS["sample_interval"])
+		_next_sample += Config.STATS_SAMPLE_INTERVAL
 		_sample()
 
 
@@ -156,7 +156,7 @@ func credit(v: Village, table: String, name: String, amount: float = 1.0) -> voi
 static func kill_group(e: Enemy) -> String:
 	if e.raised:
 		return "raised"
-	return e.kind if (Config.STATS["kill_kinds"] as Array).has(e.kind) else "other"
+	return e.kind if Config.STATS_KILL_KINDS.has(e.kind) else "other"
 
 
 ## An enemy died (a wave's, a camp's, a debug one): who killed it, and what.
@@ -175,7 +175,7 @@ func on_kill(e: Enemy) -> void:
 		by = "tower"
 	elif k is Soldier:
 		by = "units"
-	elif k is EarthElemental:
+	elif k is Summon:
 		by = "summons"
 	elif k is Hero:
 		by = "hero"
@@ -184,7 +184,7 @@ func on_kill(e: Enemy) -> void:
 	count(v, "kills")
 	count(v, "kill." + kill_group(e))
 	count(v, "kill_by." + by)
-	if k is Hero or (k is Soldier and (k as Soldier).unit != null and (k as Soldier).unit.role() == "melee"):
+	if k is Hero or (k is Soldier and (k as Soldier).unit != null and (k as Soldier).unit.role() == MilitaryData.Role.MELEE):
 		count(v, "kill_by.melee")  # (Eye for vital points' deed: melee units and the hero)
 	if k is Tower:
 		var t := k as Tower
@@ -388,7 +388,7 @@ func load_state(d: Dictionary) -> void:
 		row["name"] = villages[i]["name"]
 		row["color"] = villages[i]["color"]
 		villages[i] = row
-	_next_sample = float(d.get("next", time + float(Config.STATS["sample_interval"])))
+	_next_sample = float(d.get("next", time + Config.STATS_SAMPLE_INTERVAL))
 	_wave_started_at = float(d.get("wave_at", -1.0))
 	var up: Array = d.get("hero_up", [])
 	for i in mini(up.size(), _hero_up_since.size()):

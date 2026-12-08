@@ -3,14 +3,14 @@
 Status: **built** (decisions in §9). Tested by tests/stats_bot.gd.
 Scope: a statistics screen during the game and at game over, like the
 end-of-game screen in Age of Empires: totals, graphs over time, and a few
-awards. Every number lives in `scripts/core/config.gd` (`STATS`).
+awards. Every number lives in `scripts/core/config.gd` (`STATS_*`).
 
 ## 1. Summary
 
 - **What:** a "Statistics" screen with three tabs: a **Summary** table of
   totals, a **Timeline** of line graphs, and **Awards** (fun highlights,
   mainly for the game-over screen).
-- **When:** from an early wave on (`STATS.from_wave`), from a top-bar button
+- **When:** from an early wave on (`STATS_FROM_WAVE`), from a top-bar button
   or a hotkey, and at game over from a button on the defeat screen.
 - **How the data is gathered:** *samples* of the current state at a fixed
   game-time interval (for the graphs), and *counters* that add up events as
@@ -37,7 +37,7 @@ Non-goals:
 ## 3. Samples (the Timeline)
 
 The host samples every village at a fixed interval of game time
-(`STATS.sample_interval`; game speed counts, nothing is sampled while
+(`STATS_SAMPLE_INTERVAL`; game speed counts, nothing is sampled while
 paused), plus once at game start and once at game over. The series are
 `Stats.SERIES`: the resource stocks, villagers and huts, army size and army
 health (HP and max HP, so the graph can show "how healthy is the army" as a
@@ -146,7 +146,7 @@ Rules worth knowing:
     no chart library.
 - **Awards tab:** a few cards with art: deadliest tower, busiest gatherer,
   best explorer, the hero's finest wave, closest call and, in co-op, best
-  neighbour (support sent, resources plus `STATS.unit_sent_value` per unit).
+  neighbour (support sent, resources plus `STATS_UNIT_SENT_VALUE` per unit).
   - An award nobody has earned yet isn't shown.
   - "Closest call" is the fewest intact huts left after a burn (`Stats.closest_call`
     from `hut_waves`). The wave in which a village fell doesn't count
@@ -161,7 +161,7 @@ Rules worth knowing:
 - A client that opens the screen asks the host for it (one RPC,
   `Net.request_stats`); the host sends the counters and samples of all
   villages once (`Stats.to_net`). While the screen stays open it asks again
-  every `STATS.client_refresh`. Nothing is added to the regular snapshots:
+  every `STATS_CLIENT_REFRESH`. Nothing is added to the regular snapshots:
   that is the point of asking on demand.
 - Everyone sees every village's numbers, during the game too.
 - At game over the host sends them to everyone with the game-over message.

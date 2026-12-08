@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://bjosltmgs3a6f"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_oo4tp"]
+
+[resource]
+script = ExtResource("1_oo4tp")
+display_name = "Toll charter"
+description = "the marketplace's tax is a third lower"
+order = 9
+tax = 0.34

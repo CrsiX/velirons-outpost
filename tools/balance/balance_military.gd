@@ -1,7 +1,7 @@
 class_name BalanceMilitary
 extends BalancePart
 ## The military part of the balancing bot's player: what differs between the
-## policies (the profile, Config.BALANCE_PROFILES). Defence buildings (towers,
+## policies (the profile, BalanceConfig.PROFILES). Defence buildings (towers,
 ## barracks, training grounds) and where they go, which units man them, tower
 ## and barracks levels, gold into unit levels and specialisations, and calling
 ## the next wave early. It holds back while the economy needs the material
@@ -108,14 +108,14 @@ func _water_defence() -> void:
 		_water_only_since = game.clock
 	if game.clock - _water_only_since < 15.0 or float(p.no_spot.get("water", -1.0)) > game.clock:
 		return
-	var cost: Dictionary = Config.BUILDINGS["tower"]["cost"]
+	var cost := BuildingData.find(&"tower").cost.to_dict()
 	if not _can_afford(cost):
 		_note_missing(cost)
 		return
 	var target := foes[0].current_tile()
 	var best := Vector2i(-1, -1)
 	var best_d := INF
-	var reach: float = Config.TOWER_RANGE["tower"] + float(Config.TOWER_LEVELS[Config.PIECE_BASE_MAX_LEVEL - 1]["range_bonus"])  # (the top level without the Fortifications advancements)
+	var reach := (BuildingData.find(&"tower") as TowerData).range_at(Config.PIECE_BASE_MAX_LEVEL)  # (the top level without the Fortifications advancements)
 	for dy in range(-7, 8):
 		for dx in range(-7, 8):
 			var t := target + Vector2i(dx, dy)
@@ -137,7 +137,7 @@ func _score(kind: String, t: Vector2i, size: int, ctx: Dictionary) -> float:
 		return super._score(kind, t, size, ctx)  # training grounds, light stones: close to home
 	var c := _centre(t, size)
 	var dist := c.distance_to(Vector2(village.center))
-	var reach: float = Config.TOWER_RANGE["tower"] if kind == "tower" else float(Config.BARRACKS_LEVELS[0]["range"])
+	var reach := (BuildingData.find(&"tower") as TowerData).base_range if kind == "tower" else _barracks_range()
 	var gain := 0
 	var support := 0.0
 	for r in _approach_roads():
@@ -183,7 +183,7 @@ func _approach_roads() -> Array[Vector2i]:
 
 
 ## Approach roads already inside the range of a post: any post's, or with
-## BALANCE_BOT.barracks_support a post of `kind`'s own sort (towers and
+## BalanceConfig.BOT.barracks_support a post of `kind`'s own sort (towers and
 ## barracks then work together). Fills _support meanwhile: for a barracks,
 ## road -> the highest level of a tower covering it; for a tower, road -> 1
 ## where a barracks fights.
@@ -194,7 +194,7 @@ func _covered_roads(kind: String) -> Dictionary:
 	for post in village.buildings():
 		if not (post is MilitaryPost) or post is TrainingGrounds or post.tearing_down:
 			continue
-		var reach: float = (post as Tower).range_tiles() if post is Tower else float(Config.BARRACKS_LEVELS[0]["range"])
+		var reach: float = (post as Tower).range_tiles() if post is Tower else _barracks_range()
 		var pc := _centre(post.tile, post.size)
 		var own := not together or (post is Tower) == (kind == "tower")
 		for r in _approach_roads():
@@ -230,7 +230,7 @@ func _fill_posts() -> void:
 		var u := _reserve_unit_for(post)
 		if u == null:
 			var kind := _next_kind(cls)
-			if kind == "" or not _can_afford_after_claims(Config.MILITARY[kind]["cost"]):
+			if kind == "" or not _can_afford_after_claims(MilitaryData.find(StringName(kind)).cost.to_dict()):
 				continue
 			var r := _cmd("recruit_unit", {"kind": kind})
 			if not r["ok"]:
@@ -265,7 +265,7 @@ func _next_kind(cls: String) -> String:
 	var post := "barracks" if cls == "barracks" else "tower"
 	var usable: Array[String] = []
 	for k: String in kinds:
-		if game.is_unlocked(k) and (Config.MILITARY[k]["posts"] as Array).has(post):
+		if game.is_unlocked(k) and MilitaryData.find(StringName(k)).posts.has(post):
 			usable.append(k)
 	if usable.is_empty():
 		return "" if kinds.is_empty() else (kinds[0] if game.is_unlocked(kinds[0]) else "")
@@ -315,7 +315,7 @@ func _send_to_grounds(g: TrainingGrounds) -> void:
 		if not u.can_train() or u.bound or u.nid == p.hero.finished_unit:
 			continue
 		var onpost := u.state == MilitaryUnit.State.STATIONED and u.post != null and not (u.post is TrainingGrounds)
-		if (u.state != MilitaryUnit.State.RESERVE and not onpost) or _train_levels(u) < int(Config.BALANCE_HERO["train_levels"]):
+		if (u.state != MilitaryUnit.State.RESERVE and not onpost) or _train_levels(u) < int(BalanceConfig.HERO["train_levels"]):
 			continue
 		if float(_hero_xp()) >= _train_need(u, _train_levels(u)) and (best == null or u.level < best.level):
 			best = u
@@ -397,7 +397,7 @@ func _tower_upgrades() -> void:
 		var want := want_barracks if b is Barracks else want_tower
 		if b.level >= want:
 			continue
-		var cost: Dictionary = b.upgrade_cost()
+		var cost: Dictionary = (b.upgrade_cost() as Cost).to_dict()
 		if not _can_afford(cost):
 			_note_missing(cost, false)
 			continue
@@ -420,13 +420,13 @@ func _unit_upgrades() -> void:
 		var opts := u.upgrade_options().filter(func(o: Dictionary) -> bool: return o["to"] == to)
 		if opts.is_empty():
 			continue
-		var cost: Dictionary = opts[0]["cost"]
-		if float(cost.get("gold", 0)) > spare:
-			_saving = int(cost.get("gold", 0))
+		var cost: Cost = opts[0]["cost"]
+		if float(cost.gold) > spare:
+			_saving = cost.gold
 			break  # (saving up for the lowest one: the units wait)
 		var r := _cmd("upgrade_unit", {"unit": u.nid, "to": to})
 		if r["ok"]:
-			spare -= float(cost.get("gold", 0))
+			spare -= float(cost.gold)
 
 
 ## What `u` becomes next: its profile's specialisation as soon as it can, else
@@ -445,7 +445,7 @@ func _upgrade_choice(u: MilitaryUnit) -> String:
 ## A specialisation that can't serve where the unit stands would send it back
 ## to the reserve: only with a barracks to go to.
 func _branch_fits(u: MilitaryUnit, branch: String) -> bool:
-	var posts: Array = Config.MILITARY[branch]["posts"]
+	var posts := MilitaryData.find(StringName(branch)).posts
 	if u.post != null and posts.has(u.post.post_kind()):
 		return true
 	return not _buildings_of("barracks").is_empty() and posts.has("barracks")
@@ -460,7 +460,12 @@ func _training_due() -> bool:
 
 
 func _training_reserve() -> int:
-	return int(Config.BUILDINGS["training"]["cost"].get("gold", 0)) if _training_due() else 0
+	return BuildingData.find(&"training").cost.gold if _training_due() else 0
+
+
+## A level-1 barracks' turn-out range.
+static func _barracks_range() -> float:
+	return (BuildingData.find(&"barracks").at_level(1) as BarracksLevelData).turn_out_range
 
 
 ## Gold that other spending leaves alone: the unit an empty post waits for,
@@ -477,7 +482,7 @@ func _next_unit_cost() -> int:
 			continue
 		var kind := _next_kind(_post_class(post))
 		if kind != "":
-			return int(Config.MILITARY[kind]["cost"].get("gold", 0))
+			return MilitaryData.find(StringName(kind)).cost.gold
 	return 0
 
 

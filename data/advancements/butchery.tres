@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://ms7vnjalebqv"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_b7ohk"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_y6ykb"]
+
+[sub_resource type="Resource" id="Resource_7cyge"]
+script = ExtResource("1_b7ohk")
+gold = 100
+
+[resource]
+script = ExtResource("2_y6ykb")
+display_name = "Butchery"
+description = "A corpse brought home gives 50 % more food (at least 1 more, if it gives any)."
+tier = 1
+category = 3
+cost = SubResource("Resource_7cyge")
+time = 60.0
+order = 8
+excludes = "tanning"
+corpse_food = 0.5

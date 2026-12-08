@@ -38,8 +38,8 @@ var buffer := Config.WAVE_BUFFER
 var last_wave := 0
 ## A scenario's rule: amphibians come from the water spawns only, never the edge.
 var amphibians_from_water := false
-## Vultures come for the corpses from this wave (Config.VULTURES; a scenario's own).
-var vultures_from: int = Config.VULTURES["from_wave"]
+## Vultures come for the corpses from this wave (VultureData.from_wave; a scenario's own).
+var vultures_from: int = (EnemyData.find(&"vulture") as VultureData).from_wave
 ## Co-op client: [wave, countdown, in progress, enemies left, can call].
 var _net: Array = [0, 0.0, false, 0, true]
 var _queue: Array[Dictionary] = []
@@ -47,8 +47,8 @@ var _spawn_timer := 0.0
 var _alive := 0
 var _rng := RandomNumberGenerator.new()
 ## Leftovers (docs/enemies-design.md §9): once all that is left of the wave
-## can't get in (rats, lurkers that have lurked LURK min_time), they get
-## LURK linger seconds; then `leftovers_leave` is set: rats vanish
+## can't get in (rats, lurkers that have lurked LURK_MIN_TIME), they get
+## LURK_LINGER seconds; then `leftovers_leave` is set: rats vanish
 ## (RatBehavior), lurkers give up and walk away (Enemy.give_up).
 var leftover_deadline := -1.0
 var leftovers_leave := false
@@ -59,11 +59,11 @@ var _aqua: Dictionary = {}
 ## already (once per game).
 var _aqua_logged := {}
 ## Seconds that only water monsters have been left in this wave, and whether
-## that was announced (AQUA warn_after; once per wave).
+## that was announced (AQUA_WARN_AFTER; once per wave).
 var _water_only := 0.0
 var _water_warned := false
 ## Seconds that only water-bound ones (leviathan, octopus) have been left of
-## this wave with none of them in a fight (AQUA leave_after).
+## this wave with none of them in a fight (AQUA_LEAVE_AFTER).
 var _water_idle := 0.0
 var _water_scan := 0.0
 
@@ -174,13 +174,13 @@ func _start_wave() -> void:
 	changed.emit()
 
 
-## Late waves (docs/items-design.md §5): from ITEM_SOURCES "wave_from", with
+## Late waves (docs/items-design.md §5): from ITEM_SOURCES_WAVE_FROM, with
 ## its "wave" chance one enemy of the wave's queue that can carry gets an
 ## item ("item" in its entry; _spawn gives it).
 func _wave_carrier(n: int) -> void:
-	if n < int(Config.ITEM_SOURCES["wave_from"]) or not ItemDrops.carriers_on(game):
+	if n < Config.ITEM_SOURCES_WAVE_FROM or not ItemDrops.carriers_on(game):
 		return
-	if _rng.randf() >= float(Config.ITEM_SOURCES["wave"]):
+	if _rng.randf() >= Config.ITEM_SOURCES_WAVE:
 		return
 	var able: Array[int] = []
 	for i in _queue.size():
@@ -195,13 +195,13 @@ func _wave_carrier(n: int) -> void:
 
 
 ## Vulture packs for wave `n` (docs/enemies-design.md §10.11), on top of the
-## wave's mix: per village, one pack per VULTURES per_corpses edible corpses
+## wave's mix: per village, one pack per VultureData.per_corpses edible corpses
 ## lying nearest it (at most max_packs), each pack with a target corpse of
 ## its own (while there are enough) and coming from the map's edge nearest it
 ## by flight, its birds `gap` s apart.
 func _vulture_packs(n: int, hp_scale: float) -> Array:
 	var out: Array = []
-	var vc: Dictionary = Config.VULTURES
+	var vc := EnemyData.find(&"vulture") as VultureData
 	if n < vultures_from:
 		return out
 	var by_village := {}
@@ -222,7 +222,7 @@ func _vulture_packs(n: int, hp_scale: float) -> Array:
 			var t = list[i]
 			list[i] = list[j]
 			list[j] = t
-		var packs := mini(int(vc["max_packs"]), list.size() / int(vc["per_corpses"]))
+		var packs := mini(vc.max_packs, list.size() / vc.per_corpses)
 		var sent := 0
 		for i in packs:
 			var target: Corpse = list[i % list.size()]
@@ -230,10 +230,10 @@ func _vulture_packs(n: int, hp_scale: float) -> Array:
 			if edge == Vector2i(-1, -1):
 				continue
 			var pack := VulturePack.new(game, target)
-			for j in _rng.randi_range(int(vc["pack"][0]), int(vc["pack"][1])):
+			for j in _rng.randi_range(vc.birds.x, vc.birds.y):
 				var sp := _spec("vulture", edge, hp_scale, v)
 				sp["pack"] = pack
-				sp["gap"] = float(vc["gap"])
+				sp["gap"] = vc.bird_gap
 				out.append(sp)
 			sent += 1
 		if sent > 0:
@@ -262,18 +262,19 @@ func _share(n: int, hp_scale: float, spawns: Array[Vector2i], target: Village) -
 	_water_spawns(out, target)
 	# Packs (rats, ghouls): rolled per kind; whole packs, each from one spawn
 	# (an edge spawn, or an awake lair whose theme sends that kind), a moment apart.
-	for kind: String in Config.PACKS:
-		var rp: Dictionary = Config.PACKS[kind]
-		if n < int(rp["from_wave"]) or _rng.randf() >= float(rp["chance"]):
+	for id in EnemyData.pack_ids():
+		var kind := String(id)
+		var rp := EnemyData.find(id).packs
+		if n < rp.from_wave or _rng.randf() >= rp.chance:
 			continue
 		var from: Array = []
 		from.append_array(points)
 		for l in lairs:
-			if (l.theme()["kinds"] as Array).has(kind):
+			if l.theme().kinds.has(kind):
 				from.append(l)
-		var packs := _rng.randi_range(int(rp["packs"][0]), int(rp["packs"][1])) + (n - int(rp["from_wave"])) / int(rp["more_every"])
+		var packs := _rng.randi_range(rp.count.x, rp.count.y) + (n - rp.from_wave) / rp.more_every
 		for p in packs:
-			_insert_pack(out, from[_rng.randi() % from.size()], _rng.randi_range(int(rp["size"][0]), int(rp["size"][1])), hp_scale, target, kind)
+			_insert_pack(out, from[_rng.randi() % from.size()], _rng.randi_range(rp.size.x, rp.size.y), hp_scale, target, kind)
 	return out
 
 
@@ -379,15 +380,15 @@ func _pick_share(used: Array) -> Array:
 	return used[-1][0]
 
 
-## Kinds that come in packs (ENEMIES "pack": the wolf, docs/enemies-design.md
+## Kinds that come in packs (EnemyData.pack: the wolf, docs/enemies-design.md
 ## §10.12): a share's ones (not a lair's) are taken out of `out` and put back
-## as packs of pack[0]..pack[1] (a lone one gets a second), each from the
+## as packs of pack.x..pack.y (a lone one gets a second), each from the
 ## spawn point of one of them.
 func _pack_up(out: Array, hp_scale: float, target: Village) -> void:
 	var groups := {}  # kind -> [spawn points]
 	for i in range(out.size() - 1, -1, -1):
 		var kind: String = out[i]["kind"]
-		if not Config.ENEMIES[kind].has("pack") or out[i].has("lair"):
+		if EnemyData.find(kind).pack == Vector2i.ZERO or out[i].has("lair"):
 			continue
 		var at: Array = groups.get(kind, [])
 		at.append(out[i]["spawn"])
@@ -395,12 +396,12 @@ func _pack_up(out: Array, hp_scale: float, target: Village) -> void:
 		out.remove_at(i)
 	for kind: String in groups:
 		var at: Array = groups[kind]
-		var size: Array = Config.ENEMIES[kind]["pack"]
-		var left := maxi(at.size(), int(size[0]))
+		var size := EnemyData.find(kind).pack
+		var left := maxi(at.size(), size.x)
 		var p := 0
 		while left > 0:
-			var n := mini(_rng.randi_range(int(size[0]), int(size[1])), left)
-			if left - n < int(size[0]):
+			var n := mini(_rng.randi_range(size.x, size.y), left)
+			if left - n < size.x:
 				n = left  # (no pack smaller than the smallest)
 			_insert_pack(out, at[p % at.size()], n, hp_scale, target, kind)
 			left -= n
@@ -411,7 +412,8 @@ func _pack_up(out: Array, hp_scale: float, target: Village) -> void:
 ## random place (never into the middle of another pack), a moment apart.
 func _insert_pack(out: Array, at, size: int, hp_scale: float, target: Village, kind := "rat") -> void:
 	var pack := []
-	var gap := float(Config.PACKS[kind]["gap"]) if Config.PACKS.has(kind) else float(Config.ENEMIES[kind]["pack_gap"])
+	var ed := EnemyData.find(kind)
+	var gap := ed.packs.gap if ed.packs != null else ed.pack_gap
 	for k in size:
 		var spec := _spec(kind, at, hp_scale, target)
 		if k > 0:
@@ -476,11 +478,11 @@ func _kinds(n: int, target: Village = null) -> Array[String]:
 	var elig := aqua(target)
 	var comp := Config.wave_composition(n, not elig.is_empty(), elig.keys())
 	for kind: String in comp.keys():
-		var mix: Dictionary = Config.WAVE_MIX.get(kind, {})
+		var mix := EnemyData.find(kind).wave_mix
 		var keep := int(comp[kind])
-		if mix.has("chance") and _rng.randf() >= float(mix["chance"]):
+		if mix != null and mix.chance < 1.0 and _rng.randf() >= mix.chance:
 			keep = 0
-		if mix.has("max_count"):
+		if mix != null and mix.max_count > 0:
 			keep = mini(keep, Config.wave_max_count(kind, n))
 		if keep < int(comp[kind]):
 			comp[Config.WAVE_FILLER] = int(comp.get(Config.WAVE_FILLER, 0)) + int(comp[kind]) - keep
@@ -517,7 +519,7 @@ func _process(delta: float) -> void:
 
 
 ## Once nothing but water monsters is left of the wave (nothing more to
-## come), the villages they came for hear about it after AQUA warn_after
+## come), the villages they came for hear about it after AQUA_WARN_AFTER
 ## seconds, once per wave: the wave ends only when those are dead (or gone,
 ## _check_leave).
 func _check_water(delta: float) -> void:
@@ -534,14 +536,14 @@ func _check_water(delta: float) -> void:
 		_water_idle = 0.0
 		return
 	_water_only += step
-	if _check_leave(left, step) or _water_warned or _water_only < float(Config.AQUA["warn_after"]):
+	if _check_leave(left, step) or _water_warned or _water_only < Config.AQUA_WARN_AFTER:
 		return
 	_water_warned = true
 	var per: Dictionary = {}  # village -> kind names
 	for e: Enemy in left:
 		var v: Village = e.target_village if is_instance_valid(e.target_village) else game.villages[0]
 		var names: Array = per.get(v, [])
-		var n := str(e.spec()["name"]).to_lower()
+		var n := e.data().display_name.to_lower()
 		if not names.has(n):
 			names.append(n)
 		per[v] = names
@@ -553,8 +555,8 @@ func _check_water(delta: float) -> void:
 
 ## When the wave's last ones (`left`) are all water-bound (habitat "water":
 ## leviathan, octopus; no amphibian), none named (a scenario's boss) or on a
-## post, and none of them has been in a fight (AquaBehavior.engaged) for AQUA
-## leave_after s, they go back into the deep (Enemy.vanish: no corpse, no
+## post, and none of them has been in a fight (AquaBehavior.engaged) for
+## AQUA_LEAVE_AFTER s, they go back into the deep (Enemy.vanish: no corpse, no
 ## gold) and the wave can end. True when they went.
 func _check_leave(left: Array[Enemy], step: float) -> bool:
 	for e in left:
@@ -563,7 +565,7 @@ func _check_leave(left: Array[Enemy], step: float) -> bool:
 			_water_idle = 0.0
 			return false
 	_water_idle += step
-	if _water_idle < float(Config.AQUA["leave_after"]):
+	if _water_idle < Config.AQUA_LEAVE_AFTER:
 		return false
 	_water_idle = 0.0
 	for e in left:
@@ -589,7 +591,7 @@ func _water_left() -> Array[Enemy]:
 
 
 ## Once no enemy is left but those that can't get in (rats, and lurkers that
-## have lurked LURK min_time; only those still to come), they get LURK linger
+## have lurked LURK_MIN_TIME; only those still to come), they get LURK_LINGER
 ## seconds; then they leave: rats vanish, lurkers give up (Enemy.give_up).
 func _check_leftovers(delta: float) -> void:
 	if leftovers_leave:
@@ -614,17 +616,17 @@ func _check_leftovers(delta: float) -> void:
 		var e := node as Enemy
 		if e.dead or e.wild() or e.behavior is ArmBehavior or _uncounted.has(e):
 			continue
-		if e.leaving or e.kind == "rat" or (e.lurker() and e.lurking and e.lurked >= float(Config.LURK["min_time"])):
+		if e.leaving or e.kind == "rat" or (e.lurker() and e.lurking and e.lurked >= Config.LURK_MIN_TIME):
 			any = true
 		else:
 			return
 	if any:
-		leftover_deadline = float(Config.LURK["linger"])
+		leftover_deadline = Config.LURK_LINGER
 
 
 ## A kind that can't get into a held village: rats, and lurkers (Enemy.lurker).
 static func _leftover_kind(kind: String) -> bool:
-	return kind == "rat" or (Config.ENEMIES.has(kind) and Enemy.lurker_kind(Config.ENEMIES[kind]))
+	return kind == "rat" or (EnemyData.exists(kind) and Enemy.lurker_kind(EnemyData.find(kind)))
 
 
 func _spawn(spec: Dictionary) -> Enemy:
@@ -635,10 +637,11 @@ func _spawn(spec: Dictionary) -> Enemy:
 	if target == null:
 		target = game.villages[0]
 	var kind: String = spec.get("kind", Config.WAVE_FILLER)
-	var habitat := str(Config.ENEMIES[kind].get("habitat", "land"))
+	var ed := EnemyData.find(kind)
+	var habitat := ed.habitat
 	var amph := habitat == "amphibian"
 	var route: Array[Vector2i] = [spec["spawn"]]
-	if habitat != "water" and not Config.ENEMIES[kind].get("own_way", false):  # (water-bound monsters and vultures have no route: their behavior moves them)
+	if habitat != "water" and not ed.own_way:  # (water-bound monsters and vultures have no route: their behavior moves them)
 		# Single player: the nearest gate, as ever. Co-op: the target village's gates.
 		var field := target.id if coop and game.world.pathing.enemy_distance(spec["spawn"], target.id, amph) < Pathing.UNREACHABLE else -1
 		route = game.world.pathing.enemy_route(spec["spawn"], _rng, field, amph)
@@ -652,16 +655,16 @@ func _spawn(spec: Dictionary) -> Enemy:
 	g.power = float(spec.get("power", 1.0))
 	if spec.has("mount"):  # (a scenario's rider: a captain on a horse)
 		var animal := str(spec["mount"])
-		g.give_mount(animal, float(spec.get("mount_hp", Config.MOUNTED["mounts"][animal]["hp"])))
+		g.give_mount(animal, float(spec.get("mount_hp", EnemyData.find(animal).ridden_hp)))
 	if spec.has("pack") and g.behavior is VultureBehavior:
 		(g.behavior as VultureBehavior).pack = spec["pack"]
 		(spec["pack"] as VulturePack).members.append(g)
-	if Config.ENEMIES[kind].has("first") and not _aqua_logged.has(kind) and not _uncounted_next:
+	if ed.first != "" and not _aqua_logged.has(kind) and not _uncounted_next:
 		_aqua_logged[kind] = true  # (a kind's own first words: the wolf's, the raider's)
-		target.events.info(str(Config.ENEMIES[kind]["first"]))
+		target.events.info(ed.first)
 	elif habitat != "land" and not _aqua_logged.has(kind) and not _uncounted_next:
 		_aqua_logged[kind] = true
-		target.events.add(EventLog.Level.IMPORTANT if kind == "octopus" else EventLog.Level.INFO, str(Config.AQUA_FIRST.get(kind, "A %s comes out of the water!" % str(g.spec()["name"]).to_lower())))
+		target.events.add(EventLog.Level.IMPORTANT if kind == "octopus" else EventLog.Level.INFO, ed.aqua_first if ed.aqua_first != "" else "A %s comes out of the water!" % ed.display_name.to_lower())
 	g.wave = wave
 	var lair = spec.get("lair")
 	g.from_lair = is_instance_valid(lair) and (lair as MonsterLair).woke_at == wave
@@ -691,7 +694,7 @@ func _add(g: Enemy, target: Village) -> void:
 ## at its head, next to come); `extra` goes into each one's queue entry
 ## ("name", "art": Enemy.set_identity; "hp_x": its HP times that, "power": its
 ## damage, Enemy.power; "on_spawn": a Callable(Enemy) called once it is on the
-## map; "gap": seconds before the next one comes; "item": a Config.ITEMS key
+## map; "gap": seconds before the next one comes; "item": an item id (data/items/)
 ## it carries, ItemDrops).
 func add_to_wave(kind: String, tile: Vector2i, count: int = 1, extra: Dictionary = {}, front := false) -> void:
 	var hp_scale := pow(Config.WAVE_HP_GROWTH, maxi(wave, 1) - 1)
@@ -710,7 +713,7 @@ func add_to_wave(kind: String, tile: Vector2i, count: int = 1, extra: Dictionary
 ## spawns, or any water spawn or deep tile its kind can live in). It doesn't
 ## count for the wave.
 func debug_spawn(kind: String, target: Village) -> Enemy:
-	if str(Config.ENEMIES[kind].get("habitat", "land")) == "water":
+	if EnemyData.find(kind).habitat == "water":
 		var water: Array = aqua(target).get(kind, [])
 		if water.is_empty():
 			for t in game.map.water_spawns:
@@ -760,7 +763,7 @@ func _water_spawns(out: Array, target: Village) -> void:
 		if not elig.has(kind):
 			continue
 		var spawns: Array = elig[kind]
-		var water_bound := str(Config.ENEMIES[kind].get("habitat", "land")) == "water"
+		var water_bound := EnemyData.find(kind).habitat == "water"
 		if spawns.is_empty() or (not water_bound and not amphibians_from_water and _rng.randf() < 0.5):
 			continue
 		spec["spawn"] = spawns[_rng.randi() % spawns.size()]
@@ -780,8 +783,8 @@ func raise_corpse(c: Corpse, by: Enemy) -> Enemy:
 	var target: Village = by.target_village if is_instance_valid(by.target_village) else game.villages[0]
 	var g := _walker(c.kind, c.grid_pos, c.hp_scale, target)
 	g.wave = c.wave
-	var spec: Dictionary = by.spec()
-	g.make_raised(float(spec["raise_hp"]), float(spec["raise_decay"]))
+	var spec := by.data() as NecromancerData
+	g.make_raised(spec.raise_hp, spec.raise_decay)
 	game.corpses.remove(c)
 	_add(g, target)
 	game.stats.count(target, "necro.raises")
@@ -789,7 +792,7 @@ func raise_corpse(c: Corpse, by: Enemy) -> Enemy:
 	game.stats.count(target, "necro.raised." + c.kind)
 	var first := not _raise_logged.has(target.id)
 	_raise_logged[target.id] = true
-	target.events.add(EventLog.Level.INFO if first else EventLog.Level.DEBUG, "A necromancer raised a dead %s!" % str(g.spec()["name"]).to_lower() if first else "%s raised %s from the dead" % [by.label(), g.label()])
+	target.events.add(EventLog.Level.INFO if first else EventLog.Level.DEBUG, "A necromancer raised a dead %s!" % g.data().display_name.to_lower() if first else "%s raised %s from the dead" % [by.label(), g.label()])
 	Combat.burst(game, "warp", g.position + Vector2(0, -16), 0.8)
 	return g
 
@@ -830,7 +833,7 @@ func rise_ghoul(c: Corpse, waker: Enemy) -> Enemy:
 func _walker(kind: String, pos: Vector2, hp_scale: float, target: Village) -> Enemy:
 	var pathing := game.world.pathing
 	var tile := Vector2i(pos.round())
-	var amph := str(Config.ENEMIES[kind].get("habitat", "land")) == "amphibian"  # (a raised crab swims on, but never dives)
+	var amph := EnemyData.find(kind).habitat == "amphibian"  # (a raised crab swims on, but never dives)
 	var road := tile if amph and game.map.is_wet(tile) else pathing.nearest_road(tile)
 	var field := target.id if game.villages.size() > 1 and pathing.enemy_distance(road, target.id, amph) < Pathing.UNREACHABLE else -1
 	var route := pathing.enemy_route(road, _rng, field, amph)
@@ -843,20 +846,20 @@ func _walker(kind: String, pos: Vector2, hp_scale: float, target: Village) -> En
 	return g
 
 
-## A spider mother lays a clutch: clutch[0]..clutch[1] eggs of her `lays`
+## A spider mother lays a clutch: clutch.x..clutch.y eggs of her `lays`
 ## kind around her (lay_spread tiles, on ground one can walk), with her HP
 ## scale; undead if she was raised or is undead. They count for the wave
 ## (or not, like a debug mother).
 func lay_eggs(m: Enemy) -> Array[Enemy]:
-	var spec: Dictionary = m.spec()
-	var kind := str(spec["lays"])
+	var spec := m.data() as SpiderMotherData
+	var kind := spec.lays
 	var target: Village = m.target_village if is_instance_valid(m.target_village) else game.villages[0]
-	var n := _rng.randi_range(int(spec["clutch"][0]), int(spec["clutch"][1]))
+	var n := _rng.randi_range(spec.clutch.x, spec.clutch.y)
 	var out: Array[Enemy] = []
 	var turn := _rng.randf() * TAU
 	for i in n:
 		var a := turn + TAU * (float(i) + _rng.randf() * 0.5) / float(n)
-		var pos := m.grid_pos + Vector2(cos(a), sin(a)) * float(spec["lay_spread"]) * _rng.randf_range(0.5, 1.0)
+		var pos := m.grid_pos + Vector2(cos(a), sin(a)) * spec.lay_spread * _rng.randf_range(0.5, 1.0)
 		if not game.world.pathing.is_walkable(Vector2i(pos.round())):
 			pos = m.grid_pos + Vector2(cos(a), sin(a)) * 0.15
 		var e: Enemy = ENEMY_SCRIPT.new()
@@ -884,7 +887,7 @@ func hatch(egg: Enemy) -> Enemy:
 	if egg.dead:
 		return null
 	var target: Village = egg.target_village if is_instance_valid(egg.target_village) else game.villages[0]
-	var g := _walker(str(egg.spec()["hatch_into"]), egg.grid_pos, egg.hp_scale, target)
+	var g := _walker((egg.data() as EggData).hatch_into, egg.grid_pos, egg.hp_scale, target)
 	g.wave = egg.wave
 	if egg.undead:
 		g.make_undead()
@@ -900,19 +903,19 @@ func hatch(egg: Enemy) -> Enemy:
 
 func _on_enemy_killed(g: Enemy) -> void:
 	game.stats.on_kill(g)
-	var gold := Config.enemy_stat_int(g.kind, "gold_on_kill")
+	var gold := g.data().scaled_gold_on_kill()
 	if g.raised:  # (its gold was paid once already; drained away: nothing)
-		gold = 0 if g.decayed else floori(gold * float(Config.ENEMIES["necromancer"]["raise_gold"]))
+		gold = 0 if g.decayed else floori(gold * (EnemyData.find(&"necromancer") as NecromancerData).raise_gold)
 	var v := _payee(g)
 	if g.decayed:
 		v.events.debug("%s crumbles to dust" % g.label())
 	else:
 		_pay_kill(g, v, gold, "killed %s" % g.label())
-	if g.spec().get("corpse", true) and not g.raised:  # (the raised leave none)
+	if g.data().corpse and not g.raised:  # (the raised leave none)
 		var c := game.corpses.spawn(g.kind, g.wave, g.grid_pos)
 		c.extra_gold = g.loot_gold
 		c.hp_scale = g.hp_scale
-		if g.spec().has("rise_hp"):
+		if g.data() is GhoulData:
 			_ghoul_corpse(g, c, v)
 	ItemDrops.drop_carried(game, g, v)
 	if not g.loot_cargo.is_empty():  # (a thief's haul from a trade caravan)
@@ -926,10 +929,11 @@ func _on_enemy_killed(g: Enemy) -> void:
 ## to rest (a holy kill, or a next life below min_hp; counted for `v`, the payee).
 func _ghoul_corpse(g: Enemy, c: Corpse, v: Village) -> void:
 	c.rises = g.rises
-	c.rise_max = g.max_hp * float(g.spec()["rise_hp"])
-	if g.killed_by == "holy" or c.rise_max < float(g.spec()["min_hp"]):
+	var gd := g.data() as GhoulData
+	c.rise_max = g.max_hp * gd.rise_hp
+	if g.killed_by == Damage.Category.HOLY or c.rise_max < gd.min_hp:
 		c.at_rest = true
-		if g.killed_by == "holy":
+		if g.killed_by == Damage.Category.HOLY:
 			game.stats.count(v, "ghoul.laid_to_rest")
 			v.events.debug("%s is laid to rest by holy light" % g.label())
 
@@ -957,24 +961,25 @@ func _pay_kill(g: Enemy, v: Village, base: int, what: String) -> void:
 ## animal's corpse where it fell.
 func mount_fell(g: Enemy, animal: String) -> void:
 	game.stats.on_kill(g)
-	_pay_kill(g, _payee(g), 0 if g.raised else Config.enemy_stat_int(g.kind, "gold_on_kill"), "%s's %s falls" % [g.label(), animal])
+	_pay_kill(g, _payee(g), 0 if g.raised else g.data().scaled_gold_on_kill(), "%s's %s falls" % [g.label(), animal])
 	if not g.raised:
 		var c := game.corpses.spawn(animal, g.wave, g.grid_pos)
 		c.hp_scale = g.hp_scale
 
 
-## A slain slime splits into split_count smaller ones (Config "split_into"),
+## A slain slime splits into split_count smaller ones (SlimeData.split_into),
 ## side by side where it died, in its colour; they walk on along its road.
 ## They count for the wave (or not, like a debug slime).
 func _split(g: Enemy) -> void:
-	var into := str(g.spec().get("split_into", ""))
+	var sd := g.data() as SlimeData
+	var into := sd.split_into if sd != null else ""
 	if into == "" or g.raised:
 		return
 	var target: Village = g.target_village if is_instance_valid(g.target_village) else game.villages[0]
 	var rest := g.path.slice(mini(g.path_index, g.path.size()))
 	var ahead := (rest[0] - g.grid_pos) if not rest.is_empty() else Vector2.RIGHT
 	var side := Vector2(-ahead.y, ahead.x).normalized() if ahead.length() > 0.01 else Vector2(0.7, -0.7)
-	var n := int(g.spec()["split_count"])
+	var n := sd.split_count
 	var names := PackedStringArray()
 	for i in n:
 		var c: Enemy = ENEMY_SCRIPT.new()

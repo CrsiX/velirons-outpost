@@ -47,7 +47,7 @@ func _process(_delta: float) -> void:
 	if game == null or game.stats == null or not game.stats.enabled:
 		return
 	if game.stats.time >= _next_sample:
-		_next_sample += float(Config.BALANCE_BOT["sample_interval"])
+		_next_sample += float(BalanceConfig.BOT["sample_interval"])
 		_sample()
 
 
@@ -60,11 +60,11 @@ func now() -> float:
 ## Nominal damage per second of a military unit (its stats, no targets, no
 ## misses): damage / cooldown; a summoner: its cap of elementals striking.
 static func unit_dps(u: MilitaryUnit) -> float:
-	if u.has_stat("damage") and u.has_stat("cooldown"):
-		return u.stat("damage") / maxf(u.stat("cooldown"), 0.01)
-	if u.has_stat("summon_damage"):
-		var s: Dictionary = Config.SUMMONS[str(u.spec()["summon"])]
-		return u.stat("max_summons") * u.stat("summon_damage") * float(s["damage"]) / float(Config.SUMMON["attack_cooldown"])
+	if u.has_stat(MilitaryData.Stat.DAMAGE) and u.has_stat(MilitaryData.Stat.COOLDOWN):
+		return u.stat(MilitaryData.Stat.DAMAGE) / maxf(u.stat(MilitaryData.Stat.COOLDOWN), 0.01)
+	if u.has_stat(MilitaryData.Stat.SUMMON_DAMAGE):
+		var s := SummonData.find((u.data() as SummonerData).summon)
+		return u.stat(MilitaryData.Stat.MAX_SUMMONS) * u.stat(MilitaryData.Stat.SUMMON_DAMAGE) * s.damage / Config.SUMMON_ATTACK_COOLDOWN
 	return 0.0
 
 
@@ -105,7 +105,7 @@ func state_snapshot() -> Dictionary:
 	for b in village.buildings():
 		if b is Farm and not (b is Stall) and b.working():
 			farms += 1
-	var hero := {"level": h.level + 1, "xp": h.xp, "dps": Config.hero_stat("damage", h.level) / float(Config.HERO["attack_cooldown"]), "hp": h.max_hp, "dead": h.dead}
+	var hero := {"level": h.level + 1, "xp": h.xp, "dps": HeroData.instance().damage_at(h.level) / HeroData.instance().attack_cooldown, "hp": h.max_hp, "dead": h.dead}
 	return {
 		"gold": village.economy.amount("gold"), "food": village.economy.amount("food"), "materials": village.economy.amount("materials"),
 		"villagers": roles, "huts": village.intact_huts().size(), "farms": farms, "explored": game.fog.explored_of[village.id].count(1),
@@ -149,7 +149,7 @@ func _on_wave_started(n: int) -> void:
 		var k: String = spec["kind"]
 		comp[k] = int(comp.get(k, 0)) + 1
 		hp_scale = float(spec["hp_scale"])
-		hp_total += Config.enemy_stat(k, "hp") * hp_scale
+		hp_total += EnemyData.find(k).scaled_hp() * hp_scale
 	_counters_at_start = _counters()
 	_row = {
 		"wave": n, "t_start": now(), "enemies": game.waves.enemies_left(), "hp_total": snappedf(hp_total, 0.1), "hp_scale": snappedf(hp_scale, 0.0001),

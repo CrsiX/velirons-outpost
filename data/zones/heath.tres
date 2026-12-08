@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3 uid="uid://cccqrorhgbxru"]
+
+[ext_resource type="Script" path="res://scripts/world/zone_art.gd" id="1_w0l31"]
+[ext_resource type="Script" path="res://scripts/world/zone_data.gd" id="2_1h61q"]
+
+[sub_resource type="Resource" id="Resource_ppmrj"]
+script = ExtResource("1_w0l31")
+art = "boulder"
+
+[sub_resource type="Resource" id="Resource_gwjrc"]
+script = ExtResource("1_w0l31")
+art = "boulder_1"
+
+[sub_resource type="Resource" id="Resource_gvll1"]
+script = ExtResource("1_w0l31")
+art = "tree_dead"
+
+[sub_resource type="Resource" id="Resource_8lm72"]
+script = ExtResource("1_w0l31")
+art = "tree_dead_1"
+
+[resource]
+script = ExtResource("2_1h61q")
+display_name = "Heath"
+ground = Array[String](["tile_heath_0", "tile_heath_1"])
+trees = 0.15
+tree_mix = Array[ExtResource("1_w0l31")]([SubResource("Resource_gvll1"), SubResource("Resource_8lm72")])
+decor = 0.06
+decor_mix = Array[ExtResource("1_w0l31")]([SubResource("Resource_ppmrj"), SubResource("Resource_gwjrc")])
+bridge_style = "timber"
+order = 3

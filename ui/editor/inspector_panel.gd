@@ -144,7 +144,7 @@ func tile_text(t: Vector2i) -> String:
 	var m := editor.map
 	if not m.in_bounds(t):
 		return ""
-	var parts := ["Tile %d, %d" % [t.x, t.y], EditorToolsPanel.TERRAIN_NAMES[m.get_terrain(t)], Config.ZONES[m.zone(t)]["name"], "slice %d" % (m.slice_of[m.index(t)] + 1)]
+	var parts := ["Tile %d, %d" % [t.x, t.y], EditorToolsPanel.TERRAIN_NAMES[m.get_terrain(t)], m.zone_data(t).display_name, "slice %d" % (m.slice_of[m.index(t)] + 1)]
 	if m.props.has(t):
 		parts.append(str(m.props[t]))
 	if m.decor.has(t):
@@ -155,7 +155,7 @@ func tile_text(t: Vector2i) -> String:
 		parts.append("beach")
 	for p in m.village_layout:
 		if MapData.piece_footprint(p).has(t):
-			parts.append("%s (%s)" % [str(p["kind"]).replace("_", " "), str(Config.PIECE_MATERIALS[p["material"]]["name"]).to_lower()])
+			parts.append("%s (%s)" % [str(p["kind"]).replace("_", " "), PieceMaterialData.find(StringName(str(p["material"]))).display_name.to_lower()])
 	return " · ".join(parts)
 
 
@@ -174,7 +174,7 @@ func water_text(t: Vector2i) -> String:
 	var fits := Pathing.kinds_fitting(body)
 	var names := PackedStringArray()
 	for k in fits:
-		names.append(str(Config.ENEMIES[k]["name"]).to_lower())
+		names.append(EnemyData.find(k).display_name.to_lower())
 	return "Water body: %d deep tiles, %d wide · %s" % [int(body["deep"]), int(body["width"]), "fits " + ", ".join(names) if not names.is_empty() else "too small for water monsters"]
 
 
@@ -191,9 +191,9 @@ func _choices(items: Array, current: Variant, pick: Callable, columns: int = 2) 
 ## gets a village-wide one instead, Relics.usable).
 static func relic_choice_name(id: String) -> String:
 	var tags: Array[String] = []
-	if Relics.reach(id) == "map":
+	if Relics.reach(id) == RelicData.Reach.MAP:
 		tags.append("map-wide")
-	if Config.RELICS.get(id, {}).get("coop", false):
+	if RelicData.exists(id) and RelicData.find(id).coop:
 		tags.append("co-op only")
 	return Relics.name_of(id) + (" (%s)" % ", ".join(tags) if not tags.is_empty() else "")
 
@@ -210,8 +210,8 @@ func _object_info(i: int) -> void:
 		"treasure":
 			selection.add_child(make_label("Kind", &"SmallMutedLabel"))
 			var kinds := []
-			for k in Config.TREASURES:
-				kinds.append([k, Config.TREASURES[k]["name"]])
+			for k in TreasureData.ids():
+				kinds.append([String(k), TreasureData.find(k).display_name])
 			_choices(kinds, o["treasure"], func(v: Variant) -> void: set_field.call("treasure", v))
 			_tier_row(o, set_field)
 			selection.add_child(make_label("Reward", &"SmallMutedLabel"))
@@ -239,7 +239,7 @@ func _object_info(i: int) -> void:
 			selection.add_child(make_label("Item (instead of the rest; docs/items-design.md §5)", &"SmallMutedLabel"))
 			var items := [["", "No item"]]
 			for id: String in ItemDrops.pool(null):
-				items.append([id, str(Config.ITEMS[id]["name"])])
+				items.append([id, ItemData.find(id).display_name])
 			_choices(items, str(reward.get("equipment", "")), func(v: Variant) -> void:
 				var r: Dictionary = (editor.map.objects[i].get("reward", {}) as Dictionary).duplicate()
 				if str(v) == "":
@@ -262,8 +262,8 @@ func _object_info(i: int) -> void:
 			selection.add_child(le)
 		"unlock":
 			var sites := []
-			for k in Config.UNLOCK_SITES:
-				sites.append([k, Config.UNLOCK_SITES[k]["name"]])
+			for k in UnlockSiteData.ids():
+				sites.append([String(k), UnlockSiteData.find(k).display_name])
 			_choices(sites, o["site"], func(v: Variant) -> void: set_field.call("site", v), 1)
 			_spin_row("Awakens at wave", 1, 200, int(o.get("wave", 1)), func(v: float) -> void: set_field.call("wave", int(v)), false)
 		"lair":
@@ -274,7 +274,7 @@ func _object_info(i: int) -> void:
 			_choices(arts, o["art"], func(v: Variant) -> void: set_field.call("art", v))
 		"ruin":
 			var bk := str(o.get("building", "tower"))
-			selection.add_child(make_label("A ruined %s: restored, it becomes one again (placed as 1x1: a watchtower, 2x2: barracks)" % str(Config.BUILDINGS[bk]["name"]).to_lower(), &"EditorSmallLabel"))
+			selection.add_child(make_label("A ruined %s: restored, it becomes one again (placed as 1x1: a watchtower, 2x2: barracks)" % BuildingData.find(StringName(bk)).display_name.to_lower(), &"EditorSmallLabel"))
 	if o.has("front"):
 		var f: Vector2i = o["front"]
 		selection.add_child(make_label("Front: %d, %d" % [f.x, f.y], &"EditorSmallLabel"))
@@ -314,7 +314,7 @@ func _set_monsters(text: String, set_field: Callable) -> void:
 		var k := part.strip_edges().to_lower()
 		if k == "":
 			continue
-		if not Config.ENEMIES.has(k):
+		if not EnemyData.exists(k):
 			failed.emit("Unknown enemy \"%s\"" % k)
 			return
 		list.append(k)
@@ -346,13 +346,13 @@ func _village_info(i: int) -> void:
 	for p in pieces:
 		mats[p["material"]] = true
 	var names := []
-	for k in Config.PIECE_MATERIAL_ORDER:
+	for k in PieceMaterialData.keys():
 		if mats.has(k):
-			names.append(str(Config.PIECE_MATERIALS[k]["name"]).to_lower())
+			names.append(PieceMaterialData.find(k).display_name.to_lower())
 	selection.add_child(make_label("Made of %s. Make it all:" % (", ".join(names) if not names.is_empty() else "nothing"), &"EditorSmallLabel"))
 	var items := []
-	for k in Config.PIECE_MATERIAL_ORDER:
-		items.append([k, str(Config.PIECE_MATERIALS[k]["name"])])
+	for k in PieceMaterialData.keys():
+		items.append([k, PieceMaterialData.find(k).display_name])
 	var all_of := str(mats.keys()[0]) if names.size() == 1 else ""
 	_choices(items, all_of, func(v: Variant) -> void: editor.set_village_material(i, str(v)))
 	var centre := make_button("Pick its centre")

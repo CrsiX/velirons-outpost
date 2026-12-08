@@ -216,22 +216,24 @@ static func _warnings(out: Array[Dictionary], m: MapData) -> void:
 			if not m.village_links.any(func(l: Vector2i) -> bool: return l.x == i or l.y == i):
 				_add(out, "warning", "Village %d has no road to another village" % (i + 1), m.villages[i]["center"])
 		var shares := GenChecks.zone_shares(m)
-		for z in Config.ZONE_ORDER:
+		for z in ZoneData.keys():
 			var lo := INF
 			var hi := -INF
 			for s in mini(n, shares.size()):
 				lo = minf(lo, shares[s].get(z, 0.0))
 				hi = maxf(hi, shares[s].get(z, 0.0))
 			if hi - lo > Config.ZONE_FAIR_SPREAD:
-				_add(out, "warning", "%s land differs by %d points between slices" % [Config.ZONES[z]["name"], roundi((hi - lo) * 100)], NO_TILE)
+				_add(out, "warning", "%s land differs by %d points between slices" % [ZoneData.find(z).display_name, roundi((hi - lo) * 100)], NO_TILE)
 	for s in n:
 		if not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] == "treasure" and int(o.get("slice", -1)) == s):
 			_add(out, "warning", "Slice %d has no treasure" % (s + 1), NO_TILE)
 		if not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] == "camp" and int(o.get("slice", -1)) == s):
 			_add(out, "warning", "Slice %d has no monster camp" % (s + 1), NO_TILE)
-	for site in Config.UNLOCK_SITES:
+	for id in UnlockSiteData.ids():
+		var site := String(id)
 		if not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] == "unlock" and o["site"] == site):
-			_add(out, "warning", "No %s: the %s can never be unlocked" % [Config.UNLOCK_SITES[site]["name"].to_lower(), Config.UNLOCK_SITES[site]["unlocks"]], NO_TILE)
+			var sd := UnlockSiteData.find(id)
+			_add(out, "warning", "No %s: the %s can never be unlocked" % [sd.display_name.to_lower(), sd.unlocks], NO_TILE)
 	for o in m.objects:
 		if o["kind"] == "treasure" and int(o.get("tier", 1)) == 3 and int(o.get("guard", -1)) < 0:
 			_add(out, "warning", "A far (tier 3) treasure has no camp", o["tile"])

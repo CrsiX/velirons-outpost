@@ -24,8 +24,8 @@ func _init() -> void:
 	# stall; no training grounds yet. The Wardline: six ruined watchtowers and a
 	# ruined barracks along the border road.
 	difficulty = "easy"
-	enemy_scale = {"hp": 0.75, "damage": 0.75, "spell_damage": 0.75}
-	resources = {"gold": 260, "food": 160, "materials": 280}
+	enemy_scale = EnemyScale.make(0.75, 0.75, 0.75)
+	resources = Cost.make(260, 160, 280)  # gold, food, materials
 	civilians = ["builder", "builder", "farmer", "farmer", "forester", "gatherer", "merchant"]
 	names = {"forester": "Einar", "merchant": "Pell"}
 	buildings = ["farm", "camp"]
@@ -195,7 +195,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary: return {"tiles": _claimed_tiles(r)}},
 		{"title": "Specialise",
 			"text": "Your archers have reached level 3: they can specialise now. Tap one and pick a branch: a Crossbowman for heavy bolts, or a Swiftbowman for a hail of arrows.",
-			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return Config.MILITARY[u.kind].has("branch_of")),
+			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.data().is_branch()),
 			"point": func() -> Dictionary: return {"units": g.army.stationed().filter(func(u: MilitaryUnit) -> bool: return u.kind == "archer" and u.level + 1 >= Config.BRANCH_MIN_LEVEL and is_instance_valid(u.post) and u.post.unit_rect(u).has_area())}},
 		{"title": "Training grounds",
 			"text": "Training grounds let Brenna pass her XP on to a unit: free levels instead of gold. Build them and station a unit there.",

@@ -21,7 +21,7 @@ extends Node
 const SEND_INTERVAL := 0.1
 const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
 const SOLDIER_SCRIPT := preload("res://scripts/units/soldier.gd")
-const ELEMENTAL_SCRIPT := preload("res://scripts/units/earth_elemental.gd")
+const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
 const CORPSE_SCRIPT := preload("res://scripts/units/corpse.gd")
 const CARAVAN_SCRIPT := preload("res://scripts/units/caravan.gd")
 const TRADE_CARAVAN_SCRIPT := preload("res://scripts/units/trade_caravan.gd")
@@ -129,7 +129,7 @@ func float_text(text: String, pos: Vector2, col: Color) -> void:
 			_peers[id]["ft"].append([text, pos, col])
 
 
-## A unit's shot (Config.ATTACKS key) from `from` to `to`, for those who watch it.
+## A unit's shot (an AttackData id) from `from` to `to`, for those who watch it.
 func shot(attack: String, from: Vector2, to: Vector2) -> void:
 	_fx_for(to, ["shot", attack, from, to])
 
@@ -367,8 +367,8 @@ func _describe(n: Node) -> Array:
 		var s := n as Soldier
 		vid = s.unit.village.id if s.unit.village else -1
 		return [s.nid, "s", {"k": s.unit.kind, "n": s.unit.nid, "v": vid}, _unit_state(s).merged({"hp": snappedf(s.unit.hp, 0.5), "l": s.unit.level, "k": s.unit.kind}), s.current_tile(), vid, false]
-	if n is EarthElemental:
-		var el := n as EarthElemental
+	if n is Summon:
+		var el := n as Summon
 		if el.dead:
 			return []
 		return [el.nid, "el", {"v": vid, "u": el.uid, "sm": el.summon}, _unit_state(el).merged({"hp": snappedf(el.hp, 0.5), "mhp": el.max_hp}), el.current_tile(), vid, false]
@@ -450,7 +450,7 @@ func _apply(d: Dictionary) -> void:
 			"shot":
 				var sh := Shot.new()
 				game.world.effects.add_child(sh)
-				sh.fly(Config.ATTACKS[f[1]], f[2], f[3])
+				sh.fly(AttackData.find(StringName(str(f[1]))), f[2], f[3])
 			"burst":
 				var b: Node2D = Combat.BURST_SCRIPT.new()
 				b.setup(f[1], f[3], float(f[4]) if f.size() > 4 else 0.0)
@@ -611,7 +611,7 @@ func _spawn(nid: int, type: String, s: Dictionary, st: Dictionary) -> void:
 			game.world.objects.add_child(so)
 			o = so
 		"el":
-			var el: EarthElemental = ELEMENTAL_SCRIPT.new()
+			var el: Summon = SUMMON_SCRIPT.new()
 			el.village = game.villages[s["v"]] if s["v"] >= 0 else null
 			var t := Vector2i(Vector2(st["p"]).round())
 			el.setup(game, t, t, st["mhp"], 0.0, s.get("sm", "earth"))
@@ -711,7 +711,7 @@ func _apply_state(o, st: Dictionary, first: bool = false) -> void:
 			so.refresh_kind()
 		so.unit.hp = st.get("hp", so.unit.hp)
 		so.queue_redraw()
-	if o is Enemy or o is EarthElemental:
+	if o is Enemy or o is Summon:
 		o.hp = st["hp"]
 		o.max_hp = st["mhp"]
 		o.queue_redraw()

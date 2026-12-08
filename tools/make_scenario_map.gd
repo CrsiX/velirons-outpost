@@ -15,7 +15,7 @@ extends Node
 ## "add_ruins": ruins placed by a road, {"edge": the map edge its road comes
 ## from ("north", "south", "west", "east"), "at": road tiles from the gate,
 ## "building": "tower" or "barracks"}. "add_sites": unit-unlock sites placed
-## the same way, {"edge", "at", "site": a Config.UNLOCK_SITES key}.
+## the same way, {"edge", "at", "site": a data/unlock_sites/ id}.
 ## "add_lairs": monster lairs by a road, {"edge", "at", "art": a lair art},
 ## their door on the road. "add_camps": a treasure by a road with a camp
 ## beside it, {"edge", "at", "treasure", "reward", "monsters": [kinds]}.
@@ -268,7 +268,7 @@ func _extend_road(m: MapData, t: Vector2i, dir: Vector2i) -> Vector2i:
 		at += dir
 		var v := m.get_terrain(at)
 		if v == MapData.Terrain.WATER or v == MapData.Terrain.LAVA:
-			var style := "charred" if v == MapData.Terrain.LAVA else str(Config.BRIDGE_STYLES.get(m.zone(at), "timber"))
+			var style := "charred" if v == MapData.Terrain.LAVA else m.zone_data(at).bridge_style
 			m.crossings[at] = ["bridge_%s_%s" % [style, "x" if dir.x != 0 else "y"], v]
 		elif v == MapData.Terrain.SHALLOW:
 			m.crossings[at] = ["tile_ford", v]
@@ -298,8 +298,9 @@ func _add_site(m: MapData, si: Dictionary) -> String:
 	var site := str(si["site"])
 	var o: Dictionary = m.objects[res]
 	o["site"] = site
-	o["unlocks"] = Config.UNLOCK_SITES[site]["unlocks"]
-	o["wave"] = int(Config.UNLOCK_SITES[site]["wave"])
+	var sd := UnlockSiteData.find(StringName(site))
+	o["unlocks"] = sd.unlocks
+	o["wave"] = sd.wave
 	o["art"] = MapJson.object_art(o)
 	return ""
 
@@ -530,7 +531,7 @@ func _city(m: MapData, ci: Dictionary) -> String:
 					m.props[t] = "tree_oak" if rng.randf() < 0.7 else "tree_pine_0"
 	# The houses: blocks of 3x3 between lanes every fourth row and column.
 	var walls := vrect.grow(4)
-	var peaks: Array = Config.ZONES["city"]["peaks"]
+	var peaks: Array[String] = ZoneData.find(&"city").peaks
 	var standing := peaks.filter(func(a: String) -> bool: return not a.contains("ruin"))
 	var ruins := peaks.filter(func(a: String) -> bool: return a.contains("ruin"))
 	var blocks := {}

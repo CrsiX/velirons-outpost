@@ -1,7 +1,7 @@
 class_name Poison
 extends Node2D
-## A poison dose on a unit (docs/enemies-design.md §4; numbers: Config.POISON,
-## overridden by the poisoner's own "poison" entry): a tick at once, then one
+## A poison dose on a unit (docs/enemies-design.md §4; numbers: Config.POISON_DECAY ...,
+## overridden by the poisoner's own EnemyData.poison): a tick at once, then one
 ## every `interval` s, each `decay` x the one before, until a tick would be
 ## below `cutoff`. Every tick is a poison hit on the unit it sits on (its
 ## resists apply). It is that unit's child, so it goes with it; green bubbles
@@ -21,10 +21,14 @@ var look_only := false
 var _t := 0.0
 
 
-## The dose numbers for a poisoner (an Enemy kind's "poison" entry, else the defaults).
-static func params(spec: Dictionary) -> Dictionary:
-	var p: Dictionary = Config.POISON.duplicate()
-	p.merge(spec.get("poison", {}), true)
+## The dose numbers for a poisoner of kind `data` (its EnemyData.poison, each
+## field left at 0 the usual: Config.POISON_*; null: the usual). A new PoisonDose.
+static func params(data: EnemyData) -> PoisonDose:
+	var own: PoisonDose = data.poison if data != null else null
+	var p := PoisonDose.new()
+	p.decay = own.decay if own != null and own.decay > 0.0 else Config.POISON_DECAY
+	p.interval = own.interval if own != null and own.interval > 0.0 else Config.POISON_INTERVAL
+	p.cutoff = own.cutoff if own != null and own.cutoff > 0.0 else Config.POISON_CUTOFF
 	return p
 
 
@@ -55,8 +59,8 @@ static func can_poison(u: Node) -> bool:
 	if not is_instance_valid(u) or u.get("dead"):
 		return false
 	if u is Enemy:
-		return (u as Enemy).hurt_by("poison")
-	return u is Civilian or u is Soldier or u is EarthElemental
+		return (u as Enemy).hurt_by(Damage.Category.POISON)
+	return u is Civilian or u is Soldier or u is Summon
 
 
 ## `source` poisons `u` with a first tick of `first`: a new dose, or one that
@@ -64,18 +68,18 @@ static func can_poison(u: Node) -> bool:
 static func give(u: Node, first: float, source: Node) -> void:
 	if first <= 0.0 or not can_poison(u):
 		return
-	var p := params(source.spec() if source is Enemy else {})
+	var p := params((source as Enemy).data() if source is Enemy else null)
 	var cur := of(u)
-	if cur != null and not cur.look_only and total(cur.dose, cur.decay, cur.cutoff) >= total(first, float(p["decay"]), float(p["cutoff"])):
+	if cur != null and not cur.look_only and total(cur.dose, cur.decay, cur.cutoff) >= total(first, p.decay, p.cutoff):
 		return
 	if cur == null:
 		cur = Poison.new()
 		u.add_child(cur)
 	cur.look_only = false
 	cur.dose = first
-	cur.decay = float(p["decay"])
-	cur.interval = float(p["interval"])
-	cur.cutoff = float(p["cutoff"])
+	cur.decay = p.decay
+	cur.interval = p.interval
+	cur.cutoff = p.cutoff
 	cur.source = source
 	cur._tick()
 
@@ -133,7 +137,7 @@ func _tick() -> void:
 	left = interval
 	if dose < cutoff:
 		queue_free()
-	u.take_damage(hit, source if is_instance_valid(source) else null, "poison")
+	u.take_damage(hit, source if is_instance_valid(source) else null, Damage.Category.POISON)
 
 
 ## Green bubbles rising over the unit.

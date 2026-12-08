@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://csemfki813snm"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_fpxhr"]
+
+[resource]
+script = ExtResource("1_fpxhr")
+display_name = "Tithe box"
+description = "15 % more gold per kill"
+order = 6
+kill_gold = 0.15

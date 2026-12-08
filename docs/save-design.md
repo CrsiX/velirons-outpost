@@ -4,7 +4,7 @@ Status: **built** (decisions in §12). Tested by tests/save_bot.gd and
 tests/net_bot.gd (`--resume`). Scope: save, load and continue a game, an
 autosave after every wave, all stored locally; single player first, and a
 co-op host can save and later resume a co-op game from a lobby. Numbers live in
-`Config.SAVE`.
+`Config.SAVE_*`.
 
 ## 1. Summary
 
@@ -87,7 +87,7 @@ Debug-spawned enemies aren't saved.
 
 - The settings dialog gets **Save...** and **Load...**:
   - *Save...* asks for a name (prefilled with map and wave, length limited by
-    `SAVE.name_max`). A name in use asks first before overwriting. During a
+    `SAVE_NAME_MAX`). A name in use asks first before overwriting. During a
     wave the button says why it is off.
   - *Load...* opens the save list; loading asks first, since progress since
     the last save is lost.
@@ -127,7 +127,7 @@ Delete, and loading over a running game, ask first with the shared `ConfirmDialo
   random id when it starts (`Game.game_id`), kept through loads, so a loaded
   game keeps writing its own autosave, and a game loaded from a manual save
   writes the autosave of the game it came from.
-- Only the newest `SAVE.keep_autosaves` games' autosaves are kept, so
+- Only the newest `SAVE_KEEP_AUTOSAVES` games' autosaves are kept, so
   abandoned games don't pile up. Manual saves are never deleted by the game.
 - Not in the tutorial, the title backdrop, a game from the editor's Play, or
   on a co-op client.

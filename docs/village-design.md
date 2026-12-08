@@ -5,8 +5,8 @@ Status: **built; describes the current code**. Tested by tests/sim_bot.gd (also 
 and tests/siege_bot.gd (the town hall, the last stand, several builders on a site).
 Scope: one player's village: resources, huts and villagers, the town hall, the buildings outside
 the walls, the warnings and the villager list. Sections marked *(designed, not built)* describe
-agreed design the code doesn't have yet; the rest describes the code. Every number lives in `scripts/core/config.gd` (the tables
-named below); this document says why they are shaped as they are. Military units, barracks
+agreed design the code doesn't have yet; the rest describes the code. Every number lives in `data/` (the tables
+named below: `data/buildings/`, `data/civilians/`, ...) or, for single values, in `scripts/core/config.gd`; this document says why they are shaped as they are. Military units, barracks
 sorties and training are in docs/military-design.md. The map, special objects and mines are in
 docs/world-design.md. Co-op transfers are in docs/multiplayer-design.md.
 
@@ -25,7 +25,7 @@ docs/world-design.md. Co-op transfers are in docs/multiplayer-design.md.
 
 ## 2. Resources
 
-Each resource has a clear source and sink (`START_RESOURCES`, `CIVILIANS`, `BUILDINGS`):
+Each resource has a clear source and sink (`START_GOLD` and the other starting amounts, `data/civilians/`, `data/buildings/`):
 
 - **Gold:** earned from enemies (kills at once, corpses brought home), calling a wave early,
   treasures, lairs and mines. Spent on military units and upgrades, military buildings, buying
@@ -37,7 +37,7 @@ Each resource has a clear source and sink (`START_RESOURCES`, `CIVILIANS`, `BUIL
 
 - **Upkeep:** every villager eats (`FOOD_UPKEEP`), the miner too. The
   army eats as well (§2a); the hero never.
-- **Emergency trading** (tap the food or the material counter, `EMERGENCY_TRADE`): gold for
+- **Emergency trading** (tap the food or the material counter, `EMERGENCY_TRADE_AMOUNT` / `_GOLD`): gold for
   food or material with no marketplace, at a deliberately poor rate, an emergency valve rather
   than an economy. It always costs more per unit than buying at a marketplace, or the
   marketplace would be pointless (market_bot checks it). Command `emergency_buy`.
@@ -58,11 +58,11 @@ farms and defended farms.
 ### Army upkeep
 
 - Every military unit of a village eats, scaled by level and more for a specialisation
-  (`MILITARY_UPKEEP`, `Config.unit_upkeep`, `Population.army_upkeep`). Tuned so a fresh unit eats
+  (`MILITARY_UPKEEP_*`, `MilitaryData.upkeep_at`, `Population.army_upkeep`). Tuned so a fresh unit eats
   well under a villager's share and a late specialisation nearly a villager's. Early on (a few
   level 1 archers) it hardly shows; the target for a late village (9 villagers, about 15
   units around level 6) is roughly two and a half worked farms, so a bigger army needs a
-  third. Check the curve against the table when changing `MILITARY_UPKEEP`.
+  third. Check the curve against the table when changing `MILITARY_UPKEEP_*`.
 - **Who eats:** every unit the village owns wherever it is (post, bench, walking, sortie,
   reserve, downed), so a unit can't be "parked" to save food. Scenario units that take no
   orders (druids, Fiona's mages) eat too. A unit sent to another village (co-op) eats from its
@@ -115,7 +115,7 @@ farms and defended farms.
 - **Layout** (`VILLAGE_LAYOUT`, §3.1): a 7×7 block, walls round it, a gate in the middle of each
   side, a wall tower at each corner, huts and the town hall inside. Walls, gates, wall towers and
   the hall come in several materials (docs/siege-design.md §2a).
-  - Wall towers take units like watchtowers, with their own range (`TOWER_RANGE.wall_tower`).
+  - Wall towers take units like watchtowers, with their own range (`data/buildings/wall_tower.tres`, `base_range`).
   - Walls, gates and wall towers have HP and hold enemies back until broken; gates and walls
     level up for more HP (docs/siege-design.md).
 - **Inside the walls is safe** while no enemy is in there. Villagers there don't flee and
@@ -186,10 +186,10 @@ Every village has exactly one (`TownHall`, a village piece like the walls), exce
 scenario that leaves it out (§3c). It is placed by the map
 generator or the map editor (docs/world-design.md, docs/map-editor-design.md). The player can't
 build, tear down or move it: it is the village, not something in it. Numbers are in
-`Config.TOWN_HALL`, `BUILDING_HP` and `PIECE_PRICES`. It gathers the jobs that had no building:
+`data/buildings/town_hall.tres` (`TownHallData`) and its levels in `data/building_levels/town_hall.tres`. It gathers the jobs that had no building:
 
 - **The hero's home:** in Rest mode she goes inside and heals fast, out of reach (`Hero.hall_regen`);
-  idle in the centre beside it she heals slowly (`HERO.rest_regen`). While it is devastated she
+  idle in the centre beside it she heals slowly (`data/hero/hero.tres` `rest_regen`). While it is devastated she
   rests in the centre (docs/hero-design.md §4.7, §5). She changes equipment there, only
   while idle at her post (docs/items-design.md §3).
 - **The armoury** (`Armoury`, one per village): the equipment the hero isn't wearing
@@ -211,13 +211,13 @@ build, tear down or move it: it is the village, not something in it. Numbers are
 **A wood hall is the Field Command:** an improvised war tent (a commander's long tent with rounded
 ends, as in medieval army camps, in patched canvas; from level 2 a lashed wooden lookout stands in
 its back half, its deck lower but further back, so it shows where any hall's tower post does),
-named so wherever the village's own hall is named (`PIECE_MATERIALS.wood.hall`,
+named so wherever the village's own hall is named (`hall_name` in `data/piece_materials/wood.tres`,
 `TownHall.display_name`, `Village.hall_text`). Rules text about halls in general still says
 "town hall". **Why:** wood is the forward outpost's material, meant for scenarios, and a timber
 hall with a clock reads as a settled town; the tent tells the player the place is a camp. Its
 deck and bench stand where any hall's do, so units on it stand in the same spots.
 
-**Levels** (1 to 3, `TOWN_HALL.levels`), upgraded like towers with building material and a
+**Levels** (1 to 3, `data/building_levels/town_hall.tres`), upgraded like towers with building material and a
 builder's time (the *Upgrade* command towers use):
 
 - **Level 1:** no advancements at all.
@@ -227,11 +227,11 @@ builder's time (the *Upgrade* command towers use):
   The picture puts the tower a little back along the view axis (`HALL_TOWER_BACK` in
   tools/art/buildings.py), so its unit is drawn centred over the hall but a bit in the background. It takes the same units as every tower
   (ranged, summoner, healer, support), with the range of a level-3 watchtower
-  (`TOWER_RANGE.tower` plus the `TOWER_LEVELS` range bonus of `post_range_level`; the Hawk-eye
+  (the watchtower's `base_range` plus the range bonus of level `post_range_level`, `TownHall.post_range`; the Hawk-eye
   relic adds as everywhere, and the advancement Raised platforms). It has no upgrades of its own: the hall's level is its level.
 - **Level 3:** opens tier 2 and adds one **barracks bench** on the front
   (bottom-right) tile (`bench_from`). Its unit sorties with the activation range of a barracks at
-  level `bench_range_level` (`BARRACKS_LEVELS`): the last line of defence against a breach and
+  level `bench_range_level` (`data/building_levels/barracks.tres`): the last line of defence against a breach and
   what stands just outside the gates.
   - **How it is built:** the bench is a post of its own for the army (`HallBench`, a one-bench
     `Barracks`), so every sortie, revive, aura and upkeep rule of barracks applies unchanged. It
@@ -267,7 +267,7 @@ which the village can still save itself.
 1. **Damaged above 0:** nothing special; repaired like any building.
 2. **At 0 HP while villagers live:** the last stand starts. The hall must be back at **full HP**
    before the countdown ends, or the village falls (single player: defeat).
-   - The countdown is a `Config` value per difficulty (`TOWN_HALL.last_stand`): the one stated
+   - The countdown is a value per difficulty (`TownHallData` `last_stand_*` in `data/buildings/town_hall.tres`): the one stated
      exception to "difficulty scales enemy strength and loot only". It counts game seconds
      (`Village.last_stand`, ticked by the host).
    - The repair is ordered by itself (`Village._order_hall_repair`) and goes into the build
@@ -278,7 +278,7 @@ which the village can still save itself.
    - Material is charged as usual. If the village can't pay, the warning says so: the emergency
      material trade (§2) is the way out, which is the valve's real reason to exist.
    - Builders still flee, so a breach still in the walls stalls the repair. That is the drama.
-   - The hall's full repair time (`PIECE_PRICES.town_hall`) is short enough that one builder
+   - The hall's full repair time (its `build_time` in `data/buildings/town_hall.tres`) is short enough that one builder
      makes it on Hard with no enemy around and time to spare for the walk; two make it easily.
    - A constant warning, like starvation's, shows the seconds left (§10). In co-op the other
      players get an Important log line, "Town <name> falls in x s", so they can send help.
@@ -287,7 +287,7 @@ which the village can still save itself.
 3. **All villagers dead:** the village falls, whatever the hall's state. With no villagers the
    hall doesn't matter.
 4. **Co-op, a fallen village gets a villager again** while its hall is devastated: a last stand
-   with the countdown times `TOWN_HALL.retry_factor` (`Village.stand_retry`). Done in time, it
+   with the countdown times `TownHallData.retry_factor` (`Village.stand_retry`). Done in time, it
    stands; if not, it falls again. A hall devastated while nobody lives there has fallen at once.
    A village whose first stand ran out with people still alive gets no second chance from that:
    only once it has had nobody and gets a villager again (`Village.stand_emptied`), as written,
@@ -332,7 +332,7 @@ leave out anyway.
     nearest free spot within `START_BUILDING_RADIUS` of the centre that keeps clear of the gates,
     isn't hidden behind walls or trees on screen and is reachable on foot. A farm needs farmland;
     a camp needs trees nearby and prefers the forest's edge (the tutorial pins it:
-    `TUTORIAL.camp_tile`).
+    `TUTORIAL_CAMP_TILE`).
   - Where no spot fits, the village starts without that building (logged). On a harsh map (ash,
     desert, swamp, dense forest) that is a harder start on purpose: the farmer waits for a farm.
   - The starting farmer and forester take them at once (§6).
@@ -342,13 +342,13 @@ leave out anyway.
 
 ## 5. Villagers
 
-Roles, costs, speeds, rests and work times are in `CIVILIANS` and the `*_REST` / `*_TIME`
-constants. The **trader** works the marketplace and sells what the player puts up for sale;
-at most one per village (`"max"`), and without a marketplace he idles like a farmer without a
+Roles, costs and speeds are in `data/civilians/` (one `CivilianData` per role), rests and work
+times in the `*_REST` / `*_TIME` constants. The **trader** works the marketplace and sells what the player puts up for sale;
+at most one per village (`max_count`), and without a marketplace he idles like a farmer without a
 farm (docs/market-design.md). Roles that don't work from a recruit button: the **merchant**, **guild master**,
 **priest** and **princess** exist only in the campaign (docs/scenarios-4-6-design.md, scenarios-7-9-design.md; the last
 three are `Resident`s who stay home), and the **miner** is locked until anyone walks up to a mine
-(`LOCKED.miner`).
+(`CivilianData.locked`).
 
 - **Every villager** has HP (`CIVILIAN_HP`) and heals at home (`CIVILIAN_REGEN`). The advancement
   Thick-skinned raises every villager's max HP, never the hero's (docs/advancements-design.md §6).
@@ -360,18 +360,18 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     (`Civilian.flee_radius`, `clear_radius`; docs/advancements-design.md §6).
   - **Setting off** (`Civilian.head_out`): a path out starts from where the villager stands, not
     from the tile's centre, so a new target never makes it step back first.
-  - **Coming back** (`Config.FLEE`, `Civilian._back_to_work`): while running, they periodically
+  - **Coming back** (`Config.FLEE_*`, `Civilian._back_to_work`): while running, they periodically
     check whether any enemy that scares villagers is still within `clear_radius`. If none is, they
     go back to work from where they stand (`resume_work`, as after a load): no walk home, no
     rest, so a single enemy killed at the far edge doesn't cost the economy a full trip. A campaign
     resident with nothing to do out there runs on home.
-  - **Running away** (`FLEE.away_roles`: the explorer, and the hero in Explore mode): going home
+  - **Running away** (`FLEE_AWAY_ROLES`: the explorer, and the hero in Explore mode): going home
     would waste the exploring done, so they run `away_distance` off in a direction that doesn't
     lead towards the enemies, onto explored land the village can reach, as far from the nearest
     enemy as can be (`Civilian._away_tile`). Meeting another enemy, they pick again. Once there:
     back to work if the coast is clear, else away again. Home only when no such place exists.
 - **Builder** (`BuildJob`, shared with the hero at half speed): claims the best job in the
-  build queue (`Construction.claim`, `BUILD_QUEUE`), walks there and builds; one second of work
+  build queue (`Construction.claim`, `BUILD_QUEUE_*`), walks there and builds; one second of work
   is one second of the building's build time. A site left halfway keeps its progress. The same
   job does upgrades, ruined-tower restorations, hut rebuilds, repairs and tear-downs.
 
@@ -398,7 +398,7 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     (`Construction.in_danger`, `danger_radius`). Jobs inside the walls count as safe while
     nobody has broken in, as for fleeing. Otherwise a builder would walk to a site it cannot
     reach, or into the enemy.
-  - **Buckets** (`BUILD_QUEUE.buckets`, `Construction.bucket`) rank by what matters for
+  - **Buckets** (`data/build_queue/build_queue.tres`, `Construction.bucket`) rank by what matters for
     survival, by job type (repair, upgrade, build, teardown) and kind: first restoring what holds
     the enemy off or houses people (gate and wall repairs, hut rebuilds, wall tower repairs), then
     strengthening it (gate, wall and wall tower upgrades), then the army's buildings (repair,
@@ -427,7 +427,7 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
   delivers it at home (`Forester._deliver`). Clean woodcutting gives a trip a chance of more
   material; a Woodcutter's axe chops faster, which fells trees sooner but adds little to the
   load.
-- **Explorer** (`ExploreJob`, shared with the hero's Explore mode; tunables `Config.EXPLORE`):
+- **Explorer** (`ExploreJob`, shared with the hero's Explore mode; tunables `Config.EXPLORE_*`):
   - **Where to go** (`ExploreJob._best_within`): every walkable tile within reach scores the fog it
     would uncover from there per tile walked, with a bonus for keeping the heading
     (`momentum`) and a penalty near another scout's target. A tile whose whole view is fog
@@ -460,8 +460,8 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
   - stays home until there are corpses, and only goes for **safe** ones (no living enemy within
     `CORPSE_SAFE_RADIUS`, on land its village has explored): the job is to be a risk the player
     manages, not a suicide the player has to micro-manage;
-  - carries up to `GATHERER_CAPACITY` per trip; at home each corpse pays its `gold_on_collect`
-    and `food_on_collect` (a thief's also pays what it stole; more with Tanning or Butchery,
+  - carries up to `GATHERER_CAPACITY` per trip; at home each corpse pays its kind's `collect`
+    (gold and food) (a thief's also pays what it stole; more with Tanning or Butchery,
     docs/advancements-design.md §6);
   - a sack the hero dropped is picked up first;
   - corpses rot after `CORPSE_LIFETIME`, and a wave's corpses go once the next wave is over, so
@@ -475,7 +475,8 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
 
 ## 6. Automatic worker assignment
 
-A role with `works_at` in `CIVILIANS` (farmer, forester) is a worker (`Config.worker_role`).
+A role with a `works_at` in its `data/civilians/` file (farmer, forester) is a worker
+(`CivilianData.worker_role`).
 The player's decisions are about *where*, so *who* is automatic:
 
 - A new worker, or one freed by a tear-down, takes the vacant finished workplace of its kind
@@ -488,12 +489,12 @@ The player's decisions are about *where*, so *who* is automatic:
 
 ## 7. Buildings outside the walls
 
-Every building has HP (`BUILDING_HP`). Enemies can wear it down; at 0 it is devastated and does
+Every building has HP (its data's `hp`, per level). Enemies can wear it down; at 0 it is devastated and does
 nothing until a builder repairs it for material (docs/siege-design.md). Which enemies go for
 buildings outside the walls is in docs/siege-design.md (so far the octopus's arms, the
 wrathwood and, in the campaign, the guild warehouse).
 
-Costs, sizes and build times are in `BUILDINGS`. What each is for:
+Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What each is for:
 
 - **Watchtower:** holds one military unit; the cheap, flexible way to extend the defence.
 - **Farm:** one farmer; grows food.
@@ -511,14 +512,14 @@ Costs, sizes and build times are in `BUILDINGS`. What each is for:
   not torn down: docs/scenario-system-design.md and docs/military-design.md §6.
 
 - **Farm output** (`Farm.rate`, `FARM_RATE`): while it has a farmer and no rats. A bonus when
-  more than half its tiles are meadow (`ZONES.meadow.farm_bonus`) and when a tile borders water
+  more than half its tiles are meadow (`farm_bonus` in `data/zones/meadow.tres`) and when a tile borders water
   (`FARM_WATER_BONUS`), so *where* the player puts a farm matters. Relics can add more
   (`relic_bonus("food")`). It stores up to `FARM_CAPACITY`, which is what rats eat and what a
   farmer lost to a raid costs. One plain farm feeds fewer villagers than the village has huts,
   so a full village needs a bonus or a second farm.
-- **Watchtower and wall-tower levels** (`TOWER_LEVELS`): a builder does the work while the tower
+- **Watchtower and wall-tower levels** (`data/building_levels/tower.tres`): a builder does the work while the tower
   keeps fighting. Levels add range (and HP, decorations), not new abilities.
-- **Barracks levels** (`BARRACKS_LEVELS`): the level adds benches and turn-out range.
+- **Barracks levels** (`data/building_levels/barracks.tres`): the level adds benches and turn-out range.
 - **Placing** (`Construction.placement_error`, first failing rule wins): every tile must be on the
   map and explored by this village, outside the walls, free of other buildings and objects, and
   buildable terrain (not road, trees, mountains, water, lava, nor near a crater:
@@ -583,7 +584,7 @@ little beyond its range, so a unit is never shot at from the dark.
   explore as well (`Building.explore_radius`), because their job is to look out: a **manned
   tower** explores all it watches (its range plus `TOWER_SIGHT_BONUS`), so its archer never shoots
   into black land nobody can see; a **working light stone** explores what it lights; a **barracks
-  with a unit on its benches** explores its turn-out area (`BARRACKS_LEVELS` range), so the player
+  with a unit on its benches** explores its turn-out area (`turn_out_range`), so the player
   sees the land the turn-out covers. It doesn't watch that area (only as a building); the units
   watch for themselves once they turn out.
 - Placing needs explored land, so a manned tower opens room for the next one further out; that is
@@ -611,7 +612,7 @@ are silent failures: nothing visibly breaks, the village just stops progressing 
 ## 11. Villager list and Retire
 
 - **Opening it:** the people button in the top bar (villagers / huts). On top **Rebuild all huts
-  (n)** with its cost (§3), then every villager by role (`CIVILIAN_ORDER`), with what they are
+  (n)** with its cost (§3), then every villager by role (`CivilianData.order`), with what they are
   doing now and their HP when hurt.
 - **View** moves the camera to the villager, or to the village centre for those at home.
 - **Retire** asks for confirmation. The villager leaves for good; their hut and workplace are free

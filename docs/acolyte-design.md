@@ -3,8 +3,8 @@
 Status: **built** (decisions in §9 confirmed with the user). Tested by tests/military_bot.gd.
 Scope: a recruitable unit, the **Acolyte**, with holy damage, two specialisations (the
 **Inquisitor** and the **High Priest**), unlocked at a site, the **Ruined chapel**.
-Numbers live in `scripts/core/config.gd` (`MILITARY.acolyte`, `.inquisitor`, `.high_priest`,
-`ATTACKS`, `UNLOCK_SITES.chapel`, `ENEMIES.*.resist`), never here. General unit rules (levels,
+Numbers live in `data/military/` (`acolyte.tres`, `inquisitor.tres`, `high_priest.tres`),
+`data/enemies/<id>.tres` (`resist`), `data/unlock_sites/chapel.tres` and `data/attacks/`, never here. General unit rules (levels,
 HP, downing, barracks, specialising): docs/military-design.md.
 
 ## 1. Summary
@@ -32,7 +32,7 @@ Acolyte ────────────┬──────►  Inquisitor
   (ranged, holy)    └──────►  High Priest  (aura: allies deal more damage; necromancers raise slower)
 ```
 
-## 3. Holy damage factors (`resist` "holy" in `ENEMIES`)
+## 3. Holy damage factors (`resist.holy` in `data/enemies/`)
 
 The factors are data on each enemy, not here. The reasoning:
 
@@ -50,7 +50,7 @@ The factors are data on each enemy, not here. The reasoning:
 
 - **Stats** are the archer's shape with damage a little lower, so level 3 acolyte vs archer is a
   trade: holy damage and the aura-friendly line vs raw DPS.
-- **The beam** (`ATTACKS.holy_beam`: no projectile, a `"burst"`): the hit lands at once, the
+- **The beam** (`data/attacks/holy_beam.tres`: no projectile, a `burst`): the hit lands at once, the
   effect only dresses it (golden beam from high above, flash on the ground). It is replicated
   like every burst.
 - **Light and prayer:** the spec's `"glow"` puts the light behind the figure wherever it is
@@ -107,8 +107,8 @@ The factors are data on each enemy, not here. The reasoning:
 
 ## 7. Ruined chapel (unlock site)
 
-- **Config:** `UNLOCK_SITES.chapel` (wave, distance, visit time, what it unlocks);
-  `LOCKED.acolyte = "chapel"`. It sits farther out than the other sites and awakens later,
+- **Data:** `data/unlock_sites/chapel.tres` (wave, distance, visit time, what it unlocks);
+  the acolyte is `locked` (`data/military/acolyte.tres`). It sits farther out than the other sites and awakens later,
   because the acolyte is a late counter to late enemies.
 - **Look** (art `chapel_ruin` / `chapel_awake`): a small stone chapel with a broken roof, a bell
   in a little open bell-cote, ivy and rubble. Awake, a shaft of golden light falls through the

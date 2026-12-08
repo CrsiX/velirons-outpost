@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PieceMaterialData" format=3 uid="uid://sujsxcupq8er"]
+
+[ext_resource type="Script" uid="uid://dmiwmcmde0xr" path="res://scripts/buildings/piece_material_data.gd" id="1_wwy37"]
+
+[resource]
+script = ExtResource("1_wwy37")
+display_name = "Ice"
+art_prefix = "ice_"
+defense = "stone_defense"
+order = 5

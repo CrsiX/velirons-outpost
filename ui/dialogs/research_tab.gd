@@ -3,14 +3,14 @@ extends Button
 ## A category's tab in the research dialog: its emblem, and its name while
 ## the tabs have room for names.
 
-var category := ""
+var category := AdvancementData.Category.ARMS
 
 
-func set_data(cat: String) -> void:
+func set_data(cat: AdvancementData.Category) -> void:
 	category = cat
-	name = "Tab_" + cat
+	name = "Tab_" + AdvancementData.category_id(cat)
 	icon = Art.tex(Config.advancement_category_icon(cat))
-	tooltip_text = str(Config.ADVANCEMENT_CATEGORIES[cat])
+	tooltip_text = Config.ADVANCEMENT_CATEGORIES[cat]
 
 
 ## Its name shown or the emblem alone; framed while it is the tab shown.

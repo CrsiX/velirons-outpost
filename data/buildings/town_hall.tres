@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="TownHallData" format=3 uid="uid://bu1fp6errulaa"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_pv2p0"]
+[ext_resource type="Resource" uid="uid://bgmap1s7m0kgm" path="res://data/building_levels/town_hall.tres" id="2_n6v8b"]
+[ext_resource type="Script" uid="uid://bd47kl4xkoe70" path="res://scripts/buildings/town_hall_data.gd" id="3_uejao"]
+
+[sub_resource type="Resource" id="Resource_y4x2r"]
+script = ExtResource("1_pv2p0")
+materials = 120
+
+[resource]
+script = ExtResource("3_uejao")
+post_from = 2
+post_range_level = 3
+bench_from = 3
+last_stand_easy = 150.0
+last_stand_normal = 110.0
+last_stand_hard = 75.0
+retry_factor = 1.5
+display_name = "Town Hall"
+description = "The heart of the village, 2x2 in its back quarter; the hero rests there. Enemies inside the walls may go for it instead of a hut. Devastated, it must be repaired to full HP before the last stand runs out, or the village falls."
+order = 14
+cost = SubResource("Resource_y4x2r")
+build_time = 30.0
+size = 2
+art = "town_hall"
+hp = Array[float]([400.0, 600.0, 800.0])
+level_table = ExtResource("2_n6v8b")
+piece = true
+material_scaled = true

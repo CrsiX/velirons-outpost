@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EnemyFamilyData" format=3 uid="uid://di7wxa331np0l"]
+
+[ext_resource type="Script" uid="uid://d0jf2pa8ij5xd" path="res://scripts/units/enemy_family_data.gd" id="1_28nac"]
+
+[resource]
+script = ExtResource("1_28nac")
+display_name = "Humans"
+description = "Thieves, witches and soldiers: tricks, ranged attacks and commanders."
+order = 4

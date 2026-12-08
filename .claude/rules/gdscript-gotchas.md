@@ -7,7 +7,7 @@ paths:
 
 - **Warnings are errors.** A variable inferred from a Variant, a local shadowing a signal (such as `changed`), a coroutine called without `await`: give the type, rename, `await` in plain `if` branches. Lint does not see warnings-as-errors; a script that fails to parse only shows when you run a bot.
 - **Freed objects.** Calling a lambda whose captured object was freed is an engine error even if it checks `is_instance_valid` first; so is `has()` on a typed array holding a freed object. Compare instance ids instead.
-- **Deferred calls with a node.** `f.call_deferred(n)` fails ("Cannot convert argument 1 from Object to Object") if `n` is freed before the call runs and `f` types it `Node`: type that parameter `Variant` and check `is_instance_valid` inside.
+- **Deferred calls with a node.** `f.call_deferred(n)` fails ("Cannot convert argument 1 from Object to Object") if `n` is freed before the call runs and `f` types it `Node`: type that parameter `Variant` and check `is_instance_valid` inside. The same holds for a plain call: a field that may hold a freed node (a remembered target) must not be passed to a parameter typed `Node` or a subclass, even to a function that checks validity first.
 - **Lambdas capture by value.** A lambda can't assign the caller's local variables: let it fill an Array or Dictionary the caller holds.
 - **Typed arrays.** Assigning a filtered array to a typed array fails at runtime: `typed.assign(arr.filter(...))`.
 - **Packed arrays inside containers.** `arr[i][k] = x` on a packed array held in an Array or Dictionary can copy the whole packed array. Fill a local one and store it once.
@@ -16,6 +16,7 @@ paths:
 - **A finished building may be devastated.** "Does its job" is `working()`, not `complete`. `level` lives on `Building`.
 - **Monster-camp guards are enemies too** (`CampBehavior`): filter them out when counting a wave's enemies. Wild enemies (wrathwood, camp guards) count for no wave.
 - **`game.gd` modes:** `tutorial_mode`, `scenario`, `backdrop`, `networked`; a game can also be `loaded` (`Game.restoring` while it is built). A new game-wide rule may need to respect all of them. A game ends through `Game.end_game`.
+- **Data is never written at runtime.** A table's Resources (`data/<table>/`, through its registry such as `RelicData.find`) are loaded once and shared by everything: `data.hp *= scale` would change every goblin, for the rest of the run. Per-unit or per-game values live on the unit or the game. sim_bot checks after a game that every loaded data resource still equals its file (`bot_base.data_changed`).
 - **After adding a `class_name`**, run the import once (see the run-bots skill) or other scripts won't find it.
 - **Tools that need autoloads** must run as a scene, not with `-s`.
 - **Web input.** The web build turns every `pointermove` into a mouse-motion event, fingers too, and Firefox reports `relative` wrongly for touch: never pan or drag by `relative`, use position differences (see `camera_controller.gd`). Touch also arrives as ScreenTouch/ScreenDrag.

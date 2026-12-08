@@ -283,9 +283,10 @@ func _on_explored(vid: int, tiles: Array[Vector2i]) -> void:
 ## Unit-unlock sites awaken at their wave (every copy at once); each player
 ## hears about it: where it is if they found a copy, a rumour otherwise.
 func _on_wave_started(n: int) -> void:
-	for kind in Config.UNLOCK_SITES:
-		var spec: Dictionary = Config.UNLOCK_SITES[kind]
-		var from := int(spec["wave"])
+	for id in UnlockSiteData.ids():
+		var kind := String(id)
+		var spec := UnlockSiteData.find(id)
+		var from := spec.wave
 		if game.scenario and game.scenario.spec.sites.has(kind):
 			from = int(game.scenario.spec.sites[kind])  # (< 0: only when the scenario says)
 		if n < from or from < 0:
@@ -295,11 +296,11 @@ func _on_wave_started(n: int) -> void:
 			continue
 		for s in sites:
 			(s as UnlockSite).awaken()
-		if game.is_client or game.is_unlocked(spec["unlocks"]):
+		if game.is_client or game.is_unlocked(spec.unlocks):
 			continue
 		for v in game.villages:
 			var known := map_objects.any(func(o: MapObject) -> bool: return o is UnlockSite and o.data["site"] == kind and o.is_found_by(v))
-			v.events.info(spec["awake"] if known else spec["rumour"])
+			v.events.info(spec.awake_text if known else spec.rumour)
 
 
 ## Everything unlocked: the unlock sites for that unit have nothing left to give.
@@ -528,7 +529,7 @@ func pick_unit(world_pos: Vector2) -> MilitaryUnit:
 	return best
 
 
-## Everything selectable under `world_pos`, front to back (Config.PICK): the
+## Everything selectable under `world_pos`, front to back (Config.PICK_*): the
 ## figures of stationed units (each just before its post), and the buildings
 ## and found map objects whose picture (an opaque pixel) or footprint is
 ## there. What is drawn see-through comes last.
@@ -579,10 +580,10 @@ func pick_post(world_pos: Vector2) -> Building:
 	return null
 
 
-# --- see-through (Config.PICK) ------------------------------------------------------------
+# --- see-through (Config.PICK_*) ------------------------------------------------------------
 
 ## Draws see-through every building or map object in front of `target` that
-## hides enough of it (Config.PICK); with `target` null, nothing.
+## hides enough of it (Config.PICK_*); with `target` null, nothing.
 func show_through(target: Building) -> void:
 	var fade: Array[int] = []
 	if target != null and is_instance_valid(target):
@@ -596,7 +597,7 @@ func show_through(target: Building) -> void:
 	_see_through = fade
 
 
-## What hides at least PICK.see_through_share of `target`'s picture: its
+## What hides at least PICK_SEE_THROUGH_SHARE of `target`'s picture: its
 ## picture sampled on a grid, and for each building or found object drawn in
 ## front of it the share of those points it covers.
 func _occluders(target: Building) -> Array[int]:
@@ -604,7 +605,7 @@ func _occluders(target: Building) -> Array[int]:
 	var area := target.art_rect()
 	if not area.has_area():
 		return out
-	var step: float = Config.PICK["see_through_step"]
+	var step: float = Config.PICK_SEE_THROUGH_STEP
 	var points: Array[Vector2] = []
 	var y := area.position.y + step / 2.0
 	while y < area.end.y:
@@ -620,7 +621,7 @@ func _occluders(target: Building) -> Array[int]:
 	for o in map_objects:
 		if o.visible:
 			cands.append(o)
-	var need := float(Config.PICK["see_through_share"]) * points.size()
+	var need := Config.PICK_SEE_THROUGH_SHARE * points.size()
 	for c in cands:
 		if c == target or c.position.y <= target.position.y or not c.art_rect().intersects(area):
 			continue

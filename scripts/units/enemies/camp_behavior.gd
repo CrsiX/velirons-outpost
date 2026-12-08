@@ -47,16 +47,16 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if is_instance_valid(_foe) and not _foe.dead:
 		var d: float = _foe.grid_pos.distance_to(enemy.grid_pos)
 		enemy.face(_foe.grid_pos)
-		if d > Config.SUMMON["attack_range"]:
+		if d > Config.SUMMON_ATTACK_RANGE:
 			var step: Vector2 = enemy.grid_pos.move_toward(_foe.grid_pos, enemy.speed * delta)
 			if step.distance_to(centre) <= Config.CAMP_LEASH:
 				enemy.set_grid_pos(step)
 				enemy.moving = true
 		elif _attack_timer <= 0.0:
-			_attack_timer = float(enemy.spec().get("attack_cooldown", 1.2)) / enemy.haste()
-			var dmg := enemy.stat("damage") if float(enemy.spec().get("damage", 0.0)) > 0.0 else 0.0
+			_attack_timer = enemy.data().attack_cooldown / enemy.haste()
+			var dmg := enemy.hit_damage() if enemy.data().damage > 0.0 else 0.0
 			if dmg <= 0.0:  # (a witch at a camp hits with her spell)
-				dmg = enemy.stat("spell_damage")
+				dmg = enemy.spell_damage()
 			enemy.swing(_foe.grid_pos)
 			cleave(enemy, _foe)
 			enemy.blow(_foe, dmg)

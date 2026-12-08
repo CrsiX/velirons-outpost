@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://cdd7r6clakf6u"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_vt4on"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_dud1g"]
+[ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_b7r2d"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_tpria"]
+
+[sub_resource type="Resource" id="Resource_klnl3"]
+script = ExtResource("1_vt4on")
+gold = 3
+food = 2
+
+[sub_resource type="Resource" id="Resource_76edf"]
+script = ExtResource("2_dud1g")
+fire = 0.5
+
+[sub_resource type="Resource" id="Resource_aj1cu"]
+script = ExtResource("4_tpria")
+order = 13
+from_wave = 6
+share = 0.08
+growth = 0.01
+max_share = 0.15
+needs_water = true
+
+[resource]
+script = ExtResource("3_b7r2d")
+display_name = "Crab"
+description = "A goblin that swims: it comes up rivers and lakes, out of sight under deep water, and climbs out onto the roads."
+art = "crab"
+order = 19
+family = &"aquatic"
+hp = 20.0
+speed = 1.1
+damage = 4.0
+attack_cooldown = 1.0
+resist = SubResource("Resource_76edf")
+gold_on_kill = 3
+collect = SubResource("Resource_klnl3")
+siege = 1.0
+habitat = "amphibian"
+submerges = true
+auto_submerge = true
+min_deep_tiles = 6
+min_width = 1
+reach = 2.0
+aqua_first = "Crabs crawl up out of the water!"
+wave_mix = SubResource("Resource_aj1cu")

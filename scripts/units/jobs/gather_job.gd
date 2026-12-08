@@ -7,7 +7,7 @@ extends CivilianJob
 ## (a sack) is picked up first, and paid out at home like her loot (never a
 ## campaign relic: scenario 9's sword is the hero's to carry). The
 ## battlefield's fallen (Corpse.fallen; scenario 6) are fetched only while the
-## village has a graveyard, Config.FALLEN carry at a time, and carried there
+## village has a graveyard, Config.FALLEN_CARRY at a time, and carried there
 ## to be buried (TO_GRAVE, BURYING). Salvage (the cargo of a lost trade
 ## caravan, a sack with "salvage" in its reward; docs/market-design.md §6) of
 ## its own village's market is fetched like dropped loot and carried to the
@@ -100,8 +100,8 @@ func tick(delta: float) -> void:
 				w.game.corpses.remove(target)
 				target = null
 				w.sprite.rotation = 0.0
-				w.on_action("corpse")
-				if _load() >= capacity or carried_fallen >= int(Config.FALLEN["carry"]):
+				w.on_action(HeroData.XpAction.CORPSE)
+				if _load() >= capacity or carried_fallen >= Config.FALLEN_CARRY:
 					_go_home()
 				else:
 					_next_or_home()
@@ -127,7 +127,7 @@ func tick(delta: float) -> void:
 				w.head_home()
 			elif w.step_path(delta):
 				state = State.BURYING
-				_timer = float(Config.FALLEN["bury_time"]) * carried_fallen
+				_timer = Config.FALLEN_BURY_TIME * carried_fallen
 		State.BURYING:
 			var gy := _graveyard()
 			_timer -= delta
@@ -151,7 +151,7 @@ func _pick_next() -> bool:
 		return true
 	# (only corpses on land its village has explored: none in the black fog)
 	var vid := w.village.id
-	var graves := _graveyard() != null and carried_fallen < int(Config.FALLEN["carry"])
+	var graves := _graveyard() != null and carried_fallen < Config.FALLEN_CARRY
 	var options := w.game.corpses.available().filter(func(c: Corpse) -> bool: return w.game.fog.is_explored_by(vid, c.tile()) and (graves or not c.fallen))
 	if options.is_empty():
 		return false
@@ -283,7 +283,7 @@ func _deliver_salvage() -> void:
 	var fee := m.take_salvage(s["goods"], bool(s["merchants"]), str(s.get("item", "")), int(s.get("price", -1)))
 	w.village.events.info("%s brought salvage back to %s: %s%s" % [w.label().capitalize(), m.label(), TradeCaravan.salvage_text(s), (", +%d gold finder's fee" % fee) if fee > 0 else ""])
 	w.float_text("+%d {gold}" % fee if fee > 0 else "Salvage back", UiTheme.GOLD)
-	w.on_action("salvage")
+	w.on_action(HeroData.XpAction.SALVAGE)
 	w.village.sound("coin")
 
 
@@ -302,10 +302,10 @@ func _deliver() -> void:
 	var wood := 0  # (a wrathwood's log)
 	carried_gold = 0
 	for k in carried:
-		gold += w.village.corpse_yield("corpse_gold", Config.enemy_stat_int(k, "gold_on_collect"))  # (Tanning)
-		food += w.village.corpse_yield("corpse_food", Config.enemy_stat_int(k, "food_on_collect"))  # (Butchery)
-		if Config.ENEMIES[k].has("materials_on_collect"):
-			wood += Config.enemy_stat_int(k, "materials_on_collect")
+		var loot := EnemyData.find(k).scaled_collect()
+		gold += w.village.corpse_yield("corpse_gold", loot.gold)  # (Tanning)
+		food += w.village.corpse_yield("corpse_food", loot.food)  # (Butchery)
+		wood += loot.materials
 	w.village.economy.add("gold", gold, "corpses")
 	w.village.economy.add("food", food, "corpses")
 	if wood > 0:

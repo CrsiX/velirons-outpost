@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="CommanderData" format=3 uid="uid://bse0qs2kuhbmm"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_nll4a"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_01e8v"]
+[ext_resource type="Script" uid="uid://bgp0qvx5c0d65" path="res://scripts/units/enemies/commander_data.gd" id="3_pqk3x"]
+
+[sub_resource type="Resource" id="Resource_t4myk"]
+script = ExtResource("1_nll4a")
+
+[sub_resource type="Resource" id="Resource_yog3e"]
+script = ExtResource("2_01e8v")
+projectile = 0.75
+
+[resource]
+script = ExtResource("3_pqk3x")
+command_radius = 3.0
+command_haste = 0.3
+command_guard = 0.75
+rally_every = 30.0
+first_rally = 20.0
+rally = Array[String](["legion_footman", "legion_footman"])
+behavior = "commander"
+display_name = "Legion Marshal"
+description = "The Dread Legion's marshal: he leads its soldiers in the field. Those near him strike faster and take less harm, and while he lives fresh soldiers keep coming down the roads."
+art = "legion_marshal"
+order = 34
+family = &"humans"
+support = true
+campaign = true
+release = true
+hp = 760.0
+speed = 0.8
+damage = 16.0
+attack_cooldown = 1.4
+resist = SubResource("Resource_yog3e")
+pin_proof = true
+gold_on_kill = 80
+collect = SubResource("Resource_t4myk")
+corpse = false
+hp_bar_y = -64.0
+siege = 2.0
+escort = true

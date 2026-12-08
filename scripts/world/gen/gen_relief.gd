@@ -34,7 +34,7 @@ static func _mountains(c: GenContext) -> void:
 			var s := ridge * 0.7 + c.h(t) * 0.3 + c.detail[c.i(t)] * 0.03
 			scored.append(Vector2(-s, c.i(t)))
 	scored.sort()
-	var share := c.rng.randf_range(Config.MOUNTAIN_SHARE.x, Config.MOUNTAIN_SHARE.y) * float(c.type.get("mountains", 1.0))
+	var share := c.rng.randf_range(Config.MOUNTAIN_SHARE.x, Config.MOUNTAIN_SHARE.y) * c.type.mountains
 	var n := mini(int(share * m.size * m.size), scored.size())
 	for r in n:
 		m.terrain[int(scored[r].y)] = MapData.Terrain.MOUNTAIN
@@ -69,8 +69,7 @@ static func _volcano_tile(c: GenContext, t: Vector2i) -> bool:
 
 static func _volcanoes(c: GenContext) -> void:
 	var m := c.m
-	var vr: Array = c.type.get("volcanoes", [0, 0])
-	var n := c.rng.randi_range(int(vr[0]), int(vr[1]))
+	var n := c.rng.randi_range(c.type.volcanoes.x, c.type.volcanoes.y)
 	for k in n:
 		var best := Vector2i(-1, -1)
 		var best_s := -INF
@@ -115,7 +114,7 @@ static func _volcanoes(c: GenContext) -> void:
 				var p := best + Vector2i(dx, dy)
 				if m.in_bounds(p) and Vector2(p).distance_to(Vector2(best)) <= Config.VOLCANO_ASH_RADIUS + c.detail[c.i(p)] * 1.5:
 					c.ash[p] = true
-		if c.type.get("lava_rivers", false):
+		if c.type.lava_rivers:
 			# From a flank of the volcano down the slope (try each side until one flows).
 			var sides: Array[Vector2i] = [Vector2i(2, 2), Vector2i(-2, 2), Vector2i(2, -2), Vector2i(-2, -2), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]
 			var start := c.rng.randi() % sides.size()

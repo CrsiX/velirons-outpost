@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://b63y2q2v7s2k6"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_ogll4"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_b6pan"]
+[ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_j4qx0"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_ty5vs"]
+
+[sub_resource type="Resource" id="Resource_yw7fl"]
+script = ExtResource("1_ogll4")
+food = 6
+
+[sub_resource type="Resource" id="Resource_7phvt"]
+script = ExtResource("2_b6pan")
+holy = 0.75
+
+[sub_resource type="Resource" id="Resource_n4wgk"]
+script = ExtResource("4_ty5vs")
+order = 1
+from_wave = 3
+share = 0.1
+growth = 0.03
+max_share = 0.25
+
+[resource]
+script = ExtResource("3_j4qx0")
+display_name = "Orc"
+description = "Slow and very tough, and it hits hard. A good meal as a corpse."
+art = "orc"
+order = 3
+family = &"horde"
+hp = 55.0
+speed = 0.8
+damage = 11.0
+attack_cooldown = 1.2
+resist = SubResource("Resource_7phvt")
+gold_on_kill = 6
+collect = SubResource("Resource_yw7fl")
+siege = 1.0
+wave_mix = SubResource("Resource_n4wgk")

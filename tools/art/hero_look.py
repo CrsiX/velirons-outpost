@@ -3,7 +3,7 @@ holding what she wields, one picture per frame (hero_arm_<weapon>_walk_<n>,
 hero_arm_<weapon>_swing_<n>, hero_arm_hammer_<n>). The body (unit_hero, unit_hero_c<i>) is
 in units.py. Every piece is drawn on the same canvas (HERO_CANVAS, even about her feet), so
 they line up on top of each other whichever way she faces; the frame counts are read from
-Config.HERO_LOOK, the weapons from Config.ITEMS."""
+the hero's look in data/hero/hero.tres (HeroLookData), the weapons from data/items/ (ItemData)."""
 
 import math
 import os
@@ -19,27 +19,41 @@ STEEL, STEEL_L, STEEL_D = "#c4c9d2", "#ffffff", "#6a7a8e"
 IRON = "#5a5650"
 
 
-def _config():
-    with open(os.path.join(ROOT, "scripts", "core", "config.gd")) as f:
-        return f.read()
-
-
-def _look_counts(cfg):
-    block = cfg[cfg.index("const HERO_LOOK := {"):]
-    block = block[:block.index("\n}")]
+def _look_counts():
+    """The frame counts of the hero's look: the section of data/hero/hero.tres
+    built from scripts/units/hero_look_data.gd."""
+    with open(os.path.join(ROOT, "data", "hero", "hero.tres")) as f:
+        tres = f.read()
+    ext = re.search(r'^\[ext_resource type="Script"[^\n]*path="res://scripts/units/hero_look_data.gd" id="([^"]+)"\]',
+                    tres, re.M)
+    if not ext:
+        raise SystemExit("gen_art: data/hero/hero.tres has no HeroLookData")
+    at = tres.index('script = ExtResource("%s")' % ext.group(1))
+    block = tres[at:]
+    block = block[:block.index("\n\n")] if "\n\n" in block else block
     out = {}
     for key in ("walk_frames", "swing_frames", "strike_frame", "hammer_frames"):
-        m = re.search(r'"%s": (\d+)' % key, block)
+        m = re.search(r"^%s = (\d+)$" % key, block, re.M)
         if not m:
-            raise SystemExit("gen_art: Config.HERO_LOOK has no %s" % key)
+            raise SystemExit("gen_art: data/hero/hero.tres's look has no %s" % key)
         out[key] = int(m.group(1))
     return out
 
 
-def _weapons(cfg):
-    block = cfg[cfg.index("const ITEMS := {"):]
-    block = block[:block.index("\n}")]
-    return re.findall(r'^\t"([a-z_]+)": \{"slot": "weapon"', block, re.M)
+def _weapons():
+    """Every weapon's id: an item in data/items/ whose slot is the weapon slot
+    (ItemData.Slot.WEAPON, 0: the default, so not written in the file)."""
+    folder = os.path.join(ROOT, "data", "items")
+    out = []
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".tres"):
+            continue
+        with open(os.path.join(folder, name)) as f:
+            tres = f.read()
+        m = re.search(r"^slot = (\d+)$", tres[tres.index("[resource]"):], re.M)
+        if m is None or m.group(1) == "0":
+            out.append(name[:-len(".tres")])
+    return out
 
 
 # --- the weapons, drawn along their own axis -----------------------------------------------
@@ -234,17 +248,16 @@ def hero_shadow():
 
 
 def hero_arms():
-    """Every weapon's arm frames and the hammer's; stops if a Config.ITEMS weapon has none."""
-    cfg = _config()
-    n = _look_counts(cfg)
-    missing = [w for w in _weapons(cfg) if w not in WEAPONS]
+    """Every weapon's arm frames and the hammer's; stops if a weapon in data/items/ has none."""
+    n = _look_counts()
+    missing = [w for w in _weapons() if w not in WEAPONS]
     if missing:
         raise SystemExit("gen_art: no hero arm drawn for the weapon(s) %s (tools/art/hero_look.py)" % ", ".join(missing))
     for weapon, draw in WEAPONS.items():
         held = HELD.get(weapon, "sword")
         poses = POSES[held]
         if len(poses["walk"]) != n["walk_frames"] or len(poses["swing"]) != n["swing_frames"]:
-            raise SystemExit("gen_art: %s's arm poses don't match Config.HERO_LOOK's frame counts" % weapon)
+            raise SystemExit("gen_art: %s's arm poses don't match the frame counts in data/hero/hero.tres" % weapon)
         for i, pose in enumerate(poses["walk"]):
             _piece("hero_arm_%s_walk_%d" % (weapon, i), pose, draw)
         s = n["strike_frame"]
@@ -252,6 +265,6 @@ def hero_arms():
             streak = (poses["swing"][s - 1], pose, REACH[held], held == "lance") if i == s and held != "throw" else None
             _piece("hero_arm_%s_swing_%d" % (weapon, i), pose, None if i in poses.get("empty", []) else draw, streak)
     if len(HAMMER) != n["hammer_frames"]:
-        raise SystemExit("gen_art: the hammer's poses don't match Config.HERO_LOOK hammer_frames")
+        raise SystemExit("gen_art: the hammer's poses don't match hammer_frames in data/hero/hero.tres")
     for i, pose in enumerate(HAMMER):
         _piece("hero_arm_hammer_%d" % i, pose, _hammer)

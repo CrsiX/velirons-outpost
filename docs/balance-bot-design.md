@@ -3,8 +3,10 @@
 Status: **built**. Code: `tools/balance_bot.gd` (runner), `tools/balance/balance_player.gd`
 (the player and its parts, §3: `balance_economy`, `balance_hero`, `balance_military`,
 `balance_market`, `balance_research`, `balance_items`), `balance_ledger.gd` and `balance_recorder.gd` (the record),
-`tools/balance/{sweep,variant,report}.py`. Tunables: `Config.BALANCE_BOT`, `BALANCE_ECONOMY`,
-`BALANCE_HERO` and `BALANCE_PROFILES` (every key documented there).
+`tools/balance/{sweep,variant,report}.py`. Tunables: `tools/balance/balance_config.gd`
+(`BalanceConfig.BOT`, `ECONOMY`, `HERO` and `PROFILES`, every key documented there). They tune
+the tool, not the game, so they are kept out of `config.gd`, and they stay dictionaries: a
+profile's `"like"` (take another profile's keys, override some) has no clean Resource form.
 
 ## 1. Purpose
 
@@ -26,7 +28,7 @@ It is a tool, not a test: nothing in it passes or fails. It lives in `tools/`.
 
 The command lines and options (maps, seeds, difficulty, policy, caps, speed, shards, output)
 are documented at the top of `tools/balance_bot.gd` and `tools/balance/sweep.py`
-(`--help`), with defaults in `Config.BALANCE_BOT`; the procedure belongs in a skill, not here.
+(`--help`), with defaults in `BalanceConfig.BOT`; the procedure belongs in a skill, not here.
 What matters for design:
 
 - **Run ends.** By **defeat** (the result), or by a cap: waves, game time, real time, or a
@@ -54,11 +56,11 @@ one": compare runs with each other, not with a human.
 
 - `BalanceEconomy` (repairs, the farm, villagers, farms and camps, buying goods),
   `BalanceMarket` (the marketplace) and `BalanceHero` are **the same for every policy**
-  (`BALANCE_ECONOMY`, `BALANCE_HERO`). If each profile also ran its own economy, a survival
+  (`BalanceConfig.ECONOMY`, `HERO`). If each profile also ran its own economy, a survival
   difference could come from either, and comparing policies would say nothing about what the
   policy changes. The one exception is the hero's keys a policy overrides on purpose (`"hero"`).
 - `BalanceMilitary` (defence buildings, units, upgrades, calling waves) **is the policy**
-  (a `BALANCE_PROFILES` entry).
+  (a `BalanceConfig.PROFILES` entry).
 - `BalanceResearch` and `BalanceItems` exist only in the policies that ask for them. A policy
   can be `"like"` another and add to it, so `research` and `equipment` play the `balanced`
   military and differ from it in that one thing: comparing them with `balanced` measures what
@@ -119,7 +121,7 @@ reasoning:
   or the market is pointless.
 - **Research** (`research` policy): of the advancements it can take now it picks one **at
   random** and saves up for it, keeping the army's gold (and
-  for its food and material: food beyond BALANCE_BOT `min_food`, material claimed as for the
+  for its food and material: food beyond `BalanceConfig.BOT` `min_food`, material claimed as for the
   economy's buildings); it picks again after each one and after
   each town hall level. Random, because the bot's survival should show what research is worth
   on average, not what one opinion about the best order is worth.
@@ -135,7 +137,7 @@ light stones, tear down, move units between posts beyond the training swap, call
 replace units already on their posts by other kinds. Each omission is a skill a player might use;
 the bot's survival numbers are therefore a floor for a good player, comparable across variants.
 
-**Profiles** (`BALANCE_PROFILES`, the `policy` of a case) are playing styles: `balanced` (the
+**Profiles** (`BalanceConfig.PROFILES`, the `policy` of a case) are playing styles: `balanced` (the
 default player), `archers`, `swift`, `melee`, `mages`, `holy`, and `research` and `equipment`
 (the balanced military plus one feature). Some unlock their units by cheat.
 A profile lists only the military: building counts by wave, tower levels, units per post class
@@ -207,8 +209,12 @@ tool. What to read, and its traps:
 
 The bot runs on a project copy with the numbers changed, never on the real config, so base and
 variant share seeds and the report can compare them, and nothing is half-edited if a run is
-abandoned. A path that doesn't exist is an error, never a silent "no change" (a typo must not
-look like "no effect"). Once a change is good, make it in config.gd for real.
+abandoned. A path names a value in config.gd, a value of the bot's own tables
+(`BalanceConfig.BOT.speed`), or a property of one data file in `data/`
+(`relics/hawkeye.tower_range`), or of a resource built into one
+(`defense_classes/wood_defense.resist.fire`); a path to a config.gd table that has moved (to `data/` or to
+`BalanceConfig`) is refused with the new form. A path that doesn't exist is an error, never a
+silent "no change" (a typo must not look like "no effect"). Once a change is good, make it in config.gd or the data file for real.
 
 ## 7. Decisions
 

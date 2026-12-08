@@ -48,7 +48,7 @@ scope (§12).
 - **Big maps in the browser:** in the web build, opening a big map
   (generating, opening, importing it in the editor, or picking it to play)
   always shows a warning first, with Continue / Cancel. The threshold is
-  `EDITOR.web_large_size`.
+  `EDITOR_WEB_LARGE_SIZE`.
 
 ## 4. The editor
 
@@ -74,7 +74,7 @@ Play are base dialogs). Messages, questions and F1 use the game's shared
   as they were (the session).
 - Camera as in the game (`camera_controller.gd`): WASD / arrows, a right or
   middle mouse drag (any tool) or, with the File tab open, a left drag to pan;
-  wheel / pinch to zoom, out further than the game (`EDITOR.min_zoom`) so the
+  wheel / pinch to zoom, out further than the game (`EDITOR_MIN_ZOOM`) so the
   biggest map fits; the camera's zoom limits are per scene.
 - With a mouse every tool acts on a left press (*place this*) and drags
   paint. A **right-click** (let go where it was pressed) is the tool's
@@ -146,11 +146,11 @@ All edits are on the `MapData` in memory; every tool is one undoable step per
 stroke (a drag counts as one).
 
 - **Terrain brush:** grass, forest (trees), desert, mountain, deep water,
-  shallow water, lava; brush sizes (`EDITOR`), square or round; a **fill**
+  shallow water, lava; brush sizes (`EDITOR_BRUSH_SIZES`), square or round; a **fill**
   mode (flood fill of the same terrain).
 - **Zone brush:** every zone (changes look, farm rules and walking speed,
   not terrain). The city is never generated (the campaign's capital):
-  cobblestone ground, and on its mountain tiles houses (`ZONES.city.peaks`:
+  cobblestone ground, and on its mountain tiles houses (`peaks` in `data/zones/city.tres`:
   standing and ruined) in place of peaks, drawn on the cobbles.
 - **Trees / props:** paint a specific prop art, or "auto" (picked from the
   zone's mix like the generator does). **Decor** the same; besides the zones'
@@ -199,7 +199,7 @@ stroke (a drag counts as one).
 
 - A stack of the map's packed bytes (`MapData.to_bytes`, compressed) from
   before each edit (a whole stroke is one); undo / redo swap them in and only
-  the tiles that differ are drawn again. Limit: `EDITOR.undo_steps`. Undo
+  the tiles that differ are drawn again. Limit: `EDITOR_UNDO_STEPS`. Undo
   survives Play and back (the session, §8.1).
 
 ## 5. Rules the editor keeps
@@ -308,8 +308,8 @@ in `data/maps/` are living examples. This section keeps the reasons.
 
 Every object has an `id` (unique in the file, referenced by other objects
 instead of list positions, so reordering never breaks a link), `kind`,
-`tile`, `size`, and the kind's fields (`MapJson`; `Config.TREASURES`,
-`Config.RELICS`, `Config.UNLOCK_SITES`).
+`tile`, `size`, and the kind's fields (`MapJson`; `data/treasures/`,
+`data/relics/`, `data/unlock_sites/`).
 
 - The `art` of the kinds whose art follows from their fields isn't stored.
   Neither is an object's `slice` (its tile's; a camp's that of its treasure,
@@ -317,7 +317,7 @@ instead of list positions, so reordering never breaks a link), `kind`,
   camp naming it).
 - Treasures carry their `reward` in the file (a hand-made map decides what
   its treasure gives; since format 7 that may be an item, `"equipment"`, a
-  `Config.ITEMS` key that isn't a default; where items are off it pays gold instead, or a
+  item id (`data/items/`) that isn't a default; where items are off it pays gold instead, or a
   `"relic"`: any relic, village-wide or map-wide, docs/items-design.md §7; the editor's picker
   says which kind, and a game that can't use one, a co-op one alone, gets a village-wide relic
   instead); an unlock site's `unlocks` and `wave` and a camp's

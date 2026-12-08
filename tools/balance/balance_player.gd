@@ -1,17 +1,17 @@
 class_name BalancePlayer
 extends Node
 ## The player of the balancing bot (docs/balance-bot-design.md): every
-## Config.BALANCE_BOT["think_interval"] game seconds it looks at the village
+## BalanceConfig.BOT["think_interval"] game seconds it looks at the village
 ## and does what a reasonably careful player would, through the same commands
 ## the UI sends (Commands). It is three parts, each its own class:
 ##  - BalanceEconomy: repairs, the farm, villagers, farms and camps, trading
-##    gold for material: the same for every policy (Config.BALANCE_ECONOMY);
+##    gold for material: the same for every policy (BalanceConfig.ECONOMY);
 ##  - BalanceHero: what the hero does: the same for every policy
-##    (Config.BALANCE_HERO);
+##    (BalanceConfig.HERO);
 ##  - BalanceMilitary: defence buildings, units, upgrades, calling waves: what
-##    a policy is (a Config.BALANCE_PROFILES entry);
+##    a policy is (a BalanceConfig.PROFILES entry);
 ##  - BalanceMarket: the marketplace, its trader, selling surpluses, relics:
-##    the same for every policy (Config.BALANCE_ECONOMY);
+##    the same for every policy (BalanceConfig.ECONOMY);
 ##  - BalanceResearch and BalanceItems: only in the policies that ask for them
 ##    ("research", "equipment").
 ## BalanceLedger watches what gets built and how well it does. The parts talk
@@ -87,7 +87,7 @@ var bad_spots: Dictionary = {}
 var approach_version := -1
 
 var _timer := 0.0
-var _params: Dictionary = Config.BALANCE_BOT
+var _params: Dictionary = BalanceConfig.BOT
 var _cheated := false
 
 
@@ -95,7 +95,7 @@ func setup(p_game: Game, p_profile: String) -> void:
 	game = p_game
 	village = game.player_village
 	profile_name = p_profile
-	profile = Config.balance_profile(p_profile)
+	profile = BalanceConfig.profile(p_profile)
 	economy = BalanceEconomy.new(self)
 	hero = BalanceHero.new(self)
 	military = BalanceMilitary.new(self)

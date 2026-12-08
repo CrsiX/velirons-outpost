@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="MountedData" format=3 uid="uid://btf1jrip5n6c"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_2xpwd"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_khoqa"]
+[ext_resource type="Script" uid="uid://hvfgiptowsle" path="res://scripts/units/enemies/mounted_data.gd" id="3_2urrn"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_hdjvt"]
+
+[sub_resource type="Resource" id="Resource_hcy6t"]
+script = ExtResource("1_2xpwd")
+
+[sub_resource type="Resource" id="Resource_pdhs2"]
+script = ExtResource("2_khoqa")
+
+[sub_resource type="Resource" id="Resource_6ouxp"]
+script = ExtResource("4_hdjvt")
+order = 6
+from_wave = 7
+share = 0.05
+growth = 0.015
+max_share = 0.125
+
+[resource]
+script = ExtResource("3_2urrn")
+mount = "wolf"
+mount_hp = 18.0
+rider = "goblin"
+hunts = "all"
+behavior = "mounted"
+display_name = "Goblin Raider"
+description = "A goblin on a wolf: fast, it rides round the village and runs down anyone outside. When the wolf falls, the goblin fights on."
+art = "goblin_raider"
+order = 26
+family = &"horde"
+first = "A goblin raider! It rides round the village and runs down anyone outside. Halberdiers are the bane of riders."
+hp = 20.0
+speed = 1.6
+damage = 5.0
+attack_cooldown = 1.0
+resist = SubResource("Resource_pdhs2")
+gold_on_kill = 2
+collect = SubResource("Resource_hcy6t")
+corpse = false
+hp_bar_y = -54.0
+siege = 0.3
+wave_mix = SubResource("Resource_6ouxp")

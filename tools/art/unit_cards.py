@@ -1,4 +1,5 @@
-"""The upgrade dialog's unit cards: `unit_card_<kind>`, one square bust per Config.MILITARY key.
+"""The upgrade dialog's unit cards: `unit_card_<kind>`, one square bust per military unit kind
+(data/military/<kind>.tres).
 
 The people are drawn by faces.py, in the style the cutscene portraits share. Each card's person
 (CAST) is built from parts; the kind shows in the clothes and the gear, in the colours of its map
@@ -6,7 +7,6 @@ sprite (tools/art/units.py). No jewellery and no make-up: faces are bare."""
 
 import math
 import os
-import re
 
 from .core import CRIMSON, GOLD, GOLD_D, INK, ROOT, WOOD, WOOD_L
 from .faces import (LINE, STEEL, STEEL_D, STEEL_L, bow, card, darker, glow, hair_back, hand, head,
@@ -268,13 +268,11 @@ CARDS = (archers, shield_line, summoners, mages, holy_line)
 
 
 def unit_cards():
-    """One card per Config.MILITARY key; stops the generator if a kind has no card."""
+    """One card per military unit kind (data/military/<kind>.tres); stops the generator if a
+    kind has no card."""
     for draw in CARDS:
         draw()
-    with open(os.path.join(ROOT, "scripts", "core", "config.gd")) as f:
-        cfg = f.read()
-    block = cfg[cfg.index("const MILITARY := {"):]
-    block = block[:block.index("\n}")]
-    missing = [k for k in re.findall(r'^\t"([a-z_]+)":', block, re.M) if k not in DRAWN]
+    kinds = sorted(n[:-len(".tres")] for n in os.listdir(os.path.join(ROOT, "data", "military")) if n.endswith(".tres"))
+    missing = [k for k in kinds if k not in DRAWN]
     if missing:
         raise SystemExit("unit_cards: no card drawn for %s (tools/art/unit_cards.py)" % ", ".join(missing))

@@ -1,7 +1,7 @@
 class_name Wrathwoods
 extends Node
 ## Trees that wake up as wrathwoods (docs/enemies-design.md §10.10;
-## Config.WRATHWOOD): the roll at a forester's first blow on a tree, "the
+## WrathwoodData, data/enemies/wrathwood.tres): the roll at a forester's first blow on a tree, "the
 ## forest remembers" (each village's felled trees), waking one, its kill (gold,
 ## a log of living wood), and what a save keeps of them. The fight itself is
 ## WrathwoodBehavior. Wrathwoods count for no wave (Enemy.wild).
@@ -38,17 +38,22 @@ func on_felled(v: Village) -> void:
 
 ## The chance that the tree on `t` wakes when a forester of `v` starts on it.
 func chance(v: Village, t: Vector2i) -> float:
-	var cfg := Config.WRATHWOOD
-	var base := float((cfg["chance"] as Dictionary).get(game.map.props.get(t, ""), 0.0))
+	var cfg := data()
+	var base: float = cfg.wake_chance.get(str(game.map.props.get(t, "")), 0.0)
 	if base <= 0.0:
 		return 0.0
-	return minf(base + float(cfg["remember"]) * felled[v.id], float(cfg["max_chance"]))
+	return minf(base + cfg.remember * felled[v.id], cfg.max_chance)
 
 
 ## Could a tree wake for village `v` now (the wave, the quiet after the last
 ## one, one at a time)?
 func may_wake(v: Village) -> bool:
-	return allowed and game.waves.wave >= int(Config.WRATHWOOD["from_wave"]) and game.waves.wave >= calm_until[v.id] and of_village(v) == null
+	return allowed and game.waves.wave >= data().from_wave and game.waves.wave >= calm_until[v.id] and of_village(v) == null
+
+
+## The wrathwood's data (data/enemies/wrathwood.tres).
+static func data() -> WrathwoodData:
+	return EnemyData.find(KIND) as WrathwoodData
 
 
 ## The wrathwood of village `v`, or null.
@@ -117,7 +122,7 @@ func _add(e: Enemy) -> void:
 ## and quiet for a few waves.
 func _on_killed(e: Enemy) -> void:
 	game.stats.on_kill(e)
-	var gold := Config.enemy_stat_int(KIND, "gold_on_kill")
+	var gold := data().scaled_gold_on_kill()
 	var v := game.village_of(e.killer)
 	if v == null:
 		v = e.target_village
@@ -128,7 +133,7 @@ func _on_killed(e: Enemy) -> void:
 	var c := game.corpses.spawn(KIND, e.wave, e.grid_pos)
 	c.hp_scale = e.hp_scale
 	var own := e.target_village
-	calm_until[own.id] = game.waves.wave + int(Config.WRATHWOOD["quiet_waves"])
+	calm_until[own.id] = game.waves.wave + data().quiet_waves
 	own.events.add(EventLog.Level.INFO, "The wrathwood has fallen (%s, +%d gold). Its wood lies there for the taking." % [game.who(e.killer), gold])
 
 

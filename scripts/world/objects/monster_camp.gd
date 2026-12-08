@@ -34,7 +34,7 @@ func display_name() -> String:
 ## Host: the monsters come out at the start.
 func spawn_monsters() -> void:
 	_spawn_guards(data.get("monsters", []), Config.CAMP_HP_SCALE)
-	ItemDrops.maybe_carrier(game, monsters, float(Config.ITEM_SOURCES["camp"]), _item_rng())
+	ItemDrops.maybe_carrier(game, monsters, Config.ITEM_SOURCES_CAMP, _item_rng())
 
 
 ## Random numbers for who carries an item (docs/items-design.md §5).
@@ -105,7 +105,7 @@ func _on_killed(e: Enemy) -> void:
 	left = monsters.size()
 	game.stats.on_kill(e)
 	var v := game.village_of(e.killer)
-	var gold := Config.enemy_stat_int(e.kind, "gold_on_kill")
+	var gold := e.data().scaled_gold_on_kill()
 	if v:
 		gold = v.kill_gold(gold)  # (Skilled looting)
 		v.economy.add("gold", gold, "kills")

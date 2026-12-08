@@ -31,13 +31,15 @@ var portrait := "portrait_brenna"
 
 # --- the baseline (docs/scenarios-design.md §1: nothing carries over) -----------------------
 
-## "easy", "normal" or "hard": scales what `enemy_scale` doesn't (Config.DIFFICULTY_SCALED).
+## "easy", "normal" or "hard": scales what `enemy_scale` doesn't (speed and
+## loot; Config.difficulty_multiplier).
 var difficulty := "normal"
-## Enemy values scaled by these instead of by the difficulty: {"hp": 0.5, ...}
-## (keys of Config.DIFFICULTY_SCALED). Below Easy is fine.
-var enemy_scale := {}
-var resources := {"gold": 0, "food": 0, "materials": 0}
-## The villagers at the start, by role (Config.CIVILIANS keys).
+## The enemies' hp, damage and spell damage scaled by these instead of by the
+## difficulty (null: by the difficulty). Below Easy is fine.
+var enemy_scale: EnemyScale = null
+## What the village starts with.
+var resources := Cost.new()
+## The villagers at the start, by role (CivilianData ids).
 var civilians: Array[String] = []
 ## Names for villagers: role -> name, given to the first of that role.
 var names := {}
@@ -58,7 +60,7 @@ var pieces_hp := 1.0
 ## "wall_tower"): every one of that kind at that level, at full HP.
 var piece_levels := {}
 ## Posts and buildings that stand finished at the start, manned:
-## {"kind": a Config.BUILDINGS key, or "wall_tower" (the corner tower nearest
+## {"kind": a building kind (data/buildings/), or "wall_tower" (the corner tower nearest
 ## that road's gate, or the one on "tile": a gate lies halfway between two
 ## corners, so the nearest is a tie), "road": which road (0: the one nearest the village by
 ## road, 1: the next, ...), "at": [lo, hi] road tiles before its gate (or
@@ -72,7 +74,7 @@ var piece_levels := {}
 var prebuilt: Array[Dictionary] = []
 ## Units waiting in the reserve at the start: [{"kind", "level"}] (scenario 8's band).
 var reserve: Array[Dictionary] = []
-## Campaign items (Config.ITEMS "campaign") the village holds from the start
+## Campaign items (ItemData.campaign) the village holds from the start
 ## (Village.items): nothing carries over between scenarios, so a scenario hands
 ## over what the story passed on as if it came from the one before (10 and 11:
 ## the First King's Hand from 9).
@@ -125,7 +127,7 @@ var hero_revives := true
 var fail_on_villager_death := false
 ## Named villagers whose death is a defeat ("Pell").
 var must_live: Array[String] = []
-## The army's food upkeep, as a factor of Config.MILITARY_UPKEEP (0: units eat nothing).
+## The army's food upkeep, as a factor of MilitaryData.upkeep_at (0: units eat nothing).
 var army_upkeep := 1.0
 ## Building kinds that must not fall: once every one of a kind is devastated
 ## (or gone), the scenario is lost (the guild warehouse).
@@ -135,11 +137,11 @@ var must_stand: Array[String] = []
 var arms_first := false
 ## Corpses rot as usual (false: they lie until gathered or the next wave ends).
 var corpses_rot := true
-## When the map's unit-unlock sites awaken, by site (Config.UNLOCK_SITES key):
+## When the map's unit-unlock sites awaken, by site (data/unlock_sites/ id):
 ## the wave (0: at the start; -1: only when the scenario awakens it,
 ## ScenarioRunner.awaken_site). Sites left out awaken as in a normal game.
 var sites := {}
-## Units and roles unlocked from the start (Config.LOCKED keys), as if found.
+## Units and roles unlocked from the start (of Game.locked_kinds()), as if found.
 var unlocked: Array[String] = []
 ## The map's monster lairs, nearest the village first: {"wake": the wave it
 ## wakes up at, "guards": [kinds] (its theme's if left out), "guard_hp": their
@@ -177,7 +179,7 @@ var repeat_base := 0
 var wave_gap := 30.0
 ## Amphibians (crabs, sirens) come out of the water only, never from the map edge.
 var amphibians_from_water := false
-## Vultures come for the corpses from this wave (-1: Config.VULTURES from_wave).
+## Vultures come for the corpses from this wave (-1: VultureData.from_wave).
 var vultures_from_wave := -1
 
 # --- who speaks ---------------------------------------------------------------------------

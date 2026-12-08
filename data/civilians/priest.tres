@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CivilianData" format=3 uid="uid://c1jvtc6got068"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_6o7gh"]
+[ext_resource type="Script" uid="uid://cmfd0lb1a3hkp" path="res://scripts/units/civilian_data.gd" id="2_1p0t6"]
+
+[sub_resource type="Resource" id="Resource_naeip"]
+script = ExtResource("1_6o7gh")
+
+[resource]
+script = ExtResource("2_1p0t6")
+display_name = "Priest"
+description = "Prays for the dead, in his house or at the graves. He runs home from enemies, and dies if his house burns."
+cost = SubResource("Resource_naeip")
+speed = 1.1
+stays_home = "praying for the dead"
+order = 9

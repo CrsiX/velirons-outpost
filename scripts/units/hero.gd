@@ -18,16 +18,16 @@ extends Civilian
 ##             Under Swift aid she may go through two open town halls
 ##             (_passage_way).
 ## Whenever she idles in the village centre (any mode) she slowly gets her HP
-## back: Config.HERO "rest_regen" per second after "rest_delay" seconds; inside
+## back: HeroData rest_regen per second after rest_delay seconds; inside
 ## the town hall (Rest) faster (hall_regen).
-## Every action except training earns XP (Config.HERO_XP_PER_ACTION; the
-## blow that kills an enemy earns a "kill" bonus on top; both pay more while
+## Every action except training earns XP (HeroData xp_<action>; the
+## blow that kills an enemy earns a KILL bonus on top; both pay more while
 ## she is badly hurt, combat_xp_factor). XP is a float, shown rounded down. When her
 ## HP runs out she is downed: all XP is lost, she leaves no corpse, and she revives
 ## in the village centre when the wave is over (downed between waves: when the
 ## next one begins), still in the same mode.
 ## She has no hut, eats nothing and doesn't count as a villager.
-## Equipment (docs/items-design.md): four slots (Config.ITEM_SLOTS); an empty
+## Equipment (docs/items-design.md): four slots (ItemData.Slot); an empty
 ## slot is its default item, today's plain hero. Worn items change her by
 ## modifiers (`eq`), multiplied across slots; swaps only while she is idle at
 ## her post at home and the town hall stands (`swap_error`). Kept when downed.
@@ -45,7 +45,7 @@ const MODE_ICONS: Array[String] = ["mode_defend", "mode_build", "mode_explore", 
 
 var mode := Mode.DEFEND
 var xp := 0.0
-## 0-based: level 1 ... Config.HERO_MAX_LEVEL. Bought with her own XP; kept when downed.
+## 0-based: level 1 ... HeroData.max_level. Bought with her own XP; kept when downed.
 var level := 0
 var target: Enemy = null
 var training_at: TrainingGrounds = null
@@ -68,12 +68,12 @@ var _snores := 0
 var train_pause := 0.0
 ## The monster camp she was ordered to clear (docs/world-design.md §9.3).
 var camp_target: MonsterCamp = null
-## Seconds she has had none of its monsters she could get to (HERO camp_give_up).
+## Seconds she has had none of its monsters she could get to (HeroData camp_give_up).
 var _camp_stuck := 0.0
 ## A warrior's war cry (Combat.war_cry): her sword is faster until Game.clock reaches cry_until.
 var cry_bonus := 0.0
 var cry_until := -1.0
-## What she wears: slot -> Config.ITEMS key; a slot not in it holds its default.
+## What she wears: ItemData.Slot -> item id (data/items/); a slot not in it holds its default.
 var equipped := {}
 ## Seconds until her net (an accessory) can be thrown again.
 var net_cooldown := 0.0
@@ -85,9 +85,9 @@ func setup_hero(p_game: Game, p_village: Village) -> void:
 	game = p_game
 	village = p_village
 	role = "hero"
-	var spec: Dictionary = Config.HERO
+	var spec := HeroData.instance()
 	speed = walk_speed()
-	max_hp = spec["hp"]
+	max_hp = spec.hp_at(0)
 	hp = max_hp
 	_init_sprite(art_name(village.color, game.villages.size()))
 	look = HeroLook.new(self)
@@ -98,9 +98,9 @@ func setup_hero(p_game: Game, p_village: Village) -> void:
 	add_to_group("observers")
 	add_to_group("melee_defenders")
 	add_to_group("heroes")  # (healing mages heal every village's hero)
-	jobs[Mode.BUILD] = BuildJob.new(spec["build_efficiency"])
-	jobs[Mode.EXPLORE] = HeroExploreJob.new(spec["explore_reveal"])
-	jobs[Mode.GATHER] = GatherJob.new(spec["gather_capacity"])
+	jobs[Mode.BUILD] = BuildJob.new(spec.build_efficiency)
+	jobs[Mode.EXPLORE] = HeroExploreJob.new(spec.explore_reveal)
+	jobs[Mode.GATHER] = GatherJob.new(spec.gather_capacity)
 	for j in jobs.values():
 		j.bind(self)
 	# Back when a wave is over, or (downed between waves) when the next one begins.
@@ -111,7 +111,7 @@ func setup_hero(p_game: Game, p_village: Village) -> void:
 
 
 func display_name() -> String:
-	return given_name if given_name != "" else Config.HERO["name"]
+	return given_name if given_name != "" else HeroData.instance().display_name
 
 
 ## "the hero"; in a scenario her name ("Brenna").
@@ -182,24 +182,24 @@ var _passage: Array[TownHall] = []
 
 
 func find_way(from: Vector2i, to: Vector2i) -> PackedVector2Array:
-	if eq_flag("free_walk") and not barred.has_area():
+	if eq_flag(&"free_walk") and not barred.has_area():
 		return game.world.pathing.free_path(from, to)  # (feather boots)
 	return game.world.pathing.find_path_outside(from, to, barred)
 
 
 ## Feather boots: no ground slows her.
 func _walk_factor() -> float:
-	return 1.0 if eq_flag("free_walk") else super._walk_factor()
+	return 1.0 if eq_flag(&"free_walk") else super._walk_factor()
 
 
 ## Heavy steel boots: nothing moves or holds her (Unit.force_move).
 func immovable() -> bool:
-	return eq_flag("immovable")
+	return eq_flag(&"immovable")
 
 
 ## Feather boots: an octopus can pull her into deep water, but it can't drown her.
 func drown_proof() -> bool:
-	return eq_flag("free_walk")
+	return eq_flag(&"free_walk")
 
 
 ## Her max HP is her level's alone: Thick-skinned is for villagers only.
@@ -207,9 +207,9 @@ func hp_share() -> float:
 	return 0.0
 
 
-## Her walking speed (Config.HERO), times what she wears.
+## Her walking speed (HeroData), times what she wears.
 func walk_speed() -> float:
-	return float(Config.HERO["speed"]) * eq("speed")
+	return HeroData.instance().speed * eq(&"speed")
 
 
 func home_spot() -> Vector2i:
@@ -307,7 +307,7 @@ func _set_home(v: bool) -> void:
 	visible = not dead and not in_hall
 
 
-## Runs away (not home) from enemies only while exploring (Config.FLEE).
+## Runs away (not home) from enemies only while exploring (Config.FLEE_AWAY_ROLES).
 func flees_away() -> bool:
 	return mode == Mode.EXPLORE and super.flees_away()
 
@@ -317,23 +317,23 @@ func wants_to_evade() -> bool:
 	return camp_target == null and effective_mode() in [Mode.BUILD, Mode.EXPLORE, Mode.GATHER]
 
 
-## Pays the XP for one `kind` of action, times `factor` (combat_xp_factor).
-func on_action(kind: String, factor: float = 1.0) -> void:
-	var n := float(Config.HERO_XP_PER_ACTION.get(kind, 0)) * eq("xp") * factor  # (a scholar's tome)
+## Pays the XP for one `action`, times `factor` (combat_xp_factor).
+func on_action(action: HeroData.XpAction, factor: float = 1.0) -> void:
+	var n := HeroData.instance().xp_for(action) * eq(&"xp") * factor  # (a scholar's tome)
 	xp += n
 	game.stats.count(village, "hero.xp", n)
-	game.stats.count(village, "hero.xp." + kind, n)
+	game.stats.count(village, "hero.xp." + HeroData.xp_id(action), n)
 	changed.emit()
 
 
-## Her "hit" / "kill" XP factor at her HP now: x1 from HERO "low_hp_xp_below"
-## of her max HP up, rising in a straight line to "low_hp_xp_top" at 0 HP.
+## Her "hit" / "kill" XP factor at her HP now: x1 from HeroData low_hp_xp_below
+## of her max HP up, rising in a straight line to low_hp_xp_top at 0 HP.
 func combat_xp_factor() -> float:
-	var below := float(Config.HERO["low_hp_xp_below"])
+	var below := HeroData.instance().low_hp_xp_below
 	var share := hp / maxf(max_hp, 0.001)
 	if share >= below or below <= 0.0:
 		return 1.0
-	return lerpf(float(Config.HERO["low_hp_xp_top"]), 1.0, clampf(share / below, 0.0, 1.0))
+	return lerpf(HeroData.instance().low_hp_xp_top, 1.0, clampf(share / below, 0.0, 1.0))
 
 
 func exploring_target() -> Vector2i:
@@ -358,7 +358,7 @@ func _after_evade() -> void:
 
 
 func sight_radius() -> float:
-	return 0.0 if at_home or dead else float(Config.HERO["sight"])
+	return 0.0 if at_home or dead else HeroData.instance().sight
 
 
 func _tick(delta: float) -> void:
@@ -409,10 +409,10 @@ func _job_idle() -> bool:
 func _regen(delta: float) -> void:
 	var idle := at_home and not evading and not is_instance_valid(target) and grid_pos.distance_to(Vector2(home())) < 0.2
 	_idle_time = _idle_time + delta if idle else 0.0
-	_note_hall_heal(in_hall and _idle_time >= Config.HERO["rest_delay"] and hp < max_hp)
-	if _idle_time < Config.HERO["rest_delay"] or hp >= max_hp:
+	_note_hall_heal(in_hall and _idle_time >= HeroData.instance().rest_delay and hp < max_hp)
+	if _idle_time < HeroData.instance().rest_delay or hp >= max_hp:
 		return
-	hp = minf(max_hp, hp + (hall_regen() if in_hall else float(Config.HERO["rest_regen"])) * delta)
+	hp = minf(max_hp, hp + (hall_regen() if in_hall else HeroData.instance().rest_regen) * delta)
 	queue_redraw()
 	hp = minf(max_hp, hp + village.relic_bonus("hero_rest") * delta)  # (a hearth stone)
 	if hp >= max_hp:
@@ -439,7 +439,7 @@ func has_melee_weapon() -> bool:
 
 ## HP per second resting inside the town hall: max(max HP x hall_regen_share, hall_regen_min).
 func hall_regen() -> float:
-	return maxf(max_hp * float(Config.HERO["hall_regen_share"]), float(Config.HERO["hall_regen_min"]))
+	return maxf(max_hp * HeroData.instance().hall_regen_share, HeroData.instance().hall_regen_min)
 
 
 ## Rest mode at home in her own village goes into its town hall (unless it is
@@ -691,7 +691,7 @@ func _pick_enemy() -> Enemy:
 	var centre := Vector2(home())
 	# Beyond her leash (another mode took her out there): she still takes on
 	# what is within her sight on her way back.
-	var out_far := grid_pos.distance_to(centre) > Config.HERO["leash"]
+	var out_far := grid_pos.distance_to(centre) > HeroData.instance().leash
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
 		if e.faded or not e.hurt_by(weapon_category()):
@@ -700,12 +700,12 @@ func _pick_enemy() -> Enemy:
 			continue  # (flyers: out of a blade's reach, she only hits back; under water or out at sea: none)
 		if barred.has_area() and barred.has_point(e.current_tile()):
 			continue  # (where she may not go)
-		var near_me := not at_home and e.grid_pos.distance_to(grid_pos) <= Config.HERO["sight"]
-		if e.grid_pos.distance_to(centre) > Config.HERO["leash"] and not (out_far and near_me):
+		var near_me := not at_home and e.grid_pos.distance_to(grid_pos) <= HeroData.instance().sight
+		if e.grid_pos.distance_to(centre) > HeroData.instance().leash and not (out_far and near_me):
 			continue
 		# Near the wall ring (docs/siege-design.md §6); inside the walls first.
 		var inside := base().rect.has_point(e.current_tile())
-		var near_walls := inside or Hero.rect_distance(base().rect, e.grid_pos) <= Config.HERO["alert_radius"]
+		var near_walls := inside or Hero.rect_distance(base().rect, e.grid_pos) <= HeroData.instance().alert_radius
 		if not (near_walls or near_me):
 			continue
 		var key := Vector2(floorf(e.grid_pos.distance_to(grid_pos)) - (1000.0 if inside else 0.0) + (Enemy.LOW_PRIORITY_TILES * 3.0 if e.low_priority() else 0.0), -e.max_hp)
@@ -793,11 +793,11 @@ func build_motion(_delta: float) -> void:
 # --- levels -------------------------------------------------------------------------------------
 
 func level_up_cost() -> int:
-	return Config.hero_level_cost(level)
+	return HeroData.instance().level_cost(level)
 
 
 func can_level_up() -> bool:
-	return level < Config.HERO_MAX_LEVEL - 1 and xp >= level_up_cost()
+	return level < HeroData.instance().max_level - 1 and xp >= level_up_cost()
 
 
 ## Spends her XP on the next level: more HP (she gains the difference now) and
@@ -808,10 +808,10 @@ func level_up() -> bool:
 	xp -= level_up_cost()
 	var old_max := max_hp
 	level += 1
-	max_hp = Config.hero_stat("hp", level)
+	max_hp = HeroData.instance().hp_at(level)
 	if not dead:
 		hp = minf(max_hp, hp + max_hp - old_max)
-	village.events.info("The hero reached level %d: %d HP, %d damage" % [level + 1, int(max_hp), int(Config.hero_stat("damage", level))])
+	village.events.info("The hero reached level %d: %d HP, %d damage" % [level + 1, int(max_hp), int(HeroData.instance().damage_at(level))])
 	float_text("Level %d!" % (level + 1), UiTheme.GOLD)
 	play_level_up_fx()
 	village.sound("build")
@@ -931,7 +931,7 @@ func attack_camp(camp: MonsterCamp) -> void:
 func _attack_camp(delta: float) -> void:
 	# None of its monsters she can get to for a while: she gives up the order.
 	_camp_stuck = _camp_stuck + delta if not is_instance_valid(target) or target.dead else 0.0
-	if _camp_stuck >= float(Config.HERO["camp_give_up"]):
+	if _camp_stuck >= HeroData.instance().camp_give_up:
 		village.events.info("The hero can't get at the %s's monsters and gives up" % camp_target.display_name().to_lower())
 		_end_camp()
 		return
@@ -992,7 +992,7 @@ func _train(g: TrainingGrounds, delta: float) -> void:
 		return  # nothing left to pass on
 	_bob += delta * 9.0
 	sprite.rotation = sin(_bob) * 0.2  # sparring
-	_train_acc += Config.HERO["train_rate"] * delta
+	_train_acc += HeroData.instance().train_rate * delta
 	var n := minf(floorf(_train_acc), xp)  # (the last fraction of her XP goes too)
 	if n > 0:
 		_train_acc -= n
@@ -1001,10 +1001,10 @@ func _train(g: TrainingGrounds, delta: float) -> void:
 		var used := village.army.train(unit, n)
 		xp -= used
 		if unit.level > level_before and xp > 0:
-			train_pause = Config.HERO["train_pause"]
+			train_pause = HeroData.instance().train_pause
 			_train_acc = 0.0
 			sprite.rotation = 0.0
-			village.events.info("%s reached level %d. The hero pauses %d s: change her mode now to keep her %d XP." % [unit.label().capitalize(), unit.level + 1, int(Config.HERO["train_pause"]), xp])
+			village.events.info("%s reached level %d. The hero pauses %d s: change her mode now to keep her %d XP." % [unit.label().capitalize(), unit.level + 1, HeroData.instance().train_pause, xp])
 		changed.emit()
 
 
@@ -1016,21 +1016,21 @@ func _home_regen(_delta: float) -> void:
 
 
 ## A hit on her: what she wears may block it, scale it or strike back
-## (docs/items-design.md §6); "pure" (drowning, a drain) is never changed.
-func take_damage(amount: float, source = null, category: String = "pure") -> void:
+## (docs/items-design.md §6); PURE (drowning, a drain) is never changed.
+func take_damage(amount: float, source = null, category := Damage.Category.PURE) -> void:
 	if dead:
 		return
-	if category != "pure":
+	if category != Damage.Category.PURE:
 		var block := eq_block(category)
 		if block > 0.0 and randf() < block:  # (no roll without a shield: the defaults leave the random sequence alone)
 			float_text("Blocked", Color("cfd8e0"))
 			return
 		var foe: Enemy = source if is_instance_valid(source) and source is Enemy else null
-		if foe != null and category == "melee" and eq("thorns", 0.0) > 0.0 and not foe.dead:
-			foe.take_damage(amount * eq("thorns", 0.0), self, "pure")  # (thorn mail)
-		amount *= eq("taken") * eq_resist(category)
+		if foe != null and category == Damage.Category.MELEE and eq(&"thorns") > 0.0 and not foe.dead:
+			foe.take_damage(amount * eq(&"thorns"), self, Damage.Category.PURE)  # (thorn mail)
+		amount *= eq(&"taken") * eq_resist(category)
 		if foe != null and foe.flies():
-			amount *= eq("flyer_taken")
+			amount *= eq(&"flyer_taken")
 	hp -= amount
 	queue_redraw()
 	sprite.modulate = Color(1.0, 0.5, 0.45)
@@ -1084,11 +1084,11 @@ func status() -> String:
 		Mode.DEFEND:
 			if mode == Mode.TRAIN:
 				return "defending (no unit ready at training grounds)"
-			return "fighting a %s" % target.spec()["name"].to_lower() if is_instance_valid(target) and not target.dead else "guarding the village"
+			return "fighting a %s" % target.data().display_name.to_lower() if is_instance_valid(target) and not target.dead else "guarding the village"
 		Mode.SUPPORT:
 			var b := base()
 			if is_instance_valid(target) and not target.dead:
-				return "fighting a %s at %s" % [target.spec()["name"].to_lower(), b.village_name]
+				return "fighting a %s at %s" % [target.data().display_name.to_lower(), b.village_name]
 			if b == village:
 				return "no village to support"
 			return "defending %s" % b.village_name if at_home or grid_pos.distance_to(Vector2(b.center)) < 6.0 else "on the way to %s" % b.village_name
@@ -1115,71 +1115,87 @@ func _draw() -> void:
 # --- equipment (docs/items-design.md) -------------------------------------------------------
 
 ## The item in `slot`: what she wears there, or its default.
-func worn(slot: String) -> String:
-	return str(equipped.get(slot, Config.ITEM_DEFAULTS[slot]))
+func worn(slot: ItemData.Slot) -> String:
+	return str(equipped.get(slot, ItemData.default_id(slot)))
 
 
-## A modifier `key` of what she wears (Config.ITEMS): factors multiply across
-## the slots; a slot without it counts `none` (1: no change; 0 for a share).
-func eq(key: String, none := 1.0) -> float:
+## What she wears in `slot` (its default if nothing).
+func worn_item(slot: ItemData.Slot) -> ItemData:
+	return ItemData.find(worn(slot))
+
+
+## A modifier of what she wears, by its ItemData field name: factors (1 by
+## default) multiply across the slots; a share (0 by default) is 0 unless a
+## worn item has it (several multiply).
+func eq(field: StringName) -> float:
+	var none: float = ItemData.neutral(field)
 	var f := 1.0
 	var any := false
-	for slot: String in equipped:
-		var it: Dictionary = Config.ITEMS[equipped[slot]]
-		if it.has(key) and typeof(it[key]) in [TYPE_FLOAT, TYPE_INT]:
-			f *= float(it[key])
+	for slot: ItemData.Slot in equipped:
+		var v: float = worn_item(slot).get(field)
+		if v != none:
+			f *= v
 			any = true
 	return f if any else none
 
 
-func eq_flag(key: String) -> bool:
-	for slot: String in equipped:
-		if Config.ITEMS[equipped[slot]].get(key, false):
+## Does a worn item have flag `field` (an ItemData bool)?
+func eq_flag(field: StringName) -> bool:
+	assert(ItemData.neutral(field) is bool, "Hero.eq_flag: %s is no flag" % field)
+	for slot: ItemData.Slot in equipped:
+		if worn_item(slot).get(field):
 			return true
 	return false
 
 
-## The first worn item's value for `key` (a list or table), or `none`.
-func eq_value(key: String, none: Variant = null) -> Variant:
-	for slot: String in Config.ITEM_SLOTS:
-		if equipped.has(slot) and Config.ITEMS[equipped[slot]].has(key):
-			return Config.ITEMS[equipped[slot]][key]
-	return none
+## The first worn item (in slot order) with effect `field`, or null.
+func worn_with(field: StringName) -> ItemData:
+	for slot: ItemData.Slot in ItemData.Slot.values():
+		if equipped.has(slot) and worn_item(slot).has_effect(field):
+			return worn_item(slot)
+	return null
 
 
-## The share of a hit of `category` she still takes (resist tables multiply).
-func eq_resist(category: String) -> float:
+## The share of a hit of `category` she still takes (resistances multiply).
+func eq_resist(category: Damage.Category) -> float:
 	var f := 1.0
-	for slot: String in equipped:
-		f *= float((Config.ITEMS[equipped[slot]].get("resist", {}) as Dictionary).get(category, 1.0))
+	for slot: ItemData.Slot in equipped:
+		var r := worn_item(slot).resist
+		if r != null:
+			f *= r.factor(category)
 	return f
 
 
 ## The chance a hit of `category` is blocked whole (several blocks: each gets its chance).
-func eq_block(category: String) -> float:
+func eq_block(category: Damage.Category) -> float:
 	var through := 1.0
-	for slot: String in equipped:
-		through *= 1.0 - float((Config.ITEMS[equipped[slot]].get("block", {}) as Dictionary).get(category, 0.0))
+	for slot: ItemData.Slot in equipped:
+		var b := worn_item(slot).block
+		if b != null:
+			through *= 1.0 - b.chance(category)
 	return 1.0 - through
 
 
-## Her weapon's attack (Config.ATTACKS), or {} for her plain sword.
-func weapon_attack() -> Dictionary:
-	var a := str(Config.ITEMS[worn("weapon")].get("attack", ""))
-	return Config.ATTACKS[a] if a != "" else {}
+## Her weapon's attack, or null for her plain sword.
+func weapon_attack() -> AttackData:
+	var a := worn_item(ItemData.Slot.WEAPON).attack
+	return AttackData.find(a) if a != &"" else null
 
 
-func weapon_category() -> String:
-	return str(weapon_attack().get("category", Config.HERO["category"]))
+## What her blows do: her weapon's attack's category, else her sword's.
+func weapon_category() -> Damage.Category:
+	var a := weapon_attack()
+	return a.category if a != null else HeroData.instance().category
 
 
 ## Thrown axes: a ranged weapon.
 func throws() -> bool:
-	return str(weapon_attack().get("projectile", "")) != ""
+	var a := weapon_attack()
+	return a != null and a.projectile != ""
 
 
 func reaches_flyers() -> bool:
-	return throws() or eq_flag("hits_flyers")
+	return throws() or eq_flag(&"hits_flyers")
 
 
 ## Can she go for `e` with her weapon from where she stands? A thrown axe:
@@ -1189,9 +1205,9 @@ func reaches_flyers() -> bool:
 func can_hit(e: Enemy) -> bool:
 	if throws():
 		return e.targetable()
-	if not e.melee_ok(grid_pos, eq_flag("flame")):
+	if not e.melee_ok(grid_pos, eq_flag(&"flame")):
 		return false
-	if eq_flag("no_shore_reach") and not eq_flag("free_walk") and e.on_deep():
+	if eq_flag(&"no_shore_reach") and not eq_flag(&"free_walk") and e.on_deep():
 		return e.grid_pos.distance_to(grid_pos) <= reach_to(e)
 	return true
 
@@ -1200,18 +1216,18 @@ func can_hit(e: Enemy) -> bool:
 ## the shore (Enemy.melee_reach), except one with no shore reach (the great axe).
 func reach_to(e: Enemy) -> float:
 	if throws():
-		return float(Config.ITEMS[worn("weapon")]["range"])
-	var base := float(Config.HERO["attack_range"]) * eq("reach")
-	return base if eq_flag("no_shore_reach") else e.melee_reach(base)
+		return worn_item(ItemData.Slot.WEAPON).throw_range
+	var base := HeroData.instance().attack_range * eq(&"reach")
+	return base if eq_flag(&"no_shore_reach") else e.melee_reach(base)
 
 
 func attack_cooldown() -> float:
-	return float(Config.HERO["attack_cooldown"]) * eq("cooldown")
+	return HeroData.instance().attack_cooldown * eq(&"cooldown")
 
 
 ## One blow's damage before blessings and crits: her level's, times what she wears.
 func blow_damage() -> float:
-	return Config.hero_stat("damage", level) * eq("damage")
+	return HeroData.instance().damage_at(level) * eq(&"damage")
 
 
 ## A blade's blow on `foe` (and, with a great axe, everyone around her; with a
@@ -1219,18 +1235,18 @@ func blow_damage() -> float:
 func _land_blow(foe: Enemy, dmg: float) -> void:
 	var cat := weapon_category()
 	var hits: Array[Array] = [[foe, dmg]]
-	var circle: Array = eq_value("circle", [])
-	if not circle.is_empty():
+	var circle := worn_with(&"circle_radius")
+	if circle != null:
 		hits.clear()
 		for node in get_tree().get_nodes_in_group("enemies"):
 			var e := node as Enemy
-			if e.grid_pos.distance_to(grid_pos) <= float(circle[0]) and e.hurt_by(cat) and can_hit(e) and (reaches_flyers() or not e.flies() or e == foe):
-				hits.append([e, dmg * float(circle[1])])
-	var behind: Array = eq_value("behind", [])
-	if not behind.is_empty():
-		var b := _behind(foe, float(behind[1]))
+			if e.grid_pos.distance_to(grid_pos) <= circle.circle_radius and e.hurt_by(cat) and can_hit(e) and (reaches_flyers() or not e.flies() or e == foe):
+				hits.append([e, dmg * circle.circle_share])
+	var behind := worn_with(&"behind_share")
+	if behind != null:
+		var b := _behind(foe, behind.behind_reach)
 		if b != null:
-			hits.append([b, dmg * float(behind[0])])
+			hits.append([b, dmg * behind.behind_share])
 	var dealt := 0.0
 	var xp_factor := combat_xp_factor()  # (before the lifesteal below heals her)
 	for h in hits:
@@ -1240,17 +1256,17 @@ func _land_blow(foe: Enemy, dmg: float) -> void:
 		var before := e.hp + e.mount_hp
 		e.take_damage(h[1], self, cat)
 		dealt += before - maxf(e.hp, 0.0) - maxf(e.mount_hp, 0.0)
-		if eq("poison", 0.0) > 0.0 and not e.dead:
-			Poison.give(e, float(h[1]) * eq("poison", 0.0), self)
-		on_action("hit", xp_factor)
+		if eq(&"poison") > 0.0 and not e.dead:
+			Poison.give(e, float(h[1]) * eq(&"poison"), self)
+		on_action(HeroData.XpAction.HIT, xp_factor)
 		if e.dead:  # the last hit: a bonus
-			on_action("kill", xp_factor)
+			on_action(HeroData.XpAction.KILL, xp_factor)
 	var struck: Array = []
 	for h in hits:
 		struck.append(h[0])
 	look.blow_fx(foe, struck)
-	if eq("lifesteal", 0.0) > 0.0 and dealt > 0.0:
-		hp = minf(max_hp, hp + dealt * eq("lifesteal", 0.0))
+	if eq(&"lifesteal") > 0.0 and dealt > 0.0:
+		hp = minf(max_hp, hp + dealt * eq(&"lifesteal"))
 		queue_redraw()
 		changed.emit()
 
@@ -1287,34 +1303,34 @@ func _throw(foe: Enemy, dmg: float) -> void:
 			return
 		if is_instance_valid(self):
 			look.throw_fx(at)
-		(t as Enemy).take_damage(dmg, self if is_instance_valid(self) else null, str(a["category"]))
+		(t as Enemy).take_damage(dmg, self if is_instance_valid(self) else null, a.category)
 		if is_instance_valid(self) and not dead:
 			var xp_factor := combat_xp_factor()
-			on_action("hit", xp_factor)
+			on_action(HeroData.XpAction.HIT, xp_factor)
 			if t.dead:
-				on_action("kill", xp_factor))
+				on_action(HeroData.XpAction.KILL, xp_factor))
 	if game.replicator and game.replicator.hosting:
-		game.replicator.shot(str(Config.ITEMS[worn("weapon")]["attack"]), from, foe.hit_point())
+		game.replicator.shot(String(worn_item(ItemData.Slot.WEAPON).attack), from, foe.hit_point())
 
 
 ## Her net (an accessory) on its cooldown: thrown at her target when it is in range.
 func _tick_net(delta: float) -> void:
-	var n: Array = eq_value("net", [])
-	if n.is_empty():
+	var n := worn_with(&"net_cooldown")
+	if n == null:
 		return
 	net_cooldown = maxf(net_cooldown - delta, 0.0)
 	if net_cooldown > 0.0 or not is_instance_valid(target) or target.dead or in_hall:
 		return
-	if target.grid_pos.distance_to(grid_pos) > float(n[1]) or not target.can_be_netted():
+	if target.grid_pos.distance_to(grid_pos) > n.net_range or not target.can_be_netted():
 		return
-	target.net(float(n[2]))
-	net_cooldown = float(n[0])
+	target.net(n.net_time)
+	net_cooldown = n.net_cooldown
 	village.events.debug("the hero nets %s" % target.label())
 
 
 ## Ghosts within this many tiles of her show themselves (a lantern); 0: none.
 func ghost_light() -> float:
-	return 0.0 if dead or in_hall else eq("ghost_light", 0.0)
+	return 0.0 if dead or in_hall else eq(&"ghost_light")
 
 
 ## Why she can't change her equipment now ("" when she can): only while she is
@@ -1333,34 +1349,34 @@ func swap_error() -> String:
 	return ""
 
 
-## Puts on `id` (Config.ITEMS); whatever was in its slot goes to the armoury.
+## Puts on `id` (data/items/); whatever was in its slot goes to the armoury.
 ## The caller checks the armoury holds it and swap_error.
 func equip(id: String) -> void:
-	var slot := str(Config.ITEMS[id]["slot"])
+	var it := ItemData.find(id)
 	village.armoury.take(id)
-	var old := worn(slot)
-	equipped[slot] = id
-	if old != Config.ITEM_DEFAULTS[slot]:
+	var old := worn(it.slot)
+	equipped[it.slot] = id
+	if old != ItemData.default_id(it.slot):
 		village.armoury.items.append(old)  # (the place `id` left: never over the cap)
 		village.armoury.changed.emit()
-	village.events.info("The hero puts on the %s" % str(Config.ITEMS[id]["name"]).to_lower())
+	village.events.info("The hero puts on the %s" % it.display_name.to_lower())
 	apply_equipment()
 
 
 ## Takes off what is in `slot` (back to its default); it goes to the armoury.
-func unequip(slot: String) -> void:
+func unequip(slot: ItemData.Slot) -> void:
 	var old := worn(slot)
 	equipped.erase(slot)
 	village.armoury.add(old)
-	village.events.info("The hero takes off the %s" % str(Config.ITEMS[old]["name"]).to_lower())
+	village.events.info("The hero takes off the %s" % ItemData.find(old).display_name.to_lower())
 	apply_equipment()
 
 
 ## What she wears applies to what is set up front: walking speed, her jobs.
 func apply_equipment() -> void:
-	var spec: Dictionary = Config.HERO
+	var spec := HeroData.instance()
 	speed = walk_speed()
-	(jobs[Mode.BUILD] as BuildJob).efficiency = float(spec["build_efficiency"]) * eq("build")
-	(jobs[Mode.EXPLORE] as HeroExploreJob).reveal = float(spec["explore_reveal"]) * eq("explore")
-	(jobs[Mode.GATHER] as GatherJob).capacity = roundi(int(spec["gather_capacity"]) * eq("gather"))
+	(jobs[Mode.BUILD] as BuildJob).efficiency = spec.build_efficiency * eq(&"build")
+	(jobs[Mode.EXPLORE] as HeroExploreJob).reveal = spec.explore_reveal * eq(&"explore")
+	(jobs[Mode.GATHER] as GatherJob).capacity = roundi(spec.gather_capacity * eq(&"gather"))
 	changed.emit()

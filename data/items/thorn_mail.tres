@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://drk751h7hsrn7"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_rixh1"]
+
+[resource]
+script = ExtResource("1_rixh1")
+display_name = "Thorn mail"
+description = "Whoever strikes her in melee is cut by the thorns."
+slot = 1
+order = 14
+thorns = 0.3

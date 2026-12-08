@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://dr03ti17x26n8"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_yw5bt"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_t0j7e"]
+
+[sub_resource type="Resource" id="Resource_33mfy"]
+script = ExtResource("1_yw5bt")
+gold = 240
+food = 80
+
+[resource]
+script = ExtResource("2_t0j7e")
+display_name = "Cheaper specialising"
+description = "Specialising a unit costs 20 % less gold."
+tier = 2
+cost = SubResource("Resource_33mfy")
+time = 75.0
+order = 18
+excludes = "cheaper_recruits"
+branch_cost = 0.2

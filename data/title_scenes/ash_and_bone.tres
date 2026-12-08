@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="TitleSceneData" format=3 uid="uid://oh7kot4o0ghs"]
+
+[ext_resource type="Script" uid="uid://b18eutb8cefkt" path="res://ui/title/title_camera_spot.gd" id="1_g2q4x"]
+[ext_resource type="Script" uid="uid://4f38usyl1nss" path="res://ui/title/title_enemy_group.gd" id="2_4tri3"]
+[ext_resource type="Script" uid="uid://4f5juwiyprhg" path="res://ui/title/title_post.gd" id="3_phr56"]
+[ext_resource type="Script" uid="uid://ywv25beqdbil" path="res://ui/title/title_post_unit.gd" id="4_mjnsh"]
+[ext_resource type="Script" uid="uid://b6nl223ved1l2" path="res://ui/title/title_scene_data.gd" id="5_nwje5"]
+
+[sub_resource type="Resource" id="Resource_v07nb"]
+script = ExtResource("1_g2q4x")
+road = 17
+
+[sub_resource type="Resource" id="Resource_ui4vy"]
+script = ExtResource("1_g2q4x")
+road = 5
+
+[sub_resource type="Resource" id="Resource_ia5as"]
+script = ExtResource("2_4tri3")
+kinds = Array[String](["skeleton", "skeleton", "skeleton", "skeleton", "necromancer"])
+from_road = 22
+every = 18.0
+gap = 1.3
+wave = 13
+
+[sub_resource type="Resource" id="Resource_6tmg5"]
+script = ExtResource("4_mjnsh")
+kind = "inquisitor"
+level = 4
+
+[sub_resource type="Resource" id="Resource_dfjtq"]
+script = ExtResource("4_mjnsh")
+kind = "inquisitor"
+level = 3
+
+[sub_resource type="Resource" id="Resource_y71dx"]
+script = ExtResource("3_phr56")
+kind = "barracks"
+at = Vector2i(6, 10)
+level = 3
+units = Array[ExtResource("4_mjnsh")]([SubResource("Resource_6tmg5"), SubResource("Resource_dfjtq")])
+
+[sub_resource type="Resource" id="Resource_kmo0k"]
+script = ExtResource("4_mjnsh")
+kind = "high_priest"
+level = 3
+
+[sub_resource type="Resource" id="Resource_bnxcj"]
+script = ExtResource("3_phr56")
+kind = "tower"
+at = Vector2i(2, 5)
+level = 3
+units = Array[ExtResource("4_mjnsh")]([SubResource("Resource_kmo0k")])
+
+[sub_resource type="Resource" id="Resource_xo5af"]
+script = ExtResource("4_mjnsh")
+kind = "acolyte"
+level = 4
+
+[sub_resource type="Resource" id="Resource_0kc3n"]
+script = ExtResource("3_phr56")
+kind = "tower"
+at = Vector2i(12, 16)
+level = 2
+units = Array[ExtResource("4_mjnsh")]([SubResource("Resource_xo5af")])
+
+[resource]
+script = ExtResource("5_nwje5")
+display_name = "Ash and bone"
+order = 10
+map_type = "volcanic"
+map_seed = 5
+road = 1
+speed = 0.33
+hero = "defend"
+civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+buildings = Array[String](["farm", "camp"])
+posts = Array[ExtResource("3_phr56")]([SubResource("Resource_y71dx"), SubResource("Resource_bnxcj"), SubResource("Resource_0kc3n")])
+enemies = Array[ExtResource("2_4tri3")]([SubResource("Resource_ia5as")])
+camera_from = SubResource("Resource_v07nb")
+camera_to = SubResource("Resource_ui4vy")
+camera_zoom = 1.1

@@ -9,7 +9,7 @@ extends Node2D
 ## shadow rising, slower), or dust kicked up (a charging rider's hooves, a
 ## mount falling), or stakes of wood shooting up from the ground (Murder
 ## holes), or what a hero's weapon leaves where its blow lands (blow_*: small
-## and quick, Config.ITEMS "blow_fx"). Fades out on its own.
+## and quick, ItemData.blow_fx). Fades out on its own.
 
 const LIFE := 0.55
 ## Kinds that last longer than LIFE.

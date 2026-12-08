@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="FleeData" format=3 uid="uid://j7ee4g2jiehg"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_f5ob6"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_jjpqc"]
+[ext_resource type="Script" uid="uid://du8xau046yfa3" path="res://scripts/units/enemies/flee_data.gd" id="3_miosj"]
+
+[sub_resource type="Resource" id="Resource_um272"]
+script = ExtResource("1_f5ob6")
+food = 8
+
+[sub_resource type="Resource" id="Resource_gp5xh"]
+script = ExtResource("2_jjpqc")
+
+[resource]
+script = ExtResource("3_miosj")
+flee_search = 8.0
+flee_every = 3.0
+flee_time = 20.0
+behavior = "flee"
+display_name = "Horse"
+plural = "Horses"
+description = "A Legion rider's mount. Its corpse feeds a village; raised by a necromancer it bolts as an undead horse and soon falls apart."
+art = "horse"
+order = 27
+family = &"beasts"
+hp = 45.0
+speed = 1.5
+attack_cooldown = 1.0
+resist = SubResource("Resource_gp5xh")
+gold_on_kill = 2
+collect = SubResource("Resource_um272")
+scares = false
+hp_bar_y = -50.0
+ridden_hp = 60.0
+ridden_speed = 1.5

@@ -23,8 +23,8 @@ func _init() -> void:
 	# house, Pell's stall, Fiona's mages on the towers (they take no orders),
 	# the army that came with Brenna. No farms here.
 	difficulty = "easy"
-	enemy_scale = {"hp": 1.25, "damage": 1.2, "spell_damage": 1.2}
-	resources = {"gold": 520, "food": 240, "materials": 380}
+	enemy_scale = EnemyScale.make(1.25, 1.2, 1.2)
+	resources = Cost.make(520, 240, 380)  # gold, food, materials
 	campaign_items = ["first_kings_hand"]  # (from scenario 9; Brenna gives it to Fiona in the intro)
 	civilians = ["builder", "builder", "forester", "forester", "gatherer", "gatherer", "merchant", "princess"]
 	names = {"merchant": "Pell", "princess": "Fiona"}

@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="VampireData" format=3 uid="uid://8tn4yoa8tvba"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_sruxx"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_3node"]
+[ext_resource type="Script" uid="uid://knyc465laqge" path="res://scripts/units/enemies/vampire_data.gd" id="3_k34qt"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_1732x"]
+
+[sub_resource type="Resource" id="Resource_idvpf"]
+script = ExtResource("1_sruxx")
+gold = 8
+
+[sub_resource type="Resource" id="Resource_cycgd"]
+script = ExtResource("2_3node")
+magical = 0.67
+fire = 0.67
+holy = 1.5
+poison = 0.0
+
+[sub_resource type="Resource" id="Resource_87qq4"]
+script = ExtResource("4_1732x")
+order = 10
+from_wave = 13
+share = 0.05
+growth = 0.01
+max_share = 0.12
+
+[resource]
+script = ExtResource("3_k34qt")
+drain = 0.67
+bat_below = 0.33
+bat_time = 10.0
+bat_speed = 1.8
+bat_gate_heal = 0.33
+behavior = "vampire"
+display_name = "Vampire"
+description = "Drains life with its bites. Almost beaten, it turns into a bat once and flies away to heal."
+art = "vampire"
+order = 12
+family = &"undead"
+hp = 40.0
+speed = 0.9
+damage = 4.0
+attack_cooldown = 1.0
+resist = SubResource("Resource_cycgd")
+gold_on_kill = 6
+collect = SubResource("Resource_idvpf")
+unholy = true
+siege = 1.0
+wave_mix = SubResource("Resource_87qq4")

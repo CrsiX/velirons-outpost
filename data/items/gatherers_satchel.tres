@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://btuo3vqdberq6"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_r7mjb"]
+
+[resource]
+script = ExtResource("1_r7mjb")
+display_name = "Gatherer's satchel"
+description = "She carries more when gathering."
+slot = 2
+order = 20
+gather = 2.0

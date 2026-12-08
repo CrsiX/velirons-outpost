@@ -22,8 +22,8 @@ func _init() -> void:
 
 	# The baseline: a ruined outpost, three villagers, little of anything.
 	difficulty = "easy"
-	enemy_scale = {"hp": 0.5, "damage": 0.5, "spell_damage": 0.5}  # (weaker than Easy on purpose)
-	resources = {"gold": 150, "food": 120, "materials": 180}
+	enemy_scale = EnemyScale.make(0.5, 0.5, 0.5)  # (weaker than Easy on purpose)
+	resources = Cost.make(150, 120, 180)  # gold, food, materials
 	civilians = ["builder", "farmer", "forester"]
 	names = {"forester": "Einar"}
 	buildings = ["farm", "camp"]

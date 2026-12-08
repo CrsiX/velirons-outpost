@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bvii27uip8xiw"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_hvivv"]
+
+[resource]
+script = ExtResource("1_hvivv")
+display_name = "Swift boots"
+description = "She walks faster."
+slot = 3
+order = 24
+speed = 1.25

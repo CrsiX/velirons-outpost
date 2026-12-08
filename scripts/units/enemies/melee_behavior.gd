@@ -12,7 +12,7 @@ var _foe: Node = null  # a melee defender
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
-	if enemy.stat("damage") <= 0.0 or not enemy.targetable():
+	if enemy.hit_damage() <= 0.0 or not enemy.targetable():
 		return false  # (a crab under water swims on)
 	_attack_timer -= delta
 	_scan_timer -= delta
@@ -21,22 +21,22 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		var before = _foe
 		_foe = null
 		for node in enemy.get_tree().get_nodes_in_group("melee_defenders"):
-			if not node.dead and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON["attack_range"]:
+			if not node.dead and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE:
 				_foe = node
 				break
 		if _foe == null:  # villagers in reach get hit too (they flee)
 			for node in enemy.get_tree().get_nodes_in_group("villagers"):
-				if node.is_exposed() and not _unseen(enemy, node) and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON["attack_range"]:
+				if node.is_exposed() and not _unseen(enemy, node) and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE:
 					_foe = node
 					break
 		if _foe != null and not (is_instance_valid(before) and before == _foe):
 			enemy.game.log_for(_foe, EventLog.Level.DEBUG, "%s fights %s" % [enemy.label(), _foe.label()])
-	if not is_instance_valid(_foe) or _foe.dead or _unseen(enemy, _foe) or _foe.grid_pos.distance_to(enemy.grid_pos) > Config.SUMMON["attack_range"] * 1.5:
+	if not is_instance_valid(_foe) or _foe.dead or _unseen(enemy, _foe) or _foe.grid_pos.distance_to(enemy.grid_pos) > Config.SUMMON_ATTACK_RANGE * 1.5:
 		_foe = null
 		return false
 	enemy.face(_foe.grid_pos)
 	if _attack_timer <= 0.0:
-		_attack_timer = enemy.stat("attack_cooldown") / enemy.haste()
+		_attack_timer = enemy.data().attack_cooldown / enemy.haste()
 		enemy.swing(_foe.grid_pos)
 		cleave(enemy, _foe)
 		_hit(enemy, _foe)
@@ -48,4 +48,4 @@ func tick(enemy: Enemy, delta: float) -> bool:
 
 ## One blow at `foe` (a vampire drains from it, see VampireBehavior).
 func _hit(enemy: Enemy, foe: Node) -> void:
-	enemy.blow(foe, enemy.stat("damage"))
+	enemy.blow(foe, enemy.hit_damage())

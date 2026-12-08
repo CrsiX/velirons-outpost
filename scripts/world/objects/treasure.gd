@@ -38,13 +38,18 @@ func display_name() -> String:
 		if reward().has("relic"):
 			return "Dropped relic"
 		return "Dropped loot"
-	return Config.TREASURES[data["treasure"]]["name"]
+	return kind_data().display_name
 
 
 func loot_time() -> float:
 	if data.get("sack", false):
 		return 1.5
-	return float(Config.TREASURES[data["treasure"]]["loot_time"])
+	return kind_data().loot_time
+
+
+## Its kind's data (data/treasures/); not for a sack.
+func kind_data() -> TreasureData:
+	return TreasureData.find(StringName(str(data["treasure"])))
 
 
 func reward() -> Dictionary:
@@ -52,11 +57,11 @@ func reward() -> Dictionary:
 
 
 ## Where there are no items (Game.items_enabled), a treasure holding one pays
-## gold instead (ITEM_SOURCES "treasure_gold"); a relic this game can't use (a
+## gold instead (ITEM_SOURCES_TREASURE_GOLD); a relic this game can't use (a
 ## co-op one alone) is another one (Relics.usable).
 func setup_object(p_game: Game, p_index: int, p_data: Dictionary) -> void:
 	if p_data.get("reward", {}).has("equipment") and not p_game.items_enabled() and not p_game.is_client:
-		p_data["reward"] = {"gold": int(Config.ITEM_SOURCES["treasure_gold"])}
+		p_data["reward"] = {"gold": Config.ITEM_SOURCES_TREASURE_GOLD}
 	if p_data.get("reward", {}).has("relic") and not p_game.is_client:
 		p_data["reward"]["relic"] = Relics.usable(p_game, str(p_data["reward"]["relic"]), p_index)
 	super.setup_object(p_game, p_index, p_data)
@@ -73,7 +78,7 @@ func guard() -> MonsterCamp:
 
 ## What it is if it is no treasure but a place to see (the throne hall), or "".
 func landmark() -> String:
-	return "" if data.get("sack", false) else str(Config.TREASURES[data["treasure"]].get("landmark", ""))
+	return "" if data.get("sack", false) else kind_data().landmark
 
 
 ## Can the hero go for it now?
@@ -105,8 +110,8 @@ func _a_name() -> String:
 
 ## "a buried chest", "an old ...", but "overgrown ruins", "dragon bones" (plurals).
 static func with_article(name: String) -> String:
-	for id: String in Config.ITEMS:
-		if Config.campaign_item(id) and str(Config.ITEMS[id]["name"]) == name:
+	for id in ItemData.ids():
+		if ItemData.is_campaign(id) and ItemData.find(id).display_name == name:
 			return "the " + name  # (one of a kind: the First King's Hand)
 	if name.ends_with("s"):
 		return name
@@ -181,9 +186,9 @@ static func reward_text(r: Dictionary) -> String:
 	return ", ".join(parts)
 
 
-## A campaign item's name (a treasure's "item", a Config.ITEMS key).
+## A campaign item's name (a treasure's "item", an item id, data/items/).
 static func item_name(id: String) -> String:
-	return str(Config.ITEMS.get(id, {}).get("name", id))
+	return ItemData.name_of(id)
 
 
 func info() -> Dictionary:

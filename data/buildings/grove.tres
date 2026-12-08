@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://c6knryss4d5eg"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_wm4xo"]
+[ext_resource type="Resource" uid="uid://cvxckct6wemb5" path="res://data/building_levels/barracks.tres" id="2_lje28"]
+[ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="3_mvusr"]
+
+[sub_resource type="Resource" id="Resource_t3v2j"]
+script = ExtResource("1_wm4xo")
+materials = 40
+
+[resource]
+script = ExtResource("3_mvusr")
+display_name = "Druids' Grove"
+description = "2x2. The druids' own barracks by their stone circle. They turn out for enemies near it, but take no orders."
+order = 11
+cost = SubResource("Resource_t3v2j")
+build_time = 16.0
+size = 2
+art = "grove"
+defense = "wood_defense"
+hp = Array[float]([400.0, 400.0, 400.0])
+level_table = ExtResource("2_lje28")
+campaign = true

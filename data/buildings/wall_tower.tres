@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://b4bbnepsnsbpp"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_uoqhd"]
+[ext_resource type="Resource" uid="uid://cdsvwxjltp7dw" path="res://data/building_levels/tower.tres" id="2_odd0n"]
+[ext_resource type="Script" uid="uid://wqfrte3ls2em" path="res://scripts/buildings/tower_data.gd" id="3_r0sg7"]
+
+[sub_resource type="Resource" id="Resource_s2upm"]
+script = ExtResource("1_uoqhd")
+materials = 60
+
+[resource]
+script = ExtResource("3_r0sg7")
+base_range = 4.8
+display_name = "Wall Tower"
+description = "The towers at the corners of the village walls. They come with the village; station a unit on them and upgrade them like watchtowers."
+order = 13
+cost = SubResource("Resource_s2upm")
+build_time = 14.0
+art = "wall_tower"
+hp = Array[float]([200.0, 400.0, 800.0, 1200.0, 1600.0])
+level_table = ExtResource("2_odd0n")
+piece = true
+material_scaled = true

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3 uid="uid://bi7kga2606hfh"]
+
+[ext_resource type="Script" path="res://scripts/world/zone_art.gd" id="1_6l5md"]
+[ext_resource type="Script" path="res://scripts/world/zone_data.gd" id="2_80r11"]
+
+[sub_resource type="Resource" id="Resource_lr86s"]
+script = ExtResource("1_6l5md")
+art = "tree_oak"
+
+[sub_resource type="Resource" id="Resource_xh5f0"]
+script = ExtResource("1_6l5md")
+art = "tree_oak_1"
+
+[sub_resource type="Resource" id="Resource_jdadm"]
+script = ExtResource("1_6l5md")
+art = "tree_oak_2"
+
+[resource]
+script = ExtResource("2_80r11")
+display_name = "Meadow"
+ground = Array[String](["tile_meadow_0", "tile_meadow_1", "tile_meadow_2"])
+trees = 0.06
+tree_mix = Array[ExtResource("1_6l5md")]([SubResource("Resource_lr86s"), SubResource("Resource_xh5f0"), SubResource("Resource_jdadm")])
+farm_bonus = 0.2
+bridge_style = "stone"

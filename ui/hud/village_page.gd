@@ -1,7 +1,7 @@
 class_name VillagePage
 extends DockPage
 ## The dock's Village tab: an entry per villager role that can be recruited
-## (Config.CIVILIAN_ORDER; the priest and the princess come with their
+## (CivilianData.order; the priest and the princess come with their
 ## scenarios), its count in the title and what it is doing in the text; in
 ## co-op also *Send resources...* (help for another village).
 
@@ -21,12 +21,13 @@ func set_columns(n: int) -> void:
 
 
 func _build() -> void:
-	for role: String in Config.CIVILIAN_ORDER:
-		var spec: Dictionary = Config.CIVILIANS[role]
-		if not spec.get("recruit", true):
+	for id in CivilianData.ids():
+		var role := String(id)
+		var spec := CivilianData.find(id)
+		if not spec.recruitable:
 			continue
 		var e := _entry(grid)
-		e.set_data(Art.tex("unit_" + role), spec["name"], spec["desc"], "Recruit  (%s)" % Config.cost_icons(spec["cost"]))
+		e.set_data(Art.tex("unit_" + role), spec.display_name, spec.description, "Recruit  (%s)" % spec.cost.icons())
 		e.pressed.connect(_recruit.bind(role))
 		entries[role] = e
 	send_entry = _entry(grid)
@@ -39,8 +40,9 @@ func _refresh() -> void:
 	var pop := village.population
 	for role: String in entries:
 		var e: DockEntry = entries[role]
-		var desc: String = Config.CIVILIANS[role]["desc"]
-		e.title_label.text = "%s  ×%d" % [Config.CIVILIANS[role]["name"], pop.count(role)]
+		var spec := CivilianData.find(role)
+		var desc := spec.description
+		e.title_label.text = "%s  ×%d" % [spec.display_name, pop.count(role)]
 		e.button.disabled = pop.recruit_error(role) != ""
 		e.visible = game.available(role)
 		match role:

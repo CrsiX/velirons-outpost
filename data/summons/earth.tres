@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SummonData" format=3 uid="uid://bqv3ofwnocr6f"]
+
+[ext_resource type="Script" uid="uid://cxp4jtu8vuqrp" path="res://scripts/units/summon_data.gd" id="1_5n04o"]
+
+[resource]
+script = ExtResource("1_5n04o")
+display_name = "Earth Elemental"
+art = "unit_earth_elemental"
+hp = 1.0
+damage = 1.0
+speed = 1.1
+category = 0
+regen = 0.04
+targeting_better = "strongest"

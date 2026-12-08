@@ -1,7 +1,7 @@
 class_name BalanceEconomy
 extends BalancePart
 ## The economy part of the balancing bot's player: the same for every policy
-## (Config.BALANCE_ECONOMY). It keeps the village alive and building:
+## (BalanceConfig.ECONOMY). It keeps the village alive and building:
 ##
 ##  1. repairs of gates, walls and wall towers,
 ##  2. a working farm (one that stands, and a farmer on it),
@@ -15,11 +15,11 @@ extends BalancePart
 
 const PIECES: Array[String] = ["gate", "wall", "wall_tower"]
 
-var _eco: Dictionary = Config.BALANCE_ECONOMY
+var _eco: Dictionary = BalanceConfig.ECONOMY
 ## Game clock since when no farm stood (-1: one stands).
 var _farmless_since := -1.0
 ## (game clock, building material the foresters brought so far), sampled
-## for the material rate (BALANCE_BOT "material_window").
+## for the material rate (BalanceConfig.BOT "material_window").
 var _material_log: Array[Vector2] = []
 
 
@@ -49,7 +49,7 @@ func second() -> void:
 
 # --- sites nobody builds ------------------------------------------------------------------
 
-## A site no builder has touched for BALANCE_BOT "stuck_site_after" s (it can't
+## A site no builder has touched for BalanceConfig.BOT "stuck_site_after" s (it can't
 ## be reached, say) is cancelled, its tile is not tried again, and the building
 ## is placed again somewhere else: it would hold the queue and, for a farm or a
 ## camp, the military's builds for good.
@@ -98,7 +98,7 @@ func _repair(wanted: Callable) -> void:
 func _rebuild_huts() -> void:
 	if village.construction.ruined_huts().is_empty():
 		return
-	var rebuild := Hut.rebuild_cost()
+	var rebuild := Hut.rebuild_cost().to_dict()
 	if _can_afford(rebuild):
 		_cmd("rebuild_all_huts")
 	else:
@@ -108,7 +108,7 @@ func _rebuild_huts() -> void:
 
 func _restore_ruins() -> void:
 	for o in game.world.map_objects:  # claimed ruins become watchtowers
-		if o is RuinedTower and o.village == village and not p.repair_wanted and _site_room() and _can_afford(RuinedTower.restore_cost()):
+		if o is RuinedTower and o.village == village and not p.repair_wanted and _site_room() and _can_afford(RuinedTower.restore_cost().to_dict()):
 			_cmd("restore_ruin", {"ruin": o.nid})
 
 
@@ -222,7 +222,7 @@ func _villagers() -> void:
 		var err := pop.recruit_error(role)
 		if err == "No free home (%d/%d)" % [pop.count(), pop.cap()]:
 			return
-		if err != "" or village.economy.amount("food") < float(Config.CIVILIANS[role]["cost"]["food"]) + float(_params["min_food"]):
+		if err != "" or village.economy.amount("food") < float(CivilianData.find(role).cost.food) + float(_params["min_food"]):
 			return
 		_cmd("recruit_villager", {"role": role})
 
@@ -267,7 +267,7 @@ func _working(kind: String) -> int:
 ## A farm or camp placed lately still waits to be built. The game's build queue
 ## puts them last (after military repairs, buildings and upgrades), so the
 ## military holds its new buildings and upgrades meanwhile; not for longer than
-## BALANCE_BOT "economy_site_patience" s, or a site nobody can reach would stop it.
+## BalanceConfig.BOT "economy_site_patience" s, or a site nobody can reach would stop it.
 func site_open() -> bool:
 	for kind: String in ["farm", "camp"]:
 		for b in _buildings_of(kind):
@@ -414,22 +414,24 @@ func trade() -> void:
 ## Buys at least `lack` of `good` (as gold allows) the cheaper way.
 func _buy(good: String, lack: int) -> void:
 	var spare := int(_gold() - float(_params["gold_reserve"]))
-	var em: Dictionary = Config.EMERGENCY_TRADE[good]
+	var em_res := Economy.res_of(good)
+	var em_amount: int = Config.EMERGENCY_TRADE_AMOUNT[em_res]
+	var em_gold: int = Config.EMERGENCY_TRADE_GOLD[em_res]
 	var m := village.market()
-	var lot: Dictionary = Config.MARKET["buy"].get(good, {})
-	var market_ok := m != null and not lot.is_empty() and m.buy_error(good) == "" \
-			and float(lot["gold"]) / float(lot["amount"]) < float(em["gold"]) / float(em["amount"])
+	var lot := MarketData.instance().good_of(good)
+	var market_ok := m != null and lot != null and m.buy_error(good) == "" \
+			and float(lot.gold) / float(lot.amount) < float(em_gold) / float(em_amount)
 	if market_ok:
 		var got := 0
-		while got < lack and spare >= int(lot["gold"]) and m.buy_error(good) == "":
+		while got < lack and spare >= lot.gold and m.buy_error(good) == "":
 			var r := _cmd("market_buy", {"building": m.nid, "good": good})
 			if not r["ok"]:
 				break
-			got += int(r.get("amount", lot["amount"]))
-			spare -= int(lot["gold"])
+			got += int(r.get("amount", lot.amount))
+			spare -= lot.gold
 		if got >= lack:
 			return
 		lack -= got
-	var bundles := mini(ceili(float(lack) / float(em["amount"])), spare / int(em["gold"]))
+	var bundles := mini(ceili(float(lack) / float(em_amount)), spare / em_gold)
 	if bundles >= 1:
 		_cmd("emergency_buy", {"good": good, "bundles": bundles})

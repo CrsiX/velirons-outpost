@@ -15,6 +15,8 @@ signal sell_requested(id: String)
 const RowScene := preload("res://ui/hud/armoury_row.tscn")
 ## Seconds between refreshes while open (whether she can change now).
 const TICK := 0.25
+## The Relics tab, beside one per ItemData.Slot.
+const RELICS_TAB := -1
 
 ## The content's width at most; less on a narrow screen.
 @export var max_width := 480.0
@@ -23,10 +25,10 @@ const TICK := 0.25
 @export var min_list_height := 160.0
 @export var max_list_height := 460.0
 
-## The tab shown: a slot of Config.ITEM_SLOTS, or "relics".
-var slot := "weapon"
-## Slot (or "relics") -> its tab button.
-var tabs := {}
+## The tab shown: an ItemData.Slot, or RELICS_TAB.
+var slot: int = ItemData.Slot.WEAPON
+## ItemData.Slot (or RELICS_TAB) -> its tab button.
+var tabs: Dictionary[int, Button] = {}
 
 var _game: Game
 var _village: Village
@@ -40,10 +42,10 @@ var _tick := 0.0
 
 func _ready() -> void:
 	super()
-	tabs = {"weapon": %WeaponTab, "armour": %ArmourTab, "accessory": %AccessoryTab, "movement": %MovementTab, "relics": %RelicsTab}
-	for s: String in tabs:
-		var b: Button = tabs[s]
-		b.text = Config.ITEM_SLOT_NAMES.get(s, "Relics")
+	tabs = {ItemData.Slot.WEAPON: %WeaponTab, ItemData.Slot.ARMOUR: %ArmourTab, ItemData.Slot.ACCESSORY: %AccessoryTab, ItemData.Slot.MOVEMENT: %MovementTab, RELICS_TAB: %RelicsTab}
+	for s: int in tabs:
+		var b := tabs[s]
+		b.text = Config.ITEM_SLOT_NAMES[s] if s != RELICS_TAB else "Relics"
 		b.pressed.connect(open.bind(s))
 
 
@@ -62,8 +64,8 @@ func bind_village(v: Village) -> void:
 	close()
 
 
-## Opens it on `p_slot` (a slot of Config.ITEM_SLOTS, or "relics").
-func open(p_slot: String) -> void:
+## Opens it on `p_slot` (an ItemData.Slot, or RELICS_TAB).
+func open(p_slot: int) -> void:
 	slot = p_slot
 	_shown = ""
 	open_dialog()
@@ -98,16 +100,16 @@ func refresh() -> void:
 	var arm := _village.armoury
 	var err := h.swap_error()
 	status_label.text = "Armoury: %d / %d items and relics.  %s" % [arm.count(), arm.cap(), err if err != "" else "She can change now."]
-	var state := "|".join([slot, str(h.equipped), str(arm.items), str(_village.relics), err, sell_error("")])
+	var state := "|".join([str(slot), str(h.equipped), str(arm.items), str(_village.relics), err, sell_error("")])
 	if state == _shown:
 		return
 	_shown = state
-	for s: String in tabs:
+	for s: int in tabs:
 		UiTheme.style_selected(tabs[s], s == slot)
 	for c in list.get_children():
 		list.remove_child(c)
 		c.queue_free()
-	if slot == "relics":
+	if slot == RELICS_TAB:
 		_relics()
 	else:
 		_items(h, arm, err)
@@ -115,14 +117,15 @@ func refresh() -> void:
 
 
 func _items(h: Hero, arm: Armoury, err: String) -> void:
+	var slot_now := slot as ItemData.Slot
 	_heading("Wearing")
 	var take_off := ""
-	if h.equipped.has(slot):
+	if h.equipped.has(slot_now):
 		take_off = "Take off" if not arm.full() else "Take off (the armoury is full)"
-	var worn := _row(h.worn(slot), 1, take_off, err != "" or arm.full(), err, false)
-	worn.action_pressed.connect(func(_id: String) -> void: _command("unequip", {"slot": slot}))
+	var worn := _row(h.worn(slot_now), 1, take_off, err != "" or arm.full(), err, false)
+	worn.action_pressed.connect(func(_id: String) -> void: _command("unequip", {"slot": slot_now}))
 	_heading("In the armoury")
-	var items := arm.for_slot(slot)
+	var items := arm.for_slot(slot_now)
 	if items.is_empty():
 		_note("Nothing for this slot yet.", &"MutedLabel")
 	var seen := {}
@@ -137,8 +140,8 @@ func _items(h: Hero, arm: Armoury, err: String) -> void:
 ## The village-wide and map-wide relics the village has (a duplicate: its
 ## count, doing nothing more).
 func _relics() -> void:
-	for reach: String in ["village", "map"]:
-		_heading("Village-wide: for the village" if reach == "village" else "Map-wide: for everyone")
+	for reach: RelicData.Reach in [RelicData.Reach.VILLAGE, RelicData.Reach.MAP]:
+		_heading("Village-wide: for the village" if reach == RelicData.Reach.VILLAGE else "Map-wide: for everyone")
 		var seen := {}
 		for id in _village.relics:
 			if seen.has(id) or Relics.reach(id) != reach:

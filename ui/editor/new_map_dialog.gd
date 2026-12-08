@@ -60,7 +60,7 @@ func _show() -> void:
 	sizes.set_items(size_items, choice["size"], 4)
 	generated.visible = not choice["blank"]
 	var type_items := []
-	for k in Config.MAP_TYPE_ORDER + ["random"]:
+	for k in MapTypeData.keys() + ["random"]:
 		type_items.append([k, Settings.map_type_name(k)])
 	types.set_items(type_items, choice["type"], 3)
 	var village_items := []

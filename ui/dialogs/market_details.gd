@@ -32,7 +32,7 @@ func _ready() -> void:
 	buttons.assign([%Action, %Action2])
 	for i in buttons.size():
 		buttons[i].pressed.connect(func() -> void: action_pressed.emit(i))
-	for step: int in Config.MARKET["price_steps"]:
+	for step: int in Config.MARKET_PRICE_STEPS:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.theme_type_variation = &"SmallButton"

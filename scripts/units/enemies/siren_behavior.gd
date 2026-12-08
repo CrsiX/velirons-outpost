@@ -27,7 +27,7 @@ var _lured: Array[Node] = []
 
 func tick(enemy: Enemy, delta: float) -> bool:
 	_clock += delta
-	var radius := enemy.stat("song_radius")
+	var radius := _siren(enemy).song_radius
 	_scan -= delta
 	if _scan <= 0.0:
 		_scan = 0.25
@@ -48,7 +48,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_patience += delta
 	if _hold:
 		_held += delta
-	if _patience >= enemy.stat("patience") or _held >= enemy.stat("max_hold"):
+	if _patience >= _siren(enemy).patience or _held >= _siren(enemy).max_hold:
 		_march = true
 		home_village(enemy).events.debug("%s gives up waiting and heads for the gate" % enemy.label())
 		return false
@@ -69,7 +69,7 @@ func _look(enemy: Enemy, radius: float) -> void:
 			continue
 		nearest = minf(nearest, Vector2(b.tile).distance_to(enemy.grid_pos))
 	_near_song = nearest <= radius
-	_hold = nearest <= enemy.stat("hold_range")
+	_hold = nearest <= _siren(enemy).hold_range
 
 
 ## Under while travelling in deep water; up when one of ours is near; down for
@@ -107,7 +107,7 @@ func _sing(enemy: Enemy, delta: float, radius: float) -> void:
 		var s := Combat.song_at(game, u.grid_pos)
 		if float(s[0]) <= 0.0 or (s[1] as Dictionary).get("e") != enemy:
 			continue  # (a High Priest shields it, or another siren's song is stronger)
-		var step := (enemy.grid_pos - u.grid_pos).normalized() * enemy.stat("song_pull") * float(s[0]) * delta
+		var step := (enemy.grid_pos - u.grid_pos).normalized() * _siren(enemy).song_pull * float(s[0]) * delta
 		u.force_move(step, enemy)
 		_lured.append(u)
 
@@ -115,9 +115,9 @@ func _sing(enemy: Enemy, delta: float, radius: float) -> void:
 func on_hurt(enemy: Enemy) -> void:
 	if _dive_left > 0.0 or not enemy.on_deep() or not enemy.can_submerge():
 		return
-	if recent_loss(_hp_log, _clock, enemy.stat("dive_window"), enemy.hp) >= enemy.stat("dive_loss") * enemy.max_hp:
+	if recent_loss(_hp_log, _clock, _siren(enemy).dive_window, enemy.hp) >= _siren(enemy).dive_loss * enemy.max_hp:
 		if enemy.dive_down():
-			_dive_left = Relics.dive_time(enemy.game, enemy.stat("dive_time"))  # (a Stormglass)
+			_dive_left = Relics.dive_time(enemy.game, _siren(enemy).dive_time)  # (a Stormglass)
 			_hp_log.clear()
 			home_village(enemy).events.debug("%s dives away from the attack" % enemy.label())
 
@@ -125,3 +125,8 @@ func on_hurt(enemy: Enemy) -> void:
 func on_death(enemy: Enemy) -> void:
 	enemy.fx.erase("song")
 	_lured.clear()
+
+
+## Its kind's data.
+static func _siren(e: Enemy) -> SirenData:
+	return e.data() as SirenData

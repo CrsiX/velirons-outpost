@@ -1,6 +1,6 @@
 class_name CaptainBehavior
 extends MountedBehavior
-## A Dread Legion captain (Config.ENEMIES["legion_captain"]; the campaign's
+## A Dread Legion captain (data/enemies/legion_captain.tres; the campaign's
 ## Lysa and Torben, docs/scenarios-design.md §7.7) fights like a footman,
 ## harder. It is never killed: the moment its HP would drop below
 ## `retreat_below` of its max, it keeps that much and falls back
@@ -17,7 +17,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 
 
 func on_hurt(enemy: Enemy) -> void:
-	var floor_hp := enemy.max_hp * float(enemy.spec()["retreat_below"])
+	var floor_hp := enemy.max_hp * _captain(enemy).retreat_below
 	if enemy.hp >= floor_hp:
 		return
 	enemy.hp = maxf(floor_hp, enemy.hp) if not enemy.retreating else maxf(enemy.hp, 1.0)
@@ -30,7 +30,7 @@ func _fall_back(enemy: Enemy) -> void:
 	_foe = null
 	if enemy.sieging:
 		enemy.leave_siege()
-	enemy.speed = enemy.base_speed * float(enemy.spec()["retreat_speed"])
+	enemy.speed = enemy.base_speed * enemy.data().retreat_speed
 	enemy.base_speed = enemy.speed
 	enemy.modulate.a = 0.75
 	var v := enemy.target_village
@@ -66,3 +66,8 @@ func on_path_end(enemy: Enemy) -> bool:
 		return super.on_path_end(enemy)
 	enemy.vanish()
 	return true
+
+
+## Its kind's data.
+static func _captain(e: Enemy) -> CaptainData:
+	return e.data() as CaptainData

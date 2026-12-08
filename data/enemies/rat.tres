@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RatData" format=3 uid="uid://t0bu20s0tser"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_f7t2k"]
+[ext_resource type="Script" uid="uid://clu4irjo7v7ep" path="res://scripts/units/enemies/pack_spawn.gd" id="2_lclod"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="3_yg1s8"]
+[ext_resource type="Script" uid="uid://cgwh68v5ljamr" path="res://scripts/units/enemies/rat_data.gd" id="4_k8ko8"]
+
+[sub_resource type="Resource" id="Resource_uavmj"]
+script = ExtResource("1_f7t2k")
+
+[sub_resource type="Resource" id="Resource_25g3m"]
+script = ExtResource("2_lclod")
+from_wave = 3
+chance = 0.6
+count = Vector2i(1, 2)
+more_every = 5
+size = Vector2i(4, 7)
+gap = 0.25
+
+[sub_resource type="Resource" id="Resource_s45yg"]
+script = ExtResource("3_yg1s8")
+
+[resource]
+script = ExtResource("4_k8ko8")
+farm_search = 6.0
+bite_range = 2.5
+farm_eat = 0.2
+gate_eat = 5
+gate_eat_share = 0.05
+vanish_after = 30.0
+give_up_after = 15.0
+give_up_check = 1.0
+give_up_chance = 0.5
+behavior = "rat"
+display_name = "Rat"
+description = "Comes in fast packs and goes for the farms, eating their food. Rats that get through a gate eat from the stores."
+art = "rat"
+order = 8
+family = &"beasts"
+hp = 7.0
+speed = 2.4
+damage = 0.6
+attack_cooldown = 0.8
+resist = SubResource("Resource_s45yg")
+gold_on_kill = 1
+collect = SubResource("Resource_uavmj")
+corpse = false
+entry = "slip"
+packs = SubResource("Resource_25g3m")

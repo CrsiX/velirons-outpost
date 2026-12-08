@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://b1jt1vlo03qad"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_8yek4"]
+
+[resource]
+script = ExtResource("1_8yek4")
+display_name = "Great axe"
+description = "A full circle of blows: every enemy around her, each for less. Too unwieldy to strike from the shore at what is out on deep water."
+order = 6
+blow_fx = "blow_sweep"
+circle_radius = 1.4
+circle_share = 0.6
+no_shore_reach = true

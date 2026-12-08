@@ -52,12 +52,12 @@ static func wrap_label(l: Label, w: float) -> void:
 func set_data(r: Research, p_id: String, w: float, p_live: bool) -> void:
 	id = p_id
 	live = p_live
-	var a: Dictionary = Config.ADVANCEMENTS[id]
+	var a := AdvancementData.find(id)
 	badge.texture = Art.tex(Config.advancement_icon(id))
-	name_label.text = str(a["name"])
+	name_label.text = a.display_name
 	wrap_label(name_label, w - badge.custom_minimum_size.x - (badge.get_parent() as BoxContainer).get_theme_constant("separation"))
-	sub_label.text = "%s, tier %d" % [Config.ADVANCEMENT_CATEGORIES[a["category"]], int(a["tier"])]
-	desc_label.text = str(a["desc"])
+	sub_label.text = "%s, tier %d" % [Config.ADVANCEMENT_CATEGORIES[a.category], a.tier]
+	desc_label.text = a.description
 	wrap_label(desc_label, w)
 	for c in conditions.get_children():
 		if c is ResearchCondition:
@@ -68,9 +68,9 @@ func set_data(r: Research, p_id: String, w: float, p_live: bool) -> void:
 		conditions.add_child(row)
 		conditions.move_child(row, note_label.get_index())
 		row.set_data(str(c[0]), c[1], w)
-	note_label.visible = a.has("excludes")
-	if a.has("excludes"):
-		note_label.text = "A final choice: researching it locks %s for good." % Config.ADVANCEMENTS[str(a["excludes"])]["name"]
+	note_label.visible = a.excludes != ""
+	if a.excludes != "":
+		note_label.text = "A final choice: researching it locks %s for good." % AdvancementData.find(a.excludes).display_name
 		wrap_label(note_label, w)
 	var why := r.error(id) if live and r.current != id and not r.has(id) and not r.locked.has(id) else ""
 	reason_label.text = why if live else _longest_reason(r)
@@ -88,12 +88,12 @@ func set_data(r: Research, p_id: String, w: float, p_live: bool) -> void:
 		action_button.rich_text = "Researched"
 		action_button.disabled = true
 	elif r.locked.has(id):
-		action_button.rich_text = "Locked by %s" % Config.ADVANCEMENTS[str(a["excludes"])]["name"]
+		action_button.rich_text = "Locked by %s" % AdvancementData.find(a.excludes).display_name
 		action_button.disabled = true
 	else:
-		action_button.rich_text = "Research  (%s, %d s)" % [Config.cost_icons(a["cost"]), int(a["time"])]
+		action_button.rich_text = "Research  (%s, %d s)" % [a.cost.icons(), int(a.time)]
 		action_button.disabled = why != ""
-		if a.has("excludes") and why == "":
+		if a.excludes != "" and why == "":
 			action_button.theme_type_variation = &"PrimaryButton"
 
 
@@ -101,7 +101,7 @@ func set_data(r: Research, p_id: String, w: float, p_live: bool) -> void:
 func update_bar(r: Research) -> void:
 	if r.current == "" or r.current != id or not progress.visible:
 		return
-	progress.value = r.progress / float(Config.ADVANCEMENTS[r.current]["time"])
+	progress.value = r.progress / AdvancementData.find(r.current).time
 	progress.tooltip_text = "%d s left" % ceili(r.time_left())
 	var back := r.cancel_refund()
 	var label := "Cancel  (+%s)" % Config.cost_icons(back) if not back.is_empty() else "Cancel"
@@ -119,7 +119,7 @@ func _longest_reason(r: Research) -> String:
 	for c in r.conditions(id):
 		cands.append("Needs: %s" % c[0])
 	for other in r.offered():
-		cands.append("Already researching %s" % Config.ADVANCEMENTS[other]["name"])
+		cands.append("Already researching %s" % AdvancementData.find(other).display_name)
 	for t in cands:
 		if t.length() > out.length():
 			out = t

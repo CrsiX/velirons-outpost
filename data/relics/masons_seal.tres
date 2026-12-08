@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://cmjrryce5eq0s"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_5knfe"]
+
+[resource]
+script = ExtResource("1_5knfe")
+display_name = "Mason's seal"
+description = "repairs cost 20 % less"
+order = 5
+repair_cost = 0.2

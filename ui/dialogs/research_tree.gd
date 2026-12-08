@@ -140,8 +140,7 @@ func _draw() -> void:
 	var half := node_side / 2.0
 	var drawn_pairs := {}
 	for id: String in centres:
-		var a: Dictionary = Config.ADVANCEMENTS[id]
-		var partner := str(a.get("excludes", ""))
+		var partner := AdvancementData.find(id).excludes
 		var paired := centres.has(partner)
 		# A pair's bar, once for the pair.
 		if paired and not drawn_pairs.has(partner):
@@ -158,7 +157,7 @@ func _draw() -> void:
 				to = ((centres[id] as Vector2) + (centres[partner] as Vector2)) / 2.0
 			elif _same_needs(id, partner):
 				continue  # (the partner drew the stem)
-		for g in Research.needs_groups(a.get("needs", [])):
+		for g in Research.needs_groups(AdvancementData.find(id).needs):
 			if not centres.has(g[0]):
 				continue
 			var from: Vector2 = centres[g[0]] - Vector2(0.0, half)
@@ -180,11 +179,11 @@ func _draw() -> void:
 
 ## Where each of `ids` (one category's) stands: {"pos": {id: Vector2(slot, row)},
 ## "width": slots}; row 0 is tier 1 (drawn at the bottom), row 1 tier 2. Each
-## group of advancements joined by lines gets its own columns, in Config order;
+## group of advancements joined by lines gets its own columns, in the data's order;
 ## its wider row takes one slot per node (a pair's halves side by side), the
 ## other row stands over or under what it is joined to.
 static func layout(ids: Array[String], gap := 0.25) -> Dictionary:
-	var order: Array = Config.ADVANCEMENTS.keys()
+	var order := AdvancementData.ids()
 	var sorted: Array[String] = ids.duplicate()
 	sorted.sort_custom(func(a: String, b: String) -> bool: return order.find(a) < order.find(b))
 	# The groups: joined by a need or an exclusion.
@@ -196,9 +195,10 @@ static func layout(ids: Array[String], gap := 0.25) -> Dictionary:
 			x = group[x]
 		return x
 	for id in sorted:
-		var links: Array = Config.ADVANCEMENTS[id].get("needs", []).duplicate()
-		if Config.ADVANCEMENTS[id].has("excludes"):
-			links.append(Config.ADVANCEMENTS[id]["excludes"])
+		var a := AdvancementData.find(id)
+		var links: Array[String] = a.needs.duplicate()
+		if a.excludes != "":
+			links.append(a.excludes)
 		for n: String in links:
 			if group.has(n):
 				group[find.call(n)] = find.call(id)
@@ -222,7 +222,7 @@ static func layout(ids: Array[String], gap := 0.25) -> Dictionary:
 static func _layout_group(g: Array, pos: Dictionary, x0: float) -> float:
 	var rows: Array[Array] = [[], []]
 	for id: String in g:
-		rows[int(Config.ADVANCEMENTS[id]["tier"]) - 1].append(id)
+		rows[AdvancementData.find(id).tier - 1].append(id)
 	var wide := 0 if rows[0].size() >= rows[1].size() else 1
 	var other := 1 - wide
 	var n := rows[wide].size()
@@ -230,7 +230,7 @@ static func _layout_group(g: Array, pos: Dictionary, x0: float) -> float:
 	# of what it needs.
 	var units := _units(rows[wide])
 	if wide == 1:
-		var order: Array = Config.ADVANCEMENTS.keys()
+		var order := AdvancementData.ids()
 		units.sort_custom(func(a: Array, b: Array) -> bool: return _mean_index(a, order) < _mean_index(b, order))
 	var x := 0.0
 	for u: Array in units:
@@ -279,7 +279,7 @@ static func _units(row: Array) -> Array[Array]:
 		if seen.has(id):
 			continue
 		seen[id] = true
-		var partner := str(Config.ADVANCEMENTS[id].get("excludes", ""))
+		var partner := AdvancementData.find(id).excludes
 		if partner != "" and row.has(partner):
 			seen[partner] = true
 			out.append([id, partner])
@@ -292,25 +292,25 @@ static func _units(row: Array) -> Array[Array]:
 static func _links(id: String, row: Array) -> Array[String]:
 	var out: Array[String] = []
 	for other: String in row:
-		if (Config.ADVANCEMENTS[id].get("needs", []) as Array).has(other) or (Config.ADVANCEMENTS[other].get("needs", []) as Array).has(id):
+		if AdvancementData.find(id).needs.has(other) or AdvancementData.find(other).needs.has(id):
 			out.append(other)
 	return out
 
 
-## The mean Config index of what a unit of tier 2 needs (its own, if nothing).
+## The mean index (in the data's order) of what a unit of tier 2 needs (its own, if nothing).
 static func _mean_index(u: Array, order: Array) -> float:
 	var sum := 0.0
 	var count := 0
 	for id: String in u:
-		for n: String in Config.ADVANCEMENTS[id].get("needs", []):
+		for n in AdvancementData.find(id).needs:
 			sum += order.find(n)
 			count += 1
 	return sum / count if count > 0 else float(order.find(u[0])) + order.size()
 
 
 static func _same_needs(a: String, b: String) -> bool:
-	var x: Array = Config.ADVANCEMENTS[a].get("needs", []).duplicate()
-	var y: Array = Config.ADVANCEMENTS[b].get("needs", []).duplicate()
+	var x: Array[String] = AdvancementData.find(a).needs.duplicate()
+	var y: Array[String] = AdvancementData.find(b).needs.duplicate()
 	x.sort()
 	y.sort()
 	return x == y

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="LegionArcherData" format=3 uid="uid://drmqf3ynnsdqh"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_gs58t"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_sfqxx"]
+[ext_resource type="Script" uid="uid://fcmwo1bu6qbk" path="res://scripts/units/enemies/legion_archer_data.gd" id="3_xyc6q"]
+
+[sub_resource type="Resource" id="Resource_niktb"]
+script = ExtResource("1_gs58t")
+
+[sub_resource type="Resource" id="Resource_boqmy"]
+script = ExtResource("2_sfqxx")
+
+[resource]
+script = ExtResource("3_xyc6q")
+shoot_range = 3.2
+arrow_speed = 9.0
+behavior = "legion_archer"
+display_name = "Legion Archer"
+description = "A bowman of the Dread Legion. It stops to shoot whoever of ours is out in the open, from a little less than a watchtower's range."
+art = "legion_archer"
+order = 30
+family = &"humans"
+campaign = true
+release = true
+hp = 26.0
+speed = 0.95
+damage = 5.0
+attack_cooldown = 1.6
+attack_category = 1
+resist = SubResource("Resource_boqmy")
+gold_on_kill = 6
+collect = SubResource("Resource_niktb")
+corpse = false
+siege = 0.6
+escort = true

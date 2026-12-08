@@ -642,9 +642,10 @@ func _build_armoury_dialog() -> void:
 	armoury_dialog.sell_requested.connect(func(id: String) -> void: open_market("own:" + id))
 
 
-## Opens the armoury dialog on the hero's `slot` (the hero panel's slot
-## buttons, the market dialog's "..."), over the other dialogs (ArmouryDialog.open).
-func open_armoury(slot: String) -> void:
+## Opens the armoury dialog on the hero's `slot` (an ItemData.Slot, or
+## ArmouryDialog.RELICS_TAB; the hero panel's slot buttons, the market
+## dialog's "..."), over the other dialogs (ArmouryDialog.open).
+func open_armoury(slot: int) -> void:
 	move_to_top(armoury_dialog)
 	armoury_dialog.open(slot)
 
@@ -753,12 +754,12 @@ func open_library(tab := "") -> void:
 
 
 ## The statistics screen (it pauses single player itself while open, like the
-## library; StatsScreen.open). Before Config.STATS["from_wave"] it only says when.
+## library; StatsScreen.open). Before Config.STATS_FROM_WAVE it only says when.
 func open_stats(tab := "") -> void:
 	if stats_screen.visible:
 		return
 	if not top_bar.stats_available():
-		toast("Statistics are available from wave %d" % int(Config.STATS["from_wave"]), UiTheme.MUTED)
+		toast("Statistics are available from wave %d" % Config.STATS_FROM_WAVE, UiTheme.MUTED)
 		return
 	close_map()
 	trade_dialog.close()

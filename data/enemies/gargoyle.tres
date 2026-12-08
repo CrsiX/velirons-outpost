@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://b6btj1duefl6v"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_pqeju"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_w7kya"]
+[ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_2ljjx"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_aib3a"]
+
+[sub_resource type="Resource" id="Resource_blpgw"]
+script = ExtResource("1_pqeju")
+gold = 1
+food = 4
+
+[sub_resource type="Resource" id="Resource_8xyol"]
+script = ExtResource("2_w7kya")
+holy = 0.75
+poison = 0.0
+
+[sub_resource type="Resource" id="Resource_44qdd"]
+script = ExtResource("4_aib3a")
+order = 8
+from_wave = 10
+share = 0.06
+growth = 0.01
+max_share = 0.15
+
+[resource]
+script = ExtResource("3_2ljjx")
+display_name = "Gargoyle"
+description = "Flies along the roads: only ranged attacks and fire elementals can go for it."
+art = "gargoyle"
+order = 10
+family = &"aberrations"
+hp = 40.0
+speed = 0.8
+damage = 7.0
+attack_cooldown = 1.2
+resist = SubResource("Resource_8xyol")
+gold_on_kill = 8
+collect = SubResource("Resource_blpgw")
+flying = true
+siege = 1.0
+wave_mix = SubResource("Resource_44qdd")

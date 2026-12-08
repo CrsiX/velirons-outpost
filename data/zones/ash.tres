@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3 uid="uid://buurx4gyyhou"]
+
+[ext_resource type="Script" path="res://scripts/world/zone_art.gd" id="1_g0m70"]
+[ext_resource type="Script" path="res://scripts/world/zone_data.gd" id="2_gs7qd"]
+
+[sub_resource type="Resource" id="Resource_mojgj"]
+script = ExtResource("1_g0m70")
+art = "lava_rock"
+
+[sub_resource type="Resource" id="Resource_7w1dr"]
+script = ExtResource("1_g0m70")
+art = "stump_charred"
+
+[resource]
+script = ExtResource("2_gs7qd")
+display_name = "Ash land"
+ground = Array[String](["tile_ash_0", "tile_ash_1"])
+trees = 0.05
+tree_mix = Array[ExtResource("1_g0m70")]([SubResource("Resource_7w1dr")])
+decor = 0.05
+decor_mix = Array[ExtResource("1_g0m70")]([SubResource("Resource_mojgj")])
+no_farms = true
+bridge_style = "charred"
+order = 6

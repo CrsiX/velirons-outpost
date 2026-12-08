@@ -12,7 +12,7 @@ game's HUD is `ui/hud/hud.tscn` (class `Hud`, a CanvasLayer, which `scenes/main.
 and which composes the HUD's components), the title is `ui/title/title.tscn` (`TitleScreen`), the
 map editor's panels are `ui/editor/editor_ui.tscn`; the other files are named below. Layout sizes
 and margins live in the scenes (or as exports on their scripts); balance numbers live in
-`scripts/core/config.gd`. This document does not copy either: it says why. What is still open
+`scripts/core/config.gd` (single values) and `data/` (tables). This document does not copy either: it says why. What is still open
 from moving the UI into scenes is in `docs/TODO-ui-scenes-plan.md`.
 
 ## 0. How the UI is built
@@ -58,7 +58,7 @@ map editor's slices).
   tree by index or through a layer kept for them: the architecture must not depend on the test
   framework. Moving a piece may change how a bot reaches a node, never what it checks.
 - **Map entities are not UI.** Enemies, buildings, the hero and soldiers are `Node2D`s that draw
-  themselves from generated art and `Config` data. Whether and how they become scenes is a later,
+  themselves from generated art and their data (`data/`, `Config`). Whether and how they become scenes is a later,
   separate stage (`docs/TODO-ui-scenes-plan.md`).
 
 ## 1. Principles
@@ -157,11 +157,12 @@ orientation and the window's height.
 - **Layout:** in landscape the title is on top and the menu sits on the left over the backdrop. In
   portrait the title is smaller and the menu is centred lower down. The menu moves up so it never
   runs off the bottom, but never over the title; on short screens the buttons shrink.
-- **The backdrop** (`TitleBackdrop`, settings in `Config.TITLE_BACKDROP`): a real game plays itself
+- **The backdrop** (`TitleBackdrop`, settings in `Config.TITLE_BACKDROP_*`): a real game plays itself
   behind the menu, so the title screen shows what the game is rather than a still picture.
   - Each scene is a fresh `Game` with `backdrop = true` on a fixed map, with its own posts, manned
-    units, timed enemy groups and a drifting camera; the scene list and every number are in
-    `Config.TITLE_BACKDROP`. With `random` on, each next scene is random, never the one just played.
+    units, timed enemy groups and a drifting camera; each scene is a `TitleSceneData` in
+    `data/title_scenes/`, what they share is `Config.TITLE_BACKDROP_*`. With
+    `TITLE_BACKDROP_RANDOM` on, each next scene is random, never the one just played.
   - **Timing:** slow motion, faded in from and out to black, shaded so the menu reads. The screen is
     black until the first scene is made.
   - **Making a scene must never freeze the menu.** The menu shows first, over black; only then is
@@ -188,7 +189,7 @@ orientation and the window's height.
 
 Free play's *Play*, a loaded save and a co-op start go **black at once**, before the level scene
 even loads. Once the game's first frame is drawn the bar goes, the screen stays **plain black** for
-`Config.LOADING` "black", and the game **fades in** over "fade". The game never fades in over the
+`Config.LOADING_BLACK`, and the game **fades in** over `LOADING_FADE`. The game never fades in over the
 bar: a half-faded bar on top of the map looks broken.
 Why: a level takes a moment to make, and a black screen that fades into the map reads as a
 deliberate start instead of a frozen menu. Scenarios, the tutorial and the map editor's Play have
@@ -203,10 +204,10 @@ under it.
   forward. It stays full while the level is built.
 - **Giving up:** after `MAP_TRIES` failed tries the start stops and goes back to the title (free
   play) with a toast naming the seed, or for co-op everyone goes back to the lobby with that line
-  and presses Ready again. The title shows the toast for `LOADING` "notice_time".
+  and presses Ready again. The title shows the toast for `LOADING_NOTICE_TIME`.
 - **Co-op:** the host's start makes every client black too, and sends them its bar. Built, the host
-  waits **paused** until every connected client has built the level too, at most `LOADING`
-  "wait_clients" real seconds, with *Waiting for clients...* under the bar on every screen that
+  waits **paused** until every connected client has built the level too, at most
+  `LOADING_WAIT_CLIENTS` real seconds, with *Waiting for clients...* under the bar on every screen that
   waits. Then one "go" makes everyone fade in together. A client that is later still gets "go"
   as soon as it is ready.
 
@@ -395,7 +396,7 @@ under it.
   refreshes itself (the village's people, buildings and economy, a tick while open) and the `Hud`
   places it.
 - **Emergency trading** (the food or material button; `ui/hud/trade_dialog.tscn`, `TradeDialog`,
-  `Hud.trade_dialog`, a base dialog): buy that good with gold, in the bundles `EMERGENCY_TRADE`
+  `Hud.trade_dialog`, a base dialog): buy that good with gold, in the bundles `EMERGENCY_TRADE_BUNDLES`
   sets, dearer than a marketplace (docs/village-design.md §2). Tapping the same counter again
   closes it; its buttons follow the gold.
 - **Co-op help** (`ui/hud/send_dialog.tscn`, `SendDialog`, a row per resource `SendRow`; and
@@ -405,7 +406,7 @@ under it.
 - **Toasts** (`ui/hud/toasts.tscn`, `Toasts`, `Hud.toasts`; each a `Toast`, `ui/hud/toast.tscn`;
   `Hud.toast` is the entry point): short coloured messages under the top bar for refusals and
   notices, a few at most, each fading by itself. They never catch taps, so they can't block play.
-- **Picking** (`World.pick_all`, `Game._tap_select`, `Config.PICK`): what is under a tap, front to
+- **Picking** (`World.pick_all`, `Game._tap_select`, `Config.PICK_*`): what is under a tap, front to
   back (the y-sorted drawing order), is every stationed unit's figure (just before its post) and
   every building and found map object whose picture has an opaque pixel there
   (`Building.covers`) or whose footprint the tap is on. No bounding boxes: a tap on the visible
@@ -418,7 +419,7 @@ under it.
   - **See-through:** a building or map object drawn in front of the selection that hides enough of
     its picture is drawn see-through (`World.show_through`, `Building.see_through`) and comes last
     in the picking order, so what shows through it can be tapped directly. The thresholds are in
-    `Config.PICK`.
+    `Config.PICK_*`.
   - Stationing a unit and dropping one onto a post take the front-most post there
     (`World.pick_post`), not whatever is in front of it.
 
@@ -455,7 +456,7 @@ under it.
   opens the armoury),
   each with at most two badges (amount or time left; the price, red to pay, green to get), and
   the selected tile's details with every button there is for it; selling an item in co-op sets
-  the asking price there (steps of `MARKET` "price_steps", a button back to the guild's price, a
+  the asking price there (steps of `Config.MARKET_PRICE_STEPS`, a button back to the guild's price, a
   line saying what happens at that price). Its reasoning: docs/market-design.md §11.
 - **Tower panel:** with the manual-targeting advancement, a targeting switch per tower (nearest
   the village centre, weakest, strongest, fastest, support first): its current rule and a button
@@ -521,7 +522,7 @@ under it.
   (`StatsTimeline`) and the metric picker (`MetricPicker`, icons `MetricButton`); what the
   Summary and the Awards say stays code in `StatsScreen` (`summary_sections`, `awards`), and the
   graph (`StatsGraph`) still draws itself.
-  - Greyed out before `Config.STATS["from_wave"]` (the tooltip says so, a tap only toasts).
+  - Greyed out before `Config.STATS_FROM_WAVE` (the tooltip says so, a tap only toasts).
   - The game-over screen (`ui/hud/end_screen.tscn`, also the co-op "session ended" screen) stacks the retry / continue actions and *Statistics* under each other (a
     won scenario's offers *Next scenario*, or after the campaign's last one *Show campaign map*;
     docs/scenario-system-design.md).
@@ -602,7 +603,7 @@ under it.
     the game's answer, not the keys' (`Army.posted`, `Village.idle_workplaces`,
     `MilitaryUnit.seen_position`).
   - **H** held down follows the hero every frame (`GameKeys.follow_hero`).
-  - F2 saves a screenshot (`Screenshot`, `Config.SCREENSHOT`; the web build downloads it), F3 steps
+  - F2 saves a screenshot (`Screenshot`, `Config.SCREENSHOT_*`; the web build downloads it), F3 steps
     the log level, a key calls the next wave like *Call now*.
   - Keys that open a dialog mirror the panel button that opens it and close it again.
   - The game keys do nothing while the settings or game-over screen are open (`GameKeys._game_key`).
@@ -610,7 +611,7 @@ under it.
   - **Orientation:** the window is portrait while it is taller than wide. The logical canvas then
     becomes portrait-shaped (`content_scale_size`, stretch `canvas_items`, aspect `expand`), so the
     UI keeps the same physical size in both orientations.
-  - **UI scale** (`Layout.ui_scale`, `Config.UI_SCALE`): phones and tablets stretch the base canvas
+  - **UI scale** (`Layout.ui_scale`, `Config.UI_SCALE_*`): phones and tablets stretch the base canvas
     over the screen so the UI fills it at finger size. A desktop sizes it by its screen instead (a
     fixed number of canvas rows per screen height, bounded below, times the player's UI size, never
     more than the plain stretch), so Full HD isn't drawn at a blown-up 1.5x. Headless runs (the
@@ -667,7 +668,7 @@ Its chrome (the background, the toggles and Close) is the scene; the map itself 
 - **A click or tap** on a spot centres the game's view there (`CameraController.focus`) and closes
   the map. A building on that tile (a post rather than the unit on it) or a found map object is
   selected too, its panel open (`TacticalMap.building_on`). Shift+click, or a long press with a
-  finger (`TACTICAL_MAP.long_press`), centres the view and keeps the map open, selecting nothing:
+  finger (`TACTICAL_MAP_LONG_PRESS`), centres the view and keeps the map open, selecting nothing:
   that is how to look around without leaving. There is no outline of the view on the map.
 - **Layers**, bottom to top, all from the local player's village (co-op: its own fog):
   1. *Ground* per tile, drawn when the map opens; a felled tree changes its tile at once.
@@ -696,7 +697,7 @@ Its chrome (the background, the toggles and Close) is the scene; the map itself 
   Space, hero modes, withdraw, call wave, F1 to F3, F11, Esc). +/- and WASD act on the map, not the
   game's camera (`CameraController.set_active`). The keys that move the view or open something
   close the map first (`Hotkeys.MAP_CLOSING` plus H, T).
-- **Numbers:** `Config.TACTICAL_MAP` (colours, sizes, refresh times, zoom limits).
+- **Numbers:** `Config.TACTICAL_MAP_*` (colours, sizes, refresh times, zoom limits).
 
 ## 13. Event log and floating texts
 
@@ -711,7 +712,7 @@ Its chrome (the background, the toggles and Close) is the scene; the map itself 
   - **View:** plain, slightly see-through text without a box, coloured by level, bottom left in
     landscape and across the bottom in portrait. It sits above the info panel when one is open,
     stays clear of the hero panel, and never catches taps.
-- **Game log file** (`scripts/systems/game_log.gd`, `Config.GAME_LOG`): for debugging, every message
+- **Game log file** (`scripts/systems/game_log.gd`, `Config.GAME_LOG_*`): for debugging, every message
   at every level goes into one file per game in `user://game_logs` (not on the web, in the tutorial,
   the title backdrop or on a co-op client). Each line has fixed fields (in-game time, level, wave)
   so the files can be cut and searched by offset; co-op adds the village. A game loaded from a save

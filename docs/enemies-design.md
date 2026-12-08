@@ -5,9 +5,10 @@ necromancer, vampire, slimes, spiders, the wrathwood, vultures, ghosts, wolves a
 poison, the snake, ghouls), tests/siege_bot.gd (lurking, leaving, the held wall), tests/rat_bot.gd
 (rats, packs), tests/library_bot.gd (families) and tests/sim_bot.gd (waves, raids, corpses).
 Scope: every enemy kind, how waves are put together and escalate, difficulty, damage
-categories, flyers, corpses and raids. **Every number lives in `scripts/core/config.gd`**
-(`ENEMIES`, `WAVE_MIX`, `PACKS`, `WRATHWOOD`, `VULTURES`, `GHOST`, `MOUNTED`, ...); this doc keeps
-the reasoning and points at the symbols.
+categories, flyers, corpses and raids. **Every number lives in the data**: one
+file per kind in `data/enemies/` (`EnemyData` and its subclasses, with the kind's `wave_mix`
+and `packs`), the single tunables in `scripts/core/config.gd` (`WAVE_*`, `MOUNTED_*`,
+`DIFFICULTY_MULTIPLIERS`, `DIFFICULTY_SPEED_MULTIPLIERS`, ...); this doc keeps the reasoning and points at the symbols.
 
 ## 1. Wave flow
 
@@ -23,21 +24,21 @@ the reasoning and points at the symbols.
 - **Spawn points:** a growing number of edge spawns (picked at random each wave, capped), plus
   every awake lair of the village's slice. Kinds are shuffled and dealt round-robin over them so
   every road gets a mixed group.
-- **Make-up** (`Config.wave_composition`): each kind in `WAVE_MIX` joins from its `from_wave`
+- **Make-up** (`Config.wave_composition`): each kind with a `wave_mix` joins from its `from_wave`
   with a `share` that grows per wave up to `max_share`; each present kind gets at least 1;
   `max_count` / `max_count_every` cap a kind (`Config.wave_max_count`). The shares are capped
   together (`WAVE_MIX_CAP`) before rounding, so the special kinds can end up a little above the
   cap after rounding; `WAVE_FILLER` (goblin) fills the rest. The table of who joins when is
-  `WAVE_MIX`; the order is a teaching curve: skeletons first, then orcs and slimes, then
+  `wave_mix.order`; the order is a teaching curve: skeletons first, then orcs and slimes, then
   witches and wolves, then thieves and raiders, flyers, and the necromancer line.
-- **Packs** (`PACKS`, by kind: rats, ghouls): per kind a chance per wave, more packs as waves
+- **Packs** (a kind's `packs`: rats, ghouls): per kind a chance per wave, more packs as waves
   go on, each from one spawn, inserted as a block into the queue (never inside another pack).
-  Not part of `WAVE_MIX` because a pack is a different threat: rats go for the food, and a
+  Not part of the wave mix because a pack is a different threat: rats go for the food, and a
   ghoul (§10.17) needs others of its kind near to rise again.
 - **Lairs** (docs/world-design.md): from `LAIR_FROM_WAVE`, one lair per village area wakes, the
   next every `LAIR_EVERY` waves. An awake lair is one more spawn point for its slice's share
   (it adds no enemies, so waking one changes where they come from, not how many). It sends only
-  its theme's kinds (`LAIR_THEMES`, those whose `from_wave` has come, else goblins): a lair
+  its theme's kinds (`data/lair_themes/`, those whose `from_wave` has come, else goblins): a lair
   entry of another kind swaps with a fitting edge entry or turns into a fitting kind. Its
   guards have that wave's HP scale. Cleared by the hero, it sleeps `LAIR_QUIET_WAVES`.
 - **Co-op** (LAN): one wave for the whole game. Every village gets the single-player wave from
@@ -47,7 +48,7 @@ the reasoning and points at the symbols.
   are attacked at once. A fallen village's enemies turn to the nearest standing one
   (`Enemy.retarget`).
 - **Leftovers:** once only enemies that can't get in are left (rats, and lurkers that have
-  lurked a while, §9; and only such are still to come), they leave after `LURK.linger`
+  lurked a while, §9; and only such are still to come), they leave after `LURK_LINGER`
   (`Waves._check_leftovers`, `leftovers_leave`): otherwise a rat idling on an empty farm or a
   necromancer at a held wall would stall the wave.
 - **Warning lights** (Easy and Normal only): in the first `WARNING_LIGHT_WAVES` waves a soft red
@@ -58,12 +59,15 @@ the reasoning and points at the symbols.
 
 ## 2. Difficulty
 
-- `Config.DIFFICULTY_MULTIPLIERS` (per value, else its `"all"`). Hard's speed multiplier is
+- `Config.DIFFICULTY_MULTIPLIERS` for strength and loot, `DIFFICULTY_SPEED_MULTIPLIERS` for speed
+  (both keyed by `Settings.Difficulty`; `Config.difficulty_multiplier`). Hard's speed multiplier is
   deliberately milder than its others: speed and HP together decide how long an enemy stays in
   a tower's range, so scaling both fully made Hard far steeper than Easy is gentle.
-- It multiplies exactly the values in `DIFFICULTY_SCALED` (strength and loot). Whole-number
-  values (loot) are rounded and never drop below 1, unless they are 0 to begin with
-  (`enemy_stat_int`).
+- It multiplies exactly the values `EnemyData`'s `scaled_*` getters return (strength and loot:
+  HP, speed, damage, spell damage, kill gold, what a corpse yields). Whole-number values
+  (loot) are rounded and never drop below 1, unless they are 0 to begin with
+  (`EnemyData.scaled_loot`). A scenario replaces the difficulty's factors for HP and damage
+  with its own `EnemyScale`.
 - Nothing else is scaled: not cooldowns, ranges and timings (a longer cooldown would make Hard
   easier), nor shares and rates such as `drain`, `gate_eat`, `steal_share`, `bat_speed` or
   `bat_gate_heal`.
@@ -74,13 +78,16 @@ the reasoning and points at the symbols.
 
 ## 3. Damage categories and resistances
 
-- Every hit has exactly one category (`DAMAGE_CATEGORIES`): `melee`, `projectile`, `magical`,
+- Every hit has exactly one category (`Damage.Category`, an enum: code passes the value, never a
+  string): `melee`, `projectile`, `magical`,
   `fire`, `holy`, `poison` (§4), `pure` (a raised enemy's drain; never scaled). Enemy blows
   are `melee` except a kind's `attack_category` (the witch: `magical`); every blow on one of
   ours goes through `Enemy.blow`, which makes a poisoner's blow a dose.
 - `resist` maps a category to a factor on the damage taken (`Enemy.damage_factor`); missing is ×1.
-  The library's *Damage* tab shows all of it, read from Config (`Library._damage`,
-  `Config.DAMAGE_INFO`).
+  The typed form is a `Resistances` resource: one field per category, each ×1 unless set, so a
+  file names only the categories that differ and a new category touches no data file.
+  The library's *Damage* tab shows all of it (`Library._damage`), each category's own text from
+  `data/damage_categories/<id>.tres`.
 - **Fire** is its own category, not magical, so that fireballs and fire elementals can have
   their own weak and strong targets: the wrathwood (wood) burns, water monsters shrug it off,
   and the vampire keeps the resistance it had when fireballs were still magical.
@@ -91,7 +98,7 @@ the reasoning and points at the symbols.
 - **Unholy** (`"unholy": true`): skeleton, necromancer, vampire, ghost; raised and undead enemies
   count too (`Enemy.is_unholy`). Only the Inquisitor's targeting uses it.
 - Other resistances are per-kind data (vampire vs magic, the wrathwood vs projectiles, ...);
-  see `ENEMIES.*.resist`. A factor of 0 means immune, and units whose only category it is
+  see each kind's `resist` (`data/enemies/<id>.tres`). A factor of 0 means immune, and units whose only category it is
   can't target that enemy at all (`MilitaryUnit.can_face`, `Enemy.hurt_by`; the ghost, §10.13),
   so towers and barracks don't waste shots or sorties on it.
 - Buildings take categories too, by their defence class (docs/siege-design.md §2b).
@@ -110,7 +117,7 @@ soldiers and healing, not with stone.
 - **Each tick is a poison hit**, so resists apply per tick, a mount takes the ticks while it
   lives, and the hit counts for statistics like any other.
 - **Data:** the first tick is the attacker's damage (so difficulty scales it like any blow);
-  decay, tick interval and cut-off are `Config.POISON`, which a poisoner's own `"poison"`
+  decay, tick interval and cut-off are `Config.POISON_DECAY`, `POISON_INTERVAL` and `POISON_CUTOFF`, which a poisoner's own `"poison"`
   entry overrides, and are never scaled (rates and timings, §2). The spider mother's interval
   is longer than her cooldown, so no tick falls between two bites: a fight with her costs
   what it did before her bite was poison, and the rest lingers after it.
@@ -148,8 +155,9 @@ become a second source of truth with exceptions for the vampire or the necromanc
 - A raised enemy keeps its kind's family; that it is undead now is shown by its look and by
   the holy and poison rules, not by the family.
 - The necromancer is a living sorcerer, but for the player it belongs with what it raises.
-- **In code:** one `family` field per `ENEMIES` entry and a table of the families' names and
-  "expect..." texts (`ENEMY_FAMILIES`, `ENEMY_FAMILY_ORDER`). Nothing in the simulation reads them; the library groups
+- **In code:** one `family` field per kind (`EnemyData.family`) and a table of the families' names and
+  "expect..." texts, one file per family in `data/enemy_families/` (`EnemyFamilyData`; its
+  `order` is the library's). Nothing in the simulation reads them; the library groups
   enemies by family and names it on each enemy's page, and a scenario's text may refer to a
   family. A new kind needs a family.
 
@@ -174,7 +182,7 @@ become a second source of truth with exceptions for the vampire or the necromanc
   attacked), and leaves a corpse unless its kind has `"corpse": false` (rats, slimes, eggs,
   spiderlings). Raised enemies, camp and lair guards leave none.
 - A gatherer (or the hero in Gather mode) brings safe corpses home (no living enemy within
-  `CORPSE_SAFE_RADIUS`) for `gold_on_collect` and `food_on_collect`: corpses are the second
+  `CORPSE_SAFE_RADIUS`) for their kind's `collect` (gold, food): corpses are the second
   income, so enemies are tuned to pay either on kill or as a corpse. A thief's corpse also
   holds the gold it stole (`extra_gold`).
 - Corpses rot after `CORPSE_LIFETIME`; all corpses of wave N and older go once wave N+1 is
@@ -191,7 +199,7 @@ become a second source of truth with exceptions for the vampire or the necromanc
     cheapest way in, hitting the barrier in its way (`damage` × `siege`; a witch casts at it).
     Kinds with `siege` 0 (necromancer, siren, spider mother, snake) can't break anything:
     they lurk until a breach (§9).
-  - `"slip"` (rats, thieves): an intact gate holds them `SIEGE.slip_time`, then they get
+  - `"slip"` (rats, thieves): an intact gate holds them `SIEGE_SLIP_TIME`, then they get
     through unharmed: they are sneaks, not breakers.
   - Flyers fly over walls and gates to the nearest hut.
 - Inside, an enemy walks to the nearest intact hut and burns it (huts have 1 HP), on every
@@ -227,7 +235,7 @@ player held could still cost a hut and a life.
   without having broken in. Outside the walls, or once there is a breach, it raises as before
   (`NecromancerBehavior._raisable`).
 
-**Lurking** (`Enemy.lurker`, `_lurk_tick`; numbers in `Config.LURK`) is a shared state for
+**Lurking** (`Enemy.lurker`, `_lurk_tick`; numbers in the `Config.LURK_*` constants) is a shared state for
 every kind on foot that can't break anything (`siege` 0, entry siege): the necromancer, the
 siren, the spider mother and the snake. Waiting motionless in
 front of a gate is dull and gives the player nothing to answer, so a lurker keeps busy:
@@ -263,14 +271,14 @@ Every enemy kind in its own section; one sharing a behaviour with others is grou
 ### 10.1 Melee kinds: goblin, skeleton, orc
 
 - `MeleeBehavior`: walks the road; when a melee defender (the hero, a soldier outside, an
-  elemental) or an exposed villager is within `SUMMON.attack_range`, it stops, lunges and hits
+  elemental) or an exposed villager is within `SUMMON_ATTACK_RANGE`, it stops, lunges and hits
   every `attack_cooldown`, then walks on. Enemies with 0 damage never stop.
 - Goblin: the basic attacker and wave filler. Skeleton: goblin stats without the food, so the
   same fight pays differently and is unholy (the first target for holy damage). Orc: slower,
   tougher, hits much harder, pays its worth as food from the corpse rather than gold: it
   rewards gathering.
 - A level-1 earth elemental is as strong as a Normal goblin, and as fast, by design: the
-  summoner's baseline is "one goblin per elemental" (`SUMMONS.earth`).
+  summoner's baseline is "one goblin per elemental" (`data/summons/earth.tres`).
 
 ### 10.2 Witch
 
@@ -290,7 +298,7 @@ Every enemy kind in its own section; one sharing a behaviour with others is grou
 
 ### 10.3 Rat
 
-- Packs (§1) from `PACKS.rat`, not part of `WAVE_MIX`. Frail, fast, and their HP grows with the
+- Packs (§1) from `data/enemies/rat.tres`'s `packs`, no `wave_mix`. Frail, fast, and their HP grows with the
   waves like anything's. They threaten food, not the walls, which asks for a different defence:
   barracks and the hero near the farms.
 - `RatBehavior` states: ROAD, TO_FARM, ON_FARM, CHASE.
@@ -318,7 +326,7 @@ Every enemy kind in its own section; one sharing a behaviour with others is grou
   worth it.
 - Where its village has a standing guild warehouse (scenario 4) it goes for that instead: along
   its road to where it passes nearest, then across (never through the walls), plunders it
-  (`WAREHOUSE.raid_damage`), steals as at a gate and runs back.
+  (`WarehouseData.raid_damage`), steals as at a gate and runs back.
 - A loaded trade caravan within `rob_reach` comes first (docs/market-design.md §5): it leaves
   its road for the cart, takes the whole cargo and runs for the nearest map edge; killed, it
   leaves the cargo as salvage. If the cart gets away first, it has no road to go back to and
@@ -332,14 +340,14 @@ Tough and slow, pays food from its corpse.
 
 ### 10.6 Slimes
 
-- Only the big slime is in `WAVE_MIX`. Slain, a slime splits into `split_count` of `split_into`
+- Only the big slime has a `wave_mix`. Slain, a slime splits into `split_count` of `split_into`
   (side by side, popping out of it), which walk on along its road, count for the wave and keep
   its HP scale. Each size has twice the HP and damage of the one below (stat ratios in
-  `ENEMIES.slime3/2/1`), so killing one big slime is several smaller fights. No corpses, so
+  `data/enemies/slime3.tres`, `slime2`, `slime1`), so killing one big slime is several smaller fights. No corpses, so
   nothing to gather or raise.
 - At a gate the big one burns a hut; the smaller ones only with their `raid_chance`, else they
   melt away.
-- A spawned slime rolls a pastel colour from `SLIME_COLORS` (sprite `unit_<art>_<colour>`),
+- A spawned slime rolls a pastel colour from its `colors` (`SlimeData`; sprite `unit_<art>_<colour>`),
   which its halves keep. It squashes and stretches as it moves.
 - One library entry ("Slime"); the smaller sizes have `"library": false`.
 
@@ -384,9 +392,9 @@ Tough and slow, pays food from its corpse.
 
 ### 10.9 Spider mother, spider eggs, spiderlings (Wilderness)
 
-- **Spider mother:** from `WAVE_MIX` (capped per wave and village, one more every few waves:
+- **Spider mother:** from its `wave_mix` (capped per wave and village, one more every few waves:
   `max_count`, `max_count_every`, `Config.wave_max_count`) and out of hollow-tree lairs
-  (`LAIR_THEMES.lair_tree`; a lair's entries aren't held to `max_count`). Bigger than an orc,
+  (`data/lair_themes/lair_tree.tres`; a lair's entries aren't held to `max_count`). Bigger than an orc,
   otherwise a melee fighter like it (`SpiderMotherBehavior` extends `MeleeBehavior`; breaks
   walls and gates, burns a hut when she gets in), plus her eggs. The point of her: kill her
   early and she leaves little; let her lay and the wave multiplies, so she pressures the
@@ -441,8 +449,8 @@ Tough and slow, pays food from its corpse.
 
 A tree that wakes up under a forester's axe and goes after him: a rare, memorable event that
 punishes clear-cutting rather than a wave kind. It never comes with a wave: it is woken on the
-map (`Wrathwoods`, `scripts/systems/wrathwoods.gd`; numbers in `Config.WRATHWOOD`), its fight is
-`ENEMIES.wrathwood` and `WrathwoodBehavior`. Slow, very hard-hitting, especially against
+map (`Wrathwoods`, `scripts/systems/wrathwoods.gd`; numbers in `data/enemies/wrathwood.tres`'s waking fields), its fight is
+the rest of that file (`WrathwoodData`) and `WrathwoodBehavior`. Slow, very hard-hitting, especially against
 buildings; weak to fire, strong against projectiles (a tree), so it asks for fire or melee.
 
 - **Waking up** (`Wrathwoods.on_first_blow`): when a forester starts on a tree nobody has
@@ -505,12 +513,12 @@ buildings; weak to fire, strong against projectiles (a tree), so it asks for fir
 Carrion birds drawn by the dead the last wave left lying. They come for the corpses, not the
 village: every corpse they eat is loot the player loses, and they leave when there is nothing
 left to eat. This makes uncollected corpses a cost, not just a missed bonus. Numbers:
-`Config.VULTURES` and `ENEMIES.vulture`; code: `VultureBehavior` (extends `MeleeBehavior`) and
+`data/enemies/vulture.tres` (`VultureData`); code: `VultureBehavior` (extends `MeleeBehavior`) and
 `VulturePack` (the pack's shared target and mode), `Waves._vulture_packs`. They take extra
 damage from projectiles and fire (frail birds).
 
 - **When and how many** (`Waves._vulture_packs`, at a wave's start, after the wave's mix, rat
-  packs and lairs: they never take a share of `WAVE_MIX`): from `from_wave` (a scenario may set
+  packs and lairs: they never take a share of the wave mix): from `from_wave` (a scenario may set
   its own, `Scenario.vultures_from_wave`), per village, count the **edible corpses** lying
   nearest it; one pack per `per_corpses`, at most `max_packs`: few corpses, no vultures. Each
   pack has `pack` birds, the wave's HP scale, and counts for the wave.
@@ -554,19 +562,19 @@ damage from projectiles and fire (frail birds).
 
 Wolves hunt in packs; goblin raiders ride them. The Dread Legion has cavalry (campaign only),
 and its captains and commanders ride into battle too. A mount is a second HP pool: it has to
-fall before its rider can be hurt. Numbers: `ENEMIES.wolf`, `goblin_raider`, `legion_cavalry`,
-`horse` and `Config.MOUNTED`; code: `Enemy` (`mount`, `mount_hp`, `dismount`, the charge),
+fall before its rider can be hurt. Numbers: `data/enemies/wolf.tres`, `goblin_raider`, `legion_cavalry`,
+`horse` and the `MOUNTED_*` constants; code: `Enemy` (`mount`, `mount_hp`, `dismount`, the charge),
 `MountedBehavior` (extends `MeleeBehavior`; `CaptainBehavior` and `CommanderBehavior` extend
 it) and `FleeBehavior` (the undead horse).
 
-- **The wolf** (a `WAVE_MIX` member like the big slime) is a plain melee animal that comes in
+- **The wolf** (a wave mix member like the big slime) is a plain melee animal that comes in
   **packs** (`"pack"`): the wave's wolves are grouped into packs, each from one spawn, spaced
   `pack_gap`; a wave's single wolf gets a second. It breaks gates and walls only weakly. Through
   a gate (`"raid": "maul"`, `Game.on_enemy_reached_gate`) it kills the villager of the hut it got
   to (else of the nearest lived-in intact hut), leaves the hut standing and is gone: a wolf
   threatens people rather than buildings. Raised, it is an **undead wolf**.
-- **Mounts** (`Enemy.mount`: the animal's `ENEMIES` kind): a mounted kind has `"mount"`,
-  `"mount_hp"` and `"rider"` (what it is on foot); a scenario can put any enemy on a horse (a
+- **Mounts** (`Enemy.mount`: the animal's enemy kind): a mounted kind (`MountedData`) has `mount`,
+  `mount_hp` and `rider` (what it is on foot); a scenario can put any enemy on a horse (a
   queue entry's `"mount"`, `"mount_hp"`: the captains and commanders). While mounted:
   - every hit lands on the mount (scaled like HP; the animal's `resist`, a commander's
     `guard`); the rider's HP stays whole and a blow that kills the mount never carries over.
@@ -624,8 +632,8 @@ it) and `FleeBehavior` (the undead horse).
 
 A spirit that comes for one villager, not for the village. It is unseen and untouchable until
 something reveals it or it closes in on its victim, so the answer is detection (light stones, a
-High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers: `Config.GHOST`
-(the haunt) and `ENEMIES.ghost` (the body, a goblin's for now); code: `GhostBehavior` (extends
+High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers: `data/enemies/ghost.tres`
+(`GhostData`: the haunt and the body, a goblin's for now); code: `GhostBehavior` (extends
 `EnemyBehavior`), `Pathing.ghost_path`. Art `unit_ghost`.
 
 - **Damage:** melee and projectile do nothing (`resist` 0), so archers, crossbowmen, shield
@@ -655,7 +663,7 @@ High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers:
   After `enrage_after` of hunting (road and search) its speed rises by `enrage_speed` for good,
   so a hunt can't stall.
 - **Lurking:** when the hunted villager got home while fleeing, that is an escape
-  (`GhostBehavior.retreats`); it fades and lurks (`LURK`): strolls a few tiles at a time near its
+  (`GhostBehavior.retreats`); it fades and lurks (`LURK_*`): strolls a few tiles at a time near its
   target (`lurk_step`, `lurk_leash`) until they come out, then hunts again. After `retreats` escapes
   it gives up, so a ghost can't keep a villager locked in for ever.
 - **Target gone** (dead, retired, given up): it fades and roams (`ROAM`) for `roam_time`, then
@@ -663,7 +671,7 @@ High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers:
   hunting), it hits back at whoever hurt it if it can reach them, never a tower.
 - **Breach:** a solid ghost inside the walls counts as a breach (`Siege.breached`: villagers in
   there are exposed); a faded one doesn't. It never damages buildings or burns a hut.
-- **Waves:** a late `WAVE_MIX` kind, at most one per village and wave (`max_count`). It counts for
+- **Waves:** a late wave mix kind, at most one per village and wave (`max_count`). It counts for
   the wave, which ends only once it is killed or has vanished. Not in the tutorial or the title
   backdrop; scenarios only when their own waves list it.
 - **Killed** (only while solid): `gold_on_kill`; no corpse, so nothing for gatherers,
@@ -675,9 +683,9 @@ High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers:
 ### 10.14 Snake
 
 A Beast (§5) that threatens the work outside the walls, where the spider mother threatens the
-edge of the defences. It joins the waves after the slimes (`WAVE_MIX`).
+edge of the defences. It joins the waves after the slimes (its `wave_mix`).
 
-- **Stats** (`ENEMIES.snake`) about a big slime's (`slime3`): HP, slow speed, and a first
+- **Stats** (`data/enemies/snake.tres`) about a big slime's (`slime3`): HP, slow speed, and a first
   poison tick about the big slime's blow. Kill gold like the big slime; a corpse worth food (gatherers, necromancers
   and vultures can use it).
 - **Only poison** (§4), with its own decay, tick interval and cut-off, apart from the spider
@@ -685,7 +693,7 @@ edge of the defences. It joins the waves after the slimes (`WAVE_MIX`).
   buildings.
 - **On its way** it strikes anyone of ours within reach, like a melee kind.
 - **At the village it lurks** (§9): it roams outside the walls, keeps out of reach of manned
-  towers (`"lurk_shy"`, `LURK.tower_margin`), and goes for whoever is outside within
+  towers (`"lurk_shy"`, `LURK_TOWER_MARGIN`), and goes for whoever is outside within
   `hunt_radius` (`SnakeBehavior.lurk_goal`): foresters, gatherers, farmers, a sortie, the hero.
   Only one it has a way to: someone across woods or water it lets be and roams on, rather than
   lying still and staring at them.
@@ -714,14 +722,14 @@ edge of the defences. It joins the waves after the slimes (`WAVE_MIX`).
 
 The crab, the siren, the leviathan and the gigantic octopus live in water: their habitats,
 diving (untargetable while under), melee reach on deep water, sinking corpses, the siren's song
-and the octopus's arms, and when they join a village's waves (`WAVE_MIX` `"needs": "water"`,
+and the octopus's arms, and when they join a village's waves (`wave_mix.needs_water`,
 `"max_count"`, `"chance"`; `Aqua.eligibility`) are all in docs/aquatic-design.md.
 
 ### 10.16 The Dread Legion (campaign only)
 
 Rhodri's bound soldiers (docs/story-design.md §5): `legion_footman` and `legion_captain`, with
-`"campaign": true` (never in `WAVE_MIX`: only where a scenario sends them). A fallen one is
-released (`"release"`: no corpse, the colour warms, a pale breath), not killed: they are
+`campaign` (no `wave_mix`: only where a scenario sends them). A fallen one is
+released (`release`: no corpse, the colour warms, a pale breath), not killed: they are
 victims. The captain (`CaptainBehavior`) is never killed: below `retreat_below` it falls back,
 untargetable, off the map the way it came. Named ones (Lysa, Torben) carry a name and art of
 their own (`Enemy.set_identity`). Numbers and the rest: docs/scenarios-4-6-design.md.
@@ -742,11 +750,11 @@ their own (`Enemy.set_identity`). Numbers and the rest: docs/scenarios-4-6-desig
 
 A goblin-weak undead (Undead, unholy, no poison) that won't stay down while another ghoul is
 alive near it: picking a pack off one at a time doesn't work, killing it together does. All
-numbers are in `ENEMIES.ghoul` and `PACKS.ghoul`.
+numbers are in `data/enemies/ghoul.tres` (`GhoulData`, its `packs`).
 - **Fights like a goblin** (`MeleeBehavior`): no behaviour of its own, no staying by its
   fallen. The danger is only the revive, so the counters are burst and splash, holy damage,
   and gathering the bodies.
-- **Packs** (`PACKS.ghoul`, §1), never in `WAVE_MIX`: a lone ghoul would have nothing to revive it.
+- **Packs** (its `packs`, §1), no `wave_mix`: a lone ghoul would have nothing to revive it.
 - **Its corpse.** A slain ghoul leaves an ordinary corpse (`Corpse`). While a *living*
   ghoul (any village's, any wave's; not raised) stands within `wake_range`, the body is
   **downed**: it twitches (`corpse_ghoul_twitch` now and then, with a jolt) and a hidden timer
@@ -767,7 +775,7 @@ numbers are in `ENEMIES.ghoul` and `PACKS.ghoul`.
   necromancer's raise (`Combat.necro_slow`).
 - **Gathering.** A downed body is an ordinary corpse to a gatherer: the usual safety rule
   (§7, a living enemy near) keeps gatherers off while its waker is close, but one carried home
-  is gone for good. Corpses give food only (`gold_on_collect` 0); every kill pays
+  is gone for good. Corpses give food only (`collect.gold` 0); every kill pays
   `gold_on_kill` and hero XP again, so a village that lets ghouls rise on purpose earns more,
   if it dares.
 - Corpse rules hold otherwise: it rots and is cleared with its wave; vultures eat it, also
@@ -794,12 +802,12 @@ numbers are in `ENEMIES.ghoul` and `PACKS.ghoul`.
   fights). Only the hero needs the order (the camp's panel: *Attack with the hero*), so she
   doesn't wander into camps by herself. Guards also fight whoever walks close. Explorers avoid
   them.
-- Lair guards (`LAIR_THEMES.guards`) work the same way, with the waking wave's HP scale.
+- Lair guards (a theme's `guards`, `data/lair_themes/`) work the same way, with the waking wave's HP scale.
 - Wave counts ignore guards (filter `CampBehavior`).
 
 ## 12. Support flag, trade caravans, open ideas
 
-- **"Support" flag** (`"support": true`): a per-kind flag in `Config.ENEMIES`, hand-kept, for
+- **"Support" flag** (`support`): a per-kind flag (`EnemyData.support`), hand-kept, for
   the enemies that stand back and make the rest stronger or more dangerous. Manual targeting's
   "support first" switch (docs/advancements-design.md) goes for them, then falls back to
   "nearest the village centre". The list: witch, necromancer, spider mother, siren, Legion

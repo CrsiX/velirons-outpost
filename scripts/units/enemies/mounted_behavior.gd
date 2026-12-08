@@ -1,7 +1,7 @@
 class_name MountedBehavior
 extends MeleeBehavior
 ## A rider while its mount lives (Enemy.mount; docs/enemies-design.md §10.12;
-## numbers: Config.MOUNTED):
+## numbers: the MOUNTED_* consts, its kind's MountedData):
 ##   ROAD   - runs its road to the village (the Enemy walks it);
 ##   CIRCLE - within `approach` tiles of its village's walls it rides round the
 ##            village, `ring` tiles outside them; it never breaks in mounted;
@@ -53,19 +53,18 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if enemy.errand != null:
 		_on_errand(enemy, delta)
 		return super.tick(enemy, delta)
-	var m := Config.MOUNTED
 	_attack_timer -= delta
 	if state == State.CIRCLE or state == State.GATE or _at_village(enemy):
 		_calm += delta
 	_think -= delta
 	if _think <= 0.0:
 		_think = 0.25
-		_choose(enemy, m)
+		_choose(enemy)
 	match state:
 		State.HUNT:
 			return _hunt(enemy, delta)
 		State.ESCORT:
-			return _escort(enemy, delta, m)
+			return _escort(enemy, delta)
 		State.CIRCLE:
 			return _circle(enemy, delta)
 		State.GATE:
@@ -109,7 +108,7 @@ func _on_errand(enemy: Enemy, delta: float) -> void:
 	if _think <= 0.0 and waiting:
 		_think = 1.0
 		enemy.ride_in = _breach_open(enemy)
-	if _calm >= float(Config.MOUNTED["circle_time"]):
+	if _calm >= Config.MOUNTED_CIRCLE_TIME:
 		enemy.dismount(null, false)
 
 
@@ -122,12 +121,12 @@ func on_dismount(enemy: Enemy, slain: bool) -> void:
 
 ## What to do now: a target first; a Legion rider stays with its soldiers;
 ## at the village it circles until circle_time is up, then gets off at a gate.
-func _choose(enemy: Enemy, m: Dictionary) -> void:
+func _choose(enemy: Enemy) -> void:
 	if state == State.GATE:
 		return
 	if state != State.IN:
 		_stop_riding_in(enemy)
-	var prey := _find_prey(enemy, m)
+	var prey := _find_prey(enemy)
 	if prey != null:
 		if prey != _prey:
 			enemy.game.log_for(prey, EventLog.Level.DEBUG, "%s rides at %s" % [enemy.label(), prey.label()])
@@ -135,7 +134,7 @@ func _choose(enemy: Enemy, m: Dictionary) -> void:
 		_set_state(enemy, State.HUNT)
 		return
 	_prey = null
-	_lead = _nearest_lead(enemy) if enemy.spec().get("escort", enemy.kind.begins_with("legion_")) else null
+	_lead = _nearest_lead(enemy) if enemy.data().escort else null
 	if _lead != null:
 		if state != State.ESCORT:
 			note(enemy, "%s keeps with %s" % [enemy.label(), _lead.label()])
@@ -149,7 +148,7 @@ func _choose(enemy: Enemy, m: Dictionary) -> void:
 			enemy.ride_in = true
 		elif state == State.IN:
 			_start_circle(enemy)
-		elif _calm >= float(m["circle_time"]):
+		elif _calm >= Config.MOUNTED_CIRCLE_TIME:
 			_start_gate(enemy)
 		elif state != State.CIRCLE:
 			_start_circle(enemy)
@@ -183,7 +182,7 @@ func _breach_open(enemy: Enemy) -> bool:
 	_open = false
 	var v := enemy.target_village
 	var siege := game.siege
-	var zone := v.rect.grow(int(Config.SIEGE["approach"]))
+	var zone := v.rect.grow(Config.SIEGE_APPROACH)
 	var t := enemy.current_tile()
 	t = Vector2i(clampi(t.x, zone.position.x, zone.end.x - 1), clampi(t.y, zone.position.y, zone.end.y - 1))
 	if siege.value(v, t, false) >= Siege.BLOCKED:
@@ -201,19 +200,19 @@ func _breach_open(enemy: Enemy) -> bool:
 
 func _at_village(enemy: Enemy) -> bool:
 	var v := enemy.target_village
-	return is_instance_valid(v) and Hero.rect_distance(v.rect, enemy.grid_pos) <= float(Config.MOUNTED["approach"])
+	return is_instance_valid(v) and Hero.rect_distance(v.rect, enemy.grid_pos) <= Config.MOUNTED_APPROACH
 
 
 ## Its current target while it is still worth chasing, else the nearest one
 ## within hunt_radius: "all" hunts anyone of ours outside (the hero, soldiers,
 ## summons, villagers out of shelter), "melee" only melee fighters (the hero,
 ## melee soldiers, summons). Never inside a village's walls.
-func _find_prey(enemy: Enemy, m: Dictionary) -> Node:
-	var all := str(enemy.spec().get("hunts", "melee")) == "all"
-	if _prey_ok(_prey, all) and _prey.grid_pos.distance_to(enemy.grid_pos) <= float(m["chase"]) and not _skipped(enemy, _prey):
+func _find_prey(enemy: Enemy) -> Node:
+	var all := enemy.mounted_data() != null and enemy.mounted_data().hunts == "all"
+	if _prey_ok(_prey, all) and _prey.grid_pos.distance_to(enemy.grid_pos) <= Config.MOUNTED_CHASE and not _skipped(enemy, _prey):
 		return _prey
 	var best: Node = null
-	var best_d := float(m["hunt_radius"])
+	var best_d := Config.MOUNTED_HUNT_RADIUS
 	var groups := ["melee_defenders", "villagers"] if all else ["melee_defenders"]
 	for group in groups:
 		for node in enemy.get_tree().get_nodes_in_group(group):
@@ -233,7 +232,7 @@ func _skipped(enemy: Enemy, node) -> bool:
 static func _prey_ok(node, all: bool) -> bool:
 	if not is_instance_valid(node) or node.dead or _sheltered(node) or node is TradeCaravan:
 		return false  # (a trade caravan is hit in reach, never hunted)
-	return all or not (node is Soldier and (node as Soldier).unit.role() != "melee")
+	return all or not (node is Soldier and (node as Soldier).unit.role() != MilitaryData.Role.MELEE)
 
 
 ## The nearest Dread Legion soldier on foot (not itself, not falling back).
@@ -255,7 +254,7 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 	if not is_instance_valid(_prey) or _prey.dead:
 		return true  # (it stops; the next think picks what next)
 	var to: Vector2 = _prey.grid_pos
-	if to.distance_to(enemy.grid_pos) <= Config.SUMMON["attack_range"]:
+	if to.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE:
 		enemy.face(to)
 		if _attack_timer <= 0.0:
 			_strike(enemy, _prey)
@@ -269,10 +268,10 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 
 ## Keeps near its Legion soldier: rides up while farther than half its
 ## escort_radius, waits while near.
-func _escort(enemy: Enemy, delta: float, m: Dictionary) -> bool:
+func _escort(enemy: Enemy, delta: float) -> bool:
 	if not is_instance_valid(_lead) or _lead.dead:
 		return true
-	if _lead.grid_pos.distance_to(enemy.grid_pos) <= float(m["escort_radius"]) * 0.5:
+	if _lead.grid_pos.distance_to(enemy.grid_pos) <= Config.MOUNTED_ESCORT_RADIUS * 0.5:
 		return true
 	if not _ride_to(enemy, delta, _lead.grid_pos + enemy._jitter * 5.0):  # (riders side by side, not on one spot)
 		_lead = null  # (its soldiers are inside: it waits outside)
@@ -309,13 +308,13 @@ static func open_way(enemy: Enemy, p: PackedVector2Array) -> bool:
 ## One blow: a charge does charge_x x its damage, except on a foe that breaks
 ## charges (a halberdier: it is spent for nothing).
 func _strike(enemy: Enemy, foe: Node) -> void:
-	_attack_timer = enemy.stat("attack_cooldown") / enemy.haste()
+	_attack_timer = enemy.data().attack_cooldown / enemy.haste()
 	_calm = 0.0
 	enemy.swing(foe.grid_pos)
-	var dmg := enemy.stat("damage")
+	var dmg := enemy.hit_damage()
 	if enemy.charge_ready:
 		if not breaks_charge(foe):
-			dmg *= float(Config.MOUNTED["charge_x"])
+			dmg *= Config.MOUNTED_CHARGE_X
 			enemy.game.log_for(foe, EventLog.Level.DEBUG, "%s charges %s" % [enemy.label(), foe.label()])
 			Combat.burst(enemy.game, "dust", enemy.position, 0.6)
 		enemy.spend_charge()
@@ -323,9 +322,9 @@ func _strike(enemy: Enemy, foe: Node) -> void:
 	enemy.blow(foe, dmg)
 
 
-## Does `foe` break a rider's charge (a halberdier, MILITARY "breaks_charge")?
+## Does `foe` break a rider's charge (a halberdier, MilitaryData.breaks_charge)?
 static func breaks_charge(foe: Node) -> bool:
-	return foe is Soldier and (foe as Soldier).unit.spec().get("breaks_charge", false)
+	return foe is Soldier and (foe as Soldier).unit.data().breaks_charge
 
 
 # --- round the village, and off at a gate -------------------------------------------------------
@@ -339,7 +338,7 @@ func _start_circle(enemy: Enemy) -> void:
 	if not is_instance_valid(v):
 		return
 	var pathing := enemy.game.world.pathing
-	var r := int(ceil(float(Config.MOUNTED["ring"])))
+	var r := int(ceil(Config.MOUNTED_RING))
 	var box := v.rect.grow(r)
 	var a := box.position
 	var b := box.end - Vector2i.ONE
@@ -408,7 +407,7 @@ func _start_gate(enemy: Enemy) -> void:
 func _gate(enemy: Enemy, delta: float) -> bool:
 	_gate_t += delta
 	for node in enemy.get_tree().get_nodes_in_group("melee_defenders"):
-		if not node.dead and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON["attack_range"]:
+		if not node.dead and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE:
 			enemy.face(node.grid_pos)
 			if _attack_timer <= 0.0:
 				_strike(enemy, node)

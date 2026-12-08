@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="BuildingLevels" format=3 uid="uid://d315w5e20x0ql"]
+
+[ext_resource type="Script" uid="uid://cykggqtnv10ri" path="res://scripts/buildings/building_level_data.gd" id="1_4r1e4"]
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="2_48t1k"]
+[ext_resource type="Script" uid="uid://ilqddo1tw2g3" path="res://scripts/buildings/building_levels.gd" id="3_nglna"]
+
+[sub_resource type="Resource" id="Resource_0mv3v"]
+script = ExtResource("2_48t1k")
+
+[sub_resource type="Resource" id="Resource_jcnlc"]
+script = ExtResource("1_4r1e4")
+cost = SubResource("Resource_0mv3v")
+
+[sub_resource type="Resource" id="Resource_wb4vc"]
+script = ExtResource("2_48t1k")
+materials = 30
+
+[sub_resource type="Resource" id="Resource_qg1b7"]
+script = ExtResource("1_4r1e4")
+cost = SubResource("Resource_wb4vc")
+work_time = 8.0
+
+[sub_resource type="Resource" id="Resource_6w0td"]
+script = ExtResource("2_48t1k")
+materials = 60
+
+[sub_resource type="Resource" id="Resource_v8mr5"]
+script = ExtResource("1_4r1e4")
+cost = SubResource("Resource_6w0td")
+work_time = 12.0
+
+[sub_resource type="Resource" id="Resource_1mkl7"]
+script = ExtResource("2_48t1k")
+materials = 100
+
+[sub_resource type="Resource" id="Resource_iakxx"]
+script = ExtResource("1_4r1e4")
+cost = SubResource("Resource_1mkl7")
+work_time = 16.0
+
+[sub_resource type="Resource" id="Resource_aiosq"]
+script = ExtResource("2_48t1k")
+materials = 150
+
+[sub_resource type="Resource" id="Resource_dsv8i"]
+script = ExtResource("1_4r1e4")
+cost = SubResource("Resource_aiosq")
+work_time = 20.0
+
+[resource]
+script = ExtResource("3_nglna")
+levels = Array[ExtResource("1_4r1e4")]([SubResource("Resource_jcnlc"), SubResource("Resource_qg1b7"), SubResource("Resource_v8mr5"), SubResource("Resource_iakxx"), SubResource("Resource_dsv8i")])

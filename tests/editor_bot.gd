@@ -86,7 +86,7 @@ func _views() -> void:
 	await frames(2)
 	check(ed.plan_mode and ed.plan.visible and not ed.iso.visible, "Tab / 2D: the top-down view")
 	check(ed._to_grid(ed.camera.position).distance_to(g) < 1.5, "the same tile stays in the middle")
-	var px := float(Config.EDITOR["plan_tile_px"])
+	var px := Config.EDITOR_PLAN_TILE_PX
 	check(ed.tile_at(Vector2(10.5, 20.5) * px) == Vector2i(10, 20), "a point in the plan is the tile under it")
 	ed.toggle_view()
 	await frames(2)
@@ -695,7 +695,7 @@ func _singleplayer_custom(p: String) -> void:
 	check(Settings.custom_map != null and MapJson.map_name(Settings.custom_map) == "Editor bot map" and "Editor bot map" in title.map_button.text, "the chosen map is the next game's, its name on the Map button")
 	check(not title.seed_edit.visible and not title.village_button.visible, "no seed for a map file; one village: no village choice")
 	title.cycle_map()
-	check(Settings.custom_map == null and Settings.map_type == Config.MAP_TYPE_ORDER[0] and title.seed_edit.visible, "Map again: back to the first map type")
+	check(Settings.custom_map == null and Settings.map_type == MapTypeData.first() and title.seed_edit.visible, "Map again: back to the first map type")
 	title.queue_free()
 	await frames(2)
 

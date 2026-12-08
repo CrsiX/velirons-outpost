@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://doaydjbnja6ey"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_exam2"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_ol3us"]
+
+[sub_resource type="Resource" id="Resource_dk3ie"]
+script = ExtResource("1_exam2")
+gold = 280
+
+[resource]
+script = ExtResource("2_ol3us")
+display_name = "More damage"
+description = "Every unit deals 10 % more damage."
+tier = 2
+cost = SubResource("Resource_dk3ie")
+time = 100.0
+order = 13
+needs = Array[String](["faster_attacks", "vital_points"])
+damage = 0.1

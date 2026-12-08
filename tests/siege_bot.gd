@@ -15,7 +15,7 @@ func _run() -> void:
 	game.map_seed = SEED
 	game.disable_fog = true
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true
 	await frames(3)
 	game.waves.countdown = 99999.0
@@ -182,17 +182,18 @@ func finish_work() -> bool:
 # --- config ---------------------------------------------------------------------------------------
 
 func _test_config() -> void:
-	var hp := Config.BUILDING_HP
-	check(hp["gate"].slice(0, 3) == [80.0, 160.0, 320.0] and hp["wall"].slice(0, 3) == [100.0, 200.0, 400.0] and hp["wall_tower"].slice(0, 3) == [200.0, 400.0, 800.0] and hp["hut"] == [1.0], "HP: gate 80/160/320, wall 100/200/400, wall tower 200/400/800 (levels 1-3), hut 1")
-	check(hp["gate"][0] < hp["wall"][0], "a gate is weaker than a wall at level 1")
-	for kind in Config.BUILDINGS:
-		check(hp.has(kind), "%s has HP" % kind)
-	check(int(Config.BUILDINGS["hut"]["cost"]["materials"]) == 80 and int(Hut.rebuild_cost()["materials"]) == 40, "a hut lists 80 material; rebuilding one costs 40")
-	check(RuinedTower.restore_cost() == {"materials": 15}, "restoring a ruined watchtower: half its price")
+	var hp := func(kind: StringName) -> Array: return Array(BuildingData.find(kind).hp)
+	check(hp.call(&"gate").slice(0, 3) == [80.0, 160.0, 320.0] and hp.call(&"wall").slice(0, 3) == [100.0, 200.0, 400.0] and hp.call(&"wall_tower").slice(0, 3) == [200.0, 400.0, 800.0] and hp.call(&"hut") == [1.0], "HP: gate 80/160/320, wall 100/200/400, wall tower 200/400/800 (levels 1-3), hut 1")
+	check(hp.call(&"gate")[0] < hp.call(&"wall")[0], "a gate is weaker than a wall at level 1")
+	for kind in BuildingData.ids():
+		var d := BuildingData.find(kind)
+		check(not d.hp.is_empty() and (d.level_table == null or d.hp.size() == d.level_count()), "%s has HP for each level" % kind)
+	check(BuildingData.find(&"hut").cost.materials == 80 and Hut.rebuild_cost().materials == 40, "a hut lists 80 material; rebuilding one costs 40")
+	check(RuinedTower.restore_cost().to_dict() == {"materials": 15}, "restoring a ruined watchtower: half its price")
 	for art in ["wall_ruin", "gate_ruin", "wall_tower_ruin", "rubble", "gate_2", "gate_3", "wall_2", "wall_3"]:
 		check(ResourceLoader.exists("res://art/%s.svg" % art), "art: %s" % art)
-	check(Config.ENEMIES["rat"].get("entry", "") == "slip" and Config.ENEMIES["thief"].get("entry", "") == "slip", "rats and thieves slip through gates")
-	check(float(Config.ENEMIES["goblin"].get("siege", 0.0)) > 0.0 and float(Config.ENEMIES["necromancer"].get("siege", 0.0)) == 0.0, "goblins hurt walls, necromancers can't")
+	check(EnemyData.find(&"rat").entry == "slip" and EnemyData.find(&"thief").entry == "slip", "rats and thieves slip through gates")
+	check(EnemyData.find(&"goblin").siege > 0.0 and EnemyData.find(&"necromancer").siege == 0.0, "goblins hurt walls, necromancers can't")
 
 
 # --- HP, repairs, devastation ------------------------------------------------------------------------
@@ -280,7 +281,7 @@ func _test_farm() -> void:
 func _test_levels() -> void:
 	var g := gate()
 	g.take_damage(30.0)
-	check(g.can_upgrade() and g.upgrade_cost() == {"materials": 30}, "a gate can be upgraded (30 material)")
+	check(g.can_upgrade() and g.upgrade_cost().to_dict() == {"materials": 30}, "a gate can be upgraded (30 material)")
 	var r := game.command("upgrade_tower", {"building": g.nid})
 	await finish_work()
 	check(r["ok"] and g.level == 2 and g.max_hp() == 160.0 and g.hp == 130.0, "level 2: 160 max HP, keeping the 30 it was missing (%.0f)" % g.hp)
@@ -289,7 +290,7 @@ func _test_levels() -> void:
 	check(g.devastated and not g.can_upgrade() and g.sprite.texture == Art.tex("gate_ruin"), "a devastated gate: its ruin, no upgrade")
 	check(g.repair_cost() == {"materials": 35}, "its repair: half of price and upgrade (%s)" % str(g.repair_cost()))
 	var w := walls_beside(g.tile)[0]
-	check(w.upgrade_cost() == {"materials": 35}, "a wall upgrades for 35")
+	check(w.upgrade_cost().to_dict() == {"materials": 35}, "a wall upgrades for 35")
 	reset_village()
 
 
@@ -303,7 +304,7 @@ func _test_teardown_refund() -> void:
 	farm.hp = farm.max_hp()
 
 
-## The queue's buckets (Config.BUILD_QUEUE): gate and wall repairs, hut
+## The queue's buckets (BuildQueueData): gate and wall repairs, hut
 ## rebuilds, wall tower repairs, gate and wall upgrades, wall tower upgrades,
 ## military repairs, new military buildings, military upgrades, the rest;
 ## each job ordered in the reverse order, so the queue's own order is no help.
@@ -368,7 +369,7 @@ func _test_huts_first() -> void:
 	await finish_work()
 
 
-## Config.BUILD_QUEUE: within a bucket the nearest job, unless an older one
+## Config.BUILD_QUEUE_*: within a bucket the nearest job, unless an older one
 ## has waited long enough; started jobs first; a job fled from too often
 ## drops a bucket until it has been calm a while; none with an enemy in sight
 ## near it.
@@ -382,7 +383,6 @@ func _test_queue_rules() -> void:
 	cands.sort_custom(func(a: Building, b: Building) -> bool: return Vector2(a.tile).distance_to(from) < Vector2(b.tile).distance_to(from))
 	var near: Building = cands.front()
 	var far: Building = cands.back()
-	var q: Dictionary = Config.BUILD_QUEUE
 	far.take_damage(10.0)
 	c.order_repair(far)  # (older)
 	near.take_damage(10.0)
@@ -391,7 +391,7 @@ func _test_queue_rules() -> void:
 	check(c.bucket(near) == c.bucket(far) and first == near, "the same bucket: the nearest job first")
 	c.release(first, hero, false)
 	var gap := Vector2(far.tile).distance_to(from) - Vector2(near.tile).distance_to(from)
-	far.queued_at -= (gap / float(q["age_tiles_per_min"]) + 0.5) * 60.0
+	far.queued_at -= (gap / Config.BUILD_QUEUE_AGE_TILES_PER_MIN + 0.5) * 60.0
 	first = c.claim(hero)
 	check(first == far, "but one that has waited long enough goes first (%.0f tiles further)" % gap)
 	c.release(first, hero, false)
@@ -413,16 +413,16 @@ func _test_queue_rules() -> void:
 	first = c.claim(hero)
 	check(first == g, "a gate repair before a hut rebuild")
 	var b0 := c.bucket(g)
-	for i in int(q["demote_after"]):
+	for i in Config.BUILD_QUEUE_DEMOTE_AFTER:
 		c.release(g, hero, false, true)
-		if i + 1 < int(q["demote_after"]):
+		if i + 1 < Config.BUILD_QUEUE_DEMOTE_AFTER:
 			c.claim(hero)
 	first = c.claim(hero)
-	check(c.bucket(g) == b0 + 1 and c.bucket(g) == c.bucket(hut) and first == hut, "fled from %d times, the gate drops a bucket: the hut rebuild under way goes first" % int(q["demote_after"]))
+	check(c.bucket(g) == b0 + 1 and c.bucket(g) == c.bucket(hut) and first == hut, "fled from %d times, the gate drops a bucket: the hut rebuild under way goes first" % Config.BUILD_QUEUE_DEMOTE_AFTER)
 	c.release(first, hero, false)
-	c._process(float(q["demote_calm"]) + 0.1)
+	c._process(Config.BUILD_QUEUE_DEMOTE_CALM + 0.1)
 	first = c.claim(hero)
-	check(g.interrupts == 0 and first == g, "and is back after %d s without enemies near it" % int(q["demote_calm"]))
+	check(g.interrupts == 0 and first == g, "and is back after %d s without enemies near it" % int(Config.BUILD_QUEUE_DEMOTE_CALM))
 	c.release(first, hero, false)
 	# An enemy in sight near a job outside the walls: skipped meanwhile. The
 	# gate is worked from inside, safe while no enemy has broken in.
@@ -545,7 +545,7 @@ func _test_fight_first() -> void:
 	_bench_hero(true)
 	await clear_enemies()
 	hero.hp = 100.0
-	hero.max_hp = Config.hero_stat("hp", hero.level)
+	hero.max_hp = HeroData.instance().hp_at(hero.level)
 	hero.hp = hero.max_hp
 	reset_village()
 
@@ -596,18 +596,18 @@ func _test_defense() -> void:
 	var w := walls_beside(g.tile)[0]
 	check(g.defense() == "stone_defense" and game.player_village.intact_huts()[0].defense() == "civilian", "a stone gate is stone defence, a hut civilian")
 	var hp0 := g.hp
-	g.take_damage(10.0, null, "projectile")
+	g.take_damage(10.0, null, Damage.Category.PROJECTILE)
 	check(is_equal_approx(g.hp, hp0 - 5.0), "a stone gate takes half from arrows (%.1f)" % (hp0 - g.hp))
-	g.take_damage(10.0, null, "poison")
+	g.take_damage(10.0, null, Damage.Category.POISON)
 	check(is_equal_approx(g.hp, hp0 - 5.0), "poison does nothing to it")
 	w.made_of = "wood"
 	var whp := w.hp
-	w.take_damage(10.0, null, "fire")
+	w.take_damage(10.0, null, Damage.Category.FIRE)
 	check(w.defense() == "wood_defense" and is_equal_approx(w.hp, whp - 15.0), "a wooden wall takes x1.5 from fire (%.1f)" % (whp - w.hp))
 	w.made_of = "stone"
 	var huts := intact()
 	var hut: Hut = game.player_village.intact_huts()[0]
-	hut.take_damage(50.0, null, "poison")
+	hut.take_damage(50.0, null, Damage.Category.POISON)
 	check(hut.is_intact() and intact() == huts, "a poison blow doesn't burn a hut")
 	reset_village()
 
@@ -626,7 +626,7 @@ func _test_no_siege() -> void:
 	var lurks := await wait_until(func() -> bool: return ne.lurking, 90.0)
 	var spots := {}
 	var outside := true
-	var leash := float(Config.SIEGE["approach"]) + float(Config.LURK["leash"]) + 1.0
+	var leash := Config.SIEGE_APPROACH + Config.LURK_LEASH + 1.0
 	var t := 0.0
 	while t < 40.0:
 		await get_tree().process_frame
@@ -668,7 +668,7 @@ func _test_lurkers_leave() -> void:
 	game.waves.countdown = 0.0
 	game.waves.hold = false
 	var ne := spawn("necromancer", Vector2(road_out(6)))
-	var left := await wait_until(func() -> bool: return ne.leaving, float(Config.LURK["min_time"]) + float(Config.LURK["linger"]) + 60.0)
+	var left := await wait_until(func() -> bool: return ne.leaving, Config.LURK_MIN_TIME + Config.LURK_LINGER + 60.0)
 	check(left and intact() == huts, "a lone lurker gives up and leaves; no hut lost")
 	var gone := await wait_until(when_gone(ne, func(x: Object) -> bool: return x.dead), 120.0)
 	check(gone and not game.waves.in_progress(), "it vanishes at the map edge and the wave ends")
@@ -712,7 +712,7 @@ func _test_hero_targets() -> void:
 	var by_wall := Vector2(r.position.x - 4, r.position.y - 4)
 	var far := true
 	for gt in v.gates:
-		far = far and by_wall.distance_to(Vector2(gt)) > Config.HERO["alert_radius"]
+		far = far and by_wall.distance_to(Vector2(gt)) > HeroData.instance().alert_radius
 	var e := spawn_still("goblin", by_wall)
 	hero.set_grid_pos(Vector2(v.center))
 	check(far and hero._pick_enemy() == e, "the hero goes for enemies by the walls, not only by the gates")
@@ -772,7 +772,7 @@ func _test_town_hall() -> void:
 	var v := game.player_village
 	var h := hall()
 	check(h != null and h.tiles().size() == 4 and h.tile == v.center - Vector2i(2, 2), "the town hall: 2x2 in the back quarter")
-	check(h.hp == float(Config.BUILDING_HP["town_hall"][0]) and not h.is_solid() and h.defense() == "stone_defense", "full HP, stone defence; walkable like a hut")
+	check(h.hp == BuildingData.find(&"town_hall").hp[0] and not h.is_solid() and h.defense() == "stone_defense", "full HP, stone defence; walkable like a hut")
 	check(not h.can_tear_down() and not h.can_garrison() and h.repair_cost().is_empty(), "never torn down; no post at level 1")
 	check(v.center == v.rect.position + Vector2i(3, 3) and game.map.building_at(v.center) == null, "the centre is the free middle of the path cross")
 	check(game.hero.home() == v.center, "the hero's post is the centre")
@@ -794,8 +794,8 @@ func _test_hall_levels() -> void:
 	var h := hall()
 	var r := game.command("upgrade_tower", {"building": h.nid})
 	await finish_work()
-	check(r["ok"] and h.level == 2 and h.hp == float(Config.BUILDING_HP["town_hall"][1]) and h.can_garrison(), "level 2: more HP, and a tower post")
-	var want: float = Config.TOWER_RANGE["tower"] + Config.TOWER_LEVELS[2]["range_bonus"]
+	check(r["ok"] and h.level == 2 and h.hp == BuildingData.find(&"town_hall").hp[1] and h.can_garrison(), "level 2: more HP, and a tower post")
+	var want := (BuildingData.find(&"tower") as TowerData).range_at(3)
 	check(is_equal_approx(h.range_tiles(), want), "its post shoots as far as a level-3 watchtower (%.1f)" % h.range_tiles())
 	var ar := game.army.recruit("archer")
 	game.army.station(ar, h)
@@ -823,7 +823,8 @@ func _test_hall_bench(h: TownHall) -> void:
 	await finish_work()
 	check(h.level == 3 and b.working() and b.capacity() == 1, "level 3: one bench")
 	check(b.tile == h.tile + Vector2i(1, 1) and b.act_center() == Vector2(h.tile + Vector2i(1, 1)), "on the front (bottom-right) tile, where its unit turns out from")
-	check(is_equal_approx(b.activation_range(), float(Config.BARRACKS_LEVELS[int(Config.TOWN_HALL["bench_range_level"]) - 1]["range"])), "with a level-%d barracks' range (%.1f)" % [int(Config.TOWN_HALL["bench_range_level"]), b.activation_range()])
+	var bench_lv := TownHallData.instance().bench_range_level
+	check(is_equal_approx(b.activation_range(), (BuildingData.find(&"barracks").at_level(bench_lv) as BarracksLevelData).turn_out_range), "with a level-%d barracks' range (%.1f)" % [bench_lv, b.activation_range()])
 	check(b.tiles().is_empty() and game.map.building_at(b.tile) == h and not b.can_be_hurt(), "part of the hall: no tiles, no HP of its own")
 	var sb: MilitaryUnit = game.army.reserve().filter(func(u: MilitaryUnit) -> bool: return u.kind == "shield_bearer")[0]
 	var archer := game.army.recruit("archer")
@@ -886,7 +887,7 @@ func _test_last_stand() -> void:
 	v.economy.add("materials", -mat)
 	h.take_damage(1e6)
 	check(h.devastated and v.last_stand_left() > 0.0 and v.is_standing(), "devastated: the last stand starts, the village still stands")
-	check(is_equal_approx(v.last_stand_left(), float(Config.TOWN_HALL["last_stand"][Settings.difficulty_key()])), "its countdown is the difficulty's")
+	check(is_equal_approx(v.last_stand_left(), TownHallData.instance().last_stand(Settings.difficulty)), "its countdown is the difficulty's")
 	check(not h.repairing and v.stand_unpaid and "Not enough building material" in game.hud.warnings.stand_warning_text(), "no material: the repair waits and the warning says so")
 	await wait(0.6)
 	check(game.hud.warnings.stand_warning.visible, "the last stand's banner shows")

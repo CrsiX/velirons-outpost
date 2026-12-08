@@ -88,7 +88,7 @@ func join(e: Enemy) -> void:
 		_trail = PackedVector2Array([e.grid_pos])
 		if e.mount != "":
 			_horse_speed = e.base_speed
-			e.set_walk_speed(e.stat("speed"))
+			e.set_walk_speed(e.data().scaled_speed())
 	else:
 		members.append(e)
 
@@ -249,9 +249,9 @@ func _tick_break(delta: float) -> void:
 			continue
 		var cd := float(_hit_cd.get(e, 0.0)) - delta
 		if cd <= 0.0:
-			cd = e.stat("attack_cooldown") / e.haste()
+			cd = e.data().attack_cooldown / e.haste()
 			e.swing(Vector2(abbey.tile))
-			abbey.seal_hp = maxf(0.0, abbey.seal_hp - e.stat("damage") * SEAL_SHARE)
+			abbey.seal_hp = maxf(0.0, abbey.seal_hp - e.hit_damage() * SEAL_SHARE)
 			abbey.queue_redraw()
 		_hit_cd[e] = cd
 	if abbey.seal_hp <= 0.0:
@@ -312,7 +312,7 @@ func _break_up() -> void:
 	if is_instance_valid(leader):
 		leader.errand = null
 		if leader.mount != "" and leader.retreating and _horse_speed > 0.0:
-			leader.set_walk_speed(_horse_speed * float(leader.spec()["retreat_speed"]))
+			leader.set_walk_speed(_horse_speed * leader.data().retreat_speed)
 	_tick_broken()
 
 

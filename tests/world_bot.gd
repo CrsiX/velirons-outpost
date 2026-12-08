@@ -110,7 +110,7 @@ func _map_errors(m: MapData, players: int, type: String) -> Array[String]:
 				if not ok and m.get_terrain(t) != MapData.Terrain.LAVA and not m.crossings.has(t):
 					e.append("ash land at %s without a volcano" % str(t))
 					return e
-	if steppe > float(Config.MAP_TYPES[type].get("steppe_max", Config.DESERT_MAX_SHARE)) * n + 1:
+	if steppe > MapTypeData.find(StringName(type)).steppe_cap() * n + 1:
 		e.append("steppe %d %%" % roundi(100.0 * steppe / n))
 	if meadow < 0.05 * n:
 		e.append("meadow only %d %%" % roundi(100.0 * meadow / n))
@@ -193,8 +193,8 @@ func _map_errors(m: MapData, players: int, type: String) -> Array[String]:
 			if not ok:
 				e.append("%s at %s unreachable" % [o["kind"], str(t)])
 	var copies := maxi(1, players / 2)
-	for key in Config.UNLOCK_SITES:
-		var slices: Array = sites.get(key, [])
+	for key in UnlockSiteData.ids():
+		var slices: Array = sites.get(String(key), [])
 		if slices.size() != copies:
 			e.append("%d copies of the %s (want %d)" % [slices.size(), key, copies])
 		var uniq := {}
@@ -326,7 +326,7 @@ func _test_game() -> void:
 	var mat0 := game.economy.amount("materials")
 	var rr := game.command("restore_ruin", {"ruin": ruin.nid})
 	var site = game.entity(int(rr.get("site", 0)))
-	check(rr["ok"] and site is Tower and site.devastated and site.repairing and site.village == v and mat0 - game.economy.amount("materials") == RuinedTower.restore_cost().get("materials", 0), "restoring is an order: a devastated watchtower repaired for half the cost, by a builder")
+	check(rr["ok"] and site is Tower and site.devastated and site.repairing and site.village == v and mat0 - game.economy.amount("materials") == RuinedTower.restore_cost().materials, "restoring is an order: a devastated watchtower repaired for half the cost, by a builder")
 
 	# Guarded treasures wait for their camp; the camp needs an explicit order.
 	var camp: MonsterCamp = w.map_objects.filter(func(o: MapObject) -> bool: return o is MonsterCamp)[0]
@@ -345,7 +345,7 @@ func _test_game() -> void:
 		runner.set_grid_pos(Vector2(game.world.pathing.nearest_walkable(Vector2i((guard_e.grid_pos + Vector2(3.0, 0)).round()))))
 		var fled := await wait_until(func() -> bool: return runner.evading, 5.0)
 		check(fled and far_camp.is_found_by(v) and game.map.is_explored(far_camp.tile), "a villager fleeing from a camp's guards uncovers the camp (fled %s)" % fled)
-		# (an explorer runs away, not home, and explores on: Config.FLEE; for the
+		# (an explorer runs away, not home, and explores on: Config.FLEE_AWAY_ROLES; for the
 		# checks below it starts from home again)
 		await wait_until(func() -> bool: return runner.at_home or not runner.evading, 60.0)
 		runner.evading = false
@@ -399,7 +399,7 @@ func _test_game() -> void:
 		e.set_process(false)
 	logs.clear()
 	game.command("attack_camp", {"camp": camp.nid})
-	var gave_up := await wait_until(func() -> bool: return hero.camp_target == null, float(Config.HERO["camp_give_up"]) + 3.0)
+	var gave_up := await wait_until(func() -> bool: return hero.camp_target == null, HeroData.instance().camp_give_up + 3.0)
 	check(rock.x >= 0 and gave_up and logs.any(func(l: String) -> bool: return "can't get at" in l), "a camp she can't reach: she gives the order up")
 	for i in camp.alive().size():
 		camp.alive()[i].set_grid_pos(spots[i])
@@ -427,9 +427,9 @@ func _test_game() -> void:
 				fog_e[game.map.index(t)] = 0
 	game.fog.explored_of[v.id] = fog_e
 	logs.clear()
-	game.waves.wave_started.emit(Config.UNLOCK_SITES["stone_circle"]["wave"])
+	game.waves.wave_started.emit(UnlockSiteData.find(&"stone_circle").wave)
 	await frames(2)
-	check(circle.awake and logs.has(Config.UNLOCK_SITES["stone_circle"]["rumour"]), "at its wave it awakens; not found yet: a rumour in the log")
+	check(circle.awake and logs.has(UnlockSiteData.find(&"stone_circle").rumour), "at its wave it awakens; not found yet: a rumour in the log")
 	logs.clear()
 	game.fog.reveal(Vector2(circle.tile), 1.5, v.id)
 	await frames(2)
@@ -538,7 +538,7 @@ func _test_game() -> void:
 	var cost := hero.level_up_cost()
 	hero.xp = cost + 7
 	var up := game.command("hero_level_up")
-	check(up["ok"] and hero.level == 1 and hero.xp == 7 and is_equal_approx(hero.max_hp, Config.hero_stat("hp", 1)) and Config.hero_stat("damage", 1) > Config.HERO["damage"], "spending %d XP she reaches level 2: %d HP, %.0f damage" % [cost, int(hero.max_hp), Config.hero_stat("damage", 1)])
+	check(up["ok"] and hero.level == 1 and hero.xp == 7 and is_equal_approx(hero.max_hp, HeroData.instance().hp_at(1)) and HeroData.instance().damage_at(1) > HeroData.instance().damage_at(0), "spending %d XP she reaches level 2: %d HP, %.0f damage" % [cost, int(hero.max_hp), HeroData.instance().damage_at(1)])
 	var fx := hero.get_node_or_null("LevelUpFx")
 	check(fx != null and fx.get_child_count() == 3 and (fx.get_child(1) as Sprite2D).texture == Art.tex("levelup_chevrons"), "glowing chevrons rise over her head")
 	var y0: float = fx.position.y if fx else 0.0
@@ -550,7 +550,7 @@ func _test_game() -> void:
 	game.hud.hero_panel.refresh()
 	check("Level 2" in game.hud.hero_panel.stats.text and ("Level up to 3  (%d XP)" % hero.level_up_cost()) == IconTokens.plain(game.hud.hero_panel.level_button) and game.hud.hero_panel.level_button.disabled, "her panel shows the level and the next level's cost")
 	game.hud.hero_panel.visible = false
-	check(Config.hero_level_cost(Config.HERO_MAX_LEVEL - 1) == 0 and Config.hero_level_cost(0) < Config.hero_level_cost(Config.HERO_MAX_LEVEL - 2), "each level costs more; none past the last")
+	check(HeroData.instance().level_cost(HeroData.instance().max_level - 1) == 0 and HeroData.instance().level_cost(0) < HeroData.instance().level_cost(HeroData.instance().max_level - 2), "each level costs more; none past the last")
 
 	# Relics.
 	var tower: Tower = w.buildings.filter(func(b: Building) -> bool: return b is Tower)[0]
@@ -575,7 +575,7 @@ func _test_game() -> void:
 	await frames(3)
 
 
-## An explorer on a fresh map (Config.EXPLORE): it keeps to its targets and
+## An explorer on a fresh map (Config.EXPLORE_*): it keeps to its targets and
 ## its heading, and uncovers much more fog per tile walked than the old
 ## nearest-fog rule did (over 20 maps, medians old -> new: 1.6 -> 6.8 tiles
 ## between targets, a reversal every 3.5 -> 59 tiles, 1.7 -> 2.7 fog tiles per
@@ -647,7 +647,7 @@ func _test_title_ui() -> void:
 	t.show_page(t.singleplayer_page)
 	await frames(4)
 	var seen: Array[String] = []
-	for i in Config.MAP_TYPE_ORDER.size() + 1:
+	for i in MapTypeData.ids().size() + 1:
 		t.map_button.pressed.emit()  # (this crashed once: a typed array)
 		await frames(1)
 		if t.picker.visible:  # (after Random: Custom..., a map file; cancelled, back to the first type)
@@ -741,7 +741,7 @@ func _test_map_choice() -> void:
 	check("Coast" in game.hud.settings.map_label.text and "5150" in game.hud.settings.map_label.text, "the settings dialog shows the map type and seed")
 	game.hud.close_settings()
 	check(Settings.parse_seed("") == 0 and Settings.parse_seed("123") == 123 and Settings.parse_seed("hello") != 0, "seeds: empty = random, digits, or any text")
-	check(Settings.resolve_map_type("random", 3) in Config.MAP_TYPE_ORDER and Settings.resolve_map_type("desert", 3) == "desert", "Random picks one of the map types")
+	check(Settings.resolve_map_type("random", 3) in MapTypeData.keys() and Settings.resolve_map_type("desert", 3) == "desert", "Random picks one of the map types")
 	Settings.map_type = "temperate"
 	Settings.map_seed = 0
 	game.queue_free()

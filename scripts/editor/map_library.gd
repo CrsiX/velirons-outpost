@@ -1,8 +1,8 @@
 class_name MapLibrary
 extends RefCounted
 ## Map files (docs/map-editor-design.md §7): your maps in
-## Config.EDITOR["library_dir"] (user://maps), the built-in ones in
-## Config.EDITOR["builtin_dir"] (read-only), and import / export of a file
+## Config.EDITOR_LIBRARY_DIR (user://maps), the built-in ones in
+## Config.EDITOR_BUILTIN_DIR (read-only), and import / export of a file
 ## anywhere: a file dialog on desktop and Android, the browser's file picker
 ## and a download on the web.
 
@@ -11,11 +11,11 @@ static var _web_callback: JavaScriptObject = null
 
 
 static func user_dir() -> String:
-	return str(Config.EDITOR["library_dir"])
+	return Config.EDITOR_LIBRARY_DIR
 
 
 static func builtin_dir() -> String:
-	return str(Config.EDITOR["builtin_dir"])
+	return Config.EDITOR_BUILTIN_DIR
 
 
 ## Every map file: [{"path", "name", "size", "villages", "map_type",

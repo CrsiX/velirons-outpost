@@ -2,7 +2,8 @@
 
 Scope: the map generator (vegetation zones, roads, water, volcanoes), map
 types and special objects. Every number lives in `scripts/core/config.gd`
-and the generator under `scripts/world/gen/`; this document gives the
+(single values) or `data/` (`data/map_types/`, `data/zones/`, `data/lair_themes/`, ...),
+and the behaviour in the generator under `scripts/world/gen/`; this document gives the
 reasons, not the values.
 
 The design is split over four files; section numbers are kept, so a citation
@@ -127,7 +128,9 @@ crushed.
 
 ## 8. Map types
 
-A type only changes the fields, water and counts (`Config.MAP_TYPES`);
+A type only changes the fields, water and counts, and its villages' material
+(`data/map_types/<type>.tres`, `MapTypeData`; the `order` field gives the
+Map button's cycle);
 everything else stays the same.
 
 - **Temperate** (default): the generator as is.

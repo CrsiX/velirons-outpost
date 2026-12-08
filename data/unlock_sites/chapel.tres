@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockSiteData" format=3 uid="uid://bh7j8ko0c23po"]
+
+[ext_resource type="Script" uid="uid://cdxd4645bvlfo" path="res://scripts/world/objects/unlock_site_data.gd" id="1_2hng6"]
+
+[resource]
+script = ExtResource("1_2hng6")
+display_name = "Ruined chapel"
+unlocks = "acolyte"
+wave = 6
+distance = Vector2(16, 24)
+visit_time = 5.0
+rumour = "Travellers speak of a ruined chapel where a light still burns. Whoever finds it can ordain acolytes."
+awake_text = "Light falls through the roof of the ruined chapel. The hero can unlock the acolyte there (Explore mode)."
+order = 2

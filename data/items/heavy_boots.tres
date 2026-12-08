@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://i022jph8gl2d"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_r6gkr"]
+
+[resource]
+script = ExtResource("1_r6gkr")
+display_name = "Heavy steel boots"
+description = "Slower, but nothing moves or holds her: no song, grapple, roots or net. Swamp and shallow water still slow her."
+slot = 3
+order = 26
+speed = 0.85
+immovable = true

@@ -128,8 +128,8 @@ func _build_options() -> void:
 			_toggle("Fill an area", "fill")
 		"zone":
 			var items := []
-			for z in Config.ZONE_ORDER:
-				items.append([z, Config.ZONES[z]["name"]])
+			for z in ZoneData.keys():
+				items.append([z, ZoneData.find(z).display_name])
 			_choices(items, o["zone"], "zone")
 		"props":
 			var items := [["auto", "Auto (the zone's)"]]
@@ -169,7 +169,7 @@ func _build_options() -> void:
 	if t in MapEditor.STROKE_TOOLS and not (t == "road" and o["road"] == "path") and not (t == "terrain" and o["fill"]):
 		options.add_child(make_label("Brush", &"MutedLabel"))
 		var sizes := []
-		for n in Config.EDITOR["brush_sizes"]:
+		for n in Config.EDITOR_BRUSH_SIZES:
 			sizes.append([n, str(n)])
 		_choices(sizes, int(o["brush"]), "brush", 4)
 		_toggle("Round", "round")
@@ -190,11 +190,11 @@ func _toggle(text: String, key: String) -> void:
 	options.add_child(make_toggle(text, bool(editor.opts[key]), func(on: bool) -> void: set_option(key, on)))
 
 
-## The materials of walls, gates and wall towers (Config.PIECE_MATERIALS) as choices for option "material".
+## The materials of walls, gates and wall towers (data/piece_materials/) as choices for option "material".
 func _material_choices() -> void:
 	var items := []
-	for k in Config.PIECE_MATERIAL_ORDER:
-		items.append([k, Config.PIECE_MATERIALS[k]["name"]])
+	for k in PieceMaterialData.keys():
+		items.append([k, PieceMaterialData.find(k).display_name])
 	_choices(items, editor.opts["material"], "material")
 
 
@@ -257,8 +257,8 @@ static func slice_color(s: int) -> Color:
 
 func _tree_arts() -> Array:
 	var out := []
-	for z in Config.ZONE_ORDER:
-		for a in Config.ZONES[z]["mix"]:
+	for z in ZoneData.ids():
+		for a in ZoneData.find(z).tree_arts():
 			if not out.has(a):
 				out.append(a)
 	return out
@@ -266,8 +266,8 @@ func _tree_arts() -> Array:
 
 func _decor_arts() -> Array:
 	var out := []
-	for z in Config.ZONE_ORDER:
-		for a in Config.ZONES[z].get("decor_mix", {}):
+	for z in ZoneData.ids():
+		for a in ZoneData.find(z).decor_arts():
 			if not out.has(a):
 				out.append(a)
 	out.append_array(Config.EXTRA_DECOR)

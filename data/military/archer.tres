@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MilitaryData" format=3 uid="uid://uxgkwge0vy04"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_gfpj6"]
+[ext_resource type="Script" uid="uid://bpcvi6tyedjj" path="res://scripts/units/military_data.gd" id="2_8ig7s"]
+
+[sub_resource type="Resource" id="Resource_jriqt"]
+script = ExtResource("1_gfpj6")
+
+[sub_resource type="Resource" id="Resource_mav6n"]
+script = ExtResource("1_gfpj6")
+gold = 40
+
+[resource]
+script = ExtResource("2_8ig7s")
+display_name = "Archer"
+description = "Shoots arrows, from a tower or out of the barracks."
+posts = Array[String](["tower", "barracks"])
+recruit = true
+cost = SubResource("Resource_mav6n")
+branch_cost = SubResource("Resource_jriqt")
+speed = 1.8
+attack = &"arrow"
+field_range = 2.6
+upgrade_gold = Vector2(45, 300)
+train_xp = Vector2(30, 400)
+hp = Vector2(30, 90)
+damage = Vector2(7, 40)
+cooldown = Vector2(1, 0.45)

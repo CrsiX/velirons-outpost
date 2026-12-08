@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="WitchData" format=3 uid="uid://2w7m11x21t33"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_f8mxs"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_4goxx"]
+[ext_resource type="Script" uid="uid://cy2naecvyfrnw" path="res://scripts/units/enemies/witch_data.gd" id="3_pxqa6"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_0ue7f"]
+
+[sub_resource type="Resource" id="Resource_y13w3"]
+script = ExtResource("1_f8mxs")
+gold = 3
+food = 1
+
+[sub_resource type="Resource" id="Resource_y867e"]
+script = ExtResource("2_4goxx")
+
+[sub_resource type="Resource" id="Resource_ajauj"]
+script = ExtResource("4_0ue7f")
+order = 3
+from_wave = 5
+share = 0.1
+growth = 0.02
+max_share = 0.2
+
+[resource]
+script = ExtResource("3_pxqa6")
+spell_range = 3.6
+spell_cooldown = 2.0
+enchant_ratio = 0.45
+spell_speed = 5.0
+spell_ignore_after = 20
+behavior = "witch"
+display_name = "Witch"
+description = "No close combat: she stops at manned towers in range and bewitches their unit, which then stops shooting for a moment."
+art = "witch"
+order = 7
+family = &"humans"
+support = true
+hp = 12.0
+speed = 1.0
+attack_cooldown = 1.0
+attack_category = 2
+spell_damage = 5.0
+resist = SubResource("Resource_y867e")
+gold_on_kill = 12
+collect = SubResource("Resource_y13w3")
+siege = 1.0
+wave_mix = SubResource("Resource_ajauj")

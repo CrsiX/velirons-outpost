@@ -6,7 +6,7 @@ part B: `ui/library/library.gd`, `tests/library_bot.gd`. Every question is answe
 decisions).
 Scope: teaching a new player the game: a guided first game (single player)
 and an in-game library. Every number lives in `scripts/core/config.gd`
-(`TUTORIAL`); the step texts and their goals are in `scripts/tutorial/tutorial.gd`
+(`TUTORIAL_*`); the step texts and their goals are in `scripts/tutorial/tutorial.gd`
 (`_build_steps`), not here.
 
 ## 1. Summary
@@ -50,7 +50,7 @@ Non-goals:
 
 - Started from the title screen's main page. The difficulty chosen before is
   put back when the tutorial's game ends.
-- **A fixed map** (`Config.TUTORIAL`: type, seed, difficulty): the cards point
+- **A fixed map** (`Config.TUTORIAL_SEED`, `TUTORIAL_MAP_TYPE`, `TUTORIAL_DIFFICULTY`): the cards point
   at places on it, and a fixed map means nothing surprising (a river across
   the first tower spot) happens in a first game. Easy, because the player is
   learning. Fog stays on so the player sees exploring work.
@@ -157,7 +157,7 @@ this order and are worded as they are:
   here.
   - Enemy numbers are for the chosen difficulty, in wave 1; unit values go
     from level 1 to the top level.
-  - Enemy texts are `Config.ENEMIES` "desc"; the places' texts live in
+  - Enemy texts are each kind's `description` (`data/enemies/`); the places' texts live in
     `library.gd`.
   - The damage tab is built from the damage data (who deals a category, who
     resists it), so a changed attack, resistance or category shows up by
@@ -173,7 +173,7 @@ this order and are worded as they are:
 - **Spots are picked on the map** (`RoadSpots`, which the scenarios' cards use too), so a change
   to the world generator can't put them in a river: they are chosen by distance along the road
   the waves come down (tower nearer the gate than the barracks), the farm by the village. A
-  tile set in `Config.TUTORIAL` overrides the pick.
+  tile set in `Config.TUTORIAL_*_TILE` overrides the pick.
   - If something gets built on a spot before its step, the step marks the nearest free spot
     nearby instead, and if there's none, the original anyway.
   - Spots are picked ignoring fog, so a step that asks the player to build on one explores its

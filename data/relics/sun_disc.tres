@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://b5b7p555m3643"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_anles"]
+
+[resource]
+script = ExtResource("1_anles")
+display_name = "Sun disc"
+description = "for everyone: the undead take 25 % more holy damage"
+reach = 1
+order = 11
+sun_holy = 0.25

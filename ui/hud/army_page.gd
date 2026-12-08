@@ -3,7 +3,7 @@ extends DockPage
 ## The dock's Army tab: the units in stock first (the reserve, a card each,
 ## ReserveCard; units downed away from the barracks greyed out with their
 ## countdown), the picked card's unit with *Upgrade selected* and, in co-op,
-## *Send...*; then an entry per unit kind to recruit (Config.MILITARY_ORDER),
+## *Send...*; then an entry per unit kind to recruit (MilitaryData.recruitable),
 ## hidden while locked.
 
 ## A reserve card was pressed (the Hud follows it: a tap or a drag).
@@ -78,12 +78,13 @@ func _process(delta: float) -> void:
 
 
 func _build() -> void:
-	for kind: String in Config.MILITARY_ORDER:
-		var spec: Dictionary = Config.MILITARY[kind]
-		var eats := Config.unit_upkeep(kind, 0) * MilitaryUnit.upkeep_factor(game) * 60.0
-		var desc: String = spec["desc"] + (" Eats %.1f food a minute." % eats if eats > 0.0 else "")
+	for id in MilitaryData.recruitable():
+		var kind := String(id)
+		var md := MilitaryData.find(id)
+		var eats := md.upkeep_at(0) * MilitaryUnit.upkeep_factor(game) * 60.0
+		var desc := md.description + (" Eats %.1f food a minute." % eats if eats > 0.0 else "")
 		var e := _entry(grid)
-		e.set_data(Art.tex("unit_" + kind), spec["name"], desc, "Recruit  (%s)" % Config.cost_icons(spec["cost"]))
+		e.set_data(Art.tex("unit_" + kind), md.display_name, desc, "Recruit  (%s)" % md.cost.icons())
 		e.pressed.connect(_recruit.bind(kind))
 		entries[kind] = e
 		recruit_buttons[kind] = e.button
@@ -94,8 +95,8 @@ func _refresh() -> void:
 	for kind: String in entries:
 		var cost := village.recruit_cost(kind)  # (cheaper base units)
 		var b: RichButton = recruit_buttons[kind]
-		b.rich_text = "Recruit  (%s)" % Config.cost_icons(cost)
-		b.disabled = not village.economy.can_afford(cost)
+		b.rich_text = "Recruit  (%s)" % cost.icons()
+		b.disabled = not village.economy.can_afford_cost(cost)
 		(entries[kind] as Control).visible = game.available(kind)
 
 
@@ -111,7 +112,7 @@ func _refresh_reserve() -> void:
 	if selected_unit:
 		var opts := selected_unit.upgrade_options()
 		upgrade_button.disabled = opts.is_empty()
-		upgrade_button.rich_text = "Selected %s is max level" % selected_unit.display_name().to_lower() if opts.is_empty() else ("Upgrade selected..." if opts.size() > 1 else "Upgrade selected  (%s)" % Config.cost_icons(opts[0]["cost"]))
+		upgrade_button.rich_text = "Selected %s is max level" % selected_unit.display_name().to_lower() if opts.is_empty() else ("Upgrade selected..." if opts.size() > 1 else "Upgrade selected  (%s)" % (opts[0]["cost"] as Cost).icons())
 		var lines: Array[String] = ["%s, level %d: {hp} %d / %d" % [selected_unit.display_name(), selected_unit.level + 1, ceili(selected_unit.hp), ceili(selected_unit.max_hp())]]
 		lines.append_array(selected_unit.behavior.info_lines(selected_unit))
 		lines.append_array(selected_unit.food_lines())

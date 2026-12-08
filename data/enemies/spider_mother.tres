@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="SpiderMotherData" format=3 uid="uid://c1fkas2hu6ii0"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_2yymm"]
+[ext_resource type="Script" uid="uid://xjy5rflhte6" path="res://scripts/units/poison_dose.gd" id="2_qasg3"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="3_l1im3"]
+[ext_resource type="Script" uid="uid://dmcno75rcq1hr" path="res://scripts/units/enemies/spider_mother_data.gd" id="4_8gqja"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="5_p07ua"]
+
+[sub_resource type="Resource" id="Resource_iog1j"]
+script = ExtResource("1_2yymm")
+gold = 8
+
+[sub_resource type="Resource" id="Resource_mqt4f"]
+script = ExtResource("2_qasg3")
+decay = 0.6
+interval = 1.5
+
+[sub_resource type="Resource" id="Resource_r2td7"]
+script = ExtResource("3_l1im3")
+holy = 0.75
+
+[sub_resource type="Resource" id="Resource_y5ovp"]
+script = ExtResource("5_p07ua")
+order = 12
+from_wave = 9
+share = 0.04
+growth = 0.005
+max_share = 0.08
+max_count = 2
+max_count_every = 5
+
+[resource]
+script = ExtResource("4_8gqja")
+lays = "spider_egg"
+clutch = Vector2i(4, 6)
+lay_spread = 0.6
+lay_near = 7.0
+lay_every = 15.0
+max_clutches = 5
+alarm_range = 4.0
+guard_radius = 2.5
+guard_count = 3
+alarm_cooldown = 12.0
+behavior = "spider_mother"
+display_name = "Spider mother"
+description = "A huge, slow spider with a poisoned bite. Now and then she lays a clutch of eggs; threatened while few of her young are around her, she stops and lays more, and waits for them to hatch. She can't break walls: she waits outside for a breach."
+art = "spider_mother"
+order = 13
+family = &"beasts"
+support = true
+hp = 90.0
+speed = 0.6
+damage = 9.0
+attack_cooldown = 1.3
+attack_category = 5
+resist = SubResource("Resource_r2td7")
+poison = SubResource("Resource_mqt4f")
+gold_on_kill = 10
+collect = SubResource("Resource_iog1j")
+hp_bar_y = -50.0
+wave_mix = SubResource("Resource_y5ovp")

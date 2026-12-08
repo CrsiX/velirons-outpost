@@ -30,6 +30,9 @@
 # build-tools) and the debug keystore in GODOT_ANDROID_KEYSTORE_DEBUG_PATH,
 # _USER and _PASSWORD, the variables Godot reads.
 #
+# After the export, check_export_data.py checks that every file of data/ is in
+# the build.
+#
 # Android also needs: strip-nondeterminism (Debian/Ubuntu package) and
 # REPRO_APK_TOOLS, a checkout of reproducible-apk-tools at the tag
 # fdroid.yaml's srclib names.
@@ -119,4 +122,6 @@ if [ "$platform" = android ]; then
 	out=$final
 	test -s "$out"
 fi
+# Every file of data/ (the tables of kinds, the maps) made it into the build.
+python3 .github/scripts/check_export_data.py "$out"
 ls -lh "$(dirname "$out")"

@@ -25,8 +25,8 @@ func _init() -> void:
 	# about even), a hut and some walls broken, two court mages on watchtowers,
 	# a small barracks, the druids in their grove, Pell's wagon. Fiona in her house.
 	difficulty = "easy"
-	enemy_scale = {"hp": 1.05, "damage": 1.05, "spell_damage": 1.05}
-	resources = {"gold": 260, "food": 160, "materials": 240}
+	enemy_scale = EnemyScale.make(1.05, 1.05, 1.05)
+	resources = Cost.make(260, 160, 240)  # gold, food, materials
 	civilians = ["builder", "builder", "farmer", "forester", "gatherer", "merchant", "princess"]
 	names = {"merchant": "Pell", "princess": "Fiona"}
 	homes = {"Fiona": {"art": "fiona_house", "name": "Fiona's House"}}

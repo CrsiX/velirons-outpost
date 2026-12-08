@@ -21,7 +21,7 @@ In all three, Brenna is away from home: **no revive** (`hero_revives` false), so
 - Map: `data/maps/guildtown.json`, a Coast map with the village on a sea inlet, started by `tools/make_scenario_map.gd -- 4` and hand-edited in the map editor since: the guild's city quay (city zone, timber piers into the harbour) north-west of the walls, where the warehouse stands (`_spot_by_water` puts it on the free land nearest the water).
 
 **What it added to the engine, and why.**
-- **`Warehouse`** (campaign-only, prebuilt) with the thieves' special behaviour (`ThiefBehavior`): they take their road to where it passes nearest, cross over, plunder and run back. Tunables in `Config.WAREHOUSE`.
+- **`Warehouse`** (campaign-only, prebuilt) with the thieves' special behaviour (`ThiefBehavior`): they take their road to where it passes nearest, cross over, plunder and run back. Its numbers are in `data/buildings/warehouse.tres` (`WarehouseData`).
 - **`must_stand`** on `Scenario`: kinds that must not fall.
 - **`GuildMaster`**, the first resident who never leaves her hut (safe while it stands, dies with it), and `Scenario.homes` / `Hut.look` so a named villager's hut can look like a guild house.
 
@@ -45,7 +45,7 @@ Outro: she reads Rhodri's order aloud; the only one left who can stand against h
 - Map: `data/maps/old_fort.json`, laid out by `tools/citadel_map.gd`, hand-edited since. What code ties to it (`SIGMUND_TENT`, prebuilt offsets, evidence by treasure tier, scenario_bot's layout checks) and how to edit it: `.claude/rules/scenarios-and-maps.md` and the `edit-handmade-map` skill.
 
 **What it added to the engine, and why.**
-- **The Dread Legion** (`Config.ENEMIES`, `"campaign": true`: only where a scenario sends them). A fallen Legion soldier is **released** (`"release"`: pale colour warms, a breath rises, no corpse), so every kill reads as freeing a person, not killing a monster. Kinds: footman, captain.
+- **The Dread Legion** (`data/enemies/legion_*.tres`, `campaign`: only where a scenario sends them). A fallen Legion soldier is **released** (`release`: pale colour warms, a breath rises, no corpse), so every kill reads as freeing a person, not killing a monster. Kinds: footman, captain.
 - **Captains never die** (`CaptainBehavior`, `Enemy.retreating`): below a share of their HP they fall back off the map, untargetable, because the story needs Lysa and Torben later (scenarios 9 and 10).
 - **Named enemies** (`Enemy.set_identity`: a queue entry's `name` and `art`).
 - **Adding to a running wave** (`ScenarioRunner.add_enemies`, `Waves.add_to_wave`), plus `spawn_near` and `keep_in_sight` helpers, so a scripted arrival counts for the wave in progress.
@@ -67,6 +67,6 @@ Outro: she reads Rhodri's order aloud; the only one left who can stand against h
 
 **What it added to the engine, and why.**
 - **The fallen** (`Corpse.fallen`, `Corpses.spawn_fallen`): own look (Fiona's blue, Rhodri's crimson), kind `skeleton` so raising works unchanged.
-- **The graveyard** (`Graveyard`, campaign-only, prebuilt, can't be torn down): while one stands, gatherers and the hero gathering fetch the fallen and bury them for no pay (`GatherJob` `TO_GRAVE`, `BURYING`). Without it nobody fetches them. Tunables in `Config.FALLEN`.
+- **The graveyard** (`Graveyard`, campaign-only, prebuilt, can't be torn down): while one stands, gatherers and the hero gathering fetch the fallen and bury them for no pay (`GatherJob` `TO_GRAVE`, `BURYING`). Without it nobody fetches them. Tunables: `Config.FALLEN_CARRY`, `FALLEN_BURY_TIME`.
 - **Residents** (`Resident`, `"stays_home"`): generalise the guild master to villagers who never leave their hut, with optional **rounds** (`Resident.rounds`). Roles `priest` and `princess`, neither recruitable.
 - **Unlock sites in a scenario** (`Scenario.sites`, `Scenario.unlocked`, and `"near_site"` to put a prebuilt building beside a map site): shared with scenario 7.

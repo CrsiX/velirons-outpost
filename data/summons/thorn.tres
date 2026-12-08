@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SummonData" format=3 uid="uid://2yckxouvcuky"]
+
+[ext_resource type="Script" uid="uid://cxp4jtu8vuqrp" path="res://scripts/units/summon_data.gd" id="1_3iuf1"]
+
+[resource]
+script = ExtResource("1_3iuf1")
+display_name = "Thornling"
+art = "unit_thornling"
+hp = 1.5
+damage = 0.8
+speed = 0.8
+category = 0
+regen = 0.04
+root_immunity = 2.0
+targeting_better = "fastest"

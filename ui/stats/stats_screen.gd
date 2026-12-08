@@ -111,7 +111,7 @@ func open(p_tab := "") -> void:
 	visible = true
 	tab = p_tab if p_tab in TABS else _last_tab
 	_rebuild()
-	_next_refresh = Time.get_ticks_msec() + int(float(Config.STATS["client_refresh"]) * 1000.0)
+	_next_refresh = Time.get_ticks_msec() + int(Config.STATS_CLIENT_REFRESH * 1000.0)
 	game.stats.request()
 	_fit()
 
@@ -140,7 +140,7 @@ func _process(_delta: float) -> void:
 	if not visible or game.stats.ended or get_tree().paused:
 		return
 	if Time.get_ticks_msec() >= _next_refresh:
-		_next_refresh = Time.get_ticks_msec() + int(float(Config.STATS["client_refresh"]) * 1000.0)
+		_next_refresh = Time.get_ticks_msec() + int(Config.STATS_CLIENT_REFRESH * 1000.0)
 		game.stats.request()
 
 
@@ -199,8 +199,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func summary_sections() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var mil: Array = [_row("Enemies killed", "kills", "high", "icon_enemies")]
-	for k: String in Config.STATS["kill_kinds"]:
-		mil.append(_sub(str(Config.ENEMIES[k].get("plural", Config.ENEMIES[k]["name"] + "s")), "kill." + k, "high"))
+	for k: String in Config.STATS_KILL_KINDS:
+		mil.append(_sub(EnemyData.find(k).plural_name(), "kill." + k, "high"))
 	mil.append(_sub("Raised dead", "kill.raised", "high"))
 	mil.append(_sub("Others", "kill.other", "high"))
 	for by in [["by towers", "tower"], ["by barracks units", "units"], ["by summons", "summons"], ["by the hero", "hero"], ["by fortifications", "fortifications"]]:
@@ -252,8 +252,8 @@ func summary_sections() -> Array[Dictionary]:
 
 	var vil: Array = [_row("Villagers recruited", "_recruited", "high", "icon_population")]
 	vil[0]["get"] = func(vid: int) -> float: return _sum_prefix(vid, "recruit.")
-	for role: String in Config.CIVILIANS:
-		vil.append(_sub(Config.CIVILIANS[role]["name"] + "s", "recruit." + role, "high"))
+	for role in CivilianData.ids():
+		vil.append(_sub(CivilianData.find(role).display_name + "s", "recruit." + role, "high"))
 	vil.append(_row("Villagers lost", "_lost", "low"))
 	vil[-1]["get"] = func(vid: int) -> float: return _sum_prefix(vid, "lost.")
 	for cause: String in LOST_NAMES:
@@ -523,7 +523,7 @@ func awards() -> Array[Dictionary]:
 		var nb_v := -1
 		var nb := 0.0
 		for vid in st.villages.size():
-			var sent := _sum_prefix(vid, "caravan_sent.") + st.value(vid, "units_sent") * float(Config.STATS["unit_sent_value"])
+			var sent := _sum_prefix(vid, "caravan_sent.") + st.value(vid, "units_sent") * Config.STATS_UNIT_SENT_VALUE
 			if sent > nb:
 				nb = sent
 				nb_v = vid

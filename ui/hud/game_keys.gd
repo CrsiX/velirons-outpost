@@ -129,7 +129,7 @@ func _zoom_key(event: InputEvent) -> bool:
 	if f == 0.0:
 		return false
 	if hud.tactical_map.visible:
-		var step := float(Config.TACTICAL_MAP["key_zoom"])
+		var step := Config.TACTICAL_MAP_KEY_ZOOM
 		hud.tactical_map.zoom_key(step if f > 1.0 else 1.0 / step)
 	elif not hud.settings.visible:
 		game.camera.zoom_at(get_viewport().get_visible_rect().size / 2.0, f)
@@ -198,8 +198,9 @@ func upgrade() -> void:
 	if not b.can_upgrade():
 		hud.toast("Can't upgrade that now", UiTheme.BAD)
 		return
-	if not game.economy.can_afford(b.upgrade_cost()):
-		hud.toast("Not enough for the upgrade (%s)" % Config.cost_text(b.upgrade_cost()), UiTheme.BAD)
+	var cost: Cost = b.upgrade_cost()
+	if not game.economy.can_afford_cost(cost):
+		hud.toast("Not enough for the upgrade (%s)" % cost.text(), UiTheme.BAD)
 		return
 	if _do("upgrade_tower", {"building": b.nid})["ok"]:
 		_refresh_selected()

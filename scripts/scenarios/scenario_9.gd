@@ -33,8 +33,8 @@ func _init() -> void:
 	# some walls down, the new church, a small barracks, two towers, Pell's
 	# stall by the quay; two of the band in the reserve.
 	difficulty = "easy"
-	enemy_scale = {"hp": 1.15, "damage": 1.15, "spell_damage": 1.15}
-	resources = {"gold": 300, "food": 170, "materials": 260}
+	enemy_scale = EnemyScale.make(1.15, 1.15, 1.15)
+	resources = Cost.make(300, 170, 260)  # gold, food, materials
 	civilians = ["builder", "builder", "farmer", "forester", "gatherer", "merchant", "priest", "priest"]
 	names = {"merchant": "Pell"}
 	buildings = ["farm", "camp"]
@@ -107,7 +107,7 @@ const CAMP_GUARD_HP := 4.0
 ## one, whom the octopus catches.
 const ELDEST := "Eldest priest"
 const YOUNGER := "Priest"
-## The relic (the sword rescued here), as the treasure's item (a Config.ITEMS
+## The relic (the sword rescued here), as the treasure's item (data/items/, a
 ## campaign item; scenarios 10 and 11 start with it, Scenario.campaign_items).
 const RELIC := "first_kings_hand"
 ## The map's church (its centre: data/maps/drowned_abbey.json, tools/abbey_map.gd).

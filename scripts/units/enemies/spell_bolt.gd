@@ -20,9 +20,10 @@ func launch(p_witch: Enemy, p_target: Node) -> void:
 	target = p_target
 	witch = p_witch
 	_game = p_witch.game
-	damage = p_witch.stat("spell_damage")
-	enchant = p_witch.stat("spell_cooldown") * p_witch.stat("enchant_ratio")
-	speed_px = p_witch.stat("spell_speed") * Iso.HALF_W * 1.4
+	damage = p_witch.spell_damage()
+	var w := p_witch.data() as WitchData
+	enchant = w.spell_cooldown * w.enchant_ratio
+	speed_px = w.spell_speed * Iso.HALF_W * 1.4
 	global_position = p_witch.hit_point() + Vector2(8, -6)
 	_sprite = Art.sprite("spell_bolt")
 	add_child(_sprite)
@@ -56,13 +57,13 @@ func _process(delta: float) -> void:
 func _hit() -> void:
 	var source: Node = witch if is_instance_valid(witch) else null
 	if at_building:
-		(target as Building).take_damage(damage, source, "magical")
+		(target as Building).take_damage(damage, source, Damage.Category.MAGICAL)
 	elif target is Tower:
 		var t := target as Tower
 		if t.garrison:
 			t.game.log_for(t, EventLog.Level.DEBUG, "%s bewitched by %s" % [t.game.who(t), t.game.who(source)])
 		t.enchant(enchant)
 	elif (target.is_in_group("melee_defenders") or target.is_in_group("villagers")) and not target.dead:
-		target.take_damage(damage, source, "magical")  # elementals, the hero, units, villagers
+		target.take_damage(damage, source, Damage.Category.MAGICAL)  # elementals, the hero, units, villagers
 		_game.stats.count(_game.village_of(target), "witch.damage", damage)
 	queue_free()

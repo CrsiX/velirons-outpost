@@ -2,8 +2,9 @@
 
 Status: **built; describes the current code**. Tested by tests/siege_bot.gd.
 Scope: why buildings have HP, devastation, repairs, gate and wall levels, and how enemies
-break into a village. Every number lives in `scripts/core/config.gd` (`BUILDING_HP`,
-`PIECE_PRICES`, `PIECE_LEVELS`, `REPAIR_SHARE`, `REPAIR_TIME_SHARE`, `SIEGE`, each enemy's
+break into a village. Every number lives in the buildings' data (`data/buildings/`: HP per
+level, prices, also the pieces'; upgrade levels in `data/building_levels/`), in
+`scripts/core/config.gd` (`REPAIR_SHARE`, `REPAIR_TIME_SHARE`, the `SIEGE_*` constants, each enemy's
 `"siege"` and `"entry"`); the mechanics are in `scripts/systems/siege.gd`. The village is in
 docs/village-design.md, enemies in docs/enemies-design.md.
 
@@ -23,7 +24,7 @@ docs/village-design.md, enemies in docs/enemies-design.md.
 
 ## 2. HP
 
-`Config.BUILDING_HP` gives each kind's max HP per level (index = level − 1).
+A kind's data (`BuildingData.hp`) gives its max HP per level (index = level − 1).
 
 - A finished building starts at full HP; construction sites have none and take no damage.
 - **Upgrades** raise the max HP and add the difference to current HP, so a damaged piece
@@ -36,8 +37,8 @@ docs/village-design.md, enemies in docs/enemies-design.md.
 
 Since more enemies are going to hit with categories other than melee (the Legion's arrows, the
 spider mother's poison), buildings take damage by category. To keep that readable, there are
-no per-building resist tables, only three **defence classes**, each with one factor table in
-Config (`DEFENSE_CLASSES`), shown in the library's Damage tab:
+no per-building resist tables, only three **defence classes**, each with one `Resistances` in
+its data file (`data/defense_classes/`), shown in the library's Damage tab:
 
 - **Stone defence:** walls, gates and wall towers of every material except wood (ice is stone
   with other art), watchtowers, light stones. Projectiles do half: arrows don't break stone.
@@ -47,8 +48,8 @@ Config (`DEFENSE_CLASSES`), shown in the library's Damage tab:
   graveyard, grove, ...). Normal damage.
 - **Poison does nothing to any building.** A poisoner threatens people, not walls (enemies
   §4a).
-- **Who decides:** a building kind names its class in `BUILDINGS` (`"defense"`); walls, gates
-  and wall towers take theirs from their material (§2a, `PIECE_MATERIALS`), because a village's
+- **Who decides:** a building kind names its class in its data (`defense`); walls, gates
+  and wall towers take theirs from their material (§2a, its `defense` in `data/piece_materials/`), because a village's
   pieces share one kind each (`Building.defense`). The druids' grove is a barracks, so wood.
 - **The factor multiplies the blow's `siege` factor.** `siege` is how good the enemy is at
   breaking things, the class is what the building is made of; they are independent.
@@ -62,22 +63,22 @@ Config (`DEFENSE_CLASSES`), shown in the library's Damage tab:
 ## 2a. Materials of walls, gates and wall towers
 
 Every wall, gate and wall tower is made of one material (`Building.made_of`, from the map's
-village layout; `Config.PIECE_MATERIALS`). Materials are mostly about identity: a Highlands
+village layout; `data/piece_materials/`, `Building.material`). Materials are mostly about identity: a Highlands
 village should look like a Highlands village.
 
 - Stone, sandstone, basalt, limestone, granite and ice are alike in play. Wood is the one with a
   gameplay meaning: an improvised palisade for forward outposts, cheaper and weaker by one
   factor that scales HP, price, upgrade costs and build / repair / upgrade times together
-  (`PIECE_MATERIAL_SCALED`, `Config.material_cost`), so it stays internally consistent
+  (`BuildingData.material_scaled`, `PieceMaterialData.scaled_cost`), so it stays internally consistent
   instead of needing its own tables. Its town hall is the Field Command, a tent
   (docs/village-design.md §3a), the same in play.
 - Each material has its own art for every level and its ruin; the name is the stone name
-  with a prefix (`Config.piece_art`). Look descriptions live in `tools/art/village/` (a module per material).
+  with a prefix (`PieceMaterialData.art_name`). Look descriptions live in `tools/art/village/` (a module per material).
 - Huts have a material for their look only; the factor never touches them. The generator
   gives a village's huts its material, the editor can paint each. A scenario's special
   homes (`Hut.look`) keep their own art.
 - **Where it comes from:** the generator gives a village one material by map type
-  (`PIECE_MATERIAL_BY_MAP_TYPE`), never mixed. Ice (no map type of its own yet), wood and mixed
+  (its `piece_material`, `data/map_types/`), never mixed. Ice (no map type of its own yet), wood and mixed
   villages come only from map files (docs/map-editor-design.md §4); older files get their map
   type's material. Watchtowers have none.
 
@@ -113,15 +114,15 @@ and a toast says so.
   site. The building gets back the HP paid for. Damage taken during a repair isn't added to
   it: order another afterwards (no moving target).
 - **Cancelling** refunds like a site.
-- **The village pieces were never bought**, so `PIECE_PRICES` gives them a price (and build
+- **The village pieces were never bought**, so their data gives them a price (and build
   time) for the repair formula; a restored ruin counts its full list price.
 - **Huts** are repaired all or nothing (*Rebuild*, half the price); *Rebuild all huts* queues
   every ruin.
 - **The ruined watchtower** (docs/world-objects-design.md §9.5) is claimed by the hero; *Restore*
   turns it into a devastated watchtower of the claimer and orders its repair at once, for
   half a watchtower's price: cheaper than building new, as the reward for claiming it.
-- **Gate and wall levels** (`PIECE_LEVELS`): up to level 3 for material and a builder's time,
-  like towers. They only add HP and look. Wall towers use `TOWER_LEVELS` and also gain HP.
+- **Gate and wall levels** (`data/building_levels/gate.tres`, `wall.tres`): up to level 3 for material and a builder's time,
+  like towers. They only add HP and look. Wall towers use the towers' levels (`data/building_levels/tower.tres`) and also gain HP.
 
 ## 5. Enemies at the village
 
@@ -131,7 +132,7 @@ Each enemy kind has an `"entry"`:
 
 - **`"siege"`** (default for anything walking): it breaks in (§5.2).
 - **`"slip"`** (rats and thieves): stays on its road to the gate; an intact gate holds it
-  briefly (`SIEGE.slip_time`), then it passes unharmed and does what it always did at a
+  briefly (`SIEGE_SLIP_TIME`), then it passes unharmed and does what it always did at a
   gate. The hold keeps a gate meaningful without making small raiders chew through walls
   (which would also make thieves and rats an HP sponge instead of a nuisance). A devastated
   gate doesn't hold it.
@@ -145,14 +146,14 @@ Each enemy kind has an `"entry"`:
 ### 5.2 The siege field
 
 `Siege` (one per village, rebuilt on demand) is a 4-connected Dijkstra field over the village
-and a band (`SIEGE.approach`) round its pieces, towards the **village centre** (the path
+and a band (`SIEGE_APPROACH`) round its pieces, towards the **village centre** (the path
 crossing, docs/village-design.md §3.1; a village without a free centre, from an odd map file:
 towards its intact huts). Inside the walls the enemy picks its own target (§5.3). The guild
 warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.md).
 
 - **Costs:** open ground is cheap; a ruined hut, or a devastated or unfinished piece, counts as
   ground; an intact gate, wall or wall tower costs a detour proportional to its HP
-  (`SIEGE.hp_per_step`); what an enemy can't walk on is out.
+  (`SIEGE_HP_PER_STEP`); what an enemy can't walk on is out.
 - **Why a cost field instead of "attack the gate":** enemies should take the cheapest way in
   *as the player built it*. A level 1 gate is weaker than the walls beside it, so it draws
   them; upgrading it sends them to a wall instead, if the detour is shorter than the HP
@@ -163,12 +164,12 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
   its walls stand, because the hut beside it is only diagonal.
 - **Flyers** use the same field with every tile as ground.
 - **Rebuilding:** marked stale whenever anything it depends on changes, rebuilt when next
-  needed, rate-limited (`SIEGE.rebuild_interval`) except at once after a devastation or
+  needed, rate-limited (`SIEGE_REBUILD_INTERVAL`) except at once after a devastation or
   repair, so the player sees the effect of a fix immediately.
 
 ### 5.3 An enemy breaking in
 
-- **Leaving the road:** an enemy follows its road until it is within `SIEGE.approach` of the
+- **Leaving the road:** an enemy follows its road until it is within `SIEGE_APPROACH` of the
   village's pieces on a tile the field reaches, then is *sieging* (`Enemy.sieging`) and
   follows the field.
 - **At a barrier** it stops and attacks it (`Enemy.breach`):
@@ -179,10 +180,10 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
   - **Blows:** `damage` × the kind's `siege` factor; a witch casts at it instead, when
     nothing better is in range.
   - **Changing its mind:** it rescans periodically but leaves its barrier only for a way
-    clearly cheaper (`SIEGE.switch_margin`), so it doesn't run back and forth.
+    clearly cheaper (`SIEGE_SWITCH_MARGIN`), so it doesn't run back and forth.
 - **Enemies that can't hurt a barrier** (`siege` 0: necromancer, siren, spider mother, snake)
   lurk outside the walls until a breach, and leave once only those who can't get in are left
-  (docs/enemies-design.md §9, `Config.LURK`): a held wall really holds, and a wave can't stall
+  (docs/enemies-design.md §9, `Config.LURK_*`): a held wall really holds, and a wave can't stall
   at a gate nobody guards. They follow the "open" layer of the field, in which intact
   barriers block (`Siege.open_way`, `open_next_step`).
 - **A road that ends short of the village:** the enemy starts its siege (or lurks) from there,
@@ -195,7 +196,7 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
     stone, camp). Never wall pieces from the inside. Only kinds that can hurt buildings (`siege` >
     0) go for anything but huts.
   - **The roll** (`Enemy._pick_raid_target`): whenever it needs a target it takes the **nearest
-    intact hut** and the **nearest other target** and flips between them (`SIEGE.raid_hut_weight`,
+    intact hut** and the **nearest other target** and flips between them (`SIEGE_RAID_HUT_WEIGHT`,
     starting even). With only one kind left there is no roll. It keeps its target until that is
     burnt or devastated; with nothing left it waits inside for the defenders. A building it
     walks up to and hits from a tile beside it, like a wall.
@@ -227,7 +228,7 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
 
 ### 5.4 Who attacks barriers
 
-Per kind, `"entry"` and `"siege"` in `Config.ENEMIES` decide: walking melee kinds break in;
+Per kind, `entry` and `siege` in the kind's file (`data/enemies/<id>.tres`) decide: walking melee kinds break in;
 the witch casts at barriers; necromancer, siren, spider mother and snake lurk until a breach,
 then go in (docs/enemies-design.md §9); gargoyles fly over; rats and thieves slip; leviathan
 and octopus stay in the water. Raised enemies keep their kind's values.
@@ -245,9 +246,9 @@ scenario tactics later.
 
 ### 5.6 The town hall
 
-- **HP and defence:** a `BUILDING_HP` entry per level (`"town_hall"`), stone defence, following
-  the village's piece material like the walls (§2a, `PIECE_MATERIAL_SCALED`, docs/village-design.md
-  §3a). Its repair price and time are in `PIECE_PRICES` (it was never bought). Like a hut it never
+- **HP and defence:** HP per level (`data/buildings/town_hall.tres`), stone defence, following
+  the village's piece material like the walls (§2a, `material_scaled`, docs/village-design.md
+  §3a). Its repair price and time are its data's `cost` and `build_time` (it was never bought). Like a hut it never
   blocks its tiles: villagers go in and out, and the corner tower behind it can always be
   reached across it, even with trees right outside the walls.
 - **A raid target:** an enemy inside picks it by the coin flip (§5.3) as "the nearest other

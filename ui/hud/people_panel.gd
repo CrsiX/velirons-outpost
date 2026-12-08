@@ -84,12 +84,12 @@ func _process(delta: float) -> void:
 		refresh()
 
 
-## Villagers of the village shown, by role (Config.CIVILIAN_ORDER) and number.
+## Villagers of the village shown, by role (CivilianData.order) and number.
 func people() -> Array[Civilian]:
 	var out: Array[Civilian] = _village.population.civilians.filter(func(c: Civilian) -> bool: return is_instance_valid(c) and not c.dead)
 	out.sort_custom(func(a: Civilian, b: Civilian) -> bool:
-		var ra := Config.CIVILIAN_ORDER.find(a.role)
-		var rb := Config.CIVILIAN_ORDER.find(b.role)
+		var ra := CivilianData.find(a.role).order
+		var rb := CivilianData.find(b.role).order
 		return ra < rb if ra != rb else a.uid < b.uid)
 	return out
 
@@ -102,12 +102,10 @@ func refresh() -> void:
 	var ruined := _village.construction.ruined_huts()
 	rebuild_huts_button.visible = not ruined.is_empty()
 	if not ruined.is_empty():
-		var each: Dictionary = Hut.rebuild_cost()
-		var all := {}
-		for k in each:
-			all[k] = int(each[k]) * ruined.size()
-		rebuild_huts_button.rich_text = "Rebuild all huts (%d)  (%s)" % [ruined.size(), Config.cost_icons(all)]
-		rebuild_huts_button.disabled = not _village.economy.can_afford(each)
+		var each := Hut.rebuild_cost()
+		var all := Cost.make(each.gold * ruined.size(), each.food * ruined.size(), each.materials * ruined.size())
+		rebuild_huts_button.rich_text = "Rebuild all huts (%d)  (%s)" % [ruined.size(), all.icons()]
+		rebuild_huts_button.disabled = not _village.economy.can_afford_cost(each)
 	var sig := ",".join(people_now.map(func(c: Civilian) -> String: return str(c.get_instance_id())))
 	if sig != _signature:
 		_signature = sig

@@ -1,7 +1,7 @@
 class_name Resident
 extends Civilian
-## A campaign villager who stays in their hut and never goes out ("stays_home"
-## in Config.CIVILIANS: what they do there): Wenna the guild master, Anselm the
+## A campaign villager who stays in their hut and never goes out (its
+## CivilianData.stays_home: what they do there): Wenna the guild master, Anselm the
 ## priest, Fiona (docs/scenarios-design.md §7.7, §7.10). Safe while the hut
 ## stands; they die with it. None can be recruited.
 ##
@@ -76,7 +76,7 @@ func _go_on(i: int) -> void:
 		_go_on(i + 1)
 
 
-## The enemies gone while they run home (Civilian.FLEE): with no rounds there
+## The enemies gone while they run home (Civilian._evade, Config.FLEE_*): with no rounds there
 ## is nothing to do out here, so they run on home (scenario 9's priest, freed
 ## from the octopus).
 func _back_to_work() -> void:
@@ -109,4 +109,5 @@ func status() -> String:
 			State.STAYING: return str(rounds[_stop].get("doing", "praying"))
 	if state == State.RETURNING:
 		return "walking home"
-	return str(Config.CIVILIANS[role].get("stays_home", "at home"))
+	var doing := CivilianData.find(role).stays_home
+	return doing if doing != "" else "at home"

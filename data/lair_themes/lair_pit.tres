@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LairThemeData" format=3 uid="uid://c3rhouqwirwfq"]
+
+[ext_resource type="Script" uid="uid://bbyxio34bxs2d" path="res://scripts/world/objects/lair_theme_data.gd" id="1_0f0et"]
+
+[resource]
+script = ExtResource("1_0f0et")
+display_name = "smoking pit"
+kinds = Array[String](["orc", "gargoyle"])
+guards = Array[String](["orc", "orc", "goblin"])
+order = 3

@@ -15,8 +15,8 @@ static func aura_radius(post: Node, unit: MilitaryUnit) -> float:
 func info_lines(unit: MilitaryUnit) -> Array[String]:
 	var where := " (the tower's range)" if unit.post is Tower else ""
 	return [
-		"Allies within %.1f tiles%s deal +%d%% damage" % [aura_radius(unit.post, unit), where, roundi(100.0 * unit.stat("aura"))],
-		"Units downed on a barracks bench in it revive %s x as fast" % str(snappedf(unit.stat("revive"), 0.01)),
-		"Necromancers raise %s x slower near it" % str(unit.spec()["necro_slow"]),
-		"Counter-strike when hit: %.0f damage" % unit.stat("damage"),
+		"Allies within %.1f tiles%s deal +%d%% damage" % [aura_radius(unit.post, unit), where, roundi(100.0 * unit.stat(MilitaryData.Stat.AURA))],
+		"Units downed on a barracks bench in it revive %s x as fast" % str(snappedf(unit.stat(MilitaryData.Stat.REVIVE), 0.01)),
+		"Necromancers raise %s x slower near it" % str((unit.data() as SupportData).necro_slow),
+		"Counter-strike when hit: %.0f damage" % unit.stat(MilitaryData.Stat.DAMAGE),
 	]

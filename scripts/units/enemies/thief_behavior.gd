@@ -1,6 +1,6 @@
 class_name ThiefBehavior
 extends MeleeBehavior
-## Thieves (Config.ENEMIES["thief"]) fight like goblins on the way. At a gate
+## Thieves (data/enemies/thief.tres) fight like goblins on the way. At a gate
 ## they burn nothing: they steal gold (Game.thief_steals) and run back the way
 ## they came, carrying it (Enemy.loot_gold, shown as a sack). Back at the map
 ## edge they are gone with it; killed on the way, their corpse holds it.
@@ -43,7 +43,7 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 		if _prey_scan > 0.0:
 			return false
 		_prey_scan = 0.5
-		var reach := enemy.stat("rob_reach")
+		var reach := _thief(enemy).rob_reach
 		for node in enemy.get_tree().get_nodes_in_group("trade_caravans"):
 			var tc := node as TradeCaravan
 			if not tc.dead and not tc.cargo.is_empty() and tc.grid_pos.distance_to(enemy.grid_pos) <= reach:
@@ -53,7 +53,7 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 		if prey == null:
 			return false
 		_prey_scan = 0.0
-	if prey.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON["attack_range"] + 0.2:
+	if prey.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE + 0.2:
 		enemy.set_cargo(prey.rob(enemy))
 		prey = null
 		_escape_to_edge(enemy)
@@ -154,3 +154,8 @@ func _route_to_store(enemy: Enemy) -> void:
 	enemy.path = way
 	store = w
 	note(enemy, "%s goes for %s instead of the gate" % [enemy.label(), w.label()])
+
+
+## Its kind's data.
+static func _thief(e: Enemy) -> ThiefData:
+	return e.data() as ThiefData

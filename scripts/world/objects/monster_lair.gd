@@ -54,9 +54,9 @@ func attackable() -> bool:
 	return awake and not cleared
 
 
-## Its theme (Config.LAIR_THEMES): name, kinds it sends, guards.
-func theme() -> Dictionary:
-	return Config.LAIR_THEMES[str(data["art"]).trim_suffix("_big")]
+## Its theme (data/lair_themes/, by its art): name, kinds it sends, guards.
+func theme() -> LairThemeData:
+	return LairThemeData.find(StringName(str(data["art"]).trim_suffix("_big")))
 
 
 ## Where its enemies come out: the road at its door.
@@ -70,8 +70,8 @@ func kinds_for(n: int) -> Array[String]:
 	if not kinds_any.is_empty():
 		return kinds_any.duplicate()
 	var out: Array[String] = []
-	for k: String in theme()["kinds"]:
-		if k == Config.WAVE_FILLER or (Config.WAVE_MIX.has(k) and n >= int(Config.WAVE_MIX[k]["from_wave"])):
+	for k in theme().kinds:
+		if k == Config.WAVE_FILLER or (EnemyData.exists(k) and EnemyData.find(k).wave_mix != null and n >= EnemyData.find(k).wave_mix.from_wave):
 			out.append(k)
 	if out.is_empty():
 		out.append(Config.WAVE_FILLER)
@@ -91,10 +91,10 @@ func on_wave(n: int) -> void:
 	var again := woke_at >= 0
 	awake = true
 	woke_at = n
-	_spawn_guards(guard_kinds if not guard_kinds.is_empty() else theme()["guards"], guard_hp if guard_hp > 0.0 else pow(Config.WAVE_HP_GROWTH, n - 1))
+	_spawn_guards(guard_kinds if not guard_kinds.is_empty() else theme().guards, guard_hp if guard_hp > 0.0 else pow(Config.WAVE_HP_GROWTH, n - 1))
 	for e in monsters:
 		e.wave = n
-	ItemDrops.maybe_carrier(game, monsters, float(Config.ITEM_SOURCES["lair"]), _item_rng())
+	ItemDrops.maybe_carrier(game, monsters, Config.ITEM_SOURCES_LAIR, _item_rng())
 	refresh()
 	_announce(n, again)
 
@@ -105,7 +105,7 @@ func _announce(n: int, again: bool) -> void:
 	var v := owner_village()
 	if v == null:
 		return
-	var what: String = theme()["name"]
+	var what := theme().display_name
 	var way := _compass(Vector2(game.map.villages[v.id]["center"]), Vector2(tile))
 	var sends := _plural_list(kinds_for(n))
 	var line: String
@@ -132,7 +132,7 @@ func _on_cleared(v: Village) -> void:
 	quiet_until = game.waves.wave + 1 + Config.LAIR_QUIET_WAVES
 	var who := v.village_name if v else "Someone"
 	if stays_cleared:
-		game.log_all(EventLog.Level.INFO, "%s cleared the %s: it left a sack of loot at its door, and it stays quiet for good." % [who, theme()["name"]])
+		game.log_all(EventLog.Level.INFO, "%s cleared the %s: it left a sack of loot at its door, and it stays quiet for good." % [who, theme().display_name])
 	else:
 		game.log_all(EventLog.Level.INFO, "%s cleared a monster lair: it left a sack of loot at its door, and it stays quiet until wave %d." % [who, quiet_until])
 	game.world.add_dropped_loot(_loot_tile(), _loot(v))
@@ -145,15 +145,15 @@ func _loot(v: Village) -> Dictionary:
 		var id := Relics.random(game, rng, v)
 		if id != "":
 			return {"relic": id}
-	if game.items_enabled() and rng.randf() < float(Config.ITEM_SOURCES["lair_loot"]):
+	if game.items_enabled() and rng.randf() < Config.ITEM_SOURCES_LAIR_LOOT:
 		var id := ItemDrops.random_item(game, rng)
 		if id != "":
 			return {"equipment": id}
 	var k := 1.0 + Config.LAIR_LOOT_GROWTH * maxi(game.waves.wave - Config.LAIR_FROM_WAVE, 0)
 	var out := {}
-	for key in Config.LAIR_LOOT:
-		var r: Array = Config.LAIR_LOOT[key]
-		out[key] = roundi(rng.randi_range(int(r[0]), int(r[1])) * k)
+	for res: Economy.Res in Config.LAIR_LOOT:
+		var r: Vector2i = Config.LAIR_LOOT[res]
+		out[Economy.id(res)] = roundi(rng.randi_range(r.x, r.y) * k)
 	return out
 
 
@@ -169,11 +169,11 @@ func _loot_tile() -> Vector2i:
 func found_message(_v: Village) -> String:
 	if not awake:
 		return ""
-	return "Found an awake %s: monsters come out of it with every wave. Tap it and order: Attack with the hero." % theme()["name"]
+	return "Found an awake %s: monsters come out of it with every wave. Tap it and order: Attack with the hero." % theme().display_name
 
 
 func info() -> Dictionary:
-	var d := {"title": "%s (monster lair)" % str(theme()["name"]).capitalize(), "lines": [] as Array[String], "actions": [] as Array[Dictionary]}
+	var d := {"title": "%s (monster lair)" % theme().display_name.capitalize(), "lines": [] as Array[String], "actions": [] as Array[Dictionary]}
 	var lines: Array[String] = d["lines"]
 	if awake:
 		lines.append("Awake: %s come out of it with every wave." % _plural_list(kinds_for(game.waves.wave)).to_lower())
@@ -233,7 +233,7 @@ func refresh() -> void:
 static func _plural_list(kinds: Array[String]) -> String:
 	var names: Array[String] = []
 	for k in kinds:
-		var n := str(Config.ENEMIES[k]["name"])
+		var n := EnemyData.find(k).display_name
 		names.append(n + ("es" if n.ends_with("ch") else "s"))
 	if names.size() == 1:
 		return names[0]

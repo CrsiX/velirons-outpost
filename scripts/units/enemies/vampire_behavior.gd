@@ -1,6 +1,6 @@
 class_name VampireBehavior
 extends MeleeBehavior
-## Vampires (Config.ENEMIES["vampire"]) fight like goblins, and of the HP they
+## Vampires (data/enemies/vampire.tres) fight like goblins, and of the HP they
 ## really take from whatever they hit they get `drain` back (never over
 ## their max HP). Once, the moment their HP would drop below `bat_below` of
 ## their max (even to 0), they keep that much and turn into a bat for
@@ -24,7 +24,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		if bat_left <= 0.0:
 			_land(enemy)
 		return false  # (a bat only flies on)
-	if not bat_used and enemy.hp < enemy.max_hp * float(enemy.spec()["bat_below"]):
+	if not bat_used and enemy.hp < enemy.max_hp * _vamp(enemy).bat_below:
 		on_hurt(enemy)  # (drained down there by a necromancer's spell)
 		return false
 	return super.tick(enemy, delta)
@@ -33,7 +33,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 ## Never killed in one blow: dropping below bat_below of its HP, it keeps
 ## that much and becomes a bat (once).
 func on_hurt(enemy: Enemy) -> void:
-	var floor_hp := enemy.max_hp * float(enemy.spec()["bat_below"])
+	var floor_hp := enemy.max_hp * _vamp(enemy).bat_below
 	if bat_used or enemy.hp >= floor_hp:
 		return
 	enemy.hp = maxf(floor_hp, enemy.hp)
@@ -42,10 +42,10 @@ func on_hurt(enemy: Enemy) -> void:
 
 func _turn_bat(enemy: Enemy) -> void:
 	bat_used = true
-	bat_left = float(enemy.spec()["bat_time"])
+	bat_left = _vamp(enemy).bat_time
 	_foe = null
 	_walk_speed = enemy.base_speed if enemy.is_slowed() else enemy.speed
-	enemy.speed = float(enemy.spec()["bat_speed"])
+	enemy.speed = _vamp(enemy).bat_speed
 	enemy.base_speed = enemy.speed
 	enemy.set_airborne(true)
 	enemy.game.log_all(EventLog.Level.DEBUG, "%s turns into a bat" % enemy.label())
@@ -71,7 +71,7 @@ func on_path_end(enemy: Enemy) -> bool:
 	if bat_left <= 0.0:
 		return false
 	if not fled:
-		var gain := minf(enemy.max_hp * float(enemy.spec()["bat_gate_heal"]), enemy.max_hp - enemy.hp)
+		var gain := minf(enemy.max_hp * _vamp(enemy).bat_gate_heal, enemy.max_hp - enemy.hp)
 		enemy.hp += gain
 		enemy.queue_redraw()
 		if gain > 0.0:
@@ -104,7 +104,7 @@ func _hit(enemy: Enemy, foe: Node) -> void:
 	super._hit(enemy, foe)
 	var lost := before - maxf(_hp_of(foe), 0.0) if is_instance_valid(foe) else before
 	if lost > 0.0:
-		var gain := minf(lost * float(enemy.spec()["drain"]), enemy.max_hp - enemy.hp)
+		var gain := minf(lost * _vamp(enemy).drain, enemy.max_hp - enemy.hp)
 		if gain > 0.0:
 			enemy.hp += gain
 			enemy.queue_redraw()
@@ -118,3 +118,8 @@ static func _hp_of(n: Node) -> float:
 	if n is Soldier:
 		return (n as Soldier).unit.hp
 	return float(n.get("hp"))
+
+
+## Its kind's data.
+static func _vamp(e: Enemy) -> VampireData:
+	return e.data() as VampireData

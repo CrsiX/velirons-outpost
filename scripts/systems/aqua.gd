@@ -3,8 +3,8 @@ extends RefCounted
 ## Which water monsters can come for a village, and from where
 ## (docs/aquatic-design.md §9). Worked out once per game and village (Waves).
 ##
-## The threatened tiles are the land and shallow tiles within AQUA
-## threat_radius of the village centre that someone can stand on (not inside
+## The threatened tiles are the land and shallow tiles within
+## AQUA_THREAT_RADIUS of the village centre that someone can stand on (not inside
 ## the walls). A kind is eligible when a body of deep water fits it
 ## (min_deep_tiles, min_width) and has a deep tile within the kind's reach of
 ## a threatened tile; water-bound kinds (leviathan, octopus) also only when a
@@ -14,7 +14,7 @@ extends RefCounted
 ## road and water to the village's gates.
 ##
 ## Spawns: the map's water spawns in a fitting body; with none there, a deep
-## tile of the body at least AQUA spawn_shore from the threatened tiles (the
+## tile of the body at least AQUA_SPAWN_SHORE from the threatened tiles (the
 ## farthest if none is that far). Amphibians may also come from the edge.
 
 
@@ -29,19 +29,19 @@ static func eligibility(game: Game, vi: int) -> Dictionary:
 		return out
 	var kinds: Array[String] = []
 	var max_reach := 0.0
-	for kind: String in Config.WAVE_MIX:
-		if Config.WAVE_MIX[kind].get("needs", "") == "water":
-			kinds.append(kind)
-			max_reach = maxf(max_reach, float(Config.ENEMIES[kind].get("reach", 2.0)))
+	for id in EnemyData.wave_ids():
+		if EnemyData.find(id).wave_mix.needs_water:
+			kinds.append(String(id))
+			max_reach = maxf(max_reach, EnemyData.find(id).reach)
 	var center: Vector2i = map.villages[vi]["center"]
 	var dist := threat_distance(game, center, ceili(max_reach) + 1)
-	var spawn_shore := float(Config.AQUA["spawn_shore"])
-	var cover := Config.TOWER_RANGE["tower"] + float(Config.TOWER_LEVELS[Config.PIECE_BASE_MAX_LEVEL - 1]["range_bonus"])  # (the top level without the Fortifications advancements)
+	var spawn_shore := Config.AQUA_SPAWN_SHORE
+	var cover := (BuildingData.find(&"tower") as TowerData).range_at(Config.PIECE_BASE_MAX_LEVEL)  # (the top level without the Fortifications advancements)
 	var coverable := {}  # body -> bool
 	for kind in kinds:
-		var e: Dictionary = Config.ENEMIES[kind]
-		var reach := float(e.get("reach", 2.0))
-		var water_bound := str(e.get("habitat", "land")) == "water"
+		var e := EnemyData.find(kind)
+		var reach := e.reach
+		var water_bound := e.habitat == "water"
 		var spawns: Array[Vector2i] = []
 		var ok := false
 		for b in pathing.bodies.size():
@@ -82,7 +82,7 @@ static func threat_distance(game: Game, center: Vector2i, limit: int) -> PackedI
 	var dist := PackedInt32Array()
 	dist.resize(map.size * map.size)
 	dist.fill(limit + 1)
-	var r := float(Config.AQUA["threat_radius"])
+	var r := Config.AQUA_THREAT_RADIUS
 	var queue: Array[Vector2i] = []
 	var ri := ceili(r)
 	for dy in range(-ri, ri + 1):

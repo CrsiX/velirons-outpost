@@ -1,6 +1,6 @@
 class_name GhostBehavior
 extends EnemyBehavior
-## A ghost (docs/enemies-design.md §10.13; Config.GHOST): it picks one living
+## A ghost (docs/enemies-design.md §10.13; GhostData): it picks one living
 ## villager of its village and hunts them, not the village. It follows its
 ## road for road_share of it, then flies (Pathing.ghost_path) to where its
 ## target is. Faded (untargetable, harmless, unseen by villagers) unless
@@ -45,7 +45,7 @@ var _lurk_to := Vector2.INF
 
 func tick(enemy: Enemy, delta: float) -> bool:
 	enemy.self_moved = true
-	var gc: Dictionary = Config.GHOST
+	var gc := _ghost(enemy)
 	if not _picked:
 		_pick(enemy)
 	_attack_timer -= delta
@@ -60,16 +60,16 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			_track_retreats(enemy)
 	if mode == Mode.LURK:
 		lurked += delta
-		if lurked >= float(gc["lurk_max"]):
+		if lurked >= gc.lurk_max:
 			_lose_target(enemy, "%s stayed home %d s" % [target.label(), roundi(lurked)])
 	if mode == Mode.ROAD or mode == Mode.SEARCH:
 		hunted += delta
-		if not enraged and hunted >= float(gc["enrage_after"]):
+		if not enraged and hunted >= gc.enrage_after:
 			enraged = true
-			enemy.set_walk_speed(enemy.base_speed * float(gc["enrage_speed"]))
+			enemy.set_walk_speed(enemy.base_speed * gc.enrage_speed)
 			enemy.target_village.events.debug("%s hunts faster" % enemy.label())
-	var reach := float(Config.SUMMON["attack_range"])
-	var close := (mode == Mode.ROAD or mode == Mode.SEARCH) and enemy.grid_pos.distance_to(target.grid_pos) <= reach + float(gc["solid_margin"])
+	var reach := Config.SUMMON_ATTACK_RANGE
+	var close := (mode == Mode.ROAD or mode == Mode.SEARCH) and enemy.grid_pos.distance_to(target.grid_pos) <= reach + gc.solid_margin
 	enemy.set_faded(not (_lit or close))
 	if mode == Mode.ROAM:
 		_roam_left -= delta
@@ -82,7 +82,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	match mode:
 		Mode.ROAD:
 			var share := float(enemy.path_index) / maxf(float(enemy.path.size()), 1.0)
-			if enemy.walk_own(delta) or share >= float(gc["road_share"]):
+			if enemy.walk_own(delta) or share >= gc.road_share:
 				mode = Mode.SEARCH
 				_goal = Vector2.INF
 				note(enemy, "%s leaves the road and flies to %s at %s" % [enemy.label(), target.label(), target.current_tile()])
@@ -139,7 +139,7 @@ func _track_retreats(enemy: Enemy) -> void:
 			_chased = false
 			retreats += 1
 			enemy.target_village.events.debug("%s escaped %s (%d)" % [target.label(), enemy.label(), retreats])
-			if retreats >= int(Config.GHOST["retreats"]):
+			if retreats >= _ghost(enemy).retreats:
 				_lose_target(enemy, "%s got away %d times" % [target.label(), retreats])
 				return
 		if mode == Mode.SEARCH:
@@ -157,7 +157,7 @@ func _track_retreats(enemy: Enemy) -> void:
 func _lose_target(enemy: Enemy, why: String) -> void:
 	target = null
 	mode = Mode.ROAM
-	_roam_left = float(Config.GHOST["roam_time"])
+	_roam_left = _ghost(enemy).roam_time
 	_goal = Vector2.INF
 	_detour = Vector2.INF
 	note(enemy, "%s has no one left to haunt (%s): it roams, then fades away" % [enemy.label(), why])
@@ -198,9 +198,9 @@ func _strike(enemy: Enemy, foe: Node) -> void:
 	enemy._set_moving(false)
 	if _attack_timer > 0.0:
 		return
-	_attack_timer = enemy.stat("attack_cooldown") / enemy.haste()
+	_attack_timer = enemy.data().attack_cooldown / enemy.haste()
 	enemy.swing(foe.grid_pos)
-	enemy.blow(foe, enemy.stat("damage"))
+	enemy.blow(foe, enemy.hit_damage())
 
 
 ## Flying to its target; a miner inside his mine is driven out by the ghost
@@ -216,9 +216,9 @@ func _search(enemy: Enemy, delta: float, reach: float) -> void:
 		return
 	_detour_roll -= delta
 	if _detour == Vector2.INF and _detour_roll <= 0.0:
-		_detour_roll = float(Config.GHOST["replan"])
-		if d > 2.0 * float(Config.GHOST["detour_length"]) and randf() < float(Config.GHOST["detour_chance"]):
-			_detour = _open_near(enemy, enemy.grid_pos + (to - enemy.grid_pos).normalized().rotated(randf_range(-1.2, 1.2)) * float(Config.GHOST["detour_length"]))
+		_detour_roll = _ghost(enemy).replan
+		if d > 2.0 * _ghost(enemy).detour_length and randf() < _ghost(enemy).detour_chance:
+			_detour = _open_near(enemy, enemy.grid_pos + (to - enemy.grid_pos).normalized().rotated(randf_range(-1.2, 1.2)) * _ghost(enemy).detour_length)
 	if _detour != Vector2.INF:
 		if enemy.grid_pos.distance_to(_detour) < 1.0 or _detour == enemy.grid_pos:
 			_detour = Vector2.INF
@@ -240,7 +240,7 @@ func _fly_to(enemy: Enemy, to: Vector2, delta: float) -> void:
 	_replan -= delta
 	if _goal == Vector2.INF or _goal.distance_to(to) > 0.6 or _replan <= 0.0:
 		_goal = to
-		_replan = float(Config.GHOST["replan"])
+		_replan = _ghost(enemy).replan
 		var pts := enemy.game.world.pathing.ghost_path(enemy.current_tile(), Vector2i(to.round()))
 		if pts.size() > 1:
 			pts.remove_at(0)  # (the tile it is on)
@@ -269,21 +269,26 @@ func _open_near(enemy: Enemy, p: Vector2) -> Vector2:
 ## A place 3 to 6 tiles (lurk_step) away to stroll to, not farther than lurk_leash
 ## from its target; if none is found, one back towards them.
 func _lurk_point(enemy: Enemy) -> Vector2:
-	var gc: Dictionary = Config.GHOST
-	var step: Array = gc["lurk_step"]
+	var gc := _ghost(enemy)
+	var step := gc.lurk_step
 	var pathing := enemy.game.world.pathing
 	for i in 10:
-		var p := enemy.grid_pos + Vector2.from_angle(randf() * TAU) * randf_range(float(step[0]), float(step[1]))
-		if pathing.ghost_open(Vector2i(p.round())) and p.distance_to(target.grid_pos) <= float(gc["lurk_leash"]):
+		var p := enemy.grid_pos + Vector2.from_angle(randf() * TAU) * randf_range(step.x, step.y)
+		if pathing.ghost_open(Vector2i(p.round())) and p.distance_to(target.grid_pos) <= gc.lurk_leash:
 			return p
-	return _open_near(enemy, enemy.grid_pos.move_toward(target.grid_pos, float(step[1])))
+	return _open_near(enemy, enemy.grid_pos.move_toward(target.grid_pos, step.y))
 
 
 ## A place a roam_leg or so away to drift to.
 func _roam_point(enemy: Enemy) -> Vector2:
-	var leg := float(Config.GHOST["roam_leg"])
+	var leg := _ghost(enemy).roam_leg
 	for i in 8:
 		var p := enemy.grid_pos + Vector2.from_angle(randf() * TAU) * leg * randf_range(0.6, 1.0)
 		if enemy.game.world.pathing.ghost_open(Vector2i(p.round())):
 			return p
 	return enemy.grid_pos
+
+
+## Its kind's data.
+static func _ghost(e: Enemy) -> GhostData:
+	return e.data() as GhostData

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RelicData" format=3 uid="uid://05jle5au0b1g"]
+
+[ext_resource type="Script" uid="uid://ddqv8gv8avobv" path="res://scripts/systems/relic_data.gd" id="1_6wo04"]
+
+[resource]
+script = ExtResource("1_6wo04")
+display_name = "Woodcutter's axe"
+description = "foresters chop 25 % faster"
+order = 4
+chop = 0.25

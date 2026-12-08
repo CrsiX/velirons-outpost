@@ -26,15 +26,17 @@ func _ready() -> void:
 	back_button.pressed.connect(close)
 	if list == "items":
 		title.text = "Give item"
-		for id: String in Config.ITEMS:
-			if Config.ordinary_item(id):
-				_add(str(Config.ITEMS[id]["name"]), Art.tex(Config.item_icon(id)), true, _give.bind(id))
+		for id in ItemData.ids():
+			if ItemData.ordinary(id):
+				_add(ItemData.find(id).display_name, Art.tex(Config.item_icon(id)), true, _give.bind(id))
 	else:
 		title.text = "Spawn enemy"
-		for kind: String in Config.ENEMIES:
-			if Config.ENEMIES[kind]["behavior"] == "arm":
+		for id in EnemyData.ids():
+			var kind := String(id)
+			var ed := EnemyData.find(id)
+			if ed.behavior == "arm":
 				continue  # (an octopus's arm only comes with its octopus)
-			_add(str(Config.ENEMIES[kind]["name"]), Art.tex("unit_" + str(Config.ENEMIES[kind]["art"])), false,
+			_add(ed.display_name, Art.tex("unit_" + ed.art), false,
 				_command.bind({"what": "spawn", "kind": kind}))
 
 
@@ -68,7 +70,7 @@ func _fit() -> void:
 func _give(id: String) -> void:
 	var r := _game.command("debug", {"what": "item", "kind": id})
 	if r.get("ok", false):
-		toast_requested.emit("%s: into the armoury" % Config.ITEMS[id]["name"], UiTheme.GOOD)
+		toast_requested.emit("%s: into the armoury" % ItemData.find(id).display_name, UiTheme.GOOD)
 	else:
 		toast_requested.emit(str(r.get("error", "Failed")), UiTheme.BAD)
 

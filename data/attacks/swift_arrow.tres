@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AttackData" format=3 uid="uid://ddm2fg5783krj"]
+
+[ext_resource type="Script" uid="uid://bsuqo1al2y3ky" path="res://scripts/units/attack_data.gd" id="1_b0n0n"]
+
+[resource]
+script = ExtResource("1_b0n0n")
+projectile = "swift_arrow"
+arc = true
+speed = 700.0
+sound = "shoot"
+category = 1

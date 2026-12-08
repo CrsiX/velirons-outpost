@@ -123,18 +123,17 @@ func _render(m: MapData) -> void:
 				var under := int(m.crossings[t][1]) if m.crossings.has(t) else v
 				var h := posmod(t.x * 7 + t.y * 13 + (t.x * t.y) % 5, 3)
 				var w := Iso.tile_to_world(t)
-				var zone: Dictionary = Config.ZONES[m.zone(t)]
+				var zone := m.zone_data(t)
 				match layer:
 					0:
 						if v == MapData.Terrain.MOUNTAIN:
 							_blit_centered("tile_rock", w)
-						elif v == MapData.Terrain.FOREST and zone.has("forest_floor"):
-							_blit_centered(zone["forest_floor"], w)
+						elif v == MapData.Terrain.FOREST and zone.forest_floor != "":
+							_blit_centered(zone.forest_floor, w)
 						elif m.zone(t) == "steppe" or m.beaches.has(t):
 							_blit_centered("tile_meadow_%d" % h, w)
 						else:
-							var arts: Array = zone["ground"]
-							_blit_centered(arts[h % arts.size()], w)
+							_blit_centered(zone.ground[h % zone.ground.size()], w)
 					1:
 						if m.beaches.has(t) and v != MapData.Terrain.ROAD:
 							_blit_centered("tile_sand", w)
@@ -188,10 +187,10 @@ func _render(m: MapData) -> void:
 	for piece in m.village_layout:
 		var kind: String = piece["kind"]
 		var pos := Building.anchor_world(piece["tile"], MapData.piece_size(kind))
-		var mat: String = piece.get("material", "stone")
-		objs.append([pos.y, Config.piece_art(mat, kind), pos, piece["flip"]])
+		var pm := PieceMaterialData.find(StringName(str(piece.get("material", "stone"))))
+		objs.append([pos.y, pm.art_name(kind), pos, piece["flip"]])
 		if kind == "wall_tower":
-			objs.append([pos.y + 0.01, Config.piece_art(mat, "wall_tower_front"), pos, piece["flip"]])
+			objs.append([pos.y + 0.01, pm.art_name("wall_tower_front"), pos, piece["flip"]])
 	objs.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for o in objs:
 		_blit_anchored(o[1], o[2], o[3])

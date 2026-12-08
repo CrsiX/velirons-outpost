@@ -228,20 +228,28 @@ func spawn(kind: String, at: Vector2i, strength: int = 1) -> Enemy:
 func _test_config() -> void:
 	var ok := true
 	for kind in ["crab", "siren", "leviathan", "octopus"]:
-		var e: Dictionary = Config.ENEMIES[kind]
-		ok = ok and Config.WAVE_MIX.has(kind) and Config.WAVE_MIX[kind]["needs"] == "water" and e.has("habitat") and e.has("min_deep_tiles") and e.has("min_width")
-		ok = ok and ResourceLoader.exists("res://art/unit_%s.svg" % e["art"]) and ResourceLoader.exists("res://art/corpse_%s.svg" % e["art"])
+		var e := EnemyData.find(kind)
+		ok = ok and e.wave_mix != null and e.wave_mix.needs_water and e.habitat != "land" and e.min_deep_tiles > 0 and e.min_width > 0
+		ok = ok and ResourceLoader.exists("res://art/unit_%s.svg" % e.art) and ResourceLoader.exists("res://art/corpse_%s.svg" % e.art)
 	check(ok, "the four water monsters: config (habitat, body sizes), a wave entry that needs water, their art and corpses")
-	check(Config.ENEMIES["crab"]["habitat"] == "amphibian" and Config.ENEMIES["siren"]["habitat"] == "amphibian" and Config.ENEMIES["leviathan"]["habitat"] == "water" and Config.ENEMIES["octopus"]["habitat"] == "water", "crab and siren are amphibians, leviathan and octopus never leave the water")
-	var c: Dictionary = Config.ENEMIES["crab"]
-	var g: Dictionary = Config.ENEMIES["goblin"]
-	check(c["hp"] == g["hp"] and c["damage"] == g["damage"] and c["speed"] == g["speed"], "a crab is a goblin that can swim")
-	var l3: float = Config.TOWER_RANGE["tower"] + Config.TOWER_LEVELS[2]["range_bonus"]
-	var l2: float = Config.TOWER_RANGE["tower"] + Config.TOWER_LEVELS[1]["range_bonus"]
-	var blast: float = Config.ENEMIES["leviathan"]["blast_range"]
-	check(blast > l2 and blast < l3 and blast < Config.TOWER_RANGE["wall_tower"], "the leviathan outranges a level 2 watchtower (%.1f > %.1f), not a level 3 one or a wall tower" % [blast, l2])
-	check(not Config.ENEMIES["leviathan"].get("revivable", true) and not Config.ENEMIES["octopus"].get("revivable", true), "leviathan and octopus corpses can't be raised")
-	check(not Config.ENEMIES["octopus_arm"].get("library", true) and not Config.WAVE_MIX.has("octopus_arm"), "an octopus's arm is no wave member and has no library entry")
+	# `reach` (EnemyData) has no meaningful default: every kind that reads it sets it.
+	var no_reach: Array[StringName] = []
+	for id in EnemyData.ids():
+		var d := EnemyData.find(id)
+		var reads := (d.wave_mix != null and d.wave_mix.needs_water) or Enemy.BEHAVIORS[d.behavior].new() is AquaBehavior
+		if reads and d.reach <= 0.0:
+			no_reach.append(id)
+	check(no_reach.is_empty(), "every kind whose waves need water or that swims as an AquaBehavior sets its reach (missing: %s)" % str(no_reach))
+	check(EnemyData.find(&"crab").habitat == "amphibian" and EnemyData.find(&"siren").habitat == "amphibian" and EnemyData.find(&"leviathan").habitat == "water" and EnemyData.find(&"octopus").habitat == "water", "crab and siren are amphibians, leviathan and octopus never leave the water")
+	var c := EnemyData.find(&"crab")
+	var g := EnemyData.find(&"goblin")
+	check(c.hp == g.hp and c.damage == g.damage and c.speed == g.speed, "a crab is a goblin that can swim")
+	var l3 := (BuildingData.find(&"tower") as TowerData).range_at(3)
+	var l2 := (BuildingData.find(&"tower") as TowerData).range_at(2)
+	var blast: float = (EnemyData.find(&"leviathan") as LeviathanData).blast_range
+	check(blast > l2 and blast < l3 and blast < (BuildingData.find(&"wall_tower") as TowerData).base_range, "the leviathan outranges a level 2 watchtower (%.1f > %.1f), not a level 3 one or a wall tower" % [blast, l2])
+	check(not EnemyData.find(&"leviathan").revivable and not EnemyData.find(&"octopus").revivable, "leviathan and octopus corpses can't be raised")
+	check(not EnemyData.find(&"octopus_arm").library and EnemyData.find(&"octopus_arm").wave_mix == null, "an octopus's arm is no wave member and has no library entry")
 	var water_kinds := ["crab", "siren", "leviathan", "octopus"]
 	var dry := Config.wave_composition(25)
 	var wet := Config.wave_composition(25, true)
@@ -256,7 +264,7 @@ func _test_config() -> void:
 			total += w[k]
 		size_ok = size_ok and total == Config.wave_size(n)
 		for k in water_kinds:
-			if w.has(k) and n < int(Config.WAVE_MIX[k]["from_wave"]):
+			if w.has(k) and n < EnemyData.find(k).wave_mix.from_wave:
 				size_ok = false
 	check(size_ok, "they count towards the wave's size and join from their waves")
 	check(not Config.wave_composition(5, true).has("crab") and Config.wave_composition(6, true).has("crab") and not Config.wave_composition(19, true).has("octopus") and Config.wave_composition(20, true).has("octopus"), "crabs from wave 6, the octopus from wave 20")
@@ -390,7 +398,7 @@ func _test_melee_reach() -> void:
 	siren.set_grid_pos(Vector2(shore))
 	check(siren.melee_ok(Vector2(shore)), "on land the hero can strike her")
 	var h := siren.hp
-	siren.take_damage(10.0, null, "melee")
+	siren.take_damage(10.0, null, Damage.Category.MELEE)
 	check(is_equal_approx(h - siren.hp, 15.0), "she takes 1.5 x melee damage")
 	kill(lev)
 	kill(siren)
@@ -406,8 +414,8 @@ func _test_corpses() -> void:
 	await frames(2)
 	var c: Corpse = game.corpses.corpses.back() if not game.corpses.corpses.is_empty() else null
 	check(c != null and c.kind == "crab" and c.sinking and not game.corpses.available().has(c), "a crab killed on deep water leaves a corpse that sinks (no gatherer goes for it)")
-	var gone := await wait_until(when_gone(c, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), float(Config.AQUA["sink_time"]) + 3.0)
-	check(gone, "after %s s it is gone" % str(Config.AQUA["sink_time"]))
+	var gone := await wait_until(when_gone(c, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), Config.AQUA_SINK_TIME + 3.0)
+	check(gone, "after %s s it is gone" % str(Config.AQUA_SINK_TIME))
 	var crab2 := spawn("crab", lake_mid)
 	crab2.set_grid_pos(Vector2(shore))
 	crab2.speed = 0.0
@@ -432,7 +440,7 @@ func _test_leviathan() -> void:
 	var victim := outside(Vector2(shore))
 	var hp0 := victim.hp
 	var up := await wait_until(func() -> bool: return lev.dive == Enemy.Dive.UP, 20.0)
-	check(up and game.map.is_deep(lev.current_tile()) and lev.grid_pos.distance_to(Vector2(shore)) <= float(Config.ENEMIES["leviathan"]["blast_range"]), "with someone on the shore it swims within blast range and comes up")
+	check(up and game.map.is_deep(lev.current_tile()) and lev.grid_pos.distance_to(Vector2(shore)) <= (EnemyData.find(&"leviathan") as LeviathanData).blast_range, "with someone on the shore it swims within blast range and comes up")
 	var jet := await wait_until(func() -> bool: return lev.fx.has("jet"), 5.0)
 	check(jet, "it aims its water column (a wind-up first)")
 	var hurt := await wait_until(func() -> bool: return victim.dead or victim.hp < hp0, 8.0)
@@ -441,12 +449,12 @@ func _test_leviathan() -> void:
 	# Hurt badly while up, it dives early.
 	await wait_until(func() -> bool: return lev.dive == Enemy.Dive.UP, 25.0)
 	if lev.dive == Enemy.Dive.UP:
-		lev.take_damage(lev.max_hp * 0.3, null, "projectile")
+		lev.take_damage(lev.max_hp * 0.3, null, Damage.Category.PROJECTILE)
 		var fled := await wait_until(func() -> bool: return lev.dive != Enemy.Dive.UP, 2.0)
 		check(fled, "losing a quarter of its HP while up makes it dive early")
 	# Nobody about: it still comes up now and then, near the village.
 	var t0 := Time.get_ticks_msec()
-	var idle := await wait_until(func() -> bool: return lev.dive == Enemy.Dive.UP, (float(Config.ENEMIES["leviathan"]["idle_surface"]) + 15.0))
+	var idle := await wait_until(func() -> bool: return lev.dive == Enemy.Dive.UP, ((EnemyData.find(&"leviathan") as LeviathanData).idle_surface + 15.0))
 	check(idle, "with nobody about it still comes up (after %.0f s)" % ((Time.get_ticks_msec() - t0) / 1000.0 * Engine.time_scale))
 	check(lev.fx.is_empty() or not lev.fx.has("jet"), "and blasts nobody")
 	kill(lev)
@@ -482,7 +490,7 @@ func _test_siren() -> void:
 	rep.free()
 	kill(copy)
 	var rate := Combat.song_rate(game, civ.grid_pos)
-	check(rate < 1.0 and rate >= 1.0 - float(Config.ENEMIES["siren"]["song_slow"]), "and slows everyone's timers near her (x%.2f)" % rate)
+	check(rate < 1.0 and rate >= 1.0 - (EnemyData.find(&"siren") as SirenData).song_slow, "and slows everyone's timers near her (x%.2f)" % rate)
 	check(is_equal_approx(Combat.song_rate(game, siren.grid_pos + Vector2(20, 0)), 1.0), "not beyond her song")
 	var hero := game.hero
 	_bench_hero(false)
@@ -496,14 +504,14 @@ func _test_siren() -> void:
 	_bench_hero(true)
 	home(civ)
 	# Hurt badly in a short time she dives.
-	siren.take_damage(siren.max_hp * 0.35, null, "projectile")
+	siren.take_damage(siren.max_hp * 0.35, null, Damage.Category.PROJECTILE)
 	var dove := await wait_until(func() -> bool: return siren.dive != Enemy.Dive.UP, 2.0)
 	check(dove or not siren.on_deep(), "hurt badly she dives for a while")
 	kill(siren)
 	await clear_enemies()
 	# Without anyone to lure she walks on to the gate.
 	var s2 := spawn("siren", lake_mid)
-	(s2.behavior as SirenBehavior)._patience = float(Config.ENEMIES["siren"]["patience"])
+	(s2.behavior as SirenBehavior)._patience = (EnemyData.find(&"siren") as SirenData).patience
 	var moved := await wait_until(func() -> bool: return (s2.behavior as SirenBehavior)._march, 3.0)
 	check(moved, "after her patience runs out she heads for the gate")
 	kill(s2)
@@ -516,9 +524,9 @@ func _test_siren() -> void:
 	var lured := outside(Vector2(shore))
 	var luring := await wait_until(func() -> bool: return not sb._lured.is_empty(), 6.0)
 	check(luring and not sb._march, "she holds while she lures someone")
-	sb._held = float(Config.ENEMIES["siren"]["max_hold"]) - 0.5
+	sb._held = (EnemyData.find(&"siren") as SirenData).max_hold - 0.5
 	var gone := await wait_until(func() -> bool: return sb._march, 3.0)
-	check(gone and sb._patience < float(Config.ENEMIES["siren"]["patience"]), "luring or not, after max_hold s of holding she heads for the gate (no stalled wave)")
+	check(gone and sb._patience < (EnemyData.find(&"siren") as SirenData).patience, "luring or not, after max_hold s of holding she heads for the gate (no stalled wave)")
 	home(lured)
 	kill(s3)
 	await clear_enemies()
@@ -561,7 +569,7 @@ func _test_octopus() -> void:
 	# Hurt badly in a short time it dives and lets go.
 	var d := outside(Vector2(shore))
 	await wait_until(func() -> bool: return is_instance_valid(d.held_by), 10.0)
-	oc.take_damage(oc.max_hp * 0.2, null, "projectile")
+	oc.take_damage(oc.max_hp * 0.2, null, Damage.Category.PROJECTILE)
 	await frames(2)
 	check(oc.dive != Enemy.Dive.UP and d.held_by == null, "losing 15 %% of its HP fast it dives, and every arm lets go")
 	home(d)
@@ -596,7 +604,7 @@ func _test_waves() -> void:
 	var from_lake := game.world.pathing.body_of(lev_at) == game.world.pathing.body_of(lake_mid)
 	check((w.aqua(v)["leviathan"] as Array).has(lev_at) and (lev_at == lake_mid or not from_lake) and out[2]["spawn"] == game.map.edge_spawns[0], "a leviathan comes from the water (the lake's water spawn, or deep in the river: %s), a goblin from the edge" % lev_at)
 	# A wave with a leviathan ends only once it is dead, or once it has been
-	# left alone for AQUA leave_after s: then it goes back into the deep.
+	# left alone for AQUA_LEAVE_AFTER s: then it goes back into the deep.
 	w.scripted.append({"kinds": {"leviathan": 1}, "spawn": lake_mid})
 	w.start_now()
 	await wait_until(func() -> bool: return not w._queue.is_empty() or w._alive > 0, 3.0)
@@ -605,7 +613,7 @@ func _test_waves() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.kind == "leviathan":
 			lev = e
-	var leave := float(Config.AQUA["leave_after"])
+	var leave := Config.AQUA_LEAVE_AFTER
 	check(leave == 3.0 and lev != null and lev.behavior is AquaBehavior, "a leviathan is out (water-bound monsters left alone leave after %s s)" % leave)
 	# Kept in a fight (hurt now and then), it stays.
 	var poke := func() -> bool:
@@ -614,12 +622,12 @@ func _test_waves() -> void:
 		return false
 	await wait_until(poke, leave + 3.0)
 	check(is_instance_valid(lev) and not lev.dead and w.in_progress() and w.enemies_left() == 1, "the wave goes on while the leviathan lives and fights (it counts in the top bar)")
-	check(logs.any(func(l: String) -> bool: return l == Config.AQUA_FIRST["leviathan"]), "the first leviathan of the game is logged")
+	check(logs.any(func(l: String) -> bool: return l == EnemyData.find(&"leviathan").aqua_first), "the first leviathan of the game is logged")
 	check(not logs.any(func(l: String) -> bool: return l.begins_with("Water monsters are still out there")), "no warning straight away")
 	var warned := await wait_until(func() -> bool:
 		poke.call()
-		return logs.any(func(l: String) -> bool: return l.begins_with("Water monsters are still out there (leviathan)")), float(Config.AQUA["warn_after"]) + 5.0)
-	check(warned, "with only water monsters left, still fighting, after %d s the log says so (and a toast)" % int(Config.AQUA["warn_after"]))
+		return logs.any(func(l: String) -> bool: return l.begins_with("Water monsters are still out there (leviathan)")), Config.AQUA_WARN_AFTER + 5.0)
+	check(warned, "with only water monsters left, still fighting, after %d s the log says so (and a toast)" % int(Config.AQUA_WARN_AFTER))
 	await wait_until(poke, 2.0)
 	check(logs.filter(func(l: String) -> bool: return l.begins_with("Water monsters are still out there")).size() == 1, "once per wave")
 	# Left alone, it goes after leave_after s; no corpse, the wave is over.

@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="TitleSceneData" format=3 uid="uid://dlt6qfiqlpk0a"]
+
+[ext_resource type="Script" uid="uid://b18eutb8cefkt" path="res://ui/title/title_camera_spot.gd" id="1_cuxg0"]
+[ext_resource type="Script" uid="uid://4f38usyl1nss" path="res://ui/title/title_enemy_group.gd" id="2_y0yjn"]
+[ext_resource type="Script" uid="uid://4f5juwiyprhg" path="res://ui/title/title_post.gd" id="3_e41v3"]
+[ext_resource type="Script" uid="uid://ywv25beqdbil" path="res://ui/title/title_post_unit.gd" id="4_2cn3q"]
+[ext_resource type="Script" uid="uid://b6nl223ved1l2" path="res://ui/title/title_scene_data.gd" id="5_4htmt"]
+
+[sub_resource type="Resource" id="Resource_gb5iu"]
+script = ExtResource("1_cuxg0")
+road = 30
+
+[sub_resource type="Resource" id="Resource_ti5ix"]
+script = ExtResource("1_cuxg0")
+road = 18
+
+[sub_resource type="Resource" id="Resource_eugwm"]
+script = ExtResource("2_y0yjn")
+kinds = Array[String](["gargoyle", "gargoyle", "gargoyle", "vampire", "vampire"])
+from_road = 34
+every = 16.0
+gap = 1.6
+wave = 10
+
+[sub_resource type="Resource" id="Resource_yp6sq"]
+script = ExtResource("4_2cn3q")
+kind = "ice_mage"
+level = 4
+
+[sub_resource type="Resource" id="Resource_2vq33"]
+script = ExtResource("3_e41v3")
+kind = "tower"
+at = Vector2i(21, 24)
+level = 3
+units = Array[ExtResource("4_2cn3q")]([SubResource("Resource_yp6sq")])
+
+[sub_resource type="Resource" id="Resource_68w0a"]
+script = ExtResource("4_2cn3q")
+kind = "crossbowman"
+level = 4
+
+[sub_resource type="Resource" id="Resource_or1bx"]
+script = ExtResource("3_e41v3")
+kind = "tower"
+at = Vector2i(25, 28)
+level = 3
+units = Array[ExtResource("4_2cn3q")]([SubResource("Resource_68w0a")])
+
+[sub_resource type="Resource" id="Resource_n8a7l"]
+script = ExtResource("4_2cn3q")
+kind = "fire_summoner"
+level = 3
+
+[sub_resource type="Resource" id="Resource_j6tc6"]
+script = ExtResource("3_e41v3")
+kind = "tower"
+at = Vector2i(17, 20)
+level = 2
+units = Array[ExtResource("4_2cn3q")]([SubResource("Resource_n8a7l")])
+
+[resource]
+script = ExtResource("5_4htmt")
+display_name = "Flyers over the swamp"
+order = 5
+map_type = "temperate"
+map_seed = 38
+speed = 0.33
+hero = "defend"
+civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+buildings = Array[String](["farm", "camp"])
+posts = Array[ExtResource("3_e41v3")]([SubResource("Resource_2vq33"), SubResource("Resource_or1bx"), SubResource("Resource_j6tc6")])
+enemies = Array[ExtResource("2_y0yjn")]([SubResource("Resource_eugwm")])
+camera_from = SubResource("Resource_gb5iu")
+camera_to = SubResource("Resource_ti5ix")
+camera_zoom = 1.1

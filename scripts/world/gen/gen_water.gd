@@ -19,8 +19,7 @@ static func place(c: GenContext) -> void:
 
 static func _coast(c: GenContext) -> void:
 	var m := c.m
-	var edges_range: Array = c.type.get("coast_edges", [0, 0])
-	var k := c.rng.randi_range(int(edges_range[0]), int(edges_range[1]))
+	var k := c.rng.randi_range(c.type.coast_edges.x, c.type.coast_edges.y)
 	if c.players >= 5:
 		k = mini(k, 1)  # narrow slices: keep more land edge
 	if k <= 0:
@@ -136,7 +135,7 @@ static func _edge_tiles(m: MapData) -> Array[Vector2i]:
 static func _lakes(c: GenContext) -> void:
 	var m := c.m
 	var area_scale := float(m.size * m.size) / (75.0 * 75.0)
-	var n := c.count_in(Config.LAKE_COUNT, area_scale * float(c.type.get("lakes", 1.0)))
+	var n := c.count_in(Config.LAKE_COUNT, area_scale * c.type.lakes)
 	var keep_off := Config.LAKE_VILLAGE_DIST + Config.VILLAGE_CENTER_RADIUS + 3.0
 	for lake in n:
 		var best := Vector2i(-1, -1)
@@ -190,7 +189,7 @@ static func _water_within(c: GenContext, t: Vector2i, r: int) -> bool:
 
 static func _rivers(c: GenContext) -> void:
 	var m := c.m
-	var n := c.count_in(Config.RIVER_COUNT, float(c.type.get("rivers", 1.0)) * c.length_scale)
+	var n := c.count_in(Config.RIVER_COUNT, c.type.rivers * c.length_scale)
 	if n <= 0:
 		return
 	for r in n:
@@ -300,7 +299,7 @@ static func near_villages(c: GenContext) -> void:
 	for vi in c.m.villages.size():
 		if not c.sea.is_empty():
 			_inlet(c, vi)
-		elif rng.randf() < float(c.type.get("lagoon", 0.0)):
+		elif rng.randf() < c.type.lagoon:
 			_lagoon(c, vi, rng)
 
 
@@ -513,13 +512,13 @@ static func landings(c: GenContext) -> void:
 ## The water monsters' spawns: WATER_SPAWNS deep tiles in every body of water
 ## some water monster fits that comes near a village: at the map's edge if it
 ## reaches it (the open sea), else as far out in the open water as can be,
-## and away from the shore (AQUA spawn_shore) where possible.
+## and away from the shore (AQUA_SPAWN_SHORE) where possible.
 static func water_spawns(c: GenContext) -> void:
 	var m := c.m
 	m.water_spawns.clear()
 	var lab := Pathing.label_water(m)
 	var bodies: Array = lab["bodies"]
-	var near := float(Config.AQUA["threat_radius"]) + 6.0
+	var near := Config.AQUA_THREAT_RADIUS + 6.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([c.seed_value, "water_spawns"])
 	var land_dist := c.distance_to(func(t: Vector2i) -> bool: return not m.is_deep(t), true)
@@ -548,7 +547,7 @@ static func water_spawns(c: GenContext) -> void:
 				var s := float(land_dist[m.index(t)]) + (20.0 if m.is_edge(t) else 0.0) + rng.randf() * 0.5
 				var far_ok := true
 				for v in m.villages:
-					if Vector2(t).distance_to(Vector2(v["center"])) < float(Config.AQUA["spawn_shore"]) + 2.0:
+					if Vector2(t).distance_to(Vector2(v["center"])) < Config.AQUA_SPAWN_SHORE + 2.0:
 						far_ok = false
 				if not far_ok:
 					s -= 50.0

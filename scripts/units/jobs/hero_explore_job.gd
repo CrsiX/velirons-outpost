@@ -9,7 +9,7 @@ extends ExploreJob
 ## Loot is carried home and paid there; downed on the way, she drops it.
 ## A site (claim or loot) she had to flee from waits (`_blocked_sites`): she
 ## goes for another, or, all of them waiting, explores near the nearest one
-## (`_bias`), and looks again every Config.EXPLORE.site_retry seconds whether
+## (`_bias`), and looks again every Config.EXPLORE_SITE_RETRY seconds whether
 ## the monsters she fled from are still there.
 
 enum Task { NONE, TO_OBJECT, WORKING, CARRYING }
@@ -96,7 +96,7 @@ func _pick_task() -> bool:
 
 
 ## A site she fled from, while the monsters she fled from are still at it
-## (looked at again every Config.EXPLORE.site_retry seconds).
+## (looked at again every Config.EXPLORE_SITE_RETRY seconds).
 ## Her ways keep out of the area she is shut out of.
 func _bar() -> Rect2i:
 	return (w as Hero).barred
@@ -112,7 +112,7 @@ func site_blocked(o: MapObject) -> bool:
 		if is_instance_id_valid(id):
 			var e := instance_from_id(id) as Enemy
 			if e != null and not e.dead and e.grid_pos.distance_to(Vector2(o.visit_tile())) < Config.EVADE_RADIUS + 1.0:
-				b["until"] = w.game.clock + float(Config.EXPLORE["site_retry"])
+				b["until"] = w.game.clock + Config.EXPLORE_SITE_RETRY
 				return true
 	_blocked_sites.erase(o)
 	w.village.events.debug("the hero tries %s again" % o.label())
@@ -121,13 +121,13 @@ func site_blocked(o: MapObject) -> bool:
 
 ## Exploring while sites wait: fog near the nearest of them counts more.
 func _bias(t: Vector2i) -> float:
-	var near: float = Config.EXPLORE["site_near_radius"]
+	var near := Config.EXPLORE_SITE_NEAR_RADIUS
 	var best := 1.0
 	for o in _blocked_sites:
 		if is_instance_valid(o):
 			var d := Vector2(t).distance_to(Vector2((o as MapObject).tile))
 			if d < near:
-				best = maxf(best, 1.0 + float(Config.EXPLORE["site_near_bonus"]) * (1.0 - d / near))
+				best = maxf(best, 1.0 + Config.EXPLORE_SITE_NEAR_BONUS * (1.0 - d / near))
 	return best
 
 
@@ -147,7 +147,7 @@ func _duration() -> float:
 	if obj is Treasure:
 		return (obj as Treasure).loot_time()
 	if obj is UnlockSite:
-		return float((obj as UnlockSite).spec()["visit_time"])
+		return (obj as UnlockSite).spec().visit_time
 	return Config.RUIN_CLAIM_TIME
 
 
@@ -158,13 +158,13 @@ func _finish() -> void:
 	task = Task.NONE
 	if o is UnlockSite:
 		var site := o as UnlockSite
-		w.on_action("explore")
+		w.on_action(HeroData.XpAction.EXPLORE)
 		w.game.unlock(site.unlocks(), v, w)
-		w.float_text("%s unlocked!" % Config.MILITARY[site.unlocks()]["name"], UiTheme.GOLD)
+		w.float_text("%s unlocked!" % Game.kind_name(site.unlocks()), UiTheme.GOLD)
 		_look = 0.0
 	elif o is RuinedTower:
 		(o as RuinedTower).claim(v)
-		w.on_action("explore")
+		w.on_action(HeroData.XpAction.EXPLORE)
 		v.events.info("The hero claimed a ruined watchtower. Tap it to restore it (half the cost).")
 		w.float_text("Claimed!", v.color)
 		_look = 0.0
@@ -173,7 +173,7 @@ func _finish() -> void:
 		carrying = tr.reward().duplicate()
 		carrying_from = tr.display_name().to_lower()
 		if not tr.data.get("sack", false):
-			w.on_action("loot")  # (none for picking up dropped loot again)
+			w.on_action(HeroData.XpAction.LOOT)  # (none for picking up dropped loot again)
 		tr.mark_looted()
 		v.events.info("The hero looted %s (%s) and carries it home." % [_a(carrying_from), Treasure.reward_text(carrying)])
 		for other in w.game.villages:
@@ -237,7 +237,7 @@ func on_evade() -> void:
 			var e := node as Enemy
 			if not e.dead and e.scary() and e.grid_pos.distance_to(w.grid_pos) < Config.EVADE_RADIUS + 1.0:
 				ids.append(e.get_instance_id())
-		_blocked_sites[obj] = {"ids": ids, "until": w.game.clock + float(Config.EXPLORE["site_retry"])}
+		_blocked_sites[obj] = {"ids": ids, "until": w.game.clock + Config.EXPLORE_SITE_RETRY}
 		w.village.events.debug("the hero leaves %s for now (monsters)" % obj.label())
 	_drop_task()
 	super.on_evade()

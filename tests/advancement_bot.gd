@@ -20,7 +20,7 @@ func _run() -> void:
 	game.map_seed = SEED
 	game.disable_fog = true
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true
 	await frames(3)
 	game.waves.countdown = 99999.0
@@ -57,17 +57,26 @@ func grant(id: String) -> void:
 
 func _test_config() -> void:
 	var ok := true
-	for id: String in Config.ADVANCEMENTS:
-		var a: Dictionary = Config.ADVANCEMENTS[id]
-		ok = ok and a.has("name") and a.has("desc") and int(a["tier"]) in [1, 2] and int((a["cost"] as Dictionary).get("gold", 0)) + int(a["cost"].get("food", 0)) + int(a["cost"].get("materials", 0)) > 0 and float(a["time"]) > 0.0
-		for n: String in a.get("needs", []):
-			ok = ok and Config.ADVANCEMENTS.has(n)
-		if a.has("excludes"):
-			ok = ok and str(Config.ADVANCEMENTS[str(a["excludes"])].get("excludes", "")) == id
+	var ids := AdvancementData.ids()
+	for id in ids:
+		var a := AdvancementData.find(id)
+		ok = ok and a.display_name != "" and a.description != "" and a.tier in [1, 2] and a.cost.gold + a.cost.food + a.cost.materials > 0 and a.time > 0.0
+		for n in a.needs:
+			ok = ok and AdvancementData.exists(n)
+		if a.excludes != "":
+			ok = ok and AdvancementData.exists(a.excludes) and AdvancementData.find(a.excludes).excludes == id
 	check(ok, "every advancement: a name, a tier, gold, time, a text; prerequisites exist; exclusive pairs point at each other")
-	check(not Config.ADVANCEMENTS.values().any(func(a: Dictionary) -> bool: return a.has("max_piece_level") and a.has("excludes")), "wall levels are never part of an exclusive pair")
-	check(Config.ADVANCEMENTS.keys().all(func(id: String) -> bool: return ResourceLoader.exists("res://art/%s.svg" % Config.advancement_icon(id))), "every advancement has its icon")
+	var orders := {}
+	for id in ids:
+		orders[AdvancementData.find(id).order] = true
+	check(orders.size() == ids.size(), "every advancement has its own place in the order")
+	check(not ids.any(func(id: String) -> bool: return AdvancementData.find(id).max_piece_level > 0 and AdvancementData.find(id).excludes != ""), "wall levels are never part of an exclusive pair")
+	check(ids.all(func(id: String) -> bool: return ResourceLoader.exists("res://art/%s.svg" % Config.advancement_icon(id))), "every advancement has its icon")
 	check(Config.plain_text("Researching {adv:drill_1} Drill I") == "Researching Drill I", "an advancement's icon token reads as nothing in plain text")
+	var blank := AdvancementData.new()
+	check(AdvancementData.is_effect(&"food") and AdvancementData.is_effect(&"drill") and not AdvancementData.is_effect(&"caravans") and not AdvancementData.is_effect(&"time")
+		and AdvancementData.is_field(&"camouflage") and not AdvancementData.is_field(&"no_such") and not blank.has_effect(&"walk") and AdvancementData.find(&"quick_feet").has_effect(&"walk"),
+		"effects are read by field name: shares summed, the rest set or not")
 	_test_tree_rules()
 
 
@@ -79,63 +88,63 @@ func _test_tree_rules() -> void:
 	var pairs := true
 	var halves := true
 	var filters := true
-	var filter := func(id: String) -> String: return "market" if Research.is_market(id) else ("coop" if Config.ADVANCEMENTS[id].get("coop", false) else "")
-	for id: String in Config.ADVANCEMENTS:
-		var a: Dictionary = Config.ADVANCEMENTS[id]
-		cats = cats and Config.ADVANCEMENT_CATEGORIES.has(a.get("category", ""))
-		var needs: Array = a.get("needs", [])
-		for n: String in needs:
-			var b: Dictionary = Config.ADVANCEMENTS[n]
-			up = up and int(b["tier"]) == 1 and int(a["tier"]) == 2
-			same_cat = same_cat and b["category"] == a["category"]
+	var filter := func(id: String) -> String: return "market" if AdvancementData.find(id).is_market() else ("coop" if AdvancementData.find(id).coop else "")
+	for id in AdvancementData.ids():
+		var a := AdvancementData.find(id)
+		cats = cats and Config.ADVANCEMENT_CATEGORIES.has(a.category)
+		for n in a.needs:
+			var b := AdvancementData.find(n)
+			up = up and b.tier == 1 and a.tier == 2
+			same_cat = same_cat and b.category == a.category
 			filters = filters and filter.call(n) == filter.call(id)
-			if b.has("excludes"):
-				halves = halves and needs.has(b["excludes"])
-		if a.has("excludes"):
-			var o: Dictionary = Config.ADVANCEMENTS[str(a["excludes"])]
-			var mine := needs.duplicate()
-			var theirs: Array = o.get("needs", []).duplicate()
+			if b.excludes != "":
+				halves = halves and a.needs.has(b.excludes)
+		if a.excludes != "":
+			var o := AdvancementData.find(a.excludes)
+			var mine := a.needs.duplicate()
+			var theirs := o.needs.duplicate()
 			mine.sort()
 			theirs.sort()
-			pairs = pairs and o["tier"] == a["tier"] and o["category"] == a["category"] and mine == theirs
-			filters = filters and filter.call(str(a["excludes"])) == filter.call(id)
-	check(cats, "every advancement has a category")
+			pairs = pairs and o.tier == a.tier and o.category == a.category and mine == theirs
+			filters = filters and filter.call(a.excludes) == filter.call(id)
+	check(cats, "every advancement's category has a name")
 	check(up, "a need runs from tier 1 to tier 2 only")
 	check(same_cat, "a need stays within its category (one tree per tab)")
 	check(pairs, "both halves of a pair: same tier, category and needs")
 	check(halves, "a need names both halves of a pair or neither")
 	check(filters, "a market or co-op advancement is linked only to its own kind")
 	var linked := {}
-	for id: String in Config.ADVANCEMENTS:
-		var a: Dictionary = Config.ADVANCEMENTS[id]
-		if a.has("excludes") or a.has("needs"):
+	for id in AdvancementData.ids():
+		var a := AdvancementData.find(id)
+		if a.excludes != "" or not a.needs.is_empty():
 			linked[id] = true
-		for n: String in a.get("needs", []):
+		for n in a.needs:
 			linked[n] = true
-	var lone := Config.ADVANCEMENTS.keys().filter(func(id: String) -> bool: return not linked.has(id))
+	var lone := AdvancementData.ids().filter(func(id: String) -> bool: return not linked.has(id))
 	check(lone.is_empty(), "every advancement has an edge (%s)" % str(lone))
-	var groups := Research.needs_groups(["better_targeting", "drill_1", "manual_targeting"])
+	var needs: Array[String] = ["better_targeting", "drill_1", "manual_targeting"]
+	var groups := Research.needs_groups(needs)
 	check(groups == [["better_targeting", "manual_targeting"], ["drill_1"]], "needing both halves of a pair is one group, met by either (%s)" % str(groups))
 	var lay := ResearchTree.layout(["better_targeting", "manual_targeting", "faster_attacks", "more_damage", "cheaper_specialising", "cheaper_recruits"])
 	var pos: Dictionary = lay["pos"]
 	check(pos["better_targeting"].y == 0 and pos["more_damage"].y == 1 and pos["faster_attacks"].x == pos["more_damage"].x and absf(pos["better_targeting"].x - pos["manual_targeting"].x) == 1.0,
 		"the tree's layout: tier 1 in row 0, a child over its parent, a pair's halves side by side (%s)" % str(pos))
 	var spots := {}
-	for cat: String in Config.ADVANCEMENT_CATEGORIES:
+	for cat: AdvancementData.Category in Config.ADVANCEMENT_CATEGORIES:
 		var ids: Array[String] = []
-		for id: String in Config.ADVANCEMENTS:
-			if Config.ADVANCEMENTS[id]["category"] == cat:
+		for id in AdvancementData.ids():
+			if AdvancementData.find(id).category == cat:
 				ids.append(id)
 		var p: Dictionary = ResearchTree.layout(ids)["pos"]
 		for id: String in p:
 			spots["%s|%s" % [cat, p[id]]] = true
-	check(spots.size() == Config.ADVANCEMENTS.size(), "every category's tree: no two nodes on one spot")
+	check(spots.size() == AdvancementData.ids().size(), "every category's tree: no two nodes on one spot")
 
 
 func _test_conditions() -> void:
 	var hall := v.town_hall()
-	var coop := Config.ADVANCEMENTS.keys().filter(func(id: String) -> bool: return Config.ADVANCEMENTS[id].get("coop", false))
-	check(r.enabled() and r.offered().size() == Config.ADVANCEMENTS.size() - coop.size() and not r.offered().has("swift_aid"), "a free game offers every advancement but the co-op ones (%s)" % ", ".join(coop))
+	var coop := AdvancementData.ids().filter(func(id: String) -> bool: return AdvancementData.find(id).coop)
+	check(r.enabled() and r.offered().size() == AdvancementData.ids().size() - coop.size() and not r.offered().has("swift_aid"), "a free game offers every advancement but the co-op ones (%s)" % ", ".join(coop))
 	check(r.error("quick_feet").contains("Town hall level 2"), "at hall level 1: nothing (%s)" % r.error("quick_feet"))
 	hall.level = 2
 	hall.refresh()
@@ -144,7 +153,7 @@ func _test_conditions() -> void:
 	check(r.error("faster_attacks").contains("Wave 10"), "a wave condition (%s)" % r.error("faster_attacks"))
 	check(r.error("vital_points").contains("melee kills"), "a deed (%s)" % r.error("vital_points"))
 	check(r.error("caravan_rights") == "", "Caravan rights: nothing but the tier")
-	check(Research.is_market("caravan_rights") and Research.is_market("guild_partners") and Research.is_market("camouflaged_carts") and not Research.is_market("drill_1"), "the market's are known by their effects (offered only where a marketplace can be built)")
+	check(AdvancementData.find(&"caravan_rights").is_market() and AdvancementData.find(&"guild_partners").is_market() and AdvancementData.find(&"camouflaged_carts").is_market() and not AdvancementData.find(&"drill_1").is_market(), "the market's are known by their effects (offered only where a marketplace can be built)")
 	game.stats.count(v, "kill_by.melee", 40.0)
 	check(r.error("vital_points") == "", "40 melee kills: it opens")
 	game.waves.wave = 10
@@ -157,7 +166,7 @@ func _test_conditions() -> void:
 	check(r.error("skilled_looting").contains("Butchery or Tanning"), "Skilled looting needs either half of the pair (%s)" % r.error("skilled_looting"))
 	r.done.append("tanning")
 	check(r.error("skilled_looting").contains("gold earned"), "then a deed: gold earned (%s)" % r.error("skilled_looting"))
-	game.stats.count(v, "earn.gold", float(Config.ADVANCEMENTS["skilled_looting"]["deed"]["count"]))
+	game.stats.count(v, "earn.gold", float(AdvancementData.find(&"skilled_looting").deed_count))
 	check(r.error("skilled_looting") == "", "Tanning and the gold earned: it opens")
 	r.done.erase("tanning")
 	var deed := func() -> bool: return r.conditions("guild_partners").any(func(c: Array) -> bool: return str(c[0]).contains("sales delivered") and c[1])
@@ -194,21 +203,21 @@ func _test_dialog() -> void:
 	var d: ResearchDialog = game.hud.research_dialog
 	game.hud.open_research()
 	await frames(2)
-	check(d.visible and d.tab == "arms" and d.shown_tabs().size() == Config.ADVANCEMENT_CATEGORIES.size(), "it opens on Arms the first time, every category a tab in a free game (%s)" % str(d.shown_tabs()))
+	check(d.visible and d.tab == AdvancementData.Category.ARMS and d.shown_tabs().size() == Config.ADVANCEMENT_CATEGORIES.size(), "it opens on Arms the first time, every category a tab in a free game (%s)" % str(d.shown_tabs()))
 	check(d.selected == "better_targeting", "selected: the tab's first that can be researched (%s)" % d.selected)
-	check(d.tree.nodes.size() == r.offered_in("arms").size(), "a node for each of the tab's advancements")
+	check(d.tree.nodes.size() == r.offered_in(AdvancementData.Category.ARMS).size(), "a node for each of the tab's advancements")
 	check((d.tree.centres["faster_attacks"] as Vector2).y > (d.tree.centres["more_damage"] as Vector2).y, "tier 1 is the bottom row")
 	check(d.tree.node_state("drill_2") == "not_yet" and (d.tree.nodes["drill_2"].get_node("Icon") as CanvasItem).material != null, "a node whose conditions aren't met is grey")
 	check(game.camera.arrow_filter.call(), "while it is open the arrow keys are the dialog's, not the view's")
 	d.step(Vector2.UP)
-	check(int(Config.ADVANCEMENTS[d.selected]["tier"]) == 2, "an arrow up: to the tier above (%s)" % d.selected)
-	d.show_tab("frontier")
+	check(AdvancementData.find(d.selected).tier == 2, "an arrow up: to the tier above (%s)" % d.selected)
+	d.show_tab(AdvancementData.Category.FRONTIER)
 	d.select("caravan_rights")
 	d.step(Vector2.RIGHT)
 	var right := d.selected
 	d.select("caravan_rights")
 	d.step(Vector2.LEFT)
-	check(int(Config.ADVANCEMENTS[right]["tier"]) == 1 and int(Config.ADVANCEMENTS[d.selected]["tier"]) == 1, "left and right stay in the tier (%s, %s)" % [right, d.selected])
+	check(AdvancementData.find(right).tier == 1 and AdvancementData.find(d.selected).tier == 1, "left and right stay in the tier (%s, %s)" % [right, d.selected])
 	d.select("camouflaged_carts")
 	d.step(Vector2.DOWN)
 	check(d.selected == "caravan_rights", "down from a tier-2 half: what it needs, though not straight under it (%s)" % d.selected)
@@ -217,18 +226,18 @@ func _test_dialog() -> void:
 	check(d.selected == "guild_partners", "up from the top tier: nothing")
 	var sizes := {}
 	for id in r.offered():
-		d.show_tab(str(Config.ADVANCEMENTS[id]["category"]))
+		d.show_tab(AdvancementData.find(id).category)
 		d.select(id)
 		await frames(2)
 		sizes[str(d.size)] = true
 	check(sizes.size() == 1, "the dialog keeps its size through every advancement and tab (%s)" % str(sizes.keys()))
-	d.show_tab("arms")
+	d.show_tab(AdvancementData.Category.ARMS)
 	d.next_tab(1)
-	check(d.tab == "stronghold", "Tab: the next category")
+	check(d.tab == AdvancementData.Category.STRONGHOLD, "Tab: the next category")
 	d.next_tab(-1)
 	d.next_tab(-1)
-	check(d.tab == "frontier", "Shift+Tab from the first: the last")
-	d.show_tab("hearth")
+	check(d.tab == AdvancementData.Category.FRONTIER, "Shift+Tab from the first: the last")
+	d.show_tab(AdvancementData.Category.HEARTH)
 	d.select("quick_feet")
 	d.press_button()
 	await frames(2)
@@ -241,16 +250,16 @@ func _test_dialog() -> void:
 		"the hall's panel: the research under way as text, no Cancel there")
 	d.close()
 	check(not game.camera.arrow_filter.call(), "closed: the arrows move the view again")
-	d.last_tab = "stronghold"
+	d.last_tab = AdvancementData.Category.STRONGHOLD
 	game.hud.open_research()
-	check(d.tab == "hearth" and d.selected == "quick_feet", "it opens on the research under way")
+	check(d.tab == AdvancementData.Category.HEARTH and d.selected == "quick_feet", "it opens on the research under way")
 	d.press_button()
 	check(r.current == "", "Cancel calls it off")
 	d.close()
 	game.hud.open_research()
-	check(d.tab == "hearth", "with nothing under way: the tab last open")
+	check(d.tab == AdvancementData.Category.HEARTH, "with nothing under way: the tab last open")
 	check(d.get_index() < game.hud.settings.get_index(), "opened, it stays under the pause menu (the settings), which is above every other menu")
-	d.show_tab("arms")
+	d.show_tab(AdvancementData.Category.ARMS)
 	d.select("manual_targeting")
 	d.press_button()
 	await frames(1)
@@ -265,19 +274,19 @@ func _test_research() -> void:
 	check(res["ok"] and r.current == "quick_feet" and v.economy.amount("gold") == gold - 100, "research starts and is paid in gold")
 	check(not game.command("research", {"id": "drill_1"})["ok"], "one research at a time")
 	check(r.cancel_refund() == {"gold": 100}, "cancelled before any research: all of it back")
-	r.progress = float(Config.ADVANCEMENTS["quick_feet"]["time"]) * 0.5
+	r.progress = AdvancementData.find(&"quick_feet").time * 0.5
 	check(r.cancel_refund() == {"gold": 50}, "half done: half back")
 	game.command("cancel_research")
 	check(r.current == "" and v.economy.amount("gold") == gold - 50, "cancelled: the rest comes back")
 	# A price in food too (Thick-skinned): paid together, the same share of each back.
 	game.economy.add("food", 1000)
-	var price: Dictionary = Config.ADVANCEMENTS["thick_skinned"]["cost"]
+	var price: Dictionary = AdvancementData.find(&"thick_skinned").cost.to_dict()
 	gold = v.economy.amount("gold")
 	var food := v.economy.amount("food")
 	check(int(price.get("food", 0)) > 0 and game.command("research", {"id": "thick_skinned"})["ok"]
 		and is_equal_approx(v.economy.amount("gold"), gold - float(price["gold"])) and is_equal_approx(v.economy.amount("food"), food - float(price["food"])),
 		"a research paid in gold and food (%s)" % Config.cost_text(price))
-	r.progress = float(Config.ADVANCEMENTS["thick_skinned"]["time"]) * 0.5
+	r.progress = AdvancementData.find(&"thick_skinned").time * 0.5
 	var half := {"gold": floori(float(price["gold"]) * 0.5), "food": floori(float(price["food"]) * 0.5)}
 	check(r.cancel_refund() == half, "half done: half of each back (%s)" % str(r.cancel_refund()))
 	game.command("cancel_research")
@@ -317,25 +326,25 @@ func _test_effects() -> void:
 	var wt_range := wt.range_tiles()
 	var hall_range := hall.range_tiles()
 	grant("raised_platforms")
-	var reach := 1.0 + float(Config.ADVANCEMENTS["raised_platforms"]["tower_range"])
+	var reach := 1.0 + AdvancementData.find(&"raised_platforms").tower_range
 	check(is_equal_approx(wt.range_tiles(), wt_range * reach) and is_equal_approx(hall.range_tiles(), hall_range * reach),
 		"Raised platforms: wall towers and the hall's post reach farther (%.2f -> %.2f)" % [wt_range, wt.range_tiles()])
 	# Quick feet (researched above).
 	var forester: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "forester")[0]
-	check(is_equal_approx(forester.speed, float(Config.CIVILIANS["forester"]["speed"]) * 1.15), "Quick feet: foresters walk 15 % faster")
+	check(is_equal_approx(forester.speed, CivilianData.find(&"forester").speed * 1.15), "Quick feet: foresters walk 15 % faster")
 	# Faster attacks, more damage.
 	var ar := game.army.recruit("archer")
 	var rate0 := ar.rate(game)
-	var dmg0 := ar.stat("damage")
+	var dmg0 := ar.stat(MilitaryData.Stat.DAMAGE)
 	grant("faster_attacks")
 	grant("more_damage")
-	check(is_equal_approx(ar.rate(game), rate0 * 1.1) and is_equal_approx(ar.stat("damage"), dmg0 * 1.1), "faster attacks +10 %, more damage +10 %")
+	check(is_equal_approx(ar.rate(game), rate0 * 1.1) and is_equal_approx(ar.stat(MilitaryData.Stat.DAMAGE), dmg0 * 1.1), "faster attacks +10 %, more damage +10 %")
 	# Drill.
-	var lvl_cost: int = Config.unit_upgrade_cost("archer", 0)["gold"]
+	var lvl_cost: int = MilitaryData.find(&"archer").upgrade_cost_at(0).gold
 	grant("drill_1")
-	check(int(ar.upgrade_cost()["gold"]) == roundi(lvl_cost * 0.9), "Drill I: a level-up 10 %% less (%d)" % int(ar.upgrade_cost()["gold"]))
+	check(ar.upgrade_cost().gold == roundi(lvl_cost * 0.9), "Drill I: a level-up 10 %% less (%d)" % ar.upgrade_cost().gold)
 	grant("drill_2")
-	check(int(ar.upgrade_cost()["gold"]) == roundi(lvl_cost * 0.75) and is_equal_approx(ar.drill_factor(), 0.75), "Drill II: 25 % less in all, XP too")
+	check(ar.upgrade_cost().gold == roundi(lvl_cost * 0.75) and is_equal_approx(ar.drill_factor(), 0.75), "Drill II: 25 % less in all, XP too")
 	# Skilled looting.
 	grant("skilled_looting")
 	check(v.kill_gold(4) == 5 and v.kill_gold(2) == 3 and v.kill_gold(12) == 15, "Skilled looting: +25 %, at least 1 more")
@@ -352,15 +361,15 @@ func _test_effects() -> void:
 	var plain: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
 	grant("butchery")
 	var fed: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
-	var gf := Config.enemy_stat_int("goblin", "food_on_collect")
-	var of := Config.enemy_stat_int("orc", "food_on_collect")
+	var gf := EnemyData.find(&"goblin").scaled_collect().food
+	var of := EnemyData.find(&"orc").scaled_collect().food
 	check(fed.x == plain.x and fed.y == gf + maxi(1, roundi(gf * 0.5)) + of + maxi(1, roundi(of * 0.5)) and r.locked.has("tanning"),
 		"Butchery: +50 %% food per corpse, at least 1, gold unchanged; Tanning locked (%s vs %s)" % [fed, plain])
 	r.done.erase("butchery")
 	r.done.append("tanning")
 	var paid: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
-	var gg := Config.enemy_stat_int("goblin", "gold_on_collect")
-	check(paid.y == plain.y and paid.x == gg + maxi(1, roundi(gg * 0.5)) and Config.enemy_stat_int("orc", "gold_on_collect") == 0,
+	var gg := EnemyData.find(&"goblin").scaled_collect().gold
+	check(paid.y == plain.y and paid.x == gg + maxi(1, roundi(gg * 0.5)) and EnemyData.find(&"orc").scaled_collect().gold == 0,
 		"Tanning: +50 %% corpse gold, at least 1, nothing on a corpse without gold (%s vs %s)" % [paid, plain])
 	r.done.erase("tanning")
 	# Master builders / cheaper repairs; cheaper recruits.
@@ -375,12 +384,12 @@ func _test_effects() -> void:
 	check(int(wall.repair_cost()["materials"]) < int(full["materials"]), "Cheaper repairs: less material (%s vs %s)" % [str(wall.repair_cost()), str(full)])
 	r.done.erase("cheaper_repairs")
 	grant("cheaper_recruits")
-	check(int(v.recruit_cost("archer")["gold"]) == roundi(40 * 0.75), "cheaper base units: recruiting 25 % less")
+	check(v.recruit_cost("archer").gold == roundi(40 * 0.75), "cheaper base units: recruiting 25 % less")
 	r.done.erase("cheaper_recruits")
 	grant("cheaper_specialising")
 	ar.level = Config.BRANCH_MIN_LEVEL - 1
 	var opts := ar.upgrade_options().filter(func(o: Dictionary) -> bool: return o["to"] != "archer")
-	check(not opts.is_empty() and int(opts[0]["cost"]["gold"]) == roundi(int(Config.MILITARY[opts[0]["to"]]["branch_cost"]["gold"]) * 0.8), "cheaper specialising: 20 % less")
+	check(not opts.is_empty() and (opts[0]["cost"] as Cost).gold == roundi(MilitaryData.find(StringName(opts[0]["to"])).branch_cost.gold * 0.8), "cheaper specialising: 20 % less")
 	# The market's: more caravans, camouflage, a lower guild tax.
 	var spot := find_spot("market", v.center)
 	var mk := v.construction.place("market", spot) as Market if spot != Vector2i(-1, -1) else null
@@ -400,7 +409,7 @@ func _test_effects() -> void:
 		grant("guild_partners")
 		check(is_equal_approx(mk.tax(), tax0 * 0.75) and mk.guild_price("hearth") > 0, "Guild partners: the guild tax a quarter lower (%.3f)" % mk.tax())
 		v.relics.append("toll_charter")
-		check(is_equal_approx(mk.tax(), tax0 * (1.0 - 0.25 - float(Config.RELICS["toll_charter"]["tax"]))), "and it adds to a Toll charter")
+		check(is_equal_approx(mk.tax(), tax0 * (1.0 - 0.25 - RelicData.find(&"toll_charter").tax)), "and it adds to a Toll charter")
 		v.relics.erase("toll_charter")
 	# Eye for vital points.
 	grant("vital_points")
@@ -410,7 +419,7 @@ func _test_effects() -> void:
 			crits += 1
 	check(crits > 120 and crits < 280 and game.hero.has_melee_weapon(), "Eye for vital points: about 10 %% of melee blows are critical (%d of 2000)" % crits)
 	# Thick-skinned: villagers' max HP rises, their current HP stays; the hero and the army keep theirs.
-	var tough := Config.CIVILIAN_HP * (1.0 + float(Config.ADVANCEMENTS["thick_skinned"]["civilian_hp"]))
+	var tough := Config.CIVILIAN_HP * (1.0 + AdvancementData.find(&"thick_skinned").civilian_hp)
 	var farmer: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "farmer")[0]
 	farmer.hp = 12.0
 	var hero_max := game.hero.max_hp
@@ -467,8 +476,8 @@ func _test_murder_holes() -> void:
 	var wall: StaticPiece = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall" and not b.devastated)[0]
 	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower")[0]
 	var g := game.waves.spawn_at("goblin", game.map.edge_spawns[0], v, 1)
-	var share := float(Config.ADVANCEMENTS["murder_holes"]["spikes"]["share"])
-	var hits := func(b: Building, category: String, n: int) -> int:
+	var share := AdvancementData.find(&"murder_holes").spikes_share
+	var hits := func(b: Building, category: Damage.Category, n: int) -> int:
 		var k := 0
 		for i in n:
 			g.hp = g.max_hp
@@ -477,24 +486,23 @@ func _test_murder_holes() -> void:
 			if g.hp < g.max_hp:
 				k += 1
 		return k
-	check(hits.call(wall, "melee", 200) == 0, "without Murder holes a wall never strikes back")
+	check(hits.call(wall, Damage.Category.MELEE, 200) == 0, "without Murder holes a wall never strikes back")
 	grant("murder_holes")
-	var n: int = hits.call(wall, "melee", 2000)
+	var n: int = hits.call(wall, Damage.Category.MELEE, 2000)
 	check(n > 50 and n < 160, "Murder holes: about 5 %% of melee blows on a wall strike back (%d of 2000)" % n)
 	g.hp = g.max_hp
 	while is_equal_approx(g.hp, g.max_hp):
-		wall.take_damage(0.01, g, "melee")
+		wall.take_damage(0.01, g, Damage.Category.MELEE)
 	check(is_equal_approx(g.max_hp - g.hp, g.max_hp * share), "it costs the attacker %.0f %% of its max HP" % (share * 100.0))
-	check(hits.call(wall, "projectile", 400) == 0 and hits.call(wt, "melee", 400) == 0, "never for arrows, never on a wall tower")
+	check(hits.call(wall, Damage.Category.PROJECTILE, 400) == 0 and hits.call(wt, Damage.Category.MELEE, 400) == 0, "never for arrows, never on a wall tower")
 	var kills0 := game.stats.value(v.id, "kill_by.fortifications")
 	while not g.dead:
 		g.hp = minf(g.hp, 0.01)
-		wall.take_damage(0.01, g, "melee")
+		wall.take_damage(0.01, g, Damage.Category.MELEE)
 	var rat := game.waves.spawn_at("rat", game.map.edge_spawns[0], v, 1)
 	var rider := game.waves.spawn_at("legion_cavalry", game.map.edge_spawns[0], v, 1)
-	var fx: Dictionary = Config.SPIKES_FX
 	check(Building.spikes_radius(rat) < Building.spikes_radius(g) and Building.spikes_radius(g) < Building.spikes_radius(rider)
-		and Building.spikes_radius(rat) >= float(fx["radius"]) * float(fx["min"]) and Building.spikes_radius(rider) <= float(fx["radius"]) * float(fx["max"]),
+		and Building.spikes_radius(rat) >= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MIN and Building.spikes_radius(rider) <= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MAX,
 		"the stakes fit the enemy: a rat's %.2f < a goblin's %.2f < a rider's %.2f" % [Building.spikes_radius(rat), Building.spikes_radius(g), Building.spikes_radius(rider)])
 	kill(rat)
 	kill(rider)
@@ -520,8 +528,8 @@ func _test_hearth() -> void:
 	var farmer: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "farmer")[0]
 	check(is_equal_approx(farmer.flee_radius(), Config.EVADE_RADIUS), "villagers flee at EVADE_RADIUS")
 	grant("fearless")
-	var f := float(Config.ADVANCEMENTS["fearless"]["flee_radius"])
-	check(is_equal_approx(farmer.flee_radius(), Config.EVADE_RADIUS * f) and is_equal_approx(farmer.clear_radius(), float(Config.FLEE["clear_radius"]) * f)
+	var f := AdvancementData.find(&"fearless").flee_radius
+	check(is_equal_approx(farmer.flee_radius(), Config.EVADE_RADIUS * f) and is_equal_approx(farmer.clear_radius(), Config.FLEE_CLEAR_RADIUS * f)
 		and is_equal_approx(game.hero.flee_radius(), Config.EVADE_RADIUS * f), "Fearless: villagers and the hero flee only from enemies this close, and are clear sooner")
 	r.done.erase("fearless")
 
@@ -530,8 +538,8 @@ func _test_hearth() -> void:
 func _test_targeting() -> void:
 	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower")[0]
 	check(v.targeting() == "manual", "(manual targeting researched above)")
-	check(Targeting.rule(v, wt, "archer") == "default", "a tower starts at nearest the centre")
-	check(game.command("set_targeting", {"building": wt.nid, "mode": "strongest"})["ok"] and Targeting.rule(v, wt, "archer") == "strongest", "its switch: strongest first")
+	check(Targeting.rule(v, wt, MilitaryData.find(&"archer").targeting_better) == "default", "a tower starts at nearest the centre")
+	check(game.command("set_targeting", {"building": wt.nid, "mode": "strongest"})["ok"] and Targeting.rule(v, wt, MilitaryData.find(&"archer").targeting_better) == "strongest", "its switch: strongest first")
 	var info := game.building_info(wt)
 	check(str(info["lines"]).contains("Targets: Strongest first") and info["actions"].any(func(a: Dictionary) -> bool: return str(a["label"]).begins_with("Target:")), "the tower's panel shows the switch")
 	var ar := game.army.recruit("archer")
@@ -545,8 +553,8 @@ func _test_targeting() -> void:
 	# Better targeting: by kind.
 	r.done.erase("manual_targeting")
 	r.done.append("better_targeting")
-	check(Targeting.rule(v, wt, "crossbowman") == "strongest" and Targeting.rule(v, wt, "ice_mage") == "fastest" and Targeting.rule(v, wt, "archer") == "default", "better targeting: by the unit's kind")
-	check(Targeting.rule(v, null, "crossbowman") == "default", "out of a barracks (no tower): the default")
+	check(Targeting.rule(v, wt, MilitaryData.find(&"crossbowman").targeting_better) == "strongest" and Targeting.rule(v, wt, MilitaryData.find(&"ice_mage").targeting_better) == "fastest" and Targeting.rule(v, wt, MilitaryData.find(&"archer").targeting_better) == "default", "better targeting: by the unit's kind")
+	check(Targeting.rule(v, null, MilitaryData.find(&"crossbowman").targeting_better) == "default", "out of a barracks (no tower): the default")
 	await clear_enemies()
 
 
@@ -643,7 +651,7 @@ func _test_swift_aid() -> void:
 		vil.research.current = "shared_vision"
 		vil.research._finish()
 	check(vision_met.call(), "Shared vision researched: that condition is met")
-	var level := int(Config.ADVANCEMENTS["swift_aid"]["hall_passage"])
+	var level := AdvancementData.find(&"swift_aid").hall_passage
 	for vil in [a, b, c]:
 		vil.town_hall().level = level
 	check(not a.hall_open(), "a hall isn't open without the research")

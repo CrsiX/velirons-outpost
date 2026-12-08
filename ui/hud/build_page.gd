@@ -27,9 +27,9 @@ func set_columns(n: int) -> void:
 
 func _build() -> void:
 	for kind in KINDS:
-		var spec: Dictionary = Config.BUILDINGS[kind]
+		var spec := BuildingData.find(StringName(kind))
 		var e := _entry(grid)
-		e.set_data(Art.tex(spec["art"]), spec["name"], spec["desc"], "Place  (%s)" % Config.cost_icons(spec["cost"]), spec["art"], game.player_village.banner_tint())
+		e.set_data(Art.tex(spec.art), spec.display_name, spec.description, "Place  (%s)" % spec.cost.icons(), spec.art, game.player_village.banner_tint())
 		e.button.tooltip_text = "Tap, then tap the map; or drag it onto the map"
 		e.pressed.connect(func() -> void: build_pressed.emit(kind))
 		e.button_down.connect(func() -> void: build_down.emit(kind))
@@ -39,5 +39,5 @@ func _build() -> void:
 
 func _refresh() -> void:
 	for kind: String in entries:
-		(buttons[kind] as Button).disabled = not village.economy.can_afford(Config.BUILDINGS[kind]["cost"])
+		(buttons[kind] as Button).disabled = not village.economy.can_afford_cost(BuildingData.find(StringName(kind)).cost)
 		(entries[kind] as Control).visible = game.allows_building(kind)

@@ -1,6 +1,6 @@
 class_name Combat
 extends RefCounted
-## How military units' attacks play out (Config.ATTACKS), the same from a
+## How military units' attacks play out (AttackData), the same from a
 ## tower and out in the field: the shot, then the hit's damage and effect
 ## (splash, slow, push back, a berserker's lifesteal), and healing for
 ## healers. Also the High Priests' holy auras (docs/acolyte-design.md §6):
@@ -15,13 +15,13 @@ const BURST_SCRIPT := preload("res://scripts/units/military/burst.gd")
 ## `unit` attacks `target` from world position `from`. `source` is who the
 ## enemy sees as the attacker (a tower, or the unit's body outside).
 static func attack(game: Game, unit: MilitaryUnit, from: Vector2, target: Enemy, source: Node) -> void:
-	var a: Dictionary = Config.ATTACKS[unit.spec()["attack"]]
-	var dmg := unit.stat("damage") if unit.has_stat("damage") else 0.0
+	var a := unit.attack_data()
+	var dmg := unit.stat(MilitaryData.Stat.DAMAGE) if unit.has_stat(MilitaryData.Stat.DAMAGE) else 0.0
 	if is_instance_valid(source) and source.has_method("act_center"):
 		dmg *= 1.0 + holy_bonus(game, source.act_center())
-	unit.village.sound(a.get("sound", "shoot"), 0.15)
-	if a["projectile"] == "":  # a melee strike lands at once
-		if unit.role() == "melee":
+	unit.village.sound(a.sound, 0.15)
+	if a.projectile == "":  # a melee strike lands at once
+		if unit.role() == MilitaryData.Role.MELEE:
 			dmg *= critical(game, unit.village, target)
 		hit(game, unit, target, dmg, source, target.hit_point())
 		return
@@ -30,24 +30,24 @@ static func attack(game: Game, unit: MilitaryUnit, from: Vector2, target: Enemy,
 	game.world.effects.add_child(shot)
 	shot.launch(a, from, target, func(t, at: Vector2) -> void: hit(game, unit, t, dmg, source, at))
 	if game.replicator and game.replicator.hosting:
-		game.replicator.shot(unit.spec()["attack"], from, target.hit_point())
+		game.replicator.shot(String(unit.data().attack), from, target.hit_point())
 
 
-## A melee blow's damage factor by `v`'s Eye for vital points: its "factor"
-## with its "chance" (shown over `target`), else 1.
+## A melee blow's damage factor by `v`'s Eye for vital points: its crit_factor
+## with its crit_chance (shown over `target`), else 1.
 static func critical(game: Game, v: Village, target: Node) -> float:
-	var c := v.crit() if v != null else {}
-	if c.is_empty() or randf() >= float(c["chance"]):
+	var c: AdvancementData = v.crit() if v != null else null
+	if c == null or randf() >= c.crit_chance:
 		return 1.0
 	if is_instance_valid(target) and target is Node2D:
 		game.world.float_text("Critical!", (target as Node2D).position + Vector2(0, -60), Color("ffd27a"))
-	return float(c["factor"])
+	return c.crit_factor
 
 
 ## The hit: damage, then the unit's effect. `t` is untyped: the target may
 ## have been freed while the shot was flying.
 static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at: Vector2) -> void:
-	var a: Dictionary = Config.ATTACKS[unit.spec()["attack"]]
+	var a := unit.attack_data()
 	if is_instance_valid(t) and not t.dead and not (t as Enemy).targetable():
 		return  # it dived meanwhile: the shot fizzles
 	var center := Iso.to_grid(at)
@@ -57,36 +57,36 @@ static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at:
 		var before := e.hp + e.mount_hp
 		var rider := e.mount != ""
 		if rider:  # (a halberdier's blow on a mount: docs/enemies-design.md §10.12)
-			dmg *= float(unit.spec().get("vs_mounted", 1.0))
-		e.take_damage(dmg, source if is_instance_valid(source) else null, a.get("category", "pure"))
-		if unit.has_stat("lifesteal"):
+			dmg *= unit.data().vs_mounted
+		e.take_damage(dmg, source if is_instance_valid(source) else null, a.category)
+		if unit.has_stat(MilitaryData.Stat.LIFESTEAL):
 			_lifesteal(unit, before - maxf(e.hp, 0.0) - maxf(e.mount_hp, 0.0))
-		if rider and e.mount != "" and unit.spec().get("breaks_charge", false):
-			e.halt(float(Config.MOUNTED["halt_time"]))
+		if rider and e.mount != "" and unit.data().breaks_charge:
+			e.halt(Config.MOUNTED_HALT_TIME)
 			e.spend_charge()
 		if not e.dead:
-			if unit.has_stat("slow"):
-				e.slow(unit.stat("slow"), unit.stat("slow_time"))
-			if unit.has_stat("push"):
-				e.push_back(unit.stat("push"), a.get("push_immunity", 4.0))
-	if a.has("burst"):  # (the acolyte's beam from above, the inquisitor's flash)
-		burst(game, a["burst"], Iso.to_world(center), 1.0)
-	if unit.has_stat("splash"):
-		var r := unit.stat("splash")
+			if unit.has_stat(MilitaryData.Stat.SLOW):
+				e.slow(unit.stat(MilitaryData.Stat.SLOW), unit.stat(MilitaryData.Stat.SLOW_TIME))
+			if unit.has_stat(MilitaryData.Stat.PUSH):
+				e.push_back(unit.stat(MilitaryData.Stat.PUSH), a.push_immunity)
+	if a.burst != "":  # (the acolyte's beam from above, the inquisitor's flash)
+		burst(game, a.burst, Iso.to_world(center), 1.0)
+	if unit.has_stat(MilitaryData.Stat.SPLASH):
+		var r := unit.stat(MilitaryData.Stat.SPLASH)
 		for node in game.get_tree().get_nodes_in_group("enemies"):
 			var o := node as Enemy
 			if o != t and o.targetable() and o.grid_pos.distance_to(center) <= r:
-				o.take_damage(dmg * float(a.get("splash_share", 0.5)), source if is_instance_valid(source) else null, a.get("category", "pure"))
-	if a.get("explode", false):
-		burst(game, "explosion", Iso.to_world(center) + Vector2(0, -16), unit.stat("splash") if unit.has_stat("splash") else 1.0)
+				o.take_damage(dmg * a.splash_share, source if is_instance_valid(source) else null, a.category)
+	if a.explode:
+		burst(game, "explosion", Iso.to_world(center) + Vector2(0, -16), unit.stat(MilitaryData.Stat.SPLASH) if unit.has_stat(MilitaryData.Stat.SPLASH) else 1.0)
 
 
 ## A berserker below lifesteal_below of its max HP gets back "lifesteal" x
 ## the HP its blow really took (`dealt`), never above its max.
 static func _lifesteal(unit: MilitaryUnit, dealt: float) -> void:
-	if dealt <= 0.0 or unit.hp >= unit.max_hp() * float(unit.spec().get("lifesteal_below", 0.5)):
+	if dealt <= 0.0 or unit.hp >= unit.max_hp() * (unit.data() as BerserkerData).lifesteal_below:
 		return
-	unit.heal(dealt * unit.stat("lifesteal"))
+	unit.heal(dealt * unit.stat(MilitaryData.Stat.LIFESTEAL))
 	if is_instance_valid(unit.walker):
 		unit.walker.queue_redraw()
 
@@ -156,23 +156,23 @@ static func holy_auras(game: Game) -> Array[Dictionary]:
 	for b in game.world.towers():
 		var t := b as Tower
 		var u := t.garrison
-		if t.working() and u != null and u.role() == "support" and u.state == MilitaryUnit.State.STATIONED:
+		if t.working() and u != null and u.role() == MilitaryData.Role.SUPPORT and u.state == MilitaryUnit.State.STATIONED:
 			_auras.append(_aura(u, t.act_center(), t.act_range()))
 	for b in game.world.buildings:
 		var br := b as Barracks
 		if br != null and br.working():
 			for u in br.units():
-				if u.role() == "support" and u.state == MilitaryUnit.State.STATIONED and not u.out:
+				if u.role() == MilitaryData.Role.SUPPORT and u.state == MilitaryUnit.State.STATIONED and not u.out:
 					_auras.append(_aura(u, br.act_center(), u.field_range()))
 	for node in game.get_tree().get_nodes_in_group("field_units"):
 		var so := node as Soldier
-		if not so.dead and so.unit.role() == "support" and so.unit.out:
+		if not so.dead and so.unit.role() == MilitaryData.Role.SUPPORT and so.unit.out:
 			_auras.append(_aura(so.unit, so.grid_pos, so.unit.field_range()))
 	return _auras
 
 
 static func _aura(u: MilitaryUnit, c: Vector2, r: float) -> Dictionary:
-	return {"c": c, "r": r, "bonus": u.stat("aura"), "slow": float(u.spec()["necro_slow"]), "revive": u.stat("revive")}
+	return {"c": c, "r": r, "bonus": u.stat(MilitaryData.Stat.AURA), "slow": (u.data() as SupportData).necro_slow, "revive": u.stat(MilitaryData.Stat.REVIVE)}
 
 
 ## How many times as fast units downed on a bench of `barracks` revive: the
@@ -218,7 +218,7 @@ static func necro_slow(game: Game, pos: Vector2) -> float:
 
 ## How fast `holder`'s attack, summon and heal timers run (1 = normal): 1 + its
 ## war-cry haste while that lasts, times a siren's slow at `pos` (grid; INF:
-## none). `holder`: a MilitaryUnit, Hero or EarthElemental (each has
+## none). `holder`: a MilitaryUnit, Hero or Summon (each has
 ## cry_bonus / cry_until), or null.
 static func haste(game: Game, holder: Object, pos := Vector2.INF) -> float:
 	var song := song_rate(game, pos) if pos != Vector2.INF else 1.0
@@ -246,7 +246,7 @@ static func war_cry(game: Game, village: Village, center: Vector2, radius: float
 		if not h.dead and h.grid_pos.distance_to(center) <= radius:
 			holders.append(h)
 	for node in game.get_tree().get_nodes_in_group("summons"):
-		var e := node as EarthElemental
+		var e := node as Summon
 		if not e.dead and e.grid_pos.distance_to(center) <= radius:
 			holders.append(e)
 	for h in holders:
@@ -290,8 +290,8 @@ static func songs(game: Game) -> Array[Dictionary]:
 		var e := node as Enemy
 		if e.dead or not e.fx.has("song"):
 			continue
-		var sp := e.spec()
-		_songs.append({"e": e, "c": e.grid_pos, "r": float(e.fx["song"]), "slow": float(sp.get("song_slow", 0.0)), "pull": float(sp.get("song_pull", 0.0))})
+		var sp := e.data() as SirenData
+		_songs.append({"e": e, "c": e.grid_pos, "r": float(e.fx["song"]), "slow": sp.song_slow if sp else 0.0, "pull": sp.song_pull if sp else 0.0})
 	return _songs
 
 

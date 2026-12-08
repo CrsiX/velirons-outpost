@@ -1,6 +1,6 @@
 class_name WrathwoodBehavior
 extends EnemyBehavior
-## A wrathwood (Config.ENEMIES["wrathwood"], docs/enemies-design.md §10.10),
+## A wrathwood (data/enemies/wrathwood.tres, docs/enemies-design.md §10.10),
 ## woken by Wrathwoods out of a tree a forester started on. It walks its own
 ## way over ground and forest (Pathing.wood_path), never a road:
 ## WAKING (still its tree, shuddering) -> CHASE (the forester, until he is
@@ -57,14 +57,14 @@ var _roots: Node2D = null
 
 ## Just woken out of the tree at `p_home` (art `p_art`) by `p_forester`.
 func start(enemy: Enemy, p_home: Vector2i, p_art: String, p_forester: Civilian, p_camp: Building) -> void:
-	var spec := enemy.spec()
+	var spec := _wood(enemy)
 	home = p_home
 	tree_art = p_art
 	forester = p_forester
 	camp = p_camp
 	state = State.WAKING
-	wake_left = float(spec["wake_time"])
-	_grip = float(spec["wake_time"]) + float(spec["grip_every"])
+	wake_left = spec.wake_time
+	_grip = spec.wake_time + spec.grip_every
 	enemy.fx = {"wake": tree_art}
 
 
@@ -73,7 +73,7 @@ func wild() -> bool:
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
-	var spec := enemy.spec()
+	var spec := _wood(enemy)
 	_regrow(enemy, delta, spec)
 	_hold(enemy, delta)
 	if state == State.WAKING:
@@ -105,7 +105,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			if not is_instance_valid(camp) or not camp.complete or camp.devastated:
 				_next(enemy, State.WANDER)
 				return true
-			if _in_reach(enemy, camp, float(spec["reach"])):
+			if _in_reach(enemy, camp, spec.strike_reach):
 				enemy.face(Vector2(camp.tile))
 				if _attack <= 0.0:
 					_hit(enemy, camp, spec)
@@ -118,7 +118,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 				_next(enemy, State.HOME)
 				return true
 			if _goal == Vector2i(-1, -1) or enemy.path_index >= enemy.path.size():
-				_goal = _wander_spot(enemy, float(spec["wander_radius"]))
+				_goal = _wander_spot(enemy, spec.wander_radius)
 			_go(enemy, delta, _goal, 99.0)
 			_swing_by(enemy, null, spec)
 		State.HOME:
@@ -139,19 +139,19 @@ func _next(enemy: Enemy, s: State) -> void:
 	_goal = Vector2i(-1, -1)
 	enemy.path = PackedVector2Array()
 	enemy.path_index = 0
-	var spec := enemy.spec()
+	var spec := _wood(enemy)
 	var what := ""
 	match s:
 		State.CAMP:
 			what = "turns to %s" % camp.label() if is_instance_valid(camp) and camp.complete and not camp.devastated else "has nobody left to chase"
 		State.WANDER:
-			wander_left = float(spec["wander_time"])
+			wander_left = spec.wander_time
 			_wander_from = enemy.grid_pos
 			what = "wanders about"
 		State.HOME:
 			what = "walks back to its spot"
 		State.GUARD:
-			boost_left = float(spec["home_boost_time"])
+			boost_left = spec.home_boost_time
 			what = "takes root at its old spot and guards it"
 	enemy.target_village.events.debug("%s %s" % [enemy.label(), what])
 
@@ -217,23 +217,26 @@ func _where(n: Node) -> Vector2:
 
 
 ## One blow at `n`: a building takes damage x siege.
-func _hit(enemy: Enemy, n: Node, spec: Dictionary) -> void:
-	_attack = enemy.stat("attack_cooldown")
+func _hit(enemy: Enemy, n: Node, spec: WrathwoodData) -> void:
+	_attack = enemy.data().attack_cooldown
 	enemy.swing(_where(n))
 	if n is Building:
-		(n as Building).take_damage(enemy.stat("damage") * float(spec["siege"]), enemy, enemy.attack_category())
+		(n as Building).take_damage(enemy.hit_damage() * spec.siege, enemy, enemy.attack_category())
 	else:
-		enemy.blow(n, enemy.stat("damage"))
+		enemy.blow(n, enemy.hit_damage())
 
 
-## Can it hit `n` (alive, standing, not sheltered)?
-func _can_hit(n: Node) -> bool:
+## Can it hit `n` (alive, standing, not sheltered)? `n` is a Variant: `_foe`
+## may hold a freed node, and a freed node passed to a `Node` argument is a
+## script error before the check here runs.
+func _can_hit(n: Variant) -> bool:
 	if not is_instance_valid(n):
 		return false
 	if n is Building:
 		var b := n as Building
 		return b.can_be_hurt() and not (b is Hut)
-	return not n.dead and not _sheltered(n)
+	var node := n as Node
+	return not node.get("dead") and not _sheltered(node)
 
 
 static func _flies(n: Node) -> bool:
@@ -242,10 +245,10 @@ static func _flies(n: Node) -> bool:
 
 ## Passing by: a ready blow goes at `target` if it is in reach, else at one of
 ## ours on the ground in reach, else at a building in reach (not a hut).
-func _swing_by(enemy: Enemy, target: Node, spec: Dictionary) -> void:
+func _swing_by(enemy: Enemy, target: Node, spec: WrathwoodData) -> void:
 	if _attack > 0.0:
 		return
-	var reach := float(spec["reach"])
+	var reach := spec.strike_reach
 	if target != null and _can_hit(target) and _in_reach(enemy, target, reach):
 		_hit(enemy, target, spec)
 		return
@@ -288,7 +291,7 @@ func on_damaged(enemy: Enemy, source: Node) -> void:
 
 ## Fighting back (and, guarding, anyone in its territory). Returns true while
 ## it does.
-func _defend(enemy: Enemy, delta: float, spec: Dictionary) -> bool:
+func _defend(enemy: Enemy, delta: float, spec: WrathwoodData) -> bool:
 	if state == State.GUARD and not _can_hit(_foe):
 		_scan -= delta
 		if _scan <= 0.0:
@@ -297,20 +300,20 @@ func _defend(enemy: Enemy, delta: float, spec: Dictionary) -> bool:
 			var best := INF
 			for node in _ours(enemy):
 				var d: float = node.grid_pos.distance_to(Vector2(home))
-				if d <= float(spec["territory"]) and d < best:
+				if d <= spec.territory and d < best:
 					best = d
 					_foe = node
 					_foe_from = Vector2(home)
 	if not _can_hit(_foe):
 		_foe = null
 		return false
-	var reach := float(spec["reach"])
+	var reach := spec.strike_reach
 	if _in_reach(enemy, _foe, reach):
 		enemy.face(_where(_foe))
 		if _attack <= 0.0:
 			_hit(enemy, _foe, spec)
 		return true
-	if _where(_foe).distance_to(_foe_from) > float(spec["leash"]) + reach:
+	if _where(_foe).distance_to(_foe_from) > spec.leash + reach:
 		_foe = null  # (out of its leash: it lets go)
 		return false
 	_go(enemy, delta, Vector2i(_where(_foe).round()), 0.5)
@@ -320,15 +323,15 @@ func _defend(enemy: Enemy, delta: float, spec: Dictionary) -> bool:
 # --- regrowth and roots -------------------------------------------------------------------
 
 ## Near trees it heals `regrow` of its max HP per second; back home, `home_boost` x that for a while.
-func _regrow(enemy: Enemy, delta: float, spec: Dictionary) -> void:
+func _regrow(enemy: Enemy, delta: float, spec: WrathwoodData) -> void:
 	boost_left -= delta
 	_tree_scan -= delta
 	if _tree_scan <= 0.0:
 		_tree_scan = 0.5
-		_near_trees = _trees_near(enemy, float(spec["regrow_radius"]))
-	var rate := float(spec["regrow"])
+		_near_trees = _trees_near(enemy, spec.regrow_radius)
+	var rate := spec.regrow
 	if boost_left > 0.0:
-		rate *= float(spec["home_boost"])
+		rate *= spec.home_boost
 	elif not _near_trees:
 		return
 	if enemy.hp < enemy.max_hp:
@@ -349,22 +352,22 @@ static func _trees_near(enemy: Enemy, r: float) -> bool:
 
 ## Roots out of the ground: everyone of ours on the ground within grip_radius
 ## is held in place grip_time s; it stops for grip_cast s.
-func _try_grip(enemy: Enemy, spec: Dictionary) -> bool:
+func _try_grip(enemy: Enemy, spec: WrathwoodData) -> bool:
 	var caught := []
 	for node in _ours(enemy):
-		if not _flies(node) and node is Unit and node.grid_pos.distance_to(enemy.grid_pos) <= float(spec["grip_radius"]):
+		if not _flies(node) and node is Unit and node.grid_pos.distance_to(enemy.grid_pos) <= spec.grip_radius:
 			caught.append(node)
 	if caught.is_empty():
 		_grip = 0.25
 		return false
-	_grip = float(spec["grip_every"])
-	_cast = float(spec["grip_cast"])
+	_grip = spec.grip_every
+	_cast = spec.grip_cast
 	enemy.fx["cast"] = true
 	enemy.path = PackedVector2Array()
 	enemy.path_index = 0
 	var names := PackedStringArray()
 	for n in caught:
-		_held[n] = float(spec["grip_time"])
+		_held[n] = spec.grip_time
 		names.append(n.label())
 	enemy.target_village.sound("hit")
 	enemy.target_village.events.debug("%s's roots hold %s" % [enemy.label(), ", ".join(names)])
@@ -378,7 +381,7 @@ func _hold(enemy: Enemy, delta: float) -> void:
 		if enemy.fx.has("grip"):
 			enemy.fx.erase("grip")
 		return
-	var total := float(enemy.spec()["grip_time"])
+	var total := _wood(enemy).grip_time
 	var roots := []
 	for n in _held.keys():
 		var left: float = _held[n] - delta
@@ -418,7 +421,7 @@ func animate(enemy: Enemy, delta: float) -> void:
 		_shown = art
 	if enemy.fx.has("wake"):
 		# Shuddering, harder towards the end.
-		var k := clampf(_t / float(enemy.spec()["wake_time"]), 0.0, 1.0)
+		var k := clampf(_t / _wood(enemy).wake_time, 0.0, 1.0)
 		enemy.sprite.rotation = sin(_t * 38.0) * (0.02 + 0.06 * k)
 	if enemy.fx.has("grip") and _roots == null:
 		_roots = Node2D.new()
@@ -457,3 +460,8 @@ func _draw_roots(enemy: Enemy) -> void:
 			_roots.draw_polyline(pts, Color("15110d"), 5.0)
 			_roots.draw_polyline(pts, Color("6b4a2c"), 3.0)
 			_roots.draw_circle(pts[pts.size() - 1], 1.6, Color("8a6440"))
+
+
+## Its kind's data.
+static func _wood(e: Enemy) -> WrathwoodData:
+	return e.data() as WrathwoodData

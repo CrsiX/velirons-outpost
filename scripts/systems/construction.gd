@@ -1,7 +1,7 @@
 class_name Construction
 extends Node
 ## Construction orders: validation, placing paid sites, and the job queue
-## that builders claim from (by priority: Config.BUILD_QUEUE, `claim`).
+## that builders claim from (by priority: BuildQueueData, `claim`).
 
 signal changed
 
@@ -46,16 +46,16 @@ func enqueue(b: Building) -> void:
 ## "" if `kind` can be placed with its anchor on `tile`, else the reason.
 ## `free`: a starting building, so no cost and no need for explored land.
 func placement_error(kind: String, tile: Vector2i, free: bool = false) -> String:
-	var spec: Dictionary = Config.BUILDINGS[kind]
+	var spec := BuildingData.find(StringName(kind))
 	var map := game.map
-	for t in Building.footprint(tile, spec["size"]):
+	for t in Building.footprint(tile, spec.size):
 		if not map.in_bounds(t):
 			return "Outside the map"
 		if not free and not game.fog.is_explored_by(village.id, t):
 			return "Unexplored land"
-		if map.in_village(t) and not (game.scenario and game.scenario.spec.build_inside) and not (free and spec.get("inside", false)):
+		if map.in_village(t) and not (game.scenario and game.scenario.spec.build_inside) and not (free and spec.inside):
 			# Inside, only a 1x1 building on a free tile (docs/village-design.md §3.1).
-			if int(spec["size"]) != 1 or kind == "hut" or free:
+			if spec.size != 1 or kind == "hut" or free:
 				return "Must be outside the village walls"
 			if map.is_village_path(t):
 				return "Keep the village's paths free"
@@ -77,18 +77,18 @@ func placement_error(kind: String, tile: Vector2i, free: bool = false) -> String
 				return "Water is in the way"
 			MapData.Terrain.LAVA:
 				return "Lava is in the way"
-		if kind == "farm" and Config.ZONES[map.zone(t)].get("no_farms", false):
-			return "Nothing grows in the %s" % Config.ZONES[map.zone(t)]["name"].to_lower()
+		if kind == "farm" and map.zone_data(t).no_farms:
+			return "Nothing grows in the %s" % map.zone_data(t).display_name.to_lower()
 		if map.near_crater(t):
 			return "Too close to the volcano"
 	if kind == "market":
 		var err := _market_error(tile)
 		if err != "":
 			return err
-	if SOLID_KINDS.has(kind) and not _reachable_side(Building.footprint(tile, spec["size"])):
+	if SOLID_KINDS.has(kind) and not _reachable_side(Building.footprint(tile, spec.size)):
 		return "Nobody could get to it: keep a way free next to it"
-	if not free and not village.economy.can_afford(spec["cost"]):
-		return "Not enough building material" if spec["cost"].keys() == ["materials"] else "Not enough resources"
+	if not free and not village.economy.can_afford_cost(spec.cost):
+		return "Not enough building material" if spec.cost.to_dict().keys() == ["materials"] else "Not enough resources"
 	return ""
 
 
@@ -97,7 +97,7 @@ func _market_error(tile: Vector2i) -> String:
 	for b in village.buildings():
 		if b.kind == "market":
 			return "The village has a marketplace already"
-	var foot := Building.footprint(tile, int(Config.BUILDINGS["market"]["size"]))
+	var foot := Building.footprint(tile, BuildingData.find(&"market").size)
 	for t in foot:
 		for n in MapData.neighbors4(t):
 			if not foot.has(n) and game.map.in_bounds(n) and game.map.get_terrain(n) == MapData.Terrain.ROAD:
@@ -124,8 +124,8 @@ func _reachable_side(footprint: Array[Vector2i]) -> bool:
 ## A claimed ruined watchtower becomes a devastated watchtower of ours, and
 ## its repair is ordered at once (`cost`: half a watchtower's price, as for
 ## any devastated one; docs/siege-design.md §4).
-func restore_ruin(ruin: RuinedTower, cost: Dictionary) -> Building:
-	if not village.economy.spend(cost, "repairs"):
+func restore_ruin(ruin: RuinedTower, cost: Cost) -> Building:
+	if not village.economy.spend_cost(cost, "repairs"):
 		return null
 	var tile := ruin.tile
 	var kind := ruin.building()
@@ -133,9 +133,9 @@ func restore_ruin(ruin: RuinedTower, cost: Dictionary) -> Building:
 	game.world.remove_map_object(ruin)
 	var b := _new_building(kind, tile, true)
 	b.set_devastated(true)
-	b.start_repair(cost)
+	b.start_repair(cost.to_dict())
 	enqueue(b)
-	village.events.info("A builder will restore the %s (%s)" % [what, Config.cost_text(cost)])
+	village.events.info("A builder will restore the %s (%s)" % [what, cost.text()])
 	village.sound("place")
 	changed.emit()
 	return b
@@ -153,17 +153,18 @@ func _new_building(kind: String, tile: Vector2i, complete: bool) -> Building:
 func place(kind: String, tile: Vector2i) -> Building:
 	if placement_error(kind, tile) != "":
 		return null
-	village.economy.spend(Config.BUILDINGS[kind]["cost"], "buildings")
+	var cost := BuildingData.find(StringName(kind)).cost
+	village.economy.spend_cost(cost, "buildings")
 	var b := _new_building(kind, tile, false)
 	enqueue(b)
-	village.events.debug("place %s at %s for %s" % [b.label(), str(tile), Config.cost_text(Config.BUILDINGS[kind]["cost"])])
+	village.events.debug("place %s at %s for %s" % [b.label(), str(tile), cost.text()])
 	village.sound("place")
 	changed.emit()
 	return b
 
 
 func order_rebuild(hut: Hut) -> bool:
-	if not hut.ruined or not hut.complete or not village.economy.spend(Hut.rebuild_cost(), "buildings"):
+	if not hut.ruined or not hut.complete or not village.economy.spend_cost(Hut.rebuild_cost(), "buildings"):
 		return false
 	hut.paid_share = Config.REPAIR_SHARE  # (a cancel refunds from what was paid)
 	hut.start_rebuild()
@@ -198,7 +199,7 @@ func rebuild_all_huts() -> int:
 	return n
 
 
-## The best job for `builder` (Config.BUILD_QUEUE), claimed for it; or null.
+## The best job for `builder` (Config.BUILD_QUEUE_*, BuildQueueData), claimed for it; or null.
 ## Only jobs within `max_dist` tiles of it (a builder going straight on from
 ## one job to the next). Only a builder (or the hero) picking a new job asks,
 ## also after fleeing; work under way is never taken away. `work_speed`: how
@@ -222,7 +223,7 @@ func claim(builder: Node, max_dist := INF, work_speed := 1.0) -> Building:
 		if site.has_builder() and not last_stand_job(site) and not worth_joining(site, d / maxf(float(builder.speed), 0.1), work_speed):
 			continue
 		var key := [b, 0 if site.work_fraction() > 0.0 else 1,
-			d - (game.clock - site.queued_at) / 60.0 * float(Config.BUILD_QUEUE["age_tiles_per_min"])]
+			d - (game.clock - site.queued_at) / 60.0 * Config.BUILD_QUEUE_AGE_TILES_PER_MIN]
 		if best == null or key < best_key:
 			best = site
 			best_key = key
@@ -249,21 +250,21 @@ func last_stand_job(site: Building) -> bool:
 	return site is TownHall and site.repairing and village.last_stand_left() >= 0.0
 
 
-## A job's bucket (Config.BUILD_QUEUE "buckets"; lower goes first), one lower
+## A job's bucket (BuildQueueData.buckets; lower goes first), one lower
 ## while it is demoted (interrupted too often).
 func bucket(site: Building) -> int:
-	var buckets: Array = Config.BUILD_QUEUE["buckets"]
+	var buckets := BuildQueueData.instance().buckets
 	var job := job_type(site)
 	var i := buckets.size() - 1
 	var stand := last_stand_job(site)
 	for j in buckets.size():
-		var b: Dictionary = buckets[j]
-		if b.get("last_stand", false) and not stand:
+		var b := buckets[j]
+		if b.last_stand and not stand:
 			continue
-		if (job in b["jobs"] or "*" in b["jobs"]) and (site.kind in b["kinds"] or "*" in b["kinds"]):
+		if b.takes(job, site.kind):
 			i = j
 			break
-	if site.interrupts >= int(Config.BUILD_QUEUE["demote_after"]) and not stand:
+	if site.interrupts >= Config.BUILD_QUEUE_DEMOTE_AFTER and not stand:
 		i = mini(i + 1, buckets.size() - 1)
 	return i
 
@@ -287,7 +288,7 @@ func in_danger(site: Building) -> bool:
 	var vid := game.map.village_at(stand)
 	if vid >= 0 and not game.siege.breached(vid):
 		return false
-	var r: float = Config.BUILD_QUEUE["danger_radius"]
+	var r := Config.BUILD_QUEUE_DANGER_RADIUS
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
 		if e.dead or not e.scary() or e.grid_pos.distance_to(Vector2(stand)) > r:
@@ -302,7 +303,7 @@ func in_danger(site: Building) -> bool:
 func release(site: Building, builder: Node, unreachable: bool, interrupted := false) -> void:
 	site.builder_crew.erase(builder.get_instance_id())
 	if unreachable:
-		site.set_meta("unreachable_until", game.clock + float(Config.BUILD_QUEUE["unreachable_retry"]))
+		site.set_meta("unreachable_until", game.clock + Config.BUILD_QUEUE_UNREACHABLE_RETRY)
 	if interrupted:
 		site.interrupts += 1
 		site.calm = 0.0
@@ -315,19 +316,19 @@ func _process(delta: float) -> void:
 	if game == null or game.is_client:
 		return
 	for site in queue:
-		if site.interrupts < int(Config.BUILD_QUEUE["demote_after"]):
+		if site.interrupts < Config.BUILD_QUEUE_DEMOTE_AFTER:
 			continue
 		if _enemy_near(site):
 			site.calm = 0.0
 			continue
 		site.calm += delta
-		if site.calm >= float(Config.BUILD_QUEUE["demote_calm"]):
+		if site.calm >= Config.BUILD_QUEUE_DEMOTE_CALM:
 			site.interrupts = 0
 			village.events.debug("%s back to its priority" % site.label())
 
 
 func _enemy_near(site: Building) -> bool:
-	var r: float = Config.BUILD_QUEUE["danger_radius"]
+	var r := Config.BUILD_QUEUE_DANGER_RADIUS
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
 		if not e.dead and e.grid_pos.distance_to(Vector2(site.tile)) <= r:
@@ -337,9 +338,9 @@ func _enemy_near(site: Building) -> bool:
 
 ## A tower or barracks: its next level, for building material and a builder's time.
 func order_upgrade(tower: Building) -> bool:
-	if not tower.can_upgrade() or not village.economy.spend(tower.upgrade_cost(), "upgrades"):
+	if not tower.can_upgrade() or not village.economy.spend_cost(tower.upgrade_cost(), "upgrades"):
 		return false
-	village.events.debug("order upgrade of %s to level %d for %s" % [tower.label(), tower.level + 1, Config.cost_text(tower.upgrade_cost())])
+	village.events.debug("order upgrade of %s to level %d for %s" % [tower.label(), tower.level + 1, tower.upgrade_cost().text()])
 	tower.start_upgrade()
 	enqueue(tower)
 	village.sound("place")
@@ -492,7 +493,7 @@ func build_starting() -> void:
 	for kind in game.start_buildings:
 		var spot := _start_spot(kind)
 		if spot == Vector2i(-1, -1):
-			village.events.info("No room for a %s near the village: it starts without one" % Config.BUILDINGS[kind]["name"].to_lower())
+			village.events.info("No room for a %s near the village: it starts without one" % BuildingData.find(StringName(kind)).display_name.to_lower())
 			continue
 		var b := _new_building(kind, spot, true)
 		village.events.debug("%s stands ready at %s (free at the start)" % [b.label(), str(spot)])
@@ -500,7 +501,7 @@ func build_starting() -> void:
 
 
 func _start_spot(kind: String) -> Vector2i:
-	var fixed: Vector2i = Config.TUTORIAL["camp_tile"]
+	var fixed := Config.TUTORIAL_CAMP_TILE
 	if kind == "camp" and game.tutorial_mode and fixed != Vector2i(-1, -1) and placement_error(kind, fixed, true) == "":
 		return fixed
 	# Anywhere near the village, not crowding a gate; a camp wants trees close by.

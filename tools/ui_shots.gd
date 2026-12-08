@@ -574,7 +574,7 @@ func _title_screen() -> void:
 		await _frames(12)
 		_mmove(Vector2(4, 4))
 		await shot("ts_%s_main_notice" % o)
-		await _frames(int(float(Config.LOADING["notice_time"]) * 60.0) + 70)
+		await _frames(int(Config.LOADING_NOTICE_TIME * 60.0) + 70)
 		_mmove(at.call(t.singleplayer_button))
 		await _frames(6)
 		await shot("ts_%s_main_hover" % o)
@@ -614,9 +614,9 @@ func _title_screen() -> void:
 		await _frames(4)
 		await shot("ts_%s_loading_waiting" % o)
 		Loading.finish()
-		await _frames(int(float(Config.LOADING["black"]) * 60.0) + int(float(Config.LOADING["fade"]) * 30.0))
+		await _frames(int(Config.LOADING_BLACK * 60.0) + int(Config.LOADING_FADE * 30.0))
 		await shot("ts_%s_loading_fading" % o)
-		await _frames(int(float(Config.LOADING["fade"]) * 60.0) + 10)
+		await _frames(int(Config.LOADING_FADE * 60.0) + 10)
 		Loading.begin(false)
 		await _frames(4)
 		await shot("ts_%s_loading_black" % o)
@@ -1199,7 +1199,7 @@ func _multiplayer_menu() -> void:
 		_mmove(Vector2(4, 4))
 		await _frames(10)
 		await shot("mp_%s_lobby_map_file" % o)
-		Net.set_map(Config.MAP_TYPE_ORDER[0], 0)
+		Net.set_map(MapTypeData.first(), 0)
 		await click.call(_mp_button(t.mp_menu, "Saved game..."))
 		_mmove(Vector2(4, 4))
 		await _frames(6)
@@ -1716,7 +1716,7 @@ func _settings() -> void:
 		await shot("st_%s_library" % o)
 		await _press_key(KEY_ESCAPE)
 		await _frames(6)
-		g.waves.wave = maxi(g.waves.wave, int(Config.STATS["from_wave"]))
+		g.waves.wave = maxi(g.waves.wave, Config.STATS_FROM_WAVE)
 		g.hud.open_stats()
 		await _frames(10)
 		await shot("st_%s_stats" % o)
@@ -2342,7 +2342,7 @@ func _armoury() -> void:
 		await _frames(6)
 		await shot("ar_%s_esc" % o)
 		# A full armoury: no taking off.
-		g.hud.open_armoury("armour")
+		g.hud.open_armoury(ItemData.Slot.ARMOUR)
 		var n := 0
 		while not v.armoury.full() and n < 40:
 			g.command("debug", {"what": "item", "kind": "net"})
@@ -2383,7 +2383,7 @@ func _armoury() -> void:
 		var o := "land" if size == landscape else "port"
 		await _size(size)
 		await _frames(10)
-		g.hud.open_armoury("weapon")
+		g.hud.open_armoury(ItemData.Slot.WEAPON)
 		await _frames(10)
 		await shot("ar_%s_market" % o)
 		var sell: Button = by_text.call("Sell...")
@@ -2452,9 +2452,9 @@ func _research_dialog() -> void:
 		g.hud.open_research()
 		await _frames(10)
 		await shot("rd_%s_open" % o)
-		await hover.call(by_tip.call(str(Config.ADVANCEMENTS["more_damage"]["name"])))
+		await hover.call(by_tip.call(AdvancementData.find("more_damage").display_name))
 		await shot("rd_%s_hover_node" % o)
-		await click.call(by_tip.call(str(Config.ADVANCEMENTS["more_damage"]["name"])))
+		await click.call(by_tip.call(AdvancementData.find("more_damage").display_name))
 		await shot("rd_%s_clicked_node" % o)
 		await key.call(KEY_UP)
 		await shot("rd_%s_key_up" % o)
@@ -2481,7 +2481,7 @@ func _research_dialog() -> void:
 		await _frames(6)
 		await shot("rd_%s_cancelled" % o)
 		await click.call(by_tip.call(str(Config.ADVANCEMENT_CATEGORIES["arms"])))
-		await click.call(by_tip.call(str(Config.ADVANCEMENTS["manual_targeting"]["name"])))
+		await click.call(by_tip.call(AdvancementData.find("manual_targeting").display_name))
 		_mmove(Vector2(4, 4))
 		await _frames(4)
 		await shot("rd_%s_pair_half" % o)
@@ -2565,7 +2565,7 @@ func _market_dialog() -> void:
 			Input.parse_input_event(e)
 			await _frames(2)
 		await _frames(4)
-	var item_name := str(Config.ITEMS[pool[0]]["name"])
+	var item_name := ItemData.find(pool[0]).display_name
 	for size: Vector2i in [landscape, portrait, Vector2i(400, 800)]:
 		var o := "land" if size == landscape else ("port" if size == portrait else "narrow")
 		await _size(size)
@@ -2705,7 +2705,7 @@ func _market_dialog_coop() -> void:
 		_mmove(Vector2(4, 4))
 		await _frames(4)
 		await shot("mdc_%s_theirs" % o)
-		await click.call(by_tip.call(str(Config.ITEMS[pool[1]]["name"])))
+		await click.call(by_tip.call(ItemData.find(pool[1]).display_name))
 		_mmove(Vector2(4, 4))
 		await _frames(4)
 		await shot("mdc_%s_asking" % o)
@@ -2719,7 +2719,7 @@ func _market_dialog_coop() -> void:
 		_mmove(Vector2(4, 4))
 		await _frames(4)
 		await shot("mdc_%s_asking_guild" % o)
-		await click.call(by_tip.call(str(Config.ITEMS[pool[3]]["name"])))
+		await click.call(by_tip.call(ItemData.find(pool[3]).display_name))
 		_mmove(Vector2(4, 4))
 		await _frames(4)
 		await shot("mdc_%s_on_sale" % o)
@@ -3023,7 +3023,7 @@ func _info_placing() -> void:
 	g.map_seed = 4242
 	add_child(g)
 	await _frames(60)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		g.unlocks[k] = true
 	g.fog.reveal_all()
 	g.waves.countdown = 99999.0
@@ -3225,8 +3225,8 @@ func _mmove(pos: Vector2) -> void:
 ## Every unit card big, on one sheet with its kind's name.
 func _unit_cards() -> void:
 	var cards: Array[Array] = []
-	for kind: String in Config.MILITARY:
-		cards.append(["unit_card_" + kind, str(Config.MILITARY[kind].name)])
+	for kind in MilitaryData.ids():
+		cards.append(["unit_card_" + kind, MilitaryData.find(kind).display_name])
 	await _card_sheet("unit_cards", cards)
 
 
@@ -3651,7 +3651,7 @@ func _swap() -> void:
 	_sg.map_seed = 4242
 	add_child(_sg)
 	await _frames(30)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		_sg.unlocks[k] = true
 	_sg.fog.reveal_all()
 	_sg.waves.countdown = 99999.0
@@ -4000,23 +4000,22 @@ func _research() -> void:
 	v.research.locked.append("better_targeting")
 	g.stats.count(v, "devastated.barrier")  # (Fortifications IV's deed)
 	g.command("research", {"id": "fortifications_4"})
-	v.research.progress = 0.4 * float(Config.ADVANCEMENTS["fortifications_4"]["time"])
+	v.research.progress = 0.4 * AdvancementData.find(&"fortifications_4").time
 	d.close()
 	g.hud.open_research()
 	await _frames(10)
 	await shot("research_stronghold_under_way")
-	for cat in ["arms", "hearth", "frontier"]:
+	for cat in [AdvancementData.Category.ARMS, AdvancementData.Category.HEARTH, AdvancementData.Category.FRONTIER]:
 		d.show_tab(cat)
 		await _frames(6)
-		await shot("research_" + cat)
+		await shot("research_" + AdvancementData.category_id(cat))
 	# Some details: Murder holes, Fearless (its deed), an economy pair's half,
 	# Tanning (a pair's half) and Skilled looting (needs either half, and a deed).
-	for pick in [["stronghold", "murder_holes"], ["hearth", "fearless"], ["hearth", "clean_woodcutting"],
-			["frontier", "tanning"], ["frontier", "skilled_looting"]]:
-		d.show_tab(pick[0])
-		d.select(pick[1])
+	for pick: String in ["murder_holes", "fearless", "clean_woodcutting", "tanning", "skilled_looting"]:
+		d.show_tab(AdvancementData.find(pick).category)
+		d.select(pick)
 		await _frames(6)
-		await shot("research_" + pick[1])
+		await shot("research_" + pick)
 	d.close()
 	g.select(h)
 	await _frames(6)
@@ -4088,7 +4087,7 @@ func _research() -> void:
 	g.hud.open_research()
 	await _frames(15)
 	await shot("research_stronghold_portrait")
-	d.show_tab("arms")
+	d.show_tab(AdvancementData.Category.ARMS)
 	await _frames(6)
 	await shot("research_arms_portrait")
 	d.close()
@@ -4121,7 +4120,7 @@ func _items() -> void:
 	g.hud.toggle_hero_panel(true)
 	await _frames(10)
 	await shot("items_hero_panel")
-	g.hud.open_armoury("weapon")
+	g.hud.open_armoury(ItemData.Slot.WEAPON)
 	await _frames(10)
 	await shot("items_armoury")
 	g.hud.armoury_dialog.close()
@@ -4139,7 +4138,7 @@ func _items() -> void:
 	await _frames(10)
 	await shot("items_net")
 	await _size(Vector2i(540, 960))
-	g.hud.open_armoury("weapon")
+	g.hud.open_armoury(ItemData.Slot.WEAPON)
 	await _frames(15)
 	await shot("items_armoury_portrait")
 	g.hud.armoury_dialog.close()
@@ -4169,15 +4168,15 @@ func _hero_look() -> void:
 	var cell := Vector2i(250, 150)
 	var cols := 10
 	var weapons: Array[String] = []
-	for id: String in Config.ITEMS:
-		if Config.ITEMS[id]["slot"] == "weapon":
+	for id in ItemData.ids():
+		if ItemData.find(id).slot == ItemData.Slot.WEAPON:
 			weapons.append(id)
 	var sheet := Image.create(cell.x * cols, cell.y * (weapons.size() + 2), false, Image.FORMAT_RGBA8)
 	sheet.fill(Color.BLACK)
 	g.camera.zoom = Vector2(2.4, 2.4)
 	for row in weapons.size():
 		clear_enemies_of(g)
-		h.equipped = {} if weapons[row] == Config.ITEM_DEFAULTS["weapon"] else {"weapon": weapons[row]}
+		h.equipped = {} if weapons[row] == ItemData.default_id(ItemData.Slot.WEAPON) else {ItemData.Slot.WEAPON: weapons[row]}
 		h.apply_equipment()
 		h.set_mode(Hero.Mode.DEFEND)
 		g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 500.0, "village": v})
@@ -4281,7 +4280,7 @@ func _relics() -> void:
 	v.relics.assign(["hawkeye", "tithe_box", "tithe_box", "cartographers_chart", "kings_banner", "sun_disc", "stormglass"])
 	v.armoury.set_items(["net"])
 	g.hud.toggle_hero_panel(true)
-	g.hud.open_armoury("relics")
+	g.hud.open_armoury(ArmouryDialog.RELICS_TAB)
 	await _frames(10)
 	await shot("relics_armoury")
 	g.hud.armoury_dialog.close()
@@ -4290,7 +4289,7 @@ func _relics() -> void:
 	g.hud.toggle_map(true)
 	await _frames(5)
 	var tm := g.hud.tactical_map
-	tm._zoom = float(Config.TACTICAL_MAP["min_zoom"])  # (the whole map: the rumours are out in the fog)
+	tm._zoom = Config.TACTICAL_MAP_MIN_ZOOM  # (the whole map: the rumours are out in the fog)
 	tm._center = tm._map_center()
 	tm.queue_redraw()
 	await _frames(10)
@@ -4371,15 +4370,15 @@ func _item_icons(g: Game) -> void:
 	g.hud.library.close()
 	await _frames(3)
 	var all: Array[String] = []
-	for id: String in Config.ITEMS:
-		if not Config.ITEM_DEFAULTS.values().has(id):
+	for id in ItemData.ids():
+		if not ItemData.find(id).slot_default:
 			all.append(id)
 	v.armoury.set_items(all)  # (over the cap: only to show every icon)
 	g.hud.toggle_hero_panel(true)
-	for slot: String in Config.ITEM_SLOTS:
+	for slot: ItemData.Slot in ItemData.Slot.values():
 		g.hud.open_armoury(slot)
 		await _frames(10)
-		await shot("icons_armoury_%s" % slot)
+		await shot("icons_armoury_%s" % ItemData.slot_id(slot))
 	g.hud.armoury_dialog.close()
 	g.hud.toggle_hero_panel(false)
 	v.armoury.set_items([])
@@ -4502,7 +4501,7 @@ func _town_hall() -> void:
 		h.refresh()
 		await _frames(8)
 		await shot("hall_level_%d" % lvl)
-	for mat: String in Config.PIECE_MATERIAL_ORDER:
+	for mat: String in PieceMaterialData.keys():
 		for b in v.buildings():
 			if World.PIECE_SCRIPTS.has(b.kind):
 				b.made_of = mat
@@ -4611,7 +4610,7 @@ func _market() -> void:
 	await _frames(6)
 	await shot("market_dialog_sold")
 	g.hud.market_dialog.close()
-	g.hud.open_armoury(str(Config.ITEMS[pool[1]]["slot"]))
+	g.hud.open_armoury(ItemData.find(pool[1]).slot)
 	await _frames(8)
 	await shot("market_armoury_sell")
 	g.hud.armoury_dialog.close()
@@ -5070,7 +5069,7 @@ func _tutorial_ui() -> void:
 
 
 ## A scenario's game, its intro running (a few frames past its start).
-## Picking (Config.PICK): the church in scenario 9's village hides a gate and
+## Picking (Config.PICK_*): the church in scenario 9's village hides a gate and
 ## walls behind it; taps at one spot go through them, the church turns
 ## see-through.
 func _picking() -> void:
@@ -5626,7 +5625,7 @@ func _spiders() -> void:
 		if (node as Enemy).kind == "spider_egg":
 			eggs.append(node)
 	for e in eggs:
-		(e.behavior as EggBehavior).age = float(e.spec()["hatch_time"]) - 0.6
+		(e.behavior as EggBehavior).age = (e.data() as EggData).hatch_time - 0.6
 	await _frames(12)
 	await shot("spiders_eggs_wobble")
 	await _frames(40)
@@ -5971,7 +5970,7 @@ func _ghouls() -> void:
 		await _frames(3)
 		await shot("ghoul_risen_hurt")
 		# Holy damage: laid to rest, by the waker, never twitching.
-		up.take_damage(1e9, null, "holy")
+		up.take_damage(1e9, null, Damage.Category.HOLY)
 	await _frames(90)
 	for x in g.corpses.corpses:
 		if x.kind == "ghoul":
@@ -6106,7 +6105,7 @@ func _undead_spiders() -> void:
 	await _frames(10)
 	await shot("undead_mother_rises_lays")
 	# Undead eggs wobble, hatch; undead spiderlings walk to the village.
-	await _game_wait(float(Config.ENEMIES["spider_egg"]["hatch_time"]) - 0.8)
+	await _game_wait((EnemyData.find(&"spider_egg") as EggData).hatch_time - 0.8)
 	await shot("undead_eggs_wobble")
 	await _game_wait(1.2)
 	var lings: Array[Enemy] = count.call("spiderling")
@@ -6189,7 +6188,7 @@ func _wrathwood() -> void:
 		g.queue_free()
 		return
 	var b := e.behavior as WrathwoodBehavior
-	await _game_wait(float(e.spec()["wake_time"]) + 1.5)
+	await _game_wait((e.data() as WrathwoodData).wake_time + 1.5)
 	await shot("wrathwood_chasing")
 	# Its roots hold the hero.
 	var h := g.hero
@@ -6388,7 +6387,7 @@ func _riders() -> void:
 	await shot("riders_raider_circling")
 	# Unhorsed: the goblin by its wolf's corpse.
 	r.speed = 0.0
-	r.take_damage(1e9, null, "projectile")
+	r.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	r.speed = 0.0
 	r.base_speed = 0.0
 	r.follow(PackedVector2Array([r.grid_pos]))
@@ -6420,7 +6419,7 @@ func _riders() -> void:
 		extra["mount_hp"] = 100.0
 		line.append(spawn.call(who[i][0], mid + Vector2(1.2 * i - 1.8, -1.2 * i + 1.8), false, extra))
 		line.back().set_process(false)  # (they stand still for the picture)
-	line[1].take_damage(40.0, null, "projectile")
+	line[1].take_damage(40.0, null, Damage.Category.PROJECTILE)
 	g.camera.focus(Iso.to_world(mid) + Vector2(80, 0))
 	g.camera.zoom = Vector2(1.3, 1.3)
 	await _frames(20)
@@ -6428,7 +6427,7 @@ func _riders() -> void:
 	await shot("riders_mounted_captains")
 	# Rhodri's horse falls: on foot by its corpse.
 	var king := line[3]
-	king.take_damage(1e9, null, "projectile")
+	king.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	king.speed = 0.0
 	king.base_speed = 0.0
 	for e in line.slice(0, 3):
@@ -6612,7 +6611,7 @@ func _store_game(map_seed: int) -> Game:
 	g.waves.countdown = 74.0  # (held there: a believable clock on the bar)
 	g.waves.hold = true
 	g.fog.reveal_all()
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		g.unlocks[k] = true
 	g.economy.add("gold", 50000)
 	g.economy.add("materials", 5000)
@@ -6902,7 +6901,7 @@ func _banners() -> void:
 	g.waves.countdown = 99999.0
 	g.waves.hold = true
 	_banner_village(g.player_village, "stone")
-	for mat: String in Config.PIECE_MATERIAL_ORDER:
+	for mat: String in PieceMaterialData.keys():
 		_banner_village(g.player_village, mat)
 		await _banner_shot(g, g.player_village, "banners_crimson_%s" % mat)
 	g.queue_free()
@@ -6916,7 +6915,7 @@ func _banners() -> void:
 	g.waves.countdown = 99999.0
 	g.waves.hold = true
 	for v in g.villages:
-		_banner_village(v, Config.PIECE_MATERIAL_ORDER[v.id % Config.PIECE_MATERIAL_ORDER.size()])
+		_banner_village(v, PieceMaterialData.keys()[v.id % PieceMaterialData.keys().size()])
 	for v in g.villages:  # (playing as each in turn: the others' villages lie in the fog)
 		g.player_village = v
 		g.fog.set_local(v.id)

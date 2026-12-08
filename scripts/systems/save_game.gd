@@ -6,7 +6,7 @@ extends RefCounted
 ## wrathwoods, the waves' counter, statistics); what anything is doing right now (paths,
 ## targets, cooldowns) starts afresh after a load.
 ##
-## A save file in Config.SAVE["dir"]: "VOSV", FORMAT (u32), the header's
+## A save file in Config.SAVE_DIR: "VOSV", FORMAT (u32), the header's
 ## length (u32), the header (var_to_bytes, for the save list), the body's raw
 ## length (u32) and the body (var_to_bytes, zstd). Plain values only: entities
 ## refer to each other by nid, villages by index, map objects by index.
@@ -15,19 +15,19 @@ const FORMAT := 11
 const MAGIC := "VOSV"
 const EXT := "vsave"
 const AUTO_PREFIX := "auto-"
-const ELEMENTAL_SCRIPT := preload("res://scripts/units/earth_elemental.gd")
+const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
 const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
 const CORPSE_SCRIPT := preload("res://scripts/units/corpse.gd")
 const CARAVAN_SCRIPT := preload("res://scripts/units/caravan.gd")
 const TRADE_CARAVAN_SCRIPT := preload("res://scripts/units/trade_caravan.gd")
 
 
-## Tests: their own folder instead of Config.SAVE["dir"] (never the player's saves).
+## Tests: their own folder instead of Config.SAVE_DIR (never the player's saves).
 static var dir_override := ""
 
 
 static func dir() -> String:
-	return dir_override if dir_override != "" else str(Config.SAVE["dir"])
+	return dir_override if dir_override != "" else Config.SAVE_DIR
 
 
 # --- files -----------------------------------------------------------------------------
@@ -119,14 +119,14 @@ static func check(b: Dictionary) -> String:
 		if not Population.ROLE_SCRIPTS.has(d["r"]):
 			return bad
 	for d: Dictionary in b["units"]:
-		if not Config.MILITARY.has(d["k"]):
+		if not MilitaryData.exists(StringName(str(d["k"]))):
 			return bad
 	for list in [b["guards"], b["corpses"]]:
 		for d: Dictionary in list:
-			if not Config.ENEMIES.has(d["k"]):
+			if not EnemyData.exists(d["k"]):
 				return bad
 	for d: Dictionary in b["elementals"]:
-		if not Config.SUMMONS.has(d["sm"]):
+		if not SummonData.exists(StringName(str(d["sm"]))):
 			return bad
 	return ""
 
@@ -197,14 +197,14 @@ static func auto_path(game_id: String) -> String:
 
 ## Saves `game` under `save_name` (manual); returns "" or why not.
 static func save_named(game: Game, save_name: String) -> String:
-	var n := save_name.strip_edges().left(int(Config.SAVE["name_max"]))
+	var n := save_name.strip_edges().left(Config.SAVE_NAME_MAX)
 	if n == "":
 		return "Give the save a name"
 	return write(path_for(n), header(game, n, false), capture(game))
 
 
 ## The game's autosave (one per game); older games' autosaves beyond
-## Config.SAVE["keep_autosaves"] are deleted. Returns "" or why it failed.
+## Config.SAVE_KEEP_AUTOSAVES are deleted. Returns "" or why it failed.
 static func autosave(game: Game) -> String:
 	var err := write(auto_path(game.game_id), header(game, "Autosave", true), capture(game))
 	if err == "":
@@ -220,7 +220,7 @@ static func _prune_autosaves() -> void:
 				autos.append(e)
 	autos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["header"].get("saved_at", 0)) > int(b["header"].get("saved_at", 0)))
-	for i in range(int(Config.SAVE["keep_autosaves"]), autos.size()):
+	for i in range(Config.SAVE_KEEP_AUTOSAVES, autos.size()):
 		delete(str(autos[i]["path"]))
 
 
@@ -722,7 +722,7 @@ static func _restore_hero(game: Game, h: Hero, d: Dictionary, field: Array[Civil
 	h.nid = int(d["n"])
 	game.register_as(h, h.nid)
 	h.level = int(d["lvl"])
-	h.max_hp = Config.hero_stat("hp", h.level)
+	h.max_hp = HeroData.instance().hp_at(h.level)
 	h.xp = float(d["xp"])
 	h.mode = int(d["mode"]) as Hero.Mode
 	var sup := int(d["sup"])
@@ -733,8 +733,8 @@ static func _restore_hero(game: Game, h: Hero, d: Dictionary, field: Array[Civil
 	h.cry_until = float(d["cry"][1])
 	h.equipped.clear()
 	var eqd: Dictionary = d["eq"]
-	for slot: String in eqd:
-		if slot in Config.ITEM_SLOTS and Config.ITEMS.has(str(eqd[slot])):
+	for slot: Variant in eqd:
+		if typeof(slot) == TYPE_INT and slot in ItemData.Slot.values() and ItemData.exists(str(eqd[slot])):
 			h.equipped[slot] = str(eqd[slot])
 	h.apply_equipment()
 	var eqt: Dictionary = d.get("eqt", {})  # (her items' timers: the net's cooldown)
@@ -823,7 +823,7 @@ static func _restore_elemental(game: Game, d: Dictionary) -> void:
 	var u := game.entity(int(d["by"])) as MilitaryUnit
 	if u == null or u.state != MilitaryUnit.State.STATIONED or not (u.behavior is SummonerBehavior):
 		return
-	var e: EarthElemental = ELEMENTAL_SCRIPT.new()
+	var e: Summon = SUMMON_SCRIPT.new()
 	e.village = u.village
 	var pos: Vector2 = d["pos"]
 	e.setup(game, d["home"], Vector2i(pos.round()), float(d["mhp"]), float(d["dmg"]), str(d["sm"]))

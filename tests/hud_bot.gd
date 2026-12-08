@@ -17,7 +17,7 @@ func _run() -> void:
 	game.map_seed = SEED
 	game.disable_fog = true
 	add_child(game)
-	for k in Config.LOCKED:
+	for k in Game.locked_kinds():
 		game.unlocks[k] = true
 	await frames(3)
 	game.waves.countdown = 99999.0
@@ -71,7 +71,7 @@ func _test_ui() -> void:
 	check(ResourceLoader.exists("res://art/icon_xp.svg") and ResourceLoader.exists("res://art/unit_rat.svg"), "the XP icon and the rat have their art")
 
 
-# --- picking on the map (Config.PICK) -------------------------------------------------------
+# --- picking on the map (Config.PICK_*) -------------------------------------------------------
 
 ## A real tap (press and release) at `world_pos`, with the view centred there.
 func _tap_at(world_pos: Vector2) -> void:
@@ -192,7 +192,7 @@ func _test_people() -> void:
 	check(pp.list.get_child_count() == list.size() and list.size() == game.population.count(), "one row per villager (%d)" % list.size())
 	var c: Civilian = list[0]
 	check((pp.rows[c] as PersonRow).status_text == c.status_text(), "each row says what the villager does (%s: %s)" % [c.label(), c.status_text()])
-	var orders := list.map(func(x: Civilian) -> int: return Config.CIVILIAN_ORDER.find(x.role))
+	var orders := list.map(func(x: Civilian) -> int: return CivilianData.find(x.role).order)
 	var sorted := orders.duplicate()
 	sorted.sort()
 	check(orders == sorted, "sorted by role")
@@ -233,7 +233,7 @@ func _test_people() -> void:
 	pp.refresh()
 	var ruined := game.construction.ruined_huts().size()
 	check(ruined == 3 and pp.rebuild_huts_button.visible and IconTokens.plain(pp.rebuild_huts_button).begins_with("Rebuild all huts (3)") and pp.rebuild_huts_button.get_index() < pp.scroll.get_index(), "3 destroyed huts: \"%s\" at the top of the list" % IconTokens.plain(pp.rebuild_huts_button))
-	var per := int(Hut.rebuild_cost()["materials"])
+	var per := Hut.rebuild_cost().materials
 	game.economy.add("materials", per * 2 - game.economy.amount("materials"))
 	pp.rebuild_huts_button.pressed.emit()
 	check(game.construction.ruined_huts().size() == 1 and game.construction.queue.filter(func(x: Building) -> bool: return x is Hut).size() == 2, "it queues as many as the material pays for (2 of 3)")
@@ -530,7 +530,7 @@ func _test_new_keys() -> void:
 	var hud := game.hud
 	var name_ok := RegEx.create_from_string("^Velirons-Outpost_\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}\\.png$").search(Screenshot.file_name()) != null
 	var dirs := Screenshot.dirs()
-	check(name_ok and not dirs.is_empty() and dirs[-1] == Config.SCREENSHOT["dir"], "F2's screenshot is named Velirons-Outpost_<date>_<time>.png (%s); last resort: %s (%s)" % [Screenshot.file_name(), Config.SCREENSHOT["dir"], dirs])
+	check(name_ok and not dirs.is_empty() and dirs[-1] == Config.SCREENSHOT_DIR, "F2's screenshot is named Velirons-Outpost_<date>_<time>.png (%s); last resort: %s (%s)" % [Screenshot.file_name(), Config.SCREENSHOT_DIR, dirs])
 	hud.game_keys._unhandled_key_input(_press(KEY_F2))  # (headless: nothing drawn, so nothing saved, but no harm)
 	check(game.events.entries.any(func(e: Dictionary) -> bool: return (e["text"] as String).begins_with("screenshot: ")), "F2 takes a screenshot (logged)")
 	var names: Array[String] = []

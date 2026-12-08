@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3 uid="uid://bsstmgnyacui5"]
+
+[ext_resource type="Script" path="res://scripts/world/zone_art.gd" id="1_fadka"]
+[ext_resource type="Script" path="res://scripts/world/zone_data.gd" id="2_wuysa"]
+
+[sub_resource type="Resource" id="Resource_gva56"]
+script = ExtResource("1_fadka")
+art = "boulder"
+
+[sub_resource type="Resource" id="Resource_3xtad"]
+script = ExtResource("1_fadka")
+art = "boulder_1"
+
+[sub_resource type="Resource" id="Resource_yse1y"]
+script = ExtResource("1_fadka")
+art = "tree_oak"
+weight = 2.0
+
+[sub_resource type="Resource" id="Resource_e55yp"]
+script = ExtResource("1_fadka")
+art = "tree_oak_1"
+weight = 2.0
+
+[sub_resource type="Resource" id="Resource_j1ov4"]
+script = ExtResource("1_fadka")
+art = "tree_oak_2"
+weight = 2.0
+
+[sub_resource type="Resource" id="Resource_2s21d"]
+script = ExtResource("1_fadka")
+art = "tree_pine_0"
+
+[resource]
+script = ExtResource("2_wuysa")
+display_name = "Oak woods"
+ground = Array[String](["tile_grass_0", "tile_grass_1", "tile_grass_2"])
+forest_floor = "tile_forest_oak"
+trees = 0.45
+tree_mix = Array[ExtResource("1_fadka")]([SubResource("Resource_yse1y"), SubResource("Resource_e55yp"), SubResource("Resource_j1ov4"), SubResource("Resource_2s21d")])
+decor = 0.01
+decor_mix = Array[ExtResource("1_fadka")]([SubResource("Resource_gva56"), SubResource("Resource_3xtad")])
+bridge_style = "stone"
+order = 1

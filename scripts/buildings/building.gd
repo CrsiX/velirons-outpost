@@ -18,7 +18,7 @@ var complete := true
 var progress := 0.0
 var build_time := 1.0
 ## What a village piece (wall, gate, wall tower, hut) is made of
-## (Config.PIECE_MATERIALS): its look, and for walls, gates and wall towers its
+## (a data/piece_materials/ id; material()): its look, and for walls, gates and wall towers its
 ## HP, costs and times. Everything else is "stone" (factor 1). Set before setup().
 var made_of := "stone"
 ## Its builder crew: the builders (and the hero) working on this job now
@@ -97,9 +97,10 @@ func setup(p_game: Game, p_kind: String, p_tile: Vector2i, p_complete: bool) -> 
 	kind = p_kind
 	tile = p_tile
 	complete = p_complete
-	if Config.BUILDINGS.has(kind):
-		size = Config.BUILDINGS[kind]["size"]
-	build_time = float(Building.price(kind).get("build_time", 1.0)) * material_factor()
+	var d := building_data()
+	if d:
+		size = d.size
+	build_time = (d.build_time if d else 1.0) * material_factor()
 	hp = max_hp()
 	position = Building.anchor_world(tile, size)
 	add_to_group("observers")
@@ -127,16 +128,15 @@ static func anchor_world(anchor: Vector2i, p_size: int) -> Vector2:
 	return Iso.to_world(Vector2(anchor) + Vector2(half, half))
 
 
-## A kind's price and build time: Config.BUILDINGS, or for the village's
-## pieces Config.PIECE_PRICES (never bought; it counts for repairs).
-static func price(p_kind: String) -> Dictionary:
-	if Config.BUILDINGS.has(p_kind):
-		return Config.BUILDINGS[p_kind]
-	return Config.PIECE_PRICES.get(p_kind, {})
+## Its kind's data (data/buildings/<kind>.tres); null for a kind without
+## any (the town hall's bench, map objects).
+func building_data() -> BuildingData:
+	return BuildingData.find(StringName(kind))
 
 
 func display_name() -> String:
-	return Config.BUILDINGS[kind]["name"] if Config.BUILDINGS.has(kind) else kind.capitalize()
+	var d := building_data()
+	return d.display_name if d else kind.capitalize()
 
 
 ## Log name, numbered per kind: "watchtower 2", "farm 1", "hut 4".
@@ -249,20 +249,26 @@ func add_progress(dt: float) -> bool:
 
 # --- HP, devastation and repairs (docs/siege-design.md) -------------------------------------
 
-## Max HP at its level (Config.BUILDING_HP, times its material's factor).
+## Max HP at its level (its data's hp, times its material's factor).
 func max_hp() -> float:
 	return hp_at(level)
 
 
 ## Max HP at level `lv`.
 func hp_at(lv: int) -> float:
-	var list: Array = Config.BUILDING_HP.get(kind, [1.0])
-	return float(list[clampi(lv - 1, 0, list.size() - 1)]) * material_factor()
+	var d := building_data()
+	return (d.hp_at(lv) if d else 1.0) * material_factor()
 
 
-## Its material's factor on HP, costs and times (Config.PIECE_MATERIALS).
+## What it is made of (made_of's data).
+func material() -> PieceMaterialData:
+	return PieceMaterialData.find(StringName(made_of))
+
+
+## Its material's factor on HP, costs and times.
 func material_factor() -> float:
-	return float(Config.PIECE_MATERIALS[made_of]["factor"]) if Config.PIECE_MATERIAL_SCALED.has(kind) else 1.0
+	var d := building_data()
+	return material().factor if d and d.material_scaled else 1.0
 
 
 ## The colour its banner cloth wears (Village.banner_tint; Art.apply's `tint`).
@@ -272,7 +278,7 @@ func banner_tint() -> Color:
 
 ## Its art name `art` in its material: "wall_2" -> "wood_wall_2".
 func material_art(art: String) -> String:
-	return Config.piece_art(made_of, art)
+	return material().art_name(art)
 
 
 func hp_share() -> float:
@@ -285,25 +291,31 @@ func can_be_hurt() -> bool:
 	return complete and not devastated and village != null and not game.backdrop and not game.is_client
 
 
-## Its defence class (Config.DEFENSE_CLASSES): walls, gates and wall towers
-## by their material, everything else by its kind.
+## Its defence class's id (data/defense_classes/): walls, gates and wall
+## towers by their material, everything else by its kind.
 func defense() -> String:
-	if Config.PIECE_MATERIAL_SCALED.has(kind):
-		return str(Config.PIECE_MATERIALS[made_of]["defense"])
-	return str(Config.BUILDINGS.get(kind, {}).get("defense", "civilian"))
+	var d := building_data()
+	if d and d.material_scaled:
+		return material().defense
+	return d.defense if d and d.defense != "" else "civilian"
+
+
+## Its defence class (defense()).
+func defense_class() -> DefenseClassData:
+	return DefenseClassData.find(defense())
 
 
 ## Damage from an enemy (`source`), scaled by its defence class for the
 ## blow's `category` (docs/siege-design.md §2b). At 0 HP the building is
 ## devastated (Construction.on_devastated).
-func take_damage(amount: float, source: Node = null, category: String = "pure") -> void:
-	amount *= Config.defense_factor(defense(), category)
+func take_damage(amount: float, source: Node = null, category := Damage.Category.PURE) -> void:
+	amount *= defense_class().resist.factor(category)
 	if amount <= 0.0 or not can_be_hurt():
 		return
 	var before := hp
 	hp = maxf(hp - amount, 0.0)
 	game.siege.on_damaged(self, source, before - hp)
-	if category == "melee":
+	if category == Damage.Category.MELEE:
 		_spikes(source)
 	queue_redraw()
 	if sprite:
@@ -315,29 +327,28 @@ func take_damage(amount: float, source: Node = null, category: String = "pure") 
 		village.construction.on_devastated(self, source)
 
 
-## Murder holes (Config.ADVANCEMENTS "spikes"): a standing wall or gate struck
+## Murder holes (AdvancementData spikes_chance, spikes_share): a standing wall or gate struck
 ## in melee by `source` may cost it a share of its max HP; spikes of wood
 ## shoot up under it.
 func _spikes(source: Node) -> void:
 	if not kind in ["wall", "gate"] or not source is Enemy:
 		return
 	var foe := source as Enemy
-	var s: Dictionary = village.research.effect("spikes", {}) if village.research else {}
-	if foe.dead or s.is_empty() or randf() >= float(s["chance"]):
+	var s := village.adv_with(&"spikes_chance")
+	if foe.dead or s == null or randf() >= s.spikes_chance:
 		return
 	Combat.burst(game, "spikes", foe.position, spikes_radius(foe))
-	foe.take_damage(foe.max_hp * float(s["share"]), self, "pure")
+	foe.take_damage(foe.max_hp * s.spikes_share, self, Damage.Category.PURE)
 
 
-## How wide Murder holes' stakes come up under `foe` (Config.SPIKES_FX): by its
+## How wide Murder holes' stakes come up under `foe` (Config.SPIKES_FX_*): by its
 ## size on screen, so they fit a rat as well as a rider.
 static func spikes_radius(foe: Enemy) -> float:
-	var fx: Dictionary = Config.SPIKES_FX
 	var f := 1.0
 	if foe.sprite != null and foe.sprite.texture != null:
 		var size := foe.sprite.get_rect().size * foe.sprite.scale.abs()
-		f = clampf(maxf(size.x, size.y) / float(fx["ref_size"]), float(fx["min"]), float(fx["max"]))
-	return float(fx["radius"]) * f
+		f = clampf(maxf(size.x, size.y) / Config.SPIKES_FX_REF_SIZE, Config.SPIKES_FX_MIN, Config.SPIKES_FX_MAX)
+	return Config.SPIKES_FX_RADIUS * f
 
 
 ## Devastated or standing again: its look, its solidity, and the siege field.
@@ -381,7 +392,7 @@ func tint() -> Color:
 	if tearing_down:
 		c.a = 0.6
 	if see_through:
-		c.a *= float(Config.PICK["see_through_alpha"])
+		c.a *= Config.PICK_SEE_THROUGH_ALPHA
 	return c
 
 
@@ -451,9 +462,9 @@ func free_for_work() -> bool:
 ## What was paid for the construction under way.
 func paid_cost() -> Dictionary:
 	var out := {}
-	if not Config.BUILDINGS.has(kind):
+	if not BuildingData.is_building(StringName(kind)):
 		return out
-	var cost: Dictionary = Building.price(kind)["cost"]
+	var cost := building_data().cost.to_dict()
 	for res in cost:
 		out[res] = ceili(cost[res] * paid_share)
 	return out
@@ -475,7 +486,7 @@ func cancel_refund() -> Dictionary:
 	var share := refund_share()
 	var paid := paid_cost()
 	if complete:
-		paid = repair_paid if repairing else pending_upgrade_cost()
+		paid = repair_paid if repairing else pending_upgrade_cost().to_dict()
 	for res in paid:
 		var n := floori(paid[res] * share)
 		if n > 0:
@@ -496,9 +507,10 @@ func teardown_time() -> float:
 
 
 ## Building material spent on it: its price plus paid upgrades (override).
-## The village's pieces count their Config.PIECE_PRICES.
+## The village's pieces count their price too (data/buildings/), never paid.
 func materials_spent() -> int:
-	return int(Config.material_cost(Building.price(kind).get("cost", {}), made_of).get("materials", 0))
+	var d := building_data()
+	return material().scaled_cost(d.cost).materials if d else 0
 
 
 ## What a finished tear-down gives back: a share of the material spent on
@@ -529,9 +541,9 @@ func cancel_upgrade() -> void:
 	queue_redraw()
 
 
-## Override: cost refunded when an ordered upgrade is cancelled.
-func pending_upgrade_cost() -> Dictionary:
-	return {}
+## Override: cost refunded when an ordered upgrade is cancelled (nothing: zero).
+func pending_upgrade_cost() -> Cost:
+	return Cost.new()
 
 
 func finish() -> void:
@@ -629,7 +641,7 @@ func add_tear_down_action(d: Dictionary) -> void:
 	})
 
 
-# --- picking (Config.PICK) ----------------------------------------------------------------
+# --- picking (Config.PICK_*) ----------------------------------------------------------------
 
 ## The sprites that make up its picture on the map: its shown child sprites.
 func pick_sprites() -> Array[Sprite2D]:

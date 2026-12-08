@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://dmtihbmjqq2dw"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_88bv7"]
+[ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="2_w8t1c"]
+
+[sub_resource type="Resource" id="Resource_ys2ad"]
+script = ExtResource("1_88bv7")
+materials = 20
+
+[resource]
+script = ExtResource("2_w8t1c")
+display_name = "Light Stone"
+description = "Rune pillar that lights up the land around it. Needs no one to man it."
+order = 6
+cost = SubResource("Resource_ys2ad")
+build_time = 10.0
+art = "light_stone"
+defense = "stone_defense"
+hp = Array[float]([80.0])

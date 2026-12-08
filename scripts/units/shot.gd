@@ -1,6 +1,6 @@
 class_name Shot
 extends Sprite2D
-## A unit's missile (Config.ATTACKS): arrows and bolts on an arc or straight,
+## A unit's missile (AttackData): arrows and bolts on an arc or straight,
 ## whirling orbs and fireballs. Homes in on its target; on arrival calls
 ## `on_hit(target, world_position)`. Co-op clients get visual-only shots.
 
@@ -17,27 +17,27 @@ var _arc := 0.0
 var _whirl := false
 
 
-func launch(attack: Dictionary, from: Vector2, p_target: Enemy, p_on_hit: Callable) -> void:
+func launch(attack: AttackData, from: Vector2, p_target: Enemy, p_on_hit: Callable) -> void:
 	target = p_target
 	on_hit = p_on_hit
 	_setup(attack, from, p_target.hit_point())
 
 
 ## Co-op client: a picture of a shot from `from` to `to`, no effect.
-func fly(attack: Dictionary, from: Vector2, to: Vector2) -> void:
+func fly(attack: AttackData, from: Vector2, to: Vector2) -> void:
 	visual_only = true
 	_setup(attack, from, to)
 
 
-func _setup(attack: Dictionary, from: Vector2, to: Vector2) -> void:
-	Art.apply(self, attack["projectile"])
+func _setup(attack: AttackData, from: Vector2, to: Vector2) -> void:
+	Art.apply(self, attack.projectile)
 	_start = from
 	_end = to
 	global_position = from
 	var dist := from.distance_to(to)
-	_duration = clampf(dist / float(attack.get("speed", 700.0)), 0.1, 1.2)
-	_arc = dist * 0.15 if attack.get("arc", false) else 0.0
-	_whirl = attack.get("whirl", false)
+	_duration = clampf(dist / attack.speed, 0.1, 1.2)
+	_arc = dist * 0.15 if attack.arc else 0.0
+	_whirl = attack.whirl
 	z_index = 5
 
 

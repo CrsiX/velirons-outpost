@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="MountedData" format=3 uid="uid://81k2giaiwmxq"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_eax3j"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_mvinw"]
+[ext_resource type="Script" uid="uid://hvfgiptowsle" path="res://scripts/units/enemies/mounted_data.gd" id="3_7wkmi"]
+
+[sub_resource type="Resource" id="Resource_hkowt"]
+script = ExtResource("1_eax3j")
+
+[sub_resource type="Resource" id="Resource_y3r0s"]
+script = ExtResource("2_mvinw")
+
+[resource]
+script = ExtResource("3_7wkmi")
+mount = "horse"
+mount_hp = 45.0
+rider = "legion_footman"
+escort = true
+behavior = "mounted"
+display_name = "Legion Cavalry"
+description = "A Legion soldier on a pale horse. It rides with the column and runs down our fighters; unhorsed, it fights on as a footman."
+art = "legion_cavalry"
+order = 36
+family = &"humans"
+campaign = true
+release = true
+hp = 38.0
+speed = 1.5
+damage = 8.0
+attack_cooldown = 1.1
+resist = SubResource("Resource_y3r0s")
+gold_on_kill = 2
+collect = SubResource("Resource_hkowt")
+corpse = false
+hp_bar_y = -62.0
+siege = 0.3

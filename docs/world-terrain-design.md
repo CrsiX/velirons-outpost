@@ -9,7 +9,8 @@ Part of the world design; index in world-design.md.
 
 The zone is a per-tile value next to the terrain. **Terrain** says what a
 tile does (walkable, buildable, road, water, mountain); **zone** says how it
-looks and what grows there. Values live in `Config.ZONES`. The intent of each:
+looks and what grows there. Values live in `data/zones/` (`ZoneData`, one file per zone; its `order` is
+the zone's index in a map's zone layer, so it never changes for a zone). The intent of each:
 
 | Zone | Where | What it is for |
 |---|---|---|
@@ -102,7 +103,7 @@ water (§4.1).
   the sea are never crossed. Bridges and fords are natural choke points, good
   for towers.
 - Bridges are always man-made; the zone around them changes only the look
-  (`BRIDGE_STYLES`), never the behaviour.
+  (`ZoneData.bridge_style`), never the behaviour.
 
 ### 6.4 Coast (map type Coast)
 

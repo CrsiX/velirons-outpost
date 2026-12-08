@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://dryp4nougyqg3"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_grqui"]
+
+[resource]
+script = ExtResource("1_grqui")
+display_name = "Soldier's helmet"
+description = "Her own helmet: no effect."
+slot = 2
+order = 15
+slot_default = true

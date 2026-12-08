@@ -11,14 +11,14 @@ const FORMAT := "velirons-outpost-map"
 const VERSION := 7
 ## One character per tile; the index is the MapData.Terrain value.
 const TERRAIN_CODES := ".RFDMWSL"
-## One character per tile; the index is the Config.ZONE_ORDER index.
+## One character per tile; the index is the zone's (ZoneData.index_of, its order).
 const ZONE_CODES := "mophswac"
 const PALETTE_LETTERS := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 const UNDER := {"water": MapData.Terrain.WATER, "shallow": MapData.Terrain.SHALLOW, "lava": MapData.Terrain.LAVA}
 ## (format 6 added the town hall: one per village, 2x2, "tile" its top-left;
 ## older files have none, which MapChecks refuses outside a campaign scenario; format 7
-## added a treasure's "equipment" reward, a Config.ITEMS key that isn't a
-## default or a campaign item (Config.ordinary_item): older files simply have none. A "relic" is any relic,
+## added a treasure's "equipment" reward, an item id (data/items/) that isn't a
+## default or a campaign item (ItemData.ordinary): older files simply have none. A "relic" is any relic,
 ## Relics.is_relic; a game that can't use it gets another, Relics.usable.)
 const PIECE_KINDS: Array[String] = ["wall", "gate", "wall_tower", "hut", "town_hall"]
 const OBJECT_KINDS: Array[String] = ["treasure", "camp", "unlock", "ruin", "lair", "mine"]
@@ -340,11 +340,11 @@ class _Reader:
 		size = sz
 		var m := MapData.new(size)
 		var meta := {
-			"name": text_field(d, "name", 1, int(Config.EDITOR["name_max"]), ""),
-			"author": text_field(d, "author", 0, int(Config.EDITOR["author_max"]), ""),
-			"description": text_field(d, "description", 0, int(Config.EDITOR["description_max"]), ""),
+			"name": text_field(d, "name", 1, Config.EDITOR_NAME_MAX, ""),
+			"author": text_field(d, "author", 0, Config.EDITOR_AUTHOR_MAX, ""),
+			"description": text_field(d, "description", 0, Config.EDITOR_DESCRIPTION_MAX, ""),
 		}
-		var mt = text_field(d, "map_type", 1, int(Config.EDITOR["map_type_max"]), "temperate")
+		var mt = text_field(d, "map_type", 1, Config.EDITOR_MAP_TYPE_MAX, "temperate")
 		if mt != null and RegEx.create_from_string("^[A-Za-z0-9 _\\-]+$").search(mt) == null:
 			err("map_type", "only letters, digits, spaces, _ and - please")
 		m.map_type = str(mt) if mt != null else "temperate"
@@ -642,9 +642,9 @@ class _Reader:
 					err(pw + ".flip", "must be true or false")
 					continue
 				# None given (format 4): the map type's, as the generator would.
-				var mat = p.get("material", Config.PIECE_MATERIAL_BY_MAP_TYPE.get(m.map_type, "stone"))
-				if not Config.PIECE_MATERIALS.has(mat):
-					err(pw + ".material", "must be one of %s" % ", ".join(Config.PIECE_MATERIAL_ORDER))
+				var mat = p.get("material", MapTypeData.material_for(m.map_type))
+				if not (mat is String and PieceMaterialData.exists(StringName(mat))):
+					err(pw + ".material", "must be one of %s" % ", ".join(PieceMaterialData.keys()))
 					continue
 				if t == null:
 					continue
@@ -763,7 +763,7 @@ class _Reader:
 		match str(d["kind"]):
 			"treasure":
 				var kind = o.get("treasure")
-				if not Config.TREASURES.has(kind):
+				if not (kind is String and TreasureData.exists(StringName(kind))):
 					err(where + ".treasure", "unknown treasure \"%s\"" % str(kind))
 				d["treasure"] = kind
 				d["tier"] = _tier(o.get("tier"), where + ".tier")
@@ -778,21 +778,22 @@ class _Reader:
 					err(where + ".monsters", "must be a list of enemy kinds")
 				else:
 					for k in mons:
-						if not Config.ENEMIES.has(k):
+						if not EnemyData.exists(k):
 							err(where + ".monsters", "unknown enemy \"%s\"" % str(k))
 						list.append(k)
 				d["monsters"] = list
 			"unlock":
 				var site = o.get("site")
-				if not Config.UNLOCK_SITES.has(site):
+				if not (site is String) or not UnlockSiteData.exists(StringName(site)):
 					err(where + ".site", "unknown site \"%s\"" % str(site))
 					return false
-				var unlocks = o.get("unlocks", Config.UNLOCK_SITES[site]["unlocks"])
-				if not (unlocks is String) or not (Config.MILITARY.has(unlocks) or Config.CIVILIANS.has(unlocks)):
+				var sd := UnlockSiteData.find(StringName(site))
+				var unlocks = o.get("unlocks", sd.unlocks)
+				if not (unlocks is String) or not (MilitaryData.exists(StringName(unlocks)) or CivilianData.exists(StringName(unlocks))):
 					err(where + ".unlocks", "unknown unit \"%s\"" % str(unlocks))
 				d["site"] = site
 				d["unlocks"] = unlocks
-				var wave = whole(o.get("wave", Config.UNLOCK_SITES[site]["wave"]), where + ".wave")
+				var wave = whole(o.get("wave", sd.wave), where + ".wave")
 				if wave != null and wave < 1:
 					err(where + ".wave", "must be 1 or more")
 				d["wave"] = wave
@@ -836,7 +837,7 @@ class _Reader:
 					err(where + ".relic", "unknown relic \"%s\"" % str(v[k]))
 				out[k] = v[k]
 			elif k == "equipment":
-				if not Config.ordinary_item(str(v[k])):
+				if not ItemData.ordinary(str(v[k])):
 					err(where + ".equipment", "unknown item \"%s\"" % str(v[k]))
 				out[k] = v[k]
 			else:

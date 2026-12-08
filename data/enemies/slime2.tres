@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="SlimeData" format=3 uid="uid://buwqaldcivq3u"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_jgft4"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_l6jad"]
+[ext_resource type="Script" uid="uid://byr1u7cvmguqa" path="res://scripts/units/enemies/slime_data.gd" id="3_tffxb"]
+
+[sub_resource type="Resource" id="Resource_uf3do"]
+script = ExtResource("1_jgft4")
+
+[sub_resource type="Resource" id="Resource_yo24l"]
+script = ExtResource("2_l6jad")
+poison = 0.0
+
+[resource]
+script = ExtResource("3_tffxb")
+level = 2
+split_into = "slime1"
+split_count = 2
+colors = Array[String](["red", "blue", "yellow", "green", "pink"])
+display_name = "Slime"
+description = "Half of a big slime. Slain, it splits into two small slimes. In the village, it burns a hut only half of the time."
+art = "slime2"
+order = 5
+family = &"aberrations"
+library = false
+hp = 20.0
+speed = 1.1
+damage = 5.5
+attack_cooldown = 1.2
+resist = SubResource("Resource_yo24l")
+gold_on_kill = 2
+collect = SubResource("Resource_uf3do")
+corpse = false
+hp_bar_y = -25.0
+siege = 1.0
+raid_chance = 0.25

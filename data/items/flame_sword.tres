@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bv1ver5gu1h2l"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_apoll"]
+
+[resource]
+script = ExtResource("1_apoll")
+display_name = "Flame sword"
+description = "A burning blade: fire instead of melee. Wood burns, ghosts feel it, water monsters hardly do."
+order = 1
+blow_fx = "blow_flame"
+attack = &"flame_blade"
+flame = true

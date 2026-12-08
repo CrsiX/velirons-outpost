@@ -34,9 +34,9 @@ func open(m: MapData, save_after: bool) -> void:
 	_save_after = save_after
 	title.text = "Save as" if save_after else "Map properties"
 	ok_button.text = "Save" if save_after else "OK"
-	name_edit.max_length = int(Config.EDITOR["name_max"])
-	author_edit.max_length = int(Config.EDITOR["author_max"])
-	type_edit.max_length = int(Config.EDITOR["map_type_max"])
+	name_edit.max_length = Config.EDITOR_NAME_MAX
+	author_edit.max_length = Config.EDITOR_AUTHOR_MAX
+	type_edit.max_length = Config.EDITOR_MAP_TYPE_MAX
 	name_edit.text = str(m.meta.get("name", ""))
 	author_edit.text = str(m.meta.get("author", ""))
 	description_edit.text = str(m.meta.get("description", ""))
@@ -53,7 +53,7 @@ func _on_ok() -> void:
 	if mt == "" or RegEx.create_from_string("^[A-Za-z0-9 _\\-]+$").search(mt) == null:
 		failed.emit("The map type: letters, digits, spaces, _ and - only")
 		return
-	if description_edit.text.length() > int(Config.EDITOR["description_max"]):
+	if description_edit.text.length() > Config.EDITOR_DESCRIPTION_MAX:
 		failed.emit("The description is too long")
 		return
 	close()

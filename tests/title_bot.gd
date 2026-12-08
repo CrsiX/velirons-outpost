@@ -1,6 +1,6 @@
 extends "res://tests/bot_base.gd"
 ## Headless test of the title screen's background game (TitleBackdrop,
-## Config.TITLE_BACKDROP): black first, then every scene with its posts
+## TitleSceneData): black first, then every scene with its posts
 ## manned, its enemies coming, slow motion, no sound, no input, no raids, no
 ## defeat; the next scene after the last one's time; all undone on leaving.
 ## Run with:
@@ -9,7 +9,6 @@ extends "res://tests/bot_base.gd"
 
 var title: TitleScreen
 var bd: TitleBackdrop
-const CFG := Config.TITLE_BACKDROP
 ## No frame while a scene is made takes more than 1 / this of the whole time.
 const MAX_FRAME_SHARE := 6
 
@@ -44,15 +43,15 @@ func _run() -> void:
 		print("    (CI: not checked) ", summary)
 	check(bd.game.preset_map != null, "on its baked map")
 	_baked_maps()
-	check(bd.index >= 0 and bd.index < (CFG["scenes"] as Array).size(), "a random scene first (%d)" % bd.index)
+	check(bd.index >= 0 and bd.index < TitleSceneData.ids().size(), "a random scene first (%d)" % bd.index)
 	await frames(2)
-	check(bd.modulate.v > 0.0 and bd.modulate.v < 1.0 - float(CFG["shade"]) + 0.01, "and it fades in")
-	await wait(float(CFG["fade_in"]) * float(CFG["speed"]) + 0.5)
-	check(is_equal_approx(bd.modulate.v, 1.0 - float(CFG["shade"])), "up to the shade (%.2f)" % bd.modulate.v)
-	check(is_equal_approx(Engine.time_scale, float(bd.value("speed"))), "slow motion: speed %.2f (the scene's %.2f)" % [Engine.time_scale, float(bd.value("speed"))])
+	check(bd.modulate.v > 0.0 and bd.modulate.v < 1.0 - Config.TITLE_BACKDROP_SHADE + 0.01, "and it fades in")
+	await wait(Config.TITLE_BACKDROP_FADE_IN * bd.scene.speed + 0.5)
+	check(is_equal_approx(bd.modulate.v, 1.0 - Config.TITLE_BACKDROP_SHADE), "up to the shade (%.2f)" % bd.modulate.v)
+	check(is_equal_approx(Engine.time_scale, bd.scene.speed), "slow motion: speed %.2f (the scene's %.2f)" % [Engine.time_scale, bd.scene.speed])
 	check(Sfx.muted, "no sound")
 	await _input_check()
-	for i in (CFG["scenes"] as Array).size():
+	for i in TitleSceneData.ids().size():
 		if i != bd.index:
 			bd.play(i)
 		await _scene(i)
@@ -64,8 +63,8 @@ func _run() -> void:
 	var watch_black := func() -> void:
 		black[0] = black[0] or (bd.modulate == Color.BLACK and bd.game == null)
 	get_tree().process_frame.connect(watch_black)
-	var real := float(bd.value("duration")) + 2.0
-	await wait(real * float(CFG["speed"]))
+	var real := Config.TITLE_BACKDROP_DURATION + 2.0
+	await wait(real * bd.scene.speed)
 	get_tree().process_frame.disconnect(watch_black)
 	check(started.size() == 2, "after its time the next scene plays: %s" % [started])
 	check(black[0], "it fades to black, and the next one is made in the dark")
@@ -78,7 +77,7 @@ func _run() -> void:
 		picks[n] = true
 		bd.index = n
 	check(not repeat and not (started.size() == 2 and started[0] == started[1]), "never the scene just played")
-	check(picks.size() == (CFG["scenes"] as Array).size(), "every scene comes up (%d of %d)" % [picks.size(), (CFG["scenes"] as Array).size()])
+	check(picks.size() == TitleSceneData.ids().size(), "every scene comes up (%d of %d)" % [picks.size(), TitleSceneData.ids().size()])
 	title.queue_free()
 	await frames(2)
 	check(Engine.time_scale == 1.0 and not Sfx.muted, "leaving the title screen: normal speed and sound again")
@@ -110,7 +109,7 @@ func _start_screen() -> void:
 	check(not seen.is_empty() and seen[-1] == 1.0, "and is full before the fade")
 	check(Loading.covering() and g.world.map != null, "fading in over the made map")
 	check(Loading.value() < 0.0, "with the bar gone (plain black, then the fade)")
-	await wait(float(Config.LOADING["black"]) + float(Config.LOADING["fade"]) + 0.5)
+	await wait(Config.LOADING_BLACK + Config.LOADING_FADE + 0.5)
 	check(not Loading.covering(), "then the black is gone")
 	g.queue_free()
 	await frames(2)
@@ -162,40 +161,40 @@ func _input_check() -> void:
 	Input.parse_input_event(mb)
 	await frames(3)
 	check(not get_tree().paused and g.speed_index == 0, "keys don't reach the game (Space doesn't pause it)")
-	check(is_equal_approx(g.camera.zoom.x, float(bd.value("camera").get("zoom", 1.0))), "the wheel doesn't zoom it")
+	check(is_equal_approx(g.camera.zoom.x, bd.scene.camera_zoom), "the wheel doesn't zoom it")
 	check(cam != Vector2.ZERO and not g.hud.visible, "no HUD")
 
 
 func _scene(i: int) -> void:
-	var sc: Dictionary = CFG["scenes"][i]
-	var name := str(sc["name"])
+	var sc := TitleSceneData.find(TitleSceneData.ids()[i])
+	var name := sc.display_name
 	print("-- scene %d: %s" % [i, name])
 	check(await wait_until(func() -> bool: return bd.playing and bd.index == i and bd.game.is_inside_tree(), 30.0), "%s: its game plays" % name)
 	var g := bd.game
 	check(g.backdrop == bd and not g.tutorial_mode and g.disable_fog, "%s: a backdrop game without fog" % name)
-	check(g.map_seed == int(bd.value("seed")) and g.map.map_type == str(bd.value("map_type")), "%s: on its map (%s, seed %d)" % [name, g.map.map_type, g.map_seed])
+	check(g.map_seed == sc.map_seed and g.map.map_type == sc.map_type, "%s: on its map (%s, seed %d)" % [name, g.map.map_type, g.map_seed])
 	check(not bd.route.is_empty(), "%s: its road (to %s)" % [name, str(bd.route.back()) if not bd.route.is_empty() else "-"])
-	check(g.hero.mode_name().to_lower() == str(bd.value("hero")), "%s: the hero %s" % [name, g.hero.mode_name()])
+	check(g.hero.mode_name().to_lower() == sc.hero, "%s: the hero %s" % [name, g.hero.mode_name()])
 	var used: Array = []
-	for p: Dictionary in sc.get("posts", []):
+	for p in sc.posts:
 		var b := _post(g, p, used)
-		check(b != null, "%s: a %s stands there%s" % [name, p["kind"], " (a site)" if p.get("site", false) else ""])
+		check(b != null, "%s: a %s stands there%s" % [name, p.kind, " (a site)" if p.site else ""])
 		if b == null:
 			continue
 		used.append(b)
-		if p.get("site", false):
-			check(not b.complete and g.construction.queue.has(b), "%s: the %s is a site to build" % [name, p["kind"]])
+		if p.site:
+			check(not b.complete and g.construction.queue.has(b), "%s: the %s is a site to build" % [name, p.kind])
 			continue
-		if p.has("level"):
-			check(b.level == int(p["level"]), "%s: the %s at level %d" % [name, p["kind"], b.level])
-		var units: Array = p.get("units", [])
+		if p.level > 0:
+			check(b.level == p.level, "%s: the %s at level %d" % [name, p.kind, b.level])
+		var units := p.units
 		for k in units.size():
 			var u: MilitaryUnit = (b as MilitaryPost).slots[k]
-			check(u != null and u.kind == units[k]["kind"] and u.level == int(units[k]["level"]) - 1 and u.state == MilitaryUnit.State.STATIONED,
-				"%s: %s level %d on it" % [name, units[k]["kind"], units[k]["level"]])
+			check(u != null and u.kind == units[k].kind and u.level == units[k].level - 1 and u.state == MilitaryUnit.State.STATIONED,
+				"%s: %s level %d on it" % [name, units[k].kind, units[k].level])
 	var kinds := {}
-	for grp: Dictionary in sc.get("enemies", []):
-		for k: String in grp["kinds"]:
+	for grp in sc.enemies:
+		for k: String in grp.kinds:
 			kinds[k] = true
 	var huts := g.player_village.intact_huts().size()
 	var seen := {}
@@ -226,23 +225,22 @@ func _baked_maps() -> void:
 
 
 ## The building the scene's post `p` made (not one counted already).
-func _post(g: Game, p: Dictionary, used: Array) -> Building:
-	if p["kind"] == "wall_tower":
+func _post(g: Game, p: TitlePost, used: Array) -> Building:
+	if p.kind == "wall_tower":
 		for b in g.player_village.buildings():
 			if b is Tower and b.kind == "wall_tower" and (b as Tower).garrison != null:
 				return b
 		return null
 	for b in g.player_village.buildings():
-		if p.get("shore", false) and b.kind == p["kind"] and not used.has(b) and not g.map.in_village(b.tile) \
-				and Building.footprint(b.tile, Config.BUILDINGS[b.kind]["size"]).any(func(f: Vector2i) -> bool: return MapData.neighbors4(f).any(func(n: Vector2i) -> bool: return g.map.is_water(n))):
+		if p.shore and b.kind == p.kind and not used.has(b) and not g.map.in_village(b.tile) \
+				and Building.footprint(b.tile, BuildingData.find(StringName(b.kind)).size).any(func(f: Vector2i) -> bool: return MapData.neighbors4(f).any(func(n: Vector2i) -> bool: return g.map.is_water(n))):
 			return b
 	for b in g.player_village.buildings():
-		if b.kind == p["kind"] and not used.has(b) and not g.map.in_village(b.tile) and not p.get("shore", false) and (b is MilitaryPost or p.has("at")):
+		if b.kind == p.kind and not used.has(b) and not g.map.in_village(b.tile) and not p.shore:
 			# (By the road lo to hi tiles before the gate; where woods close in
 			# there, a little further along or a few tiles off it: TitleBackdrop._by_road.)
-			var at: Array = p.get("at", [0, 99])
-			for d in range(maxi(0, int(at[0]) - 6), int(at[1]) + 7):
-				for f in Building.footprint(b.tile, Config.BUILDINGS[b.kind]["size"]):
+			for d in range(maxi(0, p.at.x - 6), p.at.y + 7):
+				for f in Building.footprint(b.tile, BuildingData.find(StringName(b.kind)).size):
 					var r := bd.road_tile(d)
 					if maxi(absi(f.x - r.x), absi(f.y - r.y)) <= 4:
 						return b

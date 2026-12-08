@@ -3,11 +3,16 @@ extends Building
 ## The guild's warehouse (2x2; docs/scenarios-design.md §7.7), only in the
 ## campaign's scenarios (scenario 4: it must not fall). Only thieves go for
 ## it (ThiefBehavior; enemies breaking into the village go for the huts):
-## each one that gets to it plunders it, takes Config.WAREHOUSE["raid_damage"]
+## each one that gets to it plunders it, takes its raid_damage (WarehouseData)
 ## of its HP, and runs off with gold. At 0 HP it is devastated. It can't be
 ## repaired (what is plundered is gone) or torn down.
 
 var _site_spr: Sprite2D
+
+
+## HP a thief that gets to it takes off (data/buildings/warehouse.tres).
+static func raid_damage() -> float:
+	return (BuildingData.find(&"warehouse") as WarehouseData).raid_damage
 
 
 func _build_visuals() -> void:
@@ -38,7 +43,7 @@ func plunder(g: Enemy) -> void:
 		return
 	village.events.important("%s plundered %s" % [g.label().capitalize(), label()])
 	village.toast("The %s is being plundered!" % display_name().to_lower(), Color("ff7a6a"))
-	take_damage(float(Config.WAREHOUSE["raid_damage"]), g)  # (a raid, not a blow: pure)
+	take_damage(Warehouse.raid_damage(), g)  # (a raid, not a blow: pure)
 
 
 func can_tear_down() -> bool:
@@ -54,7 +59,7 @@ func info() -> Dictionary:
 	var d := super.info()
 	var lines: Array[String] = d["lines"]
 	if complete:
-		lines.append("Thieves that get to it plunder it: %d HP each. What is plundered is gone: it can't be repaired." % int(Config.WAREHOUSE["raid_damage"]))
+		lines.append("Thieves that get to it plunder it: %d HP each. What is plundered is gone: it can't be repaired." % int(Warehouse.raid_damage()))
 	return d
 
 

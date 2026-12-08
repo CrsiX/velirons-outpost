@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="TitleSceneData" format=3 uid="uid://brqjwvnnesutv"]
+
+[ext_resource type="Script" uid="uid://b18eutb8cefkt" path="res://ui/title/title_camera_spot.gd" id="1_hc2ys"]
+[ext_resource type="Script" uid="uid://4f38usyl1nss" path="res://ui/title/title_enemy_group.gd" id="2_kkg34"]
+[ext_resource type="Script" uid="uid://4f5juwiyprhg" path="res://ui/title/title_post.gd" id="3_bcc2e"]
+[ext_resource type="Script" uid="uid://ywv25beqdbil" path="res://ui/title/title_post_unit.gd" id="4_j0era"]
+[ext_resource type="Script" uid="uid://b6nl223ved1l2" path="res://ui/title/title_scene_data.gd" id="5_p586l"]
+
+[sub_resource type="Resource" id="Resource_n2gkc"]
+script = ExtResource("1_hc2ys")
+anchor = 1
+
+[sub_resource type="Resource" id="Resource_lfya5"]
+script = ExtResource("1_hc2ys")
+anchor = 2
+
+[sub_resource type="Resource" id="Resource_onmrg"]
+script = ExtResource("2_kkg34")
+kinds = Array[String](["leviathan", "crab", "crab"])
+from_road = 18
+every = 30.0
+gap = 1.5
+wave = 12
+water = true
+
+[sub_resource type="Resource" id="Resource_d1y6e"]
+script = ExtResource("3_bcc2e")
+kind = "farm"
+shore = true
+
+[sub_resource type="Resource" id="Resource_x858f"]
+script = ExtResource("4_j0era")
+kind = "crossbowman"
+level = 5
+
+[sub_resource type="Resource" id="Resource_lerry"]
+script = ExtResource("3_bcc2e")
+kind = "tower"
+shore = true
+level = 3
+units = Array[ExtResource("4_j0era")]([SubResource("Resource_x858f")])
+
+[sub_resource type="Resource" id="Resource_8wcdk"]
+script = ExtResource("4_j0era")
+kind = "ice_mage"
+level = 4
+
+[sub_resource type="Resource" id="Resource_kdn60"]
+script = ExtResource("3_bcc2e")
+kind = "tower"
+shore = true
+level = 3
+units = Array[ExtResource("4_j0era")]([SubResource("Resource_8wcdk")])
+
+[resource]
+script = ExtResource("5_p586l")
+display_name = "The leviathan"
+order = 12
+map_type = "coast"
+map_seed = 4
+speed = 0.5
+hero = "defend"
+civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+buildings = Array[String](["camp"])
+posts = Array[ExtResource("3_bcc2e")]([SubResource("Resource_d1y6e"), SubResource("Resource_lerry"), SubResource("Resource_kdn60")])
+enemies = Array[ExtResource("2_kkg34")]([SubResource("Resource_onmrg")])
+camera_from = SubResource("Resource_n2gkc")
+camera_to = SubResource("Resource_lfya5")

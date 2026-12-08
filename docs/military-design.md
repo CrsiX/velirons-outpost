@@ -3,9 +3,9 @@
 Status: **built** (decisions in §12 confirmed). Piercing (crossbowman) waits for shielded enemies.
 Scope: why units, levels, HP and downing, barracks and the tech tree of specialisations work as
 they do. Every number (stats, costs, ranges, timers, curves) lives in
-`scripts/core/config.gd` (`MILITARY`, `ATTACKS`, `SUMMONS`, `SUMMON`, `BARRACKS_LEVELS`,
-`UNIT_REVIVE_TIME`, `UNIT_REGEN`, `SORTIE_LEASH`, `TOWER_RANGE`,
-`TOWER_LEVELS`) and is not repeated here; the docs/library page reads it from there.
+`data/military/<kind>.tres` (`MilitaryData` and its subclasses), `scripts/core/config.gd`
+(`SUMMON_*`, `UNIT_REVIVE_TIME`, `UNIT_REGEN`, `SORTIE_LEASH`), the towers' and barracks' data
+(`data/buildings/`, their levels in `data/building_levels/`), `data/attacks/` and `data/summons/` and is not repeated here; the docs/library page reads it from there.
 
 ## 1. Summary
 
@@ -16,7 +16,7 @@ they do. Every number (stats, costs, ranges, timers, curves) lives in
 - **Barracks** (2×2, three levels): benches with the units sitting on them. When an enemy comes
   within the barracks' range, every unit stationed there goes out and fights; when none is
   left, they come back. They give the army a mobile, riskier alternative to the safe tower.
-- **Roles** (`role` in `MILITARY`):
+- **Roles** (`MilitaryData.role`):
   - *Ranged* (archers, the acolyte, the attacking mages): towers or barracks. Out in the field
     they use their own range, shorter than any tower's.
   - *Melee* (the shield bearer and its Warrior, Berserker, Halberdier; the Inquisitor): barracks
@@ -58,14 +58,15 @@ Acolyte ────────────┬──────►  Inquisitor
   specialisation's `branch_cost`. Example: archer 5 → archer 6, crossbowman 1 or swiftbowman 1.
   The branch is a real choice: it resets the level but opens a different role.
 - Specialised units level up like any unit and have no further branches.
-- Only the five base units (`MILITARY_ORDER`) can be recruited; specialisations come only from
-  upgrades. The summoner, apprentice and acolyte must be unlocked first (`LOCKED`,
+- Only the five base units (`MilitaryData.recruit`) can be recruited; specialisations come only
+  from upgrades. The summoner, apprentice and acolyte must be unlocked first
+  (`MilitaryData.locked`; the site that unlocks each says so in `UnlockSiteData.unlocks`,
   docs/world-objects-design.md §9.4).
 
 ## 3. Unit roster
 
 Per-level values follow a curve between level 1 and the top level (§8); the roster's actual
-stats are in `Config.MILITARY` (the library shows them). Each unit's role in the design:
+stats are in `data/military/` (the library shows them). Each unit's role in the design:
 
 - **Archer:** the all-round tower unit; the baseline others are measured against.
 - **Crossbowman:** slow, heavy bolts and more range, the "big hit" archer. `pierce` is a reserved
@@ -100,7 +101,7 @@ In between, a specialisation may fall a little short of the base unit of the sam
 1. The healing mage and the High Priest have no real attack: only their HP counts.
 tests/military_bot.gd checks both rules for every specialisation (`_spec_rule_breaks`).
 
-Damage categories (`ATTACKS` "category"): arrows and bolts are *projectile*, orbs, frost and warp
+Damage categories (an attack's `category`, `data/attacks/`): arrows and bolts are *projectile*, orbs, frost and warp
 are *magical*, fireballs (and their splash) and fire elementals' blows are *fire* (a category of
 its own: docs/enemies-design.md §3), the acolyte line is *holy*, the shield bearer's line strikes
 *melee*. The library's Damage tab is built from this data.
@@ -108,20 +109,20 @@ its own: docs/enemies-design.md §3), the acolyte line is *holy*, the shield bea
 **Own range.** Used out in the field (barracks sorties). It never grows with upgrades and is
 always smaller than the smallest tower range (a test enforces this), so a tower is always the
 safer and farther-reaching post and a sortie is a trade of safety for presence. On a tower, a unit
-uses the tower's range (`TOWER_RANGE` plus the level's `range_bonus`, and the Hawk-eye relic).
+uses the tower's range (its `base_range` plus the level's `range_bonus`, `TowerData.range_at`, and the Hawk-eye relic).
 
 **Summoners.** `interval` is the time between summons while enemies are in reach, `max_summons`
 the cap alive at once; both are level stats.
 
-**Summons** (`SUMMONS`; `hp` and `damage` are factors on the summoner's `summon_hp` and
-`summon_damage` at the moment of summoning; shared values in `SUMMON`):
+**Summons** (`data/summons/<id>.tres`, `SummonData`; `hp` and `damage` are factors on the summoner's `summon_hp` and
+`summon_damage` at the moment of summoning; shared values in the `SUMMON_*` consts):
 
 - **Earth elemental:** a level 1 one is exactly as strong as a Normal goblin (difficulty scales
   goblins, not elementals), so the summoner's early power is easy to reason about.
 - **Fire elemental:** a flyer with less HP, more speed and much more damage (fire). It burns itself
   with its own blows (`self_damage`) and **explodes when killed** (`explode`: its blow's damage to
   every enemy in `explode_radius`, flyers too, not divers), also when burnt up, not when dismissed
-  (its summoner withdrawn, downed or specialised) nor drowned (`EarthElemental._explode`). The
+  (its summoner withdrawn, downed or specialised) nor drowned (`Summon._explode`). The
   explosion is meant to make killing a fire elemental a cost to the enemy, a rough match for a
   fire mage's hit.
 - **Thornling:** slow, tough, less damage; every blow roots (§3b).
@@ -141,7 +142,7 @@ so tower upgrades widen it; elsewhere within its own radius.
 ### 3b. The druid
 
 The summoner's plant branch (no unlock of its own; priced like the fire summoner). It summons
-**thornlings** (`SUMMONS.thorn`, `EarthElemental` with `summon` "thorn"): slow, tough, hitting
+**thornlings** (`data/summons/thorn.tres`, `Summon` with `summon` "thorn"): slow, tough, hitting
 lightly. **Every blow roots** the enemy it hits (`Enemy.root`) for the druid's `root` stat at the
 moment of summoning: a rooted enemy can't walk (`Enemy._walk_factor` is 0) but fights, casts and
 shoots on; tendrils curl round its feet (`Enemy._draw_roots`, not on co-op clients). A root
@@ -192,7 +193,7 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
 - Against mounted enemies (docs/enemies-design.md §10.12) its blows do extra to the mount, never to
   the rider once on foot (`Combat.hit`). It breaks charges (`breaks_charge`): a rider's charge on
   it gives no bonus, and each of its blows on a mounted enemy halts the mount briefly
-  (`MOUNTED.halt_time`) and spends its charge. Spear against cavalry.
+  (`Config.MOUNTED_HALT_TIME`) and spends its charge. Spear against cavalry.
 
 ## 4. HP, downing and revival
 
@@ -214,14 +215,14 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
     that sent it (it never arrived).
 - **Healing:** a unit heals `UNIT_REGEN` while it sits on a barracks bench or rests unused in the
   reserve. Healing mages heal too.
-- **Food:** every unit eats (`MILITARY_UPKEEP`), and while its village's food is at 0 it is
+- **Food:** every unit eats (`MILITARY_UPKEEP_*`), and while its village's food is at 0 it is
   hungry: slower and more damage taken. See docs/village-design.md §2a.
 
 ## 5. Barracks
 
 - **Building:** 2×2, placed outside the walls like other buildings, built by builders (material
-  and gold; `BUILDINGS`).
-- **Levels** (`BARRACKS_LEVELS`: slots, activation range, upgrade cost): upgraded like towers with
+  and gold; `data/buildings/barracks.tres`).
+- **Levels** (`data/building_levels/barracks.tres`: slots, turn-out range, upgrade cost): upgraded like towers with
   building material and a builder's time. Higher levels add a bench and range.
 - **Art** (`barracks`, `barracks_2`, `barracks_3`): like the training grounds (yard, small hut,
   fence) but without the weapons lying around: benches (one per level), a table with food and
@@ -303,26 +304,30 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
 - **Training grounds:** the hero can train a unit to its next level within its own kind only.
   Specialising always costs gold: training can't make a branch decision for the player.
 
-## 8. Config layout (`config.gd`)
+## 8. Data layout (`data/military/`)
 
-Everything stays in the config, readable by a person. The shape (not the values):
+One file per kind, the readable form of the design. The shape (not the values):
 
-- `MILITARY[kind]` holds name, role, posts, recruit flag, cost, speed, attack, range,
-  `"stats"`, `"upgrade_cost"`, `"train_xp"`, `"branches"` / `"branch_of"` and `"branch_cost"`.
-- `ATTACKS` holds what a shot looks like, its damage category and fixed effect values; `SUMMONS`
-  and `SUMMON` hold the summon kinds and their shared values.
-- `"stats"`: key → [level 1, top level]. Everything that grows with the level is a stat of the
-  unit, also the effects (`splash`, `slow`, `slow_time`, `heal`, `radius`, `push`, `aura`, and the
-  summoners' `interval`, `max_summons`, `summon_hp`, `summon_damage`).
+- `MilitaryData` (`scripts/units/military_data.gd`) holds what every kind has: name, role, posts,
+  recruit flag, cost, `locked`, `branch_of` and `branch_cost`, speed, attack, `field_range`,
+  Better targeting's rule, the melee extras (`hits_flyers`, `vs_mounted`, `breaks_charge`), the
+  `upgrade_gold` and `train_xp` curves, and the stats every kind may have (`hp`, `damage`,
+  `cooldown`, the blow effects `splash`, `slow`, `slow_time`, `push`). Specialisations aren't
+  listed on their base unit: `MilitaryData.branches_of` finds them by `branch_of`, in `order`.
+- A group of kinds with fields of their own is a subclass: `SummonerData` (`summon`,
+  `interval`, `max_summons`, `summon_hp`, `summon_damage`, `root`), `HealerData` (`heal`,
+  `radius`), `SupportData` (`aura`, `revive`, `necro_slow`), `WarriorData` (the war cry),
+  `BerserkerData` (rage, lifesteal), `InquisitorData` (the hunt).
+- `data/attacks/<id>.tres` (`AttackData`) holds what a shot looks like, its damage category and fixed effect values;
+  `data/summons/<id>.tres` (`SummonData`) the summon kinds, and `config.gd`'s `SUMMON_*` their shared values.
+- Every stat that grows with the level is a `Vector2`: level 1 and the top level. Everything that
+  grows with the level is a stat of the unit, also the effects. A stat is named in code by
+  `MilitaryData.Stat` (`MilitaryUnit.stat`, `MilitaryData.stat_at`); a kind without it has (0, 0).
 - Every level follows the curve between those two values: no level is fixed by hand (one rule for
-  every unit keeps balance reviewable). `"upgrade_cost"` / `"train_xp"` follow the same curve.
-- `"curve"` (optional, default linear) is an exponent on all of a unit's stats; `"curves"` sets it
-  per stat (the berserker's lifesteal); a stat not named uses `"curve"`.
-- Melee extras: `"hits_flyers"`, `"range"` for a reach other than `UNIT_MELEE_RANGE`,
-  `"cry_interval"` / `"cry_radius"` (warrior), `"lifesteal_below"` (berserker); the growing parts
-  are stats.
-- `Config.unit_stat(kind, key, level)` reads a stat; `unit_upgrade_cost` and `unit_train_xp` the
-  others.
+  every unit keeps balance reviewable). `upgrade_gold` / `train_xp` follow the same curve.
+- `curve` (default linear) is an exponent on all of a unit's stats; a subclass may give one stat
+  its own (`BerserkerData.lifesteal_curve`).
+- `MilitaryData.upkeep_at`, `upgrade_cost_at` and `train_xp_at` give the rest per level.
 
 ## 9. Art
 
@@ -331,7 +336,7 @@ The design intent: each specialisation reads as its role at a glance and shares 
 silhouette where it is a branch (the mages are the apprentice in a different colour with their
 own staff top; the shield bearer's line gets progressively more armour or wildness). Effects
 (war cry ring and chevrons, bolts, orbs, fireballs, frost, healing pulse, warp) are bursts and
-projectiles from `ATTACKS`. Revive countdowns and bench markers are UI icons. The acolyte line's
+projectiles from `data/attacks/`. Revive countdowns and bench markers are UI icons. The acolyte line's
 art is in docs/acolyte-design.md.
 
 ## 12. Decisions (confirmed)

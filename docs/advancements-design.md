@@ -1,10 +1,14 @@
 # Veliron's Outpost: advancements (design)
 
 Status: **built**. Tested by tests/advancement_bot.gd. Every number
-lives in `scripts/core/config.gd` (`ADVANCEMENTS`, `ADVANCEMENT_TIERS`, `TARGETING_*`), never here.
-The research is `Research` (one per village), the effects are read where they apply through
-`Village` (`adv_bonus`, `max_piece_level`, `walk_bonus`, `targeting`, `kill_gold`, `crit`,
-`recruit_cost`).
+lives in the data, never here: each advancement is an `AdvancementData` in
+`data/advancements/<id>.tres` (its conditions and effects documented in the class), the tiers
+and category names in `scripts/core/config.gd` (`ADVANCEMENT_TIERS`, `ADVANCEMENT_CATEGORIES`,
+`TARGETING_*`; Better targeting's rule per kind is `targeting_better` in `data/military/` and
+`data/summons/`). The research is `Research` (one per village), the effects are read where they
+apply through `Village` (`adv_bonus` for the shares, summed by field name like the relics'
+`relic_bonus`; `adv_with` for the rest; `max_piece_level`, `walk_bonus`, `targeting`,
+`kill_gold`, `crit`, `recruit_cost`).
 Scope: what advancements are, how they are researched and unlocked, exclusive choices, the
 targeting advancements, the list, and the categories and the research dialog (§8,
 `ResearchDialog`). The town hall (where research happens) is in
@@ -100,7 +104,7 @@ switch: **nearest the village centre** (the default), **weakest first**, **stron
 **fastest first**, **support first**.
 
 - "Support first" goes for the back line of a wave: enemy kinds with the `support` flag in
-  `Config.ENEMIES` (a hand-kept list: witch, necromancer, spider mother, siren, Legion
+  the enemy files (`EnemyData.support`, a hand-kept list: witch, necromancer, spider mother, siren, Legion
   banner-bearer, Legion marshal, the Crowned King; docs/enemies-design.md §12), then falls
   back to the default.
 - The setting belongs to the **tower**, not the unit: it stays when the unit changes, and for
@@ -115,7 +119,7 @@ switch: **nearest the village centre** (the default), **weakest first**, **stron
 ## 6. The list
 
 Everything here was agreed in the design session as a starting list; amounts, costs and
-conditions are `Config` values (`ADVANCEMENTS`), agreed when built.
+conditions are data values (`data/advancements/`), agreed when built.
 
 ### Tier 1 (town hall level 2)
 
@@ -142,8 +146,8 @@ conditions are `Config` values (`ADVANCEMENTS`), agreed when built.
 - **Butchery *or* Tanning:** a corpse brought home (by a gatherer, or the hero in Gather mode:
   both deliver through `GatherJob`) gives a share more food, or a share more **corpse gold**
   (docs/GLOSSARY.md: kill gold vs corpse gold). Both are the same share, at least 1 more, and
-  nothing on a corpse that gives none of it: the enemy table (`Config.ENEMIES`,
-  `gold_on_collect` / `food_on_collect`) decides which half pays. Food corpses are the common
+  nothing on a corpse that gives none of it: the enemy files (`data/enemies/`,
+  `collect.gold` / `collect.food`) decide which half pays. Food corpses are the common
   kinds (goblins, orcs, wolves, ghouls); gold corpses are fewer and richer (vampires, spider
   mothers, witches), so the choice depends on what a map sends. They are a pair because they
   are two trades on the same corpse, and either opens Skilled looting. Tanning keeps its name
@@ -208,7 +212,7 @@ conditions are `Config` values (`ADVANCEMENTS`), agreed when built.
   on its own, and the big ones lose the most; the chance stays small so it is a bonus, not a
   defence plan. What the player sees is stakes of wood shooting out of the ground under the
   attacker (the same for every material), as big as the attacker so they fit a rat and a
-  rider alike (`Config.SPIKES_FX`); no log line. A kill pays its gold and counts under
+  rider alike (`Config.SPIKES_FX_*`); no log line. A kill pays its gold and counts under
   the statistics' *by fortifications*, a source meant to hold any later kills by the walls
   themselves.
 - **Clean woodcutting *or* Crop rotation** (both need Quick feet): the village's economy leans
@@ -251,7 +255,8 @@ are left out of the list, not shown locked.
 
 ## 8. Categories and the research dialog
 
-The categories are `Config.ADVANCEMENT_CATEGORIES` (each advancement's `"category"`), the
+The categories are `AdvancementData.Category` (each advancement's `category`; names in
+`Config.ADVANCEMENT_CATEGORIES`), the
 dialog is `ResearchDialog` (ui/dialogs/research_dialog.tscn: its tabs `ResearchTab`, the tree
 `ResearchTree` with its nodes `ResearchNode`, the details `ResearchDetails` with their
 `ResearchCondition` rows). The dependencies between the

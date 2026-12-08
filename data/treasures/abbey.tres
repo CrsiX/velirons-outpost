@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TreasureData" format=3 uid="uid://b8vjihb1cdjbg"]
+
+[ext_resource type="Script" uid="uid://brv7utf1lit4y" path="res://scripts/world/objects/treasure_loot.gd" id="1_ed3v2"]
+[ext_resource type="Script" uid="uid://dlo5uk2fll4gt" path="res://scripts/world/objects/treasure_data.gd" id="2_ouepv"]
+
+[resource]
+script = ExtResource("2_ouepv")
+display_name = "Drowned abbey"
+loot_time = 8.0
+campaign = true
+order = 6

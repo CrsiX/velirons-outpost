@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MapTypeData" format=3 uid="uid://cte6lhny6v46m"]
+
+[ext_resource type="Script" uid="uid://cnjik3ermr4ax" path="res://scripts/world/gen/map_type_data.gd" id="1_yf8u5"]
+
+[resource]
+script = ExtResource("1_yf8u5")
+display_name = "Highlands"
+height = 0.15
+moisture = -0.05
+lakes = 0.5
+rivers = 1.5
+mountains = 1.6
+mines = 1.5
+volcanoes = Vector2i(0, 1)
+lagoon = 0.2
+piece_material = "granite"
+order = 1

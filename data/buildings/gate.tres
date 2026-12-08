@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://bhip324ekrhau"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_xkqr7"]
+[ext_resource type="Resource" uid="uid://d315w5e20x0ql" path="res://data/building_levels/gate.tres" id="2_wsx4i"]
+[ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="3_7x6bh"]
+
+[sub_resource type="Resource" id="Resource_xdtk5"]
+script = ExtResource("1_xkqr7")
+materials = 40
+
+[resource]
+script = ExtResource("3_7x6bh")
+display_name = "Village Gate"
+description = "Holds enemies back until they break it; the cheapest way in is the gate unless a wall is weaker. Upgrade it for more HP."
+order = 15
+cost = SubResource("Resource_xdtk5")
+build_time = 10.0
+art = "gate"
+hp = Array[float]([80.0, 160.0, 320.0, 480.0, 640.0])
+level_table = ExtResource("2_wsx4i")
+piece = true
+material_scaled = true

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MapTypeData" format=3 uid="uid://6eorf7tuwpgn"]
+
+[ext_resource type="Script" uid="uid://cnjik3ermr4ax" path="res://scripts/world/gen/map_type_data.gd" id="1_yc5ds"]
+
+[resource]
+script = ExtResource("1_yc5ds")
+display_name = "Coast"
+height = -0.05
+moisture = 0.08
+coast_edges = Vector2i(1, 2)
+lakes = 0.7
+mountains = 0.8
+piece_material = "limestone"
+order = 2

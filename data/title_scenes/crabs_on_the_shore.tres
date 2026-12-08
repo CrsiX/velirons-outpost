@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="TitleSceneData" format=3 uid="uid://bhqserh1q8dja"]
+
+[ext_resource type="Script" uid="uid://b18eutb8cefkt" path="res://ui/title/title_camera_spot.gd" id="1_db30y"]
+[ext_resource type="Script" uid="uid://4f38usyl1nss" path="res://ui/title/title_enemy_group.gd" id="2_088e8"]
+[ext_resource type="Script" uid="uid://4f5juwiyprhg" path="res://ui/title/title_post.gd" id="3_q3pow"]
+[ext_resource type="Script" uid="uid://ywv25beqdbil" path="res://ui/title/title_post_unit.gd" id="4_as8k0"]
+[ext_resource type="Script" uid="uid://b6nl223ved1l2" path="res://ui/title/title_scene_data.gd" id="5_nac7a"]
+
+[sub_resource type="Resource" id="Resource_roym0"]
+script = ExtResource("1_db30y")
+anchor = 2
+
+[sub_resource type="Resource" id="Resource_4t5qv"]
+script = ExtResource("1_db30y")
+anchor = 1
+
+[sub_resource type="Resource" id="Resource_1hc8i"]
+script = ExtResource("2_088e8")
+kinds = Array[String](["crab", "crab", "crab", "crab", "crab"])
+from_road = 18
+every = 16.0
+gap = 1.0
+wave = 6
+water = true
+
+[sub_resource type="Resource" id="Resource_rdmwm"]
+script = ExtResource("4_as8k0")
+kind = "archer"
+level = 4
+
+[sub_resource type="Resource" id="Resource_i3rm6"]
+script = ExtResource("3_q3pow")
+kind = "tower"
+shore = true
+level = 2
+units = Array[ExtResource("4_as8k0")]([SubResource("Resource_rdmwm")])
+
+[sub_resource type="Resource" id="Resource_pao3l"]
+script = ExtResource("4_as8k0")
+kind = "fire_mage"
+level = 3
+
+[sub_resource type="Resource" id="Resource_x3yhl"]
+script = ExtResource("3_q3pow")
+kind = "tower"
+shore = true
+level = 3
+units = Array[ExtResource("4_as8k0")]([SubResource("Resource_pao3l")])
+
+[resource]
+script = ExtResource("5_nac7a")
+display_name = "Crabs on the shore"
+order = 11
+map_type = "coast"
+map_seed = 4
+speed = 0.33
+hero = "defend"
+civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+buildings = Array[String](["farm", "camp"])
+posts = Array[ExtResource("3_q3pow")]([SubResource("Resource_i3rm6"), SubResource("Resource_x3yhl")])
+enemies = Array[ExtResource("2_088e8")]([SubResource("Resource_1hc8i")])
+camera_from = SubResource("Resource_roym0")
+camera_to = SubResource("Resource_4t5qv")
+camera_zoom = 1.1

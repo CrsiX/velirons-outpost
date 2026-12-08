@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BuildingLevels" format=3 uid="uid://bgmap1s7m0kgm"]
+
+[ext_resource type="Script" uid="uid://cykggqtnv10ri" path="res://scripts/buildings/building_level_data.gd" id="1_xq7ph"]
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="2_o7iae"]
+[ext_resource type="Script" uid="uid://ilqddo1tw2g3" path="res://scripts/buildings/building_levels.gd" id="3_b6s5a"]
+
+[sub_resource type="Resource" id="Resource_vskfh"]
+script = ExtResource("2_o7iae")
+
+[sub_resource type="Resource" id="Resource_rv03h"]
+script = ExtResource("1_xq7ph")
+cost = SubResource("Resource_vskfh")
+
+[sub_resource type="Resource" id="Resource_xwiye"]
+script = ExtResource("2_o7iae")
+materials = 80
+
+[sub_resource type="Resource" id="Resource_xjsd1"]
+script = ExtResource("1_xq7ph")
+cost = SubResource("Resource_xwiye")
+work_time = 20.0
+
+[sub_resource type="Resource" id="Resource_wdf3l"]
+script = ExtResource("2_o7iae")
+materials = 140
+
+[sub_resource type="Resource" id="Resource_q41c0"]
+script = ExtResource("1_xq7ph")
+cost = SubResource("Resource_wdf3l")
+work_time = 30.0
+
+[resource]
+script = ExtResource("3_b6s5a")
+levels = Array[ExtResource("1_xq7ph")]([SubResource("Resource_rv03h"), SubResource("Resource_xjsd1"), SubResource("Resource_q41c0")])

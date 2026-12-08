@@ -19,7 +19,7 @@ var _overwrite := false
 
 func _ready() -> void:
 	super()
-	name_edit.max_length = int(Config.SAVE["name_max"])
+	name_edit.max_length = Config.SAVE_NAME_MAX
 	name_edit.text_changed.connect(func(_t: String) -> void:
 		_overwrite = false
 		refresh())
@@ -35,7 +35,7 @@ func bind(game: Game) -> void:
 ## Shown with the name prefilled.
 func open() -> void:
 	var map_text := MapJson.map_name(_game.map) if not _game.map.meta.is_empty() else Settings.map_type_name(_game.map.map_type)
-	name_edit.text = ("%s · %s" % [map_text, SaveGame.wave_text(_game.waves.wave).to_lower()]).left(int(Config.SAVE["name_max"]))
+	name_edit.text = ("%s · %s" % [map_text, SaveGame.wave_text(_game.waves.wave).to_lower()]).left(Config.SAVE_NAME_MAX)
 	_overwrite = false
 	refresh()
 	open_dialog()

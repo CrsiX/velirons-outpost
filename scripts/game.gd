@@ -18,7 +18,7 @@ const SPEEDS: Array[float] = [1.0, 2.0, 4.0, 0.0]
 
 const VILLAGE_SCRIPT := preload("res://scripts/systems/village.gd")
 
-## Map type (Config.MAP_TYPES) and seed; 0 = random seed.
+## Map type (data/map_types/) and seed; 0 = random seed.
 @export var map_seed := 0  # 0 = random every game
 var map_type := "temperate"
 ## No fog of war at all (every tile explored and watched): only for the
@@ -60,8 +60,8 @@ var restoring: Dictionary = {}
 ## This game was loaded from a save (or resumed in the lobby).
 var loaded := false
 var _slice_from := 0
-## How the villages start (Config.START_*; the tutorial's: Config.TUTORIAL).
-var start_resources: Dictionary = Config.START_RESOURCES.duplicate()
+## How the villages start (Config.START_*; the tutorial's: Config.TUTORIAL_*).
+var start_resources: Cost = Config.start_resources()
 var start_civilians: Array[String] = Config.START_CIVILIANS.duplicate()
 var start_buildings: Array[String] = Config.START_BUILDINGS.duplicate()
 
@@ -351,14 +351,14 @@ func refuse_start(text: String) -> void:
 
 ## The level is built: fade into it once its first frame is drawn. A co-op
 ## host first waits, paused, until every client has built it too (at most
-## Config.LOADING "wait_clients" real seconds), then all start together.
+## Config.LOADING_WAIT_CLIENTS real seconds), then all start together.
 func _fade_in() -> void:
 	await get_tree().process_frame  # (the level's first frame has been drawn)
 	await get_tree().process_frame
 	if networked and not is_client:
 		var was := get_tree().paused
 		get_tree().paused = true
-		var until := Time.get_ticks_msec() + int(float(Config.LOADING["wait_clients"]) * 1000.0)
+		var until := Time.get_ticks_msec() + int(Config.LOADING_WAIT_CLIENTS * 1000.0)
 		Loading.set_waiting(not Net.clients_loaded())
 		while not Net.clients_loaded() and Time.get_ticks_msec() < until:
 			await get_tree().process_frame
@@ -393,13 +393,13 @@ func _use_custom_map() -> void:
 
 ## The title backdrop builds its game over several frames, so the menu over it
 ## stays responsive: once the current frame has spent
-## Config.TITLE_BACKDROP["build_slice"] seconds on it (or with `force`), this
+## Config.TITLE_BACKDROP_BUILD_SLICE seconds on it (or with `force`), this
 ## waits for the next frame. Any other game is made at once (it returns
 ## straight away).
 func build_step(force := false) -> void:
 	if backdrop == null:
 		return
-	if not force and Time.get_ticks_usec() - _slice_from < int(float(Config.TITLE_BACKDROP["build_slice"]) * 1000000.0):
+	if not force and Time.get_ticks_usec() - _slice_from < int(Config.TITLE_BACKDROP_BUILD_SLICE * 1000000.0):
 		return
 	await get_tree().process_frame
 	_slice_from = Time.get_ticks_usec()
@@ -435,7 +435,7 @@ func _refresh_info() -> void:
 
 ## What hides the selection (a unit: its post) is drawn see-through.
 func _show_through() -> void:
-	_through_timer = float(Config.PICK["see_through_refresh"])
+	_through_timer = Config.PICK_SEE_THROUGH_REFRESH
 	var target: Building = selected if is_instance_valid(selected) else null
 	if is_instance_valid(selected_unit) and is_instance_valid(selected_unit.post):
 		target = selected_unit.post
@@ -453,7 +453,7 @@ func begin_build(kind: String) -> void:
 	station_unit = null
 	pending_tile = NO_TILE
 	hud.hide_place_confirm()
-	hud.set_mode_hint("Tap explored grass to place a %s" % Config.BUILDINGS[kind]["name"])
+	hud.set_mode_hint("Tap explored grass to place a %s" % BuildingData.find(StringName(kind)).display_name)
 	get_tree().quit_on_go_back = false  # (Android's back button cancels instead)
 
 
@@ -523,7 +523,7 @@ func deselect() -> void:
 
 ## A tap on the map (not placing or stationing): selects the front-most thing
 ## there; a tap on the selection selects the next one behind it there, and
-## after the last one nothing (Config.PICK, World.pick_all).
+## after the last one nothing (Config.PICK_*, World.pick_all).
 func _tap_select(world_pos: Vector2) -> void:
 	var stack := world.pick_all(world_pos)
 	var cycle: Array = _stack.get("list", [])
@@ -611,7 +611,7 @@ func _try_place(tile: Vector2i) -> bool:
 ## there with Build / Cancel beside it; a tap on that building, or Build,
 ## places it; a tap elsewhere moves it.
 func _touch_place(tile: Vector2i) -> void:
-	if pending_tile != NO_TILE and tile in Building.footprint(pending_tile, Config.BUILDINGS[build_kind]["size"]):
+	if pending_tile != NO_TILE and tile in Building.footprint(pending_tile, BuildingData.find(StringName(build_kind)).size):
 		confirm_place()
 	else:
 		show_pending(tile)
@@ -622,7 +622,7 @@ func show_pending(tile: Vector2i) -> void:
 	_preview(tile)
 	var err := construction.placement_error(build_kind, tile)
 	hud.show_place_confirm(err)
-	hud.set_mode_hint(err if err != "" else "Tap Build (or the %s) to build it here, or tap elsewhere to move it" % Config.BUILDINGS[build_kind]["name"].to_lower())
+	hud.set_mode_hint(err if err != "" else "Tap Build (or the %s) to build it here, or tap elsewhere to move it" % BuildingData.find(StringName(build_kind)).display_name.to_lower())
 
 
 ## The Build button beside the previewed building.
@@ -633,7 +633,7 @@ func confirm_place() -> void:
 
 ## Where the previewed building stands on screen (Build / Cancel go below it).
 func pending_screen_pos() -> Vector2:
-	var size: int = Config.BUILDINGS[build_kind]["size"]
+	var size: int = BuildingData.find(StringName(build_kind)).size
 	return camera.world_to_screen(Building.anchor_world(pending_tile, size))
 
 
@@ -671,10 +671,11 @@ func drop_build(screen_pos: Vector2) -> void:
 
 func _preview(tile: Vector2i) -> void:
 	var ok := construction.placement_error(build_kind, tile) == ""
-	var size: int = Config.BUILDINGS[build_kind]["size"]
+	var bd := BuildingData.find(StringName(build_kind))
+	var size := bd.size
 	var tiles := Building.footprint(tile, size)
-	var art: String = Config.BUILDINGS[build_kind]["art"]
-	var rng := Config.TOWER_RANGE.get(build_kind, 0.0) as float
+	var art := bd.art
+	var rng := (bd as TowerData).base_range if bd is TowerData else 0.0
 	if build_kind == "lightstone":
 		rng = Config.LIGHTSTONE_SIGHT
 	world.overlay.show_ghost(art, Building.anchor_world(tile, size), tiles, ok, Vector2(tile), rng, player_village.banner_tint())
@@ -930,7 +931,7 @@ func thief_steals(g: Enemy, store: Building = null) -> int:
 	var v: Village = g.target_village if is_instance_valid(g.target_village) else player_village
 	var gold := int(v.economy.amount("gold"))
 	var w := maxi(1, waves.wave)
-	var n := maxi(maxi(randi_range(w, 2 * w), roundi(gold * float(g.spec()["steal_share"]))), 0)
+	var n := maxi(maxi(randi_range(w, 2 * w), roundi(gold * (g.data() as ThiefData).steal_share)), 0)
 	n = mini(n, gold)
 	v.economy.add("gold", -n)
 	stats.count(v, "stolen", n)
@@ -945,7 +946,7 @@ func thief_steals(g: Enemy, store: Building = null) -> int:
 ## Whether `g`, getting in, raids at all: always, or with its kind's
 ## raid_chance (the small slimes). Rolled once per enemy (Enemy.raids).
 func raid_roll(g: Enemy) -> bool:
-	return raid_rng.randf() < float(g.spec().get("raid_chance", 1.0))
+	return raid_rng.randf() < g.data().raid_chance
 
 
 func on_enemy_reached_gate(g: Enemy) -> void:
@@ -959,21 +960,21 @@ func on_enemy_reached_gate(g: Enemy) -> void:
 		stats.count(v, "necro.raised_gate")
 	if g.kind == "rat":
 		# Rats burn nothing: they eat food and are gone.
-		var spec: Dictionary = g.spec()
-		var eat := maxi(int(spec["gate_eat"]), roundi(v.economy.amount("food") * float(spec["gate_eat_share"])))
+		var spec := g.data() as RatData
+		var eat := maxi(spec.gate_eat, roundi(v.economy.amount("food") * spec.gate_eat_share))
 		eat = mini(eat, int(v.economy.amount("food")))
 		v.economy.add("food", -eat)
 		stats.count(v, "rat_food_gate", eat)
 		v.events.info("%s got into the village and ate %d food" % [g.label().capitalize(), eat])
 		v.toast("A rat ate %d food!" % eat, Color("ffb07a"))
 		return
-	if str(g.spec().get("raid", "")) == "maul":
+	if g.data().raid == "maul":
 		_maul(g, v)
 		return
 	if g.raid_done:
 		return  # (it devastated the town hall: that was its raid)
 	if not (g.raids == 1 if g.raids >= 0 else raid_roll(g)):
-		v.events.debug("%s got into the village and %s" % [g.label().capitalize(), str(g.spec().get("gone", "melted away"))])
+		v.events.debug("%s got into the village and %s" % [g.label().capitalize(), g.data().gone])
 		return
 	v.events.debug("%s broke into the village" % g.label())
 	# The hut it got to (docs/siege-design.md §5.3); one at random if it came
@@ -1010,7 +1011,7 @@ func _maul(g: Enemy, v: Village) -> void:
 		return
 	v.population.kill(hut.resident, "when %s got into their hut" % g.label(), "enemies")
 	v.sound("raid")
-	v.toast("A %s got into the village and killed a villager!" % str(g.spec()["name"]).to_lower(), Color("ff7a6a"))
+	v.toast("A %s got into the village and killed a villager!" % g.data().display_name.to_lower(), Color("ff7a6a"))
 	check_defeat()
 
 
@@ -1213,12 +1214,39 @@ func building_info(b: Building) -> Dictionary:
 
 # --- unlocks (docs/world-design.md §9.4): global, for every village --------------------
 
-## Unlocked unit kinds / villager roles (Config.LOCKED keys).
+## Unlocked unit kinds / villager roles (of locked_kinds()).
 var unlocks: Dictionary = {}
 
 
+## Every unit kind and villager role that has to be unlocked first
+## (MilitaryData.locked, CivilianData.locked).
+static func locked_kinds() -> Array[String]:
+	var out: Array[String] = []
+	for id in MilitaryData.ids():
+		if MilitaryData.find(id).locked:
+			out.append(String(id))
+	for id in CivilianData.ids():
+		if CivilianData.find(id).locked:
+			out.append(String(id))
+	return out
+
+
+## What the player calls unit kind or villager role `key` ("Summoner").
+static func kind_name(key: String) -> String:
+	var m := MilitaryData.find(StringName(key))
+	return m.display_name if m != null else CivilianData.find(StringName(key)).display_name
+
+
+static func is_locked(key: String) -> bool:
+	var m := MilitaryData.find(StringName(key))
+	if m != null:
+		return m.locked
+	var c := CivilianData.find(StringName(key))
+	return c != null and c.locked
+
+
 func is_unlocked(key: String) -> bool:
-	return not Config.LOCKED.has(key) or unlocks.has(key)
+	return not is_locked(key) or unlocks.has(key)
 
 
 ## Can the village have `key` (a unit kind or villager role) now: unlocked,
@@ -1249,7 +1277,7 @@ func allows_building(kind: String) -> bool:
 	if kind == "market" and not market_enabled():
 		return false
 	if scenario == null:
-		return not Config.BUILDINGS.get(kind, {}).get("campaign", false)
+		return not (BuildingData.exists(StringName(kind)) and BuildingData.find(StringName(kind)).campaign)
 	return scenario.allows_building(kind)
 
 
@@ -1263,7 +1291,7 @@ func unlock(key: String, v: Village = null, who: Node = null) -> void:
 	if is_unlocked(key):
 		return
 	unlocks[key] = true
-	var what: String = Config.MILITARY[key]["name"] if Config.MILITARY.has(key) else Config.CIVILIANS[key]["name"]
+	var what := kind_name(key)
 	var by := ""
 	if v:
 		by = "%s's %s" % [v.village_name, (who.label() if who else "people")] if villages.size() > 1 else (who.label().capitalize() if who else "Your people")

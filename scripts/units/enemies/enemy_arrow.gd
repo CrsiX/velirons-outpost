@@ -22,7 +22,7 @@ func launch(p_archer: Enemy, p_target: Node, p_damage: float) -> void:
 	_start = p_archer.hit_point()
 	_end = _aim()
 	global_position = _start
-	var px := p_archer.stat("arrow_speed") * Iso.HALF_W * 1.4
+	var px := (p_archer.data() as LegionArcherData).arrow_speed * Iso.HALF_W * 1.4
 	_duration = clampf(_start.distance_to(_end) / maxf(px, 1.0), 0.1, 1.2)
 	z_index = 5
 
@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 	var source: Node = archer if is_instance_valid(archer) else null
 	if is_instance_valid(target):
 		if target is Building:
-			(target as Building).take_damage(damage, source, "projectile")
+			(target as Building).take_damage(damage, source, Damage.Category.PROJECTILE)
 		elif not target.dead:
-			target.take_damage(damage, source, "projectile")
+			target.take_damage(damage, source, Damage.Category.PROJECTILE)
 	queue_free()

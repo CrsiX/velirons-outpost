@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EnemyFamilyData" format=3 uid="uid://csot2p70l0ug4"]
+
+[ext_resource type="Script" uid="uid://d0jf2pa8ij5xd" path="res://scripts/units/enemy_family_data.gd" id="1_sxejv"]
+
+[resource]
+script = ExtResource("1_sxejv")
+display_name = "Undead"
+description = "Holy light hurts them, poison doesn't; corpses left lying rise again."
+order = 2

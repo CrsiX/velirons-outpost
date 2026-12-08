@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://cliw5chbac5k3"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_58o3t"]
+
+[resource]
+script = ExtResource("1_58o3t")
+display_name = "Scholar's tome"
+description = "She earns more XP."
+slot = 2
+order = 22
+xp = 1.25

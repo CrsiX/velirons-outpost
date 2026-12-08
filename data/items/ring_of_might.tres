@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bs6tb8y2pmd85"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_c53e5"]
+
+[resource]
+script = ExtResource("1_c53e5")
+display_name = "Ring of might"
+description = "Harder blows."
+slot = 2
+order = 18
+damage = 1.2

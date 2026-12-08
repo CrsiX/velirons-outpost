@@ -43,8 +43,8 @@ func sight_radius() -> float:
 
 ## 1 HP: any blow that hurts it after its defence class (a poison one
 ## doesn't) burns it (docs/siege-design.md §2b).
-func take_damage(amount: float, source: Node = null, category: String = "pure") -> void:
-	amount *= Config.defense_factor(defense(), category)
+func take_damage(amount: float, source: Node = null, category := Damage.Category.PURE) -> void:
+	amount *= defense_class().resist.factor(category)
 	if amount > 0.0 and is_intact() and can_be_hurt():
 		destroy(game.who(source) if source else "")
 
@@ -55,12 +55,8 @@ func can_repair() -> bool:
 
 
 ## A ruined hut is rebuilt for REPAIR_SHARE of a hut's price.
-static func rebuild_cost() -> Dictionary:
-	var out := {}
-	var full: Dictionary = Config.BUILDINGS["hut"]["cost"]
-	for k in full:
-		out[k] = ceili(full[k] * Config.REPAIR_SHARE)
-	return out
+static func rebuild_cost() -> Cost:
+	return BuildingData.find(&"hut").cost.share_up(Config.REPAIR_SHARE)
 
 
 ## Burns the hut down; whoever lived here dies with it.
@@ -112,11 +108,11 @@ func info() -> Dictionary:
 	elif ruined:
 		d["title"] = "Ruined Hut"
 		lines.append("Destroyed by enemies.")
-		lines.append("Rebuild for %s." % Config.cost_icons(Hut.rebuild_cost()))
+		lines.append("Rebuild for %s." % Hut.rebuild_cost().icons())
 		var actions: Array[Dictionary] = d["actions"]
 		actions.append({
 			"label": "Rebuild",
-			"disabled": not village.economy.can_afford(Hut.rebuild_cost()),
+			"disabled": not village.economy.can_afford_cost(Hut.rebuild_cost()),
 			"action": func() -> void: game.command("rebuild_hut", {"building": nid}),
 		})
 	else:

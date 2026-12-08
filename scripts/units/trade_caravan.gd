@@ -69,9 +69,9 @@ func init_cart(p_game: Game, p_market: Market, p_trip: Trip, p_cargo: Dictionary
 	village = market.village if market else p_village
 	trip = p_trip
 	cargo = p_cargo.duplicate()
-	max_hp = float(Config.MARKET["hp"])
+	max_hp = MarketData.instance().caravan_hp
 	hp = max_hp
-	speed = float(Config.MARKET["speed"])
+	speed = MarketData.instance().caravan_speed
 	_init_sprite(art_for(trip, village))
 	add_to_group("trade_caravans")
 	add_to_group("villagers")  # (enemies in reach hit it: is_exposed, take_damage)
@@ -135,8 +135,8 @@ func inside_walls() -> bool:
 	return false
 
 
-func take_damage(amount: float, source = null, category: String = "pure") -> void:
-	if dead or category == "poison" or game.is_client:
+func take_damage(amount: float, source = null, category := Damage.Category.PURE) -> void:
+	if dead or category == Damage.Category.POISON or game.is_client:
 		return
 	hp -= amount
 	var by: int = source.get_instance_id() if is_instance_valid(source) else 0
@@ -247,7 +247,7 @@ func _process(delta: float) -> void:
 	if _look <= 0.0:
 		_look = 0.5
 		if not returning and loaded() and village != null:
-			var to := mini(path_index + int(Config.MARKET["look_ahead"]), path.size())
+			var to := mini(path_index + MarketData.instance().look_ahead, path.size())
 			var at := first_block(game, village, path, path_index, to, trip == Trip.INCOMING)
 			if at >= 0:
 				_debug("enemy near waypoint %d %s (it is at %d of %d, at %s): turns back" % [at, str(Vector2i(path[at].round())), path_index, path.size(), str(current_tile())])
@@ -259,11 +259,11 @@ func _process(delta: float) -> void:
 
 
 ## Index of the first waypoint of `p` (from `from` up to `to`) that an enemy
-## `v` can see is within MARKET "blocked_radius" of, or -1. Camp guards and
+## `v` can see is within MarketData.blocked_radius of, or -1. Camp guards and
 ## faded ghosts don't count, nor, for `v`'s own carts (not `guild`), enemies
 ## that don't notice them (Camouflaged carts).
 static func first_block(p_game: Game, v: Village, p: PackedVector2Array, from: int, to: int, guild := false) -> int:
-	var r := float(Config.MARKET["blocked_radius"])
+	var r := MarketData.instance().blocked_radius
 	var foes: Array[Vector2] = []
 	for node in p_game.get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
@@ -302,7 +302,7 @@ func _arrive() -> void:
 	match trip:
 		Trip.OUTGOING:
 			var value := Market.edge_value(cargo) if item == "" else floori(Market.guild_value(item))
-			var rate := market.tax() if is_instance_valid(market) else float(Config.MARKET["levels"][0]["tax"])
+			var rate := market.tax() if is_instance_valid(market) else MarketData.instance().level(1).tax
 			var gold := floori(value * (1.0 - rate))
 			village.economy.add("gold", gold, "trade")
 			game.stats.count(village, "trade.sold")
@@ -351,7 +351,7 @@ func _arrive() -> void:
 ## Back where it set off: a cart turned back unloads into the market again
 ## (an order goes back on the book; a load for the edge tops up the load
 ## being packed to one full load, the rest goes back on the for-sale pile,
-## so no caravan ever leaves with more than MARKET "load"; an item goes back
+## so no caravan ever leaves with more than MarketData.caravan_load; an item goes back
 ## on sale, sold as it was), then it is gone. A market torn down meanwhile:
 ## an order's gold back to its buyer, goods into the village, an item into
 ## the armoury (docs/market-design.md §5).
@@ -364,7 +364,7 @@ func _home() -> void:
 		_home_to_nothing()
 	elif item != "":
 		var again := {"u": game.next_id("item sale"), "id": item, "price": item_price, "wait": -1.0, "guild": trip == Trip.OUTGOING,
-			"buyer": buyer.id if trip == Trip.ORDER and buyer != null else -1, "gold": escrow, "packed": float(Config.MARKET["item_pack_time"])}
+			"buyer": buyer.id if trip == Trip.ORDER and buyer != null else -1, "gold": escrow, "packed": MarketData.instance().item_pack_time}
 		market.sales.push_front(again)
 		_debug("home at %s with %s: it waits to go again" % [market_name(), _cargo_text()])
 	elif trip == Trip.ORDER and buyer != null:
@@ -375,12 +375,12 @@ func _home() -> void:
 		var to_load := {}
 		var to_pile := {}
 		for good in cargo:
-			var n := mini(int(cargo[good]), maxi(int(Config.MARKET["load"]) - market.packed_total(), 0))
+			var n := mini(int(cargo[good]), maxi(MarketData.instance().caravan_load - market.packed_total(), 0))
 			market.packed[good] = int(market.packed.get(good, 0)) + n
 			market.pile[good] = int(market.pile.get(good, 0)) + int(cargo[good]) - n
 			to_load[good] = n
 			to_pile[good] = int(cargo[good]) - n
-		_debug("home at %s: %s back into the load (now %d / %d), %s back on the pile" % [market_name(), Market._goods_text(to_load), market.packed_total(), int(Config.MARKET["load"]), Market._goods_text(to_pile)])
+		_debug("home at %s: %s back into the load (now %d / %d), %s back on the pile" % [market_name(), Market._goods_text(to_load), market.packed_total(), MarketData.instance().caravan_load, Market._goods_text(to_pile)])
 	cargo = {}
 	item = ""
 	_vanish()

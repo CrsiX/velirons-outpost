@@ -376,5 +376,5 @@ func _decor() -> void:
 		for x in SIZE:
 			var t := Vector2i(x, y)
 			var v := m.get_terrain(t)
-			if (v == MapData.Terrain.GRASS or v == MapData.Terrain.DESERT) and not m.in_village(t) and not objects.has(t) and rng.randf() < float(Config.ZONES[m.zone(t)]["decor"]):
+			if (v == MapData.Terrain.GRASS or v == MapData.Terrain.DESERT) and not m.in_village(t) and not objects.has(t) and rng.randf() < m.zone_data(t).decor:
 				m.decor[t] = MapTidy.decor_for(m, t)

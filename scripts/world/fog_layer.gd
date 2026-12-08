@@ -213,7 +213,7 @@ func update_surveillance() -> void:
 func _unit_reveal(node: Node, vid: int) -> void:
 	var c: Vector2 = node.sight_center()
 	if reveal(c, Config.UNIT_REVEAL, vid) > 0 and node is Hero:
-		(node as Hero).on_action("explore")
+		(node as Hero).on_action(HeroData.XpAction.EXPLORE)
 
 
 ## Which village an observer watches for: its own (units, buildings, a

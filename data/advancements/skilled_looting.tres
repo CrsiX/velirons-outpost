@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://btxa65yaudcc0"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_kv0xb"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_ilssc"]
+
+[sub_resource type="Resource" id="Resource_0n7wf"]
+script = ExtResource("1_kv0xb")
+gold = 200
+
+[resource]
+script = ExtResource("2_ilssc")
+display_name = "Skilled looting"
+description = "Earn 25 % more gold per kill (at least 1 more)."
+tier = 2
+category = 3
+cost = SubResource("Resource_0n7wf")
+time = 75.0
+order = 27
+needs = Array[String](["butchery", "tanning"])
+deed_stat = "earn.gold"
+deed_count = 1000
+deed_text = "gold earned"
+kill_gold = 0.25

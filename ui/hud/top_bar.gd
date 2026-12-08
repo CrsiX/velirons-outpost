@@ -138,9 +138,9 @@ func height() -> float:
 	return get_combined_minimum_size().y
 
 
-## The statistics can be opened (from Config.STATS["from_wave"], and after the game).
+## The statistics can be opened (from Config.STATS_FROM_WAVE, and after the game).
 func stats_available() -> bool:
-	return _game != null and (_game.waves.wave >= int(Config.STATS["from_wave"]) or _game.game_over or ended)
+	return _game != null and (_game.waves.wave >= Config.STATS_FROM_WAVE or _game.game_over or ended)
 
 
 ## Call now (and the . key): the next wave now, only while the button is on.
@@ -215,7 +215,7 @@ func _refresh_resources() -> void:
 func _refresh_wave() -> void:
 	var on := stats_available()
 	stats_button.modulate.a = 1.0 if on else 0.45
-	stats_button.tooltip_text = "Statistics (T)" if on else "Available in wave %d" % int(Config.STATS["from_wave"])
+	stats_button.tooltip_text = "Statistics (T)" if on else "Available in wave %d" % Config.STATS_FROM_WAVE
 	var w := _game.waves
 	enemies_label.text = str(w.enemies_left())
 	if w.in_progress():

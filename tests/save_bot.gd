@@ -10,7 +10,7 @@ extends "res://tests/bot_base.gd"
 ## Exits 0 when every check passes.
 
 const DIR := "user://save_bot"
-const ELEMENTAL_SCRIPT := preload("res://scripts/units/earth_elemental.gd")
+const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
 
 
 func _run() -> void:
@@ -185,7 +185,7 @@ func _single() -> void:
 	var summoner := v.army.recruit("summoner")
 	v.army.station(summoner, walls[1])
 	v.army._on_arrived(summoner.walker)
-	var el: EarthElemental = ELEMENTAL_SCRIPT.new()
+	var el: Summon = SUMMON_SCRIPT.new()
 	el.village = v
 	el.setup(game, walls[1].tile, walls[1].work_tile(), 30.0, 5.0, "earth")
 	el.uid = game.next_id("elemental")
@@ -227,7 +227,7 @@ func _single() -> void:
 	w.remove_tree(trees[0])
 	w.chop_tree(trees[1], 2.5)
 	game.fog.reveal(Vector2(c + Vector2i(12, 0)), 4.0, v.id)
-	v.relics.append(Config.RELICS.keys()[0])
+	v.relics.append(String(RelicData.ids()[0]))
 	await frames(10)
 	# Right before saving (no frame in between): a forester at his tree, a builder out in the field.
 	var forester: Forester = null
@@ -311,8 +311,8 @@ func _single() -> void:
 	check(down2.state == MilitaryUnit.State.DOWNED and down2.revive_left > 0.0, "the downed unit waits to revive")
 	var summ2 := game.entity(ids["summoner"]) as MilitaryUnit
 	var summons: Array = (summ2.behavior as SummonerBehavior).summons
-	# (idle, it heals SUMMONS "regen" per second from the load on)
-	check(summons.size() == 1 and (summons[0] as EarthElemental).hp >= 16.99 and (summons[0] as EarthElemental).hp < 20.0, "the summoner's elemental is back, as hurt as it was")
+	# (idle, it heals its SummonData.regen per second from the load on)
+	check(summons.size() == 1 and (summons[0] as Summon).hp >= 16.99 and (summons[0] as Summon).hp < 20.0, "the summoner's elemental is back, as hurt as it was")
 	h = game.hero
 	check(h.level == 1 and h.xp == 33 and not h.at_home and (h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).task == HeroExploreJob.Task.CARRYING and not h.path.is_empty(),
 		"the hero: level 2, her XP, out in the field carrying her loot home (%d, %d, %s, %d)" % [h.level, h.xp, h.at_home, (h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).task])
@@ -412,8 +412,8 @@ func _files() -> void:
 		SaveGame.write(SaveGame.auto_path("old%d" % i), ah, r["body"])
 	SaveGame._prune_autosaves()
 	var autos := SaveGame.list(false).filter(func(e: Dictionary) -> bool: return str(e["path"]).get_file().begins_with(SaveGame.AUTO_PREFIX))
-	check(autos.size() == int(Config.SAVE["keep_autosaves"]) and not FileAccess.file_exists(SaveGame.auto_path("old0")) and FileAccess.file_exists(good),
-		"autosaves are kept for the newest %d games only" % int(Config.SAVE["keep_autosaves"]))
+	check(autos.size() == Config.SAVE_KEEP_AUTOSAVES and not FileAccess.file_exists(SaveGame.auto_path("old0")) and FileAccess.file_exists(good),
+		"autosaves are kept for the newest %d games only" % Config.SAVE_KEEP_AUTOSAVES)
 	check(SaveGame.path_for("Auto-1").get_file() != SaveGame.auto_path("1").get_file() and SaveGame.path_for("My / Game!").get_file() == "my-game.vsave",
 		"save names make safe file names, never an autosave's")
 	# The title screen's Continue.

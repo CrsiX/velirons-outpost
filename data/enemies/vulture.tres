@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="VultureData" format=3 uid="uid://by5oq6f7cpomo"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_g8v1l"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_0ke61"]
+[ext_resource type="Script" uid="uid://c7g4cj72c2exu" path="res://scripts/units/enemies/vulture_data.gd" id="3_v8g6f"]
+
+[sub_resource type="Resource" id="Resource_ke6fl"]
+script = ExtResource("1_g8v1l")
+food = 3
+
+[sub_resource type="Resource" id="Resource_s8jme"]
+script = ExtResource("2_0ke61")
+projectile = 1.25
+fire = 1.25
+holy = 0.75
+
+[resource]
+script = ExtResource("3_v8g6f")
+from_wave = 6
+per_corpses = 5
+max_packs = 3
+birds = Vector2i(2, 4)
+bird_gap = 0.4
+never_eats = Array[String](["vulture", "wrathwood"])
+eat_time = 4.0
+vanish_chance = 0.5
+grow = 0.25
+max_meals = 4
+search_time = 10.0
+search_spread = 3.0
+hidden_time = 3.0
+chase = 6.0
+flee_time = 8.0
+flee_margin = 1.0
+behavior = "vulture"
+display_name = "Vulture"
+description = "Carrion birds that come for the dead left on the field. Every corpse they eat is loot lost, and each meal makes them stronger. They leave once nothing is left to eat."
+art = "vulture"
+order = 17
+family = &"beasts"
+hp = 18.0
+speed = 1.6
+damage = 3.0
+attack_cooldown = 1.0
+resist = SubResource("Resource_s8jme")
+gold_on_kill = 2
+collect = SubResource("Resource_ke6fl")
+flying = true
+own_way = true
+landed_art = "vulture_landed"
+entry = "none"

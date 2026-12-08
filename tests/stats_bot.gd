@@ -121,7 +121,7 @@ func _single() -> void:
 	await frames(2)
 	check(st.value(0, "kills") == 1.0 and st.value(0, "kill.goblin") == 1.0 and st.value(0, "kill_by.hero") == 1.0, "a goblin killed by the hero: counted by kind and by whom")
 	check(st.value(0, "hero.kills") == 1.0 and not (st.villages[0]["hero_waves"] as Dictionary).is_empty(), "the hero's kills, per wave too")
-	check(st.value(0, "earn.gold.kills") - gold0 == float(Config.enemy_stat("goblin", "gold_on_kill")), "its kill gold counts as gold from kills")
+	check(st.value(0, "earn.gold.kills") - gold0 == float(EnemyData.find(&"goblin").scaled_gold_on_kill()), "its kill gold counts as gold from kills")
 	var tower := _tower()
 	var o := game.waves.debug_spawn("orc", v)
 	kill(o, tower)
@@ -149,9 +149,9 @@ func _single() -> void:
 	game.economy.add("gold", 500)
 	check(st.value(0, "earn.food") == food0, "resources without a source (debug, start) aren't earnings")
 	v.population.recruit("builder")
-	check(st.value(0, "recruit.builder") == 1.0 and st.value(0, "spend.food.villagers") == float(Config.CIVILIANS["builder"]["cost"]["food"]), "a recruit: counted, and its food as spent on villagers")
+	check(st.value(0, "recruit.builder") == 1.0 and st.value(0, "spend.food.villagers") == float(CivilianData.find(&"builder").cost.food), "a recruit: counted, and its food as spent on villagers")
 	v.army.recruit("archer")
-	check(st.value(0, "units_recruited") == 1.0 and st.value(0, "spend.gold.units") == float(Config.MILITARY["archer"]["cost"]["gold"]), "an archer: counted, and its gold as spent on units")
+	check(st.value(0, "units_recruited") == 1.0 and st.value(0, "spend.gold.units") == float(MilitaryData.find(&"archer").cost.gold), "an archer: counted, and its gold as spent on units")
 	var huts0 := v.intact_huts().size()
 	var hut: Hut = null
 	for h in v.intact_huts():

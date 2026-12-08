@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MilitaryData" format=3 uid="uid://diriel4lj2p1k"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_3dqua"]
+[ext_resource type="Script" uid="uid://bpcvi6tyedjj" path="res://scripts/units/military_data.gd" id="2_frk3j"]
+
+[sub_resource type="Resource" id="Resource_s1uo6"]
+script = ExtResource("1_3dqua")
+
+[sub_resource type="Resource" id="Resource_egefg"]
+script = ExtResource("1_3dqua")
+gold = 50
+
+[resource]
+script = ExtResource("2_frk3j")
+display_name = "Acolyte"
+description = "Prays, and a beam of holy light falls on the enemy from above. Short reach out of the barracks; holy damage hurts the undead most."
+order = 15
+posts = Array[String](["tower", "barracks"])
+recruit = true
+cost = SubResource("Resource_egefg")
+locked = true
+branch_cost = SubResource("Resource_s1uo6")
+speed = 1.7
+attack = &"holy_beam"
+field_range = 1.6
+glow = Color(1, 0.9137255, 0.627451, 1)
+cast_art = "unit_acolyte_cast"
+targeting_better = "unholy"
+upgrade_gold = Vector2(50, 300)
+train_xp = Vector2(35, 400)
+hp = Vector2(30, 90)
+damage = Vector2(6.5, 36)
+cooldown = Vector2(1, 0.48)

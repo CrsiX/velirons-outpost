@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://b6fonr4vljkr5"]
+
+[ext_resource type="Script" uid="uid://bpm5jd0e0c7hr" path="res://scripts/systems/item_data.gd" id="1_lo6h0"]
+
+[resource]
+script = ExtResource("1_lo6h0")
+display_name = "Soldier's boots"
+description = "Her own boots: no effect."
+slot = 3
+order = 23
+slot_default = true

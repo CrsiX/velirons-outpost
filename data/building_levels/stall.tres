@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="BuildingLevels" format=3 uid="uid://c1xlhyrcuw156"]
+
+[ext_resource type="Script" uid="uid://cykggqtnv10ri" path="res://scripts/buildings/building_level_data.gd" id="1_w0l2n"]
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="2_q6n2y"]
+[ext_resource type="Script" uid="uid://l6vk5sxx5llb" path="res://scripts/buildings/stall_lot.gd" id="3_8ykus"]
+[ext_resource type="Script" uid="uid://cjf6cbbir65l2" path="res://scripts/buildings/stall_level_data.gd" id="4_vanar"]
+[ext_resource type="Script" uid="uid://ilqddo1tw2g3" path="res://scripts/buildings/building_levels.gd" id="5_tu4ov"]
+
+[sub_resource type="Resource" id="Resource_vodjy"]
+script = ExtResource("2_q6n2y")
+
+[sub_resource type="Resource" id="Resource_duyir"]
+script = ExtResource("3_8ykus")
+amount = 10
+gold = 15
+
+[sub_resource type="Resource" id="Resource_0pp2q"]
+script = ExtResource("3_8ykus")
+good = 1
+amount = 10
+gold = 12
+
+[sub_resource type="Resource" id="Resource_wh6be"]
+script = ExtResource("4_vanar")
+display_name = "Peddler's Stall"
+stock = 30
+refill = 6.0
+lots = Array[ExtResource("3_8ykus")]([SubResource("Resource_duyir"), SubResource("Resource_0pp2q")])
+cost = SubResource("Resource_vodjy")
+
+[sub_resource type="Resource" id="Resource_mc327"]
+script = ExtResource("2_q6n2y")
+
+[sub_resource type="Resource" id="Resource_3xwje"]
+script = ExtResource("3_8ykus")
+amount = 15
+gold = 20
+
+[sub_resource type="Resource" id="Resource_hc0xf"]
+script = ExtResource("3_8ykus")
+good = 1
+amount = 15
+gold = 15
+
+[sub_resource type="Resource" id="Resource_xtbh0"]
+script = ExtResource("4_vanar")
+display_name = "Trade Stall"
+stock = 60
+refill = 12.0
+lots = Array[ExtResource("3_8ykus")]([SubResource("Resource_3xwje"), SubResource("Resource_hc0xf")])
+cost = SubResource("Resource_mc327")
+
+[sub_resource type="Resource" id="Resource_w80ks"]
+script = ExtResource("2_q6n2y")
+
+[sub_resource type="Resource" id="Resource_5iulk"]
+script = ExtResource("3_8ykus")
+amount = 25
+gold = 30
+
+[sub_resource type="Resource" id="Resource_o7ufy"]
+script = ExtResource("3_8ykus")
+good = 1
+amount = 25
+gold = 22
+
+[sub_resource type="Resource" id="Resource_sgolj"]
+script = ExtResource("4_vanar")
+display_name = "Guild Market"
+stock = 120
+refill = 24.0
+lots = Array[ExtResource("3_8ykus")]([SubResource("Resource_5iulk"), SubResource("Resource_o7ufy")])
+cost = SubResource("Resource_w80ks")
+
+[resource]
+script = ExtResource("5_tu4ov")
+levels = Array[ExtResource("1_w0l2n")]([SubResource("Resource_wh6be"), SubResource("Resource_xtbh0"), SubResource("Resource_sgolj")])

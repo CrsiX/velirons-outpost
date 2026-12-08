@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="HealerData" format=3 uid="uid://cbdgh2xef6ens"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_fcynf"]
+[ext_resource type="Script" uid="uid://buow7rh6hki05" path="res://scripts/units/healer_data.gd" id="2_iv6ra"]
+
+[sub_resource type="Resource" id="Resource_ng0hw"]
+script = ExtResource("1_fcynf")
+gold = 120
+
+[sub_resource type="Resource" id="Resource_bfrot"]
+script = ExtResource("1_fcynf")
+
+[resource]
+script = ExtResource("2_iv6ra")
+heal = Vector2(6, 30)
+radius = Vector2(2.5, 3.5)
+display_name = "Healing Mage"
+description = "No damage. Heals every allied unit and hero around it (not summons): in a tower as far as the tower reaches, elsewhere within its own radius."
+short_description = Array[String](["no damage"])
+order = 13
+role = 3
+posts = Array[String](["tower", "barracks"])
+cost = SubResource("Resource_bfrot")
+branch_of = "apprentice"
+branch_cost = SubResource("Resource_ng0hw")
+speed = 1.6
+attack = &"heal"
+upgrade_gold = Vector2(60, 300)
+train_xp = Vector2(40, 400)
+hp = Vector2(29, 65)
+cooldown = Vector2(3, 1.4)

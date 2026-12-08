@@ -34,6 +34,67 @@ func _entry(tab: String, name: String) -> Dictionary:
 	return {}
 
 
+## What doesn't match between Damage.Category and Resistances: every category
+## needs a field named by its id, read by factor() for that category alone, and
+## no field may be left over.
+func _resistances_match() -> Array[String]:
+	return _by_category_match(func() -> Resource: return Resistances.new(), func(r: Resource, c: Damage.Category) -> float: return (r as Resistances).factor(c), 1.0)
+
+
+## The same for BlockChances (chance(), 0 by default).
+func _blocks_match() -> Array[String]:
+	return _by_category_match(func() -> Resource: return BlockChances.new(), func(r: Resource, c: Damage.Category) -> float: return (r as BlockChances).chance(c), 0.0)
+
+
+## What doesn't match between Damage.Category and a resource with one field per
+## category (made by `make`, read by `read`, each field `none` by default).
+func _by_category_match(make: Callable, read: Callable, none: float) -> Array[String]:
+	var out: Array[String] = []
+	var fields: Array[String] = []
+	for p in (make.call() as Resource).get_property_list():
+		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			fields.append(p["name"])
+	for c: Damage.Category in Damage.Category.values():
+		var id := String(Damage.id(c))
+		if not id in fields:
+			out.append("no field %s" % id)
+			continue
+		fields.erase(id)
+		var r: Resource = make.call()
+		r.set(id, 0.5)
+		for o: Damage.Category in Damage.Category.values():
+			if not is_equal_approx(float(read.call(r, o)), 0.5 if o == c else none):
+				out.append("read(%s) with %s set" % [Damage.id(o), id])
+	for f in fields:
+		out.append("field %s has no category" % f)
+	return out
+
+
+
+## What doesn't match between HeroData.XpAction and the hero's XP fields: every
+## action needs a field xp_<id>, read by xp_for() for that action alone, and no
+## xp_ field may be left over.
+func _hero_xp_match() -> Array[String]:
+	var out: Array[String] = []
+	var fields: Array[String] = []
+	for p in HeroData.new().get_property_list():
+		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and str(p["name"]).begins_with("xp_"):
+			fields.append(p["name"])
+	for a: HeroData.XpAction in HeroData.XpAction.values():
+		var field := "xp_" + HeroData.xp_id(a)
+		if not field in fields:
+			out.append("no field %s" % field)
+			continue
+		fields.erase(field)
+		var d := HeroData.new()
+		d.set(field, 7.0)
+		for o: HeroData.XpAction in HeroData.XpAction.values():
+			if not is_equal_approx(d.xp_for(o), 7.0 if o == a else 0.0):
+				out.append("xp_for(%s) with %s set" % [HeroData.xp_id(o), field])
+	for f in fields:
+		out.append("field %s has no action" % f)
+	return out
+
 func _facts(tab: String, name: String) -> String:
 	var e := _entry(tab, name)
 	return "\n".join(e.get("facts", PackedStringArray()))
@@ -46,40 +107,43 @@ func _all_in(names: Array[String], wanted: Array, what: String) -> void:
 
 func _pages() -> void:
 	print("-- the pages")
-	_all_in(_names("enemies"), Config.ENEMIES.values().filter(func(e: Dictionary) -> bool: return e.get("library", true)).map(func(e: Dictionary) -> String: return e.get("library_name", e["name"])), "enemies")
-	_all_in(_names("units"), Config.MILITARY_TREE.map(func(k: String) -> String: return Config.MILITARY[k]["name"]), "units, specialisations too")
-	_all_in(_names("units"), Config.SUMMONS.values().map(func(s: Dictionary) -> String: return s["name"]), "summoned elementals")
-	_all_in(_names("buildings"), Config.BUILDINGS.values().map(func(b: Dictionary) -> String: return b["name"]) + ["Wall Tower"], "buildings")
-	_all_in(_names("villagers"), Config.CIVILIAN_ORDER.map(func(k: String) -> String: return Config.CIVILIANS[k]["name"]), "villagers, locked ones too")
+	_all_in(_names("enemies"), EnemyData.ids().filter(func(k: StringName) -> bool: return EnemyData.find(k).library).map(func(k: StringName) -> String: return EnemyData.find(k).library_title()), "enemies")
+	_all_in(_names("units"), MilitaryData.ids().map(func(k: StringName) -> String: return MilitaryData.find(k).display_name), "units, specialisations too")
+	_all_in(_names("units"), SummonData.ids().map(func(k: StringName) -> String: return SummonData.find(k).display_name), "summoned elementals")
+	_all_in(_names("buildings"), BuildingData.buildings().map(func(k: StringName) -> String: return BuildingData.find(k).display_name) + ["Wall Tower"], "buildings")
+	_all_in(_names("villagers"), CivilianData.ids().map(func(k: StringName) -> String: return CivilianData.find(k).display_name), "villagers, locked ones too")
 	var modes: Array = []
 	for m in Hero.MODE_NAMES:
 		modes.append("Mode: %s" % m + (" (co-op)" if m == "Support" else ""))
 	_all_in(_names("hero"), ["Hero", "Earning XP"] + modes, "the hero and her modes")
-	_all_in(_names("places"), Config.TREASURES.values().filter(func(t: Dictionary) -> bool: return not t.get("campaign", false)).map(func(t: Dictionary) -> String: return t["name"]) + ["Relics", "Monster camp", "Monster lair", "Mine", "Ruined watchtower"], "treasures and places")
-	var relic_names: Array = Config.RELICS.values().map(func(r: Dictionary) -> String: return r["name"])
+	_all_in(_names("places"), TreasureData.ids().map(func(id: StringName) -> TreasureData: return TreasureData.find(id)).filter(func(t: TreasureData) -> bool: return not t.campaign).map(func(t: TreasureData) -> String: return t.display_name) + ["Relics", "Monster camp", "Monster lair", "Mine", "Ruined watchtower"], "treasures and places")
+	var relic_names: Array = RelicData.ids().map(func(id: StringName) -> String: return RelicData.find(id).display_name)
 	_all_in(_names("relics"), relic_names, "every relic: village-wide and map-wide")
-	check(not _names("relics").any(func(n: String) -> bool: return Config.ITEMS.values().any(func(it: Dictionary) -> bool: return it["name"] == n)), "the Relics page lists no equipment")
+	check(not _names("relics").any(func(n: String) -> bool: return ItemData.ids().any(func(id: String) -> bool: return ItemData.find(id).display_name == n)), "the Relics page lists no equipment")
 	check("Co-op games only" in _facts("relics", "Peace ribbon"), "the peace ribbon: co-op only")
-	_all_in(_names("places"), Config.UNLOCK_SITES.values().map(func(s: Dictionary) -> String: return s["name"]), "unit-unlock sites")
+	_all_in(_names("places"), UnlockSiteData.ids().map(func(id: StringName) -> String: return UnlockSiteData.find(id).display_name), "unit-unlock sites")
 	# The numbers are Config's.
 	var gob := _facts("enemies", "Goblin")
-	check(("HP %s" % Library._n(Config.enemy_stat("goblin", "hp"))) in gob and "from wave 1" in gob, "goblin: HP and first wave from Config\n%s" % gob)
-	check("from wave %d" % Config.WAVE_MIX["vampire"]["from_wave"] in _facts("enemies", "Vampire") and "magical" in _facts("enemies", "Vampire"), "vampire: its wave and its resistance")
+	check(("HP %s" % Library._n(EnemyData.find(&"goblin").scaled_hp())) in gob and "from wave 1" in gob, "goblin: HP and first wave from Config\n%s" % gob)
+	check("from wave %d" % EnemyData.find(&"vampire").wave_mix.from_wave in _facts("enemies", "Vampire") and "magical" in _facts("enemies", "Vampire"), "vampire: its wave and its resistance")
 	check("leaves no corpse" in _facts("enemies", "Rat") and "in packs" in _facts("enemies", "Rat"), "rats: packs, no corpse")
 	check("Flies" in _facts("enemies", "Gargoyle"), "gargoyles fly")
 	var arch := _facts("units", "Archer")
-	check(("Recruit: %s" % Config.cost_text(Config.MILITARY["archer"]["cost"])) in arch and "Crossbowman, Swiftbowman" in arch, "archer: cost and specialisations\n%s" % arch)
+	check(("Recruit: %s" % MilitaryData.find(&"archer").cost.text()) in arch and "Crossbowman, Swiftbowman" in arch, "archer: cost and specialisations\n%s" % arch)
 	check("Barracks only" in _facts("units", "Shield Bearer"), "shield bearers: barracks only")
 	check("found first" in _facts("units", "Summoner") and "stone circle" in _facts("units", "Summoner"), "summoner: found at the stone circle")
 	check("specialisation of the Apprentice" in _facts("units", "Fire Mage"), "fire mage: an apprentice's specialisation")
-	check(("%s tiles" % Library._n(Config.TOWER_RANGE["tower"])) in _facts("buildings", "Watchtower"), "watchtower: its range")
+	check(("%s tiles" % Library._n((BuildingData.find(&"tower") as TowerData).base_range)) in _facts("buildings", "Watchtower"), "watchtower: its range")
 	check("3 benches" in _facts("buildings", "Barracks"), "barracks: its levels")
 	check("found first" in _facts("villagers", "Miner"), "miner locked")
-	check(("%d XP for level 2" % Config.hero_level_cost(0)) in _facts("hero", "Hero"), "hero: level cost")
+	check(("%d XP for level 2" % HeroData.instance().level_cost(0)) in _facts("hero", "Hero"), "hero: level cost")
+	check(_hero_xp_match().is_empty(), "HeroData: one xp_ field per XP action, each read by xp_for() (%s)" % [", ".join(_hero_xp_match())])
 	var lair := _facts("places", "Monster lair")
 	check(("wave %d" % Config.LAIR_FROM_WAVE) in lair and "Crypt" in lair, "lairs: their wave and kinds\n%s" % lair)
 	# The Damage page: an entry per category, who deals it and who resists it, all from Config.
-	check(Config.DAMAGE_CATEGORIES.all(func(c: String) -> bool: return Config.DAMAGE_INFO.has(c)) and _names("damage").size() == Config.DAMAGE_CATEGORIES.size() + Config.DEFENSE_CLASSES.size(), "damage: an entry for every category (Config.DAMAGE_INFO) and every defence class")
+	check(Damage.Category.values().all(func(c: Damage.Category) -> bool: return DamageCategoryData.of(c) != null) and DamageCategoryData.ids().size() == Damage.Category.size() and _names("damage").size() == Damage.Category.size() + DefenseClassData.ids().size(), "damage: an entry for every category (data/damage_categories/, none more) and every defence class")
+	check(_resistances_match().is_empty(), "Resistances: one field per damage category, each read by factor() (%s)" % [", ".join(_resistances_match())])
+	check(_blocks_match().is_empty(), "BlockChances: one field per damage category, each read by chance() (%s)" % [", ".join(_blocks_match())])
 	var poison := _facts("damage", "Poison")
 	check("spider mother" in poison and "snake" in poison and "Skeleton x0" in poison and "Slime x0" in poison and "take x0 of it" in poison, "poison: the spider mother and the snake; the undead, slimes and the raised immune\n%s" % poison)
 	var wood := _facts("damage", "Wood defence")
@@ -88,15 +152,20 @@ func _pages() -> void:
 	var snake := _facts("enemies", "Snake")
 	check("Beasts:" in snake and "Poisons:" in snake and "lurks outside" in snake and "kills a villager" in snake, "snake: a beast, poisons, lurks, mauls\n%s" % snake)
 	# Enemies come family by family.
-	var fams: Array = []
+	var fams: Array[StringName] = []
 	for e in Library.entries("enemies"):
-		var kind: String = Config.ENEMIES.keys().filter(func(k: String) -> bool: return Config.ENEMIES[k].get("library_name", Config.ENEMIES[k]["name"]) == e["name"])[0]
-		var fam: String = Config.ENEMIES[kind]["family"]
+		var kind: StringName = EnemyData.ids().filter(func(k: StringName) -> bool: return EnemyData.find(k).library_title() == e["name"])[0]
+		var fam := EnemyData.find(kind).family
 		if fams.is_empty() or fams[-1] != fam:
 			fams.append(fam)
-	check(fams == Config.ENEMY_FAMILY_ORDER, "enemies are listed family by family %s" % str(fams))
-	check(Config.ENEMIES.values().all(func(e: Dictionary) -> bool: return Config.ENEMY_FAMILIES.has(e.get("family", ""))), "every enemy kind has a family")
-	check(Config.BUILDINGS.values().all(func(b: Dictionary) -> bool: return Config.DEFENSE_CLASSES.has(b.get("defense", ""))), "every building kind has a defence class")
+	check(fams == EnemyFamilyData.ids(), "enemies are listed family by family %s" % str(fams))
+	check(EnemyData.ids().all(func(k: StringName) -> bool: return EnemyFamilyData.exists(EnemyData.find(k).family)), "every enemy kind has a family")
+	check(Config.LAIRS.values().all(func(t: String) -> bool: return LairThemeData.exists(StringName(t))), "every zone's lair has a theme")
+	for t in LairThemeData.ids():
+		var th := LairThemeData.find(t)
+		check((th.kinds + th.guards).all(func(k: String) -> bool: return EnemyData.exists(k)), "lair theme %s names enemy kinds" % t)
+	check(BuildingData.buildings().all(func(k: StringName) -> bool: return DefenseClassData.exists(StringName(BuildingData.find(k).defense))) and PieceMaterialData.ids().all(func(m: StringName) -> bool: return DefenseClassData.exists(StringName(PieceMaterialData.find(m).defense))), "every building kind and wall material has a defence class")
+	check(CivilianData.ids().all(func(r: StringName) -> bool: return CivilianData.find(r).works_at == "" or BuildingData.is_building(StringName(CivilianData.find(r).works_at))), "every villager's workplace is a building kind")
 	var fire := _facts("damage", "Fire")
 	check("fire mage" in fire and "fire elementals" in fire and "Wrathwood x2" in fire and "Crab x0.5" in fire and "Vampire x0.67" in fire, "fire: the fire mage and fire elementals; the wrathwood x2, water monsters and the vampire less\n%s" % fire)
 	var proj := _facts("damage", "Projectile")
@@ -115,11 +184,12 @@ func _pages() -> void:
 	for e in adv:
 		if e.has("heading"):
 			continue
-		var a: Dictionary = Config.ADVANCEMENTS.values().filter(func(x: Dictionary) -> bool: return x["name"] == e["name"])[0]
-		var at := [int(a["tier"]), cats.find(a["category"])]
+		var id: String = AdvancementData.ids().filter(func(x: String) -> bool: return AdvancementData.find(x).display_name == e["name"])[0]
+		var a := AdvancementData.find(id)
+		var at := [a.tier, cats.find(a.category)]
 		in_order = in_order and (at[0] > last[0] or (at[0] == last[0] and at[1] >= last[1]))
 		last = at
-	check(heads.size() == 2 and in_order and adv.size() == Config.ADVANCEMENTS.size() + 2, "advancements: a section per tier, by category within it")
+	check(heads.size() == 2 and in_order and adv.size() == AdvancementData.ids().size() + 2, "advancements: a section per tier, by category within it")
 	# Every entry has text or facts, and its art exists.
 	var bad: Array[String] = []
 	var empty: Array[String] = []

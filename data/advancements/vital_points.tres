@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://b8j1kiwyxw10c"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_lrc6h"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_78ib1"]
+
+[sub_resource type="Resource" id="Resource_q8d1d"]
+script = ExtResource("1_lrc6h")
+gold = 160
+
+[resource]
+script = ExtResource("2_78ib1")
+display_name = "Eye for vital points"
+description = "Melee units and the hero's melee weapons have a 10 % chance of a critical hit for double damage."
+tier = 1
+cost = SubResource("Resource_q8d1d")
+time = 60.0
+order = 11
+deed_stat = "kill_by.melee"
+deed_count = 40
+deed_text = "melee kills (the hero's too)"
+crit_chance = 0.1
+crit_factor = 2.0

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MapTypeData" format=3 uid="uid://b0wkook6pa7q3"]
+
+[ext_resource type="Script" uid="uid://cnjik3ermr4ax" path="res://scripts/world/gen/map_type_data.gd" id="1_ivwdu"]
+
+[resource]
+script = ExtResource("1_ivwdu")
+display_name = "Desert"
+moisture = -0.22
+lakes = 0.3
+rivers = 0.3
+volcanoes = Vector2i(0, 1)
+lagoon = 0.1
+steppe_max = 0.4
+piece_material = "sandstone"
+order = 3

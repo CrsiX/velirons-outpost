@@ -113,12 +113,12 @@ func prepare(p_game: Game, p_spec: Scenario) -> void:
 		map_problems = MapChecks.run(m, false)
 		game.preset_map = m.for_game([clampi(spec.village, 0, m.villages.size() - 1)])
 	game.disable_fog = false
-	game.start_resources = spec.resources.duplicate()
+	game.start_resources = spec.resources
 	game.start_civilians.assign(spec.civilians)
 	game.start_buildings.assign(spec.buildings)
 	_old_difficulty = Settings.difficulty
 	Settings.difficulty = Settings.difficulty_of(spec.difficulty)
-	Settings.enemy_scale = spec.enemy_scale.duplicate()
+	Settings.enemy_scale = spec.enemy_scale
 
 
 ## Why `spec`'s town hall switch and map `m` disagree, or "" (docs/village-design.md
@@ -138,7 +138,7 @@ static func hall_error(p_spec: Scenario, m: MapData) -> String:
 func _exit_tree() -> void:
 	if _old_difficulty != null:
 		Settings.difficulty = _old_difficulty
-	Settings.enemy_scale = {}
+	Settings.enemy_scale = null
 
 
 ## The world is made, the villagers aren't yet: the village as the scenario
@@ -205,7 +205,7 @@ func _prebuild() -> void:
 				push_warning("scenario %d: no room for a prebuilt %s (%s)" % [spec.number, kind, str(p)])
 				continue
 			b = v.construction._new_building(kind, t, true)
-			taken.append_array(Building.footprint(t, int(Config.BUILDINGS[kind]["size"])))
+			taken.append_array(Building.footprint(t, BuildingData.find(StringName(kind)).size))
 			for q in b.tiles():
 				game.world.clear_decor(q)  # (the decor isn't drawn yet: nothing else clears it)
 			game.fog.reveal(Vector2(t), 3.0, v.id)
@@ -243,7 +243,7 @@ func _restore_ruin(kind: String, i: int) -> Building:
 ## (off the roads, within 6 tiles); (-1, -1) if there is none.
 func _spot_near(kind: String, want: Vector2i, taken: Array[Vector2i]) -> Vector2i:
 	var v := game.player_village
-	var size := int(Config.BUILDINGS[kind]["size"])
+	var size := BuildingData.find(StringName(kind)).size
 	var best := Vector2i(-1, -1)
 	var best_d := INF
 	for dy in range(-6, 7):
@@ -259,12 +259,12 @@ func _spot_near(kind: String, want: Vector2i, taken: Array[Vector2i]) -> Vector2
 
 
 ## Where a `kind` goes by the water: a free spot next to the walls (within
-## the band where enemies leave their roads, Config.SIEGE.approach) nearest
+## the band where enemies leave their roads, Config.SIEGE_APPROACH) nearest
 ## the water; (-1, -1) if there is none.
 func _spot_by_water(kind: String, taken: Array[Vector2i]) -> Vector2i:
 	var v := game.player_village
-	var size := int(Config.BUILDINGS[kind]["size"])
-	var band := v.rect.grow(int(Config.SIEGE["approach"]) - 1)
+	var size := BuildingData.find(StringName(kind)).size
+	var band := v.rect.grow(Config.SIEGE_APPROACH - 1)
 	var water: Array[Vector2i] = []
 	var look := v.rect.grow(14)
 	for y in range(look.position.y, look.end.y):
@@ -297,7 +297,7 @@ func _spot_by_site(kind: String, site_kind: String, taken: Array[Vector2i]) -> V
 	if s == null:
 		return Vector2i(-1, -1)
 	var v := game.player_village
-	var size := int(Config.BUILDINGS[kind]["size"])
+	var size := BuildingData.find(StringName(kind)).size
 	var best := Vector2i(-1, -1)
 	var best_d := INF
 	for dy in range(-6, 7):
@@ -365,7 +365,7 @@ func _man_prebuilt() -> void:
 func _fill_reserve() -> void:
 	give_units(spec.reserve)
 	for id in spec.campaign_items:
-		if Config.campaign_item(id) and not game.player_village.items.has(id):
+		if ItemData.is_campaign(id) and not game.player_village.items.has(id):
 			game.player_village.items.append(id)
 
 
@@ -443,7 +443,7 @@ func start() -> void:
 		h.given_name = spec.hero_name
 	if spec.hero_level > 1:
 		h.level = spec.hero_level - 1
-		h.max_hp = Config.hero_stat("hp", h.level)
+		h.max_hp = HeroData.instance().hp_at(h.level)
 		h.hp = h.max_hp
 	h.downed.connect(_on_hero_downed)
 	game.population.civilian_died.connect(_on_villager_died)
@@ -969,14 +969,14 @@ func _end_pointing_hint() -> void:
 
 ## Whether this scenario lets the village have `key` (a military kind or a villager role).
 func allows(key: String) -> bool:
-	if Config.MILITARY.has(key):
+	if MilitaryData.exists(StringName(key)):
 		return spec.recruiting and (spec.units.is_empty() or spec.units.has(key))
 	return true
 
 
 func allows_building(kind: String) -> bool:
 	if spec.build.is_empty():
-		return not Config.BUILDINGS.get(kind, {}).get("campaign", false)
+		return not (BuildingData.exists(StringName(kind)) and BuildingData.find(StringName(kind)).campaign)
 	return spec.build.has(kind)
 
 
@@ -1177,8 +1177,9 @@ func awaken_site(kind: String, tell := true) -> void:
 	if s == null or s.awake:
 		return
 	s.awaken()
-	if tell and not game.is_unlocked(str(Config.UNLOCK_SITES[kind]["unlocks"])):
-		game.events.info(str(Config.UNLOCK_SITES[kind]["awake"]))
+	var sd := UnlockSiteData.find(StringName(kind))
+	if tell and not game.is_unlocked(sd.unlocks):
+		game.events.info(sd.awake_text)
 
 
 ## The village's merchant (the stall's man), or null.

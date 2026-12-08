@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EnemyFamilyData" format=3 uid="uid://jpb00f47dljr"]
+
+[ext_resource type="Script" uid="uid://d0jf2pa8ij5xd" path="res://scripts/units/enemy_family_data.gd" id="1_sntpd"]
+
+[resource]
+script = ExtResource("1_sntpd")
+display_name = "Aberrations"
+description = "Unnatural things: slimes that split, stone that flies. No blood to poison."
+order = 5

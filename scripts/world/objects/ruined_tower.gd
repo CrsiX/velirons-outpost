@@ -22,7 +22,7 @@ func art() -> String:
 
 
 func display_name() -> String:
-	return "Ruined %s" % str(Config.BUILDINGS[building()]["name"]).to_lower()
+	return "Ruined %s" % BuildingData.find(StringName(building())).display_name.to_lower()
 
 
 func claimable() -> bool:
@@ -31,12 +31,8 @@ func claimable() -> bool:
 
 ## Half the price of a `kind` (rounded up): the repair of a devastated one
 ## (docs/siege-design.md §4).
-static func restore_cost(kind: String = "tower") -> Dictionary:
-	var out := {}
-	var full: Dictionary = Config.BUILDINGS[kind]["cost"]
-	for k in full:
-		out[k] = ceili(full[k] * Config.REPAIR_SHARE)
-	return out
+static func restore_cost(kind: String = "tower") -> Cost:
+	return BuildingData.find(StringName(kind)).cost.share_up(Config.REPAIR_SHARE)
 
 
 func claim(v: Village) -> void:
@@ -65,11 +61,11 @@ func info() -> Dictionary:
 	if village == null:
 		lines.append("Nobody's. The hero can claim it (Explore mode).")
 	elif village == game.player_village:
-		lines.append("Yours. A builder can restore it into a %s." % str(Config.BUILDINGS[building()]["name"]).to_lower())
+		lines.append("Yours. A builder can restore it into a %s." % BuildingData.find(StringName(building())).display_name.to_lower())
 		var cost := restore_cost(building())
 		actions.append({
-			"label": "Restore (%s)" % Config.cost_icons(cost),
-			"disabled": not village.economy.can_afford(cost),
+			"label": "Restore (%s)" % cost.icons(),
+			"disabled": not village.economy.can_afford_cost(cost),
 			"action": func() -> void: game.command("restore_ruin", {"ruin": nid}),
 		})
 	else:

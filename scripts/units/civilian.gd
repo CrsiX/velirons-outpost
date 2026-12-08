@@ -31,7 +31,7 @@ var hp := Config.CIVILIAN_HP
 var rest_timer := 0.0
 var evading := false
 var _threat_timer := 0.0
-## Fleeing away from enemies (not home: Config.FLEE "away_roles").
+## Fleeing away from enemies (not home: Config.FLEE_AWAY_ROLES).
 var _fleeing_away := false
 ## Seconds until a fleeing villager looks whether the enemies are gone.
 var _flee_check := 0.0
@@ -39,7 +39,7 @@ var _flee_check := 0.0
 
 ## Its walking speed: its role's, plus what its village's advancements add (Quick feet).
 func walk_speed() -> float:
-	return float(Config.CIVILIANS[role]["speed"]) * (1.0 + (village.walk_bonus(role) if village else 0.0))
+	return CivilianData.find(role).speed * (1.0 + (village.walk_bonus(role) if village else 0.0))
 
 
 ## The share its max HP is raised by (Thick-skinned: "civilian_hp").
@@ -61,7 +61,7 @@ func setup(p_game: Game, p_role: String) -> void:
 
 
 func display_name() -> String:
-	return Config.CIVILIANS[role]["name"]
+	return CivilianData.find(role).display_name
 
 
 ## What it's doing, for panels (status(); on co-op clients as the host says).
@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 	if evading:
 		_flee_check -= delta
 		if _flee_check <= 0.0:
-			_flee_check = Config.FLEE["check_every"]
+			_flee_check = Config.FLEE_CHECK_EVERY
 			if not _enemy_within(clear_radius()):
 				_back_to_work()
 				return
@@ -117,18 +117,19 @@ func enemy_nearby() -> bool:
 
 
 ## How close an enemy comes before she runs: EVADE_RADIUS, less with Fearless
-## (Config.ADVANCEMENTS "flee_radius").
+## (AdvancementData flee_radius).
 func flee_radius() -> float:
 	return Config.EVADE_RADIUS * _fear()
 
 
-## How far the nearest enemy must be before she goes back to work (FLEE.clear_radius, less with Fearless).
+## How far the nearest enemy must be before she goes back to work (FLEE_CLEAR_RADIUS, less with Fearless).
 func clear_radius() -> float:
-	return float(Config.FLEE["clear_radius"]) * _fear()
+	return Config.FLEE_CLEAR_RADIUS * _fear()
 
 
 func _fear() -> float:
-	return float(village.research.effect("flee_radius", 1.0)) if village != null and village.research != null else 1.0
+	var a: AdvancementData = village.adv_with(&"flee_radius") if village != null else null
+	return a.flee_radius if a != null else 1.0
 
 
 func _enemy_within(r: float) -> bool:
@@ -142,7 +143,7 @@ func _enemy_within(r: float) -> bool:
 func _evade() -> void:
 	_reveal_camps()
 	evading = true
-	_flee_check = Config.FLEE["check_every"]
+	_flee_check = Config.FLEE_CHECK_EVERY
 	_on_evade()
 	sprite.rotation = 0.0
 	float_text("Enemies!", Color("ff7a6a"))
@@ -166,12 +167,12 @@ func _flee_away_or_home() -> void:
 	head_home()
 
 
-## Config.FLEE "away_roles" run away from enemies instead of home.
+## Config.FLEE_AWAY_ROLES run away from enemies instead of home.
 func flees_away() -> bool:
-	return role in Config.FLEE["away_roles"]
+	return role in Config.FLEE_AWAY_ROLES
 
 
-## A tile about FLEE.away_distance away, on explored land the village can
+## A tile about FLEE_AWAY_DISTANCE away, on explored land the village can
 ## reach, in a direction that doesn't lead towards the enemies near it, as
 ## far from the nearest of them as can be (at least clear_radius()); or
 ## (-1, -1).
@@ -180,7 +181,7 @@ func _away_tile() -> Vector2i:
 	var sum := Vector2.ZERO
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var g := node as Enemy
-		if not g.dead and g.scary() and g.grid_pos.distance_to(grid_pos) < 3.0 * float(Config.FLEE["away_distance"]):
+		if not g.dead and g.scary() and g.grid_pos.distance_to(grid_pos) < 3.0 * Config.FLEE_AWAY_DISTANCE:
 			foes.append(g.grid_pos)
 			if g.grid_pos.distance_to(grid_pos) < Config.EVADE_RADIUS + 1.0:
 				sum += (g.grid_pos - grid_pos).normalized()
@@ -192,7 +193,7 @@ func _away_tile() -> Vector2i:
 		var dir := Vector2.from_angle(TAU * i / 16.0)
 		if dir.dot(towards) > 0.1:
 			continue  # (towards them)
-		var t := Vector2i((grid_pos + dir * float(Config.FLEE["away_distance"])).round())
+		var t := Vector2i((grid_pos + dir * Config.FLEE_AWAY_DISTANCE).round())
 		if not pathing.is_walkable(t) or not game.fog.is_explored_by(village.id, t) or not pathing.can_reach(village.center, t):
 			continue
 		var d := INF
@@ -236,7 +237,7 @@ func _reveal_camps() -> void:
 func resume_work() -> void:
 	evading = true
 	_fleeing_away = false
-	_flee_check = Config.FLEE["check_every"]
+	_flee_check = Config.FLEE_CHECK_EVERY
 	_on_evade()
 	head_home()
 
@@ -263,12 +264,12 @@ func build_motion(delta: float) -> void:
 	sprite.rotation = sin(_bob) * 0.15
 
 
-func on_action(_kind: String) -> void:
+func on_action(_action: HeroData.XpAction) -> void:
 	pass
 
 
 ## The building this villager works at (farm, camp), or null. Roles with a
-## workplace ("works_at" in Config.CIVILIANS) implement assign(b) / unassign() too.
+## workplace (CivilianData.works_at) implement assign(b) / unassign() too.
 func workplace() -> Building:
 	return null
 
@@ -382,8 +383,8 @@ func inside_walls() -> bool:
 ## Hurt by an enemy (a blow, a bite, a spell): at 0 HP the villager dies.
 ## Villagers never fight back; they flee (see _evade). Poison already in them
 ## goes on at home too (Poison).
-func take_damage(amount: float, source = null, category: String = "pure") -> void:
-	if dead or (category != "poison" and not is_exposed()):
+func take_damage(amount: float, source = null, category := Damage.Category.PURE) -> void:
+	if dead or (category != Damage.Category.POISON and not is_exposed()):
 		return
 	hp -= amount
 	queue_redraw()
@@ -392,7 +393,7 @@ func take_damage(amount: float, source = null, category: String = "pure") -> voi
 	if hp <= 0.0:
 		hp = 0.0
 		var why := "from the attack of %s" % game.who(source)
-		if category == "poison":
+		if category == Damage.Category.POISON:
 			why = "of %s's poison" % game.who(source) if is_instance_valid(source) else "of poison"
 		village.population.kill(self, why, "enemies")
 	elif not evading and is_exposed() and wants_to_evade():

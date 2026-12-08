@@ -2,7 +2,7 @@ class_name Barracks
 extends MilitaryPost
 ## 2x2 yard with a hut, benches, a table with food and drink and a straw
 ## puppet full of arrows (docs/military-design.md §5). Units stationed here
-## sit on the benches (one per level, Config.BARRACKS_LEVELS). When an enemy
+## sit on the benches (one per level: BarracksLevelData). When an enemy
 ## comes within the barracks' range, everyone on the benches turns out and
 ## fights (Soldier sortie), and walks back once no enemy is left. Upgrades
 ## (building material and a builder's time) add a bench and range. Units heal
@@ -43,16 +43,21 @@ func post_kind() -> String:
 
 
 func capacity() -> int:
-	return Config.BARRACKS_LEVELS[level - 1]["slots"]
+	return _level_data(level).slots
 
 
 func max_level() -> int:
-	return Config.BARRACKS_LEVELS.size()
+	return building_data().level_count()
+
+
+## Level `lv`'s benches and range.
+func _level_data(lv: int) -> BarracksLevelData:
+	return building_data().at_level(lv) as BarracksLevelData
 
 
 ## Enemies this close (tiles from the yard's middle) make everyone turn out.
 func activation_range() -> float:
-	return Config.BARRACKS_LEVELS[level - 1]["range"]
+	return _level_data(level).turn_out_range
 
 
 func act_center() -> Vector2:
@@ -140,7 +145,7 @@ func enemy_near() -> bool:
 	var c := act_center()
 	var r := activation_range()
 	var no_flyers := not units().any(func(u: MilitaryUnit) -> bool: return u.hits_flyers())
-	var only_melee := units().all(func(u: MilitaryUnit) -> bool: return u.role() == "melee")
+	var only_melee := units().all(func(u: MilitaryUnit) -> bool: return u.role() == MilitaryData.Role.MELEE)
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
 		if not e.targetable() or (e.flies() and no_flyers):
@@ -164,23 +169,23 @@ func can_upgrade() -> bool:
 func materials_spent() -> int:
 	var n := super.materials_spent()
 	for i in range(1, level):
-		n += int(Config.BARRACKS_LEVELS[i]["cost"].get("materials", 0))
+		n += building_data().at_level(i + 1).cost.materials
 	return n
 
 
-func upgrade_cost() -> Dictionary:
-	return Config.BARRACKS_LEVELS[level]["cost"] if level < max_level() else {}
+func upgrade_cost() -> Cost:
+	return building_data().at_level(level + 1).cost if level < max_level() else Cost.new()
 
 
 func start_upgrade() -> void:
 	upgrading = true
 	upgrade_progress = 0.0
-	upgrade_time = Config.BARRACKS_LEVELS[level]["work_time"]
+	upgrade_time = building_data().at_level(level + 1).work_time
 	queue_redraw()
 
 
-func pending_upgrade_cost() -> Dictionary:
-	return upgrade_cost() if upgrading else {}
+func pending_upgrade_cost() -> Cost:
+	return upgrade_cost() if upgrading else Cost.new()
 
 
 func finish_upgrade() -> void:
@@ -243,11 +248,11 @@ func info() -> Dictionary:
 		lines.append("Upgrading to level %d: %d%% (%s)" % [level + 1, int(100.0 * work_fraction()), _builder_crew_text().to_lower()])
 		add_cancel_action(lines, actions, "Cancel upgrade")
 	elif level < max_level() and not repairing:
-		var nxt: Dictionary = Config.BARRACKS_LEVELS[level]
-		lines.append("Next level: %d benches, range %.1f, {hp} %d." % [nxt["slots"], nxt["range"], roundi(hp_at(level + 1))])
+		var nxt := _level_data(level + 1)
+		lines.append("Next level: %d benches, range %.1f, {hp} %d." % [nxt.slots, nxt.turn_out_range, roundi(hp_at(level + 1))])
 		actions.append({
-			"label": "Upgrade barracks (%s)" % Config.cost_icons(upgrade_cost()),
-			"disabled": not village.economy.can_afford(upgrade_cost()),
+			"label": "Upgrade barracks (%s)" % upgrade_cost().icons(),
+			"disabled": not village.economy.can_afford_cost(upgrade_cost()),
 			"action": func() -> void: game.command("upgrade_tower", {"building": nid}),
 		})
 	return d

@@ -100,17 +100,18 @@ func free_homes() -> Array[Building]:
 
 ## Returns "" when recruiting is possible, else the reason why not.
 func recruit_error(role: String) -> String:
-	if not Config.CIVILIANS[role].get("recruit", true):
+	var data := CivilianData.find(role)
+	if not data.recruitable:
 		return "Can't be recruited"
 	if not game.is_unlocked(role):
 		return "Walk up to a mine first"
 	if not game.available(role):
 		return "Not here"
-	if Config.CIVILIANS[role].has("max") and count(role) >= int(Config.CIVILIANS[role]["max"]):
-		return "One %s per village" % Config.CIVILIANS[role]["name"].to_lower()
+	if data.max_count > 0 and count(role) >= data.max_count:
+		return "One %s per village" % data.display_name.to_lower()
 	if free_homes().is_empty():
 		return "No free home (%d/%d)" % [count(), cap()]
-	if not village.economy.can_afford(Config.CIVILIANS[role]["cost"]):
+	if not village.economy.can_afford_cost(data.cost):
 		return "Not enough resources"
 	return ""
 
@@ -118,12 +119,12 @@ func recruit_error(role: String) -> String:
 func recruit(role: String) -> Civilian:
 	if recruit_error(role) != "":
 		return null
-	village.economy.spend(Config.CIVILIANS[role]["cost"], "villagers")
+	village.economy.spend_cost(CivilianData.find(role).cost, "villagers")
 	village.sound("recruit")
 	var civ := spawn(role)
 	if civ:
 		game.stats.count(village, "recruit." + role)
-		village.events.debug("recruit %s for %s" % [civ.label(), Config.cost_text(Config.CIVILIANS[role]["cost"])])
+		village.events.debug("recruit %s for %s" % [civ.label(), CivilianData.find(role).cost.text()])
 	if civ and civ.workplace():
 		village.toast("The new %s goes to work at the %s" % [civ.display_name().to_lower(), civ.workplace().display_name().to_lower()], UiTheme.GOLD)
 	return civ
@@ -294,7 +295,7 @@ func free_workers(role: String) -> Array[Civilian]:
 
 ## Finished workplaces for `role` that nobody works at, nearest to the village first.
 func vacant_workplaces(role: String) -> Array[Building]:
-	var kind: String = Config.CIVILIANS[role].get("works_at", "")
+	var kind := CivilianData.find(role).works_at
 	if kind == "":
 		return []
 	var out: Array[Building] = game.world.buildings.filter(func(b: Building) -> bool: return b is Workplace and b.village == village and b.kind == kind and b.working() and b.worker == null)

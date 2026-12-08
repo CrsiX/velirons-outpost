@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AdvancementData" format=3 uid="uid://ch3nkxydjsw7v"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_oe08o"]
+[ext_resource type="Script" uid="uid://dotrfgyui14ba" path="res://scripts/systems/advancement_data.gd" id="2_abxbx"]
+
+[sub_resource type="Resource" id="Resource_uce6w"]
+script = ExtResource("1_oe08o")
+gold = 150
+food = 300
+
+[resource]
+script = ExtResource("2_abxbx")
+display_name = "Hall quarters"
+description = "One villager can live in the town hall like in a hut (huts are filled first)."
+tier = 2
+category = 2
+cost = SubResource("Resource_uce6w")
+time = 90.0
+order = 20
+needs = Array[String](["thick_skinned"])
+hall_home = true

@@ -2,7 +2,7 @@ class_name UnitFx
 extends Node2D
 ## Effects on a unit's sprite, drawn as a child of it (in its pixels;
 ## docs/acolyte-design.md): an acolyte's soft pulsing light behind the figure
-## (Config.MILITARY "glow"), and the small holy halo over the head of anyone
+## (MilitaryData.glow), and the small holy halo over the head of anyone
 ## in a High Priest's aura (Combat.holy_bonus), and the red-orange double
 ## chevron over anyone hasted by a warrior's war cry (Combat.haste), and an
 ## empty bowl over a hungry unit (its village out of food:
@@ -19,7 +19,7 @@ const HUNGER_COLOR := Color(0.78, 0.74, 0.68)
 var kind := Kind.GLOW
 var color := Color.WHITE
 ## HALO: whose blessing to check, and where it stands (grid). CRY: `where`
-## gives the holder (MilitaryUnit, Hero, EarthElemental, or null). HUNGER:
+## gives the holder (MilitaryUnit, Hero, Summon, or null). HUNGER:
 ## `where` gives the MilitaryUnit (or null).
 var game: Game
 var where: Callable
@@ -33,8 +33,9 @@ static func show_unit(s: Sprite2D, unit_kind: String) -> void:
 	Art.apply(s, "unit_" + unit_kind)
 	s.set_meta("unit_kind", unit_kind)
 	var g := s.get_node_or_null("Glow") as UnitFx
-	var col: String = Config.MILITARY.get(unit_kind, {}).get("glow", "")
-	if col == "":
+	var md := MilitaryData.find(StringName(unit_kind))
+	var col := md.glow if md != null else Color(0, 0, 0, 0)
+	if col.a == 0.0:
 		if g:
 			s.remove_child(g)
 			g.queue_free()
@@ -44,7 +45,7 @@ static func show_unit(s: Sprite2D, unit_kind: String) -> void:
 		g.name = "Glow"
 		g.show_behind_parent = true
 		s.add_child(g)
-	g.color = Color(col)
+	g.color = col
 
 
 ## An attack: the casting frame for a moment, and the glow flares.
@@ -52,7 +53,8 @@ static func cast(s: Sprite2D, unit_kind: String) -> void:
 	var g := s.get_node_or_null("Glow") as UnitFx
 	if g:
 		g._flare = 1.0
-	var art: String = Config.MILITARY.get(unit_kind, {}).get("cast_art", "")
+	var md := MilitaryData.find(StringName(unit_kind))
+	var art := md.cast_art if md != null else ""
 	if art == "":
 		return
 	Art.apply(s, art)
@@ -74,7 +76,7 @@ static func add_halo(s: Sprite2D, p_game: Game, p_where: Callable) -> UnitFx:
 
 
 ## A double chevron on `s` that shows while `p_holder` (a Callable giving the
-## MilitaryUnit, Hero or EarthElemental) is hasted by a war cry.
+## MilitaryUnit, Hero or Summon) is hasted by a war cry.
 static func add_cry_mark(s: Sprite2D, p_game: Game, p_holder: Callable) -> UnitFx:
 	var m := UnitFx.new()
 	m.name = "CryMark"

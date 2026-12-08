@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="SirenData" format=3 uid="uid://ytuxdp85g4y5"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_5000k"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_qs8vd"]
+[ext_resource type="Script" uid="uid://bdvnmpv40n2cc" path="res://scripts/units/enemies/siren_data.gd" id="3_g31mv"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_4obh6"]
+
+[sub_resource type="Resource" id="Resource_8ibil"]
+script = ExtResource("1_5000k")
+food = 1
+
+[sub_resource type="Resource" id="Resource_1s8ed"]
+script = ExtResource("2_qs8vd")
+melee = 1.5
+magical = 0.67
+fire = 0.5
+
+[sub_resource type="Resource" id="Resource_mn6b4"]
+script = ExtResource("4_4obh6")
+order = 14
+from_wave = 8
+share = 0.06
+growth = 0.005
+max_share = 0.1
+needs_water = true
+
+[resource]
+script = ExtResource("3_g31mv")
+song_radius = 4.5
+song_pull = 0.9
+song_slow = 0.6
+hold_range = 4.0
+patience = 30.0
+max_hold = 60.0
+behavior = "siren"
+display_name = "Siren"
+description = "She sings from the water: our people are drawn towards her and fight slower. Melee can't reach her in the water, unless a High Priest blesses them."
+art = "siren"
+order = 21
+family = &"aquatic"
+support = true
+hp = 24.0
+speed = 0.9
+attack_cooldown = 1.0
+resist = SubResource("Resource_1s8ed")
+gold_on_kill = 14
+collect = SubResource("Resource_8ibil")
+habitat = "amphibian"
+submerges = true
+min_deep_tiles = 6
+min_width = 1
+reach = 5.5
+aqua_first = "A siren sings from the water!"
+dive_loss = 0.3
+dive_window = 6.0
+dive_time = 5.0
+melee_proof_in_water = true
+wave_mix = SubResource("Resource_mn6b4")

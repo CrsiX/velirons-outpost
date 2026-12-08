@@ -8,7 +8,7 @@ extends PanelContainer
 ## keeps it apart from the other corner panels.
 
 ## A slot was tapped: the armoury for it.
-signal armoury_requested(slot: String)
+signal armoury_requested(slot: ItemData.Slot)
 ## A command was refused (the Hud shows a toast).
 signal failed(error: String)
 ## Go to hero: the view moves to her (Hud.go_to_hero).
@@ -29,8 +29,8 @@ const TICK := 0.25
 
 ## One button per mode, in Hero.Mode order.
 var mode_buttons: Array[Button] = []
-## Slot (Config.ITEM_SLOTS) -> its button.
-var slot_buttons := {}
+## ItemData.Slot -> its button.
+var slot_buttons: Dictionary[ItemData.Slot, Button] = {}
 
 var _game: Game
 var _village: Village
@@ -63,9 +63,9 @@ func _ready() -> void:
 			if Hotkeys.HERO_MODES[a] == i:
 				b.tooltip_text += " (%s)" % Hotkeys.key_text(a)
 		b.pressed.connect(func() -> void: _do("hero_mode", {"mode": i}))
-	slot_buttons = {"weapon": %WeaponSlot, "armour": %ArmourSlot, "accessory": %AccessorySlot, "movement": %MovementSlot}
-	for slot: String in slot_buttons:
-		(slot_buttons[slot] as Button).pressed.connect(func() -> void: armoury_requested.emit(slot))
+	slot_buttons = {ItemData.Slot.WEAPON: %WeaponSlot, ItemData.Slot.ARMOUR: %ArmourSlot, ItemData.Slot.ACCESSORY: %AccessorySlot, ItemData.Slot.MOVEMENT: %MovementSlot}
+	for slot: ItemData.Slot in slot_buttons:
+		slot_buttons[slot].pressed.connect(func() -> void: armoury_requested.emit(slot))
 	close_button.pressed.connect(close)
 	support_button.pressed.connect(func() -> void:
 		var cur: Village = _game.hero.support_target
@@ -113,7 +113,7 @@ func refresh() -> void:
 		return
 	var h: Hero = _game.hero
 	stats.text = IconTokens.bbcode("Level %d     {hp} %d / %d     {xp} %d" % [h.level + 1, int(h.hp), int(h.max_hp), h.xp], 17)
-	var top := h.level >= Config.HERO_MAX_LEVEL - 1
+	var top := h.level >= HeroData.instance().max_level - 1
 	level_button.rich_text = "Highest level" if top else "Level up to %d  (%d {xp})" % [h.level + 2, h.level_up_cost()]
 	level_button.disabled = top or not h.can_level_up() or h.village != _game.player_village
 	status.text = "Now: " + h.status_text()
@@ -126,11 +126,11 @@ func refresh() -> void:
 		UiTheme.style_selected(b, i == h.mode)
 	mode_hint.text = MODE_HINTS[h.mode]
 	equipment.visible = _game.items_enabled()
-	for slot: String in slot_buttons:
-		var sb: Button = slot_buttons[slot]
+	for slot: ItemData.Slot in slot_buttons:
+		var sb := slot_buttons[slot]
 		var id := h.worn(slot)
 		sb.icon = Art.tex(Config.item_icon(id))
-		sb.tooltip_text = "%s: %s (tap to change)" % [Config.ITEM_SLOT_NAMES[slot], Config.ITEMS[id]["name"]]
+		sb.tooltip_text = "%s: %s (tap to change)" % [Config.ITEM_SLOT_NAMES[slot], ItemData.find(id).display_name]
 	support_button.visible = h.mode == Hero.Mode.SUPPORT
 	if h.support_target:
 		support_button.text = "Support: %s   (tap to change)" % Hud.village_text(_game, h.support_target.id)

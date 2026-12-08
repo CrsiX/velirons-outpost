@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="GhostData" format=3 uid="uid://cmsl55snjiwh5"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_nfy5q"]
+[ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_aoxy6"]
+[ext_resource type="Script" uid="uid://erjxcdi6gib" path="res://scripts/units/enemies/ghost_data.gd" id="3_3i833"]
+[ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_1gkkc"]
+
+[sub_resource type="Resource" id="Resource_yhb26"]
+script = ExtResource("1_nfy5q")
+
+[sub_resource type="Resource" id="Resource_gn43j"]
+script = ExtResource("2_aoxy6")
+melee = 0.0
+projectile = 0.0
+fire = 0.75
+holy = 2.0
+poison = 0.0
+
+[sub_resource type="Resource" id="Resource_at4s5"]
+script = ExtResource("4_1gkkc")
+order = 11
+from_wave = 12
+share = 0.03
+growth = 0.005
+max_share = 0.06
+max_count = 1
+
+[resource]
+script = ExtResource("3_3i833")
+road_share = 0.9
+replan = 1.5
+detour_chance = 0.2
+detour_length = 5.0
+solid_margin = 1.0
+faded_alpha = 0.2
+phase_time = 0.4
+enrage_after = 60.0
+enrage_speed = 2.0
+retreats = 3
+lurk_max = 60.0
+lurk_step = Vector2(3, 6)
+lurk_leash = 12.0
+roam_time = 20.0
+roam_leg = 8.0
+behavior = "ghost"
+display_name = "Ghost"
+description = "A restless spirit that hunts a single villager. Unseen unless lit by a light stone or a High Priest, and no blade or arrow can hurt it."
+art = "ghost"
+order = 18
+family = &"undead"
+first = "A ghost is abroad: it has come for one of our people."
+hp = 20.0
+speed = 1.1
+damage = 4.0
+attack_cooldown = 1.0
+resist = SubResource("Resource_gn43j")
+gold_on_kill = 3
+collect = SubResource("Resource_yhb26")
+corpse = false
+revivable = false
+unholy = true
+ethereal = true
+hover = true
+no_warning = true
+entry = "none"
+wave_mix = SubResource("Resource_at4s5")
