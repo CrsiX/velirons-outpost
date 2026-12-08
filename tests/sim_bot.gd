@@ -185,7 +185,7 @@ func hud_buttons_on_screen(hud: Hud) -> String:
 		if hud.dock.scroll.is_ancestor_of(b) or hud.info_panel.scroll.is_ancestor_of(b):
 			continue  # (scroll areas: their buttons may lie scrolled away)
 		if not vp.encloses(b.get_global_rect()):
-			return "%s '%s' at %s" % [b.get_path(), Hud.button_text(b), b.get_global_rect()]
+			return "%s '%s' at %s" % [b.get_path(), IconTokens.plain(b), b.get_global_rect()]
 	return ""
 
 
@@ -357,7 +357,7 @@ func _run() -> void:
 			await frames(2)
 			var clip := hud.dock.scroll.get_global_rect().grow(0.5)
 			if not clip.encloses(b.get_global_rect()) or not Rect2(Vector2.ZERO, pv).encloses(b.get_global_rect()):
-				unreachable.append("%s:%s" % [tab, Hud.button_text(b)])
+				unreachable.append("%s:%s" % [tab, IconTokens.plain(b)])
 	check(unreachable.is_empty() and hud.build_page.grid.columns == 2, "portrait: all dock buttons are reachable (two columns of entries) %s" % str(unreachable))
 	# Placing a building folds the sheet out of the way; Cancel brings it back.
 	hud.dock.press_tab("build")
@@ -506,7 +506,7 @@ func _run() -> void:
 	check(hero != null and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.1 and hero.visible, "the hero starts in the village centre")
 	check(hero.mode == Hero.Mode.DEFEND and hero.xp == 0 and is_equal_approx(hero.hp, Config.HERO["hp"]), "the hero starts in Defend mode with 0 XP and full HP")
 	check(not game.population.civilians.has(hero) and game.population.count() == 4, "the hero doesn't count as a villager")
-	check(hud.top_bar.hero_button.is_visible_in_tree() and Hud.button_text(hud.top_bar.hero_button) == "XP 0" and hud.top_bar.hero_button.icon == Art.tex("icon_hero"), "top bar shows the hero button with her XP")
+	check(hud.top_bar.hero_button.is_visible_in_tree() and IconTokens.plain(hud.top_bar.hero_button) == "XP 0" and hud.top_bar.hero_button.icon == Art.tex("icon_hero"), "top bar shows the hero button with her XP")
 	await tap(center(hud.top_bar.hero_button))
 	check(hud.hero_panel.visible and hud.hero_panel.mode_word.text == "defending" and hud.hero_panel.mode_icon.texture == Art.tex("mode_defend"), "tapping the hero button opens her panel: \"Hero: defending\" with the shield")
 	var shown := hud.hero_panel.mode_buttons.filter(func(b: Button) -> bool: return b.visible)
@@ -786,7 +786,7 @@ func _run() -> void:
 	check(game.selected_unit == wa and hud.info_panel.visible and hud.info_panel.title.text == "Archer", "tapping the archer on its tower selects the unit, not the tower")
 	var ulabels: Array = []
 	for b in buttons_in(hud.info_panel.actions):
-		ulabels.append(Hud.button_text(b))
+		ulabels.append(IconTokens.plain(b))
 	check(ulabels.any(func(l: String) -> bool: return l.begins_with("Upgrade")) and "Withdraw" in ulabels, "the unit panel offers Upgrade and Withdraw (%s)" % str(ulabels))
 	await tap(screen(wt.position + Vector2(0, -6)))
 	check(game.selected == wt and game.selected_unit == null, "tapping the tower itself still selects the tower")
@@ -1107,7 +1107,7 @@ func _run() -> void:
 	# Its panel open, short of material: Upgrade tower is greyed out, and turns on once enough comes in.
 	var tower_up := func() -> Button:
 		for b in buttons_in(hud.info_panel.actions):
-			if Hud.button_text(b).begins_with("Upgrade tower"):
+			if IconTokens.plain(b).begins_with("Upgrade tower"):
 				return b
 		return null
 	var tm: int = Config.TOWER_LEVELS[1]["cost"]["materials"]
@@ -1653,7 +1653,7 @@ func _test_hero(far: Vector2i) -> void:
 	var hp_b := brute.hp
 	var fought := await wait_until(func() -> bool: return brute.hp < hp_b and hero.hp < hero.max_hp, 40.0)
 	check(fought, "the hero fights it with her sword, and it fights back")
-	check(hero.xp > 0 and Hud.button_text(hud.top_bar.hero_button) == "XP %d" % hero.xp, "each hit earns the hero XP, shown in the top bar (XP %d)" % hero.xp)
+	check(hero.xp > 0 and IconTokens.plain(hud.top_bar.hero_button) == "XP %d" % hero.xp, "each hit earns the hero XP, shown in the top bar (XP %d)" % hero.xp)
 	var xp_fight := hero.xp
 	# Re-targeting: nearest first, then the strongest.
 	var weak := spawn_dummy("goblin", hero.grid_pos + Vector2(1.5, 0.0), 1.0, far)

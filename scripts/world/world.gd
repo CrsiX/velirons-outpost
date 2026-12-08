@@ -762,7 +762,7 @@ func float_text(text: String, at: Vector2, color: Color) -> void:
 		rt.add_theme_color_override("default_color", color)
 		rt.add_theme_color_override("font_outline_color", Color("15110d"))
 		rt.add_theme_constant_override("outline_size", 6)
-		rt.text = "[center]%s[/center]" % Hud.icon_bbcode(text, 20)
+		rt.text = "[center]%s[/center]" % IconTokens.bbcode(text, 20)
 		rt.custom_minimum_size = Vector2(FLOAT_TEXT_W, 0)
 		l = rt
 	else:

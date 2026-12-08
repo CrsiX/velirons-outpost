@@ -548,7 +548,7 @@ func _test_game() -> void:
 	check(gone, "then fade away")
 	game.hud.hero_panel.visible = true
 	game.hud.hero_panel.refresh()
-	check("Level 2" in game.hud.hero_panel.stats.text and ("Level up to 3  (%d XP)" % hero.level_up_cost()) == Hud.button_text(game.hud.hero_panel.level_button) and game.hud.hero_panel.level_button.disabled, "her panel shows the level and the next level's cost")
+	check("Level 2" in game.hud.hero_panel.stats.text and ("Level up to 3  (%d XP)" % hero.level_up_cost()) == IconTokens.plain(game.hud.hero_panel.level_button) and game.hud.hero_panel.level_button.disabled, "her panel shows the level and the next level's cost")
 	game.hud.hero_panel.visible = false
 	check(Config.hero_level_cost(Config.HERO_MAX_LEVEL - 1) == 0 and Config.hero_level_cost(0) < Config.hero_level_cost(Config.HERO_MAX_LEVEL - 2), "each level costs more; none past the last")
 

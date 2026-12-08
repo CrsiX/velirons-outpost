@@ -44,7 +44,9 @@ map editor's slices).
   and a column in the other), so a component's portrait layout is a property, not code, and
   `grayscale.tscn` (a full-rect rect whose shader, `grayscale.gdshader`, turns everything drawn
   before it grey: the pausing screens' backdrop), a shader file rather than shader code in a
-  script, so the editor shows it.
+  script, so the editor shows it. `IconTokens` (the icon tokens' art and their BBCode) is a
+  static class in `ui/common/` rather than part of the `Hud`: the world's floating text, the dialogs and the
+  bots draw or read icon-token text without a HUD.
 - **Call down, signal up; each component refreshes itself.** `Hud` composes the game's components
   and hands them the game; a component issues player actions through `Commands` like every other
   input path (co-op), and signals its parent only to coordinate the UI.
@@ -68,9 +70,10 @@ map editor's slices).
 - **Two layouts, chosen by shape, not device** (§11): landscape and portrait. A narrow desktop
   window should behave like a phone, and a tablet like a desktop. Every screen listens to
   `Layout.changed` or the viewport's `size_changed` and rearranges.
-- **Costs and XP as icons.** Texts hold tokens (`{gold}`, `{food}`, `{materials}`, `{xp}`, `{hp}`)
-  that a `RichButton` / `Hud.icon_bbcode` draw as icons: players read the icon faster than the
-  word, and the text stays translatable. Plain words stay readable through `Hud.button_text(b)`
+- **Costs and XP as icons.** Texts hold tokens (e.g. `{gold}`, `{xp}`, `{hp}`, `{item:<id>}`; the list is
+  `IconTokens.ART`)
+  that a `RichButton` / `IconTokens.bbcode` draw as icons: players read the icon faster than the
+  word, and the text stays translatable. Plain words stay readable through `IconTokens.plain(b)`
   (tests use it). "HP" stays a word in sentences.
 - **Theme:** `ui/common/outpost_theme.tres`, the project's custom theme (`gui/theme/custom`), so every
   Control and the editor see it without a `theme =` anywhere. Its type variations name the looks that

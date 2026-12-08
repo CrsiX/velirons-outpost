@@ -47,12 +47,12 @@ func _test_ui() -> void:
 	hud.army_page.refresh()
 	var place: Button = hud.build_page.buttons["tower"]
 	var rich: RichTextLabel = place.get_node_or_null("Rich")
-	check(rich != null and "icon_materials.svg" in rich.text and Hud.button_text(place).contains("materials"), "costs show their icon (%s)" % Hud.button_text(place))
+	check(rich != null and "icon_materials.svg" in rich.text and IconTokens.plain(place).contains("materials"), "costs show their icon (%s)" % IconTokens.plain(place))
 	check(place.text == "" and place.get_combined_minimum_size().x >= 100.0, "under the icons the button has no text of its own, and still its size (%.0f px)" % place.get_combined_minimum_size().x)
 	var recruit: Button = hud.army_page.recruit_buttons["archer"]
 	check(recruit.get_node_or_null("Rich") != null and "icon_gold.svg" in (recruit.get_node("Rich") as RichTextLabel).text, "gold costs show the gold icon")
 	hud.top_bar.hero_button.refresh()
-	check(hud.top_bar.hero_button.get_node_or_null("Rich") != null and "icon_xp.svg" in (hud.top_bar.hero_button.get_node("Rich") as RichTextLabel).text and Hud.button_text(hud.top_bar.hero_button).begins_with("XP "), "the hero's XP shows the XP icon")
+	check(hud.top_bar.hero_button.get_node_or_null("Rich") != null and "icon_xp.svg" in (hud.top_bar.hero_button.get_node("Rich") as RichTextLabel).text and IconTokens.plain(hud.top_bar.hero_button).begins_with("XP "), "the hero's XP shows the XP icon")
 	hud.hero_panel.visible = true
 	hud.hero_panel.refresh()
 	check("icon_hp.svg" in hud.hero_panel.stats.text and not "HP" in hud.hero_panel.stats.text, "the hero panel shows her HP with a heart")
@@ -61,7 +61,7 @@ func _test_ui() -> void:
 	hurt.hp = hurt.max_hp() * 0.5
 	hud.army_page.rebuild_cards()
 	var cards := hud.army_page.cards.filter(func(c: ReserveCard) -> bool: return c.hurt)
-	check(not cards.is_empty() and "icon_hp.svg" in (cards[0].get_node("Rich") as RichTextLabel).text and Hud.button_text(cards[0]).ends_with("HP"), "a hurt unit's card shows a heart and its HP")
+	check(not cards.is_empty() and "icon_hp.svg" in (cards[0].get_node("Rich") as RichTextLabel).text and IconTokens.plain(cards[0]).ends_with("HP"), "a hurt unit's card shows a heart and its HP")
 	var page: Control = hud.army_page.reserve_grid.get_parent()
 	var grid_i := -1
 	for c in page.get_children():
@@ -208,7 +208,7 @@ func _test_people() -> void:
 		out.set_grid_pos(Vector2(game.player_village.center + Vector2i(5, 5)))
 	var go: Button = (pp.rows[out] as PersonRow).view_button
 	go.pressed.emit()
-	check(Hud.button_text(go) == "View" and game.camera.position.distance_to(out.position) < 2.0, "Go to moves the view to %s" % out.label())
+	check(IconTokens.plain(go) == "View" and game.camera.position.distance_to(out.position) < 2.0, "Go to moves the view to %s" % out.label())
 	var home: Civilian = null
 	for x in list:
 		if x.at_home:
@@ -232,7 +232,7 @@ func _test_people() -> void:
 		(h as Hut).destroy("test")
 	pp.refresh()
 	var ruined := game.construction.ruined_huts().size()
-	check(ruined == 3 and pp.rebuild_huts_button.visible and Hud.button_text(pp.rebuild_huts_button).begins_with("Rebuild all huts (3)") and pp.rebuild_huts_button.get_index() < pp.scroll.get_index(), "3 destroyed huts: \"%s\" at the top of the list" % Hud.button_text(pp.rebuild_huts_button))
+	check(ruined == 3 and pp.rebuild_huts_button.visible and IconTokens.plain(pp.rebuild_huts_button).begins_with("Rebuild all huts (3)") and pp.rebuild_huts_button.get_index() < pp.scroll.get_index(), "3 destroyed huts: \"%s\" at the top of the list" % IconTokens.plain(pp.rebuild_huts_button))
 	var per := int(Hut.rebuild_cost()["materials"])
 	game.economy.add("materials", per * 2 - game.economy.amount("materials"))
 	pp.rebuild_huts_button.pressed.emit()
@@ -260,7 +260,7 @@ func _test_retire() -> void:
 	for x: Civilian in pp.rows:
 		var rw: PersonRow = pp.rows[x]
 		for b: Button in [rw.view_button, rw.retire_button]:
-			var nm := Hud.button_text(b)
+			var nm := IconTokens.plain(b)
 			heights[b.size.y] = true
 			check(absf(b.get_global_rect().get_center().y - rw.get_global_rect().get_center().y) < 1.5, "%s's %s button is centred in its row" % [x.label(), nm])
 	check(heights.size() == 1, "every View / Retire button has the same height %s" % str(heights.keys()))
@@ -272,7 +272,7 @@ func _test_retire() -> void:
 	check(hud.confirm_dialog.visible and c.label() in hud.confirm_dialog.title.text and game.population.count() == n, "Retire asks first (%s), nobody leaves yet" % hud.confirm_dialog.title.text)
 	check(get_viewport().get_visible_rect().encloses(hud.confirm_dialog.get_global_rect()), "the question fits on screen")
 	for b in hud.confirm_dialog.body.get_children():
-		if b is Button and Hud.button_text(b) == "Cancel":
+		if b is Button and IconTokens.plain(b) == "Cancel":
 			b.pressed.emit()
 	check(not hud.confirm_dialog.visible and game.population.count() == n and not c.dead, "Cancel: they stay")
 	retire.pressed.emit()

@@ -1363,7 +1363,7 @@ func _upgrade_dialog() -> void:
 		g.hud.open_upgrade(ap)
 		await _frames(10)
 		await shot("ud_%s_locked" % o)
-		var buy := _button_in(g.hud.upgrade_dialog, func(b: Button) -> bool: return "{lvl}" in Hud.button_text(b) or "+1 " in Hud.button_text(b))
+		var buy := _button_in(g.hud.upgrade_dialog, func(b: Button) -> bool: return "{lvl}" in IconTokens.plain(b) or "+1 " in IconTokens.plain(b))
 		if buy:
 			var at := _win(buy.get_global_transform_with_canvas() * (buy.size / 2.0))
 			_mmove(at)
@@ -1463,7 +1463,7 @@ func _hud_overlay() -> void:
 		g.hud.show_game_over("Defeat", "Every hut lies in ruins.\nYou held out for 3 waves.")
 		await _frames(10)
 		await shot("ov_%s_lost" % o)
-		var main := _button_in(g.hud, func(b: Button) -> bool: return b.text == "Try again" or Hud.button_text(b) == "Try again")
+		var main := _button_in(g.hud, func(b: Button) -> bool: return b.text == "Try again" or IconTokens.plain(b) == "Try again")
 		if main:
 			var at := _win(main.get_global_transform_with_canvas() * (main.size / 2.0))
 			_mmove(at)
@@ -1475,7 +1475,7 @@ func _hud_overlay() -> void:
 			_mmove(Vector2(4, 4))  # (let go off the button: nothing happens)
 			await _frames(2)
 			_mouse(Vector2(4, 4), false)
-		var stats := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "Statistics")
+		var stats := _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == "Statistics")
 		if stats:
 			_mmove(_win(stats.get_global_transform_with_canvas() * (stats.size / 2.0)))
 			await _frames(6)
@@ -1521,7 +1521,7 @@ func _confirm_dialog() -> void:
 		g.hud.people_panel.ask_retire(civ)
 		await _frames(10)
 		await shot("cd_%s_retire" % o)
-		var yes := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with("Retire ") and b.is_visible_in_tree() and b.get_global_rect().size.y > 50)
+		var yes := _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b).begins_with("Retire ") and b.is_visible_in_tree() and b.get_global_rect().size.y > 50)
 		if yes:
 			var at := _win(yes.get_global_transform_with_canvas() * (yes.size / 2.0))
 			_mmove(at)
@@ -1533,7 +1533,7 @@ func _confirm_dialog() -> void:
 			_mmove(Vector2(4, 4))  # (let go off the button: nothing happens)
 			await _frames(2)
 			_mouse(Vector2(4, 4), false)
-		var no := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "Cancel")
+		var no := _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == "Cancel")
 		if no:
 			var at := _win(no.get_global_transform_with_canvas() * (no.size / 2.0))
 			_mmove(at)
@@ -1599,7 +1599,7 @@ func _settings() -> void:
 	g.waves.hold = true
 	g.save_named("Shot village")
 	var by_text := func(t: String) -> Button:
-		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == t)
+		return _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == t)
 	for size: Vector2i in [landscape, portrait]:
 		var o := "land" if size == landscape else "port"
 		await _size(size)
@@ -1750,7 +1750,7 @@ func _hero_panel() -> void:
 		_mouse(at, false)
 		await _frames(6)
 	var by_text := func(t: String) -> Button:
-		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == t)
+		return _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == t)
 	for size: Vector2i in [landscape, portrait]:
 		var o := "land" if size == landscape else "port"
 		await _size(size)
@@ -1854,9 +1854,9 @@ func _people_panel() -> void:
 		_mouse(at, false)
 		await _frames(6)
 	var by_text := func(t: String) -> Button:
-		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == t)
+		return _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == t)
 	var starts := func(t: String) -> Button:
-		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with(t))
+		return _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b).begins_with(t))
 	for size: Vector2i in [landscape, portrait]:
 		var o := "land" if size == landscape else "port"
 		await _size(size)
@@ -1919,7 +1919,7 @@ func _people_panel() -> void:
 		await _frames(6)
 		await shot("pp_%s_it_closes_hero" % o)
 		_mmove(Vector2(4, 4))
-		var x := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "X")
+		var x := _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == "X")
 		if x:
 			await click.call(x)
 			await _frames(4)
@@ -2157,9 +2157,9 @@ func _trade_send() -> void:
 		_mouse(at, false)
 		await _frames(6)
 	var by_text := func(t: String) -> Button:
-		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == t)
+		return _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == t)
 	var starts := func(t: String) -> Button:
-		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with(t) or b.text.begins_with(t))
+		return _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b).begins_with(t) or b.text.begins_with(t))
 	for size: Vector2i in [landscape, portrait]:
 		var o := "land" if size == landscape else "port"
 		await _size(size)
@@ -2304,7 +2304,7 @@ func _armoury() -> void:
 		_mouse(at, false)
 		await _frames(8)
 	var by_text := func(t: String) -> Button:
-		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == t)
+		return _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == t)
 	for id in ["lance", "throwing_axes", "throwing_axes", "full_plate", "net", "swift_boots"]:
 		g.command("debug", {"what": "item", "kind": id})
 	g.command("equip", {"item": "full_plate"})
@@ -2325,7 +2325,7 @@ func _armoury() -> void:
 		await shot("ar_%s_hover_put_on" % o)
 		await click.call(put_on)
 		await shot("ar_%s_put_on" % o)
-		var take_off: Button = _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with("Take off"))
+		var take_off: Button = _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b).begins_with("Take off"))
 		await click.call(take_off)
 		await shot("ar_%s_taken_off" % o)
 		var sell: Button = by_text.call("Sell...")
@@ -2349,7 +2349,7 @@ func _armoury() -> void:
 			n += 1
 		await _frames(10)
 		await shot("ar_%s_full" % o)
-		var x := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "Close" or b.tooltip_text == "Close")
+		var x := _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == "Close" or b.tooltip_text == "Close")
 		if x:
 			await click.call(x)
 		else:
@@ -2434,7 +2434,7 @@ func _research_dialog() -> void:
 	var by_tip := func(t: String) -> Button:
 		return _button_in(g.hud, func(b: Button) -> bool: return b.tooltip_text == t)
 	var by_text := func(t: String) -> Button:
-		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with(t))
+		return _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b).begins_with(t))
 	var key := func(k: Key, shift := false) -> void:
 		for down in [true, false]:
 			var e := InputEventKey.new()
@@ -2556,7 +2556,7 @@ func _market_dialog() -> void:
 	var by_tip := func(t: String) -> Button:
 		return _button_in(g.hud, func(b: Button) -> bool: return b.tooltip_text == t)
 	var by_text := func(t: String) -> Button:
-		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with(t))
+		return _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b).begins_with(t))
 	var key := func(k: Key) -> void:
 		for down in [true, false]:
 			var e := InputEventKey.new()
@@ -2692,7 +2692,7 @@ func _market_dialog_coop() -> void:
 	var by_tip := func(t: String) -> Button:
 		return _button_in(g.hud, func(c: Button) -> bool: return c.tooltip_text == t)
 	var by_text := func(t: String) -> Button:
-		return _button_in(g.hud, func(c: Button) -> bool: return Hud.button_text(c) == t)
+		return _button_in(g.hud, func(c: Button) -> bool: return IconTokens.plain(c) == t)
 	for size: Vector2i in [landscape, portrait]:
 		var o := "land" if size == landscape else "port"
 		await _size(size)
@@ -2786,7 +2786,7 @@ func _log_keys() -> void:
 		await _press_key(KEY_F1)
 		await _frames(6)
 		await shot("lk_%s_keys" % o)
-		var x := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "Close" or b.tooltip_text == "Close")
+		var x := _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == "Close" or b.tooltip_text == "Close")
 		if x:
 			_mmove(_win(x.get_global_transform_with_canvas() * (x.size / 2.0)))
 			await _frames(6)
@@ -3000,7 +3000,7 @@ func _dock_pages() -> void:
 		g.hud.scroll_to(reserve)
 		await _frames(4)
 		await shot("dp_%s_army_picked" % o)
-		var up := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with("Upgrade selected"))
+		var up := _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b).begins_with("Upgrade selected"))
 		if up:
 			await hover.call(up)
 			await shot("dp_%s_army_hover_upgrade" % o)
@@ -3055,7 +3055,7 @@ func _info_placing() -> void:
 		_mouse(at, false)
 		await _frames(6)
 	var starts := func(t: String) -> Button:
-		return _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b).begins_with(t))
+		return _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b).begins_with(t))
 	var tile_at := func(t: Vector2i) -> Vector2:
 		return _win(g.camera.world_to_screen(Iso.tile_to_world(t)))
 	for size: Vector2i in [landscape, portrait]:
@@ -3101,7 +3101,7 @@ func _info_placing() -> void:
 		g.select_unit(archer)
 		await _frames(10)
 		await shot("ip_%s_unit" % o)
-		var x := _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "X")
+		var x := _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == "X")
 		if x:
 			await hover.call(x)
 			await shot("ip_%s_hover_close" % o)
@@ -3125,7 +3125,7 @@ func _info_placing() -> void:
 		_mmove(tile_at.call(free))
 		await _frames(10)
 		await shot("ip_%s_placing" % o)
-		var cancel: Button = _button_in(g.hud, func(b: Button) -> bool: return Hud.button_text(b) == "Cancel")
+		var cancel: Button = _button_in(g.hud, func(b: Button) -> bool: return IconTokens.plain(b) == "Cancel")
 		if cancel:
 			await hover.call(cancel)
 			await shot("ip_%s_hover_cancel" % o)

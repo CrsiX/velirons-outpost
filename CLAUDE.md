@@ -64,7 +64,7 @@ scripts/
   editor/     the map editor (map, tools, overlays, checks, JSON; its panels are in ui/editor/)
   game.gd     composition root: villages, command entry, entity ids, speed, selection, raids, defeat; `clock`
 ui/           the UI as scenes, by feature, scene and script side by side (hud/hud.tscn composes the game's HUD):
-              common/ (outpost_theme.tres is the project theme; ui_theme; base dialog, PopupStack autoload, shared pieces, the map picker), hud/, dialogs/ (upgrade, research, market),
+              common/ (outpost_theme.tres is the project theme; ui_theme; icon_tokens; base dialog, PopupStack autoload, shared pieces, the map picker), hud/, dialogs/ (upgrade, research, market),
               title/ (title.tscn, backdrop, start screen ("Loading" autoload), multiplayer menu, save list), library/, stats/, campaign/, tactical_map/,
               scenarios/ (a scenario's card, cutscene, journal page), tutorial/ (the tutorial's card, its skip question),
               editor/ (the map editor's panels and dialogs)

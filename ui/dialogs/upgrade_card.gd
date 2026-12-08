@@ -80,7 +80,7 @@ func set_data(unit: MilitaryUnit, opt: Dictionary, factor: float, first: bool, w
 	var size_px := _lines.get_theme_font_size("normal_font_size")
 	var shown := PackedStringArray()
 	for t in lines:
-		shown.append(Hud.icon_bbcode(t, size_px))
+		shown.append(IconTokens.bbcode(t, size_px))
 	_lines.text = "\n".join(shown)
 	content.custom_minimum_size = Vector2(0.0 if portrait else card_width, 0.0)
 	if not level_up and not locked:
@@ -132,8 +132,8 @@ func _text_width(text: String) -> float:
 	var px := int(size_px * 1.15)
 	var w := 0.0
 	var words := text
-	for tok: String in Hud.ICON_ART:
+	for tok: String in IconTokens.ART:
 		var n := words.count(tok)
-		w += n * (int(px * float(Hud.ICON_SCALE.get(tok, 1.0))) + 2)
+		w += n * (int(px * float(IconTokens.SCALE.get(tok, 1.0))) + 2)
 		words = words.replace(tok, "")
 	return w + font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x

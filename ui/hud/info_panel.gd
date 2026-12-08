@@ -128,7 +128,7 @@ func _add_line(text: String) -> void:
 	rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lines.add_child(rt)  # (the icons' size follows its font size: a theme lookup)
-	rt.text = Hud.icon_bbcode(text, rt.get_theme_font_size("normal_font_size"))
+	rt.text = IconTokens.bbcode(text, rt.get_theme_font_size("normal_font_size"))
 
 
 ## Bottom edge `margin` above the screen's bottom (portrait: above the sheet),

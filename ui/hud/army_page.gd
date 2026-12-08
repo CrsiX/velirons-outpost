@@ -115,7 +115,7 @@ func _refresh_reserve() -> void:
 		var lines: Array[String] = ["%s, level %d: {hp} %d / %d" % [selected_unit.display_name(), selected_unit.level + 1, ceili(selected_unit.hp), ceili(selected_unit.max_hp())]]
 		lines.append_array(selected_unit.behavior.info_lines(selected_unit))
 		lines.append_array(selected_unit.food_lines())
-		info.text = Hud.icon_bbcode("\n".join(lines), info.get_theme_font_size("normal_font_size"))
+		info.text = IconTokens.bbcode("\n".join(lines), info.get_theme_font_size("normal_font_size"))
 	# Units downed away from barracks come back here: shown greyed, with a countdown.
 	var shown: Array[MilitaryUnit] = reserve.duplicate()
 	for u in army.downed():

@@ -30,7 +30,7 @@ static func reach(id: String) -> String:
 	return str(spec(id).get("reach", "village"))
 
 
-## Its icon's text token (Hud.icon_bbcode).
+## Its icon's text token (IconTokens.bbcode).
 static func token(id: String) -> String:
 	return "{relic:%s}" % id
 

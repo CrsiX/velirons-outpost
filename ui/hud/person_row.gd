@@ -42,4 +42,4 @@ func refresh() -> void:
 	if civilian.hp < civilian.max_hp - 0.5:
 		s += "   {hp} %d / %d" % [ceili(civilian.hp), ceili(civilian.max_hp)]
 	status_text = Config.plain_text(s)
-	status.text = Hud.icon_bbcode(s, status.get_theme_font_size("normal_font_size"))
+	status.text = IconTokens.bbcode(s, status.get_theme_font_size("normal_font_size"))

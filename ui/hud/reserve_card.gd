@@ -48,7 +48,7 @@ func _show_hp(level: String, hp: int) -> void:
 	text = level + "\n "
 	set_meta("plain_text", "%s\n%d HP" % [level, hp])
 	var fs := hp_line.get_theme_font_size("normal_font_size")  # (the theme's size, larger than the card's own)
-	hp_line.text = "[center]%s[/center]" % Hud.icon_bbcode("{hp} %d" % hp, fs)
+	hp_line.text = "[center]%s[/center]" % IconTokens.bbcode("{hp} %d" % hp, fs)
 	var line := get_theme_font("font").get_height(fs)
 	hp_line.offset_bottom = -get_theme_stylebox("normal").get_margin(SIDE_BOTTOM) + 2.0
 	hp_line.offset_top = hp_line.offset_bottom - line - 3.0
