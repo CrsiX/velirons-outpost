@@ -184,6 +184,10 @@ orientation and the window's height.
 - **Build version** (`BuildInfo`): shown small in the bottom right, only the part that is known
   (nothing in the editor and in any build made without `tools/export.sh` or CI); the numbers come
   from a stamp file written while a build is exported.
+- **Refresh** (web only): a small link left of the version that reloads past every cache, the
+  service worker's and the browser's, so a new build is picked up without Shift+F5 (a game key).
+  It lives on the title screen only, where nothing unsaved can be lost; IndexedDB (saves,
+  settings) is kept.
 
 ## 2a. The start screen (`loading_screen.tscn`, the autoload `Loading`)
 

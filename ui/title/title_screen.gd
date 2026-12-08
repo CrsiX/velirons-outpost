@@ -56,6 +56,8 @@ const SaveListScene := preload("res://ui/title/save_list.tscn")
 @onready var singleplayer_page: VBoxContainer = %SingleplayerPage
 ## The build's version and commit, small in the bottom right (BuildInfo); hidden when unknown.
 @onready var version_label: Label = %VersionLabel
+## Web only, left of the version: reloads the page with its files fetched anew (hard_reload).
+@onready var refresh_link: LinkButton = %RefreshLink
 ## Why the last start gave up, fading out (Loading.notice).
 @onready var start_notice: Label = %StartNotice
 ## The campaign's map of Veliron (Campaign opens it).
@@ -79,6 +81,8 @@ func _ready() -> void:
 		Settings.custom_map = null
 	Layout.inset(%SafeArea)
 	show_version()
+	refresh_link.visible = OS.has_feature("web")
+	refresh_link.pressed.connect(hard_reload)
 
 	campaign_button.pressed.connect(open_campaign)
 	singleplayer_button.pressed.connect(func() -> void: show_page(singleplayer_page))
@@ -155,6 +159,40 @@ func show_version() -> void:
 	var text := BuildInfo.display_text()
 	version_label.text = text
 	version_label.visible = text != ""
+
+
+## Web: a reload that skips every cached copy of the game, as Shift+F5 would
+## (taken by the game). Empties the service worker's caches and unregisters it,
+## fetches the game's files past the browser's HTTP cache, then reloads; the page
+## registers the worker again. Saves and settings (IndexedDB) are left alone.
+func hard_reload() -> void:
+	if not OS.has_feature("web"):
+		return
+	JavaScriptBridge.eval("""
+		(async function () {
+			try {
+				if (window.caches) {
+					const keys = await caches.keys();
+					await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+				}
+				if (navigator.serviceWorker) {
+					const regs = await navigator.serviceWorker.getRegistrations();
+					await Promise.all(regs.map(function (r) { return r.unregister(); }));
+				}
+				const files = [location.href];
+				if (typeof GODOT_CONFIG !== "undefined") {
+					files.push(GODOT_CONFIG.executable + ".js");
+					Object.keys(GODOT_CONFIG.fileSizes || {}).forEach(function (f) { files.push(f); });
+				}
+				await Promise.all(files.map(function (f) {
+					return fetch(f, {cache: "reload"}).catch(function () {});
+				}));
+			} catch (e) {
+				console.warn("Refresh:", e);
+			}
+			location.reload();
+		})();
+	""", true)
 
 
 ## Landscape: title on top, menu on the left over the backdrop.

@@ -71,9 +71,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="VersionLabel" type="Label" parent="SafeArea" unique_id=741758027]
-unique_name_in_owner = true
-visible = false
+[node name="VersionRow" type="HBoxContainer" parent="SafeArea" unique_id=1938274615]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -85,6 +83,25 @@ offset_right = -8.0
 offset_bottom = -4.0
 grow_horizontal = 0
 grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 2
+
+[node name="RefreshLink" type="LinkButton" parent="SafeArea/VersionRow" unique_id=602847193]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Reload the game and fetch its files anew"
+theme_type_variation = &"RefreshLink"
+text = "[Refresh]"
+underline = 2
+
+[node name="VersionLabel" type="Label" parent="SafeArea/VersionRow" unique_id=741758027]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
 theme_type_variation = &"VersionLabel"
 horizontal_alignment = 2
 
