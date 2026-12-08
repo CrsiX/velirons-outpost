@@ -236,35 +236,218 @@ and fixes this table in the same commit.
 ### Done when
 
 No `const X := {` table is left in `config.gd` beyond the small typed lookups;
-no `Config.X["key"]` read is left; CLAUDE.md says "tables in `data/<table>/`,
+no `Config.X["key"]` read into a former table is left (a typed lookup may still
+be read by a fixed key, such as `ROAD_COSTS["road"]`); CLAUDE.md says "tables in `data/<table>/`,
 single values in `config.gd`" (the "one config.gd" rule is gone); the design
 docs point at data files; every bot passes and lint is clean.
 
-## Phase 2: kind checks become types (outline)
+## Phase 2: kind checks become types
 
-About 60 `kind == "..."` checks, most in `library.gd`, `construction.gd`,
-`static_piece.gd`, `map_data.gd`, `editor_tools.gd`, `scenario_runner.gd` and
-`tower.gd`. Each becomes one of:
+Status: **not started**.
 
-- **a subclass**, where behaviour differs: `Wall` and `Gate` extend
-  `StaticPiece`, and `is Gate` replaces `kind == "gate"`
-  (`static_piece.gd`'s `is_solid`, `sight_radius`, `display_name`);
-- **a data field**, where it's only a property (`data.is_solid`);
-- **a `StringName` const**, for story code that checks one particular id (a
-  scenario's own enemy or building).
+About 100 checks compare a kind with a quoted id (`b.kind == "gate"`,
+`kind in ["wall", "gate"]`, `Siege.BARRIERS.has(b.kind)`). Each one is a
+question about a kind that the code answers by its name, so a new kind has to
+be added to every such place by hand, and a typo there is silently false. After
+this phase, a game object's type and its data answer these questions; a quoted
+id is only left where story or tool code really means that one kind.
 
-Detailed plan once phase 1 is done.
+### Rules for every check
+
+Apply the first that fits:
+
+1. **The data already has the answer**: read it (`display_name`, `art`, `size`,
+   `piece`, ...). `"Wall Tower" if kind == "wall_tower" else "Watchtower"` is
+   `building_data().display_name`.
+2. **It is a property of the kind**: add a data field named for the property,
+   never for the kind (`BuildingData.barrier`, `buyable`; not `is_wall_tower`).
+   Its default is the neutral value (phase 1's rule); the kinds that differ say
+   so in their `.tres`.
+3. **Behaviour differs**: a subclass, checked with `is` (`is Gate`), or a
+   component, checked by its typed field (`b.barrier != null`).
+4. **Story or tool code means one particular id** (a scenario's own enemy, a
+   bot looking for the town hall): a `StringName` const. An id checked from
+   several files is a const on its data class (`EnemyData.RAT := &"rat"`); an
+   id only one scenario uses is a const in that scenario's file.
+5. **None of these fits**: stop and ask the user.
+
+Also:
+
+- **`is X` means exactly X and its specialisations.** Where a subclass is not
+  an X in game terms, the hierarchy is fixed (see `Larder`, `Watchtower` below),
+  never patched with a kind check. `b is Farm and b.kind == "farm"` is not
+  allowed: an `is` check and a kind compare together mean the hierarchy is
+  wrong.
+- **Ids are `StringName`s, not an enum.** Kinds are an open list owned by data
+  (phase 1: adding a kind is adding a file); an enum would make every new kind
+  a code change too and need a string conversion at every edge (saves, net,
+  map JSON, scenarios, `variant.py`). Closed lists owned by code (damage
+  categories, resources, item slots) are enums already.
+- **Empty checks stay.** `kind == &""` ("no kind") is not a kind check.
+
+### Scope
+
+In scope:
+
+- checks on game objects: `.kind ==`, `!=`, `in [...]` on buildings, enemies,
+  military units, corpses;
+- const kind lists, which name a property nobody has named yet:
+  `Siege.BARRIERS` and `Pathing.FREE_WALK_KINDS` (both "the defence ring"),
+  `MapPlan.PIECE_COLORS` (a `BuildingData` field);
+- map pieces (the village layout's dicts, `{"kind": "gate", ...}`) where the
+  check asks a question about the building: `MapData.piece_size` becomes
+  `BuildingData.find(kind).size`, `iso_view.gd`'s `in ["wall", "gate"]` a data
+  field;
+- tools: `tools/ui_shots.gd`, the balancing bot (`tools/balance/`),
+  `tools/map_shot.gd`;
+- the kind-to-class maps `Construction.KIND_SCRIPTS` and `World.PIECE_SCRIPTS`,
+  which also answer hidden questions (`KIND_SCRIPTS.has(kind)` is "can it be
+  bought" in `commands.gd` and "can it be torn down" in `building.gd`;
+  `PIECE_SCRIPTS.has` is "the map places it" in saves, the replicator and
+  `ui_shots`).
+
+Out of scope:
+
+- parsing a format: `map_json.gd`'s `match str(o["kind"])` and the like;
+- enum compares (`TreasureLoot.Kind`, `UnitFx.Kind`, `burst.gd`);
+- two variables compared (`army.gd`'s `kind == unit.kind`, the replicator,
+  `enemy.gd`'s `p_kind != kind`);
+- `Enemy.BEHAVIORS` and `MilitaryUnit.BEHAVIORS` (see "Wanted later").
+
+### Design
+
+- **`Gate extends StaticPiece`** (`scripts/buildings/gate.gd`): the gate keeps
+  watch (`sight_radius`), has its own info text, and is what `enemy.gd` waits
+  at (`is Gate`). There is no `Wall` class: the wall is the plain
+  `StaticPiece`, and a class with nothing in it would be ceremony. Solidity
+  (`is_solid`, `is_solid_when_complete`) becomes a data field (`solid` in
+  `wall.tres`); the display name is the data's.
+- **`BarrierPart`, the barrier component** (glossary: *Barrier*, a gate, wall
+  or wall tower). GDScript has no interfaces and the three don't share a base
+  class (the wall tower is a `Tower`), so "every piece of the defence ring" is
+  a component: `BuildingData.barrier := false`, true in `wall.tres`,
+  `gate.tres` and `wall_tower.tres`; a building whose data says so gets a
+  `BarrierPart` child node when it is set up, held in the typed field
+  `Building.barrier: BarrierPart` (null for every other building). It takes
+  over what is the ring's: murder holes (`Building._spikes`), the "under
+  attack" toast (`siege.gd`), and the siege and pathing questions
+  (`Siege.BARRIERS` and `Pathing.FREE_WALK_KINDS` go). **Balance change:**
+  murder holes now work on wall towers too (they were walls and gates only);
+  say so in `docs/advancements-design.md` and `docs/siege-design.md`.
+- **`Watchtower extends Tower`** (`scripts/buildings/watchtower.gd`): what the
+  `towers()` helpers (`scenario_runner.gd`, `tutorial.gd`) and the balancing
+  bot mean by "a tower, not a wall tower or the town hall". The wall tower is
+  the plain `Tower` with a `BarrierPart`; `TownHall` stays a `Tower` (it holds
+  a unit and shoots). The wall tower's art and name come from its data
+  (`tower.gd`'s four `kind == "wall_tower"`).
+- **`Larder`** (`scripts/buildings/larder.gd`, `extends Workplace`): a building
+  with a stock rats eat. `Farm`, `Stall` and `Market` extend it; today `Stall`
+  and `Market` extend `Farm` only for that stock (`stored`, `rats`, `barren`,
+  `take_food`, ...), which is why `is Farm` needs a kind check. After the move
+  `is Farm` means a farm, and the rats, the barracks and the replicator ask
+  `is Larder`. Its class comment explains the word: a larder is a food store
+  (the stall's stock is goods, but it is the same idea to the rats). What
+  stays with the farm (growing, the field, the shed, the farmer) stays in
+  `Farm`. `balance_recorder.gd`'s `is Farm and not (b is Stall)` becomes
+  `is Farm`.
+- **`BuildingData.script_class: Script`** replaces `Construction.KIND_SCRIPTS`
+  and `World.PIECE_SCRIPTS`: each `.tres` names the script its building is made
+  of (`gate.tres` names `gate.gd`), so adding a building is adding a file. The
+  hidden questions become fields: `buyable` (was `KIND_SCRIPTS.has`; false for
+  the hut and the village pieces), `can_tear_down` (was
+  `building.gd`'s `KIND_SCRIPTS.has`); "placed by the map" is
+  `not buyable` (the hut is neither buyable nor a village piece: `piece` stays
+  what the glossary says). **Not the usual Godot style:** a Godot project
+  normally gives each kind a scene whose root carries the script. The comment
+  on `script_class` (and in `building_data.gd`'s header) says so, and that one
+  `.tscn` per kind is the wanted form, for a later refactor (phase 6); here the
+  buildings build their sprites in code, so scenes would be a much bigger move.
+  A wrong path shows only at load: `build_bot` (or the step's check) loads
+  every building's `script_class` and checks it extends `Building`.
+
+### Wanted later (not in this phase)
+
+- **`Enemy.BEHAVIORS` and `MilitaryUnit.BEHAVIORS` move into the data**, as
+  `script_class` does for buildings: `EnemyData.behavior` becomes a `Script`
+  (today a string, `@export_enum`, looked up in `Enemy.BEHAVIORS`), and a
+  military unit's behaviour (`MilitaryUnit.BEHAVIORS`, by `role()`) a field of
+  `MilitaryData`. Left for phase 3, which reworks the enemy behaviours anyway;
+  doing it now would mean doing it twice. Military units go with it, so both
+  maps go the same way.
+- **One `.tscn` per kind** (buildings, enemies, military units), the data
+  naming its scene instead of a script: phase 6, with the feature folders.
+
+### Every step
+
+As phase 1's "Every step", without the converter and the comparison check (no
+data is moved):
+
+1. Read this phase's rules, the step's row below, and the rules files for the
+   area (`.claude/rules/`). Find the step's checks with
+   `grep -rnE 'kind (==|!=|in) ' scripts ui tools` and the area's const kind
+   lists; the row's file list is a start, not the whole.
+2. Make the change. A new `class_name`: import once (`--import`).
+3. Update what describes it, in the same step: the design doc of the area,
+   `.claude/rules/`, `docs/GLOSSARY.md`, CLAUDE.md if a global fact changed,
+   and this plan's table if the step found something belongs elsewhere.
+4. Run every bot (one at a time) and lint; fix anything that fails in the
+   same step.
+5. When every bot and lint passed: say so, and commit the step with exactly
+   the commit message in the table (one line, no co-author line). This is the
+   user's exception to "never commit", for this plan only.
+
+**Subagents:** one subagent per step, strictly one after another, never in
+parallel (the steps touch the same files and the bots must run one at a
+time). Each starts by reading this plan's Decisions, this phase, and its own
+row. A check that fits none of the rules, or a step that turns out bigger than
+its row, is a reason to stop and ask, not to guess.
+
+Saves: the kinds' ids stay what they are (except step 0), and a building is
+restored through its data's `script_class`, so this phase adds no reason to bump
+`SaveGame.FORMAT` (see Saves above). Old saves holding `"tower"` stop loading
+after step 0, which the plan allows.
+
+### Order
+
+| # | Step | Commit message | What |
+|---|---|---|---|
+| 0 | rename | `Data refactor: rename tower to watchtower` | The watchtower's id `"tower"` becomes `"watchtower"` (`data/buildings/tower.tres` becomes `watchtower.tres`), and nothing else changes in this commit, for a clean history. About 240 places in about 80 files: scripts, tools, tests, docs, rules, scenarios, `variant.py` paths (`buildings/watchtower.hp`), map files. The three hand-edited scenario maps (`homecoming`, `drowned_abbey`, `wardline`) are edited only by the edit-handmade-map skill's checklist, never regenerated. Only the id: `data/building_levels/tower.tres` (the level table both towers share), the `upgrade_tower` command, the `Tower` class and the `TowerData` class keep their names; so does art already called `watchtower`. Rebake the title maps if a baked map holds the id. |
+| 1 | string-names | `Data refactor: string-names` | `kind` becomes a `StringName` on `Building`, `Enemy`, `MilitaryUnit` and `Corpse` (and `Game.build_kind`), matching the registries' ids; the `StringName(kind)` conversions go. Check the edges: saves and the network still write plain strings; `Array[String]` fields holding kinds (`LairThemeData.kinds`, `MonsterLair.kinds_any`, ...) become `Array[StringName]`; Dictionary keys holding kinds are looked up with the same type they were stored with. |
+| 2 | building-scripts | `Data refactor: building-scripts` | `BuildingData.script_class`, `buyable`, `can_tear_down` (see Design); `KIND_SCRIPTS` and `PIECE_SCRIPTS` go, with their users: `construction.gd`, `world.gd`, `commands.gd`, `building.gd`, `save_game.gd`, `replicator.gd`, `ui_shots.gd`. The comments on the script-in-`.tres` style and the later one-`.tscn`-per-kind refactor. A check that every `script_class` loads and extends `Building`. |
+| 3 | barrier | `Data refactor: barrier kinds` | `Gate`, `BarrierPart`, `BuildingData.barrier` and `solid`: `static_piece.gd`, `building.gd` (`_spikes`), `siege.gd`, `pathing.gd`, `construction.gd` (`Siege.BARRIERS`), `enemy.gd` (waiting at a gate, raid targets). Murder holes on wall towers (balance change, docs). Glossary: *Barrier*, already added. |
+| 4 | tower | `Data refactor: tower kinds` | `Watchtower`: `tower.gd`, the `towers()` helpers in `scenario_runner.gd` and `tutorial.gd`, `title_backdrop.gd`, `map_shot.gd`, the balancing bot's tower checks (`balance_military.gd`). |
+| 5 | larder | `Data refactor: larder kinds` | `Larder` under `Farm`, `Stall`, `Market`; every `is Farm` reviewed (rats: `rat_behavior.gd`, `barracks.gd`, `scenario_2.gd`; saves and the replicator; `population.gd`), the `farms()` helpers (`scenario_runner.gd`, `tutorial.gd`), `warnings.gd`, `balance_recorder.gd`. Glossary: *Larder*, already added. |
+| 6 | building | `Data refactor: building kinds` | The rest of the buildings: `construction.gd` (the hut's size rule, farms and deserts or barren zones, one marketplace by a road, the tutorial's camp), `game.gd` (lightstone, market), `library.gd` (hut), `scenario_runner.gd` (wall tower pieces), the map pieces (`map_data.gd`, `editor_tools.gd`'s town hall and camp, `iso_view.gd`, `MapPlan.PIECE_COLORS` as a `BuildingData` field). |
+| 7 | enemy | `Data refactor: enemy kinds` | Rat (`game.gd`, `waves.gd`), octopus (`waves.gd`'s log level, a data field), witch (`soldier.gd`), wolf and spiderling (`library.gd`), `Config.WAVE_FILLER` in `library.gd`, `corpse.gd`. |
+| 8 | military | `Data refactor: military kinds` | Military units: `military_unit.gd` (the grove takes only druids: a field of `MilitaryData` or of the grove's data), `military_data.gd`, the hero's look (`hero_look.gd`) if it compares ids, the unit checks the scenarios share. The `BEHAVIORS` map stays (see Wanted later). |
+| 9 | story | `Data refactor: story kinds` | What is left in story code becomes named `StringName` consts in its own file: `scenario_3.gd` (archer), `scenario_7.gd` (druid), `scenario_9.gd` (vampire), `scenario_11.gd` (camp), `legion_company.gd` (legion captain), `tutorial.gd`, `scenario_runner.gd`'s generic id lookups (`must_stand`, sites; these take ids from the scenario and are not kind checks). |
+| 10 | tools | `Data refactor: tools` | `tools/ui_shots.gd` (about 23 checks), the rest of the balancing bot (`balance_military.gd`, `balance_economy.gd`, `balance_part.gd`), `tools/map_shot.gd`. Tool consts are local to the tool. |
+| 11 | linting | `Data refactor: linting` | A check in `tests/lint.sh` that fails on a kind compared with a quoted literal (`kind ==`, `!=`, `in` followed by `"` or `&"`) in `scripts/`, `ui/` and `tools/`; `.claude/rules/gdscript-gotchas.md` says why and points at this phase's rules (moved there when this plan is deleted). |
+
+A step may find that a check belongs to another step; it does it where it
+fits best and fixes this table in the same commit.
+
+### Done when
+
+No kind compared with a quoted literal is left outside story consts (the lint
+check of step 11 passes); `KIND_SCRIPTS`, `PIECE_SCRIPTS`, `Siege.BARRIERS`
+and `Pathing.FREE_WALK_KINDS` are gone; `is Farm` and `is Tower` need no kind
+check beside them; the design docs, `.claude/rules/` and the glossary describe
+`Gate`, `Watchtower`, `Larder`, `BarrierPart` and `script_class`; every bot
+passes and lint is clean.
 
 ## Phase 3: split `enemy.gd` (outline)
 
 `enemy.gd` is about 2,000 lines with about 80 member variables, many used by one
 kind only (ghoul rises, vulture meals, slime colour, vampire flight, ghost
-hiding, thief loot). Two moves:
+hiding, thief loot). Three moves:
 
 - state and logic of one kind go into its behaviour (`scripts/units/enemies/*_behavior.gd`);
 - concerns several kinds share become child-node components: breaking in
   (siege), diving (water monsters), status effects (slow, root, throw-back),
-  raised-undead decay.
+  raised-undead decay;
+- `Enemy.BEHAVIORS` and `MilitaryUnit.BEHAVIORS` move into the data (phase 2,
+  "Wanted later").
 
 `Enemy` keeps movement, HP, death and targeting. Detailed plan once phase 2 is
 done; this phase is the likely cause of a save format bump.
@@ -279,4 +462,6 @@ A lint step fails on any new `has_method` in `scripts/`.
 ## Not decided
 
 - Phase 5: moving the single values out of `config.gd` into their areas.
-- Phase 6: feature folders (`enemies/` holding code and data together).
+- Phase 6: feature folders (`enemies/` holding code and data together), and one
+  `.tscn` per kind instead of a script named in its `.tres` (phase 2, "Wanted
+  later").
