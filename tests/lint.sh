@@ -1,6 +1,8 @@
 #!/bin/bash
-# Runs gdlint over every GDScript file in the project, and checks that every
-# scene, resource and script has its UID in git and every scene node an ID.
+# Runs gdlint over every GDScript file in the project, checks that every
+# scene, resource and script has its UID in git and every scene node an ID,
+# and that nothing uses an engine class the stripped engine leaves out
+# (tests/check_engine_classes.py).
 #
 #   tests/lint.sh                     # all of scripts/, ui/, tests/ and tools/
 #   tests/lint.sh scripts/buildings   # only this path
@@ -68,4 +70,8 @@ while IFS= read -r f; do
 	fi
 done < <(git ls-files '*.gd' '*.gdshader')
 [ "$missing" -eq 0 ] || rc=1
+
+# Engine classes cut from the stripped engine (build_conf/): they fail only
+# there, so the local bots on the stock binary never see them.
+python3 tests/check_engine_classes.py || rc=1
 exit $rc
