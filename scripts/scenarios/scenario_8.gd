@@ -35,7 +35,7 @@ func _init() -> void:
 	prebuilt = [
 		{"kind": "stall", "road": 1, "at": [3, 7], "level": 1},
 		{"kind": "barracks", "road": 0, "at": [5, 9], "level": 2},
-		{"kind": "tower", "road": 2, "at": [3, 5]},
+		{"kind": "watchtower", "road": 2, "at": [3, 5]},
 	]
 	reserve = [
 		{"kind": "archer", "level": 6}, {"kind": "archer", "level": 5},
@@ -49,7 +49,7 @@ func _init() -> void:
 	units = ["archer", "shield_bearer", "apprentice", "acolyte", "summoner"]
 	recruiting = false
 	unlocked = ["apprentice", "acolyte", "summoner"]
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "training"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false
 	must_live = ["Pell"]

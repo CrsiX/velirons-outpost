@@ -30,7 +30,7 @@ level = 4
 
 [sub_resource type="Resource" id="Resource_i3rm6"]
 script = ExtResource("3_q3pow")
-kind = "tower"
+kind = "watchtower"
 shore = true
 level = 2
 units = Array[ExtResource("4_as8k0")]([SubResource("Resource_rdmwm")])
@@ -42,7 +42,7 @@ level = 3
 
 [sub_resource type="Resource" id="Resource_x3yhl"]
 script = ExtResource("3_q3pow")
-kind = "tower"
+kind = "watchtower"
 shore = true
 level = 3
 units = Array[ExtResource("4_as8k0")]([SubResource("Resource_pao3l")])

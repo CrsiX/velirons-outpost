@@ -244,8 +244,8 @@ func _test_config() -> void:
 	var c := EnemyData.find(&"crab")
 	var g := EnemyData.find(&"goblin")
 	check(c.hp == g.hp and c.damage == g.damage and c.speed == g.speed, "a crab is a goblin that can swim")
-	var l3 := (BuildingData.find(&"tower") as TowerData).range_at(3)
-	var l2 := (BuildingData.find(&"tower") as TowerData).range_at(2)
+	var l3 := (BuildingData.find(&"watchtower") as TowerData).range_at(3)
+	var l2 := (BuildingData.find(&"watchtower") as TowerData).range_at(2)
 	var blast: float = (EnemyData.find(&"leviathan") as LeviathanData).blast_range
 	check(blast > l2 and blast < l3 and blast < (BuildingData.find(&"wall_tower") as TowerData).base_range, "the leviathan outranges a level 2 watchtower (%.1f > %.1f), not a level 3 one or a wall tower" % [blast, l2])
 	check(not EnemyData.find(&"leviathan").revivable and not EnemyData.find(&"octopus").revivable, "leviathan and octopus corpses can't be raised")

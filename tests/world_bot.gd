@@ -516,7 +516,7 @@ func _test_game() -> void:
 	if swamp.x >= 0:
 		check(is_equal_approx(map.walk_factor(swamp), 0.7), "swamp: walking x0.7")
 	if water_t.x >= 0:
-		check(game.construction.placement_error("tower", water_t, true) == "Water is in the way", "nothing is built on water")
+		check(game.construction.placement_error("watchtower", water_t, true) == "Water is in the way", "nothing is built on water")
 	var road_t := Vector2i(-1, -1)
 	for t in map.crossings:
 		road_t = t

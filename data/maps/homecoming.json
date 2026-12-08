@@ -390,6 +390,6 @@
   ],
   "village_links": [],
   "objects": [
-    {"id": 1, "kind": "ruin", "tile": [9, 29], "size": 1, "building": "tower"}
+    {"id": 1, "kind": "ruin", "tile": [9, 29], "size": 1, "building": "watchtower"}
   ]
 }

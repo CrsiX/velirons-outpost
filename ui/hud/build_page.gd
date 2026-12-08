@@ -11,7 +11,7 @@ signal build_pressed(kind: String)
 signal build_down(kind: String)
 
 ## The buildings offered, in order.
-const KINDS: Array[String] = ["tower", "barracks", "farm", "camp", "lightstone", "training", "market", "stall"]
+const KINDS: Array[String] = ["watchtower", "barracks", "farm", "camp", "lightstone", "training", "market", "stall"]
 
 ## Kind -> its entry.
 var entries := {}

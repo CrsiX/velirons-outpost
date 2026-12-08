@@ -2083,7 +2083,7 @@ func _toasts_warnings() -> void:
 				g.population.kill(c)
 		g.hero.set_mode(Hero.Mode.REST)
 		g.economy.add("materials", 500)
-		var site: Building = g.construction.place("tower", _free_spot_in(g, "tower", v.center + Vector2i(-6, 6)))
+		var site: Building = g.construction.place("watchtower", _free_spot_in(g, "watchtower", v.center + Vector2i(-6, 6)))
 		await _game_wait(Config.NO_BUILDER_DELAY + 1.0)
 		await shot("tw_%s_no_builder" % o)
 		# Food shortage under it.
@@ -3053,7 +3053,7 @@ func _dock_pages() -> void:
 		g.hud.show_tab("build")
 		await _frames(8)
 		await shot("dp_%s_build" % o)
-		var tower := g.hud.control_named("build:tower")
+		var tower := g.hud.control_named("build:watchtower")
 		await hover.call(tower)
 		await shot("dp_%s_build_hover" % o)
 		var mats := g.economy.amount("materials")
@@ -3979,7 +3979,7 @@ func _siege() -> void:
 	(corners[3] as Building).take_damage(1e6)
 	(corners[0] as Building).take_damage(120.0)
 	# Outside: the farm and a new watchtower devastated, a camp hurt.
-	var tower := g.construction.place("tower", _free_spot_in(g, "tower", v.center + Vector2i(5, -1)))
+	var tower := g.construction.place("watchtower", _free_spot_in(g, "watchtower", v.center + Vector2i(5, -1)))
 	tower.progress = tower.build_time
 	g.construction.complete(tower)
 	tower.take_damage(1e6)
@@ -4320,10 +4320,10 @@ func _hero_look() -> void:
 			for dy in range(0, 4):
 				for dx in range(0, 4):
 					clear = clear and not g.map.is_forest(t + Vector2i(dx, dy))
-			if spot.x < 0 and clear and g.construction.placement_error("tower", t) == "":
+			if spot.x < 0 and clear and g.construction.placement_error("watchtower", t) == "":
 				spot = t
 	g.economy.add("materials", 500, "debug")
-	var placed := g.command("place_building", {"kind": "tower", "tile": spot})
+	var placed := g.command("place_building", {"kind": "watchtower", "tile": spot})
 	h.set_mode(Hero.Mode.BUILD)
 	for i in 3000:
 		await _frames(1)
@@ -4551,7 +4551,7 @@ func _fortifications() -> void:
 	g.waves.countdown = 99999.0
 	g.waves.hold = true
 	var v := g.player_village
-	var tower := g.construction.place("tower", _free_spot_in(g, "tower", v.center + Vector2i(5, 1)))
+	var tower := g.construction.place("watchtower", _free_spot_in(g, "watchtower", v.center + Vector2i(5, 1)))
 	if tower:
 		tower.progress = tower.build_time
 		g.construction.complete(tower)
@@ -6169,7 +6169,7 @@ func _undead_spiders() -> void:
 	g.unlocks["acolyte"] = true
 	g.economy.add("gold", 500)
 	g.economy.add("materials", 500)
-	var tw := g.construction.place("tower", _free_spot_in(g, "tower", path[mini(5, path.size() - 1)] + Vector2i(1, 1)))
+	var tw := g.construction.place("watchtower", _free_spot_in(g, "watchtower", path[mini(5, path.size() - 1)] + Vector2i(1, 1)))
 	tw.progress = tw.build_time
 	g.construction.complete(tw)
 	var aco := g.army.recruit("acolyte")
@@ -6835,7 +6835,7 @@ func _store_battle() -> void:
 		if b.kind == "wall_tower":
 			posts.append(b as MilitaryPost)
 	for i: int in [3, 7]:
-		var t := g.construction.place("tower", _free_spot_in(g, "tower", road[i] + Vector2i(2, 1)))
+		var t := g.construction.place("watchtower", _free_spot_in(g, "watchtower", road[i] + Vector2i(2, 1)))
 		t.progress = t.build_time
 		g.construction.complete(t)
 		posts.append(t as MilitaryPost)
@@ -7041,7 +7041,7 @@ func _banners() -> void:
 ## from 1 to its top in turn round the village.
 func _banner_village(v: Village, mat: String) -> void:
 	if v.buildings().filter(func(b: Building) -> bool: return b.kind == "barracks").is_empty():
-		for kind: String in ["barracks", "tower"]:
+		for kind: String in ["barracks", "watchtower"]:
 			var t := v.center + (Vector2i(6, -2) if kind == "barracks" else Vector2i(5, 3))
 			var b := v.construction.place(kind, _free_spot_for(v, kind, t))
 			if b:

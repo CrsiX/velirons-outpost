@@ -768,7 +768,7 @@ func show_game_over(title: String, subtitle: String, won := false) -> void:
 
 # --- tutorial hooks (Tutorial) ---------------------------------------------------------------
 
-## A control the tutorial points at: "build:tower", "army:archer",
+## A control the tutorial points at: "build:watchtower", "army:archer",
 ## "village:farmer", "tab:army", "dock" (the sidebar / sheet toggle), "call",
 ## "hero", "hero_mode:<Hero.Mode>", "hero_level", "reserve". null if unknown.
 func control_named(n: String) -> Control:

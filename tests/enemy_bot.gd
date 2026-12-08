@@ -160,7 +160,7 @@ func _test_config() -> void:
 	check(EnemyData.find(&"gargoyle").flying and is_equal_approx(EnemyData.find(&"gargoyle").speed, EnemyData.find(&"orc").speed) and EnemyData.find(&"gargoyle").gold_on_kill > 0 and EnemyData.find(&"gargoyle").collect.gold < EnemyData.find(&"gargoyle").collect.food, "the gargoyle flies, as slow as an orc; kill gold, a corpse mostly of food")
 	check(EnemyData.find(&"necromancer").speed < EnemyData.find(&"skeleton").speed and EnemyData.find(&"necromancer").speed > EnemyData.find(&"orc").speed and EnemyData.find(&"necromancer").damage == 0.0 and EnemyData.find(&"necromancer").hp == EnemyData.find(&"goblin").hp, "the necromancer: between skeleton and orc in speed, goblin HP, no attack")
 	check(EnemyData.find(&"necromancer").gold_on_kill >= 4 * EnemyData.find(&"goblin").gold_on_kill and EnemyData.find(&"necromancer").collect.gold == 0 and EnemyData.find(&"necromancer").collect.food == 0 and not EnemyData.find(&"necromancer").revivable, "much gold on kill; its corpse yields nothing and can't be raised")
-	check((EnemyData.find(&"witch") as WitchData).spell_range <= (BuildingData.find(&"tower") as TowerData).range_at(1), "a witch can't outrange a level 1 watchtower (%.1f vs %.1f)" % [(EnemyData.find(&"witch") as WitchData).spell_range, (BuildingData.find(&"tower") as TowerData).base_range])
+	check((EnemyData.find(&"witch") as WitchData).spell_range <= (BuildingData.find(&"watchtower") as TowerData).range_at(1), "a witch can't outrange a level 1 watchtower (%.1f vs %.1f)" % [(EnemyData.find(&"witch") as WitchData).spell_range, (BuildingData.find(&"watchtower") as TowerData).base_range])
 	var firsts := {}
 	for kind in ["thief", "gargoyle", "necromancer"]:
 		for n in range(1, 30):

@@ -12,9 +12,9 @@ extends MapObject
 var claimed_by: Node = null
 
 
-## What it was, and becomes again: "tower" or "barracks".
+## What it was, and becomes again: "watchtower" or "barracks".
 func building() -> String:
-	return str(data.get("building", "tower"))
+	return str(data.get("building", "watchtower"))
 
 
 func art() -> String:
@@ -31,7 +31,7 @@ func claimable() -> bool:
 
 ## Half the price of a `kind` (rounded up): the repair of a devastated one
 ## (docs/siege-design.md §4).
-static func restore_cost(kind: String = "tower") -> Cost:
+static func restore_cost(kind: String = "watchtower") -> Cost:
 	return BuildingData.find(StringName(kind)).cost.share_up(Config.REPAIR_SHARE)
 
 

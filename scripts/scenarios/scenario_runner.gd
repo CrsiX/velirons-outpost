@@ -219,7 +219,7 @@ func _prebuild() -> void:
 			_prebuilt.append([b, p["units"]])
 
 
-## The map's ruin of a `kind` ("tower", "barracks") number `i` (nearest the
+## The map's ruin of a `kind` ("watchtower", "barracks") number `i` (nearest the
 ## village first), standing restored and finished; null if there is none.
 func _restore_ruin(kind: String, i: int) -> Building:
 	if not _ruin_order.has(kind):  # (in the map's order, before any is restored)
@@ -1101,7 +1101,7 @@ func _win() -> void:
 
 ## The player's watchtowers; `walls`: the wall towers too.
 func towers(walls := false) -> Array:
-	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Tower and (walls or b.kind == "tower"))
+	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Tower and (walls or b.kind == "watchtower"))
 
 
 func farms() -> Array:

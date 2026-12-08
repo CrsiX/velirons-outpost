@@ -194,7 +194,7 @@ func _test_elemental_regen() -> void:
 
 
 func _test_config() -> void:
-	var min_tower := minf((BuildingData.find(&"tower") as TowerData).base_range, (BuildingData.find(&"wall_tower") as TowerData).base_range)
+	var min_tower := minf((BuildingData.find(&"watchtower") as TowerData).base_range, (BuildingData.find(&"wall_tower") as TowerData).base_range)
 	var ranges_ok := true
 	var tree_ok := true
 	var curves_ok := true
@@ -401,7 +401,7 @@ func _manned(kind: String, near_gate := false) -> Array:
 			tower = b
 			break
 	if tower == null:
-		tower = await build("tower", game.player_village.center + Vector2i(0, -6))
+		tower = await build("watchtower", game.player_village.center + Vector2i(0, -6))
 	var base := MilitaryData.find(StringName(kind)).branch_of if MilitaryData.find(StringName(kind)).is_branch() else kind
 	game.economy.add("gold", 2000)
 	var u := game.army.recruit(base)
@@ -852,7 +852,7 @@ func _test_holy() -> void:
 	var lit_out := await ghost_revealed(out)
 	check(lit_in and not lit_out, "a High Priest on a tower reveals a ghost as far as the tower reaches, not beyond")
 	# A second, weaker priest next to it: the stronger aura counts, they don't stack.
-	var t2: Tower = await build("tower", pt.tile + Vector2i(1, 1))
+	var t2: Tower = await build("watchtower", pt.tile + Vector2i(1, 1))
 	game.economy.add("gold", 2000)
 	var pu2 := game.army.recruit("acolyte")
 	pu2.level = Config.BRANCH_MIN_LEVEL - 1

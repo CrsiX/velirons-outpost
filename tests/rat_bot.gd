@@ -478,7 +478,7 @@ func _test_teardown() -> void:
 	await clear_enemies()
 	ensure_role("builder")
 	# A manned tower: the unit leaves at once, a builder takes it down, 33 % back.
-	var tower := built("tower") as Tower
+	var tower := built("watchtower") as Tower
 	var u := game.army.recruit("archer")
 	game.army.station(u, tower)
 	await wait_until(func() -> bool: return u.state == MilitaryUnit.State.STATIONED, 60.0)
@@ -493,7 +493,7 @@ func _test_teardown() -> void:
 	check((info_d["actions"] as Array).any(func(x: Dictionary) -> bool: return x["label"] == "Stop tear-down"), "its panel offers \"Stop tear-down\"")
 	var home := await wait_until(func() -> bool: return u.state == MilitaryUnit.State.RESERVE, 60.0)
 	check(home, "the unit walks back into the reserve")
-	var want := floori(BuildingData.find(&"tower").cost.materials * Config.TEARDOWN_REFUND)
+	var want := floori(BuildingData.find(&"watchtower").cost.materials * Config.TEARDOWN_REFUND)
 	var gone := await wait_until(when_gone(tower, func(x: Object) -> bool: return (x as Node).is_queued_for_deletion()), 90.0)
 	await frames(2)
 	if not gone:
@@ -567,7 +567,7 @@ func open_spot(kind: String, near: Vector2i) -> Vector2i:
 func _test_boxed_in_tower() -> void:
 	var v := game.player_village
 	await clear_enemies()
-	var tower := built("tower") as Tower
+	var tower := built("watchtower") as Tower
 	var t := tower.tile
 	var toward := Vector2i((Vector2(v.center) - Vector2(t)).sign())  # the corner facing the village
 	if toward.x == 0:
@@ -591,7 +591,7 @@ func _test_boxed_in_tower() -> void:
 	var err := game.army.station_error(u, tower)
 	check(err == "" and not reach.is_empty() and tower.work_tile() != pocket, "a tower whose nearest free side is cut off by trees can still be manned (%s)" % err)
 	# Placing: a tower that nobody could reach once it's built is refused.
-	var spot := find_spot("tower", v.center + Vector2i(-7, 6))
+	var spot := find_spot("watchtower", v.center + Vector2i(-7, 6))
 	var ring := {}
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
@@ -600,12 +600,12 @@ func _test_boxed_in_tower() -> void:
 				ring[n] = game.map.get_terrain(n)
 				game.map.set_terrain(n, MapData.Terrain.FOREST)
 				game.world.pathing.set_solid(n, false)
-	var why := game.construction.placement_error("tower", spot)
+	var why := game.construction.placement_error("watchtower", spot)
 	check(why.begins_with("Nobody could get to it"), "a tower ringed by trees can't be placed (%s)" % why)
 	for n in ring:
 		game.map.set_terrain(n, ring[n])
 		game.world.pathing.set_solid(n, false)
-	check(game.construction.placement_error("tower", spot) == "", "with a way next to it, it can")
+	check(game.construction.placement_error("watchtower", spot) == "", "with a way next to it, it can")
 	for tt in old:
 		game.map.set_terrain(tt, old[tt])
 		game.world.pathing.set_solid(tt, false)
@@ -638,7 +638,7 @@ func _test_building_fog() -> void:
 	var v := game.player_village
 	var vid := v.id
 	v.economy.add("gold", 200.0)
-	var tower := built("tower") as Tower
+	var tower := built("watchtower") as Tower
 	var grounds := built("training")  # (no worker walks out from it, unlike a camp)
 	var stone := built("lightstone")
 	var barracks := built("barracks") as Barracks

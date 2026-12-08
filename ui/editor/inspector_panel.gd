@@ -273,7 +273,7 @@ func _object_info(i: int) -> void:
 					arts.append([a, str(a).trim_prefix("lair_").replace("_", " ")])
 			_choices(arts, o["art"], func(v: Variant) -> void: set_field.call("art", v))
 		"ruin":
-			var bk := str(o.get("building", "tower"))
+			var bk := str(o.get("building", "watchtower"))
 			selection.add_child(make_label("A ruined %s: restored, it becomes one again (placed as 1x1: a watchtower, 2x2: barracks)" % BuildingData.find(StringName(bk)).display_name.to_lower(), &"EditorSmallLabel"))
 	if o.has("front"):
 		var f: Vector2i = o["front"]

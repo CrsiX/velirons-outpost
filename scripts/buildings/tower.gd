@@ -2,7 +2,7 @@ class_name Tower
 extends MilitaryPost
 ## A tower that holds one military unit of any kind. Used for both the four
 ## pre-built village wall towers ("wall_tower") and player-built watchtowers
-## ("tower"). The tower never acts itself: its unit's behavior does, using the
+## ("watchtower"). The tower never acts itself: its unit's behavior does, using the
 ## tower's range. Towers level up (for building material and a builder's
 ## time) to extend that range; they keep working while being upgraded.
 

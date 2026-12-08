@@ -29,7 +29,7 @@ level = 4
 
 [sub_resource type="Resource" id="Resource_alu68"]
 script = ExtResource("3_ccgxu")
-kind = "tower"
+kind = "watchtower"
 at = Vector2i(4, 7)
 level = 3
 units = Array[ExtResource("4_406dn")]([SubResource("Resource_58vd8")])
@@ -41,7 +41,7 @@ level = 3
 
 [sub_resource type="Resource" id="Resource_mioxo"]
 script = ExtResource("3_ccgxu")
-kind = "tower"
+kind = "watchtower"
 at = Vector2i(9, 12)
 level = 2
 units = Array[ExtResource("4_406dn")]([SubResource("Resource_y2kyp")])

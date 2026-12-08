@@ -363,7 +363,7 @@ func _run() -> void:
 	hud.dock.press_tab("build")
 	await frames(3)
 	check(hud.dock.scroll.visible, "back on the Build page")
-	await tap(center(hud.build_page.buttons["tower"]))
+	await tap(center(hud.build_page.buttons["watchtower"]))
 	check(game.mode == Game.Mode.BUILD and not hud.dock.scroll.visible and hud.mode_controls.hint_panel.visible, "portrait: placing a building folds the sheet")
 	var mp := hud.mode_controls.hint_panel.get_global_rect()
 	check(Rect2(Vector2.ZERO, pv).encloses(mp) and mp.position.y >= hud.top_bar.get_global_rect().end.y, "the placement hint fits under the top bar")
@@ -554,7 +554,7 @@ func _run() -> void:
 	game.fog.reveal(Vector2(desert_tile), 2.0)
 	game.economy.add("materials", 1000)
 	check(game.construction.placement_error("farm", desert_tile) == "Nothing grows in the desert", "no farms in the desert")
-	check(game.construction.placement_error("tower", some_mountain) != "", "nothing on mountains")
+	check(game.construction.placement_error("watchtower", some_mountain) != "", "nothing on mountains")
 	game.economy.add("materials", -1000)
 	var explored0 := game.fog.explored_count()
 	check(explored0 > 50 and explored0 < 300, "fog of war around the village (%d tiles explored)" % explored0)
@@ -590,13 +590,13 @@ func _run() -> void:
 
 	# --- construction: watchtower ------------------------------------------------
 	var mats := game.economy.amount("materials")
-	var spot := find_spot("tower", game.player_village.center + Vector2i(0, -5))
+	var spot := find_spot("watchtower", game.player_village.center + Vector2i(0, -5))
 	check(spot != Vector2i(-1, -1), "found a spot for a watchtower")
-	check(game.construction.placement_error("tower", Vector2i(25, 25)) != "", "can't build inside the village")
+	check(game.construction.placement_error("watchtower", Vector2i(25, 25)) != "", "can't build inside the village")
 	var road_tile: Vector2i = open_gate() + (open_gate() - game.player_village.center).sign()
-	check(game.construction.placement_error("tower", road_tile) != "", "can't build on a road")
+	check(game.construction.placement_error("watchtower", road_tile) != "", "can't build on a road")
 	# Place it through the real UI: Build tab button, then tap the tile.
-	await tap(center(hud.build_page.buttons["tower"]))
+	await tap(center(hud.build_page.buttons["watchtower"]))
 	check(game.mode == Game.Mode.BUILD, "build button enters build mode")
 	await tap(screen(Iso.tile_to_world(spot)))
 	var watchtower: Tower = map.building_at(spot)
@@ -652,7 +652,7 @@ func _run() -> void:
 	var before_farm := game.economy.amount("materials")
 	var farm: Farm = game.construction.place("farm", farm_spot)
 	check(farm != null and before_farm - game.economy.amount("materials") == BuildingData.find(&"farm").cost.materials, "farm placed for 50 materials")
-	check(game.construction.placement_error("tower", farm_spot + Vector2i(1, 1)) != "", "farm occupies its 3x3 footprint")
+	check(game.construction.placement_error("watchtower", farm_spot + Vector2i(1, 1)) != "", "farm occupies its 3x3 footprint")
 	done = await wait_until(func() -> bool: return farm.complete, 90.0)
 	check(done, "builder completes the farm")
 	check(farm.farmer == null and game.population.free_farmers().is_empty(), "the new farm stays empty: the only farmer works the starting farm")
@@ -1113,7 +1113,7 @@ func _run() -> void:
 			if IconTokens.plain(b).begins_with("Upgrade tower"):
 				return b
 		return null
-	var tm: int = BuildingData.find(&"tower").at_level(2).cost.materials
+	var tm: int = BuildingData.find(&"watchtower").at_level(2).cost.materials
 	game.economy.spend({"materials": game.economy.amount("materials")})  # (none: still too few after a forester's delivery or two)
 	game.select(watchtower)
 	await wait(0.6)
@@ -1127,7 +1127,7 @@ func _run() -> void:
 	game.economy.add("materials", 200)
 	var r1 := watchtower.range_tiles()
 	var m1 := game.economy.amount("materials")
-	check(game.construction.order_upgrade(watchtower) and game.economy.amount("materials") == m1 - BuildingData.find(&"tower").at_level(2).cost.materials, "tower upgrade ordered for building material")
+	check(game.construction.order_upgrade(watchtower) and game.economy.amount("materials") == m1 - BuildingData.find(&"watchtower").at_level(2).cost.materials, "tower upgrade ordered for building material")
 	check(watchtower.upgrading and watchtower.complete and watchtower.garrison != null, "tower stays finished and manned while upgrading")
 	game.waves._spawn({"kind": "goblin", "spawn": far_spot, "hp_scale": 1000.0})
 	var dummy: Enemy = get_tree().get_nodes_in_group("enemies").back()
@@ -1139,7 +1139,7 @@ func _run() -> void:
 	dummy.take_damage(1e9)  # (a goblin this close would make the builder flee)
 	var up_done := await wait_until(func() -> bool: return not watchtower.upgrading and watchtower.level == 2, 120.0)
 	check(up_done and watchtower.level == 2, "a builder completes the tower upgrade")
-	check(is_equal_approx(watchtower.range_tiles(), r1 + (BuildingData.find(&"tower").at_level(2) as TowerLevelData).range_bonus), "tower level raises the unit's range (%.1f -> %.1f)" % [r1, watchtower.range_tiles()])
+	check(is_equal_approx(watchtower.range_tiles(), r1 + (BuildingData.find(&"watchtower").at_level(2) as TowerLevelData).range_bonus), "tower level raises the unit's range (%.1f -> %.1f)" % [r1, watchtower.range_tiles()])
 	check(watchtower.sprite.texture == Art.tex("watchtower_2"), "level 2 tower looks different")
 	game.waves.countdown = 99999.0
 
@@ -1311,7 +1311,7 @@ func _run() -> void:
 	var lone: Tower = null
 	if lone == null:
 		game.economy.add("materials", 100)
-		lone = game.construction.place("tower", find_spot("tower", game.player_village.center + Vector2i(-7, 0)))
+		lone = game.construction.place("watchtower", find_spot("watchtower", game.player_village.center + Vector2i(-7, 0)))
 		await wait_until(func() -> bool: return lone.complete, 90.0)
 	game.economy.add("gold", 100)
 	var healer := game.army.recruit("apprentice")
@@ -1517,8 +1517,8 @@ func _run() -> void:
 	# --- cancelling construction refunds ---------------------------------------------------------
 	game.economy.add("materials", 100)
 	var mat_c := game.economy.amount("materials")
-	var cspot := find_spot("tower", game.player_village.center + Vector2i(6, 0))
-	var csite := game.construction.place("tower", cspot)
+	var cspot := find_spot("watchtower", game.player_village.center + Vector2i(6, 0))
+	var csite := game.construction.place("watchtower", cspot)
 	if csite:
 		game.construction.cancel(csite)
 		var mat_back := game.economy.amount("materials")  # (at once: a forester may bring wood home meanwhile)
@@ -1526,10 +1526,10 @@ func _run() -> void:
 		check(mat_back == mat_c and map.building_at(cspot) == null, "cancelling an untouched construction site refunds it in full and frees the tile")
 
 	# ...and a site a builder has worked on only gives back what is left of it.
-	var price: int = BuildingData.find(&"tower").cost.materials
+	var price: int = BuildingData.find(&"watchtower").cost.materials
 	for share in [0.5, 0.9]:
-		var pspot := find_spot("tower", game.player_village.center + Vector2i(6, 0))
-		var psite := game.construction.place("tower", pspot)
+		var pspot := find_spot("watchtower", game.player_village.center + Vector2i(6, 0))
+		var psite := game.construction.place("watchtower", pspot)
 		if psite == null:
 			continue
 		psite.progress = psite.build_time * share
@@ -1541,11 +1541,11 @@ func _run() -> void:
 
 	# An ordered upgrade scales the same way: what is left of the upgrade's price.
 	game.economy.add("materials", 200)
-	var uspot := find_spot("tower", game.player_village.center + Vector2i(6, 0))
-	var utower := game.construction.place("tower", uspot) as Tower
+	var uspot := find_spot("watchtower", game.player_village.center + Vector2i(6, 0))
+	var utower := game.construction.place("watchtower", uspot) as Tower
 	if utower:
 		game.construction.complete(utower)  # (stand it up at once: the upgrade is what we test)
-		var uprice: int = BuildingData.find(&"tower").at_level(2).cost.materials
+		var uprice: int = BuildingData.find(&"watchtower").at_level(2).cost.materials
 		for share in [0.0, 0.5, 0.9]:
 			check(game.construction.order_upgrade(utower), "the tower takes an upgrade order")
 			utower.upgrade_progress = utower.upgrade_time * share

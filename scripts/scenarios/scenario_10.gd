@@ -37,17 +37,17 @@ func _init() -> void:
 		# in scenario 2), then the Wardline's six along the border road (by
 		# distance: north of the village, west of the bridge, north-east, far
 		# west, east, at the west edge) and its barracks at the east end.
-		{"kind": "tower", "ruin": 0, "level": 2, "units": [{"kind": "crossbowman", "level": 6}]},
-		{"kind": "tower", "ruin": 1, "level": 2, "units": [{"kind": "swiftbowman", "level": 6}]},
-		{"kind": "tower", "ruin": 2, "units": [{"kind": "archer", "level": 8}]},
-		{"kind": "tower", "ruin": 3, "level": 2, "units": [{"kind": "crossbowman", "level": 5}]},
-		{"kind": "tower", "ruin": 4, "units": [{"kind": "swiftbowman", "level": 5}]},
-		{"kind": "tower", "ruin": 5, "units": [{"kind": "archer", "level": 6}]},
-		{"kind": "tower", "ruin": 6, "units": [{"kind": "archer", "level": 5}]},
+		{"kind": "watchtower", "ruin": 0, "level": 2, "units": [{"kind": "crossbowman", "level": 6}]},
+		{"kind": "watchtower", "ruin": 1, "level": 2, "units": [{"kind": "swiftbowman", "level": 6}]},
+		{"kind": "watchtower", "ruin": 2, "units": [{"kind": "archer", "level": 8}]},
+		{"kind": "watchtower", "ruin": 3, "level": 2, "units": [{"kind": "crossbowman", "level": 5}]},
+		{"kind": "watchtower", "ruin": 4, "units": [{"kind": "swiftbowman", "level": 5}]},
+		{"kind": "watchtower", "ruin": 5, "units": [{"kind": "archer", "level": 6}]},
+		{"kind": "watchtower", "ruin": 6, "units": [{"kind": "archer", "level": 5}]},
 		{"kind": "barracks", "ruin": 0, "level": 2, "units": [{"kind": "shield_bearer", "level": 7}, {"kind": "inquisitor", "level": 4}]},
-		{"kind": "tower", "road": 0, "at": [3, 5], "level": 2, "units": [{"kind": "high_priest", "level": 4}]},
-		{"kind": "tower", "road": 1, "at": [3, 5], "level": 2, "units": [{"kind": "crossbowman", "level": 5}]},
-		{"kind": "tower", "road": 2, "at": [3, 6], "level": 2, "units": [{"kind": "fire_summoner", "level": 5}]},
+		{"kind": "watchtower", "road": 0, "at": [3, 5], "level": 2, "units": [{"kind": "high_priest", "level": 4}]},
+		{"kind": "watchtower", "road": 1, "at": [3, 5], "level": 2, "units": [{"kind": "crossbowman", "level": 5}]},
+		{"kind": "watchtower", "road": 2, "at": [3, 6], "level": 2, "units": [{"kind": "fire_summoner", "level": 5}]},
 		{"kind": "wall_tower", "road": 0, "units": [{"kind": "archer", "level": 7}]},
 		{"kind": "wall_tower", "road": 1, "units": [{"kind": "acolyte", "level": 6}]},
 	]
@@ -56,7 +56,7 @@ func _init() -> void:
 	hero_level = 16
 
 	unlocked = ["apprentice", "acolyte", "summoner"]
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "training"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false
 	must_live = ["Pell"]

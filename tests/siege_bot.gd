@@ -235,8 +235,8 @@ func _test_repair() -> void:
 
 func _test_devastated_tower() -> void:
 	var v := game.player_village
-	var spot := find_spot("tower", v.center + Vector2i(6, 0))
-	var r := game.command("place_building", {"kind": "tower", "tile": spot})
+	var spot := find_spot("watchtower", v.center + Vector2i(6, 0))
+	var r := game.command("place_building", {"kind": "watchtower", "tile": spot})
 	await finish_work()
 	var tw := game.entity(int(r.get("id", 0))) as Tower
 	check(tw != null and tw.complete and tw.hp == 100.0 and tw.is_solid(), "a new watchtower: 100 HP")
@@ -319,13 +319,13 @@ func _test_huts_first() -> void:
 	var farm: Building = v.buildings().filter(func(x: Building) -> bool: return x is Farm and x.working())[0]
 	farm.take_damage(30.0)
 	c.order_repair(farm)  # 9: the rest
-	var wt := c.place("tower", find_spot("tower", v.center + Vector2i(-7, 0)))
+	var wt := c.place("watchtower", find_spot("watchtower", v.center + Vector2i(-7, 0)))
 	wt.progress = wt.build_time
 	c.queue.erase(wt)
 	c.complete(wt)
 	c.order_upgrade(wt)  # 8: a military upgrade
-	var tower := c.place("tower", find_spot("tower", v.center + Vector2i(7, 0)))  # 7: a new military building
-	var hurt := c.place("tower", find_spot("tower", v.center + Vector2i(0, 7)))
+	var tower := c.place("watchtower", find_spot("watchtower", v.center + Vector2i(7, 0)))  # 7: a new military building
+	var hurt := c.place("watchtower", find_spot("watchtower", v.center + Vector2i(0, 7)))
 	hurt.progress = hurt.build_time
 	c.queue.erase(hurt)
 	c.complete(hurt)
@@ -782,11 +782,11 @@ func _test_town_hall() -> void:
 func _test_inside() -> void:
 	var v := game.player_village
 	var c := game.construction
-	check(c.placement_error("tower", v.center + Vector2i(1, -1)) == "", "a watchtower may go on a free tile inside the walls")
+	check(c.placement_error("watchtower", v.center + Vector2i(1, -1)) == "", "a watchtower may go on a free tile inside the walls")
 	check(c.placement_error("lightstone", v.center + Vector2i(-1, 1)) == "", "so may a light stone")
-	check(c.placement_error("tower", v.center + Vector2i(0, 1)) == "Keep the village's paths free", "never on the path cross")
+	check(c.placement_error("watchtower", v.center + Vector2i(0, 1)) == "Keep the village's paths free", "never on the path cross")
 	check(c.placement_error("farm", v.center + Vector2i(1, 1)) == "Must be outside the village walls", "nothing bigger than 1x1 inside")
-	check(c.placement_error("tower", hall().tile) != "", "nor on the town hall")
+	check(c.placement_error("watchtower", hall().tile) != "", "nor on the town hall")
 
 
 ## Upgrades: level 2 adds the tower post with a level-3 watchtower's range.
@@ -795,7 +795,7 @@ func _test_hall_levels() -> void:
 	var r := game.command("upgrade_tower", {"building": h.nid})
 	await finish_work()
 	check(r["ok"] and h.level == 2 and h.hp == BuildingData.find(&"town_hall").hp[1] and h.can_garrison(), "level 2: more HP, and a tower post")
-	var want := (BuildingData.find(&"tower") as TowerData).range_at(3)
+	var want := (BuildingData.find(&"watchtower") as TowerData).range_at(3)
 	check(is_equal_approx(h.range_tiles(), want), "its post shoots as far as a level-3 watchtower (%.1f)" % h.range_tiles())
 	var ar := game.army.recruit("archer")
 	game.army.station(ar, h)

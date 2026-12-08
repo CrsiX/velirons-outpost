@@ -110,7 +110,7 @@ func _pick_spots() -> void:
 		return
 	route = spots.route
 	spawn_tile = spots.spawn_tile
-	tower_tile = Config.TUTORIAL_TOWER_TILE if Config.TUTORIAL_TOWER_TILE != Vector2i(-1, -1) else spots.by_road("tower", 3, 7, [])
+	tower_tile = Config.TUTORIAL_TOWER_TILE if Config.TUTORIAL_TOWER_TILE != Vector2i(-1, -1) else spots.by_road("watchtower", 3, 7, [])
 	var taken: Array[Vector2i] = [tower_tile]
 	farm_tile = Config.TUTORIAL_FARM_TILE
 	if farm_tile == Vector2i(-1, -1):
@@ -141,7 +141,7 @@ func _build_steps() -> void:
 		{"title": "Build a watchtower",
 			"text": "Enemies come along the roads. Build a watchtower on the marked spot by the road: open the menu, Build tab, Watchtower, then tap the spot.",
 			"done": func() -> bool: return not _towers().is_empty(),
-			"point": func() -> Dictionary: return _place_point("tower", [_spot("tower", tower_tile)])},
+			"point": func() -> Dictionary: return _place_point("watchtower", [_spot("watchtower", tower_tile)])},
 		{"title": "Your builder at work",
 			"text": "Your builder walks there and builds it. Villagers do their work on their own.",
 			"done": func() -> bool: return _towers().any(func(t: Tower) -> bool: return t.complete),
@@ -263,7 +263,7 @@ func _unit_promoted() -> bool:
 ## The player's watchtowers; `walls`: the wall towers too (they can be
 ## manned and upgraded the same way).
 func _towers(walls := false) -> Array:
-	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Tower and (walls or b.kind == "tower"))
+	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Tower and (walls or b.kind == "watchtower"))
 
 
 func _farms() -> Array:

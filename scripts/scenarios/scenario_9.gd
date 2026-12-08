@@ -45,8 +45,8 @@ func _init() -> void:
 		{"kind": "church", "tile": CHURCH_TILE},
 		{"kind": "stall", "offset": Vector2i(-4, 8), "level": 1},
 		{"kind": "barracks", "offset": Vector2i(-8, 2), "level": 2, "units": [{"kind": "shield_bearer", "level": 7}, {"kind": "archer", "level": 6}]},
-		{"kind": "tower", "offset": Vector2i(-3, -5), "units": [{"kind": "archer", "level": 7}]},
-		{"kind": "tower", "offset": Vector2i(7, -3), "units": [{"kind": "apprentice", "level": 6}]},
+		{"kind": "watchtower", "offset": Vector2i(-3, -5), "units": [{"kind": "archer", "level": 7}]},
+		{"kind": "watchtower", "offset": Vector2i(7, -3), "units": [{"kind": "apprentice", "level": 6}]},
 	]
 	reserve = [{"kind": "summoner", "level": 6}, {"kind": "acolyte", "level": 6}]
 	hero_name = "Brenna"
@@ -54,7 +54,7 @@ func _init() -> void:
 
 	units = ["archer", "shield_bearer", "apprentice", "acolyte", "summoner"]
 	unlocked = ["apprentice", "acolyte", "summoner"]
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "training"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false
 	must_live = ["Pell", ELDEST]
@@ -987,7 +987,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary:
 				# Placed: its site while it is built; else placing one.
 				var mine := _shore_towers(r, false)
-				return r.place_point("tower", []) if mine.is_empty() else {"tiles": r.first_tiles(mine)}},
+				return r.place_point("watchtower", []) if mine.is_empty() else {"tiles": r.first_tiles(mine)}},
 		{"title": "The First King's Hand",
 			"text": "The crypt is open. Clear the Fallen Abbot and his vampires at the abbey (tap their camp: Attack with the hero), then send Brenna exploring: she goes into the crypt for the relic.",
 			"ready": func() -> bool: return _abbey(r) == null or not _abbey(r).sealed,

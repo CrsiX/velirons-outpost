@@ -42,7 +42,7 @@ func _init() -> void:
 	hero_level = 9
 
 	units = ["archer", "shield_bearer", "acolyte"]
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "training"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false
 	must_live = ["Pell", "Anselm"]

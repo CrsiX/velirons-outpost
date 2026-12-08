@@ -87,8 +87,8 @@ func _defence_buildings() -> void:
 	var want_towers := mini(int(tw[2]), int(tw[0]) + int(floorf(float(tw[1]) * _wave())))
 	# (No new post while two stand empty: nobody to man them.)
 	if _free_posts() < 2:
-		if _buildings_of("tower").size() < want_towers:
-			_place("tower")
+		if _buildings_of("watchtower").size() < want_towers:
+			_place("watchtower")
 		if _buildings_of("barracks").size() < _scheduled(_profile["barracks"]):
 			_place("barracks")
 
@@ -108,36 +108,36 @@ func _water_defence() -> void:
 		_water_only_since = game.clock
 	if game.clock - _water_only_since < 15.0 or float(p.no_spot.get("water", -1.0)) > game.clock:
 		return
-	var cost := BuildingData.find(&"tower").cost.to_dict()
+	var cost := BuildingData.find(&"watchtower").cost.to_dict()
 	if not _can_afford(cost):
 		_note_missing(cost)
 		return
 	var target := foes[0].current_tile()
 	var best := Vector2i(-1, -1)
 	var best_d := INF
-	var reach := (BuildingData.find(&"tower") as TowerData).range_at(Config.PIECE_BASE_MAX_LEVEL)  # (the top level without the Fortifications advancements)
+	var reach := (BuildingData.find(&"watchtower") as TowerData).range_at(Config.PIECE_BASE_MAX_LEVEL)  # (the top level without the Fortifications advancements)
 	for dy in range(-7, 8):
 		for dx in range(-7, 8):
 			var t := target + Vector2i(dx, dy)
 			var d := Vector2(t).distance_to(Vector2(target))
-			if d <= reach - 0.3 and d < best_d and game.construction.placement_error("tower", t) == "":
+			if d <= reach - 0.3 and d < best_d and game.construction.placement_error("watchtower", t) == "":
 				best = t
 				best_d = d
 	p.no_spot["water"] = game.clock + 60.0
 	if best != Vector2i(-1, -1):
-		_cmd("place_building", {"kind": "tower", "tile": best})
+		_cmd("place_building", {"kind": "watchtower", "tile": best})
 
 
 func _spot_context(kind: String) -> Dictionary:
-	return _covered_roads(kind) if kind == "tower" or kind == "barracks" else {}
+	return _covered_roads(kind) if kind == "watchtower" or kind == "barracks" else {}
 
 
 func _score(kind: String, t: Vector2i, size: int, ctx: Dictionary) -> float:
-	if kind != "tower" and kind != "barracks":
+	if kind != "watchtower" and kind != "barracks":
 		return super._score(kind, t, size, ctx)  # training grounds, light stones: close to home
 	var c := _centre(t, size)
 	var dist := c.distance_to(Vector2(village.center))
-	var reach := (BuildingData.find(&"tower") as TowerData).base_range if kind == "tower" else _barracks_range()
+	var reach := (BuildingData.find(&"watchtower") as TowerData).base_range if kind == "watchtower" else _barracks_range()
 	var gain := 0
 	var support := 0.0
 	for r in _approach_roads():
@@ -196,7 +196,7 @@ func _covered_roads(kind: String) -> Dictionary:
 			continue
 		var reach: float = (post as Tower).range_tiles() if post is Tower else _barracks_range()
 		var pc := _centre(post.tile, post.size)
-		var own := not together or (post is Tower) == (kind == "tower")
+		var own := not together or (post is Tower) == (kind == "watchtower")
 		for r in _approach_roads():
 			if pc.distance_to(Vector2(r)) > reach:
 				continue

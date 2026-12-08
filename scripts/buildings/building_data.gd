@@ -3,7 +3,7 @@ extends Resource
 ## One building kind (Building; docs/village-design.md, docs/siege-design.md):
 ## what the player orders (watchtower, farm, barracks, ...), the campaign's own
 ## kinds (stall, warehouse, graveyard, grove, church) and the village's pieces
-## the map places (gate, wall, wall tower, town hall). The id ("tower") is
+## the map places (gate, wall, wall tower, town hall). The id ("watchtower") is
 ## what saves, commands, the co-op messages, scenarios (`build`, `pieces_hp`,
 ## `piece_levels`) and map files name. Kinds with fields of their own are
 ## subclasses (TowerData, TownHallData, WarehouseData, MarketData). Its upgrade levels are

@@ -114,7 +114,7 @@ func _play_through() -> void:
 	check(tut.skip_dialog.get_parent() == tut.highlight.get_parent() and tut.skip_dialog.get_index() > tut.highlight.get_index(), "the skip dialog goes over the highlight")
 	for t in [tut.tower_tile, tut.farm_tile, tut.barracks_tile]:
 		check(t != Vector2i(-1, -1), "a spot was picked: %s" % str(t))
-	check(game.construction.placement_error("tower", tut.tower_tile) == "", "the watchtower spot can be built on now")
+	check(game.construction.placement_error("watchtower", tut.tower_tile) == "", "the watchtower spot can be built on now")
 	check(game.construction.placement_error("farm", tut.farm_tile) == "", "the farm field can be built on now")
 	check(game.construction.placement_error("barracks", tut.barracks_tile) == "", "the barracks spot can be built on now")
 	check(tut.route.size() == Config.TUTORIAL_SPAWN_DISTANCE + 1 and tut.route.has(tut.spawn_tile), "the waves' road: %d tiles" % tut.route.size())
@@ -128,13 +128,13 @@ func _play_through() -> void:
 	game.hud.dock.toggle_button.pressed.emit()
 	await wait(0.5)
 	check(game.hud.dock_open() and game.hud.dock.current_tab == "build", "opened, it shows the Build tab")
-	check(tut.highlight.target == game.hud.control_named("build:tower") and tut.highlight.tiles == [tut.tower_tile], "then the Watchtower entry and the spot")
+	check(tut.highlight.target == game.hud.control_named("build:watchtower") and tut.highlight.tiles == [tut.tower_tile], "then the Watchtower entry and the spot")
 	await _out_of_view()
 	check(game.waves.countdown == Config.FIRST_WAVE_DELAY, "no countdown")
 	Engine.time_scale = 8.0
 
 	print("-- steps 2-3: the watchtower")
-	game.begin_build("tower")
+	game.begin_build("watchtower")
 	await wait(Tutorial.POLL + 0.05)
 	check(tut.highlight.target == null, "placing: only the spot is marked")
 	game._try_place(tut.tower_tile)
@@ -217,7 +217,7 @@ func _play_through() -> void:
 	print("-- step 10: barracks")
 	check(game.waves.wave == 1, "wave 2 waits for the barracks")
 	# The picked spot taken (as in a real game): the nearest free one is marked instead.
-	cmd("place_building", {"kind": "tower", "tile": tut.barracks_tile})
+	cmd("place_building", {"kind": "watchtower", "tile": tut.barracks_tile})
 	var marked: Array = tut.steps[tut.step]["point"].call()["tiles"]
 	var spot: Vector2i = marked[0] if not marked.is_empty() else tut.barracks_tile
 	check(spot != tut.barracks_tile and game.construction.placement_error("barracks", spot, true) == "" and Vector2(spot).distance_to(Vector2(tut.barracks_tile)) <= 4.0, "the barracks spot is taken: a free one close by is marked %s (was %s)" % [spot, tut.barracks_tile])

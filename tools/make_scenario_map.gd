@@ -14,7 +14,7 @@ extends Node
 ## and objects left out), and the home roads run on straight to the new edge.
 ## "add_ruins": ruins placed by a road, {"edge": the map edge its road comes
 ## from ("north", "south", "west", "east"), "at": road tiles from the gate,
-## "building": "tower" or "barracks"}. "add_sites": unit-unlock sites placed
+## "building": "watchtower" or "barracks"}. "add_sites": unit-unlock sites placed
 ## the same way, {"edge", "at", "site": a data/unlock_sites/ id}.
 ## "add_lairs": monster lairs by a road, {"edge", "at", "art": a lair art},
 ## their door on the road. "add_camps": a treasure by a road with a camp

@@ -35,15 +35,15 @@ func _init() -> void:
 	names = {"forester": "Einar", "merchant": "Pell"}
 	buildings = ["farm", "camp"]
 	prebuilt = [
-		{"kind": "tower", "road": 0, "at": [4, 7], "units": [{"kind": "archer", "level": 2}]},
-		{"kind": "tower", "road": 1, "at": [4, 7], "units": [{"kind": "archer", "level": 1}]},
+		{"kind": "watchtower", "road": 0, "at": [4, 7], "units": [{"kind": "archer", "level": 2}]},
+		{"kind": "watchtower", "road": 1, "at": [4, 7], "units": [{"kind": "archer", "level": 1}]},
 	]
 	hero_name = "Brenna"
 	hero_level = 2
 
 	# Archers and shield bearers, no specialising yet; the stall is Pell's.
 	units = ["archer", "shield_bearer"]
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "stall"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "stall"]
 	specialise = false
 	must_live = ["Pell"]
 

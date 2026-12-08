@@ -752,7 +752,7 @@ const TACTICAL_MAP_SITE_ALPHA := 0.55  # a building site's colour
 ## By building kind; "other" for the rest.
 const TACTICAL_MAP_COLORS: Dictionary[String, Color] = {
 	"hut": Color("c0783a"), "wall": Color("4a3f36"), "gate": Color("e0bc72"), "wall_tower": Color("1a1411"),
-	"tower": Color("3d342d"), "barracks": Color("7a2a1f"), "farm": Color("d8c060"), "camp": Color("8a6a3a"),
+	"watchtower": Color("3d342d"), "barracks": Color("7a2a1f"), "farm": Color("d8c060"), "camp": Color("8a6a3a"),
 	"lightstone": Color("9fd8ff"), "other": Color("b09a7a"),
 }
 const TACTICAL_MAP_DEVASTATED := Color("5a1810")

@@ -44,7 +44,7 @@ func _init() -> void:
 	hero_level = 4
 
 	units = ["archer", "shield_bearer"]
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "training"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false
 	must_live = ["Pell", "Wenna"]
@@ -230,7 +230,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary:
 				var ts := r.towers().filter(func(t: Tower) -> bool: return _near_store(r, t))
 				if ts.is_empty():
-					return r.place_point("tower", [])
+					return r.place_point("watchtower", [])
 				return r.unit_point("archer", ts)},
 		{"title": "Call the first wave",
 			"text": "The first wave is on its way; call it sooner when you are ready. Brenna fights too, but here she can't be brought back: keep her out of the worst of it.",

@@ -149,7 +149,7 @@ func can_upgrade() -> bool:
 ## The range of its tower post: a watchtower's at level post_range_level
 ## (before the village's own factor).
 static func post_range() -> float:
-	return (BuildingData.find(&"tower") as TowerData).range_at(TownHallData.instance().post_range_level)
+	return (BuildingData.find(&"watchtower") as TowerData).range_at(TownHallData.instance().post_range_level)
 
 
 func info() -> Dictionary:

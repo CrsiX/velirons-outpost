@@ -6,7 +6,7 @@ extends Node
 signal changed
 
 const KIND_SCRIPTS := {
-	"tower": preload("res://scripts/buildings/tower.gd"),
+	"watchtower": preload("res://scripts/buildings/tower.gd"),
 	"farm": preload("res://scripts/buildings/farm.gd"),
 	"camp": preload("res://scripts/buildings/worker_camp.gd"),
 	"lightstone": preload("res://scripts/buildings/light_stone.gd"),
@@ -107,7 +107,7 @@ func _market_error(tile: Vector2i) -> String:
 
 ## Kinds that block their tiles once built (Building.is_solid_when_complete):
 ## a builder and units need a free, reachable tile next to them.
-const SOLID_KINDS := ["tower", "lightstone"]
+const SOLID_KINDS := ["watchtower", "lightstone"]
 
 
 func _reachable_side(footprint: Array[Vector2i]) -> bool:

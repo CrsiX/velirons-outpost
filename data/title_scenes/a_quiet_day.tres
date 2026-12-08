@@ -18,7 +18,7 @@ offset = Vector2i(3, -3)
 
 [sub_resource type="Resource" id="Resource_0it1v"]
 script = ExtResource("3_dwcu5")
-kind = "tower"
+kind = "watchtower"
 at = Vector2i(4, 7)
 site = true
 

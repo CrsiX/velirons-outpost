@@ -144,8 +144,8 @@ func _single() -> void:
 	check(game.game_id != "" and game.save_error() == "", "a new game has an id and can be saved before wave 1")
 	var c := v.center
 	# Buildings: finished, a site, an upgrade, a tear-down, barracks, a ruined hut rebuilt.
-	var tower := _place_done("tower", c + Vector2i(5, 0))
-	var site := game.construction.place("tower", find_spot("tower", c + Vector2i(-5, 3)))
+	var tower := _place_done("watchtower", c + Vector2i(5, 0))
+	var site := game.construction.place("watchtower", find_spot("watchtower", c + Vector2i(-5, 3)))
 	site.progress = site.build_time * 0.4
 	game.construction.order_upgrade(tower)
 	tower.upgrade_progress = tower.upgrade_time * 0.25

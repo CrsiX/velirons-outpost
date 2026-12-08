@@ -632,8 +632,8 @@ static func _buildings() -> Array[Dictionary]:
 		match kind:
 			"hut":
 				f.append("Looks like its village: a timber cabin (stone), a flat-roofed sandstone house (sandstone), a dark stone house (basalt), a fisher's hut on stilts (limestone), a turf-roofed blackhouse (granite), an igloo (ice) or a tent (wood)")
-			"tower":
-				f.append_array(_tower_facts("tower"))
+			"watchtower":
+				f.append_array(_tower_facts("watchtower"))
 			"farm":
 				f.append("%s food per second while a farmer works it; stores up to %d" % [_n(Config.FARM_RATE), int(Config.FARM_CAPACITY)])
 				f.append("Next to water: +%s %%" % _n(Config.FARM_WATER_BONUS * 100.0))
@@ -857,7 +857,7 @@ static func _places() -> Array[Dictionary]:
 	out.append({"name": "Mine", "art": "mine",
 		"text": "A gold mine at the edge of the mountains, with a road to it. Whoever walks up to one first unlocks the miner for every village. One miner works it at a time.",
 		"facts": PackedStringArray(["%s gold per second while a miner works it" % _n(Config.MINE_GOLD_RATE)])})
-	var tower_cost := BuildingData.find(&"tower").cost.to_dict()
+	var tower_cost := BuildingData.find(&"watchtower").cost.to_dict()
 	var restore := {}
 	for res: String in tower_cost:
 		restore[res] = roundi(tower_cost[res] * Config.REPAIR_SHARE)

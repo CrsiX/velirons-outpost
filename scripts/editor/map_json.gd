@@ -46,7 +46,7 @@ const OBJECT_FIELDS := {
 }
 
 ## What a ruin ("ruin" object) can have been: a watchtower or (2x2) barracks.
-const RUIN_BUILDINGS: Array[String] = ["tower", "barracks"]
+const RUIN_BUILDINGS: Array[String] = ["watchtower", "barracks"]
 
 const LEGEND := {
 	"terrain": ". grass, R road, F forest, D desert, M mountain, W deep water, S shallow water, L lava",
@@ -256,7 +256,7 @@ static func _object_line(o: Dictionary, i: int) -> String:
 			parts.append('"art": %s' % _q(o["art"]))
 			parts.append('"front": %s' % _t(o["front"]))
 		"ruin":
-			parts.append('"building": %s' % _q(str(o.get("building", "tower"))))
+			parts.append('"building": %s' % _q(str(o.get("building", "watchtower"))))
 		"mine":
 			parts.append('"front": %s' % _t(o["front"]))
 	return "{%s}" % ", ".join(parts)
@@ -279,7 +279,7 @@ static func object_art(o: Dictionary) -> String:
 		"treasure": return str(o["treasure"])
 		"camp": return "camp"
 		"unlock": return str(o["site"]) if o["site"] == "stone_circle" else str(o["site"]) + "_ruin"
-		"ruin": return "barracks_ruin" if str(o.get("building", "tower")) == "barracks" else "watchtower_ruin"
+		"ruin": return "barracks_ruin" if str(o.get("building", "watchtower")) == "barracks" else "watchtower_ruin"
 		"mine": return "mine"
 	return str(o.get("art", ""))
 
@@ -806,7 +806,7 @@ class _Reader:
 			"mine":
 				d["front"] = tile(o.get("front"), where + ".front")
 			"ruin":
-				var bk = o.get("building", "tower")
+				var bk = o.get("building", "watchtower")
 				if not RUIN_BUILDINGS.has(bk):
 					err(where + ".building", "must be one of %s" % ", ".join(RUIN_BUILDINGS))
 				d["building"] = bk

@@ -38,8 +38,8 @@ func _init() -> void:
 		{"kind": "grove", "near_site": "stone_circle", "level": 3, "units": [{"kind": "druid", "level": 4, "fixed": true}, {"kind": "druid", "level": 4, "fixed": true}, {"kind": "druid", "level": 4, "fixed": true}]},
 		{"kind": "stall", "road": 2, "at": [3, 7], "level": 1},
 		{"kind": "farm", "road": 3, "at": [3, 12]},
-		{"kind": "tower", "road": 0, "at": [3, 5], "units": [{"kind": "apprentice", "level": 4}]},
-		{"kind": "tower", "road": 1, "at": [3, 5], "units": [{"kind": "apprentice", "level": 3}]},
+		{"kind": "watchtower", "road": 0, "at": [3, 5], "units": [{"kind": "apprentice", "level": 4}]},
+		{"kind": "watchtower", "road": 1, "at": [3, 5], "units": [{"kind": "apprentice", "level": 3}]},
 		{"kind": "barracks", "road": 1, "at": [5, 9], "units": [{"kind": "shield_bearer", "level": 4}]},
 		{"kind": "wall_tower", "road": 0, "units": [{"kind": "archer", "level": 4}]},
 	]
@@ -55,7 +55,7 @@ func _init() -> void:
 	# The court mages open their tower after wave 2, the stone circle answers
 	# after wave 5 (on_wave_finished).
 	sites = {"mage_tower": -1, "stone_circle": -1}
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "training"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false
 	must_live = ["Pell", "Fiona"]

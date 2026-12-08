@@ -33,16 +33,16 @@ func _init() -> void:
 		{"kind": "stall", "road": 1, "at": [3, 7], "level": 2},
 		{"kind": "farm", "road": 2, "at": [4, 9]},
 		{"kind": "barracks", "road": 0, "at": [6, 10], "units": [{"kind": "shield_bearer", "level": 3}]},
-		{"kind": "tower", "road": 0, "at": [3, 5], "units": [{"kind": "archer", "level": 3}]},
-		{"kind": "tower", "road": 1, "at": [8, 11], "units": [{"kind": "archer", "level": 3}]},
-		{"kind": "tower", "ruin": 0, "units": [{"kind": "archer", "level": 2}]},
+		{"kind": "watchtower", "road": 0, "at": [3, 5], "units": [{"kind": "archer", "level": 3}]},
+		{"kind": "watchtower", "road": 1, "at": [8, 11], "units": [{"kind": "archer", "level": 3}]},
+		{"kind": "watchtower", "ruin": 0, "units": [{"kind": "archer", "level": 2}]},
 	]
 	hero_name = "Brenna"
 	hero_level = 3
 
 	# Specialising is open now (from unit level 3), and the training grounds.
 	units = ["archer", "shield_bearer"]
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "training"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	must_live = ["Pell"]
 
@@ -240,8 +240,8 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 func objectives(r: ScenarioRunner) -> Array[Dictionary]:
 	return [
 		{"id": "towers", "text": "Restore and man the Wardline's towers",
-			"done": func() -> bool: return _manned(r, "tower") >= _sites(r, "tower").size(),
-			"detail": func() -> String: return "%d / %d" % [_manned(r, "tower"), _sites(r, "tower").size()]},
+			"done": func() -> bool: return _manned(r, "watchtower") >= _sites(r, "watchtower").size(),
+			"detail": func() -> String: return "%d / %d" % [_manned(r, "watchtower"), _sites(r, "watchtower").size()]},
 		{"id": "barracks", "text": "Restore and man the old barracks",
 			"done": func() -> bool: return _manned(r, "barracks") >= _sites(r, "barracks").size(),
 			"detail": func() -> String: return "%d / %d" % [_manned(r, "barracks"), _sites(r, "barracks").size()]},

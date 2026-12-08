@@ -37,9 +37,9 @@ func _init() -> void:
 		{"kind": "stall", "road": 1, "at": [3, 7], "level": 2},
 		{"kind": "barracks", "road": 0, "at": [5, 9], "level": 3,
 			"units": [{"kind": "warrior", "level": 7}, {"kind": "halberdier", "level": 6}, {"kind": "inquisitor", "level": 6}]},
-		{"kind": "tower", "road": 0, "at": [3, 5], "level": 2, "units": [{"kind": "fire_mage", "level": 7, "fixed": true}]},
-		{"kind": "tower", "road": 1, "at": [3, 5], "level": 2, "units": [{"kind": "ice_mage", "level": 7, "fixed": true}]},
-		{"kind": "tower", "road": 2, "at": [3, 5], "level": 2, "units": [{"kind": "healing_mage", "level": 6, "fixed": true}]},
+		{"kind": "watchtower", "road": 0, "at": [3, 5], "level": 2, "units": [{"kind": "fire_mage", "level": 7, "fixed": true}]},
+		{"kind": "watchtower", "road": 1, "at": [3, 5], "level": 2, "units": [{"kind": "ice_mage", "level": 7, "fixed": true}]},
+		{"kind": "watchtower", "road": 2, "at": [3, 5], "level": 2, "units": [{"kind": "healing_mage", "level": 6, "fixed": true}]},
 		{"kind": "wall_tower", "road": 0, "units": [{"kind": "crossbowman", "level": 7}]},
 		{"kind": "wall_tower", "road": 1, "units": [{"kind": "archer", "level": 8}]},
 	]
@@ -51,7 +51,7 @@ func _init() -> void:
 	hero_level = 18
 
 	unlocked = ["apprentice", "acolyte", "summoner"]
-	build = ["tower", "camp", "lightstone", "barracks", "training"]
+	build = ["watchtower", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false
 	must_live = ["Pell", "Fiona"]
