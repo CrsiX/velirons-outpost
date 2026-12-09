@@ -103,7 +103,7 @@ func state_snapshot() -> Dictionary:
 		roles[c.role] = int(roles.get(c.role, 0)) + 1
 	var farms := 0
 	for b in village.buildings():
-		if b is Farm and not (b is Stall) and b.working():
+		if b is Farm and b.working():
 			farms += 1
 	var hero := {"level": h.level + 1, "xp": h.xp, "dps": HeroData.instance().damage_at(h.level) / HeroData.instance().attack_cooldown, "hp": h.max_hp, "dead": h.dead}
 	return {

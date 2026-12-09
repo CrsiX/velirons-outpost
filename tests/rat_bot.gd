@@ -826,10 +826,13 @@ func _test_safe_walls() -> void:
 
 func _test_rats_give_up() -> void:
 	await clear_enemies()
-	for u in game.army.stationed():  # (no barracks turning out for the rats)
+	# No barracks turning out for the rats.
+	for u in game.army.stationed():
 		game.army.unstation(u)
-	# Everyone home and still: a rat goes for a villager passing within its
-	# bite range (an explorer, say) and then never gets to the farm in time.
+	# The freed units walk home past the farms first: a rat goes for a unit or
+	# a villager passing within its bite range and then never gets to the farm
+	# in time. Wait for the walkers, then keep every villager home and still.
+	check(await wait_until(func() -> bool: return game.army.walking().is_empty(), 30.0), "(the freed units are home: %d still walking)" % game.army.walking().size())
 	var parked: Array[Civilian] = []
 	for c in game.population.civilians:
 		if not c.dead and not (c is Hero):
@@ -847,16 +850,20 @@ func _test_rats_give_up() -> void:
 	var came := await wait_until(func() -> bool: return decoy.rats.has(r), 20.0)
 	var t0 := 0.0
 	var left := false
+	# Whom it chased meanwhile, if anyone: a failure then names its cause.
+	var chased: Array[String] = []
 	while t0 < 12.0 and not left:
 		await get_tree().process_frame
 		t0 += get_process_delta_time()
 		left = not is_instance_valid(r) or r.dead or (r.behavior as RatBehavior).ignored.has(decoy)
-	check(came and left and t0 < 10.0, "a rat on an empty, barren farm gives it up within seconds (%.1f s)" % t0)
+		_note_chase(r, chased)
+	check(came and left and t0 < 10.0, "a rat on an empty, barren farm gives it up within seconds (%.1f s; chased: %s)" % [t0, _names(chased)])
 	var back := false
 	for k in 120:
 		await get_tree().process_frame
 		back = back or (is_instance_valid(r) and decoy.rats.has(r))
-	check(not back, "and never goes back to it")
+		_note_chase(r, chased)
+	check(not back, "and never goes back to it (chased: %s)" % _names(chased))
 	await clear_enemies()
 	# A stocked farm: eaten empty first; 15 s after its last growth they move on, before 30 s.
 	decoy.stored = 2.0
@@ -886,3 +893,18 @@ func _test_rats_give_up() -> void:
 	for c in parked:
 		if is_instance_valid(c):
 			c.set_process(true)
+
+
+## Adds whom rat `r` is chasing now (if anyone, not yet listed) to `chased`.
+func _note_chase(r: Variant, chased: Array[String]) -> void:
+	if not is_instance_valid(r) or r.dead:
+		return
+	var rb := (r as Enemy).behavior as RatBehavior
+	if rb.state == RatBehavior.State.CHASE and is_instance_valid(rb.foe):
+		var who := game.who(rb.foe)
+		if not chased.has(who):
+			chased.append(who)
+
+
+func _names(list: Array[String]) -> String:
+	return ", ".join(list) if not list.is_empty() else "nobody"

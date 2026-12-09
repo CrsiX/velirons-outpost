@@ -27,8 +27,9 @@ enum Mode { WALK, LEAVE, SORTIE, BACK, SEAT }
 var unit: MilitaryUnit
 var mode := Mode.WALK
 var barracks: Barracks = null
-## Out to guard this farm against rats (else: around the barracks).
-var farm: Farm = null
+## Out to guard this farm, stall or market (a Larder) against rats (else:
+## around the barracks).
+var farm: Larder = null
 var target: Enemy = null
 var _think := 0.0
 var _strike_cd := 0.0
@@ -82,7 +83,7 @@ func refresh_kind() -> void:
 	queue_redraw()
 
 
-func start_sortie(b: Barracks, p_farm: Farm = null) -> void:
+func start_sortie(b: Barracks, p_farm: Larder = null) -> void:
 	barracks = b
 	farm = p_farm
 	mode = Mode.SORTIE

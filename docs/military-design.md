@@ -250,7 +250,7 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
      war cries, counter-strikes); walking back does not.
 - A unit on its bench with less than full HP shows its HP bar until it has healed.
 - **Farm defence:** with no enemy in range, barracks also turn out for rats on one of their
-  village's farms within `BARRACKS_FARM_RANGE_FACTOR` × their range, because rats otherwise only
+  village's farms (any larder: a farm, Pell's stall, the marketplace) within `BARRACKS_FARM_RANGE_FACTOR` × their range, because rats otherwise only
   face the hero. Units out for a farm stay within `FARM_DEFENSE_LEASH` of it and drop it as soon
   as an enemy comes within the barracks' own range.
 - Units out on a sortie watch their surroundings, like villagers.

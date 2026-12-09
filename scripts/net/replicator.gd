@@ -334,7 +334,7 @@ func _building_state(b: Building) -> Dictionary:
 		st["res"] = game.id_of(b.resident)
 	if b is Workplace:
 		st["w"] = game.id_of(b.worker)
-	if b is Farm:
+	if b is Larder:
 		st["fs"] = int(b.stored)
 	if b is Market:
 		st["mk"] = (b as Market).net_state()
@@ -785,7 +785,7 @@ func _apply_building(b: Building, st: Dictionary) -> void:
 		b.resident = game.entity(st.get("res", 0)) as Civilian
 	if b is Workplace:
 		b.worker = game.entity(st.get("w", 0))
-	if b is Farm:
+	if b is Larder:
 		b.stored = st.get("fs", 0)
 	if b is Market and st.has("mk"):
 		(b as Market).apply_net_state(st["mk"])

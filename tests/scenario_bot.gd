@@ -689,7 +689,7 @@ func _scenario_2() -> void:
 	check(stall.size == 2 and stall.display_name() == "Peddler's Stall" and stall.worker == pell, "a 2x2 peddler's stall, Pell's")
 	check(not game.waves.hold and not game.waves.call_locked and game.waves.countdown > 30.0, "the first wave's countdown runs (%.0f s)" % game.waves.countdown)
 	check(await wait_until(func() -> bool: return stall.is_open(), 60.0), "Pell walks over and opens it")
-	check(stall.rate() == 0.0 and game.population.food_per_second() < Config.FARM_RATE, "it grows no food")
+	check(game.population.food_per_second() < Config.FARM_RATE, "it grows no food")
 	stall.stored = 30.0
 	var gold := v.economy.amount("gold")
 	var mat := v.economy.amount("materials")
@@ -1210,8 +1210,8 @@ func _scenario_5() -> void:
 	check(game.map.decor.get(c + Vector2i(-2, -1), "") == "well_dry" and game.world.is_tree(c + Vector2i(-3, 0)), "a dried-up well and one dead tree inside")
 	check(v.huts().all(func(h: Building) -> bool: return game.world.pathing.is_walkable(h.tile + Vector2i(1, 0)) and v.huts().all(func(o: Building) -> bool: return o == h or Vector2(o.tile).distance_to(Vector2(h.tile)) >= 2.0)),
 		"the huts a tile apart, and a tile clear of the mountains")
-	check(sc.farms().filter(func(b: Building) -> bool: return not (b is Stall)).is_empty(), "no farm")
-	check(sc.stalls().size() == 1 and sc.stalls()[0].tile.y > v.rect.end.y and (sc.stalls()[0] as Stall).farmer == sc.merchant(), "Pell's stall outside the south gate, Pell at it")
+	check(sc.farms().is_empty(), "no farm")
+	check(sc.stalls().size() == 1 and sc.stalls()[0].tile.y > v.rect.end.y and (sc.stalls()[0] as Stall).worker == sc.merchant(), "Pell's stall outside the south gate, Pell at it")
 	var north := game.map.edge_spawns.filter(func(t: Vector2i) -> bool: return t.y < c.y)
 	check(game.map.edge_spawns.size() == 6 and north.size() == 3, "six roads in, three from each side (%d, %d north)" % [game.map.edge_spawns.size(), north.size()])
 	var camps := game.world.map_objects.filter(func(o: Node) -> bool: return o is MonsterCamp)

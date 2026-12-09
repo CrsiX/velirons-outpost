@@ -1107,7 +1107,7 @@ func towers(walls := false) -> Array:
 
 
 func farms() -> Array:
-	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Farm and b.kind == "farm")
+	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Farm)
 
 
 ## The village's pieces of `kind` ("gate", "wall", "wall_tower", "hut").

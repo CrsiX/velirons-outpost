@@ -302,8 +302,9 @@ Every enemy kind in its own section; one sharing a behaviour with others is grou
   waves like anything's. They threaten food, not the walls, which asks for a different defence:
   barracks and the hero near the farms.
 - `RatBehavior` states: ROAD, TO_FARM, ON_FARM, CHASE.
-  - On the road it looks for a working farm (`Farm.working()`) within `farm_search` and goes
-    there off the road. On a farm the farm grows nothing and each rat eats stored food.
+  - On the road it looks for a working farm within `farm_search` and goes there off the road.
+    "Farm" here is any larder (`Larder`: a farm, Pell's stall, the marketplace); the rat code
+    asks `is Larder`, never a kind. On it the stock doesn't refill and each rat eats from it.
   - It goes for villagers and units within `bite_range` and bites within reach (very little
     damage).
   - Once the farm is empty and has grown nothing for `give_up_after`, each rat gives it up for

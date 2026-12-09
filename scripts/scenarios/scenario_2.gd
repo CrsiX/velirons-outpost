@@ -243,7 +243,7 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"when": func() -> bool: return r.merchant() != null and r.merchant().evading,
 			"text": "Pell flees from an enemy! He's no fighter: keep the stall's road watched, and he must not die."},
 		{"id": "rats",
-			"when": func() -> bool: return g.player_village.buildings().any(func(b: Building) -> bool: return b is Farm and (b as Farm).has_rats()),
+			"when": func() -> bool: return g.player_village.buildings().any(func(b: Building) -> bool: return b is Larder and (b as Larder).has_rats()),
 			"text": "Rats on the farm or the stall: they eat the food and Pell's goods. Barracks units and Brenna go after rats."},
 		{"id": "food",
 			"when": func() -> bool: return g.population.food_per_second() < 0.0 and g.economy.amount("food") < 40.0,

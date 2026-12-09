@@ -12,6 +12,7 @@ The procedure for running them is the `run-bots` skill. Rules for writing them:
 - **Run bots one at a time**, never in parallel (the user's rule). `tests/run_all.sh` runs them in sequence.
 - **Judge timings relatively.** The sandbox runs GDScript roughly an order of magnitude slower than a normal PC. Machine-dependent timing checks are skipped when `CI` is set; set `CI=true` for local runs.
 - **`await` every coroutine helper.** Keep waits shorter than whatever frees the game (the title backdrop swaps games on a timer).
+- **A test that frees units** (`Army.unstation`, a post torn down) waits until they are home (`Army.walking()` empty) before it measures a rat or an enemy: walkers passing by draw them off (rats chase within `bite_range`).
 - **Things that may be freed:** wait with `wait_until(when_gone(x, ...))` (bot_base holds a weak reference); compare instance ids.
 - **"Real seconds" are frame time** (`get_process_delta_time() / Engine.time_scale`), as the game counts them, never the wall clock: headless frames come much faster than real time.
 - **Fixed offsets from the village centre** can land in a clearing the woods close in. A bot that puts someone out there picks a tile the village can walk to (`find_spot`, rat_bot's `reachable_near`). Keep the other villagers home when a test needs one particular target (a raider hunts anyone outside).

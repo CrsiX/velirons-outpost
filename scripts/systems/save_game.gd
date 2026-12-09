@@ -346,8 +346,8 @@ static func _building_state(bd: Building) -> Dictionary:
 		d["rp"] = {"p": bd.repair_progress, "t": bd.repair_time, "h": bd.repair_hp, "c": bd.repair_paid}
 	if bd is Hut:
 		d["ru"] = (bd as Hut).ruined
-	if bd is Farm:
-		d["st"] = (bd as Farm).stored
+	if bd is Larder:
+		d["st"] = (bd as Larder).stored
 	if bd is Market:
 		var m := bd as Market
 		d["mk"] = {"sm": m.stock_materials, "pile": m.pile.duplicate(), "pk": m.packed.duplicate(), "ord": m.orders.duplicate(true),
@@ -616,8 +616,8 @@ static func _apply_building(bd: Building, d: Dictionary) -> void:
 		bd.repair_time = float(rp["t"])
 		bd.repair_hp = float(rp["h"])
 		bd.repair_paid = (rp["c"] as Dictionary).duplicate()
-	if bd is Farm:
-		(bd as Farm).stored = float(d.get("st", 0.0))
+	if bd is Larder:
+		(bd as Larder).stored = float(d.get("st", 0.0))
 	if bd is Market and d.has("mk"):
 		var m := bd as Market
 		var mk: Dictionary = d["mk"]

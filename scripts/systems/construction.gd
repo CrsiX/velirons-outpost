@@ -362,8 +362,8 @@ func on_devastated(b: Building, source: Node) -> void:
 		village.army.eject((b as TownHall).bench)  # (its bench's unit too)
 	if b is Workplace:
 		village.population.free_workplace(b)
-	if b is Farm:
-		(b as Farm).rats.clear()
+	if b is Larder:
+		(b as Larder).rats.clear()
 	game.stats.count(village, "devastated")
 	if b.barrier != null:
 		game.stats.count(village, "devastated.barrier")  # (the Fortifications deeds)
@@ -393,8 +393,8 @@ func order_tear_down(b: Building) -> bool:
 	village.army.eject(b)
 	if b is Workplace:
 		village.population.free_workplace(b)
-	if b is Farm:
-		(b as Farm).rats.clear()
+	if b is Larder:
+		(b as Larder).rats.clear()
 	enqueue(b)
 	village.sound("place")
 	changed.emit()

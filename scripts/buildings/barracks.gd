@@ -119,7 +119,7 @@ func _process(delta: float) -> void:
 	if _scan > 0.0:
 		return
 	_scan = 0.3
-	var farm: Farm = null
+	var farm: Larder = null
 	if not enemy_near():
 		farm = _farm_with_rats()
 		if farm == null:
@@ -129,12 +129,13 @@ func _process(delta: float) -> void:
 			village.army.sortie(u, farm)
 
 
-## One of our farms with rats on it, within BARRACKS_FARM_RANGE_FACTOR x range.
-func _farm_with_rats() -> Farm:
+## One of our larders (farm, stall, market) with rats on it, within
+## BARRACKS_FARM_RANGE_FACTOR x range.
+func _farm_with_rats() -> Larder:
 	var c := act_center()
 	var r := activation_range() * Config.BARRACKS_FARM_RANGE_FACTOR
 	for b in game.world.buildings:
-		if b is Farm and b.village == village and b.has_rats() and Vector2(b.tile).distance_to(c) <= r:
+		if b is Larder and b.village == village and b.has_rats() and Vector2(b.tile).distance_to(c) <= r:
 			return b
 	return null
 

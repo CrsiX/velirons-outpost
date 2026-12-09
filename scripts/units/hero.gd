@@ -720,7 +720,7 @@ func _pick_enemy() -> Enemy:
 		var e := node as Enemy
 		if not e.targetable() or not (e.behavior is RatBehavior):
 			continue
-		var f: Farm = (e.behavior as RatBehavior).farm
+		var f: Larder = (e.behavior as RatBehavior).farm
 		if not is_instance_valid(f) or f.village != base():
 			continue
 		var d := e.grid_pos.distance_to(grid_pos)

@@ -1,5 +1,5 @@
 class_name Market
-extends Farm
+extends Larder
 ## The marketplace (3x3, one per village, touching a road; docs/market-design.md).
 ## Gold is the only currency. Two piles of goods:
 ##   - the guild's buying stock (`stored`: its food, which rats eat as they
@@ -10,7 +10,7 @@ extends Farm
 ##     to the map edge (gold on arrival, minus the guild tax), or to another
 ##     player who bought from it (`orders`; the co-op order book, no tax).
 ## Its levels (MarketLevelData) raise the stock, the caravans on the
-## road at once and lower the guild tax. It is a Farm to the rats; it grows nothing.
+## road at once and lower the guild tax. It is a Larder to the rats; it grows nothing.
 ## Its numbers: MarketData (data/buildings/market.tres, market_data()).
 ## Equipment (docs/market-design.md §8, where Game.items_enabled): a few
 ## random items on offer (`item_offer`), rolled anew by each guild caravan
@@ -67,6 +67,7 @@ var _pack_acc := 0.0
 var _last_stored := 0.0
 ## Why the next load waits (debug log: a line only when the reason changes).
 var _wait_note := ""
+var _site_sprite: Sprite2D
 
 
 func _build_visuals() -> void:
@@ -77,10 +78,6 @@ func _build_visuals() -> void:
 	_site_sprite.show_behind_parent = true
 	_site_sprite.scale *= 1.8
 	add_child(_site_sprite)
-
-
-func _exit_tree() -> void:
-	pass
 
 
 func refresh() -> void:
@@ -131,11 +128,6 @@ func tax() -> float:
 ## Trade caravans of ours that may be on the road at once (the level's, plus advancements).
 func caravan_cap() -> int:
 	return spec_level().caravans + village.extra_caravans()
-
-
-## Grows nothing: no food for the village (Population.food_per_second).
-func rate() -> float:
-	return 0.0
 
 
 ## The guild's stock of `good`.

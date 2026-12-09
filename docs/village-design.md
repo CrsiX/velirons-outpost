@@ -539,7 +539,8 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
     upgrade leaves the building at its level.
 - **Placing controls** (one building per pick, mouse / touch preview / dragging from the Build
   tab) are in CLAUDE.md "Controls" and tested by build_bot.
-- **Code:** `Building` (site / complete base, tear-down); `Workplace` → `Farm`, `WorkerCamp`;
+- **Code:** `Building` (site / complete base, tear-down); `Workplace` → `Larder` (a stock rats
+  eat) → `Farm`, `Stall`, `Market`, and `Workplace` → `WorkerCamp`;
   `MilitaryPost` → `Tower`, `Barracks`, `TrainingGrounds`; `LightStone`, `Hut`, `StaticPiece` (the wall) → `Gate`, all
   in scripts/buildings/; `Construction` (scripts/systems/construction.gd) validates, places, keeps
   the job queue, handles upgrades, repairs, devastation, rebuilds and tear-downs.

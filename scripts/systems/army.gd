@@ -339,8 +339,8 @@ func _free_reservation(unit: MilitaryUnit) -> void:
 # --- barracks sorties -----------------------------------------------------------------------
 
 ## A unit on a barracks bench goes out to fight (near the barracks, or to
-## guard `farm` against rats).
-func sortie(unit: MilitaryUnit, farm: Farm = null) -> void:
+## guard `farm`, any Larder, against rats).
+func sortie(unit: MilitaryUnit, farm: Larder = null) -> void:
 	if unit.state != MilitaryUnit.State.STATIONED or unit.out or not (unit.post is Barracks):
 		return
 	var b := unit.post as Barracks

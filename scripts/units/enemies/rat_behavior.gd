@@ -1,6 +1,8 @@
 class_name RatBehavior
 extends EnemyBehavior
 ## Rats (data/enemies/rat.tres): they don't burn huts, they go for farms.
+## "Farm" here is any Larder: a farm, the merchant's stall or the
+## marketplace, whose stock (`stored`) they eat.
 ##   ROAD     - walking the road like any enemy, looking out for a farm within
 ##              `farm_search`, and for villagers or units within `bite_range`;
 ##   TO_FARM  - off the road to the farm (walking where villagers can walk);
@@ -19,7 +21,7 @@ enum State { ROAD, TO_FARM, ON_FARM, CHASE }
 
 var state := State.ROAD
 var me: Enemy = null
-var farm: Farm = null
+var farm: Larder = null
 var foe: Node = null
 var _scan := 0.0
 var _bite := 0.0
@@ -174,11 +176,11 @@ static func _nearest_victim(enemy: Enemy, r: float) -> Node:
 	return best
 
 
-static func _nearest_farm(enemy: Enemy, r: float, skip: Dictionary = {}) -> Farm:
-	var best: Farm = null
+static func _nearest_farm(enemy: Enemy, r: float, skip: Dictionary = {}) -> Larder:
+	var best: Larder = null
 	var best_d := r
 	for b in enemy.game.world.buildings:
-		if b is Farm and b.working() and not skip.has(b):
+		if b is Larder and b.working() and not skip.has(b):
 			var d := Vector2(b.tile).distance_to(enemy.grid_pos)
 			if d <= best_d:
 				best_d = d
@@ -190,7 +192,7 @@ func _farm_ok() -> bool:
 	return is_instance_valid(farm) and farm.working() and farm.is_inside_tree()
 
 
-func _go_farm(enemy: Enemy, f: Farm) -> void:
+func _go_farm(enemy: Enemy, f: Larder) -> void:
 	var tiles := f.tiles()
 	var to := tiles[_rng.randi() % tiles.size()]
 	var p := enemy.game.world.pathing.find_path(enemy.current_tile(), to)
