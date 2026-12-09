@@ -5,21 +5,6 @@ extends Node
 
 signal changed
 
-const KIND_SCRIPTS := {
-	"watchtower": preload("res://scripts/buildings/tower.gd"),
-	"farm": preload("res://scripts/buildings/farm.gd"),
-	"camp": preload("res://scripts/buildings/worker_camp.gd"),
-	"lightstone": preload("res://scripts/buildings/light_stone.gd"),
-	"training": preload("res://scripts/buildings/training_grounds.gd"),
-	"barracks": preload("res://scripts/buildings/barracks.gd"),
-	"stall": preload("res://scripts/buildings/stall.gd"),
-	"market": preload("res://scripts/buildings/market.gd"),
-	"warehouse": preload("res://scripts/buildings/warehouse.gd"),
-	"graveyard": preload("res://scripts/buildings/graveyard.gd"),
-	"grove": preload("res://scripts/buildings/grove.gd"),
-	"church": preload("res://scripts/buildings/church.gd"),
-}
-
 var game: Game
 ## The village whose construction queue this is.
 var village: Village
@@ -143,7 +128,7 @@ func restore_ruin(ruin: RuinedTower, cost: Cost) -> Building:
 
 ## A new building of ours on the map: a site, or already `complete`.
 func _new_building(kind: StringName, tile: Vector2i, complete: bool) -> Building:
-	var b: Building = KIND_SCRIPTS[kind].new()
+	var b := BuildingData.find(kind).new_building()
 	b.village = village
 	b.setup(game, kind, tile, complete)
 	game.world.add_building(b)

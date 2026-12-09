@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_15jll"]
 [ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="2_tigsq"]
+[ext_resource type="Script" uid="uid://cdxgqb35vyycs" path="res://scripts/buildings/farm.gd" id="9_script"]
 
 [sub_resource type="Resource" id="Resource_iyd7s"]
 script = ExtResource("1_15jll")
@@ -18,3 +19,6 @@ size = 3
 art = "farm_field"
 defense = "civilian"
 hp = Array[float]([100.0])
+script_class = ExtResource("9_script")
+buyable = true
+can_tear_down = true

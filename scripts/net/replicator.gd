@@ -556,14 +556,13 @@ func _spawn(nid: int, type: String, s: Dictionary, st: Dictionary) -> void:
 	var o: Node = null
 	match type:
 		"b":
-			var kind: String = s["k"]
-			var script: GDScript = Construction.KIND_SCRIPTS.get(kind, World.PIECE_SCRIPTS.get(kind))
-			var b: Building = script.new()
+			var kind := StringName(str(s["k"]))
+			var b := BuildingData.find(kind).new_building()
 			if b is StaticPiece:
 				b.flip = s["f"]
 			b.made_of = s.get("m", "stone")
 			b.village = game.villages[s["v"]] if int(s["v"]) >= 0 else null
-			if b.village == null and World.PIECE_SCRIPTS.has(kind):
+			if b.village == null and BuildingData.placed_by_map(kind):
 				b.set_meta("abandoned", true)  # (a village of the map nobody plays)
 			b.nid = nid
 			b.uid = s["u"]

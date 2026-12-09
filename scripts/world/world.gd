@@ -8,14 +8,6 @@ signal tree_felled(t: Vector2i)
 ## A tree woke up as a wrathwood (gone from its tile without falling).
 signal tree_woke(t: Vector2i)
 
-const PIECE_SCRIPTS := {
-	"hut": preload("res://scripts/buildings/hut.gd"),
-	"wall": preload("res://scripts/buildings/static_piece.gd"),
-	"gate": preload("res://scripts/buildings/static_piece.gd"),
-	"wall_tower": preload("res://scripts/buildings/tower.gd"),
-	"town_hall": preload("res://scripts/buildings/town_hall.gd"),
-}
-
 const OBJECT_SCRIPTS := {
 	"treasure": preload("res://scripts/world/objects/treasure.gd"),
 	"camp": preload("res://scripts/world/objects/monster_camp.gd"),
@@ -361,8 +353,8 @@ func _spawn_village() -> void:
 
 
 func _spawn_piece(piece: Dictionary, owner: Village) -> void:
-	var kind: String = piece["kind"]
-	var b: Building = PIECE_SCRIPTS[kind].new()
+	var kind := StringName(str(piece["kind"]))
+	var b := BuildingData.find(kind).new_building()
 	if b is StaticPiece:
 		b.flip = piece["flip"]
 	b.made_of = piece.get("material", "stone")

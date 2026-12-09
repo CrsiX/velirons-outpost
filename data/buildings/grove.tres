@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_wm4xo"]
 [ext_resource type="Resource" uid="uid://cvxckct6wemb5" path="res://data/building_levels/barracks.tres" id="2_lje28"]
 [ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="3_mvusr"]
+[ext_resource type="Script" uid="uid://dmsf7ocewh02s" path="res://scripts/buildings/grove.gd" id="9_script"]
 
 [sub_resource type="Resource" id="Resource_t3v2j"]
 script = ExtResource("1_wm4xo")
@@ -21,3 +22,6 @@ defense = "wood_defense"
 hp = Array[float]([400.0, 400.0, 400.0])
 level_table = ExtResource("2_lje28")
 campaign = true
+script_class = ExtResource("9_script")
+buyable = true
+can_tear_down = true

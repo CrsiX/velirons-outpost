@@ -549,7 +549,7 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
 Lets the player undo a placement (a farm in the wrong spot) and get part of the cost back,
 without making building free.
 
-- **Which buildings:** every building the player can place (`Construction.KIND_SCRIPTS`), also
+- **Which buildings:** every building whose data allows it (`BuildingData.can_tear_down`), also
   the free starting farm and camp. Huts, walls, gates and wall towers can't be torn down (they
   are the village).
 - **Ordering it** (*Tear down*, the last action in the panel; `order_tear_down`) stops the

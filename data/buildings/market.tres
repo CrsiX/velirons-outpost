@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://b7ijmowbec4vu" path="res://scripts/buildings/market_good.gd" id="2_xd4gl"]
 [ext_resource type="Resource" uid="uid://bq5pw8j6tna2i" path="res://data/building_levels/market.tres" id="3_uyp33"]
 [ext_resource type="Script" uid="uid://cs3lg44atmhue" path="res://scripts/buildings/market_data.gd" id="4_y25w2"]
+[ext_resource type="Script" uid="uid://dueowbr1l0n70" path="res://scripts/buildings/market.gd" id="9_script"]
 
 [sub_resource type="Resource" id="Resource_xd4gl"]
 script = ExtResource("1_yuw5l")
@@ -56,3 +57,6 @@ art = "market"
 defense = "civilian"
 hp = Array[float]([150.0, 250.0, 400.0])
 level_table = ExtResource("3_uyp33")
+script_class = ExtResource("9_script")
+buyable = true
+can_tear_down = true

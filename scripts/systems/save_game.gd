@@ -107,13 +107,13 @@ static func start(path: String, tree: SceneTree) -> String:
 	return ""
 
 
-## "" if every kind the body names exists in Config, else why it can't be loaded.
+## "" if every kind the body names exists (its data), else why it can't be loaded.
 static func check(b: Dictionary) -> String:
 	var bad := "Made with another version of the game"
 	if not b.has("map") or not b.has("villages") or not b.has("buildings") or not b.has("wrathwoods"):
 		return "Broken file"
 	for d: Dictionary in b["buildings"]:
-		if not Construction.KIND_SCRIPTS.has(d["k"]) and not World.PIECE_SCRIPTS.has(d["k"]):
+		if not BuildingData.exists(StringName(str(d["k"]))):
 			return bad
 	for d: Dictionary in b["civilians"]:
 		if not Population.ROLE_SCRIPTS.has(d["r"]):
@@ -554,7 +554,7 @@ static func _restore_buildings(game: Game, list: Array) -> void:
 	var pieces := {}
 	var benches: Array[HallBench] = []
 	for bd in world.buildings:
-		if World.PIECE_SCRIPTS.has(bd.kind):
+		if BuildingData.placed_by_map(bd.kind):
 			pieces["%s@%s" % [bd.kind, bd.tile]] = bd
 			game.unregister(bd.nid)
 		elif bd is HallBench:
@@ -562,9 +562,9 @@ static func _restore_buildings(game: Game, list: Array) -> void:
 			game.unregister(bd.nid)
 	var matched := {}
 	for d: Dictionary in list:
-		var kind: String = d["k"]
+		var kind := StringName(str(d["k"]))
 		var bd: Building
-		if World.PIECE_SCRIPTS.has(kind):
+		if BuildingData.placed_by_map(kind):
 			bd = pieces.get("%s@%s" % [kind, d["t"]])
 			if bd == null:
 				continue
@@ -576,7 +576,7 @@ static func _restore_buildings(game: Game, list: Array) -> void:
 			var vid := int(d["v"])
 			if vid < 0 or vid >= game.villages.size():
 				continue
-			bd = Construction.KIND_SCRIPTS[kind].new()
+			bd = BuildingData.find(kind).new_building()
 			bd.village = game.villages[vid]
 			bd.uid = int(d["u"])
 			bd.nid = int(d["n"])

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_qj2nf"]
 [ext_resource type="Script" uid="uid://dvk7nh3m85y46" path="res://scripts/buildings/warehouse_data.gd" id="2_7o37a"]
+[ext_resource type="Script" uid="uid://bcy082u1qrtyj" path="res://scripts/buildings/warehouse.gd" id="9_script"]
 
 [sub_resource type="Resource" id="Resource_8hlgv"]
 script = ExtResource("1_qj2nf")
@@ -20,3 +21,6 @@ art = "warehouse"
 defense = "civilian"
 hp = Array[float]([500.0])
 campaign = true
+script_class = ExtResource("9_script")
+buyable = true
+can_tear_down = true

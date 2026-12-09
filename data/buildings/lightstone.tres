@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_88bv7"]
 [ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="2_w8t1c"]
+[ext_resource type="Script" uid="uid://grxtvmp555o7" path="res://scripts/buildings/light_stone.gd" id="9_script"]
 
 [sub_resource type="Resource" id="Resource_ys2ad"]
 script = ExtResource("1_88bv7")
@@ -17,3 +18,6 @@ build_time = 10.0
 art = "light_stone"
 defense = "stone_defense"
 hp = Array[float]([80.0])
+script_class = ExtResource("9_script")
+buyable = true
+can_tear_down = true

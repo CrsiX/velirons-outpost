@@ -11,6 +11,11 @@ extends Resource
 ## share (watchtowers and wall towers). Values in data/buildings/<id>.tres:
 ## the numbers of every table are in data/, single tunable values in
 ## config.gd (PIECE_BASE_MAX_LEVEL, REPAIR_SHARE, ...). Never written at runtime.
+## Each kind names the script its building is made of (`script_class`), so
+## adding a building is adding a file. Not the usual Godot style, which gives
+## each kind a scene whose root carries its script: the buildings build their
+## sprites in code, so one .tscn per kind is a later refactor
+## (docs/data-refactor-plan.md, phase 6).
 
 ## What the player calls it ("Watchtower").
 @export var display_name := ""
@@ -46,6 +51,16 @@ extends Resource
 @export var campaign := false
 ## A prebuilt one may stand inside the walls (the church).
 @export var inside := false
+## The script its building is made of (a Building subclass; gate.tres names
+## static_piece.gd). One .tscn per kind, the data naming its scene, is the
+## wanted form for later (see the header). build_bot checks every kind's.
+@export var script_class: Script = null
+## The player can order it: the Build tab and the place command take it (not
+## the hut, rebuilt only on its lot, nor the village's pieces). A kind that is
+## not buyable is placed by the map (`placed_by_map`).
+@export var buyable := false
+## A finished one can be torn down (Building.can_tear_down).
+@export var can_tear_down := false
 
 static var _table: DataTable
 
@@ -66,6 +81,11 @@ func level_count() -> int:
 ## of BuildingLevelData adds; null without a level table.
 func at_level(lv: int) -> BuildingLevelData:
 	return level_table.levels[lv - 1] if level_table else null
+
+
+## A new building of this kind (not yet set up).
+func new_building() -> Building:
+	return script_class.new() as Building
 
 
 ## The table of every building kind (data/buildings/).
@@ -101,3 +121,10 @@ static func buildings() -> Array[StringName]:
 static func is_building(id: StringName) -> bool:
 	var d := find(id)
 	return d != null and not d.piece
+
+
+## Is `id` a kind the map places (a village piece or a hut), not one the
+## player orders? False for anything without data (the hall's bench).
+static func placed_by_map(id: StringName) -> bool:
+	var d := find(id)
+	return d != null and not d.buyable

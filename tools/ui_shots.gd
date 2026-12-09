@@ -4561,7 +4561,7 @@ func _fortifications() -> void:
 		for lvl in [3, 4, 5]:
 			for b in g.world.buildings:
 				if b.village == v and (b is StaticPiece or b is Tower) and not (b is TownHall):
-					if World.PIECE_SCRIPTS.has(b.kind):
+					if BuildingData.placed_by_map(b.kind):
 						b.made_of = mat
 					b.level = lvl
 					b.hp = b.max_hp()
@@ -4612,13 +4612,13 @@ func _town_hall() -> void:
 		await shot("hall_level_%d" % lvl)
 	for mat: String in PieceMaterialData.keys():
 		for b in v.buildings():
-			if World.PIECE_SCRIPTS.has(b.kind):
+			if BuildingData.placed_by_map(b.kind):
 				b.made_of = mat
 				b.refresh()
 		await _frames(6)
 		await shot("hall_%s" % mat)
 	for b in v.buildings():
-		if World.PIECE_SCRIPTS.has(b.kind):
+		if BuildingData.placed_by_map(b.kind):
 			b.made_of = "stone"
 			b.refresh()
 	g.select(h)
@@ -7049,7 +7049,7 @@ func _banner_village(v: Village, mat: String) -> void:
 				v.construction.complete(b)
 	var i := 0
 	for b in v.buildings():
-		if World.PIECE_SCRIPTS.has(b.kind):
+		if BuildingData.placed_by_map(b.kind):
 			b.made_of = mat
 		if b is StaticPiece or b is Tower or b is Barracks:
 			# (walls, gates and towers up to 5, as with the Fortifications advancements)

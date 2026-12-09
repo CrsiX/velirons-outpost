@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_msdna"]
 [ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="2_l7qmp"]
+[ext_resource type="Script" uid="uid://5ujicdy5xkku" path="res://scripts/buildings/worker_camp.gd" id="9_script"]
 
 [sub_resource type="Resource" id="Resource_ot0br"]
 script = ExtResource("1_msdna")
@@ -17,3 +18,6 @@ build_time = 6.0
 art = "worker_camp"
 defense = "civilian"
 hp = Array[float]([50.0])
+script_class = ExtResource("9_script")
+buyable = true
+can_tear_down = true

@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_13q86"]
 [ext_resource type="Resource" uid="uid://cdsvwxjltp7dw" path="res://data/building_levels/tower.tres" id="2_x8ft0"]
 [ext_resource type="Script" uid="uid://wqfrte3ls2em" path="res://scripts/buildings/tower_data.gd" id="3_i4mag"]
+[ext_resource type="Script" uid="uid://5j7w0cas7nb" path="res://scripts/buildings/tower.gd" id="9_script"]
 
 [sub_resource type="Resource" id="Resource_305jr"]
 script = ExtResource("1_13q86")
@@ -19,3 +20,6 @@ art = "watchtower"
 defense = "stone_defense"
 hp = Array[float]([100.0, 200.0, 400.0, 600.0, 800.0])
 level_table = ExtResource("2_x8ft0")
+script_class = ExtResource("9_script")
+buyable = true
+can_tear_down = true

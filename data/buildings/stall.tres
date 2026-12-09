@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_cv2b2"]
 [ext_resource type="Resource" uid="uid://c1xlhyrcuw156" path="res://data/building_levels/stall.tres" id="2_j4vve"]
 [ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="3_dnchk"]
+[ext_resource type="Script" uid="uid://bdgtirha0vfty" path="res://scripts/buildings/stall.gd" id="9_script"]
 
 [sub_resource type="Resource" id="Resource_voexh"]
 script = ExtResource("1_cv2b2")
@@ -21,3 +22,6 @@ defense = "civilian"
 hp = Array[float]([100.0, 150.0, 200.0])
 level_table = ExtResource("2_j4vve")
 campaign = true
+script_class = ExtResource("9_script")
+buyable = true
+can_tear_down = true

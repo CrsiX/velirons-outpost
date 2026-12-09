@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_uoqhd"]
 [ext_resource type="Resource" uid="uid://cdsvwxjltp7dw" path="res://data/building_levels/tower.tres" id="2_odd0n"]
 [ext_resource type="Script" uid="uid://wqfrte3ls2em" path="res://scripts/buildings/tower_data.gd" id="3_r0sg7"]
+[ext_resource type="Script" uid="uid://5j7w0cas7nb" path="res://scripts/buildings/tower.gd" id="9_script"]
 
 [sub_resource type="Resource" id="Resource_s2upm"]
 script = ExtResource("1_uoqhd")
@@ -21,3 +22,4 @@ hp = Array[float]([200.0, 400.0, 800.0, 1200.0, 1600.0])
 level_table = ExtResource("2_odd0n")
 piece = true
 material_scaled = true
+script_class = ExtResource("9_script")

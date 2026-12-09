@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_jsiq1"]
 [ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="2_pdxfx"]
+[ext_resource type="Script" uid="uid://ccg5wmgmlimby" path="res://scripts/buildings/church.gd" id="9_script"]
 
 [sub_resource type="Resource" id="Resource_dyskx"]
 script = ExtResource("1_jsiq1")
@@ -20,3 +21,6 @@ defense = "civilian"
 hp = Array[float]([400.0])
 campaign = true
 inside = true
+script_class = ExtResource("9_script")
+buyable = true
+can_tear_down = true

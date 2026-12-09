@@ -496,9 +496,11 @@ func cancel_refund() -> Dictionary:
 
 # --- tear-down ---------------------------------------------------------------------------
 
-## Buildings a player places can be torn down (not village huts).
+## Buildings a player places can be torn down (not village huts: the data's
+## `can_tear_down`).
 func can_tear_down() -> bool:
-	return complete and not tearing_down and Construction.KIND_SCRIPTS.has(kind)
+	var d := building_data()
+	return complete and not tearing_down and d != null and d.can_tear_down
 
 
 ## A builder's time to tear it down: a share of its build time.

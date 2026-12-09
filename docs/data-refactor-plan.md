@@ -243,7 +243,7 @@ docs point at data files; every bot passes and lint is clean.
 
 ## Phase 2: kind checks become types
 
-Status: **in progress** (steps 0 and 1 committed).
+Status: **in progress** (steps 0 to 2 committed).
 
 About 100 checks compare a kind with a quoted id (`b.kind == "gate"`,
 `kind in ["wall", "gate"]`, `Siege.BARRIERS.has(b.kind)`). Each one is a

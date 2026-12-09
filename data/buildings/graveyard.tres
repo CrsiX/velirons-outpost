@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_k6ndk"]
 [ext_resource type="Script" uid="uid://cgfflkdu5dk3e" path="res://scripts/buildings/building_data.gd" id="2_jdbe8"]
+[ext_resource type="Script" uid="uid://bjvgmngacu22a" path="res://scripts/buildings/graveyard.gd" id="9_script"]
 
 [sub_resource type="Resource" id="Resource_mot5p"]
 script = ExtResource("1_k6ndk")
@@ -19,3 +20,6 @@ art = "graveyard"
 defense = "civilian"
 hp = Array[float]([150.0])
 campaign = true
+script_class = ExtResource("9_script")
+buyable = true
+can_tear_down = true

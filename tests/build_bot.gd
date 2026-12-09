@@ -8,6 +8,8 @@ extends "res://tests/bot_base.gd"
 ## Also the portrait bottom sheet: at most half the screen, its entries
 ## scroll by finger from anywhere (a scroll is no tap), and its handle drags.
 ## And a phone's camera cutout: the HUD keeps clear of it (Layout.insets).
+## And every building kind's data names a script that makes a Building
+## (BuildingData.script_class), and only a kind that can't be ordered is placed by the map.
 ## Exits 0 when every check passes.
 
 var hud: Hud
@@ -15,6 +17,7 @@ var _touch := false
 
 
 func _run() -> void:
+	_script_classes()
 	get_window().size = Vector2i(1280, 720)
 	get_viewport().size = Vector2i(1280, 720)
 	game = load("res://scenes/main.tscn").instantiate()
@@ -39,6 +42,20 @@ func _run() -> void:
 	for f in failures:
 		print("  - " + f)
 	get_tree().quit(0 if failures.is_empty() else 1)
+
+
+## Every kind's script_class loads and extends Building, and its building is of that kind's class.
+func _script_classes() -> void:
+	for id in BuildingData.ids():
+		var d := BuildingData.find(id)
+		check(d.script_class != null, "%s names no script_class" % id)
+		if d.script_class == null:
+			continue
+		var b := d.new_building()
+		check(b != null, "%s's script_class %s doesn't extend Building" % [id, d.script_class.resource_path])
+		if b != null:
+			b.free()
+		check(not (d.buyable and d.piece), "%s is a village piece the player can buy" % id)
 
 
 # --- input, as a mouse or as a finger (touch emulated as mouse, as Godot does) ---
