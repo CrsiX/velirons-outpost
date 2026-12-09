@@ -1075,7 +1075,7 @@ func guard() -> float:
 
 ## Who leads it (banners, commanders): sets _haste and _guard, every 0.5 s.
 func _lead() -> void:
-	if not kind.begins_with("legion_"):
+	if not data().legion:
 		_haste = 1.0
 		_guard = 1.0
 		return

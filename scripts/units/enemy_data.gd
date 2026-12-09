@@ -56,6 +56,9 @@ extends Resource
 @export var campaign := false
 ## Released when it falls (the pale colour fades, a breath goes out): a Legion soldier.
 @export var release := false
+## A Dread Legion soldier: banners and commanders lead it, a Legion rider keeps
+## near it, and a camp of only such is a Legion camp.
+@export var legion := false
 ## Logged at Info when the first one of the game comes ("": nothing).
 @export var first := ""
 ## The log's words when it gets into a village and burns nothing.
@@ -185,6 +188,8 @@ extends Resource
 ## The log's line for the first one in a game ("": "A <name> comes out of
 ## the water!").
 @export var aqua_first := ""
+## The log level of that line (the octopus's is Important).
+@export var aqua_first_level := EventLog.Level.INFO
 ## It dives for dive_time s after losing dive_loss of its max HP within dive_window s.
 @export var dive_loss := 0.0
 @export var dive_window := 0.0

@@ -616,7 +616,7 @@ func _check_leftovers(delta: float) -> void:
 		var e := node as Enemy
 		if e.dead or e.wild() or e.behavior is ArmBehavior or _uncounted.has(e):
 			continue
-		if e.leaving or e.kind == "rat" or (e.lurker() and e.lurking and e.lurked >= Config.LURK_MIN_TIME):
+		if e.leaving or e.behavior is RatBehavior or (e.lurker() and e.lurking and e.lurked >= Config.LURK_MIN_TIME):
 			any = true
 		else:
 			return
@@ -624,9 +624,10 @@ func _check_leftovers(delta: float) -> void:
 		leftover_deadline = Config.LURK_LINGER
 
 
-## A kind that can't get into a held village: rats, and lurkers (Enemy.lurker).
+## A kind that can't get into a held village: rats (RatData: RatBehavior
+## vanishes once the leftovers leave), and lurkers (Enemy.lurker).
 static func _leftover_kind(kind: StringName) -> bool:
-	return kind == "rat" or (EnemyData.exists(kind) and Enemy.lurker_kind(EnemyData.find(kind)))
+	return EnemyData.exists(kind) and (EnemyData.find(kind) is RatData or Enemy.lurker_kind(EnemyData.find(kind)))
 
 
 func _spawn(spec: Dictionary) -> Enemy:
@@ -664,7 +665,7 @@ func _spawn(spec: Dictionary) -> Enemy:
 		target.events.info(ed.first)
 	elif habitat != "land" and not _aqua_logged.has(kind) and not _uncounted_next:
 		_aqua_logged[kind] = true
-		target.events.add(EventLog.Level.IMPORTANT if kind == "octopus" else EventLog.Level.INFO, ed.aqua_first if ed.aqua_first != "" else "A %s comes out of the water!" % ed.display_name.to_lower())
+		target.events.add(ed.aqua_first_level, ed.aqua_first if ed.aqua_first != "" else "A %s comes out of the water!" % ed.display_name.to_lower())
 	g.wave = wave
 	var lair = spec.get("lair")
 	g.from_lair = is_instance_valid(lair) and (lair as MonsterLair).woke_at == wave

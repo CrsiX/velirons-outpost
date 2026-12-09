@@ -241,7 +241,7 @@ static func _nearest_lead(enemy: Enemy) -> Enemy:
 	var best_d := INF
 	for node in enemy.get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
-		if e == enemy or e.dead or e.mount != "" or e.retreating or e.wild() or not e.kind.begins_with("legion_"):
+		if e == enemy or e.dead or e.mount != "" or e.retreating or e.wild() or not e.data().legion:
 			continue
 		var d := e.grid_pos.distance_to(enemy.grid_pos)
 		if d < best_d:

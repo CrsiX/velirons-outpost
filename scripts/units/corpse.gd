@@ -13,7 +13,7 @@ extends Node2D
 ## out it rises (Waves.rise_ghoul). Laid to rest (`at_rest`), it never does.
 
 var game: Game
-var kind: StringName = &"goblin"
+var kind: StringName = &""
 var wave := 0
 var grid_pos := Vector2.ZERO
 var time_left := Config.CORPSE_LIFETIME

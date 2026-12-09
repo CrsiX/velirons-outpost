@@ -956,10 +956,10 @@ func on_enemy_reached_gate(g: Enemy) -> void:
 	stats.count(v, "gate")
 	if g.raised:
 		stats.count(v, "necro.raised_gate")
-	if g.kind == "rat":
+	var rat := g.data() as RatData
+	if rat != null:
 		# Rats burn nothing: they eat food and are gone.
-		var spec := g.data() as RatData
-		var eat := maxi(spec.gate_eat, roundi(v.economy.amount("food") * spec.gate_eat_share))
+		var eat := maxi(rat.gate_eat, roundi(v.economy.amount("food") * rat.gate_eat_share))
 		eat = mini(eat, int(v.economy.amount("food")))
 		v.economy.add("food", -eat)
 		stats.count(v, "rat_food_gate", eat)

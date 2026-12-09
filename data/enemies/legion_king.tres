@@ -28,6 +28,7 @@ order = 35
 family = &"humans"
 support = true
 campaign = true
+legion = true
 hp = 1000.0
 speed = 0.85
 damage = 18.0

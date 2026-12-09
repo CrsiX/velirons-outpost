@@ -376,7 +376,7 @@ static func _enemy(kind: StringName) -> Dictionary:
 		f.append("Raised by a necromancer she lays undead eggs at once: unholy, and holy damage hurts them twice as much")
 	if e.habitat == "land" and e.wave_mix != null and e.wave_mix.max_count > 0:
 		f.append(_max_count_text(kind))
-	if kind == "spiderling":
+	if _hatches_from_eggs(kind):
 		f.append("Hatches from a spider mother's eggs; hatched from undead eggs it is undead (unholy, x2 holy damage)")
 	if e.raid_chance <= 0.0:
 		f.append("Breaks gates and walls, but burns no huts")
@@ -501,11 +501,21 @@ static func _mounted_facts(kind: StringName) -> PackedStringArray:
 		f.append("Charges: after riding %s tiles without a fight its next blow does x%s (not on a halberdier, who also halts its mount)" % [_n(Config.MOUNTED_CHARGE_DISTANCE), _n(Config.MOUNTED_CHARGE_X)])
 	if e.raid == "maul":
 		f.append("Once in, it kills a villager in their hut and is gone; it burns no hut")
-	if e is MountedData or kind == "wolf":
+	if e is MountedData or _ridden(kind):
 		f.append("A halberdier does x%s damage to a mount" % _n(MilitaryData.find(&"halberdier").vs_mounted))
 	if e.behavior == "flee":
 		f.append("There is no living one: only a fallen mount's corpse. Raised by a necromancer it never fights: it bolts away from our people and falls apart")
 	return f
+
+
+## `kind` hatches from some kind's eggs (EggData.hatch_into).
+static func _hatches_from_eggs(kind: StringName) -> bool:
+	return EnemyData.ids().any(func(id: StringName) -> bool: return EnemyData.find(id) is EggData and (EnemyData.find(id) as EggData).hatch_into == kind)
+
+
+## `kind` is some rider's mount (MountedData.mount).
+static func _ridden(kind: StringName) -> bool:
+	return EnemyData.ids().any(func(id: StringName) -> bool: return EnemyData.find(id) is MountedData and (EnemyData.find(id) as MountedData).mount == kind)
 
 
 ## What a corpse of `kind` brings home ("3 food"; "nothing").

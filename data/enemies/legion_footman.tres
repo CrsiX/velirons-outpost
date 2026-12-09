@@ -19,6 +19,7 @@ order = 28
 family = &"humans"
 campaign = true
 release = true
+legion = true
 hp = 38.0
 speed = 0.95
 damage = 7.0

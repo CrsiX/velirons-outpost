@@ -55,6 +55,7 @@ min_deep_tiles = 80
 min_width = 3
 reach = 5.5
 aqua_first = "A gigantic octopus rises from the deep!"
+aqua_first_level = 2
 dive_loss = 0.15
 dive_window = 6.0
 dive_time = 6.0

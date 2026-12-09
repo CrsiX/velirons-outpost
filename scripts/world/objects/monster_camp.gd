@@ -24,7 +24,7 @@ func art() -> String:
 ## Held by the Dread Legion (the campaign's camps at the court's gates)?
 func _legion() -> bool:
 	var kinds: Array = data.get("monsters", [])
-	return not kinds.is_empty() and kinds.all(func(k) -> bool: return str(k).begins_with("legion_"))
+	return not kinds.is_empty() and kinds.all(func(k: Variant) -> bool: return EnemyData.exists(StringName(str(k))) and EnemyData.find(StringName(str(k))).legion)
 
 
 func display_name() -> String:
