@@ -83,7 +83,7 @@ func setup(p_game: Game, p_abbey: Treasure, p_relic: Callable) -> void:
 ## A company member on the map (Waves "on_spawn"); the captain leads.
 func join(e: Enemy) -> void:
 	e.errand = self
-	if e.kind == "legion_captain":
+	if e.data() is CaptainData:
 		leader = e
 		_trail = PackedVector2Array([e.grid_pos])
 		if e.mount != "":

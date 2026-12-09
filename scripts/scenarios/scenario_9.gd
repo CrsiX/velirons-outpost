@@ -1119,7 +1119,7 @@ func on_start(r: ScenarioRunner) -> void:
 	var camp := ab.guard()
 	if camp:  # (the first of its vampires is the Fallen Abbot)
 		for e in camp.monsters:
-			if e.kind == "vampire" and not r.mark.has("abbot"):
+			if e.data() is VampireData and not r.mark.has("abbot"):
 				e.max_hp *= ABBOT_HP
 				e.power = ABBOT_POWER
 				e.set_identity(ABBOT, "")

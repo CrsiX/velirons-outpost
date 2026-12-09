@@ -69,6 +69,8 @@ func _init() -> void:
 	}
 
 
+## The unit the "Specialise" card points at: archers ready to pick a branch.
+const ARCHER := &"archer"
 ## The garrison's journal, one page per restored watchtower (in the order they
 ## are restored), and the barracks' logbook.
 const PAGES: Array[String] = [
@@ -159,7 +161,7 @@ func on_poll(r: ScenarioRunner) -> void:
 		if r.mark.has(key) or r.restored(site) == null:
 			continue
 		r.mark[key] = true
-		if site["building"] == "barracks":
+		if r.restored(site) is Barracks:
 			r.show_journal("The garrison's logbook", LOGBOOK)
 			r.journal.closed.connect(func() -> void:
 				r.play_scene([
@@ -196,7 +198,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "Specialise",
 			"text": "Your archers have reached level 3: they can specialise now. Tap one and pick a branch: a Crossbowman for heavy bolts, or a Swiftbowman for a hail of arrows.",
 			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.data().is_branch()),
-			"point": func() -> Dictionary: return {"units": g.army.stationed().filter(func(u: MilitaryUnit) -> bool: return u.kind == "archer" and u.level + 1 >= Config.BRANCH_MIN_LEVEL and is_instance_valid(u.post) and u.post.unit_rect(u).has_area())}},
+			"point": func() -> Dictionary: return {"units": g.army.stationed().filter(func(u: MilitaryUnit) -> bool: return u.kind == ARCHER and u.level + 1 >= Config.BRANCH_MIN_LEVEL and is_instance_valid(u.post) and u.post.unit_rect(u).has_area())}},
 		{"title": "Training grounds",
 			"text": "Training grounds let Brenna pass her XP on to a unit: free levels instead of gold. Build them and station a unit there.",
 			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.post is TrainingGrounds and u.state == MilitaryUnit.State.STATIONED),

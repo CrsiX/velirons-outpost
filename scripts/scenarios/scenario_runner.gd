@@ -127,7 +127,7 @@ static func hall_error(p_spec: Scenario, m: MapData) -> String:
 	if m.villages.is_empty():
 		return ""  # (MapChecks says so)
 	var i := clampi(p_spec.village, 0, m.villages.size() - 1)
-	var halls := m.village_pieces(i).filter(func(p: Dictionary) -> bool: return p["kind"] == "town_hall").size()
+	var halls := m.village_pieces(i).filter(func(p: Dictionary) -> bool: return p["kind"] == BuildingData.TOWN_HALL).size()
 	if p_spec.town_hall and halls != 1:
 		return "Scenario %d has a town hall (Scenario.town_hall), but its map's village has %d" % [p_spec.number, halls]
 	if not p_spec.town_hall and halls != 0:

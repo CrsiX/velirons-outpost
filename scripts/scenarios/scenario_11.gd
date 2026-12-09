@@ -254,7 +254,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary: return {"hud": ["reserve", "tab:army", "dock"], "tab": "army", "tiles": r.first_tiles(r.towers(true))}},
 		{"title": "Timber",
 			"text": "Trees grow only in a few patches of steppe out in the city. Build a worker camp beside one, and your foresters will cut there.",
-			"done": func() -> bool: return g.player_village.buildings().any(func(b: Building) -> bool: return b.kind == "camp"),
+			"done": func() -> bool: return g.player_village.buildings().any(func(b: Building) -> bool: return b is WorkerCamp),
 			"point": func() -> Dictionary: return r.place_point("camp", _grove_tiles(r))},
 		{"title": "No fields here",
 			"text": "Nothing grows in the city. Food comes from the guild's carts (one after every wave, as long as the road is clear) and from Pell: buy food at his stall when it runs short.",

@@ -92,6 +92,8 @@ func _init() -> void:
 ## Fiona's trust (mark "trust"): 0 outside, 1 inside (after TRUST_IN), 2 trusted (after TRUST_BUILD).
 const TRUST_IN := 2
 const TRUST_BUILD := 7
+## The grove's own unit: none may fall in the grove's wave, and they take no orders.
+const DRUID := &"druid"
 ## The wave that comes for the grove, and the band it adds down the north road.
 const GROVE_WAVE := 5
 const GROVE_BAND := {"goblin": 4, "skeleton": 4, "orc": 2, "witch": 1}
@@ -227,7 +229,7 @@ func on_poll(r: ScenarioRunner) -> void:
 	var up: Dictionary = r.mark.get("druids up", {})
 	r.mark["druids up"] = up
 	for u in r.game.army.units:
-		if u.kind != "druid":
+		if u.kind != DRUID:
 			continue
 		if not u.is_downed():
 			up[u] = true
@@ -255,7 +257,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "Outside the walls",
 			"text": "Fiona doesn't trust a knight of her brother's army. Until she does, her people take no orders from you: nothing can be built, mended or recruited. But your gold still hires soldiers: recruit one and station it on a post.",
 			"start": func() -> void: r.mark["units at start"] = g.army.units.size(),
-			"done": func() -> bool: return g.army.units.size() > int(r.mark.get("units at start", 0)) and g.army.units.any(func(u: MilitaryUnit) -> bool: return u.state == MilitaryUnit.State.STATIONED and u.kind != "druid" and g.army.units.find(u) >= int(r.mark.get("units at start", 0))),
+			"done": func() -> bool: return g.army.units.size() > int(r.mark.get("units at start", 0)) and g.army.units.any(func(u: MilitaryUnit) -> bool: return u.state == MilitaryUnit.State.STATIONED and u.kind != DRUID and g.army.units.find(u) >= int(r.mark.get("units at start", 0))),
 			"point": func() -> Dictionary: return r.unit_point("archer", r.towers(true))},
 		{"title": "The court mages' tower",
 			"text": "Fiona's people work with you now, and the court mages have opened their tower. Send Brenna exploring: she goes to the tower, and you can recruit apprentices.",
@@ -288,7 +290,7 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 	var g := r.game
 	return [
 		{"id": "druids",
-			"when": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.kind == "druid" and u.out),
+			"when": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.kind == DRUID and u.out),
 			"text": "The druids turn out for enemies near their grove. They fight for it, but take no orders."},
 		{"id": "grove",
 			"when": func() -> bool: return r.mark.has("grove watch") and not r.mark.has("grove over"),
