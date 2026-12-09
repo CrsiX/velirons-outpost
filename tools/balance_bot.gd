@@ -23,6 +23,8 @@ extends Node
 ##   --require-waves=N exit 1 unless every game survived at least N waves (CI's smoke test)
 ##   --save=<file>     save each game that reached the wave cap to this file (a
 ##                     .vsave the game can load; one case only; tools/bot_save.sh)
+##   --load=<file>     play on from this .vsave instead of a new game (its map, seed
+##                     and difficulty are the case; the game autosaves as usual)
 ## Exits 0 when every case ran (survived waves are the result, not a pass / fail,
 ## unless --require-waves says otherwise).
 
@@ -31,6 +33,7 @@ const SCHEMA := 2
 var _args := {}
 var _out_path := ""
 var _save_error := ""
+var _load_body: Dictionary = {}
 
 
 func _ready() -> void:
@@ -46,6 +49,12 @@ func _main() -> void:
 	for key: String in _args:
 		if not OPTIONS.has(key):
 			push_error("unknown option --%s (see --help)" % key)
+			get_tree().quit(2)
+			return
+	if _args.has("load"):
+		var err := _read_load()
+		if err != "":
+			push_error("--load: " + err)
 			get_tree().quit(2)
 			return
 	var cases := _cases()
@@ -80,7 +89,7 @@ func _main() -> void:
 
 
 ## Every option the bot knows (--help prints them; unknown ones are refused).
-const OPTIONS := ["help", "h", "map", "seeds", "difficulty", "policy", "max-waves", "max-game-seconds", "max-real-seconds", "speed", "out", "label", "overrides", "rev", "shard", "no-detail", "require-waves", "save"]
+const OPTIONS := ["help", "h", "map", "seeds", "difficulty", "policy", "max-waves", "max-game-seconds", "max-real-seconds", "speed", "out", "label", "overrides", "rev", "shard", "no-detail", "require-waves", "save", "load"]
 
 
 func _help() -> String:
@@ -116,6 +125,7 @@ func _help() -> String:
 		"  --require-waves=N  exit 1 unless every game survived at least N waves (a smoke test)",
 		"  --save=FILE        save the game to FILE once it reaches --max-waves (one case only;",
 		"                     exit 1 if it ended otherwise). Loadable from the game's save folder",
+		"  --load=FILE        play on from this save (its map, seed and difficulty replace the cases)",
 		"  --help             this text",
 		"",
 		"Many cases at once, and config variants: python3 tools/balance/sweep.py --help",
@@ -126,6 +136,24 @@ func _help() -> String:
 
 
 # --- arguments --------------------------------------------------------------------------------------
+
+## --load: reads the save and makes its map, seed and difficulty the one case; "" or why not.
+func _read_load() -> String:
+	var path := str(_args["load"])
+	if not path.is_absolute_path():
+		path = ProjectSettings.globalize_path("res://").path_join(path)
+	var r := SaveGame.read(path)
+	if str(r["error"]) != "":
+		return "%s: %s" % [path, r["error"]]
+	var h: Dictionary = r["header"]
+	if bool(h.get("coop", false)):
+		return "%s is a co-op save" % path
+	_load_body = r["body"]
+	_args["map"] = str(h["map_type"])
+	_args["seeds"] = str(h["seed"])
+	_args["difficulty"] = str(Settings.NAMES[int(h["difficulty"])]).to_lower()
+	return ""
+
 
 func _parse_args() -> Dictionary:
 	var out := {}
@@ -192,7 +220,7 @@ func _play(c: Dictionary) -> Dictionary:
 	Settings.map_type = c["map"]
 	Settings.map_seed = int(c["seed"])
 	Settings.custom_map = null
-	Settings.pending_save = {}
+	Settings.pending_save = _load_body.duplicate(true)
 	var run_seed := hash("%s/%d/%s/%s" % [c["map"], c["seed"], c["difficulty"], c["policy"]])
 	seed(run_seed)
 	var scene: PackedScene = load("res://scenes/main.tscn")

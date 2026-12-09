@@ -43,6 +43,8 @@ What matters for design:
 - **A saved game to start from.** `--save` (one case) writes the game the bot reached at the
   wave cap as an ordinary save, so a later village can be loaded and played or tested from there
   without playing the early waves by hand; `tools/bot_save.sh` wraps it for the balanced player.
+  `--load` is the way back: the bot plays on from a save (its map, seed and difficulty are the
+  case), for instance to see how far a player's own village gets from where it stands.
 - **Several processes** (`sweep.py`) because a game is slow and the bot is single-threaded.
 
 ## 3. The player
