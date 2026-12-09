@@ -31,7 +31,7 @@ max_count_every = 5
 
 [resource]
 script = ExtResource("4_8gqja")
-lays = "spider_egg"
+lays = &"spider_egg"
 clutch = Vector2i(4, 6)
 lay_spread = 0.6
 lay_near = 7.0

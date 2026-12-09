@@ -103,7 +103,7 @@ enum Slot { WEAPON, ARMOUR, ACCESSORY, MOVEMENT }
 
 static var _table: DataTable
 static var _blank: ItemData
-static var _defaults: Dictionary[Slot, String] = {}
+static var _defaults: Dictionary[Slot, StringName] = {}
 
 
 ## The table of every item (data/items/), in `order`.
@@ -123,15 +123,12 @@ static func exists(id: StringName) -> bool:
 
 
 ## Every item's id, in order (defaults and campaign items too).
-static func ids() -> Array[String]:
-	var out: Array[String] = []
-	for id in table().ids():
-		out.append(String(id))
-	return out
+static func ids() -> Array[StringName]:
+	return table().ids()
 
 
 ## The default item of `slot` (slot_default): what an empty slot holds.
-static func default_id(s: Slot) -> String:
+static func default_id(s: Slot) -> StringName:
 	if _defaults.is_empty():
 		for id in ids():
 			var it := find(id)
@@ -143,21 +140,21 @@ static func default_id(s: Slot) -> String:
 
 ## Can a game hand `id` out, sell or trade it: an item that is neither a
 ## slot's default nor a campaign item.
-static func ordinary(id: String) -> bool:
+static func ordinary(id: StringName) -> bool:
 	var it := find(id)
 	return it != null and not it.slot_default and not it.campaign
 
 
 ## Is `id` a campaign item (the First King's Hand)?
-static func is_campaign(id: String) -> bool:
+static func is_campaign(id: StringName) -> bool:
 	var it := find(id)
 	return it != null and it.campaign
 
 
 ## Item `id`'s name, or the id itself if there is no such item.
-static func name_of(id: String) -> String:
+static func name_of(id: StringName) -> String:
 	var it := find(id)
-	return it.display_name if it != null else id
+	return it.display_name if it != null else String(id)
 
 
 ## A slot's id ("weapon"): its colour ring's name in the art, the library's tab.

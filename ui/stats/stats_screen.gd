@@ -199,8 +199,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func summary_sections() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var mil: Array = [_row("Enemies killed", "kills", "high", "icon_enemies")]
-	for k: String in Config.STATS_KILL_KINDS:
-		mil.append(_sub(EnemyData.find(k).plural_name(), "kill." + k, "high"))
+	for k: StringName in Config.STATS_KILL_KINDS:
+		mil.append(_sub(EnemyData.find(k).plural_name(), "kill." + String(k), "high"))
 	mil.append(_sub("Raised dead", "kill.raised", "high"))
 	mil.append(_sub("Others", "kill.other", "high"))
 	for by in [["by towers", "tower"], ["by barracks units", "units"], ["by summons", "summons"], ["by the hero", "hero"], ["by fortifications", "fortifications"]]:

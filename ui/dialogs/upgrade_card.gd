@@ -8,7 +8,7 @@ extends OrientationBox
 
 ## The buy button or the picture was pressed: `to` is the specialisation, ""
 ## the level-up.
-signal picked(to: String)
+signal picked(to: StringName)
 ## "?" was pressed.
 signal help_requested
 
@@ -108,7 +108,7 @@ func set_state(ok: bool, afford: bool) -> void:
 
 
 func _on_pick() -> void:
-	picked.emit("" if level_up else to)
+	picked.emit(&"" if level_up else to)
 
 
 ## A portrait card's numbers: on one line if they fit in `width`, else the

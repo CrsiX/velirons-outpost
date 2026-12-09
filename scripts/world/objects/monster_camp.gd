@@ -55,7 +55,7 @@ func _spawn_guards(kinds: Array, hp_scale: float) -> void:
 
 
 ## One more guard of `kind` by the camp (on the next free spot round it).
-func add_guard(kind: String, hp_scale: float) -> Enemy:
+func add_guard(kind: StringName, hp_scale: float) -> Enemy:
 	var spots: Array[Vector2i] = []
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
@@ -92,7 +92,7 @@ func restore_guard(d: Dictionary) -> void:
 	(e.behavior as CampBehavior).setup(self, home)
 	e.uid = int(d["u"])
 	e.nid = int(d["n"])
-	ItemDrops.give(e, str(d.get("it", "")))
+	ItemDrops.give(e, StringName(str(d.get("it", ""))))
 	game.register_as(e, e.nid)
 	e.killed.connect(_on_killed)
 	game.world.objects.add_child(e)

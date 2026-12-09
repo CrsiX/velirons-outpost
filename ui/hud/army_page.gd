@@ -25,9 +25,9 @@ var held: MilitaryUnit
 ## The cards shown, in order.
 var cards: Array[ReserveCard] = []
 ## Kind -> its entry.
-var entries := {}
+var entries: Dictionary[StringName, DockEntry] = {}
 ## Kind -> its entry's Recruit button.
-var recruit_buttons := {}
+var recruit_buttons: Dictionary[StringName, RichButton] = {}
 
 var _signature := ""
 var _tick := 0.0
@@ -78,13 +78,12 @@ func _process(delta: float) -> void:
 
 
 func _build() -> void:
-	for id in MilitaryData.recruitable():
-		var kind := String(id)
-		var md := MilitaryData.find(id)
+	for kind in MilitaryData.recruitable():
+		var md := MilitaryData.find(kind)
 		var eats := md.upkeep_at(0) * MilitaryUnit.upkeep_factor(game) * 60.0
 		var desc := md.description + (" Eats %.1f food a minute." % eats if eats > 0.0 else "")
 		var e := _entry(grid)
-		e.set_data(Art.tex("unit_" + kind), md.display_name, desc, "Recruit  (%s)" % md.cost.icons())
+		e.set_data(Art.tex("unit_" + String(kind)), md.display_name, desc, "Recruit  (%s)" % md.cost.icons())
 		e.pressed.connect(_recruit.bind(kind))
 		entries[kind] = e
 		recruit_buttons[kind] = e.button
@@ -92,12 +91,12 @@ func _build() -> void:
 
 func _refresh() -> void:
 	_refresh_reserve()
-	for kind: String in entries:
+	for kind: StringName in entries:
 		var cost := village.recruit_cost(kind)  # (cheaper base units)
-		var b: RichButton = recruit_buttons[kind]
+		var b := recruit_buttons[kind]
 		b.rich_text = "Recruit  (%s)" % cost.icons()
 		b.disabled = not village.economy.can_afford_cost(cost)
-		(entries[kind] as Control).visible = game.available(kind)
+		entries[kind].visible = game.available(kind)
 
 
 func _refresh_reserve() -> void:
@@ -140,7 +139,7 @@ func _refresh_reserve() -> void:
 		cards.append(card)
 
 
-func _recruit(kind: String) -> void:
-	var r := game.command("recruit_unit", {"kind": kind})
+func _recruit(kind: StringName) -> void:
+	var r := game.command("recruit_unit", {"kind": String(kind)})
 	if not r["ok"]:
 		failed.emit(str(r["error"]))

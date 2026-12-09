@@ -15,5 +15,5 @@ tier = 1
 cost = SubResource("Resource_6mhme")
 time = 45.0
 order = 1
-excludes = "manual_targeting"
+excludes = &"manual_targeting"
 targeting = "better"

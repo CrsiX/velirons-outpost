@@ -26,7 +26,7 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(0.75, 0.75, 0.75)
 	resources = Cost.make(260, 160, 280)  # gold, food, materials
-	civilians = ["builder", "builder", "farmer", "farmer", "forester", "gatherer", "merchant"]
+	civilians = [&"builder", &"builder", &"farmer", &"farmer", &"forester", &"gatherer", &"merchant"]
 	names = {"forester": "Einar", "merchant": "Pell"}
 	buildings = ["farm", "camp"]
 	prebuilt = [
@@ -258,12 +258,12 @@ func death_text(civ: Civilian, reason: String) -> String:
 
 # --- helpers -----------------------------------------------------------------------------
 
-func _sites(r: ScenarioRunner, kind: String) -> Array:
+func _sites(r: ScenarioRunner, kind: StringName) -> Array:
 	return r.ruin_sites.filter(func(s: Dictionary) -> bool: return s["building"] == kind)
 
 
 ## The restored buildings of `kind` with a unit on them.
-func _manned(r: ScenarioRunner, kind: String) -> int:
+func _manned(r: ScenarioRunner, kind: StringName) -> int:
 	var n := 0
 	for s in _sites(r, kind):
 		var b := r.restored(s)

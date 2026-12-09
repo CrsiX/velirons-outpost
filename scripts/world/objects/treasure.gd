@@ -63,7 +63,7 @@ func setup_object(p_game: Game, p_index: int, p_data: Dictionary) -> void:
 	if p_data.get("reward", {}).has("equipment") and not p_game.items_enabled() and not p_game.is_client:
 		p_data["reward"] = {"gold": Config.ITEM_SOURCES_TREASURE_GOLD}
 	if p_data.get("reward", {}).has("relic") and not p_game.is_client:
-		p_data["reward"]["relic"] = Relics.usable(p_game, str(p_data["reward"]["relic"]), p_index)
+		p_data["reward"]["relic"] = String(Relics.usable(p_game, StringName(str(p_data["reward"]["relic"])), p_index))
 	super.setup_object(p_game, p_index, p_data)
 
 
@@ -151,8 +151,9 @@ static func pay(v: Village, r: Dictionary) -> String:
 					v.hero.changed.emit()
 				parts.append("units healed")
 			"item":  # (a campaign item: the First King's Hand)
-				if not v.items.has(str(r[k])):
-					v.items.append(str(r[k]))
+				var item := StringName(str(r[k]))
+				if not v.items.has(item):
+					v.items.append(item)
 				v.events.important("%s is home with the %s." % [v.hero.label() if v.hero else "The hero", Treasure.item_name(str(r[k]))])
 				parts.append(Treasure.item_name(str(r[k])))
 			"equipment":
@@ -187,7 +188,7 @@ static func reward_text(r: Dictionary) -> String:
 
 
 ## A campaign item's name (a treasure's "item", an item id, data/items/).
-static func item_name(id: String) -> String:
+static func item_name(id: StringName) -> String:
 	return ItemData.name_of(id)
 
 

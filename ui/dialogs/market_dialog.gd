@@ -223,7 +223,7 @@ func entries() -> Array[Dictionary]:
 		var left := _minutes(maxf(0.0, MarketData.instance().relic_after - m.stationed))
 		if not m.relic_offer.is_empty():
 			var r := m.relic_offer[0]
-			out.append({"key": "relic:" + r, "row": 0, "group": 2, "art": Config.relic_icon(r), "amount": left, "price": Market.offer_price(r), "get": false, "dim": false})
+			out.append({"key": "relic:" + String(r), "row": 0, "group": 2, "art": Config.relic_icon(r), "amount": left, "price": Market.offer_price(r), "get": false, "dim": false})
 		else:
 			out.append({"key": "next_relic", "row": 0, "group": 2, "art": "", "amount": left if m.worker != null else "", "price": -1, "get": false, "dim": true})
 	# Ours: the for-sale pile, the armoury and the relics, what is on sale.
@@ -232,10 +232,10 @@ func entries() -> Array[Dictionary]:
 		out.append({"key": "pile:" + good, "row": 1, "group": 0, "art": _good_art(good), "amount": str(int(m.pile[good])),
 			"price": floori(float(MarketData.instance().good_of(good).sell_gold) * (1.0 - tax)), "get": true, "dim": int(m.pile[good]) <= 0})
 	var v := _village
-	var own := shown_own(v, selected.get_slice(":", 1) if selected.begins_with("own:") else "")
-	for id: String in own["shown"]:
+	var own := shown_own(v, StringName(selected.get_slice(":", 1)) if selected.begins_with("own:") else &"")
+	for id: StringName in own["shown"]:
 		var n := copies(v, id)
-		out.append({"key": "own:" + id, "row": 1, "group": 1, "art": _art(id), "amount": "x%d" % n if n > 1 else "", "price": m.guild_price(id), "get": true, "dim": false})
+		out.append({"key": "own:" + String(id), "row": 1, "group": 1, "art": _art(id), "amount": "x%d" % n if n > 1 else "", "price": m.guild_price(id), "get": true, "dim": false})
 	if not (own["hidden"] as Array).is_empty():
 		out.append({"key": "more", "row": 1, "group": 1, "art": "", "amount": "+%d" % (own["hidden"] as Array).size(), "price": -1, "get": true, "dim": false})
 	for s in m.sales:
@@ -254,19 +254,19 @@ func entries() -> Array[Dictionary]:
 ## Config.MARKET_DIALOG_ITEMS with the most copies (the newest first among equals;
 ## `keep`, if held, always among them), "hidden": the rest, behind the "..."
 ## tile that opens the armoury}.
-static func shown_own(v: Village, keep := "") -> Dictionary:
+static func shown_own(v: Village, keep := &"") -> Dictionary:
 	v.armoury.note_arrivals()  # (a co-op client's lists arrive without a change signal)
 	var all := sellable(v)
-	all.sort_custom(func(a: String, b: String) -> bool:
+	all.sort_custom(func(a: StringName, b: StringName) -> bool:
 		var ca := copies(v, a)
 		var cb := copies(v, b)
 		return ca > cb if ca != cb else v.armoury.arrival(a) > v.armoury.arrival(b))
 	var n := Config.MARKET_DIALOG_ITEMS
-	var shown: Array[String] = []
+	var shown: Array[StringName] = []
 	shown.assign(all.slice(0, n))
-	if keep != "" and all.has(keep) and not shown.has(keep) and n > 0:
+	if keep != &"" and all.has(keep) and not shown.has(keep) and n > 0:
 		shown[n - 1] = keep
-	var hidden: Array[String] = []
+	var hidden: Array[StringName] = []
 	for id in all:
 		if not shown.has(id):
 			hidden.append(id)
@@ -274,13 +274,13 @@ static func shown_own(v: Village, keep := "") -> Dictionary:
 
 
 ## How many of item or relic `id` `v` holds (the armoury's items, or its relics).
-static func copies(v: Village, id: String) -> int:
+static func copies(v: Village, id: StringName) -> int:
 	return v.relics.count(id) if Relics.is_relic(id) else v.armoury.items.count(id)
 
 
 ## The items in `v`'s armoury and its relics, each once, in the order they came.
-static func sellable(v: Village) -> Array[String]:
-	var out: Array[String] = []
+static func sellable(v: Village) -> Array[StringName]:
+	var out: Array[StringName] = []
 	if v.game.items_enabled():
 		for id in v.armoury.items:
 			if not out.has(id):
@@ -432,7 +432,7 @@ func details(key: String) -> Dictionary:
 
 
 ## An item's or relic's art, name, kind and text into `d`.
-func _item_text(d: Dictionary, id: String) -> void:
+func _item_text(d: Dictionary, id: StringName) -> void:
 	d["art"] = _art(id)
 	if Relics.is_relic(id):
 		d["name"] = Relics.name_of(id)
@@ -446,7 +446,7 @@ func _item_text(d: Dictionary, id: String) -> void:
 		d["desc"] = it.description
 
 
-static func _art(id: String) -> String:
+static func _art(id: StringName) -> String:
 	return Config.relic_icon(id) if Relics.is_relic(id) else Config.item_icon(id)
 
 
@@ -501,9 +501,9 @@ func _on_tile(key: String) -> void:
 ## The "..." tile: the armoury, on the slot of the first item not shown (its
 ## Relics tab if only relics are left), where they can be sold too.
 func open_armoury() -> void:
-	var hidden: Array = shown_own(_village, selected.get_slice(":", 1) if selected.begins_with("own:") else "")["hidden"]
+	var hidden: Array = shown_own(_village, StringName(selected.get_slice(":", 1)) if selected.begins_with("own:") else &"")["hidden"]
 	var tab := ArmouryDialog.RELICS_TAB
-	for id: String in hidden:
+	for id: StringName in hidden:
 		if not Relics.is_relic(id):
 			tab = ItemData.find(id).slot
 			break

@@ -13,7 +13,7 @@ extends Resource
 @export var display_name := ""
 ## Its place in the list (TITLE_BACKDROP_RANDOM off: the order they play in).
 @export var order := 0
-@export var map_type := ""
+@export var map_type := &""
 @export var map_seed := 0
 ## Which road the scene is on: 0 = the shortest from the map edge to a gate,
 ## 1 = the next, ... (several can share their last stretch).
@@ -23,7 +23,7 @@ extends Resource
 ## The hero's mode (Hero.MODE_NAMES, lower case).
 @export var hero := ""
 ## The village's start (Game.start_civilians, Game.start_buildings).
-@export var civilians: Array[String] = []
+@export var civilians: Array[StringName] = []
 @export var buildings: Array[StringName] = []
 ## What stands there, ready, before it starts.
 @export var posts: Array[TitlePost] = []

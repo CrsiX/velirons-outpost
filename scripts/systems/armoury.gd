@@ -10,7 +10,7 @@ extends Node
 signal changed
 
 var village: Village
-var items: Array[String] = []
+var items: Array[StringName] = []
 ## Slots kept for items bought from other players that are still on the road
 ## (docs/market-design.md §8.1): they count as taken until the item arrives.
 var reserved := 0
@@ -36,7 +36,7 @@ func note_arrivals() -> void:
 	if village:
 		for id in village.relics:
 			now[id] = int(now.get(id, 0)) + 1
-	for id: String in now:
+	for id: StringName in now:
 		if int(now[id]) > int(_seen.get(id, 0)):
 			_seq += 1
 			_arrived[id] = _seq
@@ -44,7 +44,7 @@ func note_arrivals() -> void:
 
 
 ## When item or relic `id` last arrived (higher: newer; 0: never seen).
-func arrival(id: String) -> int:
+func arrival(id: StringName) -> int:
 	return int(_arrived.get(id, 0))
 
 
@@ -67,7 +67,7 @@ func full() -> bool:
 	return count() >= cap()
 
 
-func has(id: String) -> bool:
+func has(id: StringName) -> bool:
 	return items.has(id)
 
 
@@ -79,7 +79,7 @@ func is_open() -> bool:
 
 ## Puts `id` in (false when full, or not an item it can hold: never a
 ## default or a campaign item, ItemData.ordinary).
-func add(id: String) -> bool:
+func add(id: StringName) -> bool:
 	if full() or not ItemData.ordinary(id):
 		return false
 	items.append(id)
@@ -88,7 +88,7 @@ func add(id: String) -> bool:
 
 
 ## Takes one `id` out (false if there is none).
-func take(id: String) -> bool:
+func take(id: StringName) -> bool:
 	var i := items.find(id)
 	if i < 0:
 		return false
@@ -98,8 +98,8 @@ func take(id: String) -> bool:
 
 
 ## Its items for `slot`, in the items' order (ItemData.ids), one entry per copy.
-func for_slot(slot: ItemData.Slot) -> Array[String]:
-	var out: Array[String] = []
+func for_slot(slot: ItemData.Slot) -> Array[StringName]:
+	var out: Array[StringName] = []
 	for id in ItemData.ids():
 		if ItemData.find(id).slot == slot:
 			for k in items.count(id):

@@ -12,9 +12,9 @@ script = ExtResource("2_mvinw")
 
 [resource]
 script = ExtResource("3_7wkmi")
-mount = "horse"
+mount = &"horse"
 mount_hp = 45.0
-rider = "legion_footman"
+rider = &"legion_footman"
 escort = true
 behavior = "mounted"
 display_name = "Legion Cavalry"

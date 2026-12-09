@@ -24,24 +24,24 @@ wave = 8
 
 [sub_resource type="Resource" id="Resource_58vd8"]
 script = ExtResource("4_406dn")
-kind = "swiftbowman"
+kind = &"swiftbowman"
 level = 4
 
 [sub_resource type="Resource" id="Resource_alu68"]
 script = ExtResource("3_ccgxu")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(4, 7)
 level = 3
 units = Array[ExtResource("4_406dn")]([SubResource("Resource_58vd8")])
 
 [sub_resource type="Resource" id="Resource_y2kyp"]
 script = ExtResource("4_406dn")
-kind = "ice_mage"
+kind = &"ice_mage"
 level = 3
 
 [sub_resource type="Resource" id="Resource_mioxo"]
 script = ExtResource("3_ccgxu")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(9, 12)
 level = 2
 units = Array[ExtResource("4_406dn")]([SubResource("Resource_y2kyp")])
@@ -50,12 +50,12 @@ units = Array[ExtResource("4_406dn")]([SubResource("Resource_y2kyp")])
 script = ExtResource("5_sdogk")
 display_name = "Thieves in the heat"
 order = 8
-map_type = "desert"
+map_type = &"desert"
 map_seed = 7
 road = 1
 speed = 0.33
 hero = "defend"
-civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+civilians = Array[StringName]([&"builder", &"farmer", &"forester", &"gatherer"])
 buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_ccgxu")]([SubResource("Resource_alu68"), SubResource("Resource_mioxo")])
 enemies = Array[ExtResource("2_gkb23")]([SubResource("Resource_qojwm")])

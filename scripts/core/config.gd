@@ -65,7 +65,7 @@ const VILLAGE_LAYOUT_KINDS: Dictionary[String, String] = {"T": "wall_tower", "W"
 const START_GOLD := 150
 const START_FOOD := 120
 const START_MATERIALS := 70
-const START_CIVILIANS: Array[String] = ["builder", "farmer", "forester", "explorer"]
+const START_CIVILIANS: Array[StringName] = [&"builder", &"farmer", &"forester", &"explorer"]
 ## Built for free near the village at the start (the camp close to the
 ## forest); the starting farmer and forester work them. Each goes on the
 ## nearest free spot within START_BUILDING_RADIUS of the centre that isn't
@@ -82,7 +82,7 @@ const START_REVEAL_RADIUS := 7.5
 const TUTORIAL_SEED := 1337
 const TUTORIAL_MAP_TYPE := "highlands"
 const TUTORIAL_DIFFICULTY := "easy"
-const TUTORIAL_CIVILIANS: Array[String] = ["builder", "forester"]
+const TUTORIAL_CIVILIANS: Array[StringName] = [&"builder", &"forester"]
 const TUTORIAL_BUILDINGS: Array[StringName] = ["camp"]
 const TUTORIAL_GOLD := 200
 const TUTORIAL_FOOD := 150
@@ -137,7 +137,7 @@ const STATS_CLIENT_REFRESH := 5.0
 const STATS_UNIT_SENT_VALUE := 50
 ## Enemy kinds with their own "killed" row (the rest: "Others"; raised dead
 ## have a row of their own).
-const STATS_KILL_KINDS: Array[String] = ["goblin", "skeleton", "ghoul", "orc", "witch", "rat", "wolf", "goblin_raider", "thief", "gargoyle", "necromancer", "wrathwood"]
+const STATS_KILL_KINDS: Array[StringName] = [&"goblin", &"skeleton", &"ghoul", &"orc", &"witch", &"rat", &"wolf", &"goblin_raider", &"thief", &"gargoyle", &"necromancer", &"wrathwood"]
 
 ## Saving and loading games (docs/save-design.md): where the save files go,
 const SAVE_DIR := "user://saves"
@@ -496,7 +496,7 @@ const FLEE_CLEAR_RADIUS := 6.0  # (more than EVADE_RADIUS, so they don't turn st
 ## run FLEE_AWAY_DISTANCE tiles to explored land that leads away from the
 ## enemies (at least FLEE_CLEAR_RADIUS from each), and home only when there is
 ## no such place.
-const FLEE_AWAY_ROLES: Array[String] = ["explorer", "hero"]
+const FLEE_AWAY_ROLES: Array[StringName] = [&"explorer", &"hero"]
 const FLEE_AWAY_DISTANCE := 8.0
 const FORESTER_CHOP_SESSION := 4.0  # seconds of chopping per trip
 const FORESTER_REST := 3.0  # rest at the camp between trips
@@ -671,13 +671,13 @@ const ITEM_SOURCES_DROP_RADIUS := 6
 
 
 ## An item's icon (art name; tools/art/icons.py, ITEM_ICONS, draws one for each).
-static func item_icon(id: String) -> String:
-	return "item_" + id
+static func item_icon(id: StringName) -> String:
+	return "item_" + String(id)
 
 
 ## A relic's icon (art/relic_<id>.svg, tools/art/icons.py, RELIC_ICONS: a gold-rimmed badge).
-static func relic_icon(id: String) -> String:
-	return "relic_" + id
+static func relic_icon(id: StringName) -> String:
+	return "relic_" + String(id)
 
 
 ## What every summoned elemental shares (each kind's own numbers are in
@@ -867,7 +867,7 @@ static func difficulty_multiplier(difficulty: Settings.Difficulty, field: String
 ## Which enemies march in wave n: each kind with a wave mix (EnemyData.wave_mix,
 ## WaveMix) joins from its from_wave with its share; WAVE_FILLER makes up the
 ## rest.
-const WAVE_FILLER := "goblin"
+const WAVE_FILLER := &"goblin"
 ## The special kinds together never take more than this share of a wave
 ## (scaled down evenly beyond it), so late waves keep some of everything.
 const WAVE_MIX_CAP := 0.85
@@ -876,15 +876,14 @@ const WAVE_MIX_CAP := 0.85
 ## Kind -> count for wave n (counts add up to wave_size(n)). The kinds that
 ## need water only with `water` (a village water monsters can reach), and of
 ## those only the ones in `only` if it isn't empty.
-static func wave_composition(n: int, water := false, only: Array = []) -> Dictionary:
+static func wave_composition(n: int, water := false, only: Array = []) -> Dictionary[StringName, int]:
 	var total := wave_size(n)
-	var out := {}
+	var out: Dictionary[StringName, int] = {}
 	var used := 0
-	var shares := {}
+	var shares: Dictionary[StringName, float] = {}
 	var sum := 0.0
-	for id in EnemyData.wave_ids():
-		var kind := String(id)
-		var mix := EnemyData.find(id).wave_mix
+	for kind in EnemyData.wave_ids():
+		var mix := EnemyData.find(kind).wave_mix
 		if n < mix.from_wave:
 			continue
 		if mix.needs_water and (not water or (not only.is_empty() and not only.has(kind))):
@@ -905,7 +904,7 @@ static func wave_composition(n: int, water := false, only: Array = []) -> Dictio
 
 ## The most of `kind` in wave `n` (per village): WaveMix.max_count_at; -1
 ## without a cap.
-static func wave_max_count(kind: String, n: int) -> int:
+static func wave_max_count(kind: StringName, n: int) -> int:
 	var d := EnemyData.find(kind)
 	return d.wave_mix.max_count_at(n) if d != null and d.wave_mix != null else -1
 
@@ -967,8 +966,8 @@ static func plain_text(text: String) -> String:
 
 
 ## An advancement's icon (art name; tools/art/icons.py, ADV_ICONS, draws one for each).
-static func advancement_icon(id: String) -> String:
-	return "adv_" + id
+static func advancement_icon(id: StringName) -> String:
+	return "adv_" + String(id)
 
 
 ## An advancement category's emblem (art name; tools/art/icons.py, ADV_CATEGORY_EMBLEMS).

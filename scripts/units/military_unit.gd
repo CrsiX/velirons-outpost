@@ -106,7 +106,7 @@ func role() -> MilitaryData.Role:
 
 ## Can it serve on this kind of post ("tower", "barracks"; training grounds
 ## take anyone; a druids' grove only druids)?
-func fits(post_kind: String) -> bool:
+func fits(post_kind: StringName) -> bool:
 	if post_kind == "grove":
 		return kind == "druid"
 	return post_kind == "training" or data().posts.has(post_kind)
@@ -294,16 +294,13 @@ func upgrade_options() -> Array[Dictionary]:
 	if level + 1 >= Config.BRANCH_MIN_LEVEL and (village == null or village.game.allows_branches()):
 		for b in MilitaryData.branches_of(kind):
 			var branch := MilitaryData.find(b).branch_cost.scaled(1.0 - (village.adv_bonus("branch_cost") if village else 0.0))
-			out_opts.append({"to": String(b), "level": 0, "cost": branch})
+			out_opts.append({"to": b, "level": 0, "cost": branch})
 	return out_opts
 
 
 ## The specialisations it will be offered once it reaches BRANCH_MIN_LEVEL
 ## (none from there on, and none where the game allows no branches).
-func locked_branches() -> Array[String]:
-	var out: Array[String] = []
+func locked_branches() -> Array[StringName]:
 	if fixed() or level + 1 >= Config.BRANCH_MIN_LEVEL or (village != null and not village.game.allows_branches()):
-		return out
-	for b in MilitaryData.branches_of(kind):
-		out.append(String(b))
-	return out
+		return []
+	return MilitaryData.branches_of(kind)

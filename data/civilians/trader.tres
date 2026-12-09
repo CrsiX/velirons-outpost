@@ -15,5 +15,5 @@ cost = SubResource("Resource_f2igg")
 speed = 1.5
 recruitable = true
 max_count = 1
-works_at = "market"
+works_at = &"market"
 order = 6

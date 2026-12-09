@@ -12,6 +12,13 @@ var _by_id: Dictionary[StringName, Resource] = {}
 var _ids: Array[StringName] = []
 
 
+## `ids` (StringNames) as plain strings, in an untyped Array: how saves,
+## snapshots and command arguments hold a list of ids (var_to_bytes keeps a
+## StringName's type; .claude/rules/gdscript-gotchas.md).
+static func plain(ids: Array) -> Array:
+	return ids.map(func(id: Variant) -> String: return str(id))
+
+
 func _init(p_dir: String) -> void:
 	dir = p_dir
 	# (list_directory gives the names as in the editor, also from an exported

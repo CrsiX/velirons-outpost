@@ -35,7 +35,7 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(1.15, 1.15, 1.15)
 	resources = Cost.make(300, 170, 260)  # gold, food, materials
-	civilians = ["builder", "builder", "farmer", "forester", "gatherer", "merchant", "priest", "priest"]
+	civilians = [&"builder", &"builder", &"farmer", &"forester", &"gatherer", &"merchant", &"priest", &"priest"]
 	names = {"merchant": "Pell"}
 	buildings = ["farm", "camp"]
 	huts_standing = 9
@@ -53,7 +53,7 @@ func _init() -> void:
 	hero_level = 14
 
 	units = ["archer", "shield_bearer", "apprentice", "acolyte", "summoner"]
-	unlocked = ["apprentice", "acolyte", "summoner"]
+	unlocked = [&"apprentice", &"acolyte", &"summoner"]
 	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false

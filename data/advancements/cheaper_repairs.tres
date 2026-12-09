@@ -17,5 +17,5 @@ category = 1
 cost = SubResource("Resource_50p8j")
 time = 75.0
 order = 17
-excludes = "master_builders"
+excludes = &"master_builders"
 repair_cost = 0.25

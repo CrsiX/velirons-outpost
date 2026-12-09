@@ -7,6 +7,6 @@ extends EnemyData
 ## Values in data/enemies/<id>.tres (see EnemyData).
 
 @export var level := 0
-@export var split_into := ""
+@export var split_into := &""
 @export var split_count := 0
 @export var colors: Array[String] = []

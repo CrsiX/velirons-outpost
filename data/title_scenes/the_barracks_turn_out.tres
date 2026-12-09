@@ -24,34 +24,34 @@ wave = 4
 
 [sub_resource type="Resource" id="Resource_jna2s"]
 script = ExtResource("4_s3lva")
-kind = "shield_bearer"
+kind = &"shield_bearer"
 level = 4
 
 [sub_resource type="Resource" id="Resource_5lgbs"]
 script = ExtResource("4_s3lva")
-kind = "shield_bearer"
+kind = &"shield_bearer"
 level = 4
 
 [sub_resource type="Resource" id="Resource_gk0aw"]
 script = ExtResource("4_s3lva")
-kind = "shield_bearer"
+kind = &"shield_bearer"
 level = 3
 
 [sub_resource type="Resource" id="Resource_dn6oh"]
 script = ExtResource("3_80agl")
-kind = "barracks"
+kind = &"barracks"
 at = Vector2i(7, 11)
 level = 3
 units = Array[ExtResource("4_s3lva")]([SubResource("Resource_jna2s"), SubResource("Resource_5lgbs"), SubResource("Resource_gk0aw")])
 
 [sub_resource type="Resource" id="Resource_joy66"]
 script = ExtResource("4_s3lva")
-kind = "archer"
+kind = &"archer"
 level = 3
 
 [sub_resource type="Resource" id="Resource_ul3hs"]
 script = ExtResource("3_80agl")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(3, 6)
 level = 2
 units = Array[ExtResource("4_s3lva")]([SubResource("Resource_joy66")])
@@ -60,12 +60,12 @@ units = Array[ExtResource("4_s3lva")]([SubResource("Resource_joy66")])
 script = ExtResource("5_ntavb")
 display_name = "The barracks turn out"
 order = 3
-map_type = "temperate"
+map_type = &"temperate"
 map_seed = 38
 road = 2
 speed = 0.33
 hero = "defend"
-civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+civilians = Array[StringName]([&"builder", &"farmer", &"forester", &"gatherer"])
 buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_80agl")]([SubResource("Resource_dn6oh"), SubResource("Resource_ul3hs")])
 enemies = Array[ExtResource("2_avd78")]([SubResource("Resource_ktdw7")])

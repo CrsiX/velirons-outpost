@@ -198,12 +198,12 @@ func _treasures() -> void:
 	var k := maxi(1, c.count_in(Config.TREASURE_COUNT, c.area_scale)) if c.area_scale != 1.0 else c.count_in(Config.TREASURE_COUNT)
 	var relics := 0
 	# Every relic (a co-op one in a one-village game is swapped, Relics.usable).
-	var relic_keys: Array[String] = Relics.pool_for(c.players)
+	var relic_keys := Relics.pool_for(c.players)
 	# Items in treasures (docs/items-design.md §5) roll on their own seeded
 	# numbers, so the rest of a seed's map stays as it was.
 	var item_rng := RandomNumberGenerator.new()
 	item_rng.seed = c.seed_value * 7919 + 104729
-	var item_keys: Array[String] = ItemDrops.pool(null)
+	var item_keys := ItemDrops.pool(null)
 	for s in c.players:
 		var vi := _village_of_slice(s)
 		var items := 0
@@ -219,10 +219,10 @@ func _treasures() -> void:
 			var o := {"kind": "treasure", "treasure": kind, "art": kind, "tile": t, "size": 1, "slice": s, "tier": tier, "guard": -1}
 			var reward := spec.roll(c.rng, Config.TREASURE_TIER_SCALE[tier - 1])
 			if spec.may_hold_relic and tier >= 2 and relics < Config.RELIC_MAX and c.rng.randf() < 0.5:
-				reward = {"relic": relic_keys[c.rng.randi() % relic_keys.size()]}
+				reward = {"relic": String(relic_keys[c.rng.randi() % relic_keys.size()])}
 				relics += 1
 			elif tier >= 2 and reward.has("gold") and items < Config.ITEM_SOURCES_TREASURE_MAX and item_rng.randf() < Config.ITEM_SOURCES_TREASURE:
-				reward = {"equipment": item_keys[item_rng.randi() % item_keys.size()]}
+				reward = {"equipment": String(item_keys[item_rng.randi() % item_keys.size()])}
 				items += 1
 			o["reward"] = reward
 			var idx := _add(o)
@@ -309,7 +309,7 @@ func _unlock_sites() -> void:
 				t = _sample(s, band + Vector2(-2, 6), func(p: Vector2i) -> bool: return _free(p, 1, vi, 3.0))
 			if t.x < 0:
 				continue
-			_add({"kind": "unlock", "site": kind, "art": kind if kind == "stone_circle" else kind + "_ruin", "tile": t, "size": 1, "slice": s, "unlocks": spec.unlocks, "wave": spec.wave})
+			_add({"kind": "unlock", "site": kind, "art": kind if kind == "stone_circle" else kind + "_ruin", "tile": t, "size": 1, "slice": s, "unlocks": String(spec.unlocks), "wave": spec.wave})
 			placed += 1
 		if placed == 0:
 			c.fail("no room for any %s" % kind)

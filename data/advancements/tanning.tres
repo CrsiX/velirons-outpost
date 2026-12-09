@@ -16,5 +16,5 @@ category = 3
 cost = SubResource("Resource_ujex4")
 time = 60.0
 order = 9
-excludes = "butchery"
+excludes = &"butchery"
 corpse_gold = 0.5

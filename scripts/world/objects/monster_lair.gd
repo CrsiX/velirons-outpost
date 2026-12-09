@@ -143,12 +143,12 @@ func _loot(v: Village) -> Dictionary:
 	rng.randomize()
 	if rng.randf() < Config.LAIR_RELIC_CHANCE:
 		var id := Relics.random(game, rng, v)
-		if id != "":
-			return {"relic": id}
+		if id != &"":
+			return {"relic": String(id)}
 	if game.items_enabled() and rng.randf() < Config.ITEM_SOURCES_LAIR_LOOT:
 		var id := ItemDrops.random_item(game, rng)
-		if id != "":
-			return {"equipment": id}
+		if id != &"":
+			return {"equipment": String(id)}
 	var k := 1.0 + Config.LAIR_LOOT_GROWTH * maxi(game.waves.wave - Config.LAIR_FROM_WAVE, 0)
 	var out := {}
 	for res: Economy.Res in Config.LAIR_LOOT:

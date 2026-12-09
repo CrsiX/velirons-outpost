@@ -212,7 +212,7 @@ static func entries(key: String) -> Array[Dictionary]:
 ## no game can give one but its scenario.
 static func _items(slot: ItemData.Slot) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var ids: Array[String] = [ItemData.default_id(slot)]
+	var ids: Array[StringName] = [ItemData.default_id(slot)]
 	for id in ItemData.ids():
 		if ItemData.find(id).slot == slot and not ids.has(id) and not ItemData.is_campaign(id):
 			ids.append(id)
@@ -242,7 +242,7 @@ static func _relics() -> Array[Dictionary]:
 
 
 ## What item `id` does, in numbers, one line per effect.
-static func item_facts(id: String) -> PackedStringArray:
+static func item_facts(id: StringName) -> PackedStringArray:
 	var it := ItemData.find(id)
 	var f := PackedStringArray()
 	var factors := {&"damage": "Damage", &"cooldown": "Time between blows", &"reach": "Reach", &"speed": "Walking speed",
@@ -304,7 +304,7 @@ static func _advancements() -> Array[Dictionary]:
 	return out
 
 
-static func _advancement(id: String) -> Dictionary:
+static func _advancement(id: StringName) -> Dictionary:
 	var a := AdvancementData.find(id)
 	var f := PackedStringArray()
 	f.append("%s, tier %d" % [Config.ADVANCEMENT_CATEGORIES[a.category], a.tier])
@@ -312,10 +312,10 @@ static func _advancement(id: String) -> Dictionary:
 	if a.wave > 0:
 		f.append("From wave %d" % a.wave)
 	for group in Research.needs_groups(a.needs):
-		f.append("Needs %s" % " or ".join(group.map(func(n: String) -> String: return AdvancementData.find(n).display_name)))
+		f.append("Needs %s" % " or ".join(group.map(func(n: StringName) -> String: return AdvancementData.find(n).display_name)))
 	if a.deed_stat != "":
 		f.append("Deed: %d %s this game" % [a.deed_count, a.deed_text])
-	if a.excludes != "":
+	if a.excludes != &"":
 		f.append("Exclusive with %s: one locks the other for good" % AdvancementData.find(a.excludes).display_name)
 	if a.coop:
 		f.append("Only with other villages (co-op)")
@@ -380,7 +380,7 @@ static func _enemy(kind: StringName) -> Dictionary:
 		f.append("Hatches from a spider mother's eggs; hatched from undead eggs it is undead (unholy, x2 holy damage)")
 	if e.raid_chance <= 0.0:
 		f.append("Breaks gates and walls, but burns no huts")
-	if e is SlimeData and (e as SlimeData).split_into != "":
+	if e is SlimeData and (e as SlimeData).split_into != &"":
 		var sl := e as SlimeData
 		f.append("Slain, it splits into %d smaller slimes, and each of those into %d more" % [sl.split_count, (EnemyData.find(sl.split_into) as SlimeData).split_count])
 	if e.damage > 0.0:
@@ -540,7 +540,7 @@ static func _units() -> Array[Dictionary]:
 		var f := PackedStringArray()
 		f.append("On towers and in the barracks" if "tower" in m.posts else "Barracks only")
 		if m.is_branch():
-			f.append("A specialisation of the %s: from level %d, for %s" % [MilitaryData.find(StringName(m.branch_of)).display_name, Config.BRANCH_MIN_LEVEL, m.branch_cost.text()])
+			f.append("A specialisation of the %s: from level %d, for %s" % [MilitaryData.find(m.branch_of).display_name, Config.BRANCH_MIN_LEVEL, m.branch_cost.text()])
 		else:
 			f.append("Recruit: %s" % m.cost.text())
 		if m.locked:
@@ -754,9 +754,8 @@ static func _market_facts() -> PackedStringArray:
 
 static func _villagers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for id in CivilianData.ids():
-		var role := String(id)
-		var c := CivilianData.find(id)
+	for role in CivilianData.ids():
+		var c := CivilianData.find(role)
 		var f := PackedStringArray()
 		f.append("Recruit: %s" % c.cost.text() if c.recruitable else "Can't be recruited")
 		if c.locked:
@@ -973,22 +972,22 @@ static func _zones_text(zones: Array) -> String:
 	if zones.is_empty():
 		return "anywhere"
 	var w := PackedStringArray()
-	for z: String in zones:
+	for z: StringName in zones:
 		match z:
 			"beach":
 				w.append("on beaches")
 			"hills":
 				w.append("in the hills")
 			_:
-				w.append("in the " + ZoneData.find(z).display_name.to_lower() if ZoneData.exists(z) else z)
+				w.append("in the " + ZoneData.find(z).display_name.to_lower() if ZoneData.exists(z) else String(z))
 	return ", ".join(w)
 
 
 ## Kinds as words: ["goblin", "goblin", "orc"] -> "2 goblins, orc".
 static func _kind_names(kinds: Array) -> String:
 	var counts := {}
-	var order: Array[String] = []
-	for k: String in kinds:
+	var order: Array[StringName] = []
+	for k: StringName in kinds:
 		if not counts.has(k):
 			order.append(k)
 		counts[k] = counts.get(k, 0) + 1
@@ -1003,7 +1002,7 @@ static func _kind_names(kinds: Array) -> String:
 ## Kinds in general: ["orc", "gargoyle"] -> "orcs and gargoyles".
 static func _kinds_plural(kinds: Array) -> String:
 	var w := PackedStringArray()
-	for k: String in kinds:
+	for k: StringName in kinds:
 		w.append(_plural(EnemyData.find(k).display_name.to_lower()))
 	if w.size() < 2:
 		return ", ".join(w)

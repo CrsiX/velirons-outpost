@@ -6,5 +6,5 @@
 script = ExtResource("1_ldvpl")
 display_name = "Basalt"
 art_prefix = "basalt_"
-defense = "stone_defense"
+defense = &"stone_defense"
 order = 2

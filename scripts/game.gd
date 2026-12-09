@@ -62,7 +62,7 @@ var loaded := false
 var _slice_from := 0
 ## How the villages start (Config.START_*; the tutorial's: Config.TUTORIAL_*).
 var start_resources: Cost = Config.start_resources()
-var start_civilians: Array[String] = Config.START_CIVILIANS.duplicate()
+var start_civilians: Array[StringName] = Config.START_CIVILIANS.duplicate()
 var start_buildings: Array[StringName] = Config.START_BUILDINGS.duplicate()
 
 var mode := Mode.NONE
@@ -1215,43 +1215,43 @@ func building_info(b: Building) -> Dictionary:
 # --- unlocks (docs/world-design.md §9.4): global, for every village --------------------
 
 ## Unlocked unit kinds / villager roles (of locked_kinds()).
-var unlocks: Dictionary = {}
+var unlocks: Dictionary[StringName, bool] = {}
 
 
 ## Every unit kind and villager role that has to be unlocked first
 ## (MilitaryData.locked, CivilianData.locked).
-static func locked_kinds() -> Array[String]:
-	var out: Array[String] = []
+static func locked_kinds() -> Array[StringName]:
+	var out: Array[StringName] = []
 	for id in MilitaryData.ids():
 		if MilitaryData.find(id).locked:
-			out.append(String(id))
+			out.append(id)
 	for id in CivilianData.ids():
 		if CivilianData.find(id).locked:
-			out.append(String(id))
+			out.append(id)
 	return out
 
 
 ## What the player calls unit kind or villager role `key` ("Summoner").
-static func kind_name(key: String) -> String:
-	var m := MilitaryData.find(StringName(key))
-	return m.display_name if m != null else CivilianData.find(StringName(key)).display_name
+static func kind_name(key: StringName) -> String:
+	var m := MilitaryData.find(key)
+	return m.display_name if m != null else CivilianData.find(key).display_name
 
 
-static func is_locked(key: String) -> bool:
-	var m := MilitaryData.find(StringName(key))
+static func is_locked(key: StringName) -> bool:
+	var m := MilitaryData.find(key)
 	if m != null:
 		return m.locked
-	var c := CivilianData.find(StringName(key))
+	var c := CivilianData.find(key)
 	return c != null and c.locked
 
 
-func is_unlocked(key: String) -> bool:
+func is_unlocked(key: StringName) -> bool:
 	return not is_locked(key) or unlocks.has(key)
 
 
 ## Can the village have `key` (a unit kind or villager role) now: unlocked,
 ## and a scenario's rules allow it.
-func available(key: String) -> bool:
+func available(key: StringName) -> bool:
 	if key == "trader" and not market_enabled():
 		return false
 	return is_unlocked(key) and (scenario == null or scenario.allows(key))
@@ -1287,7 +1287,7 @@ func allows_branches() -> bool:
 
 
 ## Unlocks `key` for everyone; `v` / `who` did it (for the log).
-func unlock(key: String, v: Village = null, who: Node = null) -> void:
+func unlock(key: StringName, v: Village = null, who: Node = null) -> void:
 	if is_unlocked(key):
 		return
 	unlocks[key] = true

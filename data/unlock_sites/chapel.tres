@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_2hng6")
 display_name = "Ruined chapel"
-unlocks = "acolyte"
+unlocks = &"acolyte"
 wave = 6
 distance = Vector2(16, 24)
 visit_time = 5.0

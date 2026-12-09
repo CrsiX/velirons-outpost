@@ -45,7 +45,7 @@ enum Stat {
 @export var role := Role.RANGED
 ## The post kinds it can serve on ("tower", "barracks"; training grounds take
 ## anyone, a druids' grove only druids: MilitaryUnit.fits).
-@export var posts: Array[String] = []
+@export var posts: Array[StringName] = []
 ## Recruitable in the Army tab (the base units); specialisations come only
 ## from upgrades.
 @export var recruit := false
@@ -56,7 +56,7 @@ enum Stat {
 @export var locked := false
 ## A specialisation: the base unit it branches from ("" for a base unit), from
 ## its level BRANCH_MIN_LEVEL on, for branch_cost.
-@export var branch_of := ""
+@export var branch_of := &""
 @export var branch_cost: Cost = Cost.new()
 ## Walking speed, in tiles per second.
 @export var speed := 0.0
@@ -141,7 +141,7 @@ static func recruitable() -> Array[StringName]:
 static func branches_of(kind: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if kind != &"":
-		out.assign(ids().filter(func(id: StringName) -> bool: return find(id).branch_of == String(kind)))
+		out.assign(ids().filter(func(id: StringName) -> bool: return find(id).branch_of == kind))
 	return out
 
 
@@ -192,7 +192,7 @@ func stat_at(s: Stat, level: int) -> float:
 
 ## Is it a specialisation (it eats more: MILITARY_UPKEEP_SPEC)?
 func is_branch() -> bool:
-	return branch_of != ""
+	return branch_of != &""
 
 
 ## Food per second one at `level` (0-based) eats (MILITARY_UPKEEP_BASE ...).

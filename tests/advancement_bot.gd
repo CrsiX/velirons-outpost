@@ -122,21 +122,21 @@ func _test_tree_rules() -> void:
 			linked[n] = true
 	var lone := AdvancementData.ids().filter(func(id: String) -> bool: return not linked.has(id))
 	check(lone.is_empty(), "every advancement has an edge (%s)" % str(lone))
-	var needs: Array[String] = ["better_targeting", "drill_1", "manual_targeting"]
+	var needs: Array[StringName] = [&"better_targeting", &"drill_1", &"manual_targeting"]
 	var groups := Research.needs_groups(needs)
-	check(groups == [["better_targeting", "manual_targeting"], ["drill_1"]], "needing both halves of a pair is one group, met by either (%s)" % str(groups))
-	var lay := ResearchTree.layout(["better_targeting", "manual_targeting", "faster_attacks", "more_damage", "cheaper_specialising", "cheaper_recruits"])
+	check(groups == [[&"better_targeting", &"manual_targeting"], [&"drill_1"]], "needing both halves of a pair is one group, met by either (%s)" % str(groups))
+	var lay := ResearchTree.layout([&"better_targeting", &"manual_targeting", &"faster_attacks", &"more_damage", &"cheaper_specialising", &"cheaper_recruits"])
 	var pos: Dictionary = lay["pos"]
 	check(pos["better_targeting"].y == 0 and pos["more_damage"].y == 1 and pos["faster_attacks"].x == pos["more_damage"].x and absf(pos["better_targeting"].x - pos["manual_targeting"].x) == 1.0,
 		"the tree's layout: tier 1 in row 0, a child over its parent, a pair's halves side by side (%s)" % str(pos))
 	var spots := {}
 	for cat: AdvancementData.Category in Config.ADVANCEMENT_CATEGORIES:
-		var ids: Array[String] = []
+		var ids: Array[StringName] = []
 		for id in AdvancementData.ids():
 			if AdvancementData.find(id).category == cat:
 				ids.append(id)
 		var p: Dictionary = ResearchTree.layout(ids)["pos"]
-		for id: String in p:
+		for id: StringName in p:
 			spots["%s|%s" % [cat, p[id]]] = true
 	check(spots.size() == AdvancementData.ids().size(), "every category's tree: no two nodes on one spot")
 
@@ -582,7 +582,7 @@ func _test_save() -> void:
 	var body := SaveGame.capture(game)
 	var res: Dictionary = body["villages"][0]["res"]
 	var saved: Array = body["buildings"].filter(func(d: Dictionary) -> bool: return d["n"] == wt.nid)
-	check(res["done"].size() == r.done.size() and res["cur"] == "shared_vision" and is_equal_approx(float(res["p"]), 12.0) and res["locked"] == Array(r.locked), "a save holds what was researched, the research under way and the locks")
+	check(res["done"].size() == r.done.size() and res["cur"] == "shared_vision" and is_equal_approx(float(res["p"]), 12.0) and res["locked"] == DataTable.plain(r.locked), "a save holds what was researched, the research under way and the locks")
 	check(saved.size() == 1 and saved[0].get("tg", "") == "fastest", "and each tower's targeting")
 	r.current = ""
 	# Loaded, a villager hurt less than Thick-skinned's extra keeps its HP above the base max.

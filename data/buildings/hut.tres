@@ -16,6 +16,6 @@ order = 2
 cost = SubResource("Resource_jbbrg")
 build_time = 10.0
 art = "hut"
-defense = "civilian"
+defense = &"civilian"
 hp = Array[float]([1.0])
 script_class = ExtResource("9_script")

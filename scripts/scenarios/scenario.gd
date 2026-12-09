@@ -40,7 +40,7 @@ var enemy_scale: EnemyScale = null
 ## What the village starts with.
 var resources := Cost.new()
 ## The villagers at the start, by role (CivilianData ids).
-var civilians: Array[String] = []
+var civilians: Array[StringName] = []
 ## Names for villagers: role -> name, given to the first of that role.
 var names := {}
 ## A named villager's hut with a look of its own: name -> {"art", "name"}
@@ -78,7 +78,7 @@ var reserve: Array[Dictionary] = []
 ## (Village.items): nothing carries over between scenarios, so a scenario hands
 ## over what the story passed on as if it came from the one before (10 and 11:
 ## the First King's Hand from 9).
-var campaign_items: Array[String] = []
+var campaign_items: Array[StringName] = []
 ## The hero: a name, the level (1 = the first), and where she starts (a tile;
 ## (-1, -1): the village centre; from there she walks to the village after
 ## the intro). A tent stands on `tent_tile` ((-1, -1): none).
@@ -117,7 +117,7 @@ var items := false
 ## any random source may give ([]: every one), and whether random carriers
 ## come at all (camps, lairs, late waves; off: only what the scenario scripts,
 ## e.g. a wave entry's "item" in Waves.add_to_wave or ItemDrops.give).
-var item_pool: Array[String] = []
+var item_pool: Array[StringName] = []
 var item_carriers := false
 ## Units may specialise (from Config.BRANCH_MIN_LEVEL).
 var specialise := true
@@ -142,7 +142,7 @@ var corpses_rot := true
 ## ScenarioRunner.awaken_site). Sites left out awaken as in a normal game.
 var sites := {}
 ## Units and roles unlocked from the start (of Game.locked_kinds()), as if found.
-var unlocked: Array[String] = []
+var unlocked: Array[StringName] = []
 ## The map's monster lairs, nearest the village first: {"wake": the wave it
 ## wakes up at, "guards": [kinds] (its theme's if left out), "guard_hp": their
 ## HP scale (the waking wave's if left out), "kinds": [kinds it sends, whatever

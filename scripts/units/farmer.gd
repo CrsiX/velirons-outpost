@@ -12,7 +12,7 @@ var _sack: Sprite2D
 var _timer := 0.0
 
 
-func setup(p_game: Game, p_role: String) -> void:
+func setup(p_game: Game, p_role: StringName) -> void:
 	super.setup(p_game, p_role)
 	_sack = Art.sprite("sack")
 	_sack.position = Vector2(-8, -30)

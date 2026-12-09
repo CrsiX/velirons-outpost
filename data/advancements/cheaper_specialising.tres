@@ -16,5 +16,5 @@ tier = 2
 cost = SubResource("Resource_33mfy")
 time = 75.0
 order = 18
-excludes = "cheaper_recruits"
+excludes = &"cheaper_recruits"
 branch_cost = 0.2

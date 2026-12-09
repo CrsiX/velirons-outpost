@@ -26,7 +26,7 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(1.0, 1.0, 1.0)
 	resources = Cost.make(240, 90, 200)  # gold, food, materials
-	civilians = ["builder", "builder", "farmer", "forester", "merchant", "priest"]
+	civilians = [&"builder", &"builder", &"farmer", &"forester", &"merchant", &"priest"]
 	names = {"merchant": "Pell", "priest": "Anselm"}
 	homes = {"Anselm": {"art": "priest_house", "name": "Anselm's House"}}
 	buildings = ["farm", "camp"]

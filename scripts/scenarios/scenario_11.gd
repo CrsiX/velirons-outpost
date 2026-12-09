@@ -25,8 +25,8 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(1.25, 1.2, 1.2)
 	resources = Cost.make(520, 240, 380)  # gold, food, materials
-	campaign_items = ["first_kings_hand"]  # (from scenario 9; Brenna gives it to Fiona in the intro)
-	civilians = ["builder", "builder", "forester", "forester", "gatherer", "gatherer", "merchant", "princess"]
+	campaign_items = [&"first_kings_hand"]  # (from scenario 9; Brenna gives it to Fiona in the intro)
+	civilians = [&"builder", &"builder", &"forester", &"forester", &"gatherer", &"gatherer", &"merchant", &"princess"]
 	names = {"merchant": "Pell", "princess": "Fiona"}
 	homes = {"Fiona": {"art": "fiona_house", "name": "Fiona's House"}}
 	buildings = []  # (no trees by the walls: the camp goes up by a grove)
@@ -50,7 +50,7 @@ func _init() -> void:
 	hero_name = "Brenna"
 	hero_level = 18
 
-	unlocked = ["apprentice", "acolyte", "summoner"]
+	unlocked = [&"apprentice", &"acolyte", &"summoner"]
 	build = ["watchtower", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false

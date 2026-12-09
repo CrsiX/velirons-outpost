@@ -24,24 +24,24 @@ wave = 5
 
 [sub_resource type="Resource" id="Resource_fg5wm"]
 script = ExtResource("4_c7j51")
-kind = "summoner"
+kind = &"summoner"
 level = 5
 
 [sub_resource type="Resource" id="Resource_uhbco"]
 script = ExtResource("3_188hb")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(5, 8)
 level = 3
 units = Array[ExtResource("4_c7j51")]([SubResource("Resource_fg5wm")])
 
 [sub_resource type="Resource" id="Resource_dh1y5"]
 script = ExtResource("4_c7j51")
-kind = "archer"
+kind = &"archer"
 level = 3
 
 [sub_resource type="Resource" id="Resource_qluy2"]
 script = ExtResource("3_188hb")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(10, 13)
 level = 2
 units = Array[ExtResource("4_c7j51")]([SubResource("Resource_dh1y5")])
@@ -50,12 +50,12 @@ units = Array[ExtResource("4_c7j51")]([SubResource("Resource_dh1y5")])
 script = ExtResource("5_vw8qp")
 display_name = "Summoner and witch"
 order = 4
-map_type = "temperate"
+map_type = &"temperate"
 map_seed = 38
 road = 2
 speed = 0.33
 hero = "defend"
-civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+civilians = Array[StringName]([&"builder", &"farmer", &"forester", &"gatherer"])
 buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_188hb")]([SubResource("Resource_uhbco"), SubResource("Resource_qluy2")])
 enemies = Array[ExtResource("2_u4epq")]([SubResource("Resource_f6c6h")])

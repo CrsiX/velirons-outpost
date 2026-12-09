@@ -24,41 +24,41 @@ wave = 13
 
 [sub_resource type="Resource" id="Resource_6tmg5"]
 script = ExtResource("4_mjnsh")
-kind = "inquisitor"
+kind = &"inquisitor"
 level = 4
 
 [sub_resource type="Resource" id="Resource_dfjtq"]
 script = ExtResource("4_mjnsh")
-kind = "inquisitor"
+kind = &"inquisitor"
 level = 3
 
 [sub_resource type="Resource" id="Resource_y71dx"]
 script = ExtResource("3_phr56")
-kind = "barracks"
+kind = &"barracks"
 at = Vector2i(6, 10)
 level = 3
 units = Array[ExtResource("4_mjnsh")]([SubResource("Resource_6tmg5"), SubResource("Resource_dfjtq")])
 
 [sub_resource type="Resource" id="Resource_kmo0k"]
 script = ExtResource("4_mjnsh")
-kind = "high_priest"
+kind = &"high_priest"
 level = 3
 
 [sub_resource type="Resource" id="Resource_bnxcj"]
 script = ExtResource("3_phr56")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(2, 5)
 level = 3
 units = Array[ExtResource("4_mjnsh")]([SubResource("Resource_kmo0k")])
 
 [sub_resource type="Resource" id="Resource_xo5af"]
 script = ExtResource("4_mjnsh")
-kind = "acolyte"
+kind = &"acolyte"
 level = 4
 
 [sub_resource type="Resource" id="Resource_0kc3n"]
 script = ExtResource("3_phr56")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(12, 16)
 level = 2
 units = Array[ExtResource("4_mjnsh")]([SubResource("Resource_xo5af")])
@@ -67,12 +67,12 @@ units = Array[ExtResource("4_mjnsh")]([SubResource("Resource_xo5af")])
 script = ExtResource("5_nwje5")
 display_name = "Ash and bone"
 order = 10
-map_type = "volcanic"
+map_type = &"volcanic"
 map_seed = 5
 road = 1
 speed = 0.33
 hero = "defend"
-civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+civilians = Array[StringName]([&"builder", &"farmer", &"forester", &"gatherer"])
 buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_phr56")]([SubResource("Resource_y71dx"), SubResource("Resource_bnxcj"), SubResource("Resource_0kc3n")])
 enemies = Array[ExtResource("2_4tri3")]([SubResource("Resource_ia5as")])

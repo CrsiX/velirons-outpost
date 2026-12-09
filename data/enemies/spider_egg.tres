@@ -13,7 +13,7 @@ holy = 0.75
 
 [resource]
 script = ExtResource("3_njmwu")
-hatch_into = "spiderling"
+hatch_into = &"spiderling"
 hatch_time = 6.0
 wobble_time = 2.5
 shell_time = 4.0

@@ -13,5 +13,5 @@ var delivered := 0.0
 
 
 ## The civilian role that works here ("farmer" for a farm), or "".
-func worker_role() -> String:
+func worker_role() -> StringName:
 	return CivilianData.worker_role(kind)

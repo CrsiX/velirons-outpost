@@ -22,7 +22,7 @@ extends Resource
 @export var max_count := 0
 ## The building kind it works at (a BuildingData id in data/buildings/; "" none): new ones
 ## go straight to a vacant one (Population, Workplace).
-@export var works_at := ""
+@export var works_at := &""
 ## A Resident's status at home ("praying for the dead"; "" for "at home").
 @export var stays_home := ""
 ## It has to be found first (docs/village-design.md): the miner, unlocked
@@ -56,8 +56,8 @@ static func ids() -> Array[StringName]:
 
 
 ## The role that works at buildings of `kind` ("" if none).
-static func worker_role(kind: String) -> String:
+static func worker_role(kind: StringName) -> StringName:
 	for id in ids():
-		if find(id).works_at == kind and kind != "":
-			return String(id)
-	return ""
+		if find(id).works_at == kind and kind != &"":
+			return id
+	return &""

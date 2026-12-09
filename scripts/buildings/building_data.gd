@@ -34,7 +34,7 @@ extends Resource
 @export var art := ""
 ## Its defence class (data/defense_classes/); "": by its material (the
 ## pieces whose material scales them; Building.defense).
-@export var defense := ""
+@export var defense := &""
 ## Max HP per level (index = level - 1; a kind without levels has one entry;
 ## docs/siege-design.md §2). Upgrades add the difference to the current HP.
 @export var hp: Array[float] = []

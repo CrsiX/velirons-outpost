@@ -5,12 +5,12 @@ extends HBoxContainer
 ## none for relics) and *Sell...* (to the market dialog).
 
 ## The action button was pressed.
-signal action_pressed(id: String)
+signal action_pressed(id: StringName)
 ## *Sell...* was pressed.
-signal sell_pressed(id: String)
+signal sell_pressed(id: StringName)
 
 ## The item or relic shown (an ItemData or RelicData id).
-var id := ""
+var id := &""
 
 @onready var icon: TextureRect = %Icon
 @onready var name_label: Label = %Name
@@ -28,9 +28,9 @@ func _ready() -> void:
 ## Shows `p_id` (`copies` of it). `action`: the action button's words ("" for
 ## none), `off` greys it out and `why` says why. `sell`: *Sell...* is offered;
 ## `sell_error` says why it can't be sold now ("" if it can).
-func set_data(p_id: String, copies: int, action: String, off: bool, why: String, sell: bool, sell_error: String) -> void:
+func set_data(p_id: StringName, copies: int, action: String, off: bool, why: String, sell: bool, sell_error: String) -> void:
 	id = p_id
-	name = "Item_" + p_id
+	name = "Item_" + String(p_id)
 	var relic := RelicData.find(p_id)
 	icon.texture = Art.tex(Config.relic_icon(p_id) if relic != null else Config.item_icon(p_id))
 	var title := relic.display_name if relic != null else ItemData.find(p_id).display_name

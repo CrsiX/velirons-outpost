@@ -14,7 +14,7 @@ const GREY := preload("res://ui/dialogs/research_grey.gdshader")
 ## The room around the badge (the selection frame).
 @export var frame := 10.0
 
-var id := ""
+var id := &""
 
 static var _grey: ShaderMaterial
 
@@ -23,9 +23,9 @@ static var _grey: ShaderMaterial
 
 
 ## Shows advancement `p_id` at badge size `side`; `state` is ResearchTree.node_state's.
-func set_data(p_id: String, state: String, selected: bool, side: float) -> void:
+func set_data(p_id: StringName, state: String, selected: bool, side: float) -> void:
 	id = p_id
-	name = "Adv_" + id
+	name = "Adv_" + String(id)
 	tooltip_text = AdvancementData.find(id).display_name
 	custom_minimum_size = Vector2(side + frame, side + frame)
 	size = custom_minimum_size

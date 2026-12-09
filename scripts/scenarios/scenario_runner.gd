@@ -154,12 +154,12 @@ func apply_baseline() -> void:
 			var h := huts[i] as Hut
 			h.ruined = true
 			h.refresh()
-	for kind: String in spec.piece_levels:
+	for kind: StringName in spec.piece_levels:
 		for b in v.buildings().filter(func(x: Building) -> bool: return x.kind == kind):
 			b.level = int(spec.piece_levels[kind])
 			b.hp = b.max_hp()
 			b.refresh()
-	for kind: String in spec.pieces_standing:
+	for kind: StringName in spec.pieces_standing:
 		var list := v.buildings().filter(func(b: Building) -> bool: return b.kind == kind)
 		list.sort_custom(func(a: Building, b: Building) -> bool: return MapData.row_order(a.tile, b.tile))
 		for i in list.size():
@@ -292,7 +292,7 @@ func _spot_by_water(kind: StringName, taken: Array[Vector2i]) -> Vector2i:
 
 ## Where a `kind` goes by the map's unlock site of `site_kind`: the free spot
 ## nearest it (off the roads, within 6 tiles); (-1, -1) if there is none.
-func _spot_by_site(kind: StringName, site_kind: String, taken: Array[Vector2i]) -> Vector2i:
+func _spot_by_site(kind: StringName, site_kind: StringName, taken: Array[Vector2i]) -> Vector2i:
 	var s := site(site_kind)
 	if s == null:
 		return Vector2i(-1, -1)
@@ -431,7 +431,7 @@ func start() -> void:
 	start_villagers = game.population.count()
 	for key in spec.unlocked:
 		game.unlocks[key] = true
-	for kind: String in spec.sites:
+	for kind: StringName in spec.sites:
 		if int(spec.sites[kind]) == 0:
 			awaken_site(kind, false)
 	_name_villagers()
@@ -968,8 +968,8 @@ func _end_pointing_hint() -> void:
 # --- the rules ---------------------------------------------------------------------------------
 
 ## Whether this scenario lets the village have `key` (a military kind or a villager role).
-func allows(key: String) -> bool:
-	if MilitaryData.exists(StringName(key)):
+func allows(key: StringName) -> bool:
+	if MilitaryData.exists(key):
 		return spec.recruiting and (spec.units.is_empty() or spec.units.has(key))
 	return true
 
@@ -1163,7 +1163,7 @@ func named_enemy(who: String) -> Enemy:
 
 
 ## The map's unlock site of `kind` ("chapel", "stone_circle", "mage_tower"), or null.
-func site(kind: String) -> UnlockSite:
+func site(kind: StringName) -> UnlockSite:
 	for o in game.world.map_objects:
 		if o is UnlockSite and o.data["site"] == kind:
 			return o
@@ -1172,7 +1172,7 @@ func site(kind: String) -> UnlockSite:
 
 ## Awakens the map's site of `kind`: the hero can unlock its unit there now
 ## (`tell`: the log says so).
-func awaken_site(kind: String, tell := true) -> void:
+func awaken_site(kind: StringName, tell := true) -> void:
 	var s := site(kind)
 	if s == null or s.awake:
 		return
@@ -1192,7 +1192,7 @@ func merchant() -> Merchant:
 
 ## A named villager of `role` joins: made in a free hut (none free: null),
 ## standing on `at`, from where they go to work or home.
-func join_villager(role: String, who: String, at: Vector2i) -> Civilian:
+func join_villager(role: StringName, who: String, at: Vector2i) -> Civilian:
 	var civ := game.population.spawn(role)
 	if civ == null:
 		return null

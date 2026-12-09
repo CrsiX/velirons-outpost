@@ -16,5 +16,5 @@ tier = 2
 cost = SubResource("Resource_7eqx4")
 time = 75.0
 order = 19
-excludes = "cheaper_specialising"
+excludes = &"cheaper_specialising"
 recruit_cost = 0.25

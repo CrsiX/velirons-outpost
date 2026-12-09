@@ -18,7 +18,7 @@ offset = Vector2i(3, -3)
 
 [sub_resource type="Resource" id="Resource_0it1v"]
 script = ExtResource("3_dwcu5")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(4, 7)
 site = true
 
@@ -26,12 +26,12 @@ site = true
 script = ExtResource("5_jnlq8")
 display_name = "A quiet day"
 order = 13
-map_type = "temperate"
+map_type = &"temperate"
 map_seed = 38
 road = 1
 speed = 0.33
 hero = "build"
-civilians = Array[String](["builder", "farmer", "farmer", "forester", "forester", "gatherer"])
+civilians = Array[StringName]([&"builder", &"farmer", &"farmer", &"forester", &"forester", &"gatherer"])
 buildings = Array[StringName]([&"farm", &"farm", &"camp", &"camp"])
 posts = Array[ExtResource("3_dwcu5")]([SubResource("Resource_0it1v")])
 camera_from = SubResource("Resource_7jrtu")

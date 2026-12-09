@@ -29,7 +29,7 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(0.95, 0.95, 0.95)
 	resources = Cost.make(220, 150, 220)  # gold, food, materials
-	civilians = ["merchant"]
+	civilians = [&"merchant"]
 	names = {"merchant": "Pell"}
 	buildings = []
 	build_inside = true

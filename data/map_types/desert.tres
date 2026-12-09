@@ -11,5 +11,5 @@ rivers = 0.3
 volcanoes = Vector2i(0, 1)
 lagoon = 0.1
 steppe_max = 0.4
-piece_material = "sandstone"
+piece_material = &"sandstone"
 order = 3

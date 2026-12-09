@@ -20,7 +20,7 @@ var build_time := 1.0
 ## What a village piece (wall, gate, wall tower, hut) is made of
 ## (a data/piece_materials/ id; material()): its look, and for walls, gates and wall towers its
 ## HP, costs and times. Everything else is "stone" (factor 1). Set before setup().
-var made_of := "stone"
+var made_of := &"stone"
 ## Its builder crew: the builders (and the hero) working on this job now
 ## (docs/village-design.md §5 Builder), instance id -> work speed (1: a
 ## builder; the hero builds more slowly). Their progress adds up
@@ -275,7 +275,7 @@ func hp_at(lv: int) -> float:
 
 ## What it is made of (made_of's data).
 func material() -> PieceMaterialData:
-	return PieceMaterialData.find(StringName(made_of))
+	return PieceMaterialData.find(made_of)
 
 
 ## Its material's factor on HP, costs and times.
@@ -306,11 +306,11 @@ func can_be_hurt() -> bool:
 
 ## Its defence class's id (data/defense_classes/): walls, gates and wall
 ## towers by their material, everything else by its kind.
-func defense() -> String:
+func defense() -> StringName:
 	var d := building_data()
 	if d and d.material_scaled:
 		return material().defense
-	return d.defense if d and d.defense != "" else "civilian"
+	return d.defense if d and d.defense != &"" else &"civilian"
 
 
 ## Its defence class (defense()).

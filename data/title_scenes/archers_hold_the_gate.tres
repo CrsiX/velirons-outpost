@@ -24,34 +24,34 @@ wave = 4
 
 [sub_resource type="Resource" id="Resource_jvp5r"]
 script = ExtResource("4_2lr1y")
-kind = "archer"
+kind = &"archer"
 level = 4
 
 [sub_resource type="Resource" id="Resource_rcit8"]
 script = ExtResource("3_dda4o")
-kind = "wall_tower"
+kind = &"wall_tower"
 units = Array[ExtResource("4_2lr1y")]([SubResource("Resource_jvp5r")])
 
 [sub_resource type="Resource" id="Resource_c8qh3"]
 script = ExtResource("4_2lr1y")
-kind = "crossbowman"
+kind = &"crossbowman"
 level = 3
 
 [sub_resource type="Resource" id="Resource_6cvg5"]
 script = ExtResource("3_dda4o")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(3, 6)
 level = 3
 units = Array[ExtResource("4_2lr1y")]([SubResource("Resource_c8qh3")])
 
 [sub_resource type="Resource" id="Resource_gb5io"]
 script = ExtResource("4_2lr1y")
-kind = "swiftbowman"
+kind = &"swiftbowman"
 level = 2
 
 [sub_resource type="Resource" id="Resource_7jkk3"]
 script = ExtResource("3_dda4o")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(8, 11)
 level = 2
 units = Array[ExtResource("4_2lr1y")]([SubResource("Resource_gb5io")])
@@ -60,12 +60,12 @@ units = Array[ExtResource("4_2lr1y")]([SubResource("Resource_gb5io")])
 script = ExtResource("5_jceou")
 display_name = "Archers hold the gate"
 order = 1
-map_type = "temperate"
+map_type = &"temperate"
 map_seed = 38
 road = 1
 speed = 0.33
 hero = "defend"
-civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+civilians = Array[StringName]([&"builder", &"farmer", &"forester", &"gatherer"])
 buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_dda4o")]([SubResource("Resource_rcit8"), SubResource("Resource_6cvg5"), SubResource("Resource_7jkk3")])
 enemies = Array[ExtResource("2_bqgn8")]([SubResource("Resource_3ivv6")])

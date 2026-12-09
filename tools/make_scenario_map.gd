@@ -299,7 +299,7 @@ func _add_site(m: MapData, si: Dictionary) -> String:
 	var o: Dictionary = m.objects[res]
 	o["site"] = site
 	var sd := UnlockSiteData.find(StringName(site))
-	o["unlocks"] = sd.unlocks
+	o["unlocks"] = String(sd.unlocks)
 	o["wave"] = sd.wave
 	o["art"] = MapJson.object_art(o)
 	return ""

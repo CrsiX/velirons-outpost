@@ -9,7 +9,7 @@ extends EnemyData
 ## waits for the hatch; then not again for alarm_cooldown s.
 ## Values in data/enemies/<id>.tres (see EnemyData).
 
-@export var lays := ""
+@export var lays := &""
 @export var clutch := Vector2i.ZERO
 @export var lay_spread := 0.0
 @export var lay_near := 0.0

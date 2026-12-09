@@ -10,7 +10,7 @@ extends Dialog
 ## A command was refused (the Hud shows a toast).
 signal failed(error: String)
 ## *Sell...* on `id`: the Hud opens the market dialog on it.
-signal sell_requested(id: String)
+signal sell_requested(id: StringName)
 
 const RowScene := preload("res://ui/hud/armoury_row.tscn")
 ## Seconds between refreshes while open (whether she can change now).
@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 
 
 ## Why `id` can't be sold from the armoury now (no working market, no trader...), or "".
-func sell_error(id: String) -> String:
+func sell_error(id: StringName) -> String:
 	var why := MarketDialog.open_error(_village)
 	if why != "":
 		return why
@@ -100,7 +100,7 @@ func refresh() -> void:
 	var arm := _village.armoury
 	var err := h.swap_error()
 	status_label.text = "Armoury: %d / %d items and relics.  %s" % [arm.count(), arm.cap(), err if err != "" else "She can change now."]
-	var state := "|".join([str(slot), str(h.equipped), str(arm.items), str(_village.relics), err, sell_error("")])
+	var state := "|".join([str(slot), str(h.equipped), str(arm.items), str(_village.relics), err, sell_error(&"")])
 	if state == _shown:
 		return
 	_shown = state
@@ -123,7 +123,7 @@ func _items(h: Hero, arm: Armoury, err: String) -> void:
 	if h.equipped.has(slot_now):
 		take_off = "Take off" if not arm.full() else "Take off (the armoury is full)"
 	var worn := _row(h.worn(slot_now), 1, take_off, err != "" or arm.full(), err, false)
-	worn.action_pressed.connect(func(_id: String) -> void: _command("unequip", {"slot": slot_now}))
+	worn.action_pressed.connect(func(_id: StringName) -> void: _command("unequip", {"slot": slot_now}))
 	_heading("In the armoury")
 	var items := arm.for_slot(slot_now)
 	if items.is_empty():
@@ -134,7 +134,7 @@ func _items(h: Hero, arm: Armoury, err: String) -> void:
 			continue  # (copies: one row, its count in the name)
 		seen[id] = true
 		var row := _row(id, items.count(id), "Put on", err != "", err, true)
-		row.action_pressed.connect(func(item: String) -> void: _command("equip", {"item": item}))
+		row.action_pressed.connect(func(item: StringName) -> void: _command("equip", {"item": String(item)}))
 
 
 ## The village-wide and map-wide relics the village has (a duplicate: its
@@ -153,11 +153,11 @@ func _relics() -> void:
 	_note("A relic works just by being here; a second of the same does nothing more.", &"SmallMutedLabel")
 
 
-func _row(id: String, copies: int, action: String, off: bool, why: String, sell: bool) -> ArmouryRow:
+func _row(id: StringName, copies: int, action: String, off: bool, why: String, sell: bool) -> ArmouryRow:
 	var row: ArmouryRow = RowScene.instantiate()
 	list.add_child(row)
 	row.set_data(id, copies, action, off, why, sell, sell_error(id) if sell else "")
-	row.sell_pressed.connect(func(item: String) -> void:
+	row.sell_pressed.connect(func(item: StringName) -> void:
 		close()
 		sell_requested.emit(item))
 	return row

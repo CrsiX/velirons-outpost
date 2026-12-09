@@ -34,8 +34,8 @@ func refresh() -> void:
 	queue_redraw()
 
 
-func post_kind() -> String:
-	return "training"
+func post_kind() -> StringName:
+	return &"training"
 
 
 ## The stationed unit, if it is here and can still level up by training.

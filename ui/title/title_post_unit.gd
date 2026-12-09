@@ -4,6 +4,6 @@ extends Resource
 ## runtime.
 
 ## A military unit kind, specialisations too.
-@export var kind := ""
+@export var kind := &""
 ## Its level, from 1.
 @export var level := 1

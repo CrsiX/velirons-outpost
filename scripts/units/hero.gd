@@ -74,7 +74,7 @@ var _camp_stuck := 0.0
 var cry_bonus := 0.0
 var cry_until := -1.0
 ## What she wears: ItemData.Slot -> item id (data/items/); a slot not in it holds its default.
-var equipped := {}
+var equipped: Dictionary[ItemData.Slot, StringName] = {}
 ## Seconds until her net (an accessory) can be thrown again.
 var net_cooldown := 0.0
 ## Her figure in pieces, the arm that walks, swings and hammers (only a picture).
@@ -1115,8 +1115,16 @@ func _draw() -> void:
 # --- equipment (docs/items-design.md) -------------------------------------------------------
 
 ## The item in `slot`: what she wears there, or its default.
-func worn(slot: ItemData.Slot) -> String:
-	return str(equipped.get(slot, ItemData.default_id(slot)))
+func worn(slot: ItemData.Slot) -> StringName:
+	return equipped.get(slot, ItemData.default_id(slot))
+
+
+## What she wears as saves and snapshots hold it: slot -> item id as a plain string.
+func equipped_plain() -> Dictionary:
+	var out := {}
+	for slot: ItemData.Slot in equipped:
+		out[slot] = String(equipped[slot])
+	return out
 
 
 ## What she wears in `slot` (its default if nothing).
@@ -1351,7 +1359,7 @@ func swap_error() -> String:
 
 ## Puts on `id` (data/items/); whatever was in its slot goes to the armoury.
 ## The caller checks the armoury holds it and swap_error.
-func equip(id: String) -> void:
+func equip(id: StringName) -> void:
 	var it := ItemData.find(id)
 	village.armoury.take(id)
 	var old := worn(it.slot)

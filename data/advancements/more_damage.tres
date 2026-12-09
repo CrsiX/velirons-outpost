@@ -15,5 +15,5 @@ tier = 2
 cost = SubResource("Resource_dk3ie")
 time = 100.0
 order = 13
-needs = Array[String](["faster_attacks", "vital_points"])
+needs = Array[StringName]([&"faster_attacks", &"vital_points"])
 damage = 0.1

@@ -29,7 +29,7 @@ enum Category { ARMS, STRONGHOLD, HEARTH, FRONTIER }
 ## The wave reached (0: none).
 @export var wave := 0
 ## Advancement ids it needs; naming both halves of an exclusive pair needs either.
-@export var needs: Array[String] = []
+@export var needs: Array[StringName] = []
 ## A statistics key of this game (one ending in ".*": the sum of every key under
 ## it, "lost.*"), how much of it and the text shown; "": no deed.
 @export var deed_stat := ""
@@ -39,7 +39,7 @@ enum Category { ARMS, STRONGHOLD, HEARTH, FRONTIER }
 @export var coop := false
 ## The other half of an exclusive pair (researching one locks the other for
 ## good); "": none.
-@export var excludes := ""
+@export var excludes := &""
 
 @export_group("Effects")
 ## Walls, gates, wall towers and watchtowers go to this level (0: no change).
@@ -49,7 +49,7 @@ enum Category { ARMS, STRONGHOLD, HEARTH, FRONTIER }
 ## Every unit's attack, cast, summon and heal timers this share faster.
 @export var attack_rate := 0.0
 ## Villagers of these roles (civilian ids) walk this share faster.
-@export var walk: Dictionary[String, float] = {}
+@export var walk: Dictionary[StringName, float] = {}
 ## Every villager's max HP this share more (1.0: double); never the hero's.
 ## Current HP stays: they heal the rest at home.
 @export var civilian_hp := 0.0
@@ -134,11 +134,8 @@ static func exists(id: StringName) -> bool:
 
 
 ## Every advancement's id, in order.
-static func ids() -> Array[String]:
-	var out: Array[String] = []
-	for id in table().ids():
-		out.append(String(id))
-	return out
+static func ids() -> Array[StringName]:
+	return table().ids()
 
 
 ## A category's id ("arms"): its emblem's name (Config.advancement_category_icon).

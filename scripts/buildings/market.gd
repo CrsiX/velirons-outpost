@@ -36,10 +36,10 @@ var orders: Array[Dictionary] = []
 ## Seconds until the guild sends its next caravan.
 var restock_timer := 0.0
 ## Items on offer (item ids, data/items/), MarketData.item_offer of them at most.
-var item_offer: Array[String] = []
+var item_offer: Array[StringName] = []
 ## The relic on offer (Relics.pool: a RelicData id), at most one: the
 ## trader brought it; empty once it is bought.
-var relic_offer: Array[String] = []
+var relic_offer: Array[StringName] = []
 ## Seconds the trader has tended it since he brought the last relic
 ## (MarketData.relic_after brings the next): counts while he is at the market
 ## (is_open), offer or not; pauses while he is away.
@@ -179,7 +179,7 @@ func net_state() -> Dictionary:
 		var m := source(good)
 		src[good] = m.village.id if m != null else -1
 	return {"sm": int(stock_materials), "pile": pile.duplicate(), "pk": packed.duplicate(), "ord": orders.duplicate(true),
-		"rt": ceilf(restock_timer), "road": caravans_out().size(), "inc": incoming() != null, "src": src, "io": item_offer.duplicate(), "ro": relic_offer.duplicate(), "st": stationed,
+		"rt": ceilf(restock_timer), "road": caravans_out().size(), "inc": incoming() != null, "src": src, "io": DataTable.plain(item_offer), "ro": DataTable.plain(relic_offer), "st": stationed,
 		"sl": sales.duplicate(true), "ob": others_can_buy(), "ls": listings().duplicate(true)}
 
 
@@ -292,7 +292,7 @@ func roll_items() -> void:
 	item_offer.clear()
 	for k in market_data().item_offer:
 		var id := ItemDrops.random_item(game, rng)
-		if id != "":
+		if id != &"":
 			item_offer.append(id)
 	village.events.debug("%s offers %s" % [label(), ", ".join(item_offer)])
 
@@ -309,9 +309,9 @@ func tend_relic(delta: float) -> void:
 	stationed = 0.0
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	var old: String = relic_offer[0] if not relic_offer.is_empty() else ""
+	var old: StringName = relic_offer[0] if not relic_offer.is_empty() else &""
 	var r := Relics.random(game, rng, village)
-	relic_offer.assign([r] if r != "" else [])
+	relic_offer.assign([r] if r != &"" else [])
 	var who: String = worker.label().capitalize() if worker != null else "The trader"
 	if old != "":
 		village.events.info("Nobody bought the %s: it is gone. %s brings the %s instead." % [Relics.name_of(old), who, Relics.name_of(r)])
@@ -320,13 +320,13 @@ func tend_relic(delta: float) -> void:
 
 
 ## What item or relic `id` costs here (gold).
-static func offer_price(id: String) -> int:
+static func offer_price(id: StringName) -> int:
 	var md := MarketData.instance()
 	return md.relic_gold if Relics.is_relic(id) else md.item_gold
 
 
 ## Why item or relic `id` can't be bought now, or "".
-func item_buy_error(id: String) -> String:
+func item_buy_error(id: StringName) -> String:
 	if not game.items_enabled():
 		return "There is no equipment here"
 	if not item_offer.has(id) and not relic_offer.has(id):
@@ -341,7 +341,7 @@ func item_buy_error(id: String) -> String:
 
 
 ## Buys item or relic `id` off the offer into the armoury. Returns whether it did.
-func buy_item(id: String) -> bool:
+func buy_item(id: StringName) -> bool:
 	if item_buy_error(id) != "":
 		return false
 	var gold := offer_price(id)
@@ -361,12 +361,12 @@ func buy_item(id: String) -> bool:
 # --- selling items and relics (docs/market-design.md §8.1) --------------------------------
 
 ## What the guild pays for item or relic `id` here, after the guild tax.
-func guild_price(id: String) -> int:
+func guild_price(id: StringName) -> int:
 	return floori(guild_value(id) * (1.0 - tax()))
 
 
 ## What the guild pays for `id` before the tax: a share of its buying price.
-static func guild_value(id: String) -> float:
+static func guild_value(id: StringName) -> float:
 	return float(offer_price(id)) * MarketData.instance().item_sell
 
 
@@ -384,14 +384,14 @@ func others_can_buy() -> bool:
 
 
 ## Does the village hold `id` to sell: equipment in the armoury (not worn), or a relic?
-func holds(id: String) -> bool:
+func holds(id: StringName) -> bool:
 	if Relics.is_relic(id):
 		return Relics.has_relic(village, id)
 	return village.armoury.has(id)
 
 
 ## Why item or relic `id` can't be put up for sale at `price`, or "".
-func sell_item_error(id: String, price: int) -> String:
+func sell_item_error(id: StringName, price: int) -> String:
 	if not working():
 		return "The market is closed" if complete else "The market isn't built yet"
 	if worker == null:
@@ -409,7 +409,7 @@ func sell_item_error(id: String, price: int) -> String:
 ## effect stops). Single player or nobody to buy it: the guild buys it at
 ## once. Co-op: at an asking price at or below the guild's, a countdown for
 ## the other players first; above it, it waits for one. Returns the sale id (0: none).
-func sell_item(id: String, price: int) -> int:
+func sell_item(id: StringName, price: int) -> int:
 	if sell_item_error(id, price) != "":
 		return 0
 	_take_out(village, id)
@@ -428,8 +428,8 @@ func sell_item(id: String, price: int) -> int:
 
 
 ## A new sale of `id` at `price` (Market.sales), as sell_item and salvage start one.
-func _new_sale(id: String, price: int) -> Dictionary:
-	var sale := {"u": game.next_id("item sale"), "id": id, "price": -1, "wait": -1.0, "guild": false, "buyer": -1, "gold": 0, "packed": 0.0}
+func _new_sale(id: StringName, price: int) -> Dictionary:
+	var sale := {"u": game.next_id("item sale"), "id": String(id), "price": -1, "wait": -1.0, "guild": false, "buyer": -1, "gold": 0, "packed": 0.0}
 	if not others_can_buy() or price < 0:
 		sale["guild"] = true
 	else:
@@ -572,7 +572,7 @@ func _sold_sale() -> Dictionary:
 
 
 ## An order of an item that won't reach its buyer: their gold back, their slot free.
-static func refund_item_order(buyer: Village, gold: int, id: String, why: String) -> void:
+static func refund_item_order(buyer: Village, gold: int, id: StringName, why: String) -> void:
 	if buyer == null:
 		return
 	if gold > 0:
@@ -582,14 +582,14 @@ static func refund_item_order(buyer: Village, gold: int, id: String, why: String
 
 
 ## "longsword" -> "longsword", a relic by its name: for log lines.
-static func item_name(id: String) -> String:
+static func item_name(id: StringName) -> String:
 	if Relics.is_relic(id):
 		return Relics.name_of(id)
 	return ItemData.name_of(id).to_lower()
 
 
 ## Item or relic `id` leaves `v`'s armoury (a relic's effect with it).
-static func _take_out(v: Village, id: String) -> void:
+static func _take_out(v: Village, id: StringName) -> void:
 	if Relics.is_relic(id):
 		var i := v.relics.find(id)
 		if i >= 0:
@@ -601,7 +601,7 @@ static func _take_out(v: Village, id: String) -> void:
 
 ## Item or relic `id` back into `v`'s armoury; a full one leaves it in a sack
 ## by the town hall (or it is lost without a free tile).
-static func _put_in(v: Village, id: String) -> void:
+static func _put_in(v: Village, id: StringName) -> void:
 	if not v.armoury.full():
 		if Relics.is_relic(id):
 			v.relics.append(id)
@@ -613,7 +613,7 @@ static func _put_in(v: Village, id: String) -> void:
 	var hall := v.town_hall()
 	var t := ItemDrops.free_tile(v.game, hall.tile if hall != null else v.center)
 	if t.x >= 0:
-		v.game.world.add_dropped_loot(t, {"relic": id} if Relics.is_relic(id) else {"equipment": id})
+		v.game.world.add_dropped_loot(t, {"relic": String(id)} if Relics.is_relic(id) else {"equipment": String(id)})
 		v.events.info("The armoury is full: the %s waits by the %s." % [item_name(id), v.hall_text()])
 	else:
 		v.events.info("The armoury is full: the %s is lost." % item_name(id))
@@ -814,7 +814,7 @@ func _dispatch() -> void:
 ## edge for the guild; it waits while the route isn't clear. A buyer whose
 ## market is gone gets the gold back, and the item is on sale again.
 func _dispatch_item(it: Dictionary, out: int) -> void:
-	var id := str(it["id"])
+	var id := StringName(str(it["id"]))
 	var to := Vector2i(-1, -1)
 	var buyer: Village = null
 	if int(it["buyer"]) >= 0:
@@ -856,7 +856,7 @@ func _note_wait(why: String) -> void:
 		village.events.debug("%s: %s" % [label(), why])
 
 
-func _send(trip: TradeCaravan.Trip, cargo: Dictionary, to: Vector2i, item := "") -> TradeCaravan:
+func _send(trip: TradeCaravan.Trip, cargo: Dictionary, to: Vector2i, item := &"") -> TradeCaravan:
 	var tc: TradeCaravan = TRADE_CARAVAN_SCRIPT.new()
 	tc.item = item
 	tc.setup(game, self, trip, cargo, to)

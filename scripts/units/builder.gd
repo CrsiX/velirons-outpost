@@ -12,7 +12,7 @@ var site: Building:
 	get: return job.site
 
 
-func setup(p_game: Game, p_role: String) -> void:
+func setup(p_game: Game, p_role: StringName) -> void:
 	super.setup(p_game, p_role)
 	job.bind(self)
 

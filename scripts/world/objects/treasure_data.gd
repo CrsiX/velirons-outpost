@@ -12,7 +12,7 @@ extends Resource
 @export var description := ""
 ## The zones it is found in (none: anywhere); "beach" and "hills" are the
 ## generator's beaches and high ground.
-@export var zones: Array[String] = []
+@export var zones: Array[StringName] = []
 ## How often the generator picks it among the kinds that fit a spot.
 @export var weight := 0.0
 ## How long the hero loots it, in seconds.

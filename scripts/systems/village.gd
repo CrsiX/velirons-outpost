@@ -54,7 +54,7 @@ var stand_unpaid := false
 var _hall: TownHall
 ## The village-wide and map-wide relics it has (RelicData ids, duplicates kept:
 ## each counts once; docs/items-design.md §7). They take room in the armoury.
-var relics: Array[String] = []
+var relics: Array[StringName] = []
 ## Co-op client: the other players' items it can buy (Market.offers_for, from the host).
 var net_offers: Array[Dictionary] = []
 ## Game.clock when this player last asked the others for goods (host; not
@@ -63,7 +63,7 @@ var demand_at := -INF
 ## Campaign items it holds (items with ItemData.campaign: the First King's Hand),
 ## brought home as a treasure's "item" or given by the scenario
 ## (Scenario.campaign_items). Never in the armoury.
-var items: Array[String] = []
+var items: Array[StringName] = []
 ## Corpses brought home so far (by gatherers or the hero).
 var corpses_delivered := 0
 
@@ -159,7 +159,7 @@ func max_piece_level() -> int:
 
 
 ## How much faster villagers of `role` walk (Quick feet).
-func walk_bonus(role: String) -> float:
+func walk_bonus(role: StringName) -> float:
 	var sum := 0.0
 	if research:
 		for a in research.researched():
@@ -318,7 +318,7 @@ func intact_huts() -> Array[Building]:
 func idle_workplaces() -> Array[Building]:
 	var list: Array[Building] = []
 	for b in buildings():
-		if b is Workplace and b.complete and b.working() and not b.tearing_down and (b as Workplace).worker_role() != "" and not is_instance_valid((b as Workplace).worker):
+		if b is Workplace and b.complete and b.working() and not b.tearing_down and (b as Workplace).worker_role() != &"" and not is_instance_valid((b as Workplace).worker):
 			list.append(b)
 	if game.is_unlocked("miner"):
 		for o in game.world.map_objects:

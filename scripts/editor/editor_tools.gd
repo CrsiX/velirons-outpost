@@ -448,7 +448,7 @@ static func add_object(m: MapData, kind: String, t: Vector2i, size: int = 1) -> 
 			o.merge({"tier": int(m.objects[g]["tier"]), "guards": g, "monsters": (Config.CAMP_MONSTERS[int(m.objects[g]["tier"]) - 1] as Array).duplicate()})
 		"unlock":
 			var sd := UnlockSiteData.find(&"stone_circle")
-			o.merge({"site": "stone_circle", "unlocks": sd.unlocks, "wave": sd.wave})
+			o.merge({"site": "stone_circle", "unlocks": String(sd.unlocks), "wave": sd.wave})
 		"lair":
 			o["art"] = "lair_cave" if size == 1 else "lair_cave_big"
 			o["front"] = _front(m, t, size)
@@ -522,7 +522,7 @@ static func set_object_field(m: MapData, i: int, key: String, value: Variant) ->
 	o[key] = value
 	if key == "site":
 		var sd := UnlockSiteData.find(StringName(str(value)))
-		o["unlocks"] = sd.unlocks
+		o["unlocks"] = String(sd.unlocks)
 		o["wave"] = sd.wave
 	if key == "tier" and o["kind"] == "camp":
 		o["monsters"] = (Config.CAMP_MONSTERS[int(value) - 1] as Array).duplicate()

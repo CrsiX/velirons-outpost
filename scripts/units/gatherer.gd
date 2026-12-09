@@ -15,7 +15,7 @@ var carried: Array[StringName]:
 	get: return job.carried
 
 
-func setup(p_game: Game, p_role: String) -> void:
+func setup(p_game: Game, p_role: StringName) -> void:
 	super.setup(p_game, p_role)
 	job.bind(self)
 

@@ -7,7 +7,7 @@ extends Node
 ## WrathwoodBehavior. Wrathwoods count for no wave (Enemy.wild).
 
 const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
-const KIND := "wrathwood"
+const KIND := &"wrathwood"
 
 var game: Game
 ## Trees can wake up in this game (not the tutorial or the title backdrop;

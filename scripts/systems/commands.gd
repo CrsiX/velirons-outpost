@@ -215,7 +215,7 @@ func _market_buy_item(v: Village, a: Dictionary) -> Dictionary:
 	var b := _building(v, a)
 	if not (b is Market):
 		return fail("That isn't your marketplace")
-	var id := str(a.get("item", ""))
+	var id := StringName(str(a.get("item", "")))
 	var err := (b as Market).item_buy_error(id)
 	if err != "":
 		return fail(err)
@@ -256,7 +256,7 @@ func _market_sell_item(v: Village, a: Dictionary) -> Dictionary:
 	var b := _building(v, a)
 	if not (b is Market):
 		return fail("That isn't your marketplace")
-	var id := str(a.get("item", ""))
+	var id := StringName(str(a.get("item", "")))
 	var price := int(a.get("price", -1))
 	var err := (b as Market).sell_item_error(id, price)
 	if err != "":
@@ -372,7 +372,7 @@ func _repair(v: Village, a: Dictionary) -> Dictionary:
 
 ## Starts researching advancement `id` at the town hall.
 func _research(v: Village, a: Dictionary) -> Dictionary:
-	var id := str(a.get("id", ""))
+	var id := StringName(str(a.get("id", "")))
 	var why := v.research.error(id)
 	if why != "":
 		return fail(why)
@@ -404,7 +404,7 @@ func _set_targeting(v: Village, a: Dictionary) -> Dictionary:
 # --- villagers -------------------------------------------------------------------------
 
 func _recruit_villager(v: Village, a: Dictionary) -> Dictionary:
-	var role := str(a.get("role", ""))
+	var role := StringName(str(a.get("role", "")))
 	if not CivilianData.exists(role):
 		return fail("Unknown villager")
 	var err := v.population.recruit_error(role)
@@ -558,7 +558,7 @@ func _hero_mode(v: Village, a: Dictionary) -> Dictionary:
 ## The hero puts on `item` (an item id, data/items/) from the armoury; what she wore
 ## in its slot goes back there (docs/items-design.md §3).
 func _equip(v: Village, a: Dictionary) -> Dictionary:
-	var id := str(a.get("item", ""))
+	var id := StringName(str(a.get("item", "")))
 	if not ItemData.ordinary(id):
 		return fail("Unknown item")
 	var err := v.hero.swap_error()
@@ -705,7 +705,7 @@ func _debug(v: Village, a: Dictionary) -> Dictionary:
 			for key in Game.locked_kinds():
 				game.unlock(key, v)
 		"item":
-			var id := str(a.get("kind", ""))
+			var id := StringName(str(a.get("kind", "")))
 			if not game.items_enabled():
 				return fail("There is no equipment here")
 			if not ItemData.ordinary(id):
@@ -713,7 +713,7 @@ func _debug(v: Village, a: Dictionary) -> Dictionary:
 			if not v.armoury.add(id):
 				return fail("The armoury is full (%d)" % v.armoury.cap())
 		"spawn":
-			var kind := str(a.get("kind", ""))
+			var kind := StringName(str(a.get("kind", "")))
 			if not EnemyData.exists(kind) or EnemyData.find(kind).behavior == "arm":
 				return fail("Unknown enemy '%s'" % kind)
 			if kind == Wrathwoods.KIND:

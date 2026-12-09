@@ -11,7 +11,7 @@ signal died(civ: Civilian)
 var uid := 0
 ## Co-op client: what the host says this villager is doing.
 var net_status := ""
-var role := ""
+var role := &""
 ## A name of their own (a scenario's named villager: "Einar"); "" for none.
 var given_name := ""
 ## The village this villager (or hero) belongs to; set before setup().
@@ -47,11 +47,11 @@ func hp_share() -> float:
 	return village.adv_bonus("civilian_hp") if village else 0.0
 
 
-func setup(p_game: Game, p_role: String) -> void:
+func setup(p_game: Game, p_role: StringName) -> void:
 	game = p_game
 	role = p_role
 	speed = walk_speed()
-	_init_sprite("unit_" + role)
+	_init_sprite("unit_" + String(role))
 	set_grid_pos(Vector2(village.center))
 	_set_home(true)
 	hp = max_hp

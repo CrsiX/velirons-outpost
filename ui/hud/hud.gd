@@ -547,7 +547,7 @@ func _build_armoury_dialog() -> void:
 	_root.add_child(armoury_dialog)
 	armoury_dialog.bind(game)
 	armoury_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
-	armoury_dialog.sell_requested.connect(func(id: String) -> void: open_market("own:" + id))
+	armoury_dialog.sell_requested.connect(func(id: StringName) -> void: open_market("own:" + String(id)))
 
 
 ## Opens the armoury dialog on the hero's `slot` (an ItemData.Slot, or

@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_odnt4")
 display_name = "Stone"
-defense = "stone_defense"
+defense = &"stone_defense"

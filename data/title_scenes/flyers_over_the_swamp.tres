@@ -24,36 +24,36 @@ wave = 10
 
 [sub_resource type="Resource" id="Resource_yp6sq"]
 script = ExtResource("4_2cn3q")
-kind = "ice_mage"
+kind = &"ice_mage"
 level = 4
 
 [sub_resource type="Resource" id="Resource_2vq33"]
 script = ExtResource("3_e41v3")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(21, 24)
 level = 3
 units = Array[ExtResource("4_2cn3q")]([SubResource("Resource_yp6sq")])
 
 [sub_resource type="Resource" id="Resource_68w0a"]
 script = ExtResource("4_2cn3q")
-kind = "crossbowman"
+kind = &"crossbowman"
 level = 4
 
 [sub_resource type="Resource" id="Resource_or1bx"]
 script = ExtResource("3_e41v3")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(25, 28)
 level = 3
 units = Array[ExtResource("4_2cn3q")]([SubResource("Resource_68w0a")])
 
 [sub_resource type="Resource" id="Resource_n8a7l"]
 script = ExtResource("4_2cn3q")
-kind = "fire_summoner"
+kind = &"fire_summoner"
 level = 3
 
 [sub_resource type="Resource" id="Resource_j6tc6"]
 script = ExtResource("3_e41v3")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(17, 20)
 level = 2
 units = Array[ExtResource("4_2cn3q")]([SubResource("Resource_n8a7l")])
@@ -62,11 +62,11 @@ units = Array[ExtResource("4_2cn3q")]([SubResource("Resource_n8a7l")])
 script = ExtResource("5_4htmt")
 display_name = "Flyers over the swamp"
 order = 5
-map_type = "temperate"
+map_type = &"temperate"
 map_seed = 38
 speed = 0.33
 hero = "defend"
-civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+civilians = Array[StringName]([&"builder", &"farmer", &"forester", &"gatherer"])
 buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_e41v3")]([SubResource("Resource_2vq33"), SubResource("Resource_or1bx"), SubResource("Resource_j6tc6")])
 enemies = Array[ExtResource("2_y0yjn")]([SubResource("Resource_eugwm")])

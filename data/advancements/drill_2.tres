@@ -16,5 +16,5 @@ cost = SubResource("Resource_rgbl0")
 time = 90.0
 order = 14
 wave = 14
-needs = Array[String](["drill_1"])
+needs = Array[StringName]([&"drill_1"])
 drill = 0.15

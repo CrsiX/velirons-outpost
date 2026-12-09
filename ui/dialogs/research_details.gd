@@ -8,14 +8,14 @@ extends VBoxContainer
 ## the room every advancement's details need (`live` false).
 
 ## The button was pressed on `id` (Research or Cancel: the dialog decides).
-signal action_pressed(id: String)
+signal action_pressed(id: StringName)
 
 const ConditionScene := preload("res://ui/dialogs/research_condition.tscn")
 ## The longest refusal Research.error gives for the price: room kept for it.
 const LONGEST_PRICE := "Not enough gold and food and building material"
 
 ## The advancement shown ("": none).
-var id := ""
+var id := &""
 ## The button works (the dialog's own details), else only measured.
 var live := true
 
@@ -49,7 +49,7 @@ static func wrap_label(l: Label, w: float) -> void:
 
 ## Shows advancement `p_id` of `r`'s village at width `w`. Not `live`: for
 ## measuring, with the longest reason it could show.
-func set_data(r: Research, p_id: String, w: float, p_live: bool) -> void:
+func set_data(r: Research, p_id: StringName, w: float, p_live: bool) -> void:
 	id = p_id
 	live = p_live
 	var a := AdvancementData.find(id)
@@ -68,8 +68,8 @@ func set_data(r: Research, p_id: String, w: float, p_live: bool) -> void:
 		conditions.add_child(row)
 		conditions.move_child(row, note_label.get_index())
 		row.set_data(str(c[0]), c[1], w)
-	note_label.visible = a.excludes != ""
-	if a.excludes != "":
+	note_label.visible = a.excludes != &""
+	if a.excludes != &"":
 		note_label.text = "A final choice: researching it locks %s for good." % AdvancementData.find(a.excludes).display_name
 		wrap_label(note_label, w)
 	var why := r.error(id) if live and r.current != id and not r.has(id) and not r.locked.has(id) else ""
@@ -93,13 +93,13 @@ func set_data(r: Research, p_id: String, w: float, p_live: bool) -> void:
 	else:
 		action_button.rich_text = "Research  (%s, %d s)" % [a.cost.icons(), int(a.time)]
 		action_button.disabled = why != ""
-		if a.excludes != "" and why == "":
+		if a.excludes != &"" and why == "":
 			action_button.theme_type_variation = &"PrimaryButton"
 
 
 ## The research under way: its progress, time left and what Cancel gives back.
 func update_bar(r: Research) -> void:
-	if r.current == "" or r.current != id or not progress.visible:
+	if r.current == &"" or r.current != id or not progress.visible:
 		return
 	progress.value = r.progress / AdvancementData.find(r.current).time
 	progress.tooltip_text = "%d s left" % ceili(r.time_left())

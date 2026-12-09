@@ -9,68 +9,68 @@ class_name Relics
 ## goes through `bring_home`.
 
 
-static func is_relic(id: String) -> bool:
+static func is_relic(id: StringName) -> bool:
 	return RelicData.exists(id)
 
 
-static func name_of(id: String) -> String:
+static func name_of(id: StringName) -> String:
 	var r := RelicData.find(id)
-	return r.display_name if r != null else id
+	return r.display_name if r != null else String(id)
 
 
-static func desc_of(id: String) -> String:
+static func desc_of(id: StringName) -> String:
 	var r := RelicData.find(id)
 	return r.description if r != null else ""
 
 
-static func reach(id: String) -> RelicData.Reach:
+static func reach(id: StringName) -> RelicData.Reach:
 	var r := RelicData.find(id)
 	return r.reach if r != null else RelicData.Reach.VILLAGE
 
 
 ## Its icon's text token (IconTokens.bbcode).
-static func token(id: String) -> String:
+static func token(id: StringName) -> String:
 	return "{relic:%s}" % id
 
 
 ## The relics a source may give in a game of `players` villages (a "coop" one
 ## only with two villages or more).
-static func pool_for(players: int) -> Array[String]:
-	var out: Array[String] = []
+static func pool_for(players: int) -> Array[StringName]:
+	var out: Array[StringName] = []
 	for k in RelicData.ids():
 		if not RelicData.find(k).coop or players > 1:
-			out.append(String(k))
+			out.append(k)
 	return out
 
 
-static func pool(game: Game) -> Array[String]:
+static func pool(game: Game) -> Array[StringName]:
 	return pool_for(game.villages.size())
 
 
 ## A random relic from the pool, preferring one `v` doesn't have yet (v null:
 ## any). "" if the pool is empty.
-static func random(game: Game, rng: RandomNumberGenerator, v: Village = null) -> String:
+static func random(game: Game, rng: RandomNumberGenerator, v: Village = null) -> StringName:
 	var p := pool(game)
 	if v != null:
-		var fresh: Array[String] = []
-		fresh.assign(p.filter(func(k: String) -> bool: return not has_relic(v, k)))
+		var fresh: Array[StringName] = []
+		fresh.assign(p.filter(func(k: StringName) -> bool: return not has_relic(v, k)))
 		if not fresh.is_empty():
 			p = fresh
-	return p[rng.randi() % p.size()] if not p.is_empty() else ""
+	return p[rng.randi() % p.size()] if not p.is_empty() else &""
 
 
 ## A relic this game can't use (a co-op one alone) turns into one it can,
 ## picked by `n` (so every machine agrees).
-static func usable(game: Game, id: String, n: int) -> String:
+static func usable(game: Game, id: StringName, n: int) -> StringName:
 	var p := pool(game)
 	if p.has(id) or p.is_empty():
 		return id
-	var local := p.filter(func(k: String) -> bool: return reach(k) == RelicData.Reach.VILLAGE)
-	return str(local[absi(n) % local.size()]) if not local.is_empty() else str(p[absi(n) % p.size()])
+	var local := p.filter(func(k: StringName) -> bool: return reach(k) == RelicData.Reach.VILLAGE)
+	return local[absi(n) % local.size()] if not local.is_empty() else p[absi(n) % p.size()]
 
 
 ## Does `v` have relic `id`?
-static func has_relic(v: Village, id: String) -> bool:
+static func has_relic(v: Village, id: StringName) -> bool:
 	return v.relics.has(id)
 
 
@@ -122,7 +122,7 @@ static func dive_time(game: Game, base: float) -> float:
 ## Relic `id` brought home (Treasure.pay): among the village's relics; a full
 ## armoury leaves it in a sack by the town hall. Returns the floating text's
 ## part ("" if it waits).
-static func bring_home(v: Village, id: String) -> String:
+static func bring_home(v: Village, id: StringName) -> String:
 	if not v.armoury.full():
 		var dup := v.relics.has(id)
 		v.relics.append(id)
@@ -136,7 +136,7 @@ static func bring_home(v: Village, id: String) -> String:
 	var sack: Treasure = null
 	var t := ItemDrops.free_tile(v.game, hall.tile if hall != null else v.center)
 	if t.x >= 0:
-		sack = v.game.world.add_dropped_loot(t, {"relic": id})
+		sack = v.game.world.add_dropped_loot(t, {"relic": String(id)})
 	if sack != null:
 		v.events.info("The armoury is full: the %s waits by the %s." % [name_of(id), v.hall_text()])
 	else:

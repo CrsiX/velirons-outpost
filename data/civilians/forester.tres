@@ -14,5 +14,5 @@ description = "Works from a worker camp, chopping nearby trees for building mate
 cost = SubResource("Resource_cujpq")
 speed = 1.5
 recruitable = true
-works_at = "camp"
+works_at = &"camp"
 order = 2

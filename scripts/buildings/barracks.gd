@@ -38,8 +38,8 @@ func _build_visuals() -> void:
 	add_child(_site_sprite)
 
 
-func post_kind() -> String:
-	return "barracks"
+func post_kind() -> StringName:
+	return &"barracks"
 
 
 func capacity() -> int:

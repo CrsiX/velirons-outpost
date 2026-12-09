@@ -275,9 +275,8 @@ func _on_explored(vid: int, tiles: Array[Vector2i]) -> void:
 ## Unit-unlock sites awaken at their wave (every copy at once); each player
 ## hears about it: where it is if they found a copy, a rumour otherwise.
 func _on_wave_started(n: int) -> void:
-	for id in UnlockSiteData.ids():
-		var kind := String(id)
-		var spec := UnlockSiteData.find(id)
+	for kind in UnlockSiteData.ids():
+		var spec := UnlockSiteData.find(kind)
 		var from := spec.wave
 		if game.scenario and game.scenario.spec.sites.has(kind):
 			from = int(game.scenario.spec.sites[kind])  # (< 0: only when the scenario says)
@@ -296,7 +295,7 @@ func _on_wave_started(n: int) -> void:
 
 
 ## Everything unlocked: the unlock sites for that unit have nothing left to give.
-func on_unlocked(key: String) -> void:
+func on_unlocked(key: StringName) -> void:
 	for o in map_objects:
 		if o is UnlockSite and o.unlocks() == key:
 			(o as UnlockSite).mark_used()
@@ -357,7 +356,7 @@ func _spawn_piece(piece: Dictionary, owner: Village) -> void:
 	var b := BuildingData.find(kind).new_building()
 	if b is StaticPiece:
 		b.flip = piece["flip"]
-	b.made_of = piece.get("material", "stone")
+	b.made_of = StringName(str(piece.get("material", "stone")))
 	b.village = owner
 	if owner == null:
 		b.set_meta("abandoned", true)

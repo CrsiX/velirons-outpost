@@ -788,7 +788,7 @@ class _Reader:
 					err(where + ".site", "unknown site \"%s\"" % str(site))
 					return false
 				var sd := UnlockSiteData.find(StringName(site))
-				var unlocks = o.get("unlocks", sd.unlocks)
+				var unlocks = o.get("unlocks", String(sd.unlocks))
 				if not (unlocks is String) or not (MilitaryData.exists(StringName(unlocks)) or CivilianData.exists(StringName(unlocks))):
 					err(where + ".unlocks", "unknown unit \"%s\"" % str(unlocks))
 				d["site"] = site

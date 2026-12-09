@@ -29,8 +29,8 @@ func display_name() -> String:
 	return spec().display_name
 
 
-func unlocks() -> String:
-	return data["unlocks"]
+func unlocks() -> StringName:
+	return StringName(str(data["unlocks"]))
 
 
 ## Can a hero unlock it now?

@@ -25,24 +25,24 @@ water = true
 
 [sub_resource type="Resource" id="Resource_rdmwm"]
 script = ExtResource("4_as8k0")
-kind = "archer"
+kind = &"archer"
 level = 4
 
 [sub_resource type="Resource" id="Resource_i3rm6"]
 script = ExtResource("3_q3pow")
-kind = "watchtower"
+kind = &"watchtower"
 shore = true
 level = 2
 units = Array[ExtResource("4_as8k0")]([SubResource("Resource_rdmwm")])
 
 [sub_resource type="Resource" id="Resource_pao3l"]
 script = ExtResource("4_as8k0")
-kind = "fire_mage"
+kind = &"fire_mage"
 level = 3
 
 [sub_resource type="Resource" id="Resource_x3yhl"]
 script = ExtResource("3_q3pow")
-kind = "watchtower"
+kind = &"watchtower"
 shore = true
 level = 3
 units = Array[ExtResource("4_as8k0")]([SubResource("Resource_pao3l")])
@@ -51,11 +51,11 @@ units = Array[ExtResource("4_as8k0")]([SubResource("Resource_pao3l")])
 script = ExtResource("5_nac7a")
 display_name = "Crabs on the shore"
 order = 11
-map_type = "coast"
+map_type = &"coast"
 map_seed = 4
 speed = 0.33
 hero = "defend"
-civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+civilians = Array[StringName]([&"builder", &"farmer", &"forester", &"gatherer"])
 buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_q3pow")]([SubResource("Resource_i3rm6"), SubResource("Resource_x3yhl")])
 enemies = Array[ExtResource("2_088e8")]([SubResource("Resource_1hc8i")])

@@ -8,8 +8,8 @@ extends Barracks
 ## It can't be upgraded or torn down.
 
 
-func post_kind() -> String:
-	return "grove"
+func post_kind() -> StringName:
+	return &"grove"
 
 
 func max_level() -> int:

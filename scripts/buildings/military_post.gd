@@ -24,8 +24,8 @@ func can_garrison() -> bool:
 
 
 ## "tower", "barracks" or "training" (which units fit: MilitaryUnit.fits).
-func post_kind() -> String:
-	return "tower"
+func post_kind() -> StringName:
+	return &"tower"
 
 
 func capacity() -> int:

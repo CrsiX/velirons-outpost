@@ -12,7 +12,7 @@ extends Resource
 @export var display_name := ""
 ## The military unit it unlocks for every player (a MilitaryData id, a
 ## locked one: military_bot checks that every locked unit has a site).
-@export var unlocks := ""
+@export var unlocks := &""
 ## The wave it awakens at.
 @export var wave := 0
 ## How far from a village the generator puts it, in tiles (from x to y).

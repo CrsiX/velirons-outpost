@@ -24,24 +24,24 @@ wave = 4
 
 [sub_resource type="Resource" id="Resource_0u3m4"]
 script = ExtResource("4_1qai7")
-kind = "swiftbowman"
+kind = &"swiftbowman"
 level = 4
 
 [sub_resource type="Resource" id="Resource_rexlw"]
 script = ExtResource("3_u6gg8")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(4, 7)
 level = 3
 units = Array[ExtResource("4_1qai7")]([SubResource("Resource_0u3m4")])
 
 [sub_resource type="Resource" id="Resource_yhl0c"]
 script = ExtResource("4_1qai7")
-kind = "apprentice"
+kind = &"apprentice"
 level = 4
 
 [sub_resource type="Resource" id="Resource_mx53k"]
 script = ExtResource("3_u6gg8")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(8, 11)
 level = 2
 units = Array[ExtResource("4_1qai7")]([SubResource("Resource_yhl0c")])
@@ -50,11 +50,11 @@ units = Array[ExtResource("4_1qai7")]([SubResource("Resource_yhl0c")])
 script = ExtResource("5_8ge64")
 display_name = "Slimes split"
 order = 6
-map_type = "temperate"
+map_type = &"temperate"
 map_seed = 38
 speed = 0.33
 hero = "defend"
-civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+civilians = Array[StringName]([&"builder", &"farmer", &"forester", &"gatherer"])
 buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_u6gg8")]([SubResource("Resource_rexlw"), SubResource("Resource_mx53k")])
 enemies = Array[ExtResource("2_lgcwm")]([SubResource("Resource_wcv6f")])

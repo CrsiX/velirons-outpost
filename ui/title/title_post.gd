@@ -5,7 +5,7 @@ extends Resource
 
 ## A building kind, or "wall_tower": the village's corner tower nearest the
 ## road's gate.
-@export var kind := ""
+@export var kind := &""
 ## By the road, from x to y road tiles before the gate (where woods close in
 ## there, a little further along or a few tiles off it); not for a shore post
 ## or the wall tower.

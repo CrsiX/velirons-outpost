@@ -24,17 +24,17 @@ wave = 4
 
 [sub_resource type="Resource" id="Resource_3hwlt"]
 script = ExtResource("3_m8hox")
-kind = "farm"
+kind = &"farm"
 at = Vector2i(14, 19)
 
 [sub_resource type="Resource" id="Resource_kx6f1"]
 script = ExtResource("4_1snph")
-kind = "fire_mage"
+kind = &"fire_mage"
 level = 4
 
 [sub_resource type="Resource" id="Resource_6m26v"]
 script = ExtResource("3_m8hox")
-kind = "watchtower"
+kind = &"watchtower"
 at = Vector2i(12, 17)
 level = 2
 units = Array[ExtResource("4_1snph")]([SubResource("Resource_kx6f1")])
@@ -43,12 +43,12 @@ units = Array[ExtResource("4_1snph")]([SubResource("Resource_kx6f1")])
 script = ExtResource("5_6ow6g")
 display_name = "Fire on the farm"
 order = 2
-map_type = "temperate"
+map_type = &"temperate"
 map_seed = 38
 road = 1
 speed = 0.33
 hero = "defend"
-civilians = Array[String](["builder", "farmer", "forester", "gatherer"])
+civilians = Array[StringName]([&"builder", &"farmer", &"forester", &"gatherer"])
 buildings = Array[StringName]([&"farm", &"camp"])
 posts = Array[ExtResource("3_m8hox")]([SubResource("Resource_3hwlt"), SubResource("Resource_6m26v")])
 enemies = Array[ExtResource("2_00gfn")]([SubResource("Resource_7lm45")])

@@ -17,6 +17,6 @@ category = 1
 cost = SubResource("Resource_fxdm1")
 time = 90.0
 order = 15
-needs = Array[String](["raised_platforms"])
+needs = Array[StringName]([&"raised_platforms"])
 spikes_chance = 0.05
 spikes_share = 0.05

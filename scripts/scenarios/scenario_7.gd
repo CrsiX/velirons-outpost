@@ -27,7 +27,7 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(1.05, 1.05, 1.05)
 	resources = Cost.make(260, 160, 240)  # gold, food, materials
-	civilians = ["builder", "builder", "farmer", "forester", "gatherer", "merchant", "princess"]
+	civilians = [&"builder", &"builder", &"farmer", &"forester", &"gatherer", &"merchant", &"princess"]
 	names = {"merchant": "Pell", "princess": "Fiona"}
 	homes = {"Fiona": {"art": "fiona_house", "name": "Fiona's House"}}
 	buildings = ["camp"]  # (the forest leaves no room for the usual farm by the walls: its farm is prebuilt by a road)
@@ -51,7 +51,7 @@ func _init() -> void:
 	hero_lives_out = true
 
 	units = ["archer", "shield_bearer", "acolyte", "apprentice", "summoner"]
-	unlocked = ["acolyte"]
+	unlocked = [&"acolyte"]
 	# The court mages open their tower after wave 2, the stone circle answers
 	# after wave 5 (on_wave_finished).
 	sites = {"mage_tower": -1, "stone_circle": -1}

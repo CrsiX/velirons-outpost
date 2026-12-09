@@ -17,6 +17,6 @@ category = 3
 cost = SubResource("Resource_m7pcm")
 time = 75.0
 order = 28
-needs = Array[String](["shared_vision"])
+needs = Array[StringName]([&"shared_vision"])
 coop = true
 hall_passage = 3

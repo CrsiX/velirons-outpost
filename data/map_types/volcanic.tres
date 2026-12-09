@@ -12,5 +12,5 @@ rivers = 0.0
 mountains = 1.2
 volcanoes = Vector2i(1, 3)
 lava_rivers = true
-piece_material = "basalt"
+piece_material = &"basalt"
 order = 4
