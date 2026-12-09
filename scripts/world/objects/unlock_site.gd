@@ -18,11 +18,16 @@ func spec() -> UnlockSiteData:
 	return UnlockSiteData.find(StringName(str(data["site"])))
 
 
+## The art of a dormant site of kind `site` (UnlockSiteData.art), "" for no such kind.
+static func dormant_art(site: StringName) -> String:
+	var d := UnlockSiteData.find(site)
+	return d.art if d else ""
+
+
 func art() -> String:
-	var site: String = data["site"]
 	if awake and not used:
-		return site + "_awake"
-	return site if site == "stone_circle" else site + "_ruin"  # (the mage's tower, the chapel)
+		return str(data["site"]) + "_awake"
+	return dormant_art(StringName(str(data["site"])))
 
 
 func display_name() -> String:

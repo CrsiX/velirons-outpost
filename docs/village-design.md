@@ -333,8 +333,8 @@ leave out anyway.
   - They are placed on the finished map, which keeps no room for them: each goes on the
     nearest free spot within `START_BUILDING_RADIUS` of the centre that keeps clear of the gates,
     isn't hidden behind walls or trees on screen and is reachable on foot. A farm needs farmland;
-    a camp needs trees nearby and prefers the forest's edge (the tutorial pins it:
-    `TUTORIAL_CAMP_TILE`).
+    a camp needs trees nearby and prefers the forest's edge (its data's `by_forest`; the
+    tutorial pins it: `TUTORIAL_CAMP_TILE`).
   - Where no spot fits, the village starts without that building (logged). On a harsh map (ash,
     desert, swamp, dense forest) that is a harder start on purpose: the farmer waits for a farm.
   - The starting farmer and forester take them at once (§6).
@@ -503,8 +503,8 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
 - **Worker camp:** one forester.
 - **Barracks:** benches for units that turn out (docs/military-design.md §5).
 - **Training grounds:** one unit and the hero, who trains it with XP.
-- **Light stone:** gives sight, nobody inside (`LIGHTSTONE_SIGHT`).
-- **Hut:** only rebuilt on its ruined lot (§3).
+- **Light stone:** gives sight, nobody inside (its data's `sight`, which the placing preview rings).
+- **Hut:** only rebuilt on its ruined lot (§3; its data's `rebuilt`).
 - **Marketplace:** 3×3, at most one per village, touching a road; outside the walls like
   every building bigger than a tile (the 7×7 village has no room for it). Buying, selling
   through the trader, trade caravans (docs/market-design.md). Pell's trade stall is meant to
@@ -525,7 +525,9 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
 - **Placing** (`Construction.placement_error`, first failing rule wins): every tile must be on the
   map and explored by this village, outside the walls, free of other buildings and objects, and
   buildable terrain (not road, trees, mountains, water, lava, nor near a crater:
-  `VOLCANO_NO_BUILD`, `MapData.near_crater`; a farm also not in a `no_farms` zone). Towers and
+  `VOLCANO_NO_BUILD`, `MapData.near_crater`; a kind whose data `needs_soil`, the farm, also not on
+  desert nor in a `no_farms` zone; inside the walls only a 1x1 kind the player orders, so never
+  the hut; the marketplace, a `MarketData`, one per village and touching a road). Towers and
   light stones block their tile (their data's `solid`, `Building.is_solid`), so one neighbouring tile must be walkable and
   reachable from the village ("Nobody could get to it"): else a unit could never take its
   post. The price must be affordable. The player can't place a building for free; only the
@@ -575,7 +577,7 @@ without making building free.
 The fog has three states: unexplored (black), explored (terrain known, enemies hidden), and
 under surveillance (clear). The rendering is `FogLayer`; the observers are anything in the
 "observers" group. Sight radii are constants in config.gd (`HUT_SIGHT`, `GATE_SIGHT`,
-`BUILDING_SIGHT`, `LIGHTSTONE_SIGHT`, `TOWER_SIGHT_BONUS`, `UNIT_SIGHT`); a manned tower sees a
+`BUILDING_SIGHT`, `TOWER_SIGHT_BONUS`, `UNIT_SIGHT`; the light stone's is its data's `sight`); a manned tower sees a
 little beyond its range, so a unit is never shot at from the dark.
 
 - Building sight is measured from the anchor tile (`Building.sight_radius`, `sight_center`), not

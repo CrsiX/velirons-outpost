@@ -1729,10 +1729,10 @@ func _test_ghosts() -> void:
 	var g2 := spawn_ghost(Vector2(spot) + Vector2(3, 0), null, true, 1000.0)
 	await wait(0.6)
 	check(not g2.faded and g2.targetable() and g2.modulate.a > 0.9, "within a light stone's light it is revealed: solid and targetable")
-	g2.set_grid_pos(Vector2(spot) + Vector2(Config.LIGHTSTONE_SIGHT + 1.0, 0))
+	g2.set_grid_pos(Vector2(spot) + Vector2(stone.building_data().sight + 1.0, 0))
 	await wait(0.6)
 	check(g2.faded and not g2.targetable(), "out of its light it is faded again")
-	g2.set_grid_pos(Vector2(spot) + Vector2(Config.LIGHTSTONE_SIGHT - 0.5, 0))
+	g2.set_grid_pos(Vector2(spot) + Vector2(stone.building_data().sight - 0.5, 0))
 	await wait(0.6)
 	var edge_lit := not g2.faded
 	stone.devastated = true

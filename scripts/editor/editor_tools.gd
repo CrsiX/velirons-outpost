@@ -164,7 +164,7 @@ static func paint_road(m: MapData, tiles: Array, erase: bool) -> Array[Vector2i]
 	var pieces := MapTidy.piece_tiles(m)
 	var out: Array[Vector2i] = []
 	for t: Vector2i in tiles:
-		if not m.in_bounds(t) or (pieces.has(t) and pieces[t] != "gate"):
+		if not m.in_bounds(t) or (pieces.has(t) and pieces[t] != BuildingData.GATE):
 			continue
 		var v := m.get_terrain(t)
 		if erase:
@@ -208,7 +208,7 @@ static func road_path(m: MapData, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
-			if (pieces.has(t) and pieces[t] != "gate") or objects.has(t) or MapTidy.in_volcano(m, t):
+			if (pieces.has(t) and pieces[t] != BuildingData.GATE) or objects.has(t) or MapTidy.in_volcano(m, t):
 				astar.set_point_solid(t, true)
 				continue
 			var cost := 1.0
@@ -373,15 +373,15 @@ static func set_piece(m: MapData, t: Vector2i, kind: String, owner: int, materia
 			"material":
 				p["material"] = material
 			_:
-				if kind == "town_hall" or p["kind"] == "town_hall":
-					return "Erase it first: the town hall is bigger than the other pieces"
+				if MapData.piece_size(kind) != MapData.piece_size(p["kind"]):
+					return "Erase it first: the two pieces differ in size"
 				p["kind"] = kind
 		return foot
 	if kind in ["erase", "flip", "material"]:
 		return "No village piece there"
 	if owner < 0 or owner >= m.villages.size():
 		return "Place or pick a village first"
-	if kind == "town_hall" and m.village_pieces(owner).any(func(p: Dictionary) -> bool: return p["kind"] == "town_hall"):
+	if kind == BuildingData.TOWN_HALL and m.village_pieces(owner).any(func(p: Dictionary) -> bool: return p["kind"] == BuildingData.TOWN_HALL):
 		return "Village %d has its town hall already: erase that one first" % (owner + 1)
 	var piece := {"kind": kind, "tile": t, "flip": false, "owner": owner, "material": material}
 	var free := MapCheckFree.new(m)
@@ -446,6 +446,8 @@ static func add_object(m: MapData, kind: String, t: Vector2i, size: int = 1) -> 
 			if g < 0:
 				return "A camp guards a treasure: place one first (one without a camp)"
 			o.merge({"tier": int(m.objects[g]["tier"]), "guards": g, "monsters": (Config.CAMP_MONSTERS[int(m.objects[g]["tier"]) - 1] as Array).duplicate()})
+			# The treasure it guards names it: the camp's index once it is added.
+			m.objects[g]["guard"] = m.objects.size()
 		"unlock":
 			var sd := UnlockSiteData.find(&"stone_circle")
 			o.merge({"site": "stone_circle", "unlocks": String(sd.unlocks), "wave": sd.wave})
@@ -459,10 +461,7 @@ static func add_object(m: MapData, kind: String, t: Vector2i, size: int = 1) -> 
 	if not o.has("art"):
 		o["art"] = MapJson.object_art(o)
 	m.objects.append(o)
-	var i := m.objects.size() - 1
-	if kind == "camp":
-		m.objects[o["guards"]]["guard"] = i
-	return i
+	return m.objects.size() - 1
 
 
 ## Moves object `i` to `t`.

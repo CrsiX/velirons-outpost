@@ -17,8 +17,14 @@ func building() -> StringName:
 	return StringName(str(data.get("building", "watchtower")))
 
 
+## The art of a ruined `building` (its art's ruin form), "" for no building kind.
+static func art_of(building_kind: StringName) -> String:
+	var d := BuildingData.find(building_kind)
+	return d.art + "_ruin" if d else ""
+
+
 func art() -> String:
-	return "barracks_ruin" if building() == "barracks" else "watchtower_ruin"
+	return art_of(building())
 
 
 func display_name() -> String:

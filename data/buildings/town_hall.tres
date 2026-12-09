@@ -30,3 +30,4 @@ level_table = ExtResource("2_n6v8b")
 piece = true
 material_scaled = true
 script_class = ExtResource("9_script")
+plan_color = Color(0.76078431, 0.47843137, 0.22745098, 1)

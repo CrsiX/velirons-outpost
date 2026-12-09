@@ -58,7 +58,7 @@ static func _tidy_tile(m: MapData, t: Vector2i, pieces: Dictionary, objects: Dic
 	var v := m.get_terrain(t)
 	# Under a village piece: ground, a gate on road; nothing grows there.
 	if pieces.has(t):
-		if pieces[t] == "gate":
+		if pieces[t] == BuildingData.GATE:
 			m.set_terrain(t, MapData.Terrain.ROAD)
 		elif v != MapData.Terrain.GRASS and v != MapData.Terrain.DESERT:
 			m.set_terrain(t, ground(m, t))

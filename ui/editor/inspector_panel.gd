@@ -331,7 +331,7 @@ func _village_info(i: int) -> void:
 	head.add_theme_color_override("font_color", Config.VILLAGE_COLORS[i % Config.VILLAGE_COLORS.size()])  # (its village colour, from the data)
 	selection.add_child(head)
 	var pieces := m.village_pieces(i)
-	var huts := pieces.filter(func(p: Dictionary) -> bool: return p["kind"] == "hut").size()
+	var huts := pieces.filter(func(p: Dictionary) -> bool: return p["kind"] == BuildingData.HUT).size()
 	selection.add_child(make_label("%d pieces (%d huts), %d gates, %d spawns, slice %d%s" % [pieces.size(), huts, (v["gates"] as Array).size(),
 		(v["home_spawns"] as Array).size(), int(v.get("slice", 0)) + 1, "" if MapChecks.standard_layout(m, i) else "\nNot the standard layout"], &"EditorSmallLabel"))
 	var row := HBoxContainer.new()

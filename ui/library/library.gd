@@ -623,7 +623,7 @@ static func _buildings() -> Array[Dictionary]:
 		var kind := id
 		var b := BuildingData.find(id)
 		var f := PackedStringArray()
-		if kind == "hut":
+		if b.rebuilt:
 			f.append("Rebuild: %s · %s s" % [Hut.rebuild_cost().text(), _n(b.build_time)])
 		else:
 			f.append("Cost: %s · built in %s s · %dx%d" % [b.cost.text(), _n(b.build_time), b.size, b.size])
@@ -647,7 +647,7 @@ static func _buildings() -> Array[Dictionary]:
 			"training":
 				f.append("The hero passes on %s XP per second" % _n(HeroData.instance().train_rate))
 			"lightstone":
-				f.append("Lights up %s tiles around it" % _n(Config.LIGHTSTONE_SIGHT))
+				f.append("Lights up %s tiles around it" % _n(b.sight))
 			"market":
 				f.append_array(_market_facts())
 			"warehouse":
@@ -689,11 +689,12 @@ static func _buildings() -> Array[Dictionary]:
 
 ## "HP 100 / 200 / 400" (per level) and what a repair costs.
 static func _hp_fact(kind: StringName) -> String:
+	var d := BuildingData.find(kind)
 	var parts := PackedStringArray()
-	for v in BuildingData.find(kind).hp:
+	for v in d.hp:
 		parts.append(_n(v))
-	if kind == "hut":
-		return "HP 1: any enemy that gets to it burns it"
+	if d.rebuilt:
+		return "HP %s: any enemy that gets to it burns it" % " / ".join(parts)
 	return "HP %s · repairs cost up to %s %% of the material spent on it" % [" / ".join(parts), _n(Config.REPAIR_SHARE * 100.0)]
 
 
@@ -864,10 +865,8 @@ static func _places() -> Array[Dictionary]:
 		"text": "An old watchtower, fallen apart. Only the hero can claim it (Explore mode); then a builder restores it, and it's yours.",
 		"facts": PackedStringArray(["Claiming takes %s s" % _n(Config.RUIN_CLAIM_TIME), "Restoring costs %s (half a watchtower)" % Config.cost_text(restore)])})
 	for id in UnlockSiteData.ids():
-		var kind := String(id)
 		var s := UnlockSiteData.find(id)
-		var art := kind if ResourceLoader.exists("res://art/%s.svg" % kind) else kind + "_ruin"
-		out.append({"name": s.display_name, "art": art, "text": s.rumour,
+		out.append({"name": s.display_name, "art": s.art, "text": s.rumour,
 			"facts": PackedStringArray([
 				"Awakens at wave %d" % s.wave,
 				"The hero unlocks the %s there for every village (Explore mode, %s s)" % [Game.kind_name(s.unlocks).to_lower(), _n(s.visit_time)],

@@ -24,3 +24,5 @@ material_scaled = true
 script_class = ExtResource("9_script")
 solid = true
 barrier = true
+flips = true
+plan_color = Color(0.41960784, 0.38039216, 0.34509804, 1)

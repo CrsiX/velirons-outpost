@@ -17,6 +17,14 @@ extends Resource
 ## sprites in code, so one .tscn per kind is a later refactor
 ## (docs/data-refactor-plan.md, phase 6).
 
+## Ids that code means as that one kind: the map's own rules (a village has a
+## gate, huts and one town hall; the map's gates are its roads' ends) and the
+## tutorial's fixed camp tile.
+const CAMP := &"camp"
+const GATE := &"gate"
+const HUT := &"hut"
+const TOWN_HALL := &"town_hall"
+
 ## What the player calls it ("Watchtower").
 @export var display_name := ""
 ## The line in the Build tab and the library.
@@ -30,7 +38,8 @@ extends Resource
 @export var build_time := 0.0
 ## Its square footprint, in tiles.
 @export var size := 1
-## Its art name (the Build tab, the library, the placing preview).
+## Its art name (the Build tab, the library, the placing preview); "<art>_ruin"
+## is its ruin's (a devastated or ruined one, a ruin on the map).
 @export var art := ""
 ## Its defence class (data/defense_classes/); "": by its material (the
 ## pieces whose material scales them; Building.defense).
@@ -69,6 +78,25 @@ extends Resource
 ## wall, the wall tower): its building gets a BarrierPart (Building.barrier),
 ## which the siege, murder holes and feather boots go by.
 @export var barrier := false
+## Burnt down, it is rebuilt on its lot (Hut.rebuild_cost), never repaired:
+## the hut.
+@export var rebuilt := false
+## It needs ground where things grow: not on desert, nor in a zone with
+## `no_farms` (the farm).
+@export var needs_soil := false
+## Its free starting spot (Config.START_BUILDINGS) is by the forest's edge,
+## with trees close by (the worker camp).
+@export var by_forest := false
+## How far a working one sees, in tiles, where that is its own and not the
+## usual by its size (Building.sight_radius): the light stone. The placing
+## preview rings it. 0: the usual.
+@export var sight := 0.0
+## Its art follows the map's `flip` (mirrored on a village's left and right
+## edges): the wall and the gate.
+@export var flips := false
+## Its colour in the map's top-down plan (MapPlan): the village's pieces and
+## the hut. Magenta: none set, so it shows.
+@export var plan_color := Color.MAGENTA
 
 static var _table: DataTable
 

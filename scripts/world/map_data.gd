@@ -278,27 +278,34 @@ func copy() -> MapData:
 
 
 ## The standard village (Config.VILLAGE_LAYOUT) around `center`: [{kind, tile,
-## flip, material}], all of `material`, in row order. The town hall is one
-## piece on its anchor (top-left) tile.
+## flip, material}], all of `material`, in row order. A piece bigger than a
+## tile (the town hall) is one piece on its anchor, from its first letter.
 static func standard_pieces(center: Vector2i, material := "stone") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var n := Config.VILLAGE_LAYOUT.size()
 	var o := center - Vector2i(n / 2, n / 2)
-	var hall := false
+	var covered := {}
 	for row in n:
 		for col in n:
 			var kind: String = Config.VILLAGE_LAYOUT_KINDS.get(Config.VILLAGE_LAYOUT[row][col], "")
-			if kind == "" or (kind == "town_hall" and hall):
+			var t := o + Vector2i(col, row)
+			if kind == "" or covered.has(t):
 				continue
-			hall = hall or kind == "town_hall"
-			# Walls on the left/right edges run along the grid's y axis: mirrored.
-			out.append({"kind": kind, "tile": o + Vector2i(col, row), "flip": kind != "town_hall" and (col == 0 or col == n - 1), "material": material})
+			var size := piece_size(kind)
+			# Its letters' top-left one comes first; Building.footprint is around the anchor.
+			var anchor := t + Vector2i.ONE * ((size - 1) / 2)
+			for f in Building.footprint(anchor, size):
+				covered[f] = true
+			# One-tile pieces on the left/right edges run along the grid's y axis: mirrored.
+			out.append({"kind": kind, "tile": anchor, "flip": size == 1 and (col == 0 or col == n - 1), "material": material})
 	return out
 
 
-## Side length of a village piece's square footprint (the town hall's 2, else 1).
+## Side length of a village piece's square footprint (its data's size; 1
+## for no building kind).
 static func piece_size(kind: String) -> int:
-	return BuildingData.find(&"town_hall").size if kind == "town_hall" else 1
+	var d := BuildingData.find(StringName(kind))
+	return d.size if d else 1
 
 
 ## Every tile piece `p` ({kind, tile}) covers.
@@ -344,7 +351,7 @@ func derive() -> void:
 			var pr := Rect2i(t, Vector2i.ONE * MapData.piece_size(p["kind"]))
 			rect = pr if first else rect.merge(pr)
 			first = false
-			if p["kind"] == "gate":
+			if p["kind"] == BuildingData.GATE:
 				vg.append(t)
 		vg.sort_custom(MapData.row_order)
 		v["rect"] = rect

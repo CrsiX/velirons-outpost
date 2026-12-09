@@ -53,18 +53,18 @@ func sight_radius() -> float:
 		return 0.0
 	if tearing_down:
 		return super.sight_radius()
-	return Config.LIGHTSTONE_SIGHT if complete else 0.0
+	return building_data().sight if complete else 0.0
 
 
 ## A working light stone explores what it lights.
 func explore_radius() -> float:
-	return Config.LIGHTSTONE_SIGHT if working() else 0.0
+	return building_data().sight if working() else 0.0
 
 
 func info() -> Dictionary:
 	var d := super.info()
 	if working():
 		var lines: Array[String] = d["lines"]
-		lines.append("Lights up the land within %.1f tiles." % Config.LIGHTSTONE_SIGHT)
+		lines.append("Lights up the land within %.1f tiles." % building_data().sight)
 		lines.append("Works on its own; no one can be stationed here.")
 	return d

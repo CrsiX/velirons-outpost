@@ -39,8 +39,9 @@ func placement_error(kind: StringName, tile: Vector2i, free: bool = false) -> St
 		if not free and not game.fog.is_explored_by(village.id, t):
 			return "Unexplored land"
 		if map.in_village(t) and not (game.scenario and game.scenario.spec.build_inside) and not (free and spec.inside):
-			# Inside, only a 1x1 building on a free tile (docs/village-design.md §3.1).
-			if spec.size != 1 or kind == "hut" or free:
+			# Inside, only a 1x1 building the player orders, on a free tile
+			# (docs/village-design.md §3.1).
+			if spec.size != 1 or not spec.buyable or free:
 				return "Must be outside the village walls"
 			if map.is_village_path(t):
 				return "Keep the village's paths free"
@@ -56,18 +57,18 @@ func placement_error(kind: StringName, tile: Vector2i, free: bool = false) -> St
 			MapData.Terrain.MOUNTAIN:
 				return "Mountains are in the way"
 			MapData.Terrain.DESERT:
-				if kind == "farm":
+				if spec.needs_soil:
 					return "Nothing grows in the desert"
 			MapData.Terrain.WATER, MapData.Terrain.SHALLOW:
 				return "Water is in the way"
 			MapData.Terrain.LAVA:
 				return "Lava is in the way"
-		if kind == "farm" and map.zone_data(t).no_farms:
+		if spec.needs_soil and map.zone_data(t).no_farms:
 			return "Nothing grows in the %s" % map.zone_data(t).display_name.to_lower()
 		if map.near_crater(t):
 			return "Too close to the volcano"
-	if kind == "market":
-		var err := _market_error(tile)
+	if spec is MarketData:
+		var err := _market_error(spec, tile)
 		if err != "":
 			return err
 	if spec.solid and not _reachable_side(Building.footprint(tile, spec.size)):
@@ -78,11 +79,11 @@ func placement_error(kind: StringName, tile: Vector2i, free: bool = false) -> St
 
 
 ## The marketplace: one per village (its site counts), and a side of it on a road.
-func _market_error(tile: Vector2i) -> String:
+func _market_error(spec: BuildingData, tile: Vector2i) -> String:
 	for b in village.buildings():
-		if b.kind == "market":
+		if b.building_data() is MarketData:
 			return "The village has a marketplace already"
-	var foot := Building.footprint(tile, BuildingData.find(&"market").size)
+	var foot := Building.footprint(tile, spec.size)
 	for t in foot:
 		for n in MapData.neighbors4(t):
 			if not foot.has(n) and game.map.in_bounds(n) and game.map.get_terrain(n) == MapData.Terrain.ROAD:
@@ -482,7 +483,7 @@ func build_starting() -> void:
 
 func _start_spot(kind: StringName) -> Vector2i:
 	var fixed := Config.TUTORIAL_CAMP_TILE
-	if kind == "camp" and game.tutorial_mode and fixed != Vector2i(-1, -1) and placement_error(kind, fixed, true) == "":
+	if kind == BuildingData.CAMP and game.tutorial_mode and fixed != Vector2i(-1, -1) and placement_error(kind, fixed, true) == "":
 		return fixed
 	# Anywhere near the village, not crowding a gate; a camp wants trees close by.
 	var centre := village.center
@@ -494,7 +495,7 @@ func _start_spot(kind: StringName) -> Vector2i:
 			if placement_error(kind, t, true) != "" or _next_to_gate(t) or _hidden(t):
 				continue
 			var score := Vector2(t).distance_to(Vector2(centre))
-			if kind == "camp":
+			if BuildingData.find(kind).by_forest:
 				var trees := _trees_near(t, 5)
 				if trees < 6:
 					continue

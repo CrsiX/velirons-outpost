@@ -655,7 +655,7 @@ func _test_building_fog() -> void:
 	var tpatch := around(tower.tile, tower.sight_radius())
 	var bpatch: Array[Vector2i] = []
 	bpatch.assign(around(barracks.tile, barracks.activation_range() + 1.0).filter(func(t: Vector2i) -> bool: return Vector2(t).distance_to(barracks.act_center()) <= barracks.activation_range()))
-	var spatch := around(stone.tile, Config.LIGHTSTONE_SIGHT)
+	var spatch := around(stone.tile, stone.building_data().sight)
 	unexplore(tpatch)
 	unexplore(bpatch)
 	unexplore(spatch)

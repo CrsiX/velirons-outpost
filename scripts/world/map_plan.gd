@@ -14,7 +14,6 @@ const OBJECT_COLORS := {
 	"treasure": Color("f2c230"), "camp": Color("b0381f"), "unlock": Color("b777ff"), "ruin": Color("f4f0e6"),
 	"lair": Color("1b1411"), "mine": Color("ff8a1f"),
 }
-const PIECE_COLORS := {"wall": Color("6b6158"), "gate": Color("c8a46a"), "wall_tower": Color("4a423b"), "hut": Color("a0704a"), "town_hall": Color("c27a3a")}
 const ROAD := Color("f2e2b0")
 const MOUNTAIN := Color("8a837c")
 const WATER := Color("2f5f8f")
@@ -50,10 +49,11 @@ static func ground_color(m: MapData, t: Vector2i) -> Color:
 
 
 ## The colour of tile `t` in the plan: its ground, or the village piece on it
-## (`pieces`: MapTidy.piece_tiles).
+## (`pieces`: MapTidy.piece_tiles; a piece's BuildingData.plan_color).
 static func tile_color(m: MapData, t: Vector2i, pieces: Dictionary) -> Color:
 	if pieces.has(t):
-		return PIECE_COLORS.get(pieces[t], Color.MAGENTA)
+		var d := BuildingData.find(StringName(str(pieces[t])))
+		return d.plan_color if d else Color.MAGENTA
 	return ground_color(m, t)
 
 

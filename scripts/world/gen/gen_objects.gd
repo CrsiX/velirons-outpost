@@ -240,8 +240,6 @@ func _treasure_kind(t: Vector2i) -> String:
 		var kind := String(id)
 		var zones := spec.zones
 		var fits := zones.is_empty() or zones.has(z) or (zones.has("beach") and c.beaches.has(t)) or (zones.has("hills") and c.h(t) > 0.65)
-		if kind == "shipwreck" and not c.beaches.has(t):
-			fits = false
 		if fits:
 			weights[kind] = spec.weight
 	return c.pick(weights) if not weights.is_empty() else "chest"
@@ -309,7 +307,7 @@ func _unlock_sites() -> void:
 				t = _sample(s, band + Vector2(-2, 6), func(p: Vector2i) -> bool: return _free(p, 1, vi, 3.0))
 			if t.x < 0:
 				continue
-			_add({"kind": "unlock", "site": kind, "art": kind if kind == "stone_circle" else kind + "_ruin", "tile": t, "size": 1, "slice": s, "unlocks": String(spec.unlocks), "wave": spec.wave})
+			_add({"kind": "unlock", "site": kind, "art": spec.art, "tile": t, "size": 1, "slice": s, "unlocks": String(spec.unlocks), "wave": spec.wave})
 			placed += 1
 		if placed == 0:
 			c.fail("no room for any %s" % kind)

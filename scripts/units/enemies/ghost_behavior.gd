@@ -168,7 +168,7 @@ static func _revealed(enemy: Enemy) -> bool:
 	if Combat.in_holy_aura(enemy.game, enemy.grid_pos):
 		return true
 	for b in enemy.game.world.buildings:
-		if b is LightStone and b.working() and Vector2(b.tile).distance_to(enemy.grid_pos) <= Config.LIGHTSTONE_SIGHT:
+		if b is LightStone and b.working() and Vector2(b.tile).distance_to(enemy.grid_pos) <= b.building_data().sight:
 			return true
 	for node in enemy.game.get_tree().get_nodes_in_group("heroes"):  # (a hero's lantern)
 		var h := node as Hero

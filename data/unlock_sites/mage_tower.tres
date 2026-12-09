@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_8o5u3")
 display_name = "Mage's tower"
+art = "mage_tower_ruin"
 unlocks = &"apprentice"
 wave = 5
 distance = Vector2(15, 22)

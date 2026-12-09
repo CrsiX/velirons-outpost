@@ -22,3 +22,4 @@ hp = Array[float]([100.0])
 script_class = ExtResource("9_script")
 buyable = true
 can_tear_down = true
+needs_soil = true

@@ -94,17 +94,14 @@ func _add_piece(p: Dictionary, ruined: bool) -> void:
 	var kind: String = p["kind"]
 	var mat: String = p.get("material", "stone")
 	var pm := PieceMaterialData.find(StringName(mat))
-	var art := pm.art_name(kind)
-	if ruined:
-		art = pm.art_name("town_hall_ruin" if kind == "town_hall" else "hut_ruin")
-	var s := Art.sprite(art)
-	s.position = Building.anchor_world(p["tile"], MapData.piece_size(kind))
-	if kind in ["wall", "gate"]:
+	var data := BuildingData.find(StringName(kind))
+	var s := Art.sprite(pm.art_name(data.art + "_ruin" if ruined else kind))
+	s.position = Building.anchor_world(p["tile"], data.size)
+	if data.flips:
 		s.flip_h = p["flip"]
 	things.add_child(s)
 	_built.append(s)
 	# A tower's front (the platform's rim before its unit) is a sprite of its own.
-	var data := BuildingData.find(StringName(kind))
 	if data is TowerData:
 		var f := Art.sprite(pm.art_name(data.art + "_front"))
 		f.position = Vector2(0, 0.01)

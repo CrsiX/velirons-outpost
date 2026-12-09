@@ -675,9 +675,7 @@ func _preview(tile: Vector2i) -> void:
 	var size := bd.size
 	var tiles := Building.footprint(tile, size)
 	var art := bd.art
-	var rng := (bd as TowerData).base_range if bd is TowerData else 0.0
-	if build_kind == "lightstone":
-		rng = Config.LIGHTSTONE_SIGHT
+	var rng := (bd as TowerData).base_range if bd is TowerData else bd.sight
 	world.overlay.show_ghost(art, Building.anchor_world(tile, size), tiles, ok, Vector2(tile), rng, player_village.banner_tint())
 
 
@@ -1274,7 +1272,7 @@ func items_enabled() -> bool:
 ## Can `kind` be built (a scenario may allow only some buildings; the
 ## campaign's own kinds, the stall, only where a scenario lists them)?
 func allows_building(kind: StringName) -> bool:
-	if kind == "market" and not market_enabled():
+	if BuildingData.find(kind) is MarketData and not market_enabled():
 		return false
 	if scenario == null:
 		return not (BuildingData.exists(kind) and BuildingData.find(kind).campaign)

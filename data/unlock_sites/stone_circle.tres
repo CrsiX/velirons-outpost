@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_gvj4s")
 display_name = "Stone circle"
+art = "stone_circle"
 unlocks = &"summoner"
 wave = 3
 distance = Vector2(12, 18)

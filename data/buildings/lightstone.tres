@@ -22,3 +22,4 @@ script_class = ExtResource("9_script")
 buyable = true
 can_tear_down = true
 solid = true
+sight = 5.0

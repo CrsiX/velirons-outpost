@@ -75,12 +75,12 @@ static func _village(out: Array[Dictionary], m: MapData, i: int, objects: Dictio
 		if not MapData.piece_footprint(p).all(func(t: Vector2i) -> bool: return m.in_bounds(t)):
 			_add(out, "error", "%s: a %s lies outside the map" % [name, str(p["kind"]).replace("_", " ")], center)
 			break
-	if not own.any(func(p: Dictionary) -> bool: return p["kind"] == "gate"):
+	if not own.any(func(p: Dictionary) -> bool: return p["kind"] == BuildingData.GATE):
 		_add(out, "error", "%s has no gate" % name, center)
-	if not own.any(func(p: Dictionary) -> bool: return p["kind"] == "hut"):
+	if not own.any(func(p: Dictionary) -> bool: return p["kind"] == BuildingData.HUT):
 		_add(out, "error", "%s has no hut" % name, center)
 	# Exactly one town hall (docs/village-design.md §3a): never added by the game.
-	var own_halls := own.filter(func(p: Dictionary) -> bool: return p["kind"] == "town_hall")
+	var own_halls := own.filter(func(p: Dictionary) -> bool: return p["kind"] == BuildingData.TOWN_HALL)
 	if halls and own_halls.is_empty():
 		_add(out, "error", "%s has no town hall: place one in the map editor" % name, center)
 	elif halls and own_halls.size() > 1:
@@ -165,7 +165,8 @@ static func _walkable(m: MapData, pieces: Dictionary, objects: Dictionary) -> Pa
 				continue
 			if objects.has(n) and m.objects[objects[n]]["kind"] == "lair":
 				continue
-			if pieces.get(n, "") in ["wall", "wall_tower"]:
+			var piece := BuildingData.find(StringName(str(pieces.get(n, ""))))
+			if piece != null and piece.solid:
 				continue
 			reach[m.index(n)] = 1
 			queue.append(n)

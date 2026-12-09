@@ -278,8 +278,8 @@ static func object_art(o: Dictionary) -> String:
 	match str(o["kind"]):
 		"treasure": return str(o["treasure"])
 		"camp": return "camp"
-		"unlock": return str(o["site"]) if o["site"] == "stone_circle" else str(o["site"]) + "_ruin"
-		"ruin": return "barracks_ruin" if str(o.get("building", "watchtower")) == "barracks" else "watchtower_ruin"
+		"unlock": return UnlockSite.dormant_art(StringName(str(o["site"])))
+		"ruin": return RuinedTower.art_of(StringName(str(o.get("building", "watchtower"))))
 		"mine": return "mine"
 	return str(o.get("art", ""))
 

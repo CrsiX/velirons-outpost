@@ -684,9 +684,9 @@ func _run() -> void:
 	for y in range(-6, 7):
 		for x in range(-6, 7):
 			var t := ls_spot + Vector2i(x, y)
-			if map.is_explored(t) and Vector2(x, y).length() <= Config.LIGHTSTONE_SIGHT and not map.is_watched(t):
+			if map.is_explored(t) and Vector2(x, y).length() <= ls.building_data().sight and not map.is_watched(t):
 				lit = false
-	check(lit, "light stone keeps %.1f tiles under surveillance without anyone in it" % Config.LIGHTSTONE_SIGHT)
+	check(lit, "light stone keeps %.1f tiles under surveillance without anyone in it" % ls.building_data().sight)
 	var ls_building: Building = ls
 	check(not (ls_building is Tower) and game.army.station_error(null, game.world.pick_building(ls.position + Vector2(0, -40)) as Tower) != "", "nobody can be stationed on a light stone")
 
