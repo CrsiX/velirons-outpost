@@ -7,6 +7,11 @@ extends BalancePart
 ## the next wave early. It holds back while the economy needs the material
 ## (BalancePlayer.no_farm / repair_wanted / want_materials).
 
+## The kinds of defence building it places, each placed and scored its own way.
+const WATCHTOWER := &"watchtower"
+const BARRACKS := &"barracks"
+const TRAINING := &"training"
+
 var _profile: Dictionary
 ## Posts' round-robin counters for choosing a unit kind.
 var _turn := {"tower": 0, "wall": 0, "barracks": 0}
@@ -81,16 +86,16 @@ func _defence_buildings() -> void:
 	if p.no_farm or p.repair_wanted or p.want_materials > 0 or p.economy.economy_first() or p.economy.site_open():
 		return  # (want_materials: what the economy, the marketplace or the town hall waits for comes first)
 	if _training_due():
-		_place("training")  # (before the towers: they would keep taking the material)
+		_place(TRAINING)  # (before the towers: they would keep taking the material)
 		return
 	var tw: Array = _profile["towers"]
 	var want_towers := mini(int(tw[2]), int(tw[0]) + int(floorf(float(tw[1]) * _wave())))
 	# (No new post while two stand empty: nobody to man them.)
 	if _free_posts() < 2:
-		if _buildings_of("watchtower").size() < want_towers:
-			_place("watchtower")
-		if _buildings_of("barracks").size() < _scheduled(_profile["barracks"]):
-			_place("barracks")
+		if _buildings_of(WATCHTOWER).size() < want_towers:
+			_place(WATCHTOWER)
+		if _buildings_of(BARRACKS).size() < _scheduled(_profile["barracks"]):
+			_place(BARRACKS)
 
 
 ## The wave ends only when its water monsters are dead: once they are all that
@@ -108,36 +113,36 @@ func _water_defence() -> void:
 		_water_only_since = game.clock
 	if game.clock - _water_only_since < 15.0 or float(p.no_spot.get("water", -1.0)) > game.clock:
 		return
-	var cost := BuildingData.find(&"watchtower").cost.to_dict()
+	var cost := BuildingData.find(WATCHTOWER).cost.to_dict()
 	if not _can_afford(cost):
 		_note_missing(cost)
 		return
 	var target := foes[0].current_tile()
 	var best := Vector2i(-1, -1)
 	var best_d := INF
-	var reach := (BuildingData.find(&"watchtower") as TowerData).range_at(Config.PIECE_BASE_MAX_LEVEL)  # (the top level without the Fortifications advancements)
+	var reach := (BuildingData.find(WATCHTOWER) as TowerData).range_at(Config.PIECE_BASE_MAX_LEVEL)  # (the top level without the Fortifications advancements)
 	for dy in range(-7, 8):
 		for dx in range(-7, 8):
 			var t := target + Vector2i(dx, dy)
 			var d := Vector2(t).distance_to(Vector2(target))
-			if d <= reach - 0.3 and d < best_d and game.construction.placement_error("watchtower", t) == "":
+			if d <= reach - 0.3 and d < best_d and game.construction.placement_error(WATCHTOWER, t) == "":
 				best = t
 				best_d = d
 	p.no_spot["water"] = game.clock + 60.0
 	if best != Vector2i(-1, -1):
-		_cmd("place_building", {"kind": "watchtower", "tile": best})
+		_cmd("place_building", {"kind": String(WATCHTOWER), "tile": best})
 
 
 func _spot_context(kind: StringName) -> Dictionary:
-	return _covered_roads(kind) if kind == "watchtower" or kind == "barracks" else {}
+	return _covered_roads(kind) if kind == WATCHTOWER or kind == BARRACKS else {}
 
 
 func _score(kind: StringName, t: Vector2i, size: int, ctx: Dictionary) -> float:
-	if kind != "watchtower" and kind != "barracks":
+	if kind != WATCHTOWER and kind != BARRACKS:
 		return super._score(kind, t, size, ctx)  # training grounds, light stones: close to home
 	var c := _centre(t, size)
 	var dist := c.distance_to(Vector2(village.center))
-	var reach := (BuildingData.find(&"watchtower") as TowerData).base_range if kind == "watchtower" else _barracks_range()
+	var reach := (BuildingData.find(WATCHTOWER) as TowerData).base_range if kind == WATCHTOWER else _barracks_range()
 	var gain := 0
 	var support := 0.0
 	for r in _approach_roads():
@@ -148,7 +153,7 @@ func _score(kind: StringName, t: Vector2i, size: int, ctx: Dictionary) -> float:
 		return -INF
 	if not _params["barracks_support"]:
 		return float(gain) - 0.15 * dist
-	if kind == "barracks":
+	if kind == BARRACKS:
 		# Where towers (the higher the better) shoot over its fighting
 		# ground; anywhere only while there is no tower yet.
 		if support <= 0.0 and not _support.is_empty():
@@ -196,7 +201,7 @@ func _covered_roads(kind: StringName) -> Dictionary:
 			continue
 		var reach: float = (post as Tower).range_tiles() if post is Tower else _barracks_range()
 		var pc := _centre(post.tile, post.size)
-		var own := not together or (post is Tower) == (kind == "watchtower")
+		var own := not together or (post is Tower) == (kind == WATCHTOWER)
 		for r in _approach_roads():
 			if pc.distance_to(Vector2(r)) > reach:
 				continue
@@ -212,7 +217,7 @@ func _covered_roads(kind: StringName) -> Dictionary:
 ## Whether a tower shoots over road a barracks fights on.
 func _supports_barracks(t: Tower) -> bool:
 	var tc := _centre(t.tile, t.size)
-	for b in _buildings_of("barracks"):
+	for b in _buildings_of(BARRACKS):
 		var bk := b as Barracks
 		for r in _approach_roads():
 			if bk.act_center().distance_to(Vector2(r)) <= bk.activation_range() and tc.distance_to(Vector2(r)) <= t.range_tiles():
@@ -286,7 +291,7 @@ func _next_kind(cls: String) -> String:
 ## stay there).
 func _training() -> void:
 	_prune_held()
-	for b in _buildings_of("training"):
+	for b in _buildings_of(TRAINING):
 		var g := b as TrainingGrounds
 		if not g.working():
 			continue
@@ -451,7 +456,10 @@ func _branch_fits(u: MilitaryUnit, branch: String) -> bool:
 	var posts := MilitaryData.find(StringName(branch)).posts
 	if u.post != null and posts.has(u.post.post_kind()):
 		return true
-	return not _buildings_of("barracks").is_empty() and posts.has("barracks")
+	for b in _buildings_of(BARRACKS):
+		if posts.has((b as Barracks).post_kind()):
+			return true
+	return false
 
 
 ## The training grounds are due (from the profile's wave) and not there yet:
@@ -459,16 +467,16 @@ func _branch_fits(u: MilitaryUnit, branch: String) -> bool:
 ## their gold alone, or the price would never be saved.
 func _training_due() -> bool:
 	var tr := int(_profile["training"])
-	return tr > 0 and _wave() >= tr and _buildings_of("training").is_empty()
+	return tr > 0 and _wave() >= tr and _buildings_of(TRAINING).is_empty()
 
 
 func _training_reserve() -> int:
-	return BuildingData.find(&"training").cost.gold if _training_due() else 0
+	return BuildingData.find(TRAINING).cost.gold if _training_due() else 0
 
 
 ## A level-1 barracks' turn-out range.
 static func _barracks_range() -> float:
-	return (BuildingData.find(&"barracks").at_level(1) as BarracksLevelData).turn_out_range
+	return (BuildingData.find(BARRACKS).at_level(1) as BarracksLevelData).turn_out_range
 
 
 ## Gold that other spending leaves alone: the unit an empty post waits for,

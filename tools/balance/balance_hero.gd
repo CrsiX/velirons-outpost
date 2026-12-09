@@ -102,7 +102,7 @@ func _corpses_to_gather() -> bool:
 
 
 func _grounds() -> TrainingGrounds:
-	for b in _buildings_of("training"):
+	for b in _buildings_of(BalanceMilitary.TRAINING):
 		if b.working():
 			return b as TrainingGrounds
 	return null

@@ -281,7 +281,7 @@ func _extend_road(m: MapData, t: Vector2i, dir: Vector2i) -> Vector2i:
 ## A ruin by the road from map edge `ru.edge`, `ru.at` road tiles from the
 ## village's gate: on the nearest open land next to that road tile. "" or why not.
 func _add_ruin(m: MapData, ru: Dictionary) -> String:
-	var size := 2 if str(ru["building"]) == "barracks" else 1
+	var size := MapData.piece_size(str(ru["building"]))
 	var res = _add_by_road(m, ru, "ruin", size)
 	if res is String:
 		return res

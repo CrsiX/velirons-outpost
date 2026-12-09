@@ -13,7 +13,9 @@ extends BalancePart
 ## Whatever waits for material holds back every other use of it
 ## (BalancePlayer.repair_wanted), and only these buy material with gold.
 
-const PIECES: Array[String] = ["gate", "wall", "wall_tower"]
+## The farm, the economy building it places and scores its own way (the
+## worker camp is BuildingData.CAMP).
+const FARM := &"farm"
 
 var _eco: Dictionary = BalanceConfig.ECONOMY
 ## Game clock since when no farm stood (-1: one stands).
@@ -68,12 +70,12 @@ func _cancel_stuck_sites() -> void:
 ## their HP, the most broken first. One that waits for material holds back
 ## every other use of it, and gold buys the material.
 func _repair_pieces() -> void:
-	_repair(func(b: Building) -> bool: return PIECES.has(b.kind))
+	_repair(func(b: Building) -> bool: return b.barrier != null)
 
 
 ## Every other building (the farm excepted: _ensure_farm repairs a broken one).
 func _repair_rest() -> void:
-	_repair(func(b: Building) -> bool: return not PIECES.has(b.kind))
+	_repair(func(b: Building) -> bool: return b.barrier == null)
 
 
 func _repair(wanted: Callable) -> void:
@@ -118,7 +120,7 @@ func _restore_ruins() -> void:
 ## one nobody repairs yet is not one).
 func _farms() -> Array[Building]:
 	var out: Array[Building] = []
-	for b in _buildings_of("farm"):
+	for b in _buildings_of(FARM):
 		if not b.devastated or b.repairing:
 			out.append(b)
 	return out
@@ -152,7 +154,7 @@ func _farm_unmanned() -> bool:
 func _ensure_farm() -> void:
 	if not p.no_farm:
 		return
-	for b in _buildings_of("farm"):
+	for b in _buildings_of(FARM):
 		if b.devastated and not b.repairing and b.can_repair():
 			var cost := b.repair_cost()
 			if _can_afford(cost):
@@ -160,18 +162,18 @@ func _ensure_farm() -> void:
 			else:
 				_note_missing(cost, true, true)
 			return
-	_place("farm")
+	_place(FARM)
 	p.no_farm = _farm_wanted()
 
 
 func _critical_kind(kind: StringName) -> bool:
 	# (gold buys material only for a farm: the one that is missing, or the one
 	# the schedule wants by now)
-	return kind == "farm" and (p.no_farm or _farms().size() < _scheduled(_eco["farms"]))
+	return kind == FARM and (p.no_farm or _farms().size() < _scheduled(_eco["farms"]))
 
 
 func _retry(kind: StringName) -> float:
-	return 4.0 if kind == "farm" and p.no_farm else 20.0
+	return 4.0 if kind == FARM and p.no_farm else 20.0
 
 
 ## Idle villagers go to the workplaces nobody works at (the game does it by
@@ -244,9 +246,9 @@ func _make_room() -> void:
 func _role_ready(role: String) -> bool:
 	match role:
 		"farmer":
-			return _working("farm") > village.population.count("farmer")
+			return _working(FARM) > village.population.count("farmer")
 		"forester":
-			return _working("camp") > village.population.count("forester")
+			return _working(BuildingData.CAMP) > village.population.count("forester")
 		"gatherer":
 			return _wave() >= 1
 		"miner":
@@ -256,7 +258,7 @@ func _role_ready(role: String) -> bool:
 
 ## Finished `kind` buildings that do their job (a worker only has something to
 ## do at one of these).
-func _working(kind: String) -> int:
+func _working(kind: StringName) -> int:
 	var n := 0
 	for b in _buildings_of(kind):
 		if b.complete and b.working():
@@ -269,7 +271,7 @@ func _working(kind: String) -> int:
 ## military holds its new buildings and upgrades meanwhile; not for longer than
 ## BalanceConfig.BOT "economy_site_patience" s, or a site nobody can reach would stop it.
 func site_open() -> bool:
-	for kind: String in ["farm", "camp"]:
+	for kind: StringName in [FARM, BuildingData.CAMP]:
 		for b in _buildings_of(kind):
 			if not b.complete and game.clock - b.queued_at < float(_params["economy_site_patience"]):
 				return true
@@ -296,12 +298,12 @@ func _economy_buildings() -> void:
 	if p.repair_wanted:
 		return
 	if _farms().size() < farms:
-		_place("farm")
+		_place(FARM)
 	p.no_farm = _farm_wanted()
 	if p.no_farm:
 		return
-	if _buildings_of("camp").size() < _camps_wanted():
-		_place("camp")
+	if _buildings_of(BuildingData.CAMP).size() < _camps_wanted():
+		_place(BuildingData.CAMP)
 
 
 ## Worker camps: the schedule's, then one more while the foresters bring in
@@ -309,7 +311,7 @@ func _economy_buildings() -> void:
 func _camps_wanted() -> int:
 	var want := _camps()
 	var top := int(_eco.get("max_camps", want))
-	var have := _buildings_of("camp").size()
+	var have := _buildings_of(BuildingData.CAMP).size()
 	if have >= want and have < top and _wave() >= 1 and _material_rate() >= 0.0 \
 			and _material_rate() < float(_eco.get("material_rate", 0.0)):
 		return have + 1
@@ -343,7 +345,7 @@ func _log_materials() -> void:
 func schedule_met() -> bool:
 	if p.no_farm or p.farm_unmanned or p.repair_wanted or p.want_critical:
 		return false
-	if _farms().size() < _scheduled(_eco["farms"]) or _buildings_of("camp").size() < _camps():
+	if _farms().size() < _scheduled(_eco["farms"]) or _buildings_of(BuildingData.CAMP).size() < _camps():
 		return false
 	var pop := village.population
 	return pop.vacant_workplaces("farmer").is_empty() and pop.vacant_workplaces("forester").is_empty()
@@ -352,14 +354,14 @@ func schedule_met() -> bool:
 ## Before the first wave the economy comes first: the camps the schedule
 ## wants and their foresters before any new post.
 func economy_first() -> bool:
-	return _wave() == 0 and _buildings_of("camp").size() < _camps()
+	return _wave() == 0 and _buildings_of(BuildingData.CAMP).size() < _camps()
 
 
 func _score(kind: StringName, t: Vector2i, size: int, ctx: Dictionary) -> float:
 	var c := _centre(t, size)
 	var dist := c.distance_to(Vector2(village.center))
 	match kind:
-		"farm":
+		FARM:
 			var meadow := 0
 			var wet := false
 			for f in Building.footprint(t, size):
@@ -370,7 +372,7 @@ func _score(kind: StringName, t: Vector2i, size: int, ctx: Dictionary) -> float:
 			# (Near a road only where nothing else fits: the rats.)
 			var road := float(_params["farm_road_penalty"]) if _road_within(c, float(size) / 2.0 + float(_params["farm_road_gap"])) else 0.0
 			return -dist - road + (4.0 if meadow * 2 > size * size else 0.0) + (2.0 if wet else 0.0)
-		"camp":
+		BuildingData.CAMP:
 			var trees := _trees_near(t, 7)
 			return -INF if trees < 4 else float(trees) * 0.3 - dist * 0.5
 	return super._score(kind, t, size, ctx)

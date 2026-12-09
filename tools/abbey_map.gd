@@ -462,7 +462,7 @@ func _objects(kept: Array[Dictionary]) -> void:
 	var abbey := _treasure_at(ISLAND + Vector2i(1, 1), 2, "abbey", 3, {})
 	_camp_at(abbey, ISLAND + Vector2i(1, -1), ["vampire", "vampire", "skeleton"])
 	for ru: Array in ISLAND_RUINS:
-		var size := 2 if ru[0] == "barracks" else 1
+		var size := MapData.piece_size(str(ru[0]))
 		var t: Vector2i = ISLAND + (ru[1] as Vector2i)
 		for q in Building.footprint(t, size):
 			m.set_terrain(q, MapTidy.ground(m, q))
