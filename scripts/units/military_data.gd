@@ -43,8 +43,9 @@ enum Stat {
 ## library's order, and the Army tab's for the recruitable ones.
 @export var order := 0
 @export var role := Role.RANGED
-## The post kinds it can serve on ("tower", "barracks"; training grounds take
-## anyone, a druids' grove only druids: MilitaryUnit.fits).
+## The post kinds it can serve on (MilitaryPost.post_kind: "tower",
+## "barracks", "grove" for a druids' grove; training grounds take anyone:
+## MilitaryUnit.fits).
 @export var posts: Array[StringName] = []
 ## Recruitable in the Army tab (the base units); specialisations come only
 ## from upgrades.

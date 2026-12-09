@@ -785,7 +785,7 @@ static func _restore_unit(game: Game, d: Dictionary) -> void:
 	var pos: Vector2 = d.get("pos", Vector2(v.center))
 	match u.state:
 		MilitaryUnit.State.STATIONED:
-			if post and post.can_garrison() and _slot_free(post, u.slot) and u.fits(post.post_kind()):
+			if post and post.can_garrison() and _slot_free(post, u.slot) and u.fits(post):
 				u.post = post
 				post.set_slot(u.slot, u)
 			else:

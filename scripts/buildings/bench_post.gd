@@ -63,6 +63,10 @@ func post_kind() -> StringName:
 	return &"barracks"
 
 
+func where_text() -> String:
+	return "in barracks"
+
+
 ## Enemies this close (tiles from act_center) make everyone turn out.
 func activation_range() -> float:
 	return 0.0

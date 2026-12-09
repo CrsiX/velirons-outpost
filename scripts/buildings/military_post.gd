@@ -24,9 +24,20 @@ func can_garrison() -> bool:
 	return working()
 
 
-## "tower", "barracks" or "training" (which units fit: MilitaryUnit.fits).
+## Which units serve here: those whose `MilitaryData.posts` hold it
+## ("tower"; bench posts "barracks", a druids' grove "grove"). MilitaryUnit.fits.
 func post_kind() -> StringName:
 	return &"tower"
+
+
+## Does any unit fit, whatever its posts (the training grounds)? MilitaryUnit.fits.
+func takes_anyone() -> bool:
+	return false
+
+
+## Where its units serve, for "A shield bearer can't serve on towers".
+func where_text() -> String:
+	return "on towers"
 
 
 func capacity() -> int:

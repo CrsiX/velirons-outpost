@@ -104,12 +104,10 @@ func role() -> MilitaryData.Role:
 	return data().role
 
 
-## Can it serve on this kind of post ("tower", "barracks"; training grounds
-## take anyone; a druids' grove only druids)?
-func fits(post_kind: StringName) -> bool:
-	if post_kind == "grove":
-		return kind == "druid"
-	return post_kind == "training" or data().posts.has(post_kind)
+## Can it serve on `post`? Its data's `posts` name the post kinds it serves
+## on (MilitaryPost.post_kind); the training grounds take anyone.
+func fits(post: MilitaryPost) -> bool:
+	return post.takes_anyone() or data().posts.has(post.post_kind())
 
 
 func state_text() -> String:

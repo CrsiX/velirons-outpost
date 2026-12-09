@@ -252,7 +252,7 @@ func _post_class(post: MilitaryPost) -> String:
 ## A unit waiting in the reserve that fits `post` (and is any use there).
 func _reserve_unit_for(post: MilitaryPost) -> MilitaryUnit:
 	for u in village.army.reserve():
-		if not u.is_downed() and u.fits(post.post_kind()) and village.army.station_error(u, post) == "":
+		if not u.is_downed() and u.fits(post) and village.army.station_error(u, post) == "":
 			return u
 	return null
 
@@ -345,7 +345,7 @@ func _send_back(t: MilitaryUnit) -> void:
 		var weakest: MilitaryUnit = null
 		for u in village.army.units:
 			if u.state == MilitaryUnit.State.STATIONED and u.post != null and not (u.post is TrainingGrounds) \
-					and t.fits(u.post.post_kind()) and u.level < t.level and (weakest == null or u.level < weakest.level):
+					and t.fits(u.post) and u.level < t.level and (weakest == null or u.level < weakest.level):
 				weakest = u
 		if weakest == null:
 			_cmd("withdraw_unit", {"unit": t.nid})  # (nothing better to do for it: the reserve)
@@ -360,7 +360,7 @@ func _send_back(t: MilitaryUnit) -> void:
 func _free_post_for(t: MilitaryUnit) -> MilitaryPost:
 	for post in _posts():
 		if not (post is TrainingGrounds) and post.free_slot() >= 0 and not _held.has(post.nid) \
-				and t.fits(post.post_kind()) and village.army.transfer_error(t, post) == "":
+				and t.fits(post) and village.army.transfer_error(t, post) == "":
 			return post
 	return null
 

@@ -112,8 +112,8 @@ func _post_error(unit: MilitaryUnit, post: MilitaryPost, from: Vector2i) -> Stri
 		return "Pick a finished tower, barracks or training grounds"
 	if post.village != unit.village:
 		return "That isn't your tower"
-	if not unit.fits(post.post_kind()):
-		return "A %s can't serve %s" % [unit.display_name().to_lower(), "on towers" if post.post_kind() == "tower" else "in barracks"]
+	if not unit.fits(post):
+		return "A %s can't serve %s" % [unit.display_name().to_lower(), post.where_text()]
 	if post.free_slot() < 0:
 		if post.capacity() == 1:
 			return "A unit is already marching there" if post.incoming != null else "Already manned: withdraw its unit first"
@@ -188,8 +188,8 @@ func swap_error(a: MilitaryUnit, b: MilitaryUnit) -> String:
 	for pair in [[a, pb], [b, pa]]:
 		var u: MilitaryUnit = pair[0]
 		var p: MilitaryPost = pair[1]
-		if not u.fits(p.post_kind()):
-			return "A %s can't serve %s" % [u.display_name().to_lower(), "on towers" if p.post_kind() == "tower" else "in barracks"]
+		if not u.fits(p):
+			return "A %s can't serve %s" % [u.display_name().to_lower(), p.where_text()]
 	if game.world.pathing.find_path(pa.work_tile(), pb.work_tile()).is_empty():
 		return "No path there"
 	return ""
@@ -468,7 +468,7 @@ func upgrade(unit: MilitaryUnit, to: StringName = &"") -> bool:
 		village.events.debug("level-up %s to level %d for %s" % [unit.label(), unit.level + 1, (opt["cost"] as Cost).text()])
 	else:
 		village.events.info("%s trained as a %s" % [was, unit.display_name()])
-		if is_instance_valid(unit.post) and unit.state in [MilitaryUnit.State.STATIONED, MilitaryUnit.State.MARCHING] and not unit.fits(unit.post.post_kind()):
+		if is_instance_valid(unit.post) and unit.state in [MilitaryUnit.State.STATIONED, MilitaryUnit.State.MARCHING] and not unit.fits(unit.post):
 			village.events.info("The %s can't serve on the %s: back to the reserve" % [unit.display_name().to_lower(), unit.post.display_name().to_lower()])
 			unstation(unit)
 	village.sound("build")

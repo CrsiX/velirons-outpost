@@ -38,6 +38,10 @@ func post_kind() -> StringName:
 	return &"training"
 
 
+func takes_anyone() -> bool:
+	return true
+
+
 ## The stationed unit, if it is here and can still level up by training.
 func trainable_unit() -> MilitaryUnit:
 	if working() and garrison != null and garrison.state == MilitaryUnit.State.STATIONED and garrison.can_train():

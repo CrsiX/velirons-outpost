@@ -1682,7 +1682,7 @@ func _scenario_8() -> void:
 	for post in posts:
 		if game.army.reserve().is_empty():
 			break
-		var u: MilitaryUnit = game.army.reserve().filter(func(m: MilitaryUnit) -> bool: return m.fits(post.post_kind()))[0] if game.army.reserve().any(func(m: MilitaryUnit) -> bool: return m.fits(post.post_kind())) else null
+		var u: MilitaryUnit = game.army.reserve().filter(func(m: MilitaryUnit) -> bool: return m.fits(post))[0] if game.army.reserve().any(func(m: MilitaryUnit) -> bool: return m.fits(post)) else null
 		if u:
 			cmd("station_unit", {"unit": u.nid, "post": post.nid})
 			i += 1
@@ -2594,7 +2594,7 @@ func _scenario_11() -> void:
 	var posts: Array = sc.towers(true).filter(func(b: Building) -> bool: return b.working() and (b as Tower).garrison == null)
 	posts.append_array(v.buildings().filter(func(b: Building) -> bool: return b is Barracks))
 	for post in posts:
-		var fit := game.army.reserve().filter(func(m: MilitaryUnit) -> bool: return m.fits(post.post_kind()))
+		var fit := game.army.reserve().filter(func(m: MilitaryUnit) -> bool: return m.fits(post))
 		if not fit.is_empty():
 			cmd("station_unit", {"unit": (fit[0] as MilitaryUnit).nid, "post": post.nid})
 	var guard := Timer.new()

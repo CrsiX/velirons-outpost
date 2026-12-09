@@ -274,9 +274,13 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
   its `BarrierPart`), the watchtower a `Watchtower` (`extends Tower`; what "the player's towers"
   means, `is Watchtower`), the town hall a `TownHall`. A tower's look and name come from its data
   (`art`, `display_name`), so a new tower kind is a `.tres` naming its script.
+- Which units serve where is data: a unit's `MilitaryData.posts` lists the post kinds it serves
+  on (`MilitaryPost.post_kind`: towers "tower", bench posts "barracks"), and `MilitaryUnit.fits`
+  only asks it, so a new unit or post needs no code there. The training grounds take anyone
+  (`MilitaryPost.takes_anyone`); the refusal names the post's own place (`where_text`).
 - Summoners (all three kinds) can serve on towers or in barracks. A druids' **grove** (`Grove`,
-  campaign only: a `Barracks` with post kind "grove") takes only druids; scenario 7's take no
-  orders (`MilitaryUnit.bound`, §3b).
+  campaign only: a `Barracks` with post kind "grove") takes only druids: only the druid's data
+  lists "grove". Scenario 7's take no orders (`MilitaryUnit.bound`, §3b).
 - Healing mages work from towers (around the tower) and from barracks (they go out with the others
   when enemies come near).
 - Shield bearers, warriors, berserkers, halberdiers and Inquisitors are barracks-only.
