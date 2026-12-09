@@ -1,20 +1,20 @@
 class_name Soldier
 extends Unit
 ## The body of a MilitaryUnit outside: walking to or from a post (or another
-## village), or out on a barracks sortie. Soldiers watch their surroundings
+## village), or out on a sortie from a bench post (BenchPost). Soldiers watch their surroundings
 ## (surveillance) and can be hurt (enemies stop to fight them; witches'
 ## spells hit them): the damage goes to the unit's HP, and at 0 it is downed
 ## (Army.down). Walking soldiers don't fight back, they keep walking.
 ##
-## On a sortie (docs/military-design.md §5) it fights near its barracks:
+## On a sortie (docs/military-design.md §5) it fights near its bench post:
 ## melee units close in and strike; ranged units walk until the nearest enemy
 ## is within their own range, then shoot (their behavior, with this body as
 ## the post); healers stay with their comrades; summoners step outside and
 ## summon; a High Priest (support) keeps with its comrades and blesses them.
-## They never chase beyond the barracks' range + SORTIE_LEASH and walk back to
+## They never chase beyond the post's turn-out range + SORTIE_LEASH and walk back to
 ## their bench once no enemy is left in range. They step down from their bench
 ## to the yard's way out (LEAVE) and back onto it (SEAT), so nobody pops in or
-## out of sight at the barracks. An Inquisitor picks its target
+## out of sight at the post. An Inquisitor picks its target
 ## by its "hunt" priorities (witches, then the unholy; see _hunt_distance).
 ## A warrior shouts his war cry while out (Combat.war_cry); a halberdier goes
 ## for flyers too; a berserker turns redder as it loses HP (its rage:
@@ -26,9 +26,10 @@ enum Mode { WALK, LEAVE, SORTIE, BACK, SEAT }
 
 var unit: MilitaryUnit
 var mode := Mode.WALK
-var barracks: Barracks = null
+## The bench post it turned out from (on a sortie).
+var bench_post: BenchPost = null
 ## Out to guard this farm, stall or market (a Larder) against rats (else:
-## around the barracks).
+## around its bench post).
 var farm: Larder = null
 var target: Enemy = null
 var _think := 0.0
@@ -83,8 +84,8 @@ func refresh_kind() -> void:
 	queue_redraw()
 
 
-func start_sortie(b: Barracks, p_farm: Larder = null) -> void:
-	barracks = b
+func start_sortie(b: BenchPost, p_farm: Larder = null) -> void:
+	bench_post = b
 	farm = p_farm
 	mode = Mode.SORTIE
 	_calm = 0.0
@@ -125,16 +126,16 @@ func _process(delta: float) -> void:
 				arrived.emit(self)
 
 
-# --- barracks sortie ------------------------------------------------------------------------
+# --- bench post sortie ---------------------------------------------------------------------
 
 ## Out on a sortie (stepping down from its bench counts; walking back doesn't).
 func out_fighting() -> bool:
 	return mode == Mode.SORTIE or mode == Mode.LEAVE
 
 
-## Back at the barracks: up onto its bench (then it is home).
+## Back at its bench post: up onto its bench (then it is home).
 func _to_bench() -> void:
-	var bench := barracks.bench_point(unit) if is_instance_valid(barracks) else Vector2.INF
+	var bench := bench_post.bench_point(unit) if is_instance_valid(bench_post) else Vector2.INF
 	if not bench.is_finite():
 		arrived.emit(self)
 		return
@@ -143,7 +144,7 @@ func _to_bench() -> void:
 
 
 func _sortie(delta: float) -> void:
-	if not is_instance_valid(barracks):
+	if not is_instance_valid(bench_post):
 		mode = Mode.WALK
 		arrived.emit(self)
 		return
@@ -153,14 +154,14 @@ func _sortie(delta: float) -> void:
 		_war_cry(delta)
 	if _think <= 0.0:
 		_think = 0.3
-		if farm != null and (not is_instance_valid(farm) or barracks.enemy_near()):
+		if farm != null and (not is_instance_valid(farm) or bench_post.enemy_near()):
 			farm = null  # a real threat at the barracks comes first
 		target = _nearest_foe()
 	if target == null:
 		_calm += delta
 		if _calm >= 1.0:  # nobody left in range: back to the bench
 			mode = Mode.BACK
-			if not walk_to(barracks.work_tile()):
+			if not walk_to(bench_post.work_tile()):
 				_to_bench()
 		elif unit.role() in [MilitaryData.Role.HEALER, MilitaryData.Role.SUMMONER, MilitaryData.Role.SUPPORT]:
 			unit.behavior.tick(self, unit, delta)
@@ -195,7 +196,7 @@ func _sortie(delta: float) -> void:
 			unit.behavior.tick(self, unit, delta)
 
 
-## The enemy within the barracks' reach nearest to this soldier. With "hunt"
+## The enemy within its bench post's reach nearest to this soldier. With "hunt"
 ## priorities (Inquisitor) the lowest effective distance (see _hunt_distance);
 ## it keeps its current target unless another is hunt_switch tiles better.
 ## Held by an octopus's arm, it fights the arm. Monsters under water are no
@@ -203,8 +204,8 @@ func _sortie(delta: float) -> void:
 func _nearest_foe() -> Enemy:
 	if is_instance_valid(held_by) and not held_by.dead:
 		return held_by as Enemy
-	var reach := barracks.activation_range() + Config.SORTIE_LEASH
-	var home := barracks.act_center()
+	var reach := bench_post.activation_range() + Config.SORTIE_LEASH
+	var home := bench_post.act_center()
 	if farm != null:
 		reach = Config.FARM_DEFENSE_LEASH
 		home = Vector2(farm.tile)
@@ -296,16 +297,16 @@ func _close_in(delta: float, to: Vector2) -> void:
 	step_path(delta)
 
 
-## Where the other units out from the same barracks are (or its door).
+## Where the other units out from the same bench post are (or its door).
 func _comrades_center() -> Vector2:
 	var sum := Vector2.ZERO
 	var n := 0
 	for s in get_tree().get_nodes_in_group("field_units"):
 		var so := s as Soldier
-		if so != self and so.barracks == barracks and so.out_fighting() and not so.dead:
+		if so != self and so.bench_post == bench_post and so.out_fighting() and not so.dead:
 			sum += so.grid_pos
 			n += 1
-	return sum / n if n > 0 else Vector2(barracks.work_tile())
+	return sum / n if n > 0 else Vector2(bench_post.work_tile())
 
 
 ## Hungry (its village out of food), it walks Config.HUNGER_PENALTY slower.

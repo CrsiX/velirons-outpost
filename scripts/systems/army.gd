@@ -87,14 +87,14 @@ func _process(delta: float) -> void:
 	for u in units:
 		match u.state:
 			MilitaryUnit.State.DOWNED:
-				# (a High Priest's aura over its barracks speeds it up)
-				u.revive_left -= delta * (Combat.revive_rate(game, u.post as Barracks) if u.revive_at_post and u.post is Barracks else 1.0)
+				# (a High Priest's aura over its bench post speeds it up)
+				u.revive_left -= delta * (Combat.revive_rate(game, u.post as BenchPost) if u.revive_at_post and u.post is BenchPost else 1.0)
 				if u.revive_left <= 0.0:
 					revive(u)
 			MilitaryUnit.State.RESERVE:
 				u.heal(Config.UNIT_REGEN * delta)
 			MilitaryUnit.State.STATIONED:
-				if u.post is Barracks and not u.out:
+				if u.post is BenchPost and not u.out:
 					u.heal(Config.UNIT_REGEN * delta)  # resting on the bench
 
 
@@ -336,14 +336,14 @@ func _free_reservation(unit: MilitaryUnit) -> void:
 		p.refresh()
 
 
-# --- barracks sorties -----------------------------------------------------------------------
+# --- bench post sorties ---------------------------------------------------------------------
 
-## A unit on a barracks bench goes out to fight (near the barracks, or to
+## A unit on a bench (BenchPost) goes out to fight (near its post, or to
 ## guard `farm`, any Larder, against rats).
 func sortie(unit: MilitaryUnit, farm: Larder = null) -> void:
-	if unit.state != MilitaryUnit.State.STATIONED or unit.out or not (unit.post is Barracks):
+	if unit.state != MilitaryUnit.State.STATIONED or unit.out or not (unit.post is BenchPost):
 		return
-	var b := unit.post as Barracks
+	var b := unit.post as BenchPost
 	unit.out = true
 	var s := _spawn_walker(unit, b.work_tile())
 	s.start_sortie(b, farm)
@@ -366,11 +366,11 @@ func back_to_bench(unit: MilitaryUnit) -> void:
 # --- downed and back ------------------------------------------------------------------------
 
 ## HP ran out (only possible outside). It vanishes and comes back later: on its
-## barracks bench if it belongs to barracks, else in the reserve.
+## bench if it belongs to a bench post, else in the reserve.
 func down(unit: MilitaryUnit, source = null) -> void:
 	if unit.is_downed():
 		return
-	var at_bench := unit.state == MilitaryUnit.State.STATIONED and unit.post is Barracks
+	var at_bench := unit.state == MilitaryUnit.State.STATIONED and unit.post is BenchPost
 	village.events.info("%s was downed by %s" % [unit.label().capitalize(), game.who(source)])
 	game.stats.count(village, "units_downed")
 	if is_instance_valid(unit.walker):

@@ -234,7 +234,9 @@ builder's time (the *Upgrade* command towers use):
   level `bench_range_level` (`data/building_levels/barracks.tres`): the last line of defence against a breach and
   what stands just outside the gates.
   - **How it is built:** the bench is a post of its own for the army (`HallBench`, a one-bench
-    `Barracks`), so every sortie, revive, aura and upkeep rule of barracks applies unchanged. It
+    `BenchPost`, the barracks' base class), so every sortie, revive, aura and upkeep rule of
+    barracks applies unchanged, while code about the barracks building (`is Barracks`) never
+    sees it. It
     belongs to the hall otherwise: no tiles or HP of its own, never a raid target, no panel (the
     hall's panel shows it), and the hall carries it in saves and co-op snapshots (its id). One
     building with two kinds of post was the alternative; it would have meant teaching the army
@@ -541,7 +543,7 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
   tab) are in CLAUDE.md "Controls" and tested by build_bot.
 - **Code:** `Building` (site / complete base, tear-down); `Workplace` → `Larder` (a stock rats
   eat) → `Farm`, `Stall`, `Market`, and `Workplace` → `WorkerCamp`;
-  `MilitaryPost` → `Tower`, `Barracks`, `TrainingGrounds`; `LightStone`, `Hut`, `StaticPiece` (the wall) → `Gate`, all
+  `MilitaryPost` → `Tower`, `BenchPost` (→ `Barracks` → `Grove`, and `HallBench`), `TrainingGrounds`; `LightStone`, `Hut`, `StaticPiece` (the wall) → `Gate`, all
   in scripts/buildings/; `Construction` (scripts/systems/construction.gd) validates, places, keeps
   the job queue, handles upgrades, repairs, devastation, rebuilds and tear-downs.
 

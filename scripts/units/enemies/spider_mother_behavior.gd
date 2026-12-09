@@ -83,14 +83,14 @@ func on_death(_enemy: Enemy) -> void:
 	clutch.clear()
 
 
-## A manned tower or barracks of any village within r tiles whose units fight
+## A manned tower or bench post of any village within r tiles whose units fight
 ## (not a Healing Mage's or a High Priest's; training grounds don't count).
 static func post_near(enemy: Enemy, r: float) -> bool:
 	for b in enemy.game.world.military_posts():
-		if not (b is Tower or b is Barracks) or not b.working():
+		if not (b is Tower or b is BenchPost) or not b.working():
 			continue
 		var post := b as MilitaryPost
-		var c := (b as Tower).act_center() if b is Tower else (b as Barracks).act_center()
+		var c := (b as Tower).act_center() if b is Tower else (b as BenchPost).act_center()
 		if c.distance_to(enemy.grid_pos) > r:
 			continue
 		for u in post.units():

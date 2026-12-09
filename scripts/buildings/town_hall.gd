@@ -7,7 +7,7 @@ extends Tower
 ## look and range). Devastated, the village's last stand starts
 ## (Village.last_stand, §3b): it must be repaired to full HP in time. It
 ## follows the village's piece material like the walls. From level
-## bench_from its bench (HallBench, a one-bench barracks on its front tile)
+## bench_from its bench (HallBench, a one-bench BenchPost on its front tile)
 ## takes a unit too. A material may name it otherwise (its hall_name in data/piece_materials/:
 ## wood's is the Field Command, a war tent): display_name, name_in_text.
 ## With the advancement Hall quarters it is a home for one villager

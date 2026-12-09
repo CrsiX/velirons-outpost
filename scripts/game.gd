@@ -502,7 +502,7 @@ func select(b: Building) -> void:
 	events.debug("select %s" % b.label())
 	if b is Tower and b.complete:
 		world.overlay.show_selection(b.tiles(), (b as Tower).act_center(), b.range_tiles())
-	elif b is Barracks and b.complete:
+	elif b is BenchPost and b.complete:
 		world.overlay.show_selection(b.tiles(), b.act_center(), b.activation_range())
 	else:
 		world.overlay.show_selection(b.tiles())
@@ -698,8 +698,8 @@ func select_unit(unit: MilitaryUnit) -> void:
 	var p := unit.post
 	if p is Tower:
 		world.overlay.show_selection(p.tiles(), (p as Tower).act_center(), (p as Tower).range_tiles())
-	elif p is Barracks:
-		world.overlay.show_selection(post_tiles(p), (p as Barracks).act_center(), (p as Barracks).activation_range())
+	elif p is BenchPost:
+		world.overlay.show_selection(post_tiles(p), (p as BenchPost).act_center(), (p as BenchPost).activation_range())
 	else:
 		world.overlay.show_selection(p.tiles())
 	events.debug("select %s on %s" % [unit.label(), p.label()])

@@ -3,7 +3,8 @@ extends Building
 ## A building with slots for military units, which walk there from the
 ## village when stationed and back when withdrawn (see Army). Towers (1 slot)
 ## let the unit fight from the tower; the training grounds (1 slot) let the
-## hero train it; barracks (1-3 benches) send their units out to fight.
+## hero train it; bench posts (BenchPost: barracks, the town hall's bench)
+## send their units out to fight.
 ## `garrison` / `incoming` are slot 0, for the one-slot posts.
 
 ## Stationed unit per slot (null = free), and the unit marching to each slot.

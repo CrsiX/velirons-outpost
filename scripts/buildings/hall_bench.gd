@@ -1,10 +1,10 @@
 class_name HallBench
-extends Barracks
+extends BenchPost
 ## The town hall's bench (docs/village-design.md §3a): from level
-## TownHallData bench_from one barracks bench on the hall's front
-## (bottom-right) tile, whose unit turns out with the range of a barracks at
-## level bench_range_level. For the army it is a barracks of its own (every
-## sortie, revive and aura rule of barracks applies); otherwise it is part of
+## TownHallData bench_from one bench on the hall's front (bottom-right) tile,
+## whose unit turns out with the range of a barracks at level
+## bench_range_level. For the army it is a bench post of its own (every
+## sortie, revive and aura rule of bench posts applies); otherwise it is part of
 ## the hall: no tiles of its own, no HP, never picked, no panel (the hall's
 ## shows it), never saved or sent to co-op clients by itself (TownHall carries
 ## its id and its bench).
@@ -29,12 +29,7 @@ func _build_visuals() -> void:
 
 func refresh() -> void:
 	fit_slots()
-	var s := _bench_sprites[0]
-	var u: MilitaryUnit = slots[0]
-	s.visible = working() and u != null and not u.out
-	if s.visible:
-		UnitFx.show_unit(s, u.kind)
-		s.modulate = Color(1, 1, 1, 0.35) if u.is_downed() else Color.WHITE
+	_refresh_benches(working())
 	queue_redraw()
 
 
@@ -67,11 +62,6 @@ func activation_range() -> float:
 ## A barracks' turn-out range at the hall's bench_range_level.
 static func bench_range() -> float:
 	return (BuildingData.find(&"barracks").at_level(TownHallData.instance().bench_range_level) as BarracksLevelData).turn_out_range
-
-
-## Its unit turns out from the bench tile.
-func act_center() -> Vector2:
-	return Vector2(tile)
 
 
 ## Only while its hall has the bench and works.
