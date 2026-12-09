@@ -576,8 +576,9 @@ without making building free.
 
 The fog has three states: unexplored (black), explored (terrain known, enemies hidden), and
 under surveillance (clear). The rendering is `FogLayer`; the observers are anything in the
-"observers" group. Sight radii are constants in config.gd (`HUT_SIGHT`, `GATE_SIGHT`,
-`BUILDING_SIGHT`, `TOWER_SIGHT_BONUS`, `UNIT_SIGHT`; the light stone's is its data's `sight`); a manned tower sees a
+"observers" group. Shared sight radii are constants in config.gd (`BUILDING_SIGHT`, `TOWER_SIGHT_BONUS`,
+`UNIT_SIGHT`); a kind with its own (the light stone, the hut, the gate) has it in its data's
+`sight`; a manned tower sees a
 little beyond its range, so a unit is never shot at from the dark.
 
 - Building sight is measured from the anchor tile (`Building.sight_radius`, `sight_center`), not

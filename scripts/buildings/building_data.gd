@@ -88,8 +88,9 @@ const TOWN_HALL := &"town_hall"
 ## with trees close by (the worker camp).
 @export var by_forest := false
 ## How far a working one sees, in tiles, where that is its own and not the
-## usual by its size (Building.sight_radius): the light stone. The placing
-## preview rings it. 0: the usual.
+## usual by its size (Building.sight_radius): the light stone (which also
+## lights it up), an intact hut, the gate. The placing preview rings it. 0:
+## the usual.
 @export var sight := 0.0
 ## Its art follows the map's `flip` (mirrored on a village's left and right
 ## edges): the wall and the gate.

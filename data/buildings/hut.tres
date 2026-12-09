@@ -20,4 +20,5 @@ defense = &"civilian"
 hp = Array[float]([1.0])
 script_class = ExtResource("9_script")
 rebuilt = true
+sight = 4.0
 plan_color = Color(0.62745098, 0.43921569, 0.29019608, 1)

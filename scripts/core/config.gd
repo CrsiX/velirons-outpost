@@ -334,14 +334,13 @@ const MINE_GOLD_RATE := 0.25  # gold per second
 const MINE_REACH := 2.0
 
 ## Sight: explored tiles are only "under surveillance" (enemies visible) near
-## observers. Building sight is BUILDING_SIGHT + size / 2 (whole tiles) around the anchor tile.
+## observers. Building sight is BUILDING_SIGHT + size / 2 (whole tiles) around the anchor tile;
+## a kind that sees its own distance has it in its data's `sight` (BuildingData).
 const UNIT_SIGHT := 4.0  # villagers and soldiers outside the walls
 ## Every unit of ours outside (villagers, the hero, soldiers, summons,
 ## caravans) also explores the fog this close around it, whatever it's doing.
 ## The hero earns XP for it like for exploring. Explorers see further.
 const UNIT_REVEAL := 1.8
-const HUT_SIGHT := 4.0  # every intact hut
-const GATE_SIGHT := 3.0  # every gate, manned or not
 const BUILDING_SIGHT := 3.0  # every other finished building
 const TOWER_SIGHT_BONUS := 0.7  # manned towers see this far beyond their range
 

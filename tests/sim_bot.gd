@@ -569,7 +569,9 @@ func _run() -> void:
 	# land around a villager outside is.
 	var ex0: Explorer = civs("explorer")[0]
 	check(not game.fog.is_watched(game.player_village.center + Vector2i(0, -6)) or not ex0.at_home, "explored land without observers is only darkened")
-	# Buildings watch their surroundings: huts 4 tiles, gates and others 3.
+	# Buildings watch their surroundings: huts and gates as far as their data's sight.
+	var hut_sight := BuildingData.find(BuildingData.HUT).sight
+	var gate_sight := BuildingData.find(BuildingData.GATE).sight
 	var hut_ok := true
 	var gate_ok := true
 	for y in map.size:
@@ -578,13 +580,13 @@ func _run() -> void:
 			if not map.is_explored(t):
 				continue
 			for h in game.world.intact_huts():
-				if Vector2(t).distance_to(Vector2(h.tile)) <= Config.HUT_SIGHT and not map.is_watched(t):
+				if Vector2(t).distance_to(Vector2(h.tile)) <= hut_sight and not map.is_watched(t):
 					hut_ok = false
 			for g in map.gates:
-				if Vector2(t).distance_to(Vector2(g)) <= Config.GATE_SIGHT and not map.is_watched(t):
+				if Vector2(t).distance_to(Vector2(g)) <= gate_sight and not map.is_watched(t):
 					gate_ok = false
-	check(hut_ok, "every tile within %d of a hut is under surveillance" % int(Config.HUT_SIGHT))
-	check(gate_ok, "every tile within %d of an (unmanned) gate is under surveillance" % int(Config.GATE_SIGHT))
+	check(hut_ok, "every tile within %d of a hut is under surveillance" % int(hut_sight))
+	check(gate_ok, "every tile within %d of an (unmanned) gate is under surveillance" % int(gate_sight))
 	if not ex0.at_home:
 		check(game.fog.is_watched(ex0.current_tile()), "land around a villager outside is under surveillance")
 

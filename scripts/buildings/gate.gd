@@ -5,11 +5,12 @@ extends StaticPiece
 ## their road are held up at it (Enemy, Config.SIEGE_SLIP_TIME).
 
 
-## Gates always keep watch, even though nobody mans them (until devastated).
+## Gates always keep watch as far as their data's `sight`, even though nobody
+## mans them (until devastated).
 func sight_radius() -> float:
 	if devastated:
 		return 0.0
-	return Config.GATE_SIGHT
+	return building_data().sight
 
 
 func _hold_line() -> String:

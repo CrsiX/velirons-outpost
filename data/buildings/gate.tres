@@ -23,5 +23,6 @@ piece = true
 material_scaled = true
 script_class = ExtResource("9_script")
 barrier = true
+sight = 3.0
 flips = true
 plan_color = Color(0.78431373, 0.64313725, 0.41568627, 1)
