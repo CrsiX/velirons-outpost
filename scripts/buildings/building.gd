@@ -90,6 +90,9 @@ const TEARDOWN_COLOR := Color("a8553a")
 var sprite: Sprite2D
 ## In front of the selection and hiding it: drawn see-through, picked last.
 var see_through := false
+## Its part of the village's defence ring (BarrierPart), made in setup() when
+## its data says `barrier`; null for every other building.
+var barrier: BarrierPart = null
 
 
 func setup(p_game: Game, p_kind: StringName, p_tile: Vector2i, p_complete: bool) -> void:
@@ -102,6 +105,9 @@ func setup(p_game: Game, p_kind: StringName, p_tile: Vector2i, p_complete: bool)
 		size = d.size
 	build_time = (d.build_time if d else 1.0) * material_factor()
 	hp = max_hp()
+	if d and d.barrier:
+		barrier = BarrierPart.new(self)
+		add_child(barrier)
 	position = Building.anchor_world(tile, size)
 	add_to_group("observers")
 	_build_visuals()
@@ -139,15 +145,20 @@ func display_name() -> String:
 	return d.display_name if d else kind.capitalize()
 
 
+## Its name in running text: "watchtower", "gate" (not "village gate").
+func noun() -> String:
+	return display_name().to_lower().trim_prefix("village ")
+
+
 ## Log name, numbered per kind: "watchtower 2", "farm 1", "hut 4".
 func label() -> String:
-	var n := display_name().to_lower().trim_prefix("village ")
-	return "%s %d" % [n, uid]
+	return "%s %d" % [noun(), uid]
 
 
-## Blocks civilian movement? Sites never do, so builders can walk onto them.
+## Blocks civilian movement? Sites never do, so builders can walk onto them,
+## nor devastated buildings.
 func is_solid() -> bool:
-	return false
+	return complete and not devastated and is_solid_when_complete()
 
 
 ## Tile a builder stands on while working (and units step on and off a
@@ -186,8 +197,10 @@ func neighbour_tiles() -> Array[Vector2i]:
 	return out
 
 
+## Blocks its tiles once finished (its data's `solid`).
 func is_solid_when_complete() -> bool:
-	return false
+	var d := building_data()
+	return d != null and d.solid
 
 
 # --- surveillance (group "observers") -------------------------------------------
@@ -315,8 +328,8 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 	var before := hp
 	hp = maxf(hp - amount, 0.0)
 	game.siege.on_damaged(self, source, before - hp)
-	if category == Damage.Category.MELEE:
-		_spikes(source)
+	if category == Damage.Category.MELEE and barrier != null:
+		barrier.strike_back(source)
 	queue_redraw()
 	if sprite:
 		for s: Sprite2D in [sprite, Art.flag_of(sprite)]:
@@ -325,30 +338,6 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 				create_tween().tween_property(s, "self_modulate", Color.WHITE, 0.2)
 	if hp <= 0.0:
 		village.construction.on_devastated(self, source)
-
-
-## Murder holes (AdvancementData spikes_chance, spikes_share): a standing wall or gate struck
-## in melee by `source` may cost it a share of its max HP; spikes of wood
-## shoot up under it.
-func _spikes(source: Node) -> void:
-	if not kind in ["wall", "gate"] or not source is Enemy:
-		return
-	var foe := source as Enemy
-	var s := village.adv_with(&"spikes_chance")
-	if foe.dead or s == null or randf() >= s.spikes_chance:
-		return
-	Combat.burst(game, "spikes", foe.position, spikes_radius(foe))
-	foe.take_damage(foe.max_hp * s.spikes_share, self, Damage.Category.PURE)
-
-
-## How wide Murder holes' stakes come up under `foe` (Config.SPIKES_FX_*): by its
-## size on screen, so they fit a rat as well as a rider.
-static func spikes_radius(foe: Enemy) -> float:
-	var f := 1.0
-	if foe.sprite != null and foe.sprite.texture != null:
-		var size := foe.sprite.get_rect().size * foe.sprite.scale.abs()
-		f = clampf(maxf(size.x, size.y) / Config.SPIKES_FX_REF_SIZE, Config.SPIKES_FX_MIN, Config.SPIKES_FX_MAX)
-	return Config.SPIKES_FX_RADIUS * f
 
 
 ## Devastated or standing again: its look, its solidity, and the siege field.

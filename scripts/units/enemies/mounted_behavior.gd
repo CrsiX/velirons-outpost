@@ -300,7 +300,7 @@ func _ride_to(enemy: Enemy, delta: float, to: Vector2) -> bool:
 static func open_way(enemy: Enemy, p: PackedVector2Array) -> bool:
 	for q in p:
 		var b = enemy.game.map.building_at(Vector2i(q.round()))
-		if b is Building and Siege.BARRIERS.has(b.kind) and b.complete and not b.devastated:
+		if b is Building and b.barrier != null and b.barrier.holds():
 			return false
 	return true
 

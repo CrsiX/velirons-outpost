@@ -48,14 +48,6 @@ func _process(delta: float) -> void:
 	_halo.modulate.a = 0.6 + 0.4 * pulse
 
 
-func is_solid() -> bool:
-	return complete and not devastated
-
-
-func is_solid_when_complete() -> bool:
-	return true
-
-
 func sight_radius() -> float:
 	if devastated:
 		return 0.0

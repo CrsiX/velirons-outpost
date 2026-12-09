@@ -471,17 +471,17 @@ func _test_hall_quarters() -> void:
 	check(r.conditions("fearless").any(func(c: Array) -> bool: return str(c[0]).contains("villager died") and c[1]), "a villager died: Fearless's deed is done (%s)" % str(r.conditions("fearless")))
 
 
-## Murder holes: walls and gates sometimes strike back at melee blows.
+## Murder holes: walls, gates and wall towers sometimes strike back at melee blows.
 func _test_murder_holes() -> void:
 	var wall: StaticPiece = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall" and not b.devastated)[0]
-	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower")[0]
+	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower" and not b.devastated)[0]
 	var g := game.waves.spawn_at("goblin", game.map.edge_spawns[0], v, 1)
 	var share := AdvancementData.find(&"murder_holes").spikes_share
 	var hits := func(b: Building, category: Damage.Category, n: int) -> int:
 		var k := 0
 		for i in n:
 			g.hp = g.max_hp
-			wall.hp = wall.max_hp()
+			b.hp = b.max_hp()
 			b.take_damage(0.01, g, category)
 			if g.hp < g.max_hp:
 				k += 1
@@ -494,16 +494,18 @@ func _test_murder_holes() -> void:
 	while is_equal_approx(g.hp, g.max_hp):
 		wall.take_damage(0.01, g, Damage.Category.MELEE)
 	check(is_equal_approx(g.max_hp - g.hp, g.max_hp * share), "it costs the attacker %.0f %% of its max HP" % (share * 100.0))
-	check(hits.call(wall, Damage.Category.PROJECTILE, 400) == 0 and hits.call(wt, Damage.Category.MELEE, 400) == 0, "never for arrows, never on a wall tower")
+	check(hits.call(wall, Damage.Category.PROJECTILE, 400) == 0, "never for arrows")
+	var n_wt: int = hits.call(wt, Damage.Category.MELEE, 2000)
+	check(n_wt > 50 and n_wt < 160, "a wall tower strikes back too (%d of 2000)" % n_wt)
 	var kills0 := game.stats.value(v.id, "kill_by.fortifications")
 	while not g.dead:
 		g.hp = minf(g.hp, 0.01)
 		wall.take_damage(0.01, g, Damage.Category.MELEE)
 	var rat := game.waves.spawn_at("rat", game.map.edge_spawns[0], v, 1)
 	var rider := game.waves.spawn_at("legion_cavalry", game.map.edge_spawns[0], v, 1)
-	check(Building.spikes_radius(rat) < Building.spikes_radius(g) and Building.spikes_radius(g) < Building.spikes_radius(rider)
-		and Building.spikes_radius(rat) >= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MIN and Building.spikes_radius(rider) <= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MAX,
-		"the stakes fit the enemy: a rat's %.2f < a goblin's %.2f < a rider's %.2f" % [Building.spikes_radius(rat), Building.spikes_radius(g), Building.spikes_radius(rider)])
+	check(BarrierPart.spikes_radius(rat) < BarrierPart.spikes_radius(g) and BarrierPart.spikes_radius(g) < BarrierPart.spikes_radius(rider)
+		and BarrierPart.spikes_radius(rat) >= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MIN and BarrierPart.spikes_radius(rider) <= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MAX,
+		"the stakes fit the enemy: a rat's %.2f < a goblin's %.2f < a rider's %.2f" % [BarrierPart.spikes_radius(rat), BarrierPart.spikes_radius(g), BarrierPart.spikes_radius(rider)])
 	kill(rat)
 	kill(rider)
 	check(g.killer == wall and game.stats.value(v.id, "kill_by.fortifications") == kills0 + 1.0, "a kill counts for the fortifications")

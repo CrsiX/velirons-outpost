@@ -1282,7 +1282,7 @@ func _held_at_gate(delta: float) -> bool:
 	if entry() != "slip":
 		return false
 	var b = game.map.building_at(current_tile())
-	if not (b is StaticPiece and b.kind == "gate" and b.complete and not b.devastated):
+	if not (b is Gate and b.barrier.holds()):
 		return false
 	if _slip == 0.0 and b.village:
 		b.village.events.debug("%s is held up at %s" % [label(), b.label()])
@@ -1560,7 +1560,7 @@ func _pick_raid_target(v: Village) -> Building:
 	var other_d := INF
 	var breaks := data().siege > 0.0
 	for b in v.buildings():
-		if not _raid_target_ok(v, b) or Siege.BARRIERS.has(b.kind) or b is Warehouse or b is HallBench:
+		if not _raid_target_ok(v, b) or b.barrier != null or b is Warehouse or b is HallBench:
 			continue
 		var d := Vector2(b.tile).distance_squared_to(grid_pos)
 		if b is Hut:

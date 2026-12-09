@@ -4185,7 +4185,7 @@ func _research() -> void:
 	await _frames(2)
 	Engine.time_scale = 0.02  # (slow frames here would end the short effect before the picture)
 	for foe in foes:
-		Combat.local_burst(g, "spikes", foe.position, Building.spikes_radius(foe))
+		Combat.local_burst(g, "spikes", foe.position, BarrierPart.spikes_radius(foe))
 	await _frames(6)
 	await shot("research_murder_holes_spikes")
 	Engine.time_scale = 1.0

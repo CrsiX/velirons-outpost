@@ -1364,7 +1364,7 @@ func _test_vultures() -> void:
 ## Every gate, wall and wall tower of `v` whole again.
 func _mend_walls(v: Village) -> void:
 	for b in game.world.buildings:
-		if b is Building and b.village == v and Siege.BARRIERS.has(b.kind):
+		if b is Building and b.village == v and b.barrier != null:
 			if b.devastated:
 				b.set_devastated(false)
 			b.hp = b.max_hp()

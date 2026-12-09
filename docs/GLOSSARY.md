@@ -9,7 +9,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Hut**: houses exactly one villager; intact huts cap the population (with Hall quarters, the town hall is one more home). A burned hut is a ruin and can be rebuilt.
 - **Wall tower / watchtower**: towers hold one military unit. Wall towers are part of the village walls; watchtowers are built outside.
 - **Village piece**: a gate, wall, wall tower or town hall: placed by the map, never bought (`BuildingData.piece`); its price in its data counts only for repairs. `siege-design.md`
-- **Barrier**: a gate, wall or wall tower: the village's defence ring, which enemies must break or slip through (not the town hall, though it is a village piece). `siege-design.md`
+- **Barrier**: a gate, wall or wall tower: the village's defence ring, which enemies must break or slip through (not the town hall, though it is a village piece). In code a building whose data says `barrier`, carrying a `BarrierPart`. `siege-design.md`
 - **Piece material**: what a village's walls, gates, wall towers and town hall are built of (stone, sandstone, basalt, limestone, granite, ice, wood); it sets their look and, through its factor, their cost and HP. Huts follow it in look only; watchtowers have one look. Not "art style". `siege-design.md`
 - **Village colour**: the colour a co-op player picks in the lobby; their hero, carts, caravans and banner cloth wear it. A game with one village wears Veliron's crimson instead. `multiplayer-design.md`
 - **Post**: a slot a military unit can be stationed in (tower, training grounds). **Bench**: a barracks' slot. **Reserve**: where bought or withdrawn units wait at home.

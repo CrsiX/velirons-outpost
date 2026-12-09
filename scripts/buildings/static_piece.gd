@@ -1,7 +1,7 @@
 class_name StaticPiece
 extends Building
-## Village walls and gates. They hold enemies back until devastated
-## (docs/siege-design.md) and level up to 3 for more HP (their level_table in data/buildings/).
+## A village wall, and the base of the gate (Gate). They hold enemies back until devastated
+## (docs/siege-design.md) and level up for more HP (their level_table in data/buildings/).
 
 var flip := false
 
@@ -28,25 +28,6 @@ func refresh() -> void:
 		sprite.flip_h = flip
 		Art.apply(sprite, _look(), banner_tint())
 	queue_redraw()
-
-
-func is_solid() -> bool:
-	return kind == "wall" and not devastated
-
-
-func is_solid_when_complete() -> bool:
-	return kind == "wall"
-
-
-## Gates always keep watch, even though nobody mans them (until devastated).
-func sight_radius() -> float:
-	if devastated:
-		return 0.0
-	return Config.GATE_SIGHT if kind == "gate" else super.sight_radius()
-
-
-func display_name() -> String:
-	return "Village Gate" if kind == "gate" else "Village Wall"
 
 
 ## Its top level: Config.PIECE_BASE_MAX_LEVEL, higher with the Fortifications advancements.
@@ -92,20 +73,23 @@ func info() -> Dictionary:
 	var actions: Array[Dictionary] = []
 	var title := "%s  ·  Level %d/%d" % [display_name(), level, max_level()]
 	if devastated:
-		title = "Devastated %s" % display_name().to_lower().trim_prefix("village ")
+		title = "Devastated %s" % noun()
 		lines.append("Broken: enemies walk straight through.")
-	elif kind == "gate":
-		lines.append("Holds enemies back until they break it.")
 	else:
-		lines.append("Holds enemies back; they break it where it's weakest.")
+		lines.append(_hold_line())
 	if upgrading:
 		lines.append("Upgrading to level %d: %d%% (%s)" % [level + 1, int(100.0 * work_fraction()), _builder_crew_text().to_lower()])
 		add_cancel_action(lines, actions, "Cancel upgrade")
 	elif level < max_level() and village != null and not devastated and not repairing:
 		lines.append("Next level: {hp} %d" % roundi(hp_at(level + 1)))
 		actions.append({
-			"label": "Upgrade %s (%s)" % ["gate" if kind == "gate" else "wall", upgrade_cost().icons()],
+			"label": "Upgrade %s (%s)" % [noun(), upgrade_cost().icons()],
 			"disabled": not can_upgrade() or not village.economy.can_afford_cost(upgrade_cost()),
 			"action": func() -> void: game.command("upgrade_tower", {"building": nid}),
 		})
 	return {"title": title, "lines": lines, "actions": actions}
+
+
+## Its info line while it stands.
+func _hold_line() -> String:
+	return "Holds enemies back; they break it where it's weakest."

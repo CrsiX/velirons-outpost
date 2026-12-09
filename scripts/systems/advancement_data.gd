@@ -97,9 +97,9 @@ enum Category { ARMS, STRONGHOLD, HEARTH, FRONTIER }
 ## not devastated, in a standing village that researched it, and only while her
 ## own village's is.
 @export var hall_passage := 0
-## A melee blow (category melee) on a standing wall or gate (not a wall tower)
-## has this chance to cost its attacker this share of its max HP (pure;
-## Building._spikes). A kill counts for the village under kill_by.fortifications.
+## A melee blow (category melee) on a standing barrier (wall, gate or wall
+## tower) has this chance to cost its attacker this share of its max HP (pure;
+## BarrierPart.strike_back). A kill counts for the village under kill_by.fortifications.
 @export var spikes_chance := 0.0
 @export var spikes_share := 0.0
 ## Each forester trip has this chance to carry this much more building material.

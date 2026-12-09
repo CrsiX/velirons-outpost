@@ -70,7 +70,7 @@ func placement_error(kind: StringName, tile: Vector2i, free: bool = false) -> St
 		var err := _market_error(tile)
 		if err != "":
 			return err
-	if SOLID_KINDS.has(kind) and not _reachable_side(Building.footprint(tile, spec.size)):
+	if spec.solid and not _reachable_side(Building.footprint(tile, spec.size)):
 		return "Nobody could get to it: keep a way free next to it"
 	if not free and not village.economy.can_afford_cost(spec.cost):
 		return "Not enough building material" if spec.cost.to_dict().keys() == ["materials"] else "Not enough resources"
@@ -88,11 +88,6 @@ func _market_error(tile: Vector2i) -> String:
 			if not foot.has(n) and game.map.in_bounds(n) and game.map.get_terrain(n) == MapData.Terrain.ROAD:
 				return ""
 	return "A marketplace must touch a road"
-
-
-## Kinds that block their tiles once built (Building.is_solid_when_complete):
-## a builder and units need a free, reachable tile next to them.
-const SOLID_KINDS := ["watchtower", "lightstone"]
 
 
 func _reachable_side(footprint: Array[Vector2i]) -> bool:
@@ -370,7 +365,7 @@ func on_devastated(b: Building, source: Node) -> void:
 	if b is Farm:
 		(b as Farm).rats.clear()
 	game.stats.count(village, "devastated")
-	if Siege.BARRIERS.has(b.kind):
+	if b.barrier != null:
 		game.stats.count(village, "devastated.barrier")  # (the Fortifications deeds)
 	game.siege.on_devastated(b)
 	var by := game.who(source) if source != null else "enemies"

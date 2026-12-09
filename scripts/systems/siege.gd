@@ -20,8 +20,6 @@ extends Node
 
 const STEP := 10
 const BLOCKED := Pathing.UNREACHABLE
-## The village's pieces enemies have to get through.
-const BARRIERS: Array[StringName] = ["gate", "wall", "wall_tower"]
 
 var game: Game
 ## Per village id: {"area": Rect2i, "enter": [ground, air, open] PackedInt32Array,
@@ -208,7 +206,7 @@ func _entry(v: Village, from: Vector2i, layer: int) -> Vector2i:
 ## The intact gate, wall or wall tower of `v` on `t`, or null.
 func barrier_at(v: Village, t: Vector2i) -> Building:
 	var b = game.map.building_at(t)
-	if b is Building and b.village == v and BARRIERS.has(b.kind) and b.complete and not b.devastated:
+	if b is Building and b.village == v and b.barrier != null and b.barrier.holds():
 		return b
 	return null
 
@@ -282,8 +280,8 @@ func _reaches_outside(v: Village, area: Rect2i, values: PackedInt32Array) -> boo
 
 func _ground_cost(v: Village, t: Vector2i) -> int:
 	var b = game.map.building_at(t)
-	if b is Building and b.village == v and BARRIERS.has(b.kind):
-		if b.devastated or not b.complete:
+	if b is Building and b.village == v and b.barrier != null:
+		if not b.barrier.holds():
 			return STEP
 		return STEP + ceili(b.hp / Config.SIEGE_HP_PER_STEP * STEP)
 	if b is Hut and b.village == v:
@@ -385,12 +383,11 @@ static func _pop(hk: PackedInt32Array, hv: PackedInt32Array) -> void:
 func on_damaged(b: Building, source: Node, lost: float) -> void:
 	var v := b.village
 	game.stats.count(v, "building_damage", lost)
-	if BARRIERS.has(b.kind):
+	if b.barrier != null:
 		mark_stale(v)
 		if not _warned.has(v.id):
 			_warned[v.id] = true
-			v.toast("The %s is under attack!" % ("gate" if b.kind == "gate" else "wall"), Color("ff9a6a"))
-			v.events.info("%s is under attack by %s" % [b.label().capitalize(), game.who(source) if source else "enemies"])
+			b.barrier.warn(source)
 
 
 func on_devastated(b: Building) -> void:

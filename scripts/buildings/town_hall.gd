@@ -124,16 +124,6 @@ func range_tiles() -> float:
 	return r * village.tower_range_factor() if village else r
 
 
-## Never in the way, like a hut: villagers go in and out, and the corner
-## tower behind it is reached across it (trees may close in outside).
-func is_solid() -> bool:
-	return false
-
-
-func is_solid_when_complete() -> bool:
-	return false
-
-
 func act_center() -> Vector2:
 	return Vector2(tile) + Vector2(0.5, 0.5)
 

@@ -124,14 +124,6 @@ func refresh() -> void:
 	queue_redraw()
 
 
-func is_solid() -> bool:
-	return complete and not devastated
-
-
-func is_solid_when_complete() -> bool:
-	return true
-
-
 ## Every finished tower watches like a building; manned ones watch their range.
 func sight_radius() -> float:
 	if devastated:

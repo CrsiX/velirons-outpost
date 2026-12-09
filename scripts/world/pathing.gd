@@ -43,8 +43,6 @@ var _sky: AStarGrid2D = null
 var _ghost: AStarGrid2D = null
 ## The hero's grid in feather boots (free_path): made on first use, kept up by set_solid.
 var _free: AStarGrid2D = null
-## Building kinds feather boots walk over (the wall ring).
-const FREE_WALK_KINDS: Array[StringName] = ["wall", "gate", "wall_tower"]
 
 
 func _init(p_map: MapData) -> void:
@@ -236,8 +234,8 @@ func _sky_open_near(t: Vector2i, near: Vector2) -> Vector2i:
 
 
 ## Can the hero in feather boots (docs/items-design.md §6) walk `t`? Any
-## walkable tile, forest and deep water, and the wall ring (walls, gates,
-## wall towers); never mountains, lava, other buildings or solid map objects.
+## walkable tile, forest and deep water, and the barriers (walls, gates,
+## wall towers: Building.barrier); never mountains, lava, other buildings or solid map objects.
 func free_open(t: Vector2i) -> bool:
 	if not map.in_bounds(t):
 		return false
@@ -246,7 +244,7 @@ func free_open(t: Vector2i) -> bool:
 	var b := map.building_at(t)
 	if b == null:
 		return map.is_deep(t) or map.is_forest(t)
-	return str(b.get("kind")) in FREE_WALK_KINDS
+	return b is Building and (b as Building).barrier != null
 
 
 func _free_grid() -> AStarGrid2D:

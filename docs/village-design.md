@@ -524,7 +524,7 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
   map and explored by this village, outside the walls, free of other buildings and objects, and
   buildable terrain (not road, trees, mountains, water, lava, nor near a crater:
   `VOLCANO_NO_BUILD`, `MapData.near_crater`; a farm also not in a `no_farms` zone). Towers and
-  light stones block their tile (`SOLID_KINDS`), so one neighbouring tile must be walkable and
+  light stones block their tile (their data's `solid`, `Building.is_solid`), so one neighbouring tile must be walkable and
   reachable from the village ("Nobody could get to it"): else a unit could never take its
   post. The price must be affordable. The player can't place a building for free; only the
   start's buildings and ruin restorations skip the checks.
@@ -540,7 +540,7 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
 - **Placing controls** (one building per pick, mouse / touch preview / dragging from the Build
   tab) are in CLAUDE.md "Controls" and tested by build_bot.
 - **Code:** `Building` (site / complete base, tear-down); `Workplace` → `Farm`, `WorkerCamp`;
-  `MilitaryPost` → `Tower`, `Barracks`, `TrainingGrounds`; `LightStone`, `Hut`, `StaticPiece`, all
+  `MilitaryPost` → `Tower`, `Barracks`, `TrainingGrounds`; `LightStone`, `Hut`, `StaticPiece` (the wall) → `Gate`, all
   in scripts/buildings/; `Construction` (scripts/systems/construction.gd) validates, places, keeps
   the job queue, handles upgrades, repairs, devastation, rebuilds and tear-downs.
 

@@ -52,7 +52,7 @@ extends Resource
 ## A prebuilt one may stand inside the walls (the church).
 @export var inside := false
 ## The script its building is made of (a Building subclass; gate.tres names
-## static_piece.gd). One .tscn per kind, the data naming its scene, is the
+## gate.gd). One .tscn per kind, the data naming its scene, is the
 ## wanted form for later (see the header). build_bot checks every kind's.
 @export var script_class: Script = null
 ## The player can order it: the Build tab and the place command take it (not
@@ -61,6 +61,14 @@ extends Resource
 @export var buyable := false
 ## A finished one can be torn down (Building.can_tear_down).
 @export var can_tear_down := false
+## Once finished and while standing it blocks its tiles (Building.is_solid):
+## walls and towers. Not gates, huts or the town hall: villagers go through
+## them. A builder and units then need a free, reachable tile next to it.
+@export var solid := false
+## A piece of the village's defence ring (glossary: Barrier; the gate, the
+## wall, the wall tower): its building gets a BarrierPart (Building.barrier),
+## which the siege, murder holes and feather boots go by.
+@export var barrier := false
 
 static var _table: DataTable
 

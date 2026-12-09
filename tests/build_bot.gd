@@ -10,6 +10,7 @@ extends "res://tests/bot_base.gd"
 ## And a phone's camera cutout: the HUD keeps clear of it (Layout.insets).
 ## And every building kind's data names a script that makes a Building
 ## (BuildingData.script_class), and only a kind that can't be ordered is placed by the map.
+## And the village's barriers (gates, walls, wall towers) carry a BarrierPart, nothing else does.
 ## Exits 0 when every check passes.
 
 var hud: Hud
@@ -37,6 +38,7 @@ func _run() -> void:
 	await _sheet()
 	await _cutout()
 	await _game_over_toggle()
+	_barrier_parts()
 	Layout.touch = false
 	print("CHECKS %d  FAILURES %d" % [checks, failures.size()])
 	for f in failures:
@@ -56,6 +58,22 @@ func _script_classes() -> void:
 		if b != null:
 			b.free()
 		check(not (d.buyable and d.piece), "%s is a village piece the player can buy" % id)
+		check(not d.barrier or d.piece, "%s is a barrier but no village piece" % id)
+
+
+## Every building whose data says `barrier` has its BarrierPart, the rest none;
+## each barrier kind stands in the village.
+func _barrier_parts() -> void:
+	var kinds: Dictionary[StringName, bool] = {}
+	for b: Building in game.world.buildings:
+		var d := b.building_data()
+		var want := d != null and d.barrier
+		check((b.barrier != null) == want, "%s %s a BarrierPart" % [b.label(), "lacks" if want else "has"])
+		if b.barrier != null:
+			kinds[b.kind] = true
+	for id in BuildingData.ids():
+		if BuildingData.find(id).barrier:
+			check(kinds.has(id), "a %s in the village carries a BarrierPart" % id)
 
 
 # --- input, as a mouse or as a finger (touch emulated as mouse, as Godot does) ---

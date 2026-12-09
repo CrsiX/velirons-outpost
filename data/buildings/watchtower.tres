@@ -23,3 +23,4 @@ level_table = ExtResource("2_x8ft0")
 script_class = ExtResource("9_script")
 buyable = true
 can_tear_down = true
+solid = true

@@ -569,7 +569,7 @@ const EXPLORER_BLOCKED_RADIUS := 4.0
 ## data/advancements/ (its conditions and effects are documented there). Tier 1
 ## needs the hall at level ADVANCEMENT_TIERS[1], tier 2 at ADVANCEMENT_TIERS[2].
 const ADVANCEMENT_TIERS: Dictionary[int, int] = {1: 2, 2: 3}
-## Murder holes' stakes (Building.spikes_radius): SPIKES_FX_RADIUS (tiles) for
+## Murder holes' stakes (BarrierPart.spikes_radius): SPIKES_FX_RADIUS (tiles) for
 ## an enemy the size of SPIKES_FX_REF_SIZE (world px, the larger of its
 ## sprite's width and height: an orc's), scaled by size within
 ## SPIKES_FX_MIN..SPIKES_FX_MAX, so a rat gets small stakes and a mounted

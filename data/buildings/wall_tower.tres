@@ -23,3 +23,5 @@ level_table = ExtResource("2_odd0n")
 piece = true
 material_scaled = true
 script_class = ExtResource("9_script")
+solid = true
+barrier = true
