@@ -228,7 +228,7 @@ func _baked_maps() -> void:
 func _post(g: Game, p: TitlePost, used: Array) -> Building:
 	if p.kind == "wall_tower":
 		for b in g.player_village.buildings():
-			if b is Tower and b.kind == "wall_tower" and (b as Tower).garrison != null:
+			if b.kind == "wall_tower" and (b as Tower).garrison != null:
 				return b
 		return null
 	for b in g.player_village.buildings():

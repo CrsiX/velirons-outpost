@@ -263,6 +263,10 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
 | Training grounds | 1 unit, any kind | train with the hero (up to max level); don't fight |
 | Barracks | several units, any kind | sit on benches; go out on sorties; can be hurt |
 
+- In code every tower post is a `Tower`: the wall tower is the plain `Tower` (a barrier, with
+  its `BarrierPart`), the watchtower a `Watchtower` (`extends Tower`; what "the player's towers"
+  means, `is Watchtower`), the town hall a `TownHall`. A tower's look and name come from its data
+  (`art`, `display_name`), so a new tower kind is a `.tres` naming its script.
 - Summoners (all three kinds) can serve on towers or in barracks. A druids' **grove** (`Grove`,
   campaign only: a `Barracks` with post kind "grove") takes only druids; scenario 7's take no
   orders (`MilitaryUnit.bound`, §3b).

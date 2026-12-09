@@ -290,8 +290,8 @@ func _place(p: TitlePost, taken: Array[Vector2i]) -> void:
 	var v := game.player_village
 	var kind := p.kind
 	var b: Building = null
-	if kind == "wall_tower":
-		b = _wall_tower()
+	if BuildingData.find(kind).piece:
+		b = _piece(kind)
 	else:
 		var tile := _by_shore(kind, taken) if p.shore else _by_road(kind, p.at.x, p.at.y, taken)
 		if tile == Vector2i(-1, -1):
@@ -333,12 +333,13 @@ func _man(post: MilitaryPost, slot: int, u: TitlePostUnit) -> void:
 	post.set_slot(slot, unit)
 
 
-## The village's corner tower nearest the road's gate.
-func _wall_tower() -> Tower:
-	var gate := road_tile(0)
-	var best: Tower = null
+## The village's piece of `kind` (a wall tower) nearest the road's gate: the
+## map placed it, so the scene takes it instead of building one.
+func _piece(kind: StringName) -> Building:
+	var gate := Vector2(road_tile(0))
+	var best: Building = null
 	for b in game.player_village.buildings():
-		if b is Tower and b.kind == "wall_tower" and (best == null or Vector2(b.tile).distance_to(Vector2(gate)) < Vector2(best.tile).distance_to(Vector2(gate))):
+		if b.kind == kind and (best == null or Vector2(b.tile).distance_to(gate) < Vector2(best.tile).distance_to(gate)):
 			best = b
 	return best
 

@@ -112,7 +112,7 @@ func _same_body(a: Dictionary, b: Dictionary, what: String) -> void:
 func _wall_towers(v: Village) -> Array[Tower]:
 	var out: Array[Tower] = []
 	for b in v.buildings():
-		if b is Tower and b.kind == "wall_tower":
+		if b.kind == "wall_tower":
 			out.append(b)
 	return out
 

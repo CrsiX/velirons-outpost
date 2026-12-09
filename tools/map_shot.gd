@@ -189,8 +189,9 @@ func _render(m: MapData) -> void:
 		var pos := Building.anchor_world(piece["tile"], MapData.piece_size(kind))
 		var pm := PieceMaterialData.find(StringName(str(piece.get("material", "stone"))))
 		objs.append([pos.y, pm.art_name(kind), pos, piece["flip"]])
-		if kind == "wall_tower":
-			objs.append([pos.y + 0.01, pm.art_name("wall_tower_front"), pos, piece["flip"]])
+		var data := BuildingData.find(StringName(kind))
+		if data is TowerData:
+			objs.append([pos.y + 0.01, pm.art_name(data.art + "_front"), pos, piece["flip"]])
 	objs.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for o in objs:
 		_blit_anchored(o[1], o[2], o[3])

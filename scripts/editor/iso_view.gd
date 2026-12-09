@@ -103,8 +103,10 @@ func _add_piece(p: Dictionary, ruined: bool) -> void:
 		s.flip_h = p["flip"]
 	things.add_child(s)
 	_built.append(s)
-	if kind == "wall_tower":
-		var f := Art.sprite(pm.art_name("wall_tower_front"))
+	# A tower's front (the platform's rim before its unit) is a sprite of its own.
+	var data := BuildingData.find(StringName(kind))
+	if data is TowerData:
+		var f := Art.sprite(pm.art_name(data.art + "_front"))
 		f.position = Vector2(0, 0.01)
 		s.add_child(f)
 

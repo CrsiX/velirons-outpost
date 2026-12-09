@@ -388,7 +388,7 @@ func _manned(kind: String, near_gate := false) -> Array:
 	if near_gate:  # (the wall tower nearest a gate: its road runs within reach)
 		var g: Vector2i = game.player_village.gates[0]
 		for b in game.world.buildings:
-			if b is Tower and b.kind == "wall_tower" and (tower == null or Vector2(b.tile).distance_to(Vector2(g)) < Vector2(tower.tile).distance_to(Vector2(g))):
+			if b.kind == "wall_tower" and (tower == null or Vector2(b.tile).distance_to(Vector2(g)) < Vector2(tower.tile).distance_to(Vector2(g))):
 				tower = b
 		for u in [tower.garrison, tower.incoming]:
 			if u != null:

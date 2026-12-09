@@ -184,7 +184,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary: return {} if g.hero.mode == Hero.Mode.EXPLORE else {"hud": ["hero_mode:%d" % Hero.Mode.EXPLORE, "hero"]}},
 		{"title": "Restore the watchtower",
 			"text": "The ruin is yours. Tap it and restore it: a builder repairs it for half a watchtower's price. It has a part to play later.",
-			"done": func() -> bool: return ruin.is_empty() or r.on_site(ruin) is Tower,
+			"done": func() -> bool: return ruin.is_empty() or r.on_site(ruin) is Watchtower,
 			"point": func() -> Dictionary: return {"tiles": [] if ruin.is_empty() else [ruin["tile"]]}},
 		{"title": "Trade", "id": "trade",
 			"ready": func() -> bool: return _goods_in(r) or r.stalls().any(func(b: Stall) -> bool: return b.sold > 0),

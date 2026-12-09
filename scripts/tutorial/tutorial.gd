@@ -263,7 +263,7 @@ func _unit_promoted() -> bool:
 ## The player's watchtowers; `walls`: the wall towers too (they can be
 ## manned and upgraded the same way).
 func _towers(walls := false) -> Array:
-	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Tower and (walls or b.kind == "watchtower"))
+	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Watchtower or (walls and b is Tower and b.barrier != null))
 
 
 func _farms() -> Array:

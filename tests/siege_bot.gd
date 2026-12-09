@@ -143,7 +143,7 @@ func road_out(steps: int) -> Vector2i:
 ## Every village piece whole and at level 1 again; every hut standing.
 func reset_village() -> void:
 	for b in game.player_village.buildings():
-		if b is StaticPiece or (b is Tower and b.kind == "wall_tower"):
+		if b is StaticPiece or b.kind == "wall_tower":
 			b.level = 1
 			if b.devastated:
 				b.set_devastated(false)

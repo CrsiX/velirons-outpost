@@ -8,6 +8,7 @@ paths:
   - "scripts/buildings/grove.gd"
   - "scripts/buildings/training_grounds.gd"
   - "scripts/buildings/tower.gd"
+  - "scripts/buildings/watchtower.gd"
   - "tests/military_bot.*"
 ---
 

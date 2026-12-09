@@ -60,9 +60,10 @@ var pieces_hp := 1.0
 ## "wall_tower"): every one of that kind at that level, at full HP.
 var piece_levels := {}
 ## Posts and buildings that stand finished at the start, manned:
-## {"kind": a building kind (data/buildings/), or "wall_tower" (the corner tower nearest
-## that road's gate, or the one on "tile": a gate lies halfway between two
-## corners, so the nearest is a tie), "road": which road (0: the one nearest the village by
+## {"kind": a building kind (data/buildings/); a village piece (the wall tower)
+## is not built but taken: the village's one nearest that road's gate, or the
+## one on "tile" (a gate lies halfway between two corners, so the nearest is a
+## tie), "road": which road (0: the one nearest the village by
 ## road, 1: the next, ...), "at": [lo, hi] road tiles before its gate (or
 ## "tile": a fixed tile, or "near_water": true, the free spot by the walls
 ## nearest the water, or "near_site": an unlock site's kind, the free spot

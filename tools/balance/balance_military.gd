@@ -242,8 +242,10 @@ func _fill_posts() -> void:
 				"enemies have been inside the walls" if post is HallBench else "every other tower post is manned"])
 
 
+## The sort of post for choosing a unit kind: a barracks, a tower on the
+## walls (a barrier: the wall tower) or any other tower.
 func _post_class(post: MilitaryPost) -> String:
-	return "barracks" if post is Barracks else ("wall" if post.kind == "wall_tower" else "tower")
+	return "barracks" if post is Barracks else ("wall" if post.barrier != null else "tower")
 
 
 ## A unit waiting in the reserve that fits `post` (and is any use there).

@@ -1,10 +1,12 @@
 class_name Tower
 extends MilitaryPost
-## A tower that holds one military unit of any kind. Used for both the four
-## pre-built village wall towers ("wall_tower") and player-built watchtowers
-## ("watchtower"). The tower never acts itself: its unit's behavior does, using the
-## tower's range. Towers level up (for building material and a builder's
-## time) to extend that range; they keep working while being upgraded.
+## A tower that holds one military unit of any kind. The plain Tower is the
+## village's wall tower (a piece of the defence ring: its BarrierPart); the
+## player's watchtower is a Watchtower, the town hall a TownHall. The tower
+## never acts itself: its unit's behavior does, using the tower's range.
+## Towers level up (for building material and a builder's time) to extend that
+## range; they keep working while being upgraded. Its art is its data's `art`
+## (with "_<level>", "_front" and "_ruin" forms) in its material.
 
 var _spell_glow: Sprite2D
 ## Seconds the stationed unit stays enchanted by a witch (does nothing meanwhile).
@@ -18,15 +20,13 @@ var targeting := "default"
 
 
 func _art() -> String:
-	var base := "wall_tower" if kind == "wall_tower" else "watchtower"
+	var base := building_data().art
 	return material_art(base if level == 1 else "%s_%d" % [base, level])
 
 
 ## What it looks like now: its ruin while devastated.
 func _look() -> String:
-	if devastated:
-		return material_art("wall_tower_ruin") if kind == "wall_tower" else "watchtower_ruin"
-	return _art()
+	return material_art(building_data().art + "_ruin") if devastated else _art()
 
 
 func has_ruin_art() -> bool:
@@ -34,12 +34,8 @@ func has_ruin_art() -> bool:
 
 
 func _front_art() -> String:
-	var base := "wall_tower_front" if kind == "wall_tower" else "watchtower_front"
+	var base := building_data().art + "_front"
 	return material_art(base if level == 1 else "%s_%d" % [base, level])
-
-
-func display_name() -> String:
-	return "Wall Tower" if kind == "wall_tower" else "Watchtower"
 
 
 ## Its top level: Config.PIECE_BASE_MAX_LEVEL, higher with the Fortifications advancements.

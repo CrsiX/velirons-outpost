@@ -184,10 +184,11 @@ func _prebuild() -> void:
 	for p in spec.prebuilt:
 		var kind: StringName = p["kind"]
 		var b: Building = null
-		if kind == "wall_tower" and p.has("tile"):
-			b = _wall_tower_at(p["tile"])
-		elif kind == "wall_tower":
-			b = _wall_tower_by(road_spots(int(p.get("road", 0))))
+		var piece := BuildingData.find(kind).piece
+		if piece and p.has("tile"):
+			b = _piece_at(kind, p["tile"])
+		elif piece:
+			b = _piece_by(kind, road_spots(int(p.get("road", 0))))
 		elif p.has("ruin"):
 			b = _restore_ruin(kind, int(p["ruin"]))
 		else:
@@ -315,22 +316,23 @@ func _spot_by_site(kind: StringName, site_kind: StringName, taken: Array[Vector2
 	return best
 
 
-## The village's corner tower nearest the gate of `rs`'s road.
-func _wall_tower_by(rs: RoadSpots) -> Building:
+## The village's piece of `kind` (a corner tower) nearest the gate of `rs`'s road.
+func _piece_by(kind: StringName, rs: RoadSpots) -> Building:
 	var gate: Vector2 = Vector2(rs.route[-1]) if not rs.route.is_empty() else Vector2(game.player_village.center)
 	var best: Building = null
-	for b in pieces("wall_tower"):
+	for b in pieces(kind):
 		if best == null or Vector2(b.tile).distance_to(gate) < Vector2(best.tile).distance_to(gate):
 			best = b
 	return best
 
 
-## The village's corner tower on `tile`; null (with a warning) if there is none.
-func _wall_tower_at(tile: Vector2i) -> Building:
-	for b in pieces("wall_tower"):
+## The village's piece of `kind` (a corner tower) on `tile`; null (with a
+## warning) if there is none.
+func _piece_at(kind: StringName, tile: Vector2i) -> Building:
+	for b in pieces(kind):
 		if b.tile == tile:
 			return b
-	push_warning("scenario %d: no corner tower at %s" % [spec.number, str(tile)])
+	push_warning("scenario %d: no %s at %s" % [spec.number, kind, str(tile)])
 	return null
 
 
@@ -1101,7 +1103,7 @@ func _win() -> void:
 
 ## The player's watchtowers; `walls`: the wall towers too.
 func towers(walls := false) -> Array:
-	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Tower and (walls or b.kind == "watchtower"))
+	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Watchtower or (walls and b is Tower and b.barrier != null))
 
 
 func farms() -> Array:
