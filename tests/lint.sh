@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs gdlint over every GDScript file in the project, checks that every
 # scene, resource and script has its UID in git and every scene node an ID,
-# and that nothing uses an engine class the stripped engine leaves out
+# that no game or tool script compares a kind with a quoted id, and that
+# nothing uses an engine class the stripped engine leaves out
 # (tests/check_engine_classes.py).
 #
 #   tests/lint.sh                     # all of scripts/, ui/, tests/ and tools/
@@ -70,6 +71,29 @@ while IFS= read -r f; do
 	fi
 done < <(git ls-files '*.gd' '*.gdshader')
 [ "$missing" -eq 0 ] || rc=1
+
+# No kind compared with a quoted id in the game's or the tools' GDScript
+# (`b.kind == "gate"`, `kind != &"rat"`, `kind in ["wall", "gate"]`): data,
+# an `is` check or a StringName const answers it (the phase 2 rules,
+# .claude/rules/gdscript-gotchas.md). It matches the identifier `kind`, not a
+# map dict's "kind" key (the map's own format); `kind == ""` ("no kind") is
+# allowed, and so are comment lines. tests/ may compare kinds.
+kind_paths=()
+for p in "${paths[@]}"; do
+	case "$p" in
+		scripts|scripts/*|ui|ui/*|tools|tools/*) kind_paths+=("$p") ;;
+	esac
+done
+if [ ${#kind_paths[@]} -gt 0 ]; then
+	kind_re='(^|[^A-Za-z0-9_])kind([[:space:]]*(==|!=)[[:space:]]*|[[:space:]]+in[[:space:]]*(\[[[:space:]]*)?)&?"[^"]'
+	kind_hits=$(grep -rnE --include='*.gd' "$kind_re" "${kind_paths[@]}" | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#')
+	if [ -n "$kind_hits" ]; then
+		while IFS= read -r hit; do
+			echo "$(cut -d: -f1,2 <<< "$hit"): a kind compared with a quoted id; ask the data, an 'is' check or a StringName const (gdscript-gotchas.md, kind checks)" >&2
+		done <<< "$kind_hits"
+		rc=1
+	fi
+fi
 
 # Engine classes cut from the stripped engine (build_conf/): they fail only
 # there, so the local bots on the stock binary never see them.

@@ -545,8 +545,10 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
   tab) are in CLAUDE.md "Controls" and tested by build_bot.
 - **Code:** `Building` (site / complete base, tear-down); `Workplace` → `Larder` (a stock rats
   eat) → `Farm`, `Stall`, `Market`, and `Workplace` → `WorkerCamp`;
-  `MilitaryPost` → `Tower`, `BenchPost` (→ `Barracks` → `Grove`, and `HallBench`), `TrainingGrounds`; `LightStone`, `Hut`, `StaticPiece` (the wall) → `Gate`, all
-  in scripts/buildings/; `Construction` (scripts/systems/construction.gd) validates, places, keeps
+  `MilitaryPost` → `Tower` (the wall tower; → `Watchtower`, `TownHall`), `BenchPost` (→ `Barracks` → `Grove`, and `HallBench`), `TrainingGrounds`; `LightStone`, `Hut`, `StaticPiece` (the wall) → `Gate`, all
+  in scripts/buildings/. Each kind's data names its class (`BuildingData.script_class`), so a new
+  kind is a new data file and no list in code; what a kind is answers questions about it (data
+  fields, `is` checks), never its id compared with a quoted name (tests/lint.sh). `Construction` (scripts/systems/construction.gd) validates, places, keeps
   the job queue, handles upgrades, repairs, devastation, rebuilds and tear-downs.
 
 ## 8. Tear-down

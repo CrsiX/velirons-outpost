@@ -5,7 +5,9 @@ extends RefCounted
 ## views), or an error text for edits that can't be done. MapEditor wraps
 ## them with undo, tidy-up, derive() and the checks.
 
-const PIECE_SOLID := ["wall", "wall_tower", "hut"]
+## What `set_piece` does to the piece already on a tile, besides placing a
+## kind: edits, not kinds of piece.
+const PIECE_EDITS: Array[String] = ["erase", "flip", "material"]
 
 
 ## The tiles of a brush of width `width` around `t` (square, or round).
@@ -377,7 +379,7 @@ static func set_piece(m: MapData, t: Vector2i, kind: String, owner: int, materia
 					return "Erase it first: the two pieces differ in size"
 				p["kind"] = kind
 		return foot
-	if kind in ["erase", "flip", "material"]:
+	if kind in PIECE_EDITS:
 		return "No village piece there"
 	if owner < 0 or owner >= m.villages.size():
 		return "Place or pick a village first"

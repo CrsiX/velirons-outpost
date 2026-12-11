@@ -1340,13 +1340,13 @@ func _upgrade() -> void:
 	g.hud.open_upgrade(cb)
 	await _frames(10)
 	await shot("upgrade_single")
-	for kind in ["archer", "summoner", "acolyte"]:
-		g.unlocks[kind] = true
-		var u := v.army.recruit(kind)
+	for unit_kind in ["archer", "summoner", "acolyte"]:
+		g.unlocks[unit_kind] = true
+		var u := v.army.recruit(unit_kind)
 		u.level = Config.BRANCH_MIN_LEVEL
 		g.hud.open_upgrade(u)
 		await _frames(10)
-		await shot("upgrade_branches_" + kind)
+		await shot("upgrade_branches_" + unit_kind)
 	g.hud.upgrade_dialog.close()
 	await _unit_cards()
 	g.hud.upgrade_dialog.close()
@@ -1369,8 +1369,8 @@ func _upgrade_dialog() -> void:
 	g.waves.countdown = 99999.0
 	g.waves.hold = true
 	var v := g.player_village
-	for kind in ["apprentice", "archer", "summoner", "acolyte"]:
-		g.unlocks[kind] = true
+	for unit_kind in ["apprentice", "archer", "summoner", "acolyte"]:
+		g.unlocks[unit_kind] = true
 	for size: Vector2i in [landscape, portrait]:
 		var o := "land" if size == landscape else "port"
 		await _size(size)
@@ -1422,12 +1422,12 @@ func _upgrade_dialog() -> void:
 		g.hud.open_upgrade(cb)
 		await _frames(10)
 		await shot("ud_%s_single" % o)
-		for kind in ["archer", "summoner", "acolyte"]:
-			var u := v.army.recruit(kind)
+		for unit_kind in ["archer", "summoner", "acolyte"]:
+			var u := v.army.recruit(unit_kind)
 			u.level = Config.BRANCH_MIN_LEVEL
 			g.hud.open_upgrade(u)
 			await _frames(10)
-			await shot("ud_%s_branches_%s" % [o, kind])
+			await shot("ud_%s_branches_%s" % [o, unit_kind])
 		await _press_key(KEY_ESCAPE)
 		await _frames(4)
 		await shot("ud_%s_esc_closed" % o)
