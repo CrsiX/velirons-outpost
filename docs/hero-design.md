@@ -92,13 +92,31 @@ mode button is always an immediate command:
   the wall ring (docs/siege-design.md §6) or within her sight while she is outside. Beyond the
   leash herself (another mode took her out there) enemies in sight count wherever they are, so
   she fights her way back instead of standing helpless.
-- **Priority:** inside the walls first (a breach is the worst case), then the nearest, and
-  between equals the one with the most max HP (the biggest threat).
+- **Priority:** inside the walls first (a breach is the worst case); otherwise one score in tiles
+  of walking (`Hero._target_cost`, weights in `HeroData`): close beats far, and an enemy in a group
+  beats one alone by a little. Close counts most, because walking time is time not fighting; a
+  group counts per enemy near it, because cutting into a pack slows the part of the wave that does
+  the most damage together, but only a little: a stronger pull drew her into fights she lost. Max
+  HP doesn't count: preferring strong enemies (traced games, easy) made her go down more and kill
+  less than going for the nearest.
+- **She sticks to her target.** She keeps it while it is still one she would pick, and leaves it
+  only for one clearly better (`switch_margin`; an enemy inside the walls always is), and never
+  for anything while she can strike it. Without that, near-equal enemies won in turn at every
+  rethink and she turned back and forth between them without landing a blow.
+- **When her target falls** she looks for the next one at once, and only walks home when there is
+  none: otherwise she would turn towards home for a moment after every kill.
+- **She chases on a path planned for where the enemy is**, and plans again only once it has moved
+  well away from there (`chase_drift`, at most every `chase_replan_every`), when the path is
+  walked or when the target is a new one: each plan turns her a little, and an enemy steps onto a
+  new tile all the time.
+- **Enemies she can't get within reach of are not picked** (a wrathwood in the forest, a monster
+  in deep water with no shore close enough): she would stand at the edge forever.
 - **Last priority: rats on farms.** With nothing else to fight she goes for rats on her village's
   farms, however far out, because nobody else would and they eat the food the village lives on.
 - **Flyers** are never chosen: her sword can't reach them. When one hits her and her blow is
   ready she strikes back once (`counter_strike`), so she isn't a punching bag but is no anti-air.
-- With no target she walks back on a real path (never teleports) and keeps looking on the way.
+- With no target she walks back on a real path from where she stands (never teleports, never a
+  step back to her tile's centre first) and keeps looking on the way.
 - She doesn't flee in this mode: Defend is the mode where she is meant to be in danger.
 
 ### 4.2 Build

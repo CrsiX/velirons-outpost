@@ -29,6 +29,18 @@ enum XpAction { HIT, KILL, BUILD_SECOND, EXPLORE, CORPSE, LOOT, SALVAGE }
 @export var alert_radius := 0.0
 ## Defend: she won't chase farther than this from the centre.
 @export var leash := 0.0
+## Defend, picking a target (Hero._target_cost, in tiles of walking): every
+## other enemy within pick_group_radius tiles of one makes it worth this many
+## tiles more.
+@export var pick_group_tiles := 0.0
+@export var pick_group_radius := 0.0
+## She leaves the target she has only for one this many tiles better.
+@export var switch_margin := 0.0
+## Chasing: a new path because the target moved only once it is chase_drift
+## tiles from where it stood at the last plan, and at most every
+## chase_replan_every seconds (a walked path or a new target: at once).
+@export var chase_replan_every := 0.0
+@export var chase_drift := 0.0
 ## "A little" of each job: a share of a builder's speed.
 @export var build_efficiency := 0.0
 ## Her Explore job's reveal radius.

@@ -53,7 +53,17 @@ var jobs := {}  # Mode -> CivilianJob
 
 var _attack_timer := 0.0
 var _think_timer := 0.0
-var _chase_tile := Vector2i(-9999, -9999)
+## Where her target stood when she planned her chase path (_fight plans
+## again once it has moved well away from there).
+var _chase_from := Vector2.INF
+## Instance id of the enemy her chase path leads to (0: none).
+var _chased_id := 0
+## Seconds until a chase may be planned again only because the target moved.
+var _replan_in := 0.0
+## Enemies she found no way to (instance id -> the tile it stood on): not
+## picked again while they stay there, so a target across a river isn't
+## searched for every frame.
+var _no_way: Dictionary[int, Vector2i] = {}
 var _train_acc := 0.0
 ## Walking back to the village centre after a fight (Defend).
 var _returning := false
@@ -524,17 +534,28 @@ func _set_in_hall(on: bool) -> void:
 
 func _defend(delta: float) -> void:
 	_think_timer -= delta
-	if _think_timer <= 0.0:
+	var lost := target != null and (not is_instance_valid(target) or target.dead)
+	if _think_timer <= 0.0 or lost:
 		_think_timer = 0.3
-		var t := _pick_enemy()
-		if t != null and t != target:
-			village.events.debug("the hero attacks %s" % t.label())
-		target = t
+		_retarget()
 	if is_instance_valid(target) and not target.dead:
 		_fight(delta)
-		return
+		if target != null:
+			return
+		# She dropped it: look for the next one at once, before turning home.
+		_retarget()
+		if target != null:
+			return
 	target = null
 	_return_home(delta)
+
+
+## Picks her target (_pick_enemy keeps the one she has unless another is clearly better).
+func _retarget() -> void:
+	var t := _pick_enemy()
+	if t != null and t != target:
+		village.events.debug("the hero attacks %s" % t.label())
+	target = t
 
 
 ## Goes for `target` and strikes it when in reach.
@@ -545,6 +566,7 @@ func _fight(delta: float) -> void:
 		return
 	if at_home:
 		_set_home(false)
+	_replan_in -= delta
 	var dist := target.grid_pos.distance_to(grid_pos)
 	if dist <= reach_to(target):
 		_set_moving(false)
@@ -553,7 +575,11 @@ func _fight(delta: float) -> void:
 			_attack_timer = attack_cooldown()
 			_strike(target)
 	else:
-		if path_index >= path.size() or target.current_tile() != _chase_tile:
+		# A new path only when the old one is walked, the target is another,
+		# or it has moved well away from where the path ends (not every
+		# tile it steps onto: each plan turns her a little).
+		var drifted := _replan_in <= 0.0 and target.grid_pos.distance_to(_chase_from) > HeroData.instance().chase_drift
+		if path_index >= path.size() or target.get_instance_id() != _chased_id or drifted:
 			_chase()
 		if target != null:
 			step_path(delta)
@@ -598,6 +624,9 @@ func _walk_home() -> void:
 				break
 	if p.is_empty():
 		p = PackedVector2Array([grid_pos, centre])
+	# From where she stands, not back to her tile's centre first.
+	if Vector2i(p[0].round()) == current_tile():
+		p[0] = grid_pos
 	p[p.size() - 1] = centre
 	var via := _passage_way(p, to)
 	follow(via if not via.is_empty() else p)
@@ -683,15 +712,19 @@ static func rect_distance(r: Rect2i, p: Vector2) -> float:
 	return p.distance_to(Vector2(cx, cy))
 
 
-## Enemies near the walls (or near him, within his leash): inside the walls
-## first, then the nearest, then the strongest; spider eggs last.
+## Enemies near the walls (or near her, within her leash), by _target_cost:
+## inside the walls first, then close and in a group; spider eggs
+## last; rats on her farms when there is nothing else. She keeps the target
+## she has unless another is clearly better (HeroData.switch_margin), and
+## never leaves one she can strike. Enemies she can't get within reach of (a
+## wrathwood in the forest) aren't picked.
 func _pick_enemy() -> Enemy:
-	var best: Enemy = null
-	var best_key := Vector2(INF, INF)
+	var data := HeroData.instance()
 	var centre := Vector2(home())
 	# Beyond her leash (another mode took her out there): she still takes on
 	# what is within her sight on her way back.
-	var out_far := grid_pos.distance_to(centre) > HeroData.instance().leash
+	var out_far := grid_pos.distance_to(centre) > data.leash
+	var found: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
 		if e.faded or not e.hurt_by(weapon_category()):
@@ -700,21 +733,33 @@ func _pick_enemy() -> Enemy:
 			continue  # (flyers: out of a blade's reach, she only hits back; under water or out at sea: none)
 		if barred.has_area() and barred.has_point(e.current_tile()):
 			continue  # (where she may not go)
-		var near_me := not at_home and e.grid_pos.distance_to(grid_pos) <= HeroData.instance().sight
-		if e.grid_pos.distance_to(centre) > HeroData.instance().leash and not (out_far and near_me):
+		var near_me := not at_home and e.grid_pos.distance_to(grid_pos) <= data.sight
+		if e.grid_pos.distance_to(centre) > data.leash and not (out_far and near_me):
 			continue
-		# Near the wall ring (docs/siege-design.md §6); inside the walls first.
-		var inside := base().rect.has_point(e.current_tile())
-		var near_walls := inside or Hero.rect_distance(base().rect, e.grid_pos) <= HeroData.instance().alert_radius
-		if not (near_walls or near_me):
+		# Near the wall ring (docs/siege-design.md §6).
+		var near_walls := Hero.rect_distance(base().rect, e.grid_pos) <= data.alert_radius
+		if not (near_walls or near_me) or _stand_for(e) == Vector2i(-1, -1):
 			continue
-		var key := Vector2(floorf(e.grid_pos.distance_to(grid_pos)) - (1000.0 if inside else 0.0) + (Enemy.LOW_PRIORITY_TILES * 3.0 if e.low_priority() else 0.0), -e.max_hp)
-		if key.x < best_key.x or (key.x == best_key.x and key.y < best_key.y):
-			best_key = key
-			best = e
-	if best != null:
+		if _no_way.get(e.get_instance_id(), Vector2i(-1, -1)) == e.current_tile():
+			continue
+		found.append(e)
+	var keep := target if is_instance_valid(target) and not target.dead else null
+	if not found.is_empty():
+		var best: Enemy = null
+		var best_cost := INF
+		var keep_cost := INF
+		for e in found:
+			var cost := _target_cost(e, found)
+			if cost < best_cost:
+				best_cost = cost
+				best = e
+			if e == keep:
+				keep_cost = cost
+		if keep_cost < INF and (keep.grid_pos.distance_to(grid_pos) <= reach_to(keep) or keep_cost <= best_cost + data.switch_margin):
+			return keep
 		return best
 	# Last priority: rats on her village's farms, however far out (no leash).
+	var rat: Enemy = null
 	var best_d := INF
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
@@ -723,22 +768,75 @@ func _pick_enemy() -> Enemy:
 		var f: Farm = (e.behavior as RatBehavior).farm
 		if not is_instance_valid(f) or f.village != base():
 			continue
+		if e == keep:
+			return keep
 		var d := e.grid_pos.distance_to(grid_pos)
 		if d < best_d:
 			best_d = d
-			best = e
+			rat = e
+	return rat
+
+
+## How little she wants to go for `e` (lower first), in tiles of walking:
+## its distance, less for every other enemy of `found` close to it
+## (HeroData.pick_group_tiles each); far less inside the walls, far more for a spider egg.
+func _target_cost(e: Enemy, found: Array[Enemy]) -> float:
+	var data := HeroData.instance()
+	var cost := e.grid_pos.distance_to(grid_pos)
+	for o in found:
+		if o != e and o.grid_pos.distance_to(e.grid_pos) <= data.pick_group_radius:
+			cost -= data.pick_group_tiles
+	if base().rect.has_point(e.current_tile()):
+		cost -= 1000.0  # a breach is the worst case
+	if e.low_priority():
+		cost += Enemy.LOW_PRIORITY_TILES * 3.0
+	return cost
+
+
+## Where she stands to strike `e`: its own tile if she can walk there, else
+## the nearest open neighbour within her reach of it (on the shore of deep
+## water, at a forest's edge); (-1, -1) if there is none.
+func _stand_for(e: Enemy) -> Vector2i:
+	var t := e.current_tile()
+	if _open_ground(t):
+		return t
+	var best := Vector2i(-1, -1)
+	var best_d := INF
+	var reach := reach_to(e)
+	for k in 8:
+		var nb := t + Vector2i([-1, 1, 0, 0, -1, 1, -1, 1][k], [0, 0, -1, 1, -1, -1, 1, 1][k])
+		if not _open_ground(nb) or Vector2(nb).distance_to(e.grid_pos) > reach:
+			continue
+		var d := Vector2(nb).distance_squared_to(grid_pos)
+		if d < best_d:
+			best_d = d
+			best = nb
 	return best
 
 
+## Ground her paths can lead over (find_way): feather boots walk more of it.
+func _open_ground(t: Vector2i) -> bool:
+	var pathing := game.world.pathing
+	if eq_flag(&"free_walk") and not barred.has_area():
+		return pathing.free_open(t)
+	return pathing.is_walkable(t)
+
+
 func _chase() -> void:
-	_chase_tile = target.current_tile()
-	var stand := game.world.pathing.stand_near(_chase_tile, grid_pos)  # (in deep water: from the shore)
+	var data := HeroData.instance()
+	_chase_from = target.grid_pos
+	_chased_id = target.get_instance_id()
+	_replan_in = data.chase_replan_every
+	var stand := _stand_for(target)
 	var p := find_way(current_tile(), stand) if stand != Vector2i(-1, -1) else PackedVector2Array()
 	if p.is_empty():
+		if _no_way.size() > 64:
+			_no_way.clear()
+		_no_way[target.get_instance_id()] = target.current_tile()
 		target = null
 		return
 	p[0] = grid_pos
-	p[p.size() - 1] = target.grid_pos if stand == _chase_tile else Vector2(stand)
+	p[p.size() - 1] = target.grid_pos if stand == target.current_tile() else Vector2(stand)
 	follow(p)
 
 
