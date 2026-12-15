@@ -43,8 +43,6 @@ var _sky: AStarGrid2D = null
 var _ghost: AStarGrid2D = null
 ## The hero's grid in feather boots (free_path): made on first use, kept up by set_solid.
 var _free: AStarGrid2D = null
-## Building kinds feather boots walk over (the wall ring).
-const FREE_WALK_KINDS: Array[String] = ["wall", "gate", "wall_tower"]
 
 
 func _init(p_map: MapData) -> void:
@@ -236,8 +234,8 @@ func _sky_open_near(t: Vector2i, near: Vector2) -> Vector2i:
 
 
 ## Can the hero in feather boots (docs/items-design.md §6) walk `t`? Any
-## walkable tile, forest and deep water, and the wall ring (walls, gates,
-## wall towers); never mountains, lava, other buildings or solid map objects.
+## walkable tile, forest and deep water, and the barriers (walls, gates,
+## wall towers: Building.barrier); never mountains, lava, other buildings or solid map objects.
 func free_open(t: Vector2i) -> bool:
 	if not map.in_bounds(t):
 		return false
@@ -246,7 +244,7 @@ func free_open(t: Vector2i) -> bool:
 	var b := map.building_at(t)
 	if b == null:
 		return map.is_deep(t) or map.is_forest(t)
-	return str(b.get("kind")) in FREE_WALK_KINDS
+	return b is Building and (b as Building).barrier != null
 
 
 func _free_grid() -> AStarGrid2D:
@@ -806,14 +804,14 @@ static func label_water(map: MapData) -> Dictionary:
 
 ## The water monsters (WaveMix.needs_water) that can live in `body`
 ## (a label_water entry), in the wave mix's order.
-static func kinds_fitting(body: Dictionary) -> Array[String]:
-	var out: Array[String] = []
+static func kinds_fitting(body: Dictionary) -> Array[StringName]:
+	var out: Array[StringName] = []
 	for id in EnemyData.wave_ids():
 		var e := EnemyData.find(id)
 		if not e.wave_mix.needs_water:
 			continue
 		if int(body["deep"]) >= e.min_deep_tiles and int(body["width"]) >= e.min_width:
-			out.append(String(id))
+			out.append(id)
 	return out
 
 
@@ -843,7 +841,7 @@ func body_of(t: Vector2i) -> int:
 
 
 ## Whether a kind (EnemyData) can live in body `b`.
-func body_fits(b: int, kind: String) -> bool:
+func body_fits(b: int, kind: StringName) -> bool:
 	if b < 0 or b >= bodies.size():
 		return false
 	var e := EnemyData.find(kind)

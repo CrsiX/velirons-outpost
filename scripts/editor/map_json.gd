@@ -46,7 +46,7 @@ const OBJECT_FIELDS := {
 }
 
 ## What a ruin ("ruin" object) can have been: a watchtower or (2x2) barracks.
-const RUIN_BUILDINGS: Array[String] = ["tower", "barracks"]
+const RUIN_BUILDINGS: Array[String] = ["watchtower", "barracks"]
 
 const LEGEND := {
 	"terrain": ". grass, R road, F forest, D desert, M mountain, W deep water, S shallow water, L lava",
@@ -256,7 +256,7 @@ static func _object_line(o: Dictionary, i: int) -> String:
 			parts.append('"art": %s' % _q(o["art"]))
 			parts.append('"front": %s' % _t(o["front"]))
 		"ruin":
-			parts.append('"building": %s' % _q(str(o.get("building", "tower"))))
+			parts.append('"building": %s' % _q(str(o.get("building", "watchtower"))))
 		"mine":
 			parts.append('"front": %s' % _t(o["front"]))
 	return "{%s}" % ", ".join(parts)
@@ -278,8 +278,8 @@ static func object_art(o: Dictionary) -> String:
 	match str(o["kind"]):
 		"treasure": return str(o["treasure"])
 		"camp": return "camp"
-		"unlock": return str(o["site"]) if o["site"] == "stone_circle" else str(o["site"]) + "_ruin"
-		"ruin": return "barracks_ruin" if str(o.get("building", "tower")) == "barracks" else "watchtower_ruin"
+		"unlock": return UnlockSite.dormant_art(StringName(str(o["site"])))
+		"ruin": return RuinedTower.art_of(StringName(str(o.get("building", "watchtower"))))
 		"mine": return "mine"
 	return str(o.get("art", ""))
 
@@ -788,7 +788,7 @@ class _Reader:
 					err(where + ".site", "unknown site \"%s\"" % str(site))
 					return false
 				var sd := UnlockSiteData.find(StringName(site))
-				var unlocks = o.get("unlocks", sd.unlocks)
+				var unlocks = o.get("unlocks", String(sd.unlocks))
 				if not (unlocks is String) or not (MilitaryData.exists(StringName(unlocks)) or CivilianData.exists(StringName(unlocks))):
 					err(where + ".unlocks", "unknown unit \"%s\"" % str(unlocks))
 				d["site"] = site
@@ -806,7 +806,7 @@ class _Reader:
 			"mine":
 				d["front"] = tile(o.get("front"), where + ".front")
 			"ruin":
-				var bk = o.get("building", "tower")
+				var bk = o.get("building", "watchtower")
 				if not RUIN_BUILDINGS.has(bk):
 					err(where + ".building", "must be one of %s" % ", ".join(RUIN_BUILDINGS))
 				d["building"] = bk

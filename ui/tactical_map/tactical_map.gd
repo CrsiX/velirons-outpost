@@ -537,9 +537,9 @@ func _draw_rings() -> void:
 		if b is Tower:
 			center = (b as Tower).act_center()
 			r = (b as Tower).range_tiles()
-		elif b is Barracks:
-			center = (b as Barracks).act_center()
-			r = (b as Barracks).activation_range()
+		elif b is BenchPost:
+			center = (b as BenchPost).act_center()
+			r = (b as BenchPost).activation_range()
 		if r <= 0.0:
 			continue
 		var pts := Iso.ellipse(center, r, 48)

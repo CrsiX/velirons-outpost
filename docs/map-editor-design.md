@@ -94,8 +94,8 @@ Play are base dialogs). Messages, questions and F1 use the game's shared
 - **Views** (the toggle, or Tab), both fully editable:
   - *Isometric:* the game's renderers, with the overlays drawn on top.
   - *Top-down 2D:* one square per tile, coloured by terrain and tinted by
-    zone (as `tools/map_shot`'s plan), with small icons for props, objects,
-    village pieces and spawns. Faster to read for layout and precise for
+    zone (as `tools/map_shot`'s plan; a village piece in its data's
+    `plan_color`), with small icons for props, objects, village pieces and spawns. Faster to read for layout and precise for
     painting; cheap to draw even at the biggest size.
   - Switching keeps the tile under the view's centre and the zoom level
     (as far as the views allow).
@@ -167,7 +167,8 @@ stroke (a drag counts as one).
     around a centre; move or delete a whole village; set its centre (where
     the hero and villagers gather).
   - *Pieces:* add, remove or change single pieces (wall, gate, wall tower,
-    hut, town hall: 2×2, one per village) of a village, and flip a wall. A village may have any layout; a
+    hut, town hall: 2×2, one per village) of a village, and flip a wall or gate (the
+    kinds whose data `flips`); a piece is replaced only by one of its size. A village may have any layout; a
     layout that isn't the standard one is a warning, not an error (§5.4),
     because scenarios need ruined or odd villages.
   - *Materials* (docs/siege-design.md §2a): the Village and Pieces tools

@@ -212,7 +212,7 @@ static func entries(key: String) -> Array[Dictionary]:
 ## no game can give one but its scenario.
 static func _items(slot: ItemData.Slot) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var ids: Array[String] = [ItemData.default_id(slot)]
+	var ids: Array[StringName] = [ItemData.default_id(slot)]
 	for id in ItemData.ids():
 		if ItemData.find(id).slot == slot and not ids.has(id) and not ItemData.is_campaign(id):
 			ids.append(id)
@@ -242,7 +242,7 @@ static func _relics() -> Array[Dictionary]:
 
 
 ## What item `id` does, in numbers, one line per effect.
-static func item_facts(id: String) -> PackedStringArray:
+static func item_facts(id: StringName) -> PackedStringArray:
 	var it := ItemData.find(id)
 	var f := PackedStringArray()
 	var factors := {&"damage": "Damage", &"cooldown": "Time between blows", &"reach": "Reach", &"speed": "Walking speed",
@@ -304,7 +304,7 @@ static func _advancements() -> Array[Dictionary]:
 	return out
 
 
-static func _advancement(id: String) -> Dictionary:
+static func _advancement(id: StringName) -> Dictionary:
 	var a := AdvancementData.find(id)
 	var f := PackedStringArray()
 	f.append("%s, tier %d" % [Config.ADVANCEMENT_CATEGORIES[a.category], a.tier])
@@ -312,10 +312,10 @@ static func _advancement(id: String) -> Dictionary:
 	if a.wave > 0:
 		f.append("From wave %d" % a.wave)
 	for group in Research.needs_groups(a.needs):
-		f.append("Needs %s" % " or ".join(group.map(func(n: String) -> String: return AdvancementData.find(n).display_name)))
+		f.append("Needs %s" % " or ".join(group.map(func(n: StringName) -> String: return AdvancementData.find(n).display_name)))
 	if a.deed_stat != "":
 		f.append("Deed: %d %s this game" % [a.deed_count, a.deed_text])
-	if a.excludes != "":
+	if a.excludes != &"":
 		f.append("Exclusive with %s: one locks the other for good" % AdvancementData.find(a.excludes).display_name)
 	if a.coop:
 		f.append("Only with other villages (co-op)")
@@ -329,11 +329,11 @@ static func _enemies() -> Array[Dictionary]:
 		for id in EnemyData.ids():
 			var e := EnemyData.find(id)
 			if e.library and e.family == fam:  # (not the smaller slimes: part of the slime's entry)
-				out.append(_enemy(String(id)))
+				out.append(_enemy(id))
 	return out
 
 
-static func _enemy(kind: String) -> Dictionary:
+static func _enemy(kind: StringName) -> Dictionary:
 	var e := EnemyData.find(kind)
 	var fam := EnemyFamilyData.find(e.family)
 	var f := PackedStringArray(["%s: %s" % [fam.display_name, fam.description]])
@@ -376,11 +376,11 @@ static func _enemy(kind: String) -> Dictionary:
 		f.append("Raised by a necromancer she lays undead eggs at once: unholy, and holy damage hurts them twice as much")
 	if e.habitat == "land" and e.wave_mix != null and e.wave_mix.max_count > 0:
 		f.append(_max_count_text(kind))
-	if kind == "spiderling":
+	if _hatches_from_eggs(kind):
 		f.append("Hatches from a spider mother's eggs; hatched from undead eggs it is undead (unholy, x2 holy damage)")
 	if e.raid_chance <= 0.0:
 		f.append("Breaks gates and walls, but burns no huts")
-	if e is SlimeData and (e as SlimeData).split_into != "":
+	if e is SlimeData and (e as SlimeData).split_into != &"":
 		var sl := e as SlimeData
 		f.append("Slain, it splits into %d smaller slimes, and each of those into %d more" % [sl.split_count, (EnemyData.find(sl.split_into) as SlimeData).split_count])
 	if e.damage > 0.0:
@@ -429,7 +429,7 @@ static func _enemy(kind: String) -> Dictionary:
 
 ## A poisoner's dose (Config.POISON_DECAY ..., its EnemyData.poison): "Poisons: 11 at once, then
 ## x0.65 every 1.4 s while 0.5 or more (about 30 in all)".
-static func _poison_fact(kind: String) -> String:
+static func _poison_fact(kind: StringName) -> String:
 	var e := EnemyData.find(kind)
 	var p := Poison.params(e)
 	var first := e.scaled_damage()
@@ -438,7 +438,7 @@ static func _poison_fact(kind: String) -> String:
 
 
 ## What a water monster does (docs/aquatic-design.md), from its data.
-static func _water_facts(kind: String) -> PackedStringArray:
+static func _water_facts(kind: StringName) -> PackedStringArray:
 	var e := EnemyData.find(kind)
 	var f := PackedStringArray()
 	match e.habitat:
@@ -476,7 +476,7 @@ static func _water_facts(kind: String) -> PackedStringArray:
 
 
 ## "At most 2 in a wave" (and how the cap grows), from its WaveMix.
-static func _max_count_text(kind: String) -> String:
+static func _max_count_text(kind: StringName) -> String:
 	var mix := EnemyData.find(kind).wave_mix
 	var t := "At most %d in a wave" % mix.max_count
 	if mix.max_count_every > 0:
@@ -485,7 +485,7 @@ static func _max_count_text(kind: String) -> String:
 
 
 ## A rider's, a wolf's and the undead horse's lines (docs/enemies-design.md §10.12).
-static func _mounted_facts(kind: String) -> PackedStringArray:
+static func _mounted_facts(kind: StringName) -> PackedStringArray:
 	var e := EnemyData.find(kind)
 	var f := PackedStringArray()
 	if e is MountedData:
@@ -501,15 +501,25 @@ static func _mounted_facts(kind: String) -> PackedStringArray:
 		f.append("Charges: after riding %s tiles without a fight its next blow does x%s (not on a halberdier, who also halts its mount)" % [_n(Config.MOUNTED_CHARGE_DISTANCE), _n(Config.MOUNTED_CHARGE_X)])
 	if e.raid == "maul":
 		f.append("Once in, it kills a villager in their hut and is gone; it burns no hut")
-	if e is MountedData or kind == "wolf":
+	if e is MountedData or _ridden(kind):
 		f.append("A halberdier does x%s damage to a mount" % _n(MilitaryData.find(&"halberdier").vs_mounted))
 	if e.behavior == "flee":
 		f.append("There is no living one: only a fallen mount's corpse. Raised by a necromancer it never fights: it bolts away from our people and falls apart")
 	return f
 
 
+## `kind` hatches from some kind's eggs (EggData.hatch_into).
+static func _hatches_from_eggs(kind: StringName) -> bool:
+	return EnemyData.ids().any(func(id: StringName) -> bool: return EnemyData.find(id) is EggData and (EnemyData.find(id) as EggData).hatch_into == kind)
+
+
+## `kind` is some rider's mount (MountedData.mount).
+static func _ridden(kind: StringName) -> bool:
+	return EnemyData.ids().any(func(id: StringName) -> bool: return EnemyData.find(id) is MountedData and (EnemyData.find(id) as MountedData).mount == kind)
+
+
 ## What a corpse of `kind` brings home ("3 food"; "nothing").
-static func _corpse_text(kind: String) -> String:
+static func _corpse_text(kind: StringName) -> String:
 	var loot := EnemyData.find(kind).scaled_collect()
 	var c := PackedStringArray()
 	for r: int in Economy.Res.values():
@@ -520,7 +530,7 @@ static func _corpse_text(kind: String) -> String:
 
 
 ## The first wave `kind` marches in (0: only from lairs and camps).
-static func _enemy_from_wave(kind: String) -> int:
+static func _enemy_from_wave(kind: StringName) -> int:
 	if kind == Config.WAVE_FILLER:
 		return 1
 	var e := EnemyData.find(kind)
@@ -535,12 +545,12 @@ static func _units() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var top := Config.MAX_UNIT_LEVEL - 1
 	for id in MilitaryData.ids():
-		var kind := String(id)
+		var kind := id
 		var m := MilitaryData.find(id)
 		var f := PackedStringArray()
 		f.append("On towers and in the barracks" if "tower" in m.posts else "Barracks only")
 		if m.is_branch():
-			f.append("A specialisation of the %s: from level %d, for %s" % [MilitaryData.find(StringName(m.branch_of)).display_name, Config.BRANCH_MIN_LEVEL, m.branch_cost.text()])
+			f.append("A specialisation of the %s: from level %d, for %s" % [MilitaryData.find(m.branch_of).display_name, Config.BRANCH_MIN_LEVEL, m.branch_cost.text()])
 		else:
 			f.append("Recruit: %s" % m.cost.text())
 		if m.locked:
@@ -620,10 +630,10 @@ static func _units() -> Array[Dictionary]:
 static func _buildings() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for id in BuildingData.buildings():
-		var kind := String(id)
+		var kind := id
 		var b := BuildingData.find(id)
 		var f := PackedStringArray()
-		if kind == "hut":
+		if b.rebuilt:
 			f.append("Rebuild: %s · %s s" % [Hut.rebuild_cost().text(), _n(b.build_time)])
 		else:
 			f.append("Cost: %s · built in %s s · %dx%d" % [b.cost.text(), _n(b.build_time), b.size, b.size])
@@ -632,8 +642,8 @@ static func _buildings() -> Array[Dictionary]:
 		match kind:
 			"hut":
 				f.append("Looks like its village: a timber cabin (stone), a flat-roofed sandstone house (sandstone), a dark stone house (basalt), a fisher's hut on stilts (limestone), a turf-roofed blackhouse (granite), an igloo (ice) or a tent (wood)")
-			"tower":
-				f.append_array(_tower_facts("tower"))
+			"watchtower":
+				f.append_array(_tower_facts("watchtower"))
 			"farm":
 				f.append("%s food per second while a farmer works it; stores up to %d" % [_n(Config.FARM_RATE), int(Config.FARM_CAPACITY)])
 				f.append("Next to water: +%s %%" % _n(Config.FARM_WATER_BONUS * 100.0))
@@ -647,7 +657,7 @@ static func _buildings() -> Array[Dictionary]:
 			"training":
 				f.append("The hero passes on %s XP per second" % _n(HeroData.instance().train_rate))
 			"lightstone":
-				f.append("Lights up %s tiles around it" % _n(Config.LIGHTSTONE_SIGHT))
+				f.append("Lights up %s tiles around it" % _n(b.sight))
 			"market":
 				f.append_array(_market_facts())
 			"warehouse":
@@ -676,8 +686,8 @@ static func _buildings() -> Array[Dictionary]:
 		if pm.hall_name != "":
 			hf.append("A %s hall is the %s, a war tent: a town hall in all but its look and name" % [pm.display_name.to_lower(), pm.hall_name])
 	out.append({"name": th.display_name, "art": th.art, "text": th.description, "facts": hf})
-	for kind: String in ["gate", "wall"]:
-		var p := BuildingData.find(StringName(kind))
+	for kind: StringName in [&"gate", &"wall"]:
+		var p := BuildingData.find(kind)
 		var f := PackedStringArray([_hp_fact(kind)])
 		for i in range(1, p.level_count()):
 			f.append("Level %d: %s%s" % [i + 1, p.at_level(i + 1).cost.text(), _fort_note(i + 1)])
@@ -688,12 +698,13 @@ static func _buildings() -> Array[Dictionary]:
 
 
 ## "HP 100 / 200 / 400" (per level) and what a repair costs.
-static func _hp_fact(kind: String) -> String:
+static func _hp_fact(kind: StringName) -> String:
+	var d := BuildingData.find(kind)
 	var parts := PackedStringArray()
-	for v in BuildingData.find(StringName(kind)).hp:
+	for v in d.hp:
 		parts.append(_n(v))
-	if kind == "hut":
-		return "HP 1: any enemy that gets to it burns it"
+	if d.rebuilt:
+		return "HP %s: any enemy that gets to it burns it" % " / ".join(parts)
 	return "HP %s · repairs cost up to %s %% of the material spent on it" % [" / ".join(parts), _n(Config.REPAIR_SHARE * 100.0)]
 
 
@@ -722,9 +733,9 @@ static func _fort_note(lv: int) -> String:
 	return ""
 
 
-static func _tower_facts(kind: String) -> PackedStringArray:
+static func _tower_facts(kind: StringName) -> PackedStringArray:
 	var f := PackedStringArray()
-	var d := BuildingData.find(StringName(kind)) as TowerData
+	var d := BuildingData.find(kind) as TowerData
 	f.append("Range %s tiles" % _n(d.base_range))
 	for i in range(1, d.level_count()):
 		var l := d.at_level(i + 1) as TowerLevelData
@@ -754,9 +765,8 @@ static func _market_facts() -> PackedStringArray:
 
 static func _villagers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for id in CivilianData.ids():
-		var role := String(id)
-		var c := CivilianData.find(id)
+	for role in CivilianData.ids():
+		var c := CivilianData.find(role)
 		var f := PackedStringArray()
 		f.append("Recruit: %s" % c.cost.text() if c.recruitable else "Can't be recruited")
 		if c.locked:
@@ -857,7 +867,7 @@ static func _places() -> Array[Dictionary]:
 	out.append({"name": "Mine", "art": "mine",
 		"text": "A gold mine at the edge of the mountains, with a road to it. Whoever walks up to one first unlocks the miner for every village. One miner works it at a time.",
 		"facts": PackedStringArray(["%s gold per second while a miner works it" % _n(Config.MINE_GOLD_RATE)])})
-	var tower_cost := BuildingData.find(&"tower").cost.to_dict()
+	var tower_cost := BuildingData.find(&"watchtower").cost.to_dict()
 	var restore := {}
 	for res: String in tower_cost:
 		restore[res] = roundi(tower_cost[res] * Config.REPAIR_SHARE)
@@ -865,10 +875,8 @@ static func _places() -> Array[Dictionary]:
 		"text": "An old watchtower, fallen apart. Only the hero can claim it (Explore mode); then a builder restores it, and it's yours.",
 		"facts": PackedStringArray(["Claiming takes %s s" % _n(Config.RUIN_CLAIM_TIME), "Restoring costs %s (half a watchtower)" % Config.cost_text(restore)])})
 	for id in UnlockSiteData.ids():
-		var kind := String(id)
 		var s := UnlockSiteData.find(id)
-		var art := kind if ResourceLoader.exists("res://art/%s.svg" % kind) else kind + "_ruin"
-		out.append({"name": s.display_name, "art": art, "text": s.rumour,
+		out.append({"name": s.display_name, "art": s.art, "text": s.rumour,
 			"facts": PackedStringArray([
 				"Awakens at wave %d" % s.wave,
 				"The hero unlocks the %s there for every village (Explore mode, %s s)" % [Game.kind_name(s.unlocks).to_lower(), _n(s.visit_time)],
@@ -973,22 +981,22 @@ static func _zones_text(zones: Array) -> String:
 	if zones.is_empty():
 		return "anywhere"
 	var w := PackedStringArray()
-	for z: String in zones:
+	for z: StringName in zones:
 		match z:
 			"beach":
 				w.append("on beaches")
 			"hills":
 				w.append("in the hills")
 			_:
-				w.append("in the " + ZoneData.find(z).display_name.to_lower() if ZoneData.exists(z) else z)
+				w.append("in the " + ZoneData.find(z).display_name.to_lower() if ZoneData.exists(z) else String(z))
 	return ", ".join(w)
 
 
 ## Kinds as words: ["goblin", "goblin", "orc"] -> "2 goblins, orc".
 static func _kind_names(kinds: Array) -> String:
 	var counts := {}
-	var order: Array[String] = []
-	for k: String in kinds:
+	var order: Array[StringName] = []
+	for k: StringName in kinds:
 		if not counts.has(k):
 			order.append(k)
 		counts[k] = counts.get(k, 0) + 1
@@ -1003,7 +1011,7 @@ static func _kind_names(kinds: Array) -> String:
 ## Kinds in general: ["orc", "gargoyle"] -> "orcs and gargoyles".
 static func _kinds_plural(kinds: Array) -> String:
 	var w := PackedStringArray()
-	for k: String in kinds:
+	for k: StringName in kinds:
 		w.append(_plural(EnemyData.find(k).display_name.to_lower()))
 	if w.size() < 2:
 		return ", ".join(w)

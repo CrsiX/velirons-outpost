@@ -24,7 +24,7 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(0.5, 0.5, 0.5)  # (weaker than Easy on purpose)
 	resources = Cost.make(150, 120, 180)  # gold, food, materials
-	civilians = ["builder", "farmer", "forester"]
+	civilians = [&"builder", &"farmer", &"forester"]
 	names = {"forester": "Einar"}
 	buildings = ["farm", "camp"]
 	huts_standing = 4
@@ -39,7 +39,7 @@ func _init() -> void:
 
 	# The rules: archers only (no specialising), no barracks or training grounds.
 	units = ["archer"]
-	build = ["tower", "farm", "camp", "lightstone"]
+	build = ["watchtower", "farm", "camp", "lightstone"]
 	specialise = false
 	hero_revives = true
 	fail_on_villager_death = true
@@ -139,7 +139,7 @@ func outro(r: ScenarioRunner) -> Array[Dictionary]:
 
 func steps(r: ScenarioRunner) -> Array[Dictionary]:
 	var g := r.game
-	var tower_tile := r.spots.by_road("tower", 3, 7, [])
+	var tower_tile := r.spots.by_road("watchtower", 3, 7, [])
 	var farm_tile := r.spots.near_village("farm", [tower_tile] as Array[Vector2i])
 	return [
 		{"title": "Rebuild the huts",
@@ -149,7 +149,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "Watch the road",
 			"text": "Enemies come along the roads. Build a watchtower on the marked spot: open the menu, Build tab, Watchtower, then tap the spot.",
 			"done": func() -> bool: return not r.towers().is_empty(),
-			"point": func() -> Dictionary: return r.place_point("tower", [r.spots.spot("tower", tower_tile)])},
+			"point": func() -> Dictionary: return r.place_point("watchtower", [r.spots.spot("watchtower", tower_tile)])},
 		{"title": "Your builder at work",
 			"text": "Your builder works through the jobs one at a time, the huts first. Villagers do their work on their own.",
 			"done": func() -> bool: return r.towers().any(func(t: Tower) -> bool: return t.complete),

@@ -40,14 +40,14 @@ var enemy_scale: EnemyScale = null
 ## What the village starts with.
 var resources := Cost.new()
 ## The villagers at the start, by role (CivilianData ids).
-var civilians: Array[String] = []
+var civilians: Array[StringName] = []
 ## Names for villagers: role -> name, given to the first of that role.
 var names := {}
 ## A named villager's hut with a look of its own: name -> {"art", "name"}
 ## (Wenna's guild house).
 var homes := {}
 ## Built for free at the start (Config.START_BUILDINGS' rules).
-var buildings: Array[String] = []
+var buildings: Array[StringName] = []
 ## How many of the village's 9 huts stand (the ones nearest the centre); the
 ## rest are ruins.
 var huts_standing := 9
@@ -60,9 +60,10 @@ var pieces_hp := 1.0
 ## "wall_tower"): every one of that kind at that level, at full HP.
 var piece_levels := {}
 ## Posts and buildings that stand finished at the start, manned:
-## {"kind": a building kind (data/buildings/), or "wall_tower" (the corner tower nearest
-## that road's gate, or the one on "tile": a gate lies halfway between two
-## corners, so the nearest is a tie), "road": which road (0: the one nearest the village by
+## {"kind": a building kind (data/buildings/); a village piece (the wall tower)
+## is not built but taken: the village's one nearest that road's gate, or the
+## one on "tile" (a gate lies halfway between two corners, so the nearest is a
+## tie), "road": which road (0: the one nearest the village by
 ## road, 1: the next, ...), "at": [lo, hi] road tiles before its gate (or
 ## "tile": a fixed tile, or "near_water": true, the free spot by the walls
 ## nearest the water, or "near_site": an unlock site's kind, the free spot
@@ -78,7 +79,7 @@ var reserve: Array[Dictionary] = []
 ## (Village.items): nothing carries over between scenarios, so a scenario hands
 ## over what the story passed on as if it came from the one before (10 and 11:
 ## the First King's Hand from 9).
-var campaign_items: Array[String] = []
+var campaign_items: Array[StringName] = []
 ## The hero: a name, the level (1 = the first), and where she starts (a tile;
 ## (-1, -1): the village centre; from there she walks to the village after
 ## the intro). A tent stands on `tent_tile` ((-1, -1): none).
@@ -96,11 +97,11 @@ var walk_text := ""
 # --- rules --------------------------------------------------------------------------------
 
 ## Military kinds that can be recruited ([]: all, as unlocked on the map).
-var units: Array[String] = []
+var units: Array[StringName] = []
 ## Units can be recruited at all (false: only those the scenario gives).
 var recruiting := true
 ## Buildings that can be placed ([]: all).
-var build: Array[String] = []
+var build: Array[StringName] = []
 ## Buildings may go inside the village's walls too, on free tiles off the
 ## road (scenario 5's fort, where barracks and training grounds stand inside).
 var build_inside := false
@@ -117,7 +118,7 @@ var items := false
 ## any random source may give ([]: every one), and whether random carriers
 ## come at all (camps, lairs, late waves; off: only what the scenario scripts,
 ## e.g. a wave entry's "item" in Waves.add_to_wave or ItemDrops.give).
-var item_pool: Array[String] = []
+var item_pool: Array[StringName] = []
 var item_carriers := false
 ## Units may specialise (from Config.BRANCH_MIN_LEVEL).
 var specialise := true
@@ -131,7 +132,7 @@ var must_live: Array[String] = []
 var army_upkeep := 1.0
 ## Building kinds that must not fall: once every one of a kind is devastated
 ## (or gone), the scenario is lost (the guild warehouse).
-var must_stand: Array[String] = []
+var must_stand: Array[StringName] = []
 ## Towers and posts shoot an octopus's arm holding one of ours before any
 ## other target (Enemy.holding; scenario 9's priest), not the octopus.
 var arms_first := false
@@ -142,7 +143,7 @@ var corpses_rot := true
 ## ScenarioRunner.awaken_site). Sites left out awaken as in a normal game.
 var sites := {}
 ## Units and roles unlocked from the start (of Game.locked_kinds()), as if found.
-var unlocked: Array[String] = []
+var unlocked: Array[StringName] = []
 ## The map's monster lairs, nearest the village first: {"wake": the wave it
 ## wakes up at, "guards": [kinds] (its theme's if left out), "guard_hp": their
 ## HP scale (the waking wave's if left out), "kinds": [kinds it sends, whatever
@@ -171,7 +172,7 @@ var first_wave_call := true
 ## instead of the last (0: the last).
 var repeat_last := false
 var more_each_wave := {}
-var rotate_kinds: Array[String] = []
+var rotate_kinds: Array[StringName] = []
 var rotate_count := 0
 var repeat_steps: Array[Dictionary] = []
 var repeat_base := 0

@@ -1,10 +1,10 @@
 class_name Stall
-extends Farm
+extends Larder
 ## The merchant's trade stall (2x2; docs/scenarios-1-3-design.md, scenario 2), only in the
 ## campaign's scenarios. Its level is its stage (StallLevelData: peddler,
 ## stall, guild market). While the merchant tends it, its stock of goods
 ## (`stored`, as a farm's food) refills, and gold buys lots of building
-## material or food from it (`buy`, the "trade" command). It is a Farm to the
+## material or food from it (`buy`, the "trade" command). It is a Larder to the
 ## rats: they go for it and eat its goods, and nothing refills meanwhile.
 
 ## Lots sold so far.
@@ -53,11 +53,6 @@ func capacity() -> float:
 ## Open for trade: finished, standing, and the merchant is there.
 func is_open() -> bool:
 	return working() and worker != null and worker.has_method("tending") and worker.tending()
-
-
-## Grows nothing: no food for the village (Population.food_per_second).
-func rate() -> float:
-	return 0.0
 
 
 func _process(delta: float) -> void:

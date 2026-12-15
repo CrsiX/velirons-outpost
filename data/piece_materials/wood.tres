@@ -7,6 +7,6 @@ script = ExtResource("1_uawfb")
 display_name = "Wood"
 art_prefix = "wood_"
 factor = 0.6
-defense = "wood_defense"
+defense = &"wood_defense"
 hall_name = "Field Command"
 order = 6

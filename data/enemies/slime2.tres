@@ -14,7 +14,7 @@ poison = 0.0
 [resource]
 script = ExtResource("3_tffxb")
 level = 2
-split_into = "slime1"
+split_into = &"slime1"
 split_count = 2
 colors = Array[String](["red", "blue", "yellow", "green", "pink"])
 display_name = "Slime"

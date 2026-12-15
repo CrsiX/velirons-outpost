@@ -241,7 +241,7 @@ static func _nearest_lead(enemy: Enemy) -> Enemy:
 	var best_d := INF
 	for node in enemy.get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
-		if e == enemy or e.dead or e.mount != "" or e.retreating or e.wild() or not e.kind.begins_with("legion_"):
+		if e == enemy or e.dead or e.mount != "" or e.retreating or e.wild() or not e.data().legion:
 			continue
 		var d := e.grid_pos.distance_to(enemy.grid_pos)
 		if d < best_d:
@@ -300,7 +300,7 @@ func _ride_to(enemy: Enemy, delta: float, to: Vector2) -> bool:
 static func open_way(enemy: Enemy, p: PackedVector2Array) -> bool:
 	for q in p:
 		var b = enemy.game.map.building_at(Vector2i(q.round()))
-		if b is Building and Siege.BARRIERS.has(b.kind) and b.complete and not b.devastated:
+		if b is Building and b.barrier != null and b.barrier.holds():
 			return false
 	return true
 

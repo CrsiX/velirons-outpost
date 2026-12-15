@@ -1,16 +1,11 @@
 class_name Farm
-extends Workplace
+extends Larder
 ## 3x3 field outside the walls. Grows food while a farmer is assigned; the
-## farmer carries the stored food home.
+## farmer carries the stored food home. Its stock is a Larder's: rats eat it.
 
 var farmer: Node:
 	get: return worker
 	set(v): worker = v
-var stored := 0.0
-## Rats eating the crops right now (enemy -> true): the farm grows nothing.
-var rats: Dictionary = {}
-## Seconds since the stock last grew (rats give up on empty, barren farms).
-var since_gain := 0.0
 var _ground_bonus := -1.0  # (computed once: the ground doesn't change)
 var _field: Sprite2D
 var _shed: Sprite2D
@@ -60,27 +55,6 @@ func _process(delta: float) -> void:
 	since_gain = 0.0 if stored > before else since_gain + delta
 
 
-## Nothing stored and nothing grown for `seconds`: nothing left for rats.
-func barren(seconds: float) -> bool:
-	return stored <= 0.001 and since_gain >= seconds
-
-
-func add_rat(rat: Node) -> void:
-	rats[rat] = true
-
-
-func remove_rat(rat: Node) -> void:
-	rats.erase(rat)
-
-
-## Any rat (still alive) on the field?
-func has_rats() -> bool:
-	for r in rats.keys():
-		if not is_instance_valid(r) or r.dead:
-			rats.erase(r)
-	return not rats.is_empty()
-
-
 ## Food per second while worked: FARM_RATE, +20 % on meadow (most of its
 ## tiles), +10 % next to water, + a relic's bonus (Harvest idol) and Crop rotation's.
 func rate() -> float:
@@ -96,20 +70,7 @@ func rate() -> float:
 	return Config.FARM_RATE * (1.0 + _ground_bonus + (village.relic_bonus("food") + village.adv_bonus("food") if village else 0.0))
 
 
-func take_food() -> int:
-	var amount := int(stored)
-	stored -= amount
-	return amount
-
-
-func info() -> Dictionary:
-	var d := super.info()
-	if working():
-		_work_info(d)
-	return d
-
-
-## A working farm's own lines and actions in its panel (the stall has its own).
+## A working farm's own lines and actions in its panel.
 func _work_info(d: Dictionary) -> void:
 	var lines: Array[String] = d["lines"]
 	var actions: Array[Dictionary] = d["actions"]

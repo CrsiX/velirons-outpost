@@ -204,9 +204,11 @@ conditions are data values (`data/advancements/`), agreed when built.
   halls at that level. If a hall closes while she walks to its door, she plans again. Nothing
   new on the map: she goes in at one door and comes out of the other, and the log says so.
 
-- **Murder holes** (needs Raised platforms): walls and gates now and then strike back at an
-  enemy hitting them in melee, costing it a share of its own max HP. Only walls and gates, the
-  pieces enemies stand at and hack; wall towers already shoot. Only melee blows (damage category
+- **Murder holes** (needs Raised platforms): the barriers (walls, gates and wall towers) now
+  and then strike back at an enemy hitting them in melee, costing it a share of its own max
+  HP. Every barrier, the pieces enemies stand at and hack: a wall tower is part of the ring
+  like the wall beside it, and the player reads "the walls strike back" as the whole ring
+  (`BarrierPart.strike_back`). Only melee blows (damage category
   `melee`, an octopus's arm too): an archer or a caster stands off and is out of reach. A share
   of the attacker's max HP rather than a number, so it keeps pace with the waves and difficulty
   on its own, and the big ones lose the most; the chance stays small so it is a bonus, not a

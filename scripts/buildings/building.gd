@@ -10,7 +10,7 @@ var game: Game
 var village: Village
 ## Id that commands use to name this building (Game.register).
 var nid := 0
-var kind := ""
+var kind: StringName = &""
 ## Anchor tile. For odd-sized footprints this is the centre tile.
 var tile := Vector2i.ZERO
 var size := 1
@@ -20,7 +20,7 @@ var build_time := 1.0
 ## What a village piece (wall, gate, wall tower, hut) is made of
 ## (a data/piece_materials/ id; material()): its look, and for walls, gates and wall towers its
 ## HP, costs and times. Everything else is "stone" (factor 1). Set before setup().
-var made_of := "stone"
+var made_of := &"stone"
 ## Its builder crew: the builders (and the hero) working on this job now
 ## (docs/village-design.md §5 Builder), instance id -> work speed (1: a
 ## builder; the hero builds more slowly). Their progress adds up
@@ -90,9 +90,12 @@ const TEARDOWN_COLOR := Color("a8553a")
 var sprite: Sprite2D
 ## In front of the selection and hiding it: drawn see-through, picked last.
 var see_through := false
+## Its part of the village's defence ring (BarrierPart), made in setup() when
+## its data says `barrier`; null for every other building.
+var barrier: BarrierPart = null
 
 
-func setup(p_game: Game, p_kind: String, p_tile: Vector2i, p_complete: bool) -> void:
+func setup(p_game: Game, p_kind: StringName, p_tile: Vector2i, p_complete: bool) -> void:
 	game = p_game
 	kind = p_kind
 	tile = p_tile
@@ -102,6 +105,9 @@ func setup(p_game: Game, p_kind: String, p_tile: Vector2i, p_complete: bool) -> 
 		size = d.size
 	build_time = (d.build_time if d else 1.0) * material_factor()
 	hp = max_hp()
+	if d and d.barrier:
+		barrier = BarrierPart.new(self)
+		add_child(barrier)
 	position = Building.anchor_world(tile, size)
 	add_to_group("observers")
 	_build_visuals()
@@ -131,7 +137,7 @@ static func anchor_world(anchor: Vector2i, p_size: int) -> Vector2:
 ## Its kind's data (data/buildings/<kind>.tres); null for a kind without
 ## any (the town hall's bench, map objects).
 func building_data() -> BuildingData:
-	return BuildingData.find(StringName(kind))
+	return BuildingData.find(kind)
 
 
 func display_name() -> String:
@@ -139,15 +145,20 @@ func display_name() -> String:
 	return d.display_name if d else kind.capitalize()
 
 
+## Its name in running text: "watchtower", "gate" (not "village gate").
+func noun() -> String:
+	return display_name().to_lower().trim_prefix("village ")
+
+
 ## Log name, numbered per kind: "watchtower 2", "farm 1", "hut 4".
 func label() -> String:
-	var n := display_name().to_lower().trim_prefix("village ")
-	return "%s %d" % [n, uid]
+	return "%s %d" % [noun(), uid]
 
 
-## Blocks civilian movement? Sites never do, so builders can walk onto them.
+## Blocks civilian movement? Sites never do, so builders can walk onto them,
+## nor devastated buildings.
 func is_solid() -> bool:
-	return false
+	return complete and not devastated and is_solid_when_complete()
 
 
 ## Tile a builder stands on while working (and units step on and off a
@@ -186,8 +197,10 @@ func neighbour_tiles() -> Array[Vector2i]:
 	return out
 
 
+## Blocks its tiles once finished (its data's `solid`).
 func is_solid_when_complete() -> bool:
-	return false
+	var d := building_data()
+	return d != null and d.solid
 
 
 # --- surveillance (group "observers") -------------------------------------------
@@ -262,7 +275,7 @@ func hp_at(lv: int) -> float:
 
 ## What it is made of (made_of's data).
 func material() -> PieceMaterialData:
-	return PieceMaterialData.find(StringName(made_of))
+	return PieceMaterialData.find(made_of)
 
 
 ## Its material's factor on HP, costs and times.
@@ -293,11 +306,11 @@ func can_be_hurt() -> bool:
 
 ## Its defence class's id (data/defense_classes/): walls, gates and wall
 ## towers by their material, everything else by its kind.
-func defense() -> String:
+func defense() -> StringName:
 	var d := building_data()
 	if d and d.material_scaled:
 		return material().defense
-	return d.defense if d and d.defense != "" else "civilian"
+	return d.defense if d and d.defense != &"" else &"civilian"
 
 
 ## Its defence class (defense()).
@@ -315,8 +328,8 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 	var before := hp
 	hp = maxf(hp - amount, 0.0)
 	game.siege.on_damaged(self, source, before - hp)
-	if category == Damage.Category.MELEE:
-		_spikes(source)
+	if category == Damage.Category.MELEE and barrier != null:
+		barrier.strike_back(source)
 	queue_redraw()
 	if sprite:
 		for s: Sprite2D in [sprite, Art.flag_of(sprite)]:
@@ -325,30 +338,6 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 				create_tween().tween_property(s, "self_modulate", Color.WHITE, 0.2)
 	if hp <= 0.0:
 		village.construction.on_devastated(self, source)
-
-
-## Murder holes (AdvancementData spikes_chance, spikes_share): a standing wall or gate struck
-## in melee by `source` may cost it a share of its max HP; spikes of wood
-## shoot up under it.
-func _spikes(source: Node) -> void:
-	if not kind in ["wall", "gate"] or not source is Enemy:
-		return
-	var foe := source as Enemy
-	var s := village.adv_with(&"spikes_chance")
-	if foe.dead or s == null or randf() >= s.spikes_chance:
-		return
-	Combat.burst(game, "spikes", foe.position, spikes_radius(foe))
-	foe.take_damage(foe.max_hp * s.spikes_share, self, Damage.Category.PURE)
-
-
-## How wide Murder holes' stakes come up under `foe` (Config.SPIKES_FX_*): by its
-## size on screen, so they fit a rat as well as a rider.
-static func spikes_radius(foe: Enemy) -> float:
-	var f := 1.0
-	if foe.sprite != null and foe.sprite.texture != null:
-		var size := foe.sprite.get_rect().size * foe.sprite.scale.abs()
-		f = clampf(maxf(size.x, size.y) / Config.SPIKES_FX_REF_SIZE, Config.SPIKES_FX_MIN, Config.SPIKES_FX_MAX)
-	return Config.SPIKES_FX_RADIUS * f
 
 
 ## Devastated or standing again: its look, its solidity, and the siege field.
@@ -462,7 +451,7 @@ func free_for_work() -> bool:
 ## What was paid for the construction under way.
 func paid_cost() -> Dictionary:
 	var out := {}
-	if not BuildingData.is_building(StringName(kind)):
+	if not BuildingData.is_building(kind):
 		return out
 	var cost := building_data().cost.to_dict()
 	for res in cost:
@@ -496,9 +485,11 @@ func cancel_refund() -> Dictionary:
 
 # --- tear-down ---------------------------------------------------------------------------
 
-## Buildings a player places can be torn down (not village huts).
+## Buildings a player places can be torn down (not village huts: the data's
+## `can_tear_down`).
 func can_tear_down() -> bool:
-	return complete and not tearing_down and Construction.KIND_SCRIPTS.has(kind)
+	var d := building_data()
+	return complete and not tearing_down and d != null and d.can_tear_down
 
 
 ## A builder's time to tear it down: a share of its build time.

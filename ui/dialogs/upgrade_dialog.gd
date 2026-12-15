@@ -103,11 +103,11 @@ func _process(delta: float) -> void:
 ## level 1. {"stats": its numbers, "food": what it eats ("" if nothing to
 ## say), "desc": its short description}, all with icon tokens. `factor`: the
 ## game's upkeep_factor.
-static func facts(from_kind: String, from_level: int, opt: Dictionary, factor := 1.0) -> Dictionary:
-	var k: String = opt["to"]
+static func facts(from_kind: StringName, from_level: int, opt: Dictionary, factor := 1.0) -> Dictionary:
+	var k: StringName = opt["to"]
 	var lv: int = opt["level"]
 	var change := k == from_kind
-	var md := MilitaryData.find(StringName(k))
+	var md := MilitaryData.find(k)
 	var stats: Array[String] = []
 	var was := from_level
 	if md.has_stat(MilitaryData.Stat.AURA):  # (its damage is only a counter-strike)
@@ -265,7 +265,7 @@ func _same_size() -> void:
 func _state() -> String:
 	if not is_instance_valid(unit):
 		return ""
-	var kinds: Array = unit.upgrade_options().map(func(o: Dictionary) -> String: return o["to"])
+	var kinds: Array = unit.upgrade_options().map(func(o: Dictionary) -> String: return String(o["to"]))
 	return "|".join([unit.kind, str(unit.level), str(unit.state), str(snappedf(unit.trained_share(), 0.01)), str(unit.locked_branches()), str(kinds), str(Layout.portrait)])
 
 
@@ -304,10 +304,10 @@ func _anything_buyable() -> bool:
 	return false
 
 
-func _pick(to: String) -> void:
+func _pick(to: StringName) -> void:
 	if not is_instance_valid(unit) or _pending > 0.0:
 		return
-	var r := game.command("upgrade_unit", {"unit": unit.nid, "to": to})
+	var r := game.command("upgrade_unit", {"unit": unit.nid, "to": String(to)})
 	if not r["ok"]:
 		failed.emit(r["error"])
 		return

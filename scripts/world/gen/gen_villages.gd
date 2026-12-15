@@ -106,7 +106,7 @@ static func _stamp(c: GenContext, center: Vector2i, s: int) -> void:
 	for p in MapData.standard_pieces(center, mat):
 		p["owner"] = id
 		m.village_layout.append(p)
-		if p["kind"] == "gate":
+		if p["kind"] == BuildingData.GATE:
 			var t: Vector2i = p["tile"]
 			m.gates.append(t)
 			(v["gates"] as Array[Vector2i]).append(t)

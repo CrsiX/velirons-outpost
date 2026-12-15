@@ -12,13 +12,18 @@ var target: Vector2i:
 	get: return job.target
 
 
-func setup(p_game: Game, p_role: String) -> void:
+func setup(p_game: Game, p_role: StringName) -> void:
 	super.setup(p_game, p_role)
 	job.bind(self)
 
 
 func _tick(delta: float) -> void:
 	job.tick(delta)
+
+
+## Runs away (not home) from enemies: going home would waste the exploring done.
+func flees_away() -> bool:
+	return true
 
 
 func exploring_target() -> Vector2i:

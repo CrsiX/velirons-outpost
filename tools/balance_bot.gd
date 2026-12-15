@@ -382,7 +382,7 @@ func _items_record(player: BalancePlayer) -> Dictionary:
 	var worn := {}  # slot id ("weapon") -> item id
 	if is_instance_valid(h):
 		for slot: ItemData.Slot in h.equipped:
-			worn[ItemData.slot_id(slot)] = h.equipped[slot]
+			worn[ItemData.slot_id(slot)] = String(h.equipped[slot])
 	var out := {"worn": worn, "relics": Array(player.village.relics)}
 	if player.items != null:
 		out["put_on"] = player.items.worn

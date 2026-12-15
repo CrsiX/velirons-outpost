@@ -10,7 +10,7 @@ extends EnemyData
 ## rider pays its own). How riders ride: the MOUNTED_* consts. Values in
 ## data/enemies/<id>.tres (see EnemyData).
 
-@export var mount := ""
+@export var mount := &""
 @export var mount_hp := 0.0
-@export var rider := ""
+@export var rider := &""
 @export_enum("melee", "all") var hunts := "melee"

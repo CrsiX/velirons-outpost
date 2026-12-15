@@ -6,5 +6,5 @@
 script = ExtResource("1_22amj")
 display_name = "Limestone"
 art_prefix = "limestone_"
-defense = "stone_defense"
+defense = &"stone_defense"
 order = 3

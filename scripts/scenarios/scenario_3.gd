@@ -26,23 +26,23 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(0.75, 0.75, 0.75)
 	resources = Cost.make(260, 160, 280)  # gold, food, materials
-	civilians = ["builder", "builder", "farmer", "farmer", "forester", "gatherer", "merchant"]
+	civilians = [&"builder", &"builder", &"farmer", &"farmer", &"forester", &"gatherer", &"merchant"]
 	names = {"forester": "Einar", "merchant": "Pell"}
 	buildings = ["farm", "camp"]
 	prebuilt = [
 		{"kind": "stall", "road": 1, "at": [3, 7], "level": 2},
 		{"kind": "farm", "road": 2, "at": [4, 9]},
 		{"kind": "barracks", "road": 0, "at": [6, 10], "units": [{"kind": "shield_bearer", "level": 3}]},
-		{"kind": "tower", "road": 0, "at": [3, 5], "units": [{"kind": "archer", "level": 3}]},
-		{"kind": "tower", "road": 1, "at": [8, 11], "units": [{"kind": "archer", "level": 3}]},
-		{"kind": "tower", "ruin": 0, "units": [{"kind": "archer", "level": 2}]},
+		{"kind": "watchtower", "road": 0, "at": [3, 5], "units": [{"kind": "archer", "level": 3}]},
+		{"kind": "watchtower", "road": 1, "at": [8, 11], "units": [{"kind": "archer", "level": 3}]},
+		{"kind": "watchtower", "ruin": 0, "units": [{"kind": "archer", "level": 2}]},
 	]
 	hero_name = "Brenna"
 	hero_level = 3
 
 	# Specialising is open now (from unit level 3), and the training grounds.
 	units = ["archer", "shield_bearer"]
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "training"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	must_live = ["Pell"]
 
@@ -69,6 +69,8 @@ func _init() -> void:
 	}
 
 
+## The unit the "Specialise" card points at: archers ready to pick a branch.
+const ARCHER := &"archer"
 ## The garrison's journal, one page per restored watchtower (in the order they
 ## are restored), and the barracks' logbook.
 const PAGES: Array[String] = [
@@ -159,7 +161,7 @@ func on_poll(r: ScenarioRunner) -> void:
 		if r.mark.has(key) or r.restored(site) == null:
 			continue
 		r.mark[key] = true
-		if site["building"] == "barracks":
+		if r.restored(site) is Barracks:
 			r.show_journal("The garrison's logbook", LOGBOOK)
 			r.journal.closed.connect(func() -> void:
 				r.play_scene([
@@ -196,7 +198,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "Specialise",
 			"text": "Your archers have reached level 3: they can specialise now. Tap one and pick a branch: a Crossbowman for heavy bolts, or a Swiftbowman for a hail of arrows.",
 			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.data().is_branch()),
-			"point": func() -> Dictionary: return {"units": g.army.stationed().filter(func(u: MilitaryUnit) -> bool: return u.kind == "archer" and u.level + 1 >= Config.BRANCH_MIN_LEVEL and is_instance_valid(u.post) and u.post.unit_rect(u).has_area())}},
+			"point": func() -> Dictionary: return {"units": g.army.stationed().filter(func(u: MilitaryUnit) -> bool: return u.kind == ARCHER and u.level + 1 >= Config.BRANCH_MIN_LEVEL and is_instance_valid(u.post) and u.post.unit_rect(u).has_area())}},
 		{"title": "Training grounds",
 			"text": "Training grounds let Brenna pass her XP on to a unit: free levels instead of gold. Build them and station a unit there.",
 			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.post is TrainingGrounds and u.state == MilitaryUnit.State.STATIONED),
@@ -240,8 +242,8 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 func objectives(r: ScenarioRunner) -> Array[Dictionary]:
 	return [
 		{"id": "towers", "text": "Restore and man the Wardline's towers",
-			"done": func() -> bool: return _manned(r, "tower") >= _sites(r, "tower").size(),
-			"detail": func() -> String: return "%d / %d" % [_manned(r, "tower"), _sites(r, "tower").size()]},
+			"done": func() -> bool: return _manned(r, "watchtower") >= _sites(r, "watchtower").size(),
+			"detail": func() -> String: return "%d / %d" % [_manned(r, "watchtower"), _sites(r, "watchtower").size()]},
 		{"id": "barracks", "text": "Restore and man the old barracks",
 			"done": func() -> bool: return _manned(r, "barracks") >= _sites(r, "barracks").size(),
 			"detail": func() -> String: return "%d / %d" % [_manned(r, "barracks"), _sites(r, "barracks").size()]},
@@ -258,12 +260,12 @@ func death_text(civ: Civilian, reason: String) -> String:
 
 # --- helpers -----------------------------------------------------------------------------
 
-func _sites(r: ScenarioRunner, kind: String) -> Array:
+func _sites(r: ScenarioRunner, kind: StringName) -> Array:
 	return r.ruin_sites.filter(func(s: Dictionary) -> bool: return s["building"] == kind)
 
 
 ## The restored buildings of `kind` with a unit on them.
-func _manned(r: ScenarioRunner, kind: String) -> int:
+func _manned(r: ScenarioRunner, kind: StringName) -> int:
 	var n := 0
 	for s in _sites(r, kind):
 		var b := r.restored(s)

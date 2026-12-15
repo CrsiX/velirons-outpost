@@ -13,18 +13,18 @@ signal civilian_lost(civ: Civilian)
 ## A villager died (not retired): `reason` as in kill(), `cause` for the statistics.
 signal civilian_died(civ: Civilian, reason: String, cause: String)
 
-const ROLE_SCRIPTS := {
-	"builder": preload("res://scripts/units/builder.gd"),
-	"farmer": preload("res://scripts/units/farmer.gd"),
-	"explorer": preload("res://scripts/units/explorer.gd"),
-	"gatherer": preload("res://scripts/units/gatherer.gd"),
-	"forester": preload("res://scripts/units/forester.gd"),
-	"miner": preload("res://scripts/units/miner.gd"),
-	"merchant": preload("res://scripts/units/merchant.gd"),
-	"trader": preload("res://scripts/units/trader.gd"),
-	"guildmaster": preload("res://scripts/units/guild_master.gd"),
-	"priest": preload("res://scripts/units/resident.gd"),
-	"princess": preload("res://scripts/units/resident.gd"),
+const ROLE_SCRIPTS: Dictionary[StringName, GDScript] = {
+	&"builder": preload("res://scripts/units/builder.gd"),
+	&"farmer": preload("res://scripts/units/farmer.gd"),
+	&"explorer": preload("res://scripts/units/explorer.gd"),
+	&"gatherer": preload("res://scripts/units/gatherer.gd"),
+	&"forester": preload("res://scripts/units/forester.gd"),
+	&"miner": preload("res://scripts/units/miner.gd"),
+	&"merchant": preload("res://scripts/units/merchant.gd"),
+	&"trader": preload("res://scripts/units/trader.gd"),
+	&"guildmaster": preload("res://scripts/units/guild_master.gd"),
+	&"priest": preload("res://scripts/units/resident.gd"),
+	&"princess": preload("res://scripts/units/resident.gd"),
 }
 
 var game: Game
@@ -43,13 +43,14 @@ func setup(p_village: Village, spawn_start: bool = true) -> void:
 	if not spawn_start:
 		return
 	for role in game.start_civilians:
-		if role == "explorer" and game.disable_fog:
-			continue  # (no fog: nothing to explore)
+		# No fog: nothing for a fog worker to do.
+		if game.disable_fog and CivilianData.find(role).needs_fog:
+			continue
 		spawn(role)
 
 
-func count(role: String = "") -> int:
-	if role == "":
+func count(role: StringName = &"") -> int:
+	if role == &"":
 		return civilians.size()
 	return civilians.filter(func(c: Civilian) -> bool: return c.role == role).size()
 
@@ -99,7 +100,7 @@ func free_homes() -> Array[Building]:
 
 
 ## Returns "" when recruiting is possible, else the reason why not.
-func recruit_error(role: String) -> String:
+func recruit_error(role: StringName) -> String:
 	var data := CivilianData.find(role)
 	if not data.recruitable:
 		return "Can't be recruited"
@@ -116,14 +117,14 @@ func recruit_error(role: String) -> String:
 	return ""
 
 
-func recruit(role: String) -> Civilian:
+func recruit(role: StringName) -> Civilian:
 	if recruit_error(role) != "":
 		return null
 	village.economy.spend_cost(CivilianData.find(role).cost, "villagers")
 	village.sound("recruit")
 	var civ := spawn(role)
 	if civ:
-		game.stats.count(village, "recruit." + role)
+		game.stats.count(village, "recruit." + String(role))
 		village.events.debug("recruit %s for %s" % [civ.label(), CivilianData.find(role).cost.text()])
 	if civ and civ.workplace():
 		village.toast("The new %s goes to work at the %s" % [civ.display_name().to_lower(), civ.workplace().display_name().to_lower()], UiTheme.GOLD)
@@ -131,7 +132,7 @@ func recruit(role: String) -> Civilian:
 
 
 ## Creates a villager in a free home (free_homes). Returns null when every home is taken.
-func spawn(role: String) -> Civilian:
+func spawn(role: StringName) -> Civilian:
 	var homes := free_homes()
 	if homes.is_empty():
 		return null
@@ -147,7 +148,7 @@ func spawn(role: String) -> Civilian:
 	var vacant := vacant_workplaces(role)
 	if not vacant.is_empty():
 		_assign(civ, vacant[0], true)
-	elif role == "miner":
+	elif civ is Miner:
 		var m := free_mine(civ)
 		if m:
 			civ.assign(m)
@@ -289,12 +290,12 @@ func free_mine(for_civ: Civilian = null) -> Mine:
 # --- workplaces (farms, worker camps, ...) ------------------------------------------
 
 ## Villagers of `role` without a workplace.
-func free_workers(role: String) -> Array[Civilian]:
+func free_workers(role: StringName) -> Array[Civilian]:
 	return civilians.filter(func(c: Civilian) -> bool: return c.role == role and c.workplace() == null)
 
 
 ## Finished workplaces for `role` that nobody works at, nearest to the village first.
-func vacant_workplaces(role: String) -> Array[Building]:
+func vacant_workplaces(role: StringName) -> Array[Building]:
 	var kind := CivilianData.find(role).works_at
 	if kind == "":
 		return []

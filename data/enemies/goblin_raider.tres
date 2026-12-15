@@ -21,9 +21,9 @@ max_share = 0.125
 
 [resource]
 script = ExtResource("3_2urrn")
-mount = "wolf"
+mount = &"wolf"
 mount_hp = 18.0
-rider = "goblin"
+rider = &"goblin"
 hunts = "all"
 behavior = "mounted"
 display_name = "Goblin Raider"

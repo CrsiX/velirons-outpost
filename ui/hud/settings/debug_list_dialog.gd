@@ -31,13 +31,12 @@ func _ready() -> void:
 				_add(ItemData.find(id).display_name, Art.tex(Config.item_icon(id)), true, _give.bind(id))
 	else:
 		title.text = "Spawn enemy"
-		for id in EnemyData.ids():
-			var kind := String(id)
-			var ed := EnemyData.find(id)
+		for kind in EnemyData.ids():
+			var ed := EnemyData.find(kind)
 			if ed.behavior == "arm":
 				continue  # (an octopus's arm only comes with its octopus)
 			_add(ed.display_name, Art.tex("unit_" + ed.art), false,
-				_command.bind({"what": "spawn", "kind": kind}))
+				_command.bind({"what": "spawn", "kind": String(kind)}))
 
 
 func bind(game: Game) -> void:
@@ -67,8 +66,8 @@ func _fit() -> void:
 	super()
 
 
-func _give(id: String) -> void:
-	var r := _game.command("debug", {"what": "item", "kind": id})
+func _give(id: StringName) -> void:
+	var r := _game.command("debug", {"what": "item", "kind": String(id)})
 	if r.get("ok", false):
 		toast_requested.emit("%s: into the armoury" % ItemData.find(id).display_name, UiTheme.GOOD)
 	else:

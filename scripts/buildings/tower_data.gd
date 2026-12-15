@@ -1,6 +1,6 @@
 class_name TowerData
 extends BuildingData
-## A tower kind (Tower: the watchtower and the wall tower). Towers own the
+## A tower kind (the watchtower, a Watchtower; the wall tower, a plain Tower). Towers own the
 ## range; units own damage and speed.
 
 ## The stationed unit's range in tiles at level 1 (each level adds its

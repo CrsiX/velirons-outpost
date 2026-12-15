@@ -108,7 +108,7 @@ func _test_config() -> void:
 	check(defaults_ok and defaults == ItemData.Slot.size(), "each slot has exactly one default item there, with no effect at all")
 	var campaign: Array = ItemData.ids().filter(func(id: String) -> bool: return ItemData.is_campaign(id))
 	check(ItemData.ids().size() - campaign.size() == 28, "the full list of docs/items-design.md §6: 28 items (%d)" % (ItemData.ids().size() - campaign.size()))
-	check(campaign == ["first_kings_hand"], "one campaign item: the First King's Hand (%s)" % str(campaign))
+	check(campaign == [&"first_kings_hand"], "one campaign item: the First King's Hand (%s)" % str(campaign))
 	check(ResourceLoader.exists("res://art/throwing_axe.svg") and ResourceLoader.exists("res://art/net_pin.svg"), "art for the thrown axe and the net")
 
 
@@ -560,7 +560,7 @@ func _test_sources() -> void:
 	var found := false
 	for bd: Dictionary in body["buildings"]:
 		if bd.has("mk"):
-			found = bd["mk"]["io"] == m.item_offer
+			found = bd["mk"]["io"] == DataTable.plain(m.item_offer)
 	check(found, "a save holds the market's offer")
 	v.armoury.set_items([])
 
@@ -590,7 +590,7 @@ func _test_relics() -> void:
 	# Village-wide, a duplicate once.
 	check(v.kill_gold(100) == 100, "no relic: plain kill gold")
 	Treasure.pay(v, {"relic": "tithe_box"})
-	check(v.relics == ["tithe_box"] and v.kill_gold(100) == 100 + roundi(100 * RelicData.find(&"tithe_box").kill_gold), "a tithe box: more gold per kill (%d)" % v.kill_gold(100))
+	check(v.relics == [&"tithe_box"] and v.kill_gold(100) == 100 + roundi(100 * RelicData.find(&"tithe_box").kill_gold), "a tithe box: more gold per kill (%d)" % v.kill_gold(100))
 	Treasure.pay(v, {"relic": "tithe_box"})
 	check(v.relics.count("tithe_box") == 2 and v.kill_gold(100) == 100 + roundi(100 * RelicData.find(&"tithe_box").kill_gold), "a second tithe box is kept but counts once")
 	check(Relics.has_relic(v, "tithe_box") and v.armoury.count() == 2, "relics take room in the armoury (%d)" % v.armoury.count())
@@ -676,7 +676,7 @@ func _test_relics() -> void:
 		check(m.relic_offer.size() == 1 and pool.has(m.relic_offer[0]) and m.stationed == 0.0, "after %s s of his time he brings a relic for sale" % str(after))
 		m.relic_offer.assign(["peace_ribbon"])  # (one no source here gives: its swap shows)
 		m.tend_relic(after * 0.5)
-		check(m.relic_offer == ["peace_ribbon"] and is_equal_approx(m.stationed, after * 0.5), "his time goes on counting while it is on offer")
+		check(m.relic_offer == [&"peace_ribbon"] and is_equal_approx(m.stationed, after * 0.5), "his time goes on counting while it is on offer")
 		m.tend_relic(after * 0.5)
 		check(m.relic_offer.size() == 1 and m.relic_offer[0] != "peace_ribbon" and m.stationed == 0.0, "not bought in its time: it is gone, a new one instead (%s)" % str(m.relic_offer))
 		var want := m.relic_offer[0]
@@ -693,7 +693,7 @@ func _test_relics() -> void:
 		for bd: Dictionary in SaveGame.capture(game)["buildings"]:
 			if bd.has("mk"):
 				mk = bd["mk"]
-		check(mk.get("ro", []) == Array(m.relic_offer) and not m.relic_offer.is_empty(), "a save holds the relic offer")
+		check(mk.get("ro", []) == DataTable.plain(m.relic_offer) and not m.relic_offer.is_empty(), "a save holds the relic offer")
 		check(is_equal_approx(float(mk.get("st", -1.0)), 12.5), "and the trader's time towards the next one")
 	v.armoury.set_items([])
 	v.relics.assign(["sun_disc", "sun_disc", "hawkeye"])
@@ -716,8 +716,8 @@ func _test_save() -> void:
 	v = game.player_village
 	h = game.hero
 	check(game.loaded and h.worn(ItemData.Slot.ACCESSORY) == "ring_of_might" and h.worn(ItemData.Slot.MOVEMENT) == "swift_boots" and h.worn(ItemData.Slot.WEAPON) == "longsword", "loaded: she wears the same")
-	check(Array(v.armoury.items) == ["lance", "lance", "net"], "loaded: the armoury holds the same")
-	check(Array(v.relics) == ["sun_disc", "sun_disc", "hawkeye"] and Relics.map_bonus(game, "sun_holy") > 0.0, "loaded: the relics, a duplicate too, and they work")
+	check(v.armoury.items == [&"lance", &"lance", &"net"], "loaded: the armoury holds the same")
+	check(v.relics == [&"sun_disc", &"sun_disc", &"hawkeye"] and Relics.map_bonus(game, "sun_holy") > 0.0, "loaded: the relics, a duplicate too, and they work")
 	check(h.net_cooldown > 0.0 and h.net_cooldown <= 7.5, "loaded: the net's cooldown goes on (%.2f)" % h.net_cooldown)
 	check(is_equal_approx(h.speed, HeroData.instance().speed * ItemData.find(&"swift_boots").speed), "loaded: her boots work again")
 	game.queue_free()

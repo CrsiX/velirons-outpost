@@ -16,7 +16,7 @@ extends RefCounted
 ## `g` when it was gone (-1: still there at the end).
 
 ## The kinds the ledger follows (huts, walls and gates are in Stats).
-const TRACKED: Array[String] = ["farm", "camp", "tower", "wall_tower", "barracks", "training", "lightstone"]
+const TRACKED: Array[String] = ["farm", "camp", "watchtower", "wall_tower", "barracks", "training", "lightstone"]
 
 var game: Game
 var village: Village

@@ -68,7 +68,7 @@ const QUAY := 56
 ## Ruins on the island (offsets from ISLAND): two watchtowers either side of
 ## its bridge and a barracks, abandoned: the hero claims them, builders
 ## restore them, so the abbey can be held.
-const ISLAND_RUINS: Array = [["tower", Vector2i(-2, -2)], ["tower", Vector2i(-2, 2)], ["barracks", Vector2i(0, -5)]]
+const ISLAND_RUINS: Array = [["watchtower", Vector2i(-2, -2)], ["watchtower", Vector2i(-2, 2)], ["barracks", Vector2i(0, -5)]]
 ## The east road: from the east edge in the north-east corner, round the
 ## mountains there (by these points, each stretch the cheapest way), over
 ## the river on a straight bridge along row EAST_BRIDGE_Y (from EAST_BRIDGE_REACH
@@ -462,7 +462,7 @@ func _objects(kept: Array[Dictionary]) -> void:
 	var abbey := _treasure_at(ISLAND + Vector2i(1, 1), 2, "abbey", 3, {})
 	_camp_at(abbey, ISLAND + Vector2i(1, -1), ["vampire", "vampire", "skeleton"])
 	for ru: Array in ISLAND_RUINS:
-		var size := 2 if ru[0] == "barracks" else 1
+		var size := MapData.piece_size(str(ru[0]))
 		var t: Vector2i = ISLAND + (ru[1] as Vector2i)
 		for q in Building.footprint(t, size):
 			m.set_terrain(q, MapTidy.ground(m, q))

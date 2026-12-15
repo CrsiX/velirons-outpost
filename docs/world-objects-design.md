@@ -22,7 +22,7 @@ Kinds differ by terrain, so they differ from slice to slice, but count and tiers
 - **Relics** (small permanent bonuses) replace gold only sometimes, only on higher tiers and at most a few per map, so they stay special. Cleared lairs can drop one too (§9.6).
 - **Looting** is automatic in Explore mode; there is no "Send hero" button: fewer choices. The reward is paid when the looter gets home, like corpses. A hero downed on the way (or switched to another mode) drops it as a sack that the hero or a gatherer can pick up. Only a first loot earns XP, so dropping and re-taking can't be farmed.
 - **First come, first served**, in anyone's slice; the log tells everyone. This is deliberate co-op tension at low cost.
-- **The kinds** are in `data/treasures/` (`TreasureData`). A kind's loot is an ordered array (`TreasureLoot`), not a map by resource: the generator rolls the parts in that order, so a seed's map depends on it (a saved map keeps Godot's sorted keys, which would reorder a map).
+- **The kinds** are in `data/treasures/` (`TreasureData`); its `zones` say where it is found, "beach" meaning on the generator's beaches (so the shipwreck, with only that, lies on beaches only). A kind's loot is an ordered array (`TreasureLoot`), not a map by resource: the generator rolls the parts in that order, so a seed's map depends on it (a saved map keeps Godot's sorted keys, which would reorder a map).
 
 ### 9.3 Guarded treasures: monster camps
 
@@ -41,7 +41,7 @@ Summoner, apprentice and acolyte are found on the map instead of being in the Ar
 - **Dormant scenery first:** the sites exist from the start and can be found, but nothing happens there before their wave. At the wave every copy awakens; each player is told by whether *their own village* already found a copy (another player's find doesn't count): a rumour if not (no marker, the site still has to be explored), "has awakened" if so.
 - The hero unlocks it by visiting (Explore mode goes for it first, §9.1). Other copies stay as scenery.
 - **When new units are added later: ask how each one is unlocked** before building it.
-- The kinds are in `data/unlock_sites/` (`UnlockSiteData`, one file per site); the generator places them in their `order`, which is part of the map a seed makes.
+- The kinds are in `data/unlock_sites/` (`UnlockSiteData`, one file per site); the generator places them in their `order`, which is part of the map a seed makes. A site's dormant art is its data's `art` (the stone circle is whole, the others ruins); awake it is `<id>_awake`.
 
 ### 9.5 Ruined watchtowers
 
@@ -49,7 +49,7 @@ Old towers out in the land, always near a road (more road nearby, likelier the s
 
 - Anyone can reveal one; only the hero **claims** it, before exploring new land.
 - **Restoring is a separate, explicit order** with a cost: claiming alone only reserves it. The ruin becomes a devastated watchtower repaired by a builder like any repair (docs/siege-design.md §4), at a reduced price.
-- A map file can also hold a **ruined barracks** (`"building": "barracks"`; the Wardline, docs/scenarios-1-3-design.md), restored the same way. The generator only makes tower ruins.
+- A map file can also hold a **ruined barracks** (`"building": "barracks"`; the Wardline, docs/scenarios-1-3-design.md), restored the same way. The generator only makes tower ruins. A ruin's art is its building's art's `_ruin` form (`RuinedTower.art_of`).
 - First come, first served, in any slice: a village may own a tower in another player's land. Restoring is the owner's call.
 
 ### 9.6 Monster lairs and mines

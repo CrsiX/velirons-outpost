@@ -16,5 +16,5 @@ category = 3
 cost = SubResource("Resource_7cyge")
 time = 60.0
 order = 8
-excludes = "tanning"
+excludes = &"tanning"
 corpse_food = 0.5

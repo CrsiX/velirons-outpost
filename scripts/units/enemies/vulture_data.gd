@@ -21,7 +21,7 @@ extends EnemyData
 @export var max_packs := 0
 @export var birds := Vector2i.ZERO
 @export var bird_gap := 0.0
-@export var never_eats: Array[String] = []
+@export var never_eats: Array[StringName] = []
 @export var eat_time := 0.0
 @export var vanish_chance := 0.0
 @export var grow := 0.0

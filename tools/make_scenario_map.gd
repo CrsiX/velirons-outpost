@@ -14,7 +14,7 @@ extends Node
 ## and objects left out), and the home roads run on straight to the new edge.
 ## "add_ruins": ruins placed by a road, {"edge": the map edge its road comes
 ## from ("north", "south", "west", "east"), "at": road tiles from the gate,
-## "building": "tower" or "barracks"}. "add_sites": unit-unlock sites placed
+## "building": "watchtower" or "barracks"}. "add_sites": unit-unlock sites placed
 ## the same way, {"edge", "at", "site": a data/unlock_sites/ id}.
 ## "add_lairs": monster lairs by a road, {"edge", "at", "art": a lair art},
 ## their door on the road. "add_camps": a treasure by a road with a camp
@@ -281,7 +281,7 @@ func _extend_road(m: MapData, t: Vector2i, dir: Vector2i) -> Vector2i:
 ## A ruin by the road from map edge `ru.edge`, `ru.at` road tiles from the
 ## village's gate: on the nearest open land next to that road tile. "" or why not.
 func _add_ruin(m: MapData, ru: Dictionary) -> String:
-	var size := 2 if str(ru["building"]) == "barracks" else 1
+	var size := MapData.piece_size(str(ru["building"]))
 	var res = _add_by_road(m, ru, "ruin", size)
 	if res is String:
 		return res
@@ -299,7 +299,7 @@ func _add_site(m: MapData, si: Dictionary) -> String:
 	var o: Dictionary = m.objects[res]
 	o["site"] = site
 	var sd := UnlockSiteData.find(StringName(site))
-	o["unlocks"] = sd.unlocks
+	o["unlocks"] = String(sd.unlocks)
 	o["wave"] = sd.wave
 	o["art"] = MapJson.object_art(o)
 	return ""

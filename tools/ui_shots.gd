@@ -137,6 +137,19 @@ extends Node
 ## (A scene, not a --script: config.gd needs the autoloads.) Each picture is
 ## <out>/<nn>_<name>.png.
 
+## The kinds the shots look for by name: the one wall, barracks, enemy or
+## corpse a picture is about.
+const WALL := &"wall"
+const BARRACKS := &"barracks"
+const WATCHTOWER := &"watchtower"
+const OCTOPUS_ARM := &"octopus_arm"
+const SPIDER_EGG := &"spider_egg"
+const SPIDERLING := &"spiderling"
+const SPIDER_MOTHER := &"spider_mother"
+const GHOUL := &"ghoul"
+const HORSE := &"horse"
+const WOLF := &"wolf"
+
 var out := ""
 var only := ""
 var maximize := false
@@ -1327,13 +1340,13 @@ func _upgrade() -> void:
 	g.hud.open_upgrade(cb)
 	await _frames(10)
 	await shot("upgrade_single")
-	for kind in ["archer", "summoner", "acolyte"]:
-		g.unlocks[kind] = true
-		var u := v.army.recruit(kind)
+	for unit_kind in ["archer", "summoner", "acolyte"]:
+		g.unlocks[unit_kind] = true
+		var u := v.army.recruit(unit_kind)
 		u.level = Config.BRANCH_MIN_LEVEL
 		g.hud.open_upgrade(u)
 		await _frames(10)
-		await shot("upgrade_branches_" + kind)
+		await shot("upgrade_branches_" + unit_kind)
 	g.hud.upgrade_dialog.close()
 	await _unit_cards()
 	g.hud.upgrade_dialog.close()
@@ -1356,8 +1369,8 @@ func _upgrade_dialog() -> void:
 	g.waves.countdown = 99999.0
 	g.waves.hold = true
 	var v := g.player_village
-	for kind in ["apprentice", "archer", "summoner", "acolyte"]:
-		g.unlocks[kind] = true
+	for unit_kind in ["apprentice", "archer", "summoner", "acolyte"]:
+		g.unlocks[unit_kind] = true
 	for size: Vector2i in [landscape, portrait]:
 		var o := "land" if size == landscape else "port"
 		await _size(size)
@@ -1409,12 +1422,12 @@ func _upgrade_dialog() -> void:
 		g.hud.open_upgrade(cb)
 		await _frames(10)
 		await shot("ud_%s_single" % o)
-		for kind in ["archer", "summoner", "acolyte"]:
-			var u := v.army.recruit(kind)
+		for unit_kind in ["archer", "summoner", "acolyte"]:
+			var u := v.army.recruit(unit_kind)
 			u.level = Config.BRANCH_MIN_LEVEL
 			g.hud.open_upgrade(u)
 			await _frames(10)
-			await shot("ud_%s_branches_%s" % [o, kind])
+			await shot("ud_%s_branches_%s" % [o, unit_kind])
 		await _press_key(KEY_ESCAPE)
 		await _frames(4)
 		await shot("ud_%s_esc_closed" % o)
@@ -2079,11 +2092,11 @@ func _toasts_warnings() -> void:
 		await _game_wait(3.0)
 		# No builder: something queued, no builder, the hero resting.
 		for c in g.population.civilians.duplicate():
-			if c.role == "builder":
+			if c is Builder:
 				g.population.kill(c)
 		g.hero.set_mode(Hero.Mode.REST)
 		g.economy.add("materials", 500)
-		var site: Building = g.construction.place("tower", _free_spot_in(g, "tower", v.center + Vector2i(-6, 6)))
+		var site: Building = g.construction.place("watchtower", _free_spot_in(g, "watchtower", v.center + Vector2i(-6, 6)))
 		await _game_wait(Config.NO_BUILDER_DELAY + 1.0)
 		await shot("tw_%s_no_builder" % o)
 		# Food shortage under it.
@@ -3053,7 +3066,7 @@ func _dock_pages() -> void:
 		g.hud.show_tab("build")
 		await _frames(8)
 		await shot("dp_%s_build" % o)
-		var tower := g.hud.control_named("build:tower")
+		var tower := g.hud.control_named("build:watchtower")
 		await hover.call(tower)
 		await shot("dp_%s_build_hover" % o)
 		var mats := g.economy.amount("materials")
@@ -3398,10 +3411,10 @@ func _tactical_map() -> void:
 	var v := g.player_village
 	g.fog.reveal(Vector2(v.center), 22.0, v.id)
 	for b in v.buildings():
-		if b.kind == "wall_tower":
+		if b is Tower and b.barrier != null:
 			var u := v.army.recruit("archer")
 			v.army.station(u, b as MilitaryPost)
-	var walls := v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall")
+	var walls := v.buildings().filter(func(b: Building) -> bool: return b.kind == WALL)
 	(walls[0] as Building).hp *= 0.35
 	(walls[1] as Building).hp *= 0.7
 	# Barracks at level 3 with three shield bearers, one hurt (one dot per bench).
@@ -3964,22 +3977,22 @@ func _siege() -> void:
 	var right: Building = pieces.call(gates[2])
 	for d in [Vector2i(0, 1), Vector2i(0, -1)]:
 		var w: Building = pieces.call(right.tile + d)
-		if w and w.kind == "wall":
+		if w and w.kind == WALL:
 			w.take_damage(1e6)
 			break
 	for d in [Vector2i(0, 1), Vector2i(0, -1)]:
 		var w: Building = pieces.call(left.tile + d)
-		if w and w.kind == "wall":
+		if w and w.kind == WALL:
 			w.level = 2
 			w.hp = w.max_hp()
 			w.refresh()
 			break
-	var corners: Array = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower")
+	var corners: Array = v.buildings().filter(func(b: Building) -> bool: return b is Tower and b.barrier != null)
 	corners.sort_custom(func(a: Building, b: Building) -> bool: return MapData.row_order(a.tile, b.tile))
 	(corners[3] as Building).take_damage(1e6)
 	(corners[0] as Building).take_damage(120.0)
 	# Outside: the farm and a new watchtower devastated, a camp hurt.
-	var tower := g.construction.place("tower", _free_spot_in(g, "tower", v.center + Vector2i(5, -1)))
+	var tower := g.construction.place("watchtower", _free_spot_in(g, "watchtower", v.center + Vector2i(5, -1)))
 	tower.progress = tower.build_time
 	g.construction.complete(tower)
 	tower.take_damage(1e6)
@@ -4017,7 +4030,7 @@ func _siege() -> void:
 	top.hp = top.max_hp()
 	top.refresh()
 	for b in v.buildings():  # (no other way in: they have to break the gate)
-		if (b is StaticPiece or b.kind == "wall_tower") and b.devastated:
+		if b.barrier != null and b.devastated:
 			b.set_devastated(false)
 			b.hp = b.max_hp()
 	var road := gates[0]
@@ -4153,7 +4166,7 @@ func _research() -> void:
 	await _frames(10)
 	await shot("research_library")
 	g.hud.library.close()
-	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower")[0]
+	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b is Tower and b.barrier != null)[0]
 	g.select(wt)
 	await _frames(6)
 	await shot("research_tower_targeting")
@@ -4161,7 +4174,7 @@ func _research() -> void:
 	# Murder holes: stakes shooting up under an enemy at a wall: three wall
 	# pieces in a row on the side facing the camera (the wall with the largest
 	# x + y and the ones in its row), an enemy just outside each.
-	var walls: Array = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall")
+	var walls: Array = v.buildings().filter(func(b: Building) -> bool: return b.kind == WALL)
 	walls.sort_custom(func(a: Building, b: Building) -> bool:
 		return a.tile.x - v.center.x + a.tile.y - v.center.y > b.tile.x - v.center.x + b.tile.y - v.center.y)
 	var front: Building = walls[0]
@@ -4185,7 +4198,7 @@ func _research() -> void:
 	await _frames(2)
 	Engine.time_scale = 0.02  # (slow frames here would end the short effect before the picture)
 	for foe in foes:
-		Combat.local_burst(g, "spikes", foe.position, Building.spikes_radius(foe))
+		Combat.local_burst(g, "spikes", foe.position, BarrierPart.spikes_radius(foe))
 	await _frames(6)
 	await shot("research_murder_holes_spikes")
 	Engine.time_scale = 1.0
@@ -4285,7 +4298,7 @@ func _hero_look() -> void:
 	g.camera.zoom = Vector2(2.4, 2.4)
 	for row in weapons.size():
 		clear_enemies_of(g)
-		h.equipped = {} if weapons[row] == ItemData.default_id(ItemData.Slot.WEAPON) else {ItemData.Slot.WEAPON: weapons[row]}
+		h.equipped.assign({} if weapons[row] == ItemData.default_id(ItemData.Slot.WEAPON) else {ItemData.Slot.WEAPON: weapons[row]})
 		h.apply_equipment()
 		h.set_mode(Hero.Mode.PROTECT)
 		g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 500.0, "village": v})
@@ -4309,7 +4322,7 @@ func _hero_look() -> void:
 			await _frames(6)
 		Engine.time_scale = 1.0
 	clear_enemies_of(g)
-	h.equipped = {}
+	h.equipped.clear()
 	h.apply_equipment()
 	# Hammering: a watchtower site with no forest in front of her.
 	var spot := Vector2i(-1, -1)
@@ -4320,10 +4333,10 @@ func _hero_look() -> void:
 			for dy in range(0, 4):
 				for dx in range(0, 4):
 					clear = clear and not g.map.is_forest(t + Vector2i(dx, dy))
-			if spot.x < 0 and clear and g.construction.placement_error("tower", t) == "":
+			if spot.x < 0 and clear and g.construction.placement_error("watchtower", t) == "":
 				spot = t
 	g.economy.add("materials", 500, "debug")
-	var placed := g.command("place_building", {"kind": "tower", "tile": spot})
+	var placed := g.command("place_building", {"kind": "watchtower", "tile": spot})
 	h.set_mode(Hero.Mode.BUILD)
 	for i in 3000:
 		await _frames(1)
@@ -4551,7 +4564,7 @@ func _fortifications() -> void:
 	g.waves.countdown = 99999.0
 	g.waves.hold = true
 	var v := g.player_village
-	var tower := g.construction.place("tower", _free_spot_in(g, "tower", v.center + Vector2i(5, 1)))
+	var tower := g.construction.place("watchtower", _free_spot_in(g, "watchtower", v.center + Vector2i(5, 1)))
 	if tower:
 		tower.progress = tower.build_time
 		g.construction.complete(tower)
@@ -4561,7 +4574,7 @@ func _fortifications() -> void:
 		for lvl in [3, 4, 5]:
 			for b in g.world.buildings:
 				if b.village == v and (b is StaticPiece or b is Tower) and not (b is TownHall):
-					if World.PIECE_SCRIPTS.has(b.kind):
+					if BuildingData.placed_by_map(b.kind):
 						b.made_of = mat
 					b.level = lvl
 					b.hp = b.max_hp()
@@ -4612,13 +4625,13 @@ func _town_hall() -> void:
 		await shot("hall_level_%d" % lvl)
 	for mat: String in PieceMaterialData.keys():
 		for b in v.buildings():
-			if World.PIECE_SCRIPTS.has(b.kind):
+			if BuildingData.placed_by_map(b.kind):
 				b.made_of = mat
 				b.refresh()
 		await _frames(6)
 		await shot("hall_%s" % mat)
 	for b in v.buildings():
-		if World.PIECE_SCRIPTS.has(b.kind):
+		if BuildingData.placed_by_map(b.kind):
 			b.made_of = "stone"
 			b.refresh()
 	g.select(h)
@@ -5199,7 +5212,7 @@ func _picking() -> void:
 	print("pixel test works on this renderer: %s" % [hut.covers(hut.art_rect().get_center()) != hut.covers(hut.art_rect().position + Vector2(1, 1))])
 	if hidden.is_empty():
 		return
-	hidden.sort_custom(func(a: Building, b: Building) -> bool: return a.kind == "gate" and b.kind != "gate")
+	hidden.sort_custom(func(a: Building, b: Building) -> bool: return a is Gate and not b is Gate)
 	var back := hidden[0]
 	var spot := Vector2.INF
 	var ar := back.art_rect()
@@ -5578,7 +5591,7 @@ func _abbey() -> void:
 	await _frames(20)
 	await shot("court_s9_rescue")
 	for e in g.get_tree().get_nodes_in_group("enemies"):
-		if (e as Enemy).kind == "octopus_arm":
+		if (e as Enemy).kind == OCTOPUS_ARM:
 			(e as Enemy).take_damage(1e9, g.hero)
 	await _cut_to_line(sc, "eldest", "You want to know")
 	await shot("court_s9_eldest_priest")
@@ -5731,7 +5744,7 @@ func _spiders() -> void:
 	# Wobbling just before they hatch, then the shells and the spiderlings.
 	var eggs: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group("enemies"):
-		if (node as Enemy).kind == "spider_egg":
+		if (node as Enemy).kind == SPIDER_EGG:
 			eggs.append(node)
 	for e in eggs:
 		(e.behavior as EggBehavior).age = (e.data() as EggData).hatch_time - 0.6
@@ -5739,13 +5752,13 @@ func _spiders() -> void:
 	await shot("spiders_eggs_wobble")
 	await _frames(40)
 	for node in get_tree().get_nodes_in_group("enemies"):
-		if (node as Enemy).kind == "spiderling":
+		if (node as Enemy).kind == SPIDERLING:
 			node.speed = 0.0
 	await _frames(20)
 	await shot("spiders_hatched_shells")
 	# Hurt, with her young gone: she stops and guards a new clutch.
 	for node in get_tree().get_nodes_in_group("enemies"):
-		if (node as Enemy).kind == "spiderling":
+		if (node as Enemy).kind == SPIDERLING:
 			(node as Enemy).vanish()
 	await _frames(30)
 	m.take_damage(5.0, null)
@@ -6043,7 +6056,7 @@ func _ghouls() -> void:
 	await _frames(5)
 	var c: Corpse = null
 	for x in g.corpses.corpses:
-		if x.kind == "ghoul":
+		if x.kind == GHOUL:
 			c = x
 	await shot("ghoul_corpse_still")
 	# A living ghoul comes near: the body is downed and twitches.
@@ -6069,7 +6082,7 @@ func _ghouls() -> void:
 	await shot("ghoul_rising")
 	var up: Enemy = null
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e != waker and e.kind == "ghoul" and not e.dead:
+		if e != waker and e.kind == GHOUL and not e.dead:
 			up = e
 	if up != null:
 		print("risen: %.1f / %.1f HP (rises %d); corpse at %s, risen at %s (%s), path %s" % [up.hp, up.max_hp, up.rises, str(cpos), str(up.grid_pos), str(up.position), str(up.path.slice(0, 3))])
@@ -6082,7 +6095,7 @@ func _ghouls() -> void:
 		up.take_damage(1e9, null, Damage.Category.HOLY)
 	await _frames(90)
 	for x in g.corpses.corpses:
-		if x.kind == "ghoul":
+		if x.kind == GHOUL:
 			print("holy kill: at rest=%s downed=%s" % [x.at_rest, x.downed])
 	await shot("ghoul_laid_to_rest")
 	clear.call()
@@ -6169,7 +6182,7 @@ func _undead_spiders() -> void:
 	g.unlocks["acolyte"] = true
 	g.economy.add("gold", 500)
 	g.economy.add("materials", 500)
-	var tw := g.construction.place("tower", _free_spot_in(g, "tower", path[mini(5, path.size() - 1)] + Vector2i(1, 1)))
+	var tw := g.construction.place("watchtower", _free_spot_in(g, "watchtower", path[mini(5, path.size() - 1)] + Vector2i(1, 1)))
 	tw.progress = tw.build_time
 	g.construction.complete(tw)
 	var aco := g.army.recruit("acolyte")
@@ -6182,7 +6195,7 @@ func _undead_spiders() -> void:
 	await _frames(20)
 	var corpse: Corpse = null
 	for c in g.corpses.corpses:
-		if c.kind == "spider_mother":
+		if c.kind == SPIDER_MOTHER:
 			corpse = c
 	print("corpse: %s" % (corpse != null))
 	var nec: Enemy = spawn.call("necromancer", Vector2(far) + Vector2(1.2, 0.4), 50.0)
@@ -6464,7 +6477,7 @@ func _riders() -> void:
 	# A goblin raider charging a villager out in the open.
 	var vic: Civilian = null
 	for c in v.population.civilians:
-		if c.role in ["forester", "builder", "farmer"]:
+		if c is Forester or c is Builder or c is Farmer:
 			vic = c
 	vic.set_process(false)
 	vic.at_home = false
@@ -6550,13 +6563,13 @@ func _riders() -> void:
 	# An undead horse bolting away.
 	var horse: Corpse = null
 	for c in g.corpses.corpses:
-		if c.kind == "horse":
+		if c.kind == HORSE:
 			horse = c
 	var nec: Enemy = spawn.call("necromancer", horse.grid_pos + Vector2(1.0, -1.0), false)
 	var uh := g.waves.raise_corpse(horse, nec)
 	var wolf_c: Corpse = null
 	for c in g.corpses.corpses:
-		if c.kind == "wolf":
+		if c.kind == WOLF:
 			wolf_c = c
 	var uw: Enemy = null
 	if wolf_c:
@@ -6611,7 +6624,7 @@ func _ghosts() -> void:
 				seen[n] = true
 				road = n
 				break
-	var prey: Civilian = g.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "forester")[0]
+	var prey: Civilian = g.population.civilians.filter(func(c: Civilian) -> bool: return c is Forester)[0]
 	prey.at_home = false
 	prey.visible = true
 	prey.set_grid_pos(Vector2(road))
@@ -6777,7 +6790,7 @@ func _store_rebuild() -> void:
 	for h in burnt:
 		h.destroy("goblin")
 	var walls: Array[Building] = []
-	walls.assign(v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall"))
+	walls.assign(v.buildings().filter(func(b: Building) -> bool: return b.kind == WALL))
 	walls.sort_custom(func(a: Building, b: Building) -> bool: return (a.tile - burnt[0].tile).length_squared() < (b.tile - burnt[0].tile).length_squared())
 	var broken: Building = walls[0]
 	broken.take_damage(1e6)
@@ -6832,10 +6845,10 @@ func _store_battle() -> void:
 		return
 	var posts: Array[MilitaryPost] = []
 	for b in v.buildings():
-		if b.kind == "wall_tower":
+		if b is Tower and b.barrier != null:
 			posts.append(b as MilitaryPost)
 	for i: int in [3, 7]:
-		var t := g.construction.place("tower", _free_spot_in(g, "tower", road[i] + Vector2i(2, 1)))
+		var t := g.construction.place("watchtower", _free_spot_in(g, "watchtower", road[i] + Vector2i(2, 1)))
 		t.progress = t.build_time
 		g.construction.complete(t)
 		posts.append(t as MilitaryPost)
@@ -6902,7 +6915,7 @@ func _store_battle() -> void:
 			fighters[k].hp = fighters[k].max_hp() * randf_range(0.35, 0.8)
 	hero.hp = hero.max_hp * 0.65
 	var walls: Array[Building] = []
-	walls.assign(v.buildings().filter(func(b: Building) -> bool: return b.kind in ["wall", "gate", "wall_tower"]))
+	walls.assign(v.buildings().filter(func(b: Building) -> bool: return b.barrier != null))
 	walls.sort_custom(func(x: Building, y: Building) -> bool: return (x.tile - gate).length_squared() < (y.tile - gate).length_squared())
 	for k in mini(5, walls.size()):
 		walls[k].take_damage(walls[k].max_hp() * [0.55, 0.3, 0.7, 0.2, 0.45][k])
@@ -6980,8 +6993,8 @@ func _store_calm() -> void:
 		var f := g.construction.place("farm", _free_spot_in(g, "farm", between + Vector2i(k * 3, -k * 2)))
 		f.progress = f.build_time
 		g.construction.complete(f)
-	for role in ["farmer", "farmer", "forester", "forester", "gatherer"]:
-		v.population.spawn(role)
+	for villager in ["farmer", "farmer", "forester", "forester", "gatherer"]:
+		v.population.spawn(villager)
 	await _store_fast(900, 6.0)
 	await _store_tidy(g, 410, 120, true)
 	g.camera.focus(Iso.tile_to_world(v.center + (lake - v.center) / 2))
@@ -7040,16 +7053,16 @@ func _banners() -> void:
 ## `v` in `mat`, a barracks and a watchtower added (once), every piece at a level
 ## from 1 to its top in turn round the village.
 func _banner_village(v: Village, mat: String) -> void:
-	if v.buildings().filter(func(b: Building) -> bool: return b.kind == "barracks").is_empty():
-		for kind: String in ["barracks", "tower"]:
-			var t := v.center + (Vector2i(6, -2) if kind == "barracks" else Vector2i(5, 3))
+	if v.buildings().filter(func(b: Building) -> bool: return b.kind == BARRACKS).is_empty():
+		for kind: StringName in [BARRACKS, WATCHTOWER]:
+			var t := v.center + (Vector2i(6, -2) if kind == BARRACKS else Vector2i(5, 3))
 			var b := v.construction.place(kind, _free_spot_for(v, kind, t))
 			if b:
 				b.progress = b.build_time
 				v.construction.complete(b)
 	var i := 0
 	for b in v.buildings():
-		if World.PIECE_SCRIPTS.has(b.kind):
+		if BuildingData.placed_by_map(b.kind):
 			b.made_of = mat
 		if b is StaticPiece or b is Tower or b is Barracks:
 			# (walls, gates and towers up to 5, as with the Fortifications advancements)

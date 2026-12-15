@@ -36,9 +36,9 @@ func display_name() -> String:
 	return look_name if look_name != "" else super.display_name()
 
 
-## Intact huts watch farther than other buildings; ruins still count as buildings.
+## Intact huts watch as far as their data's `sight`; ruins still count as buildings.
 func sight_radius() -> float:
-	return Config.HUT_SIGHT if is_intact() else Config.BUILDING_SIGHT
+	return building_data().sight if is_intact() else Config.BUILDING_SIGHT
 
 
 ## 1 HP: any blow that hurts it after its defence class (a poison one

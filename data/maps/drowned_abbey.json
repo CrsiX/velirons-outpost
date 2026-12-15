@@ -564,14 +564,14 @@
   "objects": [
     {"id": 1, "kind": "treasure", "tile": [48, 38], "size": 2, "treasure": "abbey", "tier": 3, "reward": {}},
     {"id": 2, "kind": "camp", "tile": [48, 36], "size": 1, "tier": 3, "guards": 1, "monsters": ["vampire", "vampire", "skeleton"]},
-    {"id": 3, "kind": "ruin", "tile": [45, 35], "size": 1, "building": "tower"},
-    {"id": 4, "kind": "ruin", "tile": [45, 39], "size": 1, "building": "tower"},
+    {"id": 3, "kind": "ruin", "tile": [45, 35], "size": 1, "building": "watchtower"},
+    {"id": 4, "kind": "ruin", "tile": [45, 39], "size": 1, "building": "watchtower"},
     {"id": 5, "kind": "ruin", "tile": [47, 32], "size": 2, "building": "barracks"},
     {"id": 6, "kind": "treasure", "tile": [31, 18], "size": 1, "treasure": "chest", "tier": 2, "reward": {"gold": 60}},
     {"id": 7, "kind": "treasure", "tile": [22, 11], "size": 1, "treasure": "shrine", "tier": 2, "reward": {"gold": 20, "heal_units": 1}},
     {"id": 8, "kind": "camp", "tile": [22, 8], "size": 1, "tier": 3, "guards": 7, "monsters": ["goblin", "orc", "orc", "witch"]},
     {"id": 9, "kind": "treasure", "tile": [8, 28], "size": 1, "treasure": "chest", "tier": 1, "reward": {"gold": 50}},
-    {"id": 10, "kind": "ruin", "tile": [32, 10], "size": 1, "building": "tower"},
+    {"id": 10, "kind": "ruin", "tile": [32, 10], "size": 1, "building": "watchtower"},
     {"id": 11, "kind": "treasure", "tile": [65, 46], "size": 1, "treasure": "chest", "tier": 2, "reward": {"gold": 50, "food": 50, "hero_xp": 50}},
     {"id": 12, "kind": "treasure", "tile": [48, 56], "size": 1, "treasure": "shipwreck", "tier": 1, "reward": {"gold": 50}}
   ]

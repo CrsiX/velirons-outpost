@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_nqwko")
 display_name = "crypt"
-kinds = Array[String](["skeleton", "necromancer", "vampire"])
-guards = Array[String](["skeleton", "skeleton", "skeleton"])
+kinds = Array[StringName]([&"skeleton", &"necromancer", &"vampire"])
+guards = Array[StringName]([&"skeleton", &"skeleton", &"skeleton"])
 order = 4

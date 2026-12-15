@@ -43,7 +43,7 @@ const LOW_PRIORITY_TILES := 1000.0
 ## or surfacing (all three untargetable).
 enum Dive { UP, DIVING, DOWN, SURFACING }
 
-var kind := ""
+var kind: StringName = &""
 var max_hp := 10.0
 var hp := 10.0
 var wave := 0
@@ -83,7 +83,7 @@ var loot_gold := 0
 var loot_cargo: Dictionary = {}
 ## An item it carries (an item id, data/items/, "" for none; docs/items-design.md
 ## §5, ItemDrops): killed, it drops it in a sack. Shown by a glint (fx "glint").
-var carried_item := ""
+var carried_item := &""
 ## A name of its own (the campaign's Legion captains: "Lysa"), shown over
 ## its head and used in the log; "" for the rest.
 var given_name := ""
@@ -190,7 +190,7 @@ var _haste_at := -INF
 ## Riding (docs/enemies-design.md §10.12): the animal it rides ("wolf",
 ## "horse": an enemy kind; "" on foot) and the mount's HP. While the mount
 ## lives every hit lands on it (take_damage), none on the rider.
-var mount := ""
+var mount := &""
 var mount_hp := 0.0
 var mount_max := 0.0
 ## Ridden MOUNTED_CHARGE_DISTANCE tiles without a fight: its next blow is a
@@ -209,7 +209,7 @@ var _net_sprite: Sprite2D = null
 var ride_in := false
 
 
-func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: String) -> void:
+func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: StringName) -> void:
 	game = p_game
 	kind = p_kind
 	hp_scale = p_hp_scale
@@ -723,7 +723,7 @@ func art_base() -> String:
 ## On a mount: `animal` (an enemy kind) with `base_hp` HP, scaled like its
 ## own HP (wave, difficulty). A kind that doesn't ride by itself (a captain
 ## a scenario puts on a horse) gets the animal's ridden_speed.
-func give_mount(animal: String, base_hp: float) -> void:
+func give_mount(animal: StringName, base_hp: float) -> void:
 	mount = animal
 	mount_max = base_hp * hp_scale * Settings.enemy_multiplier(&"hp")
 	mount_hp = mount_max
@@ -757,13 +757,13 @@ func dismount(source: Node = null, slain := true) -> void:
 		_run_off(animal)
 		if is_instance_valid(target_village):
 			target_village.events.debug("%s gets off its %s" % [label(), animal])
-	mount = ""
+	mount = &""
 	mount_hp = 0.0
 	mount_max = 0.0
 	charge_ready = false
 	_halt_left = 0.0
 	Combat.burst(game, "dust", position, 0.7)
-	var rider := mounted_data().rider if mounted_data() != null else ""
+	var rider := mounted_data().rider if mounted_data() != null else &""
 	if rider != "":
 		_become(rider)
 	else:
@@ -799,7 +799,7 @@ func back_to_road() -> void:
 ## Turns into `new_kind` where it stands (a raider's goblin): a new number,
 ## its HP (the same share of it), speed, behavior and look; its wave and
 ## target stay (Enemy.dismount puts it back on its road).
-func _become(new_kind: String) -> void:
+func _become(new_kind: StringName) -> void:
 	var share := hp / max_hp if max_hp > 0.0 else 1.0
 	var old := label()
 	kind = new_kind
@@ -815,7 +815,7 @@ func _become(new_kind: String) -> void:
 
 ## The mount runs off the map: its picture galloping away and fading (a
 ## look only: no corpse, no gold).
-func _run_off(animal: String) -> void:
+func _run_off(animal: StringName) -> void:
 	var s := Art.sprite("unit_" + EnemyData.find(animal).art)
 	var away := Vector2.RIGHT
 	if is_instance_valid(target_village):
@@ -866,7 +866,7 @@ func _charge_look(delta: float) -> void:
 
 
 ## Co-op client: the host's mount, its HP and the charge (and the kind it is now).
-func net_mount(p_kind: String, p_mount: String, p_hp: float, p_max: float, p_charge: bool) -> void:
+func net_mount(p_kind: StringName, p_mount: StringName, p_hp: float, p_max: float, p_charge: bool) -> void:
 	var looks := false
 	if p_kind != kind:
 		kind = p_kind
@@ -1075,7 +1075,7 @@ func guard() -> float:
 
 ## Who leads it (banners, commanders): sets _haste and _guard, every 0.5 s.
 func _lead() -> void:
-	if not kind.begins_with("legion_"):
+	if not data().legion:
 		_haste = 1.0
 		_guard = 1.0
 		return
@@ -1282,7 +1282,7 @@ func _held_at_gate(delta: float) -> bool:
 	if entry() != "slip":
 		return false
 	var b = game.map.building_at(current_tile())
-	if not (b is StaticPiece and b.kind == "gate" and b.complete and not b.devastated):
+	if not (b is Gate and b.barrier.holds()):
 		return false
 	if _slip == 0.0 and b.village:
 		b.village.events.debug("%s is held up at %s" % [label(), b.label()])
@@ -1560,7 +1560,7 @@ func _pick_raid_target(v: Village) -> Building:
 	var other_d := INF
 	var breaks := data().siege > 0.0
 	for b in v.buildings():
-		if not _raid_target_ok(v, b) or Siege.BARRIERS.has(b.kind) or b is Warehouse or b is HallBench:
+		if not _raid_target_ok(v, b) or b.barrier != null or b is Warehouse or b is HallBench:
 			continue
 		var d := Vector2(b.tile).distance_squared_to(grid_pos)
 		if b is Hut:

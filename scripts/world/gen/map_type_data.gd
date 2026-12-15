@@ -29,7 +29,7 @@ extends Resource
 @export var steppe_max := 0.0
 ## What the generator builds its villages' pieces of: a material's id
 ## (data/piece_materials/, docs/siege-design.md §2a; mapgen_bot checks it names one).
-@export var piece_material := ""
+@export var piece_material := &""
 ## Its place in lists (the Map button's cycle, "random" picks by it; the
 ## first is the default type).
 @export var order := 0
@@ -79,4 +79,4 @@ static func first() -> String:
 ## What map type `id`'s villages are built of; stone for an unknown type.
 static func material_for(id: String) -> String:
 	var t := find(StringName(id))
-	return t.piece_material if t else "stone"
+	return String(t.piece_material) if t else "stone"

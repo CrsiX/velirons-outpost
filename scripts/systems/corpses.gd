@@ -22,7 +22,7 @@ func setup(p_game: Game) -> void:
 		clear_salvage(n))
 
 
-func spawn(kind: String, wave: int, at: Vector2) -> Corpse:
+func spawn(kind: StringName, wave: int, at: Vector2) -> Corpse:
 	var c: Corpse = CORPSE_SCRIPT.new()
 	c.setup(game, kind, wave, at)
 	c.uid = game.next_id("corpse")

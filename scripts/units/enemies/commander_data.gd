@@ -14,5 +14,5 @@ extends EnemyData
 @export var command_guard := 1.0
 @export var rally_every := 0.0
 @export var first_rally := 0.0
-@export var rally: Array[String] = []
+@export var rally: Array[StringName] = []
 @export var downed := false

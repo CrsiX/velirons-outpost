@@ -185,7 +185,7 @@ func _wave_carrier(n: int) -> void:
 	var able: Array[int] = []
 	for i in _queue.size():
 		var q := _queue[i]
-		if not q.has("item") and ItemDrops.can_carry(str(q.get("kind", Config.WAVE_FILLER)), str(q.get("name", ""))):
+		if not q.has("item") and ItemDrops.can_carry(StringName(str(q.get("kind", Config.WAVE_FILLER))), str(q.get("name", ""))):
 			able.append(i)
 	if able.is_empty():
 		return
@@ -263,7 +263,7 @@ func _share(n: int, hp_scale: float, spawns: Array[Vector2i], target: Village) -
 	# Packs (rats, ghouls): rolled per kind; whole packs, each from one spawn
 	# (an edge spawn, or an awake lair whose theme sends that kind), a moment apart.
 	for id in EnemyData.pack_ids():
-		var kind := String(id)
+		var kind := id
 		var rp := EnemyData.find(id).packs
 		if n < rp.from_wave or _rng.randf() >= rp.chance:
 			continue
@@ -290,7 +290,7 @@ func _scripted_wave(sw: Dictionary, n: int, hp_scale: float) -> Array:
 	var points: Array = game.map.edge_spawns.duplicate()
 	points.shuffle()
 	var count := clampi(int(sw.get("spawns", Config.wave_spawn_points(n))), 1, maxi(points.size(), 1))
-	var kinds: Array[String] = []
+	var kinds: Array[StringName] = []
 	for kind in sw.get("kinds", {}):
 		for i in int(sw["kinds"][kind]):
 			kinds.append(kind)
@@ -328,7 +328,7 @@ func _scripted_wave(sw: Dictionary, n: int, hp_scale: float) -> Array:
 ## of the wave on top. Tiles that are no edge spawn of this map are ignored.
 ## Returns the groups used, [[tiles, share]]; empty (nothing added) if none
 ## of the groups has a spawn on this map.
-func _split_shares(out: Array, kinds: Array[String], points: Array, lairs: Array, count: int, groups: Array, hp_scale: float, target: Village) -> Array:
+func _split_shares(out: Array, kinds: Array[StringName], points: Array, lairs: Array, count: int, groups: Array, hp_scale: float, target: Village) -> Array:
 	var used: Array = []
 	var total := 0.0
 	for g: Dictionary in groups:
@@ -385,16 +385,16 @@ func _pick_share(used: Array) -> Array:
 ## as packs of pack.x..pack.y (a lone one gets a second), each from the
 ## spawn point of one of them.
 func _pack_up(out: Array, hp_scale: float, target: Village) -> void:
-	var groups := {}  # kind -> [spawn points]
+	var groups: Dictionary[StringName, Array] = {}  # kind -> [spawn points]
 	for i in range(out.size() - 1, -1, -1):
-		var kind: String = out[i]["kind"]
+		var kind: StringName = out[i]["kind"]
 		if EnemyData.find(kind).pack == Vector2i.ZERO or out[i].has("lair"):
 			continue
 		var at: Array = groups.get(kind, [])
 		at.append(out[i]["spawn"])
 		groups[kind] = at
 		out.remove_at(i)
-	for kind: String in groups:
+	for kind: StringName in groups:
 		var at: Array = groups[kind]
 		var size := EnemyData.find(kind).pack
 		var left := maxi(at.size(), size.x)
@@ -410,7 +410,7 @@ func _pack_up(out: Array, hp_scale: float, target: Village) -> void:
 
 ## A pack of `size` of `kind` (rats, ghouls, wolves) from `at` into `out`, at a
 ## random place (never into the middle of another pack), a moment apart.
-func _insert_pack(out: Array, at, size: int, hp_scale: float, target: Village, kind := "rat") -> void:
+func _insert_pack(out: Array, at, size: int, hp_scale: float, target: Village, kind := &"rat") -> void:
 	var pack := []
 	var ed := EnemyData.find(kind)
 	var gap := ed.packs.gap if ed.packs != null else ed.pack_gap
@@ -427,7 +427,7 @@ func _insert_pack(out: Array, at, size: int, hp_scale: float, target: Village, k
 
 
 ## A queue entry: `at` is a spawn tile or a lair (its door).
-func _spec(kind: String, at, hp_scale: float, target: Village) -> Dictionary:
+func _spec(kind: StringName, at, hp_scale: float, target: Village) -> Dictionary:
 	var spec := {"kind": kind, "spawn": at, "hp_scale": hp_scale, "village": target}
 	if at is MonsterLair:
 		spec["spawn"] = (at as MonsterLair).door()
@@ -441,7 +441,7 @@ func _theme_lairs(out: Array, n: int) -> void:
 	for spec in out:
 		if not spec.has("lair"):
 			continue
-		var fits: Array[String] = (spec["lair"] as MonsterLair).kinds_for(n)
+		var fits: Array[StringName] = (spec["lair"] as MonsterLair).kinds_for(n)
 		if fits.has(spec["kind"]):
 			continue
 		var swap = null
@@ -450,7 +450,7 @@ func _theme_lairs(out: Array, n: int) -> void:
 				swap = other
 				break
 		if swap != null:
-			var k: String = swap["kind"]
+			var k: StringName = swap["kind"]
 			swap["kind"] = spec["kind"]
 			spec["kind"] = k
 		else:
@@ -473,11 +473,11 @@ func _extra(n: int, hp_scale: float) -> Array:
 ## no water monsters). Water kinds only if they can reach the village; then
 ## each kind's "chance" is rolled and its max count (Config.wave_max_count) applied (the rest go to
 ## the filler).
-func _kinds(n: int, target: Village = null) -> Array[String]:
-	var kinds: Array[String] = []
+func _kinds(n: int, target: Village = null) -> Array[StringName]:
+	var kinds: Array[StringName] = []
 	var elig := aqua(target)
 	var comp := Config.wave_composition(n, not elig.is_empty(), elig.keys())
-	for kind: String in comp.keys():
+	for kind: StringName in comp.keys():
 		var mix := EnemyData.find(kind).wave_mix
 		var keep := int(comp[kind])
 		if mix != null and mix.chance < 1.0 and _rng.randf() >= mix.chance:
@@ -485,7 +485,7 @@ func _kinds(n: int, target: Village = null) -> Array[String]:
 		if mix != null and mix.max_count > 0:
 			keep = mini(keep, Config.wave_max_count(kind, n))
 		if keep < int(comp[kind]):
-			comp[Config.WAVE_FILLER] = int(comp.get(Config.WAVE_FILLER, 0)) + int(comp[kind]) - keep
+			comp[Config.WAVE_FILLER] = comp.get(Config.WAVE_FILLER, 0) + comp[kind] - keep
 			if keep > 0:
 				comp[kind] = keep
 			else:
@@ -609,14 +609,14 @@ func _check_leftovers(delta: float) -> void:
 	if _leftover_scan > 0.0 or _alive <= 0:
 		return
 	_leftover_scan = 0.5
-	if _queue.any(func(sp: Dictionary) -> bool: return not _leftover_kind(str(sp.get("kind", "")))):
+	if _queue.any(func(sp: Dictionary) -> bool: return not _leftover_kind(StringName(str(sp.get("kind", ""))))):
 		return
 	var any := false
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
 		if e.dead or e.wild() or e.behavior is ArmBehavior or _uncounted.has(e):
 			continue
-		if e.leaving or e.kind == "rat" or (e.lurker() and e.lurking and e.lurked >= Config.LURK_MIN_TIME):
+		if e.leaving or e.behavior is RatBehavior or (e.lurker() and e.lurking and e.lurked >= Config.LURK_MIN_TIME):
 			any = true
 		else:
 			return
@@ -624,9 +624,10 @@ func _check_leftovers(delta: float) -> void:
 		leftover_deadline = Config.LURK_LINGER
 
 
-## A kind that can't get into a held village: rats, and lurkers (Enemy.lurker).
-static func _leftover_kind(kind: String) -> bool:
-	return kind == "rat" or (EnemyData.exists(kind) and Enemy.lurker_kind(EnemyData.find(kind)))
+## A kind that can't get into a held village: rats (RatData: RatBehavior
+## vanishes once the leftovers leave), and lurkers (Enemy.lurker).
+static func _leftover_kind(kind: StringName) -> bool:
+	return EnemyData.exists(kind) and (EnemyData.find(kind) is RatData or Enemy.lurker_kind(EnemyData.find(kind)))
 
 
 func _spawn(spec: Dictionary) -> Enemy:
@@ -636,7 +637,7 @@ func _spawn(spec: Dictionary) -> Enemy:
 		target = game.nearest_standing_village(spec["spawn"])
 	if target == null:
 		target = game.villages[0]
-	var kind: String = spec.get("kind", Config.WAVE_FILLER)
+	var kind: StringName = spec.get("kind", Config.WAVE_FILLER)
 	var ed := EnemyData.find(kind)
 	var habitat := ed.habitat
 	var amph := habitat == "amphibian"
@@ -654,7 +655,7 @@ func _spawn(spec: Dictionary) -> Enemy:
 		g.hp = g.max_hp
 	g.power = float(spec.get("power", 1.0))
 	if spec.has("mount"):  # (a scenario's rider: a captain on a horse)
-		var animal := str(spec["mount"])
+		var animal := StringName(str(spec["mount"]))
 		g.give_mount(animal, float(spec.get("mount_hp", EnemyData.find(animal).ridden_hp)))
 	if spec.has("pack") and g.behavior is VultureBehavior:
 		(g.behavior as VultureBehavior).pack = spec["pack"]
@@ -664,14 +665,14 @@ func _spawn(spec: Dictionary) -> Enemy:
 		target.events.info(ed.first)
 	elif habitat != "land" and not _aqua_logged.has(kind) and not _uncounted_next:
 		_aqua_logged[kind] = true
-		target.events.add(EventLog.Level.IMPORTANT if kind == "octopus" else EventLog.Level.INFO, ed.aqua_first if ed.aqua_first != "" else "A %s comes out of the water!" % ed.display_name.to_lower())
+		target.events.add(ed.aqua_first_level, ed.aqua_first if ed.aqua_first != "" else "A %s comes out of the water!" % ed.display_name.to_lower())
 	g.wave = wave
 	var lair = spec.get("lair")
 	g.from_lair = is_instance_valid(lair) and (lair as MonsterLair).woke_at == wave
 	_add(g, target)
 	g.target_village.events.debug("%s appears at %s" % [g.label(), str(route[0])])
 	if spec.has("item"):  # (a carrier: a late wave's, or a scenario's)
-		ItemDrops.give(g, str(spec["item"]))
+		ItemDrops.give(g, StringName(str(spec["item"])))
 		g.target_village.events.debug("%s carries an item (%s)" % [g.label(), g.carried_item])
 	if spec.has("on_spawn"):  # (a scenario's: scenario 9's Legion company signs it up)
 		(spec["on_spawn"] as Callable).call(g)
@@ -696,7 +697,7 @@ func _add(g: Enemy, target: Village) -> void:
 ## damage, Enemy.power; "on_spawn": a Callable(Enemy) called once it is on the
 ## map; "gap": seconds before the next one comes; "item": an item id (data/items/)
 ## it carries, ItemDrops).
-func add_to_wave(kind: String, tile: Vector2i, count: int = 1, extra: Dictionary = {}, front := false) -> void:
+func add_to_wave(kind: StringName, tile: Vector2i, count: int = 1, extra: Dictionary = {}, front := false) -> void:
 	var hp_scale := pow(Config.WAVE_HP_GROWTH, maxi(wave, 1) - 1)
 	for i in count:
 		var sp := _spec(kind, tile, hp_scale, game.villages[0])
@@ -712,7 +713,7 @@ func add_to_wave(kind: String, tile: Vector2i, count: int = 1, extra: Dictionary
 ## `target`, now, wave or no wave (a water monster: at one of its water
 ## spawns, or any water spawn or deep tile its kind can live in). It doesn't
 ## count for the wave.
-func debug_spawn(kind: String, target: Village) -> Enemy:
+func debug_spawn(kind: StringName, target: Village) -> Enemy:
 	if EnemyData.find(kind).habitat == "water":
 		var water: Array = aqua(target).get(kind, [])
 		if water.is_empty():
@@ -735,7 +736,7 @@ func debug_spawn(kind: String, target: Village) -> Enemy:
 ## An enemy of `kind` at `tile` (on a road; a water monster: on deep water),
 ## as strong as in wave `strength`, now; it doesn't count for the wave
 ## (debug_spawn, the title backdrop, tests).
-func spawn_at(kind: String, tile: Vector2i, target: Village, strength: int) -> Enemy:
+func spawn_at(kind: StringName, tile: Vector2i, target: Village, strength: int) -> Enemy:
 	_uncounted_next = true
 	var g := _spawn(_spec(kind, tile, pow(Config.WAVE_HP_GROWTH, maxi(strength, 1) - 1), target))
 	_uncounted_next = false
@@ -759,7 +760,7 @@ func aqua(v: Village) -> Dictionary:
 func _water_spawns(out: Array, target: Village) -> void:
 	var elig := aqua(target)
 	for spec in out:
-		var kind: String = spec["kind"]
+		var kind: StringName = spec["kind"]
 		if not elig.has(kind):
 			continue
 		var spawns: Array = elig[kind]
@@ -830,7 +831,7 @@ func rise_ghoul(c: Corpse, waker: Enemy) -> Enemy:
 
 ## An enemy of `kind` standing at `pos` (grid), not yet added: its road from
 ## the nearest road tile (an amphibian in water: from there) to `target`.
-func _walker(kind: String, pos: Vector2, hp_scale: float, target: Village) -> Enemy:
+func _walker(kind: StringName, pos: Vector2, hp_scale: float, target: Village) -> Enemy:
 	var pathing := game.world.pathing
 	var tile := Vector2i(pos.round())
 	var amph := EnemyData.find(kind).habitat == "amphibian"  # (a raised crab swims on, but never dives)
@@ -959,7 +960,7 @@ func _pay_kill(g: Enemy, v: Village, base: int, what: String) -> void:
 ## `g`'s mount (`animal`) was slain (Enemy.dismount; docs/enemies-design.md
 ## §10.12): a kill of `g`'s kind, its kill gold (a raised one's: none), and the
 ## animal's corpse where it fell.
-func mount_fell(g: Enemy, animal: String) -> void:
+func mount_fell(g: Enemy, animal: StringName) -> void:
 	game.stats.on_kill(g)
 	_pay_kill(g, _payee(g), 0 if g.raised else g.data().scaled_gold_on_kill(), "%s's %s falls" % [g.label(), animal])
 	if not g.raised:
@@ -972,8 +973,8 @@ func mount_fell(g: Enemy, animal: String) -> void:
 ## They count for the wave (or not, like a debug slime).
 func _split(g: Enemy) -> void:
 	var sd := g.data() as SlimeData
-	var into := sd.split_into if sd != null else ""
-	if into == "" or g.raised:
+	var into := sd.split_into if sd != null else &""
+	if into == &"" or g.raised:
 		return
 	var target: Village = g.target_village if is_instance_valid(g.target_village) else game.villages[0]
 	var rest := g.path.slice(mini(g.path_index, g.path.size()))

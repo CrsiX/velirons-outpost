@@ -7,7 +7,7 @@ extends Tower
 ## look and range). Devastated, the village's last stand starts
 ## (Village.last_stand, §3b): it must be repaired to full HP in time. It
 ## follows the village's piece material like the walls. From level
-## bench_from its bench (HallBench, a one-bench barracks on its front tile)
+## bench_from its bench (HallBench, a one-bench BenchPost on its front tile)
 ## takes a unit too. A material may name it otherwise (its hall_name in data/piece_materials/:
 ## wood's is the Field Command, a war tent): display_name, name_in_text.
 ## With the advancement Hall quarters it is a home for one villager
@@ -124,16 +124,6 @@ func range_tiles() -> float:
 	return r * village.tower_range_factor() if village else r
 
 
-## Never in the way, like a hut: villagers go in and out, and the corner
-## tower behind it is reached across it (trees may close in outside).
-func is_solid() -> bool:
-	return false
-
-
-func is_solid_when_complete() -> bool:
-	return false
-
-
 func act_center() -> Vector2:
 	return Vector2(tile) + Vector2(0.5, 0.5)
 
@@ -149,7 +139,7 @@ func can_upgrade() -> bool:
 ## The range of its tower post: a watchtower's at level post_range_level
 ## (before the village's own factor).
 static func post_range() -> float:
-	return (BuildingData.find(&"tower") as TowerData).range_at(TownHallData.instance().post_range_level)
+	return (BuildingData.find(&"watchtower") as TowerData).range_at(TownHallData.instance().post_range_level)
 
 
 func info() -> Dictionary:

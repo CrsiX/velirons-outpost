@@ -194,7 +194,7 @@ func _test_elemental_regen() -> void:
 
 
 func _test_config() -> void:
-	var min_tower := minf((BuildingData.find(&"tower") as TowerData).base_range, (BuildingData.find(&"wall_tower") as TowerData).base_range)
+	var min_tower := minf((BuildingData.find(&"watchtower") as TowerData).base_range, (BuildingData.find(&"wall_tower") as TowerData).base_range)
 	var ranges_ok := true
 	var tree_ok := true
 	var curves_ok := true
@@ -231,7 +231,7 @@ func _test_config() -> void:
 	var breaks := _spec_rule_breaks()
 	check(breaks.is_empty(), "every specialisation: level 1 at least as strong as its base unit's level 3, level 10 stronger than its level 10 %s" % str(breaks))
 	check(MilitaryData.find(&"crossbowman").stat_at(MilitaryData.Stat.COOLDOWN, 0) > 2.0 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.COOLDOWN, 2) and MilitaryData.find(&"crossbowman").field_range > MilitaryData.find(&"archer").field_range, "crossbowman: much slower fire, more range")
-	check(MilitaryData.find(&"shield_bearer").stat_at(MilitaryData.Stat.HP, 0) >= 0.8 * EnemyData.find(&"orc").hp and MilitaryData.find(&"shield_bearer").stat_at(MilitaryData.Stat.HP, 0) > 1.5 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.HP, 0) and Array(MilitaryData.find(&"shield_bearer").posts) == ["barracks"], "shield bearer: orc-like HP, barracks only")
+	check(MilitaryData.find(&"shield_bearer").stat_at(MilitaryData.Stat.HP, 0) >= 0.8 * EnemyData.find(&"orc").hp and MilitaryData.find(&"shield_bearer").stat_at(MilitaryData.Stat.HP, 0) > 1.5 * MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.HP, 0) and MilitaryData.find(&"shield_bearer").posts == [&"barracks"], "shield bearer: orc-like HP, barracks only")
 	check(MilitaryData.find(&"apprentice").stat_at(MilitaryData.Stat.HP, 0) < MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.HP, 0), "HP: apprentice < archer")
 	check(MilitaryData.find(&"ice_mage").stat_at(MilitaryData.Stat.SLOW, 9) < MilitaryData.find(&"ice_mage").stat_at(MilitaryData.Stat.SLOW, 0), "the ice mage's slow grows with its level")
 	var top := 0
@@ -388,7 +388,7 @@ func _manned(kind: String, near_gate := false) -> Array:
 	if near_gate:  # (the wall tower nearest a gate: its road runs within reach)
 		var g: Vector2i = game.player_village.gates[0]
 		for b in game.world.buildings:
-			if b is Tower and b.kind == "wall_tower" and (tower == null or Vector2(b.tile).distance_to(Vector2(g)) < Vector2(tower.tile).distance_to(Vector2(g))):
+			if b.kind == "wall_tower" and (tower == null or Vector2(b.tile).distance_to(Vector2(g)) < Vector2(tower.tile).distance_to(Vector2(g))):
 				tower = b
 		for u in [tower.garrison, tower.incoming]:
 			if u != null:
@@ -401,8 +401,8 @@ func _manned(kind: String, near_gate := false) -> Array:
 			tower = b
 			break
 	if tower == null:
-		tower = await build("tower", game.player_village.center + Vector2i(0, -6))
-	var base := MilitaryData.find(StringName(kind)).branch_of if MilitaryData.find(StringName(kind)).is_branch() else kind
+		tower = await build("watchtower", game.player_village.center + Vector2i(0, -6))
+	var base: StringName = MilitaryData.find(StringName(kind)).branch_of if MilitaryData.find(StringName(kind)).is_branch() else StringName(kind)
 	game.economy.add("gold", 2000)
 	var u := game.army.recruit(base)
 	if kind != base:
@@ -761,7 +761,7 @@ func _test_holy() -> void:
 	check(MilitaryData.find(&"acolyte").locked and UnlockSiteData.find(&"chapel").unlocks == "acolyte" and UnlockSiteData.find(&"chapel").wave == 6 and UnlockSiteData.find(&"chapel").distance == Vector2(16, 24), "the acolyte is unlocked at the ruined chapel, from wave 6, 16-24 tiles out")
 	check(MilitaryData.find(&"acolyte").cost.to_dict() == {"gold": 50} and MilitaryData.find(&"acolyte").field_range < MilitaryData.find(&"archer").field_range, "acolyte: 50 gold, shorter field range than the archer")
 	check(absf(MilitaryData.find(&"acolyte").stat_at(MilitaryData.Stat.HP, 0) - MilitaryData.find(&"archer").stat_at(MilitaryData.Stat.HP, 0)) < 0.01 and _dps("acolyte", 9) <= _dps("archer", 9) and _dps("acolyte", 9) > 0.7 * _dps("archer", 9), "acolyte: archer HP, a little less DPS")
-	check(Array(MilitaryData.find(&"inquisitor").posts) == ["barracks"], "the inquisitor never goes on towers")
+	check(MilitaryData.find(&"inquisitor").posts == [&"barracks"], "the inquisitor never goes on towers")
 	# Damage taken.
 	var gob := spawn_dummy("goblin", Vector2(far), 50.0)
 	var h0 := gob.hp
@@ -852,7 +852,7 @@ func _test_holy() -> void:
 	var lit_out := await ghost_revealed(out)
 	check(lit_in and not lit_out, "a High Priest on a tower reveals a ghost as far as the tower reaches, not beyond")
 	# A second, weaker priest next to it: the stronger aura counts, they don't stack.
-	var t2: Tower = await build("tower", pt.tile + Vector2i(1, 1))
+	var t2: Tower = await build("watchtower", pt.tile + Vector2i(1, 1))
 	game.economy.add("gold", 2000)
 	var pu2 := game.army.recruit("acolyte")
 	pu2.level = Config.BRANCH_MIN_LEVEL - 1
@@ -967,7 +967,7 @@ func _test_shield_branches() -> void:
 	var ok := true
 	for k in ["warrior", "berserker", "halberdier"]:
 		var sp := MilitaryData.find(StringName(k))
-		ok = ok and Array(sp.posts) == ["barracks"] and sp.branch_cost.to_dict() == {"gold": 100} and sp.role == MilitaryData.Role.MELEE
+		ok = ok and sp.posts == [&"barracks"] and sp.branch_cost.to_dict() == {"gold": 100} and sp.role == MilitaryData.Role.MELEE
 		ok = ok and MilitaryData.find(StringName(k)).stat_at(MilitaryData.Stat.HP, 0) >= sb_hp and _dps(k, 0) >= sb_dps
 	check(ok, "all three: barracks only, 100 gold, and level 1 at least as strong as a level %d shield bearer (%.0f HP, %.1f DPS)" % [Config.BRANCH_MIN_LEVEL, sb_hp, sb_dps])
 	var top := Config.MAX_UNIT_LEVEL - 1

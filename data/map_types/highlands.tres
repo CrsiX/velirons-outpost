@@ -13,5 +13,5 @@ mountains = 1.6
 mines = 1.5
 volcanoes = Vector2i(0, 1)
 lagoon = 0.2
-piece_material = "granite"
+piece_material = &"granite"
 order = 1

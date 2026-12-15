@@ -547,7 +547,7 @@ func _build_armoury_dialog() -> void:
 	_root.add_child(armoury_dialog)
 	armoury_dialog.bind(game)
 	armoury_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
-	armoury_dialog.sell_requested.connect(func(id: String) -> void: open_market("own:" + id))
+	armoury_dialog.sell_requested.connect(func(id: StringName) -> void: open_market("own:" + String(id)))
 
 
 ## Opens the armoury dialog on the hero's `slot` (an ItemData.Slot, or
@@ -768,7 +768,7 @@ func show_game_over(title: String, subtitle: String, won := false) -> void:
 
 # --- tutorial hooks (Tutorial) ---------------------------------------------------------------
 
-## A control the tutorial points at: "build:tower", "army:archer",
+## A control the tutorial points at: "build:watchtower", "army:archer",
 ## "village:farmer", "tab:army", "dock" (the sidebar / sheet toggle), "call",
 ## "hero", "hero_mode:<Hero.Mode>", "hero_level", "reserve". null if unknown.
 func control_named(n: String) -> Control:

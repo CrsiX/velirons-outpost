@@ -11,12 +11,12 @@ materials = 50
 [resource]
 script = ExtResource("2_mgl0c")
 display_name = "Murder holes"
-description = "Walls and gates have a 5 % chance to deal 5 % of an enemy's max HP when it strikes them in melee."
+description = "Walls, gates and wall towers have a 5 % chance to deal 5 % of an enemy's max HP when it strikes them in melee."
 tier = 2
 category = 1
 cost = SubResource("Resource_fxdm1")
 time = 90.0
 order = 15
-needs = Array[String](["raised_platforms"])
+needs = Array[StringName]([&"raised_platforms"])
 spikes_chance = 0.05
 spikes_share = 0.05

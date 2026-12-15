@@ -254,7 +254,7 @@ func _snapshot_for(id: int, all: Array) -> Dictionary:
 func _village_data(v: Village) -> Dictionary:
 	var army := []
 	for u in v.army.units:
-		army.append([u.nid, u.kind, u.level, u.state, game.id_of(u.post), u.train_xp, u.uid, u.travel_to.id if u.travel_to else -1, snappedf(u.hp, 0.5), ceilf(u.revive_left), u.slot, u.out, u.revive_at_post])
+		army.append([u.nid, String(u.kind), u.level, u.state, game.id_of(u.post), u.train_xp, u.uid, u.travel_to.id if u.travel_to else -1, snappedf(u.hp, 0.5), ceilf(u.revive_left), u.slot, u.out, u.revive_at_post])
 	var w := game.waves
 	# Map objects' states (docs/world-design.md §9), global unlocks, relics.
 	var objs := []
@@ -267,15 +267,15 @@ func _village_data(v: Village) -> Dictionary:
 	return {
 		"objs": objs,
 		"sacks": sacks,
-		"unl": game.unlocks.keys(),
-		"rel": v.relics.duplicate(),
-		"arm": v.armoury.items.duplicate(),
+		"unl": DataTable.plain(game.unlocks.keys()),
+		"rel": DataTable.plain(v.relics),
+		"arm": DataTable.plain(v.armoury.items),
 		"armr": v.armoury.reserved,
 		"offers": Market.offers_for(v),
 		"eco": [v.economy.amount("gold"), v.economy.amount("food"), v.economy.amount("materials")],
 		"starve": [v.population.starving, snappedf(v.population.starve_timer, 0.1)],
 		"stand": [snappedf(v.last_stand, 0.1), v.stand_unpaid, v.hall_lost],
-		"res": [v.research.done.duplicate(), v.research.current, snappedf(v.research.progress, 0.1), v.research.locked.duplicate(), v.research.paid.duplicate()],
+		"res": [DataTable.plain(v.research.done), String(v.research.current), snappedf(v.research.progress, 0.1), DataTable.plain(v.research.locked), v.research.paid.duplicate()],
 		"army": army,
 		"fallen": game.villages.map(func(o: Village) -> bool: return o.fallen),
 		"wave": [w.wave, snappedf(w.countdown, 0.1), w.in_progress(), w.enemies_left(), w.can_call()],
@@ -286,9 +286,9 @@ func _village_data(v: Village) -> Dictionary:
 
 
 func _building_spawn(b: Building) -> Dictionary:
-	var s := {"k": b.kind, "t": b.tile, "v": b.village.id if b.village else -1, "f": b.get("flip") == true, "u": b.uid}
-	if b.made_of != "stone":
-		s["m"] = b.made_of
+	var s := {"k": String(b.kind), "t": b.tile, "v": b.village.id if b.village else -1, "f": b.get("flip") == true, "u": b.uid}
+	if b.made_of != &"stone":
+		s["m"] = String(b.made_of)
 	return s
 
 
@@ -319,7 +319,7 @@ func _building_state(b: Building) -> Dictionary:
 		var inc := []
 		for i in b.slots.size():
 			var g: MilitaryUnit = b.slots[i]
-			sl.append([g.nid, g.kind, g.level, snappedf(g.train_xp, 1.0), g.out, g.is_downed()] if g else [])
+			sl.append([g.nid, String(g.kind), g.level, snappedf(g.train_xp, 1.0), g.out, g.is_downed()] if g else [])
 			inc.append(b.incoming_slots[i].nid if b.incoming_slots[i] else 0)
 		st["sl"] = sl
 		st["in"] = inc
@@ -327,14 +327,14 @@ func _building_state(b: Building) -> Dictionary:
 		var be := (b as TownHall).bench
 		var bu: MilitaryUnit = be.slots[0]
 		st["bn"] = be.nid
-		st["bsl"] = [bu.nid, bu.kind, bu.level, snappedf(bu.train_xp, 1.0), bu.out, bu.is_downed()] if bu else []
+		st["bsl"] = [bu.nid, String(bu.kind), bu.level, snappedf(bu.train_xp, 1.0), bu.out, bu.is_downed()] if bu else []
 		st["bin"] = be.incoming_slots[0].nid if be.incoming_slots[0] else 0
 	if b is Hut:
 		st["r"] = b.ruined
 		st["res"] = game.id_of(b.resident)
 	if b is Workplace:
 		st["w"] = game.id_of(b.worker)
-	if b is Farm:
+	if b is Larder:
 		st["fs"] = int(b.stored)
 	if b is Market:
 		st["mk"] = (b as Market).net_state()
@@ -352,21 +352,21 @@ func _describe(n: Node) -> Array:
 	if n is Hero:
 		var h := n as Hero
 		# (Her XP rounded down: clients only show it.)
-		return [h.nid, "h", {"v": vid}, _unit_state(h).merged({"h": h.at_home, "m": h.mode, "xp": floorf(h.xp), "lv": h.level, "hp": snappedf(h.hp, 0.5), "mhp": h.max_hp, "d": h.dead, "st": h.support_target.id if h.support_target else -1, "s": h.status_text(), "ih": h.in_hall, "eq": h.equipped.duplicate(), "hm": h.hammering()}), h.current_tile(), vid, false]
+		return [h.nid, "h", {"v": vid}, _unit_state(h).merged({"h": h.at_home, "m": h.mode, "xp": floorf(h.xp), "lv": h.level, "hp": snappedf(h.hp, 0.5), "mhp": h.max_hp, "d": h.dead, "st": h.support_target.id if h.support_target else -1, "s": h.status_text(), "ih": h.in_hall, "eq": h.equipped_plain(), "hm": h.hammering()}), h.current_tile(), vid, false]
 	if n is Civilian:
 		var c := n as Civilian
 		if c.dead:
 			return []
-		return [c.nid, "c", {"r": c.role, "v": vid, "u": c.uid}, _unit_state(c).merged({"h": c.at_home, "s": c.status_text(), "hut": game.id_of(c.home_building()), "hp": snappedf(c.hp, 0.5)}), c.current_tile(), vid, false]
+		return [c.nid, "c", {"r": String(c.role), "v": vid, "u": c.uid}, _unit_state(c).merged({"h": c.at_home, "s": c.status_text(), "hut": game.id_of(c.home_building()), "hp": snappedf(c.hp, 0.5)}), c.current_tile(), vid, false]
 	if n is Enemy:
 		var e := n as Enemy
 		if e.dead and not e.shell:  # (a hatched egg's shell stays a while)
 			return []
-		return [e.nid, "e", {"k": e.kind, "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": e.loot_gold, "lc": not e.loot_cargo.is_empty(), "rz": e.raised, "ud": e.undead, "sh": e.shell, "air": e.airborne, "ld": e.landed, "fd": e.fed, "fa": e.faded, "ch": e.channel_to if e.channel_to != Vector2.INF else null, "dv": int(e.dive), "efx": e.fx, "k": e.kind, "mt": e.mount, "mh": snappedf(e.mount_hp, 0.5), "mm": e.mount_max, "cg": e.charge_ready}), e.current_tile(), -1, false]
+		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": e.loot_gold, "lc": not e.loot_cargo.is_empty(), "rz": e.raised, "ud": e.undead, "sh": e.shell, "air": e.airborne, "ld": e.landed, "fd": e.fed, "fa": e.faded, "ch": e.channel_to if e.channel_to != Vector2.INF else null, "dv": int(e.dive), "efx": e.fx, "k": String(e.kind), "mt": String(e.mount), "mh": snappedf(e.mount_hp, 0.5), "mm": e.mount_max, "cg": e.charge_ready}), e.current_tile(), -1, false]
 	if n is Soldier:
 		var s := n as Soldier
 		vid = s.unit.village.id if s.unit.village else -1
-		return [s.nid, "s", {"k": s.unit.kind, "n": s.unit.nid, "v": vid}, _unit_state(s).merged({"hp": snappedf(s.unit.hp, 0.5), "l": s.unit.level, "k": s.unit.kind}), s.current_tile(), vid, false]
+		return [s.nid, "s", {"k": String(s.unit.kind), "n": s.unit.nid, "v": vid}, _unit_state(s).merged({"hp": snappedf(s.unit.hp, 0.5), "l": s.unit.level, "k": String(s.unit.kind)}), s.current_tile(), vid, false]
 	if n is Summon:
 		var el := n as Summon
 		if el.dead:
@@ -382,7 +382,7 @@ func _describe(n: Node) -> Array:
 		return [ca.nid, "ca", {"from": ca.from.id, "to": ca.to.id, "u": ca.uid}, _unit_state(ca), ca.current_tile(), vid, false]
 	if n is Corpse:
 		var co := n as Corpse
-		return [co.nid, "co", {"k": co.kind, "u": co.uid, "p": co.grid_pos}, {"a": snappedf(co.modulate.a, 0.1), "dn": co.downed}, co.tile(), -1, false]
+		return [co.nid, "co", {"k": String(co.kind), "u": co.uid, "p": co.grid_pos}, {"a": snappedf(co.modulate.a, 0.1), "dn": co.downed}, co.tile(), -1, false]
 	return []
 
 
@@ -469,7 +469,8 @@ func _apply_village(vd: Dictionary) -> void:
 		var o := game.world.map_object(int(e[0]))
 		if o:
 			o.apply_net_state((e as Array).slice(1))
-	for key in vd.get("unl", []):
+	for k in vd.get("unl", []):
+		var key := StringName(str(k))
 		if not game.unlocks.has(key):
 			game.unlocks[key] = true
 			game.world.on_unlocked(key)
@@ -477,7 +478,7 @@ func _apply_village(vd: Dictionary) -> void:
 	v.relics.assign(vd.get("rel", []))
 	v.armoury.reserved = int(vd.get("armr", 0))
 	v.net_offers.assign(vd.get("offers", []))
-	if vd.get("arm", []) != v.armoury.items:
+	if vd.get("arm", []) != DataTable.plain(v.armoury.items):
 		v.armoury.set_items(vd.get("arm", []))
 	game.world.sync_net_sacks(vd.get("sacks", []))
 	var eco: Array = vd["eco"]
@@ -493,7 +494,7 @@ func _apply_village(vd: Dictionary) -> void:
 	var r := v.research
 	var newly := (res[0] as Array).size() != r.done.size()
 	r.done.assign(res[0])
-	r.current = res[1]
+	r.current = StringName(str(res[1]))
 	r.progress = res[2]
 	r.locked.assign(res[3])
 	r.paid = res[4]
@@ -556,14 +557,13 @@ func _spawn(nid: int, type: String, s: Dictionary, st: Dictionary) -> void:
 	var o: Node = null
 	match type:
 		"b":
-			var kind: String = s["k"]
-			var script: GDScript = Construction.KIND_SCRIPTS.get(kind, World.PIECE_SCRIPTS.get(kind))
-			var b: Building = script.new()
+			var kind := StringName(str(s["k"]))
+			var b := BuildingData.find(kind).new_building()
 			if b is StaticPiece:
 				b.flip = s["f"]
-			b.made_of = s.get("m", "stone")
+			b.made_of = StringName(str(s.get("m", "stone")))
 			b.village = game.villages[s["v"]] if int(s["v"]) >= 0 else null
-			if b.village == null and World.PIECE_SCRIPTS.has(kind):
+			if b.village == null and BuildingData.placed_by_map(kind):
 				b.set_meta("abandoned", true)  # (a village of the map nobody plays)
 			b.nid = nid
 			b.uid = s["u"]
@@ -578,10 +578,11 @@ func _spawn(nid: int, type: String, s: Dictionary, st: Dictionary) -> void:
 			game.register_as(o, nid)
 		"c":
 			var cv := game.villages[s["v"]]
-			var c: Civilian = Population.ROLE_SCRIPTS[s["r"]].new()
+			var role := StringName(str(s["r"]))
+			var c: Civilian = Population.ROLE_SCRIPTS[role].new()
 			c.village = cv
 			c.uid = s["u"]
-			c.setup(game, s["r"])
+			c.setup(game, role)
 			c.nid = nid
 			game.register_as(c, nid)
 			game.world.objects.add_child(c)
@@ -696,8 +697,8 @@ func _apply_state(o, st: Dictionary, first: bool = false) -> void:
 		h.in_hall = st.get("ih", false)
 		h.look.net_hammering = st.get("hm", false)
 		var eqd: Dictionary = st.get("eq", {})
-		if eqd != h.equipped:
-			h.equipped = eqd.duplicate()
+		if eqd != h.equipped_plain():
+			h.equipped.assign(eqd)
 			h.apply_equipment()
 		h.queue_redraw()
 		h.changed.emit()
@@ -740,7 +741,7 @@ func _apply_state(o, st: Dictionary, first: bool = false) -> void:
 		en.channel_to = Vector2(ch) if ch != null else Vector2.INF
 		en.net_dive(int(st.get("dv", 0)))
 		en.fx = st.get("efx", {})
-		en.net_mount(str(st.get("k", en.kind)), str(st.get("mt", "")), float(st.get("mh", 0.0)), float(st.get("mm", 0.0)), bool(st.get("cg", false)))
+		en.net_mount(StringName(str(st.get("k", en.kind))), StringName(str(st.get("mt", ""))), float(st.get("mh", 0.0)), float(st.get("mm", 0.0)), bool(st.get("cg", false)))
 
 
 func _apply_building(b: Building, st: Dictionary) -> void:
@@ -784,7 +785,7 @@ func _apply_building(b: Building, st: Dictionary) -> void:
 		b.resident = game.entity(st.get("res", 0)) as Civilian
 	if b is Workplace:
 		b.worker = game.entity(st.get("w", 0))
-	if b is Farm:
+	if b is Larder:
 		b.stored = st.get("fs", 0)
 	if b is Market and st.has("mk"):
 		(b as Market).apply_net_state(st["mk"])

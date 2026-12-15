@@ -302,8 +302,9 @@ Every enemy kind in its own section; one sharing a behaviour with others is grou
   waves like anything's. They threaten food, not the walls, which asks for a different defence:
   barracks and the hero near the farms.
 - `RatBehavior` states: ROAD, TO_FARM, ON_FARM, CHASE.
-  - On the road it looks for a working farm (`Farm.working()`) within `farm_search` and goes
-    there off the road. On a farm the farm grows nothing and each rat eats stored food.
+  - On the road it looks for a working farm within `farm_search` and goes there off the road.
+    "Farm" here is any larder (`Larder`: a farm, Pell's stall, the marketplace); the rat code
+    asks `is Larder`, never a kind. On it the stock doesn't refill and each rat eats from it.
   - It goes for villagers and units within `bite_range` and bites within reach (very little
     damage).
   - Once the farm is empty and has grown nothing for `give_up_after`, each rat gives it up for
@@ -645,7 +646,7 @@ High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers:
   from it (`Enemy.scary()`), no warning light marks it, and it is drawn see-through
   (`faded_alpha`). It turns solid when:
   - **revealed** (`GhostBehavior._revealed`): in a working light stone's light
-    (`LIGHTSTONE_SIGHT`), near a hero carrying a lantern (docs/items-design.md §6) or in any High Priest's aura (`Combat.in_holy_aura`, docs/acolyte-design.md
+    (its data's `sight`), near a hero carrying a lantern (docs/items-design.md §6) or in any High Priest's aura (`Combat.in_holy_aura`, docs/acolyte-design.md
     §6), any village's; towers and their lanterns reveal nothing. Revealed wins: it is solid
     wherever it is; or
   - **hunting** within its target's reach (melee range plus `solid_margin`). So it can always
@@ -728,7 +729,9 @@ and the octopus's arms, and when they join a village's waves (`wave_mix.needs_wa
 ### 10.16 The Dread Legion (campaign only)
 
 Rhodri's bound soldiers (docs/story-design.md §5): `legion_footman` and `legion_captain`, with
-`campaign` (no `wave_mix`: only where a scenario sends them). A fallen one is
+`campaign` (no `wave_mix`: only where a scenario sends them). Every Legion kind says so in its
+file (`legion`): banners and commanders lead only those, Legion riders escort them, and a camp
+of only such is a Legion camp; nothing asks the id. A fallen one is
 released (`release`: no corpse, the colour warms, a pale breath), not killed: they are
 victims. The captain (`CaptainBehavior`) is never killed: below `retreat_below` it falls back,
 untargetable, off the map the way it came. Named ones (Lysa, Torben) carry a name and art of

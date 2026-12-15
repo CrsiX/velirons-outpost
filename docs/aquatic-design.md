@@ -1,7 +1,7 @@
 # Veliron's Outpost: water monsters (design)
 
 Status: **built** (all of it). Numbers live in `scripts/core/config.gd`
-and the data (each kind's `data/enemies/<id>.tres`, with its `wave_mix` and `aqua_first`;
+and the data (each kind's `data/enemies/<id>.tres`, with its `wave_mix` and `aqua_first`, logged at its `aqua_first_level`;
 the `AQUA_*` constants, the generator's `COAST_INLET_*`, `LAGOON_*`,
 `WATER_SPAWNS` and each map type's `"lagoon"`); this doc keeps the reasoning only. All numbers
 are first guesses: tune with the bot and by playing.

@@ -86,7 +86,7 @@ func food_warning_due() -> bool:
 func food_warning_text() -> String:
 	var farms: Array[Farm] = []
 	for b in _game.world.buildings:
-		if b is Farm and b.kind == "farm" and b.village == _game.player_village and b.working():
+		if b is Farm and b.village == _game.player_village and b.working():
 			farms.append(b)
 	var tip := ""
 	if farms.is_empty():

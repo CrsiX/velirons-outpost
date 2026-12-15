@@ -478,7 +478,7 @@ func _test_teardown() -> void:
 	await clear_enemies()
 	ensure_role("builder")
 	# A manned tower: the unit leaves at once, a builder takes it down, 33 % back.
-	var tower := built("tower") as Tower
+	var tower := built("watchtower") as Tower
 	var u := game.army.recruit("archer")
 	game.army.station(u, tower)
 	await wait_until(func() -> bool: return u.state == MilitaryUnit.State.STATIONED, 60.0)
@@ -493,7 +493,7 @@ func _test_teardown() -> void:
 	check((info_d["actions"] as Array).any(func(x: Dictionary) -> bool: return x["label"] == "Stop tear-down"), "its panel offers \"Stop tear-down\"")
 	var home := await wait_until(func() -> bool: return u.state == MilitaryUnit.State.RESERVE, 60.0)
 	check(home, "the unit walks back into the reserve")
-	var want := floori(BuildingData.find(&"tower").cost.materials * Config.TEARDOWN_REFUND)
+	var want := floori(BuildingData.find(&"watchtower").cost.materials * Config.TEARDOWN_REFUND)
 	var gone := await wait_until(when_gone(tower, func(x: Object) -> bool: return (x as Node).is_queued_for_deletion()), 90.0)
 	await frames(2)
 	if not gone:
@@ -567,7 +567,7 @@ func open_spot(kind: String, near: Vector2i) -> Vector2i:
 func _test_boxed_in_tower() -> void:
 	var v := game.player_village
 	await clear_enemies()
-	var tower := built("tower") as Tower
+	var tower := built("watchtower") as Tower
 	var t := tower.tile
 	var toward := Vector2i((Vector2(v.center) - Vector2(t)).sign())  # the corner facing the village
 	if toward.x == 0:
@@ -591,7 +591,7 @@ func _test_boxed_in_tower() -> void:
 	var err := game.army.station_error(u, tower)
 	check(err == "" and not reach.is_empty() and tower.work_tile() != pocket, "a tower whose nearest free side is cut off by trees can still be manned (%s)" % err)
 	# Placing: a tower that nobody could reach once it's built is refused.
-	var spot := find_spot("tower", v.center + Vector2i(-7, 6))
+	var spot := find_spot("watchtower", v.center + Vector2i(-7, 6))
 	var ring := {}
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
@@ -600,12 +600,12 @@ func _test_boxed_in_tower() -> void:
 				ring[n] = game.map.get_terrain(n)
 				game.map.set_terrain(n, MapData.Terrain.FOREST)
 				game.world.pathing.set_solid(n, false)
-	var why := game.construction.placement_error("tower", spot)
+	var why := game.construction.placement_error("watchtower", spot)
 	check(why.begins_with("Nobody could get to it"), "a tower ringed by trees can't be placed (%s)" % why)
 	for n in ring:
 		game.map.set_terrain(n, ring[n])
 		game.world.pathing.set_solid(n, false)
-	check(game.construction.placement_error("tower", spot) == "", "with a way next to it, it can")
+	check(game.construction.placement_error("watchtower", spot) == "", "with a way next to it, it can")
 	for tt in old:
 		game.map.set_terrain(tt, old[tt])
 		game.world.pathing.set_solid(tt, false)
@@ -638,7 +638,7 @@ func _test_building_fog() -> void:
 	var v := game.player_village
 	var vid := v.id
 	v.economy.add("gold", 200.0)
-	var tower := built("tower") as Tower
+	var tower := built("watchtower") as Tower
 	var grounds := built("training")  # (no worker walks out from it, unlike a camp)
 	var stone := built("lightstone")
 	var barracks := built("barracks") as Barracks
@@ -655,7 +655,7 @@ func _test_building_fog() -> void:
 	var tpatch := around(tower.tile, tower.sight_radius())
 	var bpatch: Array[Vector2i] = []
 	bpatch.assign(around(barracks.tile, barracks.activation_range() + 1.0).filter(func(t: Vector2i) -> bool: return Vector2(t).distance_to(barracks.act_center()) <= barracks.activation_range()))
-	var spatch := around(stone.tile, Config.LIGHTSTONE_SIGHT)
+	var spatch := around(stone.tile, stone.building_data().sight)
 	unexplore(tpatch)
 	unexplore(bpatch)
 	unexplore(spatch)
@@ -826,10 +826,13 @@ func _test_safe_walls() -> void:
 
 func _test_rats_give_up() -> void:
 	await clear_enemies()
-	for u in game.army.stationed():  # (no barracks turning out for the rats)
+	# No barracks turning out for the rats.
+	for u in game.army.stationed():
 		game.army.unstation(u)
-	# Everyone home and still: a rat goes for a villager passing within its
-	# bite range (an explorer, say) and then never gets to the farm in time.
+	# The freed units walk home past the farms first: a rat goes for a unit or
+	# a villager passing within its bite range and then never gets to the farm
+	# in time. Wait for the walkers, then keep every villager home and still.
+	check(await wait_until(func() -> bool: return game.army.walking().is_empty(), 30.0), "(the freed units are home: %d still walking)" % game.army.walking().size())
 	var parked: Array[Civilian] = []
 	for c in game.population.civilians:
 		if not c.dead and not (c is Hero):
@@ -847,16 +850,20 @@ func _test_rats_give_up() -> void:
 	var came := await wait_until(func() -> bool: return decoy.rats.has(r), 20.0)
 	var t0 := 0.0
 	var left := false
+	# Whom it chased meanwhile, if anyone: a failure then names its cause.
+	var chased: Array[String] = []
 	while t0 < 12.0 and not left:
 		await get_tree().process_frame
 		t0 += get_process_delta_time()
 		left = not is_instance_valid(r) or r.dead or (r.behavior as RatBehavior).ignored.has(decoy)
-	check(came and left and t0 < 10.0, "a rat on an empty, barren farm gives it up within seconds (%.1f s)" % t0)
+		_note_chase(r, chased)
+	check(came and left and t0 < 10.0, "a rat on an empty, barren farm gives it up within seconds (%.1f s; chased: %s)" % [t0, _names(chased)])
 	var back := false
 	for k in 120:
 		await get_tree().process_frame
 		back = back or (is_instance_valid(r) and decoy.rats.has(r))
-	check(not back, "and never goes back to it")
+		_note_chase(r, chased)
+	check(not back, "and never goes back to it (chased: %s)" % _names(chased))
 	await clear_enemies()
 	# A stocked farm: eaten empty first; 15 s after its last growth they move on, before 30 s.
 	decoy.stored = 2.0
@@ -886,3 +893,18 @@ func _test_rats_give_up() -> void:
 	for c in parked:
 		if is_instance_valid(c):
 			c.set_process(true)
+
+
+## Adds whom rat `r` is chasing now (if anyone, not yet listed) to `chased`.
+func _note_chase(r: Variant, chased: Array[String]) -> void:
+	if not is_instance_valid(r) or r.dead:
+		return
+	var rb := (r as Enemy).behavior as RatBehavior
+	if rb.state == RatBehavior.State.CHASE and is_instance_valid(rb.foe):
+		var who := game.who(rb.foe)
+		if not chased.has(who):
+			chased.append(who)
+
+
+func _names(list: Array[String]) -> String:
+	return ", ".join(list) if not list.is_empty() else "nobody"

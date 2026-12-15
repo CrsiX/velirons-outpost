@@ -6,5 +6,5 @@
 script = ExtResource("1_wwy37")
 display_name = "Ice"
 art_prefix = "ice_"
-defense = "stone_defense"
+defense = &"stone_defense"
 order = 5

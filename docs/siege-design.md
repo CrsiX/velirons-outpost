@@ -154,6 +154,11 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
 - **Costs:** open ground is cheap; a ruined hut, or a devastated or unfinished piece, counts as
   ground; an intact gate, wall or wall tower costs a detour proportional to its HP
   (`SIEGE_HP_PER_STEP`); what an enemy can't walk on is out.
+- **Which pieces are barriers** is their data's `barrier` (`data/buildings/`): such a building
+  carries a `BarrierPart` (`Building.barrier`), which the field, the raiders' choice of target,
+  feather boots, Murder holes and the "under attack" toast go by. A component rather than a
+  base class, because the wall tower is a `Tower`; the gate is a `Gate`, the wall the plain
+  `StaticPiece`, and whether a piece blocks villagers is its data's `solid`.
 - **Why a cost field instead of "attack the gate":** enemies should take the cheapest way in
   *as the player built it*. A level 1 gate is weaker than the walls beside it, so it draws
   them; upgrading it sends them to a wall instead, if the detour is shorter than the HP
@@ -233,9 +238,10 @@ the witch casts at barriers; necromancer, siren, spider mother and snake lurk un
 then go in (docs/enemies-design.md §9); gargoyles fly over; rats and thieves slip; leviathan
 and octopus stay in the water. Raised enemies keep their kind's values.
 
-With the advancement Murder holes a standing wall or gate (never a wall tower) may strike back
-at a melee blow, costing the attacker a share of its max HP (`Building._spikes`;
-docs/advancements-design.md §6). An octopus smashing a wall with an arm is a melee blow too.
+With the advancement Murder holes a standing barrier (wall, gate or wall tower) may strike back
+at a melee blow, costing the attacker a share of its max HP (`BarrierPart.strike_back`;
+docs/advancements-design.md §6). Wall towers strike back too: they are part of the ring, and
+enemies hack them like the walls beside them. An octopus smashing a wall with an arm is a melee blow too.
 
 ### 5.5 Other buildings
 

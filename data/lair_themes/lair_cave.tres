@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1_6r5uq")
 display_name = "cave"
-kinds = Array[String](["orc", "gargoyle"])
-guards = Array[String](["orc", "orc", "goblin"])
+kinds = Array[StringName]([&"orc", &"gargoyle"])
+guards = Array[StringName]([&"orc", &"orc", &"goblin"])

@@ -12,5 +12,5 @@ display_name = "Merchant"
 description = "Tends the trade stall: while he is there, gold buys his goods. Flees from enemies."
 cost = SubResource("Resource_7jg5y")
 speed = 1.5
-works_at = "stall"
+works_at = &"stall"
 order = 7

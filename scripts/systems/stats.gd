@@ -156,7 +156,7 @@ func credit(v: Village, table: String, name: String, amount: float = 1.0) -> voi
 static func kill_group(e: Enemy) -> String:
 	if e.raised:
 		return "raised"
-	return e.kind if Config.STATS_KILL_KINDS.has(e.kind) else "other"
+	return String(e.kind) if Config.STATS_KILL_KINDS.has(e.kind) else "other"
 
 
 ## An enemy died (a wave's, a camp's, a debug one): who killed it, and what.

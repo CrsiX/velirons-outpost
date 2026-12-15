@@ -65,13 +65,13 @@ const VILLAGE_LAYOUT_KINDS: Dictionary[String, String] = {"T": "wall_tower", "W"
 const START_GOLD := 150
 const START_FOOD := 120
 const START_MATERIALS := 70
-const START_CIVILIANS: Array[String] = ["builder", "farmer", "forester", "explorer"]
+const START_CIVILIANS: Array[StringName] = [&"builder", &"farmer", &"forester", &"explorer"]
 ## Built for free near the village at the start (the camp close to the
 ## forest); the starting farmer and forester work them. Each goes on the
 ## nearest free spot within START_BUILDING_RADIUS of the centre that isn't
 ## next to a gate; where none fits (a farm among ash, sand, swamp or trees),
 ## the village simply starts without it. The map makes no room for them.
-const START_BUILDINGS: Array[String] = ["farm", "camp"]
+const START_BUILDINGS: Array[StringName] = ["farm", "camp"]
 ## How far from the village centre (tiles, square) a starting building may stand.
 const START_BUILDING_RADIUS := 9
 const START_REVEAL_RADIUS := 7.5
@@ -82,8 +82,8 @@ const START_REVEAL_RADIUS := 7.5
 const TUTORIAL_SEED := 1337
 const TUTORIAL_MAP_TYPE := "highlands"
 const TUTORIAL_DIFFICULTY := "easy"
-const TUTORIAL_CIVILIANS: Array[String] = ["builder", "forester"]
-const TUTORIAL_BUILDINGS: Array[String] = ["camp"]
+const TUTORIAL_CIVILIANS: Array[StringName] = [&"builder", &"forester"]
+const TUTORIAL_BUILDINGS: Array[StringName] = ["camp"]
 const TUTORIAL_GOLD := 200
 const TUTORIAL_FOOD := 150
 const TUTORIAL_MATERIALS := 150
@@ -137,7 +137,7 @@ const STATS_CLIENT_REFRESH := 5.0
 const STATS_UNIT_SENT_VALUE := 50
 ## Enemy kinds with their own "killed" row (the rest: "Others"; raised dead
 ## have a row of their own).
-const STATS_KILL_KINDS: Array[String] = ["goblin", "skeleton", "ghoul", "orc", "witch", "rat", "wolf", "goblin_raider", "thief", "gargoyle", "necromancer", "wrathwood"]
+const STATS_KILL_KINDS: Array[StringName] = [&"goblin", &"skeleton", &"ghoul", &"orc", &"witch", &"rat", &"wolf", &"goblin_raider", &"thief", &"gargoyle", &"necromancer", &"wrathwood"]
 
 ## Saving and loading games (docs/save-design.md): where the save files go,
 const SAVE_DIR := "user://saves"
@@ -334,15 +334,13 @@ const MINE_GOLD_RATE := 0.25  # gold per second
 const MINE_REACH := 2.0
 
 ## Sight: explored tiles are only "under surveillance" (enemies visible) near
-## observers. Building sight is BUILDING_SIGHT + size / 2 (whole tiles) around the anchor tile.
+## observers. Building sight is BUILDING_SIGHT + size / 2 (whole tiles) around the anchor tile;
+## a kind that sees its own distance has it in its data's `sight` (BuildingData).
 const UNIT_SIGHT := 4.0  # villagers and soldiers outside the walls
 ## Every unit of ours outside (villagers, the hero, soldiers, summons,
 ## caravans) also explores the fog this close around it, whatever it's doing.
 ## The hero earns XP for it like for exploring. Explorers see further.
 const UNIT_REVEAL := 1.8
-const HUT_SIGHT := 4.0  # every intact hut
-const GATE_SIGHT := 3.0  # every gate, manned or not
-const LIGHTSTONE_SIGHT := 5.0  # light stones watch this far, entirely passively
 const BUILDING_SIGHT := 3.0  # every other finished building
 const TOWER_SIGHT_BONUS := 0.7  # manned towers see this far beyond their range
 
@@ -492,11 +490,10 @@ const EVADE_REST := 6.0
 ## stops and goes back to work from where it stands (resume_work), no walk home.
 const FLEE_CHECK_EVERY := 3.0
 const FLEE_CLEAR_RADIUS := 6.0  # (more than EVADE_RADIUS, so they don't turn straight back)
-## These roles (the hero: only in Explore mode) don't run home at all: they
-## run FLEE_AWAY_DISTANCE tiles to explored land that leads away from the
-## enemies (at least FLEE_CLEAR_RADIUS from each), and home only when there is
-## no such place.
-const FLEE_AWAY_ROLES: Array[String] = ["explorer", "hero"]
+## Those that flee away (Civilian.flees_away: the explorer, the hero in
+## Explore mode) don't run home at all: they run FLEE_AWAY_DISTANCE tiles to
+## explored land that leads away from the enemies (at least FLEE_CLEAR_RADIUS
+## from each), and home only when there is no such place.
 const FLEE_AWAY_DISTANCE := 8.0
 const FORESTER_CHOP_SESSION := 4.0  # seconds of chopping per trip
 const FORESTER_REST := 3.0  # rest at the camp between trips
@@ -569,7 +566,7 @@ const EXPLORER_BLOCKED_RADIUS := 4.0
 ## data/advancements/ (its conditions and effects are documented there). Tier 1
 ## needs the hall at level ADVANCEMENT_TIERS[1], tier 2 at ADVANCEMENT_TIERS[2].
 const ADVANCEMENT_TIERS: Dictionary[int, int] = {1: 2, 2: 3}
-## Murder holes' stakes (Building.spikes_radius): SPIKES_FX_RADIUS (tiles) for
+## Murder holes' stakes (BarrierPart.spikes_radius): SPIKES_FX_RADIUS (tiles) for
 ## an enemy the size of SPIKES_FX_REF_SIZE (world px, the larger of its
 ## sprite's width and height: an orc's), scaled by size within
 ## SPIKES_FX_MIN..SPIKES_FX_MAX, so a rat gets small stakes and a mounted
@@ -671,13 +668,13 @@ const ITEM_SOURCES_DROP_RADIUS := 6
 
 
 ## An item's icon (art name; tools/art/icons.py, ITEM_ICONS, draws one for each).
-static func item_icon(id: String) -> String:
-	return "item_" + id
+static func item_icon(id: StringName) -> String:
+	return "item_" + String(id)
 
 
 ## A relic's icon (art/relic_<id>.svg, tools/art/icons.py, RELIC_ICONS: a gold-rimmed badge).
-static func relic_icon(id: String) -> String:
-	return "relic_" + id
+static func relic_icon(id: StringName) -> String:
+	return "relic_" + String(id)
 
 
 ## What every summoned elemental shares (each kind's own numbers are in
@@ -752,7 +749,7 @@ const TACTICAL_MAP_SITE_ALPHA := 0.55  # a building site's colour
 ## By building kind; "other" for the rest.
 const TACTICAL_MAP_COLORS: Dictionary[String, Color] = {
 	"hut": Color("c0783a"), "wall": Color("4a3f36"), "gate": Color("e0bc72"), "wall_tower": Color("1a1411"),
-	"tower": Color("3d342d"), "barracks": Color("7a2a1f"), "farm": Color("d8c060"), "camp": Color("8a6a3a"),
+	"watchtower": Color("3d342d"), "barracks": Color("7a2a1f"), "farm": Color("d8c060"), "camp": Color("8a6a3a"),
 	"lightstone": Color("9fd8ff"), "other": Color("b09a7a"),
 }
 const TACTICAL_MAP_DEVASTATED := Color("5a1810")
@@ -867,7 +864,7 @@ static func difficulty_multiplier(difficulty: Settings.Difficulty, field: String
 ## Which enemies march in wave n: each kind with a wave mix (EnemyData.wave_mix,
 ## WaveMix) joins from its from_wave with its share; WAVE_FILLER makes up the
 ## rest.
-const WAVE_FILLER := "goblin"
+const WAVE_FILLER := &"goblin"
 ## The special kinds together never take more than this share of a wave
 ## (scaled down evenly beyond it), so late waves keep some of everything.
 const WAVE_MIX_CAP := 0.85
@@ -876,15 +873,14 @@ const WAVE_MIX_CAP := 0.85
 ## Kind -> count for wave n (counts add up to wave_size(n)). The kinds that
 ## need water only with `water` (a village water monsters can reach), and of
 ## those only the ones in `only` if it isn't empty.
-static func wave_composition(n: int, water := false, only: Array = []) -> Dictionary:
+static func wave_composition(n: int, water := false, only: Array = []) -> Dictionary[StringName, int]:
 	var total := wave_size(n)
-	var out := {}
+	var out: Dictionary[StringName, int] = {}
 	var used := 0
-	var shares := {}
+	var shares: Dictionary[StringName, float] = {}
 	var sum := 0.0
-	for id in EnemyData.wave_ids():
-		var kind := String(id)
-		var mix := EnemyData.find(id).wave_mix
+	for kind in EnemyData.wave_ids():
+		var mix := EnemyData.find(kind).wave_mix
 		if n < mix.from_wave:
 			continue
 		if mix.needs_water and (not water or (not only.is_empty() and not only.has(kind))):
@@ -905,7 +901,7 @@ static func wave_composition(n: int, water := false, only: Array = []) -> Dictio
 
 ## The most of `kind` in wave `n` (per village): WaveMix.max_count_at; -1
 ## without a cap.
-static func wave_max_count(kind: String, n: int) -> int:
+static func wave_max_count(kind: StringName, n: int) -> int:
 	var d := EnemyData.find(kind)
 	return d.wave_mix.max_count_at(n) if d != null and d.wave_mix != null else -1
 
@@ -967,8 +963,8 @@ static func plain_text(text: String) -> String:
 
 
 ## An advancement's icon (art name; tools/art/icons.py, ADV_ICONS, draws one for each).
-static func advancement_icon(id: String) -> String:
-	return "adv_" + id
+static func advancement_icon(id: StringName) -> String:
+	return "adv_" + String(id)
 
 
 ## An advancement category's emblem (art name; tools/art/icons.py, ADV_CATEGORY_EMBLEMS).

@@ -23,7 +23,7 @@ extends Resource
 ## looks the part.
 @export var factor := 1.0
 ## The defence class (data/defense_classes/) of its walls, gates and wall towers.
-@export var defense := ""
+@export var defense := &""
 ## The name its town hall goes by instead ("Field Command", a war tent;
 ## TownHall.display_name); "": the plain one.
 @export var hall_name := ""

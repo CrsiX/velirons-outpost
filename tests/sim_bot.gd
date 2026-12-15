@@ -228,6 +228,18 @@ func civs(role: String) -> Array:
 	return game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == role)
 
 
+## Fog falls again on the player's land farther than `radius` from the village
+## centre (the explorers may have seen the whole map by then), so explore tests
+## have fog to go for.
+func refog_away_from_village(radius: float) -> void:
+	var fogged: PackedByteArray = game.fog.explored_of[0].duplicate()
+	for i in fogged.size():
+		if Vector2(i % game.map.size, i / game.map.size).distance_to(Vector2(game.player_village.center)) > radius:
+			fogged[i] = 0
+	game.fog.explored_of[0] = fogged
+	game.fog.set_local(0)
+
+
 # --- the test run -----------------------------------------------------------------
 
 func _run() -> void:
@@ -373,7 +385,7 @@ func _run() -> void:
 	hud.dock.press_tab("build")
 	await frames(3)
 	check(hud.dock.scroll.visible, "back on the Build page")
-	await tap(center(hud.build_page.buttons["tower"]))
+	await tap(center(hud.build_page.buttons["watchtower"]))
 	check(game.mode == Game.Mode.BUILD and not hud.dock.scroll.visible and hud.mode_controls.hint_panel.visible, "portrait: placing a building folds the sheet")
 	var mp := hud.mode_controls.hint_panel.get_global_rect()
 	check(Rect2(Vector2.ZERO, pv).encloses(mp) and mp.position.y >= hud.top_bar.get_global_rect().end.y, "the placement hint fits under the top bar")
@@ -564,7 +576,7 @@ func _run() -> void:
 	game.fog.reveal(Vector2(desert_tile), 2.0)
 	game.economy.add("materials", 1000)
 	check(game.construction.placement_error("farm", desert_tile) == "Nothing grows in the desert", "no farms in the desert")
-	check(game.construction.placement_error("tower", some_mountain) != "", "nothing on mountains")
+	check(game.construction.placement_error("watchtower", some_mountain) != "", "nothing on mountains")
 	game.economy.add("materials", -1000)
 	var explored0 := game.fog.explored_count()
 	check(explored0 > 50 and explored0 < 300, "fog of war around the village (%d tiles explored)" % explored0)
@@ -579,7 +591,9 @@ func _run() -> void:
 	# land around a villager outside is.
 	var ex0: Explorer = civs("explorer")[0]
 	check(not game.fog.is_watched(game.player_village.center + Vector2i(0, -6)) or not ex0.at_home, "explored land without observers is only darkened")
-	# Buildings watch their surroundings: huts 4 tiles, gates and others 3.
+	# Buildings watch their surroundings: huts and gates as far as their data's sight.
+	var hut_sight := BuildingData.find(BuildingData.HUT).sight
+	var gate_sight := BuildingData.find(BuildingData.GATE).sight
 	var hut_ok := true
 	var gate_ok := true
 	for y in map.size:
@@ -588,25 +602,25 @@ func _run() -> void:
 			if not map.is_explored(t):
 				continue
 			for h in game.world.intact_huts():
-				if Vector2(t).distance_to(Vector2(h.tile)) <= Config.HUT_SIGHT and not map.is_watched(t):
+				if Vector2(t).distance_to(Vector2(h.tile)) <= hut_sight and not map.is_watched(t):
 					hut_ok = false
 			for g in map.gates:
-				if Vector2(t).distance_to(Vector2(g)) <= Config.GATE_SIGHT and not map.is_watched(t):
+				if Vector2(t).distance_to(Vector2(g)) <= gate_sight and not map.is_watched(t):
 					gate_ok = false
-	check(hut_ok, "every tile within %d of a hut is under surveillance" % int(Config.HUT_SIGHT))
-	check(gate_ok, "every tile within %d of an (unmanned) gate is under surveillance" % int(Config.GATE_SIGHT))
+	check(hut_ok, "every tile within %d of a hut is under surveillance" % int(hut_sight))
+	check(gate_ok, "every tile within %d of an (unmanned) gate is under surveillance" % int(gate_sight))
 	if not ex0.at_home:
 		check(game.fog.is_watched(ex0.current_tile()), "land around a villager outside is under surveillance")
 
 	# --- construction: watchtower ------------------------------------------------
 	var mats := game.economy.amount("materials")
-	var spot := find_spot("tower", game.player_village.center + Vector2i(0, -5))
+	var spot := find_spot("watchtower", game.player_village.center + Vector2i(0, -5))
 	check(spot != Vector2i(-1, -1), "found a spot for a watchtower")
-	check(game.construction.placement_error("tower", Vector2i(25, 25)) != "", "can't build inside the village")
+	check(game.construction.placement_error("watchtower", Vector2i(25, 25)) != "", "can't build inside the village")
 	var road_tile: Vector2i = open_gate() + (open_gate() - game.player_village.center).sign()
-	check(game.construction.placement_error("tower", road_tile) != "", "can't build on a road")
+	check(game.construction.placement_error("watchtower", road_tile) != "", "can't build on a road")
 	# Place it through the real UI: Build tab button, then tap the tile.
-	await tap(center(hud.build_page.buttons["tower"]))
+	await tap(center(hud.build_page.buttons["watchtower"]))
 	check(game.mode == Game.Mode.BUILD, "build button enters build mode")
 	await tap(screen(Iso.tile_to_world(spot)))
 	var watchtower: Tower = map.building_at(spot)
@@ -662,7 +676,7 @@ func _run() -> void:
 	var before_farm := game.economy.amount("materials")
 	var farm: Farm = game.construction.place("farm", farm_spot)
 	check(farm != null and before_farm - game.economy.amount("materials") == BuildingData.find(&"farm").cost.materials, "farm placed for 50 materials")
-	check(game.construction.placement_error("tower", farm_spot + Vector2i(1, 1)) != "", "farm occupies its 3x3 footprint")
+	check(game.construction.placement_error("watchtower", farm_spot + Vector2i(1, 1)) != "", "farm occupies its 3x3 footprint")
 	done = await wait_until(func() -> bool: return farm.complete, 90.0)
 	check(done, "builder completes the farm")
 	check(farm.farmer == null and game.population.free_farmers().is_empty(), "the new farm stays empty: the only farmer works the starting farm")
@@ -694,9 +708,9 @@ func _run() -> void:
 	for y in range(-6, 7):
 		for x in range(-6, 7):
 			var t := ls_spot + Vector2i(x, y)
-			if map.is_explored(t) and Vector2(x, y).length() <= Config.LIGHTSTONE_SIGHT and not map.is_watched(t):
+			if map.is_explored(t) and Vector2(x, y).length() <= ls.building_data().sight and not map.is_watched(t):
 				lit = false
-	check(lit, "light stone keeps %.1f tiles under surveillance without anyone in it" % Config.LIGHTSTONE_SIGHT)
+	check(lit, "light stone keeps %.1f tiles under surveillance without anyone in it" % ls.building_data().sight)
 	var ls_building: Building = ls
 	check(not (ls_building is Tower) and game.army.station_error(null, game.world.pick_building(ls.position + Vector2(0, -40)) as Tower) != "", "nobody can be stationed on a light stone")
 
@@ -1123,7 +1137,7 @@ func _run() -> void:
 			if IconTokens.plain(b).begins_with("Upgrade tower"):
 				return b
 		return null
-	var tm: int = BuildingData.find(&"tower").at_level(2).cost.materials
+	var tm: int = BuildingData.find(&"watchtower").at_level(2).cost.materials
 	game.economy.spend({"materials": game.economy.amount("materials")})  # (none: still too few after a forester's delivery or two)
 	game.select(watchtower)
 	await wait(0.6)
@@ -1137,7 +1151,7 @@ func _run() -> void:
 	game.economy.add("materials", 200)
 	var r1 := watchtower.range_tiles()
 	var m1 := game.economy.amount("materials")
-	check(game.construction.order_upgrade(watchtower) and game.economy.amount("materials") == m1 - BuildingData.find(&"tower").at_level(2).cost.materials, "tower upgrade ordered for building material")
+	check(game.construction.order_upgrade(watchtower) and game.economy.amount("materials") == m1 - BuildingData.find(&"watchtower").at_level(2).cost.materials, "tower upgrade ordered for building material")
 	check(watchtower.upgrading and watchtower.complete and watchtower.garrison != null, "tower stays finished and manned while upgrading")
 	game.waves._spawn({"kind": "goblin", "spawn": far_spot, "hp_scale": 1000.0})
 	var dummy: Enemy = get_tree().get_nodes_in_group("enemies").back()
@@ -1149,7 +1163,7 @@ func _run() -> void:
 	dummy.take_damage(1e9)  # (a goblin this close would make the builder flee)
 	var up_done := await wait_until(func() -> bool: return not watchtower.upgrading and watchtower.level == 2, 120.0)
 	check(up_done and watchtower.level == 2, "a builder completes the tower upgrade")
-	check(is_equal_approx(watchtower.range_tiles(), r1 + (BuildingData.find(&"tower").at_level(2) as TowerLevelData).range_bonus), "tower level raises the unit's range (%.1f -> %.1f)" % [r1, watchtower.range_tiles()])
+	check(is_equal_approx(watchtower.range_tiles(), r1 + (BuildingData.find(&"watchtower").at_level(2) as TowerLevelData).range_bonus), "tower level raises the unit's range (%.1f -> %.1f)" % [r1, watchtower.range_tiles()])
 	check(watchtower.sprite.texture == Art.tex("watchtower_2"), "level 2 tower looks different")
 	game.waves.countdown = 99999.0
 
@@ -1321,7 +1335,7 @@ func _run() -> void:
 	var lone: Tower = null
 	if lone == null:
 		game.economy.add("materials", 100)
-		lone = game.construction.place("tower", find_spot("tower", game.player_village.center + Vector2i(-7, 0)))
+		lone = game.construction.place("watchtower", find_spot("watchtower", game.player_village.center + Vector2i(-7, 0)))
 		await wait_until(func() -> bool: return lone.complete, 90.0)
 	game.economy.add("gold", 100)
 	var healer := game.army.recruit("apprentice")
@@ -1485,12 +1499,37 @@ func _run() -> void:
 	while civs("explorer").size() < 2:  # raids may have killed the first one
 		if game.population.spawn("explorer") == null:
 			break
-	var ex := civs("explorer")
-	await wait_until(func() -> bool: return ex.all(func(e: Explorer) -> bool: return e.state == Explorer.State.EXPLORING), 30.0)
-	if ex.size() >= 2 and ex[0].target != Vector2i(-1, -1) and ex[1].target != Vector2i(-1, -1):
-		check(Vector2(ex[0].target).distance_to(Vector2(ex[1].target)) >= Config.EXPLORER_CLAIM_RADIUS * 0.5, "explorers head for different fog (%s vs %s)" % [ex[0].target, ex[1].target])
+	# (Late in the game little fog may be left, or only by camps and wrathwoods
+	# where they flee: fog falls again away from the village (the hero test
+	# does the same; the sections before it only build near the village).)
+	refog_away_from_village(12.0)
+	var ex := civs("explorer").slice(0, 2)
+	# Each must head for some fog within the window, not necessarily in the
+	# same frame (one may be fleeing or resting a moment): each one's first
+	# target, and the first pair seen at once (claims hold against current
+	# targets, so that is what the distinct-fog check compares when there is one).
+	var first_target: Array[Vector2i] = []
+	first_target.resize(ex.size())
+	first_target.fill(Vector2i(-1, -1))
+	var pair: Array[Vector2i] = []
+	var watch := func() -> bool:
+		var now: Array[Vector2i] = []
+		for i in ex.size():
+			var e: Explorer = ex[i]
+			if not e.dead and e.state == Explorer.State.EXPLORING and e.target != Vector2i(-1, -1):
+				now.append(e.target)
+				if first_target[i] == Vector2i(-1, -1):
+					first_target[i] = e.target
+		if pair.is_empty() and now.size() >= 2:
+			pair.assign(now.slice(0, 2))
+		return not pair.is_empty()
+	await wait_until(watch, 30.0)
+	if ex.size() >= 2 and first_target.all(func(t: Vector2i) -> bool: return t != Vector2i(-1, -1)):
+		var seen: Array[Vector2i] = []
+		seen.assign(first_target if pair.is_empty() else pair)
+		check(Vector2(seen[0]).distance_to(Vector2(seen[1])) >= Config.EXPLORER_CLAIM_RADIUS * 0.5, "explorers head for different fog (%s vs %s%s)" % [seen[0], seen[1], "" if not pair.is_empty() else ", their first targets"])
 	else:
-		check(false, "both explorers are exploring: %s" % str(ex.map(func(e: Explorer) -> String: return "%s/%s/%s" % [e.state, e.target, e.dead])))
+		check(false, "both explorers are exploring (first targets %s): %s" % [first_target, str(ex.map(func(e: Explorer) -> String: return "state %s target %s evading %s at_home %s dead %s" % [e.state, e.target, e.evading, e.at_home, e.dead]))])
 
 	# --- population cap ----------------------------------------------------------------------
 	while game.population.count() < game.population.cap():
@@ -1527,8 +1566,8 @@ func _run() -> void:
 	# --- cancelling construction refunds ---------------------------------------------------------
 	game.economy.add("materials", 100)
 	var mat_c := game.economy.amount("materials")
-	var cspot := find_spot("tower", game.player_village.center + Vector2i(6, 0))
-	var csite := game.construction.place("tower", cspot)
+	var cspot := find_spot("watchtower", game.player_village.center + Vector2i(6, 0))
+	var csite := game.construction.place("watchtower", cspot)
 	if csite:
 		game.construction.cancel(csite)
 		var mat_back := game.economy.amount("materials")  # (at once: a forester may bring wood home meanwhile)
@@ -1536,10 +1575,10 @@ func _run() -> void:
 		check(mat_back == mat_c and map.building_at(cspot) == null, "cancelling an untouched construction site refunds it in full and frees the tile")
 
 	# ...and a site a builder has worked on only gives back what is left of it.
-	var price: int = BuildingData.find(&"tower").cost.materials
+	var price: int = BuildingData.find(&"watchtower").cost.materials
 	for share in [0.5, 0.9]:
-		var pspot := find_spot("tower", game.player_village.center + Vector2i(6, 0))
-		var psite := game.construction.place("tower", pspot)
+		var pspot := find_spot("watchtower", game.player_village.center + Vector2i(6, 0))
+		var psite := game.construction.place("watchtower", pspot)
 		if psite == null:
 			continue
 		psite.progress = psite.build_time * share
@@ -1551,11 +1590,11 @@ func _run() -> void:
 
 	# An ordered upgrade scales the same way: what is left of the upgrade's price.
 	game.economy.add("materials", 200)
-	var uspot := find_spot("tower", game.player_village.center + Vector2i(6, 0))
-	var utower := game.construction.place("tower", uspot) as Tower
+	var uspot := find_spot("watchtower", game.player_village.center + Vector2i(6, 0))
+	var utower := game.construction.place("watchtower", uspot) as Tower
 	if utower:
 		game.construction.complete(utower)  # (stand it up at once: the upgrade is what we test)
-		var uprice: int = BuildingData.find(&"tower").at_level(2).cost.materials
+		var uprice: int = BuildingData.find(&"watchtower").at_level(2).cost.materials
 		for share in [0.0, 0.5, 0.9]:
 			check(game.construction.order_upgrade(utower), "the tower takes an upgrade order")
 			utower.upgrade_progress = utower.upgrade_time * share
@@ -1815,12 +1854,7 @@ func _test_hero(far: Vector2i) -> void:
 			(o as UnlockSite).used = true
 	# (The explorers may have seen the whole map by now: fog falls again on
 	# everything a stretch away from the village, for her to uncover.)
-	var fogged := game.fog.explored_of[0].duplicate()
-	for i in fogged.size():
-		if Vector2(i % map.size, i / map.size).distance_to(Vector2(game.player_village.center)) > 12.0:
-			fogged[i] = 0
-	game.fog.explored_of[0] = fogged
-	game.fog.set_local(0)
+	refog_away_from_village(12.0)
 	hero.set_mode(Hero.Mode.EXPLORE)
 	var xp_e := hero.xp
 	var ex0 := game.fog.explored_count()

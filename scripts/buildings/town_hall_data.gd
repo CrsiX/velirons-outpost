@@ -7,7 +7,7 @@ extends BuildingData
 ## post_range_level.
 @export var post_from := 0
 @export var post_range_level := 1
-## From this level one barracks bench on its front tile (HallBench), turning
+## From this level one bench on its front tile (HallBench), turning
 ## out with the range of a barracks at level bench_range_level.
 @export var bench_from := 0
 @export var bench_range_level := 1

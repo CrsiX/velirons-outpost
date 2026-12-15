@@ -6,5 +6,5 @@
 script = ExtResource("1_80wwy")
 display_name = "Granite"
 art_prefix = "granite_"
-defense = "stone_defense"
+defense = &"stone_defense"
 order = 4

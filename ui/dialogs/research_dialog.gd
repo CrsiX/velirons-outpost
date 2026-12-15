@@ -31,7 +31,7 @@ const TICK := 0.25
 
 ## The category shown, and the advancement selected in it ("": none).
 var tab := AdvancementData.Category.ARMS
-var selected := ""
+var selected := &""
 ## The tab last open in this game (not saved); -1 before the first time.
 var last_tab := -1
 ## Category -> its ResearchTab.
@@ -95,7 +95,7 @@ func research() -> Research:
 func open() -> void:
 	var r := research()
 	var cat: AdvancementData.Category = last_tab as AdvancementData.Category if last_tab >= 0 else AdvancementData.Category.ARMS
-	if r.current != "":
+	if r.current != &"":
 		cat = AdvancementData.find(r.current).category
 	if _pick_tab(cat):
 		open_dialog()
@@ -124,7 +124,7 @@ func shown_tabs() -> Array[AdvancementData.Category]:
 	return out
 
 
-func select(id: String) -> void:
+func select(id: StringName) -> void:
 	selected = id
 	refresh()
 
@@ -156,7 +156,7 @@ func press_button() -> void:
 ## The arrows (ResearchTree.step_from) from the one selected.
 func step(dir: Vector2) -> void:
 	var id := tree.step_from(selected, dir)
-	if id != "":
+	if id != &"":
 		select(id)
 
 
@@ -284,7 +284,7 @@ func _details_height(w: float) -> float:
 	return most
 
 
-func _on_action(id: String) -> void:
+func _on_action(id: StringName) -> void:
 	if research().current == id:
 		_command("cancel_research")
 	else:
@@ -292,15 +292,15 @@ func _on_action(id: String) -> void:
 
 
 ## Starts a research; an exclusive one asks first, saying what it locks for good.
-func _start(id: String) -> void:
+func _start(id: StringName) -> void:
 	var a := AdvancementData.find(id)
-	if a.excludes == "":
-		_command("research", {"id": id})
+	if a.excludes == &"":
+		_command("research", {"id": String(id)})
 		return
 	var other := AdvancementData.find(a.excludes).display_name
 	_confirm.ask("A final choice", UiTheme.GOLD, "Researching %s locks %s for the rest of this game. This can't be undone. Research it?" % [a.display_name, other],
 		"Research %s  (%s)" % [a.display_name, a.cost.icons()], false, func() -> void:
-			if _command("research", {"id": id}):
+			if _command("research", {"id": String(id)}):
 				_confirm.close(),
 		func() -> bool: return research().error(id) == "")
 

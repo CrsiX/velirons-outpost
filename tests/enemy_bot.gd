@@ -160,7 +160,7 @@ func _test_config() -> void:
 	check(EnemyData.find(&"gargoyle").flying and is_equal_approx(EnemyData.find(&"gargoyle").speed, EnemyData.find(&"orc").speed) and EnemyData.find(&"gargoyle").gold_on_kill > 0 and EnemyData.find(&"gargoyle").collect.gold < EnemyData.find(&"gargoyle").collect.food, "the gargoyle flies, as slow as an orc; kill gold, a corpse mostly of food")
 	check(EnemyData.find(&"necromancer").speed < EnemyData.find(&"skeleton").speed and EnemyData.find(&"necromancer").speed > EnemyData.find(&"orc").speed and EnemyData.find(&"necromancer").damage == 0.0 and EnemyData.find(&"necromancer").hp == EnemyData.find(&"goblin").hp, "the necromancer: between skeleton and orc in speed, goblin HP, no attack")
 	check(EnemyData.find(&"necromancer").gold_on_kill >= 4 * EnemyData.find(&"goblin").gold_on_kill and EnemyData.find(&"necromancer").collect.gold == 0 and EnemyData.find(&"necromancer").collect.food == 0 and not EnemyData.find(&"necromancer").revivable, "much gold on kill; its corpse yields nothing and can't be raised")
-	check((EnemyData.find(&"witch") as WitchData).spell_range <= (BuildingData.find(&"tower") as TowerData).range_at(1), "a witch can't outrange a level 1 watchtower (%.1f vs %.1f)" % [(EnemyData.find(&"witch") as WitchData).spell_range, (BuildingData.find(&"tower") as TowerData).base_range])
+	check((EnemyData.find(&"witch") as WitchData).spell_range <= (BuildingData.find(&"watchtower") as TowerData).range_at(1), "a witch can't outrange a level 1 watchtower (%.1f vs %.1f)" % [(EnemyData.find(&"witch") as WitchData).spell_range, (BuildingData.find(&"watchtower") as TowerData).base_range])
 	var firsts := {}
 	for kind in ["thief", "gargoyle", "necromancer"]:
 		for n in range(1, 30):
@@ -667,7 +667,7 @@ func _test_lairs() -> void:
 		comp[sp["kind"]] = comp.get(sp["kind"], 0) + 1
 	var elig := w.aqua(v)  # (water monsters too, if water by the village lets them come)
 	check(comp == Config.wave_composition(10, not elig.is_empty(), elig.keys()), "the wave keeps its mix (the lair takes its kinds from the share)")
-	check(str(b.kinds_for(13)) == str(["orc", "gargoyle"]) and str(a.kinds_for(13)) == str(["skeleton", "necromancer", "vampire"]) and str(b.kinds_for(3)) == str(["orc"]) and str(b.kinds_for(1)) == str(["goblin"]), "themes: a cave sends orcs and gargoyles, a crypt skeletons, necromancers and vampires (once their wave has come; goblins before)")
+	check(str(b.kinds_for(13)) == str([&"orc", &"gargoyle"]) and str(a.kinds_for(13)) == str([&"skeleton", &"necromancer", &"vampire"]) and str(b.kinds_for(3)) == str([&"orc"]) and str(b.kinds_for(1)) == str([&"goblin"]), "themes: a cave sends orcs and gargoyles, a crypt skeletons, necromancers and vampires (once their wave has come; goblins before)")
 	w._spawn(from_lair[0])
 	await frames(2)
 	var e: Enemy = null
@@ -1364,7 +1364,7 @@ func _test_vultures() -> void:
 ## Every gate, wall and wall tower of `v` whole again.
 func _mend_walls(v: Village) -> void:
 	for b in game.world.buildings:
-		if b is Building and b.village == v and Siege.BARRIERS.has(b.kind):
+		if b is Building and b.village == v and b.barrier != null:
 			if b.devastated:
 				b.set_devastated(false)
 			b.hp = b.max_hp()
@@ -1729,10 +1729,10 @@ func _test_ghosts() -> void:
 	var g2 := spawn_ghost(Vector2(spot) + Vector2(3, 0), null, true, 1000.0)
 	await wait(0.6)
 	check(not g2.faded and g2.targetable() and g2.modulate.a > 0.9, "within a light stone's light it is revealed: solid and targetable")
-	g2.set_grid_pos(Vector2(spot) + Vector2(Config.LIGHTSTONE_SIGHT + 1.0, 0))
+	g2.set_grid_pos(Vector2(spot) + Vector2(stone.building_data().sight + 1.0, 0))
 	await wait(0.6)
 	check(g2.faded and not g2.targetable(), "out of its light it is faded again")
-	g2.set_grid_pos(Vector2(spot) + Vector2(Config.LIGHTSTONE_SIGHT - 0.5, 0))
+	g2.set_grid_pos(Vector2(spot) + Vector2(stone.building_data().sight - 0.5, 0))
 	await wait(0.6)
 	var edge_lit := not g2.faded
 	stone.devastated = true

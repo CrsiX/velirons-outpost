@@ -29,7 +29,7 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(0.95, 0.95, 0.95)
 	resources = Cost.make(220, 150, 220)  # gold, food, materials
-	civilians = ["merchant"]
+	civilians = [&"merchant"]
 	names = {"merchant": "Pell"}
 	buildings = []
 	build_inside = true
@@ -44,7 +44,7 @@ func _init() -> void:
 	hero_level = 5
 
 	units = ["archer", "shield_bearer"]
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "training"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false
 	must_live = ["Pell"]
@@ -314,7 +314,7 @@ func on_poll(r: ScenarioRunner) -> void:
 func _house_sigmund(r: ScenarioRunner) -> void:
 	var pop := r.game.population
 	if pop.free_homes().is_empty():
-		var builders := pop.civilians.filter(func(c: Civilian) -> bool: return c.role == "builder" and not c.dead)
+		var builders := pop.civilians.filter(func(c: Civilian) -> bool: return c is Builder and not c.dead)
 		if builders.is_empty():
 			return
 		var leaving := builders[0] as Civilian
@@ -406,7 +406,7 @@ func death_text(civ: Civilian, reason: String) -> String:
 ## Sigmund is found and waits for a hut: none free, no builder to make room.
 func _sigmund_waits(r: ScenarioRunner) -> bool:
 	return r.mark.has("sigmund found") and not r.mark.has("sigmund in") and r.game.population.free_homes().is_empty() \
-		and not r.game.population.civilians.any(func(c: Civilian) -> bool: return c.role == "builder")
+		and not r.game.population.civilians.any(func(c: Civilian) -> bool: return c is Builder)
 
 
 ## The treasures that hold the evidence: the map's far ones (tier 2 and 3:

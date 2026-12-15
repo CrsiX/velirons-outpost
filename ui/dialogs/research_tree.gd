@@ -7,7 +7,7 @@ extends Control
 ## research under way. The lines are drawn here; the layout is `layout`.
 
 ## A node was clicked.
-signal node_pressed(id: String)
+signal node_pressed(id: StringName)
 
 const NodeScene := preload("res://ui/dialogs/research_node.tscn")
 
@@ -62,7 +62,7 @@ func fit(room: float, slots: float) -> void:
 
 ## The tree of `ids` (one category's), `slots` wide (the widest tab's, so
 ## switching tabs keeps the dialog still), `selected` framed.
-func build(r: Research, ids: Array[String], slots: float, selected: String) -> void:
+func build(r: Research, ids: Array[StringName], slots: float, selected: StringName) -> void:
 	research = r
 	for c in get_children():
 		if c is ResearchNode:
@@ -73,7 +73,7 @@ func build(r: Research, ids: Array[String], slots: float, selected: String) -> v
 	var lay := layout(ids, gap())
 	var off := (slots - float(lay["width"])) * slot / 2.0  # (a narrower tab: centred)
 	custom_minimum_size = Vector2(slots * slot + 2.0 * pad, 2.0 * node_side + row_gap + 2.0 * pad + 8.0)
-	for id: String in lay["pos"]:
+	for id: StringName in lay["pos"]:
 		var p: Vector2 = lay["pos"][id]
 		var c := Vector2(pad + off + (p.x + 0.5) * slot, _row_y(int(p.y)))
 		centres[id] = c
@@ -88,7 +88,7 @@ func build(r: Research, ids: Array[String], slots: float, selected: String) -> v
 
 ## How node `id` looks: "researched", "locked" (for good), "current" (under
 ## way), "ready" (can be researched, or only lacks the price), "not_yet".
-func node_state(id: String) -> String:
+func node_state(id: StringName) -> String:
 	if research.has(id):
 		return "researched"
 	if research.locked.has(id):
@@ -104,13 +104,13 @@ func node_state(id: String) -> String:
 ## The arrows from `from_id`: left and right step through its tier (the next
 ## one that way, nothing past the end); up and down go to the other tier, to
 ## the one nearest across (straight over or under it if there is one). "": none.
-func step_from(from_id: String, dir: Vector2) -> String:
+func step_from(from_id: StringName, dir: Vector2) -> StringName:
 	if not centres.has(from_id):
-		return ""
+		return &""
 	var from: Vector2 = centres[from_id]
-	var best := ""
+	var best := &""
 	var best_score := INF
-	for id: String in centres:
+	for id: StringName in centres:
 		var d: Vector2 = (centres[id] as Vector2) - from
 		var same_row := absf(d.y) < 1.0
 		var score := INF
@@ -139,7 +139,7 @@ func _draw() -> void:
 	draw_dashed_line(Vector2(pad * 0.5, y_mid), Vector2(size.x - pad * 0.5, y_mid), divider, 2.0, 3.0)
 	var half := node_side / 2.0
 	var drawn_pairs := {}
-	for id: String in centres:
+	for id: StringName in centres:
 		var partner := AdvancementData.find(id).excludes
 		var paired := centres.has(partner)
 		# A pair's bar, once for the pair.
@@ -163,7 +163,7 @@ func _draw() -> void:
 			var from: Vector2 = centres[g[0]] - Vector2(0.0, half)
 			if g.size() == 2 and centres.has(g[1]):
 				from = ((centres[g[0]] as Vector2) + (centres[g[1]] as Vector2)) / 2.0
-			var lit := g.any(func(n: String) -> bool: return r.has(n))
+			var lit := g.any(func(n: StringName) -> bool: return r.has(n))
 			draw_line(from, to, line_on if lit else line_off, 3.0, true)
 	# The research under way: a golden pulse behind it.
 	if centres.has(r.current):
@@ -182,30 +182,30 @@ func _draw() -> void:
 ## group of advancements joined by lines gets its own columns, in the data's order;
 ## its wider row takes one slot per node (a pair's halves side by side), the
 ## other row stands over or under what it is joined to.
-static func layout(ids: Array[String], gap := 0.25) -> Dictionary:
+static func layout(ids: Array[StringName], gap := 0.25) -> Dictionary:
 	var order := AdvancementData.ids()
-	var sorted: Array[String] = ids.duplicate()
-	sorted.sort_custom(func(a: String, b: String) -> bool: return order.find(a) < order.find(b))
+	var sorted: Array[StringName] = ids.duplicate()
+	sorted.sort_custom(func(a: StringName, b: StringName) -> bool: return order.find(a) < order.find(b))
 	# The groups: joined by a need or an exclusion.
 	var group := {}
 	for id in sorted:
 		group[id] = id
-	var find := func(x: String) -> String:
+	var find := func(x: StringName) -> StringName:
 		while group[x] != x:
 			x = group[x]
 		return x
 	for id in sorted:
 		var a := AdvancementData.find(id)
-		var links: Array[String] = a.needs.duplicate()
-		if a.excludes != "":
+		var links: Array[StringName] = a.needs.duplicate()
+		if a.excludes != &"":
 			links.append(a.excludes)
-		for n: String in links:
+		for n: StringName in links:
 			if group.has(n):
 				group[find.call(n)] = find.call(id)
 	var groups: Array[Array] = []
 	var index := {}
 	for id in sorted:
-		var root: String = find.call(id)
+		var root: StringName = find.call(id)
 		if not index.has(root):
 			index[root] = groups.size()
 			groups.append([])
@@ -221,7 +221,7 @@ static func layout(ids: Array[String], gap := 0.25) -> Dictionary:
 ## Lays out one group from slot `x0`; returns its width in slots.
 static func _layout_group(g: Array, pos: Dictionary, x0: float) -> float:
 	var rows: Array[Array] = [[], []]
-	for id: String in g:
+	for id: StringName in g:
 		rows[AdvancementData.find(id).tier - 1].append(id)
 	var wide := 0 if rows[0].size() >= rows[1].size() else 1
 	var other := 1 - wide
@@ -234,7 +234,7 @@ static func _layout_group(g: Array, pos: Dictionary, x0: float) -> float:
 		units.sort_custom(func(a: Array, b: Array) -> bool: return _mean_index(a, order) < _mean_index(b, order))
 	var x := 0.0
 	for u: Array in units:
-		for id: String in u:
+		for id: StringName in u:
 			pos[id] = Vector2(x0 + x, wide)
 			x += 1.0
 	# The other row: over or under its links in the wide row, kept apart.
@@ -242,7 +242,7 @@ static func _layout_group(g: Array, pos: Dictionary, x0: float) -> float:
 	var want := {}
 	for u: Array in others:
 		var xs: Array[float] = []
-		for id: String in u:
+		for id: StringName in u:
 			for link in _links(id, rows[wide]):
 				xs.append((pos[link] as Vector2).x - x0)
 		var mid := float(n)
@@ -275,12 +275,12 @@ static func _layout_group(g: Array, pos: Dictionary, x0: float) -> float:
 static func _units(row: Array) -> Array[Array]:
 	var out: Array[Array] = []
 	var seen := {}
-	for id: String in row:
+	for id: StringName in row:
 		if seen.has(id):
 			continue
 		seen[id] = true
 		var partner := AdvancementData.find(id).excludes
-		if partner != "" and row.has(partner):
+		if partner != &"" and row.has(partner):
 			seen[partner] = true
 			out.append([id, partner])
 		else:
@@ -289,9 +289,9 @@ static func _units(row: Array) -> Array[Array]:
 
 
 ## What `id` is joined to in `row` (the other tier): what it needs, or what needs it.
-static func _links(id: String, row: Array) -> Array[String]:
-	var out: Array[String] = []
-	for other: String in row:
+static func _links(id: StringName, row: Array) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for other: StringName in row:
 		if AdvancementData.find(id).needs.has(other) or AdvancementData.find(other).needs.has(id):
 			out.append(other)
 	return out
@@ -301,16 +301,16 @@ static func _links(id: String, row: Array) -> Array[String]:
 static func _mean_index(u: Array, order: Array) -> float:
 	var sum := 0.0
 	var count := 0
-	for id: String in u:
+	for id: StringName in u:
 		for n in AdvancementData.find(id).needs:
 			sum += order.find(n)
 			count += 1
 	return sum / count if count > 0 else float(order.find(u[0])) + order.size()
 
 
-static func _same_needs(a: String, b: String) -> bool:
-	var x: Array[String] = AdvancementData.find(a).needs.duplicate()
-	var y: Array[String] = AdvancementData.find(b).needs.duplicate()
+static func _same_needs(a: StringName, b: StringName) -> bool:
+	var x: Array[StringName] = AdvancementData.find(a).needs.duplicate()
+	var y: Array[StringName] = AdvancementData.find(b).needs.duplicate()
 	x.sort()
 	y.sort()
 	return x == y

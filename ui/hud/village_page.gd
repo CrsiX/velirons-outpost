@@ -9,7 +9,7 @@ extends DockPage
 signal send_requested
 
 ## Role -> its entry.
-var entries := {}
+var entries: Dictionary[StringName, DockEntry] = {}
 ## Co-op: *Send resources* (hidden with one village).
 var send_entry: DockEntry
 
@@ -21,13 +21,12 @@ func set_columns(n: int) -> void:
 
 
 func _build() -> void:
-	for id in CivilianData.ids():
-		var role := String(id)
-		var spec := CivilianData.find(id)
+	for role in CivilianData.ids():
+		var spec := CivilianData.find(role)
 		if not spec.recruitable:
 			continue
 		var e := _entry(grid)
-		e.set_data(Art.tex("unit_" + role), spec.display_name, spec.description, "Recruit  (%s)" % spec.cost.icons())
+		e.set_data(Art.tex("unit_" + String(role)), spec.display_name, spec.description, "Recruit  (%s)" % spec.cost.icons())
 		e.pressed.connect(_recruit.bind(role))
 		entries[role] = e
 	send_entry = _entry(grid)
@@ -38,8 +37,8 @@ func _build() -> void:
 
 func _refresh() -> void:
 	var pop := village.population
-	for role: String in entries:
-		var e: DockEntry = entries[role]
+	for role: StringName in entries:
+		var e := entries[role]
 		var spec := CivilianData.find(role)
 		var desc := spec.description
 		e.title_label.text = "%s  ×%d" % [spec.display_name, pop.count(role)]
@@ -57,7 +56,7 @@ func _refresh() -> void:
 				e.desc_label.text = "%s\nCorpses lying around: %d" % [desc, game.corpses.count()]
 
 
-func _recruit(role: String) -> void:
-	var r := game.command("recruit_villager", {"role": role})
+func _recruit(role: StringName) -> void:
+	var r := game.command("recruit_villager", {"role": String(role)})
 	if not r["ok"]:
 		failed.emit(str(r["error"]))

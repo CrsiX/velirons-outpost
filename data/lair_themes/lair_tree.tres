@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_575id")
 display_name = "hollow tree"
-kinds = Array[String](["goblin", "rat", "spider_mother"])
-guards = Array[String](["goblin", "goblin", "goblin"])
+kinds = Array[StringName]([&"goblin", &"rat", &"spider_mother"])
+guards = Array[StringName]([&"goblin", &"goblin", &"goblin"])
 order = 1

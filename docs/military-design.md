@@ -245,12 +245,19 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
      `SORTIE_LEASH`.
   5. When no enemy has been in reach for a moment, they walk back to their benches.
   6. They step down from their bench to the yard's way out (`Soldier.Mode.LEAVE`,
-     `Barracks.bench_point`) and, back at the barracks, up onto it again (`SEAT`), so nobody pops
+     `BenchPost.bench_point`) and, back at the barracks, up onto it again (`SEAT`), so nobody pops
      in or out of sight. Stepping down counts as out on the sortie (`Soldier.out_fighting`: auras,
      war cries, counter-strikes); walking back does not.
 - A unit on its bench with less than full HP shows its HP bar until it has healed.
+- **In code** what every bench post shares (benches and their sitters, turn-out range from
+  `act_center`, sorties, healing and reviving on the bench) is `BenchPost`; the barracks
+  (`Barracks extends BenchPost`) adds the 2×2 yard, its art, its levels and upgrades. The town
+  hall's bench (`HallBench`, §6a) is the other bench post; the druids' grove is a `Barracks`.
+  So the army, combat, sorties and the maps ask `is BenchPost`, and code about the building the
+  player builds (the tutorial's and scenario 2's barracks, upgrades, the balancing bot's
+  barracks levels) asks `is Barracks`.
 - **Farm defence:** with no enemy in range, barracks also turn out for rats on one of their
-  village's farms within `BARRACKS_FARM_RANGE_FACTOR` × their range, because rats otherwise only
+  village's farms (any larder: a farm, Pell's stall, the marketplace) within `BARRACKS_FARM_RANGE_FACTOR` × their range, because rats otherwise only
   face the hero. Units out for a farm stay within `FARM_DEFENSE_LEASH` of it and drop it as soon
   as an enemy comes within the barracks' own range.
 - Units out on a sortie watch their surroundings, like villagers.
@@ -263,9 +270,17 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
 | Training grounds | 1 unit, any kind | train with the hero (up to max level); don't fight |
 | Barracks | several units, any kind | sit on benches; go out on sorties; can be hurt |
 
+- In code every tower post is a `Tower`: the wall tower is the plain `Tower` (a barrier, with
+  its `BarrierPart`), the watchtower a `Watchtower` (`extends Tower`; what "the player's towers"
+  means, `is Watchtower`), the town hall a `TownHall`. A tower's look and name come from its data
+  (`art`, `display_name`), so a new tower kind is a `.tres` naming its script.
+- Which units serve where is data: a unit's `MilitaryData.posts` lists the post kinds it serves
+  on (`MilitaryPost.post_kind`: towers "tower", bench posts "barracks"), and `MilitaryUnit.fits`
+  only asks it, so a new unit or post needs no code there. The training grounds take anyone
+  (`MilitaryPost.takes_anyone`); the refusal names the post's own place (`where_text`).
 - Summoners (all three kinds) can serve on towers or in barracks. A druids' **grove** (`Grove`,
-  campaign only: a `Barracks` with post kind "grove") takes only druids; scenario 7's take no
-  orders (`MilitaryUnit.bound`, §3b).
+  campaign only: a `Barracks` with post kind "grove") takes only druids: only the druid's data
+  lists "grove". Scenario 7's take no orders (`MilitaryUnit.bound`, §3b).
 - Healing mages work from towers (around the tower) and from barracks (they go out with the others
   when enemies come near).
 - Shield bearers, warriors, berserkers, halberdiers and Inquisitors are barracks-only.
@@ -277,8 +292,8 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
 
 - **The town hall's posts** (docs/village-design.md §3a): from level 2 a tower post on the hall
   (`TownHall` is a `Tower`), taking what every tower takes, with a level-3 watchtower's range and
-  no upgrades of its own. From level 3 one barracks bench on its front tile (`HallBench`, a
-  one-bench barracks that belongs to the hall), sortieing with a level-1 barracks' activation
+  no upgrades of its own. From level 3 one bench on its front tile (`HallBench`, a
+  one-bench `BenchPost` that belongs to the hall), sortieing with a level-1 barracks' activation
   range. A unit dropped on the hall takes the tower post if it can, else the bench.
 - **Default targeting** for every unit is **nearest the village centre** (the path crossing,
   docs/village-design.md §3.1; `MilitaryBehavior.enemies_near` by `Enemy.remaining`). An enemy

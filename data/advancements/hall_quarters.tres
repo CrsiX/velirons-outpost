@@ -17,5 +17,5 @@ category = 2
 cost = SubResource("Resource_uce6w")
 time = 90.0
 order = 20
-needs = Array[String](["thick_skinned"])
+needs = Array[StringName]([&"thick_skinned"])
 hall_home = true

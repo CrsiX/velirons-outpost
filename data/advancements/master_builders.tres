@@ -17,5 +17,5 @@ category = 1
 cost = SubResource("Resource_b7p55")
 time = 75.0
 order = 16
-excludes = "cheaper_repairs"
+excludes = &"cheaper_repairs"
 build_speed = 0.25

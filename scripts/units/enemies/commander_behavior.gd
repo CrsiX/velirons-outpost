@@ -33,10 +33,10 @@ func _send_rally(enemy: Enemy) -> void:
 		return
 	var at: Vector2i = spawns[randi() % spawns.size()]
 	var rally := _commander(enemy).rally
-	var counts: Dictionary[String, int] = {}  # (kind -> how many, in the rally's order)
+	var counts: Dictionary[StringName, int] = {}  # (kind -> how many, in the rally's order)
 	for k in rally:
 		counts[k] = counts.get(k, 0) + 1
-	for k: String in counts:
+	for k: StringName in counts:
 		waves.add_to_wave(k, at, counts[k])
 	if enemy.target_village:
 		enemy.target_village.events.info("%s rallies the Legion: more soldiers come down the road" % enemy.label().capitalize())

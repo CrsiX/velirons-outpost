@@ -14,5 +14,5 @@ description = "Works one farm and carries its food home."
 cost = SubResource("Resource_5y6k8")
 speed = 1.5
 recruitable = true
-works_at = "farm"
+works_at = &"farm"
 order = 1

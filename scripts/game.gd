@@ -62,11 +62,11 @@ var loaded := false
 var _slice_from := 0
 ## How the villages start (Config.START_*; the tutorial's: Config.TUTORIAL_*).
 var start_resources: Cost = Config.start_resources()
-var start_civilians: Array[String] = Config.START_CIVILIANS.duplicate()
-var start_buildings: Array[String] = Config.START_BUILDINGS.duplicate()
+var start_civilians: Array[StringName] = Config.START_CIVILIANS.duplicate()
+var start_buildings: Array[StringName] = Config.START_BUILDINGS.duplicate()
 
 var mode := Mode.NONE
-var build_kind := ""
+var build_kind: StringName = &""
 ## Touch: the tile the building to place is shown on, waiting for Build (NO_TILE: none yet).
 var pending_tile := NO_TILE
 ## A Build entry is being dragged onto the map.
@@ -444,7 +444,7 @@ func _show_through() -> void:
 
 # --- modes ------------------------------------------------------------------------
 
-func begin_build(kind: String) -> void:
+func begin_build(kind: StringName) -> void:
 	if game_over:
 		return
 	deselect()
@@ -453,12 +453,12 @@ func begin_build(kind: String) -> void:
 	station_unit = null
 	pending_tile = NO_TILE
 	hud.hide_place_confirm()
-	hud.set_mode_hint("Tap explored grass to place a %s" % BuildingData.find(StringName(kind)).display_name)
+	hud.set_mode_hint("Tap explored grass to place a %s" % BuildingData.find(kind).display_name)
 	get_tree().quit_on_go_back = false  # (Android's back button cancels instead)
 
 
 ## The Build entry: picks `kind`, or (picked already) puts it away again.
-func toggle_build(kind: String) -> void:
+func toggle_build(kind: StringName) -> void:
 	if mode == Mode.BUILD and build_kind == kind:
 		cancel_mode()
 	else:
@@ -471,7 +471,7 @@ func begin_station(unit: MilitaryUnit) -> void:
 	deselect()
 	mode = Mode.STATION
 	station_unit = unit
-	build_kind = ""
+	build_kind = &""
 	hud.set_mode_hint("Tap a finished tower or training grounds to station the %s" % unit.display_name().to_lower())
 	_highlight_towers()
 	get_tree().quit_on_go_back = false
@@ -479,7 +479,7 @@ func begin_station(unit: MilitaryUnit) -> void:
 
 func cancel_mode() -> void:
 	mode = Mode.NONE
-	build_kind = ""
+	build_kind = &""
 	station_unit = null
 	pending_tile = NO_TILE
 	build_drag = false
@@ -502,7 +502,7 @@ func select(b: Building) -> void:
 	events.debug("select %s" % b.label())
 	if b is Tower and b.complete:
 		world.overlay.show_selection(b.tiles(), (b as Tower).act_center(), b.range_tiles())
-	elif b is Barracks and b.complete:
+	elif b is BenchPost and b.complete:
 		world.overlay.show_selection(b.tiles(), b.act_center(), b.activation_range())
 	else:
 		world.overlay.show_selection(b.tiles())
@@ -598,7 +598,7 @@ func _on_hovered(world_pos: Vector2) -> void:
 
 
 func _try_place(tile: Vector2i) -> bool:
-	var r := command("place_building", {"kind": build_kind, "tile": tile})
+	var r := command("place_building", {"kind": String(build_kind), "tile": tile})
 	_preview(tile)
 	if not r["ok"]:
 		hud.toast(r["error"], Color("ff9a8a"))
@@ -611,7 +611,7 @@ func _try_place(tile: Vector2i) -> bool:
 ## there with Build / Cancel beside it; a tap on that building, or Build,
 ## places it; a tap elsewhere moves it.
 func _touch_place(tile: Vector2i) -> void:
-	if pending_tile != NO_TILE and tile in Building.footprint(pending_tile, BuildingData.find(StringName(build_kind)).size):
+	if pending_tile != NO_TILE and tile in Building.footprint(pending_tile, BuildingData.find(build_kind).size):
 		confirm_place()
 	else:
 		show_pending(tile)
@@ -622,7 +622,7 @@ func show_pending(tile: Vector2i) -> void:
 	_preview(tile)
 	var err := construction.placement_error(build_kind, tile)
 	hud.show_place_confirm(err)
-	hud.set_mode_hint(err if err != "" else "Tap Build (or the %s) to build it here, or tap elsewhere to move it" % BuildingData.find(StringName(build_kind)).display_name.to_lower())
+	hud.set_mode_hint(err if err != "" else "Tap Build (or the %s) to build it here, or tap elsewhere to move it" % BuildingData.find(build_kind).display_name.to_lower())
 
 
 ## The Build button beside the previewed building.
@@ -633,7 +633,7 @@ func confirm_place() -> void:
 
 ## Where the previewed building stands on screen (Build / Cancel go below it).
 func pending_screen_pos() -> Vector2:
-	var size: int = BuildingData.find(StringName(build_kind)).size
+	var size: int = BuildingData.find(build_kind).size
 	return camera.world_to_screen(Building.anchor_world(pending_tile, size))
 
 
@@ -646,7 +646,7 @@ func drag_build_tile(screen_pos: Vector2) -> Vector2i:
 	return Iso.to_tile(camera.screen_to_world(screen_pos + lift))
 
 
-func drag_build(kind: String, screen_pos: Vector2) -> void:
+func drag_build(kind: StringName, screen_pos: Vector2) -> void:
 	if mode != Mode.BUILD or build_kind != kind:
 		begin_build(kind)
 	build_drag = true
@@ -671,13 +671,11 @@ func drop_build(screen_pos: Vector2) -> void:
 
 func _preview(tile: Vector2i) -> void:
 	var ok := construction.placement_error(build_kind, tile) == ""
-	var bd := BuildingData.find(StringName(build_kind))
+	var bd := BuildingData.find(build_kind)
 	var size := bd.size
 	var tiles := Building.footprint(tile, size)
 	var art := bd.art
-	var rng := (bd as TowerData).base_range if bd is TowerData else 0.0
-	if build_kind == "lightstone":
-		rng = Config.LIGHTSTONE_SIGHT
+	var rng := (bd as TowerData).base_range if bd is TowerData else bd.sight
 	world.overlay.show_ghost(art, Building.anchor_world(tile, size), tiles, ok, Vector2(tile), rng, player_village.banner_tint())
 
 
@@ -698,8 +696,8 @@ func select_unit(unit: MilitaryUnit) -> void:
 	var p := unit.post
 	if p is Tower:
 		world.overlay.show_selection(p.tiles(), (p as Tower).act_center(), (p as Tower).range_tiles())
-	elif p is Barracks:
-		world.overlay.show_selection(post_tiles(p), (p as Barracks).act_center(), (p as Barracks).activation_range())
+	elif p is BenchPost:
+		world.overlay.show_selection(post_tiles(p), (p as BenchPost).act_center(), (p as BenchPost).activation_range())
 	else:
 		world.overlay.show_selection(p.tiles())
 	events.debug("select %s on %s" % [unit.label(), p.label()])
@@ -958,10 +956,10 @@ func on_enemy_reached_gate(g: Enemy) -> void:
 	stats.count(v, "gate")
 	if g.raised:
 		stats.count(v, "necro.raised_gate")
-	if g.kind == "rat":
+	var rat := g.data() as RatData
+	if rat != null:
 		# Rats burn nothing: they eat food and are gone.
-		var spec := g.data() as RatData
-		var eat := maxi(spec.gate_eat, roundi(v.economy.amount("food") * spec.gate_eat_share))
+		var eat := maxi(rat.gate_eat, roundi(v.economy.amount("food") * rat.gate_eat_share))
 		eat = mini(eat, int(v.economy.amount("food")))
 		v.economy.add("food", -eat)
 		stats.count(v, "rat_food_gate", eat)
@@ -1215,43 +1213,43 @@ func building_info(b: Building) -> Dictionary:
 # --- unlocks (docs/world-design.md §9.4): global, for every village --------------------
 
 ## Unlocked unit kinds / villager roles (of locked_kinds()).
-var unlocks: Dictionary = {}
+var unlocks: Dictionary[StringName, bool] = {}
 
 
 ## Every unit kind and villager role that has to be unlocked first
 ## (MilitaryData.locked, CivilianData.locked).
-static func locked_kinds() -> Array[String]:
-	var out: Array[String] = []
+static func locked_kinds() -> Array[StringName]:
+	var out: Array[StringName] = []
 	for id in MilitaryData.ids():
 		if MilitaryData.find(id).locked:
-			out.append(String(id))
+			out.append(id)
 	for id in CivilianData.ids():
 		if CivilianData.find(id).locked:
-			out.append(String(id))
+			out.append(id)
 	return out
 
 
 ## What the player calls unit kind or villager role `key` ("Summoner").
-static func kind_name(key: String) -> String:
-	var m := MilitaryData.find(StringName(key))
-	return m.display_name if m != null else CivilianData.find(StringName(key)).display_name
+static func kind_name(key: StringName) -> String:
+	var m := MilitaryData.find(key)
+	return m.display_name if m != null else CivilianData.find(key).display_name
 
 
-static func is_locked(key: String) -> bool:
-	var m := MilitaryData.find(StringName(key))
+static func is_locked(key: StringName) -> bool:
+	var m := MilitaryData.find(key)
 	if m != null:
 		return m.locked
-	var c := CivilianData.find(StringName(key))
+	var c := CivilianData.find(key)
 	return c != null and c.locked
 
 
-func is_unlocked(key: String) -> bool:
+func is_unlocked(key: StringName) -> bool:
 	return not is_locked(key) or unlocks.has(key)
 
 
 ## Can the village have `key` (a unit kind or villager role) now: unlocked,
 ## and a scenario's rules allow it.
-func available(key: String) -> bool:
+func available(key: StringName) -> bool:
 	if key == "trader" and not market_enabled():
 		return false
 	return is_unlocked(key) and (scenario == null or scenario.allows(key))
@@ -1273,11 +1271,11 @@ func items_enabled() -> bool:
 
 ## Can `kind` be built (a scenario may allow only some buildings; the
 ## campaign's own kinds, the stall, only where a scenario lists them)?
-func allows_building(kind: String) -> bool:
-	if kind == "market" and not market_enabled():
+func allows_building(kind: StringName) -> bool:
+	if BuildingData.find(kind) is MarketData and not market_enabled():
 		return false
 	if scenario == null:
-		return not (BuildingData.exists(StringName(kind)) and BuildingData.find(StringName(kind)).campaign)
+		return not (BuildingData.exists(kind) and BuildingData.find(kind).campaign)
 	return scenario.allows_building(kind)
 
 
@@ -1287,7 +1285,7 @@ func allows_branches() -> bool:
 
 
 ## Unlocks `key` for everyone; `v` / `who` did it (for the log).
-func unlock(key: String, v: Village = null, who: Node = null) -> void:
+func unlock(key: StringName, v: Village = null, who: Node = null) -> void:
 	if is_unlocked(key):
 		return
 	unlocks[key] = true

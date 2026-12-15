@@ -122,21 +122,21 @@ func _test_tree_rules() -> void:
 			linked[n] = true
 	var lone := AdvancementData.ids().filter(func(id: String) -> bool: return not linked.has(id))
 	check(lone.is_empty(), "every advancement has an edge (%s)" % str(lone))
-	var needs: Array[String] = ["better_targeting", "drill_1", "manual_targeting"]
+	var needs: Array[StringName] = [&"better_targeting", &"drill_1", &"manual_targeting"]
 	var groups := Research.needs_groups(needs)
-	check(groups == [["better_targeting", "manual_targeting"], ["drill_1"]], "needing both halves of a pair is one group, met by either (%s)" % str(groups))
-	var lay := ResearchTree.layout(["better_targeting", "manual_targeting", "faster_attacks", "more_damage", "cheaper_specialising", "cheaper_recruits"])
+	check(groups == [[&"better_targeting", &"manual_targeting"], [&"drill_1"]], "needing both halves of a pair is one group, met by either (%s)" % str(groups))
+	var lay := ResearchTree.layout([&"better_targeting", &"manual_targeting", &"faster_attacks", &"more_damage", &"cheaper_specialising", &"cheaper_recruits"])
 	var pos: Dictionary = lay["pos"]
 	check(pos["better_targeting"].y == 0 and pos["more_damage"].y == 1 and pos["faster_attacks"].x == pos["more_damage"].x and absf(pos["better_targeting"].x - pos["manual_targeting"].x) == 1.0,
 		"the tree's layout: tier 1 in row 0, a child over its parent, a pair's halves side by side (%s)" % str(pos))
 	var spots := {}
 	for cat: AdvancementData.Category in Config.ADVANCEMENT_CATEGORIES:
-		var ids: Array[String] = []
+		var ids: Array[StringName] = []
 		for id in AdvancementData.ids():
 			if AdvancementData.find(id).category == cat:
 				ids.append(id)
 		var p: Dictionary = ResearchTree.layout(ids)["pos"]
-		for id: String in p:
+		for id: StringName in p:
 			spots["%s|%s" % [cat, p[id]]] = true
 	check(spots.size() == AdvancementData.ids().size(), "every category's tree: no two nodes on one spot")
 
@@ -352,22 +352,22 @@ func _test_effects() -> void:
 	check(v.corpse_yield("corpse_food", 2) == 2, "no Butchery: a corpse's food as it is")
 	var gats := game.population.civilians.filter(func(c: Civilian) -> bool: return c is Gatherer)
 	var gat: Gatherer = gats[0] if not gats.is_empty() else game.population.spawn("gatherer") as Gatherer
-	var deliver := func(kinds: Array[String]) -> Vector2i:
+	var deliver := func(kinds: Array[StringName]) -> Vector2i:
 		var g0 := int(v.economy.amount("gold"))
 		var f0 := int(v.economy.amount("food"))
 		gat.job.carried = kinds.duplicate()
 		gat.job._deliver()
 		return Vector2i(int(v.economy.amount("gold")) - g0, int(v.economy.amount("food")) - f0)
-	var plain: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
+	var plain: Vector2i = deliver.call([&"goblin", &"orc"] as Array[StringName])
 	grant("butchery")
-	var fed: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
+	var fed: Vector2i = deliver.call([&"goblin", &"orc"] as Array[StringName])
 	var gf := EnemyData.find(&"goblin").scaled_collect().food
 	var of := EnemyData.find(&"orc").scaled_collect().food
 	check(fed.x == plain.x and fed.y == gf + maxi(1, roundi(gf * 0.5)) + of + maxi(1, roundi(of * 0.5)) and r.locked.has("tanning"),
 		"Butchery: +50 %% food per corpse, at least 1, gold unchanged; Tanning locked (%s vs %s)" % [fed, plain])
 	r.done.erase("butchery")
 	r.done.append("tanning")
-	var paid: Vector2i = deliver.call(["goblin", "orc"] as Array[String])
+	var paid: Vector2i = deliver.call([&"goblin", &"orc"] as Array[StringName])
 	var gg := EnemyData.find(&"goblin").scaled_collect().gold
 	check(paid.y == plain.y and paid.x == gg + maxi(1, roundi(gg * 0.5)) and EnemyData.find(&"orc").scaled_collect().gold == 0,
 		"Tanning: +50 %% corpse gold, at least 1, nothing on a corpse without gold (%s vs %s)" % [paid, plain])
@@ -471,17 +471,17 @@ func _test_hall_quarters() -> void:
 	check(r.conditions("fearless").any(func(c: Array) -> bool: return str(c[0]).contains("villager died") and c[1]), "a villager died: Fearless's deed is done (%s)" % str(r.conditions("fearless")))
 
 
-## Murder holes: walls and gates sometimes strike back at melee blows.
+## Murder holes: walls, gates and wall towers sometimes strike back at melee blows.
 func _test_murder_holes() -> void:
 	var wall: StaticPiece = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall" and not b.devastated)[0]
-	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower")[0]
+	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower" and not b.devastated)[0]
 	var g := game.waves.spawn_at("goblin", game.map.edge_spawns[0], v, 1)
 	var share := AdvancementData.find(&"murder_holes").spikes_share
 	var hits := func(b: Building, category: Damage.Category, n: int) -> int:
 		var k := 0
 		for i in n:
 			g.hp = g.max_hp
-			wall.hp = wall.max_hp()
+			b.hp = b.max_hp()
 			b.take_damage(0.01, g, category)
 			if g.hp < g.max_hp:
 				k += 1
@@ -494,16 +494,18 @@ func _test_murder_holes() -> void:
 	while is_equal_approx(g.hp, g.max_hp):
 		wall.take_damage(0.01, g, Damage.Category.MELEE)
 	check(is_equal_approx(g.max_hp - g.hp, g.max_hp * share), "it costs the attacker %.0f %% of its max HP" % (share * 100.0))
-	check(hits.call(wall, Damage.Category.PROJECTILE, 400) == 0 and hits.call(wt, Damage.Category.MELEE, 400) == 0, "never for arrows, never on a wall tower")
+	check(hits.call(wall, Damage.Category.PROJECTILE, 400) == 0, "never for arrows")
+	var n_wt: int = hits.call(wt, Damage.Category.MELEE, 2000)
+	check(n_wt > 50 and n_wt < 160, "a wall tower strikes back too (%d of 2000)" % n_wt)
 	var kills0 := game.stats.value(v.id, "kill_by.fortifications")
 	while not g.dead:
 		g.hp = minf(g.hp, 0.01)
 		wall.take_damage(0.01, g, Damage.Category.MELEE)
 	var rat := game.waves.spawn_at("rat", game.map.edge_spawns[0], v, 1)
 	var rider := game.waves.spawn_at("legion_cavalry", game.map.edge_spawns[0], v, 1)
-	check(Building.spikes_radius(rat) < Building.spikes_radius(g) and Building.spikes_radius(g) < Building.spikes_radius(rider)
-		and Building.spikes_radius(rat) >= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MIN and Building.spikes_radius(rider) <= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MAX,
-		"the stakes fit the enemy: a rat's %.2f < a goblin's %.2f < a rider's %.2f" % [Building.spikes_radius(rat), Building.spikes_radius(g), Building.spikes_radius(rider)])
+	check(BarrierPart.spikes_radius(rat) < BarrierPart.spikes_radius(g) and BarrierPart.spikes_radius(g) < BarrierPart.spikes_radius(rider)
+		and BarrierPart.spikes_radius(rat) >= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MIN and BarrierPart.spikes_radius(rider) <= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MAX,
+		"the stakes fit the enemy: a rat's %.2f < a goblin's %.2f < a rider's %.2f" % [BarrierPart.spikes_radius(rat), BarrierPart.spikes_radius(g), BarrierPart.spikes_radius(rider)])
 	kill(rat)
 	kill(rider)
 	check(g.killer == wall and game.stats.value(v.id, "kill_by.fortifications") == kills0 + 1.0, "a kill counts for the fortifications")
@@ -580,7 +582,7 @@ func _test_save() -> void:
 	var body := SaveGame.capture(game)
 	var res: Dictionary = body["villages"][0]["res"]
 	var saved: Array = body["buildings"].filter(func(d: Dictionary) -> bool: return d["n"] == wt.nid)
-	check(res["done"].size() == r.done.size() and res["cur"] == "shared_vision" and is_equal_approx(float(res["p"]), 12.0) and res["locked"] == Array(r.locked), "a save holds what was researched, the research under way and the locks")
+	check(res["done"].size() == r.done.size() and res["cur"] == "shared_vision" and is_equal_approx(float(res["p"]), 12.0) and res["locked"] == DataTable.plain(r.locked), "a save holds what was researched, the research under way and the locks")
 	check(saved.size() == 1 and saved[0].get("tg", "") == "fastest", "and each tower's targeting")
 	r.current = ""
 	# Loaded, a villager hurt less than Thick-skinned's extra keeps its HP above the base max.

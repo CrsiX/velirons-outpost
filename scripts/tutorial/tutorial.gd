@@ -110,7 +110,7 @@ func _pick_spots() -> void:
 		return
 	route = spots.route
 	spawn_tile = spots.spawn_tile
-	tower_tile = Config.TUTORIAL_TOWER_TILE if Config.TUTORIAL_TOWER_TILE != Vector2i(-1, -1) else spots.by_road("tower", 3, 7, [])
+	tower_tile = Config.TUTORIAL_TOWER_TILE if Config.TUTORIAL_TOWER_TILE != Vector2i(-1, -1) else spots.by_road("watchtower", 3, 7, [])
 	var taken: Array[Vector2i] = [tower_tile]
 	farm_tile = Config.TUTORIAL_FARM_TILE
 	if farm_tile == Vector2i(-1, -1):
@@ -121,7 +121,7 @@ func _pick_spots() -> void:
 
 
 ## The spot to mark for `kind` (RoadSpots.spot).
-func _spot(kind: String, picked: Vector2i) -> Vector2i:
+func _spot(kind: StringName, picked: Vector2i) -> Vector2i:
 	return spots.spot(kind, picked) if spots else picked
 
 
@@ -141,7 +141,7 @@ func _build_steps() -> void:
 		{"title": "Build a watchtower",
 			"text": "Enemies come along the roads. Build a watchtower on the marked spot by the road: open the menu, Build tab, Watchtower, then tap the spot.",
 			"done": func() -> bool: return not _towers().is_empty(),
-			"point": func() -> Dictionary: return _place_point("tower", [_spot("tower", tower_tile)])},
+			"point": func() -> Dictionary: return _place_point("watchtower", [_spot("watchtower", tower_tile)])},
 		{"title": "Your builder at work",
 			"text": "Your builder walks there and builds it. Villagers do their work on their own.",
 			"done": func() -> bool: return _towers().any(func(t: Tower) -> bool: return t.complete),
@@ -196,7 +196,7 @@ func _build_steps() -> void:
 
 ## Placing a `kind`: its Build entry (until placing), and the marked spot
 ## (explored, RoadSpots.reveal).
-func _place_point(kind: String, tiles: Array) -> Dictionary:
+func _place_point(kind: StringName, tiles: Array) -> Dictionary:
 	RoadSpots.reveal(game, tiles)
 	var placing := game.mode == Game.Mode.BUILD and game.build_kind == kind
 	return {"hud": [] if placing else ["build:" + kind, "tab:build", "dock"], "tab": "build", "tiles": tiles}
@@ -204,7 +204,7 @@ func _place_point(kind: String, tiles: Array) -> Dictionary:
 
 ## Manning `posts`: the recruit entry for `kind`, the reserve while a unit
 ## waits there, nothing in the dock while one walks to its post.
-func _unit_point(kind: String, posts: Array) -> Dictionary:
+func _unit_point(kind: StringName, posts: Array) -> Dictionary:
 	var tiles := _first_tiles(posts)
 	if not game.army.reserve().is_empty():
 		return {"hud": ["reserve", "tab:army", "dock"], "tab": "army", "tiles": tiles}
@@ -263,15 +263,15 @@ func _unit_promoted() -> bool:
 ## The player's watchtowers; `walls`: the wall towers too (they can be
 ## manned and upgraded the same way).
 func _towers(walls := false) -> Array:
-	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Tower and (walls or b.kind == "tower"))
+	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Watchtower or (walls and b is Tower and b.barrier != null))
 
 
 func _farms() -> Array:
-	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Farm and b.kind == "farm")
+	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Farm)
 
 
 func _barracks() -> Array:
-	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Barracks and not b is HallBench)  # (not the town hall's bench)
+	return game.player_village.buildings().filter(func(b: Building) -> bool: return b is Barracks)
 
 
 func _first_tiles(list: Array) -> Array[Vector2i]:

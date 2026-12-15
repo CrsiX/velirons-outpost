@@ -36,7 +36,9 @@ the *merchant*, Pell.
   hand-made map, or a later generator, a road may run inside. In practice it stands outside,
   exposed to raids and sieges; that exposure is part of the price.
 - **Rats go for it like a farm** (its stock is food they can eat), as they go for Pell's stall:
-  deliberately, so barracks and the hero must guard it as they guard a farm.
+  deliberately, so barracks and the hero must guard it as they guard a farm. All three are
+  larders (`Market`, `Stall` and `Farm` extend `Larder`): the rats, the barracks and the hero
+  ask for a larder, never for a kind.
 - **Levels** (three, like Pell's stall: peddler, stall, guild market), upgraded like towers
   with material and a builder's time. Each level raises the building's HP, the stock it holds,
   and how many caravans it can have in transit at once; each level lowers the guild tax (§4).

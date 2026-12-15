@@ -29,7 +29,7 @@ enum Category { ARMS, STRONGHOLD, HEARTH, FRONTIER }
 ## The wave reached (0: none).
 @export var wave := 0
 ## Advancement ids it needs; naming both halves of an exclusive pair needs either.
-@export var needs: Array[String] = []
+@export var needs: Array[StringName] = []
 ## A statistics key of this game (one ending in ".*": the sum of every key under
 ## it, "lost.*"), how much of it and the text shown; "": no deed.
 @export var deed_stat := ""
@@ -39,7 +39,7 @@ enum Category { ARMS, STRONGHOLD, HEARTH, FRONTIER }
 @export var coop := false
 ## The other half of an exclusive pair (researching one locks the other for
 ## good); "": none.
-@export var excludes := ""
+@export var excludes := &""
 
 @export_group("Effects")
 ## Walls, gates, wall towers and watchtowers go to this level (0: no change).
@@ -49,7 +49,7 @@ enum Category { ARMS, STRONGHOLD, HEARTH, FRONTIER }
 ## Every unit's attack, cast, summon and heal timers this share faster.
 @export var attack_rate := 0.0
 ## Villagers of these roles (civilian ids) walk this share faster.
-@export var walk: Dictionary[String, float] = {}
+@export var walk: Dictionary[StringName, float] = {}
 ## Every villager's max HP this share more (1.0: double); never the hero's.
 ## Current HP stays: they heal the rest at home.
 @export var civilian_hp := 0.0
@@ -84,7 +84,7 @@ enum Category { ARMS, STRONGHOLD, HEARTH, FRONTIER }
 ## Enemy kinds: only these notice the village's own trade caravans
 ## (TradeCaravan.noticed_by); the rest don't hold them at the market, turn them
 ## back or go for them. Accidental harm (cleave, splash, blasts) still hits them.
-@export var camouflage: Array[String] = []
+@export var camouflage: Array[StringName] = []
 ## Towers (watchtowers, wall towers, the town hall's post) reach this share
 ## farther; adds to the relics' tower_range.
 @export var tower_range := 0.0
@@ -97,9 +97,9 @@ enum Category { ARMS, STRONGHOLD, HEARTH, FRONTIER }
 ## not devastated, in a standing village that researched it, and only while her
 ## own village's is.
 @export var hall_passage := 0
-## A melee blow (category melee) on a standing wall or gate (not a wall tower)
-## has this chance to cost its attacker this share of its max HP (pure;
-## Building._spikes). A kill counts for the village under kill_by.fortifications.
+## A melee blow (category melee) on a standing barrier (wall, gate or wall
+## tower) has this chance to cost its attacker this share of its max HP (pure;
+## BarrierPart.strike_back). A kill counts for the village under kill_by.fortifications.
 @export var spikes_chance := 0.0
 @export var spikes_share := 0.0
 ## Each forester trip has this chance to carry this much more building material.
@@ -134,11 +134,8 @@ static func exists(id: StringName) -> bool:
 
 
 ## Every advancement's id, in order.
-static func ids() -> Array[String]:
-	var out: Array[String] = []
-	for id in table().ids():
-		out.append(String(id))
-	return out
+static func ids() -> Array[StringName]:
+	return table().ids()
 
 
 ## A category's id ("arms"): its emblem's name (Config.advancement_category_icon).

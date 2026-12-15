@@ -27,16 +27,16 @@ static func eligibility(game: Game, vi: int) -> Dictionary:
 	var out := {}
 	if pathing.bodies.is_empty() or vi < 0 or vi >= map.villages.size():
 		return out
-	var kinds: Array[String] = []
+	var kinds: Array[StringName] = []
 	var max_reach := 0.0
 	for id in EnemyData.wave_ids():
 		if EnemyData.find(id).wave_mix.needs_water:
-			kinds.append(String(id))
+			kinds.append(id)
 			max_reach = maxf(max_reach, EnemyData.find(id).reach)
 	var center: Vector2i = map.villages[vi]["center"]
 	var dist := threat_distance(game, center, ceili(max_reach) + 1)
 	var spawn_shore := Config.AQUA_SPAWN_SHORE
-	var cover := (BuildingData.find(&"tower") as TowerData).range_at(Config.PIECE_BASE_MAX_LEVEL)  # (the top level without the Fortifications advancements)
+	var cover := (BuildingData.find(&"watchtower") as TowerData).range_at(Config.PIECE_BASE_MAX_LEVEL)  # (the top level without the Fortifications advancements)
 	var coverable := {}  # body -> bool
 	for kind in kinds:
 		var e := EnemyData.find(kind)

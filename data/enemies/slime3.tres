@@ -23,7 +23,7 @@ max_share = 0.15
 [resource]
 script = ExtResource("3_d5fyw")
 level = 3
-split_into = "slime2"
+split_into = &"slime2"
 split_count = 2
 colors = Array[String](["red", "blue", "yellow", "green", "pink"])
 display_name = "Big slime"

@@ -234,7 +234,9 @@ builder's time (the *Upgrade* command towers use):
   level `bench_range_level` (`data/building_levels/barracks.tres`): the last line of defence against a breach and
   what stands just outside the gates.
   - **How it is built:** the bench is a post of its own for the army (`HallBench`, a one-bench
-    `Barracks`), so every sortie, revive, aura and upkeep rule of barracks applies unchanged. It
+    `BenchPost`, the barracks' base class), so every sortie, revive, aura and upkeep rule of
+    barracks applies unchanged, while code about the barracks building (`is Barracks`) never
+    sees it. It
     belongs to the hall otherwise: no tiles or HP of its own, never a raid target, no panel (the
     hall's panel shows it), and the hall carries it in saves and co-op snapshots (its id). One
     building with two kinds of post was the alternative; it would have meant teaching the army
@@ -324,15 +326,16 @@ leave out anyway.
 ## 4. The start
 
 - **Villagers** (`START_CIVILIANS`): builder, farmer, forester, explorer. There is no explorer
-  without fog (`Game.disable_fog`: only the title backdrop and tests).
+  without fog (`Game.disable_fog`: only the title backdrop and tests): a role whose work is the
+  fog says so in its data (`CivilianData.needs_fog`), so the start skips it rather than naming it.
 - **Free buildings** (`START_BUILDINGS`): a farm and a worker camp, finished
   (`Construction.build_starting`), so the first minutes are about defence and growth rather than
   waiting on foundations.
   - They are placed on the finished map, which keeps no room for them: each goes on the
     nearest free spot within `START_BUILDING_RADIUS` of the centre that keeps clear of the gates,
     isn't hidden behind walls or trees on screen and is reachable on foot. A farm needs farmland;
-    a camp needs trees nearby and prefers the forest's edge (the tutorial pins it:
-    `TUTORIAL_CAMP_TILE`).
+    a camp needs trees nearby and prefers the forest's edge (its data's `by_forest`; the
+    tutorial pins it: `TUTORIAL_CAMP_TILE`).
   - Where no spot fits, the village starts without that building (logged). On a harsh map (ash,
     desert, swamp, dense forest) that is a harder start on purpose: the farmer waits for a farm.
   - The starting farmer and forester take them at once (§6).
@@ -365,8 +368,8 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     go back to work from where they stand (`resume_work`, as after a load): no walk home, no
     rest, so a single enemy killed at the far edge doesn't cost the economy a full trip. A campaign
     resident with nothing to do out there runs on home.
-  - **Running away** (`FLEE_AWAY_ROLES`: the explorer, and the hero in Explore mode): going home
-    would waste the exploring done, so they run `away_distance` off in a direction that doesn't
+  - **Running away** (`Civilian.flees_away`: the explorer, and the hero in Explore mode): going home
+    would waste the exploring done, so they run `Config.FLEE_AWAY_DISTANCE` off in a direction that doesn't
     lead towards the enemies, onto explored land the village can reach, as far from the nearest
     enemy as can be (`Civilian._away_tile`). Meeting another enemy, they pick again. Once there:
     back to work if the coast is clear, else away again. Home only when no such place exists.
@@ -501,8 +504,8 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
 - **Worker camp:** one forester.
 - **Barracks:** benches for units that turn out (docs/military-design.md §5).
 - **Training grounds:** one unit and the hero, who trains it with XP.
-- **Light stone:** gives sight, nobody inside (`LIGHTSTONE_SIGHT`).
-- **Hut:** only rebuilt on its ruined lot (§3).
+- **Light stone:** gives sight, nobody inside (its data's `sight`, which the placing preview rings).
+- **Hut:** only rebuilt on its ruined lot (§3; its data's `rebuilt`).
 - **Marketplace:** 3×3, at most one per village, touching a road; outside the walls like
   every building bigger than a tile (the 7×7 village has no room for it). Buying, selling
   through the trader, trade caravans (docs/market-design.md). Pell's trade stall is meant to
@@ -523,8 +526,10 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
 - **Placing** (`Construction.placement_error`, first failing rule wins): every tile must be on the
   map and explored by this village, outside the walls, free of other buildings and objects, and
   buildable terrain (not road, trees, mountains, water, lava, nor near a crater:
-  `VOLCANO_NO_BUILD`, `MapData.near_crater`; a farm also not in a `no_farms` zone). Towers and
-  light stones block their tile (`SOLID_KINDS`), so one neighbouring tile must be walkable and
+  `VOLCANO_NO_BUILD`, `MapData.near_crater`; a kind whose data `needs_soil`, the farm, also not on
+  desert nor in a `no_farms` zone; inside the walls only a 1x1 kind the player orders, so never
+  the hut; the marketplace, a `MarketData`, one per village and touching a road). Towers and
+  light stones block their tile (their data's `solid`, `Building.is_solid`), so one neighbouring tile must be walkable and
   reachable from the village ("Nobody could get to it"): else a unit could never take its
   post. The price must be affordable. The player can't place a building for free; only the
   start's buildings and ruin restorations skip the checks.
@@ -539,9 +544,12 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
     upgrade leaves the building at its level.
 - **Placing controls** (one building per pick, mouse / touch preview / dragging from the Build
   tab) are in CLAUDE.md "Controls" and tested by build_bot.
-- **Code:** `Building` (site / complete base, tear-down); `Workplace` → `Farm`, `WorkerCamp`;
-  `MilitaryPost` → `Tower`, `Barracks`, `TrainingGrounds`; `LightStone`, `Hut`, `StaticPiece`, all
-  in scripts/buildings/; `Construction` (scripts/systems/construction.gd) validates, places, keeps
+- **Code:** `Building` (site / complete base, tear-down); `Workplace` → `Larder` (a stock rats
+  eat) → `Farm`, `Stall`, `Market`, and `Workplace` → `WorkerCamp`;
+  `MilitaryPost` → `Tower` (the wall tower; → `Watchtower`, `TownHall`), `BenchPost` (→ `Barracks` → `Grove`, and `HallBench`), `TrainingGrounds`; `LightStone`, `Hut`, `StaticPiece` (the wall) → `Gate`, all
+  in scripts/buildings/. Each kind's data names its class (`BuildingData.script_class`), so a new
+  kind is a new data file and no list in code; what a kind is answers questions about it (data
+  fields, `is` checks), never its id compared with a quoted name (tests/lint.sh). `Construction` (scripts/systems/construction.gd) validates, places, keeps
   the job queue, handles upgrades, repairs, devastation, rebuilds and tear-downs.
 
 ## 8. Tear-down
@@ -549,7 +557,7 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
 Lets the player undo a placement (a farm in the wrong spot) and get part of the cost back,
 without making building free.
 
-- **Which buildings:** every building the player can place (`Construction.KIND_SCRIPTS`), also
+- **Which buildings:** every building whose data allows it (`BuildingData.can_tear_down`), also
   the free starting farm and camp. Huts, walls, gates and wall towers can't be torn down (they
   are the village).
 - **Ordering it** (*Tear down*, the last action in the panel; `order_tear_down`) stops the
@@ -571,8 +579,9 @@ without making building free.
 
 The fog has three states: unexplored (black), explored (terrain known, enemies hidden), and
 under surveillance (clear). The rendering is `FogLayer`; the observers are anything in the
-"observers" group. Sight radii are constants in config.gd (`HUT_SIGHT`, `GATE_SIGHT`,
-`BUILDING_SIGHT`, `LIGHTSTONE_SIGHT`, `TOWER_SIGHT_BONUS`, `UNIT_SIGHT`); a manned tower sees a
+"observers" group. Shared sight radii are constants in config.gd (`BUILDING_SIGHT`, `TOWER_SIGHT_BONUS`,
+`UNIT_SIGHT`); a kind with its own (the light stone, the hut, the gate) has it in its data's
+`sight`; a manned tower sees a
 little beyond its range, so a unit is never shot at from the dark.
 
 - Building sight is measured from the anchor tile (`Building.sight_radius`, `sight_center`), not

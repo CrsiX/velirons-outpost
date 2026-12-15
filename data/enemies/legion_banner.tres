@@ -20,6 +20,7 @@ family = &"humans"
 support = true
 campaign = true
 release = true
+legion = true
 hp = 45.0
 speed = 0.9
 damage = 3.0

@@ -31,19 +31,19 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(0.6, 0.6, 0.6)
 	resources = Cost.make(120, 60, 110)  # gold, food, materials
-	civilians = ["builder", "farmer", "forester", "gatherer", "merchant"]
+	civilians = [&"builder", &"farmer", &"forester", &"gatherer", &"merchant"]
 	names = {"forester": "Einar", "merchant": "Pell"}
 	buildings = ["farm", "camp"]
 	prebuilt = [
-		{"kind": "tower", "road": 0, "at": [4, 7], "units": [{"kind": "archer", "level": 2}]},
-		{"kind": "tower", "road": 1, "at": [4, 7], "units": [{"kind": "archer", "level": 1}]},
+		{"kind": "watchtower", "road": 0, "at": [4, 7], "units": [{"kind": "archer", "level": 2}]},
+		{"kind": "watchtower", "road": 1, "at": [4, 7], "units": [{"kind": "archer", "level": 1}]},
 	]
 	hero_name = "Brenna"
 	hero_level = 2
 
 	# Archers and shield bearers, no specialising yet; the stall is Pell's.
 	units = ["archer", "shield_bearer"]
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "stall"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "stall"]
 	specialise = false
 	must_live = ["Pell"]
 
@@ -184,7 +184,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary: return {} if g.hero.mode == Hero.Mode.EXPLORE else {"hud": ["hero_mode:%d" % Hero.Mode.EXPLORE, "hero"]}},
 		{"title": "Restore the watchtower",
 			"text": "The ruin is yours. Tap it and restore it: a builder repairs it for half a watchtower's price. It has a part to play later.",
-			"done": func() -> bool: return ruin.is_empty() or r.on_site(ruin) is Tower,
+			"done": func() -> bool: return ruin.is_empty() or r.on_site(ruin) is Watchtower,
 			"point": func() -> Dictionary: return {"tiles": [] if ruin.is_empty() else [ruin["tile"]]}},
 		{"title": "Trade", "id": "trade",
 			"ready": func() -> bool: return _goods_in(r) or r.stalls().any(func(b: Stall) -> bool: return b.sold > 0),
@@ -206,7 +206,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"text": "Barracks send their units out to fight what comes near: rats on the farm, too. Build one by the road and station a shield bearer on its bench.",
 			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.post is Barracks and u.state == MilitaryUnit.State.STATIONED),
 			"point": func() -> Dictionary:
-				var bs := g.player_village.buildings().filter(func(b: Building) -> bool: return b is Barracks and not b is HallBench)  # (not the town hall's bench)
+				var bs := g.player_village.buildings().filter(func(b: Building) -> bool: return b is Barracks)
 				if bs.is_empty():
 					return r.place_point("barracks", Building.footprint(r.spots.spot("barracks", r.spots.by_road("barracks", 8, 13, [stall_tile] as Array[Vector2i])), 2))
 				return r.unit_point("shield_bearer", bs)},
@@ -243,7 +243,7 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"when": func() -> bool: return r.merchant() != null and r.merchant().evading,
 			"text": "Pell flees from an enemy! He's no fighter: keep the stall's road watched, and he must not die."},
 		{"id": "rats",
-			"when": func() -> bool: return g.player_village.buildings().any(func(b: Building) -> bool: return b is Farm and (b as Farm).has_rats()),
+			"when": func() -> bool: return g.player_village.buildings().any(func(b: Building) -> bool: return b is Larder and (b as Larder).has_rats()),
 			"text": "Rats on the farm or the stall: they eat the food and Pell's goods. Barracks units and Brenna go after rats."},
 		{"id": "food",
 			"when": func() -> bool: return g.population.food_per_second() < 0.0 and g.economy.amount("food") < 40.0,

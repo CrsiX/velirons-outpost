@@ -133,7 +133,7 @@ func _pages() -> void:
 	check("Barracks only" in _facts("units", "Shield Bearer"), "shield bearers: barracks only")
 	check("found first" in _facts("units", "Summoner") and "stone circle" in _facts("units", "Summoner"), "summoner: found at the stone circle")
 	check("specialisation of the Apprentice" in _facts("units", "Fire Mage"), "fire mage: an apprentice's specialisation")
-	check(("%s tiles" % Library._n((BuildingData.find(&"tower") as TowerData).base_range)) in _facts("buildings", "Watchtower"), "watchtower: its range")
+	check(("%s tiles" % Library._n((BuildingData.find(&"watchtower") as TowerData).base_range)) in _facts("buildings", "Watchtower"), "watchtower: its range")
 	check("3 benches" in _facts("buildings", "Barracks"), "barracks: its levels")
 	check("found first" in _facts("villagers", "Miner"), "miner locked")
 	check(("%d XP for level 2" % HeroData.instance().level_cost(0)) in _facts("hero", "Hero"), "hero: level cost")

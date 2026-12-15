@@ -45,7 +45,7 @@ func _test_ui() -> void:
 	var hud := game.hud
 	hud.build_page.refresh()
 	hud.army_page.refresh()
-	var place: Button = hud.build_page.buttons["tower"]
+	var place: Button = hud.build_page.buttons["watchtower"]
 	var rich: RichTextLabel = place.get_node_or_null("Rich")
 	check(rich != null and "icon_materials.svg" in rich.text and IconTokens.plain(place).contains("materials"), "costs show their icon (%s)" % IconTokens.plain(place))
 	check(place.text == "" and place.get_combined_minimum_size().x >= 100.0, "under the icons the button has no text of its own, and still its size (%.0f px)" % place.get_combined_minimum_size().x)
@@ -333,7 +333,7 @@ func _test_hud_extras() -> void:
 			game.population.kill(c)
 	game.hero.set_mode(Hero.Mode.REST)
 	game.economy.add("materials", 100)
-	var site := game.construction.place("tower", find_spot("tower", game.player_village.center + Vector2i(-6, 6)))
+	var site := game.construction.place("watchtower", find_spot("watchtower", game.player_village.center + Vector2i(-6, 6)))
 	hud.warnings.no_builder_for = 0.0
 	hud.warnings.refresh(3.0)
 	var early := hud.warnings.builder_warning.visible
@@ -660,7 +660,7 @@ func _test_map() -> void:
 	hud.library.close()
 	await frames(2)
 	# Placing a building ends when the map opens.
-	game.begin_build("tower")
+	game.begin_build("watchtower")
 	hud.toggle_map(true)
 	check(game.mode == Game.Mode.NONE and m.visible, "opening the map ends placing a building")
 	# The toggles, remembered.

@@ -316,7 +316,7 @@ func _relics(m: MapData) -> void:
 			print("  relic %s refused: %s" % [id, str(r["errors"])])
 			continue
 		var back: Dictionary = JSON.parse_string(MapJson.write(r["map"]))
-		ok = ok and _treasure(back).get("reward", {}) == {"relic": id}
+		ok = ok and _treasure(back).get("reward", {}) == {"relic": String(id)}
 	check(ok, "every relic (%d) in a treasure reads and writes back" % Relics.pool_for(Config.MAX_PLAYERS).size())
 	check(MapInspector.relic_choice_name("sun_disc") == "Sun disc (map-wide)" and "co-op only" in MapInspector.relic_choice_name("peace_ribbon") and MapInspector.relic_choice_name("hawkeye") == "Hawk-eye relic", "the editor's relic picker says which are map-wide or co-op only")
 

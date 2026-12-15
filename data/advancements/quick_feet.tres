@@ -16,9 +16,9 @@ category = 2
 cost = SubResource("Resource_d5un3")
 time = 45.0
 order = 4
-walk = Dictionary[String, float]({
-"builder": 0.15,
-"farmer": 0.15,
-"forester": 0.15,
-"gatherer": 0.15
+walk = Dictionary[StringName, float]({
+&"builder": 0.15,
+&"farmer": 0.15,
+&"forester": 0.15,
+&"gatherer": 0.15
 })

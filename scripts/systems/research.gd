@@ -14,15 +14,15 @@ signal changed
 var village: Village
 var game: Game
 ## Researched, in order.
-var done: Array[String] = []
+var done: Array[StringName] = []
 ## Under research ("": nothing), its seconds of research so far and what was paid
 ## for it (as saves and snapshots keep it: {"gold": n, "food": n, ...}, only
 ## what is more than 0).
-var current := ""
+var current := &""
 var progress := 0.0
 var paid := {}
 ## Exclusive halves locked for good by the choice of the other half.
-var locked: Array[String] = []
+var locked: Array[StringName] = []
 
 
 func setup(p_village: Village) -> void:
@@ -36,7 +36,7 @@ func enabled() -> bool:
 	return game.backdrop == null and (game.scenario == null or (game.scenario.spec.advancements and game.scenario.spec.town_hall))
 
 
-func has(id: String) -> bool:
+func has(id: StringName) -> bool:
 	return done.has(id)
 
 
@@ -73,17 +73,17 @@ func researched() -> Array[AdvancementData]:
 const RENAMED := {"extra_caravan": "camouflaged_carts"}
 
 
-static func renamed(ids: Array) -> Array[String]:
-	var out: Array[String] = []
+static func renamed(ids: Array) -> Array[StringName]:
+	var out: Array[StringName] = []
 	for id in ids:
-		out.append(str(RENAMED.get(str(id), str(id))))
+		out.append(StringName(str(RENAMED.get(str(id), str(id)))))
 	return out
 
 
 ## Every advancement this game offers (the co-op ones only with several
 ## villages, the market's only where a marketplace can be built), tier by tier.
-func offered() -> Array[String]:
-	var out: Array[String] = []
+func offered() -> Array[StringName]:
+	var out: Array[StringName] = []
 	for tier in [1, 2]:
 		for id in AdvancementData.ids():
 			if AdvancementData.find(id).tier == tier and _available(id):
@@ -92,7 +92,7 @@ func offered() -> Array[String]:
 
 
 ## Does this game have advancement `id` at all?
-func _available(id: String) -> bool:
+func _available(id: StringName) -> bool:
 	var a := AdvancementData.find(id)
 	if a.coop and game.villages.size() < 2:
 		return false
@@ -103,15 +103,15 @@ func _available(id: String) -> bool:
 ## halves of an exclusive pair named together are one group (either will do,
 ## since both can never be had: the tree's upside-down T); every other one is
 ## a group of its own. In the list's order.
-static func needs_groups(needs: Array[String]) -> Array[Array]:
+static func needs_groups(needs: Array[StringName]) -> Array[Array]:
 	var out: Array[Array] = []
 	var seen := {}
-	for n: String in needs:
+	for n: StringName in needs:
 		if seen.has(n):
 			continue
 		seen[n] = true
 		var other := AdvancementData.find(n).excludes
-		if other != "" and needs.has(other):
+		if other != &"" and needs.has(other):
 			seen[other] = true
 			out.append([n, other])
 		else:
@@ -120,8 +120,8 @@ static func needs_groups(needs: Array[String]) -> Array[Array]:
 
 
 ## Every advancement of `category` this game offers, tier by tier.
-func offered_in(category: AdvancementData.Category) -> Array[String]:
-	var out: Array[String] = []
+func offered_in(category: AdvancementData.Category) -> Array[StringName]:
+	var out: Array[StringName] = []
 	for id in offered():
 		if AdvancementData.find(id).category == category:
 			out.append(id)
@@ -129,7 +129,7 @@ func offered_in(category: AdvancementData.Category) -> Array[String]:
 
 
 ## Its unlock conditions: [[text, met]], in the panel's order.
-func conditions(id: String) -> Array[Array]:
+func conditions(id: StringName) -> Array[Array]:
 	var a := AdvancementData.find(id)
 	var out: Array[Array] = []
 	var hall := village.town_hall()
@@ -138,8 +138,8 @@ func conditions(id: String) -> Array[Array]:
 	if a.wave > 0:
 		out.append(["Wave %d" % a.wave, game.waves.wave >= a.wave])
 	for group in needs_groups(a.needs):
-		var names: Array = group.map(func(n: String) -> String: return AdvancementData.find(n).display_name)
-		out.append([" or ".join(names), group.any(func(n: String) -> bool: return has(n))])
+		var names: Array = group.map(func(n: StringName) -> String: return AdvancementData.find(n).display_name)
+		out.append([" or ".join(names), group.any(func(n: StringName) -> bool: return has(n))])
 	if a.deed_stat != "":
 		var n := game.stats.value(village.id, a.deed_stat)
 		out.append(["%d %s (%d so far)" % [a.deed_count, a.deed_text, int(n)], n >= float(a.deed_count)])
@@ -147,7 +147,7 @@ func conditions(id: String) -> Array[Array]:
 
 
 ## Why `id` can't be started now ("" when it can).
-func error(id: String) -> String:
+func error(id: StringName) -> String:
 	if not AdvancementData.exists(id):
 		return "No such advancement"
 	if not enabled():
@@ -161,7 +161,7 @@ func error(id: String) -> String:
 		return "Only with other villages"
 	if not _available(id):
 		return "There is no marketplace here"
-	if current != "":
+	if current != &"":
 		return "Already researching %s" % AdvancementData.find(current).display_name
 	var hall := village.town_hall()
 	if hall == null or not hall.working():
@@ -185,7 +185,7 @@ func _lacking(cost: Cost) -> String:
 
 
 ## Starts researching `id`: its price is paid now.
-func start(id: String) -> bool:
+func start(id: StringName) -> bool:
 	if error(id) != "":
 		return false
 	var a := AdvancementData.find(id)
@@ -204,7 +204,7 @@ func start(id: String) -> bool:
 ## on (as for a construction site).
 func cancel_refund() -> Dictionary:
 	var out := {}
-	if current == "":
+	if current == &"":
 		return out
 	var share := 1.0 - clampf(progress / AdvancementData.find(current).time, 0.0, 1.0)
 	for res in paid:
@@ -215,13 +215,13 @@ func cancel_refund() -> Dictionary:
 
 
 func cancel() -> void:
-	if current == "":
+	if current == &"":
 		return
 	var back := cancel_refund()
 	if not back.is_empty():
 		village.economy.refund(back, "research")
 	village.events.info("Research of %s called off: %s back" % [AdvancementData.find(current).display_name, Config.cost_text(back) if not back.is_empty() else "nothing"])
-	current = ""
+	current = &""
 	progress = 0.0
 	paid = {}
 	changed.emit()
@@ -229,12 +229,12 @@ func cancel() -> void:
 
 ## Seconds of research left on the current one.
 func time_left() -> float:
-	return maxf(AdvancementData.find(current).time - progress, 0.0) if current != "" else 0.0
+	return maxf(AdvancementData.find(current).time - progress, 0.0) if current != &"" else 0.0
 
 
 ## The research runs while the town hall works (a devastated one pauses it); host only.
 func _process(delta: float) -> void:
-	if game == null or game.is_client or current == "" or game.game_over:
+	if game == null or game.is_client or current == &"" or game.game_over:
 		return
 	var hall := village.town_hall()
 	if hall == null or not hall.working():
@@ -248,10 +248,10 @@ func _finish() -> void:
 	var id := current
 	var a := AdvancementData.find(id)
 	done.append(id)
-	current = ""
+	current = &""
 	progress = 0.0
 	paid = {}
-	if a.excludes != "" and not locked.has(a.excludes):
+	if a.excludes != &"" and not locked.has(a.excludes):
 		locked.append(a.excludes)
 	game.stats.count(village, "advancements")
 	village.events.important("Research done: %s" % a.display_name)
@@ -263,7 +263,7 @@ func _finish() -> void:
 
 ## What researching `id` changes in what is already in play (the rest is read
 ## where it applies).
-func _apply(id: String) -> void:
+func _apply(id: StringName) -> void:
 	var a := AdvancementData.find(id)
 	if not a.walk.is_empty():
 		for c in village.population.civilians:

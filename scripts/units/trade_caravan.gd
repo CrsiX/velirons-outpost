@@ -27,7 +27,7 @@ var trip := Trip.OUTGOING
 var cargo: Dictionary = {}
 ## An item or relic on board instead of goods ("": none), and its asking
 ## price (-1: sold to the guild), so salvage puts it on sale as it was.
-var item := ""
+var item := &""
 var item_price := -1
 ## ORDER: who bought it, and the gold they paid (the seller's on arrival).
 var buyer: Village = null
@@ -116,7 +116,7 @@ func display_name() -> String:
 
 ## Does it carry anything (goods or an item)?
 func loaded() -> bool:
-	return not cargo.is_empty() or item != ""
+	return not cargo.is_empty() or item != &""
 
 
 # --- for enemies: a villager out on the road ------------------------------------------------
@@ -127,7 +127,7 @@ func is_exposed() -> bool:
 
 ## Does an enemy of `kind` notice it (block its road, go for it)? A guild
 ## cart is nobody's: always. Accidental harm (cleave, splash) ignores this.
-func noticed_by(kind: String) -> bool:
+func noticed_by(kind: StringName) -> bool:
 	return trip == Trip.INCOMING or village == null or village.caravans_noticed_by(kind)
 
 
@@ -162,7 +162,7 @@ func _destroyed(source) -> void:
 		_lose_order("was lost on the road")
 	drop_salvage(game, current_tile(), market, cargo, trip == Trip.INCOMING, item, item_price)
 	cargo = {}
-	item = ""
+	item = &""
 	float_text("Caravan lost", Color("ff7a6a"))
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.5)
@@ -177,13 +177,13 @@ func rob(thief: Enemy) -> Dictionary:
 	if dead or not loaded():
 		return {}
 	var taken := {"goods": cargo.duplicate(), "market": market.nid if is_instance_valid(market) else 0, "merchants": trip == Trip.INCOMING,
-		"item": item, "price": item_price}
+		"item": String(item), "price": item_price}
 	_log_owner(EventLog.Level.IMPORTANT, "%s robbed %s of %s" % [thief.label().capitalize(), label(), _cargo_text()])
 	_debug("robbed at %s by %s (%s%s)" % [str(current_tile()), thief.label(), trip_name(), ", returning" if returning else ""])
 	if trip == Trip.ORDER and buyer != null:
 		_lose_order("was stolen on the road")
 	cargo = {}
-	item = ""
+	item = &""
 	float_text("Robbed!", Color("ff7a6a"))
 	_head_back()
 	return taken
@@ -192,7 +192,7 @@ func rob(thief: Enemy) -> Dictionary:
 ## The buyer of this order won't get it: their gold back (and an item's
 ## reserved armoury slot free).
 func _lose_order(how: String) -> void:
-	if item != "":
+	if item != &"":
 		Market.refund_item_order(buyer, escrow, item, "it %s" % how)
 	elif escrow > 0:
 		buyer.economy.refund({"gold": escrow}, "trade")
@@ -203,12 +203,12 @@ func _lose_order(how: String) -> void:
 ## The cargo where `at` is (or the nearest free tile): a sack anyone of the
 ## market's village can carry back to it (GatherJob). Nothing for an empty
 ## cargo. `item`: an item or relic instead of goods, with its asking `price`.
-static func drop_salvage(p_game: Game, at: Vector2i, p_market: Market, goods: Dictionary, guild: bool, p_item := "", price := -1) -> void:
-	if (goods.is_empty() and p_item == "") or not is_instance_valid(p_market):
+static func drop_salvage(p_game: Game, at: Vector2i, p_market: Market, goods: Dictionary, guild: bool, p_item := &"", price := -1) -> void:
+	if (goods.is_empty() and p_item == &"") or not is_instance_valid(p_market):
 		return
 	var s := {"goods": goods.duplicate(), "market": p_market.nid, "merchants": guild, "wave": p_game.waves.wave}
-	if p_item != "":
-		s["item"] = p_item
+	if p_item != &"":
+		s["item"] = String(p_item)
 		s["price"] = price
 	var t := _free_tile(p_game, at)
 	if t == Vector2i(-1, -1):
@@ -301,13 +301,13 @@ func _arrive() -> void:
 		return
 	match trip:
 		Trip.OUTGOING:
-			var value := Market.edge_value(cargo) if item == "" else floori(Market.guild_value(item))
+			var value := Market.edge_value(cargo) if item == &"" else floori(Market.guild_value(item))
 			var rate := market.tax() if is_instance_valid(market) else MarketData.instance().level(1).tax
 			var gold := floori(value * (1.0 - rate))
 			village.economy.add("gold", gold, "trade")
 			game.stats.count(village, "trade.sold")
 			game.stats.count(village, "trade.tax", value - gold)
-			if item != "":
+			if item != &"":
 				game.stats.count(village, "trade.items_sold")
 			if is_instance_valid(market):
 				market.sold += 1
@@ -318,7 +318,7 @@ func _arrive() -> void:
 		Trip.ORDER:
 			for good in cargo:
 				buyer.economy.add(good, int(cargo[good]), "trade")
-			if item != "":
+			if item != &"":
 				buyer.armoury.release()
 				Market._put_in(buyer, item)
 				game.stats.count(village, "trade.items_sold")
@@ -344,7 +344,7 @@ func _arrive() -> void:
 			_vanish()
 			return
 	cargo = {}
-	item = ""
+	item = &""
 	_head_back()
 
 
@@ -362,8 +362,8 @@ func _home() -> void:
 		_debug("home at %s empty" % market_name())
 	elif not is_instance_valid(market):
 		_home_to_nothing()
-	elif item != "":
-		var again := {"u": game.next_id("item sale"), "id": item, "price": item_price, "wait": -1.0, "guild": trip == Trip.OUTGOING,
+	elif item != &"":
+		var again := {"u": game.next_id("item sale"), "id": String(item), "price": item_price, "wait": -1.0, "guild": trip == Trip.OUTGOING,
 			"buyer": buyer.id if trip == Trip.ORDER and buyer != null else -1, "gold": escrow, "packed": MarketData.instance().item_pack_time}
 		market.sales.push_front(again)
 		_debug("home at %s with %s: it waits to go again" % [market_name(), _cargo_text()])
@@ -382,7 +382,7 @@ func _home() -> void:
 			to_pile[good] = int(cargo[good]) - n
 		_debug("home at %s: %s back into the load (now %d / %d), %s back on the pile" % [market_name(), Market._goods_text(to_load), market.packed_total(), MarketData.instance().caravan_load, Market._goods_text(to_pile)])
 	cargo = {}
-	item = ""
+	item = &""
 	_vanish()
 
 
@@ -395,7 +395,7 @@ func _home_to_nothing() -> void:
 		return
 	for good in cargo:
 		village.economy.refund({good: int(cargo[good])}, "trade")
-	if item != "":
+	if item != &"":
 		Market._put_in(village, item)
 	village.events.info("%s came home to no market: %s back to the village" % [label().capitalize(), _cargo_text()])
 
@@ -424,7 +424,7 @@ func _log_owner(level: EventLog.Level, text: String) -> void:
 
 
 func _cargo_text() -> String:
-	if item != "":
+	if item != &"":
 		return "the %s" % Market.item_name(item)
 	return Market._goods_text(cargo)
 

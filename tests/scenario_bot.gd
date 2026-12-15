@@ -327,8 +327,8 @@ func _play_through() -> void:
 	check(not game.corpses.rot, "corpses don't rot (until the gatherers' card)")
 	check(game.save_error() != "", "a scenario can't be saved")
 	check(game.available("archer") and not game.available("shield_bearer"), "archers only")
-	check(not game.allows_building("barracks") and not game.allows_building("training") and game.allows_building("tower"), "no barracks, no training grounds")
-	check(not game.hud.build_page.entries["barracks"].visible and game.hud.build_page.entries["tower"].visible, "the Build tab hides the barracks")
+	check(not game.allows_building("barracks") and not game.allows_building("training") and game.allows_building("watchtower"), "no barracks, no training grounds")
+	check(not game.hud.build_page.entries["barracks"].visible and game.hud.build_page.entries["watchtower"].visible, "the Build tab hides the barracks")
 	check(not game.hud.army_page.entries["shield_bearer"].visible, "the Army tab shows no shield bearer")
 
 	print("-- the intro")
@@ -358,7 +358,7 @@ func _play_through() -> void:
 	print("-- card 2: watchtower")
 	check(await _at_card(1, 5.0), "card 2")
 	var spot: Vector2i = sc.highlight.tiles[0] if not sc.highlight.tiles.is_empty() else Vector2i(-1, -1)
-	check(cmd("place_building", {"kind": "tower", "tile": spot})["ok"], "the watchtower goes on the marked spot %s" % spot)
+	check(cmd("place_building", {"kind": "watchtower", "tile": spot})["ok"], "the watchtower goes on the marked spot %s" % spot)
 	check(await _at_card(2, 5.0), "card 3: the builder at work")
 	Engine.time_scale = 4.0
 	check(await _at_card(3, 240.0), "card 4 once the tower stands")
@@ -689,7 +689,7 @@ func _scenario_2() -> void:
 	check(stall.size == 2 and stall.display_name() == "Peddler's Stall" and stall.worker == pell, "a 2x2 peddler's stall, Pell's")
 	check(not game.waves.hold and not game.waves.call_locked and game.waves.countdown > 30.0, "the first wave's countdown runs (%.0f s)" % game.waves.countdown)
 	check(await wait_until(func() -> bool: return stall.is_open(), 60.0), "Pell walks over and opens it")
-	check(stall.rate() == 0.0 and game.population.food_per_second() < Config.FARM_RATE, "it grows no food")
+	check(game.population.food_per_second() < Config.FARM_RATE, "it grows no food")
 	stall.stored = 30.0
 	var gold := v.economy.amount("gold")
 	var mat := v.economy.amount("materials")
@@ -1103,9 +1103,9 @@ func _scenario_4() -> void:
 	check(not w.can_repair() and not cmd("repair", {"building": w.nid})["ok"] and not w.info()["actions"].any(func(a: Dictionary) -> bool: return str(a["label"]).begins_with("Repair")), "it can't be repaired (no command, no button)")
 
 	print("-- scenario 4: guarding the harbour")
-	var spot := find_spot("tower", w.tile)
+	var spot := find_spot("watchtower", w.tile)
 	check(game.waves.hold, "(wave 1 still waits)")
-	check(cmd("place_building", {"kind": "tower", "tile": spot})["ok"], "a watchtower by the warehouse")
+	check(cmd("place_building", {"kind": "watchtower", "tile": spot})["ok"], "a watchtower by the warehouse")
 	var after: float = (sc.spec.get_script() as GDScript).get_script_constant_map()["FIRST_WAVE_AFTER"]
 	check(await wait_until(func() -> bool: return not game.waves.hold, 2.0) and game.waves.countdown > after - 2.0 and game.waves.countdown <= after, "placing it starts wave 1's countdown (%.0f s)" % game.waves.countdown)
 	game.waves.hold = true  # (the bot calls it itself, once the tower is manned)
@@ -1210,14 +1210,14 @@ func _scenario_5() -> void:
 	check(game.map.decor.get(c + Vector2i(-2, -1), "") == "well_dry" and game.world.is_tree(c + Vector2i(-3, 0)), "a dried-up well and one dead tree inside")
 	check(v.huts().all(func(h: Building) -> bool: return game.world.pathing.is_walkable(h.tile + Vector2i(1, 0)) and v.huts().all(func(o: Building) -> bool: return o == h or Vector2(o.tile).distance_to(Vector2(h.tile)) >= 2.0)),
 		"the huts a tile apart, and a tile clear of the mountains")
-	check(sc.farms().filter(func(b: Building) -> bool: return not (b is Stall)).is_empty(), "no farm")
-	check(sc.stalls().size() == 1 and sc.stalls()[0].tile.y > v.rect.end.y and (sc.stalls()[0] as Stall).farmer == sc.merchant(), "Pell's stall outside the south gate, Pell at it")
+	check(sc.farms().is_empty(), "no farm")
+	check(sc.stalls().size() == 1 and sc.stalls()[0].tile.y > v.rect.end.y and (sc.stalls()[0] as Stall).worker == sc.merchant(), "Pell's stall outside the south gate, Pell at it")
 	var north := game.map.edge_spawns.filter(func(t: Vector2i) -> bool: return t.y < c.y)
 	check(game.map.edge_spawns.size() == 6 and north.size() == 3, "six roads in, three from each side (%d, %d north)" % [game.map.edge_spawns.size(), north.size()])
 	var camps := game.world.map_objects.filter(func(o: Node) -> bool: return o is MonsterCamp)
 	check(not camps.is_empty() and camps.all(func(o: MonsterCamp) -> bool: return o.tile.y < c.y), "the monster camps are all in the north")
 	check(["oak", "pine"].has(game.map.zone(Vector2i(c.x, 8))) and ["meadow", "steppe"].has(game.map.zone(Vector2i(c.x + 6, game.map.size - 8))), "forest to the north, meadow and steppe to the south")
-	check(v.construction.placement_error("tower", c + Vector2i(3, 0), true) == "", "buildings may go inside the fort")
+	check(v.construction.placement_error("watchtower", c + Vector2i(3, 0), true) == "", "buildings may go inside the fort")
 	check(game.population.retire_error(game.population.civilians[0]) != "", "Pell can't retire")
 	check(game.hero.level == sc.spec.hero_level - 1 and not sc.spec.hero_revives, "Brenna at the scenario's level (%d), no revive" % sc.spec.hero_level)
 	var lairs := sc.lairs()
@@ -1571,7 +1571,7 @@ func _scenario_7() -> void:
 	var wall: Building = sc.pieces("wall").filter(func(b: Building) -> bool: return b.devastated)[0]
 	var ruin: Building = v.huts().filter(func(b: Building) -> bool: return not (b as Hut).is_intact())[0]
 	check(not cmd("repair", {"building": wall.nid})["ok"] and not cmd("rebuild_hut", {"building": ruin.nid})["ok"], "no repairs, no rebuilding")
-	check(not cmd("recruit_villager", {"role": "builder"})["ok"] and not cmd("place_building", {"kind": "tower", "tile": find_spot("tower", v.center + Vector2i(6, 3))})["ok"], "no villagers, no building")
+	check(not cmd("recruit_villager", {"role": "builder"})["ok"] and not cmd("place_building", {"kind": "watchtower", "tile": find_spot("watchtower", v.center + Vector2i(6, 3))})["ok"], "no villagers, no building")
 	check(cmd("recruit_unit", {"kind": "archer"})["ok"], "soldiers can be hired")
 	var post: Building = sc.pieces("wall_tower").filter(func(b: Building) -> bool: return not b.devastated and (b as Tower).garrison == null)[0]
 	cmd("station_unit", {"unit": game.army.reserve()[0].nid, "post": post.nid})
@@ -1607,14 +1607,14 @@ func _scenario_7() -> void:
 			check(h.home_override == Vector2i(-1, -1) and not is_instance_valid(sc.tent_node), "after wave 2 Brenna moves in")
 			check(sc.site("mage_tower").awake, "the court mages open their tower")
 			check(cmd("repair", {"building": wall.nid})["ok"] and cmd("rebuild_hut", {"building": ruin.nid})["ok"], "repairs and rebuilding now")
-			check(not cmd("place_building", {"kind": "tower", "tile": find_spot("tower", v.center + Vector2i(6, 3))})["ok"], "but nothing new yet")
+			check(not cmd("place_building", {"kind": "watchtower", "tile": find_spot("watchtower", v.center + Vector2i(6, 3))})["ok"], "but nothing new yet")
 			cmd("hero_mode", {"mode": Hero.Mode.EXPLORE})
 		if checked_in and not apprentice and game.is_unlocked("apprentice"):
 			apprentice = true
 			cmd("hero_mode", {"mode": Hero.Mode.PROTECT})
 		if trust >= 2 and not checked_build:
 			checked_build = true
-			check(cmd("place_building", {"kind": "tower", "tile": find_spot("tower", v.center + Vector2i(6, 3))})["ok"], "after wave 7 new buildings")
+			check(cmd("place_building", {"kind": "watchtower", "tile": find_spot("watchtower", v.center + Vector2i(6, 3))})["ok"], "after wave 7 new buildings")
 		if game.waves.can_call():
 			cmd("call_wave")
 		await wait(0.5)
@@ -1682,7 +1682,7 @@ func _scenario_8() -> void:
 	for post in posts:
 		if game.army.reserve().is_empty():
 			break
-		var u: MilitaryUnit = game.army.reserve().filter(func(m: MilitaryUnit) -> bool: return m.fits(post.post_kind()))[0] if game.army.reserve().any(func(m: MilitaryUnit) -> bool: return m.fits(post.post_kind())) else null
+		var u: MilitaryUnit = game.army.reserve().filter(func(m: MilitaryUnit) -> bool: return m.fits(post))[0] if game.army.reserve().any(func(m: MilitaryUnit) -> bool: return m.fits(post)) else null
 		if u:
 			cmd("station_unit", {"unit": u.nid, "post": post.nid})
 			i += 1
@@ -1905,7 +1905,7 @@ func _s9_rescued() -> void:
 	for t: Vector2i in sc.kept_free:
 		if sc.kept_free[t] == "ferry bell":
 			bell = t
-	check(bell.x >= 0 and game.construction.placement_error("tower", bell, true).contains("ferry bell") and sc.kept_free.size() >= 10,
+	check(bell.x >= 0 and game.construction.placement_error("watchtower", bell, true).contains("ferry bell") and sc.kept_free.size() >= 10,
 		"nothing can be built where the ferry bell or other harbour scenery stands (%d tiles)" % sc.kept_free.size())
 	check(_s9_scenery() >= 10, "the harbour's scenery stands past the intro (%d pieces)" % _s9_scenery())
 	var bridge: Array[Vector2i] = []
@@ -1969,16 +1969,16 @@ func _s9_rescued() -> void:
 		for x in game.map.size:
 			var st := Vector2i(x, y)
 			var d := Vector2(st).distance_to(Vector2(v.center))
-			if d < best and _s9()._by_water(sc, st) and game.construction.placement_error("tower", st) == "":
+			if d < best and _s9()._by_water(sc, st) and game.construction.placement_error("watchtower", st) == "":
 				best = d
 				shore = st
 	var row := func() -> bool: return (sc.card.rows["watch"] as Control).visible
 	check(sc.card.rows.has("watch") and row.call() and not sc.objectives[0]["done"].call(), "an objective says so: build a watchtower by the shore")
-	check(cmd("place_building", {"kind": "tower", "tile": shore})["ok"], "a watchtower placed by the shore %s" % shore)
+	check(cmd("place_building", {"kind": "watchtower", "tile": shore})["ok"], "a watchtower placed by the shore %s" % shore)
 	await wait(0.6)
 	check(game.waves.hold and game.waves.wave == 0, "placed: wave 1 still waits")
 	var pt: Dictionary = sc.steps[0]["point"].call()
-	check(not (pt.get("hud", []) as Array).has("build:tower") and (pt.get("tiles", []) as Array).has(shore), "the card now points at the tower being built, not at the Build tab")
+	check(not (pt.get("hud", []) as Array).has("build:watchtower") and (pt.get("tiles", []) as Array).has(shore), "the card now points at the tower being built, not at the Build tab")
 	var placed: Building = game.map.building_at(shore)
 	check(await wait_until(func() -> bool: return placed.complete, 240.0), "it is built")
 	await wait(0.6)
@@ -2430,7 +2430,7 @@ func _scenario_10() -> void:
 	var einar := game.population.civilians.filter(func(c: Civilian) -> bool: return c.given_name == "Einar")
 	check(einar.size() == 1 and (einar[0] as Civilian).role == "forester", "Einar is the forester")
 	check(h.level == 15 and not sc.spec.hero_revives, "Brenna at level 16, no revive even at home")
-	check(Array(v.items) == ["first_kings_hand"] and v.armoury.items.is_empty(), "the First King's Hand from scenario 9, handed over in the setup, not in the armoury")
+	check(v.items == [&"first_kings_hand"] and v.armoury.items.is_empty(), "the First King's Hand from scenario 9, handed over in the setup, not in the armoury")
 	await wait(1.0)
 	var said := await _watch(sc.cutscene)
 	check(said.has("einar") and said.has("pell") and said.has("brenna"), "the intro: torches on the horizon, Einar's greeting (%s)" % str(said))
@@ -2513,8 +2513,12 @@ func _scenario_10() -> void:
 					if is_instance_valid(en) and not en.dead and not en.wild() and en.grid_pos.distance_to(cv.grid_pos()) <= ScenarioCaravan.GO + 1.0:
 						kill(en)
 				spare = spared
-				await wait(1.0)
-				check(not cv.halted and cv.progress > p0, "the road clear, it goes on (halted %s, %.2f -> %.2f)" % [cv.halted, p0, cv.progress])
+				# (wave 3 may still be spawning: a fresh enemy by the road can halt it
+				# again a moment, until the guard (_kill_wave) kills it; within 5 game-s
+				# at SPEED it can't reach the road's end (it halted 8 tiles short or
+				# more), so cv isn't freed meanwhile)
+				var went := await wait_until(func() -> bool: return not cv.halted and cv.progress > p0, 5.0)
+				check(went, "the road clear, it goes on (halted %s, %.2f -> %.2f)" % [cv.halted, p0, cv.progress])
 		if game.waves.can_call():
 			cmd("call_wave")
 		await wait(0.5)
@@ -2553,7 +2557,7 @@ func _scenario_11() -> void:
 	var v := game.player_village
 	var h := game.hero
 	check(sc != null and sc.error == "" and MapJson.map_name(game.map) == "The Capital", "scenario 11 runs on the capital's map")
-	check(Array(v.items) == ["first_kings_hand"], "the First King's Hand from scenario 9, handed over in the setup")
+	check(v.items == [&"first_kings_hand"], "the First King's Hand from scenario 9, handed over in the setup")
 	var city := 0
 	var houses := 0
 	var farmable := 0
@@ -2594,7 +2598,7 @@ func _scenario_11() -> void:
 	var posts: Array = sc.towers(true).filter(func(b: Building) -> bool: return b.working() and (b as Tower).garrison == null)
 	posts.append_array(v.buildings().filter(func(b: Building) -> bool: return b is Barracks))
 	for post in posts:
-		var fit := game.army.reserve().filter(func(m: MilitaryUnit) -> bool: return m.fits(post.post_kind()))
+		var fit := game.army.reserve().filter(func(m: MilitaryUnit) -> bool: return m.fits(post))
 		if not fit.is_empty():
 			cmd("station_unit", {"unit": (fit[0] as MilitaryUnit).nid, "post": post.nid})
 	var guard := Timer.new()

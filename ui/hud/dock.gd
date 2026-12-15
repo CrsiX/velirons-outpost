@@ -513,7 +513,7 @@ func _unit_drag_input(event: InputEvent) -> void:
 
 # --- signal handlers -----------------------------------------------------------------------
 
-func _on_build_page_build_down(kind: String) -> void:
+func _on_build_page_build_down(kind: StringName) -> void:
 	_press_build = kind
 	_dragging_build = false
 	_build_dragged = false
@@ -522,7 +522,7 @@ func _on_build_page_build_down(kind: String) -> void:
 
 ## A tap picks the building to place (Game.toggle_build); the release that
 ## ends a drag is no tap.
-func _on_build_page_build_pressed(kind: String) -> void:
+func _on_build_page_build_pressed(kind: StringName) -> void:
 	if _build_dragged:
 		_build_dragged = false
 		return

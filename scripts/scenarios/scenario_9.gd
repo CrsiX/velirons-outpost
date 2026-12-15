@@ -35,7 +35,7 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(1.15, 1.15, 1.15)
 	resources = Cost.make(300, 170, 260)  # gold, food, materials
-	civilians = ["builder", "builder", "farmer", "forester", "gatherer", "merchant", "priest", "priest"]
+	civilians = [&"builder", &"builder", &"farmer", &"forester", &"gatherer", &"merchant", &"priest", &"priest"]
 	names = {"merchant": "Pell"}
 	buildings = ["farm", "camp"]
 	huts_standing = 9
@@ -45,16 +45,16 @@ func _init() -> void:
 		{"kind": "church", "tile": CHURCH_TILE},
 		{"kind": "stall", "offset": Vector2i(-4, 8), "level": 1},
 		{"kind": "barracks", "offset": Vector2i(-8, 2), "level": 2, "units": [{"kind": "shield_bearer", "level": 7}, {"kind": "archer", "level": 6}]},
-		{"kind": "tower", "offset": Vector2i(-3, -5), "units": [{"kind": "archer", "level": 7}]},
-		{"kind": "tower", "offset": Vector2i(7, -3), "units": [{"kind": "apprentice", "level": 6}]},
+		{"kind": "watchtower", "offset": Vector2i(-3, -5), "units": [{"kind": "archer", "level": 7}]},
+		{"kind": "watchtower", "offset": Vector2i(7, -3), "units": [{"kind": "apprentice", "level": 6}]},
 	]
 	reserve = [{"kind": "summoner", "level": 6}, {"kind": "acolyte", "level": 6}]
 	hero_name = "Brenna"
 	hero_level = 14
 
 	units = ["archer", "shield_bearer", "apprentice", "acolyte", "summoner"]
-	unlocked = ["apprentice", "acolyte", "summoner"]
-	build = ["tower", "farm", "camp", "lightstone", "barracks", "training"]
+	unlocked = [&"apprentice", &"acolyte", &"summoner"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false
 	must_live = ["Pell", ELDEST]
@@ -107,6 +107,8 @@ const CAMP_GUARD_HP := 4.0
 ## one, whom the octopus catches.
 const ELDEST := "Eldest priest"
 const YOUNGER := "Priest"
+## The priests' role (data/civilians/): the two named above.
+const PRIEST := &"priest"
 ## The relic (the sword rescued here), as the treasure's item (data/items/, a
 ## campaign item; scenarios 10 and 11 start with it, Scenario.campaign_items).
 const RELIC := "first_kings_hand"
@@ -987,7 +989,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary:
 				# Placed: its site while it is built; else placing one.
 				var mine := _shore_towers(r, false)
-				return r.place_point("tower", []) if mine.is_empty() else {"tiles": r.first_tiles(mine)}},
+				return r.place_point("watchtower", []) if mine.is_empty() else {"tiles": r.first_tiles(mine)}},
 		{"title": "The First King's Hand",
 			"text": "The crypt is open. Clear the Fallen Abbot and his vampires at the abbey (tap their camp: Attack with the hero), then send Brenna exploring: she goes into the crypt for the relic.",
 			"ready": func() -> bool: return _abbey(r) == null or not _abbey(r).sealed,
@@ -1093,7 +1095,7 @@ func on_start(r: ScenarioRunner) -> void:
 	r.mark["towers0"] = r.towers()  # (the first wave waits for one of the player's by the shore)
 	r.mark["relic"] = "crypt"
 	_build_harbour(r)
-	var both: Array = g.population.civilians.filter(func(c: Civilian) -> bool: return c is Resident and c.role == "priest")
+	var both: Array = g.population.civilians.filter(func(c: Civilian) -> bool: return c.role == PRIEST)
 	if both.size() >= 2:
 		(both[0] as Civilian).given_name = ELDEST
 		(both[1] as Civilian).given_name = YOUNGER
@@ -1119,7 +1121,7 @@ func on_start(r: ScenarioRunner) -> void:
 	var camp := ab.guard()
 	if camp:  # (the first of its vampires is the Fallen Abbot)
 		for e in camp.monsters:
-			if e.kind == "vampire" and not r.mark.has("abbot"):
+			if e.data() is VampireData and not r.mark.has("abbot"):
 				e.max_hp *= ABBOT_HP
 				e.power = ABBOT_POWER
 				e.set_identity(ABBOT, "")

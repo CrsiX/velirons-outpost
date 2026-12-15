@@ -306,7 +306,7 @@ def building_rows(runs):
                f(100.0 * sum(b["idle"] for b in bs) / up, 1) if up and k in ("farm", "camp") else "-",
                f(100.0 * sum(b["empty_s"] for b in bs) / slots, 1) if slots else "-",
                f(out / (up / 60.0), 1) if up and k in ("farm", "camp") else "-",
-               f(sum(b["kills"] for b in bs) / (up / 60.0), 2) if up and k in ("tower", "wall_tower") else "-",
+               f(sum(b["kills"] for b in bs) / (up / 60.0), 2) if up and k in ("watchtower", "wall_tower") else "-",
                f(sum(b["dv"] for b in bs) / len(bs), 2), f(100.0 * sum(1 for b in bs if b["g"] >= 0) / len(bs), 1)]
         rows.append(row)
     return rows

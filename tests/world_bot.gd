@@ -345,7 +345,7 @@ func _test_game() -> void:
 		runner.set_grid_pos(Vector2(game.world.pathing.nearest_walkable(Vector2i((guard_e.grid_pos + Vector2(3.0, 0)).round()))))
 		var fled := await wait_until(func() -> bool: return runner.evading, 5.0)
 		check(fled and far_camp.is_found_by(v) and game.map.is_explored(far_camp.tile), "a villager fleeing from a camp's guards uncovers the camp (fled %s)" % fled)
-		# (an explorer runs away, not home, and explores on: Config.FLEE_AWAY_ROLES; for the
+		# (an explorer runs away, not home, and explores on: Civilian.flees_away; for the
 		# checks below it starts from home again)
 		await wait_until(func() -> bool: return runner.at_home or not runner.evading, 60.0)
 		runner.evading = false
@@ -516,7 +516,7 @@ func _test_game() -> void:
 	if swamp.x >= 0:
 		check(is_equal_approx(map.walk_factor(swamp), 0.7), "swamp: walking x0.7")
 	if water_t.x >= 0:
-		check(game.construction.placement_error("tower", water_t, true) == "Water is in the way", "nothing is built on water")
+		check(game.construction.placement_error("watchtower", water_t, true) == "Water is in the way", "nothing is built on water")
 	var road_t := Vector2i(-1, -1)
 	for t in map.crossings:
 		road_t = t

@@ -8,6 +8,9 @@ extends "res://tests/bot_base.gd"
 ## Also the portrait bottom sheet: at most half the screen, its entries
 ## scroll by finger from anywhere (a scroll is no tap), and its handle drags.
 ## And a phone's camera cutout: the HUD keeps clear of it (Layout.insets).
+## And every building kind's data names a script that makes a Building
+## (BuildingData.script_class), and only a kind that can't be ordered is placed by the map.
+## And the village's barriers (gates, walls, wall towers) carry a BarrierPart, nothing else does.
 ## Exits 0 when every check passes.
 
 var hud: Hud
@@ -15,6 +18,7 @@ var _touch := false
 
 
 func _run() -> void:
+	_script_classes()
 	get_window().size = Vector2i(1280, 720)
 	get_viewport().size = Vector2i(1280, 720)
 	game = load("res://scenes/main.tscn").instantiate()
@@ -34,11 +38,42 @@ func _run() -> void:
 	await _sheet()
 	await _cutout()
 	await _game_over_toggle()
+	_barrier_parts()
 	Layout.touch = false
 	print("CHECKS %d  FAILURES %d" % [checks, failures.size()])
 	for f in failures:
 		print("  - " + f)
 	get_tree().quit(0 if failures.is_empty() else 1)
+
+
+## Every kind's script_class loads and extends Building, and its building is of that kind's class.
+func _script_classes() -> void:
+	for id in BuildingData.ids():
+		var d := BuildingData.find(id)
+		check(d.script_class != null, "%s names no script_class" % id)
+		if d.script_class == null:
+			continue
+		var b := d.new_building()
+		check(b != null, "%s's script_class %s doesn't extend Building" % [id, d.script_class.resource_path])
+		if b != null:
+			b.free()
+		check(not (d.buyable and d.piece), "%s is a village piece the player can buy" % id)
+		check(not d.barrier or d.piece, "%s is a barrier but no village piece" % id)
+
+
+## Every building whose data says `barrier` has its BarrierPart, the rest none;
+## each barrier kind stands in the village.
+func _barrier_parts() -> void:
+	var kinds: Dictionary[StringName, bool] = {}
+	for b: Building in game.world.buildings:
+		var d := b.building_data()
+		var want := d != null and d.barrier
+		check((b.barrier != null) == want, "%s %s a BarrierPart" % [b.label(), "lacks" if want else "has"])
+		if b.barrier != null:
+			kinds[b.kind] = true
+	for id in BuildingData.ids():
+		if BuildingData.find(id).barrier:
+			check(kinds.has(id), "a %s in the village carries a BarrierPart" % id)
 
 
 # --- input, as a mouse or as a finger (touch emulated as mouse, as Godot does) ---
@@ -132,7 +167,7 @@ func count(kind: String) -> int:
 func open_build_tab() -> void:
 	hud.show_tab("build")
 	await frames(2)
-	hud.scroll_to(hud.build_page.buttons["tower"])
+	hud.scroll_to(hud.build_page.buttons["watchtower"])
 	await frames(2)
 
 
@@ -142,9 +177,9 @@ func _mouse() -> void:
 	print("-- with a mouse")
 	await use_touch(false)
 	await open_build_tab()
-	var button: Button = hud.build_page.buttons["tower"]
+	var button: Button = hud.build_page.buttons["watchtower"]
 	await tap(center(button))
-	check(game.mode == Game.Mode.BUILD and game.build_kind == "tower", "the Build entry picks the watchtower")
+	check(game.mode == Game.Mode.BUILD and game.build_kind == "watchtower", "the Build entry picks the watchtower")
 	var cb := hud.mode_controls.cancel_button
 	var vp := get_viewport().get_visible_rect()
 	var r := cb.get_global_rect()
@@ -155,16 +190,16 @@ func _mouse() -> void:
 	await tap(center(button))
 	await tap(center(cb))
 	check(game.mode == Game.Mode.NONE, "Cancel puts it away")
-	var t := spot("tower")
+	var t := spot("watchtower")
 	game.camera.focus(Iso.to_world(t))
 	await frames(2)
 	await tap(center(button))
 	await tap(on_screen(t))
-	check(built_at("tower", t), "a click on the map builds it there at once %s" % str(t))
+	check(built_at("watchtower", t), "a click on the map builds it there at once %s" % str(t))
 	check(game.mode == Game.Mode.NONE and game.build_kind == "", "and build mode ends: the next click builds nothing")
-	var n := count("tower")
+	var n := count("watchtower")
 	await tap(on_screen(t + Vector2i(3, 0)))
-	check(count("tower") == n, "a click afterwards just selects")
+	check(count("watchtower") == n, "a click afterwards just selects")
 
 
 func _touch_preview() -> void:
@@ -172,40 +207,40 @@ func _touch_preview() -> void:
 	await use_touch(true)
 	check(Layout.touch, "a touch is noticed")
 	await open_build_tab()
-	var button: Button = hud.build_page.buttons["tower"]
+	var button: Button = hud.build_page.buttons["watchtower"]
 	var taken: Array[Vector2i] = []
 	for b in game.player_village.buildings():
 		taken.append(b.tile)
-	var t1 := spot("tower", taken)
+	var t1 := spot("watchtower", taken)
 	taken.append(t1)
-	var t2 := spot("tower", taken)
+	var t2 := spot("watchtower", taken)
 	game.camera.focus((Iso.to_world(t1) + Iso.to_world(t2)) / 2.0)
 	await frames(2)
 	await tap(center(button))
-	var n := count("tower")
+	var n := count("watchtower")
 	await tap(on_screen(t1))
-	check(count("tower") == n and game.pending_tile == t1 and game.mode == Game.Mode.BUILD, "the first tap only shows it there %s" % str(t1))
+	check(count("watchtower") == n and game.pending_tile == t1 and game.mode == Game.Mode.BUILD, "the first tap only shows it there %s" % str(t1))
 	var bar := hud.mode_controls.place_bar
 	await frames(2)
 	var vp := get_viewport().get_visible_rect()
 	check(bar.is_visible_in_tree() and vp.encloses(bar.get_global_rect()) and not hud.mode_controls.build_button.disabled, "with Build / Cancel beside it, on screen")
 	check(bar.get_global_rect().position.y > on_screen(t1).y, "under the building")
 	await tap(on_screen(t2))
-	check(game.pending_tile == t2 and count("tower") == n, "a tap elsewhere moves it %s" % str(t2))
+	check(game.pending_tile == t2 and count("watchtower") == n, "a tap elsewhere moves it %s" % str(t2))
 	var before := bar.position
 	game.camera.focus(game.camera.position + Vector2(60, 40))
 	await frames(2)
 	check(bar.position != before, "Build / Cancel follow it when the map moves")
 	await tap(center(hud.mode_controls.build_button))
-	check(built_at("tower", t2) and game.mode == Game.Mode.NONE and not bar.visible, "Build builds it, and build mode ends")
+	check(built_at("watchtower", t2) and game.mode == Game.Mode.NONE and not bar.visible, "Build builds it, and build mode ends")
 	taken.append(t2)
-	var t3 := spot("tower", taken)
+	var t3 := spot("watchtower", taken)
 	game.camera.focus(Iso.to_world(t3))
 	await frames(2)
 	await tap(center(button))
 	await tap(on_screen(t3))
 	await tap(on_screen(t3))
-	check(built_at("tower", t3) and game.mode == Game.Mode.NONE, "a second tap on the building builds it too")
+	check(built_at("watchtower", t3) and game.mode == Game.Mode.NONE, "a second tap on the building builds it too")
 	game.camera.focus(Iso.to_world(game.player_village.center))
 	await frames(2)
 	await tap(center(button))
@@ -225,19 +260,19 @@ func _drag() -> void:
 		var taken: Array[Vector2i] = []
 		for b in game.player_village.buildings():
 			taken.append(b.tile)
-		var t := spot("tower", taken)
+		var t := spot("watchtower", taken)
 		game.camera.focus(Iso.to_world(t))
 		await frames(2)
 		var to := on_screen(t) + (Vector2(0, Game.DRAG_LIFT) if finger else Vector2.ZERO)
-		var n := count("tower")
-		await drag(center(hud.build_page.buttons["tower"]), to)
+		var n := count("watchtower")
+		await drag(center(hud.build_page.buttons["watchtower"]), to)
 		var how := "a finger (the building shows above it)" if finger else "a mouse"
-		check(built_at("tower", t) and count("tower") == n + 1, "%s: dragged onto the map and let go, it's built there %s" % [how, str(t)])
+		check(built_at("watchtower", t) and count("watchtower") == n + 1, "%s: dragged onto the map and let go, it's built there %s" % [how, str(t)])
 		check(game.mode == Game.Mode.NONE and not game.build_drag, "%s: and build mode ends" % how)
 	await use_touch(false)
 	await open_build_tab()
-	var n2 := count("tower")
-	var b: Button = hud.build_page.buttons["tower"]
+	var n2 := count("watchtower")
+	var b: Button = hud.build_page.buttons["watchtower"]
 	var map_pos := Vector2(300, 400)
 	mouse(center(b), true)
 	await frames(1)
@@ -250,10 +285,10 @@ func _drag() -> void:
 		await frames(1)
 	mouse(center(b), false)
 	await frames(2)
-	check(count("tower") == n2 and game.mode == Game.Mode.NONE, "let go over the sidebar: put away")
+	check(count("watchtower") == n2 and game.mode == Game.Mode.NONE, "let go over the sidebar: put away")
 	var inside := center(b) + Vector2(0, 30)
 	await drag(center(b), inside)
-	check(game.mode == Game.Mode.NONE and count("tower") == n2, "a drag inside the sidebar (scrolling) doesn't pick it")
+	check(game.mode == Game.Mode.NONE and count("watchtower") == n2, "a drag inside the sidebar (scrolling) doesn't pick it")
 
 
 func _back_button() -> void:

@@ -136,7 +136,7 @@ static func burst(game: Game, kind: String, at: Vector2, radius: float, angle :=
 # --- holy auras (High Priests) -------------------------------------------------------
 
 ## Every High Priest's aura right now: on a tower (as far as the tower
-## reaches), on a barracks bench (its own range from the yard's middle) or out
+## reaches), on a bench (BenchPost; its own range from the post's act_center) or out
 ## on a sortie (its own range). Not on the training grounds or walking.
 ## [{"c": grid centre, "r": radius, "bonus": damage share, "slow": necromancer
 ## factor, "revive": how many times as fast units downed on a bench in it
@@ -159,7 +159,7 @@ static func holy_auras(game: Game) -> Array[Dictionary]:
 		if t.working() and u != null and u.role() == MilitaryData.Role.SUPPORT and u.state == MilitaryUnit.State.STATIONED:
 			_auras.append(_aura(u, t.act_center(), t.act_range()))
 	for b in game.world.buildings:
-		var br := b as Barracks
+		var br := b as BenchPost
 		if br != null and br.working():
 			for u in br.units():
 				if u.role() == MilitaryData.Role.SUPPORT and u.state == MilitaryUnit.State.STATIONED and not u.out:
@@ -175,12 +175,12 @@ static func _aura(u: MilitaryUnit, c: Vector2, r: float) -> Dictionary:
 	return {"c": c, "r": r, "bonus": u.stat(MilitaryData.Stat.AURA), "slow": (u.data() as SupportData).necro_slow, "revive": u.stat(MilitaryData.Stat.REVIVE)}
 
 
-## How many times as fast units downed on a bench of `barracks` revive: the
-## strongest aura reaching any of its yard (no stacking); 1 outside any.
-static func revive_rate(game: Game, barracks: Barracks) -> float:
+## How many times as fast units downed on a bench of `post` revive: the
+## strongest aura reaching any of its ground (no stacking); 1 outside any.
+static func revive_rate(game: Game, post: BenchPost) -> float:
 	var best := 1.0
 	for a in holy_auras(game):
-		if barracks.yard_distance(a["c"]) <= a["r"]:
+		if post.yard_distance(a["c"]) <= a["r"]:
 			best = maxf(best, a["revive"])
 	return best
 

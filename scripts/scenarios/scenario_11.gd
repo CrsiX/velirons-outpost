@@ -25,8 +25,8 @@ func _init() -> void:
 	difficulty = "easy"
 	enemy_scale = EnemyScale.make(1.25, 1.2, 1.2)
 	resources = Cost.make(520, 240, 380)  # gold, food, materials
-	campaign_items = ["first_kings_hand"]  # (from scenario 9; Brenna gives it to Fiona in the intro)
-	civilians = ["builder", "builder", "forester", "forester", "gatherer", "gatherer", "merchant", "princess"]
+	campaign_items = [&"first_kings_hand"]  # (from scenario 9; Brenna gives it to Fiona in the intro)
+	civilians = [&"builder", &"builder", &"forester", &"forester", &"gatherer", &"gatherer", &"merchant", &"princess"]
 	names = {"merchant": "Pell", "princess": "Fiona"}
 	homes = {"Fiona": {"art": "fiona_house", "name": "Fiona's House"}}
 	buildings = []  # (no trees by the walls: the camp goes up by a grove)
@@ -37,9 +37,9 @@ func _init() -> void:
 		{"kind": "stall", "road": 1, "at": [3, 7], "level": 2},
 		{"kind": "barracks", "road": 0, "at": [5, 9], "level": 3,
 			"units": [{"kind": "warrior", "level": 7}, {"kind": "halberdier", "level": 6}, {"kind": "inquisitor", "level": 6}]},
-		{"kind": "tower", "road": 0, "at": [3, 5], "level": 2, "units": [{"kind": "fire_mage", "level": 7, "fixed": true}]},
-		{"kind": "tower", "road": 1, "at": [3, 5], "level": 2, "units": [{"kind": "ice_mage", "level": 7, "fixed": true}]},
-		{"kind": "tower", "road": 2, "at": [3, 5], "level": 2, "units": [{"kind": "healing_mage", "level": 6, "fixed": true}]},
+		{"kind": "watchtower", "road": 0, "at": [3, 5], "level": 2, "units": [{"kind": "fire_mage", "level": 7, "fixed": true}]},
+		{"kind": "watchtower", "road": 1, "at": [3, 5], "level": 2, "units": [{"kind": "ice_mage", "level": 7, "fixed": true}]},
+		{"kind": "watchtower", "road": 2, "at": [3, 5], "level": 2, "units": [{"kind": "healing_mage", "level": 6, "fixed": true}]},
 		{"kind": "wall_tower", "road": 0, "units": [{"kind": "crossbowman", "level": 7}]},
 		{"kind": "wall_tower", "road": 1, "units": [{"kind": "archer", "level": 8}]},
 	]
@@ -50,8 +50,8 @@ func _init() -> void:
 	hero_name = "Brenna"
 	hero_level = 18
 
-	unlocked = ["apprentice", "acolyte", "summoner"]
-	build = ["tower", "camp", "lightstone", "barracks", "training"]
+	unlocked = [&"apprentice", &"acolyte", &"summoner"]
+	build = ["watchtower", "camp", "lightstone", "barracks", "training"]
 	specialise = true
 	hero_revives = false
 	must_live = ["Pell", "Fiona"]
@@ -254,7 +254,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary: return {"hud": ["reserve", "tab:army", "dock"], "tab": "army", "tiles": r.first_tiles(r.towers(true))}},
 		{"title": "Timber",
 			"text": "Trees grow only in a few patches of steppe out in the city. Build a worker camp beside one, and your foresters will cut there.",
-			"done": func() -> bool: return g.player_village.buildings().any(func(b: Building) -> bool: return b.kind == "camp"),
+			"done": func() -> bool: return g.player_village.buildings().any(func(b: Building) -> bool: return b is WorkerCamp),
 			"point": func() -> Dictionary: return r.place_point("camp", _grove_tiles(r))},
 		{"title": "No fields here",
 			"text": "Nothing grows in the city. Food comes from the guild's carts (one after every wave, as long as the road is clear) and from Pell: buy food at his stall when it runs short.",

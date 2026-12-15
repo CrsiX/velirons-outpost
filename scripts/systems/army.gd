@@ -63,8 +63,8 @@ func _in_state(s: int) -> Array[MilitaryUnit]:
 	return units.filter(func(u: MilitaryUnit) -> bool: return u.state == s)
 
 
-func recruit(kind: String) -> MilitaryUnit:
-	if not game.is_unlocked(kind) or not MilitaryData.find(StringName(kind)).recruit or not village.economy.spend_cost(village.recruit_cost(kind), "units"):
+func recruit(kind: StringName) -> MilitaryUnit:
+	if not game.is_unlocked(kind) or not MilitaryData.find(kind).recruit or not village.economy.spend_cost(village.recruit_cost(kind), "units"):
 		return null
 	var u := MilitaryUnit.new(kind)
 	u.village = village
@@ -87,14 +87,14 @@ func _process(delta: float) -> void:
 	for u in units:
 		match u.state:
 			MilitaryUnit.State.DOWNED:
-				# (a High Priest's aura over its barracks speeds it up)
-				u.revive_left -= delta * (Combat.revive_rate(game, u.post as Barracks) if u.revive_at_post and u.post is Barracks else 1.0)
+				# (a High Priest's aura over its bench post speeds it up)
+				u.revive_left -= delta * (Combat.revive_rate(game, u.post as BenchPost) if u.revive_at_post and u.post is BenchPost else 1.0)
 				if u.revive_left <= 0.0:
 					revive(u)
 			MilitaryUnit.State.RESERVE:
 				u.heal(Config.UNIT_REGEN * delta)
 			MilitaryUnit.State.STATIONED:
-				if u.post is Barracks and not u.out:
+				if u.post is BenchPost and not u.out:
 					u.heal(Config.UNIT_REGEN * delta)  # resting on the bench
 
 
@@ -112,8 +112,8 @@ func _post_error(unit: MilitaryUnit, post: MilitaryPost, from: Vector2i) -> Stri
 		return "Pick a finished tower, barracks or training grounds"
 	if post.village != unit.village:
 		return "That isn't your tower"
-	if not unit.fits(post.post_kind()):
-		return "A %s can't serve %s" % [unit.display_name().to_lower(), "on towers" if post.post_kind() == "tower" else "in barracks"]
+	if not unit.fits(post):
+		return "A %s can't serve %s" % [unit.display_name().to_lower(), post.where_text()]
 	if post.free_slot() < 0:
 		if post.capacity() == 1:
 			return "A unit is already marching there" if post.incoming != null else "Already manned: withdraw its unit first"
@@ -188,8 +188,8 @@ func swap_error(a: MilitaryUnit, b: MilitaryUnit) -> String:
 	for pair in [[a, pb], [b, pa]]:
 		var u: MilitaryUnit = pair[0]
 		var p: MilitaryPost = pair[1]
-		if not u.fits(p.post_kind()):
-			return "A %s can't serve %s" % [u.display_name().to_lower(), "on towers" if p.post_kind() == "tower" else "in barracks"]
+		if not u.fits(p):
+			return "A %s can't serve %s" % [u.display_name().to_lower(), p.where_text()]
 	if game.world.pathing.find_path(pa.work_tile(), pb.work_tile()).is_empty():
 		return "No path there"
 	return ""
@@ -336,14 +336,14 @@ func _free_reservation(unit: MilitaryUnit) -> void:
 		p.refresh()
 
 
-# --- barracks sorties -----------------------------------------------------------------------
+# --- bench post sorties ---------------------------------------------------------------------
 
-## A unit on a barracks bench goes out to fight (near the barracks, or to
-## guard `farm` against rats).
-func sortie(unit: MilitaryUnit, farm: Farm = null) -> void:
-	if unit.state != MilitaryUnit.State.STATIONED or unit.out or not (unit.post is Barracks):
+## A unit on a bench (BenchPost) goes out to fight (near its post, or to
+## guard `farm`, any Larder, against rats).
+func sortie(unit: MilitaryUnit, farm: Larder = null) -> void:
+	if unit.state != MilitaryUnit.State.STATIONED or unit.out or not (unit.post is BenchPost):
 		return
-	var b := unit.post as Barracks
+	var b := unit.post as BenchPost
 	unit.out = true
 	var s := _spawn_walker(unit, b.work_tile())
 	s.start_sortie(b, farm)
@@ -366,11 +366,11 @@ func back_to_bench(unit: MilitaryUnit) -> void:
 # --- downed and back ------------------------------------------------------------------------
 
 ## HP ran out (only possible outside). It vanishes and comes back later: on its
-## barracks bench if it belongs to barracks, else in the reserve.
+## bench if it belongs to a bench post, else in the reserve.
 func down(unit: MilitaryUnit, source = null) -> void:
 	if unit.is_downed():
 		return
-	var at_bench := unit.state == MilitaryUnit.State.STATIONED and unit.post is Barracks
+	var at_bench := unit.state == MilitaryUnit.State.STATIONED and unit.post is BenchPost
 	village.events.info("%s was downed by %s" % [unit.label().capitalize(), game.who(source)])
 	game.stats.count(village, "units_downed")
 	if is_instance_valid(unit.walker):
@@ -438,10 +438,10 @@ func train(unit: MilitaryUnit, amount: float) -> float:
 
 ## "" if `unit` can take upgrade `to` (its own kind: the next level; a
 ## specialisation: its level 1) now, else why not.
-func upgrade_error(unit: MilitaryUnit, to: String = "") -> String:
+func upgrade_error(unit: MilitaryUnit, to: StringName = &"") -> String:
 	if unit == null or not unit.is_available():
 		return "Not now: it's downed or away"
-	var kind := unit.kind if to == "" else to
+	var kind := unit.kind if to == &"" else to
 	for opt in unit.upgrade_options():
 		if opt["to"] == kind:
 			if not village.economy.can_afford_cost(opt["cost"]):
@@ -454,10 +454,10 @@ func upgrade_error(unit: MilitaryUnit, to: String = "") -> String:
 ## specialisation `to` (from BRANCH_MIN_LEVEL on). Paid in gold. A unit that
 ## can't stay on its post as its new kind (an Inquisitor on a tower) walks
 ## back into the reserve.
-func upgrade(unit: MilitaryUnit, to: String = "") -> bool:
+func upgrade(unit: MilitaryUnit, to: StringName = &"") -> bool:
 	if upgrade_error(unit, to) != "":
 		return false
-	var kind := unit.kind if to == "" else to
+	var kind := unit.kind if to == &"" else to
 	var opt: Dictionary = unit.upgrade_options().filter(func(o: Dictionary) -> bool: return o["to"] == kind)[0]
 	village.economy.spend_cost(opt["cost"], "upgrades")
 	var was := unit.display_name()
@@ -468,7 +468,7 @@ func upgrade(unit: MilitaryUnit, to: String = "") -> bool:
 		village.events.debug("level-up %s to level %d for %s" % [unit.label(), unit.level + 1, (opt["cost"] as Cost).text()])
 	else:
 		village.events.info("%s trained as a %s" % [was, unit.display_name()])
-		if is_instance_valid(unit.post) and unit.state in [MilitaryUnit.State.STATIONED, MilitaryUnit.State.MARCHING] and not unit.fits(unit.post.post_kind()):
+		if is_instance_valid(unit.post) and unit.state in [MilitaryUnit.State.STATIONED, MilitaryUnit.State.MARCHING] and not unit.fits(unit.post):
 			village.events.info("The %s can't serve on the %s: back to the reserve" % [unit.display_name().to_lower(), unit.post.display_name().to_lower()])
 			unstation(unit)
 	village.sound("build")
@@ -476,7 +476,7 @@ func upgrade(unit: MilitaryUnit, to: String = "") -> bool:
 	return true
 
 
-func _set_level(unit: MilitaryUnit, kind: String, level: int) -> void:
+func _set_level(unit: MilitaryUnit, kind: StringName, level: int) -> void:
 	var ratio := unit.hp / maxf(unit.max_hp(), 1.0)
 	if kind != unit.kind:
 		unit.behavior.on_leave(unit.walker if unit.out else unit.post, unit)

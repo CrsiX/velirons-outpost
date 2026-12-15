@@ -107,13 +107,13 @@ static func start(path: String, tree: SceneTree) -> String:
 	return ""
 
 
-## "" if every kind the body names exists in Config, else why it can't be loaded.
+## "" if every kind the body names exists (its data), else why it can't be loaded.
 static func check(b: Dictionary) -> String:
 	var bad := "Made with another version of the game"
 	if not b.has("map") or not b.has("villages") or not b.has("buildings") or not b.has("wrathwoods"):
 		return "Broken file"
 	for d: Dictionary in b["buildings"]:
-		if not Construction.KIND_SCRIPTS.has(d["k"]) and not World.PIECE_SCRIPTS.has(d["k"]):
+		if not BuildingData.exists(StringName(str(d["k"]))):
 			return bad
 	for d: Dictionary in b["civilians"]:
 		if not Population.ROLE_SCRIPTS.has(d["r"]):
@@ -257,7 +257,7 @@ static func capture(game: Game) -> Dictionary:
 	var world := game.world
 	var b := {}
 	b["game"] = {"game_id": game.game_id, "difficulty": int(Settings.difficulty), "clock": game.clock, "raid_rng": game.raid_rng.state,
-		"next_nid": game._next_nid, "ids": game._ids.duplicate(), "unlocks": game.unlocks.keys()}
+		"next_nid": game._next_nid, "ids": game._ids.duplicate(), "unlocks": DataTable.plain(game.unlocks.keys())}
 	b["map"] = game.map.to_bytes()
 	var live := PackedInt32Array()
 	var objs: Array = []
@@ -272,8 +272,8 @@ static func capture(game: Game) -> Dictionary:
 		objs.append(d)
 		if o is MonsterCamp:
 			for e in (o as MonsterCamp).alive():
-				guards.append({"camp": o.index, "k": e.kind, "hp": e.hp, "hs": e.hp_scale, "w": e.wave, "pos": e.grid_pos,
-					"home": (e.behavior as CampBehavior).home if e.behavior is CampBehavior else e.grid_pos, "u": e.uid, "n": e.nid, "c": e.color, "it": e.carried_item})
+				guards.append({"camp": o.index, "k": String(e.kind), "hp": e.hp, "hs": e.hp_scale, "w": e.wave, "pos": e.grid_pos,
+					"home": (e.behavior as CampBehavior).home if e.behavior is CampBehavior else e.grid_pos, "u": e.uid, "n": e.nid, "c": e.color, "it": String(e.carried_item)})
 	b["live"] = live
 	b["objects"] = objs
 	b["guards"] = guards
@@ -287,10 +287,10 @@ static func capture(game: Game) -> Dictionary:
 		var queue := PackedInt32Array()
 		for site in v.construction.queue:
 			queue.append(site.nid)
-		vs.append({"name": v.village_name, "color": v.color.to_html(false), "fallen": v.fallen, "relics": Array(v.relics),
+		vs.append({"name": v.village_name, "color": v.color.to_html(false), "fallen": v.fallen, "relics": DataTable.plain(v.relics),
 			"stand": [v.last_stand, v.stand_retry, v.hall_lost, v.no_more_stands, v.stand_emptied],
-			"res": {"done": Array(v.research.done), "cur": v.research.current, "p": v.research.progress, "paid": v.research.paid, "locked": Array(v.research.locked)},
-			"cd": v.corpses_delivered, "log": int(v.events.shown_level), "queue": queue, "arm": Array(v.armoury.items), "armr": v.armoury.reserved,
+			"res": {"done": DataTable.plain(v.research.done), "cur": String(v.research.current), "p": v.research.progress, "paid": v.research.paid, "locked": DataTable.plain(v.research.locked)},
+			"cd": v.corpses_delivered, "log": int(v.events.shown_level), "queue": queue, "arm": DataTable.plain(v.armoury.items), "armr": v.armoury.reserved,
 			"eco": {"gold": v.economy.amount("gold"), "food": v.economy.amount("food"), "materials": v.economy.amount("materials")},
 			"hero": _hero_state(v.hero)})
 	b["villages"] = vs
@@ -320,14 +320,14 @@ static func capture(game: Game) -> Dictionary:
 	for n in world.objects.get_children():
 		var tc := n as TradeCaravan
 		if tc and not tc.dead and is_instance_valid(tc.market):
-			trade.append({"n": tc.nid, "u": tc.uid, "m": tc.market.nid, "tr": int(tc.trip), "cargo": tc.cargo.duplicate(), "it": tc.item, "ip": tc.item_price,
+			trade.append({"n": tc.nid, "u": tc.uid, "m": tc.market.nid, "tr": int(tc.trip), "cargo": tc.cargo.duplicate(), "it": String(tc.item), "ip": tc.item_price,
 				"buyer": tc.buyer.id if tc.buyer else -1, "esc": tc.escrow, "dest": tc.dest, "orig": tc.origin,
 				"ret": tc.returning, "hp": tc.hp, "pos": tc.grid_pos})
 	b["trade"] = trade
 	var corpses: Array = []
 	for c in game.corpses.corpses:
 		if is_instance_valid(c):
-			corpses.append({"k": c.kind, "w": c.wave, "pos": c.grid_pos, "tl": c.time_left, "u": c.uid, "n": c.nid, "eg": c.extra_gold, "hs": c.hp_scale, "gr": [c.rises, c.rise_max, c.at_rest]})
+			corpses.append({"k": String(c.kind), "w": c.wave, "pos": c.grid_pos, "tl": c.time_left, "u": c.uid, "n": c.nid, "eg": c.extra_gold, "hs": c.hp_scale, "gr": [c.rises, c.rise_max, c.at_rest]})
 	b["corpses"] = corpses
 	b["waves"] = {"wave": game.waves.wave, "countdown": game.waves.countdown}
 	b["wrathwoods"] = game.wrathwoods.save_state()
@@ -336,7 +336,7 @@ static func capture(game: Game) -> Dictionary:
 
 
 static func _building_state(bd: Building) -> Dictionary:
-	var d := {"k": bd.kind, "t": bd.tile, "v": bd.village.id if bd.village else -1, "u": bd.uid, "n": bd.nid,
+	var d := {"k": String(bd.kind), "t": bd.tile, "v": bd.village.id if bd.village else -1, "u": bd.uid, "n": bd.nid,
 		"c": bd.complete, "p": bd.progress, "ps": bd.paid_share, "up": bd.upgrading, "upp": bd.upgrade_progress,
 		"upt": bd.upgrade_time, "td": bd.tearing_down, "tdp": bd.teardown_progress,
 		"lvl": bd.level, "hp": bd.hp, "dv": bd.devastated}
@@ -346,12 +346,12 @@ static func _building_state(bd: Building) -> Dictionary:
 		d["rp"] = {"p": bd.repair_progress, "t": bd.repair_time, "h": bd.repair_hp, "c": bd.repair_paid}
 	if bd is Hut:
 		d["ru"] = (bd as Hut).ruined
-	if bd is Farm:
-		d["st"] = (bd as Farm).stored
+	if bd is Larder:
+		d["st"] = (bd as Larder).stored
 	if bd is Market:
 		var m := bd as Market
 		d["mk"] = {"sm": m.stock_materials, "pile": m.pile.duplicate(), "pk": m.packed.duplicate(), "ord": m.orders.duplicate(true),
-			"rt": m.restock_timer, "b": m.bought, "s": m.sold, "io": m.item_offer.duplicate(), "ro": m.relic_offer.duplicate(), "st": m.stationed,
+			"rt": m.restock_timer, "b": m.bought, "s": m.sold, "io": DataTable.plain(m.item_offer), "ro": DataTable.plain(m.relic_offer), "st": m.stationed,
 			"sl": m.sales.duplicate(true)}
 	if bd is TownHall and (bd as TownHall).bench != null:
 		d["bn"] = (bd as TownHall).bench.nid  # (its bench: the post its unit names)
@@ -361,7 +361,7 @@ static func _building_state(bd: Building) -> Dictionary:
 
 
 static func _civilian_state(c: Civilian) -> Dictionary:
-	var d := {"r": c.role, "v": c.village.id, "u": c.uid, "n": c.nid, "hut": c.home_building().nid if c.home_building() != null else 0,
+	var d := {"r": String(c.role), "v": c.village.id, "u": c.uid, "n": c.nid, "hut": c.home_building().nid if c.home_building() != null else 0,
 		"hp": c.hp, "home": c.at_home, "pos": c.grid_pos, "po": Poison.capture(c)}
 	if c is Farmer:
 		var fa := c as Farmer
@@ -385,7 +385,7 @@ static func _civilian_state(c: Civilian) -> Dictionary:
 
 
 static func _gather_state(job: GatherJob) -> Dictionary:
-	return {"carried": Array(job.carried), "gold": job.carried_gold, "loot": job.loot.duplicate()}
+	return {"carried": job.carried.map(func(k: StringName) -> String: return String(k)), "gold": job.carried_gold, "loot": job.loot.duplicate()}
 
 
 static func _hero_state(h: Hero) -> Dictionary:
@@ -394,13 +394,13 @@ static func _hero_state(h: Hero) -> Dictionary:
 	return {"n": h.nid, "mode": int(h.mode), "xp": h.xp, "lvl": h.level, "hp": h.hp, "dead": h.dead, "pos": h.grid_pos, "po": Poison.capture(h),
 		"home": h.at_home, "sup": h.support_target.id if h.support_target else -1,
 		"camp": h.camp_target.index if is_instance_valid(h.camp_target) else -1,
-		"cry": [h.cry_bonus, h.cry_until], "eq": h.equipped.duplicate(),
+		"cry": [h.cry_bonus, h.cry_until], "eq": h.equipped_plain(),
 		"eqt": {"net": h.net_cooldown}, "gather": _gather_state(h.jobs[Hero.Mode.GATHER] as GatherJob),
 		"carry": carry, "from": ex.carrying_from if not carry.is_empty() else ""}
 
 
 static func _unit_state(u: MilitaryUnit) -> Dictionary:
-	var d := {"k": u.kind, "lvl": u.level, "st": int(u.state), "post": u.post.nid if is_instance_valid(u.post) else 0, "slot": u.slot,
+	var d := {"k": String(u.kind), "lvl": u.level, "st": int(u.state), "post": u.post.nid if is_instance_valid(u.post) else 0, "slot": u.slot,
 		"hp": u.hp, "rl": u.revive_left, "rap": u.revive_at_post, "txp": u.train_xp, "u": u.uid, "v": u.village.id, "n": u.nid,
 		"oo": u.original_owner.id if u.original_owner else -1, "tt": u.travel_to.id if u.travel_to else -1,
 		"cry": [u.cry_bonus, u.cry_until]}
@@ -482,7 +482,7 @@ static func restore_entities(game: Game, b: Dictionary) -> void:
 	game.clock = float(g["clock"])
 	game.raid_rng.state = int(g["raid_rng"])  # (raids go on as they would have, not from the game's start)
 	for key in g["unlocks"]:
-		game.unlocks[key] = true
+		game.unlocks[StringName(str(key))] = true
 		game.world.on_unlocked(key)
 	_restore_buildings(game, b["buildings"])
 	for i in mini(game.villages.size(), (b["villages"] as Array).size()):
@@ -497,7 +497,7 @@ static func restore_entities(game: Game, b: Dictionary) -> void:
 		v.stand_emptied = bool(stand[4])
 		var res: Dictionary = d["res"]
 		v.research.done.assign(Research.renamed(res["done"]))
-		v.research.current = str(Research.RENAMED.get(str(res["cur"]), str(res["cur"])))
+		v.research.current = StringName(str(Research.RENAMED.get(str(res["cur"]), str(res["cur"]))))
 		v.research.progress = float(res["p"])
 		v.research.paid = (res["paid"] as Dictionary).duplicate()
 		v.research.locked.assign(Research.renamed(res["locked"]))
@@ -554,7 +554,7 @@ static func _restore_buildings(game: Game, list: Array) -> void:
 	var pieces := {}
 	var benches: Array[HallBench] = []
 	for bd in world.buildings:
-		if World.PIECE_SCRIPTS.has(bd.kind):
+		if BuildingData.placed_by_map(bd.kind):
 			pieces["%s@%s" % [bd.kind, bd.tile]] = bd
 			game.unregister(bd.nid)
 		elif bd is HallBench:
@@ -562,9 +562,9 @@ static func _restore_buildings(game: Game, list: Array) -> void:
 			game.unregister(bd.nid)
 	var matched := {}
 	for d: Dictionary in list:
-		var kind: String = d["k"]
+		var kind := StringName(str(d["k"]))
 		var bd: Building
-		if World.PIECE_SCRIPTS.has(kind):
+		if BuildingData.placed_by_map(kind):
 			bd = pieces.get("%s@%s" % [kind, d["t"]])
 			if bd == null:
 				continue
@@ -576,7 +576,7 @@ static func _restore_buildings(game: Game, list: Array) -> void:
 			var vid := int(d["v"])
 			if vid < 0 or vid >= game.villages.size():
 				continue
-			bd = Construction.KIND_SCRIPTS[kind].new()
+			bd = BuildingData.find(kind).new_building()
 			bd.village = game.villages[vid]
 			bd.uid = int(d["u"])
 			bd.nid = int(d["n"])
@@ -616,8 +616,8 @@ static func _apply_building(bd: Building, d: Dictionary) -> void:
 		bd.repair_time = float(rp["t"])
 		bd.repair_hp = float(rp["h"])
 		bd.repair_paid = (rp["c"] as Dictionary).duplicate()
-	if bd is Farm:
-		(bd as Farm).stored = float(d.get("st", 0.0))
+	if bd is Larder:
+		(bd as Larder).stored = float(d.get("st", 0.0))
 	if bd is Market and d.has("mk"):
 		var m := bd as Market
 		var mk: Dictionary = d["mk"]
@@ -646,7 +646,7 @@ static func _apply_building(bd: Building, d: Dictionary) -> void:
 
 static func _restore_civilian(game: Game, d: Dictionary, field: Array[Civilian]) -> void:
 	var v := game.villages[int(d["v"])]
-	var role: String = d["r"]
+	var role := StringName(str(d["r"]))
 	var civ: Civilian = Population.ROLE_SCRIPTS[role].new()
 	civ.village = v
 	civ.setup(game, role)
@@ -735,7 +735,7 @@ static func _restore_hero(game: Game, h: Hero, d: Dictionary, field: Array[Civil
 	var eqd: Dictionary = d["eq"]
 	for slot: Variant in eqd:
 		if typeof(slot) == TYPE_INT and slot in ItemData.Slot.values() and ItemData.exists(str(eqd[slot])):
-			h.equipped[slot] = str(eqd[slot])
+			h.equipped[slot] = StringName(str(eqd[slot]))
 	h.apply_equipment()
 	var eqt: Dictionary = d.get("eqt", {})  # (her items' timers: the net's cooldown)
 	h.net_cooldown = float(eqt.get("net", 0.0))
@@ -785,7 +785,7 @@ static func _restore_unit(game: Game, d: Dictionary) -> void:
 	var pos: Vector2 = d.get("pos", Vector2(v.center))
 	match u.state:
 		MilitaryUnit.State.STATIONED:
-			if post and post.can_garrison() and _slot_free(post, u.slot) and u.fits(post.post_kind()):
+			if post and post.can_garrison() and _slot_free(post, u.slot) and u.fits(post):
 				u.post = post
 				post.set_slot(u.slot, u)
 			else:
@@ -866,7 +866,7 @@ static func _restore_trade_caravan(game: Game, d: Dictionary) -> void:
 	var bv := int(d["buyer"])
 	tc.buyer = game.villages[bv] if bv >= 0 and bv < game.villages.size() else null
 	tc.escrow = int(d["esc"])
-	tc.item = str(d.get("it", ""))
+	tc.item = StringName(str(d.get("it", "")))
 	tc.item_price = int(d.get("ip", -1))
 	tc.dest = d["dest"]
 	tc.origin = d["orig"]

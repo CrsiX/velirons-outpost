@@ -277,7 +277,7 @@ func _make_save() -> String:
 	await get_tree().process_frame
 	for v in game.villages:
 		v.economy.add("materials", 500)
-		var kind := "tower" if v.id == 0 else "farm"
+		var kind := "watchtower" if v.id == 0 else "farm"
 		for r in range(4, 12):
 			var t := v.center + Vector2i(r, r % 3)
 			if v.construction.placement_error(kind, t) == "":
@@ -318,7 +318,7 @@ func _host_resume() -> void:
 	check(game.loaded and mine.id == 1 and game.host_village() == mine and game.is_host_player(), "the host plays saved village 2 and runs the game")
 	check(mine.village_name == HOST_NAME and game.villages[0].village_name == CLIENT_NAME, "each village takes its new player's name")
 	check(mine.color == Color(str(saved[1]["color"])) and game.villages[0].color == Color(str(saved[0]["color"])), "and keeps its saved colour")
-	check(mine.buildings().any(func(b: Building) -> bool: return b is Farm and b.complete) and game.villages[0].buildings().filter(func(b: Building) -> bool: return b.kind == "tower").size() == 1,
+	check(mine.buildings().any(func(b: Building) -> bool: return b is Farm and b.complete) and game.villages[0].buildings().filter(func(b: Building) -> bool: return b.kind == "watchtower").size() == 1,
 		"the saved buildings stand in their villages")
 	var lines: Array = mine.events.entries.map(func(e: Dictionary) -> String: return str(e["text"]))
 	check(lines.has("Village %s is now played as %s" % [saved[1]["name"], HOST_NAME]), "the log says who plays which village now")
@@ -352,7 +352,7 @@ func _client_resume() -> void:
 	var game := Net.game
 	var mine := game.player_village
 	check(mine.id == 0 and mine.village_name == CLIENT_NAME and mine.color == Color(str(saved[0]["color"])), "we play village 1 under our name, in its saved colour")
-	var tower := await wait_until(func() -> bool: return mine.buildings().filter(func(b: Building) -> bool: return b.kind == "tower").size() == 1, 30.0)
+	var tower := await wait_until(func() -> bool: return mine.buildings().filter(func(b: Building) -> bool: return b.kind == "watchtower").size() == 1, 30.0)
 	check(tower, "with its saved watchtower")
 	var lines: Array = mine.events.entries.map(func(e: Dictionary) -> String: return str(e["text"]))
 	check(lines.has("Village %s is now played as %s" % [saved[0]["name"], CLIENT_NAME]), "the log says who plays which village now")
