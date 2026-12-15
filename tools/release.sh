@@ -1,9 +1,12 @@
 #!/bin/bash
 # Prepares a release from a clean HEAD: sets the version name in every Android
 # export preset, raises their version code by one and writes the fastlane
-# changelog for that code (the commit titles since the last release; edit it by
-# hand before committing if you like) and stages that file. It never commits,
-# tags or pushes: it prints the commands for that and exits.
+# changelog for that code (the commit titles since the last release), opens it
+# in $VISUAL / $EDITOR (else nano, else vi) and, once you confirm it, adds it to
+# CHANGELOG.md under "## Version v<X.Y.Z>", below its heading, and stages
+# both files.
+# Aborting at the prompt leaves the tree as it was. It never commits, tags or
+# pushes: it prints the commands for that and exits.
 #
 # The committed export_presets.cfg is what F-Droid's update check reads at the
 # newest tag, so the version lives there and not only in a build.
@@ -64,13 +67,67 @@ if [ -z "$titles" ]; then
 	echo "release: no commits since ${last_tag:-the start}, nothing to release" >&2
 	exit 1
 fi
+if [ ! -t 0 ]; then
+	echo "release: needs a terminal (it opens an editor on the changelog)" >&2
+	exit 1
+fi
+editor=${VISUAL:-${EDITOR:-}}
+if [ -z "$editor" ]; then
+	if command -v nano >/dev/null; then editor=nano; else editor=vi; fi
+fi
+
 mkdir -p "$(dirname "$changelog")"
 printf '%s\n' "$titles" > "$changelog"
-# F-Droid cuts a changelog after 500 characters.
-chars=$(wc -m < "$changelog")
-if [ "$chars" -gt 500 ]; then
-	echo "release: warning: $changelog has $chars characters, F-Droid shows only 500" >&2
+# Until the changelog is confirmed, an abort (or an error) takes it away again.
+trap 'rm -f "$changelog"' EXIT
+while true; do
+	$editor "$changelog"
+	if [ -z "$(tr -d '[:space:]' < "$changelog")" ]; then
+		echo "release: the changelog is empty"
+	else
+		echo "----- $changelog -----"
+		cat "$changelog"
+		echo "-----"
+		# F-Droid cuts a changelog after 500 characters.
+		chars=$(wc -m < "$changelog")
+		if [ "$chars" -gt 500 ]; then
+			echo "warning: $chars characters, F-Droid shows only 500"
+		else
+			echo "$chars of 500 characters"
+		fi
+	fi
+	read -r -p "Use this changelog? [y]es, [e]dit again, [a]bort: " answer
+	case "$answer" in
+		y | Y | yes)
+			if [ -n "$(tr -d '[:space:]' < "$changelog")" ]; then break; fi
+			echo "release: an empty changelog can't be used"
+			;;
+		a | A | abort)
+			echo "release: aborted, nothing changed" >&2
+			exit 1
+			;;
+	esac
+done
+trap - EXIT
+# Editors may leave the last line without its newline.
+if [ -n "$(tail -c 1 "$changelog")" ]; then echo >> "$changelog"; fi
+
+# The project's changelog: "# Changelog", then the releases, newest first, a
+# blank line before each.
+history=CHANGELOG.md
+heading="# Changelog"
+older=""
+if [ -s "$history" ]; then
+	older=$(cat "$history")
+	if [ "$(head -n 1 "$history")" = "$heading" ]; then
+		older=$(tail -n +2 "$history" | sed '/./,$!d')
+	fi
 fi
+{
+	printf '%s\n\n## Version %s\n\n' "$heading" "$tag"
+	cat "$changelog"
+	if [ -n "$older" ]; then printf '\n%s\n' "$older"; fi
+} > "$history"
 
 tmp=$(mktemp "$presets.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
@@ -84,10 +141,16 @@ awk -v code="$code" -v name="$version" '
 ' "$presets" > "$tmp"
 mv "$tmp" "$presets"
 
-git add "$changelog"
+git add "$changelog" "$history"
+if git cat-file -e "HEAD:$history" 2>/dev/null; then
+	history_undo="git restore --staged --worktree $history"
+else
+	history_undo="git rm -qf $history"
+fi
 
 cat <<DONE
-Prepared $tag (version code $code): changed $presets, wrote and staged $changelog.
+Prepared $tag (version code $code): changed $presets, wrote and staged $changelog
+and $history.
 Look at the changes (git diff HEAD), then commit, tag and push:
 
   git add $presets
@@ -106,7 +169,8 @@ download the artifact velirons-outpost-android-release from the tag's run
 and add velirons-outpost-$tag.apk to the $tag release (Edit, attach binaries).
 Keep that exact name: F-Droid's Binaries: URL fetches it. Do it soon after tagging.
 
-If you edit the changelog first, git add it again. To throw it all away instead:
+If you edit the changelogs first, git add them again. To throw it all away instead:
 
   git checkout -- $presets && git rm -qf $changelog
+  $history_undo
 DONE
