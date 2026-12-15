@@ -12,8 +12,7 @@ game's HUD is `ui/hud/hud.tscn` (class `Hud`, a CanvasLayer, which `scenes/main.
 and which composes the HUD's components), the title is `ui/title/title.tscn` (`TitleScreen`), the
 map editor's panels are `ui/editor/editor_ui.tscn`; the other files are named below. Layout sizes
 and margins live in the scenes (or as exports on their scripts); balance numbers live in
-`scripts/core/config.gd` (single values) and `data/` (tables). This document does not copy either: it says why. What is still open
-from moving the UI into scenes is in `docs/TODO-ui-scenes-plan.md`.
+`scripts/core/config.gd` (single values) and `data/` (tables). This document does not copy either: it says why.
 
 ## 0. How the UI is built
 
@@ -44,7 +43,7 @@ map editor's slices).
   and a column in the other), so a component's portrait layout is a property, not code, and
   `grayscale.tscn` (a full-rect rect whose shader, `grayscale.gdshader`, turns everything drawn
   before it grey: the pausing screens' backdrop), a shader file rather than shader code in a
-  script, so the editor shows it. `IconTokens` (the icon tokens' art and their BBCode) is a
+  script, so the editor shows it. `IconTokens` (the icon tokens' art, their BBCode, plain words and size) is a
   static class in `ui/common/` rather than part of the `Hud`: the world's floating text, the dialogs and the
   bots draw or read icon-token text without a HUD.
 - **Call down, signal up; each component refreshes itself.** `Hud` composes the game's components
@@ -59,7 +58,7 @@ map editor's slices).
   framework. Moving a piece may change how a bot reaches a node, never what it checks.
 - **Map entities are not UI.** Enemies, buildings, the hero and soldiers are `Node2D`s that draw
   themselves from generated art and their data (`data/`, `Config`). Whether and how they become scenes is a later,
-  separate stage (`docs/TODO-ui-scenes-plan.md`).
+  separate stage.
 
 ## 1. Principles
 
@@ -71,7 +70,7 @@ map editor's slices).
   window should behave like a phone, and a tablet like a desktop. Every screen listens to
   `Layout.changed` or the viewport's `size_changed` and rearranges.
 - **Costs and XP as icons.** Texts hold tokens (e.g. `{gold}`, `{xp}`, `{hp}`, `{item:<id>}`; the list is
-  `IconTokens.ART`)
+  `IconTokens.ART` and `IconTokens.ID_TAGS`)
   that a `RichButton` / `IconTokens.bbcode` draw as icons: players read the icon faster than the
   word, and the text stays translatable. Plain words stay readable through `IconTokens.plain(b)`
   (tests use it). "HP" stays a word in sentences.
