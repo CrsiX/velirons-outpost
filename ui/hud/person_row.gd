@@ -10,7 +10,7 @@ signal retire_requested(c: Civilian)
 
 ## The villager shown.
 var civilian: Civilian
-## What the status line says, without icons (Config.plain_text).
+## What the status line says, without icons (IconTokens.plain_text).
 var status_text := ""
 
 @onready var icon: TextureRect = %Icon
@@ -41,5 +41,5 @@ func refresh() -> void:
 	var s := civilian.status_text()
 	if civilian.hp < civilian.max_hp - 0.5:
 		s += "   {hp} %d / %d" % [ceili(civilian.hp), ceili(civilian.max_hp)]
-	status_text = Config.plain_text(s)
+	status_text = IconTokens.plain_text(s)
 	status.text = IconTokens.bbcode(s, status.get_theme_font_size("normal_font_size"))

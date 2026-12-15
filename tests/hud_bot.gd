@@ -41,6 +41,18 @@ func _run() -> void:
 
 # --- icons and the Army tab ---------------------------------------------------------------------
 
+## Every kind of icon token: its plain words, and the room it is given.
+func _test_icon_tokens() -> void:
+	check(IconTokens.plain_text("{item:great_axe} Great axe, {relic:hawkeye} Hawk-eye, 5 {dmg}") == "Great axe, Hawk-eye, 5 damage", "an item's and a relic's icon read as nothing in plain text")
+	check(IconTokens.ART.keys() == IconTokens.WORDS.keys(), "every fixed icon token has its plain word")
+	var font := ThemeDB.fallback_font
+	var words := font.get_string_size("5 ", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	for tok: String in ["{gold}", "{dmg}", "{adv:drill_1}", "{item:great_axe}", "{relic:hawkeye}"]:
+		var px := IconTokens.icon_size(tok, 16)
+		check("[img=%dx%d]" % [px, px] in IconTokens.bbcode("5 " + tok, 16) and is_equal_approx(IconTokens.text_width("5 " + tok, font, 16), words + px + IconTokens.ICON_GAP), "%s is measured as wide as it is drawn (%d px)" % [tok, px])
+
+
+
 func _test_ui() -> void:
 	var hud := game.hud
 	hud.build_page.refresh()
@@ -51,6 +63,7 @@ func _test_ui() -> void:
 	check(place.text == "" and place.get_combined_minimum_size().x >= 100.0, "under the icons the button has no text of its own, and still its size (%.0f px)" % place.get_combined_minimum_size().x)
 	var recruit: Button = hud.army_page.recruit_buttons["archer"]
 	check(recruit.get_node_or_null("Rich") != null and "icon_gold.svg" in (recruit.get_node("Rich") as RichTextLabel).text, "gold costs show the gold icon")
+	_test_icon_tokens()
 	hud.top_bar.hero_button.refresh()
 	check(hud.top_bar.hero_button.get_node_or_null("Rich") != null and "icon_xp.svg" in (hud.top_bar.hero_button.get_node("Rich") as RichTextLabel).text and IconTokens.plain(hud.top_bar.hero_button).begins_with("XP "), "the hero's XP shows the XP icon")
 	hud.hero_panel.visible = true

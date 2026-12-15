@@ -1,7 +1,7 @@
 class_name RichButton
 extends Button
 ## A button whose words may hold icon tokens ({gold}, {food}, {lvl}, ...; see
-## IconTokens.ART): its `Rich` label draws them as icons, and the button sizes
+## IconTokens): its `Rich` label draws them as icons, and the button sizes
 ## itself as its own text would have, icons instead of words. Without tokens
 ## it shows plain button text and the label is hidden.
 
@@ -12,7 +12,7 @@ extends Button
 		if is_node_ready():
 			_apply()
 
-## The words without icons (Config.plain_text), what the player reads.
+## The words without icons (IconTokens.plain_text), what the player reads.
 var plain_text := ""
 
 var _base_min := Vector2.ZERO
@@ -40,7 +40,7 @@ func _draw() -> void:
 
 
 func _apply() -> void:
-	plain_text = Config.plain_text(rich_text)
+	plain_text = IconTokens.plain_text(rich_text)
 	if not "{" in rich_text:
 		text = rich_text
 		_rich.visible = false
@@ -55,13 +55,8 @@ func _apply() -> void:
 	_rich.offset_left = 6 + icon_w
 	_rich.text = "[center]%s[/center]" % IconTokens.bbcode(rich_text, fs)
 	# The size the button's own text would have given it, icons instead of words.
-	var words := rich_text
-	var icons := 0
-	for tok: String in IconTokens.ART:
-		icons += words.count(tok)
-		words = words.replace(tok, "")
 	var font := get_theme_font("font")
 	var style := get_theme_stylebox("normal")
-	var w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + icons * (int(fs * 1.15) + 2) + icon_w + 12 + style.get_margin(SIDE_LEFT) + style.get_margin(SIDE_RIGHT)
+	var w := IconTokens.text_width(rich_text, font, fs) + icon_w + 12 + style.get_margin(SIDE_LEFT) + style.get_margin(SIDE_RIGHT)
 	var h := font.get_height(fs) + style.get_margin(SIDE_TOP) + style.get_margin(SIDE_BOTTOM)
 	custom_minimum_size = Vector2(maxf(_base_min.x, ceilf(w)), maxf(_base_min.y, ceilf(h)))

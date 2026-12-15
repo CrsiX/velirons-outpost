@@ -948,20 +948,6 @@ static func cost_icons(cost: Dictionary) -> String:
 	return "  ".join(parts)
 
 
-## Text with icon tokens ({gold} {food} {materials} {xp}, an advancement's
-## {adv:<id>}) as plain words (an advancement's icon: nothing).
-static func plain_text(text: String) -> String:
-	var s := text.replace("{gold}", "gold").replace("{food}", "food").replace("{materials}", "materials").replace("{xp}", "XP").replace("{hp}", "HP").replace("{dmg}", "damage").replace("{lvl}", "level")
-	var at := s.find("{adv:")
-	while at >= 0:
-		var end := s.find("}", at)
-		if end < 0:
-			break
-		s = s.substr(0, at) + s.substr(end + 1).lstrip(" ")
-		at = s.find("{adv:")
-	return s
-
-
 ## An advancement's icon (art name; tools/art/icons.py, ADV_ICONS, draws one for each).
 static func advancement_icon(id: StringName) -> String:
 	return "adv_" + String(id)

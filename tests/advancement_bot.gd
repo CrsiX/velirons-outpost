@@ -72,7 +72,7 @@ func _test_config() -> void:
 	check(orders.size() == ids.size(), "every advancement has its own place in the order")
 	check(not ids.any(func(id: String) -> bool: return AdvancementData.find(id).max_piece_level > 0 and AdvancementData.find(id).excludes != ""), "wall levels are never part of an exclusive pair")
 	check(ids.all(func(id: String) -> bool: return ResourceLoader.exists("res://art/%s.svg" % Config.advancement_icon(id))), "every advancement has its icon")
-	check(Config.plain_text("Researching {adv:drill_1} Drill I") == "Researching Drill I", "an advancement's icon token reads as nothing in plain text")
+	check(IconTokens.plain_text("Researching {adv:drill_1} Drill I") == "Researching Drill I", "an advancement's icon token reads as nothing in plain text")
 	var blank := AdvancementData.new()
 	check(AdvancementData.is_effect(&"food") and AdvancementData.is_effect(&"drill") and not AdvancementData.is_effect(&"caravans") and not AdvancementData.is_effect(&"time")
 		and AdvancementData.is_field(&"camouflage") and not AdvancementData.is_field(&"no_such") and not blank.has_effect(&"walk") and AdvancementData.find(&"quick_feet").has_effect(&"walk"),

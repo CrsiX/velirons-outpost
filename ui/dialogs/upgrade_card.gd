@@ -129,11 +129,4 @@ func _number_lines(f: Dictionary, width: float) -> Array[String]:
 func _text_width(text: String) -> float:
 	var font := _lines.get_theme_font("normal_font")
 	var size_px := _lines.get_theme_font_size("normal_font_size")
-	var px := int(size_px * 1.15)
-	var w := 0.0
-	var words := text
-	for tok: String in IconTokens.ART:
-		var n := words.count(tok)
-		w += n * (int(px * float(IconTokens.SCALE.get(tok, 1.0))) + 2)
-		words = words.replace(tok, "")
-	return w + font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+	return IconTokens.text_width(text, font, size_px)

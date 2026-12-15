@@ -484,7 +484,7 @@ func _test_teardown() -> void:
 	await wait_until(func() -> bool: return u.state == MilitaryUnit.State.STATIONED, 60.0)
 	var d := game.building_info(tower)
 	var acts: Array = d["actions"]
-	check(not acts.is_empty() and str(acts.back()["label"]).begins_with("Tear down"), "a finished building's panel ends with \"Tear down\" (%s)" % Config.plain_text(str(acts.back()["label"])))
+	check(not acts.is_empty() and str(acts.back()["label"]).begins_with("Tear down"), "a finished building's panel ends with \"Tear down\" (%s)" % IconTokens.plain_text(str(acts.back()["label"])))
 	var mats := game.economy.amount("materials")
 	check(game.command("tear_down", {"building": tower.nid})["ok"] and tower.tearing_down, "Tear down marks it, no questions asked")
 	check(u.state != MilitaryUnit.State.STATIONED and tower.garrison == null and not tower.can_garrison(), "its unit leaves at once, and nobody can be stationed there")
