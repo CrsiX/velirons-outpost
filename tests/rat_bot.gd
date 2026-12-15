@@ -329,20 +329,20 @@ func _test_villagers() -> void:
 	await clear_enemies()
 
 
-# --- defending farms -----------------------------------------------------------------------------
+# --- protecting farms -----------------------------------------------------------------------------
 
 func _test_defence() -> void:
 	var v := game.player_village
 	var hero := game.hero
 	_bench_hero(false)
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	hero.max_hp = 5000.0
 	hero.hp = 5000.0
 	var road := game.world.pathing.nearest_road(farm.tile)
 	var r := spawn("rat", Vector2(road), 30.0)
 	await wait_until(func() -> bool: return farm.has_rats(), 20.0)
 	var goes := await wait_until(func() -> bool: return hero.target == r, 10.0)
-	check(goes, "Defend: with nothing near the gates, the hero goes for rats on her farm")
+	check(goes, "Protect: with nothing near the gates, the hero goes for rats on her farm")
 	# A real threat at a gate comes first.
 	var g: Vector2i = v.gates[0]
 	var gob := spawn("goblin", Vector2(game.world.pathing.nearest_road(g + (g - v.center).sign() * 3)), 50.0)

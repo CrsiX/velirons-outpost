@@ -494,7 +494,7 @@ func _test_siren() -> void:
 	check(is_equal_approx(Combat.song_rate(game, siren.grid_pos + Vector2(20, 0)), 1.0), "not beyond her song")
 	var hero := game.hero
 	_bench_hero(false)
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	hero.set_grid_pos(Vector2(shore))
 	hero._set_home(false)
 	await wait(0.5)

@@ -93,7 +93,7 @@ reasoning:
   Farms go on meadow and by water, away from roads (rats), camps by trees. No defence building
   goes up while no farm stands, and no new post while two stand empty.
 - **The hero** explores in the early waves (during one only while no enemy is near the walls),
-  defends during waves, and between waves gathers corpses or rests when there is nothing else to
+  protects during waves, and between waves gathers corpses or rests when there is nothing else to
   do. Below a share of her HP she rests until recovered, earlier while she holds a lot of XP,
   because being downed loses it all. She levels herself at once until a set level, then banks XP
   for training.

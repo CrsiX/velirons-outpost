@@ -13,7 +13,7 @@ extends RefCounted
 
 ## The hero's modes by action (Support has none: pick it in her panel).
 const HERO_MODES := {
-	&"hero_defend": Hero.Mode.DEFEND, &"hero_build": Hero.Mode.BUILD, &"hero_explore": Hero.Mode.EXPLORE,
+	&"hero_protect": Hero.Mode.PROTECT, &"hero_build": Hero.Mode.BUILD, &"hero_explore": Hero.Mode.EXPLORE,
 	&"hero_gather": Hero.Mode.GATHER, &"hero_train": Hero.Mode.TRAIN, &"hero_rest": Hero.Mode.REST,
 }
 ## Actions that need the game's view (or open a panel): they close the tactical map first.
@@ -40,8 +40,8 @@ const GAME_HELP: Array[Array] = [
 	["Withdraw the selected unit (otherwise: hero rests)", [&"withdraw_unit"]],
 	["Repair the selected building", [&"repair"]],
 	["Repair all damaged buildings", [&"repair_all"]],
-	["Hero: Defend, Build, Explore, Gather, Train, Rest",
-		[&"hero_defend", &"hero_build", &"hero_explore", &"hero_gather", &"hero_train", &"hero_rest"]],
+	["Hero: Protect, Build, Explore, Gather, Train, Rest",
+		[&"hero_protect", &"hero_build", &"hero_explore", &"hero_gather", &"hero_train", &"hero_rest"]],
 	["Hero panel", [&"toggle_hero_panel"]],
 	["Hero: level up now", [&"hero_level_up"]],
 	["Villager list", [&"toggle_people"]],

@@ -2,17 +2,17 @@ class_name Hero
 extends Civilian
 ## The hero: part villager, part soldier, with a sword for close combat.
 ## Starts in the village centre; the player picks what she does (her mode):
-##   Defend  - waits in the centre; when enemies come near the walls she goes out
+##   Protect - waits in the centre; when enemies come near the walls she goes out
 ##             and fights them (inside the walls first, then the nearest, then the strongest).
 ##   Build / Explore / Gather - the villager jobs, done a little less well.
 ##   Train   - at training grounds with a unit ready, passes her XP on to it;
-##             without such grounds she defends instead, but drops any fight as
+##             without such grounds she protects instead, but drops any fight as
 ##             soon as a unit is ready to train.
 ##   Rest    - walks back to the village centre and goes into the town hall,
 ##             fighting nobody: out of reach and out of sight, she heals fast
 ##             there (a devastated hall: she rests in the centre instead).
-##   Support - (co-op) walks to another village (`support_target`) and defends
-##             it as in Defend mode: its gates, its centre. She keeps her XP,
+##   Support - (co-op) walks to another village (`support_target`) and protects
+##             it as in Protect mode: its gates, its centre. She keeps her XP,
 ##             heals idling in its centre, and when downed revives at home and
 ##             walks back. The village she helps can't give her orders.
 ##             Under Swift aid she may go through two open town halls
@@ -36,14 +36,14 @@ signal changed
 ## Struck down (0 HP).
 signal downed
 
-enum Mode { DEFEND, BUILD, EXPLORE, GATHER, TRAIN, REST, SUPPORT }
-const MODE_NAMES: Array[String] = ["Defend", "Build", "Explore", "Gather", "Train", "Rest", "Support"]
-## The mode as a word for her panel's title ("Hero: defending").
-const MODE_WORDS: Array[String] = ["defending", "building", "exploring", "gathering", "training", "resting", "supporting"]
+enum Mode { PROTECT, BUILD, EXPLORE, GATHER, TRAIN, REST, SUPPORT }
+const MODE_NAMES: Array[String] = ["Protect", "Build", "Explore", "Gather", "Train", "Rest", "Support"]
+## The mode as a word for her panel's title ("Hero: protecting").
+const MODE_WORDS: Array[String] = ["protecting", "building", "exploring", "gathering", "training", "resting", "supporting"]
 ## Icon per mode (art/mode_*.svg).
-const MODE_ICONS: Array[String] = ["mode_defend", "mode_build", "mode_explore", "mode_gather", "mode_train", "mode_rest", "mode_support"]
+const MODE_ICONS: Array[String] = ["mode_protect", "mode_build", "mode_explore", "mode_gather", "mode_train", "mode_rest", "mode_support"]
 
-var mode := Mode.DEFEND
+var mode := Mode.PROTECT
 var xp := 0.0
 ## 0-based: level 1 ... HeroData.max_level. Bought with her own XP; kept when downed.
 var level := 0
@@ -65,9 +65,9 @@ var _replan_in := 0.0
 ## searched for every frame.
 var _no_way: Dictionary[int, Vector2i] = {}
 var _train_acc := 0.0
-## Walking back to the village centre after a fight (Defend).
+## Walking back to the village centre after a fight (Protect).
 var _returning := false
-## Support mode: the village she goes to defend.
+## Support mode: the village she goes to protect.
 var support_target: Village = null
 ## Seconds she has been idling in the village centre (see _regen).
 var _idle_time := 0.0
@@ -140,7 +140,7 @@ func set_mode(m: int) -> void:
 	_leave_mode()
 	mode = m as Mode
 	rest_timer = 0.0  # (no rest first: the new mode starts at once)
-	_think_timer = 0.0  # (Defend looks for an enemy at once; the blow's cooldown stays)
+	_think_timer = 0.0  # (Protect looks for an enemy at once; the blow's cooldown stays)
 	_stop_evading()
 	village.events.debug("hero mode: %s" % mode_name())
 	changed.emit()
@@ -163,10 +163,10 @@ func ready_grounds() -> TrainingGrounds:
 	return best
 
 
-## What she is actually doing: Train falls back to Defend without ready grounds.
+## What she is actually doing: Train falls back to Protect without ready grounds.
 func effective_mode() -> Mode:
 	if mode == Mode.TRAIN and ready_grounds() == null:
-		return Mode.DEFEND
+		return Mode.PROTECT
 	return mode
 
 
@@ -382,8 +382,8 @@ func _tick(delta: float) -> void:
 			return
 		_end_camp()
 	match mode:
-		Mode.DEFEND:
-			_defend(delta)
+		Mode.PROTECT:
+			_protect(delta)
 		Mode.BUILD, Mode.EXPLORE, Mode.GATHER:
 			jobs[mode].tick(delta)
 			if _job_idle() and not at_home:
@@ -396,12 +396,12 @@ func _tick(delta: float) -> void:
 				_train(g, delta)
 			else:
 				_stop_training()
-				_defend(delta)  # stand-in until a unit is ready to train
+				_protect(delta)  # stand-in until a unit is ready to train
 		Mode.REST:
 			target = null
 			_return_home(delta)
 		Mode.SUPPORT:
-			_defend(delta)  # relative to base(): the village she supports
+			_protect(delta)  # relative to base(): the village she supports
 	_update_hall()
 	_regen(delta)
 
@@ -530,9 +530,9 @@ func _set_in_hall(on: bool) -> void:
 	changed.emit()
 
 
-# --- Defend -----------------------------------------------------------------------------------
+# --- Protect -----------------------------------------------------------------------------------
 
-func _defend(delta: float) -> void:
+func _protect(delta: float) -> void:
 	_think_timer -= delta
 	var lost := target != null and (not is_instance_valid(target) or target.dead)
 	if _think_timer <= 0.0 or lost:
@@ -585,7 +585,7 @@ func _fight(delta: float) -> void:
 			step_path(delta)
 
 
-## Walks back to the village centre (Defend re-targets on the way, see
+## Walks back to the village centre (Protect re-targets on the way, see
 ## _pick_enemy). Never teleports: a chase path may still be half walked.
 func _return_home(delta: float) -> void:
 	if at_home and grid_pos.distance_to(Vector2(home())) > 0.2:
@@ -1179,9 +1179,9 @@ func status() -> String:
 	if evading:
 		return "fleeing from enemies"
 	match effective_mode():
-		Mode.DEFEND:
+		Mode.PROTECT:
 			if mode == Mode.TRAIN:
-				return "defending (no unit ready at training grounds)"
+				return "protecting (no unit ready at training grounds)"
 			return "fighting a %s" % target.data().display_name.to_lower() if is_instance_valid(target) and not target.dead else "guarding the village"
 		Mode.SUPPORT:
 			var b := base()
@@ -1189,7 +1189,7 @@ func status() -> String:
 				return "fighting a %s at %s" % [target.data().display_name.to_lower(), b.village_name]
 			if b == village:
 				return "no village to support"
-			return "defending %s" % b.village_name if at_home or grid_pos.distance_to(Vector2(b.center)) < 6.0 else "on the way to %s" % b.village_name
+			return "protecting %s" % b.village_name if at_home or grid_pos.distance_to(Vector2(b.center)) < 6.0 else "on the way to %s" % b.village_name
 		Mode.REST:
 			if not at_home:
 				return "walking back to rest"

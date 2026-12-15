@@ -306,7 +306,7 @@ func _test_game() -> void:
 	for o in w.map_objects:
 		if o is Treasure and not o.looted and (o as Treasure).guard() == null:
 			loot2 = o
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	await wait_until(func() -> bool: return hero.at_home, 60.0)
 	logs.clear()
 	game.fog.reveal(Vector2(ruin.tile), 1.5, v.id)
@@ -368,7 +368,7 @@ func _test_game() -> void:
 			var again := scout.choose_target(v.center)
 			check(Vector2(again).distance_to(Vector2(fog)) <= Config.EXPLORER_BLOCKED_RADIUS and scout._blocked.is_empty(), "with them gone, that fog is next again (%s for %s)" % [again, fog])
 			runner.arrive_home()
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	await wait_until(func() -> bool: return hero.at_home, 60.0)
 	logs.clear()
 	game.fog.reveal(Vector2(camp.tile), 2.5, v.id)
@@ -385,7 +385,7 @@ func _test_game() -> void:
 	check(hero.camp_target == null and logs.any(func(l: String) -> bool: return "gives up on the" in l), "on the way, a mode button (Rest) cancels the camp order")
 	var healed := await wait_until(func() -> bool: return hero.at_home and hero.hp >= hero.max_hp, 90.0)
 	check(healed, "and resting at home she heals to full (%.0f / %.0f HP, home %s, at %s, mode %d, %.2fx)" % [hero.hp, hero.max_hp, hero.at_home, str(hero.grid_pos.snapped(Vector2(0.1, 0.1))), hero.mode, Engine.time_scale])
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	# Monsters she can't get at: she gives the order up after camp_give_up s (she isn't stuck).
 	var rock := Vector2i(-1, -1)
 	for y in game.map.size:

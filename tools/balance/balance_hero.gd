@@ -3,7 +3,7 @@ extends BalancePart
 ## The hero part of the balancing bot's player: the same for every policy
 ## (BalanceConfig.HERO; a policy may override some of its keys, "hero"). She spends her XP on levels, explores in the first
 ## waves (between them, and during them while no enemy is near the walls),
-## then trains the unit at the grounds, defends during waves, rests when she
+## then trains the unit at the grounds, protects during waves, rests when she
 ## is nearly downed (she would lose all her XP) and may be sent against known
 ## monster camps. What she does is recorded by the ledger (BalanceLedger:
 ## seconds per mode, XP by source, kills, how often she fell).
@@ -39,7 +39,7 @@ func think() -> void:
 		if not h.can_level_up() or _banking(h):
 			break
 		_cmd("hero_level_up")
-	var want := Hero.Mode.DEFEND
+	var want := Hero.Mode.PROTECT
 	var explore_waves := int(_plan["explore_waves"])
 	if _low(h):
 		_train_to = -1
@@ -49,7 +49,7 @@ func think() -> void:
 	elif _in_wave():
 		# Early waves are small: she goes on exploring (XP) unless the
 		# village needs her.
-		want = Hero.Mode.EXPLORE if _wave() < explore_waves and not _threat() else Hero.Mode.DEFEND
+		want = Hero.Mode.EXPLORE if _wave() < explore_waves and not _threat() else Hero.Mode.PROTECT
 	elif _wave() < explore_waves or _unlock_wanted(h):
 		want = Hero.Mode.EXPLORE  # (Explore goes for an awake unlock site first)
 	elif _wave() < explore_waves + 4 and _unexplored_share() > 0.5:
@@ -153,7 +153,7 @@ func _low(h: Hero) -> bool:
 
 
 ## An enemy of the wave inside the walls or near them (what draws the hero
-## out in Defend).
+## out in Protect).
 func _threat() -> bool:
 	var rect := village.rect
 	for node in p.get_tree().get_nodes_in_group("enemies"):

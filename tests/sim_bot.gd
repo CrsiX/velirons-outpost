@@ -515,27 +515,27 @@ func _run() -> void:
 	# --- hero at the start ---------------------------------------------------------
 	var hero := game.hero
 	check(hero != null and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.1 and hero.visible, "the hero starts in the village centre")
-	check(hero.mode == Hero.Mode.DEFEND and hero.xp == 0 and is_equal_approx(hero.hp, HeroData.instance().hp_at(0)), "the hero starts in Defend mode with 0 XP and full HP")
+	check(hero.mode == Hero.Mode.PROTECT and hero.xp == 0 and is_equal_approx(hero.hp, HeroData.instance().hp_at(0)), "the hero starts in Protect mode with 0 XP and full HP")
 	check(not game.population.civilians.has(hero) and game.population.count() == 4, "the hero doesn't count as a villager")
 	check(hud.top_bar.hero_button.is_visible_in_tree() and IconTokens.plain(hud.top_bar.hero_button) == "XP 0" and hud.top_bar.hero_button.icon == Art.tex("icon_hero"), "top bar shows the hero button with her XP")
 	await tap(center(hud.top_bar.hero_button))
-	check(hud.hero_panel.visible and hud.hero_panel.mode_word.text == "defending" and hud.hero_panel.mode_icon.texture == Art.tex("mode_defend"), "tapping the hero button opens her panel: \"Hero: defending\" with the shield")
+	check(hud.hero_panel.visible and hud.hero_panel.mode_word.text == "protecting" and hud.hero_panel.mode_icon.texture == Art.tex("mode_protect"), "tapping the hero button opens her panel: \"Hero: protecting\" with the shield")
 	var shown := hud.hero_panel.mode_buttons.filter(func(b: Button) -> bool: return b.visible)
 	check(shown.size() == Hero.MODE_NAMES.size() - 1 and not hud.hero_panel.mode_buttons[Hero.Mode.SUPPORT].visible and shown.all(func(b: Button) -> bool: return b.text == "" and b.icon != null), "one icon button per mode (no Support in single player)")
 	var seen_modes: Array[String] = []
 	var words: Array[String] = []
-	for i in [Hero.Mode.BUILD, Hero.Mode.EXPLORE, Hero.Mode.GATHER, Hero.Mode.TRAIN, Hero.Mode.REST, Hero.Mode.DEFEND]:
+	for i in [Hero.Mode.BUILD, Hero.Mode.EXPLORE, Hero.Mode.GATHER, Hero.Mode.TRAIN, Hero.Mode.REST, Hero.Mode.PROTECT]:
 		await tap(center(hud.hero_panel.mode_buttons[i]))
 		seen_modes.append(hero.mode_name())
 		words.append(hud.hero_panel.mode_word.text)
-	check(seen_modes == ["Build", "Explore", "Gather", "Train", "Rest", "Defend"] and words == ["building", "exploring", "gathering", "training", "resting", "defending"], "tapping a mode's icon sets it; the title names it (%s)" % str(words))
-	check(hud.hero_panel.mode_buttons[Hero.Mode.DEFEND].has_theme_stylebox_override("normal") and not hud.hero_panel.mode_buttons[Hero.Mode.REST].has_theme_stylebox_override("normal"), "the current mode's icon is framed")
+	check(seen_modes == ["Build", "Explore", "Gather", "Train", "Rest", "Protect"] and words == ["building", "exploring", "gathering", "training", "resting", "protecting"], "tapping a mode's icon sets it; the title names it (%s)" % str(words))
+	check(hud.hero_panel.mode_buttons[Hero.Mode.PROTECT].has_theme_stylebox_override("normal") and not hud.hero_panel.mode_buttons[Hero.Mode.REST].has_theme_stylebox_override("normal"), "the current mode's icon is framed")
 	var col := hud.hero_panel.mode_buttons[0].get_parent()
 	check(col.get_index() < hud.hero_panel.level_button.get_index() and hud.hero_panel.stats.get_index() < col.get_index() and hud.hero_panel.goto_button.get_index() == hud.hero_panel.goto_button.get_parent().get_child_count() - 1, "order: stats, mode icons, level up, ..., Go to hero last")
 	hero.set_mode(Hero.Mode.TRAIN)
 	hud.hero_panel.refresh()
 	check(hud.hero_panel.train_label.visible and "Training Grounds" in hud.hero_panel.train_label.text and "Training Grounds" in hud.hero_panel.mode_hint.text, "Train mode says it needs training grounds")
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	game.camera.focus(game.camera.position + Vector2(900, 400))
 	await tap(center(hud.hero_panel.goto_button))
 	check(game.camera.position.distance_to(hero.position) < 2.0, "'Go to hero' centres the camera on her")
@@ -1646,7 +1646,7 @@ func _run() -> void:
 	get_tree().quit(1 if failures.size() > 0 else 0)
 
 
-## The hero: defend, downed and revival, villager jobs, training grounds.
+## The hero: protect, downed and revival, villager jobs, training grounds.
 func _test_hero(far: Vector2i) -> void:
 	var map := game.map
 	var hero := game.hero
@@ -1663,11 +1663,11 @@ func _test_hero(far: Vector2i) -> void:
 	for u in game.army.units:
 		military_xp0[u] = [u.level, u.train_xp]
 
-	# Defend: goes out to an enemy near a gate, fights it, gains XP; it fights back.
+	# Protect: goes out to an enemy near a gate, fights it, gains XP; it fights back.
 	var gate: Vector2i = open_gate()
 	var brute := spawn_dummy("goblin", Vector2(outside_gate(gate, 3)), 1000.0, far)
 	var went_out := await wait_until(func() -> bool: return hero.target == brute and not hero.at_home, 5.0)
-	check(went_out, "Defend: the hero goes out to an enemy approaching a gate")
+	check(went_out, "Protect: the hero goes out to an enemy approaching a gate")
 	var hp_b := brute.hp
 	var fought := await wait_until(func() -> bool: return brute.hp < hp_b and hero.hp < hero.max_hp, 40.0)
 	check(fought, "the hero fights it with her sword, and it fights back")
@@ -1759,7 +1759,7 @@ func _test_hero(far: Vector2i) -> void:
 	hall.devastated = false
 	check(await wait_until(func() -> bool: return hero.in_hall, 10.0), "(back in once it stands)")
 	hero.hp = hero.max_hp
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	await frames(2)
 	check(not hero.in_hall and hero.visible and hero.is_in_group("melee_defenders") and hero.is_in_group("villagers") and hero.grid_pos.distance_to(hall.door_spot()) < 0.5, "a new order brings her out of the door")
 	var to_centre := await wait_until(func() -> bool: return hero.at_home and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.2, 10.0)
@@ -1857,14 +1857,14 @@ func _test_hero(far: Vector2i) -> void:
 	hero.set_mode(Hero.Mode.GATHER)
 	await frames(2)
 	check(fled_e and hero.evading, "fleeing in Explore, switched to Gather with the enemy still near: she flees on")
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	await frames(2)
 	var away := hero.grid_pos.distance_to(Vector2(game.player_village.center))
-	check(not hero.evading and not hero.at_home and away > 3.0, "switched to Defend while fleeing: she stops at once, out in the field (%.1f tiles out)" % away)
+	check(not hero.evading and not hero.at_home and away > 3.0, "switched to Protect while fleeing: she stops at once, out in the field (%.1f tiles out)" % away)
 	var hit := await wait_until(func() -> bool: return chaser.hp < chaser.max_hp, 10.0)
 	check(hit and hero.target == chaser, "and fights the enemy right there")
-	# Switching modes back and forth while she fights (Defend -> Explore ->
-	# Defend every few frames): her blows never come faster than the cooldown.
+	# Switching modes back and forth while she fights (Protect -> Explore ->
+	# Protect every few frames): her blows never come faster than the cooldown.
 	var blow_times: Array[float] = []
 	var hp_was := chaser.hp
 	var t_sw := 0.0
@@ -1873,7 +1873,7 @@ func _test_hero(far: Vector2i) -> void:
 		n_frame += 1
 		if n_frame % 3 == 0:
 			hero.set_mode(Hero.Mode.EXPLORE)
-			hero.set_mode(Hero.Mode.DEFEND)
+			hero.set_mode(Hero.Mode.PROTECT)
 		await get_tree().process_frame
 		t_sw += get_process_delta_time()
 		if chaser.hp < hp_was:
@@ -1883,7 +1883,7 @@ func _test_hero(far: Vector2i) -> void:
 	for k in range(1, blow_times.size()):
 		gap = minf(gap, blow_times[k] - blow_times[k - 1])
 	check(blow_times.size() >= 3 and gap >= HeroData.instance().attack_cooldown - 0.02, "switching modes while she fights gives no faster blows (%d blows in 8 s, the closest %.2f s apart, cooldown %.1f s)" % [blow_times.size(), gap, HeroData.instance().attack_cooldown])
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	chaser.take_damage(1e9)
 	hero.set_mode(Hero.Mode.EXPLORE)
 
@@ -1909,10 +1909,10 @@ func _test_hero(far: Vector2i) -> void:
 	var built := await wait_until(func() -> bool: return grounds.complete, 120.0)
 	check(built and hero.xp > xp_b, "she finishes the training grounds and earns XP while building (+%d)" % (hero.xp - xp_b))
 
-	# Train without a unit there: she defends instead, and drops the fight once a unit is ready.
+	# Train without a unit there: she protects instead, and drops the fight once a unit is ready.
 	hero.set_mode(Hero.Mode.TRAIN)
 	await frames(2)
-	check(hero.effective_mode() == Hero.Mode.DEFEND and "defending" in hero.status(), "Train with no unit at the grounds: the hero defends")
+	check(hero.effective_mode() == Hero.Mode.PROTECT and "protecting" in hero.status(), "Train with no unit at the grounds: the hero protects")
 	hud.hero_panel.visible = true
 	hud.hero_panel.refresh()
 	check("No unit ready" in hud.hero_panel.train_label.text and not hud.hero_panel.train_bar.visible, "the panel says no unit is ready")
@@ -1952,7 +1952,7 @@ func _test_hero(far: Vector2i) -> void:
 		await get_tree().process_frame
 		t_pause += get_process_delta_time() / maxf(Engine.time_scale, 0.001)
 	check(hero.xp == 25 and archer.train_xp == 0.0, "during the pause (%.0f s, even at %.0fx speed) no XP goes on" % [HeroData.instance().train_pause, Engine.time_scale])
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	await frames(2)
 	check(hero.xp == 25 and hero.train_pause == 0.0, "changing her mode then keeps her XP")
 	hero.set_mode(Hero.Mode.TRAIN)
@@ -1969,14 +1969,14 @@ func _test_hero(far: Vector2i) -> void:
 	while archer.can_train():
 		archer.level += 1
 	await wait(0.5)
-	check(not grounds.is_ready_for_training() and hero.effective_mode() == Hero.Mode.DEFEND, "a fully trained unit frees the hero to defend")
+	check(not grounds.is_ready_for_training() and hero.effective_mode() == Hero.Mode.PROTECT, "a fully trained unit frees the hero to protect")
 	var others_ok := true
 	for u in military_xp0:
 		if is_instance_valid(u) and u != archer:
 			others_ok = others_ok and u.level == military_xp0[u][0] and u.train_xp == military_xp0[u][1]
 	check(others_ok, "other military units gain no XP from fighting")
 	game.army.unstation(archer)
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	hud.hero_panel.visible = false
 	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 

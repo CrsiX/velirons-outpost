@@ -21,7 +21,7 @@ docs/world-objects-design.md §9 for the special objects she claims and loots.
 - **No hut, no upkeep:** she eats nothing, doesn't count as a villager or towards the hut cap,
   and isn't in the villager list. She is the player's one flexible agent, not a population
   unit, so losing her never starves or shrinks the village.
-- **The player picks her mode**; she carries it out on her own. Seven modes: Defend (default),
+- **The player picks her mode**; she carries it out on her own. Seven modes: Protect (default),
   Build, Explore, Gather, Train, Rest, Support (co-op only). An order to attack a monster camp
   overrides the mode until the camp is cleared.
 - **XP** comes from fighting, building, exploring, looting and gathering. She spends it on her
@@ -40,7 +40,7 @@ regeneration). The design points behind them:
 - In the villager jobs she is deliberately a little worse than the specialist (half a builder's
   speed, a smaller reveal radius than an explorer, a smaller load than a gatherer). She can fill
   a gap, but never replaces the villagers.
-- `leash` bounds how far Defend chases, so she can't be lured across the map; `alert_radius`
+- `leash` bounds how far Protect chases, so she can't be lured across the map; `alert_radius`
   makes her react to the walls, not just the gates.
 
 ## 2.1 Her look in a game of several villages
@@ -75,7 +75,7 @@ loot she is carrying (§4.3). The new mode starts at once, wherever she is, with
 mode button is always an immediate command:
 
 - **While she flees** (Build / Explore / Gather) she stops running and takes up the new mode
-  out there. Defend fights the enemy she ran from if it is in sight, else she walks back and takes
+  out there. Protect fights the enemy she ran from if it is in sight, else she walks back and takes
   on what comes her way (even beyond the leash). Only a switch to another of the three villager
   modes with an enemy still close keeps her running (`Hero._stop_evading`). A camp order stops the
   running too.
@@ -85,7 +85,7 @@ mode button is always an immediate command:
 - **Build / Explore / Gather out in the field** with nothing to do yet: she walks back to the centre
   and starts work as soon as there is some (`Hero._job_idle`).
 
-### 4.1 Defend (default)
+### 4.1 Protect (default)
 
 - She waits in the village centre. The choice of enemy is rethought often (`Hero._pick_enemy`).
 - **Who counts:** ground enemies within the leash of the centre that are inside the walls, near
@@ -117,7 +117,7 @@ mode button is always an immediate command:
   ready she strikes back once (`counter_strike`), so she isn't a punching bag but is no anti-air.
 - With no target she walks back on a real path from where she stands (never teleports, never a
   step back to her tile's centre first) and keeps looking on the way.
-- She doesn't flee in this mode: Defend is the mode where she is meant to be in danger.
+- She doesn't flee in this mode: Protect is the mode where she is meant to be in danger.
 
 ### 4.2 Build
 
@@ -180,7 +180,7 @@ she can do and what is most valuable first:
 ### 4.6 Train
 
 - **Needs** training grounds of her village with a unit stationed there that isn't at max level.
-  **Without** she defends instead and drops any fight the moment a unit becomes ready, so
+  **Without** she protects instead and drops any fight the moment a unit becomes ready, so
   selecting Train never leaves her idle and defenceless.
 - **At the grounds** she walks to their work tile and passes on XP at a steady rate, never past
   what the unit's next level needs. XP needed is the kind's `train_xp` curve (`data/military/<kind>.tres`),
@@ -201,7 +201,7 @@ she can do and what is most valuable first:
   nobody and fleeing from nobody, healing fast (§5) until the player changes the mode. It is the
   "keep her safe" button. Inside she is out of sight and out of every enemy's reach (off the
   `melee_defenders` and `villagers` lists), like a villager in a hut.
-- **Why inside:** the hall gives Rest a real trade-off against idling in Defend: she heals much
+- **Why inside:** the hall gives Rest a real trade-off against idling in Protect: she heals much
   faster but takes no part in anything, while in the centre she heals slowly and keeps watch.
 - Any other mode, an order (a camp to attack) or a devastated hall brings her out at once, out
   of the door, and her mode walks her on from the path in front of it; with the hall devastated
@@ -219,7 +219,7 @@ she can do and what is most valuable first:
 
 - Only with more than one village. Picking it without a target sends her to the nearest other
   village; the second panel button (`hero_support`) changes which.
-- She walks there and **defends it exactly as in Defend mode**, relative to its centre and walls
+- She walks there and **protects it exactly as in Protect mode**, relative to its centre and walls
   (`base()`), including rats on its farms. She heals idling in its centre and keeps earning XP.
 - The village she helps can't give her orders, so help can't be turned into a hijack.
 - **Downed** there, she revives in her own village after the wave and walks back.

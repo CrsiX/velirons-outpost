@@ -58,7 +58,7 @@ Non-goals:
   other role is recruited during the steps, so each recruit is a lesson. No
   explorer at the start fits the hero step: the hero is the one who uncovers
   the fog, so the player sees it happen.
-- **The hero starts in Rest mode**, not Defend, so the tower, not she, does
+- **The hero starts in Rest mode**, not Protect, so the tower, not she, does
   the fighting in wave 1 and the player sees what a tower does.
 - **Waves wait** (no countdown; the wave text says so): the player sets the
   pace, and a step is never interrupted by an enemy it didn't prepare for.

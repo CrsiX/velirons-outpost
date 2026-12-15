@@ -604,7 +604,7 @@ func _walk(_delta: float) -> void:
 	game.camera.focus(h.position)
 	if h.at_home and h.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.2:
 		phase = Phase.ARRIVAL
-		h.set_mode(Hero.Mode.DEFEND)  # (no resting, no snoring: she's home)
+		h.set_mode(Hero.Mode.PROTECT)  # (no resting, no snoring: she's home)
 		if is_instance_valid(tent_node):
 			tent_node.queue_free()  # (packed up and brought home)
 		card.visible = false
@@ -641,7 +641,7 @@ func hero_moves_out(tile: Vector2i) -> void:
 
 func _begin_play() -> void:
 	phase = Phase.PLAY
-	game.hero.set_mode(Hero.Mode.DEFEND)
+	game.hero.set_mode(Hero.Mode.PROTECT)
 	card.visible = true
 	if not steps.is_empty():
 		_begin(0)

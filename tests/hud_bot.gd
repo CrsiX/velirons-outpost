@@ -725,10 +725,10 @@ func _test_hotkeys() -> void:
 	# The hero's modes: P / B / E / G / Y / R.
 	var was_mode: int = game.hero.mode
 	var modes_ok := true
-	for pair in [[KEY_B, Hero.Mode.BUILD], [KEY_E, Hero.Mode.EXPLORE], [KEY_G, Hero.Mode.GATHER], [KEY_R, Hero.Mode.REST], [KEY_P, Hero.Mode.DEFEND]]:
+	for pair in [[KEY_B, Hero.Mode.BUILD], [KEY_E, Hero.Mode.EXPLORE], [KEY_G, Hero.Mode.GATHER], [KEY_R, Hero.Mode.REST], [KEY_P, Hero.Mode.PROTECT]]:
 		hud.game_keys._unhandled_key_input(_press(pair[0]))
 		modes_ok = modes_ok and game.hero.mode == pair[1]
-	check(modes_ok and Game.SPEEDS[hud.game.speed_index] == 4.0, "B / E / G / R / P switch the hero to Build / Explore / Gather / Rest / Defend (P no longer pauses)")
+	check(modes_ok and Game.SPEEDS[hud.game.speed_index] == 4.0, "B / E / G / R / P switch the hero to Build / Explore / Gather / Rest / Protect (P no longer pauses)")
 	game.command("hero_mode", {"mode": was_mode})
 	# U: the selected wall tower is upgraded (queued for a builder).
 	var corner: Building = game.player_village.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower" and b.can_upgrade())[0]

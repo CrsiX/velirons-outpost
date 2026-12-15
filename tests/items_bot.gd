@@ -175,7 +175,7 @@ func _test_swaps() -> void:
 	check(game.command("equip", {"item": "lance"})["ok"] and h.worn(ItemData.Slot.WEAPON) == "lance" and arm.has("mace"), "inside the hall: a swap")
 	check(game.command("equip", {"item": "mace"})["ok"] and h.worn(ItemData.Slot.WEAPON) == "mace" and arm.has("lance") and h.in_hall, "inside the hall: and back, still inside")
 	h._set_in_hall(false)
-	h.mode = Hero.Mode.DEFEND
+	h.mode = Hero.Mode.PROTECT
 	game.tutorial_mode = true
 	check(not game.items_enabled() and h.swap_error() != "" and not give("net")["ok"], "the tutorial has no equipment")
 	game.tutorial_mode = false
@@ -511,7 +511,7 @@ func _test_sources() -> void:
 	game.command("hero_mode", {"mode": Hero.Mode.GATHER})
 	check(await wait_until(func() -> bool: return v.armoury.has("lance"), 120.0), "the hero gathering brings it to the armoury")
 	check(_item_sacks().is_empty(), "and the sack is gone")
-	game.command("hero_mode", {"mode": Hero.Mode.DEFEND})
+	game.command("hero_mode", {"mode": Hero.Mode.PROTECT})
 	_bench_hero(true)
 	reset_hero()
 	# Brought home to a full armoury: it waits by the town hall.

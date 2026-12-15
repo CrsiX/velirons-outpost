@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://ui/hud/hero_panel.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="2_rich"]
 [ext_resource type="Texture2D" path="res://art/icon_hero.svg" id="3_hero"]
-[ext_resource type="Texture2D" path="res://art/mode_defend.svg" id="m0_defend"]
+[ext_resource type="Texture2D" path="res://art/mode_protect.svg" id="m0_protect"]
 [ext_resource type="Texture2D" path="res://art/mode_build.svg" id="m1_build"]
 [ext_resource type="Texture2D" path="res://art/mode_explore.svg" id="m2_explore"]
 [ext_resource type="Texture2D" path="res://art/mode_gather.svg" id="m3_gather"]
@@ -48,7 +48,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 mouse_filter = 2
-texture = ExtResource("m0_defend")
+texture = ExtResource("m0_protect")
 expand_mode = 1
 stretch_mode = 5
 
@@ -57,7 +57,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeadingLabel"
-text = "defending"
+text = "protecting"
 
 [node name="CloseButton" type="Button" parent="Box/Head" unique_id=1751559802]
 unique_name_in_owner = true
@@ -126,13 +126,13 @@ expand_icon = true
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="DefendButton" type="Button" parent="Box/Modes" unique_id=546454480]
+[node name="ProtectButton" type="Button" parent="Box/Modes" unique_id=546454480]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(42, 46)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-icon = ExtResource("m0_defend")
+icon = ExtResource("m0_protect")
 icon_alignment = 1
 expand_icon = true
 

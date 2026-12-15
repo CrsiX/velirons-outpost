@@ -347,7 +347,7 @@ func _play_through() -> void:
 	check(sc.cutscene != null, "the arrival plays")
 	said = await _watch(sc.cutscene)
 	check(said.has("einar") and said.has("brenna"), "Einar greets her (%s)" % str(said))
-	check(sc.phase == ScenarioRunner.Phase.PLAY and game.hero.mode == Hero.Mode.DEFEND, "play: Brenna defends")
+	check(sc.phase == ScenarioRunner.Phase.PLAY and game.hero.mode == Hero.Mode.PROTECT, "play: Brenna protects")
 
 	print("-- card 1: huts")
 	check(await _at_card(0, 2.0) and sc.card.lesson_title() == "Rebuild the huts", "card 1: rebuild the huts")
@@ -419,7 +419,7 @@ func _play_through() -> void:
 	check(await wait_until(func() -> bool: return sc.pieces("hut").all(sc.whole), 600.0), "every hut rebuilt")
 	cmd("recruit_villager", {"role": "builder"})
 	check(await wait_until(func() -> bool: return (sc.pieces("gate") + sc.pieces("wall") + sc.pieces("wall_tower")).all(sc.whole), 600.0), "every gate, wall and wall tower repaired")
-	game.hero.set_mode(Hero.Mode.DEFEND)
+	game.hero.set_mode(Hero.Mode.PROTECT)
 	for n in range(game.waves.wave + 1, 6):
 		await wait_until(func() -> bool: return game.waves.can_call(), 300.0)
 		check(cmd("call_wave")["ok"], "wave %d is called" % n)
@@ -763,7 +763,7 @@ func _scenario_2() -> void:
 	check(await wait_until(func() -> bool: return sc.step == 4, 5.0), "the level card")
 	check(game.hero.can_level_up() and cmd("hero_level_up")["ok"], "Brenna has the XP and levels up")
 	check(await wait_until(func() -> bool: return sc.step == 5, 5.0), "the barracks card")
-	cmd("hero_mode", {"mode": Hero.Mode.DEFEND})
+	cmd("hero_mode", {"mode": Hero.Mode.PROTECT})
 	var bspot: Vector2i = sc.highlight.tiles[0] if not sc.highlight.tiles.is_empty() else find_spot("barracks", v.center)
 	check(cmd("place_building", {"kind": "barracks", "tile": bspot})["ok"], "barracks on the marked spot")
 	check(cmd("recruit_unit", {"kind": "shield_bearer"})["ok"], "a shield bearer")
@@ -883,7 +883,7 @@ func _scenario_3() -> void:
 	Engine.time_scale = 4.0
 	cmd("hero_mode", {"mode": Hero.Mode.EXPLORE})
 	check(await wait_until(func() -> bool: return sc.ruin_sites.any(sc.claimed), 400.0), "Brenna claims a ruin")
-	cmd("hero_mode", {"mode": Hero.Mode.DEFEND})
+	cmd("hero_mode", {"mode": Hero.Mode.PROTECT})
 	game.waves.hold = true  # (no new waves while the builders are out on the road; released for the win)
 	v.economy.add("materials", 800)
 	v.economy.add("gold", 1500)
@@ -952,7 +952,7 @@ func _scenario_3() -> void:
 	game.hero.xp = 500
 	cmd("hero_mode", {"mode": Hero.Mode.TRAIN})
 	check(await wait_until(func() -> bool: return trainee.level >= 1, 180.0), "Brenna trains it up a level (mode %s xp %d unit %s L%d txp %.0f/%.0f %s; paused %s phase %d cut %s journal %s)" % [game.hero.mode_name(), game.hero.xp, trainee.kind, trainee.level + 1, trainee.train_xp, trainee.train_xp_needed(), game.hero.status(), get_tree().paused, sc.phase, sc.cutscene != null, sc.journal.title() if sc.journal.visible else "-"])
-	cmd("hero_mode", {"mode": Hero.Mode.DEFEND})
+	cmd("hero_mode", {"mode": Hero.Mode.PROTECT})
 	for s in sc.ruin_sites:
 		var post := sc.restored(s) as MilitaryPost
 		cmd("recruit_unit", {"kind": "shield_bearer" if post is Barracks else "archer"})
@@ -1115,7 +1115,7 @@ func _scenario_4() -> void:
 	check(await wait_until(func() -> bool: return tower.complete, 200.0), "it stands")
 	cmd("station_unit", {"unit": game.army.reserve()[0].nid, "post": tower.nid})
 	check(await wait_until(func() -> bool: return sc.step == 2, 120.0), "manned: the harbour is guarded; the call card")
-	cmd("hero_mode", {"mode": Hero.Mode.DEFEND})
+	cmd("hero_mode", {"mode": Hero.Mode.PROTECT})
 
 	print("-- scenario 4: the waves, the offer, the coins")
 	var guard := Timer.new()
@@ -1315,7 +1315,7 @@ func _scenario_5() -> void:
 	check(lib.size() == legion_names.size() and lib.size() == 9 and lib.all(func(e: Dictionary) -> bool: return (e["facts"] as PackedStringArray).has("The Dread Legion: people, bound to Rhodri. Only in the campaign")), "the library has every Legion kind, as people (%d)" % lib.size())
 
 	print("-- scenario 5: the evidence")
-	cmd("hero_mode", {"mode": Hero.Mode.DEFEND})
+	cmd("hero_mode", {"mode": Hero.Mode.PROTECT})
 	var pages := 0
 	for o: Treasure in ev:
 		o.mark_looted()
@@ -1453,7 +1453,7 @@ func _scenario_6() -> void:
 	check(await wait_until(func() -> bool: return sc.cutscene != null, 5.0), "a scene at the chapel")
 	await _skip_scene()
 	Engine.time_scale = 1.0
-	cmd("hero_mode", {"mode": Hero.Mode.DEFEND})
+	cmd("hero_mode", {"mode": Hero.Mode.PROTECT})
 	check(await _at_card(1, 10.0), "the fallen card")
 	check(sc.card.lesson_title() == "The fallen" and not sc.card.lesson_text().contains("recruit"), "it doesn't say to recruit gatherers")
 	check(sc.steps.size() == 2, "no acolyte card")
@@ -1611,7 +1611,7 @@ func _scenario_7() -> void:
 			cmd("hero_mode", {"mode": Hero.Mode.EXPLORE})
 		if checked_in and not apprentice and game.is_unlocked("apprentice"):
 			apprentice = true
-			cmd("hero_mode", {"mode": Hero.Mode.DEFEND})
+			cmd("hero_mode", {"mode": Hero.Mode.PROTECT})
 		if trust >= 2 and not checked_build:
 			checked_build = true
 			check(cmd("place_building", {"kind": "tower", "tile": find_spot("tower", v.center + Vector2i(6, 3))})["ok"], "after wave 7 new buildings")
@@ -2117,7 +2117,7 @@ func _s9_rescued() -> void:
 	cmd("hero_mode", {"mode": Hero.Mode.EXPLORE})
 	check(await wait_until(func() -> bool: return _s9()._relic_at(sc) != "crypt", 600.0), "Brenna takes the relic%s" % _s9_why())
 	if _s9()._relic_at(sc) == "hero":
-		cmd("hero_mode", {"mode": Hero.Mode.DEFEND})
+		cmd("hero_mode", {"mode": Hero.Mode.PROTECT})
 		check(await wait_until(func() -> bool: return _s9()._relic_at(sc) == "ground", 3.0), "switched out of Explore on the way, she drops it: it lies on the ground")
 		var dropped: Treasure = sc.mark.get("sack")
 		check(dropped != null and dropped.art() == "relic_sword" and dropped.lootable(), "the sword on the ground, for anyone to pick up")

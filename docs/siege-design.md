@@ -264,7 +264,7 @@ scenario tactics later.
 
 ## 6. The hero
 
-In Defend mode she watches the whole wall ring, not just the gates, so a breach anywhere
+In Protect mode she watches the whole wall ring, not just the gates, so a breach anywhere
 draws her. Enemies inside the walls come first, then the nearest, then the strongest. In
 Build mode she repairs like a builder.
 

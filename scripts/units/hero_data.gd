@@ -24,12 +24,12 @@ enum XpAction { HIT, KILL, BUILD_SECOND, EXPLORE, CORPSE, LOOT, SALVAGE }
 @export var category := Damage.Category.PURE
 ## Surveillance while outside.
 @export var sight := 0.0
-## Defend: enemies this close to the village's walls (the whole wall ring,
+## Protect: enemies this close to the village's walls (the whole wall ring,
 ## measured from its rect) draw her out.
 @export var alert_radius := 0.0
-## Defend: she won't chase farther than this from the centre.
+## Protect: she won't chase farther than this from the centre.
 @export var leash := 0.0
-## Defend, picking a target (Hero._target_cost, in tiles of walking): every
+## Protect, picking a target (Hero._target_cost, in tiles of walking): every
 ## other enemy within pick_group_radius tiles of one makes it worth this many
 ## tiles more.
 @export var pick_group_tiles := 0.0

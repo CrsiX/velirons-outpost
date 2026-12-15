@@ -40,7 +40,7 @@ bearers and earth elementals are melee; a halberdier is melee with a longer reac
 
 ### 2.1a Who engages them *(decided)*
 
-Not only towers: the hero (in Defend) and barracks sorties go for a surfaced water mob under
+Not only towers: the hero (in Protect) and barracks sorties go for a surfaced water mob under
 their usual rules. A mob is a target for a melee unit only if it can stand on a non-deep tile
 next to it; ranged units use their range. Submerged mobs are never targets.
 

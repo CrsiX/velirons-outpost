@@ -20,9 +20,9 @@ const MODE_HINTS: Array[String] = [
 	"Builds like a builder, at half speed.",
 	"Explores like an explorer, with a shorter sight range.",
 	"Gathers corpses like a gatherer, 2 at a time.",
-	"Passes her XP on to the unit at the Training Grounds (free level-ups). Only useful with Training Grounds and a unit stationed there; otherwise she defends.",
+	"Passes her XP on to the unit at the Training Grounds (free level-ups). Only useful with Training Grounds and a unit stationed there; otherwise she protects the village.",
 	"Walks back to the village centre and rests there, fighting nobody, healing as she idles.",
-	"Walks to another village and defends it like at home: its gates, its centre. She keeps her XP and heals there. That village can't give her orders.",
+	"Walks to another village and protects it like at home: its gates, its centre. She keeps her XP and heals there. That village can't give her orders.",
 ]
 ## Seconds between refreshes while open (HP, status and training change all the time).
 const TICK := 0.25
@@ -55,7 +55,7 @@ var _tick := 0.0
 func _ready() -> void:
 	visible = false  # (shown in the editor; closed until opened)
 	PopupStack.register(self, close)
-	mode_buttons.assign([%DefendButton, %BuildButton, %ExploreButton, %GatherButton, %TrainButton, %RestButton, %SupportModeButton])
+	mode_buttons.assign([%ProtectButton, %BuildButton, %ExploreButton, %GatherButton, %TrainButton, %RestButton, %SupportModeButton])
 	for i in mode_buttons.size():
 		var b := mode_buttons[i]
 		b.tooltip_text = Hero.MODE_NAMES[i]
@@ -140,7 +140,7 @@ func refresh() -> void:
 	train_bar.visible = h.mode == Hero.Mode.TRAIN and u != null
 	if h.mode == Hero.Mode.TRAIN:
 		if u == null:
-			train_label.text = "No unit ready at any Training Grounds: defending instead."
+			train_label.text = "No unit ready at any Training Grounds: protecting instead."
 		else:
 			train_label.text = "%s level %d -> %d: %d / %d XP needed. Hero has %d XP to give." % [u.display_name(), u.level + 1, u.level + 2, int(u.train_xp), int(u.train_xp_needed()), h.xp]
 			if h.train_pause > 0.0:

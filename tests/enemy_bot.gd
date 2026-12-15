@@ -241,7 +241,7 @@ func _test_gargoyle() -> void:
 	var near := Vector2(road_out(2))
 	var g2 := spawn("gargoyle", near, 5.0)
 	_bench_hero(false)
-	game.hero.set_mode(Hero.Mode.DEFEND)
+	game.hero.set_mode(Hero.Mode.PROTECT)
 	await frames(2)
 	check(game.hero._pick_enemy() == null, "the hero doesn't go for a gargoyle at the gate")
 	var el: Summon = preload("res://scripts/units/summon.gd").new()

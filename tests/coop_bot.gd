@@ -410,17 +410,17 @@ func _test_help() -> void:
 	await clear_enemies()
 	var hero := v0.hero
 	await _tap(hud.top_bar.hero_button)
-	check(not hud.hero_panel.support_button.is_visible_in_tree(), "(Defend: no support toggle)")
+	check(not hud.hero_panel.support_button.is_visible_in_tree(), "(Protect: no support toggle)")
 	check(game.command("hero_mode", {"mode": Hero.Mode.SUPPORT})["ok"] and hero.support_target == v1, "Support mode picks the other village")
 	hud.hero_panel.refresh()
 	await frames(2)
-	check(hud.hero_panel.support_button.is_visible_in_tree() and v1.village_name in hud.hero_panel.support_button.text and "defends it" in hud.hero_panel.mode_hint.text and hud.hero_panel.mode_word.text == "supporting" and hud.hero_panel.mode_buttons[Hero.Mode.SUPPORT].visible, "the panel shows a second toggle with the village she supports (\"Hero: supporting\", Support icon shown in co-op)")
+	check(hud.hero_panel.support_button.is_visible_in_tree() and v1.village_name in hud.hero_panel.support_button.text and "protects it" in hud.hero_panel.mode_hint.text and hud.hero_panel.mode_word.text == "supporting" and hud.hero_panel.mode_buttons[Hero.Mode.SUPPORT].visible, "the panel shows a second toggle with the village she supports (\"Hero: supporting\", Support icon shown in co-op)")
 	var walk := {"ok": true, "last": hero.grid_pos}
 	var there := await wait_until(func() -> bool:
 		walk["ok"] = walk["ok"] and hero.grid_pos.distance_to(walk["last"]) < 1.0
 		walk["last"] = hero.grid_pos
 		return hero.at_home and hero.grid_pos.distance_to(Vector2(v1.center)) < 0.3, 90.0)
-	check(there and walk["ok"] and ("defending %s" % v1.village_name) in hero.status(), "she walks to %s and stands guard there (%s)" % [v1.village_name, hero.status()])
+	check(there and walk["ok"] and ("protecting %s" % v1.village_name) in hero.status(), "she walks to %s and stands guard there (%s)" % [v1.village_name, hero.status()])
 	var own_mode := v1.hero.mode
 	check(game.commands.submit(v1, "hero_mode", {"mode": Hero.Mode.REST})["ok"] and hero.mode == Hero.Mode.SUPPORT and v1.hero.mode == Hero.Mode.REST, "the supported village's orders go to its own hero, never to her")
 	game.commands.submit(v1, "hero_mode", {"mode": own_mode})
@@ -446,6 +446,6 @@ func _test_help() -> void:
 	var d0 := hero.grid_pos.distance_to(Vector2(v1.center))
 	await wait_until(func() -> bool: return hero.grid_pos.distance_to(Vector2(v1.center)) < d0 - 3.0, 20.0)
 	check(hero.grid_pos.distance_to(Vector2(v1.center)) < d0 - 3.0, "and heads back to %s" % v1.village_name)
-	game.command("hero_mode", {"mode": Hero.Mode.DEFEND})
+	game.command("hero_mode", {"mode": Hero.Mode.PROTECT})
 	var home := await wait_until(func() -> bool: return hero.at_home and hero.grid_pos.distance_to(Vector2(v0.center)) < 0.3, 90.0)
-	check(home, "back in Defend mode she walks home")
+	check(home, "back in Protect mode she walks home")

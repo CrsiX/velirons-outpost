@@ -158,7 +158,7 @@ const ECONOMY := {
 ## (tools/balance/balance_hero.gd). She spends her XP on levels at once.
 ##   "explore_waves": until this wave she explores between waves, and during
 ##                      them while no enemy is near the walls (then she trains,
-##                      or defends); an awake unlock site a policy's units need
+##                      or protects); an awake unlock site a policy's units need
 ##                      draws her too;
 ##   "attack_camps":  from this hero level she is sent against known monster
 ##                      camps (0 = never);

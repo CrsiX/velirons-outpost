@@ -251,7 +251,7 @@ func run_home() -> void:
 	head_home()
 
 
-## Override: false for units that stand and fight (the defending hero).
+## Override: false for units that stand and fight (the hero in Protect mode).
 func wants_to_evade() -> bool:
 	return true
 

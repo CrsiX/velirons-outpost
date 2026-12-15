@@ -1774,7 +1774,7 @@ func _hero_panel() -> void:
 		await click.call(hb)
 		await _frames(6)
 		await shot("hp_%s_open" % o)
-		for i: int in [Hero.Mode.BUILD, Hero.Mode.EXPLORE, Hero.Mode.GATHER, Hero.Mode.TRAIN, Hero.Mode.REST, Hero.Mode.DEFEND]:
+		for i: int in [Hero.Mode.BUILD, Hero.Mode.EXPLORE, Hero.Mode.GATHER, Hero.Mode.TRAIN, Hero.Mode.REST, Hero.Mode.PROTECT]:
 			var mb := g.hud.control_named("hero_mode:%d" % i)
 			await click.call(mb)
 			await _frames(6)
@@ -4287,7 +4287,7 @@ func _hero_look() -> void:
 		clear_enemies_of(g)
 		h.equipped = {} if weapons[row] == ItemData.default_id(ItemData.Slot.WEAPON) else {ItemData.Slot.WEAPON: weapons[row]}
 		h.apply_equipment()
-		h.set_mode(Hero.Mode.DEFEND)
+		h.set_mode(Hero.Mode.PROTECT)
 		g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 500.0, "village": v})
 		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
 		e.set_grid_pos(Vector2(v.center) + Vector2(1.6, -1.4))  # (beside her on screen, not in front)
@@ -6889,7 +6889,7 @@ func _store_battle() -> void:
 	mother.speed = 0.0
 	for i in 5:
 		foes.append(spawn.call("spiderling", lair + Vector2i(i % 3 - 1, -1 + floori(i / 3.0)), 2))
-	hero.set_mode(Hero.Mode.DEFEND)
+	hero.set_mode(Hero.Mode.PROTECT)
 	hero.hp = hero.max_hp
 	hero.set_grid_pos(Vector2(lair) + Vector2(-0.8, -0.8))
 	await _store_fast(50, 1.0)

@@ -72,7 +72,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Baked map**: a map saved beforehand for the title backdrop.
 
 ## Hero
-- **Hero modes**: Defend, Build, Explore, Gather, Train, Rest, Support (co-op). **Attack a camp** is an order that overrides the mode. `hero-design.md`
+- **Hero modes**: Protect, Build, Explore, Gather, Train, Rest, Support (co-op). **Attack a camp** is an order that overrides the mode. `hero-design.md`
 - **Training grounds**: where the hero in Train mode passes her XP to a stationed unit.
 - **Equipment / slot**: an item that works only while the hero wears it, in one of her four slots: weapon (how she attacks), armour (how she takes hits), accessory (the catch-all slot), movement (how she moves). The default items are the plain hero. `items-design.md`
 - **Campaign item**: a story item only a scenario gives (`ItemData.campaign`: the First King's Hand), kept in `Village.items`; never worn, sold, traded or in the armoury. `items-design.md` §5

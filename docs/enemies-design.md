@@ -312,7 +312,7 @@ Every enemy kind in its own section; one sharing a behaviour with others is grou
   - A rat on a farm that isn't attacked for `vanish_after` vanishes (no corpse, no gold).
 - At a gate it burns nothing: it eats a bit of the food (a fixed amount or a share, whichever
   is larger, at most what there is) and is gone.
-- Defence: the hero in Defend mode goes for rats on her village's farms when nothing is near a
+- Defence: the hero in Protect mode goes for rats on her village's farms when nothing is near a
   gate; barracks go for farms within `BARRACKS_FARM_RANGE_FACTOR` × their range when nothing
   else is in range, staying within `FARM_DEFENSE_LEASH` of the farm.
 

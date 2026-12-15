@@ -91,7 +91,7 @@ def icons():
   <circle cx="32" cy="32" r="32" fill="url(#g)"/>""")
 
     # Hero modes (the icon row in her panel).
-    icon_svg("mode_defend", f"""
+    icon_svg("mode_protect", f"""
   <path d="M32 5 L54 12 L54 30 C54 44 44 54 32 59 C20 54 10 44 10 30 L10 12 Z" fill="#6a7fa0" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>
   <path d="M32 11 L48 16 L48 30 C48 41 41 49 32 53 Z" fill="#8ea3c4"/>
   <path d="M32 5 L32 59 M10 28 L54 28" stroke="{GOLD}" stroke-width="4"/>

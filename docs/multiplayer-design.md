@@ -352,7 +352,7 @@ food") is an Info log line for every player, for now; that may change.
   the other villages, visible only in Support mode. Switching to Support first
   picks the nearest standing village.
 - **Behaviour:** she walks to the target village's centre, re-targeting
-  threats near her on the way as in Defend; there she runs **Defend** relative
+  threats near her on the way as in Protect; there she runs **Protect** relative
   to that village (its gates for the alert radius, its centre for the leash and
   for coming back). Idling at that centre she heals, and every hit earns XP as
   usual.
