@@ -289,7 +289,8 @@ in `data/maps/` are living examples. This section keeps the reasons.
   in full, piece by piece: layouts may differ from village to village.
 - Versioned: `format_version` (an integer). The loader upgrades older versions
   by filling what they lacked with defaults (e.g. a piece's material follows
-  the map type, as the generator would have given it) and refuses newer ones
+  the map type, as the generator would have given it) and reading a renamed
+  value by its new name (a ruined "tower" is a watchtower), and refuses newer ones
   with a clear message. The version history is in `MapJson`.
 - Export is **strict and canonical** (§6.3): the same map always gives the
   same bytes (so files diff cleanly and the tests compare bytes). Import is

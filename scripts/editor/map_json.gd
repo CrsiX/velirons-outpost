@@ -8,7 +8,7 @@ extends RefCounted
 ## of every problem and where it is.
 
 const FORMAT := "velirons-outpost-map"
-const VERSION := 7
+const VERSION := 8
 ## One character per tile; the index is the MapData.Terrain value.
 const TERRAIN_CODES := ".RFDMWSL"
 ## One character per tile; the index is the zone's (ZoneData.index_of, its order).
@@ -19,7 +19,8 @@ const UNDER := {"water": MapData.Terrain.WATER, "shallow": MapData.Terrain.SHALL
 ## older files have none, which MapChecks refuses outside a campaign scenario; format 7
 ## added a treasure's "equipment" reward, an item id (data/items/) that isn't a
 ## default or a campaign item (ItemData.ordinary): older files simply have none. A "relic" is any relic,
-## Relics.is_relic; a game that can't use it gets another, Relics.usable.)
+## Relics.is_relic; a game that can't use it gets another, Relics.usable; format 8
+## renamed a ruin's "tower" to "watchtower", which older files are read as.)
 const PIECE_KINDS: Array[String] = ["wall", "gate", "wall_tower", "hut", "town_hall"]
 const OBJECT_KINDS: Array[String] = ["treasure", "camp", "unlock", "ruin", "lair", "mine"]
 const REWARD_KEYS: Array[String] = ["gold", "food", "materials", "hero_xp", "heal_units", "relic", "equipment"]
@@ -47,6 +48,8 @@ const OBJECT_FIELDS := {
 
 ## What a ruin ("ruin" object) can have been: a watchtower or (2x2) barracks.
 const RUIN_BUILDINGS: Array[String] = ["watchtower", "barracks"]
+## A ruined watchtower's name before format 8.
+const OLD_RUIN_TOWER := "tower"
 
 const LEGEND := {
 	"terrain": ". grass, R road, F forest, D desert, M mountain, W deep water, S shallow water, L lava",
@@ -303,6 +306,8 @@ static func read(text: String) -> Dictionary:
 class _Reader:
 	var errors: Array[String] = []
 	var size := 0
+	## The file's format_version, for reading what older formats wrote.
+	var format_version := 0
 
 	func err(where: String, what: String) -> void:
 		if errors.size() < 200:
@@ -331,6 +336,7 @@ class _Reader:
 		if version < 1:
 			err("format_version", "must be at least 1")
 			return null
+		format_version = version
 		var sz = whole(d.get("size"), "size")
 		if sz == null:
 			return null
@@ -807,6 +813,8 @@ class _Reader:
 				d["front"] = tile(o.get("front"), where + ".front")
 			"ruin":
 				var bk = o.get("building", "watchtower")
+				if format_version < 8 and bk is String and bk == OLD_RUIN_TOWER:
+					bk = "watchtower"
 				if not RUIN_BUILDINGS.has(bk):
 					err(where + ".building", "must be one of %s" % ", ".join(RUIN_BUILDINGS))
 				d["building"] = bk

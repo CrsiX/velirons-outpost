@@ -30,6 +30,7 @@ func _run() -> void:
 	_relics(small)
 	_materials(small)
 	_town_hall(small)
+	_old_ruin_tower(small)
 	_sizes()
 	await _play_loaded()
 	await _play_odd_village()
@@ -588,3 +589,21 @@ func _town_hall(m: MapData) -> void:
 	var old: MapData = MapJson.read(JSON.stringify(d))["map"]
 	check(old != null, "a format 5 file (no town hall) still reads")
 	check(old != null and MapChecks.play_error(old).contains("has no town hall"), "but it is refused for play: %s" % (MapChecks.play_error(old) if old else "-"))
+
+
+## Format 8 renamed a ruin's "tower" to "watchtower": an older file's still
+## reads as one, a newer file's is refused.
+func _old_ruin_tower(m: MapData) -> void:
+	var d: Dictionary = JSON.parse_string(MapJson.write(m))
+	var objects: Array = d["objects"]
+	var next_id := 1
+	for o: Dictionary in objects:
+		next_id = maxi(next_id, int(o["id"]) + 1)
+	objects.append({"id": next_id, "kind": "ruin", "tile": [1, 1], "size": 1, "building": "tower"})
+	d["format_version"] = 7
+	var old: MapData = MapJson.read(JSON.stringify(d))["map"]
+	var ruins: Array = old.objects.filter(func(o: Dictionary) -> bool: return o["kind"] == "ruin") if old else []
+	check(ruins.any(func(o: Dictionary) -> bool: return o["building"] == "watchtower" and o["tile"] == Vector2i(1, 1)), "a format 7 ruin \"tower\" reads as a watchtower")
+	d["format_version"] = MapJson.VERSION
+	var r: Dictionary = MapJson.read(JSON.stringify(d))
+	check(r["map"] == null and str(r["errors"]).contains("must be one of watchtower"), "a format %d ruin \"tower\" is refused" % MapJson.VERSION)
