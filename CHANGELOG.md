@@ -1,5 +1,18 @@
 # Changelog
 
+## Version v0.2.1
+
+- Added new advancements
+- Fixed behavioral bugs in various enemies
+- Improve hero's pathfinding
+- Added weapon animations and weapon-specific movement for the hero equipments
+- Reworked the scenario portraits with the new face generator
+- Reworked the research dialog to present a tech "tree"
+- Completely redo the market UI with a new dialog for trading
+- Scenes refactoring to get rid of code-built UI
+- Data refactoring to reduce the bloat in the config file
+- Bumped map & save file formats
+
 ## Version v0.2.0
 
 - Added townhall as hero's base and 7x7 base layout for villages
