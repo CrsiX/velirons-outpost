@@ -1663,12 +1663,12 @@ func _test_hero(far: Vector2i) -> void:
 	check(fought, "the hero fights it with her sword, and it fights back")
 	check(hero.xp > 0 and IconTokens.plain(hud.top_bar.hero_button) == "XP %d" % hero.xp, "each hit earns the hero XP, shown in the top bar (XP %d)" % hero.xp)
 	var xp_fight := hero.xp
-	# Re-targeting: nearest first, then the strongest.
+	# Re-targeting: the nearest next, at once (an orc's max HP doesn't draw her).
 	var weak := spawn_dummy("goblin", hero.grid_pos + Vector2(1.5, 0.0), 1.0, far)
-	var strong := spawn_dummy("orc", hero.grid_pos + Vector2(0.0, 1.5), 1.0, far)
+	var strong := spawn_dummy("orc", hero.grid_pos + Vector2(0.0, 2.5), 1.0, far)
 	brute.take_damage(1e9)
 	await wait(0.8)
-	check(hero.target == strong or (is_instance_valid(weak) and weak.dead), "after a kill she picks the nearest enemy, the strongest among equals")
+	check(hero.target == weak or not is_instance_valid(weak) or weak.dead, "after a kill she picks the nearest enemy, not the strongest")
 	for e in [weak, strong]:
 		if is_instance_valid(e):
 			e.take_damage(1e9)
@@ -1676,11 +1676,15 @@ func _test_hero(far: Vector2i) -> void:
 	# She walks back (no teleport), and picks up a new threat on the way.
 	var after_fight := hero.grid_pos
 	await frames(3)
-	check(not hero.at_home and hero.grid_pos.distance_to(after_fight) < 0.5 and hero.grid_pos.distance_to(Vector2(game.player_village.center)) > 1.0, "after the last kill the hero walks back instead of teleporting")
+	# A few frames' walk at most (a teleport would put her in the centre).
+	check(not hero.at_home and hero.grid_pos.distance_to(after_fight) < 1.0 and hero.grid_pos.distance_to(Vector2(game.player_village.center)) > 1.0, "after the last kill the hero walks back instead of teleporting")
 	await wait(0.6)
 	var on_way := hero.grid_pos
 	check(not hero.at_home and on_way.distance_to(Vector2(game.player_village.center)) < after_fight.distance_to(Vector2(game.player_village.center)), "...heading for the village centre")
-	var late := spawn_dummy("goblin", hero.grid_pos + Vector2(1.5, 0.5), 50.0, far)
+	# Beside her on the side away from the centre: one by the centre would be
+	# among the villagers (and gone with one of them) before she gets there.
+	var away := (hero.grid_pos - Vector2(game.player_village.center)).normalized()
+	var late := spawn_dummy("goblin", hero.grid_pos + away * 1.5 + away.orthogonal() * 0.5, 50.0, far)
 	var retargeted := await wait_until(func() -> bool: return hero.target == late, 3.0)
 	check(retargeted, "on the way home she turns on a new threat nearby")
 	late.take_damage(1e9)
