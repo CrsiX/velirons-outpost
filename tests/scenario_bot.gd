@@ -2513,8 +2513,12 @@ func _scenario_10() -> void:
 					if is_instance_valid(en) and not en.dead and not en.wild() and en.grid_pos.distance_to(cv.grid_pos()) <= ScenarioCaravan.GO + 1.0:
 						kill(en)
 				spare = spared
-				await wait(1.0)
-				check(not cv.halted and cv.progress > p0, "the road clear, it goes on (halted %s, %.2f -> %.2f)" % [cv.halted, p0, cv.progress])
+				# (wave 3 may still be spawning: a fresh enemy by the road can halt it
+				# again a moment, until the guard (_kill_wave) kills it; within 5 game-s
+				# at SPEED it can't reach the road's end (it halted 8 tiles short or
+				# more), so cv isn't freed meanwhile)
+				var went := await wait_until(func() -> bool: return not cv.halted and cv.progress > p0, 5.0)
+				check(went, "the road clear, it goes on (halted %s, %.2f -> %.2f)" % [cv.halted, p0, cv.progress])
 		if game.waves.can_call():
 			cmd("call_wave")
 		await wait(0.5)

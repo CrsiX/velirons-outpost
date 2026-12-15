@@ -345,7 +345,7 @@ func _test_game() -> void:
 		runner.set_grid_pos(Vector2(game.world.pathing.nearest_walkable(Vector2i((guard_e.grid_pos + Vector2(3.0, 0)).round()))))
 		var fled := await wait_until(func() -> bool: return runner.evading, 5.0)
 		check(fled and far_camp.is_found_by(v) and game.map.is_explored(far_camp.tile), "a villager fleeing from a camp's guards uncovers the camp (fled %s)" % fled)
-		# (an explorer runs away, not home, and explores on: Config.FLEE_AWAY_ROLES; for the
+		# (an explorer runs away, not home, and explores on: Civilian.flees_away; for the
 		# checks below it starts from home again)
 		await wait_until(func() -> bool: return runner.at_home or not runner.evading, 60.0)
 		runner.evading = false

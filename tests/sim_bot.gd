@@ -218,6 +218,18 @@ func civs(role: String) -> Array:
 	return game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == role)
 
 
+## Fog falls again on the player's land farther than `radius` from the village
+## centre (the explorers may have seen the whole map by then), so explore tests
+## have fog to go for.
+func refog_away_from_village(radius: float) -> void:
+	var fogged: PackedByteArray = game.fog.explored_of[0].duplicate()
+	for i in fogged.size():
+		if Vector2(i % game.map.size, i / game.map.size).distance_to(Vector2(game.player_village.center)) > radius:
+			fogged[i] = 0
+	game.fog.explored_of[0] = fogged
+	game.fog.set_local(0)
+
+
 # --- the test run -----------------------------------------------------------------
 
 func _run() -> void:
@@ -1477,12 +1489,37 @@ func _run() -> void:
 	while civs("explorer").size() < 2:  # raids may have killed the first one
 		if game.population.spawn("explorer") == null:
 			break
-	var ex := civs("explorer")
-	await wait_until(func() -> bool: return ex.all(func(e: Explorer) -> bool: return e.state == Explorer.State.EXPLORING), 30.0)
-	if ex.size() >= 2 and ex[0].target != Vector2i(-1, -1) and ex[1].target != Vector2i(-1, -1):
-		check(Vector2(ex[0].target).distance_to(Vector2(ex[1].target)) >= Config.EXPLORER_CLAIM_RADIUS * 0.5, "explorers head for different fog (%s vs %s)" % [ex[0].target, ex[1].target])
+	# (Late in the game little fog may be left, or only by camps and wrathwoods
+	# where they flee: fog falls again away from the village (the hero test
+	# does the same; the sections before it only build near the village).)
+	refog_away_from_village(12.0)
+	var ex := civs("explorer").slice(0, 2)
+	# Each must head for some fog within the window, not necessarily in the
+	# same frame (one may be fleeing or resting a moment): each one's first
+	# target, and the first pair seen at once (claims hold against current
+	# targets, so that is what the distinct-fog check compares when there is one).
+	var first_target: Array[Vector2i] = []
+	first_target.resize(ex.size())
+	first_target.fill(Vector2i(-1, -1))
+	var pair: Array[Vector2i] = []
+	var watch := func() -> bool:
+		var now: Array[Vector2i] = []
+		for i in ex.size():
+			var e: Explorer = ex[i]
+			if not e.dead and e.state == Explorer.State.EXPLORING and e.target != Vector2i(-1, -1):
+				now.append(e.target)
+				if first_target[i] == Vector2i(-1, -1):
+					first_target[i] = e.target
+		if pair.is_empty() and now.size() >= 2:
+			pair.assign(now.slice(0, 2))
+		return not pair.is_empty()
+	await wait_until(watch, 30.0)
+	if ex.size() >= 2 and first_target.all(func(t: Vector2i) -> bool: return t != Vector2i(-1, -1)):
+		var seen: Array[Vector2i] = []
+		seen.assign(first_target if pair.is_empty() else pair)
+		check(Vector2(seen[0]).distance_to(Vector2(seen[1])) >= Config.EXPLORER_CLAIM_RADIUS * 0.5, "explorers head for different fog (%s vs %s%s)" % [seen[0], seen[1], "" if not pair.is_empty() else ", their first targets"])
 	else:
-		check(false, "both explorers are exploring: %s" % str(ex.map(func(e: Explorer) -> String: return "%s/%s/%s" % [e.state, e.target, e.dead])))
+		check(false, "both explorers are exploring (first targets %s): %s" % [first_target, str(ex.map(func(e: Explorer) -> String: return "state %s target %s evading %s at_home %s dead %s" % [e.state, e.target, e.evading, e.at_home, e.dead]))])
 
 	# --- population cap ----------------------------------------------------------------------
 	while game.population.count() < game.population.cap():
@@ -1801,12 +1838,7 @@ func _test_hero(far: Vector2i) -> void:
 			(o as UnlockSite).used = true
 	# (The explorers may have seen the whole map by now: fog falls again on
 	# everything a stretch away from the village, for her to uncover.)
-	var fogged := game.fog.explored_of[0].duplicate()
-	for i in fogged.size():
-		if Vector2(i % map.size, i / map.size).distance_to(Vector2(game.player_village.center)) > 12.0:
-			fogged[i] = 0
-	game.fog.explored_of[0] = fogged
-	game.fog.set_local(0)
+	refog_away_from_village(12.0)
 	hero.set_mode(Hero.Mode.EXPLORE)
 	var xp_e := hero.xp
 	var ex0 := game.fog.explored_count()

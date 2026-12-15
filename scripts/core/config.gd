@@ -490,11 +490,10 @@ const EVADE_REST := 6.0
 ## stops and goes back to work from where it stands (resume_work), no walk home.
 const FLEE_CHECK_EVERY := 3.0
 const FLEE_CLEAR_RADIUS := 6.0  # (more than EVADE_RADIUS, so they don't turn straight back)
-## These roles (the hero: only in Explore mode) don't run home at all: they
-## run FLEE_AWAY_DISTANCE tiles to explored land that leads away from the
-## enemies (at least FLEE_CLEAR_RADIUS from each), and home only when there is
-## no such place.
-const FLEE_AWAY_ROLES: Array[StringName] = [&"explorer", &"hero"]
+## Those that flee away (Civilian.flees_away: the explorer, the hero in
+## Explore mode) don't run home at all: they run FLEE_AWAY_DISTANCE tiles to
+## explored land that leads away from the enemies (at least FLEE_CLEAR_RADIUS
+## from each), and home only when there is no such place.
 const FLEE_AWAY_DISTANCE := 8.0
 const FORESTER_CHOP_SESSION := 4.0  # seconds of chopping per trip
 const FORESTER_REST := 3.0  # rest at the camp between trips

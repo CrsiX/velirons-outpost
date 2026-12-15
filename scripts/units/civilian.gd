@@ -31,7 +31,7 @@ var hp := Config.CIVILIAN_HP
 var rest_timer := 0.0
 var evading := false
 var _threat_timer := 0.0
-## Fleeing away from enemies (not home: Config.FLEE_AWAY_ROLES).
+## Fleeing away from enemies (not home: flees_away).
 var _fleeing_away := false
 ## Seconds until a fleeing villager looks whether the enemies are gone.
 var _flee_check := 0.0
@@ -167,9 +167,11 @@ func _flee_away_or_home() -> void:
 	head_home()
 
 
-## Config.FLEE_AWAY_ROLES run away from enemies instead of home.
+## Whether it runs away from enemies instead of home (FLEE_AWAY_DISTANCE off,
+## see _away_tile). Villagers run home; the explorer and the hero exploring
+## override this, since going home would waste the exploring done.
 func flees_away() -> bool:
-	return role in Config.FLEE_AWAY_ROLES
+	return false
 
 
 ## A tile about FLEE_AWAY_DISTANCE away, on explored land the village can

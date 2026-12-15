@@ -21,6 +21,11 @@ func _tick(delta: float) -> void:
 	job.tick(delta)
 
 
+## Runs away (not home) from enemies: going home would waste the exploring done.
+func flees_away() -> bool:
+	return true
+
+
 func exploring_target() -> Vector2i:
 	return job.exploring_target()
 

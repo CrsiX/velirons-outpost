@@ -368,8 +368,8 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     go back to work from where they stand (`resume_work`, as after a load): no walk home, no
     rest, so a single enemy killed at the far edge doesn't cost the economy a full trip. A campaign
     resident with nothing to do out there runs on home.
-  - **Running away** (`FLEE_AWAY_ROLES`: the explorer, and the hero in Explore mode): going home
-    would waste the exploring done, so they run `away_distance` off in a direction that doesn't
+  - **Running away** (`Civilian.flees_away`: the explorer, and the hero in Explore mode): going home
+    would waste the exploring done, so they run `Config.FLEE_AWAY_DISTANCE` off in a direction that doesn't
     lead towards the enemies, onto explored land the village can reach, as far from the nearest
     enemy as can be (`Civilian._away_tile`). Meeting another enemy, they pick again. Once there:
     back to work if the coast is clear, else away again. Home only when no such place exists.
