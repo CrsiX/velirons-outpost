@@ -107,6 +107,8 @@ const CAMP_GUARD_HP := 4.0
 ## one, whom the octopus catches.
 const ELDEST := "Eldest priest"
 const YOUNGER := "Priest"
+## The priests' role (data/civilians/): the two named above.
+const PRIEST := &"priest"
 ## The relic (the sword rescued here), as the treasure's item (data/items/, a
 ## campaign item; scenarios 10 and 11 start with it, Scenario.campaign_items).
 const RELIC := "first_kings_hand"
@@ -1093,7 +1095,7 @@ func on_start(r: ScenarioRunner) -> void:
 	r.mark["towers0"] = r.towers()  # (the first wave waits for one of the player's by the shore)
 	r.mark["relic"] = "crypt"
 	_build_harbour(r)
-	var both: Array = g.population.civilians.filter(func(c: Civilian) -> bool: return c is Resident and c.role == "priest")
+	var both: Array = g.population.civilians.filter(func(c: Civilian) -> bool: return c.role == PRIEST)
 	if both.size() >= 2:
 		(both[0] as Civilian).given_name = ELDEST
 		(both[1] as Civilian).given_name = YOUNGER

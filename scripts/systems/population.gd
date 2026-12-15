@@ -43,8 +43,9 @@ func setup(p_village: Village, spawn_start: bool = true) -> void:
 	if not spawn_start:
 		return
 	for role in game.start_civilians:
-		if role == "explorer" and game.disable_fog:
-			continue  # (no fog: nothing to explore)
+		# No fog: nothing for a fog worker to do.
+		if game.disable_fog and CivilianData.find(role).needs_fog:
+			continue
 		spawn(role)
 
 
@@ -147,7 +148,7 @@ func spawn(role: StringName) -> Civilian:
 	var vacant := vacant_workplaces(role)
 	if not vacant.is_empty():
 		_assign(civ, vacant[0], true)
-	elif role == "miner":
+	elif civ is Miner:
 		var m := free_mine(civ)
 		if m:
 			civ.assign(m)

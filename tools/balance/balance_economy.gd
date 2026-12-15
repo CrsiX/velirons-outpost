@@ -16,6 +16,11 @@ extends BalancePart
 ## The farm, the economy building it places and scores its own way (the
 ## worker camp is BuildingData.CAMP).
 const FARM := &"farm"
+## The roles a full village sends away to make room for a farmer
+## (_make_room), the explorer first; the explorer also retires at the
+## economy's retire_explorer_wave.
+const EXPLORER := &"explorer"
+const GATHERER := &"gatherer"
 
 var _eco: Dictionary = BalanceConfig.ECONOMY
 ## Game clock since when no farm stood (-1: one stands).
@@ -194,9 +199,9 @@ func _villagers() -> void:
 	var pop := village.population
 	var want: Dictionary = _eco["villagers"]
 	var rw := int(_eco.get("retire_explorer_wave", 0))
-	if rw > 0 and _wave() >= rw and pop.count("explorer") > 0:
+	if rw > 0 and _wave() >= rw and pop.count(EXPLORER) > 0:
 		for c in pop.civilians:
-			if c.role == "explorer" and pop.retire_error(c) == "":
+			if c is Explorer and pop.retire_error(c) == "":
 				_cmd("retire_villager", {"civilian": c.nid})
 				break
 		want = want.duplicate()
@@ -233,8 +238,9 @@ func _villagers() -> void:
 ## second gatherer.
 func _make_room() -> void:
 	var pop := village.population
-	for role: String in ["explorer", "gatherer"]:
-		if pop.count(role) <= (0 if role == "explorer" else 1):
+	for role: StringName in [EXPLORER, GATHERER]:
+		var keep := 0 if role == EXPLORER else 1
+		if pop.count(role) <= keep:
 			continue
 		for c in pop.civilians:
 			if c.role == role and pop.retire_error(c) == "":

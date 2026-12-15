@@ -2092,7 +2092,7 @@ func _toasts_warnings() -> void:
 		await _game_wait(3.0)
 		# No builder: something queued, no builder, the hero resting.
 		for c in g.population.civilians.duplicate():
-			if c.role == "builder":
+			if c is Builder:
 				g.population.kill(c)
 		g.hero.set_mode(Hero.Mode.REST)
 		g.economy.add("materials", 500)
@@ -6477,7 +6477,7 @@ func _riders() -> void:
 	# A goblin raider charging a villager out in the open.
 	var vic: Civilian = null
 	for c in v.population.civilians:
-		if c.role in ["forester", "builder", "farmer"]:
+		if c is Forester or c is Builder or c is Farmer:
 			vic = c
 	vic.set_process(false)
 	vic.at_home = false
@@ -6624,7 +6624,7 @@ func _ghosts() -> void:
 				seen[n] = true
 				road = n
 				break
-	var prey: Civilian = g.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "forester")[0]
+	var prey: Civilian = g.population.civilians.filter(func(c: Civilian) -> bool: return c is Forester)[0]
 	prey.at_home = false
 	prey.visible = true
 	prey.set_grid_pos(Vector2(road))
@@ -6993,8 +6993,8 @@ func _store_calm() -> void:
 		var f := g.construction.place("farm", _free_spot_in(g, "farm", between + Vector2i(k * 3, -k * 2)))
 		f.progress = f.build_time
 		g.construction.complete(f)
-	for role in ["farmer", "farmer", "forester", "forester", "gatherer"]:
-		v.population.spawn(role)
+	for villager in ["farmer", "farmer", "forester", "forester", "gatherer"]:
+		v.population.spawn(villager)
 	await _store_fast(900, 6.0)
 	await _store_tidy(g, 410, 120, true)
 	g.camera.focus(Iso.tile_to_world(v.center + (lake - v.center) / 2))

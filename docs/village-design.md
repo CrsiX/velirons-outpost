@@ -326,7 +326,8 @@ leave out anyway.
 ## 4. The start
 
 - **Villagers** (`START_CIVILIANS`): builder, farmer, forester, explorer. There is no explorer
-  without fog (`Game.disable_fog`: only the title backdrop and tests).
+  without fog (`Game.disable_fog`: only the title backdrop and tests): a role whose work is the
+  fog says so in its data (`CivilianData.needs_fog`), so the start skips it rather than naming it.
 - **Free buildings** (`START_BUILDINGS`): a farm and a worker camp, finished
   (`Construction.build_starting`), so the first minutes are about defence and growth rather than
   waiting on foundations.

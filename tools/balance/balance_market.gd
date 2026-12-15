@@ -70,7 +70,7 @@ func _track_food() -> void:
 
 func _trader_of(_m: Market) -> Civilian:
 	for c in village.population.civilians:
-		if c.role == "trader" and not c.dead:
+		if c is Trader and not c.dead:
 			return c
 	return null
 

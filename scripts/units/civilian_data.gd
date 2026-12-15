@@ -28,6 +28,9 @@ extends Resource
 ## It has to be found first (docs/village-design.md): the miner, unlocked
 ## for every village when someone first walks up to a mine.
 @export var locked := false
+## Its work needs the fog (the explorer): a game without fog
+## (Game.disable_fog) starts without this role's starting villagers.
+@export var needs_fog := false
 ## Its place in lists (the dock, the library, the villager list).
 @export var order := 0
 
