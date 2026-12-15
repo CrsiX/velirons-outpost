@@ -169,6 +169,16 @@ func spawn_dummy(kind: String, at: Vector2, hp_scale: float, far: Vector2i) -> E
 	return e
 
 
+## A point `dist` tiles from `p`, in one of 16 directions, on a tile ground
+## units can walk; `p` itself if there is none.
+func open_spot_near(p: Vector2, dist: float) -> Vector2:
+	for k in 16:
+		var q := p + Vector2.RIGHT.rotated(TAU * k / 16.0) * dist
+		if game.world.pathing.is_walkable(Vector2i(q.round())):
+			return q
+	return p
+
+
 ## Visible buttons under `n`.
 func buttons_in(n: Node) -> Array[Button]:
 	var out: Array[Button] = []
@@ -1664,8 +1674,10 @@ func _test_hero(far: Vector2i) -> void:
 	check(hero.xp > 0 and IconTokens.plain(hud.top_bar.hero_button) == "XP %d" % hero.xp, "each hit earns the hero XP, shown in the top bar (XP %d)" % hero.xp)
 	var xp_fight := hero.xp
 	# Re-targeting: the nearest next, at once (an orc's max HP doesn't draw her).
-	var weak := spawn_dummy("goblin", hero.grid_pos + Vector2(1.5, 0.0), 1.0, far)
-	var strong := spawn_dummy("orc", hero.grid_pos + Vector2(0.0, 2.5), 1.0, far)
+	# Both on ground she can walk to (by the gate much is wall, and she skips
+	# what she can't reach): the goblin nearer than the orc.
+	var weak := spawn_dummy("goblin", open_spot_near(hero.grid_pos, 1.5), 1.0, far)
+	var strong := spawn_dummy("orc", open_spot_near(hero.grid_pos, 2.5), 1.0, far)
 	brute.take_damage(1e9)
 	await wait(0.8)
 	check(hero.target == weak or not is_instance_valid(weak) or weak.dead, "after a kill she picks the nearest enemy, not the strongest")
