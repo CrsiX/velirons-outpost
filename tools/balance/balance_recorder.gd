@@ -213,7 +213,7 @@ func _on_node_added(node: Node) -> void:
 
 
 func _kind_name(e: Enemy) -> String:
-	if e.raised:
+	if e.is_raised():
 		return "raised_" + e.kind
 	return "risen_" + e.kind if e.rises > 0 else e.kind
 

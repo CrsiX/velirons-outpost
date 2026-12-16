@@ -1471,7 +1471,7 @@ func _scenario_6() -> void:
 	check(await wait_until(func() -> bool: return sc.step >= sc.steps.size(), 120.0), "the fallen card is done once three are buried (%d): the cards are done" % gy.buried)
 	var necro := game.waves.spawn_at("necromancer", game.world.pathing.nearest_road(v.center + Vector2i(0, -10)), v, 1)
 	var risen := game.waves.raise_corpse(game.corpses.fallen()[-1], necro)
-	check(risen != null and risen.kind == "skeleton" and risen.raised, "a necromancer raises one of the fallen: a skeleton")
+	check(risen != null and risen.kind == "skeleton" and risen.is_raised(), "a necromancer raises one of the fallen: a skeleton")
 	check(await wait_until(func() -> bool: return sc.card.hint().begins_with("One of the fallen has risen"), 3.0), "a hint says so (%s)" % sc.card.hint())
 	kill(necro)
 	kill(risen)

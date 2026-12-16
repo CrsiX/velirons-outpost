@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **steps 0 to 2 done**. The table in "Steps" holds each step's status.
+Status: **steps 0 to 3 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -42,6 +42,7 @@ keys stay, so neither `SaveGame.FORMAT` nor `Net.PROTOCOL` is bumped.
 One subagent per step, **strictly one after another** (the reviewer of "Every step" 6 too): they
 all edit `enemy.gd`, and the bots must run one at a time. Give each one: "Read `docs/enemy-refactor-plan.md` up to and including
 'Traps', then your step, and carry out step N." The next starts only after the commit.
+The agents that carry out a step run on Sonnet, the reviewers on Opus.
 
 **Stop and ask instead of guessing** when a step needs a behaviour change, a caller fits none of
 the rules, an enum's exclusivity turns out false, or a bot fails for a reason you can't explain.
@@ -171,7 +172,7 @@ Each of these was found in the code; each would pass a quick reading and break s
    `take_damage` can end the wave and autosave before it returns. A blow at a barrier can call
    back `on_devastated_target` and kill the enemy. Keep every `if dead: return` that follows such
    a call, never cache `behavior` across one, and free a component with `queue_free()`.
-5. **`decayed` is set before `take_damage`**, because `Waves._on_enemy_killed` and `Stats` read it
+5. **`EnemyDecay.is_crumbling` is set before `take_damage`** (ask `Enemy.has_decayed()`), because `Waves._on_enemy_killed` and `Stats` read it
    inside the `killed` signal, and taken back if a vampire saved itself as a bat.
 6. **`lurker()` is true for leviathan, octopus and arm too** (entry "siege" by default, siege 0),
    though they get no `EnemySiege`, and `Waves` may call `give_up()` on them. Both must work with
@@ -191,7 +192,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 | 0 | Baseline and missing tests | `Enemy refactor: baseline tests` | M | done |
 | 1 | No private access from outside | `Enemy refactor: public members for outside use` | S | done |
 | 2 | `Course` enum | `Enemy refactor: course enum` | M | done |
-| 3 | `Undeath` enum, `EnemyDecay` | `Enemy refactor: undeath enum and decay component` | S | |
+| 3 | `Undeath` enum, `EnemyDecay` | `Enemy refactor: undeath enum and decay component` | S | done |
 | 4 | `EnemySiege` | `Enemy refactor: siege component` | L | |
 | 5 | `EnemyWater` | `Enemy refactor: water component` | L | |
 | 6 | `EnemyMount` | `Enemy refactor: mount component` | M | |
@@ -497,3 +498,11 @@ Not fixed by this plan. Add to it; the user decides.
 - A rider that loses its mount gets a new number (`Enemy._become`), but the number (`"u"`) is only
   in an enemy's spawn data, not in its state: a client that saw the raider goes on calling the
   goblin by the raider's number, where the host's log uses the new one.
+- **A lurker can roam through an intact gate.** `Enemy._lurk_tick` finds its way with `find_way`
+  (`Pathing.find_path`, the villagers' path, for which a gate is open); only the goal is checked
+  to be outside the walls (`in_lurk_range`), not the way there. `Pathing.find_path_outside` exists.
+  siege_bot's "it roams outside the walls within the leash" therefore fails now and then (its dice
+  aren't seeded): `_test_no_siege` alone, run on the commit of step 2 with 40 seeds, failed in 12,
+  11 of them at the gate. In the twelfth the necromancer only saw 3 tiles where the check wants 4.
+- Not a fault of a step: a bot now and then ends with "ObjectDB instances were leaked at exit". Seen
+  with `--verbose`, it was a sound still playing as the program quit. A leaked Node would be new.

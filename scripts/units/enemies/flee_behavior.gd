@@ -14,7 +14,7 @@ var _age := 0.0
 
 func tick(enemy: Enemy, delta: float) -> bool:
 	_age += delta
-	if not enemy.raised and _age >= _flee(enemy).flee_time:
+	if not enemy.is_raised() and _age >= _flee(enemy).flee_time:
 		enemy.vanish()
 		return true
 	_again -= delta

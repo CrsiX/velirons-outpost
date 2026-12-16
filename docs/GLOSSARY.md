@@ -50,7 +50,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Aura**: a High Priest's buff, strongest counts, no stacking. **War cry**: the Warrior's haste shout.
 - **Holy / unholy**: holy is the acolyte line's damage; unholy are skeletons, ghouls, ghosts, necromancers, vampires and anything raised or undead. An enemy that isn't is "not unholy", never "living" (slimes, gargoyles and the Dread Legion are not unholy). `acolyte-design.md`
 - **Death Priest**: the acolyte's dark specialisation; its **Death Ray**, a steady dark-red and black beam of death damage, can't hurt or target the unholy. `acolyte-design.md`
-- **Raised**: an enemy a necromancer brings back; it drains away and is undead.
+- **Raised / undead**: raised is an enemy a necromancer brings back; it is unholy and drains away (crumbles). In code "undead" (`Enemy.is_undead`) is only what was undead from the start, a raised spider mother's eggs and their spiderlings: unholy too, but no drain (`Enemy.Undeath`). `enemies-design.md` §10.7, §10.9
 - **Held wall / lurking / leftovers**: no ground enemy burns a hut while the walls stand; enemies that can't break in roam outside (lurk) until a breach, or leave. `enemies-design.md` §9
 - **Siege field**: the cost field enemies near a village follow to its cheapest way in. **Breached**: an enemy is inside. **Slip**: rats and thieves get through gates unharmed after a delay. `siege-design.md`
 - **Mount / rider / charge / circling**: mounted enemies' rules (hits land on the mount first; they circle the village instead of breaking barriers until a breach). `enemies-design.md`

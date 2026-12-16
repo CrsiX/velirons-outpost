@@ -324,7 +324,7 @@ func _test_dive() -> void:
 	check(up and crab.targetable(), "on shallow water it comes up again")
 	crab.set_grid_pos(Vector2(lake_mid))
 	await wait_until(func() -> bool: return crab.dive == Enemy.Dive.DOWN, 5.0)
-	crab.raised = true
+	crab.undeath = Enemy.Undeath.RAISED
 	var raised_up := await wait_until(func() -> bool: return crab.dive == Enemy.Dive.UP, 3.0)
 	check(raised_up and not crab.can_submerge(), "a raised crab never dives")
 	kill(crab)

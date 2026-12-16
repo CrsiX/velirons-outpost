@@ -868,7 +868,7 @@ func lay_eggs(m: Enemy) -> Array[Enemy]:
 		e.set_grid_pos(pos)
 		e.follow(PackedVector2Array([pos]))
 		e.wave = m.wave
-		if m.raised or m.undead:
+		if m.is_raised() or m.is_undead():
 			e.make_undead()
 		_add(e, target)
 		if _uncounted.has(m):
@@ -890,7 +890,7 @@ func hatch(egg: Enemy) -> Enemy:
 	var target: Village = egg.target_village if is_instance_valid(egg.target_village) else game.villages[0]
 	var g := _walker((egg.data() as EggData).hatch_into, egg.grid_pos, egg.hp_scale, target)
 	g.wave = egg.wave
-	if egg.undead:
+	if egg.is_undead():
 		g.make_undead()
 	_add(g, target)
 	if _uncounted.has(egg):
@@ -905,14 +905,16 @@ func hatch(egg: Enemy) -> Enemy:
 func _on_enemy_killed(g: Enemy) -> void:
 	game.stats.on_kill(g)
 	var gold := g.data().scaled_gold_on_kill()
-	if g.raised:  # (its gold was paid once already; drained away: nothing)
-		gold = 0 if g.decayed else floori(gold * (EnemyData.find(&"necromancer") as NecromancerData).raise_gold)
+	if g.is_raised():
+		# Its gold was paid once already; drained away: nothing.
+		gold = 0 if g.has_decayed() else floori(gold * (EnemyData.find(&"necromancer") as NecromancerData).raise_gold)
 	var v := _payee(g)
-	if g.decayed:
+	if g.has_decayed():
 		v.events.debug("%s crumbles to dust" % g.label())
 	else:
 		_pay_kill(g, v, gold, "killed %s" % g.label())
-	if g.data().corpse and not g.raised:  # (the raised leave none)
+	# The raised leave none.
+	if g.data().corpse and not g.is_raised():
 		var c := game.corpses.spawn(g.kind, g.wave, g.grid_pos)
 		c.extra_gold = g.loot_gold
 		c.hp_scale = g.hp_scale
@@ -962,8 +964,8 @@ func _pay_kill(g: Enemy, v: Village, base: int, what: String) -> void:
 ## animal's corpse where it fell.
 func mount_fell(g: Enemy, animal: StringName) -> void:
 	game.stats.on_kill(g)
-	_pay_kill(g, _payee(g), 0 if g.raised else g.data().scaled_gold_on_kill(), "%s's %s falls" % [g.label(), animal])
-	if not g.raised:
+	_pay_kill(g, _payee(g), 0 if g.is_raised() else g.data().scaled_gold_on_kill(), "%s's %s falls" % [g.label(), animal])
+	if not g.is_raised():
 		var c := game.corpses.spawn(animal, g.wave, g.grid_pos)
 		c.hp_scale = g.hp_scale
 
@@ -974,7 +976,7 @@ func mount_fell(g: Enemy, animal: StringName) -> void:
 func _split(g: Enemy) -> void:
 	var sd := g.data() as SlimeData
 	var into := sd.split_into if sd != null else &""
-	if into == &"" or g.raised:
+	if into == &"" or g.is_raised():
 		return
 	var target: Village = g.target_village if is_instance_valid(g.target_village) else game.villages[0]
 	var rest := g.path.slice(mini(g.path_index, g.path.size()))

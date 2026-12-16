@@ -57,7 +57,7 @@ scripts/
   world/      map data and generator (gen/), pathing, fog, layers, objects/ (treasure, camp, unlock site, ruined tower, lair, mine)
   systems/    village (one player's village; economy, population, construction, army, research, hero, event log), commands (every action as a checked command), waves, corpses, stats, siege, aqua, wrathwoods, save_game, game_log
   buildings/  building base (HP, devastation, repairs) and every kind
-  units/      unit -> civilian -> roles; hero; soldier and military_unit (+ military/ behaviours); enemy (+ enemies/ behaviours); jobs/
+  units/      unit -> civilian -> roles; hero; soldier and military_unit (+ military/ behaviours); enemy (+ enemies/ behaviours, components/); jobs/
   tutorial/   the guided first game
   scenarios/  the campaign: scenario base, scenario_<n>, campaign, scenario_runner, scenario helpers
   net/        Net autoload (ENet session, lobby), lan_discovery, replicator

@@ -365,7 +365,7 @@ func _describe(n: Node) -> Array:
 		var e := n as Enemy
 		if e.dead and not e.shell:  # (a hatched egg's shell stays a while)
 			return []
-		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": e.loot_gold, "lc": not e.loot_cargo.is_empty(), "rz": e.raised, "ud": e.undead, "sh": e.shell, "air": e.airborne, "ld": e.landed, "fd": e.fed, "fa": e.faded, "ch": e.channel_to if e.channel_to != Vector2.INF else null, "dv": int(e.dive), "efx": e.fx, "k": String(e.kind), "mt": String(e.mount), "mh": snappedf(e.mount_hp, 0.5), "mm": e.mount_max, "cg": e.charge_ready}), e.current_tile(), -1, false]
+		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": e.loot_gold, "lc": not e.loot_cargo.is_empty(), "rz": e.is_raised(), "ud": e.is_undead(), "sh": e.shell, "air": e.airborne, "ld": e.landed, "fd": e.fed, "fa": e.faded, "ch": e.channel_to if e.channel_to != Vector2.INF else null, "dv": int(e.dive), "efx": e.fx, "k": String(e.kind), "mt": String(e.mount), "mh": snappedf(e.mount_hp, 0.5), "mm": e.mount_max, "cg": e.charge_ready}), e.current_tile(), -1, false]
 	if n is Soldier:
 		var s := n as Soldier
 		vid = s.unit.village.id if s.unit.village else -1
@@ -730,10 +730,10 @@ func _apply_state(o, st: Dictionary, first: bool = false) -> void:
 			en.set_cargo({"goods": {}} if st.get("lc", false) else {})
 		if int(st.get("lg", 0)) != en.loot_gold:
 			en.set_loot(int(st.get("lg", 0)))
-		if st.get("rz", false) and not en.raised:
-			en.raised = true
+		if st.get("rz", false) and not en.is_raised():
+			en.undeath = Enemy.Undeath.RAISED
 			en.modulate = Color(0.7, 1.0, 0.75, 0.8)
-		if st.get("ud", false) and not en.undead:
+		if st.get("ud", false) and not en.is_undead():
 			en.make_undead()
 		if st.get("sh", false):
 			en.net_shell()

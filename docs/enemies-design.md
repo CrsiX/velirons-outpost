@@ -92,8 +92,8 @@ and `packs`), the single tunables in `scripts/core/config.gd` (`WAVE_*`, `MOUNTE
   their own weak and strong targets: the wrathwood (wood) burns, water monsters shrug it off,
   and the vampire keeps the resistance it had when fireballs were still magical.
 - **Holy** (docs/acolyte-design.md §3): the undead and the vampire line take more, the
-  Horde a little less; anything a necromancer raised, and anything undead (`Enemy.undead`:
-  a raised spider mother's eggs and spiderlings), takes another multiplier (`raised_holy`).
+  Horde a little less; anything a necromancer raised, and anything undead from the start
+  (`Enemy.is_undead`: a raised spider mother's eggs and spiderlings), takes another multiplier (`raised_holy`).
   A ghoul killed by holy damage never rises again (§10.17).
 - **Unholy** (`"unholy": true`): skeleton, ghoul, necromancer, vampire, ghost; raised and undead
   enemies count too (`Enemy.is_unholy`). The Inquisitor's targeting and the Death Priest's tithe
@@ -360,7 +360,8 @@ Tough and slow, pays food from its corpse.
 - No attack. When a corpse of another kind lies within `raise_range`, and no gatherer or other
   necromancer has it, it stops and channels on it (a green beam) for `cast_time`. The corpse
   rises (`Waves.raise_corpse`) as its old kind with a share of its HP (`raise_hp`), draining to 0
-  over `raise_decay` (pure damage), walks to the necromancer's village and counts for the wave.
+  over `raise_decay` (pure damage, `EnemyDecay`), walks to the necromancer's village and counts
+  for the wave.
   The drain keeps raised enemies a short, bounded threat, and makes gathering corpses before
   the necromancer arrives a real defence.
 - After a raise it walks on for at least `cast_time` before the next. A corpse gone mid-spell
@@ -418,7 +419,7 @@ Tough and slow, pays food from its corpse.
   - *At most `max_clutches`* per mother, timed and alarmed together. Laid out, she fights on
     like an orc. A raised mother is a new enemy and counts afresh.
   - Killed: gold, and a corpse worth gold and no food. A necromancer can raise her; raised, she
-    lays a clutch at once and then every `lay_every`, but her eggs are **undead** (`Enemy.undead`,
+    lays a clutch at once and then every `lay_every`, but her eggs are **undead** (`Enemy.is_undead`,
     pale like the raised): unholy and extra holy damage, and so are the spiderlings out of them.
     Undead ones don't drain away (only the raised do).
   - *Poison* (§4): every bite of hers is a dose, with no exceptions. Since poison does

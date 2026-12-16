@@ -142,7 +142,7 @@ func waker(prefer: Enemy = null) -> Enemy:
 
 
 func _wakes(e: Enemy, r: float) -> bool:
-	return e.kind == kind and not e.dead and not e.raised and not e.wild() and e.grid_pos.distance_to(grid_pos) <= r
+	return e.kind == kind and not e.dead and not e.is_raised() and not e.wild() and e.grid_pos.distance_to(grid_pos) <= r
 
 
 ## Host: downed while a living ghoul is near (a fresh, jittered timer each time

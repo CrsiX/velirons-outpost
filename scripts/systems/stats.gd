@@ -154,7 +154,7 @@ func credit(v: Village, table: String, name: String, amount: float = 1.0) -> voi
 
 ## Kinds with a "killed" row of their own; everything else is "other".
 static func kill_group(e: Enemy) -> String:
-	if e.raised:
+	if e.is_raised():
 		return "raised"
 	return String(e.kind) if Config.STATS_KILL_KINDS.has(e.kind) else "other"
 
@@ -162,7 +162,7 @@ static func kill_group(e: Enemy) -> String:
 ## An enemy died (a wave's, a camp's, a debug one): who killed it, and what.
 ## Raised dead that crumbled by themselves count for nobody.
 func on_kill(e: Enemy) -> void:
-	if not enabled or ended or e.decayed:
+	if not enabled or ended or e.has_decayed():
 		return
 	var k := e.killer
 	var v := game.village_of(k)

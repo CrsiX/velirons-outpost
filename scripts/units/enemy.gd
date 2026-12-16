@@ -48,6 +48,11 @@ const LOW_PRIORITY_TILES := 1000.0
 ## left): it walks back the way it came and vanishes at the map edge, and can be
 ## killed on the way.
 enum Course { ROAD, SIEGE, LURK, RETREAT, LEAVE }
+## Is it one of the dead come back? Either way it is pale and unholy, and holy
+## damage hurts it more. RAISED by a necromancer: it drains away (`decay`),
+## pays less and leaves no corpse. UNDEAD from the start (a raised spider
+## mother's eggs and their spiderlings): no drain.
+enum Undeath { NONE, RAISED, UNDEAD }
 ## Water monsters (docs/aquatic-design.md §2): up (targetable), diving, down
 ## or surfacing (all three untargetable).
 enum Dive { UP, DIVING, DOWN, SURFACING }
@@ -105,14 +110,11 @@ var art_override := ""
 var spared := false
 ## Where it came onto the map (its road's first tile).
 var home_tile := Vector2i.ZERO
-## Raised by a necromancer: pale, and its HP drains away (decay_rate per s).
-var raised := false
-var decay_rate := 0.0
-## Died of that drain, not killed: no gold.
-var decayed := false
-## Undead without being raised (a raised spider mother's eggs and their
-## spiderlings): unholy, and holy damage hurts it like the raised; no drain.
-var undead := false
+## Ask is_raised() and is_undead(); make_raised() and make_undead() set it, and
+## on a co-op client the Replicator.
+var undeath := Undeath.NONE
+## The drain on a raised enemy (make_raised), or null: not draining.
+var decay: EnemyDecay = null
 ## A hatched egg: only its broken shell, out of everyone's reach (hatch_out).
 var shell := false
 ## Flying for now (a vampire in bat form): see set_airborne.
@@ -415,7 +417,7 @@ func is_amphibian() -> bool:
 
 ## Can it dive? Only a kind that submerges, never a raised one.
 func can_submerge() -> bool:
-	return data().submerges and not raised
+	return data().submerges and not is_raised()
 
 
 ## On a deep water tile (where it may dive; melee reaches it only from the shore).
@@ -472,7 +474,7 @@ func hurt_by(category: Damage.Category) -> bool:
 ## raised_death on top.
 func damage_factor(category: Damage.Category) -> float:
 	var f := data().resist.factor(category)
-	if raised or undead:
+	if undeath != Undeath.NONE:
 		var n := EnemyData.find(&"necromancer") as NecromancerData
 		if category == Damage.Category.HOLY:
 			f *= n.raised_holy
@@ -480,7 +482,7 @@ func damage_factor(category: Damage.Category) -> float:
 			f *= n.raised_poison
 		elif category == Damage.Category.DEATH:
 			f *= n.raised_death
-	if category == Damage.Category.HOLY and (raised or undead or data().unholy) and game != null:
+	if category == Damage.Category.HOLY and is_unholy() and game != null:
 		f *= 1.0 + Relics.map_bonus(game, "sun_holy")  # (a Sun disc)
 	return f
 
@@ -1006,25 +1008,44 @@ func set_cargo(taken: Dictionary) -> void:
 	set_loot(loot_gold)
 
 
-## Raised from its corpse: `share` of its HP, draining to 0 in `decay` s.
-func make_raised(share: float, decay: float) -> void:
-	raised = true
+## Raised from its corpse: `share` of its HP, draining to 0 in `seconds`.
+func make_raised(share: float, seconds: float) -> void:
+	undeath = Undeath.RAISED
 	max_hp *= share
 	hp = max_hp
-	decay_rate = max_hp / maxf(decay, 0.1)
+	if decay == null:
+		decay = EnemyDecay.new(self)
+		add_child(decay)
+	decay.rate = max_hp / maxf(seconds, 0.1)
 	modulate = Color(0.7, 1.0, 0.75, 0.8)
 	queue_redraw()
 
 
-## Undead from the start (see `undead`): as pale as the raised.
+## Undead from the start (Undeath): as pale as the raised.
 func make_undead() -> void:
-	undead = true
+	undeath = Undeath.UNDEAD
 	modulate = Color(0.7, 1.0, 0.75, 0.8)
+
+
+## Raised by a necromancer?
+func is_raised() -> bool:
+	return undeath == Undeath.RAISED
+
+
+## Undead from the start? (Not the raised: is_raised.)
+func is_undead() -> bool:
+	return undeath == Undeath.UNDEAD
+
+
+## Did the drain kill it (no gold), and not a blow? True already while its
+## `killed` signal runs.
+func has_decayed() -> bool:
+	return decay != null and decay.is_crumbling
 
 
 ## Unholy: its kind is, or it was raised or is undead (the Inquisitor hunts it).
 func is_unholy() -> bool:
-	return raised or undead or data().unholy
+	return undeath != Undeath.NONE or data().unholy
 
 
 ## Not part of any wave (a camp guard, a wrathwood; EnemyBehavior.wild; a
@@ -1212,15 +1233,10 @@ func _process(delta: float) -> void:
 	push_immune -= delta
 	if mount != "":
 		_tick_ride(delta)
-	if raised and decay_rate > 0.0:
-		hp -= decay_rate * delta
-		queue_redraw()
-		if hp <= 0.0:
-			decayed = true
-			take_damage(1.0, null)
-			decayed = dead  # (unless a vampire saved itself as a bat)
-			if dead:
-				return
+	if decay != null:
+		decay.tick(delta)
+		if dead:
+			return
 	if _root_left > 0.0:
 		_root_left -= delta
 		if _root_left <= 0.0:
@@ -1362,7 +1378,7 @@ func _unbroken_entry_details() -> String:
 	var at_vid := game.map.village_at(here)
 	var parts: Array[String] = []
 	parts.append("enemy %s #%d wave %d, hp %.1f/%.1f, behavior %s" % [kind, uid, wave, hp, max_hp, behavior.get_script().resource_path.get_file()])
-	parts.append("raised %s, undead %s, from_lair %s, wild %s, named '%s'" % [raised, undead, from_lair, wild(), given_name])
+	parts.append("raised %s, undead %s, from_lair %s, wild %s, named '%s'" % [is_raised(), is_undead(), from_lair, wild(), given_name])
 	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [mount, ride_in, airborne, habitat(), is_retreating(), errand != null])
 	parts.append("tile %s, path %d points (index %d) from %s to %s" % [here, path.size(), path_index, path[0] if path.size() > 0 else Vector2.INF, path[path.size() - 1] if path.size() > 0 else Vector2.INF])
 	parts.append("sieging %s, left a siege %s, raid_hut %s" % [is_sieging(), ("%.1f s ago" % (game.clock - _siege_left_at)) if _siege_left_at > -INF else "never", raid_hut.label() if is_instance_valid(raid_hut) else "none"])

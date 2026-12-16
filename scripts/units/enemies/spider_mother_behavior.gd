@@ -30,8 +30,9 @@ var _was_waiting := false
 
 func tick(enemy: Enemy, delta: float) -> bool:
 	var spec := _mother(enemy)
-	if enemy.raised:
-		started = true  # (raised, she lays at once: _lay starts at 0)
+	if enemy.is_raised():
+		# Raised, she lays at once: _lay starts at 0.
+		started = true
 	if started:
 		_lay -= delta
 	_alarm_cd -= delta

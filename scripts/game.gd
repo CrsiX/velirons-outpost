@@ -954,7 +954,7 @@ func on_enemy_reached_gate(g: Enemy) -> void:
 	# Only a villager who happens to live in that hut dies; nobody else is killed.
 	var v: Village = g.target_village if is_instance_valid(g.target_village) else player_village
 	stats.count(v, "gate")
-	if g.raised:
+	if g.is_raised():
 		stats.count(v, "necro.raised_gate")
 	var rat := g.data() as RatData
 	if rat != null:

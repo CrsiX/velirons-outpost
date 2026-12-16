@@ -778,7 +778,7 @@ func _test_holy() -> void:
 	h0 = sk.hp
 	sk.take_damage(10.0, null, Damage.Category.HOLY)
 	check(is_equal_approx(h0 - sk.hp, 12.5), "a skeleton takes x1.25")
-	sk.raised = true
+	sk.undeath = Enemy.Undeath.RAISED
 	h0 = sk.hp
 	sk.take_damage(10.0, null, Damage.Category.HOLY)
 	check(is_equal_approx(h0 - sk.hp, 25.0), "raised by a necromancer: twice that again")
@@ -988,7 +988,7 @@ func _test_death_priest() -> void:
 	# The unholy: no target, no damage, also when raised.
 	var sk := spawn_dummy("skeleton", _near_tower(tw, 1.0), 50.0)
 	var risen := spawn_dummy("goblin", _near_tower(tw, 1.2), 50.0)
-	risen.raised = true
+	risen.undeath = Enemy.Undeath.RAISED
 	_drive(tw, u, 1.0)
 	check(not ray.is_focused() and not u.can_face(sk) and not u.can_face(risen) and not u.can_hurt(sk), "it ignores a skeleton and a raised goblin")
 	var h0 := sk.hp

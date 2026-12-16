@@ -5801,7 +5801,7 @@ func _spiders() -> void:
 	var risen := g.waves.raise_corpse(c, nec)
 	nec.vanish()
 	risen.speed = 0.0
-	risen.decay_rate = 0.0
+	risen.decay.rate = 0.0
 	await _frames(10)
 	g.camera.focus(Iso.to_world(risen.grid_pos))
 	g.camera.zoom = Vector2(1.6, 1.6)
@@ -6222,7 +6222,7 @@ func _undead_spiders() -> void:
 	Engine.time_scale = 1.0
 	await _frames(10)
 	var eggs: Array[Enemy] = count.call("spider_egg")
-	print("risen: %s raised=%s hp %.0f/%.0f, eggs %d undead %s, next clutch in %.1f s" % [mo != null, mo.raised if mo else false, mo.hp if mo else 0.0, mo.max_hp if mo else 0.0, eggs.size(), eggs.all(func(e: Enemy) -> bool: return e.undead), (mo.behavior as SpiderMotherBehavior)._lay if mo else -1.0])
+	print("risen: %s raised=%s hp %.0f/%.0f, eggs %d undead %s, next clutch in %.1f s" % [mo != null, mo.is_raised() if mo else false, mo.hp if mo else 0.0, mo.max_hp if mo else 0.0, eggs.size(), eggs.all(func(e: Enemy) -> bool: return e.is_undead()), (mo.behavior as SpiderMotherBehavior)._lay if mo else -1.0])
 	nec.vanish()
 	if mo:
 		mo.speed = 0.15
@@ -6235,7 +6235,7 @@ func _undead_spiders() -> void:
 	await shot("undead_eggs_wobble")
 	await _game_wait(1.2)
 	var lings: Array[Enemy] = count.call("spiderling")
-	print("hatched: %d spiderlings, undead %s, drain %s" % [lings.size(), lings.all(func(e: Enemy) -> bool: return e.undead), lings.any(func(e: Enemy) -> bool: return e.decay_rate > 0.0)])
+	print("hatched: %d spiderlings, undead %s, drain %s" % [lings.size(), lings.all(func(e: Enemy) -> bool: return e.is_undead()), lings.any(func(e: Enemy) -> bool: return e.decay != null)])
 	await shot("undead_spiderlings_hatch")
 	# The acolyte's beams on undead spiderlings (x2 holy).
 	g.camera.focus(Iso.tile_to_world(tw.tile))
@@ -6586,7 +6586,7 @@ func _riders() -> void:
 	await _game_wait(1.2)
 	g.camera.focus(Iso.to_world(uh.grid_pos))
 	await _frames(4)
-	print("undead horse: %s raised %s at %s; undead wolf: %s" % [uh.label(), uh.raised, str(uh.grid_pos.snapped(Vector2(0.1, 0.1))), uw.label() + (" raised, unholy %s" % uw.is_unholy()) if uw else "none"])
+	print("undead horse: %s raised %s at %s; undead wolf: %s" % [uh.label(), uh.is_raised(), str(uh.grid_pos.snapped(Vector2(0.1, 0.1))), uw.label() + (" raised, unholy %s" % uw.is_unholy()) if uw else "none"])
 	await shot("riders_undead_horse_and_wolf")
 	for node in get_tree().get_nodes_in_group("enemies"):
 		(node as Enemy).vanish()

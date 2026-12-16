@@ -337,7 +337,7 @@ func _test_necromancer() -> void:
 	await wait((EnemyData.find(&"necromancer") as NecromancerData).cast_time * 0.6)
 	check(game.corpses.corpses.has(c), "slowly: nothing rises before its cast time is up")
 	var risen := await wait_until(when_gone(c, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), 10.0)
-	var raised: Array = get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return e.raised)
+	var raised: Array = get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return e.is_raised())
 	var g: Enemy = raised[0] if not raised.is_empty() else null
 	check(risen and g != null and g.kind == "goblin", "then the corpse rises as a goblin again")
 	if g == null:
@@ -360,7 +360,7 @@ func _test_necromancer() -> void:
 	var seen := {}
 	var decayed := await wait_until(func() -> bool:
 		if g.dead:
-			seen["decayed"] = g.decayed
+			seen["decayed"] = g.has_decayed()
 		return g.dead, 30.0)
 	await frames(2)
 	var c2: Corpse = null
@@ -373,14 +373,14 @@ func _test_necromancer() -> void:
 	check(again and raise_levels[1] == EventLog.Level.DEBUG, "the next raise is logged at Debug only")
 	var orc: Enemy = null
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.raised and e.kind == "orc" and not e.dead:
+		if e.is_raised() and e.kind == "orc" and not e.dead:
 			orc = e
 	if orc == null:  # (it may have drained away already: raise a fresh one)
 		var c5 := game.corpses.spawn("orc", game.waves.wave, nec.grid_pos + Vector2(0.5, 1.0))
 		nb._cool = 0.0
 		await wait_until(when_gone(c5, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), 20.0)
 		for e in get_tree().get_nodes_in_group("enemies"):
-			if e.raised and e.kind == "orc" and not e.dead:
+			if e.is_raised() and e.kind == "orc" and not e.dead:
 				orc = e
 	if orc:
 		var gold1 := int(v.economy.amount("gold"))
@@ -401,7 +401,7 @@ func _test_necromancer() -> void:
 	await wait_until(func() -> bool: return nb.corpse == c4, 5.0)
 	game.corpses.remove(c4)
 	await wait(1.0)
-	check(nb.corpse == null and nec.channel_to == Vector2.INF and not get_tree().get_nodes_in_group("enemies").any(func(e: Enemy) -> bool: return e.raised and not e.dead), "the corpse gone mid-spell: the cast is lost")
+	check(nb.corpse == null and nec.channel_to == Vector2.INF and not get_tree().get_nodes_in_group("enemies").any(func(e: Enemy) -> bool: return e.is_raised() and not e.dead), "the corpse gone mid-spell: the cast is lost")
 	# One of our fighters near: it stands and waits for its next raise.
 	await clear_corpses()
 	nec.speed = EnemyData.find(&"necromancer").speed
@@ -1017,14 +1017,14 @@ func _test_spiders() -> void:
 	eggs = _of_kind("spider_egg")
 	check(eggs.size() >= 4 and absf(rb._lay - float(sm.lay_every)) < 0.5 and rb.clutches == 1, "raised, she lays a clutch at once (%d eggs; counted afresh: %d), the next in %s s (%.1f)" % [eggs.size(), rb.clutches, sm.lay_every, rb._lay])
 	check(float(sm.lay_every) < float((EnemyData.find(&"necromancer") as NecromancerData).raise_decay), "raised, she lays at least once more before she drains away")
-	check(risen.raised and rb != null and eggs.size() >= 4 and eggs.all(func(e: Enemy) -> bool: return e.undead and e.is_unholy() and Soldier.hunt_class(e) == "unholy"), "a raised mother lays undead eggs: unholy, the Inquisitor hunts them")
+	check(risen.is_raised() and rb != null and eggs.size() >= 4 and eggs.all(func(e: Enemy) -> bool: return e.is_undead() and e.is_unholy() and Soldier.hunt_class(e) == "unholy"), "a raised mother lays undead eggs: unholy, the Inquisitor hunts them")
 	var hp0 := eggs[0].hp
 	eggs[0].take_damage(0.1, null, Damage.Category.HOLY)
 	check(absf((hp0 - eggs[0].hp) - 0.1 * 0.75 * float((EnemyData.find(&"necromancer") as NecromancerData).raised_holy)) < 0.001, "holy damage hurts undead eggs x%s more" % (EnemyData.find(&"necromancer") as NecromancerData).raised_holy)
 	await wait_until(func() -> bool: return eggs.all(func(e: Enemy) -> bool: return not is_instance_valid(e) or e.shell), hatch_t + 2.0)
 	await frames(2)
 	lings = _of_kind("spiderling")
-	check(not lings.is_empty() and lings.all(func(e: Enemy) -> bool: return e.undead and not e.raised and e.decay_rate == 0.0 and Soldier.hunt_class(e) == "unholy"), "their spiderlings are undead (unholy, no drain)")
+	check(not lings.is_empty() and lings.all(func(e: Enemy) -> bool: return e.is_undead() and not e.is_raised() and e.decay == null and Soldier.hunt_class(e) == "unholy"), "their spiderlings are undead (unholy, no drain)")
 	hp0 = lings[0].hp
 	lings[0].take_damage(1.0, null, Damage.Category.HOLY)
 	check(absf((hp0 - lings[0].hp) - 0.75 * float((EnemyData.find(&"necromancer") as NecromancerData).raised_holy)) < 0.001, "holy damage hurts undead spiderlings x%s more" % (EnemyData.find(&"necromancer") as NecromancerData).raised_holy)
@@ -1360,7 +1360,7 @@ func _test_vultures() -> void:
 	var risen := w.raise_corpse(vc2, nec)
 	kill(nec)
 	await frames(3)
-	check(risen != null and risen.raised and risen.behavior is VultureBehavior and (risen.behavior as VultureBehavior).pack != null, "raised, it is a vulture with a pack of its own")
+	check(risen != null and risen.is_raised() and risen.behavior is VultureBehavior and (risen.behavior as VultureBehavior).pack != null, "raised, it is a vulture with a pack of its own")
 	kill(risen)
 	await frames(2)
 	# The campaign's fallen are food too: an eaten one is lost.
@@ -1600,11 +1600,11 @@ func _test_riders() -> void:
 	var uw := w.raise_corpse(wc, nec)
 	var hp_w := uw.hp
 	uw.take_damage(4.0, null, Damage.Category.HOLY)
-	check(uw.kind == "wolf" and uw.raised and uw.is_unholy() and is_equal_approx(hp_w - uw.hp, 8.0 * sun_holy()), "a raised wolf is an undead wolf: unholy, x2 holy damage")
+	check(uw.kind == "wolf" and uw.is_raised() and uw.is_unholy() and is_equal_approx(hp_w - uw.hp, 8.0 * sun_holy()), "a raised wolf is an undead wolf: unholy, x2 holy damage")
 	kill(uw)
 	var hc := game.corpses.spawn("horse", w.wave, Vector2(road_out(18)))
 	var uh := w.raise_corpse(hc, nec)
-	check(uh.kind == "horse" and uh.behavior is FleeBehavior and uh.raised and float(EnemyData.find(&"horse").damage) == 0.0, "a raised horse is an undead horse that never fights")
+	check(uh.kind == "horse" and uh.behavior is FleeBehavior and uh.is_raised() and float(EnemyData.find(&"horse").damage) == 0.0, "a raised horse is an undead horse that never fights")
 	if not is_instance_valid(vic) or vic.dead:
 		vic = ensure_role("gatherer")  # (a raid above may have burned their hut)
 	vic.set_process(false)
@@ -1958,7 +1958,7 @@ func _test_poison() -> void:
 	var sl := spawn("slime3", at + Vector2(2, 0))
 	var gob := spawn("goblin", at + Vector2(3, 0))
 	var raised := spawn("goblin", at + Vector2(4, 0))
-	raised.raised = true
+	raised.undeath = Enemy.Undeath.RAISED
 	for e in [sk, sl, gob, raised]:
 		Poison.give(e, 5.0, m)
 	check(Poison.of(sk) == null and Poison.of(sl) == null and Poison.of(raised) == null and Poison.of(gob) != null, "skeletons, slimes and the raised can't be poisoned; a goblin can")
@@ -2309,16 +2309,16 @@ func _test_replicated_undead(rep: Replicator) -> void:
 	var pale := Color(0.7, 1.0, 0.75, 0.8)
 	var plain := _still("orc", at)
 	var known := _client_copy(rep, plain)
-	check(_in_step(rep, plain, known) and not known.raised and not known.undead and known.modulate == Color.WHITE, "a client's orc: plain")
+	check(_in_step(rep, plain, known) and not known.is_raised() and not known.is_undead() and known.modulate == Color.WHITE, "a client's orc: plain")
 	plain.make_raised(0.5, 1000.0)
 	var fresh := _client_copy(rep, plain)
 	_send(rep, plain, known)
 	for c: Enemy in [fresh, known]:
-		check(_in_step(rep, plain, c) and c.raised and not c.undead and c.is_unholy() and c.modulate == pale and is_equal_approx(c.max_hp, plain.max_hp) and c.sprite.texture == Art.tex("unit_orc"), "raised: pale, unholy, at half the HP on a client (%s)" % ("just met" if c == fresh else "known before"))
+		check(_in_step(rep, plain, c) and c.is_raised() and not c.is_undead() and c.is_unholy() and c.modulate == pale and is_equal_approx(c.max_hp, plain.max_hp) and c.sprite.texture == Art.tex("unit_orc"), "raised: pale, unholy, at half the HP on a client (%s)" % ("just met" if c == fresh else "known before"))
 	var ling := _still("spiderling", at)
 	ling.make_undead()
 	var ling2 := _client_copy(rep, ling)
-	check(_in_step(rep, ling, ling2) and ling2.undead and not ling2.raised and ling2.is_unholy() and ling2.modulate == pale, "undead from the start: as pale, but not raised")
+	check(_in_step(rep, ling, ling2) and ling2.is_undead() and not ling2.is_raised() and ling2.is_unholy() and ling2.modulate == pale, "undead from the start: as pale, but not raised")
 
 
 func _test_replicated_flyers(rep: Replicator) -> void:
