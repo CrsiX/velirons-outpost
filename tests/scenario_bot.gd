@@ -1775,10 +1775,12 @@ func _scenario_8() -> void:
 	var foot := game.waves.spawn_at("legion_footman", at, v, 1)
 	var flag := game.waves.spawn_at("legion_banner", at, v, 1)
 	await frames(2)
-	foot.refresh_lead()
+	if foot.legion != null:
+		foot.legion.refresh()
 	check(is_equal_approx(foot.haste(), 1.25), "a footman by a banner strikes 1.25x as fast (%s)" % foot.haste())
 	flag.set_grid_pos(Vector2(at) + Vector2(4, 0))
-	foot.refresh_lead()
+	if foot.legion != null:
+		foot.legion.refresh()
 	check(is_equal_approx(foot.haste(), 1.0) and is_equal_approx(game.waves.spawn_at("goblin", at, v, 1).haste(), 1.0), "not away from it, and never a goblin (%s at %.1f)" % [foot.haste(), foot.grid_pos.distance_to(flag.grid_pos)])
 	var shield := game.waves.spawn_at("legion_guard", at, v, 1)
 	var hp0 := shield.hp
@@ -2440,13 +2442,15 @@ func _scenario_10() -> void:
 	var foot := game.waves.spawn_at("legion_footman", at, v, 1)
 	var marshal := game.waves.spawn_at("legion_marshal", at, v, 1)
 	await frames(2)
-	foot.refresh_lead()
+	if foot.legion != null:
+		foot.legion.refresh()
 	check(is_equal_approx(foot.haste(), 1.3) and is_equal_approx(foot.guard(), 0.75), "a footman near the marshal strikes 1.3x as fast and takes 0.75x (%s, %s)" % [foot.haste(), foot.guard()])
 	var hp0 := foot.hp
 	foot.take_damage(8.0, null, Damage.Category.MELEE)
 	check(is_equal_approx(hp0 - foot.hp, 6.0), "8 damage takes 6")
 	marshal.set_grid_pos(Vector2(at) + Vector2(6, 0))
-	foot.refresh_lead()
+	if foot.legion != null:
+		foot.legion.refresh()
 	check(is_equal_approx(foot.haste(), 1.0) and is_equal_approx(foot.guard(), 1.0), "away from him, as ever")
 	kill(marshal, h)
 	check(marshal.dead, "the marshal can be killed")
@@ -2481,7 +2485,8 @@ func _scenario_10() -> void:
 				var near := game.waves.spawn_at("legion_footman", en.current_tile(), v, 1)
 				await frames(1)
 				near.set_grid_pos(en.grid_pos)
-				near.refresh_lead()
+				if near.legion != null:
+					near.legion.refresh()
 				check(near.guard() < 1.0, "his soldiers take less harm near him")
 				near.take_damage(1e9)
 		if halvard and spare == "Halvard":

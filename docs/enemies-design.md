@@ -740,7 +740,10 @@ and the octopus's arms, and when they join a village's waves (`wave_mix.needs_wa
 Rhodri's bound soldiers (docs/story-design.md §5): `legion_footman` and `legion_captain`, with
 `campaign` (no `wave_mix`: only where a scenario sends them). Every Legion kind says so in its
 file (`legion`): banners and commanders lead only those, Legion riders escort them, and a camp
-of only such is a Legion camp; nothing asks the id. A fallen one is
+of only such is a Legion camp; nothing asks the id. What their leaders do to a soldier is a
+component, `Enemy.legion` (an `EnemyLegion`: haste, guard, and the rings of banners and
+commanders): made from `legion`, null on every other enemy (`Enemy.haste()` and
+`Enemy.guard()` are then 1). A fallen one is
 released (`release`: no corpse, the colour warms, a pale breath), not killed: they are
 victims. The captain (`CaptainBehavior`) is never killed: below `retreat_below` it falls back,
 untargetable, off the map the way it came. Named ones (Lysa, Torben) carry a name and art of

@@ -80,6 +80,9 @@ var base_speed := 1.0
 ## back (EnemyStatus), or null: nothing has touched it yet. Made by slow, root,
 ## net and push_back, and on every machine when fx says "net".
 var status: EnemyStatus = null
+## What the Dread Legion's leaders do to it (EnemyLegion: haste, guard, the
+## rings of banners and commanders), or null: not a `legion` kind. Made by setup.
+var legion: EnemyLegion = null
 ## Set by a behavior that moved the enemy itself this frame (rats off the road).
 var self_moved := false
 ## Came out of a lair that woke up this wave (WarningLights mark it).
@@ -165,9 +168,6 @@ var errand: Object = null
 var power := 1.0
 ## Game.clock when it last took damage (-INF: never).
 var hurt_at := -INF
-var _haste := 1.0
-var _guard := 1.0
-var _haste_at := -INF
 
 
 func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: StringName) -> void:
@@ -208,6 +208,9 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 		add_child(water)
 	if habitat() == "water" and game.world and game.world.pathing:
 		water.body = game.world.pathing.body_of(current_tile())
+	if d.legion:
+		legion = EnemyLegion.new(self)
+		add_child(legion)
 	add_to_group("enemies")
 	_update_visibility()
 
@@ -881,48 +884,21 @@ func spell_damage() -> float:
 ## How much faster its blows and shots come: a Dread Legion soldier within a
 ## living banner-bearer's banner_radius strikes 1 + banner_haste times as
 ## fast, within a commander's command_radius 1 + command_haste times (the
-## strongest counts); everyone else 1. Checked every 0.5 s.
+## strongest counts); everyone else 1. Checked every EnemyLegion.LOOK_EVERY.
 func haste() -> float:
-	_lead()
-	return _haste
+	if legion == null:
+		return 1.0
+	legion.look_for_leaders()
+	return legion.haste
 
 
 ## The share of damage it takes: a Dread Legion soldier within a living
 ## commander's command_radius takes command_guard x (the strongest counts).
 func guard() -> float:
-	_lead()
-	return _guard
-
-
-## Looks for its leaders afresh the next time haste() or guard() is asked,
-## not up to 0.5 s later (the bots move leaders about).
-func refresh_lead() -> void:
-	_haste_at = -INF
-
-
-## Who leads it (banners, commanders): sets _haste and _guard, every 0.5 s.
-func _lead() -> void:
-	if not data().legion:
-		_haste = 1.0
-		_guard = 1.0
-		return
-	if game.clock - _haste_at < 0.5:
-		return
-	_haste_at = game.clock
-	_haste = 1.0
-	_guard = 1.0
-	for e in get_tree().get_nodes_in_group("enemies"):
-		var b := e as Enemy
-		if b.dead or b.is_retreating():
-			continue
-		var sp := b.data()
-		var d := b.grid_pos.distance_to(grid_pos)
-		if sp.banner_haste > 0.0 and d <= sp.banner_radius:
-			_haste = maxf(_haste, 1.0 + sp.banner_haste)
-		var cd := sp as CommanderData
-		if cd != null and d <= cd.command_radius:
-			_haste = maxf(_haste, 1.0 + cd.command_haste)
-			_guard = minf(_guard, cd.command_guard)
+	if legion == null:
+		return 1.0
+	legion.look_for_leaders()
+	return legion.guard
 
 
 ## Tiles left until the village centre (lower = more dangerous): breaking
@@ -1290,15 +1266,8 @@ func hovers() -> bool:
 func _draw() -> void:
 	if not dead and water != null:
 		water.draw()
-	if not dead and data().banner_radius > 0.0:
-		# A banner-bearer: a faint pale ring on the ground, as far as its banner reaches.
-		var r := data().banner_radius * Iso.HALF_W * 1.414
-		draw_ring(Vector2.ZERO, r, r * 0.5, Color(0.86, 0.88, 0.95, 0.22), 2.0)
-	if not dead and not is_retreating() and data() is CommanderData:
-		# A commander: a double ring, cold gold, as far as its command reaches.
-		var r := (data() as CommanderData).command_radius * Iso.HALF_W * 1.414
-		draw_ring(Vector2.ZERO, r, r * 0.5, Color(0.92, 0.84, 0.6, 0.26), 2.0)
-		draw_ring(Vector2.ZERO, r * 0.94, r * 0.47, Color(0.92, 0.84, 0.6, 0.14), 1.5)
+	if legion != null:
+		legion.draw()
 	if status != null and status.is_rooted() and not dead:
 		status.draw_roots()
 	if channel_to != Vector2.INF and not dead:

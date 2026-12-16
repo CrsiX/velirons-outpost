@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **steps 0 to 8 done**. The table in "Steps" holds each step's status.
+Status: **steps 0 to 9 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -198,7 +198,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 | 6 | `EnemyMount` | `Enemy refactor: mount component` | M | done |
 | 7 | `EnemyFlight` | `Enemy refactor: flight component` | M | done |
 | 8 | `EnemyStatus` | `Enemy refactor: status component` | S | done |
-| 9 | `EnemyLegion` | `Enemy refactor: legion component` | S | |
+| 9 | `EnemyLegion` | `Enemy refactor: legion component` | S | done |
 | 10 | `EnemyLook` | `Enemy refactor: look component` | M | |
 | 11 | One-kind state into behaviours | `Enemy refactor: kind state into behaviours` | L | |
 | 12 | Behaviours named in the data | `Enemy refactor: behaviours in the data` | M | |
@@ -252,7 +252,7 @@ Pure renames and small accessors; no logic. The style rule forbids reading anoth
 - `LeviathanBehavior` writes `dive` and calls `_show_dive`: add `start_under()`. It sets DOWN and
   shows it with no splash, as now.
 - Bots: `_set_dive(UP)` becomes a documented `come_up_at_once()`; `_haste_at = -INF` becomes
-  `refresh_lead()`; `_slip`, `_halt_left`, `_push_immune`, `_shadow` and `_sack` become public
+  `refresh_lead()` (step 9: `legion.refresh()`); `_slip`, `_halt_left`, `_push_immune`, `_shadow` and `_sack` become public
   (`slip_time`, `halt_left`, `push_immune`, `shadow`, `sack`); `_walk_factor()` (enemy_bot) is
   asked through a public `walk_factor()`.
 
