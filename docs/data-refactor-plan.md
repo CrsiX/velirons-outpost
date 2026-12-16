@@ -466,8 +466,9 @@ hiding, thief loot). Three moves:
 - `Enemy.BEHAVIORS` and `MilitaryUnit.BEHAVIORS` move into the data (phase 2,
   "Wanted later").
 
-`Enemy` keeps movement, HP, death and targeting. Detailed plan once phase 2 is
-done; this phase is the likely cause of a save format bump.
+`Enemy` keeps movement, HP, death and targeting. The detailed plan is
+`docs/enemy-refactor-plan.md`. It moves only the enemies' `BEHAVIORS` (the military
+units' stay for later) and needs no save format bump.
 
 ## Phase 4: no duck typing (outline)
 
