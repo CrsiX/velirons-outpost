@@ -30,7 +30,7 @@ func lurk_goal(enemy: Enemy) -> Vector2:
 	var best: Node = null
 	for pair: Array in near:
 		var t := Vector2i((pair[1].grid_pos as Vector2).round())
-		if t == here or enemy.lurk_way(enemy.target_village, here, t).size() >= 2:
+		if t == here or enemy.siege.lurk_way(enemy.target_village, here, t).size() >= 2:
 			best = pair[1]
 			break
 	var id := best.get_instance_id() if best != null else 0

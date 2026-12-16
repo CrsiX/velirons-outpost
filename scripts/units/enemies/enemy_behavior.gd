@@ -70,7 +70,7 @@ func siege_attack(enemy: Enemy, b: Building) -> float:
 
 ## Lurking outside walls it can't break (Enemy.lurker, Config.LURK_LEASH): where it
 ## wants to go next (grid position; Vector2.INF: anywhere, it roams). Only a
-## goal within the leash counts (Enemy.in_lurk_range).
+## goal within the leash counts (EnemySiege.in_lurk_range).
 func lurk_goal(_enemy: Enemy) -> Vector2:
 	return Vector2.INF
 

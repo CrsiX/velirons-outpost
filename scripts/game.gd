@@ -942,7 +942,7 @@ func thief_steals(g: Enemy, store: Building = null) -> int:
 
 
 ## Whether `g`, getting in, raids at all: always, or with its kind's
-## raid_chance (the small slimes). Rolled once per enemy (Enemy.raids).
+## raid_chance (the small slimes). Rolled once per enemy (EnemySiege.raid).
 func raid_roll(g: Enemy) -> bool:
 	return raid_rng.randf() < g.data().raid_chance
 
@@ -969,15 +969,16 @@ func on_enemy_reached_gate(g: Enemy) -> void:
 	if g.data().raid == "maul":
 		_maul(g, v)
 		return
-	if g.raid_done:
+	var raid := g.siege.raid if g.siege != null else EnemySiege.Raid.UNDECIDED
+	if raid == EnemySiege.Raid.DONE:
 		return  # (it devastated the town hall: that was its raid)
-	if not (g.raids == 1 if g.raids >= 0 else raid_roll(g)):
+	if raid == EnemySiege.Raid.SPARES or (raid == EnemySiege.Raid.UNDECIDED and not raid_roll(g)):
 		v.events.debug("%s got into the village and %s" % [g.label().capitalize(), g.data().gone])
 		return
 	v.events.debug("%s broke into the village" % g.label())
 	# The hut it got to (docs/siege-design.md §5.3); one at random if it came
 	# in some other way.
-	var hut := g.raid_hut
+	var hut: Hut = g.siege.raid_hut if g.siege != null else null
 	if not is_instance_valid(hut) or not hut.is_intact() or hut.village != v:
 		var intact := v.intact_huts()
 		hut = null if intact.is_empty() else intact.pick_random() as Hut
@@ -994,7 +995,7 @@ func on_enemy_reached_gate(g: Enemy) -> void:
 ## villager living in the hut it got to (or in the lived-in intact hut
 ## nearest it); the hut stands. Then it is gone.
 func _maul(g: Enemy, v: Village) -> void:
-	var hut := g.raid_hut
+	var hut: Hut = g.siege.raid_hut if g.siege != null else null
 	if not (is_instance_valid(hut) and hut.is_intact() and hut.village == v and is_instance_valid(hut.resident)):
 		hut = null
 		var best := INF

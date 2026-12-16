@@ -255,6 +255,12 @@ func plural_name() -> String:
 	return plural if plural != "" else display_name + "s"
 
 
+## A kind that lurks: breaks in by the siege field but can't hurt a barrier,
+## and isn't a flyer or a fleeing raised horse (Enemy.lurker adds "on foot now").
+func is_lurker() -> bool:
+	return entry == "siege" and siege <= 0.0 and not flying and behavior != "flee"
+
+
 ## Its library entry's name.
 func library_title() -> String:
 	return library_name if library_name != "" else display_name

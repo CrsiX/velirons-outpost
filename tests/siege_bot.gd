@@ -488,7 +488,7 @@ func _test_break_in() -> void:
 	var gob := spawn("goblin", Vector2(road_out(7)))
 	gob.max_hp = 1e6
 	gob.hp = 1e6
-	var at_gate := await wait_until(func() -> bool: return gob.breach == g, 40.0)
+	var at_gate := await wait_until(func() -> bool: return gob.siege.breach == g, 40.0)
 	check(at_gate and gob.is_sieging(), "a goblin leaves its road near the village and goes for the gate")
 	await wait(3.0)
 	check(not gob.dead and g.hp < 80.0 and intact() == huts and gob.current_tile() != g.tile, "it stops in front of the gate and hits it (%.0f HP left); no hut burns yet" % g.hp)
@@ -510,8 +510,8 @@ func _test_weaker_wall() -> void:
 	var gob := spawn("goblin", Vector2(road_out(7)))
 	gob.max_hp = 1e6
 	gob.hp = 1e6
-	var hit := await wait_until(func() -> bool: return is_instance_valid(gob.breach) and gob.breach != null, 40.0)
-	check(hit and gob.breach == w, "with the gate upgraded, the weaker wall beside it is attacked (%s)" % (gob.breach.label() if hit else "none"))
+	var hit := await wait_until(func() -> bool: return is_instance_valid(gob.siege.breach) and gob.siege.breach != null, 40.0)
+	check(hit and gob.siege.breach == w, "with the gate upgraded, the weaker wall beside it is attacked (%s)" % (gob.siege.breach.label() if hit else "none"))
 	var gone := await wait_until(func() -> bool: return gob.dead, 40.0)
 	check(gone and w.devastated and g.hp == g.max_hp(), "it breaks the wall and gets in past the gate")
 	reset_village()
@@ -533,7 +533,7 @@ func _test_fight_first() -> void:
 	var gob := spawn("goblin", Vector2(road_out(7)))
 	gob.max_hp = 1e6
 	gob.hp = 1e6
-	await wait_until(func() -> bool: return gob.breach == g, 40.0)
+	await wait_until(func() -> bool: return gob.siege.breach == g, 40.0)
 	var hero := game.hero
 	hero.max_hp = 1e6
 	hero.hp = 1e6
@@ -573,7 +573,7 @@ func _test_slip() -> void:
 	var at := await wait_until(func() -> bool: return rat.dead or rat.current_tile() == g.tile, 40.0)
 	check(at and not rat.dead, "a rat reaches the gate")
 	await wait(1.5)
-	check(not rat.dead and rat.slip_time > 0.0 and not logs.any(func(l: String) -> bool: return "got into the village and ate" in l), "an intact gate holds it a while")
+	check(not rat.dead and rat.siege.slip_time > 0.0 and not logs.any(func(l: String) -> bool: return "got into the village and ate" in l), "an intact gate holds it a while")
 	var gone := await wait_until(when_gone(rat, func(x: Object) -> bool: return x.dead), 20.0)
 	check(gone and logs.any(func(l: String) -> bool: return "got into the village and ate" in l) and g.hp == g.max_hp(), "then it slips through and eats food; the gate is unhurt")
 	reset_village()
@@ -664,7 +664,7 @@ func _test_lurk_round_the_gate() -> void:
 		for j in v.gates.size():
 			var a: Vector2i = v.gates[i] - inward(v.gates[i])
 			var b: Vector2i = v.gates[j] - inward(v.gates[j])
-			if i == j or from.x >= 0 or ne.lurk_way(v, a, b).size() < 2:
+			if i == j or from.x >= 0 or ne.siege.lurk_way(v, a, b).size() < 2:
 				continue
 			for p in pathing.find_path(a, b):
 				if v.rect.has_point(Vector2i(p.round())):
@@ -675,7 +675,7 @@ func _test_lurk_round_the_gate() -> void:
 		await clear_enemies()
 		return
 	var inside := false
-	for p in ne.lurk_way(v, from, to):
+	for p in ne.siege.lurk_way(v, from, to):
 		inside = inside or v.rect.has_point(Vector2i(p.round()))
 	check(not inside, "the way for a lurker keeps out of the walls")
 	var lurks := await wait_until(func() -> bool: return ne.is_lurking(), 90.0)
@@ -706,7 +706,7 @@ func _test_road_end() -> void:
 	gob.follow(PackedVector2Array([at, at + Vector2(0.01, 0)]))  # (its road ends here)
 	gob.max_hp = 1e6
 	gob.hp = 1e6
-	var hitting := await wait_until(func() -> bool: return gob.breach != null or g.hp < g.max_hp(), 60.0)
+	var hitting := await wait_until(func() -> bool: return gob.siege.breach != null or g.hp < g.max_hp(), 60.0)
 	check(hitting and not gob.dead and intact() == huts, "its road ended outside the village: it walks on and breaks in, no hut burned")
 	await clear_enemies()
 	reset_village()
@@ -786,10 +786,10 @@ func _test_push() -> void:
 	var gob := spawn("goblin", Vector2(road_out(7)))
 	gob.max_hp = 1e6
 	gob.hp = 1e6
-	await wait_until(func() -> bool: return gob.breach == g, 40.0)
+	await wait_until(func() -> bool: return gob.siege.breach == g, 40.0)
 	var v0 := game.siege.value(game.player_village, gob.current_tile(), false)
 	var moved := gob.push_back(2.0, 1.0)
-	check(moved and game.siege.value(game.player_village, gob.current_tile(), false) > v0 and gob.breach == null, "spatial magic throws a besieger back, away from the huts")
+	check(moved and game.siege.value(game.player_village, gob.current_tile(), false) > v0 and gob.siege.breach == null, "spatial magic throws a besieger back, away from the huts")
 	await clear_enemies()
 	reset_village()
 
@@ -972,10 +972,10 @@ func _test_raid_targets() -> void:
 	var gob := spawn("goblin", Vector2(road_out(6)))
 	gob.max_hp = 1e6
 	gob.hp = 1e6
-	var going := await wait_until(func() -> bool: return gob.raid_target == h, 60.0)
+	var going := await wait_until(func() -> bool: return gob.siege.raid_target == h, 60.0)
 	check(going, "with the coin on the other side, a goblin inside goes for the town hall")
 	var gone := await wait_until(func() -> bool: return gob.dead, 60.0)
-	check(gone and gob.raid_done and h.devastated and intact() == huts, "it devastates the hall and is gone, burning no hut")
+	check(gone and gob.siege.raid == EnemySiege.Raid.DONE and h.devastated and intact() == huts, "it devastates the hall and is gone, burning no hut")
 	check(v.last_stand_left() > 0.0, "the last stand starts")
 	game.siege.raid_hut_weight = 1.0
 	var again := await wait_until(func() -> bool: return v.last_stand_left() < 0.0 and not h.devastated, 120.0)

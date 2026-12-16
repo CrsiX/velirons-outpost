@@ -217,7 +217,7 @@ become a second source of truth with exceptions for the vampire or the necromanc
   enemy is inside a village's walls, villagers walking in there are exposed.
 - Enemies are only visible on watched tiles.
 - An enemy whose road ends short of the village starts its siege (or lurks) from there
-  (`Enemy._start_siege_at_end`). One that can't go on at all leaves instead, logged at
+  (`EnemySiege.start_at_end`). One that can't go on at all leaves instead, logged at
   Important with its reason and the full state at Debug (`Enemy._log_unbroken_entry`): it
   never burns a hut it didn't reach (that was the rule from before walls had HP).
 
@@ -238,7 +238,7 @@ player held could still cost a hut and a life.
   without having broken in. Outside the walls, or once there is a breach, it raises as before
   (`NecromancerBehavior._raisable`).
 
-**Lurking** (`Enemy.lurker`, `_lurk_tick`; numbers in the `Config.LURK_*` constants) is a shared state for
+**Lurking** (`Enemy.lurker`, `EnemySiege`; numbers in the `Config.LURK_*` constants) is a shared state for
 every kind on foot that can't break anything (`siege` 0, entry siege): the necromancer, the
 siren, the spider mother and the snake. Waiting motionless in
 front of a gate is dull and gives the player nothing to answer, so a lurker keeps busy:
@@ -247,10 +247,10 @@ front of a gate is dull and gives the player nothing to answer, so a lurker keep
   "open" layer, in which intact barriers block, reaches no tile outside the walls
   (`Siege.open_way`).
 - **Moving:** it roams in short stretches outside the walls with short rests, never further
-  from the village than the leash beyond the siege zone (`Enemy.in_lurk_range`), so it stays a
+  from the village than the leash beyond the siege zone (`EnemySiege.in_lurk_range`), so it stays a
   threat to this village and doesn't wander off into the wild. Its way never leads through the
   walls: an intact gate is open to the villagers' paths but not to what can't break in, so it
-  walks `Enemy.lurk_way` (`Pathing.find_path_outside` around the village's rect), for its goal
+  walks `EnemySiege.lurk_way` (`Pathing.find_path_outside` around the village's rect), for its goal
   and for roaming alike; a goal it has no way to outside counts as none (it roams).
 - **Busy, by kind** (`EnemyBehavior.lurk_goal`: where its roaming goes; none, or a goal it has
   no way to (across woods or water), anywhere, so it never stands still staring at it):

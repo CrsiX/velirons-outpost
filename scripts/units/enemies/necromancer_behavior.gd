@@ -83,7 +83,7 @@ func lurk_goal(enemy: Enemy) -> Vector2:
 	var best: Corpse = null
 	var best_d := INF
 	for c in enemy.game.corpses.corpses:
-		if not _raisable(enemy, c) or not enemy.in_lurk_range(enemy.target_village, Vector2i(c.grid_pos.round())):
+		if not _raisable(enemy, c) or not enemy.siege.in_lurk_range(enemy.target_village, Vector2i(c.grid_pos.round())):
 			continue
 		var d := c.grid_pos.distance_to(enemy.grid_pos)
 		if d < best_d:

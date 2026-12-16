@@ -392,7 +392,7 @@ static func _enemy(kind: StringName) -> Dictionary:
 		f.append(_poison_fact(kind))
 	elif e.attack_category != Damage.Category.MELEE:
 		f.append("Does %s damage" % Damage.id(e.attack_category))
-	if Enemy.lurker_kind(e):
+	if e.is_lurker():
 		f.append("Can't break walls or gates: at a village it lurks outside them%s until there is a breach, then goes in" % (", out of the towers' reach," if e.lurk_shy else ""))
 	if e.flying:
 		f.append("Flies: only ranged attacks and fire elementals reach it")

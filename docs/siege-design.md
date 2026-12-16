@@ -177,7 +177,7 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
 - **Leaving the road:** an enemy follows its road until it is within `SIEGE_APPROACH` of the
   village's pieces on a tile the field reaches, then is *sieging* (`Enemy.is_sieging`) and
   follows the field.
-- **At a barrier** it stops and attacks it (`Enemy.breach`):
+- **At a barrier** it stops and attacks it (`EnemySiege.breach`):
   - **Fighting comes first.** Its behaviour still picks melee foes first; a barrier is the
     least important target. Shot at by a tower, a goblin keeps hitting the gate; walked up to
     by a shield bearer, it turns and fights. Defenders in front of a wall are thus worth
@@ -195,12 +195,12 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
   walking to the nearest tile of the field first (`Siege.field_entry`). If it can't go on at all
   it leaves, logged at Important with the full state at Debug (`Enemy._log_unbroken_entry`);
   it never burns a hut it didn't reach.
-- **Inside** (`Enemy._raid_tick`, on its first tile inside the walls), an enemy whose raid is
+- **Inside** (`EnemySiege._raid_tick`, on its first tile inside the walls), an enemy whose raid is
   "burn" picks its target by a **coin flip**, which spreads a breach over several targets at once:
   - **Targets:** huts, the town hall, and buildings standing inside the walls (watchtower, light
     stone, camp). Never wall pieces from the inside. Only kinds that can hurt buildings (`siege` >
     0) go for anything but huts.
-  - **The roll** (`Enemy._pick_raid_target`): whenever it needs a target it takes the **nearest
+  - **The roll** (`EnemySiege._pick_raid_target`): whenever it needs a target it takes the **nearest
     intact hut** and the **nearest other target** and flips between them (`SIEGE_RAID_HUT_WEIGHT`,
     starting even). With only one kind left there is no roll. It keeps its target until that is
     burnt or devastated; with nothing left it waits inside for the defenders. A building it

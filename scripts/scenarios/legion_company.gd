@@ -157,7 +157,7 @@ func _tick_march(delta: float) -> void:
 				_back_on_road()
 
 
-## The siege leaves her alone (Enemy._may_siege): inside on her way to the
+## The siege leaves her alone (EnemySiege.may_siege): inside on her way to the
 ## church, searching, or carrying the relic away.
 func holds(e: Enemy) -> bool:
 	return e == leader and state != State.BROKEN and (_inside or state in [State.SEARCH, State.CARRY])

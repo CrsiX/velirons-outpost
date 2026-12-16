@@ -4,7 +4,7 @@ extends Node
 ## Dijkstra field over its pieces and the band of Config.SIEGE_APPROACH
 ## tiles around them, towards its centre (the path crossing; on a village
 ## without a free centre, its intact huts). Inside the walls a raider picks
-## its target itself (Enemy, `raid_target`: a hut or the town hall and other
+## its target itself (EnemySiege.raid_target: a hut or the town hall and other
 ## buildings by a coin flip; never the guild warehouse: only thieves go for
 ## that, ThiefBehavior). Costs are in tenths of a step:
 ## ground STEP, slow ground SIEGE_SLOW_COST, an intact gate / wall / wall

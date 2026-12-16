@@ -148,34 +148,15 @@ var fx := {}
 ## The deep-water body a water-bound monster lives in (Pathing.bodies).
 var body := -1
 ## Only Enemy writes it: ask is_sieging(), is_lurking(), is_retreating() and
-## is_leaving(); start_retreat(), give_up() and leave_siege() change it from outside.
+## is_leaving(); start_retreat(), give_up() and leave_siege() change it from
+## outside, and EnemySiege through start_siege() and start_lurk().
 var course := Course.ROAD
-## The barrier in its way while it breaks in, or null.
-var breach: Building = null
-var _siege_cd := 0.0
-var _siege_scan := 0.0
-## The last barrier it broke while breaking in (its label; for the log).
-var _broke_through := ""
-## The seconds it has lurked in all.
-var lurked := 0.0
-var _lurk_rest := 0.0
 ## Slithering (slithers()): tiles moved, and where it was last frame.
 var _slither_dist := 0.0
 var _slither_from := Vector2.INF
-## When it last stopped breaking in (game.clock; -INF: never), for the log.
-var _siege_left_at := -INF
-## Seconds an intact gate has held it ("entry": "slip").
-var slip_time := 0.0
-## The hut it got to: Game.on_enemy_reached_gate burns this one.
-var raid_hut: Hut = null
-## Inside the walls (docs/siege-design.md §5.3): whether it raids at all
-## (its kind's raid_chance, rolled once on getting in: 1 yes, 0 no, -1 not
-## yet), what it goes for (a hut, the town hall or another building inside,
-## by a coin flip), and whether it already did its raid (it devastated the
-## town hall: it is gone, burning nothing).
-var raids := -1
-var raid_target: Building = null
-var raid_done := false
+## How it gets into its village (breaks in, lurks, raids): null for the kinds
+## that never do (entry "none") and the water-bound ones (setup).
+var siege: EnemySiege = null
 ## A guard of a place, not a wave member (the campaign's octopus at the
 ## abbey): a water monster keeps to the deep tiles within `post_leash` of
 ## `post` ((-1, -1): none; AquaBehavior).
@@ -242,6 +223,9 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 	set_grid_pos(pts[0])
 	follow(pts)
 	behavior = BEHAVIORS[d.behavior].new()
+	if d.entry != "none" and habitat() != "water":
+		siege = EnemySiege.new(self)
+		add_child(siege)
 	if d is MountedData:
 		give_mount((d as MountedData).mount, (d as MountedData).mount_hp)
 	if flies() or hovers():
@@ -348,7 +332,7 @@ func can_be_pushed() -> bool:
 func push_back(tiles: float, immunity: float) -> bool:
 	if is_sieging() and push_immune <= 0.0:
 		push_immune = immunity
-		_siege_push(tiles)
+		siege.push_back(tiles)
 		return true
 	if push_immune > 0.0 or path.size() < 2 or habitat() == "water":
 		return false  # (water-bound monsters have no road to be thrown back along)
@@ -1262,14 +1246,14 @@ func _process(delta: float) -> void:
 			return
 		if not self_moved:
 			_set_moving(false)
-	elif _siege_tick(delta):
+	elif siege != null and siege.tick(delta):
 		if dead:
 			return
 	elif step_path(delta):
 		if is_leaving():
 			vanish()
 			return
-		if _held_at_gate(delta):
+		if siege != null and siege.held_at_gate(delta):
 			_set_moving(false)
 			_update_visibility()
 			return
@@ -1281,20 +1265,21 @@ func _process(delta: float) -> void:
 		if entry() == "siege":
 			# A held wall loses no hut (docs/enemies-design.md §9): from the end
 			# of its road it breaks in, lurks, or (it can't) gives up.
-			if not _start_siege_at_end():
+			_adopt_village_here()
+			if siege == null or not siege.start_at_end():
 				_log_unbroken_entry()
 				vanish()
 			_update_visibility()
 			return
-		_get_in("its road ended (entry '%s')" % entry())
+		get_in("its road ended (entry '%s')" % entry())
 		return
 	_update_visibility()
 
 
-## Through: it burns a hut (raid_hut, or one at random), eats food or steals
+## Through: it burns a hut (EnemySiege.raid_hut, or one at random), eats food or steals
 ## (Game.on_enemy_reached_gate), and is gone. `how` says which way it came
 ## (for the log).
-func _get_in(how: String) -> void:
+func get_in(how: String) -> void:
 	_log_get_in(how)
 	dead = true
 	remove_from_group("enemies")
@@ -1313,8 +1298,8 @@ func _log_get_in(how: String) -> void:
 		return
 	var open := game.siege.open_way(v)
 	v.events.debug("%s gets in at %s: %s; sieging %s, lurking %s, mount '%s', last broke %s, to %s; village open way %s, in village #%d" % [
-		label(), current_tile(), how, is_sieging(), is_lurking(), mount, _broke_through if _broke_through != "" else "nothing",
-		raid_hut.label() if is_instance_valid(raid_hut) else "no hut", open, game.map.village_at(current_tile())])
+		label(), current_tile(), how, is_sieging(), is_lurking(), mount, siege.broke_through if siege != null and siege.broke_through != "" else "nothing",
+		siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "no hut", open, game.map.village_at(current_tile())])
 
 
 # --- at the village (docs/siege-design.md §5) -------------------------------------------------
@@ -1324,39 +1309,12 @@ func entry() -> String:
 	return data().entry
 
 
-## May break into its village by the siege field now?
-func _may_siege() -> bool:
-	return entry() == "siege" and habitat() != "water" and not airborne and not is_retreating() and not is_leaving() and (mount == "" or ride_in) and not game.is_client \
-		and is_instance_valid(target_village) and not target_village.fallen and not wild() \
-		and not (errand != null and errand.has_method("holds") and errand.holds(self))
-
-
-## A "slip" enemy at the end of its road on an intact gate: held for Config.SIEGE_SLIP_TIME.
-func _held_at_gate(delta: float) -> bool:
-	if entry() != "slip":
-		return false
-	var b = game.map.building_at(current_tile())
-	if not (b is Gate and b.barrier.holds()):
-		return false
-	if slip_time == 0.0 and b.village:
-		b.village.events.debug("%s is held up at %s" % [label(), b.label()])
-	slip_time += delta
-	return slip_time < Config.SIEGE_SLIP_TIME
-
-
-## The road ended (it never got near enough to switch, e.g. raised at the
-## gate, or the road ends short of the village): break in (or lurk) from
-## here: at the village it stands in, else at its target. Returns whether it does.
-func _start_siege_at_end() -> bool:
+## The road ended: if it stands in another village than its target, that one
+## becomes its target (before it tries to break in from there).
+func _adopt_village_here() -> void:
 	var vid := game.map.village_at(current_tile())
 	if vid >= 0 and vid < game.villages.size() and (not is_instance_valid(target_village) or target_village.id != vid):
 		target_village = game.villages[vid]
-	if not _may_siege():
-		return false
-	course = Course.SIEGE
-	if is_instance_valid(target_village):
-		target_village.events.debug("%s's road ended at %s (in village #%d): it breaks in from there" % [label(), current_tile(), vid])
-	return true
 
 
 ## Its road ended and it couldn't break in or lurk from there: it gives up
@@ -1381,7 +1339,7 @@ func _unbroken_entry_details() -> String:
 	parts.append("raised %s, undead %s, from_lair %s, wild %s, named '%s'" % [is_raised(), is_undead(), from_lair, wild(), given_name])
 	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [mount, ride_in, airborne, habitat(), is_retreating(), errand != null])
 	parts.append("tile %s, path %d points (index %d) from %s to %s" % [here, path.size(), path_index, path[0] if path.size() > 0 else Vector2.INF, path[path.size() - 1] if path.size() > 0 else Vector2.INF])
-	parts.append("sieging %s, left a siege %s, raid_hut %s" % [is_sieging(), ("%.1f s ago" % (game.clock - _siege_left_at)) if _siege_left_at > -INF else "never", raid_hut.label() if is_instance_valid(raid_hut) else "none"])
+	parts.append("sieging %s, left a siege %s, raid_hut %s" % [is_sieging(), ("%.1f s ago" % (game.clock - siege.left_at)) if siege != null and siege.left_at > -INF else "never", siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "none"])
 	parts.append("target village #%d %s rect %s fallen %s; tile in village #%d" % [v.id, v.village_name, v.rect, v.fallen, at_vid])
 	parts.append("in siege zone %s, field value %d, best way %d" % [game.siege.in_zone(v, here), game.siege.value(v, here, false), game.siege.best_way(v, here, false)])
 	var b = game.map.building_at(here)
@@ -1390,7 +1348,7 @@ func _unbroken_entry_details() -> String:
 	return "Couldn't get at the village, details: " + "; ".join(parts)
 
 
-## Why _may_siege() is false (for the log).
+## Why EnemySiege.may_siege() is false (for the log; there may be no EnemySiege).
 func _no_siege_reason() -> String:
 	if airborne:
 		return "airborne"
@@ -1435,9 +1393,11 @@ func is_leaving() -> bool:
 ## its road. One that retreats or leaves goes on doing so.
 func leave_siege() -> void:
 	if is_sieging():
-		_siege_left_at = game.clock
+		if siege != null:
+			siege.note_left()
 		course = Course.ROAD
-	breach = null
+	if siege != null:
+		siege.breach = null
 
 
 ## Beaten, but not killed: it falls back from now on. Its behavior sends it on
@@ -1448,349 +1408,15 @@ func start_retreat() -> void:
 	course = Course.RETREAT
 
 
-## Breaking in: returns true while the siege moves (or holds) it this frame.
-func _siege_tick(delta: float) -> bool:
-	var v := target_village
-	if not is_sieging():
-		if not _may_siege() or not game.siege.in_zone(v, current_tile()):
-			return false
-		if game.siege.value(v, current_tile(), flies()) >= Siege.BLOCKED:
-			return false
-		course = Course.SIEGE
-		path = PackedVector2Array()
-		path_index = 0
-		v.events.debug("%s leaves the road to break into %s" % [label(), v.village_name])
-	elif not _may_siege():
-		leave_siege()
-		return false
-	var air := flies()
-	if lurker():
-		return _lurk_tick(v, delta)
-	_siege_cd -= delta
-	_siege_scan -= delta
-	if air:
-		breach = null
-	if is_instance_valid(breach) and breach.complete and not breach.devastated:
-		_at_barrier(v)
-		return true
-	if is_instance_valid(breach) and breach.devastated:
-		_broke_through = "%s at %s" % [breach.label(), breach.tile]
-	breach = null
-	if path_index < path.size():
-		step_path(delta)
-		return true
-	var here := current_tile()
-	if v.rect.grow(-1).has_point(here):
-		return _raid_tick(v, delta, "by the siege field" + (" (flying)" if air else ""))
-	var hut := game.siege.hut_at(v, here)
-	if hut != null:
-		raid_hut = hut
-		_get_in("by the siege field" + (" (flying)" if air else ""))
-		return true
-	if not air:
-		var under := game.siege.barrier_at(v, here)
-		if under != null:
-			breach = under  # (standing on it: a gate it walked onto)
-			return true
-	if game.siege.value(v, here, air) >= Siege.BLOCKED:
-		return _to_field(v, game.siege.field_entry(v, here, air), delta)  # (its road ended short of the village)
-	var n := game.siege.next_step(v, here, air)
-	if n == here:
-		_set_moving(false)  # (no way in from here: wait)
-		return true
-	var b := game.siege.barrier_at(v, n) if not air else null
-	if b != null:
-		breach = b
-		face(Vector2(n))
-		return true
-	follow(PackedVector2Array([grid_pos, Vector2(n) + jitter]))
-	step_path(delta)
-	return true
+## EnemySiege: it breaks in from here (from its road, or a lurker: a breach
+## opened).
+func start_siege() -> void:
+	course = Course.SIEGE
 
 
-## Walks from outside its village's field to `to`, the field tile nearest it
-## (from where the field leads on). Without one it waits.
-func _to_field(_v: Village, to: Vector2i, delta: float) -> bool:
-	if to.x < 0:
-		_set_moving(false)
-		return true
-	var p := find_way(current_tile(), to)
-	if p.size() < 2:
-		_set_moving(false)
-		return true
-	p[0] = grid_pos
-	follow(p)
-	step_path(delta)
-	return true
-
-
-## In front of a barrier: hits it (EnemyBehavior.siege_attack) and now and
-## then checks for a clearly cheaper way.
-func _at_barrier(v: Village) -> void:
-	_set_moving(false)
-	face(Vector2(breach.tile))
-	if _siege_scan <= 0.0:
-		_siege_scan = Config.SIEGE_RESCAN
-		var here := current_tile()
-		var now := game.siege.way_cost(v, breach.tile, false)
-		var best := game.siege.best_way(v, here, false)
-		if best < Siege.BLOCKED and best + Config.SIEGE_SWITCH_MARGIN * Siege.STEP < now:
-			breach = null
-			return
-	if _siege_cd > 0.0:
-		return
-	var cd := behavior.siege_attack(self, breach)
-	if cd > 0.0:
-		_siege_cd = cd
-
-
-# --- inside the walls (docs/siege-design.md §5.3) ---------------------------------------
-
-## Inside its village: whether it raids is rolled once (raid_chance); a
-## raider goes for a target by a coin flip (raid_target) and burns it (a
-## hut: it is gone) or hits it until it is devastated (the town hall: it is
-## gone; anything else: it picks again). Kinds with a raid of their own
-## (a wolf's maul) get in at once. Returns true (it is busy here).
-func _raid_tick(v: Village, delta: float, how: String) -> bool:
-	if data().raid != "":
-		_get_in(how)
-		return true
-	if raids < 0:
-		raids = 1 if game.raid_roll(self) else 0
-		if raids == 0:
-			_get_in(how)  # (Game.on_enemy_reached_gate: it melts away)
-			return true
-	if not _raid_target_ok(v, raid_target):
-		raid_target = _pick_raid_target(v)
-		path = PackedVector2Array()
-		path_index = 0
-		if raid_target != null:
-			v.events.debug("%s goes for %s" % [label(), raid_target.label()])
-	if raid_target == null:
-		_set_moving(false)  # (nothing left to burn: it waits for the defenders)
-		return true
-	var here := current_tile()
-	if raid_target is Hut:
-		if here == raid_target.tile:
-			raid_hut = raid_target as Hut
-			_get_in(how)
-			return true
-		return _raid_walk(raid_target.tile, delta)
-	if raid_target.neighbour_tiles().has(here):
-		_set_moving(false)
-		face(Vector2(raid_target.tile))
-		_siege_cd -= delta
-		if _siege_cd <= 0.0:
-			var cd := behavior.siege_attack(self, raid_target)
-			if cd > 0.0:
-				_siege_cd = cd
-		return true
-	var stand := _stand_by(raid_target)
-	if stand.x < 0:
-		raid_target = null  # (no way to it: pick again)
-		_set_moving(false)
-		return true
-	return _raid_walk(stand, delta)
-
-
-## Walks to `to` inside its village (flyers straight there). False never: it is busy.
-func _raid_walk(to: Vector2i, delta: float) -> bool:
-	if flies():
-		follow(PackedVector2Array([grid_pos, Vector2(to) + jitter]))
-	else:
-		var p := find_way(current_tile(), to)
-		if p.size() < 2:
-			raid_target = null  # (cut off: pick again)
-			_set_moving(false)
-			return true
-		p[0] = grid_pos
-		follow(p)
-	step_path(delta)
-	return true
-
-
-## A walkable tile next to `b` (nearest this enemy), or (-1, -1).
-func _stand_by(b: Building) -> Vector2i:
-	var best := Vector2i(-1, -1)
-	var best_d := INF
-	for t in b.neighbour_tiles():
-		if not game.world.pathing.is_walkable(t) or not (flies() or game.world.pathing.can_reach(current_tile(), t)):
-			continue
-		var d := Vector2(t).distance_squared_to(grid_pos)
-		if d < best_d:
-			best_d = d
-			best = t
-	return best
-
-
-## Still worth going for: intact, its village's, inside its walls.
-func _raid_target_ok(v: Village, b: Building) -> bool:
-	if not is_instance_valid(b) or b.village != v:
-		return false
-	if b is Hut:
-		return (b as Hut).is_intact()
-	return b.complete and not b.devastated
-
-
-## The coin flip (Config.SIEGE_RAID_HUT_WEIGHT): the nearest intact hut or
-## the nearest other target (the town hall, a building inside the walls;
-## only for those that can hurt buildings). With only one kind left, that one.
-func _pick_raid_target(v: Village) -> Building:
-	var hut: Building = null
-	var other: Building = null
-	var hut_d := INF
-	var other_d := INF
-	var breaks := data().siege > 0.0
-	for b in v.buildings():
-		if not _raid_target_ok(v, b) or b.barrier != null or b is Warehouse or b is HallBench:
-			continue
-		var d := Vector2(b.tile).distance_squared_to(grid_pos)
-		if b is Hut:
-			if d < hut_d:
-				hut_d = d
-				hut = b
-		elif breaks and v.rect.grow(-1).has_point(b.tile) and d < other_d:
-			other_d = d
-			other = b
-	if hut == null or other == null:
-		return hut if hut != null else other
-	return hut if game.raid_rng.randf() < game.siege.raid_hut_weight else other
-
-
-## A blow of its devastated `b` (Construction.on_devastated): the town hall
-## it went for ends its raid (it is gone, as after burning a hut); anything
-## else, it picks again.
-func on_devastated_target(b: Building) -> void:
-	if b != raid_target or dead:
-		return
-	raid_target = null
-	if b is TownHall:
-		raid_done = true
-		_get_in("it devastated %s" % b.label())
-
-
-# --- lurking (docs/enemies-design.md §9) ---------------------------------------------------
-
-## Can't break anything and goes on foot: a lurker (Config.LURK_LEASH).
-func lurker() -> bool:
-	return lurker_kind(data()) and not flies()
-
-
-## A kind that lurks: breaks in by the siege field but can't hurt a barrier,
-## and isn't a flyer or a fleeing raised horse.
-static func lurker_kind(sp: EnemyData) -> bool:
-	return sp.entry == "siege" and sp.siege <= 0.0 and not sp.flying and sp.behavior != "flee"
-
-
-## A lurker at its village: in through a breach if there is one (the open
-## field: no intact barrier on the way), else it roams outside the walls.
-func _lurk_tick(v: Village, delta: float) -> bool:
-	var here := current_tile()
-	if game.siege.open_way(v):
-		if is_lurking():
-			course = Course.SIEGE
-			path = PackedVector2Array()
-			path_index = 0
-			v.events.debug("%s goes in through the breach" % label())
-		if path_index < path.size():
-			step_path(delta)
-			return true
-		if v.rect.grow(-1).has_point(here):
-			return _raid_tick(v, delta, "a lurker through a breach")
-		var hut := game.siege.hut_at(v, here)
-		if hut != null:
-			raid_hut = hut
-			_get_in("a lurker through a breach")
-			return true
-		if game.siege.open_value(v, here) >= Siege.BLOCKED:
-			return _to_field(v, game.siege.open_entry(v, here), delta)
-		var n := game.siege.open_next_step(v, here)
-		if n == here:
-			_set_moving(false)
-			return true
-		follow(PackedVector2Array([grid_pos, Vector2(n) + jitter]))
-		step_path(delta)
-		return true
-	if not is_lurking():
-		course = Course.LURK
-		path = PackedVector2Array()
-		path_index = 0
-		_lurk_rest = 0.0
-		v.events.debug("%s can't break in and lurks outside the walls" % label())
-	lurked += delta
-	if path_index < path.size():
-		step_path(delta)
-		return true
-	_set_moving(false)
-	_lurk_rest -= delta
-	if _lurk_rest > 0.0:
-		return true
-	_lurk_rest = randf_range(Config.LURK_REST.x, Config.LURK_REST.y)
-	var goal := behavior.lurk_goal(self)
-	var p := PackedVector2Array()
-	if goal != Vector2.INF and in_lurk_range(v, Vector2i(goal.round())):
-		var at := Vector2i(goal.round())
-		if at == here:
-			return true  # (on its quarry's tile: the behaviour bites)
-		p = lurk_way(v, here, at)
-	if p.size() < 2:  # (nobody to go for, or no way to them: it roams instead of standing still)
-		var to := _roam_tile(v)
-		if to != here:
-			p = lurk_way(v, here, to)
-	if p.size() >= 2:
-		p[0] = grid_pos
-		follow(p)
-	return true
-
-
-## The way a lurker takes from `from` to `to`: never through `v`'s walls (an
-## intact gate is open to find_way, but not to something that can't break
-## in), and never further out than its leash (or than it already is). Empty if
-## there is none. The snake asks it too, so it only picks prey it can walk to.
-func lurk_way(v: Village, from: Vector2i, to: Vector2i) -> PackedVector2Array:
-	var p := game.world.pathing.find_path_outside(from, to, v.rect)
-	var limit := maxf(Config.SIEGE_APPROACH + Config.LURK_LEASH, Hero.rect_distance(v.rect, Vector2(from)))
-	for at in p:
-		if Hero.rect_distance(v.rect, at) > limit:
-			return PackedVector2Array()
-	return p
-
-
-## May a lurker of `v` be on `t`? Outside its walls, within the leash.
-func in_lurk_range(v: Village, t: Vector2i) -> bool:
-	if v.rect.has_point(t) or not game.world.pathing.is_walkable(t):
-		return false
-	return Hero.rect_distance(v.rect, Vector2(t)) <= Config.SIEGE_APPROACH + Config.LURK_LEASH
-
-
-## Somewhere to roam to: a stretch away, outside `v`'s walls within the
-## leash; shy kinds ("lurk_shy") out of the reach of manned towers.
-func _roam_tile(v: Village) -> Vector2i:
-	var here := current_tile()
-	var shy := data().lurk_shy
-	var fallback := here
-	for i in 16:
-		var d := Vector2.from_angle(randf() * TAU) * randf_range(Config.LURK_STRETCH.x, Config.LURK_STRETCH.y)
-		var t := Vector2i((grid_pos + d).round())
-		if not in_lurk_range(v, t):
-			continue
-		if shy and tower_reach(Vector2(t)):
-			if fallback == here:
-				fallback = t
-			continue
-		return t
-	return fallback
-
-
-## Is `at` within reach (plus Config.LURK_TOWER_MARGIN) of a manned tower of any village whose unit can hurt it?
-func tower_reach(at: Vector2) -> bool:
-	var margin := Config.LURK_TOWER_MARGIN
-	for b in game.world.towers():
-		var t := b as Tower
-		if t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED and t.garrison.can_hurt(self) \
-				and t.act_center().distance_to(at) <= t.range_tiles() + margin:
-			return true
-	return false
+## EnemySiege: a lurker finds no open way and roams outside the walls.
+func start_lurk() -> void:
+	course = Course.LURK
 
 
 ## Gives up (Waves: only enemies that can't get in are left of the wave):
@@ -1810,33 +1436,16 @@ func give_up() -> void:
 	follow(back)
 
 
-## Spatial magic on an enemy breaking in: thrown back up the field, tile by
-## tile, over ground it can walk.
-func _siege_push(tiles: float) -> void:
-	var v := target_village
-	var air := flies()
-	var t := current_tile()
-	for i in maxi(1, roundi(tiles)):
-		var best := t
-		var here := game.siege.value(v, t, air)
-		var best_k := -INF
-		for n in MapData.neighbors4(t):
-			var val := game.siege.value(v, n, air)
-			if val >= Siege.BLOCKED or val <= here or game.siege.enter_cost(v, n, air) > Config.SIEGE_SLOW_COST or (not air and game.siege.barrier_at(v, n) != null):
-				continue
-			# Farther from the huts; between equals, farther from the walls.
-			var k := val * 100.0 + Hero.rect_distance(v.rect, Vector2(n))
-			if k > best_k:
-				best_k = k
-				best = n
-		if best == t:
-			break
-		t = best
-	breach = null
-	path = PackedVector2Array()
-	path_index = 0
-	set_grid_pos(Vector2(t) + jitter)
-	Combat.burst(game, "warp", position + Vector2(0, -16), 0.8)
+## A blow of its devastated `b` (Construction.on_devastated): passed on to its
+## raid (EnemySiege), which may end the enemy's life.
+func on_devastated_target(b: Building) -> void:
+	if siege != null:
+		siege.on_devastated_target(b)
+
+
+## Can't break anything and goes on foot: a lurker (Config.LURK_LEASH).
+func lurker() -> bool:
+	return data().is_lurker() and not flies()
 
 
 ## Only seen while under surveillance (near villagers, soldiers or manned towers).

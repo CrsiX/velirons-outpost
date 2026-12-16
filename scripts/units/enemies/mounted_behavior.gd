@@ -70,7 +70,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		State.GATE:
 			return _gate(enemy, delta)
 		State.IN:
-			if enemy.is_sieging() and is_instance_valid(enemy.breach):
+			if enemy.is_sieging() and enemy.siege != null and is_instance_valid(enemy.siege.breach):
 				_closed_until = enemy.game.clock + 5.0  # (a wall after all: round again)
 				_start_circle(enemy)
 				return true

@@ -1586,7 +1586,7 @@ func _test_riders() -> void:
 	var victim: Civilian = hut.resident
 	var people := game.population.count()
 	var wf := spawn("wolf", Vector2(v.center))
-	wf.raid_hut = hut
+	wf.siege.raid_hut = hut
 	wf.dead = true
 	wf.remove_from_group("enemies")
 	game.on_enemy_reached_gate(wf)
@@ -1933,7 +1933,7 @@ func _test_poison() -> void:
 	var v := game.player_village
 	check(DamageCategoryData.of(Damage.Category.POISON) != null, "poison is a damage category")
 	var sm := EnemyData.find(&"spider_mother") as SpiderMotherData
-	check(sm.attack_category == Damage.Category.POISON and float(sm.siege) == 0.0 and Enemy.lurker_kind(sm), "the spider mother bites with poison and can't break walls: she lurks")
+	check(sm.attack_category == Damage.Category.POISON and float(sm.siege) == 0.0 and sm.is_lurker(), "the spider mother bites with poison and can't break walls: she lurks")
 	var at := Vector2(road_out(14))
 	var m := spawn("spider_mother", at + Vector2(0, 3))
 	m.set_process(false)  # (only the source of the doses here)
@@ -1994,7 +1994,7 @@ func _test_poison() -> void:
 	check(lurks and gate_b.hp == gate_hp and v.intact_huts().size() == huts, "at the walls she lurks: the gate takes nothing, no hut burns")
 	if not (lurks and gate_b.hp == gate_hp and v.intact_huts().size() == huts):
 		print("    mother: lurks %s at %s, gate %.0f/%.0f, huts %d -> %d, open way %s; enemies %s" % [lurks, mother.current_tile(), gate_b.hp, gate_hp, huts, v.intact_huts().size(), game.siege.open_way(v),
-			get_tree().get_nodes_in_group("enemies").map(func(e: Enemy) -> String: return "%s at %s breach %s" % [e.label(), e.current_tile(), e.breach.label() if is_instance_valid(e.breach) else "-"])])
+			get_tree().get_nodes_in_group("enemies").map(func(e: Enemy) -> String: return "%s at %s breach %s" % [e.label(), e.current_tile(), e.siege.breach.label() if e.siege != null and is_instance_valid(e.siege.breach) else "-"])])
 	var target := _elemental("earth", mother.grid_pos + Vector2(0.4, 0), 1000.0)
 	var bitten := await wait_until(func() -> bool: return Poison.of(target) != null, 10.0)
 	check(bitten, "her bite poisons whoever it hits")
@@ -2016,7 +2016,7 @@ func _test_snake() -> void:
 	var v := game.player_village
 	var sn := EnemyData.find(&"snake") as SnakeData
 	var s3 := EnemyData.find(&"slime3") as SlimeData
-	check(sn.family == "beasts" and sn.attack_category == Damage.Category.POISON and float(sn.siege) == 0.0 and sn.raid == "maul" and Enemy.lurker_kind(sn), "a snake: a beast, poison only, breaks nothing (lurks), mauls")
+	check(sn.family == "beasts" and sn.attack_category == Damage.Category.POISON and float(sn.siege) == 0.0 and sn.raid == "maul" and sn.is_lurker(), "a snake: a beast, poison only, breaks nothing (lurks), mauls")
 	check(sn.hp == s3.hp and sn.speed == s3.speed and sn.gold_on_kill == s3.gold_on_kill and int(sn.collect.food) > 0 and sn.corpse, "about a big slime's strength and kill gold; a corpse with food")
 	check(int(EnemyData.find(&"snake").wave_mix.from_wave) > int(EnemyData.find(&"slime3").wave_mix.from_wave), "it comes after the slimes")
 	var frames_ok := ResourceLoader.exists("res://art/unit_snake.svg") and ResourceLoader.exists("res://art/corpse_snake.svg")
@@ -2050,7 +2050,7 @@ func _test_snake() -> void:
 			var t := here + Vector2i(dx, dy)
 			var dist := Vector2(t).distance_to(s.grid_pos)  # (3 tiles at least: out of biting reach, never its own tile)
 			if cut_off == Vector2i(-1, -1) and dist >= 3.0 and dist <= hunt - 1.0 and game.world.pathing.is_walkable(t) \
-					and s.in_lurk_range(v, t) and s.find_way(here, t).size() < 2:
+					and s.siege.in_lurk_range(v, t) and s.find_way(here, t).size() < 2:
 				cut_off = t
 	var prey := stand_villager("forester", Vector2(cut_off if cut_off != Vector2i(-1, -1) else here))
 	if cut_off != Vector2i(-1, -1):
@@ -2071,7 +2071,7 @@ func _test_snake() -> void:
 	var spot := Vector2i(-1, -1)
 	for d in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
 		var t: Vector2i = here + d
-		if game.world.pathing.is_walkable(t) and s.in_lurk_range(v, t) and s.lurk_way(v, here, t).size() >= 2:  # (woods or water may come up to the walls)
+		if game.world.pathing.is_walkable(t) and s.siege.in_lurk_range(v, t) and s.siege.lurk_way(v, here, t).size() >= 2:  # (woods or water may come up to the walls)
 			spot = t
 			break
 	check(spot != Vector2i(-1, -1), "a tile beside it that it has a way to (%s, from %s)" % [spot, here])
@@ -2080,7 +2080,7 @@ func _test_snake() -> void:
 	check(bit, "it goes for a villager outside it can get to and poisons them")
 	if not bit and is_instance_valid(prey):
 		print("    snake at %s lurking %s, prey at %s walkable %s in range %s, at home %s, evading %s" % [s.current_tile(), s.is_lurking(), prey.current_tile(),
-			game.world.pathing.is_walkable(prey.current_tile()), s.in_lurk_range(v, prey.current_tile()), prey.at_home, prey.evading])
+			game.world.pathing.is_walkable(prey.current_tile()), s.siege.in_lurk_range(v, prey.current_tile()), prey.at_home, prey.evading])
 	if is_instance_valid(prey):
 		prey.set_process(true)
 	# Through a breach it kills a villager in their hut and is gone; no hut burns.

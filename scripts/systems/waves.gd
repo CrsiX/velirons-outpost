@@ -616,7 +616,7 @@ func _check_leftovers(delta: float) -> void:
 		var e := node as Enemy
 		if e.dead or e.wild() or e.behavior is ArmBehavior or _uncounted.has(e):
 			continue
-		if e.is_leaving() or e.behavior is RatBehavior or (e.lurker() and e.is_lurking() and e.lurked >= Config.LURK_MIN_TIME):
+		if e.is_leaving() or e.behavior is RatBehavior or (e.lurker() and e.is_lurking() and e.siege != null and e.siege.lurked >= Config.LURK_MIN_TIME):
 			any = true
 		else:
 			return
@@ -627,7 +627,7 @@ func _check_leftovers(delta: float) -> void:
 ## A kind that can't get into a held village: rats (RatData: RatBehavior
 ## vanishes once the leftovers leave), and lurkers (Enemy.lurker).
 static func _leftover_kind(kind: StringName) -> bool:
-	return EnemyData.exists(kind) and (EnemyData.find(kind) is RatData or Enemy.lurker_kind(EnemyData.find(kind)))
+	return EnemyData.exists(kind) and (EnemyData.find(kind) is RatData or EnemyData.find(kind).is_lurker())
 
 
 func _spawn(spec: Dictionary) -> Enemy:
