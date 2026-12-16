@@ -6394,13 +6394,13 @@ func _vultures() -> void:
 	Engine.time_scale = 3.0
 	for i in 600:
 		await get_tree().process_frame
-		if birds.all(func(e: Enemy) -> bool: return e.landed):
+		if birds.all(func(e: Enemy) -> bool: return e.flight != null and e.flight.is_landed()):
 			break
 	Engine.time_scale = 1.0
 	g.camera.focus(Iso.tile_to_world(road))
 	g.camera.zoom = Vector2(1.6, 1.6)
 	await _frames(10)
-	print("eating: %s" % str(birds.map(func(e: Enemy) -> String: return "%s landed %s on %s" % [e.label(), e.landed, str(e.grid_pos.snapped(Vector2(0.1, 0.1)))])))
+	print("eating: %s" % str(birds.map(func(e: Enemy) -> String: return "%s landed %s on %s" % [e.label(), e.flight != null and e.flight.is_landed(), str(e.grid_pos.snapped(Vector2(0.1, 0.1)))])))
 	await shot("vultures_eating")
 	# One fed four times (twice as strong, drawn bigger) next to a hungry one.
 	var vb := birds[0].behavior as VultureBehavior

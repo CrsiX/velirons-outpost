@@ -167,9 +167,11 @@ become a second source of truth with exceptions for the vampire or the necromanc
 ## 6. Flyers
 
 - A flyer is a kind with `"flying": true` (the gargoyle) or a vampire in bat form
-  (`Enemy.airborne`); `Enemy.flies()` covers both.
+  (`EnemyFlight.State.BAT`); `Enemy.flies()` covers both. The wings, the bat form, the landing and the
+  shadow are a component, `Enemy.flight` (an `EnemyFlight`): made from the data for a flyer or a ghost,
+  and by `Enemy.set_airborne` the first time a vampire turns into a bat; null on every other enemy.
 - It keeps to the roads (so the player's defence layout still matters) but no ground slows it.
-  Vultures fly their own way (§10.11), and one that has landed to eat (`Enemy.landed`) is no
+  Vultures fly their own way (§10.11), and one that has landed to eat (`EnemyFlight.State.LANDED`) is no
   flyer.
 - It is drawn bobbing with beating wings (`unit_<art>_flap`) over a shadow.
 - Only ranged attacks (towers, archers, mages, with their slows and pushes) and fire elementals
@@ -545,7 +547,7 @@ damage from projectiles and fire (frail birds).
   no longer counts for the wave) once out of every village's sight for `hidden_time`, or once
   it has reached the edge. Vultures never have to be killed: a wave never stalls on them. A
   leaving pack doesn't turn back.
-- **Eating:** at its corpse a bird **lands** (`Enemy.landed`: a ground target now, melee can hit
+- **Eating:** at its corpse a bird **lands** (`EnemyFlight.State.LANDED`: a ground target now, melee can hit
   it) and eats for `eat_time`; all of the pack try the same corpse, each on its own timer.
   After a finished meal the corpse goes with `vanish_chance`, else it stays for the next bird.
   Each meal adds `grow` of its starting HP and damage (`Enemy.power`), up to `max_meals`; it is
@@ -562,7 +564,7 @@ damage from projectiles and fire (frail birds).
     `Corpses.is_safe`).
 - **Killed:** gold, and a corpse of food and no gold; a necromancer can raise it (the raised bird
   is a pack of its own).
-- Co-op: each village's packs come for the corpses nearest it; clients see `landed` and the
+- Co-op: each village's packs come for the corpses nearest it; clients see the landing (`ld`) and the
   growth (`Enemy.fed`) through the replicator.
 - Library: its own entry.
 

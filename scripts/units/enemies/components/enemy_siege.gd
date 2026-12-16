@@ -107,7 +107,7 @@ func tick(delta: float) -> bool:
 
 ## May break into its village by the siege field now?
 func may_siege() -> bool:
-	return enemy.entry() == "siege" and enemy.habitat() != "water" and not enemy.airborne and not enemy.is_retreating() and not enemy.is_leaving() and (enemy.mount == null or enemy.mount.ride_in) and not enemy.game.is_client \
+	return enemy.entry() == "siege" and enemy.habitat() != "water" and not (enemy.flight != null and enemy.flight.is_bat()) and not enemy.is_retreating() and not enemy.is_leaving() and (enemy.mount == null or enemy.mount.ride_in) and not enemy.game.is_client \
 		and is_instance_valid(enemy.target_village) and not enemy.target_village.fallen and not enemy.wild() \
 		and not (enemy.errand != null and enemy.errand.has_method("holds") and enemy.errand.holds(enemy))
 

@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **steps 0 to 6 done**. The table in "Steps" holds each step's status.
+Status: **steps 0 to 7 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -196,7 +196,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 | 4 | `EnemySiege` | `Enemy refactor: siege component` | L | done |
 | 5 | `EnemyWater` | `Enemy refactor: water component` | L | done |
 | 6 | `EnemyMount` | `Enemy refactor: mount component` | M | done |
-| 7 | `EnemyFlight` | `Enemy refactor: flight component` | M | |
+| 7 | `EnemyFlight` | `Enemy refactor: flight component` | M | done |
 | 8 | `EnemyStatus` | `Enemy refactor: status component` | S | |
 | 9 | `EnemyLegion` | `Enemy refactor: legion component` | S | |
 | 10 | `EnemyLook` | `Enemy refactor: look component` | M | |
@@ -503,3 +503,6 @@ Not fixed by this plan. Add to it; the user decides.
   with `--verbose`, it was a sound still playing as the program quit. A leaked Node would be new.
 - A monster that dives sits lower after its first dive: `EnemyWater._show_dive` sets the sprite's
   offset to 0 when it is up again, which overwrites the art's own offset (seen on the siren).
+- A lurker in a tight spot stands idle for several rests: `EnemySiege._roam_tile` doesn't ask whether
+  there is a way to the tile it picks (`lurk_way`), and a pick without one costs a whole further rest.
+  The check alone doesn't cure it, it also takes more tries, which changes every lurker's dice.

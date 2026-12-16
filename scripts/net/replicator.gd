@@ -365,7 +365,7 @@ func _describe(n: Node) -> Array:
 		var e := n as Enemy
 		if e.dead and not e.shell:  # (a hatched egg's shell stays a while)
 			return []
-		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": e.loot_gold, "lc": not e.loot_cargo.is_empty(), "rz": e.is_raised(), "ud": e.is_undead(), "sh": e.shell, "air": e.airborne, "ld": e.landed, "fd": e.fed, "fa": e.faded, "ch": e.channel_to if e.channel_to != Vector2.INF else null, "dv": int(e.water.state) if e.water != null else 0, "efx": e.fx, "k": String(e.kind), "mt": String(e.mount.animal) if e.mount != null else "", "mh": snappedf(e.mount_hp(), 0.5), "mm": e.mount.max_hp if e.mount != null else 0.0, "cg": e.mount != null and e.mount.charge_ready}), e.current_tile(), -1, false]
+		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": e.loot_gold, "lc": not e.loot_cargo.is_empty(), "rz": e.is_raised(), "ud": e.is_undead(), "sh": e.shell, "air": e.flight != null and e.flight.is_bat(), "ld": e.flight != null and e.flight.is_landed(), "fd": e.fed, "fa": e.faded, "ch": e.channel_to if e.channel_to != Vector2.INF else null, "dv": int(e.water.state) if e.water != null else 0, "efx": e.fx, "k": String(e.kind), "mt": String(e.mount.animal) if e.mount != null else "", "mh": snappedf(e.mount_hp(), 0.5), "mm": e.mount.max_hp if e.mount != null else 0.0, "cg": e.mount != null and e.mount.charge_ready}), e.current_tile(), -1, false]
 	if n is Soldier:
 		var s := n as Soldier
 		vid = s.unit.village.id if s.unit.village else -1
@@ -737,9 +737,9 @@ func _apply_state(o, st: Dictionary, first: bool = false) -> void:
 			en.make_undead()
 		if st.get("sh", false):
 			en.net_shell()
-		if bool(st.get("air", false)) != en.airborne:
+		if bool(st.get("air", false)) != (en.flight != null and en.flight.is_bat()):
 			en.set_airborne(bool(st.get("air", false)))
-		if bool(st.get("ld", false)) != en.landed:
+		if bool(st.get("ld", false)) != (en.flight != null and en.flight.is_landed()):
 			en.set_landed(bool(st.get("ld", false)))
 		if bool(st.get("fa", false)) != en.faded:
 			en.set_faded(bool(st.get("fa", false)))

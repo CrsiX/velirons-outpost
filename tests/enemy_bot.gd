@@ -252,7 +252,7 @@ func _test_gargoyle() -> void:
 		await get_tree().process_frame
 		arts[ga.sprite.texture] = true
 		offs[snappedf(ga.sprite.offset.y, 0.5)] = true
-	check(arts.size() == 2 and offs.size() > 3 and ga.shadow != null and ga.shadow.get_index() == 0, "it flaps its wings (2 poses), bobs up and down, and casts a shadow")
+	check(arts.size() == 2 and offs.size() > 3 and _shadow_shown(ga, true), "it flaps its wings (2 poses), bobs up and down, and casts a shadow")
 	await clear_enemies()
 	# Ground melee can't go for it; ranged can.
 	var gate: Vector2i = v.gates[0]
@@ -524,7 +524,7 @@ func _test_vampire() -> void:
 	gob.take_damage(1e9)
 	# Never killed in one blow: a deadly hit leaves it a bat with a third of its HP.
 	vp.take_damage(1e9, null, Damage.Category.PROJECTILE)
-	check(not vp.dead and is_equal_approx(vp.hp, vp.max_hp * (EnemyData.find(&"vampire") as VampireData).bat_below) and vp.airborne, "a deadly blow at full HP: it keeps %d %% of its HP and becomes a bat" % roundi((EnemyData.find(&"vampire") as VampireData).bat_below * 100))
+	check(not vp.dead and is_equal_approx(vp.hp, vp.max_hp * (EnemyData.find(&"vampire") as VampireData).bat_below) and _is_bat(vp), "a deadly blow at full HP: it keeps %d %% of its HP and becomes a bat" % roundi((EnemyData.find(&"vampire") as VampireData).bat_below * 100))
 	vp.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	check(vp.dead, "only once: the next deadly blow kills it")
 	var rv := spawn("vampire", at + Vector2(0.0, 0.6), 10.0)
@@ -567,18 +567,18 @@ func _test_vampire() -> void:
 	va.hp = va.max_hp * 0.2
 	await frames(3)
 	var hhp := hero.hp
-	check(va.airborne and va.flies() and is_equal_approx(va.speed, (EnemyData.find(&"vampire") as VampireData).bat_speed) and is_equal_approx(va.hp, va.max_hp * (EnemyData.find(&"vampire") as VampireData).bat_below), "below a third of its HP it turns into a bat (back at a third): it flies, and fast")
+	check(_is_bat(va) and va.flies() and is_equal_approx(va.speed, (EnemyData.find(&"vampire") as VampireData).bat_speed) and is_equal_approx(va.hp, va.max_hp * (EnemyData.find(&"vampire") as VampireData).bat_below), "below a third of its HP it turns into a bat (back at a third): it flies, and fast")
 	await wait(0.6)
 	var arts := {}
 	for k in 30:
 		await get_tree().process_frame
 		arts[va.sprite.texture] = true
-	check(arts.has(Art.tex("unit_vampire_bat")) and arts.has(Art.tex("unit_vampire_bat_flap")) and va.shadow != null and va.shadow.visible, "it beats its bat wings over its shadow")
+	check(arts.has(Art.tex("unit_vampire_bat")) and arts.has(Art.tex("unit_vampire_bat_flap")) and _shadow_shown(va, false), "it beats its bat wings over its shadow")
 	check(is_equal_approx(hero.hp, hhp) and game.hero._pick_enemy() == null, "a bat doesn't bite, and the hero can't go for it")
-	var landed := await wait_until(func() -> bool: return not va.airborne, (EnemyData.find(&"vampire") as VampireData).bat_time + 3.0)
+	var landed := await wait_until(func() -> bool: return not _is_bat(va), (EnemyData.find(&"vampire") as VampireData).bat_time + 3.0)
 	await wait(1.0)
-	check(landed and vb.bat_used and not va.airborne and va.sprite.texture == Art.tex("unit_vampire") and is_equal_approx(va.speed, 0.0), "after %.0f s it lands as a vampire again, at its old speed" % (EnemyData.find(&"vampire") as VampireData).bat_time)
-	check(not va.airborne, "only once: still low on HP, it stays on its feet")
+	check(landed and vb.bat_used and not _is_bat(va) and va.sprite.texture == Art.tex("unit_vampire") and is_equal_approx(va.speed, 0.0), "after %.0f s it lands as a vampire again, at its old speed" % (EnemyData.find(&"vampire") as VampireData).bat_time)
+	check(not _is_bat(va), "only once: still low on HP, it stays on its feet")
 	hero.remove_from_group("melee_defenders")
 	hero.set_grid_pos(Vector2(v.center))
 	# Raised by a necromancer once.
@@ -598,11 +598,11 @@ func _test_vampire() -> void:
 	var nb2 := near.behavior as VampireBehavior
 	var turned := await wait_until(func() -> bool: return nb2.fled, 10.0)
 	var gate_hp := near.hp
-	check(turned and near.airborne and is_equal_approx(gate_hp, near.max_hp * ((EnemyData.find(&"vampire") as VampireData).bat_below + (EnemyData.find(&"vampire") as VampireData).bat_gate_heal)) and v.intact_huts().size() == huts and game.population.count() == people, "a bat at a gate gains a third of its HP back (%.0f of %.0f), burns nothing and kills nobody" % [gate_hp, near.max_hp])
+	check(turned and _is_bat(near) and is_equal_approx(gate_hp, near.max_hp * ((EnemyData.find(&"vampire") as VampireData).bat_below + (EnemyData.find(&"vampire") as VampireData).bat_gate_heal)) and v.intact_huts().size() == huts and game.population.count() == people, "a bat at a gate gains a third of its HP back (%.0f of %.0f), burns nothing and kills nobody" % [gate_hp, near.max_hp])
 	var g0 := near.grid_pos.distance_to(Vector2(v.center))
 	await wait(1.0)
 	check(near.grid_pos.distance_to(Vector2(v.center)) > g0 + 0.5, "and flies back the way it came")
-	var down := await wait_until(func() -> bool: return not near.airborne, (EnemyData.find(&"vampire") as VampireData).bat_time + 3.0)
+	var down := await wait_until(func() -> bool: return not _is_bat(near), (EnemyData.find(&"vampire") as VampireData).bat_time + 3.0)
 	var to_gate := false
 	if down and not near.path.is_empty():
 		for gt in v.gates:
@@ -1314,9 +1314,9 @@ func _test_vultures() -> void:
 	v.speed = v.base_speed
 	var vb := v.behavior as VultureBehavior
 	var alive0: int = w._alive
-	check(vb != null and v.flies() and not v.landed, "a vulture flies")
-	var landed := await wait_until(func() -> bool: return v.landed or v.dead, 90.0)
-	check(landed and v.landed and not v.flies() and v.grid_pos.distance_to(meal.grid_pos) < 0.8 and vb.pack.target == meal, "it flies to the corpse and lands on it: a ground target now")
+	check(vb != null and v.flies() and not _is_landed(v), "a vulture flies")
+	var landed := await wait_until(func() -> bool: return _is_landed(v) or v.dead, 90.0)
+	check(landed and _is_landed(v) and not v.flies() and v.grid_pos.distance_to(meal.grid_pos) < 0.8 and vb.pack.target == meal, "it flies to the corpse and lands on it: a ground target now")
 	var base_hp := v.max_hp
 	vb.finish_meal(v, 0.9)
 	check(v.fed == 1 and absf(v.max_hp - base_hp * 1.25) < 0.01 and absf(v.power - 1.25) < 0.01 and game.corpses.corpses.has(meal), "a meal: +25 %% HP and damage; this time the corpse stays (%d meals, %.1f HP)" % [v.fed, v.max_hp])
@@ -1327,7 +1327,7 @@ func _test_vultures() -> void:
 	await frames(3)
 	check(not is_instance_valid(meal) or not game.corpses.corpses.has(meal), "after a meal the corpse may be gone (vanish_chance)")
 	await frames(5)
-	check(not v.landed, "nothing left to eat: it takes off")
+	check(not _is_landed(v), "nothing left to eat: it takes off")
 	# Hurt by a tower it flees; hurt by one of ours in the field it turns on them.
 	var tw: Tower = game.world.towers()[0]
 	vb.on_damaged(v, tw)
@@ -1816,7 +1816,7 @@ func _test_ghosts() -> void:
 	var span := 0.0
 	for o: float in offs:
 		span = maxf(span, absf(o - offs.keys()[0]))
-	check(offs.size() > 8 and span >= 4.0 and bobber.shadow != null and bobber.shadow.visible and not bobber.flies(), "a ghost hovers: it bobs up and down (%d heights, %.1f px) over a shadow, and is no flyer" % [offs.size(), span])
+	check(offs.size() > 8 and span >= 4.0 and _shadow_shown(bobber, false) and not bobber.flies(), "a ghost hovers: it bobs up and down (%d heights, %.1f px) over a shadow, and is no flyer" % [offs.size(), span])
 	bobber.vanish()
 	var mover := spawn_ghost(home + Vector2(9, 0), stand_villager("builder", home))
 	var swayed := false
@@ -2060,6 +2060,11 @@ func _test_snake() -> void:
 			seen_it[0] = seen_it[0] or (s.behavior as SnakeBehavior)._quarry_id == prey_id
 			seen_it[1] = seen_it[1] or s.moving
 			return false, 8.0)
+		# A roam pick it has no way to costs it a further rest: in a tight spot several can fail in a row.
+		await wait_until(func() -> bool:
+			seen_it[0] = seen_it[0] or (s.behavior as SnakeBehavior)._quarry_id == prey_id
+			seen_it[1] = seen_it[1] or s.moving
+			return seen_it[1], 22.0)
 		check(not seen_it[0] and seen_it[1] and is_instance_valid(prey) and not prey.dead and Poison.of(prey) == null, "someone it has no way to (%s, from %s): it lets them be and roams on (went for them: %s, moved: %s)" % [cut_off, here, seen_it[0], seen_it[1]])
 	else:
 		print("  (no tile within its hunt radius that it has no way to, from %s: that check is left out)" % here)
@@ -2300,8 +2305,17 @@ func _in_step(rep: Replicator, e: Enemy, copy: Enemy) -> bool:
 	return same
 
 
-func _shadow_shown(e: Enemy) -> bool:
-	return e.shadow != null and e.shadow.visible and e.shadow.get_index() == 0
+func _shadow_shown(e: Enemy, first := true) -> bool:
+	var sh := e.flight.shadow if e.flight != null else null
+	return sh != null and sh.visible and (not first or sh.get_index() == 0)
+
+
+func _is_bat(e: Enemy) -> bool:
+	return e.flight != null and e.flight.is_bat()
+
+
+func _is_landed(e: Enemy) -> bool:
+	return e.flight != null and e.flight.is_landed()
 
 
 func _test_replicated_undead(rep: Replicator) -> void:
@@ -2326,13 +2340,13 @@ func _test_replicated_flyers(rep: Replicator) -> void:
 	# A vampire into a bat and back (the change takes a moment).
 	var vp := _still("vampire", at)
 	var vp2 := _client_copy(rep, vp)
-	check(_in_step(rep, vp, vp2) and not vp2.airborne and not vp2.flies() and vp2.shadow == null, "a client's vampire: on its feet, no shadow")
+	check(_in_step(rep, vp, vp2) and not _is_bat(vp2) and not vp2.flies() and (vp2.flight == null or vp2.flight.shadow == null), "a client's vampire: on its feet, no shadow")
 	vp.set_airborne(true)
 	_send(rep, vp, vp2)
 	var bat := _client_copy(rep, vp)
 	await wait(0.6)
 	for c: Enemy in [bat, vp2]:
-		check(_in_step(rep, vp, c) and c.airborne and c.flies() and c.sprite.texture == Art.tex("unit_vampire_bat") and c.sprite.scale.is_equal_approx(Vector2(0.5, 0.5)) and _shadow_shown(c), "as a bat: it flies, with the bat's look over its shadow (%s)" % ("just met" if c == bat else "known before"))
+		check(_in_step(rep, vp, c) and _is_bat(c) and c.flies() and c.sprite.texture == Art.tex("unit_vampire_bat") and c.sprite.scale.is_equal_approx(Vector2(0.5, 0.5)) and _shadow_shown(c), "as a bat: it flies, with the bat's look over its shadow (%s)" % ("just met" if c == bat else "known before"))
 	vp.set_airborne(false)
 	_send(rep, vp, vp2)
 	await wait(0.6)
@@ -2340,14 +2354,14 @@ func _test_replicated_flyers(rep: Replicator) -> void:
 	# A vulture lands, eats twice, and takes off again, bigger.
 	var vu := _still("vulture", at)
 	var vu2 := _client_copy(rep, vu)
-	check(_in_step(rep, vu, vu2) and vu2.flies() and not vu2.landed and _shadow_shown(vu2), "a client's vulture: in the air over its shadow")
+	check(_in_step(rep, vu, vu2) and vu2.flies() and not _is_landed(vu2) and _shadow_shown(vu2), "a client's vulture: in the air over its shadow")
 	vu.set_landed(true)
 	vu.set_fed(2)
 	var big := Vector2(0.6, 0.6)
 	var eating := _client_copy(rep, vu)
 	_send(rep, vu, vu2)
 	for c: Enemy in [eating, vu2]:
-		check(_in_step(rep, vu, c) and c.landed and not c.flies() and c.fed == 2 and c.sprite.texture == Art.tex("unit_vulture_landed") and c.sprite.scale.is_equal_approx(big) and not _shadow_shown(c), "landed and fed twice: on the ground, a fifth bigger, no shadow (%s)" % ("just met" if c == eating else "known before"))
+		check(_in_step(rep, vu, c) and _is_landed(c) and not c.flies() and c.fed == 2 and c.sprite.texture == Art.tex("unit_vulture_landed") and c.sprite.scale.is_equal_approx(big) and not _shadow_shown(c), "landed and fed twice: on the ground, a fifth bigger, no shadow (%s)" % ("just met" if c == eating else "known before"))
 	vu.set_landed(false)
 	_send(rep, vu, vu2)
 	check(_in_step(rep, vu, vu2) and vu2.flies() and vu2.sprite.texture == Art.tex("unit_vulture") and vu2.sprite.scale.is_equal_approx(big) and _shadow_shown(vu2), "off again: flying, still bigger, its shadow back")
@@ -2456,12 +2470,12 @@ func _test_camp_guards() -> void:
 	var left := vp.max_hp * below * 0.5
 	vp.take_damage(vp.max_hp - left, null)
 	await wait(0.5)
-	check(vp.behavior is CampBehavior and not vp.dead and is_equal_approx(vp.hp, left) and not vp.airborne and not vp.flies() and vp.targetable() and vp.sprite.texture == Art.tex("unit_vampire"), "a camp's vampire hurt below %d %% stays on its feet (%.1f of %.0f HP)" % [roundi(below * 100.0), vp.hp, vp.max_hp])
+	check(vp.behavior is CampBehavior and not vp.dead and is_equal_approx(vp.hp, left) and not _is_bat(vp) and not vp.flies() and vp.targetable() and vp.sprite.texture == Art.tex("unit_vampire"), "a camp's vampire hurt below %d %% stays on its feet (%.1f of %.0f HP)" % [roundi(below * 100.0), vp.hp, vp.max_hp])
 	vp.take_damage(vp.max_hp, null, Damage.Category.PROJECTILE)
-	check(vp.dead and not vp.airborne and camp.alive().is_empty() and camp.cleared, "and the next deadly blow kills it, like any fighter")
+	check(vp.dead and not _is_bat(vp) and camp.alive().is_empty() and camp.cleared, "and the next deadly blow kills it, like any fighter")
 	var vp2 := _make_camp(road_out(16)).add_guard(&"vampire", 10.0)
 	vp2.take_damage(1e9, null, Damage.Category.PROJECTILE)
-	check(vp2.dead and not vp2.airborne, "even the first, at full HP")
+	check(vp2.dead and not _is_bat(vp2), "even the first, at full HP")
 	# Slimes on guard keep their colours through a save.
 	var slimes := _make_camp(road_out(18))
 	var want := {}

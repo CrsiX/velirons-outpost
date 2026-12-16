@@ -114,18 +114,13 @@ var undeath := Undeath.NONE
 var decay: EnemyDecay = null
 ## A hatched egg: only its broken shell, out of everyone's reach (hatch_out).
 var shell := false
-## Flying for now (a vampire in bat form): see set_airborne.
-var airborne := false
-## A flyer on the ground for now (a vulture eating): see set_landed.
-var landed := false
+## Its wings, bat form, landing and shadow (EnemyFlight), or null: it never flew
+## or hovered (a vampire gets one when it first turns into a bat).
+var flight: EnemyFlight = null
 ## Meals eaten (a vulture: each one makes it bigger and stronger).
 var fed := 0
 ## A necromancer's spell on a corpse there (grid position; INF = none).
 var channel_to := Vector2.INF
-var _fly_t := 0.0
-var _fly_base := Vector2.ZERO
-## Its shadow on the ground while it flies or hovers; null until it first does.
-var shadow: Polygon2D
 ## A slime's colour (one of SlimeData.colors), rolled at spawn; "" for the rest.
 var color := ""
 ## The sack a thief's loot shows as (set_loot, set_cargo); null until it first has some.
@@ -210,8 +205,10 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 		add_child(siege)
 	if d is MountedData:
 		give_mount((d as MountedData).mount, (d as MountedData).mount_hp)
-	if flies() or hovers():
-		_take_off()
+	if d.flying or d.hover:
+		flight = EnemyFlight.new(self)
+		add_child(flight)
+		flight.take_off()
 	if habitat() != "land":
 		water = EnemyWater.new(self)
 		add_child(water)
@@ -379,7 +376,7 @@ func blow(foe: Node, amount: float) -> void:
 ## Flies (gargoyles; a vampire in bat form): keeps to the roads, but no
 ## ground slows it, and only ranged attacks and other flyers can go for it.
 func flies() -> bool:
-	return (airborne or data().flying) and not landed
+	return flight != null and flight.flies()
 
 
 # --- water monsters (docs/aquatic-design.md) -------------------------------------------
@@ -586,9 +583,9 @@ func _show_art(art: String) -> void:
 ## The art it shows now: its own, or the bat's; a rider its kind doesn't
 ## mount by itself (a captain on a horse): its art + "_mounted".
 func art_base() -> String:
-	if airborne:
+	if flight != null and flight.is_bat():
 		return "vampire_bat"
-	if landed and data().landed_art != "":
+	if flight != null and flight.is_landed() and data().landed_art != "":
 		return data().landed_art
 	var base := art_override if art_override != "" else data().art
 	return base + "_mounted" if mount != null and not data() is MountedData else base
@@ -728,70 +725,32 @@ func net_mount(p_kind: StringName, p_mount: StringName, p_hp: float, p_max: floa
 
 
 ## Into the air (`on`) as a bat, or back on its feet: a puff of dark smoke,
-## shrinking into it and growing out again in the new shape.
+## shrinking into it and growing out again in the new shape (EnemyFlight).
 func set_airborne(on: bool) -> void:
-	if airborne == on:
-		return
-	airborne = on
-	Combat.local_burst(game, "smoke", position + Vector2(0, -20), 0.9)
-	var tw := create_tween()
-	tw.tween_property(sprite, "scale", Vector2(0.15, 0.15), 0.15)
-	tw.tween_callback(func() -> void:
-		var flip := sprite.flip_h
-		Art.apply(sprite, "unit_" + art_base())
-		sprite.flip_h = flip
-		if airborne:
-			_take_off()
-		else:
-			_land()
-		sprite.scale = Vector2(0.15, 0.15))
-	tw.tween_property(sprite, "scale", Vector2(0.5, 0.5), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _flight_for(on):
+		flight.set_bat(on)
 
 
 ## A flyer comes down (`on`: a vulture landing at its meal, a ground target
-## then) or takes off again.
+## then) or takes off again (EnemyFlight).
 func set_landed(on: bool) -> void:
-	if landed == on:
-		return
-	landed = on
-	var flip := sprite.flip_h
-	Art.apply(sprite, "unit_" + art_base())
-	sprite.flip_h = flip
-	if landed:
-		_land()
-	else:
-		_take_off()
-	set_fed(fed)  # (Art.apply resets the size)
+	if _flight_for(on):
+		flight.set_landed(on)
+
+
+## Makes `flight` when `needed` and there is none yet (a vampire's first bat
+## form). Returns false if there is still none: then there is nothing to turn off.
+func _flight_for(needed: bool) -> bool:
+	if flight == null and needed:
+		flight = EnemyFlight.new(self)
+		add_child(flight)
+	return flight != null
 
 
 ## `n` meals eaten: drawn a little bigger with each (the stats: VultureBehavior).
 func set_fed(n: int) -> void:
 	fed = n
 	sprite.scale = Vector2(0.5, 0.5) * (1.0 + 0.1 * fed)
-
-
-## Starts flying: a shadow on the ground under it (drawn first), bobbing.
-func _take_off() -> void:
-	if shadow == null:
-		shadow = Polygon2D.new()
-		var ring := PackedVector2Array()
-		for i in 16:
-			var a := TAU * i / 16.0
-			ring.append(Vector2(cos(a) * 13.0, 2.0 + sin(a) * 5.0))
-		shadow.polygon = ring
-		shadow.color = Color(0, 0, 0, 0.28)
-		shadow.show_behind_parent = true
-		add_child(shadow)
-		move_child(shadow, 0)
-	shadow.visible = true
-	_fly_base = sprite.offset
-	_fly_t = randf() * TAU
-
-
-func _land() -> void:
-	if shadow:
-		shadow.visible = false
-	_fly_base = sprite.offset
 
 
 func _walk_factor() -> float:
@@ -1024,10 +983,8 @@ func _process(delta: float) -> void:
 		if shell:
 			_update_visibility()  # (a shell is seen like any enemy)
 		return
-	if flies():
-		_fly(delta)
-	elif hovers():
-		_hover(delta)
+	if flight != null:
+		flight.tick(delta)
 	if channel_to != Vector2.INF or submerged() or not fx.is_empty():
 		queue_redraw()
 	if water != null and water.wades():
@@ -1167,7 +1124,7 @@ func _unbroken_entry_details() -> String:
 	var parts: Array[String] = []
 	parts.append("enemy %s #%d wave %d, hp %.1f/%.1f, behavior %s" % [kind, uid, wave, hp, max_hp, behavior.get_script().resource_path.get_file()])
 	parts.append("raised %s, undead %s, from_lair %s, wild %s, named '%s'" % [is_raised(), is_undead(), from_lair, wild(), given_name])
-	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [mount.animal if mount != null else &"", mount != null and mount.ride_in, airborne, habitat(), is_retreating(), errand != null])
+	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [mount.animal if mount != null else &"", mount != null and mount.ride_in, flight != null and flight.is_bat(), habitat(), is_retreating(), errand != null])
 	parts.append("tile %s, path %d points (index %d) from %s to %s" % [here, path.size(), path_index, path[0] if path.size() > 0 else Vector2.INF, path[path.size() - 1] if path.size() > 0 else Vector2.INF])
 	parts.append("sieging %s, left a siege %s, raid_hut %s" % [is_sieging(), ("%.1f s ago" % (game.clock - siege.left_at)) if siege != null and siege.left_at > -INF else "never", siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "none"])
 	parts.append("target village #%d %s rect %s fallen %s; tile in village #%d" % [v.id, v.village_name, v.rect, v.fallen, at_vid])
@@ -1180,7 +1137,7 @@ func _unbroken_entry_details() -> String:
 
 ## Why EnemySiege.may_siege() is false (for the log; there may be no EnemySiege).
 func _no_siege_reason() -> String:
-	if airborne:
+	if flight != null and flight.is_bat():
 		return "airborne"
 	if habitat() == "water":
 		return "in the water"
@@ -1341,43 +1298,9 @@ func _release() -> void:
 	tw.tween_callback(queue_free)
 
 
-## Wings beating, rising and sinking a little: it flies. (Its shadow stays
-## on the ground, see _draw.)
-func _fly(delta: float) -> void:
-	_fly_t += delta
-	# A bat beats its wings faster than a gargoyle and flutters from side to side.
-	var bat := airborne
-	var flap := int(_fly_t * (14.0 if bat else 7.0)) % 2 == 0
-	var art := "unit_%s%s" % [art_base(), "" if flap else "_flap"]
-	if sprite.texture != Art.tex(art):
-		var flip := sprite.flip_h
-		var sc := sprite.scale
-		Art.apply(sprite, art)
-		sprite.flip_h = flip
-		sprite.scale = sc
-		_fly_base = sprite.offset
-	# (offset is in texture pixels: the sprite is drawn at half size)
-	var side := sin(_fly_t * 5.3) * 5.0 if bat else 0.0
-	sprite.offset = _fly_base + Vector2(side, (-16.0 - 4.0 * sin(_fly_t * (5.0 if bat else 3.2))) * 2.0)
-	# A vampire gets its shadow a moment after it starts to change.
-	if shadow:
-		# Smaller while higher.
-		shadow.scale = Vector2.ONE * (1.0 - 0.12 * sin(_fly_t * 3.2))
-
-
 ## Floats instead of walking (a ghost): bobs gently over its shadow, moving or not.
 func hovers() -> bool:
-	return data().hover
-
-
-func _hover(delta: float) -> void:
-	_fly_t += delta
-	var bob := sin(_fly_t * 2.4)
-	# (offset is in texture pixels: the sprite is drawn at half size)
-	sprite.offset = _fly_base + Vector2(0.0, (-7.0 - 3.0 * bob) * 2.0)
-	if shadow:
-		# Smaller while higher.
-		shadow.scale = Vector2.ONE * (1.0 - 0.1 * bob)
+	return flight != null and flight.hovers()
 
 
 func _draw() -> void:
