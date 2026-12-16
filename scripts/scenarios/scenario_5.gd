@@ -300,7 +300,7 @@ func on_poll(r: ScenarioRunner) -> void:
 	if not r.mark.has("fell back"):
 		for cap in CAPTAINS:
 			var e := r.named_enemy(str(cap["name"]))
-			if e != null and e.retreating:
+			if e != null and e.is_retreating():
 				r.mark["fell back"] = true
 				r.play_scene([
 					{"say": "brenna", "text": "%s! ... Falling back. Still following orders." % cap["name"]},

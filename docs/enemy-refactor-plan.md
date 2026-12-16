@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **steps 0 and 1 done**. The table in "Steps" holds each step's status.
+Status: **steps 0 to 2 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -190,7 +190,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 |---|---|---|---|---|
 | 0 | Baseline and missing tests | `Enemy refactor: baseline tests` | M | done |
 | 1 | No private access from outside | `Enemy refactor: public members for outside use` | S | done |
-| 2 | `Course` enum | `Enemy refactor: course enum` | M | |
+| 2 | `Course` enum | `Enemy refactor: course enum` | M | done |
 | 3 | `Undeath` enum, `EnemyDecay` | `Enemy refactor: undeath enum and decay component` | S | |
 | 4 | `EnemySiege` | `Enemy refactor: siege component` | L | |
 | 5 | `EnemyWater` | `Enemy refactor: water component` | L | |

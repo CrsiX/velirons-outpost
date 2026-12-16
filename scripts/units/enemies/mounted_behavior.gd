@@ -48,7 +48,7 @@ var _closed_until := -INF
 func tick(enemy: Enemy, delta: float) -> bool:
 	if enemy.mount == "":
 		return super.tick(enemy, delta)
-	if enemy.retreating or not enemy.targetable():
+	if enemy.is_retreating() or not enemy.targetable():
 		return false
 	if enemy.errand != null:
 		_on_errand(enemy, delta)
@@ -70,12 +70,12 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		State.GATE:
 			return _gate(enemy, delta)
 		State.IN:
-			if enemy.sieging and is_instance_valid(enemy.breach):
+			if enemy.is_sieging() and is_instance_valid(enemy.breach):
 				_closed_until = enemy.game.clock + 5.0  # (a wall after all: round again)
 				_start_circle(enemy)
 				return true
 			var v := enemy.target_village
-			if enemy.sieging or enemy.game.siege.in_zone(v, enemy.current_tile()):
+			if enemy.is_sieging() or enemy.game.siege.in_zone(v, enemy.current_tile()):
 				return false  # (the Enemy rides the siege field in)
 			if not _ride_to(enemy, delta, Vector2(v.center)):
 				_closed_until = enemy.game.clock + 5.0
@@ -164,7 +164,7 @@ func _set_state(enemy: Enemy, s: State) -> void:
 
 func _stop_riding_in(enemy: Enemy) -> void:
 	enemy.ride_in = false
-	if enemy.sieging:
+	if enemy.is_sieging():
 		enemy.leave_siege()
 
 
@@ -241,7 +241,7 @@ static func _nearest_lead(enemy: Enemy) -> Enemy:
 	var best_d := INF
 	for node in enemy.get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
-		if e == enemy or e.dead or e.mount != "" or e.retreating or e.wild() or not e.data().legion:
+		if e == enemy or e.dead or e.mount != "" or e.is_retreating() or e.wild() or not e.data().legion:
 			continue
 		var d := e.grid_pos.distance_to(enemy.grid_pos)
 		if d < best_d:

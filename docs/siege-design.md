@@ -175,7 +175,7 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
 ### 5.3 An enemy breaking in
 
 - **Leaving the road:** an enemy follows its road until it is within `SIEGE_APPROACH` of the
-  village's pieces on a tile the field reaches, then is *sieging* (`Enemy.sieging`) and
+  village's pieces on a tile the field reaches, then is *sieging* (`Enemy.is_sieging`) and
   follows the field.
 - **At a barrier** it stops and attacks it (`Enemy.breach`):
   - **Fighting comes first.** Its behaviour still picks melee foes first; a barrier is the

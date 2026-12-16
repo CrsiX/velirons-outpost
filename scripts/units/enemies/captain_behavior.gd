@@ -4,14 +4,14 @@ extends MountedBehavior
 ## Lysa and Torben, docs/scenarios-design.md §7.7) fights like a footman,
 ## harder. It is never killed: the moment its HP would drop below
 ## `retreat_below` of its max, it keeps that much and falls back
-## (Enemy.retreating): nothing can target it any more, and it walks back the
+## (Enemy.start_retreat): nothing can target it any more, and it walks back the
 ## way it came, faster, and leaves the map there. (The story needs them later.)
 ## A scenario may put it on a horse (MountedBehavior: it rides with its
 ## column; falling back mounted it is faster still).
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
-	if enemy.retreating:
+	if enemy.is_retreating():
 		return false  # (only walks away)
 	return super.tick(enemy, delta)
 
@@ -20,16 +20,14 @@ func on_hurt(enemy: Enemy) -> void:
 	var floor_hp := enemy.max_hp * _captain(enemy).retreat_below
 	if enemy.hp >= floor_hp:
 		return
-	enemy.hp = maxf(floor_hp, enemy.hp) if not enemy.retreating else maxf(enemy.hp, 1.0)
-	if not enemy.retreating:
+	enemy.hp = maxf(floor_hp, enemy.hp) if not enemy.is_retreating() else maxf(enemy.hp, 1.0)
+	if not enemy.is_retreating():
 		_fall_back(enemy)
 
 
 func _fall_back(enemy: Enemy) -> void:
-	enemy.retreating = true
+	enemy.start_retreat()
 	_foe = null
-	if enemy.sieging:
-		enemy.leave_siege()
 	enemy.speed = enemy.base_speed * enemy.data().retreat_speed
 	enemy.base_speed = enemy.speed
 	enemy.modulate.a = 0.75
@@ -62,7 +60,7 @@ static func way_back(enemy: Enemy) -> PackedVector2Array:
 
 ## Back at the map edge: gone (it lives to fight another day).
 func on_path_end(enemy: Enemy) -> bool:
-	if not enemy.retreating:
+	if not enemy.is_retreating():
 		return super.on_path_end(enemy)
 	enemy.vanish()
 	return true

@@ -1306,7 +1306,7 @@ func _scenario_5() -> void:
 	lysa.set_identity("Lysa", "legion_captain_lysa")
 	check(lysa.label() == "Lysa" and lysa.unit_art() == "unit_legion_captain_lysa", "a captain with a name and a look of her own")
 	lysa.take_damage(1e6)
-	check(not lysa.dead and lysa.retreating and not lysa.targetable(), "never killed: below 30 % she falls back, out of reach")
+	check(not lysa.dead and lysa.is_retreating() and not lysa.targetable(), "never killed: below 30 % she falls back, out of reach")
 	check(is_equal_approx(lysa.hp, lysa.max_hp * 0.3), "with 30 % of her HP")
 	Engine.time_scale = 4.0
 	check(await wait_until(when_gone(lysa, func(x: Object) -> bool: return x.dead), 120.0), "she walks back up her road and leaves the map")
@@ -2201,7 +2201,7 @@ func _s9_drowned() -> void:
 	lysa.take_damage(lysa.mount_hp + 1.0, h, Damage.Category.PURE)  # (every hit lands on her horse first)
 	check(lysa.mount == "" and not lysa.dead and _s9()._relic_at(sc) == "lysa", "her horse falls: she goes on on foot, still with the relic")
 	lysa.take_damage(lysa.hp - lysa.max_hp * 0.2, h, Damage.Category.PURE)
-	check(await wait_until(func() -> bool: return _s9()._relic_at(sc) == "ground", 5.0) and lysa.retreating, "beaten, she falls back and drops it")
+	check(await wait_until(func() -> bool: return _s9()._relic_at(sc) == "ground", 5.0) and lysa.is_retreating(), "beaten, she falls back and drops it")
 	var wet := 0
 	for i in range(1, lysa.path.size()):
 		var a: Vector2 = lysa.path[i - 1]
@@ -2317,7 +2317,7 @@ func _s9_church() -> void:
 	var t0 := game.clock
 	var taken := await wait_until(func() -> bool: return _s9()._relic_at(sc) == "lysa", 30.0)
 	check(taken and game.clock - t0 >= co.SEARCH_TIME - 0.5, "she takes the relic after searching %.1f s (state %d, %.1f s left, leader %s, retreating %s, mount '%s', at %s)" % [game.clock - t0, co.state, co._search_left,
-		is_instance_valid(co.leader), is_instance_valid(lysa) and lysa.retreating, lysa.mount if is_instance_valid(lysa) else "-", lysa.grid_pos if is_instance_valid(lysa) else Vector2.ZERO]
+		is_instance_valid(co.leader), is_instance_valid(lysa) and lysa.is_retreating(), lysa.mount if is_instance_valid(lysa) else "-", lysa.grid_pos if is_instance_valid(lysa) else Vector2.ZERO]
 		+ (" game over: %s" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(not church.holds_relic and not v.items.has(_s9().RELIC), "the church has lost it")
 
@@ -2590,7 +2590,7 @@ func _scenario_11() -> void:
 	check(king.data().cleave > 0.0 and king.data() is CommanderData, "the king: a commander whose blows cleave")
 	kill(king, h)
 	# (At once: his way back may start where he stands, and then he's gone in a frame.)
-	check(not king.dead and king.retreating and king.hp >= 1.0 and not king.targetable(), "at 0 HP he is downed, not killed, and can't be hit")
+	check(not king.dead and king.is_retreating() and king.hp >= 1.0 and not king.targetable(), "at 0 HP he is downed, not killed, and can't be hit")
 	check(await wait_until(when_gone(king, func(x: Object) -> bool: return x.dead), 60.0), "he flees along his road and is gone")
 	await clear_enemies()
 

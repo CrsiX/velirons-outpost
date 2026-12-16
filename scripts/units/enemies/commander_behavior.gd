@@ -14,7 +14,7 @@ var _rally := -1.0
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
-	if enemy.retreating:
+	if enemy.is_retreating():
 		return false  # (only walks away)
 	if _rally < 0.0:
 		_rally = _commander(enemy).first_rally
@@ -46,12 +46,10 @@ func on_hurt(enemy: Enemy) -> void:
 	if not _commander(enemy).downed or enemy.hp > 0.0:
 		return
 	enemy.hp = 1.0
-	if enemy.retreating:
+	if enemy.is_retreating():
 		return
-	enemy.retreating = true
+	enemy.start_retreat()
 	_foe = null
-	if enemy.sieging:
-		enemy.leave_siege()
 	enemy.speed = enemy.base_speed * enemy.data().retreat_speed
 	enemy.base_speed = enemy.speed
 	enemy.modulate.a = 0.75
@@ -63,7 +61,7 @@ func on_hurt(enemy: Enemy) -> void:
 
 ## Back at the map edge: gone.
 func on_path_end(enemy: Enemy) -> bool:
-	if not enemy.retreating:
+	if not enemy.is_retreating():
 		return super.on_path_end(enemy)
 	enemy.vanish()
 	return true

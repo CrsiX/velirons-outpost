@@ -488,7 +488,7 @@ func _test_break_in() -> void:
 	gob.max_hp = 1e6
 	gob.hp = 1e6
 	var at_gate := await wait_until(func() -> bool: return gob.breach == g, 40.0)
-	check(at_gate and gob.sieging, "a goblin leaves its road near the village and goes for the gate")
+	check(at_gate and gob.is_sieging(), "a goblin leaves its road near the village and goes for the gate")
 	await wait(3.0)
 	check(not gob.dead and g.hp < 80.0 and intact() == huts and gob.current_tile() != g.tile, "it stops in front of the gate and hits it (%.0f HP left); no hut burns yet" % g.hp)
 	var gone := await wait_until(func() -> bool: return gob.dead, 60.0)
@@ -623,7 +623,7 @@ func _test_no_siege() -> void:
 	var ne := spawn("necromancer", Vector2(road_out(6)))
 	ne.max_hp = 1e6
 	ne.hp = 1e6
-	var lurks := await wait_until(func() -> bool: return ne.lurking, 90.0)
+	var lurks := await wait_until(func() -> bool: return ne.is_lurking(), 90.0)
 	var spots := {}
 	var outside := true
 	var leash := Config.SIEGE_APPROACH + Config.LURK_LEASH + 1.0
@@ -668,7 +668,7 @@ func _test_lurkers_leave() -> void:
 	game.waves.countdown = 0.0
 	game.waves.hold = false
 	var ne := spawn("necromancer", Vector2(road_out(6)))
-	var left := await wait_until(func() -> bool: return ne.leaving, Config.LURK_MIN_TIME + Config.LURK_LINGER + 60.0)
+	var left := await wait_until(func() -> bool: return ne.is_leaving(), Config.LURK_MIN_TIME + Config.LURK_LINGER + 60.0)
 	check(left and intact() == huts, "a lone lurker gives up and leaves; no hut lost")
 	var gone := await wait_until(when_gone(ne, func(x: Object) -> bool: return x.dead), 120.0)
 	check(gone and not game.waves.in_progress(), "it vanishes at the map edge and the wave ends")

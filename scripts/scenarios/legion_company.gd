@@ -102,7 +102,7 @@ func _process(delta: float) -> void:
 		return
 	if leader == null:
 		return  # (she hasn't come out yet: the soldiers walk their road)
-	if not is_instance_valid(leader) or leader.dead or leader.retreating:
+	if not is_instance_valid(leader) or leader.dead or leader.is_retreating():
 		_break_up()
 		return
 	if _trail.is_empty() or leader.grid_pos.distance_to(_trail[-1]) > 0.2:
@@ -165,7 +165,7 @@ func holds(e: Enemy) -> bool:
 
 ## Its walk ended (Enemy.errand): a place to stand, or where it goes on.
 func on_path_end(e: Enemy) -> bool:
-	if e.retreating or e.errand != self:
+	if e.is_retreating() or e.errand != self:
 		return false
 	if e != leader or state == State.BROKEN:
 		return true  # (a soldier at its place in the column, or round the relic: it waits there)
@@ -311,7 +311,7 @@ func _break_up() -> void:
 		relic_dropped.emit(leader.current_tile())
 	if is_instance_valid(leader):
 		leader.errand = null
-		if leader.mount != "" and leader.retreating and _horse_speed > 0.0:
+		if leader.mount != "" and leader.is_retreating() and _horse_speed > 0.0:
 			leader.set_walk_speed(_horse_speed * leader.data().retreat_speed)
 	_tick_broken()
 
@@ -374,7 +374,7 @@ static func _sack(r: Dictionary) -> Treasure:
 func _place_members(_delta: float) -> void:
 	for i in members.size():
 		var m := members[i]
-		if m.retreating:
+		if m.is_retreating():
 			continue
 		var spot: Vector2
 		if state == State.BREAK or (state == State.SEARCH and _search_at == "crypt"):

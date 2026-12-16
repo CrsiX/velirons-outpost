@@ -261,7 +261,7 @@ front of a gate is dull and gives the player nothing to answer, so a lurker keep
 - **Leaving:** once a wave's enemies still about are all ones that can't get in (lurkers, and
   rats), and each lurker has lurked at least a minimum time (Config; so one that arrives last
   still has its moment), they turn round: they walk back along their road and vanish at the
-  map edge, with no loot and no corpse (`Enemy.give_up`, `leaving`). On the way they can still
+  map edge, with no loot and no corpse (`Enemy.give_up`, `is_leaving`). On the way they can still
   be killed for their kill gold. Logged at Info ("The necromancer gives up and leaves"). The
   wave can then end. Rats leave by the same rule and timer (they vanish, §1).
 - They count for the wave while they lurk; the leaving rule bounds how long they hold it up.

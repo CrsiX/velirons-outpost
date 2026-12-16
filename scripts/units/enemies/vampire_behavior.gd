@@ -49,7 +49,7 @@ func _turn_bat(enemy: Enemy) -> void:
 	enemy.base_speed = enemy.speed
 	enemy.set_airborne(true)
 	enemy.game.log_all(EventLog.Level.DEBUG, "%s turns into a bat" % enemy.label())
-	if enemy.sieging:  # (a bat breaks nothing: back on the road, to the gate and away)
+	if enemy.is_sieging():  # (a bat breaks nothing: back on the road, to the gate and away)
 		enemy.leave_siege()
 		_to_village(enemy)
 

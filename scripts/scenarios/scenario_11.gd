@@ -219,14 +219,14 @@ func on_poll(r: ScenarioRunner) -> void:
 			if found != null:
 				r.mark[who] = found
 	var rh = r.mark.get("Rhodri")
-	if rh != null and is_instance_valid(rh) and not (rh as Enemy).retreating and (rh as Enemy).hp < (rh as Enemy).max_hp * 0.5 and not r.mark.has("rhodri half"):
+	if rh != null and is_instance_valid(rh) and not (rh as Enemy).is_retreating() and (rh as Enemy).hp < (rh as Enemy).max_hp * 0.5 and not r.mark.has("rhodri half"):
 		r.mark["rhodri half"] = true
 		r.play_scene([
 			{"say": "rhodri", "text": "Brenna, it hurts. It always hurts. Why does it hurt?"},
 			{"say": "brenna", "text": "Because it isn't you, Rhodri. Let go of it."},
 			{"say": "rhodri", "text": "I can't. I can't."},
 		])
-	if rh != null and not r.mark.has("rhodri down") and (not is_instance_valid(rh) or (rh as Enemy).retreating or (rh as Enemy).dead):
+	if rh != null and not r.mark.has("rhodri down") and (not is_instance_valid(rh) or (rh as Enemy).is_retreating() or (rh as Enemy).dead):
 		r.mark["rhodri down"] = true
 		r.game.events.important("Rhodri is beaten and flees into the throne hall")
 		r.play_scene([

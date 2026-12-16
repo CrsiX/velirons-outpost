@@ -616,7 +616,7 @@ func _check_leftovers(delta: float) -> void:
 		var e := node as Enemy
 		if e.dead or e.wild() or e.behavior is ArmBehavior or _uncounted.has(e):
 			continue
-		if e.leaving or e.behavior is RatBehavior or (e.lurker() and e.lurking and e.lurked >= Config.LURK_MIN_TIME):
+		if e.is_leaving() or e.behavior is RatBehavior or (e.lurker() and e.is_lurking() and e.lurked >= Config.LURK_MIN_TIME):
 			any = true
 		else:
 			return

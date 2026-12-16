@@ -472,7 +472,7 @@ func _test_effects() -> void:
 	check(w.push_immune > 0.0, "after a push it's immune to pushes for a while")
 	if not pushed:
 		print("    push: tower %s at %s (range %.1f), unit %s state %d, enemy at %s sieging %s inside %s dead %s, best_d %.1f" % [sm[1].label(), sm[1].tile, sm[1].act_range(),
-			sm[0].label(), sm[0].state, w.current_tile(), w.sieging, game.player_village.rect.grow(-1).has_point(w.current_tile()), w.dead, best_d])
+			sm[0].label(), sm[0].state, w.current_tile(), w.is_sieging(), game.player_village.rect.grow(-1).has_point(w.current_tile()), w.dead, best_d])
 	await clear_enemies()
 	game.army.unstation(sm[0])
 	# Healing mage: heals units and heroes of every village, not summons.

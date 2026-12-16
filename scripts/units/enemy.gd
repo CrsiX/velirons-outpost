@@ -39,6 +39,15 @@ const BEHAVIORS := {
 ## whoever picks a target: anything else in reach comes first.
 const LOW_PRIORITY_TILES := 1000.0
 
+## What it does about its road and its village: walks its road (or goes where its
+## behavior leads it); breaks in, off the road, tile by tile along the siege field
+## (Siege, docs/siege-design.md §5), hitting the barrier in its way; lurks, a lurker()
+## roaming outside walls it can't break (Config.LURK_LEASH, docs/enemies-design.md §9);
+## retreats, beaten but not killed (CaptainBehavior, CommanderBehavior): nothing
+## targets it; or leaves, having given up (Waves: only enemies that can't get in are
+## left): it walks back the way it came and vanishes at the map edge, and can be
+## killed on the way.
+enum Course { ROAD, SIEGE, LURK, RETREAT, LEAVE }
 ## Water monsters (docs/aquatic-design.md §2): up (targetable), diving, down
 ## or surfacing (all three untargetable).
 enum Dive { UP, DIVING, DOWN, SURFACING }
@@ -91,8 +100,6 @@ var carried_item := &""
 var given_name := ""
 ## Its art instead of its kind's (a named captain's own look), "" for none.
 var art_override := ""
-## Falling back (a Legion captain, CaptainBehavior): nothing targets it.
-var retreating := false
 ## Spared for a scene of a scenario's story (scenario 9's octopus while its
 ## alarm plays): nothing targets or hurts it meanwhile.
 var spared := false
@@ -138,22 +145,18 @@ var _splash_in := 0.0
 var fx := {}
 ## The deep-water body a water-bound monster lives in (Pathing.bodies).
 var body := -1
-## Breaking into its village (docs/siege-design.md §5): off the road, tile by
-## tile along the siege field (Siege), hitting the barrier in its way.
-var sieging := false
+## Only Enemy writes it: ask is_sieging(), is_lurking(), is_retreating() and
+## is_leaving(); start_retreat(), give_up() and leave_siege() change it from outside.
+var course := Course.ROAD
+## The barrier in its way while it breaks in, or null.
 var breach: Building = null
 var _siege_cd := 0.0
 var _siege_scan := 0.0
-## A lurker (lurker()) roaming outside walls it can't break (Config.LURK_LEASH,
-## docs/enemies-design.md §9), and the seconds it has lurked in all.
-var lurking := false
 ## The last barrier it broke while breaking in (its label; for the log).
 var _broke_through := ""
+## The seconds it has lurked in all.
 var lurked := 0.0
 var _lurk_rest := 0.0
-## Gave up (Waves: only enemies that can't get in are left): it walks back the
-## way it came and vanishes at the map edge, and can be killed on the way.
-var leaving := false
 ## Slithering (slithers()): tiles moved, and where it was last frame.
 var _slither_dist := 0.0
 var _slither_from := Vector2.INF
@@ -337,11 +340,11 @@ func _show_net() -> void:
 ## at most once every `immunity` seconds. Returns whether it moved.
 ## Would a throw-back move it now (what push_back does)?
 func can_be_pushed() -> bool:
-	return push_immune <= 0.0 and (sieging or (path.size() >= 2 and habitat() != "water"))
+	return push_immune <= 0.0 and (is_sieging() or (path.size() >= 2 and habitat() != "water"))
 
 
 func push_back(tiles: float, immunity: float) -> bool:
-	if sieging and push_immune <= 0.0:
+	if is_sieging() and push_immune <= 0.0:
 		push_immune = immunity
 		_siege_push(tiles)
 		return true
@@ -455,7 +458,7 @@ func must_be_under() -> bool:
 ## The one test every targeting site uses: alive and up (not diving, down or
 ## surfacing).
 func targetable() -> bool:
-	return not dead and dive == Dive.UP and not retreating and not spared and not faded
+	return not dead and dive == Dive.UP and not is_retreating() and not spared and not faded
 
 
 ## Does a hit of `category` hurt it at all? A ghost takes none of a melee or
@@ -791,12 +794,12 @@ func dismount(source: Node = null, slain := true) -> void:
 	if rider != "":
 		_become(rider)
 	else:
-		set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08) * (data().retreat_speed if retreating else 1.0))
+		set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08) * (data().retreat_speed if is_retreating() else 1.0))
 		_refresh_art()
 	# Riding, its path was wherever it rode (a hunt, the ring round the
 	# village): on foot that path's end would count as its road's end, so it
 	# finds its road again (a retreat, an errand or a siege lead it themselves).
-	if errand == null and not retreating and not leaving and not sieging and not game.is_client and is_instance_valid(target_village):
+	if errand == null and course == Course.ROAD and not game.is_client and is_instance_valid(target_village):
 		back_to_road()
 		target_village.events.debug("%s goes back to its road on foot" % label())
 	queue_redraw()
@@ -1121,7 +1124,7 @@ func _lead() -> void:
 	_guard = 1.0
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var b := e as Enemy
-		if b.dead or b.retreating:
+		if b.dead or b.is_retreating():
 			continue
 		var sp := b.data()
 		var d := b.grid_pos.distance_to(grid_pos)
@@ -1136,7 +1139,7 @@ func _lead() -> void:
 ## Tiles left until the village centre (lower = more dangerous): breaking
 ## in, straight there; on its road, the road to the gate plus the way in.
 func remaining() -> int:
-	if sieging and is_instance_valid(target_village):
+	if is_sieging() and is_instance_valid(target_village):
 		return floori(grid_pos.distance_to(Vector2(target_village.center)))
 	return path.size() - path_index + Config.VILLAGE_HALF
 
@@ -1247,7 +1250,7 @@ func _process(delta: float) -> void:
 		if dead:
 			return
 	elif step_path(delta):
-		if leaving:
+		if is_leaving():
 			vanish()
 			return
 		if _held_at_gate(delta):
@@ -1294,7 +1297,7 @@ func _log_get_in(how: String) -> void:
 		return
 	var open := game.siege.open_way(v)
 	v.events.debug("%s gets in at %s: %s; sieging %s, lurking %s, mount '%s', last broke %s, to %s; village open way %s, in village #%d" % [
-		label(), current_tile(), how, sieging, lurking, mount, _broke_through if _broke_through != "" else "nothing",
+		label(), current_tile(), how, is_sieging(), is_lurking(), mount, _broke_through if _broke_through != "" else "nothing",
 		raid_hut.label() if is_instance_valid(raid_hut) else "no hut", open, game.map.village_at(current_tile())])
 
 
@@ -1307,7 +1310,7 @@ func entry() -> String:
 
 ## May break into its village by the siege field now?
 func _may_siege() -> bool:
-	return entry() == "siege" and habitat() != "water" and not airborne and not retreating and not leaving and (mount == "" or ride_in) and not game.is_client \
+	return entry() == "siege" and habitat() != "water" and not airborne and not is_retreating() and not is_leaving() and (mount == "" or ride_in) and not game.is_client \
 		and is_instance_valid(target_village) and not target_village.fallen and not wild() \
 		and not (errand != null and errand.has_method("holds") and errand.holds(self))
 
@@ -1334,7 +1337,7 @@ func _start_siege_at_end() -> bool:
 		target_village = game.villages[vid]
 	if not _may_siege():
 		return false
-	sieging = true
+	course = Course.SIEGE
 	if is_instance_valid(target_village):
 		target_village.events.debug("%s's road ended at %s (in village #%d): it breaks in from there" % [label(), current_tile(), vid])
 	return true
@@ -1360,9 +1363,9 @@ func _unbroken_entry_details() -> String:
 	var parts: Array[String] = []
 	parts.append("enemy %s #%d wave %d, hp %.1f/%.1f, behavior %s" % [kind, uid, wave, hp, max_hp, behavior.get_script().resource_path.get_file()])
 	parts.append("raised %s, undead %s, from_lair %s, wild %s, named '%s'" % [raised, undead, from_lair, wild(), given_name])
-	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [mount, ride_in, airborne, habitat(), retreating, errand != null])
+	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [mount, ride_in, airborne, habitat(), is_retreating(), errand != null])
 	parts.append("tile %s, path %d points (index %d) from %s to %s" % [here, path.size(), path_index, path[0] if path.size() > 0 else Vector2.INF, path[path.size() - 1] if path.size() > 0 else Vector2.INF])
-	parts.append("sieging %s, left a siege %s, raid_hut %s" % [sieging, ("%.1f s ago" % (game.clock - _siege_left_at)) if _siege_left_at > -INF else "never", raid_hut.label() if is_instance_valid(raid_hut) else "none"])
+	parts.append("sieging %s, left a siege %s, raid_hut %s" % [is_sieging(), ("%.1f s ago" % (game.clock - _siege_left_at)) if _siege_left_at > -INF else "never", raid_hut.label() if is_instance_valid(raid_hut) else "none"])
 	parts.append("target village #%d %s rect %s fallen %s; tile in village #%d" % [v.id, v.village_name, v.rect, v.fallen, at_vid])
 	parts.append("in siege zone %s, field value %d, best way %d" % [game.siege.in_zone(v, here), game.siege.value(v, here, false), game.siege.best_way(v, here, false)])
 	var b = game.map.building_at(here)
@@ -1377,7 +1380,7 @@ func _no_siege_reason() -> String:
 		return "airborne"
 	if habitat() == "water":
 		return "in the water"
-	if retreating:
+	if is_retreating():
 		return "retreating"
 	if mount != "" and not ride_in:
 		return "mounted"
@@ -1387,29 +1390,57 @@ func _no_siege_reason() -> String:
 		return "wild"
 	if errand != null:
 		return "held by an errand"
-	if leaving:
+	if is_leaving():
 		return "leaving"
 	return "unknown"
 
 
-## Leaves the siege (a new target village, or a vampire turning into a bat).
+## Breaking into its village, or lurking outside it: the siege leads it, not its road.
+func is_sieging() -> bool:
+	return course == Course.SIEGE or course == Course.LURK
+
+
+## Roaming outside walls it can't break.
+func is_lurking() -> bool:
+	return course == Course.LURK
+
+
+## Beaten and falling back: nothing targets it.
+func is_retreating() -> bool:
+	return course == Course.RETREAT
+
+
+## Gave up, and on its way off the map.
+func is_leaving() -> bool:
+	return course == Course.LEAVE
+
+
+## Leaves the siege (a new target village, or a vampire turning into a bat) for
+## its road. One that retreats or leaves goes on doing so.
 func leave_siege() -> void:
-	if sieging:
+	if is_sieging():
 		_siege_left_at = game.clock
-	sieging = false
+		course = Course.ROAD
 	breach = null
-	lurking = false
+
+
+## Beaten, but not killed: it falls back from now on. Its behavior sends it on
+## its way (CaptainBehavior, CommanderBehavior).
+func start_retreat() -> void:
+	# First, while it is still sieging: the siege's end is recorded there.
+	leave_siege()
+	course = Course.RETREAT
 
 
 ## Breaking in: returns true while the siege moves (or holds) it this frame.
 func _siege_tick(delta: float) -> bool:
 	var v := target_village
-	if not sieging:
+	if not is_sieging():
 		if not _may_siege() or not game.siege.in_zone(v, current_tile()):
 			return false
 		if game.siege.value(v, current_tile(), flies()) >= Siege.BLOCKED:
 			return false
-		sieging = true
+		course = Course.SIEGE
 		path = PackedVector2Array()
 		path_index = 0
 		v.events.debug("%s leaves the road to break into %s" % [label(), v.village_name])
@@ -1640,8 +1671,8 @@ static func lurker_kind(sp: EnemyData) -> bool:
 func _lurk_tick(v: Village, delta: float) -> bool:
 	var here := current_tile()
 	if game.siege.open_way(v):
-		if lurking:
-			lurking = false
+		if is_lurking():
+			course = Course.SIEGE
 			path = PackedVector2Array()
 			path_index = 0
 			v.events.debug("%s goes in through the breach" % label())
@@ -1664,8 +1695,8 @@ func _lurk_tick(v: Village, delta: float) -> bool:
 		follow(PackedVector2Array([grid_pos, Vector2(n) + jitter]))
 		step_path(delta)
 		return true
-	if not lurking:
-		lurking = true
+	if not is_lurking():
+		course = Course.LURK
 		path = PackedVector2Array()
 		path_index = 0
 		_lurk_rest = 0.0
@@ -1735,13 +1766,12 @@ func tower_reach(at: Vector2) -> bool:
 
 ## Gives up (Waves: only enemies that can't get in are left of the wave):
 ## walks back the way it came and vanishes at the map edge, no loot. It can
-## still be killed on the way.
+## still be killed on the way. Nothing for one already on its way off the map.
 func give_up() -> void:
-	if leaving or dead:
+	if is_leaving() or is_retreating() or dead:
 		return
 	leave_siege()
-	leaving = true
-	breach = null
+	course = Course.LEAVE
 	if is_instance_valid(target_village):
 		target_village.events.info("%s gives up and leaves" % label().capitalize())
 	var back := CaptainBehavior.way_back(self)
@@ -1907,7 +1937,7 @@ func _draw() -> void:
 		# A banner-bearer: a faint pale ring on the ground, as far as its banner reaches.
 		var r := data().banner_radius * Iso.HALF_W * 1.414
 		_ring(Vector2.ZERO, r, r * 0.5, Color(0.86, 0.88, 0.95, 0.22), 2.0)
-	if not dead and not retreating and data() is CommanderData:
+	if not dead and not is_retreating() and data() is CommanderData:
 		# A commander: a double ring, cold gold, as far as its command reaches.
 		var r := (data() as CommanderData).command_radius * Iso.HALF_W * 1.414
 		_ring(Vector2.ZERO, r, r * 0.5, Color(0.92, 0.84, 0.6, 0.26), 2.0)

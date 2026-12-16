@@ -607,7 +607,7 @@ func _test_vampire() -> void:
 	if down and not near.path.is_empty():
 		for gt in v.gates:
 			to_gate = to_gate or near.path[near.path.size() - 1].distance_to(Vector2(gt)) < 1.5
-	check(down and not nb2.fled and (to_gate or near.sieging) and near.speed < (EnemyData.find(&"vampire") as VampireData).bat_speed, "landed, the vampire walks to the village again")
+	check(down and not nb2.fled and (to_gate or near.is_sieging()) and near.speed < (EnemyData.find(&"vampire") as VampireData).bat_speed, "landed, the vampire walks to the village again")
 	kill(near)
 	# Holy damage: a necromancer 1.5 x, a goblin 0.75 x, a raised goblin 2 x that (docs/acolyte-design.md).
 	var nk := spawn("necromancer", at, 10.0)
@@ -1546,7 +1546,7 @@ func _test_riders() -> void:
 	var inside := false
 	var t := 0.0
 	while t < 8.0 and r4.mount != "":
-		inside = inside or v.rect.has_point(r4.current_tile()) or r4.sieging
+		inside = inside or v.rect.has_point(r4.current_tile()) or r4.is_sieging()
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	check(circled and not inside and Hero.rect_distance(v.rect, r4.grid_pos) <= Config.MOUNTED_APPROACH + 1.5, "mounted it circles the village and never breaks in")
@@ -1554,7 +1554,7 @@ func _test_riders() -> void:
 	b4._calm = Config.MOUNTED_CIRCLE_TIME
 	var off := await wait_until(func() -> bool: return r4.mount == "", 40.0)
 	check(off and r4.kind == "goblin" and game.corpses.corpses.is_empty() and game.economy.amount("gold") == gold0, "after %s s without a fight it gets off at a gate: no corpse, no gold, a goblin on foot" % str(Config.MOUNTED_CIRCLE_TIME))
-	var broke := await wait_until(when_gone(r4, func(x: Object) -> bool: return x.sieging or x.dead), 20.0)
+	var broke := await wait_until(when_gone(r4, func(x: Object) -> bool: return x.is_sieging() or x.dead), 20.0)
 	check(broke, "and breaks in on foot")
 	await clear_enemies()
 	await clear_corpses()
@@ -1629,7 +1629,7 @@ func _test_riders() -> void:
 	logs.clear()
 	cap.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	await frames(2)
-	check(cap.mount == "" and cap.kind == "legion_captain" and not cap.dead and not cap.retreating and cap.unit_art() == "unit_legion_captain" and logs.any(func(l: String) -> bool: return "horse falls" in l), "its horse falls: Torben fights on on foot (logged)")
+	check(cap.mount == "" and cap.kind == "legion_captain" and not cap.dead and not cap.is_retreating() and cap.unit_art() == "unit_legion_captain" and logs.any(func(l: String) -> bool: return "horse falls" in l), "its horse falls: Torben fights on on foot (logged)")
 	check(game.corpses.corpses.any(func(c: Corpse) -> bool: return c.kind == "horse"), "the horse's corpse lies there")
 	await clear_enemies()
 	await clear_corpses()
@@ -1989,7 +1989,7 @@ func _test_poison() -> void:
 	mother.max_hp = 1e6
 	mother.hp = 1e6
 	(mother.behavior as SpiderMotherBehavior).clutches = (EnemyData.find(&"spider_mother") as SpiderMotherData).max_clutches  # (no eggs: her spiderlings would break walls)
-	var lurks := await wait_until(func() -> bool: return mother.lurking, 60.0)
+	var lurks := await wait_until(func() -> bool: return mother.is_lurking(), 60.0)
 	await wait(10.0)
 	check(lurks and gate_b.hp == gate_hp and v.intact_huts().size() == huts, "at the walls she lurks: the gate takes nothing, no hut burns")
 	if not (lurks and gate_b.hp == gate_hp and v.intact_huts().size() == huts):
@@ -2035,7 +2035,7 @@ func _test_snake() -> void:
 			seen[s.sprite.texture] = true
 	check(seen.size() >= 3 and not seen.has(Art.tex("unit_snake")), "moving, it shows its slither frames (%d seen)" % seen.size())
 	# At the walls it lurks and goes for whoever is outside.
-	var lurks := await wait_until(func() -> bool: return s.lurking, 90.0)
+	var lurks := await wait_until(func() -> bool: return s.is_lurking(), 90.0)
 	check(lurks and v.intact_huts().size() == huts, "at intact walls it lurks; no hut lost")
 	var still := await wait_until(func() -> bool: return not s.moving, 20.0)
 	check(still and s.sprite.texture == Art.tex("unit_snake"), "standing, it is coiled")
@@ -2079,7 +2079,7 @@ func _test_snake() -> void:
 	var bit := await wait_until(when_gone(prey, func(x: Object) -> bool: return (x as Civilian).dead or Poison.of(x as Civilian) != null), 30.0)
 	check(bit, "it goes for a villager outside it can get to and poisons them")
 	if not bit and is_instance_valid(prey):
-		print("    snake at %s lurking %s, prey at %s walkable %s in range %s, at home %s, evading %s" % [s.current_tile(), s.lurking, prey.current_tile(),
+		print("    snake at %s lurking %s, prey at %s walkable %s in range %s, at home %s, evading %s" % [s.current_tile(), s.is_lurking(), prey.current_tile(),
 			game.world.pathing.is_walkable(prey.current_tile()), s.in_lurk_range(v, prey.current_tile()), prey.at_home, prey.evading])
 	if is_instance_valid(prey):
 		prey.set_process(true)

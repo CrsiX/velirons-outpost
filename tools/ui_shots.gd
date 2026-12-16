@@ -5921,7 +5921,7 @@ func _snakes() -> void:
 		var states: Array[String] = []
 		for e in lurkers:
 			if is_instance_valid(e):
-				states.append("%s lurking=%s at %s" % [e.kind, e.lurking, str(e.current_tile())])
+				states.append("%s lurking=%s at %s" % [e.kind, e.is_lurking(), str(e.current_tile())])
 		print("t=%d: %s" % [(i + 1) * 12, ", ".join(states)])
 		g.camera.focus(Iso.tile_to_world(gate))
 		await _frames(2)

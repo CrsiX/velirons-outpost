@@ -46,7 +46,7 @@ Outro: she reads Rhodri's order aloud; the only one left who can stand against h
 
 **What it added to the engine, and why.**
 - **The Dread Legion** (`data/enemies/legion_*.tres`, `campaign`: only where a scenario sends them). A fallen Legion soldier is **released** (`release`: pale colour warms, a breath rises, no corpse), so every kill reads as freeing a person, not killing a monster. Kinds: footman, captain.
-- **Captains never die** (`CaptainBehavior`, `Enemy.retreating`): below a share of their HP they fall back off the map, untargetable, because the story needs Lysa and Torben later (scenarios 9 and 10).
+- **Captains never die** (`CaptainBehavior`, `Enemy.start_retreat`): below a share of their HP they fall back off the map, untargetable, because the story needs Lysa and Torben later (scenarios 9 and 10).
 - **Named enemies** (`Enemy.set_identity`: a queue entry's `name` and `art`).
 - **Adding to a running wave** (`ScenarioRunner.add_enemies`, `Waves.add_to_wave`), plus `spawn_near` and `keep_in_sight` helpers, so a scripted arrival counts for the wave in progress.
 - **Join and home helpers:** `join_villager` for Sigmund.
