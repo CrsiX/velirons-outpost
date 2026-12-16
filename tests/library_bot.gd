@@ -175,6 +175,10 @@ func _pages() -> void:
 	var holy := _facts("damage", "Holy")
 	check("acolyte" in holy and "inquisitor" in holy and not "healing mage" in holy and "Necromancer x1.5" in holy and "Goblin x0.75" in holy and "x2 more on top" in holy, "holy: the acolyte line (not the healer); the undead more, the wilderness less, the raised x2\n%s" % holy)
 	check("Enemies: the witch, the leviathan" in _facts("damage", "Magical") and "archer" in _facts("damage", "Projectile") and "Nothing resists it" in _facts("damage", "Pure"), "magical: the witch's and leviathan's spells; projectile: archers; pure: unresisted")
+	var death := _facts("damage", "Death")
+	check("Ours: death priest" in death and ["Skeleton x0", "Ghoul x0", "Necromancer x0", "Vampire x0", "Ghost x0", "take x0 of it"].all(func(t: String) -> bool: return t in death) and not "Legion" in death, "death: the Death Priest; the unholy immune, the Legion not\n%s" % death)
+	var priest := _facts("units", "Death Priest")
+	check("specialisation of the Acolyte" in priest and "up to step 20" in priest and "goes to the unholy" in priest and "High Priest's aura does nothing" in priest, "the Death Priest: its ray, the tithe, no blessing\n%s" % priest)
 	# Advancements: a section per tier, by category within it.
 	var adv := Library.entries("advancements")
 	var heads := adv.filter(func(e: Dictionary) -> bool: return e.has("heading"))

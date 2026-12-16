@@ -115,6 +115,9 @@ static func facts(from_kind: StringName, from_level: int, opt: Dictionary, facto
 	elif md.has_stat(MilitaryData.Stat.DAMAGE):
 		_fact(stats, change, "%s {dmg}/hit", md.stat_at(MilitaryData.Stat.DAMAGE, lv), md.stat_at(MilitaryData.Stat.DAMAGE, was))
 		_fact(stats, change, "%s {dmg}/s", _per_s(md, MilitaryData.Stat.DAMAGE, lv), _per_s(md, MilitaryData.Stat.DAMAGE, was))
+	if md.has_stat(MilitaryData.Stat.RAY_TOP):
+		_fact(stats, change, "ray from %s {dmg}/s", md.stat_at(MilitaryData.Stat.RAY_START, lv), md.stat_at(MilitaryData.Stat.RAY_START, was))
+		_fact(stats, change, "ray up to %s {dmg}/s", md.stat_at(MilitaryData.Stat.RAY_TOP, lv), md.stat_at(MilitaryData.Stat.RAY_TOP, was))
 	if md.has_stat(MilitaryData.Stat.HEAL):
 		_fact(stats, change, "heals allies +%s {hp}/s", _per_s(md, MilitaryData.Stat.HEAL, lv), _per_s(md, MilitaryData.Stat.HEAL, was))
 	_fact(stats, change, "%s {hp}", md.stat_at(MilitaryData.Stat.HP, lv), md.stat_at(MilitaryData.Stat.HP, was))

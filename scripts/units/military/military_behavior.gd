@@ -20,6 +20,22 @@ func on_leave(_post: Node, _unit: MilitaryUnit) -> void:
 	pass
 
 
+## Called when something stops it while it stays at its post (a witch's spell).
+func interrupt(_post: Node, _unit: MilitaryUnit) -> void:
+	pass
+
+
+## Is it bound to one enemy, so that out on a sortie it stands and doesn't look
+## for another (a Death Priest's ray)?
+func is_focused() -> bool:
+	return false
+
+
+## What a co-op client needs to show what it is doing ([]: nothing).
+func net_state() -> Array:
+	return []
+
+
 ## Stat lines for panels and the army tab.
 func info_lines(unit: MilitaryUnit) -> Array[String]:
 	var out: Array[String] = []

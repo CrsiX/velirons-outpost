@@ -36,7 +36,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Starvation / hunger**: villagers die one by one while food is out; military units slow down and take more damage.
 
 ## Combat
-- **Damage category**: melee, projectile, magical, fire, holy, poison or pure (`Damage.Category`); enemies resist or are weak to categories. `enemies-design.md`
+- **Damage category**: melee, projectile, magical, fire, holy, poison, pure or death (`Damage.Category`); enemies resist or are weak to categories. `enemies-design.md`
 - **Resources**: gold, food and (building) material (`Economy.Res`); a **cost** is an amount of each (`Cost`). `village-design.md` §2
 - **Resistances**: what something takes of each damage category, a factor per category (×1 unless set). `enemies-design.md` §3
 - **Poison**: a damage category dealt as a decaying dose over time; buildings, the undead and aberrations are immune. `enemies-design.md` §4
@@ -48,7 +48,8 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Camouflaged carts**: an advancement under which only thieves notice a village's own trade caravans; other enemies don't wait for them, block them or target them, though stray splash still hits. `advancements-design.md`
 - **Drill**: advancements that make a unit's level-ups (never a specialisation) cheaper in gold and in training XP. `advancements-design.md`
 - **Aura**: a High Priest's buff, strongest counts, no stacking. **War cry**: the Warrior's haste shout.
-- **Holy / unholy**: the acolyte line's damage; skeletons, ghouls, necromancers, vampires and anything raised or undead count as unholy. `acolyte-design.md`
+- **Holy / unholy**: holy is the acolyte line's damage; unholy are skeletons, ghouls, ghosts, necromancers, vampires and anything raised or undead. An enemy that isn't is "not unholy", never "living" (slimes, gargoyles and the Dread Legion are not unholy). `acolyte-design.md`
+- **Death Priest**: the acolyte's dark specialisation; its **Death Ray**, a steady dark-red and black beam of death damage, can't hurt or target the unholy. `acolyte-design.md`
 - **Raised**: an enemy a necromancer brings back; it drains away and is undead.
 - **Held wall / lurking / leftovers**: no ground enemy burns a hut while the walls stand; enemies that can't break in roam outside (lurk) until a breach, or leave. `enemies-design.md` §9
 - **Siege field**: the cost field enemies near a village follow to its cheapest way in. **Breached**: an enemy is inside. **Slip**: rats and thieves get through gates unharmed after a delay. `siege-design.md`

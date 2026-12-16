@@ -92,6 +92,7 @@ unit's kind**:
 | Ice mage | fastest first |
 | Spatial mage | the enemies its throw-back affects first |
 | Acolyte, inquisitor | unholy first, then the default |
+| Death Priest | strongest first, only when he picks (his ray stays on its enemy) |
 | Earth elemental | strongest first (it is the tank) |
 | Fire elemental | groups first |
 | Thornling | fastest first |

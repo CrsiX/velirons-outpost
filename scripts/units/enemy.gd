@@ -461,7 +461,8 @@ func hurt_by(category: Damage.Category) -> bool:
 
 
 ## What it takes of a hit of `category`: its kind's "resist", and for the
-## raised and undead the necromancer's raised_holy and raised_poison on top.
+## raised and undead the necromancer's raised_holy, raised_poison and
+## raised_death on top.
 func damage_factor(category: Damage.Category) -> float:
 	var f := data().resist.factor(category)
 	if raised or undead:
@@ -470,6 +471,8 @@ func damage_factor(category: Damage.Category) -> float:
 			f *= n.raised_holy
 		elif category == Damage.Category.POISON:
 			f *= n.raised_poison
+		elif category == Damage.Category.DEATH:
+			f *= n.raised_death
 	if category == Damage.Category.HOLY and (raised or undead or data().unholy) and game != null:
 		f *= 1.0 + Relics.map_bonus(game, "sun_holy")  # (a Sun disc)
 	return f
@@ -1687,12 +1690,12 @@ func _roam_tile(v: Village) -> Vector2i:
 	return fallback
 
 
-## Is `at` within reach (plus Config.LURK_TOWER_MARGIN) of a manned tower of any village?
+## Is `at` within reach (plus Config.LURK_TOWER_MARGIN) of a manned tower of any village whose unit can hurt it?
 func tower_reach(at: Vector2) -> bool:
 	var margin := Config.LURK_TOWER_MARGIN
 	for b in game.world.towers():
 		var t := b as Tower
-		if t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED and t.garrison.fights() \
+		if t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED and t.garrison.can_hurt(self) \
 				and t.act_center().distance_to(at) <= t.range_tiles() + margin:
 			return true
 	return false
@@ -1785,6 +1788,14 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 		return
 	if source != null:
 		behavior.on_damaged(self, source)
+
+
+## Gets `amount` HP back, never over its max (a Death Priest's tithe).
+func heal(amount: float) -> void:
+	if dead or amount <= 0.0:
+		return
+	hp = minf(max_hp, hp + amount)
+	queue_redraw()
 
 
 ## A hit on its mount (the animal's "resist"; a commander's guard): none of

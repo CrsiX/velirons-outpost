@@ -31,6 +31,7 @@ const STAT_NAMES: Dictionary[MilitaryData.Stat, String] = {
 	MilitaryData.Stat.CRY: "War cry: allies attack faster", MilitaryData.Stat.CRY_TIME: "War cry lasts (s)",
 	MilitaryData.Stat.RAGE: "Rage (strikes faster as HP drops)", MilitaryData.Stat.LIFESTEAL: "Lifesteal when low",
 	MilitaryData.Stat.ROOT: "Each thornling blow roots for (s)",
+	MilitaryData.Stat.RAY_START: "Ray: damage a second at first", MilitaryData.Stat.RAY_TOP: "Ray: damage a second at its top step",
 }
 const XP_WORDS: Dictionary[HeroData.XpAction, String] = {
 	HeroData.XpAction.HIT: "per hit in a fight", HeroData.XpAction.BUILD_SECOND: "per second of building",
@@ -562,6 +563,8 @@ static func _units() -> Array[Dictionary]:
 			var stat_name: String = "Seconds between heals" if stat == MilitaryData.Stat.COOLDOWN and m.role == MilitaryData.Role.HEALER else STAT_NAMES.get(stat, String(MilitaryData.Stat.keys()[stat]).to_lower())
 			if m.role == MilitaryData.Role.SUPPORT and stat in [MilitaryData.Stat.DAMAGE, MilitaryData.Stat.COOLDOWN]:
 				stat_name = "Counter-strike: " + stat_name.to_lower()
+			if m is DeathPriestData and stat == MilitaryData.Stat.COOLDOWN:
+				stat_name = "Seconds before the next enemy"
 			var lo := m.stat_at(stat, 0)
 			var hi := m.stat_at(stat, top)
 			if stat == MilitaryData.Stat.AURA:
@@ -574,6 +577,10 @@ static func _units() -> Array[Dictionary]:
 			f.append("Shouts on a sortie, every %s s: every ally within %s tiles (also on towers) is hasted; cries don't stack" % [_n((m as WarriorData).cry_interval), _n((m as WarriorData).cry_radius)])
 		if m is BerserkerData:
 			f.append("The more HP he has lost, the faster he strikes (time between blows x (1 - rage x share of HP lost)); below %d %% HP his blows heal him" % roundi((m as BerserkerData).lifesteal_below * 100.0))
+		if m is DeathPriestData:
+			f.append_array(_ray_facts(m as DeathPriestData))
+		if not m.blessable:
+			f.append("A High Priest's aura does nothing for it")
 		if m.hits_flyers:
 			f.append("Reaches flyers")
 		if m.vs_mounted != 1.0:
@@ -625,6 +632,16 @@ static func _units() -> Array[Dictionary]:
 				by = md.display_name
 		out.append({"name": sp.display_name, "art": sp.art, "text": "Summoned by the %s while enemies are near. It fights close by its post." % by, "facts": f})
 	return out
+
+
+## How a Death Priest's ray works (DeathPriestData).
+static func _ray_facts(m: DeathPriestData) -> PackedStringArray:
+	return PackedStringArray([
+		"Its ray stays on one enemy and grows stronger every %s s, up to step %d; a new target starts it over" % [_n(m.step_time), m.steps],
+		"From step %d on, %d %% of the HP it takes goes to the unholy within %s tiles of its target, split evenly" % [m.tithe_from(), roundi(m.tithe_share * 100.0), _n(m.tithe_radius)],
+		"Hurt, it gets back %d %% of the HP its ray takes (at most %d %% of its own HP a second)" % [roundi(m.self_heal * 100.0), roundi(m.self_heal_cap * 100.0)],
+		"Attack speed changes only the wait before the next enemy",
+	])
 
 
 static func _buildings() -> Array[Dictionary]:
@@ -939,6 +956,8 @@ static func _damage() -> Array[Dictionary]:
 			f.append("Whatever a necromancer raised, and undead spiders, take x%s more on top" % _n((EnemyData.find(&"necromancer") as NecromancerData).raised_holy))
 		if c == Damage.Category.POISON:
 			f.append("Whatever a necromancer raised, and undead spiders, take x%s of it" % _n((EnemyData.find(&"necromancer") as NecromancerData).raised_poison))
+		if c == Damage.Category.DEATH:
+			f.append("Whatever a necromancer raised, and undead spiders, take x%s of it" % _n((EnemyData.find(&"necromancer") as NecromancerData).raised_death))
 		if c == Damage.Category.PURE:
 			f.append("Nothing resists it")
 		elif more.is_empty() and less.is_empty() and c != Damage.Category.HOLY:

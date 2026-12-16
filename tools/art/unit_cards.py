@@ -33,6 +33,7 @@ CAST = {
     "acolyte": dict(sex="m", age="young", skin=2, face="oval", hair=("crop", "brown"), eyes=("almond", "brown"), nose="small", expr="serene"),
     "inquisitor": dict(sex="f", age="adult", skin=2, face="oval", hair=("long", "dark"), eyes=("narrow", "hazel"), nose="straight", expr="angry"),
     "high_priest": dict(sex="m", age="old", skin=5, face="oval", hair=("bald", "white"), eyes=("almond", "brown"), nose="broad", expr="kind", beard=("trim", "white")),
+    "death_priest": dict(sex="m", age="adult", skin=0, face="long", hair=("bald", "black"), eyes=("narrow", "grey"), nose="hooked", expr="angry"),
     "druid": dict(sex="f", age="old", skin=3, face="long", hair=("long", "grey"), eyes=("almond", "green"), nose="hooked", expr="smile"),
 }
 
@@ -262,6 +263,23 @@ def holy_line():
           + f'\n    <path d="M20.6 15.5 Q32 12.5 43.4 15.5" stroke="{GOLD}" stroke-width="2.4"/>'
           + f'\n    <path d="M32 -4 L32 14 M27.5 4.5 L36.5 4.5" stroke="{GOLD}" stroke-width="2"/>'
           + staff(sun, "#fff2c0", p, wood=GOLD_D), light="#fff2c0", light_op=0.18)
+
+    # The death priest: a deep black hood over a bone-white face with sunken, burning eyes, a torn
+    # blood-red stole and a bone staff that claws a red stone.
+    p = _who("death_priest")
+    back, rim = hood("#1a1318", p)
+    sockets = "".join(
+        f'\n    <ellipse cx="{x}" cy="26.4" rx="4.1" ry="3.5" fill="#1c0a0d" opacity="0.88"/>'
+        f'\n    <circle cx="{x}" cy="26.6" r="1.5" fill="#ff3a24"/><circle cx="{x}" cy="26.6" r="0.6" fill="#ffd0a0"/>'
+        for x in (27.0, 37.0))
+    stone = (f'\n    <path d="M12 15 L6.5 10 L8 2 M12 15 L17.5 10 L16 2" stroke="{INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+             '\n    <path d="M12 15 L6.5 10 L8 2 M12 15 L17.5 10 L16 2" stroke="#d8cfb8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+             f'\n    <ellipse cx="12" cy="8" rx="3.6" ry="4.4" fill="#c01c1c" stroke="{INK}" stroke-width="1.5"/><circle cx="11" cy="6.4" r="1.2" fill="#ff8a70"/>')
+    _card("death_priest", "#2c0c10", "#080406", glow(32, 26, 27, "#a01018", 0.45) + neck(p) + body("#1e181d", p, robe=True)
+          + f'\n    <path d="M27 47 L37 47 L38 60 L35 66 L32 60 L29 66 L26 60Z" fill="#7a1016" stroke="{INK}" stroke-width="1.4" stroke-linejoin="round"/>'
+          + back + head(p, hair=False, ears=False) + sockets
+          + '\n    <path d="M24.4 33 Q26 37 27.4 39 M39.6 33 Q38 37 36.6 39" stroke="#6a5a58" stroke-width="1.3" stroke-linecap="round"/>'
+          + rim + staff(stone, "#e01c20", p, wood="#d8cfb8"), light="#c01820", light_op=0.16)
 
 
 CARDS = (archers, shield_line, summoners, mages, holy_line)

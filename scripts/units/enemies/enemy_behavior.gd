@@ -111,14 +111,14 @@ func animate(_enemy: Enemy, _delta: float) -> void:
 
 ## A fighter of any village near `enemy`: the hero, a soldier or an elemental
 ## within `r` tiles, or a manned tower that has it in range. Units that can't
-## hurt it (a Healing Mage, a High Priest) don't count.
+## hurt it (a Healing Mage, a High Priest, a Death Priest against the unholy) don't count.
 static func _fighter_near(enemy: Enemy, r: float) -> bool:
 	for node in enemy.get_tree().get_nodes_in_group("melee_defenders"):
-		if not node.dead and not (node is Soldier and not node.unit.fights()) and node.grid_pos.distance_to(enemy.grid_pos) <= r:
+		if not node.dead and not (node is Soldier and not node.unit.can_hurt(enemy)) and node.grid_pos.distance_to(enemy.grid_pos) <= r:
 			return true
 	for b in enemy.game.world.towers():
 		var t := b as Tower
-		if t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED and t.garrison.fights() \
+		if t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED and t.garrison.can_hurt(enemy) \
 				and t.act_center().distance_to(enemy.grid_pos) <= t.range_tiles():
 			return true
 	return false

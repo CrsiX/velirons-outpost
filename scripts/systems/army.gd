@@ -87,8 +87,8 @@ func _process(delta: float) -> void:
 	for u in units:
 		match u.state:
 			MilitaryUnit.State.DOWNED:
-				# (a High Priest's aura over its bench post speeds it up)
-				u.revive_left -= delta * (Combat.revive_rate(game, u.post as BenchPost) if u.revive_at_post and u.post is BenchPost else 1.0)
+				# A High Priest's aura over its bench post speeds it up.
+				u.revive_left -= delta * (Combat.revive_rate(game, u.post as BenchPost, u) if u.revive_at_post and u.post is BenchPost else 1.0)
 				if u.revive_left <= 0.0:
 					revive(u)
 			MilitaryUnit.State.RESERVE:

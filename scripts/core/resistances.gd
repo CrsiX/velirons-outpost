@@ -13,6 +13,7 @@ extends Resource
 @export var holy := 1.0
 @export var poison := 1.0
 @export var pure := 1.0
+@export var death := 1.0
 
 
 ## The factor on a hit of `category`.
@@ -32,5 +33,7 @@ func factor(category: Damage.Category) -> float:
 			return poison
 		Damage.Category.PURE:
 			return pure
+		Damage.Category.DEATH:
+			return death
 	assert(false, "Resistances.factor: category %d has no field" % category)
 	return 1.0

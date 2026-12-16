@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="DeathPriestData" format=3 uid="uid://s7rjbrieduwe"]
+
+[ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_dpcst"]
+[ext_resource type="Script" uid="uid://dd3x8pp0hjf2n" path="res://scripts/units/death_priest_data.gd" id="2_dpdat"]
+
+[sub_resource type="Resource" id="Resource_dpbrc"]
+script = ExtResource("1_dpcst")
+gold = 100
+
+[sub_resource type="Resource" id="Resource_dpcos"]
+script = ExtResource("1_dpcst")
+
+[resource]
+script = ExtResource("2_dpdat")
+step_time = 1.0
+steps = 20
+ray_curve = 1.8
+tick_time = 0.25
+tithe_steps = 0.4
+tithe_radius = 2.0
+tithe_share = 0.5
+self_heal = 0.05
+self_heal_cap = 0.05
+ray_start = Vector2(7, 40)
+ray_top = Vector2(110, 570)
+display_name = "Death Priest"
+description = "The chapel has struck his name from its rolls. His burning ray stays on one enemy and grows more terrible the longer it lasts. It can't hurt the unholy, and at its strongest it feeds those near its target."
+short_description = Array[String](["can't hurt the unholy", "late ray feeds the unholy"])
+order = 18
+posts = Array[StringName]([&"tower", &"barracks"])
+cost = SubResource("Resource_dpcos")
+branch_of = &"acolyte"
+branch_cost = SubResource("Resource_dpbrc")
+speed = 1.5
+attack = &"death_ray"
+field_range = 2.2
+glow = Color(0.62, 0.04, 0.06, 1)
+blessable = false
+targeting_better = "strongest"
+upgrade_gold = Vector2(60, 300)
+train_xp = Vector2(40, 400)
+hp = Vector2(45, 95)
+cooldown = Vector2(2, 1)

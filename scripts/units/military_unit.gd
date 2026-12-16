@@ -72,7 +72,7 @@ func _init(p_kind: StringName) -> void:
 ## Becomes `p_kind` (recruiting, or specialising), with that kind's behavior.
 func set_kind(p_kind: StringName) -> void:
 	kind = p_kind
-	behavior = BEHAVIORS[role()].new()
+	behavior = DeathRayBehavior.new() if data() is DeathPriestData else BEHAVIORS[role()].new()
 
 
 ## Its kind's data (data/military/<kind>.tres).
@@ -129,8 +129,10 @@ func stat(s: MilitaryData.Stat) -> float:
 	return v
 
 
-## The stats More damage raises (its own blows and its summons').
-const DAMAGE_STATS: Array[MilitaryData.Stat] = [MilitaryData.Stat.DAMAGE, MilitaryData.Stat.SUMMON_DAMAGE]
+## The stats More damage raises (its own blows or ray, and its summons').
+const DAMAGE_STATS: Array[MilitaryData.Stat] = [
+	MilitaryData.Stat.DAMAGE, MilitaryData.Stat.SUMMON_DAMAGE, MilitaryData.Stat.RAY_START, MilitaryData.Stat.RAY_TOP,
+]
 
 
 func has_stat(s: MilitaryData.Stat) -> bool:
@@ -214,6 +216,12 @@ func can_face(e: Enemy) -> bool:
 ## summoner does (its elementals).
 func fights() -> bool:
 	return role() not in [MilitaryData.Role.HEALER, MilitaryData.Role.SUPPORT]
+
+
+## Can it hurt `e` at all? Not a unit that doesn't fight, nor one whose damage
+## `e` is immune to (a Death Priest and the unholy).
+func can_hurt(e: Enemy) -> bool:
+	return fights() and can_face(e)
 
 
 ## Own range out in the field (ranged units; never upgraded; a melee unit's reach).

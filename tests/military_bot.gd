@@ -3,7 +3,8 @@ extends "res://tests/bot_base.gd"
 ## config's tech tree and curves, barracks (benches, sorties, upgrades),
 ## unit HP, downing and reviving, healing, every attack effect, fire
 ## elementals, specialising, and the acolyte line
-## (holy damage, the Inquisitor's hunt, the High Priest's aura; docs/acolyte-design.md),
+## (holy damage, the Inquisitor's hunt, the High Priest's aura, the Death
+## Priest's ray; docs/acolyte-design.md),
 ## and the shield bearer's branches (the warrior's war cry, the berserker's
 ## rage and lifesteal, the halberdier against flyers; §3a). Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/military_bot.tscn
@@ -109,6 +110,7 @@ func _run() -> void:
 	await _test_effects()
 	await _test_branching()
 	await _test_holy()
+	await _test_death_priest()
 	await _test_shield_branches()
 	Engine.time_scale = 1.0
 	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
@@ -119,7 +121,12 @@ func _run() -> void:
 
 # --- config ------------------------------------------------------------------------------
 
+## Damage per second at `lv` (0-based); a Death Priest's: averaged over one full
+## climb of its ray.
 func _dps(kind: String, lv: int) -> float:
+	var ray := MilitaryData.find(StringName(kind)) as DeathPriestData
+	if ray != null:
+		return ray.average_dps(ray.stat_at(MilitaryData.Stat.RAY_START, lv), ray.stat_at(MilitaryData.Stat.RAY_TOP, lv))
 	return MilitaryData.find(StringName(kind)).stat_at(MilitaryData.Stat.DAMAGE, lv) / MilitaryData.find(StringName(kind)).stat_at(MilitaryData.Stat.COOLDOWN, lv)
 
 
@@ -939,6 +946,222 @@ func _test_holy() -> void:
 	game.army.unstation(pu)
 	await frames(2)
 	check(Combat.revive_rate(game, barracks) == 1.0, "without a priest: the normal revive time")
+	await clear_enemies()
+
+
+# --- the Death Priest (docs/acolyte-design.md §8) ----------------------------------------------
+
+## Runs the tower's unit for `seconds` by hand (its tower doesn't process), in
+## steps small enough that every hit and every step of the ray comes on time.
+func _drive(tw: Tower, u: MilitaryUnit, seconds: float) -> void:
+	for i in roundi(seconds / 0.05):
+		u.behavior.tick(tw, u, 0.05)
+
+
+## Waits (game time) until the priest may pick again.
+func _cool(u: MilitaryUnit) -> void:
+	await wait(u.stat(MilitaryData.Stat.COOLDOWN) * 1.3 + 0.2)
+
+
+func _test_death_priest() -> void:
+	await clear_enemies()
+	var d := MilitaryData.find(&"death_priest") as DeathPriestData
+	check(MilitaryData.branches_of(&"acolyte") == [&"inquisitor", &"high_priest", &"death_priest"] and d.branch_cost.to_dict() == {"gold": 100} and d.posts == [&"tower", &"barracks"], "the acolyte's third branch: 100 gold, towers and barracks")
+	check(d.climb(0) == 0.0 and is_equal_approx(d.climb(d.steps), 1.0) and d.step_at(1000.0) == d.steps and d.tithe_from() == 13, "the ray climbs to its cap at step %d and feeds the unholy from step %d" % [d.steps, d.tithe_from()])
+	var immune := EnemyData.ids().filter(func(k: StringName) -> bool: return EnemyData.find(k).resist.death == 0.0)
+	var unholy := EnemyData.ids().filter(func(k: StringName) -> bool: return EnemyData.find(k).unholy)
+	check(immune == unholy and EnemyData.ids().all(func(k: StringName) -> bool: return EnemyData.find(k).resist.death in [0.0, 1.0]), "death damage: none to exactly the unholy kinds %s, in full to all others" % str(immune))
+	var facts := UpgradeDialog.fact_lines(UpgradeDialog.facts("acolyte", 2, {"to": "death_priest", "level": 0, "cost": Cost.new()}))
+	check(facts[0] == "ray from 7 {dmg}/s" and facts[1] == "ray up to 110 {dmg}/s", "its card: the ray's first and top damage (%s)" % ", ".join(facts))
+	var m: Array = await _manned("death_priest")
+	var u: MilitaryUnit = m[0]
+	var tw: Tower = m[1]
+	await wait_until(func() -> bool: return u.state == MilitaryUnit.State.STATIONED, 60.0)
+	tw.set_process(false)
+	var ray := u.behavior as DeathRayBehavior
+	check(ray != null and tw._unit_sprite.get_node_or_null("Glow") != null, "a Death Priest stands on its tower, in a dark red glow")
+	# The unholy: no target, no damage, also when raised.
+	var sk := spawn_dummy("skeleton", _near_tower(tw, 1.0), 50.0)
+	var risen := spawn_dummy("goblin", _near_tower(tw, 1.2), 50.0)
+	risen.raised = true
+	_drive(tw, u, 1.0)
+	check(not ray.is_focused() and not u.can_face(sk) and not u.can_face(risen) and not u.can_hurt(sk), "it ignores a skeleton and a raised goblin")
+	var h0 := sk.hp
+	sk.take_damage(10.0, null, Damage.Category.DEATH)
+	check(sk.hp == h0, "death damage does nothing to a skeleton")
+	await clear_enemies()
+	# The climb.
+	var orc := spawn_dummy("orc", _near_tower(tw, 1.0), 500.0)
+	h0 = orc.hp
+	_drive(tw, u, 1.0)
+	check(ray.is_focused() and ray.target == orc and is_equal_approx(snappedf(h0 - orc.hp, 0.01), 7.0), "the first second: %.2f damage" % (h0 - orc.hp))
+	_drive(tw, u, 7.0)
+	h0 = orc.hp
+	_drive(tw, u, 1.0)
+	var at8 := h0 - orc.hp
+	check(absf(at8 - _dps("crossbowman", 0)) < 1.0, "after 8 s it burns as hard as a crossbowman shoots (%.1f)" % at8)
+	# A stronger enemy doesn't draw it off, and attack speed doesn't touch the ray.
+	var big := spawn_dummy("orc", _near_tower(tw, 1.4), 900.0)
+	u.cry_bonus = 1.0
+	u.cry_until = game.clock + 1000.0
+	_drive(tw, u, 12.0)
+	h0 = orc.hp
+	_drive(tw, u, 1.0)
+	check(ray.target == orc and ray.step(u) == d.steps and absf(h0 - orc.hp - 110.0) < 0.5, "it stays on its enemy, up to the cap; a war cry doesn't speed the ray up (%.1f)" % (h0 - orc.hp))
+	u.cry_until = -1.0
+	# The tithe: half of what it takes, split among all the unholy near the target.
+	sk = spawn_dummy("skeleton", orc.grid_pos + Vector2(1.0, 0.0), 500.0)
+	var sk2 := spawn_dummy("skeleton", orc.grid_pos + Vector2(0.0, 1.0), 500.0)
+	var away := spawn_dummy("skeleton", orc.grid_pos + Vector2(d.tithe_radius + 1.0, 0.0), 500.0)
+	for e: Enemy in [sk, away]:
+		e.hp = 1000.0
+	h0 = orc.hp
+	_drive(tw, u, 1.0)
+	var took := h0 - orc.hp
+	check(absf(sk.hp - 1000.0 - took * 0.25) < 0.1 and sk2.hp == sk2.max_hp and away.hp == 1000.0, "the top steps feed the unholy: a hurt one near gets its half of 50 %% (%.1f of %.1f), a healthy one wastes its part, one farther off gets none" % [sk.hp - 1000.0, took])
+	# What a co-op client is told, and shows.
+	var news := ray.net_state()
+	# Seen only while both ends are watched, on every player's machine.
+	var look := ray.ray
+	await frames(2)
+	look._process(0.0)
+	var both := look.visible
+	var ti := game.map.index(tw.tile)
+	game.map.watched[ti] = 0
+	look._process(0.0)
+	check(both and orc.visible and not look.visible, "the ray shows while its tower is watched too, not only its target")
+	game.map.watched[ti] = 1
+	check(news.size() == 3 and news[0] == orc.nid and news[1] == 1.0 and (news[2] as Array).size() == 2, "a co-op client learns the target, the strength and whom it feeds %s" % str(news))
+	DeathRay.show_net(game, tw, null, news)
+	await frames(2)
+	var shown: DeathRay = tw.get_meta(&"death_ray") if tw.has_meta(&"death_ray") else null
+	check(is_instance_valid(shown) and shown.strength == 1.0 and shown.fed_nids() == news[2], "and shows the ray")
+	# The client may not know the enemy yet: the ray waits for it.
+	DeathRay.show_net(game, tw, null, [0, 1.0, []])
+	await frames(2)
+	var blind := not shown.visible
+	DeathRay.show_net(game, tw, null, news)
+	await frames(2)
+	check(blind and shown.visible, "an enemy the client doesn't know hides the ray, it shows again once it does")
+	DeathRay.show_net(game, tw, null, [])
+	await frames(2)
+	check(not tw.has_meta(&"death_ray") and not is_instance_valid(shown), "until it ends")
+	# Its own healing, capped.
+	u.hp = 10.0
+	_drive(tw, u, 1.0)
+	check(absf(u.hp - 10.0 - u.max_hp() * d.self_heal_cap) < 0.05, "hurt, it heals itself, at most %d %% of its HP a second (%.2f)" % [roundi(d.self_heal_cap * 100.0), u.hp - 10.0])
+	u.hp = u.max_hp()
+	# Out of range: the focus ends, then the cooldown, then the next enemy from the first step.
+	for e: Enemy in [sk, sk2, away]:
+		kill(e)
+	orc.set_grid_pos(_near_tower(tw, tw.act_range() + 1.0))
+	_drive(tw, u, 0.1)
+	check(not ray.is_focused() and ray.net_state().is_empty(), "its enemy out of range: the ray ends, and it doesn't pick the next one at once")
+	await _cool(u)
+	_drive(tw, u, 0.1)
+	check(ray.target == big and ray.step(u) == 0, "after its cooldown it takes the next one, from the first step")
+	# A witch's spell.
+	tw.enchant(0.1)
+	check(not ray.is_focused(), "bewitched, it loses its focus")
+	tw.enchanted = 0.0
+	kill(big)
+	kill(orc)
+	await _cool(u)
+	# A rider that loses its mount is a new target.
+	var rider := spawn_dummy("goblin_raider", _near_tower(tw, 1.0), 50.0)
+	_drive(tw, u, 2.0)
+	var on_mount := ray.target == rider and rider.mount != &""
+	rider.mount_hp = 0.5
+	var rider_hp := rider.hp
+	_drive(tw, u, 0.5)
+	check(on_mount and is_instance_valid(rider) and not rider.dead and rider.mount == &"" and rider.hp == rider_hp and not ray.is_focused(), "its mount burnt away, the rider is unhurt and the ray starts over")
+	await clear_enemies()
+	# Better targeting: the strongest first.
+	await _cool(u)
+	var weak := spawn_dummy("goblin", _near_tower(tw, 0.5), 10.0)
+	var strong := spawn_dummy("orc", _near_tower(tw, 2.0), 100.0)
+	var keys := Targeting.keys(d.targeting_better, [weak, strong])
+	check(d.targeting_better == "strongest" and keys[strong.get_instance_id()] < keys[weak.get_instance_id()], "Better targeting: the strongest first")
+	await clear_enemies()
+	# No blessing from a High Priest: damage, reviving, his halo.
+	tw.set_process(true)
+	var hp: Array = await _manned("high_priest")
+	var pu: MilitaryUnit = hp[0]
+	await wait_until(func() -> bool: return pu.state == MilitaryUnit.State.STATIONED, 60.0)
+	pu.level = Config.MAX_UNIT_LEVEL - 1
+	tw.set_process(false)
+	var hpt: Tower = hp[1]
+	hpt.tile = tw.tile  # (so that its aura surely covers the Death Priest's tower)
+	await frames(2)
+	orc = spawn_dummy("orc", _near_tower(tw, 1.0), 500.0)
+	await _cool(u)
+	h0 = orc.hp
+	_drive(tw, u, 1.0)
+	check(Combat.holy_bonus(game, tw.act_center()) > 0.0 and absf(h0 - orc.hp - 7.0) < 0.01, "in a High Priest's aura its ray is no stronger (%.2f)" % (h0 - orc.hp))
+	await wait(0.5)
+	check(not (tw._unit_sprite.get_node("Halo") as CanvasItem).visible, "and it wears no halo")
+	var siren := spawn_dummy("siren", tw.act_center() + Vector2(1.0, 0.0), 500.0)
+	siren.set_process(false)
+	siren.fx["song"] = 4.0
+	await frames(2)
+	check(float(Combat.song_at(game, tw.act_center())[0]) == 0.0 and float(Combat.song_at(game, tw.act_center(), false)[0]) > 0.0 and u.rate(game, tw.act_center()) < 1.0, "the aura doesn't shield it from a siren's song")
+	siren.fx.erase("song")
+	await clear_enemies()
+	tw.set_process(true)
+	game.army.unstation(u)
+	await wait_until(func() -> bool: return u.state == MilitaryUnit.State.RESERVE, 90.0)
+	game.army.unstation(pu)
+	await wait_until(func() -> bool: return pu.state == MilitaryUnit.State.RESERVE, 90.0)
+	for x in barracks.units():
+		game.army.unstation(x)
+	await frames(2)
+	# Out on a sortie: it goes for the goblin, stands still and keeps its ray on it.
+	check(game.army.station(u, barracks), "a Death Priest can sit in the barracks")
+	await wait_until(func() -> bool: return barracks.slots.has(u) and u.state == MilitaryUnit.State.STATIONED, 60.0)
+	var bc := barracks.act_center()
+	var dead_foe := spawn_dummy("skeleton", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(2.0, 0)).round()))), 200.0)
+	await wait(1.5)
+	check(not u.out, "barracks with only a Death Priest don't turn out for the unholy")
+	kill(dead_foe)
+	await frames(2)
+	var foe := spawn_dummy("goblin", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(3.0, 0)).round()))), 2000.0)
+	var out := await wait_until(func() -> bool: return u.out and is_instance_valid(u.walker) and u.behavior.is_focused(), 30.0)
+	check(out and (u.behavior as DeathRayBehavior).target == foe, "out on a sortie it burns the goblin")
+	if out:
+		var body := u.walker as Soldier
+		check(body.grid_pos.distance_to(foe.grid_pos) <= d.field_range, "from within its own range")
+		var stood := body.grid_pos
+		var nearer := spawn_dummy("goblin", stood + Vector2(0.4, 0.0), 2000.0)
+		await wait(2.0)
+		check(is_instance_valid(u.walker) and (u.behavior as DeathRayBehavior).target == foe and body.grid_pos.distance_to(stood) < 0.05, "a nearer goblin doesn't draw it off, and it stands its ground")
+		kill(nearer)
+	kill(foe)
+	await wait_until(func() -> bool: return not u.out, 60.0)
+	check(not u.behavior.is_focused(), "back on its bench the ray is gone")
+	# An octopus's arm grabs it: the ray goes to the arm. Downed, it ends.
+	foe = spawn_dummy("goblin", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(3.0, 0)).round()))), 2000.0)
+	out = await wait_until(func() -> bool: return u.out and is_instance_valid(u.walker) and u.behavior.is_focused(), 30.0)
+	if out:
+		var caught := u.walker as Soldier
+		var arm := spawn_dummy("goblin", caught.grid_pos + Vector2(0.5, 0.0), 2000.0)  # (any enemy can stand in for the arm)
+		caught.held_by = arm
+		var turned := await wait_until(func() -> bool: return (u.behavior as DeathRayBehavior).target == arm, 10.0)
+		check(turned, "grabbed by an octopus's arm, it turns its ray on the arm")
+		caught.held_by = null
+		game.army.down(u)
+		check(u.is_downed() and not u.behavior.is_focused(), "downed, its ray ends")
+		kill(arm)
+	else:
+		check(false, "it turns out a second time")
+	kill(foe)
+	# In the barracks a High Priest's aura speeds up everyone's reviving but its own.
+	check(game.army.station(pu, barracks), "a High Priest joins the barracks")
+	await wait_until(func() -> bool: return barracks.slots.has(pu) and pu.state == MilitaryUnit.State.STATIONED, 60.0)
+	await frames(2)
+	check(Combat.revive_rate(game, barracks) > 1.0 and Combat.revive_rate(game, barracks, u) == 1.0, "a High Priest's aura doesn't speed up its reviving")
+	game.army.unstation(pu)
+	game.army.revive(u)
+	game.army.unstation(u)
 	await clear_enemies()
 
 

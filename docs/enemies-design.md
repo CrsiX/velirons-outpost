@@ -80,7 +80,7 @@ and `packs`), the single tunables in `scripts/core/config.gd` (`WAVE_*`, `MOUNTE
 
 - Every hit has exactly one category (`Damage.Category`, an enum: code passes the value, never a
   string): `melee`, `projectile`, `magical`,
-  `fire`, `holy`, `poison` (§4), `pure` (a raised enemy's drain; never scaled). Enemy blows
+  `fire`, `holy`, `poison` (§4), `pure` (a raised enemy's drain; never scaled), `death`. Enemy blows
   are `melee` except a kind's `attack_category` (the witch: `magical`); every blow on one of
   ours goes through `Enemy.blow`, which makes a poisoner's blow a dose.
 - `resist` maps a category to a factor on the damage taken (`Enemy.damage_factor`); missing is ×1.
@@ -95,8 +95,11 @@ and `packs`), the single tunables in `scripts/core/config.gd` (`WAVE_*`, `MOUNTE
   Horde a little less; anything a necromancer raised, and anything undead (`Enemy.undead`:
   a raised spider mother's eggs and spiderlings), takes another multiplier (`raised_holy`).
   A ghoul killed by holy damage never rises again (§10.17).
-- **Unholy** (`"unholy": true`): skeleton, necromancer, vampire, ghost; raised and undead enemies
-  count too (`Enemy.is_unholy`). Only the Inquisitor's targeting uses it.
+- **Unholy** (`"unholy": true`): skeleton, ghoul, necromancer, vampire, ghost; raised and undead
+  enemies count too (`Enemy.is_unholy`). The Inquisitor's targeting and the Death Priest's tithe
+  use it.
+- **Death** (the Death Priest's ray, docs/acolyte-design.md §8): the unholy are immune, raised and
+  undead ones whatever their kind (`raised_death`); everyone else takes it in full.
 - Other resistances are per-kind data (vampire vs magic, the wrathwood vs projectiles, ...);
   see each kind's `resist` (`data/enemies/<id>.tres`). A factor of 0 means immune, and units whose only category it is
   can't target that enemy at all (`MilitaryUnit.can_face`, `Enemy.hurt_by`; the ghost, §10.13),
@@ -364,8 +367,8 @@ Tough and slow, pays food from its corpse.
   ends it.
 - While a fighter of any village is near (a melee defender within `raise_range`, or a manned
   tower that has it in range) it doesn't walk on: it stays and waits for its next raise. Units
-  that can't hurt it don't count (`MilitaryUnit.fights()`: not a Healing Mage or High Priest),
-  or it would wait by them for ever.
+  that can't hurt it don't count (`MilitaryUnit.can_hurt`: not a Healing Mage, a High Priest or
+  a Death Priest), or it would wait by them for ever.
 - In a High Priest's aura (it or the corpse) the spell takes `necro_slow` times as long: the
   priest slows it, never switches it off.
 - A raised enemy killed pays a share of its kind's kill gold (`raise_gold`); one that decayed
@@ -401,8 +404,8 @@ Tough and slow, pays food from its corpse.
   early and she leaves little; let her lay and the wave multiplies, so she pressures the
   player to have firepower at the edge of the defended area.
   - *On the way:* once she is within `lay_near` of a manned tower or barracks of any village
-    whose units fight (a unit stationed there, a barracks' out on a sortie too; not a Healing
-    Mage or High Priest; not training grounds; `SpiderMotherBehavior.post_near`), or when she
+    whose units can hurt her (a unit stationed there, a barracks' out on a sortie too; not a
+    Healing Mage or High Priest, nor a Death Priest once she is raised; not training grounds; `SpiderMotherBehavior.post_near`), or when she
     is first alarmed, and from then on every `lay_every`, she lays a clutch (`Waves.lay_eggs`)
     of `clutch` eggs around her without stopping. `lay_near` is a little more than a level 3
     wall tower's range, so she starts laying just before towers can hit her.

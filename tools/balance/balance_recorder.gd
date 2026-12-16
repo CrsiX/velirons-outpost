@@ -58,10 +58,12 @@ func now() -> float:
 # --- snapshots -----------------------------------------------------------------------------
 
 ## Nominal damage per second of a military unit (its stats, no targets, no
-## misses): damage / cooldown; a summoner: its cap of elementals striking.
+## misses): damage / cooldown; a Death Priest: its ray averaged over a full climb; a summoner: its cap of elementals striking.
 static func unit_dps(u: MilitaryUnit) -> float:
 	if u.has_stat(MilitaryData.Stat.DAMAGE) and u.has_stat(MilitaryData.Stat.COOLDOWN):
 		return u.stat(MilitaryData.Stat.DAMAGE) / maxf(u.stat(MilitaryData.Stat.COOLDOWN), 0.01)
+	if u.data() is DeathPriestData:
+		return (u.data() as DeathPriestData).average_dps(u.stat(MilitaryData.Stat.RAY_START), u.stat(MilitaryData.Stat.RAY_TOP))
 	if u.has_stat(MilitaryData.Stat.SUMMON_DAMAGE):
 		var s := SummonData.find((u.data() as SummonerData).summon)
 		return u.stat(MilitaryData.Stat.MAX_SUMMONS) * u.stat(MilitaryData.Stat.SUMMON_DAMAGE) * s.damage / Config.SUMMON_ATTACK_COOLDOWN

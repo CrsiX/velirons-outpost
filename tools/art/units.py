@@ -854,6 +854,41 @@ def acolytes():
         a.line([(-6, -37.5), (6, -37.5)], GOLD, 1.6)
     person("unit_high_priest", ("#f0ead8", "#d4ccb6"), hat=mitre, robe=True, extra=priest)
 
+    # The death priest: a tattered black robe, a deep hood over a skull-pale face with ember eyes,
+    # and a bone staff with a dark red stone.
+    bone, bone_d, blood = "#d8cfb8", "#a89c82", "#7a1016"
+
+    def death(a, layer):
+        if layer == "back":
+            a.poly([(-9, -3), (-13, 1), (-10, -14), (-7, -27), (-4, -27)], "#0e0a0d", INK, 1)  # a torn cloak
+            a.line([(11, -1), (11, -46)], INK, 3.6)  # the staff
+            a.line([(11, -1), (11, -46)], bone, 2)
+            for y in (-12, -22, -32):
+                a.line([(9.8, y), (12.2, y)], bone_d, 1.2)  # its joints
+            a.ellipse(11, -51, 9, 9, "#b01018", opacity=0.28)
+            a.line([(11, -46), (7, -50), (8, -56)], INK, 3.2)  # a claw of bone round the stone
+            a.line([(11, -46), (15, -50), (14, -56)], INK, 3.2)
+            a.line([(11, -46), (7, -50), (8, -56)], bone, 1.7)
+            a.line([(11, -46), (15, -50), (14, -56)], bone, 1.7)
+            a.ellipse(11, -51.5, 2.9, 3.4, "#c01c1c", INK, 1)
+            a.ellipse(10.2, -52.6, 0.9, 1.1, "#ff8a70")
+        else:
+            a.poly([(-2, -27), (2, -27), (2.4, -9), (0.8, -5), (-0.6, -9), (-2.2, -6)], blood, INK, 0.8)  # a torn stole
+            for x in (-7, -2.5, 3, 7):  # the ragged hem
+                a.poly([(x - 1.8, -2), (x + 1.8, -2), (x + 0.4, -6)], "#0a0709", None)
+            a.line([(4, -23), (10.5, -22)], INK, 4.4)
+            a.line([(4, -23), (10.5, -22)], "#2a2228", 2.8)
+            a.ellipse(11, -22, 2.1, 2.1, bone, INK, 0.9)
+
+    def cowl(a):
+        a.ellipse(1.6, -33.8, 1.5, 1.7, "#12090b")  # hollow eyes, an ember in each
+        a.ellipse(4.6, -33.8, 1.2, 1.6, "#12090b")
+        a.ellipse(1.8, -33.7, 0.6, 0.6, "#ff3a24")
+        a.ellipse(4.7, -33.7, 0.6, 0.6, "#ff3a24")
+        a.line([(2, -29.3), (5, -29.5)], "#4a3a34", 0.8)
+        a.raw('<path d="M-7,-27 Q-10,-44 0,-46 Q10,-43 8,-32 L5.6,-36 Q2,-40 -2,-37 Q-4,-33 -3,-27 Z" fill="#171116" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % INK, [(-9, -47), (9, -27)])
+    person("unit_death_priest", ("#1e181d", "#130e12"), hat=cowl, robe=True, extra=death, skin="#cfc6b4")
+
 
 def projectiles():
     a = Art()  # light arrow with pale fletching

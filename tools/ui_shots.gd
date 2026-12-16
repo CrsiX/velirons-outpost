@@ -35,6 +35,8 @@ extends Node
 ## library entry (with the log at Debug; it prints what it sees), and
 ## (`--only=wrathwood`) a tree waking up under a forester's axe, the living
 ## tree chasing him, its roots holding the hero, smashing the camp, its log, and the library's Damage tab;
+## (`--only=death_priest`) a Death Priest's ray without the HUD: step by step from a tower,
+## feeding the unholy around its target, and on a sortie;
 ## (`--only=ghosts`) a ghost: faded on its road, revealed by a light stone, hunting
 ## its villager (solid, the villager runs), roaming and vanishing; prints what it
 ## sees; (`--only=vultures`) vultures; (`--only=riders`) wolves and riders: a wolf
@@ -271,6 +273,8 @@ func _run() -> void:
 		await _vultures()
 	if only in ["", "riders"]:
 		await _riders()
+	if only in ["", "death_priest"]:
+		await _death_priest()
 	if only in ["", "ghosts"]:
 		await _ghosts()
 	if only in ["", "ghouls"]:
@@ -6600,6 +6604,100 @@ func _riders() -> void:
 		await _frames(3)
 	g.queue_free()
 	await _frames(3)
+
+
+## A Death Priest's ray (docs/acolyte-design.md §8), the HUD hidden: from a wall
+## tower over the land outside, step by step, with the unholy around the target
+## (hurt, they heal from the late steps on), one too far off to be fed and a
+## goblin, then on a sortie.
+func _death_priest() -> void:
+	var g: Game = load("res://scenes/main.tscn").instantiate()
+	g.map_seed = 4242
+	g.disable_fog = true
+	add_child(g)
+	await _frames(30)
+	g.fog.reveal_all()
+	g.waves.countdown = 99999.0
+	g.waves.hold = true
+	g.hud.visible = false
+	var v := g.player_village
+	v.hero.set_grid_pos(Vector2(v.center))
+	for t in g.world.towers():
+		if t.garrison:
+			g.army.unstation(t.garrison)
+	await _frames(5)
+	# The wall tower lowest on the screen: nothing stands in front of its foes.
+	var tower: Tower = null
+	for t in g.world.towers():
+		if not (t is TownHall) and (tower == null or t.position.y > tower.position.y):
+			tower = t
+	var u := MilitaryUnit.new(&"death_priest")
+	u.village = v
+	u.level = Config.MAX_UNIT_LEVEL - 1
+	u.state = MilitaryUnit.State.STATIONED
+	u.post = tower
+	var out := (Vector2(tower.tile) - Vector2(v.center)).normalized()
+	var side := Vector2(-out.y, out.x)
+	var at := tower.act_center() + out * 2.8 - side * 1.2
+	for dy in range(-6, 7):  # (a clearing: no tree hides them)
+		for dx in range(-6, 7):
+			var t := Vector2i(at.round()) + Vector2i(dx, dy)
+			if g.world.is_tree(t):
+				g.world.remove_tree(t)
+	var foes := _ray_group(g, at, out, side)
+	tower.set_slot(0, u)
+	g.camera.focus(Iso.to_world(tower.act_center() + out * 1.0))
+	g.camera.zoom = Vector2(1.7, 1.7)
+	var ray := u.behavior as DeathRayBehavior
+	for step: int in [1, 7, 12, 13, 17, 20]:
+		for i in 6000:
+			if ray.step(u) >= step:
+				break
+			await get_tree().process_frame
+		await _frames(20)
+		print("step %d: %.0f damage/s, hp %s" % [ray.step(u), ray.dps(u), str(foes.map(func(e: Enemy) -> String: return "%s %.0f/%.0f" % [e.kind, e.hp, e.max_hp]))])
+		await shot("death_priest_step_%02d" % step)
+	g.camera.focus(Iso.to_world(at))
+	g.camera.zoom = Vector2(2.6, 2.6)
+	await _game_wait(0.5)
+	await shot("death_priest_tithe_close")
+	tower.set_slot(0, null)
+	for e in foes:
+		e.queue_free()
+	await _frames(5)
+	# On a sortie: he stands in front of them.
+	foes = _ray_group(g, at, out, side)
+	var body := Soldier.new()
+	body.setup(g, u, Vector2i(at.round()))
+	g.world.objects.add_child(body)
+	body.set_grid_pos(at - side * 2.0 - out * 0.4)
+	body.set_process(false)
+	await _game_wait(2.0)  # (his cooldown)
+	for i in 900:
+		u.behavior.tick(body, u, 1.0 / 30.0)
+		if i % 60 == 0:
+			await get_tree().process_frame
+		if ray.step(u) >= 18:
+			break
+	await _frames(5)
+	await shot("death_priest_sortie")
+
+
+## An orc at `at`, unholy around it (all hurt), a goblin beside it and a
+## skeleton beyond the tithe's reach; none of them moves.
+func _ray_group(g: Game, at: Vector2, out: Vector2, side: Vector2) -> Array[Enemy]:
+	var foes: Array[Enemy] = []
+	for p: Array in [["orc", Vector2.ZERO], ["skeleton", side * 1.3], ["ghoul", out * 1.5], ["vampire", side * -1.1 + out * 1.0], ["goblin", side * 1.4 + out * 1.2], ["skeleton", side * 3.0 + out * 1.2]]:
+		g.waves._spawn({"kind": p[0], "spawn": g.map.edge_spawns[0], "hp_scale": 1.0, "village": g.player_village})
+		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		e.set_process(false)
+		e.set_grid_pos(at + p[1])
+		e.visible = true
+		e.max_hp = 20000.0 if p[0] == "orc" else 500.0
+		e.hp = e.max_hp * (1.0 if p[0] == "orc" else 0.15)
+		e.queue_redraw()
+		foes.append(e)
+	return foes
 
 
 ## A ghost (docs/enemies-design.md §10.13). Prints what it sees.

@@ -186,7 +186,7 @@ func _hurt_on_bench() -> bool:
 func _draw_revive_clock(u: MilitaryUnit, at: Vector2) -> void:
 	var total := u.village.army.revive_time(u)
 	var done := clampf(1.0 - u.revive_left / total, 0.0, 1.0) if total > 0.0 else 1.0
-	var blessed := Combat.revive_rate(game, self) > 1.0
+	var blessed := Combat.revive_rate(game, self, u) > 1.0
 	var r := 7.0
 	draw_circle(at, r + 1.5, Color("15110d"))
 	draw_circle(at, r, Color("3a3530"))

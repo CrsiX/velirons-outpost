@@ -25,7 +25,7 @@ signal go
 enum Role { NONE, HOST, CLIENT }
 
 const GAME_ID := "velirons-outpost"
-const PROTOCOL := 2
+const PROTOCOL := 3
 const GAME_PORT := 47111
 const DISCOVERY_PORT := 47110
 ## The ports in use (tests pick their own: --port=N, discovery on N - 1).

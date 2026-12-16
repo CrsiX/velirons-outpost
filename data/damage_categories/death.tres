@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DamageCategoryData" format=3 uid="uid://1vwd6h7qpieb"]
+
+[ext_resource type="Script" uid="uid://cj7b5es4bkqjt" path="res://scripts/core/damage_category_data.gd" id="1_dth1c"]
+
+[resource]
+script = ExtResource("1_dth1c")
+display_name = "Death"
+description = "The Death Priest's burning ray. It withers whatever it touches, except the unholy: death has no hold on them."
+art = "unit_death_priest"

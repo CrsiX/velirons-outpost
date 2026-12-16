@@ -1,9 +1,10 @@
 # Veliron's Outpost: the acolyte line (design)
 
 Status: **built** (decisions in §9 confirmed with the user). Tested by tests/military_bot.gd.
-Scope: a recruitable unit, the **Acolyte**, with holy damage, two specialisations (the
-**Inquisitor** and the **High Priest**), unlocked at a site, the **Ruined chapel**.
-Numbers live in `data/military/` (`acolyte.tres`, `inquisitor.tres`, `high_priest.tres`),
+Scope: a recruitable unit, the **Acolyte**, with holy damage, three specialisations (the
+**Inquisitor**, the **High Priest** and the **Death Priest**), unlocked at a site, the **Ruined chapel**.
+Numbers live in `data/military/` (`acolyte.tres`, `inquisitor.tres`, `high_priest.tres`,
+`death_priest.tres`),
 `data/enemies/<id>.tres` (`resist`), `data/unlock_sites/chapel.tres` and `data/attacks/`, never here. General unit rules (levels,
 HP, downing, barracks, specialising): docs/military-design.md.
 
@@ -24,12 +25,15 @@ HP, downing, barracks, specialising): docs/military-design.md.
     grounds only, never towers (a melee unit on a tower would have nothing to do).
   - **High Priest:** support. An aura makes everyone around it hit harder, slows necromancers'
     raising and speeds up reviving on benches. A weak counter-strike is all the melee it has.
+  - **Death Priest:** the line's dark mirror. A ray that stays on one enemy and grows, against
+    everything that is *not* unholy: a boss killer that swarms and the undead leave helpless.
 
 ## 2. Tech tree
 
 ```
 Acolyte ────────────┬──────►  Inquisitor   (holy melee, hunts witches and the unholy; barracks only)
-  (ranged, holy)    └──────►  High Priest  (aura: allies deal more damage; necromancers raise slower)
+  (ranged, holy)    ├──────►  High Priest  (aura: allies deal more damage; necromancers raise slower)
+                    └──────►  Death Priest (one growing ray of death damage; can't hurt the unholy)
 ```
 
 ## 3. Holy damage factors (`resist.holy` in `data/enemies/`)
@@ -43,8 +47,11 @@ The factors are data on each enemy, not here. The reasoning:
 - Anything a necromancer raises takes an extra multiplier on top of its kind's (`raised_holy`):
   holy power undoes what the necromancer did.
 - **Unholy:** the flag `"unholy": true` marks the kinds the Inquisitor hunts. Everything a
-  necromancer raises counts as unholy too. The Inquisitor's targeting uses the flag, so a
-  future undead kind only needs it set.
+  necromancer raises counts as unholy too. The Inquisitor's targeting and the Death Priest's
+  tithe (§8) use the flag; a future undead kind needs it set and `death` at 0 in its `resist`
+  (military_bot checks that the two agree).
+- **"Not unholy" has no name of its own.** It isn't "living": slimes, gargoyles and the Dread
+  Legion are not unholy, whatever the story says about their lives.
 
 ## 4. Acolyte
 
@@ -116,6 +123,55 @@ The factors are data on each enemy, not here. The reasoning:
 - Everything else works as for the other sites: rumour, found message, Explore mode goes there
   first, unlocked for every village, a library entry under Places.
 
+## 8. Death Priest
+
+- **Role:** ranged, towers and barracks, one enemy at a time. Every other attacker does the same
+  damage all the time; he starts as the weakest of them and becomes the strongest if the enemy
+  stays. So he wants bosses, slow enemies and anything held at a gate or by soldiers, and he is
+  a poor answer to a wave of small ones.
+- **The Death Ray** (`DeathRayBehavior`, numbers in `DeathPriestData`): a steady beam that hits
+  every `tick_time`. While it stays on the same enemy (**the focus**) it climbs one step every
+  `step_time`, up to a cap. The climb is a curve (`ray_curve`) between the pure square and the
+  straight line, so the late steps bring the most. It was set against the crossbowman, the
+  hardest hitter: he starts far below it, passes its damage per second about midway and ends
+  well above it. In *total* damage he should only break even about when a walking enemy leaves
+  the range of a fully upgraded wall tower, so he wins on whatever is slower or held up.
+- **Damage** is *death*, a category of its own: all the unholy take none, everyone else takes it
+  in full. Because it is an ordinary immunity, the usual rule keeps him and his barracks from
+  going for what he can't hurt (docs/enemies-design.md §3). A necromancer isn't held by him
+  either: he is no threat to it (`MilitaryUnit.can_hurt`).
+- **The focus never moves to a better target.** It ends when the enemy dies, leaves his range,
+  dives or fades, or loses its mount (else the rider would burn at the mount's full ray), when a
+  witch bewitches him, or when an octopus's arm grabs him (he turns on the arm). Every end costs
+  the same: all steps, then his cooldown. One rule, so the player can predict it.
+- **Better targeting:** strongest first (current HP, the same rule as the crossbowman's). Since
+  the focus holds, it only matters when he picks.
+- **Attack speed** (war cry, Faster attacks, the Old kings' banner, hunger, a siren) changes only
+  his cooldown, neither the ray nor its climb. *More damage* raises the ray.
+- **The tithe:** on the last part of the steps (`tithe_steps`) a share of the HP the ray really
+  takes goes to the unholy around its *target*, split evenly. A healthy one's part is lost, and
+  none goes over its max. Raised enemies are fed too and so last longer. It is the price of the
+  strong end of the ray: the player has to think about what stands beside the target.
+- **His own healing:** hurt, he gets back a small share of the HP the ray takes (`self_heal`),
+  at every step. It is capped per second (`self_heal_cap`): uncapped, the top of the ray would
+  heal him faster than anything could hurt him on a sortie.
+- **No blessing** (`MilitaryData.blessable`): allied holy sources don't work on him. A High
+  Priest's aura gives him no damage, no faster reviving and no shield from a siren's song, and
+  he shows no halo. Healing mages and war cries do work. Beside the theme, it stops the two
+  priests from being the one obvious pair.
+- **On a sortie** he walks until an enemy is in his own range, then stands and holds the ray
+  (`MilitaryBehavior.is_focused`); he doesn't chase, and being hit doesn't break the ray.
+- **Look:** a tattered black robe, a deep hood over a bone-pale face with ember eyes, a bone staff
+  with a red stone, a dark red glow. The ray (`DeathRay`) is constant, dark red in black, and
+  gets thicker and brighter with each step, so the climb can be read; it is red because the
+  necromancer's beam is green. Small red bubbles drift from the target to those the tithe
+  feeds, with no line between them.
+- **Co-op:** the host sends the target, the strength and the fed ones with the tower's or
+  soldier's state (`net_state`); a client draws its own ray from them with the same code, so
+  every player sees the same beam at every step, and the owner's panel counts the steps. A player
+  sees it while their village watches both ends (docs/multiplayer-design.md §6). The focus isn't
+  saved.
+
 ## 9. Decisions (confirmed)
 
 1. Unlock site: the Ruined chapel, far out and late.
@@ -126,3 +182,7 @@ The factors are data on each enemy, not here. The reasoning:
    too; units downed on a bench in it revive faster (no stacking).
 6. The Inquisitor may stand on the training grounds.
 7. Every military unit can go in barracks (already the case).
+8. Death Priest (§8): no unlock of its own beyond the acolyte's level and the usual branch price;
+   in the campaign wherever an acolyte can specialise.
+9. The specialisation rule takes his damage per second averaged over one full climb, so his weak
+   start is allowed (docs/military-design.md §3).

@@ -38,6 +38,10 @@ func _ready() -> void:
 	_streams["death"] = _synth(0.35, func(t: float) -> float:
 		var f := lerpf(420.0, 160.0, t / 0.35)
 		return sin(TAU * f * t) * 0.35 * (1.0 - t / 0.35))
+	# A Death Priest's ray catches: a low, rough swell.
+	_streams["ray"] = _synth(0.7, func(t: float) -> float:
+		var f := lerpf(62.0, 94.0, t / 0.7)
+		return (sin(TAU * f * t) * 0.6 + sin(TAU * f * 1.5 * t) * 0.25 + randf_range(-0.22, 0.22)) * minf(t * 8.0, 1.0) * (1.0 - t / 0.7))
 	_streams["place"] = _synth(0.1, func(t: float) -> float:
 		return (sin(TAU * 520.0 * t) * 0.4 + randf_range(-0.2, 0.2)) * exp(-t * 40.0))
 	_streams["recruit"] = _synth(0.3, func(t: float) -> float:

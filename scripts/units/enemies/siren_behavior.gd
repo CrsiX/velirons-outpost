@@ -104,7 +104,8 @@ func _sing(enemy: Enemy, delta: float, radius: float) -> void:
 		var d := u.grid_pos.distance_to(enemy.grid_pos)
 		if d > radius or d < 0.6:
 			continue
-		var s := Combat.song_at(game, u.grid_pos)
+		var soldier := u as Soldier
+		var s := Combat.song_at(game, u.grid_pos, soldier == null or soldier.unit.data().blessable)
 		if float(s[0]) <= 0.0 or (s[1] as Dictionary).get("e") != enemy:
 			continue  # (a High Priest shields it, or another siren's song is stronger)
 		var step := (enemy.grid_pos - u.grid_pos).normalized() * _siren(enemy).song_pull * float(s[0]) * delta

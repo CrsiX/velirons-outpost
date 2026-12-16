@@ -471,6 +471,7 @@ const SPRITES := {
 	"unit_caravan_c7": {"ax": 29, "ay": 40, "w": 72, "h": 51},
 	"unit_crab": {"ax": 26, "ay": 32, "w": 52, "h": 39.5},
 	"unit_crossbowman": {"ax": 14, "ay": 48, "w": 36, "h": 55.5},
+	"unit_death_priest": {"ax": 16, "ay": 63, "w": 39, "h": 70.5},
 	"unit_druid": {"ax": 14, "ay": 51, "w": 31.5, "h": 58.5},
 	"unit_earth_elemental": {"ax": 23.5, "ay": 45, "w": 47.5, "h": 53},
 	"unit_eldest_priest": {"ax": 14, "ay": 47, "w": 28, "h": 54.5},

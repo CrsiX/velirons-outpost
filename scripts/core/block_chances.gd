@@ -13,6 +13,7 @@ extends Resource
 @export var holy := 0.0
 @export var poison := 0.0
 @export var pure := 0.0
+@export var death := 0.0
 
 
 ## The chance a hit of `category` is blocked.
@@ -32,5 +33,7 @@ func chance(category: Damage.Category) -> float:
 			return poison
 		Damage.Category.PURE:
 			return pure
+		Damage.Category.DEATH:
+			return death
 	assert(false, "BlockChances.chance: category %d has no field" % category)
 	return 0.0

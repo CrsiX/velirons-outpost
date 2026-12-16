@@ -267,6 +267,7 @@ with.
 | Other villages' **name** | Everyone, always: a label over the village centre in its colour, readable at every zoom (none over one's own village). Grey with "(fallen)" while the village has fallen |
 | Other players' units and caravans | Only where the viewer has surveillance |
 | Enemies | Only under the viewer's own surveillance |
+| A Death Priest's ray | While the viewer's village watches both ends, the priest's post and the target; the same on the host's screen, so it never gives away an unwatched tower |
 
 - Own units watch for their owner wherever they are. A hero supporting another
   village gives her owner vision there; the receiving village also sees her

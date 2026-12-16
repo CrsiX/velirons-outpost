@@ -10,10 +10,11 @@ extends RefCounted
 ## x2, water monsters x0.5). PURE (a raised enemy's drain, a flame burning
 ## itself up, drowning) is never scaled. POISON comes as a dose over time
 ## (POISON, Poison): every tick is a poison hit.
+## DEATH is the Death Priest's ray: the unholy take none of it.
 ## A new category is a value here, a field of Resistances (its `factor` match
 ## too) and a data file; library_bot checks that they agree.
 
-enum Category { MELEE, PROJECTILE, MAGICAL, FIRE, HOLY, POISON, PURE }
+enum Category { MELEE, PROJECTILE, MAGICAL, FIRE, HOLY, POISON, PURE, DEATH }
 
 
 ## The category's id: its data file's name and its Resistances field

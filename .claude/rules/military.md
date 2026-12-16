@@ -26,6 +26,7 @@ Design reasoning: `docs/military-design.md`, `docs/acolyte-design.md`, `docs/her
 - **Who serves where is data**: `MilitaryUnit.fits` asks the unit's `MilitaryData.posts` for the post's `post_kind` (the grove's "grove" is only in `druid.tres`) and the post's `takes_anyone` (the training grounds); never a unit id in code.
 - Units on towers can't be hurt; outside (walking, barracks sorties) they can. Units leaving a post walk, and only reappear in the reserve once home.
 - Summons crumble when their summoner is withdrawn, downed, specialised or back on its bench.
+- **A unit that stays on one enemy** (the Death Priest's focus) says so with `MilitaryBehavior.is_focused`: its soldier then stands and only ticks it. Anything that stops a unit at its post calls the behavior's `interrupt`. Holy effects on allies ask `MilitaryData.blessable`; "can it hurt this enemy" is `MilitaryUnit.can_hurt`.
 - Buffs and auras follow the "strongest counts, no stacking" principle where the docs say so; keep new ones consistent (`Combat` helpers).
 - Military units eat wherever they are; `Scenario.army_upkeep` scales it. The hero and summons never eat.
 - Co-op: a sent unit joins the other village's army and can't be recalled.

@@ -176,9 +176,12 @@ static func _aura(u: MilitaryUnit, c: Vector2, r: float) -> Dictionary:
 
 
 ## How many times as fast units downed on a bench of `post` revive: the
-## strongest aura reaching any of its ground (no stacking); 1 outside any.
-static func revive_rate(game: Game, post: BenchPost) -> float:
+## strongest aura reaching any of its ground (no stacking); 1 outside any, and
+## for a `unit` (null: anyone) no aura blesses.
+static func revive_rate(game: Game, post: BenchPost, unit: MilitaryUnit = null) -> float:
 	var best := 1.0
+	if unit != null and not unit.data().blessable:
+		return best
 	for a in holy_auras(game):
 		if post.yard_distance(a["c"]) <= a["r"]:
 			best = maxf(best, a["revive"])
@@ -221,7 +224,8 @@ static func necro_slow(game: Game, pos: Vector2) -> float:
 ## none). `holder`: a MilitaryUnit, Hero or Summon (each has
 ## cry_bonus / cry_until), or null.
 static func haste(game: Game, holder: Object, pos := Vector2.INF) -> float:
-	var song := song_rate(game, pos) if pos != Vector2.INF else 1.0
+	var unit := holder as MilitaryUnit
+	var song := song_rate(game, pos, unit == null or unit.data().blessable) if pos != Vector2.INF else 1.0
 	if holder == null or not is_instance_valid(game) or game.clock >= float(holder.get("cry_until")):
 		return song
 	return (1.0 + float(holder.get("cry_bonus"))) * song
@@ -296,8 +300,9 @@ static func songs(game: Game) -> Array[Dictionary]:
 
 
 ## The strongest song over `pos` (grid): [strength 0..1 (1 - d / radius), its
-## song entry]; [0, {}] outside every song or inside a High Priest's aura.
-static func song_at(game: Game, pos: Vector2) -> Array:
+## song entry]; [0, {}] outside every song or inside a High Priest's aura
+## (which shields no one who isn't `blessable`).
+static func song_at(game: Game, pos: Vector2, blessable := true) -> Array:
 	var best := 0.0
 	var which := {}
 	for s in songs(game):
@@ -305,16 +310,16 @@ static func song_at(game: Game, pos: Vector2) -> Array:
 		if k > best:
 			best = k
 			which = s
-	if best > 0.0 and in_holy_aura(game, pos):
+	if best > 0.0 and blessable and in_holy_aura(game, pos):
 		return [0.0, {}]
 	return [best, which]
 
 
 ## How fast timers run at `pos` under the strongest song: 1 - slow x strength.
-static func song_rate(game: Game, pos: Vector2) -> float:
+static func song_rate(game: Game, pos: Vector2, blessable := true) -> float:
 	if not is_instance_valid(game) or game.world == null:
 		return 1.0
-	var s := song_at(game, pos)
+	var s := song_at(game, pos, blessable)
 	if float(s[0]) <= 0.0:
 		return 1.0
 	return maxf(1.0 - float(s[1]["slow"]) * float(s[0]), 0.05)

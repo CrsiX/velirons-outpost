@@ -123,7 +123,7 @@ when it reaches her, resists magic and fire.
   land they can (the hero attacks her there). Ranged attacks always can. So only ranged answers,
   or the High Priest, work against a siren in the water.
 - **High Priest.** A unit inside a High Priest's aura (`Combat.in_holy_aura`) is immune to the
-  song and may attack her in the water like on land, melee included: a deliberate counter that
+  song (not a Death Priest: docs/acolyte-design.md §8) and may attack her in the water like on land, melee included: a deliberate counter that
   rewards the acolyte line.
 - **Behavior (witch-like).** She keeps her distance from the nearest unit, building or villager
   of ours, sings and lets them come. After a patience timer without anyone lured, or an overall

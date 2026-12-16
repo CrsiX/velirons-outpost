@@ -12,6 +12,7 @@ script = ExtResource("1_k5ir5")
 script = ExtResource("2_wmjqr")
 holy = 1.5
 poison = 0.0
+death = 0.0
 
 [sub_resource type="Resource" id="Resource_xkstt"]
 script = ExtResource("4_vnsaq")
@@ -30,6 +31,7 @@ raise_decay = 20.0
 raise_gold = 0.5
 raised_holy = 2.0
 raised_poison = 0.0
+raised_death = 0.0
 behavior = "necromancer"
 display_name = "Necromancer"
 description = "No attack: it stops by the corpses of other enemies and raises them again for a while."

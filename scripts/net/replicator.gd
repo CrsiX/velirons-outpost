@@ -313,6 +313,9 @@ func _building_state(b: Building) -> Dictionary:
 		st["en"] = b.enchanted > 0.0
 		if (b as Tower).targeting != "default":
 			st["tg"] = (b as Tower).targeting
+		var ray: Array = (b as Tower).garrison.behavior.net_state() if (b as Tower).garrison != null else []
+		if not ray.is_empty():
+			st["ray"] = ray
 	if b is MilitaryPost:
 		# Every slot: [unit id, kind, level, train xp, out, downed]; and who's marching in.
 		var sl := []
@@ -366,7 +369,11 @@ func _describe(n: Node) -> Array:
 	if n is Soldier:
 		var s := n as Soldier
 		vid = s.unit.village.id if s.unit.village else -1
-		return [s.nid, "s", {"k": String(s.unit.kind), "n": s.unit.nid, "v": vid}, _unit_state(s).merged({"hp": snappedf(s.unit.hp, 0.5), "l": s.unit.level, "k": String(s.unit.kind)}), s.current_tile(), vid, false]
+		var sst := _unit_state(s).merged({"hp": snappedf(s.unit.hp, 0.5), "l": s.unit.level, "k": String(s.unit.kind)})
+		var ray := s.unit.behavior.net_state()
+		if not ray.is_empty():
+			sst["ray"] = ray
+		return [s.nid, "s", {"k": String(s.unit.kind), "n": s.unit.nid, "v": vid}, sst, s.current_tile(), vid, false]
 	if n is Summon:
 		var el := n as Summon
 		if el.dead:
@@ -711,6 +718,7 @@ func _apply_state(o, st: Dictionary, first: bool = false) -> void:
 		if so.sprite.get_meta("unit_kind", so.unit.kind) != so.unit.kind:  # specialised while out
 			so.refresh_kind()
 		so.unit.hp = st.get("hp", so.unit.hp)
+		DeathRay.show_net(game, so, so.unit, st.get("ray", []))
 		so.queue_redraw()
 	if o is Enemy or o is Summon:
 		o.hp = st["hp"]
@@ -771,6 +779,8 @@ func _apply_building(b: Building, st: Dictionary) -> void:
 		for i in b.slots.size():
 			b.slots[i] = _garrison_for(b, i, sl[i] if i < sl.size() else [])
 			b.incoming_slots[i] = game.entity(inc[i]) as MilitaryUnit if i < inc.size() else null
+	if b is Tower:
+		DeathRay.show_net(game, b, (b as Tower).garrison, st.get("ray", []))
 	if b is TownHall and (b as TownHall).bench != null and st.has("bn"):
 		var be := (b as TownHall).bench
 		if be.nid != int(st["bn"]):

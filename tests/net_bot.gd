@@ -18,6 +18,11 @@ const TIMEOUT := 60.0
 ## The lobby's map settings for this test (a coast map with a camp, a ruin, treasures).
 const MAP_TYPE := "coast"
 const MAP_SEED := 4240
+## Where the Death Priests' orcs stand, from their towers, and the skeletons.
+const RAY_FOE := Vector2(1.5, 0.0)
+const RAY_FED := Vector2(0.0, 1.0)  # (from the orc)
+## How far from the barracks' door the orc stands at least that it turns out for.
+const SORTIE_WALK := 3.0
 
 var role := ""
 var custom := false
@@ -159,6 +164,8 @@ func _host() -> void:
 	var caravan := await wait_until(func() -> bool: return v0.events.entries.any(func(e: Dictionary) -> bool: return str(e["text"]).begins_with("Caravan from %s arrived" % CLIENT_NAME)), 120.0)
 	check(caravan, "the client's caravan arrives at the host's village")
 	check(game.speed_index == 0, "the client couldn't change the speed")
+	await _host_rays(game, false)
+	await _host_rays(game, true)
 	# Pause for a moment: the client should notice.
 	game.command("set_speed", {"index": 3})
 	await get_tree().process_frame
@@ -179,6 +186,95 @@ func _host() -> void:
 		return false, 10.0)
 	check(heard_run and ours["missing"] == [CLIENT_NAME] and ours["wave"] == game.waves.wave and ours["players"] == 1, "with a player missing the running game announces itself: running, wave %d, missing %s" % [int(ours.get("wave", -1)), str(ours.get("missing", []))])
 	Net.discovery.stop_listening()
+
+
+## Two Death Priests (docs/acolyte-design.md §8), one in each village, both in
+## the client's sight, each with an orc to burn and a skeleton to feed: on
+## towers, or (`out`) from barracks on a sortie. The client checks what it
+## shows of them (_client_rays).
+func _host_rays(game: Game, out: bool) -> void:
+	game.waves.hold = true
+	game.fog.shared_vision[1] = true  # (the client's village sees the host's posts)
+	game.unlocks["acolyte"] = true
+	var priests: Array[MilitaryUnit] = []
+	var foes: Array[Enemy] = []
+	for v in game.villages:
+		var post: MilitaryPost = _barracks_for(game, v) if out else _tower_of(game, v)
+		check(post != null, "a post for village %d's Death Priest" % v.id)
+		if post == null:
+			return
+		v.economy.add("gold", 2000)
+		var u := v.army.recruit("acolyte")
+		u.level = Config.BRANCH_MIN_LEVEL - 1
+		v.army.upgrade(u, "death_priest")
+		u.state = MilitaryUnit.State.STATIONED
+		u.post = post
+		var at: Vector2 = post.act_center() + RAY_FOE
+		if out:
+			at = _foe_spot(game, post as BenchPost)
+			check(at.is_finite(), "a spot for its orc that he can walk to")
+		for e: Enemy in [_still(game, v, "orc", at), _still(game, v, "skeleton", at + RAY_FED)]:
+			foes.append(e)
+		post.set_slot(0, u)
+		priests.append(u)
+	var d := MilitaryData.find(&"death_priest") as DeathPriestData
+	var top := await wait_until(func() -> bool: return priests.all(func(u: MilitaryUnit) -> bool:
+		var st := u.behavior.net_state()
+		return u.out == out and st.size() == 3 and st[1] == 1.0), d.steps * d.step_time + 40.0)
+	check(top, "two Death Priests, one in each village, burn at their top step %s" % ("out on a sortie" if out else "on their towers"))
+	await seconds(3.0)
+	for e in foes:
+		if is_instance_valid(e) and not e.dead:
+			e.take_damage(1e9, null, Damage.Category.PURE)
+	await seconds(3.0)
+	await get_tree().process_frame  # (a timer ends after the frame's work: the HUD would lag one behind)
+
+
+func _tower_of(game: Game, v: Village) -> Tower:
+	var tower: Tower = game.world.towers().filter(func(t: Tower) -> bool: return t.village == v and t.can_garrison())[0]
+	if tower.garrison != null:
+		v.army.unstation(tower.garrison)
+	return tower
+
+
+func _barracks_for(game: Game, v: Village) -> MilitaryPost:
+	game.fog.reveal(Vector2(v.center), 18.0, v.id)  # (one builds only on explored land)
+	v.economy.add("gold", 500)
+	v.economy.add("materials", 500)
+	for r in range(5, 16):
+		for k in range(-r, r + 1):
+			for t: Vector2i in [v.center + Vector2i(r, k), v.center + Vector2i(-r, k), v.center + Vector2i(k, r), v.center + Vector2i(k, -r)]:
+				if v.construction.placement_error("barracks", t) == "":
+					var b := v.construction.place("barracks", t)
+					v.construction.complete(b)
+					return b as MilitaryPost
+	return null
+
+
+## A tile the units of `post` can walk to, near enough that they turn out for
+## it, too far to burn it from their door (INF: none).
+func _foe_spot(game: Game, post: BenchPost) -> Vector2:
+	var c := post.act_center()
+	var r := floori(post.activation_range())
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var t := Vector2i(c.round()) + Vector2i(dx, dy)
+			var away := Vector2(t).distance_to(c)
+			if away > post.activation_range() - 0.2 or Vector2(t).distance_to(Vector2(post.work_tile())) < SORTIE_WALK or not game.world.pathing.is_walkable(t):
+				continue
+			var path := game.world.pathing.find_path(post.work_tile(), t)
+			if not path.is_empty() and path.size() <= 10:
+				return Vector2(t)
+	return Vector2.INF
+
+
+## An enemy with plenty of HP that does nothing.
+func _still(game: Game, v: Village, kind: String, at: Vector2) -> Enemy:
+	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": 1000.0, "village": v})
+	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	e.set_process(false)
+	e.set_grid_pos(at)
+	return e
 
 
 ## The map file the custom session plays: three villages on a 100x100 map.
@@ -372,6 +468,56 @@ func _tree_near(map: MapData, c: Vector2i) -> Vector2i:
 	return best
 
 
+## Both Death Priests' rays, ours and the host's, look here as they do on the
+## host: the same target and whom they feed, every step's strength, one by one.
+## `out`: those of soldiers on a sortie, else those of towers.
+func _client_rays(game: Game, out: bool) -> void:
+	var d := MilitaryData.find(&"death_priest") as DeathPriestData
+	var where := "on a sortie" if out else "on a tower"
+	# All by village id: the strengths seen, in order; [strength at the first
+	# feeding, whom it feeds]; was it drawn from its priest to its orc in reach.
+	var strengths := {}
+	var fed := {}
+	var shown := {}
+	var panel := []  # the steps our own priest's panel named
+	await wait_until(func() -> bool:
+		for post in _ray_posts(game, out):
+			var ray: DeathRay = post.get_meta(&"death_ray")
+			var unit: MilitaryUnit = (post as Soldier).unit if out else (post as Tower).garrison
+			if not is_instance_valid(ray) or unit == null:
+				continue
+			var vid := unit.village.id
+			var seen: Array = strengths.get_or_add(vid, [])
+			if seen.is_empty() or seen.back() != ray.strength:
+				seen.append(ray.strength)
+			if vid == 1:
+				for line in unit.behavior.info_lines(unit):
+					if line.begins_with("On ") and not panel.has(line):
+						panel.append(line)
+			var foe := ray.target()
+			var reach: float = d.field_range + 0.3 if out else RAY_FOE.length() + 0.05  # (a soldier's body glides after the host's)
+			if ray.visible and foe != null and foe.kind == &"orc" and foe.grid_pos.distance_to(post.act_center()) <= reach:
+				shown[vid] = true
+			if not ray.fed_nids().is_empty() and not fed.has(vid):
+				fed[vid] = [ray.strength, (ray._fed[0] as Enemy).kind]
+		return strengths.size() == 2 and strengths.values().all(func(s: Array) -> bool: return s.back() == 1.0) and fed.size() == 2, 240.0 if not out else 90.0)
+	var want: Array = range(d.steps + 1).map(func(i: int) -> float: return snappedf(float(i) / d.steps, 0.01))
+	for vid in 2:
+		var whose := "%s priest's ray %s" % ["our" if vid == 1 else "the host's", where]
+		check(shown.has(vid), "%s is drawn here, from him to his orc" % whose)
+		check(strengths.get(vid, []) == want, "%s: every step's strength reaches us, in order %s" % [whose, str(strengths.get(vid))])
+		check(fed.has(vid) and is_equal_approx(fed[vid][0], float(d.tithe_from()) / d.steps) and fed[vid][1] == &"skeleton", "%s: feeding the skeleton starts at the same step %s" % [whose, str(fed.get(vid))])
+	check(panel.size() == d.steps + 1 and "step %d of %d" % [d.steps, d.steps] in panel.back(), "our own priest's panel counts the steps along (%d lines, the last: %s)" % [panel.size(), str(panel.back()) if not panel.is_empty() else "-"])
+	var ended := await wait_until(func() -> bool: return _ray_posts(game, out).is_empty(), 30.0)
+	check(ended, "both rays %s end here when their orcs die" % where)
+
+
+## The towers, or the soldiers out on a sortie, that show a ray here.
+func _ray_posts(game: Game, out: bool) -> Array:
+	var all: Array = get_tree().get_nodes_in_group("replicated").filter(func(n: Node) -> bool: return n is Soldier) if out else game.world.towers()
+	return all.filter(func(n: Node) -> bool: return n.has_meta(&"death_ray") and not n.is_queued_for_deletion())
+
+
 # --- client --------------------------------------------------------------------------------
 
 func _client() -> void:
@@ -462,6 +608,8 @@ func _client() -> void:
 	game.hud.open_settings()
 	check(game.hud.settings.visible and not get_tree().paused and not game.hud.settings.gray.visible and game.hud.settings.title_button.text == "Leave game", "our settings don't pause the game (it keeps running)")
 	game.hud.close_settings()
+	await _client_rays(game, false)
+	await _client_rays(game, true)
 	var saw_pause := await wait_until(func() -> bool: return game.hud.pause_veil.banner.visible, 150.0)
 	check(saw_pause, "when the host pauses, we see it")
 	await seconds(1.0)

@@ -6,7 +6,7 @@ extends Resource
 ## `unlocked`) and the statistics name, and its art (unit_<id>,
 ## unit_card_<id>). Kinds with fields of their own are subclasses
 ## (SummonerData, HealerData, SupportData, WarriorData, BerserkerData,
-## InquisitorData). Values in data/military/<id>.tres: the numbers of every
+## InquisitorData, DeathPriestData). Values in data/military/<id>.tres: the numbers of every
 ## table are in data/, single tunable values in config.gd (MAX_UNIT_LEVEL,
 ## BRANCH_MIN_LEVEL, MILITARY_UPKEEP_*, ...). Never written at runtime.
 ##
@@ -30,6 +30,7 @@ enum Stat {
 	HP, DAMAGE, COOLDOWN, SPLASH, SLOW, SLOW_TIME, PUSH,
 	INTERVAL, MAX_SUMMONS, SUMMON_HP, SUMMON_DAMAGE, ROOT,
 	HEAL, RADIUS, AURA, REVIVE, CRY, CRY_TIME, RAGE, LIFESTEAL,
+	RAY_START, RAY_TOP,
 }
 
 ## What the player calls it ("Archer").
@@ -72,6 +73,9 @@ enum Stat {
 @export var glow := Color(0, 0, 0, 0)
 ## Sprite shown for a moment on every attack ("" none).
 @export var cast_art := ""
+## Allied holy sources work on it: a High Priest's aura (damage, reviving, the
+## shield from a siren's song). Not on the Death Priest.
+@export var blessable := true
 ## Its rule under Better targeting (Targeting; docs/advancements-design.md §5).
 @export_enum("default", "weakest", "strongest", "fastest", "group", "pushable", "unholy", "support") var targeting_better := "default"
 

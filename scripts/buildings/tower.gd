@@ -92,7 +92,8 @@ func _build_visuals() -> void:
 	_unit_sprite = Sprite2D.new()
 	_unit_sprite.show_behind_parent = true
 	add_child(_unit_sprite)
-	UnitFx.add_halo(_unit_sprite, game, act_center)  # (a High Priest's blessing)
+	# A High Priest's blessing.
+	UnitFx.add_halo(_unit_sprite, game, func() -> Vector2: return act_center() if garrison == null or garrison.data().blessable else Vector2.INF)
 	UnitFx.add_cry_mark(_unit_sprite, game, func() -> Object: return garrison)  # (a warrior's war cry)
 	UnitFx.add_hunger_mark(_unit_sprite, game, func() -> MilitaryUnit: return garrison)  # (out of food)
 	_spell_glow = Art.sprite("spell_glow")
@@ -117,6 +118,7 @@ func refresh() -> void:
 	if garrison:
 		UnitFx.show_unit(_unit_sprite, garrison.kind)
 		_unit_sprite.position = _unit_spot()
+		_spell_glow.position = _unit_sprite.position + Vector2(0, -36)
 	queue_redraw()
 
 
@@ -183,8 +185,8 @@ func enchant(seconds: float) -> void:
 	if garrison == null:
 		return
 	game.stats.count(village, "witch.bewitched")
+	garrison.behavior.interrupt(self, garrison)
 	enchanted = maxf(enchanted, seconds)
-	_spell_glow.position = _unit_sprite.position + Vector2(0, -36)
 	_spell_glow.visible = true
 
 

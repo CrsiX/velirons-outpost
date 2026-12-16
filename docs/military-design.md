@@ -50,7 +50,8 @@ Apprentice ─────────┬──────►  Fire Mage       
                     └──────►  Spatial Mage     (throws the target back)
 
 Acolyte ────────────┬──────►  Inquisitor       (holy melee, barracks only)
-  (ranged, holy)    └──────►  High Priest      (support: damage aura)
+  (ranged, holy)    ├──────►  High Priest      (support: damage aura)
+                    └──────►  Death Priest     (one growing ray; can't hurt the unholy)
 ```
 
 - **Upgrade choice.** A base unit at or above the branch level is offered the next level of its
@@ -98,12 +99,13 @@ summon kind's damage factor). This is the reward for committing.
 In between, a specialisation may fall a little short of the base unit of the same level.
 "Strength" means HP, plus DPS for units that attack (roles ranged and melee); for summoners also
 `max_summons`, `summon_hp`, `summon_damage` (at least as high) and `interval` (no longer) at level
-1. The healing mage and the High Priest have no real attack: only their HP counts.
+1. The healing mage and the High Priest have no real attack: only their HP counts. The
+Death Priest's DPS is the average over one full climb of his ray (`DeathPriestData.average_dps`).
 tests/military_bot.gd checks both rules for every specialisation (`_spec_rule_breaks`).
 
 Damage categories (an attack's `category`, `data/attacks/`): arrows and bolts are *projectile*, orbs, frost and warp
 are *magical*, fireballs (and their splash) and fire elementals' blows are *fire* (a category of
-its own: docs/enemies-design.md §3), the acolyte line is *holy*, the shield bearer's line strikes
+its own: docs/enemies-design.md §3), the acolyte line is *holy* (the Death Priest's ray *death*), the shield bearer's line strikes
 *melee*. The library's Damage tab is built from this data.
 
 **Own range.** Used out in the field (barracks sorties). It never grows with upgrades and is
@@ -242,7 +244,8 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
      Healing mages and High Priests stay among their comrades. Summoners stay just outside the
      barracks and summon there; enemies can attack them, and they have no attack of their own.
   4. They re-target (nearest first) and never chase beyond the activation range +
-     `SORTIE_LEASH`.
+     `SORTIE_LEASH`. A Death Priest stands and keeps his ray on one enemy instead
+     (docs/acolyte-design.md §8).
   5. When no enemy has been in reach for a moment, they walk back to their benches.
   6. They step down from their bench to the yard's way out (`Soldier.Mode.LEAVE`,
      `BenchPost.bench_point`) and, back at the barracks, up onto it again (`SEAT`), so nobody pops

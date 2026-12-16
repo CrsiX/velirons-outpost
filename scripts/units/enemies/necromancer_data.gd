@@ -4,7 +4,8 @@ extends EnemyData
 ## cast_time s of channelling, then rises with raise_hp of its max HP,
 ## draining to 0 over raise_decay s; killed, a raised enemy pays raise_gold of
 ## its kind's kill gold (rounded down). What it raises takes raised_holy x
-## holy damage and raised_poison x poison (on top of its kind's own factor).
+## holy damage, raised_poison x poison and raised_death x death damage (on top
+## of its kind's own factor).
 ## Values in data/enemies/<id>.tres (see EnemyData).
 
 @export var cast_time := 0.0
@@ -14,3 +15,4 @@ extends EnemyData
 @export var raise_gold := 0.0
 @export var raised_holy := 1.0
 @export var raised_poison := 1.0
+@export var raised_death := 1.0

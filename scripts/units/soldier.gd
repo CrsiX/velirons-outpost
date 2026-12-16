@@ -10,7 +10,8 @@ extends Unit
 ## melee units close in and strike; ranged units walk until the nearest enemy
 ## is within their own range, then shoot (their behavior, with this body as
 ## the post); healers stay with their comrades; summoners step outside and
-## summon; a High Priest (support) keeps with its comrades and blesses them.
+## summon; a Death Priest stands still while its ray is on an enemy; a High
+## Priest (support) keeps with its comrades and blesses them.
 ## They never chase beyond the post's turn-out range + SORTIE_LEASH and walk back to
 ## their bench once no enemy is left in range. They step down from their bench
 ## to the yard's way out (LEAVE) and back onto it (SEAT), so nobody pops in or
@@ -45,7 +46,7 @@ func setup(p_game: Game, p_unit: MilitaryUnit, from: Vector2i) -> void:
 	speed = unit.data().speed
 	_init_sprite("unit_" + unit.kind)
 	UnitFx.show_unit(sprite, unit.kind)
-	UnitFx.add_halo(sprite, game, func() -> Vector2: return grid_pos)
+	UnitFx.add_halo(sprite, game, func() -> Vector2: return grid_pos if unit.data().blessable else Vector2.INF)
 	UnitFx.add_cry_mark(sprite, game, func() -> Object: return unit)
 	UnitFx.add_hunger_mark(sprite, game, func() -> MilitaryUnit: return unit)
 	set_grid_pos(Vector2(from))
@@ -152,6 +153,12 @@ func _sortie(delta: float) -> void:
 	_strike_cd -= delta * unit.rate(game, grid_pos)
 	if unit.has_stat(MilitaryData.Stat.CRY):
 		_war_cry(delta)
+	if unit.behavior.is_focused():
+		# Its ray is on an enemy: it stands its ground until that ends.
+		_calm = 0.0
+		_set_moving(false)
+		unit.behavior.tick(self, unit, delta)
+		return
 	if _think <= 0.0:
 		_think = 0.3
 		if farm != null and (not is_instance_valid(farm) or bench_post.enemy_near()):
