@@ -86,7 +86,7 @@ func join(e: Enemy) -> void:
 	if e.data() is CaptainData:
 		leader = e
 		_trail = PackedVector2Array([e.grid_pos])
-		if e.mount != "":
+		if e.is_mounted():
 			_horse_speed = e.base_speed
 			e.set_walk_speed(e.data().scaled_speed())
 	else:
@@ -121,7 +121,7 @@ func _process(delta: float) -> void:
 	_place_members(delta)
 	if is_instance_valid(_relic_spr):
 		_relic_spr.visible = leader.visible
-		_relic_spr.position.y = RELIC_Y - (RELIC_MOUNTED if leader.mount != "" else 0.0)
+		_relic_spr.position.y = RELIC_Y - (RELIC_MOUNTED if leader.is_mounted() else 0.0)
 
 
 # --- the captain -------------------------------------------------------------------------------
@@ -311,7 +311,7 @@ func _break_up() -> void:
 		relic_dropped.emit(leader.current_tile())
 	if is_instance_valid(leader):
 		leader.errand = null
-		if leader.mount != "" and leader.is_retreating() and _horse_speed > 0.0:
+		if leader.is_mounted() and leader.is_retreating() and _horse_speed > 0.0:
 			leader.set_walk_speed(_horse_speed * leader.data().retreat_speed)
 	_tick_broken()
 

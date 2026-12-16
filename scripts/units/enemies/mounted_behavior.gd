@@ -1,13 +1,14 @@
 class_name MountedBehavior
 extends MeleeBehavior
-## A rider while its mount lives (Enemy.mount; docs/enemies-design.md §10.12;
-## numbers: the MOUNTED_* consts, its kind's MountedData):
+## A rider while its mount lives (Enemy.mount, an EnemyMount;
+## docs/enemies-design.md §10.12; numbers: the MOUNTED_* consts, its kind's
+## MountedData):
 ##   ROAD   - runs its road to the village (the Enemy walks it);
 ##   CIRCLE - within `approach` tiles of its village's walls it rides round the
 ##            village, `ring` tiles outside them; it never breaks in mounted;
 ##   IN     - a broken gate or wall leaves an open way into its village (no
 ##            intact barrier on it): it rides in like anyone on foot (the
-##            Enemy's siege field, Enemy.ride_in) and burns a hut; a barrier
+##            Enemy's siege field, EnemyMount.ride_in) and burns a hut; a barrier
 ##            in its way sends it back to circling;
 ##   GATE   - after `circle_time` s at the village without a blow it rides to
 ##            the nearest gate and gets off there (Enemy.dismount, not slain):
@@ -19,7 +20,7 @@ extends MeleeBehavior
 ##            nearest Legion soldier on foot, hunting from there.
 ## A scenario's errand (Enemy.errand: scenario 9's Lysa at the head of her
 ## LegionCompany) leads it instead: see _on_errand.
-## A charge (Enemy.charge_ready) does charge_x times the damage, unless the
+## A charge (EnemyMount.charge_ready) does charge_x times the damage, unless the
 ## foe breaks charges (a halberdier). On foot it is a MeleeBehavior (a
 ## captain or a commander; a raider or cavalry turns into its rider's kind).
 
@@ -46,7 +47,7 @@ var _closed_until := -INF
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
-	if enemy.mount == "":
+	if not enemy.is_mounted():
 		return super.tick(enemy, delta)
 	if enemy.is_retreating() or not enemy.targetable():
 		return false
@@ -86,10 +87,10 @@ func tick(enemy: Enemy, delta: float) -> bool:
 
 ## The end of its road (a gate) while mounted: it rides round instead.
 func on_path_end(enemy: Enemy) -> bool:
-	if enemy.mount == "":
+	if not enemy.is_mounted():
 		return super.on_path_end(enemy)
 	if enemy.errand != null:
-		return not enemy.ride_in  # (it waits by the gate; through a breach it rides in)
+		return not enemy.mount.ride_in  # (it waits by the gate; through a breach it rides in)
 	if state != State.GATE:
 		_start_circle(enemy)
 	return true
@@ -97,17 +98,17 @@ func on_path_end(enemy: Enemy) -> bool:
 
 ## Led by a scenario's errand: it rides where the errand sends it (the Enemy
 ## walks its path) and fights what comes within reach (MeleeBehavior: no
-## charge, see Enemy._tick_ride); it hunts, escorts and circles nobody. Waiting at its
-## village (its path ended there) it rides in through an open breach; with
-## none after `circle_time` it gets off (the mount runs off) and breaks in
-## on foot.
+## charge, see EnemyMount.tick); it hunts, escorts and circles nobody. Waiting
+## at its village (its path ended there) it rides in through an open breach;
+## with none after `circle_time` it gets off (the mount runs off) and breaks
+## in on foot.
 func _on_errand(enemy: Enemy, delta: float) -> void:
 	var waiting := enemy.path_index >= enemy.path.size() and _at_village(enemy) and not enemy.game.map.in_village(enemy.current_tile())
-	_calm = _calm + delta if waiting and not enemy.ride_in else 0.0
+	_calm = _calm + delta if waiting and not enemy.mount.ride_in else 0.0
 	_think -= delta
 	if _think <= 0.0 and waiting:
 		_think = 1.0
-		enemy.ride_in = _breach_open(enemy)
+		enemy.mount.ride_in = _breach_open(enemy)
 	if _calm >= Config.MOUNTED_CIRCLE_TIME:
 		enemy.dismount(null, false)
 
@@ -145,7 +146,7 @@ func _choose(enemy: Enemy) -> void:
 			if state != State.IN:
 				enemy.target_village.events.debug("%s rides in through the breach" % enemy.label())
 			state = State.IN
-			enemy.ride_in = true
+			enemy.mount.ride_in = true
 		elif state == State.IN:
 			_start_circle(enemy)
 		elif _calm >= Config.MOUNTED_CIRCLE_TIME:
@@ -163,7 +164,8 @@ func _set_state(enemy: Enemy, s: State) -> void:
 
 
 func _stop_riding_in(enemy: Enemy) -> void:
-	enemy.ride_in = false
+	if enemy.mount != null:
+		enemy.mount.ride_in = false
 	if enemy.is_sieging():
 		enemy.leave_siege()
 
@@ -241,7 +243,7 @@ static func _nearest_lead(enemy: Enemy) -> Enemy:
 	var best_d := INF
 	for node in enemy.get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
-		if e == enemy or e.dead or e.mount != "" or e.is_retreating() or e.wild() or not e.data().legion:
+		if e == enemy or e.dead or e.is_mounted() or e.is_retreating() or e.wild() or not e.data().legion:
 			continue
 		var d := e.grid_pos.distance_to(enemy.grid_pos)
 		if d < best_d:
@@ -313,12 +315,12 @@ func _strike(enemy: Enemy, foe: Node) -> void:
 	_calm = 0.0
 	enemy.swing(foe.grid_pos)
 	var dmg := enemy.hit_damage()
-	if enemy.charge_ready:
+	if enemy.mount != null and enemy.mount.charge_ready:
 		if not breaks_charge(foe):
 			dmg *= Config.MOUNTED_CHARGE_X
 			enemy.game.log_for(foe, EventLog.Level.DEBUG, "%s charges %s" % [enemy.label(), foe.label()])
 			Combat.burst(enemy.game, "dust", enemy.position, 0.6)
-		enemy.spend_charge()
+		enemy.mount.spend_charge()
 	cleave(enemy, foe)
 	enemy.blow(foe, dmg)
 

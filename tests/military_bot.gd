@@ -1103,11 +1103,11 @@ func _test_death_priest() -> void:
 	# A rider that loses its mount is a new target.
 	var rider := spawn_dummy("goblin_raider", _near_tower(tw, 1.0), 50.0)
 	_drive(tw, u, 2.0)
-	var on_mount := ray.target == rider and rider.mount != &""
-	rider.mount_hp = 0.5
+	var on_mount := ray.target == rider and rider.is_mounted()
+	rider.mount.hp = 0.5
 	var rider_hp := rider.hp
 	_drive(tw, u, 0.5)
-	check(on_mount and is_instance_valid(rider) and not rider.dead and rider.mount == &"" and rider.hp == rider_hp and not ray.is_focused(), "its mount burnt away, the rider is unhurt and the ray starts over")
+	check(on_mount and is_instance_valid(rider) and not rider.dead and not rider.is_mounted() and rider.hp == rider_hp and not ray.is_focused(), "its mount burnt away, the rider is unhurt and the ray starts over")
 	await clear_enemies()
 	# Better targeting: the strongest first.
 	await _cool(u)

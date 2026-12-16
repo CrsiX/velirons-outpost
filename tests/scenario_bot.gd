@@ -2080,12 +2080,12 @@ func _s9_rescued() -> void:
 	await wait_until(func() -> bool: return co.members.size() >= 9, 20.0)
 	check(co != null and co.leader == sc.named_enemy("Lysa") and co.members.size() >= 9, "her soldiers march with her as a company (%d)" % (co.members.size() if co else 0))
 	var lysa := sc.named_enemy("Lysa")
-	check(lysa != null and lysa.mount == "horse" and lysa.mount_max >= _s9().LYSA_HORSE_HP and lysa.base_speed <= lysa.data().scaled_speed() + 0.01,
-		"she rides at their head, at their pace (horse %.0f HP, %.2f tiles/s)" % [lysa.mount_max if lysa else 0.0, lysa.base_speed if lysa else 0.0])
+	check(lysa != null and lysa.mount != null and lysa.mount.animal == "horse" and lysa.mount.max_hp >= _s9().LYSA_HORSE_HP and lysa.base_speed <= lysa.data().scaled_speed() + 0.01,
+		"she rides at their head, at their pace (horse %.0f HP, %.2f tiles/s)" % [lysa.mount.max_hp if lysa and lysa.mount != null else 0.0, lysa.base_speed if lysa else 0.0])
 	await wait(4.0)
 	var near_her := co.members.filter(func(m: Enemy) -> bool: return m.grid_pos.distance_to(lysa.grid_pos) < 5.0).size() if lysa else 0
 	check(near_her >= co.members.size() - 2, "they keep close behind her (%d of %d within 5 tiles)" % [near_her, co.members.size()])
-	check(lysa != null and lysa.mount == "horse" and not lysa.charge_ready, "she rode all that way, but never charges")
+	check(lysa != null and lysa.mount != null and lysa.mount.animal == "horse" and not lysa.mount.charge_ready, "she rode all that way, but never charges")
 	check(await wait_until(func() -> bool: return ab.seal_hp < ab.seal_max, 120.0), "at the abbey they strike its seal (%d HP)" % int(ab.seal_hp))
 	check(lysa != null and lysa.visible, "Lysa is seen there, fog or not")
 	spare_kinds = ["octopus", "octopus_arm"]
@@ -2197,9 +2197,9 @@ func _s9_drowned() -> void:
 	await _through_scene()
 	check(await wait_until(func() -> bool: return _s9()._relic_at(sc) == "lysa", 60.0), "Lysa searches the crypt and takes the relic")
 	var lysa := sc.named_enemy("Lysa")
-	check(lysa.mount == "horse", "she rides off with it")
-	lysa.take_damage(lysa.mount_hp + 1.0, h, Damage.Category.PURE)  # (every hit lands on her horse first)
-	check(lysa.mount == "" and not lysa.dead and _s9()._relic_at(sc) == "lysa", "her horse falls: she goes on on foot, still with the relic")
+	check(lysa.mount != null and lysa.mount.animal == "horse", "she rides off with it")
+	lysa.take_damage(lysa.mount_hp() + 1.0, h, Damage.Category.PURE)  # (every hit lands on her horse first)
+	check(not lysa.is_mounted() and not lysa.dead and _s9()._relic_at(sc) == "lysa", "her horse falls: she goes on on foot, still with the relic")
 	lysa.take_damage(lysa.hp - lysa.max_hp * 0.2, h, Damage.Category.PURE)
 	check(await wait_until(func() -> bool: return _s9()._relic_at(sc) == "ground", 5.0) and lysa.is_retreating(), "beaten, she falls back and drops it")
 	var wet := 0
@@ -2317,7 +2317,7 @@ func _s9_church() -> void:
 	var t0 := game.clock
 	var taken := await wait_until(func() -> bool: return _s9()._relic_at(sc) == "lysa", 30.0)
 	check(taken and game.clock - t0 >= co.SEARCH_TIME - 0.5, "she takes the relic after searching %.1f s (state %d, %.1f s left, leader %s, retreating %s, mount '%s', at %s)" % [game.clock - t0, co.state, co._search_left,
-		is_instance_valid(co.leader), is_instance_valid(lysa) and lysa.is_retreating(), lysa.mount if is_instance_valid(lysa) else "-", lysa.grid_pos if is_instance_valid(lysa) else Vector2.ZERO]
+		is_instance_valid(co.leader), is_instance_valid(lysa) and lysa.is_retreating(), (lysa.mount.animal if lysa.mount != null else "") if is_instance_valid(lysa) else "-", lysa.grid_pos if is_instance_valid(lysa) else Vector2.ZERO]
 		+ (" game over: %s" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(not church.holds_relic and not v.items.has(_s9().RELIC), "the church has lost it")
 

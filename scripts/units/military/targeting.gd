@@ -37,9 +37,9 @@ static func keys(rule: String, foes: Array) -> Dictionary:
 		var k := 0.0
 		match rule:
 			"weakest":
-				k = e.hp + e.mount_hp
+				k = e.hp + e.mount_hp()
 			"strongest":
-				k = -(e.hp + e.mount_hp)
+				k = -(e.hp + e.mount_hp())
 			"fastest":
 				k = -e.speed
 			"group":

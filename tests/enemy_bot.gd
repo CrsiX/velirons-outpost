@@ -1432,21 +1432,21 @@ func _test_riders() -> void:
 	# A goblin raider: its mount takes every hit, none carries over.
 	var at := Vector2(road_out(10))
 	var r := spawn("goblin_raider", at)
-	check(r.mount == "wolf" and is_equal_approx(r.mount_hp, (EnemyData.find(&"goblin_raider") as MountedData).mount_hp) and r.hp == r.max_hp and is_equal_approx(r.max_hp, EnemyData.find(&"goblin").hp), "a goblin raider rides a wolf (%.0f HP), the goblin's %.0f HP whole" % [r.mount_hp, r.max_hp])
+	check(r.is_mounted() and r.mount.animal == "wolf" and is_equal_approx(r.mount_hp(), (EnemyData.find(&"goblin_raider") as MountedData).mount_hp) and r.hp == r.max_hp and is_equal_approx(r.max_hp, EnemyData.find(&"goblin").hp), "a goblin raider rides a wolf (%.0f HP), the goblin's %.0f HP whole" % [r.mount_hp(), r.max_hp])
 	var ar := MilitaryUnit.new("archer")
 	ar.village = v
 	Combat.hit(game, ar, r, 10.0, null, r.hit_point())
-	check(is_equal_approx(r.mount_hp, (EnemyData.find(&"goblin_raider") as MountedData).mount_hp - 10.0) and r.hp == r.max_hp, "an arrow hits the wolf, not the goblin")
+	check(is_equal_approx(r.mount_hp(), (EnemyData.find(&"goblin_raider") as MountedData).mount_hp - 10.0) and r.hp == r.max_hp, "an arrow hits the wolf, not the goblin")
 	var acolyte := MilitaryUnit.new("acolyte")
 	acolyte.village = v
-	var mh := r.mount_hp
+	var mh := r.mount_hp()
 	Combat.hit(game, acolyte, r, 4.0, null, r.hit_point())
-	check(is_equal_approx(mh - r.mount_hp, 4.0), "holy damage x1 on the wolf (%.2f of 4)" % (mh - r.mount_hp))
+	check(is_equal_approx(mh - r.mount_hp(), 4.0), "holy damage x1 on the wolf (%.2f of 4)" % (mh - r.mount_hp()))
 	var gold0 := game.economy.amount("gold")
 	var kills0 := game.stats.value(v.id, "kill.goblin_raider")
 	r.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	var kill_gold := int(game.economy.amount("gold") - gold0)  # (paid at once, with any kill-gold relic or advancement; read before other income comes in)
-	check(not r.dead and r.kind == "goblin" and r.mount == "" and r.hp == r.max_hp and r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior), "a deadly blow kills only the wolf: the goblin fights on, unhurt (%s)" % r.label())
+	check(not r.dead and r.kind == "goblin" and not r.is_mounted() and r.hp == r.max_hp and r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior), "a deadly blow kills only the wolf: the goblin fights on, unhurt (%s)" % r.label())
 	check(is_equal_approx(r.speed / EnemyData.find(&"goblin").scaled_speed(), clampf(r.speed / EnemyData.find(&"goblin").scaled_speed(), 0.9, 1.1)), "on foot it walks at a goblin's speed (%.2f)" % r.speed)
 	r.speed = 0.0  # (it stands where the bot put it)
 	await frames(2)
@@ -1460,10 +1460,10 @@ func _test_riders() -> void:
 	var hb := MilitaryUnit.new("halberdier")
 	hb.village = v
 	var r2 := spawn("goblin_raider", at)
-	r2.charge_ready = true
-	mh = r2.mount_hp
+	r2.mount.charge_ready = true
+	mh = r2.mount_hp()
 	Combat.hit(game, hb, r2, 4.0, null, r2.hit_point())
-	check(is_equal_approx(mh - r2.mount_hp, 4.0 * MilitaryData.find(&"halberdier").vs_mounted) and r2.halt_left > 0.0 and not r2.charge_ready, "a halberdier does x%s to a mount, halts it and breaks its charge" % str(MilitaryData.find(&"halberdier").vs_mounted))
+	check(is_equal_approx(mh - r2.mount_hp(), 4.0 * MilitaryData.find(&"halberdier").vs_mounted) and r2.mount.halt_left > 0.0 and not r2.mount.charge_ready, "a halberdier does x%s to a mount, halts it and breaks its charge" % str(MilitaryData.find(&"halberdier").vs_mounted))
 	# Riding off its road (a hunt): on foot it goes back to its road, so the
 	# end of where it rode never counts as reaching the village.
 	var chase_end := at + Vector2(2.0, 2.0)
@@ -1521,7 +1521,7 @@ func _test_riders() -> void:
 	check(rb._find_prey(r3) == vic, "a raider hunts a villager outside")
 	var cav := spawn("legion_cavalry", r3.grid_pos + Vector2(0.0, 1.0))
 	var cb := cav.behavior as MountedBehavior
-	check(cav.mount == "horse" and cb._find_prey(cav) == null, "Legion cavalry leaves villagers be")
+	check(cav.is_mounted() and cav.mount.animal == "horse" and cb._find_prey(cav) == null, "Legion cavalry leaves villagers be")
 	hero.add_to_group("melee_defenders")
 	hero.set_grid_pos(cav.grid_pos + Vector2(1.0, 0.0))
 	check(cb._find_prey(cav) == hero, "but rides at the hero")
@@ -1545,14 +1545,14 @@ func _test_riders() -> void:
 	var circled := await wait_until(func() -> bool: return b4.state == MountedBehavior.State.CIRCLE, 30.0)
 	var inside := false
 	var t := 0.0
-	while t < 8.0 and r4.mount != "":
+	while t < 8.0 and r4.is_mounted():
 		inside = inside or v.rect.has_point(r4.current_tile()) or r4.is_sieging()
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	check(circled and not inside and Hero.rect_distance(v.rect, r4.grid_pos) <= Config.MOUNTED_APPROACH + 1.5, "mounted it circles the village and never breaks in")
 	gold0 = game.economy.amount("gold")
 	b4._calm = Config.MOUNTED_CIRCLE_TIME
-	var off := await wait_until(func() -> bool: return r4.mount == "", 40.0)
+	var off := await wait_until(func() -> bool: return not r4.is_mounted(), 40.0)
 	check(off and r4.kind == "goblin" and game.corpses.corpses.is_empty() and game.economy.amount("gold") == gold0, "after %s s without a fight it gets off at a gate: no corpse, no gold, a goblin on foot" % str(Config.MOUNTED_CIRCLE_TIME))
 	var broke := await wait_until(when_gone(r4, func(x: Object) -> bool: return x.is_sieging() or x.dead), 20.0)
 	check(broke, "and breaks in on foot")
@@ -1625,11 +1625,11 @@ func _test_riders() -> void:
 	# A scenario's rider: a captain on a horse rides with its own look, and fights on on foot.
 	w._spawn({"kind": "legion_captain", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v, "name": "Torben", "mount": "horse", "mount_hp": 60.0})
 	var cap: Enemy = get_tree().get_nodes_in_group("enemies").back()
-	check(cap.mount == "horse" and is_equal_approx(cap.mount_hp, 60.0) and cap.unit_art() == "unit_legion_captain_mounted" and cap.speed > EnemyData.find(&"legion_captain").scaled_speed() * 1.2, "a captain a scenario puts on a horse: its HP, the mounted look, faster")
+	check(cap.is_mounted() and cap.mount.animal == "horse" and is_equal_approx(cap.mount_hp(), 60.0) and cap.unit_art() == "unit_legion_captain_mounted" and cap.speed > EnemyData.find(&"legion_captain").scaled_speed() * 1.2, "a captain a scenario puts on a horse: its HP, the mounted look, faster")
 	logs.clear()
 	cap.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	await frames(2)
-	check(cap.mount == "" and cap.kind == "legion_captain" and not cap.dead and not cap.is_retreating() and cap.unit_art() == "unit_legion_captain" and logs.any(func(l: String) -> bool: return "horse falls" in l), "its horse falls: Torben fights on on foot (logged)")
+	check(not cap.is_mounted() and cap.kind == "legion_captain" and not cap.dead and not cap.is_retreating() and cap.unit_art() == "unit_legion_captain" and logs.any(func(l: String) -> bool: return "horse falls" in l), "its horse falls: Torben fights on on foot (logged)")
 	check(game.corpses.corpses.any(func(c: Corpse) -> bool: return c.kind == "horse"), "the horse's corpse lies there")
 	await clear_enemies()
 	await clear_corpses()
@@ -2374,23 +2374,23 @@ func _test_replicated_riders(rep: Replicator) -> void:
 	var at := Vector2(road_out(10))
 	var r := _still("goblin_raider", at)
 	r.take_damage(5.0, null)
-	r.charge_ready = true
+	r.mount.charge_ready = true
 	var r2 := _client_copy(rep, r)
 	await wait(0.2)  # (the red of the hit is gone)
-	check(_in_step(rep, r, r2) and r2.mount == &"wolf" and r2.mount_hp == snappedf(r.mount_hp, 0.5) and r2.mount_hp < r2.mount_max and r2.mount_max == r.mount_max and r2.hp == r2.max_hp and r2.charge_ready and r2.sprite.texture == Art.tex("unit_goblin_raider"), "a client's raider: its hurt wolf (%.0f of %.0f HP) and its charge" % [r2.mount_hp, r2.mount_max])
+	check(_in_step(rep, r, r2) and r2.is_mounted() and r2.mount.animal == &"wolf" and r2.mount_hp() == snappedf(r.mount_hp(), 0.5) and r2.mount_hp() < r2.mount.max_hp and r2.mount.max_hp == r.mount.max_hp and r2.hp == r2.max_hp and r2.mount.charge_ready and r2.sprite.texture == Art.tex("unit_goblin_raider"), "a client's raider: its hurt wolf (%.0f of %.0f HP) and its charge" % [r2.mount_hp(), r2.mount.max_hp])
 	r.dismount(null, true)
 	_send(rep, r, r2)
-	check(r.kind == &"goblin" and _in_step(rep, r, r2) and r2.kind == &"goblin" and r2.mount == &"" and r2.mount_hp == 0.0 and not r2.charge_ready and r2.sprite.texture == Art.tex("unit_goblin"), "its wolf slain, it is a goblin on foot there too")
+	check(r.kind == &"goblin" and _in_step(rep, r, r2) and r2.kind == &"goblin" and not r2.is_mounted() and r2.mount_hp() == 0.0 and r2.sprite.texture == Art.tex("unit_goblin"), "its wolf slain, it is a goblin on foot there too")
 	check(r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior) and r2.behavior is MountedBehavior, "only the host changes its behaviour: a client's keeps the raider's")
 	# A captain a scenario put on a horse: a rider by its state alone.
 	game.waves._spawn({"kind": "legion_captain", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": game.player_village, "mount": "horse", "mount_hp": 60.0})
 	var cap: Enemy = get_tree().get_nodes_in_group("enemies").back()
 	cap.set_process(false)
 	var cap2 := _client_copy(rep, cap)
-	check(_in_step(rep, cap, cap2) and cap2.mount == &"horse" and cap2.mount_hp == 60.0 and cap2.sprite.texture == Art.tex("unit_legion_captain_mounted"), "a captain on a horse: mounted, with the mounted look")
+	check(_in_step(rep, cap, cap2) and cap2.is_mounted() and cap2.mount.animal == &"horse" and cap2.mount_hp() == 60.0 and cap2.sprite.texture == Art.tex("unit_legion_captain_mounted"), "a captain on a horse: mounted, with the mounted look")
 	cap.dismount(null, true)
 	_send(rep, cap, cap2)
-	check(cap.kind == &"legion_captain" and _in_step(rep, cap, cap2) and cap2.mount == &"" and cap2.sprite.texture == Art.tex("unit_legion_captain"), "and on foot again")
+	check(cap.kind == &"legion_captain" and _in_step(rep, cap, cap2) and not cap2.is_mounted() and cap2.sprite.texture == Art.tex("unit_legion_captain"), "and on foot again")
 
 
 func _test_replicated_thief(rep: Replicator) -> void:

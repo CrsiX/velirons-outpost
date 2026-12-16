@@ -1359,9 +1359,9 @@ func _land_blow(foe: Enemy, dmg: float) -> void:
 		var e: Enemy = h[0]
 		if e.dead:
 			continue
-		var before := e.hp + e.mount_hp
+		var before := e.hp + e.mount_hp()
 		e.take_damage(h[1], self, cat)
-		dealt += before - maxf(e.hp, 0.0) - maxf(e.mount_hp, 0.0)
+		dealt += before - maxf(e.hp, 0.0) - maxf(e.mount_hp(), 0.0)
 		if eq(&"poison") > 0.0 and not e.dead:
 			Poison.give(e, float(h[1]) * eq(&"poison"), self)
 		on_action(HeroData.XpAction.HIT, xp_factor)

@@ -581,7 +581,7 @@ it) and `FleeBehavior` (the undead horse).
   a gate (`"raid": "maul"`, `Game.on_enemy_reached_gate`) it kills the villager of the hut it got
   to (else of the nearest lived-in intact hut), leaves the hut standing and is gone: a wolf
   threatens people rather than buildings. Raised, it is an **undead wolf**.
-- **Mounts** (`Enemy.mount`: the animal's enemy kind): a mounted kind (`MountedData`) has `mount`,
+- **Mounts** (`Enemy.mount`, an `EnemyMount` component, null on foot; its `animal` is the animal's enemy kind): a mounted kind (`MountedData`) has `mount`,
   `mount_hp` and `rider` (what it is on foot); a scenario can put any enemy on a horse (a
   queue entry's `"mount"`, `"mount_hp"`: the captains and commanders). While mounted:
   - every hit lands on the mount (scaled like HP; the animal's `resist`, a commander's
@@ -602,7 +602,7 @@ it) and `FleeBehavior` (the undead horse).
     (`MountedBehavior.open_way`). So cavalry is a threat to what is outside the walls, and a
     threat inside only once a wall is down.
   - **Breached:** when the way anyone on foot would break in reaches a hut with no intact
-    barrier on it, it **rides in** (`Enemy.ride_in`) and burns a hut. A barrier turning up in
+    barrier on it, it **rides in** (`EnemyMount.ride_in`) and burns a hut. A barrier turning up in
     its way sends it back to circling.
   - It **hunts**: the goblin raider anything of ours within `hunt_radius` that it can reach
     that way (not buildings); Legion riders (`"hunts": "melee"`) only melee fighters. It rides
@@ -612,11 +612,11 @@ it) and `FleeBehavior` (the undead horse).
   - **Getting off at the gate:** after `circle_time` at the village without a blow it rides to
     the nearest gate and gets off: the mount runs off the map (no corpse, no gold) and the rider
     breaks in on foot. A siege can't be stalled by cavalry that just circles.
-  - **Charge:** after riding `charge_distance` without a fight (`Enemy.charge_ready`, dust, a
+  - **Charge:** after riding `charge_distance` without a fight (`EnemyMount.charge_ready`, dust, a
     lean), its next blow does `charge_x`.
   - **Led by a scenario** (`Enemy.errand`, `MountedBehavior._on_errand`; scenario 9's Lysa at the
     head of her `LegionCompany`): it rides where the errand sends it and fights what comes
-    within reach, but never charges (`Enemy._tick_ride`) and hunts, escorts and circles nobody.
+    within reach, but never charges (`EnemyMount.tick`) and hunts, escorts and circles nobody.
     Waiting at its village it rides in through a breach, or after `circle_time` gets off.
 - **Against cavalry:** the halberdier does `vs_mounted` to a mount (only to the mount: never to
   the rider on foot), and **breaks a charge** (`"breaks_charge"`): a charge on a halberdier

@@ -122,7 +122,7 @@ func _pick(post: Node, unit: MilitaryUnit) -> Enemy:
 
 ## Can the ray stay on its target?
 func _holds(post: Node, unit: MilitaryUnit) -> bool:
-	if not is_instance_valid(target) or not target.targetable() or target.mount != _mount:
+	if not is_instance_valid(target) or not target.targetable() or (target.mount.animal if target.mount != null else &"") != _mount:
 		return false
 	var arm := _grabbed_by(post)
 	return (arm == null or arm == target) and unit.can_face(target) and _in_range(post, target)
@@ -130,7 +130,7 @@ func _holds(post: Node, unit: MilitaryUnit) -> bool:
 
 func _start_focus(post: Node, unit: MilitaryUnit, e: Enemy) -> void:
 	target = e
-	_mount = e.mount
+	_mount = e.mount.animal if e.mount != null else &""
 	_focused = true
 	_held = 0.0
 	_tick_in = 0.0
@@ -168,11 +168,11 @@ func _drop() -> void:
 func _burn(post: Node, unit: MilitaryUnit) -> void:
 	var d := _priest(unit)
 	var at := step(unit)
-	# A mount takes the hit alone (Enemy._hurt_mount), so only its HP count.
+	# A mount takes the hit alone (EnemyMount.hurt), so only its HP count.
 	var riding := _mount != &""
-	var before := target.mount_hp if riding else target.hp
+	var before := target.mount_hp() if riding else target.hp
 	target.take_damage(dps(unit) * d.tick_time, post, unit.damage_category())
-	var drained := maxf(before - maxf(target.mount_hp if riding else target.hp, 0.0), 0.0)
+	var drained := maxf(before - maxf(target.mount_hp() if riding else target.hp, 0.0), 0.0)
 	if unit.hp < unit.max_hp():
 		unit.heal(minf(drained * d.self_heal, unit.max_hp() * d.self_heal_cap * d.tick_time))
 		if is_instance_valid(unit.walker):

@@ -54,16 +54,17 @@ static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at:
 	if is_instance_valid(t) and not t.dead:
 		var e := t as Enemy
 		center = e.grid_pos
-		var before := e.hp + e.mount_hp
-		var rider := e.mount != ""
+		var before := e.hp + e.mount_hp()
+		var rider := e.is_mounted()
 		if rider:  # (a halberdier's blow on a mount: docs/enemies-design.md §10.12)
 			dmg *= unit.data().vs_mounted
 		e.take_damage(dmg, source if is_instance_valid(source) else null, a.category)
 		if unit.has_stat(MilitaryData.Stat.LIFESTEAL):
-			_lifesteal(unit, before - maxf(e.hp, 0.0) - maxf(e.mount_hp, 0.0))
-		if rider and e.mount != "" and unit.data().breaks_charge:
-			e.halt(Config.MOUNTED_HALT_TIME)
-			e.spend_charge()
+			_lifesteal(unit, before - maxf(e.hp, 0.0) - maxf(e.mount_hp(), 0.0))
+		# the mount may be gone after the blow: ask again
+		if rider and e.mount != null and unit.data().breaks_charge:
+			e.mount.halt(Config.MOUNTED_HALT_TIME)
+			e.mount.spend_charge()
 		if not e.dead:
 			if unit.has_stat(MilitaryData.Stat.SLOW):
 				e.slow(unit.stat(MilitaryData.Stat.SLOW), unit.stat(MilitaryData.Stat.SLOW_TIME))

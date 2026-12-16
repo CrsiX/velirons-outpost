@@ -6493,11 +6493,11 @@ func _riders() -> void:
 	var rb := r.behavior as MountedBehavior
 	for i in 900:
 		await get_tree().process_frame
-		if r.charge_ready and rb.state == MountedBehavior.State.HUNT and r.grid_pos.distance_to(vic.grid_pos) < 2.2:
+		if r.mount != null and r.mount.charge_ready and rb.state == MountedBehavior.State.HUNT and r.grid_pos.distance_to(vic.grid_pos) < 2.2:
 			break
 	g.camera.focus(Iso.to_world((r.grid_pos + vic.grid_pos) / 2.0))
 	await _frames(2)
-	print("raider: %s, state %d, charge %s, %.1f tiles from %s" % [r.label(), rb.state, r.charge_ready, r.grid_pos.distance_to(vic.grid_pos), vic.label()])
+	print("raider: %s, state %d, charge %s, %.1f tiles from %s" % [r.label(), rb.state, r.mount != null and r.mount.charge_ready, r.grid_pos.distance_to(vic.grid_pos), vic.label()])
 	await shot("riders_raider_charge")
 	vic.at_home = true
 	vic.set_process(true)
@@ -6549,7 +6549,7 @@ func _riders() -> void:
 	g.camera.focus(Iso.to_world(mid) + Vector2(80, 0))
 	g.camera.zoom = Vector2(1.3, 1.3)
 	await _frames(20)
-	print("mounted: %s" % str(line.map(func(e: Enemy) -> String: return "%s %s horse %.0f" % [e.label(), e.unit_art(), e.mount_hp])))
+	print("mounted: %s" % str(line.map(func(e: Enemy) -> String: return "%s %s horse %.0f" % [e.label(), e.unit_art(), e.mount_hp()])))
 	await shot("riders_mounted_captains")
 	# Rhodri's horse falls: on foot by its corpse.
 	var king := line[3]
@@ -6561,7 +6561,7 @@ func _riders() -> void:
 	g.camera.focus(Iso.to_world(king.grid_pos))
 	g.camera.zoom = Vector2(1.6, 1.6)
 	await _frames(20)
-	print("Rhodri: %s, mount '%s'" % [king.unit_art(), king.mount])
+	print("Rhodri: %s, mount '%s'" % [king.unit_art(), king.mount.animal if king.mount != null else &""])
 	await shot("riders_rhodri_on_foot")
 	king.vanish()
 	# An undead horse bolting away.

@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **steps 0 to 5 done**. The table in "Steps" holds each step's status.
+Status: **steps 0 to 6 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -195,7 +195,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 | 3 | `Undeath` enum, `EnemyDecay` | `Enemy refactor: undeath enum and decay component` | S | done |
 | 4 | `EnemySiege` | `Enemy refactor: siege component` | L | done |
 | 5 | `EnemyWater` | `Enemy refactor: water component` | L | done |
-| 6 | `EnemyMount` | `Enemy refactor: mount component` | M | |
+| 6 | `EnemyMount` | `Enemy refactor: mount component` | M | done |
 | 7 | `EnemyFlight` | `Enemy refactor: flight component` | M | |
 | 8 | `EnemyStatus` | `Enemy refactor: status component` | S | |
 | 9 | `EnemyLegion` | `Enemy refactor: legion component` | S | |
@@ -358,8 +358,8 @@ Check first: aqua, scenario, net. Pictures: the siren, leviathan and octopus, be
 - **Stays on `Enemy`:** `give_mount`, `dismount`, `_become`, `back_to_road`, `net_mount`,
   `_run_off`, since they change the enemy itself.
 - In `dismount`, set `mount = null` where `mount` is emptied today: after `mount_fell` or
-  `_run_off`, before `_become` and `on_dismount`. `ride_in` goes with it, which no one can notice:
-  it is only read while mounted.
+  `_run_off`, before `_become` and `on_dismount`. `ride_in` goes with it: no rule reads it on
+  foot, only a debug log line did, which then showed a stale value.
 - `hero.gd`, `targeting.gd` and `combat.gd` add the mount's HP to the enemy's: use `mount_hp()`.
   In `combat.gd` the mount may be gone after the blow, so ask again before `halt`.
 - More callers: `legion_company.gd`, `mounted_behavior.gd`, `replicator.gd` (`mt mh mm cg`,

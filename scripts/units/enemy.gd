@@ -152,6 +152,10 @@ var siege: EnemySiege = null
 ## How it lives in the water (dives, wades, ripples): null for the kinds whose
 ## habitat is "land" (setup).
 var water: EnemyWater = null
+## The animal it rides (docs/enemies-design.md §10.12) and its HP, charge and
+## halt: null on foot. While it lives every hit lands on it (take_damage), none
+## on the rider. Made by give_mount, freed by dismount.
+var mount: EnemyMount = null
 ## A guard of a place, not a wave member (the campaign's octopus at the
 ## abbey): a water monster keeps to the deep tiles within `post_leash` of
 ## `post` ((-1, -1): none; AquaBehavior).
@@ -172,26 +176,9 @@ var hurt_at := -INF
 var _haste := 1.0
 var _guard := 1.0
 var _haste_at := -INF
-## Riding (docs/enemies-design.md §10.12): the animal it rides ("wolf",
-## "horse": an enemy kind; "" on foot) and the mount's HP. While the mount
-## lives every hit lands on it (take_damage), none on the rider.
-var mount := &""
-var mount_hp := 0.0
-var mount_max := 0.0
-## Ridden MOUNTED_CHARGE_DISTANCE tiles without a fight: its next blow is a
-## charge (MountedBehavior).
-var charge_ready := false
-var _ridden := 0.0
-var _ride_from := Vector2.ZERO
-var _dust_in := 0.0
-## Seconds a halberdier's blow still halts its mount.
-var halt_left := 0.0
 ## Seconds left under the hero's net (net): it neither moves nor attacks.
 var _net_left := 0.0
 var _net_sprite: Sprite2D = null
-## Mounted, it rides into its village through an open breach (MountedBehavior
-## sets it): it may break in like anyone on foot, but hits no barrier.
-var ride_in := false
 
 
 func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: StringName) -> void:
@@ -362,6 +349,17 @@ func data() -> EnemyData:
 ## Its riding kind's data, or null (MountedData: it rides by itself).
 func mounted_data() -> MountedData:
 	return data() as MountedData
+
+
+## Is it riding an animal (a mount that lives)?
+func is_mounted() -> bool:
+	return mount != null
+
+
+## The HP of the animal it rides, 0 on foot (added to its own HP by what asks
+## how much it takes to kill it).
+func mount_hp() -> float:
+	return mount.hp if mount != null else 0.0
 
 
 ## What kind of damage its blows do (its kind's attack_category).
@@ -537,7 +535,7 @@ func _animate(delta: float) -> void:
 		return
 	if not is_jelly():
 		super._animate(delta)
-		if charge_ready and mount != "":
+		if mount != null and mount.charge_ready:
 			sprite.rotation += -0.12 if sprite.flip_h else 0.12
 		return
 	_bob += delta * 8.0
@@ -593,7 +591,7 @@ func art_base() -> String:
 	if landed and data().landed_art != "":
 		return data().landed_art
 	var base := art_override if art_override != "" else data().art
-	return base + "_mounted" if mount != "" and not data() is MountedData else base
+	return base + "_mounted" if mount != null and not data() is MountedData else base
 
 
 # --- riding (docs/enemies-design.md §10.12) ---------------------------------------------------
@@ -602,11 +600,10 @@ func art_base() -> String:
 ## own HP (wave, difficulty). A kind that doesn't ride by itself (a captain
 ## a scenario puts on a horse) gets the animal's ridden_speed.
 func give_mount(animal: StringName, base_hp: float) -> void:
-	mount = animal
-	mount_max = base_hp * hp_scale * Settings.enemy_multiplier(&"hp")
-	mount_hp = mount_max
-	_ridden = 0.0
-	_ride_from = grid_pos
+	if mount == null:
+		mount = EnemyMount.new(self)
+		add_child(mount)
+	mount.reset(animal, base_hp * hp_scale * Settings.enemy_multiplier(&"hp"))
 	if not data() is MountedData:
 		set_walk_speed(EnemyData.find(animal).ridden_speed * Settings.enemy_multiplier(&"speed") * randf_range(0.92, 1.08))
 		_refresh_art()
@@ -624,9 +621,9 @@ func set_walk_speed(v: float) -> void:
 ## A kind with a "rider" turns into that kind here, in place; anyone else
 ## goes on on foot. Then its behavior hears of it (on_dismount).
 func dismount(source: Node = null, slain := true) -> void:
-	if mount == "" or dead:
+	if mount == null or dead:
 		return
-	var animal := mount
+	var animal := mount.animal
 	if slain:
 		killer = source
 		game.waves.mount_fell(self, animal)
@@ -635,11 +632,8 @@ func dismount(source: Node = null, slain := true) -> void:
 		_run_off(animal)
 		if is_instance_valid(target_village):
 			target_village.events.debug("%s gets off its %s" % [label(), animal])
-	mount = &""
-	mount_hp = 0.0
-	mount_max = 0.0
-	charge_ready = false
-	halt_left = 0.0
+	mount.queue_free()
+	mount = null
 	Combat.burst(game, "dust", position, 0.7)
 	var rider := mounted_data().rider if mounted_data() != null else &""
 	if rider != "":
@@ -707,56 +701,28 @@ func _run_off(animal: StringName) -> void:
 	tw.chain().tween_callback(s.queue_free)
 
 
-## A halberdier's blow: the mount stops for `seconds`.
-func halt(seconds: float) -> void:
-	if mount != "":
-		halt_left = maxf(halt_left, seconds)
-
-
-## Its charge is used up (a blow, or a halberdier broke it): it has to ride
-## charge_distance tiles again.
-func spend_charge() -> void:
-	charge_ready = false
-	_ridden = 0.0
-	_ride_from = grid_pos
-
-
-## Counts the ground it rides: far enough without a fight, it charges (never
-## while a scenario's errand leads it: scenario 9's Lysa).
-func _tick_ride(delta: float) -> void:
-	if halt_left > 0.0:
-		halt_left -= delta
-	_ridden += grid_pos.distance_to(_ride_from)
-	_ride_from = grid_pos
-	if not charge_ready and errand == null and _ridden >= Config.MOUNTED_CHARGE_DISTANCE:
-		charge_ready = true
-
-
-## Charging (every machine, for looks): dust under the hooves (and leaning
-## into it, see _animate).
-func _charge_look(delta: float) -> void:
-	if not (charge_ready and moving):
-		return
-	_dust_in -= delta
-	if _dust_in <= 0.0:
-		_dust_in = 0.22
-		Combat.local_burst(game, "dust", position + Vector2(-10.0 if not sprite.flip_h else 10.0, 0.0), 0.35)
-
-
 ## Co-op client: the host's mount, its HP and the charge (and the kind it is now).
 func net_mount(p_kind: StringName, p_mount: StringName, p_hp: float, p_max: float, p_charge: bool) -> void:
 	var looks := false
 	if p_kind != kind:
 		kind = p_kind
 		looks = true
-	if p_mount != mount:
-		if p_mount == "":
+	if p_mount != (mount.animal if mount != null else &""):
+		if p_mount == &"":
 			Combat.local_burst(game, "dust", position, 0.7)
-		mount = p_mount
+			mount.queue_free()
+			mount = null
+		elif mount == null:
+			mount = EnemyMount.new(self)
+			add_child(mount)
+			mount.animal = p_mount
+		else:
+			mount.animal = p_mount
 		looks = true
-	mount_hp = p_hp
-	mount_max = p_max
-	charge_ready = p_charge
+	if mount != null:
+		mount.hp = p_hp
+		mount.max_hp = p_max
+		mount.charge_ready = p_charge
 	if looks:
 		_refresh_art()
 
@@ -829,7 +795,7 @@ func _land() -> void:
 
 
 func _walk_factor() -> float:
-	if _root_left > 0.0 or halt_left > 0.0:
+	if _root_left > 0.0 or (mount != null and mount.halt_left > 0.0):
 		return 0.0  # (held by roots, or a halberdier halted its mount)
 	return 1.0 if flies() or habitat() != "land" or data().ethereal else super._walk_factor()
 
@@ -1068,8 +1034,8 @@ func _process(delta: float) -> void:
 		water.wade(delta)
 	behavior.animate(self, delta)
 	_show_net()
-	if mount != "":
-		_charge_look(delta)
+	if mount != null:
+		mount.charge_look(delta)
 	if game.is_client:
 		if water != null:
 			water.tick_client(delta)
@@ -1079,8 +1045,8 @@ func _process(delta: float) -> void:
 	if data().submerges:
 		water.tick_dive(delta)
 	push_immune -= delta
-	if mount != "":
-		_tick_ride(delta)
+	if mount != null:
+		mount.tick(delta)
 	if decay != null:
 		decay.tick(delta)
 		if dead:
@@ -1162,7 +1128,7 @@ func _log_get_in(how: String) -> void:
 		return
 	var open := game.siege.open_way(v)
 	v.events.debug("%s gets in at %s: %s; sieging %s, lurking %s, mount '%s', last broke %s, to %s; village open way %s, in village #%d" % [
-		label(), current_tile(), how, is_sieging(), is_lurking(), mount, siege.broke_through if siege != null and siege.broke_through != "" else "nothing",
+		label(), current_tile(), how, is_sieging(), is_lurking(), mount.animal if mount != null else &"", siege.broke_through if siege != null and siege.broke_through != "" else "nothing",
 		siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "no hut", open, game.map.village_at(current_tile())])
 
 
@@ -1201,7 +1167,7 @@ func _unbroken_entry_details() -> String:
 	var parts: Array[String] = []
 	parts.append("enemy %s #%d wave %d, hp %.1f/%.1f, behavior %s" % [kind, uid, wave, hp, max_hp, behavior.get_script().resource_path.get_file()])
 	parts.append("raised %s, undead %s, from_lair %s, wild %s, named '%s'" % [is_raised(), is_undead(), from_lair, wild(), given_name])
-	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [mount, ride_in, airborne, habitat(), is_retreating(), errand != null])
+	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [mount.animal if mount != null else &"", mount != null and mount.ride_in, airborne, habitat(), is_retreating(), errand != null])
 	parts.append("tile %s, path %d points (index %d) from %s to %s" % [here, path.size(), path_index, path[0] if path.size() > 0 else Vector2.INF, path[path.size() - 1] if path.size() > 0 else Vector2.INF])
 	parts.append("sieging %s, left a siege %s, raid_hut %s" % [is_sieging(), ("%.1f s ago" % (game.clock - siege.left_at)) if siege != null and siege.left_at > -INF else "never", siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "none"])
 	parts.append("target village #%d %s rect %s fallen %s; tile in village #%d" % [v.id, v.village_name, v.rect, v.fallen, at_vid])
@@ -1220,7 +1186,7 @@ func _no_siege_reason() -> String:
 		return "in the water"
 	if is_retreating():
 		return "retreating"
-	if mount != "" and not ride_in:
+	if mount != null and not mount.ride_in:
 		return "mounted"
 	if not is_instance_valid(target_village) or target_village.fallen:
 		return "no target village"
@@ -1323,8 +1289,8 @@ func _update_visibility() -> void:
 func take_damage(amount: float, source: Node = null, category := Damage.Category.PURE) -> void:
 	if dead or spared or faded:
 		return
-	if mount != "":
-		_hurt_mount(amount, source, category)
+	if mount != null:
+		mount.hurt(amount, source, category)
 		return
 	amount *= damage_factor(category)
 	if category != Damage.Category.PURE:
@@ -1360,24 +1326,6 @@ func heal(amount: float) -> void:
 		return
 	hp = minf(max_hp, hp + amount)
 	queue_redraw()
-
-
-## A hit on its mount (the animal's "resist"; a commander's guard): none of
-## it reaches the rider, also when it kills the mount (dismount).
-func _hurt_mount(amount: float, source: Node, category: Damage.Category) -> void:
-	amount *= EnemyData.find(mount).resist.factor(category)
-	if category != Damage.Category.PURE:
-		amount *= guard()
-	mount_hp -= amount
-	hurt_at = game.clock
-	queue_redraw()
-	sprite.modulate = Color(1.0, 0.45, 0.45)
-	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.15)
-	if mount_hp <= 0.0:
-		dismount(source, true)
-		return
-	if source != null:
-		behavior.on_damaged(self, source)
 
 
 ## A Dread Legion soldier falls (docs/story-design.md §5): the pale colour
@@ -1468,8 +1416,9 @@ func _draw() -> void:
 	if hp < max_hp:
 		_draw_hp_bar(28.0, bar_y, 5.0, hp / max_hp, Color("4a1510"), Color("d8412f"))
 		bar_y += 7.0
-	if mount != "" and mount_hp < mount_max:  # (its mount's, brown)
-		_draw_hp_bar(28.0, bar_y, 4.0, mount_hp / mount_max, Color("3a2614"), Color("b07a3a"))
+	# Its mount's, brown.
+	if mount != null and mount.hp < mount.max_hp:
+		_draw_hp_bar(28.0, bar_y, 4.0, mount.hp / mount.max_hp, Color("3a2614"), Color("b07a3a"))
 
 
 ## A carrier's glint (fx "glint"), above its shoulder.
@@ -1481,7 +1430,7 @@ func _draw_glint() -> void:
 ## ride by itself (a captain a scenario mounted).
 func _bar_y() -> float:
 	var y := data().hp_bar_y
-	return y - 18.0 if mount != "" and not data() is MountedData else y
+	return y - 18.0 if mount != null and not data() is MountedData else y
 
 
 ## Roots: green-brown tendrils curling up round its feet.
