@@ -17,7 +17,7 @@ they do. Every number (stats, costs, ranges, timers, curves) lives in
   within the barracks' range, every unit stationed there goes out and fights; when none is
   left, they come back. They give the army a mobile, riskier alternative to the safe tower.
 - **Roles** (`MilitaryData.role`):
-  - *Ranged* (archers, the acolyte, the attacking mages): towers or barracks. Out in the field
+  - *Ranged* (archers, the acolyte, the Death Priest, the attacking mages): towers or barracks. Out in the field
     they use their own range, shorter than any tower's.
   - *Melee* (the shield bearer and its Warrior, Berserker, Halberdier; the Inquisitor): barracks
     only.
@@ -209,7 +209,7 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
   **revive timer** starts (`UNIT_REVIVE_TIME`, growing with level, so a high-level unit is a
   bigger loss; the Phoenix feather relic shortens it).
   - *Stationed in barracks:* it revives on its bench there, with a clock over it; a High Priest's
-    aura over the barracks makes the timer run faster (docs/acolyte-design.md §6).
+    aura over the barracks makes the timer run faster (docs/acolyte-design.md §6), not a Death Priest's (§8 there).
   - *Anything else* (walking, travelling, on the way back): it revives in the **reserve**, where
     its card shows a dimmed portrait and a countdown. It can't be stationed, upgraded, sent or
     trained until it revives.

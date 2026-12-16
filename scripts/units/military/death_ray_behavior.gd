@@ -86,7 +86,7 @@ func info_lines(unit: MilitaryUnit) -> Array[String]:
 func step(unit: MilitaryUnit) -> int:
 	if _focused:
 		return _priest(unit).step_at(_held)
-	# (a co-op client's: the host tells only its ray)
+	# A co-op client's: the host tells only its ray.
 	return roundi(ray.strength * _priest(unit).steps) if is_instance_valid(ray) else 0
 
 

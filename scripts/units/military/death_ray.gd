@@ -58,6 +58,7 @@ static func show_net(game: Game, post: Node2D, unit: MilitaryUnit, state: Array)
 	ray.strength = float(state[1])
 	ray._fed_ids.assign(state[2])
 	ray._find_net()
+	ray.update_visibility()
 	var behavior := unit.behavior as DeathRayBehavior if unit != null else null
 	if behavior != null:
 		behavior.ray = ray
@@ -68,6 +69,7 @@ func setup(game: Game, post: Node2D, target: Enemy) -> void:
 	_game = game
 	_post = post
 	_target = target
+	update_visibility()
 
 
 func show_step(p_strength: float, fed: Array[Enemy]) -> void:
@@ -91,8 +93,14 @@ func _process(delta: float) -> void:
 	if _from_host:
 		_find_net()
 	_t += delta
-	visible = is_instance_valid(_target) and _target.visible and _game.fog.is_watched(_post_tile())
+	update_visibility()
 	queue_redraw()
+
+
+## Shown only while the local player's village watches both its ends. Asked
+## before its first frame too, or it would flash from an unwatched post.
+func update_visibility() -> void:
+	visible = is_instance_valid(_target) and _target.visible and _game.fog.is_watched(_post_tile())
 
 
 func _post_tile() -> Vector2i:

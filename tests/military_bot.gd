@@ -958,6 +958,11 @@ func _drive(tw: Tower, u: MilitaryUnit, seconds: float) -> void:
 		u.behavior.tick(tw, u, 0.05)
 
 
+## Puts a dummy at the end of its path: by default the first to be picked.
+func _nearly_there(e: Enemy) -> void:
+	e.path_index = e.path.size() - 1
+
+
 ## Waits (game time) until the priest may pick again.
 func _cool(u: MilitaryUnit) -> void:
 	await wait(u.stat(MilitaryData.Stat.COOLDOWN) * 1.3 + 0.2)
@@ -1002,6 +1007,8 @@ func _test_death_priest() -> void:
 	check(absf(at8 - _dps("crossbowman", 0)) < 1.0, "after 8 s it burns as hard as a crossbowman shoots (%.1f)" % at8)
 	# A stronger enemy doesn't draw it off, and attack speed doesn't touch the ray.
 	var big := spawn_dummy("orc", _near_tower(tw, 1.4), 900.0)
+	_nearly_there(big)
+	check(MilitaryBehavior.enemies_near(tw, tw.act_range(), u)[0] == big, "a second orc, nearer the village, would be its pick now")
 	u.cry_bonus = 1.0
 	u.cry_until = game.clock + 1000.0
 	_drive(tw, u, 12.0)
@@ -1024,11 +1031,11 @@ func _test_death_priest() -> void:
 	# Seen only while both ends are watched, on every player's machine.
 	var look := ray.ray
 	await frames(2)
-	look._process(0.0)
+	look.update_visibility()
 	var both := look.visible
 	var ti := game.map.index(tw.tile)
 	game.map.watched[ti] = 0
-	look._process(0.0)
+	look.update_visibility()
 	check(both and orc.visible and not look.visible, "the ray shows while its tower is watched too, not only its target")
 	game.map.watched[ti] = 1
 	check(news.size() == 3 and news[0] == orc.nid and news[1] == 1.0 and (news[2] as Array).size() == 2, "a co-op client learns the target, the strength and whom it feeds %s" % str(news))
@@ -1057,9 +1064,25 @@ func _test_death_priest() -> void:
 	orc.set_grid_pos(_near_tower(tw, tw.act_range() + 1.0))
 	_drive(tw, u, 0.1)
 	check(not ray.is_focused() and ray.net_state().is_empty(), "its enemy out of range: the ray ends, and it doesn't pick the next one at once")
-	await _cool(u)
+	var cd := u.stat(MilitaryData.Stat.COOLDOWN)
+	await wait(cd * 0.8)
 	_drive(tw, u, 0.1)
-	check(ray.target == big and ray.step(u) == 0, "after its cooldown it takes the next one, from the first step")
+	var early := ray.is_focused()
+	await wait(cd * 0.3)
+	_drive(tw, u, 0.1)
+	check(not early and ray.target == big and ray.step(u) == 0, "after its cooldown of %.1f s, not before, it takes the next one, from the first step" % cd)
+	# Leaving its post costs the cooldown too; a war cry shortens it.
+	ray.on_leave(tw, u)
+	u.cry_bonus = 1.0
+	u.cry_until = game.clock + 1000.0
+	var fast := cd / u.rate(game, tw.act_center())
+	await wait(fast * 0.8)
+	_drive(tw, u, 0.1)
+	early = ray.is_focused()
+	await wait(fast * 0.3)
+	_drive(tw, u, 0.1)
+	check(fast < cd * 0.9 and not early and ray.is_focused(), "a war cry shortens the cooldown to %.1f s, also after it left its post" % fast)
+	u.cry_until = -1.0
 	# A witch's spell.
 	tw.enchant(0.1)
 	check(not ray.is_focused(), "bewitched, it loses its focus")
@@ -1080,8 +1103,12 @@ func _test_death_priest() -> void:
 	await _cool(u)
 	var weak := spawn_dummy("goblin", _near_tower(tw, 0.5), 10.0)
 	var strong := spawn_dummy("orc", _near_tower(tw, 2.0), 100.0)
-	var keys := Targeting.keys(d.targeting_better, [weak, strong])
-	check(d.targeting_better == "strongest" and keys[strong.get_instance_id()] < keys[weak.get_instance_id()], "Better targeting: the strongest first")
+	_nearly_there(weak)
+	var by_default := MilitaryBehavior.enemies_near(tw, tw.act_range(), u)[0] == weak
+	game.player_village.research.done.append("better_targeting")
+	_drive(tw, u, 0.1)
+	game.player_village.research.done.erase("better_targeting")
+	check(by_default and ray.target == strong, "Better targeting: it picks the strongest, not the one nearest the village")
 	await clear_enemies()
 	# No blessing from a High Priest: damage, reviving, his halo.
 	tw.set_process(true)
@@ -1091,7 +1118,8 @@ func _test_death_priest() -> void:
 	pu.level = Config.MAX_UNIT_LEVEL - 1
 	tw.set_process(false)
 	var hpt: Tower = hp[1]
-	hpt.tile = tw.tile  # (so that its aura surely covers the Death Priest's tower)
+	# So that its aura surely covers the Death Priest's tower.
+	hpt.tile = tw.tile
 	await frames(2)
 	orc = spawn_dummy("orc", _near_tower(tw, 1.0), 500.0)
 	await _cool(u)
@@ -1132,6 +1160,8 @@ func _test_death_priest() -> void:
 		check(body.grid_pos.distance_to(foe.grid_pos) <= d.field_range, "from within its own range")
 		var stood := body.grid_pos
 		var nearer := spawn_dummy("goblin", stood + Vector2(0.4, 0.0), 2000.0)
+		_nearly_there(nearer)
+		check(MilitaryBehavior.enemies_near(body, body.act_range(), u)[0] == nearer, "a second goblin, nearer to it and to the village, would be its pick now")
 		await wait(2.0)
 		check(is_instance_valid(u.walker) and (u.behavior as DeathRayBehavior).target == foe and body.grid_pos.distance_to(stood) < 0.05, "a nearer goblin doesn't draw it off, and it stands its ground")
 		kill(nearer)
@@ -1143,7 +1173,8 @@ func _test_death_priest() -> void:
 	out = await wait_until(func() -> bool: return u.out and is_instance_valid(u.walker) and u.behavior.is_focused(), 30.0)
 	if out:
 		var caught := u.walker as Soldier
-		var arm := spawn_dummy("goblin", caught.grid_pos + Vector2(0.5, 0.0), 2000.0)  # (any enemy can stand in for the arm)
+		# Any enemy can stand in for the arm.
+		var arm := spawn_dummy("goblin", caught.grid_pos + Vector2(0.5, 0.0), 2000.0)
 		caught.held_by = arm
 		var turned := await wait_until(func() -> bool: return (u.behavior as DeathRayBehavior).target == arm, 10.0)
 		check(turned, "grabbed by an octopus's arm, it turns its ray on the arm")

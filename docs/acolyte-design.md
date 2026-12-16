@@ -95,7 +95,7 @@ The factors are data on each enemy, not here. The reasoning:
     it); in barracks within its own range, from the yard's middle while it sits on its bench
     and from where it stands on a sortie; not on the training grounds and not while walking.
     A witch's spell doesn't stop it (bewitching only stops attacks and summons).
-  - **Who gets it:** every allied unit of any village: soldiers in the field, tower units (their
+  - **Who gets it:** every allied unit of any village but a Death Priest (§8): soldiers in the field, tower units (their
     attacks), the hero and summons. Barracks and a priest's tower are where the player puts
     their damage dealers, so the aura rewards clustering around it.
   - **No stacking:** each unit takes the strongest aura it stands in. It changes neither range
@@ -104,7 +104,7 @@ The factors are data on each enemy, not here. The reasoning:
     see who is covered.
   - **Reviving** (`revive`, `Combat.revive_rate`): units downed on a bench of a barracks within
     an aura (the nearest point of its yard in reach) return faster; the strongest counts, any
-    village's barracks. They come back as always, on their bench with full HP. A downed sitter's
+    village's barracks; a Death Priest gains nothing (§8). They come back as always, on their bench with full HP. A downed sitter's
     clock is golden with a pale rim while an aura speeds it up.
   - **Necromancers:** raising takes longer (`necro_slow`) when the necromancer or the corpse is
     inside an aura. The spell still works: it slows, never shuts the necromancer off.

@@ -6639,7 +6639,8 @@ func _death_priest() -> void:
 	var out := (Vector2(tower.tile) - Vector2(v.center)).normalized()
 	var side := Vector2(-out.y, out.x)
 	var at := tower.act_center() + out * 2.8 - side * 1.2
-	for dy in range(-6, 7):  # (a clearing: no tree hides them)
+	# A clearing: no tree hides them.
+	for dy in range(-6, 7):
 		for dx in range(-6, 7):
 			var t := Vector2i(at.round()) + Vector2i(dx, dy)
 			if g.world.is_tree(t):
@@ -6672,7 +6673,8 @@ func _death_priest() -> void:
 	g.world.objects.add_child(body)
 	body.set_grid_pos(at - side * 2.0 - out * 0.4)
 	body.set_process(false)
-	await _game_wait(2.0)  # (his cooldown)
+	# His cooldown.
+	await _game_wait(2.0)
 	for i in 900:
 		u.behavior.tick(body, u, 1.0 / 30.0)
 		if i % 60 == 0:

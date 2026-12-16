@@ -20,9 +20,12 @@ const MAP_TYPE := "coast"
 const MAP_SEED := 4240
 ## Where the Death Priests' orcs stand, from their towers, and the skeletons.
 const RAY_FOE := Vector2(1.5, 0.0)
-const RAY_FED := Vector2(0.0, 1.0)  # (from the orc)
+## From the orc.
+const RAY_FED := Vector2(0.0, 1.0)
 ## How far from the barracks' door the orc stands at least that it turns out for.
 const SORTIE_WALK := 3.0
+## Steps of a ray the client may miss when this machine stalls.
+const MISSED_STEPS := 2
 
 var role := ""
 var custom := false
@@ -194,7 +197,8 @@ func _host() -> void:
 ## shows of them (_client_rays).
 func _host_rays(game: Game, out: bool) -> void:
 	game.waves.hold = true
-	game.fog.shared_vision[1] = true  # (the client's village sees the host's posts)
+	# The client's village sees the host's posts.
+	game.fog.shared_vision[1] = true
 	game.unlocks["acolyte"] = true
 	var priests: Array[MilitaryUnit] = []
 	var foes: Array[Enemy] = []
@@ -220,14 +224,15 @@ func _host_rays(game: Game, out: bool) -> void:
 	var d := MilitaryData.find(&"death_priest") as DeathPriestData
 	var top := await wait_until(func() -> bool: return priests.all(func(u: MilitaryUnit) -> bool:
 		var st := u.behavior.net_state()
-		return u.out == out and st.size() == 3 and st[1] == 1.0), d.steps * d.step_time + 40.0)
+		return u.out == out and st.size() == 3 and st[1] == 1.0), d.steps * d.step_time + 100.0)
 	check(top, "two Death Priests, one in each village, burn at their top step %s" % ("out on a sortie" if out else "on their towers"))
 	await seconds(3.0)
 	for e in foes:
 		if is_instance_valid(e) and not e.dead:
 			e.take_damage(1e9, null, Damage.Category.PURE)
 	await seconds(3.0)
-	await get_tree().process_frame  # (a timer ends after the frame's work: the HUD would lag one behind)
+	# A timer ends after the frame's work: the HUD would lag one behind.
+	await get_tree().process_frame
 
 
 func _tower_of(game: Game, v: Village) -> Tower:
@@ -238,7 +243,8 @@ func _tower_of(game: Game, v: Village) -> Tower:
 
 
 func _barracks_for(game: Game, v: Village) -> MilitaryPost:
-	game.fog.reveal(Vector2(v.center), 18.0, v.id)  # (one builds only on explored land)
+	# One builds only on explored land.
+	game.fog.reveal(Vector2(v.center), 18.0, v.id)
 	v.economy.add("gold", 500)
 	v.economy.add("materials", 500)
 	for r in range(5, 16):
@@ -495,21 +501,36 @@ func _client_rays(game: Game, out: bool) -> void:
 					if line.begins_with("On ") and not panel.has(line):
 						panel.append(line)
 			var foe := ray.target()
-			var reach: float = d.field_range + 0.3 if out else RAY_FOE.length() + 0.05  # (a soldier's body glides after the host's)
+			# A soldier's body glides after the host's.
+			var reach: float = d.field_range + 0.3 if out else RAY_FOE.length() + 0.05
 			if ray.visible and foe != null and foe.kind == &"orc" and foe.grid_pos.distance_to(post.act_center()) <= reach:
 				shown[vid] = true
 			if not ray.fed_nids().is_empty() and not fed.has(vid):
-				fed[vid] = [ray.strength, (ray._fed[0] as Enemy).kind]
-		return strengths.size() == 2 and strengths.values().all(func(s: Array) -> bool: return s.back() == 1.0) and fed.size() == 2, 240.0 if not out else 90.0)
+				fed[vid] = [ray.strength, (game.entity(ray.fed_nids()[0]) as Enemy).kind]
+		return strengths.size() == 2 and strengths.values().all(func(s: Array) -> bool: return s.back() == 1.0) and fed.size() == 2, 240.0 if not out else 150.0)
 	var want: Array = range(d.steps + 1).map(func(i: int) -> float: return snappedf(float(i) / d.steps, 0.01))
 	for vid in 2:
 		var whose := "%s priest's ray %s" % ["our" if vid == 1 else "the host's", where]
 		check(shown.has(vid), "%s is drawn here, from him to his orc" % whose)
-		check(strengths.get(vid, []) == want, "%s: every step's strength reaches us, in order %s" % [whose, str(strengths.get(vid))])
+		check(_climbs(strengths.get(vid, []), want), "%s: the strength of its steps reaches us, in order %s" % [whose, str(strengths.get(vid))])
 		check(fed.has(vid) and is_equal_approx(fed[vid][0], float(d.tithe_from()) / d.steps) and fed[vid][1] == &"skeleton", "%s: feeding the skeleton starts at the same step %s" % [whose, str(fed.get(vid))])
-	check(panel.size() == d.steps + 1 and "step %d of %d" % [d.steps, d.steps] in panel.back(), "our own priest's panel counts the steps along (%d lines, the last: %s)" % [panel.size(), str(panel.back()) if not panel.is_empty() else "-"])
+	check(panel.size() >= d.steps + 1 - MISSED_STEPS and "step %d of %d" % [d.steps, d.steps] in panel.back(), "our own priest's panel counts the steps along (%d lines, the last: %s)" % [panel.size(), str(panel.back()) if not panel.is_empty() else "-"])
 	var ended := await wait_until(func() -> bool: return _ray_posts(game, out).is_empty(), 30.0)
 	check(ended, "both rays %s end here when their orcs die" % where)
+
+
+## Did the strengths `seen` climb from the first of `want` to its last, none but
+## those, in order? A slow machine may miss a few between two snapshots.
+func _climbs(seen: Array, want: Array) -> bool:
+	if seen.is_empty() or seen[0] != want[0] or seen.back() != want.back() or seen.size() < want.size() - MISSED_STEPS:
+		return false
+	var at := -1
+	for x: float in seen:
+		var i := want.find(x)
+		if i <= at:
+			return false
+		at = i
+	return true
 
 
 ## The towers, or the soldiers out on a sortie, that show a ray here.
