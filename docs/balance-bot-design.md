@@ -140,8 +140,10 @@ replace units already on their posts by other kinds. Each omission is a skill a 
 the bot's survival numbers are therefore a floor for a good player, comparable across variants.
 
 **Profiles** (`BalanceConfig.PROFILES`, the `policy` of a case) are playing styles: `balanced` (the
-default player), `archers`, `swift`, `melee`, `mages`, `holy`, and `research` and `equipment`
-(the balanced military plus one feature). Some unlock their units by cheat.
+default player), `archers`, `swift`, `melee`, `mages`, `holy`, `death_priests` (holy
+with the other damage dealer, so the two compare directly), `every_unit` (all kinds and all
+specialisations evenly, read from the data so a new one joins by itself), and `research` and
+`equipment` (the balanced military plus one feature). Some unlock their units by cheat.
 A profile lists only the military: building counts by wave, tower levels, units per post class
 and the specialisation per kind. Several profiles exist because a change that
 helps one style can break another; balance is judged across them.

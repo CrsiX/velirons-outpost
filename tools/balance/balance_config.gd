@@ -225,7 +225,10 @@ const HERO := {
 ##                      watchtowers take if empty);
 ##   "barracks_units": the same for the barracks' benches;
 ##   "branch":         unit kind -> specialisation it takes as soon as it can
-##                      (Config.BRANCH_MIN_LEVEL); a kind not listed keeps levelling;
+##                      (Config.BRANCH_MIN_LEVEL); a kind not listed keeps levelling.
+##                      "any" instead of the table: every specialisation there
+##                      is (data/military/) that serves where the unit stands,
+##                      the one the village has the fewest of first;
 ##   "upgrade_order":  which units get gold first: "lowest" level first;
 ##   "call_early":     calls the next wave as soon as everything is bought and
 ##                      manned (for the bonus gold; faster games);
@@ -291,6 +294,19 @@ const PROFILES := {
 		"branch": {"acolyte": "inquisitor"},
 		"upgrade_order": "lowest",
 		"call_early": false, "cheats": ["unlock"],
+	},
+	"death_priests": {
+		"desc": "Like holy, but every acolyte becomes a death priest (who can't hurt the unholy).",
+		"like": "holy",
+		"branch": {"acolyte": "death_priest"},
+	},
+	"every_unit": {
+		"desc": "Every kind of unit (unlocked at the start) on towers and in barracks in turn, and every specialisation, evenly spread.",
+		"like": "balanced",
+		"tower_units": ["archer", "apprentice", "acolyte", "summoner"],
+		"barracks_units": ["shield_bearer", "acolyte", "shield_bearer", "apprentice", "shield_bearer", "archer"],
+		"branch": "any",
+		"cheats": ["unlock"],
 	},
 	"research": {
 		"desc": "The balanced military, and research at the town hall: it upgrades the hall and takes advancements picked at random.",

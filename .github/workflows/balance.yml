@@ -21,7 +21,7 @@ on:
         type: string
         default: "normal"
       policies:
-        description: "Playing styles (balanced archers swift melee mages holy), comma separated"
+        description: "Playing styles (balanced archers swift melee mages holy death_priests every_unit), comma separated"
         type: string
         default: "balanced"
       machines:

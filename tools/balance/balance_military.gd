@@ -440,7 +440,7 @@ func _unit_upgrades() -> void:
 ## What `u` becomes next: its profile's specialisation as soon as it can, else
 ## its next level, "<none>" if there is nothing (to do) for it.
 func _upgrade_choice(u: MilitaryUnit) -> String:
-	var branch := str((_profile["branch"] as Dictionary).get(u.kind, ""))
+	var branch := _wanted_branch(u)
 	if branch != "":
 		for o in u.upgrade_options():
 			if o["to"] == branch and _branch_fits(u, branch):
@@ -448,6 +448,23 @@ func _upgrade_choice(u: MilitaryUnit) -> String:
 	if u.can_upgrade():
 		return u.kind
 	return "<none>"
+
+
+## The specialisation the profile wants for `u` ("": none). With "any": of
+## those that serve where it stands, the one the village has the fewest of.
+func _wanted_branch(u: MilitaryUnit) -> String:
+	if _profile["branch"] is Dictionary:
+		return str((_profile["branch"] as Dictionary).get(u.kind, ""))
+	var best := ""
+	var best_n := 0
+	for k in MilitaryData.branches_of(u.kind):
+		if u.post != null and not MilitaryData.find(k).posts.has(u.post.post_kind()):
+			continue
+		var n := village.army.units.filter(func(x: MilitaryUnit) -> bool: return x.kind == k).size()
+		if best == "" or n < best_n:
+			best = k
+			best_n = n
+	return best
 
 
 ## A specialisation that can't serve where the unit stands would send it back
