@@ -53,6 +53,7 @@ func _run() -> void:
 	await _test_witch()
 	_test_defense()
 	await _test_no_siege()
+	await _test_lurk_round_the_gate()
 	await _test_road_end()
 	await _test_lurkers_leave()
 	await _test_exposed()
@@ -628,7 +629,8 @@ func _test_no_siege() -> void:
 	var outside := true
 	var leash := Config.SIEGE_APPROACH + Config.LURK_LEASH + 1.0
 	var t := 0.0
-	while t < 40.0:
+	# In a narrow pass a lurker may rest a while: then it is watched for longer.
+	while t < 40.0 or (spots.size() < 4 and t < 150.0):
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		spots[ne.current_tile()] = true
@@ -641,6 +643,56 @@ func _test_no_siege() -> void:
 	walls_beside(g.tile)[0].take_damage(1e6)
 	var gone := await wait_until(func() -> bool: return ne.dead, 60.0)
 	check(gone and intact() == huts - 1, "a wall broken: it goes in through the breach and burns a hut")
+	reset_village()
+
+
+## A lurker never takes the way through an intact gate (open to find_way, but
+## not to what can't break in), even when that is the shortest: its quarry
+## lies outside the next gate, across the village.
+func _test_lurk_round_the_gate() -> void:
+	var v := game.player_village
+	var pathing := game.world.pathing
+	for c in game.corpses.corpses.duplicate():
+		game.corpses.remove(c)
+	var ne := spawn("necromancer", Vector2(road_out(6)))
+	ne.max_hp = 1e6
+	ne.hp = 1e6
+	# Two gates whose shortest way crosses the village, but with a way round within the leash.
+	var from := Vector2i(-1, -1)
+	var to := Vector2i(-1, -1)
+	for i in v.gates.size():
+		for j in v.gates.size():
+			var a: Vector2i = v.gates[i] - inward(v.gates[i])
+			var b: Vector2i = v.gates[j] - inward(v.gates[j])
+			if i == j or from.x >= 0 or ne.lurk_way(v, a, b).size() < 2:
+				continue
+			for p in pathing.find_path(a, b):
+				if v.rect.has_point(Vector2i(p.round())):
+					from = a
+					to = b
+	check(from.x >= 0, "(set-up) two gates, the shortest way between them through the village, a way round outside")
+	if from.x < 0:
+		await clear_enemies()
+		return
+	var inside := false
+	for p in ne.lurk_way(v, from, to):
+		inside = inside or v.rect.has_point(Vector2i(p.round()))
+	check(not inside, "the way for a lurker keeps out of the walls")
+	var lurks := await wait_until(func() -> bool: return ne.is_lurking(), 90.0)
+	ne.set_grid_pos(Vector2(from))
+	ne.follow(PackedVector2Array([Vector2(from), Vector2(from) + Vector2(0.001, 0)]))
+	var corpse := game.corpses.spawn("goblin", game.waves.wave, Vector2(to))
+	var strayed := false
+	var arrived := false
+	var t := 0.0
+	while t < 40.0 and not arrived:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		strayed = strayed or v.rect.has_point(ne.current_tile())
+		arrived = ne.grid_pos.distance_to(Vector2(to)) < 2.0 or not is_instance_valid(corpse)
+	check(lurks and not strayed, "a lurker going for a corpse outside the next gate keeps out of the village")
+	check(arrived, "it walks round the walls to the corpse")
+	await clear_enemies()
 	reset_village()
 
 

@@ -1732,15 +1732,28 @@ func _lurk_tick(v: Village, delta: float) -> bool:
 		var at := Vector2i(goal.round())
 		if at == here:
 			return true  # (on its quarry's tile: the behaviour bites)
-		p = find_way(here, at)
+		p = lurk_way(v, here, at)
 	if p.size() < 2:  # (nobody to go for, or no way to them: it roams instead of standing still)
 		var to := _roam_tile(v)
 		if to != here:
-			p = find_way(here, to)
+			p = lurk_way(v, here, to)
 	if p.size() >= 2:
 		p[0] = grid_pos
 		follow(p)
 	return true
+
+
+## The way a lurker takes from `from` to `to`: never through `v`'s walls (an
+## intact gate is open to find_way, but not to something that can't break
+## in), and never further out than its leash (or than it already is). Empty if
+## there is none. The snake asks it too, so it only picks prey it can walk to.
+func lurk_way(v: Village, from: Vector2i, to: Vector2i) -> PackedVector2Array:
+	var p := game.world.pathing.find_path_outside(from, to, v.rect)
+	var limit := maxf(Config.SIEGE_APPROACH + Config.LURK_LEASH, Hero.rect_distance(v.rect, Vector2(from)))
+	for at in p:
+		if Hero.rect_distance(v.rect, at) > limit:
+			return PackedVector2Array()
+	return p
 
 
 ## May a lurker of `v` be on `t`? Outside its walls, within the leash.

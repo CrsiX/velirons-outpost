@@ -2071,7 +2071,7 @@ func _test_snake() -> void:
 	var spot := Vector2i(-1, -1)
 	for d in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
 		var t: Vector2i = here + d
-		if game.world.pathing.is_walkable(t) and s.in_lurk_range(v, t) and s.find_way(here, t).size() >= 2:  # (woods or water may come up to the walls)
+		if game.world.pathing.is_walkable(t) and s.in_lurk_range(v, t) and s.lurk_way(v, here, t).size() >= 2:  # (woods or water may come up to the walls)
 			spot = t
 			break
 	check(spot != Vector2i(-1, -1), "a tile beside it that it has a way to (%s, from %s)" % [spot, here])

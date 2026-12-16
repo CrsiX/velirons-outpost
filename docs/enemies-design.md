@@ -248,7 +248,10 @@ front of a gate is dull and gives the player nothing to answer, so a lurker keep
   (`Siege.open_way`).
 - **Moving:** it roams in short stretches outside the walls with short rests, never further
   from the village than the leash beyond the siege zone (`Enemy.in_lurk_range`), so it stays a
-  threat to this village and doesn't wander off into the wild.
+  threat to this village and doesn't wander off into the wild. Its way never leads through the
+  walls: an intact gate is open to the villagers' paths but not to what can't break in, so it
+  walks `Enemy.lurk_way` (`Pathing.find_path_outside` around the village's rect), for its goal
+  and for roaming alike; a goal it has no way to outside counts as none (it roams).
 - **Busy, by kind** (`EnemyBehavior.lurk_goal`: where its roaming goes; none, or a goal it has
   no way to (across woods or water), anywhere, so it never stands still staring at it):
   - *necromancer:* corpses within the leash, also away from the walls; it walks there, raises,

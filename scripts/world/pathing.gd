@@ -123,8 +123,8 @@ func find_path(from: Vector2i, to: Vector2i) -> PackedVector2Array:
 	return astar.get_point_path(from, to)
 
 
-## Like find_path, but never into `bar` (its tiles count as solid; scenario
-## 9's Brenna shut out of the village). From inside it: the way out as ever.
+## Like find_path, but never into `bar` (its tiles count as solid: a lurker
+## kept out by a village's walls, scenario 9's Brenna shut out of the village). From inside it: the way out as ever.
 ## Empty if `to` lies in it.
 func find_path_outside(from: Vector2i, to: Vector2i, bar: Rect2i) -> PackedVector2Array:
 	if not bar.has_area() or bar.has_point(nearest_walkable(from)):

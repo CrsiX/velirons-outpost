@@ -228,7 +228,8 @@ Each of these was found in the code; each would pass a quick reading and break s
    (about 5 minutes; `--out` appends, so start with a new file). Compare line by line by `run_id`,
    leaving out `when`, `rev` and `result.real_seconds` (and, in a step that changes an enemy's
    data, such as 12, `config_hash`). Baseline files
-   live in the scratchpad; a later session makes them again from this step's commit in a separate
+   live in the scratchpad; a later session makes them again from the commit "Fixed lurking enemies walking through intact
+   gates" (it changed one of the four games) in a separate
    worktree.
 4. Add checks to `tests/enemy_bot.gd`, written against **today's** code:
    - A replication round trip, the way aqua_bot does it for the siren
@@ -498,11 +499,5 @@ Not fixed by this plan. Add to it; the user decides.
 - A rider that loses its mount gets a new number (`Enemy._become`), but the number (`"u"`) is only
   in an enemy's spawn data, not in its state: a client that saw the raider goes on calling the
   goblin by the raider's number, where the host's log uses the new one.
-- **A lurker can roam through an intact gate.** `Enemy._lurk_tick` finds its way with `find_way`
-  (`Pathing.find_path`, the villagers' path, for which a gate is open); only the goal is checked
-  to be outside the walls (`in_lurk_range`), not the way there. `Pathing.find_path_outside` exists.
-  siege_bot's "it roams outside the walls within the leash" therefore fails now and then (its dice
-  aren't seeded): `_test_no_siege` alone, run on the commit of step 2 with 40 seeds, failed in 12,
-  11 of them at the gate. In the twelfth the necromancer only saw 3 tiles where the check wants 4.
 - Not a fault of a step: a bot now and then ends with "ObjectDB instances were leaked at exit". Seen
   with `--verbose`, it was a sound still playing as the program quit. A leaked Node would be new.
