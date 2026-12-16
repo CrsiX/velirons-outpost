@@ -165,7 +165,8 @@ The factors are data on each enemy, not here. The reasoning:
   with a red stone, a dark red glow. The ray (`DeathRay`) is constant, dark red in black, and
   gets thicker and brighter with each step, so the climb can be read; it is red because the
   necromancer's beam is green. Small red bubbles drift from the target to those the tithe
-  feeds, with no line between them.
+  feeds, with no line between them; a faded ghost is fed too, but without
+  bubbles, which would give it away.
 - **Co-op:** the host sends the target, the strength and the fed ones with the tower's or
   soldier's state (`net_state`); a client draws its own ray from them with the same code, so
   every player sees the same beam at every step, and the owner's panel counts the steps. A player

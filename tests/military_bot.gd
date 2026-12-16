@@ -1053,6 +1053,16 @@ func _test_death_priest() -> void:
 	DeathRay.show_net(game, tw, null, [])
 	await frames(2)
 	check(not tw.has_meta(&"death_ray") and not is_instance_valid(shown), "until it ends")
+	# A faded ghost is fed as well, but no bubbles give it away.
+	var ghost := spawn_dummy("ghost", orc.grid_pos + Vector2(-1.0, 0.0), 500.0)
+	ghost.set_process(false)
+	ghost.set_faded(true)
+	ghost.visible = true
+	ghost.hp = 1000.0
+	_drive(tw, u, 0.5)
+	check(ghost.hp > 1000.0 and ray.ray.fed_nids().has(ghost.nid) and not ray.ray.bubbles_to().has(ghost) and ray.ray.bubbles_to().has(sk), "a faded ghost is healed too, without bubbles to it")
+	kill(ghost)
+	ghost.vanish()
 	# Its own healing, capped.
 	u.hp = 10.0
 	_drive(tw, u, 1.0)

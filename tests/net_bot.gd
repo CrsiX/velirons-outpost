@@ -197,8 +197,11 @@ func _host() -> void:
 ## shows of them (_client_rays).
 func _host_rays(game: Game, out: bool) -> void:
 	game.waves.hold = true
-	# The client's village sees the host's posts.
-	game.fog.shared_vision[1] = true
+	# The client's village sees the host's posts; researched, so that the client knows.
+	var research := game.villages[1].research
+	if not research.done.has(&"shared_vision"):
+		research.done.append(&"shared_vision")
+		research.reapply()
 	game.unlocks["acolyte"] = true
 	var priests: Array[MilitaryUnit] = []
 	var foes: Array[Enemy] = []

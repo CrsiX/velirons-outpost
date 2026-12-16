@@ -86,6 +86,16 @@ func fed_nids() -> Array:
 	return _fed.filter(func(e: Variant) -> bool: return is_instance_valid(e)).map(func(e: Enemy) -> int: return e.nid)
 
 
+## Those it feeds that the player sees it feed: not a faded ghost, whom the
+## bubbles would give away.
+func bubbles_to() -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for held: Variant in _fed:
+		if is_instance_valid(held) and (held as Enemy).visible and not (held as Enemy).faded:
+			out.append(held)
+	return out
+
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(_post):
 		queue_free()
@@ -141,9 +151,8 @@ func _draw() -> void:
 		var k := fposmod(_t * 0.9 + float(i) / EMBERS, 1.0)
 		var side := sin(i * 2.4 + _t * 2.0) * (4.0 + w * 0.7)
 		draw_circle(to + Vector2(side, -k * (14.0 + w)), (1.0 - k) * (1.2 + w * 0.12), Color(CORE, 1.0 - k))
-	for held: Variant in _fed:
-		if is_instance_valid(held) and (held as Enemy).visible:
-			_draw_bubbles(to, to_local((held as Enemy).hit_point()))
+	for e in bubbles_to():
+		_draw_bubbles(to, to_local(e.hit_point()))
 
 
 ## Small bubbles drifting straight from the target (`from`) to one it feeds (`to`).
