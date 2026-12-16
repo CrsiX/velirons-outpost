@@ -53,9 +53,9 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if _dive_left > 0.0:
 		_dive_left -= delta
 		if _dive_left <= 0.0:
-			enemy.surface()
-	elif enemy.dive == Enemy.Dive.DOWN and not enemy.must_be_under():
-		enemy.surface()  # (through under a bridge: up again)
+			enemy.water.surface()
+	elif enemy.water.state == EnemyWater.Dive.DOWN and not enemy.water.must_be_under():
+		enemy.water.surface()  # (through under a bridge: up again)
 	_plan -= delta
 	if _plan <= 0.0 or _goal.x < 0:
 		_plan = 2.0
@@ -74,7 +74,7 @@ func _start(enemy: Enemy) -> void:
 
 
 func _tick_arms(enemy: Enemy, delta: float) -> void:
-	var up := enemy.dive == Enemy.Dive.UP
+	var up := enemy.water.state == EnemyWater.Dive.UP
 	var folk: Array[Node] = []
 	if up:
 		folk = people(enemy.game, true)
@@ -344,9 +344,9 @@ func arm_cut(enemy: Enemy, node: Enemy) -> void:
 
 
 func on_hurt(enemy: Enemy) -> void:
-	if _lockout > 0.0 or _dive_left > 0.0 or enemy.dive != Enemy.Dive.UP:
+	if _lockout > 0.0 or _dive_left > 0.0 or enemy.water.state != EnemyWater.Dive.UP:
 		return
-	if recent_loss(_hp_log, _clock, _octo(enemy).dive_window, enemy.hp) >= _octo(enemy).dive_loss * enemy.max_hp and enemy.dive_down():
+	if recent_loss(_hp_log, _clock, _octo(enemy).dive_window, enemy.hp) >= _octo(enemy).dive_loss * enemy.max_hp and enemy.water.dive_down():
 		for a in arms:
 			if a["state"] == Arm.REACH or a["state"] == Arm.HOLD or a["state"] == Arm.SMASH:
 				_retract(a, _octo(enemy).arm_cooldown * 0.5)

@@ -53,9 +53,6 @@ enum Course { ROAD, SIEGE, LURK, RETREAT, LEAVE }
 ## pays less and leaves no corpse. UNDEAD from the start (a raised spider
 ## mother's eggs and their spiderlings): no drain.
 enum Undeath { NONE, RAISED, UNDEAD }
-## Water monsters (docs/aquatic-design.md §2): up (targetable), diving, down
-## or surfacing (all three untargetable).
-enum Dive { UP, DIVING, DOWN, SURFACING }
 
 var kind: StringName = &""
 var max_hp := 10.0
@@ -133,20 +130,15 @@ var shadow: Polygon2D
 var color := ""
 ## The sack a thief's loot shows as (set_loot, set_cargo); null until it first has some.
 var sack: Sprite2D
-var dive := Dive.UP
 ## A ghost out of sight (docs/enemies-design.md §10.13): untargetable, harmless,
 ## and no villager runs from it. GhostBehavior sets it.
 var faded := false
 var _fade_tween: Tween
-var _dive_t := 0.0
-var _splash_in := 0.0
 ## What a behavior shows besides the sprite (co-op clients get it too):
 ## "song" (a siren's ring: its radius), "jet" (a leviathan's water column:
 ## the target's grid position) with "wind" (0..1 while it winds up), "arms"
 ## (an octopus's reaching or holding arms: [grid position of the tip]).
 var fx := {}
-## The deep-water body a water-bound monster lives in (Pathing.bodies).
-var body := -1
 ## Only Enemy writes it: ask is_sieging(), is_lurking(), is_retreating() and
 ## is_leaving(); start_retreat(), give_up() and leave_siege() change it from
 ## outside, and EnemySiege through start_siege() and start_lurk().
@@ -157,6 +149,9 @@ var _slither_from := Vector2.INF
 ## How it gets into its village (breaks in, lurks, raids): null for the kinds
 ## that never do (entry "none") and the water-bound ones (setup).
 var siege: EnemySiege = null
+## How it lives in the water (dives, wades, ripples): null for the kinds whose
+## habitat is "land" (setup).
+var water: EnemyWater = null
 ## A guard of a place, not a wave member (the campaign's octopus at the
 ## abbey): a water monster keeps to the deep tiles within `post_leash` of
 ## `post` ((-1, -1): none; AquaBehavior).
@@ -230,8 +225,11 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 		give_mount((d as MountedData).mount, (d as MountedData).mount_hp)
 	if flies() or hovers():
 		_take_off()
+	if habitat() != "land":
+		water = EnemyWater.new(self)
+		add_child(water)
 	if habitat() == "water" and game.world and game.world.pathing:
-		body = game.world.pathing.body_of(current_tile())
+		water.body = game.world.pathing.body_of(current_tile())
 	add_to_group("enemies")
 	_update_visibility()
 
@@ -399,52 +397,15 @@ func is_amphibian() -> bool:
 	return habitat() == "amphibian"
 
 
-## Can it dive? Only a kind that submerges, never a raised one.
-func can_submerge() -> bool:
-	return data().submerges and not is_raised()
-
-
 ## On a deep water tile (where it may dive; melee reaches it only from the shore).
 func on_deep() -> bool:
 	return game.map.is_deep(current_tile())
 
 
-## Passing under a bridge at path waypoint `i`: a water-bound monster under
-## any bridge on its way; an amphibian when it swims across under it (water
-## before and after, not the road along it).
-func _under_bridge_at(i: int) -> bool:
-	if i < 0 or i >= path.size():
-		return false
-	var t := Vector2i((path[i] - jitter).round())
-	if not game.map.is_bridge(t):
-		return false
-	if habitat() == "water":
-		return true
-	var a := Vector2i((path[i - 1] - jitter).round()) if i > 0 else t
-	var b := Vector2i((path[i + 1] - jitter).round()) if i + 1 < path.size() else t
-	return a != t and b != t and not game.map.is_road(a) and not game.map.is_road(b)
-
-
-## Under a bridge, or about to go under one: it must be under water there (it
-## can't come up beneath a bridge, nor get out of the water onto it).
-func must_be_under() -> bool:
-	if habitat() == "land":
-		return false
-	var t := current_tile()
-	if game.map.is_bridge(t):
-		if habitat() == "water":
-			return true
-		for i in [path_index - 1, path_index]:
-			if i >= 0 and i < path.size() and Vector2i((path[i] - jitter).round()) == t and _under_bridge_at(i):
-				return true
-		return false
-	return _under_bridge_at(path_index)
-
-
 ## The one test every targeting site uses: alive and up (not diving, down or
 ## surfacing).
 func targetable() -> bool:
-	return not dead and dive == Dive.UP and not is_retreating() and not spared and not faded
+	return not dead and (water == null or water.state == EnemyWater.Dive.UP) and not is_retreating() and not spared and not faded
 
 
 ## Does a hit of `category` hurt it at all? A ghost takes none of a melee or
@@ -493,114 +454,18 @@ func set_faded(on: bool) -> void:
 
 ## Down (or on its way down or up): ripples instead of the monster.
 func submerged() -> bool:
-	return dive != Dive.UP
+	return water != null and water.state != EnemyWater.Dive.UP
 
 
-## Starts diving (only on deep water, or to pass under a bridge). Returns
-## whether it does.
-func dive_down() -> bool:
-	if dive == Dive.DOWN or dive == Dive.DIVING or not can_submerge() or not (on_deep() or must_be_under()):
-		return false
-	_set_dive(Dive.DIVING)
-	Combat.local_burst(game, "splash", position, 0.6)
-	return true
+## Fully under (not diving or surfacing): nothing of it is drawn but ripples.
+func _is_down() -> bool:
+	return water != null and water.state == EnemyWater.Dive.DOWN
 
 
-## Starts coming up (never under a bridge).
-func surface() -> void:
-	if dive == Dive.UP or dive == Dive.SURFACING or must_be_under():
-		return
-	_set_dive(Dive.SURFACING)
-
-
-## Up this moment, without surfacing first (the bots put a water monster where
-## they need it).
-func come_up_at_once() -> void:
-	_set_dive(Dive.UP)
-
-
-## Under water from the start, without diving or a splash (a leviathan arrives so).
-func start_under() -> void:
-	dive = Dive.DOWN
-	_show_dive()
-
-
-func _set_dive(d: Dive) -> void:
-	if dive == d:
-		return
-	if d == Dive.SURFACING and dive != Dive.DOWN:
-		Combat.local_burst(game, "splash", position, 0.6)
-	dive = d
-	_dive_t = 0.0
-	_show_dive()
-	queue_redraw()
-
-
-## Diving and surfacing take their time (Config.AQUA_DIVE_TIME); a crab dives and surfaces by
-## itself on deep water and off it; every kind dives to pass under a bridge.
-func _tick_dive(delta: float) -> void:
-	if can_submerge() and must_be_under() and (dive == Dive.UP or dive == Dive.SURFACING):
-		dive_down()
-	if data().auto_submerge and can_submerge():
-		if on_deep() or must_be_under():
-			if dive == Dive.UP or dive == Dive.SURFACING:
-				dive_down()
-		elif dive == Dive.DOWN or dive == Dive.DIVING:
-			surface()
-	elif dive != Dive.UP and not can_submerge():
-		_set_dive(Dive.UP)  # (raised: never under again)
-	if dive == Dive.DIVING or dive == Dive.SURFACING:
-		_dive_t += delta
-		var need := Config.AQUA_DIVE_TIME if dive == Dive.DIVING else Config.AQUA_SURFACE_TIME
-		if _dive_t >= need:
-			_set_dive(Dive.DOWN if dive == Dive.DIVING else Dive.UP)
-		else:
-			_show_dive()
-
-
-## The sprite sinks under the surface and fades, or rises out of it.
-func _show_dive() -> void:
-	var k := 1.0
-	match dive:
-		Dive.DOWN:
-			k = 0.0
-		Dive.DIVING:
-			k = 1.0 - clampf(_dive_t / Config.AQUA_DIVE_TIME, 0.0, 1.0)
-		Dive.SURFACING:
-			k = clampf(_dive_t / Config.AQUA_SURFACE_TIME, 0.0, 1.0)
-	sprite.visible = k > 0.01
-	sprite.modulate.a = k
-	sprite.offset.y = (1.0 - k) * 24.0
-
-
-## In the water it rides it instead of walking (see _wade): a water-bound
-## monster (leviathan, octopus; not an arm) always, an amphibian (crab, siren)
-## while in water (deep, shallow or a ford; on roads and land it walks).
-func _wades() -> bool:
-	if habitat() == "water":
-		return data().behavior != "arm"
-	return habitat() == "amphibian" and game.map != null and game.map.in_water(current_tile())
-
-
-## Up in the water: a slow rise and fall (no walking sway), and while it
-## moves, splashes now and then round its body (this machine only: a co-op
-## client plays its own).
-func _wade(delta: float) -> void:
-	_bob += delta * (1.6 if moving else 1.0)
-	sprite.rotation = 0.0
-	sprite.position.y = (-3.0 - 3.0 * sin(_bob)) if habitat() == "water" else (-1.5 - 1.5 * sin(_bob))
-	_splash_in -= delta
-	if moving and dive == Dive.UP and _splash_in <= 0.0:
-		_splash_in = randf_range(0.7, 1.3)
-		var big := habitat() == "water"
-		var side := Vector2(randf_range(-1.0, 1.0), randf_range(0.0, 0.5)).normalized() * (26.0 if big else 10.0)
-		Combat.local_burst(game, "splash", position + Vector2(side.x, side.y * 0.5), 0.45 if big else 0.25)
-
-
-## Co-op client: the host's dive state.
-func net_dive(d: int) -> void:
-	if d != dive:
-		_set_dive(d as Dive)
+## Moves the walking phase on by `by` and returns it (EnemyWater's sway; `_bob` is the Unit's).
+func advance_bob(by: float) -> float:
+	_bob += by
+	return _bob
 
 
 ## Can a melee blow from someone standing at `from` (grid) go for it? Not
@@ -665,8 +530,8 @@ func pop_in() -> void:
 
 
 func _animate(delta: float) -> void:
-	if _wades() or hovers():
-		return  # (see _wade: no walking sway in the water; a ghost floats instead)
+	if (water != null and water.wades()) or hovers():
+		return  # (see EnemyWater.wade: no walking sway in the water; a ghost floats instead)
 	if slithers():
 		_slither()
 		return
@@ -1199,21 +1064,20 @@ func _process(delta: float) -> void:
 		_hover(delta)
 	if channel_to != Vector2.INF or submerged() or not fx.is_empty():
 		queue_redraw()
-	if _wades():
-		_wade(delta)
+	if water != null and water.wades():
+		water.wade(delta)
 	behavior.animate(self, delta)
 	_show_net()
 	if mount != "":
 		_charge_look(delta)
 	if game.is_client:
-		if dive == Dive.DIVING or dive == Dive.SURFACING:
-			_dive_t += delta
-			_show_dive()
+		if water != null:
+			water.tick_client(delta)
 		net_follow(delta)  # the host simulates; we just follow
 		_update_visibility()  # (by our own village's fog, not the host's)
 		return
 	if data().submerges:
-		_tick_dive(delta)
+		water.tick_dive(delta)
 	push_immune -= delta
 	if mount != "":
 		_tick_ride(delta)
@@ -1569,17 +1433,17 @@ func _hover(delta: float) -> void:
 
 
 func _draw() -> void:
-	if not dead:
-		_draw_water()
+	if not dead and water != null:
+		water.draw()
 	if not dead and data().banner_radius > 0.0:
 		# A banner-bearer: a faint pale ring on the ground, as far as its banner reaches.
 		var r := data().banner_radius * Iso.HALF_W * 1.414
-		_ring(Vector2.ZERO, r, r * 0.5, Color(0.86, 0.88, 0.95, 0.22), 2.0)
+		draw_ring(Vector2.ZERO, r, r * 0.5, Color(0.86, 0.88, 0.95, 0.22), 2.0)
 	if not dead and not is_retreating() and data() is CommanderData:
 		# A commander: a double ring, cold gold, as far as its command reaches.
 		var r := (data() as CommanderData).command_radius * Iso.HALF_W * 1.414
-		_ring(Vector2.ZERO, r, r * 0.5, Color(0.92, 0.84, 0.6, 0.26), 2.0)
-		_ring(Vector2.ZERO, r * 0.94, r * 0.47, Color(0.92, 0.84, 0.6, 0.14), 1.5)
+		draw_ring(Vector2.ZERO, r, r * 0.5, Color(0.92, 0.84, 0.6, 0.26), 2.0)
+		draw_ring(Vector2.ZERO, r * 0.94, r * 0.47, Color(0.92, 0.84, 0.6, 0.14), 1.5)
 	if _root_left > 0.0 and not dead:
 		_draw_roots()
 	if channel_to != Vector2.INF and not dead:
@@ -1590,7 +1454,7 @@ func _draw() -> void:
 		draw_line(from, to, Color(0.42, 1.0, 0.54, a * 0.5), 6.0)
 		draw_line(from, to, Color(0.75, 1.0, 0.8, a), 2.0)
 		draw_circle(to, 7.0 + 2.0 * sin(Time.get_ticks_msec() / 120.0), Color(0.42, 1.0, 0.54, a * 0.35))
-	if fx.has("glint") and not dead and dive != Dive.DOWN:
+	if fx.has("glint") and not dead and not _is_down():
 		_draw_glint()
 	if given_name != "" and not dead:
 		var f := ThemeDB.fallback_font
@@ -1598,7 +1462,7 @@ func _draw() -> void:
 		var y := _bar_y() - 10.0
 		draw_string_outline(f, Vector2(-w / 2.0, y), given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0.08, 0.06, 0.05, 0.9))
 		draw_string(f, Vector2(-w / 2.0, y), given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("e8d8b0"))
-	if dead or dive == Dive.DOWN:
+	if dead or _is_down():
 		return
 	var bar_y := -62.0 if flies() else _bar_y()
 	if hp < max_hp:
@@ -1620,8 +1484,6 @@ func _bar_y() -> float:
 	return y - 18.0 if mount != "" and not data() is MountedData else y
 
 
-## Water monsters: ripples and a trail of bubbles while under; a siren's song
-## ring; a leviathan's water column; an octopus's arms (see `fx`).
 ## Roots: green-brown tendrils curling up round its feet.
 func _draw_roots() -> void:
 	for i in 5:
@@ -1633,66 +1495,8 @@ func _draw_roots() -> void:
 		draw_polyline(PackedVector2Array([base, mid, tip]), Color("5a7a32") if i % 2 == 0 else Color("6a4a28"), 1.8, true)
 
 
-func _draw_water() -> void:
-	var ms := Time.get_ticks_msec() / 1000.0
-	var big := 1.8 if habitat() == "water" else 1.0
-	if dive != Dive.UP:
-		for i in 3:
-			var k := fmod(ms * 0.7 + i / 3.0, 1.0)
-			var rx := (8.0 + 22.0 * k) * big
-			_ring(Vector2.ZERO, rx, rx * 0.45, Color(0.8, 0.92, 1.0, 0.55 * (1.0 - k)), 2.0)
-		for i in 4:
-			var k := fmod(ms * 1.1 + i * 0.27, 1.0)
-			var bx := sin(ms * 3.0 + i * 1.7) * 6.0 * big
-			draw_circle(Vector2(bx, -2.0 - 10.0 * k), 1.5 + 1.5 * k, Color(0.9, 0.97, 1.0, 0.7 * (1.0 - k)))
-	if fx.has("song"):
-		var r := float(fx["song"]) * Iso.HALF_W
-		var pulse := 0.5 + 0.5 * sin(ms * 4.0)
-		_ring(Vector2.ZERO, r, r * 0.5, Color(0.55, 0.95, 0.9, 0.35 + 0.15 * pulse), 3.0)
-		_ring(Vector2.ZERO, r * 0.66, r * 0.33, Color(0.55, 0.95, 0.9, 0.18 + 0.1 * pulse), 2.0)
-		for i in 3:  # notes drifting up
-			var k := fmod(ms * 0.5 + i / 3.0, 1.0)
-			var at := Vector2(-14.0 + 14.0 * i, -50.0 - 26.0 * k)
-			var col := Color(0.7, 1.0, 0.95, 1.0 - k)
-			draw_circle(at, 3.0, col)
-			draw_line(at + Vector2(2.5, 0), at + Vector2(2.5, -10), col, 1.5)
-			draw_line(at + Vector2(2.5, -10), at + Vector2(6.5, -7), col, 1.5)
-	if fx.has("jet"):
-		var to := Iso.to_world(Vector2(fx["jet"])) - position
-		var wind := float(fx.get("wind", 1.0))
-		var from := Vector2(0, -40)
-		if wind < 1.0:  # winding up: a ring tightening on the target
-			_ring(to, 26.0 * (1.0 - wind) + 8.0, (26.0 * (1.0 - wind) + 8.0) * 0.5, Color(0.6, 0.85, 1.0, 0.4 + 0.5 * wind), 3.0)
-		else:
-			var w := 9.0 + 3.0 * sin(ms * 25.0)
-			draw_line(from, to, Color(0.35, 0.6, 0.95, 0.5), w * 1.8)
-			draw_line(from, to, Color(0.75, 0.9, 1.0, 0.9), w * 0.7)
-			draw_circle(to, 10.0 + 3.0 * sin(ms * 20.0), Color(0.85, 0.95, 1.0, 0.6))
-	if fx.has("arms"):
-		for tip in fx["arms"]:
-			_tentacle(Iso.to_world(Vector2(tip)) - position, ms)
-
-
-## A tentacle from the body to `to` (local), curling a little.
-func _tentacle(to: Vector2, ms: float) -> void:
-	var from := Vector2(0, -12)
-	var pts := PackedVector2Array()
-	var side := (to - from).orthogonal().normalized()
-	for i in 13:
-		var k := i / 12.0
-		var wave := sin(k * PI * 2.0 + ms * 4.0) * 7.0 * sin(k * PI)
-		pts.append(from.lerp(to, k) + side * wave)
-	for i in pts.size() - 1:
-		var k := i / 12.0
-		draw_line(pts[i], pts[i + 1], Color("15110d"), 11.0 * (1.0 - k * 0.7) + 2.0)
-	for i in pts.size() - 1:
-		var k := i / 12.0
-		draw_line(pts[i], pts[i + 1], Color("8a3a5a"), 11.0 * (1.0 - k * 0.7))
-	for i in range(2, 12, 2):
-		draw_circle(pts[i] - side * 2.0, 1.8 * (1.0 - i / 14.0) + 0.6, Color("e0b8c8"))
-
-
-func _ring(c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
+## A ring on the ground round the enemy (a banner's reach, a commander's command, EnemyWater's song).
+func draw_ring(c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
 	var pts := PackedVector2Array()
 	for i in 33:
 		var a := TAU * i / 32.0

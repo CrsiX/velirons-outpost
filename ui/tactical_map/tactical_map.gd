@@ -596,7 +596,7 @@ func shown_enemies() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for n in get_tree().get_nodes_in_group("enemies"):
 		var e := n as Enemy
-		if e != null and not e.dead and e.visible and e.dive != Enemy.Dive.DOWN and _watched(e.current_tile()):
+		if e != null and not e.dead and e.visible and not (e.water != null and e.water.state == EnemyWater.Dive.DOWN) and _watched(e.current_tile()):
 			out.append(e)
 	return out
 

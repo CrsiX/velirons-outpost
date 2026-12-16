@@ -447,7 +447,7 @@ func _octopus_strikes(r: ScenarioRunner, oct: Enemy, p: Resident) -> void:
 	if not water.is_empty():
 		(oct.behavior as AquaBehavior).set_post(oct, water[0], 2.5)
 		oct.set_grid_pos(Vector2(water[0]))
-	oct.surface()
+	oct.water.surface()
 	(oct.behavior as OctopusBehavior).grab(oct, p, 1e6, false)  # (held, unharmed, until the scene is over)
 	(oct.behavior as OctopusBehavior).catch_hold[p] = RESCUE_HOLD  # (never drowned at once by another arm)
 	_spare_octopus(oct, true)

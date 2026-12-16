@@ -244,8 +244,8 @@ sink time, threat radius, spawn distance from the shore, melee reach, the wave's
   **a bridge over deep water is part of the body** (`MapData.is_deep_water`), joining the water
   on both sides; its "deep" count leaves bridges out.
 - *Bridges* are road and water at once. Every water monster may pass under one, but must be
-  under water on its tile (`Enemy.must_be_under`): it dives on the way in (also over shallow
-  water, the one exception to "only on deep water"), can't come up there (`surface()` refuses)
+  under water on its tile (`EnemyWater.must_be_under`): it dives on the way in (also over shallow
+  water, the one exception to "only on deep water"), can't come up there (`EnemyWater.surface()` refuses)
   and comes up again past it if it wants (the octopus does, letting go of whatever its arms
   held). Water-bound monsters swim under bridges over deep water; amphibians under any bridge,
   when they swim across beneath it; one walking along the road over the bridge stays up. No

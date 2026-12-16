@@ -54,7 +54,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Held wall / lurking / leftovers**: no ground enemy burns a hut while the walls stand; enemies that can't break in roam outside (lurk) until a breach, or leave. `enemies-design.md` §9
 - **Siege field**: the cost field enemies near a village follow to its cheapest way in. **Breached**: an enemy is inside. **Slip**: rats and thieves get through gates unharmed after a delay. `siege-design.md`
 - **Mount / rider / charge / circling**: mounted enemies' rules (hits land on the mount first; they circle the village instead of breaking barriers until a breach). `enemies-design.md`
-- **Dive**: water monsters going under on deep water, untargetable. `aquatic-design.md`
+- **Dive**: water monsters going under on deep water, untargetable (`EnemyWater.state`). `aquatic-design.md`
 - **Wave**: a batch of enemies; the next one comes a fixed time after the last enemy is gone. **Wild** enemies (camp guards, wrathwood) count for no wave.
 - **Wrathwood**: a tree that wakes up when a forester chops it. **Vulture**: carrion birds drawn by corpses left lying. **Fallen**: the campaign's corpses on the battlefield. `enemies-design.md`
 - **Kill gold / corpse gold**: a kill pays twice: kill gold the moment the enemy dies, corpse gold (with food) when a gatherer or the hero brings its corpse home. Skilled looting raises the first, Tanning the second (Butchery the food).

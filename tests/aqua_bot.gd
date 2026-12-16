@@ -302,7 +302,7 @@ func _test_bodies() -> void:
 func _test_dive() -> void:
 	var crab := spawn("crab", lake_mid)
 	crab.speed = 0.0
-	var down := await wait_until(func() -> bool: return crab.dive == Enemy.Dive.DOWN, 5.0)
+	var down := await wait_until(func() -> bool: return crab.water.state == EnemyWater.Dive.DOWN, 5.0)
 	check(down and not crab.targetable() and crab.submerged(), "a crab on deep water dives and can't be targeted")
 	var archer := MilitaryUnit.new("archer")
 	var hp0 := crab.hp
@@ -320,13 +320,13 @@ func _test_dive() -> void:
 	Combat.hit(game, archer, dummy, 2.0, null, dummy.hit_point())
 	check(crab.hp == hp0 and dummy.hp < gh, "splash skips it too")
 	crab.set_grid_pos(Vector2(lake_block.position))  # (the rim: shallow water)
-	var up := await wait_until(func() -> bool: return crab.dive == Enemy.Dive.UP, 5.0)
+	var up := await wait_until(func() -> bool: return crab.water.state == EnemyWater.Dive.UP, 5.0)
 	check(up and crab.targetable(), "on shallow water it comes up again")
 	crab.set_grid_pos(Vector2(lake_mid))
-	await wait_until(func() -> bool: return crab.dive == Enemy.Dive.DOWN, 5.0)
+	await wait_until(func() -> bool: return crab.water.state == EnemyWater.Dive.DOWN, 5.0)
 	crab.undeath = Enemy.Undeath.RAISED
-	var raised_up := await wait_until(func() -> bool: return crab.dive == Enemy.Dive.UP, 3.0)
-	check(raised_up and not crab.can_submerge(), "a raised crab never dives")
+	var raised_up := await wait_until(func() -> bool: return crab.water.state == EnemyWater.Dive.UP, 3.0)
+	check(raised_up and not crab.water.can_submerge(), "a raised crab never dives")
 	kill(crab)
 	kill(dummy)
 	await clear_enemies()
@@ -341,7 +341,7 @@ func _test_bridge() -> void:
 	for kind in ["leviathan", "crab"]:
 		var e := spawn(kind, a)
 		e.behavior = EnemyBehavior.new()  # (just follows its path)
-		e.come_up_at_once()
+		e.water.come_up_at_once()
 		e.set_grid_pos(Vector2(a))
 		e.follow(PackedVector2Array([Vector2(a), Vector2(bridge) + e.jitter, Vector2(b) + e.jitter, Vector2(river_b[1]) + e.jitter, Vector2(river_b[2]) + e.jitter]))
 		var seen := {"on": false, "up_on_bridge": false}
@@ -350,16 +350,16 @@ func _test_bridge() -> void:
 				return true
 			if e.current_tile() == bridge:
 				seen["on"] = true
-				seen["up_on_bridge"] = seen["up_on_bridge"] or e.targetable() or e.dive == Enemy.Dive.SURFACING
+				seen["up_on_bridge"] = seen["up_on_bridge"] or e.targetable() or e.water.state == EnemyWater.Dive.SURFACING
 			return e.current_tile() == b, 10.0)
 		check(through and seen["on"] and not seen["up_on_bridge"], "a %s swims through under the bridge, under water on its tile" % kind)
-		e.surface()
-		check(e.dive == Enemy.Dive.SURFACING or e.dive == Enemy.Dive.UP or kind == "crab", "past it it may come up again")
+		e.water.surface()
+		check(e.water.state == EnemyWater.Dive.SURFACING or e.water.state == EnemyWater.Dive.UP or kind == "crab", "past it it may come up again")
 		kill(e)
 	var road := bridge + Vector2i.LEFT
 	var walker := spawn("crab", road)
 	walker.behavior = EnemyBehavior.new()
-	walker.come_up_at_once()
+	walker.water.come_up_at_once()
 	walker.set_grid_pos(Vector2(road))
 	walker.follow(PackedVector2Array([Vector2(road), Vector2(bridge) + walker.jitter, Vector2(bridge + Vector2i.RIGHT) + walker.jitter, Vector2(bridge + Vector2i.RIGHT * 2) + walker.jitter]))
 	var stayed := {"up": true}
@@ -367,7 +367,7 @@ func _test_bridge() -> void:
 		if not is_instance_valid(walker) or walker.dead:
 			return true
 		if walker.current_tile() == bridge:
-			stayed["up"] = stayed["up"] and walker.dive == Enemy.Dive.UP
+			stayed["up"] = stayed["up"] and walker.water.state == EnemyWater.Dive.UP
 		return walker.current_tile() == bridge + Vector2i.RIGHT, 8.0)
 	check(stayed["up"], "a crab walking along the road over the bridge stays up")
 	if is_instance_valid(walker):
@@ -386,13 +386,13 @@ func _a_tower_near(_p: Vector2) -> Tower:
 func _test_melee_reach() -> void:
 	var lev := spawn("leviathan", lake_near)
 	lev.behavior = EnemyBehavior.new()  # (held still and up)
-	lev.come_up_at_once()
+	lev.water.come_up_at_once()
 	check(lev.melee_ok(Vector2(shore)) and is_equal_approx(lev.melee_reach(0.8), 1.5), "up next to the shore: melee reaches it from the tile beside it (reach %.1f)" % lev.melee_reach(0.8))
 	lev.set_grid_pos(Vector2(lake_mid))
 	check(not lev.melee_ok(Vector2(shore)), "out in the middle of the lake: out of any blade's reach")
 	var siren := spawn("siren", lake_near)
 	siren.behavior = EnemyBehavior.new()
-	siren.come_up_at_once()
+	siren.water.come_up_at_once()
 	siren.set_grid_pos(Vector2(lake_block.position + Vector2i(3, 0)))  # (the rim: shallow water)
 	check(not siren.melee_ok(Vector2(shore)) and siren.melee_ok(Vector2(shore), true), "a siren in the water: no melee (a fire elemental's flames still reach her)")
 	siren.set_grid_pos(Vector2(shore))
@@ -436,10 +436,10 @@ func _test_corpses() -> void:
 func _test_leviathan() -> void:
 	var lev := spawn("leviathan", lake_mid)
 	await frames(2)
-	check(lev.dive == Enemy.Dive.DOWN and lev.body == game.world.pathing.body_of(lake_mid), "a leviathan arrives under water, in the lake's body")
+	check(lev.water.state == EnemyWater.Dive.DOWN and lev.water.body == game.world.pathing.body_of(lake_mid), "a leviathan arrives under water, in the lake's body")
 	var victim := outside(Vector2(shore))
 	var hp0 := victim.hp
-	var up := await wait_until(func() -> bool: return lev.dive == Enemy.Dive.UP, 20.0)
+	var up := await wait_until(func() -> bool: return lev.water.state == EnemyWater.Dive.UP, 20.0)
 	check(up and game.map.is_deep(lev.current_tile()) and lev.grid_pos.distance_to(Vector2(shore)) <= (EnemyData.find(&"leviathan") as LeviathanData).blast_range, "with someone on the shore it swims within blast range and comes up")
 	var jet := await wait_until(func() -> bool: return lev.fx.has("jet"), 5.0)
 	check(jet, "it aims its water column (a wind-up first)")
@@ -447,14 +447,14 @@ func _test_leviathan() -> void:
 	check(hurt, "the blast hurts whoever stands there (%.1f -> %.1f HP)" % [hp0, victim.hp])
 	home(victim)
 	# Hurt badly while up, it dives early.
-	await wait_until(func() -> bool: return lev.dive == Enemy.Dive.UP, 25.0)
-	if lev.dive == Enemy.Dive.UP:
+	await wait_until(func() -> bool: return lev.water.state == EnemyWater.Dive.UP, 25.0)
+	if lev.water.state == EnemyWater.Dive.UP:
 		lev.take_damage(lev.max_hp * 0.3, null, Damage.Category.PROJECTILE)
-		var fled := await wait_until(func() -> bool: return lev.dive != Enemy.Dive.UP, 2.0)
+		var fled := await wait_until(func() -> bool: return lev.water.state != EnemyWater.Dive.UP, 2.0)
 		check(fled, "losing a quarter of its HP while up makes it dive early")
 	# Nobody about: it still comes up now and then, near the village.
 	var t0 := Time.get_ticks_msec()
-	var idle := await wait_until(func() -> bool: return lev.dive == Enemy.Dive.UP, ((EnemyData.find(&"leviathan") as LeviathanData).idle_surface + 15.0))
+	var idle := await wait_until(func() -> bool: return lev.water.state == EnemyWater.Dive.UP, ((EnemyData.find(&"leviathan") as LeviathanData).idle_surface + 15.0))
 	check(idle, "with nobody about it still comes up (after %.0f s)" % ((Time.get_ticks_msec() - t0) / 1000.0 * Engine.time_scale))
 	check(lev.fx.is_empty() or not lev.fx.has("jet"), "and blasts nobody")
 	kill(lev)
@@ -472,7 +472,7 @@ func _test_siren() -> void:
 	siren.set_grid_pos(Vector2(lake_near))
 	var civ := outside(Vector2(shore))
 	var d0 := civ.grid_pos.distance_to(siren.grid_pos)
-	var singing := await wait_until(func() -> bool: return siren.fx.has("song") and siren.dive == Enemy.Dive.UP, 6.0)
+	var singing := await wait_until(func() -> bool: return siren.fx.has("song") and siren.water.state == EnemyWater.Dive.UP, 6.0)
 	check(singing, "with one of ours within her song she comes up and sings")
 	await wait(1.0)
 	var d1 := civ.grid_pos.distance_to(siren.grid_pos)
@@ -486,7 +486,7 @@ func _test_siren() -> void:
 	copy.behavior = EnemyBehavior.new()
 	copy.fx = {}
 	rep._apply_state(copy, desc[3])
-	check(copy.fx.has("song") and copy.dive == siren.dive and copy.sprite.flip_h == siren.sprite.flip_h, "co-op clients get her song ring and her dive state")
+	check(copy.fx.has("song") and copy.water.state == siren.water.state and copy.sprite.flip_h == siren.sprite.flip_h, "co-op clients get her song ring and her dive state")
 	rep.free()
 	kill(copy)
 	var rate := Combat.song_rate(game, civ.grid_pos)
@@ -505,7 +505,7 @@ func _test_siren() -> void:
 	home(civ)
 	# Hurt badly in a short time she dives.
 	siren.take_damage(siren.max_hp * 0.35, null, Damage.Category.PROJECTILE)
-	var dove := await wait_until(func() -> bool: return siren.dive != Enemy.Dive.UP, 2.0)
+	var dove := await wait_until(func() -> bool: return siren.water.state != EnemyWater.Dive.UP, 2.0)
 	check(dove or not siren.on_deep(), "hurt badly she dives for a while")
 	kill(siren)
 	await clear_enemies()
@@ -571,7 +571,7 @@ func _test_octopus() -> void:
 	await wait_until(func() -> bool: return is_instance_valid(d.held_by), 10.0)
 	oc.take_damage(oc.max_hp * 0.2, null, Damage.Category.PROJECTILE)
 	await frames(2)
-	check(oc.dive != Enemy.Dive.UP and d.held_by == null, "losing 15 %% of its HP fast it dives, and every arm lets go")
+	check(oc.water.state != EnemyWater.Dive.UP and d.held_by == null, "losing 15 %% of its HP fast it dives, and every arm lets go")
 	home(d)
 	kill(oc)
 	await frames(2)

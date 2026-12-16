@@ -31,7 +31,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	enemy.self_moved = true
 	if not _started:
 		_started = true
-		enemy.start_under()
+		enemy.water.start_under()
 	if state == State.SWIM:
 		_tick_swim(enemy, delta)
 	else:
@@ -41,7 +41,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 
 func _tick_swim(enemy: Enemy, delta: float) -> void:
 	_idle += delta
-	if enemy.dive != Enemy.Dive.DOWN:
+	if enemy.water.state != EnemyWater.Dive.DOWN:
 		return  # (still going under)
 	var blast_r := _levi(enemy).blast_range
 	_plan -= delta
@@ -63,13 +63,13 @@ func _come_up(enemy: Enemy) -> void:
 	_up_for = randf_range(_levi(enemy).surface_min, _levi(enemy).surface_max)
 	_hp_up = enemy.hp
 	_idle = 0.0
-	enemy.surface()
+	enemy.water.surface()
 	home_village(enemy).events.debug("%s surfaces" % enemy.label())
 
 
 func _tick_up(enemy: Enemy, delta: float) -> void:
 	_cooldown -= delta
-	if enemy.dive != Enemy.Dive.UP:
+	if enemy.water.state != EnemyWater.Dive.UP:
 		return  # (still coming up)
 	_up_t += delta
 	_blast(enemy, delta)
@@ -117,7 +117,7 @@ func _go_down(enemy: Enemy) -> void:
 	_last_spot = enemy.current_tile()
 	_goal = Vector2i(-1, -1)
 	_plan = 0.0
-	enemy.dive_down()
+	enemy.water.dive_down()
 	home_village(enemy).events.debug("%s dives" % enemy.label())
 
 

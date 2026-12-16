@@ -34,7 +34,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_look(enemy, radius)
 		_hp_log.append([_clock, enemy.hp])  # (HP over time, for diving when hurt fast)
 	_tick_dive(enemy, delta)
-	var up := enemy.dive == Enemy.Dive.UP
+	var up := enemy.water.state == EnemyWater.Dive.UP
 	if up:
 		enemy.fx["song"] = radius
 		_sing(enemy, delta, radius)
@@ -77,21 +77,21 @@ func _look(enemy: Enemy, radius: float) -> void:
 func _tick_dive(enemy: Enemy, delta: float) -> void:
 	if _dive_left > 0.0:
 		_dive_left -= delta
-	if not enemy.can_submerge() or enemy.must_be_under():
-		return  # (under a bridge she stays under: Enemy sees to it)
+	if not enemy.water.can_submerge() or enemy.water.must_be_under():
+		return  # (under a bridge she stays under: EnemyWater.tick_dive sees to it)
 	if not enemy.on_deep():
-		if enemy.dive == Enemy.Dive.DOWN or enemy.dive == Enemy.Dive.DIVING:
-			enemy.surface()  # (shallow water and land: never under)
+		if enemy.water.state == EnemyWater.Dive.DOWN or enemy.water.state == EnemyWater.Dive.DIVING:
+			enemy.water.surface()  # (shallow water and land: never under)
 		return
 	if _dive_left > 0.0:
 		return
 	if _near_song and not _march:
-		if enemy.dive == Enemy.Dive.DOWN or enemy.dive == Enemy.Dive.DIVING:
-			enemy.surface()
-			if enemy.dive == Enemy.Dive.SURFACING:
+		if enemy.water.state == EnemyWater.Dive.DOWN or enemy.water.state == EnemyWater.Dive.DIVING:
+			enemy.water.surface()
+			if enemy.water.state == EnemyWater.Dive.SURFACING:
 				note(enemy, "%s comes up to sing: one of ours is in reach of her song" % enemy.label())
-	elif enemy.dive == Enemy.Dive.UP and (_march or not _near_song):
-		if enemy.dive_down():
+	elif enemy.water.state == EnemyWater.Dive.UP and (_march or not _near_song):
+		if enemy.water.dive_down():
 			note(enemy, "%s goes under (%s)" % [enemy.label(), "on her way to the gate" if _march else "nobody in reach of her song"])
 
 
@@ -114,10 +114,10 @@ func _sing(enemy: Enemy, delta: float, radius: float) -> void:
 
 
 func on_hurt(enemy: Enemy) -> void:
-	if _dive_left > 0.0 or not enemy.on_deep() or not enemy.can_submerge():
+	if _dive_left > 0.0 or not enemy.on_deep() or not enemy.water.can_submerge():
 		return
 	if recent_loss(_hp_log, _clock, _siren(enemy).dive_window, enemy.hp) >= _siren(enemy).dive_loss * enemy.max_hp:
-		if enemy.dive_down():
+		if enemy.water.dive_down():
 			_dive_left = Relics.dive_time(enemy.game, _siren(enemy).dive_time)  # (a Stormglass)
 			_hp_log.clear()
 			home_village(enemy).events.debug("%s dives away from the attack" % enemy.label())

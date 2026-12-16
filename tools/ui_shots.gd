@@ -5551,7 +5551,7 @@ func _abbey() -> void:
 	g.fog.reveal(Vector2(v.center), 14.0, v.id)
 	var octo = sc.mark.get("octopus")
 	if octo:
-		(octo as Enemy).surface()
+		(octo as Enemy).water.surface()
 	g.camera.focus(Iso.to_world(Vector2(ab.tile)))
 	g.camera.zoom = Vector2(0.9, 0.9)
 	g.select(ab)
@@ -5626,7 +5626,7 @@ func _abbey() -> void:
 	await _frames(10)
 	var lev := sc.named_enemy("Leviathan")
 	if lev:
-		lev.surface()
+		lev.water.surface()
 		g.camera.focus(lev.position)
 		g.camera.zoom = Vector2(1.1, 1.1)
 	await _frames(40)

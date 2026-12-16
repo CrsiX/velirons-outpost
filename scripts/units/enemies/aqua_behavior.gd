@@ -81,17 +81,17 @@ func _cache(enemy: Enemy) -> void:
 		return
 	_cached = true
 	var pathing := enemy.game.world.pathing
-	if enemy.body < 0:
-		enemy.body = pathing.body_of(enemy.current_tile())
-	if enemy.body < 0:
+	if enemy.water.body < 0:
+		enemy.water.body = pathing.body_of(enemy.current_tile())
+	if enemy.water.body < 0:
 		return
 	var c := Vector2(home_village(enemy).center)
 	var r := Config.AQUA_THREAT_RADIUS + enemy.data().reach
 	if enemy.post.x >= 0:  # (a guard keeps to its post's water)
 		c = Vector2(enemy.post)
 		r = enemy.post_leash
-	_home = pathing.nearest_deep(enemy.body, c)
-	for t: Vector2i in pathing.bodies[enemy.body]["tiles"]:
+	_home = pathing.nearest_deep(enemy.water.body, c)
+	for t: Vector2i in pathing.bodies[enemy.water.body]["tiles"]:
 		if enemy.game.map.is_deep(t) and Vector2(t).distance_to(c) <= r:  # (never a spot under a bridge)
 			_near.append(t)
 

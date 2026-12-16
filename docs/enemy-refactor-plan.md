@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **steps 0 to 4 done**. The table in "Steps" holds each step's status.
+Status: **steps 0 to 5 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -194,7 +194,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 | 2 | `Course` enum | `Enemy refactor: course enum` | M | done |
 | 3 | `Undeath` enum, `EnemyDecay` | `Enemy refactor: undeath enum and decay component` | S | done |
 | 4 | `EnemySiege` | `Enemy refactor: siege component` | L | done |
-| 5 | `EnemyWater` | `Enemy refactor: water component` | L | |
+| 5 | `EnemyWater` | `Enemy refactor: water component` | L | done |
 | 6 | `EnemyMount` | `Enemy refactor: mount component` | M | |
 | 7 | `EnemyFlight` | `Enemy refactor: flight component` | M | |
 | 8 | `EnemyStatus` | `Enemy refactor: status component` | S | |
@@ -501,3 +501,5 @@ Not fixed by this plan. Add to it; the user decides.
   goblin by the raider's number, where the host's log uses the new one.
 - Not a fault of a step: a bot now and then ends with "ObjectDB instances were leaked at exit". Seen
   with `--verbose`, it was a sound still playing as the program quit. A leaked Node would be new.
+- A monster that dives sits lower after its first dive: `EnemyWater._show_dive` sets the sprite's
+  offset to 0 when it is up again, which overwrites the art's own offset (seen on the siren).
