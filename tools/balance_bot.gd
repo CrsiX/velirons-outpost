@@ -239,6 +239,7 @@ func _play(c: Dictionary) -> Dictionary:
 		game.queue_free()
 		return {}
 	game.waves._rng.seed = run_seed  # (the waves' dice: same game, same waves)
+	_seed_dice(game, run_seed)
 	var player := BalancePlayer.new()
 	player.name = "BalancePlayer"
 	add_child(player)
@@ -281,6 +282,28 @@ func _play(c: Dictionary) -> Dictionary:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	return rec
+
+
+## The dice the game rolls anew each time: those of the wrathwoods and the
+## rats, and which camp guards carry an item (rolled again here; a loaded
+## game's guards keep what they had). Lairs, a market's offers and an enemy
+## finding its road again make generators of their own, out of reach from here.
+func _seed_dice(game: Game, run_seed: int) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = run_seed
+	game.wrathwoods._rng.seed = dice.randi()
+	for o in game.world.map_objects:
+		var camp := o as MonsterCamp
+		if camp == null or not _load_body.is_empty():
+			continue
+		for e in camp.monsters:
+			e.carried_item = &""
+			e.fx.erase("glint")
+		if not camp.monsters.is_empty():
+			ItemDrops.maybe_carrier(game, camp.monsters, Config.ITEM_SOURCES_CAMP, dice)
+	game.world.objects.child_entered_tree.connect(func(n: Node) -> void:
+		if n is Enemy and (n as Enemy).behavior is RatBehavior:
+			((n as Enemy).behavior as RatBehavior)._rng.seed = dice.randi())
 
 
 ## --save: writes the game to the file once it has reached the wave cap (the

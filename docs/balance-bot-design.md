@@ -35,9 +35,12 @@ What matters for design:
   wave that never ends (`stalled`). A run that hits the wave cap is *censored*: the true
   answer is higher, and reports must not average it as if it were a defeat.
   `waves_survived` is the number of finished waves, like the defeat screen's.
-- **Reproducible.** The global dice and the waves' dice are seeded from map, seed, difficulty and
-  policy, so the same code and config give the same game (up to floating-point order). A change
-  in the numbers is then the only difference between two runs.
+- **Reproducible until the lairs wake.** The global dice and those of the waves, the wrathwoods,
+  the rats and the camps' carriers are seeded from map, seed, difficulty and policy, so the same
+  code and config give the same game (up to floating-point order). Lairs (`Config.LAIR_FROM_WAVE`),
+  a market's item offers and an enemy finding its road again (`Enemy.back_to_road`: a rider after
+  a hunt or off its mount) roll with generators of their own that the bot can't seed: a run
+  capped before the first lair was the same each time it was tried, a longer one differs in detail.
 - **Speed 4 by default,** so a run's timing is what a player can get; higher speeds make frames
   coarse and change the game.
 - **A saved game to start from.** `--save` (one case) writes the game the bot reached at the

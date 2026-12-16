@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **not started**. The table in "Steps" holds each step's status.
+Status: **step 0 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -39,8 +39,8 @@ keys stay, so neither `SaveGame.FORMAT` nor `Net.PROTOCOL` is bumped.
 
 ## How to run it
 
-One subagent per step, **strictly one after another**: they all edit `enemy.gd`, and the bots
-must run one at a time. Give each one: "Read `docs/enemy-refactor-plan.md` up to and including
+One subagent per step, **strictly one after another** (the reviewer of "Every step" 6 too): they
+all edit `enemy.gd`, and the bots must run one at a time. Give each one: "Read `docs/enemy-refactor-plan.md` up to and including
 'Traps', then your step, and carry out step N." The next starts only after the commit.
 
 **Stop and ask instead of guessing** when a step needs a behaviour change, a caller fits none of
@@ -63,7 +63,9 @@ Leave the tree as it is and report.
    `Enemy.<member>`. Find them with the same grep over `docs .claude CLAUDE.md`.
 5. Verify (next section): **every bot and lint, in every step**, plus the step's own checks.
    Fix what fails within the step. Never loosen a check to make it pass.
-6. Set the step's status in the table, then commit with the table's message.
+6. Set the step's status in the table and leave the change uncommitted. A **second subagent
+   reviews it** (the diff against this plan and the rules); its findings are fixed and verified
+   again. Only then is the step committed, with the table's message.
 7. Report: what moved, the bots' summary, lint, the balance comparison, anything found.
 
 ### Verify
@@ -73,9 +75,12 @@ Follow the run-bots skill for the `gd` wrapper; `$SCRATCH` is your absolute scra
 ```
 gd --headless --path . --import                                    # after a new class_name
 CI=true GODOT=$SCRATCH/gd OUT=$SCRATCH/bots TIMEOUT=2700 tests/run_all.sh
-HOME=$SCRATCH GDLINT=venv/bin/gdlint tests/lint.sh
+HOME=$SCRATCH GDLINT=$SCRATCH/gdlint tests/lint.sh
 ```
 
+- `venv/bin/gdlint` may not execute (exit 127: the venv's scripts name the project's old folder).
+  `$SCRATCH/gdlint` is a two-line executable script instead: `#!/bin/bash`, then
+  `exec <repo>/venv/bin/python3 -m gdtoolkit.linter "$@"`.
 - `run_all.sh` runs every bot and the net test in sequence. Run it **in the background** (it
   outlasts a foreground command's limit) and wait for it to finish. Earlier runs on this machine
   took roughly 15 to 25 minutes. To find errors sooner, run the step's own bots first; the full
@@ -183,7 +188,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 
 | # | Step | Commit message | Size | Status |
 |---|---|---|---|---|
-| 0 | Baseline and missing tests | `Enemy refactor: baseline tests` | M | |
+| 0 | Baseline and missing tests | `Enemy refactor: baseline tests` | M | done |
 | 1 | No private access from outside | `Enemy refactor: public members for outside use` | S | |
 | 2 | `Course` enum | `Enemy refactor: course enum` | M | |
 | 3 | `Undeath` enum, `EnemyDecay` | `Enemy refactor: undeath enum and decay component` | S | |
@@ -210,7 +215,18 @@ Each of these was found in the code; each would pass a quick reading and break s
    game, but the bot seeds only the global dice and `waves`' own, while camps, lairs and
    wrathwoods call `randomize()`. If the runs differ, try seeding those from the bot (tool code only, no game
    change). If that isn't small, record "not usable" here and rely on the bots.
-   **Result: (write the exact command and the fields left out, or "not usable").** Baseline files
+   **Result: usable up to wave 9**, after seeding the wrathwoods, the rats and the camps' carriers
+   in the bot (`_seed_dice`). Lairs, from wave 10, and a market's item offers make generators of
+   their own, so longer runs differ; vampires, ghosts and lairs are left to the bots.
+   So does an enemy finding its road again (`Enemy.back_to_road`, from `dismount` and
+   `MountedBehavior`), and that starts with the first raiders, inside the compared waves. It only
+   picks between equally short ways, which these cases' roads hardly have, so it hardly matters
+   here. A lone difference there may still be dice: confirm it by running the same code again,
+   don't assume it.
+   `gd --headless --fixed-fps 60 --path . res://tools/balance_bot.tscn -- --map=temperate,coast --seeds=1-2 --max-waves=9 --out=$SCRATCH/balance/step.jsonl`
+   (about 5 minutes; `--out` appends, so start with a new file). Compare line by line by `run_id`,
+   leaving out `when`, `rev` and `result.real_seconds` (and, in a step that changes an enemy's
+   data, such as 12, `config_hash`). Baseline files
    live in the scratchpad; a later session makes them again from this step's commit in a separate
    worktree.
 4. Add checks to `tests/enemy_bot.gd`, written against **today's** code:
@@ -477,3 +493,6 @@ Not fixed by this plan. Add to it; the user decides.
   would keep drawing a beaten commander's ring. The Legion appears only in the campaign, which is
   single player.
 - `Enemy.lurker()` is true for water-bound monsters, so `Waves` may tell an octopus to give up.
+- A rider that loses its mount gets a new number (`Enemy._become`), but the number (`"u"`) is only
+  in an enemy's spawn data, not in its state: a client that saw the raider goes on calling the
+  goblin by the raider's number, where the host's log uses the new one.

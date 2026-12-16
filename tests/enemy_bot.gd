@@ -1,7 +1,9 @@
 extends "res://tests/bot_base.gd"
 ## Headless test of the thief, the gargoyle, the necromancer, the vampire,
 ## the monster lairs, slimes, the spider mother, the wrathwood, vultures,
-## wolves and riders, ghosts, poison, the snake and ghouls. Run with:
+## wolves and riders, ghosts, poison, the snake, ghouls, what co-op clients
+## get of an enemy's state, and camp guards of kinds with a behaviour of
+## their own. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/enemy_bot.tscn
 ## Exits 0 when every check passes.
 
@@ -49,6 +51,8 @@ func _run() -> void:
 	await _test_poison()
 	await _test_snake()
 	await _test_ghouls()
+	await _test_replication()
+	await _test_camp_guards()
 	Engine.time_scale = 1.0
 	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
 	for f in failures:
@@ -176,6 +180,20 @@ func _test_config() -> void:
 	for kind in ["thief", "gargoyle", "necromancer"]:
 		check(ResourceLoader.exists("res://art/unit_%s.svg" % kind) and ResourceLoader.exists("res://art/corpse_%s.svg" % kind), "%s art and corpse" % kind)
 	check(ResourceLoader.exists("res://art/unit_gargoyle_flap.svg"), "the gargoyle has a second wing pose")
+	# A rider turns into its "rider" in place (Enemy.dismount): what decides how
+	# an enemy moves and gets in has to be the same for both.
+	var riders: Array[StringName] = []
+	for id in EnemyData.ids():
+		var md := EnemyData.find(id) as MountedData
+		if md == null or md.rider == &"":
+			continue
+		riders.append(id)
+		var foot := EnemyData.find(md.rider)
+		var differ := ["entry", "habitat", "legion", "flying", "hover"].filter(func(f: String) -> bool:
+			# A field that is gone (renamed) is null on both: that is no agreement.
+			return md.get(f) == null or md.get(f) != foot.get(f))
+		check(differ.is_empty(), "a %s and the %s it becomes get in, move and belong alike (differ in: %s)" % [id, md.rider, differ])
+	check(riders.has(&"goblin_raider") and riders.has(&"legion_cavalry"), "the rider kinds: %s" % str(riders))
 
 
 # --- thief ---------------------------------------------------------------------------------------------
@@ -2206,3 +2224,268 @@ func _test_ghouls() -> void:
 	await clear_enemies()
 	await clear_corpses()
 
+
+# --- what a co-op client gets (Replicator) ------------------------------------------------------------
+
+## Enemies as a co-op client has them, in every state and look of their own
+## that aqua_bot doesn't cover: what the host describes goes through the
+## network's encoding and is applied to a fresh enemy.
+func _test_replication() -> void:
+	print("-- replication")
+	await clear_enemies()
+	await clear_corpses()
+	var rep := Replicator.new()
+	rep.game = game
+	await _test_replicated_undead(rep)
+	await _test_replicated_flyers(rep)
+	await _test_replicated_ghost(rep)
+	await _test_replicated_riders(rep)
+	_test_replicated_thief(rep)
+	_test_replicated_spells(rep)
+	rep.free()
+	# The copies count for no wave and were never hurt: just away with them.
+	for node in get_tree().get_nodes_in_group("client_copies"):
+		node.remove_from_group("enemies")
+		node.queue_free()
+	await clear_enemies()
+	await clear_corpses()
+
+
+## An enemy of `kind` that stands still and does nothing by itself, so only
+## what the test sets can differ from its copy.
+func _still(kind: String, at: Vector2) -> Enemy:
+	var e := spawn(kind, at)
+	e.set_process(false)
+	return e
+
+
+## A client's new enemy for the host's `e`, standing still like it.
+func _client_copy(rep: Replicator, e: Enemy) -> Enemy:
+	var desc: Array = bytes_to_var(var_to_bytes(rep._describe(e)))
+	var id := game._next_nid
+	rep._spawn(id, desc[1], desc[2], desc[3])
+	var copy := game.entity(id) as Enemy
+	copy.set_process(false)
+	copy.add_to_group("client_copies")
+	return copy
+
+
+## The host's `e` as it is now, sent to the client that has `copy` of it.
+func _send(rep: Replicator, e: Enemy, copy: Enemy) -> void:
+	rep._apply_state(copy, bytes_to_var(var_to_bytes(rep._describe(e)[3])))
+
+
+## The keys of the host's state of `e` that `copy` would describe otherwise
+## ("vis" is each side's own fog).
+func _state_diff(rep: Replicator, e: Enemy, copy: Enemy) -> Array[String]:
+	var host: Dictionary = rep._describe(e)[3]
+	# (a list that isn't a full description, as of a dead enemy, differs in everything)
+	var mine: Array = rep._describe(copy)
+	var client: Dictionary = mine[3] if mine.size() > 3 else {}
+	var out: Array[String] = []
+	for key: String in host:
+		if key != "vis" and (not client.has(key) or host[key] != client[key]):
+			out.append(key)
+	return out
+
+
+## Same state, same picture?
+func _in_step(rep: Replicator, e: Enemy, copy: Enemy) -> bool:
+	var diff := _state_diff(rep, e, copy)
+	var same := diff.is_empty() and copy.kind == e.kind and copy.sprite.texture == e.sprite.texture \
+			and copy.modulate.is_equal_approx(e.modulate) and copy.sprite.scale.is_equal_approx(e.sprite.scale)
+	if not same:
+		print("    %s: state %s; texture %s / %s, modulate %s / %s, scale %s / %s" % [e.label(), diff, e.sprite.texture.resource_path,
+			copy.sprite.texture.resource_path, e.modulate, copy.modulate, e.sprite.scale, copy.sprite.scale])
+	return same
+
+
+func _shadow_shown(e: Enemy) -> bool:
+	return e._shadow != null and e._shadow.visible and e._shadow.get_index() == 0
+
+
+func _test_replicated_undead(rep: Replicator) -> void:
+	var at := Vector2(road_out(10))
+	var pale := Color(0.7, 1.0, 0.75, 0.8)
+	var plain := _still("orc", at)
+	var known := _client_copy(rep, plain)
+	check(_in_step(rep, plain, known) and not known.raised and not known.undead and known.modulate == Color.WHITE, "a client's orc: plain")
+	plain.make_raised(0.5, 1000.0)
+	var fresh := _client_copy(rep, plain)
+	_send(rep, plain, known)
+	for c: Enemy in [fresh, known]:
+		check(_in_step(rep, plain, c) and c.raised and not c.undead and c.is_unholy() and c.modulate == pale and is_equal_approx(c.max_hp, plain.max_hp) and c.sprite.texture == Art.tex("unit_orc"), "raised: pale, unholy, at half the HP on a client (%s)" % ("just met" if c == fresh else "known before"))
+	var ling := _still("spiderling", at)
+	ling.make_undead()
+	var ling2 := _client_copy(rep, ling)
+	check(_in_step(rep, ling, ling2) and ling2.undead and not ling2.raised and ling2.is_unholy() and ling2.modulate == pale, "undead from the start: as pale, but not raised")
+
+
+func _test_replicated_flyers(rep: Replicator) -> void:
+	var at := Vector2(road_out(10))
+	# A vampire into a bat and back (the change takes a moment).
+	var vp := _still("vampire", at)
+	var vp2 := _client_copy(rep, vp)
+	check(_in_step(rep, vp, vp2) and not vp2.airborne and not vp2.flies() and vp2._shadow == null, "a client's vampire: on its feet, no shadow")
+	vp.set_airborne(true)
+	_send(rep, vp, vp2)
+	var bat := _client_copy(rep, vp)
+	await wait(0.6)
+	for c: Enemy in [bat, vp2]:
+		check(_in_step(rep, vp, c) and c.airborne and c.flies() and c.sprite.texture == Art.tex("unit_vampire_bat") and c.sprite.scale.is_equal_approx(Vector2(0.5, 0.5)) and _shadow_shown(c), "as a bat: it flies, with the bat's look over its shadow (%s)" % ("just met" if c == bat else "known before"))
+	vp.set_airborne(false)
+	_send(rep, vp, vp2)
+	await wait(0.6)
+	check(_in_step(rep, vp, vp2) and not vp2.flies() and vp2.sprite.texture == Art.tex("unit_vampire") and not _shadow_shown(vp2), "and back on its feet as a vampire, the shadow gone")
+	# A vulture lands, eats twice, and takes off again, bigger.
+	var vu := _still("vulture", at)
+	var vu2 := _client_copy(rep, vu)
+	check(_in_step(rep, vu, vu2) and vu2.flies() and not vu2.landed and _shadow_shown(vu2), "a client's vulture: in the air over its shadow")
+	vu.set_landed(true)
+	vu.set_fed(2)
+	var big := Vector2(0.6, 0.6)
+	var eating := _client_copy(rep, vu)
+	_send(rep, vu, vu2)
+	for c: Enemy in [eating, vu2]:
+		check(_in_step(rep, vu, c) and c.landed and not c.flies() and c.fed == 2 and c.sprite.texture == Art.tex("unit_vulture_landed") and c.sprite.scale.is_equal_approx(big) and not _shadow_shown(c), "landed and fed twice: on the ground, a fifth bigger, no shadow (%s)" % ("just met" if c == eating else "known before"))
+	vu.set_landed(false)
+	_send(rep, vu, vu2)
+	check(_in_step(rep, vu, vu2) and vu2.flies() and vu2.sprite.texture == Art.tex("unit_vulture") and vu2.sprite.scale.is_equal_approx(big) and _shadow_shown(vu2), "off again: flying, still bigger, its shadow back")
+
+
+func _test_replicated_ghost(rep: Replicator) -> void:
+	var gd := EnemyData.find(&"ghost") as GhostData
+	var gh := _still("ghost", Vector2(road_out(10)))
+	var gh2 := _client_copy(rep, gh)
+	check(_in_step(rep, gh, gh2) and not gh2.faded and gh2.targetable() and gh2.scary() and _shadow_shown(gh2), "a client's solid ghost: over its shadow, feared")
+	gh.set_faded(true)
+	_send(rep, gh, gh2)
+	var unseen := _client_copy(rep, gh)
+	await wait(gd.phase_time + 0.2)
+	for c: Enemy in [unseen, gh2]:
+		check(_in_step(rep, gh, c) and c.faded and not c.targetable() and not c.scary() and is_equal_approx(c.modulate.a, gd.faded_alpha), "faded: all but unseen, untargetable, feared by nobody (%s)" % ("just met" if c == unseen else "known before"))
+	gh.set_faded(false)
+	_send(rep, gh, gh2)
+	await wait(gd.phase_time + 0.2)
+	check(_in_step(rep, gh, gh2) and not gh2.faded and gh2.targetable() and is_equal_approx(gh2.modulate.a, 1.0), "and solid again")
+
+
+func _test_replicated_riders(rep: Replicator) -> void:
+	var at := Vector2(road_out(10))
+	var r := _still("goblin_raider", at)
+	r.take_damage(5.0, null)
+	r.charge_ready = true
+	var r2 := _client_copy(rep, r)
+	await wait(0.2)  # (the red of the hit is gone)
+	check(_in_step(rep, r, r2) and r2.mount == &"wolf" and r2.mount_hp == snappedf(r.mount_hp, 0.5) and r2.mount_hp < r2.mount_max and r2.mount_max == r.mount_max and r2.hp == r2.max_hp and r2.charge_ready and r2.sprite.texture == Art.tex("unit_goblin_raider"), "a client's raider: its hurt wolf (%.0f of %.0f HP) and its charge" % [r2.mount_hp, r2.mount_max])
+	r.dismount(null, true)
+	_send(rep, r, r2)
+	check(r.kind == &"goblin" and _in_step(rep, r, r2) and r2.kind == &"goblin" and r2.mount == &"" and r2.mount_hp == 0.0 and not r2.charge_ready and r2.sprite.texture == Art.tex("unit_goblin"), "its wolf slain, it is a goblin on foot there too")
+	check(r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior) and r2.behavior is MountedBehavior, "only the host changes its behaviour: a client's keeps the raider's")
+	# A captain a scenario put on a horse: a rider by its state alone.
+	game.waves._spawn({"kind": "legion_captain", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": game.player_village, "mount": "horse", "mount_hp": 60.0})
+	var cap: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	cap.set_process(false)
+	var cap2 := _client_copy(rep, cap)
+	check(_in_step(rep, cap, cap2) and cap2.mount == &"horse" and cap2.mount_hp == 60.0 and cap2.sprite.texture == Art.tex("unit_legion_captain_mounted"), "a captain on a horse: mounted, with the mounted look")
+	cap.dismount(null, true)
+	_send(rep, cap, cap2)
+	check(cap.kind == &"legion_captain" and _in_step(rep, cap, cap2) and cap2.mount == &"" and cap2.sprite.texture == Art.tex("unit_legion_captain"), "and on foot again")
+
+
+func _test_replicated_thief(rep: Replicator) -> void:
+	var th := _still("thief", Vector2(road_out(10)))
+	var th2 := _client_copy(rep, th)
+	check(_in_step(rep, th, th2) and not _sack_shown(th2), "a client's thief: empty-handed")
+	th.set_loot(20)
+	var robber := _client_copy(rep, th)
+	_send(rep, th, th2)
+	for c: Enemy in [robber, th2]:
+		check(_in_step(rep, th, c) and c.loot_gold == 20 and c.loot_cargo.is_empty() and _sack_shown(c), "with 20 stolen gold: a sack (%s)" % ("just met" if c == robber else "known before"))
+	th.set_loot(0)
+	_send(rep, th, th2)
+	check(_in_step(rep, th, th2) and th2.loot_gold == 0 and not _sack_shown(th2), "the gold gone: no sack")
+	th.set_cargo({"goods": {"food": 5}, "market": 0, "merchants": false})
+	_send(rep, th, th2)
+	check(_in_step(rep, th, th2) and not th2.loot_cargo.is_empty() and th2.loot_gold == 0 and _sack_shown(th2), "with a caravan's cargo: a sack too")
+	th.set_cargo({})
+	_send(rep, th, th2)
+	check(_in_step(rep, th, th2) and th2.loot_cargo.is_empty() and not _sack_shown(th2), "the cargo gone: no sack")
+
+
+func _sack_shown(e: Enemy) -> bool:
+	return e._sack != null and e._sack.visible
+
+
+func _test_replicated_spells(rep: Replicator) -> void:
+	var at := Vector2(road_out(10))
+	var nec := _still("necromancer", at)
+	nec.channel_to = at + Vector2(1.5, 0.5)
+	var nec2 := _client_copy(rep, nec)
+	check(_in_step(rep, nec, nec2) and nec2.channel_to == at + Vector2(1.5, 0.5), "a client's necromancer: its beam to the corpse")
+	nec.channel_to = Vector2.INF
+	_send(rep, nec, nec2)
+	check(_in_step(rep, nec, nec2) and nec2.channel_to == Vector2.INF, "the spell over: no beam")
+	var egg := _still("spider_egg", at)
+	var egg2 := _client_copy(rep, egg)
+	check(_in_step(rep, egg, egg2) and not egg2.shell and not egg2.dead and egg2.sprite.texture == Art.tex("unit_spider_egg"), "a client's egg: whole")
+	egg.hatch_out()
+	var broken := _client_copy(rep, egg)
+	_send(rep, egg, egg2)
+	for c: Enemy in [broken, egg2]:
+		check(_in_step(rep, egg, c) and c.shell and c.dead and not c.targetable() and c.sprite.texture == Art.tex("unit_spider_egg_shell"), "hatched: only its broken shell (%s)" % ("just met" if c == broken else "known before"))
+
+
+# --- camp guards: any kind, with a guard's behaviour -----------------------------------------------------
+
+## A camp without monsters of its own on the road tile `at`.
+func _make_camp(at: Vector2i) -> MonsterCamp:
+	var d := {"kind": "camp", "tile": at, "size": 1, "slice": 0, "monsters": []}
+	game.map.objects.append(d)
+	return game.world._add_map_object(game.map.objects.size() - 1, d) as MonsterCamp
+
+
+func _test_camp_guards() -> void:
+	print("-- camp guards")
+	await clear_enemies()
+	await clear_corpses()
+	var camp := _make_camp(road_out(14))
+	# A vampire on guard has no bat to turn into.
+	var below := (EnemyData.find(&"vampire") as VampireData).bat_below
+	var vp := camp.add_guard(&"vampire", 10.0)
+	var left := vp.max_hp * below * 0.5
+	vp.take_damage(vp.max_hp - left, null)
+	await wait(0.5)
+	check(vp.behavior is CampBehavior and not vp.dead and is_equal_approx(vp.hp, left) and not vp.airborne and not vp.flies() and vp.targetable() and vp.sprite.texture == Art.tex("unit_vampire"), "a camp's vampire hurt below %d %% stays on its feet (%.1f of %.0f HP)" % [roundi(below * 100.0), vp.hp, vp.max_hp])
+	vp.take_damage(vp.max_hp, null, Damage.Category.PROJECTILE)
+	check(vp.dead and not vp.airborne and camp.alive().is_empty() and camp.cleared, "and the next deadly blow kills it, like any fighter")
+	var vp2 := _make_camp(road_out(16)).add_guard(&"vampire", 10.0)
+	vp2.take_damage(1e9, null, Damage.Category.PROJECTILE)
+	check(vp2.dead and not vp2.airborne, "even the first, at full HP")
+	# Slimes on guard keep their colours through a save.
+	var slimes := _make_camp(road_out(18))
+	var want := {}
+	var colors := (EnemyData.find(&"slime3") as SlimeData).colors
+	for color in colors:
+		var s := slimes.add_guard(&"slime3", 1.0)
+		s.set_color(color)
+		want[s.nid] = color
+	var saved: Array = bytes_to_var(var_to_bytes(SaveGame.capture(game)["guards"]))
+	var mine := saved.filter(func(d: Dictionary) -> bool: return int(d["camp"]) == slimes.index)
+	for s in slimes.alive():
+		s.remove_from_group("enemies")
+		s.queue_free()
+	slimes.monsters.clear()
+	await frames(2)
+	for d: Dictionary in mine:
+		slimes.restore_guard(d)
+	var got := {}
+	for s in slimes.alive():
+		if s.sprite.texture == Art.tex("unit_slime3_" + s.color):
+			got[s.nid] = s.color
+	check(not colors.is_empty() and want.size() == colors.size() and got == want, "a camp's slimes keep their colours through a save (%s)" % str(got.values()))
+	for s in slimes.alive():
+		kill(s)
+	await frames(3)
+	await clear_enemies()
+	await clear_corpses()
