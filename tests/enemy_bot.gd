@@ -755,7 +755,7 @@ func _test_slimes() -> void:
 	for i in 500:
 		var e: Enemy = Enemy.new()
 		e.setup(game, [Vector2i(game.player_village.center)] as Array[Vector2i], 1.0, "slime3")
-		counts[e.color] = counts.get(e.color, 0) + 1
+		counts[e.look.color] = counts.get(e.look.color, 0) + 1
 		e.free()
 	check(counts.size() == 5 and counts.values().all(func(n: int) -> bool: return n > 60 and n < 140), "each spawned slime rolls its colour, all equally likely %s" % str(counts))
 	var shares := {}
@@ -774,8 +774,8 @@ func _test_slimes() -> void:
 	var at := Vector2(road_out(8))
 	var big := spawn("slime3", at, 1.0, true)
 	await frames(2)
-	check(big.color in (EnemyData.find(&"slime3") as SlimeData).colors and big.sprite.texture == Art.tex("unit_slime3_" + big.color), "it shows its colour (%s)" % big.color)
-	var col := big.color
+	check(big.look.color in (EnemyData.find(&"slime3") as SlimeData).colors and big.sprite.texture == Art.tex("unit_slime3_" + big.look.color), "it shows its colour (%s)" % big.look.color)
+	var col := big.look.color
 	var big_pos := big.grid_pos
 	var big_target := big.target_village
 	var alive0: int = game.waves._alive
@@ -783,7 +783,7 @@ func _test_slimes() -> void:
 	big.take_damage(1e9, game.hero)
 	await frames(2)
 	var mids := _slimes("slime2")
-	check(mids.size() == 2 and mids.all(func(e: Enemy) -> bool: return e.color == col and e.sprite.texture == Art.tex("unit_slime2_" + col)), "slain, it splits into 2 slimes of its colour")
+	check(mids.size() == 2 and mids.all(func(e: Enemy) -> bool: return e.look.color == col and e.sprite.texture == Art.tex("unit_slime2_" + col)), "slain, it splits into 2 slimes of its colour")
 	check(mids.all(func(e: Enemy) -> bool: return e.grid_pos.distance_to(big_pos) < 0.6 and e.path.size() >= 2 and e.target_village == big_target) and mids[0].grid_pos.distance_to(mids[1].grid_pos) > 0.2, "side by side where it died, walking on along its road")
 	check(game.waves._alive == alive0 + 1 and game.corpses.corpses.is_empty() and int(game.economy.amount("gold")) - gold0 == EnemyData.find(&"slime3").scaled_gold_on_kill(), "both count for the wave; no corpse; the kill pays %d gold" % EnemyData.find(&"slime3").scaled_gold_on_kill())
 	check(logs.any(func(l: String) -> bool: return "splits into" in l), "the split is logged")
@@ -791,7 +791,7 @@ func _test_slimes() -> void:
 		m.take_damage(1e9, game.hero)
 	await frames(2)
 	var smalls := _slimes("slime1")
-	check(smalls.size() == 4 and smalls.all(func(e: Enemy) -> bool: return e.color == col) and game.waves._alive == alive0 + 3, "each slime splits into 2 small slimes (4, same colour)")
+	check(smalls.size() == 4 and smalls.all(func(e: Enemy) -> bool: return e.look.color == col) and game.waves._alive == alive0 + 3, "each slime splits into 2 small slimes (4, same colour)")
 	for m: Enemy in smalls:
 		m.take_damage(1e9, game.hero)
 	await frames(2)
@@ -1625,11 +1625,11 @@ func _test_riders() -> void:
 	# A scenario's rider: a captain on a horse rides with its own look, and fights on on foot.
 	w._spawn({"kind": "legion_captain", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v, "name": "Torben", "mount": "horse", "mount_hp": 60.0})
 	var cap: Enemy = get_tree().get_nodes_in_group("enemies").back()
-	check(cap.is_mounted() and cap.mount.animal == "horse" and is_equal_approx(cap.mount_hp(), 60.0) and cap.unit_art() == "unit_legion_captain_mounted" and cap.speed > EnemyData.find(&"legion_captain").scaled_speed() * 1.2, "a captain a scenario puts on a horse: its HP, the mounted look, faster")
+	check(cap.is_mounted() and cap.mount.animal == "horse" and is_equal_approx(cap.mount_hp(), 60.0) and cap.look.unit_art() == "unit_legion_captain_mounted" and cap.speed > EnemyData.find(&"legion_captain").scaled_speed() * 1.2, "a captain a scenario puts on a horse: its HP, the mounted look, faster")
 	logs.clear()
 	cap.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	await frames(2)
-	check(not cap.is_mounted() and cap.kind == "legion_captain" and not cap.dead and not cap.is_retreating() and cap.unit_art() == "unit_legion_captain" and logs.any(func(l: String) -> bool: return "horse falls" in l), "its horse falls: Torben fights on on foot (logged)")
+	check(not cap.is_mounted() and cap.kind == "legion_captain" and not cap.dead and not cap.is_retreating() and cap.look.unit_art() == "unit_legion_captain" and logs.any(func(l: String) -> bool: return "horse falls" in l), "its horse falls: Torben fights on on foot (logged)")
 	check(game.corpses.corpses.any(func(c: Corpse) -> bool: return c.kind == "horse"), "the horse's corpse lies there")
 	await clear_enemies()
 	await clear_corpses()
@@ -2482,7 +2482,7 @@ func _test_camp_guards() -> void:
 	var colors := (EnemyData.find(&"slime3") as SlimeData).colors
 	for color in colors:
 		var s := slimes.add_guard(&"slime3", 1.0)
-		s.set_color(color)
+		s.look.set_color(color)
 		want[s.nid] = color
 	var saved: Array = bytes_to_var(var_to_bytes(SaveGame.capture(game)["guards"]))
 	var mine := saved.filter(func(d: Dictionary) -> bool: return int(d["camp"]) == slimes.index)
@@ -2495,8 +2495,8 @@ func _test_camp_guards() -> void:
 		slimes.restore_guard(d)
 	var got := {}
 	for s in slimes.alive():
-		if s.sprite.texture == Art.tex("unit_slime3_" + s.color):
-			got[s.nid] = s.color
+		if s.sprite.texture == Art.tex("unit_slime3_" + s.look.color):
+			got[s.nid] = s.look.color
 	check(not colors.is_empty() and want.size() == colors.size() and got == want, "a camp's slimes keep their colours through a save (%s)" % str(got.values()))
 	for s in slimes.alive():
 		kill(s)

@@ -76,6 +76,9 @@ var target_village: Village = null
 var jitter := Vector2.ZERO
 ## Walking speed without slows; ice mages slow it for a while.
 var base_speed := 1.0
+## What it looks like: its art, a slime's colour, the squash and the slither
+## (EnemyLook). Every enemy has one, made before anything else reads it.
+var look: EnemyLook
 ## What wears off: slow, roots, the hero's net, the immunity to being thrown
 ## back (EnemyStatus), or null: nothing has touched it yet. Made by slow, root,
 ## net and push_back, and on every machine when fx says "net".
@@ -100,8 +103,6 @@ var carried_item := &""
 ## A name of its own (the campaign's Legion captains: "Lysa"), shown over
 ## its head and used in the log; "" for the rest.
 var given_name := ""
-## Its art instead of its kind's (a named captain's own look), "" for none.
-var art_override := ""
 ## Spared for a scene of a scenario's story (scenario 9's octopus while its
 ## alarm plays): nothing targets or hurts it meanwhile.
 var spared := false
@@ -121,8 +122,6 @@ var flight: EnemyFlight = null
 var fed := 0
 ## A necromancer's spell on a corpse there (grid position; INF = none).
 var channel_to := Vector2.INF
-## A slime's colour (one of SlimeData.colors), rolled at spawn; "" for the rest.
-var color := ""
 ## The sack a thief's loot shows as (set_loot, set_cargo); null until it first has some.
 var sack: Sprite2D
 ## A ghost out of sight (docs/enemies-design.md §10.13): untargetable, harmless,
@@ -138,9 +137,6 @@ var fx := {}
 ## is_leaving(); start_retreat(), give_up() and leave_siege() change it from
 ## outside, and EnemySiege through start_siege() and start_lurk().
 var course := Course.ROAD
-## Slithering (slithers()): tiles moved, and where it was last frame.
-var _slither_dist := 0.0
-var _slither_from := Vector2.INF
 ## How it gets into its village (breaks in, lurks, raids): null for the kinds
 ## that never do (entry "none") and the water-bound ones (setup).
 var siege: EnemySiege = null
@@ -170,6 +166,10 @@ var power := 1.0
 var hurt_at := -INF
 
 
+func _init() -> void:
+	look = EnemyLook.new(self)
+
+
 func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: StringName) -> void:
 	game = p_game
 	kind = p_kind
@@ -181,8 +181,8 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 	base_speed = speed
 	if d is SlimeData and not (d as SlimeData).colors.is_empty():
 		var colors := (d as SlimeData).colors
-		color = colors[randi() % colors.size()]
-	_init_sprite(unit_art())
+		look.color = colors[randi() % colors.size()]
+	_init_sprite(look.unit_art())
 	var pts := PackedVector2Array()
 	# A small sideways offset per enemy so groups don't walk in single file
 	# (not in deep water: monsters there keep to the tiles' middles).
@@ -453,7 +453,8 @@ func _is_down() -> bool:
 	return water != null and water.state == EnemyWater.Dive.DOWN
 
 
-## Moves the walking phase on by `by` and returns it (EnemyWater's sway; `_bob` is the Unit's).
+## Moves the walking phase on by `by` and returns it (EnemyWater's sway, EnemyLook's squash;
+## `_bob` is the Unit's).
 func advance_bob(by: float) -> float:
 	_bob += by
 	return _bob
@@ -480,38 +481,11 @@ func melee_reach(base: float) -> float:
 	return maxf(base, Config.AQUA_MELEE_REACH) if on_deep() else base
 
 
-## Its sprite: unit_<art>, or unit_<art>_<colour> for a slime.
-func unit_art() -> String:
-	return "unit_%s%s" % [art_base(), "_" + color if color != "" else ""]
-
-
-## Its sprite again (a new look: identity, colour, mount), facing the same way.
-func _refresh_art() -> void:
-	var flip := sprite.flip_h
-	Art.apply(sprite, unit_art())
-	sprite.flip_h = flip
-
-
 ## A name and a look of its own (a named Legion captain).
 func set_identity(p_name: String, p_art: String) -> void:
 	given_name = p_name
-	if p_art != "" and p_art != art_override:
-		art_override = p_art
-		_refresh_art()
+	look.set_art_override(p_art)
 	queue_redraw()
-
-
-## A slime's halves keep its colour.
-func set_color(c: String) -> void:
-	if c == "" or c == color:
-		return
-	color = c
-	_refresh_art()
-
-
-## Jelly (slimes): squashes and stretches as it walks.
-func is_jelly() -> bool:
-	return data() is SlimeData
 
 
 ## Split off a bigger slime: it pops out of it.
@@ -523,68 +497,28 @@ func pop_in() -> void:
 func _animate(delta: float) -> void:
 	if (water != null and water.wades()) or hovers():
 		return  # (see EnemyWater.wade: no walking sway in the water; a ghost floats instead)
-	if slithers():
-		_slither()
+	if look.slithers():
+		look.slither()
 		return
-	if not is_jelly():
+	if not look.is_jelly():
 		super._animate(delta)
 		if mount != null and mount.charge_ready:
 			sprite.rotation += -0.12 if sprite.flip_h else 0.12
 		return
-	_bob += delta * 8.0
-	var q := sin(_bob) * 0.1
-	sprite.scale = Vector2(0.5 * (1.0 + q), 0.5 * (1.0 - q))
+	look.squash(delta)
 
 
 func _set_moving(v: bool) -> void:
 	super._set_moving(v)
-	if not v and is_jelly():
-		sprite.scale = Vector2(0.5, 0.5)
-	if not v and slithers():
-		_slither_from = Vector2.INF
-		_show_art(unit_art())  # (coiled)
+	if not v and look.is_jelly():
+		look.unsquash()
+	if not v and look.slithers():
+		look.coil()
 
 
 ## Stops its walking look (its behavior holds it where it is); its path stays.
 func stand_still() -> void:
 	_set_moving(false)
-
-
-## Slithers (a snake: its kind's "slither" frames) instead of walking.
-func slithers() -> bool:
-	return data().slither > 0
-
-
-## The next slither frame: one every slither_step tiles it moved, so it never
-## slides on the spot (slowed, rooted) and every speed looks right.
-func _slither() -> void:
-	if _slither_from != Vector2.INF:
-		_slither_dist += grid_pos.distance_to(_slither_from)
-	_slither_from = grid_pos
-	var f := int(_slither_dist / data().slither_step) % data().slither
-	_show_art("unit_%s_slither_%d" % [art_base(), f])
-
-
-## Shows the sprite `art` (unless it already does), keeping its facing and scale.
-func _show_art(art: String) -> void:
-	if sprite.texture == Art.tex(art):
-		return
-	var flip := sprite.flip_h
-	var sc := sprite.scale
-	Art.apply(sprite, art)
-	sprite.flip_h = flip
-	sprite.scale = sc
-
-
-## The art it shows now: its own, or the bat's; a rider its kind doesn't
-## mount by itself (a captain on a horse): its art + "_mounted".
-func art_base() -> String:
-	if flight != null and flight.is_bat():
-		return "vampire_bat"
-	if flight != null and flight.is_landed() and data().landed_art != "":
-		return data().landed_art
-	var base := art_override if art_override != "" else data().art
-	return base + "_mounted" if mount != null and not data() is MountedData else base
 
 
 # --- riding (docs/enemies-design.md §10.12) ---------------------------------------------------
@@ -599,7 +533,7 @@ func give_mount(animal: StringName, base_hp: float) -> void:
 	mount.reset(animal, base_hp * hp_scale * Settings.enemy_multiplier(&"hp"))
 	if not data() is MountedData:
 		set_walk_speed(EnemyData.find(animal).ridden_speed * Settings.enemy_multiplier(&"speed") * randf_range(0.92, 1.08))
-		_refresh_art()
+		look.refresh()
 	queue_redraw()
 
 
@@ -633,7 +567,7 @@ func dismount(source: Node = null, slain := true) -> void:
 		_become(rider)
 	else:
 		set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08) * (data().retreat_speed if is_retreating() else 1.0))
-		_refresh_art()
+		look.refresh()
 	# Riding, its path was wherever it rode (a hunt, the ring round the
 	# village): on foot that path's end would count as its road's end, so it
 	# finds its road again (a retreat, an errand or a siege lead it themselves).
@@ -673,7 +607,7 @@ func _become(new_kind: StringName) -> void:
 	hp = max_hp * share
 	set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08))
 	behavior = BEHAVIORS[data().behavior].new()
-	_refresh_art()
+	look.refresh()
 	if is_instance_valid(target_village):
 		target_village.events.debug("%s fights on as %s" % [old, label()])
 
@@ -717,7 +651,7 @@ func net_mount(p_kind: StringName, p_mount: StringName, p_hp: float, p_max: floa
 		mount.max_hp = p_max
 		mount.charge_ready = p_charge
 	if looks:
-		_refresh_art()
+		look.refresh()
 
 
 ## Into the air (`on`) as a bat, or back on its feet: a puff of dark smoke,

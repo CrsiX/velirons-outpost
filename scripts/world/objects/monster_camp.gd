@@ -84,7 +84,7 @@ func restore_guard(d: Dictionary) -> void:
 	var e: Enemy = ENEMY_SCRIPT.new()
 	var route: Array[Vector2i] = [Vector2i(home.round())]
 	e.setup(game, route, float(d["hs"]), str(d["k"]))
-	e.set_color(str(d.get("c", "")))
+	e.look.set_color(str(d.get("c", "")))
 	e.wave = int(d["w"])
 	e.hp = clampf(float(d["hp"]), 1.0, e.max_hp)
 	e.set_grid_pos(d["pos"])

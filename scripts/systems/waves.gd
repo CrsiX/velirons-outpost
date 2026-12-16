@@ -988,7 +988,7 @@ func _split(g: Enemy) -> void:
 		var c: Enemy = ENEMY_SCRIPT.new()
 		c.setup(game, [g.current_tile()] as Array[Vector2i], g.hp_scale, into)
 		c.wave = g.wave
-		c.set_color(g.color)
+		c.look.set_color(g.look.color)
 		var start := g.grid_pos + side * 0.25 * (float(i) - (n - 1) / 2.0) * 2.0
 		var pts := PackedVector2Array([start])
 		for p in rest:

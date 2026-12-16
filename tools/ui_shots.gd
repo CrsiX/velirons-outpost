@@ -6549,7 +6549,7 @@ func _riders() -> void:
 	g.camera.focus(Iso.to_world(mid) + Vector2(80, 0))
 	g.camera.zoom = Vector2(1.3, 1.3)
 	await _frames(20)
-	print("mounted: %s" % str(line.map(func(e: Enemy) -> String: return "%s %s horse %.0f" % [e.label(), e.unit_art(), e.mount_hp()])))
+	print("mounted: %s" % str(line.map(func(e: Enemy) -> String: return "%s %s horse %.0f" % [e.label(), e.look.unit_art(), e.mount_hp()])))
 	await shot("riders_mounted_captains")
 	# Rhodri's horse falls: on foot by its corpse.
 	var king := line[3]
@@ -6561,7 +6561,7 @@ func _riders() -> void:
 	g.camera.focus(Iso.to_world(king.grid_pos))
 	g.camera.zoom = Vector2(1.6, 1.6)
 	await _frames(20)
-	print("Rhodri: %s, mount '%s'" % [king.unit_art(), king.mount.animal if king.mount != null else &""])
+	print("Rhodri: %s, mount '%s'" % [king.look.unit_art(), king.mount.animal if king.mount != null else &""])
 	await shot("riders_rhodri_on_foot")
 	king.vanish()
 	# An undead horse bolting away.

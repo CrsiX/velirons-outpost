@@ -84,7 +84,7 @@ func set_bat(on: bool) -> void:
 	tw.tween_property(sprite, "scale", Vector2(0.15, 0.15), 0.15)
 	tw.tween_callback(func() -> void:
 		var flip := sprite.flip_h
-		Art.apply(sprite, "unit_" + enemy.art_base())
+		Art.apply(sprite, "unit_" + enemy.look.art_base())
 		sprite.flip_h = flip
 		if is_bat():
 			take_off()
@@ -102,7 +102,7 @@ func set_landed(on: bool) -> void:
 	state = State.LANDED if on else _resting_state()
 	var sprite := enemy.sprite
 	var flip := sprite.flip_h
-	Art.apply(sprite, "unit_" + enemy.art_base())
+	Art.apply(sprite, "unit_" + enemy.look.art_base())
 	sprite.flip_h = flip
 	if is_landed():
 		_land()
@@ -155,7 +155,7 @@ func _fly(delta: float) -> void:
 	# A bat beats its wings faster than a gargoyle and flutters from side to side.
 	var bat := is_bat()
 	var flap := int(_fly_t * (14.0 if bat else 7.0)) % 2 == 0
-	var art := "unit_%s%s" % [enemy.art_base(), "" if flap else "_flap"]
+	var art := "unit_%s%s" % [enemy.look.art_base(), "" if flap else "_flap"]
 	if sprite.texture != Art.tex(art):
 		var flip := sprite.flip_h
 		var sc := sprite.scale

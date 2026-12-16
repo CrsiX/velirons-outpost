@@ -273,7 +273,7 @@ static func capture(game: Game) -> Dictionary:
 		if o is MonsterCamp:
 			for e in (o as MonsterCamp).alive():
 				guards.append({"camp": o.index, "k": String(e.kind), "hp": e.hp, "hs": e.hp_scale, "w": e.wave, "pos": e.grid_pos,
-					"home": (e.behavior as CampBehavior).home if e.behavior is CampBehavior else e.grid_pos, "u": e.uid, "n": e.nid, "c": e.color, "it": String(e.carried_item)})
+					"home": (e.behavior as CampBehavior).home if e.behavior is CampBehavior else e.grid_pos, "u": e.uid, "n": e.nid, "c": e.look.color, "it": String(e.carried_item)})
 	b["live"] = live
 	b["objects"] = objs
 	b["guards"] = guards

@@ -720,7 +720,7 @@ edge of the defences. It joins the waves after the slimes (its `wave_mix`).
     runs back along the body while the head moves almost straight on; each frame shifts the
     curve's phase by a sixth. All frames come from the same parameters in `tools/art/enemies.py`,
     so they match exactly;
-  - frames advance by the distance moved (one every `slither_step` tiles, `Enemy._slither`),
+  - frames advance by the distance moved (one every `slither_step` tiles, `EnemyLook.slither`),
     not by time, so it never slides on the spot when slowed or rooted and every speed looks
     right; it shows the coiled image when it stops;
   - a corpse image. A raised snake is pale and drained like any raised enemy.
