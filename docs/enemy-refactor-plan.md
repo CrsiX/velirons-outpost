@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **steps 0 to 7 done**. The table in "Steps" holds each step's status.
+Status: **steps 0 to 8 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -197,7 +197,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 | 5 | `EnemyWater` | `Enemy refactor: water component` | L | done |
 | 6 | `EnemyMount` | `Enemy refactor: mount component` | M | done |
 | 7 | `EnemyFlight` | `Enemy refactor: flight component` | M | done |
-| 8 | `EnemyStatus` | `Enemy refactor: status component` | S | |
+| 8 | `EnemyStatus` | `Enemy refactor: status component` | S | done |
 | 9 | `EnemyLegion` | `Enemy refactor: legion component` | S | |
 | 10 | `EnemyLook` | `Enemy refactor: look component` | M | |
 | 11 | One-kind state into behaviours | `Enemy refactor: kind state into behaviours` | L | |
@@ -506,3 +506,6 @@ Not fixed by this plan. Add to it; the user decides.
 - A lurker in a tight spot stands idle for several rests: `EnemySiege._roam_tile` doesn't ask whether
   there is a way to the tile it picks (`lurk_way`), and a pick without one costs a whole further rest.
   The check alone doesn't cure it, it also takes more tries, which changes every lurker's dice.
+- A vampire that turns into a bat or lands while slowed is at full speed again, though it keeps the
+  frost's tint: `VampireBehavior` sets `speed` directly, past `set_walk_speed` (by reading only).
+- For step 13: `push_back`'s doc comment in `enemy.gd` sits above `can_be_pushed`.

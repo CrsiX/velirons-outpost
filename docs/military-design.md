@@ -147,7 +147,7 @@ The summoner's plant branch (no unlock of its own; priced like the fire summoner
 **thornlings** (`data/summons/thorn.tres`, `Summon` with `summon` "thorn"): slow, tough, hitting
 lightly. **Every blow roots** the enemy it hits (`Enemy.root`) for the druid's `root` stat at the
 moment of summoning: a rooted enemy can't walk (`Enemy._walk_factor` is 0) but fights, casts and
-shoots on; tendrils curl round its feet (`Enemy._draw_roots`, not on co-op clients). A root
+shoots on; tendrils curl round its feet (`EnemyStatus.draw_roots`, not on co-op clients). A root
 doesn't stack or refresh, and when it wears off the enemy can't be rooted again for
 `root_immunity`, so even a perfect druid holds an enemy only part of the time: control, not a
 lock. Flyers can't be rooted (thornlings can't reach them anyway). The druid is best against what

@@ -1,0 +1,113 @@
+class_name EnemyStatus
+extends Node
+## What has been done to an enemy that wears off (docs/military-design.md): an
+## ice mage's slow, a thornling's roots, the hero's net, and the immunity after
+## a spatial mage threw it back. A component of Enemy, like BarrierPart of a
+## building: Enemy.slow, root, net and push_back make one the first time they
+## change something, and every machine makes one when fx says "net" (a client
+## shows the net but never runs its timers). Enemy.status is null on an enemy
+## nothing has touched: check for null, or ask Enemy.is_slowed(), is_rooted(),
+## is_netted() and can_be_pushed().
+## It has no _process: Enemy._process calls tick at its place in the frame.
+
+## The enemy it works on, given when it is made.
+var enemy: Enemy
+## Walking speed factor of the slow, and the seconds left of it.
+var slow_factor := 1.0
+var slow_left := 0.0
+## Rooted: seconds left, and when it may be rooted again (Game.clock).
+var root_left := 0.0
+var root_free_at := -1.0
+## Seconds before a spatial mage can throw it back again (counts down below 0).
+var push_immune := 0.0
+## Seconds left under the hero's net: it neither moves nor attacks.
+var net_left := 0.0
+var _net_sprite: Sprite2D = null
+
+
+func _init(p_enemy: Enemy) -> void:
+	enemy = p_enemy
+	name = "EnemyStatus"
+
+
+func is_slowed() -> bool:
+	return slow_left > 0.0
+
+
+func is_rooted() -> bool:
+	return root_left > 0.0
+
+
+func is_netted() -> bool:
+	return net_left > 0.0
+
+
+## Ice: walks at `factor` of its speed for `seconds` (the strongest slow counts).
+func slow(factor: float, seconds: float) -> void:
+	if slow_left <= 0.0:
+		# Whatever it walks at now.
+		enemy.base_speed = enemy.speed
+		slow_factor = factor
+	else:
+		slow_factor = minf(slow_factor, factor)
+	slow_left = maxf(slow_left, seconds)
+	enemy.speed = enemy.base_speed * slow_factor
+	enemy.sprite.self_modulate = Color(0.65, 0.85, 1.0)
+
+
+## Rooted for `seconds`, and not again until the thornlings' root_immunity after it.
+func root(seconds: float) -> void:
+	root_left = seconds
+	root_free_at = enemy.game.clock + seconds + SummonData.find(&"thorn").root_immunity
+	enemy.queue_redraw()
+
+
+## Under the hero's net for `seconds`; fx "net" shows it to everyone.
+func net(seconds: float) -> void:
+	net_left = seconds
+	enemy.fx["net"] = true
+
+
+## One frame of the timers, host only: the throw-back immunity, the roots, the
+## slow, the net. Returns whether the net holds it (then the enemy waits).
+func tick(delta: float) -> bool:
+	push_immune -= delta
+	if root_left > 0.0:
+		root_left -= delta
+		if root_left <= 0.0:
+			# The roots let go.
+			enemy.queue_redraw()
+	if slow_left > 0.0:
+		slow_left -= delta
+		if slow_left <= 0.0:
+			# The frost wears off.
+			slow_factor = 1.0
+			enemy.speed = enemy.base_speed
+			enemy.sprite.self_modulate = Color.WHITE
+	if net_left > 0.0:
+		net_left -= delta
+		if net_left > 0.0:
+			return true
+		enemy.fx.erase("net")
+	return false
+
+
+## The net over it while `on` (fx says so and it lives), on every machine.
+func show_net(on: bool) -> void:
+	if on and _net_sprite == null:
+		_net_sprite = Art.sprite("net_pin")
+		_net_sprite.name = "Net"
+		enemy.add_child(_net_sprite)
+	if _net_sprite != null:
+		_net_sprite.visible = on
+
+
+## Roots: green-brown tendrils curling up round its feet (called from Enemy._draw).
+func draw_roots() -> void:
+	for i in 5:
+		var a := float(i) / 5.0 * TAU
+		var base := Vector2(cos(a) * 9.0, sin(a) * 4.0)
+		var tip := base * 0.4 + Vector2(0, -11.0 - 3.0 * float(i % 2))
+		var mid := (base + tip) * 0.5 + Vector2(cos(a + 1.2) * 4.0, 0)
+		enemy.draw_polyline(PackedVector2Array([base, mid, tip]), Color("15110d"), 3.2, true)
+		enemy.draw_polyline(PackedVector2Array([base, mid, tip]), Color("5a7a32") if i % 2 == 0 else Color("6a4a28"), 1.8, true)

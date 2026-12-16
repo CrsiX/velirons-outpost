@@ -76,13 +76,10 @@ var target_village: Village = null
 var jitter := Vector2.ZERO
 ## Walking speed without slows; ice mages slow it for a while.
 var base_speed := 1.0
-var _slow := 1.0
-var _slow_left := 0.0
-## Rooted by a thornling (root): seconds left, and when it may be rooted again (Game.clock).
-var _root_left := 0.0
-var _root_free_at := -1.0
-## Seconds before a spatial mage can throw it back again.
-var push_immune := 0.0
+## What wears off: slow, roots, the hero's net, the immunity to being thrown
+## back (EnemyStatus), or null: nothing has touched it yet. Made by slow, root,
+## net and push_back, and on every machine when fx says "net".
+var status: EnemyStatus = null
 ## Set by a behavior that moved the enemy itself this frame (rats off the road).
 var self_moved := false
 ## Came out of a lair that woke up this wave (WarningLights mark it).
@@ -171,9 +168,6 @@ var hurt_at := -INF
 var _haste := 1.0
 var _guard := 1.0
 var _haste_at := -INF
-## Seconds left under the hero's net (net): it neither moves nor attacks.
-var _net_left := 0.0
-var _net_sprite: Sprite2D = null
 
 
 func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: StringName) -> void:
@@ -242,41 +236,32 @@ func retarget(v: Village, rng: RandomNumberGenerator) -> void:
 
 ## Ice: walks at `factor` of its speed for `seconds` (the strongest slow counts).
 func slow(factor: float, seconds: float) -> void:
-	if _slow_left <= 0.0:
-		base_speed = speed  # (whatever it walks at now)
-		_slow = factor
-	else:
-		_slow = minf(_slow, factor)
-	_slow_left = maxf(_slow_left, seconds)
-	speed = base_speed * _slow
-	sprite.self_modulate = Color(0.65, 0.85, 1.0)
+	_status().slow(factor, seconds)
 
 
 func is_slowed() -> bool:
-	return _slow_left > 0.0
+	return status != null and status.is_slowed()
 
 
 ## A thornling's blow roots it in place for `seconds`: it can't walk (_walk_factor),
 ## but fights, casts and shoots on. Not a flyer, not while rooted, and not again
 ## until data/summons/thorn.tres root_immunity seconds after a root wore off. Whether it took.
 func root(seconds: float) -> bool:
-	if dead or flies() or _root_left > 0.0 or game.clock < _root_free_at:
+	if dead or flies() or is_rooted() or (status != null and game.clock < status.root_free_at):
 		return false
-	_root_left = seconds
-	_root_free_at = game.clock + seconds + SummonData.find(&"thorn").root_immunity
-	queue_redraw()
+	_status().root(seconds)
 	return true
 
 
 func is_rooted() -> bool:
-	return _root_left > 0.0
+	return status != null and status.is_rooted()
 
 
 ## Can the hero's net (ItemData.net_cooldown) hold it? Not a water-only kind, a
 ## boss ("pin_proof", or one with a name), one under a net already, or one
 ## that isn't up.
 func can_be_netted() -> bool:
-	return targetable() and _net_left <= 0.0 and habitat() != "water" and not data().pin_proof and given_name == ""
+	return targetable() and not is_netted() and habitat() != "water" and not data().pin_proof and given_name == ""
 
 
 ## Under the hero's net for `seconds`: no walking, no blows, no spells (its
@@ -284,41 +269,49 @@ func can_be_netted() -> bool:
 func net(seconds: float) -> void:
 	if not can_be_netted():
 		return
-	_net_left = seconds
-	fx["net"] = true
+	_status().net(seconds)
 	_set_moving(false)
 
 
 func is_netted() -> bool:
-	return _net_left > 0.0
+	return status != null and status.is_netted()
 
 
-## The net over it while fx says so (every machine).
+## The status component, made if it isn't there yet (only where something
+## changes: queries ask `status` and never make one).
+func _status() -> EnemyStatus:
+	if status == null:
+		status = EnemyStatus.new(self)
+		add_child(status)
+	return status
+
+
+## The net over it while fx says so (every machine). A co-op client has no
+## status until fx first says "net".
 func _show_net() -> void:
 	var on := fx.has("net") and not dead
-	if on and _net_sprite == null:
-		_net_sprite = Art.sprite("net_pin")
-		_net_sprite.name = "Net"
-		add_child(_net_sprite)
-	if _net_sprite != null:
-		_net_sprite.visible = on
+	if on:
+		_status().show_net(true)
+	elif status != null:
+		status.show_net(false)
 
 
 ## Spatial magic: thrown `tiles` back along its road (away from the village),
 ## at most once every `immunity` seconds. Returns whether it moved.
 ## Would a throw-back move it now (what push_back does)?
 func can_be_pushed() -> bool:
-	return push_immune <= 0.0 and (is_sieging() or (path.size() >= 2 and habitat() != "water"))
+	return (status == null or status.push_immune <= 0.0) and (is_sieging() or (path.size() >= 2 and habitat() != "water"))
 
 
 func push_back(tiles: float, immunity: float) -> bool:
-	if is_sieging() and push_immune <= 0.0:
-		push_immune = immunity
+	if is_sieging() and (status == null or status.push_immune <= 0.0):
+		_status().push_immune = immunity
 		siege.push_back(tiles)
 		return true
-	if push_immune > 0.0 or path.size() < 2 or habitat() == "water":
-		return false  # (water-bound monsters have no road to be thrown back along)
-	push_immune = immunity
+	if (status != null and status.push_immune > 0.0) or path.size() < 2 or habitat() == "water":
+		# Water-bound monsters have no road to be thrown back along.
+		return false
+	_status().push_immune = immunity
 	var left := tiles
 	var pos := grid_pos
 	var i := mini(path_index, path.size() - 1)
@@ -610,7 +603,7 @@ func give_mount(animal: StringName, base_hp: float) -> void:
 ## Its walking speed without slows is `v` now (a slow on it goes on).
 func set_walk_speed(v: float) -> void:
 	base_speed = v
-	speed = v * (_slow if _slow_left > 0.0 else 1.0)
+	speed = v * (status.slow_factor if is_slowed() else 1.0)
 
 
 ## Its mount is gone: `slain` (killed by `source`: Waves.mount_fell pays its
@@ -754,8 +747,9 @@ func set_fed(n: int) -> void:
 
 
 func _walk_factor() -> float:
-	if _root_left > 0.0 or (mount != null and mount.halt_left > 0.0):
-		return 0.0  # (held by roots, or a halberdier halted its mount)
+	if is_rooted() or (mount != null and mount.halt_left > 0.0):
+		# Held by roots, or a halberdier halted its mount.
+		return 0.0
 	return 1.0 if flies() or habitat() != "land" or data().ethereal else super._walk_factor()
 
 
@@ -1001,30 +995,20 @@ func _process(delta: float) -> void:
 		return
 	if data().submerges:
 		water.tick_dive(delta)
-	push_immune -= delta
 	if mount != null:
 		mount.tick(delta)
 	if decay != null:
 		decay.tick(delta)
 		if dead:
 			return
-	if _root_left > 0.0:
-		_root_left -= delta
-		if _root_left <= 0.0:
-			queue_redraw()  # (the roots let go)
-	if _slow_left > 0.0:
-		_slow_left -= delta
-		if _slow_left <= 0.0:  # the frost wears off
-			_slow = 1.0
-			speed = base_speed
-			sprite.self_modulate = Color.WHITE
-	if _net_left > 0.0:  # (the hero's net: it waits it out)
-		_net_left -= delta
-		if _net_left > 0.0:
-			_set_moving(false)
-			_update_visibility()
-			return
-		fx.erase("net")
+	# The throw-back immunity, the roots, the slow and the net run out here.
+	# The immunity is read only from outside this frame step (push_back,
+	# can_be_pushed), never by the calls above.
+	if status != null and status.tick(delta):
+		# The hero's net: it waits it out.
+		_set_moving(false)
+		_update_visibility()
+		return
 	# The behavior may hold the enemy in place (fighting, casting), or move it
 	# itself (rats going for a farm).
 	self_moved = false
@@ -1315,8 +1299,8 @@ func _draw() -> void:
 		var r := (data() as CommanderData).command_radius * Iso.HALF_W * 1.414
 		draw_ring(Vector2.ZERO, r, r * 0.5, Color(0.92, 0.84, 0.6, 0.26), 2.0)
 		draw_ring(Vector2.ZERO, r * 0.94, r * 0.47, Color(0.92, 0.84, 0.6, 0.14), 1.5)
-	if _root_left > 0.0 and not dead:
-		_draw_roots()
+	if status != null and status.is_rooted() and not dead:
+		status.draw_roots()
 	if channel_to != Vector2.INF and not dead:
 		# The necromancer's green beam to the corpse, flickering.
 		var to := Iso.to_world(channel_to) - position
@@ -1354,17 +1338,6 @@ func _draw_glint() -> void:
 func _bar_y() -> float:
 	var y := data().hp_bar_y
 	return y - 18.0 if mount != null and not data() is MountedData else y
-
-
-## Roots: green-brown tendrils curling up round its feet.
-func _draw_roots() -> void:
-	for i in 5:
-		var a := float(i) / 5.0 * TAU
-		var base := Vector2(cos(a) * 9.0, sin(a) * 4.0)
-		var tip := base * 0.4 + Vector2(0, -11.0 - 3.0 * float(i % 2))
-		var mid := (base + tip) * 0.5 + Vector2(cos(a + 1.2) * 4.0, 0)
-		draw_polyline(PackedVector2Array([base, mid, tip]), Color("15110d"), 3.2, true)
-		draw_polyline(PackedVector2Array([base, mid, tip]), Color("5a7a32") if i % 2 == 0 else Color("6a4a28"), 1.8, true)
 
 
 ## A ring on the ground round the enemy (a banner's reach, a commander's command, EnemyWater's song).
