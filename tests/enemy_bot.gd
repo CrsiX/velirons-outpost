@@ -209,7 +209,7 @@ func _test_thief() -> void:
 	var taken := 500 - int(v.economy.amount("gold"))
 	# max(randi(10, 20), 4 % of 500 = 20) = 20
 	check(stole and taken == 20 and th.loot_gold == 20 and not th.dead and v.intact_huts().size() == huts, "at the gate a thief steals max(wave..2x wave, 4 %%) of the gold (%d) and burns no hut" % taken)
-	check(logs.any(func(l: String) -> bool: return "stole 20 gold" in l) and th._sack != null and th._sack.visible, "logged; it carries a sack of coins")
+	check(logs.any(func(l: String) -> bool: return "stole 20 gold" in l) and th.sack != null and th.sack.visible, "logged; it carries a sack of coins")
 	await wait(1.0)
 	check(not th.dead and th.grid_pos.distance_to(start) < th.path[th.path_index - 1].distance_to(Vector2(v.gates[0])) + 50.0 and (th.behavior as ThiefBehavior).escaping, "it runs back the way it came")
 	# Killed on the way: its gold at once, the loot in its corpse; a gatherer brings it all home.
@@ -244,7 +244,7 @@ func _test_gargoyle() -> void:
 				slow = Vector2i(x, y)
 	var gob := spawn("goblin", Vector2(slow))
 	var ga := spawn("gargoyle", Vector2(slow))
-	check(slow != Vector2i(-1, -1) and gob._walk_factor() < 1.0 and ga._walk_factor() == 1.0 and ga.flies(), "swamps and fords slow a goblin (x%.1f), not a gargoyle" % gob._walk_factor())
+	check(slow != Vector2i(-1, -1) and gob.walk_factor() < 1.0 and ga.walk_factor() == 1.0 and ga.flies(), "swamps and fords slow a goblin (x%.1f), not a gargoyle" % gob.walk_factor())
 	# It looks like it flies: wings beat, it bobs, its shadow stays below.
 	var arts := {}
 	var offs := {}
@@ -252,7 +252,7 @@ func _test_gargoyle() -> void:
 		await get_tree().process_frame
 		arts[ga.sprite.texture] = true
 		offs[snappedf(ga.sprite.offset.y, 0.5)] = true
-	check(arts.size() == 2 and offs.size() > 3 and ga._shadow != null and ga._shadow.get_index() == 0, "it flaps its wings (2 poses), bobs up and down, and casts a shadow")
+	check(arts.size() == 2 and offs.size() > 3 and ga.shadow != null and ga.shadow.get_index() == 0, "it flaps its wings (2 poses), bobs up and down, and casts a shadow")
 	await clear_enemies()
 	# Ground melee can't go for it; ranged can.
 	var gate: Vector2i = v.gates[0]
@@ -573,7 +573,7 @@ func _test_vampire() -> void:
 	for k in 30:
 		await get_tree().process_frame
 		arts[va.sprite.texture] = true
-	check(arts.has(Art.tex("unit_vampire_bat")) and arts.has(Art.tex("unit_vampire_bat_flap")) and va._shadow != null and va._shadow.visible, "it beats its bat wings over its shadow")
+	check(arts.has(Art.tex("unit_vampire_bat")) and arts.has(Art.tex("unit_vampire_bat_flap")) and va.shadow != null and va.shadow.visible, "it beats its bat wings over its shadow")
 	check(is_equal_approx(hero.hp, hhp) and game.hero._pick_enemy() == null, "a bat doesn't bite, and the hero can't go for it")
 	var landed := await wait_until(func() -> bool: return not va.airborne, (EnemyData.find(&"vampire") as VampireData).bat_time + 3.0)
 	await wait(1.0)
@@ -1463,7 +1463,7 @@ func _test_riders() -> void:
 	r2.charge_ready = true
 	mh = r2.mount_hp
 	Combat.hit(game, hb, r2, 4.0, null, r2.hit_point())
-	check(is_equal_approx(mh - r2.mount_hp, 4.0 * MilitaryData.find(&"halberdier").vs_mounted) and r2._halt_left > 0.0 and not r2.charge_ready, "a halberdier does x%s to a mount, halts it and breaks its charge" % str(MilitaryData.find(&"halberdier").vs_mounted))
+	check(is_equal_approx(mh - r2.mount_hp, 4.0 * MilitaryData.find(&"halberdier").vs_mounted) and r2.halt_left > 0.0 and not r2.charge_ready, "a halberdier does x%s to a mount, halts it and breaks its charge" % str(MilitaryData.find(&"halberdier").vs_mounted))
 	# Riding off its road (a hunt): on foot it goes back to its road, so the
 	# end of where it rode never counts as reaching the village.
 	var chase_end := at + Vector2(2.0, 2.0)
@@ -1816,7 +1816,7 @@ func _test_ghosts() -> void:
 	var span := 0.0
 	for o: float in offs:
 		span = maxf(span, absf(o - offs.keys()[0]))
-	check(offs.size() > 8 and span >= 4.0 and bobber._shadow != null and bobber._shadow.visible and not bobber.flies(), "a ghost hovers: it bobs up and down (%d heights, %.1f px) over a shadow, and is no flyer" % [offs.size(), span])
+	check(offs.size() > 8 and span >= 4.0 and bobber.shadow != null and bobber.shadow.visible and not bobber.flies(), "a ghost hovers: it bobs up and down (%d heights, %.1f px) over a shadow, and is no flyer" % [offs.size(), span])
 	bobber.vanish()
 	var mover := spawn_ghost(home + Vector2(9, 0), stand_villager("builder", home))
 	var swayed := false
@@ -2301,7 +2301,7 @@ func _in_step(rep: Replicator, e: Enemy, copy: Enemy) -> bool:
 
 
 func _shadow_shown(e: Enemy) -> bool:
-	return e._shadow != null and e._shadow.visible and e._shadow.get_index() == 0
+	return e.shadow != null and e.shadow.visible and e.shadow.get_index() == 0
 
 
 func _test_replicated_undead(rep: Replicator) -> void:
@@ -2326,7 +2326,7 @@ func _test_replicated_flyers(rep: Replicator) -> void:
 	# A vampire into a bat and back (the change takes a moment).
 	var vp := _still("vampire", at)
 	var vp2 := _client_copy(rep, vp)
-	check(_in_step(rep, vp, vp2) and not vp2.airborne and not vp2.flies() and vp2._shadow == null, "a client's vampire: on its feet, no shadow")
+	check(_in_step(rep, vp, vp2) and not vp2.airborne and not vp2.flies() and vp2.shadow == null, "a client's vampire: on its feet, no shadow")
 	vp.set_airborne(true)
 	_send(rep, vp, vp2)
 	var bat := _client_copy(rep, vp)
@@ -2414,7 +2414,7 @@ func _test_replicated_thief(rep: Replicator) -> void:
 
 
 func _sack_shown(e: Enemy) -> bool:
-	return e._sack != null and e._sack.visible
+	return e.sack != null and e.sack.visible
 
 
 func _test_replicated_spells(rep: Replicator) -> void:

@@ -469,7 +469,7 @@ func _test_effects() -> void:
 	var away0 := w.grid_pos.distance_to(mid)
 	var pushed := await wait_until(func() -> bool: return w.grid_pos.distance_to(mid) > away0 + 0.5, 10.0)
 	check(pushed and best_d < sm[1].act_range(), "warp orbs throw the enemy back along its road, away from the village (%.1f -> %.1f tiles from the centre)" % [away0, w.grid_pos.distance_to(mid)])
-	check(w._push_immune > 0.0, "after a push it's immune to pushes for a while")
+	check(w.push_immune > 0.0, "after a push it's immune to pushes for a while")
 	if not pushed:
 		print("    push: tower %s at %s (range %.1f), unit %s state %d, enemy at %s sieging %s inside %s dead %s, best_d %.1f" % [sm[1].label(), sm[1].tile, sm[1].act_range(),
 			sm[0].label(), sm[0].state, w.current_tile(), w.sieging, game.player_village.rect.grow(-1).has_point(w.current_tile()), w.dead, best_d])

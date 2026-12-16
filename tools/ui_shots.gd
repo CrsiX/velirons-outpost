@@ -5879,7 +5879,7 @@ func _snakes() -> void:
 	await shot("snake_slither_b")
 	s.speed = 0.0
 	s.path = PackedVector2Array()
-	s._set_moving(false)
+	s.stand_still()
 	await _frames(10)
 	await shot("snake_coiled")
 	clear.call()

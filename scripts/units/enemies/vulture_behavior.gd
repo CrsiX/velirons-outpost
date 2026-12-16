@@ -45,7 +45,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		if state != State.FLEE:
 			_take_off(enemy, State.FLEE)
 		if _fly_to(enemy, _flee_to, delta):
-			enemy._set_moving(false)
+			enemy.stand_still()
 		return true
 	if state == State.FLEE:
 		state = State.FLY
@@ -54,7 +54,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			if super.tick(enemy, delta):
 				return true
 			if _fly_to(enemy, _foe_hit.grid_pos, delta):
-				enemy._set_moving(false)
+				enemy.stand_still()
 			return true
 		state = State.FLY
 		note(enemy, "%s stops chasing %s" % [enemy.label(), enemy.game.who(_foe_hit)])
@@ -72,7 +72,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			if _search_to == Vector2.INF or enemy.grid_pos.distance_to(_search_to) < 0.3:
 				_search_to = _search_point(enemy, vc.search_spread)
 			if _fly_to(enemy, _search_to, delta):
-				enemy._set_moving(false)
+				enemy.stand_still()
 		VulturePack.Mode.LEAVE:
 			_leave(enemy, delta, vc.hidden_time)
 	return true
@@ -83,7 +83,7 @@ func _land(enemy: Enemy, c: Corpse) -> void:
 	state = State.EAT
 	_meal = 0.0
 	_meal_on = c
-	enemy._set_moving(false)
+	enemy.stand_still()
 	enemy.set_landed(true)
 	enemy.face(c.grid_pos)
 	enemy.target_village.events.debug("%s lands on %s" % [enemy.label(), c.label()])
@@ -148,7 +148,7 @@ func _chasing(enemy: Enemy, chase: float) -> bool:
 func _leave(enemy: Enemy, delta: float, hidden_time: float) -> void:
 	var at_edge := pack.exit == Vector2i(-1, -1) or _fly_to(enemy, Vector2(pack.exit), delta)
 	if at_edge:
-		enemy._set_moving(false)
+		enemy.stand_still()
 	var seen := false
 	for v in enemy.game.villages:
 		seen = seen or enemy.game.fog.is_watched_by(v.id, enemy.current_tile())

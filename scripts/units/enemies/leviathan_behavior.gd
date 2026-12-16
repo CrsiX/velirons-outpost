@@ -31,8 +31,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	enemy.self_moved = true
 	if not _started:
 		_started = true
-		enemy.dive = Enemy.Dive.DOWN  # (it arrives under water)
-		enemy._show_dive()
+		enemy.start_under()
 	if state == State.SWIM:
 		_tick_swim(enemy, delta)
 	else:
@@ -52,7 +51,7 @@ func _tick_swim(enemy: Enemy, delta: float) -> void:
 	var there := _swim(enemy, delta)
 	if not there:
 		return
-	enemy._set_moving(false)
+	enemy.stand_still()
 	var someone := nearest_within(enemy, people(enemy.game), blast_r) != null
 	if someone or _idle >= _levi(enemy).idle_surface:
 		_come_up(enemy)

@@ -990,7 +990,7 @@ func _split(g: Enemy) -> void:
 		var start := g.grid_pos + side * 0.25 * (float(i) - (n - 1) / 2.0) * 2.0
 		var pts := PackedVector2Array([start])
 		for p in rest:
-			pts.append(p - g._jitter + c._jitter)
+			pts.append(p - g.jitter + c.jitter)
 		c.set_grid_pos(start)
 		c.follow(pts)
 		_add(c, target)

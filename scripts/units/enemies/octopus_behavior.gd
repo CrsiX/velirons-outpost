@@ -61,7 +61,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_plan = 2.0
 		_goal = _spot(enemy, _octo(enemy).arm_range - 0.5)
 	if _swim(enemy, delta):
-		enemy._set_moving(false)
+		enemy.stand_still()
 	_tick_arms(enemy, delta)
 	return true
 

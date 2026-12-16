@@ -60,7 +60,9 @@ var killed_by := Damage.Category.PURE
 var rises := 0
 ## The village this enemy is sent against (its raid hits that village's huts).
 var target_village: Village = null
-var _jitter := Vector2.ZERO
+## Its own small sideways offset from the tiles' middles, so a group doesn't
+## walk in single file (setup; none for a water-bound kind).
+var jitter := Vector2.ZERO
 ## Walking speed without slows; ice mages slow it for a while.
 var base_speed := 1.0
 var _slow := 1.0
@@ -69,7 +71,7 @@ var _slow_left := 0.0
 var _root_left := 0.0
 var _root_free_at := -1.0
 ## Seconds before a spatial mage can throw it back again.
-var _push_immune := 0.0
+var push_immune := 0.0
 ## Set by a behavior that moved the enemy itself this frame (rats off the road).
 var self_moved := false
 ## Came out of a lair that woke up this wave (WarningLights mark it).
@@ -116,10 +118,12 @@ var fed := 0
 var channel_to := Vector2.INF
 var _fly_t := 0.0
 var _fly_base := Vector2.ZERO
-var _shadow: Polygon2D
+## Its shadow on the ground while it flies or hovers; null until it first does.
+var shadow: Polygon2D
 ## A slime's colour (one of SlimeData.colors), rolled at spawn; "" for the rest.
 var color := ""
-var _sack: Sprite2D
+## The sack a thief's loot shows as (set_loot, set_cargo); null until it first has some.
+var sack: Sprite2D
 var dive := Dive.UP
 ## A ghost out of sight (docs/enemies-design.md §10.13): untargetable, harmless,
 ## and no villager runs from it. GhostBehavior sets it.
@@ -156,7 +160,7 @@ var _slither_from := Vector2.INF
 ## When it last stopped breaking in (game.clock; -INF: never), for the log.
 var _siege_left_at := -INF
 ## Seconds an intact gate has held it ("entry": "slip").
-var _slip := 0.0
+var slip_time := 0.0
 ## The hut it got to: Game.on_enemy_reached_gate burns this one.
 var raid_hut: Hut = null
 ## Inside the walls (docs/siege-design.md §5.3): whether it raids at all
@@ -200,7 +204,7 @@ var _ridden := 0.0
 var _ride_from := Vector2.ZERO
 var _dust_in := 0.0
 ## Seconds a halberdier's blow still halts its mount.
-var _halt_left := 0.0
+var halt_left := 0.0
 ## Seconds left under the hero's net (net): it neither moves nor attacks.
 var _net_left := 0.0
 var _net_sprite: Sprite2D = null
@@ -226,9 +230,9 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 	# A small sideways offset per enemy so groups don't walk in single file
 	# (not in deep water: monsters there keep to the tiles' middles).
 	if habitat() != "water":
-		_jitter = Vector2(randf_range(-0.18, 0.18), randf_range(-0.18, 0.18))
+		jitter = Vector2(randf_range(-0.18, 0.18), randf_range(-0.18, 0.18))
 	for t in route:
-		pts.append(Vector2(t) + _jitter)
+		pts.append(Vector2(t) + jitter)
 	home_tile = route[0]
 	set_grid_pos(pts[0])
 	follow(pts)
@@ -260,7 +264,7 @@ func retarget(v: Village, rng: RandomNumberGenerator) -> void:
 	leave_siege()
 	var pts := PackedVector2Array([grid_pos])
 	for t in route:
-		pts.append(Vector2(t) + _jitter)
+		pts.append(Vector2(t) + jitter)
 	follow(pts)
 	game.log_all(EventLog.Level.DEBUG, "%s turns from %s to %s" % [label(), old.village_name if old else "?", v.village_name])
 
@@ -333,17 +337,17 @@ func _show_net() -> void:
 ## at most once every `immunity` seconds. Returns whether it moved.
 ## Would a throw-back move it now (what push_back does)?
 func can_be_pushed() -> bool:
-	return _push_immune <= 0.0 and (sieging or (path.size() >= 2 and habitat() != "water"))
+	return push_immune <= 0.0 and (sieging or (path.size() >= 2 and habitat() != "water"))
 
 
 func push_back(tiles: float, immunity: float) -> bool:
-	if sieging and _push_immune <= 0.0:
-		_push_immune = immunity
+	if sieging and push_immune <= 0.0:
+		push_immune = immunity
 		_siege_push(tiles)
 		return true
-	if _push_immune > 0.0 or path.size() < 2 or habitat() == "water":
+	if push_immune > 0.0 or path.size() < 2 or habitat() == "water":
 		return false  # (water-bound monsters have no road to be thrown back along)
-	_push_immune = immunity
+	push_immune = immunity
 	var left := tiles
 	var pos := grid_pos
 	var i := mini(path_index, path.size() - 1)
@@ -422,13 +426,13 @@ func on_deep() -> bool:
 func _under_bridge_at(i: int) -> bool:
 	if i < 0 or i >= path.size():
 		return false
-	var t := Vector2i((path[i] - _jitter).round())
+	var t := Vector2i((path[i] - jitter).round())
 	if not game.map.is_bridge(t):
 		return false
 	if habitat() == "water":
 		return true
-	var a := Vector2i((path[i - 1] - _jitter).round()) if i > 0 else t
-	var b := Vector2i((path[i + 1] - _jitter).round()) if i + 1 < path.size() else t
+	var a := Vector2i((path[i - 1] - jitter).round()) if i > 0 else t
+	var b := Vector2i((path[i + 1] - jitter).round()) if i + 1 < path.size() else t
 	return a != t and b != t and not game.map.is_road(a) and not game.map.is_road(b)
 
 
@@ -442,7 +446,7 @@ func must_be_under() -> bool:
 		if habitat() == "water":
 			return true
 		for i in [path_index - 1, path_index]:
-			if i >= 0 and i < path.size() and Vector2i((path[i] - _jitter).round()) == t and _under_bridge_at(i):
+			if i >= 0 and i < path.size() and Vector2i((path[i] - jitter).round()) == t and _under_bridge_at(i):
 				return true
 		return false
 	return _under_bridge_at(path_index)
@@ -518,6 +522,18 @@ func surface() -> void:
 	if dive == Dive.UP or dive == Dive.SURFACING or must_be_under():
 		return
 	_set_dive(Dive.SURFACING)
+
+
+## Up this moment, without surfacing first (the bots put a water monster where
+## they need it).
+func come_up_at_once() -> void:
+	_set_dive(Dive.UP)
+
+
+## Under water from the start, without diving or a splash (a leviathan arrives so).
+func start_under() -> void:
+	dive = Dive.DOWN
+	_show_dive()
 
 
 func _set_dive(d: Dive) -> void:
@@ -684,6 +700,11 @@ func _set_moving(v: bool) -> void:
 		_show_art(unit_art())  # (coiled)
 
 
+## Stops its walking look (its behavior holds it where it is); its path stays.
+func stand_still() -> void:
+	_set_moving(false)
+
+
 ## Slithers (a snake: its kind's "slither" frames) instead of walking.
 func slithers() -> bool:
 	return data().slither > 0
@@ -764,7 +785,7 @@ func dismount(source: Node = null, slain := true) -> void:
 	mount_hp = 0.0
 	mount_max = 0.0
 	charge_ready = false
-	_halt_left = 0.0
+	halt_left = 0.0
 	Combat.burst(game, "dust", position, 0.7)
 	var rider := mounted_data().rider if mounted_data() != null else &""
 	if rider != "":
@@ -835,7 +856,7 @@ func _run_off(animal: StringName) -> void:
 ## A halberdier's blow: the mount stops for `seconds`.
 func halt(seconds: float) -> void:
 	if mount != "":
-		_halt_left = maxf(_halt_left, seconds)
+		halt_left = maxf(halt_left, seconds)
 
 
 ## Its charge is used up (a blow, or a halberdier broke it): it has to ride
@@ -849,8 +870,8 @@ func spend_charge() -> void:
 ## Counts the ground it rides: far enough without a fight, it charges (never
 ## while a scenario's errand leads it: scenario 9's Lysa).
 func _tick_ride(delta: float) -> void:
-	if _halt_left > 0.0:
-		_halt_left -= delta
+	if halt_left > 0.0:
+		halt_left -= delta
 	_ridden += grid_pos.distance_to(_ride_from)
 	_ride_from = grid_pos
 	if not charge_ready and errand == null and _ridden >= Config.MOUNTED_CHARGE_DISTANCE:
@@ -931,44 +952,49 @@ func set_fed(n: int) -> void:
 
 ## Starts flying: a shadow on the ground under it (drawn first), bobbing.
 func _take_off() -> void:
-	if _shadow == null:
-		_shadow = Polygon2D.new()
+	if shadow == null:
+		shadow = Polygon2D.new()
 		var ring := PackedVector2Array()
 		for i in 16:
 			var a := TAU * i / 16.0
 			ring.append(Vector2(cos(a) * 13.0, 2.0 + sin(a) * 5.0))
-		_shadow.polygon = ring
-		_shadow.color = Color(0, 0, 0, 0.28)
-		_shadow.show_behind_parent = true
-		add_child(_shadow)
-		move_child(_shadow, 0)
-	_shadow.visible = true
+		shadow.polygon = ring
+		shadow.color = Color(0, 0, 0, 0.28)
+		shadow.show_behind_parent = true
+		add_child(shadow)
+		move_child(shadow, 0)
+	shadow.visible = true
 	_fly_base = sprite.offset
 	_fly_t = randf() * TAU
 
 
 func _land() -> void:
-	if _shadow:
-		_shadow.visible = false
+	if shadow:
+		shadow.visible = false
 	_fly_base = sprite.offset
 
 
 func _walk_factor() -> float:
-	if _root_left > 0.0 or _halt_left > 0.0:
+	if _root_left > 0.0 or halt_left > 0.0:
 		return 0.0  # (held by roots, or a halberdier halted its mount)
 	return 1.0 if flies() or habitat() != "land" or data().ethereal else super._walk_factor()
+
+
+## What its walking speed is multiplied by now: by the ground under it, or 0 while roots or a halt hold it.
+func walk_factor() -> float:
+	return _walk_factor()
 
 
 ## A thief with stolen gold: it shows a coin sack.
 func set_loot(gold: int) -> void:
 	loot_gold = gold
-	if (gold > 0 or not loot_cargo.is_empty()) and _sack == null:
-		_sack = Art.sprite("sack")
-		_sack.position = Vector2(8, -22)
-		_sack.scale = Vector2.ONE * 0.8
-		add_child(_sack)
-	if _sack:
-		_sack.visible = gold > 0 or not loot_cargo.is_empty()
+	if (gold > 0 or not loot_cargo.is_empty()) and sack == null:
+		sack = Art.sprite("sack")
+		sack.position = Vector2(8, -22)
+		sack.scale = Vector2.ONE * 0.8
+		add_child(sack)
+	if sack:
+		sack.visible = gold > 0 or not loot_cargo.is_empty()
 
 
 ## A thief with a trade caravan's cargo (TradeCaravan.rob): it shows a sack too.
@@ -1076,6 +1102,12 @@ func guard() -> float:
 	return _guard
 
 
+## Looks for its leaders afresh the next time haste() or guard() is asked,
+## not up to 0.5 s later (the bots move leaders about).
+func refresh_lead() -> void:
+	_haste_at = -INF
+
+
 ## Who leads it (banners, commanders): sets _haste and _guard, every 0.5 s.
 func _lead() -> void:
 	if not data().legion:
@@ -1174,7 +1206,7 @@ func _process(delta: float) -> void:
 		return
 	if data().submerges:
 		_tick_dive(delta)
-	_push_immune -= delta
+	push_immune -= delta
 	if mount != "":
 		_tick_ride(delta)
 	if raised and decay_rate > 0.0:
@@ -1287,10 +1319,10 @@ func _held_at_gate(delta: float) -> bool:
 	var b = game.map.building_at(current_tile())
 	if not (b is Gate and b.barrier.holds()):
 		return false
-	if _slip == 0.0 and b.village:
+	if slip_time == 0.0 and b.village:
 		b.village.events.debug("%s is held up at %s" % [label(), b.label()])
-	_slip += delta
-	return _slip < Config.SIEGE_SLIP_TIME
+	slip_time += delta
+	return slip_time < Config.SIEGE_SLIP_TIME
 
 
 ## The road ended (it never got near enough to switch, e.g. raised at the
@@ -1424,7 +1456,7 @@ func _siege_tick(delta: float) -> bool:
 		breach = b
 		face(Vector2(n))
 		return true
-	follow(PackedVector2Array([grid_pos, Vector2(n) + _jitter]))
+	follow(PackedVector2Array([grid_pos, Vector2(n) + jitter]))
 	step_path(delta)
 	return true
 
@@ -1517,7 +1549,7 @@ func _raid_tick(v: Village, delta: float, how: String) -> bool:
 ## Walks to `to` inside its village (flyers straight there). False never: it is busy.
 func _raid_walk(to: Vector2i, delta: float) -> bool:
 	if flies():
-		follow(PackedVector2Array([grid_pos, Vector2(to) + _jitter]))
+		follow(PackedVector2Array([grid_pos, Vector2(to) + jitter]))
 	else:
 		var p := find_way(current_tile(), to)
 		if p.size() < 2:
@@ -1629,7 +1661,7 @@ func _lurk_tick(v: Village, delta: float) -> bool:
 		if n == here:
 			_set_moving(false)
 			return true
-		follow(PackedVector2Array([grid_pos, Vector2(n) + _jitter]))
+		follow(PackedVector2Array([grid_pos, Vector2(n) + jitter]))
 		step_path(delta)
 		return true
 	if not lurking:
@@ -1744,7 +1776,7 @@ func _siege_push(tiles: float) -> void:
 	breach = null
 	path = PackedVector2Array()
 	path_index = 0
-	set_grid_pos(Vector2(t) + _jitter)
+	set_grid_pos(Vector2(t) + jitter)
 	Combat.burst(game, "warp", position + Vector2(0, -16), 0.8)
 
 
@@ -1847,8 +1879,10 @@ func _fly(delta: float) -> void:
 	# (offset is in texture pixels: the sprite is drawn at half size)
 	var side := sin(_fly_t * 5.3) * 5.0 if bat else 0.0
 	sprite.offset = _fly_base + Vector2(side, (-16.0 - 4.0 * sin(_fly_t * (5.0 if bat else 3.2))) * 2.0)
-	if _shadow:  # (a vampire gets its shadow a moment after it starts to change)
-		_shadow.scale = Vector2.ONE * (1.0 - 0.12 * sin(_fly_t * 3.2))  # smaller while higher
+	# A vampire gets its shadow a moment after it starts to change.
+	if shadow:
+		# Smaller while higher.
+		shadow.scale = Vector2.ONE * (1.0 - 0.12 * sin(_fly_t * 3.2))
 
 
 ## Floats instead of walking (a ghost): bobs gently over its shadow, moving or not.
@@ -1861,8 +1895,9 @@ func _hover(delta: float) -> void:
 	var bob := sin(_fly_t * 2.4)
 	# (offset is in texture pixels: the sprite is drawn at half size)
 	sprite.offset = _fly_base + Vector2(0.0, (-7.0 - 3.0 * bob) * 2.0)
-	if _shadow:
-		_shadow.scale = Vector2.ONE * (1.0 - 0.1 * bob)  # smaller while higher
+	if shadow:
+		# Smaller while higher.
+		shadow.scale = Vector2.ONE * (1.0 - 0.1 * bob)
 
 
 func _draw() -> void:

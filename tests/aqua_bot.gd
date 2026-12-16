@@ -341,9 +341,9 @@ func _test_bridge() -> void:
 	for kind in ["leviathan", "crab"]:
 		var e := spawn(kind, a)
 		e.behavior = EnemyBehavior.new()  # (just follows its path)
-		e._set_dive(Enemy.Dive.UP)
+		e.come_up_at_once()
 		e.set_grid_pos(Vector2(a))
-		e.follow(PackedVector2Array([Vector2(a), Vector2(bridge) + e._jitter, Vector2(b) + e._jitter, Vector2(river_b[1]) + e._jitter, Vector2(river_b[2]) + e._jitter]))
+		e.follow(PackedVector2Array([Vector2(a), Vector2(bridge) + e.jitter, Vector2(b) + e.jitter, Vector2(river_b[1]) + e.jitter, Vector2(river_b[2]) + e.jitter]))
 		var seen := {"on": false, "up_on_bridge": false}
 		var through := await wait_until(func() -> bool:
 			if not is_instance_valid(e) or e.dead:
@@ -359,9 +359,9 @@ func _test_bridge() -> void:
 	var road := bridge + Vector2i.LEFT
 	var walker := spawn("crab", road)
 	walker.behavior = EnemyBehavior.new()
-	walker._set_dive(Enemy.Dive.UP)
+	walker.come_up_at_once()
 	walker.set_grid_pos(Vector2(road))
-	walker.follow(PackedVector2Array([Vector2(road), Vector2(bridge) + walker._jitter, Vector2(bridge + Vector2i.RIGHT) + walker._jitter, Vector2(bridge + Vector2i.RIGHT * 2) + walker._jitter]))
+	walker.follow(PackedVector2Array([Vector2(road), Vector2(bridge) + walker.jitter, Vector2(bridge + Vector2i.RIGHT) + walker.jitter, Vector2(bridge + Vector2i.RIGHT * 2) + walker.jitter]))
 	var stayed := {"up": true}
 	await wait_until(func() -> bool:
 		if not is_instance_valid(walker) or walker.dead:
@@ -386,13 +386,13 @@ func _a_tower_near(_p: Vector2) -> Tower:
 func _test_melee_reach() -> void:
 	var lev := spawn("leviathan", lake_near)
 	lev.behavior = EnemyBehavior.new()  # (held still and up)
-	lev._set_dive(Enemy.Dive.UP)
+	lev.come_up_at_once()
 	check(lev.melee_ok(Vector2(shore)) and is_equal_approx(lev.melee_reach(0.8), 1.5), "up next to the shore: melee reaches it from the tile beside it (reach %.1f)" % lev.melee_reach(0.8))
 	lev.set_grid_pos(Vector2(lake_mid))
 	check(not lev.melee_ok(Vector2(shore)), "out in the middle of the lake: out of any blade's reach")
 	var siren := spawn("siren", lake_near)
 	siren.behavior = EnemyBehavior.new()
-	siren._set_dive(Enemy.Dive.UP)
+	siren.come_up_at_once()
 	siren.set_grid_pos(Vector2(lake_block.position + Vector2i(3, 0)))  # (the rim: shallow water)
 	check(not siren.melee_ok(Vector2(shore)) and siren.melee_ok(Vector2(shore), true), "a siren in the water: no melee (a fire elemental's flames still reach her)")
 	siren.set_grid_pos(Vector2(shore))

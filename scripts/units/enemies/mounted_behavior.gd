@@ -273,7 +273,8 @@ func _escort(enemy: Enemy, delta: float) -> bool:
 		return true
 	if _lead.grid_pos.distance_to(enemy.grid_pos) <= Config.MOUNTED_ESCORT_RADIUS * 0.5:
 		return true
-	if not _ride_to(enemy, delta, _lead.grid_pos + enemy._jitter * 5.0):  # (riders side by side, not on one spot)
+	# Riders side by side, not on one spot.
+	if not _ride_to(enemy, delta, _lead.grid_pos + enemy.jitter * 5.0):
 		_lead = null  # (its soldiers are inside: it waits outside)
 	return true
 

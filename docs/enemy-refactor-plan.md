@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **step 0 done**. The table in "Steps" holds each step's status.
+Status: **steps 0 and 1 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -189,7 +189,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 | # | Step | Commit message | Size | Status |
 |---|---|---|---|---|
 | 0 | Baseline and missing tests | `Enemy refactor: baseline tests` | M | done |
-| 1 | No private access from outside | `Enemy refactor: public members for outside use` | S | |
+| 1 | No private access from outside | `Enemy refactor: public members for outside use` | S | done |
 | 2 | `Course` enum | `Enemy refactor: course enum` | M | |
 | 3 | `Undeath` enum, `EnemyDecay` | `Enemy refactor: undeath enum and decay component` | S | |
 | 4 | `EnemySiege` | `Enemy refactor: siege component` | L | |
@@ -251,7 +251,8 @@ Pure renames and small accessors; no logic. The style rule forbids reading anoth
   shows it with no splash, as now.
 - Bots: `_set_dive(UP)` becomes a documented `come_up_at_once()`; `_haste_at = -INF` becomes
   `refresh_lead()`; `_slip`, `_halt_left`, `_push_immune`, `_shadow` and `_sack` become public
-  (`slip_time`, `halt_left`, `push_immune`, `shadow`, `sack`).
+  (`slip_time`, `halt_left`, `push_immune`, `shadow`, `sack`); `_walk_factor()` (enemy_bot) is
+  asked through a public `walk_factor()`.
 
 Done when no script or bot outside `enemy.gd` reads an `Enemy` member with a leading `_`.
 

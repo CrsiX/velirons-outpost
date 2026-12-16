@@ -189,13 +189,13 @@ func _fight(enemy: Enemy, reach: float) -> bool:
 	if not _sheltered(target):
 		_strike(enemy, target)
 	enemy.face(target.grid_pos)
-	enemy._set_moving(false)
+	enemy.stand_still()
 	return true
 
 
 func _strike(enemy: Enemy, foe: Node) -> void:
 	enemy.face(foe.grid_pos)
-	enemy._set_moving(false)
+	enemy.stand_still()
 	if _attack_timer > 0.0:
 		return
 	_attack_timer = enemy.data().attack_cooldown / enemy.haste()
@@ -212,7 +212,7 @@ func _search(enemy: Enemy, delta: float, reach: float) -> void:
 		(target as Miner).drive_out(enemy)
 		return
 	if d <= reach * 0.75:
-		enemy._set_moving(false)
+		enemy.stand_still()
 		return
 	_detour_roll -= delta
 	if _detour == Vector2.INF and _detour_roll <= 0.0:
@@ -235,7 +235,7 @@ func on_damaged(_enemy: Enemy, source: Node) -> void:
 ## Flies towards `to` (grid), the way plotted again now and then.
 func _fly_to(enemy: Enemy, to: Vector2, delta: float) -> void:
 	if enemy.grid_pos.distance_to(to) < 0.1:
-		enemy._set_moving(false)
+		enemy.stand_still()
 		return
 	_replan -= delta
 	if _goal == Vector2.INF or _goal.distance_to(to) > 0.6 or _replan <= 0.0:
@@ -251,7 +251,7 @@ func _fly_to(enemy: Enemy, to: Vector2, delta: float) -> void:
 		pts.append(to)
 		enemy.follow(pts)
 	if enemy.walk_own(delta):
-		enemy._set_moving(false)
+		enemy.stand_still()
 
 
 ## The open tile nearest `p` (looking a few tiles round), else where it is.
