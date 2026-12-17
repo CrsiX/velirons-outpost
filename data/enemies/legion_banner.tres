@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_pgbkk"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_ftdu2"]
 [ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_7nwqe"]
+[ext_resource type="Script" uid="uid://0a0pss35e6j0" path="res://scripts/units/enemies/melee_behavior.gd" id="4_kd9k6"]
 
 [sub_resource type="Resource" id="Resource_r4r2c"]
 script = ExtResource("1_pgbkk")
@@ -12,6 +13,7 @@ script = ExtResource("2_ftdu2")
 
 [resource]
 script = ExtResource("3_7nwqe")
+behavior = ExtResource("4_kd9k6")
 display_name = "Legion Banner-bearer"
 description = "Carries the Legion's pale banner. Legion soldiers near it strike and shoot faster: kill it first."
 art = "legion_banner"

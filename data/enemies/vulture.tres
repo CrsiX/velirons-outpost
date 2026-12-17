@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_g8v1l"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_0ke61"]
 [ext_resource type="Script" uid="uid://c7g4cj72c2exu" path="res://scripts/units/enemies/vulture_data.gd" id="3_v8g6f"]
+[ext_resource type="Script" uid="uid://drdlfagfsumjs" path="res://scripts/units/enemies/vulture_behavior.gd" id="4_fzm9w"]
 
 [sub_resource type="Resource" id="Resource_ke6fl"]
 script = ExtResource("1_g8v1l")
@@ -32,7 +33,7 @@ hidden_time = 3.0
 chase = 6.0
 flee_time = 8.0
 flee_margin = 1.0
-behavior = "vulture"
+behavior = ExtResource("4_fzm9w")
 display_name = "Vulture"
 description = "Carrion birds that come for the dead left on the field. Every corpse they eat is loot lost, and each meal makes them stronger. They leave once nothing is left to eat."
 art = "vulture"

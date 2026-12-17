@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_61vdl"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_rp6p0"]
 [ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_agj6y"]
+[ext_resource type="Script" uid="uid://0a0pss35e6j0" path="res://scripts/units/enemies/melee_behavior.gd" id="4_hqpvx"]
 
 [sub_resource type="Resource" id="Resource_3iqe2"]
 script = ExtResource("1_61vdl")
@@ -12,6 +13,7 @@ script = ExtResource("2_rp6p0")
 
 [resource]
 script = ExtResource("3_agj6y")
+behavior = ExtResource("4_hqpvx")
 display_name = "Legion Footman"
 description = "A soldier of the Dread Legion, bound to Rhodri: pale, silent, and marching in step. A person, not a monster."
 art = "legion_footman"

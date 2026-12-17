@@ -435,9 +435,9 @@ func _run() -> void:
 	var cfg_ok := true
 	for kind in EnemyData.ids():
 		var e := EnemyData.find(kind)
-		cfg_ok = cfg_ok and e.display_name != "" and e.art != "" and e.hp > 0.0 and e.attack_cooldown > 0.0 and Enemy.BEHAVIORS.has(e.behavior)
+		cfg_ok = cfg_ok and e.display_name != "" and e.art != "" and e.hp > 0.0 and e.attack_cooldown > 0.0 and _is_behavior(e.behavior)
 		cfg_ok = cfg_ok and ResourceLoader.exists("res://art/unit_%s.svg" % e.art) and (not e.corpse or ResourceLoader.exists("res://art/corpse_%s.svg" % e.art))
-	check(cfg_ok, "every enemy kind has its name, art, HP, cooldown, a known behavior and its art")
+	check(cfg_ok, "every enemy kind has its name, art, HP, cooldown, a behavior script (an EnemyBehavior) and its art")
 	var mix_ok := true
 	for n in range(1, 16):
 		var comp := Config.wave_composition(n)
@@ -2146,3 +2146,12 @@ func _hunger_checks() -> void:
 		check(pop.starve_victim() != null, "with only named villagers left, one of them starves")
 		for civ: Civilian in civs:
 			civ.given_name = ""
+
+
+## Does `s` extend EnemyBehavior? (Asked of the script, so nothing is made.)
+func _is_behavior(s: Script) -> bool:
+	while s != null:
+		if s == EnemyBehavior:
+			return true
+		s = s.get_base_script()
+	return false

@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_lw07m"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_lkiil"]
 [ext_resource type="Script" uid="uid://bgp0qvx5c0d65" path="res://scripts/units/enemies/commander_data.gd" id="3_ad5pe"]
+[ext_resource type="Script" uid="uid://c8qis27ci8qob" path="res://scripts/units/enemies/commander_behavior.gd" id="4_y1c7b"]
 
 [sub_resource type="Resource" id="Resource_8a8sk"]
 script = ExtResource("1_lw07m")
@@ -20,7 +21,7 @@ rally_every = 25.0
 first_rally = 15.0
 rally = Array[StringName]([&"legion_footman", &"legion_footman", &"legion_guard"])
 downed = true
-behavior = "commander"
+behavior = ExtResource("4_y1c7b")
 display_name = "The Crowned King"
 description = "Rhodri on the field, the reworked crown on his head. His blows cleave, his soldiers fight harder near him, and he is not so easily killed."
 art = "legion_king"

@@ -39,7 +39,7 @@ static func can_carry(kind: StringName, given_name: String = "") -> bool:
 	var spec := EnemyData.find(kind)
 	if spec == null or given_name != "":
 		return false
-	return spec.habitat != "water" and not spec.flying and not spec.pin_proof and spec.behavior != "arm"
+	return spec.habitat != "water" and not spec.flying and not spec.pin_proof and spec.behavior != ArmBehavior
 
 
 ## `e` carries `id` from now on (shown by its glint).

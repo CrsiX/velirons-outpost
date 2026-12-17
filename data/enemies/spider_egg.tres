@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_u83sf"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_6uqsp"]
 [ext_resource type="Script" uid="uid://u64mcgt7uwbl" path="res://scripts/units/enemies/egg_data.gd" id="3_njmwu"]
+[ext_resource type="Script" uid="uid://c44todgss3lli" path="res://scripts/units/enemies/egg_behavior.gd" id="4_v62ns"]
 
 [sub_resource type="Resource" id="Resource_h63pc"]
 script = ExtResource("1_u83sf")
@@ -17,7 +18,7 @@ hatch_into = &"spiderling"
 hatch_time = 6.0
 wobble_time = 2.5
 shell_time = 4.0
-behavior = "egg"
+behavior = ExtResource("4_v62ns")
 display_name = "Spider egg"
 description = "A spider mother's egg. Smash it before it hatches."
 art = "spider_egg"

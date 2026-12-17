@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_6xmi0"]
 [ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_s7qy5"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_2765a"]
+[ext_resource type="Script" uid="uid://0a0pss35e6j0" path="res://scripts/units/enemies/melee_behavior.gd" id="5_6cphx"]
 
 [sub_resource type="Resource" id="Resource_wix1q"]
 script = ExtResource("1_6e0iy")
@@ -24,6 +25,7 @@ max_share = 0.35
 
 [resource]
 script = ExtResource("3_s7qy5")
+behavior = ExtResource("5_6cphx")
 display_name = "Skeleton"
 description = "A goblin's strength in bones. Its corpse gives gold, but no food."
 art = "skeleton"

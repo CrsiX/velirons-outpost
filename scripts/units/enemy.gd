@@ -12,29 +12,6 @@ signal reached_gate(enemy: Enemy)
 ## Gone without a fight (a rat that stopped bothering): no corpse, no gold.
 signal vanished(enemy: Enemy)
 
-const BEHAVIORS := {
-	"melee": preload("res://scripts/units/enemies/melee_behavior.gd"),
-	"witch": preload("res://scripts/units/enemies/witch_behavior.gd"),
-	"rat": preload("res://scripts/units/enemies/rat_behavior.gd"),
-	"thief": preload("res://scripts/units/enemies/thief_behavior.gd"),
-	"necromancer": preload("res://scripts/units/enemies/necromancer_behavior.gd"),
-	"vampire": preload("res://scripts/units/enemies/vampire_behavior.gd"),
-	"leviathan": preload("res://scripts/units/enemies/leviathan_behavior.gd"),
-	"siren": preload("res://scripts/units/enemies/siren_behavior.gd"),
-	"octopus": preload("res://scripts/units/enemies/octopus_behavior.gd"),
-	"arm": preload("res://scripts/units/enemies/arm_behavior.gd"),
-	"captain": preload("res://scripts/units/enemies/captain_behavior.gd"),
-	"commander": preload("res://scripts/units/enemies/commander_behavior.gd"),
-	"legion_archer": preload("res://scripts/units/enemies/legion_archer_behavior.gd"),
-	"spider_mother": preload("res://scripts/units/enemies/spider_mother_behavior.gd"),
-	"egg": preload("res://scripts/units/enemies/egg_behavior.gd"),
-	"wrathwood": preload("res://scripts/units/enemies/wrathwood_behavior.gd"),
-	"vulture": preload("res://scripts/units/enemies/vulture_behavior.gd"),
-	"mounted": preload("res://scripts/units/enemies/mounted_behavior.gd"),
-	"flee": preload("res://scripts/units/enemies/flee_behavior.gd"),
-	"ghost": preload("res://scripts/units/enemies/ghost_behavior.gd"),
-	"snake": preload("res://scripts/units/enemies/snake_behavior.gd"),
-}
 ## How many tiles farther a low_priority enemy (a spider egg) counts for
 ## whoever picks a target: anything else in reach comes first.
 const LOW_PRIORITY_TILES := 1000.0
@@ -168,7 +145,7 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 	home_tile = route[0]
 	set_grid_pos(pts[0])
 	follow(pts)
-	behavior = BEHAVIORS[d.behavior].new()
+	behavior = d.make_behavior()
 	if d.entry != "none" and habitat() != "water":
 		siege = EnemySiege.new(self)
 		add_child(siege)
@@ -572,7 +549,7 @@ func _become(new_kind: StringName) -> void:
 	max_hp = data().scaled_hp() * hp_scale
 	hp = max_hp * share
 	set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08))
-	behavior = BEHAVIORS[data().behavior].new()
+	behavior = data().make_behavior()
 	look.refresh()
 	if is_instance_valid(target_village):
 		target_village.events.debug("%s fights on as %s" % [old, label()])

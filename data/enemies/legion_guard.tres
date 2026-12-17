@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_gxm8v"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_583td"]
 [ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_5ym3p"]
+[ext_resource type="Script" uid="uid://0a0pss35e6j0" path="res://scripts/units/enemies/melee_behavior.gd" id="4_x66lb"]
 
 [sub_resource type="Resource" id="Resource_g7bb1"]
 script = ExtResource("1_gxm8v")
@@ -13,6 +14,7 @@ projectile = 0.5
 
 [resource]
 script = ExtResource("3_5ym3p")
+behavior = ExtResource("4_x66lb")
 display_name = "Legion Guardsman"
 description = "A Legion soldier behind a tall tower shield. Slow, tough, and arrows and bolts do only half to it."
 art = "legion_guard"

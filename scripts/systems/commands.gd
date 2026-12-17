@@ -714,7 +714,7 @@ func _debug(v: Village, a: Dictionary) -> Dictionary:
 				return fail("The armoury is full (%d)" % v.armoury.cap())
 		"spawn":
 			var kind := StringName(str(a.get("kind", "")))
-			if not EnemyData.exists(kind) or EnemyData.find(kind).behavior == "arm":
+			if not EnemyData.exists(kind) or EnemyData.find(kind).behavior == ArmBehavior:
 				return fail("Unknown enemy '%s'" % kind)
 			if kind == Wrathwoods.KIND:
 				if game.wrathwoods.debug_wake(v) == null:

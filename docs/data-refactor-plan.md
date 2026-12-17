@@ -312,7 +312,7 @@ Out of scope:
 - enum compares (`TreasureLoot.Kind`, `UnitFx.Kind`, `burst.gd`);
 - two variables compared (`army.gd`'s `kind == unit.kind`, the replicator,
   `enemy.gd`'s `p_kind != kind`);
-- `Enemy.BEHAVIORS` and `MilitaryUnit.BEHAVIORS` (see "Wanted later").
+- `MilitaryUnit.BEHAVIORS` (see "Wanted later"; the enemies' went into the data).
 
 ### Design
 
@@ -381,13 +381,10 @@ Out of scope:
 
 ### Wanted later (not in this phase)
 
-- **`Enemy.BEHAVIORS` and `MilitaryUnit.BEHAVIORS` move into the data**, as
-  `script_class` does for buildings: `EnemyData.behavior` becomes a `Script`
-  (today a string, `@export_enum`, looked up in `Enemy.BEHAVIORS`), and a
-  military unit's behaviour (`MilitaryUnit.BEHAVIORS`, by `role()`) a field of
-  `MilitaryData`. Left for phase 3, which reworks the enemy behaviours anyway;
-  doing it now would mean doing it twice. Military units go with it, so both
-  maps go the same way.
+- **`MilitaryUnit.BEHAVIORS` moves into the data**, as `script_class` does for
+  buildings: a military unit's behaviour (`MilitaryUnit.BEHAVIORS`, by
+  `role()`) becomes a field of `MilitaryData`. Enemies are done: `EnemyData.behavior`
+  is a `Script` and `EnemyData.make_behavior()` makes it.
 - **One `.tscn` per kind** (buildings, enemies, military units), the data
   naming its scene instead of a script: phase 6, with the feature folders.
 
@@ -463,8 +460,8 @@ hiding, thief loot). Three moves:
 - concerns several kinds share become child-node components: breaking in
   (siege), diving (water monsters), status effects (slow, root, throw-back),
   raised-undead decay;
-- `Enemy.BEHAVIORS` and `MilitaryUnit.BEHAVIORS` move into the data (phase 2,
-  "Wanted later").
+- the enemies' behaviours move into the data (`EnemyData.behavior`; the military
+  units' `BEHAVIORS` stay, see phase 2, "Wanted later").
 
 `Enemy` keeps movement, HP, death and targeting. The detailed plan is
 `docs/enemy-refactor-plan.md`. It moves only the enemies' `BEHAVIORS` (the military

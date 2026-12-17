@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_f5ob6"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_jjpqc"]
 [ext_resource type="Script" uid="uid://du8xau046yfa3" path="res://scripts/units/enemies/flee_data.gd" id="3_miosj"]
+[ext_resource type="Script" uid="uid://ce4r3v3g864dh" path="res://scripts/units/enemies/flee_behavior.gd" id="4_of12h"]
 
 [sub_resource type="Resource" id="Resource_um272"]
 script = ExtResource("1_f5ob6")
@@ -16,7 +17,7 @@ script = ExtResource("3_miosj")
 flee_search = 8.0
 flee_every = 3.0
 flee_time = 20.0
-behavior = "flee"
+behavior = ExtResource("4_of12h")
 display_name = "Horse"
 plural = "Horses"
 description = "A Legion rider's mount. Its corpse feeds a village; raised by a necromancer it bolts as an undead horse and soon falls apart."

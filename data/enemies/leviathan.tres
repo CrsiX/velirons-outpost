@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_qen2k"]
 [ext_resource type="Script" uid="uid://c03i3ld2pg8v1" path="res://scripts/units/enemies/leviathan_data.gd" id="3_12tne"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_wqwxn"]
+[ext_resource type="Script" uid="uid://83weaw24qm6w" path="res://scripts/units/enemies/leviathan_behavior.gd" id="5_g9ole"]
 
 [sub_resource type="Resource" id="Resource_83y4t"]
 script = ExtResource("1_w57vh")
@@ -33,7 +34,7 @@ idle_surface = 20.0
 flee_share = 0.25
 flee_min_up = 3.0
 move_on = 6.0
-behavior = "leviathan"
+behavior = ExtResource("5_g9ole")
 display_name = "Leviathan"
 description = "A sea serpent of the deep. It surfaces near the shore and blasts whoever is out there with a column of water, then dives and moves on."
 art = "leviathan"

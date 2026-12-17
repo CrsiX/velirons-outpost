@@ -78,7 +78,7 @@ necromancer's own corpse already used). A raised crab or siren never submerges.
 
 ## 4. Crab (amphibian)
 
-A goblin that can swim: `"behavior": "melee"` with the amphibian field and goblin-like stats
+A goblin that can swim: the melee behaviour (`MeleeBehavior`) with the amphibian field and goblin-like stats
 (`data/enemies/crab.tres`). It exists to make rivers and the sea a second front without a new mechanic.
 It submerges by itself while on deep tiles, never by choice, and at a gate burns a hut like a
 goblin.

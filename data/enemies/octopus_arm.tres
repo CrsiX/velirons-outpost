@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_1af45"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_jxrx0"]
 [ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_okjjx"]
+[ext_resource type="Script" uid="uid://esc4jnjuwfeg" path="res://scripts/units/enemies/arm_behavior.gd" id="4_nvs34"]
 
 [sub_resource type="Resource" id="Resource_cuaav"]
 script = ExtResource("1_1af45")
@@ -13,7 +14,7 @@ fire = 0.5
 
 [resource]
 script = ExtResource("3_okjjx")
-behavior = "arm"
+behavior = ExtResource("4_nvs34")
 display_name = "Tentacle"
 description = "An arm of the gigantic octopus."
 art = "octopus_arm"

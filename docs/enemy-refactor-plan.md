@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **steps 0 to 11 done**. The table in "Steps" holds each step's status.
+Status: **steps 0 to 12 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -201,7 +201,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 | 9 | `EnemyLegion` | `Enemy refactor: legion component` | S | done |
 | 10 | `EnemyLook` | `Enemy refactor: look component` | M | done |
 | 11 | One-kind state into behaviours | `Enemy refactor: kind state into behaviours` | L | done |
-| 12 | Behaviours named in the data | `Enemy refactor: behaviours in the data` | M | |
+| 12 | Behaviours named in the data | `Enemy refactor: behaviours in the data` | M | done |
 | 13 | Clean up and docs | `Enemy refactor: clean up and docs` | S | |
 
 ### Step 0: baseline and missing tests
@@ -457,8 +457,8 @@ As `BuildingData.script_class` does it, for enemies only.
 - `EnemyData.behavior` becomes `@export var behavior: Script`, and
   `make_behavior() -> EnemyBehavior` creates it. `Enemy.BEHAVIORS` goes.
 - **Every** file in `data/enemies/` names its script, also those that relied on the "melee"
-  default. Don't preload a default in `enemy_data.gd`: the behaviours use `EnemyData`, and that
-  would be a cycle.
+  default. Give `enemy_data.gd` no default: a file could then leave it out, and a save in the
+  editor strips a value equal to the default.
 - Comparisons with a string become a comparison with the class (`spec.behavior == ArmBehavior`):
   `commands.gd`, `item_drops.gd`, `EnemyData.is_lurker()` ("flee"), `debug_list_dialog.gd`,
   `library.gd`, and the enemy, sim and aqua bots.

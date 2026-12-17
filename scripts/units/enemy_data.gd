@@ -23,15 +23,13 @@ extends Resource
 ## (docs/enemies-design.md §9): only through a breach does anything on foot
 ## get in to burn one.
 
-## What it does besides walking to a gate (scripts/units/enemies/, Enemy.BEHAVIORS):
-## melee (fights defenders in its way and villagers in reach), witch, rat,
-## thief, necromancer, vampire, spider_mother, egg (a spider egg), mounted (a
-## rider), flee (the undead horse), ghost, wrathwood, vulture, snake,
-## leviathan, siren, octopus, arm (an octopus's arm), captain, commander,
-## legion_archer.
-@export_enum("melee", "witch", "rat", "thief", "necromancer", "vampire", "spider_mother", "egg",
-		"mounted", "flee", "ghost", "wrathwood", "vulture", "snake", "leviathan", "siren", "octopus",
-		"arm", "captain", "commander", "legion_archer") var behavior := "melee"
+## What it does besides walking to a gate: the script of its behaviour
+## (scripts/units/enemies/*_behavior.gd, an EnemyBehavior subclass: melee
+## fights defenders in its way and villagers in reach, the rest are the
+## kind's own). Every kind names one; the sim_bot checks it. No default here:
+## the plain kinds would then leave it out, and a save in the editor would
+## strip it from their files.
+@export var behavior: Script = null
 ## What the player calls it ("Goblin").
 @export var display_name := ""
 ## Its name for many ("Wolves"; "": display_name + "s").
@@ -250,6 +248,11 @@ static func pack_ids() -> Array[StringName]:
 	return out
 
 
+## A new behaviour of this kind (its enemy's `behavior`).
+func make_behavior() -> EnemyBehavior:
+	return behavior.new() as EnemyBehavior
+
+
 ## Its name for many ("Wolves").
 func plural_name() -> String:
 	return plural if plural != "" else display_name + "s"
@@ -258,7 +261,7 @@ func plural_name() -> String:
 ## A kind that lurks: breaks in by the siege field but can't hurt a barrier,
 ## and isn't a flyer or a fleeing raised horse (Enemy.lurker adds "on foot now").
 func is_lurker() -> bool:
-	return entry == "siege" and siege <= 0.0 and not flying and behavior != "flee"
+	return entry == "siege" and siege <= 0.0 and not flying and behavior != FleeBehavior
 
 
 ## Its library entry's name.

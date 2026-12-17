@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_6otpw"]
 [ext_resource type="Script" uid="uid://byr1u7cvmguqa" path="res://scripts/units/enemies/slime_data.gd" id="3_d5fyw"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_y3ndx"]
+[ext_resource type="Script" uid="uid://0a0pss35e6j0" path="res://scripts/units/enemies/melee_behavior.gd" id="5_45wq2"]
 
 [sub_resource type="Resource" id="Resource_yxuf0"]
 script = ExtResource("1_cld0e")
@@ -26,6 +27,7 @@ level = 3
 split_into = &"slime2"
 split_count = 2
 colors = Array[String](["red", "blue", "yellow", "green", "pink"])
+behavior = ExtResource("5_45wq2")
 display_name = "Big slime"
 library_name = "Slime"
 description = "Slain, it splits into two smaller slimes, and each of those into two more."

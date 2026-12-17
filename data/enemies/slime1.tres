@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_ep5dq"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_cu6hk"]
 [ext_resource type="Script" uid="uid://byr1u7cvmguqa" path="res://scripts/units/enemies/slime_data.gd" id="3_k7ywp"]
+[ext_resource type="Script" uid="uid://0a0pss35e6j0" path="res://scripts/units/enemies/melee_behavior.gd" id="4_86jbu"]
 
 [sub_resource type="Resource" id="Resource_qd5cg"]
 script = ExtResource("1_ep5dq")
@@ -15,6 +16,7 @@ poison = 0.0
 script = ExtResource("3_k7ywp")
 level = 1
 colors = Array[String](["red", "blue", "yellow", "green", "pink"])
+behavior = ExtResource("4_86jbu")
 display_name = "Small slime"
 description = "The smallest and quickest slime. It just dies. In the village, it burns a hut only a quarter of the time."
 art = "slime1"

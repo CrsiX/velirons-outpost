@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_nll4a"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_01e8v"]
 [ext_resource type="Script" uid="uid://bgp0qvx5c0d65" path="res://scripts/units/enemies/commander_data.gd" id="3_pqk3x"]
+[ext_resource type="Script" uid="uid://c8qis27ci8qob" path="res://scripts/units/enemies/commander_behavior.gd" id="4_o1cyn"]
 
 [sub_resource type="Resource" id="Resource_t4myk"]
 script = ExtResource("1_nll4a")
@@ -19,7 +20,7 @@ command_guard = 0.75
 rally_every = 30.0
 first_rally = 20.0
 rally = Array[StringName]([&"legion_footman", &"legion_footman"])
-behavior = "commander"
+behavior = ExtResource("4_o1cyn")
 display_name = "Legion Marshal"
 description = "The Dread Legion's marshal: he leads its soldiers in the field. Those near him strike faster and take less harm, and while he lives fresh soldiers keep coming down the roads."
 art = "legion_marshal"

@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_qs8vd"]
 [ext_resource type="Script" uid="uid://bdvnmpv40n2cc" path="res://scripts/units/enemies/siren_data.gd" id="3_g31mv"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_4obh6"]
+[ext_resource type="Script" uid="uid://br31yrr22ck5d" path="res://scripts/units/enemies/siren_behavior.gd" id="5_rvlpa"]
 
 [sub_resource type="Resource" id="Resource_8ibil"]
 script = ExtResource("1_5000k")
@@ -32,7 +33,7 @@ song_slow = 0.6
 hold_range = 4.0
 patience = 30.0
 max_hold = 60.0
-behavior = "siren"
+behavior = ExtResource("5_rvlpa")
 display_name = "Siren"
 description = "She sings from the water: our people are drawn towards her and fight slower. Melee can't reach her in the water, unless a High Priest blesses them."
 art = "siren"

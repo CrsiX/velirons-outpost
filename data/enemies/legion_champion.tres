@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_qi3am"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_x0qoh"]
 [ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_oe2aa"]
+[ext_resource type="Script" uid="uid://0a0pss35e6j0" path="res://scripts/units/enemies/melee_behavior.gd" id="4_qwxyt"]
 
 [sub_resource type="Resource" id="Resource_seasw"]
 script = ExtResource("1_qi3am")
@@ -13,6 +14,7 @@ projectile = 0.75
 
 [resource]
 script = ExtResource("3_oe2aa")
+behavior = ExtResource("4_qwxyt")
 display_name = "Court Champion"
 description = "The Pale Court's champion in pale plate, with a greatsword whose blows cleave through everyone around its target."
 art = "legion_champion"

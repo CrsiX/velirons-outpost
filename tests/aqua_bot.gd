@@ -236,7 +236,7 @@ func _test_config() -> void:
 	var no_reach: Array[StringName] = []
 	for id in EnemyData.ids():
 		var d := EnemyData.find(id)
-		var reads := (d.wave_mix != null and d.wave_mix.needs_water) or Enemy.BEHAVIORS[d.behavior].new() is AquaBehavior
+		var reads := (d.wave_mix != null and d.wave_mix.needs_water) or d.make_behavior() is AquaBehavior
 		if reads and d.reach <= 0.0:
 			no_reach.append(id)
 	check(no_reach.is_empty(), "every kind whose waves need water or that swims as an AquaBehavior sets its reach (missing: %s)" % str(no_reach))

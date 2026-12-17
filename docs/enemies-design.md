@@ -432,7 +432,7 @@ Tough and slow, pays food from its corpse.
     roams, and comes in through a breach her spiderlings (or anyone) make. She shelters behind
     her brood. Inside she burns a hut like any enemy (a raid destroys the hut directly; it isn't
     a blow). Spiderlings stay melee.
-- **Spider egg** (`spider_egg`, behavior `egg`, `"entry": "none"`): `"fixed_hp"`: always 1 HP,
+- **Spider egg** (`spider_egg`, behaviour `EggBehavior`, `"entry": "none"`): `"fixed_hp"`: always 1 HP,
   never scaled. It never moves and counts for the wave (an egg of a debug mother doesn't). After
   `hatch_time` it hatches (`Waves.hatch`) into `hatch_into` (a spiderling with its mother's HP
   scale, undead from an undead egg); the spiderling is counted before the egg is let go, so the

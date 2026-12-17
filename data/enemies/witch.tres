@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_4goxx"]
 [ext_resource type="Script" uid="uid://cy2naecvyfrnw" path="res://scripts/units/enemies/witch_data.gd" id="3_pxqa6"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_0ue7f"]
+[ext_resource type="Script" uid="uid://bvipdvyead23r" path="res://scripts/units/enemies/witch_behavior.gd" id="5_xykbj"]
 
 [sub_resource type="Resource" id="Resource_y13w3"]
 script = ExtResource("1_f8mxs")
@@ -28,7 +29,7 @@ spell_cooldown = 2.0
 enchant_ratio = 0.45
 spell_speed = 5.0
 spell_ignore_after = 20
-behavior = "witch"
+behavior = ExtResource("5_xykbj")
 display_name = "Witch"
 description = "No close combat: she stops at manned towers in range and bewitches their unit, which then stops shooting for a moment."
 art = "witch"

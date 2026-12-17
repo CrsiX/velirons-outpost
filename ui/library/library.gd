@@ -504,7 +504,7 @@ static func _mounted_facts(kind: StringName) -> PackedStringArray:
 		f.append("Once in, it kills a villager in their hut and is gone; it burns no hut")
 	if e is MountedData or _ridden(kind):
 		f.append("A halberdier does x%s damage to a mount" % _n(MilitaryData.find(&"halberdier").vs_mounted))
-	if e.behavior == "flee":
+	if e.behavior == FleeBehavior:
 		f.append("There is no living one: only a fallen mount's corpse. Raised by a necromancer it never fights: it bolts away from our people and falls apart")
 	return f
 

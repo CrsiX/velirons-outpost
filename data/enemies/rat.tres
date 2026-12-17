@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://clu4irjo7v7ep" path="res://scripts/units/enemies/pack_spawn.gd" id="2_lclod"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="3_yg1s8"]
 [ext_resource type="Script" uid="uid://cgwh68v5ljamr" path="res://scripts/units/enemies/rat_data.gd" id="4_k8ko8"]
+[ext_resource type="Script" uid="uid://c3l2a27lcmupl" path="res://scripts/units/enemies/rat_behavior.gd" id="5_xlmoa"]
 
 [sub_resource type="Resource" id="Resource_uavmj"]
 script = ExtResource("1_f7t2k")
@@ -31,7 +32,7 @@ vanish_after = 30.0
 give_up_after = 15.0
 give_up_check = 1.0
 give_up_chance = 0.5
-behavior = "rat"
+behavior = ExtResource("5_xlmoa")
 display_name = "Rat"
 description = "Comes in fast packs and goes for the farms, eating their food. Rats that get through a gate eat from the stores."
 art = "rat"

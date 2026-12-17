@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_gs58t"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_sfqxx"]
 [ext_resource type="Script" uid="uid://fcmwo1bu6qbk" path="res://scripts/units/enemies/legion_archer_data.gd" id="3_xyc6q"]
+[ext_resource type="Script" uid="uid://cijbu2k4ha248" path="res://scripts/units/enemies/legion_archer_behavior.gd" id="4_1i8u9"]
 
 [sub_resource type="Resource" id="Resource_niktb"]
 script = ExtResource("1_gs58t")
@@ -14,7 +15,7 @@ script = ExtResource("2_sfqxx")
 script = ExtResource("3_xyc6q")
 shoot_range = 3.2
 arrow_speed = 9.0
-behavior = "legion_archer"
+behavior = ExtResource("4_1i8u9")
 display_name = "Legion Archer"
 description = "A bowman of the Dread Legion. It stops to shoot whoever of ours is out in the open, from a little less than a watchtower's range."
 art = "legion_archer"

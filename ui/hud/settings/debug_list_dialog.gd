@@ -33,7 +33,7 @@ func _ready() -> void:
 		title.text = "Spawn enemy"
 		for kind in EnemyData.ids():
 			var ed := EnemyData.find(kind)
-			if ed.behavior == "arm":
+			if ed.behavior == ArmBehavior:
 				continue  # (an octopus's arm only comes with its octopus)
 			_add(ed.display_name, Art.tex("unit_" + ed.art), false,
 				_command.bind({"what": "spawn", "kind": String(kind)}))

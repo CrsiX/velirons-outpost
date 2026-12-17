@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_oyj5v"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_vlt0a"]
 [ext_resource type="Script" uid="uid://hed5sluq6s8f" path="res://scripts/units/enemies/wrathwood_data.gd" id="3_156xv"]
+[ext_resource type="Script" uid="uid://gx8lyqgws0gn" path="res://scripts/units/enemies/wrathwood_behavior.gd" id="4_mygwm"]
 
 [sub_resource type="Resource" id="Resource_cmncq"]
 script = ExtResource("1_oyj5v")
@@ -42,7 +43,7 @@ remember = 0.0005
 max_chance = 0.03
 from_wave = 8
 quiet_waves = 3
-behavior = "wrathwood"
+behavior = ExtResource("4_mygwm")
 display_name = "Wrathwood"
 description = "A tree that woke up under a forester's axe. It goes after him, then smashes his camp, and guards its old spot for good. Fire hurts it twice as much; arrows barely scratch it."
 art = "wrathwood"

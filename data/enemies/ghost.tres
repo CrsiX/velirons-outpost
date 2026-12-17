@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_aoxy6"]
 [ext_resource type="Script" uid="uid://erjxcdi6gib" path="res://scripts/units/enemies/ghost_data.gd" id="3_3i833"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_1gkkc"]
+[ext_resource type="Script" uid="uid://damwvvrwufr2f" path="res://scripts/units/enemies/ghost_behavior.gd" id="5_3o9aj"]
 
 [sub_resource type="Resource" id="Resource_yhb26"]
 script = ExtResource("1_nfy5q")
@@ -43,7 +44,7 @@ lurk_step = Vector2(3, 6)
 lurk_leash = 12.0
 roam_time = 20.0
 roam_leg = 8.0
-behavior = "ghost"
+behavior = ExtResource("5_3o9aj")
 display_name = "Ghost"
 description = "A restless spirit that hunts a single villager. Unseen unless lit by a light stone or a High Priest, and no blade or arrow can hurt it."
 art = "ghost"

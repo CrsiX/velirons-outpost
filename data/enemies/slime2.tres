@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_jgft4"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_l6jad"]
 [ext_resource type="Script" uid="uid://byr1u7cvmguqa" path="res://scripts/units/enemies/slime_data.gd" id="3_tffxb"]
+[ext_resource type="Script" uid="uid://0a0pss35e6j0" path="res://scripts/units/enemies/melee_behavior.gd" id="4_rho76"]
 
 [sub_resource type="Resource" id="Resource_uf3do"]
 script = ExtResource("1_jgft4")
@@ -17,6 +18,7 @@ level = 2
 split_into = &"slime1"
 split_count = 2
 colors = Array[String](["red", "blue", "yellow", "green", "pink"])
+behavior = ExtResource("4_rho76")
 display_name = "Slime"
 description = "Half of a big slime. Slain, it splits into two small slimes. In the village, it burns a hut only half of the time."
 art = "slime2"

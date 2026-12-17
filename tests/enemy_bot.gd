@@ -735,7 +735,7 @@ func _test_slimes() -> void:
 	check(s3.hp == 40.0 and s3.damage == EnemyData.find(&"orc").damage and s3.attack_cooldown == EnemyData.find(&"orc").attack_cooldown and s3.speed == EnemyData.find(&"orc").speed, "a big slime: 40 HP, an orc's blows and pace")
 	check(s3.hp == 2.0 * s2.hp and s2.hp == 2.0 * s1.hp and s3.damage == 2.0 * s2.damage and s2.damage == 2.0 * s1.damage, "each level has twice the HP and damage of the one below")
 	check(s1.speed > s2.speed and s2.speed == EnemyData.find(&"goblin").speed and s2.speed > s3.speed, "level 1 is fast, level 2 normal, level 3 slow")
-	check([s3, s2, s1].all(func(d: SlimeData) -> bool: return not d.corpse and d.behavior == "melee"), "slimes leave no corpse (nothing to raise) and walk the roads like goblins and orcs")
+	check([s3, s2, s1].all(func(d: SlimeData) -> bool: return not d.corpse and d.behavior == MeleeBehavior), "slimes leave no corpse (nothing to raise) and walk the roads like goblins and orcs")
 	check(s3.raid_chance == 1.0 and s2.raid_chance == 0.25 and s1.raid_chance == 0.1, "at the gate: a big slime always burns a hut, a slime a quarter, a small one a tenth of the time")
 	var first := 0
 	for n in range(1, 30):
@@ -844,9 +844,9 @@ func _test_spiders() -> void:
 	var sm := EnemyData.find(&"spider_mother") as SpiderMotherData
 	var egg_cfg := EnemyData.find(&"spider_egg") as EggData
 	var sl := EnemyData.find(&"spiderling")
-	check(sm.hp == 90.0 and sm.hp > EnemyData.find(&"orc").hp and sm.speed < EnemyData.find(&"orc").speed and sm.behavior == "spider_mother", "a spider mother: more HP than an orc (90), slower")
+	check(sm.hp == 90.0 and sm.hp > EnemyData.find(&"orc").hp and sm.speed < EnemyData.find(&"orc").speed and sm.behavior == SpiderMotherBehavior, "a spider mother: more HP than an orc (90), slower")
 	check(sm.corpse and sm.collect.gold > 0 and sm.collect.food == 0 and sm.resist.holy == 0.75, "her corpse brings gold, no food; holy x0.75 (Wilderness)")
-	check(not sl.corpse and sl.raid_chance == 0.0 and sl.speed == 1.8 and sl.behavior == "melee" and sl.siege > 0.0 and sl.gold_on_kill == 1, "spiderlings: goblin-like, break walls, burn no huts, no corpse, 1 gold")
+	check(not sl.corpse and sl.raid_chance == 0.0 and sl.speed == 1.8 and sl.behavior == MeleeBehavior and sl.siege > 0.0 and sl.gold_on_kill == 1, "spiderlings: goblin-like, break walls, burn no huts, no corpse, 1 gold")
 	check(sl.hp <= 2.0 * EnemyData.find(&"rat").hp and sl.damage <= 3.0 * EnemyData.find(&"rat").damage and sl.speed < EnemyData.find(&"rat").speed, "a spiderling is about a rat's strength (and rats stay the fastest)")
 	check(egg_cfg.hp == 1.0 and egg_cfg.fixed_hp and not egg_cfg.library and egg_cfg.entry == "none", "an egg: 1 HP, fixed; no library entry of its own")
 	var first := 0

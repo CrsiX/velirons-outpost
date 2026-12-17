@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="3_351kx"]
 [ext_resource type="Script" uid="uid://bsyde3v0lpo2n" path="res://scripts/units/enemies/snake_data.gd" id="4_qvp5p"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="5_qhv7n"]
+[ext_resource type="Script" uid="uid://ngt8wh7u4f7f" path="res://scripts/units/enemies/snake_behavior.gd" id="6_k2scr"]
 
 [sub_resource type="Resource" id="Resource_4y63h"]
 script = ExtResource("1_dg8uc")
@@ -29,7 +30,7 @@ max_share = 0.12
 [resource]
 script = ExtResource("4_qvp5p")
 hunt_radius = 6.0
-behavior = "snake"
+behavior = ExtResource("6_k2scr")
 display_name = "Snake"
 description = "Poisons whoever it bites. It can't break walls: it lurks outside them, out of the towers' reach, and goes for anyone working outside. Through a breach it kills a villager in their hut."
 art = "snake"

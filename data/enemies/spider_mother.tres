@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="3_l1im3"]
 [ext_resource type="Script" uid="uid://dmcno75rcq1hr" path="res://scripts/units/enemies/spider_mother_data.gd" id="4_8gqja"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="5_p07ua"]
+[ext_resource type="Script" uid="uid://dobpudjnajidw" path="res://scripts/units/enemies/spider_mother_behavior.gd" id="6_7qbab"]
 
 [sub_resource type="Resource" id="Resource_iog1j"]
 script = ExtResource("1_2yymm")
@@ -41,7 +42,7 @@ alarm_range = 4.0
 guard_radius = 2.5
 guard_count = 3
 alarm_cooldown = 12.0
-behavior = "spider_mother"
+behavior = ExtResource("6_7qbab")
 display_name = "Spider mother"
 description = "A huge, slow spider with a poisoned bite. Now and then she lays a clutch of eggs; threatened while few of her young are around her, she stops and lays more, and waits for them to hatch. She can't break walls: she waits outside for a breach."
 art = "spider_mother"

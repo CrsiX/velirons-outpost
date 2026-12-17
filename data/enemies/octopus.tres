@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_yuij1"]
 [ext_resource type="Script" uid="uid://c5ro3e8ncb1a3" path="res://scripts/units/enemies/octopus_data.gd" id="3_bp3lq"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_w118u"]
+[ext_resource type="Script" uid="uid://dk7ng8ucv154r" path="res://scripts/units/enemies/octopus_behavior.gd" id="5_wd63x"]
 
 [sub_resource type="Resource" id="Resource_im8vi"]
 script = ExtResource("1_k5ot3")
@@ -34,7 +35,7 @@ arm_respawn = 30.0
 arm_smash = 8.0
 smash_cooldown = 2.0
 dive_lockout = 20.0
-behavior = "octopus"
+behavior = ExtResource("5_wd63x")
 display_name = "Gigantic octopus"
 description = "Rare and huge. Its eight arms grab people near the shore and drag them into the deep. Cut an arm to free whoever it holds."
 art = "octopus"

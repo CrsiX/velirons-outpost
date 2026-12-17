@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_khoqa"]
 [ext_resource type="Script" uid="uid://hvfgiptowsle" path="res://scripts/units/enemies/mounted_data.gd" id="3_2urrn"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_hdjvt"]
+[ext_resource type="Script" uid="uid://o13tirlm13nx" path="res://scripts/units/enemies/mounted_behavior.gd" id="5_zfbd6"]
 
 [sub_resource type="Resource" id="Resource_hcy6t"]
 script = ExtResource("1_2xpwd")
@@ -25,7 +26,7 @@ mount = &"wolf"
 mount_hp = 18.0
 rider = &"goblin"
 hunts = "all"
-behavior = "mounted"
+behavior = ExtResource("5_zfbd6")
 display_name = "Goblin Raider"
 description = "A goblin on a wolf: fast, it rides round the village and runs down anyone outside. When the wolf falls, the goblin fights on."
 art = "goblin_raider"

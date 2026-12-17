@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_jwngp"]
 [ext_resource type="Script" uid="uid://bv0lefeene6o4" path="res://scripts/units/enemies/thief_data.gd" id="3_t3bdk"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_0a1vg"]
+[ext_resource type="Script" uid="uid://bjmfgao4jbtaw" path="res://scripts/units/enemies/thief_behavior.gd" id="5_pm14d"]
 
 [sub_resource type="Resource" id="Resource_lqup1"]
 script = ExtResource("1_1asss")
@@ -25,7 +26,7 @@ max_share = 0.15
 script = ExtResource("3_t3bdk")
 steal_share = 0.04
 rob_reach = 4.0
-behavior = "thief"
+behavior = ExtResource("5_pm14d")
 display_name = "Thief"
 description = "Quick on its feet. At a gate it burns nothing: it steals gold and runs back. It robs trade caravans too. Kill it to get the loot back."
 art = "thief"

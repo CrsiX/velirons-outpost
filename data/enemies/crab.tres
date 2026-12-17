@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_dud1g"]
 [ext_resource type="Script" uid="uid://bvxn6m4bjrb2l" path="res://scripts/units/enemy_data.gd" id="3_b7r2d"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_tpria"]
+[ext_resource type="Script" uid="uid://0a0pss35e6j0" path="res://scripts/units/enemies/melee_behavior.gd" id="5_4r7wj"]
 
 [sub_resource type="Resource" id="Resource_klnl3"]
 script = ExtResource("1_vt4on")
@@ -25,6 +26,7 @@ needs_water = true
 
 [resource]
 script = ExtResource("3_b7r2d")
+behavior = ExtResource("5_4r7wj")
 display_name = "Crab"
 description = "A goblin that swims: it comes up rivers and lakes, out of sight under deep water, and climbs out onto the roads."
 art = "crab"

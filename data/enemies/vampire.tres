@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_3node"]
 [ext_resource type="Script" uid="uid://knyc465laqge" path="res://scripts/units/enemies/vampire_data.gd" id="3_k34qt"]
 [ext_resource type="Script" uid="uid://bvgg3ugf2hxky" path="res://scripts/units/enemies/wave_mix.gd" id="4_1732x"]
+[ext_resource type="Script" uid="uid://cw77fphy13c04" path="res://scripts/units/enemies/vampire_behavior.gd" id="5_9qc01"]
 
 [sub_resource type="Resource" id="Resource_idvpf"]
 script = ExtResource("1_sruxx")
@@ -32,7 +33,7 @@ bat_below = 0.33
 bat_time = 10.0
 bat_speed = 1.8
 bat_gate_heal = 0.33
-behavior = "vampire"
+behavior = ExtResource("5_9qc01")
 display_name = "Vampire"
 description = "Drains life with its bites. Almost beaten, it turns into a bat once and flies away to heal."
 art = "vampire"

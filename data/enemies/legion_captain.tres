@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_0sklu"]
 [ext_resource type="Script" uid="uid://calm7gm84k2bg" path="res://scripts/core/resistances.gd" id="2_m1qml"]
 [ext_resource type="Script" uid="uid://bj7738kfq8vt1" path="res://scripts/units/enemies/captain_data.gd" id="3_wyny1"]
+[ext_resource type="Script" uid="uid://bty7eg1vn7hbl" path="res://scripts/units/enemies/captain_behavior.gd" id="4_fz044"]
 
 [sub_resource type="Resource" id="Resource_3eik7"]
 script = ExtResource("1_0sklu")
@@ -13,7 +14,7 @@ script = ExtResource("2_m1qml")
 [resource]
 script = ExtResource("3_wyny1")
 retreat_below = 0.3
-behavior = "captain"
+behavior = ExtResource("4_fz044")
 display_name = "Legion Captain"
 description = "Leads the Dread Legion's soldiers: plumed helm, a captain's cloak. It falls back when beaten instead of falling."
 art = "legion_captain"
