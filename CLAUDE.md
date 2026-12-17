@@ -39,6 +39,7 @@ A dark-fantasy isometric village-defense game in Godot 4.7 (GL Compatibility ren
 - The sandbox can't write `~/.local/share/godot`: run Godot through the `gd` wrapper described in the run-bots skill.
 - Headless runs can't render. Rendered runs (screenshots, a bot drawn for real) use a private virtual display, `xvfb-run -a` (works in the sandbox, software OpenGL); see the ui-screenshots and run-bots skills. The real X display (sandbox off) is only for watching.
 - This sandbox runs GDScript roughly 10x slower than a normal PC: judge timings relatively.
+- A sudden jump in the clock (a run that seems to have taken hours, a gap in the logs' times) always means the computer was suspended, even if the system records no suspend: don't look for another cause. Bots it hit are restarted once, and that is enough (run-bots skill).
 - After adding a `class_name`, import once (`gd --headless --path . --import`) or other scripts won't find it. After changing the map generator or the title scenes' map type / seed, rebake the title maps (rebake-title-maps skill).
 
 ## Test commands

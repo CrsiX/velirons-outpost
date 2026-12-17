@@ -24,3 +24,4 @@ rm -rf $XDG_DATA_HOME/velirons_outpost/logs; exit $rc
 4. Net: `tests/run_net_test.sh <path to gd>`. Everything in sequence: `GODOT=<gd> tests/run_all.sh`.
 5. Lint: `HOME=$SCRATCH GDLINT=venv/bin/gdlint tests/lint.sh` (any writable folder; an empty `HOME`, as `$TMPDIR` may be, fails with "Permission denied" on every file). If it can't execute, point `GDLINT` at a script running `venv/bin/python3 -m gdtoolkit.linter "$@"`.
 6. Baseline: everything passes; the only local exception is title_bot's frame-time check without `CI`. Game creation takes several seconds headless and the sandbox is slow: judge timings relatively.
+7. A sudden jump in the clock during a run (a bot that "took" hours, usually ending in a timeout) means the computer was suspended, always. Restart only the bots it hit, once; if they pass, the run counts as passed. No diagnosis, no repeated runs, no new full run. A bot that fails again without a jump is a real failure.
