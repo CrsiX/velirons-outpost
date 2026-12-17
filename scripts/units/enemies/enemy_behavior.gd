@@ -29,7 +29,7 @@ static func note(enemy: Enemy, text: String) -> void:
 
 
 ## Not part of any wave, and never goes for a village by road (camp guards,
-## wrathwoods): the wave's checks, warning lights and the timeline skip it.
+## wrathwoods, a water monster with a post): the wave's checks, warning lights and the timeline skip it.
 func wild() -> bool:
 	return false
 
@@ -107,6 +107,31 @@ func on_death(_enemy: Enemy) -> void:
 ## Called every frame on every machine (a co-op client too), for looks only.
 func animate(_enemy: Enemy, _delta: float) -> void:
 	pass
+
+
+## What this behavior draws over the enemy, called from `Enemy._draw` for a
+## living enemy after the roots and rings (a necromancer's beam). A behavior that
+## draws asks for its own redraw in `animate`.
+func draw(_enemy: Enemy) -> void:
+	pass
+
+
+## Does the enemy stay on the map after it died, still drawn and seen like any
+## enemy (a hatched egg's shell)? A co-op host goes on sending such a one.
+func stays_when_dead() -> bool:
+	return false
+
+
+## Is the enemy out of sight and out of reach (a faded ghost)? Untargetable,
+## harmless, no villager runs from it: ask Enemy.is_faded.
+func is_hidden() -> bool:
+	return false
+
+
+## How much bigger its sprite is drawn than its kind's size, as a factor (a
+## vulture grows with each meal). Enemy.apply_look_scale applies it.
+func look_scale() -> float:
+	return 1.0
 
 
 ## A fighter of any village near `enemy`: the hero, a soldier or an elemental

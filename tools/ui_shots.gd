@@ -6407,7 +6407,7 @@ func _vultures() -> void:
 	for i in 4:
 		vb.finish_meal(birds[0], 0.9)
 	await _frames(10)
-	print("grown: %s %d meals, %.0f / %.0f HP, power %.2f; %s %d meals, %.0f HP" % [birds[0].label(), birds[0].fed, birds[0].hp, birds[0].max_hp, birds[0].power, birds[1].label(), birds[1].fed, birds[1].max_hp])
+	print("grown: %s %d meals, %.0f / %.0f HP, power %.2f; %s %d meals, %.0f HP" % [birds[0].label(), vb.meals, birds[0].hp, birds[0].max_hp, birds[0].power, birds[1].label(), (birds[1].behavior as VultureBehavior).meals, birds[1].max_hp])
 	await shot("vultures_grown")
 	# The corpses gone: they take off and search, spreading out.
 	for c in g.corpses.corpses.duplicate():
@@ -6741,7 +6741,7 @@ func _ghosts() -> void:
 	g.camera.focus(Iso.to_world((e.grid_pos + Vector2(road)) / 2.0))
 	g.camera.zoom = Vector2(1.6, 1.6)
 	await _frames(5)
-	print("faded far: faded %s alpha %.2f dist %.1f scares %s" % [e.faded, e.modulate.a, e.grid_pos.distance_to(prey.grid_pos), e.scary()])
+	print("faded far: faded %s alpha %.2f dist %.1f scares %s" % [(e.behavior as GhostBehavior).faded, e.modulate.a, e.grid_pos.distance_to(prey.grid_pos), e.scary()])
 	await shot("ghost_faded")
 	# Lit by a light stone.
 	var spot := Vector2i((e.grid_pos + Vector2(2, 1)).round())
@@ -6749,7 +6749,7 @@ func _ghosts() -> void:
 	if stone != null:
 		g.construction.complete(stone)
 	await _game_wait(1.0)
-	print("lit: faded %s alpha %.2f" % [e.faded, e.modulate.a])
+	print("lit: faded %s alpha %.2f" % [(e.behavior as GhostBehavior).faded, e.modulate.a])
 	await shot("ghost_lit")
 	if stone != null:
 		stone.devastated = true
@@ -6759,17 +6759,17 @@ func _ghosts() -> void:
 	Engine.time_scale = 2.0
 	for i in 900:
 		await get_tree().process_frame
-		if not e.faded and e.grid_pos.distance_to(prey.grid_pos) < 2.0:
+		if not (e.behavior as GhostBehavior).faded and e.grid_pos.distance_to(prey.grid_pos) < 2.0:
 			break
 	Engine.time_scale = 1.0
 	g.camera.focus(Iso.to_world(prey.grid_pos))
 	await _frames(10)
-	print("hunting: faded %s alpha %.2f dist %.1f prey evading %s hp %.0f/%.0f" % [e.faded, e.modulate.a, e.grid_pos.distance_to(prey.grid_pos), prey.evading, prey.hp, prey.max_hp])
+	print("hunting: faded %s alpha %.2f dist %.1f prey evading %s hp %.0f/%.0f" % [(e.behavior as GhostBehavior).faded, e.modulate.a, e.grid_pos.distance_to(prey.grid_pos), prey.evading, prey.hp, prey.max_hp])
 	await shot("ghost_hunting")
 	await _game_wait(2.0)
 	g.camera.focus(Iso.to_world((e.grid_pos + prey.grid_pos) / 2.0))
 	await _frames(5)
-	print("chase: faded %s dist %.1f prey hp %.0f evading %s at home %s" % [e.faded, e.grid_pos.distance_to(prey.grid_pos), prey.hp, prey.evading, prey.at_home])
+	print("chase: faded %s dist %.1f prey hp %.0f evading %s at home %s" % [(e.behavior as GhostBehavior).faded, e.grid_pos.distance_to(prey.grid_pos), prey.hp, prey.evading, prey.at_home])
 	await shot("ghost_chase")
 	# The forester reaches home: the ghost lurks, strolling about.
 	Engine.time_scale = 2.0
@@ -6778,18 +6778,18 @@ func _ghosts() -> void:
 		if gb.mode == GhostBehavior.Mode.LURK:
 			break
 	Engine.time_scale = 1.0
-	print("lurk: mode %d retreats %d faded %s prey at home %s" % [gb.mode, gb.retreats, e.faded, prey.at_home])
+	print("lurk: mode %d retreats %d faded %s prey at home %s" % [gb.mode, gb.retreats, (e.behavior as GhostBehavior).faded, prey.at_home])
 	g.camera.focus(Iso.to_world(e.grid_pos))
 	var path := PackedStringArray()
 	for k in 6:
 		await _game_wait(1.5)
-		path.append("%s (%s)" % [str(e.grid_pos.snapped(Vector2(0.1, 0.1))), "faded" if e.faded else "solid"])
+		path.append("%s (%s)" % [str(e.grid_pos.snapped(Vector2(0.1, 0.1))), "faded" if (e.behavior as GhostBehavior).faded else "solid"])
 	print("lurk path: %s" % ", ".join(path))
 	await shot("ghost_lurk")
 	# Its victim retired: it roams faded, then vanishes.
 	g.population.retire(prey)
 	await _game_wait(1.0)
-	print("roaming: mode %d faded %s alpha %.2f" % [gb.mode, e.faded, e.modulate.a])
+	print("roaming: mode %d faded %s alpha %.2f" % [gb.mode, (e.behavior as GhostBehavior).faded, e.modulate.a])
 	await shot("ghost_roaming")
 	for i in 400:
 		await get_tree().process_frame

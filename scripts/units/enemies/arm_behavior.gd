@@ -5,6 +5,15 @@ extends EnemyBehavior
 
 ## The octopus it belongs to.
 var octopus: Enemy = null
+## With someone of ours in its grip (OctopusBehavior: HOLD). Towers shoot such
+## arms first where the scenario says so (Scenario.arms_first, ArmBehavior.holds).
+var holding := false
+
+
+## Does `e` hold one of ours? Only an octopus's arm can.
+static func holds(e: Enemy) -> bool:
+	var arm := e.behavior as ArmBehavior
+	return arm != null and arm.holding
 
 
 func tick(enemy: Enemy, _delta: float) -> bool:

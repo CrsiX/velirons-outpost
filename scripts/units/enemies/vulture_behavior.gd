@@ -16,6 +16,9 @@ enum State { FLY, EAT, CHASE, FLEE }
 ## Its pack (set by Waves when it spawns; a raised or debug one makes its own).
 var pack: VulturePack = null
 var state := State.FLY
+## Meals eaten: each one makes it bigger and stronger (finish_meal); a co-op
+## client has the host's count (set_meals).
+var meals := 0
 var _base_hp := 0.0
 var _base_power := 1.0
 var _meal := 0.0
@@ -119,12 +122,12 @@ func finish_meal(enemy: Enemy, roll: float) -> void:
 	var c := _meal_on
 	if not VulturePack.edible(c):
 		return
-	if enemy.fed < vc.max_meals:
+	if meals < vc.max_meals:
 		var gain := _base_hp * vc.grow
 		enemy.max_hp += gain
 		enemy.hp += gain
-		enemy.set_fed(enemy.fed + 1)
-		enemy.power = _base_power * (1.0 + vc.grow * enemy.fed)
+		set_meals(enemy, meals + 1)
+		enemy.power = _base_power * (1.0 + vc.grow * meals)
 		enemy.queue_redraw()
 	var v := enemy.target_village
 	if roll < vc.vanish_chance:
@@ -135,6 +138,16 @@ func finish_meal(enemy: Enemy, roll: float) -> void:
 		enemy.game.corpses.remove(c)
 	else:
 		v.events.debug("%s feeds on %s" % [enemy.label(), c.label()])
+
+
+## `n` meals eaten: drawn a little bigger with each (look_scale).
+func set_meals(enemy: Enemy, n: int) -> void:
+	meals = n
+	enemy.apply_look_scale()
+
+
+func look_scale() -> float:
+	return 1.0 + 0.1 * meals
 
 
 ## Still going for the one of ours that hurt it?

@@ -439,7 +439,7 @@ Tough and slow, pays food from its corpse.
   wave can't end in between.
   - It wobbles for the last `wobble_time`, faster towards the end, as the warning to the player
     (`EggBehavior.animate`, on every machine).
-  - Hatched, it becomes its broken shell (`unit_spider_egg_shell`, `Enemy.hatch_out`): out of
+  - Hatched, it becomes its broken shell (`unit_spider_egg_shell`, `EggBehavior.hatch_out`): out of
     the `enemies` group (nothing targets or counts it), for `shell_time`, then it fades. Co-op
     clients see the shell (`"sh"` in the enemy state).
   - **Low priority** (`"low_priority"`): towers (`MilitaryBehavior.enemies_near` sorts them
@@ -565,7 +565,7 @@ damage from projectiles and fire (frail birds).
 - **Killed:** gold, and a corpse of food and no gold; a necromancer can raise it (the raised bird
   is a pack of its own).
 - Co-op: each village's packs come for the corpses nearest it; clients see the landing (`ld`) and the
-  growth (`Enemy.fed`) through the replicator.
+  growth (`VultureBehavior.meals`) through the replicator.
 - Library: its own entry.
 
 ### 10.12 Wolves and riders (mounted enemies)
@@ -650,7 +650,7 @@ High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers:
   bearers and their branches, earth elementals, thornlings and the hero's sword can't target it
   (§3). Fire, magic and pure hurt it; holy most (its holy factor is final: `raised_holy` isn't
   added on top). The Inquisitor's holy melee and a fire elemental's blow count by their category.
-- **Faded or solid** (`Enemy.faded` / `set_faded`): faded is the default. Faded it can't be
+- **Faded or solid** (`GhostBehavior.faded` / `set_faded`, asked through `Enemy.is_faded()`): faded is the default. Faded it can't be
   targeted or hurt (shots in flight fizzle, splash skips it), can't attack, villagers don't run
   from it (`Enemy.scary()`), no warning light marks it, and it is drawn see-through
   (`faded_alpha`). It turns solid when:

@@ -727,7 +727,7 @@ func _pick_enemy() -> Enemy:
 	var found: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
-		if e.faded or not e.hurt_by(weapon_category()):
+		if e.is_faded() or not e.hurt_by(weapon_category()):
 			continue  # (a ghost: faded, or her weapon can't hurt it)
 		if (e.flies() and not reaches_flyers()) or not can_hit(e):
 			continue  # (flyers: out of a blade's reach, she only hits back; under water or out at sea: none)

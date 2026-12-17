@@ -313,9 +313,9 @@ func _test_robbery() -> void:
 	thief.follow(way)
 	tc.returning = false
 	tc._look = 999.0  # (the cart drives on regardless, so the thief gets it)
-	check(await wait_until(func() -> bool: return not thief.loot_cargo.is_empty() or thief.dead, 20.0), "a thief in reach robs the caravan")
+	check(await wait_until(func() -> bool: return not (thief.behavior as ThiefBehavior).loot_cargo.is_empty() or thief.dead, 20.0), "a thief in reach robs the caravan")
 	check(tc.cargo.is_empty() and tc.returning and not tc.dead, "the empty cart drives home unharmed")
-	var goods: Dictionary = thief.loot_cargo.get("goods", {})
+	var goods: Dictionary = (thief.behavior as ThiefBehavior).loot_cargo.get("goods", {})
 	check(int(goods.get("materials", 0)) == 40, "the thief carries the whole cargo")
 	kill(thief)
 	await frames(3)

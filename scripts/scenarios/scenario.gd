@@ -134,7 +134,7 @@ var army_upkeep := 1.0
 ## (or gone), the scenario is lost (the guild warehouse).
 var must_stand: Array[StringName] = []
 ## Towers and posts shoot an octopus's arm holding one of ours before any
-## other target (Enemy.holding; scenario 9's priest), not the octopus.
+## other target (ArmBehavior.holding; scenario 9's priest), not the octopus.
 var arms_first := false
 ## Corpses rot as usual (false: they lie until gathered or the next wave ends).
 var corpses_rot := true

@@ -205,11 +205,12 @@ func _test_thief() -> void:
 	var huts := v.intact_huts().size()
 	var start := Vector2(road_out(6))
 	var th := spawn("thief", start, 1.0, true)
-	var stole := await wait_until(func() -> bool: return th.loot_gold > 0 or th.dead, 30.0)
+	var tb := th.behavior as ThiefBehavior
+	var stole := await wait_until(func() -> bool: return tb.loot_gold > 0 or th.dead, 30.0)
 	var taken := 500 - int(v.economy.amount("gold"))
 	# max(randi(10, 20), 4 % of 500 = 20) = 20
-	check(stole and taken == 20 and th.loot_gold == 20 and not th.dead and v.intact_huts().size() == huts, "at the gate a thief steals max(wave..2x wave, 4 %%) of the gold (%d) and burns no hut" % taken)
-	check(logs.any(func(l: String) -> bool: return "stole 20 gold" in l) and th.sack != null and th.sack.visible, "logged; it carries a sack of coins")
+	check(stole and taken == 20 and tb.loot_gold == 20 and not th.dead and v.intact_huts().size() == huts, "at the gate a thief steals max(wave..2x wave, 4 %%) of the gold (%d) and burns no hut" % taken)
+	check(logs.any(func(l: String) -> bool: return "stole 20 gold" in l) and tb.sack != null and tb.sack.visible, "logged; it carries a sack of coins")
 	await wait(1.0)
 	check(not th.dead and th.grid_pos.distance_to(start) < th.path[th.path_index - 1].distance_to(Vector2(v.gates[0])) + 50.0 and (th.behavior as ThiefBehavior).escaping, "it runs back the way it came")
 	# Killed on the way: its gold at once, the loot in its corpse; a gatherer brings it all home.
@@ -333,7 +334,7 @@ func _test_necromancer() -> void:
 	var nec := spawn("necromancer", at)
 	var nb := nec.behavior as NecromancerBehavior
 	var started := await wait_until(func() -> bool: return nb.corpse == c, 5.0)
-	check(started and nec.channel_to == c.grid_pos and c.raising_by == nec, "a necromancer stops at a corpse and channels on it (the green beam)")
+	check(started and nb.channel_to == c.grid_pos and c.raising_by == nec, "a necromancer stops at a corpse and channels on it (the green beam)")
 	await wait((EnemyData.find(&"necromancer") as NecromancerData).cast_time * 0.6)
 	check(game.corpses.corpses.has(c), "slowly: nothing rises before its cast time is up")
 	var risen := await wait_until(when_gone(c, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), 10.0)
@@ -345,7 +346,7 @@ func _test_necromancer() -> void:
 	var full: float = EnemyData.find(&"goblin").scaled_hp() * 2.0
 	check(is_equal_approx(g.max_hp, full * 0.5) and g.modulate.g > g.modulate.r, "with half the HP of the original (%.0f of %.0f), pale and green" % [g.max_hp, full])
 	check(raise_levels.size() == 1 and raise_levels[0] == EventLog.Level.INFO and logs.any(func(l: String) -> bool: return "A necromancer raised a dead goblin" in l), "the first raise is logged (Info)")
-	check(nec.channel_to == Vector2.INF and nb.corpse == null, "the necromancer walks on")
+	check(nb.channel_to == Vector2.INF and nb.corpse == null, "the necromancer walks on")
 	# Right after a raise it won't start the next spell for a while.
 	var c3 := game.corpses.spawn("orc", game.waves.wave, nec.grid_pos + Vector2(-1.0, 0.5))
 	var soon := await wait_until(func() -> bool: return nb.corpse == c3, (EnemyData.find(&"necromancer") as NecromancerData).cast_time * 0.5)
@@ -401,7 +402,7 @@ func _test_necromancer() -> void:
 	await wait_until(func() -> bool: return nb.corpse == c4, 5.0)
 	game.corpses.remove(c4)
 	await wait(1.0)
-	check(nb.corpse == null and nec.channel_to == Vector2.INF and not get_tree().get_nodes_in_group("enemies").any(func(e: Enemy) -> bool: return e.is_raised() and not e.dead), "the corpse gone mid-spell: the cast is lost")
+	check(nb.corpse == null and nb.channel_to == Vector2.INF and not get_tree().get_nodes_in_group("enemies").any(func(e: Enemy) -> bool: return e.is_raised() and not e.dead), "the corpse gone mid-spell: the cast is lost")
 	# One of our fighters near: it stands and waits for its next raise.
 	await clear_corpses()
 	nec.speed = EnemyData.find(&"necromancer").speed
@@ -921,15 +922,15 @@ func _test_spiders() -> void:
 	var wobbled := false
 	var t := 0.0
 	var hatch_t := float(egg_cfg.hatch_time)
-	while t < hatch_t + 1.0 and not eggs.all(func(e: Enemy) -> bool: return e.shell):
-		if eggs.any(func(e: Enemy) -> bool: return not e.shell and absf(e.sprite.rotation) > 0.05):
+	while t < hatch_t + 1.0 and not eggs.all(func(e: Enemy) -> bool: return _egg(e).shell):
+		if eggs.any(func(e: Enemy) -> bool: return not _egg(e).shell and absf(e.sprite.rotation) > 0.05):
 			wobbled = true
 		await wait(0.1)
 		t += 0.1
 	check(wobbled, "eggs wobble before they hatch")
 	await frames(2)
 	var lings := _of_kind("spiderling")
-	check(eggs.all(func(e: Enemy) -> bool: return is_instance_valid(e) and e.shell and not e.is_in_group("enemies") and e.sprite.texture == Art.tex("unit_spider_egg_shell")), "hatched, each egg is a broken shell nothing can target")
+	check(eggs.all(func(e: Enemy) -> bool: return is_instance_valid(e) and _egg(e).shell and not e.is_in_group("enemies") and e.sprite.texture == Art.tex("unit_spider_egg_shell")), "hatched, each egg is a broken shell nothing can target")
 	check(lings.size() == eggs.size() and lings.all(func(e: Enemy) -> bool: return e.path.size() >= 2 and e.target_village == m.target_village), "a spiderling out of every egg (%d), walking to the village" % lings.size())
 	check(game.waves._alive == alive0 + 1 + lings.size(), "the spiderlings count for the wave instead of the eggs")
 	villager.grid_pos = lings[0].grid_pos + Vector2(0.5, 0.0)
@@ -1021,7 +1022,7 @@ func _test_spiders() -> void:
 	var hp0 := eggs[0].hp
 	eggs[0].take_damage(0.1, null, Damage.Category.HOLY)
 	check(absf((hp0 - eggs[0].hp) - 0.1 * 0.75 * float((EnemyData.find(&"necromancer") as NecromancerData).raised_holy)) < 0.001, "holy damage hurts undead eggs x%s more" % (EnemyData.find(&"necromancer") as NecromancerData).raised_holy)
-	await wait_until(func() -> bool: return eggs.all(func(e: Enemy) -> bool: return not is_instance_valid(e) or e.shell), hatch_t + 2.0)
+	await wait_until(func() -> bool: return eggs.all(func(e: Enemy) -> bool: return not is_instance_valid(e) or _egg(e).shell), hatch_t + 2.0)
 	await frames(2)
 	lings = _of_kind("spiderling")
 	check(not lings.is_empty() and lings.all(func(e: Enemy) -> bool: return e.is_undead() and not e.is_raised() and e.decay == null and Soldier.hunt_class(e) == "unholy"), "their spiderlings are undead (unholy, no drain)")
@@ -1319,10 +1320,10 @@ func _test_vultures() -> void:
 	check(landed and _is_landed(v) and not v.flies() and v.grid_pos.distance_to(meal.grid_pos) < 0.8 and vb.pack.target == meal, "it flies to the corpse and lands on it: a ground target now")
 	var base_hp := v.max_hp
 	vb.finish_meal(v, 0.9)
-	check(v.fed == 1 and absf(v.max_hp - base_hp * 1.25) < 0.01 and absf(v.power - 1.25) < 0.01 and game.corpses.corpses.has(meal), "a meal: +25 %% HP and damage; this time the corpse stays (%d meals, %.1f HP)" % [v.fed, v.max_hp])
+	check(vb.meals == 1 and absf(v.max_hp - base_hp * 1.25) < 0.01 and absf(v.power - 1.25) < 0.01 and game.corpses.corpses.has(meal), "a meal: +25 %% HP and damage; this time the corpse stays (%d meals, %.1f HP)" % [vb.meals, v.max_hp])
 	for i in 6:
 		vb.finish_meal(v, 0.9)
-	check(v.fed == int(vc.max_meals) and absf(v.max_hp - base_hp * 2.0) < 0.01 and absf(v.power - 2.0) < 0.01, "at most %d meals: twice as strong (%.1f HP)" % [int(vc.max_meals), v.max_hp])
+	check(vb.meals == int(vc.max_meals) and absf(v.max_hp - base_hp * 2.0) < 0.01 and absf(v.power - 2.0) < 0.01, "at most %d meals: twice as strong (%.1f HP)" % [int(vc.max_meals), v.max_hp])
 	vb.finish_meal(v, 0.1)
 	await frames(3)
 	check(not is_instance_valid(meal) or not game.corpses.corpses.has(meal), "after a meal the corpse may be gone (vanish_chance)")
@@ -1698,7 +1699,7 @@ func _test_ghosts() -> void:
 	var alive0: int = w._alive
 	var g := spawn_ghost(Vector2(road_out(10)), null, true, 1000.0)
 	await frames(3)
-	check(g.faded and g.modulate.a < 0.5 and not g.targetable() and w._alive == alive0 + 1, "a ghost counts for the wave, faded: untargetable and 20 %% opaque (alpha %.2f)" % g.modulate.a)
+	check((g.behavior as GhostBehavior).faded and g.modulate.a < 0.5 and not g.targetable() and w._alive == alive0 + 1, "a ghost counts for the wave, faded: untargetable and 20 %% opaque (alpha %.2f)" % g.modulate.a)
 	# Damage while faded: none. Solid: melee and projectile x0, the rest by its table.
 	var dmg := {"melee": 10.0, "projectile": 10.0, "magical": 10.0, "pure": 10.0, "fire": 10.0, "holy": 10.0}
 	var cats := {"melee": Damage.Category.MELEE, "projectile": Damage.Category.PROJECTILE, "magical": Damage.Category.MAGICAL, "pure": Damage.Category.PURE, "fire": Damage.Category.FIRE, "holy": Damage.Category.HOLY}
@@ -1706,7 +1707,7 @@ func _test_ghosts() -> void:
 	for cat: String in dmg:
 		g.take_damage(dmg[cat], null, cats[cat])
 	check(g.hp == hp0, "faded, it takes no damage of any kind")
-	g.set_faded(false)
+	(g.behavior as GhostBehavior).set_faded(g, false)
 	var got := {}
 	for cat: String in dmg:
 		var before := g.hp
@@ -1722,7 +1723,7 @@ func _test_ghosts() -> void:
 	check(no.all(func(k: String) -> bool: return not can[k]) and yes.all(func(k: String) -> bool: return can[k]), "archers, bowmen, shield bearers and their branches, earth and thorn summoners: can't face it; fire summoners, mages, the acolyte line (and healers, who deal no damage): can (%s)" % str(can))
 	var tower: Building = game.world.towers()[0]
 	g.set_grid_pos(Vector2(tower.tile) + Vector2(1, 1))
-	g.set_faded(false)
+	(g.behavior as GhostBehavior).set_faded(g, false)
 	var near_archer := MilitaryBehavior.enemies_near(tower, 30.0, MilitaryUnit.new("archer"))
 	var near_fire := MilitaryBehavior.enemies_near(tower, 30.0, MilitaryUnit.new("fire_mage"))
 	check(near_archer.is_empty() and near_fire.has(g), "a tower's archer finds no target in a revealed ghost, a fire mage does")
@@ -1734,9 +1735,9 @@ func _test_ghosts() -> void:
 	# Villagers see it only solid.
 	var c := stand_villager("builder", Vector2(road_out(10)) + Vector2(0, 1))
 	g.set_grid_pos(c.grid_pos + Vector2(0.5, 0))
-	g.set_faded(true)
+	(g.behavior as GhostBehavior).set_faded(g, true)
 	check(not c.enemy_nearby() and not g.scary(), "a faded ghost next to a villager doesn't scare them")
-	g.set_faded(false)
+	(g.behavior as GhostBehavior).set_faded(g, false)
 	check(c.enemy_nearby() and g.scary(), "a solid one does")
 	g.vanish()
 	await clear_enemies()
@@ -1746,16 +1747,16 @@ func _test_ghosts() -> void:
 	game.construction.complete(stone)
 	var g2 := spawn_ghost(Vector2(spot) + Vector2(3, 0), null, true, 1000.0)
 	await wait(0.6)
-	check(not g2.faded and g2.targetable() and g2.modulate.a > 0.9, "within a light stone's light it is revealed: solid and targetable")
+	check(not (g2.behavior as GhostBehavior).faded and g2.targetable() and g2.modulate.a > 0.9, "within a light stone's light it is revealed: solid and targetable")
 	g2.set_grid_pos(Vector2(spot) + Vector2(stone.building_data().sight + 1.0, 0))
 	await wait(0.6)
-	check(g2.faded and not g2.targetable(), "out of its light it is faded again")
+	check((g2.behavior as GhostBehavior).faded and not g2.targetable(), "out of its light it is faded again")
 	g2.set_grid_pos(Vector2(spot) + Vector2(stone.building_data().sight - 0.5, 0))
 	await wait(0.6)
-	var edge_lit := not g2.faded
+	var edge_lit := not (g2.behavior as GhostBehavior).faded
 	stone.devastated = true
 	await wait(0.6)
-	check(edge_lit and g2.faded, "the light reaches as far as the stone's own light; a devastated stone reveals nothing")
+	check(edge_lit and (g2.behavior as GhostBehavior).faded, "the light reaches as far as the stone's own light; a devastated stone reveals nothing")
 	stone.devastated = false
 	# A lit ghost fights back at what hurt it that it can reach, and ignores what it can't.
 	g2.set_grid_pos(Vector2(spot) + Vector2(1, 1))
@@ -1777,17 +1778,17 @@ func _test_ghosts() -> void:
 	var hunter := spawn_ghost(home + Vector2(9, 0), prey)
 	var hb := hunter.behavior as GhostBehavior
 	await frames(2)
-	check(hunter.faded and not prey.enemy_nearby(), "hunting from afar it is faded, and the villager doesn't run")
+	check(hb.faded and not prey.enemy_nearby(), "hunting from afar it is faded, and the villager doesn't run")
 	var reach := Config.SUMMON_ATTACK_RANGE + float(gc.solid_margin)
 	var arrived := await wait_until(func() -> bool: return is_instance_valid(hunter) and hunter.grid_pos.distance_to(prey.grid_pos) <= reach - 0.05, 40.0)
 	await frames(3)
-	check(arrived and not hunter.faded and prey.enemy_nearby(), "within melee range + %s tiles of its target it turns solid, and the villager sees it" % gc.solid_margin)
+	check(arrived and not hb.faded and prey.enemy_nearby(), "within melee range + %s tiles of its target it turns solid, and the villager sees it" % gc.solid_margin)
 	var hurt := await wait_until(func() -> bool: return prey.hp < prey.max_hp, 20.0)
 	check(hurt, "it hits its target")
 	prey.hp = prey.max_hp
 	prey.set_grid_pos(prey.grid_pos + Vector2(7, 0))
 	await frames(3)
-	check(hunter.faded, "its target out of reach again: faded")
+	check(hb.faded, "its target out of reach again: faded")
 	# A solid ghost inside the walls is a breach, a faded one is not.
 	var inner := stand_villager("builder", Vector2(v.center))
 	hunter.set_grid_pos(Vector2(v.center) + Vector2(0.6, 0))
@@ -1795,10 +1796,10 @@ func _test_ghosts() -> void:
 	hunter.base_speed = 0.0
 	hb.target = inner
 	await wait(0.6)
-	check(not hunter.faded and game.siege.breached(v.id), "a solid ghost inside the walls breaches the village")
+	check(not hb.faded and game.siege.breached(v.id), "a solid ghost inside the walls breaches the village")
 	inner.set_grid_pos(Vector2(v.center) + Vector2(3, 0))
 	await wait(0.6)
-	check(hunter.faded and not game.siege.breached(v.id), "a faded one inside doesn't")
+	check(hb.faded and not game.siege.breached(v.id), "a faded one inside doesn't")
 	# The enrage: after enrage_after seconds of hunting it moves twice as fast.
 	hunter.speed = 1.0
 	hunter.base_speed = 1.0
@@ -1843,7 +1844,7 @@ func _test_ghosts() -> void:
 		shy.visible = false
 		await frames(3)
 		if n < int(gc.retreats) - 1:
-			check(lb.mode == GhostBehavior.Mode.LURK and lurker.faded and lb.retreats == n + 1 and lb.target == shy, "escape %d: it lurks, faded, and keeps its target" % (n + 1))
+			check(lb.mode == GhostBehavior.Mode.LURK and lb.faded and lb.retreats == n + 1 and lb.target == shy, "escape %d: it lurks, faded, and keeps its target" % (n + 1))
 			if n == 0:
 				var good := 0
 				for k in 40:
@@ -1857,7 +1858,7 @@ func _test_ghosts() -> void:
 				await wait_until(func() -> bool:
 					farthest[0] = maxf(farthest[0], lurker.grid_pos.distance_to(from))
 					return false, 6.0)
-				check(good >= 36 and farthest[0] > 1.0 and lb.mode == GhostBehavior.Mode.LURK and lurker.faded, "lurking: it strolls to places %s-%s tiles away (%d of 40 picks; %.1f tiles from where it stood at most), faded, with no clear goal" % [step[0], step[1], good, farthest[0]])
+				check(good >= 36 and farthest[0] > 1.0 and lb.mode == GhostBehavior.Mode.LURK and lb.faded, "lurking: it strolls to places %s-%s tiles away (%d of 40 picks; %.1f tiles from where it stood at most), faded, with no clear goal" % [step[0], step[1], good, farthest[0]])
 	check(lb.retreats == int(gc.retreats) and lb.mode == GhostBehavior.Mode.ROAM and lb.target == null, "the %dth escape and it gives up: it roams, its decay starts" % int(gc.retreats))
 	var given_up := await wait_until(when_gone(lurker), float(gc.roam_time) + 8.0)
 	check(given_up, "and it vanishes within %d s" % int(gc.roam_time))
@@ -1892,7 +1893,7 @@ func _test_ghosts() -> void:
 			game.population.kill(victim, "in a test")
 		await frames(3)
 		var roam := h2.behavior as GhostBehavior
-		check(roam.mode == GhostBehavior.Mode.ROAM and roam.target == null and h2.faded, "its target %s: it fades and roams" % how)
+		check(roam.mode == GhostBehavior.Mode.ROAM and roam.target == null and roam.faded, "its target %s: it fades and roams" % how)
 		var gone := await wait_until(when_gone(h2), float(gc.roam_time) + 8.0)
 		await frames(2)
 		check(gone and w._alive == left0 - 1 and _kill_gold() == gold0 and game.corpses.corpses.size() == corpses0, "it vanishes within %d s of it: no gold, no corpse, and the wave no longer counts it (gone %s, alive %d of %d, kill gold %+d, corpses %+d; gold earned from %s)" % ([int(gc.roam_time), gone, w._alive, left0 - 1, _kill_gold() - gold0, game.corpses.corpses.size() - corpses0] + _gold_sources()))
@@ -1917,7 +1918,7 @@ func _test_ghosts() -> void:
 		await frames(2)
 		check(out and miner.visible and miner.evading and mine.worker == null and miner.mine == null, "the ghost at the mine drives the miner out: he runs, and is unassigned")
 		await frames(3)
-		check(not mg.faded and miner.enemy_nearby(), "now it sees him: solid, and he runs for the village")
+		check(not (mg.behavior as GhostBehavior).faded and miner.enemy_nearby(), "now it sees him: solid, and he runs for the village")
 		mg.vanish()
 		miner.set_process(true)
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -2356,12 +2357,13 @@ func _test_replicated_flyers(rep: Replicator) -> void:
 	var vu2 := _client_copy(rep, vu)
 	check(_in_step(rep, vu, vu2) and vu2.flies() and not _is_landed(vu2) and _shadow_shown(vu2), "a client's vulture: in the air over its shadow")
 	vu.set_landed(true)
-	vu.set_fed(2)
+	var vub := vu.behavior as VultureBehavior
+	vub.set_meals(vu, 2)
 	var big := Vector2(0.6, 0.6)
 	var eating := _client_copy(rep, vu)
 	_send(rep, vu, vu2)
 	for c: Enemy in [eating, vu2]:
-		check(_in_step(rep, vu, c) and _is_landed(c) and not c.flies() and c.fed == 2 and c.sprite.texture == Art.tex("unit_vulture_landed") and c.sprite.scale.is_equal_approx(big) and not _shadow_shown(c), "landed and fed twice: on the ground, a fifth bigger, no shadow (%s)" % ("just met" if c == eating else "known before"))
+		check(_in_step(rep, vu, c) and _is_landed(c) and not c.flies() and (c.behavior as VultureBehavior).meals == 2 and c.sprite.texture == Art.tex("unit_vulture_landed") and c.sprite.scale.is_equal_approx(big) and not _shadow_shown(c), "landed and fed twice: on the ground, a fifth bigger, no shadow (%s)" % ("just met" if c == eating else "known before"))
 	vu.set_landed(false)
 	_send(rep, vu, vu2)
 	check(_in_step(rep, vu, vu2) and vu2.flies() and vu2.sprite.texture == Art.tex("unit_vulture") and vu2.sprite.scale.is_equal_approx(big) and _shadow_shown(vu2), "off again: flying, still bigger, its shadow back")
@@ -2371,17 +2373,17 @@ func _test_replicated_ghost(rep: Replicator) -> void:
 	var gd := EnemyData.find(&"ghost") as GhostData
 	var gh := _still("ghost", Vector2(road_out(10)))
 	var gh2 := _client_copy(rep, gh)
-	check(_in_step(rep, gh, gh2) and not gh2.faded and gh2.targetable() and gh2.scary() and _shadow_shown(gh2), "a client's solid ghost: over its shadow, feared")
-	gh.set_faded(true)
+	check(_in_step(rep, gh, gh2) and not (gh2.behavior as GhostBehavior).faded and gh2.targetable() and gh2.scary() and _shadow_shown(gh2), "a client's solid ghost: over its shadow, feared")
+	(gh.behavior as GhostBehavior).set_faded(gh, true)
 	_send(rep, gh, gh2)
 	var unseen := _client_copy(rep, gh)
 	await wait(gd.phase_time + 0.2)
 	for c: Enemy in [unseen, gh2]:
-		check(_in_step(rep, gh, c) and c.faded and not c.targetable() and not c.scary() and is_equal_approx(c.modulate.a, gd.faded_alpha), "faded: all but unseen, untargetable, feared by nobody (%s)" % ("just met" if c == unseen else "known before"))
-	gh.set_faded(false)
+		check(_in_step(rep, gh, c) and (c.behavior as GhostBehavior).faded and not c.targetable() and not c.scary() and is_equal_approx(c.modulate.a, gd.faded_alpha), "faded: all but unseen, untargetable, feared by nobody (%s)" % ("just met" if c == unseen else "known before"))
+	(gh.behavior as GhostBehavior).set_faded(gh, false)
 	_send(rep, gh, gh2)
 	await wait(gd.phase_time + 0.2)
-	check(_in_step(rep, gh, gh2) and not gh2.faded and gh2.targetable() and is_equal_approx(gh2.modulate.a, 1.0), "and solid again")
+	check(_in_step(rep, gh, gh2) and not (gh2.behavior as GhostBehavior).faded and gh2.targetable() and is_equal_approx(gh2.modulate.a, 1.0), "and solid again")
 
 
 func _test_replicated_riders(rep: Replicator) -> void:
@@ -2411,43 +2413,56 @@ func _test_replicated_thief(rep: Replicator) -> void:
 	var th := _still("thief", Vector2(road_out(10)))
 	var th2 := _client_copy(rep, th)
 	check(_in_step(rep, th, th2) and not _sack_shown(th2), "a client's thief: empty-handed")
-	th.set_loot(20)
+	var tb := th.behavior as ThiefBehavior
+	tb.set_loot(th, 20)
 	var robber := _client_copy(rep, th)
 	_send(rep, th, th2)
 	for c: Enemy in [robber, th2]:
-		check(_in_step(rep, th, c) and c.loot_gold == 20 and c.loot_cargo.is_empty() and _sack_shown(c), "with 20 stolen gold: a sack (%s)" % ("just met" if c == robber else "known before"))
-	th.set_loot(0)
+		check(_in_step(rep, th, c) and _loot(c).loot_gold == 20 and _loot(c).loot_cargo.is_empty() and _sack_shown(c), "with 20 stolen gold: a sack (%s)" % ("just met" if c == robber else "known before"))
+	tb.set_loot(th, 0)
 	_send(rep, th, th2)
-	check(_in_step(rep, th, th2) and th2.loot_gold == 0 and not _sack_shown(th2), "the gold gone: no sack")
-	th.set_cargo({"goods": {"food": 5}, "market": 0, "merchants": false})
+	check(_in_step(rep, th, th2) and _loot(th2).loot_gold == 0 and not _sack_shown(th2), "the gold gone: no sack")
+	tb.set_cargo(th, {"goods": {"food": 5}, "market": 0, "merchants": false})
 	_send(rep, th, th2)
-	check(_in_step(rep, th, th2) and not th2.loot_cargo.is_empty() and th2.loot_gold == 0 and _sack_shown(th2), "with a caravan's cargo: a sack too")
-	th.set_cargo({})
+	check(_in_step(rep, th, th2) and not _loot(th2).loot_cargo.is_empty() and _loot(th2).loot_gold == 0 and _sack_shown(th2), "with a caravan's cargo: a sack too")
+	tb.set_cargo(th, {})
 	_send(rep, th, th2)
-	check(_in_step(rep, th, th2) and th2.loot_cargo.is_empty() and not _sack_shown(th2), "the cargo gone: no sack")
+	check(_in_step(rep, th, th2) and _loot(th2).loot_cargo.is_empty() and not _sack_shown(th2), "the cargo gone: no sack")
+
+
+## A spider egg's shell (its EggBehavior).
+func _egg(e: Enemy) -> EggBehavior:
+	return e.behavior as EggBehavior
+
+
+## A thief's loot and sack (its ThiefBehavior).
+func _loot(e: Enemy) -> ThiefBehavior:
+	return e.behavior as ThiefBehavior
 
 
 func _sack_shown(e: Enemy) -> bool:
-	return e.sack != null and e.sack.visible
+	return _loot(e).sack != null and _loot(e).sack.visible
 
 
 func _test_replicated_spells(rep: Replicator) -> void:
 	var at := Vector2(road_out(10))
 	var nec := _still("necromancer", at)
-	nec.channel_to = at + Vector2(1.5, 0.5)
+	var nb := nec.behavior as NecromancerBehavior
+	nb.channel_to = at + Vector2(1.5, 0.5)
 	var nec2 := _client_copy(rep, nec)
-	check(_in_step(rep, nec, nec2) and nec2.channel_to == at + Vector2(1.5, 0.5), "a client's necromancer: its beam to the corpse")
-	nec.channel_to = Vector2.INF
+	var nb2 := nec2.behavior as NecromancerBehavior
+	check(_in_step(rep, nec, nec2) and nb2.channel_to == at + Vector2(1.5, 0.5), "a client's necromancer: its beam to the corpse")
+	nb.channel_to = Vector2.INF
 	_send(rep, nec, nec2)
-	check(_in_step(rep, nec, nec2) and nec2.channel_to == Vector2.INF, "the spell over: no beam")
+	check(_in_step(rep, nec, nec2) and nb2.channel_to == Vector2.INF, "the spell over: no beam")
 	var egg := _still("spider_egg", at)
 	var egg2 := _client_copy(rep, egg)
-	check(_in_step(rep, egg, egg2) and not egg2.shell and not egg2.dead and egg2.sprite.texture == Art.tex("unit_spider_egg"), "a client's egg: whole")
-	egg.hatch_out()
+	check(_in_step(rep, egg, egg2) and not _egg(egg2).shell and not egg2.dead and egg2.sprite.texture == Art.tex("unit_spider_egg"), "a client's egg: whole")
+	_egg(egg).hatch_out(egg)
 	var broken := _client_copy(rep, egg)
 	_send(rep, egg, egg2)
 	for c: Enemy in [broken, egg2]:
-		check(_in_step(rep, egg, c) and c.shell and c.dead and not c.targetable() and c.sprite.texture == Art.tex("unit_spider_egg_shell"), "hatched: only its broken shell (%s)" % ("just met" if c == broken else "known before"))
+		check(_in_step(rep, egg, c) and _egg(c).shell and c.dead and not c.targetable() and c.sprite.texture == Art.tex("unit_spider_egg_shell"), "hatched: only its broken shell (%s)" % ("just met" if c == broken else "known before"))
 
 
 # --- camp guards: any kind, with a guard's behaviour -----------------------------------------------------

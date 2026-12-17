@@ -4,9 +4,14 @@ extends EnemyBehavior
 ## go for, and for the water-bound ones (leviathan, octopus) moving over the
 ## deep tiles of their own body of water towards a spot near the village.
 
+## A guard of a place, not a wave member (the campaign's octopus at the abbey):
+## a water monster keeps to the deep tiles within `post_leash` of `post`
+## ((-1, -1): none).
+var post := Vector2i(-1, -1)
+var post_leash := 0.0
 ## Deep tiles of its body near its village (where it looks for a spot), and
 ## the one nearest the village centre (where it comes up with nobody about);
-## a guard's (Enemy.post): near its post, and the one nearest that.
+## a guard's (`post`): near its post, and the one nearest that.
 var _near: Array[Vector2i] = []
 var _home := Vector2i(-1, -1)
 var _goal := Vector2i(-1, -1)
@@ -16,13 +21,18 @@ var _cached := false
 ## Keeps to the deep tiles within `leash` of `tile` from now on ((-1, -1): no
 ## post, the village as ever): a scenario moves a guard (scenario 9's octopus
 ## to the harbour and back, the leviathan between the crypt and the boats).
-func set_post(enemy: Enemy, tile: Vector2i, leash: float) -> void:
-	enemy.post = tile
-	enemy.post_leash = leash
+func set_post(tile: Vector2i, leash: float) -> void:
+	post = tile
+	post_leash = leash
 	_cached = false
 	_near.clear()
 	_home = Vector2i(-1, -1)
 	_goal = Vector2i(-1, -1)
+
+
+## A guard of a place is no wave member.
+func wild() -> bool:
+	return post.x >= 0
 
 
 ## Our people the monster can get at: villagers outside the walls, the hero
@@ -87,9 +97,10 @@ func _cache(enemy: Enemy) -> void:
 		return
 	var c := Vector2(home_village(enemy).center)
 	var r := Config.AQUA_THREAT_RADIUS + enemy.data().reach
-	if enemy.post.x >= 0:  # (a guard keeps to its post's water)
-		c = Vector2(enemy.post)
-		r = enemy.post_leash
+	# A guard keeps to its post's water.
+	if post.x >= 0:
+		c = Vector2(post)
+		r = post_leash
 	_home = pathing.nearest_deep(enemy.water.body, c)
 	for t: Vector2i in pathing.bodies[enemy.water.body]["tiles"]:
 		if enemy.game.map.is_deep(t) and Vector2(t).distance_to(c) <= r:  # (never a spot under a bridge)

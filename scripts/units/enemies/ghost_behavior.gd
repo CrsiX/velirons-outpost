@@ -18,6 +18,9 @@ extends EnemyBehavior
 enum Mode { ROAD, SEARCH, LURK, ROAM }
 
 var mode := Mode.ROAD
+## Out of sight: untargetable, harmless, and no villager runs from it (is_hidden;
+## set_faded).
+var faded := false
 ## The villager it hunts (null: none, or its hunt is over).
 var target: Civilian = null
 ## Seconds it has hunted in all (faded or solid; the road counts).
@@ -27,6 +30,7 @@ var enraged := false
 var retreats := 0
 ## Seconds it has lurked in all (over all its lurks; lurk_max ends the hunt).
 var lurked := 0.0
+var _fade_tween: Tween
 ## The target was running (evading) and not home yet.
 var _chased := false
 var _picked := false
@@ -70,14 +74,14 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			enemy.target_village.events.debug("%s hunts faster" % enemy.label())
 	var reach := Config.SUMMON_ATTACK_RANGE
 	var close := (mode == Mode.ROAD or mode == Mode.SEARCH) and enemy.grid_pos.distance_to(target.grid_pos) <= reach + gc.solid_margin
-	enemy.set_faded(not (_lit or close))
+	set_faded(enemy, not (_lit or close))
 	if mode == Mode.ROAM:
 		_roam_left -= delta
 		if _roam_left <= 0.0:
 			enemy.target_village.events.debug("%s fades away" % enemy.label())
 			enemy.vanish()
 			return true
-	if not enemy.faded and _fight(enemy, reach):
+	if not faded and _fight(enemy, reach):
 		return true
 	match mode:
 		Mode.ROAD:
@@ -97,6 +101,25 @@ func tick(enemy: Enemy, delta: float) -> bool:
 				_roam_to = _roam_point(enemy)
 			_fly_to(enemy, _roam_to, delta)
 	return true
+
+
+func is_hidden() -> bool:
+	return faded
+
+
+## A ghost turns faded or solid (the look takes GhostData.phase_time).
+func set_faded(enemy: Enemy, on: bool) -> void:
+	if faded == on:
+		return
+	faded = on
+	if _fade_tween:
+		_fade_tween.kill()
+	if enemy.dead:
+		return
+	var gd := _ghost(enemy)
+	var to: float = gd.faded_alpha if on else 1.0
+	_fade_tween = enemy.create_tween()
+	_fade_tween.tween_property(enemy, "modulate:a", to, gd.phase_time)
 
 
 ## Its target: a living villager of its village, at random (none: it roams).

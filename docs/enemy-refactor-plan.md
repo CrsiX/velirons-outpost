@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **steps 0 to 10 done**. The table in "Steps" holds each step's status.
+Status: **steps 0 to 11 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -200,7 +200,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 | 8 | `EnemyStatus` | `Enemy refactor: status component` | S | done |
 | 9 | `EnemyLegion` | `Enemy refactor: legion component` | S | done |
 | 10 | `EnemyLook` | `Enemy refactor: look component` | M | done |
-| 11 | One-kind state into behaviours | `Enemy refactor: kind state into behaviours` | L | |
+| 11 | One-kind state into behaviours | `Enemy refactor: kind state into behaviours` | L | done |
 | 12 | Behaviours named in the data | `Enemy refactor: behaviours in the data` | M | |
 | 13 | Clean up and docs | `Enemy refactor: clean up and docs` | S | |
 
@@ -508,4 +508,6 @@ Not fixed by this plan. Add to it; the user decides.
   The check alone doesn't cure it, it also takes more tries, which changes every lurker's dice.
 - A vampire that turns into a bat or lands while slowed is at full speed again, though it keeps the
   frost's tint: `VampireBehavior` sets `speed` directly, past `set_walk_speed` (by reading only).
+- A fed vulture's size is `1.0 + 0.1 * meals` (`VultureBehavior.look_scale`): the 0.1 is a literal, not in `VultureData`
+  (`grow` is the HP and damage share).
 - For step 13: `push_back`'s doc comment in `enemy.gd` sits above `can_be_pushed`.

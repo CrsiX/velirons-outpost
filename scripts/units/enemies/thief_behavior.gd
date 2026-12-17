@@ -2,7 +2,7 @@ class_name ThiefBehavior
 extends MeleeBehavior
 ## Thieves (data/enemies/thief.tres) fight like goblins on the way. At a gate
 ## they burn nothing: they steal gold (Game.thief_steals) and run back the way
-## they came, carrying it (Enemy.loot_gold, shown as a sack). Back at the map
+## they came, carrying it (`loot_gold`, shown as a sack). Back at the map
 ## edge they are gone with it; killed on the way, their corpse holds it.
 ## Where their village has a standing guild warehouse (Warehouse, scenario 4)
 ## they go for that instead: along their road to where it passes nearest the
@@ -14,9 +14,16 @@ extends MeleeBehavior
 var escaping := false
 ## The warehouse it is after (null: the gate).
 var store: Warehouse = null
-var _routed := false
 ## The trade caravan it is after, or null.
 var prey: TradeCaravan = null
+## Gold it stole; its corpse holds it too.
+var loot_gold := 0
+## A trade caravan's cargo it took (TradeCaravan.rob): {"goods",
+## "market", "merchants": the guild's goods, "item", "price"}; killed, it leaves it as salvage.
+var loot_cargo: Dictionary = {}
+## The sack its loot shows as (set_loot, set_cargo), a child of the enemy; null until it first has some.
+var sack: Sprite2D
+var _routed := false
 var _prey_scan := 0.0
 
 
@@ -54,7 +61,7 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 			return false
 		_prey_scan = 0.0
 	if prey.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE + 0.2:
-		enemy.set_cargo(prey.rob(enemy))
+		set_cargo(enemy, prey.rob(enemy))
 		prey = null
 		_escape_to_edge(enemy)
 		return true
@@ -94,13 +101,13 @@ func _escape_to_edge(enemy: Enemy) -> void:
 func on_path_end(enemy: Enemy) -> bool:
 	if escaping:
 		var v := enemy.target_village
-		if v and enemy.loot_gold > 0:
-			v.events.info("%s got away with %d gold" % [enemy.label().capitalize(), enemy.loot_gold])
-		if not enemy.loot_cargo.is_empty():
-			var m := enemy.game.entity(int(enemy.loot_cargo["market"])) as Market
+		if v and loot_gold > 0:
+			v.events.info("%s got away with %d gold" % [enemy.label().capitalize(), loot_gold])
+		if not loot_cargo.is_empty():
+			var m := enemy.game.entity(int(loot_cargo["market"])) as Market
 			if m != null:
-				m.village.events.info("%s got away with %s" % [enemy.label().capitalize(), TradeCaravan.salvage_text(enemy.loot_cargo)])
-			enemy.loot_cargo = {}
+				m.village.events.info("%s got away with %s" % [enemy.label().capitalize(), TradeCaravan.salvage_text(loot_cargo)])
+			loot_cargo = {}
 		enemy.vanish()
 		return true
 	if prey != null:
@@ -109,16 +116,34 @@ func on_path_end(enemy: Enemy) -> bool:
 	if store != null:
 		if is_instance_valid(store) and store.raidable():
 			store.plunder(enemy)
-			enemy.set_loot(enemy.game.thief_steals(enemy, store))
+			set_loot(enemy, enemy.game.thief_steals(enemy, store))
 	else:
-		enemy.set_loot(enemy.game.thief_steals(enemy))
+		set_loot(enemy, enemy.game.thief_steals(enemy))
 	escaping = true
-	note(enemy, "%s runs back the way it came with %d gold" % [enemy.label(), enemy.loot_gold])
+	note(enemy, "%s runs back the way it came with %d gold" % [enemy.label(), loot_gold])
 	var back := enemy.path.duplicate()
 	back.reverse()
 	back[0] = enemy.grid_pos
 	enemy.follow(back)
 	return true
+
+
+## A thief with stolen gold: it shows a coin sack.
+func set_loot(enemy: Enemy, gold: int) -> void:
+	loot_gold = gold
+	if (gold > 0 or not loot_cargo.is_empty()) and sack == null:
+		sack = Art.sprite("sack")
+		sack.position = Vector2(8, -22)
+		sack.scale = Vector2.ONE * 0.8
+		enemy.add_child(sack)
+	if sack:
+		sack.visible = gold > 0 or not loot_cargo.is_empty()
+
+
+## A thief with a trade caravan's cargo (TradeCaravan.rob): it shows a sack too.
+func set_cargo(enemy: Enemy, taken: Dictionary) -> void:
+	loot_cargo = taken
+	set_loot(enemy, loot_gold)
 
 
 ## Its village's standing warehouse, if any: the road up to where it passes

@@ -66,8 +66,8 @@ static func enemies_near(post: Node, radius: float, unit: MilitaryUnit = null) -
 	var arms_first: bool = post.game.scenario != null and post.game.scenario.spec.arms_first
 	var keys := Targeting.keys(Targeting.rule(post.village, post, unit.data().targeting_better) if unit != null else "default", out)
 	out.sort_custom(func(a: Enemy, b: Enemy) -> bool:
-		if arms_first and a.holding != b.holding:
-			return a.holding  # (an octopus's arm with one of ours in its grip: cut it first)
+		if arms_first and ArmBehavior.holds(a) != ArmBehavior.holds(b):
+			return ArmBehavior.holds(a)  # (an octopus's arm with one of ours in its grip: cut it first)
 		if a.low_priority() != b.low_priority():
 			return b.low_priority()
 		var ka: float = keys.get(a.get_instance_id(), 0.0)

@@ -121,7 +121,7 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 					else:
 						a["state"] = Arm.HOLD
 						t.held_by = a["node"]
-						(a["node"] as Enemy).holding = true
+						((a["node"] as Enemy).behavior as ArmBehavior).holding = true
 						if catch_hold.has(t) and float(a.get("wait", 0.0)) <= 0.0:
 							a["wait"] = float(catch_hold[t])
 							a["harm"] = true

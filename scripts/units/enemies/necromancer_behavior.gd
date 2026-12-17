@@ -3,7 +3,7 @@ extends EnemyBehavior
 ## Necromancers (data/enemies/necromancer.tres) have no attack. When the
 ## corpse of another enemy lies within raise_range (and nobody else is raising
 ## or carrying it), one stops and channels on it for cast_time seconds (a
-## green beam, Enemy.channel_to); then it rises again (Waves.raise_corpse)
+## green beam, `channel_to`); then it rises again (Waves.raise_corpse)
 ## and the necromancer walks on for at least cast_time before the next one.
 ## A corpse that is gone before the spell is done: the cast is lost.
 ## While one of the village's fighters is near (the hero, a soldier or an
@@ -16,6 +16,9 @@ extends EnemyBehavior
 ## breach (docs/enemies-design.md §9).
 
 var corpse: Corpse = null
+## Where its spell is on a corpse (grid position; INF = none): the beam is drawn
+## to it, on a co-op client too (the replicator sets it there).
+var channel_to := Vector2.INF
 var _channel := 0.0
 var _cool := 0.0
 var _scan := 0.0
@@ -69,13 +72,31 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	corpse = c
 	c.raising_by = enemy
 	_channel = 0.0
-	enemy.channel_to = c.grid_pos
+	channel_to = c.grid_pos
 	enemy.game.log_all(EventLog.Level.DEBUG, "%s starts raising %s (%s)" % [enemy.label(), c.label(), c.kind])
 	return true
 
 
 func on_death(enemy: Enemy) -> void:
 	_stop(enemy)
+
+
+## Every frame, on every machine: the beam flickers, so it is drawn anew.
+func animate(enemy: Enemy, _delta: float) -> void:
+	if channel_to != Vector2.INF:
+		enemy.queue_redraw()
+
+
+## The necromancer's green beam to the corpse, flickering.
+func draw(enemy: Enemy) -> void:
+	if channel_to == Vector2.INF:
+		return
+	var to := Iso.to_world(channel_to) - enemy.position
+	var from := Vector2(8, -40)
+	var a := 0.45 + 0.3 * sin(Time.get_ticks_msec() / 90.0)
+	enemy.draw_line(from, to, Color(0.42, 1.0, 0.54, a * 0.5), 6.0)
+	enemy.draw_line(from, to, Color(0.75, 1.0, 0.8, a), 2.0)
+	enemy.draw_circle(to, 7.0 + 2.0 * sin(Time.get_ticks_msec() / 120.0), Color(0.42, 1.0, 0.54, a * 0.35))
 
 
 ## Lurking: the nearest corpse it may raise within the leash.
@@ -109,7 +130,7 @@ func _stop(enemy: Enemy) -> void:
 		if corpse.raising_by == enemy:
 			corpse.raising_by = null
 	corpse = null
-	enemy.channel_to = Vector2.INF
+	channel_to = Vector2.INF
 
 
 ## The nearest corpse it may raise: another kind's, never raised before, not

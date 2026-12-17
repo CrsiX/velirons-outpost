@@ -92,11 +92,6 @@ var self_moved := false
 var from_lair := false
 ## Its wave's HP factor (a raised corpse keeps it).
 var hp_scale := 1.0
-## Gold a thief stole; its corpse holds it too.
-var loot_gold := 0
-## A trade caravan's cargo a thief took (TradeCaravan.rob): {"goods",
-## "market", "merchants": the guild's goods, "item", "price"}; killed, it leaves it as salvage.
-var loot_cargo: Dictionary = {}
 ## An item it carries (an item id, data/items/, "" for none; docs/items-design.md
 ## §5, ItemDrops): killed, it drops it in a sack. Shown by a glint (fx "glint").
 var carried_item := &""
@@ -113,21 +108,9 @@ var home_tile := Vector2i.ZERO
 var undeath := Undeath.NONE
 ## The drain on a raised enemy (make_raised), or null: not draining.
 var decay: EnemyDecay = null
-## A hatched egg: only its broken shell, out of everyone's reach (hatch_out).
-var shell := false
 ## Its wings, bat form, landing and shadow (EnemyFlight), or null: it never flew
 ## or hovered (a vampire gets one when it first turns into a bat).
 var flight: EnemyFlight = null
-## Meals eaten (a vulture: each one makes it bigger and stronger).
-var fed := 0
-## A necromancer's spell on a corpse there (grid position; INF = none).
-var channel_to := Vector2.INF
-## The sack a thief's loot shows as (set_loot, set_cargo); null until it first has some.
-var sack: Sprite2D
-## A ghost out of sight (docs/enemies-design.md §10.13): untargetable, harmless,
-## and no villager runs from it. GhostBehavior sets it.
-var faded := false
-var _fade_tween: Tween
 ## What a behavior shows besides the sprite (co-op clients get it too):
 ## "song" (a siren's ring: its radius), "jet" (a leviathan's water column:
 ## the target's grid position) with "wind" (0..1 while it winds up), "arms"
@@ -147,14 +130,6 @@ var water: EnemyWater = null
 ## halt: null on foot. While it lives every hit lands on it (take_damage), none
 ## on the rider. Made by give_mount, freed by dismount.
 var mount: EnemyMount = null
-## A guard of a place, not a wave member (the campaign's octopus at the
-## abbey): a water monster keeps to the deep tiles within `post_leash` of
-## `post` ((-1, -1): none; AquaBehavior).
-var post := Vector2i(-1, -1)
-var post_leash := 0.0
-## An octopus's arm with someone in its grip (OctopusBehavior: HOLD). Towers
-## shoot such arms first where the scenario says so (Scenario.arms_first).
-var holding := false
 ## A scenario's errand for it, or null (scenario 9's Legion company,
 ## LegionCompany): asked first when its walk ends (on_path_end(enemy) -> bool:
 ## true when it took care of it), so the end of a path it was given isn't a gate;
@@ -396,7 +371,7 @@ func on_deep() -> bool:
 ## The one test every targeting site uses: alive and up (not diving, down or
 ## surfacing).
 func targetable() -> bool:
-	return not dead and (water == null or water.state == EnemyWater.Dive.UP) and not is_retreating() and not spared and not faded
+	return not dead and (water == null or water.state == EnemyWater.Dive.UP) and not is_retreating() and not spared and not is_faded()
 
 
 ## Does a hit of `category` hurt it at all? A ghost takes none of a melee or
@@ -425,22 +400,13 @@ func damage_factor(category: Damage.Category) -> float:
 
 ## Villagers run from it? (Not a kind that "scares" nobody, nor a faded ghost.)
 func scary() -> bool:
-	return data().scares and not faded
+	return data().scares and not is_faded()
 
 
-## A ghost turns faded or solid (the look takes GhostData.phase_time).
-func set_faded(on: bool) -> void:
-	if faded == on:
-		return
-	faded = on
-	if _fade_tween:
-		_fade_tween.kill()
-	if dead:
-		return
-	var gd := data() as GhostData
-	var to: float = gd.faded_alpha if on else 1.0
-	_fade_tween = create_tween()
-	_fade_tween.tween_property(self, "modulate:a", to, gd.phase_time)
+## A ghost out of sight (docs/enemies-design.md §10.13): untargetable, harmless,
+## and no villager runs from it (EnemyBehavior.is_hidden; GhostBehavior).
+func is_faded() -> bool:
+	return behavior != null and behavior.is_hidden()
 
 
 ## Down (or on its way down or up): ripples instead of the monster.
@@ -677,10 +643,11 @@ func _flight_for(needed: bool) -> bool:
 	return flight != null
 
 
-## `n` meals eaten: drawn a little bigger with each (the stats: VultureBehavior).
-func set_fed(n: int) -> void:
-	fed = n
-	sprite.scale = Vector2(0.5, 0.5) * (1.0 + 0.1 * fed)
+## Its sprite at the size it is drawn at, times what its behavior says
+## (EnemyBehavior.look_scale: a fed vulture is bigger). `Art.apply` resets the
+## size, so EnemyFlight.set_landed calls this after it.
+func apply_look_scale() -> void:
+	sprite.scale = Vector2(0.5, 0.5) * (behavior.look_scale() if behavior != null else 1.0)
 
 
 func _walk_factor() -> float:
@@ -693,24 +660,6 @@ func _walk_factor() -> float:
 ## What its walking speed is multiplied by now: by the ground under it, or 0 while roots or a halt hold it.
 func walk_factor() -> float:
 	return _walk_factor()
-
-
-## A thief with stolen gold: it shows a coin sack.
-func set_loot(gold: int) -> void:
-	loot_gold = gold
-	if (gold > 0 or not loot_cargo.is_empty()) and sack == null:
-		sack = Art.sprite("sack")
-		sack.position = Vector2(8, -22)
-		sack.scale = Vector2.ONE * 0.8
-		add_child(sack)
-	if sack:
-		sack.visible = gold > 0 or not loot_cargo.is_empty()
-
-
-## A thief with a trade caravan's cargo (TradeCaravan.rob): it shows a sack too.
-func set_cargo(taken: Dictionary) -> void:
-	loot_cargo = taken
-	set_loot(loot_gold)
 
 
 ## Raised from its corpse: `share` of its HP, draining to 0 in `seconds`.
@@ -754,9 +703,9 @@ func is_unholy() -> bool:
 
 
 ## Not part of any wave (a camp guard, a wrathwood; EnemyBehavior.wild; a
-## guard of a place, `post`: scenario 9's octopus).
+## guard of a place, AquaBehavior.post: scenario 9's octopus).
 func wild() -> bool:
-	return post.x >= 0 or (behavior != null and behavior.wild())
+	return behavior != null and behavior.wild()
 
 
 ## Comes last for whoever picks a target (a spider egg; see LOW_PRIORITY_TILES).
@@ -764,38 +713,10 @@ func low_priority() -> bool:
 	return data().low_priority
 
 
-## An egg hatched (Waves.hatch): its broken shell stays shell_time s, out of
-## everyone's reach, then fades (on a co-op client the host removes it).
-func hatch_out() -> void:
-	if dead:
-		return
-	dead = true
-	shell = true
-	remove_from_group("enemies")
-	behavior.on_death(self)
-	_show_shell()
-	if game.is_client:
-		return
-	vanished.emit(self)
-	var tw := create_tween()
-	tw.tween_interval((data() as EggData).shell_time)
-	tw.tween_property(self, "modulate:a", 0.0, 0.6)
-	tw.tween_callback(queue_free)
-
-
-func _show_shell() -> void:
-	shell = true
-	Art.apply(sprite, "unit_%s_shell" % data().art)
-	sprite.rotation = 0.0
-	sprite.scale = Vector2(0.5, 0.5)
-	queue_redraw()
-
-
-## Co-op client: the host's egg hatched.
-func net_shell() -> void:
-	if not shell:
-		dead = true
-		_show_shell()
+## Does it stay on the map after it died (a hatched egg's broken shell,
+## EnemyBehavior.stays_when_dead)?
+func stays_when_dead() -> bool:
+	return behavior != null and behavior.stays_when_dead()
 
 
 ## Log name, numbered per kind: "goblin 4".
@@ -884,12 +805,13 @@ func swing(grid_target: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	if dead:
-		if shell:
-			_update_visibility()  # (a shell is seen like any enemy)
+		if stays_when_dead():
+			# A shell is seen like any enemy.
+			_update_visibility()
 		return
 	if flight != null:
 		flight.tick(delta)
-	if channel_to != Vector2.INF or submerged() or not fx.is_empty():
+	if submerged() or not fx.is_empty():
 		queue_redraw()
 	if water != null and water.wades():
 		water.wade(delta)
@@ -1138,7 +1060,7 @@ func _update_visibility() -> void:
 ## behaviors may react to it. `category` is scaled by the kind's "resist"
 ## table (a vampire takes less from magic).
 func take_damage(amount: float, source: Node = null, category := Damage.Category.PURE) -> void:
-	if dead or spared or faded:
+	if dead or spared or is_faded():
 		return
 	if mount != null:
 		mount.hurt(amount, source, category)
@@ -1204,14 +1126,8 @@ func _draw() -> void:
 		legion.draw()
 	if status != null and status.is_rooted() and not dead:
 		status.draw_roots()
-	if channel_to != Vector2.INF and not dead:
-		# The necromancer's green beam to the corpse, flickering.
-		var to := Iso.to_world(channel_to) - position
-		var from := Vector2(8, -40)
-		var a := 0.45 + 0.3 * sin(Time.get_ticks_msec() / 90.0)
-		draw_line(from, to, Color(0.42, 1.0, 0.54, a * 0.5), 6.0)
-		draw_line(from, to, Color(0.75, 1.0, 0.8, a), 2.0)
-		draw_circle(to, 7.0 + 2.0 * sin(Time.get_ticks_msec() / 120.0), Color(0.42, 1.0, 0.54, a * 0.35))
+	if behavior != null and not dead:
+		behavior.draw(self)
 	if fx.has("glint") and not dead and not _is_down():
 		_draw_glint()
 	if given_name != "" and not dead:

@@ -73,7 +73,7 @@ necromancer's own corpse already used). A raised crab or siren never submerges.
   into a river only when that is the shorter way.
 - **Water-bound kinds** don't follow routes. A behavior moves them over the deep tiles of their
   own body towards the best target.
-- **Guards** (`Enemy.post`, `post_leash`; the campaign's octopus at the drowned abbey): a
+- **Guards** (`AquaBehavior.post`, `post_leash`; the campaign's octopus at the drowned abbey): a
   water-bound monster with a post looks for its spots only within the leash of the post.
 
 ## 4. Crab (amphibian)

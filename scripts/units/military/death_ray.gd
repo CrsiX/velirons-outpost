@@ -91,7 +91,7 @@ func fed_nids() -> Array:
 func bubbles_to() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for held: Variant in _fed:
-		if is_instance_valid(held) and (held as Enemy).visible and not (held as Enemy).faded:
+		if is_instance_valid(held) and (held as Enemy).visible and not (held as Enemy).is_faded():
 			out.append(held)
 	return out
 

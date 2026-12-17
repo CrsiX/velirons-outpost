@@ -1094,7 +1094,7 @@ func _scenario_4() -> void:
 	Engine.time_scale = 4.0
 	check(await wait_until(when_gone(thief, func(x: Object) -> bool: return w.hp < w.max_hp() or x.dead), 300.0), "it gets there")
 	check(is_equal_approx(w.hp, w.max_hp() - Warehouse.raid_damage()), "and plunders it: %d HP (%d / %d)" % [int(Warehouse.raid_damage()), w.hp, w.max_hp()])
-	check(is_instance_valid(thief) and tb.escaping and thief.loot_gold > 0 and v.economy.amount("gold") < gold0, "and runs off with gold (%d)" % (thief.loot_gold if is_instance_valid(thief) else -1))
+	check(is_instance_valid(thief) and tb.escaping and tb.loot_gold > 0 and v.economy.amount("gold") < gold0, "and runs off with gold (%d)" % (tb.loot_gold if is_instance_valid(thief) else -1))
 	check(v.intact_huts().size() == huts, "no hut burned for it")
 	if is_instance_valid(thief):
 		kill(thief)
@@ -1928,7 +1928,7 @@ func _s9_rescued() -> void:
 	check(not seen.has(ab.visit_tile()) and game.world.pathing.can_reach(game.player_village.center, ab.visit_tile()),
 		"the island is reached only over that bridge, and from the village's side")
 	var octo = sc.mark.get("octopus")
-	check(octo is Enemy and (octo as Enemy).kind == "octopus" and (octo as Enemy).post == ab.tile and game.waves.enemies_left() == 0, "a gigantic octopus guards the abbey, outside the waves")
+	check(octo is Enemy and (octo as Enemy).kind == "octopus" and ((octo as Enemy).behavior as AquaBehavior).post == ab.tile and game.waves.enemies_left() == 0, "a gigantic octopus guards the abbey, outside the waves")
 	var drowned := game.corpses.fallen().filter(func(c: Corpse) -> bool: return c.grid_pos.distance_to(Vector2(ab.tile)) < 6.0)
 	check(drowned.size() == _s9().DROWNED, "the drowned dead lie on the island (%d)" % drowned.size())
 	var priests := _s9_priests()
@@ -2029,7 +2029,7 @@ func _s9_rescued() -> void:
 	check(p != null and not p.dead and game.map.get_terrain(p.current_tile()) == MapData.Terrain.SHALLOW, "he is held in the shallows")
 	var post: Building = sc.towers()[0]
 	var near := MilitaryBehavior.enemies_near(post, 200.0)
-	check(not near.is_empty() and near[0].kind == "octopus_arm" and near[0].holding and p.held_by == near[0],
+	check(not near.is_empty() and near[0].kind == "octopus_arm" and (near[0].behavior as ArmBehavior).holding and p.held_by == near[0],
 		"towers go for the arm holding him first, not the octopus (%s)" % str(near.map(func(e: Enemy) -> String: return e.kind)))
 	var cut_arms := func() -> void:
 		for e in get_tree().get_nodes_in_group("enemies"):

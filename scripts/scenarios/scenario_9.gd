@@ -445,7 +445,7 @@ func _octopus_strikes(r: ScenarioRunner, oct: Enemy, p: Resident) -> void:
 		return Vector2(t).distance_to(Vector2(quay)) >= OCTOPUS_OFF_PIER \
 			and piers.all(func(q: Vector2i) -> bool: return Vector2(t).distance_to(Vector2(q)) >= OCTOPUS_OFF_PIER))
 	if not water.is_empty():
-		(oct.behavior as AquaBehavior).set_post(oct, water[0], 2.5)
+		(oct.behavior as AquaBehavior).set_post(water[0], 2.5)
 		oct.set_grid_pos(Vector2(water[0]))
 	oct.water.surface()
 	(oct.behavior as OctopusBehavior).grab(oct, p, 1e6, false)  # (held, unharmed, until the scene is over)
@@ -509,7 +509,7 @@ func _send_octopus_home(r: ScenarioRunner) -> void:
 		((o as Enemy).behavior as OctopusBehavior).catch_hold.clear()  # (the rescue is over, one way or the other)
 	if is_instance_valid(o) and not (o as Enemy).dead and ab:
 		var oct := o as Enemy
-		(oct.behavior as AquaBehavior).set_post(oct, ab.tile, GUARD_LEASH)
+		(oct.behavior as AquaBehavior).set_post(ab.tile, GUARD_LEASH)
 
 
 # --- the priests' trust (the drowned branch) and the crypt ------------------------------------
@@ -752,8 +752,8 @@ func _poll_leviathan(r: ScenarioRunner) -> void:
 	elif _relic_at(r) == "crypt" and ab:
 		post = ab.tile
 		leash = CRYPT_LEASH
-	if post != e.post:
-		(e.behavior as AquaBehavior).set_post(e, post, leash)
+	if post != (e.behavior as AquaBehavior).post:
+		(e.behavior as AquaBehavior).set_post(post, leash)
 
 
 # --- the priests' request, the messenger and the decree ------------------------------------
@@ -1133,8 +1133,8 @@ func on_start(r: ScenarioRunner) -> void:
 	if not water.is_empty():
 		var o := g.waves.spawn_at("octopus", water[0], g.player_village, 1)
 		if o:
-			o.post = ab.tile
-			o.post_leash = GUARD_LEASH
+			(o.behavior as AquaBehavior).post = ab.tile
+			(o.behavior as AquaBehavior).post_leash = GUARD_LEASH
 			o.max_hp *= GUARD_HP
 			o.hp = o.max_hp
 			r.mark["octopus"] = o

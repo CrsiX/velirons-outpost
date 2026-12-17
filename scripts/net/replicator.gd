@@ -363,9 +363,14 @@ func _describe(n: Node) -> Array:
 		return [c.nid, "c", {"r": String(c.role), "v": vid, "u": c.uid}, _unit_state(c).merged({"h": c.at_home, "s": c.status_text(), "hut": game.id_of(c.home_building()), "hp": snappedf(c.hp, 0.5)}), c.current_tile(), vid, false]
 	if n is Enemy:
 		var e := n as Enemy
-		if e.dead and not e.shell:  # (a hatched egg's shell stays a while)
+		var thief := e.behavior as ThiefBehavior
+		var necro := e.behavior as NecromancerBehavior
+		var vulture := e.behavior as VultureBehavior
+		var egg := e.behavior as EggBehavior
+		# A hatched egg's shell stays a while.
+		if e.dead and not e.stays_when_dead():
 			return []
-		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.look.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": e.loot_gold, "lc": not e.loot_cargo.is_empty(), "rz": e.is_raised(), "ud": e.is_undead(), "sh": e.shell, "air": e.flight != null and e.flight.is_bat(), "ld": e.flight != null and e.flight.is_landed(), "fd": e.fed, "fa": e.faded, "ch": e.channel_to if e.channel_to != Vector2.INF else null, "dv": int(e.water.state) if e.water != null else 0, "efx": e.fx, "k": String(e.kind), "mt": String(e.mount.animal) if e.mount != null else "", "mh": snappedf(e.mount_hp(), 0.5), "mm": e.mount.max_hp if e.mount != null else 0.0, "cg": e.mount != null and e.mount.charge_ready}), e.current_tile(), -1, false]
+		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.look.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": thief.loot_gold if thief != null else 0, "lc": thief != null and not thief.loot_cargo.is_empty(), "rz": e.is_raised(), "ud": e.is_undead(), "sh": egg != null and egg.shell, "air": e.flight != null and e.flight.is_bat(), "ld": e.flight != null and e.flight.is_landed(), "fd": vulture.meals if vulture != null else 0, "fa": e.is_faded(), "ch": necro.channel_to if necro != null and necro.channel_to != Vector2.INF else null, "dv": int(e.water.state) if e.water != null else 0, "efx": e.fx, "k": String(e.kind), "mt": String(e.mount.animal) if e.mount != null else "", "mh": snappedf(e.mount_hp(), 0.5), "mm": e.mount.max_hp if e.mount != null else 0.0, "cg": e.mount != null and e.mount.charge_ready}), e.current_tile(), -1, false]
 	if n is Soldier:
 		var s := n as Soldier
 		vid = s.unit.village.id if s.unit.village else -1
@@ -726,27 +731,34 @@ func _apply_state(o, st: Dictionary, first: bool = false) -> void:
 		o.queue_redraw()
 	if o is Enemy:
 		var en := o as Enemy
-		if bool(st.get("lc", false)) == en.loot_cargo.is_empty():
-			en.set_cargo({"goods": {}} if st.get("lc", false) else {})
-		if int(st.get("lg", 0)) != en.loot_gold:
-			en.set_loot(int(st.get("lg", 0)))
+		var thief := en.behavior as ThiefBehavior
+		if thief != null:
+			if bool(st.get("lc", false)) == thief.loot_cargo.is_empty():
+				thief.set_cargo(en, {"goods": {}} if st.get("lc", false) else {})
+			if int(st.get("lg", 0)) != thief.loot_gold:
+				thief.set_loot(en, int(st.get("lg", 0)))
 		if st.get("rz", false) and not en.is_raised():
 			en.undeath = Enemy.Undeath.RAISED
 			en.modulate = Color(0.7, 1.0, 0.75, 0.8)
 		if st.get("ud", false) and not en.is_undead():
 			en.make_undead()
-		if st.get("sh", false):
-			en.net_shell()
+		var egg := en.behavior as EggBehavior
+		if st.get("sh", false) and egg != null:
+			egg.net_shell(en)
 		if bool(st.get("air", false)) != (en.flight != null and en.flight.is_bat()):
 			en.set_airborne(bool(st.get("air", false)))
 		if bool(st.get("ld", false)) != (en.flight != null and en.flight.is_landed()):
 			en.set_landed(bool(st.get("ld", false)))
-		if bool(st.get("fa", false)) != en.faded:
-			en.set_faded(bool(st.get("fa", false)))
-		if int(st.get("fd", 0)) != en.fed:
-			en.set_fed(int(st.get("fd", 0)))
+		var ghost := en.behavior as GhostBehavior
+		if ghost != null and bool(st.get("fa", false)) != ghost.faded:
+			ghost.set_faded(en, bool(st.get("fa", false)))
+		var vulture := en.behavior as VultureBehavior
+		if vulture != null and int(st.get("fd", 0)) != vulture.meals:
+			vulture.set_meals(en, int(st.get("fd", 0)))
 		var ch = st.get("ch")
-		en.channel_to = Vector2(ch) if ch != null else Vector2.INF
+		var necro := en.behavior as NecromancerBehavior
+		if necro != null:
+			necro.channel_to = Vector2(ch) if ch != null else Vector2.INF
 		if en.water != null:
 			en.water.net_dive(int(st.get("dv", 0)))
 		en.fx = st.get("efx", {})

@@ -561,7 +561,7 @@ func _check_water(delta: float) -> void:
 func _check_leave(left: Array[Enemy], step: float) -> bool:
 	for e in left:
 		var ab := e.behavior as AquaBehavior
-		if e.habitat() != "water" or e.given_name != "" or e.post.x >= 0 or ab == null or ab.engaged(e):
+		if e.habitat() != "water" or e.given_name != "" or ab == null or ab.post.x >= 0 or ab.engaged(e):
 			_water_idle = 0.0
 			return false
 	_water_idle += step
@@ -882,7 +882,7 @@ func lay_eggs(m: Enemy) -> Array[Enemy]:
 
 ## A spider egg hatches: its hatch_into comes out where it lay, as strong as
 ## the egg's wave (undead from an undead egg), and takes the road to the
-## egg's village; the egg is a broken shell for a while (Enemy.hatch_out).
+## egg's village; the egg is a broken shell for a while (EggBehavior.hatch_out).
 ## The spiderling counts for the wave (or not, like the egg).
 func hatch(egg: Enemy) -> Enemy:
 	if egg.dead:
@@ -898,7 +898,8 @@ func hatch(egg: Enemy) -> Enemy:
 		_uncounted[g] = true
 	g.pop_in()
 	target.events.debug("%s hatches: %s" % [egg.label(), g.label()])
-	egg.hatch_out()  # (after the spiderling counts: the wave can't end in between)
+	# After the spiderling counts: the wave can't end in between.
+	(egg.behavior as EggBehavior).hatch_out(egg)
 	return g
 
 
@@ -913,17 +914,19 @@ func _on_enemy_killed(g: Enemy) -> void:
 		v.events.debug("%s crumbles to dust" % g.label())
 	else:
 		_pay_kill(g, v, gold, "killed %s" % g.label())
+	var thief := g.behavior as ThiefBehavior
 	# The raised leave none.
 	if g.data().corpse and not g.is_raised():
 		var c := game.corpses.spawn(g.kind, g.wave, g.grid_pos)
-		c.extra_gold = g.loot_gold
+		c.extra_gold = thief.loot_gold if thief != null else 0
 		c.hp_scale = g.hp_scale
 		if g.data() is GhoulData:
 			_ghoul_corpse(g, c, v)
 	ItemDrops.drop_carried(game, g, v)
-	if not g.loot_cargo.is_empty():  # (a thief's haul from a trade caravan)
-		TradeCaravan.drop_salvage(game, g.current_tile(), game.entity(int(g.loot_cargo["market"])) as Market, g.loot_cargo["goods"], bool(g.loot_cargo["merchants"]), str(g.loot_cargo.get("item", "")), int(g.loot_cargo.get("price", -1)))
-		g.loot_cargo = {}
+	# A thief's haul from a trade caravan.
+	if thief != null and not thief.loot_cargo.is_empty():
+		TradeCaravan.drop_salvage(game, g.current_tile(), game.entity(int(thief.loot_cargo["market"])) as Market, thief.loot_cargo["goods"], bool(thief.loot_cargo["merchants"]), str(thief.loot_cargo.get("item", "")), int(thief.loot_cargo.get("price", -1)))
+		thief.loot_cargo = {}
 	_split(g)
 	_enemy_gone(g)
 

@@ -73,7 +73,7 @@ func ghost_revealed(at: Vector2) -> bool:
 	gb.mode = GhostBehavior.Mode.ROAM
 	gb._roam_left = 1000.0
 	await wait(0.5)
-	var lit := not e.faded and e.targetable()
+	var lit := not gb.faded and e.targetable()
 	e.vanish()
 	return lit
 
@@ -1056,7 +1056,7 @@ func _test_death_priest() -> void:
 	# A faded ghost is fed as well, but no bubbles give it away.
 	var ghost := spawn_dummy("ghost", orc.grid_pos + Vector2(-1.0, 0.0), 500.0)
 	ghost.set_process(false)
-	ghost.set_faded(true)
+	(ghost.behavior as GhostBehavior).set_faded(ghost, true)
 	ghost.visible = true
 	ghost.hp = 1000.0
 	_drive(tw, u, 0.5)

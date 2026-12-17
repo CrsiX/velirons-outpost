@@ -109,7 +109,7 @@ func set_landed(on: bool) -> void:
 	else:
 		take_off()
 	# Art.apply resets the size.
-	enemy.set_fed(enemy.fed)
+	enemy.apply_look_scale()
 
 
 ## Starts flying: a shadow on the ground under it (drawn first), bobbing.
