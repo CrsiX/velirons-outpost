@@ -5,7 +5,7 @@ necromancer, vampire, slimes, spiders, the wrathwood, vultures, ghosts, wolves a
 poison, the snake, ghouls), tests/siege_bot.gd (lurking, leaving, the held wall), tests/rat_bot.gd
 (rats, packs), tests/library_bot.gd (families) and tests/sim_bot.gd (waves, raids, corpses).
 Scope: every enemy kind, how waves are put together and escalate, difficulty, damage
-categories, flyers, corpses and raids. **Every number lives in the data**: one
+categories, flyers, corpses and raids, and how an enemy is built (§13). **Every number lives in the data**: one
 file per kind in `data/enemies/` (`EnemyData` and its subclasses, with the kind's `wave_mix`
 and `packs`), the single tunables in `scripts/core/config.gd` (`WAVE_*`, `MOUNTED_*`,
 `DIFFICULTY_MULTIPLIERS`, `DIFFICULTY_SPEED_MULTIPLIERS`, ...); this doc keeps the reasoning and points at the symbols.
@@ -843,3 +843,85 @@ Open ideas, not built:
   the same rule (`GhostBehavior._revealed`: light stones and `Combat.in_holy_aura`).
 - **Flying allied units:** the fire elemental hovers and fights flyers, a vampire's bat among
   them (docs/aquatic-design.md §15). More are an open idea.
+
+## 13. How an enemy is built
+
+`Enemy` (`scripts/units/enemy.gd`) is split in four places, and a change goes to the first one
+that fits:
+
+- **On `Enemy`**: what every enemy has: identity, HP, speed and path, the target village, death,
+  damage, the order of a frame (`_process`), and the questions anyone may ask of any enemy
+  (`targetable()`, `flies()`, `is_retreating()`, `slow()`). Its few booleans are the ones that
+  overlap with everything or last one frame (`dead`, which is read untyped on every sort of unit;
+  `spared`, `from_lair`, `self_moved`). What an enemy is *doing* about its road and village is the
+  enum `Course`, whether it is one of the dead come back the enum `Undeath`: states that can't be
+  true together are an enum, never booleans.
+- **In a component** (`scripts/units/enemies/components/`): a concern several kinds share, made only
+  for the enemies that have it and `null` on the rest: breaking in and lurking (`EnemySiege`),
+  living in the water (`EnemyWater`), riding (`EnemyMount`), flying and hovering (`EnemyFlight`),
+  what wears off (`EnemyStatus`), the drain of the raised (`EnemyDecay`), a Legion soldier's
+  leaders (`EnemyLegion`). `EnemyLook` (art, a slime's colour, the squash and the slither) is
+  the exception: every enemy has one and it needs nothing from the tree, so it is a `RefCounted`,
+  like `HeroLook`.
+- **In the behaviour** (`Enemy.behavior`): what *only that kind* does and remembers: a thief's
+  loot, a necromancer's beam, a vulture's meals, a ghost's fading, an egg's shell. Hooks on
+  `EnemyBehavior` with a neutral default (`draw`, `is_hidden`, `stays_when_dead`, `look_scale`)
+  let `Enemy` ask without knowing the kind.
+- **In the data** (`data/enemies/<id>.tres`): every number, which behaviour script the kind has
+  (`EnemyData.behavior`, made by `make_behavior()`) and which components it gets.
+
+**Why a component comes from the data, not from the behaviour.** A behaviour is not a kind. A camp
+guard of any kind (a vampire included) gets a `CampBehavior` after `setup`, the aqua bot puts a bare
+`EnemyBehavior` on a water monster and expects diving to work, and a rider's kind changes in
+place while its behaviour is replaced. A component that depended on the behaviour would be missing
+exactly there. The data (`habitat`, `entry`, `legion`, `flying`, `hover`) says what the kind is
+whatever its behaviour; the one thing the data can't say is a vampire's bat form, so
+`Enemy.set_airborne` makes the flight component on first use. A rider that loses its mount
+turns into its `rider` kind in place (`Enemy._become`) and keeps its components, so a mounted
+kind and its rider must agree in what makes them (enemy_bot checks it). For the same reason, state of a
+kind that a camp guard of that kind would still need must not go into the behaviour: it goes into
+a component or stays on `Enemy`. State that only the kind's own behaviour ever uses may.
+
+**Why a component has no `_process`.** A child's `_process` runs after its parent's, so a
+component that ran by itself would move its part of the frame behind everything `Enemy._process`
+does, and the order within a frame is part of the game (the same seed must give the same game).
+`Enemy._process` calls the component's `tick` at the place where that code always ran, and `_draw`
+calls its drawing. A component has `class_name EnemyXxx extends Node`, a header doc comment, gets its
+enemy in `_init(p_enemy: Enemy)` and sets its own `name`; look at `BarrierPart` for the pattern.
+Sprites and shadows stay children of the `Enemy`, not of the component: a plain `Node` between them
+breaks the canvas parent chain. A component works through its enemy's public methods, never its
+private members. Making a component rolls no dice (a flyer's wing phase is rolled later, when it
+takes off).
+
+**When a component is `null`**, by the kind: no siege for entry "none" and for water-bound kinds,
+no water for habitat "land", no mount on foot, no flight for kinds that never fly or hover, no
+status until something slowed, rooted, netted or threw the enemy back, no decay unless `make_raised` made one (not for the undead from the start, nor a client's raised enemy), no legion for kinds that aren't a Legion's. Callers check for null
+(`e.siege != null and e.siege.breach == b`); there are no forwarding properties on `Enemy`, which
+would hide that. Where the answer is the same for every enemy there is a query on `Enemy` instead
+(`is_mounted()`, `mount_hp()` is 0 on foot, `has_decayed()`, `haste()` is 1.0 without a legion).
+Nothing outside `Enemy` writes `course` except `EnemySiege`, through `start_siege` and `start_lurk`.
+
+Traps that remain for whoever changes enemies:
+
+- **Dice order is part of the game.** `Enemy.setup` rolls in a fixed order (speed, a slime's colour,
+  the jitter, the behaviour's construction, the mount, the flyer's first wing phase) and the
+  balancing bot's comparison of runs depends on it. `game.raid_rng` is drawn only where a raid is
+  decided.
+- **Reentrancy.** `dismount` can replace the behaviour while the old one is still in its `tick`;
+  `take_damage` can end the wave and autosave before it returns; a blow at a barrier can call back
+  `on_devastated_target` and kill the enemy. Keep the `if dead: return` after such calls, never hold
+  `behavior` across one, and free a component with `queue_free()`.
+- **Clients.** A co-op client builds the kind's own behaviour even for a camp guard, runs only
+  `animate`, and gets its look from the replicator (`Replicator._apply_state`, whose order of calls
+  matters for the art); `net_mount` changes the kind there without changing the behaviour.
+- **`EnemyDecay.is_crumbling` is set before `take_damage`**, because `Waves` and `Stats` read it
+  inside the `killed` signal (`Enemy.has_decayed()`); it is taken back if a vampire saves itself
+  as a bat.
+- **`lurker()` is also true for the leviathan, octopus and arm**, which get no `EnemySiege`, and
+  `Waves` may call `give_up()` on them: both work without the component.
+- **`flies()` is not "airborne"**: a gargoyle may siege, a bat may not.
+- **Saves** hold only camp guards and wrathwoods, with literal keys; `WrathwoodBehavior.State` is
+  saved as an int, so don't reorder it. Neither the save format nor the network protocol changes with
+  a component moving.
+- **Every enemy runs `_process` every frame**: a null check is fine, a new allocation, dictionary or
+  group query per frame is not (the legion's leader look-up is throttled for that reason).

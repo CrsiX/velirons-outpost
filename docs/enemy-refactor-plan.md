@@ -4,7 +4,7 @@
 > detail. Delete this file when the last step is done and what stays true has moved to the
 > design docs and rules.
 
-Status: **steps 0 to 12 done**. The table in "Steps" holds each step's status.
+Status: **steps 0 to 13 done**. The table in "Steps" holds each step's status.
 
 ## Goal
 
@@ -202,7 +202,7 @@ Each of these was found in the code; each would pass a quick reading and break s
 | 10 | `EnemyLook` | `Enemy refactor: look component` | M | done |
 | 11 | One-kind state into behaviours | `Enemy refactor: kind state into behaviours` | L | done |
 | 12 | Behaviours named in the data | `Enemy refactor: behaviours in the data` | M | done |
-| 13 | Clean up and docs | `Enemy refactor: clean up and docs` | S | |
+| 13 | Clean up and docs | `Enemy refactor: clean up and docs` | S | done |
 
 ### Step 0: baseline and missing tests
 

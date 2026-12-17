@@ -450,22 +450,24 @@ or class check beside them; the design docs, `.claude/rules/` and the glossary d
 `Gate`, `Watchtower`, `Larder`, `BenchPost`, `BarrierPart` and `script_class`; every bot
 passes and lint is clean.
 
-## Phase 3: split `enemy.gd` (outline)
+## Phase 3: split `enemy.gd`
 
-`enemy.gd` is about 2,000 lines with about 80 member variables, many used by one
+Status: **done**. How an enemy is built now is `docs/enemies-design.md` §13, its rules are in
+`.claude/rules/enemies.md`.
+
+`enemy.gd` was about 2,000 lines with about 80 member variables, many used by one
 kind only (ghoul rises, vulture meals, slime colour, vampire flight, ghost
 hiding, thief loot). Three moves:
 
-- state and logic of one kind go into its behaviour (`scripts/units/enemies/*_behavior.gd`);
-- concerns several kinds share become child-node components: breaking in
-  (siege), diving (water monsters), status effects (slow, root, throw-back),
-  raised-undead decay;
-- the enemies' behaviours move into the data (`EnemyData.behavior`; the military
+- state and logic of one kind went into its behaviour (`scripts/units/enemies/*_behavior.gd`);
+- concerns several kinds share became child-node components
+  (`scripts/units/enemies/components/`): breaking in, diving, riding, flying,
+  status effects, raised-undead decay, the Legion's leaders, the look;
+- the enemies' behaviours moved into the data (`EnemyData.behavior`; the military
   units' `BEHAVIORS` stay, see phase 2, "Wanted later").
 
-`Enemy` keeps movement, HP, death and targeting. The detailed plan is
-`docs/enemy-refactor-plan.md`. It moves only the enemies' `BEHAVIORS` (the military
-units' stay for later) and needs no save format bump.
+`Enemy` keeps movement, HP, death and targeting. The game did not change and no
+save format bump was needed.
 
 ## Phase 4: no duck typing (outline)
 

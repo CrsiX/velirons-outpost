@@ -6,15 +6,19 @@ extends Unit
 ## from its kind's data (data(), data/enemies/<kind>.tres); strength and loot
 ## through the data's scaled_* getters (difficulty) and hit_damage() /
 ## spell_damage() (a boss's power too).
+##
+## What only some enemies have is a component in scripts/units/enemies/components/,
+## null on the rest and made from the data (docs/enemies-design.md §13): look
+## (EnemyLook, every enemy), siege, water, mount, flight, status, decay, legion.
+## State of one kind is in its behavior. Enemy keeps what every enemy has and the
+## questions anyone may ask of it. Its _process ticks the components that run over
+## time at their places in the frame, and _draw calls their drawing.
 
 signal killed(enemy: Enemy)
 signal reached_gate(enemy: Enemy)
 ## Gone without a fight (a rat that stopped bothering): no corpse, no gold.
 signal vanished(enemy: Enemy)
 
-## How many tiles farther a low_priority enemy (a spider egg) counts for
-## whoever picks a target: anything else in reach comes first.
-const LOW_PRIORITY_TILES := 1000.0
 
 ## What it does about its road and its village: walks its road (or goes where its
 ## behavior leads it); breaks in, off the road, tile by tile along the siege field
@@ -30,6 +34,12 @@ enum Course { ROAD, SIEGE, LURK, RETREAT, LEAVE }
 ## pays less and leaves no corpse. UNDEAD from the start (a raised spider
 ## mother's eggs and their spiderlings): no drain.
 enum Undeath { NONE, RAISED, UNDEAD }
+
+
+## How many tiles farther a low_priority enemy (a spider egg) counts for
+## whoever picks a target: anything else in reach comes first.
+const LOW_PRIORITY_TILES := 1000.0
+
 
 var kind: StringName = &""
 var max_hp := 10.0
@@ -120,6 +130,139 @@ var hurt_at := -INF
 
 func _init() -> void:
 	look = EnemyLook.new(self)
+
+
+func _process(delta: float) -> void:
+	if dead:
+		if stays_when_dead():
+			# A shell is seen like any enemy.
+			_update_visibility()
+		return
+	if flight != null:
+		flight.tick(delta)
+	if submerged() or not fx.is_empty():
+		queue_redraw()
+	if water != null and water.wades():
+		water.wade(delta)
+	behavior.animate(self, delta)
+	_show_net()
+	if mount != null:
+		mount.charge_look(delta)
+	if game.is_client:
+		if water != null:
+			water.tick_client(delta)
+		net_follow(delta)  # the host simulates; we just follow
+		_update_visibility()  # (by our own village's fog, not the host's)
+		return
+	if data().submerges:
+		water.tick_dive(delta)
+	if mount != null:
+		mount.tick(delta)
+	if decay != null:
+		decay.tick(delta)
+		if dead:
+			return
+	# The throw-back immunity, the roots, the slow and the net run out here.
+	# The immunity is read only from outside this frame step (push_back,
+	# can_be_pushed), never by the calls above.
+	if status != null and status.tick(delta):
+		# The hero's net: it waits it out.
+		_set_moving(false)
+		_update_visibility()
+		return
+	# The behavior may hold the enemy in place (fighting, casting), or move it
+	# itself (rats going for a farm).
+	self_moved = false
+	if behavior.tick(self, delta):
+		if dead:
+			return
+		if not self_moved:
+			_set_moving(false)
+	elif siege != null and siege.tick(delta):
+		if dead:
+			return
+	elif step_path(delta):
+		if is_leaving():
+			vanish()
+			return
+		if siege != null and siege.held_at_gate(delta):
+			_set_moving(false)
+			_update_visibility()
+			return
+		if errand != null and errand.on_path_end(self):
+			_update_visibility()
+			return  # (a scenario's errand took care of it)
+		if behavior.on_path_end(self):
+			return  # (a thief turning back, or escaping)
+		if entry() == "siege":
+			# A held wall loses no hut (docs/enemies-design.md §9): from the end
+			# of its road it breaks in, lurks, or (it can't) gives up.
+			_adopt_village_here()
+			if siege == null or not siege.start_at_end():
+				_log_unbroken_entry()
+				vanish()
+			_update_visibility()
+			return
+		get_in("its road ended (entry '%s')" % entry())
+		return
+	_update_visibility()
+
+
+func _draw() -> void:
+	if not dead and water != null:
+		water.draw()
+	if legion != null:
+		legion.draw()
+	if status != null and status.is_rooted() and not dead:
+		status.draw_roots()
+	if behavior != null and not dead:
+		behavior.draw(self)
+	if fx.has("glint") and not dead and not _is_down():
+		_draw_glint()
+	if given_name != "" and not dead:
+		var f := ThemeDB.fallback_font
+		var w := f.get_string_size(given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var y := _bar_y() - 10.0
+		draw_string_outline(f, Vector2(-w / 2.0, y), given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0.08, 0.06, 0.05, 0.9))
+		draw_string(f, Vector2(-w / 2.0, y), given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("e8d8b0"))
+	if dead or _is_down():
+		return
+	var bar_y := -62.0 if flies() else _bar_y()
+	if hp < max_hp:
+		_draw_hp_bar(28.0, bar_y, 5.0, hp / max_hp, Color("4a1510"), Color("d8412f"))
+		bar_y += 7.0
+	# Its mount's, brown.
+	if mount != null and mount.hp < mount.max_hp:
+		_draw_hp_bar(28.0, bar_y, 4.0, mount.hp / mount.max_hp, Color("3a2614"), Color("b07a3a"))
+
+
+func _animate(delta: float) -> void:
+	if (water != null and water.wades()) or hovers():
+		return  # (see EnemyWater.wade: no walking sway in the water; a ghost floats instead)
+	if look.slithers():
+		look.slither()
+		return
+	if not look.is_jelly():
+		super._animate(delta)
+		if mount != null and mount.charge_ready:
+			sprite.rotation += -0.12 if sprite.flip_h else 0.12
+		return
+	look.squash(delta)
+
+
+func _set_moving(v: bool) -> void:
+	super._set_moving(v)
+	if not v and look.is_jelly():
+		look.unsquash()
+	if not v and look.slithers():
+		look.coil()
+
+
+func _walk_factor() -> float:
+	if is_rooted() or (mount != null and mount.halt_left > 0.0):
+		# Held by roots, or a halberdier halted its mount.
+		return 0.0
+	return 1.0 if flies() or habitat() != "land" or data().ethereal else super._walk_factor()
 
 
 func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: StringName) -> void:
@@ -232,32 +375,13 @@ func is_netted() -> bool:
 	return status != null and status.is_netted()
 
 
-## The status component, made if it isn't there yet (only where something
-## changes: queries ask `status` and never make one).
-func _status() -> EnemyStatus:
-	if status == null:
-		status = EnemyStatus.new(self)
-		add_child(status)
-	return status
-
-
-## The net over it while fx says so (every machine). A co-op client has no
-## status until fx first says "net".
-func _show_net() -> void:
-	var on := fx.has("net") and not dead
-	if on:
-		_status().show_net(true)
-	elif status != null:
-		status.show_net(false)
-
-
-## Spatial magic: thrown `tiles` back along its road (away from the village),
-## at most once every `immunity` seconds. Returns whether it moved.
 ## Would a throw-back move it now (what push_back does)?
 func can_be_pushed() -> bool:
 	return (status == null or status.push_immune <= 0.0) and (is_sieging() or (path.size() >= 2 and habitat() != "water"))
 
 
+## Spatial magic: thrown `tiles` back along its road (away from the village),
+## at most once every `immunity` seconds. Returns whether it moved.
 func push_back(tiles: float, immunity: float) -> bool:
 	if is_sieging() and (status == null or status.push_immune <= 0.0):
 		_status().push_immune = immunity
@@ -327,8 +451,6 @@ func flies() -> bool:
 	return flight != null and flight.flies()
 
 
-# --- water monsters (docs/aquatic-design.md) -------------------------------------------
-
 ## "land", "amphibian" (roads and water) or "water" (deep water only).
 func habitat() -> String:
 	return data().habitat
@@ -391,11 +513,6 @@ func submerged() -> bool:
 	return water != null and water.state != EnemyWater.Dive.UP
 
 
-## Fully under (not diving or surfacing): nothing of it is drawn but ripples.
-func _is_down() -> bool:
-	return water != null and water.state == EnemyWater.Dive.DOWN
-
-
 ## Moves the walking phase on by `by` and returns it (EnemyWater's sway, EnemyLook's squash;
 ## `_bob` is the Unit's).
 func advance_bob(by: float) -> float:
@@ -437,38 +554,15 @@ func pop_in() -> void:
 	create_tween().tween_property(self, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _animate(delta: float) -> void:
-	if (water != null and water.wades()) or hovers():
-		return  # (see EnemyWater.wade: no walking sway in the water; a ghost floats instead)
-	if look.slithers():
-		look.slither()
-		return
-	if not look.is_jelly():
-		super._animate(delta)
-		if mount != null and mount.charge_ready:
-			sprite.rotation += -0.12 if sprite.flip_h else 0.12
-		return
-	look.squash(delta)
-
-
-func _set_moving(v: bool) -> void:
-	super._set_moving(v)
-	if not v and look.is_jelly():
-		look.unsquash()
-	if not v and look.slithers():
-		look.coil()
-
-
 ## Stops its walking look (its behavior holds it where it is); its path stays.
 func stand_still() -> void:
 	_set_moving(false)
 
 
-# --- riding (docs/enemies-design.md §10.12) ---------------------------------------------------
-
-## On a mount: `animal` (an enemy kind) with `base_hp` HP, scaled like its
-## own HP (wave, difficulty). A kind that doesn't ride by itself (a captain
-## a scenario puts on a horse) gets the animal's ridden_speed.
+## On a mount (docs/enemies-design.md §10.12): `animal` (an enemy kind) with
+## `base_hp` HP, scaled like its own HP (wave, difficulty). A kind that doesn't
+## ride by itself (a captain a scenario puts on a horse) gets the animal's
+## ridden_speed.
 func give_mount(animal: StringName, base_hp: float) -> void:
 	if mount == null:
 		mount = EnemyMount.new(self)
@@ -538,39 +632,6 @@ func back_to_road() -> void:
 	follow(pts)
 
 
-## Turns into `new_kind` where it stands (a raider's goblin): a new number,
-## its HP (the same share of it), speed, behavior and look; its wave and
-## target stay (Enemy.dismount puts it back on its road).
-func _become(new_kind: StringName) -> void:
-	var share := hp / max_hp if max_hp > 0.0 else 1.0
-	var old := label()
-	kind = new_kind
-	uid = game.next_id(kind)
-	max_hp = data().scaled_hp() * hp_scale
-	hp = max_hp * share
-	set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08))
-	behavior = data().make_behavior()
-	look.refresh()
-	if is_instance_valid(target_village):
-		target_village.events.debug("%s fights on as %s" % [old, label()])
-
-
-## The mount runs off the map: its picture galloping away and fading (a
-## look only: no corpse, no gold).
-func _run_off(animal: StringName) -> void:
-	var s := Art.sprite("unit_" + EnemyData.find(animal).art)
-	var away := Vector2.RIGHT
-	if is_instance_valid(target_village):
-		away = (grid_pos - Vector2(target_village.center)).normalized()
-	s.flip_h = Iso.to_world(away).x < 0.0
-	s.position = position
-	game.world.effects.add_child(s)
-	var tw := s.create_tween().set_parallel()
-	tw.tween_property(s, "position", Iso.to_world(grid_pos + away * 4.0), 1.6)
-	tw.tween_property(s, "modulate:a", 0.0, 1.6).set_ease(Tween.EASE_IN)
-	tw.chain().tween_callback(s.queue_free)
-
-
 ## Co-op client: the host's mount, its HP and the charge (and the kind it is now).
 func net_mount(p_kind: StringName, p_mount: StringName, p_hp: float, p_max: float, p_charge: bool) -> void:
 	var looks := false
@@ -611,27 +672,11 @@ func set_landed(on: bool) -> void:
 		flight.set_landed(on)
 
 
-## Makes `flight` when `needed` and there is none yet (a vampire's first bat
-## form). Returns false if there is still none: then there is nothing to turn off.
-func _flight_for(needed: bool) -> bool:
-	if flight == null and needed:
-		flight = EnemyFlight.new(self)
-		add_child(flight)
-	return flight != null
-
-
 ## Its sprite at the size it is drawn at, times what its behavior says
 ## (EnemyBehavior.look_scale: a fed vulture is bigger). `Art.apply` resets the
 ## size, so EnemyFlight.set_landed calls this after it.
 func apply_look_scale() -> void:
 	sprite.scale = Vector2(0.5, 0.5) * (behavior.look_scale() if behavior != null else 1.0)
-
-
-func _walk_factor() -> float:
-	if is_rooted() or (mount != null and mount.halt_left > 0.0):
-		# Held by roots, or a halberdier halted its mount.
-		return 0.0
-	return 1.0 if flies() or habitat() != "land" or data().ethereal else super._walk_factor()
 
 
 ## What its walking speed is multiplied by now: by the ground under it, or 0 while roots or a halt hold it.
@@ -741,9 +786,9 @@ func remaining() -> int:
 	return path.size() - path_index + Config.VILLAGE_HALF
 
 
+## Where a shot lands on it: above its middle, higher on a flyer.
 func hit_point() -> Vector2:
 	return global_position + Vector2(0, -34 if flies() else -18)
-
 
 
 ## Walks its own path (set with follow) for a behavior that took over.
@@ -780,82 +825,6 @@ func swing(grid_target: Vector2) -> void:
 	tw.parallel().tween_property(sprite, "rotation", 0.0, 0.14)
 
 
-func _process(delta: float) -> void:
-	if dead:
-		if stays_when_dead():
-			# A shell is seen like any enemy.
-			_update_visibility()
-		return
-	if flight != null:
-		flight.tick(delta)
-	if submerged() or not fx.is_empty():
-		queue_redraw()
-	if water != null and water.wades():
-		water.wade(delta)
-	behavior.animate(self, delta)
-	_show_net()
-	if mount != null:
-		mount.charge_look(delta)
-	if game.is_client:
-		if water != null:
-			water.tick_client(delta)
-		net_follow(delta)  # the host simulates; we just follow
-		_update_visibility()  # (by our own village's fog, not the host's)
-		return
-	if data().submerges:
-		water.tick_dive(delta)
-	if mount != null:
-		mount.tick(delta)
-	if decay != null:
-		decay.tick(delta)
-		if dead:
-			return
-	# The throw-back immunity, the roots, the slow and the net run out here.
-	# The immunity is read only from outside this frame step (push_back,
-	# can_be_pushed), never by the calls above.
-	if status != null and status.tick(delta):
-		# The hero's net: it waits it out.
-		_set_moving(false)
-		_update_visibility()
-		return
-	# The behavior may hold the enemy in place (fighting, casting), or move it
-	# itself (rats going for a farm).
-	self_moved = false
-	if behavior.tick(self, delta):
-		if dead:
-			return
-		if not self_moved:
-			_set_moving(false)
-	elif siege != null and siege.tick(delta):
-		if dead:
-			return
-	elif step_path(delta):
-		if is_leaving():
-			vanish()
-			return
-		if siege != null and siege.held_at_gate(delta):
-			_set_moving(false)
-			_update_visibility()
-			return
-		if errand != null and errand.on_path_end(self):
-			_update_visibility()
-			return  # (a scenario's errand took care of it)
-		if behavior.on_path_end(self):
-			return  # (a thief turning back, or escaping)
-		if entry() == "siege":
-			# A held wall loses no hut (docs/enemies-design.md §9): from the end
-			# of its road it breaks in, lurks, or (it can't) gives up.
-			_adopt_village_here()
-			if siege == null or not siege.start_at_end():
-				_log_unbroken_entry()
-				vanish()
-			_update_visibility()
-			return
-		get_in("its road ended (entry '%s')" % entry())
-		return
-	_update_visibility()
-
-
 ## Through: it burns a hut (EnemySiege.raid_hut, or one at random), eats food or steals
 ## (Game.on_enemy_reached_gate), and is gone. `how` says which way it came
 ## (for the log).
@@ -869,84 +838,9 @@ func get_in(how: String) -> void:
 	tw.tween_callback(queue_free)
 
 
-## Debug detail of how it got in: where, which way, what it broke last, the
-## hut it got to and whether its village had a way in without breaking
-## anything (if not, and it broke nothing, something let it through).
-func _log_get_in(how: String) -> void:
-	var v := target_village
-	if not is_instance_valid(v):
-		return
-	var open := game.siege.open_way(v)
-	v.events.debug("%s gets in at %s: %s; sieging %s, lurking %s, mount '%s', last broke %s, to %s; village open way %s, in village #%d" % [
-		label(), current_tile(), how, is_sieging(), is_lurking(), mount.animal if mount != null else &"", siege.broke_through if siege != null and siege.broke_through != "" else "nothing",
-		siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "no hut", open, game.map.village_at(current_tile())])
-
-
-# --- at the village (docs/siege-design.md §5) -------------------------------------------------
-
 ## How it gets into a village: "siege" (break in) or "slip" (held by a gate).
 func entry() -> String:
 	return data().entry
-
-
-## The road ended: if it stands in another village than its target, that one
-## becomes its target (before it tries to break in from there).
-func _adopt_village_here() -> void:
-	var vid := game.map.village_at(current_tile())
-	if vid >= 0 and vid < game.villages.size() and (not is_instance_valid(target_village) or target_village.id != vid):
-		target_village = game.villages[vid]
-
-
-## Its road ended and it couldn't break in or lurk from there: it gives up
-## (vanish) rather than get in without a breach. Logged loudly with the
-## reason, as this shouldn't happen.
-func _log_unbroken_entry() -> void:
-	var v := target_village
-	if not is_instance_valid(v):
-		return
-	v.events.important("%s couldn't get at the village and leaves: %s" % [label().capitalize(), _no_siege_reason()])
-	v.events.debug(_unbroken_entry_details())
-
-
-## Everything needed to find out from the game log file why its road ended
-## where it couldn't go on (debug detail of _log_unbroken_entry).
-func _unbroken_entry_details() -> String:
-	var v := target_village
-	var here := current_tile()
-	var at_vid := game.map.village_at(here)
-	var parts: Array[String] = []
-	parts.append("enemy %s #%d wave %d, hp %.1f/%.1f, behavior %s" % [kind, uid, wave, hp, max_hp, behavior.get_script().resource_path.get_file()])
-	parts.append("raised %s, undead %s, from_lair %s, wild %s, named '%s'" % [is_raised(), is_undead(), from_lair, wild(), given_name])
-	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [mount.animal if mount != null else &"", mount != null and mount.ride_in, flight != null and flight.is_bat(), habitat(), is_retreating(), errand != null])
-	parts.append("tile %s, path %d points (index %d) from %s to %s" % [here, path.size(), path_index, path[0] if path.size() > 0 else Vector2.INF, path[path.size() - 1] if path.size() > 0 else Vector2.INF])
-	parts.append("sieging %s, left a siege %s, raid_hut %s" % [is_sieging(), ("%.1f s ago" % (game.clock - siege.left_at)) if siege != null and siege.left_at > -INF else "never", siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "none"])
-	parts.append("target village #%d %s rect %s fallen %s; tile in village #%d" % [v.id, v.village_name, v.rect, v.fallen, at_vid])
-	parts.append("in siege zone %s, field value %d, best way %d" % [game.siege.in_zone(v, here), game.siege.value(v, here, false), game.siege.best_way(v, here, false)])
-	var b = game.map.building_at(here)
-	parts.append("on tile: %s" % (("%s (complete %s, devastated %s, hp %.0f)" % [b.label(), b.complete, b.devastated, b.hp]) if b is Building else "nothing"))
-	parts.append("village huts intact %d, clock %.1f" % [v.intact_huts().size(), game.clock])
-	return "Couldn't get at the village, details: " + "; ".join(parts)
-
-
-## Why EnemySiege.may_siege() is false (for the log; there may be no EnemySiege).
-func _no_siege_reason() -> String:
-	if flight != null and flight.is_bat():
-		return "airborne"
-	if habitat() == "water":
-		return "in the water"
-	if is_retreating():
-		return "retreating"
-	if mount != null and not mount.ride_in:
-		return "mounted"
-	if not is_instance_valid(target_village) or target_village.fallen:
-		return "no target village"
-	if wild():
-		return "wild"
-	if errand != null:
-		return "held by an errand"
-	if is_leaving():
-		return "leaving"
-	return "unknown"
 
 
 ## Breaking into its village, or lurking outside it: the siege leads it, not its road.
@@ -1028,11 +922,6 @@ func lurker() -> bool:
 	return data().is_lurker() and not flies()
 
 
-## Only seen while under surveillance (near villagers, soldiers or manned towers).
-func _update_visibility() -> void:
-	visible = game.fog.is_watched(current_tile())
-
-
 ## `source` is whoever dealt the damage (a Tower, or a melee defender);
 ## behaviors may react to it. `category` is scaled by the kind's "resist"
 ## table (a vampire takes less from magic).
@@ -1078,6 +967,164 @@ func heal(amount: float) -> void:
 	queue_redraw()
 
 
+## Floats instead of walking (a ghost): bobs gently over its shadow, moving or not.
+func hovers() -> bool:
+	return flight != null and flight.hovers()
+
+
+## A ring on the ground round the enemy (a banner's reach, a commander's command, EnemyWater's song).
+func draw_ring(c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 33:
+		var a := TAU * i / 32.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	draw_polyline(pts, col, w)
+
+
+## The status component, made if it isn't there yet (only where something
+## changes: queries ask `status` and never make one).
+func _status() -> EnemyStatus:
+	if status == null:
+		status = EnemyStatus.new(self)
+		add_child(status)
+	return status
+
+
+## The net over it while fx says so (every machine). A co-op client has no
+## status until fx first says "net".
+func _show_net() -> void:
+	var on := fx.has("net") and not dead
+	if on:
+		_status().show_net(true)
+	elif status != null:
+		status.show_net(false)
+
+
+## Fully under (not diving or surfacing): nothing of it is drawn but ripples.
+func _is_down() -> bool:
+	return water != null and water.state == EnemyWater.Dive.DOWN
+
+
+## Turns into `new_kind` where it stands (a raider's goblin): a new number,
+## its HP (the same share of it), speed, behavior and look; its wave and
+## target stay (Enemy.dismount puts it back on its road).
+func _become(new_kind: StringName) -> void:
+	var share := hp / max_hp if max_hp > 0.0 else 1.0
+	var old := label()
+	kind = new_kind
+	uid = game.next_id(kind)
+	max_hp = data().scaled_hp() * hp_scale
+	hp = max_hp * share
+	set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08))
+	behavior = data().make_behavior()
+	look.refresh()
+	if is_instance_valid(target_village):
+		target_village.events.debug("%s fights on as %s" % [old, label()])
+
+
+## The mount runs off the map: its picture galloping away and fading (a
+## look only: no corpse, no gold).
+func _run_off(animal: StringName) -> void:
+	var s := Art.sprite("unit_" + EnemyData.find(animal).art)
+	var away := Vector2.RIGHT
+	if is_instance_valid(target_village):
+		away = (grid_pos - Vector2(target_village.center)).normalized()
+	s.flip_h = Iso.to_world(away).x < 0.0
+	s.position = position
+	game.world.effects.add_child(s)
+	var tw := s.create_tween().set_parallel()
+	tw.tween_property(s, "position", Iso.to_world(grid_pos + away * 4.0), 1.6)
+	tw.tween_property(s, "modulate:a", 0.0, 1.6).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(s.queue_free)
+
+
+## Makes `flight` when `needed` and there is none yet (a vampire's first bat
+## form). Returns false if there is still none: then there is nothing to turn off.
+func _flight_for(needed: bool) -> bool:
+	if flight == null and needed:
+		flight = EnemyFlight.new(self)
+		add_child(flight)
+	return flight != null
+
+
+## Debug detail of how it got in: where, which way, what it broke last, the
+## hut it got to and whether its village had a way in without breaking
+## anything (if not, and it broke nothing, something let it through).
+func _log_get_in(how: String) -> void:
+	var v := target_village
+	if not is_instance_valid(v):
+		return
+	var open := game.siege.open_way(v)
+	v.events.debug("%s gets in at %s: %s; sieging %s, lurking %s, mount '%s', last broke %s, to %s; village open way %s, in village #%d" % [
+		label(), current_tile(), how, is_sieging(), is_lurking(), mount.animal if mount != null else &"", siege.broke_through if siege != null and siege.broke_through != "" else "nothing",
+		siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "no hut", open, game.map.village_at(current_tile())])
+
+
+## The road ended: if it stands in another village than its target, that one
+## becomes its target (before it tries to break in from there).
+func _adopt_village_here() -> void:
+	var vid := game.map.village_at(current_tile())
+	if vid >= 0 and vid < game.villages.size() and (not is_instance_valid(target_village) or target_village.id != vid):
+		target_village = game.villages[vid]
+
+
+## Its road ended and it couldn't break in or lurk from there: it gives up
+## (vanish) rather than get in without a breach. Logged loudly with the
+## reason, as this shouldn't happen.
+func _log_unbroken_entry() -> void:
+	var v := target_village
+	if not is_instance_valid(v):
+		return
+	v.events.important("%s couldn't get at the village and leaves: %s" % [label().capitalize(), _no_siege_reason()])
+	v.events.debug(_unbroken_entry_details())
+
+
+## Everything needed to find out from the game log file why its road ended
+## where it couldn't go on (debug detail of _log_unbroken_entry).
+func _unbroken_entry_details() -> String:
+	var v := target_village
+	var here := current_tile()
+	var at_vid := game.map.village_at(here)
+	var parts: Array[String] = []
+	parts.append("enemy %s #%d wave %d, hp %.1f/%.1f, behavior %s" % [kind, uid, wave, hp, max_hp, behavior.get_script().resource_path.get_file()])
+	parts.append("raised %s, undead %s, from_lair %s, wild %s, named '%s'" % [is_raised(), is_undead(), from_lair, wild(), given_name])
+	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [mount.animal if mount != null else &"", mount != null and mount.ride_in, flight != null and flight.is_bat(), habitat(), is_retreating(), errand != null])
+	parts.append("tile %s, path %d points (index %d) from %s to %s" % [here, path.size(), path_index, path[0] if path.size() > 0 else Vector2.INF, path[path.size() - 1] if path.size() > 0 else Vector2.INF])
+	parts.append("sieging %s, left a siege %s, raid_hut %s" % [is_sieging(), ("%.1f s ago" % (game.clock - siege.left_at)) if siege != null and siege.left_at > -INF else "never", siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "none"])
+	parts.append("target village #%d %s rect %s fallen %s; tile in village #%d" % [v.id, v.village_name, v.rect, v.fallen, at_vid])
+	parts.append("in siege zone %s, field value %d, best way %d" % [game.siege.in_zone(v, here), game.siege.value(v, here, false), game.siege.best_way(v, here, false)])
+	var b = game.map.building_at(here)
+	parts.append("on tile: %s" % (("%s (complete %s, devastated %s, hp %.0f)" % [b.label(), b.complete, b.devastated, b.hp]) if b is Building else "nothing"))
+	parts.append("village huts intact %d, clock %.1f" % [v.intact_huts().size(), game.clock])
+	return "Couldn't get at the village, details: " + "; ".join(parts)
+
+
+## Why EnemySiege.may_siege() is false (for the log; there may be no EnemySiege).
+func _no_siege_reason() -> String:
+	if flight != null and flight.is_bat():
+		return "airborne"
+	if habitat() == "water":
+		return "in the water"
+	if is_retreating():
+		return "retreating"
+	if mount != null and not mount.ride_in:
+		return "mounted"
+	if not is_instance_valid(target_village) or target_village.fallen:
+		return "no target village"
+	if wild():
+		return "wild"
+	if errand != null:
+		return "held by an errand"
+	if is_leaving():
+		return "leaving"
+	return "unknown"
+
+
+## Only seen while under surveillance (near villagers, soldiers or manned towers).
+func _update_visibility() -> void:
+	visible = game.fog.is_watched(current_tile())
+
+
 ## A Dread Legion soldier falls (docs/story-design.md §5): the pale colour
 ## fades into a living one, a breath goes out, and it sinks down and is gone.
 func _release() -> void:
@@ -1091,39 +1138,6 @@ func _release() -> void:
 	tw.tween_callback(queue_free)
 
 
-## Floats instead of walking (a ghost): bobs gently over its shadow, moving or not.
-func hovers() -> bool:
-	return flight != null and flight.hovers()
-
-
-func _draw() -> void:
-	if not dead and water != null:
-		water.draw()
-	if legion != null:
-		legion.draw()
-	if status != null and status.is_rooted() and not dead:
-		status.draw_roots()
-	if behavior != null and not dead:
-		behavior.draw(self)
-	if fx.has("glint") and not dead and not _is_down():
-		_draw_glint()
-	if given_name != "" and not dead:
-		var f := ThemeDB.fallback_font
-		var w := f.get_string_size(given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		var y := _bar_y() - 10.0
-		draw_string_outline(f, Vector2(-w / 2.0, y), given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0.08, 0.06, 0.05, 0.9))
-		draw_string(f, Vector2(-w / 2.0, y), given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("e8d8b0"))
-	if dead or _is_down():
-		return
-	var bar_y := -62.0 if flies() else _bar_y()
-	if hp < max_hp:
-		_draw_hp_bar(28.0, bar_y, 5.0, hp / max_hp, Color("4a1510"), Color("d8412f"))
-		bar_y += 7.0
-	# Its mount's, brown.
-	if mount != null and mount.hp < mount.max_hp:
-		_draw_hp_bar(28.0, bar_y, 4.0, mount.hp / mount.max_hp, Color("3a2614"), Color("b07a3a"))
-
-
 ## A carrier's glint (fx "glint"), above its shoulder.
 func _draw_glint() -> void:
 	ItemDrops.draw_glint(self, Vector2(16.0, _bar_y() + 2.0))
@@ -1134,12 +1148,3 @@ func _draw_glint() -> void:
 func _bar_y() -> float:
 	var y := data().hp_bar_y
 	return y - 18.0 if mount != null and not data() is MountedData else y
-
-
-## A ring on the ground round the enemy (a banner's reach, a commander's command, EnemyWater's song).
-func draw_ring(c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
-	var pts := PackedVector2Array()
-	for i in 33:
-		var a := TAU * i / 32.0
-		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
-	draw_polyline(pts, col, w)
