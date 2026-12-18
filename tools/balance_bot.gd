@@ -25,6 +25,10 @@ extends Node
 ##                     .vsave the game can load; one case only; tools/bot_save.sh)
 ##   --load=<file>     play on from this .vsave instead of a new game (its map, seed
 ##                     and difficulty are the case; the game autosaves as usual)
+##   --logs=<dir>      copy each game's game log (GameLog, every level) to
+##                     <dir>/<run id>.log
+##   --moves=<dir>     write each game's movement trace (BalanceMoveTrace: every
+##                     path a unit is given, stuck units) to <dir>/<run id>.jsonl
 ## Exits 0 when every case ran (survived waves are the result, not a pass / fail,
 ## unless --require-waves says otherwise).
 
@@ -62,9 +66,7 @@ func _main() -> void:
 		push_error("--save needs exactly one case (got %d)" % cases.size())
 		get_tree().quit(2)
 		return
-	_out_path = str(_args.get("out", "balance_runs/runs.jsonl"))
-	if not _out_path.is_absolute_path():
-		_out_path = ProjectSettings.globalize_path("res://").path_join(_out_path)
+	_out_path = _abs(str(_args.get("out", "balance_runs/runs.jsonl")))
 	DirAccess.make_dir_recursive_absolute(_out_path.get_base_dir())
 	print("balance bot: %d case(s) -> %s" % [cases.size(), _out_path])
 	var failed := 0
@@ -89,7 +91,7 @@ func _main() -> void:
 
 
 ## Every option the bot knows (--help prints them; unknown ones are refused).
-const OPTIONS := ["help", "h", "map", "seeds", "difficulty", "policy", "max-waves", "max-game-seconds", "max-real-seconds", "speed", "out", "label", "overrides", "rev", "shard", "no-detail", "require-waves", "save", "load"]
+const OPTIONS := ["help", "h", "map", "seeds", "difficulty", "policy", "max-waves", "max-game-seconds", "max-real-seconds", "speed", "out", "label", "overrides", "rev", "shard", "no-detail", "require-waves", "save", "load", "logs", "moves"]
 
 
 func _help() -> String:
@@ -126,6 +128,9 @@ func _help() -> String:
 		"  --save=FILE        save the game to FILE once it reaches --max-waves (one case only;",
 		"                     exit 1 if it ended otherwise). Loadable from the game's save folder",
 		"  --load=FILE        play on from this save (its map, seed and difficulty replace the cases)",
+		"  --logs=DIR         copy each game's game log (every level) to DIR/<run id>.log",
+		"  --moves=DIR        each game's movement trace (every path a unit is given, stuck",
+		"                     units) to DIR/<run id>.jsonl; tools/balance/moves.py reads them",
 		"  --help             this text",
 		"",
 		"Many cases at once, and config variants: python3 tools/balance/sweep.py --help",
@@ -207,6 +212,15 @@ func _cases() -> Array:
 	return mine
 
 
+## A path from the command line: relative ones are taken from the project.
+func _abs(path: String) -> String:
+	return path if path.is_absolute_path() else ProjectSettings.globalize_path("res://").path_join(path)
+
+
+func _run_id(c: Dictionary) -> String:
+	return "%s-%s-%d-%s-%s" % [str(_args.get("label", "base")), c["map"], c["seed"], c["difficulty"], c["policy"]]
+
+
 func _param(key: String, arg: String) -> float:
 	return float(_args[arg]) if _args.has(arg) else float(BalanceConfig.BOT[key])
 
@@ -248,6 +262,12 @@ func _play(c: Dictionary) -> Dictionary:
 	recorder.name = "BalanceRecorder"
 	add_child(recorder)
 	recorder.setup(game, player)
+	var moves: BalanceMoveTrace = null
+	if _args.has("moves"):
+		moves = BalanceMoveTrace.new()
+		moves.name = "BalanceMoveTrace"
+		add_child(moves)
+		moves.setup(game, _abs(str(_args["moves"])).path_join(_run_id(c) + ".jsonl"), c)
 	var history: Array = []
 	game.events.logged.connect(func(level: int, text: String) -> void: history.append([level, text]))
 	var limits := {
@@ -272,6 +292,12 @@ func _play(c: Dictionary) -> Dictionary:
 		elif game.waves.in_progress() and not recorder.waves.is_empty() and game.stats.time - float(recorder.waves[-1]["t_start"]) >= float(limits["wave"]):
 			ended_by = "stalled"
 	Engine.time_scale = 1.0
+	if moves != null:
+		moves.finish()
+		print("  moves: %d decisions, %d stuck" % [moves.decisions, moves.episodes])
+		moves.queue_free()
+	if _args.has("logs"):
+		_copy_log(game, _abs(str(_args["logs"])).path_join(_run_id(c) + ".log"))
 	if _args.has("save"):
 		await _save(game, ended_by)
 	recorder.finish(ended_by == "defeat")
@@ -304,6 +330,17 @@ func _seed_dice(game: Game, run_seed: int) -> void:
 	game.world.objects.child_entered_tree.connect(func(n: Node) -> void:
 		if n is Enemy and (n as Enemy).behavior is RatBehavior:
 			((n as Enemy).behavior as RatBehavior)._rng.seed = dice.randi())
+
+
+## --logs: the game's own log file (user://game_logs) to `to`.
+func _copy_log(game: Game, to: String) -> void:
+	if game.game_log == null or not game.game_log.active() or game.game_log.path == "":
+		push_warning("no game log to copy")
+		return
+	DirAccess.make_dir_recursive_absolute(to.get_base_dir())
+	var err := DirAccess.copy_absolute(ProjectSettings.globalize_path(game.game_log.path), to)
+	if err != OK:
+		push_error("can't copy the game log to %s (%s)" % [to, error_string(err)])
 
 
 ## --save: writes the game to the file once it has reached the wave cap (the
@@ -343,7 +380,7 @@ func _record(c: Dictionary, game: Game, player: BalancePlayer, rec: BalanceRecor
 	}
 	var out := {
 		"schema": SCHEMA,
-		"run_id": "%s-%s-%d-%s-%s" % [str(_args.get("label", "base")), c["map"], c["seed"], c["difficulty"], c["policy"]],
+		"run_id": _run_id(c),
 		"label": str(_args.get("label", "base")),
 		"overrides": str(_args.get("overrides", "")),
 		"rev": str(_args.get("rev", _git_rev())),

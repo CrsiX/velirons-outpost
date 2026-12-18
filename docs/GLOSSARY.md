@@ -99,6 +99,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 
 ## Tools and tests
 - **Bot**: a headless test scene under `tests/`. **Balancing bot**: plays whole games to measure balance. `balance-bot-design.md`
+- **Movement trace**: the balancing bot's file of every movement decision (a new path, `Unit.follow`) of one game, with the units that got stuck (halted or replanning). `balance-bot-design.md` §9
 - **Backdrop**: the live game behind the title menu.
 - **Library**: in-game reference pages built from `Config`.
 - **Tactical map**: the overview map opened with M.

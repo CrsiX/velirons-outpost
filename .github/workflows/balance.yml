@@ -4,6 +4,10 @@ name: Balance
 # full games, with no wave limit, spread over many machines, and the results
 # come back as one report (report.html with charts, report.md, CSVs, the raw
 # runs.jsonl) in the artifact "balance-report" and as the run's summary.
+# For debugging, each game's game log (every level) comes in the artifact
+# "balance-game-logs", and each game's movement trace (every path a unit was
+# given, and the units that got stuck; tools/balance/moves.py) with a summary
+# of the stuck units, stuck.md, in the artifact "balance-movement".
 # docs/balance-bot-design.md explains the numbers.
 on:
   workflow_dispatch:
@@ -123,12 +127,13 @@ jobs:
         run: |
           LABEL=base
           [ -n "${PROJECT:-}" ] && LABEL="${{ inputs.label }}"
-          mkdir -p out
+          mkdir -p out logs moves
           ~/godot --headless --fixed-fps 60 --path "${PROJECT:-.}" res://tools/balance_bot.tscn -- \
             --map=${{ inputs.maps }} --seeds=${{ inputs.seeds }} --difficulty=${{ inputs.difficulties }} \
             --policy=${{ inputs.policies }} --max-waves=0 --label="$LABEL" --overrides="${OVERRIDE_TEXT:-}" \
             --rev=${{ github.sha }} --shard=${{ matrix.shard }}/${{ inputs.machines }} \
-            --out="$GITHUB_WORKSPACE/out/runs-${{ matrix.shard }}.jsonl" 2>&1 | tee out/log-${{ matrix.shard }}.txt
+            --out="$GITHUB_WORKSPACE/out/runs-${{ matrix.shard }}.jsonl" \
+            --logs="$GITHUB_WORKSPACE/logs" --moves="$GITHUB_WORKSPACE/moves" 2>&1 | tee out/log-${{ matrix.shard }}.txt
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -137,6 +142,23 @@ jobs:
           path: out
           if-no-files-found: ignore
           retention-days: 30
+
+      # Merged into one artifact each by the job "traces".
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: balance-logs-${{ matrix.shard }}
+          path: logs
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: balance-moves-${{ matrix.shard }}
+          path: moves
+          if-no-files-found: ignore
+          retention-days: 1
 
   report:
     needs: play
@@ -163,4 +185,43 @@ jobs:
           path: |
             report
             runs.jsonl
+          retention-days: 90
+
+  # The game logs and movement traces of every machine, one artifact each.
+  traces:
+    needs: play
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: balance-game-logs
+          pattern: balance-logs-*
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: balance-movement/moves
+          pattern: balance-moves-*
+          merge-multiple: true
+
+      - name: Stuck units
+        run: |
+          mkdir -p balance-game-logs balance-movement/moves
+          python3 tools/balance/moves.py balance-movement/moves --out balance-movement/stuck.md
+          sed -n 3p balance-movement/stuck.md | sed 's/^/Movement traces: /' >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: balance-game-logs
+          path: balance-game-logs
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: balance-movement
+          path: balance-movement
           retention-days: 90

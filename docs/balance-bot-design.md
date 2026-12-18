@@ -3,8 +3,8 @@
 Status: **built**. Code: `tools/balance_bot.gd` (runner), `tools/balance/balance_player.gd`
 (the player and its parts, §3: `balance_economy`, `balance_hero`, `balance_military`,
 `balance_market`, `balance_research`, `balance_items`), `balance_ledger.gd` and `balance_recorder.gd` (the record),
-`tools/balance/{sweep,variant,report}.py`. Tunables: `tools/balance/balance_config.gd`
-(`BalanceConfig.BOT`, `ECONOMY`, `HERO` and `PROFILES`, every key documented there). They tune
+`tools/balance/{sweep,variant,report,moves}.py`, the movement trace `balance_move_trace.gd` (§9). Tunables: `tools/balance/balance_config.gd`
+(`BalanceConfig.BOT`, `ECONOMY`, `HERO`, `PROFILES` and `MOVE_TRACE`, every key documented there). They tune
 the tool, not the game, so they are kept out of `config.gd`, and they stay dictionaries: a
 profile's `"like"` (take another profile's keys, override some) has no clean Resource form.
 
@@ -227,8 +227,9 @@ silent "no change" (a typo must not look like "no effect"). Once a change is goo
 
 - A tool in `tools/`, not a bot in `tests/`: it measures, nothing fails.
 - It plays through `Game.command` and reads the game's own `Stats`; the recorder only hooks signals
-  and never changes the game. Nothing in `scripts/` knows about it except the config. That keeps
-  the measurement honest: the game under test is the game players get.
+  and never changes the game. Nothing in `scripts/` knows about it except the config and one
+  neutral hook, `Unit.follow_watch`, that the movement trace (§9) listens to and the game never
+  sets. That keeps the measurement honest: the game under test is the game players get.
 - Single player only (co-op balance is another question). No rendering is needed: headless.
 - The bot does not use the debug commands unless a profile says so (`cheats`), so the baseline
   finds unlock sites like a player does.
@@ -243,4 +244,33 @@ silent "no change" (a typo must not look like "no effect"). Once a change is goo
   before the target wave there, so it would only test the dice.
 - **Balance run** (`balance.yml`, started by hand): full games without a wave limit, spread over
   several machines by `--shard`, optional `overrides` with a `label` to test a config change.
-  The last job merges the results into the report artifact.
+  The job `report` merges the results into the report artifact. Every game also keeps its game
+  log and its movement trace (§9); the job `traces` gathers them from the machines into the
+  artifacts `balance-game-logs` and `balance-movement` (with `stuck.md`), apart from the report,
+  so a balance run doubles as a hunt for movement bugs over many maps.
+
+## 9. Game logs and the movement trace
+
+A full game on many maps is the widest test of movement the project has, so the balance run
+keeps what is needed to debug it, beside (never inside) the record and the report:
+
+- **`--logs`** copies the game's own log (`GameLog`, debug lines included) per run: the same file
+  a player would send, so nothing new to learn to read it.
+- **`--moves`** writes a movement trace per run (`BalanceMoveTrace`, its line format documented
+  in its header). A *movement decision* is a new path given to a unit: every walker's own logic
+  goes through `Unit.follow`, so one hook there sees them all without touching ~60 call sites,
+  and a new mover is traced for free. Each decision names the code that made it (the GDScript
+  call stack: the bots run on a debug engine), because "who sent it there" is the first question
+  of every movement bug. Movers that step without a path (a camp guard closing in, a ghost's glide,
+  forced movement) make no decisions and are not traced.
+- **Stuck units** are found while the game runs, not afterwards, because only then is the unit's
+  remaining path known: a unit that hasn't got a tile away for a while (`BalanceConfig.MOVE_TRACE`)
+  is *halted* if it still has a path it is not walking, *replanning* if it keeps choosing new
+  paths (or finds none) without getting anywhere. Units with nothing to walk (or standing at the end of their path),
+  being pushed or held, or choosing paths to where they stand (working on the spot) are not stuck.
+  Halted includes units that stop to fight with a path left (a witch casting from the road); the
+  kind and state in the line tell them apart.
+  `tools/balance/moves.py` summarises the episodes (by kind, by the deciding code, longest first)
+  and prints one unit's whole history.
+- Positions are not sampled every frame: a game's trace stays around a megabyte per ten waves, and decisions plus
+  stuck episodes are what a movement bug shows up in.

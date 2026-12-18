@@ -86,6 +86,26 @@ const BOT := {
 	"stuck_site_after": 240.0,
 }
 
+## The movement trace (`--moves`, BalanceMoveTrace): every path a unit is given
+## goes to the run's trace file; these say when a unit counts as stuck. Never
+## part of the game, so not in the config hash.
+##   "check_interval": game seconds between two looks at every unit seen so far;
+##   "stuck_seconds":  a unit that has not got "stuck_tiles" away from where it
+##                     stood this long, while it still has a path to walk or
+##                     keeps choosing new ones, is written down as stuck;
+##   "stuck_tiles":    how far it has to get to count as moving again (and
+##                     closer than this to its path's end, it has arrived);
+##   "replans":        this many new paths within "stuck_seconds" without
+##                     getting anywhere is "replanning" (going round in
+##                     circles, or asking for a way it never finds); fewer, with
+##                     a path left, is "halted".
+const MOVE_TRACE := {
+	"check_interval": 1.0,
+	"stuck_seconds": 15.0,
+	"stuck_tiles": 1.0,
+	"replans": 4,
+}
+
 ## The economy of the balancing bot's player: the same for every policy
 ## (tools/balance/balance_economy.gd). In this order of priority: repairs of
 ## gates, walls and wall towers, a working farm (one that stands, with a farmer

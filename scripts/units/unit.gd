@@ -3,6 +3,11 @@ extends Node2D
 ## Anything that walks: position lives in grid space, movement follows a list
 ## of grid waypoints, and a little bob/sway sells the walk cycle.
 
+## Called as `follow_watch.call(unit)` each time a unit is given a new path
+## (`follow`): the balancing bot's movement trace (BalanceMoveTrace) listens
+## here. Nothing in the game sets it.
+static var follow_watch := Callable()
+
 var game: Game
 var grid_pos := Vector2.ZERO
 var speed := 1.5  # tiles per second
@@ -61,6 +66,8 @@ func follow(p_path: PackedVector2Array) -> void:
 	# Skip the first waypoint if we're already standing on it.
 	if path.size() > 0 and path[0].distance_to(grid_pos) < 0.05:
 		path_index = 1
+	if follow_watch.is_valid():
+		follow_watch.call(self)
 
 
 ## Advance along the path; returns true when the end is reached. While a
