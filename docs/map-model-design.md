@@ -3,8 +3,7 @@
 **Status: agreed with the user, not built.** Until it is, the map works as
 docs/world-design.md and docs/world-terrain-design.md say. This spec says what a map can
 consist of; the generator that makes such maps is a second spec, written after this one.
-Scope: the model for every map type, and the **Desert** in full. The other types get a session
-each (§7).
+Scope: the model for every map type, the **Desert** in full (§8), the **Volcanic** (§9) and the map objects of every type (§10). The other types get a session each (§7).
 
 The numbers below (shares, radii, fertility values) are targets agreed in design. When the model
 is built they move into `data/` and `config.gd` as usual, and this doc keeps only the reasons.
@@ -30,6 +29,11 @@ is built they move into `data/` and `config.gd` as usual, and this doc keeps onl
 - **Structure**: a fixed piece of scenery a map puts on a tile (a city's houses). It has no
   HP and does nothing. It is not a **building** (players build those) and not a **map object**
   (those you claim, loot or fight at).
+- **Decoration**: a small, non-living, walkable thing on a tile (a boulder, bones). Only a
+  look; a building clears it.
+- **Variant**: one of several looks of the same ground, plant or structure kind (sand drawn
+  three ways). It never changes how the tile behaves.
+- **Landmark**: a large fixed feature of several tiles drawn as one piece, such as a volcano.
 - **Map type**: Temperate, Highlands, Coast, Desert, Volcanic, Frozen.
 
 These go into docs/GLOSSARY.md when the model is built, since the glossary describes the game
@@ -37,7 +41,7 @@ as it is.
 
 ## 2. Layers
 
-A tile has six layers instead of today's terrain and zone. Whether it can be walked on or
+A tile has seven layers instead of today's terrain and zone. Whether it can be walked on or
 built on follows from them.
 
 | Layer | Holds |
@@ -48,6 +52,7 @@ built on follows from them.
 | Fluid | nothing, or a kind with a depth (§6) |
 | Structure | nothing, or a structure kind (§4.2) |
 | Road | yes or no |
+| Decoration | nothing, or a decoration kind (§5.1) |
 
 - **Plants, fluid and structure exclude each other**: a tile has at most one of them.
 - **A fluid tile keeps its ground** as the bed, seen through shallow fluid. So every tile has a
@@ -57,6 +62,15 @@ built on follows from them.
 - **Bridges and fords are road over fluid**, no longer a special case. A ford is road over
   shallow fluid, a bridge road over deep fluid. A bridge may span several tiles.
 - **Structures** block the way unless their kind says otherwise.
+- **Decorations** never lie on a road, a fluid, a structure or a tree, but may share a tile
+  with a low plant (a boulder in scrub).
+- **Variants.** The ground, plants, structure and decoration layers each carry a variant number besides
+  their kind, so a tile can be sand variant 2 with a palm variant 1. Each kind's data says how
+  many variants it has; a number too high for the kind wraps round, so repainting a tile with
+  another kind always leaves a valid look. The variant is only a look. The generator paints
+  variants in patches from noise (darker sand in dune valleys), not tile by tile; the editor
+  can paint them by hand; the map file stores them. Fluids have no variant: their depth varies
+  them. (Today the look is picked from a hash of the tile's position, and maps can't say it.)
 
 Why layers: today one zone bundles ground, trees and rules, so "scrub on sand" or "a sandy
 upland" can't be said. Separate layers give each map type its own mix from shared pieces, and
@@ -125,8 +139,11 @@ For now, and possibly changed later:
 | Salt flat | 0 | flat, white | Desert |
 | Cracked clay | 0 | a dried-up lake bed | Desert |
 | Ash | 0 | | Volcanic |
-| Cooled lava | 0 | | Volcanic |
-| Molten rock | 0 | glows; walkable, not buildable | Volcanic |
+| Cooled lava | 0 | obsidian is one of its variants | Volcanic |
+| Molten rock | 0 | glows faintly; walkable, not buildable | Volcanic |
+| Volcanic soil | 0.5 | dark, weathered old ash; the Volcanic's farmland | Volcanic |
+| Cinder | 0 | loose black gravel, on volcano flanks | Volcanic |
+| Sulfur crust | 0 | yellow, round sulfur water and fumaroles | Volcanic |
 | Snow | 0 | | Frozen |
 | Ice | 0 | a frozen lake: ground, not fluid | Frozen |
 | Cobbles | 0 | streets | city |
@@ -175,11 +192,35 @@ Scenery for cities first. More kinds can be added at any time.
   chopping progress is today. A generated map may hold felled trees nobody has touched
   (fallen logs, with all their wood). (Today a tree stays standing until its last stroke.)
 - **Foresters** avoid young trees and prefer felled ones.
-- **A used-up tree leaves its ground as it was.** (Today the tile turns into meadow.)
+- **A used-up tree leaves its ground as it was**, with a stump on it (§5.1). (Today the tile
+  turns into meadow.)
 - **Burnt** is a look, not a species or a stage: a dead or felled tree on ash is drawn charred.
 - Planting trees (reforestation, by foresters) comes later. The stages are part of this
   model so that it can.
 - **No more automatic planting** round villages: the generator's oak woods go, on every map type.
+
+### 5.1 Decorations
+
+Small, non-living, walkable things. They block neither walking nor building; a building clears
+them. Each kind lists its grounds, like plants, and has variants. Cactus and reeds are plants,
+not decorations. (Today decorations are one list of props, cacti and reeds among them.)
+
+| Decoration | Grounds | Mostly on |
+|---|---|---|
+| Boulder | any | every map type |
+| Pebbles | gravel, river soil | Desert, Highlands |
+| Bones, animal skull | sand, salt flat, cracked clay, ash | Desert, Volcanic |
+| Lava rock | cooled lava, ash, cinder | Volcanic |
+| Fumarole (steaming vent) | sulfur crust | Volcanic |
+| Stump | any a tree may stand on | where trees were; charred on ash |
+| Rubble | cobbles, packed earth, flagstones | city, ruins |
+| Shells, driftwood | sand | Coast |
+| Snowdrift, ice shards | snow, ice | Frozen |
+
+More kinds can be added at any time.
+
+**A used-up tree leaves a stump**, so cleared woods look cleared. Whether a forester may take a
+stump for a last bit of material (only after the real trees round him are gone) is open.
 
 ## 6. Fluids
 
@@ -188,7 +229,7 @@ Scenery for cities first. More kinds can be added at any time.
 | Water (fresh) | shallow, deep, open ocean | open ocean on Coast only, for sea monsters |
 | Sulfur water | shallow, deep | Volcanic; not fresh; water monsters in deep |
 | Hot spring | shallow, steaming | Volcanic; rarely a small pool elsewhere; not fresh; no water monsters |
-| Lava | shallow, deep | both impassable |
+| Lava | shallow, deep | both treated as impassable; burns (below) |
 | Oil (tar) | shallow, deep | shallow slows walking, deep is impassable; no other effect yet |
 
 - Fluids lie on any level except +2. A lake is level.
@@ -198,6 +239,10 @@ Scenery for cities first. More kinds can be added at any time.
 - A river ends at the map edge, in a chasm, in a lake, or by drying up. Rivers can merge and
   branch.
 - The same rules hold for lava and the other fluids.
+- **Lava burns.** Lava is not truly closed: a unit can be on it, but every second there costs it
+  fire damage, a share of its max HP. Path planning treats lava as impassable, so only a unit
+  pushed or knocked onto it, or a future kind that lives in lava and resists fire, is ever
+  there. Molten rock never burns.
 - Swamp is mud with reeds and some shallow water.
 
 ## 7. Map types
@@ -211,8 +256,7 @@ own.
 - **Coast:** several large islands; beach sand and grassland; pines and a few palms; water
   shallow, deep and open ocean. Enemies only walk roads, so the islands still need a way for
   them to reach the villages (bridges, landings or sea monsters).
-- **Volcanic:** ash, cooled lava, molten rock, rock; no green forest at all, only dead and
-  felled pines and oaks (charred on ash); lava, sulfur water and hot springs.
+- **Volcanic:** §9.
 - **Frozen:** snow, ice, tundra, rock; snowy firs; frozen lakes you can walk on; the ice
   village pieces.
 
@@ -283,23 +327,150 @@ mesas.
 ### 8.6 Structures and map objects
 
 - No structures at first. Desert scenery (wells, half-buried ruins) can come later.
-- Map objects are tied to ground and surroundings, not zones. Crypt lairs stand on sand or
-  gravel, cave lairs at the foot of mountains and mesas, mines at mountains. At least one
-  treasure kind must be allowed on desert ground (none lists steppe today). The lists stay
-  open for new kinds.
+- Map objects follow the ground (§10). On the Desert that gives crypt and cave lairs, mines
+  at the sandstone ranges, and the caravan wreck, buried gems and dragon bones among the
+  treasures.
 
-## 9. Old data
+## 9. The Volcanic
+
+### 9.1 Character
+
+The harshest map type by design. **Wood** is scarce and finite: only dead and felled trees,
+and nothing grows back on its own, so foresters work ever further out, past lava. **Good
+farmland is rare** too (volcanic soil, half as fertile as grassland), and molten rock and lava
+break up the land for building.
+
+### 9.2 Levels
+
+| Level | Target share | Volcanic forms |
+|---|---|---|
+| Mountain | 12% | volcanoes and basalt ranges |
+| Upland | 20% | cinder cones, cooled lava plateaus |
+| Plain | 50% | ash and lava plains |
+| Lowland | 15% | rift valleys, old lava channels |
+| Chasm | 3% | rifts, away from villages |
+
+### 9.3 Ground
+
+| Ground | Target share |
+|---|---|
+| Ash | 26% |
+| Cooled lava | 22% |
+| Bare rock, mountains included | 18% |
+| Cinder | 10% |
+| Volcanic soil | 8% |
+| Molten rock | 4% |
+| Sulfur crust | 3% |
+| Fluids | 9% (lava about 6, sulfur water 2, hot springs 1) |
+
+Molten rock lies only beside lava. Volcanic soil lies far from heat, in old, weathered patches.
+Obsidian is a variant of cooled lava.
+
+**The guarantee:** every village has room for a farm (a 3×3 with at least five volcanic-soil
+tiles) within the straight radius of 24 tiles round its centre, once per slice, as the Desert
+promises water.
+
+### 9.4 Fluids and volcanoes
+
+- **Volcanoes** are landmarks: a cone of mountain tiles on cinder and rock, the crater drawn as
+  part of the landmark (not a fluid, since fluids never lie at +2). Lava flows start at the
+  foot. One to three per map; no eruptions.
+- **Lava flows** follow the river rules (§6): a deep core, a shallow rim, a band of molten rock,
+  then cooled lava. A road over any lava is a bridge: there are no lava fords.
+- **Rivers** carry lava or sulfur water, or are dried up. No fresh rivers.
+- **Fresh lakes** are extremely rare: at most one on a map up to 100×100, two up to 150×150,
+  three above. No guarantee: volcanic soil carries the farms.
+- **Hot springs** are more common than fresh water.
+- **Chasms** are drawn as a void, as everywhere.
+
+### 9.5 Plants
+
+- Trees: pine and oak, only **dead** or **felled**, on about 6% of the land; charred on ash,
+  grey elsewhere. No living trees until reforestation exists.
+- Low plants: **fireweed** (ash, volcanic soil), **lava moss** (cooled lava, only far from heat:
+  the mossy old lava), **ferns** (volcanic soil and cooled lava, only far from heat; grassland and mud on other
+  map types), **sulfur grass tufts** (by hot springs), **meadow** (volcanic
+  soil).
+
+### 9.6 Structures and objects
+
+- Rare **ruined houses**, charred, on ash: a village burnt long ago.
+- Objects follow the ground (§10): smoking pits and caves, dragon bones, the ancient forge,
+  buried gems.
+
+## 10. Map objects
+
+### 10.1 Placement
+
+Every object kind (treasure, lair theme, mine, unlock site, ruined tower, camp) lists in its
+own data the **grounds** and **levels** it may stand on, and optionally a **near** condition:
+mountain foot, cliff foot, water, sea, chasm rim, lava or woods. Map types then follow from
+their grounds; nothing is listed per map type. (Today treasures list zones and lairs come from
+a table by zone.)
+
+**Reachable:** unlock sites must be reachable on foot from their slice's village, without
+crossing a cliff. Every other object must be reachable on foot once plants are cleared: a
+treasure walled in by trees is fine. Feather boots are never needed. Lairs keep their road.
+
+### 10.2 Treasures
+
+| Treasure | Grounds | Near | Gives |
+|---|---|---|---|
+| Buried chest | any walkable | | gold |
+| Overgrown ruins | grassland, heath, dry soil | woods | material, gold |
+| Shrine | grassland, heath, tundra | | blessing |
+| Standing stones | heath, gravel, bare rock, tundra | prefers upland | gold, sometimes a relic |
+| Shipwreck | sand | sea | gold, food |
+| Dragon bones | ash, cooled lava, cinder, sand, salt flat | | gold, sometimes a relic |
+| Caravan wreck (new) | sand, gravel | | gold, food |
+| Ancient forge (new) | cooled lava, bare rock | | material, gold |
+| Buried gems (new) | gravel, ash, sand | | gold |
+| Mammoth corpse (new) | tundra | | food |
+| Lost weapon (new) | any walkable | | one ordinary weapon for the hero, never a relic; tier 2 and 3 only |
+
+Loot depends on the kind and the tier only, never on the map type. The lost weapon counts
+toward the limit of items in treasures per slice, and pays gold where items are off, like other
+treasures holding an item.
+
+### 10.3 Lairs
+
+| Lair theme | Grounds | Near |
+|---|---|---|
+| Cave | any | foot of a mountain or a mesa's cliff |
+| Hollow tree | any | woods |
+| Sunken ruin | mud | |
+| Smoking pit | ash, cinder, cooled lava | |
+| Crypt | sand, gravel, salt flat | |
+
+The monster kinds of each theme stay as they are.
+
+### 10.4 Mines, ruined towers, unlock sites, camps
+
+- **Mines** only at the outer foot of mountains (+2), never at mesas, on every map type.
+- **Ruined watchtowers** prefer upland; a restored one gets its level's sight bonus (§3.4).
+- **Unlock sites** on any buildable ground at levels -1 to +1.
+- **Monster camps** look like their ground (a camp on sand differs from one on grassland). Their
+  monsters come from a roster per map type and tier in the map type's data, replacing today's
+  one list: Temperate goblins, orcs, wolves and the witch; Highlands orcs, wolves, gargoyles;
+  Coast goblins, crabs, a siren; Desert snakes, goblin raiders, skeletons; Volcanic orcs,
+  gargoyles, ghouls; Frozen wolves, ghosts, a vampire. Checked against which enemies can
+  guard when built.
+
+## 11. Old data
 
 - Old saves stop working (`SaveGame.FORMAT` goes up).
 - Old map files are converted when they load. The nine built-in maps are then saved once in
   the new format, without regenerating them: hand edits are kept (`.claude/rules/scenarios-and-maps.md`).
 - The conversion: everything goes to level 0, mountains to +2. Zones become ground plus plants
   (steppe becomes sand, oak woods become grassland with oaks, and so on). A city's houses on
-  mountain tiles become house structures on level-0 cobbles.
+  mountain tiles become house structures on level-0 cobbles. Old decorations split: cacti and
+  reeds become plants; boulders, lava rock, charred stumps and city rubble become decorations;
+  dead trees in ash land become dead pines.
 
-## 10. Open
+## 12. Open
 
 - Whether walking uphill is slower and downhill faster.
 - The effect of each low plant, and the farm penalty below nine fertile tiles.
 - Line of sight (§3.4).
+- Whether a forester may take a stump for a last bit of material (§5.1).
 - The other map types (§7) and the generator spec.
