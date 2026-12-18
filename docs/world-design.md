@@ -6,6 +6,10 @@ types and special objects. Every number lives in `scripts/core/config.gd`
 and the behaviour in the generator under `scripts/world/gen/`; this document gives the
 reasons, not the values.
 
+A new map model (levels, layered ground, plants and fluids, the reworked map
+types) is agreed but not built: docs/map-model-design.md. Until it is, this
+describes the game.
+
 The design is split over four files; section numbers are kept, so a citation
 like "world-design.md §9.4" still resolves:
 

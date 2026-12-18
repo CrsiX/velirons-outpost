@@ -1,0 +1,305 @@
+# Map model: levels, layers and map types (design)
+
+**Status: agreed with the user, not built.** Until it is, the map works as
+docs/world-design.md and docs/world-terrain-design.md say. This spec says what a map can
+consist of; the generator that makes such maps is a second spec, written after this one.
+Scope: the model for every map type, and the **Desert** in full. The other types get a session
+each (§7).
+
+The numbers below (shares, radii, fertility values) are targets agreed in design. When the model
+is built they move into `data/` and `config.gd` as usual, and this doc keeps only the reasons.
+
+## 1. Terms
+
+- **Level**: a tile's height, separate from what covers it.
+  - **Mountain** (+2): not walkable, not buildable. Possible on every map type.
+  - **Upland** (+1), **plain** (0), **lowland** (-1): walkable and buildable.
+  - **Chasm** (-2): a void inside the map. Nobody walks into it or across it; monsters
+    only come out of one.
+- **Slope**: where two neighbouring walkable tiles differ by one level. Walkable and
+  buildable on both sides.
+- **Cliff**: where two neighbouring tiles differ by more than one level. Nobody walks across;
+  flyers do (§3.3).
+- **Ground type**: what a tile is made of (sand, grassland, ...). **Barren** means ground
+  without plants; it is not a type of its own.
+- **Fertility**: a ground type's factor for farming, from 0 to 1.
+- **Plant**: a low plant (scrub, meadow, ...) or a tree. **Scrubland** is what dry soil
+  densely covered by scrub looks like: a ground and a plant, not a type of its own.
+- **Tree stage**: sapling, young, grown, ancient, dead, felled.
+- **Fluid**: water, lava and the like, with a depth. **Fresh water** is the plain water kind.
+- **Structure**: a fixed piece of scenery a map puts on a tile (a city's houses). It has no
+  HP and does nothing. It is not a **building** (players build those) and not a **map object**
+  (those you claim, loot or fight at).
+- **Map type**: Temperate, Highlands, Coast, Desert, Volcanic, Frozen.
+
+These go into docs/GLOSSARY.md when the model is built, since the glossary describes the game
+as it is.
+
+## 2. Layers
+
+A tile has six layers instead of today's terrain and zone. Whether it can be walked on or
+built on follows from them.
+
+| Layer | Holds |
+|---|---|
+| Level | -2 to +2 |
+| Ground | exactly one ground type (§4) |
+| Plants | nothing, a low plant, or a tree species with its stage (§5) |
+| Fluid | nothing, or a kind with a depth (§6) |
+| Structure | nothing, or a structure kind (§4.2) |
+| Road | yes or no |
+
+- **Plants, fluid and structure exclude each other**: a tile has at most one of them.
+- **A fluid tile keeps its ground** as the bed, seen through shallow fluid. So every tile has a
+  ground, and everything drawn by the ground (roads, bridges) works the same on every tile.
+- **A road is only yes or no; its look comes from the ground** (a sand track, a cobbled street).
+  Road styles vary through the grounds, not a setting of their own.
+- **Bridges and fords are road over fluid**, no longer a special case. A ford is road over
+  shallow fluid, a bridge road over deep fluid. A bridge may span several tiles.
+- **Structures** block the way unless their kind says otherwise.
+
+Why layers: today one zone bundles ground, trees and rules, so "scrub on sand" or "a sandy
+upland" can't be said. Separate layers give each map type its own mix from shared pieces, and
+the rules (what grows where, what can be built) come from the pieces rather than from the type.
+
+## 3. Levels
+
+### 3.1 Looks
+
+- Levels are really raised and lowered on screen. Units move up and down with the ground, and
+  buildings stand at their level. The simulation stays on the flat grid.
+- Cliffs must be easy to see, since they block the way.
+- **A mountain's or chasm's edge is always drawn sheer**, even next to a tile one level away.
+  So a slope always means "you can walk here".
+- **A chasm is drawn as a void**, not as rock. It may border any level.
+- A mountain rises as sheer rock coloured by its ground, with peaks on top.
+
+### 3.2 What follows from the rule
+
+- Cliffs between walkable tiles only exist where **lowland meets upland**. A mesa with sheer
+  sides therefore has lowland at its foot. A plain beside an upland is always a slope.
+- **Buildings** of several tiles need all their tiles on one level, the town hall included.
+  Only a farm may lie across a slope, each of its tiles drawn on its own level.
+- **Villages** may stand on any mix of lowland, plain and upland. There may be no cliff inside
+  the 7×7 block, and the town hall's tiles must be on one level. A cliff right outside a wall
+  is fine. The town hall is the one mandatory building of several tiles, so the generator
+  has to find it level ground.
+
+### 3.3 Moving
+
+- Nobody crosses a chasm.
+- Flyers (vultures, ghosts, the hero in feather boots) cross cliffs. Mountains stay closed to
+  all of them, as today.
+- **Roads** follow slopes and never cross a cliff or a chasm. A mountain pass is a strip cut
+  down to a walkable level between sheer walls.
+- **Chasm spawns.** Monsters come out of a chasm onto a road tile beside it. That tile is
+  lowland, is a spawn, and knows which chasm it belongs to, so the monsters can be shown
+  crawling out. When and what spawns there is not part of this spec.
+- The pathfinder must block the border between two walkable tiles at a cliff. Today it can
+  only block whole tiles: this needs changing when the model is built.
+
+### 3.4 Sight
+
+For now, and possibly changed later:
+
+- A watcher sees a small step further for each level it looks down, and a step less for each
+  level it looks up.
+- Attack range doesn't change, and a tower always sees at least as far as it shoots. (Today a
+  manned tower sees only a little beyond its range.)
+- Line of sight blocked by high ground or large objects is a spec of its own.
+
+## 4. Ground types
+
+| Ground | Fertility | What it is | Map types |
+|---|---|---|---|
+| Grassland | 1 | the green ground; gardens and parks in a city | Temperate, Highlands, Coast, city |
+| River soil | 1 | dark soil, only along fresh water in otherwise barren land | any |
+| Dry soil | 0.4 | hard, dusty earth; scrubland where scrub covers it | Desert, Highlands |
+| Heath | 0.3 | | Highlands |
+| Mud | 0.2 | slows walking (today's swamp) | Temperate, Coast |
+| Tundra | 0.2 | | Frozen |
+| Packed earth | 0.2 | poor lanes and yards | city |
+| Sand | 0 | dunes and beaches alike | Desert, Coast |
+| Gravel | 0 | | Desert, Highlands |
+| Bare rock | 0 | also around and under mountains | any |
+| Salt flat | 0 | flat, white | Desert |
+| Cracked clay | 0 | a dried-up lake bed | Desert |
+| Ash | 0 | | Volcanic |
+| Cooled lava | 0 | | Volcanic |
+| Molten rock | 0 | glows; walkable, not buildable | Volcanic |
+| Snow | 0 | | Frozen |
+| Ice | 0 | a frozen lake: ground, not fluid | Frozen |
+| Cobbles | 0 | streets | city |
+| Flagstones | 0 | squares and courtyards | city |
+
+### 4.1 Fertility and farms
+
+- Fertility is a factor of the ground type. It replaces today's meadow bonus. The small bonus
+  for a farm beside water stays on every map type.
+- A farm is to need at least five fertile tiles out of its nine, with a heavy penalty below
+  nine. The size of the penalty is still to be specified.
+- River soil is the only fertility in barren land. Only fresh water makes it: no river soil
+  beside tar, sulfur water or hot springs.
+
+### 4.2 Structures
+
+Scenery for cities first. More kinds can be added at any time.
+
+- **Houses**, whole and ruined (today's city houses on mountain tiles).
+- **City wall** sections: not a player's wall.
+- **Well, statue, fountain.** A fountain stands on a small shallow pool.
+- **Market stall, cart:** small, and walkable.
+
+## 5. Plants
+
+- **Each plant type lists the ground types it may stand on, explicitly.** The editor and the
+  generator both follow the list, so odd mixes can't happen. For example, a dead tree never
+  stands on lava, molten rock or bare rock.
+- **Low plants** each have their own effect, still to be defined one by one: meadow and flower
+  field for farming, scrub slows walking a little, cactus is decoration. Building on them clears
+  them; only trees block the way and give wood.
+- **Trees** are a species with a stage:
+
+| Stage | Blocks | Wood |
+|---|---|---|
+| Sapling | no; can be built over | none |
+| Young | yes | little |
+| Grown | yes | as a tree today |
+| Ancient | yes | a lot; slowest to chop |
+| Dead | yes | little; quick to chop |
+| Felled | yes | what is left |
+
+- Any species can be dead; there is no separate dead-tree kind.
+- **Felled**: a tree falls at a forester's first stroke and lies there, blocking the way, until
+  it is used up. The map stores only "felled". How much wood is left is in the save, as
+  chopping progress is today. A generated map may hold felled trees nobody has touched
+  (fallen logs, with all their wood). (Today a tree stays standing until its last stroke.)
+- **Foresters** avoid young trees and prefer felled ones.
+- **A used-up tree leaves its ground as it was.** (Today the tile turns into meadow.)
+- **Burnt** is a look, not a species or a stage: a dead or felled tree on ash is drawn charred.
+- Planting trees (reforestation, by foresters) comes later. The stages are part of this
+  model so that it can.
+- **No more automatic planting** round villages: the generator's oak woods go, on every map type.
+
+## 6. Fluids
+
+| Kind | Depths | Notes |
+|---|---|---|
+| Water (fresh) | shallow, deep, open ocean | open ocean on Coast only, for sea monsters |
+| Sulfur water | shallow, deep | Volcanic; not fresh; water monsters in deep |
+| Hot spring | shallow, steaming | Volcanic; rarely a small pool elsewhere; not fresh; no water monsters |
+| Lava | shallow, deep | both impassable |
+| Oil (tar) | shallow, deep | shallow slows walking, deep is impassable; no other effect yet |
+
+- Fluids lie on any level except +2. A lake is level.
+- **Rivers never run uphill.** One level down is **rapids**, two or more a **waterfall**. A
+  river running into a chasm always ends in a waterfall. Water monsters swim through rapids,
+  but not waterfalls.
+- A river ends at the map edge, in a chasm, in a lake, or by drying up. Rivers can merge and
+  branch.
+- The same rules hold for lava and the other fluids.
+- Swamp is mud with reeds and some shallow water.
+
+## 7. Map types
+
+Each type picks its own levels, grounds, plants, fluids and structures from the shared model.
+What follows for the types other than the Desert is a first outline; each gets a session of its
+own.
+
+- **Temperate:** grassland; oak, birch and pine woods; mud by water.
+- **Highlands:** grassland, heath, rock, gravel, dry soil; pine and spruce; many cliffs.
+- **Coast:** several large islands; beach sand and grassland; pines and a few palms; water
+  shallow, deep and open ocean. Enemies only walk roads, so the islands still need a way for
+  them to reach the villages (bridges, landings or sea monsters).
+- **Volcanic:** ash, cooled lava, molten rock, rock; no green forest at all, only dead and
+  felled pines and oaks (charred on ash); lava, sulfur water and hot springs.
+- **Frozen:** snow, ice, tundra, rock; snowy firs; frozen lakes you can walk on; the ice
+  village pieces.
+
+## 8. The Desert
+
+### 8.1 Character
+
+Almost all sand, gravel, rock and mountains. Water is scarce, and only fresh water makes land
+fertile, so finding it quickly is the map type's challenge. Sand and gravel stay barren, and
+no oasis is promised next to a village.
+
+### 8.2 Levels
+
+| Level | Target share | Desert forms |
+|---|---|---|
+| Mountain | 8% | sandstone ranges |
+| Upland | 22% | **dunes** (long, soft ridges you can walk over, sloped on all sides) and **mesas** (flat tops, mostly cliffs to the lowland at their foot, one or two slopes up) |
+| Plain | 54% | sand and gravel flats |
+| Lowland | 14% | **canyons** (between uplands, cliffs on both sides), **dry riverbeds**, **dried-up lakes**, the rims of chasms |
+| Chasm | 2% | one or two on a single-player map, away from villages |
+
+### 8.3 Ground
+
+| Ground | Target share |
+|---|---|
+| Sand | 46% |
+| Gravel | 20% |
+| Bare rock, mountains included | 16% |
+| Dry soil (scrubland patches) | 8% |
+| River soil | 3% |
+| Salt flat | 3% |
+| Cracked clay | 2% |
+| Fluid tiles (water, tar) | 2% |
+
+Gravel tends to lie between the sand and the mountains, and bare rock round mountains and on
+mesas.
+
+### 8.4 Water
+
+- **Oases** (a small lake ringed by river soil and palms) and **dry riverbeds** (winding gravel
+  lowland) on most maps. A large lake, a river or a salt flat now and then.
+- Following a dry riverbed sometimes leads to a lake or a dried-up one (cracked clay or salt).
+- **Tar pools**: rare, a shallow rim around a deep core. No river soil beside them.
+- **Hot springs**: rarely, a small pool.
+- **No volcanoes** on the Desert.
+- **The guarantee:** every village has fresh water in its slice, within a straight radius of
+  24 tiles round its centre (height ignored; the same radius for every village in co-op), with
+  room for a farm beside it (five fertile tiles in a 3×3). Once per slice. A hard map changes
+  nothing about the starting resources.
+
+### 8.5 Plants
+
+| Plant | Grounds | Where |
+|---|---|---|
+| Date palm (tree) | sand, river soil | near water |
+| Desert ironwood (tree) | sand, gravel, dry soil | scattered |
+| Scrub | dry soil, sand, gravel | covers most dry soil, thinly elsewhere |
+| Cactus | sand, gravel, dry soil | scattered decoration |
+| Desert grass tufts | dry soil, river soil | |
+| Meadow | river soil | at water |
+| Flower field | river soil | rarely, at an oasis |
+
+- Trees on about 3% of the land, half of them near water.
+- Tree stages: sapling, young, grown, dead and felled. **No ancient trees on the Desert.**
+- No green forest, and no oaks planted round villages: a village may start without a worker
+  camp, which the game already allows.
+
+### 8.6 Structures and map objects
+
+- No structures at first. Desert scenery (wells, half-buried ruins) can come later.
+- Map objects are tied to ground and surroundings, not zones. Crypt lairs stand on sand or
+  gravel, cave lairs at the foot of mountains and mesas, mines at mountains. At least one
+  treasure kind must be allowed on desert ground (none lists steppe today). The lists stay
+  open for new kinds.
+
+## 9. Old data
+
+- Old saves stop working (`SaveGame.FORMAT` goes up).
+- Old map files are converted when they load. The nine built-in maps are then saved once in
+  the new format, without regenerating them: hand edits are kept (`.claude/rules/scenarios-and-maps.md`).
+- The conversion: everything goes to level 0, mountains to +2. Zones become ground plus plants
+  (steppe becomes sand, oak woods become grassland with oaks, and so on). A city's houses on
+  mountain tiles become house structures on level-0 cobbles.
+
+## 10. Open
+
+- Whether walking uphill is slower and downhill faster.
+- The effect of each low plant, and the farm penalty below nine fertile tiles.
+- Line of sight (§3.4).
+- The other map types (§7) and the generator spec.
