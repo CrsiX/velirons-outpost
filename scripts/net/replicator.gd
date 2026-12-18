@@ -370,7 +370,7 @@ func _describe(n: Node) -> Array:
 		# A hatched egg's shell stays a while.
 		if e.dead and not e.stays_when_dead():
 			return []
-		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.look.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": thief.loot_gold if thief != null else 0, "lc": thief != null and not thief.loot_cargo.is_empty(), "rz": e.is_raised(), "ud": e.is_undead(), "sh": egg != null and egg.shell, "air": e.flight != null and e.flight.is_bat(), "ld": e.flight != null and e.flight.is_landed(), "fd": vulture.meals if vulture != null else 0, "fa": e.is_faded(), "ch": necro.channel_to if necro != null and necro.channel_to != Vector2.INF else null, "dv": int(e.water.state) if e.water != null else 0, "efx": e.fx, "k": String(e.kind), "mt": String(e.mount.animal) if e.mount != null else "", "mh": snappedf(e.mount_hp(), 0.5), "mm": e.mount.max_hp if e.mount != null else 0.0, "cg": e.mount != null and e.mount.charge_ready}), e.current_tile(), -1, false]
+		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.look.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": thief.loot_gold if thief != null else 0, "lc": thief != null and not thief.loot_cargo.is_empty(), "rz": e.is_raised(), "ud": e.is_undead(), "sh": egg != null and egg.shell, "air": e.flight != null and e.flight.is_bat(), "ld": e.flight != null and e.flight.is_landed(), "fd": vulture.meals if vulture != null else 0, "fa": e.is_faded(), "ch": necro.channel_to if necro != null and necro.channel_to != Vector2.INF else null, "dv": int(e.water.state) if e.water != null else 0, "efx": e.fx, "k": String(e.kind), "u": e.uid, "mt": String(e.mount.animal) if e.mount != null else "", "mh": snappedf(e.mount_hp(), 0.5), "mm": e.mount.max_hp if e.mount != null else 0.0, "cg": e.mount != null and e.mount.charge_ready}), e.current_tile(), -1, false]
 	if n is Soldier:
 		var s := n as Soldier
 		vid = s.unit.village.id if s.unit.village else -1
@@ -762,6 +762,8 @@ func _apply_state(o, st: Dictionary, first: bool = false) -> void:
 		if en.water != null:
 			en.water.net_dive(int(st.get("dv", 0)))
 		en.fx = st.get("efx", {})
+		# A rider that lost its mount has a new number on the host; the host's rules.
+		en.uid = int(st.get("u", en.uid))
 		en.net_mount(StringName(str(st.get("k", en.kind))), StringName(str(st.get("mt", ""))), float(st.get("mh", 0.0)), float(st.get("mm", 0.0)), bool(st.get("cg", false)))
 
 

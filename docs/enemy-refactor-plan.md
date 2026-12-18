@@ -495,19 +495,11 @@ Not fixed by this plan. Add to it; the user decides.
 - Co-op clients aren't told that a commander retreats, nor an enemy's own name or art, so they
   would keep drawing a beaten commander's ring. The Legion appears only in the campaign, which is
   single player.
-- `Enemy.lurker()` is true for water-bound monsters, so `Waves` may tell an octopus to give up.
-- A rider that loses its mount gets a new number (`Enemy._become`), but the number (`"u"`) is only
-  in an enemy's spawn data, not in its state: a client that saw the raider goes on calling the
-  goblin by the raider's number, where the host's log uses the new one.
-- Not a fault of a step: a bot now and then ends with "ObjectDB instances were leaked at exit". Seen
-  with `--verbose`, it was a sound still playing as the program quit. A leaked Node would be new.
-- A monster that dives sits lower after its first dive: `EnemyWater._show_dive` sets the sprite's
-  offset to 0 when it is up again, which overwrites the art's own offset (seen on the siren).
+- `Enemy.lurker()` is true for the octopus, the leviathan and the siren (and an octopus's arm), so at
+  the end of the leftovers' linger `Waves` tells one that is then on the map to give up (the log
+  says "gives up and leaves", no loot). It needs a water monster still in the wave's queue, or
+  an arm, once the linger is running, so it is rare; the user has not decided on a fix (the
+  kind's `is_lurker()` would have to leave out `habitat == "water"`).
 - A lurker in a tight spot stands idle for several rests: `EnemySiege._roam_tile` doesn't ask whether
   there is a way to the tile it picks (`lurk_way`), and a pick without one costs a whole further rest.
   The check alone doesn't cure it, it also takes more tries, which changes every lurker's dice.
-- A vampire that turns into a bat or lands while slowed is at full speed again, though it keeps the
-  frost's tint: `VampireBehavior` sets `speed` directly, past `set_walk_speed` (by reading only).
-- A fed vulture's size is `1.0 + 0.1 * meals` (`VultureBehavior.look_scale`): the 0.1 is a literal, not in `VultureData`
-  (`grow` is the HP and damage share).
-- For step 13: `push_back`'s doc comment in `enemy.gd` sits above `can_be_pushed`.

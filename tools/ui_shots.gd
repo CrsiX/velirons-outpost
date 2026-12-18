@@ -25,6 +25,8 @@ extends Node
 ## (`--only=court`) scenarios 8 and 9 (`--only=abbey`: just 9): Lothar under his flag, a crypt and its
 ## guards, a Legion camp and its panel, the Legion's kinds on a road, Rurik;
 ## the drowned abbey on its island with the octopus, the harbour and church, the octopus holding a priest, the eldest priest, Lysa coming, the seal struck, the leviathan;
+## (`--only=siren_dive`) a siren before her first dive and after surfacing again
+## (the pictures must match; it prints the sprite's offset), after a hit and a second dive;
 ## (`--only=ghouls`) ghouls: a pack, a still corpse, a downed one twitching, the
 ## rise, a risen one, one laid to rest, the library and the statistics;
 ## (`--only=spiders`) a spider mother laying eggs, eggs wobbling and hatching,
@@ -255,6 +257,8 @@ func _run() -> void:
 		await _exile()
 	if only in ["", "court"]:
 		await _court()
+	if only == "siren_dive":
+		await _siren_dive()
 	if only == "abbey":
 		await _abbey()
 	if only == "store":
@@ -6122,7 +6126,7 @@ func _ghouls() -> void:
 ## Scrolls the library's list to the entry named `name` (or says it isn't there).
 func _scroll_to(lib: Library, name: String) -> void:
 	for c in lib.list.get_children():
-		if str(c.get_meta("entry_name", "")) == name:
+		if c is LibraryEntry and (c as LibraryEntry).entry_name == name:
 			await _frames(3)
 			lib.scroll.scroll_vertical = int((c as Control).position.y)
 			await _frames(3)
@@ -6262,9 +6266,7 @@ func _undead_spiders() -> void:
 	g.hud.open_library("enemies")
 	await _frames(10)
 	var lib: Library = g.hud.library
-	for c in lib.list.get_children():
-		if str(c.get_meta("entry_name", "")) == "Spider mother":
-			lib.scroll.ensure_control_visible(c)
+	await _scroll_to(lib, "Spider mother")
 	await _frames(10)
 	await shot("undead_library_spider_mother")
 	lib.close()
@@ -6595,9 +6597,7 @@ func _riders() -> void:
 		g.hud.open_library(pair[0])
 		await _frames(10)
 		var lib := g.hud.library
-		for c in lib.list.get_children():
-			if str(c.get_meta("entry_name", "")) == pair[1]:
-				lib.scroll.scroll_vertical = int((c as Control).position.y)
+		await _scroll_to(lib, str(pair[1]))
 		await _frames(6)
 		await shot("riders_library_" + str(pair[1]).to_lower().replace(" ", "_"))
 		lib.close()
@@ -7030,6 +7030,47 @@ func _store_battle() -> void:
 	g.camera.zoom = Vector2(1.4, 1.4)
 	await _frames(5)
 	await shot("store_battle_hero")
+	g.queue_free()
+	await _frames(3)
+
+
+## A siren in a lake, standing still: as she spawned, after a dive and surfacing,
+## and after a hit and another dive. Her sprite must sit at the same height each time.
+func _siren_dive() -> void:
+	var g: Game = null
+	var lake := Vector2i.ZERO
+	for s in [4242, 777, 1234, 31, 2026, 88, 5150, 909]:
+		g = await _store_game(s)
+		lake = _store_lake(g, 22)
+		if g.map.is_deep(lake):
+			break
+		g.queue_free()
+		await _frames(3)
+		g = null
+	if g == null:
+		printerr("siren dive: no lake near a village")
+		return
+	var siren := g.waves.spawn_at("siren", lake, g.player_village, 1)
+	siren.set_process(false)
+	siren.speed = 0.0
+	siren.set_grid_pos(Vector2(lake))
+	# Not processing, so nobody decides the fog's say: she is in plain view.
+	siren.visible = true
+	g.camera.focus(siren.position)
+	g.camera.zoom = Vector2(3.0, 3.0)
+	await _frames(10)
+	print("siren offset at spawn %s" % str(siren.sprite.offset))
+	await shot("siren_dive_spawned")
+	for dive in 2:
+		siren.water.dive_down()
+		siren.water.tick_dive(Config.AQUA_DIVE_TIME + 0.1)
+		await _frames(3)
+		siren.water.surface()
+		siren.water.tick_dive(Config.AQUA_SURFACE_TIME + 0.1)
+		await _frames(10)
+		print("siren offset after dive %d: %s (state %d)" % [dive + 1, str(siren.sprite.offset), siren.water.state])
+		await shot("siren_dive_surfaced_%d" % (dive + 1))
+		siren.take_damage(1.0, null)
 	g.queue_free()
 	await _frames(3)
 

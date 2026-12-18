@@ -8,7 +8,8 @@ extends EnemyData
 ## birds.x..birds.y birds bird_gap s apart. They leave never_eats corpse kinds
 ## alone (and sinking ones). A meal takes eat_time s (landed); after it the
 ## corpse is gone with vanish_chance. Each meal adds grow x its starting max HP
-## (and as much HP) and damage, for at most max_meals meals. No corpse left:
+## (and as much HP) and damage, for at most max_meals meals, and makes it
+## look meal_size of its size bigger. No corpse left:
 ## the pack searches search_time s, spreading out search_spread tiles, then
 ## leaves; leaving, a bird is gone after hidden_time s out of every village's
 ## sight (or that long at the edge). It fights back at one of ours in the
@@ -26,6 +27,7 @@ extends EnemyData
 @export var vanish_chance := 0.0
 @export var grow := 0.0
 @export var max_meals := 0
+@export var meal_size := 0.0
 @export var search_time := 0.0
 @export var search_spread := 0.0
 @export var hidden_time := 0.0

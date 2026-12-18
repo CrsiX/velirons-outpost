@@ -396,7 +396,27 @@ func _test_necromancer() -> void:
 	nb._cool = 0.0
 	await wait(1.5)
 	check(nb.corpse == null and not nc.revivable, "a necromancer's corpse can't be raised")
+	# The nearest corpse it may not raise (claimed by a gatherer, another necromancer's, not revivable)
+	# doesn't stop it: it takes the nearest one it may.
+	var reach := (nec.data() as NecromancerData).raise_range
+	var other_nec := spawn("necromancer", nec.grid_pos + Vector2(0.0, reach + 6.0))
+	other_nec.set_process(false)
+	for blocked in ["claimed", "raised by another", "not revivable"]:
+		await clear_corpses()
+		await wait(0.3)
+		var near := game.corpses.spawn("goblin" if blocked != "not revivable" else "necromancer", game.waves.wave, nec.grid_pos + Vector2(0.5, 0.0))
+		var far := game.corpses.spawn("orc", game.waves.wave, nec.grid_pos + Vector2(0.0, minf(2.0, reach * 0.8)))
+		if blocked == "claimed":
+			near.claimed_by = game.hero
+		elif blocked == "raised by another":
+			near.raising_by = other_nec
+		nb._cool = 0.0
+		var took_far := await wait_until(func() -> bool: return nb.corpse == far, 5.0)
+		check(took_far and nb.corpse != near and near.grid_pos.distance_to(nec.grid_pos) < far.grid_pos.distance_to(nec.grid_pos), "a nearer corpse it may not raise (%s) is passed over: it raises the farther one" % blocked)
+	kill(other_nec)
 	await clear_corpses()
+	# A spell on a vanished corpse is lost, with its cool-down.
+	await wait(0.3)
 	var c4 := game.corpses.spawn("goblin", game.waves.wave, nec.grid_pos + Vector2(1.0, 0.0))
 	nb._cool = 0.0
 	await wait_until(func() -> bool: return nb.corpse == c4, 5.0)
@@ -528,6 +548,17 @@ func _test_vampire() -> void:
 	check(not vp.dead and is_equal_approx(vp.hp, vp.max_hp * (EnemyData.find(&"vampire") as VampireData).bat_below) and _is_bat(vp), "a deadly blow at full HP: it keeps %d %% of its HP and becomes a bat" % roundi((EnemyData.find(&"vampire") as VampireData).bat_below * 100))
 	vp.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	check(vp.dead, "only once: the next deadly blow kills it")
+	# A slowed vampire that turns into a bat, or lands, is no longer slowed, nor tinted by the frost.
+	var sv := spawn("vampire", at + Vector2(0.0, -0.6), 10.0)
+	sv.set_walk_speed(EnemyData.find(&"vampire").speed)
+	sv.slow(0.5, 100.0)
+	check(sv.is_slowed() and sv.sprite.self_modulate != Color.WHITE, "a frozen vampire is slowed and blue")
+	sv.take_damage(1e9, null, Damage.Category.PROJECTILE)
+	check(_is_bat(sv) and not sv.is_slowed() and sv.sprite.self_modulate == Color.WHITE and is_equal_approx(sv.speed, (EnemyData.find(&"vampire") as VampireData).bat_speed), "turning into a bat it shakes off the frost: no slow, no tint, at bat speed")
+	sv.slow(0.5, 100.0)
+	(sv.behavior as VampireBehavior)._land(sv)
+	check(not sv.is_slowed() and sv.sprite.self_modulate == Color.WHITE and is_equal_approx(sv.speed, EnemyData.find(&"vampire").speed), "frozen again in the air, landing shakes it off: no slow, no tint, its walking speed")
+	kill(sv)
 	var rv := spawn("vampire", at + Vector2(0.0, 0.6), 10.0)
 	rv.make_raised(0.5, 1000.0)
 	rv.take_damage(1e9, null, Damage.Category.PROJECTILE)
@@ -2393,11 +2424,13 @@ func _test_replicated_riders(rep: Replicator) -> void:
 	r.mount.charge_ready = true
 	var r2 := _client_copy(rep, r)
 	await wait(0.2)  # (the red of the hit is gone)
+	var number_before := r.uid
 	check(_in_step(rep, r, r2) and r2.is_mounted() and r2.mount.animal == &"wolf" and r2.mount_hp() == snappedf(r.mount_hp(), 0.5) and r2.mount_hp() < r2.mount.max_hp and r2.mount.max_hp == r.mount.max_hp and r2.hp == r2.max_hp and r2.mount.charge_ready and r2.sprite.texture == Art.tex("unit_goblin_raider"), "a client's raider: its hurt wolf (%.0f of %.0f HP) and its charge" % [r2.mount_hp(), r2.mount.max_hp])
 	r.dismount(null, true)
 	_send(rep, r, r2)
 	check(r.kind == &"goblin" and _in_step(rep, r, r2) and r2.kind == &"goblin" and not r2.is_mounted() and r2.mount_hp() == 0.0 and r2.sprite.texture == Art.tex("unit_goblin"), "its wolf slain, it is a goblin on foot there too")
 	check(r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior) and r2.behavior is MountedBehavior, "only the host changes its behaviour: a client's keeps the raider's")
+	check(r.uid != number_before and r2.uid == r.uid and r2.label() == r.label(), "the goblin has the host's new number there too (%s, the host's %s)" % [r2.label(), r.label()])
 	# A captain a scenario put on a horse: a rider by its state alone.
 	game.waves._spawn({"kind": "legion_captain", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": game.player_village, "mount": "horse", "mount_hp": 60.0})
 	var cap: Enemy = get_tree().get_nodes_in_group("enemies").back()

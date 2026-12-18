@@ -10,6 +10,7 @@ The procedure for running them is the `run-bots` skill. Rules for writing them:
 
 - **No failing bots.** CI allows none, so a fix that breaks a bot is fixed in the same change. The one local exception is title_bot's frame-time check on this slow sandbox; it passes with `CI` set. Anything else failing is new. Don't record per-bot check counts anywhere: the bots print their own.
 - **Run bots one at a time**, never in parallel (the user's rule). `tests/run_all.sh` runs them in sequence.
+- **"ObjectDB instances were leaked at exit"** at the end of a bot is known and harmless: a sound still playing as the program quit (seen with `--verbose`). A leaked Node would be new.
 - **Judge timings relatively.** The sandbox runs GDScript roughly an order of magnitude slower than a normal PC. Machine-dependent timing checks are skipped when `CI` is set; set `CI=true` for local runs.
 - **`await` every coroutine helper.** Keep waits shorter than whatever frees the game (the title backdrop swaps games on a timer).
 - **A test that frees units** (`Army.unstation`, a post torn down) waits until they are home (`Army.walking()` empty) before it measures a rat or an enemy: walkers passing by draw them off (rats chase within `bite_range`).

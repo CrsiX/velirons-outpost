@@ -26,6 +26,8 @@ const RAY_FED := Vector2(0.0, 1.0)
 const SORTIE_WALK := 3.0
 ## Steps of a ray the client may miss when this machine stalls.
 const MISSED_STEPS := 2
+## Seconds the host's raider rides before its wolf falls, and goes on as a goblin, for the client to see each.
+const RIDER_WAIT := 6.0
 
 var role := ""
 var custom := false
@@ -169,9 +171,11 @@ func _host() -> void:
 	check(game.speed_index == 0, "the client couldn't change the speed")
 	await _host_rays(game, false)
 	await _host_rays(game, true)
+	await _host_rider(game)
 	# Pause for a moment: the client should notice.
 	game.command("set_speed", {"index": 3})
-	await get_tree().process_frame
+	# The HUD turns grey in its own frame, which may come after ours.
+	await wait_until(func() -> bool: return game.hud.pause_veil.gray.visible, 2.0)
 	check(game.hud.pause_veil.gray.visible and game.hud.pause_veil.gray.offset_top >= game.hud.top_bar.get_global_rect().end.y - 0.5, "paused: our game turns grey, except the top bar")
 	await seconds(3.0)
 	game.command("set_speed", {"index": 0})
@@ -236,6 +240,21 @@ func _host_rays(game: Game, out: bool) -> void:
 	await seconds(3.0)
 	# A timer ends after the frame's work: the HUD would lag one behind.
 	await get_tree().process_frame
+
+
+## A goblin raider by the client's tower, its wolf slain after a while: the
+## goblin gets a new number, which the client must take over (_client_rider).
+func _host_rider(game: Game) -> void:
+	var v := game.villages[1]
+	var tower := _tower_of(game, v)
+	var rider := _still(game, v, "goblin_raider", tower.act_center() + RAY_FOE)
+	await seconds(RIDER_WAIT)
+	var before := rider.uid
+	rider.dismount(null, true)
+	check(rider.kind == &"goblin" and rider.uid != before, "the raider's wolf is slain: a goblin with a new number")
+	await seconds(RIDER_WAIT)
+	rider.take_damage(1e9, null, Damage.Category.PURE)
+	await seconds(1.0)
 
 
 func _tower_of(game: Game, v: Village) -> Tower:
@@ -522,6 +541,38 @@ func _client_rays(game: Game, out: bool) -> void:
 	check(ended, "both rays %s end here when their orcs die" % where)
 
 
+## The host's raider (_host_rider) is seen mounted, then as a goblin: with
+## the host's new number, not the raider's.
+func _client_rider() -> void:
+	var seen: Array[Enemy] = []
+	var found := await wait_until(func() -> bool:
+		for e: Enemy in get_tree().get_nodes_in_group("enemies"):
+			if e.kind == &"goblin_raider" and e.is_mounted():
+				seen.append(e)
+				return true
+		return false, 150.0)
+	check(found, "the host's raider on its wolf is seen here")
+	if not found:
+		return
+	var rider := seen[0]
+	var number := rider.uid
+	var id := rider.nid
+	# The client frees it when it dies: the lambdas ask a weak reference, not a captured node.
+	var ref: WeakRef = weakref(rider)
+	var foot := await wait_until(func() -> bool:
+		var r := ref.get_ref() as Enemy
+		return r != null and r.kind == &"goblin" and not r.is_mounted(), 60.0)
+	check(foot, "its wolf slain, it is a goblin on foot here too")
+	var renumbered := await wait_until(func() -> bool:
+		var r := ref.get_ref() as Enemy
+		return r != null and r.uid != number, 5.0)
+	var now := ref.get_ref() as Enemy
+	check(foot and renumbered and now != null and now.nid == id and now.label() == "goblin %d" % now.uid, "the goblin has the host's new number, not the raider's %d (%s)" % [number, now.label() if now != null else "gone"])
+	await wait_until(func() -> bool:
+		var r := ref.get_ref() as Enemy
+		return r == null or r.dead, 30.0)
+
+
 ## Did the strengths `seen` climb from the first of `want` to its last, none but
 ## those, in order? A slow machine may miss a few between two snapshots.
 func _climbs(seen: Array, want: Array) -> bool:
@@ -634,6 +685,7 @@ func _client() -> void:
 	game.hud.close_settings()
 	await _client_rays(game, false)
 	await _client_rays(game, true)
+	await _client_rider()
 	var saw_pause := await wait_until(func() -> bool: return game.hud.pause_veil.banner.visible, 150.0)
 	check(saw_pause, "when the host pauses, we see it")
 	await seconds(1.0)

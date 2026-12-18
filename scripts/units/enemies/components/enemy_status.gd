@@ -55,6 +55,16 @@ func slow(factor: float, seconds: float) -> void:
 	enemy.sprite.self_modulate = Color(0.65, 0.85, 1.0)
 
 
+## The frost is off: no slow left, full speed and its tint gone. Wearing off
+## ends it so, and so does a vampire turning into a bat or landing. Host only:
+## a client never shows the frost.
+func end_slow() -> void:
+	slow_left = 0.0
+	slow_factor = 1.0
+	enemy.speed = enemy.base_speed
+	enemy.sprite.self_modulate = Color.WHITE
+
+
 ## Rooted for `seconds`, and not again until the thornlings' root_immunity after it.
 func root(seconds: float) -> void:
 	root_left = seconds
@@ -80,10 +90,7 @@ func tick(delta: float) -> bool:
 	if slow_left > 0.0:
 		slow_left -= delta
 		if slow_left <= 0.0:
-			# The frost wears off.
-			slow_factor = 1.0
-			enemy.speed = enemy.base_speed
-			enemy.sprite.self_modulate = Color.WHITE
+			end_slow()
 	if net_left > 0.0:
 		net_left -= delta
 		if net_left > 0.0:

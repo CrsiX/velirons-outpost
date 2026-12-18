@@ -21,6 +21,8 @@ var state := Dive.UP
 var body := -1
 var _dive_t := 0.0
 var _splash_in := 0.0
+# The sprite's height (offset.y) while up: what a dive sinks from and a rise returns to.
+var _rest_y := NAN
 
 
 func _init(p_enemy: Enemy) -> void:
@@ -90,6 +92,8 @@ func come_up_at_once() -> void:
 
 ## Under water from the start, without diving or a splash (a leviathan arrives so).
 func start_under() -> void:
+	if state == Dive.UP:
+		_rest_y = enemy.sprite.offset.y
 	state = Dive.DOWN
 	_show_dive()
 
@@ -105,6 +109,8 @@ func _set_dive(d: Dive) -> void:
 		return
 	if d == Dive.SURFACING and state != Dive.DOWN:
 		Combat.local_burst(enemy.game, "splash", enemy.position, 0.6)
+	if state == Dive.UP:
+		_rest_y = enemy.sprite.offset.y
 	state = d
 	_dive_t = 0.0
 	_show_dive()
@@ -153,7 +159,8 @@ func _show_dive() -> void:
 			k = clampf(_dive_t / Config.AQUA_SURFACE_TIME, 0.0, 1.0)
 	enemy.sprite.visible = k > 0.01
 	enemy.sprite.modulate.a = k
-	enemy.sprite.offset.y = (1.0 - k) * 24.0
+	# Sunk by how far under it is, from the height it had when up.
+	enemy.sprite.offset.y = _rest_y + (1.0 - k) * 24.0
 
 
 ## In the water it rides it instead of walking (see wade): a water-bound

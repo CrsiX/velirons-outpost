@@ -27,6 +27,7 @@ eat_time = 4.0
 vanish_chance = 0.5
 grow = 0.25
 max_meals = 4
+meal_size = 0.1
 search_time = 10.0
 search_spread = 3.0
 hidden_time = 3.0

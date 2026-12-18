@@ -369,6 +369,9 @@ Tough and slow, pays food from its corpse.
   for the wave.
   The drain keeps raised enemies a short, bounded threat, and makes gathering corpses before
   the necromancer arrives a real defence.
+  It takes the nearest corpse **it may raise** (revivable, nobody has it, not inside the walls of
+  a village without a breach): a nearer one it may not is passed over, so one corpse a gatherer
+  holds never keeps it from the next.
 - After a raise it walks on for at least `cast_time` before the next. A corpse gone mid-spell
   ends it.
 - While a fighter of any village is near (a melee defender within `raise_range`, or a manned
@@ -395,6 +398,9 @@ Tough and slow, pays food from its corpse.
   in one blow), it keeps that share and turns into a bat in a puff of smoke for `bat_time`.
   The bat flies (§6) at `bat_speed` and doesn't bite. A raised vampire turns too, and drain
   down there also triggers it. It exists so the vampire can't be simply burst down by melee.
+  The change shakes off the frost, slow and tint (`EnemyStatus.end_slow`): a bat flies at
+  `bat_speed`, and the vampire lands at its full walking speed (`VampireBehavior` sets the speed
+  itself, past `Enemy.set_walk_speed`). A slow it gets in the air is shaken off on landing too.
 - A bat that reaches a gate does no harm: it gains `bat_gate_heal` and flies back the way it
   came. Landed, the vampire takes the road to the village again; only on its feet does it break
   in.
@@ -551,7 +557,8 @@ damage from projectiles and fire (frail birds).
   it) and eats for `eat_time`; all of the pack try the same corpse, each on its own timer.
   After a finished meal the corpse goes with `vanish_chance`, else it stays for the next bird.
   Each meal adds `grow` of its starting HP and damage (`Enemy.power`), up to `max_meals`; it is
-  drawn a little bigger with each. So a pack left to feast becomes a real fight.
+  drawn bigger by `meal_size` of its size with each (the size is for show: nothing else reads
+  it). So a pack left to feast becomes a real fight.
 - **Fights only for itself and its corpse:**
   - On its corpse it fights whoever comes within reach, its meal paused meanwhile.
   - Hurt by one of ours out in the field, it flies at that one and fights back until it or the
@@ -594,8 +601,9 @@ it) and `FleeBehavior` (the undead horse).
   - **Dismount** (`Enemy.dismount`): the mount falls (its kill gold to whoever killed it, a kill
     of the mounted kind, a corpse of the animal, a puff of dust), and a kind with `"rider"` turns
     into that kind in place (new number, HP, speed, behavior and look; it keeps its wave and
-    target). A captain or commander just goes on on foot (`on_dismount`). Either way it goes
-    back to its road (`Enemy.back_to_road`, unless a retreat, an errand or a siege leads it):
+    target); a co-op client takes the new kind and number from the host's state, so its label
+    matches the host's log. A captain or commander just goes on on foot (`on_dismount`). Either
+    way it goes back to its road (`Enemy.back_to_road`, unless a retreat, an errand or a siege leads it):
     riding, its path was wherever it rode, and on foot the end of that path would count as
     the end of its road, a way in without breaking in.
 - **Riding** (`MountedBehavior`, while mounted):

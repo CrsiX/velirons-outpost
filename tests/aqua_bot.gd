@@ -53,6 +53,7 @@ func _run() -> void:
 	await _test_corpses()
 	await _test_leviathan()
 	await _test_siren()
+	_test_dive_offset()
 	await _test_octopus()
 	await _test_waves()
 	Engine.time_scale = 1.0
@@ -530,6 +531,45 @@ func _test_siren() -> void:
 	home(lured)
 	kill(s3)
 	await clear_enemies()
+
+
+## A monster sits at the same height after any dives as when it spawned: the
+## sinking starts from the art's own offset, never from zero.
+func _test_dive_offset() -> void:
+	for kind in ["siren", "octopus", "leviathan"]:
+		var e := spawn(kind, lake_mid)
+		e.set_process(false)
+		var rest := e.sprite.offset
+		check(not is_zero_approx(rest.y), "a %s's art has an offset of its own (%s)" % [kind, str(rest)])
+		var ok := true
+		for dive in 2:
+			e.water.dive_down()
+			e.water.tick_dive(Config.AQUA_DIVE_TIME + 0.1)
+			var under := e.water.state == EnemyWater.Dive.DOWN and e.sprite.offset.y > rest.y
+			e.water.surface()
+			e.water.tick_dive(Config.AQUA_SURFACE_TIME + 0.1)
+			ok = ok and under and e.water.state == EnemyWater.Dive.UP and e.sprite.offset.is_equal_approx(rest)
+			e.take_damage(1.0, null)
+		check(ok, "a %s sits at its spawn height after two dives and a hit (%s, at spawn %s)" % [kind, str(e.sprite.offset), str(rest)])
+		# One that starts its life under the water (a leviathan's first tick).
+		var deep := spawn(kind, lake_mid)
+		deep.set_process(false)
+		var deep_rest := deep.sprite.offset
+		deep.water.start_under()
+		deep.water.surface()
+		deep.water.tick_dive(Config.AQUA_SURFACE_TIME + 0.1)
+		check(deep.water.state == EnemyWater.Dive.UP and deep.sprite.offset.is_equal_approx(deep_rest), "a %s that starts under the water comes up at its spawn height (%s, at spawn %s)" % [kind, str(deep.sprite.offset), str(deep_rest)])
+		kill(deep)
+		# A co-op client's copy, dived and surfaced by the host's states.
+		var copy := spawn(kind, lake_mid)
+		copy.set_process(false)
+		copy.behavior = EnemyBehavior.new()
+		var copy_rest := copy.sprite.offset
+		copy.water.net_dive(EnemyWater.Dive.DOWN)
+		copy.water.net_dive(EnemyWater.Dive.UP)
+		check(copy.sprite.offset.is_equal_approx(copy_rest), "and a client's %s after the host's dive and rise (%s, at spawn %s)" % [kind, str(copy.sprite.offset), str(copy_rest)])
+		kill(copy)
+		kill(e)
 
 
 # --- the octopus --------------------------------------------------------------------------------

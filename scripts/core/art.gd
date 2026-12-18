@@ -25,15 +25,20 @@ static func sprite(art_name: String) -> Sprite2D:
 	return s
 
 
+## The sprite offset that puts the art's anchor on the origin (what `apply` sets).
+static func anchor_offset(art_name: String) -> Vector2:
+	var m := info(art_name)
+	return Vector2(m.w - 2.0 * m.ax, m.h - 2.0 * m.ay)
+
+
 ## Shows `art_name` on `s`. `tint`: the village colour its banner cloth wears
 ## (docs/village-design.md §12); transparent (the default) keeps the art's crimson.
 ## Set `s.flip_h` before calling: the cloth copies it.
 static func apply(s: Sprite2D, art_name: String, tint := Color.TRANSPARENT) -> void:
-	var m := info(art_name)
 	s.texture = tex(art_name)
 	s.scale = Vector2(0.5, 0.5)
 	s.centered = true
-	s.offset = Vector2(m.w - 2.0 * m.ax, m.h - 2.0 * m.ay)
+	s.offset = anchor_offset(art_name)
 	var f := flag_of(s)
 	if tint.a <= 0.0 or not has_flag(art_name):
 		if f:

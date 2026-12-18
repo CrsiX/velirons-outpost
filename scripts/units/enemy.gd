@@ -676,7 +676,7 @@ func set_landed(on: bool) -> void:
 ## (EnemyBehavior.look_scale: a fed vulture is bigger). `Art.apply` resets the
 ## size, so EnemyFlight.set_landed calls this after it.
 func apply_look_scale() -> void:
-	sprite.scale = Vector2(0.5, 0.5) * (behavior.look_scale() if behavior != null else 1.0)
+	sprite.scale = Vector2(0.5, 0.5) * (behavior.look_scale(self) if behavior != null else 1.0)
 
 
 ## What its walking speed is multiplied by now: by the ground under it, or 0 while roots or a halt hold it.

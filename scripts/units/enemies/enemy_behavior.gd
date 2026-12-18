@@ -130,7 +130,7 @@ func is_hidden() -> bool:
 
 ## How much bigger its sprite is drawn than its kind's size, as a factor (a
 ## vulture grows with each meal). Enemy.apply_look_scale applies it.
-func look_scale() -> float:
+func look_scale(_enemy: Enemy) -> float:
 	return 1.0
 
 

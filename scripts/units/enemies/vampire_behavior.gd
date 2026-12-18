@@ -45,6 +45,10 @@ func _turn_bat(enemy: Enemy) -> void:
 	bat_left = _vamp(enemy).bat_time
 	_foe = null
 	_walk_speed = enemy.base_speed if enemy.is_slowed() else enemy.speed
+	# Turning into a bat shakes off the frost, slow and tint, and a bat flies at its own
+	# speed, so the speed is set here and not through Enemy.set_walk_speed.
+	if enemy.status != null:
+		enemy.status.end_slow()
 	enemy.speed = _vamp(enemy).bat_speed
 	enemy.base_speed = enemy.speed
 	enemy.set_airborne(true)
@@ -56,6 +60,9 @@ func _turn_bat(enemy: Enemy) -> void:
 
 func _land(enemy: Enemy) -> void:
 	bat_left = 0.0
+	# Landing shakes off the frost too (a slow it got in the air), at full walking speed.
+	if enemy.status != null:
+		enemy.status.end_slow()
 	enemy.speed = _walk_speed
 	enemy.base_speed = _walk_speed
 	enemy.set_airborne(false)

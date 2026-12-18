@@ -146,8 +146,8 @@ func set_meals(enemy: Enemy, n: int) -> void:
 	enemy.apply_look_scale()
 
 
-func look_scale() -> float:
-	return 1.0 + 0.1 * meals
+func look_scale(enemy: Enemy) -> float:
+	return 1.0 + (enemy.data() as VultureData).meal_size * meals
 
 
 ## Still going for the one of ours that hurt it?
