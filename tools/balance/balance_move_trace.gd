@@ -107,15 +107,19 @@ func _now() -> float:
 
 ## What is kept per unit: its number and kind, where and when it last got
 ## going (the anchor), when it chose its recent paths, and the stuck episode.
+## `k` is read again at each look: an enemy's number is only given once it is
+## made (Waves._add, after Enemy.setup), and a raider's goblin gets a new one.
 func _track(u: Unit) -> Dictionary:
 	var key := u.get_instance_id()
 	if not _units.has(key):
 		_units[key] = {
-			"id": _next_id, "ref": weakref(u), "k": _kind(u), "anchor": u.grid_pos, "anchor_t": _now(),
+			"id": _next_id, "ref": weakref(u), "k": "", "anchor": u.grid_pos, "anchor_t": _now(),
 			"recent": [], "stuck": "", "to": null, "by": "",
 		}
 		_next_id += 1
-	return _units[key]
+	var tr: Dictionary = _units[key]
+	tr["k"] = _kind(u)
+	return tr
 
 
 ## One look at a unit: has it got anywhere since its anchor, or should it have?
@@ -126,6 +130,7 @@ func _check(key: int, t: float) -> void:
 		_unstuck(tr, t, "gone")
 		_units.erase(key)
 		return
+	tr["k"] = _kind(u)
 	var recent: Array = tr["recent"]
 	var window := float(_cfg["stuck_seconds"])
 	while not recent.is_empty() and float(recent[0]) < t - window:
@@ -220,11 +225,12 @@ func _line(d: Dictionary) -> void:
 		_file.store_line(JSON.stringify(d))
 
 
+## A new path for `u`. A unit given its first path while it is being made
+## (Enemy.setup walks its road before the spawner numbers it and puts it on
+## the map) is written once it enters the tree, so its line names its number.
 func _on_follow(u: Unit) -> void:
 	if _file == null or u.game != game:
 		return
-	var tr := _track(u)
-	var t := _now()
 	var left := maxi(u.path.size() - u.path_index, 0)
 	var length := 0.0
 	var from := u.grid_pos
@@ -232,12 +238,27 @@ func _on_follow(u: Unit) -> void:
 		length += from.distance_to(u.path[i])
 		from = u.path[i]
 	var to: Variant = _xy(u.path[u.path.size() - 1]) if not u.path.is_empty() else null
-	var by := _caller()
+	var d := {"t": snappedf(_now(), 0.01), "w": game.waves.wave, "e": "move", "s": _state(u),
+		"at": _xy(u.grid_pos), "to": to, "n": left, "len": snappedf(length, 0.01), "by": _caller()}
 	# Already standing at the path's end is no try to get anywhere.
-	if left > 0 or u.path.is_empty():
-		tr["recent"].append(t)
-	tr["to"] = to
-	tr["by"] = by
+	var tries := left > 0 or u.path.is_empty()
+	if u.is_inside_tree():
+		_record(u, d, tries)
+	else:
+		u.tree_entered.connect(_record.bind(u, d, tries), CONNECT_ONE_SHOT)
+
+
+## Writes the move line `d` of `u` (filling in its number and kind) and
+## remembers the decision.
+func _record(u: Unit, d: Dictionary, tries: bool) -> void:
+	if _file == null:
+		return
+	var tr := _track(u)
+	if tries:
+		tr["recent"].append(float(d["t"]))
+	tr["to"] = d["to"]
+	tr["by"] = d["by"]
 	decisions += 1
-	_line({"t": snappedf(t, 0.01), "w": game.waves.wave, "e": "move", "u": tr["id"], "k": tr["k"], "s": _state(u),
-		"at": _xy(u.grid_pos), "to": to, "n": left, "len": snappedf(length, 0.01), "by": by})
+	d["u"] = tr["id"]
+	d["k"] = tr["k"]
+	_line(d)

@@ -2,12 +2,14 @@ extends "res://tests/bot_base.gd"
 ## Headless test of the thief, the gargoyle, the necromancer, the vampire,
 ## the monster lairs, slimes, the spider mother, the wrathwood, vultures,
 ## wolves and riders, ghosts, poison, the snake, ghouls, what co-op clients
-## get of an enemy's state, and camp guards of kinds with a behaviour of
-## their own. Run with:
+## get of an enemy's state, camp guards of kinds with a behaviour of their
+## own, and the balancing bot's movement trace naming enemies. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/enemy_bot.tscn
 ## Exits 0 when every check passes.
 
 const SEED := 778
+## Where _test_move_trace writes its trace (removed after).
+const MOVE_TRACE := "user://enemy_bot_moves.jsonl"
 
 var logs: Array[String] = []
 ## Levels of the "raised from the dead" log lines.
@@ -36,6 +38,7 @@ func _run() -> void:
 			game.army.unstation(t.garrison)
 	_bench_hero(true)
 	await _test_kill_xp()
+	await _test_move_trace()
 	await _test_thief()
 	await _test_gargoyle()
 	await _test_necromancer()
@@ -111,6 +114,35 @@ func _test_kill_xp() -> void:
 	check(hero.combat_xp_factor() > top - 0.01 and hero.combat_xp_factor() <= top, "near death: about x%.1f" % top)
 	kill(g2)
 	hero.hp = hp0
+	await frames(2)
+
+
+## The movement trace (BalanceMoveTrace) names each enemy by its number,
+## also on the line of the road it is given while it is made (Enemy.setup,
+## before Waves._add numbers it).
+func _test_move_trace() -> void:
+	var trace := BalanceMoveTrace.new()
+	add_child(trace)
+	check(trace.setup(game, MOVE_TRACE, {}), "the movement trace opens its file")
+	var at := Vector2(game.player_village.center) + Vector2(1, 0)
+	var a := spawn("goblin", at, 1000.0)
+	var b := spawn("goblin", at, 1000.0)
+	trace.finish()
+	trace.queue_free()
+	var labels := {}
+	var f := FileAccess.open(MOVE_TRACE, FileAccess.READ)
+	while f != null and not f.eof_reached():
+		var line := f.get_line()
+		var d: Variant = JSON.parse_string(line) if line != "" else null
+		if d is Dictionary and str(d.get("k", "")).begins_with("Enemy/"):
+			labels[str(d["k"])] = true
+	f = null
+	DirAccess.remove_absolute(MOVE_TRACE)
+	check(a.uid > 0 and a.uid != b.uid, "two enemies get their own numbers (%d, %d)" % [a.uid, b.uid])
+	check(labels.has("Enemy/goblin#%d" % a.uid) and labels.has("Enemy/goblin#%d" % b.uid), "the trace names both by number (%s)" % str(labels.keys()))
+	check(not labels.keys().any(func(k: String) -> bool: return k.ends_with("#0")), "no enemy in the trace is #0 (%s)" % str(labels.keys()))
+	kill(a)
+	kill(b)
 	await frames(2)
 
 
