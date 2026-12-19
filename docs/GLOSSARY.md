@@ -43,6 +43,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Enemy family**: The Horde, Beasts, Undead, Aquatic, Humans, Aberrations; a description of what may come, never a number. `enemies-design.md` §5
 - **Defence class**: stone defence, wood defence or civilian; how a building takes each damage category. `siege-design.md` §2b
 - **Specialisation (branch)**: a base unit turns into a specialised kind from a minimum level and starts again at level 1. `military-design.md`
+- **Splash**: the fire mage's fireball explodes; every other enemy within the splash radius takes a share of the hit's damage. `military-design.md`
 - **Summon / elemental**: units a summoner creates (earth, fire, thornlings); they crumble with their summoner.
 - **Better targeting / manual targeting**: two exclusive advancements; one rule per unit kind for every tower, or a targeting switch per tower. `advancements-design.md`
 - **Camouflaged carts**: an advancement under which only thieves notice a village's own trade caravans; other enemies don't wait for them, block them or target them, though stray splash still hits. `advancements-design.md`

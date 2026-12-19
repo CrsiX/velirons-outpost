@@ -1,6 +1,7 @@
 # Veliron's Outpost: military expansion (design)
 
-Status: **built** (decisions in §12 confirmed). Piercing (crossbowman) waits for shielded enemies.
+Status: **built** (decisions in §12 confirmed), except the mages' blasts (§3c, designed). Piercing
+(crossbowman) waits for shielded enemies.
 Scope: why units, levels, HP and downing, barracks and the tech tree of specialisations work as
 they do. Every number (stats, costs, ranges, timers, curves) lives in
 `data/military/<kind>.tres` (`MilitaryData` and its subclasses), `scripts/core/config.gd`
@@ -45,7 +46,7 @@ Summoner ───────────┬──────►  Fire Summone
   (summoner)        └──────►  Druid            (thornlings: slow, tough; every blow roots)
 
 Apprentice ─────────┬──────►  Fire Mage        (fireball, splash damage)
-  (ranged)          ├──────►  Ice Mage         (slows the target)
+  (ranged)          ├──────►  Ice Mage         (frost blast: slows an area)
                     ├──────►  Healing Mage     (heals allies around it, no damage)
                     └──────►  Spatial Mage     (throws the target back)
 
@@ -79,9 +80,10 @@ stats are in `data/military/` (the library shows them). Each unit's role in the 
 - **Summoner:** fragile and with no attack, its output is its summons. **Fire Summoner:** faster
   summoning, flimsier, hard-hitting exploding summons. **Druid** (§3b): control.
 - **Apprentice:** a plain ranged mage. **Fire Mage:** splash (a share of the damage in a radius).
-  **Ice Mage:** slows. **Healing Mage:** no damage, heals. **Spatial Mage:** throws the enemy back
-  along its road, away from the village, the same enemy only once per immunity window
-  (`push_immunity`) so it can't be pinned in place.
+  **Ice Mage:** slows everything in a blast around its target, no splash damage (§3c).
+  **Healing Mage:** no damage, heals. **Spatial Mage:** throws the enemy back along its road,
+  away from the village, the same enemy only once per immunity window (`push_immunity`) so it
+  can't be pinned in place.
 - **Acolyte line:** docs/acolyte-design.md.
 - A **Spatial Archmage** (a max-level spatial mage turning into a civilian) existed once; commit
   `8397174` still had it.
@@ -196,6 +198,50 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
   the rider once on foot (`Combat.hit`). It breaks charges (`breaks_charge`): a rider's charge on
   it gives no bonus, and each of its blows on a mounted enemy halts the mount briefly
   (`Config.MOUNTED_HALT_TIME`) and spends its charge. Spear against cavalry.
+
+### 3c. The mages' blasts: fire splash and the ice mage's frost
+
+Status: **designed, not yet built** (the "To build" list below goes once it is).
+
+**Why.** A fire mage's splash multiplies its damage by the size of the group it hits, so it
+outgrew the ice mage, whose slow touched one enemy per shot. The ice mage gets an area of its
+own, but of control, not damage: the two branches stay different roles (fire kills groups, ice
+holds them up for the other towers), and the fire mage's splash share is trimmed a little so its
+lead shrinks without touching its hit.
+
+**The frost blast.** Every frost orb slows every enemy within the ice mage's `splash` radius
+around the enemy it hit (where the orb landed, if that enemy is gone), the same enemies a
+fireball's splash reaches (`targetable()`: flyers yes, divers under water no).
+- **Only the target takes damage.** The blast deals none: the ice mage's damage is unchanged, its
+  whole gain is the area slow.
+- **Strength falls off with distance.** The target gets the ice mage's full `slow`; the slowdown
+  (1 − the speed factor) falls linearly with distance to `AttackData.slow_edge_share` of it at the
+  edge, so the proportion holds at every level. (Example: a factor leaving 40% speed at the centre
+  leaves 70% at the edge with a half share.)
+- **Duration does not fall off:** everyone in the blast gets the full `slow_time`. One rule for
+  strength, none for time, keeps it readable.
+- **Slows keep their own time per strength.** An enemy holds a list of slows, each a strength and
+  its time left, and walks at the strongest still running; when that one wears off it drops to
+  the next. A new slow as strong or stronger replaces any weaker one that would run out before
+  it. So an edge hit never lengthens a centre hit's strong slow (with one timer, the strongest
+  factor and the longest time would combine into a slow nobody dealt), and a weak slow that
+  outlasts a strong one isn't lost. Everything that shakes off frost (a vampire turning,
+  `EnemyStatus.end_slow`) clears the whole list.
+- **Look:** a pale blue frost burst sized to the radius (a `Burst` kind beside "explosion");
+  slowed enemies keep today's tint.
+- **Better targeting** aims the blast for the most slow gained, not the fastest enemy
+  (docs/advancements-design.md §5).
+
+**To build** (agreed values; once in the data they leave this doc):
+- `data/attacks/fireball.tres`: `splash_share` lowered from 0.6 to 0.5. Nothing else on the fire mage changes.
+- `data/military/ice_mage.tres`: `splash` the same as the fire mage's; `slow` from (0.7, 0.4) to
+  (0.7, 0.2), so the centre's slowdown grows from −30% speed at level 1 to −80% at the top
+  (the edge gets half of it: −15% to −40%); `targeting_better` the new rule.
+- `data/attacks/frost.tres`: `slow_edge_share` 0.5 (a new `AttackData` field).
+- `EnemyStatus`: the per-strength slow list. `Combat.hit`: the blast. The new targeting rule.
+- The ice mage's description, `short_description` and tooltip lines (`RangedBehavior`) name the
+  area, the edge share and the radius.
+- Checks: military_bot (the specialisation rule still holds), advancement_bot (the new rule).
 
 ## 4. HP, downing and revival
 

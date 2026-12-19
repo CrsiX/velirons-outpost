@@ -89,7 +89,7 @@ unit's kind**:
 | Crossbowman | strongest first |
 | Apprentice | weakest first (small hits finish things off) |
 | Fire mage | the biggest group, for the most damage on impact |
-| Ice mage | fastest first |
+| Ice mage | the most slow gained (below; designed, not yet built: today fastest first) |
 | Spatial mage | the enemies its throw-back affects first |
 | Acolyte, inquisitor | unholy first, then the default |
 | Death Priest | strongest first, only when he picks (his ray stays on its enemy) |
@@ -97,6 +97,18 @@ unit's kind**:
 | Fire elemental | groups first |
 | Thornling | fastest first |
 | Healing mage, high priest | no change (they don't target enemies) |
+
+**The ice mage's rule: the most slow gained.** Its frost blast slows an area
+(docs/military-design.md §3c), so the best target is the one whose blast adds the most slow, not
+the fastest enemy. For each candidate, every enemy that would be in its blast counts
+the slowdown it would get there minus the one it already walks with (never below 0), times its
+unslowed walking speed: slowing a fast enemy counts for more, as "fastest first" meant. The
+candidate with the highest sum goes first; ties, nearest the centre as always. Only strength
+counts, not a running slow's time left: simpler, and the mage shoots often enough that a slow
+about to wear off is renewed soon anyway. Today's "fastest first" spread the frost only by
+accident (it reads the current speed, so a slowed enemy sinks down the list, but a slowed fast
+one can still outrank an unslowed slow one); this rule spreads it on purpose. Thornlings keep
+"fastest first".
 
 ### Manual targeting
 
