@@ -3,7 +3,8 @@
 **Status: agreed with the user, not built.** Until it is, the map works as
 docs/world-design.md and docs/world-terrain-design.md say. This spec says what a map can
 consist of; the generator that makes such maps is a second spec, written after this one.
-Scope: the model for every map type, the **Desert** in full (§8), the **Volcanic** (§9) and the map objects of every type (§10). The other types get a session each (§7).
+Scope: the model for every map type, the **Desert** in full (§8), the **Volcanic** (§9), the **Coast** (§10) and the map objects of every type (§11). The other
+types get a session each (§7).
 
 The numbers below (shares, radii, fertility values) are targets agreed in design. When the model
 is built they move into `data/` and `config.gd` as usual, and this doc keeps only the reasons.
@@ -33,6 +34,9 @@ is built they move into `data/` and `config.gd` as usual, and this doc keeps onl
   look; a building clears it.
 - **Variant**: one of several looks of the same ground, plant or structure kind (sand drawn
   three ways). It never changes how the tile behaves.
+- **Island**: land connected without crossing any fluid; shallow water separates islands too,
+  and a road over fluid doesn't join them. A **home island** is the one a village stands on
+  (Coast).
 - **Landmark**: a large fixed feature of several tiles drawn as one piece, such as a volcano.
 - **Map type**: Temperate, Highlands, Coast, Desert, Volcanic, Frozen.
 
@@ -59,8 +63,12 @@ built on follows from them.
   ground, and everything drawn by the ground (roads, bridges) works the same on every tile.
 - **A road is only yes or no; its look comes from the ground** (a sand track, a cobbled street).
   Road styles vary through the grounds, not a setting of their own.
-- **Bridges and fords are road over fluid**, no longer a special case. A ford is road over
-  shallow fluid, a bridge road over deep fluid. A bridge may span several tiles.
+- **Bridges and fords are road over fluid**, no longer a special case. Over deep fluid a road
+  is always a bridge; over shallow fluid it is a ford only where the bed is firm (sand, gravel,
+  bare rock), a bridge otherwise, so most crossings become bridges. **A crossing is one piece**:
+  the road's unbroken run over fluid is a ford only if every tile of it qualifies, otherwise a
+  bridge all the way (land, shallow, deep never shows as path, ford, bridge). A bridge may span
+  several tiles.
 - **Structures** block the way unless their kind says otherwise.
 - **Decorations** never lie on a road, a fluid, a structure or a tree, but may share a tile
   with a low plant (a boulder in scrub).
@@ -133,9 +141,11 @@ For now, and possibly changed later:
 | Mud | 0.2 | slows walking (today's swamp) | Temperate, Coast |
 | Tundra | 0.2 | | Frozen |
 | Packed earth | 0.2 | poor lanes and yards | city |
+| Red earth | 0.7 | tropical inland soil | Coast |
 | Sand | 0 | dunes and beaches alike | Desert, Coast |
-| Gravel | 0 | | Desert, Highlands |
-| Bare rock | 0 | also around and under mountains | any |
+| Gravel | 0 | shingle (a pebble beach) is one of its variants | Desert, Highlands, Coast |
+| Bare rock | 0 | also around and under mountains; limestone is one of its variants | any |
+| Coral | 0 | only under shallow salt water: a reef | Coast |
 | Salt flat | 0 | flat, white | Desert |
 | Cracked clay | 0 | a dried-up lake bed | Desert |
 | Ash | 0 | | Volcanic |
@@ -152,11 +162,11 @@ For now, and possibly changed later:
 ### 4.1 Fertility and farms
 
 - Fertility is a factor of the ground type. It replaces today's meadow bonus. The small bonus
-  for a farm beside water stays on every map type.
+  for a farm beside water stays on every map type, but only beside **fresh** water.
 - A farm is to need at least five fertile tiles out of its nine, with a heavy penalty below
   nine. The size of the penalty is still to be specified.
 - River soil is the only fertility in barren land. Only fresh water makes it: no river soil
-  beside tar, sulfur water or hot springs.
+  beside tar, salt water, sulfur water or hot springs.
 
 ### 4.2 Structures
 
@@ -195,6 +205,7 @@ Scenery for cities first. More kinds can be added at any time.
 - **A used-up tree leaves its ground as it was**, with a stump on it (§5.1). (Today the tile
   turns into meadow.)
 - **Burnt** is a look, not a species or a stage: a dead or felled tree on ash is drawn charred.
+- **A generated map never has saplings**, on any map type: they come only from planting.
 - Planting trees (reforestation, by foresters) comes later. The stages are part of this
   model so that it can.
 - **No more automatic planting** round villages: the generator's oak woods go, on every map type.
@@ -215,6 +226,9 @@ not decorations. (Today decorations are one list of props, cacti and reeds among
 | Stump | any a tree may stand on | where trees were; charred on ash |
 | Rubble | cobbles, packed earth, flagstones | city, ruins |
 | Shells, driftwood | sand | Coast |
+| Coconuts | sand, red earth, grassland | under palms (Coast) |
+| Starfish | sand | by the sea (Coast) |
+| Wreck debris (planks, barrel, anchor) | sand | Coast |
 | Snowdrift, ice shards | snow, ice | Frozen |
 
 More kinds can be added at any time.
@@ -226,7 +240,8 @@ stump for a last bit of material (only after the real trees round him are gone) 
 
 | Kind | Depths | Notes |
 |---|---|---|
-| Water (fresh) | shallow, deep, open ocean | open ocean on Coast only, for sea monsters |
+| Water (fresh) | shallow, deep | lakes and rivers |
+| Salt water | shallow, deep, open ocean | the sea; not fresh; water monsters; open ocean on the Coast, for sea monsters |
 | Sulfur water | shallow, deep | Volcanic; not fresh; water monsters in deep |
 | Hot spring | shallow, steaming | Volcanic; rarely a small pool elsewhere; not fresh; no water monsters |
 | Lava | shallow, deep | both treated as impassable; burns (below) |
@@ -253,9 +268,7 @@ own.
 
 - **Temperate:** grassland; oak, birch and pine woods; mud by water.
 - **Highlands:** grassland, heath, rock, gravel, dry soil; pine and spruce; many cliffs.
-- **Coast:** several large islands; beach sand and grassland; pines and a few palms; water
-  shallow, deep and open ocean. Enemies only walk roads, so the islands still need a way for
-  them to reach the villages (bridges, landings or sea monsters).
+- **Coast:** §10.
 - **Volcanic:** §9.
 - **Frozen:** snow, ice, tundra, rock; snowy firs; frozen lakes you can walk on; the ice
   village pieces.
@@ -320,14 +333,14 @@ mesas.
 | Flower field | river soil | rarely, at an oasis |
 
 - Trees on about 3% of the land, half of them near water.
-- Tree stages: sapling, young, grown, dead and felled. **No ancient trees on the Desert.**
+- Tree stages: young, grown, dead and felled. **No ancient trees on the Desert.**
 - No green forest, and no oaks planted round villages: a village may start without a worker
   camp, which the game already allows.
 
 ### 8.6 Structures and map objects
 
 - No structures at first. Desert scenery (wells, half-buried ruins) can come later.
-- Map objects follow the ground (§10). On the Desert that gives crypt and cave lairs, mines
+- Map objects follow the ground (§11). On the Desert that gives crypt and cave lairs, mines
   at the sandstone ranges, and the caravan wreck, buried gems and dragon bones among the
   treasures.
 
@@ -395,12 +408,88 @@ promises water.
 ### 9.6 Structures and objects
 
 - Rare **ruined houses**, charred, on ash: a village burnt long ago.
-- Objects follow the ground (§10): smoking pits and caves, dragon bones, the ancient forge,
+- Objects follow the ground (§11): smoking pits and caves, dragon bones, the ancient forge,
   buried gems.
 
-## 10. Map objects
+## 10. The Coast
 
-### 10.1 Placement
+### 10.1 Character
+
+Islands with a tropical flair: palms, coconuts, crabs, shipwrecks, and the most room for sea
+monsters. Easier than the Desert or the Volcanic, since wood and food are easy to come by; the
+price is tighter building space, cut up by water. The map is not empty: many small islands.
+
+### 10.2 Islands
+
+- Mostly sea, with **open ocean** wherever no land touches the map edge.
+- **Every village has its own home island**, big enough not to look tight but not too large.
+  The rest is islands of every size: a few large **wild islands** with no village, and many
+  small islets.
+- The one guarantee for a home island: **at least 128 buildable tiles** (counting those the
+  village's starting buildings stand on) **and at least two road connections, to two different
+  islands**. Nothing about farm room or trees is promised.
+- **Size:** a home island aims at 256 to 384 tiles in all, picked evenly at random.
+- For the generator spec: the island comes first, then its road connections at its edge, then
+  the village and its link to them, then the edges of roads and island are smoothed.
+- **Links:** shallow straits anyone can wade (at a cost) and roads (bridges, or fords where the
+  bed allows, §2). Every home island is on the road network, so land enemies can reach every
+  village. An island ringed by deep water with no bridge is scenery: no object goes there.
+- **Spawns:** every slice has at least one island touching the map edge, where the roads
+  arrive. Land enemies may also come from a chasm on an island, linked to the road network.
+  Amphibians come from the sea. No boats.
+- **Deep water by the village:** with one or two villages, each is guaranteed a deep body that
+  fits a leviathan within water-monster reach (docs/aquatic-design.md §9). With three or more,
+  each has it with about 70% likelihood. Islands bring the sea close by nature, so the Coast
+  has no inlets.
+
+### 10.3 Ground and fluids
+
+- Fresh water carries no guarantee, but now and then a river runs inland from mountains or a
+  lake down to the sea.
+- Sand on the beaches, red earth and grassland inland, mud on mangrove flats (drawn waterlogged,
+  so mangroves need no exception to the layer rule), gravel with its shingle variant, bare rock
+  with its limestone variant.
+- **Salt water** in all three depths; **coral** under shallow salt water makes a reef, sand
+  under it a lagoon.
+
+### 10.4 Plants
+
+| Plant | Grounds | Where |
+|---|---|---|
+| Coconut palm (tree) | sand, red earth, grassland | mostly near the shore; its own species, not the date palm |
+| Casuarina (tree) | sand, gravel | along beaches |
+| Mangrove (tree) | mud | lowland beside salt water |
+| Sea purslane | sand | by the sea |
+| Beach naupaka (shrub) | sand | |
+| Cactus (prickly pear) | sand, dry soil | |
+| Beach morning glory (creeper) | sand | |
+| Dune grass | sand | |
+| Ferns, meadow, flower field | red earth, grassland | inland |
+
+Trees grow on about 15% of the land: palm groves, casuarina lines along beaches, mangroves on
+the flats; every stage but sapling, ancient included. Coconuts are decorations under the palms
+(§5.1), only a look.
+
+### 10.5 Structures and objects
+
+- Rare **ruined fishing huts** on sand, and a **lighthouse ruin** as a landmark on a headland.
+  Jetties and piers would stand on water and need an exception, so they come later.
+- **No treasures and no monster camps on any home island**, and no lairs there either. Mines
+  and ruined towers may stand there. Unlock sites may lie on other islands if reachable on foot
+  (wading counts).
+- Treasures, camps and lairs therefore go to wild islands and islets. Islands may stretch
+  across slices: the generator makes no harsh cuts at slice borders, and a slice's objects may
+  stand on a wild island it shares with another. Where a slice still lacks reachable wild land,
+  it gets fewer objects and a soft warning; nothing is forced onto a home island.
+- The shipwreck (sand by the sea) and the new **smugglers' cache** (§11.2).
+- Crabs are the existing enemy; the Coast has the most water they fit in and leans on them in
+  its camp rosters. Harmless beach crabs need an ambient-animals system, later. New sea monster
+  kinds are a session in docs/enemies-design.md; the Coast gives them open ocean and large deep
+  bodies.
+
+## 11. Map objects
+
+### 11.1 Placement
 
 Every object kind (treasure, lair theme, mine, unlock site, ruined tower, camp) lists in its
 own data the **grounds** and **levels** it may stand on, and optionally a **near** condition:
@@ -412,7 +501,7 @@ a table by zone.)
 crossing a cliff. Every other object must be reachable on foot once plants are cleared: a
 treasure walled in by trees is fine. Feather boots are never needed. Lairs keep their road.
 
-### 10.2 Treasures
+### 11.2 Treasures
 
 | Treasure | Grounds | Near | Gives |
 |---|---|---|---|
@@ -426,13 +515,14 @@ treasure walled in by trees is fine. Feather boots are never needed. Lairs keep 
 | Ancient forge (new) | cooled lava, bare rock | | material, gold |
 | Buried gems (new) | gravel, ash, sand | | gold |
 | Mammoth corpse (new) | tundra | | food |
+| Smugglers' cache (new) | sand, bare rock | cliff or mountain foot near the sea | gold, sometimes a relic |
 | Lost weapon (new) | any walkable | | one ordinary weapon for the hero, never a relic; tier 2 and 3 only |
 
 Loot depends on the kind and the tier only, never on the map type. The lost weapon counts
 toward the limit of items in treasures per slice, and pays gold where items are off, like other
-treasures holding an item.
+treasures holding an item. A smugglers' cache's camp, when it gets one, holds only thieves.
 
-### 10.3 Lairs
+### 11.3 Lairs
 
 | Lair theme | Grounds | Near |
 |---|---|---|
@@ -444,7 +534,7 @@ treasures holding an item.
 
 The monster kinds of each theme stay as they are.
 
-### 10.4 Mines, ruined towers, unlock sites, camps
+### 11.4 Mines, ruined towers, unlock sites, camps
 
 - **Mines** only at the outer foot of mountains (+2), never at mesas, on every map type.
 - **Ruined watchtowers** prefer upland; a restored one gets its level's sight bonus (§3.4).
@@ -456,7 +546,7 @@ The monster kinds of each theme stay as they are.
   gargoyles, ghouls; Frozen wolves, ghosts, a vampire. Checked against which enemies can
   guard when built.
 
-## 11. Old data
+## 12. Old data
 
 - Old saves stop working (`SaveGame.FORMAT` goes up).
 - Old map files are converted when they load. The nine built-in maps are then saved once in
@@ -467,7 +557,7 @@ The monster kinds of each theme stay as they are.
   reeds become plants; boulders, lava rock, charred stumps and city rubble become decorations;
   dead trees in ash land become dead pines.
 
-## 12. Open
+## 13. Open
 
 - Whether walking uphill is slower and downhill faster.
 - The effect of each low plant, and the farm penalty below nine fertile tiles.
