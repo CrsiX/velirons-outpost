@@ -673,8 +673,10 @@ High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers:
 - **Journey** (`Mode`): it follows its road for `road_share` of it (so it comes from the
   expected side), then flies (`ghost_path`: like the vultures' `sky_path`, but through
   buildings) towards where the target is now, re-planning as they move, with now and then a
-  detour for flavour. It floats (no ground slows it) but is no flyer (`flies()` false: §6 doesn't
-  apply, its damage table decides). It hovers (`"hover"`: bobbing over a shadow, no walking sway).
+  detour for flavour. If its road runs within reach of its target (a mine by the road), it leaves
+  the road there, so the rules below apply wherever it meets them. It floats (no ground slows
+  it) but is no flyer (`flies()` false: §6 doesn't apply, its damage table decides). It hovers
+  (`"hover"`: bobbing over a shadow, no walking sway).
 - **A miner as target:** standing by the mine, it drives him out (`Miner.drive_out`): he flees
   home, unassigned, so the ghost can find him. A mine is no hiding place.
 - **Hunt:** within reach it strikes; the villager flees from a solid ghost like from any enemy.
@@ -683,7 +685,11 @@ High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers:
 - **Lurking:** when the hunted villager got home while fleeing, that is an escape
   (`GhostBehavior.retreats`); it fades and lurks (`LURK_*`): strolls a few tiles at a time near its
   target (`lurk_step`, `lurk_leash`) until they come out, then hunts again. After `retreats` escapes
-  it gives up, so a ghost can't keep a villager locked in for ever.
+  it gives up, so a ghost can't keep a villager locked in for ever. A target hiding out of sight
+  away from home (`GhostBehavior._hiding`: a forester resting in his tent; a miner is driven out
+  instead) is lurked for the same way, without counting an escape. All lurking adds up to
+  `lurk_max`, after which it gives up, so a hidden target can't hold a ghost (and its wave) for
+  ever either.
 - **Target gone** (dead, retired, given up): it fades and roams (`ROAM`) for `roam_time`, then
   vanishes (`Enemy.vanish`: no gold, no corpse). Revealed and hurt meanwhile (or while
   hunting), it hits back at whoever hurt it if it can reach them, never a tower.

@@ -1909,6 +1909,32 @@ func _test_ghosts() -> void:
 	waiter.vanish()
 	homebody.at_home = false
 	homebody.visible = true
+	# A target hiding out of sight away from home (a forester resting in his tent): it
+	# lurks without counting an escape, hunts again once they show, and gives up after
+	# lurk_max s of lurking in all, so a hidden villager can't hold the wave.
+	await clear_enemies()
+	var hider := stand_villager("forester", home + Vector2(6, 0))
+	hider.visible = false
+	var seeker := spawn_ghost(hider.grid_pos + Vector2(0.4, 0), hider, true)
+	var sk := seeker.behavior as GhostBehavior
+	await frames(3)
+	check(sk.mode == GhostBehavior.Mode.LURK and sk.faded and sk.retreats == 0, "its target hiding out of sight: it lurks, faded, and no escape counts (mode %d, retreats %d)" % [sk.mode, sk.retreats])
+	# Out of its reach when they show: a blow would send them running home (an escape).
+	var hide_at := hider.grid_pos
+	hider.set_grid_pos(hide_at + Vector2(3, 0))
+	hider.visible = true
+	await frames(3)
+	check(sk.mode == GhostBehavior.Mode.SEARCH and sk.retreats == 0, "they show again: it hunts them again (mode %d, retreats %d)" % [sk.mode, sk.retreats])
+	hider.set_grid_pos(hide_at)
+	hider.visible = false
+	await frames(3)
+	check(sk.mode == GhostBehavior.Mode.LURK, "hidden again by it: it lurks again (mode %d)" % sk.mode)
+	sk.lurked = float(gc.lurk_max) - 0.5
+	await wait(1.0)
+	check(sk.mode == GhostBehavior.Mode.ROAM and sk.target == null, "hidden for lurk_max s of lurking in all: it gives up and roams")
+	seeker.vanish()
+	hider.visible = true
+	hider.set_process(true)
 	# The target gone (killed, retired): it fades, roams, and vanishes after roam_time, no gold.
 	for how in ["retired", "killed"]:
 		await clear_enemies()
@@ -1951,6 +1977,23 @@ func _test_ghosts() -> void:
 		await frames(3)
 		check(not (mg.behavior as GhostBehavior).faded and miner.enemy_nearby(), "now it sees him: solid, and he runs for the village")
 		mg.vanish()
+		# Its road running past the mine (still on the road, in reach): it leaves the road
+		# and drives him out all the same, instead of hovering by the mine for ever.
+		await clear_enemies()
+		miner.evading = false
+		miner.mine = mine
+		mine.worker = miner
+		miner.state = Miner.State.WORKING
+		miner.at_home = false
+		miner.visible = false
+		miner.set_grid_pos(Vector2(mine.visit_tile()))
+		var rg := spawn_ghost(Vector2(mine.visit_tile()) + Vector2(0.5, 0), miner, true)
+		var rb := rg.behavior as GhostBehavior
+		rb.mode = GhostBehavior.Mode.ROAD
+		rg.follow(PackedVector2Array([Vector2(mine.visit_tile()) + Vector2(12, 0)]))
+		var out2 := await wait_until(func() -> bool: return miner.state != Miner.State.WORKING, 5.0)
+		check(out2 and rb.mode == GhostBehavior.Mode.SEARCH and miner.visible, "a ghost whose road runs past the mine leaves the road there and drives the miner out (mode %d)" % rb.mode)
+		rg.vanish()
 		miner.set_process(true)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		(e as Enemy).vanish()

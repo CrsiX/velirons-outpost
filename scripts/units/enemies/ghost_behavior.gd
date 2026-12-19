@@ -5,11 +5,13 @@ extends EnemyBehavior
 ## road for road_share of it, then flies (Pathing.ghost_path) to where its
 ## target is. Faded (untargetable, harmless, unseen by villagers) unless
 ## revealed (a working light stone's light, a High Priest's aura, a hero's lantern) or hunting
-## within melee range + solid_margin of its target. A miner target inside a
+## within melee range + solid_margin of its target. Within reach of its target
+## while still on its road, it leaves the road. A miner target inside a
 ## mine is driven out once the ghost stands by the mine. Its target fled home
-## (hidden in the village) it lurks: faded, strolling a few tiles at a time,
-## until they come out again; after `retreats` such escapes, or lurk_max s of
-## lurking in all, it gives up. Its
+## (hidden in the village), or hiding out of sight elsewhere (_hiding: a
+## forester resting in his tent), it lurks: faded, strolling a few tiles at a
+## time, until they come out again; after `retreats` escapes home, or lurk_max s
+## of lurking in all, it gives up. Its
 ## target gone (dead, retired or given up) it roams faded for roam_time s, then
 ## vanishes. Revealed and
 ## hurt, it hits back at whoever hurt it if they are in reach (a tower it
@@ -65,7 +67,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if mode == Mode.LURK:
 		lurked += delta
 		if lurked >= gc.lurk_max:
-			_lose_target(enemy, "%s stayed home %d s" % [target.label(), roundi(lurked)])
+			_lose_target(enemy, "%s stayed hidden %d s" % [target.label(), roundi(lurked)])
 	if mode == Mode.ROAD or mode == Mode.SEARCH:
 		hunted += delta
 		if not enraged and hunted >= gc.enrage_after:
@@ -73,6 +75,9 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			enemy.set_walk_speed(enemy.base_speed * gc.enrage_speed)
 			enemy.target_village.events.debug("%s hunts faster" % enemy.label())
 	var reach := Config.SUMMON_ATTACK_RANGE
+	# Its road may run past its target (a mine by the road): it leaves the road there.
+	if mode == Mode.ROAD and enemy.grid_pos.distance_to(target.grid_pos) <= reach:
+		_leave_road(enemy)
 	var close := (mode == Mode.ROAD or mode == Mode.SEARCH) and enemy.grid_pos.distance_to(target.grid_pos) <= reach + gc.solid_margin
 	set_faded(enemy, not (_lit or close))
 	if mode == Mode.ROAM:
@@ -87,9 +92,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		Mode.ROAD:
 			var share := float(enemy.path_index) / maxf(float(enemy.path.size()), 1.0)
 			if enemy.walk_own(delta) or share >= gc.road_share:
-				mode = Mode.SEARCH
-				_goal = Vector2.INF
-				note(enemy, "%s leaves the road and flies to %s at %s" % [enemy.label(), target.label(), target.current_tile()])
+				_leave_road(enemy)
 		Mode.SEARCH:
 			_search(enemy, delta, reach)
 		Mode.LURK:
@@ -151,6 +154,20 @@ func _target_gone() -> bool:
 	return target == null or not is_instance_valid(target) or target.dead or not target.village.population.civilians.has(target)
 
 
+## Off its road: from now on it flies to its target.
+func _leave_road(enemy: Enemy) -> void:
+	mode = Mode.SEARCH
+	_goal = Vector2.INF
+	note(enemy, "%s leaves the road and flies to %s at %s" % [enemy.label(), target.label(), target.current_tile()])
+
+
+## Out of sight away from home (a miner in his mine, a forester resting in his
+## tent): the ghost can't strike them, so it drives them out (a miner, see
+## _search) or lurks until they come out.
+static func _hiding(c: Civilian) -> bool:
+	return not c.at_home and not c.visible
+
+
 ## Its target running home and getting there: one escape (they may be hunted again
 ## when they come out), and after `retreats` of them it gives up. While they are
 ## hidden at home it lurks, and goes after them again when they come out.
@@ -170,7 +187,7 @@ func _track_retreats(enemy: Enemy) -> void:
 			_lurk_to = Vector2.INF
 			_detour = Vector2.INF
 			note(enemy, "%s is home safe: %s lurks until they come out" % [target.label(), enemy.label()])
-	elif mode == Mode.LURK:
+	elif mode == Mode.LURK and not _hiding(target):
 		mode = Mode.SEARCH
 		_goal = Vector2.INF
 		note(enemy, "%s came out: %s hunts them again" % [target.label(), enemy.label()])
@@ -201,13 +218,16 @@ static func _revealed(enemy: Enemy) -> bool:
 
 
 ## Solid: a blow at whoever hurt it (in reach), else at its target in reach
-## (not one sheltered: it then hovers there). True while it holds.
+## (not one sheltered: it then hovers there; not one hiding, whom _search drives
+## out or lurks for). True while it holds.
 func _fight(enemy: Enemy, reach: float) -> bool:
 	if is_instance_valid(_hurt_by) and not _hurt_by.dead and (_hurt_by.grid_pos as Vector2).distance_to(enemy.grid_pos) <= reach * 1.5:
 		_strike(enemy, _hurt_by)
 		return true
 	_hurt_by = null
 	if mode == Mode.ROAM or mode == Mode.LURK or target == null or enemy.grid_pos.distance_to(target.grid_pos) > reach:
+		return false
+	if _hiding(target):
 		return false
 	if not _sheltered(target):
 		_strike(enemy, target)
@@ -227,12 +247,18 @@ func _strike(enemy: Enemy, foe: Node) -> void:
 
 
 ## Flying to its target; a miner inside his mine is driven out by the ghost
-## standing next to it.
+## standing next to it; for another target hiding out of sight it lurks.
 func _search(enemy: Enemy, delta: float, reach: float) -> void:
 	var to := target.grid_pos
 	var d := enemy.grid_pos.distance_to(to)
 	if target is Miner and (target as Miner).state == Miner.State.WORKING and d <= reach + 0.7:
 		(target as Miner).drive_out(enemy)
+		return
+	if _hiding(target) and d <= reach:
+		mode = Mode.LURK
+		_lurk_to = Vector2.INF
+		_detour = Vector2.INF
+		note(enemy, "%s hides out of sight: %s lurks until they come out" % [target.label(), enemy.label()])
 		return
 	if d <= reach * 0.75:
 		enemy.stand_still()
