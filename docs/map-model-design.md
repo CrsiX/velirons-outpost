@@ -3,7 +3,7 @@
 **Status: agreed with the user, not built.** Until it is, the map works as
 docs/world-design.md and docs/world-terrain-design.md say. This spec says what a map can
 consist of; the generator that makes such maps is a second spec, written after this one.
-Scope: the model for every map type, the **Desert** in full (§8), the **Volcanic** (§9), the **Coast** (§10) and the map objects of every type (§11). The other
+Scope: the model for every map type, the **Desert** in full (§8), the **Volcanic** (§9), the **Coast** (§10), the **Highlands** (§11) and the map objects of every type (§12). The other
 types get a session each (§7).
 
 The numbers below (shares, radii, fertility values) are targets agreed in design. When the model
@@ -14,8 +14,8 @@ is built they move into `data/` and `config.gd` as usual, and this doc keeps onl
 - **Level**: a tile's height, separate from what covers it.
   - **Mountain** (+2): not walkable, not buildable. Possible on every map type.
   - **Upland** (+1), **plain** (0), **lowland** (-1): walkable and buildable.
-  - **Chasm** (-2): a void inside the map. Nobody walks into it or across it; monsters
-    only come out of one.
+  - **Chasm** (-2): a void inside the map. Nobody walks into it or across it except over a
+    chasm bridge (§3.4); monsters only come out of one.
 - **Slope**: where two neighbouring walkable tiles differ by one level. Walkable and
   buildable on both sides.
 - **Cliff**: where two neighbouring tiles differ by more than one level. Nobody walks across;
@@ -109,10 +109,10 @@ the rules (what grows where, what can be built) come from the pieces rather than
 
 ### 3.3 Moving
 
-- Nobody crosses a chasm.
+- Nobody crosses a chasm except over a chasm bridge (§3.4).
 - Flyers (vultures, ghosts, the hero in feather boots) cross cliffs. Mountains stay closed to
   all of them, as today.
-- **Roads** follow slopes and never cross a cliff or a chasm. A mountain pass is a strip cut
+- **Roads** follow slopes and never cross a cliff, nor a chasm except by a chasm bridge. A mountain pass is a strip cut
   down to a walkable level between sheer walls.
 - **Chasm spawns.** Monsters come out of a chasm onto a road tile beside it. That tile is
   lowland, is a spawn, and knows which chasm it belongs to, so the monsters can be shown
@@ -120,7 +120,29 @@ the rules (what grows where, what can be built) come from the pieces rather than
 - The pathfinder must block the border between two walkable tiles at a cliff. Today it can
   only block whole tiles: this needs changing when the model is built.
 
-### 3.4 Sight
+### 3.4 Chasm bridges
+
+On every map type a road may cross a narrow chasm.
+
+- **Data:** no new layer. A chasm tile with road on it *is* a bridge tile.
+- **Shape:** straight and one tile wide, over **one or two** chasm tiles. The road tiles at
+  both ends lie on that straight line, on the **same walkable level** and the **same ground
+  type**: `[+1][-2][-2][+1]` is a bridge two tiles long. The bridge is drawn at the ends' level,
+  in the bridge look of their ground.
+- **No two bridges side by side.**
+- **Moving:** a bridge tile is walkable only along the bridge, end to end: no diagonal steps on
+  or off, no stepping sideways into the void, no building on it. The pathfinder blocks those
+  borders as it does at cliffs. Flyers, too, cross a chasm only along a bridge.
+- **Forced movement** (pushes, pulls, knock-backs) never moves a unit onto a chasm tile,
+  bridges included, so nobody falls. Falling, if ever, is a spec of its own.
+- **Spawns:** a chasm spawn is never on a bridge tile.
+- **Roads:** wave routes, caravans and lair roads may use chasm bridges. The generator builds
+  one only where the way round the chasm would be long.
+- **Enforced twice:** the generator only makes bridges that meet these rules, and loading a map
+  (a map file, an edited or converted map) checks them too and refuses a map whose bridges
+  break them.
+
+### 3.5 Sight
 
 For now, and possibly changed later:
 
@@ -138,13 +160,14 @@ For now, and possibly changed later:
 | River soil | 1 | dark soil, only along fresh water in otherwise barren land | any |
 | Dry soil | 0.4 | hard, dusty earth; scrubland where scrub covers it | Desert, Highlands |
 | Heath | 0.3 | | Highlands |
-| Mud | 0.2 | slows walking (today's swamp) | Temperate, Coast |
+| Mud | 0.2 | slows walking (today's swamp) | Temperate, Coast, Highlands |
+| Peat | 0.3 | dark, wet moorland, among water and reeds | Highlands |
 | Tundra | 0.2 | | Frozen |
 | Packed earth | 0.2 | poor lanes and yards | city |
 | Red earth | 0.7 | tropical inland soil | Coast |
 | Sand | 0 | dunes and beaches alike | Desert, Coast |
 | Gravel | 0 | shingle (a pebble beach) is one of its variants | Desert, Highlands, Coast |
-| Bare rock | 0 | also around and under mountains; limestone is one of its variants | any |
+| Bare rock | 0 | also around and under mountains; limestone and mossy rock are variants | any |
 | Coral | 0 | only under shallow salt water: a reef | Coast |
 | Salt flat | 0 | flat, white | Desert |
 | Cracked clay | 0 | a dried-up lake bed | Desert |
@@ -229,6 +252,9 @@ not decorations. (Today decorations are one list of props, cacti and reeds among
 | Coconuts | sand, red earth, grassland | under palms (Coast) |
 | Starfish | sand | by the sea (Coast) |
 | Wreck debris (planks, barrel, anchor) | sand | Coast |
+| Fallen branches | grassland, heath | under woods (Highlands) |
+| Mushrooms | grassland, peat | in woods (Highlands) |
+| Cairn | heath, gravel, bare rock | Highlands |
 | Snowdrift, ice shards | snow, ice | Frozen |
 
 More kinds can be added at any time.
@@ -267,7 +293,7 @@ What follows for the types other than the Desert is a first outline; each gets a
 own.
 
 - **Temperate:** grassland; oak, birch and pine woods; mud by water.
-- **Highlands:** grassland, heath, rock, gravel, dry soil; pine and spruce; many cliffs.
+- **Highlands:** §11.
 - **Coast:** §10.
 - **Volcanic:** §9.
 - **Frozen:** snow, ice, tundra, rock; snowy firs; frozen lakes you can walk on; the ice
@@ -340,7 +366,7 @@ mesas.
 ### 8.6 Structures and map objects
 
 - No structures at first. Desert scenery (wells, half-buried ruins) can come later.
-- Map objects follow the ground (§11). On the Desert that gives crypt and cave lairs, mines
+- Map objects follow the ground (§12). On the Desert that gives crypt and cave lairs, mines
   at the sandstone ranges, and the caravan wreck, buried gems and dragon bones among the
   treasures.
 
@@ -408,7 +434,7 @@ promises water.
 ### 9.6 Structures and objects
 
 - Rare **ruined houses**, charred, on ash: a village burnt long ago.
-- Objects follow the ground (§11): smoking pits and caves, dragon bones, the ancient forge,
+- Objects follow the ground (§12): smoking pits and caves, dragon bones, the ancient forge,
   buried gems.
 
 ## 10. The Coast
@@ -481,15 +507,93 @@ the flats; every stage but sapling, ancient included. Coconuts are decorations u
   across slices: the generator makes no harsh cuts at slice borders, and a slice's objects may
   stand on a wild island it shares with another. Where a slice still lacks reachable wild land,
   it gets fewer objects and a soft warning; nothing is forced onto a home island.
-- The shipwreck (sand by the sea) and the new **smugglers' cache** (§11.2).
+- The shipwreck (sand by the sea) and the new **smugglers' cache** (§12.2).
 - Crabs are the existing enemy; the Coast has the most water they fit in and leans on them in
   its camp rosters. Harmless beach crabs need an ambient-animals system, later. New sea monster
   kinds are a session in docs/enemies-design.md; the Coast gives them open ocean and large deep
   bodies.
 
-## 11. Map objects
+## 11. The Highlands
 
-### 11.1 Placement
+### 11.1 Character
+
+Wooded, hilly, mountainous: **plenty of wood and no room**. Building material (from wood) is
+abundant and fertile land middling (grassland, heath), but dense forest, hills, cliffs,
+mountains and chasms break the land into small pockets. Clearing forest is how the player wins
+space, so wood piles up on the way. Harder than the Coast, easier than the Desert.
+
+### 11.2 Levels
+
+| Level | Target share | Highland forms |
+|---|---|---|
+| Mountain | 14% | granite ranges and lone peaks |
+| Upland | 28% | rolling hills, ridges, plateaus with cliff edges |
+| Plain | 34% | valley floors |
+| Lowland | 20% | glens, gorges, river valleys under cliffs |
+| Chasm | 4% | ravines, away from villages |
+
+The most slopes and cliffs of any type. Mountain passes are common.
+
+### 11.3 Ground and fluids
+
+| Ground | Target share |
+|---|---|
+| Grassland | 24% |
+| Bare rock, mountains included | 20% |
+| Heath | 19% |
+| Gravel | 8% |
+| Mud (bogs, glens) | 7% |
+| Dry soil | 6% |
+| Peat | 6% |
+| River soil | 5% |
+| Fluids | 5% |
+
+- Peat lies among water and reeds. Mossy rock is a variant of bare rock.
+- Fresh water only: many rivers, with rapids and waterfalls at the many level changes; small
+  deep **tarns** on uplands; shallow **bog pools** on peat and mud; rarely a hot spring.
+- No volcanoes and no lagoon (today's Highlands has both).
+
+### 11.4 Plants
+
+- Trees cover about **60% of the walkable land**, in large woods. Every stage but sapling;
+  ancient trees are common deep in the woods.
+- **Each wood is one group**, needle or leaf, never both; within it the group's species mix
+  with no leading one. Needle and leaf woods may border each other. Needle woods lie mostly on
+  uplands and slopes, leaf woods in glens and lowland.
+
+| Tree | Group | Grounds |
+|---|---|---|
+| Pine | needle | grassland, heath, gravel, dry soil |
+| Spruce | needle | grassland, heath, peat |
+| Larch | needle | grassland, heath, gravel |
+| Birch | leaf | grassland, heath, peat, mud |
+| Rowan (mountain ash: small, red berries) | leaf | grassland, heath |
+| Oak | leaf | grassland, river soil (low glens) |
+
+- Low plants: **heather** (heath, peat), **bracken** (grassland, heath), **bilberry**
+  (heath), **cotton grass** (peat, mud), **thistles** (grassland, dry soil), **moss** (bare
+  rock, peat), **meadow** and **flower field** (grassland, river soil), **scrub** (dry soil,
+  gravel), reeds by the water.
+
+### 11.5 The village
+
+- **Guarantee:** within the 24-tile radius round each village centre, at least a set number of
+  buildable tiles free of trees, the 7×7 not counted. The number is comparatively low and goes
+  in data. Nothing about farm room or fertility.
+- Each of the village's three free tiles (docs/village-design.md §3.1) holds a tree with a 50%
+  chance: a species of the nearest wood's group, grown or ancient. It must be cleared before
+  the player builds there.
+
+### 11.6 Structures and objects
+
+- Rare **ruined crofts** (stone cottages with dry-stone walls) on grassland and heath; a
+  **hill-fort ruin** as a landmark on an upland. Stone bridges are the bridge look on granite.
+- Objects follow the ground (§12): the most caves and mines, hollow-tree lairs, standing
+  stones, overgrown ruins, shrines, and the new **hermit's hut** deep in the woods.
+
+## 12. Map objects
+
+### 12.1 Placement
 
 Every object kind (treasure, lair theme, mine, unlock site, ruined tower, camp) lists in its
 own data the **grounds** and **levels** it may stand on, and optionally a **near** condition:
@@ -501,7 +605,7 @@ a table by zone.)
 crossing a cliff. Every other object must be reachable on foot once plants are cleared: a
 treasure walled in by trees is fine. Feather boots are never needed. Lairs keep their road.
 
-### 11.2 Treasures
+### 12.2 Treasures
 
 | Treasure | Grounds | Near | Gives |
 |---|---|---|---|
@@ -515,6 +619,7 @@ treasure walled in by trees is fine. Feather boots are never needed. Lairs keep 
 | Ancient forge (new) | cooled lava, bare rock | | material, gold |
 | Buried gems (new) | gravel, ash, sand | | gold |
 | Mammoth corpse (new) | tundra | | food |
+| Hermit's hut (new) | grassland, heath | deep in woods | material, gold |
 | Smugglers' cache (new) | sand, bare rock | cliff or mountain foot near the sea | gold, sometimes a relic |
 | Lost weapon (new) | any walkable | | one ordinary weapon for the hero, never a relic; tier 2 and 3 only |
 
@@ -522,7 +627,7 @@ Loot depends on the kind and the tier only, never on the map type. The lost weap
 toward the limit of items in treasures per slice, and pays gold where items are off, like other
 treasures holding an item. A smugglers' cache's camp, when it gets one, holds only thieves.
 
-### 11.3 Lairs
+### 12.3 Lairs
 
 | Lair theme | Grounds | Near |
 |---|---|---|
@@ -534,10 +639,10 @@ treasures holding an item. A smugglers' cache's camp, when it gets one, holds on
 
 The monster kinds of each theme stay as they are.
 
-### 11.4 Mines, ruined towers, unlock sites, camps
+### 12.4 Mines, ruined towers, unlock sites, camps
 
 - **Mines** only at the outer foot of mountains (+2), never at mesas, on every map type.
-- **Ruined watchtowers** prefer upland; a restored one gets its level's sight bonus (§3.4).
+- **Ruined watchtowers** prefer upland; a restored one gets its level's sight bonus (§3.5).
 - **Unlock sites** on any buildable ground at levels -1 to +1.
 - **Monster camps** look like their ground (a camp on sand differs from one on grassland). Their
   monsters come from a roster per map type and tier in the map type's data, replacing today's
@@ -546,7 +651,7 @@ The monster kinds of each theme stay as they are.
   gargoyles, ghouls; Frozen wolves, ghosts, a vampire. Checked against which enemies can
   guard when built.
 
-## 12. Old data
+## 13. Old data
 
 - Old saves stop working (`SaveGame.FORMAT` goes up).
 - Old map files are converted when they load. The nine built-in maps are then saved once in
@@ -557,10 +662,10 @@ The monster kinds of each theme stay as they are.
   reeds become plants; boulders, lava rock, charred stumps and city rubble become decorations;
   dead trees in ash land become dead pines.
 
-## 13. Open
+## 14. Open
 
 - Whether walking uphill is slower and downhill faster.
 - The effect of each low plant, and the farm penalty below nine fertile tiles.
-- Line of sight (§3.4).
+- Line of sight (§3.5).
 - Whether a forester may take a stump for a last bit of material (§5.1).
 - The other map types (§7) and the generator spec.
