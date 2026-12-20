@@ -7,5 +7,7 @@ script = ExtResource("1_0iuhs")
 projectile = "frost_orb"
 whirl = true
 speed = 420.0
+slow_edge_share = 0.5
 sound = "hit"
 category = 2
+burst = "frost"

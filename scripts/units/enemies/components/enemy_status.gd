@@ -12,9 +12,12 @@ extends Node
 
 ## The enemy it works on, given when it is made.
 var enemy: Enemy
-## Walking speed factor of the slow, and the seconds left of it.
+## Walking speed factor of the strongest slow still running (1: none).
 var slow_factor := 1.0
-var slow_left := 0.0
+## Every slow running on it, each its own (x) speed factor and (y) seconds
+## left (docs/military-design.md §3c): it walks at the strongest; when that
+## one wears off, at the next.
+var slows: Array[Vector2] = []
 ## Rooted: seconds left, and when it may be rooted again (Game.clock).
 var root_left := 0.0
 var root_free_at := -1.0
@@ -31,7 +34,7 @@ func _init(p_enemy: Enemy) -> void:
 
 
 func is_slowed() -> bool:
-	return slow_left > 0.0
+	return not slows.is_empty()
 
 
 func is_rooted() -> bool:
@@ -42,24 +45,30 @@ func is_netted() -> bool:
 	return net_left > 0.0
 
 
-## Ice: walks at `factor` of its speed for `seconds` (the strongest slow counts).
+## Ice: walks at `factor` of its speed for `seconds` (the strongest slow
+## running counts). Nothing changes if a slow as strong or stronger outlasts
+## it; else it replaces every slow as weak or weaker that would run out
+## before it.
 func slow(factor: float, seconds: float) -> void:
-	if slow_left <= 0.0:
+	for s in slows:
+		if s.x <= factor and s.y >= seconds:
+			return
+	if slows.is_empty():
 		# Whatever it walks at now.
 		enemy.base_speed = enemy.speed
-		slow_factor = factor
-	else:
-		slow_factor = minf(slow_factor, factor)
-	slow_left = maxf(slow_left, seconds)
-	enemy.speed = enemy.base_speed * slow_factor
+	for i in range(slows.size() - 1, -1, -1):
+		if slows[i].x >= factor and slows[i].y <= seconds:
+			slows.remove_at(i)
+	slows.append(Vector2(factor, seconds))
+	_walk_slowed()
 	enemy.sprite.self_modulate = Color(0.65, 0.85, 1.0)
 
 
-## The frost is off: no slow left, full speed and its tint gone. Wearing off
-## ends it so, and so does a vampire turning into a bat or landing. Host only:
-## a client never shows the frost.
+## The frost is off: no slow left (the whole list), full speed and its tint
+## gone. Wearing off ends it so, and so does a vampire turning into a bat or
+## landing. Host only: a client never shows the frost.
 func end_slow() -> void:
-	slow_left = 0.0
+	slows.clear()
 	slow_factor = 1.0
 	enemy.speed = enemy.base_speed
 	enemy.sprite.self_modulate = Color.WHITE
@@ -87,10 +96,20 @@ func tick(delta: float) -> bool:
 		if root_left <= 0.0:
 			# The roots let go.
 			enemy.queue_redraw()
-	if slow_left > 0.0:
-		slow_left -= delta
-		if slow_left <= 0.0:
+	if not slows.is_empty():
+		var ran_out := false
+		for i in range(slows.size() - 1, -1, -1):
+			var left := slows[i].y - delta
+			if left > 0.0:
+				slows[i] = Vector2(slows[i].x, left)
+			else:
+				slows.remove_at(i)
+				ran_out = true
+		if slows.is_empty():
 			end_slow()
+		elif ran_out:
+			# The strongest may be the one gone: the next one counts.
+			_walk_slowed()
 	if net_left > 0.0:
 		net_left -= delta
 		if net_left > 0.0:
@@ -118,3 +137,11 @@ func draw_roots() -> void:
 		var mid := (base + tip) * 0.5 + Vector2(cos(a + 1.2) * 4.0, 0)
 		enemy.draw_polyline(PackedVector2Array([base, mid, tip]), Color("15110d"), 3.2, true)
 		enemy.draw_polyline(PackedVector2Array([base, mid, tip]), Color("5a7a32") if i % 2 == 0 else Color("6a4a28"), 1.8, true)
+
+
+## Its speed under the strongest slow running.
+func _walk_slowed() -> void:
+	slow_factor = 1.0
+	for s in slows:
+		slow_factor = minf(slow_factor, s.x)
+	enemy.speed = enemy.base_speed * slow_factor

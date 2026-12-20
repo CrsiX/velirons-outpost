@@ -108,6 +108,7 @@ func _run() -> void:
 	await _test_barracks()
 	await _test_downing()
 	await _test_effects()
+	await _test_frost_blast()
 	await _test_branching()
 	await _test_holy()
 	await _test_death_priest()
@@ -426,6 +427,102 @@ func _near_tower(tower: Tower, d: float) -> Vector2:
 	return c + dir * d
 
 
+## The speed factor a frost blast leaves `d` tiles from the enemy hit, worked
+## out here from the design (docs/military-design.md §3c), not by Combat.
+func _frost_at(full: float, edge_share: float, r: float, d: float) -> float:
+	return 1.0 - (1.0 - full) * (1.0 - (1.0 - edge_share) * d / r)
+
+
+## A still dummy walking at 1 tile/s (it doesn't move: its process is off).
+func _frozen(kind: String, at: Vector2) -> Enemy:
+	var e := spawn_dummy(kind, at, 20.0)
+	e.process_mode = Node.PROCESS_MODE_DISABLED
+	e.speed = 1.0
+	e.base_speed = 1.0
+	return e
+
+
+## The ice mage's frost blast (docs/military-design.md §3c): who it slows, how
+## much by distance, how long, no damage; and how slows stack on one enemy.
+func _test_frost_blast() -> void:
+	await clear_enemies()
+	var im := MilitaryData.find(&"ice_mage")
+	var fire := MilitaryData.find(&"fire_mage")
+	var frost := AttackData.find(&"frost")
+	check(im.splash == fire.splash and frost.splash_share == 0.0 and frost.slow_edge_share > 0.0 and frost.slow_edge_share < 1.0,
+		"the frost blast: the fire mage's radius, no splash damage, weaker at the edge (x%.2f)" % frost.slow_edge_share)
+	check(AttackData.find(&"fireball").splash_share > 0.0 and AttackData.find(&"fireball").splash_share < 1.0, "a fireball splashes a share of its hit")
+	var u := MilitaryUnit.new("ice_mage")
+	u.village = game.player_village
+	u.level = 0
+	var r := u.stat(MilitaryData.Stat.SPLASH)
+	var full := u.stat(MilitaryData.Stat.SLOW)
+	var secs := u.stat(MilitaryData.Stat.SLOW_TIME)
+	var at := Vector2(game.player_village.center) + Vector2(0, 9)
+	var t := _frozen("goblin", at)
+	var near := _frozen("goblin", at + Vector2(0.5, 0.0))
+	var edge := _frozen("goblin", at + Vector2(0.0, r - 0.05))
+	var out := _frozen("goblin", at + Vector2(-(r + 0.3), 0.0))
+	var hp_t := t.hp
+	var hp_near := near.hp
+	var hp_edge := edge.hp
+	Combat.hit(game, u, t, 10.0, null, t.hit_point())
+	check(t.hp < hp_t and is_equal_approx(t.speed, full), "the enemy hit takes the damage and the full slow (x%.2f)" % t.speed)
+	check(near.hp == hp_near and edge.hp == hp_edge, "the blast deals no damage")
+	check(near.is_slowed() and is_equal_approx(near.speed, _frost_at(full, frost.slow_edge_share, r, 0.5)), "half a tile off: x%.3f (expected x%.3f)" % [near.speed, _frost_at(full, frost.slow_edge_share, r, 0.5)])
+	check(edge.is_slowed() and is_equal_approx(edge.speed, _frost_at(full, frost.slow_edge_share, r, r - 0.05)) and edge.speed > near.speed,
+		"by the edge: x%.3f, weaker (expected x%.3f)" % [edge.speed, _frost_at(full, frost.slow_edge_share, r, r - 0.05)])
+	check(is_equal_approx(Combat.frost_factor(u, r), 1.0 - (1.0 - full) * frost.slow_edge_share) and Combat.frost_factor(u, r + 0.01) == 1.0, "Combat.frost_factor: the edge share at the radius, nothing beyond")
+	check(not out.is_slowed() and out.speed == 1.0, "beyond the radius: not slowed")
+	check(is_equal_approx(near.status.slows[0].y, secs) and is_equal_approx(edge.status.slows[0].y, secs), "everyone in the blast gets the full time (%.1f s)" % secs)
+	# The top level: the centre's slowdown grows with the level, and the radius too.
+	u.level = Config.MAX_UNIT_LEVEL - 1
+	check(u.stat(MilitaryData.Stat.SLOW) < full and u.stat(MilitaryData.Stat.SPLASH) > r, "at the top level: a stronger slow, a wider blast")
+	# Where the orb landed, if the enemy hit is gone.
+	var a := _frozen("goblin", at + Vector2(3.0, 0.0))
+	u.level = 0
+	Combat.hit(game, u, null, 10.0, null, Iso.to_world(a.grid_pos + Vector2(0.4, 0.0)))
+	check(a.is_slowed() and a.speed > full, "an orb whose target is gone still slows around where it landed (x%.2f)" % a.speed)
+	# A ghost in the blast: slowed only while solid, never while faded.
+	var faded := _frozen("ghost", at + Vector2(0.0, -3.0))
+	var solid := _frozen("ghost", at + Vector2(0.4, -3.0))
+	var hit := _frozen("goblin", at + Vector2(0.0, -3.4))
+	(faded.behavior as GhostBehavior).set_faded(faded, true)
+	(solid.behavior as GhostBehavior).set_faded(solid, false)
+	Combat.hit(game, u, hit, 10.0, null, hit.hit_point())
+	check(faded.is_faded() and not faded.is_slowed() and is_equal_approx(faded.speed, 1.0), "a faded ghost in the blast isn't slowed")
+	check(not solid.is_faded() and solid.is_slowed() and solid.speed < 1.0, "a solid ghost in it is (x%.2f)" % solid.speed)
+	# Slows stack by strength, each with its own time.
+	var s := _frozen("goblin", at + Vector2(-3.0, 0.0))
+	s.slow(0.4, 1.0)
+	s.slow(0.8, 3.0)
+	check(is_equal_approx(s.speed, 0.4) and s.status.slows.size() == 2, "it walks at the strongest slow; a weaker, longer one waits")
+	s.status.tick(1.2)
+	check(s.is_slowed() and is_equal_approx(s.speed, 0.8), "the strong one wears off: the weaker one counts")
+	s.status.tick(2.0)
+	check(not s.is_slowed() and is_equal_approx(s.speed, 1.0), "then none: full speed")
+	s.slow(0.8, 1.0)
+	s.slow(0.4, 2.0)
+	check(s.status.slows.size() == 1 and is_equal_approx(s.speed, 0.4), "a stronger slow replaces a weaker one that would run out before it")
+	s.slow(0.8, 1.0)
+	check(s.status.slows.size() == 1, "a weaker, shorter slow adds nothing")
+	s.slow(0.4, 3.0)
+	check(s.status.slows.size() == 1 and is_equal_approx(s.status.slows[0].y, 3.0), "the same strength again: its time renewed")
+	s.slow(0.2, 1.0)
+	s.status.tick(1.5)
+	check(is_equal_approx(s.speed, 0.4), "a weaker slow that outlasts a stronger one isn't lost")
+	s.status.end_slow()
+	check(not s.is_slowed() and s.status.slows.is_empty() and is_equal_approx(s.speed, 1.0), "shaking off the frost clears every slow")
+	s.slow(0.4, 2.0)
+	s.status.tick(1.0)
+	s.slow(0.7, 2.0)
+	s.status.tick(1.1)
+	check(s.is_slowed() and is_equal_approx(s.speed, 0.7), "an edge hit never lengthens a centre hit's strong slow")
+	for e in [t, near, edge, out, a, s, faded, solid, hit]:
+		(e as Enemy).process_mode = Node.PROCESS_MODE_INHERIT
+	await clear_enemies()
+
+
 func _test_effects() -> void:
 	await clear_enemies()
 	# Fire mage: splash + explosion.
@@ -448,6 +545,8 @@ func _test_effects() -> void:
 	e.base_speed = 1.0
 	var slowed := await wait_until(func() -> bool: return e.is_slowed(), 10.0)
 	check(slowed and e.speed < 1.0 and is_equal_approx(e.speed, MilitaryData.find(&"ice_mage").stat_at(MilitaryData.Stat.SLOW, 0)), "frost orbs slow the enemy hit (x%.2f)" % e.speed)
+	var blasted := game.world.effects.get_children().any(func(n: Node) -> bool: return n.get_script() == Combat.BURST_SCRIPT and n.kind == "frost")
+	check(blasted, "a frost orb bursts in a frost blast")
 	e.speed = 0.0
 	await clear_enemies()
 	game.army.unstation(im[0])

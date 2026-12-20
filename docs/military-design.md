@@ -1,7 +1,6 @@
 # Veliron's Outpost: military expansion (design)
 
-Status: **built** (decisions in §12 confirmed), except the mages' blasts (§3c, designed). Piercing
-(crossbowman) waits for shielded enemies.
+Status: **built** (decisions in §12 confirmed). Piercing (crossbowman) waits for shielded enemies.
 Scope: why units, levels, HP and downing, barracks and the tech tree of specialisations work as
 they do. Every number (stats, costs, ranges, timers, curves) lives in
 `data/military/<kind>.tres` (`MilitaryData` and its subclasses), `scripts/core/config.gd`
@@ -201,8 +200,6 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
 
 ### 3c. The mages' blasts: fire splash and the ice mage's frost
 
-Status: **designed, not yet built** (the "To build" list below goes once it is).
-
 **Why.** A fire mage's splash multiplies its damage by the size of the group it hits, so it
 outgrew the ice mage, whose slow touched one enemy per shot. The ice mage gets an area of its
 own, but of control, not damage: the two branches stay different roles (fire kills groups, ice
@@ -211,7 +208,8 @@ lead shrinks without touching its hit.
 
 **The frost blast.** Every frost orb slows every enemy within the ice mage's `splash` radius
 around the enemy it hit (where the orb landed, if that enemy is gone), the same enemies a
-fireball's splash reaches (`targetable()`: flyers yes, divers under water no).
+fireball's splash reaches (`targetable()`: flyers yes; divers under water, faded ghosts
+(docs/enemies-design.md) and the dead no). The targeting rule below counts the same enemies.
 - **Only the target takes damage.** The blast deals none: the ice mage's damage is unchanged, its
   whole gain is the area slow.
 - **Strength falls off with distance.** The target gets the ice mage's full `slow`; the slowdown
@@ -232,16 +230,16 @@ fireball's splash reaches (`targetable()`: flyers yes, divers under water no).
 - **Better targeting** aims the blast for the most slow gained, not the fastest enemy
   (docs/advancements-design.md §5).
 
-**To build** (agreed values; once in the data they leave this doc):
-- `data/attacks/fireball.tres`: `splash_share` lowered from 0.6 to 0.5. Nothing else on the fire mage changes.
-- `data/military/ice_mage.tres`: `splash` the same as the fire mage's; `slow` from (0.7, 0.4) to
-  (0.7, 0.2), so the centre's slowdown grows from −30% speed at level 1 to −80% at the top
-  (the edge gets half of it: −15% to −40%); `targeting_better` the new rule.
-- `data/attacks/frost.tres`: `slow_edge_share` 0.5 (a new `AttackData` field).
-- `EnemyStatus`: the per-strength slow list. `Combat.hit`: the blast. The new targeting rule.
-- The ice mage's description, `short_description` and tooltip lines (`RangedBehavior`) name the
-  area, the edge share and the radius.
-- Checks: military_bot (the specialisation rule still holds), advancement_bot (the new rule).
+**Where it lives.** The blast is `Combat.hit`, in the fireball's splash loop: splash damage only
+where the attack's `splash_share` gives some (`data/attacks/frost.tres` gives none), and a unit
+with `slow` slows everyone in it. The falloff is `Combat.frost_at` with the attack's
+`slow_edge_share`; the radius is the ice mage's `splash` (`data/military/ice_mage.tres`); the
+slow list is `EnemyStatus.slows`; the burst is the attack's `burst` ("frost", sized to the
+radius); the targeting rule is "frost" (`Targeting.slow_gained`), worked out only when the mage
+shoots (`Targeting.picks_on_shot`, `RangedBehavior`), over the enemies within the tower's range
+plus the radius. The tooltip (`RangedBehavior.info_lines`) names the radius and the edge.
+Nothing of it is saved (games save between waves only, docs/save-design.md §3); in co-op the
+host runs the slows and clients see the burst, as with every burst.
 
 ## 4. HP, downing and revival
 

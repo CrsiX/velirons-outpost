@@ -25,7 +25,7 @@ const STAT_NAMES: Dictionary[MilitaryData.Stat, String] = {
 	MilitaryData.Stat.HP: "HP", MilitaryData.Stat.DAMAGE: "Damage per hit", MilitaryData.Stat.COOLDOWN: "Seconds between attacks",
 	MilitaryData.Stat.INTERVAL: "Seconds between summons", MilitaryData.Stat.MAX_SUMMONS: "Elementals at once",
 	MilitaryData.Stat.SUMMON_HP: "Elemental HP", MilitaryData.Stat.SUMMON_DAMAGE: "Elemental damage per hit",
-	MilitaryData.Stat.HEAL: "Heals per pulse", MilitaryData.Stat.RADIUS: "Heal radius out of a tower (tiles)", MilitaryData.Stat.SPLASH: "Splash radius (tiles)",
+	MilitaryData.Stat.HEAL: "Heals per pulse", MilitaryData.Stat.RADIUS: "Heal radius out of a tower (tiles)", MilitaryData.Stat.SPLASH: "Splash / blast radius (tiles)",
 	MilitaryData.Stat.SLOW: "Slowed to (x speed)", MilitaryData.Stat.SLOW_TIME: "Slow lasts (s)", MilitaryData.Stat.PUSH: "Throws back (tiles)",
 	MilitaryData.Stat.AURA: "Allies deal more damage",
 	MilitaryData.Stat.CRY: "War cry: allies attack faster", MilitaryData.Stat.CRY_TIME: "War cry lasts (s)",

@@ -26,8 +26,10 @@ static func rule(v: Village, post: Node, better: String) -> String:
 
 
 ## Sort keys of `foes` by `rule` (lower goes first; ties: nearest the centre):
-## enemy instance id -> key.
-static func keys(rule: String, foes: Array) -> Dictionary:
+## enemy instance id -> key. `unit`: who would shoot; for the "frost" rule,
+## `pool` holds every enemy its blast could reach (MilitaryBehavior.enemies_near
+## gathers them within the post's range plus the blast's radius).
+static func keys(rule: String, foes: Array, unit: MilitaryUnit = null, pool: Array[Enemy] = []) -> Dictionary:
 	var out := {}
 	if rule == "default":
 		return out
@@ -42,6 +44,8 @@ static func keys(rule: String, foes: Array) -> Dictionary:
 				k = -(e.hp + e.mount_hp())
 			"fastest":
 				k = -e.speed
+			"frost":
+				k = -slow_gained(unit, e, pool)
 			"group":
 				for other in foes:
 					if other != e and (other as Enemy).grid_pos.distance_to(e.grid_pos) <= r:
@@ -54,3 +58,40 @@ static func keys(rule: String, foes: Array) -> Dictionary:
 				k = 0.0 if e.data().support else 1.0
 		out[e.get_instance_id()] = k
 	return out
+
+
+## How far beyond its post's range `unit`'s targeting looks under `rule`:
+## the frost blast's radius for "frost", else -1 (nothing beyond).
+static func reach_beyond(rule: String, unit: MilitaryUnit) -> float:
+	if rule != "frost" or unit == null or not unit.has_stat(MilitaryData.Stat.SPLASH):
+		return -1.0
+	return unit.stat(MilitaryData.Stat.SPLASH)
+
+
+## Whether a unit under `rule` picks its target only when it shoots (the
+## "frost" sum is too dear to work out every frame; RangedBehavior).
+static func picks_on_shot(rule: String) -> bool:
+	return rule == "frost"
+
+
+## The ice mage's rule (docs/advancements-design.md §5): how much slow
+## `unit`'s frost blast on `e` would add, summed over `others` (`e` among
+## them): each one's slowdown there minus the one it walks with now (never
+## below 0), times its unslowed speed. Only strength counts, not a running
+## slow's time left. Like the blast (Combat.hit), it counts only what can be
+## targeted: never the dead or a faded ghost, as candidate or in a blast.
+static func slow_gained(unit: MilitaryUnit, e: Enemy, others: Array[Enemy]) -> float:
+	if unit == null or not e.targetable() or not unit.has_stat(MilitaryData.Stat.SLOW):
+		return 0.0
+	var r := unit.stat(MilitaryData.Stat.SPLASH) if unit.has_stat(MilitaryData.Stat.SPLASH) else 0.0
+	var full := unit.stat(MilitaryData.Stat.SLOW)
+	var edge := unit.attack_data().slow_edge_share
+	var sum := 0.0
+	for o in others:
+		var d := o.grid_pos.distance_to(e.grid_pos)
+		if d > r or not o.targetable():
+			continue
+		var gain := o.slow_factor() - Combat.frost_at(full, edge, r, d)
+		if gain > 0.0:
+			sum += gain * o.unslowed_speed()
+	return sum

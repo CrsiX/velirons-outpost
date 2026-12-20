@@ -659,7 +659,7 @@ High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers:
   (§3). Fire, magic and pure hurt it; holy most (its holy factor is final: `raised_holy` isn't
   added on top). The Inquisitor's holy melee and a fire elemental's blow count by their category.
 - **Faded or solid** (`GhostBehavior.faded` / `set_faded`, asked through `Enemy.is_faded()`): faded is the default. Faded it can't be
-  targeted or hurt (shots in flight fizzle, splash skips it), can't attack, villagers don't run
+  targeted or hurt (shots in flight fizzle, splash skips it), isn't slowed by a frost blast, can't attack, villagers don't run
   from it (`Enemy.scary()`), no warning light marks it, and it is drawn see-through
   (`faded_alpha`). It turns solid when:
   - **revealed** (`GhostBehavior._revealed`): in a working light stone's light

@@ -77,7 +77,7 @@ enum Stat {
 ## shield from a siren's song). Not on the Death Priest.
 @export var blessable := true
 ## Its rule under Better targeting (Targeting; docs/advancements-design.md §5).
-@export_enum("default", "weakest", "strongest", "fastest", "group", "pushable", "unholy", "support") var targeting_better := "default"
+@export_enum("default", "weakest", "strongest", "fastest", "group", "pushable", "unholy", "support", "frost") var targeting_better := "default"
 
 @export_group("Melee")
 ## A melee unit that can go for flyers (the halberdier).
@@ -103,9 +103,11 @@ enum Stat {
 @export var damage := Vector2.ZERO
 ## Seconds between attacks (or heals).
 @export var cooldown := Vector2.ZERO
-## A shot that explodes: the tiles the burst reaches.
+## A shot that bursts: the tiles the burst reaches (a fireball's splash
+## damage, an ice mage's frost blast: AttackData).
 @export var splash := Vector2.ZERO
-## The enemy hit is slowed to this share of its speed for slow_time seconds.
+## The enemy hit is slowed to this share of its speed for slow_time seconds
+## (with "splash": everyone in the blast, weaker towards its edge).
 @export var slow := Vector2.ZERO
 @export var slow_time := Vector2.ZERO
 ## The enemy hit is thrown back along its road this many tiles.

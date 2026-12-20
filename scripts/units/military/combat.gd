@@ -70,16 +70,48 @@ static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at:
 				e.slow(unit.stat(MilitaryData.Stat.SLOW), unit.stat(MilitaryData.Stat.SLOW_TIME))
 			if unit.has_stat(MilitaryData.Stat.PUSH):
 				e.push_back(unit.stat(MilitaryData.Stat.PUSH), a.push_immunity)
-	if a.burst != "":  # (the acolyte's beam from above, the inquisitor's flash)
-		burst(game, a.burst, Iso.to_world(center), 1.0)
-	if unit.has_stat(MilitaryData.Stat.SPLASH):
-		var r := unit.stat(MilitaryData.Stat.SPLASH)
+	var splash := unit.has_stat(MilitaryData.Stat.SPLASH)
+	var r := unit.stat(MilitaryData.Stat.SPLASH) if splash else 1.0
+	# The acolyte's beam from above, the inquisitor's flash, the ice mage's frost.
+	if a.burst != "":
+		burst(game, a.burst, Iso.to_world(center), r)
+	if splash:
+		# The fireball's splash damage, the frost blast's slow (docs/military-design.md §3c).
+		# targetable() leaves out the dead, divers under water and faded ghosts.
+		var slows := unit.has_stat(MilitaryData.Stat.SLOW)
+		var full := unit.stat(MilitaryData.Stat.SLOW) if slows else 1.0
+		var secs := unit.stat(MilitaryData.Stat.SLOW_TIME) if slows else 0.0
+		var by: Node = source if is_instance_valid(source) else null
 		for node in game.get_tree().get_nodes_in_group("enemies"):
 			var o := node as Enemy
-			if o != t and o.targetable() and o.grid_pos.distance_to(center) <= r:
-				o.take_damage(dmg * a.splash_share, source if is_instance_valid(source) else null, a.category)
+			var d := o.grid_pos.distance_to(center)
+			if d > r or o == t or not o.targetable():
+				continue
+			if a.splash_share > 0.0:
+				o.take_damage(dmg * a.splash_share, by, a.category)
+			if slows and not o.dead:
+				o.slow(frost_at(full, a.slow_edge_share, r, d), secs)
 	if a.explode:
-		burst(game, "explosion", Iso.to_world(center) + Vector2(0, -16), unit.stat(MilitaryData.Stat.SPLASH) if unit.has_stat(MilitaryData.Stat.SPLASH) else 1.0)
+		burst(game, "explosion", Iso.to_world(center) + Vector2(0, -16), r)
+
+
+## The speed factor `unit`'s slow leaves an enemy `d` tiles from the enemy
+## it hit (frost_at with its stats). 1: it doesn't slow, or `d` is outside.
+static func frost_factor(unit: MilitaryUnit, d: float) -> float:
+	if not unit.has_stat(MilitaryData.Stat.SLOW):
+		return 1.0
+	var r := unit.stat(MilitaryData.Stat.SPLASH) if unit.has_stat(MilitaryData.Stat.SPLASH) else 0.0
+	return frost_at(unit.stat(MilitaryData.Stat.SLOW), unit.attack_data().slow_edge_share, r, d)
+
+
+## The speed factor a slow of `full` leaves `d` tiles from the enemy hit: all
+## of it there, the slowdown (1 - the factor) falling linearly to
+## `edge_share` of it at radius `r` (docs/military-design.md §3c); 1 beyond.
+static func frost_at(full: float, edge_share: float, r: float, d: float) -> float:
+	if d > r:
+		return 1.0
+	var share := lerpf(1.0, edge_share, d / r) if r > 0.0 else 1.0
+	return 1.0 - (1.0 - full) * share
 
 
 ## A berserker below lifesteal_below of its max HP gets back "lifesteal" x

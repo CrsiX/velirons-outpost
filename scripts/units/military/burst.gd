@@ -1,7 +1,8 @@
 extends Node2D
 ## A short effect drawn in code: an exploding fireball (flash, fire ring and
-## sparks), a healing ring, a warp blink, a puff of dark smoke, an acolyte's
-## beam of light from straight above, a flash of holy light from a blow, a
+## sparks), an ice mage's frost blast (a pale blue ring), a healing ring, a
+## warp blink, a puff of dark smoke, an acolyte's beam of light from straight
+## above, a flash of holy light from a blow, a
 ## warrior's war cry (red-orange rings rushing out to its reach), a water
 ## monster's splash as it dives or comes up, leaves flying off a tree that
 ## wakes up as a wrathwood, a Legion soldier's last breath (release), or
@@ -118,6 +119,15 @@ func _draw() -> void:
 				draw_polyline(pts, Color(0.16, 0.04, 0.2, 0.85 * fade_in), 4.0 - 2.0 * k, true)
 				draw_polyline(pts, Color(0.45, 0.12, 0.55, 0.5 * fade_in), 1.5, true)
 			draw_circle(Vector2(0.0, -30.0 * k), 14.0 + 18.0 * k, Color(0.1, 0.02, 0.12, 0.45 * fade_in))
+		"frost":
+			# An ice mage's frost blast: a pale blue ring out to its radius, ice shards on the ground.
+			var reach := radius * Iso.HALF_W * (0.3 + 0.7 * sqrt(k))
+			_ellipse_fill(reach, Color(0.7, 0.88, 1.0, 0.22 * fade))
+			_ellipse(reach, Color(0.75, 0.9, 1.0, 0.85 * fade), 3.5)
+			_ellipse(reach * 0.6, Color(0.55, 0.78, 1.0, 0.5 * fade), 2.0)
+			for s in _sparks.slice(0, 10):
+				var p := Vector2(s.x * reach * 0.85, s.y * reach * 0.42)
+				draw_line(p, p + Vector2(0.0, -7.0 * (1.0 - k) - 2.0), Color(0.88, 0.96, 1.0, fade), 2.0)
 		"war_cry":  # a warrior's shout: rings rushing out to the cry's reach, short strokes on the way
 			var reach := radius * Iso.HALF_W * (0.15 + 0.85 * sqrt(k))
 			_ellipse(reach, Color(1.0, 0.45, 0.15, 0.85 * fade), 5.0)
@@ -187,6 +197,14 @@ func _draw() -> void:
 			for s in _sparks.slice(0, 8):
 				var p := Vector2(s.x * rx * 0.9, s.y * rx * 0.4 - 6.0 * k)
 				draw_circle(p, 4.0 + 6.0 * k, Color(0.52, 0.44, 0.34, 0.55 * fade))
+
+
+func _ellipse_fill(rx: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 32:
+		var a := TAU * i / 32.0
+		pts.append(Vector2(cos(a) * rx, sin(a) * rx * 0.5))
+	draw_colored_polygon(pts, col)
 
 
 func _ellipse(rx: float, col: Color, w: float) -> void:

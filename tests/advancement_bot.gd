@@ -555,9 +555,90 @@ func _test_targeting() -> void:
 	# Better targeting: by kind.
 	r.done.erase("manual_targeting")
 	r.done.append("better_targeting")
-	check(Targeting.rule(v, wt, MilitaryData.find(&"crossbowman").targeting_better) == "strongest" and Targeting.rule(v, wt, MilitaryData.find(&"ice_mage").targeting_better) == "fastest" and Targeting.rule(v, wt, MilitaryData.find(&"archer").targeting_better) == "default", "better targeting: by the unit's kind")
+	check(Targeting.rule(v, wt, MilitaryData.find(&"crossbowman").targeting_better) == "strongest" and Targeting.rule(v, wt, MilitaryData.find(&"ice_mage").targeting_better) == "frost" and Targeting.rule(v, wt, MilitaryData.find(&"archer").targeting_better) == "default", "better targeting: by the unit's kind")
 	check(Targeting.rule(v, null, MilitaryData.find(&"crossbowman").targeting_better) == "default", "out of a barracks (no tower): the default")
+	check(SummonData.find(&"thorn").targeting_better == "fastest", "thornlings keep fastest first")
 	await clear_enemies()
+	await _test_frost_targeting(wt)
+	await _test_frost_scope(wt)
+
+
+## Better targeting for the ice mage (docs/advancements-design.md §5): the
+## enemy whose frost blast adds the most slow first.
+func _test_frost_targeting(wt: Tower) -> void:
+	var im := MilitaryUnit.new(&"ice_mage")
+	im.village = v
+	im.level = 0
+	var c := Vector2(wt.tile)
+	# One goblin alone; three more together, further from it than the blast reaches.
+	var lone := _still_foe(c + Vector2(-1.6, 0.4))
+	var group: Array[Enemy] = [_still_foe(c + Vector2(0.4, -1.6)), _still_foe(c + Vector2(0.7, -1.6)), _still_foe(c + Vector2(0.4, -1.3))]
+	check(lone.grid_pos.distance_to(group[0].grid_pos) > im.stat(MilitaryData.Stat.SPLASH) + 0.5, "(the lone one is out of the group's blast)")
+	var order := MilitaryBehavior.enemies_near(wt, 3.0, im)
+	check(order.size() >= 4 and group.has(order[0]), "most slow gained: into the group first")
+	for e in group:
+		e.slow(0.05, 100.0)
+	order = MilitaryBehavior.enemies_near(wt, 3.0, im)
+	check(order.size() >= 4 and order[0] == lone, "the group slowed harder than the blast would: the lone, unslowed one first")
+	for e in group:
+		e.status.end_slow()
+	# The dead count for nothing: not in a blast, not as a target.
+	var whole := Targeting.slow_gained(im, group[0], group)
+	var rest: Array[Enemy] = [group[0], group[2]]
+	var without := Targeting.slow_gained(im, group[0], rest)
+	group[1].take_damage(1e9)
+	check(group[1].dead and is_equal_approx(Targeting.slow_gained(im, group[0], group), without) and without < whole, "a dead enemy in the blast adds nothing (%.2f, alive %.2f)" % [without, whole])
+	check(Targeting.slow_gained(im, group[1], group) == 0.0, "a dead enemy is no candidate")
+	# Nor a faded ghost, in a blast or as a target.
+	var ghost := _still_foe(group[0].grid_pos + Vector2(0.0, 0.3), "ghost")
+	(ghost.behavior as GhostBehavior).set_faded(ghost, true)
+	var with_ghost: Array[Enemy] = [group[0], group[2], ghost]
+	check(is_equal_approx(Targeting.slow_gained(im, group[0], with_ghost), without) and Targeting.slow_gained(im, ghost, with_ghost) == 0.0, "a faded ghost adds nothing and is no candidate")
+	(ghost.behavior as GhostBehavior).set_faded(ghost, false)
+	check(Targeting.slow_gained(im, group[0], with_ghost) > without, "a solid ghost counts")
+	lone.base_speed = 0.2
+	lone.speed = 0.2
+	var just_lone: Array[Enemy] = [lone]
+	var just_one: Array[Enemy] = [group[0]]
+	check(Targeting.slow_gained(im, lone, just_lone) < Targeting.slow_gained(im, group[0], just_one), "slowing a faster enemy counts for more")
+	await clear_enemies()
+
+
+## The "frost" sum looks at the post's range plus the blast's radius, and the
+## rule is worked out only when the mage shoots.
+func _test_frost_scope(wt: Tower) -> void:
+	var im := MilitaryUnit.new(&"ice_mage")
+	im.village = v
+	im.level = 0
+	var reach := 3.0
+	var r := im.stat(MilitaryData.Stat.SPLASH)
+	var ac: Vector2 = wt.act_center()
+	# X by the edge of the range with Y just outside it; Z with W, a little further apart, inside.
+	var x := _still_foe(ac + Vector2(reach - 0.2, 0.0))
+	var y := _still_foe(ac + Vector2(reach + 0.5, 0.0))
+	var z := _still_foe(ac + Vector2(-2.0, 0.0))
+	var w := _still_foe(ac + Vector2(-1.0, 0.0))
+	var far := _still_foe(ac + Vector2(reach + r + 0.3, 0.0))
+	var order := MilitaryBehavior.enemies_near(wt, reach, im)
+	check(not order.has(y) and order.size() >= 3 and order[0] == x, "an enemy beyond the range but within the blast's radius of it counts: X (with Y) first")
+	check(not order.has(far), "(one beyond range + radius is no target)")
+	y.take_damage(1e9)
+	far.set_grid_pos(ac + Vector2(reach + r + 0.05, 0.0))
+	order = MilitaryBehavior.enemies_near(wt, reach, im)
+	check(order.size() >= 3 and (order[0] == z or order[0] == w), "one beyond range + radius counts for nothing: Z and W first")
+	check(Targeting.picks_on_shot("frost") and not Targeting.picks_on_shot("strongest") and not Targeting.picks_on_shot("default"), "only the frost rule is worked out when the mage shoots, not every frame")
+	await clear_enemies()
+
+
+## A `kind` (a goblin) standing still at `at` (its process off) that would walk at 1 tile/s.
+func _still_foe(at: Vector2, kind := "goblin") -> Enemy:
+	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v})
+	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	e.set_grid_pos(at)
+	e.process_mode = Node.PROCESS_MODE_DISABLED
+	e.speed = 1.0
+	e.base_speed = 1.0
+	return e
 
 
 ## A goblin nearer the centre and an orc a little further out (both standing), near `t`.

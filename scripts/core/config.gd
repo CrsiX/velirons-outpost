@@ -588,11 +588,13 @@ const ADVANCEMENT_CATEGORIES: Dictionary[AdvancementData.Category, String] = {
 ## SummonData.targeting_better); anyone else keeps the default. Rules:
 ## "default" (nearest the village centre), "weakest", "strongest", "fastest",
 ## "group" (most enemies around it), "pushable" (what a throw-back moves
-## first), "unholy" (unholy first), "support" (the support flag first).
+## first), "unholy" (unholy first), "support" (the support flag first),
+## "frost" (where the frost blast adds the most slow: Targeting.slow_gained).
 ## Manual targeting: the switch every tower gets, in its order (the first is the default).
 const TARGETING_MANUAL: Array[String] = ["default", "weakest", "strongest", "fastest", "support"]
 const TARGETING_NAMES: Dictionary[String, String] = {"default": "Nearest the centre", "weakest": "Weakest first", "strongest": "Strongest first",
-	"fastest": "Fastest first", "support": "Support first", "group": "Biggest group", "pushable": "What it can throw back", "unholy": "Unholy first"}
+	"fastest": "Fastest first", "support": "Support first", "group": "Biggest group", "pushable": "What it can throw back", "unholy": "Unholy first",
+	"frost": "Most slow gained"}
 ## "group": enemies within this many tiles of a target count as its group.
 const TARGETING_GROUP_RADIUS := 1.5
 

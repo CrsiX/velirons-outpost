@@ -332,13 +332,24 @@ func retarget(v: Village, rng: RandomNumberGenerator) -> void:
 	game.log_all(EventLog.Level.DEBUG, "%s turns from %s to %s" % [label(), old.village_name if old else "?", v.village_name])
 
 
-## Ice: walks at `factor` of its speed for `seconds` (the strongest slow counts).
+## Ice: walks at `factor` of its speed for `seconds` (the strongest slow
+## running counts; EnemyStatus keeps each slow's own time).
 func slow(factor: float, seconds: float) -> void:
 	_status().slow(factor, seconds)
 
 
 func is_slowed() -> bool:
 	return status != null and status.is_slowed()
+
+
+## The speed factor of the strongest slow on it now (1: none).
+func slow_factor() -> float:
+	return status.slow_factor if is_slowed() else 1.0
+
+
+## Its walking speed as if no slow were on it.
+func unslowed_speed() -> float:
+	return base_speed if is_slowed() else speed
 
 
 ## A thornling's blow roots it in place for `seconds`: it can't walk (_walk_factor),
@@ -577,7 +588,7 @@ func give_mount(animal: StringName, base_hp: float) -> void:
 ## Its walking speed without slows is `v` now (a slow on it goes on).
 func set_walk_speed(v: float) -> void:
 	base_speed = v
-	speed = v * (status.slow_factor if is_slowed() else 1.0)
+	speed = v * slow_factor()
 
 
 ## Its mount is gone: `slain` (killed by `source`: Waves.mount_fell pays its

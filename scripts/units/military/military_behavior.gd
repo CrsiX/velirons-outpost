@@ -55,16 +55,25 @@ func info_lines(unit: MilitaryUnit) -> Array[String]:
 ## water; and, given the `unit` that would go for them, only those its damage
 ## hurts), by the unit's targeting rule (Targeting: the default is nearest the
 ## village centre); low-priority ones (spider eggs) last; where the scenario
-## says so, an octopus's arm holding one of ours first of all.
+## says so, an octopus's arm holding one of ours first of all. Under "frost"
+## the rule also weighs every enemy within the blast's radius beyond `radius`.
 static func enemies_near(post: Node, radius: float, unit: MilitaryUnit = null) -> Array[Enemy]:
 	var out: Array[Enemy] = []
+	var pool: Array[Enemy] = []
 	var c: Vector2 = post.act_center()
+	var rule := Targeting.rule(post.village, post, unit.data().targeting_better) if unit != null else "default"
+	var beyond := Targeting.reach_beyond(rule, unit)
 	for node in post.get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
-		if e.targetable() and e.grid_pos.distance_to(c) <= radius and (unit == null or unit.can_face(e)):
+		var d := e.grid_pos.distance_to(c)
+		if d > radius + maxf(beyond, 0.0) or not e.targetable():
+			continue
+		if beyond >= 0.0:
+			pool.append(e)
+		if d <= radius and (unit == null or unit.can_face(e)):
 			out.append(e)
 	var arms_first: bool = post.game.scenario != null and post.game.scenario.spec.arms_first
-	var keys := Targeting.keys(Targeting.rule(post.village, post, unit.data().targeting_better) if unit != null else "default", out)
+	var keys := Targeting.keys(rule, out, unit, pool)
 	out.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		if arms_first and ArmBehavior.holds(a) != ArmBehavior.holds(b):
 			return ArmBehavior.holds(a)  # (an octopus's arm with one of ours in its grip: cut it first)
