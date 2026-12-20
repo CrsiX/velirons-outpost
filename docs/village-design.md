@@ -353,7 +353,7 @@ farm (docs/market-design.md). Roles that don't work from a recruit button: the *
 three are `Resident`s who stay home), and the **miner** is locked until anyone walks up to a mine
 (`CivilianData.locked`).
 
-- **Every villager** has HP (`CIVILIAN_HP`) and heals at home (`CIVILIAN_REGEN`). The advancement
+- **Every villager** has HP (`CIVILIAN_HP`) and regens at home (`CIVILIAN_REGEN`; see Recovering below). The advancement
   Thick-skinned raises every villager's max HP, never the hero's (docs/advancements-design.md §6).
   - Outside, any enemy that gets at them hurts them; they never fight back. At 0 HP they die
     (Important, with the cause).
@@ -373,6 +373,18 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     lead towards the enemies, onto explored land the village can reach, as far from the nearest
     enemy as can be (`Civilian._away_tile`). Meeting another enemy, they pick again. Once there:
     back to work if the coast is clear, else away again. Home only when no such place exists.
+  - **Recovering** (`Config.CIVILIAN_RECOVER_SHARE`): every damage hit (a blow, a ghost, a bite,
+    each poison tick) that leaves a villager below that share of their max HP sends them home to
+    recover. They drop the job as when fleeing (it is free for others), keep what they carry (it is
+    delivered later, never lost), and walk home; if they are fleeing, the flee runs as usual but ends
+    at home instead of back at work. At home they regen to full HP, then go back to work. Only
+    damage starts it: a max HP rise (Thick-skinned) leaves a villager working until the next hit,
+    and the check looks at current HP alone, not at poison still to come. Above the share nothing
+    changes (back to work after a flee, explorers too). It covers every villager, the named
+    campaign ones included; it shows only as a DEBUG event-log line. *Why:* villagers otherwise
+    regen only when a job happens to bring them home and went back out half dead after a flee;
+    villagers get no heal from anyone (healing mages leave them out, docs/military-design.md D7),
+    so going home is the one way they get their HP back.
 - **Builder** (`BuildJob`, shared with the hero at half speed): claims the best job in the
   build queue (`Construction.claim`, `BUILD_QUEUE_*`), walks there and builds; one second of work
   is one second of the building's build time. A site left halfway keeps its progress. The same
