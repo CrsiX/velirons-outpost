@@ -248,6 +248,20 @@ func _single() -> void:
 	builder.job.state = BuildJob.State.RESTING
 	builder.set_grid_pos(Vector2(barracks.work_tile()))
 	builder._set_home(false)
+	# Recovering (docs/village-design.md): a farmer at home, an explorer still out on the way home.
+	var farmer: Farmer = null
+	var scout: Explorer = null
+	for civ in v.population.civilians:
+		if civ is Farmer:
+			farmer = civ
+		elif civ is Explorer:
+			scout = civ
+	farmer.hp = 4.0
+	farmer.recovering = true
+	scout.hp = 5.0
+	scout.recovering = true
+	scout.set_grid_pos(Vector2(c + Vector2i(3, -4)))
+	scout._set_home(false)
 	# A wrathwood out wandering, hurt, after the forester (docs/enemies-design.md §10.10).
 	var lt_tile := Vector2i(-1, -1)
 	for t: Vector2i in game.map.props:
@@ -281,7 +295,7 @@ func _single() -> void:
 	var site_progress := site.progress
 	var ids := {"site": site.nid, "tower": tower.nid, "barracks": barracks.nid, "archer": archer.nid, "wall0": walls[0].nid,
 		"marching": marching.nid, "spare": spare.nid, "downed": downed.nid, "summoner": summoner.nid, "gath": gath.nid, "guard": guard.nid,
-		"forester": forester.nid, "builder": builder.nid, "living": living.nid}
+		"forester": forester.nid, "builder": builder.nid, "living": living.nid, "farmer": farmer.nid, "scout": scout.nid}
 	var living_hp := living.hp
 	var guard_hp := guard.hp
 	var stats_time := game.stats.time
@@ -327,6 +341,11 @@ func _single() -> void:
 	check(bui2 != null and bui2.job.state == BuildJob.State.TO_SITE and bui2.job.site != null and bui2.job.site.builder_crew.has(bui2.get_instance_id()) and not bui2.evading,
 		"the builder out in the field walks from there to a site (state %d)" % bui2.job.state)
 	check(game.corpses.corpses.size() == 1 and game.corpses.corpses[0].kind == "orc", "the corpse lies there")
+	var farmer2 := game.entity(ids["farmer"]) as Farmer
+	check(farmer2 != null and farmer2.recovering and farmer2.at_home and absf(farmer2.hp - 4.0) < 0.01, "the farmer recovering at home still recovers there")
+	var scout2 := game.entity(ids["scout"]) as Explorer
+	check(scout2 != null and scout2.recovering and not scout2.at_home and scout2.evading and scout2.status_text() == "going home to recover" and scout2.job.state == ExploreJob.State.RESTING,
+		"the explorer recovering out in the field walks home, not on exploring (%s)" % (scout2.status_text() if scout2 else "gone"))
 	var living2 := game.entity(ids["living"]) as Enemy
 	var lb2 := living2.behavior as WrathwoodBehavior if living2 else null
 	check(living2 != null and lb2 != null and absf(living2.hp - living_hp) < 0.01 and lb2.state == WrathwoodBehavior.State.WANDER and is_equal_approx(lb2.wander_left, 7.5)

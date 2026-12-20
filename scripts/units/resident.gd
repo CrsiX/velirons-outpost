@@ -54,12 +54,13 @@ func home_spot() -> Vector2i:
 
 
 ## New rounds (`list`), begun at once from wherever they are (at home, out,
-## between stops), with `stay` seconds at each stop.
+## between stops), with `stay` seconds at each stop; recovering, once their
+## HP is full.
 func start_rounds(list: Array[Dictionary], p_stay: float) -> void:
 	rounds = list
 	stay = p_stay
 	rest_timer = 0.0
-	if not evading:
+	if not evading and not recovering:
 		_go_on(0)
 
 

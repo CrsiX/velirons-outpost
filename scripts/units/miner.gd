@@ -21,6 +21,8 @@ func workplace() -> Building:
 func assign(m: Building) -> void:
 	mine = m as Mine
 	state = State.TO_MINE
+	if recovering and at_home:
+		return  # (sets off once recovered: _after_recover)
 	if not head_out(mine.visit_tile()):
 		village.events.info("%s can't find a way to the mine" % label().capitalize())
 		mine = null
@@ -102,6 +104,24 @@ func wants_to_evade() -> bool:
 
 func sight_radius() -> float:
 	return 0.0 if state == State.WORKING else super.sight_radius()
+
+
+## Poisoned inside the mine and going home to recover: the mine is free for
+## another miner meanwhile; his own is still his to go back to.
+func _on_evade() -> void:
+	if state != State.WORKING:
+		return
+	if mine and mine.worker == self:
+		mine.worker = null
+	state = State.TO_MINE if is_instance_valid(mine) else State.RETURNING
+	visible = true
+	village.population.changed.emit()
+
+
+## Recovered: back to his mine if he still has one.
+func _after_recover() -> void:
+	if is_instance_valid(mine) and state == State.TO_MINE:
+		assign(mine)
 
 
 func _after_evade() -> void:

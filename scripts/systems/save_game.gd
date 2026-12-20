@@ -11,7 +11,7 @@ extends RefCounted
 ## length (u32) and the body (var_to_bytes, zstd). Plain values only: entities
 ## refer to each other by nid, villages by index, map objects by index.
 
-const FORMAT := 12
+const FORMAT := 13
 const MAGIC := "VOSV"
 const EXT := "vsave"
 const AUTO_PREFIX := "auto-"
@@ -362,7 +362,7 @@ static func _building_state(bd: Building) -> Dictionary:
 
 static func _civilian_state(c: Civilian) -> Dictionary:
 	var d := {"r": String(c.role), "v": c.village.id, "u": c.uid, "n": c.nid, "hut": c.home_building().nid if c.home_building() != null else 0,
-		"hp": c.hp, "home": c.at_home, "pos": c.grid_pos, "po": Poison.capture(c)}
+		"hp": c.hp, "home": c.at_home, "pos": c.grid_pos, "po": Poison.capture(c), "rec": c.recovering}
 	if c is Farmer:
 		var fa := c as Farmer
 		d["farm"] = fa.farm.nid if is_instance_valid(fa.farm) else 0
@@ -538,7 +538,10 @@ static func restore_entities(game: Game, b: Dictionary) -> void:
 	# Everything is back (sites, corpses, sacks, guards): whoever stands out in
 	# the field asks once what to do from there.
 	for c in field:
-		c.resume_work()
+		if c.recovering:
+			c.head_home_to_recover()
+		else:
+			c.resume_work()
 	game._ids = (g["ids"] as Dictionary).duplicate()  # (last: restoring some of the above counted)
 	for v in game.villages:
 		v.population.changed.emit()
@@ -659,6 +662,7 @@ static func _restore_civilian(game: Game, d: Dictionary, field: Array[Civilian])
 	game.world.objects.add_child(civ)
 	v.population.civilians.append(civ)
 	civ.hp = clampf(float(d["hp"]), 1.0, civ.max_hp)
+	civ.recovering = bool(d["rec"])
 	Poison.restore(civ, d["po"])
 	var pos: Vector2 = d["pos"]
 	var home := bool(d["home"])

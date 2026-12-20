@@ -204,7 +204,9 @@ Rules behind the table:
   (`Civilian.resume_work`, `CivilianJob.resume`), rather than every job being
   serialised. The choice mirrors what the job would do next: loaded people go
   home with their load, others go on with their task, and with nothing to do
-  they go home. A miner inside his mine stays there.
+  they go home. A miner inside his mine stays there. A villager who was
+  recovering (`Civilian.recovering`, saved) walks home instead and stays until
+  full, as before the save.
 - **Units on a barracks sortie are back on their bench**; the barracks turn
   them out again if enemies are still in range. Elementals of a summoner out on
   a sortie crumble, as when it goes back to its bench.

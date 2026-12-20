@@ -1645,13 +1645,14 @@ func _run() -> void:
 	check(stale == 0, "after the whole run the registry holds no freed entities (%d entries)" % game._entities.size())
 
 	await _test_flee_resume()
+	await _test_recovering()
 
 	# --- the event log saw everything ------------------------------------------------------
 	var expect := {
 		EventLog.Level.DEBUG: ["recruit archer", "recruit farmer", "assign forester", "unassign forester", "place watchtower", "starts work on", "send archer", "takes up its post on",
 			"withdraw archer", "is back in the reserve", "level-up archer", "drag archer", "move archer", "select ", "killed goblin", "killed skeleton", "appears at", "left behind",
 			"collected corpse", "corpses home", "cut down tree", "building material at", "food home", "summoned elemental", "crumbles", "casts a spell at", "bewitched by",
-			"fights elemental", "the hero attacks", "hero mode: ", "flees home", "heads for the fog", "emergency trading: 10 building material", "game speed", "open settings", "log level", "rotted away", "order upgrade of", "broke into the village"],
+			"fights elemental", "the hero attacks", "hero mode: ", "flees home", "goes home to recover", "heads for the fog", "emergency trading: 10 building material", "game speed", "open settings", "log level", "rotted away", "order upgrade of", "broke into the village"],
 		EventLog.Level.INFO: ["Wave 1 begins", "Wave 1 is over", "watchtower 1 finished", "upgraded to level 2", "The hero returns", "fully trained to level 2", "rebuilt", " cancelled: "],
 		EventLog.Level.IMPORTANT: ["destroyed by goblin", "destroyed by orc", "died when", "died of starvation", "The hero was struck down"],
 	}
@@ -2086,6 +2087,107 @@ func _test_flee_resume() -> void:
 	var back2 := await wait_until(func() -> bool: return not ex.evading, Config.FLEE_CHECK_EVERY + 1.0)
 	check(back2 and not ex.at_home and ex.job.state != ExploreJob.State.RESTING, "and its job goes on from there once it is gone (exploring, or home when nothing is left to find)")
 	game.command("hero_mode", {"mode": hero_mode})
+	await clear_enemies()
+
+
+## Recovering (Config.CIVILIAN_RECOVER_SHARE, docs/village-design.md): a hit
+## that leaves a villager below the share sends them home (a flee ends there),
+## where they stay until full, then back to work; above it they flee and work
+## on; a poison tick counts as a hit, a max HP rise doesn't; never the hero.
+func _test_recovering() -> void:
+	var v := game.player_village
+	var share := Config.CIVILIAN_RECOVER_SHARE
+	var fo: Forester = null
+	for c in game.population.civilians:
+		if c is Forester:
+			fo = c
+	var chopping := func() -> bool: return fo.state == Forester.State.CHOPPING and fo.is_exposed() and not fo.evading
+	# Above the share: he flees, then works on out there.
+	var out := await wait_until(chopping, 90.0)
+	fo.hp = fo.max_hp
+	fo.take_damage(fo.max_hp * (1.0 - share) * 0.5)
+	var fled := fo.evading and not fo.recovering
+	var back := await wait_until(func() -> bool: return not fo.evading, Config.FLEE_CHECK_EVERY + 1.0)
+	check(out and fled and back and not fo.at_home and not fo.recovering,
+		"a hit that leaves the forester above the recovering share: he flees, then works on out there (HP %.0f / %.0f)" % [fo.hp, fo.max_hp])
+	# Below it, no enemy near: home at once with the wood he carries, and there until full.
+	out = await wait_until(chopping, 60.0)
+	var delivered := fo.camp.delivered
+	fo.carrying = 2
+	fo.take_damage(fo.hp - fo.max_hp * share * 0.5)
+	check(out and fo.recovering and fo.evading and fo.status_text() == "going home to recover" and logged("%s goes home to recover" % fo.label(), EventLog.Level.DEBUG),
+		"a hit below the share: the forester goes home to recover, and the log says so (DEBUG; %s)" % fo.status_text())
+	var home := await wait_until(func() -> bool: return fo.at_home, 60.0)
+	check(home and fo.recovering and fo.carrying == 0 and fo.camp.delivered == delivered + 2, "he walks home, the wood he carried delivered there")
+	fo.rest_timer = 0.0
+	await wait(1.0)
+	check(fo.at_home and fo.recovering and fo.hp < fo.max_hp and fo.status_text() == "recovering",
+		"at home he stays while hurt, rested or not (%s, HP %.1f / %.0f)" % [fo.status_text(), fo.hp, fo.max_hp])
+	var full := await wait_until(func() -> bool: return not fo.recovering, fo.max_hp / Config.CIVILIAN_REGEN + 3.0)
+	check(full and fo.hp >= fo.max_hp and fo.status_text() != "recovering", "he regens to full HP, and recovering ends")
+	check(await wait_until(func() -> bool: return not fo.at_home, 10.0), "then he goes back to work")
+	# Poison: each tick is a hit; only the HP now counts, not what is still to come.
+	out = await wait_until(chopping, 60.0)
+	fo.hp = fo.max_hp * share + 1.5
+	Poison.give(fo, 1.0, null)
+	var first := not fo.recovering and fo.hp >= fo.max_hp * share and Poison.of(fo) != null
+	var ticked := await wait_until(func() -> bool: return fo.recovering, 3.0)
+	check(out and first and ticked and fo.hp < fo.max_hp * share, "poison: the first tick leaves him above the share (no recovering for the poison to come), a later one below it starts recovering")
+	check(await wait_until(func() -> bool: return fo.at_home, 60.0), "and he goes home with it")
+	fo.hp = fo.max_hp
+	# A max HP rise alone (Thick-skinned) starts nothing.
+	out = await wait_until(func() -> bool: return not fo.recovering and not fo.at_home, 30.0)
+	var had := v.research.done.has(&"thick_skinned")
+	fo.hp = fo.max_hp * share + 0.5
+	if not had:
+		v.research.done.append(&"thick_skinned")
+	await wait(0.5)
+	var rose := fo.hp < fo.max_hp * share
+	check(out and (had or rose) and not fo.recovering, "his max HP rising (Thick-skinned) to leave him below the share starts no recovering (HP %.1f / %.0f)" % [fo.hp, fo.max_hp])
+	if not had:
+		v.research.done.erase(&"thick_skinned")
+	fo.hp = fo.max_hp
+	# Fleeing away (the explorer): the flee runs as usual but ends at home.
+	var ex: Explorer = null
+	for c in game.population.civilians:
+		if c is Explorer:
+			ex = c
+	var hero_mode: int = game.hero.mode
+	game.command("hero_mode", {"mode": Hero.Mode.REST})  # (she'd go for the goblin)
+	var spot := Vector2i(-1, -1)
+	for i in 32:
+		var t := v.center + Vector2i((Vector2.from_angle(TAU * i / 32.0) * 14.0).round())
+		if game.world.pathing.is_walkable(t) and game.world.pathing.can_reach(v.center, t) and game.fog.is_explored_by(v.id, t):
+			spot = t
+			break
+	var far := ex != null and spot != Vector2i(-1, -1)
+	if far:
+		ex.hp = ex.max_hp
+		ex._set_home(false)
+		ex.set_grid_pos(Vector2(spot))
+		ex.job.resume()
+		var at := ex.grid_pos - (Vector2(v.center) - ex.grid_pos).normalized() * 2.0
+		var e := still_goblin(at)
+		var away := await wait_until(func() -> bool: return ex.evading, 3.0)
+		ex.take_damage(ex.hp - ex.max_hp * share * 0.5)
+		# (fleeing away, its status is the flee's, not "going home to recover")
+		var on := ex.recovering and ex.evading and ex.status_text() == "fleeing from enemies"
+		if is_instance_valid(e):
+			kill(e)
+		var home2 := await wait_until(func() -> bool: return ex.at_home, 90.0)
+		check(away and on and home2 and ex.recovering, "an explorer hit below the share while fleeing away runs on, then home instead of back to work")
+		ex.hp = ex.max_hp
+	else:
+		check(false, "an explorer and a spot to send it to for the recovering test")
+	game.command("hero_mode", {"mode": hero_mode})
+	# The hero has her own Rest mode: a hit leaves her as she is.
+	var hero := game.hero
+	var hero_hp := hero.hp
+	hero.hp = hero.max_hp
+	hero.take_damage(hero.max_hp * (1.0 - share * 0.4))
+	await frames(2)
+	check(not hero.dead and not hero.recovering and int(hero.mode) == hero_mode and not logged("%s goes home to recover" % hero.label()), "the hero badly hurt does not recover like a villager")
+	hero.hp = maxf(hero_hp, 1.0)
 	await clear_enemies()
 
 

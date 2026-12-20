@@ -30,6 +30,10 @@ var max_hp := Config.CIVILIAN_HP:
 var hp := Config.CIVILIAN_HP
 var rest_timer := 0.0
 var evading := false
+## Recovering (Config.CIVILIAN_RECOVER_SHARE; docs/village-design.md): a hit
+## left it badly hurt, so it goes home and stays there until its HP is full,
+## then back to work. Only damage starts it (take_damage); never the hero.
+var recovering := false
 var _threat_timer := 0.0
 ## Fleeing away from enemies (not home: flees_away).
 var _fleeing_away := false
@@ -66,7 +70,11 @@ func display_name() -> String:
 
 ## What it's doing, for panels (status(); on co-op clients as the host says).
 func status_text() -> String:
-	return net_status if game.is_client else status()
+	if game.is_client:
+		return net_status
+	if recovering and not _fleeing_away:
+		return "recovering" if at_home else "going home to recover"
+	return status()
 
 
 ## Log name, numbered per role: "farmer 3"; a named villager by name.
@@ -92,7 +100,7 @@ func _process(delta: float) -> void:
 		if _flee_check <= 0.0:
 			_flee_check = Config.FLEE_CHECK_EVERY
 			if not _enemy_within(clear_radius()):
-				_back_to_work()
+				_coast_clear()
 				return
 			if _fleeing_away and enemy_nearby():
 				_flee_away_or_home()  # (more of them on the way: another way, or home)
@@ -102,13 +110,18 @@ func _process(delta: float) -> void:
 				if _enemy_within(clear_radius()):
 					_flee_away_or_home()
 				else:
-					_back_to_work()
+					_coast_clear()
 				return
 			arrive_home()
 			evading = false
 			rest_timer = Config.EVADE_REST
 			_after_evade()
 		return
+	if recovering and at_home:
+		if hp < max_hp:
+			return  # (home until full, whatever its role or rest timer says)
+		recovering = false
+		_after_recover()
 	_tick(delta)
 
 
@@ -207,6 +220,16 @@ func _away_tile() -> Vector2i:
 	return best
 
 
+## No enemy near any more: back to work; recovering, on home instead (the
+## flee ends there).
+func _coast_clear() -> void:
+	if not recovering:
+		_back_to_work()
+	elif _fleeing_away:
+		_fleeing_away = false
+		head_home()
+
+
 ## The enemies are gone: no more running, back to work from right here.
 func _back_to_work() -> void:
 	village.events.debug("%s: the enemies are gone, back to work" % label())
@@ -288,6 +311,12 @@ func _on_evade() -> void:
 
 ## Override: back home safely after evading.
 func _after_evade() -> void:
+	pass
+
+
+## Override: recovered at home (HP full again), about to go on with its role's
+## usual leave-home logic.
+func _after_recover() -> void:
 	pass
 
 
@@ -384,7 +413,8 @@ func inside_walls() -> bool:
 
 ## Hurt by an enemy (a blow, a bite, a spell): at 0 HP the villager dies.
 ## Villagers never fight back; they flee (see _evade). Poison already in them
-## goes on at home too (Poison).
+## goes on at home too (Poison). Any hit that leaves them below
+## CIVILIAN_RECOVER_SHARE of their max HP sends them home to recover.
 func take_damage(amount: float, source = null, category := Damage.Category.PURE) -> void:
 	if dead or (category != Damage.Category.POISON and not is_exposed()):
 		return
@@ -398,11 +428,36 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 		if category == Damage.Category.POISON:
 			why = "of %s's poison" % game.who(source) if is_instance_valid(source) else "of poison"
 		village.population.kill(self, why, "enemies")
-	elif not evading and is_exposed() and wants_to_evade():
+		return
+	if not evading and is_exposed() and wants_to_evade():
 		_evade()
+	if not recovering and hp < Config.CIVILIAN_RECOVER_SHARE * max_hp:
+		_start_recovering()
 
 
-## At home, hurt villagers get their HP back.
+## A hit left it below CIVILIAN_RECOVER_SHARE: home to recover. Fleeing, the
+## flee runs on and ends at home (_coast_clear); at home, it stays; out with
+## no enemy to run from (poison), it walks home at once.
+func _start_recovering() -> void:
+	recovering = true
+	village.events.debug("%s goes home to recover" % label())
+	if not evading and not at_home:
+		head_home_to_recover()
+
+
+## Recovering out in the field and not fleeing (a poison tick, a loaded game):
+## home at once the way fleeing goes, the job dropped for others to take and
+## whatever it carries kept for home.
+func head_home_to_recover() -> void:
+	evading = true
+	_fleeing_away = false
+	_flee_check = Config.FLEE_CHECK_EVERY
+	sprite.rotation = 0.0
+	_on_evade()
+	head_home()
+
+
+## At home, hurt villagers regen their HP (recovering ones stay until full).
 func _home_regen(delta: float) -> void:
 	if at_home and hp < max_hp:
 		hp = minf(max_hp, hp + Config.CIVILIAN_REGEN * delta)

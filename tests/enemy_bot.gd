@@ -1738,6 +1738,7 @@ func stand_villager(role: String, at: Vector2) -> Civilian:
 	c.at_home = false
 	c.visible = true
 	c.evading = false
+	c.recovering = false
 	c.hp = c.max_hp
 	c.set_grid_pos(at)
 	return c

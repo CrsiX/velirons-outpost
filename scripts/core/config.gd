@@ -411,10 +411,16 @@ const LURK_LINGER := 30.0  # s
 ## global, for every village (docs/world-design.md §9.4, §9.6).
 
 ## Villagers have HP: any enemy can hurt them (they flee, never fight); at 0
-## they die. At home they heal CIVILIAN_REGEN per second. Thick-skinned
-## (AdvancementData civilian_hp) raises the max HP, never the regen.
+## they die. At home they regen CIVILIAN_REGEN per second; nobody else heals
+## them, so a hit that leaves them hurt badly sends them home to recover
+## (CIVILIAN_RECOVER_SHARE). Thick-skinned (AdvancementData civilian_hp)
+## raises the max HP, never the regen.
 const CIVILIAN_HP := 20.0
 const CIVILIAN_REGEN := 2.0
+## Recovering (Civilian.recovering; docs/village-design.md): a damage hit that
+## leaves a villager below this share of their max HP sends them home, where
+## they stay until their HP is full again, then go back to work.
+const CIVILIAN_RECOVER_SHARE := 0.5
 const FOOD_UPKEEP := 0.05  # food per civilian per second
 ## Every military unit eats too (docs/village-design.md §2a), wherever it is
 ## (post, bench, reserve, walking, downed); the hero and summons never do.
