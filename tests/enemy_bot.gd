@@ -127,19 +127,29 @@ func _test_move_trace() -> void:
 	var at := Vector2(game.player_village.center) + Vector2(1, 0)
 	var a := spawn("goblin", at, 1000.0)
 	var b := spawn("goblin", at, 1000.0)
+	# Two paths before it is (back) on the map: both lines are written once it is.
+	var parent := b.get_parent()
+	parent.remove_child(b)
+	b.follow(PackedVector2Array([at + Vector2(1, 0)]))
+	b.follow(PackedVector2Array([at + Vector2(2, 0)]))
+	parent.add_child(b)
 	trace.finish()
 	trace.queue_free()
 	var labels := {}
+	var b_moves := 0
 	var f := FileAccess.open(MOVE_TRACE, FileAccess.READ)
 	while f != null and not f.eof_reached():
 		var line := f.get_line()
 		var d: Variant = JSON.parse_string(line) if line != "" else null
 		if d is Dictionary and str(d.get("k", "")).begins_with("Enemy/"):
 			labels[str(d["k"])] = true
+			if d["k"] == "Enemy/goblin#%d" % b.uid and d.get("e") == "move":
+				b_moves += 1
 	f = null
 	DirAccess.remove_absolute(MOVE_TRACE)
 	check(a.uid > 0 and a.uid != b.uid, "two enemies get their own numbers (%d, %d)" % [a.uid, b.uid])
 	check(labels.has("Enemy/goblin#%d" % a.uid) and labels.has("Enemy/goblin#%d" % b.uid), "the trace names both by number (%s)" % str(labels.keys()))
+	check(b_moves >= 3, "paths given off the map are all traced once it is back (%d move lines)" % b_moves)
 	check(not labels.keys().any(func(k: String) -> bool: return k.ends_with("#0")), "no enemy in the trace is #0 (%s)" % str(labels.keys()))
 	kill(a)
 	kill(b)

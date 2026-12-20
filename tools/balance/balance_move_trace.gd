@@ -32,6 +32,9 @@ var _cfg: Dictionary = BalanceConfig.MOVE_TRACE
 ## Instance id -> what is known of the unit (see _track).
 var _units: Dictionary = {}
 var _next_id := 1
+## Instance id -> [line, tries] pairs of a unit given paths before it entered
+## the tree, written by _flush once it does.
+var _pending: Dictionary = {}
 var _next_check := 0.0
 ## Script -> {enum value: name} of its State enum (or {} when it has none).
 var _state_names: Dictionary = {}
@@ -244,8 +247,22 @@ func _on_follow(u: Unit) -> void:
 	var tries := left > 0 or u.path.is_empty()
 	if u.is_inside_tree():
 		_record(u, d, tries)
-	else:
-		u.tree_entered.connect(_record.bind(u, d, tries), CONNECT_ONE_SHOT)
+		return
+	# One connection per unit: a second bound _record would count as the same
+	# callable and fail as "already connected".
+	var id := u.get_instance_id()
+	if not _pending.has(id):
+		_pending[id] = []
+		u.tree_entered.connect(_flush.bind(u), CONNECT_ONE_SHOT)
+	_pending[id].append([d, tries])
+
+
+## Writes the lines `u` got before it entered the tree, in order.
+func _flush(u: Unit) -> void:
+	var lines: Array = _pending.get(u.get_instance_id(), [])
+	_pending.erase(u.get_instance_id())
+	for l: Array in lines:
+		_record(u, l[0], l[1])
 
 
 ## Writes the move line `d` of `u` (filling in its number and kind) and
