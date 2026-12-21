@@ -247,7 +247,11 @@ build has no threads; the body is small enough that this costs no hitch.
 
 ### 8.3 Loading and refusing
 
-A save naming a kind the game no longer has is refused, not half-loaded. `FORMAT` goes up
+A save naming a kind or an id the game no longer has (a building, unit or enemy kind, an
+advancement, relic or item) is refused, not half-loaded: one missing piece of data would
+otherwise fail wherever the game reads it, every frame. Data ids can change without a new
+`FORMAT`, so a renamed advancement is read under what it became (`Research.RENAMED`) and
+still loads. `FORMAT` goes up
 whenever the body's layout changes; old saves are then listed but refused. A migration layer
 would cost more than losing old saves is worth (§2). Balance numbers in `Config` are not part
 of the format: a save plays on with the new numbers (a unit's HP is clamped to its new

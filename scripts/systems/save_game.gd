@@ -107,7 +107,9 @@ static func start(path: String, tree: SceneTree) -> String:
 	return ""
 
 
-## "" if every kind the body names exists (its data), else why it can't be loaded.
+## "" if every kind and id the body names exists (its data), else why it can't
+## be loaded. Data ids change without a new FORMAT: an advancement is looked up
+## under what it became (Research.RENAMED), as restoring reads it.
 static func check(b: Dictionary) -> String:
 	var bad := "Made with another version of the game"
 	if not b.has("map") or not b.has("villages") or not b.has("buildings") or not b.has("wrathwoods"):
@@ -115,8 +117,19 @@ static func check(b: Dictionary) -> String:
 	for d: Dictionary in b["buildings"]:
 		if not BuildingData.exists(StringName(str(d["k"]))):
 			return bad
+		if d.has("mk") and not _market_ids_known(d["mk"]):
+			return bad
+	for d: Dictionary in b["villages"]:
+		if not _village_ids_known(d):
+			return bad
 	for d: Dictionary in b["civilians"]:
 		if not Population.ROLE_SCRIPTS.has(d["r"]):
+			return bad
+		if d.has("job") and not _all_known(d["job"]["carried"], EnemyData.exists):
+			return bad
+	for d: Dictionary in b["trade"]:
+		var item := str(d.get("it", ""))
+		if item != "" and not _item_or_relic(item):
 			return bad
 	for d: Dictionary in b["units"]:
 		if not MilitaryData.exists(StringName(str(d["k"]))):
@@ -129,6 +142,39 @@ static func check(b: Dictionary) -> String:
 		if not SummonData.exists(StringName(str(d["sm"]))):
 			return bad
 	return ""
+
+
+## A village's advancements, relics, armoury and its hero's carried corpses.
+static func _village_ids_known(d: Dictionary) -> bool:
+	var res: Dictionary = d["res"]
+	var cur := StringName(str(Research.RENAMED.get(str(res["cur"]), str(res["cur"]))))
+	if cur != &"" and not AdvancementData.exists(cur):
+		return false
+	for list: Array in [res["done"], res["locked"]]:
+		if not _all_known(Research.renamed(list), AdvancementData.exists):
+			return false
+	if not _all_known(d["relics"], RelicData.exists) or not _all_known(d["arm"], ItemData.exists):
+		return false
+	return _all_known(d["hero"]["gather"]["carried"], EnemyData.exists)
+
+
+## A marketplace's offers and the items and relics it has for sale.
+static func _market_ids_known(mk: Dictionary) -> bool:
+	if not _all_known(mk["io"], ItemData.exists) or not _all_known(mk.get("ro", []), RelicData.exists):
+		return false
+	for s: Dictionary in mk.get("sl", []):
+		if not _item_or_relic(str(s["id"])):
+			return false
+	return true
+
+
+## Every id of `ids` has data: `exists` is the registry's (ItemData.exists, ...).
+static func _all_known(ids: Array, exists: Callable) -> bool:
+	return ids.all(func(id: Variant) -> bool: return exists.call(StringName(str(id))))
+
+
+static func _item_or_relic(id: String) -> bool:
+	return ItemData.exists(StringName(id)) or RelicData.exists(StringName(id))
 
 
 ## Every save, newest first: [{"path", "header", "error"}] (headers only).

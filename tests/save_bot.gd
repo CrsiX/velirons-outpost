@@ -410,6 +410,7 @@ func _files() -> void:
 	var body: Dictionary = r["body"]
 	(body["units"] as Array).append({"k": "dragon_rider"})
 	check(SaveGame.check(body) == "Made with another version of the game", "a kind this version doesn't know is refused")
+	_gone_ids(SaveGame.read(good)["body"])
 	var errs := SaveGame.list(false).filter(func(e: Dictionary) -> bool: return e["error"] != "")
 	check(errs.size() == 2, "the list shows the broken files too (with why)")
 	SaveGame.delete(bad_magic)
@@ -465,6 +466,42 @@ func _files() -> void:
 	title.save_list.close()
 	title.queue_free()
 	await frames(2)
+
+
+## Data ids change between versions without a new format: a save naming an
+## advancement, relic, item or corpse whose data is gone is refused like an
+## unknown kind; a renamed advancement (Research.RENAMED) still loads.
+func _gone_ids(saved: Dictionary) -> void:
+	const GONE := "no_such_id"
+	var cases := {
+		"a researched advancement": func(b: Dictionary) -> void: b["villages"][0]["res"]["done"].append(GONE),
+		"the advancement under research": func(b: Dictionary) -> void: b["villages"][0]["res"]["cur"] = GONE,
+		"a locked advancement": func(b: Dictionary) -> void: b["villages"][0]["res"]["locked"].append(GONE),
+		"a relic": func(b: Dictionary) -> void: b["villages"][0]["relics"].append(GONE),
+		"an armoury item": func(b: Dictionary) -> void: b["villages"][0]["arm"].append(GONE),
+		"a corpse the hero carries": func(b: Dictionary) -> void: b["villages"][0]["hero"]["gather"]["carried"].append(GONE),
+		"a corpse a gatherer carries": func(b: Dictionary) -> void:
+			for d: Dictionary in b["civilians"]:
+				if d.has("job"):
+					d["job"]["carried"].append(GONE),
+		"a marketplace's item offer": func(b: Dictionary) -> void:
+			b["buildings"].append({"k": "market", "mk": {"io": [GONE], "ro": [], "sl": []}}),
+		"a marketplace's relic offer": func(b: Dictionary) -> void:
+			b["buildings"].append({"k": "market", "mk": {"io": [], "ro": [GONE], "sl": []}}),
+		"an item for sale": func(b: Dictionary) -> void:
+			b["buildings"].append({"k": "market", "mk": {"io": [], "ro": [], "sl": [{"id": GONE}]}}),
+		"a trade caravan's item": func(b: Dictionary) -> void: b["trade"].append({"it": GONE}),
+	}
+	check(SaveGame.check(saved) == "", "the saved game itself passes the check")
+	for what: String in cases:
+		var b: Dictionary = saved.duplicate(true)
+		(cases[what] as Callable).call(b)
+		check(SaveGame.check(b) == "Made with another version of the game", "a save naming %s whose data is gone is refused" % what)
+	var renamed: Dictionary = saved.duplicate(true)
+	var old_id: String = Research.RENAMED.keys()[0]
+	renamed["villages"][0]["res"]["done"].append(old_id)
+	renamed["villages"][0]["res"]["cur"] = old_id
+	check(SaveGame.check(renamed) == "", "a renamed advancement (%s) still loads" % old_id)
 
 
 ## A preview pixel in the fog colour (8 bits per channel: not exact).
