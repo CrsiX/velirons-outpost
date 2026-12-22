@@ -3,8 +3,8 @@
 **Status: agreed with the user, not built.** Until it is, the map works as
 docs/world-design.md and docs/world-terrain-design.md say. This spec says what a map can
 consist of; the generator that makes such maps is a second spec, written after this one.
-Scope: the model for every map type, the **Desert** in full (§8), the **Volcanic** (§9), the **Coast** (§10), the **Highlands** (§11) and the map objects of every type (§12). The other
-types get a session each (§7).
+Scope: the model for every map type, the **Desert** in full (§8), the **Volcanic** (§9), the **Coast** (§10), the **Highlands** (§11), the **Frozen** (§12), the **Temperate** (§13) and the map
+objects of every type (§14).
 
 The numbers below (shares, radii, fertility values) are targets agreed in design. When the model
 is built they move into `data/` and `config.gd` as usual, and this doc keeps only the reasons.
@@ -70,7 +70,7 @@ built on follows from them.
   bridge all the way (land, shallow, deep never shows as path, ford, bridge). A bridge may span
   several tiles.
 - **Structures** block the way unless their kind says otherwise.
-- **Decorations** never lie on a road, a fluid, a structure or a tree, but may share a tile
+- **Decorations** never lie on a road, a fluid (water lilies excepted, §5.1), a structure or a tree, but may share a tile
   with a low plant (a boulder in scrub).
 - **Variants.** The ground, plants, structure and decoration layers each carry a variant number besides
   their kind, so a tile can be sand variant 2 with a palm variant 1. Each kind's data says how
@@ -79,6 +79,14 @@ built on follows from them.
   variants in patches from noise (darker sand in dune valleys), not tile by tile; the editor
   can paint them by hand; the map file stores them. Fluids have no variant: their depth varies
   them. (Today the look is picked from a hash of the tile's position, and maps can't say it.)
+
+**Loading checks every rule.** A map whose tiles break any rule of this model is refused when it
+loads (a map file, an edited or a converted map), never fixed or loaded with a warning. That
+covers, among others: chasm bridges (§3.4); every fixed piece of several tiles, such as a giant
+oak (§5), a structure, a landmark or a map object, whose tiles must be complete, fit together
+and stand on one level where the piece requires it; plants and decorations only on their listed
+grounds; plants, fluid and structure excluding each other; no fluid at +2. The generator and
+the editor only make maps that pass; the conversion of old maps (§15) must too.
 
 Why layers: today one zone bundles ground, trees and rules, so "scrub on sand" or "a sandy
 upland" can't be said. Separate layers give each map type its own mix from shared pieces, and
@@ -95,6 +103,9 @@ the rules (what grows where, what can be built) come from the pieces rather than
   So a slope always means "you can walk here".
 - **A chasm is drawn as a void**, not as rock. It may border any level.
 - A mountain rises as sheer rock coloured by its ground, with peaks on top.
+- **Lone peaks** (single mountains scattered over the land) are common on the Highlands and
+  the Volcanic, rare on the Desert, the Coast and the Frozen, and never on the Temperate.
+  Otherwise mountains come as ranges.
 
 ### 3.2 What follows from the rule
 
@@ -139,8 +150,7 @@ On every map type a road may cross a narrow chasm.
 - **Roads:** wave routes, caravans and lair roads may use chasm bridges. The generator builds
   one only where the way round the chasm would be long.
 - **Enforced twice:** the generator only makes bridges that meet these rules, and loading a map
-  (a map file, an edited or converted map) checks them too and refuses a map whose bridges
-  break them.
+  refuses one whose bridges break them (§2, loading checks).
 
 ### 3.5 Sight
 
@@ -159,14 +169,14 @@ For now, and possibly changed later:
 | Grassland | 1 | the green ground; gardens and parks in a city | Temperate, Highlands, Coast, city |
 | River soil | 1 | dark soil, only along fresh water in otherwise barren land | any |
 | Dry soil | 0.4 | hard, dusty earth; scrubland where scrub covers it | Desert, Highlands |
-| Heath | 0.3 | | Highlands |
+| Heath | 0.3 | | Highlands, Temperate |
 | Mud | 0.2 | slows walking (today's swamp) | Temperate, Coast, Highlands |
 | Peat | 0.3 | dark, wet moorland, among water and reeds | Highlands |
 | Tundra | 0.2 | | Frozen |
 | Packed earth | 0.2 | poor lanes and yards | city |
 | Red earth | 0.7 | tropical inland soil | Coast |
-| Sand | 0 | dunes and beaches alike | Desert, Coast |
-| Gravel | 0 | shingle (a pebble beach) is one of its variants | Desert, Highlands, Coast |
+| Sand | 0 | dunes and beaches alike | Desert, Coast; Temperate as an optional beach by fresh water |
+| Gravel | 0 | shingle (a pebble beach) is one of its variants | Desert, Highlands, Coast, Temperate |
 | Bare rock | 0 | also around and under mountains; limestone and mossy rock are variants | any |
 | Coral | 0 | only under shallow salt water: a reef | Coast |
 | Salt flat | 0 | flat, white | Desert |
@@ -178,7 +188,7 @@ For now, and possibly changed later:
 | Cinder | 0 | loose black gravel, on volcano flanks | Volcanic |
 | Sulfur crust | 0 | yellow, round sulfur water and fumaroles | Volcanic |
 | Snow | 0 | | Frozen |
-| Ice | 0 | a frozen lake: ground, not fluid | Frozen |
+| Ice | 0 | a frozen lake or river, or pack ice at sea: ground, not fluid; walkable, not buildable | Frozen |
 | Cobbles | 0 | streets | city |
 | Flagstones | 0 | squares and courtyards | city |
 
@@ -189,7 +199,8 @@ For now, and possibly changed later:
 - A farm is to need at least five fertile tiles out of its nine, with a heavy penalty below
   nine. The size of the penalty is still to be specified.
 - River soil is the only fertility in barren land. Only fresh water makes it: no river soil
-  beside tar, salt water, sulfur water or hot springs.
+  beside tar, salt water, sulfur water or hot springs, except on the Frozen, where hot springs
+  thaw the ground (§12.4).
 
 ### 4.2 Structures
 
@@ -220,6 +231,12 @@ Scenery for cities first. More kinds can be added at any time.
 | Felled | yes | what is left |
 
 - Any species can be dead; there is no separate dead-tree kind.
+- **Giant oak**, the one tree of 2×2 tiles: always ancient, never generated felled or dead.
+  All four tiles hold it and are blocked; they lie on one level, on grassland. It gives about
+  four ancient oaks' wood and is chopped as one tree, by a forester beside any of its tiles.
+  Felled it stays 2×2 until used up, then leaves one large stump across the 2×2. The map
+  stores the species and each tile's corner; loading refuses a map where the four don't fit
+  together (§2, loading checks). Temperate (a few) and Highlands (rarely).
 - **Felled**: a tree falls at a forester's first stroke and lies there, blocking the way, until
   it is used up. The map stores only "felled". How much wood is left is in the save, as
   chopping progress is today. A generated map may hold felled trees nobody has touched
@@ -252,10 +269,13 @@ not decorations. (Today decorations are one list of props, cacti and reeds among
 | Coconuts | sand, red earth, grassland | under palms (Coast) |
 | Starfish | sand | by the sea (Coast) |
 | Wreck debris (planks, barrel, anchor) | sand | Coast |
-| Fallen branches | grassland, heath | under woods (Highlands) |
-| Mushrooms | grassland, peat | in woods (Highlands) |
+| Fallen branches | grassland, heath | under woods (Highlands, Temperate) |
+| Mushrooms | grassland, peat | in woods (Highlands, Temperate) |
 | Cairn | heath, gravel, bare rock | Highlands |
 | Snowdrift, ice shards | snow, ice | Frozen |
+| Icicle rocks | bare rock, snow | Frozen |
+| Frozen bones, mammoth tusks | snow, tundra | Frozen |
+| Water lilies | on shallow fluid that isn't hot (no hot spring or lava), never on a river; the one decoration on a fluid, cleared by a road | where the map type has them: Temperate |
 
 More kinds can be added at any time.
 
@@ -269,11 +289,14 @@ stump for a last bit of material (only after the real trees round him are gone) 
 | Water (fresh) | shallow, deep | lakes and rivers |
 | Salt water | shallow, deep, open ocean | the sea; not fresh; water monsters; open ocean on the Coast, for sea monsters |
 | Sulfur water | shallow, deep | Volcanic; not fresh; water monsters in deep |
-| Hot spring | shallow, steaming | Volcanic; rarely a small pool elsewhere; not fresh; no water monsters |
+| Hot spring | shallow, steaming | Volcanic; rarely a small pool elsewhere (Temperate, Highlands); not fresh; no water monsters |
 | Lava | shallow, deep | both treated as impassable; burns (below) |
 | Oil (tar) | shallow, deep | shallow slows walking, deep is impassable; no other effect yet |
 
 - Fluids lie on any level except +2. A lake is level.
+- **Animations** are a note for building the game, not map data: bubbles and steam rise over
+  hot springs and lava; butterflies and birds flutter over flower fields and woods, wherever
+  those grow.
 - **Rivers never run uphill.** One level down is **rapids**, two or more a **waterfall**. A
   river running into a chasm always ends in a waterfall. Water monsters swim through rapids,
   but not waterfalls.
@@ -289,15 +312,54 @@ stump for a last bit of material (only after the real trees round him are gone) 
 ## 7. Map types
 
 Each type picks its own levels, grounds, plants, fluids and structures from the shared model.
-What follows for the types other than the Desert is a first outline; each gets a session of its
-own.
 
-- **Temperate:** grassland; oak, birch and pine woods; mud by water.
+- **Counts scale with the map size.** A rare feature (hot springs, volcanoes, landmarks, giant
+  oaks, the Volcanic's fresh lakes) has, for each map size in data, **n×p**: n rolls, each with
+  chance p; the count is how many succeed. So it ranges from 0 to n, averages n·p, and n×100%
+  is a fixed count. Example: 75×75: 1×60%, 100×100: 2×40%, 125×125: 2×55%.
+  Sizes above 150×150 (editor only) continue each row's pattern in data. The counts agreed for
+  now (a site is a cluster, such as a group of ruined huts):
+
+| Type | Feature | 75×75 | 100×100 | 125×125 | 150×150 |
+|---|---|---|---|---|---|
+| Temperate | hot springs (§13.4) | 1×60% | 2×40% | 2×55% | 3×50% |
+| | giant oaks | 2×50% | 3×50% | 4×50% | 5×50% |
+| | ruined farmstead sites | 2×40% | 3×40% | 4×40% | 5×40% |
+| | ruined watermill | 1×40% | 1×60% | 2×40% | 2×50% |
+| Highlands | hot springs | 1×30% | 1×50% | 2×35% | 2×45% |
+| | giant oaks | 1×25% | 1×40% | 2×30% | 2×40% |
+| | hill-fort ruin | 1×50% | 1×70% | 2×45% | 2×55% |
+| | ruined croft sites | 2×40% | 3×40% | 4×40% | 5×40% |
+| | ruined watermill | 1×25% | 1×40% | 2×30% | 2×40% |
+| Coast | lighthouse ruin | 1×60% | 1×80% | 2×50% | 2×60% |
+| | ruined fishing hut sites | 2×40% | 3×40% | 4×40% | 5×40% |
+| | inland river | 1×30% | 1×50% | 2×35% | 2×45% |
+| Desert | oases beyond the guarantee | 2×50% | 3×50% | 4×50% | 5×50% |
+| | large lake | 1×20% | 1×30% | 2×20% | 2×25% |
+| | river | 1×20% | 1×30% | 2×20% | 2×25% |
+| | salt flat | 1×30% | 1×45% | 2×30% | 2×35% |
+| | tar pools | 1×40% | 2×30% | 2×40% | 3×35% |
+| | hot springs | 1×25% | 1×40% | 2×30% | 2×35% |
+| Volcanic | volcanoes (§9.4) | 2×100% | 2×100% | 3×100% | 3×100% |
+| | fresh lakes (§9.4; larger: 3×50%) | 1×40% | 1×60% | 2×45% | 2×60% |
+| | hot springs | 2×60% | 3×60% | 4×60% | 5×60% |
+| | charred ruined house sites | 2×40% | 3×40% | 4×40% | 5×40% |
+| Frozen | icy sea along one edge (a per-map choice) | 1×30% | 1×30% | 1×30% | 1×30% |
+| | ice-locked ship (only with the icy sea) | 1×50% | 1×60% | 1×70% | 1×80% |
+| | ruined stone hut sites | 2×40% | 3×40% | 4×40% | 5×40% |
+| Desert, Coast, Frozen | lone peaks (§3.1) | 2×50% | 3×50% | 4×50% | 5×50% |
+
+- **No village lagoon** on any type: lakes just have their normal chance near a village. (The
+  Coast's reef lagoon behind coral is another thing.)
+
+Each type has a section of its own:
+
+- **Desert:** §8.
+- **Temperate:** §13.
 - **Highlands:** §11.
 - **Coast:** §10.
 - **Volcanic:** §9.
-- **Frozen:** snow, ice, tundra, rock; snowy firs; frozen lakes you can walk on; the ice
-  village pieces.
+- **Frozen:** §12.
 
 ## 8. The Desert
 
@@ -366,7 +428,7 @@ mesas.
 ### 8.6 Structures and map objects
 
 - No structures at first. Desert scenery (wells, half-buried ruins) can come later.
-- Map objects follow the ground (§12). On the Desert that gives crypt and cave lairs, mines
+- Map objects follow the ground (§14). On the Desert that gives crypt and cave lairs, mines
   at the sandstone ranges, and the caravan wreck, buried gems and dragon bones among the
   treasures.
 
@@ -383,7 +445,7 @@ break up the land for building.
 
 | Level | Target share | Volcanic forms |
 |---|---|---|
-| Mountain | 12% | volcanoes and basalt ranges |
+| Mountain | 12% | volcanoes, basalt ranges and lone peaks |
 | Upland | 20% | cinder cones, cooled lava plateaus |
 | Plain | 50% | ash and lava plains |
 | Lowland | 15% | rift valleys, old lava channels |
@@ -413,12 +475,13 @@ promises water.
 
 - **Volcanoes** are landmarks: a cone of mountain tiles on cinder and rock, the crater drawn as
   part of the landmark (not a fluid, since fluids never lie at +2). Lava flows start at the
-  foot. One to three per map; no eruptions.
+  foot. A fixed count, so every Volcanic map has some: 75×75 and 100×100: 2×100%, 125×125
+  and 150×150: 3×100% (§7). No eruptions.
 - **Lava flows** follow the river rules (§6): a deep core, a shallow rim, a band of molten rock,
   then cooled lava. A road over any lava is a bridge: there are no lava fords.
 - **Rivers** carry lava or sulfur water, or are dried up. No fresh rivers.
-- **Fresh lakes** are extremely rare: at most one on a map up to 100×100, two up to 150×150,
-  three above. No guarantee: volcanic soil carries the farms.
+- **Fresh lakes** are extremely rare: 75×75: 1×40%, 100×100: 1×60%, 125×125: 2×45%,
+  150×150: 2×60%, larger: 3×50% (§7). No guarantee: volcanic soil carries the farms.
 - **Hot springs** are more common than fresh water.
 - **Chasms** are drawn as a void, as everywhere.
 
@@ -434,7 +497,7 @@ promises water.
 ### 9.6 Structures and objects
 
 - Rare **ruined houses**, charred, on ash: a village burnt long ago.
-- Objects follow the ground (§12): smoking pits and caves, dragon bones, the ancient forge,
+- Objects follow the ground (§14): smoking pits and caves, dragon bones, the ancient forge,
   buried gems.
 
 ## 10. The Coast
@@ -507,7 +570,7 @@ the flats; every stage but sapling, ancient included. Coconuts are decorations u
   across slices: the generator makes no harsh cuts at slice borders, and a slice's objects may
   stand on a wild island it shares with another. Where a slice still lacks reachable wild land,
   it gets fewer objects and a soft warning; nothing is forced onto a home island.
-- The shipwreck (sand by the sea) and the new **smugglers' cache** (§12.2).
+- The shipwreck (sand by the sea) and the new **smugglers' cache** (§14.2).
 - Crabs are the existing enemy; the Coast has the most water they fit in and leans on them in
   its camp rosters. Harmless beach crabs need an ambient-animals system, later. New sea monster
   kinds are a session in docs/enemies-design.md; the Coast gives them open ocean and large deep
@@ -556,7 +619,8 @@ The most slopes and cliffs of any type. Mountain passes are common.
 ### 11.4 Plants
 
 - Trees cover about **60% of the walkable land**, in large woods. Every stage but sapling;
-  ancient trees are common deep in the woods.
+  ancient trees are common deep in the woods. Rarely a **giant oak** (§5) in a leaf wood's
+  glen.
 - **Each wood is one group**, needle or leaf, never both; within it the group's species mix
   with no leading one. Needle and leaf woods may border each other. Needle woods lie mostly on
   uplands and slopes, leaf woods in glens and lowland.
@@ -587,13 +651,182 @@ The most slopes and cliffs of any type. Mountain passes are common.
 ### 11.6 Structures and objects
 
 - Rare **ruined crofts** (stone cottages with dry-stone walls) on grassland and heath; a
-  **hill-fort ruin** as a landmark on an upland. Stone bridges are the bridge look on granite.
-- Objects follow the ground (§12): the most caves and mines, hollow-tree lairs, standing
+  **hill-fort ruin** as a landmark on an upland; now and then a **ruined watermill** on a
+  river, as on the Temperate (§13.6). Stone bridges are the bridge look on granite.
+- Objects follow the ground (§14): the most caves and mines, hollow-tree lairs, standing
   stones, overgrown ruins, shrines, and the new **hermit's hut** deep in the woods.
 
-## 12. Map objects
+## 12. The Frozen
 
-### 12.1 Placement
+### 12.1 Character
+
+A moderate map, about as hard as the Temperate: its identity is the look, **slippery ice**
+(§12.3) and the hot springs. Food is a mild second pressure: farmland lies only
+round hot springs.
+
+### 12.2 Levels
+
+| Level | Target share | Frozen forms |
+|---|---|---|
+| Mountain | 12% | glaciated ranges, rarely a lone peak |
+| Upland | 20% | snowfields, moraines |
+| Plain | 48% | tundra and snow plains |
+| Lowland | 17% | frozen lake basins, valleys |
+| Chasm | 3% | crevasses |
+
+A crevasse is a chasm whose walls are drawn as ice; its bottom is the void, as everywhere.
+
+### 12.3 Ice
+
+- **Ice is ground, never fluid**: walkable, not buildable. No water monsters under it, no farm
+  water bonus. A road over ice is an ordinary road: no bridge, no ford.
+- Ice lies where lakes and rivers would, following the lake and river rules (§6). The Frozen
+  has more lakes than the Temperate. A frozen river one level down is a walkable ice slope; two
+  or more is a **frozen waterfall**, a cliff drawn as an icefall. A frozen lake is level.
+- Some frozen lakes keep **open holes** of deep fresh water; only there can water monsters
+  live.
+- **Ice is slippery.** On ice tiles only (a road over ice too; snow never) every unit that
+  doesn't fly slides: villagers, soldiers, the hero, enemies, amphibians on ice. Flyers and
+  the hero in feather boots don't. No kind is exempt.
+  - **Momentum:** on ice a unit speeds up slowly, swings wide round corners and can't stop at
+    once. It is kept small: the unit still follows its tile route and never leaves it or gets
+    stuck; the drift is a small offset of its position.
+  - **Path planning** treats ice as ordinary ground, with no extra cost.
+  - **Fighting:** a unit fighting on ice stands still as usual and fights as well as anywhere.
+  - **Forced movement** (pushes, pulls, knock-backs) carries a unit further on ice, by a factor
+    in data, fighting or not. Still never onto a chasm, a mountain or a fluid.
+- **Pack ice** is just ice: floes of ice tiles in an icy sea. On some maps such a sea lies along
+  one map edge, salt water with water monsters, with no guarantee of deep water by a village.
+
+### 12.4 Ground, hot springs and the guarantee
+
+| Ground | Target share |
+|---|---|
+| Snow | 32% |
+| Tundra | 24% |
+| Bare rock, mountains included | 16% |
+| Ice | 14% |
+| Gravel | 6% |
+| River soil (round hot springs) | 3% |
+| Fluids (hot springs, open holes, sea) | 5% |
+
+- **Hot springs thaw the ground**: on the Frozen, river soil forms round them too (nowhere
+  else). They are always drawn with rising bubbles and steam, so they read as hot water.
+- **The guarantee:** every village has a hot spring with room for a farm beside it (five
+  river-soil tiles in a 3×3) within the straight radius of 24 tiles round its centre. Once per
+  slice; a spring near a slice border may count for both slices.
+
+### 12.5 Plants
+
+- Trees cover about **18%** of the walkable land, as needle woods (fir, spruce, pine) and
+  **dwarf birch** (leaf) on tundra. Every stage but sapling. **Snow-laden** is a look, like
+  burnt: a tree on snow is drawn with snow on it.
+- Low plants: **lichen** (bare rock, tundra), **arctic moss** and **cotton grass** (tundra,
+  river soil), **crowberry** (tundra), **dwarf willow** scrub (tundra, gravel), **meadow**
+  (river soil), **frost grass** tufts (snow, tundra).
+- Snow and ice don't slow walking.
+
+### 12.6 Decorations, structures and objects
+
+- Decorations: snowdrifts, ice shards, boulders, **icicle rocks** (bare rock, snow), **frozen
+  bones** (snow, tundra), **mammoth tusks** (tundra, snow).
+- The village pieces use the **ice** material.
+- Structures: rare **ruined stone huts** half buried in snow; an **ice-locked ship** as a
+  landmark in pack ice.
+- Objects follow the ground (§14): caves (the **ice cave** is a variant of the cave lair) and
+  mines at mountains, the mammoth corpse, standing stones and shrines on tundra, and the new
+  **frozen warrior**.
+
+## 13. The Temperate
+
+### 13.1 Character
+
+The gentlest type and the default, the one the others are measured against: plenty of fertile
+land, good wood in smaller woods, lots of room. No resource is a built-in shortage; the waves
+are the challenge. It stays closest to today's maps, with a few nice things added (§13.5,
+§13.6).
+
+### 13.2 Levels
+
+| Level | Target share | Temperate forms |
+|---|---|---|
+| Mountain | 8% | a few ranges, never lone peaks (§3.1) |
+| Upland | 18% | gentle hills |
+| Plain | 54% | open grassland |
+| Lowland | 18% | river valleys, lake basins |
+| Chasm | 2% | rare, away from villages |
+
+Rolling and open: the fewest cliffs after the Coast.
+
+### 13.3 Ground
+
+| Ground | Target share |
+|---|---|
+| Grassland | 64% |
+| Bare rock, mountains included | 10% |
+| Fluids | 10% |
+| Mud (by water, swamps) | 8% |
+| Heath (rare patches, mostly on uplands) | 4% |
+| Gravel (rare patches: riverbeds, mountain feet, scree) | 4% |
+
+- **Sand** may form a beach by a river or lake, as an option of the generator, with no target
+  share of its own. (Today's generated beach rim goes.)
+- No river soil: grassland is fertile already. No dry soil, ash or salt water.
+- No steppe and no volcanoes any more, and no village lagoon: lakes simply have a chance to
+  lie near a village.
+
+### 13.4 Water
+
+All fresh, the widest mix of any type:
+
+- **Lakes**, deep with shallow rims, a little more often than today; **ponds**, small and
+  shallow, scattered over the grassland.
+- **Rivers** with rapids. **Waterfalls** only where a river drops off an upland among mountains
+  or into a chasm: more common there than elsewhere on the map, but fewer than on the
+  Highlands.
+- **Swamps** (§6) in wet lowland by water; mud slows walking only off the road, as today.
+- **Hot springs**, rare: a small pool near mountains or on an upland, no river soil, no
+  monsters. 75×75: 1×60%, 100×100: 2×40%, 125×125: 2×55%, 150×150: 3×50% (§7).
+- Water monsters live only in deep lakes and rivers.
+
+### 13.5 Plants
+
+- Trees cover about **25% of the walkable land**, in many small and medium woods plus lone
+  trees in the grassland. Every stage but sapling. As on the Highlands, each wood is one group
+  with no leading species; willows also stand singly along rivers.
+
+| Tree | Group | Grounds | Where |
+|---|---|---|---|
+| Oak | leaf | grassland | everywhere; ancient oaks common |
+| Beech | leaf | grassland | dense leaf woods |
+| Birch | leaf | grassland, heath, mud | wood edges, heath |
+| Willow | leaf | grassland, mud | by water, swamps |
+| Wild apple | leaf | grassland | wood edges, old orchards by ruined farmsteads; wood only, no food |
+| Pine | needle | grassland, heath, gravel | uplands |
+| Spruce | needle | grassland | uplands, near mountains |
+
+- **Giant oaks** (§5): a few, standing alone in open grassland.
+- Low plants: **meadow** and **flower field** (grassland; flower fields common, in colour
+  variants: poppy red, cornflower blue, buttercup yellow, white daisy, painted in patches),
+  thistles (grassland), bracken (grassland near woods), heather (heath), scrub (gravel, heath),
+  reeds (by water, swamps).
+
+### 13.6 Decorations, structures and objects
+
+- Decorations: boulders, fallen branches and mushrooms in and under woods, stumps, pebbles on
+  gravel, now and then a cairn on heath, and **water lilies** in ponds and on lake rims.
+- Structures: rare **ruined farmsteads**, with wild apples near them; a **ruined watermill**
+  (also on the Highlands): a landmark of 2×2 on a river bank beside rapids, its wheel drawn
+  over the river. It blocks the way, does nothing else, and no road runs through it.
+- No village guarantee of any kind: the map is gentle enough.
+- Objects follow the ground (§14), nothing new: overgrown ruins, shrines, buried chests and the
+  lost weapon on grassland, standing stones on heath, hollow-tree lairs in woods, the sunken
+  ruin in swamps, caves and mines at the mountains. Camps keep their roster; village pieces
+  stay stone.
+
+## 14. Map objects
+
+### 14.1 Placement
 
 Every object kind (treasure, lair theme, mine, unlock site, ruined tower, camp) lists in its
 own data the **grounds** and **levels** it may stand on, and optionally a **near** condition:
@@ -605,7 +838,7 @@ a table by zone.)
 crossing a cliff. Every other object must be reachable on foot once plants are cleared: a
 treasure walled in by trees is fine. Feather boots are never needed. Lairs keep their road.
 
-### 12.2 Treasures
+### 14.2 Treasures
 
 | Treasure | Grounds | Near | Gives |
 |---|---|---|---|
@@ -620,14 +853,15 @@ treasure walled in by trees is fine. Feather boots are never needed. Lairs keep 
 | Buried gems (new) | gravel, ash, sand | | gold |
 | Mammoth corpse (new) | tundra | | food |
 | Hermit's hut (new) | grassland, heath | deep in woods | material, gold |
+| Frozen warrior (new) | snow, ice | | one ordinary armour item for the hero, never a relic; tier 2 and 3 only |
 | Smugglers' cache (new) | sand, bare rock | cliff or mountain foot near the sea | gold, sometimes a relic |
 | Lost weapon (new) | any walkable | | one ordinary weapon for the hero, never a relic; tier 2 and 3 only |
 
 Loot depends on the kind and the tier only, never on the map type. The lost weapon counts
 toward the limit of items in treasures per slice, and pays gold where items are off, like other
-treasures holding an item. A smugglers' cache's camp, when it gets one, holds only thieves.
+treasures holding an item. The frozen warrior counts and pays the same. A smugglers' cache's camp, when it gets one, holds only thieves.
 
-### 12.3 Lairs
+### 14.3 Lairs
 
 | Lair theme | Grounds | Near |
 |---|---|---|
@@ -639,7 +873,7 @@ treasures holding an item. A smugglers' cache's camp, when it gets one, holds on
 
 The monster kinds of each theme stay as they are.
 
-### 12.4 Mines, ruined towers, unlock sites, camps
+### 14.4 Mines, ruined towers, unlock sites, camps
 
 - **Mines** only at the outer foot of mountains (+2), never at mesas, on every map type.
 - **Ruined watchtowers** prefer upland; a restored one gets its level's sight bonus (§3.5).
@@ -651,7 +885,7 @@ The monster kinds of each theme stay as they are.
   gargoyles, ghouls; Frozen wolves, ghosts, a vampire. Checked against which enemies can
   guard when built.
 
-## 13. Old data
+## 15. Old data
 
 - Old saves stop working (`SaveGame.FORMAT` goes up).
 - Old map files are converted when they load. The nine built-in maps are then saved once in
@@ -662,10 +896,10 @@ The monster kinds of each theme stay as they are.
   reeds become plants; boulders, lava rock, charred stumps and city rubble become decorations;
   dead trees in ash land become dead pines.
 
-## 14. Open
+## 16. Open
 
 - Whether walking uphill is slower and downhill faster.
 - The effect of each low plant, and the farm penalty below nine fertile tiles.
 - Line of sight (§3.5).
 - Whether a forester may take a stump for a last bit of material (§5.1).
-- The other map types (§7) and the generator spec.
+- The generator spec.
