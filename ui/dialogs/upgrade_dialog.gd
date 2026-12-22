@@ -15,9 +15,6 @@ signal failed(error: String)
 signal upgraded
 
 const CardScene := preload("res://ui/dialogs/upgrade_card.tscn")
-## A co-op client waits this long (real seconds) for the host's answer before
-## its buttons work again.
-const PENDING_TIME := 2.0
 ## How often (game seconds) it looks at the unit while open.
 const TICK := 0.25
 
@@ -31,7 +28,8 @@ var unit: MilitaryUnit
 var cards: Array[UpgradeCard] = []
 
 var _shown := ""  # what the cards were built from (_state)
-var _pending := 0.0  # Time (s) until which a picked upgrade waits for its result
+## An upgrade was picked and waits for its answer: the buttons are off.
+var _picked := false
 var _tick := 0.0
 var _economy: Economy
 var _refresh_queued := false
@@ -55,7 +53,7 @@ func bind(p_game: Game) -> void:
 
 func open(u: MilitaryUnit) -> void:
 	unit = u
-	_pending = 0.0
+	_picked = false
 	_watch(u.village.economy)
 	visible = true
 	_rebuild()
@@ -78,14 +76,12 @@ func refresh() -> void:
 		close()
 		return
 	if _state() != _shown:
-		var picked := _pending > 0.0
-		_pending = 0.0
+		var picked := _picked
+		_picked = false
 		_rebuild()
 		if picked and not _anything_buyable():
 			close()
 		return
-	if _pending > 0.0 and _now() > _pending:
-		_pending = 0.0
 	_refresh_buttons()
 
 
@@ -293,7 +289,7 @@ func _refresh_once() -> void:
 
 
 func _refresh_buttons() -> void:
-	var ok_unit := unit.is_available() and _pending <= 0.0
+	var ok_unit := unit.is_available() and not _picked
 	for c in cards:
 		c.set_state(ok_unit, game.economy.can_afford_cost(c.cost))
 
@@ -308,20 +304,12 @@ func _anything_buyable() -> bool:
 
 
 func _pick(to: StringName) -> void:
-	if not is_instance_valid(unit) or _pending > 0.0:
+	if not is_instance_valid(unit) or _picked:
 		return
-	var r := game.command("upgrade_unit", {"unit": unit.nid, "to": String(to)})
-	if not r["ok"]:
-		failed.emit(r["error"])
-		return
-	_pending = _now() + PENDING_TIME
+	_picked = true
 	_refresh_buttons()
-	refresh()  # (the host has upgraded it already; a co-op client waits for the news)
-	upgraded.emit()
-
-
-static func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	var nid := unit.nid
+	game.command("upgrade_unit", {"unit": nid, "to": String(to)}, _on_pick_answered.bind(nid))
 
 
 ## A number for a card: whole from 10 on, else with one decimal ("4.5", "12").
@@ -330,3 +318,20 @@ static func _num(x: float) -> String:
 		return str(roundi(x))
 	var s := "%.1f" % x
 	return s.trim_suffix(".0")
+
+
+## The answer to an upgrade picked for the unit with id `nid` (the unit has
+## changed by then, on a co-op client too): a refusal is told; a success
+## shows the unit as it is now, or closes if nothing more can be bought.
+## Either way the buttons work again.
+func _on_pick_answered(r: Dictionary, nid: int) -> void:
+	if not r["ok"]:
+		failed.emit(str(r["error"]))
+	else:
+		upgraded.emit()
+	if not visible or not is_instance_valid(unit) or unit.nid != nid:
+		return
+	refresh()
+	_picked = false
+	if visible and is_instance_valid(unit):
+		_refresh_buttons()

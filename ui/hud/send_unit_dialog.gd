@@ -6,9 +6,9 @@ extends Dialog
 
 ## A command was refused (the Hud shows a toast).
 signal failed(error: String)
-## `who` set off for `village_name` (the Hud shows a toast and forgets the
-## selected reserve card).
-signal sent(who: MilitaryUnit, village_name: String)
+## The unit with id `unit_id`, named `unit_name`, set off for `village_name`
+## (the Hud shows a toast and forgets the selected reserve card).
+signal sent(unit_id: int, unit_name: String, village_name: String)
 
 ## The unit to send (null: closed).
 var unit: MilitaryUnit
@@ -17,6 +17,8 @@ var target := -1
 
 var _game: Game
 var _village: Village
+## The unit was sent and waits for its answer: Go is off.
+var _waiting := false
 
 @onready var target_button: Button = %Target
 @onready var go_button: Button = %Go
@@ -65,7 +67,7 @@ func refresh() -> void:
 	if unit:
 		title.text = "Send %s (level %d)" % [unit.display_name(), unit.level + 1]
 	target_button.text = "To: %s   (tap to change)" % Hud.village_text(_game, target)
-	go_button.disabled = not _sendable() or target < 0
+	go_button.disabled = not _sendable() or target < 0 or _waiting
 
 
 ## The unit is still in the reserve (it may have been stationed or sent meanwhile).
@@ -73,11 +75,20 @@ func _sendable() -> bool:
 	return is_instance_valid(unit) and _village.army.reserve().has(unit)
 
 
+## Sends the unit; Go stays off until the answer (a co-op client waits for
+## the host), which closes the dialog or, refused, says why.
 func _send() -> void:
-	var u := unit
-	var r := _game.command("send_unit", {"unit": u.nid, "target": target})
-	if r["ok"]:
-		sent.emit(u, _game.villages[target].village_name)
-		close()
-	else:
-		failed.emit(str(r["error"]))
+	var nid := unit.nid
+	var who := unit.display_name()
+	var to_name := _game.villages[target].village_name
+	_waiting = true
+	refresh()
+	_game.command("send_unit", {"unit": nid, "target": target}, func(r: Dictionary) -> void:
+		_waiting = false
+		if r["ok"]:
+			sent.emit(nid, who, to_name)
+			if visible and is_instance_valid(unit) and unit.nid == nid:
+				close()
+		else:
+			failed.emit(str(r["error"]))
+		refresh())

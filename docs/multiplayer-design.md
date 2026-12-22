@@ -420,21 +420,53 @@ food") is an Info log line for every player, for now; that may change.
 
 Every player action is a command (`Commands`, `Game.command`): a type plus
 plain arguments (entities by id). The host checks **ownership and validity**
-exactly as in single player, then applies it for the sender's village; a
-refusal comes back as a toast. The full list is the command table in
-`scripts/systems/commands.gd`. A few are special: `set_speed` is host only,
-`debug` works only on a debug-build host. UI-only actions (selection, camera,
-dock, log level, panels) never go to the host.
+exactly as in single player, then applies it for the sender's village. The
+full list is the command table in `scripts/systems/commands.gd`. A few are
+special: `set_speed` is host only, `debug` works only on a debug-build host.
+UI-only actions (selection, camera, dock, log level, panels) never go to the
+host.
 
-The host answers only a refusal, never a success, so on a client
-`Game.command` returns at once with `{"ok": true, "sent": true}`: the command
-went out, not that it worked. A caller must not treat "sent" as done: it
-doesn't select or toast a success, since the host may still refuse, and a
-contradicting second toast would follow. Where the client can check the
-command itself, it does so before sending and shows the error at once (a
-tap or drop that stations a unit: `Army.station_error`, through
-`Game._order_station`), so the usual mistakes never reach the host and a late
-refusal is left for a real race (another player took the slot first).
+**Every command gets an answer.** The client numbers each command it sends;
+the host answers every one, success or refusal, with the full result (the
+same dictionary `Commands.submit` returns, extras such as a new building's
+`id` included), tied to that number. Request and answer, not a stream of
+guesses, because the result is the host's to decide, and the same shape fits a
+later WAN host or a central server.
+
+The answer comes before the snapshot that shows the command's effect (one
+reliable channel, in order), so the client holds it until it has applied the
+next snapshot. Snapshots go out at a fixed rate whether anything changed or
+not, so the wait is at most one interval. When a caller's callback runs, the
+world on the client already shows what the command did, exactly as on the
+host, where the callback runs at once. Callers never have to tell "answered"
+from "arrived".
+
+`Game.command(type, args, done)` still returns at once (on a client only a
+pending marker, `"sent"`), and `done` gets the result once it is known. A
+command sent without `done` shows a refusal as a toast (`Net.command_refused`);
+with `done`, the caller handles both outcomes. Pending callbacks are dropped
+when the session ends (`Net.leave`), with no timeouts: a host that stops
+answering ends the session anyway. A callback must not capture an object that
+may be freed meanwhile (it captures ids and looks them up), and a late answer
+never changes the mode the player is in: only a toast or the selection waits.
+
+How the UI uses this, by what the player needs to see:
+
+- **The button stays off until the answer** where the UI would otherwise act
+  twice or close too soon: dialogs and confirms that close only on success
+  (sending a caravan or a unit, retiring a villager, a final research choice,
+  a unit upgrade) and the market's one-of-a-kind items and relics. No loading
+  text: on LAN the answer is too quick for one to read.
+- **Acts at once, the feedback waits** where the action is a gesture: a tap
+  or drop that stations or moves a unit closes the mode and ends the drag at
+  once, and the toast and the selected post follow the answer; placing a
+  building closes the build mode at once. These are checked on the client
+  first (`Army.station_error`, `Construction.placement_error`), so the usual
+  mistakes are refused at once and a late refusal is left for a real race
+  (another player took the slot first). Keys that toast a result (the hero's
+  level, repair-all's count) read it from the answer.
+- **Fire and forget** where the effect shows by itself (resources, a building
+  menu's action, recruiting, buying goods): no callback, a refusal is a toast.
 
 ### 8.4 Snapshots (host → each client)
 
@@ -506,8 +538,9 @@ refusal is left for a real race (another player took the slot first).
 
 1. **Command layer.** One `Commands` node (`scripts/systems/commands.gd`):
    `Game.command` applies a command locally in single player and on the host,
-   or sends it to the host from a client (`Net.send_command`). All UI goes
-   through it instead of calling the systems directly.
+   or sends it to the host from a client (`Net.send_command`), whose answer
+   comes back to the caller's `done` callback (§8.3). All UI goes through it
+   instead of calling the systems directly.
 2. **Village object.** One `Village` per player (`scripts/systems/village.gd`):
    identity, centre, gates, home spawns, standing / fallen, relics, and its
    own economy, population, construction, army, hero and event log. `World`,

@@ -420,6 +420,11 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     then new, then upgrade: a standing watchtower comes before a better one), and
     everything else (farms, camps, light stones, tear-downs) last. A player who queues a farm
     during a siege still sees the walls repaired first.
+  - **Repair-all pays in the same order** (`Construction.repair_all`, Shift+Q): when the
+    material doesn't cover every damaged building, it goes to the most urgent bucket first
+    (`repair_bucket`), then the nearest, and a job it can't afford is skipped for a cheaper one
+    further down. Ordering by distance alone would mend a nearby barracks while the gate stays
+    broken.
   - **Within a bucket:** started jobs first (finishing beats starting), then the lowest score:
     distance from the builder (from the village centre while at home) minus a credit for age
     (`age_tiles_per_min`, `Building.queued_at`), so the nearest goes first (little walking) but

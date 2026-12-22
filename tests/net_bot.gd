@@ -159,6 +159,13 @@ func _host() -> void:
 	game.world.remove_tree(_tree_near(game.map, v1.center))  # (as a forester does: the client should see it gone)
 	v1.hero.max_hp = 5000.0
 	v1.hero.hp = 5000.0
+	# Two of the client's pieces damaged, and material to mend them, for its
+	# repair-all (_client).
+	var hurt := v1.buildings().filter(func(b: Building) -> bool: return b is StaticPiece and b.complete and not b.devastated).slice(0, 2)
+	for b: Building in hurt:
+		b.hp = b.max_hp() * 0.5
+	v1.economy.add("materials", 200)
+	check(hurt.size() == 2 and hurt.all(func(b: Building) -> bool: return b.can_repair()), "two of the client's pieces are damaged")
 	var heard: Array[String] = []
 	Sfx.played.connect(func(sn: String) -> void: heard.append(sn))
 	var ordered := await wait_until(func() -> bool: return v1.hero.camp_target == camp, 60.0)
@@ -573,6 +580,31 @@ func _client_bad_drops(game: Game, mine: Village) -> void:
 	Net.command_refused.disconnect(on_refused)
 
 
+## Dropping a reserve unit on a post it can go to: the drop is taken at once,
+## but the post is selected and the toast shown only when the host's answer
+## comes, and by then the unit is on its way here too.
+func _client_good_drop(game: Game, mine: Village) -> void:
+	var archer: MilitaryUnit = mine.army.units[0]
+	var at := Vector2.INF
+	var post: MilitaryPost = null
+	for dy in range(-12, 13):
+		for dx in range(-12, 13):
+			var w := Iso.tile_to_world(mine.center + Vector2i(dx, dy))
+			var p := game.post_for(archer, game.world.pick_post(w)) as MilitaryPost
+			if p != null and at == Vector2.INF and game.army.station_error(archer, p) == "":
+				at = w
+				post = p
+	check(post != null, "found a post near our village the archer can go to")
+	if post == null:
+		return
+	game.deselect()
+	var went := game.drop_unit(archer, game.camera.world_to_screen(at))
+	check(went and game.selected == null, "a good drop is taken at once; nothing is selected before the host answers")
+	var shown: Building = (post as HallBench).hall if post is HallBench else post
+	var picked := await wait_until(func() -> bool: return game.selected == shown, 10.0)
+	check(picked and archer.state != MilitaryUnit.State.RESERVE, "the answer selects the post, and the archer has left the reserve by then")
+
+
 func _client_rider() -> void:
 	var seen: Array[Enemy] = []
 	var found := await wait_until(func() -> bool:
@@ -697,20 +729,41 @@ func _client() -> void:
 	check(wrong.is_empty(), "trees show exactly on our explored tiles (%d wrong of %d)" % [wrong.size(), props.size()])
 	var heard: Array[String] = []
 	Sfx.played.connect(func(sn: String) -> void: heard.append(sn))
-	game.command("recruit_unit", {"kind": "archer"})
+	# The host answers every command; the answer waits for the snapshot that
+	# shows its effect (docs/multiplayer-design.md §8.3).
+	var recruit_answer := {}
+	var marker := game.command("recruit_unit", {"kind": "archer"}, func(r: Dictionary) -> void:
+		recruit_answer.merge(r)
+		recruit_answer["here"] = mine.army.units.any(func(u: MilitaryUnit) -> bool: return u.nid == int(r.get("id", 0))))
+	check(marker.has("sent") and recruit_answer.is_empty() and Net.pending_count() == 1, "a command returns at once and waits for the host's answer")
 	var got := await wait_until(func() -> bool: return mine.army.units.size() == 1)
+	var answered := await wait_until(func() -> bool: return not recruit_answer.is_empty(), 10.0)
+	check(answered and recruit_answer.get("ok", false) and int(recruit_answer.get("id", 0)) > 0 and recruit_answer.get("here", false) and Net.pending_count() == 0, "the answer reaches done with the new archer's id, and the archer is already here then %s" % str(recruit_answer))
 	var rang := await wait_until(func() -> bool: return heard.has("recruit"), 10.0)
 	check(rang, "the host sends us our own village's sounds: the recruit %s" % str(heard))
 	check(got and is_equal_approx(mine.economy.amount("gold"), Config.START_GOLD - MilitaryData.find(&"archer").cost.gold), "a command goes to the host; the new archer and the gold come back")
 	await _client_bad_drops(game, mine)
+	await _client_good_drop(game, mine)
 	var refused := []
 	Net.command_refused.connect(func(t: String, e: String) -> void: refused.append([t, e]))
 	game.command("set_speed", {"index": 1})
 	var no := await wait_until(func() -> bool: return refused.any(func(r: Array) -> bool: return r[0] == "set_speed" and r[1] == "The host sets the speed"), 10.0)
 	check(no and game.hud.top_bar.speed_button.disabled, "only the host sets the speed (our speed button is off)")
+	var speed_answer := []
+	var refusals := refused.size()
+	game.command("set_speed", {"index": 2}, func(r: Dictionary) -> void: speed_answer.append(r))
+	var speed_told := await wait_until(func() -> bool: return not speed_answer.is_empty(), 10.0)
+	await seconds(0.5)
+	check(speed_told and not speed_answer[0]["ok"] and speed_answer[0]["error"] == "The host sets the speed" and refused.size() == refusals, "a refusal goes to done, and no second toast comes %s" % str(speed_answer))
 	game.command("send_caravan", {"target": 0, "gold": 50})
 	var paid := await wait_until(func() -> bool: return mine.economy.amount("gold") <= Config.START_GOLD - MilitaryData.find(&"archer").cost.gold - 50 + 0.5, 10.0)
 	check(paid, "sending a caravan to the host's village")
+	# Repair-all is one command: its answer counts what was queued.
+	var repair_answer := []
+	game.command("repair_all", {}, func(r: Dictionary) -> void: repair_answer.append(r))
+	var repaired := await wait_until(func() -> bool: return not repair_answer.is_empty(), 10.0)
+	var queued := int(repair_answer[0].get("queued", 0)) if repaired else 0
+	check(repaired and repair_answer[0]["ok"] and queued >= 2 and int(repair_answer[0].get("left", -1)) == 0, "repair-all's answer counts the repairs the host queued %s" % str(repair_answer))
 	game.hud.open_settings()
 	check(game.hud.settings.visible and not get_tree().paused and not game.hud.settings.gray.visible and game.hud.settings.title_button.text == "Leave game", "our settings don't pause the game (it keeps running)")
 	game.hud.close_settings()
@@ -727,3 +780,8 @@ func _client() -> void:
 	await get_tree().process_frame
 	var outs := hud.end_screen.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree())
 	check(outs.size() == 1 and outs[0].text == "Main menu" and not hud.pause_veil.gray.visible, "the session-ended dialog has a single Main menu button (%s)" % str(outs.map(func(b: Button) -> String: return b.text)))
+	# Leaving forgets the commands still waiting for an answer.
+	game.command("hero_mode", {"mode": 0}, func(_r: Dictionary) -> void: pass)
+	var waiting := Net.pending_count()
+	Net.leave()
+	check(waiting == 1 and Net.pending_count() == 0, "leaving the session forgets the commands still waiting for an answer (%d waited)" % waiting)

@@ -490,6 +490,7 @@ func _test_unit_keys() -> void:
 	hud.game_keys._unhandled_key_input(shift_q)
 	check(not near_b.repairing and not far_b.repairing, "Shift+Q with nothing damaged does nothing")
 	game.economy.add("materials", -1000)
+	await _repair_all_short(near_b, shift_q)
 	# V: the villager list.
 	hud.game_keys._unhandled_key_input(_press(KEY_V))
 	var opened := hud.people_panel.visible
@@ -817,3 +818,44 @@ func _test_hotkeys() -> void:
 	check(not hud.settings.visible and Game.SPEEDS[hud.game.speed_index] == 0.0, "paused before the settings: still paused after")
 	hud.set_speed_index(Game.SPEEDS.find(1.0))
 	Engine.time_scale = scale
+
+
+## Shift+Q with too little building material (Construction.repair_all): the
+## build queue's most urgent bucket first, however near the rest is (a wall
+## before a nearer destroyed hut), and a job it can't afford is skipped for a
+## cheaper one further down (a wall tower after a badly damaged wall).
+func _repair_all_short(tower: Building, shift_q: InputEventKey) -> void:
+	var hud: Hud = game.hud
+	var v := game.player_village
+	var centre := Vector2(v.center)
+	var wall: Building = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall")[0]
+	var empty := v.huts().filter(func(b: Building) -> bool: return not is_instance_valid((b as Hut).resident) and not (b as Hut).ruined)
+	check(not empty.is_empty(), "an empty hut to burn")
+	if empty.is_empty():
+		return
+	var hut: Hut = empty[0]
+	var stock := game.economy.amount("materials")
+	hut.destroy()
+	wall.hp = wall.max_hp() * 0.5
+	var wall_cost := int(wall.repair_cost()["materials"])
+	game.economy.add("materials", wall_cost - game.economy.amount("materials"))
+	check(Vector2(hut.tile).distance_to(centre) < Vector2(wall.tile).distance_to(centre), "the destroyed hut is nearer the centre than the wall")
+	hud.game_keys._unhandled_key_input(shift_q)
+	var last: Toast = hud.toasts.get_child(hud.toasts.get_child_count() - 1)
+	check(wall.repairing and hut.ruined and hut.complete, "too little material: the wall's repair (a more urgent bucket) goes before the nearer hut's rebuild")
+	check(last.text == "Repairing 1 (1 left: not enough material)", "the toast counts what was queued and what is left (%s)" % last.text)
+	game.command("cancel_site", {"building": wall.nid})
+	hut.ruined = false
+	hut.refresh()
+	wall.hp = wall.max_hp() * 0.05
+	tower.hp = tower.max_hp() * 0.95
+	var tower_cost := int(tower.repair_cost()["materials"])
+	game.economy.add("materials", tower_cost - game.economy.amount("materials"))
+	check(tower_cost < int(wall.repair_cost()["materials"]), "the badly damaged wall costs more to mend than the wall tower")
+	hud.game_keys._unhandled_key_input(shift_q)
+	check(not wall.repairing and tower.repairing, "a repair it can't afford is skipped: the cheaper wall tower after it is still repaired")
+	game.command("cancel_site", {"building": tower.nid})
+	wall.hp = wall.max_hp()
+	tower.hp = tower.max_hp()
+	game.economy.add("materials", stock - game.economy.amount("materials"))
+	await get_tree().process_frame

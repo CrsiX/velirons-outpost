@@ -142,20 +142,27 @@ func ask_retire(c: Civilian) -> void:
 		failed.emit(err)
 		return
 	_confirm.ask("Retire %s?" % c.label(), UiTheme.GOLD, "%s will leave the village for good, and their hut is free for a new villager. This can't be undone." % c.label().capitalize(),
-		"Retire %s" % c.label(), true, func() -> void:
-			var r := _game.command("retire_villager", {"civilian": c.nid})
-			if r["ok"]:
-				retired.emit(c.label().capitalize())
-				_confirm.close()
-				refresh()
-			else:
-				failed.emit(str(r["error"])))
+		"Retire %s" % c.label(), true, _retire.bind(c.nid, c.label().capitalize()))
+
+
+## The retire question's yes: the confirm button waits for the answer, which
+## closes it (or, refused, says why). Takes the villager's id and name, as it
+## may be gone by the time a co-op host answers.
+func _retire(nid: int, who: String) -> void:
+	var ticket := _confirm.wait()
+	_game.command("retire_villager", {"civilian": nid}, func(r: Dictionary) -> void:
+		_confirm.answered(ticket, r["ok"])
+		if r["ok"]:
+			retired.emit(who)
+		else:
+			failed.emit(str(r["error"]))
+		refresh())
 
 
 func _rebuild_huts() -> void:
-	var r := _game.command("rebuild_all_huts")
-	if not r["ok"]:
-		failed.emit(str(r["error"]))
-	elif int(r.get("left", 0)) > 0:
-		failed.emit("Not enough building material for %d more" % int(r["left"]))
-	refresh()
+	_game.command("rebuild_all_huts", {}, func(r: Dictionary) -> void:
+		if not r["ok"]:
+			failed.emit(str(r["error"]))
+		elif int(r.get("left", 0)) > 0:
+			failed.emit("Not enough building material for %d more" % int(r["left"]))
+		refresh())

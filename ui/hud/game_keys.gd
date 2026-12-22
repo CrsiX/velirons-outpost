@@ -216,34 +216,17 @@ func repair() -> void:
 		_refresh_selected()
 
 
-## Shift+Q: Q for every damaged building and destroyed hut of the village, one
-## `repair` / `rebuild_hut` command each, nearest to the village centre first (so
-## the build queue's age favours the nearest), until the building material runs out.
+## Shift+Q: every damaged building and destroyed hut of the village repaired
+## (rebuilt), the most urgent first, as far as the building material goes
+## (the `repair_all` command, Construction.repair_all). Nothing to repair:
+## nothing happens.
 func repair_all() -> void:
-	var v := game.player_village
-	var centre := Vector2(v.center)
-	var jobs: Array[Building] = []
-	for b in v.buildings():
-		var h := b as Hut
-		if h != null:
-			if h.ruined and h.complete:
-				jobs.append(b)
-		elif not b is Warehouse and b.can_repair():
-			jobs.append(b)
-	if jobs.is_empty():
+	if game.player_village.construction.repair_jobs().is_empty():
 		return
-	jobs.sort_custom(func(a: Building, b: Building) -> bool: return Vector2(a.tile).distance_to(centre) < Vector2(b.tile).distance_to(centre))
-	var n := 0
-	for b in jobs:
-		var r := game.command("rebuild_hut" if b is Hut else "repair", {"building": b.nid})
-		if not r["ok"]:
-			if n == 0:
-				hud.toast(r["error"], UiTheme.BAD)  # (a scenario's lock, or no material)
-				return
-			break
-		n += 1
-	hud.toast("Repairing %d" % n + (" (%d left: not enough material)" % (jobs.size() - n) if n < jobs.size() else ""))
-	_refresh_selected()
+	_do_then("repair_all", {}, func(r: Dictionary) -> void:
+		var left := int(r.get("left", 0))
+		hud.toast("Repairing %d" % int(r.get("queued", 0)) + (" (%d left: not enough material)" % left if left > 0 else ""))
+		_refresh_selected())
 
 
 func _refresh_selected() -> void:
@@ -259,8 +242,8 @@ func hero_level_up() -> void:
 	var h: Hero = game.hero
 	if h == null or h.village != game.player_village or not h.can_level_up():
 		return
-	if _do("hero_level_up")["ok"]:
-		hud.toast("Hero: level %d" % (h.level + 1))
+	_do_then("hero_level_up", {}, func(r: Dictionary) -> void:
+		hud.toast("Hero: level %d" % (int(r.get("level", 0)) + 1)))
 
 
 ## P / B / E / G / Y / R: the hero switches to that mode now (like her panel's
@@ -268,8 +251,8 @@ func hero_level_up() -> void:
 func hero_mode(mode: int) -> void:
 	if game.hero == null:
 		return
-	if _do("hero_mode", {"mode": mode})["ok"]:
-		hud.toast("Hero: %s" % Hero.MODE_WORDS[mode])
+	_do_then("hero_mode", {"mode": mode}, func(_r: Dictionary) -> void:
+		hud.toast("Hero: %s" % Hero.MODE_WORDS[mode]))
 
 
 # --- the game and the window -----------------------------------------------------------------
@@ -311,3 +294,14 @@ func _do(type: String, args: Dictionary = {}) -> Dictionary:
 	if not r["ok"]:
 		hud.toast(r["error"], UiTheme.BAD)
 	return r
+
+
+## Runs a command for the player's village and, once it is answered (a co-op
+## client waits for the host), `on_ok` with its result; a refusal shows as a
+## toast.
+func _do_then(type: String, args: Dictionary, on_ok: Callable) -> void:
+	game.command(type, args, func(r: Dictionary) -> void:
+		if r["ok"]:
+			on_ok.call(r)
+		else:
+			hud.toast(str(r["error"]), UiTheme.BAD))

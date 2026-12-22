@@ -461,9 +461,9 @@ func _build_help_dialogs() -> void:
 	_root.add_child(send_unit_dialog)
 	send_unit_dialog.bind(game)
 	send_unit_dialog.failed.connect(func(error: String) -> void: toast(error, UiTheme.BAD))
-	send_unit_dialog.sent.connect(func(u: MilitaryUnit, to: String) -> void:
-		toast("The %s sets off for %s" % [u.display_name().to_lower(), to], UiTheme.GOLD)
-		if army_page.selected_unit == u:
+	send_unit_dialog.sent.connect(func(unit_id: int, unit_name: String, to: String) -> void:
+		toast("The %s sets off for %s" % [unit_name.to_lower(), to], UiTheme.GOLD)
+		if is_instance_valid(army_page.selected_unit) and army_page.selected_unit.nid == unit_id:
 			army_page.selected_unit = null
 		army_page.queue_refresh())
 

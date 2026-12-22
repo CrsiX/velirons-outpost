@@ -23,6 +23,7 @@ const HANDLERS := {
 	"rebuild_all_huts": "_rebuild_all_huts",
 	"upgrade_tower": "_upgrade_tower",
 	"repair": "_repair",
+	"repair_all": "_repair_all",
 	"research": "_research",
 	"cancel_research": "_cancel_research",
 	"set_targeting": "_set_targeting",
@@ -366,6 +367,17 @@ func _repair(v: Village, a: Dictionary) -> Dictionary:
 	if not v.economy.can_afford(b.repair_cost()):
 		return fail("Not enough building material")
 	return ok() if v.construction.order_repair(b) else fail("Can't repair that now")
+
+
+## Every damaged building and destroyed hut, the most urgent first, as far as
+## the building material goes (Construction.repair_all).
+func _repair_all(v: Village, _a: Dictionary) -> Dictionary:
+	if v.construction.repair_jobs().is_empty():
+		return fail("Nothing to repair")
+	var done := v.construction.repair_all()
+	if done.x == 0:
+		return fail("Not enough building material")
+	return ok({"queued": done.x, "left": done.y})
 
 
 # --- advancements (docs/advancements-design.md) ----------------------------------------

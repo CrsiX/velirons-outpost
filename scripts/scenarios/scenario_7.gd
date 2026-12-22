@@ -98,7 +98,7 @@ const DRUID := &"druid"
 const GROVE_WAVE := 5
 const GROVE_BAND := {"goblin": 4, "skeleton": 4, "orc": 2, "witch": 1}
 ## What Fiona's people won't do for Brenna yet, by trust.
-const LOCKED_OUT: Array[String] = ["place_building", "repair", "rebuild_hut", "rebuild_all_huts", "upgrade_tower", "tear_down", "recruit_villager", "retire_villager", "assign_worker", "unassign_worker", "assign_miner", "unassign_miner", "restore_ruin"]
+const LOCKED_OUT: Array[String] = ["place_building", "repair", "repair_all", "rebuild_hut", "rebuild_all_huts", "upgrade_tower", "tear_down", "recruit_villager", "retire_villager", "assign_worker", "unassign_worker", "assign_miner", "unassign_miner", "restore_ruin"]
 const LOCKED_IN: Array[String] = ["place_building"]
 
 

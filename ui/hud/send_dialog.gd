@@ -21,6 +21,8 @@ var rows := {}
 
 var _game: Game
 var _village: Village
+## A caravan was sent and waits for its answer: Send is off.
+var _waiting := false
 
 @onready var row_box: VBoxContainer = %Rows
 @onready var target_button: Button = %Target
@@ -83,18 +85,24 @@ func refresh() -> void:
 	target_button.text = "To: %s   (tap to change)" % Hud.village_text(_game, target)
 	var to_name := _game.villages[target].village_name if target >= 0 else "-"
 	tax_label.text = "Tax %d %%: %s receives %s" % [roundi(tax * 100.0), to_name, ", ".join(got) if not got.is_empty() else "nothing yet"]
-	send_button.disabled = got.is_empty() or target < 0
+	send_button.disabled = got.is_empty() or target < 0 or _waiting
 
 
+## Sends the caravan; Send stays off until the answer (a co-op client waits
+## for the host), which closes the dialog or, refused, keeps the amounts.
 func _send() -> void:
 	var args := {"target": target}
 	args.merge(amounts)
-	var r := _game.command("send_caravan", args)
-	if r["ok"]:
-		sent.emit(_game.villages[target].village_name)
-		for res: String in amounts:
-			amounts[res] = 0
-		close()
-	else:
-		failed.emit(str(r["error"]))
+	var to_name := _game.villages[target].village_name
+	_waiting = true
 	refresh()
+	_game.command("send_caravan", args, func(r: Dictionary) -> void:
+		_waiting = false
+		if r["ok"]:
+			sent.emit(to_name)
+			for res: String in amounts:
+				amounts[res] = 0
+			close()
+		else:
+			failed.emit(str(r["error"]))
+		refresh())

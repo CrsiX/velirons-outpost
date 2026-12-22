@@ -580,12 +580,14 @@ func _on_tapped(world_pos: Vector2) -> void:
 			else:
 				_try_place(tile)
 		Mode.STATION:
-			var p := post_for(station_unit, world.pick_post(world_pos)) as MilitaryPost
-			var r := _order_station(station_unit, p)
-			if r["ok"]:
+			var unit := station_unit
+			var p := post_for(unit, world.pick_post(world_pos)) as MilitaryPost
+			var err := army.station_error(unit, p)
+			if err != "":
+				hud.toast(err, UiTheme.BAD)
+			else:
 				cancel_mode()
-				if not r.has("sent"):
-					select(_shown(p))
+				_order_station(unit, p)
 		_:
 			_tap_select(world_pos)
 
@@ -595,13 +597,19 @@ func _on_hovered(world_pos: Vector2) -> void:
 		_preview(Iso.to_tile(world_pos))
 
 
+## Places the building being picked at `tile`. Checked here first (the same
+## check as the ghost), so the mode stays open on a refusal and closes at once
+## on a co-op client too; a refusal only the host sees comes back as a toast.
 func _try_place(tile: Vector2i) -> bool:
-	var r := command("place_building", {"kind": String(build_kind), "tile": tile})
+	var err := construction.placement_error(build_kind, tile)
+	var r := Commands.fail(err) if err != "" else command("place_building", {"kind": String(build_kind), "tile": tile}, _on_place_answered)
 	_preview(tile)
 	if not r["ok"]:
-		hud.toast(r["error"], Color("ff9a8a"))
+		if err != "":
+			hud.toast(err, UiTheme.BAD)
 		return false
-	cancel_mode()  # (one building per pick: no stray second one with the next tap)
+	# One building per pick: no stray second one with the next tap.
+	cancel_mode()
 	return true
 
 
@@ -789,16 +797,23 @@ func _drop_stationed(unit: MilitaryUnit, screen_pos: Vector2) -> void:
 	var partner := swap_partner(unit, screen_pos)
 	if partner != null:
 		events.debug("drag %s from %s onto %s on %s (swap)" % [unit.label(), from.label(), partner.label(), partner.post.label()])
-		command("swap_units", {"unit": unit.nid, "other": partner.nid})
+		var swapped := "The %s and the %s swap places" % [unit.display_name().to_lower(), partner.display_name().to_lower()]
 		deselect()
-		hud.toast("The %s and the %s swap places" % [unit.display_name().to_lower(), partner.display_name().to_lower()], Color("c9a24a"))
+		command("swap_units", {"unit": unit.nid, "other": partner.nid}, func(r: Dictionary) -> void:
+			hud.toast(swapped if r["ok"] else str(r["error"]), UiTheme.GOLD if r["ok"] else UiTheme.BAD))
 		return
 	var target := drop_target(unit, screen_pos)
 	if target != null:
 		events.debug("drag %s from %s to %s" % [unit.label(), from.label(), target.label()])
-		command("move_unit", {"unit": unit.nid, "post": target.nid})
-		select(target)
-		hud.toast("The %s is on the move" % unit.display_name().to_lower(), Color("c9a24a"))
+		var moving := "The %s is on the move" % unit.display_name().to_lower()
+		var post_id := target.nid
+		deselect()
+		command("move_unit", {"unit": unit.nid, "post": post_id}, func(r: Dictionary) -> void:
+			if not r["ok"]:
+				hud.toast(str(r["error"]), UiTheme.BAD)
+				return
+			hud.toast(moving, UiTheme.GOLD)
+			_select_after_order(post_id))
 	else:
 		events.debug("drag %s from %s dropped on nothing: stays put" % [unit.label(), from.label()])
 
@@ -904,27 +919,35 @@ func drop_unit(unit: MilitaryUnit, screen_pos: Vector2) -> bool:
 	var p := post_for(unit, world.pick_post(camera.screen_to_world(screen_pos))) as MilitaryPost
 	if army.station_error(unit, p) == "":
 		events.debug("drag %s from the reserve to %s" % [unit.label(), p.label()])
-	var r := _order_station(unit, p)
-	if r["ok"] and not r.has("sent"):
-		select(_shown(p))
-	return r["ok"]
+	return _order_station(unit, p)
 
 
-## Orders reserve `unit` to post `p` and toasts the outcome; returns the
-## command's result. Checked here first, so a co-op client never sends what
-## the host would refuse (and `p` may be null: a tap beside every post). A
-## client's result is only "sent" (the host doesn't confirm), so its toast
-## claims no more than that; a later refusal comes as the host's own toast.
-func _order_station(unit: MilitaryUnit, p: MilitaryPost) -> Dictionary:
+## Orders reserve `unit` to post `p`; false (with a toast) if it can't go.
+## Checked here first, so a co-op client never sends what the host would
+## refuse (and `p` may be null: a tap beside every post). The success toast
+## and selecting the post wait for the host's answer (command's `done`).
+func _order_station(unit: MilitaryUnit, p: MilitaryPost) -> bool:
 	var err := army.station_error(unit, p)
-	var r := Commands.fail(err) if err != "" else command("station_unit", {"unit": id_of(unit), "post": id_of(p)})
-	if not r["ok"]:
-		hud.toast(r["error"], UiTheme.BAD)
-	elif r.has("sent"):
-		hud.toast("Orders sent to the %s" % unit.display_name().to_lower(), UiTheme.GOLD)
-	else:
-		hud.toast("The %s is marching out" % unit.display_name().to_lower(), UiTheme.GOLD)
-	return r
+	if err != "":
+		hud.toast(err, UiTheme.BAD)
+		return false
+	var unit_name := unit.display_name().to_lower()
+	var post_id := id_of(p)
+	command("station_unit", {"unit": id_of(unit), "post": post_id}, func(r: Dictionary) -> void:
+		if not r["ok"]:
+			hud.toast(str(r["error"]), UiTheme.BAD)
+			return
+		hud.toast("The %s is marching out" % unit_name, UiTheme.GOLD)
+		_select_after_order(post_id))
+	return true
+
+
+## Selects the post with id `post_id` once the host has confirmed an order
+## to it; not if the player is placing or ordering something else by now.
+func _select_after_order(post_id: int) -> void:
+	var b := entity(post_id) as Building
+	if b != null and mode == Mode.NONE:
+		select(_shown(b))
 
 
 # --- raids and defeat -----------------------------------------------------------------
@@ -1098,12 +1121,21 @@ func play_next_scenario() -> void:
 # --- commands, entity ids, speed ---------------------------------------------------------
 
 ## Runs a player action for the local player's village; see Commands for the
-## types and arguments. Returns {"ok": bool, "error": String, ...}.
-func command(type: String, args: Dictionary = {}) -> Dictionary:
+## types and arguments. Returns {"ok": bool, "error": String, ...} at once.
+## `done` gets that result too: here straight away, on a co-op client once
+## the host's answer has come and the world shows the command's effect
+## (docs/multiplayer-design.md §8.3). A client's own return value is only the pending
+## marker {"ok": true, "sent": true}; without a `done`, a refusal comes back
+## as a toast (Net.command_refused). `done` must not capture objects that may
+## be freed before the reply: capture their ids (entity).
+func command(type: String, args: Dictionary = {}, done: Callable = Callable()) -> Dictionary:
 	if is_client:
-		Net.send_command(type, args)  # the host applies it; a refusal comes back as a toast
+		Net.send_command(type, args, done)
 		return {"ok": true, "sent": true}
-	return commands.submit(player_village, type, args)
+	var r := commands.submit(player_village, type, args)
+	if done.is_valid():
+		done.call(r)
+	return r
 
 
 ## Gives `o` (a Building, unit, corpse or MilitaryUnit) an id that commands and
@@ -1476,3 +1508,9 @@ func load_save(path: String) -> String:
 	if networked:
 		return "A co-op game is resumed from the lobby"
 	return SaveGame.start(path, get_tree())
+
+
+## The host's answer to placing a building (_try_place): a refusal is told.
+func _on_place_answered(r: Dictionary) -> void:
+	if not r["ok"]:
+		hud.toast(str(r["error"]), UiTheme.BAD)

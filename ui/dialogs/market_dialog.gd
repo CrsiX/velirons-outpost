@@ -52,6 +52,9 @@ var _shown := ""  # what the shelves were built from
 var _details_shown := ""  # the details' shape last fitted
 var _details_w := 0.0
 var _tick := 0.0
+## The tile whose one-of-a-kind command waits for its answer (its buttons are
+## off), or "".
+var _waiting_on := ""
 
 @onready var upgrade_button: RichButton = %Upgrade
 ## The market's state in one line (wrapped on a narrow screen).
@@ -353,7 +356,7 @@ func details(key: String) -> Dictionary:
 			d["note"] = "The guild's next caravan brings a new offer."
 			var err := m.item_buy_error(id)
 			buttons.append({"text": "Buy  (%s)" % Config.cost_icons({"gold": Market.offer_price(id)}), "disabled": err != "", "why": err, "style": "primary",
-				"action": func() -> void: _command("market_buy_item", {"building": m.nid, "item": id})})
+				"action": func() -> void: _command("market_buy_item", {"building": m.nid, "item": id}, true)})
 		"relic":
 			_item_text(d, arg)
 			d["note"] = "On offer for %s more of the trader's time here%s." % [_minutes(maxf(0.0, MarketData.instance().relic_after - m.stationed)), "" if m.is_open() else " (he is away: it waits)"]
@@ -361,7 +364,7 @@ func details(key: String) -> Dictionary:
 				d["note"] += " You have one: a second does nothing more."
 			var err := m.item_buy_error(arg)
 			buttons.append({"text": "Buy  (%s)" % Config.cost_icons({"gold": Market.offer_price(arg)}), "disabled": err != "", "why": err, "style": "primary",
-				"action": func() -> void: _command("market_buy_item", {"building": m.nid, "item": arg})})
+				"action": func() -> void: _command("market_buy_item", {"building": m.nid, "item": arg}, true)})
 		"next_relic":
 			d["art"] = "icon_lock"
 			d["name"] = "The next relic"
@@ -382,12 +385,12 @@ func details(key: String) -> Dictionary:
 					d["note"] = "The guild pays %d. At %d gold it waits for another player to buy it; you can take it back until then." % [guild, at]
 				var err := m.sell_item_error(arg, at)
 				buttons.append({"text": "Sell for %s" % Config.cost_icons({"gold": at}), "disabled": err != "", "why": err, "style": "good",
-					"action": func() -> void: _command("market_sell_item", {"building": m.nid, "item": arg, "price": at})})
+					"action": func() -> void: _command("market_sell_item", {"building": m.nid, "item": arg, "price": at}, true)})
 			else:
 				d["note"] = "The guild buys it at once; your trader packs it and the gold comes when the caravan reaches the map edge."
 				var err := m.sell_item_error(arg, -1)
 				buttons.append({"text": "Sell to the guild for %s" % Config.cost_icons({"gold": guild}), "disabled": err != "", "why": err, "style": "good",
-					"action": func() -> void: _command("market_sell_item", {"building": m.nid, "item": arg, "price": -1})})
+					"action": func() -> void: _command("market_sell_item", {"building": m.nid, "item": arg, "price": -1}, true)})
 		"sale":
 			var s := m.sale(int(arg))
 			if s.is_empty():
@@ -410,7 +413,7 @@ func details(key: String) -> Dictionary:
 				var u := int(s["u"])
 				var err := m.take_back_item_error(u)
 				buttons.append({"text": "Take back", "disabled": err != "", "why": err, "style": "",
-					"action": func() -> void: _command("market_take_back_item", {"building": m.nid, "sale": u})})
+					"action": func() -> void: _command("market_take_back_item", {"building": m.nid, "sale": u}, true)})
 		"theirs":
 			var seller := int(arg)
 			var u := int(key.get_slice(":", 2))
@@ -427,7 +430,10 @@ func details(key: String) -> Dictionary:
 					d["note"] += " A duplicate: you have one, it does nothing more."
 				var err := m.buy_sale_error(seller, u)
 				buttons.append({"text": "Buy  (%s)" % Config.cost_icons({"gold": int(it["price"])}), "disabled": err != "", "why": err, "style": "primary",
-					"action": func() -> void: _command("market_buy_sale", {"building": m.nid, "seller": seller, "sale": u})})
+					"action": func() -> void: _command("market_buy_sale", {"building": m.nid, "seller": seller, "sale": u}, true)})
+	if key == _waiting_on:
+		for b: Dictionary in buttons:
+			b["disabled"] = true
 	return d
 
 
@@ -566,15 +572,26 @@ func press_button() -> void:
 		_press(0)
 
 
-func _command(type: String, args: Dictionary = {}) -> bool:
-	var res := _game.command(type, args)
-	if not res["ok"]:
-		failed.emit(str(res["error"]))
-		return false
-	price_for = ""  # (a new asking price for whatever is selected next)
-	refresh()
-	acted.emit()
-	return true
+## Runs a command; when it is answered (a co-op client waits for the host),
+## a refusal is told, or the dialog refreshes. `one_of_a_kind`: it buys,
+## sells or takes back a single item or relic, so the selected tile's buttons
+## are off until the answer (a second press would only be refused).
+func _command(type: String, args: Dictionary = {}, one_of_a_kind := false) -> void:
+	var key := selected
+	if one_of_a_kind:
+		_waiting_on = key
+		refresh()
+	_game.command(type, args, func(res: Dictionary) -> void:
+		if one_of_a_kind and _waiting_on == key:
+			_waiting_on = ""
+		if not res["ok"]:
+			failed.emit(str(res["error"]))
+			refresh()
+			return
+		# A new asking price for whatever is selected next.
+		price_for = ""
+		refresh()
+		acted.emit())
 
 
 # --- keys --------------------------------------------------------------------------------------

@@ -604,8 +604,9 @@ under it.
   - Keys that act on a selection (upgrade, repair, withdraw) mirror the panel buttons and toast why
     they refuse.
   - Shift turns a key into its bulk or "at once" form: Shift+Q repairs every damaged building and
-    destroyed hut (`GameKeys.repair_all`: the same commands as Q, nearest the village centre
-    first so the build queue's age favours the nearest, until the material runs out), Shift+X
+    destroyed hut (`GameKeys.repair_all`, one `repair_all` command: the host orders them by the
+    build queue's bucket, then nearest the village centre, so short material goes to the most
+    urgent; one it can't afford is skipped for a cheaper one further down), Shift+X
     levels the hero up when she has the XP (her panel's *Level up*).
   - Keys that find things (Tab through posted units, N for a workplace without its worker, H for the
     hero, Z for the village) move the view as well as selecting, because finding is the point. Tab

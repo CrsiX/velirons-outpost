@@ -180,6 +180,46 @@ func rebuild_all_huts() -> int:
 	return n
 
 
+## Every repair the village could order now, most urgent first: damaged
+## buildings (not the warehouse, which can't be repaired) and destroyed huts,
+## by the build queue's bucket for a repair, then nearest the village centre.
+func repair_jobs() -> Array[Building]:
+	var out: Array[Building] = []
+	for b in village.buildings():
+		var h := b as Hut
+		if h != null:
+			if h.ruined and h.complete:
+				out.append(b)
+		elif not b is Warehouse and b.can_repair():
+			out.append(b)
+	var c := Vector2(village.center)
+	var rank := {}
+	for b in out:
+		rank[b.get_instance_id()] = repair_bucket(b)
+	out.sort_custom(func(a: Building, b: Building) -> bool:
+		var ra: int = rank[a.get_instance_id()]
+		var rb: int = rank[b.get_instance_id()]
+		if ra != rb:
+			return ra < rb
+		return Vector2(a.tile).distance_to(c) < Vector2(b.tile).distance_to(c))
+	return out
+
+
+## Orders every repair of repair_jobs() the building material pays for, the
+## most urgent first; one it can't afford is skipped, so what is left still
+## pays for a cheaper one further down. Returns how many were queued and how
+## many are left: Vector2i(queued, left).
+func repair_all() -> Vector2i:
+	var jobs := repair_jobs()
+	var n := 0
+	for b in jobs:
+		var h := b as Hut
+		var ordered := order_rebuild(h) if h != null else order_repair(b)
+		if ordered:
+			n += 1
+	return Vector2i(n, jobs.size() - n)
+
+
 ## The best job for `builder` (Config.BUILD_QUEUE_*, BuildQueueData), claimed for it; or null.
 ## Only jobs within `max_dist` tiles of it (a builder going straight on from
 ## one job to the next). Only a builder (or the hero) picking a new job asks,
@@ -234,20 +274,17 @@ func last_stand_job(site: Building) -> bool:
 ## A job's bucket (BuildQueueData.buckets; lower goes first), one lower
 ## while it is demoted (interrupted too often).
 func bucket(site: Building) -> int:
-	var buckets := BuildQueueData.instance().buckets
-	var job := job_type(site)
-	var i := buckets.size() - 1
 	var stand := last_stand_job(site)
-	for j in buckets.size():
-		var b := buckets[j]
-		if b.last_stand and not stand:
-			continue
-		if b.takes(job, site.kind):
-			i = j
-			break
+	var i := _bucket_of(job_type(site), site.kind, stand)
 	if site.interrupts >= Config.BUILD_QUEUE_DEMOTE_AFTER and not stand:
-		i = mini(i + 1, buckets.size() - 1)
+		i = mini(i + 1, BuildQueueData.instance().buckets.size() - 1)
 	return i
+
+
+## The bucket `b`'s repair (a ruined hut's rebuild too) would go to if it were
+## ordered now: how urgent it is.
+func repair_bucket(b: Building) -> int:
+	return _bucket_of("repair", b.kind, b is TownHall and village.last_stand_left() >= 0.0)
 
 
 ## What a job in the queue is: "teardown", "repair" (a ruined hut's rebuild
@@ -586,3 +623,17 @@ func cancel(site: Building) -> void:
 ## What a cancel gave back, for the log.
 func _back_text(back: Dictionary) -> String:
 	return "%s back" % Config.cost_text(back) if not back.is_empty() else "too far along, nothing back"
+
+
+## The first bucket that takes `job` on a building of `kind` (the last one,
+## which takes anything, if none does); `stand`: the town hall's repair
+## during its last stand.
+func _bucket_of(job: String, kind: StringName, stand: bool) -> int:
+	var buckets := BuildQueueData.instance().buckets
+	for j in buckets.size():
+		var b := buckets[j]
+		if b.last_stand and not stand:
+			continue
+		if b.takes(job, kind):
+			return j
+	return buckets.size() - 1
