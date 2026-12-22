@@ -20,6 +20,12 @@ const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
 const CORPSE_SCRIPT := preload("res://scripts/units/corpse.gd")
 const CARAVAN_SCRIPT := preload("res://scripts/units/caravan.gd")
 const TRADE_CARAVAN_SCRIPT := preload("res://scripts/units/trade_caravan.gd")
+## What every body holds (capture writes each one): a body without one is broken.
+const BODY_KEYS: Array[String] = ["game", "map", "live", "objects", "guards", "trees", "fog", "villages", "buildings",
+	"civilians", "units", "elementals", "caravans", "trade", "corpses", "waves", "wrathwoods", "stats"]
+## What every village's entry holds that check() reads, and its hero's.
+const VILLAGE_KEYS: Array[String] = ["res", "relics", "arm", "hero"]
+const HERO_KEYS: Array[String] = ["eq", "gather", "carry"]
 
 
 ## Tests: their own folder instead of Config.SAVE_DIR (never the player's saves).
@@ -109,11 +115,19 @@ static func start(path: String, tree: SceneTree) -> String:
 
 ## "" if every kind and id the body names exists (its data), else why it can't
 ## be loaded. Data ids change without a new FORMAT: an advancement is looked up
-## under what it became (Research.RENAMED), as restoring reads it.
+## under what it became (Research.RENAMED), as restoring reads it. The map's
+## objects aren't looked at: a reward they hold that is gone is swapped when the
+## map is set up (Treasure.setup_object).
 static func check(b: Dictionary) -> String:
 	var bad := "Made with another version of the game"
-	if not b.has("map") or not b.has("villages") or not b.has("buildings") or not b.has("wrathwoods"):
+	if not _has_all(b, BODY_KEYS) or not (b["game"] as Dictionary).has("unlocks"):
 		return "Broken file"
+	for d: Dictionary in b["villages"]:
+		if not _has_all(d, VILLAGE_KEYS) or not _has_all(d["hero"], HERO_KEYS):
+			return "Broken file"
+	var unlocked := func(k: StringName) -> bool: return MilitaryData.exists(k) or CivilianData.exists(k)
+	if not _all_known(b["game"]["unlocks"], unlocked):
+		return bad
 	for d: Dictionary in b["buildings"]:
 		if not BuildingData.exists(StringName(str(d["k"]))):
 			return bad
@@ -125,7 +139,7 @@ static func check(b: Dictionary) -> String:
 	for d: Dictionary in b["civilians"]:
 		if not Population.ROLE_SCRIPTS.has(d["r"]):
 			return bad
-		if d.has("job") and not _all_known(d["job"]["carried"], EnemyData.exists):
+		if d.has("job") and not (_all_known(d["job"]["carried"], EnemyData.exists) and _loot_known(d["job"]["loot"])):
 			return bad
 	for d: Dictionary in b["trade"]:
 		var item := str(d.get("it", ""))
@@ -144,7 +158,8 @@ static func check(b: Dictionary) -> String:
 	return ""
 
 
-## A village's advancements, relics, armoury and its hero's carried corpses.
+## A village's advancements, relics, armoury, and its hero's equipment, carried
+## corpses and loot.
 static func _village_ids_known(d: Dictionary) -> bool:
 	var res: Dictionary = d["res"]
 	var cur := StringName(str(Research.RENAMED.get(str(res["cur"]), str(res["cur"]))))
@@ -155,7 +170,21 @@ static func _village_ids_known(d: Dictionary) -> bool:
 			return false
 	if not _all_known(d["relics"], RelicData.exists) or not _all_known(d["arm"], ItemData.exists):
 		return false
-	return _all_known(d["hero"]["gather"]["carried"], EnemyData.exists)
+	var hero: Dictionary = d["hero"]
+	if not _all_known((hero["eq"] as Dictionary).values(), ItemData.exists) or not _loot_known(hero["carry"]):
+		return false
+	return _all_known(hero["gather"]["carried"], EnemyData.exists) and _loot_known(hero["gather"]["loot"])
+
+
+## Loot on its way home (a treasure's reward the hero carries, a sack a
+## gatherer picked up): its item, relic and salvaged item have data.
+static func _loot_known(r: Dictionary) -> bool:
+	if r.has("equipment") and not ItemData.exists(StringName(str(r["equipment"]))):
+		return false
+	if r.has("relic") and not RelicData.exists(StringName(str(r["relic"]))):
+		return false
+	var item := str((r.get("salvage", {}) as Dictionary).get("item", ""))
+	return item == "" or _item_or_relic(item)
 
 
 ## A marketplace's offers and the items and relics it has for sale.
@@ -175,6 +204,10 @@ static func _all_known(ids: Array, exists: Callable) -> bool:
 
 static func _item_or_relic(id: String) -> bool:
 	return ItemData.exists(StringName(id)) or RelicData.exists(StringName(id))
+
+
+static func _has_all(d: Dictionary, keys: Array[String]) -> bool:
+	return keys.all(func(k: String) -> bool: return d.has(k))
 
 
 ## Every save, newest first: [{"path", "header", "error"}] (headers only).

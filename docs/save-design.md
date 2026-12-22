@@ -248,10 +248,15 @@ build has no threads; the body is small enough that this costs no hitch.
 ### 8.3 Loading and refusing
 
 A save naming a kind or an id the game no longer has (a building, unit or enemy kind, an
-advancement, relic or item) is refused, not half-loaded: one missing piece of data would
-otherwise fail wherever the game reads it, every frame. Data ids can change without a new
-`FORMAT`, so a renamed advancement is read under what it became (`Research.RENAMED`) and
-still loads. `FORMAT` goes up
+unlocked unit, an advancement, relic or item, also one the hero wears or one carried home) is
+refused, not half-loaded: one missing piece of data would otherwise fail wherever the game
+reads it, every frame. Data ids can change without a new `FORMAT`, so a renamed advancement is
+read under what it became (`Research.RENAMED`) and still loads. What lies on the map is the
+exception: the saved map is set up like a map file (§8.4), which already swaps a reward the
+game can't use, so a treasure's or a sack's item or relic that is gone is swapped there and
+salvage loses its item (`Treasure.setup_object`), rather than refusing nearly every game in
+progress; the player never saw what it was. A camp guard's item that is gone is simply not
+carried. A body missing a part it always holds is a broken file. `FORMAT` goes up
 whenever the body's layout changes; old saves are then listed but refused. A migration layer
 would cost more than losing old saves is worth (§2). Balance numbers in `Config` are not part
 of the format: a save plays on with the new numbers (a unit's HP is clamped to its new

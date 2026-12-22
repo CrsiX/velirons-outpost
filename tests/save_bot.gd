@@ -469,8 +469,9 @@ func _files() -> void:
 
 
 ## Data ids change between versions without a new format: a save naming an
-## advancement, relic, item or corpse whose data is gone is refused like an
-## unknown kind; a renamed advancement (Research.RENAMED) still loads.
+## advancement, relic, item, corpse or unlocked unit whose data is gone (also
+## one worn or carried home) is refused like an unknown kind; a renamed
+## advancement (Research.RENAMED) still loads. A body missing a part is broken.
 func _gone_ids(saved: Dictionary) -> void:
 	const GONE := "no_such_id"
 	var cases := {
@@ -491,6 +492,19 @@ func _gone_ids(saved: Dictionary) -> void:
 		"an item for sale": func(b: Dictionary) -> void:
 			b["buildings"].append({"k": "market", "mk": {"io": [], "ro": [], "sl": [{"id": GONE}]}}),
 		"a trade caravan's item": func(b: Dictionary) -> void: b["trade"].append({"it": GONE}),
+		"an unlocked unit": func(b: Dictionary) -> void: b["game"]["unlocks"].append(GONE),
+		"an item the hero wears": func(b: Dictionary) -> void: b["villages"][0]["hero"]["eq"][ItemData.Slot.WEAPON] = GONE,
+		"an item the hero carries home": func(b: Dictionary) -> void: b["villages"][0]["hero"]["carry"] = {"gold": 5, "equipment": GONE},
+		"a relic the hero carries home": func(b: Dictionary) -> void: b["villages"][0]["hero"]["carry"] = {"relic": GONE},
+		"a relic the hero gathered": func(b: Dictionary) -> void: b["villages"][0]["hero"]["gather"]["loot"] = {"relic": GONE},
+		"an item a gatherer carries": func(b: Dictionary) -> void:
+			for d: Dictionary in b["civilians"]:
+				if d.has("job"):
+					d["job"]["loot"] = {"equipment": GONE},
+		"salvage a gatherer carries": func(b: Dictionary) -> void:
+			for d: Dictionary in b["civilians"]:
+				if d.has("job"):
+					d["job"]["loot"] = {"salvage": {"goods": {}, "market": 0, "merchants": false, "item": GONE, "price": 1}},
 	}
 	check(SaveGame.check(saved) == "", "the saved game itself passes the check")
 	for what: String in cases:
@@ -502,6 +516,23 @@ func _gone_ids(saved: Dictionary) -> void:
 	renamed["villages"][0]["res"]["done"].append(old_id)
 	renamed["villages"][0]["res"]["cur"] = old_id
 	check(SaveGame.check(renamed) == "", "a renamed advancement (%s) still loads" % old_id)
+	# A body without a part it always holds is broken, not passed: a missing key
+	# inside check() would end it with "" (loadable).
+	for key: String in SaveGame.BODY_KEYS:
+		var cut: Dictionary = saved.duplicate(true)
+		cut.erase(key)
+		check(SaveGame.check(cut) == "Broken file", "a body without \"%s\" is a broken file" % key)
+	var no_unlocks: Dictionary = saved.duplicate(true)
+	no_unlocks["game"].erase("unlocks")
+	check(SaveGame.check(no_unlocks) == "Broken file", "a body without the game's unlocks is a broken file")
+	for key: String in SaveGame.VILLAGE_KEYS:
+		var cut: Dictionary = saved.duplicate(true)
+		cut["villages"][0].erase(key)
+		check(SaveGame.check(cut) == "Broken file", "a village without \"%s\" is a broken file" % key)
+	for key: String in SaveGame.HERO_KEYS:
+		var cut: Dictionary = saved.duplicate(true)
+		cut["villages"][0]["hero"].erase(key)
+		check(SaveGame.check(cut) == "Broken file", "a hero without \"%s\" is a broken file" % key)
 
 
 ## A preview pixel in the fog colour (8 bits per channel: not exact).

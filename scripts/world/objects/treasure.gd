@@ -57,13 +57,24 @@ func reward() -> Dictionary:
 
 
 ## Where there are no items (Game.items_enabled), a treasure holding one pays
-## gold instead (ITEM_SOURCES_TREASURE_GOLD); a relic this game can't use (a
-## co-op one alone) is another one (Relics.usable).
+## gold instead (ITEM_SOURCES_TREASURE_GOLD), and so does one whose item this
+## version no longer has (a saved map, docs/save-design.md §8.3); a relic this
+## game can't use (a co-op one alone, or one that is gone) is another one
+## (Relics.usable); salvage leaves out an item that is gone.
 func setup_object(p_game: Game, p_index: int, p_data: Dictionary) -> void:
-	if p_data.get("reward", {}).has("equipment") and not p_game.items_enabled() and not p_game.is_client:
-		p_data["reward"] = {"gold": Config.ITEM_SOURCES_TREASURE_GOLD}
-	if p_data.get("reward", {}).has("relic") and not p_game.is_client:
-		p_data["reward"]["relic"] = String(Relics.usable(p_game, StringName(str(p_data["reward"]["relic"])), p_index))
+	# A client's sacks come from the host's, already sorted out (an item's is unnamed there).
+	if not p_game.is_client:
+		var r: Dictionary = p_data.get("reward", {})
+		if r.has("equipment") and (not p_game.items_enabled() or not ItemData.ordinary(StringName(str(r["equipment"])))):
+			r = {"gold": Config.ITEM_SOURCES_TREASURE_GOLD}
+			p_data["reward"] = r
+		if r.has("relic"):
+			r["relic"] = String(Relics.usable(p_game, StringName(str(r["relic"])), p_index))
+		var s: Dictionary = r.get("salvage", {})
+		var item := StringName(str(s.get("item", "")))
+		if item != &"" and not ItemData.exists(item) and not RelicData.exists(item):
+			s.erase("item")
+			s.erase("price")
 	super.setup_object(p_game, p_index, p_data)
 
 

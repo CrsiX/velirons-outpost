@@ -524,6 +524,17 @@ func _test_sources() -> void:
 	v.armoury.set_items([])
 	Treasure.pay(v, {"equipment": "mace"})
 	check(v.armoury.has("mace"), "a treasure's item goes to the armoury")
+	# A saved map's reward whose data is gone (docs/save-design.md §8.3): swapped as the map is set up.
+	var gone_at := ItemDrops.free_tile(game, v.center + Vector2i(6, 0))
+	var gone_item := game.world.add_dropped_loot(gone_at, {"equipment": "no_such_id"})
+	var gone_relic := game.world.add_dropped_loot(gone_at, {"relic": "no_such_id"})
+	var gone_sale := game.world.add_dropped_loot(gone_at, {"salvage": {"goods": {"food": 5}, "market": 0, "merchants": false, "item": "no_such_id", "price": 9}})
+	check(gone_item.reward() == {"gold": Config.ITEM_SOURCES_TREASURE_GOLD}, "a sack whose item is gone holds gold instead")
+	check(RelicData.exists(StringName(str(gone_relic.reward()["relic"]))), "a sack whose relic is gone holds another one")
+	var salvage: Dictionary = gone_sale.reward()["salvage"]
+	check(not salvage.has("item") and not salvage.has("price") and salvage["goods"] == {"food": 5}, "salvage whose item is gone keeps only its goods")
+	for sk: Treasure in [gone_item, gone_relic, gone_sale]:
+		sk.mark_looted()
 	# A camp carrier keeps its item through a save; camps roll their carriers.
 	var rng := RandomNumberGenerator.new()
 	var camp_guards: Array = []
