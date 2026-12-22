@@ -426,6 +426,16 @@ refusal comes back as a toast. The full list is the command table in
 `debug` works only on a debug-build host. UI-only actions (selection, camera,
 dock, log level, panels) never go to the host.
 
+The host answers only a refusal, never a success, so on a client
+`Game.command` returns at once with `{"ok": true, "sent": true}`: the command
+went out, not that it worked. A caller must not treat "sent" as done: it
+doesn't select or toast a success, since the host may still refuse, and a
+contradicting second toast would follow. Where the client can check the
+command itself, it does so before sending and shows the error at once (a
+tap or drop that stations a unit: `Army.station_error`, through
+`Game._order_station`), so the usual mistakes never reach the host and a late
+refusal is left for a real race (another player took the slot first).
+
 ### 8.4 Snapshots (host → each client)
 
 - The host sends each client, at a fixed real-time rate

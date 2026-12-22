@@ -580,14 +580,12 @@ func _on_tapped(world_pos: Vector2) -> void:
 			else:
 				_try_place(tile)
 		Mode.STATION:
-			var t := post_for(station_unit, world.pick_post(world_pos))
-			var r := command("station_unit", {"unit": id_of(station_unit), "post": id_of(t)})
+			var p := post_for(station_unit, world.pick_post(world_pos)) as MilitaryPost
+			var r := _order_station(station_unit, p)
 			if r["ok"]:
 				cancel_mode()
-				select(_shown(t))
-				hud.toast("The %s is marching out" % station_unit_name(t), Color("c9a24a"))
-			else:
-				hud.toast(r["error"], Color("ff9a8a"))
+				if not r.has("sent"):
+					select(_shown(p))
 		_:
 			_tap_select(world_pos)
 
@@ -903,20 +901,30 @@ func end_drag_preview() -> void:
 
 ## Drop from the HUD's reserve card at a screen position (drag & drop).
 func drop_unit(unit: MilitaryUnit, screen_pos: Vector2) -> bool:
-	var t := post_for(unit, world.pick_post(camera.screen_to_world(screen_pos)))
-	if army.station_error(unit, t as MilitaryPost) == "":
-		events.debug("drag %s from the reserve to %s" % [unit.label(), t.label()])
-	var r := command("station_unit", {"unit": unit.nid, "post": id_of(t)})
-	if r["ok"]:
-		select(_shown(t))
-		hud.toast("The %s is marching out" % station_unit_name(t), Color("c9a24a"))
-		return true
-	hud.toast(r["error"], Color("ff9a8a"))
-	return false
+	var p := post_for(unit, world.pick_post(camera.screen_to_world(screen_pos))) as MilitaryPost
+	if army.station_error(unit, p) == "":
+		events.debug("drag %s from the reserve to %s" % [unit.label(), p.label()])
+	var r := _order_station(unit, p)
+	if r["ok"] and not r.has("sent"):
+		select(_shown(p))
+	return r["ok"]
 
 
-func station_unit_name(t: MilitaryPost) -> String:
-	return t.incoming.display_name().to_lower() if t.incoming else "unit"
+## Orders reserve `unit` to post `p` and toasts the outcome; returns the
+## command's result. Checked here first, so a co-op client never sends what
+## the host would refuse (and `p` may be null: a tap beside every post). A
+## client's result is only "sent" (the host doesn't confirm), so its toast
+## claims no more than that; a later refusal comes as the host's own toast.
+func _order_station(unit: MilitaryUnit, p: MilitaryPost) -> Dictionary:
+	var err := army.station_error(unit, p)
+	var r := Commands.fail(err) if err != "" else command("station_unit", {"unit": id_of(unit), "post": id_of(p)})
+	if not r["ok"]:
+		hud.toast(r["error"], UiTheme.BAD)
+	elif r.has("sent"):
+		hud.toast("Orders sent to the %s" % unit.display_name().to_lower(), UiTheme.GOLD)
+	else:
+		hud.toast("The %s is marching out" % unit.display_name().to_lower(), UiTheme.GOLD)
+	return r
 
 
 # --- raids and defeat -----------------------------------------------------------------

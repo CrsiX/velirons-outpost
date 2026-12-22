@@ -543,6 +543,36 @@ func _client_rays(game: Game, out: bool) -> void:
 
 ## The host's raider (_host_rider) is seen mounted, then as a goblin: with
 ## the host's new number, not the raider's.
+## Dropping a reserve unit beside every post, or on a building that is no
+## post, is refused on the client itself, nothing goes to the host and
+## nothing is selected (it used to end in a null or a wrong-type argument).
+func _client_bad_drops(game: Game, mine: Village) -> void:
+	var archer: MilitaryUnit = mine.army.units[0]
+	var empty := Vector2.INF
+	var other := Vector2.INF
+	for dy in range(-12, 13):
+		for dx in range(-12, 13):
+			var w := Iso.tile_to_world(mine.center + Vector2i(dx, dy))
+			var b := game.world.pick_post(w)
+			if b == null and empty == Vector2.INF:
+				empty = w
+			elif b != null and not b is MilitaryPost and other == Vector2.INF:
+				other = w
+	check(empty != Vector2.INF and other != Vector2.INF, "found empty ground and a building that is no post near our village")
+	var refused := []
+	var on_refused := func(t: String, e: String) -> void: refused.append([t, e])
+	Net.command_refused.connect(on_refused)
+	game.deselect()
+	for w: Vector2 in [empty, other]:
+		if w == Vector2.INF:
+			continue
+		var went := game.drop_unit(archer, game.camera.world_to_screen(w))
+		check(not went and game.selected == null, "a drop at %s that the host would refuse is refused here, nothing selected" % Iso.to_tile(w))
+	await seconds(1.0)
+	check(refused.is_empty() and archer.state == MilitaryUnit.State.RESERVE, "nothing went to the host: no refusal comes back %s, the archer stays in the reserve" % str(refused))
+	Net.command_refused.disconnect(on_refused)
+
+
 func _client_rider() -> void:
 	var seen: Array[Enemy] = []
 	var found := await wait_until(func() -> bool:
@@ -672,6 +702,7 @@ func _client() -> void:
 	var rang := await wait_until(func() -> bool: return heard.has("recruit"), 10.0)
 	check(rang, "the host sends us our own village's sounds: the recruit %s" % str(heard))
 	check(got and is_equal_approx(mine.economy.amount("gold"), Config.START_GOLD - MilitaryData.find(&"archer").cost.gold), "a command goes to the host; the new archer and the gold come back")
+	await _client_bad_drops(game, mine)
 	var refused := []
 	Net.command_refused.connect(func(t: String, e: String) -> void: refused.append([t, e]))
 	game.command("set_speed", {"index": 1})
