@@ -513,6 +513,24 @@ func _test_necromancer() -> void:
 	nec.take_damage(1e9, game.hero)
 	await frames(2)
 	check(int(v.economy.amount("gold")) - gold2 == EnemyData.find(&"necromancer").scaled_gold_on_kill() and game.corpses.corpses.any(func(x: Corpse) -> bool: return x.kind == "necromancer"), "killed: +%d gold; it leaves a corpse" % (int(v.economy.amount("gold")) - gold2))
+	# A debug necromancer (Waves.spawn_at) counts for no wave, nor do the dead it raises.
+	await clear_enemies()
+	await clear_corpses()
+	var w := game.waves
+	var alive0: int = w._alive
+	var dn := w.spawn_at("necromancer", Vector2i(at.round()), v, 1)
+	dn.speed = 0.0
+	var dc := game.corpses.spawn("goblin", w.wave, at + Vector2(0.5, 0.0))
+	var ends: Array[int] = []
+	var on_end := func(n: int) -> void: ends.append(n)
+	w.wave_finished.connect(on_end)
+	var dg := w.raise_corpse(dc, dn)
+	check(dg != null and w._uncounted.has(dg) and w._alive == alive0 and not w.in_progress(), "a debug necromancer's raised dead don't count for the wave either (alive %d, was %d)" % [w._alive, alive0])
+	kill(dg, game.hero)
+	kill(dn, game.hero)
+	await frames(2)
+	w.wave_finished.disconnect(on_end)
+	check(w._alive == alive0 and ends.is_empty(), "killed, they end no wave (wave ends %s)" % str(ends))
 
 
 # --- corpses in the fog --------------------------------------------------------------------------

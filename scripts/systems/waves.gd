@@ -690,6 +690,16 @@ func _add(g: Enemy, target: Village) -> void:
 	_alive += 1
 
 
+## `g`, which enemy `parent` brought onto the map (raised, risen, laid, hatched
+## or split from it), goes on the map like _add; it counts for the wave as
+## `parent` does: not at all for a debug one's (spawn_at).
+func _add_child_of(parent: Enemy, g: Enemy, target: Village) -> void:
+	_add(g, target)
+	if _uncounted.has(parent):
+		_alive -= 1
+		_uncounted[g] = true
+
+
 ## A scenario's extra enemies for the wave under way (they count for it):
 ## `count` of `kind` from road tile `tile`, at the end of its queue (`front`:
 ## at its head, next to come); `extra` goes into each one's queue entry
@@ -777,7 +787,8 @@ var _raise_logged := {}
 
 ## A necromancer's spell is done: the corpse rises as its old kind, with a
 ## share of its HP draining away (Enemy.make_raised), and walks the roads to
-## the necromancer's village. It counts as alive for the wave.
+## the necromancer's village. It counts as alive for the wave (or not, like a
+## debug necromancer).
 func raise_corpse(c: Corpse, by: Enemy) -> Enemy:
 	if not game.corpses.corpses.has(c):
 		return null
@@ -787,7 +798,7 @@ func raise_corpse(c: Corpse, by: Enemy) -> Enemy:
 	var spec := by.data() as NecromancerData
 	g.make_raised(spec.raise_hp, spec.raise_decay)
 	game.corpses.remove(c)
-	_add(g, target)
+	_add_child_of(by, g, target)
 	game.stats.count(target, "necro.raises")
 	game.stats.count(target, "necro.raised_hp", g.max_hp)
 	game.stats.count(target, "necro.raised." + c.kind)
@@ -816,10 +827,7 @@ func rise_ghoul(c: Corpse, waker: Enemy) -> Enemy:
 	g.rises = c.rises + 1
 	g.wave = waker.wave
 	game.corpses.remove(c)
-	_add(g, target)
-	if _uncounted.has(waker):
-		_alive -= 1
-		_uncounted[g] = true
+	_add_child_of(waker, g, target)
 	game.stats.count(target, "ghoul.rises")
 	var first := not _rise_logged.has(target.id)
 	_rise_logged[target.id] = true
@@ -870,10 +878,7 @@ func lay_eggs(m: Enemy) -> Array[Enemy]:
 		e.wave = m.wave
 		if m.is_raised() or m.is_undead():
 			e.make_undead()
-		_add(e, target)
-		if _uncounted.has(m):
-			_alive -= 1
-			_uncounted[e] = true
+		_add_child_of(m, e, target)
 		e.pop_in()
 		out.append(e)
 	target.events.debug("%s lays %d eggs" % [m.label(), n])
@@ -892,10 +897,7 @@ func hatch(egg: Enemy) -> Enemy:
 	g.wave = egg.wave
 	if egg.is_undead():
 		g.make_undead()
-	_add(g, target)
-	if _uncounted.has(egg):
-		_alive -= 1
-		_uncounted[g] = true
+	_add_child_of(egg, g, target)
 	g.pop_in()
 	target.events.debug("%s hatches: %s" % [egg.label(), g.label()])
 	# After the spiderling counts: the wave can't end in between.
@@ -998,10 +1000,7 @@ func _split(g: Enemy) -> void:
 			pts.append(p - g.jitter + c.jitter)
 		c.set_grid_pos(start)
 		c.follow(pts)
-		_add(c, target)
-		if _uncounted.has(g):
-			_alive -= 1
-			_uncounted[c] = true
+		_add_child_of(g, c, target)
 		c.pop_in()
 		names.append(c.label())
 	target.events.debug("%s splits into %s" % [g.label(), " and ".join(names)])
