@@ -2721,5 +2721,104 @@ func _test_camp_guards() -> void:
 	for s in slimes.alive():
 		kill(s)
 	await frames(3)
+	await _test_camp_guard_walks()
 	await clear_enemies()
 	await clear_corpses()
+
+
+## A guard walks (its walk shown) a found way round what blocks it to its foe,
+## and back to its spot: never straight through water, buildings or walls.
+func _test_camp_guard_walks() -> void:
+	var pathing := game.world.pathing
+	var c := road_out(20)
+	var camp := _make_camp(c)
+	# A wall across the straight line from where it stands to the hero, with a way round.
+	var wall: Array[Vector2i] = []
+	for dy in range(-1, 2):
+		var t := c + Vector2i(0, dy)
+		if pathing.is_walkable(t):
+			wall.append(t)
+			pathing.set_solid(t, true)
+	var g := camp.add_guard(&"goblin", 50.0)  # (its spot by the fire off the wall)
+	var home := (g.behavior as CampBehavior).home
+	var start := Vector2(c + Vector2i(-2, 0))
+	var foe_at := Vector2(c + Vector2i(2, 0))
+	var way := pathing.find_path(Vector2i(start), Vector2i(foe_at))
+	check(pathing.is_walkable(Vector2i(start)) and pathing.is_walkable(Vector2i(foe_at)) and not pathing.is_walkable(c) and way.size() > 5, "a wall between a camp's guard and the hero, with a way round (%d steps)" % way.size())
+	g.set_grid_pos(start)
+	var h := game.hero
+	h.hp = h.max_hp
+	h.set_grid_pos(foe_at)
+	h.add_to_group("melee_defenders")
+	var walked := 0
+	var through := 0
+	var t0 := 0.0
+	var last := g.grid_pos
+	while t0 < 8.0 and g.grid_pos.distance_to(foe_at) > Config.SUMMON_ATTACK_RANGE:
+		await get_tree().process_frame
+		t0 += get_process_delta_time()
+		if g.grid_pos.distance_to(last) > 0.0001 and g.moving:
+			walked += 1
+		if not pathing.is_walkable(g.current_tile()):
+			through += 1
+		last = g.grid_pos
+	check(g.grid_pos.distance_to(foe_at) <= Config.SUMMON_ATTACK_RANGE + 0.05 and through == 0, "the guard goes round the wall to the hero, never through it (%d frames inside it)" % through)
+	check(walked > 10, "and its walk shows while it goes (%d frames)" % walked)
+	h.remove_from_group("melee_defenders")
+	h.set_grid_pos(Vector2(game.player_village.center))
+	h.hp = h.max_hp
+	await wait(0.5)
+	walked = 0
+	through = 0
+	t0 = 0.0
+	last = g.grid_pos
+	while t0 < 15.0 and g.grid_pos.distance_to(home) > 0.05:
+		await get_tree().process_frame
+		t0 += get_process_delta_time()
+		if g.grid_pos.distance_to(last) > 0.0001 and g.moving:
+			walked += 1
+		if not pathing.is_walkable(g.current_tile()):
+			through += 1
+		last = g.grid_pos
+	check(g.grid_pos.distance_to(home) <= 0.05 and through == 0 and walked > 10, "nobody left: it walks back to its spot, round the wall (%d frames walking, %d inside it)" % [walked, through])
+	await frames(2)
+	check(not g.moving, "and stands there")
+	# A foe on a tile it can't stand on (as deep water, or forest under the
+	# hero's feather boots): it strikes from the tile next to it.
+	var f_tile := Vector2i(foe_at)
+	pathing.set_solid(f_tile, true)
+	h.set_grid_pos(foe_at + Vector2(0.3, 0.2))
+	h.add_to_group("melee_defenders")
+	var hp0: float = h.hp
+	through = 0
+	t0 = 0.0
+	while t0 < 8.0 and h.hp >= hp0:
+		await get_tree().process_frame
+		t0 += get_process_delta_time()
+		if not pathing.is_walkable(g.current_tile()):
+			through += 1
+	check(h.hp < hp0 and through == 0, "a foe on a tile it can't stand on: it strikes from the next tile (%.1f HP taken, %d frames off the ground)" % [hp0 - h.hp, through])
+	pathing.set_solid(f_tile, false)
+	h.hp = h.max_hp
+	# Beyond its leash (pushed, or loaded there), it still steps back in after a foe.
+	var out := Vector2i(-1, -1)
+	for r in range(int(Config.CAMP_LEASH) + 1, int(Config.CAMP_LEASH) + 3):
+		for dx in range(-r, r + 1):
+			for dy in [-r, r]:
+				for t: Vector2i in [c + Vector2i(dx, dy), c + Vector2i(dy, dx)]:
+					if out.x < 0 and Vector2(t).distance_to(Vector2(c)) > Config.CAMP_LEASH and not pathing.find_path(t, f_tile).is_empty():
+						out = t
+	check(out.x >= 0, "a spot beyond the leash with a way to the hero (%s)" % str(out))
+	if out.x >= 0:
+		g.set_grid_pos(Vector2(out))
+		h.set_grid_pos(foe_at)
+		var d0 := g.grid_pos.distance_to(Vector2(c))
+		await wait(1.5)
+		check(g.grid_pos.distance_to(Vector2(c)) < d0 - 0.5, "beyond its leash it steps back towards the camp after the hero (%.1f -> %.1f tiles)" % [d0, g.grid_pos.distance_to(Vector2(c))])
+	h.remove_from_group("melee_defenders")
+	h.set_grid_pos(Vector2(game.player_village.center))
+	h.hp = h.max_hp
+	for t in wall:
+		pathing.set_solid(t, false)
+	kill(g)
+	await frames(3)

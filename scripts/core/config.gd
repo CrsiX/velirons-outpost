@@ -291,6 +291,8 @@ const CAMP_CHANCE: Array[float] = [0.0, 0.5, 1.0]  # a camp guards a treasure of
 const CAMP_MONSTERS: Array = [["goblin", "goblin"], ["goblin", "goblin", "orc"], ["goblin", "orc", "orc", "witch"]]
 const CAMP_AGGRO := 3.5  # monsters attack what comes this close to the camp
 const CAMP_LEASH := 5.0  # and never follow it farther from the camp
+const CAMP_REPLAN := 0.4  # seconds between finding a guard's way again (to its foe, or home)
+const CAMP_RETURN_PACE := 0.6  # share of its speed a guard walks back to its spot at
 const CAMP_HP_SCALE := 1.5  # camp monsters are a bit tougher than wave enemies
 ## Unit-unlock sites: dormant until their wave, then the hero unlocks the unit
 ## there for every player. Copies: max(1, floor(players x UNLOCK_SITE_SHARE)).
