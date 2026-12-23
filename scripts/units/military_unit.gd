@@ -156,13 +156,13 @@ static func upkeep_factor(game: Game) -> float:
 
 ## Its panel lines about food: what it eats, and how hunger weakens it.
 func food_lines() -> Array[String]:
-	var out: Array[String] = []
+	var lines: Array[String] = []
 	if upkeep() > 0.0:
-		out.append("Eats {food} %.1f per minute" % (upkeep() * 60.0))
+		lines.append("Eats {food} %.1f per minute" % (upkeep() * 60.0))
 	if hungry():
 		var pct := roundi(100.0 * Config.HUNGER_PENALTY)
-		out.append("Hungry (no food): %d%% slower, %d%% more damage taken" % [pct, pct])
-	return out
+		lines.append("Hungry (no food): %d%% slower, %d%% more damage taken" % [pct, pct])
+	return lines
 
 
 ## Its village is out of food (Population.starving): it moves, acts and

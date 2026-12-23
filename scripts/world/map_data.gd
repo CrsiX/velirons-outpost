@@ -309,13 +309,13 @@ static func standard_pieces(center: Vector2i, material := "stone") -> Array[Dict
 			var t := o + Vector2i(col, row)
 			if kind == "" or covered.has(t):
 				continue
-			var size := piece_size(kind)
+			var side := piece_size(kind)
 			# Its letters' top-left one comes first; Building.footprint is around the anchor.
-			var anchor := t + Vector2i.ONE * ((size - 1) / 2)
-			for f in Building.footprint(anchor, size):
+			var anchor := t + Vector2i.ONE * ((side - 1) / 2)
+			for f in Building.footprint(anchor, side):
 				covered[f] = true
 			# One-tile pieces on the left/right edges run along the grid's y axis: mirrored.
-			out.append({"kind": kind, "tile": anchor, "flip": size == 1 and (col == 0 or col == n - 1), "material": material})
+			out.append({"kind": kind, "tile": anchor, "flip": side == 1 and (col == 0 or col == n - 1), "material": material})
 	return out
 
 

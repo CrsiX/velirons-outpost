@@ -302,10 +302,10 @@ func _deliver() -> void:
 	var wood := 0  # (a wrathwood's log)
 	carried_gold = 0
 	for k in carried:
-		var loot := EnemyData.find(k).scaled_collect()
-		gold += w.village.corpse_yield("corpse_gold", loot.gold)  # (Tanning)
-		food += w.village.corpse_yield("corpse_food", loot.food)  # (Butchery)
-		wood += loot.materials
+		var collect := EnemyData.find(k).scaled_collect()
+		gold += w.village.corpse_yield("corpse_gold", collect.gold)  # (Tanning)
+		food += w.village.corpse_yield("corpse_food", collect.food)  # (Butchery)
+		wood += collect.materials
 	w.village.economy.add("gold", gold, "corpses")
 	w.village.economy.add("food", food, "corpses")
 	if wood > 0:

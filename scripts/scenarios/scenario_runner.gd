@@ -1055,9 +1055,9 @@ func next_wave(n: int) -> Dictionary:
 	var kinds: Dictionary = w.get("kinds", {})
 	if not spec.repeat_steps.is_empty():
 		for i in past:
-			var step: Dictionary = spec.repeat_steps[i % spec.repeat_steps.size()]
-			for k: String in step:
-				kinds[k] = int(kinds.get(k, 0)) + int(step[k])
+			var repeat_step: Dictionary = spec.repeat_steps[i % spec.repeat_steps.size()]
+			for k: String in repeat_step:
+				kinds[k] = int(kinds.get(k, 0)) + int(repeat_step[k])
 	for k in spec.more_each_wave:
 		kinds[k] = int(kinds.get(k, 0)) + int(spec.more_each_wave[k]) * past
 	if not spec.rotate_kinds.is_empty():

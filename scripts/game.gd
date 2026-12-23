@@ -227,12 +227,12 @@ func _ready() -> void:
 		hud.visible = false
 	# Generated over frames under the start screen: nothing runs on the half-made level meanwhile.
 	var held := start_bar()
-	var mode := process_mode
+	var old_mode := process_mode
 	if held:
 		process_mode = Node.PROCESS_MODE_DISABLED
 	await world.setup(self, s)
 	if held and world.map != null:
-		process_mode = mode  # (a start given up stays still until it is gone)
+		process_mode = old_mode  # (a start given up stays still until it is gone)
 	if world.map == null:
 		give_up_start(s)
 		return
