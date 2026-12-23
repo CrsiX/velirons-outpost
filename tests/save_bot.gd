@@ -424,6 +424,7 @@ func _files() -> void:
 	SaveGame.write(DIR.path_join("coop.vsave"), h, r["body"])
 	check(SaveGame.newest_single() == good and SaveGame.list(true).size() == 1, "Continue ignores a newer co-op save; the lobby lists it")
 	SaveGame.delete(DIR.path_join("coop.vsave"))
+	_cut_off_write(good)
 	# Autosaves: only the newest games' are kept.
 	for i in 7:
 		var ah: Dictionary = (r["header"] as Dictionary).duplicate()
@@ -466,6 +467,42 @@ func _files() -> void:
 	title.save_list.close()
 	title.queue_free()
 	await frames(2)
+
+
+## A write cut off between setting the old save aside and renaming the new one
+## in (Windows' way): only the .bak and a stale .tmp are left. The save is still
+## listed once, under its own name, and loads; writing it again Windows' way
+## (with no save there, then over it) leaves only the save; Delete takes the
+## side files too.
+func _cut_off_write(good: String) -> void:
+	var r := SaveGame.read(good)
+	var cut := SaveGame.path_for("Cut off")
+	var h: Dictionary = (r["header"] as Dictionary).duplicate()
+	h["name"] = "Cut off"
+	h["saved_at"] = int(h["saved_at"]) - 100
+	SaveGame.write(cut, h, r["body"])
+	DirAccess.rename_absolute(cut, cut + SaveGame.BAK_SUFFIX)
+	var f := FileAccess.open(cut + SaveGame.TMP_SUFFIX, FileAccess.WRITE)
+	f.store_buffer("half a save".to_ascii_buffer())
+	f.close()
+	var listed := SaveGame.list(false).filter(func(e: Dictionary) -> bool: return e["path"] == cut)
+	var side := SaveGame.list(false).filter(func(e: Dictionary) -> bool: return str(e["path"]).get_extension() != SaveGame.EXT)
+	check(listed.size() == 1 and listed[0]["error"] == "" and side.is_empty(), "a save left only as its .bak is listed once, as itself")
+	check(SaveGame.read(cut)["error"] == "" and SaveGame.exists("Cut off"), "it loads, and its name counts as taken")
+	var native := SaveGame.rename_replaces
+	SaveGame.rename_replaces = false
+	h["saved_at"] = int(h["saved_at"]) + 1
+	var first := SaveGame.write(cut, h, r["body"])
+	h["saved_at"] = int(h["saved_at"]) + 1
+	var second := SaveGame.write(cut, h, r["body"])
+	SaveGame.rename_replaces = native
+	var files := DirAccess.get_files_at(DIR)
+	var leftovers := Array(files).filter(func(n: String) -> bool: return n.begins_with(cut.get_file()) and n != cut.get_file())
+	check(first == "" and second == "" and leftovers.is_empty() and int(SaveGame.read(cut, false)["header"]["saved_at"]) == int(h["saved_at"]),
+		"writing over it Windows' way (old save set aside, then replaced) leaves only the new save")
+	DirAccess.copy_absolute(cut, cut + SaveGame.BAK_SUFFIX)
+	SaveGame.delete(cut)
+	check(SaveGame.on_disk(cut) == "" and not FileAccess.file_exists(cut + SaveGame.BAK_SUFFIX), "Delete removes the save's .bak too")
 
 
 ## Data ids change between versions without a new format: a save naming an

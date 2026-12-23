@@ -15,6 +15,10 @@ const FORMAT := 13
 const MAGIC := "VOSV"
 const EXT := "vsave"
 const AUTO_PREFIX := "auto-"
+## Suffixes of a save's side files: the new save being written, and the old one
+## kept aside while it replaces it (only where a rename doesn't replace in one step).
+const TMP_SUFFIX := ".tmp"
+const BAK_SUFFIX := ".bak"
 const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
 const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
 const CORPSE_SCRIPT := preload("res://scripts/units/corpse.gd")
@@ -30,6 +34,11 @@ const HERO_KEYS: Array[String] = ["eq", "gather", "carry"]
 
 ## Tests: their own folder instead of Config.SAVE_DIR (never the player's saves).
 static var dir_override := ""
+## A rename replaces an existing file in one step (POSIX rename: Linux, Android,
+## the web's file system). Godot on Windows deletes the target first and then
+## moves, so there the old save is renamed aside to its .bak instead. Tests set
+## it false to run Windows' way.
+static var rename_replaces := not OS.has_feature("windows")
 
 
 static func dir() -> String:
@@ -39,13 +48,15 @@ static func dir() -> String:
 # --- files -----------------------------------------------------------------------------
 
 ## Writes a save; returns "" or why it failed. Into a temporary file first,
-## then renamed over the old one, so a crash mid-write keeps the old save.
+## then renamed over the old one, so a crash or a failed rename at any point
+## keeps the old save (as the file itself or, while it is set aside, its .bak,
+## which `read` and `list` fall back to).
 static func write(path: String, header: Dictionary, body: Dictionary) -> String:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var head := var_to_bytes(header)
 	var raw := var_to_bytes(body)
 	var packed := raw.compress(FileAccess.COMPRESSION_ZSTD)
-	var tmp := path + ".tmp"
+	var tmp := path + TMP_SUFFIX
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return error_string(FileAccess.get_open_error())
@@ -60,16 +71,38 @@ static func write(path: String, header: Dictionary, body: Dictionary) -> String:
 	if err != OK:
 		DirAccess.remove_absolute(tmp)
 		return error_string(err)
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+	var bak := path + BAK_SUFFIX
+	var set_aside := not rename_replaces and FileAccess.file_exists(path)
+	if set_aside:
+		err = DirAccess.rename_absolute(path, bak)
+		if err != OK:
+			DirAccess.remove_absolute(tmp)
+			return error_string(err)
 	err = DirAccess.rename_absolute(tmp, path)
-	return "" if err == OK else error_string(err)
+	if err != OK:
+		if set_aside:
+			DirAccess.rename_absolute(bak, path)
+		DirAccess.remove_absolute(tmp)
+		return error_string(err)
+	# This write's .bak, or one left by an earlier write that was cut off.
+	if FileAccess.file_exists(bak):
+		DirAccess.remove_absolute(bak)
+	return ""
+
+
+## The file holding the save at `path`: the file itself, or its .bak when a
+## write was cut off while the old save was set aside ("" if neither exists).
+static func on_disk(path: String) -> String:
+	if FileAccess.file_exists(path):
+		return path
+	return path + BAK_SUFFIX if FileAccess.file_exists(path + BAK_SUFFIX) else ""
 
 
 ## {"path", "header", "body" (only with `body`), "error"}: "" when it can be loaded.
 static func read(path: String, body: bool = true) -> Dictionary:
 	var out := {"path": path, "header": {}, "body": {}, "error": ""}
-	var f := FileAccess.open(path, FileAccess.READ)
+	var file := on_disk(path)
+	var f := FileAccess.open(file, FileAccess.READ) if file != "" else null
 	if f == null:
 		out["error"] = "Can't open the file"
 		return out
@@ -211,15 +244,18 @@ static func _has_all(d: Dictionary, keys: Array[String]) -> bool:
 
 
 ## Every save, newest first: [{"path", "header", "error"}] (headers only).
-## `coop`: only co-op saves (2+ villages); else only single-player ones.
+## `coop`: only co-op saves (2+ villages); else only single-player ones. A save
+## left only as its .bak is listed once, under its own path.
 static func list(coop: bool = false) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not DirAccess.dir_exists_absolute(dir()):
 		return out
-	for f in DirAccess.get_files_at(dir()):
-		if f.get_extension() != EXT:
+	var files := DirAccess.get_files_at(dir())
+	for f in files:
+		var save_file := f.trim_suffix(BAK_SUFFIX)
+		if save_file.get_extension() != EXT or (save_file != f and files.has(save_file)):
 			continue
-		var e := read(dir().path_join(f), false)
+		var e := read(dir().path_join(save_file), false)
 		var h: Dictionary = e["header"]
 		if e["error"] == "" and bool(h.get("coop", false)) != coop:
 			continue
@@ -247,9 +283,11 @@ static func newest_of(game_id: String) -> String:
 	return ""
 
 
+## Deletes the save at `path` with its side files (.bak, .tmp).
 static func delete(path: String) -> void:
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+	for file: String in [path, path + BAK_SUFFIX, path + TMP_SUFFIX]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
 
 
 ## The file a manual save named `save_name` goes to.
@@ -267,7 +305,7 @@ static func path_for(save_name: String) -> String:
 
 ## A manual save named `save_name` already exists (it would be overwritten).
 static func exists(save_name: String) -> bool:
-	return FileAccess.file_exists(path_for(save_name))
+	return on_disk(path_for(save_name)) != ""
 
 
 static func auto_path(game_id: String) -> String:

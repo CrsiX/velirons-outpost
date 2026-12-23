@@ -241,8 +241,15 @@ never depends on a second file being in step with it. Autosaves and manual saves
 disjoint names (a manual slug never begins with "auto"), so one can never overwrite the other.
 The header is uncompressed so the save list never unpacks a body. The body holds only plain
 Dictionaries and Arrays, no objects, so a file can't carry code and the format doesn't depend
-on class layouts. It is written to a temporary file and renamed over the old one, so a crash
-mid-write leaves the previous save intact. It is written on the main thread because the web
+on class layouts. It is written to a temporary file (`.tmp`) and renamed over the old one, so
+a crash, a kill or a failed rename at any point leaves the previous save intact. Where a rename
+replaces the target in one step (POSIX `rename`: Linux, Android's `user://`, the web's
+Emscripten file system) that is all. Godot on Windows renames by deleting the target first and
+then moving, which would leave a moment with no save, so there (`SaveGame.rename_replaces`) the
+old save is first renamed aside to a `.bak`, the new one renamed in, and the `.bak` deleted.
+A write cut off in between leaves only the `.bak`: `read` and `list` fall back to it when the
+save itself is missing, under the save's own path, so it is listed once and loads, and the next
+write of that save or *Delete* clears it (*Delete* takes the `.tmp` too). It is written on the main thread because the web
 build has no threads; the body is small enough that this costs no hitch.
 
 ### 8.3 Loading and refusing
