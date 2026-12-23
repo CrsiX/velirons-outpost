@@ -39,9 +39,14 @@ var _forced := false
 ## the UI size.
 var world_scale := 1.0
 var _poll := 0.0
-## Controls kept inside the safe area / spread over the whole screen.
-var _inset: Array[Control] = []
-var _bleed: Array[Control] = []
+## Controls kept inside the safe area / spread over the whole screen, by
+## instance id: the registered screens come and go (end screen, pause veil,
+## tutorial highlight, ...), and a freed one must never reach a typed
+## parameter. Freed ones drop out at every registration and inset change, so
+## the lists stay as long as the live controls (also when a control is only
+## reparented: it keeps its place).
+var _inset: Array[int] = []
+var _bleed: Array[int] = []
 
 
 func _ready() -> void:
@@ -62,13 +67,15 @@ func _process(delta: float) -> void:
 
 ## Keeps `c` (a full-rect control) inside the safe area.
 func inset(c: Control) -> void:
-	_inset.append(c)
+	_prune()
+	_inset.append(c.get_instance_id())
 	_apply(c, 1.0)
 
 
 ## Spreads `c` (a background inside an inset control) over the whole screen.
 func bleed(c: Control) -> void:
-	_bleed.append(c)
+	_prune()
+	_bleed.append(c.get_instance_id())
 	_apply(c, -1.0)
 
 
@@ -84,11 +91,23 @@ func clear_forced_insets() -> void:
 	_update_insets()
 
 
+## How many live controls are registered (inset, bleed): for the bots.
+func registered() -> Vector2i:
+	_prune()
+	return Vector2i(_inset.size(), _bleed.size())
+
+
 func _apply(c: Control, dir: float) -> void:
 	c.offset_left = insets.x * dir
 	c.offset_top = insets.y * dir
 	c.offset_right = -insets.z * dir
 	c.offset_bottom = -insets.w * dir
+
+
+## Drops the freed controls from the lists.
+func _prune() -> void:
+	_inset.assign(_inset.filter(func(id: int) -> bool: return is_instance_id_valid(id)))
+	_bleed.assign(_bleed.filter(func(id: int) -> bool: return is_instance_id_valid(id)))
 
 
 func _update_insets() -> void:
@@ -114,12 +133,11 @@ func _set_insets(v: Vector4) -> void:
 	if v == insets:
 		return
 	insets = v
-	_inset.assign(_inset.filter(func(c: Control) -> bool: return is_instance_valid(c)))
-	_bleed.assign(_bleed.filter(func(c: Control) -> bool: return is_instance_valid(c)))
-	for c in _inset:
-		_apply(c, 1.0)
-	for c in _bleed:
-		_apply(c, -1.0)
+	_prune()
+	for id in _inset:
+		_apply(instance_from_id(id) as Control, 1.0)
+	for id in _bleed:
+		_apply(instance_from_id(id) as Control, -1.0)
 	safe_area_changed.emit()
 
 

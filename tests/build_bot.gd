@@ -7,7 +7,8 @@ extends "res://tests/bot_base.gd"
 ##   godot --headless --fixed-fps 60 --path . res://tests/build_bot.tscn
 ## Also the portrait bottom sheet: at most half the screen, its entries
 ## scroll by finger from anywhere (a scroll is no tap), and its handle drags.
-## And a phone's camera cutout: the HUD keeps clear of it (Layout.insets).
+## And a phone's camera cutout: the HUD keeps clear of it (Layout.insets), and
+## a freed registered control drops out of Layout's lists.
 ## And every building kind's data names a script that makes a Building
 ## (BuildingData.script_class), and only a kind that can't be ordered is placed by the map.
 ## And the village's barriers (gates, walls, wall towers) carry a BarrierPart, nothing else does.
@@ -526,6 +527,17 @@ func _cutout() -> void:
 		check(hud.settings.gray.get_global_rect().encloses(full) and safe_rect().encloses(hud.settings.panel.get_global_rect()), "%s: the settings grey the whole screen, their box stays clear" % case[2])
 		hud.close_settings()
 		await frames(2)
+	# A registered screen that is freed drops out (the inset change after it,
+	# a phone's turn, must not hand the freed one to a typed parameter).
+	var before := Layout.registered()
+	var gone := Control.new()
+	hud.add_child(gone)
+	Layout.inset(gone)
+	Layout.bleed(gone)
+	check(Layout.registered() == before + Vector2i.ONE, "a registered control is counted %s" % Layout.registered())
+	gone.free()
+	Layout.force_insets(Vector4(0, 0, 0, 40))
+	check(Layout.registered() == before and hud._root.offset_bottom == -40.0, "a freed control drops out, the live ones still move %s" % Layout.registered())
 	Layout.clear_forced_insets()
 	get_window().size = Vector2i(1280, 720)
 	get_viewport().size = Vector2i(1280, 720)

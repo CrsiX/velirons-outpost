@@ -652,6 +652,8 @@ under it.
   - `Layout.bleed(c)` spreads a background inside such a control over the whole screen again: the
     greys, dims and veils, and the tutorial's highlight layer (it draws at screen positions). A dim
     that stopped at the cutout would look broken.
+  - Registering is all a screen does: Layout keeps the controls by instance id and drops the
+    freed ones itself (many registered screens are short-lived), so nothing unregisters.
   - The map itself always fills the screen, cutout included.
   - HUD code mixing screen positions with its own uses `Hud.to_ui` and `Hud.ui_size`;
     `Hud.map_rect` is the safe area's map part.
