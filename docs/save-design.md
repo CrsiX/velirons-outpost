@@ -195,6 +195,16 @@ upgrades, repairs, tear-downs, HP and devastation, and the build queue in
 order; villagers; military units; earth elementals of summoners on duty; the
 hero; caravans; all of the statistics.
 
+The saved difficulty is the game's while it plays, not the player's choice: the
+difficulty is still one global setting (`Settings.difficulty`, read all over the
+simulation), so a game loaded from the save list sets it from the save and
+`Game` puts the player's own back when the loaded game ends, as the tutorial
+and a scenario do. Leaving a Hard save for the title doesn't make the next new
+game Hard, and restarting a loaded game starts a new one on the player's own
+difficulty (as its map falls back to the title's choice). A co-op resume is not
+covered: there `Net` sets the lobby's shared difficulty from the save, as it
+does for any co-op game. A saved value out of range is clamped, not trusted.
+
 Starts afresh: speed, selection, input mode, camera, surveillance (recomputed
 every few ticks), derived layers (pathing, warning lights), tree claims, the
 waves' RNG, the event log's lines, builders' claims, the replicator, and

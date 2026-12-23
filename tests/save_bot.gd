@@ -1,7 +1,8 @@
 extends "res://tests/bot_base.gd"
 ## Headless test of saving and loading (docs/save-design.md): a game with
 ## every kind of state saved and loaded again gives the same save; the loaded
-## game runs on (a wave, the autosave after it); saving only between waves,
+## game runs on (a wave, the autosave after it); a loaded game's difficulty
+## doesn't outlive it; saving only between waves,
 ## never in the tutorial; the files (header-only list, refusals, delete,
 ## autosaves kept for the newest games only); Continue's pick; two villages
 ## (a caravan, a unit on its way, the hero supporting, a fallen village).
@@ -17,6 +18,7 @@ func _run() -> void:
 	SaveGame.dir_override = DIR
 	_clear_dir()
 	await _single()
+	await _difficulty()
 	await _files()
 	await _tutorial()
 	await _villages()
@@ -387,6 +389,29 @@ func _single() -> void:
 	check(SaveGame.newest_single() == auto and SaveGame.newest_of(game.game_id) == auto, "Continue (and Load last save) now take the autosave, the newest")
 	check(await wait_until(when_gone(site2, func(x: Object) -> bool: return x.complete), 120.0), "a builder finishes the saved site")
 	await _end_game()
+
+
+# --- difficulty ---------------------------------------------------------------------------
+
+## A loaded game plays on the save's difficulty but leaves the player's own
+## choice as it was once it is gone; a saved value out of range is clamped.
+func _difficulty() -> void:
+	print("-- difficulty: the save's, then the player's again")
+	var mine := Settings.difficulty
+	Settings.difficulty = Settings.Difficulty.HARD
+	await _new_game()
+	var body := SaveGame.capture(game)
+	await _end_game()
+	Settings.difficulty = Settings.Difficulty.EASY
+	await _load_game(body)
+	check(Settings.difficulty == Settings.Difficulty.HARD, "a Hard save loads on Hard (%s)" % Settings.difficulty_name())
+	await _end_game()
+	check(Settings.difficulty == Settings.Difficulty.EASY, "once the loaded game is gone, the player's Easy is back (%s)" % Settings.difficulty_name())
+	body["game"]["difficulty"] = 99
+	await _load_game(body)
+	check(Settings.difficulty == Settings.Difficulty.HARD, "a saved difficulty out of range is clamped (%d)" % Settings.difficulty)
+	await _end_game()
+	Settings.difficulty = mine
 
 
 # --- files ---------------------------------------------------------------------------
