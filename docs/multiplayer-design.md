@@ -385,9 +385,11 @@ food") is an Info log line for every player, for now; that may change.
 - **Host** (`LanDiscovery`) broadcasts a small announcement over UDP at a
   regular interval (also to localhost, for a game on the same machine) until
   the game starts. **Clients** on the multiplayer screen listen and list the
-  hosts heard recently. The payload carries a game id, the protocol version
-  (so incompatible games are marked), the host's name, player count and cap,
-  difficulty and the game port.
+  hosts heard recently; the screen stops listening when it is hidden or freed
+  (the game starting), so the discovery port is free during a game. The
+  payload carries a game id, the protocol version (so incompatible games are
+  marked), the host's name, player count and cap, difficulty and the game
+  port.
 - **A running game** goes on announcing itself, at the same interval, only
   while a player is missing (dropped out, left): the payload then says it is
   running, which wave it is in and who is missing, so they can find it again

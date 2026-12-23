@@ -779,8 +779,21 @@ func _test_title_ui() -> void:
 	Net.game_port = port_was
 	Settings.map_seed = 0
 	Settings.map_type = "temperate"
+	# Freeing the shown menu (the game starting) stops listening for games
+	# and frees the discovery port (§8.2). A port of its own, so a game or
+	# another bot holding the usual one doesn't get in the way.
+	var discovery_port_was := Net.discovery_port
+	Net.discovery_port = Net.DISCOVERY_PORT + 1000 + randi() % 1000
+	t.show_page(t.mp_menu)
+	await frames(2)
+	var listened := Net.discovery.is_listening()
 	t.queue_free()
 	await frames(2)
+	var probe := PacketPeerUDP.new()
+	var port_free := probe.bind(Net.discovery_port) == OK
+	probe.close()
+	check(listened and not Net.discovery.is_listening() and port_free, "the multiplayer menu listens while shown and stops when freed (port %d free)" % Net.discovery_port)
+	Net.discovery_port = discovery_port_was
 
 
 func _test_map_choice() -> void:

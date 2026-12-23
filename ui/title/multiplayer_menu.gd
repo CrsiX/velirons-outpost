@@ -4,7 +4,7 @@ extends VBoxContainer
 ## shown at a time: the join page (JoinPage: your village, Host game, games
 ## found on the local network, join by address, Back) and, once the session
 ## is in one, the lobby (Lobby). While the menu is shown it listens for games
-## on the network.
+## on the network; hiding it or freeing it (the game starting) stops that.
 
 ## Back: to the title's main page.
 signal back_pressed
@@ -20,6 +20,12 @@ func _ready() -> void:
 	Net.lobby_changed.connect(refresh)
 	visibility_changed.connect(_on_shown)
 	refresh()
+
+
+# Freeing a shown menu (the scene changing to the game) emits no
+# visibility_changed, and the listener belongs to the Net autoload.
+func _exit_tree() -> void:
+	Net.discovery.stop_listening()
 
 
 ## `picker` chooses a map file (Custom...), `save_list` a saved co-op game.
