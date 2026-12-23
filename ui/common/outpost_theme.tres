@@ -117,6 +117,21 @@ shadow_offset = Vector2(0, 2)
 [sub_resource type="StyleBoxFlat" id="scroll_track"]
 bg_color = Color(1, 1, 1, 0.05)
 
+[sub_resource type="StyleBoxFlat" id="finger_scroll_track_v"]
+content_margin_left = 8.0
+content_margin_right = 8.0
+bg_color = Color(1, 1, 1, 0.05)
+
+[sub_resource type="StyleBoxFlat" id="finger_scroll_track_h"]
+content_margin_top = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(1, 1, 1, 0.05)
+
+[sub_resource type="StyleBoxFlat" id="slim_scroll_track_v"]
+content_margin_left = 4.0
+content_margin_right = 4.0
+bg_color = Color(1, 1, 1, 0.05)
+
 [sub_resource type="StyleBoxFlat" id="primary_hover"]
 content_margin_left = 10.0
 content_margin_top = 10.0
@@ -967,6 +982,13 @@ DangerButton/styles/normal = SubResource("danger_normal")
 DangerButton/styles/pressed = SubResource("danger_pressed")
 DialogPanel/base_type = &"PanelContainer"
 DialogPanel/styles/panel = SubResource("dialog_panel")
+FingerHScrollBar/base_type = &"HScrollBar"
+FingerHScrollBar/styles/grabber = SubResource("scroll_grabber")
+FingerHScrollBar/styles/grabber_highlight = SubResource("scroll_grabber")
+FingerHScrollBar/styles/grabber_pressed = SubResource("scroll_grabber")
+FingerHScrollBar/styles/scroll = SubResource("finger_scroll_track_h")
+FingerVScrollBar/base_type = &"VScrollBar"
+FingerVScrollBar/styles/scroll = SubResource("finger_scroll_track_v")
 FloatingCard/base_type = &"PanelContainer"
 FloatingCard/styles/panel = SubResource("floating_card")
 EditorButton/base_type = &"Button"
@@ -1138,6 +1160,8 @@ SelectedButton/base_type = &"Button"
 SelectedButton/styles/normal = SubResource("selected_normal")
 SheetGrip/base_type = &"Panel"
 SheetGrip/styles/panel = SubResource("sheet_grip")
+SlimVScrollBar/base_type = &"VScrollBar"
+SlimVScrollBar/styles/scroll = SubResource("slim_scroll_track_v")
 SmallButton/base_type = &"Button"
 SmallButton/font_sizes/font_size = 14
 SmallIconText/base_type = &"RichTextLabel"

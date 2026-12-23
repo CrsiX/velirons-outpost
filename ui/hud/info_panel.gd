@@ -15,8 +15,6 @@ const RichButtonScene := preload("res://ui/common/rich_button.tscn")
 @export var landscape_width := 360.0
 ## From the screen's edges (and the top bar, the bottom sheet).
 @export var margin := 10.0
-## The body's scroll bar, when it scrolls.
-@export var bar_width := 8.0
 ## The body is never shorter than this, even on a very short screen.
 @export var min_body_height := 60.0
 @export var action_height := 50.0
@@ -38,7 +36,7 @@ var _bottom := 0.0
 
 func _ready() -> void:
 	visible = false  # (shown in the editor, with a sample line and action; closed until something is selected)
-	scroll.get_v_scroll_bar().custom_minimum_size.x = bar_width
+	scroll.get_v_scroll_bar().theme_type_variation = &"SlimVScrollBar"  # (the scroll container's own bar)
 	PopupStack.register(self, close)
 	close_button.pressed.connect(close)
 	visibility_changed.connect(func() -> void:
@@ -146,7 +144,7 @@ func _place() -> void:
 	var content := body.get_combined_minimum_size()
 	var room := parent.size.y - _top - 2.0 * margin + bottom - (get_combined_minimum_size().y - scroll.custom_minimum_size.y)
 	var h_room := clampf(content.y, min_body_height, maxf(room, min_body_height))
-	scroll.custom_minimum_size = Vector2(content.x + (bar_width + 6.0 if content.y > h_room else 0.0), h_room)
+	scroll.custom_minimum_size = Vector2(content.x + (scroll.get_v_scroll_bar().get_combined_minimum_size().x + 6.0 if content.y > h_room else 0.0), h_room)
 	var h := get_combined_minimum_size().y
 	offset_top = bottom - h
 	offset_bottom = bottom

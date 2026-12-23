@@ -41,9 +41,10 @@ var _refresh_queued := false
 
 func _ready() -> void:
 	super()
-	# (thick enough to grab with a finger; the bars are the scroll container's own)
-	scroll.get_h_scroll_bar().custom_minimum_size.y = 16
-	scroll.get_v_scroll_bar().custom_minimum_size.x = 16
+	# (thick enough to grab with a finger; the bars are the scroll container's
+	# own, so the scene can't name their variation)
+	scroll.get_h_scroll_bar().theme_type_variation = &"FingerHScrollBar"
+	scroll.get_v_scroll_bar().theme_type_variation = &"FingerVScrollBar"
 	Layout.changed.connect(_on_layout_changed)
 
 
@@ -240,10 +241,10 @@ func _fit() -> void:
 	if Layout.portrait:
 		if over.y > 0.0:
 			scroll.custom_minimum_size.y = maxf(content.y - over.y, 120.0)
-			scroll.custom_minimum_size.x = content.x + scroll.get_v_scroll_bar().custom_minimum_size.x + 4.0
+			scroll.custom_minimum_size.x = content.x + scroll.get_v_scroll_bar().get_combined_minimum_size().x + 4.0
 	elif over.x > 0.0:
 		scroll.custom_minimum_size.x = maxf(content.x - over.x, cards[0].card_width)
-		scroll.custom_minimum_size.y = content.y + scroll.get_h_scroll_bar().custom_minimum_size.y + 4.0
+		scroll.custom_minimum_size.y = content.y + scroll.get_h_scroll_bar().get_combined_minimum_size().y + 4.0
 	super()
 
 
@@ -291,14 +292,14 @@ func _refresh_once() -> void:
 func _refresh_buttons() -> void:
 	var ok_unit := unit.is_available() and not _picked
 	for c in cards:
-		c.set_state(ok_unit, game.economy.can_afford_cost(c.cost))
+		c.set_state(ok_unit, unit.village.economy.can_afford_cost(c.cost))
 
 
 func _anything_buyable() -> bool:
 	if not unit.is_available():
 		return false
 	for c in cards:
-		if not c.locked and game.economy.can_afford_cost(c.cost):
+		if not c.locked and unit.village.economy.can_afford_cost(c.cost):
 			return true
 	return false
 

@@ -860,6 +860,7 @@ func _test_branching() -> void:
 		await frames(3)
 		needed = dlg.list.get_combined_minimum_size()[axis] > dlg.scroll.size[axis] + 0.5
 		check(needed and sb.visible and Rect2(hud._root.get_global_rect()).encloses(dlg.get_global_rect()), "%dx%d with less room: it still fits, and scrolls (%s)" % [sz.x, sz.y, dlg.get_global_rect()])
+		check(sb.size[1 - axis] >= 12.0, "%dx%d: the scrollbar is thick enough for a finger (%.0f px; the theme's Finger*ScrollBar)" % [sz.x, sz.y, sb.size[1 - axis]])
 		hud._root.size = room
 	dlg.refit()
 	await frames(3)

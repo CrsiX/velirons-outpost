@@ -26,8 +26,6 @@ const TICK := 0.25
 @export var portrait_width := 560.0
 ## Tabs show their names while all fit in this much room each, else emblems only.
 @export var tab_names_min := 128.0
-## The thickness of the tree's scrollbar (finger-sized).
-@export var scrollbar := 16.0
 
 ## The category shown, and the advancement selected in it ("": none).
 var tab := AdvancementData.Category.ARMS
@@ -55,7 +53,7 @@ var _tick := 0.0
 
 func _ready() -> void:
 	super()
-	tree_scroll.get_h_scroll_bar().custom_minimum_size.y = scrollbar
+	tree_scroll.get_h_scroll_bar().theme_type_variation = &"FingerHScrollBar"  # (finger-sized)
 	for c in tabs_box.get_children():
 		tabs_box.remove_child(c)
 		c.free()  # (the scene's sample)
@@ -258,7 +256,7 @@ func _rebuild() -> void:
 	var tree_size := tree.custom_minimum_size
 	var view_w := minf(tree_size.x, maxf(tree_room + 2.0 * tree.pad, tree.slot + 2.0 * tree.pad))
 	var scrolls := view_w < tree_size.x - 0.5
-	tree_scroll.custom_minimum_size = Vector2(view_w, tree_size.y + (scrollbar + 4.0 if scrolls else 0.0))
+	tree_scroll.custom_minimum_size = Vector2(view_w, tree_size.y + (tree_scroll.get_h_scroll_bar().get_combined_minimum_size().y + 4.0 if scrolls else 0.0))
 	tree_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if scrolls else ScrollContainer.SCROLL_MODE_DISABLED
 	tree_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if portrait else Control.SIZE_FILL
 	var details_w := width - 8.0 if portrait else details_width
