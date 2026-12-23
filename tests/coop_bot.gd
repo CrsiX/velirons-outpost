@@ -12,6 +12,7 @@ const SEEDS: Array[int] = [20260926, 777]
 
 func _run() -> void:
 	_test_join_address()
+	await _test_session_end()
 	_test_generator()
 	await _test_villages()
 	await _test_help()
@@ -49,6 +50,26 @@ func _test_join_address() -> void:
 	for host: String in ["127.0.0.1", "::1"]:
 		var back := Net.parse_address(Net.join_address(host, 5000), dp)
 		check(back["host"] == host and back["port"] == 5000, "a listed game's address %s reads back" % host)
+
+
+## A client whose host is gone has left the session by the time it hears
+## `session_ended`, so whatever reacts sees it offline (NET-17).
+func _test_session_end() -> void:
+	var seen: Array[Dictionary] = []
+	var hear := func(reason: String) -> void:
+		seen.append({"reason": reason, "online": Net.is_online(), "in_game": Net.in_game})
+	Net.session_ended.connect(hear)
+	Net.role = Net.Role.CLIENT
+	Net.in_game = true
+	Net.multiplayer.server_disconnected.emit()  # (what the multiplayer API does when the host goes)
+	await frames(2)
+	Net.session_ended.disconnect(hear)
+	check(seen.size() == 1 and seen[0]["reason"] == "The host left the game",
+			"the host leaving mid-game ends the session once, saying so (%s)" % str(seen))
+	check(seen.size() == 1 and not seen[0]["online"] and not seen[0]["in_game"],
+			"the session is over (offline, out of the game) when its end is heard (%s)" % str(seen))
+	check(not Net.is_online() and not Net.in_game, "afterwards the client is offline")
+	Net.leave()  # (whatever happened, the tests after this start offline)
 
 
 # --- map generator --------------------------------------------------------------------------

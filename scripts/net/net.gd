@@ -16,6 +16,7 @@ signal lobby_changed
 ## Something the multiplayer screen should show (name taken, version mismatch...).
 signal lobby_message(text: String)
 ## The session is over (host left, connection lost, refused); back to the title.
+## Emitted once the session has been left (offline, `in_game` false).
 signal session_ended(reason: String)
 ## A command this client sent without a `done` callback was refused by the
 ## host (Game.command).
@@ -294,9 +295,15 @@ func _on_connection_failed() -> void:
 
 
 func _on_server_disconnected() -> void:
-	var was_in_game := in_game
-	leave.call_deferred()
-	session_ended.emit("The host left the game" if was_in_game else "The host closed the lobby")
+	# (deferred: the peer is not closed inside its own poll)
+	_end_session.call_deferred("The host left the game" if in_game else "The host closed the lobby")
+
+
+## Client: the host is gone. Leaves first, so whoever hears `session_ended`
+## already sees the session over (offline, not in a game).
+func _end_session(reason: String) -> void:
+	leave()
+	session_ended.emit(reason)
 
 
 func _on_peer_connected(id: int) -> void:

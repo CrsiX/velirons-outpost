@@ -523,6 +523,8 @@ How the UI uses this, by what the player needs to see:
   again, then a full snapshot. This is not a new player, so it isn't late
   joining.
 - **Host leaves or drops:** the game ends for everyone. No host migration.
+  A client first leaves the session, then says why (`Net.session_ended`), so
+  whatever reacts to the end already sees it offline and out of the game.
 - **Latency:** LAN is assumed fast enough that commands feel instant without
   prediction.
 
