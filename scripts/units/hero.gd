@@ -1417,17 +1417,22 @@ func _throw(foe: Enemy, dmg: float) -> void:
 	shot.source = self
 	game.world.effects.add_child(shot)
 	var from := position + Vector2(0, -30)
+	# The hero may be freed while the axe flies, and a lambda that uses `self`
+	# then is invalid (the axe would never land); one whose capture was freed
+	# is an engine error (gdscript-gotchas). So it holds the hero's id.
+	var hero_id := get_instance_id()
 	shot.launch(a, from, foe, func(t, at: Vector2) -> void:
 		if not is_instance_valid(t) or t.dead or not (t as Enemy).targetable():
 			return
-		if is_instance_valid(self):
-			look.throw_fx(at)
-		(t as Enemy).take_damage(dmg, self if is_instance_valid(self) else null, a.category)
-		if is_instance_valid(self) and not dead:
-			var xp_factor := combat_xp_factor()
-			on_action(HeroData.XpAction.HIT, xp_factor)
+		var hero := instance_from_id(hero_id) as Hero
+		if hero != null:
+			hero.look.throw_fx(at)
+		(t as Enemy).take_damage(dmg, hero, a.category)
+		if hero != null and not hero.dead:
+			var xp_factor := hero.combat_xp_factor()
+			hero.on_action(HeroData.XpAction.HIT, xp_factor)
 			if t.dead:
-				on_action(HeroData.XpAction.KILL, xp_factor))
+				hero.on_action(HeroData.XpAction.KILL, xp_factor))
 	if game.replicator and game.replicator.hosting:
 		game.replicator.shot(String(worn_item(ItemData.Slot.WEAPON).attack), from, foe.hit_point())
 

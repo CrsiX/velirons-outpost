@@ -369,8 +369,38 @@ func _test_downing() -> void:
 	var tower: Tower = game.world.buildings.filter(func(b: Building) -> bool: return b is Tower and b.can_garrison() and b.garrison == null and b.incoming == null)[0]
 	check(game.army.station(ar, tower), "an archer marches to a tower")
 	await frames(3)
-	(ar.walker as Soldier).take_damage(1e9)
+	# It looses an arrow and is downed while the arrow flies: the arrow lands
+	# all the same, without an engine error (its body is freed meanwhile).
+	# The arrow's own hit is measured (`hurt`: the mark's HP before and after
+	# it), so a tower shooting the mark too can't pass the check.
+	var walker := ar.walker as Soldier
+	var mark := spawn_dummy("orc", walker.grid_pos + Vector2(8, 0), 50.0)
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	Combat.attack(game, ar, walker.muzzle_position(), mark, walker)
+	var arrow: Shot = null
+	for n in game.world.effects.get_children():
+		if n is Shot and (n as Shot).target == mark:
+			arrow = n as Shot
+	var hurt: Array[float] = []
+	if arrow != null:
+		var lands := arrow.on_hit
+		arrow.on_hit = func(t, at: Vector2) -> void:
+			hurt.append(mark.hp)
+			lands.call(t, at)
+			hurt.append(mark.hp)
+	walker.take_damage(1e9)
 	check(ar.is_downed() and not ar.revive_at_post and ar.post == null and tower.incoming == null, "downed on the way: the tower is free again")
+	await wait_until(when_gone(walker), 2.0)
+	var in_flight := is_instance_valid(arrow)
+	await wait_until(when_gone(arrow), 3.0)
+	OS.remove_logger(errors)
+	check(in_flight and not is_instance_valid(arrow) and hurt.size() == 2 and hurt[1] < hurt[0] and errors.seen.is_empty(),
+			"an arrow still flying when its archer's body is gone lands (in flight: %s, hp before and after it %s, errors: %s)"
+			% [in_flight, hurt, errors.seen])
+	if is_instance_valid(arrow):
+		arrow.queue_free()  # (timed out: it mustn't land later)
+	kill(mark)
 	var hud := game.hud
 	hud.army_page.refresh()
 	await frames(2)
@@ -1434,3 +1464,16 @@ func _test_shield_branches() -> void:
 	garg2.take_damage(1e9)
 	game.army.unstation(sb2)
 	await clear_enemies()
+
+
+## Collects the engine's and scripts' errors while it is added (OS.add_logger;
+## a logger may be called from any thread).
+class ErrorLog extends Logger:
+	var seen: Array[String] = []
+	var _lock := Mutex.new()
+
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String,
+			_editor_notify: bool, _error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		_lock.lock()
+		seen.append(code + (": " + rationale if rationale != "" else ""))
+		_lock.unlock()

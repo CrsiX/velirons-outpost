@@ -28,7 +28,12 @@ static func attack(game: Game, unit: MilitaryUnit, from: Vector2, target: Enemy,
 	var shot: Shot = SHOT_SCRIPT.new()
 	shot.source = source
 	game.world.effects.add_child(shot)
-	shot.launch(a, from, target, func(t, at: Vector2) -> void: hit(game, unit, t, dmg, source, at))
+	# The source may be freed while the shot flies (downed, back on its bench,
+	# its tower destroyed), and calling a lambda whose capture was freed is an
+	# engine error (gdscript-gotchas): the lambda holds its id, not the node.
+	var source_id := source.get_instance_id() if is_instance_valid(source) else 0
+	shot.launch(a, from, target, func(t, at: Vector2) -> void:
+		hit(game, unit, t, dmg, instance_from_id(source_id) as Node, at))
 	if game.replicator and game.replicator.hosting:
 		game.replicator.shot(String(unit.data().attack), from, target.hit_point())
 
@@ -45,7 +50,7 @@ static func critical(game: Game, v: Village, target: Node) -> float:
 
 
 ## The hit: damage, then the unit's effect. `t` is untyped: the target may
-## have been freed while the shot was flying.
+## have been freed while the shot was flying. `source` is null if it was.
 static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at: Vector2) -> void:
 	var a := unit.attack_data()
 	if is_instance_valid(t) and not t.dead and not (t as Enemy).targetable():
