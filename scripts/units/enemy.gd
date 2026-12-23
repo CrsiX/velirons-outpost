@@ -605,8 +605,7 @@ func dismount(source: Node = null, slain := true) -> void:
 		killer = null
 	else:
 		_run_off(animal)
-		if is_instance_valid(target_village):
-			target_village.events.debug("%s gets off its %s" % [label(), animal])
+		log_event(EventLog.Level.DEBUG, "%s gets off its %s" % [label(), animal])
 	mount.queue_free()
 	mount = null
 	Combat.burst(game, "dust", position, 0.7)
@@ -621,7 +620,7 @@ func dismount(source: Node = null, slain := true) -> void:
 	# finds its road again (a retreat, an errand or a siege lead it themselves).
 	if errand == null and course == Course.ROAD and not game.is_client and is_instance_valid(target_village):
 		back_to_road()
-		target_village.events.debug("%s goes back to its road on foot" % label())
+		log_event(EventLog.Level.DEBUG, "%s goes back to its road on foot" % label())
 	queue_redraw()
 	behavior.on_dismount(self, slain)
 
@@ -904,6 +903,19 @@ func start_lurk() -> void:
 	course = Course.LURK
 
 
+## A line about it for its target village's log, or every village's if it
+## has none. Not on a co-op client: the host logs it, and its log reaches the
+## clients. New enemy lines go through here (EnemyBehavior.note for a debug
+## line).
+func log_event(level: EventLog.Level, text: String) -> void:
+	if game.is_client:
+		return
+	if is_instance_valid(target_village):
+		target_village.events.add(level, text)
+	else:
+		game.log_all(level, text)
+
+
 ## Gives up (Waves: only enemies that can't get in are left of the wave):
 ## walks back the way it came and vanishes at the map edge, no loot. It can
 ## still be killed on the way. Nothing for one already on its way off the map.
@@ -912,8 +924,7 @@ func give_up() -> void:
 		return
 	leave_siege()
 	course = Course.LEAVE
-	if is_instance_valid(target_village):
-		target_village.events.info("%s gives up and leaves" % label().capitalize())
+	log_event(EventLog.Level.INFO, "%s gives up and leaves" % label().capitalize())
 	var back := CaptainBehavior.way_back(self)
 	if back.size() < 2:
 		vanish()
@@ -1029,8 +1040,7 @@ func _become(new_kind: StringName) -> void:
 	set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08))
 	behavior = data().make_behavior()
 	look.refresh()
-	if is_instance_valid(target_village):
-		target_village.events.debug("%s fights on as %s" % [old, label()])
+	log_event(EventLog.Level.DEBUG, "%s fights on as %s" % [old, label()])
 
 
 ## The mount runs off the map: its picture galloping away and fading (a

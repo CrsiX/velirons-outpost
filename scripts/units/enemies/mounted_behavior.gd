@@ -116,8 +116,8 @@ func _on_errand(enemy: Enemy, delta: float) -> void:
 
 ## Named riders (the campaign's captains, Rhodri) are told about.
 func on_dismount(enemy: Enemy, slain: bool) -> void:
-	if slain and enemy.given_name != "" and is_instance_valid(enemy.target_village):
-		enemy.target_village.events.info("%s's horse falls! %s fights on foot" % [enemy.label(), enemy.label()])
+	if slain and enemy.given_name != "":
+		enemy.log_event(EventLog.Level.INFO, "%s's horse falls! %s fights on foot" % [enemy.label(), enemy.label()])
 
 
 ## What to do now: a target first; a Legion rider stays with its soldiers;
@@ -144,7 +144,7 @@ func _choose(enemy: Enemy) -> void:
 	if _at_village(enemy):
 		if _breach_open(enemy):
 			if state != State.IN:
-				enemy.target_village.events.debug("%s rides in through the breach" % enemy.label())
+				note(enemy, "%s rides in through the breach" % enemy.label())
 			state = State.IN
 			enemy.mount.ride_in = true
 		elif state == State.IN:

@@ -38,8 +38,7 @@ func _send_rally(enemy: Enemy) -> void:
 		counts[k] = counts.get(k, 0) + 1
 	for k: StringName in counts:
 		waves.add_to_wave(k, at, counts[k])
-	if enemy.target_village:
-		enemy.target_village.events.info("%s rallies the Legion: more soldiers come down the road" % enemy.label().capitalize())
+	enemy.log_event(EventLog.Level.INFO, "%s rallies the Legion: more soldiers come down the road" % enemy.label().capitalize())
 
 
 func on_hurt(enemy: Enemy) -> void:
@@ -52,8 +51,7 @@ func on_hurt(enemy: Enemy) -> void:
 	_foe = null
 	enemy.set_walk_speed(enemy.unslowed_speed() * enemy.data().retreat_speed)
 	enemy.modulate.a = 0.75
-	if enemy.target_village:
-		enemy.target_village.events.important("%s is beaten and falls back" % enemy.label().capitalize())
+	enemy.log_event(EventLog.Level.IMPORTANT, "%s is beaten and falls back" % enemy.label().capitalize())
 	enemy.follow(CaptainBehavior.way_back(enemy))
 	enemy.queue_redraw()
 

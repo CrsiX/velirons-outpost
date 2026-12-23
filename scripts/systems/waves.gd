@@ -670,10 +670,10 @@ func _spawn(spec: Dictionary) -> Enemy:
 	var lair = spec.get("lair")
 	g.from_lair = is_instance_valid(lair) and (lair as MonsterLair).woke_at == wave
 	_add(g, target)
-	g.target_village.events.debug("%s appears at %s" % [g.label(), str(route[0])])
+	g.log_event(EventLog.Level.DEBUG, "%s appears at %s" % [g.label(), str(route[0])])
 	if spec.has("item"):  # (a carrier: a late wave's, or a scenario's)
 		ItemDrops.give(g, StringName(str(spec["item"])))
-		g.target_village.events.debug("%s carries an item (%s)" % [g.label(), g.carried_item])
+		g.log_event(EventLog.Level.DEBUG, "%s carries an item (%s)" % [g.label(), g.carried_item])
 	if spec.has("on_spawn"):  # (a scenario's: scenario 9's Legion company signs it up)
 		(spec["on_spawn"] as Callable).call(g)
 	return g

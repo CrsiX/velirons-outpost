@@ -81,7 +81,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		if wake_left <= 0.0:
 			enemy.fx.erase("wake")
 			state = State.CHASE
-			enemy.target_village.events.debug("%s is awake" % enemy.label())
+			note(enemy, "%s is awake" % enemy.label())
 		return true
 	_attack -= delta
 	_grip -= delta
@@ -153,7 +153,7 @@ func _next(enemy: Enemy, s: State) -> void:
 		State.GUARD:
 			boost_left = spec.home_boost_time
 			what = "takes root at its old spot and guards it"
-	enemy.target_village.events.debug("%s %s" % [enemy.label(), what])
+	note(enemy, "%s %s" % [enemy.label(), what])
 
 
 # --- moving -------------------------------------------------------------------------------
@@ -284,7 +284,7 @@ func on_damaged(enemy: Enemy, source: Node) -> void:
 	if not (source is Building or source is Unit) or not _can_hit(source) or (_can_hit(_foe) and _foe != source and _dist(enemy, _foe) <= _dist(enemy, source)):
 		return
 	if _foe != source:
-		enemy.target_village.events.debug("%s turns on %s" % [enemy.label(), source.label()])
+		note(enemy, "%s turns on %s" % [enemy.label(), source.label()])
 	_foe = source
 	_foe_from = Vector2(home) if state == State.GUARD else enemy.grid_pos
 
@@ -369,8 +369,9 @@ func _try_grip(enemy: Enemy, spec: WrathwoodData) -> bool:
 	for n in caught:
 		_held[n] = spec.grip_time
 		names.append(n.label())
-	enemy.target_village.sound("hit")
-	enemy.target_village.events.debug("%s's roots hold %s" % [enemy.label(), ", ".join(names)])
+	if is_instance_valid(enemy.target_village):
+		enemy.target_village.sound("hit")
+	note(enemy, "%s's roots hold %s" % [enemy.label(), ", ".join(names)])
 	return true
 
 

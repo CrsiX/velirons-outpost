@@ -73,7 +73,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		if not enraged and hunted >= gc.enrage_after:
 			enraged = true
 			enemy.set_walk_speed(enemy.unslowed_speed() * gc.enrage_speed)
-			enemy.target_village.events.debug("%s hunts faster" % enemy.label())
+			note(enemy, "%s hunts faster" % enemy.label())
 	var reach := Config.SUMMON_ATTACK_RANGE
 	# Its road may run past its target (a mine by the road): it leaves the road there.
 	if mode == Mode.ROAD and enemy.grid_pos.distance_to(target.grid_pos) <= reach:
@@ -83,7 +83,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if mode == Mode.ROAM:
 		_roam_left -= delta
 		if _roam_left <= 0.0:
-			enemy.target_village.events.debug("%s fades away" % enemy.label())
+			note(enemy, "%s fades away" % enemy.label())
 			enemy.vanish()
 			return true
 	if not faded and _fight(enemy, reach):
@@ -137,7 +137,7 @@ func _pick(enemy: Enemy) -> void:
 		_lose_target(enemy, "nobody lives in the village")
 		return
 	target = pool[randi() % pool.size()]
-	enemy.target_village.events.debug("%s hunts %s" % [enemy.label(), target.label()])
+	note(enemy, "%s hunts %s" % [enemy.label(), target.label()])
 
 
 ## Why its target is gone (for the log).
@@ -178,7 +178,7 @@ func _track_retreats(enemy: Enemy) -> void:
 		if _chased:
 			_chased = false
 			retreats += 1
-			enemy.target_village.events.debug("%s escaped %s (%d)" % [target.label(), enemy.label(), retreats])
+			note(enemy, "%s escaped %s (%d)" % [target.label(), enemy.label(), retreats])
 			if retreats >= _ghost(enemy).retreats:
 				_lose_target(enemy, "%s got away %d times" % [target.label(), retreats])
 				return

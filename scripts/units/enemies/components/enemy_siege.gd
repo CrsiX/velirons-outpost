@@ -133,9 +133,8 @@ func start_at_end() -> bool:
 	if not may_siege():
 		return false
 	enemy.start_siege()
-	if is_instance_valid(enemy.target_village):
-		var vid := enemy.game.map.village_at(enemy.current_tile())
-		enemy.target_village.events.debug("%s's road ended at %s (in village #%d): it breaks in from there" % [enemy.label(), enemy.current_tile(), vid])
+	var vid := enemy.game.map.village_at(enemy.current_tile())
+	enemy.log_event(EventLog.Level.DEBUG, "%s's road ended at %s (in village #%d): it breaks in from there" % [enemy.label(), enemy.current_tile(), vid])
 	return true
 
 

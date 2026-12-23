@@ -28,15 +28,10 @@ static func _ours_in(tree: SceneTree) -> Array[Node]:
 
 
 ## A debug line about what `enemy` does now (a change of its behavior's
-## state), for its village's log (every village's without one). Not on a
-## co-op client: the host logs it.
+## state), for its village's log (Enemy.log_event: every village's without
+## one; not on a co-op client).
 static func note(enemy: Enemy, text: String) -> void:
-	if enemy.game.is_client:
-		return
-	if is_instance_valid(enemy.target_village):
-		enemy.target_village.events.debug(text)
-	else:
-		enemy.game.log_all(EventLog.Level.DEBUG, text)
+	enemy.log_event(EventLog.Level.DEBUG, text)
 
 
 ## Not part of any wave, and never goes for a village by road (camp guards,

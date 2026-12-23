@@ -51,6 +51,7 @@ func _run() -> void:
 	await _test_vultures()
 	await _test_riders()
 	await _test_ghosts()
+	await _test_no_village_logs()
 	await _test_poison()
 	await _test_snake()
 	await _test_ghouls()
@@ -1738,6 +1739,33 @@ func _test_riders() -> void:
 		f.vanish()  # (falling back, they can't be killed)
 	await clear_enemies()
 	await clear_corpses()
+
+
+# --- an enemy with no target village ------------------------------------------------------------
+
+## An enemy without a target village logs to every village's log (Enemy.log_event):
+## a ghost that picks nobody, roams and fades away does so without an error.
+func _test_no_village_logs() -> void:
+	await clear_enemies()
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	var g := spawn_ghost(Vector2(road_out(10)), null)
+	g.target_village = null
+	var gb := g.behavior as GhostBehavior
+	gb._picked = false  # (it picks again: nobody, as it has no village)
+	await frames(3)
+	gb._roam_left = 0.5
+	var faded_line := "%s fades away" % g.label()
+	var gone := await wait_until(when_gone(g), 6.0)
+	var logged := game.player_village.events.entries.any(func(e: Dictionary) -> bool: return e["text"] == faded_line)
+	var g2 := spawn("goblin", Vector2(road_out(10)))
+	g2.target_village = null
+	g2.log_event(EventLog.Level.IMPORTANT, "a test line with no village")
+	var last: Dictionary = game.player_village.events.entries.back()
+	OS.remove_logger(errors)
+	check(gone and logged and errors.seen.is_empty(), "a ghost with no village roams and fades away, logged to the player village's log (gone %s, logged %s, errors: %s)" % [gone, logged, errors.seen])
+	check(last["level"] == EventLog.Level.IMPORTANT and last["text"] == "a test line with no village", "an enemy's line with no village reaches every village's log at its level")
+	await clear_enemies()
 
 
 # --- ghosts (docs/enemies-design.md §10.13) --------------------------------------------------------

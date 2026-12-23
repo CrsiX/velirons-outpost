@@ -89,7 +89,7 @@ func _land(enemy: Enemy, c: Corpse) -> void:
 	enemy.stand_still()
 	enemy.set_landed(true)
 	enemy.face(c.grid_pos)
-	enemy.target_village.events.debug("%s lands on %s" % [enemy.label(), c.label()])
+	note(enemy, "%s lands on %s" % [enemy.label(), c.label()])
 
 
 ## Back into the air (to `next`), leaving any meal.
@@ -129,15 +129,14 @@ func finish_meal(enemy: Enemy, roll: float) -> void:
 		set_meals(enemy, meals + 1)
 		enemy.power = _base_power * (1.0 + vc.grow * meals)
 		enemy.queue_redraw()
-	var v := enemy.target_village
 	if roll < vc.vanish_chance:
 		if c.fallen:
-			v.events.important("A vulture has eaten one of the fallen")
+			enemy.log_event(EventLog.Level.IMPORTANT, "A vulture has eaten one of the fallen")
 		else:
-			v.events.debug("%s ate %s" % [enemy.label(), c.label()])
+			note(enemy, "%s ate %s" % [enemy.label(), c.label()])
 		enemy.game.corpses.remove(c)
 	else:
-		v.events.debug("%s feeds on %s" % [enemy.label(), c.label()])
+		note(enemy, "%s feeds on %s" % [enemy.label(), c.label()])
 
 
 ## `n` meals eaten: drawn a little bigger with each (look_scale).
@@ -167,7 +166,7 @@ func _leave(enemy: Enemy, delta: float, hidden_time: float) -> void:
 		seen = seen or enemy.game.fog.is_watched_by(v.id, enemy.current_tile())
 	_hidden = _hidden + delta if at_edge or not seen else 0.0
 	if _hidden >= hidden_time:
-		enemy.target_village.events.debug("%s flies off" % enemy.label())
+		note(enemy, "%s flies off" % enemy.label())
 		enemy.vanish()
 
 
@@ -221,13 +220,13 @@ func on_damaged(enemy: Enemy, source: Node) -> void:
 		_flee_to = _open_near(enemy, c + away * reach)
 		_flee_until = enemy.game.clock + vc.flee_time
 		if state != State.FLEE:
-			enemy.target_village.events.debug("%s flees from %s" % [enemy.label(), b.label()])
+			note(enemy, "%s flees from %s" % [enemy.label(), b.label()])
 		return
 	if source.is_in_group("melee_defenders") and state != State.CHASE:
 		_foe_hit = source
 		_chase_from = enemy.grid_pos
 		_take_off(enemy, State.CHASE)
-		enemy.target_village.events.debug("%s turns on %s" % [enemy.label(), enemy.game.who(source)])
+		note(enemy, "%s turns on %s" % [enemy.label(), enemy.game.who(source)])
 
 
 ## The open sky tile nearest `p` (looking a few tiles round), else where it is.
