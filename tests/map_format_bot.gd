@@ -261,6 +261,7 @@ func _refusals(m: MapData) -> void:
 		["not JSON at all", func(_d: Dictionary) -> String: return "this is { not json", "not valid JSON"],
 		["a list at the top", func(_d: Dictionary) -> String: return "[1, 2]", "must hold a JSON object"],
 		["a wrong format", func(d: Dictionary) -> Variant: d["format"] = "something-else"; return d, "format"],
+		["a format that isn't text", func(d: Dictionary) -> Variant: d["format"] = 5; return d, "format: must be"],
 		["a newer version", func(d: Dictionary) -> Variant: d["format_version"] = 99; return d, "newer than this game knows"],
 		["a missing required key", func(d: Dictionary) -> Variant: d.erase("objects"); return d, "objects: missing"],
 		["an unknown key", func(d: Dictionary) -> Variant: d["extra"] = 1; return d, "extra: unknown key"],
@@ -275,6 +276,8 @@ func _refusals(m: MapData) -> void:
 		["an unknown art", func(d: Dictionary) -> Variant: d["layers"]["props"]["palette"]["a"] = "no_such_art"; return d, "unknown art \"no_such_art\""],
 		["an unknown object kind", func(d: Dictionary) -> Variant: d["objects"][0]["kind"] = "dragon"; return d, "objects[0].kind: must be one of"],
 		["an unknown enemy in a camp", func(d: Dictionary) -> Variant: return _with_camp(d, ["goblin", "balrog"]), "unknown enemy \"balrog\""],
+		["a number among a camp's monsters", func(d: Dictionary) -> Variant: return _with_camp(d, ["goblin", 1]), "monsters: unknown enemy \"1"],
+		["a null among a camp's monsters", func(d: Dictionary) -> Variant: return _with_camp(d, [null, "goblin"]), "monsters: unknown enemy \"<null>\""],
 		["a coordinate outside", func(d: Dictionary) -> Variant: d["objects"][0]["tile"] = [m.size, 3]; return d, "is outside the map"],
 		["duplicate ids", func(d: Dictionary) -> Variant: d["objects"][1]["id"] = d["objects"][0]["id"]; return d, "is used twice"],
 		["a dangling reference", func(d: Dictionary) -> Variant: return _with_camp(d, ["goblin"], 9999), "9999 isn't the id of a treasure"],
@@ -296,6 +299,15 @@ func _refusals(m: MapData) -> void:
 		var errs: Array = r["errors"]
 		var named := errs.any(func(e: String) -> bool: return str(c[2]) in e)
 		check(r["map"] == null and named, "import refuses %s, naming the place (%s)" % [c[0], errs[0] if not errs.is_empty() else "no error"])
+	# The map list reads each file's head first: a format that isn't text is no map file there either.
+	var odd: Dictionary = JSON.parse_string(text)
+	odd["format"] = 5
+	var path := "user://map_format_bot_odd_format.json"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(odd))
+	f.close()
+	check(MapLibrary.summary(path)["error"] == "not a map file", "the map list calls a file whose format isn't text \"not a map file\"")
+	DirAccess.remove_absolute(path)
 
 
 ## A packed map (a save's, or one the co-op host sends) gives its unpacked size

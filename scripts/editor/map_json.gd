@@ -324,7 +324,8 @@ class _Reader:
 			err("", "the file must hold a JSON object")
 			return null
 		_keys(d, TOP_KEYS, TOP_REQUIRED, "")
-		if d.get("format") != FORMAT:
+		var fmt = d.get("format")
+		if not (fmt is String and fmt == FORMAT):
 			err("format", "must be \"%s\"" % FORMAT)
 			return null
 		var version = whole(d.get("format_version"), "format_version")
@@ -784,7 +785,7 @@ class _Reader:
 					err(where + ".monsters", "must be a list of enemy kinds")
 				else:
 					for k in mons:
-						if not EnemyData.exists(k):
+						if not (k is String and EnemyData.exists(StringName(k))):
 							err(where + ".monsters", "unknown enemy \"%s\"" % str(k))
 						list.append(k)
 				d["monsters"] = list
