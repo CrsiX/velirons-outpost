@@ -449,8 +449,19 @@ func _test_game() -> void:
 	if picked:
 		hjob._drop_task()
 	gob.take_damage(1e9)
-	hjob._blocked_sites[circle]["until"] = game.clock - 1.0
+	hjob._blocked_sites[circle.get_instance_id()].until = game.clock - 1.0
 	check(not hjob.site_blocked(circle), "once the monsters she fled from are gone, she goes for it again")
+	# A site she fled from that someone else frees meanwhile: forgotten, not kept as a freed key.
+	var set_aside := w.add_dropped_loot(hero.current_tile(), {})
+	hjob.obj = set_aside
+	hjob.task = HeroExploreJob.Task.TO_OBJECT
+	hjob.on_evade()
+	var was_blocked := hjob.site_blocked(set_aside)
+	w.remove_map_object(set_aside)
+	await frames(2)
+	if hjob._pick_task():
+		hjob._drop_task()
+	check(was_blocked and hjob._blocked_sites.is_empty(), "a site she set aside that is gone meanwhile is forgotten")
 	hero.set_mode(Hero.Mode.EXPLORE)
 	var unlocked := await wait_until(func() -> bool: return game.is_unlocked("summoner"), 180.0)
 	check(unlocked and circle.used, "the hero unlocks the summoner at the stone circle")

@@ -149,7 +149,9 @@ she can do and what is most valuable first:
   the enemies she fled from and goes for another; with every site set aside she explores near
   them (fog near them counts extra, `Config.EXPLORE_*`) so she stays close, and looks again from
   time to time. Once none of those enemies is alive near the site it is wanted again. This keeps
-  her from either suiciding at a site or abandoning it forever.
+  her from either suiciding at a site or abandoning it forever. A site set aside is remembered by
+  its instance id, not the object: someone else may loot or remove it meanwhile, and a freed
+  object is no safe dictionary key (`gdscript-gotchas.md`), so a freed site is simply forgotten.
 - A task that is no longer wanted (looted, guarded, unlocked, claimed) is dropped.
 
 ### 4.4 Gather

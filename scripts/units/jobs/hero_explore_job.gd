@@ -21,9 +21,10 @@ var work_left := 0.0
 var carrying: Dictionary = {}
 var carrying_from := ""
 var _look := 0.0
-## Sites she fled from: object -> {"ids": the enemies there (instance ids),
-## "until": Game.clock of the next look}.
-var _blocked_sites := {}
+## Sites she fled from, by the site's instance id (a site someone else loots
+## or removes is freed, and a freed object is no safe key; such entries are
+## pruned in `_pick_task`).
+var _blocked_sites: Dictionary[int, BlockedSite] = {}
 
 
 func tick(delta: float) -> void:
@@ -60,6 +61,7 @@ func tick(delta: float) -> void:
 
 ## The best thing to do, by priority, then distance. Starts walking there.
 func _pick_task() -> bool:
+	_prune_blocked_sites()
 	var v := w.village
 	var cands: Array = []  # [priority, distance, object]
 	for o in w.game.world.map_objects:
@@ -103,18 +105,19 @@ func _bar() -> Rect2i:
 
 
 func site_blocked(o: MapObject) -> bool:
-	if not _blocked_sites.has(o):
+	var key := o.get_instance_id()
+	if not _blocked_sites.has(key):
 		return false
-	var b: Dictionary = _blocked_sites[o]
-	if w.game.clock < float(b["until"]):
+	var b: BlockedSite = _blocked_sites[key]
+	if w.game.clock < b.until:
 		return true
-	for id: int in b["ids"]:
+	for id in b.enemy_ids:
 		if is_instance_id_valid(id):
 			var e := instance_from_id(id) as Enemy
 			if e != null and not e.dead and e.grid_pos.distance_to(Vector2(o.visit_tile())) < Config.EVADE_RADIUS + 1.0:
-				b["until"] = w.game.clock + Config.EXPLORE_SITE_RETRY
+				b.until = w.game.clock + Config.EXPLORE_SITE_RETRY
 				return true
-	_blocked_sites.erase(o)
+	_blocked_sites.erase(key)
 	w.village.events.debug("the hero tries %s again" % o.label())
 	return false
 
@@ -123,9 +126,11 @@ func site_blocked(o: MapObject) -> bool:
 func _bias(t: Vector2i) -> float:
 	var near := Config.EXPLORE_SITE_NEAR_RADIUS
 	var best := 1.0
-	for o in _blocked_sites:
-		if is_instance_valid(o):
-			var d := Vector2(t).distance_to(Vector2((o as MapObject).tile))
+	for id in _blocked_sites:
+		# Called for every tile of an explore pick: skips a freed site
+		# rather than pruning here (`_pick_task` prunes).
+		if is_instance_id_valid(id):
+			var d := Vector2(t).distance_to(Vector2(_blocked_sites[id].tile))
 			if d < near:
 				best = maxf(best, 1.0 + Config.EXPLORE_SITE_NEAR_BONUS * (1.0 - d / near))
 	return best
@@ -213,6 +218,14 @@ func drop_loot() -> void:
 	task = Task.NONE
 
 
+## Forgets the sites that were freed meanwhile (looted or removed by
+## someone else).
+func _prune_blocked_sites() -> void:
+	for id: int in _blocked_sites.keys():
+		if not is_instance_id_valid(id):
+			_blocked_sites.erase(id)
+
+
 ## Lets go of the site she heads for or works at; loot she carries is kept
 ## (a camp order: she carries it home once the camp is done).
 func _drop_task() -> void:
@@ -242,7 +255,7 @@ func on_evade() -> void:
 			var e := node as Enemy
 			if not e.dead and e.scary() and e.grid_pos.distance_to(w.grid_pos) < Config.EVADE_RADIUS + 1.0:
 				ids.append(e.get_instance_id())
-		_blocked_sites[obj] = {"ids": ids, "until": w.game.clock + Config.EXPLORE_SITE_RETRY}
+		_blocked_sites[obj.get_instance_id()] = BlockedSite.new(obj.tile, ids, w.game.clock + Config.EXPLORE_SITE_RETRY)
 		w.village.events.debug("the hero leaves %s for now (monsters)" % obj.label())
 	_drop_task()
 	super.on_evade()
@@ -269,3 +282,18 @@ func status() -> String:
 		Task.CARRYING:
 			return "carrying loot home"
 	return super.status()
+
+
+## A site she fled from (`_blocked_sites`).
+class BlockedSite:
+	## The site's tile (for `_bias`, without touching the site itself).
+	var tile: Vector2i
+	## The enemies she fled from there (instance ids).
+	var enemy_ids: Array[int]
+	## Game.clock of the next look.
+	var until: float
+
+	func _init(p_tile: Vector2i, p_enemy_ids: Array[int], p_until: float) -> void:
+		tile = p_tile
+		enemy_ids = p_enemy_ids
+		until = p_until
