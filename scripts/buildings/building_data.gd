@@ -114,10 +114,11 @@ func level_count() -> int:
 	return level_table.levels.size() if level_table else 1
 
 
-## Level `lv`'s entry (1-based): its upgrade cost and time, and what a subclass
-## of BuildingLevelData adds; null without a level table.
+## Level `lv`'s entry (1-based; clamped to the levels there are): its upgrade
+## cost and time, and what a subclass of BuildingLevelData adds; null without a
+## level table.
 func at_level(lv: int) -> BuildingLevelData:
-	return level_table.levels[lv - 1] if level_table else null
+	return level_table.levels[clampi(lv, 1, level_count()) - 1] if level_table else null
 
 
 ## A new building of this kind (not yet set up).

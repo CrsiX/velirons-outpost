@@ -140,6 +140,17 @@ func building_data() -> BuildingData:
 	return BuildingData.find(kind)
 
 
+## Sets the level read back from a save or given by a scenario, held to the
+## levels its kind has (a table may have been shortened since): a warning when
+## it is out of them.
+func restore_level(lv: int) -> void:
+	var d := building_data()
+	var top := d.level_count() if d else 1
+	level = clampi(lv, 1, top)
+	if level != lv:
+		push_warning("%s: level %d is out of its kind's 1-%d, set to %d" % [label(), lv, top, level])
+
+
 func display_name() -> String:
 	var d := building_data()
 	return d.display_name if d else kind.capitalize()

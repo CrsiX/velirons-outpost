@@ -190,6 +190,8 @@ func _test_config() -> void:
 	for kind in BuildingData.ids():
 		var d := BuildingData.find(kind)
 		check(not d.hp.is_empty() and (d.level_table == null or d.hp.size() == d.level_count()), "%s has HP for each level" % kind)
+		if d.level_table:
+			check(d.at_level(d.level_count() + 1) == d.at_level(d.level_count()) and d.at_level(0) == d.at_level(1), "%s: a level past its table reads its last (or first) entry" % kind)
 	check(BuildingData.find(&"hut").cost.materials == 80 and Hut.rebuild_cost().materials == 40, "a hut lists 80 material; rebuilding one costs 40")
 	check(RuinedTower.restore_cost().to_dict() == {"materials": 15}, "restoring a ruined watchtower: half its price")
 	for art in ["wall_ruin", "gate_ruin", "wall_tower_ruin", "rubble", "gate_2", "gate_3", "wall_2", "wall_3"]:
@@ -264,6 +266,11 @@ func _test_devastated_tower() -> void:
 	check(tw.repair_cost() == {"materials": 30}, "devastated after an upgrade: half of price and upgrade (%s)" % str(tw.repair_cost()))
 	game.command("repair", {"building": tw.nid})
 	await finish_work()
+	var top := tw.building_data().level_count()
+	var saved := SaveGame._building_state(tw)
+	saved["lvl"] = top + 5
+	SaveGame._apply_building(tw, saved)
+	check(tw.level == top and tw.range_tiles() > 0.0 and not game.building_info(tw)["title"].is_empty(), "a saved level past the table is held to its last (%d)" % tw.level)
 	game.world.remove_building(tw)
 	await frames(2)
 

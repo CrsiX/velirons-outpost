@@ -732,7 +732,7 @@ static func _apply_building(bd: Building, d: Dictionary) -> void:
 	bd.upgrade_time = float(d["upt"])
 	if bd is Hut:
 		(bd as Hut).ruined = bool(d.get("ru", false))
-	bd.level = int(d.get("lvl", 1))
+	bd.restore_level(int(d.get("lvl", 1)))
 	bd.hp = float(d.get("hp", bd.max_hp()))
 	if bool(d.get("dv", false)):
 		bd.set_devastated(true)

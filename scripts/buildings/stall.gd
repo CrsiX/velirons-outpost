@@ -35,7 +35,7 @@ func refresh() -> void:
 
 ## Its stage's data.
 func spec_level() -> StallLevelData:
-	return building_data().at_level(clampi(level, 1, max_level())) as StallLevelData
+	return building_data().at_level(level) as StallLevelData
 
 
 func display_name() -> String:

@@ -80,7 +80,7 @@ func good_ids() -> Array[String]:
 
 ## Level `lv`'s entry (1-based; clamped to the levels there are).
 func level(lv: int) -> MarketLevelData:
-	return at_level(clampi(lv, 1, level_count())) as MarketLevelData
+	return at_level(lv) as MarketLevelData
 
 
 ## The marketplace's data (data/buildings/market.tres).

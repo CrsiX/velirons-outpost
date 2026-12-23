@@ -156,7 +156,7 @@ func apply_baseline() -> void:
 			h.refresh()
 	for kind: StringName in spec.piece_levels:
 		for b in v.buildings().filter(func(x: Building) -> bool: return x.kind == kind):
-			b.level = int(spec.piece_levels[kind])
+			b.restore_level(int(spec.piece_levels[kind]))
 			b.hp = b.max_hp()
 			b.refresh()
 	for kind: StringName in spec.pieces_standing:
@@ -213,7 +213,7 @@ func _prebuild() -> void:
 		if b == null:
 			continue
 		if p.has("level"):
-			b.level = int(p["level"])
+			b.restore_level(int(p["level"]))
 			b.hp = b.max_hp()
 			b.refresh()
 		if p.has("units"):

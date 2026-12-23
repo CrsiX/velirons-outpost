@@ -306,7 +306,7 @@ func _place(p: TitlePost, taken: Array[Vector2i]) -> void:
 	if b == null:
 		return
 	if p.level > 0 and "level" in b:
-		b.level = p.level
+		b.restore_level(p.level)
 		b.refresh()
 	if b is Workplace:
 		v.population.assign_worker(b, true)
