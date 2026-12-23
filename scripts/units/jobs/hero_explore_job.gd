@@ -201,15 +201,20 @@ func _pay() -> void:
 	(w as Hero).changed.emit()
 
 
-## Downed (or the mode changed) while carrying: the loot stays where she is.
+## Downed (or the mode changed) while carrying: the loot stays where she is,
+## and nothing is carried home any more.
 func drop_loot() -> void:
 	if task == Task.CARRYING and not carrying.is_empty():
 		w.game.world.add_dropped_loot(w.current_tile(), carrying)
 		w.village.events.info("The hero dropped the loot from %s. Anyone can pick it up." % _a(carrying_from))
 	carrying = {}
+	carrying_from = ""
 	_drop_task()
+	task = Task.NONE
 
 
+## Lets go of the site she heads for or works at; loot she carries is kept
+## (a camp order: she carries it home once the camp is done).
 func _drop_task() -> void:
 	if is_instance_valid(obj) and obj.get("claimed_by") == w:
 		obj.set("claimed_by", null)

@@ -561,8 +561,18 @@ func _test_game() -> void:
 	job.task = HeroExploreJob.Task.CARRYING
 	job._pay()
 	check(v.relics.has("hawkeye") and is_equal_approx(tower.range_tiles(), range0 * 1.1), "a relic's bonus: +10 % tower range")
-	# Downed while carrying: the loot is dropped for anyone.
+	# A mode change while carrying: the loot is dropped and she carries nothing home.
 	var n0 := w.map_objects.size()
+	hero.set_mode(Hero.Mode.EXPLORE)
+	job.carrying = {"gold": 40}
+	job.carrying_from = "chest"
+	job.task = HeroExploreJob.Task.CARRYING
+	hero.set_mode(Hero.Mode.BUILD)
+	var dropped: MapObject = w.map_objects.back() if w.map_objects.size() > n0 else null
+	check(dropped is Treasure and (dropped as Treasure).reward().get("gold", 0) == 40, "a mode change while carrying drops the loot")
+	check(job.task == HeroExploreJob.Task.NONE and job.carrying.is_empty() and job.status() != "carrying loot home", "and her explore job carries nothing home any more (task %d, %s)" % [job.task, job.status()])
+	# Downed while carrying: the loot is dropped for anyone.
+	n0 = w.map_objects.size()
 	hero.set_mode(Hero.Mode.EXPLORE)
 	job.carrying = {"gold": 50}
 	job.carrying_from = "chest"
