@@ -165,7 +165,7 @@ func _play_steps() -> void:
 			_follow_rate = 3.0 / t
 			if _cam_tween:
 				_cam_tween.kill()
-			_cam_tween = create_tween()
+			_cam_tween = create_tween().set_ignore_time_scale(true)
 			_cam_tween.tween_property(game.camera, "zoom", Vector2.ONE * _zoom(s), t)
 		elif s.has("camera"):
 			_follow = null
@@ -232,7 +232,7 @@ func _show_line(who: String, t: String, italic := false) -> void:
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if narrator else HORIZONTAL_ALIGNMENT_LEFT
 	line = t
 	_text.visible_ratio = 0.0
-	_typing = create_tween()
+	_typing = create_tween().set_ignore_time_scale(true)
 	_typing.tween_property(_text, "visible_ratio", 1.0, maxf(0.2, t.length() * TYPE_SPEED))
 	_more.modulate.a = 0.0
 	_typing.tween_property(_more, "modulate:a", 1.0, 0.3)
@@ -314,13 +314,13 @@ func _move_camera(to: Vector2, z: float, time: float) -> void:
 	var cam := game.camera
 	if _cam_tween:
 		_cam_tween.kill()
-	_cam_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cam_tween = create_tween().set_ignore_time_scale(true).set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_cam_tween.tween_property(cam, "position", to, maxf(time, 0.01))
 	_cam_tween.tween_property(cam, "zoom", Vector2(z, z), maxf(time, 0.01))
 
 
 func _tween(o: Object, prop: String, to: float, time: float) -> void:
-	create_tween().tween_property(o, prop, to, maxf(time, 0.01))
+	create_tween().set_ignore_time_scale(true).tween_property(o, prop, to, maxf(time, 0.01))
 
 
 ## Waits `t` real seconds (process always, whatever the game speed).

@@ -93,7 +93,7 @@ func unit_screen_rects() -> Array[Rect2]:
 func _process(delta: float) -> void:
 	if game == null:
 		return
-	_t += delta
+	_t += delta / maxf(Engine.time_scale, 0.001)  # (real time, whatever the game speed)
 	var area := game.hud.map_rect()
 	map_layer.global_position = area.position
 	map_layer.size = area.size

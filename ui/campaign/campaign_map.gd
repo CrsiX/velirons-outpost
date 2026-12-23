@@ -114,7 +114,7 @@ func open() -> void:
 	zoom = _cover()
 	center = Campaign.map_size() / 2.0
 	route.draw_in = 0.0 if _routes.has(_next) else 1.0
-	var tw := create_tween()
+	var tw := create_tween().set_ignore_time_scale(true)
 	tw.tween_interval(0.3)
 	tw.tween_property(route, "draw_in", 1.0, DRAW_IN)
 	show_card(_next if _next > 0 else 1)
@@ -221,7 +221,7 @@ func glide_to(id: String) -> void:
 	var want: Vector2 = _places[id]["at"] - (free.get_center() - size / 2.0) / z
 	if _glide:
 		_glide.kill()
-	_glide = create_tween().set_parallel()
+	_glide = create_tween().set_parallel().set_ignore_time_scale(true)
 	_glide.tween_property(self, "zoom", z, GLIDE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_glide.tween_method(func(c: Vector2) -> void:
 		center = c
@@ -271,7 +271,7 @@ func _layout(snap := true) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_pulse += delta
+	_pulse += delta / maxf(Engine.time_scale, 0.001)  # (real time: the backdrop may run slower)
 	for id: String in _pins:
 		var on := _next > 0 and _specs[_next - 1].place == id
 		(_pins[id] as CampaignPin).pulse(1.0 + 0.1 * sin(_pulse * 4.0) if on else 1.0)

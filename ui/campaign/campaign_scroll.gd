@@ -78,7 +78,7 @@ func unroll(bar: float) -> void:
 		return
 	parchment.reset_size()
 	fit(bar)
-	var tw := parchment.create_tween()
+	var tw := parchment.create_tween().set_ignore_time_scale(true)
 	tw.tween_method(func(v: float) -> void:
 		_roll = v
 		_roll_rods(), 0.05, 1.0, unroll_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

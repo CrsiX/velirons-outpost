@@ -136,6 +136,6 @@ func _slide_from(from: float) -> void:
 	if is_equal_approx(from, to):
 		return
 	place(from)
-	_slide = create_tween()
+	_slide = create_tween().set_ignore_time_scale(true)
 	_slide.tween_method(place, from, to, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_slide.finished.connect(func() -> void: _slide = null)

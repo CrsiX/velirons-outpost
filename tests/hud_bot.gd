@@ -410,6 +410,15 @@ func _food_warning_check() -> void:
 		hud.toast("Toast %d" % i)
 	await frames(2)
 	check(hud.toasts.get_child_count() == hud.toasts.max_shown, "six toasts in one frame: %d show (%d)" % [hud.toasts.max_shown, hud.toasts.get_child_count()])
+	# A toast stays in real time: at a high game speed, longer in game time than it lasts, it still shows.
+	var scale := Engine.time_scale
+	Engine.time_scale = 6.0
+	var toast: Toast = hud.toasts.get_child(hud.toasts.get_child_count() - 1)
+	var game_secs := (toast.stay + toast.fade) * 1.2
+	var span := ceili(game_secs / Engine.time_scale * 60.0)  # (frames: the bots run at --fixed-fps 60)
+	await frames(span)
+	check(is_instance_valid(toast) and toast.modulate.a == 1.0, "a toast fades in real time: still shown after %.1f s of game time at speed %.0f" % [game_secs, Engine.time_scale])
+	Engine.time_scale = scale
 
 
 func _press(key: Key) -> InputEventKey:

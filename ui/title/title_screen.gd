@@ -147,7 +147,7 @@ func _after_start_screen() -> void:
 	start_notice.text = text
 	start_notice.modulate.a = 1.0
 	start_notice.visible = true
-	var tw := start_notice.create_tween()
+	var tw := start_notice.create_tween().set_ignore_time_scale(true)
 	tw.tween_interval(Config.LOADING_NOTICE_TIME)
 	tw.tween_property(start_notice, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(start_notice.hide)

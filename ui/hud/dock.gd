@@ -411,7 +411,7 @@ func _slide_sheet(from: float) -> void:
 	if is_equal_approx(-from, to):
 		return
 	panel.offset_top = -from
-	_slide = create_tween()
+	_slide = create_tween().set_ignore_time_scale(true)
 	_slide.tween_property(panel, "offset_top", to, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 

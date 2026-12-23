@@ -415,7 +415,8 @@ under it.
   (docs/multiplayer-design.md §7).
 - **Toasts** (`ui/hud/toasts.tscn`, `Toasts`, `Hud.toasts`; each a `Toast`, `ui/hud/toast.tscn`;
   `Hud.toast` is the entry point): short coloured messages under the top bar for refusals and
-  notices, a few at most, each fading by itself. They never catch taps, so they can't block play.
+  notices, a few at most, each fading by itself in real time (readable at any game speed). They
+  never catch taps, so they can't block play.
 - **Picking** (`World.pick_all`, `Game._tap_select`, `Config.PICK_*`): what is under a tap, front to
   back (the y-sorted drawing order), is every stationed unit's figure (just before its post) and
   every building and found map object whose picture has an opaque pixel there
@@ -556,8 +557,11 @@ under it.
   settings, library, statistics or game-over screen are open.
 - **Co-op:** only the host sets the speed or pauses (`Game.is_host_player()`). A client's speed
   button shows the host's speed and is disabled.
-- **Real time:** code that must run in real time (UI animations, `train_pause`, the title backdrop,
-  the event log's lifetime) divides by `time_scale` or ignores it; see CLAUDE.md.
+- **Real time:** code that must run in real time (UI animations: toasts, the dock's and the
+  editor sheet's glides, the guided cards' pointer, a cutscene's camera, lines and fades, the
+  campaign map over the slower title backdrop; `train_pause`, the title backdrop, the event log's
+  lifetime) divides by `time_scale` or ignores it (`Tween.set_ignore_time_scale(true)`); see
+  CLAUDE.md.
 
 ## 11. Camera, layout and full screen
 
