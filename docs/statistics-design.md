@@ -112,6 +112,10 @@ Rules worth knowing:
 - The title backdrop counts nothing; counting begins once the villages are
   set up (`Stats.start`, so the start isn't counted) and stops at game over
   (one last sample).
+- The longest streak without being downed (`hero.streak`) is taken in
+  when the hero goes down and at each sample. `Stats.to_net` (for a client)
+  and `Stats.save_state` return a copy with the running streak folded in and
+  never change the counters, so asking or saving twice gives the same numbers.
 
 ## 6. The screen
 

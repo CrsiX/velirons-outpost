@@ -357,19 +357,23 @@ func request() -> void:
 		updated.emit()
 
 
-## Everything, for a client (one message; never part of the snapshots).
+## Everything, for a client (one message; never part of the snapshots): a copy,
+## with each hero's running streak in its "hero.streak" (the counters only take
+## it in at a sample or when she goes down, so this changes nothing).
 func to_net() -> Dictionary:
-	if not ended:
-		for v in game.villages:
-			if _hero_up_since[v.id] >= 0.0:
-				set_max(v, "hero.streak", time - _hero_up_since[v.id])
-	return {"time": time, "times": times, "marks": wave_marks, "villages": villages, "ended": ended}
+	var out := villages.duplicate(true)
+	if enabled and not ended:
+		for i in mini(out.size(), _hero_up_since.size()):
+			if _hero_up_since[i] >= 0.0:
+				var c: Dictionary = out[i]["c"]
+				var streak := time - _hero_up_since[i]
+				c["hero.streak"] = maxf(c.get("hero.streak", streak), streak)
+	return {"time": time, "times": times, "marks": wave_marks.duplicate(true), "villages": out, "ended": ended}
 
 
 ## Everything, for a save (docs/save-design.md).
 func save_state() -> Dictionary:
 	var d := to_net()
-	d["villages"] = villages.duplicate(true)
 	d["next"] = _next_sample
 	d["wave_at"] = _wave_started_at
 	d["hero_up"] = Array(_hero_up_since)

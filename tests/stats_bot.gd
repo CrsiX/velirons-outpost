@@ -245,6 +245,20 @@ func _single() -> void:
 	check((copy.villages[0]["towers"] as Dictionary).size() == 1, "the award tables too")
 	copy.queue_free()
 
+	# Sending or saving the numbers changes none of them: the hero's running
+	# streak only goes into the copy (the counter takes it in at a sample).
+	check(is_instance_valid(game.hero) and not game.hero.dead, "the hero is up, her streak running")
+	var streak0 := st.value(0, "hero.streak")
+	var counters0: Dictionary = (st.villages[0]["c"] as Dictionary).duplicate()
+	st.time += 100.0  # (as if long past the last sample)
+	var sent := st.to_net()
+	var saved := st.save_state()
+	var sent2 := st.to_net()
+	st.time -= 100.0
+	check(st.villages[0]["c"] == counters0 and st.value(0, "hero.streak") == streak0, "to_net and save_state leave the counters alone")
+	check(float(sent["villages"][0]["c"]["hero.streak"]) >= 100.0 and streak0 < 100.0, "the copy has the running streak (%s)" % str(sent["villages"][0]["c"].get("hero.streak")))
+	check(sent2["villages"] == sent["villages"] and saved["villages"] == sent["villages"], "asking twice, or saving, gives the same numbers")
+
 	# Game over: every hut burns in a later wave.
 	var n0 := st.times.size()
 	var cc0 := st.closest_call(0)
