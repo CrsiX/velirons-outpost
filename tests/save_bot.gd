@@ -416,6 +416,7 @@ func _files() -> void:
 	SaveGame.delete(bad_magic)
 	SaveGame.delete(DIR.path_join("bad2.vsave"))
 	check(SaveGame.list(false).all(func(e: Dictionary) -> bool: return e["error"] == ""), "Delete removes them")
+	_broken_lengths(raw)
 	# A newer co-op save doesn't change what Continue loads.
 	var h: Dictionary = (r["header"] as Dictionary).duplicate()
 	h["coop"] = true
@@ -505,6 +506,33 @@ func _cut_off_write(good: String) -> void:
 	check(SaveGame.on_disk(cut) == "" and not FileAccess.file_exists(cut + SaveGame.BAK_SUFFIX), "Delete removes the save's .bak too")
 
 
+## The lengths a save file gives (its header's, its body's unpacked) are read
+## from the file: a header of 0 or past the file's end, or a body of 0 or above
+## Config.SAVE_BODY_MAX, is refused as broken before anything that size is made
+## (the memory peak doesn't grow by the cap). `good` is a real save.
+func _broken_lengths(good: PackedByteArray) -> void:
+	var body_at := 12 + good.decode_u32(8)
+	check(good.decode_u32(body_at) <= Config.SAVE_BODY_MAX / 16, "a real save's body is far below the cap")
+	var cases := [[8, 0xFFFFFFF0, "a header length past the file's end"], [8, 0, "a header length of 0"], [body_at, Config.SAVE_BODY_MAX + 1, "a body claimed just above the cap"],
+		[body_at, 0xFFFFFFF0, "a body claimed at 4 GiB"], [body_at, 0, "a body claimed empty"]]
+	var path := DIR.path_join("bad_length.vsave")
+	var used := OS.get_static_memory_usage()
+	var peak := OS.get_static_memory_peak_usage()
+	check(peak - used < Config.SAVE_BODY_MAX, "the memory peak can still show a cap-sized buffer")
+	for c: Array in cases:
+		var bad := good.duplicate()
+		bad.encode_u32(c[0], c[1])
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_buffer(bad)
+		f.close()
+		check(SaveGame.read(path)["error"] == "Broken file", "%s is refused as broken" % c[2])
+		SaveGame.delete(path)
+	# The peak only moves past its old mark: it did if what was made reached the cap.
+	var top := OS.get_static_memory_peak_usage()
+	var grew := top - used if top > peak else 0
+	check(grew < Config.SAVE_BODY_MAX, "nothing the size a broken file claims is made (%d bytes made at most)" % grew)
+
+
 ## Data ids change between versions without a new format: a save naming an
 ## advancement, relic, item, corpse or unlocked unit whose data is gone (also
 ## one worn or carried home) is refused like an unknown kind; a renamed
@@ -562,6 +590,9 @@ func _gone_ids(saved: Dictionary) -> void:
 	var no_unlocks: Dictionary = saved.duplicate(true)
 	no_unlocks["game"].erase("unlocks")
 	check(SaveGame.check(no_unlocks) == "Broken file", "a body without the game's unlocks is a broken file")
+	var bad_map: Dictionary = saved.duplicate(true)
+	bad_map["map"] = PackedByteArray([1, 2, 3, 4, 5])
+	check(SaveGame.check(bad_map) == "Broken file", "a body whose map doesn't unpack is a broken file")
 	for key: String in SaveGame.VILLAGE_KEYS:
 		var cut: Dictionary = saved.duplicate(true)
 		cut["villages"][0].erase(key)

@@ -251,9 +251,20 @@ func to_bytes() -> PackedByteArray:
 	return out
 
 
+## The map packed by to_bytes(), or null (with an error) when the bytes are
+## broken. Its unpacked size is read from the bytes (a save, the co-op host), so
+## it is checked before anything that size is made: never above
+## Config.SAVE_BODY_MAX, the most a whole save's body may hold.
 static func from_bytes(bytes: PackedByteArray) -> MapData:
-	var raw := bytes.slice(4).decompress(bytes.decode_u32(0), FileAccess.COMPRESSION_ZSTD)
-	var d: Dictionary = bytes_to_var(raw)
+	var raw_size := bytes.decode_u32(0) if bytes.size() > 4 else 0
+	var raw := PackedByteArray()
+	if 0 < raw_size and raw_size <= Config.SAVE_BODY_MAX:
+		raw = bytes.slice(4).decompress(raw_size, FileAccess.COMPRESSION_ZSTD)
+	var v = bytes_to_var(raw) if raw.size() == raw_size and raw_size > 0 else null
+	if not (v is Dictionary):
+		push_error("A packed map is broken (%d bytes, claiming %d unpacked)" % [bytes.size(), raw_size])
+		return null
+	var d: Dictionary = v
 	var m := MapData.new(int(d["size"]))
 	m.terrain = d["terrain"]
 	m.props = d["props"]

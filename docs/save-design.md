@@ -263,7 +263,14 @@ exception: the saved map is set up like a map file (§8.4), which already swaps 
 game can't use, so a treasure's or a sack's item or relic that is gone is swapped there and
 salvage loses its item (`Treasure.setup_object`), rather than refusing nearly every game in
 progress; the player never saw what it was. A camp guard's item that is gone is simply not
-carried. A body missing a part it always holds is a broken file. `FORMAT` goes up
+carried. A body missing a part it always holds is a broken file, and so is a file whose
+header length runs past its end or whose body claims more than `Config.SAVE_BODY_MAX`
+unpacked: both lengths are read from the file, so they are checked before anything that size
+is made, and a damaged file fails as broken instead of asking for gigabytes. The packed map
+inside a body, which the co-op host also sends to clients, is bounded the same way
+(`MapData.from_bytes` gives null): a body whose map doesn't unpack is a broken file, and a
+client whose map from the host arrives broken leaves the session rather than make up a map of
+its own. `FORMAT` goes up
 whenever the body's layout changes; old saves are then listed but refused. A migration layer
 would cost more than losing old saves is worth (§2). Balance numbers in `Config` are not part
 of the format: a save plays on with the new numbers (a unit's HP is clamped to its new

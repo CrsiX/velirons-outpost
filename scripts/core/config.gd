@@ -144,8 +144,12 @@ const SAVE_DIR := "user://saves"
 ## how many games keep their autosave (older ones are deleted; manual saves
 ## never are),
 const SAVE_KEEP_AUTOSAVES := 5
-## and the longest name a save can have.
+## the longest name a save can have,
 const SAVE_NAME_MAX := 30
+## and the largest body (uncompressed bytes) a save file may claim: a file
+## claiming more is broken, never unpacked (a real save is a few MiB at most).
+## A packed map (MapData.from_bytes: a save's, the co-op host's) has the same cap.
+const SAVE_BODY_MAX := 64 * 1024 * 1024
 
 ## The game log file (GameLog): every event-log message of a game, at every
 ## level, written to one text file per game in GAME_LOG_DIR

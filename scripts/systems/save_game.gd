@@ -112,8 +112,10 @@ static func read(path: String, body: bool = true) -> Dictionary:
 	if f.get_32() != FORMAT:
 		out["error"] = "Made with another version of the game"
 		return out
+	# Lengths taken from the file are checked before anything that size is
+	# made: a broken one would otherwise ask for up to 4 GiB.
 	var hl := f.get_32()
-	var h = bytes_to_var(f.get_buffer(hl))
+	var h = bytes_to_var(f.get_buffer(hl)) if 0 < hl and hl <= f.get_length() - f.get_position() else null
 	if not (h is Dictionary):
 		out["error"] = "Broken file"
 		return out
@@ -121,9 +123,11 @@ static func read(path: String, body: bool = true) -> Dictionary:
 	if not body:
 		return out
 	var raw_size := f.get_32()
-	var packed := f.get_buffer(f.get_length() - f.get_position())
-	var raw := packed.decompress(raw_size, FileAccess.COMPRESSION_ZSTD)
-	var b = bytes_to_var(raw) if raw.size() == raw_size else null
+	var b = null
+	if 0 < raw_size and raw_size <= Config.SAVE_BODY_MAX:
+		var packed := f.get_buffer(f.get_length() - f.get_position())
+		var raw := packed.decompress(raw_size, FileAccess.COMPRESSION_ZSTD)
+		b = bytes_to_var(raw) if raw.size() == raw_size else null
 	if not (b is Dictionary):
 		out["error"] = "Broken file"
 		return out
@@ -150,10 +154,13 @@ static func start(path: String, tree: SceneTree) -> String:
 ## be loaded. Data ids change without a new FORMAT: an advancement is looked up
 ## under what it became (Research.RENAMED), as restoring reads it. The map's
 ## objects aren't looked at: a reward they hold that is gone is swapped when the
-## map is set up (Treasure.setup_object).
+## map is set up (Treasure.setup_object). A map that doesn't unpack is broken.
 static func check(b: Dictionary) -> String:
 	var bad := "Made with another version of the game"
 	if not _has_all(b, BODY_KEYS) or not (b["game"] as Dictionary).has("unlocks"):
+		return "Broken file"
+	# (the map is unpacked once more when the game is built; only a full load pays)
+	if not (b["map"] is PackedByteArray) or MapData.from_bytes(b["map"]) == null:
 		return "Broken file"
 	for d: Dictionary in b["villages"]:
 		if not _has_all(d, VILLAGE_KEYS) or not _has_all(d["hero"], HERO_KEYS):

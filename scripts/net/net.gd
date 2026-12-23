@@ -722,6 +722,11 @@ func _send_start(id: int) -> void:
 func _start(p_setup: Dictionary, map_bytes: PackedByteArray) -> void:
 	setup = p_setup
 	map = MapData.from_bytes(map_bytes)
+	if map == null:
+		# (a generated map would differ from the host's custom or saved one)
+		leave.call_deferred()
+		lobby_message.emit("The host's map arrived broken")
+		return
 	in_game = true
 	Settings.difficulty = int(setup.get("difficulty", 1))
 	if not Loading.active:

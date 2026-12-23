@@ -27,6 +27,7 @@ func _run() -> void:
 	_title_map()
 	_tolerant(small)
 	_refusals(small)
+	_packed_refusals(small)
 	_relics(small)
 	_materials(small)
 	_town_hall(small)
@@ -295,6 +296,25 @@ func _refusals(m: MapData) -> void:
 		var errs: Array = r["errors"]
 		var named := errs.any(func(e: String) -> bool: return str(c[2]) in e)
 		check(r["map"] == null and named, "import refuses %s, naming the place (%s)" % [c[0], errs[0] if not errs.is_empty() else "no error"])
+
+
+## A packed map (a save's, or one the co-op host sends) gives its unpacked size
+## itself: a broken one, or one claiming more than Config.SAVE_BODY_MAX, is
+## refused (null) before anything that size is made.
+func _packed_refusals(m: MapData) -> void:
+	var good := m.to_bytes()
+	var used := OS.get_static_memory_usage()
+	var peak := OS.get_static_memory_peak_usage()
+	check(peak - used < Config.SAVE_BODY_MAX, "the memory peak can still show a cap-sized buffer")
+	for claimed: int in [0, Config.SAVE_BODY_MAX + 1, 0xFFFFFFF0]:
+		var bad := good.duplicate()
+		bad.encode_u32(0, claimed)
+		check(MapData.from_bytes(bad) == null, "a packed map claiming %d bytes is refused" % claimed)
+	check(MapData.from_bytes(PackedByteArray([1, 2])) == null, "a packed map cut short is refused")
+	# The peak only moves past its old mark: it did if what was made reached the cap.
+	var top := OS.get_static_memory_peak_usage()
+	var grew := top - used if top > peak else 0
+	check(grew < Config.SAVE_BODY_MAX, "nothing the size a broken packed map claims is made (%d bytes made at most)" % grew)
 
 
 ## The file's first treasure.
