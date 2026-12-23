@@ -52,25 +52,35 @@ rc=$?
 # no two APKs would match (reproducible builds, .claude/rules/build.md).
 # Godot's editor writes them on save; a hand-written scene needs them (a UID
 # from ResourceUID.create_id(), any positive 31-bit number per node).
+# The file lists come from git, so outside a git checkout of this project (a
+# source tarball, one unpacked inside another repo, no git) these checks
+# can't run: that fails rather than passing with nothing checked. A find
+# over the tree is no stand-in, since what matters is what git has, not what
+# happens to be on disk.
 missing=0
-while IFS= read -r f; do
-	if ! head -1 "$f" | grep -q ' uid="uid://'; then
-		echo "$f: no uid= in its header" >&2
-		missing=1
-	fi
-done < <(git ls-files '*.tscn' '*.tres')
-while IFS= read -r f; do
-	if grep -q '^\[node' "$f" && grep '^\[node' "$f" | grep -vq ' unique_id=[0-9]*\]$'; then
-		echo "$f: a [node] without unique_id" >&2
-		missing=1
-	fi
-done < <(git ls-files '*.tscn')
-while IFS= read -r f; do
-	if ! git ls-files --error-unmatch "$f.uid" >/dev/null 2>&1; then
-		echo "$f: its .uid file is not in git" >&2
-		missing=1
-	fi
-done < <(git ls-files '*.gd' '*.gdshader')
+if ! git ls-files --error-unmatch project.godot >/dev/null 2>&1; then
+	echo "not a git checkout of this project (or no git): the UID checks need git ls-files" >&2
+	missing=1
+else
+	while IFS= read -r f; do
+		if ! head -1 "$f" | grep -q ' uid="uid://'; then
+			echo "$f: no uid= in its header" >&2
+			missing=1
+		fi
+	done < <(git ls-files '*.tscn' '*.tres')
+	while IFS= read -r f; do
+		if grep -q '^\[node' "$f" && grep '^\[node' "$f" | grep -vq ' unique_id=[0-9]*\]$'; then
+			echo "$f: a [node] without unique_id" >&2
+			missing=1
+		fi
+	done < <(git ls-files '*.tscn')
+	while IFS= read -r f; do
+		if ! git ls-files --error-unmatch "$f.uid" >/dev/null 2>&1; then
+			echo "$f: its .uid file is not in git" >&2
+			missing=1
+		fi
+	done < <(git ls-files '*.gd' '*.gdshader')
+fi
 [ "$missing" -eq 0 ] || rc=1
 
 # No kind or civilian role compared with a quoted id in the game's or the
