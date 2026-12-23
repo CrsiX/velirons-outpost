@@ -63,8 +63,14 @@ const LEGEND := {
 
 # --- writing ---------------------------------------------------------------------------------
 
-## The canonical JSON text of `m` (its `meta` gives the name and the rest).
+## The canonical JSON text of `m` (its `meta` gives the name and the rest),
+## or "" (and an error) when a layer has more arts than palette letters
+## (`palette_error`): such a file would give two arts one letter and lose one.
 static func write(m: MapData) -> String:
+	var overflow := palette_error(m)
+	if overflow != "":
+		push_error("MapJson: can't write \"%s\": %s" % [map_name(m), overflow])
+		return ""
 	var meta := m.meta
 	# A map without a file behind it (generated, baked): its seed is where it came from.
 	var origin: Dictionary = meta.get("origin", {"generator_seed": m.seed_value if m.seed_value != 0 else null})
@@ -145,6 +151,29 @@ static func write(m: MapData) -> String:
 	return "\n".join(out) + "\n"
 
 
+## Why `m` can't be written ("" when it can): a palette layer (props,
+## decor) holds one letter per art, so at most PALETTE_LETTERS' count of
+## different arts each.
+static func palette_error(m: MapData) -> String:
+	var too_many := PackedStringArray()
+	for problem: String in [_palette_overflow("Trees and peaks use", m, m.props), _palette_overflow("Decor uses", m, m.decor)]:
+		if problem != "":
+			too_many.append(problem)
+	if too_many.is_empty():
+		return ""
+	return "%s; a map file holds at most %d per layer" % [" and ".join(too_many), PALETTE_LETTERS.length()]
+
+
+## "<label> <n> different arts" when the layer `arts` has more arts on the
+## map's tiles than palette letters (as _palette_layer counts them), else "".
+static func _palette_overflow(label: String, m: MapData, arts: Dictionary) -> String:
+	var seen := {}
+	for t: Vector2i in arts:
+		if m.in_bounds(t):
+			seen[str(arts[t])] = true
+	return "%s %d different arts" % [label, seen.size()] if seen.size() > PALETTE_LETTERS.length() else ""
+
+
 ## The map's name for files and lists ("Untitled map" if it has none).
 static func map_name(m: MapData) -> String:
 	var n := str(m.meta.get("name", "")).strip_edges()
@@ -212,7 +241,7 @@ static func _palette_layer(out: PackedStringArray, key: String, m: MapData, arts
 				continue
 			var art := str(arts[t])
 			if not letters.has(art):
-				letters[art] = PALETTE_LETTERS[mini(letters.size(), PALETTE_LETTERS.length() - 1)]
+				letters[art] = PALETTE_LETTERS[letters.size()]  # (write refused a layer with more arts than letters)
 			row.append(letters[art])
 		rows.append("".join(row))
 	out.append('    %s: {' % _q(key))

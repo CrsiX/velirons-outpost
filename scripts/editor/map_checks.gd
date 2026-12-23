@@ -211,6 +211,9 @@ static func _reachable(m: MapData, tiles: Array[Vector2i], walk: PackedByteArray
 
 
 static func _warnings(out: Array[Dictionary], m: MapData) -> void:
+	var overflow := MapJson.palette_error(m)
+	if overflow != "":
+		_add(out, "warning", "It can't be saved: %s" % overflow, NO_TILE)
 	var n := m.villages.size()
 	if n > 1:
 		for i in n:

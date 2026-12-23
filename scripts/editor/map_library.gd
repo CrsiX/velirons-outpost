@@ -74,11 +74,15 @@ static func load_file(path: String) -> Dictionary:
 
 ## Writes `m` as JSON to `path` (made under your maps if empty: from its
 ## name). Returns the path, or "" when it couldn't be written; through
-## AtomicFile, so a failed write keeps the file that was there.
+## AtomicFile, so a failed write keeps the file that was there. A map
+## MapJson can't write (MapJson.palette_error) isn't written at all.
 static func save(m: MapData, path: String = "") -> String:
 	if path == "":
 		path = free_path(MapJson.map_name(m))
-	var err := AtomicFile.write_text(path, MapJson.write(m))
+	var text := MapJson.write(m)
+	if text == "":
+		return ""
+	var err := AtomicFile.write_text(path, text)
 	if err != "":
 		push_warning("MapLibrary: can't write %s: %s" % [path, err])
 		return ""
@@ -123,6 +127,9 @@ static func delete(path: String) -> bool:
 ## written, ("", why) when it couldn't be, or ("", "") if cancelled.
 static func export_map(m: MapData, host: Node, done: Callable) -> void:
 	var text := MapJson.write(m)
+	if text == "":
+		done.call("", MapJson.palette_error(m))
+		return
 	var file_name := free_path(MapJson.map_name(m)).get_file()
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(text.to_utf8_buffer(), file_name, "application/json")

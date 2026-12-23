@@ -359,7 +359,8 @@ func save() -> void:
 func _save_now() -> void:
 	var p := editor.save_file()
 	if p == "":
-		status("Couldn't write the file", true)
+		var why := MapJson.palette_error(editor.map)
+		status("Couldn't write the file" + (": " + why if why != "" else ""), true)
 	else:
 		status("Saved as %s" % p.get_file())
 	refresh()
@@ -399,7 +400,7 @@ func import_file() -> void:
 func export_file() -> void:
 	MapLibrary.export_map(editor.map, root, func(p: String, err: String) -> void:
 		if err != "":
-			status("Couldn't write the file", true)
+			status("Couldn't write the file: %s" % err, true)
 		elif p != "":
 			status("Exported %s" % p.get_file()))
 

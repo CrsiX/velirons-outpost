@@ -32,6 +32,7 @@ func _run() -> void:
 	_materials(small)
 	_town_hall(small)
 	_old_ruin_tower(small)
+	_palette_overflow(small)
 	_sizes()
 	_unknown_zone()
 	await _play_loaded()
@@ -634,6 +635,40 @@ func _town_hall(m: MapData) -> void:
 	var old: MapData = MapJson.read(JSON.stringify(d))["map"]
 	check(old != null, "a format 5 file (no town hall) still reads")
 	check(old != null and MapChecks.play_error(old).contains("has no town hall"), "but it is refused for play: %s" % (MapChecks.play_error(old) if old else "-"))
+
+
+## A palette layer holds one letter per art (MapJson.PALETTE_LETTERS): as
+## many different arts as letters write and read back exactly; one more is
+## refused (write gives "" and an error, save writes nothing, the checks warn)
+## instead of giving the extra arts the last letter and losing them.
+func _palette_overflow(base: MapData) -> void:
+	var limit := MapJson.PALETTE_LETTERS.length()
+	var arts: Array = ArtManifest.SPRITES.keys()
+	arts.sort()
+	check(arts.size() > limit, "there are more arts (%d) than palette letters (%d) to test with" % [arts.size(), limit])
+	for layer in ["props", "decor"]:
+		var m := base.copy()
+		m.meta = {"name": "Palette %s" % layer}
+		var tiles: Dictionary = m.props if layer == "props" else m.decor
+		tiles.clear()
+		for i in limit:
+			tiles[Vector2i(i % m.size, i / m.size)] = arts[i]
+		var r := MapJson.read(MapJson.write(m))
+		var back: MapData = r["map"]
+		var got: Dictionary = {} if back == null else (back.props if layer == "props" else back.decor)
+		check(MapJson.palette_error(m) == "" and got == tiles, "%s: %d different arts (every palette letter) write and read back exactly %s" % [layer, limit, r["errors"]])
+		tiles[Vector2i(limit % m.size, limit / m.size)] = arts[limit]
+		var errors := ErrorLog.new()
+		OS.add_logger(errors)
+		var text := MapJson.write(m)
+		var path := MapLibrary.user_dir().path_join("palette-overflow.json")
+		var saved := MapLibrary.save(m, path)
+		OS.remove_logger(errors)
+		check(text == "" and errors.seen.size() == 2, "%s: %d different arts aren't written (no art given the last letter and lost), with an error each time (%s)" % [layer, limit + 1, errors.seen])
+		check(saved == "" and AtomicFile.on_disk(path) == "", "%s: saving such a map writes no file" % layer)
+		AtomicFile.remove(path)
+		var warned := MapChecks.run(m).any(func(p: Dictionary) -> bool: return p["level"] == "warning" and str(p["text"]) == "It can't be saved: " + MapJson.palette_error(m))
+		check(MapJson.palette_error(m) != "" and warned, "%s: the map's checks say it can't be saved and why" % layer)
 
 
 ## Format 8 renamed a ruin's "tower" to "watchtower": an older file's still

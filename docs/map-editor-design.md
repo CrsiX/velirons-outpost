@@ -282,7 +282,10 @@ Warnings (never block), the things that may be deliberate:
 - in co-op: a village with no road to another village;
 - `GenChecks`' zone fairness between slices; a slice without treasures; an
   unlock kind missing (it could never be unlocked); no camp in a slice; a far
-  treasure unguarded.
+  treasure unguarded;
+- more different arts in the props or decor layer than a palette has letters
+  (§6.1): the map plays, but it can't be saved or exported until some are
+  painted over.
 
 ## 6. The JSON map format
 
@@ -316,6 +319,13 @@ in `data/maps/` are living examples. This section keeps the reasons.
   the `crossings` list (the bridge or ford art and what it spans). Props and
   decor carry a `palette` (letter → art name) whose letters are assigned in
   order of first use, so files don't depend on an art list that changes.
+  A letter is one character (`MapJson.PALETTE_LETTERS`), so a layer holds at
+  most that many different arts. Writing a map with more is refused
+  (`MapJson.palette_error`: an engine error, no file, the editor says why)
+  rather than giving the extra arts one shared letter, which silently lost
+  all but one of them on reading. Longer codes would be a format change; the
+  limit is far above what one map's zones use, so it stays a check until art
+  grows that far.
 - The `legend` is written out so a reader needn't look the codes up; it is
   ignored on import.
 
@@ -347,7 +357,8 @@ instead of list positions, so reordering never breaks a link), `kind`,
 **Export** always writes the canonical form: fixed layout, fixed key order,
 every key written (also optional ones with their default), sorted lists,
 each object, crossing, piece and coordinate pair on one line so a file stays
-short and readable.
+short and readable. It refuses a map it can't write faithfully (more arts in
+a layer than palette letters, §6.1) instead of writing a file that loses some.
 
 **Import** accepts, beyond the canonical form: any whitespace and layout
 (minified JSON, `\r\n`, a UTF-8 BOM), keys and lists in any order, missing
