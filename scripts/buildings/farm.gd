@@ -92,13 +92,7 @@ func _work_info(d: Dictionary) -> void:
 		})
 
 
-## Bottom progress bar sits over the field centre, not the back-tile origin.
-func _draw() -> void:
-	if not has_work():
-		return
-	var c := Iso.to_world(Vector2(1, 1))
-	var w := 80.0
-	var r := Rect2(c + Vector2(-w / 2.0, -70.0), Vector2(w, 8.0))
-	draw_rect(r.grow(2.0), Color("15110d"))
-	draw_rect(r, Color("3a2e22"))
-	draw_rect(Rect2(r.position, Vector2(w * bar_fraction(), r.size.y)), work_color())
+## The bars sit over the field centre, not over the back tile the farm is
+## anchored on.
+func _bar_y() -> float:
+	return Iso.to_world(Vector2(1, 1)).y - 70.0

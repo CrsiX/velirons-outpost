@@ -90,6 +90,8 @@ const TEARDOWN_COLOR := Color("a8553a")
 var sprite: Sprite2D
 ## In front of the selection and hiding it: drawn see-through, picked last.
 var see_through := false
+## Did the last draw show the HP bar (set by `_draw_bars`)?
+var hp_bar_shown := false
 ## Its part of the village's defence ring (BarrierPart), made in setup() when
 ## its data says `barrier`; null for every other building.
 var barrier: BarrierPart = null
@@ -688,6 +690,7 @@ func _draw() -> void:
 ## like the stall, still calls it).
 func _draw_bars() -> void:
 	var y := _bar_y()
+	hp_bar_shown = false
 	if has_work():
 		_draw_bar(y, 7.0, bar_fraction(), work_color())
 		y += 11.0
@@ -697,6 +700,7 @@ func _draw_bars() -> void:
 		y += 11.0
 	if complete and not devastated and hp < max_hp() and village != null:
 		var share := hp_share()
+		hp_bar_shown = true
 		_draw_bar(y, 5.0, share, Color("5fbf4a") if share >= 0.5 else (Color("e0c040") if share >= 0.25 else Color("d04a3a")))
 
 
