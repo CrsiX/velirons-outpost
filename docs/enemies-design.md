@@ -340,7 +340,9 @@ Every enemy kind in its own section; one sharing a behaviour with others is grou
 - A loaded trade caravan within `rob_reach` comes first (docs/market-design.md §5): it leaves
   its road for the cart, takes the whole cargo and runs for the nearest map edge; killed, it
   leaves the cargo as salvage. If the cart gets away first, it has no road to go back to and
-  makes for the edge empty-handed.
+  makes for the edge empty-handed. Looking for a cart (`rob_scan_every`) and finding its way
+  to the one it chases (`rob_repath_every`) run on separate timers: the cart moves, so the
+  way is found again often, while scanning every caravan is kept cheap.
 
 ### 10.5 Gargoyle
 

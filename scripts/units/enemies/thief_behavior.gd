@@ -24,12 +24,13 @@ var loot_cargo: Dictionary = {}
 ## The sack its loot shows as (set_loot, set_cargo), a child of the enemy; null until it first has some.
 var sack: Sprite2D
 var _routed := false
+## Until it next looks for a trade caravan (ThiefData.rob_scan_every).
 var _prey_scan := 0.0
+## Until it next finds its way to its prey again (ThiefData.rob_repath_every).
+var _repath := 0.0
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
-	if enemy.game.is_client:
-		return super.tick(enemy, delta)
 	if not _routed:
 		_routed = true
 		_route_to_store(enemy)
@@ -41,15 +42,15 @@ func tick(enemy: Enemy, delta: float) -> bool:
 ## Goes for a loaded trade caravan in reach, and robs it once there. True
 ## while it holds the thief (the robbery itself).
 func _hunt(enemy: Enemy, delta: float) -> bool:
-	_prey_scan -= delta
 	if prey != null and (not is_instance_valid(prey) or prey.dead or prey.cargo.is_empty()):
 		prey = null  # (it left its road for the cart: none to go back to, off it goes)
 		_escape_to_edge(enemy)
 		return false
 	if prey == null:
+		_prey_scan -= delta
 		if _prey_scan > 0.0:
 			return false
-		_prey_scan = 0.5
+		_prey_scan = _thief(enemy).rob_scan_every
 		var reach := _thief(enemy).rob_reach
 		for node in enemy.get_tree().get_nodes_in_group("trade_caravans"):
 			var tc := node as TradeCaravan
@@ -59,15 +60,15 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 				break
 		if prey == null:
 			return false
-		_prey_scan = 0.0
+		_repath = 0.0
 	if prey.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE + 0.2:
 		set_cargo(enemy, prey.rob(enemy))
 		prey = null
 		_escape_to_edge(enemy)
 		return true
-	_prey_scan -= delta
-	if _prey_scan <= 0.0:
-		_prey_scan = 0.4
+	_repath -= delta
+	if _repath <= 0.0:
+		_repath = _thief(enemy).rob_repath_every
 		var p := enemy.game.world.pathing.find_path(enemy.current_tile(), prey.current_tile())
 		if p.size() > 1:
 			p[0] = enemy.grid_pos
@@ -111,7 +112,7 @@ func on_path_end(enemy: Enemy) -> bool:
 		enemy.vanish()
 		return true
 	if prey != null:
-		_prey_scan = 0.0  # (the cart moved on: after it)
+		_repath = 0.0  # (the cart moved on: after it)
 		return true
 	if store != null:
 		if is_instance_valid(store) and store.raidable():

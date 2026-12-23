@@ -273,6 +273,33 @@ func _test_thief() -> void:
 	var away := await wait_until(when_gone(th2, func(x: Object) -> bool: return x.dead), 60.0)
 	check(away and int(v.economy.amount("gold")) < 300 and logs.any(func(l: String) -> bool: return "got away with" in l), "one that makes it back is gone with the gold")
 	await clear_enemies()
+	await _test_thief_repath()
+
+
+## Chasing a trade caravan, a thief finds its way to it again every
+## ThiefData.rob_repath_every seconds, not more often (its own timer, apart
+## from the one it looks for caravans with).
+func _test_thief_repath() -> void:
+	var th := _still("thief", Vector2(road_out(8)))
+	var tb := th.behavior as ThiefBehavior
+	var tc := TradeCaravan.new()
+	tc.grid_pos = Vector2(road_out(5))
+	tc.cargo = {"food": 5}
+	tb.prey = tc
+	var step := 0.05
+	var span := 2.0
+	var repaths := 0
+	for i in roundi(span / step):
+		th.path = PackedVector2Array()
+		tb.tick(th, step)
+		if not th.path.is_empty():
+			repaths += 1
+	var every := (th.data() as ThiefData).rob_repath_every
+	var expected := ceili(span / every)
+	check(repaths >= expected - 1 and repaths <= expected + 1 and tb.prey == tc and not tb.escaping,
+		"a thief after a caravan finds its way to it again every %.1f s: %d times in %.1f s (expected about %d)" % [every, repaths, span, expected])
+	tc.free()
+	kill(th)
 	await clear_corpses()
 
 
