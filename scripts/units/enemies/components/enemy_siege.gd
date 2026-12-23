@@ -411,13 +411,20 @@ func _stand_by(b: Building) -> Vector2i:
 	return best
 
 
-## Still worth going for: intact, its village's, inside its walls.
-func _raid_target_ok(v: Village, b: Building) -> bool:
-	if not is_instance_valid(b) or b.village != v:
+## Still worth going for: its village's, and an intact hut or a complete,
+## not devastated building (_pick_raid_target keeps the others to inside the
+## walls). `b` is a Variant: raid_target may hold a building already freed
+## (torn down, World.remove_building), and a freed node passed to a
+## `Building` argument is a script error before the check here runs.
+func _raid_target_ok(v: Village, b: Variant) -> bool:
+	if not is_instance_valid(b):
 		return false
-	if b is Hut:
-		return (b as Hut).is_intact()
-	return b.complete and not b.devastated
+	var building := b as Building
+	if building.village != v:
+		return false
+	if building is Hut:
+		return (building as Hut).is_intact()
+	return building.complete and not building.devastated
 
 
 ## The coin flip (Config.SIEGE_RAID_HUT_WEIGHT): the nearest intact hut or

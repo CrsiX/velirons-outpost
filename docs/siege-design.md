@@ -203,8 +203,8 @@ warehouse is never a target (only thieves go for it, docs/scenarios-4-6-design.m
   - **The roll** (`EnemySiege._pick_raid_target`): whenever it needs a target it takes the **nearest
     intact hut** and the **nearest other target** and flips between them (`SIEGE_RAID_HUT_WEIGHT`,
     starting even). With only one kind left there is no roll. It keeps its target until that is
-    burnt or devastated; with nothing left it waits inside for the defenders. A building it
-    walks up to and hits from a tile beside it, like a wall.
+    burnt, devastated or torn down; with nothing left it waits inside for the defenders. A building
+    it walks up to and hits from a tile beside it, like a wall.
   - **Burning a hut** ends its raid: it is gone, as now (whoever lives there dies). **The enemy
     whose blow devastates the town hall** is gone too, and the last stand starts
     (docs/village-design.md §3b). **Devastating any other building** is no raid: it rolls again

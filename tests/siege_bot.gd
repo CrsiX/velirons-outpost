@@ -60,6 +60,7 @@ func _run() -> void:
 	_test_hero_targets()
 	await _test_push()
 	await _test_raid_targets()
+	await _test_raid_target_gone()
 	_test_save()
 	_test_stats()
 	await _test_stand_lost()
@@ -985,6 +986,45 @@ func _test_raid_targets() -> void:
 		print("    stand %.1f, repairing %s, builder_crew %s, hp %.0f, queue %s, materials %d, builders %s" % [v.last_stand_left(), h.repairing, h.builder_crew, h.hp,
 			game.construction.queue.map(func(x: Building) -> String: return x.label()), int(v.economy.amount("materials")),
 			bs.map(func(x: Builder) -> String: return "%s %s at %s" % [x.label(), x.status(), x.current_tile()])])
+	reset_village()
+
+
+## A raider whose target is torn down (World.remove_building frees it) picks
+## another one instead of tripping over the freed building every frame.
+func _test_raid_target_gone() -> void:
+	var v := game.player_village
+	var spot := Vector2i(-1, -1)
+	var best := INF
+	var inner := v.rect.grow(-1)
+	for y in range(inner.position.y, inner.end.y):
+		for x in range(inner.position.x, inner.end.x):
+			var t := Vector2i(x, y)
+			var d := Vector2(t).distance_squared_to(Vector2(v.center))
+			if d < best and game.construction.placement_error("watchtower", t) == "":
+				best = d
+				spot = t
+	var r := game.command("place_building", {"kind": "watchtower", "tile": spot})
+	await finish_work()
+	var tw := game.entity(int(r.get("id", 0))) as Tower
+	check(tw != null and tw.complete, "(a watchtower inside the walls at %s)" % spot)
+	gate().take_damage(1e6)
+	var gob := spawn("goblin", Vector2(road_out(6)))
+	gob.max_hp = 1e6
+	gob.hp = 1e6
+	var raiding := await wait_until(func() -> bool: return gob.siege.raid == EnemySiege.Raid.RAIDS and gob.siege.raid_target != null, 60.0)
+	check(raiding, "(a goblin gets in and raids)")
+	if raiding and tw != null:
+		var id := tw.get_instance_id()
+		var held := {"at_free": false}
+		tw.tree_exiting.connect(func() -> void:
+			held.at_free = is_instance_valid(gob.siege.raid_target) and gob.siege.raid_target.get_instance_id() == id, CONNECT_ONE_SHOT)
+		gob.siege.raid_target = tw
+		game.world.remove_building(tw)
+		await frames(1)
+		check(held.at_free and not is_instance_id_valid(id), "(the raider still went for the tower when it was freed)")
+		var picked := await wait_until(func() -> bool: return is_instance_valid(gob.siege.raid_target) or gob.dead, 10.0)
+		check(picked, "its target torn down, a raider picks another one")
+	await clear_enemies()
 	reset_village()
 
 

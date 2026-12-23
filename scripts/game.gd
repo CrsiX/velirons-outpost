@@ -1372,10 +1372,10 @@ func workers() -> Array[Civilian]:
 ## The village something belongs to (buildings, villagers, the hero, military
 ## units, elementals), or null for enemies, corpses and the like.
 func village_of(n) -> Village:
-	if n is MilitaryUnit:
-		return n.village
 	if not is_instance_valid(n):
 		return null
+	if n is MilitaryUnit:
+		return n.village
 	if n is Tower and n.garrison:
 		return n.garrison.village
 	var v = n.get("village")
