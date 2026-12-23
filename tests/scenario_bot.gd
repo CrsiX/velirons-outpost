@@ -48,6 +48,7 @@ func _run() -> void:
 	_enemy_ids()
 	_item_ids()
 	_building_ids()
+	_command_rules()
 	if only.is_empty() or "1" in only:
 		_map_file()
 		await _play_through()
@@ -249,6 +250,18 @@ func _item_ids() -> void:
 			if not ItemData.ordinary(id):
 				bad.append(id)
 		check(bad.is_empty(), "scenario %d: every item it names exists (unknown: %s)" % [n, str(bad)])
+
+
+## Every command type the runner rules on itself (ScenarioRunner.RULES) is a
+## real command, and each rule is a method of the runner.
+func _command_rules() -> void:
+	var runner := ScenarioRunner.new()
+	var unknown: Array[String] = []
+	for type: String in ScenarioRunner.RULES:
+		if not Commands.CATEGORIES.has(type) or not runner.has_method(ScenarioRunner.RULES[type]):
+			unknown.append(type)
+	runner.free()
+	check(unknown.is_empty(), "the runner's command rules name real commands and methods (not: %s)" % str(unknown))
 
 
 ## Every building kind a scenario names exists (data/buildings/): what it lets
@@ -1622,6 +1635,24 @@ func _druids() -> Array[MilitaryUnit]:
 	return out
 
 
+## Fiona's trust locks, command by command, and that they are allow lists: a
+## command of a category scenario 7 doesn't list (a new one) is refused until
+## she trusts Brenna.
+func _check_trust_locks() -> void:
+	var out_locked: Array[String] = ["place_building", "repair", "repair_all", "rebuild_hut", "rebuild_all_huts", "upgrade_tower", "tear_down", "recruit_villager", "retire_villager", "assign_worker", "unassign_worker", "assign_miner", "unassign_miner", "restore_ruin"]
+	var refused: Array = [[], [], []]
+	for type: String in Commands.CATEGORIES:
+		for trust in 3:
+			if sc.spec.category_error(trust, Commands.category(type)) != "":
+				refused[trust].append(type)
+	refused[0].sort()
+	out_locked.sort()
+	check(refused[0] == out_locked, "outside: Fiona's people take no orders (refused %s)" % str(refused[0]))
+	check(refused[1] == ["place_building"] and refused[2].is_empty(), "inside: nothing new built; trusted: everything (refused %s, %s)" % [refused[1], refused[2]])
+	var unlisted := Commands.Category.size() as Commands.Category
+	check(sc.spec.category_error(0, unlisted) != "" and sc.spec.category_error(1, unlisted) != "" and sc.spec.category_error(2, unlisted) == "", "a category the trust rule doesn't list is refused until she trusts Brenna")
+
+
 func _scenario_7() -> void:
 	print("-- scenario 7: setup")
 	await _new_game(7)
@@ -1654,6 +1685,7 @@ func _scenario_7() -> void:
 	check(not cmd("repair", {"building": wall.nid})["ok"] and not cmd("rebuild_hut", {"building": ruin.nid})["ok"], "no repairs, no rebuilding")
 	check(not cmd("recruit_villager", {"role": "builder"})["ok"] and not cmd("place_building", {"kind": "watchtower", "tile": find_spot("watchtower", v.center + Vector2i(6, 3))})["ok"], "no villagers, no building")
 	check(cmd("recruit_unit", {"kind": "archer"})["ok"], "soldiers can be hired")
+	_check_trust_locks()
 	var post: Building = sc.pieces("wall_tower").filter(func(b: Building) -> bool: return not b.devastated and (b as Tower).garrison == null)[0]
 	cmd("station_unit", {"unit": game.army.reserve()[0].nid, "post": post.nid})
 	check(await wait_until(func() -> bool: return sc.step >= 1 or sc._next_in >= 0.0, 60.0), "and stationed: the card is done")

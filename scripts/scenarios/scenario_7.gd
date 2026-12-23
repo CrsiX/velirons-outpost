@@ -97,9 +97,12 @@ const DRUID := &"druid"
 ## The wave that comes for the grove, and the band it adds down the north road.
 const GROVE_WAVE := 5
 const GROVE_BAND := {"goblin": 4, "skeleton": 4, "orc": 2, "witch": 1}
-## What Fiona's people won't do for Brenna yet, by trust.
-const LOCKED_OUT: Array[String] = ["place_building", "repair", "repair_all", "rebuild_hut", "rebuild_all_huts", "upgrade_tower", "tear_down", "recruit_villager", "retire_villager", "assign_worker", "unassign_worker", "assign_miner", "unassign_miner", "restore_ruin"]
-const LOCKED_IN: Array[String] = ["place_building"]
+## What Brenna may order before Fiona trusts her, by trust (Commands.Category):
+## allow lists, so a command of any other category, a new one too, is refused.
+## Outside, Fiona's people take no orders (no BUILD, no WORK); inside, nothing
+## new may go up (no BUILD); trusted, everything.
+const ALLOWED_OUT: Array[Commands.Category] = [Commands.Category.CALL_OFF, Commands.Category.ARMY, Commands.Category.TRADE, Commands.Category.RESEARCH, Commands.Category.HERO, Commands.Category.GAME]
+const ALLOWED_IN: Array[Commands.Category] = [Commands.Category.WORK, Commands.Category.CALL_OFF, Commands.Category.ARMY, Commands.Category.TRADE, Commands.Category.RESEARCH, Commands.Category.HERO, Commands.Category.GAME]
 
 
 # --- the story -----------------------------------------------------------------------------
@@ -241,10 +244,14 @@ func on_poll(r: ScenarioRunner) -> void:
 
 ## Fiona's trust: what her people won't do for Brenna yet.
 func command_error(r: ScenarioRunner, type: String, _args: Dictionary) -> String:
-	var trust := int(r.mark.get("trust", 0))
-	if trust == 0 and type in LOCKED_OUT:
+	return category_error(int(r.mark.get("trust", 0)), Commands.category(type))
+
+
+## Why a command of `category` is refused at `trust`, or "".
+func category_error(trust: int, category: Commands.Category) -> String:
+	if trust == 0 and category not in ALLOWED_OUT:
 		return "Fiona's people take no orders from you yet"
-	if trust == 1 and type in LOCKED_IN:
+	if trust == 1 and category not in ALLOWED_IN:
 		return "Fiona won't have anything new built yet"
 	return ""
 

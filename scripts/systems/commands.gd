@@ -14,53 +14,65 @@ extends Node
 ## Emitted after every command, applied or refused.
 signal applied(village: Village, type: String, args: Dictionary, result: Dictionary)
 
-const HANDLERS := {
-	"place_building": "_place_building",
-	"cancel_site": "_cancel_site",
-	"tear_down": "_tear_down",
-	"stop_tear_down": "_stop_tear_down",
-	"rebuild_hut": "_rebuild_hut",
-	"rebuild_all_huts": "_rebuild_all_huts",
-	"upgrade_tower": "_upgrade_tower",
-	"repair": "_repair",
-	"repair_all": "_repair_all",
-	"research": "_research",
-	"cancel_research": "_cancel_research",
-	"set_targeting": "_set_targeting",
-	"recruit_villager": "_recruit_villager",
-	"retire_villager": "_retire_villager",
-	"assign_worker": "_assign_worker",
-	"unassign_worker": "_unassign_worker",
-	"recruit_unit": "_recruit_unit",
-	"upgrade_unit": "_upgrade_unit",
-	"station_unit": "_station_unit",
-	"withdraw_unit": "_withdraw_unit",
-	"move_unit": "_move_unit",
-	"swap_units": "_swap_units",
-	"emergency_buy": "_emergency_buy",
-	"trade": "_trade",
-	"market_buy": "_market_buy",
-	"market_buy_item": "_market_buy_item",
-	"market_sell": "_market_sell",
-	"market_take_back": "_market_take_back",
-	"market_sell_item": "_market_sell_item",
-	"market_take_back_item": "_market_take_back_item",
-	"market_buy_sale": "_market_buy_sale",
-	"post_demand": "_post_demand",
-	"hero_mode": "_hero_mode",
-	"hero_level_up": "_hero_level_up",
-	"equip": "_equip",
-	"unequip": "_unequip",
-	"call_wave": "_call_wave",
-	"set_speed": "_set_speed",
-	"send_caravan": "_send_caravan",
-	"send_unit": "_send_unit",
-	"hero_support": "_hero_support",
-	"attack_camp": "_attack_camp",
-	"restore_ruin": "_restore_ruin",
-	"assign_miner": "_assign_miner",
-	"unassign_miner": "_unassign_miner",
-	"debug": "_debug",
+## What kind of order a command is, so a rule can lock whole kinds at once
+## and allow-list the rest (scenario 7's trust): a new command declares its
+## category, and a new category is refused by such a rule until it lists it.
+## BUILD puts up something new; WORK gives the villagers labour (mending,
+## rebuilding, upgrading, tearing down, restoring, recruiting, retiring,
+## assigning or unassigning them); CALL_OFF stops building work; ARMY orders
+## soldiers, posts and towers' aim; TRADE buys, sells and sends goods;
+## RESEARCH is the town hall's; HERO orders the hero; GAME is the waves, speed
+## and debug.
+enum Category { BUILD, WORK, CALL_OFF, ARMY, TRADE, RESEARCH, HERO, GAME }
+
+## Every command type and its Category. A type's handler is "_" + type.
+const CATEGORIES: Dictionary[String, Category] = {
+	"place_building": Category.BUILD,
+	"cancel_site": Category.CALL_OFF,
+	"tear_down": Category.WORK,
+	"stop_tear_down": Category.CALL_OFF,
+	"rebuild_hut": Category.WORK,
+	"rebuild_all_huts": Category.WORK,
+	"upgrade_tower": Category.WORK,
+	"repair": Category.WORK,
+	"repair_all": Category.WORK,
+	"research": Category.RESEARCH,
+	"cancel_research": Category.RESEARCH,
+	"set_targeting": Category.ARMY,
+	"recruit_villager": Category.WORK,
+	"retire_villager": Category.WORK,
+	"assign_worker": Category.WORK,
+	"unassign_worker": Category.WORK,
+	"recruit_unit": Category.ARMY,
+	"upgrade_unit": Category.ARMY,
+	"station_unit": Category.ARMY,
+	"withdraw_unit": Category.ARMY,
+	"move_unit": Category.ARMY,
+	"swap_units": Category.ARMY,
+	"emergency_buy": Category.TRADE,
+	"trade": Category.TRADE,
+	"market_buy": Category.TRADE,
+	"market_buy_item": Category.TRADE,
+	"market_sell": Category.TRADE,
+	"market_take_back": Category.TRADE,
+	"market_sell_item": Category.TRADE,
+	"market_take_back_item": Category.TRADE,
+	"market_buy_sale": Category.TRADE,
+	"post_demand": Category.TRADE,
+	"hero_mode": Category.HERO,
+	"hero_level_up": Category.HERO,
+	"equip": Category.HERO,
+	"unequip": Category.HERO,
+	"call_wave": Category.GAME,
+	"set_speed": Category.GAME,
+	"send_caravan": Category.TRADE,
+	"send_unit": Category.ARMY,
+	"hero_support": Category.HERO,
+	"attack_camp": Category.HERO,
+	"restore_ruin": Category.WORK,
+	"assign_miner": Category.WORK,
+	"unassign_miner": Category.WORK,
+	"debug": Category.GAME,
 }
 
 const CARAVAN_SCRIPT := preload("res://scripts/units/caravan.gd")
@@ -75,7 +87,7 @@ func setup(p_game: Game) -> void:
 ## Checks and applies one command for `village`.
 func submit(village: Village, type: String, args: Dictionary = {}) -> Dictionary:
 	var result: Dictionary
-	if not HANDLERS.has(type):
+	if not CATEGORIES.has(type):
 		result = fail("Unknown command '%s'" % type)
 	elif game.game_over and type != "set_speed":
 		result = fail("The game is over")
@@ -84,9 +96,14 @@ func submit(village: Village, type: String, args: Dictionary = {}) -> Dictionary
 	elif _fixed_unit(type, args) != null:
 		result = fail("The %s takes no orders" % _fixed_unit(type, args).display_name().to_lower())
 	else:
-		result = call(HANDLERS[type], village, args)
+		result = call("_" + type, village, args)
 	applied.emit(village, type, args, result)
 	return result
+
+
+## The Category of a known command `type` (Commands.CATEGORIES).
+static func category(type: String) -> Category:
+	return CATEGORIES[type]
 
 
 ## A unit that takes no orders (MilitaryUnit.fixed: a grove's druid) that

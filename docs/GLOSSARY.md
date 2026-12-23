@@ -106,5 +106,6 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Backdrop**: the live game behind the title menu.
 - **Library**: in-game reference pages built from `Config`.
 - **Tactical map**: the overview map opened with M.
+- **Command category**: what kind of order a command is (`Commands.Category`: build, the villagers' work, calling work off, army, trade, research, hero, game); every command declares one in `Commands.CATEGORIES`, and a rule such as scenario 7's trust allow-lists categories. `scenarios-7-9-design.md`
 - **Co-op / host / client**: LAN multiplayer; the host simulates, clients send commands. `multiplayer-design.md`
 - **Autosave**: written after every wave; saves only happen between waves. `save-design.md`

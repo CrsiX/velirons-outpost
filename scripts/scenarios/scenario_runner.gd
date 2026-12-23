@@ -29,6 +29,21 @@ const SMOKE_HUTS := 3
 const SMOKE_OFFSET := Vector2(0, -20)
 ## The colour the map darkens to at dusk (dusk()).
 const DUSK := Color(0.72, 0.6, 0.55)
+## The command types the runner rules on itself before the scenario's own rule
+## (command_error), each with its rule's method. Each is a Commands.CATEGORIES
+## key (scenario_bot checks it), so a misspelt type can't silently rule nothing.
+## The hero's orders are named one by one, not by Commands.Category.HERO: on
+## the way home only her movements are refused, not levelling up or equipping.
+const RULES: Dictionary[String, StringName] = {
+	"place_building": &"_building_rule",
+	"recruit_unit": &"_unit_rule",
+	"send_unit": &"_unit_rule",
+	"upgrade_unit": &"_specialise_rule",
+	"hero_mode": &"_hero_rule",
+	"hero_support": &"_hero_rule",
+	"attack_camp": &"_hero_rule",
+	"call_wave": &"_wave_rule",
+}
 const CardScene := preload("res://ui/scenarios/scenario_card.tscn")
 const CutsceneScene := preload("res://ui/scenarios/cutscene.tscn")
 const JournalScene := preload("res://ui/scenarios/journal.tscn")
@@ -966,26 +981,40 @@ func allows_branches() -> bool:
 
 ## Why the scenario refuses a command now, or "".
 func command_error(type: String, args: Dictionary) -> String:
-	var story := phase in [Phase.INTRO, Phase.WALK, Phase.ARRIVAL]
-	match type:
-		"place_building":
-			if not allows_building(str(args.get("kind", ""))):
-				return "That can't be built yet"
-		"recruit_unit", "send_unit":
-			if not allows(str(args.get("kind", ""))):
-				return "That unit can't be recruited yet"
-		"upgrade_unit":
-			var u = game.entity(int(args.get("unit", 0)))
-			var to := str(args.get("to", ""))
-			if not allows_branches() and u is MilitaryUnit and to != "" and to != (u as MilitaryUnit).kind:
-				return "Units can't specialise yet"
-		"hero_mode", "hero_support", "attack_camp":
-			if story:
-				return "%s is on her way home" % game.hero.label()
-		"call_wave":
-			if story:
-				return "Not yet"
+	if RULES.has(type):
+		var err: String = call(RULES[type], args)
+		if err != "":
+			return err
 	return spec.command_error(self, type, args)
+
+
+func _building_rule(args: Dictionary) -> String:
+	return "" if allows_building(str(args.get("kind", ""))) else "That can't be built yet"
+
+
+func _unit_rule(args: Dictionary) -> String:
+	return "" if allows(str(args.get("kind", ""))) else "That unit can't be recruited yet"
+
+
+func _specialise_rule(args: Dictionary) -> String:
+	var u = game.entity(int(args.get("unit", 0)))
+	var to := str(args.get("to", ""))
+	if not allows_branches() and u is MilitaryUnit and to != "" and to != (u as MilitaryUnit).kind:
+		return "Units can't specialise yet"
+	return ""
+
+
+func _hero_rule(_args: Dictionary) -> String:
+	return "%s is on her way home" % game.hero.label() if _in_story() else ""
+
+
+func _wave_rule(_args: Dictionary) -> String:
+	return "Not yet" if _in_story() else ""
+
+
+## Before play: the intro, the walk home or the arrival.
+func _in_story() -> bool:
+	return phase in [Phase.INTRO, Phase.WALK, Phase.ARRIVAL]
 
 
 ## A kind that must not fall (Scenario.must_stand) has fallen: lost.

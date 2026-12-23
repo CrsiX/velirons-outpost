@@ -428,7 +428,9 @@ food") is an Info log line for every player, for now; that may change.
 Every player action is a command (`Commands`, `Game.command`): a type plus
 plain arguments (entities by id). The host checks **ownership and validity**
 exactly as in single player, then applies it for the sender's village. The
-full list is the command table in `scripts/systems/commands.gd`. A few are
+full list is the command table in `scripts/systems/commands.gd`
+(`Commands.CATEGORIES`: each type's category, `Commands.Category`, which a
+scenario's rule can lock by; a type's handler is `_` plus the type). A few are
 special: `set_speed` is host only, `debug` works only on a debug-build host.
 UI-only actions (selection, camera, dock, log level, panels) never go to the
 host.
