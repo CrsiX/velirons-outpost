@@ -378,7 +378,9 @@ func _test_accessories() -> void:
 	kill(walker)
 	var boss := spawn("legion_captain", home + Vector2(2, 0))
 	check(not boss.can_be_netted(), "net: never a boss")
-	kill(boss)
+	# A captain is never killed: it falls back, and spawn's speed of 0 would hold it
+	# by the village, where no gatherer picks up loot. It leaves the map instead.
+	boss.vanish()
 	var named := spawn("goblin", home + Vector2(2, 0))
 	named.given_name = "Grut"
 	check(not named.can_be_netted(), "net: never a named enemy")
