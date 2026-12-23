@@ -1940,6 +1940,42 @@ func _s9_why() -> String:
 		str((sack as Treasure).tile) if is_instance_valid(sack) else "-", str(lev.current_tile()) if lev else "-"]
 
 
+## The Legion's roads back to the village (LegionCompany.road_route) are the
+## same each run: where a road tile has a choice of equally short ways, two
+## companies on this map make the same choices, time after time.
+func _s9_routes_repeat() -> void:
+	var pathing := game.world.pathing
+	var choice: Array[Vector2i] = []
+	var n := game.map.size
+	for y in n:
+		for x in n:
+			var t := Vector2i(x, y)
+			if not game.map.is_road(t):
+				continue
+			var seen := {}
+			for s in 8:
+				var rng := RandomNumberGenerator.new()
+				rng.seed = s
+				seen[pathing.enemy_route(t, rng)] = true
+			if seen.size() > 1:
+				choice.append(t)
+	var a := LegionCompany.new()
+	var b := LegionCompany.new()
+	a.setup(game, null, Callable())
+	b.setup(game, null, Callable())
+	var same := true
+	var picks := {}
+	for t in choice:
+		for k in 20:
+			var ra := a.road_route(t)
+			same = same and ra == b.road_route(t)
+			picks[ra] = true
+	a.free()
+	b.free()
+	check(not choice.is_empty() and same and picks.size() > choice.size(),
+		"the Legion's roads to the village are the same each run (%d road tiles with a choice%s, same %s, %d ways picked)" % [choice.size(), ": the map has none, so pick a map that does" if choice.is_empty() else "", same, picks.size()])
+
+
 func _s9_guard() -> Timer:
 	var guard := Timer.new()
 	guard.wait_time = 0.5
@@ -1988,6 +2024,7 @@ func _s9_rescued() -> void:
 	check(bell.x >= 0 and game.construction.placement_error("watchtower", bell, true).contains("ferry bell") and sc.kept_free.size() >= 10,
 		"nothing can be built where the ferry bell or other harbour scenery stands (%d tiles)" % sc.kept_free.size())
 	check(_s9_scenery() >= 10, "the harbour's scenery stands past the intro (%d pieces)" % _s9_scenery())
+	_s9_routes_repeat()
 	var bridge: Array[Vector2i] = []
 	for t: Vector2i in game.map.crossings:
 		if game.map.is_bridge(t) and Vector2(t).distance_to(Vector2(ab.tile)) < 13.0:

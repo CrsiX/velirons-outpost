@@ -72,12 +72,16 @@ var _relic_spr: Sprite2D
 var _inside := false
 ## Her horse's own speed (she rides at her soldiers' pace while she leads them).
 var _horse_speed := 0.0
+## Picks between equally short roads (road_route); seeded from the map, so a
+## bot run repeats.
+var _rng := RandomNumberGenerator.new()
 
 
 func setup(p_game: Game, p_abbey: Treasure, p_relic: Callable) -> void:
 	game = p_game
 	abbey = p_abbey
 	relic = p_relic
+	_rng.seed = game.map.seed_value
 
 
 ## A company member on the map (Waves "on_spawn"); the captain leads.
@@ -203,6 +207,12 @@ func on_path_end(e: Enemy) -> bool:
 	return true
 
 
+## The road from road tile `from` to the village (Pathing.enemy_route), the
+## same each run on this map.
+func road_route(from: Vector2i) -> Array[Vector2i]:
+	return game.world.pathing.enemy_route(from, _rng)
+
+
 ## Along her road to where it passes nearest `goal`, then across to it.
 func _route_to(goal: Vector2i) -> void:
 	var path := leader.path
@@ -233,7 +243,7 @@ func _walk_to(goal: Vector2i) -> void:
 ## Back onto her road to the village (after a detour).
 func _back_on_road() -> void:
 	var road := game.world.pathing.nearest_road(leader.current_tile())
-	var route := game.world.pathing.enemy_route(road, RandomNumberGenerator.new())
+	var route := road_route(road)
 	var p := PackedVector2Array([leader.grid_pos])
 	for t in route:
 		p.append(Vector2(t))
@@ -325,7 +335,7 @@ func _tick_broken() -> void:
 			if m.errand == self:
 				m.errand = null
 				var road := game.world.pathing.nearest_road(m.current_tile())
-				var route := game.world.pathing.enemy_route(road, RandomNumberGenerator.new())
+				var route := road_route(road)
 				var p := _way(m, Vector2(road))
 				for t in route:
 					p.append(Vector2(t))
