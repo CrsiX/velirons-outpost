@@ -146,22 +146,22 @@ func to_screen(p: Vector2) -> Vector2:
 	return (p - center) * zoom + size / 2.0
 
 
-## Where place `id`'s pin stands (its centre, in this control).
+## Where place `id`'s pin stands (its centre, in this control); the middle when the map lacks it.
 func place_point(id: String) -> Vector2:
-	return to_screen(_places[id]["at"])
+	return to_screen(_places[id]["at"]) if _places.has(id) else size / 2.0
 
 
 func pin(id: String) -> CampaignPin:
 	return _pins[id]
 
 
-## Place `id` isn't open yet: not shown (no pin, no name, no route to it).
+## Place `id` isn't open yet, or the map lacks it (Campaign.layout): not shown (no pin, no name, no route to it).
 func unknown(id: String) -> bool:
-	return not (_pins[id] as CampaignPin).visible
+	return not _pins.has(id) or not (_pins[id] as CampaignPin).visible
 
 
 func sealed(id: String) -> bool:
-	return (_pins[id] as CampaignPin).seal.visible
+	return _pins.has(id) and (_pins[id] as CampaignPin).seal.visible
 
 
 func card_open() -> bool:
@@ -196,7 +196,7 @@ func show_card(n: int) -> void:
 	for k in scenarios_at(spec.place):
 		entries.append({"n": k, "title": _specs[k - 1].title, "open": is_open(k), "done": Campaign.is_completed(k, _done)})
 	var text := spec.blurb if is_open(n) else "Complete the scenario before it to open this one."
-	scroll.show_scenario(n, str(_places[spec.place]["name"]), entries, Art.tex(spec.portrait), text, is_open(n), Campaign.is_completed(n, _done))
+	scroll.show_scenario(n, str((_places.get(spec.place, {}) as Dictionary).get("name", "")), entries, Art.tex(spec.portrait), text, is_open(n), Campaign.is_completed(n, _done))
 	_unroll.call_deferred()
 
 
@@ -216,6 +216,8 @@ func _unroll() -> void:
 ## The map glides so place `id` sits in the middle of the free part of the
 ## screen (beside or above the scroll), a little closer.
 func glide_to(id: String) -> void:
+	if not _places.has(id):
+		return
 	var z := _cover() * FOCUS_ZOOM
 	var free := free_rect()
 	var want: Vector2 = _places[id]["at"] - (free.get_center() - size / 2.0) / z

@@ -619,6 +619,7 @@ func _title() -> void:
 	check(Campaign.places().values().all(func(p: Dictionary) -> bool: return Array(str(p["name"]).split(" ")).all(func(w: String) -> bool: return w == w.capitalize() or w.ends_with("'s"))), "place names in Title Case")
 	var r := Campaign.route("outpost", "guild_town")
 	check(r.size() > 2 and r[0] == Campaign.places()["outpost"]["at"] and r[r.size() - 1] == Campaign.places()["guild_town"]["at"], "a route runs from place to place")
+	await _check_campaign_layout(cm)
 	await wait(1.0)
 	var free := cm.free_rect()
 	check(free.has_point(cm.place_point("outpost")) and cm.zoom > Campaign.map_size().x / 1e4, "the map glides to the chosen place, beside the scroll")
@@ -665,6 +666,51 @@ func _title() -> void:
 	t.queue_free()
 	Campaign.reset_progress()
 	await frames(1)
+
+
+## The campaign map's layout file is checked when read (Campaign.read_layout):
+## a broken one is reported, not a script error in the campaign menu.
+func _check_campaign_layout(cm: CampaignMap) -> void:
+	var shipped := Campaign.read_layout(FileAccess.get_file_as_string(Campaign.MAP_FILE))
+	check((shipped["errors"] as Array).is_empty() and shipped["layout"] == Campaign.layout(), "the campaign map's layout file reads cleanly (%s)" % str(shipped["errors"]))
+	var good := {"size": [100, 50], "places": {"a": {"name": "A", "at": [1, 2], "pin": "fort"}}, "junctions": {"j": [5, 5]}, "roads": [{"a": "a", "b": "j", "via": []}]}
+	check((Campaign.read_layout(JSON.stringify(good))["errors"] as Array).is_empty(), "a small layout reads cleanly")
+	var broken := {
+		"a road to an unknown place": {"roads": [{"a": "a", "b": "nowhere", "via": []}]},
+		"a place without a pin": {"places": {"a": {"name": "A", "at": [1, 2]}}},
+		"a place at no point": {"places": {"a": {"name": "A", "at": [1], "pin": "fort"}}},
+		"an unknown key": {"place": {}},
+		"an id twice": {"junctions": {"a": [5, 5], "j": [5, 5]}},
+		"a road without via": {"roads": [{"a": "a", "b": "j"}]},
+		"a road to a number": {"roads": [{"a": "a", "b": 5, "via": []}]},
+		"a road from nowhere": {"roads": [{"b": "j", "via": []}]},
+	}
+	for what: String in broken:
+		var d := good.duplicate(true)
+		d.merge(broken[what], true)
+		var r := Campaign.read_layout(JSON.stringify(d))
+		check(not (r["errors"] as Array).is_empty() and (r["layout"]["places"] as Dictionary).is_empty() and (r["layout"]["roads"] as Array).is_empty(), "a layout with %s is refused (an empty map stands in)" % what)
+	var r := Campaign.read_layout("{\"size\": [1, ")
+	check(str(r["errors"]).contains("not valid JSON") and r["layout"]["size"] == [Art.info("campaign_map")["w"], Art.info("campaign_map")["h"]], "a file that isn't JSON is refused, the map keeping the picture's size")
+	check(cm.unknown("nowhere") and not cm.sealed("nowhere") and cm.place_point("nowhere") == cm.size / 2.0, "a place the map lacks is just not shown")
+	# The menu itself on the empty map that stands in for a broken file.
+	var real := Campaign.layout()
+	Campaign._layout = {}
+	var bad := Campaign.read_layout("not json")
+	Campaign._layout = bad["layout"]
+	Campaign._places = {}
+	Campaign._edges = {}
+	var cm2: CampaignMap = load("res://ui/campaign/campaign_map.tscn").instantiate()
+	add_child(cm2)
+	cm2.open()
+	var first := cm2.selected
+	cm2.step(1)
+	await frames(2)
+	check(cm2.visible and cm2.selected == first + 1 and Campaign.route("outpost", "guild_town").is_empty(), "the campaign map opens on an empty layout (a broken file) and steps through scenarios")
+	cm2.queue_free()
+	await frames(1)
+	Campaign._layout = {}
+	check(Campaign.layout() == real and Campaign.places().has("outpost"), "the layout reads again from its file")
 
 
 func _mouse(down: bool, at: Vector2) -> InputEventMouseButton:

@@ -117,7 +117,12 @@ orientation and the window's height.
   itself in code (`CampaignRoute`) because it follows the view.
   - *One layout file serves picture and route* (`data/campaign_map.json`, `Campaign.layout()` /
     `places()` / `route()`), so the drawn roads and the route Brenna walks always match. The
-    picture (`campaign_map`) is made by `tools/art/campaign_map.py` from it.
+    picture (`campaign_map`) is made by `tools/art/campaign_map.py` from it. The file is checked
+    once when first read (`Campaign.read_layout`: known keys, points, every road between known
+    places, towns or junctions), as `MapJson` checks a map: a broken file is reported with every
+    problem (`push_error`) and an empty map of the picture's size stands in, and a place the map
+    lacks simply has no pin, so a slip in hand-edited data never turns into a script error in the
+    menu. The places and the road graph are worked out once with it.
   - *The picture has no writing.* Region names are labels laid over it (`Campaign.REGIONS`), so they
     stay sharp at any zoom and can be translated.
   - *The view* always covers the screen, so no edge ever shows. Choosing a place glides the map to

@@ -32,6 +32,9 @@ const PLANNED := 11
 ## file draws the picture (tools/art/campaign_map.py, art "campaign_map").
 const MAP_FILE := "res://data/campaign_map.json"
 static var _layout := {}
+## layout()'s places (as places() gives them) and road graph (_road_graph), made with it.
+static var _places := {}
+static var _edges := {}
 
 ## The map's region names, laid over the picture: [text, at (share), font size (map units)].
 const REGIONS: Array = [
@@ -69,12 +72,108 @@ static func titles() -> Array[String]:
 
 # --- the map -------------------------------------------------------------------------------
 
-## MAP_FILE, read once.
+## MAP_FILE, read and checked once (read_layout). A file that breaks the layout
+## is reported (push_error, every problem) and an empty map of the picture's
+## size stands in, so the campaign still opens.
 static func layout() -> Dictionary:
 	if _layout.is_empty():
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(MAP_FILE))
-		_layout = d if d is Dictionary else {"size": [1200, 750], "places": {}, "junctions": {}, "roads": []}
+		var r := read_layout(FileAccess.get_file_as_string(MAP_FILE))
+		for e: String in r["errors"]:
+			push_error("Campaign: %s: %s" % [MAP_FILE, e])
+		_layout = r["layout"]
+		_places = {}
+		_edges = {}
+		var ps: Dictionary = _layout["places"]
+		for id: String in ps:
+			var p: Dictionary = ps[id]
+			_places[id] = {"name": str(p["name"]), "at": _vec(p["at"]), "pin": str(p["pin"])}
+		_edges = _road_graph(_layout)
 	return _layout
+
+
+## Reads a campaign map layout's text: {"layout": the layout, "errors": []} or,
+## when the text breaks the layout, {"layout": an empty map, "errors": [every
+## problem, with where]}. The layout is as data/campaign_map.json's "_about" says.
+static func read_layout(text: String) -> Dictionary:
+	var errors: Array[String] = []
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		errors.append("not valid JSON (line %d: %s)" % [json.get_error_line(), json.get_error_message()])
+	elif not json.data is Dictionary:
+		errors.append("the file must hold a JSON object")
+	else:
+		_check_layout(json.data, errors)
+	if not errors.is_empty():
+		var pic := Art.info("campaign_map")
+		var empty := {"size": [pic.get("w", 1), pic.get("h", 1)], "places": {}, "towns": {}, "junctions": {}, "roads": []}
+		return {"layout": empty, "errors": errors}
+	return {"layout": json.data, "errors": errors}
+
+
+static func _check_layout(d: Dictionary, errors: Array[String]) -> void:
+	_check_keys(d, ["_about", "size", "places", "towns", "junctions", "roads"], ["size", "places", "junctions", "roads"], "", errors)
+	if d.has("size") and not (_is_point(d["size"]) and float(d["size"][0]) > 0.0 and float(d["size"][1]) > 0.0):
+		errors.append("size: must be [width, height], both above 0")
+	var nodes := {}
+	for key: String in ["places", "towns", "junctions"]:
+		var group: Variant = d.get(key, {})
+		if not group is Dictionary:
+			errors.append("%s: must be an object" % key)
+			continue
+		for id: String in group:
+			var where := "%s.%s" % [key, id]
+			if nodes.has(id):
+				errors.append("%s: the id is also in %s" % [where, nodes[id]])
+			nodes[id] = key
+			var v: Variant = group[id]
+			if key != "places":
+				if not _is_point(v):
+					errors.append("%s: must be a point [x, y]" % where)
+				continue
+			if not v is Dictionary:
+				errors.append("%s: must be an object" % where)
+				continue
+			var p: Dictionary = v
+			_check_keys(p, ["name", "at", "pin"], ["name", "at", "pin"], where, errors)
+			for k: String in ["name", "pin"]:
+				if p.has(k) and not (p[k] is String and str(p[k]) != ""):
+					errors.append("%s.%s: must be a text, not empty" % [where, k])
+			if p.has("at") and not _is_point(p["at"]):
+				errors.append("%s.at: must be a point [x, y]" % where)
+	var roads: Variant = d.get("roads", [])
+	if not roads is Array:
+		errors.append("roads: must be a list")
+		return
+	for i in (roads as Array).size():
+		var where := "roads[%d]" % i
+		var r: Variant = roads[i]
+		if not r is Dictionary:
+			errors.append("%s: must be an object" % where)
+			continue
+		_check_keys(r, ["a", "b", "via"], ["a", "b", "via"], where, errors)
+		for k: String in ["a", "b"]:
+			if (r as Dictionary).has(k) and not (r[k] is String and nodes.has(r[k])):
+				errors.append("%s.%s: must name a place, town or junction (%s isn't one)" % [where, k, str(r[k])])
+		if r.get("a") is String and r.get("b") is String and r.get("a") == r.get("b"):
+			errors.append("%s: a road must lead from one node to another" % where)
+		if (r as Dictionary).has("via") and not (r["via"] is Array and (r["via"] as Array).all(_is_point)):
+			errors.append("%s.via: must be a list of points [x, y]" % where)
+
+
+static func _check_keys(d: Dictionary, allowed: Array, required: Array, where: String, errors: Array[String]) -> void:
+	var at := func(k: String) -> String: return k if where == "" else "%s.%s" % [where, k]
+	for k: Variant in d:
+		if not allowed.has(k):
+			errors.append("%s: unknown key" % at.call(str(k)))
+	for k: String in required:
+		if not d.has(k):
+			errors.append("%s: missing" % at.call(k))
+
+
+static func _is_point(v: Variant) -> bool:
+	if not (v is Array and (v as Array).size() == 2):
+		return false
+	return (v as Array).all(func(x: Variant) -> bool: return (x is float or x is int) and is_finite(float(x)))
 
 
 static func map_size() -> Vector2:
@@ -84,49 +183,35 @@ static func map_size() -> Vector2:
 
 ## Place id -> {"name", "at": Vector2 (map units), "pin": its symbol (art "pin_<pin>")}.
 static func places() -> Dictionary:
-	var out := {}
-	var ps: Dictionary = layout()["places"]
-	for id: String in ps:
-		var p: Dictionary = ps[id]
-		out[id] = {"name": str(p["name"]), "at": _vec(p["at"]), "pin": str(p["pin"])}
-	return out
+	layout()
+	return _places.duplicate(true)
 
 
 ## The way along the roads from place `from` to place `to` (the fewest miles),
 ## each road smoothed as the picture draws it; [] if no road leads there.
 static func route(from: String, to: String) -> PackedVector2Array:
-	var nodes := {}
-	for id: String in layout()["places"]:
-		nodes[id] = _vec(layout()["places"][id]["at"])
-	for key: String in ["towns", "junctions"]:
-		for id: String in layout().get(key, {}):
-			nodes[id] = _vec(layout()[key][id])
-	var edges := {}  # node -> [[next node, its road from here]]
-	for r: Dictionary in layout()["roads"]:
-		var pts := PackedVector2Array([nodes[r["a"]]])
-		for q: Array in r["via"]:
-			pts.append(_vec(q))
-		pts.append(nodes[r["b"]])
-		var back := pts.duplicate()
-		back.reverse()
-		for pair: Array in [[str(r["a"]), str(r["b"]), pts], [str(r["b"]), str(r["a"]), back]]:
-			if not edges.has(pair[0]):
-				edges[pair[0]] = []
-			(edges[pair[0]] as Array).append([pair[1], pair[2]])
+	layout()
 	var dist := {from: 0.0}
 	var prev := {}
-	var todo: Array = [from]
-	while not todo.is_empty():
-		todo.sort_custom(func(x: String, y: String) -> bool: return float(dist[x]) < float(dist[y]))
-		var n: String = todo.pop_front()
+	var open := {from: true}
+	var closed := {}
+	while not open.is_empty():
+		var n := ""
+		for k: String in open:
+			if n == "" or float(dist[k]) < float(dist[n]):
+				n = k
+		open.erase(n)
+		closed[n] = true
 		if n == to:
 			break
-		for e: Array in edges.get(n, []):
+		for e: Array in _edges.get(n, []):
+			if closed.has(e[0]):
+				continue
 			var d := float(dist[n]) + _length(e[1])
 			if d < float(dist.get(e[0], INF)):
 				dist[e[0]] = d
 				prev[e[0]] = [n, e[1]]
-				todo.append(e[0])
+				open[e[0]] = true
 	if not prev.has(to):
 		return PackedVector2Array()
 	var legs: Array = []
@@ -141,6 +226,28 @@ static func route(from: String, to: String) -> PackedVector2Array:
 			sm = sm.slice(1)
 		out.append_array(sm)
 	return out
+
+
+## Node (place, town or junction) -> [[next node, the road's points from here]], both ways.
+static func _road_graph(lay: Dictionary) -> Dictionary:
+	var nodes := {}
+	for key: String in ["places", "towns", "junctions"]:
+		var group: Dictionary = lay.get(key, {})
+		for id: String in group:
+			nodes[id] = _vec(group[id]["at"] if key == "places" else group[id])
+	var edges := {}
+	for r: Dictionary in lay["roads"]:
+		var pts := PackedVector2Array([nodes[r["a"]]])
+		for q: Array in r["via"]:
+			pts.append(_vec(q))
+		pts.append(nodes[r["b"]])
+		var back := pts.duplicate()
+		back.reverse()
+		for pair: Array in [[str(r["a"]), str(r["b"]), pts], [str(r["b"]), str(r["a"]), back]]:
+			if not edges.has(pair[0]):
+				edges[pair[0]] = []
+			(edges[pair[0]] as Array).append([pair[1], pair[2]])
+	return edges
 
 
 ## Corner-cutting smoothing, the ends kept (tools/art/campaign_map.py, chaikin, does the same).
