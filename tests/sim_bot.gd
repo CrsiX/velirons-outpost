@@ -1351,9 +1351,14 @@ func _run() -> void:
 	w3.speed = 0.0
 	w3.set_grid_pos(stall_pos)
 	var wb3: WitchBehavior = w3.behavior
+	var freed_target := Node.new()  # (a target freed meanwhile: its count must not stay)
+	var freed_id := freed_target.get_instance_id()
+	freed_target.free()
+	wb3._casts[freed_id] = 1
 	check(stall_pos.distance_to(Vector2(lone.tile)) <= reach and lone.garrison.kind == "healing_mage", "witch parked by a tower whose unit can't hurt her (a healing mage)")
 	var gave_up := await wait_until(func() -> bool: return wb3.casts_at(lone) >= limit and wb3.target == null, limit * cast_cd + 20.0)
 	check(gave_up, "after %d spells at a tower that can't hurt her, the witch ignores it (%d casts)" % [limit, wb3.casts_at(lone)])
+	check(not wb3._casts.has(freed_id), "she drops her counts for targets freed meanwhile (%d kept)" % wb3._casts.size())
 	check(is_instance_valid(w3) and not w3.dead and is_equal_approx(w3.hp, w3.max_hp), "the tower's unit really could not hurt her")
 	await wait(3.0)
 	check(not lone.is_enchanted(), "the ignored tower is no longer bewitched")

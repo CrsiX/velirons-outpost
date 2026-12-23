@@ -37,7 +37,9 @@ var _ring := PackedVector2Array()
 var _ring_i := 0
 var _ring_dir := 1
 var _gate_t := 0.0
-## Targets it can't get at without riding through a village: target -> Game.clock until when it leaves them be.
+## Targets it can't get at without riding through a village: their instance
+## id -> Game.clock until when it leaves them be (pruned on every search, so
+## neither the freed nor the forgiven pile up).
 var _skip := {}
 ## Whether its village has an open way in (looked at every second), and till
 ## when it believes it hasn't (a barrier stood in its way).
@@ -213,6 +215,7 @@ func _find_prey(enemy: Enemy) -> Node:
 	var all := enemy.mounted_data() != null and enemy.mounted_data().hunts == "all"
 	if _prey_ok(_prey, all) and _prey.grid_pos.distance_to(enemy.grid_pos) <= Config.MOUNTED_CHASE and not _skipped(enemy, _prey):
 		return _prey
+	_prune_skip(enemy)
 	var best: Node = null
 	var best_d := Config.MOUNTED_HUNT_RADIUS
 	var groups := ["melee_defenders", "villagers"] if all else ["melee_defenders"]
@@ -228,7 +231,14 @@ func _find_prey(enemy: Enemy) -> Node:
 
 
 func _skipped(enemy: Enemy, node) -> bool:
-	return is_instance_valid(node) and _skip.has(node) and enemy.game.clock < float(_skip[node])
+	return is_instance_valid(node) and enemy.game.clock < float(_skip.get(node.get_instance_id(), -INF))
+
+
+## Drops the skips that ran out and those of freed targets.
+func _prune_skip(enemy: Enemy) -> void:
+	for id: int in _skip.keys():
+		if enemy.game.clock >= float(_skip[id]) or not is_instance_id_valid(id):
+			_skip.erase(id)
 
 
 static func _prey_ok(node, all: bool) -> bool:
@@ -262,7 +272,7 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 			_strike(enemy, _prey)
 		return true
 	if not _ride_to(enemy, delta, to):
-		_skip[_prey] = enemy.game.clock + 5.0  # (behind the walls: not now)
+		_skip[_prey.get_instance_id()] = enemy.game.clock + 5.0  # (behind the walls: not now)
 		_prey = null
 		_think = 0.0
 	return true

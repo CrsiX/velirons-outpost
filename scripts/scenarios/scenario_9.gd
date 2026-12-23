@@ -394,7 +394,7 @@ func _poll_rescue(r: ScenarioRunner) -> void:
 		else:  # (the scene is over: now his time runs)
 			_spare_octopus(oct, false)
 			ob.grab(oct, p, RESCUE_HOLD, true)
-			ob.catch_hold[p] = RESCUE_HOLD  # (caught again later: a new hold, never drowned at once)
+			ob.hold_when_caught(p, RESCUE_HOLD)  # (caught again later: a new hold, never drowned at once)
 			r.mark["arm"] = p.held_by
 			r.mark["countdown"] = r.game.clock
 			r.game.events.important("The octopus has the priest! Cut its arm before it drags him under.")
@@ -449,7 +449,7 @@ func _octopus_strikes(r: ScenarioRunner, oct: Enemy, p: Resident) -> void:
 		oct.set_grid_pos(Vector2(water[0]))
 	oct.water.surface()
 	(oct.behavior as OctopusBehavior).grab(oct, p, 1e6, false)  # (held, unharmed, until the scene is over)
-	(oct.behavior as OctopusBehavior).catch_hold[p] = RESCUE_HOLD  # (never drowned at once by another arm)
+	(oct.behavior as OctopusBehavior).hold_when_caught(p, RESCUE_HOLD)  # (never drowned at once by another arm)
 	_spare_octopus(oct, true)
 	r.mark["grabbed"] = r.game.clock
 	r.play_scene([

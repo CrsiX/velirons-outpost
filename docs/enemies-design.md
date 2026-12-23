@@ -942,3 +942,9 @@ Traps that remain for whoever changes enemies:
   a component moving.
 - **Every enemy runs `_process` every frame**: a null check is fine, a new allocation, dictionary or
   group query per frame is not (the legion's leader look-up is throttled for that reason).
+- **What a behaviour remembers stays bounded.** An enemy may live a long time (a lurker, a siren
+  holding, a guard), so a behaviour's memory of others (a rider's skipped targets, a rat's
+  given-up farms, a witch's casts, the octopus's scripted holds) is keyed by instance id, since
+  the others may be freed meanwhile, and pruned of the freed and the expired when it is added to
+  or searched; a sampled log (the siren's and the octopus's HP, for a hurt dive) drops what is
+  older than its window at each sample, not only when it is read.

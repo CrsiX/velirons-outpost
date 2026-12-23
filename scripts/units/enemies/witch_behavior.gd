@@ -23,7 +23,8 @@ const BOLT_SCRIPT := preload("res://scripts/units/enemies/spell_bolt.gd")
 var attacker: Node = null
 var target: Node = null
 var _cooldown := 0.4
-## Casts per target, keyed by instance id (targets may be freed meanwhile).
+## Casts per target, keyed by instance id (targets may be freed meanwhile;
+## their counts are dropped when she starts on a new one).
 var _casts: Dictionary = {}
 
 
@@ -39,6 +40,8 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		enemy.game.world.effects.add_child(bolt)
 		bolt.launch(enemy, target)
 		var id := target.get_instance_id()
+		if not _casts.has(id):
+			_forget_freed()
 		_casts[id] = _casts.get(id, 0) + 1
 		var who := enemy.game.who(target)
 		enemy.game.log_for(target, EventLog.Level.DEBUG, "%s casts a spell at %s" % [enemy.label(), who])
@@ -76,6 +79,12 @@ func on_damaged(enemy: Enemy, source: Node) -> void:
 			enemy.game.log_for(source, EventLog.Level.DEBUG, "%s turns on %s, who attacked her" % [enemy.label(), enemy.game.who(source)])
 		attacker = source
 		_casts.erase(source.get_instance_id())  # it fought back: fair game again
+
+
+func _forget_freed() -> void:
+	for id: int in _casts.keys():
+		if not is_instance_id_valid(id):
+			_casts.erase(id)
 
 
 func _choose_target(enemy: Enemy) -> Node:

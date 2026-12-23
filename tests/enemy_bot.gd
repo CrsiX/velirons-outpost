@@ -1645,6 +1645,17 @@ func _test_riders() -> void:
 	hero.add_to_group("melee_defenders")
 	hero.set_grid_pos(cav.grid_pos + Vector2(1.0, 0.0))
 	check(cb._find_prey(cav) == hero, "but rides at the hero")
+	# Whom it can't reach it leaves be a while; the skips that ran out, and
+	# those of targets freed meanwhile, are dropped.
+	var stale := Node.new()
+	var stale_id := stale.get_instance_id()
+	stale.free()
+	cb._prey = null
+	cb._skip[stale_id] = game.clock + 100.0
+	cb._skip[vic.get_instance_id()] = game.clock - 1.0
+	cb._skip[hero.get_instance_id()] = game.clock + 5.0
+	check(cb._find_prey(cav) == null and cb._skip.size() == 1 and cb._skip.has(hero.get_instance_id()), "a rider leaves be whom it can't get at, and forgets the skips that ran out or whose target is gone (%d kept)" % cb._skip.size())
+	cb._skip.clear()
 	hero.remove_from_group("melee_defenders")
 	hero.set_grid_pos(Vector2(v.center))
 	vic.at_home = true

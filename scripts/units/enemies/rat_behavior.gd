@@ -29,7 +29,8 @@ var _idle := 0.0
 var _nibble := 0.0
 var _repath := 0.0
 var _give_up := 0.0
-## Farms this rat gave up on (empty and barren): it never goes back.
+## Farms this rat gave up on (empty and barren): it never goes back. Keyed by
+## instance id (a farm may be torn down meanwhile); `ignore` prunes the freed.
 var ignored: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
@@ -102,7 +103,7 @@ func _on_farm(enemy: Enemy, delta: float) -> bool:
 		_give_up = _rat(enemy).give_up_check
 		if farm.barren(_rat(enemy).give_up_after) and _rng.randf() < _rat(enemy).give_up_chance:
 			enemy.game.log_for(farm, EventLog.Level.DEBUG, "%s finds nothing left on %s and moves on" % [enemy.label(), farm.label()])
-			ignored[farm] = true
+			ignore(farm)
 			_to_road(enemy, "nothing left to eat")
 			return false
 	if _nibble > 0.0:
@@ -128,7 +129,7 @@ func _chase(enemy: Enemy, delta: float) -> bool:
 	if lost:
 		note(enemy, "%s lets %s be" % [enemy.label(), enemy.game.who(foe)])
 		foe = null
-		if _farm_ok() and not ignored.has(farm):
+		if _farm_ok() and not ignores(farm):
 			_go_farm(enemy, farm)
 			return true
 		var f := _nearest_farm(enemy, _rat(enemy).farm_search, ignored)
@@ -157,6 +158,18 @@ func _chase(enemy: Enemy, delta: float) -> bool:
 	return true
 
 
+## Gives up on `f` for good (and forgets the farms freed meanwhile).
+func ignore(f: Larder) -> void:
+	for id: int in ignored.keys():
+		if not is_instance_id_valid(id):
+			ignored.erase(id)
+	ignored[f.get_instance_id()] = true
+
+
+func ignores(f: Larder) -> bool:
+	return ignored.has(f.get_instance_id())
+
+
 func on_damaged(_enemy: Enemy, _source: Node) -> void:
 	_idle = 0.0  # (someone is after it: it stays)
 
@@ -180,7 +193,7 @@ static func _nearest_farm(enemy: Enemy, r: float, skip: Dictionary = {}) -> Lard
 	var best: Larder = null
 	var best_d := r
 	for b in enemy.game.world.buildings:
-		if b is Larder and b.working() and not skip.has(b):
+		if b is Larder and b.working() and not skip.has(b.get_instance_id()):
 			var d := Vector2(b.tile).distance_to(enemy.grid_pos)
 			if d <= best_d:
 				best_d = d

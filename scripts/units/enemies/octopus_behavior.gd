@@ -34,9 +34,10 @@ var _lockout := 0.0
 ## A scripted catch (grab) it holds on to alone: no other arm reaches or
 ## smashes meanwhile. null: none.
 var focus: Node = null
-## Those a scenario wants held, never drowned at once (target -> seconds):
-## whichever arm catches one holds it in the shallows that long, hurting it,
-## and has its focus (as grab()), from the moment it takes hold.
+## Those a scenario wants held, never drowned at once (their instance id ->
+## seconds; set through hold_when_caught): whichever arm catches one holds it
+## in the shallows that long, hurting it, and has its focus (as grab()), from
+## the moment it takes hold.
 var catch_hold := {}
 
 
@@ -48,7 +49,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_sample -= delta
 	if _sample <= 0.0:
 		_sample = 0.2
-		_hp_log.append([_clock, enemy.hp])
+		log_hp(_hp_log, _clock, _octo(enemy).dive_window, enemy.hp)
 	_lockout -= delta
 	if _dive_left > 0.0:
 		_dive_left -= delta
@@ -122,8 +123,8 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 						a["state"] = Arm.HOLD
 						t.held_by = a["node"]
 						((a["node"] as Enemy).behavior as ArmBehavior).holding = true
-						if catch_hold.has(t) and float(a.get("wait", 0.0)) <= 0.0:
-							a["wait"] = float(catch_hold[t])
+						if catch_hold.has(t.get_instance_id()) and float(a.get("wait", 0.0)) <= 0.0:
+							a["wait"] = float(catch_hold[t.get_instance_id()])
 							a["harm"] = true
 							focus = t
 						enemy.game.log_for(t, EventLog.Level.DEBUG, "%s grabs %s" % [enemy.label(), enemy.game.who(t)])
@@ -282,6 +283,15 @@ func _retract(a: Dictionary, cooldown: float) -> void:
 	a.erase("wait")
 	a.erase("far")
 	a.erase("harm")
+
+
+## Whichever arm catches `t` from now on holds it `seconds` in the shallows
+## (catch_hold); the holds of those freed meanwhile are dropped.
+func hold_when_caught(t: Node, seconds: float) -> void:
+	for id: int in catch_hold.keys():
+		if not is_instance_id_valid(id):
+			catch_hold.erase(id)
+	catch_hold[t.get_instance_id()] = seconds
 
 
 ## A scenario's grab (scenario 9's priest at the harbour): an idle arm (or

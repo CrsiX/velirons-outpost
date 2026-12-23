@@ -32,7 +32,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if _scan <= 0.0:
 		_scan = 0.25
 		_look(enemy, radius)
-		_hp_log.append([_clock, enemy.hp])  # (HP over time, for diving when hurt fast)
+		log_hp(_hp_log, _clock, _siren(enemy).dive_window, enemy.hp)  # (HP over time, for diving when hurt fast)
 	_tick_dive(enemy, delta)
 	var up := enemy.water.state == EnemyWater.Dive.UP
 	if up:

@@ -855,7 +855,7 @@ func _test_rats_give_up() -> void:
 	while t0 < 12.0 and not left:
 		await get_tree().process_frame
 		t0 += get_process_delta_time()
-		left = not is_instance_valid(r) or r.dead or (r.behavior as RatBehavior).ignored.has(decoy)
+		left = not is_instance_valid(r) or r.dead or (r.behavior as RatBehavior).ignores(decoy)
 		_note_chase(r, chased)
 	check(came and left and t0 < 10.0, "a rat on an empty, barren farm gives it up within seconds (%.1f s; chased: %s)" % [t0, _names(chased)])
 	var back := false
@@ -864,6 +864,14 @@ func _test_rats_give_up() -> void:
 		back = back or (is_instance_valid(r) and decoy.rats.has(r))
 		_note_chase(r, chased)
 	check(not back, "and never goes back to it (chased: %s)" % _names(chased))
+	# The farms it gave up on are kept by instance id, the torn-down ones dropped.
+	var rb := RatBehavior.new()
+	var stale := Node.new()
+	var stale_id := stale.get_instance_id()
+	stale.free()
+	rb.ignored[stale_id] = true
+	rb.ignore(decoy)
+	check(rb.ignores(decoy) and rb.ignored.size() == 1, "a rat forgets the farms it gave up on once they are gone (%d kept)" % rb.ignored.size())
 	await clear_enemies()
 	# A stocked farm: eaten empty first; 15 s after its last growth they move on, before 30 s.
 	decoy.stored = 2.0
@@ -882,7 +890,7 @@ func _test_rats_give_up() -> void:
 		gone = true
 		for x in pack:
 			if is_instance_valid(x) and not x.dead:
-				if (x.behavior as RatBehavior).ignored.has(decoy):
+				if (x.behavior as RatBehavior).ignores(decoy):
 					if not gave_up.has(x):
 						gave_up[x] = decoy.since_gain
 				else:

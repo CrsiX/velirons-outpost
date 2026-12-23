@@ -173,11 +173,22 @@ static func nearest_within(enemy: Enemy, folk: Array[Node], r: float, exclude: D
 	return best
 
 
+## Adds a sample to `log` ([[clock, hp], ...]) and drops those older than
+## `window` s, so a monster that is never hurt keeps a short log.
+static func log_hp(log: Array, now: float, window: float, hp: float) -> void:
+	log.append([now, hp])
+	_trim_log(log, now, window)
+
+
 ## HP lost within the last `window` seconds (from `log`: [[clock, hp], ...]).
 static func recent_loss(log: Array, now: float, window: float, hp: float) -> float:
-	while not log.is_empty() and float(log[0][0]) < now - window:
-		log.pop_front()
+	_trim_log(log, now, window)
 	var top := hp
 	for entry in log:
 		top = maxf(top, float(entry[1]))
 	return top - hp
+
+
+static func _trim_log(log: Array, now: float, window: float) -> void:
+	while not log.is_empty() and float(log[0][0]) < now - window:
+		log.pop_front()

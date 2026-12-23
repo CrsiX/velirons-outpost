@@ -582,7 +582,7 @@ func _test_slip() -> void:
 	rat.hp = 1e6
 	for b in game.world.buildings:
 		if b is Farm:
-			(rat.behavior as RatBehavior).ignored[b] = true  # (straight to the gate)
+			(rat.behavior as RatBehavior).ignore(b)  # (straight to the gate)
 	var at := await wait_until(func() -> bool: return rat.dead or rat.current_tile() == g.tile, 40.0)
 	check(at and not rat.dead, "a rat reaches the gate")
 	await wait(1.5)
