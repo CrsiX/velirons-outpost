@@ -579,6 +579,11 @@ under it.
     (`_last_pos`), never by the event's `relative`. Firefox reports `movementX/Y` wrongly for
     touch-made mouse events, which used to fling the map away. After a pinch, the next motion only
     re-anchors the pointer (`_repoint`), because it may be another finger.
+  - **Lost releases:** losing the window's or the app's focus, an app pause (Android) and a touch
+    the OS cancels (a system swipe, a browser's pointer cancel) may swallow a release. The camera
+    then forgets every press, drag and finger (`_release_pointers`, as `set_active` does), and a
+    cancelled release is no tap; otherwise a stale finger would turn the next one into a pinch, or
+    a stale press would pan the map on mere hover. build_bot checks it.
 - **Esc** (`Hud.escape`): the `PopupStack` autoload keeps a stack of the open popups (dialogs on
   the base dialog join by themselves, other panels call `PopupStack.register`); Esc closes the
   newest one the way its Close / Cancel does (a confirmation is cancelled, never accepted). The

@@ -7,6 +7,8 @@ extends "res://tests/bot_base.gd"
 ##   godot --headless --fixed-fps 60 --path . res://tests/build_bot.tscn
 ## Also the portrait bottom sheet: at most half the screen, its entries
 ## scroll by finger from anywhere (a scroll is no tap), and its handle drags.
+## And the camera forgets its pointers when the window loses focus, the app is
+## paused or the OS cancels a touch: no stale pinch, stuck drag or cancelled tap.
 ## And a phone's camera cutout: the HUD keeps clear of it (Layout.insets), and
 ## a freed registered control drops out of Layout's lists.
 ## And every building kind's data names a script that makes a Building
@@ -33,6 +35,7 @@ func _run() -> void:
 	await _touch_preview()
 	await _drag()
 	await _back_button()
+	await _camera_lost_pointers()
 	hud.set_dock_open(true)
 	await frames(12)
 	await _wheel_over_dock("landscape")
@@ -299,6 +302,84 @@ func _back_button() -> void:
 	game._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(game.mode == Game.Mode.NONE, "back cancels placing")
 	check(get_tree().quit_on_go_back, "and quits as before once nothing is being placed")
+
+
+func screen_touch(index: int, pos: Vector2, pressed: bool, canceled := false) -> void:
+	var t := InputEventScreenTouch.new()
+	t.index = index
+	t.position = pos
+	t.pressed = pressed
+	t.canceled = canceled
+	get_viewport().push_input(t, true)
+
+
+## One finger drags from `from` to `to` (its touch, and the mouse Godot makes of it).
+func finger_drag(from: Vector2, to: Vector2) -> void:
+	screen_touch(0, from, true)
+	await drag(from, to)
+	screen_touch(0, to, false)
+	await frames(1)
+
+
+func _camera_lost_pointers() -> void:
+	print("-- the camera after focus loss, a pause and a cancelled touch")
+	var cam := game.camera
+	var taps: Array[int] = [0]
+	var count_tap := func(_w: Vector2) -> void: taps[0] += 1
+	cam.tapped.connect(count_tap)
+	var a := Vector2(560, 380)
+	var b := Vector2(700, 300)
+	for what: int in [Node.NOTIFICATION_APPLICATION_FOCUS_OUT, Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_PAUSED]:
+		await use_touch(true)
+		cam.focus(Iso.to_world(game.player_village.center))
+		await frames(2)
+		screen_touch(0, a, true)
+		screen_touch(1, b, true)
+		mouse(a, true)
+		await frames(1)
+		# Both releases are lost.
+		cam.notification(what)
+		var p0 := cam.position
+		await finger_drag(a, b)
+		check(cam.position.distance_to(p0 + (a - b) / cam.zoom) < 2.0, "notification %d: the stale fingers are forgotten, one finger pans" % what)
+		await use_touch(false)
+		mouse(a, true)
+		await frames(1)
+		# The release went elsewhere.
+		cam.notification(what)
+		p0 = cam.position
+		for i in range(1, 6):
+			var e := InputEventMouseMotion.new()
+			e.position = a.lerp(b, i / 5.0)
+			e.global_position = e.position
+			get_viewport().push_input(e, true)
+			await frames(1)
+		check(cam.position == p0, "notification %d: a lost mouse release doesn't pan on hover" % what)
+		mouse(b, false)
+		await frames(1)
+	await use_touch(true)
+	# A finger whose release is lost.
+	screen_touch(1, b, true)
+	screen_touch(0, a, true)
+	mouse(a, true)
+	await frames(1)
+	taps[0] = 0
+	# Godot sends the mouse release it makes of a cancelled touch before the touch.
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.position = a
+	e.global_position = a
+	e.canceled = true
+	e.device = InputEvent.DEVICE_ID_EMULATION
+	get_viewport().push_input(e, true)
+	screen_touch(0, a, false, true)
+	await frames(2)
+	check(taps[0] == 0, "a cancelled touch is no tap")
+	var p1 := cam.position
+	await finger_drag(a, b)
+	check(cam.position.distance_to(p1 + (a - b) / cam.zoom) < 2.0, "after a cancelled touch one finger pans")
+	cam.tapped.disconnect(count_tap)
+	await use_touch(false)
 
 
 ## Every control under `n` that isn't a button lets the mouse through; buttons pass it on.

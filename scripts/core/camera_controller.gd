@@ -82,9 +82,7 @@ func set_active(on: bool) -> void:
 	set_process(on)
 	set_process_input(on)
 	set_process_unhandled_input(on)
-	_pressing = false
-	_dragging = false
-	_touches.clear()
+	_release_pointers()
 
 
 func focus(world_pos: Vector2) -> void:
@@ -128,10 +126,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		cancelled.emit()
 
 
+## Losing focus or being paused (Android) may swallow a release: forget the
+## pointers, or a stale finger would make the next one a pinch, or a stale
+## press would pan the map on mere hover.
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
+			_release_pointers()
+
+
 func _input(event: InputEvent) -> void:
 	# Pinch zoom with two fingers.
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
+		if st.canceled:
+			# The OS took the gesture: a system swipe, a pointer cancel.
+			_release_pointers()
+			return
 		if st.pressed:
 			_touches[st.index] = st.position
 		else:
@@ -166,6 +177,10 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed and _pressing:
+			if mb.canceled:
+				# A cancelled touch, as a mouse: no tap.
+				_release_pointers()
+				return
 			_pressing = false
 			if not _dragging:
 				tapped.emit(screen_to_world(mb.position))
@@ -198,6 +213,15 @@ func zoom_at(screen_pos: Vector2, factor: float) -> void:
 	var after := screen_to_world(screen_pos)
 	position += before - after
 	_clamp()
+
+
+## Forgets every press, drag and finger: the next press starts afresh.
+func _release_pointers() -> void:
+	_pressing = false
+	_dragging = false
+	_repoint = false
+	_touches.clear()
+	_pinch_dist = 0.0
 
 
 func _clamp() -> void:
