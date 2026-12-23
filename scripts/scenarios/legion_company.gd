@@ -87,7 +87,7 @@ func join(e: Enemy) -> void:
 		leader = e
 		_trail = PackedVector2Array([e.grid_pos])
 		if e.is_mounted():
-			_horse_speed = e.base_speed
+			_horse_speed = e.unslowed_speed()
 			e.set_walk_speed(e.data().scaled_speed())
 	else:
 		members.append(e)

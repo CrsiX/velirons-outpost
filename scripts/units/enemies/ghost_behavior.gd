@@ -72,7 +72,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		hunted += delta
 		if not enraged and hunted >= gc.enrage_after:
 			enraged = true
-			enemy.set_walk_speed(enemy.base_speed * gc.enrage_speed)
+			enemy.set_walk_speed(enemy.unslowed_speed() * gc.enrage_speed)
 			enemy.target_village.events.debug("%s hunts faster" % enemy.label())
 	var reach := Config.SUMMON_ATTACK_RANGE
 	# Its road may run past its target (a mine by the road): it leaves the road there.

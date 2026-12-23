@@ -400,8 +400,8 @@ Tough and slow, pays food from its corpse.
   The bat flies (§6) at `bat_speed` and doesn't bite. A raised vampire turns too, and drain
   down there also triggers it. It exists so the vampire can't be simply burst down by melee.
   The change shakes off the frost, slow and tint (`EnemyStatus.end_slow`): a bat flies at
-  `bat_speed`, and the vampire lands at its full walking speed (`VampireBehavior` sets the speed
-  itself, past `Enemy.set_walk_speed`). A slow it gets in the air is shaken off on landing too.
+  `bat_speed`, and the vampire lands at its full walking speed. A slow it gets in the air is
+  shaken off on landing too.
 - A bat that reaches a gate does no harm: it gains `bat_gate_heal` and flies back the way it
   came. Landed, the vampire takes the road to the village again; only on its feet does it break
   in.

@@ -1724,6 +1724,19 @@ func _test_riders() -> void:
 	check(not cap.is_mounted() and cap.kind == "legion_captain" and not cap.dead and not cap.is_retreating() and cap.look.unit_art() == "unit_legion_captain" and logs.any(func(l: String) -> bool: return "horse falls" in l), "its horse falls: Torben fights on on foot (logged)")
 	check(game.corpses.corpses.any(func(c: Corpse) -> bool: return c.kind == "horse"), "the horse's corpse lies there")
 	await clear_enemies()
+	# A captain or a downed commander that falls back while frozen stays slowed until the frost wears off.
+	var fallers: Array[Enemy] = [spawn("legion_captain", Vector2(road_out(9)), 1.0), spawn("legion_king", Vector2(road_out(11)), 1.0)]
+	for f in fallers:
+		f.set_walk_speed(1.0)
+		f.slow(0.5, 1.0)
+		f.take_damage(1e9, null, Damage.Category.PROJECTILE)
+	var rs: Array[float] = [EnemyData.find(&"legion_captain").retreat_speed, EnemyData.find(&"legion_king").retreat_speed]
+	check(fallers.all(func(f: Enemy) -> bool: return f.is_retreating() and f.is_slowed()) and is_equal_approx(fallers[0].speed, rs[0] * 0.5) and is_equal_approx(fallers[1].speed, rs[1] * 0.5), "frozen, a captain and a commander fall back still slowed (%.2f, %.2f tiles/s)" % [fallers[0].speed, fallers[1].speed])
+	await wait(1.5)
+	check(not fallers[0].is_slowed() and not fallers[1].is_slowed() and is_equal_approx(fallers[0].speed, rs[0]) and is_equal_approx(fallers[1].speed, rs[1]), "the frost off, they fall back at their full retreat speed (%.2f, %.2f tiles/s)" % [fallers[0].speed, fallers[1].speed])
+	for f in fallers:
+		f.vanish()  # (falling back, they can't be killed)
+	await clear_enemies()
 	await clear_corpses()
 
 

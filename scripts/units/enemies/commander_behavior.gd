@@ -50,8 +50,7 @@ func on_hurt(enemy: Enemy) -> void:
 		return
 	enemy.start_retreat()
 	_foe = null
-	enemy.speed = enemy.base_speed * enemy.data().retreat_speed
-	enemy.base_speed = enemy.speed
+	enemy.set_walk_speed(enemy.unslowed_speed() * enemy.data().retreat_speed)
 	enemy.modulate.a = 0.75
 	if enemy.target_village:
 		enemy.target_village.events.important("%s is beaten and falls back" % enemy.label().capitalize())
