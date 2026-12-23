@@ -1671,8 +1671,8 @@ func _run() -> void:
 	var expect := {
 		EventLog.Level.DEBUG: ["recruit archer", "recruit farmer", "assign forester", "unassign forester", "place watchtower", "starts work on", "send archer", "takes up its post on",
 			"withdraw archer", "is back in the reserve", "level-up archer", "drag archer", "move archer", "select ", "killed goblin", "killed skeleton", "appears at", "left behind",
-			"collected corpse", "corpses home", "cut down tree", "building material at", "food home", "summoned elemental", "crumbles", "casts a spell at", "bewitched by",
-			"fights elemental", "the hero attacks", "hero mode: ", "flees home", "goes home to recover", "heads for the fog", "emergency trading: 10 building material", "game speed", "open settings", "log level", "rotted away", "order upgrade of", "broke into the village"],
+			"collected corpse", "corpses home", "cut down tree", "building material at", "food home", "summoned earth elemental", "crumbles", "casts a spell at", "bewitched by",
+			"fights earth elemental", "the hero attacks", "hero mode: ", "flees home", "goes home to recover", "heads for the fog", "emergency trading: 10 building material", "game speed", "open settings", "log level", "rotted away", "order upgrade of", "broke into the village"],
 		EventLog.Level.INFO: ["Wave 1 begins", "Wave 1 is over", "watchtower 1 finished", "upgraded to level 2", "The hero returns", "fully trained to level 2", "rebuilt", " cancelled: "],
 		EventLog.Level.IMPORTANT: ["destroyed by goblin", "destroyed by orc", "died when", "died of starvation", "The hero was struck down"],
 	}

@@ -1351,7 +1351,7 @@ func next_id(key: String) -> int:
 
 
 ## Log name of whoever caused something: "archer 5 on watchtower 2",
-## "elemental 3", "the hero", "goblin 4".
+## "earth elemental 3", "the hero", "goblin 4".
 func who(n) -> String:
 	if not is_instance_valid(n):
 		return "something"

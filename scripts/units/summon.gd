@@ -18,7 +18,7 @@ var target: Enemy = null
 ## The summoner's post (its tower's tile, or where it stood); the elemental
 ## stays within its leash of this tile.
 var home := Vector2i.ZERO
-## Numbered across all summoners: "elemental 3".
+## Numbered across all summoners (label()).
 var uid := 0
 ## Its summoner's village.
 var village: Village
@@ -30,16 +30,6 @@ var tower: Node = null
 ## Seconds each blow roots its enemy for (thornlings: their druid's "root"; 0: none).
 var root_time := 0.0
 var _flicker := 0.0
-
-
-## Its kind's data.
-func data() -> SummonData:
-	return SummonData.find(StringName(summon))
-
-
-func label() -> String:
-	return "%s %d" % [{"fire": "fire elemental", "thorn": "thornling"}.get(summon, "elemental"), uid]
-
 var _attack_timer := 0.0
 ## A warrior's war cry (Combat.war_cry): faster blows until Game.clock reaches cry_until.
 var cry_bonus := 0.0
@@ -49,6 +39,16 @@ var _idle_timer := 0.0
 var _chase_tile := Vector2i(-9999, -9999)
 ## Seconds until it may heal again (SummonData.regen): reset by fighting or being hurt.
 var _busy_left := 0.0
+
+
+## Its kind's data.
+func data() -> SummonData:
+	return SummonData.find(StringName(summon))
+
+
+## Log name, numbered across all summoners: "earth elemental 3", "thornling 5".
+func label() -> String:
+	return "%s %d" % [data().display_name.to_lower(), uid]
 
 
 func setup(p_game: Game, p_home: Vector2i, spawn_tile: Vector2i, p_hp: float, p_damage: float, p_summon: String = "earth") -> void:

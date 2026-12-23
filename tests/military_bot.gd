@@ -179,17 +179,23 @@ func _spec_rule_breaks() -> Array[String]:
 
 
 ## An idle elemental (every kind) heals its SummonData.regen share of its max
-## HP per second, SUMMON_REGEN_DELAY after it was last hurt.
+## HP per second, SUMMON_REGEN_DELAY after it was last hurt. Every kind's log
+## name is its SummonData.display_name.
 func _test_elemental_regen() -> void:
 	var t := find_spot("lightstone", game.player_village.center + Vector2i(0, 9))
 	var els: Array[Summon] = []
+	var bad_labels: Array[String] = []
 	for kind in SummonData.ids():
 		var el: Summon = SummonerBehavior.SUMMON_SCRIPT.new()
 		el.setup(game, t, t, 100.0, 1.0, String(kind))
 		el.village = game.player_village
+		el.uid = 7
+		if el.label() != "%s 7" % SummonData.find(kind).display_name.to_lower():
+			bad_labels.append(el.label())
 		game.world.objects.add_child(el)
 		el.take_damage(50.0)
 		els.append(el)
+	check(bad_labels.is_empty(), "every summon's log name is its kind's display name (%s)" % ", ".join(bad_labels))
 	await wait(1.0)
 	var waited := els.all(func(el: Summon) -> bool: return el.hp == 50.0)
 	await wait(Config.SUMMON_REGEN_DELAY + 1.0)
