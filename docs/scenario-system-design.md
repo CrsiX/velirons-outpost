@@ -26,6 +26,8 @@ Part of the scenario design; index in scenarios-design.md. The code is the sourc
 - In-engine, not video: the game runs on behind black bars, the HUD hidden and map input off; the camera moves between spots and people speak in a box with a portrait. The mission narrator (no portrait, italic) says what to do, never the story. Portraits are generated art (`tools/art/portraits.py`).
 - A cutscene is a list of steps. **Skip must be safe:** a skipped cutscene never runs the steps after the skip, so a scene cannot rely on a last step to clean up. Figures made for a cutscene vanish when it ends, played or skipped; one the scenario keeps is made explicitly.
 - **A choice is a line with buttons.** Skip before a choice jumps to it (only the `do` steps on the way run), so the player always makes it, and at the choice Skip and Esc do nothing.
+- **Dusk is one shade over the whole map** (`ScenarioRunner.dusk`): a single `Dusk` CanvasModulate on the game, made the first time and tweened on by later calls, since a canvas shows only one CanvasModulate and a second would leave which one applies undefined. A scenario set at night darkens in its intro and its outro asks for dusk again without harm.
+- **The ruins' smoke is a scene** (`scripts/scenarios/ruin_smoke.tscn`), not built in code: its look is tuned in the editor, and every hut's smoke shares the scene's puff texture.
 
 ## What the engine needed
 

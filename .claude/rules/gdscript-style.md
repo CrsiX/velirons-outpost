@@ -11,7 +11,7 @@ The official Godot GDScript style guide and its "Project organization" page, plu
 
 ## Project structure
 
-- **Group by feature, not by file type.** A scene, its script and its own resources sit side by side under one feature folder (`ui/hud/dock.tscn` + `dock.gd`), not in `scenes/`, `scripts/`, `textures/` trees. The simulation (`scripts/`) has no scenes of its own yet; when map entities become scenes they move into feature folders the same way.
+- **Group by feature, not by file type.** A scene, its script and its own resources sit side by side under one feature folder (`ui/hud/dock.tscn` + `dock.gd`), not in `scenes/`, `scripts/`, `textures/` trees. The simulation (`scripts/`) has one scene of its own, the scenarios' ruin smoke (`scripts/scenarios/ruin_smoke.tscn`); when map entities become scenes they go into feature folders the same way.
 - **File and folder names are `snake_case`**, the file named after its `class_name` (`TownHall` → `town_hall.gd`). Godot exports are case-sensitive on Linux, Android and the web.
 - **Data is Resources.** A table of kinds is a `Resource` class (`XxxData`, typed `@export`s, documented in its header) with one `.tres` per kind under `data/<table>/`. Never a `Dictionary` literal standing in for a typed record.
 - **Autoloads are few** and only for truly global services (`Settings`, `Layout`, `Net`, `PopupStack`, `Loading`, ...). Game state belongs to `Game` and its `Village`s, reached by passing references (`bind(game)`), not by a new autoload.

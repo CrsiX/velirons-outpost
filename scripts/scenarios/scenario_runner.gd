@@ -23,10 +23,18 @@ const HINT_TIME := 14.0
 ## Tiles revealed around the tent, and along the hero's way to the village.
 const TENT_REVEAL := 3.5
 const WAY_REVEAL := 2.2
+## How many ruined huts smoke at the start, and where above the hut the
+## smoke starts (px).
+const SMOKE_HUTS := 3
+const SMOKE_OFFSET := Vector2(0, -20)
+## The colour the map darkens to at dusk (dusk()).
+const DUSK := Color(0.72, 0.6, 0.55)
 const CardScene := preload("res://ui/scenarios/scenario_card.tscn")
 const CutsceneScene := preload("res://ui/scenarios/cutscene.tscn")
 const JournalScene := preload("res://ui/scenarios/journal.tscn")
 const HighlightScene := preload("res://ui/common/highlight.tscn")
+## The smoke over a ruined hut; its puff texture is shared by every instance.
+const RuinSmokeScene := preload("res://scripts/scenarios/ruin_smoke.tscn")
 
 var game: Game
 var spec: Scenario
@@ -532,48 +540,14 @@ func _place_hero_at_start() -> void:
 
 ## A column of smoke over a few ruined huts (gone once rebuilt).
 func _smoke_ruins() -> void:
-	var n := 0
 	for h in game.player_village.huts():
-		if (h as Hut).ruined and n < 3:
-			var p := CPUParticles2D.new()
-			p.texture = _puff()
-			p.amount = 18
-			p.lifetime = 4.5
-			p.preprocess = 4.5
-			p.direction = Vector2(0.3, -1)
-			p.spread = 12.0
-			p.gravity = Vector2(6, -12)
-			p.initial_velocity_min = 16.0
-			p.initial_velocity_max = 26.0
-			p.scale_amount_min = 0.7
-			p.scale_amount_max = 1.1
-			var grow := Curve.new()
-			grow.add_point(Vector2(0, 0.4))
-			grow.add_point(Vector2(1, 1.6))
-			p.scale_amount_curve = grow
-			var ramp := Gradient.new()
-			ramp.set_color(0, Color(0.22, 0.2, 0.19, 0.85))
-			ramp.set_color(1, Color(0.5, 0.48, 0.46, 0.0))
-			p.color_ramp = ramp
+		if _smoke.size() >= SMOKE_HUTS:
+			break
+		if (h as Hut).ruined:
+			var p: CPUParticles2D = RuinSmokeScene.instantiate()
 			game.world.effects.add_child(p)
-			p.global_position = h.global_position + Vector2(0, -20)
+			p.global_position = h.global_position + SMOKE_OFFSET
 			_smoke[h] = p
-			n += 1
-
-
-## A soft round puff for the smoke.
-static func _puff() -> Texture2D:
-	var g := Gradient.new()
-	g.set_color(0, Color.WHITE)
-	g.set_color(1, Color(1, 1, 1, 0))
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.0, 0.5)
-	t.width = 48
-	t.height = 48
-	return t
 
 
 ## The villagers wait (where they are, at home) until the intro is over.
@@ -775,15 +749,19 @@ func caravan(near: Vector2i, cargo: Dictionary) -> ScenarioCaravan:
 	return c
 
 
-## The map darkens to dusk over `time` seconds (a cutscene's evening).
+## The map darkens to dusk over `time` seconds (a cutscene's evening). One
+## `Dusk` CanvasModulate serves every call (a canvas shows only one): made the
+## first time, later calls tween it on from where it is.
 func dusk(time: float) -> void:
-	var cm := CanvasModulate.new()
-	cm.name = "Dusk"
-	cm.color = Color.WHITE
-	game.add_child(cm)
+	var cm := game.get_node_or_null(^"Dusk") as CanvasModulate
+	if cm == null:
+		cm = CanvasModulate.new()
+		cm.name = "Dusk"
+		cm.color = Color.WHITE
+		game.add_child(cm)
 	var tw := cm.create_tween()
 	tw.set_ignore_time_scale(true)
-	tw.tween_property(cm, "color", Color(0.72, 0.6, 0.55), time)
+	tw.tween_property(cm, "color", DUSK, time)
 
 
 # --- the cards ---------------------------------------------------------------------------------

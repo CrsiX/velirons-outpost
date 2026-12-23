@@ -322,6 +322,9 @@ func _play_through() -> void:
 	check(game.hero.label() == "Brenna" and game.hero.display_name() == "Brenna", "the hero is Brenna")
 	check(game.hero.grid_pos.distance_to(Vector2(sc.spec.hero_start)) < 0.1, "she starts by the road, at her tent")
 	check(is_instance_valid(sc.tent_node), "the tent stands there")
+	var smoke := game.world.effects.get_children().filter(func(n: Node) -> bool: return n.scene_file_path == ScenarioRunner.RuinSmokeScene.resource_path)
+	var ruined := v.huts().filter(func(h: Hut) -> bool: return h.ruined).size()
+	check(smoke.size() == mini(ScenarioRunner.SMOKE_HUTS, ruined) and smoke.all(func(n: CPUParticles2D) -> bool: return n.texture != null and n.texture == (smoke[0] as CPUParticles2D).texture), "smoke over %d ruined huts, one shared puff (%d)" % [mini(ScenarioRunner.SMOKE_HUTS, ruined), smoke.size()])
 	check(game.map.is_explored(sc.spec.hero_start) and game.map.is_explored(game.player_village.center), "her start and the village are uncovered")
 	check(game.waves.hold and game.waves.scripted.size() == 5 and game.waves.last_wave == 5, "five scripted waves, the first waits")
 	check(game.waves.scripted[0].get("spawn") == sc.spots.spawn_tile, "wave 1 comes down the cards' road")
@@ -1830,6 +1833,8 @@ func _scenario_8() -> void:
 	Engine.time_scale = 1.0
 	said = await _watch(sc.cutscene)
 	check(said.has("priest") and said.has("rhodri"), "the Hand, and Rhodri laughing (%s)" % str(said))
+	var dusks := game.get_children().filter(func(n: Node) -> bool: return n is CanvasModulate)
+	check(dusks.size() == 1 and (dusks[0] as CanvasModulate).color.is_equal_approx(ScenarioRunner.DUSK), "one dusk over the intro and the outro, dark at the end (%d)" % dusks.size())
 	await frames(3)
 	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Pale Court: complete", "won: %s" % game.hud.end_screen.title.text)
 
