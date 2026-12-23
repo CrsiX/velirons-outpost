@@ -35,14 +35,18 @@ var amphibian_fields: Array[PackedInt32Array] = []
 ## Deep water only (water-bound monsters).
 var water_astar := AStarGrid2D.new()
 ## Walkable ground and forest (wrathwoods; docs/enemies-design.md §10.10):
-## made the first time one asks (wood_path), then kept in step by set_solid.
+## made the first time one asks (wood_path).
 var _wood: AStarGrid2D = null
-## The vultures' sky (sky_path): built on first use, kept up by set_solid.
+## The vultures' sky (sky_path), made on first use.
 var _sky: AStarGrid2D = null
 ## The ghosts' grid (ghost_path), made on first use.
 var _ghost: AStarGrid2D = null
-## The hero's grid in feather boots (free_path): made on first use, kept up by set_solid.
+## The hero's grid in feather boots (free_path), made on first use.
 var _free: AStarGrid2D = null
+## Every grid made so far by _make_grid, and beside it (same index) its "open"
+## test: set_solid keeps each one in step.
+var _lazy_grids: Array[AStarGrid2D] = []
+var _lazy_open: Array[Callable] = []
 
 
 func _init(p_map: MapData) -> void:
@@ -70,17 +74,16 @@ func _init(p_map: MapData) -> void:
 	_build_water()
 
 
-## Buildings toggle solidity; impassable terrain always stays solid.
+## Buildings toggle solidity; impassable terrain always stays solid. Every
+## grid made on first use follows (its open test reads the new state).
 func set_solid(t: Vector2i, solid: bool) -> void:
+	if not map.in_bounds(t):
+		return
 	var blocked := solid or not map.is_passable(t)
 	astar.set_point_solid(t, blocked)
-	if _wood and map.in_bounds(t):
-		_wood.set_point_solid(t, blocked and not map.is_forest(t))
-	if _sky and map.in_bounds(t):
-		_sky.set_point_solid(t, not sky_open(t))
-	if _free and map.in_bounds(t):
-		_free.set_point_solid(t, not free_open(t))
-	if map.in_bounds(t) and _walk[map.index(t)] != (0 if blocked else 1):
+	for i in _lazy_grids.size():
+		_lazy_grids[i].set_point_solid(t, not _lazy_open[i].call(t))
+	if _walk[map.index(t)] != (0 if blocked else 1):
 		_walk[map.index(t)] = 0 if blocked else 1
 		version += 1
 
@@ -149,17 +152,7 @@ func find_path_outside(from: Vector2i, to: Vector2i, bar: Rect2i) -> PackedVecto
 ## next to it when `to` is solid (a building it means to smash).
 func wood_path(from: Vector2i, to: Vector2i) -> PackedVector2Array:
 	if _wood == null:
-		_wood = AStarGrid2D.new()
-		_wood.region = Rect2i(0, 0, map.size, map.size)
-		_wood.cell_size = Vector2.ONE
-		_wood.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-		_wood.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-		_wood.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-		_wood.update()
-		for y in map.size:
-			for x in map.size:
-				var t := Vector2i(x, y)
-				_wood.set_point_solid(t, astar.is_point_solid(t) and not map.is_forest(t))
+		_wood = _make_grid(_wood_grid_open)
 	if not map.in_bounds(from) or not map.in_bounds(to):
 		return PackedVector2Array()
 	from = _wood_open_near(from, from)
@@ -185,6 +178,11 @@ func _wood_open_near(t: Vector2i, near: Vector2) -> Vector2i:
 	return best
 
 
+## The wood grid's open test: walkable now, or forest (what wood_path walks).
+func _wood_grid_open(t: Vector2i) -> bool:
+	return not astar.is_point_solid(t) or map.is_forest(t)
+
+
 ## Can a vulture fly over `t` (docs/enemies-design.md §10.11)? Any tile a
 ## ground unit can walk on, deep water and forest; never mountains, lava,
 ## buildings or solid map objects.
@@ -194,16 +192,7 @@ func sky_open(t: Vector2i) -> bool:
 
 func _sky_grid() -> AStarGrid2D:
 	if _sky == null:
-		_sky = AStarGrid2D.new()
-		_sky.region = Rect2i(0, 0, map.size, map.size)
-		_sky.cell_size = Vector2.ONE
-		_sky.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-		_sky.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-		_sky.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-		_sky.update()
-		for y in map.size:
-			for x in map.size:
-				_sky.set_point_solid(Vector2i(x, y), not sky_open(Vector2i(x, y)))
+		_sky = _make_grid(sky_open)
 	return _sky
 
 
@@ -249,16 +238,7 @@ func free_open(t: Vector2i) -> bool:
 
 func _free_grid() -> AStarGrid2D:
 	if _free == null:
-		_free = AStarGrid2D.new()
-		_free.region = Rect2i(0, 0, map.size, map.size)
-		_free.cell_size = Vector2.ONE
-		_free.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-		_free.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-		_free.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-		_free.update()
-		for y in map.size:
-			for x in map.size:
-				_free.set_point_solid(Vector2i(x, y), not free_open(Vector2i(x, y)))
+		_free = _make_grid(free_open)
 	return _free
 
 
@@ -281,16 +261,7 @@ func ghost_open(t: Vector2i) -> bool:
 
 func _ghost_grid() -> AStarGrid2D:
 	if _ghost == null:
-		_ghost = AStarGrid2D.new()
-		_ghost.region = Rect2i(0, 0, map.size, map.size)
-		_ghost.cell_size = Vector2.ONE
-		_ghost.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-		_ghost.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-		_ghost.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-		_ghost.update()
-		for y in map.size:
-			for x in map.size:
-				_ghost.set_point_solid(Vector2i(x, y), not ghost_open(Vector2i(x, y)))
+		_ghost = _make_grid(ghost_open)
 	return _ghost
 
 
@@ -319,6 +290,24 @@ func _ghost_open_near(t: Vector2i, near: Vector2) -> Vector2i:
 				best_d = Vector2(n).distance_squared_to(near)
 				best = n
 	return best
+
+
+## A grid over the whole map like `astar` (no weights), solid wherever `open`
+## says no; set_solid keeps it in step from then on.
+func _make_grid(open: Callable) -> AStarGrid2D:
+	var g := AStarGrid2D.new()
+	g.region = Rect2i(0, 0, map.size, map.size)
+	g.cell_size = Vector2.ONE
+	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	g.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	g.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	g.update()
+	for y in map.size:
+		for x in map.size:
+			g.set_point_solid(Vector2i(x, y), not open.call(Vector2i(x, y)))
+	_lazy_grids.append(g)
+	_lazy_open.append(open)
+	return g
 
 
 ## The map-edge tile nearest `from` by flight (a flood fill over the open sky,

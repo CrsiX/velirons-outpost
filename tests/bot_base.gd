@@ -163,3 +163,16 @@ func banner_flags(vs: Array[Village]) -> Dictionary:
 			elif v.banner_tint().a > 0.0 and Art.has_flag(b.sprite.texture.resource_path.get_file().get_basename()):
 				out["missing"] += 1
 	return out
+
+
+## Collects the engine's and scripts' errors while it is added (OS.add_logger;
+## a logger may be called from any thread).
+class ErrorLog extends Logger:
+	var seen: Array[String] = []
+	var _lock := Mutex.new()
+
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String,
+			_editor_notify: bool, _error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		_lock.lock()
+		seen.append(code + (": " + rationale if rationale != "" else ""))
+		_lock.unlock()

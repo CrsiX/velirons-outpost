@@ -522,6 +522,7 @@ func _test_game() -> void:
 		road_t = t
 	if road_t.x >= 0:
 		check(map.is_road(road_t) and w.pathing.enemy_distance(road_t) < Pathing.UNREACHABLE or true, "bridges and fords are road")
+	_test_grids_follow_set_solid(w.pathing)
 
 	# Enemies swing at what they fight (a lunge and back).
 	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 50.0})
@@ -573,6 +574,49 @@ func _test_game() -> void:
 	check(hero.level == 1 and hero.xp == 0, "downed, she loses her XP but keeps her level")
 	game.queue_free()
 	await frames(3)
+
+
+## Pathing.set_solid keeps every grid made on first use in step (wrathwoods,
+## vultures, ghosts, the hero in feather boots): a tile made solid on open
+## ground is flown, drifted and walked round once each grid is built; a tile
+## off the map is ignored without an engine error.
+func _test_grids_follow_set_solid(p: Pathing) -> void:
+	var map := game.map
+	var t := Vector2i(-1, -1)
+	for y in range(1, map.size - 1):
+		for x in range(3, map.size - 3):
+			var open := true
+			for dy in range(-1, 2):
+				for dx in range(-3, 4):
+					var c := Vector2i(x + dx, y + dy)
+					open = open and p.is_walkable(c) and map.building_at(c) == null and not map.is_deep(c) and not map.is_forest(c)
+			if open:
+				t = Vector2i(x, y)
+				break
+		if t.x >= 0:
+			break
+	check(t.x >= 0, "an open stretch of ground for the grid check")
+	if t.x < 0:
+		return
+	var a := t - Vector2i(3, 0)
+	var b := t + Vector2i(3, 0)
+	var ways := func() -> Dictionary:
+		return {"wood": p.wood_path(a, b), "sky": p.sky_path(a, b), "ghost": p.ghost_path(a, b), "free": p.free_path(a, b)}
+	ways.call()  # (makes every grid)
+	p.set_solid(t, true)
+	var around: Dictionary = ways.call()
+	p.set_solid(t, false)
+	var through: Array[String] = []
+	for k: String in around:
+		if (around[k] as PackedVector2Array).is_empty() or Vector2(t) in (around[k] as PackedVector2Array):
+			through.append(k)
+	check(through.is_empty(), "a tile made solid after the grids were made is gone round on each of them (through it or no way: %s)" % [through])
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	p.set_solid(Vector2i(-1, -1), true)
+	p.set_solid(Vector2i(map.size, 0), false)
+	OS.remove_logger(errors)
+	check(errors.seen.is_empty(), "set_solid off the map is ignored (errors: %s)" % [errors.seen])
 
 
 ## An explorer on a fresh map (Config.EXPLORE_*): it keeps to its targets and

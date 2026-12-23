@@ -1471,15 +1471,3 @@ func _test_shield_branches() -> void:
 	game.army.unstation(sb2)
 	await clear_enemies()
 
-
-## Collects the engine's and scripts' errors while it is added (OS.add_logger;
-## a logger may be called from any thread).
-class ErrorLog extends Logger:
-	var seen: Array[String] = []
-	var _lock := Mutex.new()
-
-	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String,
-			_editor_notify: bool, _error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
-		_lock.lock()
-		seen.append(code + (": " + rationale if rationale != "" else ""))
-		_lock.unlock()
