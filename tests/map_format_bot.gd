@@ -300,7 +300,7 @@ func _refusals(m: MapData) -> void:
 		var errs: Array = r["errors"]
 		var named := errs.any(func(e: String) -> bool: return str(c[2]) in e)
 		check(r["map"] == null and named, "import refuses %s, naming the place (%s)" % [c[0], errs[0] if not errs.is_empty() else "no error"])
-	# The map list reads each file's head first: a format that isn't text is no map file there either.
+	# The map list summarises a file without checking it all: a format that isn't text is no map file there either.
 	var odd: Dictionary = JSON.parse_string(text)
 	odd["format"] = 5
 	var path := "user://map_format_bot_odd_format.json"

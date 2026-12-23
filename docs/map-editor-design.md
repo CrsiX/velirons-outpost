@@ -395,9 +395,19 @@ keeps a half-finished map openable.
 - **The map picker** (`MapPicker`, `ui/common/map_picker.tscn`) is shared by the editor, Singleplayer and
   the lobby. A file that breaks the format can't be chosen, and for playing
   neither can a map with errors.
+- **The map list** (`MapLibrary.list`) shows each file's name, size, villages
+  and type without checking it all. The villages come after the tile layers in
+  a file, so a summary still parses the whole file; instead each file is read
+  once and its summary remembered until the file changes (its modified time or
+  size, and a save through the library forgets it at once, since a time is only
+  to the second), so opening the picker again reads only what changed. A file
+  that isn't JSON is listed as no map quietly, without an engine error.
 - **Import** always runs the format check (§6.3) and lists every problem
   instead of loading a broken file. The editor's Import opens a new, unsaved
-  map; the picker's adds to your maps. On the web, export is a download.
+  map; the picker's adds to your maps. On the web, export is a download, and
+  import is the browser's file picker, which reports a cancel (its `cancel`
+  event, or no file chosen) or a file it can't read as a cancel, like the
+  file dialog does, so the caller is always told. (A browser without that event just never answers a cancel.)
 - **Writing a file** (Save, the picker's Import into your maps, Export) goes
   through `AtomicFile`, like a save (docs/save-design.md §8.1): a crash or a
   full disk while writing keeps the file that was there, a map left only as

@@ -6,8 +6,35 @@ extends RefCounted
 ## anywhere: a file dialog on desktop and Android, the browser's file picker
 ## and a download on the web.
 
+## The browser's file picker (import_text on the web): it hands
+## window.veliron_map_picked the file's name and text, or two empty strings
+## when the person cancels it (its `cancel` event), picks nothing, or the
+## file can't be read.
+const WEB_PICKER_JS := """(function () {
+	var input = document.createElement('input');
+	input.type = 'file';
+	input.accept = '.json,application/json';
+	input.addEventListener('cancel', function () { window.veliron_map_picked('', ''); });
+	input.onchange = function () {
+		var f = input.files[0];
+		if (!f) { window.veliron_map_picked('', ''); return; }
+		var r = new FileReader();
+		r.onload = function () { window.veliron_map_picked(f.name, r.result); };
+		r.onerror = function () { window.veliron_map_picked('', ''); };
+		r.readAsText(f);
+	};
+	input.click();
+})();"""
+
+## How many map files `summary` has read and parsed; the map list reads a
+## file again only once it has changed (the editor bot counts with this).
+static var files_read := 0
+
 ## The browser's file picker calls back through this (kept alive here).
 static var _web_callback: JavaScriptObject = null
+## The map list's summaries by path: {path: [stamp, summary]}, the stamp
+## being the file on disk with its modified time and size when it was read.
+static var _summaries: Dictionary[String, Array] = {}
 
 
 static func user_dir() -> String:
@@ -21,19 +48,33 @@ static func builtin_dir() -> String:
 ## Every map file: [{"path", "name", "size", "villages", "map_type",
 ## "builtin", "modified"}], yours first (newest first), then the built-in
 ## ones by name. A file that isn't a map at all is listed with "error".
+## Each file is read once: until it changes, its summary is remembered.
 static func list() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var seen: Dictionary[String, Array] = {}
 	for builtin in [false, true]:
 		var dir := builtin_dir() if builtin else user_dir()
 		var found: Array[Dictionary] = []
 		for f in _json_files(dir):
-			found.append(summary(dir.path_join(f), builtin))
+			found.append(_listed(dir.path_join(f), builtin, seen))
 		if builtin:
 			found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["name"]).naturalnocasecmp_to(b["name"]) < 0)
 		else:
 			found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["modified"]) > int(b["modified"]))
 		out.append_array(found)
+	_summaries = seen
 	return out
+
+
+## The summary of the file at `path`, remembered in `seen`: the one `list`
+## remembered last time while the file is unchanged, else read anew.
+static func _listed(path: String, builtin: bool, seen: Dictionary[String, Array]) -> Dictionary:
+	var file := AtomicFile.on_disk(path)
+	var stamp := [file, FileAccess.get_modified_time(file), FileAccess.get_size(file)] if file != "" else []
+	var known: Array = _summaries.get(path, [])
+	var e: Dictionary = known[1] if not known.is_empty() and known[0] == stamp else summary(path, builtin)
+	seen[path] = [stamp, e]
+	return e.duplicate()
 
 
 ## The map files in `dir`; one left only as its .bak (AtomicFile) once, under its own name.
@@ -54,7 +95,10 @@ static func summary(path: String, builtin: bool = false) -> Dictionary:
 	var file := AtomicFile.on_disk(path)
 	var e := {"path": path, "name": path.get_file().get_basename(), "size": 0, "villages": 0, "map_type": "", "builtin": builtin,
 		"modified": FileAccess.get_modified_time(file) if file != "" else 0, "error": ""}
-	var d = JSON.parse_string(MapJson.without_bom(AtomicFile.read_text(path)))
+	files_read += 1
+	# Not JSON.parse_string: that prints an engine error for every file that isn't JSON.
+	var json := JSON.new()
+	var d = json.data if json.parse(MapJson.without_bom(AtomicFile.read_text(path))) == OK else null
 	if not (d is Dictionary) or not (d.get("format") is String and d["format"] == MapJson.FORMAT):
 		e["error"] = "not a map file"
 		return e
@@ -82,6 +126,7 @@ static func save(m: MapData, path: String = "") -> String:
 	var text := MapJson.write(m)
 	if text == "":
 		return ""
+	_summaries.erase(path)
 	var err := AtomicFile.write_text(path, text)
 	if err != "":
 		push_warning("MapLibrary: can't write %s: %s" % [path, err])
@@ -152,6 +197,8 @@ static func export_map(m: MapData, host: Node, done: Callable) -> void:
 ## Android's dialog may hand over the choice), which has no folder for the
 ## temporary file: that is written in place, its errors checked.
 static func write_export(path: String, text: String) -> String:
+	# `path` is the dialog's (an OS path, not the list's user:// one): forget them all.
+	_summaries.clear()
 	var err := ""
 	if path.begins_with("content://"):
 		var f := FileAccess.open(path, FileAccess.WRITE)
@@ -173,23 +220,10 @@ static func write_export(path: String, text: String) -> String:
 ## or ("", "") if cancelled.
 static func import_text(host: Node, done: Callable) -> void:
 	if OS.has_feature("web"):
-		_web_callback = JavaScriptBridge.create_callback(func(args: Array) -> void:
-			done.call(str(args[0]), str(args[1])))
+		_web_callback = JavaScriptBridge.create_callback(web_picked(done))
 		var window := JavaScriptBridge.get_interface("window")
 		window.veliron_map_picked = _web_callback
-		JavaScriptBridge.eval("""(function () {
-			var input = document.createElement('input');
-			input.type = 'file';
-			input.accept = '.json,application/json';
-			input.onchange = function () {
-				var f = input.files[0];
-				if (!f) { return; }
-				var r = new FileReader();
-				r.onload = function () { window.veliron_map_picked(f.name, r.result); };
-				r.readAsText(f);
-			};
-			input.click();
-		})();""", true)
+		JavaScriptBridge.eval(WEB_PICKER_JS, true)
 		return
 	var dlg := _dialog(host, FileDialog.FILE_MODE_OPEN_FILE)
 	dlg.file_selected.connect(func(p: String) -> void:
@@ -199,6 +233,13 @@ static func import_text(host: Node, done: Callable) -> void:
 		done.call("", "")
 		dlg.queue_free())
 	dlg.popup_centered_ratio(0.7)
+
+
+## What the browser's file picker (WEB_PICKER_JS) calls with its arguments:
+## hands `done` the (file name, text) picked, ("", "") for a cancel.
+static func web_picked(done: Callable) -> Callable:
+	return func(args: Array) -> void:
+		done.call(str(args[0]) if args.size() > 0 else "", str(args[1]) if args.size() > 1 else "")
 
 
 static func _dialog(host: Node, mode: FileDialog.FileMode) -> FileDialog:

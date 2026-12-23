@@ -692,6 +692,65 @@ func _gui_motion(pos: Vector2) -> void:
 	get_viewport().push_input(e, true)
 
 
+## The map list reads a file only when it has changed: listing again reads
+## none, and the saved map `p` saved again is read again and shows its new
+## name. That save comes in the same second, with a name as long as the old
+## one, so the file's modified time and size are the same and only the save
+## forgetting its summary shows it. A file that isn't JSON is listed as no map
+## without an engine error. `p` is left as it was.
+func _list_reads(p: String) -> void:
+	var again := -1
+	var same := false
+	var read := -1
+	var listed: Array[Dictionary] = []
+	# A slow machine may cross into the next second between the saves: then try again.
+	for attempt in 3:
+		var tick := int(Time.get_unix_time_from_system())
+		while int(Time.get_unix_time_from_system()) == tick:
+			OS.delay_msec(5)
+		MapLibrary.save(ed.map, p)
+		var stamp := [FileAccess.get_modified_time(p), FileAccess.get_size(p)]
+		MapLibrary.list()
+		var before := MapLibrary.files_read
+		MapLibrary.list()
+		again = MapLibrary.files_read - before
+		var renamed := ed.map.copy()
+		renamed.meta["name"] = "Editor bot MAP"
+		MapLibrary.save(renamed, p)
+		same = stamp == [FileAccess.get_modified_time(p), FileAccess.get_size(p)]
+		listed = MapLibrary.list().filter(func(e: Dictionary) -> bool: return e["path"] == p)
+		read = MapLibrary.files_read - before
+		if same:
+			break
+	check(again == 0, "listing the maps again reads no file again (%d read)" % again)
+	check(same and listed.size() == 1 and listed[0]["name"] == "Editor bot MAP" and read == 1,
+		"a map saved again, its time and size unchanged (%s), is read again, alone, and listed with its new name (%d read)" % [same, read])
+	MapLibrary.save(ed.map, p)
+	var junk := MapLibrary.user_dir().path_join("zz-not-json-bot.json")
+	var f := FileAccess.open(junk, FileAccess.WRITE)
+	f.store_string("not JSON {")
+	f.close()
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	listed = MapLibrary.list().filter(func(e: Dictionary) -> bool: return e["path"] == junk)
+	OS.remove_logger(errors)
+	DirAccess.remove_absolute(junk)
+	check(listed.size() == 1 and listed[0]["error"] == "not a map file" and errors.seen.is_empty(),
+		"a file that isn't JSON is listed as no map, without an engine error (%s)" % str(errors.seen))
+
+
+## The web's Import: the browser's picker reports a cancel (its `cancel`
+## event, or no file picked) as ("", ""), and a picked file as (name, text).
+func _web_import_cancel() -> void:
+	var got := []
+	var done := func(file_name: String, text: String) -> void: got.append([file_name, text])
+	MapLibrary.web_picked(done).call(["", ""])
+	MapLibrary.web_picked(done).call([])
+	MapLibrary.web_picked(done).call(["a.json", "{}"])
+	check(got == [["", ""], ["", ""], ["a.json", "{}"]] and "'cancel'" in MapLibrary.WEB_PICKER_JS and "onerror" in MapLibrary.WEB_PICKER_JS,
+		"the web's Import tells its caller of a cancel as (\"\", \"\") and of a pick as (name, text) (%s)" % str(got))
+
+
 ## Map files are written through AtomicFile: a save, an export or an import
 ## that fails says so and keeps the file as it was; a map left only as its .bak (a write
 ## cut off Windows' way) is listed once under its own name, loads and keeps
@@ -738,6 +797,8 @@ func _files() -> void:
 	check(listed.size() == 1 and listed[0]["name"] == "Editor bot map" and listed[0]["size"] == 75 and listed[0]["map_type"] == "bot type", "the map list shows it with its name, size and type")
 	var r := MapLibrary.load_file(p)
 	check(r["map"] != null and MapJson.write(r["map"]) == MapJson.write(ed.map), "it reads back as it was saved")
+	_list_reads(p)
+	_web_import_cancel()
 	_safe_writes(p)
 	ed.ui.picker.open(false, "Open a map", "Open")
 	ed.ui.picker.refresh(p)
