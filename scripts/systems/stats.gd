@@ -159,12 +159,12 @@ static func kill_group(e: Enemy) -> String:
 	return String(e.kind) if Config.STATS_KILL_KINDS.has(e.kind) else "other"
 
 
-## An enemy died (a wave's, a camp's, a debug one): who killed it, and what.
-## Raised dead that crumbled by themselves count for nobody.
-func on_kill(e: Enemy) -> void:
+## Enemy `e` died (a wave's, a camp's, a debug one) or lost its mount, killed
+## by `k` (null if unknown): who killed it, and what. Raised dead that crumbled
+## by themselves count for nobody.
+func on_kill(e: Enemy, k: Node) -> void:
 	if not enabled or ended or e.has_decayed():
 		return
-	var k := e.killer
 	var v := game.village_of(k)
 	if v == null:
 		v = e.target_village if is_instance_valid(e.target_village) else null

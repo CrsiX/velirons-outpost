@@ -103,7 +103,7 @@ func restore_guard(d: Dictionary) -> void:
 func _on_killed(e: Enemy) -> void:
 	monsters.erase(e)
 	left = monsters.size()
-	game.stats.on_kill(e)
+	game.stats.on_kill(e, e.killer)
 	var v := game.village_of(e.killer)
 	var gold := e.data().scaled_gold_on_kill()
 	if v:

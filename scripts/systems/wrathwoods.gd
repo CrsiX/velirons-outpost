@@ -121,7 +121,7 @@ func _add(e: Enemy) -> void:
 ## Killed: gold to the killer's village (else its own), a log of living wood,
 ## and quiet for a few waves.
 func _on_killed(e: Enemy) -> void:
-	game.stats.on_kill(e)
+	game.stats.on_kill(e, e.killer)
 	var gold := data().scaled_gold_on_kill()
 	var v := game.village_of(e.killer)
 	if v == null:

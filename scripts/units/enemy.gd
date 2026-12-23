@@ -591,8 +591,9 @@ func set_walk_speed(v: float) -> void:
 	speed = v * slow_factor()
 
 
-## Its mount is gone: `slain` (killed by `source`: Waves.mount_fell pays its
-## gold and lays its corpse) or it got off (at a gate: the mount runs off).
+## Its mount is gone: `slain` (killed by `source`: Waves.mount_fell credits
+## `source` with the kill, pays its gold and lays its corpse) or it got off (at
+## a gate: the mount runs off). `killer` stays the rider's own, unset here.
 ## A kind with a "rider" turns into that kind here, in place; anyone else
 ## goes on on foot. Then its behavior hears of it (on_dismount).
 func dismount(source: Node = null, slain := true) -> void:
@@ -600,9 +601,7 @@ func dismount(source: Node = null, slain := true) -> void:
 		return
 	var animal := mount.animal
 	if slain:
-		killer = source
-		game.waves.mount_fell(self, animal)
-		killer = null
+		game.waves.mount_fell(self, animal, source)
 	else:
 		_run_off(animal)
 		log_event(EventLog.Level.DEBUG, "%s gets off its %s" % [label(), animal])

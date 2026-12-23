@@ -1576,6 +1576,16 @@ func _test_riders() -> void:
 	kill(r)
 	await frames(2)
 	await clear_corpses()
+	# Whoever kills the mount gets the credit (Waves.mount_fell is told who);
+	# the rider on foot has no killer yet.
+	var rh := spawn("goblin_raider", at)
+	var by_hero0 := game.stats.value(v.id, "kill_by.hero")
+	var hero_kills0 := game.stats.value(v.id, "hero.kills")
+	rh.take_damage(1e9, game.hero, Damage.Category.MELEE)
+	check(not rh.dead and not rh.is_mounted() and rh.killer == null and game.stats.value(v.id, "kill_by.hero") == by_hero0 + 1.0 and game.stats.value(v.id, "hero.kills") == hero_kills0 + 1.0, "a mount the hero kills counts as the hero's kill; the rider has no killer yet")
+	kill(rh)
+	await frames(2)
+	await clear_corpses()
 	# The halberdier: x vs_mounted on the mount only, it halts the mount and spends its charge.
 	var hb := MilitaryUnit.new("halberdier")
 	hb.village = v

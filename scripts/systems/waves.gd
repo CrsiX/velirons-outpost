@@ -906,16 +906,16 @@ func hatch(egg: Enemy) -> Enemy:
 
 
 func _on_enemy_killed(g: Enemy) -> void:
-	game.stats.on_kill(g)
+	game.stats.on_kill(g, g.killer)
 	var gold := g.data().scaled_gold_on_kill()
 	if g.is_raised():
 		# Its gold was paid once already; drained away: nothing.
 		gold = 0 if g.has_decayed() else floori(gold * (EnemyData.find(&"necromancer") as NecromancerData).raise_gold)
-	var v := _payee(g)
+	var v := _payee(g, g.killer)
 	if g.has_decayed():
 		v.events.debug("%s crumbles to dust" % g.label())
 	else:
-		_pay_kill(g, v, gold, "killed %s" % g.label())
+		_pay_kill(g, v, gold, "killed %s" % g.label(), g.killer)
 	var thief := g.behavior as ThiefBehavior
 	# The raised leave none.
 	if g.data().corpse and not g.is_raised():
@@ -946,30 +946,30 @@ func _ghoul_corpse(g: Enemy, c: Corpse, v: Village) -> void:
 			v.events.debug("%s is laid to rest by holy light" % g.label())
 
 
-## The kill pays whoever made it (tower, elemental, hero); else the village
-## `g` attacked.
-func _payee(g: Enemy) -> Village:
-	var v := game.village_of(g.killer)
+## The kill of `g` by `by` pays whoever made it (tower, elemental, hero); else
+## the village `g` attacked.
+func _payee(g: Enemy, by: Node) -> Village:
+	var v := game.village_of(by)
 	if v == null:
 		v = g.target_village if is_instance_valid(g.target_village) else game.villages[0]
 	return v
 
 
-func _pay_kill(g: Enemy, v: Village, base: int, what: String) -> void:
+func _pay_kill(g: Enemy, v: Village, base: int, what: String, by: Node) -> void:
 	var gold := v.kill_gold(base)  # (Skilled looting)
 	v.economy.add("gold", gold, "kills")
-	v.events.debug("%s (by %s, +%d gold)" % [what, game.who(g.killer), gold])
+	v.events.debug("%s (by %s, +%d gold)" % [what, game.who(by), gold])
 	if gold > 0:
 		game.world.float_text("+%d {gold}" % gold, g.position + Vector2(0, -50), Color("c9a24a"))
 		v.sound("coin")
 
 
-## `g`'s mount (`animal`) was slain (Enemy.dismount; docs/enemies-design.md
-## §10.12): a kill of `g`'s kind, its kill gold (a raised one's: none), and the
-## animal's corpse where it fell.
-func mount_fell(g: Enemy, animal: StringName) -> void:
-	game.stats.on_kill(g)
-	_pay_kill(g, _payee(g), 0 if g.is_raised() else g.data().scaled_gold_on_kill(), "%s's %s falls" % [g.label(), animal])
+## `g`'s mount (`animal`) was slain by `by` (Enemy.dismount; docs/enemies-design.md
+## §10.12): a kill of `g`'s kind credited to `by`, its kill gold (a raised
+## one's: none), and the animal's corpse where it fell.
+func mount_fell(g: Enemy, animal: StringName, by: Node) -> void:
+	game.stats.on_kill(g, by)
+	_pay_kill(g, _payee(g, by), 0 if g.is_raised() else g.data().scaled_gold_on_kill(), "%s's %s falls" % [g.label(), animal], by)
 	if not g.is_raised():
 		var c := game.corpses.spawn(animal, g.wave, g.grid_pos)
 		c.hp_scale = g.hp_scale
