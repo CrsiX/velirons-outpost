@@ -26,6 +26,7 @@ func _run() -> void:
 	_volcano()
 	_villages()
 	_objects()
+	_stale_links()
 	_slices()
 	await _pointer()
 	await _mouse_buttons()
@@ -326,6 +327,44 @@ func _objects() -> void:
 	check(ed.map.objects.size() == n + 2 and int(ed.map.objects[n + 1]["guards"]) == n, "undo: both back, still linked")
 	var r := MapJson.read(MapJson.write(ed.map))
 	check(r["map"] != null, "the edited map writes and reads back")
+
+
+## The tools on links no editor edit makes (a tool- or script-made map): they
+## put the camp and treasure links right instead of failing.
+func _stale_links() -> void:
+	var spot := func(k: int) -> Vector2i: return Vector2i(5 + 3 * k, 5)
+	# Treasures 0-2 and two camps: camp 3 guards treasure 0, but the treasure
+	# doesn't name it; treasure 1 names treasure 2 as its camp; camp 4 names
+	# an object past the end.
+	var stale := func() -> MapData:
+		var s := ed.map.copy()
+		s.objects.clear()
+		for k in 3:
+			s.objects.append({"kind": "treasure", "tile": spot.call(k), "size": 1, "tier": 1, "guard": 2 if k == 1 else -1, "reward": {"gold": 50}})
+		s.objects.append({"kind": "camp", "tile": spot.call(3), "size": 1, "tier": 1, "guards": 0, "monsters": []})
+		s.objects.append({"kind": "camp", "tile": spot.call(4), "size": 1, "tier": 1, "guards": 99, "monsters": []})
+		return s
+	var m: MapData = stale.call()
+	EditorTools.delete_object(m, 0)
+	check(m.objects.size() == 3 and m.objects.all(func(o: Dictionary) -> bool: return o["tile"] != spot.call(3)), "a stale treasure link: deleting the treasure still takes the camp naming it along")
+	m = stale.call()
+	EditorTools.delete_object(m, 1)
+	check(m.objects.size() == 4 and m.objects.any(func(o: Dictionary) -> bool: return o["tile"] == spot.call(2)), "a treasure naming a non-camp: deleting it leaves that object")
+	m = stale.call()
+	EditorTools.delete_object(m, 2)
+	check(m.objects.size() == 4 and int(m.objects[2]["guards"]) == 0 and int(m.objects[0]["guard"]) == 2 and int(m.objects[3]["guards"]) == -1, "delete with stale camp links: no error, the links put right")
+	EditorTools.delete_object(m, 0)
+	check(m.objects.size() == 2 and m.objects.all(func(o: Dictionary) -> bool: return o["tile"] != spot.call(3)), "deleting a treasure its camp named takes that camp along")
+	EditorTools.set_object_field(m, 1, "guards", 0)
+	check(int(m.objects[1]["guards"]) == 0 and int(m.objects[0]["guard"]) == 1, "a camp picks a treasure")
+	EditorTools.set_object_field(m, 1, "guards", m.objects.size() + 3)
+	check(int(m.objects[1]["guards"]) == -1 and int(m.objects[0]["guard"]) == -1, "a guard index past the end: no error, the camp guards nothing")
+	check(MapChecks.run(m).any(func(p: Dictionary) -> bool: return p["level"] == "error" and "guards no treasure" in p["text"]), "and the checks say so")
+	# A piece without "flip" (a tool-made layout): Flip turns it.
+	var piece: Dictionary = m.village_layout[0]
+	piece.erase("flip")
+	EditorTools.set_piece(m, piece["tile"], "flip", 0)
+	check(piece.get("flip") == true, "Flip on a piece without \"flip\": it turns")
 
 
 func _slices() -> void:

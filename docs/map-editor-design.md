@@ -187,7 +187,12 @@ stroke (a drag counts as one).
   (`Config.VILLAGE_COLORS`).
 - **Objects:** place, move, delete treasures, monster camps, unlock sites,
   ruined watchtowers, lairs, mines; edit their fields in the inspector (§6.2).
-  A camp is linked to the treasure it guards by picking it.
+  A camp is linked to the treasure it guards by picking it. Deleting an
+  object or picking a camp's treasure first puts every camp and treasure
+  link right (`EditorTools.relink_camps`; the first camp naming a treasure
+  keeps it), so a map made by a tool or script with a stale link edits
+  without errors: a camp left naming no treasure is a check error, not a
+  crash.
 - **Water spawns** (docs/aquatic-design.md): a tool for deep-water tiles where
   water monsters come from (refused off deep water), a layer, and an inspector
   line naming the body of deep water under the pointer and which water

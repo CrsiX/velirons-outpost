@@ -371,7 +371,7 @@ static func set_piece(m: MapData, t: Vector2i, kind: String, owner: int, materia
 			"erase":
 				m.village_layout.remove_at(k)
 			"flip":
-				p["flip"] = not p["flip"]
+				p["flip"] = not p.get("flip", false)
 			"material":
 				p["material"] = material
 			_:
@@ -485,8 +485,9 @@ static func move_object(m: MapData, i: int, t: Vector2i) -> Variant:
 
 ## Deletes object `i` (a treasure's camp goes with it; a camp's treasure stays).
 static func delete_object(m: MapData, i: int) -> Array[Vector2i]:
+	relink_camps(m)
 	var gone := {i: true}
-	if m.objects[i]["kind"] == "treasure" and int(m.objects[i].get("guard", -1)) >= 0:
+	if m.objects[i]["kind"] == "treasure" and int(m.objects[i]["guard"]) >= 0:
 		gone[int(m.objects[i]["guard"])] = true
 	var out: Array[Vector2i] = []
 	var keep: Array[Dictionary] = []
@@ -499,13 +500,9 @@ static func delete_object(m: MapData, i: int) -> Array[Vector2i]:
 			keep.append(m.objects[k])
 	for o in keep:
 		if o["kind"] == "camp":
-			o["guards"] = new_index[int(o["guards"])]
-		elif o["kind"] == "treasure":
-			o["guard"] = -1
-	for k in keep.size():
-		if keep[k]["kind"] == "camp":
-			keep[int(keep[k]["guards"])]["guard"] = k
+			o["guards"] = new_index.get(int(o["guards"]), -1)
 	m.objects = keep
+	relink_camps(m)
 	return out
 
 
@@ -513,12 +510,8 @@ static func delete_object(m: MapData, i: int) -> Array[Vector2i]:
 static func set_object_field(m: MapData, i: int, key: String, value: Variant) -> void:
 	var o := m.objects[i]
 	if key == "guards":
-		var old := int(o.get("guards", -1))
-		if old >= 0 and old < m.objects.size():
-			m.objects[old]["guard"] = -1
 		o["guards"] = int(value)
-		if int(value) >= 0:
-			m.objects[int(value)]["guard"] = i
+		relink_camps(m)
 		return
 	o[key] = value
 	if key == "site":
@@ -529,6 +522,25 @@ static func set_object_field(m: MapData, i: int, key: String, value: Variant) ->
 		o["monsters"] = (Config.CAMP_MONSTERS[int(value) - 1] as Array).duplicate()
 	if o["kind"] != "lair":
 		o["art"] = MapJson.object_art(o)
+
+
+## Makes the camp and treasure links agree: each treasure's `guard` names the
+## camp whose `guards` names it. A camp naming no treasure (out of range, not a
+## treasure, or one an earlier camp guards already) gets -1, which the checks
+## report (MapChecks).
+static func relink_camps(m: MapData) -> void:
+	for o in m.objects:
+		if o["kind"] == "treasure":
+			o["guard"] = -1
+	for k in m.objects.size():
+		var o := m.objects[k]
+		if o["kind"] != "camp":
+			continue
+		var g := int(o.get("guards", -1))
+		if g >= 0 and g < m.objects.size() and m.objects[g]["kind"] == "treasure" and int(m.objects[g]["guard"]) < 0:
+			m.objects[g]["guard"] = k
+		else:
+			o["guards"] = -1
 
 
 ## The nearest treasure to `t` that no camp guards yet (-1: none).
