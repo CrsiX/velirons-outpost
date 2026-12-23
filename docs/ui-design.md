@@ -138,7 +138,7 @@ orientation and the window's height.
     on this device. Release builds open a scenario only once unlocked (the first, one after a
     completed one, or one before a completed one, so a scenario added later never locks out what was
     already played); debug builds open them all. The file carries a format number, and another format
-    is read as no progress rather than migrated.
+    is read as no progress rather than migrated. It is written atomically (docs/scenario-system-design.md).
 - **In a scenario** (docs/scenario-system-design.md): its **card** sits top left where the tutorial's
   does (`ScenarioCard`, `ui/scenarios/scenario_card.tscn`, rows `ObjectiveRow`): a heading that folds the card, the teaching card, an orange hint when one
   comes up, and the objectives with their progress. The highlight is the tutorial's

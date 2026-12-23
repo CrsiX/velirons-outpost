@@ -497,28 +497,28 @@ func _cut_off_write(good: String) -> void:
 	h["name"] = "Cut off"
 	h["saved_at"] = int(h["saved_at"]) - 100
 	SaveGame.write(cut, h, r["body"])
-	DirAccess.rename_absolute(cut, cut + SaveGame.BAK_SUFFIX)
-	var f := FileAccess.open(cut + SaveGame.TMP_SUFFIX, FileAccess.WRITE)
+	DirAccess.rename_absolute(cut, cut + AtomicFile.BAK_SUFFIX)
+	var f := FileAccess.open(cut + AtomicFile.TMP_SUFFIX, FileAccess.WRITE)
 	f.store_buffer("half a save".to_ascii_buffer())
 	f.close()
 	var listed := SaveGame.list(false).filter(func(e: Dictionary) -> bool: return e["path"] == cut)
 	var side := SaveGame.list(false).filter(func(e: Dictionary) -> bool: return str(e["path"]).get_extension() != SaveGame.EXT)
 	check(listed.size() == 1 and listed[0]["error"] == "" and side.is_empty(), "a save left only as its .bak is listed once, as itself")
 	check(SaveGame.read(cut)["error"] == "" and SaveGame.exists("Cut off"), "it loads, and its name counts as taken")
-	var native := SaveGame.rename_replaces
-	SaveGame.rename_replaces = false
+	var native := AtomicFile.rename_replaces
+	AtomicFile.rename_replaces = false
 	h["saved_at"] = int(h["saved_at"]) + 1
 	var first := SaveGame.write(cut, h, r["body"])
 	h["saved_at"] = int(h["saved_at"]) + 1
 	var second := SaveGame.write(cut, h, r["body"])
-	SaveGame.rename_replaces = native
+	AtomicFile.rename_replaces = native
 	var files := DirAccess.get_files_at(DIR)
 	var leftovers := Array(files).filter(func(n: String) -> bool: return n.begins_with(cut.get_file()) and n != cut.get_file())
 	check(first == "" and second == "" and leftovers.is_empty() and int(SaveGame.read(cut, false)["header"]["saved_at"]) == int(h["saved_at"]),
 		"writing over it Windows' way (old save set aside, then replaced) leaves only the new save")
-	DirAccess.copy_absolute(cut, cut + SaveGame.BAK_SUFFIX)
+	DirAccess.copy_absolute(cut, cut + AtomicFile.BAK_SUFFIX)
 	SaveGame.delete(cut)
-	check(SaveGame.on_disk(cut) == "" and not FileAccess.file_exists(cut + SaveGame.BAK_SUFFIX), "Delete removes the save's .bak too")
+	check(AtomicFile.on_disk(cut) == "" and not FileAccess.file_exists(cut + AtomicFile.BAK_SUFFIX), "Delete removes the save's .bak too")
 
 
 ## The lengths a save file gives (its header's, its body's unpacked) are read

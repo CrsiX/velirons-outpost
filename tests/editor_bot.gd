@@ -2,8 +2,8 @@ extends "res://tests/bot_base.gd"
 ## Headless test of the map editor (docs/map-editor-design.md): the title
 ## button, a map in both views, every tool's edit with its tidy-up and undo /
 ## redo, the pointer (a drag paints one undo step), selection and the
-## inspector, the checks, the layers, files (save, list, open, delete), the
-## map picker, Play's way into a game and back (the session), and the web's
+## inspector, the checks, the layers, files (save, list, open, delete, and
+## their safe writes), the map picker, Play's way into a game and back (the session), and the web's
 ## big-map warning. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/editor_bot.tscn
 
@@ -685,6 +685,43 @@ func _gui_motion(pos: Vector2) -> void:
 	get_viewport().push_input(e, true)
 
 
+## Map files are written through AtomicFile: a save, an export or an import
+## that fails says so and keeps the file as it was; a map left only as its .bak (a write
+## cut off Windows' way) is listed once under its own name, loads and keeps
+## its name taken; saving it again Windows' way leaves only the file; Delete
+## takes the side files too. `p` is a saved map, left as it was.
+func _safe_writes(p: String) -> void:
+	var before := FileAccess.get_file_as_string(p)
+	var edited := ed.map.copy()
+	edited.meta["name"] = "Edited by the editor bot"
+	DirAccess.make_dir_absolute(p + AtomicFile.TMP_SUFFIX)
+	var failed := MapLibrary.save(edited, p)
+	var export_failed := MapLibrary.write_export(p, MapJson.write(edited))
+	DirAccess.remove_absolute(p + AtomicFile.TMP_SUFFIX)
+	check(failed == "" and export_failed != "" and FileAccess.get_file_as_string(p) == before,
+		"a save or an export that can't be written says so and keeps the file as it was")
+	DirAccess.rename_absolute(p, p + AtomicFile.BAK_SUFFIX)
+	var listed := MapLibrary.list().filter(func(e: Dictionary) -> bool: return str(e["path"]).begins_with(p))
+	check(listed.size() == 1 and listed[0]["path"] == p and listed[0]["error"] == "", "a map left only as its .bak is listed once, as itself")
+	check(MapLibrary.load_file(p)["map"] != null and MapLibrary.free_path(MapJson.map_name(ed.map)) != p, "it loads, and its name stays taken")
+	var native := AtomicFile.rename_replaces
+	AtomicFile.rename_replaces = false
+	var exported := MapLibrary.write_export(p, before)
+	AtomicFile.rename_replaces = native
+	var side := [p + AtomicFile.TMP_SUFFIX, p + AtomicFile.BAK_SUFFIX].filter(func(f: String) -> bool: return FileAccess.file_exists(f))
+	check(exported == "" and FileAccess.get_file_as_string(p) == before and side.is_empty(),
+		"writing it again Windows' way (an export over it) leaves only the file (%s)" % str(side))
+	var target := MapLibrary.free_path(MapJson.map_name(edited))
+	DirAccess.make_dir_absolute(target + AtomicFile.TMP_SUFFIX)
+	var imported := ed.ui.picker.import_file("edited.json", MapJson.write(edited))
+	DirAccess.remove_absolute(target + AtomicFile.TMP_SUFFIX)
+	check(imported == "" and AtomicFile.on_disk(target) == "" and "can't be written" in ed.ui.picker.problems_label.text,
+		"an import that can't be written to your maps says so (%s)" % ed.ui.picker.problems_label.text)
+	var spare := MapLibrary.save(edited, target)
+	DirAccess.copy_absolute(spare, spare + AtomicFile.BAK_SUFFIX)
+	check(spare != "" and MapLibrary.delete(spare) and AtomicFile.on_disk(spare) == "", "Delete removes a map's .bak too")
+
+
 func _files() -> void:
 	ed.set_properties("Editor bot map", "bot", "Made by the editor bot.", "bot type")
 	var p := ed.save_file()
@@ -693,6 +730,7 @@ func _files() -> void:
 	check(listed.size() == 1 and listed[0]["name"] == "Editor bot map" and listed[0]["size"] == 75 and listed[0]["map_type"] == "bot type", "the map list shows it with its name, size and type")
 	var r := MapLibrary.load_file(p)
 	check(r["map"] != null and MapJson.write(r["map"]) == MapJson.write(ed.map), "it reads back as it was saved")
+	_safe_writes(p)
 	ed.ui.picker.open(false, "Open a map", "Open")
 	ed.ui.picker.refresh(p)
 	await frames(2)

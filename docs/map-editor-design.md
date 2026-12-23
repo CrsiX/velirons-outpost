@@ -379,6 +379,15 @@ keeps a half-finished map openable.
 - **Import** always runs the format check (§6.3) and lists every problem
   instead of loading a broken file. The editor's Import opens a new, unsaved
   map; the picker's adds to your maps. On the web, export is a download.
+- **Writing a file** (Save, the picker's Import into your maps, Export) goes
+  through `AtomicFile`, like a save (docs/save-design.md §8.1): a crash or a
+  full disk while writing keeps the file that was there, a map left only as
+  its `.bak` is listed and opened under its own name, and *Delete* takes the
+  side files too. A write that fails says so instead of claiming the file was
+  saved: Save and Export on the editor's status line, the picker's Import on
+  its problems line. The one exception is an export to a `content://` URI (how Android's
+  file dialog may hand over the choice): it has no folder for the temporary
+  file, so it is written in place, its errors still checked.
 
 ## 8. Playing a map
 

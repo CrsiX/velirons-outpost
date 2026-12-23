@@ -159,6 +159,24 @@ func selected_path() -> String:
 	return str(_entries[_selected]["path"]) if _selected >= 0 and _selected < _entries.size() else ""
 
 
+## Adds the map file `file_name` holding `text` to your maps and selects it;
+## if it can't be read or written, the problems line says why. Returns the
+## new file's path or "".
+func import_file(file_name: String, text: String) -> String:
+	var r := MapJson.read(text)
+	if r["map"] == null:
+		var errs: Array = r["errors"]
+		problems_label.text = "%s can't be read:\n%s%s" % [file_name, "\n".join(errs.slice(0, 6)), "\n..." if errs.size() > 6 else ""]
+		return ""
+	var m: MapData = r["map"]
+	var p := MapLibrary.save(m, MapLibrary.free_path(MapJson.map_name(m)))
+	if p == "":
+		problems_label.text = "%s couldn't be added to your maps: the file can't be written." % file_name
+		return ""
+	refresh(p)
+	return p
+
+
 ## The web build warns before opening a map of web_large_size or more (§3).
 static func warns_large(map_size: int) -> bool:
 	return (OS.has_feature("web") or pretend_web) and map_size >= Config.EDITOR_WEB_LARGE_SIZE
@@ -206,16 +224,8 @@ func _ask_delete() -> void:
 
 func _import() -> void:
 	MapLibrary.import_text(self, func(file_name: String, text: String) -> void:
-		if file_name == "":
-			return
-		var r := MapJson.read(text)
-		if r["map"] == null:
-			var errs: Array = r["errors"]
-			problems_label.text = "%s can't be read:\n%s%s" % [file_name, "\n".join(errs.slice(0, 6)), "\n..." if errs.size() > 6 else ""]
-			return
-		var m: MapData = r["map"]
-		var p := MapLibrary.save(m, MapLibrary.free_path(MapJson.map_name(m)))
-		refresh(p))
+		if file_name != "":
+			import_file(file_name, text))
 
 
 ## Asks `question` under `title_text`; `yes` runs on `yes_text` (red with `danger`).

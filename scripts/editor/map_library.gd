@@ -36,21 +36,25 @@ static func list() -> Array[Dictionary]:
 	return out
 
 
+## The map files in `dir`; one left only as its .bak (AtomicFile) once, under its own name.
 static func _json_files(dir: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not DirAccess.dir_exists_absolute(dir):
 		return out
-	for f in DirAccess.get_files_at(dir):
-		if f.get_extension().to_lower() == "json":
-			out.append(f)
+	var files := DirAccess.get_files_at(dir)
+	for f in files:
+		var map_file := f.trim_suffix(AtomicFile.BAK_SUFFIX)
+		if map_file.get_extension().to_lower() == "json" and (map_file == f or not files.has(map_file)):
+			out.append(map_file)
 	return out
 
 
 ## What the map list shows about a file, without checking it all.
 static func summary(path: String, builtin: bool = false) -> Dictionary:
+	var file := AtomicFile.on_disk(path)
 	var e := {"path": path, "name": path.get_file().get_basename(), "size": 0, "villages": 0, "map_type": "", "builtin": builtin,
-		"modified": FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else 0, "error": ""}
-	var d = JSON.parse_string(MapJson.without_bom(FileAccess.get_file_as_string(path)))
+		"modified": FileAccess.get_modified_time(file) if file != "" else 0, "error": ""}
+	var d = JSON.parse_string(MapJson.without_bom(AtomicFile.read_text(path)))
 	if not (d is Dictionary) or not (d.get("format") is String and d["format"] == MapJson.FORMAT):
 		e["error"] = "not a map file"
 		return e
@@ -63,22 +67,21 @@ static func summary(path: String, builtin: bool = false) -> Dictionary:
 
 ## Reads and checks a map file: {"map": MapData or null, "errors": [...]}.
 static func load_file(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path):
+	if AtomicFile.on_disk(path) == "":
 		return {"map": null, "errors": ["%s: no such file" % path]}
-	return MapJson.read(FileAccess.get_file_as_string(path))
+	return MapJson.read(AtomicFile.read_text(path))
 
 
 ## Writes `m` as JSON to `path` (made under your maps if empty: from its
-## name). Returns the path, or "" when it couldn't be written.
+## name). Returns the path, or "" when it couldn't be written; through
+## AtomicFile, so a failed write keeps the file that was there.
 static func save(m: MapData, path: String = "") -> String:
 	if path == "":
 		path = free_path(MapJson.map_name(m))
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
+	var err := AtomicFile.write_text(path, MapJson.write(m))
+	if err != "":
+		push_warning("MapLibrary: can't write %s: %s" % [path, err])
 		return ""
-	f.store_string(MapJson.write(m))
-	f.close()
 	return path
 
 
@@ -94,7 +97,7 @@ static func free_path(name: String) -> String:
 		slug = "map"
 	var path := user_dir().path_join(slug + ".json")
 	var k := 2
-	while FileAccess.file_exists(path):
+	while AtomicFile.on_disk(path) != "":
 		path = user_dir().path_join("%s-%d.json" % [slug, k])
 		k += 1
 	return path
@@ -104,34 +107,59 @@ static func is_builtin(path: String) -> bool:
 	return path.begins_with(builtin_dir())
 
 
+## Deletes your map file at `path` with its side files (.bak, .tmp); false if
+## it is built in or there was none.
 static func delete(path: String) -> bool:
-	return not is_builtin(path) and DirAccess.remove_absolute(path) == OK
+	if is_builtin(path) or AtomicFile.on_disk(path) == "":
+		return false
+	AtomicFile.remove(path)
+	return AtomicFile.on_disk(path) == ""
 
 
 # --- files anywhere (import / export) ------------------------------------------------------
 
 ## Exports `m` as a file the person chooses: a download on the web, a save
-## dialog elsewhere (`host` holds the dialog). `done` gets the path or "".
+## dialog elsewhere (`host` holds the dialog). `done` gets (the path, "") once
+## written, ("", why) when it couldn't be, or ("", "") if cancelled.
 static func export_map(m: MapData, host: Node, done: Callable) -> void:
 	var text := MapJson.write(m)
 	var file_name := free_path(MapJson.map_name(m)).get_file()
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(text.to_utf8_buffer(), file_name, "application/json")
-		done.call(file_name)
+		done.call(file_name, "")
 		return
 	var dlg := _dialog(host, FileDialog.FILE_MODE_SAVE_FILE)
 	dlg.current_file = file_name
 	dlg.file_selected.connect(func(p: String) -> void:
-		var f := FileAccess.open(p, FileAccess.WRITE)
-		if f:
-			f.store_string(text)
-			f.close()
-		done.call(p if f else "")
+		var err := write_export(p, text)
+		done.call(p if err == "" else "", err)
 		dlg.queue_free())
 	dlg.canceled.connect(func() -> void:
-		done.call("")
+		done.call("", "")
 		dlg.queue_free())
 	dlg.popup_centered_ratio(0.7)
+
+
+## Writes an exported map's `text` to `path`, a file the person picked; ""
+## or why it failed. Through AtomicFile, except for a content:// URI (how
+## Android's dialog may hand over the choice), which has no folder for the
+## temporary file: that is written in place, its errors checked.
+static func write_export(path: String, text: String) -> String:
+	var err := ""
+	if path.begins_with("content://"):
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		if f == null:
+			err = error_string(FileAccess.get_open_error())
+		else:
+			f.store_string(text)
+			var e := f.get_error()
+			f.close()
+			err = error_string(e) if e != OK else ""
+	else:
+		err = AtomicFile.write_text(path, text)
+	if err != "":
+		push_warning("MapLibrary: can't export to %s: %s" % [path, err])
+	return err
 
 
 ## Lets the person pick a map file anywhere: `done` gets (file name, text),

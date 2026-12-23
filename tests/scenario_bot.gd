@@ -4,9 +4,10 @@ extends "res://tests/bot_base.gd"
 ## (map file, ruins, villagers, Einar, Brenna at her tent), its rules, the
 ## intro cutscene and the walk home, the arrival, every card, the waves, the
 ## objectives, the outro and the win; a villager's death as a defeat; the
-## hints; the title screen's Campaign page. Scenario 2, The Old Friend: Pell,
-## the stall and trade, the waves waiting for it, rats at the stall, the hero
-## claiming the ruin, the cards, the talks between waves, Pell's death as a
+## hints; the title screen's Campaign page; the progress file's safe
+## writes. Scenario 2, The Old Friend: Pell, the stall and trade, the waves
+## waiting for it, rats at the stall, the hero claiming the ruin, the
+## cards, the talks between waves, Pell's death as a
 ## defeat, the win. Scenario 3, The Wardline: the grown map, the ruins (a
 ## barracks too), restoring, journals and the logbook, specialising and
 ## training, the lit road, the waves that keep coming, the win. Scenario 4,
@@ -526,6 +527,36 @@ func _hints() -> void:
 	await frames(2)
 
 
+## The progress file is written through AtomicFile: a write that fails keeps
+## the progress, a stale .tmp doesn't break loading, progress left only as its
+## .bak (a write cut off Windows' way) still loads, and writing Windows' way
+## leaves only the file. Ends with scenarios 1 and 2 completed, as it began.
+func _progress_files() -> void:
+	var path := Campaign.PROGRESS_FILE
+	var before := FileAccess.get_file_as_string(path)
+	DirAccess.make_dir_absolute(path + AtomicFile.TMP_SUFFIX)
+	Campaign.complete(3)
+	DirAccess.remove_absolute(path + AtomicFile.TMP_SUFFIX)
+	check(FileAccess.get_file_as_string(path) == before and Campaign.completed() == ["Homecoming", "The Old Friend"],
+		"a progress write that fails keeps the file as it was")
+	var f := FileAccess.open(path + AtomicFile.TMP_SUFFIX, FileAccess.WRITE)
+	f.store_string("{\"format\": 1, \"compl")
+	f.close()
+	check(Campaign.completed() == ["Homecoming", "The Old Friend"], "a half-written .tmp left beside it changes nothing")
+	DirAccess.rename_absolute(path, path + AtomicFile.BAK_SUFFIX)
+	check(Campaign.completed() == ["Homecoming", "The Old Friend"], "progress left only as its .bak (a write cut off) still loads")
+	var native := AtomicFile.rename_replaces
+	AtomicFile.rename_replaces = false
+	Campaign.complete(3)
+	AtomicFile.rename_replaces = native
+	var side := [path + AtomicFile.TMP_SUFFIX, path + AtomicFile.BAK_SUFFIX].filter(func(p: String) -> bool: return FileAccess.file_exists(p))
+	check(Campaign.completed() == ["Homecoming", "The Old Friend", "The Wardline"] and side.is_empty(),
+		"the next write (Windows' way) builds on it and leaves only the file (%s)" % str(side))
+	Campaign.reset_progress()
+	Campaign.complete(1)
+	Campaign.complete(2)
+
+
 func _title() -> void:
 	print("-- campaign progress")
 	Campaign.reset_progress()
@@ -545,6 +576,7 @@ func _title() -> void:
 	check(Campaign.next_to_play(done) == 3, "a title no longer in the campaign changes nothing")
 	var later: Array[String] = ["The Split"]
 	check(Campaign.unlocked(2, later, false) and Campaign.unlocked(5, later, false), "a scenario before a completed one stays open (one added later)")
+	_progress_files()
 	print("-- title screen")
 	Settings.campaign_next = true  # (the last scenario won: Show campaign map)
 	var t0 = load("res://ui/title/title.tscn").instantiate()

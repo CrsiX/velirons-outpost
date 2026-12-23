@@ -397,8 +397,10 @@ func import_file() -> void:
 
 
 func export_file() -> void:
-	MapLibrary.export_map(editor.map, root, func(p: String) -> void:
-		if p != "":
+	MapLibrary.export_map(editor.map, root, func(p: String, err: String) -> void:
+		if err != "":
+			status("Couldn't write the file", true)
+		elif p != "":
 			status("Exported %s" % p.get_file()))
 
 

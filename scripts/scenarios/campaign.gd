@@ -6,7 +6,8 @@ extends RefCounted
 ## The player's progress (which scenarios are completed) is kept on this device
 ## in PROGRESS_FILE, each scenario by its title, so adding, removing or
 ## reordering scenarios keeps it: the file also records the campaign it was
-## written for ("campaign", the titles in order) and its format.
+## written for ("campaign", the titles in order) and its format. It is written
+## through AtomicFile, so a crash while writing never loses it.
 
 const SCENARIOS: Array[Script] = [
 	preload("res://scripts/scenarios/scenario_1.gd"),
@@ -170,9 +171,9 @@ static func _vec(v: Variant) -> Vector2:
 ## The titles of the completed scenarios (also ones no longer in the campaign).
 static func completed() -> Array[String]:
 	var out: Array[String] = []
-	if not FileAccess.file_exists(PROGRESS_FILE):
+	if AtomicFile.on_disk(PROGRESS_FILE) == "":
 		return out
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(PROGRESS_FILE))
+	var data: Variant = JSON.parse_string(AtomicFile.read_text(PROGRESS_FILE))
 	if not data is Dictionary or int((data as Dictionary).get("format", 0)) != PROGRESS_FORMAT:
 		return out
 	var list: Variant = (data as Dictionary).get("completed", [])
@@ -190,17 +191,15 @@ static func complete(n: int) -> void:
 	if done.has(t):
 		return
 	done.append(t)
-	var f := FileAccess.open(PROGRESS_FILE, FileAccess.WRITE)
-	if f == null:
-		push_warning("Campaign: can't write %s" % PROGRESS_FILE)
-		return
-	f.store_string(JSON.stringify({"format": PROGRESS_FORMAT, "campaign": titles(), "completed": done}, "\t"))
+	var text := JSON.stringify({"format": PROGRESS_FORMAT, "campaign": titles(), "completed": done}, "\t")
+	var err := AtomicFile.write_text(PROGRESS_FILE, text)
+	if err != "":
+		push_warning("Campaign: can't write %s: %s" % [PROGRESS_FILE, err])
 
 
 ## Forgets all progress (tests).
 static func reset_progress() -> void:
-	if FileAccess.file_exists(PROGRESS_FILE):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PROGRESS_FILE))
+	AtomicFile.remove(PROGRESS_FILE)
 
 
 static func is_completed(n: int, done: Array[String]) -> bool:
