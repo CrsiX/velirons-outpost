@@ -165,11 +165,13 @@ func _choose() -> void:
 	_emit(p)
 
 
+## Closes (`closed` fires, not `_on_cancel`), then gives `p` to the callback
+## (in that order, so a callback's own state, such as the title's load error,
+## isn't overwritten by a `closed` listener).
 func _emit(p: String) -> void:
-	visible = false
 	var cb := _callback
-	_callback = Callable()
 	_on_cancel = Callable()
+	close()
 	if cb.is_valid():
 		cb.call(p)
 

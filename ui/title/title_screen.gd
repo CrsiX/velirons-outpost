@@ -272,6 +272,7 @@ func update_sp_buttons() -> void:
 	continue_path = SaveGame.newest_single()
 	continue_button.visible = continue_path != ""
 	continue_label.visible = continue_button.visible
+	continue_label.theme_type_variation = &"MutedLabel"  # (red only while it says why a load failed)
 	if continue_button.visible:
 		continue_label.text = SaveGame.summary(SaveGame.read(continue_path, false)["header"])
 	play_button.theme_type_variation = &"TitleMenuButton" if continue_button.visible else &"TitleMenuPrimaryButton"
@@ -306,7 +307,7 @@ func _start_save(path: String) -> void:
 	if err != "":
 		continue_label.visible = true
 		continue_label.text = err
-		continue_label.add_theme_color_override("font_color", UiTheme.BAD)
+		continue_label.theme_type_variation = &"ReasonLabel"
 
 
 ## The campaign's map, over the whole screen (the title and menu hidden meanwhile).

@@ -79,7 +79,10 @@ Debug-spawned enemies aren't saved.
 - The Singleplayer page gets **Continue** as its first button when a loadable
   single-player save exists. It loads the newest, autosave or manual (never a
   co-op save), and says under its label what it is. It is then the page's
-  primary button (Enter); without a save, *Play* is.
+  primary button (Enter); without a save, *Play* is. A load that fails (from
+  Continue or the save list) says why on that line, in red (`ReasonLabel`),
+  until the page is filled in again (`update_sp_buttons`, also when the save
+  list closes, whether a save was chosen or not).
 - The Singleplayer page also gets **Load...** (the save list, §4.3).
 - The main page has no Continue: continuing is a single-player thing.
 

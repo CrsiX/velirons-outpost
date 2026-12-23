@@ -466,6 +466,21 @@ func _files() -> void:
 	var objs := m.objects.filter(func(o: Dictionary) -> bool: return fog[m.index(o["tile"])] == 0)
 	check(not objs.is_empty() and objs.all(func(o: Dictionary) -> bool: return _is_fog(img.get_pixelv(o["tile"]))), "and no object hidden in the fog is marked (%d of them)" % objs.size())
 	title.save_list.close()
+	# A save chosen closes the list like Cancel does (`closed`); a load that
+	# fails says why in red, and the page shown again has the plain line back.
+	var closes := [0]
+	title.save_list.closed.connect(func() -> void: closes[0] += 1)
+	title.save_list.choose(false, func(_p: String) -> void: title._start_save(DIR.path_join("missing.vsave")))
+	await frames(1)
+	title.save_list.load_button.pressed.emit()
+	check(closes[0] == 1 and not title.save_list.visible, "choosing a save closes the list (closed: %d)" % closes[0])
+	check(title.continue_label.text == "Can't open the file" and title.continue_label.get_theme_color("font_color").is_equal_approx(UiTheme.BAD),
+		"a load that fails says why in red (%s)" % title.continue_label.text)
+	title.save_list.choose(false, func(_p: String) -> void: pass)
+	await frames(1)
+	title.save_list.close()
+	check(title.continue_label.text.begins_with("Wave") and not title.continue_label.get_theme_color("font_color").is_equal_approx(UiTheme.BAD),
+		"and back on the page, the Continue line is the save's again, not red (%s)" % title.continue_label.text)
 	title.queue_free()
 	await frames(2)
 
