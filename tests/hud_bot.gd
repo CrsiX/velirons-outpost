@@ -662,6 +662,23 @@ func _test_map() -> void:
 	check(none and not m.visible and game.selected == corner and hud.info_panel.visible, "a click on a tower selects it (its panel open); Shift+click selects nothing")
 	game.deselect()
 	check(cam.is_processing_unhandled_input() and cam.is_processing(), "closed: the camera takes input again")
+	# A cancelled site leaves the building lists before it is freed: the open map draws on.
+	hud.toggle_map(true)
+	var stock := {}
+	for res in Economy.RESOURCES:
+		stock[res] = game.economy.amount(res)
+	game.economy.add("materials", 100)
+	var gone := game.construction.place("watchtower", find_spot("watchtower", game.player_village.center + Vector2i(6, 6)))
+	check(gone != null, "a watchtower site to cancel on the open map")
+	if gone == null:
+		return
+	var gone_tile := gone.tile
+	game.construction.cancel(gone)
+	game.economy.set_amounts(stock)  # (the refund is short of the cost: later checks place sites of their own)
+	var left := not game.world.buildings.has(gone) and game.map.building_at(gone_tile) == null and m.building_on(gone_tile) == null
+	await frames(3)
+	check(left and m.building_on(gone_tile) == null and m.visible, "a cancelled site leaves the building lists at once; the map draws on")
+	hud.toggle_map(false)
 	# Esc, M, other popups and the view keys close it.
 	hud.toggle_map(true)
 	hud.escape()

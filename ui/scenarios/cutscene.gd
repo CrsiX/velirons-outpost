@@ -159,7 +159,7 @@ func _play_steps() -> void:
 			await _say(str(s["say"]), str(s["text"]), bool(s.get("italic", false)))
 		elif s.has("follow"):
 			var n = (s["follow"] as Callable).call()
-			_follow = n if n is Node2D and is_instance_valid(n) else null
+			_follow = n if is_instance_valid(n) and n is Node2D else null
 			_follow_offset = s.get("offset", Vector2.ZERO)
 			var t := maxf(float(s.get("time", 1.5)), 0.05)
 			_follow_rate = 3.0 / t

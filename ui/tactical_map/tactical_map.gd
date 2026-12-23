@@ -231,9 +231,9 @@ func pick(screen: Vector2, stay: bool) -> void:
 func building_on(t: Vector2i) -> Building:
 	if not _explored(t):
 		return null
-	var b := game.map.building_at(t) as Building
-	if b != null and not (b is MapObject) and is_instance_valid(b):
-		return b
+	var n := game.map.building_at(t)
+	if is_instance_valid(n) and not (n is MapObject):
+		return n as Building
 	for o in game.world.map_objects:
 		if is_instance_valid(o) and o.is_found_by(game.player_village) and t in o.tiles():
 			return o
@@ -438,7 +438,7 @@ func _building_color(b: Building) -> Color:
 
 func _draw_buildings() -> void:
 	for b in game.world.buildings:
-		if b is MapObject or not is_instance_valid(b) or not _explored(b.tile):
+		if not is_instance_valid(b) or b is MapObject or not _explored(b.tile):
 			continue
 		var col := _building_color(b)
 		for t in b.tiles():
@@ -621,7 +621,7 @@ func _draw_enemies() -> void:
 
 func _draw_hp_bars() -> void:
 	for b in game.world.buildings:
-		if b is MapObject or b is Hut or b.village != game.player_village or not b.complete:
+		if not is_instance_valid(b) or b is MapObject or b is Hut or b.village != game.player_village or not b.complete:
 			continue
 		var share := 0.0 if b.devastated else b.hp_share()
 		if share < 1.0:
