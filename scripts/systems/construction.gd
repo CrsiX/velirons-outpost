@@ -613,10 +613,10 @@ func cancel(site: Building) -> void:
 	village.events.info("%s cancelled: %s" % [site.label().capitalize(), _back_text(back)])
 	if site is Hut:
 		(site as Hut).cancel_rebuild()
+		if village.is_local() and game.selected == site:
+			game.select(site)  # (a ruin again: its panel changes)
 	else:
-		game.world.remove_building(site)
-	if village.is_local():
-		game.deselect()
+		game.world.remove_building(site)  # (which deselects it, if it was the selection)
 	changed.emit()
 
 

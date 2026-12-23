@@ -1489,6 +1489,11 @@ func _run() -> void:
 	if civs("builder").is_empty():
 		game.population.spawn("builder")
 	check(game.construction.order_rebuild(ruin), "rebuild ordered on the ruined lot")
+	game.select(ruin)  # (a cancelled rebuild leaves the ruin standing: it stays the selection)
+	game.construction.cancel(ruin)
+	check(ruin.ruined and game.selected == ruin, "a cancelled rebuild leaves the ruin, still selected")
+	game.deselect()
+	check(game.construction.order_rebuild(ruin), "and it can be ordered again")
 	var rebuilt := await wait_until(func() -> bool: return ruin.is_intact(), 90.0)
 	check(rebuilt and game.population.cap() == huts0, "builder rebuilds the hut")
 
@@ -1573,6 +1578,21 @@ func _run() -> void:
 		var mat_back := game.economy.amount("materials")  # (at once: a forester may bring wood home meanwhile)
 		await frames(2)
 		check(mat_back == mat_c and map.building_at(cspot) == null, "cancelling an untouched construction site refunds it in full and frees the tile")
+
+	# ...and it leaves the selection alone unless the site was the selection.
+	var keep := game.player_village.town_hall()
+	var ospot := find_spot("watchtower", game.player_village.center + Vector2i(6, 0))
+	var osite := game.construction.place("watchtower", ospot)
+	if osite:
+		game.select(keep)
+		game.construction.cancel(osite)
+		check(game.selected == keep, "cancelling a site keeps another building selected")
+		var sspot := find_spot("watchtower", game.player_village.center + Vector2i(6, 0))
+		var ssite := game.construction.place("watchtower", sspot)
+		if ssite:
+			game.select(ssite)
+			game.construction.cancel(ssite)
+			check(game.selected == null, "cancelling the selected site deselects it")
 
 	# ...and a site a builder has worked on only gives back what is left of it.
 	var price: int = BuildingData.find(&"watchtower").cost.materials
