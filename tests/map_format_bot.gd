@@ -32,6 +32,7 @@ func _run() -> void:
 	_town_hall(small)
 	_old_ruin_tower(small)
 	_sizes()
+	_unknown_zone()
 	await _play_loaded()
 	await _play_odd_village()
 	await _play_materials()
@@ -268,6 +269,7 @@ func _refusals(m: MapData) -> void:
 		["a fractional number", func(d: Dictionary) -> Variant: d["villages"][0]["center"] = [3.5, 4]; return d, "must be a whole number"],
 		["a short row", func(d: Dictionary) -> Variant: d["layers"]["terrain"][12] = str(d["layers"]["terrain"][12]).substr(1); return d, "layers.terrain row 12: has %d characters" % (m.size - 1)],
 		["an unknown code", func(d: Dictionary) -> Variant: d["layers"]["terrain"][12] = "X" + str(d["layers"]["terrain"][12]).substr(1); return d, "layers.terrain row 12, column 0: unknown code \"X\""],
+		["an unknown zone code", func(d: Dictionary) -> Variant: d["layers"]["zone"][5] = "X" + str(d["layers"]["zone"][5]).substr(1); return d, "layers.zone row 5, column 0: unknown code \"X\""],
 		["an undefined palette letter", func(d: Dictionary) -> Variant: d["layers"]["props"]["rows"][3] = "Z" + str(d["layers"]["props"]["rows"][3]).substr(1); return d, "letter \"Z\" isn't in the palette"],
 		["an unknown art", func(d: Dictionary) -> Variant: d["layers"]["props"]["palette"]["a"] = "no_such_art"; return d, "unknown art \"no_such_art\""],
 		["an unknown object kind", func(d: Dictionary) -> Variant: d["objects"][0]["kind"] = "dragon"; return d, "objects[0].kind: must be one of"],
@@ -433,6 +435,17 @@ func _sizes() -> void:
 	var a := MapGenerator.generate(38, 1, "temperate")
 	var b := MapGenerator.generate(38, 1, "temperate", Config.map_size(1))
 	check(a.to_bytes() == b.to_bytes(), "asking for the usual size gives the very same map")
+
+
+## MapData.set_zone with an id no zone has (a caller's bug): it pushes an
+## error (an expected "ERROR:" line in the log) and paints meadow instead of
+## an index past the zone table, which crashed the next zone(t).
+func _unknown_zone() -> void:
+	var m := MapData.new(Config.MAP_SIZES[0])
+	var t := Vector2i(2, 3)
+	m.set_zone(t, "oak")
+	m.set_zone(t, "no_such_zone")
+	check(m.zones[m.index(t)] < ZoneData.count() and m.zone(t) == "meadow" and m.zone_data(t) == ZoneData.find(&"meadow"), "an unknown zone id paints meadow, not an index past the zone table (%d)" % m.zones[m.index(t)])
 
 
 # --- playing maps from files -----------------------------------------------------------------

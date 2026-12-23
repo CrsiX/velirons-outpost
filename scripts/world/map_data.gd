@@ -160,8 +160,15 @@ func zone_data(t: Vector2i) -> ZoneData:
 	return ZoneData.at(zones[index(t)]) if in_bounds(t) else ZoneData.find(&"meadow")
 
 
+## Paints zone `z` on `t`. An unknown id is a caller's bug (map files are
+## checked when read, MapJson): it pushes an error and paints meadow, so the
+## layer never holds an index past the zone table.
 func set_zone(t: Vector2i, z: String) -> void:
-	zones[index(t)] = ZoneData.index_of(z)
+	var i := ZoneData.index_of(z)
+	if i < 0:
+		push_error("MapData.set_zone: no zone \"%s\", meadow instead" % z)
+		i = ZoneData.index_of("meadow")
+	zones[index(t)] = i
 
 
 ## Walking speed factor on `t`: shallow water and fords x SHALLOW_WALK, swamp
