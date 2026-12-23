@@ -31,7 +31,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		var before := _foe.get_instance_id() if is_instance_valid(_foe) else 0
 		_foe = null
 		var best := INF
-		for node in enemy.get_tree().get_nodes_in_group("melee_defenders") + enemy.get_tree().get_nodes_in_group("villagers"):
+		for node in _ours_in(enemy.get_tree()):
 			if node.dead or _unseen(enemy, node) or node.grid_pos.distance_to(centre) > Config.CAMP_AGGRO:
 				continue
 			var d: float = node.grid_pos.distance_to(enemy.grid_pos)

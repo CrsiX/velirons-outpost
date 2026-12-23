@@ -16,6 +16,17 @@ static func _unseen(enemy: Enemy, node) -> bool:
 	return _sheltered(node) or (node is TradeCaravan and not (node as TradeCaravan).noticed_by(enemy.kind))
 
 
+## Everyone of ours an enemy may go for or hit: the melee defenders, then the
+## villagers, each node once even if it is in both groups (a blow or a count
+## must not take anyone twice).
+static func _ours_in(tree: SceneTree) -> Array[Node]:
+	var out: Array[Node] = tree.get_nodes_in_group(&"melee_defenders")
+	for node in tree.get_nodes_in_group(&"villagers"):
+		if not node.is_in_group(&"melee_defenders"):
+			out.append(node)
+	return out
+
+
 ## A debug line about what `enemy` does now (a change of its behavior's
 ## state), for its village's log (every village's without one). Not on a
 ## co-op client: the host logs it.
@@ -44,7 +55,7 @@ static func cleave(enemy: Enemy, foe: Node) -> void:
 	var r := enemy.data().cleave_radius
 	var at: Vector2 = foe.grid_pos
 	var tree := enemy.get_tree()
-	for node in tree.get_nodes_in_group("melee_defenders") + tree.get_nodes_in_group("villagers"):
+	for node in _ours_in(tree):
 		if node == foe or node.dead or _sheltered(node) or (node.grid_pos as Vector2).distance_to(at) > r:
 			continue
 		enemy.blow(node, enemy.hit_damage() * share)

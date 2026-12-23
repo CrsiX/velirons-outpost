@@ -1801,7 +1801,22 @@ func _test_hero(far: Vector2i) -> void:
 	hero.hp = hero.max_hp
 	hero.set_mode(Hero.Mode.PROTECT)
 	await frames(2)
-	check(not hero.in_hall and hero.visible and hero.is_in_group("melee_defenders") and hero.is_in_group("villagers") and hero.grid_pos.distance_to(hall.door_spot()) < 0.5, "a new order brings her out of the door")
+	check(not hero.in_hall and hero.visible and hero.is_in_group("melee_defenders") and hero.grid_pos.distance_to(hall.door_spot()) < 0.5, "a new order brings her out of the door")
+	check(not hero.is_in_group("villagers"), "out of the hall she is a melee defender again, never a villager to enemies")
+	# Enemies merge the melee defenders and the villagers: a cleave beside her takes her once.
+	var champ := spawn_dummy("legion_champion", Vector2(far), 1.0, far)
+	var beside := spawn_dummy("goblin", hero.grid_pos + Vector2(0.5, 0.0), 1.0, far)
+	hero.hp = 1e6
+	EnemyBehavior.cleave(champ, beside)
+	var cleft := 1e6 - hero.hp
+	hero.hp = 1e6
+	champ.blow(hero, champ.hit_damage() * champ.data().cleave)
+	var one_share := 1e6 - hero.hp
+	check(cleft > 0.0 and is_equal_approx(cleft, one_share), "a cleave beside her hits her once (%.1f, one share %.1f)" % [cleft, one_share])
+	kill(champ)
+	kill(beside)
+	hero.hp = hero.max_hp
+	await frames(2)
 	var to_centre := await wait_until(func() -> bool: return hero.at_home and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.2, 10.0)
 	check(home and to_centre, "with no enemy about she returns to the centre")
 
@@ -1811,12 +1826,13 @@ func _test_hero(far: Vector2i) -> void:
 	hero.take_damage(1e9)
 	await frames(2)
 	check(hero.dead and not hero.visible and hero.xp == 0 and cs.count() == corpses0, "a downed hero loses all XP, vanishes and leaves no corpse")
-	check(not game.workers().has(hero) and not hero.is_in_group("melee_defenders"), "a downed hero neither works nor fights")
+	check(not game.workers().has(hero) and not hero.is_in_group("melee_defenders") and not hero.is_in_group("villagers"), "a downed hero neither works nor fights")
 	check(hud.top_bar.hero_button.modulate != Color.WHITE and "downed" in hero.status(), "the HUD shows the hero is down")
 	game.waves.wave_finished.emit(game.waves.wave)
 	await frames(2)
 	check(not hero.dead and hero.visible and is_equal_approx(hero.hp, hero.max_hp) and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.5, "she revives in the village centre when the wave is over (dead %s, visible %s, HP %.0f/%.0f, %.2f from the centre, %s)" % [hero.dead, hero.visible, hero.hp, hero.max_hp, hero.grid_pos.distance_to(Vector2(game.player_village.center)), hero.status()])
 	check(hero.mode == Hero.Mode.GATHER, "her mode survives being downed")
+	check(hero.is_in_group("melee_defenders") and not hero.is_in_group("villagers"), "revived, she is a melee defender again, not a villager")
 	# Downed between waves: back when the next one begins, not only after it.
 	hero.take_damage(1e9)
 	await frames(2)

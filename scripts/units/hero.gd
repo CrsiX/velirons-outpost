@@ -42,6 +42,14 @@ const MODE_NAMES: Array[String] = ["Protect", "Build", "Explore", "Gather", "Tra
 const MODE_WORDS: Array[String] = ["protecting", "building", "exploring", "gathering", "training", "resting", "supporting"]
 ## Icon per mode (art/mode_*.svg).
 const MODE_ICONS: Array[String] = ["mode_protect", "mode_build", "mode_explore", "mode_gather", "mode_train", "mode_rest", "mode_support"]
+## The groups she is always in: an observer for the fog, and a hero for every
+## village's healing mages.
+const GROUPS: Array[StringName] = [&"observers", &"heroes"]
+## The groups she is in only while in play (out of the town hall and not
+## downed): enemies find and hit her through them. Never "villagers": to
+## enemies she is a melee defender, not a villager, and code that merges the
+## two groups must see her once.
+const IN_PLAY_GROUPS: Array[StringName] = [&"melee_defenders"]
 
 var mode := Mode.PROTECT
 var xp := 0.0
@@ -105,9 +113,9 @@ func setup_hero(p_game: Game, p_village: Village) -> void:
 	UnitFx.add_cry_mark(sprite, game, func() -> Object: return self)
 	set_grid_pos(Vector2(village.center))
 	at_home = true
-	add_to_group("observers")
-	add_to_group("melee_defenders")
-	add_to_group("heroes")  # (healing mages heal every village's hero)
+	for group in GROUPS:
+		add_to_group(group)
+	_set_in_play(true)
 	jobs[Mode.BUILD] = BuildJob.new(spec.build_efficiency)
 	jobs[Mode.EXPLORE] = HeroExploreJob.new(spec.explore_reveal)
 	jobs[Mode.GATHER] = GatherJob.new(spec.gather_capacity)
@@ -521,13 +529,18 @@ func _door_step(delta: float) -> bool:
 func _set_in_hall(on: bool) -> void:
 	in_hall = on
 	visible = not on and not dead
-	for group in ["melee_defenders", "villagers"]:
-		if on:
-			remove_from_group(group)
-		elif not dead:
-			add_to_group(group)
+	_set_in_play(not on and not dead)
 	village.events.debug("the hero %s the town hall" % ("goes into" if on else "comes out of"))
 	changed.emit()
+
+
+## In or out of `IN_PLAY_GROUPS`, where enemies find her.
+func _set_in_play(on: bool) -> void:
+	for group in IN_PLAY_GROUPS:
+		if on:
+			add_to_group(group)
+		else:
+			remove_from_group(group)
 
 
 # --- Protect -----------------------------------------------------------------------------------
@@ -1151,7 +1164,7 @@ func _downed(source = null) -> void:
 	_door_walk = 0
 	xp = 0.0
 	hp = 0.0
-	remove_from_group("melee_defenders")
+	_set_in_play(false)
 	visible = false
 	path = PackedVector2Array()
 	village.sound("death")
@@ -1166,7 +1179,7 @@ func revive() -> void:
 	path = PackedVector2Array()
 	at_home = true
 	visible = true
-	add_to_group("melee_defenders")
+	_set_in_play(true)
 	village.events.info("The hero returns to the village")
 	game.stats.on_hero_back(village)
 	float_text("The hero returns!", UiTheme.GOLD)

@@ -200,7 +200,8 @@ she can do and what is most valuable first:
 - She walks back to the village centre, then to the hall's door and into the **town hall** (`Hero.in_hall`), fighting
   nobody and fleeing from nobody, healing fast (§5) until the player changes the mode. It is the
   "keep her safe" button. Inside she is out of sight and out of every enemy's reach (off the
-  `melee_defenders` and `villagers` lists), like a villager in a hut.
+  `melee_defenders` list, `Hero.IN_PLAY_GROUPS`, as when downed), like a villager in a hut.
+  She is never in `villagers`: enemies that look at both lists must see her once.
 - **Why inside:** the hall gives Rest a real trade-off against idling in Protect: she heals much
   faster but takes no part in anything, while in the centre she heals slowly and keeps watch.
 - Any other mode, an order (a camp to attack) or a devastated hall brings her out at once, out

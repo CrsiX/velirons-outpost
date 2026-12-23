@@ -863,7 +863,8 @@ static func _restore_hero(game: Game, h: Hero, d: Dictionary, field: Array[Civil
 	if bool(d["dead"]):
 		h.dead = true
 		h.hp = 0.0
-		h.remove_from_group("melee_defenders")
+		for group in Hero.IN_PLAY_GROUPS:
+			h.remove_from_group(group)
 		h.visible = false
 		return
 	h.hp = clampf(float(d["hp"]), 1.0, h.max_hp)
