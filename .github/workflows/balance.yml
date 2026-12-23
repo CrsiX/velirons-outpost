@@ -33,7 +33,7 @@ on:
         type: number
         default: 12
       overrides:
-        description: "Optional config changes to test, one PATH=VALUE or PATH*=FACTOR per line (e.g. ENEMIES.goblin.hp=30); empty plays the project as it is"
+        description: "Optional config.gd or data/ changes to test, one PATH=VALUE or PATH*=FACTOR per line (e.g. enemies/goblin.hp=30 or WAVE_HP_GROWTH*=0.9; see tools/balance/variant.py); empty plays the project as it is"
         type: string
         default: ""
       label:
