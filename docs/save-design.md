@@ -266,8 +266,9 @@ exception: the saved map is set up like a map file (§8.4), which already swaps 
 game can't use, so a treasure's or a sack's item or relic that is gone is swapped there and
 salvage loses its item (`Treasure.setup_object`), rather than refusing nearly every game in
 progress; the player never saw what it was. A camp guard's item that is gone is simply not
-carried. A body missing a part it always holds is a broken file, and so is a file whose
-header length runs past its end or whose body claims more than `Config.SAVE_BODY_MAX`
+carried. A body missing a part it always holds is a broken file, as is one whose villager or
+unit names a village the body doesn't have (each is restored into its village by number), and
+so is a file whose header length runs past its end or whose body claims more than `Config.SAVE_BODY_MAX`
 unpacked: both lengths are read from the file, so they are checked before anything that size
 is made, and a damaged file fails as broken instead of asking for gigabytes. The packed map
 inside a body, which the co-op host also sends to clients, is bounded the same way

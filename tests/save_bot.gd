@@ -408,7 +408,7 @@ func _files() -> void:
 	check(SaveGame.read(DIR.path_join("bad2.vsave"))["error"] == "Made with another version of the game", "another format version is refused")
 	var r := SaveGame.read(good)
 	var body: Dictionary = r["body"]
-	(body["units"] as Array).append({"k": "dragon_rider"})
+	(body["units"] as Array).append({"k": "dragon_rider", "v": 0})
 	check(SaveGame.check(body) == "Made with another version of the game", "a kind this version doesn't know is refused")
 	_gone_ids(SaveGame.read(good)["body"])
 	var errs := SaveGame.list(false).filter(func(e: Dictionary) -> bool: return e["error"] != "")
@@ -551,7 +551,8 @@ func _broken_lengths(good: PackedByteArray) -> void:
 ## Data ids change between versions without a new format: a save naming an
 ## advancement, relic, item, corpse or unlocked unit whose data is gone (also
 ## one worn or carried home) is refused like an unknown kind; a renamed
-## advancement (Research.RENAMED) still loads. A body missing a part is broken.
+## advancement (Research.RENAMED) still loads. A body missing a part, or naming
+## a village it hasn't, is broken.
 func _gone_ids(saved: Dictionary) -> void:
 	const GONE := "no_such_id"
 	var cases := {
@@ -616,6 +617,14 @@ func _gone_ids(saved: Dictionary) -> void:
 		var cut: Dictionary = saved.duplicate(true)
 		cut["villages"][0]["hero"].erase(key)
 		check(SaveGame.check(cut) == "Broken file", "a hero without \"%s\" is a broken file" % key)
+	# A villager or unit restores into its village by number: one the body
+	# hasn't is broken, not an index error halfway through the load.
+	for part: String in ["civilians", "units"]:
+		check(not (saved[part] as Array).is_empty(), "the saved game has %s to test with" % part)
+		for vid: Variant in [-1, (saved["villages"] as Array).size(), "0"]:
+			var off: Dictionary = saved.duplicate(true)
+			off[part][0]["v"] = vid
+			check(SaveGame.check(off) == "Broken file", "%s naming village %s of %d is a broken file" % [part, var_to_str(vid), (saved["villages"] as Array).size()])
 
 
 ## A preview pixel in the fog colour (8 bits per channel: not exact).

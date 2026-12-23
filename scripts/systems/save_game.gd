@@ -165,6 +165,12 @@ static func check(b: Dictionary) -> String:
 	for d: Dictionary in b["villages"]:
 		if not _has_all(d, VILLAGE_KEYS) or not _has_all(d["hero"], HERO_KEYS):
 			return "Broken file"
+	# (a villager or unit always has a village: the restore looks it up by number)
+	var villages := (b["villages"] as Array).size()
+	for list: Array in [b["civilians"], b["units"]]:
+		for d: Dictionary in list:
+			if not _is_village(d.get("v"), villages):
+				return "Broken file"
 	var unlocked := func(k: StringName) -> bool: return MilitaryData.exists(k) or CivilianData.exists(k)
 	if not _all_known(b["game"]["unlocks"], unlocked):
 		return bad
@@ -244,6 +250,11 @@ static func _all_known(ids: Array, exists: Callable) -> bool:
 
 static func _item_or_relic(id: String) -> bool:
 	return ItemData.exists(StringName(id)) or RelicData.exists(StringName(id))
+
+
+## `vid` is a village's number in a body of `count` villages.
+static func _is_village(vid: Variant, count: int) -> bool:
+	return vid is int and vid >= 0 and vid < count
 
 
 static func _has_all(d: Dictionary, keys: Array[String]) -> bool:
