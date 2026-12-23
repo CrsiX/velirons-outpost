@@ -51,6 +51,9 @@ var ui: EditorUi
 var _overlays: Array[EditorOverlay] = []
 var _undo: Array[PackedByteArray] = []
 var _redo: Array[PackedByteArray] = []
+## The map's packed bytes as last saved or opened (empty: never): undo / redo
+## back to them leaves no unsaved changes.
+var _saved := PackedByteArray()
 ## A drag in progress: {"kind": "stroke" | "village" | "object", "before" (bytes), "last" (tile), "index", "changed"}.
 var _drag: Dictionary = {}
 var _road_start := NO_TILE
@@ -92,8 +95,9 @@ func _ready() -> void:
 	if not s.is_empty() and s.get("map") is MapData:
 		_restore(s)
 	else:
-		set_map(MapGenerator.generate(randi() % 100000, 1, "temperate"), "", false)
-		map.meta = {"name": "", "origin": {"generator_seed": map.seed_value, "edited": false, "game_version": MapJson.game_version()}}
+		var m := MapGenerator.generate(randi() % 100000, 1, "temperate")
+		m.meta = {"name": "", "origin": {"generator_seed": m.seed_value, "edited": false, "game_version": MapJson.game_version()}}
+		set_map(m, "", false)
 	Settings.editor_session = {}
 
 
@@ -101,6 +105,7 @@ func _restore(s: Dictionary) -> void:
 	set_map(s["map"], str(s.get("path", "")), bool(s.get("dirty", false)))
 	_undo.assign(s.get("undo", []))
 	_redo.assign(s.get("redo", []))
+	_saved = s.get("saved", _saved)
 	if bool(s.get("plan", false)) != plan_mode:
 		toggle_view()
 	camera.position = _to_world(s.get("view", Vector2(map.size, map.size) / 2.0))
@@ -112,7 +117,7 @@ func _restore(s: Dictionary) -> void:
 
 ## What Play leaves behind for coming back (Settings.editor_session).
 func session() -> Dictionary:
-	return {"map": map, "path": path, "dirty": dirty, "undo": _undo, "redo": _redo, "plan": plan_mode,
+	return {"map": map, "path": path, "dirty": dirty, "undo": _undo, "redo": _redo, "saved": _saved, "plan": plan_mode,
 		"view": _to_grid(camera.position), "zoom": camera.zoom, "tool": tool, "panels": ui.panel_state()}
 
 
@@ -127,6 +132,7 @@ func set_map(m: MapData, p_path: String, p_dirty: bool) -> void:
 	MapJson.derive_object_slices(map)
 	path = p_path
 	dirty = p_dirty
+	_saved = PackedByteArray() if p_dirty else map.to_bytes()
 	_undo.clear()
 	_redo.clear()
 	selected = {}
@@ -613,19 +619,23 @@ func can_redo() -> bool:
 func undo() -> void:
 	if _undo.is_empty():
 		return
+	var bytes: PackedByteArray = _undo.pop_back()
 	_redo.append(map.to_bytes())
-	_swap_in(MapData.from_bytes(_undo.pop_back()))
+	_swap_in(bytes)
 
 
 func redo() -> void:
 	if _redo.is_empty():
 		return
+	var bytes: PackedByteArray = _redo.pop_back()
 	_undo.append(map.to_bytes())
-	_swap_in(MapData.from_bytes(_redo.pop_back()))
+	_swap_in(bytes)
 
 
-## Another state of the same map (undo / redo): only what differs is drawn again.
-func _swap_in(m: MapData) -> void:
+## Another state of the same map (undo / redo; its packed `bytes`): only what
+## differs is drawn again. Unsaved changes: unless it is the saved state.
+func _swap_in(bytes: PackedByteArray) -> void:
+	var m := MapData.from_bytes(bytes)
 	var diff: Array[Vector2i] = []
 	for i in m.terrain.size():
 		if m.terrain[i] != map.terrain[i] or m.zones[i] != map.zones[i] or m.slice_of[i] != map.slice_of[i]:
@@ -642,7 +652,7 @@ func _swap_in(m: MapData) -> void:
 	map = m
 	map.derive()
 	MapJson.derive_object_slices(map)
-	dirty = true
+	dirty = bytes != _saved
 	if selected.get("type") == "object" and int(selected["index"]) >= map.objects.size():
 		selected = {}
 	if selected.get("type") == "village" and int(selected["index"]) >= map.villages.size():
@@ -803,16 +813,18 @@ func recompute_slices() -> void:
 	edit(func() -> Variant: return EditorTools.recompute_slices(map))
 
 
-## The meta fields (name, author, description) and the map type.
+## The meta fields (name, author, description) and the map type: an edit like
+## any other (nothing changed: none).
 func set_properties(p_name: String, author: String, description: String, map_type: String) -> void:
-	var before := map.to_bytes()
-	map.meta["name"] = p_name
-	map.meta["author"] = author
-	map.meta["description"] = description
-	map.map_type = map_type
-	_push_undo(before)
-	dirty = true
-	changed.emit()
+	if (str(map.meta.get("name", "")) == p_name and str(map.meta.get("author", "")) == author
+			and str(map.meta.get("description", "")) == description and map.map_type == map_type):
+		return
+	edit(func() -> Variant:
+		map.meta["name"] = p_name
+		map.meta["author"] = author
+		map.meta["description"] = description
+		map.map_type = map_type
+		return [] as Array[Vector2i], true)
 
 
 ## Land a player could build on: open, passable, not road, water or near a
@@ -834,6 +846,7 @@ func save_file() -> String:
 	if written != "":
 		path = written
 		dirty = false
+		_saved = map.to_bytes()
 		changed.emit()
 	return written
 

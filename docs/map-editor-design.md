@@ -207,6 +207,14 @@ stroke (a drag counts as one).
   before each edit (a whole stroke is one); undo / redo swap them in and only
   the tiles that differ are drawn again. Limit: `EDITOR_UNDO_STEPS`. Undo
   survives Play and back (the session, §8.1).
+- Every change to the map goes through `MapEditor.edit` (a stroke's end
+  through its `_after_edit`), the properties dialog's too: one path for undo,
+  tidy-up, `origin.edited`, the views and the checks, so none of them is
+  forgotten by a change made on the side.
+- Unsaved changes compare the map with the one last saved or opened (its
+  packed bytes, which the undo stack holds anyway): undo / redo back to it
+  leaves none, so leaving or opening another map doesn't ask in vain. A new
+  edit always counts as unsaved, even one that happens to restore the file.
 
 ## 5. Rules the editor keeps
 

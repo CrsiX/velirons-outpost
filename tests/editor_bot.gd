@@ -124,6 +124,13 @@ func _new_maps() -> void:
 	check(ed.problems.any(func(p: Dictionary) -> bool: return p["text"] == "The map has no village"), "a blank map: 'no village' is an error")
 	await ed.ui.generate({"size": 75, "type": "temperate", "seed": "38", "villages": 1, "blank": false})
 	check(ed.map.size == 75 and not ed.can_undo(), "back to a 75x75 map; undo starts over")
+	var type := ed.map.map_type
+	ed.set_properties("Props bot", "", "", "bot type")
+	check(ed.map.map_type == "bot type" and ed.map.meta["name"] == "Props bot" and ed.map.meta["origin"]["edited"] and ed.can_undo(), "Properties: an edit like any other (the map counts as edited, one undo step)")
+	ed.undo()
+	check(ed.map.map_type == type and ed.map.meta["name"] == "" and not ed.map.meta["origin"]["edited"] and not ed.can_undo(), "undo: the old name and type are back")
+	ed.set_properties("", "", "", type)
+	check(not ed.can_undo(), "properties left as they were: no undo step")
 
 
 func _terrain_and_undo() -> void:
@@ -726,6 +733,7 @@ func _files() -> void:
 	ed.set_properties("Editor bot map", "bot", "Made by the editor bot.", "bot type")
 	var p := ed.save_file()
 	check(p != "" and FileAccess.file_exists(p) and p.begins_with(MapLibrary.user_dir()) and not ed.dirty, "Save: a file under your maps (%s)" % p)
+	_dirty_after_undo()
 	var listed := MapLibrary.list().filter(func(e: Dictionary) -> bool: return e["path"] == p)
 	check(listed.size() == 1 and listed[0]["name"] == "Editor bot map" and listed[0]["size"] == 75 and listed[0]["map_type"] == "bot type", "the map list shows it with its name, size and type")
 	var r := MapLibrary.load_file(p)
@@ -753,6 +761,27 @@ func _files() -> void:
 	DirAccess.remove_absolute(bad)
 	ed.path = p
 	await _singleplayer_custom(p)
+
+
+## Unsaved changes follow undo / redo: back to the saved state, there are none.
+func _dirty_after_undo() -> void:
+	var t := _open_spot(ed.map.villages[0]["center"], 0, 6)
+	ed.tool = "terrain"
+	ed.opts["terrain"] = MapData.Terrain.FOREST
+	ed.opts["brush"] = 1
+	ed._press(t)
+	ed._release(t)
+	check(ed.dirty, "an edit after saving: unsaved changes")
+	ed.undo()
+	check(not ed.dirty, "undo back to the saved map: no unsaved changes")
+	ed.redo()
+	check(ed.dirty, "redo: unsaved changes again")
+	ed.undo()
+	check(not ed.dirty, "and undo once more: none")
+	ed.set_properties("Renamed by the bot", "bot", "Made by the editor bot.", "bot type")
+	check(ed.dirty, "a new name: unsaved changes")
+	ed.undo()
+	check(not ed.dirty and MapJson.map_name(ed.map) == "Editor bot map", "its undo: the saved name, no unsaved changes")
 
 
 ## The title's Singleplayer page: Map goes on from Random to Custom... (the picker), then back.
@@ -794,6 +823,10 @@ func _session() -> void:
 	add_child(ed)
 	await frames(3)
 	check(ed.map.is_forest(t) and ed.path == path and ed.dirty and ed.plan_mode and ed._undo.size() == undo_n, "Back from Play: the same map, file, unsaved changes, view and undo")
+	ed.undo()
+	check(not ed.dirty, "it still knows the saved map: undo there leaves no unsaved changes")
+	ed.redo()
+	check(ed.dirty and ed.map.is_forest(t), "and redo brings the unsaved edit back")
 	check(Settings.editor_session.is_empty(), "the session is taken")
 
 
