@@ -21,12 +21,17 @@ var village: Village
 var hut: Hut = null
 var at_home := true
 var dead := false
-## Its max HP: its own times what its village's advancements add (Thick-skinned;
-## never for the hero, see hp_share). Researching it raises only the max: the
-## current HP stays and heals at home.
+## Its max HP: its own times its hp_boost and what its village's advancements
+## add (Thick-skinned; never for the hero, see hp_share). Researching it raises
+## only the max: the current HP stays and heals at home. Written, it sets its
+## own (the base); a boost goes into hp_boost, never into this.
 var max_hp := Config.CIVILIAN_HP:
 	get:
-		return max_hp * (1.0 + hp_share())
+		return max_hp * hp_boost * (1.0 + hp_share())
+## A scenario's multiplier on its max HP for a while (scenario 9's priest in the
+## octopus's grip), back to 1 when it is over. Not saved: only a scenario sets
+## it, and scenarios are not saved.
+var hp_boost := 1.0
 var hp := Config.CIVILIAN_HP
 var rest_timer := 0.0
 var evading := false
