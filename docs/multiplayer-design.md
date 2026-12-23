@@ -56,6 +56,11 @@ offers **Host game**, a list of **games on your network** (from LAN
 discovery, §8.2: lobbies, and running games a player dropped out of, for them
 to rejoin), and **Join by address** as a fallback for networks that
 filter broadcasts. A full game, or one of another version, can't be picked.
+The typed address is read by `Net.parse_address` before anything connects:
+an IPv6 address may be typed bare (then without a port, since its colons
+can't be told from one) or in brackets with a port, and a port that isn't a
+valid UDP port is refused with the reason, rather than a vague "Can't
+connect" or a try on port 0.
 The accepted name characters and the colour palette are in the code
 (`VILLAGE_COLORS`); the palette is chosen to stay distinct on light and grey
 map areas and for colour-blind players.

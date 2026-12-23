@@ -29,6 +29,9 @@ const GAME_ID := "velirons-outpost"
 const PROTOCOL := 4
 const GAME_PORT := 47111
 const DISCOVERY_PORT := 47110
+## The valid UDP port numbers (a join address's port must be one).
+const PORT_FIRST := 1
+const PORT_LAST := 65535
 ## The ports in use (tests pick their own: --port=N, discovery on N - 1).
 var game_port := GAME_PORT
 var discovery_port := DISCOVERY_PORT
@@ -149,11 +152,12 @@ func join(address: String, p_name: String, color: int) -> String:
 	var err := Settings.name_error(p_name)
 	if err != "":
 		return err
+	var target := parse_address(address, game_port)
+	if target["error"] != "":
+		return target["error"]
 	leave()
-	var parts := address.strip_edges().split(":")
-	var port := int(parts[1]) if parts.size() > 1 else game_port
 	var peer := ENetMultiplayerPeer.new()
-	if peer.create_client(parts[0], port) != OK:
+	if peer.create_client(target["host"], target["port"]) != OK:
 		return "Can't connect to %s" % address
 	_peer = peer
 	multiplayer.multiplayer_peer = peer
@@ -164,6 +168,55 @@ func join(address: String, p_name: String, color: int) -> String:
 	_last_address = address
 	lobby_changed.emit()
 	return ""
+
+
+## Splits a typed join address into {"host", "port", "error"} ("" or why it
+## can't be used, for the player). Forms: "host", "host:port", a bare IPv6
+## address (more than one ":", so no port) and "[IPv6]" or "[IPv6]:port".
+## Without a port it is `default_port`.
+func parse_address(address: String, default_port: int) -> Dictionary:
+	var a := address.strip_edges()
+	var host := a
+	var port_text := ""
+	var has_port := false
+	if a.begins_with("["):
+		var close := a.find("]")
+		if close < 0:
+			return _address_error("Close the bracket: [address]:port")
+		host = a.substr(1, close - 1).strip_edges()
+		var rest := a.substr(close + 1).strip_edges()
+		if rest != "":
+			if not rest.begins_with(":"):
+				return _address_error("Only a port can follow the bracket: [address]:port")
+			port_text = rest.substr(1).strip_edges()
+			has_port = true
+	elif a.count(":") == 1:
+		host = a.get_slice(":", 0).strip_edges()
+		port_text = a.get_slice(":", 1).strip_edges()
+		has_port = true
+	elif a.count(":") > 1 and not a.is_valid_ip_address():
+		return _address_error("That isn't a valid IPv6 address. With a port, put it in brackets: [address]:port")
+	if host == "":
+		return _address_error("Type the host's address, or pick a game from the list")
+	var port := default_port
+	if has_port:
+		if port_text == "":
+			return _address_error("Type the port after the \":\", or leave both out")
+		var too_long := port_text.length() > str(PORT_LAST).length()
+		if too_long or not port_text.is_valid_int() or int(port_text) < PORT_FIRST or int(port_text) > PORT_LAST:
+			return _address_error("The port must be a number from %d to %d" % [PORT_FIRST, PORT_LAST])
+		port = int(port_text)
+	return {"host": host, "port": port, "error": ""}
+
+
+## Where to join a host at `host` and `port`, as `parse_address` reads it back
+## (an IPv6 address in brackets).
+func join_address(host: String, port: int) -> String:
+	return ("[%s]:%d" if host.contains(":") else "%s:%d") % [host, port]
+
+
+func _address_error(why: String) -> Dictionary:
+	return {"host": "", "port": 0, "error": why}
 
 
 ## Leaves the session (and the game, if one is running).

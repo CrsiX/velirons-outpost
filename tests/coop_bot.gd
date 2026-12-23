@@ -11,6 +11,7 @@ const SEEDS: Array[int] = [20260926, 777]
 
 
 func _run() -> void:
+	_test_join_address()
 	_test_generator()
 	await _test_villages()
 	await _test_help()
@@ -19,6 +20,35 @@ func _run() -> void:
 		print("  - " + f)
 	Engine.time_scale = 1.0
 	get_tree().quit(1 if failures.size() > 0 else 0)
+
+
+# --- join addresses --------------------------------------------------------------------------
+
+## A typed join address: IPv6 (bare or in brackets) keeps its colons, and a bad
+## port is refused with a clear reason before anything connects (NET-15).
+func _test_join_address() -> void:
+	var dp := Net.GAME_PORT
+	var cases := {
+		"192.168.1.5": ["192.168.1.5", dp], " host : 1234 ": ["host", 1234],
+		"::1": ["::1", dp], "fe80::1:2": ["fe80::1:2", dp],
+		"[::1]": ["::1", dp], "[fe80::1]:5000": ["fe80::1", 5000], "h:65535": ["h", 65535],
+	}
+	for a: String in cases:
+		var r := Net.parse_address(a, dp)
+		check(r["error"] == "" and r["host"] == cases[a][0] and r["port"] == cases[a][1],
+				"join address %s reads as %s (got %s)" % [a, cases[a], r])
+	var bad: Array[String] = ["host:abc", "host:0", "host:65536", "host:-5", "host:", ":1234", "", "[::1",
+			"[::1]5000", "[::1]:", "[]:5000", "[]", "a:b:c", "::1:47111x", "host:12345678901234567890"]
+	for a: String in bad:
+		var r := Net.parse_address(a, dp)
+		check(r["error"] != "", "join address \"%s\" is refused" % a)
+	check(str(Net.parse_address("[]", dp)["error"]).contains("host's address"), "an empty bracket asks for the host's address")
+	check(str(Net.parse_address("a:b:c", dp)["error"]).contains("brackets"), "a colon-filled non-IPv6 address suggests brackets")
+	var why := Net.join("localhost:abc", "Tester", 0)
+	check(why.contains("port") and Net.role == Net.Role.NONE, "joining at a typo port says why and stays offline (%s)" % why)
+	for host: String in ["127.0.0.1", "::1"]:
+		var back := Net.parse_address(Net.join_address(host, 5000), dp)
+		check(back["host"] == host and back["port"] == 5000, "a listed game's address %s reads back" % host)
 
 
 # --- map generator --------------------------------------------------------------------------

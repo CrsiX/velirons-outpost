@@ -65,7 +65,7 @@ func refresh_games() -> void:
 			continue  # (the same game heard via loopback and the network)
 		seen[key] = true
 		var b := game_button(g)
-		var addr := "%s:%d" % [g["address"], g["port"]]
+		var addr := Net.join_address(g["address"], g["port"])
 		b.pressed.connect(func() -> void: join(addr))
 		games_box.add_child(b)
 	games_box.visible = games_box.get_child_count() > 0
