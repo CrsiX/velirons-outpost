@@ -180,6 +180,8 @@ this order and are worded as they are:
     tiles (`RoadSpots.reveal`): where the scouts happen to have been never decides whether the
     marked spot can be built on. Only spots to build on: other marks (a crypt, a clue) keep
     their fog.
+  - A spot that couldn't be picked (no road the waves take, no free place) is never marked:
+    the step still points at the Build entry, and the player builds where they like.
   - The forester's camp has a fixed tile, west of the village in plain view, where no wall or
     tower hides it on screen.
 

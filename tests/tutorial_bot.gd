@@ -48,6 +48,27 @@ func _out_of_view() -> void:
 	await frames(2)
 
 
+## A negative length picks nothing and keeps the road picked before, and a
+## spot that wasn't picked is never marked (its footprint would sit around tile (0, 0)).
+func _unpicked_spots() -> void:
+	var rs := RoadSpots.new(game)
+	var ok := rs.pick_route(Config.TUTORIAL_SPAWN_DISTANCE, Config.TUTORIAL_SEED)
+	var route: Array[Vector2i] = rs.route.duplicate()
+	var spawn := rs.spawn_tile
+	check(ok and not route.is_empty(), "a road picked (%d tiles)" % route.size())
+	check(not rs.pick_route(-1, Config.TUTORIAL_SEED) and rs.route == route and rs.spawn_tile == spawn, "a negative length: no road picked, the one before kept")
+	var picked: Array[Vector2i] = [tut.tower_tile, tut.farm_tile, tut.barracks_tile]
+	tut.tower_tile = Vector2i(-1, -1)
+	tut.farm_tile = Vector2i(-1, -1)
+	tut.barracks_tile = Vector2i(-1, -1)
+	for i in [1, 4, 9]:  # (the watchtower's, the farm's and the barracks' steps)
+		var p: Dictionary = (tut.steps[i]["point"] as Callable).call()
+		check((p.get("tiles", []) as Array).is_empty(), "step %d with no spot picked marks no tiles (%s)" % [i + 1, str(p.get("tiles"))])
+	tut.tower_tile = picked[0]
+	tut.farm_tile = picked[1]
+	tut.barracks_tile = picked[2]
+
+
 func _run() -> void:
 	var diff := Settings.difficulty
 	Settings.difficulty = Settings.Difficulty.HARD
@@ -118,6 +139,7 @@ func _play_through() -> void:
 	check(game.construction.placement_error("farm", tut.farm_tile) == "", "the farm field can be built on now")
 	check(game.construction.placement_error("barracks", tut.barracks_tile) == "", "the barracks spot can be built on now")
 	check(tut.route.size() == Config.TUTORIAL_SPAWN_DISTANCE + 1 and tut.route.has(tut.spawn_tile), "the waves' road: %d tiles" % tut.route.size())
+	_unpicked_spots()
 	await wait(1.0)
 	var hall := game.player_village.town_hall()
 	check(game.hero.in_hall and hall.get_children().any(func(c: Node) -> bool: return c.name.begins_with("Snore")), "the resting hero snores in the town hall")

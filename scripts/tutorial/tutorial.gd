@@ -115,7 +115,8 @@ func _pick_spots() -> void:
 	farm_tile = Config.TUTORIAL_FARM_TILE
 	if farm_tile == Vector2i(-1, -1):
 		farm_tile = spots.near_village("farm", taken)
-	taken.append_array(Building.footprint(farm_tile, 3))
+	if farm_tile != Vector2i(-1, -1):
+		taken.append_array(Building.footprint(farm_tile, BuildingData.find("farm").size))
 	barracks_tile = Config.TUTORIAL_BARRACKS_TILE if Config.TUTORIAL_BARRACKS_TILE != Vector2i(-1, -1) \
 			else spots.by_road("barracks", 8, 13, taken)
 
@@ -141,7 +142,7 @@ func _build_steps() -> void:
 		{"title": "Build a watchtower",
 			"text": "Enemies come along the roads. Build a watchtower on the marked spot by the road: open the menu, Build tab, Watchtower, then tap the spot.",
 			"done": func() -> bool: return not _towers().is_empty(),
-			"point": func() -> Dictionary: return _place_point("watchtower", [_spot("watchtower", tower_tile)])},
+			"point": func() -> Dictionary: return _place_point("watchtower", _spot("watchtower", tower_tile))},
 		{"title": "Your builder at work",
 			"text": "Your builder walks there and builds it. Villagers do their work on their own.",
 			"done": func() -> bool: return _towers().any(func(t: Tower) -> bool: return t.complete),
@@ -194,9 +195,12 @@ func _build_steps() -> void:
 	]
 
 
-## Placing a `kind`: its Build entry (until placing), and the marked spot
-## (explored, RoadSpots.reveal).
-func _place_point(kind: StringName, tiles: Array) -> Dictionary:
+## Placing a `kind`: its Build entry (until placing), and the footprint at
+## `anchor` marked (explored, RoadSpots.reveal); none when no spot was picked.
+func _place_point(kind: StringName, anchor: Vector2i) -> Dictionary:
+	var tiles: Array[Vector2i] = []
+	if anchor != Vector2i(-1, -1):
+		tiles = Building.footprint(anchor, BuildingData.find(kind).size)
 	RoadSpots.reveal(game, tiles)
 	var placing := game.mode == Game.Mode.BUILD and game.build_kind == kind
 	return {"hud": [] if placing else ["build:" + kind, "tab:build", "dock"], "tab": "build", "tiles": tiles}
@@ -216,7 +220,7 @@ func _unit_point(kind: StringName, posts: Array) -> Dictionary:
 func _farm_point() -> Dictionary:
 	var farms := _farms()
 	if farms.is_empty():
-		return _place_point("farm", Building.footprint(_spot("farm", farm_tile), 3))
+		return _place_point("farm", _spot("farm", farm_tile))
 	if game.population.count("farmer") == 0:
 		return {"hud": ["village:farmer", "tab:village", "dock"], "tab": "village", "tiles": _first_tiles(farms)}
 	return {"tiles": _first_tiles(farms)}
@@ -230,7 +234,7 @@ func _level_point() -> Dictionary:
 func _barracks_point() -> Dictionary:
 	var bs := _barracks()
 	if bs.is_empty():
-		return _place_point("barracks", Building.footprint(_spot("barracks", barracks_tile), 2))
+		return _place_point("barracks", _spot("barracks", barracks_tile))
 	return _unit_point("shield_bearer", bs)
 
 

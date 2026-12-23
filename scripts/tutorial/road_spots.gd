@@ -22,7 +22,8 @@ func _init(p_game: Game) -> void:
 
 ## The road from the edge spawn nearest to the village (by road; `which` 1:
 ## the next nearest, ...): its last `length` + 1 tiles before the gate. False
-## if the map has no such edge spawn.
+## if the map has no such edge spawn or `length` is negative (then `route`
+## and `spawn_tile` are left as they were).
 func pick_route(length: int, seed_value: int, which: int = 0) -> bool:
 	var pathing := game.world.pathing
 	var order: Array = []  # [distance, index in edge_spawns]: ties keep the map's order
@@ -38,6 +39,8 @@ func pick_route(length: int, seed_value: int, which: int = 0) -> bool:
 	rng.seed = seed_value
 	var full := pathing.enemy_route(best, rng)
 	var keep := mini(full.size(), length + 1)
+	if keep <= 0:
+		return false
 	route = full.slice(full.size() - keep)
 	spawn_tile = route[0]
 	return true
