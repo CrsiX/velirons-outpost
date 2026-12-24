@@ -5,7 +5,10 @@ extends RefCounted
 ## (enemies, buildings, units, items, ...) are in data/<table>/, one .tres per
 ## kind, typed by its XxxData class; a cost there is a Cost.
 
+## Map side length (tiles) of a one- or two-village game; map_size(players) grows it.
 const MAP_SIZE := 75
+# The middle tile: a whole tile, so the division rounds down on purpose.
+@warning_ignore("integer_division")
 const VILLAGE_CENTER := Vector2i(MAP_SIZE / 2, MAP_SIZE / 2)
 const VILLAGE_HALF := 3  # tiles from the village centre to its walls (the 7x7 block)
 const VILLAGE_ORIGIN := VILLAGE_CENTER - Vector2i(VILLAGE_HALF, VILLAGE_HALF)  # top-left tile of the walled village
@@ -16,11 +19,22 @@ const WAVE_EXTRA_PER_PLAYER := 0.25  # extra enemies: this x one village's wave,
 const CARAVAN_SPEED := 1.4  # tiles per second
 const VILLAGE_NAMES: Array[String] = ["Veliron's Outpost", "Rivermoor", "Eastwatch", "Ashford", "Greyholt", "Thornvale", "Kestrel Keep", "Mirefield"]
 const VILLAGE_COLORS: Array[Color] = [Color("e0b340"), Color("4f8fe0"), Color("d8573e"), Color("5fbf5a"), Color("b86fe0"), Color("46c3c0"), Color("e07fb4"), Color("e8e0cf")]
+## Tiles map_size(players) adds to the map's side for each MAP_SIZE_STEP_PLAYERS
+## villages beyond the first such group (matches MAP_SIZES' spacing).
+const MAP_SIZE_STEP := 25
+## How many villages share one MAP_SIZE_STEP of map side.
+const MAP_SIZE_STEP_PLAYERS := 2
+## Tax on resources sent to another village (help_tax), for each player beyond the first.
+const HELP_TAX_PER_PLAYER := 0.1
+## The highest help_tax, however many players.
+const HELP_TAX_MAX := 0.5
 
 
-## Map side length for `players` villages: +25 for every 2 players beyond the second.
+## Map side length for `players` villages: MAP_SIZE, plus MAP_SIZE_STEP for each
+## further MAP_SIZE_STEP_PLAYERS villages (a part group counts as a whole).
 static func map_size(players: int) -> int:
-	return MAP_SIZE + 25 * (ceili(clampi(players, 1, MAX_PLAYERS) / 2.0) - 1)
+	var groups := ceili(float(clampi(players, 1, MAX_PLAYERS)) / MAP_SIZE_STEP_PLAYERS)
+	return MAP_SIZE + MAP_SIZE_STEP * (groups - 1)
 
 
 ## Map side lengths a map can have (docs/map-editor-design.md §3). Generated
@@ -42,9 +56,12 @@ static func gen_length_scale(size: int, players: int) -> float:
 	return float(size) / map_size(players)
 
 
-## Tax on resources sent to another village: 10 % per extra player, at most 50 %.
+## Tax on resources sent to another village: HELP_TAX_PER_PLAYER for each
+## player beyond the first, at most HELP_TAX_MAX.
 static func help_tax(players: int) -> float:
-	return minf(0.1 * (players - 1), 0.5)
+	return minf(HELP_TAX_PER_PLAYER * (players - 1), HELP_TAX_MAX)
+
+
 ## Village layout (docs/village-design.md §3.1): T wall tower, W wall, G gate,
 ## H hut, X the town hall (2x2, its anchor the top-left X), P the path cross
 ## joining the gates (its middle is the village centre), blank a free tile a
@@ -976,6 +993,17 @@ const WAVE_BUFFER := 30.0  # seconds after the previous wave is gone
 const WAVE_SPAWN_GAP := 1.1
 const WAVE_HP_GROWTH := 1.12
 const EARLY_CALL_GOLD_PER_SECOND := 0.5
+## Enemies in a wave (wave_size): WAVE_SIZE_BASE plus WAVE_SIZE_PER_WAVE for each wave number.
+const WAVE_SIZE_BASE := 4
+## See WAVE_SIZE_BASE.
+const WAVE_SIZE_PER_WAVE := 2
+## Map-edge spawn points a wave comes from (wave_spawn_points): WAVE_SPAWN_POINTS_BASE,
+## one more every WAVE_SPAWN_POINTS_EVERY waves, at most WAVE_SPAWN_POINTS_MAX.
+const WAVE_SPAWN_POINTS_BASE := 1
+## See WAVE_SPAWN_POINTS_BASE.
+const WAVE_SPAWN_POINTS_EVERY := 2
+## See WAVE_SPAWN_POINTS_BASE.
+const WAVE_SPAWN_POINTS_MAX := 4
 
 
 ## What a game starts with (START_GOLD, START_FOOD, START_MATERIALS).
@@ -993,12 +1021,17 @@ static func title_backdrop_resources() -> Cost:
 	return Cost.make(TITLE_BACKDROP_GOLD, TITLE_BACKDROP_FOOD, TITLE_BACKDROP_MATERIALS)
 
 
+## How many enemies wave n brings to one village (WAVE_SIZE_BASE, ...).
 static func wave_size(n: int) -> int:
-	return 4 + n * 2
+	return WAVE_SIZE_BASE + n * WAVE_SIZE_PER_WAVE
 
 
+## From how many map-edge spawn points wave n comes (WAVE_SPAWN_POINTS_BASE, ...).
 static func wave_spawn_points(n: int) -> int:
-	return mini(1 + n / 2, 4)
+	# Whole steps only: the division rounds down on purpose.
+	@warning_ignore("integer_division")
+	var steps := n / WAVE_SPAWN_POINTS_EVERY
+	return mini(WAVE_SPAWN_POINTS_BASE + steps, WAVE_SPAWN_POINTS_MAX)
 
 
 ## An advancement's icon (art name; tools/art/icons.py, ADV_ICONS, draws one for each).

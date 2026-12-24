@@ -587,7 +587,8 @@ How the UI uses this, by what the player needs to see:
    `Replicator` (per-client snapshots with interest management). Clients run a
    **presentation world**: the same scenes and art, driven by snapshots, with
    simulation scripts inactive.
-7. **Config:** the co-op tunables (`MAX_PLAYERS`, `map_size`, `help_tax`,
+7. **Config:** the co-op tunables (`MAX_PLAYERS`, `map_size` with `MAP_SIZE_STEP*`,
+   `help_tax` with `HELP_TAX_*`,
    `WAVE_EXTRA_PER_PLAYER`, `CARAVAN_SPEED`, `VILLAGE_NAMES`,
    `VILLAGE_COLORS`, and the generator's numbers)
    are in `config.gd`; the ports are in `Net`.

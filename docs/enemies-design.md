@@ -19,12 +19,13 @@ and `packs`), the single tunables in `scripts/core/config.gd` (`WAVE_*`, `MOUNTE
   the time saved, to every village: the reward for confidence, and never while a wave runs. In
   the tutorial the player calls wave 1; after that calling is locked until *Play on*.
   Enemies spawn a gap apart (shorter in co-op, by the village count), the rats of a pack closer.
-- **Size and strength:** `Config.wave_size(n)` grows linearly. Only HP grows with the waves
-  (`WAVE_HP_GROWTH`); damage, speed and loot don't, so a late enemy is a tougher target for the
-  towers, not a different kind of threat, and the player's economy isn't swamped.
-- **Spawn points:** a growing number of edge spawns (picked at random each wave, capped), plus
-  every awake lair of the village's slice. Kinds are shuffled and dealt round-robin over them so
-  every road gets a mixed group.
+- **Size and strength:** `Config.wave_size(n)` grows linearly (`WAVE_SIZE_*`). Only HP grows
+  with the waves (`WAVE_HP_GROWTH`); damage, speed and loot don't, so a late enemy is a tougher
+  target for the towers, not a different kind of threat, and the player's economy isn't swamped.
+- **Spawn points:** a growing number of edge spawns (`Config.wave_spawn_points`,
+  `WAVE_SPAWN_POINTS_*`; picked at random each wave, capped), plus every awake lair of the
+  village's slice. Kinds are shuffled and dealt round-robin over them so every road gets a mixed
+  group.
 - **Make-up** (`Config.wave_composition`): each kind with a `wave_mix` joins from its `from_wave`
   with a `share` that grows per wave up to `max_share`; each present kind gets at least 1;
   `max_count` / `max_count_every` cap a kind (`Config.wave_max_count`). The shares are capped
