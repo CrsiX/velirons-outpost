@@ -693,7 +693,9 @@ func at(tile) -> Vector2:
 
 ## A figure for a cutscene (a cart, a person) standing on `tile`: a sprite of `art`.
 ## Made while a cutscene plays, it goes when that cutscene ends, played out or
-## skipped (`keep`: it stays, and the scenario removes it itself).
+## skipped, lost or won: the scene needs no clean-up of its own (`keep`: it
+## stays, and the scenario removes it itself). One that must leave mid-scene
+## is kept in a list by the scene and goes with drop_actors.
 func actor(art: String, tile: Vector2, keep := false) -> Node2D:
 	var n := Node2D.new()
 	n.position = Iso.to_world(tile)
@@ -706,10 +708,18 @@ func actor(art: String, tile: Vector2, keep := false) -> Node2D:
 
 ## The figures of the cutscene that just ended go (see actor).
 func _drop_scene_actors() -> void:
-	for n in _scene_actors:
+	drop_actors(_scene_actors)
+
+
+## The figures in `list` (actor) go now, those gone already skipped, and
+## `list` is emptied: a scene's figures leaving before it ends. `list` is an
+## untyped Array so both the runner's Array[Node] and a scene's Array[Node2D]
+## pass (a typed parameter takes only its exact element type).
+func drop_actors(list: Array) -> void:
+	for n in list:
 		if is_instance_valid(n):
-			n.queue_free()
-	_scene_actors.clear()
+			(n as Node).queue_free()
+	list.clear()
 
 
 ## Nothing may be built on `tile`: `what` stands there (scenery, an actor).

@@ -112,6 +112,7 @@ func intro(r: ScenarioRunner) -> Array[Dictionary]:
 	var c := r.game.player_village.center
 	var road := r.road_in(c + Vector2i(0, 30), 14)
 	var herald: Vector2 = Vector2(road[road.size() - 4]) if road.size() >= 4 else Vector2(c) + Vector2(0, 6)
+	var lothar: Array[Node2D] = []  # (the herald: he goes before the scene ends)
 	return [
 		{"fade": "out", "time": 0.01},
 		{"camera": r.at(c) + Vector2(0, -60), "zoom": 0.85, "time": 0.01},
@@ -120,13 +121,13 @@ func intro(r: ScenarioRunner) -> Array[Dictionary]:
 		{"fade": "in", "time": 1.4},
 		{"say": "pell", "text": "Home of kings. I sold silk on that square once. Now look at it."},
 		{"say": "brenna", "text": "We camp in the old court district. What's left of the walls will have to do."},
-		{"do": func() -> void: r.mark["actors"] = [r.actor("unit_herald", herald)]},
+		{"do": func() -> void: lothar.append(r.actor("unit_herald", herald))},
 		{"camera": r.at(herald) + Vector2(0, -40), "zoom": 1.15, "time": 2.5},
 		{"say": "", "text": "On the road waits a man in pale colours under a white flag. He bows, deep and slow."},
 		{"say": "lothar", "text": "Dame Brenna Hale. His Majesty bids you welcome home. I am Lothar, herald of the court."},
 		{"say": "brenna", "text": "He gave my company to his crown. Tell him that's no welcome I'll take."},
 		{"say": "lothar", "text": "I shall tell him you are well. He will be glad. I will come again, when you have had time to think."},
-		{"do": func() -> void: _drop_actors(r)},
+		{"do": func() -> void: r.drop_actors(lothar)},
 		{"camera": r.at(c) + Vector2(0, -40), "zoom": 1.1, "time": 2.0},
 		{"say": "idris", "text": "Under the court lie the old crypts. The Evil gathers there, drawn by the dead and by him. As long as they're full, the court is never alone."},
 		{"say": "brenna", "text": "Then we empty them. There's no army to hire here, only us. It will have to be enough."},
@@ -189,7 +190,7 @@ func _offer(r: ScenarioRunner) -> void:
 	var road := r.road_in(c + Vector2i(0, 30), 14)
 	var herald: Vector2 = Vector2(road[road.size() - 4]) if road.size() >= 4 else Vector2(c) + Vector2(0, 6)
 	r.play_scene([
-		{"do": func() -> void: r.mark["actors"] = [r.actor("unit_herald", herald)]},
+		{"do": func() -> void: r.actor("unit_herald", herald)},
 		{"camera": r.at(herald) + Vector2(0, -40), "zoom": 1.15, "time": 2.0},
 		{"say": "", "text": "Lothar comes up the road again, under his white flag."},
 		{"say": "lothar", "text": "His Majesty's words, Dame Brenna: come back to his side. Your rank, your company, your name off that roll. All of it forgiven."},
@@ -197,13 +198,11 @@ func _offer(r: ScenarioRunner) -> void:
 		{"say": "brenna", "text": "My company ...",
 			"choices": [
 				{"text": "Go back to Rhodri's side", "do": func() -> void:
-					_drop_actors(r)
 					r.lose("Brenna went back to Rhodri's side. She knelt before the crown on the field, as her company had, and stood up his.")},
 				{"text": "Refuse", "do": func() -> void: pass},
 			]},
 		{"say": "brenna", "text": "... is out there marching behind his banner, with nothing behind their eyes. Tell him no. Tell him I'm coming for them."},
 		{"say": "lothar", "text": "He will be sorry to hear it. Truly. Good night, Dame Brenna."},
-		{"do": func() -> void: _drop_actors(r)},
 	])
 
 
@@ -230,8 +229,6 @@ func on_wave_started(r: ScenarioRunner, n: int) -> void:
 
 ## Rurik is slain: Brenna sees him released.
 func on_poll(r: ScenarioRunner) -> void:
-	if r.cutscene == null:
-		_drop_actors(r)  # (a skipped scene leaves the herald standing)
 	var ru = r.mark.get("rurik")
 	if ru != null and not r.mark.has("rurik down") and (not is_instance_valid(ru) or (ru as Enemy).dead):
 		r.mark["rurik down"] = true
@@ -329,10 +326,3 @@ func _cleared(r: ScenarioRunner) -> int:
 ## The Legion's camps (camps of Legion soldiers; not the lairs).
 func _legion_camps(r: ScenarioRunner) -> Array:
 	return r.game.world.map_objects.filter(func(o: Node) -> bool: return o is MonsterCamp and not (o is MonsterLair) and (o as MonsterCamp).display_name() == "Legion camp")
-
-
-func _drop_actors(r: ScenarioRunner) -> void:
-	for n in r.mark.get("actors", []):
-		if is_instance_valid(n):
-			(n as Node).queue_free()
-	r.mark.erase("actors")

@@ -102,13 +102,14 @@ func intro(r: ScenarioRunner) -> Array[Dictionary]:
 	var gy := _graveyard(r)
 	var grave: Vector2 = r.at(gy.tile) if gy else r.at(c)
 	var field: Vector2 = r.at(_clusters(r)[0]) if not _clusters(r).is_empty() else r.at(c)
+	var priest: Array[Node2D] = []  # (Anselm at his digging: he goes before the scene ends)
 	return [
 		{"fade": "out", "time": 0.01},
 		{"camera": field + Vector2(0, -30), "zoom": 0.9, "time": 0.01},
 		{"title": "The Dead", "sub": "Scenario 6", "time": 3.0},
 		{"say": "", "text": "The plain where the armies of Fiona and Rhodri met. The dead of both sides still lie where they fell, and the dry air keeps them."},
 		{"fade": "in", "time": 1.2},
-		{"do": func() -> void: r.mark["anselm actor"] = r.actor("unit_priest", Vector2(gy.tile) + Vector2(0.6, 0.6) if gy else Vector2(c))},
+		{"do": func() -> void: priest.append(r.actor("unit_priest", Vector2(gy.tile) + Vector2(0.6, 0.6) if gy else Vector2(c)))},
 		{"camera": grave + Vector2(0, -30), "zoom": 1.1, "time": 3.0},
 		{"say": "", "text": "By the broken chapel an old priest is digging a grave, alone."},
 		{"say": "pell", "text": "Father? We're only passing through. East, to the queen's court, if it still exists."},
@@ -116,7 +117,7 @@ func intro(r: ScenarioRunner) -> Array[Dictionary]:
 		{"say": "brenna", "text": "There must be thousands."},
 		{"say": "anselm", "text": "And something walks the field at night and stands them up again. My gravediggers can't go out alone. Help us, knight, and I'll tell you where the court went."},
 		{"say": "anselm", "text": "And the chapel there: it isn't dead, only sleeping. Go and see for yourself."},
-		{"do": func() -> void: _drop_actor(r)},
+		{"do": func() -> void: r.drop_actors(priest)},
 		{"camera": r.at(c) + Vector2(0, -40), "zoom": 1.0, "time": 2.0},
 		{"say": "", "text": "Bury %d of the fallen in the graveyard before too many of them rise, and wake the chapel. Brenna can't be brought back here; Pell and Anselm must not die." % BURY},
 	]
@@ -230,8 +231,6 @@ func on_wave_started(r: ScenarioRunner, n: int) -> void:
 
 ## The chapel awake (once Brenna woke it); the dead raised: too many, lost.
 func on_poll(r: ScenarioRunner) -> void:
-	if r.cutscene == null:
-		_drop_actor(r)  # (a skipped intro leaves him standing)
 	if not r.mark.has("gatherer") and r.game.population.count("gatherer") > 0:
 		r.mark["gatherer"] = true  # (one was recruited: the hint isn't needed)
 	if r.game.is_unlocked("acolyte") and not r.mark.has("chapel scene"):
@@ -453,10 +452,3 @@ func _open_tiles(r: ScenarioRunner) -> Array:
 				out.append(t)
 	r.mark["open"] = out
 	return out.duplicate()
-
-
-func _drop_actor(r: ScenarioRunner) -> void:
-	var n = r.mark.get("anselm actor")
-	if is_instance_valid(n):
-		(n as Node).queue_free()
-	r.mark.erase("anselm actor")

@@ -112,6 +112,7 @@ func intro(r: ScenarioRunner) -> Array[Dictionary]:
 	var road := r.road_in(c + Vector2i(30, 0), 14)
 	var edge: Vector2 = r.at(road[0]) if not road.is_empty() else r.at(c)
 	var gate := Vector2(c) + Vector2(2.6, 0.0)
+	var court: Array[Node2D] = []  # (Fiona and her mages: they go in before the scene ends)
 	return [
 		{"fade": "out", "time": 0.01},
 		{"camera": edge + Vector2(0, -30), "zoom": 0.95, "time": 0.01},
@@ -119,7 +120,7 @@ func intro(r: ScenarioRunner) -> Array[Dictionary]:
 		{"say": "", "text": "A valley hidden in the forest, east of the war. Brenna and Pell come out of the trees with a priest's sealed word."},
 		{"fade": "in", "time": 1.2},
 		{"do": func() -> void:
-			r.mark["actors"] = [r.actor("unit_princess", gate), r.actor("unit_apprentice", gate + Vector2(0.4, -0.7)), r.actor("unit_apprentice", gate + Vector2(0.4, 0.7))]},
+			court.append_array([r.actor("unit_princess", gate), r.actor("unit_apprentice", gate + Vector2(0.4, -0.7)), r.actor("unit_apprentice", gate + Vector2(0.4, 0.7))])},
 		{"camera": r.at(gate) + Vector2(0, -40), "zoom": 1.15, "time": 3.0},
 		{"say": "", "text": "At the gate a woman waits with two mages: red-gold hair, a plain circlet. The old king's daughter."},
 		{"say": "fiona", "text": "Anselm vouches for you. He vouches for everyone. You wear my brother's colours, knight."},
@@ -128,7 +129,7 @@ func intro(r: ScenarioRunner) -> Array[Dictionary]:
 		{"say": "fiona", "text": "You may camp outside the walls. My people take no orders from you. If you want to help, your sword is welcome. Nothing else is."},
 		{"say": "pell", "text": "And my wagon, my lady? Gold buys what it buys, whoever spends it."},
 		{"say": "fiona", "text": "Your wagon may come in, merchant."},
-		{"do": func() -> void: _drop_actors(r)},
+		{"do": func() -> void: r.drop_actors(court)},
 		{"camera": r.at(spec_tent()) + Vector2(0, -40), "zoom": 1.1, "time": 2.0},
 		{"say": "", "text": "Hold the refuge for %d waves while the court mages finish the working that hides the valley, and earn Fiona's trust. Brenna can't be brought back here; Pell and Fiona must not die." % waves.size()},
 	]
@@ -225,8 +226,6 @@ func on_wave_started(r: ScenarioRunner, n: int) -> void:
 ## A druid downed during the grove's wave: lost (one still down from an
 ## earlier wave counts once it stood again).
 func on_poll(r: ScenarioRunner) -> void:
-	if r.cutscene == null:
-		_drop_actors(r)  # (a skipped intro leaves them standing)
 	if not r.mark.has("grove watch") or r.mark.has("grove over"):
 		return
 	var up: Dictionary = r.mark.get("druids up", {})
@@ -354,10 +353,3 @@ func _grove_road(r: ScenarioRunner) -> Vector2i:
 		if Vector2(road[i]).distance_to(Vector2(gr.tile)) < Vector2(road[best]).distance_to(Vector2(gr.tile)):
 			best = i
 	return road[maxi(0, best - 8)]
-
-
-func _drop_actors(r: ScenarioRunner) -> void:
-	for n in r.mark.get("actors", []):
-		if is_instance_valid(n):
-			(n as Node).queue_free()
-	r.mark.erase("actors")

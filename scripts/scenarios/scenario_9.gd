@@ -239,9 +239,11 @@ func outro(r: ScenarioRunner) -> Array[Dictionary]:
 	var stand: Vector2 = Vector2(road[maxi(near - 7, 0)]) if not road.is_empty() else abbey
 	var away: Array = road.slice(maxi(near - 18, 0), maxi(near - 6, 1)) if not road.is_empty() else []
 	away.reverse()
-	var lysa := r.actor("unit_legion_captain_lysa_mounted", stand)
-	r.keep_in_sight(lysa, LYSA_SIGHT)
+	var lysa: Array[Node2D] = []  # (made by the first step, while the scene plays: it goes when the scene ends)
 	var scene: Array[Dictionary] = [
+		{"do": func() -> void:
+			lysa.append(r.actor("unit_legion_captain_lysa_mounted", stand))
+			r.keep_in_sight(lysa[0], LYSA_SIGHT)},
 		{"camera": r.at(c) + Vector2(0, -40), "zoom": 1.15, "time": 2.0},
 		{"say": "", "text": "The priests come out of their church, all of them, and the village gathers round."},
 	]
@@ -256,7 +258,7 @@ func outro(r: ScenarioRunner) -> Array[Dictionary]:
 		{"say": "", "text": "On the north road Lysa stops on her way back into the mist, and turns. For a moment her eyes are her own."},
 		{"say": "lysa", "text": "Hale. We were only to hold you here. Halvard has the main force. He's marching on your home."},
 		{"say": "lysa", "text": "Go home, Brenna. Before I ..."},
-		{"do": func() -> void: r.move_actor(lysa, away, 7.0)},
+		{"do": func() -> void: r.move_actor(lysa[0], away, 7.0)},
 		{"say": "", "text": "The pallor comes back over her face like a tide, and she rides on into the mist."},
 		{"camera": r.at(c) + Vector2(0, -40), "zoom": 1.15, "time": 2.0},
 		{"say": "brenna", "text": "Pell. We have to go back."},

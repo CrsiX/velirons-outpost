@@ -134,11 +134,14 @@ func intro(r: ScenarioRunner) -> Array[Dictionary]:
 func outro(r: ScenarioRunner) -> Array[Dictionary]:
 	var hall := _hall_tile(r)
 	var door := Vector2(hall) + Vector2(1.0, 3.2)
+	var king: Array[Node2D] = []  # (Rhodri: he goes mid-scene)
 	return [
 		{"do": func() -> void: r.dusk(2.0)},
 		{"camera": r.at(hall) + Vector2(0, -40), "zoom": 1.1, "time": 2.5},
 		{"say": "", "text": "The throne hall is empty but for him. His court is gone; his Legion lies in the streets. Rhodri sits on the steps below the throne, alone."},
-		{"do": func() -> void: r.mark["actors"] = [r.actor("unit_legion_king", door + Vector2(0.6, -0.6)), r.actor("unit_princess", door + Vector2(-0.8, 0.8))]},
+		{"do": func() -> void:
+			king.append(r.actor("unit_legion_king", door + Vector2(0.6, -0.6)))
+			r.actor("unit_princess", door + Vector2(-0.8, 0.8))},
 		{"say": "", "text": "Fiona walks in with the First King's Hand."},
 		{"say": "rhodri", "text": "Sister. You came."},
 		{"say": "fiona", "text": "Rhodri. Look at me. Is anything of you still in there?"},
@@ -147,9 +150,7 @@ func outro(r: ScenarioRunner) -> Array[Dictionary]:
 		{"say": "", "text": "Fiona raises the old sword, and brings it down."},
 		{"do": func() -> void:
 			Combat.burst(r.game, "curse", r.at(door), 3.0)
-			var a: Array = r.mark.get("actors", [])
-			if not a.is_empty() and is_instance_valid(a[0]):
-				(a[0] as Node).queue_free()},
+			r.drop_actors(king)},
 		{"say": "", "text": "The crown falls to the floor and breaks into many pieces. Out of them something dark spills across the stones, finds Fiona, and runs into her, through her whole body."},
 		{"do": func() -> void: Combat.burst(r.game, "curse", r.at(door + Vector2(-0.8, 0.8)), 1.6)},
 		{"say": "", "text": "She lets go of the sword. It rings on the floor."},
@@ -214,8 +215,6 @@ func on_wave_started(r: ScenarioRunner, n: int) -> void:
 ## Rhodri, Lothar: found once on the map; Rhodri speaks at half HP; beaten,
 ## he flees; Lothar falls.
 func on_poll(r: ScenarioRunner) -> void:
-	if r.cutscene == null:
-		_drop_actors(r)
 	if not r.mark.has("rhodri sent"):
 		return
 	for who in ["Rhodri", "Lothar"]:
@@ -355,10 +354,3 @@ func _food_spawn(r: ScenarioRunner) -> Vector2i:
 		if best.x < 0 or Vector2(t).distance_to(hall) > Vector2(best).distance_to(hall):
 			best = t
 	return best
-
-
-func _drop_actors(r: ScenarioRunner) -> void:
-	for n in r.mark.get("actors", []):
-		if is_instance_valid(n):
-			(n as Node).queue_free()
-	r.mark.erase("actors")

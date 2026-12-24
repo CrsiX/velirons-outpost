@@ -792,6 +792,11 @@ func _past_scenes(cond: Callable) -> Callable:
 		return cond.call()
 
 
+## The cutscene figures (ScenarioRunner.actor) of `art` on the map now.
+func _figures(art: String) -> Array:
+	return game.world.objects.get_children().filter(func(n: Node) -> bool: return n.get_script() == null and not n.is_queued_for_deletion() and n.get_child_count() > 0 and n.get_child(0) is Sprite2D and (n.get_child(0) as Sprite2D).texture == Art.tex(art))
+
+
 ## Skips the cutscene playing now, if any.
 func _skip_scene() -> void:
 	if sc.cutscene != null:
@@ -1573,14 +1578,14 @@ func _scenario_6() -> void:
 		if c != null and c.line != "":
 			c.advance()  # (the whole line)
 			c.advance()  # (the next step)
-		return sc.mark.has("anselm actor"), 30.0)
+		return not _figures("unit_priest").is_empty(), 30.0)
 	await _skip_scene()
 	Engine.time_scale = 4.0
 	var playing := await wait_until(func() -> bool: return sc.phase == ScenarioRunner.Phase.PLAY, 120.0)
 	await wait(1.0)  # (a few polls)
 	Engine.time_scale = 1.0
 	OS.remove_logger(errors)
-	check(shown and playing and sc.cutscene == null and not sc.mark.has("anselm actor") and errors.seen.is_empty(), "skipped with Anselm standing in it, the intro's figure goes without an error %s" % str(errors.seen))
+	check(shown and playing and sc.cutscene == null and _figures("unit_priest").is_empty() and errors.seen.is_empty(), "skipped with Anselm standing in it, the intro's figure goes without an error %s" % str(errors.seen))
 
 	print("-- scenario 6: setup")
 	await _new_game(6)
@@ -1682,6 +1687,7 @@ func _scenario_6() -> void:
 	check(actors.size() == 4 and is_instance_valid(actors[3]) and Vector2((actors[3] as Node2D).position).distance_to(sc.at(gy.visit_tile())) < 64.0, "Anselm plants the cross there")
 	await frames(3)
 	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Dead: complete", "won: %s" % game.hud.end_screen.title.text)
+	check(actors.size() == 4 and actors.all(func(n: Variant) -> bool: return is_instance_valid(n) and not (n as Node).is_queued_for_deletion()), "the outro's kept figures (the three and the cross) stay behind the win screen")
 
 	print("-- scenario 6: the gravediggers' hint")
 	await _new_game(6)
@@ -1753,8 +1759,11 @@ func _scenario_7() -> void:
 	check(not sc.site("mage_tower").awake and not circle.awake, "the tower and the circle sleep")
 	check(game.waves.scripted.size() == 12 and sc.spec.must_live.has("Fiona"), "twelve waves; Fiona must live")
 	await wait(1.0)
+	var court := [false]
+	sc.cutscene.tapped.connect(func() -> void: court[0] = court[0] or (_figures("unit_princess").size() == 1 and _figures("unit_apprentice").size() == 2))
 	var said := await _watch(sc.cutscene)
 	check(said.has("fiona") and said.has("brenna") and said.has("pell"), "the intro: Fiona at the gate (%s)" % str(said))
+	check(court[0] and _figures("unit_princess").is_empty() and _figures("unit_apprentice").is_empty(), "Fiona and her mages stand at the gate in it, and are gone after it")
 	check(sc.phase == ScenarioRunner.Phase.PLAY and h.home_override == sc.spec.hero_start and is_instance_valid(sc.tent_node), "Brenna camps outside, by her tent")
 	check(h.home() == sc.spec.hero_start and h.grid_pos.distance_to(Vector2(sc.spec.hero_start)) < 0.5, "her post is the tent")
 
@@ -1863,9 +1872,11 @@ func _scenario_8() -> void:
 	check(camps.size() == 2 and camps.all(func(o: MonsterCamp) -> bool: return o.art() == "legion_camp" and o.alive().all(func(e: Enemy) -> bool: return e.kind.begins_with("legion_"))), "two Legion camps at the court's gates")
 	check(h.level == 12 and not sc.spec.hero_revives, "Brenna at level 13, no revive")
 	await wait(1.0)
+	var herald := [false]
+	sc.cutscene.tapped.connect(func() -> void: herald[0] = herald[0] or _figures("unit_herald").size() == 1)
 	var said := await _watch(sc.cutscene)
 	check(said.has("lothar") and said.has("idris") and said.has("brenna"), "the intro: Lothar under his white flag (%s)" % str(said))
-	check(not sc.mark.has("actors"), "the herald is gone after it")
+	check(herald[0] and _figures("unit_herald").is_empty(), "the herald stands on the road in it, and is gone after it")
 
 	print("-- scenario 8: the band")
 	var posts: Array = sc.towers(true).filter(func(b: Building) -> bool: return b.working() and (b as Tower).garrison == null)
@@ -1930,7 +1941,7 @@ func _scenario_8() -> void:
 		t += 0.5
 	check(not game.game_over and sc.phase == ScenarioRunner.Phase.OUTRO, "the three crypts cleared%s" % (" (game over: %s)" % game.hud.end_screen.subtitle.text if game.game_over else ""))
 	check(crypts.all(func(o: Node) -> bool: return (o as MonsterLair).cleared and not (o as MonsterLair).awake), "they stay cleared")
-	check(offer, "Lothar's offer came, and was refused")
+	check(offer and _figures("unit_herald").is_empty(), "Lothar's offer came, and was refused; his figure is gone after it")
 	check((rurik or named.get("Rurik", "") == "legion_champion") and sc.mark.has("rurik down"), "Rurik stood at the third crypt, and fell (seen %s, %s, fell %s)" % [rurik, named.get("Rurik", ""), sc.mark.has("rurik down")])
 	get_tree().node_added.disconnect(count_scene)
 	check(started[0] >= 4, "the scenes between the waves (%d)" % started[0])
@@ -1957,6 +1968,8 @@ func _scenario_8() -> void:
 	await frames(2)
 	await _watch(sc.cutscene, 0)
 	check(await wait_until(func() -> bool: return game.game_over, 3.0) and game.hud.end_screen.subtitle.text.contains("Rhodri's side"), "going back to Rhodri loses (%s)" % game.hud.end_screen.subtitle.text)
+	await frames(2)
+	check(sc.cutscene == null and _figures("unit_herald").is_empty(), "the lost scene's herald goes with it")
 
 	print("-- scenario 8: the intro skipped at once")
 	await _new_game(8, true)
@@ -2529,10 +2542,13 @@ func _s9_drowned() -> void:
 	await wait_until(func() -> bool: return sc.cutscene != null and sc._outro_started, 300.0)
 	guard.queue_free()
 	Engine.time_scale = 1.0
+	var rider := [false]
+	sc.cutscene.tapped.connect(func() -> void: rider[0] = rider[0] or _figures("unit_legion_captain_lysa_mounted").size() == 1)
 	var said := await _watch(sc.cutscene)
 	check(said.has("eldest") and said.has("lysa"), "the outro (%s)" % str(said))
 	await frames(3)
 	check(game.game_over and game.hud.end_screen.won, "won: %s%s" % [game.hud.end_screen.title.text, _s9_why()])
+	check(rider[0] and _figures("unit_legion_captain_lysa_mounted").is_empty(), "Lysa rides in the outro, and is gone once it is over")
 	spare_kinds = []
 
 
@@ -2789,7 +2805,7 @@ func _scenario_10() -> void:
 		await wait(0.5)
 		t += 0.5
 	check(not game.game_over and sc.phase == ScenarioRunner.Phase.OUTRO, "sixteen waves held%s" % (" (game over: %s)" % game.hud.end_screen.subtitle.text if game.game_over else ""))
-	check(demand, "Lothar's demand came, and was refused")
+	check(demand and _figures("unit_herald").is_empty(), "Lothar's demand came, and was refused; his figure is gone after it")
 	check(sc.mark.has("mages") and game.army.units.filter(func(u: MilitaryUnit) -> bool: return u.kind in ["fire_mage", "ice_mage", "healing_mage"]).size() >= 3, "Fiona's three mages joined")
 	check((torben or named.get("Torben", "") == "legion_captain") and (lysa or named.get("Lysa", "") == "legion_captain"), "Torben and Lysa led attacks")
 	check(halvard and rallied and sc.mark.has("halvard down"), "Halvard came, rallied the Legion and fell")
@@ -2904,6 +2920,7 @@ func _scenario_11() -> void:
 	Engine.time_scale = 1.0
 	said = await _watch(sc.cutscene)
 	check(said.has("rhodri") and said.has("cursed"), "Fiona and her brother; the curse (%s)" % str(said))
+	check(_figures("unit_legion_king").is_empty() and _figures("unit_princess").is_empty(), "the outro's figures are gone once it is over")
 	await frames(3)
 	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Crown: complete", "won: %s" % game.hud.end_screen.title.text)
 	check(game.hud.end_screen.main_button.text == "Show campaign map" and game.hud.end_screen.main_button.icon == Art.tex("icon_campaign") and game.hud.end_screen.title_button.is_visible_in_tree(), "the last scenario: Show campaign map, then Main menu")

@@ -212,7 +212,7 @@ func _demand(r: ScenarioRunner) -> void:
 	var road := _north_road(r)
 	var herald: Vector2 = Vector2(road[road.size() - 4]) if road.size() >= 4 else Vector2(r.game.player_village.center) + Vector2(0, -6)
 	r.play_scene([
-		{"do": func() -> void: r.mark["actors"] = [r.actor("unit_herald", herald)]},
+		{"do": func() -> void: r.actor("unit_herald", herald)},
 		{"camera": r.at(herald) + Vector2(0, -40), "zoom": 1.15, "time": 2.0},
 		{"say": "", "text": "Lothar rides up to the gate under his white flag, alone."},
 		{"say": "lothar", "text": "Dame Brenna. His Majesty's last word, and the Legion's marshal behind it. Open your gates and kneel, and your village lives."},
@@ -220,13 +220,11 @@ func _demand(r: ScenarioRunner) -> void:
 		{"say": "brenna", "text": "...",
 			"choices": [
 				{"text": "Open the gates", "do": func() -> void:
-					_drop_actors(r)
 					r.lose("Brenna opened the gates. The village knelt to the crown, and the Legion marched in, in step.")},
 				{"text": "Refuse", "do": func() -> void: pass},
 			]},
 		{"say": "brenna", "text": "These towers kept the wilderness out for a hundred years. They'll keep him out too."},
 		{"say": "lothar", "text": "I hoped you would say yes. I truly did. Farewell, Dame Brenna."},
-		{"do": func() -> void: _drop_actors(r)},
 	])
 
 
@@ -280,8 +278,6 @@ func on_wave_started(r: ScenarioRunner, n: int) -> void:
 
 ## Halvard found once he is on the map; his fall.
 func on_poll(r: ScenarioRunner) -> void:
-	if r.cutscene == null:
-		_drop_actors(r)  # (a skipped scene leaves the herald standing)
 	if r.mark.has("halvard sent") and not r.mark.has("halvard down"):
 		if not r.mark.has("halvard"):
 			var found := r.named_enemy("Halvard")
@@ -393,10 +389,3 @@ func _road_spawn(r: ScenarioRunner, i: int) -> Vector2i:
 	if others.is_empty():
 		return north
 	return others[(i - 1) % others.size()]
-
-
-func _drop_actors(r: ScenarioRunner) -> void:
-	for n in r.mark.get("actors", []):
-		if is_instance_valid(n):
-			(n as Node).queue_free()
-	r.mark.erase("actors")
