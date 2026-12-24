@@ -28,6 +28,8 @@ var _objects_by_index: Dictionary = {}
 var _quiet := true
 var _mine_timer := 0.0
 var pathing: Pathing
+## Every building in the world. Never holds a freed one: remove_building is
+## the only way a building leaves the world, and it takes it out of here first.
 var buildings: Array[Building] = []
 ## Instance ids of what is drawn see-through now (show_through).
 var _see_through: Array[int] = []

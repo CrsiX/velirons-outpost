@@ -1192,9 +1192,7 @@ func unregister(id: int) -> void:
 ## The entity with id `id`, or null (unknown, or freed meanwhile).
 func entity(id: int):
 	var o = _entities.get(id)
-	if o is Object and not is_instance_valid(o):
-		return null
-	return o
+	return o if is_instance_valid(o) else null
 
 
 ## Id to put into a command for `o` (0 = none).

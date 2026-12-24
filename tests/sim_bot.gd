@@ -1666,7 +1666,7 @@ func _run() -> void:
 	await wait(1.0)
 	game.waves.countdown = 99999.0
 	check(had and game.entity(gone_id) == null and not game._entities.has(gone_id), "a dead enemy leaves the entity registry")
-	var stale := game._entities.values().filter(func(o) -> bool: return o is Object and not is_instance_valid(o)).size()
+	var stale := game._entities.values().filter(func(o) -> bool: return not is_instance_valid(o)).size()
 	check(stale == 0, "after the whole run the registry holds no freed entities (%d entries)" % game._entities.size())
 
 	await _test_flee_resume()

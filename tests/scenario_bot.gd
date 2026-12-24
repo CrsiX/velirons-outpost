@@ -1545,6 +1545,24 @@ func _graveyard() -> Graveyard:
 
 
 func _scenario_6() -> void:
+	print("-- scenario 6: a skipped intro")
+	await _new_game(6)
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	var shown := await wait_until(func() -> bool:
+		var c := sc.cutscene
+		if c != null and c.line != "":
+			c.advance()  # (the whole line)
+			c.advance()  # (the next step)
+		return sc.mark.has("anselm actor"), 30.0)
+	await _skip_scene()
+	Engine.time_scale = 4.0
+	var playing := await wait_until(func() -> bool: return sc.phase == ScenarioRunner.Phase.PLAY, 120.0)
+	await wait(1.0)  # (a few polls)
+	Engine.time_scale = 1.0
+	OS.remove_logger(errors)
+	check(shown and playing and sc.cutscene == null and not sc.mark.has("anselm actor") and errors.seen.is_empty(), "skipped with Anselm standing in it, the intro's figure goes without an error %s" % str(errors.seen))
+
 	print("-- scenario 6: setup")
 	await _new_game(6)
 	var v := game.player_village

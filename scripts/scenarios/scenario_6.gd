@@ -457,6 +457,6 @@ func _open_tiles(r: ScenarioRunner) -> Array:
 
 func _drop_actor(r: ScenarioRunner) -> void:
 	var n = r.mark.get("anselm actor")
-	if n is Node and is_instance_valid(n):
+	if is_instance_valid(n):
 		(n as Node).queue_free()
 	r.mark.erase("anselm actor")

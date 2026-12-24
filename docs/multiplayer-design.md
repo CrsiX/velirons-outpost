@@ -493,6 +493,10 @@ How the UI uses this, by what the player needs to see:
     (shared, as the map is shared), public game state (villages standing /
     fallen, wave and countdown, speed, pause, game over), and that player's own
     log lines, toasts and effects.
+- A village id in a snapshot is -1 for "none" (an ownerless building, a wild
+  monster such as a camp's guard or a wrathwood): -1 everywhere means none; 0
+  is the first village, and a client would take a wild monster for one heading
+  there.
 - Clients don't simulate: units glide to their new positions. An animation the
   host's simulation decides (the hero's swing, docs/items-design.md §6.1) comes
   as an effect saying how to play it, and the client plays the frames itself,

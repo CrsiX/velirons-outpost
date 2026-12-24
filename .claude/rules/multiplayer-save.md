@@ -21,6 +21,7 @@ paths:
 Design reasoning: `docs/multiplayer-design.md`, `docs/save-design.md`.
 
 - **Host simulates; clients send commands and receive snapshots** of what their village sees (plus every village's huts and name). Anything a client needs to see goes through the replicator; anything a client does goes through a command.
+- **A village id of -1 means none** in a snapshot (an ownerless building, a wild monster); 0 is the first village.
 - **Only the host sets speed and pauses.** A client's dialogs don't pause the game.
 - **Durable state.** A field that must survive a load needs a line in `SaveGame.capture` and its `_restore_*`. save_bot's round trip (save, load, save again: same body) catches most misses. **Changing the body's layout means bumping `SaveGame.FORMAT`**: old saves are refused, not migrated. Ids are written as plain strings (`String(b.kind)`, a list through `DataTable.plain`; an id is a `StringName` in the game), in snapshots and command arguments too, and read back with `StringName(str(...))`. What goes into the map (its objects' and pieces' dicts, `MapData.map_type`) is the map's stored form and holds plain strings too.
 - **The map is part of a save**, so a change to the map's stored form (new per-tile or per-object data, such as water spawns) also bumps `SaveGame.FORMAT` and means rebaking the title maps (rebake-title-maps skill).

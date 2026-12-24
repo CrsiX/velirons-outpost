@@ -28,6 +28,10 @@ const SORTIE_WALK := 3.0
 const MISSED_STEPS := 2
 ## Seconds the host's raider rides before its wolf falls, and goes on as a goblin, for the client to see each.
 const RIDER_WAIT := 6.0
+## A camp's guard put by the raider, for the client to see that a wild
+## monster heads for no village there either (its kind is in no other check).
+const WILD_KIND := &"witch"
+const WILD_FOE := Vector2(0.0, 1.0)
 
 var role := ""
 var custom := false
@@ -251,16 +255,25 @@ func _host_rays(game: Game, out: bool) -> void:
 
 ## A goblin raider by the client's tower, its wolf slain after a while: the
 ## goblin gets a new number, which the client must take over (_client_rider).
+## Beside it a camp's guard, standing still: a wild monster, with no village
+## (killed with the rider).
 func _host_rider(game: Game) -> void:
 	var v := game.villages[1]
 	var tower := _tower_of(game, v)
 	var rider := _still(game, v, "goblin_raider", tower.act_center() + RAY_FOE)
+	var camps := game.world.map_objects.filter(func(o: MapObject) -> bool: return o is MonsterCamp)
+	var wild := (camps[0] as MonsterCamp).add_guard(WILD_KIND, 1000.0)
+	wild.set_process(false)
+	wild.set_grid_pos(rider.grid_pos + WILD_FOE)
+	check(wild.target_village == null, "a camp's guard heads for no village")
 	await seconds(RIDER_WAIT)
 	var before := rider.uid
 	rider.dismount(null, true)
 	check(rider.kind == &"goblin" and rider.uid != before, "the raider's wolf is slain: a goblin with a new number")
 	await seconds(RIDER_WAIT)
 	rider.take_damage(1e9, null, Damage.Category.PURE)
+	if is_instance_valid(wild) and not wild.dead:
+		wild.take_damage(1e9, null, Damage.Category.PURE)  # (so the client's hero isn't drawn to it)
 	await seconds(1.0)
 
 
@@ -619,6 +632,16 @@ func _client_rider() -> void:
 	var rider := seen[0]
 	var number := rider.uid
 	var id := rider.nid
+	# The camp's guard beside it (_host_rider) is wild here too, not the first village's.
+	var at := rider.grid_pos + WILD_FOE
+	var aims: Array = []
+	var wild := await wait_until(func() -> bool:
+		for e: Enemy in get_tree().get_nodes_in_group("enemies"):
+			if e.kind == WILD_KIND and e.grid_pos.distance_to(at) < 1.0:
+				aims.append(e.target_village.id if e.target_village != null else -1)
+				return true
+		return false, 10.0)
+	check(wild and aims[0] == -1, "a camp's guard heads for no village here either (village %s)" % str(aims))
 	# The client frees it when it dies: the lambdas ask a weak reference, not a captured node.
 	var ref: WeakRef = weakref(rider)
 	var foot := await wait_until(func() -> bool:

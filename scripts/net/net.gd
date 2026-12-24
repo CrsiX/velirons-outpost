@@ -27,7 +27,7 @@ signal go
 enum Role { NONE, HOST, CLIENT }
 
 const GAME_ID := "velirons-outpost"
-const PROTOCOL := 4
+const PROTOCOL := 5
 const GAME_PORT := 47111
 const DISCOVERY_PORT := 47110
 ## The valid UDP port numbers (a join address's port must be one).

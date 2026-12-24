@@ -166,10 +166,10 @@ func _process(delta: float) -> void:
 	# Every entity's state once, then each client's share of it.
 	var all: Array = []  # [nid, type, spawn, state, tile, owner vid, public]
 	for b in game.world.buildings:
-		if b.nid > 0 and is_instance_valid(b) and not b is HallBench:  # (a hall's bench travels in its hall's state)
+		if b.nid > 0 and not b is HallBench:  # (a hall's bench travels in its hall's state; World.buildings holds no freed building)
 			all.append([b.nid, "b", _building_spawn(b), _building_state(b), b.tile, b.village.id if b.village else -1, b is Hut or b is TownHall])
 	for n in get_tree().get_nodes_in_group("replicated"):
-		if n is Building or not is_instance_valid(n) or n.is_queued_for_deletion():
+		if not is_instance_valid(n) or n is Building or n.is_queued_for_deletion():
 			continue
 		var d := _describe(n)
 		if not d.is_empty():
@@ -370,7 +370,7 @@ func _describe(n: Node) -> Array:
 		# A hatched egg's shell stays a while.
 		if e.dead and not e.stays_when_dead():
 			return []
-		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if e.target_village else 0, "c": e.look.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": thief.loot_gold if thief != null else 0, "lc": thief != null and not thief.loot_cargo.is_empty(), "rz": e.is_raised(), "ud": e.is_undead(), "sh": egg != null and egg.shell, "air": e.flight != null and e.flight.is_bat(), "ld": e.flight != null and e.flight.is_landed(), "fd": vulture.meals if vulture != null else 0, "fa": e.is_faded(), "ch": necro.channel_to if necro != null and necro.channel_to != Vector2.INF else null, "dv": int(e.water.state) if e.water != null else 0, "efx": e.fx, "k": String(e.kind), "u": e.uid, "mt": String(e.mount.animal) if e.mount != null else "", "mh": snappedf(e.mount_hp(), 0.5), "mm": e.mount.max_hp if e.mount != null else 0.0, "cg": e.mount != null and e.mount.charge_ready}), e.current_tile(), -1, false]
+		return [e.nid, "e", {"k": String(e.kind), "u": e.uid, "v": e.target_village.id if is_instance_valid(e.target_village) else -1, "c": e.look.color}, _unit_state(e).merged({"hp": snappedf(e.hp, 0.5), "mhp": e.max_hp, "lg": thief.loot_gold if thief != null else 0, "lc": thief != null and not thief.loot_cargo.is_empty(), "rz": e.is_raised(), "ud": e.is_undead(), "sh": egg != null and egg.shell, "air": e.flight != null and e.flight.is_bat(), "ld": e.flight != null and e.flight.is_landed(), "fd": vulture.meals if vulture != null else 0, "fa": e.is_faded(), "ch": necro.channel_to if necro != null and necro.channel_to != Vector2.INF else null, "dv": int(e.water.state) if e.water != null else 0, "efx": e.fx, "k": String(e.kind), "u": e.uid, "mt": String(e.mount.animal) if e.mount != null else "", "mh": snappedf(e.mount_hp(), 0.5), "mm": e.mount.max_hp if e.mount != null else 0.0, "cg": e.mount != null and e.mount.charge_ready}), e.current_tile(), -1, false]
 	if n is Soldier:
 		var s := n as Soldier
 		vid = s.unit.village.id if s.unit.village else -1
@@ -607,7 +607,7 @@ func _spawn(nid: int, type: String, s: Dictionary, st: Dictionary) -> void:
 			e.setup(game, [Vector2i(Vector2(st["p"]).round())] as Array[Vector2i], 1.0, s["k"])
 			e.look.set_color(s.get("c", ""))
 			e.uid = s["u"]
-			e.target_village = game.villages[s["v"]]
+			e.target_village = game.villages[s["v"]] if int(s["v"]) >= 0 else null  # (-1: a wild one, no village)
 			e.nid = nid
 			game.register_as(e, nid)
 			game.world.objects.add_child(e)
