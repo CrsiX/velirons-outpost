@@ -137,8 +137,8 @@ func _pages() -> void:
 	_all_in(_names("buildings"), BuildingData.buildings().map(func(k: StringName) -> String: return BuildingData.find(k).display_name) + ["Wall Tower"], "buildings")
 	_all_in(_names("villagers"), CivilianData.ids().map(func(k: StringName) -> String: return CivilianData.find(k).display_name), "villagers, locked ones too")
 	var modes: Array = []
-	for m in Hero.MODE_NAMES:
-		modes.append("Mode: %s" % m + (" (co-op)" if m == "Support" else ""))
+	for m: Hero.Mode in Hero.Mode.values():
+		modes.append("Mode: %s" % HeroModeData.of(m).display_name + (" (co-op)" if m == Hero.Mode.SUPPORT else ""))
 	_all_in(_names("hero"), ["Hero", "Earning XP"] + modes, "the hero and her modes")
 	_all_in(_names("places"), TreasureData.ids().map(func(id: StringName) -> TreasureData: return TreasureData.find(id)).filter(func(t: TreasureData) -> bool: return not t.campaign).map(func(t: TreasureData) -> String: return t.display_name) + ["Relics", "Monster camp", "Monster lair", "Mine", "Ruined watchtower"], "treasures and places")
 	var relic_names: Array = RelicData.ids().map(func(id: StringName) -> String: return RelicData.find(id).display_name)
@@ -161,6 +161,9 @@ func _pages() -> void:
 	check("3 benches" in _facts("buildings", "Barracks"), "barracks: its levels")
 	check("found first" in _facts("villagers", "Miner"), "miner locked")
 	check(("%d XP for level 2" % HeroData.instance().level_cost(0)) in _facts("hero", "Hero"), "hero: level cost")
+	check(HeroModeData.ids().size() == Hero.Mode.size() and Hero.Mode.values().all(func(m: Hero.Mode) -> bool:
+		var md := HeroModeData.of(m)
+		return md != null and md.display_name != "" and md.word != "" and md.hint != "" and Art.exists(md.icon)), "hero modes: an entry for every Hero.Mode (data/hero_modes/, none more), each with a name, word, hint and icon")
 	check(_hero_xp_match().is_empty(), "HeroData: one xp_ field per XP action, each read by xp_for() (%s)" % [", ".join(_hero_xp_match())])
 	var lair := _facts("places", "Monster lair")
 	check(("wave %d" % Config.LAIR_FROM_WAVE) in lair and "Crypt" in lair, "lairs: their wave and kinds\n%s" % lair)

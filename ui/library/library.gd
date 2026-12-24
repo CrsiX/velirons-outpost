@@ -823,11 +823,12 @@ static func _hero() -> Array[Dictionary]:
 	out.append({"name": h.display_name, "art": "unit_hero",
 		"text": "Your champion: she fights with a sword and can do a little of every villager's job. She eats nothing and needs no hut. Tap her in the top bar to give her orders.",
 		"facts": f})
-	for i in Hero.MODE_NAMES.size():
-		var name := "Mode: %s" % Hero.MODE_NAMES[i]
-		if i == Hero.Mode.SUPPORT:
+	for m: Hero.Mode in Hero.Mode.values():
+		var md := HeroModeData.of(m)
+		var name := "Mode: %s" % md.display_name
+		if m == Hero.Mode.SUPPORT:
 			name += " (co-op)"
-		out.append({"name": name, "art": Hero.MODE_ICONS[i], "text": HeroPanel.MODE_HINTS[i], "facts": PackedStringArray()})
+		out.append({"name": name, "art": md.icon, "text": md.hint, "facts": PackedStringArray()})
 	var xp := PackedStringArray()
 	for a: HeroData.XpAction in HeroData.XpAction.values():
 		xp.append("%s XP %s" % [_n(h.xp_for(a)), XP_WORDS.get(a, HeroData.xp_id(a))])

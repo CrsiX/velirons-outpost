@@ -522,6 +522,14 @@ func _test_help() -> void:
 	hud.hero_panel.refresh()
 	await frames(2)
 	check(hud.hero_panel.support_button.is_visible_in_tree() and v1.village_name in hud.hero_panel.support_button.text and "protects it" in hud.hero_panel.mode_hint.text and hud.hero_panel.mode_word.text == "supporting" and hud.hero_panel.mode_buttons[Hero.Mode.SUPPORT].visible, "the panel shows a second toggle with the village she supports (\"Hero: supporting\", Support icon shown in co-op)")
+	_play_as(v1)
+	hud.hero_panel.visible = true
+	hud.hero_panel.refresh()
+	check(v1.hero.mode != hero.mode and hud.hero_panel.mode_word.text == HeroModeData.of(v1.hero.mode).word and hud.hero_panel.mode_hint.text == HeroModeData.of(v1.hero.mode).hint, "playing the other village, the panel shows that village's hero")
+	_play_as(v0)
+	hud.hero_panel.visible = true
+	hud.hero_panel.refresh()
+	check(hud.hero_panel.mode_word.text == "supporting", "back in the first village, it shows her again")
 	var walk := {"ok": true, "last": hero.grid_pos}
 	var there := await wait_until(func() -> bool:
 		walk["ok"] = walk["ok"] and hero.grid_pos.distance_to(walk["last"]) < 1.0

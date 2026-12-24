@@ -36,12 +36,8 @@ signal changed
 ## Struck down (0 HP).
 signal downed
 
+## How each is shown (name, word, icon, hint) is its HeroModeData.
 enum Mode { PROTECT, BUILD, EXPLORE, GATHER, TRAIN, REST, SUPPORT }
-const MODE_NAMES: Array[String] = ["Protect", "Build", "Explore", "Gather", "Train", "Rest", "Support"]
-## The mode as a word for her panel's title ("Hero: protecting").
-const MODE_WORDS: Array[String] = ["protecting", "building", "exploring", "gathering", "training", "resting", "supporting"]
-## Icon per mode (art/mode_*.svg).
-const MODE_ICONS: Array[String] = ["mode_protect", "mode_build", "mode_explore", "mode_gather", "mode_train", "mode_rest", "mode_support"]
 ## The groups she is always in: an observer for the fog, and a hero for every
 ## village's healing mages.
 const GROUPS: Array[StringName] = [Groups.OBSERVERS, Groups.HEROES]
@@ -155,7 +151,7 @@ func set_mode(m: int) -> void:
 
 
 func mode_name() -> String:
-	return MODE_NAMES[mode]
+	return HeroModeData.of(mode).display_name
 
 
 ## Training grounds where a unit is ready to learn from her, or null.

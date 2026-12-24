@@ -65,8 +65,8 @@ regeneration). The design points behind them:
   a village you aren't playing); "Now: ..." (what she is doing right now) with a one-line hint for
   the mode; for Train, the unit, its progress and her leftover XP and the pause countdown; *Go to
   hero* (the H key), which goes to where she fell while she is downed.
-- **Mode icons** (`Hero.MODE_ICONS`) are wordless on purpose: shield, crossed hammer and saw,
-  globe, wheelbarrow with bones, straw dummy, "Zzz", handshake.
+- **Mode icons** (`HeroModeData.icon`, `data/hero_modes/`) are wordless on purpose: shield,
+  crossed hammer and saw, globe, wheelbarrow with bones, straw dummy, "Zzz", handshake.
 
 ## 4. Modes
 

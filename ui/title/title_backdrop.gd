@@ -170,7 +170,7 @@ func start(g: Game) -> void:
 	g.waves.hold = true  # (no waves: only the scene's enemies)
 	for key in Game.locked_kinds():
 		g.unlock(key)
-	var mode := Hero.MODE_NAMES.find(scene.hero.capitalize())
+	var mode: int = Hero.Mode.get(scene.hero.to_upper(), -1)
 	if mode >= 0:
 		g.hero.set_mode(mode)
 	route = _pick_route(scene.road)

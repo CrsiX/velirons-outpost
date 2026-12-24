@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HeroModeData" format=3 uid="uid://bfqxl3yskhixg"]
+
+[ext_resource type="Script" uid="uid://0dop754rn4be" path="res://scripts/units/hero_mode_data.gd" id="1_mode"]
+
+[resource]
+script = ExtResource("1_mode")
+display_name = "Train"
+word = "training"
+icon = "mode_train"
+hint = "Passes her XP on to the unit at the Training Grounds (free level-ups). Only useful with Training Grounds and a unit stationed there; otherwise she protects the village."

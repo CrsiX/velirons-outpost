@@ -400,9 +400,10 @@ under it.
   `ui/hud/hero_button.tscn`, which shows her XP and her health along its bottom): its title names
   the mode with the mode's icon, then level, HP and XP, her equipment (a slot each, which opens the
   armoury there), one icon button per mode (the current one framed; Support only in co-op), a hint
-  for the mode (`HeroPanel.MODE_HINTS`), *Level up* and a status line, training progress, and *Go
-  to hero*, which also works while she is down (the view goes to where she fell). It refreshes
-  itself (her and the armoury's `changed`, a tick while open); the `Hud` places it under the top
+  for the mode (`HeroModeData.hint`), *Level up* and a status line, training progress, and *Go
+  to hero*, which also works while she is down (the view goes to where she fell). It shows
+  the hero of the village it is bound to (`bind_village`) and refreshes itself (her and the
+  armoury's `changed`, a tick while open); the `Hud` places it under the top
   bar and keeps one corner panel open at a time.
 - **Villager list** (the people button, V; `ui/hud/people_panel.tscn`, a row each,
   `ui/hud/person_row.tscn`): every villager by role with what they are doing (and their HP when

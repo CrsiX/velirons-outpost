@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HeroModeData" format=3 uid="uid://c6fu8kjggsw1b"]
+
+[ext_resource type="Script" uid="uid://0dop754rn4be" path="res://scripts/units/hero_mode_data.gd" id="1_mode"]
+
+[resource]
+script = ExtResource("1_mode")
+display_name = "Rest"
+word = "resting"
+icon = "mode_rest"
+hint = "Walks back to the village centre and rests there, fighting nobody, healing as she idles."

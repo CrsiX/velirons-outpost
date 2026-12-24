@@ -20,7 +20,7 @@ extends Resource
 @export var road := 0
 ## Game speed behind the menu (1.0: normal).
 @export var speed := 1.0
-## The hero's mode (Hero.MODE_NAMES, lower case).
+## The hero's mode (its HeroModeData id: "protect").
 @export var hero := ""
 ## The village's start (Game.start_civilians, Game.start_buildings).
 @export var civilians: Array[StringName] = []

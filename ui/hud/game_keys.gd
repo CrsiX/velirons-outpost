@@ -236,11 +236,11 @@ func hero_level_up() -> void:
 
 ## P / B / E / G / Y / R: the hero switches to that mode now (like her panel's
 ## mode buttons; a toast says so, since the panel may be closed).
-func hero_mode(mode: int) -> void:
+func hero_mode(mode: Hero.Mode) -> void:
 	if game.hero == null:
 		return
 	_do_then("hero_mode", {"mode": mode}, func(_r: Dictionary) -> void:
-		hud.toast("Hero: %s" % Hero.MODE_WORDS[mode]))
+		hud.toast("Hero: %s" % HeroModeData.of(mode).word))
 
 
 # --- the game and the window -----------------------------------------------------------------

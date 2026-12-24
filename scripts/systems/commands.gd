@@ -586,7 +586,7 @@ func _hero_level_up(v: Village, _a: Dictionary) -> Dictionary:
 
 func _hero_mode(v: Village, a: Dictionary) -> Dictionary:
 	var m := int(a.get("mode", -1))
-	if m < 0 or m >= Hero.MODE_NAMES.size():
+	if m < 0 or m >= Hero.Mode.size():
 		return fail("Unknown hero mode")
 	if m == Hero.Mode.SUPPORT:
 		if game.villages.size() < 2:

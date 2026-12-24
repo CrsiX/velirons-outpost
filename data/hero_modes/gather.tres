@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HeroModeData" format=3 uid="uid://ccsg2mah311jw"]
+
+[ext_resource type="Script" uid="uid://0dop754rn4be" path="res://scripts/units/hero_mode_data.gd" id="1_mode"]
+
+[resource]
+script = ExtResource("1_mode")
+display_name = "Gather"
+word = "gathering"
+icon = "mode_gather"
+hint = "Gathers corpses like a gatherer, 2 at a time."

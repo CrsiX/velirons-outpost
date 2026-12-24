@@ -175,7 +175,7 @@ func _scene(i: int) -> void:
 	check(g.backdrop == bd and not g.tutorial_mode and g.disable_fog, "%s: a backdrop game without fog" % name)
 	check(g.map_seed == sc.map_seed and g.map.map_type == sc.map_type, "%s: on its map (%s, seed %d)" % [name, g.map.map_type, g.map_seed])
 	check(not bd.route.is_empty(), "%s: its road (to %s)" % [name, str(bd.route.back()) if not bd.route.is_empty() else "-"])
-	check(g.hero.mode_name().to_lower() == sc.hero, "%s: the hero %s" % [name, g.hero.mode_name()])
+	check(HeroModeData.id(g.hero.mode) == StringName(sc.hero), "%s: the hero %s" % [name, g.hero.mode_name()])
 	var used: Array = []
 	for p in sc.posts:
 		var b := _post(g, p, used)

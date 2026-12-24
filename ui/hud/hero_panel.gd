@@ -4,8 +4,9 @@ extends PanelContainer
 ## HP and XP, her equipment (a slot each; a tap opens the armoury there), one
 ## icon button per mode (the current one framed; Support only in co-op), the
 ## village she supports, Level up, what she is doing, a hint for the mode,
-## training progress and Go to hero. The Hud places it below the top bar and
-## keeps it apart from the other corner panels.
+## training progress and Go to hero. It shows the hero of the village it is
+## bound to (bind_village). How each mode is shown is its HeroModeData. The Hud
+## places it below the top bar and keeps it apart from the other corner panels.
 
 ## A slot was tapped: the armoury for it.
 signal armoury_requested(slot: ItemData.Slot)
@@ -14,16 +15,6 @@ signal failed(error: String)
 ## Go to hero: the view moves to her (Hud.go_to_hero).
 signal go_to_hero_requested
 
-## What each mode does (Hero.Mode order), under the status line.
-const MODE_HINTS: Array[String] = [
-	"Waits in the village centre and fights enemies that come near a gate.",
-	"Builds like a builder, at half speed.",
-	"Explores like an explorer, with a shorter sight range.",
-	"Gathers corpses like a gatherer, 2 at a time.",
-	"Passes her XP on to the unit at the Training Grounds (free level-ups). Only useful with Training Grounds and a unit stationed there; otherwise she protects the village.",
-	"Walks back to the village centre and rests there, fighting nobody, healing as she idles.",
-	"Walks to another village and protects it like at home: its gates, its centre. She keeps her XP and heals there. That village can't give her orders.",
-]
 ## Seconds between refreshes while open (HP, status and training change all the time).
 const TICK := 0.25
 
@@ -57,19 +48,20 @@ func _ready() -> void:
 	PopupStack.register(self, close)
 	mode_buttons.assign([%ProtectButton, %BuildButton, %ExploreButton, %GatherButton, %TrainButton, %RestButton, %SupportModeButton])
 	for i in mode_buttons.size():
-		var b := mode_buttons[i]
-		b.tooltip_text = Hero.MODE_NAMES[i]
+		var mode := i as Hero.Mode
+		var b := mode_buttons[mode]
+		b.tooltip_text = HeroModeData.of(mode).display_name
 		for a: StringName in Hotkeys.HERO_MODES:
-			if Hotkeys.HERO_MODES[a] == i:
+			if Hotkeys.HERO_MODES[a] == mode:
 				b.tooltip_text += " (%s)" % Hotkeys.key_text(a)
-		b.pressed.connect(func() -> void: _do("hero_mode", {"mode": i}))
+		b.pressed.connect(func() -> void: _do("hero_mode", {"mode": mode}))
 	slot_buttons = {ItemData.Slot.WEAPON: %WeaponSlot, ItemData.Slot.ARMOUR: %ArmourSlot, ItemData.Slot.ACCESSORY: %AccessorySlot, ItemData.Slot.MOVEMENT: %MovementSlot}
 	for slot: ItemData.Slot in slot_buttons:
 		slot_buttons[slot].pressed.connect(func() -> void: armoury_requested.emit(slot))
 	close_button.pressed.connect(close)
 	support_button.pressed.connect(func() -> void:
-		var cur: Village = _game.hero.support_target
-		_do("hero_support", {"target": _game.player_village.next_other(cur.id if cur else -1)}))
+		var cur: Village = _village.hero.support_target
+		_do("hero_support", {"target": _village.next_other(cur.id if cur else -1)}))
 	level_button.pressed.connect(func() -> void: _do("hero_level_up"))
 	goto_button.pressed.connect(go_to_hero_requested.emit)
 	visibility_changed.connect(refresh)
@@ -79,7 +71,8 @@ func bind(game: Game) -> void:
 	_game = game
 
 
-## Shows `v`'s hero (the local player's village).
+## Shows `v`'s hero (the local player's village). Its buttons' commands always
+## go to the player's village (Game.command), whichever village it shows.
 func bind_village(v: Village) -> void:
 	if _village:
 		_village.hero.changed.disconnect(refresh)
@@ -109,22 +102,23 @@ func _do(action: String, args := {}) -> void:
 
 
 func refresh() -> void:
-	if not visible or _game == null:
+	if not visible or _game == null or _village == null:
 		return
-	var h: Hero = _game.hero
+	var h := _village.hero
 	stats.text = IconTokens.bbcode("Level %d     {hp} %d / %d     {xp} %d" % [h.level + 1, int(h.hp), int(h.max_hp), h.xp], 17)
 	var top := h.level >= HeroData.instance().max_level - 1
 	level_button.rich_text = "Highest level" if top else "Level up to %d  (%d {xp})" % [h.level + 2, h.level_up_cost()]
 	level_button.disabled = top or not h.can_level_up() or h.village != _game.player_village
 	status.text = "Now: " + h.status_text()
-	mode_icon.texture = Art.tex(Hero.MODE_ICONS[h.mode])
-	mode_word.text = Hero.MODE_WORDS[h.mode]
+	var md := HeroModeData.of(h.mode)
+	mode_icon.texture = Art.tex(md.icon)
+	mode_word.text = md.word
 	name_label.text = "%s:" % h.display_name()
 	for i in mode_buttons.size():
 		var b := mode_buttons[i]
 		b.visible = i != Hero.Mode.SUPPORT or _game.villages.size() > 1  # (single player: nobody to support)
 		UiTheme.style_selected(b, i == h.mode)
-	mode_hint.text = MODE_HINTS[h.mode]
+	mode_hint.text = md.hint
 	equipment.visible = _game.items_enabled()
 	for slot: ItemData.Slot in slot_buttons:
 		var sb := slot_buttons[slot]

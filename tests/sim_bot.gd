@@ -537,7 +537,7 @@ func _run() -> void:
 	await tap(center(hud.top_bar.hero_button))
 	check(hud.hero_panel.visible and hud.hero_panel.mode_word.text == "protecting" and hud.hero_panel.mode_icon.texture == Art.tex("mode_protect"), "tapping the hero button opens her panel: \"Hero: protecting\" with the shield")
 	var shown := hud.hero_panel.mode_buttons.filter(func(b: Button) -> bool: return b.visible)
-	check(shown.size() == Hero.MODE_NAMES.size() - 1 and not hud.hero_panel.mode_buttons[Hero.Mode.SUPPORT].visible and shown.all(func(b: Button) -> bool: return b.text == "" and b.icon != null), "one icon button per mode (no Support in single player)")
+	check(shown.size() == Hero.Mode.size() - 1 and not hud.hero_panel.mode_buttons[Hero.Mode.SUPPORT].visible and shown.all(func(b: Button) -> bool: return b.text == "" and b.icon != null), "one icon button per mode (no Support in single player)")
 	var seen_modes: Array[String] = []
 	var words: Array[String] = []
 	for i in [Hero.Mode.BUILD, Hero.Mode.EXPLORE, Hero.Mode.GATHER, Hero.Mode.TRAIN, Hero.Mode.REST, Hero.Mode.PROTECT]:
