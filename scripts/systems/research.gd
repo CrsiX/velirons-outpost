@@ -220,7 +220,7 @@ func cancel() -> void:
 	var back := cancel_refund()
 	if not back.is_empty():
 		village.economy.refund(back, "research")
-	village.events.info("Research of %s called off: %s back" % [AdvancementData.find(current).display_name, Config.cost_text(back) if not back.is_empty() else "nothing"])
+	village.events.info("Research of %s called off: %s back" % [AdvancementData.find(current).display_name, Cost.dict_text(back) if not back.is_empty() else "nothing"])
 	current = &""
 	progress = 0.0
 	paid = {}

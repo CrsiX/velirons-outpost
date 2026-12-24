@@ -952,16 +952,6 @@ static func wave_spawn_points(n: int) -> int:
 	return mini(1 + n / 2, 4)
 
 
-## A cost for the UI, with icons: "60 {gold}, 30 {materials}" (a RichButton, or
-## IconTokens.bbcode, draws the tokens as icons). For the log use cost_text.
-static func cost_icons(cost: Dictionary) -> String:
-	var parts: PackedStringArray = []
-	for res in ["gold", "food", "materials"]:
-		if cost.has(res):
-			parts.append("%d {%s}" % [cost[res], res])
-	return "  ".join(parts)
-
-
 ## An advancement's icon (art name; tools/art/icons.py, ADV_ICONS, draws one for each).
 static func advancement_icon(id: StringName) -> String:
 	return "adv_" + String(id)
@@ -970,11 +960,3 @@ static func advancement_icon(id: StringName) -> String:
 ## An advancement category's emblem (art name; tools/art/icons.py, ADV_CATEGORY_EMBLEMS).
 static func advancement_category_icon(category: AdvancementData.Category) -> String:
 	return "adv_cat_" + AdvancementData.category_id(category)
-
-
-static func cost_text(cost: Dictionary) -> String:
-	var parts: PackedStringArray = []
-	for res in ["gold", "food", "materials"]:
-		if cost.has(res):
-			parts.append("%d %s" % [cost[res], res])
-	return ", ".join(parts)

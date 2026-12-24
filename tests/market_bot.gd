@@ -93,6 +93,11 @@ func _test_config() -> void:
 		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			res_ok = res_ok and Economy.RESOURCES.has(str(p["name"]))
 	check(res_ok, "every resource has its id (Economy.RESOURCES) and its Cost field, and Cost.amount reads it")
+	# The cost texts: a Cost leaves out its zeros, a dictionary shows every id it holds; both in Economy.RESOURCES order.
+	var priced := Cost.make(60, 0, 30)
+	check(priced.text() == "60 gold, 30 materials" and priced.icons() == "60 {gold}  30 {materials}"
+		and Cost.dict_text({"materials": 30, "gold": 60}) == priced.text() and Cost.dict_icons({"materials": 0}) == "0 {materials}",
+		"cost texts: %s / %s" % [priced.text(), priced.icons()])
 	check(CivilianData.find(&"trader").works_at == "market" and CivilianData.find(&"trader").max_count == 1, "the trader works at the market, one per village")
 	for art in ["market", "market_2", "market_3", "unit_trader", "unit_trade_cart", "unit_trade_cart_c0", "salvage"]:
 		check(ResourceLoader.exists("res://art/%s.svg" % art), "art: %s" % art)

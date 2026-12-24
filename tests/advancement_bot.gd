@@ -285,7 +285,7 @@ func _test_research() -> void:
 	var food := v.economy.amount("food")
 	check(int(price.get("food", 0)) > 0 and game.command("research", {"id": "thick_skinned"})["ok"]
 		and is_equal_approx(v.economy.amount("gold"), gold - float(price["gold"])) and is_equal_approx(v.economy.amount("food"), food - float(price["food"])),
-		"a research paid in gold and food (%s)" % Config.cost_text(price))
+		"a research paid in gold and food (%s)" % Cost.dict_text(price))
 	r.progress = AdvancementData.find(&"thick_skinned").time * 0.5
 	var half := {"gold": floori(float(price["gold"]) * 0.5), "food": floori(float(price["food"]) * 0.5)}
 	check(r.cancel_refund() == half, "half done: half of each back (%s)" % str(r.cancel_refund()))

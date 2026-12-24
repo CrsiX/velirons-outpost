@@ -104,7 +104,7 @@ func update_bar(r: Research) -> void:
 	progress.value = r.progress / AdvancementData.find(r.current).time
 	progress.tooltip_text = "%d s left" % ceili(r.time_left())
 	var back := r.cancel_refund()
-	var label := "Cancel  (+%s)" % Config.cost_icons(back) if not back.is_empty() else "Cancel"
+	var label := "Cancel  (+%s)" % Cost.dict_icons(back) if not back.is_empty() else "Cancel"
 	if label != _cancel_label:
 		_cancel_label = label
 		action_button.rich_text = label

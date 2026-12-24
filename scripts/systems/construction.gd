@@ -374,7 +374,7 @@ func order_repair(b: Building) -> bool:
 	var cost := b.repair_cost()
 	if not village.economy.spend(cost, "repairs"):
 		return false
-	village.events.debug("order repair of %s for %s" % [b.label(), Config.cost_text(cost)])
+	village.events.debug("order repair of %s for %s" % [b.label(), Cost.dict_text(cost)])
 	b.start_repair(cost)
 	enqueue(b)
 	village.sound("place")
@@ -622,7 +622,7 @@ func cancel(site: Building) -> void:
 
 ## What a cancel gave back, for the log.
 func _back_text(back: Dictionary) -> String:
-	return "%s back" % Config.cost_text(back) if not back.is_empty() else "too far along, nothing back"
+	return "%s back" % Cost.dict_text(back) if not back.is_empty() else "too far along, nothing back"
 
 
 ## The first bucket that takes `job` on a building of `kind` (the last one,

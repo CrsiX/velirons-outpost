@@ -114,7 +114,7 @@ func _work_info(d: Dictionary) -> void:
 		var good := Economy.id(lot.good)
 		var err := buy_error(good)
 		actions.append({
-			"label": "Buy %s  (%s)" % [Config.cost_icons({good: lot.amount}), Config.cost_icons({"gold": lot.gold})],
+			"label": "Buy %s  (%s)" % [Cost.dict_icons({good: lot.amount}), Cost.dict_icons({"gold": lot.gold})],
 			"disabled": err != "",
 			"action": func() -> void: game.command("trade", {"building": nid, "good": good}),
 		})

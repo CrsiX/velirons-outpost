@@ -890,7 +890,7 @@ static func _places() -> Array[Dictionary]:
 		restore[res] = roundi(tower_cost[res] * Config.REPAIR_SHARE)
 	out.append({"name": "Ruined watchtower", "art": "watchtower_ruin",
 		"text": "An old watchtower, fallen apart. Only the hero can claim it (Explore mode); then a builder restores it, and it's yours.",
-		"facts": PackedStringArray(["Claiming takes %s s" % _n(Config.RUIN_CLAIM_TIME), "Restoring costs %s (half a watchtower)" % Config.cost_text(restore)])})
+		"facts": PackedStringArray(["Claiming takes %s s" % _n(Config.RUIN_CLAIM_TIME), "Restoring costs %s (half a watchtower)" % Cost.dict_text(restore)])})
 	for id in UnlockSiteData.ids():
 		var s := UnlockSiteData.find(id)
 		out.append({"name": s.display_name, "art": s.art, "text": s.rumour,

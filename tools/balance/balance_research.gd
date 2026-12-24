@@ -47,7 +47,7 @@ func think() -> void:
 			return
 		pick = can[randi() % can.size()]
 		picks.append({"t": snappedf(game.clock, 0.1), "wave": _wave(), "id": pick, "from": can})
-		p.decide("research", "picked %s (%s) out of %s" % [pick, Config.cost_text(_cost_of(pick)), ", ".join(can)])
+		p.decide("research", "picked %s (%s) out of %s" % [pick, Cost.dict_text(_cost_of(pick)), ", ".join(can)])
 	var cost := _cost_of(pick)
 	var gold := int(cost.get("gold", 0))
 	var need := float(gold) + float(_spec.get("reserve", 0.0)) + float(_params["gold_reserve"]) + float(p.military.reserved_gold())
@@ -61,7 +61,7 @@ func think() -> void:
 		return
 	if _cmd("research", {"id": pick})["ok"]:
 		started.append({"t": snappedf(game.clock, 0.1), "wave": _wave(), "id": pick, "gold": gold, "cost": cost})
-		p.decide("research", "researching %s for %s" % [pick, Config.cost_text(cost)])
+		p.decide("research", "researching %s for %s" % [pick, Cost.dict_text(cost)])
 		pick = ""  # (the dice again once it is done: research is one at a time)
 
 

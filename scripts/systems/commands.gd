@@ -668,7 +668,7 @@ func _send_caravan(v: Village, a: Dictionary) -> Dictionary:
 	c.setup(game, v, t, cargo, Relics.help_tax(game))
 	c.nid = game.register(c)
 	game.world.objects.add_child(c)
-	v.events.debug("send %s to %s: %s" % [c.label(), t.village_name, Config.cost_text(cargo)])
+	v.events.debug("send %s to %s: %s" % [c.label(), t.village_name, Cost.dict_text(cargo)])
 	return ok({"caravan": c.uid})
 
 

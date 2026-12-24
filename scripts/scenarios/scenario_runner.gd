@@ -764,7 +764,7 @@ func caravan(near: Vector2i, cargo: Dictionary) -> ScenarioCaravan:
 	var c := ScenarioCaravan.new()
 	c.setup(game, road, cargo)
 	game.world.objects.add_child(c)
-	game.events.info("A guild caravan is on the road with %s" % Config.cost_text(cargo))
+	game.events.info("A guild caravan is on the road with %s" % Cost.dict_text(cargo))
 	return c
 
 

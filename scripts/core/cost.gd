@@ -22,16 +22,37 @@ static func make(p_gold := 0, p_food := 0, p_materials := 0) -> Cost:
 	return c
 
 
+## As text, for amounts kept by resource id as the economy takes them (a
+## refund, a cargo, a repair): "60 gold, 30 materials". Every resource the
+## dictionary holds is shown, 0 too, in Economy.RESOURCES order.
+static func dict_text(amounts: Dictionary) -> String:
+	return ", ".join(_parts(amounts, "%d %s"))
+
+
+## As icons, for amounts kept by resource id (see dict_text):
+## "60 {gold}  30 {materials}".
+static func dict_icons(amounts: Dictionary) -> String:
+	return "  ".join(_parts(amounts, "%d {%s}"))
+
+
+static func _parts(amounts: Dictionary, form: String) -> PackedStringArray:
+	var parts: PackedStringArray = []
+	for res in Economy.RESOURCES:
+		if amounts.has(res):
+			parts.append(form % [amounts[res], res])
+	return parts
+
+
+static func _scaled(v: int, factor: float) -> int:
+	return maxi(1, roundi(float(v) * factor)) if v > 0 else v
+
+
 ## This cost times `factor` (a discount), each amount that isn't 0 at
 ## least 1. A new Cost, or this one for a factor of 1.
 func scaled(factor: float) -> Cost:
 	if is_equal_approx(factor, 1.0):
 		return self
 	return Cost.make(_scaled(gold, factor), _scaled(food, factor), _scaled(materials, factor))
-
-
-static func _scaled(v: int, factor: float) -> int:
-	return maxi(1, roundi(float(v) * factor)) if v > 0 else v
 
 
 ## This cost times `share` (part of a price: a hut's rebuild, a ruin's
@@ -68,21 +89,12 @@ func amount(res: Economy.Res) -> int:
 	return 0
 
 
-## For the log: "60 gold, 30 materials" (the amounts that aren't 0; as
-## Config.cost_text).
+## For the log: "60 gold, 30 materials" (the amounts that aren't 0).
 func text() -> String:
-	var parts: PackedStringArray = []
-	for i in Economy.RESOURCES.size():
-		if amount(i as Economy.Res) != 0:
-			parts.append("%d %s" % [amount(i as Economy.Res), Economy.RESOURCES[i]])
-	return ", ".join(parts)
+	return Cost.dict_text(to_dict())
 
 
-## For the UI, with icon tokens: "60 {gold}  30 {materials}" (as
-## Config.cost_icons).
+## For the UI, with icon tokens: "60 {gold}  30 {materials}" (the amounts
+## that aren't 0; a RichButton, or IconTokens.bbcode, draws the tokens as icons).
 func icons() -> String:
-	var parts: PackedStringArray = []
-	for i in Economy.RESOURCES.size():
-		if amount(i as Economy.Res) != 0:
-			parts.append("%d {%s}" % [amount(i as Economy.Res), Economy.RESOURCES[i]])
-	return "  ".join(parts)
+	return Cost.dict_icons(to_dict())

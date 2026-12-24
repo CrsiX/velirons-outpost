@@ -586,7 +586,7 @@ func info() -> Dictionary:
 	elif tearing_down:
 		lines.append("Tearing down: %d%%" % int(100.0 * work_fraction()))
 		lines.append(_builder_crew_text())
-		lines.append(Config.cost_icons({"materials": teardown_refund()}) + " back when it's done")
+		lines.append(Cost.dict_icons({"materials": teardown_refund()}) + " back when it's done")
 		actions.append({"label": "Stop tear-down", "action": func() -> void: game.command("stop_tear_down", {"building": nid})})
 	var title := display_name()
 	if complete and devastated:
@@ -610,7 +610,7 @@ func add_hp_info(lines: Array[String], actions: Array[Dictionary]) -> void:
 	elif can_repair() and not tearing_down:
 		var cost := repair_cost()
 		actions.append({
-			"label": "Repair (%s)" % Config.cost_icons(cost),
+			"label": "Repair (%s)" % Cost.dict_icons(cost),
 			"disabled": not village.economy.can_afford(cost),
 			"action": func() -> void: game.command("repair", {"building": nid}),
 		})
@@ -635,8 +635,8 @@ func add_cancel_action(lines: Array[String], actions: Array[Dictionary], what: S
 		lines.append("Too far along to get anything back")
 		actions.append({"label": what, "action": press})
 		return
-	lines.append("%s back if you cancel now" % Config.cost_icons(back))
-	actions.append({"label": "%s (+%s)" % [what, Config.cost_icons(back)], "action": press})
+	lines.append("%s back if you cancel now" % Cost.dict_icons(back))
+	actions.append({"label": "%s (+%s)" % [what, Cost.dict_icons(back)], "action": press})
 
 
 ## The panel's last action: tearing it down (after the building's own ones).
@@ -645,7 +645,7 @@ func add_tear_down_action(d: Dictionary) -> void:
 		return
 	var actions: Array[Dictionary] = d["actions"]
 	actions.append({
-		"label": "Tear down (+%s)" % Config.cost_icons({"materials": teardown_refund()}),
+		"label": "Tear down (+%s)" % Cost.dict_icons({"materials": teardown_refund()}),
 		"action": func() -> void: game.command("tear_down", {"building": nid}),
 	})
 

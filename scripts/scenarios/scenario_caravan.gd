@@ -74,7 +74,7 @@ func _arrive() -> void:
 			v.economy.add(k, int(cargo[k]), "trade")
 			parts.append("+%d {%s}" % [int(cargo[k]), k])
 	game.world.float_text(" ".join(parts), position + Vector2(0, -60), UiTheme.GOLD)
-	v.events.info("The guild caravan is in: %s" % Config.cost_text(cargo))
+	v.events.info("The guild caravan is in: %s" % Cost.dict_text(cargo))
 	delivered.emit()
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.8)

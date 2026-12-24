@@ -326,11 +326,11 @@ func details(key: String) -> Dictionary:
 			else:
 				d["desc"] = "Bought at once from the guild's stock, %d at a time. The guild's caravans refill it." % n
 			var err := m.buy_error(arg)
-			buttons.append({"text": "Buy %s  (%s)" % [Config.cost_icons({arg: n}), Config.cost_icons({"gold": lot.gold})], "disabled": err != "", "why": err, "style": "primary",
+			buttons.append({"text": "Buy %s  (%s)" % [Cost.dict_icons({arg: n}), Cost.dict_icons({"gold": lot.gold})], "disabled": err != "", "why": err, "style": "primary",
 				"action": func() -> void: _command("market_buy", {"building": m.nid, "good": arg})})
 			if _game.villages.size() > 1:
 				var ask := n * MarketData.instance().demand_lots
-				buttons.append({"text": "Ask the others for %s" % Config.cost_icons({arg: ask}), "disabled": false, "why": "", "style": "",
+				buttons.append({"text": "Ask the others for %s" % Cost.dict_icons({arg: ask}), "disabled": false, "why": "", "style": "",
 					"action": func() -> void: _command("post_demand", {"good": arg, "amount": ask})})
 		"pile":
 			var lot_n := MarketData.instance().lot
@@ -344,10 +344,10 @@ func details(key: String) -> Dictionary:
 			elif m.worker == null:
 				d["note"] = "No trader: nothing you put up for sale leaves. Recruit one in the Village tab."
 			var err := m.sell_error(arg, lot_n)
-			buttons.append({"text": "Sell %s  (+%s)" % [Config.cost_icons({arg: lot_n}), Config.cost_icons({"gold": gold})], "disabled": err != "", "why": err, "style": "good",
+			buttons.append({"text": "Sell %s  (+%s)" % [Cost.dict_icons({arg: lot_n}), Cost.dict_icons({"gold": gold})], "disabled": err != "", "why": err, "style": "good",
 				"action": func() -> void: _command("market_sell", {"building": m.nid, "good": arg, "amount": lot_n})})
 			var back := mini(lot_n, int(m.pile[arg]))
-			buttons.append({"text": "Take back %s" % Config.cost_icons({arg: maxi(back, lot_n)}), "disabled": m.take_back_error(arg, lot_n) != "", "why": "", "style": "",
+			buttons.append({"text": "Take back %s" % Cost.dict_icons({arg: maxi(back, lot_n)}), "disabled": m.take_back_error(arg, lot_n) != "", "why": "", "style": "",
 				"action": func() -> void: _command("market_take_back", {"building": m.nid, "good": arg, "amount": lot_n})})
 		"offer":
 			var id := key.get_slice(":", 2)
@@ -355,7 +355,7 @@ func details(key: String) -> Dictionary:
 			d["sub"] += "  ·  on offer"
 			d["note"] = "The guild's next caravan brings a new offer."
 			var err := m.item_buy_error(id)
-			buttons.append({"text": "Buy  (%s)" % Config.cost_icons({"gold": Market.offer_price(id)}), "disabled": err != "", "why": err, "style": "primary",
+			buttons.append({"text": "Buy  (%s)" % Cost.dict_icons({"gold": Market.offer_price(id)}), "disabled": err != "", "why": err, "style": "primary",
 				"action": func() -> void: _command("market_buy_item", {"building": m.nid, "item": id}, true)})
 		"relic":
 			_item_text(d, arg)
@@ -363,7 +363,7 @@ func details(key: String) -> Dictionary:
 			if Relics.has_relic(v, arg):
 				d["note"] += " You have one: a second does nothing more."
 			var err := m.item_buy_error(arg)
-			buttons.append({"text": "Buy  (%s)" % Config.cost_icons({"gold": Market.offer_price(arg)}), "disabled": err != "", "why": err, "style": "primary",
+			buttons.append({"text": "Buy  (%s)" % Cost.dict_icons({"gold": Market.offer_price(arg)}), "disabled": err != "", "why": err, "style": "primary",
 				"action": func() -> void: _command("market_buy_item", {"building": m.nid, "item": arg}, true)})
 		"next_relic":
 			d["art"] = "icon_lock"
@@ -384,12 +384,12 @@ func details(key: String) -> Dictionary:
 				else:
 					d["note"] = "The guild pays %d. At %d gold it waits for another player to buy it; you can take it back until then." % [guild, at]
 				var err := m.sell_item_error(arg, at)
-				buttons.append({"text": "Sell for %s" % Config.cost_icons({"gold": at}), "disabled": err != "", "why": err, "style": "good",
+				buttons.append({"text": "Sell for %s" % Cost.dict_icons({"gold": at}), "disabled": err != "", "why": err, "style": "good",
 					"action": func() -> void: _command("market_sell_item", {"building": m.nid, "item": arg, "price": at}, true)})
 			else:
 				d["note"] = "The guild buys it at once; your trader packs it and the gold comes when the caravan reaches the map edge."
 				var err := m.sell_item_error(arg, -1)
-				buttons.append({"text": "Sell to the guild for %s" % Config.cost_icons({"gold": guild}), "disabled": err != "", "why": err, "style": "good",
+				buttons.append({"text": "Sell to the guild for %s" % Cost.dict_icons({"gold": guild}), "disabled": err != "", "why": err, "style": "good",
 					"action": func() -> void: _command("market_sell_item", {"building": m.nid, "item": arg, "price": -1}, true)})
 		"sale":
 			var s := m.sale(int(arg))
@@ -429,7 +429,7 @@ func details(key: String) -> Dictionary:
 				if Relics.is_relic(id) and Relics.has_relic(v, id):
 					d["note"] += " A duplicate: you have one, it does nothing more."
 				var err := m.buy_sale_error(seller, u)
-				buttons.append({"text": "Buy  (%s)" % Config.cost_icons({"gold": int(it["price"])}), "disabled": err != "", "why": err, "style": "primary",
+				buttons.append({"text": "Buy  (%s)" % Cost.dict_icons({"gold": int(it["price"])}), "disabled": err != "", "why": err, "style": "primary",
 					"action": func() -> void: _command("market_buy_sale", {"building": m.nid, "seller": seller, "sale": u}, true)})
 	if key == _waiting_on:
 		for b: Dictionary in buttons:
