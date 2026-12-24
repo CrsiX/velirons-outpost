@@ -4,7 +4,8 @@ extends Node
 ## (open it there, change it, Export over the same file). Run once per
 ## scenario; it never overwrites a map unless asked to:
 ##   godot --headless --path . res://tools/make_scenario_map.tscn -- <scenario number> [--force] [--seed=<n>]
-## (--seed: another seed than MAPS' one, to try maps out.)
+## (--seed: another seed than MAPS' one, to try maps out.) Exits 2 on a bad
+## argument, 1 if the map can't be made or written.
 ##
 ## What each scenario's map starts from: a generated map (type, seed), with
 ## the object kinds in "drop" taken out, and at most "ruins" ruined
@@ -40,6 +41,10 @@ extends Node
 
 const CitadelMap := preload("res://tools/citadel_map.gd")
 const AbbeyMap := preload("res://tools/abbey_map.gd")
+const OPTIONS := {
+	"--force": "write the map even if its file exists (never for a hand-edited one)",
+	"--seed=N": "another seed than MAPS' one, to try maps out",
+}
 
 const MAPS := {
 	1: {"map_type": "temperate", "seed": 8, "name": "Homecoming",
@@ -78,25 +83,32 @@ const MAPS := {
 
 
 func _ready() -> void:
-	var args := OS.get_cmdline_user_args()
-	var n := int(args[0]) if not args.is_empty() else 0
-	if not MAPS.has(n):
-		printerr("usage: -- <scenario number: %s> [--force]" % ", ".join(MAPS.keys().map(func(k: int) -> String: return str(k))))
-		get_tree().quit(2)
+	var numbers := ", ".join(MAPS.keys().map(func(k: int) -> String: return str(k)))
+	var cli := CliArgs.parse("res://tools/make_scenario_map.tscn -- <scenario number: %s> [--force] [--seed=N]" % numbers, OPTIONS, 1)
+	var words := cli.words()
+	var n := 0
+	if words.is_empty():
+		cli.fail("which scenario? (%s)" % numbers)
+	elif not words[0].is_valid_int() or not MAPS.has(words[0].to_int()):
+		cli.fail("no scenario map %s (have: %s)" % [words[0], numbers])
+	else:
+		n = words[0].to_int()
+	var new_seed := cli.int_value("seed", 0)
+	if cli.stop(get_tree()):
 		return
 	var path := Campaign.scenario(n).map_path
-	if FileAccess.file_exists(path) and not args.has("--force"):
+	if FileAccess.file_exists(path) and not cli.has("force"):
 		printerr("%s exists (it may have been edited by hand); add --force to make it again" % path)
 		get_tree().quit(1)
 		return
 	var spec: Dictionary = (MAPS[n] as Dictionary).duplicate(true)
-	for a in args:
-		if a.begins_with("--seed="):  # (trying other seeds: the map's own seed for it, or a layout's)
-			for k in ["citadel", "abbey"]:
-				if spec.has(k):
-					spec[k]["seed"] = int(a.trim_prefix("--seed="))
-			if spec.has("seed"):
-				spec["seed"] = int(a.trim_prefix("--seed="))
+	if cli.has("seed"):
+		# Trying other seeds: the map's own seed for it, or a layout's.
+		for k in ["citadel", "abbey"]:
+			if spec.has(k):
+				spec[k]["seed"] = new_seed
+		if spec.has("seed"):
+			spec["seed"] = new_seed
 	var m: MapData
 	var gen_seed = null
 	if spec.has("citadel"):
@@ -155,12 +167,13 @@ func _ready() -> void:
 		return
 	for pr in MapChecks.run(back["map"]):
 		print("  %s: %s" % [pr["level"], pr["text"]])
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	f.store_string(text)
-	f.close()
+	var why := AtomicFile.write_text(path, text)
+	if why != "":
+		printerr("%s: can't write it (%s)" % [path, why])
+		get_tree().quit(1)
+		return
 	print("%s: written (%dx%d, %d objects)" % [path, m.size, m.size, m.objects.size()])
-	get_tree().quit()
+	get_tree().quit(0)
 
 
 ## Takes out every object of the kinds in `drop`, and all but the `ruins`

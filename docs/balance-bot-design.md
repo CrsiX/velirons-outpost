@@ -245,7 +245,8 @@ silent "no change" (a typo must not look like "no effect"). Once a change is goo
 - **Balance run** (`balance.yml`, started by hand): full games without a wave limit, spread over
   several machines by `--shard`, optional `overrides` with a `label` to test a config change.
   The job `report` merges the results into the report artifact. A machine whose bot crashes or
-  exits non-zero fails its job (the run turns red). Its results are still uploaded and every
+  exits non-zero fails its job (the run turns red); the bot exits 1 also when it can't write a
+  results line or copy a game log (`--logs`), so a lost file is never a silent success. Its results are still uploaded and every
   finished game is already a line in them, so the report covers every game that finished, that
   machine's included; only the games it had not finished yet are missing. Every game also keeps its game
   log and its movement trace (§9); the job `traces` gathers them from the machines into the

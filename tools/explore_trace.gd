@@ -4,6 +4,14 @@ extends Node
 ## every change of target. Prints movement metrics and draws the track over
 ## the map as a PNG. Run as a scene (it needs the autoloads):
 ##   godot --headless --fixed-fps 60 --path . res://tools/explore_trace.tscn -- [--who=explorer|hero] [--seed=N] [--secs=180] [--out=DIR]
+## Exits 2 on a bad option, 1 if the trace can't be written.
+
+const OPTIONS := {
+	"--who=explorer|hero": "who explores (default explorer)",
+	"--seed=N": "the map seed (default 1)",
+	"--secs=S": "game seconds to trace (default 180)",
+	"--out=DIR": "where the CSV and PNG go (default user://explore_trace)",
+}
 
 var game: Game
 var who := "explorer"
@@ -13,15 +21,17 @@ var out_dir := "user://explore_trace"
 
 
 func _ready() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--who="):
-			who = a.substr(6)
-		elif a.begins_with("--seed="):
-			map_seed = int(a.substr(7))
-		elif a.begins_with("--secs="):
-			secs = float(a.substr(7))
-		elif a.begins_with("--out="):
-			out_dir = a.substr(6)
+	var cli := CliArgs.parse("res://tools/explore_trace.tscn -- [options]", OPTIONS)
+	who = cli.choice("who", ["explorer", "hero"], who)
+	map_seed = cli.int_value("seed", map_seed)
+	secs = cli.float_value("secs", secs)
+	out_dir = cli.text("out", out_dir)
+	if secs <= 0.0:
+		cli.fail("--secs must be more than 0")
+	if out_dir == "":
+		cli.fail("--out needs a folder")
+	if cli.stop(get_tree()):
+		return
 	_run.call_deferred()
 
 
@@ -108,12 +118,18 @@ func _run() -> void:
 	print("  reversals (>135 deg per 0.25 s): %d (one every %.1f tiles); sharp turns (60-135 deg): %d; turning %.0f deg per tile" % [reversals, walked / maxf(1.0, reversals), sharp, rad_to_deg(turning) / maxf(0.1, walked)])
 	print("  revealed %d tiles: %.1f per tile walked; farthest %.1f tiles from the village" % [revealed, revealed / maxf(0.1, walked), far])
 	print("TRACE_DATA %s %d %.1f %d %d %d %d %.1f %d %.1f" % [who, map_seed, walked, retargets.size(), backsteps, reversals, sharp, rad_to_deg(turning) / maxf(0.1, walked), revealed, far])
-	DirAccess.make_dir_recursive_absolute(out_dir)
-	var base := "%s/%s_%d" % [out_dir, who, map_seed]
-	_save_csv(base + ".csv", pts, times, retargets)
-	_save_png(base + ".png", pts, rev_at, retargets)
-	print("  wrote %s.csv and %s.png" % [base, base])
 	Engine.time_scale = 1.0
+	var base := "%s/%s_%d" % [out_dir, who, map_seed]
+	var err := DirAccess.make_dir_recursive_absolute(out_dir)
+	if err == OK:
+		err = _save_csv(base + ".csv", pts, times, retargets)
+	if err == OK:
+		err = _save_png(base + ".png", pts, rev_at, retargets)
+	if err != OK:
+		printerr("can't write the trace to %s (%s)" % [out_dir, error_string(err)])
+		get_tree().quit(1)
+		return
+	print("  wrote %s.csv and %s.png" % [base, base])
 	get_tree().quit(0)
 
 
@@ -122,19 +138,24 @@ func _pos_at(pts: Array[Vector2], times: Array[float], t: float) -> Vector2:
 	return pts[clampi(i, 0, pts.size() - 1)]
 
 
-func _save_csv(path: String, pts: Array[Vector2], times: Array[float], retargets: Array) -> void:
+func _save_csv(path: String, pts: Array[Vector2], times: Array[float], retargets: Array) -> Error:
 	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
 	f.store_line("t,x,y")
 	for i in pts.size():
 		f.store_line("%.3f,%.3f,%.3f" % [times[i], pts[i].x, pts[i].y])
 	f.store_line("# retargets: t,x,y,old,new")
 	for r: Array in retargets:
 		f.store_line("# %.3f,%.2f,%.2f,%s,%s" % [r[0], r[1].x, r[1].y, r[2], r[3]])
+	var err := f.get_error()
+	f.close()
+	return err
 
 
 ## The map top-down around the track (explored land lighter), the track in
 ## white, reversals red, re-targets as small yellow ticks, the village blue.
-func _save_png(path: String, pts: Array[Vector2], rev_at: Array[Vector2], retargets: Array) -> void:
+func _save_png(path: String, pts: Array[Vector2], rev_at: Array[Vector2], retargets: Array) -> Error:
 	var lo := pts[0]
 	var hi := pts[0]
 	for p in pts:
@@ -164,7 +185,7 @@ func _save_png(path: String, pts: Array[Vector2], rev_at: Array[Vector2], retarg
 	for p in rev_at:
 		_dot(img, (p + Vector2(0.5, 0.5) - lo) * s, 3, Color.RED)
 	_dot(img, (c + Vector2(0.5, 0.5) - lo) * s, 5, Color(0.3, 0.6, 1.0))
-	img.save_png(path)
+	return img.save_png(path)
 
 
 func _line(img: Image, a: Vector2, b: Vector2, col: Color) -> void:

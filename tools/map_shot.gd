@@ -15,7 +15,8 @@ extends Node
 ##
 ## (A scene, not a --script: config.gd needs the autoloads.)
 ##
-## Usually run through tools/map_shot.sh, which numbers the files.
+## Usually run through tools/map_shot.sh, which numbers the files. Exits 2 on
+## a bad argument, 1 if the map can't be read or the picture written.
 
 const TINT := 0.28  # village colour over its ground
 
@@ -27,10 +28,10 @@ var _img: Image
 
 
 func _ready() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.size() < 2:
-		printerr("usage: -- <players> <out.png> [seed] [scale]")
-		get_tree().quit(2)
+	var cli := CliArgs.parse("res://tools/map_shot.tscn -- <players or map file> <out.png> [seed] [scale] [plan|iso] [map type]", {}, 6)
+	var args := cli.words()
+	_check_args(cli, args)
+	if cli.stop(get_tree()):
 		return
 	var file := args[0] if args[0].ends_with(".json") else ""
 	var players := 1 if file != "" else clampi(int(args[0]), 1, Config.MAX_PLAYERS)
@@ -63,6 +64,23 @@ func _ready() -> void:
 		return
 	print("%s  players %d  seed %d  %s  map %dx%d  image %dx%d  (%.1f s)" % [out, players, seed_value, map_type, m.size, m.size, _img.get_width(), _img.get_height(), (Time.get_ticks_msec() - t0) / 1000.0])
 	get_tree().quit(0)
+
+
+## Refuses words that don't make sense (empty ones mean "the default").
+func _check_args(cli: CliArgs, args: Array[String]) -> void:
+	if args.size() < 2:
+		cli.fail("needs at least <players or map file> and <out.png>")
+		return
+	if not args[0].ends_with(".json") and not args[0].is_valid_int():
+		cli.fail("players: a number or a .json map file, not \"%s\"" % args[0])
+	if args.size() > 2 and args[2] != "" and not args[2].is_valid_int():
+		cli.fail("seed: a whole number, not \"%s\"" % args[2])
+	if args.size() > 3 and args[3] != "" and not args[3].is_valid_float():
+		cli.fail("scale: a number, not \"%s\"" % args[3])
+	if args.size() > 4 and not args[4] in ["", "plan", "iso"]:
+		cli.fail("mode: plan or iso, not \"%s\"" % args[4])
+	if args.size() > 5 and args[5] != "" and not MapTypeData.exists(StringName(args[5])):
+		cli.fail("map type: one of %s, not \"%s\"" % [", ".join(MapTypeData.keys()), args[5]])
 
 
 ## The art `art_name` rasterised at the current scale, flipped if asked:

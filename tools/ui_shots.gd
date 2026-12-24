@@ -139,7 +139,8 @@ extends Node
 ## the game then also shows the library and a portrait picture (cutout on top).
 ##
 ## (A scene, not a --script: config.gd needs the autoloads.) Each picture is
-## <out>/<nn>_<name>.png.
+## <out>/<nn>_<name>.png. Exits 2 on a bad option (an unknown `--only` set
+## too), 1 if a picture can't be written.
 
 ## The kinds the shots look for by name: the one wall, barracks, enemy or
 ## corpse a picture is about.
@@ -153,6 +154,14 @@ const SPIDER_MOTHER := &"spider_mother"
 const GHOUL := &"ghoul"
 const HORSE := &"horse"
 const WOLF := &"wolf"
+const OPTIONS := {
+	"--out=DIR": "where the pictures go (needed)",
+	"--only=SET": "just this set of pictures (the sets are listed in tools/ui_shots.gd)",
+	"--max": "the landscape window maximised to the display",
+	"--size=WxH": "the landscape window's size (default 1280x720)",
+	"--portrait=WxH": "the portrait window's size (default 540x960)",
+	"--cutout=l,t,r,b": "pretend the screen has a camera cutout",
+}
 
 var out := ""
 var only := ""
@@ -162,33 +171,33 @@ var portrait := Vector2i(540, 960)
 var cutout := Vector4.ZERO
 var _cut_layer: CanvasLayer
 var _n := 0
+var _failed := 0
 
 
 func _ready() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--out="):
-			out = a.trim_prefix("--out=")
-		if a.begins_with("--only="):
-			only = a.trim_prefix("--only=")
-		if a == "--max":
-			maximize = true
-		if a.begins_with("--size="):
-			var wh := a.trim_prefix("--size=").split("x")
-			if wh.size() == 2:
-				landscape = Vector2i(int(wh[0]), int(wh[1]))
-		if a.begins_with("--portrait="):
-			var pwh := a.trim_prefix("--portrait=").split("x")
-			if pwh.size() == 2:
-				portrait = Vector2i(int(pwh[0]), int(pwh[1]))
-		if a.begins_with("--cutout="):
-			var v := a.trim_prefix("--cutout=").split_floats(",")
-			if v.size() == 4:
-				cutout = Vector4(v[0], v[1], v[2], v[3])
+	var cli := CliArgs.parse("res://tools/ui_shots.tscn -- --out=DIR [options]", OPTIONS)
+	out = cli.text("out")
+	only = cli.text("only")
+	maximize = cli.has("max")
+	landscape = _size_option(cli, "size", landscape)
+	portrait = _size_option(cli, "portrait", portrait)
+	if cli.has("cutout"):
+		var v: Array = Array(cli.text("cutout").split(",")).map(func(x: String) -> String: return x.strip_edges())
+		if v.size() == 4 and v.all(func(x: String) -> bool: return x.is_valid_float()):
+			cutout = Vector4(float(v[0]), float(v[1]), float(v[2]), float(v[3]))
+		else:
+			cli.fail("--cutout wants four numbers l,t,r,b, not \"%s\"" % cli.text("cutout"))
 	if out == "":
-		printerr("usage: -- --out=<dir>")
-		get_tree().quit(2)
+		cli.fail("--out=DIR is needed")
+	if only != "" and not _sets().any(func(entry: Array) -> bool: return entry[0] == only):
+		cli.fail("--only: no picture set \"%s\" (see tools/ui_shots.gd)" % only)
+	if cli.stop(get_tree()):
 		return
-	DirAccess.make_dir_recursive_absolute(out)
+	var err := DirAccess.make_dir_recursive_absolute(out)
+	if err != OK:
+		printerr("can't make %s (%s)" % [out, error_string(err)])
+		get_tree().quit(1)
+		return
 	if cutout != Vector4.ZERO:
 		_show_cutout(cutout)
 	_run.call_deferred()
@@ -217,136 +226,97 @@ func _show_cutout(v: Vector4) -> void:
 
 func _run() -> void:
 	await _landscape()
-	if only in ["", "title"]:
-		await _title()
-	if only in ["", "editor"]:
-		await _editor()
-	if only in ["", "lobby"]:
-		await _lobby()
-	if only in ["", "game"]:
-		await _game()
-	if only in ["", "swap"]:
-		await _swap()
-	if only in ["", "saves"]:
-		await _saves()
-	if only in ["", "siege"]:
-		await _siege()
-	if only in ["", "town_hall"]:
-		await _town_hall()
-	if only in ["", "market"]:
-		await _market()
-	if only in ["", "fortifications"]:
-		await _fortifications()
-	if only in ["", "banners"]:
-		await _banners()
-	if only in ["", "research"]:
-		await _research()
-	if only in ["", "items"]:
-		await _items()
-	if only in ["", "relics"]:
-		await _relics()
-	if only in ["", "hero_look"]:
-		await _hero_look()
-	if only in ["", "scenario"]:
-		await _scenario()
-	if only in ["", "campaign"]:
-		await _campaign()
-	if only in ["", "away"]:
-		await _away()
-	if only in ["", "exile"]:
-		await _exile()
-	if only in ["", "court"]:
-		await _court()
-	if only == "siren_dive":
-		await _siren_dive()
-	if only == "abbey":
-		await _abbey()
-	if only == "store":
-		await _store()
-	if only in ["", "crown"]:
-		await _crown()
-	if only in ["", "spiders"]:
-		await _spiders()
-	if only in ["", "snakes"]:
-		await _snakes()
-	if only in ["", "undead_spiders"]:
-		await _undead_spiders()
-	if only in ["", "wrathwood"]:
-		await _wrathwood()
-	if only in ["", "vultures"]:
-		await _vultures()
-	if only in ["", "riders"]:
-		await _riders()
-	if only in ["", "death_priest"]:
-		await _death_priest()
-	if only in ["", "ghosts"]:
-		await _ghosts()
-	if only in ["", "ghouls"]:
-		await _ghouls()
-	if only in ["", "picking"]:
-		await _picking()
-	if only in ["", "map"]:
-		await _tactical_map()
-	if only in ["", "upgrade"]:
-		await _upgrade()
-	if only == "upgrade_dialog":
-		await _upgrade_dialog()
-	if only == "hud_overlay":
-		await _hud_overlay()
-	if only == "confirm_dialog":
-		await _confirm_dialog()
-	if only == "settings":
-		await _settings()
-	if only == "hero_panel":
-		await _hero_panel()
-	if only == "people_panel":
-		await _people_panel()
-	if only == "top_bar":
-		await _top_bar()
-	if only == "info_placing":
-		await _info_placing()
-	if only == "toasts_warnings":
-		await _toasts_warnings()
-	if only == "trade_send":
-		await _trade_send()
-	if only == "armoury":
-		await _armoury()
-	if only == "log_keys":
-		await _log_keys()
-	if only == "dock_pages":
-		await _dock_pages()
-	if only == "dock":
-		await _dock()
-	if only == "dock_drag":
-		await _dock_drag()
-	if only == "research_dialog":
-		await _research_dialog()
-	if only == "market_dialog":
-		await _market_dialog()
-	if only == "title_screen":
-		await _title_screen()
-	if only == "multiplayer_menu":
-		await _multiplayer_menu()
-	if only == "library":
-		await _library()
-	if only == "stats":
-		await _stats()
-	if only == "campaign_map":
-		await _campaign_map()
-	if only == "tactical_map":
-		await _tactical_map_chrome()
-	if only == "map_editor":
-		await _map_editor_ui()
-	if only == "scenario_ui":
-		await _scenario_ui()
-	if only == "tutorial_ui":
-		await _tutorial_ui()
-	if only in ["", "portraits"]:
-		await _portraits()
-	if only in ["", "keys"]:
-		await _keys()
+	for entry: Array in _sets():
+		if only == entry[0] or (only == "" and entry[2]):
+			await (entry[1] as Callable).call()
+	if _failed > 0:
+		printerr("%d picture(s) could not be written to %s" % [_failed, out])
+		get_tree().quit(1)
+		return
 	print("done: %d pictures in %s" % [_n, out])
 	get_tree().quit(0)
+
+
+## Every picture set `--only` can pick, in the order the full run takes them:
+## [its name, its function, whether the full run (no --only) takes it].
+func _sets() -> Array:
+	return [
+		["title", _title, true],
+		["editor", _editor, true],
+		["lobby", _lobby, true],
+		["game", _game, true],
+		["swap", _swap, true],
+		["saves", _saves, true],
+		["siege", _siege, true],
+		["town_hall", _town_hall, true],
+		["market", _market, true],
+		["fortifications", _fortifications, true],
+		["banners", _banners, true],
+		["research", _research, true],
+		["items", _items, true],
+		["relics", _relics, true],
+		["hero_look", _hero_look, true],
+		["scenario", _scenario, true],
+		["campaign", _campaign, true],
+		["away", _away, true],
+		["exile", _exile, true],
+		["court", _court, true],
+		["siren_dive", _siren_dive, false],
+		["abbey", _abbey, false],
+		["store", _store, false],
+		["crown", _crown, true],
+		["spiders", _spiders, true],
+		["snakes", _snakes, true],
+		["undead_spiders", _undead_spiders, true],
+		["wrathwood", _wrathwood, true],
+		["vultures", _vultures, true],
+		["riders", _riders, true],
+		["death_priest", _death_priest, true],
+		["ghosts", _ghosts, true],
+		["ghouls", _ghouls, true],
+		["picking", _picking, true],
+		["map", _tactical_map, true],
+		["upgrade", _upgrade, true],
+		["upgrade_dialog", _upgrade_dialog, false],
+		["hud_overlay", _hud_overlay, false],
+		["confirm_dialog", _confirm_dialog, false],
+		["settings", _settings, false],
+		["hero_panel", _hero_panel, false],
+		["people_panel", _people_panel, false],
+		["top_bar", _top_bar, false],
+		["info_placing", _info_placing, false],
+		["toasts_warnings", _toasts_warnings, false],
+		["trade_send", _trade_send, false],
+		["armoury", _armoury, false],
+		["log_keys", _log_keys, false],
+		["dock_pages", _dock_pages, false],
+		["dock", _dock, false],
+		["dock_drag", _dock_drag, false],
+		["research_dialog", _research_dialog, false],
+		["market_dialog", _market_dialog, false],
+		["title_screen", _title_screen, false],
+		["multiplayer_menu", _multiplayer_menu, false],
+		["library", _library, false],
+		["stats", _stats, false],
+		["campaign_map", _campaign_map, false],
+		["tactical_map", _tactical_map_chrome, false],
+		["map_editor", _map_editor_ui, false],
+		["scenario_ui", _scenario_ui, false],
+		["tutorial_ui", _tutorial_ui, false],
+		["portraits", _portraits, true],
+		["keys", _keys, true],
+	]
+
+
+## A `--name=WxH` window size, or `default`.
+func _size_option(cli: CliArgs, name: String, default: Vector2i) -> Vector2i:
+	if not cli.has(name):
+		return default
+	var wh := cli.text(name).split("x")
+	if wh.size() != 2 or not wh[0].is_valid_int() or not wh[1].is_valid_int() or wh[0].to_int() <= 0 or wh[1].to_int() <= 0:
+		cli.fail("--%s wants a size WxH, not \"%s\"" % [name, cli.text(name)])
+		return default
+	return Vector2i(wh[0].to_int(), wh[1].to_int())
 
 
 ## Landscape: maximised with --max, else 1280x720.
@@ -374,8 +344,16 @@ func shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	_n += 1
-	img.save_png(out.path_join("%02d_%s.png" % [_n, name]))
-	print("shot %s" % name)
+	_saved(img.save_png(out.path_join("%02d_%s.png" % [_n, name])), name)
+
+
+## Reports a picture written, or counts one that wasn't (the run then exits 1).
+func _saved(err: Error, name: String) -> void:
+	if err == OK:
+		print("shot %s" % name)
+	else:
+		_failed += 1
+		printerr("shot %s: can't write it (%s)" % [name, error_string(err)])
 
 
 ## A map file to show: two villages on 100x100, saved under your maps.
@@ -4366,8 +4344,7 @@ func _hero_look() -> void:
 		await _frames(5)
 	Engine.time_scale = 1.0
 	_n += 1
-	sheet.save_png(out.path_join("%02d_hero_look_sheet.png" % _n))
-	print("shot hero_look_sheet")
+	_saved(sheet.save_png(out.path_join("%02d_hero_look_sheet.png" % _n)), "hero_look_sheet")
 	g.queue_free()
 	await _frames(3)
 

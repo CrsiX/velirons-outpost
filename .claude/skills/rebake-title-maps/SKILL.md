@@ -9,4 +9,6 @@ The backdrop's maps are baked into `data/title_maps/` (`BakedMap`). After changi
 
 `gd --headless --path . res://tools/bake_title_maps.tscn`
 
+It exits 1 if a map can't be saved (the error names the file).
+
 Tools that need autoloads must run as a scene, not with `-s`. Then run title_bot (run-bots skill) to confirm the maps are up to date, and commit the changed files in `data/title_maps/`.

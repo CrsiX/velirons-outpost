@@ -69,7 +69,7 @@ ui/           the UI as scenes, by feature, scene and script side by side (hud/h
               title/ (title.tscn, backdrop and its scenes' data, start screen ("Loading" autoload), multiplayer menu, save list), library/, stats/, campaign/, tactical_map/,
               scenarios/ (a scenario's card, cutscene, journal page), tutorial/ (the tutorial's card, its skip question),
               editor/ (the map editor's panels and dialogs)
-tools/        gen_art.py (art entry point), art/ (the art generator, by kind), balancing bot (balance_bot.*, balance/ with its tunables in balance_config.gd), map tools, title-map baker, ui_shots, export/stamp scripts, explore_trace
+tools/        gen_art.py (art entry point), art/ (the art generator, by kind), balancing bot (balance_bot.*, balance/ with its tunables in balance_config.gd), map tools, title-map baker, ui_shots, export/stamp scripts, explore_trace, cli_args (every tool's command line)
 data/maps/    built-in map files; data/title_maps/ baked backdrop maps; data/<table>/ tables of kinds, one folder each
 tests/        the bots, run_all.sh, lint.sh, run_net_test.sh
 docs/         design docs and the glossary

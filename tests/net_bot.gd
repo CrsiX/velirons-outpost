@@ -11,6 +11,8 @@ extends Node
 ## With `--resume` the host resumes a saved co-op game of two villages
 ## (docs/save-design.md §6): exactly two players, who swap villages; each
 ## plays its village under their own name in the saved colour.
+## `--port=N` (read by Net) gives each run its own ports. Exits 2 on a bad
+## option.
 
 const HOST_NAME := "Hostwatch"
 const CLIENT_NAME := "Clientvale"
@@ -32,6 +34,12 @@ const RIDER_WAIT := 6.0
 ## monster heads for no village there either (its kind is in no other check).
 const WILD_KIND := &"witch"
 const WILD_FOE := Vector2(0.0, 1.0)
+const OPTIONS := {
+	"--role=host|client": "which side this process plays (needed)",
+	"--custom": "the host picks a map file (three villages)",
+	"--resume": "the host resumes a saved co-op game",
+	"--port=N": "the game's port, discovery on N - 1 (read by Net)",
+}
 
 var role := ""
 var custom := false
@@ -42,13 +50,19 @@ var checks := 0
 
 
 func _ready() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--role="):
-			role = a.trim_prefix("--role=")
-		if a == "--custom":
-			custom = true
-		if a == "--resume":
-			resume = true
+	var cli := CliArgs.parse("res://tests/net_bot.tscn -- --role=host|client [options]", OPTIONS)
+	role = cli.choice("role", ["host", "client"], "")
+	custom = cli.has("custom")
+	resume = cli.has("resume")
+	var port := cli.int_value("port", Net.GAME_PORT)
+	if port < 2 or port > 65535:
+		cli.fail("--port must be between 2 and 65535")
+	if role == "" and not cli.has("role"):
+		cli.fail("--role=host|client is needed")
+	if custom and resume:
+		cli.fail("--custom and --resume don't go together")
+	if cli.stop(get_tree()):
+		return
 	# Survive the switch into the level: another node becomes the "current scene".
 	var stand_in := Node.new()
 	stand_in.name = "StandIn"
@@ -66,10 +80,8 @@ func _ready() -> void:
 		await _host()
 	elif role == "client" and custom:
 		await _client_custom()
-	elif role == "client":
-		await _client()
 	else:
-		print("usage: -- --role=host | --role=client")
+		await _client()
 	_finish()
 
 

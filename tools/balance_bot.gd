@@ -33,10 +33,20 @@ extends Node
 ## unless --require-waves says otherwise).
 
 const SCHEMA := 2
+## Every option the bot knows (unknown ones are refused); `_help` explains them.
+const OPTIONS := {
+	"--map=LIST": "", "--seeds=LIST": "", "--difficulty=LIST": "", "--policy=LIST": "",
+	"--max-waves=N": "", "--max-game-seconds=S": "", "--max-real-seconds=S": "", "--speed=X": "",
+	"--out=FILE": "", "--label=TEXT": "", "--overrides=TEXT": "", "--rev=TEXT": "", "--shard=I/N": "",
+	"--no-detail": "", "--require-waves=N": "", "--save=FILE": "", "--load=FILE": "",
+	"--logs=DIR": "", "--moves=DIR": "",
+}
 
 var _args := {}
 var _out_path := ""
 var _save_error := ""
+## Results or game logs that could not be written (the run then exits 1).
+var _io_failures := 0
 var _load_body: Dictionary = {}
 
 
@@ -45,16 +55,11 @@ func _ready() -> void:
 
 
 func _main() -> void:
-	_args = _parse_args()
-	if _args.has("help") or _args.has("h"):
-		print(_help())
-		get_tree().quit(0)
+	var cli := CliArgs.parse("res://tools/balance_bot.tscn -- [options]", OPTIONS)
+	cli.help = _help()
+	if cli.stop(get_tree()):
 		return
-	for key: String in _args:
-		if not OPTIONS.has(key):
-			push_error("unknown option --%s (see --help)" % key)
-			get_tree().quit(2)
-			return
+	_args = cli.values()
 	if _args.has("load"):
 		var err := _read_load()
 		if err != "":
@@ -87,11 +92,9 @@ func _main() -> void:
 	print("BALANCE DONE: %d run(s), %d failed" % [cases.size() - failed, failed])
 	for line in short:
 		print("BALANCE FAIL: " + line)
-	get_tree().quit(1 if failed > 0 or not short.is_empty() or _save_error != "" else 0)
-
-
-## Every option the bot knows (--help prints them; unknown ones are refused).
-const OPTIONS := ["help", "h", "map", "seeds", "difficulty", "policy", "max-waves", "max-game-seconds", "max-real-seconds", "speed", "out", "label", "overrides", "rev", "shard", "no-detail", "require-waves", "save", "load", "logs", "moves"]
+	if _io_failures > 0:
+		print("BALANCE FAIL: %d file(s) could not be written" % _io_failures)
+	get_tree().quit(1 if failed > 0 or not short.is_empty() or _save_error != "" or _io_failures > 0 else 0)
 
 
 func _help() -> String:
@@ -158,15 +161,6 @@ func _read_load() -> String:
 	_args["seeds"] = str(h["seed"])
 	_args["difficulty"] = str(Settings.NAMES[int(h["difficulty"])]).to_lower()
 	return ""
-
-
-func _parse_args() -> Dictionary:
-	var out := {}
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--"):
-			var kv := a.substr(2).split("=", true, 1)
-			out[kv[0]] = kv[1] if kv.size() > 1 else "true"
-	return out
 
 
 func _list(key: String, all: Array, default: Array) -> Array:
@@ -341,6 +335,7 @@ func _copy_log(game: Game, to: String) -> void:
 	var err := DirAccess.copy_absolute(ProjectSettings.globalize_path(game.game_log.path), to)
 	if err != OK:
 		push_error("can't copy the game log to %s (%s)" % [to, error_string(err)])
+		_io_failures += 1
 
 
 ## --save: writes the game to the file once it has reached the wave cap (the
@@ -453,10 +448,14 @@ func _items_record(player: BalancePlayer) -> Dictionary:
 func _append(rec: Dictionary) -> void:
 	var f := FileAccess.open(_out_path, FileAccess.READ_WRITE if FileAccess.file_exists(_out_path) else FileAccess.WRITE)
 	if f == null:
-		push_error("can't write %s" % _out_path)
+		push_error("can't write %s (%s)" % [_out_path, error_string(FileAccess.get_open_error())])
+		_io_failures += 1
 		return
 	f.seek_end()
 	f.store_line(JSON.stringify(rec))
+	if f.get_error() != OK:
+		push_error("can't write %s (%s)" % [_out_path, error_string(f.get_error())])
+		_io_failures += 1
 	f.close()
 
 
