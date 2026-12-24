@@ -213,7 +213,7 @@ func counter_strike(e: Enemy) -> void:
 
 func _strike(foe: Enemy) -> void:
 	foe.take_damage(damage * (1.0 + Combat.holy_bonus(game, grid_pos)), self, category())  # (a High Priest blesses it)
-	if root_time > 0.0 and not foe.dead and foe.root(root_time):
+	if root_time > 0.0 and not foe.dead and foe.root(root_time, data().root_immunity):
 		village.events.debug("%s roots %s for %.1f s" % [label(), foe.label(), root_time])
 	var burn := data().self_damage
 	if burn > 0.0:

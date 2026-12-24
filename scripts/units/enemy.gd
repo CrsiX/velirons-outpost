@@ -93,6 +93,11 @@ var home_tile := Vector2i.ZERO
 ## Ask is_raised() and is_undead(); make_raised() and make_undead() set it, and
 ## on a co-op client the Replicator.
 var undeath := Undeath.NONE
+## The necromancer kind behind its undeath (make_raised, make_undead): its
+## raised_holy, raised_poison and raised_death count on top of its own resist
+## (damage_factor). A raised mother's eggs and their spiderlings get hers.
+## Null while not undead, and on a co-op client (it works out no damage).
+var raiser: NecromancerData = null
 ## The drain on a raised enemy (make_raised), or null: not draining.
 var decay: EnemyDecay = null
 ## Its wings, bat form, landing and shadow (EnemyFlight), or null: it never flew
@@ -354,11 +359,11 @@ func unslowed_speed() -> float:
 
 ## A thornling's blow roots it in place for `seconds`: it can't walk (_walk_factor),
 ## but fights, casts and shoots on. Not a flyer, not while rooted, and not again
-## until data/summons/thorn.tres root_immunity seconds after a root wore off. Whether it took.
-func root(seconds: float) -> bool:
+## until `immunity` seconds after a root wore off (the thornling's root_immunity). Whether it took.
+func root(seconds: float, immunity: float) -> bool:
 	if dead or flies() or is_rooted() or (status != null and game.clock < status.root_free_at):
 		return false
-	_status().root(seconds)
+	_status().root(seconds, immunity)
 	return true
 
 
@@ -491,18 +496,17 @@ func hurt_by(category: Damage.Category) -> bool:
 
 
 ## What it takes of a hit of `category`: its kind's "resist", and for the
-## raised and undead the necromancer's raised_holy, raised_poison and
+## raised and undead their raiser's raised_holy, raised_poison and
 ## raised_death on top.
 func damage_factor(category: Damage.Category) -> float:
 	var f := data().resist.factor(category)
-	if undeath != Undeath.NONE:
-		var n := EnemyData.find(&"necromancer") as NecromancerData
+	if undeath != Undeath.NONE and raiser != null:
 		if category == Damage.Category.HOLY:
-			f *= n.raised_holy
+			f *= raiser.raised_holy
 		elif category == Damage.Category.POISON:
-			f *= n.raised_poison
+			f *= raiser.raised_poison
 		elif category == Damage.Category.DEATH:
-			f *= n.raised_death
+			f *= raiser.raised_death
 	if category == Damage.Category.HOLY and is_unholy() and game != null:
 		f *= 1.0 + Relics.map_bonus(game, "sun_holy")  # (a Sun disc)
 	return f
@@ -693,9 +697,11 @@ func walk_factor() -> float:
 	return _walk_factor()
 
 
-## Raised from its corpse: `share` of its HP, draining to 0 in `seconds`.
-func make_raised(share: float, seconds: float) -> void:
+## Raised from its corpse by a necromancer of kind `by`: `share` of its HP,
+## draining to 0 in `seconds`.
+func make_raised(by: NecromancerData, share: float, seconds: float) -> void:
 	undeath = Undeath.RAISED
+	raiser = by
 	max_hp *= share
 	hp = max_hp
 	if decay == null:
@@ -706,9 +712,11 @@ func make_raised(share: float, seconds: float) -> void:
 	queue_redraw()
 
 
-## Undead from the start (Undeath): as pale as the raised.
-func make_undead() -> void:
+## Undead from the start (Undeath), from the undeath of `by` (its raiser; null
+## on a co-op client): as pale as the raised.
+func make_undead(by: NecromancerData) -> void:
 	undeath = Undeath.UNDEAD
+	raiser = by
 	modulate = Color(0.7, 1.0, 0.75, 0.8)
 
 

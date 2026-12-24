@@ -129,10 +129,10 @@ func _single() -> void:
 	check(st.value(0, "kill.orc") == 1.0 and st.value(0, "kill_by.tower") == 1.0, "an orc killed by a tower")
 	check((st.villages[0]["towers"] as Dictionary).has(tower.nid), "the tower is in the running for Deadliest tower")
 	var r := game.waves.debug_spawn("skeleton", v)
-	r.undeath = Enemy.Undeath.RAISED
+	r.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 1.0, 1000.0)
 	kill(r, tower)
 	var d := game.waves.debug_spawn("goblin", v)
-	d.make_raised(1.0, 1000.0)
+	d.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 1.0, 1000.0)
 	d.decay.is_crumbling = true
 	kill(d)
 	await frames(2)

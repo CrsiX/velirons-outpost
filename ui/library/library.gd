@@ -470,7 +470,7 @@ static func _water_facts(kind: StringName) -> PackedStringArray:
 	elif e is OctopusData:
 		var oc := e as OctopusData
 		f.append("%d arms reaching %s tiles: each grabs one of ours and drags them into the deep (%s damage per second)" % [oc.arms, _n(oc.arm_range), _n(e.scaled_spell_damage())])
-		f.append("Cut an arm (%s HP) to free whoever it holds; it grows back after %s s" % [_n(EnemyData.find(&"octopus_arm").scaled_hp()), _n(oc.arm_respawn)])
+		f.append("Cut an arm (%s HP) to free whoever it holds; it grows back after %s s" % [_n(EnemyData.find(oc.arm_kind).scaled_hp()), _n(oc.arm_respawn)])
 	if e.corpse:
 		f.append("Its corpse sinks in deep water")
 	return f

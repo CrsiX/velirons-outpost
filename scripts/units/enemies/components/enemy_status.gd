@@ -74,10 +74,10 @@ func end_slow() -> void:
 	enemy.sprite.self_modulate = Color.WHITE
 
 
-## Rooted for `seconds`, and not again until the thornlings' root_immunity after it.
-func root(seconds: float) -> void:
+## Rooted for `seconds`, and not again until `immunity` seconds after it.
+func root(seconds: float, immunity: float) -> void:
 	root_left = seconds
-	root_free_at = enemy.game.clock + seconds + SummonData.find(&"thorn").root_immunity
+	root_free_at = enemy.game.clock + seconds + immunity
 	enemy.queue_redraw()
 
 

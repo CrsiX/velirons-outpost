@@ -36,7 +36,7 @@ var _hidden := 0.0
 func tick(enemy: Enemy, delta: float) -> bool:
 	enemy.self_moved = true
 	if pack == null:
-		pack = VulturePack.new(enemy.game, null)
+		pack = VulturePack.new(enemy.game, enemy.data() as VultureData, null)
 		pack.members.append(enemy)
 	if _base_hp <= 0.0:
 		_base_hp = enemy.max_hp
@@ -103,7 +103,7 @@ func _take_off(enemy: Enemy, next: State) -> void:
 
 
 func _eat(enemy: Enemy, delta: float) -> void:
-	if not VulturePack.edible(_meal_on):
+	if not VulturePack.edible(_meal_on, enemy.data() as VultureData):
 		_take_off(enemy, State.FLY)  # (gone before the meal was done: nothing for it)
 		return
 	if super.tick(enemy, delta):
@@ -120,7 +120,7 @@ func _eat(enemy: Enemy, delta: float) -> void:
 func finish_meal(enemy: Enemy, roll: float) -> void:
 	var vc := enemy.data() as VultureData
 	var c := _meal_on
-	if not VulturePack.edible(c):
+	if not VulturePack.edible(c, vc):
 		return
 	if meals < vc.max_meals:
 		var gain := _base_hp * vc.grow
@@ -153,7 +153,7 @@ func look_scale(enemy: Enemy) -> float:
 func _chasing(enemy: Enemy, chase: float) -> bool:
 	if not is_instance_valid(_foe_hit) or _foe_hit.dead or _sheltered(_foe_hit):
 		return false
-	var anchor := pack.target.grid_pos if VulturePack.edible(pack.target) else _chase_from
+	var anchor := pack.target.grid_pos if VulturePack.edible(pack.target, pack.data) else _chase_from
 	return enemy.grid_pos.distance_to(anchor) <= chase + 2.0 and (_foe_hit.grid_pos as Vector2).distance_to(anchor) <= chase
 
 

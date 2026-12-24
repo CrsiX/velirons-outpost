@@ -33,7 +33,7 @@ extends Resource
 ## Tiles its burst reaches.
 @export var explode_radius := 0.0
 ## Its blows root (the summoner's "root" seconds); a rooted enemy then can't
-## be rooted again for this many seconds (Enemy.root).
+## be rooted again for this many seconds (Summon._strike passes it to Enemy.root).
 @export var root_immunity := 0.0
 ## Its rule under Better targeting (Targeting; docs/advancements-design.md §5).
 @export_enum("default", "weakest", "strongest", "fastest", "group", "pushable", "unholy", "support") var targeting_better := "default"

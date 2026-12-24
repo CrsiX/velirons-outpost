@@ -715,18 +715,19 @@ func _test_effects() -> void:
 	walker.max_hp = 1e9  # (nothing near may kill it meanwhile)
 	walker.hp = walker.max_hp
 	await wait(0.5)
-	check(walker.root(1.0) and walker.is_rooted(), "rooted")
+	var immunity := SummonData.find(&"thorn").root_immunity
+	check(walker.root(1.0, immunity) and walker.is_rooted(), "rooted")
 	var at := walker.grid_pos
 	await wait(0.7)
 	check(walker.grid_pos.distance_to(at) < 0.01, "a rooted enemy doesn't walk")
-	check(not walker.root(1.0), "no root on top of a root")
+	check(not walker.root(1.0, immunity), "no root on top of a root")
 	await wait(0.6)
 	check(not walker.is_rooted() and walker.grid_pos.distance_to(at) > 0.05, "the roots let go: it walks on")
-	check(not walker.root(1.0), "then it is immune for a while")
-	await wait(SummonData.find(&"thorn").root_immunity + 0.2)
-	check(walker.root(0.5), "and can be rooted again after it")
+	check(not walker.root(1.0, immunity), "then it is immune for a while")
+	await wait(immunity + 0.2)
+	check(walker.root(0.5, immunity), "and can be rooted again after it")
 	var gar := game.waves.spawn_at("gargoyle", game.map.edge_spawns[0], game.player_village, 1)
-	check(not gar.root(1.0), "flyers can't be rooted")
+	check(not gar.root(1.0, immunity), "flyers can't be rooted")
 	await clear_enemies()
 	# A summoner in the barracks steps outside and summons there; it can be hit.
 	var su := game.army.recruit("summoner")
@@ -914,7 +915,7 @@ func _test_holy() -> void:
 	h0 = sk.hp
 	sk.take_damage(10.0, null, Damage.Category.HOLY)
 	check(is_equal_approx(h0 - sk.hp, 12.5), "a skeleton takes x1.25")
-	sk.undeath = Enemy.Undeath.RAISED
+	sk.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 1.0, 1000.0)
 	h0 = sk.hp
 	sk.take_damage(10.0, null, Damage.Category.HOLY)
 	check(is_equal_approx(h0 - sk.hp, 25.0), "raised by a necromancer: twice that again")
@@ -1124,7 +1125,7 @@ func _test_death_priest() -> void:
 	# The unholy: no target, no damage, also when raised.
 	var sk := spawn_dummy("skeleton", _near_tower(tw, 1.0), 50.0)
 	var risen := spawn_dummy("goblin", _near_tower(tw, 1.2), 50.0)
-	risen.undeath = Enemy.Undeath.RAISED
+	risen.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 1.0, 1000.0)
 	_drive(tw, u, 1.0)
 	check(not ray.is_focused() and not u.can_face(sk) and not u.can_face(risen) and not u.can_hurt(sk), "it ignores a skeleton and a raised goblin")
 	var h0 := sk.hp

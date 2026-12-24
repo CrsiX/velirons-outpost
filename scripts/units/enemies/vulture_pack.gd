@@ -10,6 +10,8 @@ extends RefCounted
 enum Mode { SEEK, SEARCH, LEAVE }
 
 var game: Game
+## Its birds' kind's data: what they eat, how long they search.
+var data: VultureData
 var members: Array[Enemy] = []
 var target: Corpse = null
 var mode := Mode.SEEK
@@ -20,18 +22,20 @@ var _scan := 0.0
 var _frame := -1
 
 
-func _init(p_game: Game, p_target: Corpse = null) -> void:
+func _init(p_game: Game, p_data: VultureData, p_target: Corpse = null) -> void:
 	game = p_game
+	data = p_data
 	target = p_target
 
 
-## A corpse vultures go for: still lying, not sinking, not of a kind they
-## leave alone (a vulture's, the wrathwood's log). The campaign's fallen too.
-static func edible(c) -> bool:
+## A corpse vultures of `vc` go for: still lying, not sinking, not of a kind
+## they leave alone (its never_eats: a vulture's, the wrathwood's log). The
+## campaign's fallen too.
+static func edible(c, vc: VultureData) -> bool:
 	if not is_instance_valid(c) or c.is_queued_for_deletion():
 		return false
 	var corpse := c as Corpse
-	return not corpse.sinking and not (EnemyData.find(&"vulture") as VultureData).never_eats.has(corpse.kind) and corpse.game.corpses.corpses.has(corpse)
+	return not corpse.sinking and not vc.never_eats.has(corpse.kind) and corpse.game.corpses.corpses.has(corpse)
 
 
 ## Its birds still alive.
@@ -64,14 +68,13 @@ func think(delta: float) -> void:
 	if f == _frame:
 		return
 	_frame = f
-	var vc := EnemyData.find(&"vulture") as VultureData
 	match mode:
 		Mode.SEEK:
-			if not edible(target):
+			if not edible(target, data):
 				target = nearest(middle())
 				if target == null:
 					mode = Mode.SEARCH
-					_search_left = vc.search_time
+					_search_left = data.search_time
 					_scan = 0.0
 					_note("vultures find no corpse and search (%s)")
 				else:
@@ -112,7 +115,7 @@ func nearest(p: Vector2) -> Corpse:
 	var best: Corpse = null
 	var best_d := INF
 	for c in game.corpses.corpses:
-		if edible(c) and c.grid_pos.distance_squared_to(p) < best_d:
+		if edible(c, data) and c.grid_pos.distance_squared_to(p) < best_d:
 			best_d = c.grid_pos.distance_squared_to(p)
 			best = c
 	return best

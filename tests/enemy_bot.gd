@@ -237,6 +237,24 @@ func _test_config() -> void:
 			return md.get(f) == null or md.get(f) != foot.get(f))
 		check(differ.is_empty(), "a %s and the %s it becomes get in, move and belong alike (differ in: %s)" % [id, md.rider, differ])
 	check(riders.has(&"goblin_raider") and riders.has(&"legion_cavalry"), "the rider kinds: %s" % str(riders))
+	# A kind that names another (arm, eggs, hatchling, rider, mount) names one that exists.
+	var named: Array[String] = []
+	for id in EnemyData.ids():
+		var d := EnemyData.find(id)
+		var refs: Array[StringName] = []
+		if d is OctopusData:
+			refs.append((d as OctopusData).arm_kind)
+		if d is SpiderMotherData:
+			refs.append((d as SpiderMotherData).lays)
+		if d is EggData:
+			refs.append((d as EggData).hatch_into)
+		if d is MountedData:
+			refs.append((d as MountedData).rider)
+			refs.append((d as MountedData).mount)
+		for r in refs:
+			named.append("%s>%s" % [id, r])
+			check(EnemyData.exists(r), "%s names the kind %s, which exists" % [id, r])
+	check(named.size() >= 7, "kinds that name others: %s" % str(named))
 
 
 # --- thief ---------------------------------------------------------------------------------------------
@@ -648,7 +666,7 @@ func _test_vampire() -> void:
 	check(not sv.is_slowed() and sv.sprite.self_modulate == Color.WHITE and is_equal_approx(sv.speed, EnemyData.find(&"vampire").speed), "frozen again in the air, landing shakes it off: no slow, no tint, its walking speed")
 	kill(sv)
 	var rv := spawn("vampire", at + Vector2(0.0, 0.6), 10.0)
-	rv.make_raised(0.5, 1000.0)
+	rv.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 0.5, 1000.0)
 	rv.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	check(not rv.dead and absf(rv.hp - rv.max_hp * (EnemyData.find(&"vampire") as VampireData).bat_below) < 0.5 and rv.max_hp < EnemyData.find(&"vampire").hp * 10.0, "a raised vampire too, at a third of its (halved) max HP")
 	kill(rv)
@@ -733,7 +751,7 @@ func _test_vampire() -> void:
 	var nk := spawn("necromancer", at, 10.0)
 	var gb := spawn("goblin", at + Vector2(0.5, 0.0), 10.0)
 	var rg := spawn("goblin", at + Vector2(-0.5, 0.0), 10.0)
-	rg.make_raised(1.0, 1000.0)
+	rg.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 1.0, 1000.0)
 	var hs := [nk.hp, gb.hp, rg.hp]
 	for e in [nk, gb, rg]:
 		e.take_damage(10.0, null, Damage.Category.HOLY)
@@ -1475,7 +1493,7 @@ func _test_vultures() -> void:
 	for c in game.corpses.corpses:
 		if c.kind == "vulture":
 			vc2 = c
-	check(vc2 != null and not VulturePack.edible(vc2), "a dead vulture leaves a corpse that vultures never eat")
+	check(vc2 != null and not VulturePack.edible(vc2, v2.data() as VultureData), "a dead vulture leaves a corpse that vultures never eat")
 	var nec := spawn("necromancer", spot + Vector2(0.5, 0.0))
 	var risen := w.raise_corpse(vc2, nec)
 	kill(nec)
@@ -1491,7 +1509,7 @@ func _test_vultures() -> void:
 	var n_logs := logs.size()
 	vb3.finish_meal(v3, 0.1)
 	await frames(2)
-	check(VulturePack.edible(fallen) == false and logs.slice(n_logs).any(func(l: String) -> bool: return "eaten one of the fallen" in l), "the fallen are edible: an eaten one is lost (logged)")
+	check(VulturePack.edible(fallen, v3.data() as VultureData) == false and logs.slice(n_logs).any(func(l: String) -> bool: return "eaten one of the fallen" in l), "the fallen are edible: an eaten one is lost (logged)")
 	kill(v3)
 	await clear_enemies()
 	await clear_corpses()
@@ -2183,7 +2201,7 @@ func _test_poison() -> void:
 	var sl := spawn("slime3", at + Vector2(2, 0))
 	var gob := spawn("goblin", at + Vector2(3, 0))
 	var raised := spawn("goblin", at + Vector2(4, 0))
-	raised.undeath = Enemy.Undeath.RAISED
+	raised.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 1.0, 1000.0)
 	for e in [sk, sl, gob, raised]:
 		Poison.give(e, 5.0, m)
 	check(Poison.of(sk) == null and Poison.of(sl) == null and Poison.of(raised) == null and Poison.of(gob) != null, "skeletons, slimes and the raised can't be poisoned; a goblin can")
@@ -2549,13 +2567,13 @@ func _test_replicated_undead(rep: Replicator) -> void:
 	var plain := _still("orc", at)
 	var known := _client_copy(rep, plain)
 	check(_in_step(rep, plain, known) and not known.is_raised() and not known.is_undead() and known.modulate == Color.WHITE, "a client's orc: plain")
-	plain.make_raised(0.5, 1000.0)
+	plain.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 0.5, 1000.0)
 	var fresh := _client_copy(rep, plain)
 	_send(rep, plain, known)
 	for c: Enemy in [fresh, known]:
 		check(_in_step(rep, plain, c) and c.is_raised() and not c.is_undead() and c.is_unholy() and c.modulate == pale and is_equal_approx(c.max_hp, plain.max_hp) and c.sprite.texture == Art.tex("unit_orc"), "raised: pale, unholy, at half the HP on a client (%s)" % ("just met" if c == fresh else "known before"))
 	var ling := _still("spiderling", at)
-	ling.make_undead()
+	ling.make_undead(EnemyData.find(&"necromancer") as NecromancerData)
 	var ling2 := _client_copy(rep, ling)
 	check(_in_step(rep, ling, ling2) and ling2.is_undead() and not ling2.is_raised() and ling2.is_unholy() and ling2.modulate == pale, "undead from the start: as pale, but not raised")
 

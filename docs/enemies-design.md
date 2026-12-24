@@ -95,6 +95,9 @@ and `packs`), the single tunables in `scripts/core/config.gd` (`WAVE_*`, `MOUNTE
 - **Holy** (docs/acolyte-design.md §3): the undead and the vampire line take more, the
   Horde a little less; anything a necromancer raised, and anything undead from the start
   (`Enemy.is_undead`: a raised spider mother's eggs and spiderlings), takes another multiplier (`raised_holy`).
+  The multipliers belong to the necromancer kind that raised it (`Enemy.raiser`, kept from
+  `make_raised` and handed down to the eggs and spiderlings), so a second necromancer kind can
+  raise with numbers of its own.
   A ghoul killed by holy damage never rises again (§10.17).
 - **Unholy** (`"unholy": true`): skeleton, ghoul, necromancer, vampire, ghost; raised and undead
   enemies count too (`Enemy.is_unholy`). The Inquisitor's targeting and the Death Priest's tithe

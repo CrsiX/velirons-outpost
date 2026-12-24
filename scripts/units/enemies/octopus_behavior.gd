@@ -8,7 +8,7 @@ extends AquaBehavior
 ## hooked one is pulled towards it (Unit.force_move, into deep water too:
 ## there it drowns; the hero is downed; flyers don't drown), takes
 ## spell_damage per second and fights the arm (Unit.held_by). While reaching
-## or holding, an arm is a target of its own (an "octopus_arm" Enemy, not a
+## or holding, an arm is a target of its own (an Enemy of its arm_kind, not a
 ## wave member): at 0 HP it lets go and is gone for arm_respawn s; its HP is
 ## kept between grapples (no healing). It dives (every arm lets go) for
 ## dive_time s after losing dive_loss of its max HP within dive_window s, and
@@ -69,7 +69,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 
 func _start(enemy: Enemy) -> void:
 	_started = true
-	var hp := EnemyData.find(&"octopus_arm").scaled_hp() * enemy.hp_scale
+	var hp := EnemyData.find(_octo(enemy).arm_kind).scaled_hp() * enemy.hp_scale
 	for i in _octo(enemy).arms:
 		arms.append({"state": Arm.IDLE, "hp": hp, "cd": i * _octo(enemy).arm_stagger, "node": null, "target": null, "tip": enemy.grid_pos, "respawn": 0.0})
 
@@ -93,7 +93,7 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 				a["respawn"] -= delta
 				if a["respawn"] <= 0.0:
 					a["state"] = Arm.IDLE
-					a["hp"] = EnemyData.find(&"octopus_arm").scaled_hp() * enemy.hp_scale
+					a["hp"] = EnemyData.find(_octo(enemy).arm_kind).scaled_hp() * enemy.hp_scale
 					a["cd"] = 0.0
 					home_village(enemy).events.debug("%s grows its arm back" % enemy.label())
 			Arm.IDLE:
@@ -188,14 +188,14 @@ static func _target_ok(t) -> bool:
 
 func _reach(enemy: Enemy, a: Dictionary, t: Node) -> void:
 	var node: Enemy = load("res://scripts/units/enemy.gd").new()
-	node.setup(enemy.game, [enemy.current_tile()] as Array[Vector2i], enemy.hp_scale, "octopus_arm")
-	node.max_hp = EnemyData.find(&"octopus_arm").scaled_hp() * enemy.hp_scale
+	node.setup(enemy.game, [enemy.current_tile()] as Array[Vector2i], enemy.hp_scale, _octo(enemy).arm_kind)
+	node.max_hp = EnemyData.find(_octo(enemy).arm_kind).scaled_hp() * enemy.hp_scale
 	node.hp = a["hp"]
 	node.wave = enemy.wave
 	node.target_village = enemy.target_village
 	node.set_grid_pos(enemy.grid_pos)
 	(node.behavior as ArmBehavior).octopus = enemy
-	node.uid = enemy.game.next_id("octopus_arm")
+	node.uid = enemy.game.next_id(_octo(enemy).arm_kind)
 	node.nid = enemy.game.register(node)
 	enemy.game.world.objects.add_child(node)
 	a["node"] = node

@@ -26,6 +26,7 @@ chance = 0.25
 [resource]
 script = ExtResource("3_bp3lq")
 arms = 8
+arm_kind = &"octopus_arm"
 arm_range = 4.5
 arm_cooldown = 6.0
 arm_stagger = 0.75

@@ -6379,7 +6379,7 @@ func _vultures() -> void:
 	var meal := g.corpses.spawn("goblin", 1, Vector2(road))
 	g.corpses.spawn("orc", 1, Vector2(road) + Vector2(0.8, 0.5))
 	g.corpses.spawn("skeleton", 1, Vector2(road) + Vector2(-0.6, 0.7))
-	var pack := VulturePack.new(g, meal)
+	var pack := VulturePack.new(g, EnemyData.find(&"vulture") as VultureData, meal)
 	var birds: Array[Enemy] = []
 	var from := Vector2(road) + Vector2(-5.0, -4.0)
 	for i in 3:

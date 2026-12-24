@@ -206,7 +206,7 @@ func _vulture_packs(n: int, hp_scale: float) -> Array:
 		return out
 	var by_village := {}
 	for c in game.corpses.corpses:
-		if not VulturePack.edible(c):
+		if not VulturePack.edible(c, vc):
 			continue
 		var best: Village = null
 		for v in game.villages:
@@ -229,7 +229,7 @@ func _vulture_packs(n: int, hp_scale: float) -> Array:
 			var edge := game.world.pathing.sky_edge(target.tile())
 			if edge == Vector2i(-1, -1):
 				continue
-			var pack := VulturePack.new(game, target)
+			var pack := VulturePack.new(game, vc, target)
 			for j in _rng.randi_range(vc.birds.x, vc.birds.y):
 				var sp := _spec("vulture", edge, hp_scale, v)
 				sp["pack"] = pack
@@ -796,7 +796,7 @@ func raise_corpse(c: Corpse, by: Enemy) -> Enemy:
 	var g := _walker(c.kind, c.grid_pos, c.hp_scale, target)
 	g.wave = c.wave
 	var spec := by.data() as NecromancerData
-	g.make_raised(spec.raise_hp, spec.raise_decay)
+	g.make_raised(spec, spec.raise_hp, spec.raise_decay)
 	game.corpses.remove(c)
 	_add_child_of(by, g, target)
 	game.stats.count(target, "necro.raises")
@@ -877,7 +877,7 @@ func lay_eggs(m: Enemy) -> Array[Enemy]:
 		e.follow(PackedVector2Array([pos]))
 		e.wave = m.wave
 		if m.is_raised() or m.is_undead():
-			e.make_undead()
+			e.make_undead(m.raiser)
 		_add_child_of(m, e, target)
 		e.pop_in()
 		out.append(e)
@@ -896,7 +896,7 @@ func hatch(egg: Enemy) -> Enemy:
 	var g := _walker((egg.data() as EggData).hatch_into, egg.grid_pos, egg.hp_scale, target)
 	g.wave = egg.wave
 	if egg.is_undead():
-		g.make_undead()
+		g.make_undead(egg.raiser)
 	_add_child_of(egg, g, target)
 	g.pop_in()
 	target.events.debug("%s hatches: %s" % [egg.label(), g.label()])
@@ -910,7 +910,7 @@ func _on_enemy_killed(g: Enemy) -> void:
 	var gold := g.data().scaled_gold_on_kill()
 	if g.is_raised():
 		# Its gold was paid once already; drained away: nothing.
-		gold = 0 if g.has_decayed() else floori(gold * (EnemyData.find(&"necromancer") as NecromancerData).raise_gold)
+		gold = 0 if g.has_decayed() else floori(gold * g.raiser.raise_gold)
 	var v := _payee(g, g.killer)
 	if g.has_decayed():
 		v.events.debug("%s crumbles to dust" % g.label())

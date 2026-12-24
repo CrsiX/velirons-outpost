@@ -282,7 +282,7 @@ sink time, threat radius, spawn distance from the shore, melee reach, the wave's
 - *The octopus* is up except while it dives; it moves at its speed up or under. An arm takes a
   moment to reach (`arm_reach_speed`) and lets go when its catch gets out of reach. **Arm HP
   grows with the waves** like enemy HP, so arms keep their share of the fight late on. The arm
-  is an `Enemy` of kind `octopus_arm` (no wave member: spawned by the octopus, never counted,
+  is an `Enemy` of the octopus's `arm_kind` (`octopus_arm`; no wave member: spawned by the octopus, never counted,
   pays nothing, leaves no corpse); a hooked unit's `held_by` is the arm, and the hero, soldiers
   and elementals fight it first. The grapple's damage is melee.
 - *Drowning:* a villager dies ("drowned, dragged under by ..."), a soldier is downed, the hero

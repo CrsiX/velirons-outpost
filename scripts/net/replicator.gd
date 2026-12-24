@@ -741,7 +741,7 @@ func _apply_state(o, st: Dictionary, first: bool = false) -> void:
 			en.undeath = Enemy.Undeath.RAISED
 			en.modulate = Color(0.7, 1.0, 0.75, 0.8)
 		if st.get("ud", false) and not en.is_undead():
-			en.make_undead()
+			en.make_undead(null)
 		var egg := en.behavior as EggBehavior
 		if st.get("sh", false) and egg != null:
 			egg.net_shell(en)
