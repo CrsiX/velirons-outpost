@@ -1616,7 +1616,10 @@ func _test_riders() -> void:
 	# end of where it rode never counts as reaching the village.
 	var chase_end := at + Vector2(2.0, 2.0)
 	r2.follow(PackedVector2Array([at, chase_end]))
+	var raider_data := r2.data()
 	r2.dismount(null, true)
+	# Enemy.data() is kept when the kind is set: it follows the change.
+	check(raider_data == EnemyData.find(&"goblin_raider") and r2.kind == &"goblin" and r2.data() == EnemyData.find(&"goblin") and is_equal_approx(r2.max_hp, EnemyData.find(&"goblin").scaled_hp() * r2.hp_scale), "its data follows its kind: a goblin's on foot (%s)" % str(r2.data()))
 	var foot_end: Vector2 = r2.path[r2.path.size() - 1] if not r2.path.is_empty() else chase_end
 	check(foot_end.distance_to(chase_end) > 0.5 and game.world.pathing.enemy_distance(Vector2i(foot_end.round()), -1) == 0, "unhorsed off its road, the goblin heads back along its road to the village (path ends at %s)" % str(foot_end))
 	var h0 := r2.hp
@@ -2634,6 +2637,7 @@ func _test_replicated_riders(rep: Replicator) -> void:
 	check(_in_step(rep, r, r2) and r2.is_mounted() and r2.mount.animal == &"wolf" and r2.mount_hp() == snappedf(r.mount_hp(), 0.5) and r2.mount_hp() < r2.mount.max_hp and r2.mount.max_hp == r.mount.max_hp and r2.hp == r2.max_hp and r2.mount.charge_ready and r2.sprite.texture == Art.tex("unit_goblin_raider"), "a client's raider: its hurt wolf (%.0f of %.0f HP) and its charge" % [r2.mount_hp(), r2.mount.max_hp])
 	r.dismount(null, true)
 	_send(rep, r, r2)
+	check(r2.data() == EnemyData.find(&"goblin"), "a client's raider gets a goblin's data with its kind (%s)" % str(r2.data()))
 	check(r.kind == &"goblin" and _in_step(rep, r, r2) and r2.kind == &"goblin" and not r2.is_mounted() and r2.mount_hp() == 0.0 and r2.sprite.texture == Art.tex("unit_goblin"), "its wolf slain, it is a goblin on foot there too")
 	check(r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior) and r2.behavior is MountedBehavior, "only the host changes its behaviour: a client's keeps the raider's")
 	check(r.uid != number_before and r2.uid == r.uid and r2.label() == r.label(), "the goblin has the host's new number there too (%s, the host's %s)" % [r2.label(), r.label()])

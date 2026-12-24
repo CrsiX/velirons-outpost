@@ -41,7 +41,13 @@ enum Undeath { NONE, RAISED, UNDEAD }
 const LOW_PRIORITY_TILES := 1000.0
 
 
-var kind: StringName = &""
+## Its kind's id (data/enemies/<kind>.tres). Setting it, wherever (setup,
+## _become, a co-op client's net_mount), looks the kind's data up once for
+## data(), which is asked many times a frame.
+var kind: StringName = &"":
+	set(value):
+		kind = value
+		_data = EnemyData.find(value)
 var max_hp := 10.0
 var hp := 10.0
 var wave := 0
@@ -131,6 +137,9 @@ var errand: Object = null
 var power := 1.0
 ## Game.clock when it last took damage (-INF: never).
 var hurt_at := -INF
+
+## Its kind's data, kept by the `kind` setter (data()).
+var _data: EnemyData = null
 
 
 func _init() -> void:
@@ -428,7 +437,7 @@ func push_back(tiles: float, immunity: float) -> bool:
 
 ## Its kind's data (data/enemies/<kind>.tres; read only).
 func data() -> EnemyData:
-	return EnemyData.find(kind)
+	return _data
 
 
 ## Its riding kind's data, or null (MountedData: it rides by itself).

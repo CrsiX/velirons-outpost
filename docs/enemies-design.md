@@ -889,6 +889,9 @@ that fits:
   let `Enemy` ask without knowing the kind.
 - **In the data** (`data/enemies/<id>.tres`): every number, which behaviour script the kind has
   (`EnemyData.behavior`, made by `make_behavior()`) and which components it gets.
+  `Enemy.data()` is asked many times a frame (by `flies()`, `habitat()`, the look, every
+  behaviour's getter), so the enemy keeps its kind's data: the `kind` setter looks it up once,
+  wherever the kind changes (`setup`, `_become`, a co-op client's `net_mount`).
 
 **Why a component comes from the data, not from the behaviour.** A behaviour is not a kind. A camp
 guard of any kind (a vampire included) gets a `CampBehavior` after `setup`, the aqua bot puts a bare
