@@ -221,6 +221,7 @@ func _test_dialog() -> void:
 	check(d.tiles.has("own:" + many[1]), "a selected item is always shown (the armoury's Sell...)")
 	(d.tiles["more"] as Button).pressed.emit()
 	check(hud.armoury_dialog.visible and PopupStack.top() == hud.armoury_dialog, "\"...\" opens the armoury over the dialog")
+	await _check_armoury_rows(hud.armoury_dialog)
 	hud.armoury_dialog.close()
 	for x in many:
 		while v.armoury.take(x):
@@ -234,6 +235,40 @@ func _test_dialog() -> void:
 	hud.toggle_market()
 	check(d.visible, "working again: it opens")
 	d.close()
+
+
+## The armoury dialog's rows are named by section: the worn item and a copy of
+## it in the armoury don't collide; a relic's row shows its description as a
+## sentence.
+func _check_armoury_rows(ad: ArmouryDialog) -> void:
+	var h := v.hero
+	var slot := ItemData.Slot.WEAPON
+	var weapon := &""
+	for k in ItemData.ids():
+		if ItemData.find(k).slot == slot and ItemData.ordinary(k):
+			weapon = k
+			break
+	var had: Variant = h.equipped.get(slot)
+	h.equipped[slot] = weapon
+	var added := v.armoury.add(weapon)
+	ad.open(slot)
+	await frames(1)
+	var w := ad.list.get_node_or_null("Worn_" + String(weapon)) as ArmouryRow
+	var a := ad.list.get_node_or_null("Item_" + String(weapon)) as ArmouryRow
+	check(weapon != &"" and added and w != null and a != null and w != a, "the armoury's rows by section: Worn_%s and Item_%s side by side" % [weapon, weapon])
+	if added:
+		v.armoury.take(weapon)
+	if had == null:
+		h.equipped.erase(slot)
+	else:
+		h.equipped[slot] = had
+	v.relics.append("grave_salt")
+	ad.open(ArmouryDialog.RELICS_TAB)
+	await frames(1)
+	var r := ad.list.get_node_or_null("Relic_grave_salt") as ArmouryRow
+	var t := r.desc_label.text if r != null else ""
+	check(t != "" and t.substr(0, 1) == t.substr(0, 1).to_upper() and t.substr(0, 1) != t.substr(0, 1).to_lower() and t.ends_with("."), "a relic's row: Relic_grave_salt, its description as a sentence (%s)" % t)
+	v.relics.erase("grave_salt")
 
 
 func _test_selling() -> void:

@@ -30,12 +30,11 @@ func _ready() -> void:
 ## `sell_error` says why it can't be sold now ("" if it can).
 func set_data(p_id: StringName, copies: int, action: String, off: bool, why: String, sell: bool, sell_error: String) -> void:
 	id = p_id
-	name = "Item_" + String(p_id)
 	var relic := RelicData.find(p_id)
 	icon.texture = Art.tex(Config.relic_icon(p_id) if relic != null else Config.item_icon(p_id))
 	var title := relic.display_name if relic != null else ItemData.find(p_id).display_name
 	name_label.text = title + ("  x%d" % copies if copies > 1 else "")
-	desc_label.text = ItemData.find(p_id).description if relic == null else relic.description.substr(0, 1).to_upper() + relic.description.substr(1) + "."
+	desc_label.text = Relics.sentence(p_id) if relic != null else ItemData.find(p_id).description
 	action_button.visible = action != ""
 	action_button.text = action
 	action_button.disabled = off

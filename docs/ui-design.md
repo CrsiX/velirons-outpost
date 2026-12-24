@@ -446,7 +446,8 @@ under it.
   showing the icon of what she wears; hidden where there is no equipment (`Game.items_enabled`).
   A tap opens the **armoury dialog** (`Hud.open_armoury`; `ui/hud/armoury_dialog.tscn`,
   `ArmouryDialog`, `Hud.armoury_dialog`, a base dialog with a row scene per item or relic,
-  `ui/hud/armoury_row.tscn`, `ArmouryRow`; it follows her and the armoury itself) on that slot, with a tab per slot:
+  `ui/hud/armoury_row.tscn`, `ArmouryRow`, named by section, `Worn_`, `Item_` or `Relic_` and the id,
+  since the worn item and a copy of it in the armoury show together; it follows her and the armoury itself) on that slot, with a tab per slot:
   what she wears (*Take off*, unless it is the default) and the armoury's items for the slot,
   copies as one row (*Put on*); a last tab, *Relics*, lists the relics the village has (village-wide,
   map-wide; a duplicate with its count). An item in the armoury and a relic also have *Sell...*,

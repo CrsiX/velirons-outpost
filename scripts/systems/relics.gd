@@ -23,6 +23,19 @@ static func desc_of(id: StringName) -> String:
 	return r.description if r != null else ""
 
 
+## Its description (a phrase, for "Found the X: ...!") with a capital first
+## letter, as a list line or a fact.
+static func capitalised(id: StringName) -> String:
+	var t := desc_of(id)
+	return t.substr(0, 1).to_upper() + t.substr(1)
+
+
+## Its description as a sentence: capitalised, with a full stop (a row's text).
+## An unknown id gives just ".".
+static func sentence(id: StringName) -> String:
+	return capitalised(id) + "."
+
+
 static func reach(id: StringName) -> RelicData.Reach:
 	var r := RelicData.find(id)
 	return r.reach if r != null else RelicData.Reach.VILLAGE

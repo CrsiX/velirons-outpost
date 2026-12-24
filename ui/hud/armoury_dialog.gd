@@ -122,7 +122,7 @@ func _items(h: Hero, arm: Armoury, err: String) -> void:
 	var take_off := ""
 	if h.equipped.has(slot_now):
 		take_off = "Take off" if not arm.full() else "Take off (the armoury is full)"
-	var worn := _row(h.worn(slot_now), 1, take_off, err != "" or arm.full(), err, false)
+	var worn := _row("Worn_", h.worn(slot_now), 1, take_off, err != "" or arm.full(), err, false)
 	worn.action_pressed.connect(func(_id: StringName) -> void: _command("unequip", {"slot": slot_now}))
 	_heading("In the armoury")
 	var items := arm.for_slot(slot_now)
@@ -133,7 +133,7 @@ func _items(h: Hero, arm: Armoury, err: String) -> void:
 		if seen.has(id):
 			continue  # (copies: one row, its count in the name)
 		seen[id] = true
-		var row := _row(id, items.count(id), "Put on", err != "", err, true)
+		var row := _row("Item_", id, items.count(id), "Put on", err != "", err, true)
 		row.action_pressed.connect(func(item: StringName) -> void: _command("equip", {"item": String(item)}))
 
 
@@ -147,14 +147,17 @@ func _relics() -> void:
 			if seen.has(id) or Relics.reach(id) != reach:
 				continue
 			seen[id] = true
-			_row(id, _village.relics.count(id), "", false, "", true)
+			_row("Relic_", id, _village.relics.count(id), "", false, "", true)
 		if seen.is_empty():
 			_note("None yet.", &"MutedLabel")
 	_note("A relic works just by being here; a second of the same does nothing more.", &"SmallMutedLabel")
 
 
-func _row(id: StringName, copies: int, action: String, off: bool, why: String, sell: bool) -> ArmouryRow:
+## A row named `section` + `id` (Worn_, Item_ or Relic_: the worn item and a
+## copy of it in the armoury are both shown, so the section keeps names unique).
+func _row(section: String, id: StringName, copies: int, action: String, off: bool, why: String, sell: bool) -> ArmouryRow:
 	var row: ArmouryRow = RowScene.instantiate()
+	row.name = section + String(id)
 	list.add_child(row)
 	row.set_data(id, copies, action, off, why, sell, sell_error(id) if sell else "")
 	row.sell_pressed.connect(func(item: StringName) -> void:

@@ -12,6 +12,8 @@ extends Resource
 enum Reach { VILLAGE, MAP }
 
 @export var display_name := ""
+## A lower-case phrase without a full stop ("Found the X: ...!"); rows and
+## facts show it through Relics.capitalised / Relics.sentence.
 @export var description := ""
 @export var reach := Reach.VILLAGE
 ## Only comes in games of two villages or more.

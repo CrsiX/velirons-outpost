@@ -234,7 +234,7 @@ static func _relics() -> Array[Dictionary]:
 			var r := RelicData.find(id)
 			if r.reach != reach:
 				continue
-			var f := PackedStringArray([r.description.substr(0, 1).to_upper() + r.description.substr(1)])
+			var f := PackedStringArray([Relics.capitalised(id)])
 			if r.coop:
 				f.append("Co-op games only")
 			f.append("From relic treasures, lairs, and the marketplace: its trader brings a new one every %s min (%d gold)" % [_n(MarketData.instance().relic_after / 60.0), MarketData.instance().relic_gold])
