@@ -115,7 +115,6 @@ func _on_errand(enemy: Enemy, delta: float) -> void:
 		enemy.dismount(null, false)
 
 
-
 ## Named riders (the campaign's captains, Rhodri) are told about.
 func on_dismount(enemy: Enemy, slain: bool) -> void:
 	if slain and enemy.given_name != "":

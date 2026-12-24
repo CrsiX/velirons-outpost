@@ -16,6 +16,13 @@ extends EnemyBehavior
 
 enum State { WAKING, CHASE, CAMP, WANDER, HOME, GUARD }
 
+## The share of a grip in which the roots grow up round a leg, and the share
+## at its end in which they sink back (what _draw_roots shows). One nothing
+## holds (Unit.immovable: the hero in heavy steel boots) sees them grow on
+## and, fully grown, sink back at once: no hold.
+const ROOTS_GROW := 0.15
+const ROOTS_SINK := 0.2
+
 var state := State.WAKING
 ## Its old tile (it guards it in the end).
 var home := Vector2i.ZERO
@@ -36,12 +43,6 @@ var _attack := 0.0
 var _grip := 0.0
 var _cast := 0.0
 var _held: Dictionary = {}
-## The share of a grip in which the roots grow up round a leg, and the share
-## at its end in which they sink back (what _draw_roots shows). One nothing
-## holds (Unit.immovable: the hero in heavy steel boots) sees them grow on
-## and, fully grown, sink back at once: no hold.
-const ROOTS_GROW := 0.15
-const ROOTS_SINK := 0.2
 var _goal := Vector2i(-1, -1)
 var _plan := 0.0
 var _wander_from := Vector2.ZERO
