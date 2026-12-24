@@ -92,7 +92,8 @@ func _tick_dive(enemy: Enemy, delta: float) -> void:
 				note(enemy, "%s comes up to sing: one of ours is in reach of her song" % enemy.label())
 	elif enemy.water.state == EnemyWater.Dive.UP and (_march or not _near_song):
 		if enemy.water.dive_down():
-			note(enemy, "%s goes under (%s)" % [enemy.label(), "on her way to the gate" if _march else "nobody in reach of her song"])
+			var why := "on her way to the gate" if _march else "nobody in reach of her song"
+			note(enemy, "%s goes under (%s)" % [enemy.label(), why])
 
 
 ## Pulls every mobile one of ours whose strongest song is hers towards her.

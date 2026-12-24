@@ -61,7 +61,11 @@ func must_be_under() -> bool:
 		if enemy.habitat() == "water":
 			return true
 		for i in [enemy.path_index - 1, enemy.path_index]:
-			if i >= 0 and i < enemy.path.size() and Vector2i((enemy.path[i] - enemy.jitter).round()) == t and _under_bridge_at(i):
+			if (
+					i >= 0 and i < enemy.path.size()
+					and Vector2i((enemy.path[i] - enemy.jitter).round()) == t
+					and _under_bridge_at(i)
+			):
 				return true
 		return false
 	return _under_bridge_at(enemy.path_index)
@@ -222,7 +226,8 @@ func draw() -> void:
 		var from := Vector2(0, -40)
 		# Winding up: a ring tightening on the target.
 		if wind < 1.0:
-			enemy.draw_ring(to, 26.0 * (1.0 - wind) + 8.0, (26.0 * (1.0 - wind) + 8.0) * 0.5, Color(0.6, 0.85, 1.0, 0.4 + 0.5 * wind), 3.0)
+			var ring := 26.0 * (1.0 - wind) + 8.0
+			enemy.draw_ring(to, ring, ring * 0.5, Color(0.6, 0.85, 1.0, 0.4 + 0.5 * wind), 3.0)
 		else:
 			var w := 9.0 + 3.0 * sin(ms * 25.0)
 			enemy.draw_line(from, to, Color(0.35, 0.6, 0.95, 0.5), w * 1.8)

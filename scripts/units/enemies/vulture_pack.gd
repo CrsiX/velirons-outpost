@@ -96,7 +96,8 @@ func think(delta: float) -> void:
 				if not birds.is_empty():
 					var v := birds[0].target_village
 					if is_instance_valid(v):
-						v.events.debug("vultures find nothing more to eat and leave (%s)" % ", ".join(birds.map(func(e: Enemy) -> String: return e.label())))
+						var names := ", ".join(birds.map(func(e: Enemy) -> String: return e.label()))
+						v.events.debug("vultures find nothing more to eat and leave (%s)" % names)
 
 
 ## A debug line about the pack (`fmt` takes its birds' names), for the

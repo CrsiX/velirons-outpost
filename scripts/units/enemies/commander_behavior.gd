@@ -28,7 +28,9 @@ func tick(enemy: Enemy, delta: float) -> bool:
 ## Fresh soldiers for the wave under way, down the road from an edge spawn.
 func _send_rally(enemy: Enemy) -> void:
 	var waves := enemy.game.waves
-	var spawns: Array = enemy.target_village.home_spawns if enemy.target_village and not enemy.target_village.home_spawns.is_empty() else enemy.game.map.edge_spawns
+	var v := enemy.target_village
+	var own_spawns: bool = v and not v.home_spawns.is_empty()
+	var spawns: Array = v.home_spawns if own_spawns else enemy.game.map.edge_spawns
 	if spawns.is_empty() or not waves.in_progress():
 		return
 	var at: Vector2i = spawns[randi() % spawns.size()]
@@ -38,7 +40,8 @@ func _send_rally(enemy: Enemy) -> void:
 		counts[k] = counts.get(k, 0) + 1
 	for k: StringName in counts:
 		waves.add_to_wave(k, at, counts[k])
-	enemy.log_event(EventLog.Level.INFO, "%s rallies the Legion: more soldiers come down the road" % enemy.label().capitalize())
+	var msg := "%s rallies the Legion: more soldiers come down the road" % enemy.label().capitalize()
+	enemy.log_event(EventLog.Level.INFO, msg)
 
 
 func on_hurt(enemy: Enemy) -> void:

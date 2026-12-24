@@ -71,7 +71,15 @@ func _start(enemy: Enemy) -> void:
 	_started = true
 	var hp := EnemyData.find(_octo(enemy).arm_kind).scaled_hp() * enemy.hp_scale
 	for i in _octo(enemy).arms:
-		arms.append({"state": Arm.IDLE, "hp": hp, "cd": i * _octo(enemy).arm_stagger, "node": null, "target": null, "tip": enemy.grid_pos, "respawn": 0.0})
+		arms.append({
+			"state": Arm.IDLE,
+			"hp": hp,
+			"cd": i * _octo(enemy).arm_stagger,
+			"node": null,
+			"target": null,
+			"tip": enemy.grid_pos,
+			"respawn": 0.0,
+		})
 
 
 func _tick_arms(enemy: Enemy, delta: float) -> void:
@@ -108,7 +116,11 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 			Arm.REACH:
 				var t = a["target"]
 				var far: bool = a.get("far", false)  # (a scenario's grab: whatever the reach)
-				if not up or not _target_ok(t) or (not far and _target_pos(enemy, t).distance_to(enemy.grid_pos) > _octo(enemy).arm_range + 1.0):
+				var arm_reach := _octo(enemy).arm_range + 1.0
+				if (
+						not up or not _target_ok(t)
+						or (not far and _target_pos(enemy, t).distance_to(enemy.grid_pos) > arm_reach)
+				):
 					_retract(a, _octo(enemy).arm_cooldown * 0.5)
 					continue
 				var to := _target_pos(enemy, t)
@@ -118,7 +130,8 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 					if t is Building:
 						a["state"] = Arm.SMASH
 						a["hit"] = 0.0
-						enemy.game.log_for(t, EventLog.Level.DEBUG, "%s smashes %s" % [enemy.label(), (t as Building).label()])
+						var msg := "%s smashes %s" % [enemy.label(), (t as Building).label()]
+						enemy.game.log_for(t, EventLog.Level.DEBUG, msg)
 					else:
 						a["state"] = Arm.HOLD
 						t.held_by = a["node"]
@@ -135,8 +148,9 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 					continue
 				a["hit"] = float(a["hit"]) - delta
 				var spot := _target_pos(enemy, b)
-				# (the tip rises and slams down)
-				_set_tip(a, spot.move_toward(enemy.grid_pos, 0.35 * clampf(float(a["hit"]) / _octo(enemy).smash_cooldown, 0.0, 1.0)))
+				# The tip rises and slams down.
+				var lift := clampf(float(a["hit"]) / _octo(enemy).smash_cooldown, 0.0, 1.0)
+				_set_tip(a, spot.move_toward(enemy.grid_pos, 0.35 * lift))
 				if float(a["hit"]) <= 0.0:
 					a["hit"] = _octo(enemy).smash_cooldown
 					(b as Building).take_damage(_octo(enemy).arm_smash, enemy, Damage.Category.MELEE)
@@ -361,7 +375,8 @@ func hp_log_span() -> float:
 func on_hurt(enemy: Enemy) -> void:
 	if _lockout > 0.0 or _dive_left > 0.0 or enemy.water.state != EnemyWater.Dive.UP:
 		return
-	if recent_loss(_hp_log, _clock, _octo(enemy).dive_window, enemy.hp) >= _octo(enemy).dive_loss * enemy.max_hp and enemy.water.dive_down():
+	var lost := recent_loss(_hp_log, _clock, _octo(enemy).dive_window, enemy.hp)
+	if lost >= _octo(enemy).dive_loss * enemy.max_hp and enemy.water.dive_down():
 		for a in arms:
 			if a["state"] == Arm.REACH or a["state"] == Arm.HOLD or a["state"] == Arm.SMASH:
 				_retract(a, _octo(enemy).arm_cooldown * 0.5)

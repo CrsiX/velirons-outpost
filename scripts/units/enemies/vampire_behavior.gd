@@ -94,7 +94,11 @@ static func _to_village(enemy: Enemy) -> void:
 	var pathing := enemy.game.world.pathing
 	var road := pathing.nearest_road(enemy.current_tile())
 	var v := enemy.target_village
-	var field := v.id if v and enemy.game.villages.size() > 1 and pathing.enemy_distance(road, v.id) < Pathing.UNREACHABLE else -1
+	var own_field: bool = (
+			v and enemy.game.villages.size() > 1
+			and pathing.enemy_distance(road, v.id) < Pathing.UNREACHABLE
+	)
+	var field := v.id if own_field else -1
 	var route := pathing.enemy_route(road, RandomNumberGenerator.new(), field)
 	var pts := PackedVector2Array([enemy.grid_pos])
 	for t in route:

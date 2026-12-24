@@ -57,7 +57,11 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			_lay = spec.lay_every
 			clutches += 1
 			clutch = enemy.game.waves.lay_eggs(enemy)
-			note(enemy, "%s stops to lay eggs and guard them (clutch %d of %d)" % [enemy.label(), clutches, spec.max_clutches])
+			note(enemy, "%s stops to lay eggs and guard them (clutch %d of %d)" % [
+				enemy.label(),
+				clutches,
+				spec.max_clutches,
+			])
 			return true
 		if not started and post_near(enemy, spec.lay_near):
 			started = true
@@ -73,7 +77,8 @@ func tick(enemy: Enemy, delta: float) -> bool:
 
 ## Still waiting for her clutch: one of its eggs is there and hasn't hatched.
 func waiting() -> bool:
-	return clutch.any(func(e) -> bool: return is_instance_valid(e) and not (e as Enemy).dead)  # (untyped: an egg may be freed)
+	# Untyped: an egg may be freed.
+	return clutch.any(func(e) -> bool: return is_instance_valid(e) and not (e as Enemy).dead)
 
 
 func on_damaged(_enemy: Enemy, _source: Node) -> void:

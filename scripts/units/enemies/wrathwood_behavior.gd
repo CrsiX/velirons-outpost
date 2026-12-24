@@ -144,7 +144,8 @@ func _next(enemy: Enemy, s: State) -> void:
 	var what := ""
 	match s:
 		State.CAMP:
-			what = "turns to %s" % camp.label() if is_instance_valid(camp) and camp.complete and not camp.devastated else "has nobody left to chase"
+			var camp_up := is_instance_valid(camp) and camp.complete and not camp.devastated
+			what = "turns to %s" % camp.label() if camp_up else "has nobody left to chase"
 		State.WANDER:
 			wander_left = spec.wander_time
 			_wander_from = enemy.grid_pos
@@ -271,7 +272,8 @@ func _swing_by(enemy: Enemy, target: Node, spec: WrathwoodData) -> void:
 func _ours(enemy: Enemy) -> Array:
 	var out := []
 	var seen := {}
-	for node in enemy.get_tree().get_nodes_in_group("melee_defenders") + enemy.get_tree().get_nodes_in_group("villagers"):
+	var tree := enemy.get_tree()
+	for node in tree.get_nodes_in_group("melee_defenders") + tree.get_nodes_in_group("villagers"):
 		if seen.has(node) or node.dead or _unseen(enemy, node):
 			continue
 		seen[node] = true
@@ -282,7 +284,11 @@ func _ours(enemy: Enemy) -> Array:
 func on_damaged(enemy: Enemy, source: Node) -> void:
 	if state == State.WAKING or state == State.CHASE or state == State.CAMP:
 		return
-	if not (source is Building or source is Unit) or not _can_hit(source) or (_can_hit(_foe) and _foe != source and _dist(enemy, _foe) <= _dist(enemy, source)):
+	if (
+			not (source is Building or source is Unit)
+			or not _can_hit(source)
+			or (_can_hit(_foe) and _foe != source and _dist(enemy, _foe) <= _dist(enemy, source))
+	):
 		return
 	if _foe != source:
 		note(enemy, "%s turns on %s" % [enemy.label(), source.label()])
@@ -419,7 +425,8 @@ func animate(enemy: Enemy, delta: float) -> void:
 		if _shown.begins_with("tree") and not art.begins_with("tree"):  # (out of its tree)
 			Combat.local_burst(enemy.game, "leaves", enemy.position + Vector2(0, -40), 1.2)
 			enemy.sprite.scale = Vector2(0.4, 0.4)
-			enemy.create_tween().tween_property(enemy.sprite, "scale", Vector2(0.5, 0.5), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			var grow := enemy.create_tween().tween_property(enemy.sprite, "scale", Vector2(0.5, 0.5), 0.3)
+			grow.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_shown = art
 	if enemy.fx.has("wake"):
 		# Shuddering, harder towards the end.

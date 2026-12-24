@@ -136,7 +136,8 @@ func draw_roots() -> void:
 		var tip := base * 0.4 + Vector2(0, -11.0 - 3.0 * float(i % 2))
 		var mid := (base + tip) * 0.5 + Vector2(cos(a + 1.2) * 4.0, 0)
 		enemy.draw_polyline(PackedVector2Array([base, mid, tip]), Color("15110d"), 3.2, true)
-		enemy.draw_polyline(PackedVector2Array([base, mid, tip]), Color("5a7a32") if i % 2 == 0 else Color("6a4a28"), 1.8, true)
+		var tint := Color("5a7a32") if i % 2 == 0 else Color("6a4a28")
+		enemy.draw_polyline(PackedVector2Array([base, mid, tip]), tint, 1.8, true)
 
 
 ## Its speed under the strongest slow running.

@@ -107,7 +107,10 @@ func on_path_end(enemy: Enemy) -> bool:
 		if not loot_cargo.is_empty():
 			var m := enemy.game.entity(int(loot_cargo["market"])) as Market
 			if m != null:
-				m.village.events.info("%s got away with %s" % [enemy.label().capitalize(), TradeCaravan.salvage_text(loot_cargo)])
+				m.village.events.info("%s got away with %s" % [
+					enemy.label().capitalize(),
+					TradeCaravan.salvage_text(loot_cargo),
+				])
 			loot_cargo = {}
 		enemy.vanish()
 		return true

@@ -154,7 +154,10 @@ func _chasing(enemy: Enemy, chase: float) -> bool:
 	if not is_instance_valid(_foe_hit) or _foe_hit.dead or _sheltered(_foe_hit):
 		return false
 	var anchor := pack.target.grid_pos if VulturePack.edible(pack.target, pack.data) else _chase_from
-	return enemy.grid_pos.distance_to(anchor) <= chase + 2.0 and (_foe_hit.grid_pos as Vector2).distance_to(anchor) <= chase
+	return (
+			enemy.grid_pos.distance_to(anchor) <= chase + 2.0
+			and (_foe_hit.grid_pos as Vector2).distance_to(anchor) <= chase
+	)
 
 
 func _leave(enemy: Enemy, delta: float, hidden_time: float) -> void:

@@ -75,7 +75,10 @@ static func reachable(n) -> bool:
 	if not is_instance_valid(n) or n.is_queued_for_deletion():
 		return false
 	if n is Civilian:
-		return (n as Civilian).is_exposed() or (n is Hero and not n.dead and n.visible and not (n as Hero).inside_walls())
+		return (
+				(n as Civilian).is_exposed()
+				or (n is Hero and not n.dead and n.visible and not (n as Hero).inside_walls())
+		)
 	return not n.dead
 
 

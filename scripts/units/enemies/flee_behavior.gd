@@ -33,7 +33,8 @@ func _bolt(enemy: Enemy) -> void:
 	var best := enemy.current_tile()
 	var best_k := _danger(enemy, enemy.grid_pos)
 	for i in 16:
-		var t := Vector2i((enemy.grid_pos + Vector2.from_angle(TAU * (i + randf()) / 16.0) * r * randf_range(0.5, 1.0)).round())
+		var dir := Vector2.from_angle(TAU * (i + randf()) / 16.0)
+		var t := Vector2i((enemy.grid_pos + dir * r * randf_range(0.5, 1.0)).round())
 		if not pathing.is_walkable(t) or game.map.village_at(t) >= 0:
 			continue
 		var k := _danger(enemy, Vector2(t))
@@ -59,7 +60,10 @@ static func _danger(enemy: Enemy, at: Vector2) -> float:
 			n += 1.0
 	for b in enemy.game.world.towers():
 		var t := b as Tower
-		if t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED and t.act_center().distance_to(at) <= t.range_tiles():
+		if (
+				t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED
+				and t.act_center().distance_to(at) <= t.range_tiles()
+		):
 			n += 2.0
 	return n
 

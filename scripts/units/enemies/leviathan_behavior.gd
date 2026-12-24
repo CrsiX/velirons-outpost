@@ -89,7 +89,8 @@ func _blast(enemy: Enemy, delta: float) -> void:
 			return
 		_blast_t = 0.0
 		_cooldown = _levi(enemy).blast_cooldown
-		enemy.game.log_for(_victim, EventLog.Level.DEBUG, "%s blasts water at %s" % [enemy.label(), enemy.game.who(_victim)])
+		var msg := "%s blasts water at %s" % [enemy.label(), enemy.game.who(_victim)]
+		enemy.game.log_for(_victim, EventLog.Level.DEBUG, msg)
 	if not reachable(_victim) or (_victim.grid_pos as Vector2).distance_to(enemy.grid_pos) > blast_r + 0.5:
 		_end_blast(enemy)
 		return

@@ -105,7 +105,10 @@ func on_path_end(enemy: Enemy) -> bool:
 ## with none after `circle_time` it gets off (the mount runs off) and breaks
 ## in on foot.
 func _on_errand(enemy: Enemy, delta: float) -> void:
-	var waiting := enemy.path_index >= enemy.path.size() and _at_village(enemy) and not enemy.game.map.in_village(enemy.current_tile())
+	var waiting := (
+			enemy.path_index >= enemy.path.size() and _at_village(enemy)
+			and not enemy.game.map.in_village(enemy.current_tile())
+	)
 	_calm = _calm + delta if waiting and not enemy.mount.ride_in else 0.0
 	_think -= delta
 	if _think <= 0.0 and waiting:
@@ -222,7 +225,11 @@ func _at_village(enemy: Enemy) -> bool:
 ## melee soldiers, summons). Never inside a village's walls.
 func _find_prey(enemy: Enemy) -> Node:
 	var all := enemy.mounted_data() != null and enemy.mounted_data().hunts == "all"
-	if _prey_ok(_prey, all) and _prey.grid_pos.distance_to(enemy.grid_pos) <= Config.MOUNTED_CHASE and not _skipped(enemy, _prey):
+	if (
+			_prey_ok(_prey, all)
+			and _prey.grid_pos.distance_to(enemy.grid_pos) <= Config.MOUNTED_CHASE
+			and not _skipped(enemy, _prey)
+	):
 		return _prey
 	_prune_skip(enemy)
 	var best: Node = null
@@ -366,7 +373,10 @@ func _start_circle(enemy: Enemy) -> void:
 	var b := box.end - Vector2i.ONE
 	var mid := (a + b) / 2
 	_ring = PackedVector2Array()
-	for t in [a, Vector2i(mid.x, a.y), Vector2i(b.x, a.y), Vector2i(b.x, mid.y), b, Vector2i(mid.x, b.y), Vector2i(a.x, b.y), Vector2i(a.x, mid.y)]:
+	for t in [
+		a, Vector2i(mid.x, a.y), Vector2i(b.x, a.y), Vector2i(b.x, mid.y),
+		b, Vector2i(mid.x, b.y), Vector2i(a.x, b.y), Vector2i(a.x, mid.y),
+	]:
 		var w := pathing.nearest_walkable(t)
 		if pathing.is_walkable(w):
 			_ring.append(Vector2(w))

@@ -145,11 +145,18 @@ func look_scale(_enemy: Enemy) -> float:
 ## hurt it (a Healing Mage, a High Priest, a Death Priest against the unholy) don't count.
 static func _fighter_near(enemy: Enemy, r: float) -> bool:
 	for node in enemy.get_tree().get_nodes_in_group("melee_defenders"):
-		if not node.dead and not (node is Soldier and not node.unit.can_hurt(enemy)) and node.grid_pos.distance_to(enemy.grid_pos) <= r:
+		if (
+				not node.dead
+				and not (node is Soldier and not node.unit.can_hurt(enemy))
+				and node.grid_pos.distance_to(enemy.grid_pos) <= r
+		):
 			return true
 	for b in enemy.game.world.towers():
 		var t := b as Tower
-		if t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED and t.garrison.can_hurt(enemy) \
-				and t.act_center().distance_to(enemy.grid_pos) <= t.range_tiles():
+		if (
+				t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED
+				and t.garrison.can_hurt(enemy)
+				and t.act_center().distance_to(enemy.grid_pos) <= t.range_tiles()
+		):
 			return true
 	return false

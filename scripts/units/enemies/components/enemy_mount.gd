@@ -75,7 +75,8 @@ func charge_look(delta: float) -> void:
 	_dust_in -= delta
 	if _dust_in <= 0.0:
 		_dust_in = 0.22
-		Combat.local_burst(enemy.game, "dust", enemy.position + Vector2(-10.0 if not enemy.sprite.flip_h else 10.0, 0.0), 0.35)
+		var behind := Vector2(-10.0 if not enemy.sprite.flip_h else 10.0, 0.0)
+		Combat.local_burst(enemy.game, "dust", enemy.position + behind, 0.35)
 
 
 ## A hit on the mount (the animal's "resist"; a commander's guard): none of it

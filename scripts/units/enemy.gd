@@ -237,7 +237,10 @@ func _draw() -> void:
 		var f := ThemeDB.fallback_font
 		var w := f.get_string_size(given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var y := _bar_y() - 10.0
-		draw_string_outline(f, Vector2(-w / 2.0, y), given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0.08, 0.06, 0.05, 0.9))
+		var outline := Color(0.08, 0.06, 0.05, 0.9)
+		draw_string_outline(
+				f, Vector2(-w / 2.0, y), given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline
+		)
 		draw_string(f, Vector2(-w / 2.0, y), given_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("e8d8b0"))
 	if dead or _is_down():
 		return
@@ -343,7 +346,8 @@ func retarget(v: Village, rng: RandomNumberGenerator) -> void:
 	for t in route:
 		pts.append(Vector2(t) + jitter)
 	follow(pts)
-	game.log_all(EventLog.Level.DEBUG, "%s turns from %s to %s" % [label(), old.village_name if old else "?", v.village_name])
+	var old_name: String = old.village_name if old else "?"
+	game.log_all(EventLog.Level.DEBUG, "%s turns from %s to %s" % [label(), old_name, v.village_name])
 
 
 ## Ice: walks at `factor` of its speed for `seconds` (the strongest slow
@@ -402,7 +406,10 @@ func is_netted() -> bool:
 
 ## Would a throw-back move it now (what push_back does)?
 func can_be_pushed() -> bool:
-	return (status == null or status.push_immune <= 0.0) and (is_sieging() or (path.size() >= 2 and habitat() != "water"))
+	return (
+			(status == null or status.push_immune <= 0.0)
+			and (is_sieging() or (path.size() >= 2 and habitat() != "water"))
+	)
 
 
 ## Spatial magic: thrown `tiles` back along its road (away from the village),
@@ -495,7 +502,13 @@ func on_deep() -> bool:
 ## The one test every targeting site uses: alive and up (not diving, down or
 ## surfacing).
 func targetable() -> bool:
-	return not dead and (water == null or water.state == EnemyWater.Dive.UP) and not is_retreating() and not spared and not is_faded()
+	return (
+			not dead
+			and (water == null or water.state == EnemyWater.Dive.UP)
+			and not is_retreating()
+			and not spared
+			and not is_faded()
+	)
 
 
 ## Does a hit of `category` hurt it at all? A ghost takes none of a melee or
@@ -593,7 +606,8 @@ func give_mount(animal: StringName, base_hp: float) -> void:
 		add_child(mount)
 	mount.reset(animal, base_hp * hp_scale * Settings.enemy_multiplier(&"hp"))
 	if not data() is MountedData:
-		set_walk_speed(EnemyData.find(animal).ridden_speed * Settings.enemy_multiplier(&"speed") * randf_range(0.92, 1.08))
+		var ridden := EnemyData.find(animal).ridden_speed * Settings.enemy_multiplier(&"speed")
+		set_walk_speed(ridden * randf_range(0.92, 1.08))
 		look.refresh()
 	queue_redraw()
 
@@ -625,7 +639,8 @@ func dismount(source: Node = null, slain := true) -> void:
 	if rider != "":
 		_become(rider)
 	else:
-		set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08) * (data().retreat_speed if is_retreating() else 1.0))
+		var walk := data().scaled_speed() * randf_range(0.92, 1.08)
+		set_walk_speed(walk * (data().retreat_speed if is_retreating() else 1.0))
 		look.refresh()
 	# Riding, its path was wherever it rode (a hunt, the ring round the
 	# village): on foot that path's end would count as its road's end, so it
@@ -643,7 +658,11 @@ func back_to_road() -> void:
 	var pathing := game.world.pathing
 	var road := pathing.nearest_road(current_tile())
 	var v := target_village
-	var field := v.id if v and game.villages.size() > 1 and pathing.enemy_distance(road, v.id) < Pathing.UNREACHABLE else -1
+	var own_field: bool = (
+			v and game.villages.size() > 1
+			and pathing.enemy_distance(road, v.id) < Pathing.UNREACHABLE
+	)
+	var field := v.id if own_field else -1
 	var route := pathing.enemy_route(road, RandomNumberGenerator.new(), field)
 	var pts := pathing.find_path(current_tile(), road)
 	if pts.is_empty():
@@ -1092,9 +1111,22 @@ func _log_get_in(how: String) -> void:
 	if not is_instance_valid(v):
 		return
 	var open := game.siege.open_way(v)
-	v.events.debug("%s gets in at %s: %s; sieging %s, lurking %s, mount '%s', last broke %s, to %s; village open way %s, in village #%d" % [
-		label(), current_tile(), how, is_sieging(), is_lurking(), mount.animal if mount != null else &"", siege.broke_through if siege != null and siege.broke_through != "" else "nothing",
-		siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "no hut", open, game.map.village_at(current_tile())])
+	var text := (
+			"%s gets in at %s: %s; sieging %s, lurking %s, mount '%s', last broke %s, to %s; "
+			+ "village open way %s, in village #%d"
+	)
+	v.events.debug(text % [
+		label(),
+		current_tile(),
+		how,
+		is_sieging(),
+		is_lurking(),
+		mount.animal if mount != null else &"",
+		siege.broke_through if siege != null and siege.broke_through != "" else "nothing",
+		siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "no hut",
+		open,
+		game.map.village_at(current_tile()),
+	])
 
 
 ## The road ended: if it stands in another village than its target, that one
@@ -1123,15 +1155,58 @@ func _unbroken_entry_details() -> String:
 	var here := current_tile()
 	var at_vid := game.map.village_at(here)
 	var parts: Array[String] = []
-	parts.append("enemy %s #%d wave %d, hp %.1f/%.1f, behavior %s" % [kind, uid, wave, hp, max_hp, behavior.get_script().resource_path.get_file()])
-	parts.append("raised %s, undead %s, from_lair %s, wild %s, named '%s'" % [is_raised(), is_undead(), from_lair, wild(), given_name])
-	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [mount.animal if mount != null else &"", mount != null and mount.ride_in, flight != null and flight.is_bat(), habitat(), is_retreating(), errand != null])
-	parts.append("tile %s, path %d points (index %d) from %s to %s" % [here, path.size(), path_index, path[0] if path.size() > 0 else Vector2.INF, path[path.size() - 1] if path.size() > 0 else Vector2.INF])
-	parts.append("sieging %s, left a siege %s, raid_hut %s" % [is_sieging(), ("%.1f s ago" % (game.clock - siege.left_at)) if siege != null and siege.left_at > -INF else "never", siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "none"])
-	parts.append("target village #%d %s rect %s fallen %s; tile in village #%d" % [v.id, v.village_name, v.rect, v.fallen, at_vid])
-	parts.append("in siege zone %s, field value %d, best way %d" % [game.siege.in_zone(v, here), game.siege.value(v, here, false), game.siege.best_way(v, here, false)])
+	parts.append("enemy %s #%d wave %d, hp %.1f/%.1f, behavior %s" % [
+		kind,
+		uid,
+		wave,
+		hp,
+		max_hp,
+		behavior.get_script().resource_path.get_file(),
+	])
+	parts.append("raised %s, undead %s, from_lair %s, wild %s, named '%s'" % [
+		is_raised(),
+		is_undead(),
+		from_lair,
+		wild(),
+		given_name,
+	])
+	parts.append("mount '%s' (ride_in %s), airborne %s, habitat %s, retreating %s, errand %s" % [
+		mount.animal if mount != null else &"",
+		mount != null and mount.ride_in,
+		flight != null and flight.is_bat(),
+		habitat(),
+		is_retreating(),
+		errand != null,
+	])
+	parts.append("tile %s, path %d points (index %d) from %s to %s" % [
+		here,
+		path.size(),
+		path_index,
+		path[0] if path.size() > 0 else Vector2.INF,
+		path[path.size() - 1] if path.size() > 0 else Vector2.INF,
+	])
+	parts.append("sieging %s, left a siege %s, raid_hut %s" % [
+		is_sieging(),
+		("%.1f s ago" % (game.clock - siege.left_at)) if siege != null and siege.left_at > -INF else "never",
+		siege.raid_hut.label() if siege != null and is_instance_valid(siege.raid_hut) else "none",
+	])
+	parts.append("target village #%d %s rect %s fallen %s; tile in village #%d" % [
+		v.id,
+		v.village_name,
+		v.rect,
+		v.fallen,
+		at_vid,
+	])
+	parts.append("in siege zone %s, field value %d, best way %d" % [
+		game.siege.in_zone(v, here),
+		game.siege.value(v, here, false),
+		game.siege.best_way(v, here, false),
+	])
 	var b = game.map.building_at(here)
-	parts.append("on tile: %s" % (("%s (complete %s, devastated %s, hp %.0f)" % [b.label(), b.complete, b.devastated, b.hp]) if b is Building else "nothing"))
+	var on_tile := "nothing"
+	if b is Building:
+		on_tile = "%s (complete %s, devastated %s, hp %.0f)" % [b.label(), b.complete, b.devastated, b.hp]
+	parts.append("on tile: %s" % on_tile)
 	parts.append("village huts intact %d, clock %.1f" % [v.intact_huts().size(), game.clock])
 	return "Couldn't get at the village, details: " + "; ".join(parts)
 

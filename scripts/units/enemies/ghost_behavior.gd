@@ -78,7 +78,10 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	# Its road may run past its target (a mine by the road): it leaves the road there.
 	if mode == Mode.ROAD and enemy.grid_pos.distance_to(target.grid_pos) <= reach:
 		_leave_road(enemy)
-	var close := (mode == Mode.ROAD or mode == Mode.SEARCH) and enemy.grid_pos.distance_to(target.grid_pos) <= reach + gc.solid_margin
+	var close := (
+			(mode == Mode.ROAD or mode == Mode.SEARCH)
+			and enemy.grid_pos.distance_to(target.grid_pos) <= reach + gc.solid_margin
+	)
 	set_faded(enemy, not (_lit or close))
 	if mode == Mode.ROAM:
 		_roam_left -= delta
@@ -151,7 +154,12 @@ func _gone_why() -> String:
 
 ## Dead, retired (out of the village's people), or freed.
 func _target_gone() -> bool:
-	return target == null or not is_instance_valid(target) or target.dead or not target.village.population.civilians.has(target)
+	return (
+			target == null
+			or not is_instance_valid(target)
+			or target.dead
+			or not target.village.population.civilians.has(target)
+	)
 
 
 ## Off its road: from now on it flies to its target.
@@ -221,7 +229,10 @@ static func _revealed(enemy: Enemy) -> bool:
 ## (not one sheltered: it then hovers there; not one hiding, whom _search drives
 ## out or lurks for). True while it holds.
 func _fight(enemy: Enemy, reach: float) -> bool:
-	if is_instance_valid(_hurt_by) and not _hurt_by.dead and (_hurt_by.grid_pos as Vector2).distance_to(enemy.grid_pos) <= reach * 1.5:
+	if (
+			is_instance_valid(_hurt_by) and not _hurt_by.dead
+			and (_hurt_by.grid_pos as Vector2).distance_to(enemy.grid_pos) <= reach * 1.5
+	):
 		_strike(enemy, _hurt_by)
 		return true
 	_hurt_by = null
@@ -267,7 +278,8 @@ func _search(enemy: Enemy, delta: float, reach: float) -> void:
 	if _detour == Vector2.INF and _detour_roll <= 0.0:
 		_detour_roll = _ghost(enemy).replan
 		if d > 2.0 * _ghost(enemy).detour_length and randf() < _ghost(enemy).detour_chance:
-			_detour = _open_near(enemy, enemy.grid_pos + (to - enemy.grid_pos).normalized().rotated(randf_range(-1.2, 1.2)) * _ghost(enemy).detour_length)
+			var aside: Vector2 = (to - enemy.grid_pos).normalized().rotated(randf_range(-1.2, 1.2))
+			_detour = _open_near(enemy, enemy.grid_pos + aside * _ghost(enemy).detour_length)
 	if _detour != Vector2.INF:
 		if enemy.grid_pos.distance_to(_detour) < 1.0 or _detour == enemy.grid_pos:
 			_detour = Vector2.INF

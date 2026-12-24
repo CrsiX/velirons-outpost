@@ -41,7 +41,9 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			return false
 		# Near a High Priest (it or the corpse in an aura) the spell takes longer.
 		enemy.game.stats.count(enemy.target_village, "necro.channel_s", delta)
-		_channel += delta / maxf(Combat.necro_slow(enemy.game, enemy.grid_pos), Combat.necro_slow(enemy.game, corpse.grid_pos))
+		var slow_here := Combat.necro_slow(enemy.game, enemy.grid_pos)
+		var slow_there := Combat.necro_slow(enemy.game, corpse.grid_pos)
+		_channel += delta / maxf(slow_here, slow_there)
 		enemy.face(corpse.grid_pos)
 		corpse.modulate = Color(0.7, 1.0, 0.75).lerp(Color.WHITE, 0.5 + 0.5 * sin(_channel * 6.0))
 		if _channel >= cast:
@@ -56,7 +58,11 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_ally_scan = 0.3
 		var held := _fighter_near(enemy, _necro(enemy).raise_range)
 		if held != _held:
-			note(enemy, ("%s stands and waits: a fighter of ours is near" if held else "%s walks on: no fighter near") % enemy.label())
+			var why := (
+					"%s stands and waits: a fighter of ours is near" if held
+					else "%s walks on: no fighter near"
+			)
+			note(enemy, why % enemy.label())
 		_held = held
 	if _held:
 		enemy.game.stats.count(enemy.target_village, "necro.held_s", delta)
@@ -114,14 +120,22 @@ func lurk_goal(enemy: Enemy) -> Vector2:
 	if id != _lurk_corpse_id:
 		_lurk_corpse_id = id
 		if best != null:
-			note(enemy, "%s, lurking, walks to %s (%s) at %s" % [enemy.label(), best.label(), best.kind, Vector2i(best.grid_pos.round())])
+			note(enemy, "%s, lurking, walks to %s (%s) at %s" % [
+				enemy.label(),
+				best.label(),
+				best.kind,
+				Vector2i(best.grid_pos.round()),
+			])
 		else:
 			note(enemy, "%s, lurking, has no corpse to go for and roams" % enemy.label())
 	return best.grid_pos if best != null else Vector2.INF
 
 
 func _corpse_ok(enemy: Enemy) -> bool:
-	return is_instance_valid(corpse) and enemy.game.corpses.corpses.has(corpse) and corpse.claimed_by == null and corpse.raising_by == enemy
+	return (
+			is_instance_valid(corpse) and enemy.game.corpses.corpses.has(corpse)
+			and corpse.claimed_by == null and corpse.raising_by == enemy
+	)
 
 
 func _stop(enemy: Enemy) -> void:

@@ -107,9 +107,19 @@ func tick(delta: float) -> bool:
 
 ## May break into its village by the siege field now?
 func may_siege() -> bool:
-	return enemy.entry() == "siege" and enemy.habitat() != "water" and not (enemy.flight != null and enemy.flight.is_bat()) and not enemy.is_retreating() and not enemy.is_leaving() and (enemy.mount == null or enemy.mount.ride_in) and not enemy.game.is_client \
-		and is_instance_valid(enemy.target_village) and not enemy.target_village.fallen and not enemy.wild() \
-		and not (enemy.errand != null and enemy.errand.has_method("holds") and enemy.errand.holds(enemy))
+	return (
+			enemy.entry() == "siege"
+			and enemy.habitat() != "water"
+			and not (enemy.flight != null and enemy.flight.is_bat())
+			and not enemy.is_retreating()
+			and not enemy.is_leaving()
+			and (enemy.mount == null or enemy.mount.ride_in)
+			and not enemy.game.is_client
+			and is_instance_valid(enemy.target_village)
+			and not enemy.target_village.fallen
+			and not enemy.wild()
+			and not (enemy.errand != null and enemy.errand.has_method("holds") and enemy.errand.holds(enemy))
+	)
 
 
 ## A "slip" enemy at the end of its road on an intact gate: held for Config.SIEGE_SLIP_TIME.
@@ -134,7 +144,12 @@ func start_at_end() -> bool:
 		return false
 	enemy.start_siege()
 	var vid := enemy.game.map.village_at(enemy.current_tile())
-	enemy.log_event(EventLog.Level.DEBUG, "%s's road ended at %s (in village #%d): it breaks in from there" % [enemy.label(), enemy.current_tile(), vid])
+	var msg := "%s's road ended at %s (in village #%d): it breaks in from there" % [
+		enemy.label(),
+		enemy.current_tile(),
+		vid,
+	]
+	enemy.log_event(EventLog.Level.DEBUG, msg)
 	return true
 
 
@@ -180,8 +195,11 @@ func tower_reach(at: Vector2) -> bool:
 	var margin := Config.LURK_TOWER_MARGIN
 	for b in enemy.game.world.towers():
 		var t := b as Tower
-		if t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED and t.garrison.can_hurt(enemy) \
-				and t.act_center().distance_to(at) <= t.range_tiles() + margin:
+		if (
+				t and t.garrison != null and t.garrison.state == MilitaryUnit.State.STATIONED
+				and t.garrison.can_hurt(enemy)
+				and t.act_center().distance_to(at) <= t.range_tiles() + margin
+		):
 			return true
 	return false
 
@@ -198,7 +216,11 @@ func push_back(tiles: float) -> void:
 		var best_k := -INF
 		for n in MapData.neighbors4(t):
 			var val := enemy.game.siege.value(v, n, air)
-			if val >= Siege.BLOCKED or val <= here or enemy.game.siege.enter_cost(v, n, air) > Config.SIEGE_SLOW_COST or (not air and enemy.game.siege.barrier_at(v, n) != null):
+			if (
+					val >= Siege.BLOCKED or val <= here
+					or enemy.game.siege.enter_cost(v, n, air) > Config.SIEGE_SLOW_COST
+					or (not air and enemy.game.siege.barrier_at(v, n) != null)
+			):
 				continue
 			# Farther from the huts; between equals, farther from the walls.
 			var k := val * 100.0 + Hero.rect_distance(v.rect, Vector2(n))
@@ -400,8 +422,9 @@ func _raid_walk(to: Vector2i, delta: float) -> bool:
 func _stand_by(b: Building) -> Vector2i:
 	var best := Vector2i(-1, -1)
 	var best_d := INF
+	var pathing := enemy.game.world.pathing
 	for t in b.neighbour_tiles():
-		if not enemy.game.world.pathing.is_walkable(t) or not (enemy.flies() or enemy.game.world.pathing.can_reach(enemy.current_tile(), t)):
+		if not pathing.is_walkable(t) or not (enemy.flies() or pathing.can_reach(enemy.current_tile(), t)):
 			continue
 		var d := Vector2(t).distance_squared_to(enemy.grid_pos)
 		if d < best_d:

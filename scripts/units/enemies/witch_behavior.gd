@@ -43,7 +43,8 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		var who := enemy.game.who(target)
 		enemy.game.log_for(target, EventLog.Level.DEBUG, "%s casts a spell at %s" % [enemy.label(), who])
 		if n == int(_witch(enemy).spell_ignore_after):
-			enemy.game.log_for(target, EventLog.Level.DEBUG, "%s now ignores %s (%d spells without an answer)" % [enemy.label(), who, n])
+			var msg := "%s now ignores %s (%d spells without an answer)" % [enemy.label(), who, n]
+			enemy.game.log_for(target, EventLog.Level.DEBUG, msg)
 	return true
 
 
@@ -89,7 +90,8 @@ func is_ignoring(n: Node, enemy: Enemy) -> bool:
 func on_damaged(enemy: Enemy, source: Node) -> void:
 	if source is Tower or source.is_in_group("melee_defenders"):
 		if attacker != source:
-			enemy.game.log_for(source, EventLog.Level.DEBUG, "%s turns on %s, who attacked her" % [enemy.label(), enemy.game.who(source)])
+			var msg := "%s turns on %s, who attacked her" % [enemy.label(), enemy.game.who(source)]
+			enemy.game.log_for(source, EventLog.Level.DEBUG, msg)
 		attacker = source
 		_casts.erase(source.get_instance_id())  # it fought back: fair game again
 
@@ -102,7 +104,10 @@ func _forget_freed() -> void:
 
 func _choose_target(enemy: Enemy) -> Node:
 	var reach := _witch(enemy).spell_range
-	if _valid(attacker) and not is_ignoring(attacker, enemy) and _target_grid(attacker).distance_to(enemy.grid_pos) <= reach:
+	if (
+			_valid(attacker) and not is_ignoring(attacker, enemy)
+			and _target_grid(attacker).distance_to(enemy.grid_pos) <= reach
+	):
 		return attacker
 	var best: Node = null
 	var best_d := INF

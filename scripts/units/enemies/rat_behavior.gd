@@ -102,7 +102,8 @@ func _on_farm(enemy: Enemy, delta: float) -> bool:
 	if _give_up <= 0.0:
 		_give_up = _rat(enemy).give_up_check
 		if farm.barren(_rat(enemy).give_up_after) and _rng.randf() < _rat(enemy).give_up_chance:
-			enemy.game.log_for(farm, EventLog.Level.DEBUG, "%s finds nothing left on %s and moves on" % [enemy.label(), farm.label()])
+			var msg := "%s finds nothing left on %s and moves on" % [enemy.label(), farm.label()]
+			enemy.game.log_for(farm, EventLog.Level.DEBUG, msg)
 			ignore(farm)
 			_to_road(enemy, "nothing left to eat")
 			return false
@@ -115,7 +116,8 @@ func _on_farm(enemy: Enemy, delta: float) -> bool:
 			enemy.sprite.position.y = 0.0
 			enemy.sprite.rotation = 0.0
 			var tiles := farm.tiles()
-			var to := Vector2(tiles[_rng.randi() % tiles.size()]) + Vector2(_rng.randf_range(-0.4, 0.4), _rng.randf_range(-0.4, 0.4))
+			var spot := Vector2(tiles[_rng.randi() % tiles.size()])
+			var to := spot + Vector2(_rng.randf_range(-0.4, 0.4), _rng.randf_range(-0.4, 0.4))
 			enemy.follow(PackedVector2Array([enemy.grid_pos, to]))
 		return true
 	if enemy.walk_own(delta):
@@ -125,7 +127,10 @@ func _on_farm(enemy: Enemy, delta: float) -> bool:
 
 func _chase(enemy: Enemy, delta: float) -> bool:
 	var reach := _rat(enemy).bite_range
-	var lost: bool = not is_instance_valid(foe) or foe.dead or _unseen(enemy, foe) or foe.grid_pos.distance_to(enemy.grid_pos) > reach * 1.6
+	var lost: bool = (
+			not is_instance_valid(foe) or foe.dead or _unseen(enemy, foe)
+			or foe.grid_pos.distance_to(enemy.grid_pos) > reach * 1.6
+	)
 	if lost:
 		note(enemy, "%s lets %s be" % [enemy.label(), enemy.game.who(foe)])
 		foe = null
@@ -237,7 +242,11 @@ func _to_road(enemy: Enemy, why := "") -> void:
 	var pathing := enemy.game.world.pathing
 	var road := pathing.nearest_road(enemy.current_tile())
 	var v := enemy.target_village
-	var field := v.id if v and enemy.game.villages.size() > 1 and pathing.enemy_distance(road, v.id) < Pathing.UNREACHABLE else -1
+	var own_field: bool = (
+			v and enemy.game.villages.size() > 1
+			and pathing.enemy_distance(road, v.id) < Pathing.UNREACHABLE
+	)
+	var field := v.id if own_field else -1
 	var route := pathing.enemy_route(road, _rng, field)
 	var pts := pathing.find_path(enemy.current_tile(), road)
 	if pts.is_empty():
