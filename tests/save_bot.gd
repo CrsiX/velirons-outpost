@@ -372,7 +372,9 @@ func _single() -> void:
 	game.waves.hold = false
 	game.waves.call_next(v)
 	await frames(2)
-	check(game.save_error() == "You can save between waves", "during a wave it can't be saved")
+	check(game.save_block() == Game.SaveBlock.WAVE and game.save_error() != "", "during a wave it can't be saved")
+	game.hud.settings.refresh()
+	check(game.hud.settings.save_button.disabled and game.hud.settings.save_button.text == "Save... (between waves)", "the settings' Save is greyed out and says when it can")
 	check(await wait_until(func() -> bool: return not get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return not (e.behavior is CampBehavior)).is_empty() or not game.waves.in_progress(), 20.0), "the wave comes")
 	for k in 40:
 		for e in get_tree().get_nodes_in_group("enemies"):
@@ -384,6 +386,8 @@ func _single() -> void:
 	await frames(5)
 	var auto := SaveGame.auto_path(game.game_id)
 	check(not game.waves.in_progress() and FileAccess.file_exists(auto), "after the wave the game saved itself (%s)" % auto.get_file())
+	game.hud.settings.refresh()
+	check(game.save_block() == Game.SaveBlock.NONE and not game.hud.settings.save_button.disabled and game.hud.settings.save_button.text == "Save...", "between waves the settings' Save is plain and can be pressed")
 	var ar := SaveGame.read(auto)
 	check(ar["error"] == "" and ar["header"]["auto"] and int(ar["header"]["wave"]) == 1, "the autosave: wave 1, marked as an autosave")
 	check(SaveGame.newest_single() == auto and SaveGame.newest_of(game.game_id) == auto, "Continue (and Load last save) now take the autosave, the newest")

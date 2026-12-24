@@ -10,6 +10,13 @@ extends Node2D
 ## the owning village of whatever it works on.
 
 enum Mode { NONE, BUILD, STATION }
+## Why the game can't be saved now (`save_block`).
+enum SaveBlock {
+	NONE,  ## It can be saved now.
+	NEVER,  ## Never: the tutorial, a scenario, the title backdrop or a co-op client.
+	OVER,  ## The game is over.
+	WAVE,  ## A wave is running (it saves between waves).
+}
 
 signal speed_changed(index: int)
 
@@ -1470,15 +1477,28 @@ func _log_loaded(saved: Array, wave: int) -> void:
 	log_all(EventLog.Level.INFO, "Game loaded: wave %d" % wave)
 
 
-## "" if the game can be saved now, else why not: only between waves, never
-## in the tutorial, a scenario, the title backdrop or on a co-op client.
-func save_error() -> String:
+## What keeps the game from being saved now (`NONE`: it can be): only between
+## waves, never in the tutorial, a scenario, the title backdrop or on a co-op
+## client. Code that decides by the reason asks this, never `save_error`'s words.
+func save_block() -> SaveBlock:
 	if backdrop != null or tutorial_mode or scenario != null or is_client:
-		return "This game can't be saved"
+		return SaveBlock.NEVER
 	if game_over:
-		return "The game is over"
+		return SaveBlock.OVER
 	if waves.in_progress():
-		return "You can save between waves"
+		return SaveBlock.WAVE
+	return SaveBlock.NONE
+
+
+## "" if the game can be saved now, else why not, for the player (`save_block`).
+func save_error() -> String:
+	match save_block():
+		SaveBlock.NEVER:
+			return "This game can't be saved"
+		SaveBlock.OVER:
+			return "The game is over"
+		SaveBlock.WAVE:
+			return "You can save between waves"
 	return ""
 
 

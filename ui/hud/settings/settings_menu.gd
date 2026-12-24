@@ -142,7 +142,7 @@ func refresh() -> void:
 	var why := _game.save_error()
 	save_button.disabled = why != ""
 	save_button.tooltip_text = why if why != "" else "Save the game on this device"
-	save_button.text = "Save... (between waves)" if why == "You can save between waves" else "Save..."
+	save_button.text = "Save... (between waves)" if _game.save_block() == Game.SaveBlock.WAVE else "Save..."
 	load_button.visible = savable and not _game.networked and not Settings.editor_play
 	language_button.icon = Art.tex(Settings.language_flag())
 	language_button.tooltip_text = "Language: %s" % Settings.language_name()
