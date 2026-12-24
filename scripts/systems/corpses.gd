@@ -74,8 +74,14 @@ func is_safe(c: Corpse) -> bool:
 
 
 ## Corpses a gatherer may go for: nobody's, safe, and not sinking in deep water.
+## The living enemies' positions are gathered once for all corpses, and the
+## cheap tests come before the distance test.
 func available() -> Array[Corpse]:
-	return corpses.filter(func(c: Corpse) -> bool: return c.claimed_by == null and not c.sinking and is_safe(c))
+	var unclaimed := corpses.filter(func(c: Corpse) -> bool: return c.claimed_by == null and not c.sinking)
+	if unclaimed.is_empty():
+		return unclaimed
+	var enemies := _enemy_positions()
+	return unclaimed.filter(func(c: Corpse) -> bool: return _clear_of(c.grid_pos, enemies))
 
 
 ## One of a battlefield's fallen at `at` (Corpse.make_fallen): it lies until
@@ -93,3 +99,20 @@ func fallen() -> Array[Corpse]:
 
 func count() -> int:
 	return corpses.size()
+
+
+func _enemy_positions() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+		var g := node as Enemy
+		if not g.dead:
+			out.append(g.grid_pos)
+	return out
+
+
+# (the same rule as is_safe, against a snapshot of the enemies' positions)
+func _clear_of(at: Vector2, enemies: PackedVector2Array) -> bool:
+	for p in enemies:
+		if p.distance_to(at) < Config.CORPSE_SAFE_RADIUS:
+			return false
+	return true
