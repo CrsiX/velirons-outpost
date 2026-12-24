@@ -89,8 +89,9 @@ Play are base dialogs). Messages, questions and F1 use the game's shared
   shows it). The editor's keys (undo / redo, save, view switch, delete, Esc,
   F1) are InputMap actions (`editor_*`, `Hotkeys`) handled in `map_editor.gd`;
   F1 lists them in a dialog (`Hotkeys.EDITOR_HELP`), only in the editor. Esc
-  closes a dialog, then cancels a pick or a road being drawn, then clears the
-  selection, then asks to leave.
+  closes a dialog, then cancels a pick, a road being drawn or a drag (a
+  stroke keeps what it painted as its undo step: the map already holds it),
+  then clears the selection, then asks to leave.
 - **Views** (the toggle, or Tab), both fully editable:
   - *Isometric:* the game's renderers, with the overlays drawn on top.
   - *Top-down 2D:* one square per tile, coloured by terrain and tinted by
@@ -215,6 +216,13 @@ stroke (a drag counts as one).
   packed bytes, which the undo stack holds anyway): undo / redo back to it
   leaves none, so leaving or opening another map doesn't ask in vain. A new
   edit always counts as unsaved, even one that happens to restore the file.
+- Undo / redo, or any other edit (Delete), during a drag end it first
+  (`MapEditor._cut_drag`, as Esc): the stroke so far becomes its undo step, so
+  undo takes it back (redo then finds nothing to redo: the stroke was a new
+  edit) and the rest of the drag paints nothing; a village or object being
+  moved stays where it was. Undo / redo also end a pick waiting for a click.
+  Each of these names a village or an object by index, or holds the map from
+  before the change, and after it would act on another state.
 
 ## 5. Rules the editor keeps
 
@@ -233,6 +241,9 @@ A file that breaks the *format* is a different matter: it is refused on import
   `edge_spawns`, `village_layout`); slice centres; each object's slice (from
   its tile); the art of objects whose art follows from their fields (§6.2).
   Storing these would only let them disagree with what they derive from.
+  The editor derives them again after every edit and undo / redo, and during
+  a stroke after each step of the Slice tool: a stroke paints tiles only, and
+  of what is derived only the slices' share follows from tiles.
 - **No farm plots:** maps (generated or from files) keep no room for a farm.
   A game places its starting farm on the nearest free spot by the village,
   or, without one, starts without a farm.

@@ -1,7 +1,8 @@
 extends "res://tests/bot_base.gd"
 ## Headless test of the map editor (docs/map-editor-design.md): the title
 ## button, a map in both views, every tool's edit with its tidy-up and undo /
-## redo, the pointer (a drag paints one undo step), selection and the
+## redo, the pointer (a drag paints one undo step; one cut short by undo or
+## Esc leaves nothing out of step), selection and the
 ## inspector, the checks, the layers, files (save, list, open, delete, and
 ## their safe writes), the map picker, Play's way into a game and back (the session), and the web's
 ## big-map warning. Run with:
@@ -30,6 +31,7 @@ func _run() -> void:
 	_slices()
 	await _pointer()
 	await _mouse_buttons()
+	await _drags_cut_short()
 	await _inspector_and_layers()
 	await _panels()
 	await _portrait_sheet()
@@ -514,8 +516,114 @@ func _mouse_buttons() -> void:
 	ed.opts["terrain"] = MapData.Terrain.FOREST
 
 
+## A drag keeps the map's derived data true while it goes on, and one cut
+## short (undo, Esc, Delete) leaves nothing out of step: a stroke is its own
+## undo step, a village or object being moved is dropped, a pick waiting for a
+## click ends.
+func _drags_cut_short() -> void:
+	Layout.touch = false
+	var brush := int(ed.opts["brush"])
+	var a := _open_spot(ed.map.villages[0]["center"], 2, 8)
+	ed.view_tile(a + Vector2i(2, 0))
+	await frames(2)
+	ed.tool = "slice"
+	var s := ed.map.slices.size()
+	ed.opts["slice"] = s
+	ed.opts["brush"] = 1
+	await _mouse(a, true)
+	await _move(a + Vector2i(1, 0))
+	check(ed.map.slices.size() == s + 1 and int(ed.map.slices[s]["tiles"]) == 2, "a Slice stroke: the slices' centres and sizes follow while it is dragged")
+	await _mouse(a + Vector2i(1, 0), false)
+	ed.undo()
+	ed.tool = "terrain"
+	ed.opts["terrain"] = MapData.Terrain.FOREST
+	ed.opts["fill"] = false
+	var before := ed.map.to_bytes()
+	check(ed.map.slices.size() == s, "and its undo takes the new slice away")
+	var third := ed.map.get_terrain(a + Vector2i(2, 0))
+	await _mouse(a, true)
+	await _move(a + Vector2i(1, 0))
+	var painted := ed.map.get_terrain(a + Vector2i(1, 0)) == MapData.Terrain.FOREST
+	ed.undo()
+	await _move(a + Vector2i(2, 0))
+	await _mouse(a + Vector2i(2, 0), false)
+	check(painted and ed.map.to_bytes() == before and ed.can_redo(), "undo during a stroke takes back the stroke so far, and the rest of the drag paints nothing")
+	await _mouse(a, true)
+	await _move(a + Vector2i(1, 0))
+	get_viewport().push_input(_key(KEY_ESCAPE), true)
+	await frames(1)
+	await _move(a + Vector2i(2, 0))
+	await _mouse(a + Vector2i(2, 0), false)
+	var kept := ed.map.get_terrain(a) == MapData.Terrain.FOREST and ed.map.get_terrain(a + Vector2i(2, 0)) == third
+	ed.undo()
+	check(kept and ed.map.to_bytes() == before, "Esc during a stroke ends it, its paint one undo step")
+	var objects := ed.map.objects.size()
+	ed.select({"type": "object", "index": 0})
+	await _mouse(a, true)
+	await _move(a + Vector2i(1, 0))
+	get_viewport().push_input(_key(KEY_DELETE), true)
+	await frames(1)
+	await _move(a + Vector2i(2, 0))
+	await _mouse(a + Vector2i(2, 0), false)
+	var deleted := ed.map.objects.size() == objects - 1
+	ed.undo()
+	var stroke_kept := ed.map.objects.size() == objects and ed.map.get_terrain(a) == MapData.Terrain.FOREST and ed.map.get_terrain(a + Vector2i(2, 0)) == third
+	ed.undo()
+	check(deleted and stroke_kept and ed.map.to_bytes() == before, "Delete during a stroke: the stroke so far is one undo step, the delete the next")
+	ed.tool = "object"
+	ed.opts["object"] = "treasure"
+	ed.opts["object_size"] = 1
+	await _mouse(a, true)
+	await _mouse(a, false)
+	var added := ed.map.objects.size() == objects + 1
+	await _mouse(a, true)
+	ed.undo()
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	await _move(a + Vector2i(2, 0))
+	await _mouse(a + Vector2i(2, 0), false)
+	OS.remove_logger(errors)
+	check(added and ed.map.objects.size() == objects and errors.seen.is_empty(), "an object being moved when undo takes it away: the move is dropped (%s)" % str(errors.seen))
+	await _mouse(a, true)
+	await _mouse(a, false)
+	await _mouse(a, true)
+	get_viewport().push_input(_key(KEY_DELETE), true)
+	await frames(1)
+	errors = ErrorLog.new()
+	OS.add_logger(errors)
+	await _move(a + Vector2i(2, 0))
+	await _mouse(a + Vector2i(2, 0), false)
+	OS.remove_logger(errors)
+	check(ed.map.objects.size() == objects and errors.seen.is_empty(), "and when Delete takes it away (%s)" % str(errors.seen))
+	ed.undo()
+	ed.undo()
+	await _mouse(a, true)
+	await _mouse(a, false)
+	ed.start_pick("front", ed.map.objects.size() - 1)
+	ed.undo()
+	check(ed.pick_mode.is_empty() and ed.map.objects.size() == objects and ed.map.to_bytes() == before, "and a pick for an object ends with undo")
+	ed.tool = "village"
+	var c: Vector2i = ed.map.villages[0]["center"]
+	ed.view_tile(c)
+	await frames(2)
+	await _mouse(c, true)
+	var picked: bool = ed.selected.get("type") == "village"
+	get_viewport().push_input(_key(KEY_DELETE), true)
+	await frames(1)
+	errors = ErrorLog.new()
+	OS.add_logger(errors)
+	await _move(c + Vector2i(2, 0))
+	await _mouse(c + Vector2i(2, 0), false)
+	OS.remove_logger(errors)
+	var gone := ed.map.villages.is_empty()
+	ed.undo()
+	check(picked and gone and errors.seen.is_empty() and ed.map.to_bytes() == before, "a village being moved when Delete takes it away: the move is dropped (%s)" % str(errors.seen))
+	ed.tool = "terrain"
+	ed.opts["terrain"] = MapData.Terrain.FOREST
+	ed.opts["brush"] = brush
+
 func _screen(t: Vector2i) -> Vector2:
-	return ed.camera.world_to_screen(ed._to_world(Vector2(t)))
+	return ed.camera.world_to_screen(ed.to_world(Vector2(t)))
 
 
 func _mouse(t: Vector2i, pressed: bool, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:

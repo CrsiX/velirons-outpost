@@ -108,7 +108,7 @@ func _restore(s: Dictionary) -> void:
 	_saved = s.get("saved", _saved)
 	if bool(s.get("plan", false)) != plan_mode:
 		toggle_view()
-	camera.position = _to_world(s.get("view", Vector2(map.size, map.size) / 2.0))
+	camera.position = to_world(s.get("view", Vector2(map.size, map.size) / 2.0))
 	camera.zoom = s.get("zoom", camera.zoom)
 	tool = str(s.get("tool", tool))
 	ui.set_panel_state(s.get("panels", {}))
@@ -128,8 +128,7 @@ func set_map(m: MapData, p_path: String, p_dirty: bool) -> void:
 	map = m
 	if not map.meta.has("origin"):
 		map.meta["origin"] = {"generator_seed": map.seed_value if map.seed_value != 0 else null, "edited": false, "game_version": MapJson.game_version()}
-	map.derive()
-	MapJson.derive_object_slices(map)
+	_derive()
 	path = p_path
 	dirty = p_dirty
 	_saved = PackedByteArray() if p_dirty else map.to_bytes()
@@ -147,7 +146,7 @@ func set_map(m: MapData, p_path: String, p_dirty: bool) -> void:
 	iso.setup(map, [_overlays[0], _overlays[1]])
 	plan.setup(map, [_overlays[2], _overlays[3]])
 	_set_view_bounds()
-	camera.focus(_to_world(Vector2(map.villages[0]["center"]) if not map.villages.is_empty() else Vector2(map.size, map.size) / 2.0))
+	camera.focus(to_world(Vector2(map.villages[0]["center"]) if not map.villages.is_empty() else Vector2(map.size, map.size) / 2.0))
 	_run_checks()
 	changed.emit()
 	selection_changed.emit()
@@ -178,7 +177,7 @@ func toggle_view() -> void:
 	var lim := camera.zoom_limits()
 	z = clampf(z, lim.x, lim.y)
 	camera.zoom = Vector2(z, z)
-	camera.focus(_to_world(g))
+	camera.focus(to_world(g))
 	_redraw_pointer()
 	ui.refresh()
 
@@ -201,7 +200,8 @@ func _set_view_bounds() -> void:
 		camera.max_zoom = Config.EDITOR_MAX_ZOOM
 
 
-func _to_world(g: Vector2) -> Vector2:
+## The world position of grid point `g` in the current view (`tile_at` the other way).
+func to_world(g: Vector2) -> Vector2:
 	return (g + Vector2(0.5, 0.5)) * Config.EDITOR_PLAN_TILE_PX if plan_mode else Iso.to_world(g)
 
 
@@ -216,7 +216,7 @@ func tile_at(w: Vector2) -> Vector2i:
 
 ## Centres the view on tile `t`.
 func view_tile(t: Vector2i) -> void:
-	camera.focus(_to_world(Vector2(t)))
+	camera.focus(to_world(Vector2(t)))
 
 
 # --- input -----------------------------------------------------------------------------------
@@ -288,7 +288,7 @@ func _key(k: InputEventKey) -> void:
 		elif _road_start != NO_TILE or not _drag.is_empty():
 			_road_start = NO_TILE
 			path_preview.clear()
-			_drag = {}
+			_cut_drag()
 			_redraw_pointer()
 		elif not selected.is_empty():
 			select({})
@@ -503,9 +503,7 @@ func _release(t: Vector2i) -> void:
 	_drag = {}
 	match str(d.get("kind", "")):
 		"stroke":
-			if not (d["changed"] as Dictionary).is_empty():
-				_push_undo(d["before"])
-				_after_edit(d["changed"].keys(), false)
+			_end_stroke(d)
 		"village":
 			if t != d["from"]:
 				var i := int(d["index"])
@@ -515,6 +513,24 @@ func _release(t: Vector2i) -> void:
 			if t != d["from"]:
 				var i := int(d["index"])
 				edit(func() -> Variant: return EditorTools.move_object(map, i, t), true)
+
+
+## A drag cut short (Esc, undo / redo, another edit): a stroke keeps what it has painted as
+## its one undo step (the map already holds it); moving a village or an object
+## is dropped, as nothing has moved yet and its index may name another one
+## after undo.
+func _cut_drag() -> void:
+	var d := _drag
+	_drag = {}
+	if str(d.get("kind", "")) == "stroke":
+		_end_stroke(d)
+
+
+## The stroke `d` is over: one undo step for all of it, then what every edit gets.
+func _end_stroke(d: Dictionary) -> void:
+	if not (d["changed"] as Dictionary).is_empty():
+		_push_undo(d["before"])
+		_after_edit(d["changed"].keys(), false)
 
 
 ## `erase`: the tool's erase (a right-click) instead of its paint.
@@ -547,6 +563,12 @@ func _stroke_apply(tiles: Array[Vector2i]) -> void:
 	for t in done:
 		(_drag["changed"] as Dictionary)[t] = true
 	MapTidy.tidy(map, done)
+	# A stroke paints tiles only: of the derived data just the slices' share
+	# follows from them (slice centres, villages' and objects' slices), and only
+	# the Slice tool paints that. Deriving after every step for it keeps the
+	# overlays' slice labels true while the drag goes on.
+	if tool == "slice":
+		_derive()
 	_refresh(done, false)
 
 
@@ -567,6 +589,8 @@ static func _line(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 ## tidy-up, derived data, views and checks follow. `things`: village pieces
 ## or objects changed too. Returns whether anything changed.
 func edit(fn: Callable, things: bool = false) -> bool:
+	# An edit during a drag (a key such as Delete) ends it first, as undo does.
+	_cut_drag()
 	var before := map.to_bytes()
 	var r = fn.call()
 	if r is String:
@@ -582,13 +606,18 @@ func edit(fn: Callable, things: bool = false) -> bool:
 
 func _after_edit(tiles: Array, things: bool) -> void:
 	MapTidy.tidy(map, tiles)
-	map.derive()
-	MapJson.derive_object_slices(map)
+	_derive()
 	(map.meta["origin"] as Dictionary)["edited"] = true
 	dirty = true
 	_refresh(tiles, things)
 	_checks_in = 0.3
 	changed.emit()
+
+
+## The map's derived data again (docs/map-editor-design.md §5.2).
+func _derive() -> void:
+	map.derive()
+	MapJson.derive_object_slices(map)
 
 
 func _refresh(tiles: Array, things: bool) -> void:
@@ -616,7 +645,10 @@ func can_redo() -> bool:
 	return not _redo.is_empty()
 
 
+## Undo / redo during a drag first end it (`_cut_drag`): a stroke's undo step
+## comes first, so undo takes back the stroke so far.
 func undo() -> void:
+	_cut_drag()
 	if _undo.is_empty():
 		return
 	var bytes: PackedByteArray = _undo.pop_back()
@@ -625,6 +657,7 @@ func undo() -> void:
 
 
 func redo() -> void:
+	_cut_drag()
 	if _redo.is_empty():
 		return
 	var bytes: PackedByteArray = _redo.pop_back()
@@ -650,13 +683,16 @@ func _swap_in(bytes: PackedByteArray) -> void:
 			if not a.has(k):
 				diff.append(k)
 	map = m
-	map.derive()
-	MapJson.derive_object_slices(map)
+	_derive()
 	dirty = bytes != _saved
 	if selected.get("type") == "object" and int(selected["index"]) >= map.objects.size():
 		selected = {}
 	if selected.get("type") == "village" and int(selected["index"]) >= map.villages.size():
 		selected = {}
+	# A pick waiting for a click names its object or village by index, which may be another one now.
+	if not pick_mode.is_empty():
+		pick_mode = {}
+		ui.status("")
 	iso.set_map(map, diff)
 	plan.set_map(map)
 	redraw_layers()

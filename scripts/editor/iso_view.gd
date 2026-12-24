@@ -141,6 +141,8 @@ func _set_sprite(store: Dictionary, t: Vector2i, art: String, prop: bool) -> voi
 
 
 ## Another map of the same size (undo / redo): only the tiles that differ are drawn again.
+## Every layer that reads the map gets the new one; the edge fade keeps no map,
+## only its size, which undo never changes.
 func set_map(m: MapData, changed: Array) -> void:
 	map = m
 	for layer in [ground, ground_top, water, lava]:
