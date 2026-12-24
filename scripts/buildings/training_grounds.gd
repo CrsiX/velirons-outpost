@@ -6,7 +6,7 @@ extends MilitaryPost
 ## enough for its next level, which it then gets for free.
 
 ## The hero currently training here (null if none).
-var trainee_hero: Node = null
+var trainee_hero: Hero = null
 var _site_sprite: Sprite2D
 
 

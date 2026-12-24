@@ -1000,13 +1000,13 @@ func _apply_building(b: Building, st: Dictionary) -> void:
 		b.ruined = st.get("r", false)
 		b.resident = game.entity(st.get("res", 0)) as Civilian
 	if b is Workplace:
-		b.worker = game.entity(st.get("w", 0))
+		b.worker = game.entity(st.get("w", 0)) as Civilian
 	if b is Larder:
 		b.stored = st.get("fs", 0)
 	if b is Market and st.has("mk"):
 		(b as Market).apply_net_state(st["mk"])
 	if b is TrainingGrounds:
-		b.trainee_hero = game.entity(st.get("th", 0))
+		b.trainee_hero = game.entity(st.get("th", 0)) as Hero
 	b.refresh()
 	b.queue_redraw()
 	if was_complete != b.complete:

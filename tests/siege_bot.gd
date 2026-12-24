@@ -277,19 +277,19 @@ func _test_devastated_tower() -> void:
 
 func _test_farm() -> void:
 	var farm: Farm = game.player_village.buildings().filter(func(b: Building) -> bool: return b is Farm)[0]
-	var farmer := farm.farmer
+	var farmer := farm.worker
 	farm.take_damage(farm.max_hp() * 0.3)
 	await frames(2)
 	check(farm.hp_bar_shown, "a hurt farm shows its HP bar")
 	farm.take_damage(1000.0)
-	check(farm.devastated and farm.farmer == null and not farm.working(), "a devastated farm loses its farmer")
+	check(farm.devastated and farm.worker == null and not farm.working(), "a devastated farm loses its farmer")
 	check(farm._rubble != null and farm._rubble.visible, "rubble lies on it")
 	await frames(2)
 	check(not farm.hp_bar_shown, "a devastated farm shows no HP bar")
 	game.command("repair", {"building": farm.nid})
 	await finish_work()
-	check(not farm.devastated and farm.working() and farm.farmer != null, "repaired, a farmer takes it again (%s)" % (farm.farmer.label() if farm.farmer else "none"))
-	check(farmer == null or farm.farmer == farmer, "the same farmer")
+	check(not farm.devastated and farm.working() and farm.worker != null, "repaired, a farmer takes it again (%s)" % (farm.worker.label() if farm.worker else "none"))
+	check(farmer == null or farm.worker == farmer, "the same farmer")
 
 
 func _test_levels() -> void:

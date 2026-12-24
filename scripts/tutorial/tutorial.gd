@@ -160,7 +160,7 @@ func _build_steps() -> void:
 			"point": func() -> Dictionary: return _unit_point("archer", _towers())},
 		{"title": "Food",
 			"text": "Villagers need to eat. Place a farm on the marked field, then recruit a farmer to work it. The top bar shows your food and how it changes per minute.",
-			"done": func() -> bool: return _farms().any(func(f: Farm) -> bool: return f.complete and f.farmer != null),
+			"done": func() -> bool: return _farms().any(func(f: Farm) -> bool: return f.complete and f.worker != null),
 			"point": _farm_point},
 		{"title": "The first wave",
 			"text": "Ready? Start the first wave now with Call now: calling early pays bonus gold.",

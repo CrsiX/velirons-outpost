@@ -3,9 +3,6 @@ extends Larder
 ## 3x3 field outside the walls. Grows food while a farmer is assigned; the
 ## farmer carries the stored food home. Its stock is a Larder's: rats eat it.
 
-var farmer: Node:
-	get: return worker
-	set(v): worker = v
 var _ground_bonus := -1.0  # (computed once: the ground doesn't change)
 var _field: Sprite2D
 var _shed: Sprite2D
@@ -35,7 +32,7 @@ func refresh() -> void:
 	Art.apply(_field, "farm_field" if complete else "farm_site")
 	_shed.visible = complete
 	_site_sprite.visible = not complete
-	_field.modulate = Color.WHITE if (farmer != null or not complete) else Color(0.7, 0.7, 0.7)
+	_field.modulate = Color.WHITE if (worker != null or not complete) else Color(0.7, 0.7, 0.7)
 	if tearing_down:
 		_field.modulate.a = 0.6
 	queue_redraw()
@@ -50,7 +47,7 @@ func _process(delta: float) -> void:
 	if game.is_client:
 		return
 	var before := stored
-	if working() and farmer != null and not has_rats():
+	if working() and worker != null and not has_rats():
 		stored = minf(stored + rate() * delta, Config.FARM_CAPACITY)
 	since_gain = 0.0 if stored > before else since_gain + delta
 
@@ -77,7 +74,7 @@ func _work_info(d: Dictionary) -> void:
 	lines.append("Stored food: %d / %d" % [int(stored), int(Config.FARM_CAPACITY)])
 	if has_rats():
 		lines.append("%d rat%s eating the crops: nothing grows!" % [rats.size(), "" if rats.size() == 1 else "s"])
-	if farmer:
+	if worker:
 		lines.append("Worked by a farmer (+%.2f food/s)" % rate())
 		if rate() > Config.FARM_RATE + 0.001:
 			lines.append("Food bonus: +%d %%" % roundi((rate() / Config.FARM_RATE - 1.0) * 100.0))

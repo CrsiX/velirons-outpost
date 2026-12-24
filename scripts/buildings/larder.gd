@@ -9,8 +9,9 @@ extends Workplace
 
 ## The stock rats eat (a farm's food, the stall's goods, the guild's food).
 var stored := 0.0
-## Rats eating here right now (enemy -> true): the stock doesn't refill.
-var rats: Dictionary = {}
+## Rats eating here right now, by instance id (a rat may be freed without
+## leaving): the stock doesn't refill.
+var rats: Dictionary[int, bool] = {}
 ## Seconds since the stock last grew (rats give up on empty, barren larders).
 var since_gain := 0.0
 
@@ -20,19 +21,20 @@ func barren(seconds: float) -> bool:
 	return stored <= 0.001 and since_gain >= seconds
 
 
-func add_rat(rat: Node) -> void:
-	rats[rat] = true
+func add_rat(rat: Enemy) -> void:
+	rats[rat.get_instance_id()] = true
 
 
-func remove_rat(rat: Node) -> void:
-	rats.erase(rat)
+func remove_rat(rat: Enemy) -> void:
+	rats.erase(rat.get_instance_id())
 
 
 ## Any rat (still alive) on it?
 func has_rats() -> bool:
-	for r in rats.keys():
-		if not is_instance_valid(r) or r.dead:
-			rats.erase(r)
+	for id: int in rats.keys():
+		var r := instance_from_id(id) as Enemy
+		if r == null or r.dead:
+			rats.erase(id)
 	return not rats.is_empty()
 
 

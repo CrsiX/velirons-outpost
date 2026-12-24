@@ -30,7 +30,7 @@ var made_of := &"stone"
 ## (docs/village-design.md §5 Builder), instance id -> work speed (1: a
 ## builder; the hero builds more slowly). Their progress adds up
 ## (Construction.claim).
-var builder_crew := {}
+var builder_crew: Dictionary[int, float] = {}
 
 
 func has_builder() -> bool:
@@ -40,8 +40,8 @@ func has_builder() -> bool:
 ## The work its builders do together per second.
 func builder_crew_speed() -> float:
 	var sum := 0.0
-	for k in builder_crew:
-		sum += float(builder_crew[k])
+	for k: int in builder_crew:
+		sum += builder_crew[k]
 	return sum
 
 
@@ -77,7 +77,7 @@ var repairing := false
 var repair_progress := 0.0
 var repair_time := 1.0
 var repair_hp := 0.0
-var repair_paid := {}
+var repair_paid := Cost.new()
 ## Heaps of rubble over a devastated building without ruin art of its own.
 var _rubble: Sprite2D
 ## Builder work on a finished building (e.g. a tower upgrade). The building
@@ -422,12 +422,12 @@ func repair_cost() -> Dictionary:
 	return {"materials": maxi(1, ceili(materials_spent() * Config.REPAIR_SHARE * missing_share() * (1.0 - off) - 0.0001))}
 
 
-func start_repair(cost: Dictionary) -> void:
+func start_repair(cost: Cost) -> void:
 	repairing = true
 	repair_progress = 0.0
 	repair_hp = max_hp() - hp
 	repair_time = maxf(build_time * Config.REPAIR_TIME_SHARE * missing_share(), 0.5)
-	repair_paid = cost.duplicate()
+	repair_paid = cost
 	queue_redraw()
 
 
@@ -436,7 +436,7 @@ func finish_repair() -> void:
 	repairing = false
 	hp = minf(max_hp(), hp + repair_hp)
 	repair_hp = 0.0
-	repair_paid = {}
+	repair_paid = Cost.new()
 	if devastated and hp > 0.0:
 		set_devastated(false)
 	refresh()
@@ -447,7 +447,7 @@ func cancel_repair() -> void:
 	repairing = false
 	repair_progress = 0.0
 	repair_hp = 0.0
-	repair_paid = {}
+	repair_paid = Cost.new()
 	queue_redraw()
 
 
@@ -493,7 +493,7 @@ func cancel_refund() -> Dictionary:
 	var share := refund_share()
 	var paid := paid_cost()
 	if complete:
-		paid = repair_paid if repairing else pending_upgrade_cost().to_dict()
+		paid = (repair_paid if repairing else pending_upgrade_cost()).to_dict()
 	for res in paid:
 		var n := floori(paid[res] * share)
 		if n > 0:

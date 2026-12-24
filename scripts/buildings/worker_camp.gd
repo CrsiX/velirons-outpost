@@ -3,9 +3,6 @@ extends Workplace
 ## A tent in the wilderness. One forester works from here, chopping nearby
 ## trees and dropping building material off at the camp.
 
-var forester: Node:
-	get: return worker
-	set(v): worker = v
 var _site_sprite: Sprite2D
 
 
@@ -30,8 +27,8 @@ func info() -> Dictionary:
 		return d
 	var lines: Array[String] = d["lines"]
 	var actions: Array[Dictionary] = d["actions"]
-	if forester:
-		lines.append("Forester: %s" % forester.status_text())
+	if worker:
+		lines.append("Forester: %s" % worker.status_text())
 		lines.append("+%d building material per trip" % Config.FORESTER_MATERIAL_PER_TRIP)
 		actions.append({"label": "Unassign forester", "action": func() -> void: game.command("unassign_worker", {"building": nid})})
 	else:

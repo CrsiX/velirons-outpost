@@ -114,7 +114,7 @@ func restore_ruin(ruin: RuinedTower, cost: Cost) -> Building:
 	game.world.remove_map_object(ruin)
 	var b := _new_building(kind, tile, true)
 	b.set_devastated(true)
-	b.start_repair(cost.to_dict())
+	b.start_repair(cost)
 	enqueue(b)
 	village.events.info("A builder will restore the %s (%s)" % [what, cost.text()])
 	village.sound("place")
@@ -375,7 +375,7 @@ func order_repair(b: Building) -> bool:
 	if not village.economy.spend(cost, "repairs"):
 		return false
 	village.events.debug("order repair of %s for %s" % [b.label(), Cost.dict_text(cost)])
-	b.start_repair(cost)
+	b.start_repair(Cost.from_dict(cost))
 	enqueue(b)
 	village.sound("place")
 	changed.emit()

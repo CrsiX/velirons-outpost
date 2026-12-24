@@ -1747,7 +1747,7 @@ func _scenario_7() -> void:
 	var fi := game.population.civilians.filter(func(c: Civilian) -> bool: return c.given_name == "Fiona")
 	check(fi.size() == 1 and fi[0] is Resident and (fi[0] as Civilian).hut.display_name() == "Fiona's House", "Fiona stays in her house")
 	check(v.intact_huts().size() == 8, "one hut lies in ruins (%d stand)" % v.intact_huts().size())
-	check(sc.farms().size() == 1 and await wait_until(func() -> bool: return (sc.farms()[0] as Farm).farmer != null, 5.0), "a farm by a road (no room by the walls), and its farmer")
+	check(sc.farms().size() == 1 and await wait_until(func() -> bool: return (sc.farms()[0] as Farm).worker != null, 5.0), "a farm by a road (no room by the walls), and its farmer")
 	var grove: Grove = sc.pieces("grove")[0] if not sc.pieces("grove").is_empty() else null
 	var circle := sc.site("stone_circle")
 	check(grove != null and circle != null and Vector2(grove.tile).distance_to(Vector2(circle.tile)) <= 7.0, "the druids' grove by the stone circle")

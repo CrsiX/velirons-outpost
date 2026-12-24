@@ -65,7 +65,7 @@ func cap() -> int:
 func food_per_second() -> float:
 	var food := 0.0
 	for b in game.world.buildings:
-		if b is Farm and b.village == village and b.complete and b.farmer != null:
+		if b is Farm and b.village == village and b.complete and b.worker != null:
 			food += (b as Farm).rate()
 	return food - upkeep()
 

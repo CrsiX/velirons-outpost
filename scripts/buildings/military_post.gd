@@ -8,8 +8,8 @@ extends Building
 ## `garrison` / `incoming` are slot 0, for the one-slot posts.
 
 ## Stationed unit per slot (null = free), and the unit marching to each slot.
-var slots: Array = [null]
-var incoming_slots: Array = [null]
+var slots: Array[MilitaryUnit] = [null]
+var incoming_slots: Array[MilitaryUnit] = [null]
 var garrison: MilitaryUnit:
 	get: return slots[0]
 	set(v): slots[0] = v

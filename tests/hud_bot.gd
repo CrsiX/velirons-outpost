@@ -376,7 +376,7 @@ func _food_warning_check() -> void:
 		game.economy.add("food", 1000)
 		pop.recruit("farmer")
 	await frames(2)
-	if farm.farmer != null:
+	if farm.worker != null:
 		pop.unassign_farmer(farm)
 	game.economy.set_amounts({"food": 0})
 	await frames(2)
@@ -392,11 +392,11 @@ func _food_warning_check() -> void:
 	check("Assign a farmer" in hud.warnings.food_warning.text, "a free farm and a farmer without one: assign them (%s)" % hud.warnings.food_warning.text)
 	pop.assign_farmer(farm)
 	for c in pop.civilians.duplicate():
-		if c.role == "farmer" and c != farm.farmer:
+		if c.role == "farmer" and c != farm.worker:
 			pop.kill(c)
 	var tip := hud.warnings.food_warning_text()
 	check(tip.begins_with("Food shortage") and tip.ends_with("starves in 5."), "every farm worked: just the warning, no tip (%s)" % tip)
-	pop.kill(farm.farmer)
+	pop.kill(farm.worker)
 	check("Recruit a farmer" in hud.warnings.food_warning_text(), "a farm but no farmer: recruit one")
 	game.construction.order_tear_down(farm)
 	check("Build a farm" in hud.warnings.food_warning_text(), "no farm: build one")

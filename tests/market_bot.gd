@@ -98,6 +98,11 @@ func _test_config() -> void:
 	check(priced.text() == "60 gold, 30 materials" and priced.icons() == "60 {gold}  30 {materials}"
 		and Cost.dict_text({"materials": 30, "gold": 60}) == priced.text() and Cost.dict_icons({"materials": 0}) == "0 {materials}",
 		"cost texts: %s / %s" % [priced.text(), priced.icons()])
+	# Cost.from_dict is to_dict's inverse (saves, the economy): zeros and unknown keys drop out.
+	var amounts := {"gold": 60, "materials": 30}
+	var messy := {"gold": 60, "food": 0, "materials": 30, "mana": 5}
+	check(Cost.from_dict(amounts).to_dict() == amounts and Cost.from_dict(messy).to_dict() == amounts and Cost.from_dict({}).is_zero(),
+		"Cost.from_dict / to_dict round trip: %s" % str(Cost.from_dict(messy).to_dict()))
 	check(CivilianData.find(&"trader").works_at == "market" and CivilianData.find(&"trader").max_count == 1, "the trader works at the market, one per village")
 	for art in ["market", "market_2", "market_3", "unit_trader", "unit_trade_cart", "unit_trade_cart_c0", "salvage"]:
 		check(ResourceLoader.exists("res://art/%s.svg" % art), "art: %s" % art)

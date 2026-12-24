@@ -112,7 +112,7 @@ func status() -> String:
 
 
 func _release_jobs() -> void:
-	if is_instance_valid(farm) and farm.farmer == self:
-		farm.farmer = null
+	if is_instance_valid(farm) and farm.worker == self:
+		farm.worker = null
 		farm.refresh()
 	farm = null

@@ -102,8 +102,10 @@ These are settled; the steps below follow them.
   `"gold"`, which saves, commands and the statistics keep using),
   `Economy.res_of(id)`, and `Cost` (`scripts/core/cost.gd`; `Cost.make(gold,
   food, materials)`, `amount(r)`; `market_bot` checks the match). Tables still
-  holding a cost dict convert it through `Cost.from_dict(d)`, the one bridge
-  that step 24 deletes. The economy's own API still takes cost dicts; a step
+  holding a cost dict converted it through a `Cost.from_dict(d)` bridge, which
+  step 24 deleted; no table converts through it now. `Cost.from_dict` exists
+  only as the inverse of `to_dict`, where saves and the economy hand over a
+  resource-id dict (a repair's price, `Building.repair_paid` in a save). The economy's own API still takes cost dicts; a step
   that gives a table `Cost` fields adds the `Economy` methods it needs.
 - **Difficulty scaling is explicit.** `DIFFICULTY_SCALED`'s list of field names
   becomes typed getters on the data (`scaled_hp()`, ...), and a scenario's
@@ -166,7 +168,8 @@ hero's equipment dropped), so the bump is due.
 ## Phase 1: tables become Resources
 
 Status: **done** (steps 1 to 24 are committed; the bridges `Damage.legacy` and
-`Cost.from_dict` are gone).
+`Cost.from_dict` are gone; `Cost.from_dict` is back only as `to_dict`'s
+inverse, not as a bridge for tables, see step 4).
 
 ### Every step
 
@@ -227,7 +230,7 @@ read counts were measured when the plan was written and only explain the order.
 | 21 | `buildings` | `BUILDINGS` + `TOWER_RANGE`, `BUILDING_HP`, `PIECE_PRICES`, `PIECE_LEVELS`, `WAREHOUSE`, `TOWN_HALL`, `STALL_LEVELS`, `TOWER_LEVELS`, `BARRACKS_LEVELS` | ~190 |
 | 22 | `market` | `MARKET` as `MarketData` (a `BuildingData` subclass; its goods `MarketGood`s, its levels `MarketLevelData` in `data/building_levels/market.tres`); the market dialog's `price_steps` and `dialog_items` flattened (`MARKET_PRICE_STEPS`, `MARKET_DIALOG_ITEMS`); the buildings' upgrade, rebuild and restore prices become `Cost`s (needs step 21) | 91 |
 | 23 | `enemies` | `ENEMIES` + `WAVE_MIX` (`EnemyData.wave_mix`), `PACKS` (`.packs`), `AQUA_FIRST`, `GHOST`, `VULTURES`, `WRATHWOOD` (the behaviour subclasses), `SLIME_COLORS`; `MOUNTED` flattened into `MOUNTED_*` (captains and commanders ride too, so it is no one subclass's), its `mounts` the horse's `ridden_hp`/`ridden_speed`; `DIFFICULTY_SCALED` becomes typed getters, `Scenario.enemy_scale` an `EnemyScale` | ~270 |
-| 24 | `typed-lookups` | every dict left in `config.gd` gets a typed dictionary type, with enum keys where they exist (`TRAIN_XP_DIFFICULTY` and `DIFFICULTY_MULTIPLIERS` by `Settings.Difficulty`; the latter's per-field override split into `DIFFICULTY_SPEED_MULTIPLIERS`); `ZONE_FAIR_MIN`, a settings bag, flattened; delete the string-category bridge from step 3 and `Cost.from_dict` from step 4 | |
+| 24 | `typed-lookups` | every dict left in `config.gd` gets a typed dictionary type, with enum keys where they exist (`TRAIN_XP_DIFFICULTY` and `DIFFICULTY_MULTIPLIERS` by `Settings.Difficulty`; the latter's per-field override split into `DIFFICULTY_SPEED_MULTIPLIERS`); `ZONE_FAIR_MIN`, a settings bag, flattened; delete the string-category bridge from step 3 and `Cost.from_dict` from step 4 (it is back only as `to_dict`'s inverse for saves and the economy, not for tables) | |
 
 A step may find that a dict belongs elsewhere than this table says (a side map
 with a second owner, a bag that is really a table); it follows the rules above

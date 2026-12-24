@@ -510,7 +510,7 @@ func _run() -> void:
 	var start_camp: WorkerCamp = start_camps[0] if not start_camps.is_empty() else null
 	check(start_camp != null and Vector2(start_camp.tile).distance_to(Vector2(game.player_village.center)) < 10.0 and game.construction._trees_near(start_camp.tile, 5) >= 6, "the starting camp is close to the village, by the trees")
 	check(game.economy.amount("materials") == Config.START_MATERIALS and game.economy.amount("gold") == Config.START_GOLD, "the starting buildings were free")
-	check(start_farm != null and start_farm.farmer == civs("farmer")[0] and start_camp != null and start_camp.forester == civs("forester")[0], "the starting farmer and forester work there")
+	check(start_farm != null and start_farm.worker == civs("farmer")[0] and start_camp != null and start_camp.worker == civs("forester")[0], "the starting farmer and forester work there")
 	# Keep material income out of the exact economy checks below; the camp
 	# section puts this forester back to work.
 	game.population.unassign_forester(start_camp)
@@ -679,10 +679,10 @@ func _run() -> void:
 	check(game.construction.placement_error("watchtower", farm_spot + Vector2i(1, 1)) != "", "farm occupies its 3x3 footprint")
 	done = await wait_until(func() -> bool: return farm.complete, 90.0)
 	check(done, "builder completes the farm")
-	check(farm.farmer == null and game.population.free_farmers().is_empty(), "the new farm stays empty: the only farmer works the starting farm")
+	check(farm.worker == null and game.population.free_farmers().is_empty(), "the new farm stays empty: the only farmer works the starting farm")
 	game.economy.add("food", 100)
 	var farmer: Farmer = game.population.recruit("farmer")
-	check(farmer != null and farm.farmer == farmer and farmer.farm == farm, "a farmer bought now goes straight to the empty farm")
+	check(farmer != null and farm.worker == farmer and farmer.farm == farm, "a farmer bought now goes straight to the empty farm")
 	check(not game.population.assign_farmer(farm), "a farm holds only one farmer")
 	var spare: Farmer = game.population.recruit("farmer")
 	check(spare != null and spare.farm == null, "with every farm worked, another farmer stays idle")
@@ -733,14 +733,14 @@ func _run() -> void:
 	var camp: WorkerCamp = game.construction.place("camp", camp_spot)
 	check(camp != null, "worker camp placed near the forest (%d trees around)" % best_trees)
 	var idle_fo: Forester = civs("forester")[0]
-	check(idle_fo.camp == null and start_camp.forester == null, "the starting forester is idle (unassigned earlier)")
+	check(idle_fo.camp == null and start_camp.worker == null, "the starting forester is idle (unassigned earlier)")
 	await wait_until(func() -> bool: return camp.complete, 90.0)
 	check(camp.complete, "builder puts up the worker camp")
-	check(camp.forester == idle_fo, "a finished camp takes the idle forester right away")
+	check(camp.worker == idle_fo, "a finished camp takes the idle forester right away")
 	game.economy.add("food", 100)
 	var new_fo: Forester = game.population.recruit("forester")
-	check(new_fo != null and start_camp.forester == new_fo, "a forester bought now goes to the empty starting camp")
-	var fo: Forester = camp.forester
+	check(new_fo != null and start_camp.worker == new_fo, "a forester bought now goes to the empty starting camp")
+	var fo: Forester = camp.worker
 	check(not game.population.assign_forester(camp), "a camp holds only one forester")
 	await wait_until(func() -> bool: return fo.state == Forester.State.CHOPPING, 90.0)
 	var the_tree := fo.tree
@@ -1474,11 +1474,11 @@ func _run() -> void:
 
 	# --- civilians evade enemies ----------------------------------------------------------
 	var the_farm: Farm = game.world.buildings.filter(func(b: Building) -> bool: return b is Farm)[0]
-	if the_farm.farmer == null:
+	if the_farm.worker == null:
 		if game.population.free_farmers().is_empty():
 			game.population.spawn("farmer")
 		game.population.assign_farmer(the_farm)
-	var fm: Farmer = the_farm.farmer
+	var fm: Farmer = the_farm.worker
 	# Wait until the farmer is well outside the walls, so the evasion is observable.
 	await wait_until(func() -> bool: return not fm.at_home and fm.state == Farmer.State.TO_FARM and fm.grid_pos.distance_to(Vector2(game.player_village.center)) > 3.0, 90.0)
 	game.waves._spawn({"kind": "goblin", "spawn": map.edge_spawns[0], "hp_scale": 100.0})

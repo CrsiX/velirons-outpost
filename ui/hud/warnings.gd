@@ -93,7 +93,7 @@ func food_warning_text() -> String:
 		tip = "Build a farm (Build tab)."
 	elif _game.population.count("farmer") == 0:
 		tip = "Recruit a farmer (Village tab)."
-	elif farms.any(func(f: Farm) -> bool: return f.farmer == null) and not _game.population.free_farmers().is_empty():
+	elif farms.any(func(f: Farm) -> bool: return f.worker == null) and not _game.population.free_farmers().is_empty():
 		tip = "Assign a farmer to a farm (tap the farm)."
 	var left := maxi(ceili(_game.population.starve_left()), 1)
 	return "Food shortage: a villager starves in %d." % left + (" " + tip if tip != "" else "")

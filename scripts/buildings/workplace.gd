@@ -6,7 +6,7 @@ extends Building
 ## to a vacant workplace, and a finished workplace takes an idle one.
 
 ## The villager working here, or null.
-var worker: Node = null
+var worker: Civilian = null
 ## What this workplace has brought home in all (food / building material;
 ## the balancing bot's ledger reads it).
 var delivered := 0.0

@@ -76,6 +76,17 @@ func to_dict() -> Dictionary:
 	return out
 
 
+## The inverse of to_dict, where saves and the economy hand over amounts by
+## resource id (a repair's price, what a repair was paid); a missing resource
+## is 0 and other keys are ignored. Not a bridge for tables: they hold Costs.
+static func from_dict(amounts: Dictionary) -> Cost:
+	return Cost.make(
+			int(amounts.get(Economy.id(Economy.Res.GOLD), 0)),
+			int(amounts.get(Economy.id(Economy.Res.FOOD), 0)),
+			int(amounts.get(Economy.id(Economy.Res.MATERIALS), 0)),
+	)
+
+
 ## How much of `res` it is.
 func amount(res: Economy.Res) -> int:
 	match res:

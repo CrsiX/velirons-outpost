@@ -434,7 +434,7 @@ static func building_state(bd: Building) -> Dictionary:
 	if bd.has_work():
 		d["q"] = [bd.queued_at, bd.interrupts]  # (its place in the build queue's priorities)
 	if bd.repairing:
-		d["rp"] = {"p": bd.repair_progress, "t": bd.repair_time, "h": bd.repair_hp, "c": bd.repair_paid}
+		d["rp"] = {"p": bd.repair_progress, "t": bd.repair_time, "h": bd.repair_hp, "c": bd.repair_paid.to_dict()}
 	if bd is Hut:
 		d["ru"] = (bd as Hut).ruined
 	if bd is Larder:
@@ -710,7 +710,7 @@ static func apply_building(bd: Building, d: Dictionary) -> void:
 		bd.repair_progress = float(rp["p"])
 		bd.repair_time = float(rp["t"])
 		bd.repair_hp = float(rp["h"])
-		bd.repair_paid = (rp["c"] as Dictionary).duplicate()
+		bd.repair_paid = Cost.from_dict(rp["c"])
 	if bd is Larder:
 		(bd as Larder).stored = float(d.get("st", 0.0))
 	if bd is Market and d.has("mk"):

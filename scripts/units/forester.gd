@@ -91,7 +91,7 @@ func _extra_wood() -> int:
 
 
 func _camp_ok() -> bool:
-	return is_instance_valid(camp) and camp.complete and camp.forester == self
+	return is_instance_valid(camp) and camp.complete and camp.worker == self
 
 
 func _arrive_camp() -> void:
@@ -203,6 +203,6 @@ func status() -> String:
 
 func _release_jobs() -> void:
 	_release_tree()
-	if is_instance_valid(camp) and camp.forester == self:
-		camp.forester = null
+	if is_instance_valid(camp) and camp.worker == self:
+		camp.worker = null
 	camp = null

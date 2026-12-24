@@ -515,16 +515,16 @@ func _test_teardown() -> void:
 	ensure_role("farmer")
 	var f := built("farm") as Farm
 	game.population.unassign_farmer(f)
-	if farm.farmer == null:
+	if farm.worker == null:
 		game.population.assign_farmer(farm)
-	var worker: Civilian = farm.farmer
+	var worker: Civilian = farm.worker
 	game.command("tear_down", {"building": farm.nid})
-	if not (worker != null and farm.farmer == null and worker.workplace() == f):
-		print("    (worker %s, farm.farmer %s, now at %s, f %s, farms %s)" % [worker.label() if worker else "none", farm.farmer, worker.workplace().label() if worker and worker.workplace() else "-", f.label(), game.world.buildings.filter(func(x: Building) -> bool: return x is Farm).map(func(x: Building) -> String: return "%s:%s" % [x.label(), x.worker != null])])
-	check(worker != null and farm.farmer == null and worker.workplace() == f, "a farm's farmer is freed at once and moves to a vacant farm")
+	if not (worker != null and farm.worker == null and worker.workplace() == f):
+		print("    (worker %s, farm.worker %s, now at %s, f %s, farms %s)" % [worker.label() if worker else "none", farm.worker, worker.workplace().label() if worker and worker.workplace() else "-", f.label(), game.world.buildings.filter(func(x: Building) -> bool: return x is Farm).map(func(x: Building) -> String: return "%s:%s" % [x.label(), x.worker != null])])
+	check(worker != null and farm.worker == null and worker.workplace() == f, "a farm's farmer is freed at once and moves to a vacant farm")
 	game.population.unassign_farmer(f)
 	game.command("stop_tear_down", {"building": farm.nid})
-	check(farm.farmer == worker, "spared, a free farmer takes it up again")
+	check(farm.worker == worker, "spared, a free farmer takes it up again")
 	var hut: Building = v.intact_huts()[0]
 	check(not game.command("tear_down", {"building": hut.nid})["ok"] and not hut.can_tear_down(), "village huts can't be torn down")
 	var wall: Building = game.world.buildings.filter(func(x: Building) -> bool: return x.kind == "wall_tower")[0]
@@ -847,7 +847,9 @@ func _test_rats_give_up() -> void:
 	decoy.since_gain = 100.0
 	var road := game.world.pathing.nearest_road(decoy.tile)
 	var r := spawn("rat", Vector2(road))
-	var came := await wait_until(func() -> bool: return decoy.rats.has(r), 20.0)
+	# Larder.rats is keyed by instance id (a rat may be freed).
+	var rid := r.get_instance_id()
+	var came := await wait_until(func() -> bool: return decoy.rats.has(rid), 20.0)
 	var t0 := 0.0
 	var left := false
 	# Whom it chased meanwhile, if anyone: a failure then names its cause.
@@ -861,7 +863,7 @@ func _test_rats_give_up() -> void:
 	var back := false
 	for k in 120:
 		await get_tree().process_frame
-		back = back or (is_instance_valid(r) and decoy.rats.has(r))
+		back = back or decoy.rats.has(rid)
 		_note_chase(r, chased)
 	check(not back, "and never goes back to it (chased: %s)" % _names(chased))
 	# The farms it gave up on are kept by instance id, the torn-down ones dropped.
@@ -877,9 +879,12 @@ func _test_rats_give_up() -> void:
 	decoy.stored = 2.0
 	decoy.since_gain = 0.0
 	var pack: Array = []  # (untyped: rats that moved on and left are freed)
+	var pack_ids: Array[int] = []
 	for k in 3:
-		pack.append(spawn("rat", Vector2(road) + Vector2(0.3 * k, 0.0)))
-	await wait_until(func() -> bool: return pack.all(func(x) -> bool: return decoy.rats.has(x)), 20.0)
+		var e := spawn("rat", Vector2(road) + Vector2(0.3 * k, 0.0))
+		pack.append(e)
+		pack_ids.append(e.get_instance_id())
+	await wait_until(func() -> bool: return pack_ids.all(func(id: int) -> bool: return decoy.rats.has(id)), 20.0)
 	check(decoy.barren(0.0) == false, "(it has food at first: %.1f stored, worked by %s)" % [decoy.stored, decoy.worker.label() if is_instance_valid(decoy.worker) else "nobody"])
 	var t := 0.0
 	var gone := false
