@@ -33,6 +33,7 @@ func _run() -> void:
 	_town_hall(small)
 	_old_ruin_tower(small)
 	_palette_overflow(small)
+	_bad_crossing(small)
 	_sizes()
 	_unknown_zone()
 	await _play_loaded()
@@ -669,6 +670,23 @@ func _palette_overflow(base: MapData) -> void:
 		AtomicFile.remove(path)
 		var warned := MapChecks.run(m).any(func(p: Dictionary) -> bool: return p["level"] == "warning" and str(p["text"]) == "It can't be saved: " + MapJson.palette_error(m))
 		check(MapJson.palette_error(m) != "" and warned, "%s: the map's checks say it can't be saved and why" % layer)
+
+
+## A value a map file can't hold (here a crossing over grass) is an engine
+## error when written, and the file it gives is refused on reading.
+func _bad_crossing(base: MapData) -> void:
+	var m := base.copy()
+	var t := Vector2i(1, 1)
+	m.set_terrain(t, MapData.Terrain.ROAD)
+	m.crossings[t] = ["bridge_charred_x", MapData.Terrain.GRASS]
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	var text := MapJson.write(m)
+	OS.remove_logger(errors)
+	var spans := errors.seen.any(func(e: String) -> bool: return e.contains("crossing on [1, 1]"))
+	check(errors.seen.size() == 1 and spans, "writing a crossing over grass is an engine error (%s)" % [errors.seen])
+	var r := MapJson.read(text)
+	check(r["map"] == null and str(r["errors"]).contains("].under: must be"), "and the file it gives is refused on reading (%s)" % [r["errors"]])
 
 
 ## Format 8 renamed a ruin's "tower" to "watchtower": an older file's still

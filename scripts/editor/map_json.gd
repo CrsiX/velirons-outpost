@@ -66,6 +66,8 @@ const LEGEND := {
 ## The canonical JSON text of `m` (its `meta` gives the name and the rest),
 ## or "" (and an error) when a layer has more arts than palette letters
 ## (`palette_error`): such a file would give two arts one letter and lose one.
+## The text is built as values in key order and laid out by `_json`: a `Block`
+## one entry per line, anything else on one line.
 static func write(m: MapData) -> String:
 	var overflow := palette_error(m)
 	if overflow != "":
@@ -74,81 +76,33 @@ static func write(m: MapData) -> String:
 	var meta := m.meta
 	# A map without a file behind it (generated, baked): its seed is where it came from.
 	var origin: Dictionary = meta.get("origin", {"generator_seed": m.seed_value if m.seed_value != 0 else null})
-	var out := PackedStringArray()
-	out.append("{")
-	out.append('  "format": %s,' % _q(FORMAT))
-	out.append('  "format_version": %d,' % VERSION)
-	out.append('  "name": %s,' % _q(map_name(m)))
-	out.append('  "author": %s,' % _q(str(meta.get("author", ""))))
-	out.append('  "description": %s,' % _q(str(meta.get("description", ""))))
-	out.append('  "size": %d,' % m.size)
-	out.append('  "map_type": %s,' % _q(m.map_type))
-	out.append('  "origin": {')
-	var gs = origin.get("generator_seed", null)
-	out.append('    "generator_seed": %s,' % ("null" if gs == null else str(int(gs))))
-	out.append('    "edited": %s,' % ("true" if bool(origin.get("edited", false)) else "false"))
-	out.append('    "game_version": %s' % _q(str(origin.get("game_version", game_version()))))
-	out.append("  },")
-	out.append('  "legend": {')
-	for i in LAYER_KEYS.size():
-		var k := LAYER_KEYS[i]
-		out.append('    %s: %s%s' % [_q(k), _q(LEGEND[k]), "," if i < LAYER_KEYS.size() - 1 else ""])
-	out.append("  },")
-	out.append('  "layers": {')
-	_rows(out, "terrain", _code_rows(m, func(i: int) -> String: return TERRAIN_CODES[m.terrain[i]]), true)
-	_rows(out, "zone", _code_rows(m, func(i: int) -> String: return ZONE_CODES[m.zones[i]]), true)
-	_rows(out, "slice", _code_rows(m, func(i: int) -> String: return str(m.slice_of[i])), true)
-	_rows(out, "beach", _code_rows(m, func(i: int) -> String: return "b" if m.beaches.has(Vector2i(i % m.size, i / m.size)) else "."), true)
-	_palette_layer(out, "props", m, m.props, true)
-	_palette_layer(out, "decor", m, m.decor, false)
-	out.append("  },")
-	var cross: Array = m.crossings.keys()
-	cross.sort_custom(MapData.row_order)
-	var cl := PackedStringArray()
-	for t: Vector2i in cross:
-		var under := int(m.crossings[t][1])
-		cl.append('{"tile": %s, "art": %s, "under": %s}' % [_t(t), _q(str(m.crossings[t][0])), _q(UNDER.find_key(under))])
-	_list(out, "crossings", cl, "  ", true)
-	var vol: Array = m.volcanoes.duplicate()
-	vol.sort_custom(MapData.row_order)
-	out.append('  "volcanoes": %s,' % _tiles(vol))
-	var ws: Array = m.water_spawns.duplicate()
-	ws.sort_custom(MapData.row_order)
-	out.append('  "water_spawns": %s,' % _tiles(ws))
-	out.append('  "villages": [' if not m.villages.is_empty() else '  "villages": [],')
-	for i in m.villages.size():
-		var v: Dictionary = m.villages[i]
-		out.append("    {")
-		out.append('      "id": %d,' % i)
-		out.append('      "center": %s,' % _t(v["center"]))
-		var sp: Array = (v.get("home_spawns", []) as Array).duplicate()
-		sp.sort_custom(MapData.row_order)
-		out.append('      "spawns": %s,' % _tiles(sp))
-		var pieces := m.village_pieces(i)
-		pieces.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return MapData.row_order(a["tile"], b["tile"]))
-		var pl := PackedStringArray()
-		for p in pieces:
-			pl.append('{"kind": %s, "tile": %s, "flip": %s, "material": %s}' % [_q(p["kind"]), _t(p["tile"]), "true" if p["flip"] else "false", _q(p["material"])])
-		_list(out, "pieces", pl, "      ", false)
-		out.append("    }" + ("," if i < m.villages.size() - 1 else ""))
-	if not m.villages.is_empty():
-		out.append("  ],")
-	var links: Array = []
-	for l in m.village_links:
-		links.append(Vector2i(mini(l.x, l.y), maxi(l.x, l.y)))
-	links.sort_custom(MapData.row_order)
-	var ll := PackedStringArray()
-	for l: Vector2i in links:
-		ll.append("[%d, %d]" % [l.x, l.y])
-	out.append('  "village_links": [%s],' % ", ".join(ll))
-	var ol := PackedStringArray()
-	for i in m.objects.size():
-		if m.objects[i].get("sack", false):
-			continue  # (dropped loot only exists in a running game)
-		ol.append(_object_line(m.objects[i], i))
-	_list(out, "objects", ol, "  ", false)
-	out.append("}")
-	return "\n".join(out) + "\n"
+	var seed_value: Variant = origin.get("generator_seed", null)
+	var generator_seed: Variant = null
+	if seed_value != null:
+		generator_seed = int(seed_value)
+	var doc := {
+		"format": FORMAT,
+		"format_version": VERSION,
+		"name": map_name(m),
+		"author": str(meta.get("author", "")),
+		"description": str(meta.get("description", "")),
+		"size": m.size,
+		"map_type": m.map_type,
+		"origin": Block.new({
+			"generator_seed": generator_seed,
+			"edited": bool(origin.get("edited", false)),
+			"game_version": str(origin.get("game_version", game_version())),
+		}),
+		"legend": Block.new(LEGEND),
+		"layers": Block.new(_layers_of(m)),
+		"crossings": Block.new(_crossings_of(m)),
+		"volcanoes": _sorted_tiles(m.volcanoes),
+		"water_spawns": _sorted_tiles(m.water_spawns),
+		"villages": Block.new(_villages_of(m)),
+		"village_links": _links_of(m),
+		"objects": Block.new(_objects_of(m)),
+	}
+	return _json(Block.new(doc), "") + "\n"
 
 
 ## Why `m` can't be written ("" when it can): a palette layer (props,
@@ -188,27 +142,72 @@ static func _q(s: String) -> String:
 	return JSON.stringify(s)
 
 
-static func _t(t: Vector2i) -> String:
-	return "[%d, %d]" % [t.x, t.y]
+## `value` as JSON text: a Block one entry per line (the entries at `indent`
+## and two spaces, the closing bracket at `indent`; an empty one as `[]` or
+## `{}`), anything else on one line (`_inline`).
+static func _json(value: Variant, indent: String) -> String:
+	if not (value is Block):
+		return _inline(value)
+	var entries_of: Variant = (value as Block).value
+	var is_object := entries_of is Dictionary
+	var inner := indent + "  "
+	var entries := PackedStringArray()
+	if is_object:
+		for key: String in entries_of:
+			entries.append("%s%s: %s" % [inner, _q(key), _json(entries_of[key], inner)])
+	else:
+		for entry: Variant in entries_of:
+			entries.append(inner + _json(entry, inner))
+	var brackets := "{}" if is_object else "[]"
+	if entries.is_empty():
+		return brackets
+	return "%s\n%s\n%s%s" % [brackets[0], ",\n".join(entries), indent, brackets[1]]
 
 
-static func _tiles(list: Array) -> String:
+## `value` as JSON text on one line, a space after each comma and colon; a
+## tile (Vector2i) as [x, y]. Keys keep the dictionary's order. A value of
+## any other type than these and text, a whole number, true / false and null
+## is a bug in the caller: an engine error, and written as null (which the
+## reader refuses where a value is required).
+static func _inline(value: Variant) -> String:
 	var parts := PackedStringArray()
-	for t: Vector2i in list:
-		parts.append(_t(t))
-	return "[%s]" % ", ".join(parts)
+	if value is Dictionary:
+		var d: Dictionary = value
+		for key: String in d:
+			parts.append("%s: %s" % [_q(key), _inline(d[key])])
+		return "{%s}" % ", ".join(parts)
+	if value is Array or value is PackedStringArray:
+		for entry: Variant in value:
+			parts.append(_inline(entry))
+		return "[%s]" % ", ".join(parts)
+	if value is Vector2i:
+		var t: Vector2i = value
+		return "[%d, %d]" % [t.x, t.y]
+	match typeof(value):
+		TYPE_STRING, TYPE_STRING_NAME:
+			return _q(str(value))
+		TYPE_INT, TYPE_BOOL, TYPE_NIL:
+			return JSON.stringify(value)
+	push_error("MapJson: can't write %s (a %s) into a map file" % [str(value), type_string(typeof(value))])
+	return "null"
 
 
-## `"key": [` + one line per entry + `]` (or `[]`), at `indent`.
-static func _list(out: PackedStringArray, key: String, lines: PackedStringArray, indent: String, comma: bool) -> void:
-	var end := "," if comma else ""
-	if lines.is_empty():
-		out.append('%s%s: []%s' % [indent, _q(key), end])
-		return
-	out.append('%s%s: [' % [indent, _q(key)])
-	for i in lines.size():
-		out.append("%s  %s%s" % [indent, lines[i], "," if i < lines.size() - 1 else ""])
-	out.append("%s]%s" % [indent, end])
+static func _sorted_tiles(tiles: Array) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	out.assign(tiles)
+	out.sort_custom(MapData.row_order)
+	return out
+
+
+static func _layers_of(m: MapData) -> Dictionary:
+	return {
+		"terrain": Block.new(_code_rows(m, func(i: int) -> String: return TERRAIN_CODES[m.terrain[i]])),
+		"zone": Block.new(_code_rows(m, func(i: int) -> String: return ZONE_CODES[m.zones[i]])),
+		"slice": Block.new(_code_rows(m, func(i: int) -> String: return str(m.slice_of[i]))),
+		"beach": Block.new(_code_rows(m, func(i: int) -> String: return "b" if m.beaches.has(Vector2i(i % m.size, i / m.size)) else ".")),
+		"props": _palette_layer(m, m.props),
+		"decor": _palette_layer(m, m.decor),
+	}
 
 
 static func _code_rows(m: MapData, code: Callable) -> PackedStringArray:
@@ -221,15 +220,8 @@ static func _code_rows(m: MapData, code: Callable) -> PackedStringArray:
 	return rows
 
 
-static func _rows(out: PackedStringArray, key: String, rows: PackedStringArray, comma: bool, indent := "    ") -> void:
-	var quoted := PackedStringArray()
-	for r in rows:
-		quoted.append(_q(r))
-	_list(out, key, quoted, indent, comma)
-
-
 ## A layer of art names: a palette (letters in order of first use) and rows.
-static func _palette_layer(out: PackedStringArray, key: String, m: MapData, arts: Dictionary, comma: bool) -> void:
+static func _palette_layer(m: MapData, arts: Dictionary) -> Block:
 	var letters := {}
 	var rows := PackedStringArray()
 	for y in m.size:
@@ -241,57 +233,108 @@ static func _palette_layer(out: PackedStringArray, key: String, m: MapData, arts
 				continue
 			var art := str(arts[t])
 			if not letters.has(art):
-				letters[art] = PALETTE_LETTERS[letters.size()]  # (write refused a layer with more arts than letters)
+				# write refused a layer with more arts than letters
+				letters[art] = PALETTE_LETTERS[letters.size()]
 			row.append(letters[art])
 		rows.append("".join(row))
-	out.append('    %s: {' % _q(key))
-	if letters.is_empty():
-		out.append('      "palette": {},')
-	else:
-		out.append('      "palette": {')
-		var arts_in_order: Array = letters.keys()
-		for i in arts_in_order.size():
-			out.append('        %s: %s%s' % [_q(letters[arts_in_order[i]]), _q(arts_in_order[i]), "," if i < arts_in_order.size() - 1 else ""])
-		out.append("      },")
-	_rows(out, "rows", rows, false, "      ")
-	out.append("    }" + ("," if comma else ""))
+	var palette := {}
+	for art: String in letters:
+		palette[letters[art]] = art
+	return Block.new({"palette": Block.new(palette), "rows": Block.new(rows)})
 
 
-static func _object_line(o: Dictionary, i: int) -> String:
-	var parts := PackedStringArray()
-	parts.append('"id": %d' % (i + 1))
-	parts.append('"kind": %s' % _q(o["kind"]))
-	parts.append('"tile": %s' % _t(o["tile"]))
-	parts.append('"size": %d' % int(o.get("size", 1)))
+static func _crossings_of(m: MapData) -> Array[Dictionary]:
+	var tiles: Array = m.crossings.keys()
+	tiles.sort_custom(MapData.row_order)
+	var out: Array[Dictionary] = []
+	for t: Vector2i in tiles:
+		var under := int(m.crossings[t][1])
+		var under_key: Variant = UNDER.find_key(under)
+		if under_key == null:
+			# Written as null, which the reader refuses.
+			push_error("MapJson: the crossing on [%d, %d] spans terrain %d, which isn't water, shallow water or lava" % [t.x, t.y, under])
+		out.append({"tile": t, "art": str(m.crossings[t][0]), "under": under_key})
+	return out
+
+
+static func _villages_of(m: MapData) -> Array[Block]:
+	var out: Array[Block] = []
+	for i in m.villages.size():
+		var v: Dictionary = m.villages[i]
+		var center: Vector2i = v["center"]
+		var pieces := m.village_pieces(i)
+		pieces.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return MapData.row_order(a["tile"], b["tile"]))
+		var written: Array[Dictionary] = []
+		for p: Dictionary in pieces:
+			var tile: Vector2i = p["tile"]
+			written.append({"kind": str(p["kind"]), "tile": tile, "flip": bool(p["flip"]), "material": str(p["material"])})
+		out.append(Block.new({
+			"id": i,
+			"center": center,
+			"spawns": _sorted_tiles(v.get("home_spawns", [])),
+			"pieces": Block.new(written),
+		}))
+	return out
+
+
+## Each link once, the lower village id first.
+static func _links_of(m: MapData) -> Array[Vector2i]:
+	var links: Array[Vector2i] = []
+	for l in m.village_links:
+		links.append(Vector2i(mini(l.x, l.y), maxi(l.x, l.y)))
+	links.sort_custom(MapData.row_order)
+	return links
+
+
+static func _objects_of(m: MapData) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in m.objects.size():
+		# Dropped loot only exists in a running game.
+		if m.objects[i].get("sack", false):
+			continue
+		out.append(_object_of(m.objects[i], i))
+	return out
+
+
+## Object `o` (the map's `i`th) as written: id, kind, tile, size, then its kind's fields.
+static func _object_of(o: Dictionary, i: int) -> Dictionary:
+	var tile: Vector2i = o["tile"]
+	var d := {"id": i + 1, "kind": str(o["kind"]), "tile": tile, "size": int(o.get("size", 1))}
 	match str(o["kind"]):
 		"treasure":
-			parts.append('"treasure": %s' % _q(o["treasure"]))
-			parts.append('"tier": %d' % int(o["tier"]))
+			d["treasure"] = str(o["treasure"])
+			d["tier"] = int(o["tier"])
 			var reward: Dictionary = o.get("reward", {})
-			var rp := PackedStringArray()
+			var written := {}
 			for k in REWARD_KEYS:
-				if reward.has(k):
-					rp.append("%s: %s" % [_q(k), _q(str(reward[k])) if k in ["relic", "equipment"] else str(int(reward[k]))])
-			parts.append('"reward": {%s}' % ", ".join(rp))
+				if not reward.has(k):
+					continue
+				if k in ["relic", "equipment"]:
+					written[k] = str(reward[k])
+				else:
+					written[k] = int(reward[k])
+			d["reward"] = written
 		"camp":
-			parts.append('"tier": %d' % int(o["tier"]))
-			parts.append('"guards": %d' % (int(o["guards"]) + 1))
-			var mons := PackedStringArray()
-			for k in o.get("monsters", []):
-				mons.append(_q(str(k)))
-			parts.append('"monsters": [%s]' % ", ".join(mons))
+			d["tier"] = int(o["tier"])
+			d["guards"] = int(o["guards"]) + 1
+			var monsters: Array[String] = []
+			for k: Variant in o.get("monsters", []):
+				monsters.append(str(k))
+			d["monsters"] = monsters
 		"unlock":
-			parts.append('"site": %s' % _q(o["site"]))
-			parts.append('"unlocks": %s' % _q(o["unlocks"]))
-			parts.append('"wave": %d' % int(o["wave"]))
+			d["site"] = str(o["site"])
+			d["unlocks"] = str(o["unlocks"])
+			d["wave"] = int(o["wave"])
 		"lair":
-			parts.append('"art": %s' % _q(o["art"]))
-			parts.append('"front": %s' % _t(o["front"]))
+			var front: Vector2i = o["front"]
+			d["art"] = str(o["art"])
+			d["front"] = front
 		"ruin":
-			parts.append('"building": %s' % _q(str(o.get("building", "watchtower"))))
+			d["building"] = str(o.get("building", "watchtower"))
 		"mine":
-			parts.append('"front": %s' % _t(o["front"]))
-	return "{%s}" % ", ".join(parts)
+			var front: Vector2i = o["front"]
+			d["front"] = front
+	return d
 
 
 ## Each object's slice: its tile's; a camp's is its treasure's (it may stand
@@ -327,12 +370,24 @@ static func without_bom(text: String) -> String:
 ## Reads a map file's text. Returns {"map": MapData, "errors": []} or, when the
 ## file breaks the format, {"map": null, "errors": [every problem, with where]}.
 static func read(text: String) -> Dictionary:
-	var r := _Reader.new()
+	var r := Reader.new()
 	var m := r.run(text)
 	return {"map": m if r.errors.is_empty() else null, "errors": r.errors}
 
 
-class _Reader:
+## A Dictionary, Array or PackedStringArray that `write` lays out one entry
+## per line; a container not wrapped in a Block goes on one line.
+class Block:
+	var value: Variant
+
+	func _init(entries: Variant) -> void:
+		value = entries
+
+
+## Reads one file's text (`read`): every value it takes from the JSON is a
+## Variant until checked, and a helper that checks one returns it, or null
+## after recording the error.
+class Reader:
 	var errors: Array[String] = []
 	var size := 0
 	## The file's format_version, for reading what older formats wrote.
@@ -348,16 +403,16 @@ class _Reader:
 		if json.parse(text) != OK:
 			err("", "not valid JSON (line %d: %s)" % [json.get_error_line(), json.get_error_message()])
 			return null
-		var d = json.data
-		if not (d is Dictionary):
+		if not (json.data is Dictionary):
 			err("", "the file must hold a JSON object")
 			return null
+		var d: Dictionary = json.data
 		_keys(d, TOP_KEYS, TOP_REQUIRED, "")
-		var fmt = d.get("format")
+		var fmt: Variant = d.get("format")
 		if not (fmt is String and fmt == FORMAT):
 			err("format", "must be \"%s\"" % FORMAT)
 			return null
-		var version = whole(d.get("format_version"), "format_version")
+		var version: Variant = whole(d.get("format_version"), "format_version")
 		if version == null:
 			return null
 		if version > VERSION:
@@ -367,7 +422,7 @@ class _Reader:
 			err("format_version", "must be at least 1")
 			return null
 		format_version = version
-		var sz = whole(d.get("size"), "size")
+		var sz: Variant = whole(d.get("size"), "size")
 		if sz == null:
 			return null
 		if not Config.MAP_SIZES.has(sz):
@@ -380,7 +435,7 @@ class _Reader:
 			"author": text_field(d, "author", 0, Config.EDITOR_AUTHOR_MAX, ""),
 			"description": text_field(d, "description", 0, Config.EDITOR_DESCRIPTION_MAX, ""),
 		}
-		var mt = text_field(d, "map_type", 1, Config.EDITOR_MAP_TYPE_MAX, "temperate")
+		var mt: Variant = text_field(d, "map_type", 1, Config.EDITOR_MAP_TYPE_MAX, "temperate")
 		if mt != null and RegEx.create_from_string("^[A-Za-z0-9 _\\-]+$").search(mt) == null:
 			err("map_type", "only letters, digits, spaces, _ and - please")
 		m.map_type = str(mt) if mt != null else "temperate"
@@ -406,10 +461,10 @@ class _Reader:
 	# - basic values -
 
 	func _keys(d: Dictionary, allowed: Array, required: Array, where: String) -> void:
-		for k in d:
+		for k: Variant in d:
 			if not allowed.has(k):
 				err(_at(where, str(k)), "unknown key")
-		for k in required:
+		for k: String in required:
 			if not d.has(k):
 				err(_at(where, k), "missing")
 
@@ -418,7 +473,7 @@ class _Reader:
 
 	## A whole number (written as 37 or 37.0) below `limit`, else null (and an
 	## error). JSON numbers come in as floats: exact up to SEED_LIMIT.
-	func whole(v, where: String, limit := 1e9):
+	func whole(v: Variant, where: String, limit := 1e9) -> Variant:
 		if v is int:
 			return v
 		if v is float and is_finite(v) and v == floorf(v) and absf(v) < limit:
@@ -426,10 +481,11 @@ class _Reader:
 		err(where, "must be a whole number")
 		return null
 
-	func text_field(d: Dictionary, key: String, lo: int, hi: int, default: String):
+	## The text at `key` (`default` when missing), else null (and an error).
+	func text_field(d: Dictionary, key: String, lo: int, hi: int, default: String) -> Variant:
 		if not d.has(key):
 			return default
-		var v = d[key]
+		var v: Variant = d[key]
 		if not (v is String):
 			err(key, "must be text")
 			return null
@@ -441,12 +497,13 @@ class _Reader:
 			return null
 		return s
 
-	func tile(v, where: String):
+	## A tile [x, y] on the map, else null (and an error).
+	func tile(v: Variant, where: String) -> Variant:
 		if not (v is Array) or (v as Array).size() != 2:
 			err(where, "must be a tile [x, y]")
 			return null
-		var x = whole(v[0], where + "[0]")
-		var y = whole(v[1], where + "[1]")
+		var x: Variant = whole(v[0], where + "[0]")
+		var y: Variant = whole(v[1], where + "[1]")
 		if x == null or y == null:
 			return null
 		var t := Vector2i(int(x), int(y))
@@ -455,13 +512,13 @@ class _Reader:
 			return null
 		return t
 
-	func tile_list(v, where: String) -> Array[Vector2i]:
+	func tile_list(v: Variant, where: String) -> Array[Vector2i]:
 		var out: Array[Vector2i] = []
 		if not (v is Array):
 			err(where, "must be a list")
 			return out
 		for i in (v as Array).size():
-			var t = tile(v[i], "%s[%d]" % [where, i])
+			var t: Variant = tile(v[i], "%s[%d]" % [where, i])
 			if t != null:
 				if out.has(t):
 					err("%s[%d]" % [where, i], "[%d, %d] is listed twice" % [t.x, t.y])
@@ -470,15 +527,14 @@ class _Reader:
 		out.sort_custom(MapData.row_order)
 		return out
 
-	func _origin(v) -> Dictionary:
+	func _origin(v: Variant) -> Dictionary:
 		var o := {"generator_seed": null, "edited": false, "game_version": ""}
 		if not (v is Dictionary):
 			err("origin", "must be an object")
 			return o
 		_keys(v, ORIGIN_KEYS, [], "origin")
 		if v.get("generator_seed") != null:
-			var s = whole(v["generator_seed"], "origin.generator_seed", SEED_LIMIT)
-			o["generator_seed"] = s
+			o["generator_seed"] = whole(v["generator_seed"], "origin.generator_seed", SEED_LIMIT)
 		if v.has("edited"):
 			if v["edited"] is bool:
 				o["edited"] = v["edited"]
@@ -493,7 +549,7 @@ class _Reader:
 
 	# - layers -
 
-	func _layers(v, m: MapData) -> void:
+	func _layers(v: Variant, m: MapData) -> void:
 		if not (v is Dictionary):
 			err("layers", "must be an object")
 			return
@@ -518,7 +574,7 @@ class _Reader:
 
 	## A layer of `size` rows of `size` characters, each one of `codes`: the
 	## code indices, row by row (empty after an error).
-	func code_rows(v, where: String, codes: String) -> PackedByteArray:
+	func code_rows(v: Variant, where: String, codes: String) -> PackedByteArray:
 		var out := PackedByteArray()
 		if v == null:
 			return out
@@ -532,7 +588,7 @@ class _Reader:
 		out.resize(size * size)
 		var ok := true
 		for y in size:
-			var row = rows[y]
+			var row: Variant = rows[y]
 			if not (row is String):
 				err("%s row %d" % [where, y], "must be text")
 				ok = false
@@ -554,7 +610,7 @@ class _Reader:
 		return out if ok else PackedByteArray()
 
 	## {"palette": {letter: art}, "rows": [...]} -> tile -> art.
-	func palette_layer(v, where: String) -> Dictionary:
+	func palette_layer(v: Variant, where: String) -> Dictionary:
 		var out := {}
 		if v == null:
 			return out
@@ -563,25 +619,25 @@ class _Reader:
 			return out
 		_keys(v, ["palette", "rows"], ["palette", "rows"], where)
 		var pal := {}
-		var pv = v.get("palette", {})
+		var pv: Variant = v.get("palette", {})
 		if not (pv is Dictionary):
 			err(where + ".palette", "must be an object")
 			return out
-		for letter in pv:
+		for letter: Variant in pv:
 			if not (letter is String) or (letter as String).length() != 1 or PALETTE_LETTERS.find(letter) < 0:
 				err("%s.palette" % where, "\"%s\" is not a palette letter (a-z, A-Z, 0-9)" % str(letter))
 				continue
-			var art = pv[letter]
+			var art: Variant = pv[letter]
 			if not (art is String) or not ArtManifest.SPRITES.has(art):
 				err("%s.palette.%s" % [where, letter], "unknown art \"%s\"" % str(art))
 				continue
 			pal[letter] = art
-		var rows = v.get("rows")
+		var rows: Variant = v.get("rows")
 		if not (rows is Array) or (rows as Array).size() != size:
 			err(where + ".rows", "must be a list of %d rows" % size)
 			return out
 		for y in size:
-			var row = rows[y]
+			var row: Variant = rows[y]
 			if not (row is String) or (row as String).length() != size:
 				err("%s.rows row %d" % [where, y], "must be text of %d characters" % size)
 				continue
@@ -599,19 +655,19 @@ class _Reader:
 
 	# - crossings, villages, objects -
 
-	func _crossings(v, m: MapData) -> void:
+	func _crossings(v: Variant, m: MapData) -> void:
 		if not (v is Array):
 			err("crossings", "must be a list")
 			return
 		for i in (v as Array).size():
 			var where := "crossings[%d]" % i
-			var c = v[i]
+			var c: Variant = v[i]
 			if not (c is Dictionary):
 				err(where, "must be an object")
 				continue
 			_keys(c, ["tile", "art", "under"], ["tile", "art", "under"], where)
-			var t = tile(c.get("tile"), where + ".tile")
-			var art = c.get("art")
+			var t: Variant = tile(c.get("tile"), where + ".tile")
+			var art: Variant = c.get("art")
 			if not (art is String) or not ArtManifest.SPRITES.has(art):
 				err(where + ".art", "unknown art \"%s\"" % str(art))
 				continue
@@ -628,7 +684,7 @@ class _Reader:
 				continue
 			m.crossings[t] = [art, int(UNDER[c["under"]])]
 
-	func _villages(v, m: MapData) -> void:
+	func _villages(v: Variant, m: MapData) -> void:
 		if not (v is Array):
 			err("villages", "must be a list")
 			return
@@ -641,12 +697,12 @@ class _Reader:
 		var used := {}
 		for i in list.size():
 			var where := "villages[%d]" % i
-			var d = list[i]
+			var d: Variant = list[i]
 			if not (d is Dictionary):
 				err(where, "must be an object")
 				continue
 			_keys(d, ["id", "center", "spawns", "pieces"], ["id", "center", "pieces"], where)
-			var id = whole(d.get("id"), where + ".id")
+			var id: Variant = whole(d.get("id"), where + ".id")
 			if id == null:
 				continue
 			if id < 0 or id >= list.size():
@@ -655,16 +711,16 @@ class _Reader:
 			if by_id.has(id):
 				err(where + ".id", "id %d is used twice" % id)
 				continue
-			var center = tile(d.get("center"), where + ".center")
+			var center: Variant = tile(d.get("center"), where + ".center")
 			var spawns := tile_list(d.get("spawns", []), where + ".spawns")
 			var pieces: Array[Dictionary] = []
-			var pv = d.get("pieces")
+			var pv: Variant = d.get("pieces")
 			if not (pv is Array):
 				err(where + ".pieces", "must be a list")
 				continue
 			for j in (pv as Array).size():
 				var pw := "%s.pieces[%d]" % [where, j]
-				var p = pv[j]
+				var p: Variant = pv[j]
 				if not (p is Dictionary):
 					err(pw, "must be an object")
 					continue
@@ -672,13 +728,13 @@ class _Reader:
 				if not PIECE_KINDS.has(p.get("kind")):
 					err(pw + ".kind", "must be one of %s" % ", ".join(PIECE_KINDS))
 					continue
-				var t = tile(p.get("tile"), pw + ".tile")
-				var flip = p.get("flip", false)
+				var t: Variant = tile(p.get("tile"), pw + ".tile")
+				var flip: Variant = p.get("flip", false)
 				if not (flip is bool):
 					err(pw + ".flip", "must be true or false")
 					continue
 				# None given (format 4): the map type's, as the generator would.
-				var mat = p.get("material", MapTypeData.material_for(m.map_type))
+				var mat: Variant = p.get("material", MapTypeData.material_for(m.map_type))
 				if not (mat is String and PieceMaterialData.exists(StringName(mat))):
 					err(pw + ".material", "must be one of %s" % ", ".join(PieceMaterialData.keys()))
 					continue
@@ -704,19 +760,19 @@ class _Reader:
 				p["owner"] = id
 				m.village_layout.append(p)
 
-	func _links(v, m: MapData) -> void:
+	func _links(v: Variant, m: MapData) -> void:
 		if not (v is Array):
 			err("village_links", "must be a list")
 			return
 		var seen := {}
 		for i in (v as Array).size():
 			var where := "village_links[%d]" % i
-			var l = v[i]
+			var l: Variant = v[i]
 			if not (l is Array) or (l as Array).size() != 2:
 				err(where, "must be a pair of village ids [a, b]")
 				continue
-			var a = whole(l[0], where + "[0]")
-			var b = whole(l[1], where + "[1]")
+			var a: Variant = whole(l[0], where + "[0]")
+			var b: Variant = whole(l[1], where + "[1]")
 			if a == null or b == null:
 				continue
 			if a == b or a < 0 or b < 0 or a >= m.villages.size() or b >= m.villages.size():
@@ -728,25 +784,25 @@ class _Reader:
 				m.village_links.append(key)
 		m.village_links.sort_custom(MapData.row_order)
 
-	func _objects(v, m: MapData) -> void:
+	func _objects(v: Variant, m: MapData) -> void:
 		if not (v is Array):
 			err("objects", "must be a list")
 			return
 		var by_id := {}
 		for i in (v as Array).size():
 			var where := "objects[%d]" % i
-			var o = v[i]
+			var o: Variant = v[i]
 			if not (o is Dictionary):
 				err(where, "must be an object")
 				continue
-			var kind = o.get("kind")
+			var kind: Variant = o.get("kind")
 			if not OBJECT_KINDS.has(kind):
 				err(where + ".kind", "must be one of %s" % ", ".join(OBJECT_KINDS))
 				continue
 			var spec: Dictionary = OBJECT_FIELDS[kind]
 			var allowed: Array = ["id", "kind", "tile", "size"] + spec["fields"]
 			_keys(o, allowed, ["id", "kind", "tile"] + spec["required"], where)
-			var id = whole(o.get("id"), where + ".id")
+			var id: Variant = whole(o.get("id"), where + ".id")
 			if id == null:
 				continue
 			if id < 1:
@@ -755,8 +811,8 @@ class _Reader:
 			if by_id.has(id):
 				err(where + ".id", "id %d is used twice" % id)
 				continue
-			var t = tile(o.get("tile"), where + ".tile")
-			var sz = whole(o.get("size", 1), where + ".size")
+			var t: Variant = tile(o.get("tile"), where + ".tile")
+			var sz: Variant = whole(o.get("size", 1), where + ".size")
 			if sz != null and (sz < 1 or sz > 3):
 				err(where + ".size", "must be 1 to 3")
 				sz = null
@@ -798,7 +854,7 @@ class _Reader:
 		var n := errors.size()
 		match str(d["kind"]):
 			"treasure":
-				var kind = o.get("treasure")
+				var kind: Variant = o.get("treasure")
 				if not (kind is String and TreasureData.exists(StringName(kind))):
 					err(where + ".treasure", "unknown treasure \"%s\"" % str(kind))
 				d["treasure"] = kind
@@ -808,33 +864,33 @@ class _Reader:
 				d["tier"] = _tier(o.get("tier"), where + ".tier")
 				d["guards"] = whole(o.get("guards"), where + ".guards")
 				var tier: int = d["tier"] if d["tier"] != null else 1
-				var mons = o.get("monsters", Config.CAMP_MONSTERS[clampi(tier, 1, 3) - 1])
+				var mons: Variant = o.get("monsters", Config.CAMP_MONSTERS[clampi(tier, 1, 3) - 1])
 				var list: Array = []
 				if not (mons is Array):
 					err(where + ".monsters", "must be a list of enemy kinds")
 				else:
-					for k in mons:
+					for k: Variant in mons:
 						if not (k is String and EnemyData.exists(StringName(k))):
 							err(where + ".monsters", "unknown enemy \"%s\"" % str(k))
 						list.append(k)
 				d["monsters"] = list
 			"unlock":
-				var site = o.get("site")
+				var site: Variant = o.get("site")
 				if not (site is String) or not UnlockSiteData.exists(StringName(site)):
 					err(where + ".site", "unknown site \"%s\"" % str(site))
 					return false
 				var sd := UnlockSiteData.find(StringName(site))
-				var unlocks = o.get("unlocks", String(sd.unlocks))
+				var unlocks: Variant = o.get("unlocks", String(sd.unlocks))
 				if not (unlocks is String) or not (MilitaryData.exists(StringName(unlocks)) or CivilianData.exists(StringName(unlocks))):
 					err(where + ".unlocks", "unknown unit \"%s\"" % str(unlocks))
 				d["site"] = site
 				d["unlocks"] = unlocks
-				var wave = whole(o.get("wave", sd.wave), where + ".wave")
+				var wave: Variant = whole(o.get("wave", sd.wave), where + ".wave")
 				if wave != null and wave < 1:
 					err(where + ".wave", "must be 1 or more")
 				d["wave"] = wave
 			"lair":
-				var art = o.get("art")
+				var art: Variant = o.get("art")
 				if not (art is String) or not (art as String).begins_with("lair_") or not ArtManifest.SPRITES.has(art):
 					err(where + ".art", "unknown lair art \"%s\"" % str(art))
 				d["art"] = art
@@ -842,7 +898,7 @@ class _Reader:
 			"mine":
 				d["front"] = tile(o.get("front"), where + ".front")
 			"ruin":
-				var bk = o.get("building", "watchtower")
+				var bk: Variant = o.get("building", "watchtower")
 				if format_version < 8 and bk is String and bk == OLD_RUIN_TOWER:
 					bk = "watchtower"
 				if not RUIN_BUILDINGS.has(bk):
@@ -854,20 +910,21 @@ class _Reader:
 			d["art"] = MapJson.object_art(d)
 		return true
 
-	func _tier(v, where: String):
-		var t = whole(v, where)
+	## A tier 1 to 3, else null (and an error).
+	func _tier(v: Variant, where: String) -> Variant:
+		var t: Variant = whole(v, where)
 		if t != null and (t < 1 or t > 3):
 			err(where, "must be 1 to 3")
 			return null
 		return t
 
-	func _reward(v, where: String) -> Dictionary:
+	func _reward(v: Variant, where: String) -> Dictionary:
 		var out := {}
 		if not (v is Dictionary):
 			err(where, "must be an object")
 			return out
 		_keys(v, REWARD_KEYS, [], where)
-		for k in v:
+		for k: Variant in v:
 			if not REWARD_KEYS.has(k):
 				continue
 			if k == "relic":
@@ -879,7 +936,7 @@ class _Reader:
 					err(where + ".equipment", "unknown item \"%s\"" % str(v[k]))
 				out[k] = v[k]
 			else:
-				var n = whole(v[k], "%s.%s" % [where, k])
+				var n: Variant = whole(v[k], "%s.%s" % [where, k])
 				if n != null and n < 0:
 					err("%s.%s" % [where, k], "must be 0 or more")
 				out[k] = n

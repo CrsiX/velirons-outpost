@@ -374,6 +374,11 @@ every key written (also optional ones with their default), sorted lists,
 each object, crossing, piece and coordinate pair on one line so a file stays
 short and readable. It refuses a map it can't write faithfully (more arts in
 a layer than palette letters, §6.1) instead of writing a file that loses some.
+The writer builds the file as plain values in key order and leaves commas,
+quoting and line breaks to one layout routine (`MapJson._json` and
+`_inline`, where a value a map file can't hold is an engine error): text
+pieced together by hand breaks on one missed comma, which only a round trip
+would catch.
 
 **Import** accepts, beyond the canonical form: any whitespace and layout
 (minified JSON, `\r\n`, a UTF-8 BOM), keys and lists in any order, missing
