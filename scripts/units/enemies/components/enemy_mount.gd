@@ -88,8 +88,7 @@ func hurt(amount: float, source: Node, category: Damage.Category) -> void:
 	hp -= amount
 	enemy.hurt_at = enemy.game.clock
 	enemy.queue_redraw()
-	enemy.sprite.modulate = Color(1.0, 0.45, 0.45)
-	enemy.create_tween().tween_property(enemy.sprite, "modulate", Color.WHITE, 0.15)
+	enemy.flash(Color(1.0, 0.45, 0.45), 0.15)
 	if hp <= 0.0:
 		enemy.dismount(source, true)
 		return

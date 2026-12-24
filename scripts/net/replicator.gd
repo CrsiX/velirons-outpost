@@ -571,7 +571,7 @@ func _unit_state(u: Unit) -> Dictionary:
 		"p": u.grid_pos.snapped(Vector2(0.01, 0.01)),
 		"fx": u.sprite.flip_h,
 		"vis": u.visible,
-		"rot": snappedf(u.sprite.rotation, 0.05),
+		"rot": snappedf(u.sprite.rotation + u.rig.rotation, 0.05),
 		"po": Poison.of(u) != null,
 	}
 
@@ -859,6 +859,8 @@ func _apply_state(o: Object, st: Dictionary, first: bool = false) -> void:
 		var u := o as Unit
 		u.net_move(st["p"], first)
 		u.sprite.flip_h = st["fx"]
+		# The host's walk sway and blow tilt (Unit.rig) together, in one number:
+		# the client runs no blow tweens of its own.
 		u.sprite.rotation = st.get("rot", 0.0)
 		# The host's "vis" is its own fog's; an enemy follows ours (Enemy._process).
 		if not (u is Enemy):

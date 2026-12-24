@@ -144,8 +144,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 		_last_hit_by = by
 		_debug("attacked by %s at %s (%.0f / %.0f hp)" % [game.who(source), str(current_tile()), maxf(hp, 0.0), max_hp])
 	queue_redraw()
-	sprite.modulate = Color(1.0, 0.5, 0.45)
-	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.15)
+	flash(Color(1.0, 0.5, 0.45), 0.15)
 	if hp <= 0.0:
 		_destroyed(source)
 

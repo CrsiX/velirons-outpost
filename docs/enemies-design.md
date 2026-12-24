@@ -927,7 +927,7 @@ does, and the order within a frame is part of the game (the same seed must give 
 calls its drawing. A component has `class_name EnemyXxx extends Node`, a header doc comment, gets its
 enemy in `_init(p_enemy: Enemy)` and sets its own `name`; look at `BarrierPart` for the pattern.
 Sprites and shadows stay children of the `Enemy`, not of the component: a plain `Node` between them
-breaks the canvas parent chain. A component works through its enemy's public methods, never its
+breaks the canvas parent chain (the sprite's `rig`, `Unit.rig`, is a `Node2D` and keeps it). A component works through its enemy's public methods, never its
 private members. Making a component rolls no dice (a flyer's wing phase is rolled later, when it
 takes off).
 

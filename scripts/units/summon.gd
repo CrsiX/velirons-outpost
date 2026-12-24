@@ -220,10 +220,10 @@ func _strike(foe: Enemy) -> void:
 		take_damage(damage * burn, self, Damage.Category.PURE)  # fire burns itself up
 		if dead:
 			return
-	var tw := create_tween()
+	var tw := rig_tween()
 	var lunge := (Iso.to_world(foe.grid_pos) - position).normalized() * 5.0
-	tw.tween_property(sprite, "position", lunge, 0.08)
-	tw.tween_property(sprite, "position", Vector2.ZERO, 0.12)
+	tw.tween_property(rig, "position", lunge, 0.08)
+	tw.tween_property(rig, "position", Vector2.ZERO, 0.12)
 	village.sound("hit", 0.25)
 
 
@@ -233,8 +233,7 @@ func take_damage(amount: float, source = null, _category := Damage.Category.PURE
 	hp -= amount
 	_busy_left = Config.SUMMON_REGEN_DELAY
 	queue_redraw()
-	sprite.modulate = Color(1.0, 0.55, 0.45)
-	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.15)
+	flash(Color(1.0, 0.55, 0.45), 0.15)
 	if hp <= 0.0:
 		village.events.debug("%s destroyed by %s" % [label(), game.who(source)])
 		_explode()

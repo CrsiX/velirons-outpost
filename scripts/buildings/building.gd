@@ -80,6 +80,8 @@ var hp_bar_shown := false
 var barrier: BarrierPart = null
 ## Heaps of rubble over a devastated building without ruin art of its own.
 var _rubble: Sprite2D
+## The hit flash still fading; a new hit replaces it rather than stacking tweens.
+var _flash_tween: Tween
 
 
 ## Tiles covered by a `size` x `size` building anchored on `anchor`. Odd sizes
@@ -353,10 +355,13 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 		barrier.strike_back(source)
 	queue_redraw()
 	if sprite:
+		if _flash_tween != null:
+			_flash_tween.kill()
+		_flash_tween = create_tween().set_parallel()
 		for s: Sprite2D in [sprite, Art.flag_of(sprite)]:
 			if s:
 				s.self_modulate = Color(1.0, 0.55, 0.5)
-				create_tween().tween_property(s, "self_modulate", Color.WHITE, 0.2)
+				_flash_tween.tween_property(s, "self_modulate", Color.WHITE, 0.2)
 	if hp <= 0.0:
 		village.construction.on_devastated(self, source)
 

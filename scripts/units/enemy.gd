@@ -881,12 +881,12 @@ func vanish() -> void:
 func swing(grid_target: Vector2) -> void:
 	face(grid_target)
 	var lunge := (Iso.to_world(grid_target) - position).normalized() * 7.0
-	var tw := create_tween()
-	tw.tween_property(sprite, "position", lunge, 0.08)
-	tw.parallel().tween_property(sprite, "rotation", 0.18 if lunge.x >= 0.0 else -0.18, 0.08)
-	tw.tween_property(sprite, "rotation", -0.1 if lunge.x >= 0.0 else 0.1, 0.1)
-	tw.tween_property(sprite, "position", Vector2.ZERO, 0.14)
-	tw.parallel().tween_property(sprite, "rotation", 0.0, 0.14)
+	var tw := rig_tween()
+	tw.tween_property(rig, "position", lunge, 0.08)
+	tw.parallel().tween_property(rig, "rotation", 0.18 if lunge.x >= 0.0 else -0.18, 0.08)
+	tw.tween_property(rig, "rotation", -0.1 if lunge.x >= 0.0 else 0.1, 0.1)
+	tw.tween_property(rig, "position", Vector2.ZERO, 0.14)
+	tw.parallel().tween_property(rig, "rotation", 0.0, 0.14)
 
 
 ## Through: it burns a hut (EnemySiege.raid_hut, or one at random), eats food or steals
@@ -1014,8 +1014,7 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 	hurt_at = game.clock
 	behavior.on_hurt(self)
 	queue_redraw()
-	sprite.modulate = Color(1.0, 0.45, 0.45)
-	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.15)
+	flash(Color(1.0, 0.45, 0.45), 0.15)
 	if hp <= 0.0:
 		dead = true
 		killer = source

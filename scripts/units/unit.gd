@@ -15,6 +15,10 @@ var path := PackedVector2Array()
 var path_index := 0
 var moving := false
 var sprite: Sprite2D
+## The node between the unit and its sprite. Blows and recoils move it
+## (`rig_tween`), while the walk bob moves the sprite itself, so the two never
+## fight over one property.
+var rig: Node2D
 ## Network id (Game.register); co-op clients get their units by it.
 var nid := 0
 
@@ -29,12 +33,36 @@ var _forced_frame := -10
 var _was_forced := false
 ## The octopus arm holding it (its attacks go at the arm), or null.
 var held_by: Node = null
+var _flash_tween: Tween
+var _rig_tween: Tween
 
 
 func _init_sprite(art_name: String) -> void:
+	rig = Node2D.new()
+	rig.show_behind_parent = true
+	add_child(rig)
 	sprite = Art.sprite(art_name)
-	sprite.show_behind_parent = true
-	add_child(sprite)
+	rig.add_child(sprite)
+
+
+## Tints the sprite `color` and fades it back to white over `time` (a hit,
+## the hero's level-up glow). A new flash replaces one still fading, so quick
+## hits (poison ticks, splash) don't stack tweens on the sprite's modulate.
+func flash(color: Color, time: float) -> void:
+	if _flash_tween != null:
+		_flash_tween.kill()
+	sprite.modulate = color
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, time)
+
+
+## A new tween for a move of `rig` (a lunge, a recoil), ending at rest. It
+## replaces the one still running, which goes on from where that one left it.
+func rig_tween() -> Tween:
+	if _rig_tween != null:
+		_rig_tween.kill()
+	_rig_tween = create_tween()
+	return _rig_tween
 
 
 ## Turns the sprite to look towards `grid_target`.

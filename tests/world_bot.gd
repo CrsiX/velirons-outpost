@@ -539,9 +539,35 @@ func _test_game() -> void:
 	# Enemies swing at what they fight (a lunge and back).
 	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 50.0})
 	var gb: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	# The blow tweens the rig while the walk bob goes on writing the sprite: at
+	# normal speed (at the bot's speed the blow is over within a frame or two),
+	# with the goblin walking. A repeated blow or hit replaces its tween rather
+	# than adding one: two swings and two flashes leave exactly two live tweens.
+	var speed_was := Engine.time_scale
+	Engine.time_scale = 1.0
+	await wait_until(func() -> bool: return gb.moving, 5.0)
+	check(gb.moving, "the goblin walks (so its walk bob runs during the blow)")
+	var live_before := _live_tweens()
 	gb.swing(gb.grid_pos + Vector2(1, 0))
-	await frames(4)
-	check(gb.sprite.position.length() > 0.5 or absf(gb.sprite.rotation) > 0.01, "an enemy's melee blow is animated")
+	gb.swing(gb.grid_pos + Vector2(1, 0))
+	gb.flash(Color(1.0, 0.45, 0.45), 0.15)
+	gb.flash(Color(1.0, 0.45, 0.45), 0.15)
+	check(_live_tweens() - live_before == 2, "a repeated blow and hit flash replace their tweens (%d new live tweens)" % (_live_tweens() - live_before))
+	check(gb.sprite.modulate.g < 0.9, "a hit flashes the sprite")
+	var bob_ys: Array[float] = []
+	var lunged := false
+	var sprite_x_moved := false
+	for i in 6:
+		await frames(1)
+		bob_ys.append(gb.sprite.position.y)
+		lunged = lunged or gb.rig.position.length() > 0.5 or absf(gb.rig.rotation) > 0.01
+		sprite_x_moved = sprite_x_moved or absf(gb.sprite.position.x) > 0.001
+	check(lunged, "an enemy's melee blow is animated")
+	check(not sprite_x_moved and bob_ys.max() - bob_ys.min() > 0.01, "the walk bob keeps the sprite while the blow moves the rig")
+	await wait(0.6)
+	check(gb.rig.position.length() < 0.01 and absf(gb.rig.rotation) < 0.001, "the rig is back at rest after the blows")
+	check(gb.sprite.modulate.is_equal_approx(Color.WHITE), "the flash fades back to white")
+	Engine.time_scale = speed_was
 	gb.take_damage(1e9)
 
 	# The hero levels up with her own XP.
@@ -878,3 +904,8 @@ func _test_map_choice() -> void:
 	Settings.map_seed = 0
 	game.queue_free()
 	await frames(3)
+
+
+## Tweens running now; a killed one stays listed until the tree drops it, but is no longer valid.
+func _live_tweens() -> int:
+	return get_tree().get_processed_tweens().filter(func(t: Tween) -> bool: return t.is_valid()).size()

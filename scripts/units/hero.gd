@@ -1014,8 +1014,7 @@ func play_level_up_fx() -> void:
 	tw.chain().tween_property(fx, "modulate:a", 0.0, 0.5)
 	tw.chain().tween_callback(fx.queue_free)
 	# She lights up for a moment as well.
-	sprite.modulate = Color(1.6, 1.6, 1.2)
-	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.6)
+	flash(Color(1.6, 1.6, 1.2), 0.6)
 
 
 # --- monster camps -------------------------------------------------------------------------------
@@ -1140,8 +1139,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 			amount *= eq(&"flyer_taken")
 	hp -= amount
 	queue_redraw()
-	sprite.modulate = Color(1.0, 0.5, 0.45)
-	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.15)
+	flash(Color(1.0, 0.5, 0.45), 0.15)
 	changed.emit()
 	if hp <= 0.0:
 		_downed(source)

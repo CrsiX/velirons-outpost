@@ -429,8 +429,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 		return
 	hp -= amount
 	queue_redraw()
-	sprite.modulate = Color(1.0, 0.5, 0.45)
-	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.15)
+	flash(Color(1.0, 0.5, 0.45), 0.15)
 	if hp <= 0.0:
 		hp = 0.0
 		var why := "from the attack of %s" % game.who(source)

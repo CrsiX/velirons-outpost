@@ -17,6 +17,8 @@ var _site_sprite: Sprite2D
 ## Manual targeting (an advancement): the rule its unit and its elementals
 ## follow (Config.TARGETING_MANUAL; "default": nearest the village centre).
 var targeting: StringName = &"default"
+## The garrison's recoil still running; a new shot replaces it rather than stacking tweens.
+var _recoil_tween: Tween
 
 
 func _art() -> String:
@@ -233,7 +235,10 @@ func muzzle_position() -> Vector2:
 
 
 func recoil() -> void:
-	var tw := create_tween()
+	if _recoil_tween != null:
+		_recoil_tween.kill()
+	_recoil_tween = create_tween()
+	var tw := _recoil_tween
 	var base := _unit_spot()
 	tw.tween_property(_unit_sprite, "position", base + Vector2(3.0 if _unit_sprite.flip_h else -3.0, 0), 0.05)
 	tw.tween_property(_unit_sprite, "position", base, 0.12)

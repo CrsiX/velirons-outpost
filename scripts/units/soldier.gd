@@ -338,8 +338,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 		Combat.attack(game, unit, muzzle_position(), source, self)
 		recoil()
 	queue_redraw()
-	sprite.modulate = Color(1.0, 0.5, 0.45)
-	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.15)
+	flash(Color(1.0, 0.5, 0.45), 0.15)
 	if unit.hp <= 0.0:
 		village.army.down(unit, source)
 
@@ -368,9 +367,9 @@ func act_range() -> float:
 
 
 func recoil() -> void:
-	var tw := create_tween()
-	tw.tween_property(sprite, "position", Vector2(0, -3), 0.06)
-	tw.tween_property(sprite, "position", Vector2.ZERO, 0.1)
+	var tw := rig_tween()
+	tw.tween_property(rig, "position", Vector2(0, -3), 0.06)
+	tw.tween_property(rig, "position", Vector2.ZERO, 0.1)
 	UnitFx.cast(sprite, unit.kind)
 
 

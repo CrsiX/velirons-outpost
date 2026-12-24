@@ -193,9 +193,9 @@ func _spin(k: float) -> void:
 ## Her body leans towards her foe for a moment.
 func _lunge() -> void:
 	var dx := HeroData.instance().look.lunge * (-1.0 if hero.sprite.flip_h else 1.0)
-	var tw := hero.create_tween()
-	tw.tween_property(hero.sprite, "position:x", dx, 0.08)
-	tw.tween_property(hero.sprite, "position:x", 0.0, 0.12)
+	var tw := hero.rig_tween()
+	tw.tween_property(hero.rig, "position:x", dx, 0.08)
+	tw.tween_property(hero.rig, "position:x", 0.0, 0.12)
 
 
 # --- what a blow leaves where it lands -----------------------------------------------------
