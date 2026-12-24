@@ -500,7 +500,7 @@ func _files() -> void:
 	var closes := [0]
 	title.save_list.closed.connect(func() -> void: closes[0] += 1)
 	var load_missing := func(_p: String) -> void:
-		# A save gone meanwhile; update_sp_buttons finds the real one again.
+		# A save gone meanwhile; the failed load (and the list's close) finds the real one again.
 		title.continue_path = DIR.path_join("missing.vsave")
 		title.continue_game()
 	title.save_list.choose(false, load_missing)

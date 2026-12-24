@@ -242,10 +242,15 @@ static func list(coop: bool = false) -> Array[Dictionary]:
 
 ## The newest loadable single-player save ("" if none): what Continue loads.
 static func newest_single() -> String:
+	return str(newest_single_entry().get("path", ""))
+
+
+## The newest loadable single-player save's `list` entry (path and header; {} if none).
+static func newest_single_entry() -> Dictionary:
 	for e in list(false):
 		if e["error"] == "":
-			return str(e["path"])
-	return ""
+			return e
+	return {}
 
 
 ## The newest save of game `game_id` ("" if none): the defeat screen's Load last save.

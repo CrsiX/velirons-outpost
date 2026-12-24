@@ -69,8 +69,10 @@ var save_list: SaveList
 ## Picks a map file for Singleplayer and the lobby (docs/map-editor-design.md §8).
 @onready var picker: MapPicker = %MapPicker
 @onready var library: Library = %Library
-## The save Continue loads ("": none).
+## The save Continue loads ("": none); read from disk only by _find_continue.
 var continue_path := ""
+## What that save is (its summary line under Continue).
+var _continue_summary := ""
 
 
 func _ready() -> void:
@@ -111,12 +113,12 @@ func _ready() -> void:
 	else:
 		show_page(main_page)
 
-	update_sp_buttons()
+	refresh_continue()
 	picker.bind(confirm_dialog)
 	save_list = SaveListScene.instantiate()
 	add_child(save_list)
 	save_list.bind(confirm_dialog)
-	save_list.closed.connect(update_sp_buttons)
+	save_list.closed.connect(refresh_continue)  # (saves may have been deleted)
 	campaign_map.play.connect(play_scenario)
 	campaign_map.closed.connect(func() -> void:
 		title_label.visible = true
@@ -267,14 +269,27 @@ func cycle_map() -> void:
 	update_sp_buttons()
 
 
-## Continue, Play and the Singleplayer settings as they are now.
+## Finds the newest single-player save again, then fills in the page.
+func refresh_continue() -> void:
+	_find_continue()
+	update_sp_buttons()
+
+
+## Reads the save folder for Continue's save and its summary: only when the
+## saves may have changed (on opening, when the save list closes, after a load
+## failed), never on a settings button.
+func _find_continue() -> void:
+	var newest := SaveGame.newest_single_entry()
+	continue_path = str(newest.get("path", ""))
+	_continue_summary = SaveGame.summary(newest["header"]) if continue_path != "" else ""
+
+
+## Continue (the save found last), Play and the Singleplayer settings as they are now.
 func update_sp_buttons() -> void:
-	continue_path = SaveGame.newest_single()
 	continue_button.visible = continue_path != ""
 	continue_label.visible = continue_button.visible
 	continue_label.theme_type_variation = &"MutedLabel"  # (red only while it says why a load failed)
-	if continue_button.visible:
-		continue_label.text = SaveGame.summary(SaveGame.read(continue_path, false)["header"])
+	continue_label.text = _continue_summary
 	play_button.theme_type_variation = &"TitleMenuButton" if continue_button.visible else &"TitleMenuPrimaryButton"
 	difficulty_button.text = "Difficulty: %s" % Settings.difficulty_name()
 	var custom := Settings.custom_map
@@ -305,6 +320,7 @@ func continue_game() -> void:
 func _start_save(path: String) -> void:
 	var err := SaveGame.start(path, get_tree())
 	if err != "":
+		_find_continue()  # (the save may have gone outside the game; the red line stays until the page is filled in)
 		continue_label.visible = true
 		continue_label.text = err
 		continue_label.theme_type_variation = &"ReasonLabel"

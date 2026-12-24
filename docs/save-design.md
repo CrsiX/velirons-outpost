@@ -81,8 +81,13 @@ Debug-spawned enemies aren't saved.
   co-op save), and says under its label what it is. It is then the page's
   primary button (Enter); without a save, *Play* is. A load that fails (from
   Continue or the save list) says why on that line, in red (`ReasonLabel`),
-  until the page is filled in again (`update_sp_buttons`, also when the save
-  list closes, whether a save was chosen or not).
+  until the page is filled in again (`update_sp_buttons`: by Difficulty, Map
+  or Village, or the save list closing). Which save Continue loads is looked
+  up only when the title opens, when the save list closes (whether a save was
+  chosen or not), and after a load failed, since the save may have gone
+  outside the game (another browser tab, a file deleted by hand): only then
+  can the saves have changed, and reading every save's header (IndexedDB on
+  the web) on each Difficulty or Map press would be wasted.
 - The Singleplayer page also gets **Load...** (the save list, §4.3).
 - The main page has no Continue: continuing is a single-player thing.
 
