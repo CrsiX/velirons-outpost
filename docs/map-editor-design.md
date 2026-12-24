@@ -119,7 +119,9 @@ Play are base dialogs). Messages, questions and F1 use the game's shared
   standard village layout. The map checks (`MapChecks`) then fill the problems
   list.
 - **Overlays** (Layers panel, each on/off; `EditorOverlay`): zones, slices,
-  grid lines, passability, buildable land, a picked village's road steps,
+  grid lines, passability, buildable land (`MapTidy.buildable`, a map rule
+  kept with the other tile rules rather than on the editor's root, so the
+  overlay and the bots share it), a picked village's road steps,
   spawns, villages, objects, camp rings and lair / mine fronts, and the
   problems. The layers are drawn again only when the map or a switch
   changes; the pointer's marks (brush, selection, a road being drawn) are in
@@ -220,7 +222,9 @@ stroke (a drag counts as one).
   (`MapEditor._cut_drag`, as Esc): the stroke so far becomes its undo step, so
   undo takes it back (redo then finds nothing to redo: the stroke was a new
   edit) and the rest of the drag paints nothing; a village or object being
-  moved stays where it was. Undo / redo also end a pick waiting for a click.
+  moved stays where it was. Undo / redo also end a pick waiting for a click
+  (`MapEditor.start_pick`, what it picks is a `PickWhat`; an unknown one starts
+  no pick rather than failing).
   Each of these names a village or an object by index, or holds the map from
   before the change, and after it would act on another state.
 

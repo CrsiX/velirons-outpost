@@ -252,7 +252,7 @@ func _object_info(i: int) -> void:
 			var g := int(o.get("guards", -1))
 			selection.add_child(make_label("Guards treasure %d" % (g + 1) if g >= 0 else "Guards nothing", &"EditorSmallLabel"))
 			var pick := make_button("Pick its treasure")
-			pick.pressed.connect(func() -> void: editor.start_pick("guards", i))
+			pick.pressed.connect(func() -> void: editor.start_pick(MapEditor.PickWhat.GUARDS, i))
 			selection.add_child(pick)
 			selection.add_child(make_label("Monsters (comma-separated enemy kinds)", &"SmallMutedLabel"))
 			var le := LineEdit.new()
@@ -279,7 +279,7 @@ func _object_info(i: int) -> void:
 		var f: Vector2i = o["front"]
 		selection.add_child(make_label("Front: %d, %d" % [f.x, f.y], &"EditorSmallLabel"))
 		var pick := make_button("Pick its front tile")
-		pick.pressed.connect(func() -> void: editor.start_pick("front", i))
+		pick.pressed.connect(func() -> void: editor.start_pick(MapEditor.PickWhat.FRONT, i))
 		selection.add_child(pick)
 	var del := make_button("Delete")
 	del.theme_type_variation = &"EditorDangerButton"
@@ -356,7 +356,7 @@ func _village_info(i: int) -> void:
 	var all_of := str(mats.keys()[0]) if names.size() == 1 else ""
 	_choices(items, all_of, func(v: Variant) -> void: editor.set_village_material(i, str(v)))
 	var centre := make_button("Pick its centre")
-	centre.pressed.connect(func() -> void: editor.start_pick("center", i))
+	centre.pressed.connect(func() -> void: editor.start_pick(MapEditor.PickWhat.CENTER, i))
 	selection.add_child(centre)
 	var del := make_button("Delete village")
 	del.theme_type_variation = &"EditorDangerButton"

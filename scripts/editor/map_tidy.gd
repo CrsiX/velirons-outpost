@@ -6,6 +6,8 @@ extends RefCounted
 ## pieces, objects and blocked tiles, beaches stay by the water, and tiles
 ## under village pieces are ground (gates: road). Choices it makes (which
 ## tree) depend only on the tile, so redoing an edit gives the same map.
+## Also holds the tile rules that the tidy-up, the checks and the overlay
+## share (piece_tiles, object_tiles, buildable).
 
 const PEAK_ARTS: Array[String] = ["mountain_0", "mountain_1", "mountain_2", "mountain_3"]
 
@@ -151,6 +153,16 @@ static func object_tiles(m: MapData) -> Dictionary:
 		for t in Building.footprint(m.objects[i]["tile"], int(m.objects[i].get("size", 1))):
 			out[t] = i
 	return out
+
+
+## Land a player could build on: open, passable, not road, water or near a
+## crater, with no piece or object on it (`pieces` / `objects`: piece_tiles,
+## object_tiles).
+static func buildable(m: MapData, t: Vector2i, pieces: Dictionary, objects: Dictionary) -> bool:
+	if not m.in_bounds(t) or pieces.has(t) or objects.has(t) or m.near_crater(t):
+		return false
+	var v := m.get_terrain(t)
+	return v == MapData.Terrain.GRASS or v == MapData.Terrain.DESERT
 
 
 static func _is_tree(art: String) -> bool:

@@ -32,6 +32,7 @@ func _run() -> void:
 	await _pointer()
 	await _mouse_buttons()
 	await _drags_cut_short()
+	await _unknown_pick()
 	await _inspector_and_layers()
 	await _panels()
 	await _portrait_sheet()
@@ -73,7 +74,7 @@ func _open_spot(from: Vector2i, r: int = 0, avoid_villages: int = 4) -> Vector2i
 				for yy in range(-r, r + 1):
 					for xx in range(-r, r + 1):
 						var p := t + Vector2i(xx, yy)
-						if not MapEditor.buildable(m, p, pieces, objects) or m.props.has(p) or m.is_edge(p):
+						if not MapTidy.buildable(m, p, pieces, objects) or m.props.has(p) or m.is_edge(p):
 							ok = false
 				for v in m.villages:
 					if Vector2(t).distance_to(Vector2(v["center"])) < avoid_villages + r:
@@ -599,7 +600,7 @@ func _drags_cut_short() -> void:
 	ed.undo()
 	await _mouse(a, true)
 	await _mouse(a, false)
-	ed.start_pick("front", ed.map.objects.size() - 1)
+	ed.start_pick(MapEditor.PickWhat.FRONT, ed.map.objects.size() - 1)
 	ed.undo()
 	check(ed.pick_mode.is_empty() and ed.map.objects.size() == objects and ed.map.to_bytes() == before, "and a pick for an object ends with undo")
 	ed.tool = "village"
@@ -643,6 +644,19 @@ func _move(t: Vector2i, mask: MouseButtonMask = MOUSE_BUTTON_MASK_LEFT) -> void:
 	e.button_mask = mask
 	get_viewport().push_input(e, true)
 	await frames(1)
+
+
+## start_pick with a value outside PickWhat changes nothing: the pick waiting
+## for a click stays as it was (Esc then ends it).
+func _unknown_pick() -> void:
+	ed.start_pick(MapEditor.PickWhat.FRONT, 0)
+	var waiting := ed.pick_mode.duplicate()
+	var unknown: int = MapEditor.PickWhat.size()
+	ed.start_pick(unknown as MapEditor.PickWhat, 0)
+	check(ed.pick_mode == waiting, "a pick for an unknown value changes nothing (%s)" % str(ed.pick_mode))
+	get_viewport().push_input(_key(KEY_ESCAPE), true)
+	await frames(1)
+	check(ed.pick_mode.is_empty(), "and Esc ends the pick still waiting")
 
 
 func _inspector_and_layers() -> void:

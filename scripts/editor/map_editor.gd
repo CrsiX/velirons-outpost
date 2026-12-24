@@ -9,6 +9,10 @@ extends Node2D
 signal changed
 signal selection_changed
 
+## What a pick (start_pick) waits for a click to set: a camp's treasure, a
+## lair's or mine's front tile, a village's centre.
+enum PickWhat { GUARDS, FRONT, CENTER }
+
 ## The tools, in the order of the tool panel. "file" (the File tab) edits
 ## nothing: a click selects, a drag pans.
 const TOOLS: Array[String] = ["file", "terrain", "zone", "props", "decor", "beach", "road", "volcano", "village", "piece", "spawn", "water", "slice", "object"]
@@ -40,8 +44,8 @@ var problems: Array[Dictionary] = []
 ## The road a Path click would lay (from the first click to the pointer).
 var path_preview: Array[Vector2i] = []
 var plan_mode := false
-## The next click picks a tile for the inspector: {"what": "guards" | "front" |
-## "center", "index"} (a camp's treasure, a lair's or mine's front, a village's centre).
+## The next click picks a tile for the inspector: {"what": PickWhat, "index"}
+## (the object or village it is for); empty: no pick.
 var pick_mode: Dictionary = {}
 var hover := NO_TILE
 var camera: CameraController
@@ -743,18 +747,29 @@ func _pick(t: Vector2i) -> void:
 	select({"type": "tile", "tile": t})
 
 
-## Waits for a click on the map to pick `what` for object / village `index`.
-func start_pick(what: String, index: int) -> void:
+## Waits for a click on the map to pick `what` for object / village `index`
+## (an unknown `what`: nothing).
+func start_pick(what: PickWhat, index: int) -> void:
+	var hint := ""
+	match what:
+		PickWhat.GUARDS:
+			hint = "Click the treasure this camp guards"
+		PickWhat.FRONT:
+			hint = "Click the road tile in front of it"
+		PickWhat.CENTER:
+			hint = "Click the village's new centre"
+		_:
+			return
 	pick_mode = {"what": what, "index": index}
-	ui.status({"guards": "Click the treasure this camp guards", "front": "Click the road tile in front of it", "center": "Click the village's new centre"}[what])
+	ui.status(hint)
 
 
 func _picked(t: Vector2i) -> void:
 	var p := pick_mode
 	pick_mode = {}
 	var i := int(p["index"])
-	match str(p["what"]):
-		"guards":
+	match p["what"] as PickWhat:
+		PickWhat.GUARDS:
 			var g := object_at(t)
 			if g < 0 or map.objects[g]["kind"] != "treasure":
 				ui.status("That isn't a treasure", true)
@@ -762,9 +777,9 @@ func _picked(t: Vector2i) -> void:
 				ui.status("Another camp guards that treasure", true)
 			else:
 				set_object_field("guards", g)
-		"front":
+		PickWhat.FRONT:
 			set_object_field("front", t)
-		"center":
+		PickWhat.CENTER:
 			set_village_center(i, t)
 
 
@@ -861,15 +876,6 @@ func set_properties(p_name: String, author: String, description: String, map_typ
 		map.meta["description"] = description
 		map.map_type = map_type
 		return [] as Array[Vector2i], true)
-
-
-## Land a player could build on: open, passable, not road, water or near a
-## crater, with no piece or object on it.
-static func buildable(m: MapData, t: Vector2i, pieces: Dictionary, objects: Dictionary) -> bool:
-	if not m.in_bounds(t) or pieces.has(t) or objects.has(t) or m.near_crater(t):
-		return false
-	var v := m.get_terrain(t)
-	return v == MapData.Terrain.GRASS or v == MapData.Terrain.DESERT
 
 
 # --- files and play --------------------------------------------------------------------------

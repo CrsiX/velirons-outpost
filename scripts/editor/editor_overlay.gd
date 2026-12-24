@@ -95,7 +95,7 @@ func _draw_buildable(m: MapData) -> void:
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
-			if MapEditor.buildable(m, t, pieces, objects):
+			if MapTidy.buildable(m, t, pieces, objects):
 				draw_colored_polygon(tile_poly(t, 0.8), Color(0.4, 1.0, 0.4, 0.3))
 
 
