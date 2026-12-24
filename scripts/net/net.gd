@@ -33,9 +33,6 @@ const DISCOVERY_PORT := 47110
 ## The valid UDP port numbers (a join address's port must be one).
 const PORT_FIRST := 1
 const PORT_LAST := 65535
-## The ports in use (tests pick their own: --port=N, discovery on N - 1).
-var game_port := GAME_PORT
-var discovery_port := DISCOVERY_PORT
 const GAME_SCENE := "res://scenes/main.tscn"
 ## ENet peer timeout (ms): generous, because host and clients each stop
 ## answering for a few seconds while the level is built / loaded.
@@ -43,10 +40,13 @@ const TIMEOUT_MIN := 15000
 const TIMEOUT_MAX := 60000
 const TITLE_SCENE := "res://ui/title/title.tscn"
 
+## The ports in use (tests pick their own: --port=N, discovery on N - 1).
+var game_port := GAME_PORT
+var discovery_port := DISCOVERY_PORT
 var role := Role.NONE
 ## peer id -> {"name", "color", "ready", "village", "slot", "online", "loaded"}
 var players: Dictionary = {}
-var difficulty := 1  # Settings.Difficulty
+var difficulty := Settings.Difficulty.NORMAL
 ## The host's choice of map type (or "random") and seed (0: random).
 var map_type := "temperate"
 var map_seed := 0
@@ -141,7 +141,17 @@ func host(p_name: String, color: int) -> String:
 	difficulty = Settings.difficulty
 	map_type = Settings.map_type
 	map_seed = Settings.map_seed
-	players = {1: {"name": p_name.strip_edges(), "color": color, "ready": true, "village": 0, "slot": 0, "online": true, "loaded": true}}
+	players = {
+		1: {
+			"name": p_name.strip_edges(),
+			"color": color,
+			"ready": true,
+			"village": 0,
+			"slot": 0,
+			"online": true,
+			"loaded": true,
+		},
+	}
 	custom_map = null
 	discovery.start_announcing(_announcement)
 	lobby_changed.emit()
@@ -407,7 +417,15 @@ func _hello(proto: int, p_name: String, color: int) -> void:
 		_send_start(id)
 		return
 	var c := _free_color(clampi(color, 0, Config.VILLAGE_COLORS.size() - 1))
-	players[id] = {"name": p_name.strip_edges(), "color": c, "ready": false, "village": -1, "slot": _free_slot(), "online": true, "loaded": false}
+	players[id] = {
+		"name": p_name.strip_edges(),
+		"color": c,
+		"ready": false,
+		"village": -1,
+		"slot": _free_slot(),
+		"online": true,
+		"loaded": false,
+	}
 	if c != color:
 		_message.rpc_id(id, "That colour was taken: you got another one")
 	if custom_map:
@@ -471,8 +489,8 @@ func _set_ready(v: bool) -> void:
 
 func set_difficulty(d: int) -> void:
 	if is_host() and not in_game:
-		difficulty = d
-		Settings.difficulty = d
+		difficulty = d as Settings.Difficulty
+		Settings.difficulty = difficulty
 		_broadcast_lobby()
 
 
@@ -550,8 +568,9 @@ func set_resume(path: String) -> String:
 	resume_map = SaveGame.saved_map(r["body"])
 	resume_seen = SaveGame.seen(r["body"])
 	_resume_path = path
-	difficulty = clampi(int(h.get("difficulty", difficulty)), 0, Settings.Difficulty.size() - 1)
-	Settings.difficulty = difficulty as Settings.Difficulty
+	var saved_difficulty := clampi(int(h.get("difficulty", difficulty)), 0, Settings.Difficulty.size() - 1)
+	difficulty = saved_difficulty as Settings.Difficulty
+	Settings.difficulty = difficulty
 	# Villages by name first (the same players as before), then in join order.
 	var ids := players.keys()
 	ids.sort()
@@ -641,8 +660,8 @@ func _broadcast_lobby() -> void:
 @rpc("authority", "reliable")
 func _lobby_state(p_players: Dictionary, p_difficulty: int, p_map_type: String, p_seed: int) -> void:
 	players = p_players
-	difficulty = p_difficulty
-	Settings.difficulty = p_difficulty
+	difficulty = p_difficulty as Settings.Difficulty
+	Settings.difficulty = difficulty
 	map_type = p_map_type
 	map_seed = p_seed
 	lobby_changed.emit()
@@ -670,14 +689,26 @@ func start_game() -> bool:
 	in_game = true  # (still announced while a player is missing: _announcement)
 	var ids := players.keys()
 	ids.sort()
+	# Untyped: it goes to the clients in `setup`, and a typed array would send its type too.
 	var villages: Array = []
 	for i in ids.size():
 		players[ids[i]]["village"] = i
-		villages.append({"name": players[ids[i]]["name"], "color": players[ids[i]]["color"], "peer": ids[i], "slot": int(players[ids[i]].get("slot", i))})
+		villages.append({
+			"name": players[ids[i]]["name"],
+			"color": players[ids[i]]["color"],
+			"peer": ids[i],
+			"slot": int(players[ids[i]].get("slot", i)),
+		})
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var s := map_seed if map_seed != 0 else rng.randi()
-	setup = {"seed": s, "map_type": Settings.resolve_map_type(map_type, s), "villages": villages, "difficulty": difficulty, "local": 0}
+	setup = {
+		"seed": s,
+		"map_type": Settings.resolve_map_type(map_type, s),
+		"villages": villages,
+		"difficulty": difficulty,
+		"local": 0,
+	}
 	if custom_map:
 		setup["seed"] = custom_map.seed_value
 		setup["map_type"] = custom_map.map_type
@@ -765,19 +796,32 @@ func _start_resumed() -> bool:
 	in_game = true
 	resume_body = r["body"]
 	var saved: Array = resume["villages"]
+	# Untyped: it goes to the clients in `setup`, and a typed array would send its type too.
 	var villages: Array = []
 	for s in saved.size():
 		for id in players:
 			if int(players[id]["slot"]) == s:
 				players[id]["village"] = s
 				var col := Config.VILLAGE_COLORS.find(Color(str(saved[s]["color"])))
-				villages.append({"name": players[id]["name"], "color": col if col >= 0 else s % Config.VILLAGE_COLORS.size(), "peer": id, "slot": s})
+				villages.append({
+					"name": players[id]["name"],
+					"color": col if col >= 0 else s % Config.VILLAGE_COLORS.size(),
+					"peer": id,
+					"slot": s,
+				})
 	var mine := int(players[1]["village"])
-	setup = {"seed": int(resume.get("seed", 0)), "map_type": str(resume.get("map_type", "temperate")), "villages": villages,
-		"difficulty": difficulty, "local": mine, "host": mine, "resumed": true}
+	setup = {
+		"seed": int(resume.get("seed", 0)),
+		"map_type": str(resume.get("map_type", "temperate")),
+		"villages": villages,
+		"difficulty": difficulty,
+		"local": mine,
+		"host": mine,
+		"resumed": true,
+	}
 	if resume.has("map_name"):
 		setup["map_name"] = resume["map_name"]
-	Settings.difficulty = difficulty as Settings.Difficulty
+	Settings.difficulty = difficulty
 	_begin_start(false)
 	return true
 
@@ -806,9 +850,10 @@ func _start(p_setup: Dictionary, map_bytes: PackedByteArray) -> void:
 		lobby_message.emit("The host's map arrived broken")
 		return
 	in_game = true
-	Settings.difficulty = int(setup.get("difficulty", 1))
+	Settings.difficulty = int(setup.get("difficulty", 1)) as Settings.Difficulty
 	if not Loading.active:
-		Loading.begin(false)  # (a client rejoining a running game: no _starting came)
+		# A client rejoining a running game: no _starting came.
+		Loading.begin(false)
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 

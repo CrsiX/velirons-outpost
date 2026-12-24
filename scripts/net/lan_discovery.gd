@@ -16,7 +16,22 @@ const HOST_TIMEOUT := 3.0
 ## Interface name prefixes whose addresses no other device nearby can reach:
 ## Android's mobile data (a carrier address), container and VM bridges
 ## (Docker, LXC/LXD, libvirt, VirtualBox, VMware) and VPN tunnels.
-const NOT_LAN: Array[String] = ["rmnet", "docker", "br-", "veth", "lxcbr", "lxdbr", "virbr", "vboxnet", "vmnet", "tun", "tap", "wg", "tailscale", "zt"]
+const NOT_LAN: Array[String] = [
+	"rmnet",
+	"docker",
+	"br-",
+	"veth",
+	"lxcbr",
+	"lxdbr",
+	"virbr",
+	"vboxnet",
+	"vmnet",
+	"tun",
+	"tap",
+	"wg",
+	"tailscale",
+	"zt",
+]
 
 var _announce: PacketPeerUDP
 var _listen: PacketPeerUDP
@@ -124,22 +139,34 @@ func _process(delta: float) -> void:
 		while _listen.get_available_packet_count() > 0:
 			var pkt := _listen.get_packet()
 			var ip := _listen.get_packet_ip()
-			var d = JSON.parse_string(pkt.get_string_from_utf8())
-			if not (d is Dictionary) or d.get("game", "") != Net.GAME_ID:
+			# Whatever arrived: anything but our game's announcement is ignored.
+			var parsed: Variant = JSON.parse_string(pkt.get_string_from_utf8())
+			if not parsed is Dictionary:
+				continue
+			var d: Dictionary = parsed
+			if d.get("game", "") != Net.GAME_ID:
 				continue
 			var key := "%s:%d" % [ip, int(d.get("port", Net.game_port))]
 			var g := {
-				"address": ip, "port": int(d.get("port", Net.game_port)), "name": str(d.get("name", "?")),
-				"players": int(d.get("players", 0)), "max": int(d.get("max", Config.MAX_PLAYERS)),
-				"difficulty": str(d.get("difficulty", "")), "proto": int(d.get("proto", 0)), "seen": t,
-				"running": bool(d.get("running", false)), "wave": int(d.get("wave", 0)), "missing": [],
+				"address": ip,
+				"port": int(d.get("port", Net.game_port)),
+				"name": str(d.get("name", "?")),
+				"players": int(d.get("players", 0)),
+				"max": int(d.get("max", Config.MAX_PLAYERS)),
+				"difficulty": str(d.get("difficulty", "")),
+				"proto": int(d.get("proto", 0)),
+				"seen": t,
+				"running": bool(d.get("running", false)),
+				"wave": int(d.get("wave", 0)),
+				"missing": [],
 			}
-			var missing = d.get("missing", [])
+			var missing: Variant = d.get("missing", [])
 			if missing is Array:
-				for n in missing:
+				for n: Variant in missing:
 					g["missing"].append(str(n))
 			var old: Dictionary = _games.get(key, {})
-			if old.is_empty() or ["players", "name", "running", "wave", "missing"].any(func(k: String) -> bool: return old[k] != g[k]):
+			var shown := ["players", "name", "running", "wave", "missing"]
+			if old.is_empty() or shown.any(func(k: String) -> bool: return old[k] != g[k]):
 				changed = true
 			_games[key] = g
 		for key in _games.keys():
