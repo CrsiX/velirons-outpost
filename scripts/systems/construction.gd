@@ -226,8 +226,8 @@ func repair_all() -> Vector2i:
 ## also after fleeing; work under way is never taken away. `work_speed`: how
 ## fast it builds (the hero: slower). A job others already work on is joined
 ## only if that pays (worth_joining), except the last stand's: everyone goes.
-func claim(builder: Node, max_dist := INF, work_speed := 1.0) -> Building:
-	var from: Vector2 = Vector2(village.center) if builder.at_home else builder.grid_pos
+func claim(builder: Civilian, max_dist := INF, work_speed := 1.0) -> Building:
+	var from := Vector2(village.center) if builder.at_home else builder.grid_pos
 	var me := builder.get_instance_id()
 	var best: Building = null
 	var best_key := []
@@ -235,13 +235,13 @@ func claim(builder: Node, max_dist := INF, work_speed := 1.0) -> Building:
 		for k in site.builder_crew.keys():
 			if not is_instance_id_valid(k):
 				site.builder_crew.erase(k)  # (a builder gone without giving it back)
-		if site.builder_crew.has(me) or site.get_meta("unreachable_until", -INF) > game.clock:
+		if site.builder_crew.has(me) or site.unreachable_until > game.clock:
 			continue
 		var d := Vector2(site.tile).distance_to(from)
 		if d > max_dist or in_danger(site) or not game.world.pathing.can_reach(village.center, site.work_tile()):
 			continue
 		var b := bucket(site)
-		if site.has_builder() and not last_stand_job(site) and not worth_joining(site, d / maxf(float(builder.speed), 0.1), work_speed):
+		if site.has_builder() and not last_stand_job(site) and not worth_joining(site, d / maxf(builder.speed, 0.1), work_speed):
 			continue
 		var key := [b, 0 if site.work_fraction() > 0.0 else 1,
 			d - (game.clock - site.queued_at) / 60.0 * Config.BUILD_QUEUE_AGE_TILES_PER_MIN]
@@ -318,10 +318,10 @@ func in_danger(site: Building) -> bool:
 
 ## `builder` gives the job back: `unreachable` (it can't get there: skipped
 ## for a while), `interrupted` (it fled: counts towards demotion).
-func release(site: Building, builder: Node, unreachable: bool, interrupted := false) -> void:
+func release(site: Building, builder: Civilian, unreachable: bool, interrupted := false) -> void:
 	site.builder_crew.erase(builder.get_instance_id())
 	if unreachable:
-		site.set_meta("unreachable_until", game.clock + Config.BUILD_QUEUE_UNREACHABLE_RETRY)
+		site.unreachable_until = game.clock + Config.BUILD_QUEUE_UNREACHABLE_RETRY
 	if interrupted:
 		site.interrupts += 1
 		site.calm = 0.0

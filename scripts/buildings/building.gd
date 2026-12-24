@@ -41,6 +41,9 @@ var builder_crew: Dictionary[int, float] = {}
 var queued_at := 0.0
 var interrupts := 0
 var calm := 0.0
+## Until when (Game.clock) builders skip it: one found no way there
+## (Construction.release). Not saved: after a load every job is tried anew.
+var unreachable_until := -INF
 ## Share of the kind's listed price that was really paid for the construction
 ## under way.
 var paid_share := 1.0
