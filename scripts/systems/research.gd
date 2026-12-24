@@ -146,7 +146,8 @@ func conditions(id: StringName) -> Array[Array]:
 	return out
 
 
-## Why `id` can't be started now ("" when it can).
+## Why `id` can't be started now ("" when it can). The commands refuse with
+## it, the research dialog shows it.
 func error(id: StringName) -> String:
 	if not AdvancementData.exists(id):
 		return "No such advancement"
@@ -162,26 +163,31 @@ func error(id: StringName) -> String:
 	if not _available(id):
 		return "There is no marketplace here"
 	if current != &"":
-		return "Already researching %s" % AdvancementData.find(current).display_name
+		return _researching_error(current)
 	var hall := village.town_hall()
 	if hall == null or not hall.working():
-		return "The %s is devastated" % hall.name_in_text() if hall != null else "No town hall"
+		return _hall_error(hall)
 	for c in conditions(id):
 		if not c[1]:
-			return "Needs: %s" % c[0]
+			return _needs_error(str(c[0]))
 	if not village.economy.can_afford_cost(a.cost):
-		return "Not enough %s" % _lacking(a.cost)
+		return _price_error(a.cost, true)
 	return ""
 
 
-## What of `cost` the village can't pay now ("gold", "gold and food").
-func _lacking(cost: Cost) -> String:
-	var out := PackedStringArray()
-	for i in Economy.RESOURCES.size():
-		var res := Economy.RESOURCES[i]
-		if cost.amount(i as Economy.Res) > 0 and village.economy.amount(res) < float(cost.amount(i as Economy.Res)):
-			out.append("building material" if res == "materials" else res)
-	return " and ".join(out)
+## Every refusal `error` could give an offered `id` that is neither under
+## research, researched nor locked (those show no reason), whatever the village
+## has now: the research dialog keeps room for the longest, so its size never
+## jumps.
+func possible_errors(id: StringName) -> Array[String]:
+	var out: Array[String] = [_hall_error(village.town_hall())]
+	for other in offered():
+		if other != id:
+			out.append(_researching_error(other))
+	for c in conditions(id):
+		out.append(_needs_error(str(c[0])))
+	out.append(_price_error(AdvancementData.find(id).cost, false))
+	return out
 
 
 ## Starts researching `id`: its price is paid now.
@@ -276,3 +282,28 @@ func _apply(id: StringName) -> void:
 func reapply() -> void:
 	for id in done:
 		_apply(id)
+
+
+func _researching_error(other: StringName) -> String:
+	return "Already researching %s" % AdvancementData.find(other).display_name
+
+
+## `hall` doesn't work (or there is none).
+func _hall_error(hall: TownHall) -> String:
+	return "The %s is devastated" % hall.name_in_text() if hall != null else "No town hall"
+
+
+func _needs_error(condition: String) -> String:
+	return "Needs: %s" % condition
+
+
+## The price can't be paid: what of `cost` the village lacks now ("gold",
+## "gold and food"), or with `lacking_only` false every part of it.
+func _price_error(cost: Cost, lacking_only: bool) -> String:
+	var out := PackedStringArray()
+	for i in Economy.RESOURCES.size():
+		var res := Economy.RESOURCES[i]
+		var need := cost.amount(i as Economy.Res)
+		if need > 0 and (not lacking_only or village.economy.amount(res) < float(need)):
+			out.append("building material" if res == "materials" else res)
+	return "Not enough %s" % " and ".join(out)

@@ -146,6 +146,7 @@ func _test_conditions() -> void:
 	var coop := AdvancementData.ids().filter(func(id: String) -> bool: return AdvancementData.find(id).coop)
 	check(r.enabled() and r.offered().size() == AdvancementData.ids().size() - coop.size() and not r.offered().has("swift_aid"), "a free game offers every advancement but the co-op ones (%s)" % ", ".join(coop))
 	check(r.error("quick_feet").contains("Town hall level 2"), "at hall level 1: nothing (%s)" % r.error("quick_feet"))
+	check(r.possible_errors("quick_feet").has(r.error("quick_feet")), "the dialog keeps room for a condition's refusal")
 	hall.level = 2
 	hall.refresh()
 	check(r.error("quick_feet") == "", "at level 2 tier 1 opens")
@@ -294,6 +295,8 @@ func _test_research() -> void:
 		"cancelled: gold and food come back")
 	v.economy.spend({"food": v.economy.amount("food") - 1.0})
 	check(r.error("thick_skinned") == "Not enough food", "too little food: it can't start (%s)" % r.error("thick_skinned"))
+	check(r.possible_errors("thick_skinned").any(func(t: String) -> bool: return t.length() >= r.error("thick_skinned").length()),
+		"the dialog keeps room for the price refusal (%s)" % str(r.possible_errors("thick_skinned")))
 	game.economy.add("food", 1000)
 	game.command("research", {"id": "quick_feet"})
 	var hall := v.town_hall()
@@ -301,6 +304,10 @@ func _test_research() -> void:
 	var p0 := r.progress
 	await wait(1.0)
 	check(r.progress == p0, "a devastated town hall pauses the research")
+	check(r.possible_errors("drill_1").has(r.error("drill_1")), "the dialog keeps room for 'already researching' (%s)" % r.error("drill_1"))
+	r.current = &""
+	check(r.possible_errors("drill_1").has(r.error("drill_1")), "and for the devastated hall (%s)" % r.error("drill_1"))
+	r.current = &"quick_feet"
 	hall.devastated = false
 	var done := await wait_until(func() -> bool: return r.has("quick_feet"), 120.0)
 	check(done and r.current == "", "and it finishes in its time")

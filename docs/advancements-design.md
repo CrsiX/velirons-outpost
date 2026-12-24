@@ -361,8 +361,9 @@ the conditions saying what is missing, for planning ahead). A HUD popup: the X o
   (with cost and time) when it can start; for the research under way its progress bar above
   *Cancel*; otherwise disabled ("Researched", "Locked by Manual targeting"). The confirmation of
   §3 for a final choice stays. The details are as tall as the tallest of every advancement
-  offered (with room for its longest possible reason), so the dialog keeps its size while you
-  click or tab through them.
+  offered (with room for its longest possible reason, which `Research.possible_errors` builds
+  from the same texts its refusals use, so a reworded refusal can't make the dialog jump), so
+  the dialog keeps its size while you click or tab through them.
 - **Selecting:** a tap or click on a node; no hover tooltips (the same for touch).
 - **Opening:** on the tab of the research under way, else the tab last open in this game (not
   saved), else Arms; selected is the research under way, else the tab's first that can be

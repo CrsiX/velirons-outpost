@@ -11,8 +11,6 @@ extends VBoxContainer
 signal action_pressed(id: StringName)
 
 const ConditionScene := preload("res://ui/dialogs/research_condition.tscn")
-## The longest refusal Research.error gives for the price: room kept for it.
-const LONGEST_PRICE := "Not enough gold and food and building material"
 
 ## The advancement shown ("": none).
 var id := &""
@@ -110,17 +108,12 @@ func update_bar(r: Research) -> void:
 		action_button.rich_text = label
 
 
-## The longest reason this advancement could be refused with (Research.error):
-## what the details keep room for above the button, whatever it says now.
-## (The progress bar of the research under way is shorter.)
+## The longest reason this advancement could be refused with
+## (Research.possible_errors): what the details keep room for above the button,
+## whatever it says now. (The progress bar of the research under way is shorter.)
 func _longest_reason(r: Research) -> String:
-	var out := LONGEST_PRICE
-	var cands: Array[String] = ["The Town Hall is devastated"]
-	for c in r.conditions(id):
-		cands.append("Needs: %s" % c[0])
-	for other in r.offered():
-		cands.append("Already researching %s" % AdvancementData.find(other).display_name)
-	for t in cands:
+	var out := ""
+	for t in r.possible_errors(id):
 		if t.length() > out.length():
 			out = t
 	return out
