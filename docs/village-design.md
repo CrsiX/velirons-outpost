@@ -467,6 +467,11 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
     straight for the village's fog only with nothing within reach or when the best is far
     past the leash (`leash_hard`). A hard leash (turn back as soon as the best fog lies past
     it) sent it home along the ray it had walked out on, revealing nothing.
+  - **The village's walking distances** (`World.village_distance`, `World.village_order`) are
+    cached and rebuilt when `Pathing.version` moves on, which every change of a tile's
+    walkability bumps (a building, a solid map object such as a lair, a felled tree). Keying
+    the cache on that one counter, not on a flag each caller must remember to set, keeps it
+    right for every path that adds or removes something solid.
   - **Doesn't come back the way it went:** its route (`Pathing.scout_path`) costs more over explored land
     (`explored_cost`) and much more over its own trail this trip (`trail_cost`, tiles by where
     it walked), so a long way back detours through fog when that isn't much longer. The trail

@@ -534,6 +534,7 @@ func _test_game() -> void:
 	if road_t.x >= 0:
 		check(map.is_road(road_t) and w.pathing.enemy_distance(road_t) < Pathing.UNREACHABLE or true, "bridges and fords are road")
 	_test_grids_follow_set_solid(w.pathing)
+	_test_village_distance_follows_objects(w, v)
 
 	# Enemies swing at what they fight (a lunge and back).
 	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 50.0})
@@ -595,6 +596,35 @@ func _test_game() -> void:
 	check(hero.level == 1 and hero.xp == 0, "downed, she loses her XP but keeps her level")
 	game.queue_free()
 	await frames(3)
+
+
+## The village's walking distances follow a solid map object that goes: a
+## lair's tiles, out of reach while it stands, are walked once it is removed.
+func _test_village_distance_follows_objects(w: World, v: Village) -> void:
+	var dist := w.village_distance(v)
+	var lair: MonsterLair = null
+	var freed := Vector2i(-1, -1)
+	for o in w.map_objects:
+		if not (o is MonsterLair):
+			continue
+		for t in o.tiles():
+			for n: Vector2i in [t + Vector2i.LEFT, t + Vector2i.RIGHT, t + Vector2i.UP, t + Vector2i.DOWN]:
+				if w.map.is_passable(t) and w.map.in_bounds(n) and not o.tiles().has(n) and dist[w.map.index(n)] < Pathing.UNREACHABLE:
+					lair = o as MonsterLair
+					freed = t
+					break
+			if lair:
+				break
+		if lair:
+			break
+	if lair == null:
+		check(true, "(no lair next to the village's reach on this map: distance check skipped)")
+		return
+	var before := dist[w.map.index(freed)]
+	w.remove_map_object(lair)
+	var after := w.village_distance(v)[w.map.index(freed)]
+	var order_has := w.village_order(v).has(w.map.index(freed))
+	check(before == Pathing.UNREACHABLE and after < Pathing.UNREACHABLE and order_has, "a removed lair's tile is walked from the village at once (%d -> %d)" % [before, after])
 
 
 ## Pathing.set_solid keeps every grid made on first use in step (wrathwoods,

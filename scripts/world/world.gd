@@ -40,9 +40,11 @@ var _decor: Dictionary = {}  # tile -> Sprite2D (reeds, boulders, cacti...)
 var water: WaterLayer
 var lava: WaterLayer
 var ground_top: GroundLayer
-## Walking distance from each village centre (id -> field), rebuilt when dirty.
+## Walking distance from each village centre (id -> field), rebuilt when the
+## pathing's version moves on (every change of a tile's walkability bumps it,
+## whatever made it: a building, a map object, a felled tree).
 var _village_dist: Dictionary = {}
-var _village_dist_dirty := true
+var _village_dist_version := -1
 var _village_order: Dictionary = {}  # village id -> village_order
 ## Name labels floating over the villages (co-op), id -> Label.
 var _village_labels: Dictionary = {}
@@ -219,6 +221,8 @@ func _add_map_object(i: int, d: Dictionary) -> MapObject:
 		map.buildings[t] = o
 		if o.is_solid():
 			pathing.set_solid(t, true)
+	if o.is_solid():
+		_siege_tiles_changed(o.tiles())
 	return o
 
 
@@ -246,6 +250,8 @@ func remove_map_object(o: MapObject) -> void:
 		if map.buildings.get(t) == o:
 			map.buildings.erase(t)
 			pathing.set_solid(t, false)
+	if o.is_solid():
+		_siege_tiles_changed(o.tiles())
 	game.unregister(o.nid)
 	_unselect(o)
 	o.queue_free()
@@ -415,9 +421,7 @@ func remove_building(b: Building) -> void:
 		if map.buildings.get(t) == b:
 			map.buildings.erase(t)
 			pathing.set_solid(t, false)
-	_village_dist_dirty = true
-	if game.siege:
-		game.siege.tiles_changed(b.tiles())
+	_siege_tiles_changed(b.tiles())
 	_unselect(b)
 	b.queue_free()
 
@@ -432,9 +436,15 @@ func _unselect(b: Building) -> void:
 func refresh_building(b: Building) -> void:
 	for t in b.tiles():
 		pathing.set_solid(t, b.is_solid())
-	_village_dist_dirty = true
+	_siege_tiles_changed(b.tiles())
+
+
+## Something on `tiles` came, went or changed state: the villages' siege
+## fields there are rebuilt at once (the walking distances follow the
+## pathing's version by themselves, village_distance).
+func _siege_tiles_changed(tiles: Array[Vector2i]) -> void:
 	if game.siege:
-		game.siege.tiles_changed(b.tiles())
+		game.siege.tiles_changed(tiles)
 
 
 func huts() -> Array[Building]:
@@ -459,10 +469,10 @@ func military_posts() -> Array[Building]:
 func village_distance(v: Village = null) -> PackedInt32Array:
 	if v == null:
 		v = game.player_village
-	if _village_dist_dirty:
+	if _village_dist_version != pathing.version:
 		_village_dist.clear()
 		_village_order.clear()
-		_village_dist_dirty = false
+		_village_dist_version = pathing.version
 	if not _village_dist.has(v.id):
 		var order := PackedInt32Array()
 		_village_dist[v.id] = pathing.distance_field(v.center, order)
@@ -732,7 +742,6 @@ func remove_tree(t: Vector2i, fall := true) -> void:
 	_tree_claims.erase(t)
 	map.set_terrain(t, MapData.Terrain.GRASS)
 	pathing.set_solid(t, false)
-	_village_dist_dirty = true
 	ground.redraw_tile(t)
 	if fall:
 		tree_felled.emit(t)
