@@ -491,7 +491,7 @@ played village of player i, the slices are renumbered to match (objects keep
 theirs under the new numbers), the other villages move to
 `MapData.abandoned` (it travels in the packed map), and gates, spawns and
 links are only the played villages'. `World` builds the abandoned pieces with
-no owner and the meta `abandoned` (huts ruined); their rects are explored for
+no owner and `Building.abandoned` set (huts ruined); their rects are explored for
 every village. `Game.building_info` shows them as "An abandoned village"
 without actions, commands refuse them (they aren't the player's), and the
 replicator sends them with owner -1.

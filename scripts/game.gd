@@ -692,7 +692,7 @@ func _preview(tile: Vector2i) -> void:
 func _highlight_towers() -> void:
 	var tiles: Array[Vector2i] = []
 	for t in world.military_posts():
-		if t.complete and not t.has_meta("abandoned"):
+		if t.complete and not t.abandoned:
 			tiles.append_array(t.tiles())
 	world.overlay.show_selection(tiles)
 
@@ -1238,7 +1238,7 @@ static func speed_name(speed: float) -> String:
 
 ## A building's panel; another village's buildings can be looked at, not ordered.
 func building_info(b: Building) -> Dictionary:
-	if b.has_meta("abandoned"):  # (a village of the map nobody plays)
+	if b.abandoned:  # (a village of the map nobody plays: its fixed panel; Hut.info() needs a village)
 		var title := "Ruined Hut" if b is Hut else ("Ruined " + b.display_name() if b is TownHall else b.display_name())
 		return {"title": title, "lines": ["An abandoned village: nobody lives here,", "and its ruins can't be rebuilt."], "actions": [] as Array[Dictionary]}
 	var d := b.info()

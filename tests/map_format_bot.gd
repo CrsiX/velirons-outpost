@@ -573,7 +573,7 @@ func _play_ownerless(m: MapData) -> void:
 	var v := game.player_village
 	check(game.villages.size() == 1 and v.center == m.villages[1]["center"], "single player on village 2: one village, at the second's place")
 	check(game.map.abandoned.size() == 1 and game.map.abandoned[0]["center"] == m.villages[0]["center"], "the other is abandoned")
-	var ruins: Array = game.world.buildings.filter(func(b: Building) -> bool: return b.has_meta("abandoned"))
+	var ruins: Array = game.world.buildings.filter(func(b: Building) -> bool: return b.abandoned)
 	var huts: Array = ruins.filter(func(b: Building) -> bool: return b is Hut)
 	var halls: Array = ruins.filter(func(b: Building) -> bool: return b is TownHall)
 	check(ruins.size() == MapData.standard_pieces(Vector2i.ZERO).size() and huts.size() == 9 and huts.all(func(h: Hut) -> bool: return h.village == null and not h.is_intact()), "it stands: every piece, nobody's, every hut a ruin")

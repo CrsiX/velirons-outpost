@@ -358,7 +358,7 @@ func _host_custom() -> void:
 	var game := Net.game
 	check(game.villages.size() == 2 and game.villages[0].center == m.villages[0]["center"] and game.villages[1].center == m.villages[2]["center"], "two villages, on the map's villages 1 and 3")
 	check(game.map.abandoned.size() == 1 and game.map.abandoned[0]["center"] == m.villages[1]["center"], "village 2 is nobody's")
-	var ruins := game.world.buildings.filter(func(b: Building) -> bool: return b.has_meta("abandoned"))
+	var ruins := game.world.buildings.filter(func(b: Building) -> bool: return b.abandoned)
 	var pieces := _pieces()
 	check(ruins.size() == pieces and ruins.all(func(b: Building) -> bool: return b.village == null), "it stands as ruins (%d of %d pieces)" % [ruins.size(), pieces])
 	await seconds(4.0)
@@ -400,9 +400,9 @@ func _client_custom() -> void:
 	await wait_until(func() -> bool: return mine.buildings().size() >= 26 and mine.buildings().any(func(b: Building) -> bool: return b is WorkerCamp))
 	check(mine.id == 1 and mine.center == want.villages[2]["center"], "we play village 3 of the map")
 	check(game.map.abandoned.size() == 1 and game.map.meta.get("name") == "Net bot map", "we got the host's map, village 2 abandoned")
-	var ruins := await wait_until(func() -> bool: return game.world.buildings.filter(func(b: Building) -> bool: return b.has_meta("abandoned")).size() == _pieces(), 30.0)
+	var ruins := await wait_until(func() -> bool: return game.world.buildings.filter(func(b: Building) -> bool: return b.abandoned).size() == _pieces(), 30.0)
 	check(ruins, "its ruins reach us, nobody's")
-	var huts := game.world.buildings.filter(func(b: Building) -> bool: return b.has_meta("abandoned") and b is Hut)
+	var huts := game.world.buildings.filter(func(b: Building) -> bool: return b.abandoned and b is Hut)
 	check(huts.size() == 9 and huts.all(func(h: Hut) -> bool: return h.village == null and not h.is_intact()), "every hut of it a ruin")
 	check(game.building_info(huts[0])["actions"].is_empty(), "and no actions on them")
 

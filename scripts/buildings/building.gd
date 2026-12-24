@@ -8,6 +8,11 @@ var uid := 0
 var game: Game
 ## Owner. Set before setup(); the village's systems handle everything for it.
 var village: Village
+## A piece of a village of the map nobody plays (MapData.abandoned): built
+## with no owner, never rebuilt (docs/map-editor-design.md). Set before
+## setup() by World, and on a co-op client by the Replicator; not saved (World
+## builds those pieces from the map again on a load).
+var abandoned := false
 ## Id that commands use to name this building (Game.register).
 var nid := 0
 var kind: StringName = &""

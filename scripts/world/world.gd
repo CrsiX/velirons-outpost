@@ -361,7 +361,7 @@ func _spawn_piece(piece: Dictionary, owner: Village) -> void:
 	b.made_of = StringName(str(piece.get("material", "stone")))
 	b.village = owner
 	if owner == null:
-		b.set_meta("abandoned", true)
+		b.abandoned = true
 		if b is Hut:
 			(b as Hut).ruined = true
 	b.setup(game, kind, piece["tile"], true)

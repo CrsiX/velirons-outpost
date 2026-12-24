@@ -575,8 +575,7 @@ func _spawn(nid: int, type: String, s: Dictionary, st: Dictionary) -> void:
 				b.flip = s["f"]
 			b.made_of = StringName(str(s.get("m", "stone")))
 			b.village = game.villages[s["v"]] if int(s["v"]) >= 0 else null
-			if b.village == null and BuildingData.placed_by_map(kind):
-				b.set_meta("abandoned", true)  # (a village of the map nobody plays)
+			b.abandoned = b.village == null and BuildingData.placed_by_map(kind)  # (a village of the map nobody plays)
 			b.nid = nid
 			b.uid = s["u"]
 			game.register_as(b, nid)

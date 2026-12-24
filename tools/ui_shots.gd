@@ -548,7 +548,7 @@ func _game() -> void:
 	await _frames(10)
 	await shot("game_abandoned_village")
 	for b in g.world.buildings:
-		if b.has_meta("abandoned") and b is Hut:
+		if b.abandoned and b is Hut:
 			g.select(b)
 			break
 	await _frames(5)
