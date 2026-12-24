@@ -12,8 +12,8 @@ var game: Game
 var route: Array[Vector2i] = []
 ## Where that stretch starts (a road tile).
 var spawn_tile := Vector2i(-1, -1)
-## kind + picked spot -> the spot shown now, when the picked one got taken (see spot).
-var _moved := {}
+## [kind, picked spot] -> the spot shown now, when the picked one got taken (see spot).
+var _moved: Dictionary[Array, Vector2i] = {}
 
 
 func _init(p_game: Game) -> void:
@@ -26,15 +26,17 @@ func _init(p_game: Game) -> void:
 ## and `spawn_tile` are left as they were).
 func pick_route(length: int, seed_value: int, which: int = 0) -> bool:
 	var pathing := game.world.pathing
-	var order: Array = []  # [distance, index in edge_spawns]: ties keep the map's order
+	var dist: Array[int] = []  # by road, per edge spawn
+	var order: Array[int] = []  # the reachable edge spawns' indices, nearest first: ties keep the map's order
 	for i in game.map.edge_spawns.size():
 		var d := pathing.enemy_distance(game.map.edge_spawns[i])
+		dist.append(d)
 		if d < Pathing.UNREACHABLE:
-			order.append([d, i])
-	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+			order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool: return dist[a] < dist[b] or (dist[a] == dist[b] and a < b))
 	if which >= order.size():
 		return false
-	var best: Vector2i = game.map.edge_spawns[int(order[which][1])]
+	var best: Vector2i = game.map.edge_spawns[order[which]]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var full := pathing.enemy_route(best, rng)
@@ -102,7 +104,7 @@ static func reveal(p_game: Game, tiles: Array) -> void:
 ## nearest free spot to it (kept while it stays free, so the mark doesn't
 ## wander), else `picked` all the same.
 func spot(kind: StringName, picked: Vector2i) -> Vector2i:
-	var key := "%s %s" % [kind, picked]
+	var key := [kind, picked]
 	if picked == Vector2i(-1, -1) or game.construction.placement_error(kind, picked, true) == "":
 		_moved.erase(key)
 		return picked

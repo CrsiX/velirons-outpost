@@ -37,11 +37,17 @@ var route: Array[Vector2i] = []
 var _poll := 0.0
 ## Counting down to the next card after a step is done (< 0: not done yet).
 var _next_in := -1.0
-## What a step noted when it began (XP, unit levels, ...).
-var _mark := {}
+## What step 8 noted when it began: the hero's XP and level.
+var _mark_xp := 0.0
+var _mark_level := 0
+## What step 11 noted when it began: every unit's kind and level, by instance
+## id (a unit may die and be freed meanwhile).
+var _unit_marks: Dictionary[int, _UnitMark] = {}
 var _tab := ""
 var _corpses_placed := false
-var _old_difficulty = null  # (Settings.Difficulty)
+## The player's difficulty, put back when the tutorial goes (once prepare set its own).
+var _old_difficulty := Settings.Difficulty.NORMAL
+var _restore_difficulty := false
 
 var highlight: TutorialHighlight
 var card: TutorialCard
@@ -58,11 +64,12 @@ func prepare(p_game: Game) -> void:
 	game.start_civilians.assign(Config.TUTORIAL_CIVILIANS)
 	game.start_buildings.assign(Config.TUTORIAL_BUILDINGS)
 	_old_difficulty = Settings.difficulty
+	_restore_difficulty = true
 	Settings.difficulty = Settings.difficulty_of(Config.TUTORIAL_DIFFICULTY)
 
 
 func _exit_tree() -> void:
-	if _old_difficulty != null:
+	if _restore_difficulty:
 		Settings.difficulty = _old_difficulty
 
 
@@ -167,8 +174,8 @@ func _build_steps() -> void:
 			"point": func() -> Dictionary: return {} if game.population.count("gatherer") > 0 else {"hud": ["village:gatherer", "tab:village", "dock"], "tab": "village"}},
 		{"title": "Your hero",
 			"text": "This is your hero. Tap her in the top bar and send her exploring: she uncovers the fog and earns XP.",
-			"start": func() -> void: _mark = {"xp": game.hero.xp, "level": game.hero.level},
-			"done": func() -> bool: return game.hero.mode == Hero.Mode.EXPLORE and (game.hero.xp > float(_mark["xp"]) or game.hero.level > int(_mark["level"])),
+			"start": _mark_hero,
+			"done": func() -> bool: return game.hero.mode == Hero.Mode.EXPLORE and (game.hero.xp > _mark_xp or game.hero.level > _mark_level),
 			"point": func() -> Dictionary: return {} if game.hero.mode == Hero.Mode.EXPLORE else {"hud": ["hero_mode:%d" % Hero.Mode.EXPLORE, "hero"]}},
 		{"title": "Hero levels",
 			"text": "She has enough XP for a level: more HP and a harder sword. Level her up.",
@@ -252,14 +259,15 @@ func _promote_point() -> Dictionary:
 
 ## Step 11: every unit's kind and level now; done when one has gone up.
 func _mark_units() -> void:
-	_mark = {}
+	_unit_marks.clear()
 	for u in game.army.units:
-		_mark[u] = [u.kind, u.level]
+		_unit_marks[u.get_instance_id()] = _UnitMark.new(u)
 
 
 func _unit_promoted() -> bool:
 	for u in game.army.units:
-		if _mark.has(u) and (u.kind != _mark[u][0] or u.level > int(_mark[u][1])):
+		var m: _UnitMark = _unit_marks.get(u.get_instance_id())
+		if m != null and (u.kind != m.kind or u.level > m.level):
 			return true
 	return false
 
@@ -280,6 +288,12 @@ func _barracks() -> Array:
 
 func _first_tiles(list: Array) -> Array[Vector2i]:
 	return (list[0] as Building).tiles() if not list.is_empty() else [] as Array[Vector2i]
+
+
+## Step 8: the hero's XP and level now; done when either has gone up.
+func _mark_hero() -> void:
+	_mark_xp = game.hero.xp
+	_mark_level = game.hero.level
 
 
 ## Step 9: the hero gets the XP her next level costs, if she has less.
@@ -416,3 +430,13 @@ func finish(play_on: bool) -> void:
 	finished.emit(play_on)
 	if not play_on:
 		game.go_to_title()
+
+
+## A unit's kind and level when step 11 began.
+class _UnitMark:
+	var kind: StringName
+	var level: int
+
+	func _init(u: MilitaryUnit) -> void:
+		kind = u.kind
+		level = u.level
