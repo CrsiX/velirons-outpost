@@ -11,6 +11,14 @@ extends Scenario
 ## Rurik, the court's champion. Brenna can't be brought back; Pell must not die.
 
 
+## Lothar comes back with Rhodri's offer after this wave.
+const OFFER_WAVE := 3
+## The third crypt wakes at this wave, with Rurik at its door.
+const CRYPT_3_WAVE := 7
+## Rurik's HP scale (a guard of the third crypt).
+const RURIK_HP := 1.2
+
+
 func _init() -> void:
 	number = 8
 	title = "The Pale Court"
@@ -90,14 +98,6 @@ func _init() -> void:
 		"priest": {"name": "A priest", "portrait": "portrait_church_priest", "color": Color("d8c8a0")},
 		"rhodri": {"name": "Rhodri", "portrait": "portrait_rhodri", "color": Color("b8c0d8")},
 	}
-
-
-## Lothar comes back with Rhodri's offer after this wave.
-const OFFER_WAVE := 3
-## The third crypt wakes at this wave, with Rurik at its door.
-const CRYPT_3_WAVE := 7
-## Rurik's HP scale (a guard of the third crypt).
-const RURIK_HP := 1.2
 
 
 # --- the story -----------------------------------------------------------------------------

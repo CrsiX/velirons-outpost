@@ -20,81 +20,6 @@ extends Scenario
 ## Won when the relic is home (and Brenna's) and the leviathan is dead.
 
 
-func _init() -> void:
-	number = 9
-	title = "The Drowned Abbey"
-	blurb = "The church's old abbey stands half-sunk in the river, and in its crypt lies the First King's Hand. The Legion wants it too."
-	map_path = "res://data/maps/drowned_abbey.json"
-	town_hall = false
-	place = "abbey"
-	portrait = "portrait_eldest_priest"
-
-	# The baseline: a harbour village of fishers and the church's priests,
-	# some walls down, the new church, a small barracks, two towers, Pell's
-	# stall by the quay; two of the band in the reserve.
-	difficulty = "easy"
-	enemy_scale = EnemyScale.make(1.15, 1.15, 1.15)
-	resources = Cost.make(300, 170, 260)  # gold, food, materials
-	civilians = [&"builder", &"builder", &"farmer", &"forester", &"gatherer", &"merchant", &"priest", &"priest"]
-	names = {"merchant": "Pell"}
-	buildings = ["farm", "camp"]
-	huts_standing = 9
-	pieces_standing = {"wall": 14, "gate": 3, "wall_tower": 3}
-	pieces_hp = 0.8
-	prebuilt = [
-		{"kind": "church", "tile": CHURCH_TILE},
-		{"kind": "stall", "offset": Vector2i(-4, 8), "level": 1},
-		{"kind": "barracks", "offset": Vector2i(-8, 2), "level": 2, "units": [{"kind": "shield_bearer", "level": 7}, {"kind": "archer", "level": 6}]},
-		{"kind": "watchtower", "offset": Vector2i(-3, -5), "units": [{"kind": "archer", "level": 7}]},
-		{"kind": "watchtower", "offset": Vector2i(7, -3), "units": [{"kind": "apprentice", "level": 6}]},
-	]
-	reserve = [{"kind": "summoner", "level": 6}, {"kind": "acolyte", "level": 6}]
-	hero_name = "Brenna"
-	hero_level = 14
-
-	units = ["archer", "shield_bearer", "apprentice", "acolyte", "summoner"]
-	unlocked = [&"apprentice", &"acolyte", &"summoner"]
-	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
-	specialise = true
-	hero_revives = false
-	must_live = ["Pell", ELDEST]
-	arms_first = true  # (towers cut the octopus's arm that holds someone, not its body)
-
-	# Crabs out of the water first, then the drowned dead and the Evil, and
-	# the Wilderness all along: orcs from wave 2, big slimes, spider mothers
-	# (7, 9, 10), rat packs. The Legion's columns are added when their waves
-	# begin (LEGION_COLUMNS). After the tenth the last comes again, bigger,
-	# until the scenario is won.
-	waves = [
-		{"kinds": {"crab": 5, "goblin": 4}, "spawns": 2},
-		{"kinds": {"crab": 5, "goblin": 5, "orc": 1}, "rat_packs": [6], "spawns": 2},
-		{"kinds": {"crab": 6, "goblin": 4, "orc": 1, "slime3": 1, "skeleton": 3}, "spawns": 3},
-		{"kinds": {"crab": 5, "goblin": 5, "orc": 2, "skeleton": 4, "necromancer": 1}, "spawns": 3},
-		{"kinds": {"crab": 5, "goblin": 4, "orc": 2, "slime3": 1, "skeleton": 5, "vampire": 1, "gargoyle": 1}, "rat_packs": [6], "spawns": 3},
-		{"kinds": {"crab": 5, "goblin": 5, "orc": 2, "skeleton": 5, "necromancer": 1, "vampire": 1}, "spawns": 3},
-		{"kinds": {"crab": 6, "goblin": 5, "orc": 2, "spider_mother": 1, "skeleton": 6, "vampire": 2, "gargoyle": 1}, "spawns": 3},
-		{"kinds": {"crab": 6, "goblin": 5, "orc": 3, "slime3": 2, "skeleton": 6, "necromancer": 1, "vampire": 2, "gargoyle": 2}, "rat_packs": [7, 5], "spawns": 3},
-		{"kinds": {"crab": 7, "goblin": 5, "orc": 3, "spider_mother": 1, "skeleton": 7, "vampire": 2, "gargoyle": 2, "siren": 1}, "spawns": 3},
-		{"kinds": {"crab": 7, "goblin": 6, "orc": 3, "slime3": 1, "spider_mother": 1, "skeleton": 7, "necromancer": 2, "vampire": 2, "gargoyle": 2}, "spawns": 3},
-	]
-	repeat_last = true
-	more_each_wave = {"crab": 2, "skeleton": 2, "orc": 1}
-	# And two more each repeat, in turn: the Wilderness, thieves, vampires, necromancers.
-	rotate_kinds = ["goblin", "orc", "slime3", "crab", "spider_mother", "thief", "vampire", "necromancer"]
-	rotate_count = 2
-	first_wave_waits = true
-	first_wave_call = true
-	wave_gap = 45.0
-
-	speakers = {
-		"brenna": {"name": "Brenna", "portrait": "portrait_brenna", "color": Color("e0b46a")},
-		"pell": {"name": "Pell", "portrait": "portrait_pell", "color": Color("e8c890")},
-		"eldest": {"name": "The eldest priest", "portrait": "portrait_eldest_priest", "color": Color("e0d4b8")},
-		"priest": {"name": "A priest", "portrait": "portrait_church_priest", "color": Color("d8c8a8")},
-		"lysa": {"name": "Lysa", "portrait": "portrait_lysa", "color": Color("c8ccd8")},
-	}
-
-
 ## The vampires' camp at the abbey: its first vampire is the Fallen Abbot,
 ## with this many times the HP and damage; the other vampire and the
 ## skeleton have CAMP_GUARD_HP times the HP (their damage as ever).
@@ -161,35 +86,39 @@ const BOAT := {"food": 60, "materials": 80, "gold": 40}
 const BOAT_SPEED := 1.6
 ## The drowned dead lying on the island.
 const DROWNED := 8
-## Scenery near the quay: [art, offset from the quay, flipped].
-const HARBOUR_PROPS: Array = [
-	["ferry_bell", Vector2i(1, 0), false],
-	["harbour_crates", Vector2i(-2, 0), false],
-	["net_rack", Vector2i(2, -1), false],
-	["mooring_post", Vector2i(-1, 0), false],
-	["mooring_post", Vector2i(3, 0), true],
-	["boat_upturned", Vector2i(-4, 0), false],
-	["boat_upturned", Vector2i(5, 0), true],
-	["fish_rack", Vector2i(-5, -1), false],
-	["fish_rack", Vector2i(-7, -1), true],
-	["driftwood", Vector2i(-9, 0), false],
-	["driftwood", Vector2i(7, 0), true],
-	["driftwood", Vector2i(-12, 0), true],
+## Scenery near the quay: its art, offset from the quay and whether it is flipped.
+const HARBOUR_PROPS: Array[Dictionary] = [
+	{"art": "ferry_bell", "offset": Vector2i(1, 0), "flip": false},
+	{"art": "harbour_crates", "offset": Vector2i(-2, 0), "flip": false},
+	{"art": "net_rack", "offset": Vector2i(2, -1), "flip": false},
+	{"art": "mooring_post", "offset": Vector2i(-1, 0), "flip": false},
+	{"art": "mooring_post", "offset": Vector2i(3, 0), "flip": true},
+	{"art": "boat_upturned", "offset": Vector2i(-4, 0), "flip": false},
+	{"art": "boat_upturned", "offset": Vector2i(5, 0), "flip": true},
+	{"art": "fish_rack", "offset": Vector2i(-5, -1), "flip": false},
+	{"art": "fish_rack", "offset": Vector2i(-7, -1), "flip": true},
+	{"art": "driftwood", "offset": Vector2i(-9, 0), "flip": false},
+	{"art": "driftwood", "offset": Vector2i(7, 0), "flip": true},
+	{"art": "driftwood", "offset": Vector2i(-12, 0), "flip": true},
 ]
 ## The second pier, about here from the quay (the nearest shore tile with
-## water in front of it), and its scenery: [art, offset from its land end,
-## flipped]; boats on the water by it.
+## water in front of it), and its scenery: art, offset from its land end and
+## flipped, as HARBOUR_PROPS; boats on the water by it (art, offset).
 const SECOND_PIER := Vector2i(-7, 0)
-const SECOND_PIER_PROPS: Array = [
-	["harbour_crates", Vector2i(1, 0), false],
-	["harbour_crates", Vector2i(-1, -1), true],
-	["mooring_post", Vector2i(-1, 0), false],
-	["mooring_post", Vector2i(2, 0), true],
-	["net_rack", Vector2i(2, -1), false],
-	["fish_rack", Vector2i(-2, 0), true],
-	["boat_upturned", Vector2i(3, -1), false],
+const SECOND_PIER_PROPS: Array[Dictionary] = [
+	{"art": "harbour_crates", "offset": Vector2i(1, 0), "flip": false},
+	{"art": "harbour_crates", "offset": Vector2i(-1, -1), "flip": true},
+	{"art": "mooring_post", "offset": Vector2i(-1, 0), "flip": false},
+	{"art": "mooring_post", "offset": Vector2i(2, 0), "flip": true},
+	{"art": "net_rack", "offset": Vector2i(2, -1), "flip": false},
+	{"art": "fish_rack", "offset": Vector2i(-2, 0), "flip": true},
+	{"art": "boat_upturned", "offset": Vector2i(3, -1), "flip": false},
 ]
-const SECOND_PIER_BOATS: Array = [["boat", Vector2i(1, 2)], ["boat_supply", Vector2i(-1, 2)], ["boat", Vector2i(1, 3)]]
+const SECOND_PIER_BOATS: Array[Dictionary] = [
+	{"art": "boat", "offset": Vector2i(1, 2)},
+	{"art": "boat_supply", "offset": Vector2i(-1, 2)},
+	{"art": "boat", "offset": Vector2i(1, 3)},
+]
 ## What each prop is called where it keeps a tile free ("The ferry bell stands here").
 const PROP_NAMES := {"ferry_bell": "ferry bell", "harbour_crates": "harbour's crates", "net_rack": "net rack", "mooring_post": "mooring post",
 	"boat_upturned": "upturned boat", "fish_rack": "fish rack", "driftwood": "driftwood", "beacon": "beacon"}
@@ -203,6 +132,82 @@ const GULLS := 3
 
 ## Brenna's tent when the priests shut her out (near this offset from the village centre).
 const TENT_OFFSET := Vector2i(-9, 3)
+
+
+func _init() -> void:
+	number = 9
+	title = "The Drowned Abbey"
+	blurb = "The church's old abbey stands half-sunk in the river, and in its crypt lies the First King's Hand. The Legion wants it too."
+	map_path = "res://data/maps/drowned_abbey.json"
+	town_hall = false
+	place = "abbey"
+	portrait = "portrait_eldest_priest"
+
+	# The baseline: a harbour village of fishers and the church's priests,
+	# some walls down, the new church, a small barracks, two towers, Pell's
+	# stall by the quay; two of the band in the reserve.
+	difficulty = "easy"
+	enemy_scale = EnemyScale.make(1.15, 1.15, 1.15)
+	resources = Cost.make(300, 170, 260)  # gold, food, materials
+	civilians = [&"builder", &"builder", &"farmer", &"forester", &"gatherer", &"merchant", &"priest", &"priest"]
+	names = {"merchant": "Pell"}
+	buildings = ["farm", "camp"]
+	huts_standing = 9
+	pieces_standing = {"wall": 14, "gate": 3, "wall_tower": 3}
+	pieces_hp = 0.8
+	prebuilt = [
+		{"kind": "church", "tile": CHURCH_TILE},
+		{"kind": "stall", "offset": Vector2i(-4, 8), "level": 1},
+		{"kind": "barracks", "offset": Vector2i(-8, 2), "level": 2, "units": [{"kind": "shield_bearer", "level": 7}, {"kind": "archer", "level": 6}]},
+		{"kind": "watchtower", "offset": Vector2i(-3, -5), "units": [{"kind": "archer", "level": 7}]},
+		{"kind": "watchtower", "offset": Vector2i(7, -3), "units": [{"kind": "apprentice", "level": 6}]},
+	]
+	reserve = [{"kind": "summoner", "level": 6}, {"kind": "acolyte", "level": 6}]
+	hero_name = "Brenna"
+	hero_level = 14
+
+	units = ["archer", "shield_bearer", "apprentice", "acolyte", "summoner"]
+	unlocked = [&"apprentice", &"acolyte", &"summoner"]
+	build = ["watchtower", "farm", "camp", "lightstone", "barracks", "training"]
+	specialise = true
+	hero_revives = false
+	must_live = ["Pell", ELDEST]
+	# Towers cut the octopus's arm that holds someone, not its body.
+	arms_first = true
+
+	# Crabs out of the water first, then the drowned dead and the Evil, and
+	# the Wilderness all along: orcs from wave 2, big slimes, spider mothers
+	# (7, 9, 10), rat packs. The Legion's columns are added when their waves
+	# begin (LEGION_COLUMNS). After the tenth the last comes again, bigger,
+	# until the scenario is won.
+	waves = [
+		{"kinds": {"crab": 5, "goblin": 4}, "spawns": 2},
+		{"kinds": {"crab": 5, "goblin": 5, "orc": 1}, "rat_packs": [6], "spawns": 2},
+		{"kinds": {"crab": 6, "goblin": 4, "orc": 1, "slime3": 1, "skeleton": 3}, "spawns": 3},
+		{"kinds": {"crab": 5, "goblin": 5, "orc": 2, "skeleton": 4, "necromancer": 1}, "spawns": 3},
+		{"kinds": {"crab": 5, "goblin": 4, "orc": 2, "slime3": 1, "skeleton": 5, "vampire": 1, "gargoyle": 1}, "rat_packs": [6], "spawns": 3},
+		{"kinds": {"crab": 5, "goblin": 5, "orc": 2, "skeleton": 5, "necromancer": 1, "vampire": 1}, "spawns": 3},
+		{"kinds": {"crab": 6, "goblin": 5, "orc": 2, "spider_mother": 1, "skeleton": 6, "vampire": 2, "gargoyle": 1}, "spawns": 3},
+		{"kinds": {"crab": 6, "goblin": 5, "orc": 3, "slime3": 2, "skeleton": 6, "necromancer": 1, "vampire": 2, "gargoyle": 2}, "rat_packs": [7, 5], "spawns": 3},
+		{"kinds": {"crab": 7, "goblin": 5, "orc": 3, "spider_mother": 1, "skeleton": 7, "vampire": 2, "gargoyle": 2, "siren": 1}, "spawns": 3},
+		{"kinds": {"crab": 7, "goblin": 6, "orc": 3, "slime3": 1, "spider_mother": 1, "skeleton": 7, "necromancer": 2, "vampire": 2, "gargoyle": 2}, "spawns": 3},
+	]
+	repeat_last = true
+	more_each_wave = {"crab": 2, "skeleton": 2, "orc": 1}
+	# And two more each repeat, in turn: the Wilderness, thieves, vampires, necromancers.
+	rotate_kinds = ["goblin", "orc", "slime3", "crab", "spider_mother", "thief", "vampire", "necromancer"]
+	rotate_count = 2
+	first_wave_waits = true
+	first_wave_call = true
+	wave_gap = 45.0
+
+	speakers = {
+		"brenna": {"name": "Brenna", "portrait": "portrait_brenna", "color": Color("e0b46a")},
+		"pell": {"name": "Pell", "portrait": "portrait_pell", "color": Color("e8c890")},
+		"eldest": {"name": "The eldest priest", "portrait": "portrait_eldest_priest", "color": Color("e0d4b8")},
+		"priest": {"name": "A priest", "portrait": "portrait_church_priest", "color": Color("d8c8a8")},
+		"lysa": {"name": "Lysa", "portrait": "portrait_lysa", "color": Color("c8ccd8")},
+	}
 
 
 # --- the story -----------------------------------------------------------------------------
@@ -860,10 +865,10 @@ func _build_harbour(r: ScenarioRunner) -> void:
 		taken.append(q2)
 		r.keep_free(q2, "pier")
 		piers.append_array(_pier(r, q2))
-		for b: Array in SECOND_PIER_BOATS:
-			var w: Vector2i = q2 + (b[1] as Vector2i)
+		for b: Dictionary in SECOND_PIER_BOATS:
+			var w: Vector2i = q2 + (b["offset"] as Vector2i)
 			if r.game.map.is_water(w):
-				_scenery(r, str(b[0]), Vector2(w))
+				_scenery(r, str(b["art"]), Vector2(w))
 		_props(r, q2, SECOND_PIER_PROPS, taken)
 	r.mark["piers"] = piers
 	_props(r, q, HARBOUR_PROPS, taken)
@@ -898,17 +903,17 @@ func _pier(r: ScenarioRunner, land: Vector2i) -> Array[Vector2i]:
 	return out
 
 
-## Scenery `list` ([art, offset from `at`, flipped]) on the free shore tiles
+## Scenery `list` (as HARBOUR_PROPS, offsets from `at`) on the free shore tiles
 ## nearest their spots, each tile then kept free of buildings.
-func _props(r: ScenarioRunner, at: Vector2i, list: Array, taken: Array[Vector2i]) -> void:
-	for prop: Array in list:
-		var t := _free_shore(r, at + (prop[1] as Vector2i), taken, false)
+func _props(r: ScenarioRunner, at: Vector2i, list: Array[Dictionary], taken: Array[Vector2i]) -> void:
+	for prop: Dictionary in list:
+		var t := _free_shore(r, at + (prop["offset"] as Vector2i), taken, false)
 		if t.x < 0:
 			continue
 		taken.append(t)
-		var n := _scenery(r, str(prop[0]), Vector2(t))
-		n.get_child(0).flip_h = bool(prop[2])
-		r.keep_free(t, str(PROP_NAMES.get(prop[0], "harbour")))
+		var n := _scenery(r, str(prop["art"]), Vector2(t))
+		n.get_child(0).flip_h = bool(prop["flip"])
+		r.keep_free(t, str(PROP_NAMES.get(prop["art"], "harbour")))
 
 
 ## The second pier's land end: about SECOND_PIER from the quay, a shore tile

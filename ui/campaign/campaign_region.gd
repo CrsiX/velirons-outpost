@@ -8,10 +8,10 @@ var at := Vector2.ZERO
 var font_size := 0
 
 
-func set_data(region: Array) -> void:
-	text = str(region[0])
-	at = region[1]
-	font_size = int(region[2])
+func set_data(region: Dictionary) -> void:
+	text = str(region["text"])
+	at = region["at"]
+	font_size = int(region["size"])
 
 
 ## Sized and placed for `map`'s view.

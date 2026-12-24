@@ -10,6 +10,23 @@ extends Scenario
 ## be brought back.
 
 
+## The fallen on the field at the start, in clusters where the lines met, and
+## how many must be buried.
+const FALLEN := 36
+const CLUSTERS := 4
+const BURY := 24
+## Tiles from the village centre the clusters lie at.
+const FIELD := Vector2(8.0, 17.0)
+## At most this many tiles from a road (a necromancer on it raises within
+## its raise_range, 3).
+const ROAD_NEAR := 2
+## Anselm's rounds (after the intro): the chapel, the graveyard, home; the
+## seconds he prays at each stop and rests at home.
+const ANSELM_STAY := 10.0
+## Tiles a second the outro's three walk to the graveyard (real seconds).
+const OUTRO_PACE := 1.6
+
+
 func _init() -> void:
 	number = 6
 	title = "The Dead"
@@ -76,23 +93,6 @@ func _init() -> void:
 		"pell": {"name": "Pell", "portrait": "portrait_pell", "color": Color("e8c890")},
 		"anselm": {"name": "Anselm", "portrait": "portrait_anselm", "color": Color("d8d0c0")},
 	}
-
-
-## The fallen on the field at the start, in clusters where the lines met, and
-## how many must be buried.
-const FALLEN := 36
-const CLUSTERS := 4
-const BURY := 24
-## Tiles from the village centre the clusters lie at.
-const FIELD := Vector2(8.0, 17.0)
-## At most this many tiles from a road (a necromancer on it raises within
-## its raise_range, 3).
-const ROAD_NEAR := 2
-## Anselm's rounds (after the intro): the chapel, the graveyard, home; the
-## seconds he prays at each stop and rests at home.
-const ANSELM_STAY := 10.0
-## Tiles a second the outro's three walk to the graveyard (real seconds).
-const OUTRO_PACE := 1.6
 
 
 # --- the story -----------------------------------------------------------------------------

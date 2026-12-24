@@ -9,6 +9,31 @@ extends Scenario
 ## brought back even at home; Pell must not die.
 
 
+## The waves the story needs: word from Fiona, Lothar's demand, the Legion,
+## the mages, Torben, Lysa, Halvard.
+const WORD_WAVE := 2
+const DEMAND_WAVE := 3
+const LEGION_WAVE := 4
+const TORBEN_WAVE := 8
+const LYSA_WAVE := 12
+const HOLD := 16
+## Guild caravans set out down the Wardline road when these waves start.
+const CARAVAN_WAVES: Array[int] = [3, 6, 9, 12, 15]
+const CARAVAN := {"gold": 80, "food": 60, "materials": 100}
+## Fiona's court mages, into the reserve after the Legion's first wave.
+const MAGES: Array[Dictionary] = [
+	{"kind": "fire_mage", "level": 5},
+	{"kind": "ice_mage", "level": 5},
+	{"kind": "healing_mage", "level": 5},
+]
+## Halvard's HP scale, and the soldiers marching with him.
+const HALVARD_HP := 1.0
+## Torben, Lysa and Halvard ride (docs/enemies-design.md §10.12): their horses' HP.
+const CAPTAIN_HORSE_HP := 70.0
+const HALVARD_HORSE_HP := 250.0
+const HALVARD_GUARD := {"legion_guard": 2, "legion_banner": 1}
+
+
 func _init() -> void:
 	number = 10
 	title = "The Last Wardline"
@@ -93,27 +118,6 @@ func _init() -> void:
 		"lysa": {"name": "Lysa", "portrait": "portrait_lysa", "color": Color("c8ccd8")},
 		"halvard": {"name": "Halvard", "portrait": "portrait_halvard", "color": Color("c4c8d0")},
 	}
-
-
-## The waves the story needs: word from Fiona, Lothar's demand, the Legion,
-## the mages, Torben, Lysa, Halvard.
-const WORD_WAVE := 2
-const DEMAND_WAVE := 3
-const LEGION_WAVE := 4
-const TORBEN_WAVE := 8
-const LYSA_WAVE := 12
-const HOLD := 16
-## Guild caravans set out down the Wardline road when these waves start.
-const CARAVAN_WAVES: Array[int] = [3, 6, 9, 12, 15]
-const CARAVAN := {"gold": 80, "food": 60, "materials": 100}
-## Fiona's court mages, into the reserve after the Legion's first wave.
-const MAGES: Array[Dictionary] = [{"kind": "fire_mage", "level": 5}, {"kind": "ice_mage", "level": 5}, {"kind": "healing_mage", "level": 5}]
-## Halvard's HP scale, and the soldiers marching with him.
-const HALVARD_HP := 1.0
-## Torben, Lysa and Halvard ride (docs/enemies-design.md §10.12): their horses' HP.
-const CAPTAIN_HORSE_HP := 70.0
-const HALVARD_HORSE_HP := 250.0
-const HALVARD_GUARD := {"legion_guard": 2, "legion_banner": 1}
 
 
 # --- the story -----------------------------------------------------------------------------

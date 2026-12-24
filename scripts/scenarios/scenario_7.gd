@@ -12,6 +12,37 @@ extends Scenario
 ## brought back; Pell and Fiona must not die.
 
 
+## Fiona's trust (mark "trust"): 0 outside, 1 inside (after TRUST_IN), 2 trusted (after TRUST_BUILD).
+const TRUST_IN := 2
+const TRUST_BUILD := 7
+## The grove's own unit: none may fall in the grove's wave, and they take no orders.
+const DRUID := &"druid"
+## The wave that comes for the grove, and the band it adds down the north road.
+const GROVE_WAVE := 5
+const GROVE_BAND := {"goblin": 4, "skeleton": 4, "orc": 2, "witch": 1}
+## What Brenna may order before Fiona trusts her, by trust (Commands.Category):
+## allow lists, so a command of any other category, a new one too, is refused.
+## Outside, Fiona's people take no orders (no BUILD, no WORK); inside, nothing
+## new may go up (no BUILD); trusted, everything.
+const ALLOWED_OUT: Array[Commands.Category] = [
+	Commands.Category.CALL_OFF,
+	Commands.Category.ARMY,
+	Commands.Category.TRADE,
+	Commands.Category.RESEARCH,
+	Commands.Category.HERO,
+	Commands.Category.GAME,
+]
+const ALLOWED_IN: Array[Commands.Category] = [
+	Commands.Category.WORK,
+	Commands.Category.CALL_OFF,
+	Commands.Category.ARMY,
+	Commands.Category.TRADE,
+	Commands.Category.RESEARCH,
+	Commands.Category.HERO,
+	Commands.Category.GAME,
+]
+
+
 func _init() -> void:
 	number = 7
 	title = "The Exile"
@@ -89,22 +120,6 @@ func _init() -> void:
 	}
 
 
-## Fiona's trust (mark "trust"): 0 outside, 1 inside (after TRUST_IN), 2 trusted (after TRUST_BUILD).
-const TRUST_IN := 2
-const TRUST_BUILD := 7
-## The grove's own unit: none may fall in the grove's wave, and they take no orders.
-const DRUID := &"druid"
-## The wave that comes for the grove, and the band it adds down the north road.
-const GROVE_WAVE := 5
-const GROVE_BAND := {"goblin": 4, "skeleton": 4, "orc": 2, "witch": 1}
-## What Brenna may order before Fiona trusts her, by trust (Commands.Category):
-## allow lists, so a command of any other category, a new one too, is refused.
-## Outside, Fiona's people take no orders (no BUILD, no WORK); inside, nothing
-## new may go up (no BUILD); trusted, everything.
-const ALLOWED_OUT: Array[Commands.Category] = [Commands.Category.CALL_OFF, Commands.Category.ARMY, Commands.Category.TRADE, Commands.Category.RESEARCH, Commands.Category.HERO, Commands.Category.GAME]
-const ALLOWED_IN: Array[Commands.Category] = [Commands.Category.WORK, Commands.Category.CALL_OFF, Commands.Category.ARMY, Commands.Category.TRADE, Commands.Category.RESEARCH, Commands.Category.HERO, Commands.Category.GAME]
-
-
 # --- the story -----------------------------------------------------------------------------
 
 func intro(r: ScenarioRunner) -> Array[Dictionary]:
@@ -130,7 +145,7 @@ func intro(r: ScenarioRunner) -> Array[Dictionary]:
 		{"say": "pell", "text": "And my wagon, my lady? Gold buys what it buys, whoever spends it."},
 		{"say": "fiona", "text": "Your wagon may come in, merchant."},
 		{"do": func() -> void: r.drop_actors(court)},
-		{"camera": r.at(spec_tent()) + Vector2(0, -40), "zoom": 1.1, "time": 2.0},
+		{"camera": r.at(tent_tile) + Vector2(0, -40), "zoom": 1.1, "time": 2.0},
 		{"say": "", "text": "Hold the refuge for %d waves while the court mages finish the working that hides the valley, and earn Fiona's trust. Brenna can't be brought back here; Pell and Fiona must not die." % waves.size()},
 	]
 
@@ -263,7 +278,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "Outside the walls",
 			"text": "Fiona doesn't trust a knight of her brother's army. Until she does, her people take no orders from you: nothing can be built, mended or recruited. But your gold still hires soldiers: recruit one and station it on a post.",
 			"start": func() -> void: r.mark["units at start"] = g.army.units.size(),
-			"done": func() -> bool: return g.army.units.size() > int(r.mark.get("units at start", 0)) and g.army.units.any(func(u: MilitaryUnit) -> bool: return u.state == MilitaryUnit.State.STATIONED and u.kind != DRUID and g.army.units.find(u) >= int(r.mark.get("units at start", 0))),
+			"done": func() -> bool: return _new_unit_stationed(r),
 			"point": func() -> Dictionary: return r.unit_point("archer", r.towers(true))},
 		{"title": "The court mages' tower",
 			"text": "Fiona's people work with you now, and the court mages have opened their tower. Send Brenna exploring: she goes to the tower, and you can recruit apprentices.",
@@ -331,8 +346,13 @@ func death_text(civ: Civilian, reason: String) -> String:
 
 # --- helpers -----------------------------------------------------------------------------
 
-func spec_tent() -> Vector2i:
-	return tent_tile
+## A unit recruited since the first card began (mark "units at start"), not a
+## druid, stands on a post.
+func _new_unit_stationed(r: ScenarioRunner) -> bool:
+	var units := r.game.army.units
+	var before := int(r.mark.get("units at start", 0))
+	return units.size() > before and units.any(func(u: MilitaryUnit) -> bool:
+		return u.state == MilitaryUnit.State.STATIONED and u.kind != DRUID and units.find(u) >= before)
 
 
 func _grove(r: ScenarioRunner) -> Building:

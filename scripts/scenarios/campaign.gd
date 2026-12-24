@@ -31,24 +31,27 @@ const PLANNED := 11
 ## one), the road crossings and the roads, in the picture's units. The same
 ## file draws the picture (tools/art/campaign_map.py, art "campaign_map").
 const MAP_FILE := "res://data/campaign_map.json"
-static var _layout := {}
-## layout()'s places (as places() gives them) and road graph (_road_graph), made with it.
-static var _places := {}
-static var _edges := {}
 
-## The map's region names, laid over the picture: [text, at (share), font size (map units)].
-const REGIONS: Array = [
-	["VELIRON", Vector2(0.6, 0.64), 34],
-	["THE WILDERNESS", Vector2(0.6, 0.06), 18],
-	["THE WARDLINE", Vector2(0.62, 0.128), 11],
-	["KINGDOM OF\nKARMERE", Vector2(0.91, 0.27), 16],
-	["REPUBLIC OF\nLYRENNE", Vector2(0.91, 0.62), 16],
-	["THE HOLY DOMINION OF AURELITH", Vector2(0.55, 0.94), 18],
-	["THE\nWESTERN\nOCEAN", Vector2(0.045, 0.455), 13],
+## The map's region names, laid over the picture: their text, where (a share of
+## the map) and font size (map units).
+const REGIONS: Array[Dictionary] = [
+	{"text": "VELIRON", "at": Vector2(0.6, 0.64), "size": 34},
+	{"text": "THE WILDERNESS", "at": Vector2(0.6, 0.06), "size": 18},
+	{"text": "THE WARDLINE", "at": Vector2(0.62, 0.128), "size": 11},
+	{"text": "KINGDOM OF\nKARMERE", "at": Vector2(0.91, 0.27), "size": 16},
+	{"text": "REPUBLIC OF\nLYRENNE", "at": Vector2(0.91, 0.62), "size": 16},
+	{"text": "THE HOLY DOMINION OF AURELITH", "at": Vector2(0.55, 0.94), "size": 18},
+	{"text": "THE\nWESTERN\nOCEAN", "at": Vector2(0.045, 0.455), "size": 13},
 ]
 const PROGRESS_FILE := "user://campaign.json"
 ## The progress file's layout; a file of another format is ignored (read as no progress).
 const PROGRESS_FORMAT := 1
+
+## MAP_FILE, read once (layout()).
+static var _layout := {}
+## layout()'s places (as places() gives them) and road graph (_road_graph), made with it.
+static var _places := {}
+static var _edges := {}
 
 
 static func count() -> int:

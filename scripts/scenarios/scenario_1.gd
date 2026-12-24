@@ -144,7 +144,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 	return [
 		{"title": "Rebuild the huts",
 			"text": "Only four of the nine huts stand. Every villager lives in a hut, so the huts decide how many people the village can have. Tap a ruined hut inside the walls and rebuild it.",
-			"done": func() -> bool: return r.pieces("hut").any(func(h: Hut) -> bool: return not h.complete) or r.pieces("hut").filter(func(h: Hut) -> bool: return h.is_intact()).size() > huts_standing,
+			"done": func() -> bool: return _hut_rebuilt(r),
 			"point": func() -> Dictionary: return {"tiles": _ruined_huts(r).slice(0, 1)}},
 		{"title": "Watch the road",
 			"text": "Enemies come along the roads. Build a watchtower on the marked spot: open the menu, Build tab, Watchtower, then tap the spot.",
@@ -195,7 +195,8 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 	return [
 		{"id": "fleeing",
 			"when": func() -> bool: return _outside(r).any(func(c: Civilian) -> bool: return c.evading),
-			"text": func() -> String: return "%s is in danger: villagers flee home when they see an enemy, but they can be caught on the way. Watch the roads where they work." % _who(_outside(r).filter(func(c: Civilian) -> bool: return c.evading))},
+			"text": func() -> String:
+				return "%s is in danger: villagers flee home when they see an enemy, but they can be caught on the way. Watch the roads where they work." % _who(_fleeing(r))},
 		{"id": "hurt",
 			"when": func() -> bool: return g.population.civilians.any(func(c: Civilian) -> bool: return c.hp < c.max_hp and not c.dead),
 			"text": "A villager is hurt! They heal at home. One more blow may be the last, and here a single death ends everything."},
@@ -276,6 +277,19 @@ func _pieces(r: ScenarioRunner) -> Array:
 ## Villagers out in the field.
 func _outside(r: ScenarioRunner) -> Array:
 	return r.game.population.civilians.filter(func(c: Civilian) -> bool: return not c.at_home and not c.dead)
+
+
+## A hut is going up again, or more huts stand whole than at the start.
+func _hut_rebuilt(r: ScenarioRunner) -> bool:
+	if r.pieces("hut").any(func(h: Hut) -> bool: return not h.complete):
+		return true
+	var intact := r.pieces("hut").filter(func(h: Hut) -> bool: return h.is_intact())
+	return intact.size() > huts_standing
+
+
+## The villagers outside who are fleeing home from an enemy.
+func _fleeing(r: ScenarioRunner) -> Array:
+	return _outside(r).filter(func(c: Civilian) -> bool: return c.evading)
 
 
 ## "Einar" or "Your farmer" for the first of `list`.

@@ -10,6 +10,21 @@ extends Scenario
 ## must not die.
 
 
+## The waves the story needs, and the last one.
+const VOICE_WAVE := 4
+const COURT_WAVE := 8
+const HOLD := 12
+## A food caravan after every wave (no farms here).
+const CARAVAN := {"food": 70, "materials": 30}
+## Rhodri and Lothar: HP scales; the court that comes out with them.
+const RHODRI_HP := 1.0
+## Rhodri rides out, and fights on on foot once his horse falls
+## (docs/enemies-design.md §10.12): its HP.
+const RHODRI_HORSE_HP := 350.0
+const LOTHAR_HP := 0.8
+const COURT := {"legion_guard": 3, "legion_banner": 1}
+
+
 func _init() -> void:
 	number = 11
 	title = "The Crown"
@@ -84,21 +99,6 @@ func _init() -> void:
 		"rhodri": {"name": "Rhodri", "portrait": "portrait_rhodri", "color": Color("b8c0d8")},
 		"lothar": {"name": "Lothar", "portrait": "portrait_lothar", "color": Color("d8d4e4")},
 	}
-
-
-## The waves the story needs, and the last one.
-const VOICE_WAVE := 4
-const COURT_WAVE := 8
-const HOLD := 12
-## A food caravan after every wave (no farms here).
-const CARAVAN := {"food": 70, "materials": 30}
-## Rhodri and Lothar: HP scales; the court that comes out with them.
-const RHODRI_HP := 1.0
-## Rhodri rides out, and fights on on foot once his horse falls
-## (docs/enemies-design.md §10.12): its HP.
-const RHODRI_HORSE_HP := 350.0
-const LOTHAR_HP := 0.8
-const COURT := {"legion_guard": 3, "legion_banner": 1}
 
 
 # --- the story -----------------------------------------------------------------------------

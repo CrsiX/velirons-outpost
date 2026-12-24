@@ -67,7 +67,7 @@ func _ready() -> void:
 	_places = Campaign.places()
 	route.map = self
 	map_rect.gui_input.connect(_on_map_input)
-	for r: Array in Campaign.REGIONS:
+	for r: Dictionary in Campaign.REGIONS:
 		var l: CampaignRegion = RegionScene.instantiate()
 		_regions_box.add_child(l)
 		l.set_data(r)

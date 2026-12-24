@@ -10,6 +10,34 @@ extends Scenario
 ## specialising, the training grounds and Train mode, restoring ruins.
 
 
+## The unit the "Specialise" card points at: archers ready to pick a branch.
+const ARCHER := &"archer"
+## The garrison's journal, one page per restored watchtower (in the order they
+## are restored), and the barracks' logbook.
+const PAGES: Array[String] = [
+	"Third week of the thaw. Quiet on the line. Goblins in the far hills, but they know better than to come within bowshot of a manned tower. Mended the brazier.",
+	"Orders came today: half the garrison to march for the capital. Nobody says who we are marching against. The tower next along has its lamp out tonight. Without it the road between us is blind.",
+	"The captain rode the line today, tower to tower, from the sea cliffs to the mountains. She counted heads at every hearth and asked who could be spared. She wrote every name down and didn't say what for.",
+	"Down to four men, too few to walk the road at night. So we set rune stones along it, between the towers: their glow shows us the stretch no tower can see. A tower alone sees its own bit of road; a lit road between them is what makes them a line.",
+	"Goblins tried the road by the river bridge last night. The stones showed them to us a long way off, and the two towers shot them down before they ever reached the bridge. Neither tower could have done it alone.",
+	"We are leaving. They called the rest of us in, and the rune stones are going dark behind us. If anyone reads this: the Wardline was never the towers. It was the light between them, and the people who kept it burning.",
+]
+## What Brenna and Pell say once a page is closed (by its number, from 1).
+const TALKS := {
+	2: [
+		{"say": "pell", "text": "Half the garrison in one night. And the other towers?"},
+		{"say": "brenna", "text": "The same, I'd wager. The line ran the whole border, from the sea cliffs to the mountains. Every tower that emptied left the next one blind."},
+		{"say": "pell", "text": "Then there's a long way still to go."},
+	],
+	4: [
+		{"say": "brenna", "text": "Only four men for the line it, and they still held. Rune stones and stubbornness."},
+		{"say": "pell", "text": "My guild's carters will want to meet whoever thought of the stones. A lit road is a road a cart can take at dusk."},
+		{"say": "brenna", "text": "Then we light it all the way. West and east."},
+	],
+}
+const LOGBOOK := "Garrison logbook, last entry:\n\n\"By order of the crown: abandon the post and march for the capital. The border will hold itself.\"\n\nIt is signed twice, once in Fiona's name and once in Rhodri's, as if either would do. The hand that wrote it is careful and square."
+
+
 func _init() -> void:
 	number = 3
 	title = "The Wardline"
@@ -67,34 +95,6 @@ func _init() -> void:
 		"brenna": {"name": "Brenna", "portrait": "portrait_brenna", "color": Color("e0b46a")},
 		"pell": {"name": "Pell", "portrait": "portrait_pell", "color": Color("e8c890")},
 	}
-
-
-## The unit the "Specialise" card points at: archers ready to pick a branch.
-const ARCHER := &"archer"
-## The garrison's journal, one page per restored watchtower (in the order they
-## are restored), and the barracks' logbook.
-const PAGES: Array[String] = [
-	"Third week of the thaw. Quiet on the line. Goblins in the far hills, but they know better than to come within bowshot of a manned tower. Mended the brazier.",
-	"Orders came today: half the garrison to march for the capital. Nobody says who we are marching against. The tower next along has its lamp out tonight. Without it the road between us is blind.",
-	"The captain rode the line today, tower to tower, from the sea cliffs to the mountains. She counted heads at every hearth and asked who could be spared. She wrote every name down and didn't say what for.",
-	"Down to four men, too few to walk the road at night. So we set rune stones along it, between the towers: their glow shows us the stretch no tower can see. A tower alone sees its own bit of road; a lit road between them is what makes them a line.",
-	"Goblins tried the road by the river bridge last night. The stones showed them to us a long way off, and the two towers shot them down before they ever reached the bridge. Neither tower could have done it alone.",
-	"We are leaving. They called the rest of us in, and the rune stones are going dark behind us. If anyone reads this: the Wardline was never the towers. It was the light between them, and the people who kept it burning.",
-]
-## What Brenna and Pell say once a page is closed (by its number, from 1).
-const TALKS := {
-	2: [
-		{"say": "pell", "text": "Half the garrison in one night. And the other towers?"},
-		{"say": "brenna", "text": "The same, I'd wager. The line ran the whole border, from the sea cliffs to the mountains. Every tower that emptied left the next one blind."},
-		{"say": "pell", "text": "Then there's a long way still to go."},
-	],
-	4: [
-		{"say": "brenna", "text": "Only four men for the line it, and they still held. Rune stones and stubbornness."},
-		{"say": "pell", "text": "My guild's carters will want to meet whoever thought of the stones. A lit road is a road a cart can take at dusk."},
-		{"say": "brenna", "text": "Then we light it all the way. West and east."},
-	],
-}
-const LOGBOOK := "Garrison logbook, last entry:\n\n\"By order of the crown: abandon the post and march for the capital. The border will hold itself.\"\n\nIt is signed twice, once in Fiona's name and once in Rhodri's, as if either would do. The hand that wrote it is careful and square."
 
 
 # --- the story -----------------------------------------------------------------------------
@@ -198,7 +198,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "Specialise",
 			"text": "Your archers have reached level 3: they can specialise now. Tap one and pick a branch: a Crossbowman for heavy bolts, or a Swiftbowman for a hail of arrows.",
 			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.data().is_branch()),
-			"point": func() -> Dictionary: return {"units": g.army.stationed().filter(func(u: MilitaryUnit) -> bool: return u.kind == ARCHER and u.level + 1 >= Config.BRANCH_MIN_LEVEL and is_instance_valid(u.post) and u.post.unit_rect(u).has_area())}},
+			"point": func() -> Dictionary: return {"units": _archers_to_specialise(r)}},
 		{"title": "Training grounds",
 			"text": "Training grounds let Brenna pass her XP on to a unit: free levels instead of gold. Build them and station a unit there.",
 			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.post is TrainingGrounds and u.state == MilitaryUnit.State.STATIONED),
@@ -210,7 +210,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "Train",
 			"text": "Set Brenna to Train: she walks to the grounds and passes her XP on until the unit levels up.",
 			"start": r.mark_units,
-			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.post is TrainingGrounds and r.mark.get("units", {}).has(u) and u.level > int(r.mark["units"][u][1])),
+			"done": func() -> bool: return _trained_on_grounds(r),
 			"point": func() -> Dictionary: return {} if g.hero.mode == Hero.Mode.TRAIN else {"hud": ["hero_mode:%d" % Hero.Mode.TRAIN, "hero"]}},
 		{"title": "Light the road",
 			"ready": func() -> bool: return not _known_dark_road(r).is_empty() or g.player_village.buildings().any(func(b: Building) -> bool: return b is LightStone),
@@ -329,6 +329,23 @@ func _dark_between_manned(r: ScenarioRunner) -> bool:
 				if line.has(t) and a.has(t) != b.has(t) and not r.lit(t):
 					return true
 	return false
+
+
+## The stationed archers that can specialise now, on a post that shows them.
+func _archers_to_specialise(r: ScenarioRunner) -> Array[MilitaryUnit]:
+	var out: Array[MilitaryUnit] = []
+	out.assign(r.game.army.stationed().filter(func(u: MilitaryUnit) -> bool:
+		var can_branch := u.kind == ARCHER and u.level + 1 >= Config.BRANCH_MIN_LEVEL
+		return can_branch and is_instance_valid(u.post) and u.post.unit_rect(u).has_area()))
+	return out
+
+
+## A unit on the training grounds, one of those marked when the card began
+## (ScenarioRunner.mark_units), has gone up a level since.
+func _trained_on_grounds(r: ScenarioRunner) -> bool:
+	var marked: Dictionary = r.mark.get("units", {})
+	return r.game.army.units.any(func(u: MilitaryUnit) -> bool:
+		return u.post is TrainingGrounds and marked.has(u) and u.level > int(marked[u][1]))
 
 
 ## A monster camp the village has found, not yet cleared.

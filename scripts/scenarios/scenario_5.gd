@@ -14,6 +14,49 @@ extends Scenario
 ## brought back.
 
 
+## Where Sigmund camps, south of the range (the map tool prints it:
+## tools/make_scenario_map.gd 5); he stands beside his tent.
+const SIGMUND_TENT := Vector2i(24, 54)
+
+## The Legion patrol of the last wave (down the pass), and the gargoyles that
+## come alive on the rocks above the pass.
+const LEGION := {"legion_footman": 8, "legion_banner": 1}
+## They ride (docs/enemies-design.md §10.12): their horses' HP.
+const CAPTAINS: Array[Dictionary] = [
+	{"name": "Lysa", "art": "legion_captain_lysa", "mount": "horse", "mount_hp": 60.0},
+	{"name": "Torben", "art": "legion_captain", "mount": "horse", "mount_hp": 60.0},
+]
+const GATE_GARGOYLES := 3
+## What each wave past the list adds on top of the one before (wave 13 the
+## first step, 14 the second, ...; after the last step, the first again).
+const EXTRA_STEPS: Array[Dictionary] = [
+	{"goblin": 1, "wolf": 1, "snake": 1},
+	{"spider_mother": 1, "orc": 1, "slime3": 1},
+	{"goblin_raider": 1, "witch": 1, "goblin": 1},
+]
+## How each wave is split between the map's spawns (tiles of the spawns in
+## old_fort.json; an edit to those there needs one here): 75% from the three
+## roads north of the range, 25% from the three in the south.
+const SPAWN_SHARES: Array[Dictionary] = [
+	{"spawns": [Vector2i(30, 0), Vector2i(0, 17), Vector2i(74, 20)], "share": 0.75},
+	{"spawns": [Vector2i(74, 54), Vector2i(0, 60), Vector2i(31, 74)], "share": 0.25},
+]
+## The wave the lair wakes at, unless it is found before.
+const LAIR_WAVE := 6
+## Seconds from Sigmund found to wave 1.
+const FIRST_WAVE_AFTER := 10.0
+
+## The three pieces of evidence, in the order they are found.
+const EVIDENCE: Array[Dictionary] = [
+	{"title": "Rhodri's order",
+		"text": "Sealed with the crown, to the garrison of the pass:\n\n\"Hold until the last. Do not ask for relief. Relief will not come.\n\nThe crown will come to you itself, on the night after the new moon. Have the company drawn up on the field, unarmed, to receive it.\"\n\nSigned with a single R."},
+	{"title": "The roll of the fallen",
+		"text": "The roll of the company of the pass, \"fallen to the last\":\n\nLysa Varr, captain. Torben Ashe. Mael. Corin. Old Hesk. Dagny. Wilm the Younger. Brenna Hale ...\n\nForty-one names, the ink all one colour, written on one day. Not one of them is marked with a grave."},
+	{"title": "A foreign seal",
+		"text": "A wax seal, broken off a letter that is long gone: a tower over three waves, pressed by a hand that knew its work.\n\nPell has seen it before, on the guild's letters from abroad. He can't say from which court. Neither can anyone else, it seems, and maybe that is the point."},
+]
+
+
 func _init() -> void:
 	number = 5
 	title = "The Betrayal"
@@ -92,52 +135,6 @@ func _init() -> void:
 		"lysa": {"name": "Lysa", "portrait": "portrait_lysa", "color": Color("c8ccd8")},
 	}
 
-
-## Where Sigmund camps, south of the range (the map tool prints it:
-## tools/make_scenario_map.gd 5); he stands beside his tent.
-const SIGMUND_TENT := Vector2i(24, 54)
-
-
-## The Legion patrol of the last wave (down the pass), and the gargoyles that
-## come alive on the rocks above the pass.
-const LEGION := {"legion_footman": 8, "legion_banner": 1}
-## They ride (docs/enemies-design.md §10.12): their horses' HP.
-const CAPTAINS: Array[Dictionary] = [
-	{"name": "Lysa", "art": "legion_captain_lysa", "mount": "horse", "mount_hp": 60.0},
-	{"name": "Torben", "art": "legion_captain", "mount": "horse", "mount_hp": 60.0},
-]
-const GATE_GARGOYLES := 3
-## What each wave past the list adds on top of the one before (wave 13 the
-## first step, 14 the second, ...; after the last step, the first again).
-const EXTRA_STEPS: Array[Dictionary] = [
-	{"goblin": 1, "wolf": 1, "snake": 1},
-	{"spider_mother": 1, "orc": 1, "slime3": 1},
-	{"goblin_raider": 1, "witch": 1, "goblin": 1},
-]
-## How each wave is split between the map's spawns (tiles of the spawns in
-## old_fort.json; an edit to those there needs one here): 75% from the three
-## roads north of the range, 25% from the three in the south.
-const SPAWN_SHARES: Array[Dictionary] = [
-	{"spawns": [Vector2i(30, 0), Vector2i(0, 17), Vector2i(74, 20)], "share": 0.75},
-	{"spawns": [Vector2i(74, 54), Vector2i(0, 60), Vector2i(31, 74)], "share": 0.25},
-]
-## The wave the lair wakes at, unless it is found before.
-const LAIR_WAVE := 6
-## Seconds from Sigmund found to wave 1.
-const FIRST_WAVE_AFTER := 10.0
-
-## The three pieces of evidence, in the order they are found.
-const EVIDENCE: Array[Dictionary] = [
-	{"title": "Rhodri's order",
-		"text": "Sealed with the crown, to the garrison of the pass:\n\n\"Hold until the last. Do not ask for relief. Relief will not come.\n\nThe crown will come to you itself, on the night after the new moon. Have the company drawn up on the field, unarmed, to receive it.\"\n\nSigned with a single R."},
-	{"title": "The roll of the fallen",
-		"text": "The roll of the company of the pass, \"fallen to the last\":\n\nLysa Varr, captain. Torben Ashe. Mael. Corin. Old Hesk. Dagny. Wilm the Younger. Brenna Hale ...\n\nForty-one names, the ink all one colour, written on one day. Not one of them is marked with a grave."},
-	{"title": "A foreign seal",
-		"text": "A wax seal, broken off a letter that is long gone: a tower over three waves, pressed by a hand that knew its work.\n\nPell has seen it before, on the guild's letters from abroad. He can't say from which court. Neither can anyone else, it seems, and maybe that is the point."},
-]
-
-
-# --- the story -----------------------------------------------------------------------------
 
 # --- the story -----------------------------------------------------------------------------
 
@@ -234,8 +231,6 @@ func on_wave_finished(r: ScenarioRunner, n: int) -> void:
 	r.play_scene(scene)
 
 
-
-
 ## The last wave: the Legion comes down the pass, and the gargoyles above it wake.
 func on_wave_started(r: ScenarioRunner, n: int) -> void:
 	if n != waves.size():
@@ -259,8 +254,6 @@ func on_wave_started(r: ScenarioRunner, n: int) -> void:
 		{"camera": r.at(gate) + Vector2(0, -60), "zoom": 1.0, "time": 2.0},
 		{"say": "", "text": "Behind them, on the rocks above the pass, the stone gargoyles shake off their moss and spread their wings."},
 	])
-
-
 
 
 ## Sigmund found (his tent's tile explored): the waves come, and he joins. A

@@ -12,6 +12,14 @@ extends Scenario
 ## back here; Pell and Wenna must not die.
 
 
+## Wave 1's countdown (s), started the moment the player places a watchtower by
+## the warehouse (it may still be called sooner).
+const FIRST_WAVE_AFTER := 60.0
+
+## What the captured Renegade carried (after wave 6).
+const COINS := "Taken from a captured Renegade:\n\nA purse of coins from three mints. A crowned head of Karmere. The sun-and-scales of the Republic of Lyrenne. The burning eye of the Holy Dominion of Aurelith.\n\nNo Renegade on this coast earns coin like that. Somebody beyond the border is paying for trouble in Veliron, and paying well."
+
+
 func _init() -> void:
 	number = 4
 	title = "The Split"
@@ -76,14 +84,6 @@ func _init() -> void:
 		"wenna": {"name": "Wenna", "portrait": "portrait_wenna", "color": Color("9ab8e0")},
 		"rival": {"name": "A rival guild's envoy", "portrait": "portrait_rival", "color": Color("d0a0c0")},
 	}
-
-
-## Wave 1's countdown (s), started the moment the player places a watchtower by
-## the warehouse (it may still be called sooner).
-const FIRST_WAVE_AFTER := 60.0
-
-## What the captured Renegade carried (after wave 6).
-const COINS := "Taken from a captured Renegade:\n\nA purse of coins from three mints. A crowned head of Karmere. The sun-and-scales of the Republic of Lyrenne. The burning eye of the Holy Dominion of Aurelith.\n\nNo Renegade on this coast earns coin like that. Somebody beyond the border is paying for trouble in Veliron, and paying well."
 
 
 # --- the story -----------------------------------------------------------------------------

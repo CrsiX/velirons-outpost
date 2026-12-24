@@ -103,7 +103,9 @@ var _hints_waiting: Array[Dictionary] = []
 var _poll := 0.0
 var _next_in := -1.0
 var _tab := ""
-var _old_difficulty = null  # (Settings.Difficulty)
+## The player's own difficulty, put back on exit (once _restore_difficulty).
+var _old_difficulty := Settings.Difficulty.NORMAL
+var _restore_difficulty := false
 ## Smoke over ruined huts (hut -> particles), gone once rebuilt.
 var _smoke := {}
 var _outro_started := false
@@ -144,6 +146,7 @@ func prepare(p_game: Game, p_spec: Scenario) -> void:
 	game.start_civilians.assign(spec.civilians)
 	game.start_buildings.assign(spec.buildings)
 	_old_difficulty = Settings.difficulty
+	_restore_difficulty = true
 	Settings.difficulty = Settings.difficulty_of(spec.difficulty)
 	Settings.enemy_scale = spec.enemy_scale
 
@@ -163,7 +166,7 @@ static func hall_error(p_spec: Scenario, m: MapData) -> String:
 
 
 func _exit_tree() -> void:
-	if _old_difficulty != null:
+	if _restore_difficulty:
 		Settings.difficulty = _old_difficulty
 	Settings.enemy_scale = null
 
@@ -1025,9 +1028,9 @@ func _unit_rule(args: Dictionary) -> String:
 
 
 func _specialise_rule(args: Dictionary) -> String:
-	var u = game.entity(int(args.get("unit", 0)))
+	var u := game.entity(int(args.get("unit", 0))) as MilitaryUnit
 	var to := str(args.get("to", ""))
-	if not allows_branches() and u is MilitaryUnit and to != "" and to != (u as MilitaryUnit).kind:
+	if not allows_branches() and u != null and to != "" and to != u.kind:
 		return "Units can't specialise yet"
 	return ""
 
