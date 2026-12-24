@@ -639,8 +639,8 @@ func _draw_hp_bars() -> void:
 			if so != null and so.visible and so.unit != null and _ours(so) and so.unit.hp < so.unit.max_hp():
 				_hp_bar(_grid_screen(so.grid_pos), so.unit.hp / so.unit.max_hp())
 		var h: Hero = game.hero
-		if h != null and not h.dead and h.hp < h.max_hp:
-			_hp_bar(_grid_screen(h.grid_pos), h.hp / h.max_hp)
+		if h != null and not h.dead and h.hp < h.max_hp():
+			_hp_bar(_grid_screen(h.grid_pos), h.hp / h.max_hp())
 
 
 func _hp_width() -> float:

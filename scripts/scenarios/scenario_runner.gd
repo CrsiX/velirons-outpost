@@ -475,8 +475,8 @@ func start() -> void:
 		h.given_name = spec.hero_name
 	if spec.hero_level > 1:
 		h.level = spec.hero_level - 1
-		h.max_hp = HeroData.instance().hp_at(h.level)
-		h.hp = h.max_hp
+		h.base_max_hp = HeroData.instance().hp_at(h.level)
+		h.hp = h.max_hp()
 	h.downed.connect(_on_hero_downed)
 	game.population.civilian_died.connect(_on_villager_died)
 	var w := game.waves

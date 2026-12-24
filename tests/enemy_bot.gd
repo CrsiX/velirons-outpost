@@ -91,7 +91,7 @@ func _test_kill_xp() -> void:
 	check(bonus == 10, "the kill bonus is 10 XP")
 	var g := spawn("goblin", Vector2(game.player_village.center) + Vector2(1, 0), 1000.0)
 	var hp0 := hero.hp
-	hero.hp = hero.max_hp
+	hero.hp = hero.max_hp()
 	var xp0: float = hero.xp
 	hero._strike(g)
 	check(not g.dead and hero.xp - xp0 == per_hit, "a hit that doesn't kill: %d XP (+%d)" % [per_hit, hero.xp - xp0])
@@ -102,16 +102,16 @@ func _test_kill_xp() -> void:
 	# Badly hurt, a fight pays more: x1 at HeroData low_hp_xp_below, the top factor at 0 HP.
 	var below := HeroData.instance().low_hp_xp_below
 	var top := HeroData.instance().low_hp_xp_top
-	hero.hp = hero.max_hp * below
+	hero.hp = hero.max_hp() * below
 	check(is_equal_approx(hero.combat_xp_factor(), 1.0), "at %d %% HP a fight's XP is as usual" % roundi(below * 100.0))
-	hero.hp = hero.max_hp * below * 0.5
+	hero.hp = hero.max_hp() * below * 0.5
 	var mid := (1.0 + top) * 0.5
 	check(is_equal_approx(hero.combat_xp_factor(), mid), "halfway down from there: x%.2f (x%.2f)" % [mid, hero.combat_xp_factor()])
 	var g2 := spawn("goblin", Vector2(game.player_village.center) + Vector2(1, 0), 1000.0)
 	xp0 = hero.xp
 	hero._strike(g2)
 	check(not g2.dead and is_equal_approx(hero.xp - xp0, per_hit * mid), "a hit while hurt: %.2f XP (+%.2f)" % [per_hit * mid, hero.xp - xp0])
-	hero.hp = hero.max_hp * 0.001
+	hero.hp = hero.max_hp() * 0.001
 	check(hero.combat_xp_factor() > top - 0.01 and hero.combat_xp_factor() <= top, "near death: about x%.1f" % top)
 	kill(g2)
 	hero.hp = hp0
@@ -377,7 +377,7 @@ func _test_gargoyle() -> void:
 	await clear_enemies()
 	# Counter-strikes: it hits the hero; her blow is ready, so she hits back.
 	var hero := game.hero
-	hero.max_hp = 5000.0
+	hero.base_max_hp = 5000.0
 	hero.hp = 5000.0
 	var g3 := spawn("gargoyle", hero.grid_pos + Vector2(0.6, 0.0), 5.0)
 	hero.at_home = false
@@ -689,7 +689,7 @@ func _test_vampire() -> void:
 	# Never above its max.
 	var hero := game.hero
 	hero.add_to_group("melee_defenders")
-	hero.max_hp = 5000.0
+	hero.base_max_hp = 5000.0
 	hero.hp = 5000.0
 	hero.set_grid_pos(va.grid_pos + Vector2(0.5, 0.0))
 	va.hp = va.max_hp - 0.5
@@ -1331,7 +1331,7 @@ func _test_wrathwood() -> void:
 	# Its territory, the root grip, and its leash.
 	var h := game.hero
 	h.add_to_group("melee_defenders")
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	h.set_grid_pos(Vector2(t0) + Vector2(1.0, 0.5))
 	b._grip = 0.0
 	await frames(3)
@@ -1343,7 +1343,7 @@ func _test_wrathwood() -> void:
 	await wait(0.5)
 	check(b._foe == null, "it doesn't follow beyond its leash")
 	h.remove_from_group("melee_defenders")
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	h.set_grid_pos(Vector2(v.center))
 
 	# Fire and arrows.
@@ -1638,7 +1638,7 @@ func _test_riders() -> void:
 	# The charge: after charge_distance tiles ridden without a fight, x charge_x on the first blow.
 	var hero := game.hero
 	hero.add_to_group("melee_defenders")
-	hero.max_hp = 5000.0
+	hero.base_max_hp = 5000.0
 	hero.hp = 5000.0
 	var spot := Vector2(road_out(16))
 	hero.set_grid_pos(spot)
@@ -1862,7 +1862,7 @@ func stand_villager(role: String, at: Vector2) -> Civilian:
 	c.visible = true
 	c.evading = false
 	c.recovering = false
-	c.hp = c.max_hp
+	c.hp = c.max_hp()
 	c.set_grid_pos(at)
 	return c
 
@@ -1980,9 +1980,9 @@ func _test_ghosts() -> void:
 	var arrived := await wait_until(func() -> bool: return is_instance_valid(hunter) and hunter.grid_pos.distance_to(prey.grid_pos) <= reach - 0.05, 40.0)
 	await frames(3)
 	check(arrived and not hb.faded and prey.enemy_nearby(), "within melee range + %s tiles of its target it turns solid, and the villager sees it" % gc.solid_margin)
-	var hurt := await wait_until(func() -> bool: return prey.hp < prey.max_hp, 20.0)
+	var hurt := await wait_until(func() -> bool: return prey.hp < prey.max_hp(), 20.0)
 	check(hurt, "it hits its target")
-	prey.hp = prey.max_hp
+	prey.hp = prey.max_hp()
 	prey.set_grid_pos(prey.grid_pos + Vector2(7, 0))
 	await frames(3)
 	check(hb.faded, "its target out of reach again: faded")
@@ -2206,7 +2206,7 @@ func _test_poison() -> void:
 	await clear_enemies()
 	# Poison already in a villager goes on at home.
 	var f := stand_villager("farmer", at + Vector2(-1, 0))
-	f.hp = f.max_hp
+	f.hp = f.max_hp()
 	Poison.give(f, 2.0, null)
 	f.at_home = true
 	f.visible = false
@@ -2215,7 +2215,7 @@ func _test_poison() -> void:
 	check(f.hp < hp_home, "a poisoned villager who got home still takes the ticks")
 	f.at_home = false
 	f.visible = true
-	f.hp = f.max_hp
+	f.hp = f.max_hp()
 	f.set_process(true)
 	for c in f.get_children():
 		if c is Poison:
@@ -2785,7 +2785,7 @@ func _test_camp_guard_walks() -> void:
 	check(pathing.is_walkable(Vector2i(start)) and pathing.is_walkable(Vector2i(foe_at)) and not pathing.is_walkable(c) and way.size() > 5, "a wall between a camp's guard and the hero, with a way round (%d steps)" % way.size())
 	g.set_grid_pos(start)
 	var h := game.hero
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	h.set_grid_pos(foe_at)
 	h.add_to_group("melee_defenders")
 	var walked := 0
@@ -2804,7 +2804,7 @@ func _test_camp_guard_walks() -> void:
 	check(walked > 10, "and its walk shows while it goes (%d frames)" % walked)
 	h.remove_from_group("melee_defenders")
 	h.set_grid_pos(Vector2(game.player_village.center))
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	await wait(0.5)
 	walked = 0
 	through = 0
@@ -2837,7 +2837,7 @@ func _test_camp_guard_walks() -> void:
 			through += 1
 	check(h.hp < hp0 and through == 0, "a foe on a tile it can't stand on: it strikes from the next tile (%.1f HP taken, %d frames off the ground)" % [hp0 - h.hp, through])
 	pathing.set_solid(f_tile, false)
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	# Beyond its leash (pushed, or loaded there), it still steps back in after a foe.
 	var out := Vector2i(-1, -1)
 	for r in range(int(Config.CAMP_LEASH) + 1, int(Config.CAMP_LEASH) + 3):
@@ -2855,7 +2855,7 @@ func _test_camp_guard_walks() -> void:
 		check(g.grid_pos.distance_to(Vector2(c)) < d0 - 0.5, "beyond its leash it steps back towards the camp after the hero (%.1f -> %.1f tiles)" % [d0, g.grid_pos.distance_to(Vector2(c))])
 	h.remove_from_group("melee_defenders")
 	h.set_grid_pos(Vector2(game.player_village.center))
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	for t in wall:
 		pathing.set_solid(t, false)
 	kill(g)

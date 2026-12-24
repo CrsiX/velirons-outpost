@@ -152,9 +152,9 @@ static func heal_around(game: Game, center: Vector2, radius: float, amount: floa
 		n += 1
 	for h in game.get_tree().get_nodes_in_group("heroes"):
 		var hero := h as Hero
-		if hero.dead or hero.grid_pos.distance_to(center) > radius or hero.hp >= hero.max_hp:
+		if hero.dead or hero.grid_pos.distance_to(center) > radius or hero.hp >= hero.max_hp():
 			continue
-		hero.hp = minf(hero.max_hp, hero.hp + amount)
+		hero.hp = minf(hero.max_hp(), hero.hp + amount)
 		hero.queue_redraw()
 		hero.changed.emit()
 		n += 1

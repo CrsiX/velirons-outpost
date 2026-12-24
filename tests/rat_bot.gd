@@ -298,14 +298,14 @@ func _test_villagers() -> void:
 	check(game.population.count("explorer") == 0, "with the whole map revealed, nobody starts as an explorer")
 	ensure_role("explorer")
 	var ex: Civilian = v.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "explorer")[0]
-	check(is_equal_approx(ex.max_hp, Config.CIVILIAN_HP) and ex.is_in_group("villagers"), "villagers have %.0f HP" % Config.CIVILIAN_HP)
+	check(is_equal_approx(ex.max_hp(), Config.CIVILIAN_HP) and ex.is_in_group("villagers"), "villagers have %.0f HP" % Config.CIVILIAN_HP)
 	ex.set_process(false)
 	ex.at_home = false
 	ex.visible = true
 	var spot := reachable_near(v.center + Vector2i(7, 0))
 	ex.set_grid_pos(Vector2(spot))
 	var r := spawn("rat", Vector2(spot) + Vector2(1.2, 0.0))
-	var bitten := await wait_until(func() -> bool: return ex.hp < ex.max_hp, 10.0)
+	var bitten := await wait_until(func() -> bool: return ex.hp < ex.max_hp(), 10.0)
 	check(bitten and (r.behavior as RatBehavior).state == RatBehavior.State.CHASE, "a rat bites a villager within reach")
 	r.take_damage(1e9)
 	# Any enemy hurts villagers; at 0 HP they die, with the cause.
@@ -336,7 +336,7 @@ func _test_defence() -> void:
 	var hero := game.hero
 	_bench_hero(false)
 	hero.set_mode(Hero.Mode.PROTECT)
-	hero.max_hp = 5000.0
+	hero.base_max_hp = 5000.0
 	hero.hp = 5000.0
 	var road := game.world.pathing.nearest_road(farm.tile)
 	var r := spawn("rat", Vector2(road), 30.0)

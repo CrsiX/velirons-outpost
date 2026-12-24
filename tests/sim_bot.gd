@@ -1784,7 +1784,7 @@ func _test_hero(far: Vector2i) -> void:
 	var went_out := await wait_until(func() -> bool: return hero.target == brute and not hero.at_home, 5.0)
 	check(went_out, "Protect: the hero goes out to an enemy approaching a gate")
 	var hp_b := brute.hp
-	var fought := await wait_until(func() -> bool: return brute.hp < hp_b and hero.hp < hero.max_hp, 40.0)
+	var fought := await wait_until(func() -> bool: return brute.hp < hp_b and hero.hp < hero.max_hp(), 40.0)
 	check(fought, "the hero fights it with her sword, and it fights back")
 	check(hero.xp > 0 and IconTokens.plain(hud.top_bar.hero_button) == "XP %d" % hero.xp, "each hit earns the hero XP, shown in the top bar (XP %d)" % hero.xp)
 	var xp_fight := hero.xp
@@ -1823,20 +1823,20 @@ func _test_hero(far: Vector2i) -> void:
 		return hero.at_home, 40.0)
 	check(walk["ok"], "the whole way back is walked, never jumped")
 	# Resting in the centre brings her HP back, slowly and only up to the max.
-	hero.hp = hero.max_hp * 0.5
+	hero.hp = hero.max_hp() * 0.5
 	var hp_low := hero.hp
 	await wait(HeroData.instance().rest_delay * 0.5)
 	check(is_equal_approx(hero.hp, hp_low), "no healing in the first %.0f s of idling" % HeroData.instance().rest_delay)
 	await wait(HeroData.instance().rest_delay + 4.0)
 	var gained := hero.hp - hp_low
 	check(gained > 0.0 and gained <= HeroData.instance().rest_regen * (HeroData.instance().rest_delay + 4.5), "idle in the village centre she slowly gets HP back (+%.1f)" % gained)
-	hero.hp = hero.max_hp - 0.3
+	hero.hp = hero.max_hp() - 0.3
 	await wait(2.0)
-	check(is_equal_approx(hero.hp, hero.max_hp) and logged("the hero is fully rested", EventLog.Level.DEBUG), "healing stops at her max HP")
+	check(is_equal_approx(hero.hp, hero.max_hp()) and logged("the hero is fully rested", EventLog.Level.DEBUG), "healing stops at her max HP")
 	# Rest mode: back to the centre, no fighting, heals there.
 	hero.set_mode(Hero.Mode.EXPLORE)
 	await wait_until(func() -> bool: return not hero.at_home and hero.grid_pos.distance_to(Vector2(game.player_village.center)) > 4.0, 60.0)
-	hero.hp = hero.max_hp * 0.6
+	hero.hp = hero.max_hp() * 0.6
 	hero.set_mode(Hero.Mode.REST)
 	var rest_walk := {"ok": true, "last": hero.grid_pos}
 	var rested := await wait_until(func() -> bool:
@@ -1861,7 +1861,7 @@ func _test_hero(far: Vector2i) -> void:
 	var hp_r := hero.hp
 	await wait_until(func() -> bool: return hero._idle_time >= HeroData.instance().rest_delay + 2.0, 30.0)
 	var rate := hero.hall_regen()
-	check(rate == maxf(hero.max_hp * HeroData.instance().hall_regen_share, HeroData.instance().hall_regen_min) and rate > HeroData.instance().rest_regen, "in the hall she heals max(max HP x %s, %s) per second (%.1f), faster than in the centre" % [str(HeroData.instance().hall_regen_share), str(HeroData.instance().hall_regen_min), rate])
+	check(rate == maxf(hero.max_hp() * HeroData.instance().hall_regen_share, HeroData.instance().hall_regen_min) and rate > HeroData.instance().rest_regen, "in the hall she heals max(max HP x %s, %s) per second (%.1f), faster than in the centre" % [str(HeroData.instance().hall_regen_share), str(HeroData.instance().hall_regen_min), rate])
 	check(hero.hp > hp_r + HeroData.instance().rest_regen * 2.5 and "in the town hall" in hero.status(), "Rest: she heals there, fast (%s, +%.1f)" % [hero.status(), hero.hp - hp_r])
 	check(logged("the hero starts healing in the town hall", EventLog.Level.DEBUG), "the start of her healing in there is logged (Debug)")
 	# A devastated hall: out into the centre, the slow rate.
@@ -1873,7 +1873,7 @@ func _test_hero(far: Vector2i) -> void:
 	check(back and not hero.in_hall and "in the centre" in hero.status(), "and rests in the centre instead")
 	hall.devastated = false
 	check(await wait_until(func() -> bool: return hero.in_hall, 10.0), "(back in once it stands)")
-	hero.hp = hero.max_hp
+	hero.hp = hero.max_hp()
 	hero.set_mode(Hero.Mode.PROTECT)
 	await frames(2)
 	check(not hero.in_hall and hero.visible and hero.is_in_group("melee_defenders") and hero.grid_pos.distance_to(hall.door_spot()) < 0.5, "a new order brings her out of the door")
@@ -1890,7 +1890,7 @@ func _test_hero(far: Vector2i) -> void:
 	check(cleft > 0.0 and is_equal_approx(cleft, one_share), "a cleave beside her hits her once (%.1f, one share %.1f)" % [cleft, one_share])
 	kill(champ)
 	kill(beside)
-	hero.hp = hero.max_hp
+	hero.hp = hero.max_hp()
 	await frames(2)
 	var to_centre := await wait_until(func() -> bool: return hero.at_home and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.2, 10.0)
 	check(home and to_centre, "with no enemy about she returns to the centre")
@@ -1905,7 +1905,7 @@ func _test_hero(far: Vector2i) -> void:
 	check(hud.top_bar.hero_button.modulate != Color.WHITE and "downed" in hero.status(), "the HUD shows the hero is down")
 	game.waves.wave_finished.emit(game.waves.wave)
 	await frames(2)
-	check(not hero.dead and hero.visible and is_equal_approx(hero.hp, hero.max_hp) and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.5, "she revives in the village centre when the wave is over (dead %s, visible %s, HP %.0f/%.0f, %.2f from the centre, %s)" % [hero.dead, hero.visible, hero.hp, hero.max_hp, hero.grid_pos.distance_to(Vector2(game.player_village.center)), hero.status()])
+	check(not hero.dead and hero.visible and is_equal_approx(hero.hp, hero.max_hp()) and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.5, "she revives in the village centre when the wave is over (dead %s, visible %s, HP %.0f/%.0f, %.2f from the centre, %s)" % [hero.dead, hero.visible, hero.hp, hero.max_hp(), hero.grid_pos.distance_to(Vector2(game.player_village.center)), hero.status()])
 	check(hero.mode == Hero.Mode.GATHER, "her mode survives being downed")
 	check(hero.is_in_group("melee_defenders") and not hero.is_in_group("villagers"), "revived, she is a melee defender again, not a villager")
 	# Downed between waves: back when the next one begins, not only after it.
@@ -2195,49 +2195,49 @@ func _test_recovering() -> void:
 	var chopping := func() -> bool: return fo.state == Forester.State.CHOPPING and fo.is_exposed() and not fo.evading
 	# Above the share: he flees, then works on out there.
 	var out := await wait_until(chopping, 90.0)
-	fo.hp = fo.max_hp
-	fo.take_damage(fo.max_hp * (1.0 - share) * 0.5)
+	fo.hp = fo.max_hp()
+	fo.take_damage(fo.max_hp() * (1.0 - share) * 0.5)
 	var fled := fo.evading and not fo.recovering
 	var back := await wait_until(func() -> bool: return not fo.evading, Config.FLEE_CHECK_EVERY + 1.0)
 	check(out and fled and back and not fo.at_home and not fo.recovering,
-		"a hit that leaves the forester above the recovering share: he flees, then works on out there (HP %.0f / %.0f)" % [fo.hp, fo.max_hp])
+		"a hit that leaves the forester above the recovering share: he flees, then works on out there (HP %.0f / %.0f)" % [fo.hp, fo.max_hp()])
 	# Below it, no enemy near: home at once with the wood he carries, and there until full.
 	out = await wait_until(chopping, 60.0)
 	var delivered := fo.camp.delivered
 	fo.carrying = 2
-	fo.take_damage(fo.hp - fo.max_hp * share * 0.5)
+	fo.take_damage(fo.hp - fo.max_hp() * share * 0.5)
 	check(out and fo.recovering and fo.evading and fo.status_text() == "going home to recover" and logged("%s goes home to recover" % fo.label(), EventLog.Level.DEBUG),
 		"a hit below the share: the forester goes home to recover, and the log says so (DEBUG; %s)" % fo.status_text())
 	var home := await wait_until(func() -> bool: return fo.at_home, 60.0)
 	check(home and fo.recovering and fo.carrying == 0 and fo.camp.delivered == delivered + 2, "he walks home, the wood he carried delivered there")
 	fo.rest_timer = 0.0
 	await wait(1.0)
-	check(fo.at_home and fo.recovering and fo.hp < fo.max_hp and fo.status_text() == "recovering",
-		"at home he stays while hurt, rested or not (%s, HP %.1f / %.0f)" % [fo.status_text(), fo.hp, fo.max_hp])
-	var full := await wait_until(func() -> bool: return not fo.recovering, fo.max_hp / Config.CIVILIAN_REGEN + 3.0)
-	check(full and fo.hp >= fo.max_hp and fo.status_text() != "recovering", "he regens to full HP, and recovering ends")
+	check(fo.at_home and fo.recovering and fo.hp < fo.max_hp() and fo.status_text() == "recovering",
+		"at home he stays while hurt, rested or not (%s, HP %.1f / %.0f)" % [fo.status_text(), fo.hp, fo.max_hp()])
+	var full := await wait_until(func() -> bool: return not fo.recovering, fo.max_hp() / Config.CIVILIAN_REGEN + 3.0)
+	check(full and fo.hp >= fo.max_hp() and fo.status_text() != "recovering", "he regens to full HP, and recovering ends")
 	check(await wait_until(func() -> bool: return not fo.at_home, 10.0), "then he goes back to work")
 	# Poison: each tick is a hit; only the HP now counts, not what is still to come.
 	out = await wait_until(chopping, 60.0)
-	fo.hp = fo.max_hp * share + 1.5
+	fo.hp = fo.max_hp() * share + 1.5
 	Poison.give(fo, 1.0, null)
-	var first := not fo.recovering and fo.hp >= fo.max_hp * share and Poison.of(fo) != null
+	var first := not fo.recovering and fo.hp >= fo.max_hp() * share and Poison.of(fo) != null
 	var ticked := await wait_until(func() -> bool: return fo.recovering, 3.0)
-	check(out and first and ticked and fo.hp < fo.max_hp * share, "poison: the first tick leaves him above the share (no recovering for the poison to come), a later one below it starts recovering")
+	check(out and first and ticked and fo.hp < fo.max_hp() * share, "poison: the first tick leaves him above the share (no recovering for the poison to come), a later one below it starts recovering")
 	check(await wait_until(func() -> bool: return fo.at_home, 60.0), "and he goes home with it")
-	fo.hp = fo.max_hp
+	fo.hp = fo.max_hp()
 	# A max HP rise alone (Thick-skinned) starts nothing.
 	out = await wait_until(func() -> bool: return not fo.recovering and not fo.at_home, 30.0)
 	var had := v.research.done.has(&"thick_skinned")
-	fo.hp = fo.max_hp * share + 0.5
+	fo.hp = fo.max_hp() * share + 0.5
 	if not had:
 		v.research.done.append(&"thick_skinned")
 	await wait(0.5)
-	var rose := fo.hp < fo.max_hp * share
-	check(out and (had or rose) and not fo.recovering, "his max HP rising (Thick-skinned) to leave him below the share starts no recovering (HP %.1f / %.0f)" % [fo.hp, fo.max_hp])
+	var rose := fo.hp < fo.max_hp() * share
+	check(out and (had or rose) and not fo.recovering, "his max HP rising (Thick-skinned) to leave him below the share starts no recovering (HP %.1f / %.0f)" % [fo.hp, fo.max_hp()])
 	if not had:
 		v.research.done.erase(&"thick_skinned")
-	fo.hp = fo.max_hp
+	fo.hp = fo.max_hp()
 	# Fleeing away (the explorer): the flee runs as usual but ends at home.
 	var ex: Explorer = null
 	for c in game.population.civilians:
@@ -2253,29 +2253,29 @@ func _test_recovering() -> void:
 			break
 	var far := ex != null and spot != Vector2i(-1, -1)
 	if far:
-		ex.hp = ex.max_hp
+		ex.hp = ex.max_hp()
 		ex._set_home(false)
 		ex.set_grid_pos(Vector2(spot))
 		ex.job.resume()
 		var at := ex.grid_pos - (Vector2(v.center) - ex.grid_pos).normalized() * 2.0
 		var e := still_goblin(at)
 		var away := await wait_until(func() -> bool: return ex.evading, 3.0)
-		ex.take_damage(ex.hp - ex.max_hp * share * 0.5)
+		ex.take_damage(ex.hp - ex.max_hp() * share * 0.5)
 		# (fleeing away, its status is the flee's, not "going home to recover")
 		var on := ex.recovering and ex.evading and ex.status_text() == "fleeing from enemies"
 		if is_instance_valid(e):
 			kill(e)
 		var home2 := await wait_until(func() -> bool: return ex.at_home, 90.0)
 		check(away and on and home2 and ex.recovering, "an explorer hit below the share while fleeing away runs on, then home instead of back to work")
-		ex.hp = ex.max_hp
+		ex.hp = ex.max_hp()
 	else:
 		check(false, "an explorer and a spot to send it to for the recovering test")
 	game.command("hero_mode", {"mode": hero_mode})
 	# The hero has her own Rest mode: a hit leaves her as she is.
 	var hero := game.hero
 	var hero_hp := hero.hp
-	hero.hp = hero.max_hp
-	hero.take_damage(hero.max_hp * (1.0 - share * 0.4))
+	hero.hp = hero.max_hp()
+	hero.take_damage(hero.max_hp() * (1.0 - share * 0.4))
 	await frames(2)
 	check(not hero.dead and not hero.recovering and int(hero.mode) == hero_mode and not logged("%s goes home to recover" % hero.label()), "the hero badly hurt does not recover like a villager")
 	hero.hp = maxf(hero_hp, 1.0)

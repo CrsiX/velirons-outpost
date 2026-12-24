@@ -297,7 +297,7 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"when": func() -> bool: return g.economy.amount("materials") < 60.0,
 			"text": "Material is short. The few trees in the city grow in the steppe patches: a worker camp near them lets the foresters reach them."},
 		{"id": "hurt",
-			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp * 0.35,
+			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp() * 0.35,
 			"text": "Brenna is badly hurt, and nobody can bring her back. Send her to rest (her panel: Rest) until she has healed."},
 	]
 

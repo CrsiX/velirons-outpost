@@ -549,7 +549,7 @@ func _test_help() -> void:
 	var fights := await wait_until(func() -> bool: return hero.target == foe and hero.xp > xp0, 30.0)
 	check(fights, "an enemy at %s's gate: she goes out and fights it, earning XP" % v1.village_name)
 	foe.take_damage(1e9)
-	hero.hp = hero.max_hp * 0.5
+	hero.hp = hero.max_hp() * 0.5
 	var back := await wait_until(func() -> bool: return hero.at_home and hero.grid_pos.distance_to(Vector2(v1.center)) < 0.3, 60.0)
 	var hp_b := hero.hp
 	await wait_until(func() -> bool: return hero.hp > hp_b + 1.0, HeroData.instance().rest_delay + 6.0)

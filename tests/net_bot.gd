@@ -173,7 +173,7 @@ func _host() -> void:
 	ruin.claim(v0)
 	loot.mark_looted()
 	game.world.remove_tree(_tree_near(game.map, v1.center))  # (as a forester does: the client should see it gone)
-	v1.hero.max_hp = 5000.0
+	v1.hero.base_max_hp = 5000.0
 	v1.hero.hp = 5000.0
 	# Two of the client's pieces damaged, and material to mend them, for its
 	# repair-all (_client).

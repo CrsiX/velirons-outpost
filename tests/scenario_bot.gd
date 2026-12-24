@@ -2260,15 +2260,15 @@ func _s9_rescued() -> void:
 	# share and a base of his own (not CIVILIAN_HP), both undone after.
 	var priest: Resident = _s9_younger_priest()
 	var base := Config.CIVILIAN_HP * 0.5
-	priest.max_hp = base
-	priest.hp = minf(priest.hp, priest.max_hp)
+	priest.base_max_hp = base
+	priest.hp = minf(priest.hp, priest.max_hp())
 	game.player_village.research.done.append(&"thick_skinned")
 	var tough := 1.0 + AdvancementData.find(&"thick_skinned").civilian_hp
 	await _s9_waves_to(_s9().RESCUE_WAVE)
 	await _through_scene()
 	check(sc.mark.has("rescue"), "after wave 4 a priest walks down to the harbour")
-	check(is_equal_approx(priest.max_hp, base * tough * _s9().PRIEST_HP_X) and is_equal_approx(priest.hp, priest.max_hp),
-		"he is %.0fx as tough meanwhile, Thick-skinned counted once (%.0f HP, want %.0f)" % [_s9().PRIEST_HP_X, priest.max_hp, base * tough * _s9().PRIEST_HP_X])
+	check(is_equal_approx(priest.max_hp(), base * tough * _s9().PRIEST_HP_X) and is_equal_approx(priest.hp, priest.max_hp()),
+		"he is %.0fx as tough meanwhile, Thick-skinned counted once (%.0f HP, want %.0f)" % [_s9().PRIEST_HP_X, priest.max_hp(), base * tough * _s9().PRIEST_HP_X])
 	Engine.time_scale = 1.0
 	var quay: Vector2i = _s9()._quay(sc)
 	check((octo as Enemy).grid_pos.distance_to(Vector2(quay)) > 10.0, "the octopus is still out by the abbey meanwhile")
@@ -2326,12 +2326,12 @@ func _s9_rescued() -> void:
 		t += 0.5
 	check(sc.mark.has("rescued") and not p.dead and p.at_home, "cut free again, he gets back into the church: rescued (fleeing %s, held %s, at home %s, evading %s, at %s, path %d/%d, home %s, catches %d, dead %s)" % [
 		str(sc.mark.has("fleeing")), str(is_instance_valid(p.held_by)), str(p.at_home), str(p.evading), str(p.current_tile()), p.path_index, p.path.size(), str(p.home_spot()), int(sc.mark.get("catches", 1)), str(p.dead)])
-	check(is_equal_approx(p.max_hp, base * tough) and p.hp <= p.max_hp,
-		"rescued, he has his own max HP again (%.0f, want %.0f)" % [p.max_hp, base * tough])
+	check(is_equal_approx(p.max_hp(), base * tough) and p.hp <= p.max_hp(),
+		"rescued, he has his own max HP again (%.0f, want %.0f)" % [p.max_hp(), base * tough])
 	game.player_village.research.done.erase(&"thick_skinned")
-	p.max_hp = Config.CIVILIAN_HP
+	p.base_max_hp = Config.CIVILIAN_HP
 	for c in game.population.civilians:
-		c.hp = minf(c.hp, c.max_hp)  # (nobody keeps HP above the max it had back)
+		c.hp = minf(c.hp, c.max_hp())  # (nobody keeps HP above the max it had back)
 	said = await _watch(sc.cutscene)
 	check(said.has("priest") and said.has("eldest"), "the priests tell what the abbey hides (%s)" % str(said))
 

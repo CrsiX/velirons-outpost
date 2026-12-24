@@ -252,7 +252,7 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"when": func() -> bool: return _warehouse(r) != null and _warehouse(r).hp < _warehouse(r).max_hp(),
 			"text": "The warehouse is plundered! It can't be repaired: every thief that gets there costs it for good. If it falls, the scenario is lost."},
 		{"id": "hurt",
-			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp * 0.35,
+			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp() * 0.35,
 			"text": "Brenna is badly hurt, and here nobody can bring her back. Send her home to rest (her panel: Rest) until she has healed."},
 		{"id": "thieves",
 			"when": func() -> bool: return g.waves.wave >= 1 and r.enemy_about("thief"),

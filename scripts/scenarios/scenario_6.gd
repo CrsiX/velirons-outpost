@@ -283,7 +283,7 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary: return {"hud": ["village:gatherer", "tab:village", "dock"], "tab": "village"},
 			"until": func() -> bool: return r.mark.has("gatherer") or g.population.free_homes().is_empty()},
 		{"id": "hurt",
-			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp * 0.35,
+			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp() * 0.35,
 			"text": "Brenna is badly hurt, and here nobody can bring her back. Send her home to rest (her panel: Rest) until she has healed."},
 		{"id": "food",
 			"when": func() -> bool: return g.economy.amount("food") < 40.0,

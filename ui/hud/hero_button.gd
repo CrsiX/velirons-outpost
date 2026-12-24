@@ -54,7 +54,7 @@ static func hp_color(share: float) -> Color:
 
 ## Her share of HP (0 while she is down).
 func hp_share() -> float:
-	return 0.0 if _hero.dead else clampf(_hero.hp / maxf(_hero.max_hp, 1.0), 0.0, 1.0)
+	return 0.0 if _hero.dead else clampf(_hero.hp / maxf(_hero.max_hp(), 1.0), 0.0, 1.0)
 
 
 func _draw_health() -> void:

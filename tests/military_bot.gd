@@ -635,7 +635,7 @@ func _test_effects() -> void:
 	field.queue_free()
 	hurt.walker = null
 	var hero := game.hero
-	hero.hp = hero.max_hp * 0.4
+	hero.hp = hero.max_hp() * 0.4
 	var hero_home := hero.grid_pos
 	hero.set_grid_pos(hm[1].act_center() + Vector2(0.5, 0.5))
 	var el: Summon = SummonerBehavior.SUMMON_SCRIPT.new()

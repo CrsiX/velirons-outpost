@@ -1762,10 +1762,10 @@ func _hero_panel() -> void:
 		await _frames(10)
 		var hb := g.hud.control_named("hero")
 		for share: float in [1.0, 0.4, 0.1]:
-			h.hp = h.max_hp * share
+			h.hp = h.max_hp() * share
 			await _frames(20)
 			await shot("hp_%s_button_%d" % [o, int(share * 100)])
-		h.hp = h.max_hp
+		h.hp = h.max_hp()
 		var at := _win(hb.get_global_transform_with_canvas() * (hb.size / 2.0))
 		_mmove(at)
 		await _frames(6)
@@ -1874,10 +1874,10 @@ func _people_panel() -> void:
 		await shot("pp_%s_open" % o)
 		# A hurt villager shows its HP.
 		var hurt: Civilian = g.population.civilians[0]
-		hurt.hp = hurt.max_hp * 0.4
+		hurt.hp = hurt.max_hp() * 0.4
 		await _frames(20)
 		await shot("pp_%s_hurt" % o)
-		hurt.hp = hurt.max_hp
+		hurt.hp = hurt.max_hp()
 		var view: Button = by_text.call("View")
 		await hover.call(view)
 		await shot("pp_%s_hover_view" % o)
@@ -6741,7 +6741,7 @@ func _ghosts() -> void:
 	Engine.time_scale = 1.0
 	g.camera.focus(Iso.to_world(prey.grid_pos))
 	await _frames(10)
-	print("hunting: faded %s alpha %.2f dist %.1f prey evading %s hp %.0f/%.0f" % [(e.behavior as GhostBehavior).faded, e.modulate.a, e.grid_pos.distance_to(prey.grid_pos), prey.evading, prey.hp, prey.max_hp])
+	print("hunting: faded %s alpha %.2f dist %.1f prey evading %s hp %.0f/%.0f" % [(e.behavior as GhostBehavior).faded, e.modulate.a, e.grid_pos.distance_to(prey.grid_pos), prey.evading, prey.hp, prey.max_hp()])
 	await shot("ghost_hunting")
 	await _game_wait(2.0)
 	g.camera.focus(Iso.to_world((e.grid_pos + prey.grid_pos) / 2.0))
@@ -6980,7 +6980,7 @@ func _store_battle() -> void:
 	for i in 5:
 		foes.append(spawn.call("spiderling", lair + Vector2i(i % 3 - 1, -1 + floori(i / 3.0)), 2))
 	hero.set_mode(Hero.Mode.PROTECT)
-	hero.hp = hero.max_hp
+	hero.hp = hero.max_hp()
 	hero.set_grid_pos(Vector2(lair) + Vector2(-0.8, -0.8))
 	await _store_fast(50, 1.0)
 	# Everyone at a different point of the fight.
@@ -6990,7 +6990,7 @@ func _store_battle() -> void:
 	for k in fighters.size():
 		if k % 3 != 2:
 			fighters[k].hp = fighters[k].max_hp() * randf_range(0.35, 0.8)
-	hero.hp = hero.max_hp * 0.65
+	hero.hp = hero.max_hp() * 0.65
 	var walls: Array[Building] = []
 	walls.assign(v.buildings().filter(func(b: Building) -> bool: return b.barrier != null))
 	walls.sort_custom(func(x: Building, y: Building) -> bool: return (x.tile - gate).length_squared() < (y.tile - gate).length_squared())

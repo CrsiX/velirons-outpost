@@ -94,7 +94,7 @@ func snapshot(v: Village) -> String:
 	var hero := v.hero
 	return "Snapshot%s: hero level %d, hero XP %d, hero HP %d/%d, gold %d, food %d, materials %d, villagers %d, huts %d, military %d, buildings %d" % [
 		(" of " + v.village_name) if game.villages.size() > 1 else "",
-		hero.level + 1, hero.xp, int(hero.hp), int(hero.max_hp),
+		hero.level + 1, hero.xp, int(hero.hp), int(hero.max_hp()),
 		int(v.economy.amount("gold")), int(v.economy.amount("food")), int(v.economy.amount("materials")),
 		v.population.count(), v.intact_huts().size(), v.army.units.size(), buildings.size(),
 	]

@@ -39,7 +39,7 @@ func refresh() -> void:
 	if not is_instance_valid(civilian):
 		return
 	var s := civilian.status_text()
-	if civilian.hp < civilian.max_hp - 0.5:
-		s += "   {hp} %d / %d" % [ceili(civilian.hp), ceili(civilian.max_hp)]
+	if civilian.hp < civilian.max_hp() - 0.5:
+		s += "   {hp} %d / %d" % [ceili(civilian.hp), ceili(civilian.max_hp())]
 	status_text = IconTokens.plain_text(s)
 	status.text = IconTokens.bbcode(s, status.get_theme_font_size("normal_font_size"))

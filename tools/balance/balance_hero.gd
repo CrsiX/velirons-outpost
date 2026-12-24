@@ -141,7 +141,7 @@ func _low(h: Hero) -> bool:
 	if h.dead:
 		_resting = false
 		return false
-	var share := h.hp / maxf(h.max_hp, 1.0)
+	var share := h.hp / maxf(h.max_hp(), 1.0)
 	var below := float(_plan["rest_below"])
 	if h.xp >= int(_plan["careful_xp"]):
 		below = maxf(below, float(_plan["careful_rest_below"]))

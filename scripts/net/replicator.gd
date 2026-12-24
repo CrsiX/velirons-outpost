@@ -421,7 +421,7 @@ func _describe(n: Node) -> Array:
 				"xp": floorf(h.xp),
 				"lv": h.level,
 				"hp": snappedf(h.hp, 0.5),
-				"mhp": h.max_hp,
+				"mhp": h.max_hp(),
 				"d": h.dead,
 				"st": h.support_target.id if h.support_target else -1,
 				"s": h.status_text(),
@@ -888,7 +888,7 @@ func _apply_state(o: Object, st: Dictionary, first: bool = false) -> void:
 		h.set_meta("lv_seen", true)
 		h.level = st.get("lv", 0)
 		h.hp = st["hp"]
-		h.max_hp = st["mhp"]
+		h.base_max_hp = st["mhp"]
 		h.dead = st["d"]
 		h.support_target = game.villages[st["st"]] if st["st"] >= 0 else null
 		h.in_hall = st.get("ih", false)

@@ -198,7 +198,7 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"text": func() -> String:
 				return "%s is in danger: villagers flee home when they see an enemy, but they can be caught on the way. Watch the roads where they work." % _who(_fleeing(r))},
 		{"id": "hurt",
-			"when": func() -> bool: return g.population.civilians.any(func(c: Civilian) -> bool: return c.hp < c.max_hp and not c.dead),
+			"when": func() -> bool: return g.population.civilians.any(func(c: Civilian) -> bool: return c.hp < c.max_hp() and not c.dead),
 			"text": "A villager is hurt! They heal at home. One more blow may be the last, and here a single death ends everything."},
 		{"id": "food",
 			"when": func() -> bool: return g.population.food_per_second() < 0.0 and g.economy.amount("food") < 60.0,

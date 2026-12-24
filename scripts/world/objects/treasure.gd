@@ -158,7 +158,7 @@ static func pay(v: Village, r: Dictionary) -> String:
 				for u in v.army.units:
 					u.heal(u.max_hp())
 				if v.hero and not v.hero.dead:
-					v.hero.hp = v.hero.max_hp
+					v.hero.hp = v.hero.max_hp()
 					v.hero.changed.emit()
 				parts.append("units healed")
 			"item":  # (a campaign item: the First King's Hand)

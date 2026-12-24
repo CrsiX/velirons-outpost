@@ -21,13 +21,9 @@ var village: Village
 var hut: Hut = null
 var at_home := true
 var dead := false
-## Its max HP: its own times its hp_boost and what its village's advancements
-## add (Thick-skinned; never for the hero, see hp_share). Researching it raises
-## only the max: the current HP stays and heals at home. Written, it sets its
-## own (the base); a boost goes into hp_boost, never into this.
-var max_hp := Config.CIVILIAN_HP:
-	get:
-		return max_hp * hp_boost * (1.0 + hp_share())
+## Its own max HP, before any boost (the hero's comes from her level). What it
+## really has is max_hp(); a boost goes into hp_boost, never into this.
+var base_max_hp := Config.CIVILIAN_HP
 ## A scenario's multiplier on its max HP for a while (scenario 9's priest in the
 ## octopus's grip), back to 1 when it is over. Not saved: only a scenario sets
 ## it, and scenarios are not saved.
@@ -51,6 +47,14 @@ func walk_speed() -> float:
 	return CivilianData.find(role).speed * (1.0 + (village.walk_bonus(role) if village else 0.0))
 
 
+## Its max HP: base_max_hp times its hp_boost and what its village's
+## advancements add (Thick-skinned; never for the hero, see hp_share). Worked
+## out on each call, so researching it raises only the max: the current HP
+## stays and heals at home.
+func max_hp() -> float:
+	return base_max_hp * hp_boost * (1.0 + hp_share())
+
+
 ## The share its max HP is raised by (Thick-skinned: "civilian_hp").
 func hp_share() -> float:
 	return village.adv_bonus("civilian_hp") if village else 0.0
@@ -63,7 +67,7 @@ func setup(p_game: Game, p_role: StringName) -> void:
 	_init_sprite("unit_" + String(role))
 	set_grid_pos(Vector2(village.center))
 	_set_home(true)
-	hp = max_hp
+	hp = max_hp()
 	rest_timer = randf_range(0.2, 1.5)
 	add_to_group(Groups.OBSERVERS)
 	add_to_group("villagers")  # (enemies can hurt them; see take_damage)
@@ -123,7 +127,7 @@ func _process(delta: float) -> void:
 			_after_evade()
 		return
 	if recovering and at_home:
-		if hp < max_hp:
+		if hp < max_hp():
 			return  # (home until full, whatever its role or rest timer says)
 		recovering = false
 		_after_recover()
@@ -436,7 +440,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 		return
 	if not evading and is_exposed() and wants_to_evade():
 		_evade()
-	if not recovering and hp < Config.CIVILIAN_RECOVER_SHARE * max_hp:
+	if not recovering and hp < Config.CIVILIAN_RECOVER_SHARE * max_hp():
 		_start_recovering()
 
 
@@ -464,15 +468,21 @@ func head_home_to_recover() -> void:
 
 ## At home, hurt villagers regen their HP (recovering ones stay until full).
 func _home_regen(delta: float) -> void:
-	if at_home and hp < max_hp:
-		hp = minf(max_hp, hp + Config.CIVILIAN_REGEN * delta)
+	if not at_home:
+		return
+	var most := max_hp()
+	if hp < most:
+		hp = minf(most, hp + Config.CIVILIAN_REGEN * delta)
 		queue_redraw()
 
 
 func _draw() -> void:
-	if dead or hp >= max_hp or at_home:
+	if dead or at_home:
 		return
-	_draw_hp_bar(24.0, -44.0, 4.0, hp / max_hp, Color("3a2a10"), Color("8fd05a"))
+	var most := max_hp()
+	if hp >= most:
+		return
+	_draw_hp_bar(24.0, -44.0, 4.0, hp / most, Color("3a2a10"), Color("8fd05a"))
 
 
 ## Called by Population when this villager is killed (or retires: `note` is

@@ -422,11 +422,16 @@ func _test_effects() -> void:
 	var tough := Config.CIVILIAN_HP * (1.0 + AdvancementData.find(&"thick_skinned").civilian_hp)
 	var farmer: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "farmer")[0]
 	farmer.hp = 12.0
-	var hero_max := game.hero.max_hp
+	var hero_max := game.hero.max_hp()
 	var unit_max := ar.max_hp()
 	grant("thick_skinned")
-	check(is_equal_approx(farmer.max_hp, tough) and is_equal_approx(farmer.hp, 12.0), "Thick-skinned: a villager's max HP doubles, its HP stays (%.0f / %.0f)" % [farmer.hp, farmer.max_hp])
-	check(is_equal_approx(game.hero.max_hp, hero_max) and is_equal_approx(ar.max_hp(), unit_max), "not the hero's, not the army's")
+	check(is_equal_approx(farmer.max_hp(), tough) and is_equal_approx(farmer.hp, 12.0), "Thick-skinned: a villager's max HP doubles, its HP stays (%.0f / %.0f)" % [farmer.hp, farmer.max_hp()])
+	check(is_equal_approx(game.hero.max_hp(), hero_max) and is_equal_approx(ar.max_hp(), unit_max), "not the hero's, not the army's")
+	var own := farmer.base_max_hp
+	farmer.base_max_hp = own * 0.5
+	check(is_equal_approx(farmer.base_max_hp, own * 0.5) and is_equal_approx(farmer.max_hp(), tough * 0.5),
+		"a villager's own max HP reads back as written; Thick-skinned is added on top (%.0f of %.0f)" % [farmer.max_hp(), farmer.base_max_hp])
+	farmer.base_max_hp = own
 	var newborn: Civilian = Population.ROLE_SCRIPTS["gatherer"].new()
 	newborn.village = v
 	newborn.setup(game, "gatherer")

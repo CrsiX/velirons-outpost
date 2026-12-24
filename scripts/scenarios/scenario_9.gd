@@ -363,7 +363,7 @@ func _begin_rescue(r: ScenarioRunner) -> void:
 	var bell: Array[Dictionary] = [{"tile": quay, "to": "the harbour", "doing": "ringing the ferry bell"}]
 	p.start_rounds(bell, 600.0)
 	p.hp_boost = PRIEST_HP_X
-	p.hp = p.max_hp
+	p.hp = p.max_hp()
 	r.mark["rescue"] = true
 	g.fog.reveal(Vector2(quay), 4.0, g.player_village.id)
 	r.play_scene([
@@ -479,7 +479,7 @@ func _rescued(r: ScenarioRunner) -> void:
 		p.start_rounds(_rounds(r, false), 10.0)
 	if p:
 		p.hp_boost = 1.0
-		p.hp = minf(p.hp, p.max_hp)
+		p.hp = minf(p.hp, p.max_hp())
 	_send_octopus_home(r)
 	r.game.events.info("The priest is safe")
 	r.play_scene([
@@ -1046,7 +1046,7 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"when": func() -> bool: return r.mark.has("woken"),
 			"text": "The leviathan blasts whoever is near the water from 4.6 tiles: only level 3 watchtowers and wall towers outrange it. While it lives it sinks Pell's boats."},
 		{"id": "hurt",
-			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp * 0.35,
+			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp() * 0.35,
 			"text": "Brenna is badly hurt, and here nobody can bring her back. Send her to rest (her panel: Rest) until she has healed."},
 	]
 

@@ -106,7 +106,7 @@ func refresh() -> void:
 	if not visible or _game == null or _village == null:
 		return
 	var h := _village.hero
-	stats.text = IconTokens.bbcode("Level %d     {hp} %d / %d     {xp} %d" % [h.level + 1, int(h.hp), int(h.max_hp), h.xp], 17)
+	stats.text = IconTokens.bbcode("Level %d     {hp} %d / %d     {xp} %d" % [h.level + 1, int(h.hp), int(h.max_hp()), h.xp], 17)
 	var top := h.level >= HeroData.instance().max_level - 1
 	level_button.rich_text = "Highest level" if top else "Level up to %d  (%d {xp})" % [h.level + 2, h.level_up_cost()]
 	level_button.disabled = top or not h.can_level_up() or h.village != _game.player_village

@@ -754,7 +754,7 @@ static func _restore_civilian(game: Game, d: Dictionary, field: Array[Civilian])
 		Population.move_in(civ, lives)
 	game.world.objects.add_child(civ)
 	v.population.civilians.append(civ)
-	civ.hp = clampf(float(d["hp"]), 1.0, civ.max_hp)
+	civ.hp = clampf(float(d["hp"]), 1.0, civ.max_hp())
 	civ.recovering = bool(d["rec"])
 	Poison.restore(civ, d["po"])
 	var pos: Vector2 = d["pos"]
@@ -819,7 +819,7 @@ static func _restore_hero(game: Game, h: Hero, d: Dictionary, field: Array[Civil
 	h.nid = int(d["n"])
 	game.register_as(h, h.nid)
 	h.level = int(d["lvl"])
-	h.max_hp = HeroData.instance().hp_at(h.level)
+	h.base_max_hp = HeroData.instance().hp_at(h.level)
 	h.xp = float(d["xp"])
 	h.mode = int(d["mode"]) as Hero.Mode
 	var sup := int(d["sup"])
@@ -843,7 +843,7 @@ static func _restore_hero(game: Game, h: Hero, d: Dictionary, field: Array[Civil
 			h.remove_from_group(group)
 		h.visible = false
 		return
-	h.hp = clampf(float(d["hp"]), 1.0, h.max_hp)
+	h.hp = clampf(float(d["hp"]), 1.0, h.max_hp())
 	Poison.restore(h, d["po"])
 	h.set_grid_pos(d["pos"])
 	h._set_home(bool(d["home"]))

@@ -189,9 +189,9 @@ func _test_hero_bar() -> void:
 	check(hud.top_bar.hero_button.get_node_or_null("HealthBar") != null and hud.top_bar.hero_button.health_bar.size.y >= 6.0, "the hero button has a health bar along its bottom (%.0f px)" % hud.top_bar.hero_button.health_bar.size.y)
 	check(HeroButton.hp_color(1.0) == HeroButton.hp_color(0.5) and HeroButton.hp_color(0.49) == HeroButton.hp_color(0.2) and HeroButton.hp_color(0.19) != HeroButton.hp_color(0.2) and HeroButton.hp_color(0.5) != HeroButton.hp_color(0.49), "green from 50 %, yellow from 20 %, red below")
 	var h := game.hero
-	h.hp = h.max_hp * 0.3
+	h.hp = h.max_hp() * 0.3
 	check(is_equal_approx(hud.top_bar.hero_button.hp_share(), 0.3), "it shows her share of HP")
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 
 
 func _test_people() -> void:

@@ -548,7 +548,7 @@ func _test_fight_first() -> void:
 	gob.hp = 1e6
 	await wait_until(func() -> bool: return gob.siege.breach == g, 40.0)
 	var hero := game.hero
-	hero.max_hp = 1e6
+	hero.base_max_hp = 1e6
 	hero.hp = 1e6
 	_bench_hero(false)
 	hero.set_grid_pos(gob.grid_pos + Vector2(0.4, 0.0))
@@ -559,8 +559,8 @@ func _test_fight_first() -> void:
 	_bench_hero(true)
 	await clear_enemies()
 	hero.hp = 100.0
-	hero.max_hp = HeroData.instance().hp_at(hero.level)
-	hero.hp = hero.max_hp
+	hero.base_max_hp = HeroData.instance().hp_at(hero.level)
+	hero.hp = hero.max_hp()
 	reset_village()
 
 

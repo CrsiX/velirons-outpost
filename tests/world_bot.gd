@@ -287,7 +287,7 @@ func _test_game() -> void:
 	check(free_t.visible, "found objects show up on the map")
 
 	# The hero loots in Explore mode and carries the loot home.
-	hero.max_hp = 5000.0
+	hero.base_max_hp = 5000.0
 	hero.hp = 5000.0
 	var gold0 := game.economy.amount("gold")
 	var job: HeroExploreJob = hero.jobs[Hero.Mode.EXPLORE]
@@ -353,7 +353,7 @@ func _test_game() -> void:
 			(runner as Explorer).job.release()
 			(runner as Explorer).job.state = ExploreJob.State.RESTING
 		runner.arrive_home()
-		runner.hp = runner.max_hp
+		runner.hp = runner.max_hp()
 		check(far_camp.info()["actions"].any(func(a: Dictionary) -> bool: return a["label"] == "Attack with the hero"), "and its panel offers Attack with the hero")
 		# Fled from them on the way to some fog: that fog waits while they live (the way runs past them).
 		if runner is Explorer:
@@ -380,11 +380,11 @@ func _test_game() -> void:
 	# A mode button is a new order: she gives the camp up (also Rest: home, and she heals there).
 	game.command("attack_camp", {"camp": camp.nid})
 	await wait(1.0)
-	hero.hp = hero.max_hp - 20.0  # (the bot gave her a lot of HP: 20 to heal back)
+	hero.hp = hero.max_hp() - 20.0  # (the bot gave her a lot of HP: 20 to heal back)
 	hero.set_mode(Hero.Mode.REST)
 	check(hero.camp_target == null and logs.any(func(l: String) -> bool: return "gives up on the" in l), "on the way, a mode button (Rest) cancels the camp order")
-	var healed := await wait_until(func() -> bool: return hero.at_home and hero.hp >= hero.max_hp, 90.0)
-	check(healed, "and resting at home she heals to full (%.0f / %.0f HP, home %s, at %s, mode %d, %.2fx)" % [hero.hp, hero.max_hp, hero.at_home, str(hero.grid_pos.snapped(Vector2(0.1, 0.1))), hero.mode, Engine.time_scale])
+	var healed := await wait_until(func() -> bool: return hero.at_home and hero.hp >= hero.max_hp(), 90.0)
+	check(healed, "and resting at home she heals to full (%.0f / %.0f HP, home %s, at %s, mode %d, %.2fx)" % [hero.hp, hero.max_hp(), hero.at_home, str(hero.grid_pos.snapped(Vector2(0.1, 0.1))), hero.mode, Engine.time_scale])
 	hero.set_mode(Hero.Mode.PROTECT)
 	# Monsters she can't get at: she gives the order up after camp_give_up s (she isn't stuck).
 	var rock := Vector2i(-1, -1)
@@ -551,7 +551,7 @@ func _test_game() -> void:
 	var cost := hero.level_up_cost()
 	hero.xp = cost + 7
 	var up := game.command("hero_level_up")
-	check(up["ok"] and hero.level == 1 and hero.xp == 7 and is_equal_approx(hero.max_hp, HeroData.instance().hp_at(1)) and HeroData.instance().damage_at(1) > HeroData.instance().damage_at(0), "spending %d XP she reaches level 2: %d HP, %.0f damage" % [cost, int(hero.max_hp), HeroData.instance().damage_at(1)])
+	check(up["ok"] and hero.level == 1 and hero.xp == 7 and is_equal_approx(hero.max_hp(), HeroData.instance().hp_at(1)) and HeroData.instance().damage_at(1) > HeroData.instance().damage_at(0), "spending %d XP she reaches level 2: %d HP, %.0f damage" % [cost, int(hero.max_hp()), HeroData.instance().damage_at(1)])
 	var fx := hero.get_node_or_null("LevelUpFx")
 	check(fx != null and fx.get_child_count() == 3 and (fx.get_child(1) as Sprite2D).texture == Art.tex("levelup_chevrons"), "glowing chevrons rise over her head")
 	var y0: float = fx.position.y if fx else 0.0

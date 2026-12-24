@@ -200,7 +200,7 @@ func _single() -> void:
 	h.xp = 400
 	h.level_up()
 	h.xp = 33
-	h.hp = h.max_hp - 5.0
+	h.hp = h.max_hp() - 5.0
 	h.set_mode(Hero.Mode.EXPLORE)
 	h.set_grid_pos(Vector2(c + Vector2i(4, 4)))
 	h._set_home(false)

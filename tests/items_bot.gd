@@ -73,7 +73,7 @@ func give(id: String) -> Dictionary:
 
 
 func reset_hero() -> void:
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	h.target = null
 	h.set_grid_pos(Vector2(h.home()))
 	h._set_home(true)
@@ -123,9 +123,9 @@ func _test_defaults() -> void:
 	check(is_equal_approx((h.jobs[Hero.Mode.BUILD] as BuildJob).efficiency, spec.build_efficiency)
 		and is_equal_approx((h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).reveal, spec.explore_reveal)
 		and (h.jobs[Hero.Mode.GATHER] as GatherJob).capacity == spec.gather_capacity, "defaults: her jobs as before")
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	h.take_damage(10.0, e, Damage.Category.MELEE)
-	check(is_equal_approx(h.max_hp - h.hp, 10.0), "defaults: a hit hurts her in full")
+	check(is_equal_approx(h.max_hp() - h.hp, 10.0), "defaults: a hit hurts her in full")
 	var xp := h.xp
 	h.on_action(HeroData.XpAction.KILL)
 	check(h.xp - xp == HeroData.instance().xp_kill, "defaults: XP as before")
@@ -217,7 +217,7 @@ func _test_weapons() -> void:
 	var dealt := before - g.hp
 	check(is_equal_approx(h.hp, 10.0 + dealt * ItemData.find(&"cleaver").lifesteal), "cleaver: she heals %s of %s dealt" % [str(h.hp - 10.0), str(dealt)])
 	kill(g)
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	# Mace: the enemy behind takes a share.
 	wear(["mace"])
 	var front := spawn("goblin", home + Vector2(0.7, 0))
@@ -290,38 +290,38 @@ func _test_weapons() -> void:
 func _test_armour() -> void:
 	var e := spawn("goblin", Vector2(h.home()) + Vector2(3, 0))
 	wear(["full_plate"])
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	h.take_damage(10.0, e, Damage.Category.MELEE)
-	check(is_equal_approx(h.max_hp - h.hp, 10.0 * ItemData.find(&"full_plate").taken) and is_equal_approx(h.speed, HeroData.instance().speed * ItemData.find(&"full_plate").speed), "full plate: less damage, slower")
+	check(is_equal_approx(h.max_hp() - h.hp, 10.0 * ItemData.find(&"full_plate").taken) and is_equal_approx(h.speed, HeroData.instance().speed * ItemData.find(&"full_plate").speed), "full plate: less damage, slower")
 	wear(["full_plate", "swift_boots"])
 	check(is_equal_approx(h.speed, HeroData.instance().speed * 0.8 * 1.25), "full plate and swift boots: speed factors multiply")
 	wear(["bearskin"])
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	h.take_damage(10.0, e, Damage.Category.MELEE)
-	check(is_equal_approx(h.max_hp - h.hp, 10.0 * ItemData.find(&"bearskin").taken), "bearskin: more damage taken")
+	check(is_equal_approx(h.max_hp() - h.hp, 10.0 * ItemData.find(&"bearskin").taken), "bearskin: more damage taken")
 	h.take_damage(10.0, e, Damage.Category.PURE)
-	check(is_equal_approx(h.max_hp - h.hp, 10.0 * ItemData.find(&"bearskin").taken + 10.0), "pure damage is never scaled")
+	check(is_equal_approx(h.max_hp() - h.hp, 10.0 * ItemData.find(&"bearskin").taken + 10.0), "pure damage is never scaled")
 	for pair in [["buckler", Damage.Category.MELEE], ["buckler", Damage.Category.PROJECTILE], ["magical_shield", Damage.Category.MAGICAL]]:
 		wear([pair[0]])
 		var cat: Damage.Category = pair[1]
 		var blocked := 0
 		for i in 400:
-			h.hp = h.max_hp
+			h.hp = h.max_hp()
 			h.take_damage(1.0, e, cat)
-			if h.hp >= h.max_hp:
+			if h.hp >= h.max_hp():
 				blocked += 1
 		var want: float = ItemData.find(pair[0]).block.chance(cat)
 		check(absf(blocked / 400.0 - want) < 0.08, "%s: blocks about %d %% of %s hits whole (%d of 400)" % [pair[0], int(want * 100.0), Damage.id(cat), blocked])
 	wear(["buckler"])
 	var hits := 0
 	for i in 100:
-		h.hp = h.max_hp
+		h.hp = h.max_hp()
 		h.take_damage(1.0, e, Damage.Category.MAGICAL)
-		if h.hp < h.max_hp:
+		if h.hp < h.max_hp():
 			hits += 1
 	check(hits == 100, "a buckler blocks no magic")
 	wear(["thorn_mail"])
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	var eh := e.hp
 	h.take_damage(10.0, e, Damage.Category.MELEE)
 	check(is_equal_approx(eh - e.hp, 10.0 * ItemData.find(&"thorn_mail").thorns), "thorn mail: a share of a melee hit back")
@@ -330,16 +330,16 @@ func _test_armour() -> void:
 	check(e.hp == eh, "thorn mail: nothing back from a spell")
 	kill(e)
 	wear([])
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 
 
 func _test_accessories() -> void:
 	var home := Vector2(h.home())
 	var e := spawn("goblin", home + Vector2(3, 0))
 	wear(["rose_necklace"])
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	h.take_damage(10.0, e, Damage.Category.POISON)
-	check(is_equal_approx(h.max_hp - h.hp, 10.0 * ItemData.find(&"rose_necklace").resist.poison), "rose necklace: poison hurts less")
+	check(is_equal_approx(h.max_hp() - h.hp, 10.0 * ItemData.find(&"rose_necklace").resist.poison), "rose necklace: poison hurts less")
 	kill(e)
 	wear(["gatherers_satchel"])
 	check((h.jobs[Hero.Mode.GATHER] as GatherJob).capacity == roundi(HeroData.instance().gather_capacity * ItemData.find(&"gatherers_satchel").gather), "gatherer's satchel: she carries more")
@@ -422,9 +422,9 @@ func _test_movement() -> void:
 				rock = t
 	check(rock != Vector2i(-1, -1) and not p.free_open(rock), "feather boots: never over mountains or other impassable ground")
 	var e := spawn("gargoyle", Vector2(h.home()) + Vector2(2, 0))
-	h.hp = h.max_hp
+	h.hp = h.max_hp()
 	h.take_damage(5.0, e, Damage.Category.MELEE)
-	check(e.flies() and is_equal_approx(h.max_hp - h.hp, 5.0 * ItemData.find(&"feather_boots").flyer_taken), "feather boots: flyers hit her harder")
+	check(e.flies() and is_equal_approx(h.max_hp() - h.hp, 5.0 * ItemData.find(&"feather_boots").flyer_taken), "feather boots: flyers hit her harder")
 	kill(e)
 	h.set_grid_pos(Vector2(forest))
 	check(is_equal_approx(h._walk_factor(), 1.0), "feather boots: no ground slows her")

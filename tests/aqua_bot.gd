@@ -209,7 +209,7 @@ func outside(at: Vector2) -> Civilian:
 		return null
 	civ.process_mode = Node.PROCESS_MODE_DISABLED
 	civ._set_home(false)
-	civ.hp = civ.max_hp
+	civ.hp = civ.max_hp()
 	civ.set_grid_pos(at)
 	return civ
 
@@ -606,8 +606,8 @@ func _test_octopus() -> void:
 	# A grabbed villager dragged under drowns.
 	var pop := game.player_village.population.count()
 	var c := outside(Vector2(shore))
-	c.max_hp = 1000.0  # (tough enough to be dragged all the way in, not hurt to death first)
-	c.hp = c.max_hp
+	c.base_max_hp = 1000.0  # (tough enough to be dragged all the way in, not hurt to death first)
+	c.hp = c.max_hp()
 	var drowned := await wait_until(func() -> bool: return c.dead, 30.0)
 	check(drowned and game.player_village.population.count() == pop - 1, "a villager dragged into deep water drowns")
 	check(logs.any(func(l: String) -> bool: return "drowned" in l), "the log says so")

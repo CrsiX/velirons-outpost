@@ -101,8 +101,8 @@ func setup_hero(p_game: Game, p_village: Village) -> void:
 	role = "hero"
 	var spec := HeroData.instance()
 	speed = walk_speed()
-	max_hp = spec.hp_at(0)
-	hp = max_hp
+	base_max_hp = spec.hp_at(0)
+	hp = max_hp()
 	_init_sprite(art_name(village.color, game.villages.size()))
 	look = HeroLook.new(self)
 	UnitFx.add_halo(sprite, game, func() -> Vector2: return grid_pos)
@@ -344,7 +344,7 @@ func on_action(action: HeroData.XpAction, factor: float = 1.0) -> void:
 ## of her max HP up, rising in a straight line to low_hp_xp_top at 0 HP.
 func combat_xp_factor() -> float:
 	var below := HeroData.instance().low_hp_xp_below
-	var share := hp / maxf(max_hp, 0.001)
+	var share := hp / maxf(max_hp(), 0.001)
 	if share >= below or below <= 0.0:
 		return 1.0
 	return lerpf(HeroData.instance().low_hp_xp_top, 1.0, clampf(share / below, 0.0, 1.0))
@@ -423,14 +423,14 @@ func _job_idle() -> bool:
 func _regen(delta: float) -> void:
 	var idle := at_home and not evading and not is_instance_valid(target) and grid_pos.distance_to(Vector2(home())) < 0.2
 	_idle_time = _idle_time + delta if idle else 0.0
-	_note_hall_heal(in_hall and _idle_time >= HeroData.instance().rest_delay and hp < max_hp)
-	if _idle_time < HeroData.instance().rest_delay or hp >= max_hp:
+	_note_hall_heal(in_hall and _idle_time >= HeroData.instance().rest_delay and hp < max_hp())
+	if _idle_time < HeroData.instance().rest_delay or hp >= max_hp():
 		return
-	hp = minf(max_hp, hp + (hall_regen() if in_hall else HeroData.instance().rest_regen) * delta)
+	hp = minf(max_hp(), hp + (hall_regen() if in_hall else HeroData.instance().rest_regen) * delta)
 	queue_redraw()
-	hp = minf(max_hp, hp + village.relic_bonus("hero_rest") * delta)  # (a hearth stone)
-	if hp >= max_hp:
-		village.events.debug("the hero is fully rested (%d HP)" % int(max_hp))
+	hp = minf(max_hp(), hp + village.relic_bonus("hero_rest") * delta)  # (a hearth stone)
+	if hp >= max_hp():
+		village.events.debug("the hero is fully rested (%d HP)" % int(max_hp()))
 	changed.emit()
 
 
@@ -440,10 +440,10 @@ func _note_hall_heal(on: bool) -> void:
 		return
 	_hall_healing = on
 	if on:
-		village.events.debug("the hero starts healing in the town hall (%.1f HP/s, %d / %d HP)" % [hall_regen() + village.relic_bonus("hero_rest"), int(hp), int(max_hp)])
+		village.events.debug("the hero starts healing in the town hall (%.1f HP/s, %d / %d HP)" % [hall_regen() + village.relic_bonus("hero_rest"), int(hp), int(max_hp())])
 		return
-	var why := "full HP" if hp >= max_hp else ("she is down" if dead else ("she left it" if not in_hall else "interrupted"))
-	village.events.debug("the hero stops healing in the town hall: %s (%d / %d HP)" % [why, int(hp), int(max_hp)])
+	var why := "full HP" if hp >= max_hp() else ("she is down" if dead else ("she left it" if not in_hall else "interrupted"))
+	village.events.debug("the hero stops healing in the town hall: %s (%d / %d HP)" % [why, int(hp), int(max_hp())])
 
 
 ## Fights with a melee weapon (anything but thrown axes): what critical hits need.
@@ -453,7 +453,7 @@ func has_melee_weapon() -> bool:
 
 ## HP per second resting inside the town hall: max(max HP x hall_regen_share, hall_regen_min).
 func hall_regen() -> float:
-	return maxf(max_hp * HeroData.instance().hall_regen_share, HeroData.instance().hall_regen_min)
+	return maxf(max_hp() * HeroData.instance().hall_regen_share, HeroData.instance().hall_regen_min)
 
 
 ## Rest mode at home in her own village goes into its town hall (unless it is
@@ -913,12 +913,12 @@ func level_up() -> bool:
 	if not can_level_up():
 		return false
 	xp -= level_up_cost()
-	var old_max := max_hp
+	var old_max := max_hp()
 	level += 1
-	max_hp = HeroData.instance().hp_at(level)
+	base_max_hp = HeroData.instance().hp_at(level)
 	if not dead:
-		hp = minf(max_hp, hp + max_hp - old_max)
-	village.events.info("The hero reached level %d: %d HP, %d damage" % [level + 1, int(max_hp), int(HeroData.instance().damage_at(level))])
+		hp = minf(max_hp(), hp + max_hp() - old_max)
+	village.events.info("The hero reached level %d: %d HP, %d damage" % [level + 1, int(max_hp()), int(HeroData.instance().damage_at(level))])
 	float_text("Level %d!" % (level + 1), UiTheme.GOLD)
 	play_level_up_fx()
 	village.sound("build")
@@ -1170,7 +1170,7 @@ func _downed(source = null) -> void:
 
 func revive() -> void:
 	dead = false
-	hp = max_hp
+	hp = max_hp()
 	set_grid_pos(Vector2(village.center if home_override == Vector2i(-1, -1) else home_override))  # (at home, even in Support mode)
 	path = PackedVector2Array()
 	at_home = true
@@ -1203,7 +1203,7 @@ func status() -> String:
 			if not at_home:
 				return "walking back to rest"
 			var where := "in the town hall" if in_hall else "in the centre"
-			return "resting %s (HP recovering)" % where if hp < max_hp else "resting %s (full HP)" % where
+			return "resting %s (HP recovering)" % where if hp < max_hp() else "resting %s (full HP)" % where
 		Mode.TRAIN:
 			if xp <= 0:
 				return "at the training grounds: no XP left to pass on"
@@ -1214,9 +1214,9 @@ func status() -> String:
 
 
 func _draw() -> void:
-	if dead or hp >= max_hp:
+	if dead or hp >= max_hp():
 		return
-	_draw_hp_bar(30.0, -52.0, 5.0, hp / max_hp, Color("3a2a10"), Color("e8c040"))
+	_draw_hp_bar(30.0, -52.0, 5.0, hp / max_hp(), Color("3a2a10"), Color("e8c040"))
 
 
 # --- equipment (docs/items-design.md) -------------------------------------------------------
@@ -1381,7 +1381,7 @@ func _land_blow(foe: Enemy, dmg: float) -> void:
 		struck.append(h[0])
 	look.blow_fx(foe, struck)
 	if eq(&"lifesteal") > 0.0 and dealt > 0.0:
-		hp = minf(max_hp, hp + dealt * eq(&"lifesteal"))
+		hp = minf(max_hp(), hp + dealt * eq(&"lifesteal"))
 		queue_redraw()
 		changed.emit()
 
