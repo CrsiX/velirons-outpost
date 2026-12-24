@@ -5,12 +5,12 @@
 #
 #   tools/bot_save.sh <map-seed> <map-type> <difficulty 0-2> <last-wave> <save-file>
 #
-#   map-type    temperate, highlands, coast, desert, volcanic or random (data/map_types/)
+#   map-type    a map type (data/map_types/) or random; the balancing bot checks it
 #   difficulty  0 easy, 1 normal, 2 hard
 #   last-wave   the save is made after this wave is survived (between waves)
 #   save-file   where the save goes (".vsave" is added if it has no extension)
 #
-# Godot: $GODOT, else bin/Godot_v4.7.2-stable_linux.x86_64. Exits 1 if the
+# Godot: $GODOT, else `godot` or `godot4` from the PATH. Exits 1 if the
 # village falls (or the game stalls) before the last wave: then nothing is saved.
 set -euo pipefail
 
@@ -20,12 +20,15 @@ if [ $# -ne 5 ]; then
 fi
 seed=$1 map=$2 diff=$3 last=$4 out=$5
 root=$(cd "$(dirname "$0")/.." && pwd)
-godot=${GODOT:-$root/bin/Godot_v4.7.2-stable_linux.x86_64}
+godot=${GODOT:-$(command -v godot || command -v godot4 || true)}
+if [[ -z "$godot" ]]; then
+	echo "Godot not found: set GODOT=/path/to/godot" >&2
+	exit 2
+fi
 
 [[ $seed =~ ^[0-9]+$ ]] || { echo "map-seed must be a number" >&2; exit 2; }
 [[ $last =~ ^[1-9][0-9]*$ ]] || { echo "last-wave must be 1 or more" >&2; exit 2; }
 case $diff in 0) diff=easy ;; 1) diff=normal ;; 2) diff=hard ;; *) echo "difficulty must be 0, 1 or 2" >&2; exit 2 ;; esac
-case $map in temperate|highlands|coast|desert|volcanic|random) ;; *) echo "unknown map type: $map" >&2; exit 2 ;; esac
 [[ $(basename "$out") == *.* ]] || out=$out.vsave
 mkdir -p "$(dirname "$out")"
 out=$(cd "$(dirname "$out")" && pwd)/$(basename "$out")

@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       maps:
-        description: "Map types, comma separated (temperate highlands coast desert volcanic random)"
+        description: "Map types, comma separated: data/map_types/ file names, random, or all (every type)"
         type: string
         default: "temperate,highlands,coast,desert,volcanic"
       seeds:

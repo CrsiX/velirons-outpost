@@ -57,6 +57,7 @@ func _ready() -> void:
 func _main() -> void:
 	var cli := CliArgs.parse("res://tools/balance_bot.tscn -- [options]", OPTIONS)
 	cli.help = _help()
+	_check_maps(cli)
 	if cli.stop(get_tree()):
 		return
 	_args = cli.values()
@@ -170,6 +171,19 @@ func _list(key: String, all: Array, default: Array) -> Array:
 	if raw == "all":
 		return all
 	return Array(raw.split(",", false))
+
+
+## Refuses a --map entry that is neither a map type (data/map_types/) nor
+## "random": Settings.resolve_map_type would quietly play some other type.
+func _check_maps(cli: CliArgs) -> void:
+	var raw := cli.text("map")
+	if raw == "all":
+		return
+	var known := MapTypeData.keys()
+	known.append("random")
+	for m in raw.split(",", false):
+		if not m in known:
+			cli.fail("--map: unknown map type \"%s\" (have: %s)" % [m, ", ".join(known)])
 
 
 func _seeds() -> Array:
