@@ -26,6 +26,11 @@ const CORPSE_SCRIPT := preload("res://scripts/units/corpse.gd")
 const CARAVAN_SCRIPT := preload("res://scripts/units/caravan.gd")
 const TRADE_CARAVAN_SCRIPT := preload("res://scripts/units/trade_caravan.gd")
 
+## Deliberate debug output: with the NET_DEBUG environment variable set, the host prints
+## each snapshot's size and the client how long applying one took. Read once, when the
+## script loads, not on every snapshot.
+static var _debug := OS.has_environment("NET_DEBUG")
+
 var game: Game
 var hosting := false
 var _timer := 0.0
@@ -178,7 +183,7 @@ func _process(delta: float) -> void:
 		if not _peers.has(id):
 			reset_peer(id)
 		var snap := _snapshot_for(id, all)
-		if OS.has_environment("NET_DEBUG"):
+		if _debug:
 			print("snapshot to %d: %d bytes, %d spawns" % [id, var_to_bytes(snap).size(), (snap["sp"] as Array).size()])
 		Net.send_snapshot(id, snap)
 
@@ -407,7 +412,7 @@ func _unit_state(u: Unit) -> Dictionary:
 func apply(d: Dictionary) -> void:
 	var t0 := Time.get_ticks_msec()
 	_apply(d)
-	if OS.has_environment("NET_DEBUG"):
+	if _debug:
 		print("applied snapshot in %d ms (%d spawns)" % [Time.get_ticks_msec() - t0, (d.get("sp", []) as Array).size()])
 
 

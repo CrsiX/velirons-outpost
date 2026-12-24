@@ -31,4 +31,4 @@ Design reasoning: `docs/multiplayer-design.md`, `docs/save-design.md`.
 - Scenarios can't be saved. Co-op saves load only in the lobby (the host assigns each player a saved village).
 - Co-op map rules: each village has its own slice, spawns and fog; a village falls and can stand again; help is sent by caravan (resources) or walking units, with a tax.
 - **Lobby RPCs:** one lobby change sends `_lobby_state` once (helpers that undo a map file or a save, `_clear_custom_map` / `_clear_resume`, send only their own RPC and leave the broadcast to their caller); a `set_map` that changes nothing sends nothing. A client can hear a map or save before the slots that go with it, so the lobby never indexes a save's villages by a slot unchecked. RPC functions take no default arguments.
-- Net tests: `tests/run_net_test.sh <path to gd>` runs generated, custom-map and resumed-save variants.
+- Net tests: `tests/run_net_test.sh <path to gd>` runs generated, custom-map and resumed-save variants. With `NET_DEBUG` set in the environment, `Replicator` prints each snapshot's size (host) and how long applying it took (client); the flag is read once, when the script loads.
