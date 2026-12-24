@@ -89,6 +89,7 @@ Don't interleave constants with variables (a `preload` beside the `var` that hol
 - Resources loaded from `data/` are shared and read-only at runtime (`gdscript-gotchas.md`); `duplicate()` before changing one for a single unit.
 - `preload` (a `const`) for what a script always needs; `load` / `ResourceLoader` only for what is chosen at runtime.
 - Custom resources get a `class_name`, typed `@export`s and a header doc; they open in the inspector and diff as text (`.tres`). Binary `.res` only for generated bulk data nobody edits by hand (the baked title maps, `data/title_maps/`).
+- Shaders are `.gdshader` files beside the feature that uses them (`ui/common/grayscale.gdshader`, `scripts/world/water.gdshader`), never code in a string: the editor checks and highlights them and every user shares one compiled shader. A shader's looks are `ShaderMaterial` `.tres` files next to it (`water_material.tres`, `lava_material.tres`) whose parameters are those looks' tunables; they are shared (`gdscript-gotchas.md`).
 
 ## What review looks for beyond lint
 

@@ -126,6 +126,9 @@ water (§4.1).
   small food bonus.
 - Fog and sight are unchanged (water is terrain like any other).
 - Art: a light shimmer shader on the water layer and a foam rim at the shore.
+  Water and lava share the one shader (`scripts/world/water.gdshader`); each is
+  a material file beside it whose parameters set how strong and slow its wave
+  is, so the look is tuned in the inspector with a live preview, not in code.
 
 ## 7. Mountains and volcanoes
 

@@ -1,26 +1,14 @@
 class_name WaterLayer
 extends Node2D
 ## Deep and shallow water, or lava (`lava = true`), drawn once over the ground
-## (docs/world-design.md §6.5). A small shader makes it shimmer: a slow wave
-## of brightness across the surface (lava: a stronger, slower glow).
+## (docs/world-design.md §6.5). A small shader (`water.gdshader`) makes it
+## shimmer: a slow wave of brightness across the surface (lava: a stronger,
+## slower glow). Each look is a shared material file whose parameters are its
+## tunables, so every layer uses one compiled shader.
 ## Tiles under bridges and fords are drawn too; the top layer covers them.
 
-const SHADER := """
-shader_type canvas_item;
-uniform float strength = 0.07;
-uniform float speed = 1.2;
-varying vec2 wpos;
-void vertex() {
-	wpos = VERTEX;
-}
-void fragment() {
-	vec4 c = texture(TEXTURE, UV) * COLOR;
-	float w = sin(TIME * speed + wpos.x * 0.021 + wpos.y * 0.034) * 0.5
-		+ sin(TIME * speed * 0.63 - wpos.x * 0.013 + wpos.y * 0.017) * 0.5;
-	c.rgb *= 1.0 + strength * w;
-	COLOR = c;
-}
-"""
+const WATER_MATERIAL := preload("res://scripts/world/water_material.tres")
+const LAVA_MATERIAL := preload("res://scripts/world/lava_material.tres")
 
 var map: MapData
 var lava := false
@@ -29,13 +17,7 @@ var lava := false
 func setup(p_map: MapData, p_lava: bool) -> void:
 	map = p_map
 	lava = p_lava
-	var mat := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = SHADER
-	mat.shader = sh
-	mat.set_shader_parameter("strength", 0.22 if lava else 0.07)
-	mat.set_shader_parameter("speed", 0.8 if lava else 1.2)
-	material = mat
+	material = LAVA_MATERIAL if lava else WATER_MATERIAL
 	queue_redraw()
 
 
