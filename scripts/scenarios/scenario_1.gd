@@ -105,7 +105,7 @@ func outro(r: ScenarioRunner) -> Array[Dictionary]:
 	var stop: Vector2 = r.at(cart_path[-1]) if not cart_path.is_empty() else r.at(r.game.player_village.center)
 	var cart := [null]
 	return [
-		{"do": func() -> void:
+		{"do": func() -> void:  # (keep it first, ahead of any await: a skip can't drop it then)
 			r.dusk(4.0)
 			for t in road:
 				r.game.fog.reveal(Vector2(t), 2.0, r.game.player_village.id)

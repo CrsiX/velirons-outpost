@@ -183,13 +183,13 @@ func on_wave_finished(r: ScenarioRunner, n: int) -> void:
 		6:
 			r.show_journal("Foreign coins", COINS)
 			r.journal.closed.connect(func() -> void:
+				r.game.events.info("The paymasters send more thieves: watch the warehouse")  # (before the scene: a skip drops its steps)
 				r.play_scene([
 					{"camera": r.at(c) + Vector2(0, -40), "zoom": 1.1, "time": 1.0},
 					{"say": "pell", "text": "The gatherers caught one of the thieves alive. That purse was in his pocket."},
 					{"say": "wenna", "text": "Three mints, and none of them ours. Someone is paying Renegades to choke the last free market on the coast."},
 					{"say": "brenna", "text": "Or someone wants us to think so. Keep the purse, Wenna. I'd like to know where it leads."},
 					{"say": "wenna", "text": "Whoever it is, they know we've seen through it now. They'll send more. Twice as many thieves, or more, if I know paymasters."},
-					{"do": func() -> void: r.game.events.info("The paymasters send more thieves: watch the warehouse")},
 				]), CONNECT_ONE_SHOT)
 
 

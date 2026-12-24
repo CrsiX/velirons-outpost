@@ -98,7 +98,10 @@ func cmd(type: String, args: Dictionary = {}) -> Dictionary:
 	return r
 
 
-func _new_game(n := 1) -> void:
+## A new game of scenario `n`. `skip_intro`: the intro is skipped in its
+## first frame, so none of its steps but the first runs (what the scenario
+## needs must not ride on them: docs/scenario-system-design.md).
+func _new_game(n := 1, skip_intro := false) -> void:
 	named.clear()
 	if is_instance_valid(game):
 		game.queue_free()
@@ -106,6 +109,13 @@ func _new_game(n := 1) -> void:
 	Engine.time_scale = 1.0
 	Settings.scenario_next = n
 	game = load("res://scenes/main.tscn").instantiate()
+	if skip_intro:
+		var on_child := [Callable()]
+		on_child[0] = func(c: Node) -> void:
+			if c is Cutscene:
+				game.child_entered_tree.disconnect(on_child[0])
+				(c as Cutscene).skip.call_deferred()  # (once play() has started it)
+		game.child_entered_tree.connect(on_child[0])
 	add_child(game)
 	await frames(3)
 	sc = game.scenario
@@ -1321,6 +1331,19 @@ func _scenario_4() -> void:
 	await frames(3)
 	check(game.game_over and game.hud.end_screen.subtitle.text.contains("nobody can bring her back"), "Brenna is downed: lost (%s)" % game.hud.end_screen.subtitle.text)
 
+	print("-- scenario 4: the coins' talk skipped")
+	await _new_game(4)
+	check(await wait_until(func() -> bool: return sc.cutscene != null, 10.0), "(the intro)")
+	await _skip_scene()
+	var log_lines: Array[String] = []
+	game.events.logged.connect(func(_l: int, text: String) -> void: log_lines.append(text))
+	sc.spec.on_wave_finished(sc, 6)
+	check(await wait_until(func() -> bool: return sc.journal != null and sc.journal.visible, 5.0), "after wave 6: the coins' page")
+	_close_journal()
+	check(await wait_until(func() -> bool: return sc.cutscene != null, 5.0), "then Wenna's talk")
+	await _skip_scene()
+	check(sc.cutscene == null and log_lines.any(func(t: String) -> bool: return t.contains("paymasters send more thieves")), "skipped at once, it still logs the warning (%s)" % str(log_lines))
+
 
 # --- scenario 5: The Betrayal ------------------------------------------------------------------
 
@@ -1938,6 +1961,11 @@ func _scenario_8() -> void:
 	await frames(2)
 	await _watch(sc.cutscene, 0)
 	check(await wait_until(func() -> bool: return game.game_over, 3.0) and game.hud.end_screen.subtitle.text.contains("Rhodri's side"), "going back to Rhodri loses (%s)" % game.hud.end_screen.subtitle.text)
+
+	print("-- scenario 8: the intro skipped at once")
+	await _new_game(8, true)
+	check(await wait_until(func() -> bool: return sc.phase != ScenarioRunner.Phase.INTRO, 10.0) and sc.cutscene == null, "(the intro skipped in its first frame)")
+	check(game.get_node_or_null("Dusk") != null, "the capital is still by night")
 
 	print("-- scenario 8: the Legion's kinds")
 	await _new_game(8)
@@ -2781,6 +2809,11 @@ func _scenario_10() -> void:
 	await _watch(sc.cutscene, 0)
 	check(await wait_until(func() -> bool: return game.game_over, 3.0) and game.hud.end_screen.subtitle.text.contains("opened the gates"), "surrendering loses (%s)" % game.hud.end_screen.subtitle.text)
 
+	print("-- scenario 10: the intro skipped at once")
+	await _new_game(10, true)
+	check(await wait_until(func() -> bool: return sc.phase != ScenarioRunner.Phase.INTRO, 10.0) and sc.cutscene == null, "(the intro skipped in its first frame)")
+	check(game.get_node_or_null("Dusk") != null, "home is still at dusk")
+
 
 # --- scenario 11: The Crown --------------------------------------------------------------------
 
@@ -2870,3 +2903,8 @@ func _scenario_11() -> void:
 	await frames(3)
 	check(game.game_over and game.hud.end_screen.won and game.hud.end_screen.title.text == "The Crown: complete", "won: %s" % game.hud.end_screen.title.text)
 	check(game.hud.end_screen.main_button.text == "Show campaign map" and game.hud.end_screen.main_button.icon == Art.tex("icon_campaign") and game.hud.end_screen.title_button.is_visible_in_tree(), "the last scenario: Show campaign map, then Main menu")
+
+	print("-- scenario 11: the intro skipped at once")
+	await _new_game(11, true)
+	check(await wait_until(func() -> bool: return sc.phase != ScenarioRunner.Phase.INTRO, 10.0) and sc.cutscene == null, "(the intro skipped in its first frame)")
+	check(game.get_node_or_null("Dusk") != null, "the capital is still by night")

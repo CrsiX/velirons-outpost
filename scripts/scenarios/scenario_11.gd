@@ -103,12 +103,17 @@ const COURT := {"legion_guard": 3, "legion_banner": 1}
 
 # --- the story -----------------------------------------------------------------------------
 
+## The capital by night, for the whole scenario: dusk from the start (not in the
+## intro, whose skip could drop it).
+func on_start(r: ScenarioRunner) -> void:
+	r.dusk(0.01)
+
+
 func intro(r: ScenarioRunner) -> Array[Dictionary]:
 	var c := r.game.player_village.center
 	var hall := _hall_tile(r)
 	return [
 		{"fade": "out", "time": 0.01},
-		{"do": func() -> void: r.dusk(0.01)},
 		{"camera": r.at(c) + Vector2(0, -50), "zoom": 0.95, "time": 0.01},
 		{"title": "The Crown", "sub": "Scenario 11", "time": 3.0},
 		{"say": "", "text": "The capital. In the burned streets below the throne hall, Brenna's and Fiona's people have made their last camp."},

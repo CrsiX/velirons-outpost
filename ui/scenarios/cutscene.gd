@@ -33,7 +33,11 @@ extends CanvasLayer
 ##                                     goes on (Scenario 4's offer)
 ## Times are real seconds (whatever the game speed). Skip, before a choice
 ## still to come, jumps to it (only "do" steps run on the way): the player
-## always makes the choice. After it, Skip ends the cutscene.
+## always makes the choice. After it, Skip ends the cutscene, and the steps
+## left (their "do" steps too) never run. So a "do" step is for the scene
+## only (its figures, their walks, dusk, a burst): whatever the game needs
+## afterwards (a log line, units, waves, an unlock, the scenario's own look)
+## is done before or after the cutscene. A picked choice's "do" always runs.
 
 signal finished(skipped: bool)
 ## A tap went through to the step waiting for it (advance()).

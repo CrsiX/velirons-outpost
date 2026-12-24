@@ -118,13 +118,18 @@ const HALVARD_GUARD := {"legion_guard": 2, "legion_banner": 1}
 
 # --- the story -----------------------------------------------------------------------------
 
+## Home at dusk, for the whole scenario: dusk from the start (not in the
+## intro, whose skip could drop it).
+func on_start(r: ScenarioRunner) -> void:
+	r.dusk(0.01)
+
+
 func intro(r: ScenarioRunner) -> Array[Dictionary]:
 	var c := r.game.player_village.center
 	var north := _north_road(r)
 	var far: Vector2 = Vector2(north[north.size() / 3]) if north.size() > 3 else Vector2(c) + Vector2(0, -20)
 	return [
 		{"fade": "out", "time": 0.01},
-		{"do": func() -> void: r.dusk(0.01)},
 		{"camera": r.at(c) + Vector2(0, -60), "zoom": 0.9, "time": 0.01},
 		{"title": "The Last Wardline", "sub": "Scenario 10", "time": 3.0},
 		{"say": "", "text": "Home, at dusk. Brenna and Pell stand on the wall. Out on the horizon, torches: more than anyone can count, on every road."},

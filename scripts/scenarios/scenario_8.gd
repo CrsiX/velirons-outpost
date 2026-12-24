@@ -102,13 +102,18 @@ const RURIK_HP := 1.2
 
 # --- the story -----------------------------------------------------------------------------
 
+## The capital by night, for the whole scenario: dusk from the start (not in the
+## intro, whose skip could drop it).
+func on_start(r: ScenarioRunner) -> void:
+	r.dusk(0.01)
+
+
 func intro(r: ScenarioRunner) -> Array[Dictionary]:
 	var c := r.game.player_village.center
 	var road := r.road_in(c + Vector2i(0, 30), 14)
 	var herald: Vector2 = Vector2(road[road.size() - 4]) if road.size() >= 4 else Vector2(c) + Vector2(0, 6)
 	return [
 		{"fade": "out", "time": 0.01},
-		{"do": func() -> void: r.dusk(0.01)},
 		{"camera": r.at(c) + Vector2(0, -60), "zoom": 0.85, "time": 0.01},
 		{"title": "The Pale Court", "sub": "Scenario 8", "time": 3.0},
 		{"say": "", "text": "The capital, by night. The city burned in the war; the palace did not. It stands dark against a red sky, and nothing in it sleeps."},

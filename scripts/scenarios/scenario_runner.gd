@@ -768,7 +768,8 @@ func caravan(near: Vector2i, cargo: Dictionary) -> ScenarioCaravan:
 	return c
 
 
-## The map darkens to dusk over `time` seconds (a cutscene's evening). One
+## The map darkens to dusk over `time` seconds (a cutscene's evening, or a
+## night scenario's whole look, from its `on_start`). One
 ## `Dusk` CanvasModulate serves every call (a canvas shows only one): made the
 ## first time, later calls tween it on from where it is.
 func dusk(time: float) -> void:

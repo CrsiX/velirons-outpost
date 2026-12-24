@@ -133,7 +133,7 @@ func outro(r: ScenarioRunner) -> Array[Dictionary]:
 	var walk := clampf(float(way.size()) / OUTRO_PACE, 4.0, 16.0)
 	return [
 		{"do": func() -> void: r.dusk(3.0)},
-		{"do": func() -> void: _walk_to_graves(r, way, walk)},
+		{"do": func() -> void: _walk_to_graves(r, way, walk)},  # (keep these two ahead of any await: a skip can't drop them then)
 		{"camera": r.at(c) + Vector2(0, -30), "zoom": 1.1, "time": 1.5},
 		{"say": "", "text": "The last grave of the day is dug. Anselm takes up the cross himself, and they walk out to the graveyard together."},
 		{"camera": grave + Vector2(0, -30), "zoom": 1.15, "time": maxf(2.0, walk - 1.5), "wait": false},
