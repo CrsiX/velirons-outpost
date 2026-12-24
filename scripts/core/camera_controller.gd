@@ -9,8 +9,7 @@ signal cancelled
 
 const MIN_ZOOM := Config.CAMERA_MIN_ZOOM
 const MAX_ZOOM := Config.CAMERA_MAX_ZOOM
-const DRAG_THRESHOLD := 12.0
-const KEY_PAN_SPEED := 900.0
+const DRAG_THRESHOLD := Config.DRAG_THRESHOLD
 const WHEEL_BUTTONS: Array[MouseButton] = [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
 
 var bounds := Rect2()
@@ -109,10 +108,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					_repoint = false
 			MOUSE_BUTTON_WHEEL_UP:
 				if mb.pressed:
-					zoom_at(mb.position, 1.12)
+					zoom_at(mb.position, Config.CAMERA_WHEEL_ZOOM)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if mb.pressed:
-					zoom_at(mb.position, 1.0 / 1.12)
+					zoom_at(mb.position, 1.0 / Config.CAMERA_WHEEL_ZOOM)
 			MOUSE_BUTTON_RIGHT:
 				if mb.pressed:
 					cancelled.emit()
@@ -120,7 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mg := event as InputEventMagnifyGesture
 		zoom_at(mg.position, mg.factor)
 	elif event is InputEventPanGesture:
-		position += (event as InputEventPanGesture).delta * 12.0 / zoom
+		position += (event as InputEventPanGesture).delta * Config.CAMERA_PAN_GESTURE / zoom
 		_clamp()
 	elif event is InputEventKey and event.is_action_pressed(&"ui_cancel", true):
 		cancelled.emit()
@@ -200,7 +199,7 @@ func _process(delta: float) -> void:
 		dir.y += 1
 	if dir != Vector2.ZERO:
 		# Real delta so panning speed ignores the game-speed setting.
-		position += dir.normalized() * KEY_PAN_SPEED * delta / Engine.time_scale / zoom.x
+		position += dir.normalized() * Config.CAMERA_KEY_PAN * delta / Engine.time_scale / zoom.x
 		_clamp()
 
 

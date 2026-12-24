@@ -42,7 +42,7 @@ func plunder(g: Enemy) -> void:
 	if not raidable():
 		return
 	village.events.important("%s plundered %s" % [g.label().capitalize(), label()])
-	village.toast("The %s is being plundered!" % display_name().to_lower(), Color("ff7a6a"))
+	village.toast("The %s is being plundered!" % display_name().to_lower(), UiTheme.ALARM)
 	take_damage(Warehouse.raid_damage(), g)  # (a raid, not a blow: pure)
 
 

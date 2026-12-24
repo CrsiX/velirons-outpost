@@ -122,7 +122,7 @@ func call_next(caller: Village = null) -> void:
 	for v in game.villages:
 		if bonus > 0:
 			v.economy.add("gold", bonus, "call")
-			v.toast("Called early: +%d gold" % bonus, Color("c9a24a"))
+			v.toast("Called early: +%d gold" % bonus, UiTheme.GOLD)
 		if who != "":
 			v.events.info("%s called wave %d early: +%d gold" % [who, wave + 1, bonus])
 		else:

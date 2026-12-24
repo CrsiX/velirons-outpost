@@ -64,8 +64,9 @@ map editor's slices).
 
 - **One UI for mouse, keyboard and touch.** Targets are finger-sized everywhere, so the same
   controls work on a phone and on a desktop. A press only counts as a drag after it moves
-  `DRAG_THRESHOLD` (the same value in `Dock`, `Game`, `CameraController` and `TacticalMap`, so a
-  tap is a tap everywhere). A press that turns into a scroll or a drag never fires a button.
+  `Config.DRAG_THRESHOLD` (`Game`, `CameraController` and so the map editor, `Dock` and
+  `TacticalMap` all use it), so a tap is a tap everywhere. A press that turns into a scroll or a
+  drag never fires a button.
 - **Two layouts, chosen by shape, not device** (§11): landscape and portrait. A narrow desktop
   window should behave like a phone, and a tablet like a desktop. Every screen listens to
   `Layout.changed` or the viewport's `size_changed` and rearranges.
@@ -422,7 +423,10 @@ under it.
 - **Toasts** (`ui/hud/toasts.tscn`, `Toasts`, `Hud.toasts`; each a `Toast`, `ui/hud/toast.tscn`;
   `Hud.toast` is the entry point): short coloured messages under the top bar for refusals and
   notices, a few at most, each fading by itself in real time (readable at any game speed). They
-  never catch taps, so they can't block play.
+  never catch taps, so they can't block play. Their colour says what kind of message it is and
+  should be one of `UiTheme`'s state colours (a refusal `BAD`, good news `GOLD`, a plain notice
+  `MUTED`, danger in the village `ALARM`, something taken `LOSS`) rather than a colour written at
+  the call; some toasts still write their own.
 - **Picking** (`World.pick_all`, `Game._tap_select`, `Config.PICK_*`): what is under a tap, front to
   back (the y-sorted drawing order), is every stationed unit's figure (just before its post) and
   every building and found map object whose picture has an opaque pixel there
@@ -575,10 +579,11 @@ under it.
 ## 11. Camera, layout and full screen
 
 - **Camera** (`scripts/core/camera_controller.gd`):
-  - **Pan:** drag with the left button or one finger past `DRAG_THRESHOLD`; keys and trackpad
+  - **Pan:** drag with the left button or one finger past `Config.DRAG_THRESHOLD`; keys and trackpad
     gestures pan too, independent of game speed and zoom. **Zoom:** wheel (towards the pointer),
     pinch, trackpad magnify, and +/- keys (towards the middle of the screen), within
-    `Config.CAMERA_MIN_ZOOM` .. `CAMERA_MAX_ZOOM`.
+    `Config.CAMERA_MIN_ZOOM` .. `CAMERA_MAX_ZOOM`. Every step, speed and the game's opening zoom
+    are the `Config.CAMERA_*` values, so the keys, the wheel and the gestures are tuned in one place.
   - **Over the dock** (open or folded) the wheel and trackpad gestures belong to the dock: they
     scroll its list, and at either end nothing happens. They never zoom or pan the map there
     (`CameraController.wheel_filter`, set by `Game` to `Hud.is_over_dock`), or scrolling a list

@@ -751,10 +751,31 @@ const UI_SCALE_DESKTOP_ROWS := 1080
 const UI_SCALE_MIN_SCALE := 0.85
 const UI_SCALE_CHOICES: Array[float] = [0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5]
 
-## The map view: zoom limits (1 = the art's own size; smaller sees more of the
-## map) and the factor of one + / - key press (the mouse wheel uses its own).
+## The map view (CameraController): zoom limits (1 = the art's own size;
+## smaller sees more of the map),
 const CAMERA_MIN_ZOOM := 0.22
 const CAMERA_MAX_ZOOM := 1.6
+## the zoom a game opens at (like the limits, times Layout.world_scale),
+const CAMERA_START_ZOOM := 0.75
+## the factor of one + / - key press (towards the middle of the screen)
+const CAMERA_KEY_ZOOM := 1.12
+## and of one mouse-wheel notch (towards the pointer).
+const CAMERA_WHEEL_ZOOM := 1.12
+## Keyboard panning, in screen px per real second (game speed never changes it).
+const CAMERA_KEY_PAN := 900.0
+## Trackpad panning: screen px per unit of the pan gesture's delta.
+const CAMERA_PAN_GESTURE := 12.0
+## How far (world px) the view's bounds lie inside the map's edge on every
+## side, so the view never shows much past the map.
+const CAMERA_BOUNDS_INSET := 200.0
+## Screen px a press must move before it counts as a drag (panning the map,
+## dragging a unit off its post) rather than a tap.
+const DRAG_THRESHOLD := 12.0
+## Where a drag's arrow starts on a post whose unit's figure isn't shown
+## (world px from the post's position; Game.preview_drag).
+const POST_FIGURE_FALLBACK := Vector2(0, -40)
+## Game seconds between refreshes of the selection's info panel.
+const INFO_PANEL_REFRESH := 0.25
 
 ## Picking on the map (docs/ui-design.md §7): a tap selects the front-most
 ## thing whose picture (an opaque pixel of its art) or footprint is under it;
@@ -835,7 +856,6 @@ const EDITOR_NEW_TREASURE_TIER := 1
 const EDITOR_NEW_TREASURE_REWARD := {"gold": 50}
 const EDITOR_NEW_UNLOCK_SITE := &"stone_circle"
 const EDITOR_NEW_LAIR := &"lair_cave"
-const CAMERA_KEY_ZOOM := 1.12
 
 # --- enemies ------------------------------------------------------------------------
 ## Every enemy kind is a file in data/enemies/ (EnemyData and its subclasses:

@@ -92,7 +92,6 @@ var _through_timer := 0.0
 ## Stationed unit being pressed / dragged off its post:
 ## {"unit", "from" (post), "start" (screen pos), "active" (dragging yet)}.
 var _udrag: Dictionary = {}
-const DRAG_THRESHOLD := 12.0
 const NO_TILE := Vector2i(-1, -1)
 ## Dragging a building with a finger, it shows this far above it (px).
 const DRAG_LIFT := 70.0
@@ -311,9 +310,9 @@ func _ready() -> void:
 		scenario.start()
 
 	camera.process_mode = Node.PROCESS_MODE_ALWAYS  # pan and zoom while paused
-	camera.bounds = world.world_rect().grow(-200.0)
+	camera.bounds = world.world_rect().grow(-Config.CAMERA_BOUNDS_INSET)
 	camera.focus(Iso.tile_to_world(player_village.center))
-	camera.set_view_zoom(0.75)
+	camera.set_view_zoom(Config.CAMERA_START_ZOOM)
 	camera.tapped.connect(_on_tapped)
 	camera.press_filter = _claim_press
 	camera.wheel_filter = func(screen_pos: Vector2) -> bool: return hud != null and hud.is_over_dock(screen_pos)
@@ -425,7 +424,7 @@ func _process(delta: float) -> void:
 	clock += delta
 	_info_timer -= delta
 	if _info_timer <= 0.0:
-		_info_timer = 0.25
+		_info_timer = Config.INFO_PANEL_REFRESH
 		_refresh_info()
 	_through_timer -= delta / maxf(Engine.time_scale, 0.001)
 	if _through_timer <= 0.0 and (selected != null or selected_unit != null):
@@ -521,7 +520,7 @@ func select(b: Building) -> void:
 	else:
 		world.overlay.show_selection(b.tiles())
 	hud.show_info(building_info(b))
-	_info_timer = 0.25
+	_info_timer = Config.INFO_PANEL_REFRESH
 	_show_through()
 
 
@@ -722,7 +721,7 @@ func select_unit(unit: MilitaryUnit) -> void:
 		world.overlay.show_selection(p.tiles())
 	events.debug("select %s on %s" % [unit.label(), p.label()])
 	hud.show_info(unit_info(unit))
-	_info_timer = 0.25
+	_info_timer = Config.INFO_PANEL_REFRESH
 	_show_through()
 
 
@@ -780,7 +779,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		var pos: Vector2 = event.position
-		if not _udrag["active"] and pos.distance_to(_udrag["start"]) > DRAG_THRESHOLD:
+		if not _udrag["active"] and pos.distance_to(_udrag["start"]) > Config.DRAG_THRESHOLD:
 			_udrag["active"] = true
 			(_udrag["from"] as MilitaryPost).set_unit_ghosted(true, unit)
 		if _udrag["active"]:
@@ -897,7 +896,7 @@ static func post_tiles(p: Building) -> Array[Vector2i]:
 ## Where a stationed unit's figure is, in world coordinates.
 func _figure_pos(unit: MilitaryUnit) -> Vector2:
 	var r := unit.post.unit_rect(unit)
-	return unit.post.position + (r.get_center() if r.has_area() else Vector2(0, -40))
+	return unit.post.position + (r.get_center() if r.has_area() else Config.POST_FIGURE_FALLBACK)
 
 
 ## While dragging `unit`: mark every post it could go to (or swap with a unit
@@ -984,7 +983,7 @@ func thief_steals(g: Enemy, store: Building = null) -> int:
 		v.events.info("%s ran off from %s with %d gold" % [g.label().capitalize(), store.label(), n])
 	else:
 		v.events.info("%s got into the village and stole %d gold" % [g.label().capitalize(), n])
-	v.toast("A thief stole %d gold!" % n, Color("ffb07a"))
+	v.toast("A thief stole %d gold!" % n, UiTheme.LOSS)
 	return n
 
 
@@ -1011,7 +1010,7 @@ func on_enemy_reached_gate(g: Enemy) -> void:
 		v.economy.add("food", -eat)
 		stats.count(v, Stats.RAT_FOOD_GATE, eat)
 		v.events.info("%s got into the village and ate %d food" % [g.label().capitalize(), eat])
-		v.toast("A rat ate %d food!" % eat, Color("ffb07a"))
+		v.toast("A rat ate %d food!" % eat, UiTheme.LOSS)
 		return
 	if g.data().raid == "maul":
 		_maul(g, v)
@@ -1033,7 +1032,7 @@ func on_enemy_reached_gate(g: Enemy) -> void:
 		stats.count(v, "burned_by." + g.kind)
 		hut.destroy(g.label())
 	v.sound("raid")
-	v.toast("Enemies broke into the village!", Color("ff7a6a"))
+	v.toast("Enemies broke into the village!", UiTheme.ALARM)
 	v.population.changed.emit()
 	check_defeat()
 
@@ -1057,7 +1056,7 @@ func _maul(g: Enemy, v: Village) -> void:
 		return
 	v.population.kill(hut.resident, "when %s got into their hut" % g.label(), "enemies")
 	v.sound("raid")
-	v.toast("A %s got into the village and killed a villager!" % g.data().display_name.to_lower(), Color("ff7a6a"))
+	v.toast("A %s got into the village and killed a villager!" % g.data().display_name.to_lower(), UiTheme.ALARM)
 	check_defeat()
 
 

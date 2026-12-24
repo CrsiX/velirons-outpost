@@ -12,6 +12,11 @@ const BAD := Color("ff8a7a")
 const GOOD := Color("9ad07a")
 ## A warning, not an error (the map editor's problems).
 const WARN := Color("f2c230")
+## Danger inside the village (enemies broke in, a villager killed): a
+## stronger red than BAD.
+const ALARM := Color("ff7a6a")
+## Something of the village's was taken (a thief's gold, a rat's food).
+const LOSS := Color("ffb07a")
 
 
 static func box(bg: Color, border: Color, border_w: int = 2, radius: int = 8, pad: int = 8) -> StyleBoxFlat:

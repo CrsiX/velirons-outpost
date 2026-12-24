@@ -12,7 +12,6 @@ extends Control
 
 signal closed
 
-const DRAG_THRESHOLD := 12.0
 ## Slots in a row: centre to centre, in slot-dot radii.
 const SLOT_GAP := 4.0
 
@@ -283,7 +282,7 @@ func _gui_input(event: InputEvent) -> void:
 					zoom_at(mb.position, 1.0 / 1.12)
 	elif event is InputEventMouseMotion and _pressing:
 		var mm := event as InputEventMouseMotion
-		if not _dragged and mm.position.distance_to(_press_pos) > DRAG_THRESHOLD:
+		if not _dragged and mm.position.distance_to(_press_pos) > Config.DRAG_THRESHOLD:
 			_dragged = true
 		# By position, never by `relative` (Firefox's touch; see CameraController).
 		if _dragged and _touches.size() < 2:

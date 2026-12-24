@@ -25,9 +25,6 @@ signal unit_drag_started(unit: MilitaryUnit)
 ## stations the unit there unless the pointer is over the HUD.
 signal unit_dropped(unit: MilitaryUnit, screen_pos: Vector2)
 
-## A press that moves further than this (px) is a drag, not a tap.
-const DRAG_THRESHOLD := 12.0
-
 ## Width of the landscape sidebar.
 @export var sidebar_width := 320.0
 ## The open sheet is at most this share of the screen (its entries scroll)...
@@ -388,7 +385,7 @@ func _on_sheet_drag(event: InputEvent, source: Control) -> void:
 			source.accept_event()
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		var y: float = event.global_position.y
-		if not _dragging and absf(y - _press_y) > DRAG_THRESHOLD:
+		if not _dragging and absf(y - _press_y) > Config.DRAG_THRESHOLD:
 			_dragging = true
 			scroll.visible = true  # (the entries show while it's pulled up)
 			if source is BaseButton:
@@ -449,7 +446,7 @@ func _scroll_guard(event: InputEvent, dragging: bool) -> void:
 			_scroll_from = NO_POS
 			_scrolled = false
 	elif event is InputEventMouseMotion and _scroll_from != NO_POS and not _scrolled:
-		if absf(event.position.y - _scroll_from.y) > DRAG_THRESHOLD and is_over(event.position):
+		if absf(event.position.y - _scroll_from.y) > Config.DRAG_THRESHOLD and is_over(event.position):
 			_scrolled = true
 
 
@@ -469,7 +466,7 @@ func _cancel_presses(n: Node) -> void:
 func _build_drag_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var pos: Vector2 = event.position
-		if not _dragging_build and pos.distance_to(_press_pos) > DRAG_THRESHOLD and not is_over(pos):
+		if not _dragging_build and pos.distance_to(_press_pos) > Config.DRAG_THRESHOLD and not is_over(pos):
 			_dragging_build = true  # (inside the dock a drag still scrolls it)
 		if _dragging_build:
 			game.drag_build(_press_build, pos)
@@ -488,7 +485,7 @@ func _build_drag_input(event: InputEvent) -> void:
 func _unit_drag_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var pos: Vector2 = event.position
-		if not _dragging_unit and pos.distance_to(_press_pos) > DRAG_THRESHOLD and not is_over(pos):  # (inside the dock it scrolls)
+		if not _dragging_unit and pos.distance_to(_press_pos) > Config.DRAG_THRESHOLD and not is_over(pos):  # (inside the dock it scrolls)
 			_dragging_unit = true
 			unit_drag_started.emit(_press_unit)
 			auto_collapse()  # uncover the map to drop onto

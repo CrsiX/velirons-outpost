@@ -234,7 +234,7 @@ func _process(delta: float) -> void:
 		if starve_timer >= Config.STARVATION_INTERVAL:
 			starve_timer = 0.0
 			kill(starve_victim(), "of starvation", "starved")
-			village.toast("A villager starved to death.", Color("ff7a6a"))
+			village.toast("A villager starved to death.", UiTheme.ALARM)
 	else:
 		starve_timer = 0.0
 
