@@ -180,6 +180,8 @@ orientation and the window's height.
       `World.setup`, `GroundLayer.setup`, `Hud.setup`) yields to the next frame once the current one
       has spent `build_slice`; for any other game it returns at once. Meanwhile the game is
       `PROCESS_MODE_DISABLED` and its SubViewport doesn't render.
+    - Placing the posts (`start`) runs in one call, so it is kept cheap: the road is looked up in
+      a set, and each tile's fit is worked out once even though the searched stretches overlap.
     - A `play(i)` while a scene is still being made waits for it, then makes scene `i`.
   - **What is off:** the game renders into its own SubViewport with `gui_disable_input`, so it gets
     no input (Space doesn't pause it). It has no HUD, fog, sound, raids or defeat. Its clock and

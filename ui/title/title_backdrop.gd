@@ -32,6 +32,8 @@ var route: Array[Vector2i] = []
 var clock := 0.0
 var game_time := 0.0
 var _viewport: SubViewport
+## The tiles of `route`, as a set (lookups while placing posts by the road).
+var _route_set: Dictionary[Vector2i, bool] = {}
 ## Per enemy group: game time it comes next (INF: done).
 var _next_group: Array[float] = []
 ## Enemies of the groups still to show up: {"kind", "at", "from", "wave", "water"}.
@@ -174,6 +176,9 @@ func start(g: Game) -> void:
 	if mode >= 0:
 		g.hero.set_mode(mode)
 	route = _pick_route(scene.road)
+	_route_set.clear()
+	for t in route:
+		_route_set[t] = true
 	var taken: Array[Vector2i] = []
 	for p in scene.posts:
 		_place(p, taken)
@@ -348,18 +353,22 @@ func _piece(kind: StringName) -> Building:
 ## the gate (nearest the middle of that stretch), clear of `taken`; where the
 ## woods close in there, a little further along the road.
 func _by_road(kind: StringName, lo: int, hi: int, taken: Array[Vector2i]) -> Vector2i:
-	var spot := _by_road_in(kind, lo, hi, taken)
+	# The stretches overlap (each road tile's window, and each wider pass),
+	# so whether a tile fits is worked out once and kept in `fits`.
+	var fits: Dictionary[Vector2i, bool] = {}
+	var spot := _by_road_in(kind, lo, hi, taken, fits)
 	var widen := 0
 	while spot.x < 0 and widen < 3:
 		widen += 1
-		spot = _by_road_in(kind, maxi(0, lo - 2 * widen), hi + 2 * widen, taken)
+		spot = _by_road_in(kind, maxi(0, lo - 2 * widen), hi + 2 * widen, taken, fits)
 	if spot.x < 0:
-		spot = _by_road_in(kind, lo, hi + 6, taken, 3)  # (a few tiles off it, then)
+		spot = _by_road_in(kind, lo, hi + 6, taken, fits, 3)  # (a few tiles off it, then)
 	return spot
 
 
-## `off`: how far off the road it may stand (0: touching it).
-func _by_road_in(kind: StringName, lo: int, hi: int, taken: Array[Vector2i], off := 0) -> Vector2i:
+## `off`: how far off the road it may stand (0: touching it). `fits`: tile ->
+## whether `kind` fits there, filled as tiles are first looked at.
+func _by_road_in(kind: StringName, lo: int, hi: int, taken: Array[Vector2i], fits: Dictionary[Vector2i, bool], off := 0) -> Vector2i:
 	var size: int = BuildingData.find(kind).size
 	var best := Vector2i(-1, -1)
 	var best_score := INF
@@ -371,7 +380,11 @@ func _by_road_in(kind: StringName, lo: int, hi: int, taken: Array[Vector2i], off
 		for dy in range(-size - off, size + off + 1):
 			for dx in range(-size - off, size + off + 1):
 				var t := route[i] + Vector2i(dx, dy)
-				if not _fits(kind, t, taken) or (off == 0 and not _touches_road(t, size)):
+				if off == 0 and not _touches_road(t, size):
+					continue
+				if not fits.has(t):
+					fits[t] = _fits(kind, t, taken)
+				if not fits[t]:
 					continue
 				var score := absf(before_gate - (lo + hi) / 2.0) + 0.1 * Vector2(t).distance_to(Vector2(game.player_village.center))
 				if score < best_score:
@@ -412,7 +425,7 @@ func _nearest(ok: Callable) -> Vector2i:
 func _touches_road(t: Vector2i, size: int) -> bool:
 	for f in Building.footprint(t, size):
 		for n in MapData.neighbors4(f):
-			if route.has(n):
+			if _route_set.has(n):
 				return true
 	return false
 
