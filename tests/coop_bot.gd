@@ -13,6 +13,7 @@ const SEEDS: Array[int] = [20260926, 777]
 func _run() -> void:
 	_test_join_address()
 	await _test_session_end()
+	await _test_lobby_broadcasts()
 	_test_generator()
 	await _test_villages()
 	await _test_help()
@@ -70,6 +71,61 @@ func _test_session_end() -> void:
 			"the session is over (offline, out of the game) when its end is heard (%s)" % str(seen))
 	check(not Net.is_online() and not Net.in_game, "afterwards the client is offline")
 	Net.leave()  # (whatever happened, the tests after this start offline)
+
+
+# --- lobby broadcasts --------------------------------------------------------------------
+
+## One lobby change is one lobby broadcast: going from a map file back to a
+## generated map tells the lobby once, not once per thing it undoes (NET-16).
+## (A host on an offline peer: what it sends goes nowhere.)
+func _test_lobby_broadcasts() -> void:
+	var m: MapData = MapLibrary.load_file("res://data/maps/capital.json")["map"]
+	var was_type := Settings.map_type
+	var was_seed := Settings.map_seed
+	var was_net_type := Net.map_type
+	var was_net_seed := Net.map_seed
+	Net.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	Net.role = Net.Role.HOST
+	Net.players = {1: {"name": "Tester", "color": 0, "ready": true, "village": 0, "slot": 0, "online": true, "loaded": true}}
+	var heard: Array[int] = [0]
+	var hear := func() -> void: heard[0] += 1
+	Net.lobby_changed.connect(hear)
+	Net.set_custom_map(m)
+	check(Net.custom_map == m and heard[0] == 1, "picking a map file is one lobby change (%d)" % heard[0])
+	heard[0] = 0
+	Net.set_map("temperate", 4242)
+	check(Net.custom_map == null and Net.map_type == "temperate" and Net.map_seed == 4242 and heard[0] == 1,
+			"a generated map instead of the map file is one lobby change (%d)" % heard[0])
+	heard[0] = 0
+	Net.set_map("temperate", 4243)
+	check(heard[0] == 1, "a new seed alone is one lobby change too (%d)" % heard[0])
+	heard[0] = 0
+	Net.set_map("temperate", 4243)
+	check(heard[0] == 0, "the same map and seed again is no lobby change (%d)" % heard[0])
+	Net.lobby_changed.disconnect(hear)
+	Net.leave()
+	Settings.map_type = was_type
+	Settings.map_seed = was_seed
+	Net.map_type = was_net_type
+	Net.map_seed = was_net_seed
+	await _test_row_before_slots()
+
+
+## A client hears a new save just before the players' new villages: a player
+## still on village 7 of the old map file, in a save of two, shows a plain
+## number until the new slots come (no index past the save's villages).
+func _test_row_before_slots() -> void:
+	Net.resume = {"villages": [{"name": "Ashford", "color": "#ff0000"}, {"name": "Brennan", "color": "#00ff00"}]}
+	var row: LobbyPlayerRow = load("res://ui/title/lobby_player_row.tscn").instantiate()
+	add_child(row)
+	await frames(1)
+	row.set_data(2, {"name": "Tester", "color": 0, "ready": false, "slot": 6})
+	check(row.village_button.text == "Village 7" and row.village_button.disabled and row.state_label.text == "not ready",
+			"a slot past the save's villages is drawn as a plain number (%s)" % row.village_button.text)
+	row.set_data(2, {"name": "Tester", "color": 0, "ready": false, "slot": 1})
+	check(row.village_button.text == "Brennan", "a slot of the save shows its saved village (%s)" % row.village_button.text)
+	row.queue_free()
+	Net.leave()
 
 
 # --- map generator --------------------------------------------------------------------------

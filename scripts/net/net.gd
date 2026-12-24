@@ -478,10 +478,10 @@ func set_difficulty(d: int) -> void:
 
 func set_map(p_type: String, p_seed: int) -> void:
 	if is_host() and not in_game:
-		if not resume.is_empty():
-			set_resume("")
-		if custom_map:
-			set_custom_map(null)
+		if resume.is_empty() and custom_map == null and p_type == map_type and p_seed == map_seed:
+			return  # (nothing changes: the seed field losing focus, say)
+		_clear_resume()
+		_clear_custom_map()
 		map_type = p_type
 		map_seed = p_seed
 		Settings.map_type = p_type
@@ -497,15 +497,27 @@ func set_custom_map(m: MapData) -> void:
 	if m != null and players.size() > m.villages.size():
 		_tell(1, "That map has room for %d players, the lobby has %d" % [m.villages.size(), players.size()])
 		return
-	if m != null and not resume.is_empty():
-		set_resume("")
+	if m == null:
+		_clear_custom_map()
+		_broadcast_lobby()
+		return
+	_clear_resume()
 	custom_map = m
 	var ids := players.keys()
 	ids.sort()
 	for i in ids.size():
 		players[ids[i]]["slot"] = i
-	_lobby_map.rpc(m.to_bytes() if m else PackedByteArray())
+	_lobby_map.rpc(m.to_bytes())
 	_broadcast_lobby()
+
+
+## Host: back to no map file, telling the clients; the lobby state is the
+## caller's to broadcast (so one change sends it once).
+func _clear_custom_map() -> void:
+	if custom_map == null:
+		return
+	custom_map = null
+	_lobby_map.rpc(PackedByteArray())
 
 
 @rpc("authority", "reliable")
@@ -521,11 +533,7 @@ func set_resume(path: String) -> String:
 	if not is_host() or in_game:
 		return "Only the host picks the game"
 	if path == "":
-		resume = {}
-		resume_map = null
-		resume_seen = PackedByteArray()
-		_resume_path = ""
-		_lobby_resume.rpc({}, PackedByteArray(), PackedByteArray())
+		_clear_resume()
 		_broadcast_lobby()
 		return ""
 	var r := SaveGame.read(path)
@@ -537,9 +545,7 @@ func set_resume(path: String) -> String:
 		return "That isn't a co-op save"
 	if players.size() > n:
 		return "That save has %d villages, the lobby has %d players" % [n, players.size()]
-	if custom_map:
-		custom_map = null
-		_lobby_map.rpc(PackedByteArray())
+	_clear_custom_map()
 	resume = h
 	resume_map = SaveGame.saved_map(r["body"])
 	resume_seen = SaveGame.seen(r["body"])
@@ -561,6 +567,18 @@ func set_resume(path: String) -> String:
 	_lobby_resume.rpc(resume, resume_map.to_bytes(), resume_seen)
 	_broadcast_lobby()
 	return ""
+
+
+## Host: back to a new game, telling the clients; the lobby state is the
+## caller's to broadcast (so one change sends it once).
+func _clear_resume() -> void:
+	if resume.is_empty():
+		return
+	resume = {}
+	resume_map = null
+	resume_seen = PackedByteArray()
+	_resume_path = ""
+	_lobby_resume.rpc({}, PackedByteArray(), PackedByteArray())
 
 
 @rpc("authority", "reliable")
@@ -621,7 +639,7 @@ func _broadcast_lobby() -> void:
 
 
 @rpc("authority", "reliable")
-func _lobby_state(p_players: Dictionary, p_difficulty: int, p_map_type: String = "temperate", p_seed: int = 0) -> void:
+func _lobby_state(p_players: Dictionary, p_difficulty: int, p_map_type: String, p_seed: int) -> void:
 	players = p_players
 	difficulty = p_difficulty
 	Settings.difficulty = p_difficulty

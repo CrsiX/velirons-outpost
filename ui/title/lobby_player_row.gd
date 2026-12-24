@@ -28,7 +28,8 @@ func set_data(id: int, p: Dictionary) -> void:
 	if village_button.visible:
 		_slot = int(p.get("slot", -1))
 		village_button.text = "Village %d" % (_slot + 1) if _slot >= 0 else "No village"
-		if not Net.resume.is_empty() and _slot >= 0:
+		# (a client hears a new save just before the new slots: a slot past its villages is a plain number)
+		if _slot >= 0 and _slot < Net.resume_villages():
 			var sv: Dictionary = Net.resume["villages"][_slot]
 			village_button.text = str(sv["name"])
 			village_button.add_theme_color_override("font_color", Color(str(sv["color"])))

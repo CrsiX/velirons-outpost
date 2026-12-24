@@ -382,6 +382,17 @@ food") is an Info log line for every player, for now; that may change.
 - **Transport:** `ENetMultiplayerPeer` (UDP) on the LAN. Everything is a
   reliable RPC on the `Net` autoload. Reliable-only keeps the protocol
   simple; LAN latency and snapshot sizes make it cheap enough.
+- **The lobby is sent whole.** The host keeps the lobby (players, difficulty,
+  map) and sends all of it after each change; a map file or a save to resume
+  goes in its own RPC, being big. One lobby broadcast per change, even when
+  it undoes something else (a generated map after a map file): undoing is
+  quiet and the change that caused it does the telling; a "change" that
+  changes nothing (the seed field losing focus) sends nothing. The map or save
+  can reach a client just before the players' new villages do, so the lobby
+  draws a village number the save doesn't have as a plain number.
+- **RPCs have no default arguments.** Host and client always run the same
+  protocol (`Net.PROTOCOL`, checked on joining), so a default would only hide
+  a caller that left an argument out, and repeat a default kept elsewhere.
 - Single player uses the same command path, applied locally without a network,
   so there is one code path for rules.
 
