@@ -170,9 +170,22 @@ func net_state() -> Dictionary:
 	for good in market_data().good_ids():
 		var m := source(good)
 		src[good] = m.village.id if m != null else -1
-	return {"sm": int(stock_materials), "pile": pile.duplicate(), "pk": packed.duplicate(), "ord": orders.duplicate(true),
-		"rt": ceilf(restock_timer), "road": caravans_out().size(), "inc": incoming() != null, "src": src, "io": DataTable.plain(item_offer), "ro": DataTable.plain(relic_offer), "st": stationed,
-		"sl": sales.duplicate(true), "ob": others_can_buy(), "ls": listings().duplicate(true)}
+	return {
+		"sm": int(stock_materials),
+		"pile": pile.duplicate(),
+		"pk": packed.duplicate(),
+		"ord": orders.duplicate(true),
+		"rt": ceilf(restock_timer),
+		"road": caravans_out().size(),
+		"inc": incoming() != null,
+		"src": src,
+		"io": DataTable.plain(item_offer),
+		"ro": DataTable.plain(relic_offer),
+		"st": stationed,
+		"sl": sales.duplicate(true),
+		"ob": others_can_buy(),
+		"ls": listings().duplicate(true),
+	}
 
 
 func apply_net_state(st: Dictionary) -> void:
@@ -411,7 +424,8 @@ func sell_item(id: StringName, price: int) -> int:
 	if bool(sale["guild"]):
 		village.events.info("The guild buys the %s: your trader packs it for the map edge" % item_name(id))
 	else:
-		village.events.info("The %s is for sale at %d gold%s" % [item_name(id), price, ": the guild buys it unless a player does" if float(sale["wait"]) >= 0.0 else ""])
+		var guild_note := ": the guild buys it unless a player does" if float(sale["wait"]) >= 0.0 else ""
+		village.events.info("The %s is for sale at %d gold%s" % [item_name(id), price, guild_note])
 		for v in game.villages:
 			if v != village:
 				v.events.info("%s sells the %s for %d gold at their marketplace" % [village.village_name, item_name(id), price])
@@ -713,7 +727,8 @@ func _restock(delta: float) -> void:
 	var edge := edge_tile()
 	if edge == Vector2i(-1, -1) or not route_clear(game.world.pathing.find_path(edge, work_tile()), true):
 		restock_timer = 10.0  # (try again soon)
-		village.events.debug("%s: the guild's caravan waits at the edge (%s)" % [label(), "no road to the edge" if edge == Vector2i(-1, -1) else "an enemy near the route from %s" % str(edge)])
+		var why := "no road to the edge" if edge == Vector2i(-1, -1) else "an enemy near the route from %s" % str(edge)
+		village.events.debug("%s: the guild's caravan waits at the edge (%s)" % [label(), why])
 		return
 	_send(TradeCaravan.Trip.INCOMING, cargo, edge)
 
@@ -761,7 +776,9 @@ func _dispatch() -> void:
 			_refund_order(o, "%s has no market any more" % buyer.village_name)
 			orders.pop_front()
 			pile[o["good"]] = int(pile[o["good"]]) + int(o["amount"])
-			village.events.debug("%s: order of %d %s for %s dropped (no market there): goods back on the pile" % [label(), int(o["amount"]), o["good"], buyer.village_name])
+			village.events.debug("%s: order of %d %s for %s dropped (no market there): goods back on the pile" % [
+				label(), int(o["amount"]), o["good"], buyer.village_name,
+			])
 			return
 		if float(o["packed"]) + 0.001 < float(o["amount"]):
 			return
@@ -773,7 +790,9 @@ func _dispatch() -> void:
 		tc.buyer = buyer
 		tc.escrow = int(o["gold"])
 		_note_wait("")
-		village.events.debug("%s: %s carries the order of %d %s to %s (%d gold in escrow; %d / %d caravans out)" % [label(), tc.label(), int(o["amount"]), o["good"], buyer.village_name, tc.escrow, out + 1, caravan_cap()])
+		village.events.debug("%s: %s carries the order of %d %s to %s (%d gold in escrow; %d / %d caravans out)" % [
+			label(), tc.label(), int(o["amount"]), o["good"], buyer.village_name, tc.escrow, out + 1, caravan_cap(),
+		])
 		village.events.info("Trade caravan leaves for %s with %d %s" % [buyer.village_name, int(o["amount"]), _good_name(o["good"])])
 		return
 	var it := _sold_sale()
@@ -798,7 +817,9 @@ func _dispatch() -> void:
 		packed[good] = 0
 	var tc := _send(TradeCaravan.Trip.OUTGOING, whole, edge)
 	_note_wait("")
-	village.events.debug("%s: %s takes a load to the edge (%d / %d caravans out, %d left on the pile)" % [label(), tc.label(), out + 1, caravan_cap(), pile_total()])
+	village.events.debug("%s: %s takes a load to the edge (%d / %d caravans out, %d left on the pile)" % [
+		label(), tc.label(), out + 1, caravan_cap(), pile_total(),
+	])
 	village.events.info("Trade caravan leaves for the map edge with %s" % _goods_text(whole))
 
 
@@ -836,7 +857,10 @@ func _dispatch_item(it: Dictionary, out: int) -> void:
 		village.events.info("Trade caravan leaves for %s with the %s" % [buyer.village_name, item_name(id)])
 	else:
 		village.events.info("Trade caravan leaves for the map edge with the %s" % item_name(id))
-	village.events.debug("%s: %s carries the %s to %s (%d / %d caravans out)" % [label(), tc.label(), id, buyer.village_name if buyer else "the edge", out + 1, caravan_cap()])
+	var dest := buyer.village_name if buyer else "the edge"
+	village.events.debug("%s: %s carries the %s to %s (%d / %d caravans out)" % [
+		label(), tc.label(), id, dest, out + 1, caravan_cap(),
+	])
 
 
 ## A debug line when the reason a load waits changes ("" : it went).
@@ -1012,7 +1036,13 @@ func _work_info(d: Dictionary) -> void:
 		lines.append("Upgrading to level %d: %d%% (%s)" % [level + 1, int(100.0 * work_fraction()), _builder_crew_text().to_lower()])
 	elif level < max_level() and not repairing:
 		var nxt := spec_level_at(level + 1)
-		lines.append("Next level: stock %d, %d caravans, guild tax %d%%, {hp} %d." % [nxt.stock, nxt.caravans + village.extra_caravans(), roundi(nxt.tax * maxf(0.0, 1.0 - village.relic_bonus("tax") - village.adv_bonus("tax")) * 100.0), roundi(hp_at(level + 1))])
+		var tax_left := maxf(0.0, 1.0 - village.relic_bonus("tax") - village.adv_bonus("tax"))
+		lines.append("Next level: stock %d, %d caravans, guild tax %d%%, {hp} %d." % [
+			nxt.stock,
+			nxt.caravans + village.extra_caravans(),
+			roundi(nxt.tax * tax_left * 100.0),
+			roundi(hp_at(level + 1)),
+		])
 	if village == game.player_village:
 		actions.append({"label": "Open the market...", "action": func() -> void: game.hud.open_market()})
 	if upgrading:

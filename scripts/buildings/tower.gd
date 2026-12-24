@@ -16,7 +16,7 @@ var _front: Sprite2D
 var _site_sprite: Sprite2D
 ## Manual targeting (an advancement): the rule its unit and its elementals
 ## follow (Config.TARGETING_MANUAL; "default": nearest the village centre).
-var targeting := "default"
+var targeting: StringName = &"default"
 
 
 func _art() -> String:

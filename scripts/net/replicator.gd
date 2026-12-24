@@ -364,8 +364,8 @@ func _building_state(b: Building) -> Dictionary:
 		st["dv"] = true
 	if b is Tower:
 		st["en"] = b.enchanted > 0.0
-		if (b as Tower).targeting != "default":
-			st["tg"] = (b as Tower).targeting
+		if (b as Tower).targeting != &"default":
+			st["tg"] = String((b as Tower).targeting)
 		var ray: Array = (b as Tower).garrison.behavior.net_state() if (b as Tower).garrison != null else []
 		if not ray.is_empty():
 			st["ray"] = ray

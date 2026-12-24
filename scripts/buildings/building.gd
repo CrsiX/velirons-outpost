@@ -3,6 +3,9 @@ extends Node2D
 ## Base for everything placed on the tile grid. A building is either a
 ## construction site (complete == false, worked on by builders) or finished.
 
+## Tear-down bars count down in this colour.
+const TEARDOWN_COLOR := Color("a8553a")
+
 ## Number within its kind (see label()), given when it is added to the world.
 var uid := 0
 var game: Game
@@ -23,14 +26,92 @@ var complete := true
 var progress := 0.0
 var build_time := 1.0
 ## What a village piece (wall, gate, wall tower, hut) is made of
-## (a data/piece_materials/ id; material()): its look, and for walls, gates and wall towers its
-## HP, costs and times. Everything else is "stone" (factor 1). Set before setup().
+## (a data/piece_materials/ id; material()): its look, and for walls, gates
+## and wall towers its HP, costs and times. Everything else is "stone"
+## (factor 1). Set before setup().
 var made_of := &"stone"
 ## Its builder crew: the builders (and the hero) working on this job now
 ## (docs/village-design.md §5 Builder), instance id -> work speed (1: a
 ## builder; the hero builds more slowly). Their progress adds up
 ## (Construction.claim).
 var builder_crew: Dictionary[int, float] = {}
+## Its job in the build queue (Construction.claim): when it was queued
+## (Game.clock), how often builders fled from it, and for how long no enemy
+## has been near it since.
+var queued_at := 0.0
+var interrupts := 0
+var calm := 0.0
+## Share of the kind's listed price that was really paid for the construction
+## under way.
+var paid_share := 1.0
+## Level (towers, barracks, gates and walls level up; the rest stay at 1).
+var level := 1
+## HP (docs/siege-design.md): enemies wear it down, it never heals by itself;
+## at 0 the building is devastated and does nothing until it is repaired.
+var hp := 1.0
+var devastated := false
+## A repair ordered (a builder's job, like an upgrade): the HP it gives back
+## and what it cost (refunded in part when cancelled).
+var repairing := false
+var repair_progress := 0.0
+var repair_time := 1.0
+var repair_hp := 0.0
+var repair_paid := Cost.new()
+## Builder work on a finished building (e.g. a tower upgrade). The building
+## keeps working normally meanwhile.
+var upgrading := false
+var upgrade_progress := 0.0
+var upgrade_time := 1.0
+## Marked for tear-down (a builder's job, see Construction.order_tear_down):
+## the building stops working at once; when the work is done it is removed
+## and a share of its building material comes back.
+var tearing_down := false
+var teardown_progress := 0.0
+var sprite: Sprite2D
+## In front of the selection and hiding it: drawn see-through, picked last.
+var see_through := false
+## Did the last draw show the HP bar (set by `_draw_bars`)?
+var hp_bar_shown := false
+## Its part of the village's defence ring (BarrierPart), made in setup() when
+## its data says `barrier`; null for every other building.
+var barrier: BarrierPart = null
+## Heaps of rubble over a devastated building without ruin art of its own.
+var _rubble: Sprite2D
+
+
+## Tiles covered by a `size` x `size` building anchored on `anchor`. Odd sizes
+## are centred on the anchor; even sizes extend right/down from it.
+static func footprint(anchor: Vector2i, p_size: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for dy in range(-(p_size - 1) / 2, p_size / 2 + 1):
+		for dx in range(-(p_size - 1) / 2, p_size / 2 + 1):
+			out.append(anchor + Vector2i(dx, dy))
+	return out
+
+
+## World position of a building's visual centre (between tiles for even sizes).
+static func anchor_world(anchor: Vector2i, p_size: int) -> Vector2:
+	var half := 0.5 if p_size % 2 == 0 else 0.0
+	return Iso.to_world(Vector2(anchor) + Vector2(half, half))
+
+
+func setup(p_game: Game, p_kind: StringName, p_tile: Vector2i, p_complete: bool) -> void:
+	game = p_game
+	kind = p_kind
+	tile = p_tile
+	complete = p_complete
+	var d := building_data()
+	if d:
+		size = d.size
+	build_time = (d.build_time if d else 1.0) * material_factor()
+	hp = max_hp()
+	if d and d.barrier:
+		barrier = BarrierPart.new(self)
+		add_child(barrier)
+	position = Building.anchor_world(tile, size)
+	add_to_group("observers")
+	_build_visuals()
+	refresh()
 
 
 func has_builder() -> bool:
@@ -56,89 +137,8 @@ func work_left() -> float:
 	return maxf(upgrade_time - upgrade_progress, 0.0)
 
 
-## Its job in the build queue (Construction.claim): when it was queued
-## (Game.clock), how often builders fled from it, and for how long no enemy
-## has been near it since.
-var queued_at := 0.0
-var interrupts := 0
-var calm := 0.0
-## Share of the kind's listed price that was really paid for the construction
-## under way.
-var paid_share := 1.0
-## Level (towers, barracks, gates and walls level up; the rest stay at 1).
-var level := 1
-## HP (docs/siege-design.md): enemies wear it down, it never heals by itself;
-## at 0 the building is devastated and does nothing until it is repaired.
-var hp := 1.0
-var devastated := false
-## A repair ordered (a builder's job, like an upgrade): the HP it gives back
-## and what it cost (refunded in part when cancelled).
-var repairing := false
-var repair_progress := 0.0
-var repair_time := 1.0
-var repair_hp := 0.0
-var repair_paid := Cost.new()
-## Heaps of rubble over a devastated building without ruin art of its own.
-var _rubble: Sprite2D
-## Builder work on a finished building (e.g. a tower upgrade). The building
-## keeps working normally meanwhile.
-var upgrading := false
-var upgrade_progress := 0.0
-var upgrade_time := 1.0
-## Marked for tear-down (a builder's job, see Construction.order_tear_down):
-## the building stops working at once; when the work is done it is removed
-## and a share of its building material comes back.
-var tearing_down := false
-var teardown_progress := 0.0
-## Tear-down bars count down in this colour.
-const TEARDOWN_COLOR := Color("a8553a")
-var sprite: Sprite2D
-## In front of the selection and hiding it: drawn see-through, picked last.
-var see_through := false
-## Did the last draw show the HP bar (set by `_draw_bars`)?
-var hp_bar_shown := false
-## Its part of the village's defence ring (BarrierPart), made in setup() when
-## its data says `barrier`; null for every other building.
-var barrier: BarrierPart = null
-
-
-func setup(p_game: Game, p_kind: StringName, p_tile: Vector2i, p_complete: bool) -> void:
-	game = p_game
-	kind = p_kind
-	tile = p_tile
-	complete = p_complete
-	var d := building_data()
-	if d:
-		size = d.size
-	build_time = (d.build_time if d else 1.0) * material_factor()
-	hp = max_hp()
-	if d and d.barrier:
-		barrier = BarrierPart.new(self)
-		add_child(barrier)
-	position = Building.anchor_world(tile, size)
-	add_to_group("observers")
-	_build_visuals()
-	refresh()
-
-
 func tiles() -> Array[Vector2i]:
 	return Building.footprint(tile, size)
-
-
-## Tiles covered by a `size` x `size` building anchored on `anchor`. Odd sizes
-## are centred on the anchor; even sizes extend right/down from it.
-static func footprint(anchor: Vector2i, p_size: int) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	for dy in range(-(p_size - 1) / 2, p_size / 2 + 1):
-		for dx in range(-(p_size - 1) / 2, p_size / 2 + 1):
-			out.append(anchor + Vector2i(dx, dy))
-	return out
-
-
-## World position of a building's visual centre (between tiles for even sizes).
-static func anchor_world(anchor: Vector2i, p_size: int) -> Vector2:
-	var half := 0.5 if p_size % 2 == 0 else 0.0
-	return Iso.to_world(Vector2(anchor) + Vector2(half, half))
 
 
 ## Its kind's data (data/buildings/<kind>.tres); null for a kind without

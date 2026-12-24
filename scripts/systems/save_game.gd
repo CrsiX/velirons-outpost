@@ -446,8 +446,9 @@ static func building_state(bd: Building) -> Dictionary:
 			"sl": m.sales.duplicate(true)}
 	if bd is TownHall and (bd as TownHall).bench != null:
 		d["bn"] = (bd as TownHall).bench.nid  # (its bench: the post its unit names)
-	if bd is Tower and (bd as Tower).targeting != "default":
-		d["tg"] = (bd as Tower).targeting  # (Manual targeting's switch)
+	if bd is Tower and (bd as Tower).targeting != &"default":
+		# Manual targeting's switch
+		d["tg"] = String((bd as Tower).targeting)
 	return d
 
 

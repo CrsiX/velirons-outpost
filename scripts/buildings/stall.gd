@@ -97,7 +97,6 @@ func buy(good: String) -> int:
 	return amount
 
 
-
 func _work_info(d: Dictionary) -> void:
 	var lines: Array[String] = d["lines"]
 	var actions: Array[Dictionary] = d["actions"]
