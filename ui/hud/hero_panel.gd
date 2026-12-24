@@ -18,8 +18,8 @@ signal go_to_hero_requested
 ## Seconds between refreshes while open (HP, status and training change all the time).
 const TICK := 0.25
 
-## One button per mode, in Hero.Mode order.
-var mode_buttons: Array[Button] = []
+## Hero.Mode -> its button (keyed, so a new or reordered mode can't pick another's).
+var mode_buttons: Dictionary[Hero.Mode, Button] = {}
 ## ItemData.Slot -> its button.
 var slot_buttons: Dictionary[ItemData.Slot, Button] = {}
 
@@ -46,10 +46,11 @@ var _tick := 0.0
 func _ready() -> void:
 	visible = false  # (shown in the editor; closed until opened)
 	PopupStack.register(self, close)
-	mode_buttons.assign([%ProtectButton, %BuildButton, %ExploreButton, %GatherButton, %TrainButton, %RestButton, %SupportModeButton])
-	for i in mode_buttons.size():
-		var mode := i as Hero.Mode
+	mode_buttons = {Hero.Mode.PROTECT: %ProtectButton, Hero.Mode.BUILD: %BuildButton, Hero.Mode.EXPLORE: %ExploreButton, Hero.Mode.GATHER: %GatherButton,
+		Hero.Mode.TRAIN: %TrainButton, Hero.Mode.REST: %RestButton, Hero.Mode.SUPPORT: %SupportModeButton}
+	for mode: Hero.Mode in mode_buttons:
 		var b := mode_buttons[mode]
+		b.icon = Art.tex(HeroModeData.of(mode).icon)  # (the scene's icons are the editor's preview)
 		b.tooltip_text = HeroModeData.of(mode).display_name
 		for a: StringName in Hotkeys.HERO_MODES:
 			if Hotkeys.HERO_MODES[a] == mode:
@@ -114,10 +115,10 @@ func refresh() -> void:
 	mode_icon.texture = Art.tex(md.icon)
 	mode_word.text = md.word
 	name_label.text = "%s:" % h.display_name()
-	for i in mode_buttons.size():
-		var b := mode_buttons[i]
-		b.visible = i != Hero.Mode.SUPPORT or _game.villages.size() > 1  # (single player: nobody to support)
-		UiTheme.style_selected(b, i == h.mode)
+	for mode: Hero.Mode in mode_buttons:
+		var b := mode_buttons[mode]
+		b.visible = mode != Hero.Mode.SUPPORT or _game.villages.size() > 1  # (single player: nobody to support)
+		UiTheme.style_selected(b, mode == h.mode)
 	mode_hint.text = md.hint
 	equipment.visible = _game.items_enabled()
 	for slot: ItemData.Slot in slot_buttons:

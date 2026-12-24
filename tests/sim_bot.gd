@@ -536,8 +536,9 @@ func _run() -> void:
 	check(hud.top_bar.hero_button.is_visible_in_tree() and IconTokens.plain(hud.top_bar.hero_button) == "XP 0" and hud.top_bar.hero_button.icon == Art.tex("icon_hero"), "top bar shows the hero button with her XP")
 	await tap(center(hud.top_bar.hero_button))
 	check(hud.hero_panel.visible and hud.hero_panel.mode_word.text == "protecting" and hud.hero_panel.mode_icon.texture == Art.tex("mode_protect"), "tapping the hero button opens her panel: \"Hero: protecting\" with the shield")
-	var shown := hud.hero_panel.mode_buttons.filter(func(b: Button) -> bool: return b.visible)
+	var shown := hud.hero_panel.mode_buttons.values().filter(func(b: Button) -> bool: return b.visible)
 	check(shown.size() == Hero.Mode.size() - 1 and not hud.hero_panel.mode_buttons[Hero.Mode.SUPPORT].visible and shown.all(func(b: Button) -> bool: return b.text == "" and b.icon != null), "one icon button per mode (no Support in single player)")
+	check(Hero.Mode.values().all(func(m: Hero.Mode) -> bool: return hud.hero_panel.mode_buttons[m].icon == Art.tex(HeroModeData.of(m).icon)), "each mode's button shows its HeroModeData icon")
 	var seen_modes: Array[String] = []
 	var words: Array[String] = []
 	for i in [Hero.Mode.BUILD, Hero.Mode.EXPLORE, Hero.Mode.GATHER, Hero.Mode.TRAIN, Hero.Mode.REST, Hero.Mode.PROTECT]:
@@ -546,7 +547,7 @@ func _run() -> void:
 		words.append(hud.hero_panel.mode_word.text)
 	check(seen_modes == ["Build", "Explore", "Gather", "Train", "Rest", "Protect"] and words == ["building", "exploring", "gathering", "training", "resting", "protecting"], "tapping a mode's icon sets it; the title names it (%s)" % str(words))
 	check(hud.hero_panel.mode_buttons[Hero.Mode.PROTECT].has_theme_stylebox_override("normal") and not hud.hero_panel.mode_buttons[Hero.Mode.REST].has_theme_stylebox_override("normal"), "the current mode's icon is framed")
-	var col := hud.hero_panel.mode_buttons[0].get_parent()
+	var col := hud.hero_panel.mode_buttons[Hero.Mode.PROTECT].get_parent()
 	check(col.get_index() < hud.hero_panel.level_button.get_index() and hud.hero_panel.stats.get_index() < col.get_index() and hud.hero_panel.goto_button.get_index() == hud.hero_panel.goto_button.get_parent().get_child_count() - 1, "order: stats, mode icons, level up, ..., Go to hero last")
 	hero.set_mode(Hero.Mode.TRAIN)
 	hud.hero_panel.refresh()

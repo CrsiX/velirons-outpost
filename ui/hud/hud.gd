@@ -790,7 +790,7 @@ func control_named(n: String) -> Control:
 		"hero":
 			return top_bar.hero_button
 		"hero_mode":
-			return hero_panel.mode_buttons[int(key)]
+			return hero_panel.mode_buttons.get(int(key))
 		"hero_level":
 			return hero_panel.level_button
 		"reserve":
