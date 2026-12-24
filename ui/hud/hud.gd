@@ -109,6 +109,10 @@ var _tick := 0.0
 @onready var game_keys: GameKeys = %GameKeys
 
 
+func _ready() -> void:
+	set_process(false)  # (until setup has made every piece _process touches)
+
+
 func setup(p_game: Game) -> void:
 	game = p_game
 	_root = Control.new()
@@ -187,6 +191,7 @@ func setup(p_game: Game) -> void:
 	Layout.safe_area_changed.connect(_queue_relayout)
 	_relayout()
 	process_mode = Node.PROCESS_MODE_ALWAYS  # (only once it's made)
+	set_process(true)
 
 
 # --- top bar ------------------------------------------------------------------------

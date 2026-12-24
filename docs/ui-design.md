@@ -180,6 +180,9 @@ orientation and the window's height.
       `World.setup`, `GroundLayer.setup`, `Hud.setup`) yields to the next frame once the current one
       has spent `build_slice`; for any other game it returns at once. Meanwhile the game is
       `PROCESS_MODE_DISABLED` and its SubViewport doesn't render.
+      The HUD itself doesn't process until `Hud.setup` ends, and its pieces either wait for their
+      `bind` or guard their own `_process`, so nothing leans on the game being held still. A game freed mid-build just ends: Godot drops the
+      coroutines of a freed object, so `Hud.setup` never resumes on it.
     - Placing the posts (`start`) runs in one call, so it is kept cheap: the road is looked up in
       a set, and each tile's fit is worked out once even though the searched stretches overlap.
     - A `play(i)` while a scene is still being made waits for it, then makes scene `i`.

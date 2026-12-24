@@ -4,7 +4,7 @@ extends "res://tests/bot_base.gd"
 ## all huts), picking on the map (pixels, tapping through, see-through),
 ## floating icons, Space, the "no builder" and food-shortage
 ## warnings, every hotkey (docs/ui-design.md §10-11; F1 lists them) and the
-## tactical map (M, §12).
+## tactical map (M, §12); a HUD not yet set up doesn't process.
 ## Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/hud_bot.tscn
 ## Exits 0 when every check passes.
@@ -13,6 +13,7 @@ const SEED := 777
 
 
 func _run() -> void:
+	_test_unset_hud()
 	game = load("res://scenes/main.tscn").instantiate()
 	game.map_seed = SEED
 	game.disable_fog = true
@@ -23,6 +24,7 @@ func _run() -> void:
 	game.waves.countdown = 99999.0
 	game.waves.hold = true
 	Engine.time_scale = 6.0
+	check(game.hud.is_processing(), "once set up, the HUD processes")
 	_bench_hero(true)
 	await _test_ui()
 	await _test_picking()
@@ -37,6 +39,16 @@ func _run() -> void:
 	for f in failures:
 		print("  - " + f)
 	get_tree().quit(1 if failures.size() > 0 else 0)
+
+
+## A HUD in the tree but not yet set up (the title backdrop makes its game
+## over several frames) doesn't process: its `_process` needs the game and
+## the pieces `Hud.setup` makes.
+func _test_unset_hud() -> void:
+	var bare: Hud = (load("res://ui/hud/hud.tscn") as PackedScene).instantiate()
+	add_child(bare)
+	check(not bare.is_processing(), "a HUD not yet set up doesn't process")
+	bare.free()
 
 
 # --- icons and the Army tab ---------------------------------------------------------------------
