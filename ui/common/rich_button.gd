@@ -3,11 +3,14 @@ extends Button
 ## A button whose words may hold icon tokens ({gold}, {food}, {lvl}, ...; see
 ## IconTokens): its `Rich` label draws them as icons, and the button sizes
 ## itself as its own text would have, icons instead of words. Without tokens
-## it shows plain button text and the label is hidden.
+## it shows plain button text and the label is hidden. It measures again when
+## the words or its theme change (a later `theme_type_variation` too).
 
 ## The words, with icon tokens.
 @export var rich_text := "":
 	set(value):
+		if value == rich_text:
+			return
 		rich_text = value
 		if is_node_ready():
 			_apply()
@@ -16,6 +19,8 @@ extends Button
 var plain_text := ""
 
 var _base_min := Vector2.ZERO
+var _bad := false
+var _dimmed := false
 
 @onready var _rich: RichTextLabel = %Rich
 
@@ -25,8 +30,24 @@ func _ready() -> void:
 	_apply()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and is_node_ready():
+		_apply()
+
+
+# A Button has no signal or overridable setter for `disabled`, but redraws when
+# it changes: the label's dimming is checked here and set after the draw (the
+# same frame's deferred calls, before anything is shown), not during it.
+func _draw() -> void:
+	if disabled != _dimmed:
+		_dim_rich.call_deferred()
+
+
 ## The words red (a price the village can't pay) or back to normal.
 func set_bad(bad: bool) -> void:
+	if bad == _bad:
+		return
+	_bad = bad
 	if bad:
 		_rich.add_theme_color_override("default_color", UiTheme.BAD)
 		add_theme_color_override("font_disabled_color", UiTheme.BAD)
@@ -35,8 +56,9 @@ func set_bad(bad: bool) -> void:
 		remove_theme_color_override("font_disabled_color")
 
 
-func _draw() -> void:
-	_rich.modulate.a = 0.45 if disabled else 1.0
+func _dim_rich() -> void:
+	_dimmed = disabled
+	_rich.modulate.a = 0.45 if _dimmed else 1.0
 
 
 func _apply() -> void:
