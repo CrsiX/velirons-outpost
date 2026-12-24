@@ -41,7 +41,7 @@ static func eligibility(game: Game, vi: int) -> Dictionary:
 	for kind in kinds:
 		var e := EnemyData.find(kind)
 		var reach := e.reach
-		var water_bound := e.habitat == "water"
+		var water_bound := e.habitat == EnemyData.Habitat.WATER
 		var spawns: Array[Vector2i] = []
 		var ok := false
 		for b in pathing.bodies.size():

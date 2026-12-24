@@ -109,7 +109,7 @@ func setup(p_game: Game, p_kind: StringName, p_tile: Vector2i, p_complete: bool)
 		barrier = BarrierPart.new(self)
 		add_child(barrier)
 	position = Building.anchor_world(tile, size)
-	add_to_group("observers")
+	add_to_group(Groups.OBSERVERS)
 	_build_visuals()
 	refresh()
 
@@ -221,7 +221,7 @@ func is_solid_when_complete() -> bool:
 	return d != null and d.solid
 
 
-# --- surveillance (group "observers") -------------------------------------------
+# --- surveillance (Groups.OBSERVERS) -------------------------------------------
 
 ## Finished buildings watch BUILDING_SIGHT + size / 2 (whole tiles) around their anchor tile.
 func sight_radius() -> float:

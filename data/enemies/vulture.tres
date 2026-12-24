@@ -53,4 +53,4 @@ collect = SubResource("Resource_ke6fl")
 flying = true
 own_way = true
 landed_art = "vulture_landed"
-entry = "none"
+entry = 2

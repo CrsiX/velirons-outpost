@@ -39,6 +39,26 @@ enum Undeath { NONE, RAISED, UNDEAD }
 ## How many tiles farther a low_priority enemy (a spider egg) counts for
 ## whoever picks a target: anything else in reach comes first.
 const LOW_PRIORITY_TILES := 1000.0
+## The keys of `fx`, what each shows and the value it holds.
+## A siren's song ring: its radius in tiles.
+const FX_SONG := &"song"
+## A leviathan's water column: the grid position it blasts.
+const FX_JET := &"jet"
+## With FX_JET: how far it has wound up (0..1).
+const FX_WIND := &"wind"
+## An octopus's reaching or holding arms: the grid position of every tip.
+const FX_ARMS := &"arms"
+## The hero's net over it: true.
+const FX_NET := &"net"
+## A carrier's glint (it carries an item): true.
+const FX_GLINT := &"glint"
+## A wrathwood still waking: the art name of the tree it was.
+const FX_WAKE := &"wake"
+## A wrathwood's arms in the ground, casting its roots: true.
+const FX_CAST := &"cast"
+## A wrathwood's roots round everyone it holds: [grid position, how far
+## the roots have gone (0..1)] each.
+const FX_GRIP := &"grip"
 
 
 ## Its kind's id (data/enemies/<kind>.tres). Setting it, wherever (setup,
@@ -74,7 +94,7 @@ var base_speed := 1.0
 var look: EnemyLook
 ## What wears off: slow, roots, the hero's net, the immunity to being thrown
 ## back (EnemyStatus), or null: nothing has touched it yet. Made by slow, root,
-## net and push_back, and on every machine when fx says "net".
+## net and push_back, and on every machine when fx has FX_NET.
 var status: EnemyStatus = null
 ## What the Dread Legion's leaders do to it (EnemyLegion: haste, guard, the
 ## rings of banners and commanders), or null: not a `legion` kind. Made by setup.
@@ -86,7 +106,7 @@ var from_lair := false
 ## Its wave's HP factor (a raised corpse keeps it).
 var hp_scale := 1.0
 ## An item it carries (an item id, data/items/, "" for none; docs/items-design.md
-## §5, ItemDrops): killed, it drops it in a sack. Shown by a glint (fx "glint").
+## §5, ItemDrops): killed, it drops it in a sack. Shown by a glint (FX_GLINT).
 var carried_item := &""
 ## A name of its own (the campaign's Legion captains: "Lysa"), shown over
 ## its head and used in the log; "" for the rest.
@@ -109,20 +129,18 @@ var decay: EnemyDecay = null
 ## Its wings, bat form, landing and shadow (EnemyFlight), or null: it never flew
 ## or hovered (a vampire gets one when it first turns into a bat).
 var flight: EnemyFlight = null
-## What a behavior shows besides the sprite (co-op clients get it too):
-## "song" (a siren's ring: its radius), "jet" (a leviathan's water column:
-## the target's grid position) with "wind" (0..1 while it winds up), "arms"
-## (an octopus's reaching or holding arms: [grid position of the tip]).
+## What a behavior shows besides the sprite (co-op clients get it too), keyed
+## by the FX_* constants. Untyped: a client takes it as it comes off the wire.
 var fx := {}
 ## Only Enemy writes it: ask is_sieging(), is_lurking(), is_retreating() and
 ## is_leaving(); start_retreat(), give_up() and leave_siege() change it from
 ## outside, and EnemySiege through start_siege() and start_lurk().
 var course := Course.ROAD
 ## How it gets into its village (breaks in, lurks, raids): null for the kinds
-## that never do (entry "none") and the water-bound ones (setup).
+## that never do (entry NONE) and the water-bound ones (setup).
 var siege: EnemySiege = null
 ## How it lives in the water (dives, wades, ripples): null for the kinds whose
-## habitat is "land" (setup).
+## habitat is LAND (setup).
 var water: EnemyWater = null
 ## The animal it rides (docs/enemies-design.md §10.12) and its HP, charge and
 ## halt: null on foot. While it lives every hit lands on it (take_damage), none
@@ -208,7 +226,7 @@ func _process(delta: float) -> void:
 			return  # (a scenario's errand took care of it)
 		if behavior.on_path_end(self):
 			return  # (a thief turning back, or escaping)
-		if entry() == "siege":
+		if entry() == EnemyData.Entry.SIEGE:
 			# A held wall loses no hut (docs/enemies-design.md §9): from the end
 			# of its road it breaks in, lurks, or (it can't) gives up.
 			_adopt_village_here()
@@ -217,7 +235,7 @@ func _process(delta: float) -> void:
 				vanish()
 			_update_visibility()
 			return
-		get_in("its road ended (entry '%s')" % entry())
+		get_in("its road ended (entry %s)" % str(EnemyData.Entry.find_key(entry())).to_lower())
 		return
 	_update_visibility()
 
@@ -231,7 +249,7 @@ func _draw() -> void:
 		status.draw_roots()
 	if behavior != null and not dead:
 		behavior.draw(self)
-	if fx.has("glint") and not dead and not _is_down():
+	if fx.has(FX_GLINT) and not dead and not _is_down():
 		_draw_glint()
 	if given_name != "" and not dead:
 		var f := ThemeDB.fallback_font
@@ -279,7 +297,7 @@ func _walk_factor() -> float:
 	if is_rooted() or (mount != null and mount.halt_left > 0.0):
 		# Held by roots, or a halberdier halted its mount.
 		return 0.0
-	return 1.0 if flies() or habitat() != "land" or data().ethereal else super._walk_factor()
+	return 1.0 if flies() or habitat() != EnemyData.Habitat.LAND or data().ethereal else super._walk_factor()
 
 
 func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: StringName) -> void:
@@ -298,7 +316,7 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 	var pts := PackedVector2Array()
 	# A small sideways offset per enemy so groups don't walk in single file
 	# (not in deep water: monsters there keep to the tiles' middles).
-	if habitat() != "water":
+	if habitat() != EnemyData.Habitat.WATER:
 		var j := Config.ENEMY_PATH_JITTER
 		jitter = Vector2(randf_range(-j, j), randf_range(-j, j))
 	for t in route:
@@ -307,7 +325,7 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 	set_grid_pos(pts[0])
 	follow(pts)
 	behavior = d.make_behavior()
-	if d.entry != "none" and habitat() != "water":
+	if d.entry != EnemyData.Entry.NONE and habitat() != EnemyData.Habitat.WATER:
 		siege = EnemySiege.new(self)
 		add_child(siege)
 	if d is MountedData:
@@ -316,22 +334,22 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 		flight = EnemyFlight.new(self)
 		add_child(flight)
 		flight.take_off()
-	if habitat() != "land":
+	if habitat() != EnemyData.Habitat.LAND:
 		water = EnemyWater.new(self)
 		add_child(water)
-	if habitat() == "water" and game.world and game.world.pathing:
+	if habitat() == EnemyData.Habitat.WATER and game.world and game.world.pathing:
 		water.body = game.world.pathing.body_of(current_tile())
 	if d.legion:
 		legion = EnemyLegion.new(self)
 		add_child(legion)
-	add_to_group("enemies")
+	add_to_group(Groups.ENEMIES)
 	_update_visibility()
 
 
 ## Co-op: turns towards `v` (its target fell), along the roads from where it
 ## is (an amphibian: roads and water; water-bound monsters only change sides).
 func retarget(v: Village, rng: RandomNumberGenerator) -> void:
-	if habitat() == "water":
+	if habitat() == EnemyData.Habitat.WATER:
 		target_village = v
 		return
 	var amph := is_amphibian()
@@ -389,11 +407,11 @@ func is_rooted() -> bool:
 ## boss ("pin_proof", or one with a name), one under a net already, or one
 ## that isn't up.
 func can_be_netted() -> bool:
-	return targetable() and not is_netted() and habitat() != "water" and not data().pin_proof and given_name == ""
+	return targetable() and not is_netted() and habitat() != EnemyData.Habitat.WATER and not data().pin_proof and given_name == ""
 
 
 ## Under the hero's net for `seconds`: no walking, no blows, no spells (its
-## behaviour waits). Shown to everyone through fx "net".
+## behaviour waits). Shown to everyone through FX_NET.
 func net(seconds: float) -> void:
 	if not can_be_netted():
 		return
@@ -409,7 +427,7 @@ func is_netted() -> bool:
 func can_be_pushed() -> bool:
 	return (
 			(status == null or status.push_immune <= 0.0)
-			and (is_sieging() or (path.size() >= 2 and habitat() != "water"))
+			and (is_sieging() or (path.size() >= 2 and habitat() != EnemyData.Habitat.WATER))
 	)
 
 
@@ -420,7 +438,7 @@ func push_back(tiles: float, immunity: float) -> bool:
 		_status().push_immune = immunity
 		siege.push_back(tiles)
 		return true
-	if (status != null and status.push_immune > 0.0) or path.size() < 2 or habitat() == "water":
+	if (status != null and status.push_immune > 0.0) or path.size() < 2 or habitat() == EnemyData.Habitat.WATER:
 		# Water-bound monsters have no road to be thrown back along.
 		return false
 	_status().push_immune = immunity
@@ -484,15 +502,15 @@ func flies() -> bool:
 	return flight != null and flight.flies()
 
 
-## "land", "amphibian" (roads and water) or "water" (deep water only).
-func habitat() -> String:
+## Where its kind lives: land, roads and water (amphibian) or deep water only.
+func habitat() -> EnemyData.Habitat:
 	return data().habitat
 
 
 ## Walks the amphibians' flow field (roads and water). Raised from its corpse
 ## it keeps that, but never dives again.
 func is_amphibian() -> bool:
-	return habitat() == "amphibian"
+	return habitat() == EnemyData.Habitat.AMPHIBIAN
 
 
 ## On a deep water tile (where it may dive; melee reaches it only from the shore).
@@ -849,7 +867,7 @@ func vanish() -> void:
 	if dead:
 		return
 	dead = true
-	remove_from_group("enemies")
+	remove_from_group(Groups.ENEMIES)
 	behavior.on_death(self)
 	vanished.emit(self)
 	var tw := create_tween().set_parallel()
@@ -877,15 +895,15 @@ func swing(grid_target: Vector2) -> void:
 func get_in(how: String) -> void:
 	_log_get_in(how)
 	dead = true
-	remove_from_group("enemies")
+	remove_from_group(Groups.ENEMIES)
 	reached_gate.emit(self)
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(queue_free)
 
 
-## How it gets into a village: "siege" (break in) or "slip" (held by a gate).
-func entry() -> String:
+## How it gets into a village: it breaks in, slips through a gate, or never goes in.
+func entry() -> EnemyData.Entry:
 	return data().entry
 
 
@@ -1002,7 +1020,7 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 		dead = true
 		killer = source
 		killed_by = category
-		remove_from_group("enemies")
+		remove_from_group(Groups.ENEMIES)
 		behavior.on_death(self)
 		killed.emit(self)
 		if data().release:
@@ -1049,9 +1067,9 @@ func _status() -> EnemyStatus:
 
 
 ## The net over it while fx says so (every machine). A co-op client has no
-## status until fx first says "net".
+## status until fx first has FX_NET.
 func _show_net() -> void:
-	var on := fx.has("net") and not dead
+	var on := fx.has(FX_NET) and not dead
 	if on:
 		_status().show_net(true)
 	elif status != null:
@@ -1180,7 +1198,7 @@ func _unbroken_entry_details() -> String:
 		mount.animal if mount != null else &"",
 		mount != null and mount.ride_in,
 		flight != null and flight.is_bat(),
-		habitat(),
+		str(EnemyData.Habitat.find_key(habitat())).to_lower(),
 		is_retreating(),
 		errand != null,
 	])
@@ -1221,7 +1239,7 @@ func _unbroken_entry_details() -> String:
 func _no_siege_reason() -> String:
 	if flight != null and flight.is_bat():
 		return "airborne"
-	if habitat() == "water":
+	if habitat() == EnemyData.Habitat.WATER:
 		return "in the water"
 	if is_retreating():
 		return "retreating"
@@ -1256,7 +1274,7 @@ func _release() -> void:
 	tw.tween_callback(queue_free)
 
 
-## A carrier's glint (fx "glint"), above its shoulder.
+## A carrier's glint (FX_GLINT), above its shoulder.
 func _draw_glint() -> void:
 	ItemDrops.draw_glint(self, Vector2(16.0, _bar_y() + 2.0))
 

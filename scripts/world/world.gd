@@ -312,7 +312,7 @@ func _process(delta: float) -> void:
 	_mine_timer = 0.5
 	# The first to walk up to a mine unlocks the miner for everyone.
 	var mines: Array = map_objects.filter(func(o: MapObject) -> bool: return o is Mine)
-	for node in get_tree().get_nodes_in_group("observers"):
+	for node in get_tree().get_nodes_in_group(Groups.OBSERVERS):
 		if not (node is Unit) or node.get("dead") == true or (node is Civilian and node.at_home):
 			continue
 		for m in mines:

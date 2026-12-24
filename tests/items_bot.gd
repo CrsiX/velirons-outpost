@@ -368,13 +368,13 @@ func _test_accessories() -> void:
 	h.target = walker
 	h.net_cooldown = 0.0
 	h._tick_net(0.1)
-	check(walker.is_netted() and walker.fx.has("net"), "net: thrown at her target in range")
+	check(walker.is_netted() and walker.fx.has(Enemy.FX_NET), "net: thrown at her target in range")
 	var at := walker.grid_pos
 	await wait(1.0)
 	check(walker.grid_pos.distance_to(at) < 0.01 and walker.is_netted(), "net: it doesn't move while held")
 	check(not walker.can_be_netted(), "net: not again while it is held")
 	await wait_until(func() -> bool: return not walker.is_netted(), ItemData.find(&"net").net_time + 2.0)
-	check(not walker.is_netted() and not walker.fx.has("net"), "net: it wears off")
+	check(not walker.is_netted() and not walker.fx.has(Enemy.FX_NET), "net: it wears off")
 	kill(walker)
 	var boss := spawn("legion_captain", home + Vector2(2, 0))
 	check(not boss.can_be_netted(), "net: never a boss")
@@ -483,7 +483,7 @@ func _test_sources() -> void:
 	var never := true
 	for id in EnemyData.ids():
 		var sp := EnemyData.find(id)
-		if (sp.habitat == "water" or sp.flying or sp.pin_proof) and ItemDrops.can_carry(String(id)):
+		if (sp.habitat == EnemyData.Habitat.WATER or sp.flying or sp.pin_proof) and ItemDrops.can_carry(String(id)):
 			never = false
 	check(never and ItemDrops.can_carry("goblin") and not ItemDrops.can_carry("goblin", "Lysa"), "carriers: never water-only, flying, bosses or named ones")
 	check(ItemDrops.carriers_on(game), "single player has random carriers")
@@ -495,7 +495,7 @@ func _test_sources() -> void:
 	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
 	e.set_grid_pos(at)
 	e.speed = 0.0
-	check(e.carried_item == "lance" and e.fx.has("glint"), "a wave entry's \"item\": the enemy carries it, with a glint")
+	check(e.carried_item == "lance" and e.fx.has(Enemy.FX_GLINT), "a wave entry's \"item\": the enemy carries it, with a glint")
 	kill(e)
 	await frames(3)
 	var sacks := _item_sacks()

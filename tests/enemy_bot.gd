@@ -985,7 +985,7 @@ func _test_spiders() -> void:
 	check(sm.corpse and sm.collect.gold > 0 and sm.collect.food == 0 and sm.resist.holy == 0.75, "her corpse brings gold, no food; holy x0.75 (Wilderness)")
 	check(not sl.corpse and sl.raid_chance == 0.0 and sl.speed == 1.8 and sl.behavior == MeleeBehavior and sl.siege > 0.0 and sl.gold_on_kill == 1, "spiderlings: goblin-like, break walls, burn no huts, no corpse, 1 gold")
 	check(sl.hp <= 2.0 * EnemyData.find(&"rat").hp and sl.damage <= 3.0 * EnemyData.find(&"rat").damage and sl.speed < EnemyData.find(&"rat").speed, "a spiderling is about a rat's strength (and rats stay the fastest)")
-	check(egg_cfg.hp == 1.0 and egg_cfg.fixed_hp and not egg_cfg.library and egg_cfg.entry == "none", "an egg: 1 HP, fixed; no library entry of its own")
+	check(egg_cfg.hp == 1.0 and egg_cfg.fixed_hp and not egg_cfg.library and egg_cfg.entry == EnemyData.Entry.NONE, "an egg: 1 HP, fixed; no library entry of its own")
 	var first := 0
 	for n in range(1, 30):
 		if Config.wave_composition(n).has("spider_mother"):
@@ -1292,7 +1292,7 @@ func _test_wrathwood() -> void:
 	check(b.forester == f and b.camp == f.camp and b.home == t0 and b.state == WrathwoodBehavior.State.WAKING, "it is after the forester and his camp; its old tile is its home")
 	check(e.wild() and game.waves._alive == alive0 and game.waves.enemies_left() == 0, "it counts for no wave")
 	check(logs.slice(n_logs).any(func(l: String) -> bool: return "woke up as a wrathwood" in l and f.label() in l), "logged: it woke up, and whom it is after")
-	check(e.fx.has("wake") and e.sprite.texture == Art.tex(art), "while it wakes it still looks like its tree (%s)" % art)
+	check(e.fx.has(Enemy.FX_WAKE) and e.sprite.texture == Art.tex(art), "while it wakes it still looks like its tree (%s)" % art)
 	check(f.state == Forester.State.GOING_HOME, "the forester runs")
 	check(absf(e.hp_scale - pow(Config.WAVE_HP_GROWTH, game.waves.wave - 1)) < 0.001 and not trees.may_wake(v), "as strong as the wave's enemies; one at a time")
 	var still := e.grid_pos
@@ -1300,7 +1300,7 @@ func _test_wrathwood() -> void:
 	check(e.grid_pos == still and absf(e.sprite.rotation) > 0.0, "it shudders where it stands while it wakes")
 	await wait_until(func() -> bool: return b.state != WrathwoodBehavior.State.WAKING, 5.0)
 	await frames(2)
-	check(not e.fx.has("wake") and e.sprite.texture == Art.tex("unit_wrathwood"), "awake: out of its tree")
+	check(not e.fx.has(Enemy.FX_WAKE) and e.sprite.texture == Art.tex("unit_wrathwood"), "awake: out of its tree")
 	check(b.state == WrathwoodBehavior.State.CHASE or (b.state == WrathwoodBehavior.State.CAMP and not f.is_exposed()), "after the forester (or, him home already, his camp: state %d)" % b.state)
 
 	# Chase, then the camp.
@@ -1335,10 +1335,10 @@ func _test_wrathwood() -> void:
 	h.set_grid_pos(Vector2(t0) + Vector2(1.0, 0.5))
 	b._grip = 0.0
 	await frames(3)
-	check(b._held.has(h) and h.is_forced() and e.fx.has("grip") and e.fx.has("cast") and e.sprite.texture == Art.tex("unit_wrathwood_grip"), "roots hold whoever is close (the hero) in place; it plunges its arms into the ground")
+	check(b._held.has(h) and h.is_forced() and e.fx.has(Enemy.FX_GRIP) and e.fx.has(Enemy.FX_CAST) and e.sprite.texture == Art.tex("unit_wrathwood_grip"), "roots hold whoever is close (the hero) in place; it plunges its arms into the ground")
 	var hp0: float = h.hp
 	await wait(float(lt.grip_time) + 1.0)
-	check(b._foe == h and h.hp < hp0 and not b._held.has(h) and not e.fx.has("grip"), "it fights the intruder in its territory; the roots let go after %s s" % lt.grip_time)
+	check(b._foe == h and h.hp < hp0 and not b._held.has(h) and not e.fx.has(Enemy.FX_GRIP), "it fights the intruder in its territory; the roots let go after %s s" % lt.grip_time)
 	h.set_grid_pos(Vector2(t0) + Vector2(float(lt.leash) + 3.0, 0.0))
 	await wait(0.5)
 	check(b._foe == null, "it doesn't follow beyond its leash")

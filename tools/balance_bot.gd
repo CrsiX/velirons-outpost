@@ -324,7 +324,7 @@ func _seed_dice(game: Game, run_seed: int) -> void:
 			continue
 		for e in camp.monsters:
 			e.carried_item = &""
-			e.fx.erase("glint")
+			e.fx.erase(Enemy.FX_GLINT)
 		if not camp.monsters.is_empty():
 			ItemDrops.maybe_carrier(game, camp.monsters, Config.ITEM_SOURCES_CAMP, dice)
 	game.world.objects.child_entered_tree.connect(func(n: Node) -> void:

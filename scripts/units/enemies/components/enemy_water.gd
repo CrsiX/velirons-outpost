@@ -4,7 +4,7 @@ extends Node
 ## and surfaces, rides the water instead of walking, and shows ripples, a
 ## song, a water column or arms (Enemy.fx). A component of Enemy, like
 ## BarrierPart of a building: Enemy.setup adds one as a child and keeps it in
-## Enemy.water, null for every kind whose habitat is "land" (check for null).
+## Enemy.water, null for every kind whose habitat is LAND (check for null).
 ## It has no _process: Enemy._process calls wade and tick_dive (on a co-op
 ## client tick_client) at their places in the frame, and Enemy._draw calls draw. What is shown comes from Enemy.fx,
 ## not from the behaviour, so a bare behaviour (aqua_bot) works too.
@@ -44,7 +44,7 @@ func _under_bridge_at(i: int) -> bool:
 	var t := Vector2i((enemy.path[i] - enemy.jitter).round())
 	if not enemy.game.map.is_bridge(t):
 		return false
-	if enemy.habitat() == "water":
+	if enemy.habitat() == EnemyData.Habitat.WATER:
 		return true
 	var a := Vector2i((enemy.path[i - 1] - enemy.jitter).round()) if i > 0 else t
 	var b := Vector2i((enemy.path[i + 1] - enemy.jitter).round()) if i + 1 < enemy.path.size() else t
@@ -54,11 +54,11 @@ func _under_bridge_at(i: int) -> bool:
 ## Under a bridge, or about to go under one: it must be under water there (it
 ## can't come up beneath a bridge, nor get out of the water onto it).
 func must_be_under() -> bool:
-	if enemy.habitat() == "land":
+	if enemy.habitat() == EnemyData.Habitat.LAND:
 		return false
 	var t := enemy.current_tile()
 	if enemy.game.map.is_bridge(t):
-		if enemy.habitat() == "water":
+		if enemy.habitat() == EnemyData.Habitat.WATER:
 			return true
 		for i in [enemy.path_index - 1, enemy.path_index]:
 			if (
@@ -171,9 +171,9 @@ func _show_dive() -> void:
 ## monster (leviathan, octopus; not an arm) always, an amphibian (crab, siren)
 ## while in water (deep, shallow or a ford; on roads and land it walks).
 func wades() -> bool:
-	if enemy.habitat() == "water":
+	if enemy.habitat() == EnemyData.Habitat.WATER:
 		return not (enemy.behavior is ArmBehavior)
-	return enemy.habitat() == "amphibian" and enemy.game.map != null and enemy.game.map.in_water(enemy.current_tile())
+	return enemy.habitat() == EnemyData.Habitat.AMPHIBIAN and enemy.game.map != null and enemy.game.map.in_water(enemy.current_tile())
 
 
 ## Up in the water: a slow rise and fall (no walking sway), and while it
@@ -182,11 +182,11 @@ func wades() -> bool:
 func wade(delta: float) -> void:
 	var bob := enemy.advance_bob(delta * (1.6 if enemy.moving else 1.0))
 	enemy.sprite.rotation = 0.0
-	enemy.sprite.position.y = (-3.0 - 3.0 * sin(bob)) if enemy.habitat() == "water" else (-1.5 - 1.5 * sin(bob))
+	enemy.sprite.position.y = (-3.0 - 3.0 * sin(bob)) if enemy.habitat() == EnemyData.Habitat.WATER else (-1.5 - 1.5 * sin(bob))
 	_splash_in -= delta
 	if enemy.moving and state == Dive.UP and _splash_in <= 0.0:
 		_splash_in = randf_range(0.7, 1.3)
-		var big := enemy.habitat() == "water"
+		var big := enemy.habitat() == EnemyData.Habitat.WATER
 		var side := Vector2(randf_range(-1.0, 1.0), randf_range(0.0, 0.5)).normalized() * (26.0 if big else 10.0)
 		Combat.local_burst(enemy.game, "splash", enemy.position + Vector2(side.x, side.y * 0.5), 0.45 if big else 0.25)
 
@@ -197,7 +197,7 @@ func wade(delta: float) -> void:
 func draw() -> void:
 	var fx := enemy.fx
 	var ms := Time.get_ticks_msec() / 1000.0
-	var big := 1.8 if enemy.habitat() == "water" else 1.0
+	var big := 1.8 if enemy.habitat() == EnemyData.Habitat.WATER else 1.0
 	if state != Dive.UP:
 		for i in 3:
 			var k := fmod(ms * 0.7 + i / 3.0, 1.0)
@@ -207,8 +207,8 @@ func draw() -> void:
 			var k := fmod(ms * 1.1 + i * 0.27, 1.0)
 			var bx := sin(ms * 3.0 + i * 1.7) * 6.0 * big
 			enemy.draw_circle(Vector2(bx, -2.0 - 10.0 * k), 1.5 + 1.5 * k, Color(0.9, 0.97, 1.0, 0.7 * (1.0 - k)))
-	if fx.has("song"):
-		var r := float(fx["song"]) * Iso.HALF_W
+	if fx.has(Enemy.FX_SONG):
+		var r := float(fx[Enemy.FX_SONG]) * Iso.HALF_W
 		var pulse := 0.5 + 0.5 * sin(ms * 4.0)
 		enemy.draw_ring(Vector2.ZERO, r, r * 0.5, Color(0.55, 0.95, 0.9, 0.35 + 0.15 * pulse), 3.0)
 		enemy.draw_ring(Vector2.ZERO, r * 0.66, r * 0.33, Color(0.55, 0.95, 0.9, 0.18 + 0.1 * pulse), 2.0)
@@ -220,9 +220,9 @@ func draw() -> void:
 			enemy.draw_circle(at, 3.0, col)
 			enemy.draw_line(at + Vector2(2.5, 0), at + Vector2(2.5, -10), col, 1.5)
 			enemy.draw_line(at + Vector2(2.5, -10), at + Vector2(6.5, -7), col, 1.5)
-	if fx.has("jet"):
-		var to := Iso.to_world(Vector2(fx["jet"])) - enemy.position
-		var wind := float(fx.get("wind", 1.0))
+	if fx.has(Enemy.FX_JET):
+		var to := Iso.to_world(Vector2(fx[Enemy.FX_JET])) - enemy.position
+		var wind := float(fx.get(Enemy.FX_WIND, 1.0))
 		var from := Vector2(0, -40)
 		# Winding up: a ring tightening on the target.
 		if wind < 1.0:
@@ -233,8 +233,8 @@ func draw() -> void:
 			enemy.draw_line(from, to, Color(0.35, 0.6, 0.95, 0.5), w * 1.8)
 			enemy.draw_line(from, to, Color(0.75, 0.9, 1.0, 0.9), w * 0.7)
 			enemy.draw_circle(to, 10.0 + 3.0 * sin(ms * 20.0), Color(0.85, 0.95, 1.0, 0.6))
-	if fx.has("arms"):
-		for tip in fx["arms"]:
+	if fx.has(Enemy.FX_ARMS):
+		for tip in fx[Enemy.FX_ARMS]:
 			_tentacle(Iso.to_world(Vector2(tip)) - enemy.position, ms)
 
 

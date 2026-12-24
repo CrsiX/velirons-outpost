@@ -162,9 +162,9 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 		if a["state"] == Arm.REACH or a["state"] == Arm.HOLD or a["state"] == Arm.SMASH:
 			tips.append(a["tip"])
 	if tips.is_empty():
-		enemy.fx.erase("arms")
+		enemy.fx.erase(Enemy.FX_ARMS)
 	else:
-		enemy.fx["arms"] = tips
+		enemy.fx[Enemy.FX_ARMS] = tips
 
 
 ## The nearest building of any village within arm_range that enemies can hurt
@@ -286,7 +286,7 @@ func _retract(a: Dictionary, cooldown: float) -> void:
 		if not node.dead:
 			a["hp"] = node.hp
 		node.dead = true
-		node.remove_from_group("enemies")
+		node.remove_from_group(Groups.ENEMIES)
 		node.queue_free()
 	a["node"] = null
 	a["target"] = null
@@ -380,7 +380,7 @@ func on_hurt(enemy: Enemy) -> void:
 		for a in arms:
 			if a["state"] == Arm.REACH or a["state"] == Arm.HOLD or a["state"] == Arm.SMASH:
 				_retract(a, _octo(enemy).arm_cooldown * _octo(enemy).arm_retract)
-		enemy.fx.erase("arms")
+		enemy.fx.erase(Enemy.FX_ARMS)
 		_dive_left = Relics.dive_time(enemy.game, _octo(enemy).dive_time)  # (a Stormglass)
 		_lockout = _dive_left + _octo(enemy).dive_lockout
 		_hp_log.clear()
@@ -396,7 +396,7 @@ func on_death(enemy: Enemy) -> void:
 	for a in arms:
 		if a["state"] == Arm.REACH or a["state"] == Arm.HOLD or a["state"] == Arm.SMASH:
 			_retract(a, 0.0)
-	enemy.fx.erase("arms")
+	enemy.fx.erase(Enemy.FX_ARMS)
 
 
 ## Its kind's data.

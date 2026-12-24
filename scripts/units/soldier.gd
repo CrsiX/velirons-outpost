@@ -50,7 +50,7 @@ func setup(p_game: Game, p_unit: MilitaryUnit, from: Vector2i) -> void:
 	UnitFx.add_cry_mark(sprite, game, func() -> Object: return unit)
 	UnitFx.add_hunger_mark(sprite, game, func() -> MilitaryUnit: return unit)
 	set_grid_pos(Vector2(from))
-	add_to_group("observers")
+	add_to_group(Groups.OBSERVERS)
 	add_to_group("melee_defenders")
 	add_to_group("field_units")
 
@@ -348,7 +348,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 func vanish() -> void:
 	remove_from_group("melee_defenders")
 	remove_from_group("field_units")
-	remove_from_group("observers")
+	remove_from_group(Groups.OBSERVERS)
 	set_process(false)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(self, "modulate:a", 0.0, 0.35)

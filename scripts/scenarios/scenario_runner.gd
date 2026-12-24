@@ -1408,7 +1408,7 @@ func unit_promoted() -> bool:
 	return false
 
 
-## An observer (the fog's group "observers") that follows a story figure
+## An observer (the fog's group, Groups.OBSERVERS) that follows a story figure
 ## (keep_in_sight) and is gone with it.
 class Sight:
 	extends Node
@@ -1417,7 +1417,7 @@ class Sight:
 	var radius := 0.0
 
 	func _ready() -> void:
-		add_to_group("observers")
+		add_to_group(Groups.OBSERVERS)
 
 	func sight_radius() -> float:
 		if not is_instance_valid(who) or who.get("dead") == true:

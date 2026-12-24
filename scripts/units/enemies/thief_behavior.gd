@@ -52,7 +52,7 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 			return false
 		_prey_scan = _thief(enemy).rob_scan_every
 		var reach := _thief(enemy).rob_reach
-		for node in enemy.get_tree().get_nodes_in_group("trade_caravans"):
+		for node in enemy.get_tree().get_nodes_in_group(Groups.TRADE_CARAVANS):
 			var tc := node as TradeCaravan
 			if not tc.dead and not tc.cargo.is_empty() and tc.grid_pos.distance_to(enemy.grid_pos) <= reach:
 				prey = tc

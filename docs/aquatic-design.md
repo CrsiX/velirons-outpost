@@ -12,9 +12,9 @@ how they join waves, and what the map and the world generator must provide.
 
 ## 1. Habitats
 
-Every enemy kind has `"habitat"`: `"land"` (default), `"amphibian"` (crab, siren: road tiles and
-water tiles, leaving the water only onto a road) or `"water"` (leviathan, octopus: deep water
-only, never shallow, never land). Enemies are never slowed by terrain, so shallow water and
+Every enemy kind has a `habitat` (`EnemyData.Habitat`): `LAND` (default), `AMPHIBIAN` (crab, siren:
+road tiles and water tiles, leaving the water only onto a road) or `WATER` (leviathan, octopus: deep
+water only, never shallow, never land). Enemies are never slowed by terrain, so shallow water and
 fords cost an amphibian no speed.
 
 ## 2. Submerging (all aquatic kinds)
@@ -288,7 +288,7 @@ sink time, threat radius, spawn distance from the shore, melee reach, the wave's
 - *Drowning:* a villager dies ("drowned, dragged under by ..."), a soldier is downed, the hero
   is downed (her XP lost), an elemental crumbles; a fire elemental (a flyer) doesn't drown.
 - *Water monsters left at the end of a wave:* once nothing but water monsters is left:
-  - *Water-bound ones left alone go:* when all that is left is water-bound (habitat `"water"`),
+  - *Water-bound ones left alone go:* when all that is left is water-bound (habitat `WATER`),
     none named (a scenario's boss, like scenario 9's leviathan) or on a post (a guard), and none
     has been in a fight for `AQUA_LEAVE_AFTER`, they go back into the deep
     (`Waves._check_leave`, `Enemy.vanish`: no corpse, no gold) and the wave can end. Without

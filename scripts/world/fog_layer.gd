@@ -6,7 +6,7 @@ extends Node2D
 ##   under surveillance  -> clear; enemies visible
 ## Units outside the village explore close around them (explorers wider);
 ## manned towers, light stones and manned barracks explore too
-## (Building.explore_radius). Observers (group "observers": units, buildings)
+## (Building.explore_radius). Observers (Groups.OBSERVERS: units, buildings)
 ## put explored tiles under surveillance.
 ##
 ## Every village has its own fog (co-op: players only see what their own
@@ -164,7 +164,7 @@ func update_surveillance() -> void:
 	all.resize(n * area)
 	all.fill(1 if disabled else 0)
 	if not disabled:
-		for node in get_tree().get_nodes_in_group("observers"):
+		for node in get_tree().get_nodes_in_group(Groups.OBSERVERS):
 			var vid := observer_village(node)
 			if vid < 0 or vid >= n:
 				continue

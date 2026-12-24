@@ -23,6 +23,28 @@ extends Resource
 ## (docs/enemies-design.md §9): only through a breach does anything on foot
 ## get in to burn one.
 
+## How it gets into a village (`entry`).
+enum Entry {
+	## It breaks in: near the village it follows the siege field to the
+	## cheapest way in and breaks barriers on the way.
+	SIEGE,
+	## An intact gate holds it a while, then it gets through
+	## (docs/siege-design.md §5.1).
+	SLIP,
+	## It never moves into a village by itself.
+	NONE,
+}
+## Where it can live (`habitat`).
+enum Habitat {
+	## Land only.
+	LAND,
+	## Roads and water: deep, shallow, fords, bridges; it leaves the water
+	## only onto a road.
+	AMPHIBIAN,
+	## Deep water only.
+	WATER,
+}
+
 ## What it does besides walking to a gate: the script of its behaviour
 ## (scripts/units/enemies/*_behavior.gd, an EnemyBehavior subclass: melee
 ## fights defenders in its way and villagers in reach, the rest are the
@@ -123,10 +145,8 @@ extends Resource
 @export var hp_bar_y := -46.0
 
 @export_group("Village")
-## How it gets in: siege (breaks into the village), slip (held a while by an
-## intact gate, then through it; docs/siege-design.md §5.1), none (never
-## moves by itself into a village).
-@export_enum("siege", "slip", "none") var entry := "siege"
+## How it gets in (Entry).
+@export var entry := Entry.SIEGE
 ## Damage factor against walls, gates and wall towers; 0: it can't hurt them
 ## and lurks outside until a breach (Config.LURK_*).
 @export var siege := 0.0
@@ -168,9 +188,8 @@ extends Resource
 @export var cleave_radius := 0.0
 
 @export_group("Water")
-## land, amphibian (roads and water: deep, shallow, fords, bridges; it
-## leaves the water only onto a road) or water (deep water only).
-@export_enum("land", "amphibian", "water") var habitat := "land"
+## Where it lives (Habitat).
+@export var habitat := Habitat.LAND
 ## It can dive on deep tiles, untargetable while diving, down or surfacing.
 @export var submerges := false
 ## Submerged whenever on deep water, surfaced everywhere else (the crab).
@@ -261,7 +280,7 @@ func plural_name() -> String:
 ## A kind that lurks: breaks in by the siege field but can't hurt a barrier,
 ## and isn't a flyer or a fleeing raised horse (Enemy.lurker adds "on foot now").
 func is_lurker() -> bool:
-	return entry == "siege" and siege <= 0.0 and not flying and behavior != FleeBehavior
+	return entry == Entry.SIEGE and siege <= 0.0 and not flying and behavior != FleeBehavior
 
 
 ## Its library entry's name.

@@ -5,7 +5,7 @@ extends Node
 ## barrier in its way; a lurker roams outside walls it can't break; inside the
 ## walls it goes for a hut or another building. A component of Enemy, like
 ## BarrierPart of a building: Enemy.setup adds one as a child and keeps it in
-## Enemy.siege, null for the kinds that never break in (entry "none") and the
+## Enemy.siege, null for the kinds that never break in (entry NONE) and the
 ## water-bound ones (check for null; Enemy.lurker() is true for those too).
 ## It has no _process: Enemy._process calls tick at its place in the frame. The
 ## course (Enemy.course) stays the enemy's: this asks Enemy.start_siege and
@@ -23,7 +23,7 @@ var enemy: Enemy
 var breach: Building = null
 ## The seconds it has lurked in all.
 var lurked := 0.0
-## Seconds an intact gate has held it ("entry": "slip").
+## Seconds an intact gate has held it (entry SLIP).
 var slip_time := 0.0
 ## The hut it got to: Game.on_enemy_reached_gate burns this one.
 var raid_hut: Hut = null
@@ -108,8 +108,8 @@ func tick(delta: float) -> bool:
 ## May break into its village by the siege field now?
 func may_siege() -> bool:
 	return (
-			enemy.entry() == "siege"
-			and enemy.habitat() != "water"
+			enemy.entry() == EnemyData.Entry.SIEGE
+			and enemy.habitat() != EnemyData.Habitat.WATER
 			and not (enemy.flight != null and enemy.flight.is_bat())
 			and not enemy.is_retreating()
 			and not enemy.is_leaving()
@@ -124,7 +124,7 @@ func may_siege() -> bool:
 
 ## A "slip" enemy at the end of its road on an intact gate: held for Config.SIEGE_SLIP_TIME.
 func held_at_gate(delta: float) -> bool:
-	if enemy.entry() != "slip":
+	if enemy.entry() != EnemyData.Entry.SLIP:
 		return false
 	var b = enemy.game.map.building_at(enemy.current_tile())
 	if not (b is Gate and b.barrier.holds()):

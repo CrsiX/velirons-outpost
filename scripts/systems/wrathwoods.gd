@@ -58,7 +58,7 @@ static func data() -> WrathwoodData:
 
 ## The wrathwood of village `v`, or null.
 func of_village(v: Village) -> Enemy:
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.kind == KIND and not e.dead and e.target_village == v:
 			return e
@@ -141,7 +141,7 @@ func _on_killed(e: Enemy) -> void:
 
 func save_state() -> Dictionary:
 	var trees: Array = []
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.kind != KIND or e.dead:
 			continue
@@ -176,7 +176,7 @@ func load_state(d: Dictionary) -> void:
 		b.wander_left = float(t["wander"])
 		b.boost_left = float(t["boost"])
 		if b.state != WrathwoodBehavior.State.WAKING:
-			e.fx.erase("wake")
+			e.fx.erase(Enemy.FX_WAKE)
 		if b.state == WrathwoodBehavior.State.WANDER:
 			b.wander_from(e.grid_pos)
 		_add(e)

@@ -330,10 +330,10 @@ static func songs(game: Game) -> Array[Dictionary]:
 	_songs = []
 	for node in game.get_tree().get_nodes_in_group("enemies"):
 		var e := node as Enemy
-		if e.dead or not e.fx.has("song"):
+		if e.dead or not e.fx.has(Enemy.FX_SONG):
 			continue
 		var sp := e.data() as SirenData
-		_songs.append({"e": e, "c": e.grid_pos, "r": float(e.fx["song"]), "slow": sp.song_slow if sp else 0.0, "pull": sp.song_pull if sp else 0.0})
+		_songs.append({"e": e, "c": e.grid_pos, "r": float(e.fx[Enemy.FX_SONG]), "slow": sp.song_slow if sp else 0.0, "pull": sp.song_pull if sp else 0.0})
 	return _songs
 
 

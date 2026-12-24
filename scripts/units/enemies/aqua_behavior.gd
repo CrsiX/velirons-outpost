@@ -42,22 +42,22 @@ func wild() -> bool:
 static func people(game: Game, sortie_only := false) -> Array[Node]:
 	var out: Array[Node] = []
 	var tree := game.get_tree()
-	for node in tree.get_nodes_in_group("villagers"):
+	for node in tree.get_nodes_in_group(Groups.VILLAGERS):
 		var c := node as Civilian
 		if c != null and c.is_exposed():  # (a trade caravan is in the group too: never hunted)
 			out.append(c)
-	for node in tree.get_nodes_in_group("heroes"):
+	for node in tree.get_nodes_in_group(Groups.HEROES):
 		var h := node as Hero
 		if not h.dead and h.visible and not h.inside_walls():
 			out.append(h)
-	for node in tree.get_nodes_in_group("field_units"):
+	for node in tree.get_nodes_in_group(Groups.FIELD_UNITS):
 		var s := node as Soldier
 		if s.dead or game.map.in_village(s.current_tile()):
 			continue
 		if sortie_only and not s.out_fighting():
 			continue
 		out.append(s)
-	for node in tree.get_nodes_in_group("summons"):
+	for node in tree.get_nodes_in_group(Groups.SUMMONS):
 		var el := node as Summon
 		if not el.dead:
 			out.append(el)

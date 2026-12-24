@@ -33,7 +33,7 @@ func hatch_out(enemy: Enemy) -> void:
 		return
 	enemy.dead = true
 	shell = true
-	enemy.remove_from_group("enemies")
+	enemy.remove_from_group(Groups.ENEMIES)
 	on_death(enemy)
 	_show_shell(enemy)
 	if enemy.game.is_client:

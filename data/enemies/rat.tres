@@ -48,5 +48,5 @@ resist = SubResource("Resource_s45yg")
 gold_on_kill = 1
 collect = SubResource("Resource_uavmj")
 corpse = false
-entry = "slip"
+entry = 1
 packs = SubResource("Resource_25g3m")

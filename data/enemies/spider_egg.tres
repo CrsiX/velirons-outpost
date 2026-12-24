@@ -34,4 +34,4 @@ corpse = false
 low_priority = true
 scares = false
 hp_bar_y = -18.0
-entry = "none"
+entry = 2

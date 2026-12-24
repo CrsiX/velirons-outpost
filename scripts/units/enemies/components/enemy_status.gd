@@ -4,7 +4,7 @@ extends Node
 ## ice mage's slow, a thornling's roots, the hero's net, and the immunity after
 ## a spatial mage threw it back. A component of Enemy, like BarrierPart of a
 ## building: Enemy.slow, root, net and push_back make one the first time they
-## change something, and every machine makes one when fx says "net" (a client
+## change something, and every machine makes one when fx has Enemy.FX_NET (a client
 ## shows the net but never runs its timers). Enemy.status is null on an enemy
 ## nothing has touched: check for null, or ask Enemy.is_slowed(), is_rooted(),
 ## is_netted() and can_be_pushed().
@@ -81,10 +81,10 @@ func root(seconds: float, immunity: float) -> void:
 	enemy.queue_redraw()
 
 
-## Under the hero's net for `seconds`; fx "net" shows it to everyone.
+## Under the hero's net for `seconds`; Enemy.FX_NET shows it to everyone.
 func net(seconds: float) -> void:
 	net_left = seconds
-	enemy.fx["net"] = true
+	enemy.fx[Enemy.FX_NET] = true
 
 
 ## One frame of the timers, host only: the throw-back immunity, the roots, the
@@ -114,7 +114,7 @@ func tick(delta: float) -> bool:
 		net_left -= delta
 		if net_left > 0.0:
 			return true
-		enemy.fx.erase("net")
+		enemy.fx.erase(Enemy.FX_NET)
 	return false
 
 

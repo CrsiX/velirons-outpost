@@ -88,7 +88,7 @@ func is_ignoring(n: Node, enemy: Enemy) -> bool:
 
 
 func on_damaged(enemy: Enemy, source: Node) -> void:
-	if source is Tower or source.is_in_group("melee_defenders"):
+	if source is Tower or source.is_in_group(Groups.MELEE_DEFENDERS):
 		if attacker != source:
 			var msg := "%s turns on %s, who attacked her" % [enemy.label(), enemy.game.who(source)]
 			enemy.game.log_for(source, EventLog.Level.DEBUG, msg)
@@ -113,8 +113,8 @@ func _choose_target(enemy: Enemy) -> Node:
 	var best_d := INF
 	var candidates: Array = []
 	candidates.append_array(enemy.game.world.towers())
-	candidates.append_array(enemy.get_tree().get_nodes_in_group("field_units"))
-	candidates.append_array(enemy.get_tree().get_nodes_in_group("villagers"))
+	candidates.append_array(enemy.get_tree().get_nodes_in_group(Groups.FIELD_UNITS))
+	candidates.append_array(enemy.get_tree().get_nodes_in_group(Groups.VILLAGERS))
 	for t in candidates:
 		if not _valid(t) or is_ignoring(t, enemy) or _unseen(enemy, t):
 			continue
@@ -134,9 +134,9 @@ static func _valid(n) -> bool:
 		return false
 	if n is Tower:
 		return n.complete and n.garrison != null
-	if n.is_in_group("melee_defenders"):
+	if n.is_in_group(Groups.MELEE_DEFENDERS):
 		return not n.dead
-	if n.is_in_group("villagers"):
+	if n.is_in_group(Groups.VILLAGERS):
 		return n.is_exposed()
 	return false
 

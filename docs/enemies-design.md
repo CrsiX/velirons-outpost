@@ -203,12 +203,12 @@ become a second source of truth with exceptions for the vampire or the necromanc
 ## 8. At the village (raids)
 
 - Walls, gates and wall towers hold enemies back (docs/siege-design.md §5). Each kind's
-  `"entry"` says how it gets in:
-  - `"siege"` (default): near the village it leaves its road and follows the siege field to the
+  `entry` (`EnemyData.Entry`) says how it gets in:
+  - `SIEGE` (default): near the village it leaves its road and follows the siege field to the
     cheapest way in, hitting the barrier in its way (`damage` × `siege`; a witch casts at it).
     Kinds with `siege` 0 (necromancer, siren, spider mother, snake) can't break anything:
     they lurk until a breach (§9).
-  - `"slip"` (rats, thieves): an intact gate holds them `SIEGE_SLIP_TIME`, then they get
+  - `SLIP` (rats, thieves): an intact gate holds them `SIEGE_SLIP_TIME`, then they get
     through unharmed: they are sneaks, not breakers.
   - Flyers fly over walls and gates to the nearest hut.
 - Inside, an enemy walks to the nearest intact hut and burns it (huts have 1 HP), on every
@@ -444,7 +444,7 @@ Tough and slow, pays food from its corpse.
     roams, and comes in through a breach her spiderlings (or anyone) make. She shelters behind
     her brood. Inside she burns a hut like any enemy (a raid destroys the hut directly; it isn't
     a blow). Spiderlings stay melee.
-- **Spider egg** (`spider_egg`, behaviour `EggBehavior`, `"entry": "none"`): `"fixed_hp"`: always 1 HP,
+- **Spider egg** (`spider_egg`, behaviour `EggBehavior`, entry `NONE`): `"fixed_hp"`: always 1 HP,
   never scaled. It never moves and counts for the wave (an egg of a debug mother doesn't). After
   `hatch_time` it hatches (`Waves.hatch`) into `hatch_into` (a spiderling with its mother's HP
   scale, undead from an undead egg); the spiderling is counted before the egg is let go, so the
@@ -495,7 +495,7 @@ buildings; weak to fire, strong against projectiles (a tree), so it asks for fir
 - **Strength:** its HP grows with the waves like a wave's enemies; difficulty scales it.
 - **Walking:** its own A* paths (`Pathing.wood_path`) over walkable ground **and forest tiles**
   (not mountains, water, lava or solid buildings). It never takes a road to a gate and never
-  breaks into a village (`"entry": "none"`).
+  breaks into a village (entry `NONE`).
 - **Regrowth:** near trees it heals a share of its max HP per second; back home (see *Guard*) it
   heals faster for a while: it is strongest in the forest and in its own place.
 - **What it does** (`WrathwoodBehavior.State`, saved with it):
@@ -621,7 +621,7 @@ it) and `FleeBehavior` (the undead horse).
     barrier on it, it **rides in** (`EnemyMount.ride_in`) and burns a hut. A barrier turning up in
     its way sends it back to circling.
   - It **hunts**: the goblin raider anything of ours within `hunt_radius` that it can reach
-    that way (not buildings); Legion riders (`"hunts": "melee"`) only melee fighters. It rides
+    that way (not buildings); Legion riders (`hunts` `MELEE`, `MountedData.Hunts`) only melee fighters. It rides
     at the nearest, fights it, and gives up beyond `chase`.
   - Legion riders **escort** (`"escort"`): while a Legion soldier on foot is about they keep
     within `escort_radius` of the nearest one; with none left they circle like raiders.
@@ -905,6 +905,16 @@ kind and its rider must agree in what makes them (enemy_bot checks it). For the 
 kind that a camp guard of that kind would still need must not go into the behaviour: it goes into
 a component or stays on `Enemy`. State that only the kind's own behaviour ever uses may.
 
+**Why the kind's ways are enums and the keys constants.** `habitat`, `entry` and a rider's `hunts`
+are asked in many places; as quoted words a typo there was silently false and nothing could find
+every use. As enums (`EnemyData.Habitat`, `EnemyData.Entry`, `MountedData.Hunts`) a typo doesn't
+parse and the editor offers the choices. The same goes for the groups (`Groups`), the `fx` keys
+(`Enemy.FX_*`) and the statistics' counter keys (`Stats.NECRO_*`, ...): one constant, found and
+renamed with the tools. The counter keys stay plain Strings because they travel as they are in saves and co-op messages.
+`fx` is not saved, only carried in the co-op snapshot; it stays an untyped Dictionary because a
+client takes it as it comes off the wire, its keys going out as StringNames. None of the enums is
+saved or sent.
+
 **Why a component has no `_process`.** A child's `_process` runs after its parent's, so a
 component that ran by itself would move its part of the frame behind everything `Enemy._process`
 does, and the order within a frame is part of the game (the same seed must give the same game).
@@ -916,8 +926,8 @@ breaks the canvas parent chain. A component works through its enemy's public met
 private members. Making a component rolls no dice (a flyer's wing phase is rolled later, when it
 takes off).
 
-**When a component is `null`**, by the kind: no siege for entry "none" and for water-bound kinds,
-no water for habitat "land", no mount on foot, no flight for kinds that never fly or hover, no
+**When a component is `null`**, by the kind: no siege for entry `NONE` and for water-bound kinds,
+no water for habitat `LAND`, no mount on foot, no flight for kinds that never fly or hover, no
 status until something slowed, rooted, netted or threw the enemy back, no decay unless `make_raised` made one (not for the undead from the start, nor a client's raised enemy), no legion for kinds that aren't a Legion's. Callers check for null
 (`e.siege != null and e.siege.breach == b`); there are no forwarding properties on `Enemy`, which
 would hide that. Where the answer is the same for every enemy there is a query on `Enemy` instead

@@ -13,8 +13,8 @@ extends MeleeBehavior
 ##   GATE   - after `circle_time` s at the village without a blow it rides to
 ##            the nearest gate and gets off there (Enemy.dismount, not slain):
 ##            the rider breaks in on foot;
-##   HUNT   - rides at a target of ours within `hunt_radius` ("hunts": "all":
-##            anyone outside, villagers too; "melee": melee fighters only) and
+##   HUNT   - rides at a target of ours within `hunt_radius` (`hunts` ALL:
+##            anyone outside, villagers too; MELEE: melee fighters only) and
 ##            fights it; gives up beyond `chase` tiles;
 ##   ESCORT - a Legion rider ("escort") keeps within `escort_radius` of the
 ##            nearest Legion soldier on foot, hunting from there.
@@ -25,6 +25,10 @@ extends MeleeBehavior
 ## captain or a commander; a raider or cavalry turns into its rider's kind).
 
 enum State { ROAD, CIRCLE, GATE, HUNT, ESCORT, IN }
+
+## Where it looks for prey, by its kind's `hunts`.
+const PREY_GROUPS_ALL: Array[StringName] = [Groups.MELEE_DEFENDERS, Groups.VILLAGERS]
+const PREY_GROUPS_MELEE: Array[StringName] = [Groups.MELEE_DEFENDERS]
 
 var state := State.ROAD
 var _prey: Node = null
@@ -221,11 +225,11 @@ func _at_village(enemy: Enemy) -> bool:
 
 
 ## Its current target while it is still worth chasing, else the nearest one
-## within hunt_radius: "all" hunts anyone of ours outside (the hero, soldiers,
-## summons, villagers out of shelter), "melee" only melee fighters (the hero,
+## within hunt_radius: Hunts.ALL hunts anyone of ours outside (the hero, soldiers,
+## summons, villagers out of shelter), Hunts.MELEE only melee fighters (the hero,
 ## melee soldiers, summons). Never inside a village's walls.
 func _find_prey(enemy: Enemy) -> Node:
-	var all := enemy.mounted_data() != null and enemy.mounted_data().hunts == "all"
+	var all := enemy.mounted_data() != null and enemy.mounted_data().hunts == MountedData.Hunts.ALL
 	if (
 			_prey_ok(_prey, all)
 			and _prey.grid_pos.distance_to(enemy.grid_pos) <= Config.MOUNTED_CHASE
@@ -235,7 +239,7 @@ func _find_prey(enemy: Enemy) -> Node:
 	_prune_skip(enemy)
 	var best: Node = null
 	var best_d := Config.MOUNTED_HUNT_RADIUS
-	var groups := ["melee_defenders", "villagers"] if all else ["melee_defenders"]
+	var groups: Array[StringName] = PREY_GROUPS_ALL if all else PREY_GROUPS_MELEE
 	for group in groups:
 		for node in enemy.get_tree().get_nodes_in_group(group):
 			if not _prey_ok(node, all) or _skipped(enemy, node):
@@ -268,7 +272,7 @@ static func _prey_ok(node, all: bool) -> bool:
 static func _nearest_lead(enemy: Enemy) -> Enemy:
 	var best: Enemy = null
 	var best_d := INF
-	for node in enemy.get_tree().get_nodes_in_group("enemies"):
+	for node in enemy.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e == enemy or e.dead or e.is_mounted() or e.is_retreating() or e.wild() or not e.data().legion:
 			continue
@@ -440,7 +444,7 @@ func _start_gate(enemy: Enemy) -> void:
 ## after Config.MOUNTED_GATE_TIMEOUT s) it gets off.
 func _gate(enemy: Enemy, delta: float) -> bool:
 	_gate_t += delta
-	for node in enemy.get_tree().get_nodes_in_group("melee_defenders"):
+	for node in enemy.get_tree().get_nodes_in_group(Groups.MELEE_DEFENDERS):
 		if not node.dead and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE:
 			enemy.face(node.grid_pos)
 			if _attack_timer <= 0.0:

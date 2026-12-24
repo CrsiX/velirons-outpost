@@ -225,7 +225,7 @@ func on_damaged(enemy: Enemy, source: Node) -> void:
 		if state != State.FLEE:
 			note(enemy, "%s flees from %s" % [enemy.label(), b.label()])
 		return
-	if source.is_in_group("melee_defenders") and state != State.CHASE:
+	if source.is_in_group(Groups.MELEE_DEFENDERS) and state != State.CHASE:
 		_foe_hit = source
 		_chase_from = enemy.grid_pos
 		_take_off(enemy, State.CHASE)

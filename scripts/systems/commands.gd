@@ -749,7 +749,7 @@ func _debug(v: Village, a: Dictionary) -> Dictionary:
 				if game.wrathwoods.debug_wake(v) == null:
 					return fail("No tree in sight")
 			elif game.waves.debug_spawn(kind, v) == null:
-				return fail("No spawn point" if EnemyData.find(kind).habitat != "water" else "No water it can live in")
+				return fail("No spawn point" if EnemyData.find(kind).habitat != EnemyData.Habitat.WATER else "No water it can live in")
 		_:
 			return fail("Unknown debug action '%s'" % what)
 	v.events.debug("debug: %s %s" % [what, str(a.get("kind", ""))])

@@ -674,7 +674,7 @@ func _climbs(seen: Array, want: Array) -> bool:
 
 ## The towers, or the soldiers out on a sortie, that show a ray here.
 func _ray_posts(game: Game, out: bool) -> Array:
-	var all: Array = get_tree().get_nodes_in_group("replicated").filter(func(n: Node) -> bool: return n is Soldier) if out else game.world.towers()
+	var all: Array = get_tree().get_nodes_in_group(Groups.REPLICATED).filter(func(n: Node) -> bool: return n is Soldier) if out else game.world.towers()
 	return all.filter(func(n: Node) -> bool: return n.has_meta(&"death_ray") and not n.is_queued_for_deletion())
 
 
@@ -743,7 +743,7 @@ func _client() -> void:
 	game.command("attack_camp", {"camp": camp.nid})
 	check(is_equal_approx(mine.economy.amount("gold"), Config.START_GOLD), "with our own starting gold")
 	var host_huts := game.villages[0].huts()
-	var host_civs := get_tree().get_nodes_in_group("replicated").filter(func(n) -> bool: return n is Civilian and not (n is Hero) and n.village == game.villages[0])
+	var host_civs := get_tree().get_nodes_in_group(Groups.REPLICATED).filter(func(n) -> bool: return n is Civilian and not (n is Hero) and n.village == game.villages[0])
 	check(host_huts.size() == 9 and host_civs.is_empty(), "the host's huts are public, its villagers stay unseen")
 	check(game.fog.is_explored_by(1, mine.center) and game.fog.is_explored_by(1, game.villages[0].center) and not game.fog.is_explored_by(1, game.villages[0].center + Vector2i(5, 0)), "our fog: our land, and only the walls of the other village")
 	check(game.fog.local == mine.id and game.fog.map.explored == game.fog.explored_of[mine.id] and game.fog.map.explored[game.map.index(mine.center + Vector2i(4, 0))] == 1, "the fog drawn is our village's, our start area included")

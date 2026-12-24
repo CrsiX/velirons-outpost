@@ -553,7 +553,7 @@ func _check_water(delta: float) -> void:
 		v.toast("Water monsters remain: %s" % what, Color("7ac8ff"))
 
 
-## When the wave's last ones (`left`) are all water-bound (habitat "water":
+## When the wave's last ones (`left`) are all water-bound (habitat WATER:
 ## leviathan, octopus; no amphibian), none named (a scenario's boss) or on a
 ## post, and none of them has been in a fight (AquaBehavior.engaged) for
 ## AQUA_LEAVE_AFTER s, they go back into the deep (Enemy.vanish: no corpse, no
@@ -561,7 +561,7 @@ func _check_water(delta: float) -> void:
 func _check_leave(left: Array[Enemy], step: float) -> bool:
 	for e in left:
 		var ab := e.behavior as AquaBehavior
-		if e.habitat() != "water" or e.given_name != "" or ab == null or ab.post.x >= 0 or ab.engaged(e):
+		if e.habitat() != EnemyData.Habitat.WATER or e.given_name != "" or ab == null or ab.post.x >= 0 or ab.engaged(e):
 			_water_idle = 0.0
 			return false
 	_water_idle += step
@@ -580,11 +580,11 @@ func _check_leave(left: Array[Enemy], step: float) -> bool:
 ## debug one), else [].
 func _water_left() -> Array[Enemy]:
 	var out: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.dead or e.wild() or e.behavior is ArmBehavior or _uncounted.has(e):
 			continue
-		if e.habitat() == "land":
+		if e.habitat() == EnemyData.Habitat.LAND:
 			return [] as Array[Enemy]
 		out.append(e)
 	return out
@@ -600,7 +600,7 @@ func _check_leftovers(delta: float) -> void:
 		leftover_deadline -= delta
 		if leftover_deadline <= 0.0:
 			leftovers_leave = true
-			for node in get_tree().get_nodes_in_group("enemies"):
+			for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 				var e := node as Enemy
 				if not e.dead and not e.wild() and e.lurker() and not _uncounted.has(e):
 					e.give_up()
@@ -612,7 +612,7 @@ func _check_leftovers(delta: float) -> void:
 	if _queue.any(func(sp: Dictionary) -> bool: return not _leftover_kind(StringName(str(sp.get("kind", ""))))):
 		return
 	var any := false
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.dead or e.wild() or e.behavior is ArmBehavior or _uncounted.has(e):
 			continue
@@ -640,9 +640,9 @@ func _spawn(spec: Dictionary) -> Enemy:
 	var kind: StringName = spec.get("kind", Config.WAVE_FILLER)
 	var ed := EnemyData.find(kind)
 	var habitat := ed.habitat
-	var amph := habitat == "amphibian"
+	var amph := habitat == EnemyData.Habitat.AMPHIBIAN
 	var route: Array[Vector2i] = [spec["spawn"]]
-	if habitat != "water" and not ed.own_way:  # (water-bound monsters and vultures have no route: their behavior moves them)
+	if habitat != EnemyData.Habitat.WATER and not ed.own_way:  # (water-bound monsters and vultures have no route: their behavior moves them)
 		# Single player: the nearest gate, as ever. Co-op: the target village's gates.
 		var field := target.id if coop and game.world.pathing.enemy_distance(spec["spawn"], target.id, amph) < Pathing.UNREACHABLE else -1
 		route = game.world.pathing.enemy_route(spec["spawn"], _rng, field, amph)
@@ -663,7 +663,7 @@ func _spawn(spec: Dictionary) -> Enemy:
 	if ed.first != "" and not _aqua_logged.has(kind) and not _uncounted_next:
 		_aqua_logged[kind] = true  # (a kind's own first words: the wolf's, the raider's)
 		target.events.info(ed.first)
-	elif habitat != "land" and not _aqua_logged.has(kind) and not _uncounted_next:
+	elif habitat != EnemyData.Habitat.LAND and not _aqua_logged.has(kind) and not _uncounted_next:
 		_aqua_logged[kind] = true
 		target.events.add(ed.aqua_first_level, ed.aqua_first if ed.aqua_first != "" else "A %s comes out of the water!" % ed.display_name.to_lower())
 	g.wave = wave
@@ -724,7 +724,7 @@ func add_to_wave(kind: StringName, tile: Vector2i, count: int = 1, extra: Dictio
 ## spawns, or any water spawn or deep tile its kind can live in). It doesn't
 ## count for the wave.
 func debug_spawn(kind: StringName, target: Village) -> Enemy:
-	if EnemyData.find(kind).habitat == "water":
+	if EnemyData.find(kind).habitat == EnemyData.Habitat.WATER:
 		var water: Array = aqua(target).get(kind, [])
 		if water.is_empty():
 			for t in game.map.water_spawns:
@@ -774,7 +774,7 @@ func _water_spawns(out: Array, target: Village) -> void:
 		if not elig.has(kind):
 			continue
 		var spawns: Array = elig[kind]
-		var water_bound := EnemyData.find(kind).habitat == "water"
+		var water_bound := EnemyData.find(kind).habitat == EnemyData.Habitat.WATER
 		if spawns.is_empty() or (not water_bound and not amphibians_from_water and _rng.randf() < 0.5):
 			continue
 		spec["spawn"] = spawns[_rng.randi() % spawns.size()]
@@ -799,9 +799,9 @@ func raise_corpse(c: Corpse, by: Enemy) -> Enemy:
 	g.make_raised(spec, spec.raise_hp, spec.raise_decay)
 	game.corpses.remove(c)
 	_add_child_of(by, g, target)
-	game.stats.count(target, "necro.raises")
-	game.stats.count(target, "necro.raised_hp", g.max_hp)
-	game.stats.count(target, "necro.raised." + c.kind)
+	game.stats.count(target, Stats.NECRO_RAISES)
+	game.stats.count(target, Stats.NECRO_RAISED_HP, g.max_hp)
+	game.stats.count(target, Stats.NECRO_RAISED + c.kind)
 	var first := not _raise_logged.has(target.id)
 	_raise_logged[target.id] = true
 	target.events.add(EventLog.Level.INFO if first else EventLog.Level.DEBUG, "A necromancer raised a dead %s!" % g.data().display_name.to_lower() if first else "%s raised %s from the dead" % [by.label(), g.label()])
@@ -842,7 +842,7 @@ func rise_ghoul(c: Corpse, waker: Enemy) -> Enemy:
 func _walker(kind: StringName, pos: Vector2, hp_scale: float, target: Village) -> Enemy:
 	var pathing := game.world.pathing
 	var tile := Vector2i(pos.round())
-	var amph := EnemyData.find(kind).habitat == "amphibian"  # (a raised crab swims on, but never dives)
+	var amph := EnemyData.find(kind).habitat == EnemyData.Habitat.AMPHIBIAN  # (a raised crab swims on, but never dives)
 	var road := tile if amph and game.map.is_wet(tile) else pathing.nearest_road(tile)
 	var field := target.id if game.villages.size() > 1 and pathing.enemy_distance(road, target.id, amph) < Pathing.UNREACHABLE else -1
 	var route := pathing.enemy_route(road, _rng, field, amph)

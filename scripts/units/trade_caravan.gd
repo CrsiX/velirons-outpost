@@ -76,7 +76,7 @@ func init_cart(p_game: Game, p_market: Market, p_trip: Trip, p_cargo: Dictionary
 	add_to_group("trade_caravans")
 	add_to_group("villagers")  # (enemies in reach hit it: is_exposed, take_damage)
 	if trip != Trip.INCOMING:
-		add_to_group("observers")
+		add_to_group(Groups.OBSERVERS)
 
 
 ## Where it was going and where it is (a loaded game): on from here.

@@ -20,12 +20,12 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_scan_timer = Config.MELEE_SCAN_EVERY
 		var before = _foe
 		_foe = null
-		for node in enemy.get_tree().get_nodes_in_group("melee_defenders"):
+		for node in enemy.get_tree().get_nodes_in_group(Groups.MELEE_DEFENDERS):
 			if not node.dead and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE:
 				_foe = node
 				break
 		if _foe == null:  # villagers in reach get hit too (they flee)
-			for node in enemy.get_tree().get_nodes_in_group("villagers"):
+			for node in enemy.get_tree().get_nodes_in_group(Groups.VILLAGERS):
 				if (
 						node.is_exposed() and not _unseen(enemy, node)
 						and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE

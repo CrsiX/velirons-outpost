@@ -36,10 +36,10 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_tick_dive(enemy, delta)
 	var up := enemy.water.state == EnemyWater.Dive.UP
 	if up:
-		enemy.fx["song"] = radius
+		enemy.fx[Enemy.FX_SONG] = radius
 		_sing(enemy, delta, radius)
 	else:
-		enemy.fx.erase("song")
+		enemy.fx.erase(Enemy.FX_SONG)
 	if _march:
 		return false
 	if not _lured.is_empty():
@@ -130,7 +130,7 @@ func on_hurt(enemy: Enemy) -> void:
 
 
 func on_death(enemy: Enemy) -> void:
-	enemy.fx.erase("song")
+	enemy.fx.erase(Enemy.FX_SONG)
 	_lured.clear()
 
 

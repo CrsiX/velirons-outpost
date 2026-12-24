@@ -36,7 +36,7 @@ func look_for_leaders() -> void:
 	_looked_at = enemy.game.clock
 	haste = 1.0
 	guard = 1.0
-	for e in enemy.get_tree().get_nodes_in_group("enemies"):
+	for e in enemy.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var b := e as Enemy
 		if b.dead or b.is_retreating():
 			continue

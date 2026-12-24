@@ -15,6 +15,30 @@ const SERIES: Array[String] = [
 	"gold", "food", "materials", "villagers", "huts", "units", "units_hp", "units_max_hp",
 	"buildings", "explored", "hero_xp", "hero_level", "hero_hp", "wave", "enemies", "corpses",
 ]
+## Counter keys of what enemies do (count). Plain Strings like every counter
+## key: they go into saves and co-op messages as they are, and the balancing
+## bot's report (tools/balance/report.py) matches the same strings.
+## Necromancers' spells lost before they were cast (the corpse went).
+const NECRO_LOST_SPELLS := "necro.lost_spells"
+## Seconds necromancers spent casting, and seconds they stood waiting because
+## a fighter of ours was near.
+const NECRO_CHANNEL_S := "necro.channel_s"
+const NECRO_HELD_S := "necro.held_s"
+## Corpses raised, the raised ones' HP, and per kind ("necro.raised.<kind>").
+const NECRO_RAISES := "necro.raises"
+const NECRO_RAISED_HP := "necro.raised_hp"
+const NECRO_RAISED := "necro.raised."
+## Raised enemies that got to a gate.
+const NECRO_RAISED_GATE := "necro.raised_gate"
+## Damage witches' spell bolts did.
+const WITCH_DAMAGE := "witch.damage"
+## Witches' spells on towers, and the seconds the towers' units were
+## bewitched (also per unit kind: "witch.disabled_s.<kind>").
+const WITCH_BEWITCHED := "witch.bewitched"
+const WITCH_DISABLED_S := "witch.disabled_s"
+## Food rats ate on farms and at the gates.
+const RAT_FOOD_FARM := "rat_food_farm"
+const RAT_FOOD_GATE := "rat_food_gate"
 
 var game: Game
 ## Counting at all (from start(); not on a co-op client, not in the title backdrop).

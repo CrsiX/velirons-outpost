@@ -390,7 +390,7 @@ const SIEGE_HP_PER_STEP := 10.0  # an intact barrier counts one step's detour pe
 const SIEGE_SWITCH_MARGIN := 3.0  # steps cheaper before an enemy leaves the barrier it hits
 const SIEGE_RESCAN := 0.5  # s between an enemy's second thoughts at a barrier
 const SIEGE_REBUILD_INTERVAL := 0.4  # s: a stale field is rebuilt at most this often
-const SIEGE_SLIP_TIME := 4.0  # s an intact gate holds a rat or thief ("entry": "slip")
+const SIEGE_SLIP_TIME := 4.0  # s an intact gate holds a rat or thief (entry SLIP)
 const SIEGE_SLOW_COST := 20  # field cost of a step on shallow water or swamp (ground: 10)
 ## Inside, a raider takes the nearest intact hut with this chance, else the
 ## nearest other target (the town hall, a building inside; §5.3).
@@ -893,7 +893,7 @@ const AQUA_MELEE_REACH := 1.5
 ## so, once per wave: the wave ends only when they are dead, so towers by the
 ## water are needed.
 const AQUA_WARN_AFTER := 15.0
-## Once only water-bound ones (leviathan, octopus: habitat "water") are left
+## Once only water-bound ones (leviathan, octopus: habitat WATER) are left
 ## in a wave, none named or on a post, and none in a fight (hurt within
 ## AQUA_ENGAGED_TIME, blasting, an arm out) for this many seconds, they go back
 ## into the deep (no corpse, no gold) and the wave can end.

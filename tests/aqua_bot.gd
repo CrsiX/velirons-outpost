@@ -230,7 +230,7 @@ func _test_config() -> void:
 	var ok := true
 	for kind in ["crab", "siren", "leviathan", "octopus"]:
 		var e := EnemyData.find(kind)
-		ok = ok and e.wave_mix != null and e.wave_mix.needs_water and e.habitat != "land" and e.min_deep_tiles > 0 and e.min_width > 0
+		ok = ok and e.wave_mix != null and e.wave_mix.needs_water and e.habitat != EnemyData.Habitat.LAND and e.min_deep_tiles > 0 and e.min_width > 0
 		ok = ok and ResourceLoader.exists("res://art/unit_%s.svg" % e.art) and ResourceLoader.exists("res://art/corpse_%s.svg" % e.art)
 	check(ok, "the four water monsters: config (habitat, body sizes), a wave entry that needs water, their art and corpses")
 	# `reach` (EnemyData) has no meaningful default: every kind that reads it sets it.
@@ -241,7 +241,7 @@ func _test_config() -> void:
 		if reads and d.reach <= 0.0:
 			no_reach.append(id)
 	check(no_reach.is_empty(), "every kind whose waves need water or that swims as an AquaBehavior sets its reach (missing: %s)" % str(no_reach))
-	check(EnemyData.find(&"crab").habitat == "amphibian" and EnemyData.find(&"siren").habitat == "amphibian" and EnemyData.find(&"leviathan").habitat == "water" and EnemyData.find(&"octopus").habitat == "water", "crab and siren are amphibians, leviathan and octopus never leave the water")
+	check(EnemyData.find(&"crab").habitat == EnemyData.Habitat.AMPHIBIAN and EnemyData.find(&"siren").habitat == EnemyData.Habitat.AMPHIBIAN and EnemyData.find(&"leviathan").habitat == EnemyData.Habitat.WATER and EnemyData.find(&"octopus").habitat == EnemyData.Habitat.WATER, "crab and siren are amphibians, leviathan and octopus never leave the water")
 	var c := EnemyData.find(&"crab")
 	var g := EnemyData.find(&"goblin")
 	check(c.hp == g.hp and c.damage == g.damage and c.speed == g.speed, "a crab is a goblin that can swim")
@@ -442,7 +442,7 @@ func _test_leviathan() -> void:
 	var hp0 := victim.hp
 	var up := await wait_until(func() -> bool: return lev.water.state == EnemyWater.Dive.UP, 20.0)
 	check(up and game.map.is_deep(lev.current_tile()) and lev.grid_pos.distance_to(Vector2(shore)) <= (EnemyData.find(&"leviathan") as LeviathanData).blast_range, "with someone on the shore it swims within blast range and comes up")
-	var jet := await wait_until(func() -> bool: return lev.fx.has("jet"), 5.0)
+	var jet := await wait_until(func() -> bool: return lev.fx.has(Enemy.FX_JET), 5.0)
 	check(jet, "it aims its water column (a wind-up first)")
 	var hurt := await wait_until(func() -> bool: return victim.dead or victim.hp < hp0, 8.0)
 	check(hurt, "the blast hurts whoever stands there (%.1f -> %.1f HP)" % [hp0, victim.hp])
@@ -457,7 +457,7 @@ func _test_leviathan() -> void:
 	var t0 := Time.get_ticks_msec()
 	var idle := await wait_until(func() -> bool: return lev.water.state == EnemyWater.Dive.UP, ((EnemyData.find(&"leviathan") as LeviathanData).idle_surface + 15.0))
 	check(idle, "with nobody about it still comes up (after %.0f s)" % ((Time.get_ticks_msec() - t0) / 1000.0 * Engine.time_scale))
-	check(lev.fx.is_empty() or not lev.fx.has("jet"), "and blasts nobody")
+	check(lev.fx.is_empty() or not lev.fx.has(Enemy.FX_JET), "and blasts nobody")
 	kill(lev)
 	await clear_enemies()
 
@@ -473,7 +473,7 @@ func _test_siren() -> void:
 	siren.set_grid_pos(Vector2(lake_near))
 	var civ := outside(Vector2(shore))
 	var d0 := civ.grid_pos.distance_to(siren.grid_pos)
-	var singing := await wait_until(func() -> bool: return siren.fx.has("song") and siren.water.state == EnemyWater.Dive.UP, 6.0)
+	var singing := await wait_until(func() -> bool: return siren.fx.has(Enemy.FX_SONG) and siren.water.state == EnemyWater.Dive.UP, 6.0)
 	check(singing, "with one of ours within her song she comes up and sings")
 	await wait(1.0)
 	var d1 := civ.grid_pos.distance_to(siren.grid_pos)
@@ -487,7 +487,7 @@ func _test_siren() -> void:
 	copy.behavior = EnemyBehavior.new()
 	copy.fx = {}
 	rep._apply_state(copy, desc[3])
-	check(copy.fx.has("song") and copy.water.state == siren.water.state and copy.sprite.flip_h == siren.sprite.flip_h, "co-op clients get her song ring and her dive state")
+	check(copy.fx.has(Enemy.FX_SONG) and copy.water.state == siren.water.state and copy.sprite.flip_h == siren.sprite.flip_h, "co-op clients get her song ring and her dive state")
 	rep.free()
 	kill(copy)
 	var rate := Combat.song_rate(game, civ.grid_pos)
@@ -588,7 +588,7 @@ func _test_octopus() -> void:
 	check(grabbed, "an arm grabs someone on the shore")
 	await wait(0.5)
 	var arms := get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return e.kind == "octopus_arm")
-	check(not arms.is_empty() and oc.fx.has("arms"), "a reaching or holding arm is a target of its own (%d)" % arms.size())
+	check(not arms.is_empty() and oc.fx.has(Enemy.FX_ARMS), "a reaching or holding arm is a target of its own (%d)" % arms.size())
 	var held: Array = [a, b].filter(func(c: Civilian) -> bool: return is_instance_valid(c.held_by))
 	var holders := held.map(func(c: Civilian) -> Object: return c.held_by)
 	check(holders.size() == holders.filter(func(h: Object) -> bool: return holders.count(h) == 1).size(), "never two arms on one")

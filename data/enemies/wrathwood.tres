@@ -67,5 +67,5 @@ gold_on_kill = 35
 collect = SubResource("Resource_cmncq")
 revivable = false
 hp_bar_y = -84.0
-entry = "none"
+entry = 2
 siege = 3.0

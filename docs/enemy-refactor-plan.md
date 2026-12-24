@@ -101,8 +101,8 @@ Enemy (Node2D)
   undeath: Undeath               not, raised, or undead from the start
   behavior: EnemyBehavior        its kind's (or CampBehavior); one-kind state
   look: EnemyLook                always            art, colour, jelly, slither
-  siege: EnemySiege              null: water-bound kinds, and kinds with entry "none"
-  water: EnemyWater              null: habitat "land"
+  siege: EnemySiege              null: water-bound kinds, and kinds with entry `NONE`
+  water: EnemyWater              null: habitat `LAND`
   mount: EnemyMount              null: on foot
   flight: EnemyFlight            null: never flew or hovered
   status: EnemyStatus            null: nothing has slowed, rooted, netted or thrown it yet
@@ -174,7 +174,7 @@ Each of these was found in the code; each would pass a quick reading and break s
    a call, never cache `behavior` across one, and free a component with `queue_free()`.
 5. **`EnemyDecay.is_crumbling` is set before `take_damage`** (ask `Enemy.has_decayed()`), because `Waves._on_enemy_killed` and `Stats` read it
    inside the `killed` signal, and taken back if a vampire saved itself as a bat.
-6. **`lurker()` is true for leviathan, octopus and arm too** (entry "siege" by default, siege 0),
+6. **`lurker()` is true for leviathan, octopus and arm too** (entry `SIEGE` by default, siege 0),
    though they get no `EnemySiege`, and `Waves` may call `give_up()` on them. Both must work with
    `siege == null`. At a road's end such an enemy still logs and vanishes as today.
 7. **`flies()` isn't "airborne".** `_may_siege` refuses a bat but allows a gargoyle.
@@ -308,7 +308,7 @@ The largest block: the sections "at the village", "inside the walls" and "lurkin
 - **State:** `breach`, `lurked`, `slip_time`, `raid_hut`, `raid_target`, `raid: Raid` (replaces
   `raids` and `raid_done`), and private: blow cooldown, scan timer, lurk rest, last barrier
   broken, when it last left a siege.
-- **Made** in `setup` when `entry != "none"` and the habitat isn't "water". It is kept when a
+- **Made** in `setup` when `entry != EnemyData.Entry.NONE` and the habitat isn't `WATER`. It is kept when a
   rider becomes its rider kind.
 - **Interface for `Enemy._process`:** `tick(delta) -> bool` (was `_siege_tick`),
   `held_at_gate(delta) -> bool`, `start_at_end() -> bool`. For outsiders: `in_lurk_range`,
@@ -333,7 +333,7 @@ Check first: siege, enemy, rat, sim, coop.
   `_set_dive`, `_tick_dive`, `_show_dive`, `_wades`, `_wade`, `net_dive`, `start_under`,
   `come_up_at_once`, and the drawing of ripples, song, jet and tentacles. The drawing is chosen
   by `fx`, as now, so it works whatever the behaviour.
-- **Made** in `setup` when the habitat isn't "land".
+- **Made** in `setup` when the habitat isn't `LAND`.
 - **Stays on `Enemy`:** `habitat`, `is_amphibian`, `on_deep`, `targetable`, `melee_ok`,
   `melee_reach`, `submerged()`, and `fx` (the glint and the net use it on land).
 - `dive` is sent as an int (`dv`); on land the replicator sends 0.
@@ -499,7 +499,7 @@ Not fixed by this plan. Add to it; the user decides.
   the end of the leftovers' linger `Waves` tells one that is then on the map to give up (the log
   says "gives up and leaves", no loot). It needs a water monster still in the wave's queue, or
   an arm, once the linger is running, so it is rare; the user has not decided on a fix (the
-  kind's `is_lurker()` would have to leave out `habitat == "water"`).
+  kind's `is_lurker()` would have to leave out `habitat == EnemyData.Habitat.WATER`).
 - A lurker in a tight spot stands idle for several rests: `EnemySiege._roam_tile` doesn't ask whether
   there is a way to the tile it picks (`lurk_way`), and a pick without one costs a whole further rest.
   The check alone doesn't cure it, it also takes more tries, which changes every lurker's dice.

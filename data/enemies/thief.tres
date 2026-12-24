@@ -41,5 +41,5 @@ attack_cooldown = 1.0
 resist = SubResource("Resource_r5oaw")
 gold_on_kill = 2
 collect = SubResource("Resource_lqup1")
-entry = "slip"
+entry = 1
 wave_mix = SubResource("Resource_ofu8i")

@@ -19,6 +19,9 @@ extends EnemyBehavior
 
 enum State { ROAD, TO_FARM, ON_FARM, CHASE }
 
+## Where it looks for someone to bite.
+const VICTIM_GROUPS: Array[StringName] = [Groups.VILLAGERS, Groups.MELEE_DEFENDERS]
+
 var state := State.ROAD
 var me: Enemy = null
 var farm: Larder = null
@@ -97,7 +100,7 @@ func _on_farm(enemy: Enemy, delta: float) -> bool:
 		return true
 	var eaten := minf(farm.stored, _rat(enemy).farm_eat * delta)
 	farm.stored -= eaten
-	enemy.game.stats.count(farm.village, "rat_food_farm", eaten)
+	enemy.game.stats.count(farm.village, Stats.RAT_FOOD_FARM, eaten)
 	_give_up -= delta
 	if _give_up <= 0.0:
 		_give_up = _rat(enemy).give_up_check
@@ -183,7 +186,7 @@ func on_damaged(_enemy: Enemy, _source: Node) -> void:
 static func _nearest_victim(enemy: Enemy, r: float) -> Node:
 	var best: Node = null
 	var best_d := r
-	for group in ["villagers", "melee_defenders"]:
+	for group in VICTIM_GROUPS:
 		for node in enemy.get_tree().get_nodes_in_group(group):
 			if node.dead or _unseen(enemy, node):
 				continue

@@ -112,7 +112,7 @@ static func guards(enemy: Enemy) -> int:
 	var young := [egg, (EnemyData.find(egg) as EggData).hatch_into]
 	var r := spec.guard_radius
 	var n := 0
-	for node in enemy.get_tree().get_nodes_in_group("enemies"):
+	for node in enemy.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if not e.dead and young.has(e.kind) and e.grid_pos.distance_to(enemy.grid_pos) <= r:
 			n += 1

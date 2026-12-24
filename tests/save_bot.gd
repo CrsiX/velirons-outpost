@@ -276,7 +276,7 @@ func _single() -> void:
 	var lb := living.behavior as WrathwoodBehavior
 	lb.state = WrathwoodBehavior.State.WANDER
 	lb.wander_left = 7.5
-	living.fx.erase("wake")
+	living.fx.erase(Enemy.FX_WAKE)
 	living.hp = living.max_hp * 0.6
 	living.set_grid_pos(Vector2(lt_tile) + Vector2(0.4, 0.2))
 	get_tree().paused = true

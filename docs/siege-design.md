@@ -5,7 +5,7 @@ Scope: why buildings have HP, devastation, repairs, gate and wall levels, and ho
 break into a village. Every number lives in the buildings' data (`data/buildings/`: HP per
 level, prices, also the pieces'; upgrade levels in `data/building_levels/`), in
 `scripts/core/config.gd` (`REPAIR_SHARE`, `REPAIR_TIME_SHARE`, the `SIEGE_*` constants, each enemy's
-`"siege"` and `"entry"`); the mechanics are in `scripts/systems/siege.gd`. The village is in
+`siege` and `entry`); the mechanics are in `scripts/systems/siege.gd`. The village is in
 docs/village-design.md, enemies in docs/enemies-design.md.
 
 ## 1. Summary
@@ -128,10 +128,10 @@ and a toast says so.
 
 ### 5.1 How an enemy gets in
 
-Each enemy kind has an `"entry"`:
+Each enemy kind has an `entry` (`EnemyData.Entry`):
 
-- **`"siege"`** (default for anything walking): it breaks in (§5.2).
-- **`"slip"`** (rats and thieves): stays on its road to the gate; an intact gate holds it
+- **`SIEGE`** (default for anything walking): it breaks in (§5.2).
+- **`SLIP`** (rats and thieves): stays on its road to the gate; an intact gate holds it
   briefly (`SIEGE_SLIP_TIME`), then it passes unharmed and does what it always did at a
   gate. The hold keeps a gate meaningful without making small raiders chew through walls
   (which would also make thieves and rats an HP sponge instead of a nuisance). A devastated

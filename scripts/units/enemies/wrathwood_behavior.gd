@@ -11,8 +11,7 @@ extends EnemyBehavior
 ## GUARD a ready blow goes at whatever is in reach as it passes. It heals near
 ## trees, and now and then its roots hold everyone of ours close by in place.
 ## Only the host runs tick(); animate() runs on every machine and
-## read `fx` ("wake": the tree's art while it wakes, "cast": the grip's pose,
-## "grip": [[grid position, 0..1 of the hold]]).
+## reads `fx` (Enemy.FX_WAKE, FX_CAST, FX_GRIP).
 
 enum State { WAKING, CHASE, CAMP, WANDER, HOME, GUARD }
 
@@ -59,7 +58,7 @@ func start(enemy: Enemy, p_home: Vector2i, p_art: String, p_forester: Civilian, 
 	state = State.WAKING
 	wake_left = spec.wake_time
 	_grip = spec.wake_time + spec.grip_every
-	enemy.fx = {"wake": tree_art}
+	enemy.fx = {Enemy.FX_WAKE: tree_art}
 
 
 func wild() -> bool:
@@ -73,7 +72,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if state == State.WAKING:
 		wake_left -= delta
 		if wake_left <= 0.0:
-			enemy.fx.erase("wake")
+			enemy.fx.erase(Enemy.FX_WAKE)
 			state = State.CHASE
 			note(enemy, "%s is awake" % enemy.label())
 		return true
@@ -82,7 +81,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if _cast > 0.0:
 		_cast -= delta
 		if _cast <= 0.0:
-			enemy.fx.erase("cast")
+			enemy.fx.erase(Enemy.FX_CAST)
 		return true
 	if _grip <= 0.0 and _try_grip(enemy, spec):
 		return true
@@ -266,7 +265,7 @@ func _ours(enemy: Enemy) -> Array:
 	var out := []
 	var seen := {}
 	var tree := enemy.get_tree()
-	for node in tree.get_nodes_in_group("melee_defenders") + tree.get_nodes_in_group("villagers"):
+	for node in tree.get_nodes_in_group(Groups.MELEE_DEFENDERS) + tree.get_nodes_in_group(Groups.VILLAGERS):
 		if seen.has(node) or node.dead or _unseen(enemy, node):
 			continue
 		seen[node] = true
@@ -362,7 +361,7 @@ func _try_grip(enemy: Enemy, spec: WrathwoodData) -> bool:
 		return false
 	_grip = spec.grip_every
 	_cast = spec.grip_cast
-	enemy.fx["cast"] = true
+	enemy.fx[Enemy.FX_CAST] = true
 	enemy.path = PackedVector2Array()
 	enemy.path_index = 0
 	var names := PackedStringArray()
@@ -379,8 +378,8 @@ func _try_grip(enemy: Enemy, spec: WrathwoodData) -> bool:
 ## machine where the roots are.
 func _hold(enemy: Enemy, delta: float) -> void:
 	if _held.is_empty():
-		if enemy.fx.has("grip"):
-			enemy.fx.erase("grip")
+		if enemy.fx.has(Enemy.FX_GRIP):
+			enemy.fx.erase(Enemy.FX_GRIP)
 		return
 	var spec := _wood(enemy)
 	var total := spec.grip_time
@@ -396,7 +395,7 @@ func _hold(enemy: Enemy, delta: float) -> void:
 		_held[n] = left
 		(n as Unit).force_move(Vector2.ZERO, enemy)
 		roots.append([(n as Unit).grid_pos, 1.0 - left / total])
-	enemy.fx["grip"] = roots
+	enemy.fx[Enemy.FX_GRIP] = roots
 
 
 func on_death(_enemy: Enemy) -> void:
@@ -408,9 +407,9 @@ func on_death(_enemy: Enemy) -> void:
 func animate(enemy: Enemy, delta: float) -> void:
 	_t += delta
 	var art := "unit_wrathwood"
-	if enemy.fx.has("wake"):
-		art = str(enemy.fx["wake"])
-	elif enemy.fx.has("cast"):
+	if enemy.fx.has(Enemy.FX_WAKE):
+		art = str(enemy.fx[Enemy.FX_WAKE])
+	elif enemy.fx.has(Enemy.FX_CAST):
 		art = "unit_wrathwood_grip"
 	if art != _shown:
 		var flip := enemy.sprite.flip_h
@@ -423,28 +422,28 @@ func animate(enemy: Enemy, delta: float) -> void:
 			var grow := enemy.create_tween().tween_property(enemy.sprite, "scale", Vector2(0.5, 0.5), 0.3)
 			grow.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_shown = art
-	if enemy.fx.has("wake"):
+	if enemy.fx.has(Enemy.FX_WAKE):
 		# Shuddering, harder towards the end.
 		var k := clampf(_t / _wood(enemy).wake_time, 0.0, 1.0)
 		enemy.sprite.rotation = sin(_t * 38.0) * (0.02 + 0.06 * k)
-	if enemy.fx.has("grip") and _roots == null:
+	if enemy.fx.has(Enemy.FX_GRIP) and _roots == null:
 		_roots = Node2D.new()
 		_roots.z_index = 3  # (over the units they hold)
 		_roots.draw.connect(_draw_roots.bind(enemy))
 		enemy.add_child(_roots)
 	if _roots:
-		_roots.visible = enemy.fx.has("grip")
+		_roots.visible = enemy.fx.has(Enemy.FX_GRIP)
 		_roots.queue_redraw()
 
 
-## Roots breaking out of the ground round everyone held (fx "grip") and
+## Roots breaking out of the ground round everyone held (Enemy.FX_GRIP) and
 ## coiling up their legs: they grow at first and sink back at the end.
 func _draw_roots(enemy: Enemy) -> void:
-	if not enemy.fx.has("grip"):
+	if not enemy.fx.has(Enemy.FX_GRIP):
 		return
 	var spec := _wood(enemy)
 	var ms := Time.get_ticks_msec() / 1000.0
-	for r in enemy.fx["grip"]:
+	for r in enemy.fx[Enemy.FX_GRIP]:
 		var at := Iso.to_world(Vector2(r[0])) - enemy.position
 		var k := float(r[1])
 		var grow := clampf(k / spec.roots_grow, 0.0, 1.0) * clampf((1.0 - k) / spec.roots_sink, 0.0, 1.0)

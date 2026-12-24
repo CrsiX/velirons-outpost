@@ -18,7 +18,7 @@ func setup_object(p_game: Game, p_index: int, p_data: Dictionary) -> void:
 	data = p_data
 	size = int(data.get("size", 1))
 	setup(p_game, "obj_" + str(data["kind"]), data["tile"], true)
-	remove_from_group("observers")  # (objects don't watch anything)
+	remove_from_group(Groups.OBSERVERS)  # (objects don't watch anything)
 	visible = false
 
 

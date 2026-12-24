@@ -66,7 +66,7 @@ func clear_salvage(n: int) -> void:
 
 ## Safe = no living enemy within CORPSE_SAFE_RADIUS.
 func is_safe(c: Corpse) -> bool:
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var g := node as Enemy
 		if not g.dead and g.grid_pos.distance_to(c.grid_pos) < Config.CORPSE_SAFE_RADIUS:
 			return false

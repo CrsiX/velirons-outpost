@@ -63,7 +63,7 @@ func _hit() -> void:
 		if t.garrison:
 			t.game.log_for(t, EventLog.Level.DEBUG, "%s bewitched by %s" % [t.game.who(t), t.game.who(source)])
 		t.enchant(enchant)
-	elif (target.is_in_group("melee_defenders") or target.is_in_group("villagers")) and not target.dead:
+	elif (target.is_in_group(Groups.MELEE_DEFENDERS) or target.is_in_group(Groups.VILLAGERS)) and not target.dead:
 		target.take_damage(damage, source, Damage.Category.MAGICAL)  # elementals, the hero, units, villagers
-		_game.stats.count(_game.village_of(target), "witch.damage", damage)
+		_game.stats.count(_game.village_of(target), Stats.WITCH_DAMAGE, damage)
 	queue_free()

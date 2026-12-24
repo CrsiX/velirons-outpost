@@ -65,5 +65,5 @@ unholy = true
 ethereal = true
 hover = true
 no_warning = true
-entry = "none"
+entry = 2
 wave_mix = SubResource("Resource_at4s5")

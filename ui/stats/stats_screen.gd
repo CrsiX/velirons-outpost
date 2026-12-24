@@ -235,8 +235,8 @@ func summary_sections() -> Array[Dictionary]:
 		for what: String in SPENT_NAMES:
 			eco.append(_sub("on " + SPENT_NAMES[what], "spend.%s.%s" % [res, what], ""))
 	eco.append(_row("Gold stolen by thieves", "stolen", "low", "icon_gold"))
-	eco.append(_row("Food eaten by rats at the gates", "rat_food_gate", "low", "icon_food"))
-	eco.append(_row("Food eaten by rats on farms", "rat_food_farm", "low", "icon_food"))
+	eco.append(_row("Food eaten by rats at the gates", Stats.RAT_FOOD_GATE, "low", "icon_food"))
+	eco.append(_row("Food eaten by rats on farms", Stats.RAT_FOOD_FARM, "low", "icon_food"))
 	var hungry := _row("Time out of food (the army hungry)", "hungry_time", "low", "icon_food")
 	hungry["fmt"] = "time"
 	eco.append(hungry)

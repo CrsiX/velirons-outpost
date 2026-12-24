@@ -66,7 +66,7 @@ func setup(p_game: Game, p_home: Vector2i, spawn_tile: Vector2i, p_hp: float, p_
 	set_grid_pos(Vector2(spawn_tile))
 	add_to_group("summons")
 	add_to_group("melee_defenders")
-	add_to_group("observers")
+	add_to_group(Groups.OBSERVERS)
 	# Rise out of the ground.
 	sprite.scale = Vector2(0.5, 0.1)
 	create_tween().tween_property(sprite, "scale", Vector2(0.5, 0.5), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -268,7 +268,7 @@ func crumble() -> void:
 	dead = true
 	remove_from_group("summons")
 	remove_from_group("melee_defenders")
-	remove_from_group("observers")
+	remove_from_group(Groups.OBSERVERS)
 	died.emit(self)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(sprite, "scale", Vector2(0.65, 0.05), 0.4)

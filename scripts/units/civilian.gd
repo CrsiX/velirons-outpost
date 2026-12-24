@@ -65,7 +65,7 @@ func setup(p_game: Game, p_role: StringName) -> void:
 	_set_home(true)
 	hp = max_hp
 	rest_timer = randf_range(0.2, 1.5)
-	add_to_group("observers")
+	add_to_group(Groups.OBSERVERS)
 	add_to_group("villagers")  # (enemies can hurt them; see take_damage)
 
 
@@ -325,7 +325,7 @@ func _after_recover() -> void:
 	pass
 
 
-# --- surveillance (group "observers") -------------------------------------------
+# --- surveillance (Groups.OBSERVERS) -------------------------------------------
 
 func sight_radius() -> float:
 	return 0.0 if at_home or dead else Config.UNIT_SIGHT

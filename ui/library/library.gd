@@ -375,7 +375,7 @@ static func _enemy(kind: StringName) -> Dictionary:
 		f.append("Lays %d-%d eggs as she walks, the first time within %s tiles of a manned tower or barracks, then every %s s, %d clutches at most; each has %s HP and hatches into a %s after %s s" % [sm.clutch.x, sm.clutch.y, _n(sm.lay_near), _n(sm.lay_every), sm.max_clutches, _n(egg.hp), EnemyData.find(egg.hatch_into).display_name.to_lower(), _n(egg.hatch_time)])
 		f.append("Threatened (a fighter of ours within %s tiles, a tower, or a hit) while fewer than %d of her young are around her, she stops, lays a clutch and waits for it to hatch" % [_n(sm.alarm_range), sm.guard_count])
 		f.append("Raised by a necromancer she lays undead eggs at once: unholy, and holy damage hurts them twice as much")
-	if e.habitat == "land" and e.wave_mix != null and e.wave_mix.max_count > 0:
+	if e.habitat == EnemyData.Habitat.LAND and e.wave_mix != null and e.wave_mix.max_count > 0:
 		f.append(_max_count_text(kind))
 	if _hatches_from_eggs(kind):
 		f.append("Hatches from a spider mother's eggs; hatched from undead eggs it is undead (unholy, x2 holy damage)")
@@ -443,9 +443,9 @@ static func _water_facts(kind: StringName) -> PackedStringArray:
 	var e := EnemyData.find(kind)
 	var f := PackedStringArray()
 	match e.habitat:
-		"amphibian":
+		EnemyData.Habitat.AMPHIBIAN:
 			f.append("Swims: comes along the roads and through rivers, lakes and the sea, and leaves the water only onto a road")
-		"water":
+		EnemyData.Habitat.WATER:
 			f.append("Lives in deep water and never leaves it")
 		_:
 			return f
@@ -493,7 +493,7 @@ static func _mounted_facts(kind: StringName) -> PackedStringArray:
 		var md := e as MountedData
 		var rider := EnemyData.find(md.rider)
 		f.append("Rides a %s with %s HP: every hit lands on it, and none carries over to the rider; then it fights on as a %s (%s HP)" % [EnemyData.find(md.mount).display_name.to_lower(), _n(md.mount_hp * Settings.enemy_multiplier(&"hp")), rider.display_name.to_lower(), _n(rider.scaled_hp())])
-		if md.hunts == "all":
+		if md.hunts == MountedData.Hunts.ALL:
 			f.append("Mounted it never hits a gate or wall: it rides round the village and runs down anyone of ours outside within %s tiles, villagers too" % _n(Config.MOUNTED_HUNT_RADIUS))
 		else:
 			f.append("Mounted it never hits a gate or wall: it keeps with the Legion's soldiers on foot and rides down our melee fighters within %s tiles" % _n(Config.MOUNTED_HUNT_RADIUS))

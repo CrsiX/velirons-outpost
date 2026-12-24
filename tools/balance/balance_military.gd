@@ -106,7 +106,7 @@ func _water_defence() -> void:
 		var e := n as Enemy
 		if not e.dead and not e.wild():
 			foes.append(e)
-	if not _in_wave() or foes.is_empty() or not foes.all(func(e: Enemy) -> bool: return e.habitat() == "water"):
+	if not _in_wave() or foes.is_empty() or not foes.all(func(e: Enemy) -> bool: return e.habitat() == EnemyData.Habitat.WATER):
 		_water_only_since = -1.0
 		return
 	if _water_only_since < 0.0:

@@ -27,4 +27,4 @@ resist = SubResource("Resource_v7hhf")
 collect = SubResource("Resource_cuaav")
 corpse = false
 hp_bar_y = -30.0
-habitat = "water"
+habitat = 2

@@ -39,7 +39,7 @@ static func can_carry(kind: StringName, given_name: String = "") -> bool:
 	var spec := EnemyData.find(kind)
 	if spec == null or given_name != "":
 		return false
-	return spec.habitat != "water" and not spec.flying and not spec.pin_proof and spec.behavior != ArmBehavior
+	return spec.habitat != EnemyData.Habitat.WATER and not spec.flying and not spec.pin_proof and spec.behavior != ArmBehavior
 
 
 ## `e` carries `id` from now on (shown by its glint).
@@ -47,7 +47,7 @@ static func give(e: Enemy, id: StringName) -> void:
 	if not ItemData.ordinary(id):
 		return
 	e.carried_item = id
-	e.fx["glint"] = true
+	e.fx[Enemy.FX_GLINT] = true
 
 
 ## With `chance`, one of `enemies` that can carry gets a random item.
@@ -75,7 +75,7 @@ static func drop_carried(game: Game, e: Enemy, v: Village) -> void:
 		return
 	var id := e.carried_item
 	e.carried_item = &""
-	e.fx.erase("glint")
+	e.fx.erase(Enemy.FX_GLINT)
 	var sack := drop(game, e.current_tile(), id)
 	var hears := v if v != null else e.target_village
 	if hears == null:

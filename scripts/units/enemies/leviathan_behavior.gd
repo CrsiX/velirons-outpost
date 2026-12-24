@@ -97,8 +97,8 @@ func _blast(enemy: Enemy, delta: float) -> void:
 	_blast_t += delta
 	var windup := _levi(enemy).blast_windup
 	enemy.face(_victim.grid_pos)
-	enemy.fx["jet"] = _victim.grid_pos
-	enemy.fx["wind"] = minf(_blast_t / maxf(windup, 0.01), 1.0)
+	enemy.fx[Enemy.FX_JET] = _victim.grid_pos
+	enemy.fx[Enemy.FX_WIND] = minf(_blast_t / maxf(windup, 0.01), 1.0)
 	if _blast_t > windup:
 		_victim.take_damage(enemy.spell_damage() * delta, enemy, Damage.Category.MAGICAL)
 	if _blast_t >= windup + _levi(enemy).blast_time:
@@ -108,8 +108,8 @@ func _blast(enemy: Enemy, delta: float) -> void:
 func _end_blast(enemy: Enemy) -> void:
 	_blast_t = -1.0
 	_victim = null
-	enemy.fx.erase("jet")
-	enemy.fx.erase("wind")
+	enemy.fx.erase(Enemy.FX_JET)
+	enemy.fx.erase(Enemy.FX_WIND)
 
 
 func _go_down(enemy: Enemy) -> void:

@@ -26,7 +26,7 @@ func setup(p_game: Game, p_from: Village, p_to: Village, p_cargo: Dictionary, p_
 	speed = Config.CARAVAN_SPEED
 	_init_sprite("unit_caravan_c%d" % from.color_slot())  # (a covered wagon in the sender's colour)
 	set_grid_pos(Vector2(from.center))
-	add_to_group("observers")
+	add_to_group(Groups.OBSERVERS)
 	var p := game.world.pathing.find_path(from.center, to.center)
 	follow(p)
 

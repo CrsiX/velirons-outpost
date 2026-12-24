@@ -20,9 +20,9 @@ static func _unseen(enemy: Enemy, node) -> bool:
 ## villagers, each node once even if it is in both groups (a blow or a count
 ## must not take anyone twice).
 static func _ours_in(tree: SceneTree) -> Array[Node]:
-	var out: Array[Node] = tree.get_nodes_in_group(&"melee_defenders")
-	for node in tree.get_nodes_in_group(&"villagers"):
-		if not node.is_in_group(&"melee_defenders"):
+	var out: Array[Node] = tree.get_nodes_in_group(Groups.MELEE_DEFENDERS)
+	for node in tree.get_nodes_in_group(Groups.VILLAGERS):
+		if not node.is_in_group(Groups.MELEE_DEFENDERS):
 			out.append(node)
 	return out
 
@@ -144,7 +144,7 @@ func look_scale(_enemy: Enemy) -> float:
 ## within `r` tiles, or a manned tower that has it in range. Units that can't
 ## hurt it (a Healing Mage, a High Priest, a Death Priest against the unholy) don't count.
 static func _fighter_near(enemy: Enemy, r: float) -> bool:
-	for node in enemy.get_tree().get_nodes_in_group("melee_defenders"):
+	for node in enemy.get_tree().get_nodes_in_group(Groups.MELEE_DEFENDERS):
 		if (
 				not node.dead
 				and not (node is Soldier and not node.unit.can_hurt(enemy))

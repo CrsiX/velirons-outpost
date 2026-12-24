@@ -1277,10 +1277,10 @@ func _test_death_priest() -> void:
 	check(not (tw._unit_sprite.get_node("Halo") as CanvasItem).visible, "and it wears no halo")
 	var siren := spawn_dummy("siren", tw.act_center() + Vector2(1.0, 0.0), 500.0)
 	siren.set_process(false)
-	siren.fx["song"] = 4.0
+	siren.fx[Enemy.FX_SONG] = 4.0
 	await frames(2)
 	check(float(Combat.song_at(game, tw.act_center())[0]) == 0.0 and float(Combat.song_at(game, tw.act_center(), false)[0]) > 0.0 and u.rate(game, tw.act_center()) < 1.0, "the aura doesn't shield it from a siren's song")
-	siren.fx.erase("song")
+	siren.fx.erase(Enemy.FX_SONG)
 	await clear_enemies()
 	tw.set_process(true)
 	game.army.unstation(u)

@@ -196,7 +196,7 @@ func _test_config() -> void:
 	check(RuinedTower.restore_cost().to_dict() == {"materials": 15}, "restoring a ruined watchtower: half its price")
 	for art in ["wall_ruin", "gate_ruin", "wall_tower_ruin", "rubble", "gate_2", "gate_3", "wall_2", "wall_3"]:
 		check(ResourceLoader.exists("res://art/%s.svg" % art), "art: %s" % art)
-	check(EnemyData.find(&"rat").entry == "slip" and EnemyData.find(&"thief").entry == "slip", "rats and thieves slip through gates")
+	check(EnemyData.find(&"rat").entry == EnemyData.Entry.SLIP and EnemyData.find(&"thief").entry == EnemyData.Entry.SLIP, "rats and thieves slip through gates")
 	check(EnemyData.find(&"goblin").siege > 0.0 and EnemyData.find(&"necromancer").siege == 0.0, "goblins hurt walls, necromancers can't")
 
 

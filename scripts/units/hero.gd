@@ -44,12 +44,12 @@ const MODE_WORDS: Array[String] = ["protecting", "building", "exploring", "gathe
 const MODE_ICONS: Array[String] = ["mode_protect", "mode_build", "mode_explore", "mode_gather", "mode_train", "mode_rest", "mode_support"]
 ## The groups she is always in: an observer for the fog, and a hero for every
 ## village's healing mages.
-const GROUPS: Array[StringName] = [&"observers", &"heroes"]
+const GROUPS: Array[StringName] = [Groups.OBSERVERS, Groups.HEROES]
 ## The groups she is in only while in play (out of the town hall and not
 ## downed): enemies find and hit her through them. Never "villagers": to
 ## enemies she is a melee defender, not a villager, and code that merges the
 ## two groups must see her once.
-const IN_PLAY_GROUPS: Array[StringName] = [&"melee_defenders"]
+const IN_PLAY_GROUPS: Array[StringName] = [Groups.MELEE_DEFENDERS]
 
 var mode := Mode.PROTECT
 var xp := 0.0

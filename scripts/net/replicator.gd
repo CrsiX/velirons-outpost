@@ -195,7 +195,7 @@ func _process(delta: float) -> void:
 				b.village.id if b.village else -1,
 				b is Hut or b is TownHall,
 			])
-	for n in get_tree().get_nodes_in_group("replicated"):
+	for n in get_tree().get_nodes_in_group(Groups.REPLICATED):
 		if not is_instance_valid(n) or n is Building or n.is_queued_for_deletion():
 			continue
 		var d := _describe(n)

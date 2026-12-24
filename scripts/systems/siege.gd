@@ -49,7 +49,7 @@ func _process(delta: float) -> void:
 		return
 	_scan = 0.25
 	_inside.clear()
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e == null or e.dead or e.is_faded():
 			continue  # (a faded ghost is no breach)

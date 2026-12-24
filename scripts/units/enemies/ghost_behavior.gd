@@ -218,7 +218,7 @@ static func _revealed(enemy: Enemy) -> bool:
 	for b in enemy.game.world.buildings:
 		if b is LightStone and b.working() and Vector2(b.tile).distance_to(enemy.grid_pos) <= b.building_data().sight:
 			return true
-	for node in enemy.game.get_tree().get_nodes_in_group("heroes"):  # (a hero's lantern)
+	for node in enemy.game.get_tree().get_nodes_in_group(Groups.HEROES):  # (a hero's lantern)
 		var h := node as Hero
 		if h.ghost_light() > 0.0 and h.grid_pos.distance_to(enemy.grid_pos) <= h.ghost_light():
 			return true
@@ -289,7 +289,7 @@ func _search(enemy: Enemy, delta: float, reach: float) -> void:
 
 
 func on_damaged(_enemy: Enemy, source: Node) -> void:
-	if is_instance_valid(source) and source.is_in_group("melee_defenders"):
+	if is_instance_valid(source) and source.is_in_group(Groups.MELEE_DEFENDERS):
 		_hurt_by = source  # (a tower it can't get at is ignored)
 
 

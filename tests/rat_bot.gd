@@ -679,7 +679,7 @@ func _test_building_fog() -> void:
 
 ## Whether an observer other than `but` watches tile `t`.
 func _watched_by_other(t: Vector2i, but: Node) -> bool:
-	for node in get_tree().get_nodes_in_group("observers"):
+	for node in get_tree().get_nodes_in_group(Groups.OBSERVERS):
 		if node != but and FogLayer.observer_village(node) == game.player_village.id and node.sight_radius() > 0.0 and Vector2(t).distance_to(node.sight_center()) <= node.sight_radius():
 			return true
 	return false

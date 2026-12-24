@@ -35,12 +35,12 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if corpse != null:
 		if not _corpse_ok(enemy):
 			enemy.game.log_all(EventLog.Level.DEBUG, "%s loses its spell" % enemy.label())
-			enemy.game.stats.count(enemy.target_village, "necro.lost_spells")
+			enemy.game.stats.count(enemy.target_village, Stats.NECRO_LOST_SPELLS)
 			_stop(enemy)
 			_cool = cast
 			return false
 		# Near a High Priest (it or the corpse in an aura) the spell takes longer.
-		enemy.game.stats.count(enemy.target_village, "necro.channel_s", delta)
+		enemy.game.stats.count(enemy.target_village, Stats.NECRO_CHANNEL_S, delta)
 		var slow_here := Combat.necro_slow(enemy.game, enemy.grid_pos)
 		var slow_there := Combat.necro_slow(enemy.game, corpse.grid_pos)
 		_channel += delta / maxf(slow_here, slow_there)
@@ -65,7 +65,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			note(enemy, why % enemy.label())
 		_held = held
 	if _held:
-		enemy.game.stats.count(enemy.target_village, "necro.held_s", delta)
+		enemy.game.stats.count(enemy.target_village, Stats.NECRO_HELD_S, delta)
 	if _cool > 0.0:
 		return _held
 	_scan -= delta

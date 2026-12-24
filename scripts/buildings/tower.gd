@@ -168,8 +168,8 @@ func _process(delta: float) -> void:
 	if enchanted > 0.0:
 		if garrison != null:
 			var off := minf(delta, enchanted)
-			game.stats.count(village, "witch.disabled_s", off)
-			game.stats.count(village, "witch.disabled_s." + garrison.kind, off)
+			game.stats.count(village, Stats.WITCH_DISABLED_S, off)
+			game.stats.count(village, Stats.WITCH_DISABLED_S + "." + garrison.kind, off)
 		enchanted -= delta
 		_glow_t += delta
 		_spell_glow.modulate.a = 0.6 + 0.3 * sin(_glow_t * 10.0)
@@ -184,7 +184,7 @@ func _process(delta: float) -> void:
 func enchant(seconds: float) -> void:
 	if garrison == null:
 		return
-	game.stats.count(village, "witch.bewitched")
+	game.stats.count(village, Stats.WITCH_BEWITCHED)
 	garrison.behavior.interrupt(self, garrison)
 	enchanted = maxf(enchanted, seconds)
 	_spell_glow.visible = true

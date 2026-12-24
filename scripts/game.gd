@@ -995,14 +995,14 @@ func on_enemy_reached_gate(g: Enemy) -> void:
 	var v: Village = g.target_village if is_instance_valid(g.target_village) else player_village
 	stats.count(v, "gate")
 	if g.is_raised():
-		stats.count(v, "necro.raised_gate")
+		stats.count(v, Stats.NECRO_RAISED_GATE)
 	var rat := g.data() as RatData
 	if rat != null:
 		# Rats burn nothing: they eat food and are gone.
 		var eat := maxi(rat.gate_eat, roundi(v.economy.amount("food") * rat.gate_eat_share))
 		eat = mini(eat, int(v.economy.amount("food")))
 		v.economy.add("food", -eat)
-		stats.count(v, "rat_food_gate", eat)
+		stats.count(v, Stats.RAT_FOOD_GATE, eat)
 		v.events.info("%s got into the village and ate %d food" % [g.label().capitalize(), eat])
 		v.toast("A rat ate %d food!" % eat, Color("ffb07a"))
 		return
@@ -1168,8 +1168,8 @@ func register_as(o: Object, id: int) -> void:
 	_next_nid = maxi(_next_nid, id + 1)
 	if o is Node:
 		var n := o as Node
-		if not n.is_in_group("replicated"):
-			n.add_to_group("replicated")
+		if not n.is_in_group(Groups.REPLICATED):
+			n.add_to_group(Groups.REPLICATED)
 		# Freed nodes (dead enemies, collected corpses, ...) drop out of the registry,
 		# so it doesn't grow all game long. (Only when freed, not when reparented,
 		# and only if the id still means this node.)
