@@ -65,6 +65,12 @@ The accepted name characters and the colour palette are in the code
 (`VILLAGE_COLORS`); the palette is chosen to stay distinct on light and grey
 map areas and for colour-blind players.
 
+The name is written to the device when it is committed (Enter, the field
+losing focus or leaving the screen, the app closing or going to the
+background), not on every keystroke: each write is a file write (IndexedDB
+on the web). The settings hold it (trimmed) from the first keystroke, so the
+other page's name field (the lobby's) shows the current name.
+
 ### 3.2 Lobby
 
 - Two panes (stacked in portrait): the players on the left; your name and

@@ -780,6 +780,30 @@ func _test_title_ui() -> void:
 	for made_button in made:
 		made_button.free()
 	mm.join_page.identity.name_edit.text = Settings.player_name
+	# The village name: in the settings as it is typed, written to the device
+	# only when committed (Enter, or the field losing focus).
+	var identity := mm.join_page.identity
+	var name_was := Settings.player_name
+	var stored_name := func() -> String:
+		var cf := ConfigFile.new()
+		cf.parse(AtomicFile.read_text(Settings.PLAYER_FILE))
+		return str(cf.get_value("player", "name", ""))
+	t.show_page(t.mp_menu)
+	await frames(2)
+	identity.name_edit.grab_focus()
+	identity.name_edit.text = "Wren"
+	identity.name_edit.text_changed.emit("Wren")
+	var typed_kept: bool = Settings.player_name == "Wren" and stored_name.call() == name_was
+	identity.name_edit.text_submitted.emit("Wren")
+	var submitted_saved: bool = stored_name.call() == "Wren"
+	identity.name_edit.text = "Wren2"
+	identity.name_edit.text_changed.emit("Wren2")
+	var still_unsaved: bool = stored_name.call() == "Wren"
+	identity.name_edit.release_focus()
+	check(typed_kept and submitted_saved and still_unsaved and stored_name.call() == "Wren2", "a typed village name is kept in the settings at once and written to the device on Enter or when the field loses focus")
+	identity.name_edit.text = name_was
+	identity.name_edit.text_changed.emit(name_was)
+	identity.commit_name()
 	var found := LanDiscovery.lan_addresses(ifaces)
 	check(found == PackedStringArray(["192.168.1.20", "172.20.0.5", "10.0.0.9"]), "the lobby shows the host's local network addresses only %s" % str(found))
 	var port_was := Net.game_port
