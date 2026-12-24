@@ -174,6 +174,10 @@ stroke (a drag counts as one).
     kinds whose data `flips`); a piece is replaced only by one of its size. A village may have any layout; a
     layout that isn't the standard one is a warning, not an error (§5.4),
     because scenarios need ruined or odd villages.
+    The tool's choices mix kinds and edits (Flip, Paint material, Erase), but
+    `EditorTools` has one function per edit (`place_piece`, `erase_piece`,
+    `flip_piece`, `set_piece_material`), so a kind can never be read as an
+    edit or the other way round.
   - *Materials* (docs/siege-design.md §2a): the Village and Pieces tools
     share a material choice (`opts.material`). A new village is all of it; so
     is a new piece (a changed piece keeps its own); the Pieces tool's *Paint
@@ -190,7 +194,10 @@ stroke (a drag counts as one).
   (`Config.VILLAGE_COLORS`).
 - **Objects:** place, move, delete treasures, monster camps, unlock sites,
   ruined watchtowers, lairs, mines; edit their fields in the inspector (§6.2).
-  A camp is linked to the treasure it guards by picking it. Deleting an
+  A new object starts with the editor's defaults (`Config.EDITOR_NEW_*`; a
+  ruin is the building of its footprint, `MapJson.ruin_building`). Code names
+  the object kinds by `MapJson`'s constants (`MapJson.TREASURE`, ...), never
+  by quoted ids. A camp is linked to the treasure it guards by picking it. Deleting an
   object or picking a camp's treasure first puts every camp and treasure
   link right (`EditorTools.relink_camps`; the first camp naming a treasure
   keeps it), so a map made by a tool or script with a stale link edits
@@ -256,8 +263,10 @@ A file that breaks the *format* is a different matter: it is refused on import
 
 - A road over water or lava gets its crossing; a crossing whose road is gone
   is removed (the tile goes back to its water / lava).
-- Forest tiles without a prop get one from their zone's mix; non-forest,
-  non-mountain tiles lose tree / peak props.
+- Forest tiles without a prop get one from their zone's mix (a zone without
+  trees: `ZoneData.STAND_IN`'s); non-forest, non-mountain tiles lose tree /
+  peak props. Open ground is desert or grass as its zone's data says
+  (`ZoneData.desert_ground`), the same rule the generator follows.
 - Decor is removed under roads, village pieces, objects and non-walkable tiles.
 - Beaches: kept only on land next to water.
 - Tiles under village pieces are set to ground (gates: road).

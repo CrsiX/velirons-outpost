@@ -28,6 +28,7 @@ func _run() -> void:
 	_villages()
 	_objects()
 	_stale_links()
+	_edit_tools()
 	_slices()
 	await _pointer()
 	await _mouse_buttons()
@@ -268,7 +269,7 @@ func _villages() -> void:
 		return ""
 	check(mat_at.call(hut_tile) == "basalt", "of the material picked")
 	ed.opts["material"] = "wood"
-	ed.opts["piece"] = "material"
+	ed.opts["piece"] = MapEditor.PIECE_PAINT_MATERIAL
 	ed._press(hut_tile)
 	check(mat_at.call(hut_tile) == "wood" and ed.map.village_pieces(1).filter(func(p: Dictionary) -> bool: return p.get("material") == "wood").size() == 1, "Paint material: that piece alone becomes wood")
 	var a_hut: Vector2i = t + Vector2i(2, 0) + Vector2i(2, -2)
@@ -281,10 +282,10 @@ func _villages() -> void:
 	ed.opts["piece"] = "wall"
 	ed._run_checks()
 	check(ed.problems.any(func(p: Dictionary) -> bool: return p["level"] == "warning" and "Village 2 doesn't have the standard layout" in p["text"]), "a warning, not an error")
-	ed.opts["piece"] = "flip"
+	ed.opts["piece"] = MapEditor.PIECE_FLIP
 	ed._press(hut_tile)
 	check(ed.map.village_layout.any(func(p: Dictionary) -> bool: return p["tile"] == hut_tile and p["flip"]), "Flip turns it")
-	ed.opts["piece"] = "erase"
+	ed.opts["piece"] = MapEditor.PIECE_ERASE
 	ed._press(hut_tile)
 	check(not MapTidy.piece_tiles(ed.map).has(hut_tile), "Erase removes it")
 	# A spawn: an edge road tile.
@@ -373,8 +374,67 @@ func _stale_links() -> void:
 	# A piece without "flip" (a tool-made layout): Flip turns it.
 	var piece: Dictionary = m.village_layout[0]
 	piece.erase("flip")
-	EditorTools.set_piece(m, piece["tile"], "flip", 0)
+	EditorTools.flip_piece(m, piece["tile"])
 	check(piece.get("flip") == true, "Flip on a piece without \"flip\": it turns")
+
+
+## The edit functions by themselves, on a copy of the map: the piece edits
+## refuse a tile without a piece, a piece placed on one of its size changes
+## its kind, a new object of every kind and size gets its defaults, and each
+## zone's open ground is what its data says.
+func _edit_tools() -> void:
+	var m := ed.map.copy()
+	var t := _open_spot(m.villages[0]["center"], 1, 6)
+	var refused: Array = [EditorTools.erase_piece(m, t), EditorTools.flip_piece(m, t), EditorTools.set_piece_material(m, t, "wood")]
+	check(refused.all(func(r: Variant) -> bool: return r is String and r == "No village piece there"), "Erase, Flip and Paint material where no piece is: refused %s" % str(refused))
+	var outside: Variant = EditorTools.erase_piece(m, Vector2i(-1, -1))
+	check(outside is String and outside == "Outside the map", "a piece edit outside the map: refused")
+	var hut: Dictionary = m.village_layout.filter(func(p: Dictionary) -> bool: return p["kind"] == "hut")[0]
+	var material: Variant = hut.get("material")
+	var pieces := m.village_layout.size()
+	var placed: Variant = EditorTools.place_piece(m, hut["tile"], "wall", 0, "wood")
+	check(placed is Array and hut["kind"] == "wall" and hut.get("material") == material and m.village_layout.size() == pieces, "a wall placed on a hut: the hut becomes a wall of its own material")
+	check(EditorTools.place_piece(m, hut["tile"], "town_hall", 0, "wood") is String, "a piece of another size on it: refused")
+	EditorTools.set_piece_material(m, hut["tile"], "wood")
+	check(hut["material"] == "wood", "Paint material on it: it becomes wood")
+	EditorTools.erase_piece(m, hut["tile"])
+	check(m.village_layout.size() == pieces - 1, "Erase on it: it is gone")
+	var made: Dictionary[String, Dictionary] = {}
+	for kind in MapJson.OBJECT_KINDS:
+		for size in [1, 2]:
+			var i: Variant = _add_somewhere(m, kind, size)
+			made["%s %d" % [kind, size]] = m.objects[int(i)] if i is int else {}
+	var tr := made["treasure 1"]
+	check(tr.get("treasure") is String and tr.get("treasure") == Config.EDITOR_NEW_TREASURE and tr.get("tier") == Config.EDITOR_NEW_TREASURE_TIER and tr.get("reward") == Config.EDITOR_NEW_TREASURE_REWARD, "a new treasure: the editor's default kind, tier and reward %s" % str(tr))
+	check(int(made["camp 1"].get("guards", -1)) >= 0 and int(made["camp 2"].get("guards", -1)) >= 0, "a new camp guards a treasure")
+	check(made["unlock 1"].get("site") == Config.EDITOR_NEW_UNLOCK_SITE, "a new unlock site: the editor's default site")
+	var big_lair := str(made["lair 2"].get("art", ""))
+	check(made["lair 1"].get("art") == Config.EDITOR_NEW_LAIR and big_lair == String(Config.EDITOR_NEW_LAIR) + "_big" and ArtManifest.SPRITES.has(big_lair), "a new lair: the default theme's art, \"_big\" for 2x2")
+	check(made["ruin 1"].get("building") == "watchtower" and made["ruin 2"].get("building") == "barracks", "a new ruin: a watchtower, a barracks for 2x2")
+	check(MapJson.read(MapJson.write(m))["map"] != null, "a map with new objects of every kind writes and reads back")
+	var wrong: Array[String] = []
+	for z in ZoneData.ids():
+		m.set_zone(t, z)
+		var desert := MapTidy.ground(m, t) == MapData.Terrain.DESERT
+		if desert != (z == &"steppe"):
+			wrong.append(String(z))
+	check(wrong.is_empty(), "the steppe's open ground is desert, every other zone's grass %s" % str(wrong))
+
+
+## Adds an object of `kind` and `size` on the first tile of `m` that takes it:
+## its index, or the last refusal.
+func _add_somewhere(m: MapData, kind: String, size: int) -> Variant:
+	var why: Variant = "no tile"
+	var pieces := MapTidy.piece_tiles(m)
+	var objects := MapTidy.object_tiles(m)
+	for y in range(2, m.size - 2):
+		for x in range(2, m.size - 2):
+			if not MapTidy.buildable(m, Vector2i(x, y), pieces, objects):
+				continue
+			why = EditorTools.add_object(m, kind, Vector2i(x, y), size)
+			if why is int:
+				return why
+	return why
 
 
 func _slices() -> void:

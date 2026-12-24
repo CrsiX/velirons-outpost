@@ -8,6 +8,13 @@ extends Resource
 ## ZONE_CODES). Values in data/zones/<id>.tres: the numbers of every table are
 ## in data/, single tunable values in config.gd. Never written at runtime.
 
+## The zone a volcano's ring of ash land is (the generator's and the map
+## editor's volcanoes).
+const ASH := &"ash"
+## The zone whose trees and boulders stand in where a tile's own zone has none
+## (the map editor's tidy-up).
+const STAND_IN := &"oak"
+
 ## What the player calls it ("Oak woods").
 @export var display_name := ""
 ## Ground art variants.
@@ -28,6 +35,8 @@ extends Resource
 @export var farm_bonus := 0.0
 ## Nothing grows here: no farms.
 @export var no_farms := false
+## Its open land is desert terrain, not grass (MapData.Terrain).
+@export var desert_ground := false
 ## Walking speed factor off the road.
 @export var walk := 1.0
 ## What stands on its mountain tiles instead of peaks (the city's houses),

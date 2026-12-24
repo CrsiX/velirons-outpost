@@ -18,6 +18,11 @@ enum PickWhat { GUARDS, FRONT, CENTER }
 const TOOLS: Array[String] = ["file", "terrain", "zone", "props", "decor", "beach", "road", "volcano", "village", "piece", "spawn", "water", "slice", "object"]
 ## Tools that paint along a drag.
 const STROKE_TOOLS: Array[String] = ["terrain", "zone", "props", "decor", "beach", "slice", "road"]
+## The Pieces tool's choices that edit the piece clicked instead of placing a
+## kind (opts.piece; each is its own EditorTools function).
+const PIECE_FLIP := "flip"
+const PIECE_PAINT_MATERIAL := "material"
+const PIECE_ERASE := "erase"
 const NO_TILE := Vector2i(-1, -1)
 const NO_POS := Vector2(-1e9, -1e9)
 ## The panels' scene (loaded, not preloaded: its scripts name MapEditor).
@@ -31,7 +36,7 @@ var tool := "file"
 var opts := {
 	"terrain": MapData.Terrain.FOREST, "zone": "meadow", "brush": 3, "round": true, "fill": false,
 	"prop": "auto", "decor": "auto", "beach": true, "road": "free", "volcano": "add", "ash": true,
-	"piece": "wall", "material": "stone", "slice": 0, "object": "treasure", "object_size": 1, "paint": false,
+	"piece": "wall", "material": "stone", "slice": 0, "object": String(MapJson.TREASURE), "object_size": 1, "paint": false,
 }
 ## Layer switches (EditorOverlay); "flow": the village whose road steps show (-1: none).
 var layers := {
@@ -396,7 +401,18 @@ func _press(t: Vector2i) -> void:
 			var owner := village_at(t)
 			if owner < 0:
 				owner = int(selected["index"]) if selected.get("type") == "village" else _nearest_village(t)
-			edit(func() -> Variant: return EditorTools.set_piece(map, t, str(opts["piece"]), owner, str(opts["material"])), true)
+			var material := str(opts["material"])
+			var choice := str(opts["piece"])
+			# The Pieces tool's choices: a kind of piece to place, or an edit of the piece there.
+			match choice:
+				PIECE_ERASE:
+					edit(func() -> Variant: return EditorTools.erase_piece(map, t), true)
+				PIECE_FLIP:
+					edit(func() -> Variant: return EditorTools.flip_piece(map, t), true)
+				PIECE_PAINT_MATERIAL:
+					edit(func() -> Variant: return EditorTools.set_piece_material(map, t, material), true)
+				_:
+					edit(func() -> Variant: return EditorTools.place_piece(map, t, choice, owner, material), true)
 		"spawn":
 			var owner := int(selected["index"]) if selected.get("type") == "village" else -1
 			edit(func() -> Variant: return EditorTools.toggle_spawn(map, t, owner))
@@ -456,7 +472,7 @@ func _erase(t: Vector2i) -> void:
 			else:
 				ui.status("No volcano there", true)
 		"piece":
-			edit(func() -> Variant: return EditorTools.set_piece(map, t, "erase", -1), true)
+			edit(func() -> Variant: return EditorTools.erase_piece(map, t), true)
 		"spawn":
 			if map.villages.any(func(v: Dictionary) -> bool: return (v["home_spawns"] as Array).has(t)):
 				edit(func() -> Variant: return EditorTools.toggle_spawn(map, t, -1))
@@ -771,7 +787,7 @@ func _picked(t: Vector2i) -> void:
 	match p["what"] as PickWhat:
 		PickWhat.GUARDS:
 			var g := object_at(t)
-			if g < 0 or map.objects[g]["kind"] != "treasure":
+			if g < 0 or map.objects[g]["kind"] != MapJson.TREASURE:
 				ui.status("That isn't a treasure", true)
 			elif g != int(map.objects[i].get("guards", -1)) and int(map.objects[g].get("guard", -1)) >= 0:
 				ui.status("Another camp guards that treasure", true)

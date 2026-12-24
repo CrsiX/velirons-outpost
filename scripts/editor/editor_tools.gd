@@ -5,10 +5,6 @@ extends RefCounted
 ## views), or an error text for edits that can't be done. MapEditor wraps
 ## them with undo, tidy-up, derive() and the checks.
 
-## What `set_piece` does to the piece already on a tile, besides placing a
-## kind: edits, not kinds of piece.
-const PIECE_EDITS: Array[String] = ["erase", "flip", "material"]
-
 
 ## The tiles of a brush of width `width` around `t` (square, or round).
 static func brush(t: Vector2i, width: int, round_brush: bool) -> Array[Vector2i]:
@@ -252,8 +248,8 @@ static func add_volcano(m: MapData, t: Vector2i, ash: bool) -> Variant:
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				var p := t + Vector2i(dx, dy)
-				if m.in_bounds(p) and Vector2(dx, dy).length() <= Config.VOLCANO_ASH_RADIUS and m.zone(p) != "ash":
-					m.set_zone(p, "ash")
+				if m.in_bounds(p) and Vector2(dx, dy).length() <= Config.VOLCANO_ASH_RADIUS and m.zone(p) != ZoneData.ASH:
+					m.set_zone(p, ZoneData.ASH)
 					out.append(p)
 	return out
 
@@ -355,32 +351,20 @@ static func swap_villages(m: MapData, i: int, j: int) -> void:
 	m.village_layout.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["owner"]) < int(b["owner"]) or (int(a["owner"]) == int(b["owner"]) and MapData.row_order(a["tile"], b["tile"])))
 
 
-## A village piece on `t`: `kind` ("wall", "gate", "wall_tower", "hut",
-## "town_hall": 2x2, `t` its top-left, one per village), "erase", "flip" (a
-## wall's side) or "material" (the piece there becomes `material`). New pieces
-## belong to village `owner` and are of `material`; a changed one keeps its own.
-static func set_piece(m: MapData, t: Vector2i, kind: String, owner: int, material := "stone") -> Variant:
+## Places a village piece of `kind` on `t` ("wall", "gate", "wall_tower",
+## "hut", "town_hall": 2x2, `t` its top-left, one per village), for village
+## `owner` and of `material`; on a piece of the same size it changes that
+## piece's kind (its owner and material stay).
+static func place_piece(m: MapData, t: Vector2i, kind: String, owner: int, material: String) -> Variant:
 	if not m.in_bounds(t):
 		return "Outside the map"
-	for k in m.village_layout.size():
+	var k := _piece_at(m, t)
+	if k >= 0:
 		var p := m.village_layout[k]
-		var foot := MapData.piece_footprint(p)
-		if not foot.has(t):
-			continue
-		match kind:
-			"erase":
-				m.village_layout.remove_at(k)
-			"flip":
-				p["flip"] = not p.get("flip", false)
-			"material":
-				p["material"] = material
-			_:
-				if MapData.piece_size(kind) != MapData.piece_size(p["kind"]):
-					return "Erase it first: the two pieces differ in size"
-				p["kind"] = kind
-		return foot
-	if kind in PIECE_EDITS:
-		return "No village piece there"
+		if MapData.piece_size(kind) != MapData.piece_size(p["kind"]):
+			return "Erase it first: the two pieces differ in size"
+		p["kind"] = kind
+		return MapData.piece_footprint(p)
 	if owner < 0 or owner >= m.villages.size():
 		return "Place or pick a village first"
 	if kind == BuildingData.TOWN_HALL and m.village_pieces(owner).any(func(p: Dictionary) -> bool: return p["kind"] == BuildingData.TOWN_HALL):
@@ -394,6 +378,36 @@ static func set_piece(m: MapData, t: Vector2i, kind: String, owner: int, materia
 	m.village_layout.append(piece)
 	m.village_layout.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["owner"]) < int(b["owner"]) or (int(a["owner"]) == int(b["owner"]) and MapData.row_order(a["tile"], b["tile"])))
 	return MapData.piece_footprint(piece)
+
+
+## Erases the village piece covering `t`.
+static func erase_piece(m: MapData, t: Vector2i) -> Variant:
+	var k := _piece_at(m, t)
+	if k < 0:
+		return _no_piece(m, t)
+	var foot := MapData.piece_footprint(m.village_layout[k])
+	m.village_layout.remove_at(k)
+	return foot
+
+
+## Turns the village piece covering `t` to its other side (a wall's side).
+static func flip_piece(m: MapData, t: Vector2i) -> Variant:
+	var k := _piece_at(m, t)
+	if k < 0:
+		return _no_piece(m, t)
+	var p := m.village_layout[k]
+	p["flip"] = not p.get("flip", false)
+	return MapData.piece_footprint(p)
+
+
+## Makes the village piece covering `t` of `material` (data/piece_materials/).
+static func set_piece_material(m: MapData, t: Vector2i, material: String) -> Variant:
+	var k := _piece_at(m, t)
+	if k < 0:
+		return _no_piece(m, t)
+	var p := m.village_layout[k]
+	p["material"] = material
+	return MapData.piece_footprint(p)
 
 
 ## Adds or removes a spawn on edge road tile `t` (for village `owner`, or the
@@ -441,25 +455,25 @@ static func add_object(m: MapData, kind: String, t: Vector2i, size: int = 1) -> 
 			return why
 	var o := {"kind": kind, "tile": t, "size": size}
 	match kind:
-		"treasure":
-			o.merge({"treasure": "chest", "tier": 1, "guard": -1, "reward": {"gold": 50}})
-		"camp":
+		MapJson.TREASURE:
+			o.merge({"treasure": String(Config.EDITOR_NEW_TREASURE), "tier": Config.EDITOR_NEW_TREASURE_TIER, "guard": -1, "reward": Config.EDITOR_NEW_TREASURE_REWARD.duplicate()})
+		MapJson.CAMP:
 			var g := _unguarded_treasure(m, t)
 			if g < 0:
 				return "A camp guards a treasure: place one first (one without a camp)"
 			o.merge({"tier": int(m.objects[g]["tier"]), "guards": g, "monsters": (Config.CAMP_MONSTERS[int(m.objects[g]["tier"]) - 1] as Array).duplicate()})
 			# The treasure it guards names it: the camp's index once it is added.
 			m.objects[g]["guard"] = m.objects.size()
-		"unlock":
-			var sd := UnlockSiteData.find(&"stone_circle")
-			o.merge({"site": "stone_circle", "unlocks": String(sd.unlocks), "wave": sd.wave})
-		"lair":
-			o["art"] = "lair_cave" if size == 1 else "lair_cave_big"
+		MapJson.UNLOCK:
+			var sd := UnlockSiteData.find(Config.EDITOR_NEW_UNLOCK_SITE)
+			o.merge({"site": String(Config.EDITOR_NEW_UNLOCK_SITE), "unlocks": String(sd.unlocks), "wave": sd.wave})
+		MapJson.LAIR:
+			o["art"] = String(Config.EDITOR_NEW_LAIR) + ("" if size == 1 else "_big")
 			o["front"] = _front(m, t, size)
-		"mine":
+		MapJson.MINE:
 			o["front"] = _front(m, t, size)
-		"ruin":
-			o["building"] = "barracks" if size == 2 else "watchtower"  # (a 2x2 ruin was barracks)
+		MapJson.RUIN:
+			o["building"] = MapJson.ruin_building(size)
 	if not o.has("art"):
 		o["art"] = MapJson.object_art(o)
 	m.objects.append(o)
@@ -487,7 +501,7 @@ static func move_object(m: MapData, i: int, t: Vector2i) -> Variant:
 static func delete_object(m: MapData, i: int) -> Array[Vector2i]:
 	relink_camps(m)
 	var gone := {i: true}
-	if m.objects[i]["kind"] == "treasure" and int(m.objects[i]["guard"]) >= 0:
+	if m.objects[i]["kind"] == MapJson.TREASURE and int(m.objects[i]["guard"]) >= 0:
 		gone[int(m.objects[i]["guard"])] = true
 	var out: Array[Vector2i] = []
 	var keep: Array[Dictionary] = []
@@ -499,7 +513,7 @@ static func delete_object(m: MapData, i: int) -> Array[Vector2i]:
 			new_index[k] = keep.size()
 			keep.append(m.objects[k])
 	for o in keep:
-		if o["kind"] == "camp":
+		if o["kind"] == MapJson.CAMP:
 			o["guards"] = new_index.get(int(o["guards"]), -1)
 	m.objects = keep
 	relink_camps(m)
@@ -518,9 +532,9 @@ static func set_object_field(m: MapData, i: int, key: String, value: Variant) ->
 		var sd := UnlockSiteData.find(StringName(str(value)))
 		o["unlocks"] = String(sd.unlocks)
 		o["wave"] = sd.wave
-	if key == "tier" and o["kind"] == "camp":
+	if key == "tier" and o["kind"] == MapJson.CAMP:
 		o["monsters"] = (Config.CAMP_MONSTERS[int(value) - 1] as Array).duplicate()
-	if o["kind"] != "lair":
+	if o["kind"] != MapJson.LAIR:
 		o["art"] = MapJson.object_art(o)
 
 
@@ -530,17 +544,33 @@ static func set_object_field(m: MapData, i: int, key: String, value: Variant) ->
 ## report (MapChecks).
 static func relink_camps(m: MapData) -> void:
 	for o in m.objects:
-		if o["kind"] == "treasure":
+		if o["kind"] == MapJson.TREASURE:
 			o["guard"] = -1
 	for k in m.objects.size():
 		var o := m.objects[k]
-		if o["kind"] != "camp":
+		if o["kind"] != MapJson.CAMP:
 			continue
 		var g := int(o.get("guards", -1))
-		if g >= 0 and g < m.objects.size() and m.objects[g]["kind"] == "treasure" and int(m.objects[g]["guard"]) < 0:
+		if g >= 0 and g < m.objects.size() and m.objects[g]["kind"] == MapJson.TREASURE and int(m.objects[g]["guard"]) < 0:
 			m.objects[g]["guard"] = k
 		else:
 			o["guards"] = -1
+
+
+## The index in `m.village_layout` of the piece covering `t` (-1: none, or
+## `t` is outside the map).
+static func _piece_at(m: MapData, t: Vector2i) -> int:
+	if not m.in_bounds(t):
+		return -1
+	for k in m.village_layout.size():
+		if MapData.piece_footprint(m.village_layout[k]).has(t):
+			return k
+	return -1
+
+
+## Why an edit of the piece on `t` can't be done when there is none.
+static func _no_piece(m: MapData, t: Vector2i) -> String:
+	return "No village piece there" if m.in_bounds(t) else "Outside the map"
 
 
 ## The nearest treasure to `t` that no camp guards yet (-1: none).
@@ -549,7 +579,7 @@ static func _unguarded_treasure(m: MapData, t: Vector2i) -> int:
 	var best_d := INF
 	for k in m.objects.size():
 		var o := m.objects[k]
-		if o["kind"] == "treasure" and int(o.get("guard", -1)) < 0:
+		if o["kind"] == MapJson.TREASURE and int(o.get("guard", -1)) < 0:
 			var d := Vector2(o["tile"]).distance_to(Vector2(t))
 			if d < best_d:
 				best_d = d

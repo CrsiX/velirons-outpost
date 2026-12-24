@@ -38,6 +38,7 @@ The user edits scenario maps in the map editor. **Never regenerate those** (`too
 - *Play* tries the map; the settings then offer a way back to the editor.
 - A map file can be played in single player and co-op. `MapData.for_game` turns villages nobody plays into ownerless ruins.
 - In portrait the panels are a bottom sheet, like the game's dock.
+- Map object kinds are `MapJson`'s constants (`MapJson.TREASURE`, `CAMP`, ...), never quoted ids, though the map's dicts keep plain strings; a new object's defaults are `Config.EDITOR_NEW_*`. `EditorTools` has one function per piece edit (`place_piece`, `erase_piece`, `flip_piece`, `set_piece_material`): no parameter is both a kind and an edit; the Pieces tool names its edit choices by `MapEditor.PIECE_FLIP`, `PIECE_PAINT_MATERIAL`, `PIECE_ERASE`.
 
 ## The village layout and the town hall
 - Map format 6 has the `town_hall` piece. Outside the campaign a map without exactly one per village is refused for play (`MapChecks`).

@@ -155,7 +155,7 @@ func _draw_objects(m: MapData, rings: bool) -> void:
 				var r := _px() * 1.6
 				draw_texture_rect(Art.tex(art), Rect2(pt(centre) - Vector2(r, r) / 2.0, Vector2(r, r)), false)
 		if rings:
-			if o["kind"] == "camp":
+			if o["kind"] == MapJson.CAMP:
 				_ring(centre, Config.CAMP_AGGRO, col)
 				var g := int(o.get("guards", -1))
 				if g >= 0 and g < m.objects.size():

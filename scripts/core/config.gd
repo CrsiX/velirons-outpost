@@ -255,6 +255,8 @@ const MOUNTAIN_SHARE := Vector2(0.05, 0.08)  # of the map, x the type's "mountai
 const VOLCANO_ASH_RADIUS := 6.0
 const VOLCANO_NO_BUILD := 3.0  # tiles from the crater's centre tile
 const VOLCANO_SLICE_DIST := 26.0  # from every slice centre (villages keep VILLAGE_VOLCANO_DIST)
+## Look of a bridge over lava, whatever the zone (a zone's own is ZoneData.bridge_style).
+const LAVA_BRIDGE_STYLE := "charred"
 ## Tries with the next seed when a generated map fails its checks.
 const MAP_TRIES := 5
 ## The start screen (docs/ui-design.md §2a, LoadingScreen), in real seconds:
@@ -806,6 +808,15 @@ const EDITOR_DESCRIPTION_MAX := 1000
 const EDITOR_MAP_TYPE_MAX := 40
 const EDITOR_LIBRARY_DIR := "user://maps"  # your maps
 const EDITOR_BUILTIN_DIR := "res://data/maps"  # maps shipped with the game
+## A new object's fields (EditorTools.add_object) until they are changed: a
+## treasure's kind (data/treasures/), tier and reward (MapJson.REWARD_KEYS),
+## an unlock site's kind (data/unlock_sites/) and a lair's theme
+## (data/lair_themes/; a 2x2 lair has its "_big" art).
+const EDITOR_NEW_TREASURE := &"chest"
+const EDITOR_NEW_TREASURE_TIER := 1
+const EDITOR_NEW_TREASURE_REWARD := {"gold": 50}
+const EDITOR_NEW_UNLOCK_SITE := &"stone_circle"
+const EDITOR_NEW_LAIR := &"lair_cave"
 const CAMERA_KEY_ZOOM := 1.12
 
 # --- enemies ------------------------------------------------------------------------

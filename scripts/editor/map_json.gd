@@ -22,7 +22,16 @@ const UNDER := {"water": MapData.Terrain.WATER, "shallow": MapData.Terrain.SHALL
 ## Relics.is_relic; a game that can't use it gets another, Relics.usable; format 8
 ## renamed a ruin's "tower" to "watchtower", which older files are read as.)
 const PIECE_KINDS: Array[String] = ["wall", "gate", "wall_tower", "hut", "town_hall"]
-const OBJECT_KINDS: Array[String] = ["treasure", "camp", "unlock", "ruin", "lair", "mine"]
+## The map objects' kinds (an object's "kind"; World.OBJECT_SCRIPTS makes each
+## one's MapObject). The map's own dicts hold them as plain strings, which
+## compare equal to these.
+const TREASURE := &"treasure"
+const CAMP := &"camp"
+const UNLOCK := &"unlock"
+const RUIN := &"ruin"
+const LAIR := &"lair"
+const MINE := &"mine"
+const OBJECT_KINDS: Array[String] = [TREASURE, CAMP, UNLOCK, RUIN, LAIR, MINE]
 const REWARD_KEYS: Array[String] = ["gold", "food", "materials", "hero_xp", "heal_units", "relic", "equipment"]
 
 const TOP_KEYS: Array[String] = [
@@ -38,12 +47,12 @@ const ORIGIN_KEYS: Array[String] = ["generator_seed", "edited", "game_version"]
 const SEED_LIMIT := 9007199254740992.0
 ## Per object kind: its own fields (besides id, kind, tile, size) and which of them are required.
 const OBJECT_FIELDS := {
-	"treasure": {"fields": ["treasure", "tier", "reward"], "required": ["treasure", "tier"]},
-	"camp": {"fields": ["tier", "guards", "monsters"], "required": ["tier", "guards"]},
-	"unlock": {"fields": ["site", "unlocks", "wave"], "required": ["site"]},
-	"ruin": {"fields": ["building"], "required": []},
-	"lair": {"fields": ["art", "front"], "required": ["art", "front"]},
-	"mine": {"fields": ["front"], "required": ["front"]},
+	TREASURE: {"fields": ["treasure", "tier", "reward"], "required": ["treasure", "tier"]},
+	CAMP: {"fields": ["tier", "guards", "monsters"], "required": ["tier", "guards"]},
+	UNLOCK: {"fields": ["site", "unlocks", "wave"], "required": ["site"]},
+	RUIN: {"fields": ["building"], "required": []},
+	LAIR: {"fields": ["art", "front"], "required": ["art", "front"]},
+	MINE: {"fields": ["front"], "required": ["front"]},
 }
 
 ## What a ruin ("ruin" object) can have been: a watchtower or (2x2) barracks.
@@ -301,7 +310,7 @@ static func _object_of(o: Dictionary, i: int) -> Dictionary:
 	var tile: Vector2i = o["tile"]
 	var d := {"id": i + 1, "kind": str(o["kind"]), "tile": tile, "size": int(o.get("size", 1))}
 	match str(o["kind"]):
-		"treasure":
+		TREASURE:
 			d["treasure"] = str(o["treasure"])
 			d["tier"] = int(o["tier"])
 			var reward: Dictionary = o.get("reward", {})
@@ -314,24 +323,24 @@ static func _object_of(o: Dictionary, i: int) -> Dictionary:
 				else:
 					written[k] = int(reward[k])
 			d["reward"] = written
-		"camp":
+		CAMP:
 			d["tier"] = int(o["tier"])
 			d["guards"] = int(o["guards"]) + 1
 			var monsters: Array[String] = []
 			for k: Variant in o.get("monsters", []):
 				monsters.append(str(k))
 			d["monsters"] = monsters
-		"unlock":
+		UNLOCK:
 			d["site"] = str(o["site"])
 			d["unlocks"] = str(o["unlocks"])
 			d["wave"] = int(o["wave"])
-		"lair":
+		LAIR:
 			var front: Vector2i = o["front"]
 			d["art"] = str(o["art"])
 			d["front"] = front
-		"ruin":
+		RUIN:
 			d["building"] = str(o.get("building", "watchtower"))
-		"mine":
+		MINE:
 			var front: Vector2i = o["front"]
 			d["front"] = front
 	return d
@@ -344,19 +353,28 @@ static func derive_object_slices(m: MapData) -> void:
 		o["slice"] = int(m.slice_of[m.index(o["tile"])]) if m.in_bounds(o["tile"]) else 0
 	for o in m.objects:
 		var g := int(o.get("guards", -1))
-		if o["kind"] == "camp" and g >= 0 and g < m.objects.size():
+		if o["kind"] == CAMP and g >= 0 and g < m.objects.size():
 			o["slice"] = m.objects[g]["slice"]
 
 
 ## An object's art where it follows from its fields (all but a lair's).
 static func object_art(o: Dictionary) -> String:
 	match str(o["kind"]):
-		"treasure": return str(o["treasure"])
-		"camp": return "camp"
-		"unlock": return UnlockSite.dormant_art(StringName(str(o["site"])))
-		"ruin": return RuinedTower.art_of(StringName(str(o.get("building", "watchtower"))))
-		"mine": return "mine"
+		TREASURE: return str(o["treasure"])
+		CAMP: return "camp"
+		UNLOCK: return UnlockSite.dormant_art(StringName(str(o["site"])))
+		RUIN: return RuinedTower.art_of(StringName(str(o.get("building", "watchtower"))))
+		MINE: return "mine"
 	return str(o.get("art", ""))
+
+
+## What a ruin of `size` was (RUIN_BUILDINGS): the one of that footprint,
+## else the first.
+static func ruin_building(size: int) -> String:
+	for b in RUIN_BUILDINGS:
+		if BuildingData.find(StringName(b)).size == size:
+			return b
+	return RUIN_BUILDINGS[0]
 
 
 # --- reading ---------------------------------------------------------------------------------
@@ -832,14 +850,14 @@ class Reader:
 			m.objects.append(by_id[id])
 		# Camps name their treasure by id; in memory both point at each other by index.
 		for o in m.objects:
-			if o["kind"] == "treasure":
+			if o["kind"] == TREASURE:
 				o["guard"] = -1
 		for k in m.objects.size():
 			var o := m.objects[k]
-			if o["kind"] != "camp":
+			if o["kind"] != CAMP:
 				continue
 			var gid: int = o["guards"]
-			if not index_of.has(gid) or m.objects[index_of[gid]]["kind"] != "treasure":
+			if not index_of.has(gid) or m.objects[index_of[gid]]["kind"] != TREASURE:
 				err("objects (id %d).guards" % ids[k], "%d isn't the id of a treasure" % gid)
 				continue
 			var tr := m.objects[index_of[gid]]
@@ -853,14 +871,14 @@ class Reader:
 	func _object_fields(o: Dictionary, d: Dictionary, where: String) -> bool:
 		var n := errors.size()
 		match str(d["kind"]):
-			"treasure":
+			TREASURE:
 				var kind: Variant = o.get("treasure")
 				if not (kind is String and TreasureData.exists(StringName(kind))):
 					err(where + ".treasure", "unknown treasure \"%s\"" % str(kind))
 				d["treasure"] = kind
 				d["tier"] = _tier(o.get("tier"), where + ".tier")
 				d["reward"] = _reward(o.get("reward", {}), where + ".reward")
-			"camp":
+			CAMP:
 				d["tier"] = _tier(o.get("tier"), where + ".tier")
 				d["guards"] = whole(o.get("guards"), where + ".guards")
 				var tier: int = d["tier"] if d["tier"] != null else 1
@@ -874,7 +892,7 @@ class Reader:
 							err(where + ".monsters", "unknown enemy \"%s\"" % str(k))
 						list.append(k)
 				d["monsters"] = list
-			"unlock":
+			UNLOCK:
 				var site: Variant = o.get("site")
 				if not (site is String) or not UnlockSiteData.exists(StringName(site)):
 					err(where + ".site", "unknown site \"%s\"" % str(site))
@@ -889,15 +907,15 @@ class Reader:
 				if wave != null and wave < 1:
 					err(where + ".wave", "must be 1 or more")
 				d["wave"] = wave
-			"lair":
+			LAIR:
 				var art: Variant = o.get("art")
 				if not (art is String) or not (art as String).begins_with("lair_") or not ArtManifest.SPRITES.has(art):
 					err(where + ".art", "unknown lair art \"%s\"" % str(art))
 				d["art"] = art
 				d["front"] = tile(o.get("front"), where + ".front")
-			"mine":
+			MINE:
 				d["front"] = tile(o.get("front"), where + ".front")
-			"ruin":
+			RUIN:
 				var bk: Variant = o.get("building", "watchtower")
 				if format_version < 8 and bk is String and bk == OLD_RUIN_TOWER:
 					bk = "watchtower"

@@ -28,9 +28,9 @@ static func all_peaks() -> Array[String]:
 	return out
 
 
-## The ground a zone's open tiles have (steppe: desert, else grass).
+## The ground a zone's open tiles have (ZoneData.desert_ground: desert, else grass).
 static func ground(m: MapData, t: Vector2i) -> int:
-	return MapData.Terrain.DESERT if m.zone(t) == "steppe" else MapData.Terrain.GRASS
+	return MapData.Terrain.DESERT if m.zone_data(t).desert_ground else MapData.Terrain.GRASS
 
 
 ## Tidies `tiles` and the ring around them.
@@ -102,7 +102,7 @@ static func set_crossing(m: MapData, t: Vector2i, under: int) -> void:
 		return
 	var style := m.zone_data(t).bridge_style
 	if under == MapData.Terrain.LAVA:
-		style = "charred"
+		style = Config.LAVA_BRIDGE_STYLE
 	var along_x := m.is_road(t + Vector2i.LEFT) or m.is_road(t + Vector2i.RIGHT)
 	var along_y := m.is_road(t + Vector2i.UP) or m.is_road(t + Vector2i.DOWN)
 	m.crossings[t] = ["bridge_%s_%s" % [style, "y" if along_y and not along_x else "x"], under]
@@ -111,7 +111,7 @@ static func set_crossing(m: MapData, t: Vector2i, under: int) -> void:
 static func tree_for(m: MapData, t: Vector2i) -> String:
 	var mix := m.zone_data(t).tree_mix
 	if mix.is_empty():
-		return "tree_oak"
+		return ZoneData.find(ZoneData.STAND_IN).tree_arts()[0]
 	var total := 0.0
 	for a in mix:
 		total += a.weight
@@ -126,7 +126,7 @@ static func tree_for(m: MapData, t: Vector2i) -> String:
 static func decor_for(m: MapData, t: Vector2i) -> String:
 	var arts := m.zone_data(t).decor_arts()
 	if arts.is_empty():
-		return ZoneData.find(&"oak").decor_arts()[_hash(t) % 2]  # a boulder
+		return ZoneData.find(ZoneData.STAND_IN).decor_arts()[_hash(t) % 2]  # a boulder
 	return arts[_hash(t) % arts.size()]
 
 

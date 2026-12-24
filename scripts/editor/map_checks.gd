@@ -163,7 +163,7 @@ static func _walkable(m: MapData, pieces: Dictionary, objects: Dictionary) -> Pa
 		for n in MapData.neighbors4(t):
 			if not m.in_bounds(n) or reach[m.index(n)] == 1 or not m.is_passable(n):
 				continue
-			if objects.has(n) and m.objects[objects[n]]["kind"] == "lair":
+			if objects.has(n) and m.objects[objects[n]]["kind"] == MapJson.LAIR:
 				continue
 			var piece := BuildingData.find(StringName(str(pieces.get(n, ""))))
 			if piece != null and piece.solid:
@@ -187,7 +187,7 @@ static func _objects(out: Array[Dictionary], m: MapData, pieces: Dictionary, wal
 			_add(out, "error", "%s stands on a village" % name, t)
 		if tiles.any(func(p: Vector2i) -> bool: return MapTidy.in_volcano(m, p)):
 			_add(out, "error", "%s stands on a volcano" % name, t)
-		if o["kind"] in ["lair", "mine"]:
+		if o["kind"] in [MapJson.LAIR, MapJson.MINE]:
 			var front: Vector2i = o["front"]
 			if not m.is_road(front):
 				_add(out, "error", "%s: its front [%d, %d] isn't road" % [name, front.x, front.y], front)
@@ -195,7 +195,7 @@ static func _objects(out: Array[Dictionary], m: MapData, pieces: Dictionary, wal
 				_add(out, "error", "%s: its road doesn't lead to a village" % name, front)
 		elif not walk.is_empty() and not _reachable(m, tiles, walk):
 			_add(out, "error", "%s can't be reached from a village" % name, t)
-		if o["kind"] == "camp" and (int(o.get("guards", -1)) < 0 or int(o["guards"]) >= m.objects.size()):
+		if o["kind"] == MapJson.CAMP and (int(o.get("guards", -1)) < 0 or int(o["guards"]) >= m.objects.size()):
 			_add(out, "error", "%s guards no treasure" % name, t)
 
 
@@ -229,15 +229,15 @@ static func _warnings(out: Array[Dictionary], m: MapData) -> void:
 			if hi - lo > Config.ZONE_FAIR_SPREAD:
 				_add(out, "warning", "%s land differs by %d points between slices" % [ZoneData.find(z).display_name, roundi((hi - lo) * 100)], NO_TILE)
 	for s in n:
-		if not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] == "treasure" and int(o.get("slice", -1)) == s):
+		if not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] == MapJson.TREASURE and int(o.get("slice", -1)) == s):
 			_add(out, "warning", "Slice %d has no treasure" % (s + 1), NO_TILE)
-		if not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] == "camp" and int(o.get("slice", -1)) == s):
+		if not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] == MapJson.CAMP and int(o.get("slice", -1)) == s):
 			_add(out, "warning", "Slice %d has no monster camp" % (s + 1), NO_TILE)
 	for id in UnlockSiteData.ids():
 		var site := String(id)
-		if not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] == "unlock" and o["site"] == site):
+		if not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] == MapJson.UNLOCK and o["site"] == site):
 			var sd := UnlockSiteData.find(id)
 			_add(out, "warning", "No %s: the %s can never be unlocked" % [sd.display_name.to_lower(), sd.unlocks], NO_TILE)
 	for o in m.objects:
-		if o["kind"] == "treasure" and int(o.get("tier", 1)) == 3 and int(o.get("guard", -1)) < 0:
+		if o["kind"] == MapJson.TREASURE and int(o.get("tier", 1)) == 3 and int(o.get("guard", -1)) < 0:
 			_add(out, "warning", "A far (tier 3) treasure has no camp", o["tile"])

@@ -207,7 +207,7 @@ func _object_info(i: int) -> void:
 	selection.add_child(make_label("%s %d at %d, %d (%dx%d, slice %d)" % [str(o["kind"]).capitalize(), i + 1, t.x, t.y, int(o.get("size", 1)), int(o.get("size", 1)), int(o.get("slice", 0)) + 1], &"EditorLabel"))
 	var set_field := func(key: String, value: Variant) -> void: editor.set_object_field(key, value)
 	match str(o["kind"]):
-		"treasure":
+		MapJson.TREASURE:
 			selection.add_child(make_label("Kind", &"SmallMutedLabel"))
 			var kinds := []
 			for k in TreasureData.ids():
@@ -247,7 +247,7 @@ func _object_info(i: int) -> void:
 				else:
 					r = {"equipment": v}
 				set_field.call("reward", r))
-		"camp":
+		MapJson.CAMP:
 			_tier_row(o, set_field)
 			var g := int(o.get("guards", -1))
 			selection.add_child(make_label("Guards treasure %d" % (g + 1) if g >= 0 else "Guards nothing", &"EditorSmallLabel"))
@@ -260,19 +260,19 @@ func _object_info(i: int) -> void:
 			le.text_submitted.connect(func(text: String) -> void: _set_monsters(text, set_field))
 			le.focus_exited.connect(func() -> void: _set_monsters(le.text, set_field))
 			selection.add_child(le)
-		"unlock":
+		MapJson.UNLOCK:
 			var sites := []
 			for k in UnlockSiteData.ids():
 				sites.append([String(k), UnlockSiteData.find(k).display_name])
 			_choices(sites, o["site"], func(v: Variant) -> void: set_field.call("site", v), 1)
 			_spin_row("Awakens at wave", 1, 200, int(o.get("wave", 1)), func(v: float) -> void: set_field.call("wave", int(v)), false)
-		"lair":
+		MapJson.LAIR:
 			var arts := []
 			for a in ArtManifest.SPRITES:
 				if str(a).begins_with("lair_"):
 					arts.append([a, str(a).trim_prefix("lair_").replace("_", " ")])
 			_choices(arts, o["art"], func(v: Variant) -> void: set_field.call("art", v))
-		"ruin":
+		MapJson.RUIN:
 			var bk := str(o.get("building", "watchtower"))
 			selection.add_child(make_label("A ruined %s: restored, it becomes one again (placed as 1x1: a watchtower, 2x2: barracks)" % BuildingData.find(StringName(bk)).display_name.to_lower(), &"EditorSmallLabel"))
 	if o.has("front"):

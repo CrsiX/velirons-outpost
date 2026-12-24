@@ -2,7 +2,7 @@ class_name GenZones
 extends RefCounted
 ## Stage 5 (docs/world-design.md §4): every tile gets a zone from height x
 ## moisture (ash land only around volcanoes), then trees and decoration by
-## zone. Steppe tiles are DESERT terrain (no farms); trees are FOREST terrain
+## zone. A zone with desert_ground (the steppe) is DESERT terrain; trees are FOREST terrain
 ## with a tree prop, as before.
 
 
@@ -21,7 +21,7 @@ static func paint(c: GenContext) -> void:
 			var mo := c.moisture[k] + dn2.get_noise_2d(x, y) * Config.ZONE_BLEND
 			var z := _classify(hm, mo, water_dist[k])
 			if c.ash.has(t):
-				z = "ash"
+				z = ZoneData.ASH
 			m.set_zone(t, z)
 			if z == "steppe":
 				steppe.append(Vector2(-mo, k))
@@ -60,7 +60,7 @@ static func _vegetate(c: GenContext) -> void:
 				continue
 			var z := m.zone(t)
 			var spec := ZoneData.find(z)
-			m.set_terrain(t, MapData.Terrain.DESERT if z == "steppe" else MapData.Terrain.GRASS)
+			m.set_terrain(t, MapData.Terrain.DESERT if spec.desert_ground else MapData.Terrain.GRASS)
 			if c.beaches.has(t):
 				continue
 			var p := spec.trees * (0.45 + 1.1 * (clump.get_noise_2d(x, y) * 0.5 + 0.5))
@@ -79,7 +79,7 @@ static func clear(c: GenContext, t: Vector2i, z: String = "") -> void:
 	if z != "":
 		m.set_zone(t, z)
 	if m.get_terrain(t) != MapData.Terrain.ROAD:
-		m.set_terrain(t, MapData.Terrain.DESERT if m.zone(t) == "steppe" else MapData.Terrain.GRASS)
+		m.set_terrain(t, MapData.Terrain.DESERT if m.zone_data(t).desert_ground else MapData.Terrain.GRASS)
 	m.props.erase(t)
 	m.decor.erase(t)
 	c.sea.erase(t)

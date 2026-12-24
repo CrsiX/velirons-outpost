@@ -150,7 +150,7 @@ func _build_options() -> void:
 			_choices([["add", "Add"], ["remove", "Remove"]], o["volcano"], "volcano")
 			_toggle("Ash land around it", "ash")
 		"piece":
-			_choices([["wall", "Wall"], ["gate", "Gate"], ["wall_tower", "Wall tower"], ["hut", "Hut"], ["town_hall", "Town hall"], ["flip", "Flip"], ["material", "Paint material"], ["erase", "Erase"]], o["piece"], "piece")
+			_choices([["wall", "Wall"], ["gate", "Gate"], ["wall_tower", "Wall tower"], ["hut", "Hut"], ["town_hall", "Town hall"], [MapEditor.PIECE_FLIP, "Flip"], [MapEditor.PIECE_PAINT_MATERIAL, "Paint material"], [MapEditor.PIECE_ERASE, "Erase"]], o["piece"], "piece")
 			_material_choices()
 		"village":
 			options.add_child(make_label("A new village is made of:", &"SmallMutedLabel"))

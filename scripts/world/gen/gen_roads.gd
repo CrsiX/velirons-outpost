@@ -417,7 +417,7 @@ func _carve(path: Array[Vector2i]) -> void:
 		if v == MapData.Terrain.WATER or v == MapData.Terrain.LAVA:
 			var style := m.zone_data(t).bridge_style
 			if v == MapData.Terrain.LAVA:
-				style = "charred"
+				style = Config.LAVA_BRIDGE_STYLE
 			m.crossings[t] = ["bridge_%s_%s" % [style, "x" if absi(along.x) >= absi(along.y) else "y"], v]
 		elif v == MapData.Terrain.SHALLOW:
 			m.crossings[t] = ["tile_ford", v]
