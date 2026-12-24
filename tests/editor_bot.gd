@@ -986,11 +986,21 @@ func _files() -> void:
 	ed.ui.picker.refresh(p)
 	await frames(2)
 	check(ed.ui.picker.visible and ed.ui.picker.selected_path() == p and not ed.ui.picker.ok_button.disabled, "Open: the picker lists it, ready to open")
+	var reads := ed.ui.picker.files_read
+	ed.ui.picker.refresh(p)
+	check(ed.ui.picker.files_read == reads and ed.ui.picker.selected_path() == p, "the picker shows an unchanged file again without reading it again (%d read)" % (ed.ui.picker.files_read - reads))
 	var opened := []
+	var closes := [0]
 	ed.ui.picker.picked.connect(func(m: MapData, path: String) -> void: opened.append(path), CONNECT_ONE_SHOT)
+	ed.ui.picker.closed.connect(func() -> void: closes[0] += 1, CONNECT_ONE_SHOT)
 	ed.ui.picker.ok_button.pressed.emit()
 	await frames(2)
 	check(opened == [p] and ed.path == p and not ed.dirty, "opening it: the editor has that file")
+	check(closes[0] == 1 and not ed.ui.picker.visible, "a choice closes the picker as a dialog: it emits closed (%d)" % closes[0])
+	ed.ui.picker.open(false, "Open a map", "Open")
+	ed.ui.picker.refresh(p)
+	check(ed.ui.picker.files_read > reads, "the opened map is the editor's own: the picker, opened again, reads the file anew")
+	ed.ui.picker.close()
 	# A broken file is listed, and can't be opened.
 	var bad := MapLibrary.user_dir().path_join("zz-broken-bot.json")
 	var f := FileAccess.open(bad, FileAccess.WRITE)
@@ -1038,6 +1048,7 @@ func _singleplayer_custom(p: String) -> void:
 	title.picker.ok_button.pressed.emit()
 	await frames(1)
 	check(Settings.custom_map != null and MapJson.map_name(Settings.custom_map) == "Editor bot map" and "Editor bot map" in title.map_button.text, "the chosen map is the next game's, its name on the Map button")
+	check(Settings.map_type == "random" and not title.picker.visible, "a choice isn't a cancel: the map type stays Random until Map is pressed again")
 	check(not title.seed_edit.visible and not title.village_button.visible, "no seed for a map file; one village: no village choice")
 	title.cycle_map()
 	check(Settings.custom_map == null and Settings.map_type == MapTypeData.first() and title.seed_edit.visible, "Map again: back to the first map type")

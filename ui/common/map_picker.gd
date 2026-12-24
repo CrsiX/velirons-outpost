@@ -6,7 +6,10 @@ extends Dialog
 ## Config.EDITOR_WEB_LARGE_SIZE or more asks first. Used by the map editor
 ## (Open), the title's Singleplayer page and the co-op lobby (Custom...).
 ## Sized to the screen, up to `max_size`, over a dim; Delete and the big map
-## ask with the ConfirmDialog it is bound to.
+## ask with the ConfirmDialog it is bound to (bind() before use: unbound,
+## they refuse). A choice closes it (`closed`, but not the cancel callback),
+## then `picked`. While open, each file is read and checked once while it is
+## unchanged, so clicking through the list doesn't parse it again.
 
 signal picked(map: MapData, path: String)
 
@@ -28,6 +31,13 @@ var _callback := Callable()
 var _on_cancel := Callable()
 ## Asks before Delete and before a big map (bind()).
 var _confirm: ConfirmDialog
+## How many map files it has read; one shown again while unchanged isn't
+## read again (the editor bot counts with this).
+var files_read := 0
+## The files read since it opened, by path: {path: [MapLibrary.stamp,
+## load_file's result, MapChecks' errors for playing or null until needed]}.
+## Forgotten when it closes, so a chosen map is its new owner's alone.
+var _loaded: Dictionary[String, Array] = {}
 
 @onready var preview: MapPreview = %Preview
 @onready var ok_button: Button = %OkButton
@@ -80,6 +90,7 @@ func close() -> void:
 	var cb := _on_cancel
 	_on_cancel = Callable()
 	_callback = Callable()
+	_loaded.clear()
 	super()
 	if cb.is_valid():
 		cb.call()
@@ -132,7 +143,8 @@ func select(i: int) -> void:
 		return
 	var e := _entries[i]
 	delete_button.visible = not e["builtin"]
-	var r := MapLibrary.load_file(e["path"])
+	var known := _file(e["path"])
+	var r: Dictionary = known[1]
 	_map = r["map"]
 	preview.show_map(_map)
 	if _map == null:
@@ -149,7 +161,7 @@ func select(i: int) -> void:
 	problems_label.text = ""
 	ok_button.disabled = false
 	if for_play:
-		var errs := MapChecks.errors(MapChecks.run(_map))
+		var errs := _errors_for_play(known)
 		if not errs.is_empty():
 			problems_label.text = "It can't be played yet:\n" + "\n".join(errs.slice(0, 5).map(func(p: Dictionary) -> String: return str(p["text"]))) + ("\n..." if errs.size() > 5 else "")
 			ok_button.disabled = true
@@ -173,6 +185,7 @@ func import_file(file_name: String, text: String) -> String:
 	if p == "":
 		problems_label.text = "%s couldn't be added to your maps: the file can't be written." % file_name
 		return ""
+	_loaded.erase(p)
 	refresh(p)
 	return p
 
@@ -192,6 +205,26 @@ func _fit() -> void:
 	super()
 
 
+## The file at `path` as `_loaded` holds it: read again only if it changed.
+func _file(path: String) -> Array:
+	var now := MapLibrary.stamp(path)
+	var known: Array = _loaded.get(path, [])
+	if known.is_empty() or known[0] != now:
+		files_read += 1
+		known = [now, MapLibrary.load_file(path), null]
+		_loaded[path] = known
+	return known
+
+
+## MapChecks' errors in the map of `known` (a `_loaded` entry), checked once.
+func _errors_for_play(known: Array) -> Array[Dictionary]:
+	if known[2] == null:
+		known[2] = MapChecks.errors(MapChecks.run(known[1]["map"]))
+	var errs: Array[Dictionary] = []
+	errs.assign(known[2])
+	return errs
+
+
 func _choose() -> void:
 	if _map == null:
 		return
@@ -203,11 +236,12 @@ func _choose() -> void:
 	_emit(m, p)
 
 
+## Closes (`closed` fires, not `_on_cancel`; the files read are forgotten, so
+## its new owner may change `m`), then hands `m` to the callback and `picked`.
 func _emit(m: MapData, p: String) -> void:
-	visible = false
 	var cb := _callback
-	_callback = Callable()
 	_on_cancel = Callable()
+	close()
 	if cb.is_valid():
 		cb.call(m, p)
 	picked.emit(m, p)
@@ -219,6 +253,7 @@ func _ask_delete() -> void:
 		return
 	_ask("Delete \"%s\"?" % _entries[_selected]["name"], "This can't be undone.", "Delete", true, func() -> void:
 		MapLibrary.delete(p)
+		_loaded.erase(p)
 		refresh())
 
 
@@ -231,7 +266,7 @@ func _import() -> void:
 ## Asks `question` under `title_text`; `yes` runs on `yes_text` (red with `danger`).
 func _ask(title_text: String, question: String, yes_text: String, danger: bool, yes: Callable) -> void:
 	if _confirm == null:
-		yes.call()
+		push_error("MapPicker: not bound to a ConfirmDialog (bind()); \"%s\" refused" % title_text)
 		return
 	_confirm.ask(title_text, UiTheme.BAD if danger else UiTheme.GOLD, question, yes_text, danger, func() -> void:
 		_confirm.close()

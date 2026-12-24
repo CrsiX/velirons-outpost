@@ -423,7 +423,18 @@ keeps a half-finished map openable.
   baked into `.res` files like the title maps; not planned until measured.)
 - **The map picker** (`MapPicker`, `ui/common/map_picker.tscn`) is shared by the editor, Singleplayer and
   the lobby. A file that breaks the format can't be chosen, and for playing
-  neither can a map with errors.
+  neither can a map with errors. Showing a file means reading, checking and
+  drawing it whole, on the main thread (the web build has no threads), so
+  while the picker is open it reads and checks each file once and remembers
+  it until the file changes (stamped as the map list's summaries are):
+  clicking back and forth through the list costs only the preview. It
+  forgets them all when it closes, so full maps aren't held for the whole
+  session (web, Android), and the chosen map belongs to its new owner alone
+  (the editor, the next game), which may change it. `MapLibrary` itself
+  keeps no full maps. A choice closes the picker like any dialog (`closed`
+  fires); only a close without one runs the caller's cancel. Delete and the
+  big-map warning ask through the ConfirmDialog the picker is bound to, and
+  refuse if it isn't, so nothing is deleted unasked.
 - **The map list** (`MapLibrary.list`) shows each file's name, size, villages
   and type without checking it all. The villages come after the tile layers in
   a file, so a summary still parses the whole file; instead each file is read

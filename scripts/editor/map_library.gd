@@ -69,12 +69,18 @@ static func list() -> Array[Dictionary]:
 ## The summary of the file at `path`, remembered in `seen`: the one `list`
 ## remembered last time while the file is unchanged, else read anew.
 static func _listed(path: String, builtin: bool, seen: Dictionary[String, Array]) -> Dictionary:
-	var file := AtomicFile.on_disk(path)
-	var stamp := [file, FileAccess.get_modified_time(file), FileAccess.get_size(file)] if file != "" else []
+	var now := stamp(path)
 	var known: Array = _summaries.get(path, [])
-	var e: Dictionary = known[1] if not known.is_empty() and known[0] == stamp else summary(path, builtin)
-	seen[path] = [stamp, e]
+	var e: Dictionary = known[1] if not known.is_empty() and known[0] == now else summary(path, builtin)
+	seen[path] = [now, e]
 	return e.duplicate()
+
+
+## The file at `path` as it is on disk now: [file, modified time, size], or
+## [] when there is none. Equal stamps: the file is unchanged (to the second).
+static func stamp(path: String) -> Array:
+	var file := AtomicFile.on_disk(path)
+	return [file, FileAccess.get_modified_time(file), FileAccess.get_size(file)] if file != "" else []
 
 
 ## The map files in `dir`; one left only as its .bak (AtomicFile) once, under its own name.
