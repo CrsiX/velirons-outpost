@@ -4,10 +4,10 @@ extends "res://tests/bot_base.gd"
 ## (map file, ruins, villagers, Einar, Brenna at her tent), its rules, the
 ## intro cutscene and the walk home, the arrival, every card, the waves, the
 ## objectives, the outro and the win; a villager's death as a defeat; the
-## hints; the title screen's Campaign page; the progress file's safe
-## writes. Scenario 2, The Old Friend: Pell, the stall and trade, the waves
-## waiting for it, rats at the stall, the hero claiming the ruin, the
-## cards, the talks between waves, Pell's death as a
+## hints, held through a scene; the title screen's Campaign page; the
+## progress file's safe writes. Scenario 2, The Old Friend: Pell, the stall
+## and trade, the waves waiting for it, rats at the stall, the hero claiming
+## the ruin, the cards, the talks between waves, Pell's death as a
 ## defeat, the win. Scenario 3, The Wardline: the grown map, the ruins (a
 ## barracks too), restoring, journals and the logbook, specialising and
 ## training, the lit road, the waves that keep coming, the win. Scenario 4,
@@ -29,6 +29,8 @@ extends "res://tests/bot_base.gd"
 var sc: ScenarioRunner
 ## Every named enemy that came on the map (name -> kind), however soon it was gone.
 var named := {}
+## Scenes skipped by a wait through scenes (_past_scenes): each scene's instance id.
+var scenes_past := {}
 
 
 func _run() -> void:
@@ -539,7 +541,37 @@ func _hints() -> void:
 	farmer.hp = 2.0
 	await wait(1.0)
 	check(sc.card.hint() == "", "once only")
+	await _hint_in_scene()
 	game.queue_free()
+
+
+## While a scene plays during the game, the card and its hints wait: a card
+## done meanwhile doesn't advance unseen, and a hint whose moment comes shows
+## once the scene is over (the farmer's hint's time runs out first, and any
+## real hint held with it has its turn).
+func _hint_in_scene() -> void:
+	var at := sc.step
+	var ready := at >= 0 and at < sc.steps.size() and not sc.card.is_lesson_done()
+	check(ready, "(a card to do on the card: %d)" % at)
+	if not ready:
+		return
+	var card_done := [false]
+	sc.steps[at]["done"] = func() -> bool: return card_done[0]  # (this card done only when the bot says)
+	var now := [false]
+	sc.hints.append({"id": "bot scene", "text": "Seen after the scene", "when": func() -> bool: return now[0]})
+	sc.play_scene([{"say": "brenna", "text": "A word between waves."}])
+	check(sc.cutscene != null and not sc.card.visible, "a scene during play: the card hidden")
+	card_done[0] = true
+	now[0] = true
+	await wait(2.0)
+	check(sc.cutscene != null, "(the scene still plays)")
+	check(sc.step == at and not sc.card.is_lesson_done() and sc.card.hint() != "Seen after the scene", "meanwhile the card waits: not ticked off (card %d -> %d), no hint (%s)" % [at, sc.step, sc.card.hint()])
+	sc.cutscene.skip()
+	await frames(2)
+	check(sc.card.visible, "the scene over: the card is back")
+	check(await wait_until(func() -> bool: return sc.card.is_lesson_done() or sc.step != at, 2.0), "and the card done meanwhile is ticked off now")
+	var turns := ScenarioRunner.HINT_TIME * sc.hints.size() + 2.0  # (a real hint held too may come first)
+	check(await wait_until(func() -> bool: return sc.card.hint() == "Seen after the scene", turns), "the hint shows on the card after the scene (%s)" % sc.card.hint())
 	await frames(2)
 
 
@@ -745,6 +777,15 @@ func _motion(at: Vector2) -> InputEventMouseMotion:
 
 # --- scenario 2: The Old Friend ---------------------------------------------------------------
 
+## `cond`, skipping any scene that plays meanwhile (the cards wait through one).
+func _past_scenes(cond: Callable) -> Callable:
+	return func() -> bool:
+		if sc.cutscene != null and sc.cutscene.running:
+			scenes_past[sc.cutscene.get_instance_id()] = true  # (once each, however often asked)
+			sc.cutscene.skip()
+		return cond.call()
+
+
 ## Skips the cutscene playing now, if any.
 func _skip_scene() -> void:
 	if sc.cutscene != null:
@@ -820,7 +861,7 @@ func _scenario_2() -> void:
 	cmd("hero_mode", {"mode": Hero.Mode.EXPLORE})
 	var site: Dictionary = sc.ruin_sites[0]
 	check(await wait_until(func() -> bool: return sc.claimed(site), 400.0), "Brenna claims the broken watchtower")
-	check(await wait_until(func() -> bool: return sc.step == 2, 5.0), "the restore card")
+	check(await wait_until(_past_scenes(func() -> bool: return sc.step == 2), 5.0), "the restore card")
 	var ruin = sc.on_site(site)
 	game.select(ruin)
 	await frames(1)
@@ -851,6 +892,7 @@ func _scenario_2() -> void:
 	await wait(1.0)
 	check(sc.step == 2, "after wave 2, still waiting while the stall is empty")
 	stall.stored = 30.0
+	var after_wave_2 := scenes_past.size()
 	check(await wait_until(func() -> bool: return sc.step == 3, 10.0) and sc.card.lesson_title() == "Trade", "the goods are in: the trade card")
 	check(await wait_until(func() -> bool: return sc.highlight.tiles.has(stall.tile), 5.0), "the stall is marked")
 	check(cmd("trade", {"building": stall.nid, "good": "food"})["ok"], "a lot of food bought")
@@ -864,14 +906,14 @@ func _scenario_2() -> void:
 	var barracks: Barracks = v.buildings().filter(func(b: Building) -> bool: return b is Barracks)[0]
 	check(await wait_until(func() -> bool: return barracks.complete, 240.0), "the barracks stand")
 	cmd("station_unit", {"unit": game.army.reserve()[0].nid, "post": barracks.nid})
-	check(await wait_until(func() -> bool: return sc.step == 6, 120.0), "the tower-upgrade card")
+	check(await wait_until(_past_scenes(func() -> bool: return sc.step == 6), 120.0), "the tower-upgrade card")
 	v.economy.add("materials", 200)
 	check(cmd("upgrade_tower", {"building": sc.towers()[0].nid})["ok"], "a watchtower upgrade")
-	check(await wait_until(func() -> bool: return sc.step >= sc.steps.size(), 240.0), "the cards are over")
+	check(await wait_until(_past_scenes(func() -> bool: return sc.step >= sc.steps.size()), 240.0), "the cards are over")
 
 	print("-- scenario 2: the waves and the talks")
 	check(sc._goal_state.get("walls", false), "the walls hold (an optional objective)")
-	var scenes := 0
+	var scenes := scenes_past.size() - after_wave_2  # (skipped while the cards went on)
 	while not game.waves.all_done() and not game.game_over:
 		if sc.cutscene != null:
 			scenes += 1

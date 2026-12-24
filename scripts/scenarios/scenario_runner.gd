@@ -96,6 +96,10 @@ var _hint_left := 0.0
 ## The hint on the card now that points like a card ("point", until its
 ## "until" holds), or {}.
 var _hint_on := {}
+## Hints whose time came while a cutscene played (the card hidden), or while
+## held ones still waited, in order: each is shown once the card is back and
+## the timed hint before it has had its full time.
+var _hints_waiting: Array[Dictionary] = []
 var _poll := 0.0
 var _next_in := -1.0
 var _tab := ""
@@ -874,17 +878,18 @@ func _process(delta: float) -> void:
 		Phase.WALK:
 			_walk(delta)
 		Phase.PLAY:
-			_poll_steps(delta)
-			if not _hint_on.is_empty():
-				if (_hint_on["until"] as Callable).call():
-					_end_pointing_hint()
-					card.show_hint("")
-				else:
-					_point()
-			if _hint_left > 0.0:
-				_hint_left -= delta
-				if _hint_left <= 0.0:
-					card.show_hint("")
+			if cutscene == null:  # (the card and highlight are hidden during a scene: they wait)
+				_poll_steps(delta)
+				if not _hint_on.is_empty() and cutscene == null:  # (a card done may have started one)
+					if (_hint_on["until"] as Callable).call():
+						_end_pointing_hint()
+						card.show_hint("")
+					else:
+						_point()
+				if _hint_left > 0.0:
+					_hint_left -= delta
+					if _hint_left <= 0.0:
+						card.show_hint("")
 			_poll -= delta
 			if _poll <= 0.0:
 				_poll_now()
@@ -911,16 +916,15 @@ func _poll_now() -> void:
 		var id := str(hn["id"])
 		if not _hints_shown.has(id) and (hn["when"] as Callable).call():
 			_hints_shown[id] = true
-			var t := str((hn["text"] as Callable).call()) if hn["text"] is Callable else str(hn["text"])
-			card.show_hint(t)
-			_end_pointing_hint()
-			if hn.has("until"):
-				_hint_on = hn  # (stays, pointing, until it holds)
-				_hint_left = 0.0
+			if cutscene != null or not _hints_waiting.is_empty():
+				_hints_waiting.append(hn)  # (its moment passed unseen otherwise; behind any held one)
 			else:
-				_hint_left = HINT_TIME
-			game.events.important(t)
-			Sfx.play("chime", 0.0)
+				_show_hint(hn)
+	while cutscene == null and not _hints_waiting.is_empty() and _hint_left <= 0.0:
+		var w: Dictionary = _hints_waiting.pop_front()
+		if not (w.has("until") and (w["until"] as Callable).call()):  # (a pointing one already done: dropped)
+			_show_hint(w)  # (one at a time; it replaces a pointing one, as a fresh hint does)
+			break
 	var all := not objectives.is_empty()
 	for o in objectives:
 		var id := str(o["id"])
@@ -950,6 +954,19 @@ func _poll_now() -> void:
 		game.events.info("Every objective is met")
 		game.waves.hold = true
 		game.waves.call_locked = true
+
+
+func _show_hint(hn: Dictionary) -> void:
+	var t := str((hn["text"] as Callable).call()) if hn["text"] is Callable else str(hn["text"])
+	card.show_hint(t)
+	_end_pointing_hint()
+	if hn.has("until"):
+		_hint_on = hn  # (stays, pointing, until it holds)
+		_hint_left = 0.0
+	else:
+		_hint_left = HINT_TIME
+	game.events.important(t)
+	Sfx.play("chime", 0.0)
 
 
 func _end_pointing_hint() -> void:

@@ -71,6 +71,11 @@ func lesson_done() -> void:
 	_title.add_theme_color_override("font_color", UiTheme.GOOD)
 
 
+## Whether the card shown now is ticked off (done).
+func is_lesson_done() -> bool:
+	return lesson.visible and _tick.visible
+
+
 func lesson_title() -> String:
 	return _title.text if lesson.visible else ""
 
