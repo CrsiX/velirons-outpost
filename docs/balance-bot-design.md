@@ -244,7 +244,10 @@ silent "no change" (a typo must not look like "no effect"). Once a change is goo
   before the target wave there, so it would only test the dice.
 - **Balance run** (`balance.yml`, started by hand): full games without a wave limit, spread over
   several machines by `--shard`, optional `overrides` with a `label` to test a config change.
-  The job `report` merges the results into the report artifact. Every game also keeps its game
+  The job `report` merges the results into the report artifact. A machine whose bot crashes or
+  exits non-zero fails its job (the run turns red). Its results are still uploaded and every
+  finished game is already a line in them, so the report covers every game that finished, that
+  machine's included; only the games it had not finished yet are missing. Every game also keeps its game
   log and its movement trace (§9); the job `traces` gathers them from the machines into the
   artifacts `balance-game-logs` and `balance-movement` (with `stuck.md`), apart from the report,
   so a balance run doubles as a hunt for movement bugs over many maps.

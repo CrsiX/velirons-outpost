@@ -36,6 +36,13 @@ on:
 permissions:
   contents: read
 
+# Every run: step in bash with pipefail (shell: bash is "bash -eo pipefail";
+# a step without one gets plain "bash -e"), so a command that fails before a
+# pipe (godot ... | tee log) fails the step instead of hiding behind the last.
+defaults:
+  run:
+    shell: bash
+
 env:
   GODOT_VERSION: "4.7"
 
