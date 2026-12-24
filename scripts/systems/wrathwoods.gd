@@ -8,6 +8,8 @@ extends Node
 
 const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
 const KIND := &"wrathwood"
+## How high above it the kill gold rises (a tree is tall).
+const TEXT_RISE := 60.0
 
 var game: Game
 ## Trees can wake up in this game (not the tutorial or the title backdrop;
@@ -122,14 +124,7 @@ func _add(e: Enemy) -> void:
 ## and quiet for a few waves.
 func _on_killed(e: Enemy) -> void:
 	game.stats.on_kill(e, e.killer)
-	var gold := data().scaled_gold_on_kill()
-	var v := game.village_of(e.killer)
-	if v == null:
-		v = e.target_village
-	gold = v.kill_gold(gold)  # (Skilled looting)
-	v.economy.add("gold", gold, "kills")
-	game.world.float_text("+%d {gold}" % gold, e.position + Vector2(0, -60), Color("c9a24a"))
-	v.sound("coin")
+	var gold := KillRewards.pay(game, e, KillRewards.payee(game, e, e.killer), data().scaled_gold_on_kill(), e.killer, "", TEXT_RISE)
 	var c := game.corpses.spawn(KIND, e.wave, e.grid_pos)
 	c.hp_scale = e.hp_scale
 	var own := e.target_village

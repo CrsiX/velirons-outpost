@@ -191,6 +191,10 @@ become a second source of truth with exceptions for the vampire or the necromanc
 - Killing an enemy pays `gold_on_kill` at once to the killer's village (else the village it
   attacked), and leaves a corpse unless its kind has `"corpse": false` (rats, slimes, eggs,
   spiderlings). Raised enemies, camp and lair guards leave none.
+- Every kill that pays this way (a wave's enemy, a fallen mount, a wrathwood) pays through
+  one place, `KillRewards` (payee, kill-gold bonuses, income, floating text, coin), so a new
+  bonus or counter on kill gold reaches them all at once. Monster-camp guards still pay in
+  `MonsterCamp._on_killed` (only a killer's village, no coin).
 - A gatherer (or the hero in Gather mode) brings safe corpses home (no living enemy within
   `CORPSE_SAFE_RADIUS`) for their kind's `collect` (gold, food): corpses are the second
   income, so enemies are tuned to pay either on kill or as a corpse. A thief's corpse also
