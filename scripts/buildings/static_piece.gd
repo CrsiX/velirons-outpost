@@ -35,6 +35,10 @@ func max_level() -> int:
 	return mini(building_data().level_count(), village.max_piece_level() if village else Config.PIECE_BASE_MAX_LEVEL)
 
 
+func is_upgradable() -> bool:
+	return true
+
+
 func can_upgrade() -> bool:
 	return village != null and free_for_work() and level < max_level()
 

@@ -930,6 +930,10 @@ func take_salvage(goods: Dictionary, guild: bool, item := "", price := -1) -> in
 	return fee
 
 
+func is_upgradable() -> bool:
+	return true
+
+
 func can_upgrade() -> bool:
 	return free_for_work() and level < max_level()
 

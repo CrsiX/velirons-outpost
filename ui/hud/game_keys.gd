@@ -173,13 +173,16 @@ func next_idle_workplace() -> void:
 # --- the selection ---------------------------------------------------------------------------
 
 ## U: the selected unit (on its post, or the reserve card picked in the Army
-## tab) gets its upgrade dialog; a selected tower, barracks, gate or wall is
-## upgraded (a builder's job in the build queue), like the *Upgrade* button in
-## its panel.
+## tab) gets its upgrade dialog; a selected building that levels up
+## (Building.is_upgradable: a tower, barracks, gate, wall or the marketplace)
+## is upgraded (a builder's job in the build queue), like the *Upgrade* button
+## in its panel. The `upgrade_tower` command checks the rest; its refusal
+## shows as a toast.
 func upgrade() -> void:
 	var b := game.selected
 	var u := game.selected_unit
-	if u == null and not (b is Tower or b is Barracks or b is StaticPiece):
+	var upgradable := b != null and b.is_upgradable()
+	if u == null and not upgradable:
 		u = hud.army_page.selected_unit
 	if u != null:
 		if u.upgrade_options().is_empty():
@@ -187,23 +190,8 @@ func upgrade() -> void:
 		else:
 			hud.open_upgrade(u)
 		return
-	if not (b is Tower or b is Barracks or b is StaticPiece) or b.village != game.player_village:
-		return
-	if b.level >= b.max_level():
-		hud.toast("Already at its highest level", UiTheme.BAD)
-		return
-	if b.upgrading:
-		hud.toast("Upgrade already ordered", UiTheme.BAD)
-		return
-	if not b.can_upgrade():
-		hud.toast("Can't upgrade that now", UiTheme.BAD)
-		return
-	var cost: Cost = b.upgrade_cost()
-	if not game.economy.can_afford_cost(cost):
-		hud.toast("Not enough for the upgrade (%s)" % cost.text(), UiTheme.BAD)
-		return
-	if _do("upgrade_tower", {"building": b.nid})["ok"]:
-		_refresh_selected()
+	if upgradable and b.village == game.player_village:
+		_do_then("upgrade_tower", {"building": b.nid}, func(_r: Dictionary) -> void: _refresh_selected())
 
 
 ## Q: the selected building is repaired (a ruined hut rebuilt), like the

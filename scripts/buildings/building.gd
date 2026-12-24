@@ -459,6 +459,13 @@ func gain_level() -> void:
 		hp += max_hp() - before
 
 
+## Does it level up by an ordered upgrade (the `upgrade_tower` command; a
+## builder's job)? Those that do override this and have `max_level`,
+## `can_upgrade` and `upgrade_cost`.
+func is_upgradable() -> bool:
+	return false
+
+
 ## Nothing else under way: an upgrade can be ordered (with levels left).
 func free_for_work() -> bool:
 	return working() and not upgrading and not repairing

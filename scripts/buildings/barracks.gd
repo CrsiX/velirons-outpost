@@ -68,6 +68,10 @@ func _art() -> String:
 
 # --- upgrades (like towers: building material and a builder's time) --------------------
 
+func is_upgradable() -> bool:
+	return true
+
+
 func can_upgrade() -> bool:
 	return free_for_work() and level < max_level()
 

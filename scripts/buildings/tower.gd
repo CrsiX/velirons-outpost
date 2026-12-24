@@ -49,6 +49,10 @@ func range_tiles() -> float:
 	return r * village.tower_range_factor() if village else r
 
 
+func is_upgradable() -> bool:
+	return true
+
+
 func can_upgrade() -> bool:
 	return free_for_work() and level < max_level()
 

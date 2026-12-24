@@ -618,7 +618,11 @@ under it.
   - Hero modes have one key each, mirroring her panel's buttons (their tooltips name the key);
     Support has none, being co-op only.
   - Keys that act on a selection (upgrade, repair, withdraw) mirror the panel buttons and toast why
-    they refuse.
+    they refuse. The why is the command's refusal, not a check of the key's own: the key only
+    picks what the selection is (U: a unit's upgrade dialog, or the `upgrade_tower` command for a
+    building whose `Building.is_upgradable` says it levels up), so the key, the market dialog
+    (which toasts the same refusal) and a co-op client (answered by the host) can't give
+    different reasons.
   - Shift turns a key into its bulk or "at once" form: Shift+Q repairs every damaged building and
     destroyed hut (`GameKeys.repair_all`, one `repair_all` command: the host orders them by the
     build queue's bucket, then nearest the village centre, so short material goes to the most

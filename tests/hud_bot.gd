@@ -778,9 +778,13 @@ func _test_hotkeys() -> void:
 	game.select(corner)
 	hud.game_keys._unhandled_key_input(_press(KEY_U))
 	check(corner.upgrading and game.player_village.construction.queue.has(corner), "U orders the selected tower's upgrade")
+	hud.game_keys._unhandled_key_input(_press(KEY_U))
+	var refused: Toast = hud.toasts.get_child(hud.toasts.get_child_count() - 1)
+	check(refused.text == "Upgrade already ordered", "U again: the upgrade command's refusal shows as a toast (%s)" % refused.text)
 	game.command("cancel_site", {"building": corner.nid})
 	game.economy.add("materials", -500)
 	game.deselect()
+	_check_upgrade_key_market()
 	# Zoom.
 	var cam := game.camera
 	cam.zoom = Vector2.ONE
@@ -846,6 +850,41 @@ func _test_hotkeys() -> void:
 	check(not hud.settings.visible and Game.SPEEDS[hud.game.speed_index] == 0.0, "paused before the settings: still paused after")
 	hud.set_speed_index(Game.SPEEDS.find(1.0))
 	Engine.time_scale = scale
+
+
+## U with the marketplace selected: it levels up (Building.is_upgradable), so
+## U sends its upgrade like any upgradable building; without the price, the
+## command's refusal is the toast. The market is removed again afterwards.
+func _check_upgrade_key_market() -> void:
+	var hud: Hud = game.hud
+	var v := game.player_village
+	var had: Dictionary[String, float] = {}
+	for res: String in ["food", "materials", "gold"]:
+		had[res] = game.economy.amount(res)
+		game.economy.add(res, 5000.0)
+	var t := find_spot("market", v.center)
+	var m: Market = v.construction.place("market", t) as Market if t != Vector2i(-1, -1) else null
+	check(m != null, "a marketplace for the U key (%s)" % str(t))
+	if m == null:
+		return
+	m.finish()
+	v.construction.queue.erase(m)
+	for res: String in had:
+		game.economy.add(res, -game.economy.amount(res))
+	game.select(m)
+	hud.game_keys._unhandled_key_input(_press(KEY_U))
+	var last: Toast = hud.toasts.get_child(hud.toasts.get_child_count() - 1)
+	var cost := m.upgrade_cost()
+	check(not m.upgrading and last.text == "Not enough for the upgrade (%s)" % cost.text(), "U on the marketplace without the price: the command's refusal (%s)" % last.text)
+	for res: String in ["food", "materials", "gold"]:
+		game.economy.add(res, 5000.0)
+	hud.game_keys._unhandled_key_input(_press(KEY_U))
+	check(m.upgrading and v.construction.queue.has(m), "U on the marketplace orders its upgrade")
+	game.command("cancel_site", {"building": m.nid})
+	game.deselect()
+	game.world.remove_building(m)
+	for res: String in had:
+		game.economy.add(res, had[res] - game.economy.amount(res))
 
 
 ## Shift+Q with too little building material (Construction.repair_all): the

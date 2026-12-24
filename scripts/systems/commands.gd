@@ -364,10 +364,23 @@ func _rebuild_all_huts(v: Village, _a: Dictionary) -> Dictionary:
 	return ok({"queued": n, "left": v.construction.ruined_huts().size()})
 
 
+## Any building that levels up (Building.is_upgradable), not only towers. The
+## refusals say why: the U key and the market dialog toast them (the info
+## panels' Upgrade buttons are disabled while it can't be afforded and
+## ignore the result).
 func _upgrade_tower(v: Village, a: Dictionary) -> Dictionary:
 	var t := _building(v, a)
-	if not (t is Tower or t is Barracks or t is StaticPiece or t is Market):
+	if t == null or not t.is_upgradable():
 		return fail("That isn't your tower")
+	if t.level >= t.max_level():
+		return fail("Already at its highest level")
+	if t.upgrading:
+		return fail("Upgrade already ordered")
+	if not t.can_upgrade():
+		return fail("Can't upgrade that now")
+	var cost: Cost = t.upgrade_cost()
+	if not v.economy.can_afford_cost(cost):
+		return fail("Not enough for the upgrade (%s)" % cost.text())
 	return ok() if v.construction.order_upgrade(t) else fail("Can't upgrade that now")
 
 
