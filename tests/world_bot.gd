@@ -459,10 +459,10 @@ func _test_game() -> void:
 	var was_blocked := hjob.site_blocked(set_aside)
 	w.remove_map_object(set_aside)
 	await frames(2)
-	if hjob._pick_task():
-		hjob._drop_task()
-	check(was_blocked and hjob._blocked_sites.is_empty(), "a site she set aside that is gone meanwhile is forgotten")
+	var kept: int = hjob.set_aside_count()
 	hero.set_mode(Hero.Mode.EXPLORE)
+	var forgot := await wait_until(func() -> bool: return hjob.set_aside_count() == 0, 5.0)
+	check(was_blocked and kept == 1 and forgot, "a site she set aside that is gone meanwhile is forgotten at her next pick (%d kept)" % hjob.set_aside_count())
 	var unlocked := await wait_until(func() -> bool: return game.is_unlocked("summoner"), 180.0)
 	check(unlocked and circle.used, "the hero unlocks the summoner at the stone circle")
 	game.hud.army_page.refresh()

@@ -949,11 +949,7 @@ func _files() -> void:
 ## Unsaved changes follow undo / redo: back to the saved state, there are none.
 func _dirty_after_undo() -> void:
 	var t := _open_spot(ed.map.villages[0]["center"], 0, 6)
-	ed.tool = "terrain"
-	ed.opts["terrain"] = MapData.Terrain.FOREST
-	ed.opts["brush"] = 1
-	ed._press(t)
-	ed._release(t)
+	ed.edit(func() -> Variant: return EditorTools.paint_terrain(ed.map, [t], MapData.Terrain.FOREST))
 	check(ed.dirty, "an edit after saving: unsaved changes")
 	ed.undo()
 	check(not ed.dirty, "undo back to the saved map: no unsaved changes")

@@ -39,14 +39,11 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		var bolt: SpellBolt = BOLT_SCRIPT.new()
 		enemy.game.world.effects.add_child(bolt)
 		bolt.launch(enemy, target)
-		var id := target.get_instance_id()
-		if not _casts.has(id):
-			_forget_freed()
-		_casts[id] = _casts.get(id, 0) + 1
+		var n := count_cast(target)
 		var who := enemy.game.who(target)
 		enemy.game.log_for(target, EventLog.Level.DEBUG, "%s casts a spell at %s" % [enemy.label(), who])
-		if _casts[id] == int(_witch(enemy).spell_ignore_after):
-			enemy.game.log_for(target, EventLog.Level.DEBUG, "%s now ignores %s (%d spells without an answer)" % [enemy.label(), who, _casts[id]])
+		if n == int(_witch(enemy).spell_ignore_after):
+			enemy.game.log_for(target, EventLog.Level.DEBUG, "%s now ignores %s (%d spells without an answer)" % [enemy.label(), who, n])
 	return true
 
 
@@ -62,6 +59,22 @@ func siege_attack(enemy: Enemy, b: Building) -> float:
 	bolt.damage = dmg
 	bolt.at_building = true
 	return _witch(enemy).spell_cooldown
+
+
+## Counts a spell at `n` (tick, for each she casts; the bots, to hand her a
+## count); starting on a new target she drops the counts of freed ones.
+## Returns the spells at `n` now.
+func count_cast(n: Node) -> int:
+	var id := n.get_instance_id()
+	if not _casts.has(id):
+		_forget_freed()
+	_casts[id] = _casts.get(id, 0) + 1
+	return int(_casts[id])
+
+
+## How many targets she keeps a count of (read-only, for the bots).
+func counted_targets() -> int:
+	return _casts.size()
 
 
 ## How many spells she has cast at `n` since it last attacked her.

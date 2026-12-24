@@ -80,15 +80,31 @@ static func layout() -> Dictionary:
 		var r := read_layout(FileAccess.get_file_as_string(MAP_FILE))
 		for e: String in r["errors"]:
 			push_error("Campaign: %s: %s" % [MAP_FILE, e])
-		_layout = r["layout"]
-		_places = {}
-		_edges = {}
-		var ps: Dictionary = _layout["places"]
-		for id: String in ps:
-			var p: Dictionary = ps[id]
-			_places[id] = {"name": str(p["name"]), "at": _vec(p["at"]), "pin": str(p["pin"])}
-		_edges = _road_graph(_layout)
+		_use_layout(r["layout"])
 	return _layout
+
+
+## For the bots only: the campaign map uses the layout read from `text`
+## (read_layout; a broken text: the empty map that stands in) instead of
+## MAP_FILE's, until forget_layout_for_test.
+static func use_layout_for_test(text: String) -> void:
+	_use_layout(read_layout(text)["layout"])
+
+
+## For the bots only: drops the layout in use, so the next layout() reads MAP_FILE again.
+static func forget_layout_for_test() -> void:
+	_layout = {}
+
+
+## Takes `lay` (a checked layout) as the map's, with its places and road graph.
+static func _use_layout(lay: Dictionary) -> void:
+	_layout = lay
+	_places = {}
+	var ps: Dictionary = _layout["places"]
+	for id: String in ps:
+		var p: Dictionary = ps[id]
+		_places[id] = {"name": str(p["name"]), "at": _vec(p["at"]), "pin": str(p["pin"])}
+	_edges = _road_graph(_layout)
 
 
 ## Reads a campaign map layout's text: {"layout": the layout, "errors": []} or,

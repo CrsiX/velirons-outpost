@@ -113,6 +113,11 @@ func _sing(enemy: Enemy, delta: float, radius: float) -> void:
 		_lured.append(u)
 
 
+## Seconds of HP samples she keeps (read-only; at most about dive_window).
+func hp_log_span() -> float:
+	return log_span(_hp_log, _clock)
+
+
 func on_hurt(enemy: Enemy) -> void:
 	if _dive_left > 0.0 or not enemy.on_deep() or not enemy.water.can_submerge():
 		return

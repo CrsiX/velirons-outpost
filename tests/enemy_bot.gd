@@ -563,7 +563,7 @@ func _test_necromancer() -> void:
 	await clear_enemies()
 	await clear_corpses()
 	var w := game.waves
-	var alive0: int = w._alive
+	var alive0: int = w.enemies_left()
 	var dn := w.spawn_at("necromancer", Vector2i(at.round()), v, 1)
 	dn.speed = 0.0
 	var dc := game.corpses.spawn("goblin", w.wave, at + Vector2(0.5, 0.0))
@@ -571,12 +571,12 @@ func _test_necromancer() -> void:
 	var on_end := func(n: int) -> void: ends.append(n)
 	w.wave_finished.connect(on_end)
 	var dg := w.raise_corpse(dc, dn)
-	check(dg != null and w._uncounted.has(dg) and w._alive == alive0 and not w.in_progress(), "a debug necromancer's raised dead don't count for the wave either (alive %d, was %d)" % [w._alive, alive0])
+	check(dg != null and w.enemies_left() == alive0 and not w.in_progress(), "a debug necromancer's raised dead don't count for the wave either (left %d, was %d)" % [w.enemies_left(), alive0])
 	kill(dg, game.hero)
 	kill(dn, game.hero)
 	await frames(2)
 	w.wave_finished.disconnect(on_end)
-	check(w._alive == alive0 and ends.is_empty(), "killed, they end no wave (wave ends %s)" % str(ends))
+	check(w.enemies_left() == alive0 and ends.is_empty(), "killed, they end no wave (wave ends %s)" % str(ends))
 
 
 # --- corpses in the fog --------------------------------------------------------------------------
@@ -1451,7 +1451,7 @@ func _test_vultures() -> void:
 	var v := spawn("vulture", Vector2(edge))
 	v.speed = v.base_speed
 	var vb := v.behavior as VultureBehavior
-	var alive0: int = w._alive
+	var alive0: int = w.enemies_left()
 	check(vb != null and v.flies() and not _is_landed(v), "a vulture flies")
 	var landed := await wait_until(func() -> bool: return _is_landed(v) or v.dead, 90.0)
 	check(landed and _is_landed(v) and not v.flies() and v.grid_pos.distance_to(meal.grid_pos) < 0.8 and vb.pack.target == meal, "it flies to the corpse and lands on it: a ground target now")
@@ -1484,7 +1484,7 @@ func _test_vultures() -> void:
 	var seen := [v]
 	var gone := await wait_until(func() -> bool: return not is_instance_valid(seen[0]) or (seen[0] as Enemy).dead, float(vc.search_time) + 120.0)
 	await frames(2)
-	check(gone and how == ["vanished"] and w._alive == alive0 - 1 and game.corpses.corpses.is_empty(), "with nothing left it searches, then flies off the map: gone, not killed (no gold), no corpse (%s)" % str(how))
+	check(gone and how == ["vanished"] and w.enemies_left() == alive0 - 1 and game.corpses.corpses.is_empty(), "with nothing left it searches, then flies off the map: gone, not killed (no gold), no corpse (%s)" % str(how))
 	# Killed: a corpse vultures never eat; a necromancer raises it, and it is a vulture again.
 	var v2 := spawn("vulture", spot)
 	kill(v2, game.hero)
@@ -1676,14 +1676,13 @@ func _test_riders() -> void:
 	# Whom it can't reach it leaves be a while; the skips that ran out, and
 	# those of targets freed meanwhile, are dropped.
 	var stale := Node.new()
-	var stale_id := stale.get_instance_id()
+	cb.leave_be(cav, stale, 100.0)
 	stale.free()
-	cb._prey = null
-	cb._skip[stale_id] = game.clock + 100.0
-	cb._skip[vic.get_instance_id()] = game.clock - 1.0
-	cb._skip[hero.get_instance_id()] = game.clock + 5.0
-	check(cb._find_prey(cav) == null and cb._skip.size() == 1 and cb._skip.has(hero.get_instance_id()), "a rider leaves be whom it can't get at, and forgets the skips that ran out or whose target is gone (%d kept)" % cb._skip.size())
-	cb._skip.clear()
+	cb.leave_be(cav, vic, -1.0)
+	cb.leave_be(cav, hero, 5.0)
+	check(cb.skip_count() == 3, "a rider leaves be whom it can't get at")
+	await wait(0.4)  # A search or two: it thinks every 0.25 s.
+	check(cb.state != MountedBehavior.State.HUNT and cb.skip_count() == 1, "it doesn't ride at the hero it leaves be, and forgets the skips that ran out or whose target is gone (%d kept)" % cb.skip_count())
 	hero.remove_from_group("melee_defenders")
 	hero.set_grid_pos(Vector2(v.center))
 	vic.at_home = true
@@ -1815,14 +1814,10 @@ func _test_no_village_logs() -> void:
 	await clear_enemies()
 	var errors := ErrorLog.new()
 	OS.add_logger(errors)
-	var g := spawn_ghost(Vector2(road_out(10)), null)
-	g.target_village = null
-	var gb := g.behavior as GhostBehavior
-	gb._picked = false  # (it picks again: nobody, as it has no village)
-	await frames(3)
-	gb._roam_left = 0.5
+	var g := game.waves.spawn_at("ghost", game.map.edge_spawns[0], game.player_village, 1)
+	g.target_village = null  # Before its first tick: it picks nobody, as it has no village.
 	var faded_line := "%s fades away" % g.label()
-	var gone := await wait_until(when_gone(g), 6.0)
+	var gone := await wait_until(when_gone(g), (EnemyData.find(&"ghost") as GhostData).roam_time + 6.0)
 	var logged := game.player_village.events.entries.any(func(e: Dictionary) -> bool: return e["text"] == faded_line)
 	var g2 := spawn("goblin", Vector2(road_out(10)))
 	g2.target_village = null
@@ -1895,10 +1890,10 @@ func _test_ghosts() -> void:
 		biggest = maxi(biggest, w._kinds(60, v).count("ghost"))
 	check(mix.from_wave == 12 and Config.wave_max_count("ghost", 60) == 1 and not Config.wave_composition(11).has("ghost") and Config.wave_composition(12).has("ghost") and biggest == 1, "in the waves from wave 12, one per village at most")
 	# It spawns faded.
-	var alive0: int = w._alive
+	var alive0: int = w.enemies_left()
 	var g := spawn_ghost(Vector2(road_out(10)), null, true, 1000.0)
 	await frames(3)
-	check((g.behavior as GhostBehavior).faded and g.modulate.a < 0.5 and not g.targetable() and w._alive == alive0 + 1, "a ghost counts for the wave, faded: untargetable and 20 %% opaque (alpha %.2f)" % g.modulate.a)
+	check((g.behavior as GhostBehavior).faded and g.modulate.a < 0.5 and not g.targetable() and w.enemies_left() == alive0 + 1, "a ghost counts for the wave, faded: untargetable and 20 %% opaque (alpha %.2f)" % g.modulate.a)
 	# Damage while faded: none. Solid: melee and projectile x0, the rest by its table.
 	var dmg := {"melee": 10.0, "projectile": 10.0, "magical": 10.0, "pure": 10.0, "fire": 10.0, "holy": 10.0}
 	var cats := {"melee": Damage.Category.MELEE, "projectile": Damage.Category.PROJECTILE, "magical": Damage.Category.MAGICAL, "pure": Damage.Category.PURE, "fire": Damage.Category.FIRE, "holy": Damage.Category.HOLY}

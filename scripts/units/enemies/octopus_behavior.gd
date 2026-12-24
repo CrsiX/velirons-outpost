@@ -353,6 +353,11 @@ func arm_cut(enemy: Enemy, node: Enemy) -> void:
 		home_village(enemy).events.debug("%s loses an arm" % enemy.label())
 
 
+## Seconds of HP samples it keeps (read-only; at most about dive_window).
+func hp_log_span() -> float:
+	return log_span(_hp_log, _clock)
+
+
 func on_hurt(enemy: Enemy) -> void:
 	if _lockout > 0.0 or _dive_left > 0.0 or enemy.water.state != EnemyWater.Dive.UP:
 		return

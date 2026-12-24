@@ -267,9 +267,9 @@ func _test_devastated_tower() -> void:
 	game.command("repair", {"building": tw.nid})
 	await finish_work()
 	var top := tw.building_data().level_count()
-	var saved := SaveGame._building_state(tw)
+	var saved := SaveGame.building_state(tw)
 	saved["lvl"] = top + 5
-	SaveGame._apply_building(tw, saved)
+	SaveGame.apply_building(tw, saved)
 	check(tw.level == top and tw.range_tiles() > 0.0 and not game.building_info(tw)["title"].is_empty(), "a saved level past the table is held to its last (%d)" % tw.level)
 	game.world.remove_building(tw)
 	await frames(2)

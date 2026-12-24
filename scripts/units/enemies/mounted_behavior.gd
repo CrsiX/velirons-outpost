@@ -122,6 +122,16 @@ func on_dismount(enemy: Enemy, slain: bool) -> void:
 		enemy.log_event(EventLog.Level.INFO, "%s's horse falls! %s fights on foot" % [enemy.label(), enemy.label()])
 
 
+## It leaves `target` be for `seconds` of Game.clock, as when it can't get at it.
+func leave_be(enemy: Enemy, target: Node, seconds: float) -> void:
+	_skip[target.get_instance_id()] = enemy.game.clock + seconds
+
+
+## How many targets it remembers leaving be (read-only, for the bots).
+func skip_count() -> int:
+	return _skip.size()
+
+
 ## What to do now: a target first; a Legion rider stays with its soldiers;
 ## at the village it circles until circle_time is up, then gets off at a gate.
 func _choose(enemy: Enemy) -> void:
@@ -272,7 +282,7 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 			_strike(enemy, _prey)
 		return true
 	if not _ride_to(enemy, delta, to):
-		_skip[_prey.get_instance_id()] = enemy.game.clock + 5.0  # (behind the walls: not now)
+		leave_be(enemy, _prey, 5.0)  # Behind the walls: not now.
 		_prey = null
 		_think = 0.0
 	return true

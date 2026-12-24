@@ -189,6 +189,11 @@ static func recent_loss(log: Array, now: float, window: float, hp: float) -> flo
 	return top - hp
 
 
+## Seconds from the oldest sample in `log` ([[clock, hp], ...]) to `now`; 0 with none.
+static func log_span(log: Array, now: float) -> float:
+	return 0.0 if log.is_empty() else now - float(log[0][0])
+
+
 static func _trim_log(log: Array, now: float, window: float) -> void:
 	while not log.is_empty() and float(log[0][0]) < now - window:
 		log.pop_front()

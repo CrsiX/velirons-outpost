@@ -387,7 +387,7 @@ static func capture(game: Game) -> Dictionary:
 	for bd in world.buildings:
 		if bd is HallBench:
 			continue  # (its hall carries it: "bn")
-		buildings.append(_building_state(bd))
+		buildings.append(building_state(bd))
 	b["buildings"] = buildings
 	var civs: Array = []
 	var units: Array = []
@@ -424,7 +424,9 @@ static func capture(game: Game) -> Dictionary:
 	return b
 
 
-static func _building_state(bd: Building) -> Dictionary:
+## A building's saved state (one entry of a save's "buildings"; apply_building
+## puts it back). Public for the bots too.
+static func building_state(bd: Building) -> Dictionary:
 	var d := {"k": String(bd.kind), "t": bd.tile, "v": bd.village.id if bd.village else -1, "u": bd.uid, "n": bd.nid,
 		"c": bd.complete, "p": bd.progress, "ps": bd.paid_share, "up": bd.upgrading, "upp": bd.upgrade_progress,
 		"upt": bd.upgrade_time, "td": bd.tearing_down, "tdp": bd.teardown_progress,
@@ -675,7 +677,7 @@ static func _restore_buildings(game: Game, list: Array) -> void:
 			game.register_as(bd, bd.nid)
 			bd.setup(game, kind, d["t"], bool(d["c"]))
 			world.add_building(bd)
-		_apply_building(bd, d)
+		apply_building(bd, d)
 		if bd is TownHall and (bd as TownHall).bench != null and d.has("bn"):
 			var be := (bd as TownHall).bench
 			be.nid = int(d["bn"])
@@ -688,7 +690,8 @@ static func _restore_buildings(game: Game, list: Array) -> void:
 			be.nid = game.register(be)
 
 
-static func _apply_building(bd: Building, d: Dictionary) -> void:
+## Puts a saved state (building_state) back on `bd`, its level held to its kind's table.
+static func apply_building(bd: Building, d: Dictionary) -> void:
 	bd.complete = bool(d["c"])
 	bd.progress = float(d["p"])
 	bd.paid_share = float(d["ps"])

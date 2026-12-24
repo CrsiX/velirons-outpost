@@ -753,11 +753,7 @@ func _check_campaign_layout(cm: CampaignMap) -> void:
 	check(cm.unknown("nowhere") and not cm.sealed("nowhere") and cm.place_point("nowhere") == cm.size / 2.0, "a place the map lacks is just not shown")
 	# The menu itself on the empty map that stands in for a broken file.
 	var real := Campaign.layout()
-	Campaign._layout = {}
-	var bad := Campaign.read_layout("not json")
-	Campaign._layout = bad["layout"]
-	Campaign._places = {}
-	Campaign._edges = {}
+	Campaign.use_layout_for_test("not json")
 	var cm2: CampaignMap = load("res://ui/campaign/campaign_map.tscn").instantiate()
 	add_child(cm2)
 	cm2.open()
@@ -767,7 +763,7 @@ func _check_campaign_layout(cm: CampaignMap) -> void:
 	check(cm2.visible and cm2.selected == first + 1 and Campaign.route("outpost", "guild_town").is_empty(), "the campaign map opens on an empty layout (a broken file) and steps through scenarios")
 	cm2.queue_free()
 	await frames(1)
-	Campaign._layout = {}
+	Campaign.forget_layout_for_test()
 	check(Campaign.layout() == real and Campaign.places().has("outpost"), "the layout reads again from its file")
 
 
@@ -2046,6 +2042,14 @@ func _s9_scenery() -> int:
 	return all.size() if all.all(func(n) -> bool: return is_instance_valid(n) and not (n as Node).is_queued_for_deletion()) else -1
 
 
+## Scenario 9's younger priest (scenario 9's YOUNGER), alive; null: none.
+func _s9_younger_priest() -> Resident:
+	for c in game.population.civilians:
+		if c is Resident and c.given_name == _s9().YOUNGER and not c.dead:
+			return c
+	return null
+
+
 func _s9_priests() -> Array:
 	return game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "priest")
 
@@ -2241,7 +2245,7 @@ func _s9_rescued() -> void:
 	check(game.economy.amount("gold") > gold0, "after wave 2 a guild boat comes in, and a cart takes its goods to Pell's stall")
 	# His boost must stack on what he has, not on a constant: an advancement
 	# share and a base of his own (not CIVILIAN_HP), both undone after.
-	var priest: Resident = _s9()._priest(sc, false)
+	var priest: Resident = _s9_younger_priest()
 	var base := Config.CIVILIAN_HP * 0.5
 	priest.max_hp = base
 	priest.hp = minf(priest.hp, priest.max_hp)

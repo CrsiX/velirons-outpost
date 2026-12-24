@@ -104,6 +104,12 @@ func _bar() -> Rect2i:
 	return (w as Hero).barred
 
 
+## How many sites she has set aside (read-only, for the bots; freed ones
+## count until her next pick prunes them).
+func set_aside_count() -> int:
+	return _blocked_sites.size()
+
+
 func site_blocked(o: MapObject) -> bool:
 	var key := o.get_instance_id()
 	if not _blocked_sites.has(key):

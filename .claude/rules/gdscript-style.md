@@ -30,7 +30,7 @@ The official Godot GDScript style guide and its "Project organization" page, plu
 
 - **Signals are past tense** (`died`, `upgraded`, `layout_changed`) or `<thing>_requested` for a child asking its parent to act (`library_requested`). Not `on_x` / `do_x`.
 - **Handlers are `_on_<emitter>_<signal>`** (`_on_close_button_pressed`), the name the editor generates.
-- **`_` means private and is honoured**: no other script, nor a bot, calls or reads a `_member`. If a bot needs it, make it a public, documented member.
+- **`_` means private and is honoured**: no other script, nor a bot, calls or reads a `_member`. If a bot needs it, prefer checking public behaviour; else make the game's own step public (`MountedBehavior.leave_be`) or add a small public, documented member: a read-only one for state (`MountedBehavior.skip_count`), or, where a check must set state up, a test hook named and documented as one (`Campaign.use_layout_for_test`). Older bots still reach into privates; new checks don't.
 - Leading-underscore for an unused parameter (`_delta`) as the linter asks.
 
 ## Order inside a script

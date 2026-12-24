@@ -507,10 +507,8 @@ func _test_siren() -> void:
 	# Never hurt, she keeps only dive_window s of HP samples (a long life piles up none).
 	var sb0 := siren.behavior as SirenBehavior
 	var window := (EnemyData.find(&"siren") as SirenData).dive_window
-	for k in 100:
-		sb0._hp_log.insert(0, [sb0._clock - window - 1.0 - k, siren.hp])
-	await wait(0.6)
-	check(sb0._hp_log.all(func(e: Array) -> bool: return float(e[0]) >= sb0._clock - window - 0.6), "a siren keeps her HP log to her dive window (%d samples)" % sb0._hp_log.size())
+	await wait(window + 1.0)
+	check(sb0.hp_log_span() <= window + 0.4, "a siren keeps her HP log to her dive window (%.1f s of samples)" % sb0.hp_log_span())
 	# Hurt badly in a short time she dives.
 	siren.take_damage(siren.max_hp * 0.35, null, Damage.Category.PROJECTILE)
 	var dove := await wait_until(func() -> bool: return siren.water.state != EnemyWater.Dive.UP, 2.0)
@@ -615,10 +613,8 @@ func _test_octopus() -> void:
 	check(logs.any(func(l: String) -> bool: return "drowned" in l), "the log says so")
 	# Its HP log is kept to its dive window too.
 	var window := (EnemyData.find(&"octopus") as OctopusData).dive_window
-	for k in 100:
-		ob._hp_log.insert(0, [ob._clock - window - 1.0 - k, oc.hp])
-	await wait(0.5)
-	check(ob._hp_log.all(func(e: Array) -> bool: return float(e[0]) >= ob._clock - window - 0.5), "an octopus keeps its HP log to its dive window (%d samples)" % ob._hp_log.size())
+	await wait(window + 1.0)
+	check(ob.hp_log_span() <= window + 0.4, "an octopus keeps its HP log to its dive window (%.1f s of samples)" % ob.hp_log_span())
 	# Hurt badly in a short time it dives and lets go.
 	var d := outside(Vector2(shore))
 	await wait_until(func() -> bool: return is_instance_valid(d.held_by), 10.0)

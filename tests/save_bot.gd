@@ -495,7 +495,11 @@ func _files() -> void:
 	# fails says why in red, and the page shown again has the plain line back.
 	var closes := [0]
 	title.save_list.closed.connect(func() -> void: closes[0] += 1)
-	title.save_list.choose(false, func(_p: String) -> void: title._start_save(DIR.path_join("missing.vsave")))
+	var load_missing := func(_p: String) -> void:
+		# A save gone meanwhile; update_sp_buttons finds the real one again.
+		title.continue_path = DIR.path_join("missing.vsave")
+		title.continue_game()
+	title.save_list.choose(false, load_missing)
 	await frames(1)
 	title.save_list.load_button.pressed.emit()
 	check(closes[0] == 1 and not title.save_list.visible, "choosing a save closes the list (closed: %d)" % closes[0])
