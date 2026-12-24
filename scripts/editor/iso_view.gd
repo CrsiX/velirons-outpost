@@ -82,7 +82,7 @@ func refresh_things() -> void:
 			_add_piece(p, true)
 	for o in map.objects:
 		var art := str(o.get("art", MapJson.object_art(o)))
-		if not ArtManifest.SPRITES.has(art):
+		if not Art.is_sprite(art):
 			continue
 		var s := Art.sprite(art)
 		s.position = Building.anchor_world(o["tile"], int(o.get("size", 1)))
@@ -119,7 +119,7 @@ func _set_sprite(store: Dictionary, t: Vector2i, art: String, prop: bool) -> voi
 		s.queue_free()
 		store.erase(t)
 		s = null
-	if art == "" or s != null or not ArtManifest.SPRITES.has(art):
+	if art == "" or s != null or not Art.is_sprite(art):
 		return
 	s = Art.sprite(art)
 	s.set_meta("art", art)

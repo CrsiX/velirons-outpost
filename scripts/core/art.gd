@@ -2,20 +2,57 @@ class_name Art
 extends RefCounted
 ## Sprite factory for the generated SVG art (see tools/gen_art.py).
 ## SVGs are rasterised at 2x, so sprites are drawn at half scale.
+## An art name that doesn't exist is a bug: every lookup reports it by name
+## (push_error) and gives an empty result instead of failing somewhere deeper.
+## Code that may ask for optional art checks first (`exists`, `is_sprite`).
 
 const FLAG_NODE := "Flag"
 
 static var _textures: Dictionary = {}
 
 
+## The texture of `art_name` (any SVG in art/, icons and portraits too), loaded
+## once; null, reported, when there is no such art (never cached, so a later
+## lookup reports it again).
 static func tex(art_name: String) -> Texture2D:
-	if not _textures.has(art_name):
-		_textures[art_name] = load("res://art/%s.svg" % art_name)
-	return _textures[art_name]
+	var t: Texture2D = _textures.get(art_name)
+	if t != null:
+		return t
+	if not exists(art_name):
+		push_error("Art: no art named \"%s\" (res://art/%s.svg)" % [art_name, art_name])
+		return null
+	t = load(path(art_name))
+	if t == null:
+		push_error("Art: \"%s\" didn't load as a texture" % art_name)
+		return null
+	_textures[art_name] = t
+	return t
 
 
+## The file of `art_name`.
+static func path(art_name: String) -> String:
+	return "res://art/%s.svg" % art_name
+
+
+## Whether there is art named `art_name` (any SVG in art/), for callers whose
+## art is optional.
+static func exists(art_name: String) -> bool:
+	return art_name != "" and ResourceLoader.exists(path(art_name))
+
+
+## Whether `art_name` is a sprite: in the manifest, with an anchor and a size
+## (icons and portraits are art but not sprites).
+static func is_sprite(art_name: String) -> bool:
+	return ArtManifest.SPRITES.has(art_name)
+
+
+## The manifest entry of sprite `art_name` (anchor, size, extra keys); empty,
+## reported, when it isn't a sprite.
 static func info(art_name: String) -> Dictionary:
-	return ArtManifest.SPRITES.get(art_name, {})
+	if not is_sprite(art_name):
+		push_error("Art: \"%s\" is not a sprite in ArtManifest (tools/gen_art.py writes it)" % art_name)
+		return {}
+	return ArtManifest.SPRITES[art_name]
 
 
 ## A Sprite2D whose origin sits on the art's anchor (tile centre or feet).
@@ -28,7 +65,9 @@ static func sprite(art_name: String) -> Sprite2D:
 ## The sprite offset that puts the art's anchor on the origin (what `apply` sets).
 static func anchor_offset(art_name: String) -> Vector2:
 	var m := info(art_name)
-	return Vector2(m.w - 2.0 * m.ax, m.h - 2.0 * m.ay)
+	if m.is_empty():
+		return Vector2.ZERO
+	return Vector2(m["w"] - 2.0 * m["ax"], m["h"] - 2.0 * m["ay"])
 
 
 ## Shows `art_name` on `s`. `tint`: the village colour its banner cloth wears
@@ -57,9 +96,10 @@ static func apply(s: Sprite2D, art_name: String, tint := Color.TRANSPARENT) -> v
 	f.visible = true
 
 
-## Whether `art_name` has banner cloth, so a grey `<art_name>_flag` companion to tint.
+## Whether `art_name` has banner cloth, so a grey `<art_name>_flag` companion to
+## tint. Quiet for art that isn't a sprite (an icon has no cloth).
 static func has_flag(art_name: String) -> bool:
-	return bool(info(art_name).get("flag", false))
+	return bool((ArtManifest.SPRITES.get(art_name, {}) as Dictionary).get("flag", false))
 
 
 ## The tinted cloth Art.apply put on `s` (null when it never had any).
@@ -92,4 +132,6 @@ static func tint_rect(r: TextureRect, art_name: String, tint: Color) -> void:
 ## Local rect (1x units, relative to the anchor) covered by an art piece.
 static func rect(art_name: String) -> Rect2:
 	var m := info(art_name)
-	return Rect2(-m.ax, -m.ay, m.w, m.h)
+	if m.is_empty():
+		return Rect2()
+	return Rect2(-m["ax"], -m["ay"], m["w"], m["h"])

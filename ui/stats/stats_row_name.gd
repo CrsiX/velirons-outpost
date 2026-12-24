@@ -15,5 +15,5 @@ func set_data(r: Dictionary) -> void:
 	row_name = str(r["name"])
 	name_label.text = row_name
 	var art: String = "" if r["sub"] else str(r["icon"])
-	icon.texture = Art.tex(art) if art != "" and ResourceLoader.exists("res://art/%s.svg" % art) else null
+	icon.texture = Art.tex(art) if Art.exists(art) else null
 	name_label.theme_type_variation = &"MutedLabel" if r["sub"] else &"BodyLabel"

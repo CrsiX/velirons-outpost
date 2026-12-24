@@ -151,7 +151,7 @@ func _draw_objects(m: MapData, rings: bool) -> void:
 			for p in Building.footprint(t, sz):
 				draw_colored_polygon(tile_poly(p, 0.9), col)
 			var art := str(o.get("art", ""))
-			if ArtManifest.SPRITES.has(art):
+			if Art.is_sprite(art):
 				var r := _px() * 1.6
 				draw_texture_rect(Art.tex(art), Rect2(pt(centre) - Vector2(r, r) / 2.0, Vector2(r, r)), false)
 		if rings:

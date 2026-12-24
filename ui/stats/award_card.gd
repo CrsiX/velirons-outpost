@@ -21,7 +21,7 @@ func set_data(a: Dictionary) -> void:
 	picture.texture = null
 	if HeroLook.is_body(art):
 		HeroLook.dress_rect(picture, art)  # (put together from her pieces)
-	elif art != "" and ResourceLoader.exists("res://art/%s.svg" % art):
+	elif Art.exists(art):
 		picture.texture = Art.tex(art)
 	Art.tint_rect(picture, art, a.get("tint", Color.TRANSPARENT))
 	text_label.text = str(a["text"])

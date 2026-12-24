@@ -10,6 +10,7 @@ extends "res://tests/bot_base.gd"
 
 func _run() -> void:
 	_pages()
+	_unknown_art()
 	await _in_game()
 	await _title()
 	await _first_open()
@@ -18,6 +19,29 @@ func _run() -> void:
 	for f in failures:
 		print("  - " + f)
 	get_tree().quit(0 if failures.is_empty() else 1)
+
+
+## An art name that doesn't exist is reported by name at every lookup (never
+## a null cached for it) and gives empty results, not an error deeper down; a
+## caller with optional art asks Art.exists first, and an icon (art, not a
+## sprite) has no cloth without an error.
+func _unknown_art() -> void:
+	var bad := "no_such_art_for_test"
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	var first := Art.tex(bad)
+	var second := Art.tex(bad)
+	var info := Art.info(bad)
+	var r := Art.rect(bad)
+	var s := Art.sprite(bad)
+	var named := errors.seen.size()
+	var probes := [Art.exists(bad), Art.exists(""), Art.has_flag("icon_gold"), Art.has_flag(bad)]
+	OS.remove_logger(errors)
+	var quiet := errors.seen.size() == named
+	check(first == null and second == null and info.is_empty() and r == Rect2() and s.texture == null and s.offset == Vector2.ZERO, "unknown art gives empty results, not a crash")
+	check(named == 6 and errors.seen.all(func(e: String) -> bool: return e.contains(bad)), "every lookup of unknown art is reported by name, the texture twice (no null cached) (%s)" % [errors.seen])
+	check(quiet and probes == [false, false, false, false] and Art.exists("icon_gold") and Art.has_flag("barracks"), "Art.exists and Art.has_flag probe quietly (icons are art without cloth)")
+	s.free()
 
 
 func _names(tab: String) -> Array[String]:
