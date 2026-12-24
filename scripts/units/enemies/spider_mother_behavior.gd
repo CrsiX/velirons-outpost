@@ -48,7 +48,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if clutches >= spec.max_clutches:
 		return fighting  # (laid out)
 	if _alarm_scan <= 0.0 or _hurt:
-		_alarm_scan = 0.3
+		_alarm_scan = spec.alarm_scan
 		var alarmed := _hurt or _fighter_near(enemy, spec.alarm_range)
 		_hurt = false
 		if alarmed and _alarm_cd <= 0.0 and guards(enemy) < spec.guard_count:

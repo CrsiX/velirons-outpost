@@ -29,6 +29,7 @@ max_count = 1
 
 [resource]
 script = ExtResource("3_3i833")
+light_scan = 0.2
 road_share = 0.9
 replan = 1.5
 detour_chance = 0.2

@@ -27,6 +27,25 @@ extends EnemyData
 @export var grip_radius := 0.0
 @export var grip_cast := 0.0
 @export var grip_time := 0.0
+## The share of a grip in which the roots grow up round a leg, and the share
+## at its end in which they sink back (WrathwoodBehavior draws them so). One
+## nothing holds (Unit.immovable: the hero in heavy steel boots) sees them
+## grow on and, fully grown, sink back at once: no hold.
+@export var roots_grow := 0.0
+@export var roots_sink := 0.0
+## With nobody to grip it tries again after grip_retry s. It looks for trees
+## about it every tree_scan s and, guarding, for anyone in its territory every
+## guard_scan s. Walking, it finds its way again every chase_replan s after
+## its forester or a foe, every camp_replan s to the camp, and every
+## walk_replan s wandering and going home (and whenever its goal changes or
+## the way ends; its walk_replan is longer than any wander or walk home, so it
+## means never on a timer).
+@export var grip_retry := 0.0
+@export var tree_scan := 0.0
+@export var guard_scan := 0.0
+@export var chase_replan := 0.0
+@export var camp_replan := 0.0
+@export var walk_replan := 0.0
 
 @export_group("Waking")
 ## When a tree wakes up as one (Wrathwoods), rolled once per tree at a

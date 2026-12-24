@@ -31,6 +31,14 @@ grip_every = 8.0
 grip_radius = 1.6
 grip_cast = 0.6
 grip_time = 2.0
+roots_grow = 0.15
+roots_sink = 0.2
+grip_retry = 0.25
+tree_scan = 0.5
+guard_scan = 0.25
+chase_replan = 0.5
+camp_replan = 2.0
+walk_replan = 99.0
 wake_chance = Dictionary[String, float]({
 "tree_oak": 0.015,
 "tree_oak_1": 0.015,

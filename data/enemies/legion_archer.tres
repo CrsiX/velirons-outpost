@@ -13,6 +13,7 @@ script = ExtResource("2_sfqxx")
 
 [resource]
 script = ExtResource("3_xyc6q")
+scan_every = 0.25
 shoot_range = 3.2
 arrow_speed = 9.0
 behavior = ExtResource("4_1i8u9")

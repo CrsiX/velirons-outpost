@@ -32,7 +32,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_scan_timer -= delta
 	var centre := Vector2(camp.tile) if is_instance_valid(camp) else home
 	if _scan_timer <= 0.0:
-		_scan_timer = 0.25
+		_scan_timer = Config.CAMP_SCAN
 		var before := _foe.get_instance_id() if is_instance_valid(_foe) else 0
 		_foe = null
 		var best := INF

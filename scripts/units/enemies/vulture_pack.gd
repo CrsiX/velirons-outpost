@@ -83,7 +83,7 @@ func think(delta: float) -> void:
 			_search_left -= delta
 			_scan -= delta
 			if _scan <= 0.0:
-				_scan = 0.5
+				_scan = data.pack_scan
 				target = nearest(middle())
 				if target != null:
 					mode = Mode.SEEK

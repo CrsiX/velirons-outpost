@@ -57,7 +57,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_attack_timer -= delta
 	_scan -= delta
 	if _scan <= 0.0:
-		_scan = 0.2
+		_scan = gc.light_scan
 		_lit = _revealed(enemy)
 	if mode != Mode.ROAM:
 		if _target_gone():

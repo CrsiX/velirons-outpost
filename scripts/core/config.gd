@@ -294,6 +294,7 @@ const CAMP_MONSTERS: Array = [["goblin", "goblin"], ["goblin", "goblin", "orc"],
 const CAMP_AGGRO := 3.5  # monsters attack what comes this close to the camp
 const CAMP_LEASH := 5.0  # and never follow it farther from the camp
 const CAMP_REPLAN := 0.4  # seconds between finding a guard's way again (to its foe, or home)
+const CAMP_SCAN := 0.25  # seconds between a guard's looks for a foe near its camp
 const CAMP_RETURN_PACE := 0.6  # share of its speed a guard walks back to its spot at
 const CAMP_HP_SCALE := 1.5  # camp monsters are a bit tougher than wave enemies
 ## Unit-unlock sites: dormant until their wave, then the hero unlocks the unit
@@ -823,6 +824,22 @@ const CAMERA_KEY_ZOOM := 1.12
 ## Every enemy kind is a file in data/enemies/ (EnemyData and its subclasses:
 ## its numbers, its wave mix and packs, its behaviour's own values). What every
 ## kind shares is here.
+## An enemy's walking speed is its kind's x a factor rolled between these (at
+## spawn, and again when its kind or its mount changes), so a group spreads out.
+## Two floats, not a Vector2: a Vector2 holds 32-bit floats and would change
+## the rolled speeds.
+const ENEMY_SPEED_JITTER_MIN := 0.92
+const ENEMY_SPEED_JITTER_MAX := 1.08
+## A land enemy walks its road shifted sideways by up to this many tiles each
+## way (rolled at spawn), so a group doesn't walk in single file.
+const ENEMY_PATH_JITTER := 0.18
+## Seconds between a melee enemy's looks for a foe in reach (MeleeBehavior);
+## it lets go of one farther than SUMMON_ATTACK_RANGE x MELEE_LOSE_X.
+const MELEE_SCAN_EVERY := 0.2
+const MELEE_LOSE_X := 1.5
+## Seconds between a Legion soldier's looks for its leaders (EnemyLegion:
+## banner-bearers and commanders about it).
+const LEGION_LOOK_EVERY := 0.5
 ## Mounted enemies, how every rider rides (MountedBehavior, also a captain or
 ## commander a scenario puts on a horse):
 const MOUNTED_APPROACH := 5.0  # tiles from its village's walls at which a rider stops following the road and starts circling the village
@@ -839,6 +856,24 @@ const MOUNTED_ESCORT_RADIUS := 2.5
 const MOUNTED_CHARGE_DISTANCE := 3.0
 const MOUNTED_CHARGE_X := 2.0
 const MOUNTED_HALT_TIME := 0.5  # seconds a halberdier's blow halts a mount
+## Seconds between a rider's choices (hunt, escort, circle), between its
+## new ways while it rides somewhere, and between its looks for an open way
+## into its village.
+const MOUNTED_THINK_EVERY := 0.25
+const MOUNTED_REPATH := 0.4
+const MOUNTED_BREACH_LOOK_EVERY := 1.0
+## Seconds it believes there is no way in after a barrier stood in its way
+## (it circles again), and that it leaves a target be that it can't get at
+## without riding through a village.
+const MOUNTED_CLOSED_TIME := 5.0
+const MOUNTED_LEAVE_BE := 5.0
+## On its way to the gate it gets off after this many seconds, there or not.
+const MOUNTED_GATE_TIMEOUT := 20.0
+## Escorting, it waits while within MOUNTED_ESCORT_NEAR x MOUNTED_ESCORT_RADIUS
+## of its soldier, else rides to its side: its path jitter x MOUNTED_ESCORT_SPREAD
+## away, so riders don't stand on one spot.
+const MOUNTED_ESCORT_NEAR := 0.5
+const MOUNTED_ESCORT_SPREAD := 5.0
 
 ## The water monsters' shared rules (docs/aquatic-design.md).
 ## Seconds of diving and of coming up (untargetable).
@@ -859,10 +894,13 @@ const AQUA_MELEE_REACH := 1.5
 ## water are needed.
 const AQUA_WARN_AFTER := 15.0
 ## Once only water-bound ones (leviathan, octopus: habitat "water") are left
-## in a wave, none named or on a post, and none in a fight (hurt within 1 s,
-## blasting, an arm out) for this many seconds, they go back into the deep (no
-## corpse, no gold) and the wave can end.
+## in a wave, none named or on a post, and none in a fight (hurt within
+## AQUA_ENGAGED_TIME, blasting, an arm out) for this many seconds, they go back
+## into the deep (no corpse, no gold) and the wave can end.
 const AQUA_LEAVE_AFTER := 3.0
+## A water monster counts as in a fight this many seconds after it was hurt
+## (AquaBehavior.engaged).
+const AQUA_ENGAGED_TIME := 1.0
 ## Barracks also guard their village's farms against rats: within this x their
 ## range (level 3: 12 tiles), when no other enemy is in their normal range.
 ## Units out for a farm stay within FARM_DEFENSE_LEASH of it.

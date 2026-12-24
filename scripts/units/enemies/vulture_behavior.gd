@@ -181,7 +181,7 @@ func _fly_to(enemy: Enemy, to: Vector2, delta: float) -> bool:
 	_replan -= delta
 	if _goal == Vector2.INF or _goal.distance_to(to) > 0.6 or _replan <= 0.0:
 		_goal = to
-		_replan = 1.5
+		_replan = (enemy.data() as VultureData).replan
 		var pts := enemy.game.world.pathing.sky_path(enemy.current_tile(), Vector2i(to.round()))
 		if pts.size() > 1:
 			pts.remove_at(0)  # (the tile it is on)
@@ -217,7 +217,7 @@ func on_damaged(enemy: Enemy, source: Node) -> void:
 	if source is Building:  # (a tower: it can't get at it, so it flees)
 		var b := source as Building
 		var c := (b as Tower).act_center() if b is Tower else Vector2(b.tile)
-		var reach := ((b as Tower).range_tiles() if b is Tower else 4.0) + vc.flee_margin
+		var reach := ((b as Tower).range_tiles() if b is Tower else vc.building_reach) + vc.flee_margin
 		var away := enemy.grid_pos - c
 		away = away.normalized() if away.length() > 0.01 else Vector2.RIGHT.rotated(randf() * TAU)
 		_flee_to = _open_near(enemy, c + away * reach)

@@ -41,8 +41,9 @@ var _gate_t := 0.0
 ## id -> Game.clock until when it leaves them be (pruned on every search, so
 ## neither the freed nor the forgiven pile up).
 var _skip := {}
-## Whether its village has an open way in (looked at every second), and till
-## when it believes it hasn't (a barrier stood in its way).
+## Whether its village has an open way in (looked at every
+## Config.MOUNTED_BREACH_LOOK_EVERY s), and till when it believes it hasn't (a
+## barrier stood in its way).
 var _open := false
 var _open_at := -INF
 var _closed_until := -INF
@@ -61,7 +62,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_calm += delta
 	_think -= delta
 	if _think <= 0.0:
-		_think = 0.25
+		_think = Config.MOUNTED_THINK_EVERY
 		_choose(enemy)
 	match state:
 		State.HUNT:
@@ -74,14 +75,14 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			return _gate(enemy, delta)
 		State.IN:
 			if enemy.is_sieging() and enemy.siege != null and is_instance_valid(enemy.siege.breach):
-				_closed_until = enemy.game.clock + 5.0  # (a wall after all: round again)
+				_closed_until = enemy.game.clock + Config.MOUNTED_CLOSED_TIME  # (a wall after all: round again)
 				_start_circle(enemy)
 				return true
 			var v := enemy.target_village
 			if enemy.is_sieging() or enemy.game.siege.in_zone(v, enemy.current_tile()):
 				return false  # (the Enemy rides the siege field in)
 			if not _ride_to(enemy, delta, Vector2(v.center)):
-				_closed_until = enemy.game.clock + 5.0
+				_closed_until = enemy.game.clock + Config.MOUNTED_CLOSED_TIME
 				_start_circle(enemy)
 			return true
 	return false  # (ROAD: the Enemy walks it)
@@ -112,7 +113,7 @@ func _on_errand(enemy: Enemy, delta: float) -> void:
 	_calm = _calm + delta if waiting and not enemy.mount.ride_in else 0.0
 	_think -= delta
 	if _think <= 0.0 and waiting:
-		_think = 1.0
+		_think = Config.MOUNTED_BREACH_LOOK_EVERY
 		enemy.mount.ride_in = _breach_open(enemy)
 	if _calm >= Config.MOUNTED_CIRCLE_TIME:
 		enemy.dismount(null, false)
@@ -192,7 +193,7 @@ func _breach_open(enemy: Enemy) -> bool:
 	var game := enemy.game
 	if game.clock < _closed_until:
 		return false
-	if game.clock - _open_at < 1.0:
+	if game.clock - _open_at < Config.MOUNTED_BREACH_LOOK_EVERY:
 		return _open
 	_open_at = game.clock
 	_open = false
@@ -288,31 +289,32 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 			_strike(enemy, _prey)
 		return true
 	if not _ride_to(enemy, delta, to):
-		leave_be(enemy, _prey, 5.0)  # Behind the walls: not now.
+		leave_be(enemy, _prey, Config.MOUNTED_LEAVE_BE)  # Behind the walls: not now.
 		_prey = null
 		_think = 0.0
 	return true
 
 
-## Keeps near its Legion soldier: rides up while farther than half its
-## escort_radius, waits while near.
+## Keeps near its Legion soldier: rides up while farther than
+## Config.MOUNTED_ESCORT_NEAR x its escort radius, waits while near.
 func _escort(enemy: Enemy, delta: float) -> bool:
 	if not is_instance_valid(_lead) or _lead.dead:
 		return true
-	if _lead.grid_pos.distance_to(enemy.grid_pos) <= Config.MOUNTED_ESCORT_RADIUS * 0.5:
+	if _lead.grid_pos.distance_to(enemy.grid_pos) <= Config.MOUNTED_ESCORT_RADIUS * Config.MOUNTED_ESCORT_NEAR:
 		return true
 	# Riders side by side, not on one spot.
-	if not _ride_to(enemy, delta, _lead.grid_pos + enemy.jitter * 5.0):
+	if not _ride_to(enemy, delta, _lead.grid_pos + enemy.jitter * Config.MOUNTED_ESCORT_SPREAD):
 		_lead = null  # (its soldiers are inside: it waits outside)
 	return true
 
 
-## Rides to `to` (grid), finding its way again every 0.4 s. False when the
-## way leads through an intact gate or wall (a rider never breaks one: it stays).
+## Rides to `to` (grid), finding its way again every Config.MOUNTED_REPATH s.
+## False when the way leads through an intact gate or wall (a rider never
+## breaks one: it stays).
 func _ride_to(enemy: Enemy, delta: float, to: Vector2) -> bool:
 	_repath -= delta
 	if _repath <= 0.0 or enemy.path_index >= enemy.path.size():
-		_repath = 0.4
+		_repath = Config.MOUNTED_REPATH
 		var p := enemy.game.world.pathing.find_path(enemy.current_tile(), Vector2i(to.round()))
 		if p.is_empty():
 			p = PackedVector2Array([enemy.grid_pos, to])
@@ -435,7 +437,7 @@ func _start_gate(enemy: Enemy) -> void:
 
 
 ## On its way to the gate it still fights whoever is in reach; there (or
-## after 20 s) it gets off.
+## after Config.MOUNTED_GATE_TIMEOUT s) it gets off.
 func _gate(enemy: Enemy, delta: float) -> bool:
 	_gate_t += delta
 	for node in enemy.get_tree().get_nodes_in_group("melee_defenders"):
@@ -444,7 +446,7 @@ func _gate(enemy: Enemy, delta: float) -> bool:
 			if _attack_timer <= 0.0:
 				_strike(enemy, node)
 			return true
-	if enemy.walk_own(delta) or _gate_t >= 20.0:
+	if enemy.walk_own(delta) or _gate_t >= Config.MOUNTED_GATE_TIMEOUT:
 		enemy.dismount(null, false)
 	return true
 

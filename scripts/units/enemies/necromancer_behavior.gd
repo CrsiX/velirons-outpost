@@ -55,7 +55,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		return true
 	_ally_scan -= delta
 	if _ally_scan <= 0.0:
-		_ally_scan = 0.3
+		_ally_scan = _necro(enemy).ally_scan
 		var held := _fighter_near(enemy, _necro(enemy).raise_range)
 		if held != _held:
 			var why := (
@@ -71,7 +71,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_scan -= delta
 	if _scan > 0.0:
 		return _held
-	_scan = 0.5
+	_scan = _necro(enemy).corpse_scan
 	var c := _find(enemy)
 	if c == null:
 		return _held

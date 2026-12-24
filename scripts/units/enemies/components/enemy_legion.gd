@@ -10,10 +10,7 @@ extends Node
 ## banner_radius or a CommanderData is a `legion` kind), so a Legion camp guard
 ## shows them too, on a client as well.
 ## It has no _process: Enemy.haste and Enemy.guard ask it to look, at most
-## every LOOK_EVERY, and Enemy._draw calls draw.
-
-## How often it looks for its leaders (Game.clock seconds).
-const LOOK_EVERY := 0.5
+## every Config.LEGION_LOOK_EVERY (Game.clock seconds), and Enemy._draw calls draw.
 
 ## The enemy it works on, given when it is made.
 var enemy: Enemy
@@ -31,9 +28,10 @@ func _init(p_enemy: Enemy) -> void:
 	name = "EnemyLegion"
 
 
-## Who leads it (banners, commanders): sets haste and guard, every LOOK_EVERY.
+## Who leads it (banners, commanders): sets haste and guard, every
+## Config.LEGION_LOOK_EVERY.
 func look_for_leaders() -> void:
-	if enemy.game.clock - _looked_at < LOOK_EVERY:
+	if enemy.game.clock - _looked_at < Config.LEGION_LOOK_EVERY:
 		return
 	_looked_at = enemy.game.clock
 	haste = 1.0
@@ -53,7 +51,7 @@ func look_for_leaders() -> void:
 
 
 ## Looks for its leaders afresh the next time haste or guard is asked for,
-## not up to LOOK_EVERY later (the bots move leaders about).
+## not up to Config.LEGION_LOOK_EVERY later (the bots move leaders about).
 func refresh() -> void:
 	_looked_at = -INF
 

@@ -14,8 +14,11 @@ extends EnemyData
 ## leaves; leaving, a bird is gone after hidden_time s out of every village's
 ## sight (or that long at the edge). It fights back at one of ours in the
 ## field until that one is `chase` tiles from the pack's corpse; hurt by a
-## tower it flees out of its range (+ flee_margin) and comes back flee_time s
-## after the last hit. Values in data/enemies/<id>.tres (see EnemyData).
+## tower it flees out of its range (+ flee_margin; building_reach for any other
+## building) and comes back flee_time s after the last hit. Flying somewhere,
+## it plans its way by the sky again every replan s; searching, the pack looks
+## for a corpse every pack_scan s.
+## Values in data/enemies/<id>.tres (see EnemyData).
 
 @export var from_wave := 0
 @export var per_corpses := 0
@@ -34,3 +37,6 @@ extends EnemyData
 @export var chase := 0.0
 @export var flee_time := 0.0
 @export var flee_margin := 0.0
+@export var building_reach := 0.0
+@export var replan := 0.0
+@export var pack_scan := 0.0

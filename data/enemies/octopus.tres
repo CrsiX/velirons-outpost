@@ -25,6 +25,8 @@ chance = 0.25
 
 [resource]
 script = ExtResource("3_bp3lq")
+hp_sample = 0.2
+arm_retract = 0.5
 arms = 8
 arm_kind = &"octopus_arm"
 arm_range = 4.5
@@ -36,6 +38,7 @@ arm_respawn = 30.0
 arm_smash = 8.0
 smash_cooldown = 2.0
 dive_lockout = 20.0
+replan = 2.0
 behavior = ExtResource("5_wd63x")
 display_name = "Gigantic octopus"
 description = "Rare and huge. Its eight arms grab people near the shore and drag them into the deep. Cut an arm to free whoever it holds."

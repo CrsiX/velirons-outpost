@@ -20,6 +20,7 @@ extends EnemyData
 ##   lurk_max ....... ... and after lurking this many seconds in all
 ##   roam_time ...... its target gone, it roams faded this long and then vanishes
 ##   roam_leg ....... each leg of its roaming is about this many tiles
+##   light_scan ..... seconds between its looks at whether it stands revealed
 ## Values in data/enemies/<id>.tres (see EnemyData).
 
 @export var road_share := 0.0
@@ -37,3 +38,4 @@ extends EnemyData
 @export var lurk_leash := 0.0
 @export var roam_time := 0.0
 @export var roam_leg := 0.0
+@export var light_scan := 0.0

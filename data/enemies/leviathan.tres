@@ -34,6 +34,7 @@ idle_surface = 20.0
 flee_share = 0.25
 flee_min_up = 3.0
 move_on = 6.0
+replan = 1.5
 behavior = ExtResource("5_g9ole")
 display_name = "Leviathan"
 description = "A sea serpent of the deep. It surfaces near the shore and blasts whoever is out there with a column of water, then dives and moves on."

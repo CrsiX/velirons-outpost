@@ -48,7 +48,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_start(enemy)
 	_sample -= delta
 	if _sample <= 0.0:
-		_sample = 0.2
+		_sample = _octo(enemy).hp_sample
 		log_hp(_hp_log, _clock, _octo(enemy).dive_window, enemy.hp)
 	_lockout -= delta
 	if _dive_left > 0.0:
@@ -59,7 +59,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		enemy.water.surface()  # (through under a bridge: up again)
 	_plan -= delta
 	if _plan <= 0.0 or _goal.x < 0:
-		_plan = 2.0
+		_plan = _octo(enemy).replan
 		_goal = _spot(enemy, _octo(enemy).arm_range - 0.5)
 	if _swim(enemy, delta):
 		enemy.stand_still()
@@ -121,7 +121,7 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 						not up or not _target_ok(t)
 						or (not far and _target_pos(enemy, t).distance_to(enemy.grid_pos) > arm_reach)
 				):
-					_retract(a, _octo(enemy).arm_cooldown * 0.5)
+					_retract(a, _octo(enemy).arm_cooldown * _octo(enemy).arm_retract)
 					continue
 				var to := _target_pos(enemy, t)
 				var tip: Vector2 = (a["tip"] as Vector2).move_toward(to, _octo(enemy).arm_reach_speed * delta)
@@ -144,7 +144,7 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 			Arm.SMASH:
 				var b = a["target"]
 				if not up or not _target_ok(b):
-					_retract(a, _octo(enemy).arm_cooldown * 0.5)
+					_retract(a, _octo(enemy).arm_cooldown * _octo(enemy).arm_retract)
 					continue
 				a["hit"] = float(a["hit"]) - delta
 				var spot := _target_pos(enemy, b)
@@ -156,7 +156,7 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 					(b as Building).take_damage(_octo(enemy).arm_smash, enemy, Damage.Category.MELEE)
 			Arm.HOLD:
 				if not up:
-					_retract(a, _octo(enemy).arm_cooldown * 0.5)  # (under a bridge: it lets go)
+					_retract(a, _octo(enemy).arm_cooldown * _octo(enemy).arm_retract)  # (under a bridge: it lets go)
 					continue
 				_hold(enemy, a, delta)
 		if a["state"] == Arm.REACH or a["state"] == Arm.HOLD or a["state"] == Arm.SMASH:
@@ -326,7 +326,7 @@ func grab(enemy: Enemy, t: Node, wait: float, harm := true) -> bool:
 			return true
 	for a in arms:
 		if a["state"] in [Arm.REACH, Arm.HOLD, Arm.SMASH]:
-			_retract(a, _octo(enemy).arm_cooldown * 0.5)
+			_retract(a, _octo(enemy).arm_cooldown * _octo(enemy).arm_retract)
 	for a in arms:
 		if a["state"] == Arm.IDLE:
 			_reach(enemy, a, t)
@@ -379,7 +379,7 @@ func on_hurt(enemy: Enemy) -> void:
 	if lost >= _octo(enemy).dive_loss * enemy.max_hp and enemy.water.dive_down():
 		for a in arms:
 			if a["state"] == Arm.REACH or a["state"] == Arm.HOLD or a["state"] == Arm.SMASH:
-				_retract(a, _octo(enemy).arm_cooldown * 0.5)
+				_retract(a, _octo(enemy).arm_cooldown * _octo(enemy).arm_retract)
 		enemy.fx.erase("arms")
 		_dive_left = Relics.dive_time(enemy.game, _octo(enemy).dive_time)  # (a Stormglass)
 		_lockout = _dive_left + _octo(enemy).dive_lockout

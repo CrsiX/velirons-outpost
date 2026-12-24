@@ -16,13 +16,6 @@ extends EnemyBehavior
 
 enum State { WAKING, CHASE, CAMP, WANDER, HOME, GUARD }
 
-## The share of a grip in which the roots grow up round a leg, and the share
-## at its end in which they sink back (what _draw_roots shows). One nothing
-## holds (Unit.immovable: the hero in heavy steel boots) sees them grow on
-## and, fully grown, sink back at once: no hold.
-const ROOTS_GROW := 0.15
-const ROOTS_SINK := 0.2
-
 var state := State.WAKING
 ## Its old tile (it guards it in the end).
 var home := Vector2i.ZERO
@@ -100,7 +93,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			if not is_instance_valid(forester) or forester.dead or _sheltered(forester):
 				_next(enemy, State.CAMP)
 				return true
-			_go(enemy, delta, forester.current_tile(), 0.5)
+			_go(enemy, delta, forester.current_tile(), spec.chase_replan)
 			_swing_by(enemy, forester, spec)
 		State.CAMP:
 			if not is_instance_valid(camp) or not camp.complete or camp.devastated:
@@ -111,7 +104,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 				if _attack <= 0.0:
 					_hit(enemy, camp, spec)
 			else:
-				_go(enemy, delta, camp.tile, 2.0)
+				_go(enemy, delta, camp.tile, spec.camp_replan)
 				_swing_by(enemy, camp, spec)
 		State.WANDER:
 			wander_left -= delta
@@ -120,17 +113,17 @@ func tick(enemy: Enemy, delta: float) -> bool:
 				return true
 			if _goal == Vector2i(-1, -1) or enemy.path_index >= enemy.path.size():
 				_goal = _wander_spot(enemy, spec.wander_radius)
-			_go(enemy, delta, _goal, 99.0)
+			_go(enemy, delta, _goal, spec.walk_replan)
 			_swing_by(enemy, null, spec)
 		State.HOME:
 			if enemy.grid_pos.distance_to(Vector2(home)) < 0.1:
 				_next(enemy, State.GUARD)
 				return true
-			_go(enemy, delta, home, 99.0)
+			_go(enemy, delta, home, spec.walk_replan)
 			_swing_by(enemy, null, spec)
 		State.GUARD:
 			if enemy.grid_pos.distance_to(Vector2(home)) >= 0.1:
-				_go(enemy, delta, home, 99.0)
+				_go(enemy, delta, home, spec.walk_replan)
 	return true
 
 
@@ -302,7 +295,7 @@ func _defend(enemy: Enemy, delta: float, spec: WrathwoodData) -> bool:
 	if state == State.GUARD and not _can_hit(_foe):
 		_scan -= delta
 		if _scan <= 0.0:
-			_scan = 0.25
+			_scan = spec.guard_scan
 			_foe = null
 			var best := INF
 			for node in _ours(enemy):
@@ -323,7 +316,7 @@ func _defend(enemy: Enemy, delta: float, spec: WrathwoodData) -> bool:
 	if _where(_foe).distance_to(_foe_from) > spec.leash + reach:
 		_foe = null  # (out of its leash: it lets go)
 		return false
-	_go(enemy, delta, Vector2i(_where(_foe).round()), 0.5)
+	_go(enemy, delta, Vector2i(_where(_foe).round()), spec.chase_replan)
 	return true
 
 
@@ -334,7 +327,7 @@ func _regrow(enemy: Enemy, delta: float, spec: WrathwoodData) -> void:
 	boost_left -= delta
 	_tree_scan -= delta
 	if _tree_scan <= 0.0:
-		_tree_scan = 0.5
+		_tree_scan = spec.tree_scan
 		_near_trees = _trees_near(enemy, spec.regrow_radius)
 	var rate := spec.regrow
 	if boost_left > 0.0:
@@ -365,7 +358,7 @@ func _try_grip(enemy: Enemy, spec: WrathwoodData) -> bool:
 		if not _flies(node) and node is Unit and node.grid_pos.distance_to(enemy.grid_pos) <= spec.grip_radius:
 			caught.append(node)
 	if caught.is_empty():
-		_grip = 0.25
+		_grip = spec.grip_retry
 		return false
 	_grip = spec.grip_every
 	_cast = spec.grip_cast
@@ -389,15 +382,17 @@ func _hold(enemy: Enemy, delta: float) -> void:
 		if enemy.fx.has("grip"):
 			enemy.fx.erase("grip")
 		return
-	var total := _wood(enemy).grip_time
+	var spec := _wood(enemy)
+	var total := spec.grip_time
 	var roots := []
 	for n in _held.keys():
 		var left: float = _held[n] - delta
 		if left <= 0.0 or not is_instance_valid(n) or n.dead:
 			_held.erase(n)
 			continue
-		if (n as Unit).immovable() and left < total * (1.0 - ROOTS_GROW) and left > total * ROOTS_SINK:
-			left = total * ROOTS_SINK  # (grown on: they fall off at once)
+		var grown_on := left < total * (1.0 - spec.roots_grow) and left > total * spec.roots_sink
+		if (n as Unit).immovable() and grown_on:
+			left = total * spec.roots_sink  # (grown on: they fall off at once)
 		_held[n] = left
 		(n as Unit).force_move(Vector2.ZERO, enemy)
 		roots.append([(n as Unit).grid_pos, 1.0 - left / total])
@@ -447,11 +442,12 @@ func animate(enemy: Enemy, delta: float) -> void:
 func _draw_roots(enemy: Enemy) -> void:
 	if not enemy.fx.has("grip"):
 		return
+	var spec := _wood(enemy)
 	var ms := Time.get_ticks_msec() / 1000.0
 	for r in enemy.fx["grip"]:
 		var at := Iso.to_world(Vector2(r[0])) - enemy.position
 		var k := float(r[1])
-		var grow := clampf(k / ROOTS_GROW, 0.0, 1.0) * clampf((1.0 - k) / ROOTS_SINK, 0.0, 1.0)
+		var grow := clampf(k / spec.roots_grow, 0.0, 1.0) * clampf((1.0 - k) / spec.roots_sink, 0.0, 1.0)
 		if grow <= 0.0:
 			continue
 		_roots.draw_set_transform(at, 0.0, Vector2(1.0, 0.5))

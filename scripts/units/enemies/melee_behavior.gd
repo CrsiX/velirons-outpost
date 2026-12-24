@@ -17,7 +17,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_attack_timer -= delta
 	_scan_timer -= delta
 	if _scan_timer <= 0.0:
-		_scan_timer = 0.2
+		_scan_timer = Config.MELEE_SCAN_EVERY
 		var before = _foe
 		_foe = null
 		for node in enemy.get_tree().get_nodes_in_group("melee_defenders"):
@@ -36,7 +36,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			enemy.game.log_for(_foe, EventLog.Level.DEBUG, "%s fights %s" % [enemy.label(), _foe.label()])
 	if (
 			not is_instance_valid(_foe) or _foe.dead or _unseen(enemy, _foe)
-			or _foe.grid_pos.distance_to(enemy.grid_pos) > Config.SUMMON_ATTACK_RANGE * 1.5
+			or _foe.grid_pos.distance_to(enemy.grid_pos) > Config.SUMMON_ATTACK_RANGE * Config.MELEE_LOSE_X
 	):
 		_foe = null
 		return false

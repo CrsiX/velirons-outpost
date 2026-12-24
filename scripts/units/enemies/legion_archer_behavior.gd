@@ -19,7 +19,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_scan -= delta
 	var reach := _archer(enemy).shoot_range
 	if _scan <= 0.0:
-		_scan = 0.25
+		_scan = _archer(enemy).scan_every
 		_target = AquaBehavior.nearest_within(enemy, AquaBehavior.people(enemy.game), reach)
 	if not AquaBehavior.reachable(_target) or (_target.grid_pos as Vector2).distance_to(enemy.grid_pos) > reach + 0.3:
 		_target = null

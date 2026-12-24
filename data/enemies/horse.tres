@@ -17,6 +17,7 @@ script = ExtResource("3_miosj")
 flee_search = 8.0
 flee_every = 3.0
 flee_time = 20.0
+watch = 5.0
 behavior = ExtResource("4_of12h")
 display_name = "Horse"
 plural = "Horses"

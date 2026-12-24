@@ -30,7 +30,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	var radius := _siren(enemy).song_radius
 	_scan -= delta
 	if _scan <= 0.0:
-		_scan = 0.25
+		_scan = _siren(enemy).scan_every
 		_look(enemy, radius)
 		log_hp(_hp_log, _clock, _siren(enemy).dive_window, enemy.hp)  # (HP over time, for diving when hurt fast)
 	_tick_dive(enemy, delta)

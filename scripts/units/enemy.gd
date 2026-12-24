@@ -289,7 +289,7 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 	var d := data()
 	max_hp = d.hp if d.fixed_hp else d.scaled_hp() * hp_scale
 	hp = max_hp
-	speed = d.scaled_speed() * randf_range(0.92, 1.08)
+	speed = d.scaled_speed() * _speed_roll()
 	base_speed = speed
 	if d is SlimeData and not (d as SlimeData).colors.is_empty():
 		var colors := (d as SlimeData).colors
@@ -299,7 +299,8 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 	# A small sideways offset per enemy so groups don't walk in single file
 	# (not in deep water: monsters there keep to the tiles' middles).
 	if habitat() != "water":
-		jitter = Vector2(randf_range(-0.18, 0.18), randf_range(-0.18, 0.18))
+		var j := Config.ENEMY_PATH_JITTER
+		jitter = Vector2(randf_range(-j, j), randf_range(-j, j))
 	for t in route:
 		pts.append(Vector2(t) + jitter)
 	home_tile = route[0]
@@ -607,7 +608,7 @@ func give_mount(animal: StringName, base_hp: float) -> void:
 	mount.reset(animal, base_hp * hp_scale * Settings.enemy_multiplier(&"hp"))
 	if not data() is MountedData:
 		var ridden := EnemyData.find(animal).ridden_speed * Settings.enemy_multiplier(&"speed")
-		set_walk_speed(ridden * randf_range(0.92, 1.08))
+		set_walk_speed(ridden * _speed_roll())
 		look.refresh()
 	queue_redraw()
 
@@ -639,7 +640,7 @@ func dismount(source: Node = null, slain := true) -> void:
 	if rider != "":
 		_become(rider)
 	else:
-		var walk := data().scaled_speed() * randf_range(0.92, 1.08)
+		var walk := data().scaled_speed() * _speed_roll()
 		set_walk_speed(walk * (data().retreat_speed if is_retreating() else 1.0))
 		look.refresh()
 	# Riding, its path was wherever it rode (a hunt, the ring round the
@@ -806,7 +807,7 @@ func spell_damage() -> float:
 ## How much faster its blows and shots come: a Dread Legion soldier within a
 ## living banner-bearer's banner_radius strikes 1 + banner_haste times as
 ## fast, within a commander's command_radius 1 + command_haste times (the
-## strongest counts); everyone else 1. Checked every EnemyLegion.LOOK_EVERY.
+## strongest counts); everyone else 1. Checked every Config.LEGION_LOOK_EVERY.
 func haste() -> float:
 	if legion == null:
 		return 1.0
@@ -1062,6 +1063,11 @@ func _is_down() -> bool:
 	return water != null and water.state == EnemyWater.Dive.DOWN
 
 
+## A walking speed factor (one roll between Config.ENEMY_SPEED_JITTER_MIN and _MAX).
+func _speed_roll() -> float:
+	return randf_range(Config.ENEMY_SPEED_JITTER_MIN, Config.ENEMY_SPEED_JITTER_MAX)
+
+
 ## Turns into `new_kind` where it stands (a raider's goblin): a new number,
 ## its HP (the same share of it), speed, behavior and look; its wave and
 ## target stay (Enemy.dismount puts it back on its road).
@@ -1072,7 +1078,7 @@ func _become(new_kind: StringName) -> void:
 	uid = game.next_id(kind)
 	max_hp = data().scaled_hp() * hp_scale
 	hp = max_hp * share
-	set_walk_speed(data().scaled_speed() * randf_range(0.92, 1.08))
+	set_walk_speed(data().scaled_speed() * _speed_roll())
 	behavior = data().make_behavior()
 	look.refresh()
 	log_event(EventLog.Level.DEBUG, "%s fights on as %s" % [old, label()])

@@ -64,10 +64,11 @@ static func people(game: Game, sortie_only := false) -> Array[Node]:
 	return out
 
 
-## In a fight now: hurt within the last second, or (the kinds say) attacking
-## someone or something. Waves: water-bound monsters left alone leave.
+## In a fight now: hurt within the last Config.AQUA_ENGAGED_TIME s, or (the
+## kinds say) attacking someone or something. Waves: water-bound monsters left
+## alone leave.
 func engaged(enemy: Enemy) -> bool:
-	return enemy.game.clock - enemy.hurt_at < 1.0
+	return enemy.game.clock - enemy.hurt_at < Config.AQUA_ENGAGED_TIME
 
 
 ## Still someone it can get at?

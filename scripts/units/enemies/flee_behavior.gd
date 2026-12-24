@@ -5,9 +5,6 @@ extends EnemyBehavior
 ## of our people and towers around (looking again every flee_every s) and
 ## dies of the raised drain. Unraised (a debug one) it vanishes after flee_time s.
 
-## Tiles round a spot in which our people and towers count against it.
-const WATCH := 5.0
-
 var _again := 0.0
 var _age := 0.0
 
@@ -51,12 +48,13 @@ func _bolt(enemy: Enemy) -> void:
 
 
 ## How many of our people (villagers outside, the hero, soldiers, summons)
-## are within WATCH tiles of `at`, a manned tower in range counting twice.
+## are within its kind's watch tiles of `at`, a manned tower in range counting twice.
 static func _danger(enemy: Enemy, at: Vector2) -> float:
 	var n := 0.0
+	var watch := _flee(enemy).watch
 	var tree := enemy.get_tree()
 	for node in _ours_in(tree):
-		if not node.dead and not _unseen(enemy, node) and (node.grid_pos as Vector2).distance_to(at) <= WATCH:
+		if not node.dead and not _unseen(enemy, node) and (node.grid_pos as Vector2).distance_to(at) <= watch:
 			n += 1.0
 	for b in enemy.game.world.towers():
 		var t := b as Tower

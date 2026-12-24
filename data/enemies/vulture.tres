@@ -17,6 +17,7 @@ holy = 0.75
 
 [resource]
 script = ExtResource("3_v8g6f")
+pack_scan = 0.5
 from_wave = 6
 per_corpses = 5
 max_packs = 3
@@ -34,6 +35,8 @@ hidden_time = 3.0
 chase = 6.0
 flee_time = 8.0
 flee_margin = 1.0
+building_reach = 4.0
+replan = 1.5
 behavior = ExtResource("4_fzm9w")
 display_name = "Vulture"
 description = "Carrion birds that come for the dead left on the field. Every corpse they eat is loot lost, and each meal makes them stronger. They leave once nothing is left to eat."

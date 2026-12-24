@@ -25,6 +25,8 @@ max_share = 0.08
 
 [resource]
 script = ExtResource("3_3qu8l")
+ally_scan = 0.3
+corpse_scan = 0.5
 cast_time = 5.0
 raise_range = 3.0
 raise_hp = 0.5

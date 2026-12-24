@@ -23,6 +23,8 @@ script = ExtResource("3_yg1s8")
 
 [resource]
 script = ExtResource("4_k8ko8")
+think_every = 0.3
+repath = 0.4
 farm_search = 6.0
 bite_range = 2.5
 farm_eat = 0.2

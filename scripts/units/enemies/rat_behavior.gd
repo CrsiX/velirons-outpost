@@ -45,7 +45,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_bite -= delta
 	_scan -= delta
 	if _scan <= 0.0:
-		_scan = 0.3
+		_scan = _rat(enemy).think_every
 		_think(enemy)
 	match state:
 		State.CHASE:
@@ -153,7 +153,7 @@ func _chase(enemy: Enemy, delta: float) -> bool:
 		return true
 	_repath -= delta
 	if _repath <= 0.0:
-		_repath = 0.4
+		_repath = _rat(enemy).repath
 		var p := enemy.game.world.pathing.find_path(enemy.current_tile(), Vector2i(foe.grid_pos.round()))
 		if p.is_empty():
 			p = PackedVector2Array([enemy.grid_pos, foe.grid_pos])

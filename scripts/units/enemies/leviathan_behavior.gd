@@ -46,7 +46,7 @@ func _tick_swim(enemy: Enemy, delta: float) -> void:
 	var blast_r := _levi(enemy).blast_range
 	_plan -= delta
 	if _plan <= 0.0 or _goal.x < 0:
-		_plan = 1.5
+		_plan = _levi(enemy).replan
 		_goal = _spot(enemy, blast_r - 0.3, _last_spot, _levi(enemy).move_on)
 	var there := _swim(enemy, delta)
 	if not there:

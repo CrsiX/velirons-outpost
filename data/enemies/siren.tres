@@ -27,6 +27,7 @@ needs_water = true
 
 [resource]
 script = ExtResource("3_g31mv")
+scan_every = 0.25
 song_radius = 4.5
 song_pull = 0.9
 song_slow = 0.6

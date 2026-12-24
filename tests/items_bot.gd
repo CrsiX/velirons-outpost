@@ -438,14 +438,15 @@ func _test_movement() -> void:
 	# A wrathwood's roots: they grow on her, then fall off at once.
 	var tree := spawn("wrathwood", at + Vector2(1, 0))
 	var wb := tree.behavior as WrathwoodBehavior
-	var total := (tree.data() as WrathwoodData).grip_time
+	var wood := tree.data() as WrathwoodData
+	var total := wood.grip_time
 	wb._held[h] = total
 	var steps := 0
 	while wb._held.has(h) and steps < 600:
 		wb._hold(tree, 1.0 / 60.0)
 		steps += 1
 	var took := steps / 60.0
-	check(took >= total * WrathwoodBehavior.ROOTS_GROW and took < total * (WrathwoodBehavior.ROOTS_GROW + WrathwoodBehavior.ROOTS_SINK) + 0.1 and h.grid_pos == at,
+	check(took >= total * wood.roots_grow and took < total * (wood.roots_grow + wood.roots_sink) + 0.1 and h.grid_pos == at,
 		"heavy boots: the roots grow on and fall off at once (%.2f s of %.1f)" % [took, total])
 	kill(tree)
 	wear([])
