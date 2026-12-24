@@ -109,7 +109,7 @@ static var _defaults: Dictionary[Slot, StringName] = {}
 ## The table of every item (data/items/), in `order`.
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/items")
+		_table = DataTable.of("res://data/items")
 	return _table
 
 

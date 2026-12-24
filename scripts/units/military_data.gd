@@ -119,7 +119,7 @@ static var _table: DataTable
 ## The table of every military unit kind (data/military/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/military")
+		_table = DataTable.of("res://data/military")
 	return _table
 
 

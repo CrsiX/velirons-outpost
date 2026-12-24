@@ -208,7 +208,7 @@ static var _table: DataTable
 ## The table of every enemy kind (data/enemies/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/enemies")
+		_table = DataTable.of("res://data/enemies")
 	return _table
 
 

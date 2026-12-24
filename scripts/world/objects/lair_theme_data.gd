@@ -22,7 +22,7 @@ static var _table: DataTable
 ## The table of every theme (data/lair_themes/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/lair_themes")
+		_table = DataTable.of("res://data/lair_themes")
 	return _table
 
 

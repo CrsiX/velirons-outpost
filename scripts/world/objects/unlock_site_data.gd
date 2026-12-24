@@ -36,7 +36,7 @@ static var _table: DataTable
 ## The table of every unlock site (data/unlock_sites/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/unlock_sites")
+		_table = DataTable.of("res://data/unlock_sites")
 	return _table
 
 

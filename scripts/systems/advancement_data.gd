@@ -120,7 +120,7 @@ static var _blank: AdvancementData
 ## The table of every advancement (data/advancements/), in `order`.
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/advancements")
+		_table = DataTable.of("res://data/advancements")
 	return _table
 
 

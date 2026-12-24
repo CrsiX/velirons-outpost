@@ -41,7 +41,7 @@ static var _table: DataTable
 ## The table of every scene (data/title_scenes/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/title_scenes")
+		_table = DataTable.of("res://data/title_scenes")
 	return _table
 
 

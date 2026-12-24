@@ -44,7 +44,7 @@ static var _table: DataTable
 ## The table of every summon (data/summons/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/summons")
+		_table = DataTable.of("res://data/summons")
 	return _table
 
 

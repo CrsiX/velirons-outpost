@@ -56,7 +56,7 @@ static var _blank: RelicData
 ## The table of every relic (data/relics/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/relics")
+		_table = DataTable.of("res://data/relics")
 	return _table
 
 

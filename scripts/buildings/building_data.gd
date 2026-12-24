@@ -129,7 +129,7 @@ func new_building() -> Building:
 ## The table of every building kind (data/buildings/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/buildings")
+		_table = DataTable.of("res://data/buildings")
 	return _table
 
 

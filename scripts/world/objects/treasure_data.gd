@@ -58,7 +58,7 @@ func roll(rng: RandomNumberGenerator, scale: float) -> Dictionary:
 ## The table of every treasure kind (data/treasures/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/treasures")
+		_table = DataTable.of("res://data/treasures")
 	return _table
 
 

@@ -18,7 +18,7 @@ static var _table: DataTable
 ## The table of every category's entry (data/damage_categories/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/damage_categories")
+		_table = DataTable.of("res://data/damage_categories")
 	return _table
 
 

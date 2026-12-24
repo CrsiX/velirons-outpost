@@ -5,6 +5,10 @@ extends "res://tests/bot_base.gd"
 ## interaction matters (drag & drop, taps), and the public APIs elsewhere.
 
 const SEED := 20260926
+## Folders of data/ that hold no table of kinds: sub-resources the tables'
+## files point at, single resources and map files; title_scenes is a table but
+## read by the title only (core names no UI class): checked beside them.
+const NOT_TABLES := ["building_levels", "build_queue", "hero", "maps", "title_maps", "title_scenes"]
 
 ## Every game event logged during the run: [level, text].
 var history: Array = []
@@ -1704,7 +1708,7 @@ func _run() -> void:
 	check(panel_rect.get_center().distance_to(vp_center) < 4.0 and hud.end_screen.get_global_rect().size == get_viewport().get_visible_rect().size, "defeat screen is centred and covers the whole screen (%s vs %s)" % [panel_rect.get_center(), vp_center])
 
 	# --- data is never written at runtime (gdscript-gotchas) -------------------------------
-	check(not RelicData.ids().is_empty(), "the data tables load (%d relics)" % RelicData.ids().size())
+	_test_tables()
 	var changed := data_changed()
 	check(changed.is_empty(), "every data resource is unchanged after a game %s" % str(changed))
 
@@ -1713,6 +1717,47 @@ func _run() -> void:
 		print("  - " + f)
 	Engine.time_scale = 1.0
 	get_tree().quit(1 if failures.size() > 0 else 0)
+
+
+## The tables of kinds (DataTable): every folder of data/ that is one is in
+## DataTable.every(), each loads every file of its folder, its ids are unique
+## and come by `order` then id, the list is the table's own read-only one, and
+## an unknown id finds nothing.
+func _test_tables() -> void:
+	var tables := DataTable.every()
+	tables.append(TitleSceneData.table())
+	var dirs: Array[String] = []
+	var bad: Array[String] = []
+	for t in tables:
+		dirs.append(t.dir)
+		var ids := t.ids()
+		var files := Array(ResourceLoader.list_directory(t.dir)).filter(func(f: String) -> bool: return not f.ends_with("/"))
+		var unique := {}
+		for id in ids:
+			unique[id] = true
+		var sorted := ids.duplicate()
+		sorted.sort_custom(func(a: StringName, b: StringName) -> bool:
+			var oa: Variant = t.find(a).get(&"order")
+			var ob: Variant = t.find(b).get(&"order")
+			if oa != null and oa != ob:
+				return int(oa) < int(ob)
+			return String(a) < String(b))
+		var ok := not ids.is_empty() and ids.size() == files.size() and unique.size() == ids.size() and ids == sorted
+		ok = ok and ids.is_read_only() and is_same(ids, t.ids()) and DataTable.of(t.dir) == t
+		ok = ok and ids.all(func(id: StringName) -> bool: return t.has(id) and t.find(id) != null)
+		ok = ok and t.find(&"no_such_kind") == null and not t.has(&"no_such_kind")
+		if not ok:
+			bad.append(t.dir)
+	check(bad.is_empty(), "every table loads each file of its folder, by order then id, read-only, nothing for an unknown id %s" % str(bad))
+	var missing: Array[String] = []
+	for f in ResourceLoader.list_directory("res://data"):
+		var dir := "res://data".path_join(f.trim_suffix("/"))
+		if f.ends_with("/") and not f.trim_suffix("/") in NOT_TABLES and not dir in dirs:
+			missing.append(dir)
+	var unique_dirs := {}
+	for d in dirs:
+		unique_dirs[d] = true
+	check(missing.is_empty() and unique_dirs.size() == dirs.size(), "every table of data/ is in DataTable.every() (%d tables) %s" % [tables.size(), str(missing)])
 
 
 ## The hero: protect, downed and revival, villager jobs, training grounds.

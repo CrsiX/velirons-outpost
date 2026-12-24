@@ -46,7 +46,7 @@ static var _table: DataTable
 ## The table of every attack (data/attacks/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/attacks")
+		_table = DataTable.of("res://data/attacks")
 	return _table
 
 

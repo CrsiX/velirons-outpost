@@ -72,7 +72,7 @@ static func _arts(mix: Array[ZoneArt]) -> Array[String]:
 ## The table of every zone (data/zones/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/zones")
+		_table = DataTable.of("res://data/zones")
 		for id in _table.ids():
 			_keys.append(String(id))
 			_by_index.append(_table.find(id) as ZoneData)

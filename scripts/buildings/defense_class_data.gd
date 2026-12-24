@@ -22,7 +22,7 @@ static var _table: DataTable
 ## The table of every defence class (data/defense_classes/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/defense_classes")
+		_table = DataTable.of("res://data/defense_classes")
 	return _table
 
 

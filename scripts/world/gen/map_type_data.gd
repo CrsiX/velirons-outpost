@@ -45,7 +45,7 @@ func steppe_cap() -> float:
 ## The table of every map type (data/map_types/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/map_types")
+		_table = DataTable.of("res://data/map_types")
 	return _table
 
 

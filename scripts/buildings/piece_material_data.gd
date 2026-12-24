@@ -46,7 +46,7 @@ func scaled_cost(cost: Cost) -> Cost:
 ## The table of every material (data/piece_materials/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/piece_materials")
+		_table = DataTable.of("res://data/piece_materials")
 	return _table
 
 

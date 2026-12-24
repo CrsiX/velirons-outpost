@@ -119,8 +119,18 @@ These are settled; the steps below follow them.
   has an `order` field. Without the registry every call site would build a path
   and `load()` it, and every list of all kinds would scan the folder itself.
   Built in the pilot: `DataTable` (`scripts/core/data_table.gd`) lists and
-  loads one folder; each data class holds one lazily and gives typed static
-  access (`RelicData.find(id)`, `exists(id)`, `ids()`, `table()`).
+  loads one folder; `DataTable.of(dir)` keeps one per folder, and each data
+  class gives typed static access to its own (`RelicData.find(id)`,
+  `exists(id)`, `ids()`, `table()`; GDScript has no generics, so these typed
+  wrappers stay per class, each keeping its table in a static so a lookup
+  doesn't hash the folder's path). A real game reads every table as it starts,
+  behind the loading bar (`DataTable.every()`), so no table is read mid-game;
+  the title backdrop has no bar and reads its tables when first asked, and the
+  title's own table (`TitleSceneData`) is left out, since core names no UI
+  class. A file
+  that doesn't load is left out with an error rather than an assert, since
+  release builds strip asserts. `ids()` hands out the table's own read-only
+  list, not a copy.
 - **Data is never written at runtime.** Loaded Resources are shared and cached:
   `data.hp *= scale` would change every goblin. Per-unit values live on the unit.
   The rule goes into `.claude/rules/gdscript-gotchas.md`, and `sim_bot` checks

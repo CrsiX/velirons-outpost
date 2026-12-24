@@ -40,7 +40,7 @@ static var _table: DataTable
 ## The table of every role (data/civilians/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/civilians")
+		_table = DataTable.of("res://data/civilians")
 	return _table
 
 

@@ -18,7 +18,7 @@ static var _table: DataTable
 ## The table of every family (data/enemy_families/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/enemy_families")
+		_table = DataTable.of("res://data/enemy_families")
 	return _table
 
 

@@ -141,6 +141,8 @@ var wrathwoods: Wrathwoods
 
 
 func _ready() -> void:
+	if backdrop == null:
+		DataTable.every()  # (every table read now, behind the loading bar, never mid-game; the backdrop reads lazily)
 	tutorial_mode = backdrop == null and (Settings.take_tutorial() or tutorial_mode) and not (Net.in_game and Net.is_online()) and test_villages <= 1
 	if tutorial_mode:
 		tutorial = Tutorial.new()
