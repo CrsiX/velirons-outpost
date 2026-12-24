@@ -54,7 +54,7 @@ Bots: `sim_bot` (single player end to end), `military_bot`, `rat_bot`, `hud_bot`
 
 ```
 scripts/
-  core/       config.gd (single tunable values), data_table (a data/<table>/ folder as a registry), atomic_file (crash-safe file writes: saves, campaign progress, map files), settings (autoload), screen_layout ("Layout" autoload), iso, camera_controller, art + generated art_manifest, sfx, build_info
+  core/       config.gd (single tunable values), data_table (a data/<table>/ folder as a registry), atomic_file (crash-safe file writes: saves, campaign progress, map files, the device settings), settings (autoload), screen_layout ("Layout" autoload), iso, camera_controller, art + generated art_manifest, sfx, build_info
   world/      map data and generator (gen/), pathing, fog, layers, objects/ (treasure, camp, unlock site, ruined tower, lair, mine)
   systems/    village (one player's village; economy, population, construction, army, research, hero, event log), commands (every action as a checked command), waves, corpses, stats, siege, aqua, wrathwoods, save_game, game_log
   buildings/  building base (HP, devastation, repairs) and every kind

@@ -4,13 +4,20 @@ extends Node
 
 enum Difficulty { EASY, NORMAL, HARD }
 
-const NAMES := {Difficulty.EASY: "Easy", Difficulty.NORMAL: "Normal", Difficulty.HARD: "Hard"}
+const NAMES: Dictionary[Difficulty, String] = {
+	Difficulty.EASY: "Easy", Difficulty.NORMAL: "Normal", Difficulty.HARD: "Hard",
+}
 ## Order of the title screen's toggle: normal -> hard -> easy -> normal.
-const CYCLE := {Difficulty.NORMAL: Difficulty.HARD, Difficulty.HARD: Difficulty.EASY, Difficulty.EASY: Difficulty.NORMAL}
+const CYCLE: Dictionary[Difficulty, Difficulty] = {
+	Difficulty.NORMAL: Difficulty.HARD, Difficulty.HARD: Difficulty.EASY, Difficulty.EASY: Difficulty.NORMAL,
+}
+
+## What a village name may hold (name_error), compiled once.
+static var _name_chars := RegEx.create_from_string("^[\\p{L}\\p{N} '\\-]+$")
 
 var difficulty := Difficulty.NORMAL
 ## Multiplayer: this player's village name and colour (index into
-## Config.VILLAGE_COLORS), remembered between sessions in user://player.cfg.
+## Config.VILLAGE_COLORS), remembered between sessions in PLAYER_FILE.
 var player_name := ""
 var player_color := 0
 ## The next game is the guided tutorial (set by the title screen, taken by Game).
@@ -25,6 +32,8 @@ var campaign_next := false
 ## null: the difficulty's multipliers for everything).
 var enemy_scale: EnemyScale = null
 
+## The device's own choices (name, colour, UI size, map layers, language),
+## written crash-safe (AtomicFile).
 const PLAYER_FILE := "user://player.cfg"
 ## The player's UI size (one of Config.UI_SCALE_CHOICES; 1 = auto), saved
 ## with the name and colour. Layout applies it.
@@ -36,7 +45,7 @@ var map_layers := {"rings": true, "hp": true, "units": true, "enemies": true}
 
 func _ready() -> void:
 	var cf := ConfigFile.new()
-	if cf.load(PLAYER_FILE) == OK:
+	if cf.parse(AtomicFile.read_text(PLAYER_FILE)) == OK:
 		player_name = str(cf.get_value("player", "name", ""))
 		player_color = clampi(int(cf.get_value("player", "color", 0)), 0, Config.VILLAGE_COLORS.size() - 1)
 		var u := float(cf.get_value("ui", "scale", 1.0))
@@ -46,6 +55,10 @@ func _ready() -> void:
 		if layers is Dictionary:
 			for k: String in map_layers:
 				map_layers[k] = bool((layers as Dictionary).get(k, true))
+	# (No language saved yet: the device's own, if supported.)
+	var lang := str(cf.get_value("ui", "language", OS.get_locale_language()))
+	language = lang if LANGUAGES.has(lang) else LANGUAGES[0]
+	TranslationServer.set_locale(language)
 	_keep_web_storage()
 
 
@@ -65,13 +78,19 @@ func _keep_web_storage() -> void:
 	""", true)
 
 
-func save_player() -> void:
+## Writes the device's choices to PLAYER_FILE; returns "" or why it failed
+## (a failure also shows as a warning in the console).
+func save_player() -> String:
 	var cf := ConfigFile.new()
 	cf.set_value("player", "name", player_name)
 	cf.set_value("player", "color", player_color)
 	cf.set_value("ui", "scale", ui_scale)
 	cf.set_value("ui", "map_layers", map_layers)
-	cf.save(PLAYER_FILE)
+	cf.set_value("ui", "language", language)
+	var err := AtomicFile.write_text(PLAYER_FILE, cf.encode_to_text())
+	if err != "":
+		push_warning("Settings: can't write %s: %s" % [PLAYER_FILE, err])
+	return err
 
 
 ## True once if the title screen asked for the tutorial (then it's cleared).
@@ -108,8 +127,7 @@ static func name_error(n: String) -> String:
 	var t := n.strip_edges()
 	if t.length() < 2 or t.length() > 20:
 		return "The village name needs 2 to 20 characters"
-	var re := RegEx.create_from_string("^[\\p{L}\\p{N} '\\-]+$")
-	if re.search(t) == null:
+	if _name_chars.search(t) == null:
 		return "Only letters, digits, spaces, ' and - please"
 	return ""
 
@@ -178,9 +196,13 @@ func difficulty_name() -> String:
 	return NAMES[difficulty]
 
 
-## Supported languages (English only so far); the settings button shows the flag.
+## Supported languages (English only so far; locale codes for
+## TranslationServer); the settings button shows the flag.
 const LANGUAGES: Array[String] = ["en"]
-const LANGUAGE_INFO := {"en": {"name": "English", "flag": "flag_gb"}}
+const LANGUAGE_INFO: Dictionary[String, Dictionary] = {"en": {"name": "English", "flag": "flag_gb"}}
+## The UI's language (one of LANGUAGES; at first the device's, if supported,
+## else the first), saved with the name and colour and set as
+## TranslationServer's locale.
 var language := "en"
 
 
@@ -196,8 +218,14 @@ func ui_scale_name() -> String:
 	return "Auto" if is_equal_approx(ui_scale, 1.0) else "%d %%" % roundi(ui_scale * 100.0)
 
 
+## Steps the language on (wrapping round); a new one is saved and applied at once.
 func cycle_language() -> void:
-	language = LANGUAGES[(LANGUAGES.find(language) + 1) % LANGUAGES.size()]
+	var next := LANGUAGES[(LANGUAGES.find(language) + 1) % LANGUAGES.size()]
+	if next == language:
+		return
+	language = next
+	TranslationServer.set_locale(language)
+	save_player()
 
 
 func language_name() -> String:

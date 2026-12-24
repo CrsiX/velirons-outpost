@@ -1,7 +1,7 @@
 class_name AtomicFile
 extends RefCounted
 ## Writing a file so that a crash, a kill or a full disk at any point keeps
-## the old one (docs/save-design.md §8.1): saves, campaign progress, map files.
+## the old one (docs/save-design.md §8.1): saves, campaign progress, map files, the device settings.
 ## The new file is written beside it (`.tmp`) and renamed over it. Where a
 ## rename doesn't replace in one step, the old file is set aside (`.bak`)
 ## meanwhile; a write cut off then leaves only the `.bak`, which `on_disk`

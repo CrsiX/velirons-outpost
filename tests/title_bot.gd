@@ -56,6 +56,7 @@ func _run() -> void:
 			bd.play(i)
 		await _scene(i)
 	check(Settings.difficulty == diff and not Settings.tutorial_next, "the settings are untouched")
+	_settings_rules()
 	# Its time over, a random next scene, never the same one twice in a row.
 	var started := [bd.index]
 	bd.scene_started.connect(func(n: int) -> void: started.append(n))
@@ -271,3 +272,20 @@ func _check_version() -> void:
 	title.show_version()
 	check(label != null and not label.visible, "the label is hidden again")
 	BuildInfo.test_stamp = null
+
+
+## The Settings' pure rules: village names (one compiled pattern, asked again
+## and again) and the difficulty's toggle and names. Nothing is written.
+func _settings_rules() -> void:
+	var names_ok := true
+	for _i in 2:
+		names_ok = names_ok and Settings.name_error("Ash-Vale 2") == "" and Settings.name_error("Ørsted's") == ""
+		names_ok = names_ok and Settings.name_error("A") != "" and Settings.name_error("Bad<name>") != ""
+	check(names_ok, "village names: letters, digits, spaces, ' and -, 2 to 20 characters (asked twice)")
+	var seen: Array[Settings.Difficulty] = []
+	var d := Settings.Difficulty.NORMAL
+	for _i in Settings.CYCLE.size():
+		d = Settings.CYCLE[d]
+		seen.append(d)
+	check(seen == [Settings.Difficulty.HARD, Settings.Difficulty.EASY, Settings.Difficulty.NORMAL], "the difficulty toggles normal -> hard -> easy -> normal")
+	check(Settings.difficulty_of(Settings.NAMES[Settings.Difficulty.HARD].to_lower()) == Settings.Difficulty.HARD, "a difficulty's name leads back to it")

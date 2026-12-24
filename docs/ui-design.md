@@ -509,8 +509,10 @@ under it.
     tutorial; a co-op client has neither, the host only Save; a game from the map editor's Play only
     Save.
   - **Log level** (F3 does the same), **UI size** (a factor on the automatic size, saved on the
-    device, applied at once), **Language** (built but hidden: there is no other language yet), the
-    map's type and seed (so the map can be played again).
+    device, applied at once), **Language** (built but hidden: there is no other language yet; at
+    first the device's own if supported, else English; saved on the device and set as the engine's
+    locale, so translations only need adding), the map's type and seed (so the map can be played
+    again).
   - **Back to editor:** only in a game the map editor's Play started; it returns to the editor with
     its map, unsaved changes and undo.
   - **Back to title:** red, asks first; "Leave game" in a networked game.

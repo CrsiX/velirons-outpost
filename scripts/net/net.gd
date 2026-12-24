@@ -550,7 +550,7 @@ func set_resume(path: String) -> String:
 	resume_map = SaveGame.saved_map(r["body"])
 	resume_seen = SaveGame.seen(r["body"])
 	_resume_path = path
-	difficulty = int(h.get("difficulty", difficulty))
+	difficulty = clampi(int(h.get("difficulty", difficulty)), 0, Settings.Difficulty.size() - 1)
 	Settings.difficulty = difficulty as Settings.Difficulty
 	# Villages by name first (the same players as before), then in join order.
 	var ids := players.keys()

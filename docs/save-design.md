@@ -255,8 +255,9 @@ disjoint names (a manual slug never begins with "auto"), so one can never overwr
 The header is uncompressed so the save list never unpacks a body. The body holds only plain
 Dictionaries and Arrays, no objects, so a file can't carry code and the format doesn't depend
 on class layouts. It is written through `AtomicFile` (`scripts/core/atomic_file.gd`, shared with
-the campaign's progress and map files): to a temporary file (`.tmp`) and renamed over the old one, so
-a crash, a kill or a failed rename at any point leaves the previous save intact. Where a rename
+the campaign's progress, map files and the device settings): to a temporary file (`.tmp`) and
+renamed over the old one, so a crash, a kill or a failed rename at any point leaves the previous
+save intact. Where a rename
 replaces the target in one step (POSIX `rename`: Linux, Android's `user://`, the web's
 Emscripten file system) that is all. Godot on Windows renames by deleting the target first and
 then moving, which would leave a moment with no save, so there (`AtomicFile.rename_replaces`) the

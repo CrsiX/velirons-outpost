@@ -706,9 +706,11 @@ func _test_map() -> void:
 	# The toggles, remembered.
 	(m.buttons["enemies"] as Button).button_pressed = false
 	check(not Settings.map_layers["enemies"] and m.buttons["enemies"].modulate.a < 1.0, "a toggle turns its layer off (dimmed)")
+	var saved := Settings.save_player()
 	var cf := ConfigFile.new()
 	cf.load(Settings.PLAYER_FILE)
 	check(cf.get_value("ui", "map_layers", {}).get("enemies", true) == false, "the toggles are remembered on the device")
+	check(saved == "" and cf.get_value("ui", "language", "") == Settings.language, "the settings save without error, the language with them")
 	m.set_layer("enemies", true)
 	check(m.buttons["enemies"].button_pressed and m.buttons["enemies"].modulate.a == 1.0, "and back on")
 	# Enemies only on watched land.
