@@ -16,8 +16,6 @@ signal speed_changed(index: int)
 ## Game speeds the speed button cycles through; 0 = paused.
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0, 0.0]
 
-const VILLAGE_SCRIPT := preload("res://scripts/systems/village.gd")
-
 ## Map type (data/map_types/) and seed; 0 = random seed.
 @export var map_seed := 0  # 0 = random every game
 var map_type := "temperate"
@@ -208,7 +206,7 @@ func _ready() -> void:
 	raid_rng.seed = s  # (raids roll from the map's seed: bot runs repeat)
 	# Villages first (empty), so the world can hand them their buildings.
 	for i in names.size():
-		var v: Village = VILLAGE_SCRIPT.new()
+		var v := Village.new()
 		v.create(self, i, names[i], colors[i])
 		$Systems.add_child(v)
 		villages.append(v)
@@ -267,6 +265,11 @@ func _ready() -> void:
 		else:
 			village.setup()
 		village.population.civilian_lost.connect(func(_c: Civilian) -> void: check_defeat())
+	if villages.size() > 1 and not is_client:
+		# Co-op: a fallen village stands again once it has a villager (its
+		# town hall's side calls check_defeat itself).
+		for village in villages:
+			village.population.changed.connect(check_defeat)
 	if loaded:
 		SaveGame.restore_entities(self, restoring)
 		stats.load_state(restoring["stats"])
@@ -414,8 +417,6 @@ func _process(delta: float) -> void:
 	_info_timer -= delta
 	if _info_timer <= 0.0:
 		_info_timer = 0.25
-		if villages.size() > 1 and not is_client:
-			check_defeat()  # co-op: villages fall and rise again at any time
 		_refresh_info()
 	_through_timer -= delta / maxf(Engine.time_scale, 0.001)
 	if _through_timer <= 0.0 and (selected != null or selected_unit != null):
@@ -1072,7 +1073,7 @@ func check_defeat() -> void:
 	if not villages.all(func(v: Village) -> bool: return v.fallen):
 		return
 	var no_people := population.count() == 0
-	var hall := player_village.hall_text() if player_village != null else "town hall"
+	var hall := player_village.hall_text()
 	var why := "No villagers are left." if no_people else "The %s wasn't repaired in time." % hall
 	events.important("Veliron's Outpost has fallen: %s" % (why.left(1).to_lower() + why.substr(1)).trim_suffix("."))
 	if scenario:
@@ -1146,7 +1147,7 @@ func command(type: String, args: Dictionary = {}, done: Callable = Callable()) -
 
 ## Gives `o` (a Building, unit, corpse or MilitaryUnit) an id that commands and
 ## the co-op Replicator use to refer to it.
-func register(o) -> int:
+func register(o: Object) -> int:
 	var id := _next_nid
 	_next_nid += 1
 	register_as(o, id)
@@ -1155,12 +1156,12 @@ func register(o) -> int:
 
 ## An id both sides know without being told (map objects: OBJECT_NID_BASE +
 ## their index in MapData.objects). Not replicated as an entity.
-func register_fixed(o, id: int) -> void:
+func register_fixed(o: Object, id: int) -> void:
 	_entities[id] = o
 
 
 ## Co-op client: `o` takes the id the host gave it.
-func register_as(o, id: int) -> void:
+func register_as(o: Object, id: int) -> void:
 	_entities[id] = o
 	_next_nid = maxi(_next_nid, id + 1)
 	if o is Node:
@@ -1190,13 +1191,13 @@ func unregister(id: int) -> void:
 
 
 ## The entity with id `id`, or null (unknown, or freed meanwhile).
-func entity(id: int):
-	var o = _entities.get(id)
+func entity(id: int) -> Object:
+	var o: Variant = _entities.get(id)
 	return o if is_instance_valid(o) else null
 
 
 ## Id to put into a command for `o` (0 = none).
-func id_of(o) -> int:
+func id_of(o: Variant) -> int:
 	return o.nid if o != null and is_instance_valid(o) and "nid" in o else 0
 
 
@@ -1277,7 +1278,10 @@ static func locked_kinds() -> Array[StringName]:
 ## What the player calls unit kind or villager role `key` ("Summoner").
 static func kind_name(key: StringName) -> String:
 	var m := MilitaryData.find(key)
-	return m.display_name if m != null else CivilianData.find(key).display_name
+	if m != null:
+		return m.display_name
+	var c := CivilianData.find(key)
+	return c.display_name if c != null else String(key)
 
 
 static func is_locked(key: StringName) -> bool:
@@ -1356,7 +1360,7 @@ func next_id(key: String) -> int:
 
 ## Log name of whoever caused something: "archer 5 on watchtower 2",
 ## "earth elemental 3", "the hero", "goblin 4".
-func who(n) -> String:
+func who(n: Variant) -> String:
 	if not is_instance_valid(n):
 		return "something"
 	if n is Tower:
@@ -1375,14 +1379,14 @@ func workers() -> Array[Civilian]:
 
 ## The village something belongs to (buildings, villagers, the hero, military
 ## units, elementals), or null for enemies, corpses and the like.
-func village_of(n) -> Village:
+func village_of(n: Variant) -> Village:
 	if not is_instance_valid(n):
 		return null
 	if n is MilitaryUnit:
 		return n.village
 	if n is Tower and n.garrison:
 		return n.garrison.village
-	var v = n.get("village")
+	var v: Variant = n.get("village")
 	return v if v is Village else null
 
 
