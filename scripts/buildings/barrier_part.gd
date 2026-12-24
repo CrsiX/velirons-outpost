@@ -52,5 +52,5 @@ func strike_back(source: Node) -> void:
 func warn(source: Node) -> void:
 	var v := building.village
 	var by := building.game.who(source) if source else "enemies"
-	v.toast("The %s is under attack!" % building.noun(), Color("ff9a6a"))
+	v.toast("The %s is under attack!" % building.noun(), UiTheme.THREAT)
 	v.events.info("%s is under attack by %s" % [building.label().capitalize(), by])

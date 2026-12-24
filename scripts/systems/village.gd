@@ -449,7 +449,7 @@ func _end_last_stand(saved: bool) -> void:
 		no_more_stands = false
 		stand_emptied = false
 		events.important("The %s is repaired: %s stands" % [hall_text(), village_name])
-		toast("The %s stands again!" % hall_text(), Color("9fe07a"))
+		toast("The %s stands again!" % hall_text(), UiTheme.RELIEF)
 	else:
 		hall_lost = true
 		if stand_retry:

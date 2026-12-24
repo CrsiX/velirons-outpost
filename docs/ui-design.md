@@ -427,8 +427,11 @@ under it.
   notices, a few at most, each fading by itself in real time (readable at any game speed). They
   never catch taps, so they can't block play. Their colour says what kind of message it is and
   should be one of `UiTheme`'s state colours (a refusal `BAD`, good news `GOLD`, a plain notice
-  `MUTED`, danger in the village `ALARM`, something taken `LOSS`) rather than a colour written at
-  the call; some toasts still write their own.
+  `MUTED`, danger in the village `ALARM`, a threat to its buildings `THREAT`, relief `RELIEF`,
+  water news `WATER`, something taken `LOSS`; floating text over the map the same) rather than a
+  colour written at the call; some floating texts and toasts outside `scripts/systems/` still
+  write their own. The colour itself is passed, not a message kind, because a co-op host sends
+  it to the client as is (`Replicator.toast`).
 - **Picking** (`World.pick_all`, `Game._tap_select`, `Config.PICK_*`): what is under a tap, front to
   back (the y-sorted drawing order), is every stationed unit's figure (just before its post) and
   every building and found map object whose picture has an opaque pixel there

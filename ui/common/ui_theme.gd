@@ -17,6 +17,13 @@ const WARN := Color("f2c230")
 const ALARM := Color("ff7a6a")
 ## Something of the village's was taken (a thief's gold, a rat's food).
 const LOSS := Color("ffb07a")
+## A threat to the village's buildings or goods (under attack, devastated,
+## enemies ahead of a caravan): orange, between ALARM and LOSS.
+const THREAT := Color("ff9a6a")
+## Relief after danger (the town hall stands again): a brighter green than GOOD.
+const RELIEF := Color("9fe07a")
+## News about water (water monsters still in the water).
+const WATER := Color("7ac8ff")
 
 
 static func box(bg: Color, border: Color, border_w: int = 2, radius: int = 8, pad: int = 8) -> StyleBoxFlat:

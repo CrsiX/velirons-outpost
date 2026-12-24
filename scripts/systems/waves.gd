@@ -550,7 +550,7 @@ func _check_water(delta: float) -> void:
 	for v: Village in per:
 		var what := ", ".join(per[v])
 		v.events.important("Water monsters are still out there (%s). The wave ends only when they are dead: build towers by the water" % what)
-		v.toast("Water monsters remain: %s" % what, Color("7ac8ff"))
+		v.toast("Water monsters remain: %s" % what, UiTheme.WATER)
 
 
 ## When the wave's last ones (`left`) are all water-bound (habitat WATER:

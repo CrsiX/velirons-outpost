@@ -408,7 +408,7 @@ func on_devastated(b: Building, source: Node) -> void:
 	game.siege.on_devastated(b)
 	var by := game.who(source) if source != null else "enemies"
 	village.events.important("%s devastated by %s" % [b.label().capitalize(), by])
-	village.toast("%s devastated!" % b.display_name(), Color("ff9a6a"))
+	village.toast("%s devastated!" % b.display_name(), UiTheme.THREAT)
 	if b is TownHall:
 		village.on_hall_devastated()
 	if source is Enemy:

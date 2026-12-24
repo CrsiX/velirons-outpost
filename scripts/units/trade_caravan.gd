@@ -251,7 +251,7 @@ func _process(delta: float) -> void:
 			if at >= 0:
 				_debug("enemy near waypoint %d %s (it is at %d of %d, at %s): turns back" % [at, str(Vector2i(path[at].round())), path_index, path.size(), str(current_tile())])
 				_log_owner(EventLog.Level.INFO, "%s turns back: enemies on the road" % label().capitalize())
-				float_text("Enemies ahead!", Color("ff9a6a"))
+				float_text("Enemies ahead!", UiTheme.THREAT)
 				_head_back()
 	if step_path(delta):
 		_arrive()
