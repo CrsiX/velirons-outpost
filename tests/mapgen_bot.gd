@@ -73,9 +73,17 @@ func _test_ground_and_fluid_tables() -> void:
 			check(ArtManifest.SPRITES.has("bridge_%s_%s" % [g.bridge_style, axis]), "ground %s: its bridge style has %s art" % [id, axis])
 		var i := GroundData.index_of(String(id))
 		check(GroundData.at(i) == g and GroundData.id_at(i) == String(id), "ground %s: found again by its layer index" % id)
-	var named := {&"gravel": ["", "shingle"], &"bare_rock": ["", "limestone", "mossy", "sandstone"], &"cooled_lava": ["", "obsidian"]}
+	var named := {
+		&"gravel": ["", "shingle"],
+		&"bare_rock": ["", "limestone", "mossy", "sandstone"],
+		&"cooled_lava": ["", "obsidian"],
+		&"grassland": ["", "", "", "", "", "oak_floor", "pine_floor"],
+	}
 	for id: StringName in named:
 		check(Array(GroundData.find(id).variant_names) == named[id], "ground %s: its named variants of §4" % id)
+	var grass := GroundData.find(&"grassland")
+	var floors := grass.art(5) == "tile_forest_oak" and grass.art(6) == "tile_forest" and grass.art(0) == "tile_grass_0"
+	check(floors, "grassland keeps its looks and has today's two forest floors as variants 5 and 6")
 	check(GroundData.ids().all(func(id: StringName) -> bool: return GroundData.find(id).slippery == (id == &"ice")), "only ice is slippery (§12.3)")
 
 	var fluids: Array[StringName] = [&"water", &"salt_water", &"sulfur_water", &"hot_spring", &"lava", &"tar"]
@@ -119,8 +127,12 @@ func _test_plant_table() -> void:
 	check(PlantData.STAGES == stages, "the tree stages of §1, in order")
 	check(Config.TREE_STAGE_WOOD.keys() == Array(stages), "every tree stage has its wood share in Config")
 	check(Config.TREE_STAGE_WOOD[&"grown"] == 1.0, "a grown tree gives today's wood")
+	var expected_grounds := _plant_grounds()
 	for id in PlantData.ids():
 		var p := PlantData.find(id)
+		check(expected_grounds.has(id), "plant %s: its grounds are known to this bot" % id)
+		if not expected_grounds.has(id):
+			continue
 		check(p.display_name != "", "plant %s: has a display name" % id)
 		check(not p.grounds.is_empty(), "plant %s: lists its grounds" % id)
 		var known := p.grounds.all(func(g: StringName) -> bool: return GroundData.exists(g))
@@ -130,14 +142,19 @@ func _test_plant_table() -> void:
 		var i := PlantData.index_of(String(id))
 		var found := PlantData.at(i) == p and PlantData.id_at(i) == String(id)
 		check(found, "plant %s: found again by its layer index" % id)
+		var want: Array[StringName] = []
+		want.assign(expected_grounds[id])
+		check(p.grounds == want, "plant %s: on exactly its grounds of the doc" % id)
 		if not p.is_tree:
 			check(_arts_exist(p.arts), "low plant %s: its arts exist" % id)
+			var tiles := p.arts.all(func(a: String) -> bool: return a.begins_with("tile_"))
+			check(p.drawn_as_tile == tiles, "low plant %s: drawn as a tile exactly when its arts are tiles" % id)
 			check(p.walk > 0.0 and p.walk <= 1.0, "low plant %s: walkable" % id)
 			check(not p.blocks(0), "low plant %s: never blocks" % id)
 			continue
 		check(p.group in PlantData.GROUPS or p.group == &"", "tree %s: its group is one of GROUPS" % id)
 		check(p.chop_time > 0.0, "tree %s: has a chop time" % id)
-		check(ArtManifest.SPRITES.has(p.floor_art), "tree %s: its floor art exists" % id)
+		check(not p.drawn_as_tile, "tree %s: drawn as a sprite" % id)
 		var own := p.stand_in_stages.all(func(s: StringName) -> bool: return p.stage_arts.has(s))
 		check(own, "tree %s: stand-ins only for its stages" % id)
 		for s in PlantData.STAGES.size():
@@ -160,24 +177,78 @@ func _test_plant_table() -> void:
 	var groups: Dictionary[StringName, StringName] = {
 		&"oak": &"leaf", &"beech": &"leaf", &"birch": &"leaf", &"willow": &"leaf", &"wild_apple": &"leaf",
 		&"rowan": &"leaf", &"dwarf_birch": &"leaf", &"pine": &"needle", &"spruce": &"needle", &"larch": &"needle",
-		&"fir": &"needle",
+		&"fir": &"needle", &"casuarina": &"needle", &"desert_ironwood": &"leaf", &"mangrove": &"leaf",
+		&"date_palm": &"", &"coconut_palm": &"",
 	}
 	for id in groups:
 		var group := PlantData.find(id).group
-		check(group == groups[id], "tree %s: in the %s group (§11.4, §12.5, §13.5)" % [id, groups[id]])
-	# A few of the doc's decided grounds (the plan's 2026-12-25 decisions).
-	var oak := PlantData.find(&"oak")
-	var pine := PlantData.find(&"pine")
-	var volcanic := oak.grows_on(&"ash") and pine.grows_on(&"cinder") and pine.grows_on(&"cooled_lava")
-	check(volcanic, "oak and pine on the Volcanic's grounds (§9.5)")
-	var frozen := (
-			pine.grows_on(&"snow") and PlantData.find(&"spruce").grows_on(&"tundra")
-			and PlantData.find(&"fir").grows_on(&"bare_rock") and PlantData.find(&"dwarf_birch").grows_on(&"snow")
-	)
-	check(frozen, "pine, spruce, fir and dwarf birch on the Frozen's grounds (§12.5)")
+		check(group == groups[id], "tree %s: in the group '%s' (§11.4, §12.5, §13.5, by look)" % [id, groups[id]])
+	for id in PlantData.ids():
+		var p := PlantData.find(id)
+		if p.is_tree:
+			var dead := p.stage_chop_time(PlantData.stage_index(&"dead"))
+			check(is_equal_approx(dead, p.chop_time * 0.4), "tree %s: a dead one is 0.4 of its chop time" % id)
+	var chops := PlantData.find(&"pine").chop_time == 24.0 and PlantData.find(&"oak").chop_time == 36.0
+	check(chops, "one chop time per species: pine 24 s, oak 36 s")
+	check(PlantData.find(&"oak").art(0, PlantData.stage_index(&"grown")) == "tree_oak", "a grown oak looks as today")
 	var molten := PlantData.ids().any(func(id: StringName) -> bool: return PlantData.find(id).grows_on(&"molten_rock"))
 	check(not molten, "no plant on molten rock (§5)")
+	# Any species can be dead, and a dead tree never stands on bare rock, lava or molten rock (§5).
+	for id in PlantData.ids():
+		var p := PlantData.find(id)
+		check(not p.is_tree or not p.grows_on(&"bare_rock"), "tree %s: never on bare rock (§5)" % id)
 	check(PlantData.find(&"meadow").arts[0] == "tile_meadow_0", "the meadow keeps today's meadow look")
+
+
+## Every plant's grounds (ids in data/grounds/), in the .tres's order: map-model-design.md §8.5, §9.5,
+## §10.4, §11.4, §12.5, §13.5 merged, with the plan's 2026-12-25 decisions (fir, reeds, sulfur grass, the
+## trees on Volcanic and Frozen grounds).
+func _plant_grounds() -> Dictionary[StringName, Array]:
+	return {
+		&"oak": [&"grassland", &"river_soil", &"ash", &"cooled_lava", &"cinder"],
+		&"beech": [&"grassland"],
+		&"birch": [&"grassland", &"heath", &"peat", &"mud"],
+		&"willow": [&"grassland", &"mud"],
+		&"wild_apple": [&"grassland"],
+		&"pine": [
+			&"grassland", &"heath", &"gravel", &"dry_soil", &"snow", &"tundra", &"ash", &"cooled_lava", &"cinder",
+		],
+		&"spruce": [&"grassland", &"heath", &"peat", &"snow", &"tundra"],
+		&"larch": [&"grassland", &"heath", &"gravel"],
+		&"rowan": [&"grassland", &"heath"],
+		&"fir": [&"snow", &"tundra", &"gravel"],
+		&"dwarf_birch": [&"tundra", &"snow"],
+		&"date_palm": [&"sand", &"river_soil"],
+		&"desert_ironwood": [&"sand", &"gravel", &"dry_soil"],
+		&"coconut_palm": [&"sand", &"red_earth", &"grassland"],
+		&"casuarina": [&"sand", &"gravel"],
+		&"mangrove": [&"mud"],
+		&"meadow": [&"grassland", &"river_soil", &"volcanic_soil", &"red_earth"],
+		&"flower_field": [&"grassland", &"river_soil", &"red_earth"],
+		&"scrub": [&"dry_soil", &"sand", &"gravel", &"heath"],
+		&"cactus": [&"sand", &"gravel", &"dry_soil"],
+		&"reeds": [&"mud", &"peat", &"river_soil", &"sand"],
+		&"desert_grass": [&"dry_soil", &"river_soil"],
+		&"sulfur_grass": [&"sulfur_crust", &"volcanic_soil", &"ash"],
+		&"frost_grass": [&"snow", &"tundra"],
+		&"heather": [&"heath", &"peat"],
+		&"bracken": [&"grassland", &"heath"],
+		&"bilberry": [&"heath"],
+		&"cotton_grass": [&"peat", &"mud", &"tundra", &"river_soil"],
+		&"thistles": [&"grassland", &"dry_soil"],
+		&"moss": [&"bare_rock", &"peat"],
+		&"ferns": [&"volcanic_soil", &"cooled_lava", &"grassland", &"mud", &"red_earth"],
+		&"fireweed": [&"ash", &"volcanic_soil"],
+		&"lava_moss": [&"cooled_lava"],
+		&"sea_purslane": [&"sand"],
+		&"beach_naupaka": [&"sand"],
+		&"beach_morning_glory": [&"sand"],
+		&"dune_grass": [&"sand"],
+		&"lichen": [&"bare_rock", &"tundra"],
+		&"arctic_moss": [&"tundra", &"river_soil"],
+		&"crowberry": [&"tundra"],
+		&"dwarf_willow": [&"tundra", &"gravel"],
+	}
 
 
 func _arts_exist(arts: Array[String]) -> bool:

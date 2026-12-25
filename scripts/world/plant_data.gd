@@ -10,6 +10,12 @@ extends Resource
 ##
 ## Not used by the map yet: the map still works through zones (ZoneData) and
 ## its props until the layered map model is built (docs/TODO-map-model-plan.md).
+## A species has one chop time (`chop_time`; §2: a variant never changes
+## behaviour). Today's per-art Config.TREE_CHOP_TIME goes once the map reads
+## PlantData (a later step), so this table is then the one source.
+##
+## How its arts are drawn: a tree's are sprites standing on the tile; a low
+## plant's are tile overlays on the ground (`drawn_as_tile`) or sprites.
 
 ## The tree stages, in the doc's order, as map files write them. Code passes a
 ## stage as its index here, the way a packed plant layer holds it.
@@ -25,12 +31,15 @@ const OPEN_STAGES: Array[StringName] = [&"sapling"]
 ## The tree groups: a wood is of one group (§11.4, §13.5).
 const GROUPS: Array[StringName] = [&"needle", &"leaf"]
 
+static var _table: DataTable
+static var _by_index: Array[PlantData] = []
+static var _keys: Array[String] = []
+
 ## What the player calls it ("Wild apple").
 @export var display_name := ""
 ## A tree species (with a stage), not a low plant.
 @export var is_tree := false
-## A tree's group, one of GROUPS; &"" where the doc gives the species none
-## (the palms, the desert ironwood, the casuarina, the mangrove).
+## A tree's group, one of GROUPS, by look; &"" for the palms.
 @export var group: StringName = &""
 ## The grounds it may stand on (ids in data/grounds/).
 @export var grounds: Array[StringName] = []
@@ -38,14 +47,13 @@ const GROUPS: Array[StringName] = [&"needle", &"leaf"]
 @export var giant_sizes: Array[int] = []
 ## A tree's art of each variant at each of its stages, keyed by stage. The
 ## grown stage's list gives the number of variants; a stage with fewer arts
-## wraps round. Giant stages only with `giant_sizes`.
+## wraps round. Giant stages only with `giant_sizes`. Its lists are
+## PackedStringArray, not Array[String] like `arts`, because a typed
+## dictionary's values can't be a typed array.
 @export var stage_arts: Dictionary[StringName, PackedStringArray] = {}
 ## The tree stages whose arts are stand-ins: the nearest existing art,
 ## borrowed until the species has art of its own at that stage.
 @export var stand_in_stages: Array[StringName] = []
-## A tree's forest floor: the ground art drawn under it (today's
-## ZoneData.forest_floor of the oak and pine woods).
-@export var floor_art := ""
 ## Seconds of chopping a grown tree of the species takes (today's
 ## Config.TREE_CHOP_TIME); its wood follows from it, as today
 ## (Config.FORESTER_MATERIAL_PER_TRIP per Config.FORESTER_CHOP_SESSION). Other
@@ -54,6 +62,10 @@ const GROUPS: Array[StringName] = [&"needle", &"leaf"]
 ## A low plant's art of each variant, in variant order: its length is the
 ## number of variants.
 @export var arts: Array[String] = []
+## A low plant's arts are tile overlays drawn on the ground, as a ground's
+## are (meadow, heath); otherwise sprites standing on the tile (cactus, reeds).
+## Always false for a tree, whose arts are sprites.
+@export var drawn_as_tile := false
 ## A low plant's arts are stand-ins: the nearest existing art, borrowed until
 ## the kind has art of its own.
 @export var arts_stand_in := false
@@ -64,10 +76,6 @@ const GROUPS: Array[StringName] = [&"needle", &"leaf"]
 @export var walk := 1.0
 ## Its place in lists and its index in a map's plant layer.
 @export var order := 0
-
-static var _table: DataTable
-static var _by_index: Array[PlantData] = []
-static var _keys: Array[String] = []
 
 
 ## The table of every plant kind (data/plants/).
@@ -154,11 +162,13 @@ func variants() -> int:
 	return arts.size()
 
 
-## The art of variant `v` (wrapping round), at stage index `stage` for a tree.
-func art(v: int, stage: int = 0) -> String:
+## The art of variant `v` (wrapping round), at stage index `stage` for a tree,
+## which must be a stage it may have (`allows_stage`). A low plant has no stage
+## and ignores it (pass 0).
+func art(v: int, stage: int) -> String:
 	if not is_tree:
 		return arts[posmod(v, arts.size())]
-	_check_stage(stage)
+	assert(allows_stage(stage), "tree stage %s is not allowed here" % STAGES[stage])
 	var list: PackedStringArray = stage_arts[STAGES[stage]]
 	return list[posmod(v, list.size())]
 

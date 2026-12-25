@@ -7,7 +7,7 @@ script = ExtResource("1_plant")
 display_name = "Fir"
 is_tree = true
 group = &"needle"
-grounds = Array[StringName]([&"snow", &"tundra", &"gravel", &"bare_rock"])
+grounds = Array[StringName]([&"snow", &"tundra", &"gravel"])
 stage_arts = Dictionary[StringName, PackedStringArray]({
 &"sapling": PackedStringArray("tree_pine_0", "tree_pine_1", "tree_pine_2"),
 &"young": PackedStringArray("tree_pine_0", "tree_pine_1", "tree_pine_2"),
@@ -17,6 +17,5 @@ stage_arts = Dictionary[StringName, PackedStringArray]({
 &"felled": PackedStringArray("driftwood")
 })
 stand_in_stages = Array[StringName]([&"sapling", &"young", &"grown", &"ancient", &"dead", &"felled"])
-floor_art = "tile_forest"
 chop_time = 24.0
 order = 9

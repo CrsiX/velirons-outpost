@@ -46,9 +46,18 @@ order of work, how each step is run, and the user's decisions on what the spec l
   decoration or road on +2 or -2 (chasm bridges excepted); no road across a cliff.
 - **Decided 2026-12-25 (step 1b):** fir does not grow on bare rock (§5's "no dead tree on bare
   rock" holds). The conversion turns today's dead trees in steppe into dead desert ironwood, in
-  swamp into dead willow, in ash land into dead pines.
+  swamp into dead willow, in ash land and heath into dead pines.
+  Groups by look: casuarina needle, desert ironwood and mangrove leaf, palms no group. Reeds
+  on mud, peat, river soil, sand; sulfur grass on sulfur crust, volcanic soil, ash. One chop
+  time per species (§2: variants never change behaviour): pine 24 s, oak 36 s, dead 0.4 of it;
+  `Config.TREE_CHOP_TIME` goes when the map reads PlantData. The forest floor is a ground
+  variant: grassland has today's two forest floors (`tile_forest_oak`, `tile_forest`) as
+  variants, painted under woods by the conversion and the generator; PlantData has no floor.
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config, listed to the user at the end.
+  Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
+  young 0.5, ancient 2.0, gigantic and felled_gigantic 2.0 / 1.8 per tile, felled 0.9 (dead 0.4
+  approved); tar shallow walk 0.4 (`data/fluids/tar.tres`).
 
 ## How every step is run (decided by the user, 2026-12-25)
 
@@ -82,9 +91,8 @@ order of work, how each step is run, and the user's decisions on what the spec l
 
 Data
 - 1a Ground and fluid tables.
-- 1b Plant table (species, low plants, stages, groups, grounds, giant sizes). A tree species
-  carries the floor art drawn under it (oak `tile_forest_oak`, pine `tile_forest`: today's
-  `ZoneData.forest_floor`); the meadow low plant carries `tile_meadow_*`.
+- 1b Plant table (species, low plants, stages, groups, grounds, giant sizes); the meadow low
+  plant carries `tile_meadow_*`.
 - 1c Structure (footprints included, §4.2) and decoration tables.
 - 1d §14 placement fields on object kinds; new treasure kinds inactive (weight 0) until used;
   camp rosters per map type.
@@ -92,7 +100,8 @@ Data
 
 Model
 - 2a MapData layer storage and queries beside the old fields; LegacyMap fills the layers from the
-  old fields after generation and after reading a file.
+  old fields after generation and after reading a file. Only variants named "" are plain looks:
+  noise-painted variants and repainting never pick a named one (grassland's forest floors).
 - 2b MapModel checks; every generated and built-in map must pass (bots assert it). Rules tied
   to one kind come from data, never a quoted id (coral only under shallow salt water: a field
   on GroundData).
@@ -151,3 +160,5 @@ Last steps
 (Each step adds one line here when its last bot run passes.)
 
 - 1a Ground and fluid tables: `GroundData` (`data/grounds/`), `FluidData` (`data/fluids/`).
+- 1b Plant table: `PlantData` (`data/plants/`), `Config.TREE_STAGE_WOOD`; grassland's forest-floor
+  variants.

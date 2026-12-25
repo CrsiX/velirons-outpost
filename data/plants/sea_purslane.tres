@@ -7,5 +7,6 @@ script = ExtResource("1_plant")
 display_name = "Sea purslane"
 grounds = Array[StringName]([&"sand"])
 arts = Array[String](["tile_meadow_0", "tile_meadow_1", "tile_meadow_2"])
+drawn_as_tile = true
 arts_stand_in = true
 order = 33

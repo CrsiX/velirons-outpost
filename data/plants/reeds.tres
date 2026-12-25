@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_plant")
 display_name = "Reeds"
-grounds = Array[StringName]([&"mud", &"peat", &"river_soil"])
+grounds = Array[StringName]([&"mud", &"peat", &"river_soil", &"sand"])
 arts = Array[String](["reeds"])
 order = 20

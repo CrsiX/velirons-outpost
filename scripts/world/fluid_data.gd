@@ -13,6 +13,10 @@ extends Resource
 ## as its index here (0 shallow, 1 deep), the way a packed fluid layer holds it.
 const DEPTHS: Array[StringName] = [&"shallow", &"deep"]
 
+static var _table: DataTable
+static var _by_index: Array[FluidData] = []
+static var _keys: Array[String] = []
+
 ## What the player calls it ("Hot spring").
 @export var display_name := ""
 ## Fresh water: the small farm bonus beside it, river soil along it (§4.1).
@@ -38,10 +42,6 @@ const DEPTHS: Array[StringName] = [&"shallow", &"deep"]
 @export var arts_stand_in := false
 ## Its place in lists and its index in a map's fluid layer.
 @export var order := 0
-
-static var _table: DataTable
-static var _by_index: Array[FluidData] = []
-static var _keys: Array[String] = []
 
 
 ## The table of every fluid kind (data/fluids/).

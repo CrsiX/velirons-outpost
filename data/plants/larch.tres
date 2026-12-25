@@ -17,6 +17,5 @@ stage_arts = Dictionary[StringName, PackedStringArray]({
 &"felled": PackedStringArray("driftwood")
 })
 stand_in_stages = Array[StringName]([&"sapling", &"young", &"grown", &"ancient", &"dead", &"felled"])
-floor_art = "tile_forest"
 chop_time = 24.0
 order = 7

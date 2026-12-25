@@ -6,6 +6,7 @@
 script = ExtResource("1_plant")
 display_name = "Desert ironwood"
 is_tree = true
+group = &"leaf"
 grounds = Array[StringName]([&"sand", &"gravel", &"dry_soil"])
 stage_arts = Dictionary[StringName, PackedStringArray]({
 &"sapling": PackedStringArray("tree_oak", "tree_oak_1", "tree_oak_2"),
@@ -16,6 +17,5 @@ stage_arts = Dictionary[StringName, PackedStringArray]({
 &"felled": PackedStringArray("driftwood")
 })
 stand_in_stages = Array[StringName]([&"sapling", &"young", &"grown", &"ancient", &"dead", &"felled"])
-floor_art = "tile_forest_oak"
 chop_time = 36.0
 order = 12

@@ -541,8 +541,9 @@ const TREE_CHOP_TIME: Dictionary[String, float] = {"tree_pine_0": 20.0, "tree_pi
 ## The coming map model's trees (PlantData, docs/map-model-design.md §5): each
 ## tree stage's share of its species' PlantData.chop_time, and so of its wood
 ## (grown is today's tree). Giant stages per tile of the giant, so a giant's wood
-## scales with its size; felled is a fallen tree with all its wood left. Not used
-## by the map yet.
+## scales with its size. The felled stages are what is left after the fall (a
+## tree falls at the first stroke, which takes a little of it), so a generated
+## map's untouched fallen log holds that much. Not used by the map yet.
 const TREE_STAGE_WOOD: Dictionary[StringName, float] = {
 	&"sapling": 0.0, &"young": 0.5, &"grown": 1.0, &"ancient": 2.0,
 	&"gigantic": 2.0, &"felled_gigantic": 1.8, &"dead": 0.4, &"felled": 0.9,

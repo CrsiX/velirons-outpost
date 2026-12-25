@@ -7,5 +7,6 @@ script = ExtResource("1_plant")
 display_name = "Arctic moss"
 grounds = Array[StringName]([&"tundra", &"river_soil"])
 arts = Array[String](["tile_grass_dark_0", "tile_grass_dark_1"])
+drawn_as_tile = true
 arts_stand_in = true
 order = 38

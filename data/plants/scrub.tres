@@ -7,6 +7,7 @@ script = ExtResource("1_plant")
 display_name = "Scrub"
 grounds = Array[StringName]([&"dry_soil", &"sand", &"gravel", &"heath"])
 arts = Array[String](["tile_heath_0", "tile_heath_1"])
+drawn_as_tile = true
 arts_stand_in = true
 walk = 0.9
 order = 18

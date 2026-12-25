@@ -183,7 +183,7 @@ For now, and possibly changed later:
 
 | Ground | Fertility | What it is | Map types |
 |---|---|---|---|
-| Grassland | 1 | the green ground; gardens and parks in a city | Temperate, Highlands, Coast, city |
+| Grassland | 1 | the green ground; gardens and parks in a city; its forest floors (under woods) are variants | Temperate, Highlands, Coast, city |
 | River soil | 1 | dark soil, only along fresh water in otherwise barren land | any |
 | Dry soil | 0.4 | hard, dusty earth; scrubland where scrub covers it | Desert, Highlands |
 | Heath | 0.3 | | Highlands, Temperate |
@@ -1090,8 +1090,9 @@ and the scenario docs are updated when this is built.
   (steppe becomes sand, oak woods become grassland with oaks, and so on). A city's houses on
   mountain tiles become house structures on level-0 cobbles. Old decorations split: cacti and
   reeds become plants; boulders, lava rock, charred stumps and city rubble become decorations;
-  dead trees in ash land become dead pines, in steppe (sand) dead desert ironwood, in swamp
-  (mud) dead willow.
+  dead trees in ash land and heath become dead pines, in steppe (sand) dead desert ironwood, in
+  swamp (mud) dead willow. Today's forest floors become grassland variants painted under the
+  woods.
 - The file's other parts: a village's `pieces` become `buildings` (finished, full HP, upgrade
   1 unless the old file says otherwise), the villages' spawn lists and `water_spawns` become
   `spawns`, `volcanoes` become volcano structures; `crossings`, `beach`, `village_links` and lagoons

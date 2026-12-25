@@ -7,5 +7,6 @@ script = ExtResource("1_plant")
 display_name = "Beach naupaka"
 grounds = Array[StringName]([&"sand"])
 arts = Array[String](["tile_heath_0", "tile_heath_1"])
+drawn_as_tile = true
 arts_stand_in = true
 order = 34
