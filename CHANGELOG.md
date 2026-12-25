@@ -1,5 +1,14 @@
 # Changelog
 
+## Version v0.2.2
+
+- Added the military unit Death Priest
+- Complete the new map model design
+- Fixed various bugs across the entire code base
+- Ice mage now does AoE splash effects
+- Large enemy refactoring
+- Bumped the save format, so old saves won't load anymore
+
 ## Version v0.2.1
 
 - Added new advancements
