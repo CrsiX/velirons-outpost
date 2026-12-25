@@ -30,6 +30,10 @@ static var _keys: Array[String] = []
 @export var has_mountain_art := false
 ## Slippery underfoot: units slide on it (only ice, §12.3). Not used yet.
 @export var slippery := false
+## Chars what stands on it: a kind with a charred look (`charred_arts` of a
+## structure, a decoration, a tree's dead and felled stages) is drawn charred on
+## it (§4.2, §5, §5.1: ash). Not drawn yet.
+@export var chars := false
 ## The tile art of each variant, in variant order: its length is the number of
 ## variants (a higher variant number wraps round, §2).
 @export var arts: Array[String] = []

@@ -37,6 +37,9 @@ func _run() -> void:
 	_test_context()
 	_test_ground_and_fluid_tables()
 	_test_plant_table()
+	_test_structure_table()
+	_test_decoration_table()
+	_test_charred_looks()
 	_test_map_data()
 	_test_determinism()
 	_test_pathing()
@@ -109,9 +112,12 @@ func _test_ground_and_fluid_tables() -> void:
 	check(_orders_unique(FluidData.table()), "no two fluids share an order (the data sets the list order)")
 	check(FluidData.index_of("no_such_kind") == -1, "an unknown fluid has no layer index")
 	var fluid_indices: Array[int] = []
+	# No water lilies on a hot spring or lava (§5.1, §6): exactly these two are hot.
+	var hot: Array[StringName] = [&"hot_spring", &"lava"]
 	for id in FluidData.ids():
 		var f := FluidData.find(id)
 		check(f.display_name != "", "fluid %s: has a display name" % id)
+		check(f.hot == (id in hot), "fluid %s: hot exactly if a hot spring or lava (§5.1, §6)" % id)
 		for depth in FluidData.DEPTHS.size():
 			check(_arts_exist(f.arts(depth)), "fluid %s: its %s arts exist" % [id, FluidData.DEPTHS[depth]])
 		fluid_indices.append(FluidData.index_of(String(id)))
@@ -200,6 +206,141 @@ func _test_plant_table() -> void:
 			else:
 				check(not p.stage_arts.has(stage), "tree %s: no arts for the %s stage it can't have" % [id, stage])
 	check(_indices_ok(plant_indices, PlantData.count()), "the plants' layer indices are 0..count()-1, each once")
+
+
+## The structure table (docs/map-model-design.md §4.2 and every map type's structures): every kind the doc
+## names loads (map files refer to these ids; landmarks are structures, in the same table), their grounds
+## are in data/grounds/, their arts exist, and the rules of §4.2 hold: what blocks, which kinds cover
+## several tiles, the levels the doc ties to a kind. Which grounds or art each kind has is the data's
+## (data/structures/), not copied here.
+func _test_structure_table() -> void:
+	var kinds: Array[StringName] = [
+		&"house", &"ruined_house", &"city_wall", &"well", &"statue", &"fountain", &"market_stall", &"cart",
+		&"ruined_fishing_hut", &"ruined_croft", &"ruined_stone_hut", &"ruined_farmstead", &"abandoned_stable",
+		&"volcano", &"lighthouse_ruin", &"hill_fort_ruin", &"ruined_watermill", &"ice_locked_ship",
+	]
+	for id in kinds:
+		check(StructureData.exists(id), "structure %s (§4.2) is in data/structures/" % id)
+	check(_orders_unique(StructureData.table()), "no two structures share an order (the data sets the list order)")
+	check(StructureData.index_of("no_such_kind") == -1, "an unknown structure has no layer index")
+	# Short lists the spec states as rules (§4.2): only the market stall and the cart don't block; the
+	# kinds of several tiles (landmarks) are exactly these.
+	var open: Array[StringName] = [&"market_stall", &"cart"]
+	var landmarks: Array[StringName] = [
+		&"volcano", &"lighthouse_ruin", &"hill_fort_ruin", &"ruined_watermill", &"ice_locked_ship",
+	]
+	# §4.2 ties a level to the volcano (+2 only) and the hill fort (upland only); every other kind stands
+	# on any walkable level (-1 to +1).
+	var walkable: Array[int] = [-1, 0, 1]
+	var tied: Dictionary[StringName, int] = {&"volcano": 2, &"hill_fort_ruin": 1}
+	var indices: Array[int] = []
+	for id in StructureData.ids():
+		var s := StructureData.find(id)
+		check(s.display_name != "", "structure %s: has a display name" % id)
+		check(not s.grounds.is_empty(), "structure %s: lists its grounds" % id)
+		var known := s.grounds.all(func(g: StringName) -> bool: return GroundData.exists(g))
+		check(known, "structure %s: its grounds are in data/grounds/" % id)
+		check(_arts_exist(s.arts), "structure %s: its arts exist" % id)
+		check(s.footprint.x >= 1 and s.footprint.y >= 1, "structure %s: covers at least one tile" % id)
+		check(s.blocks != (id in open), "structure %s: blocks unless it is a market stall or a cart (§4.2)" % id)
+		check(s.is_landmark() == (id in landmarks), "structure %s: covers several tiles as §4.2 says" % id)
+		for level in range(-2, 3):
+			var allowed: bool = level == tied[id] if tied.has(id) else level in walkable
+			check(s.allows_level(level) == allowed, "structure %s: level %d allowed as §4.2 says" % [id, level])
+		indices.append(StructureData.index_of(String(id)))
+	check(_indices_ok(indices, StructureData.count()), "the structures' layer indices are 0..count()-1, each once")
+	# The §15.2 conversion: a city's houses become houses on level-0 cobbles; today's volcanoes, each
+	# covering 3x3 tiles (MapData.volcanoes), become volcano structures.
+	var house := StructureData.find(&"house")
+	check(house.stands_on(&"cobbles") and house.allows_level(0), "a house can stand on level-0 cobbles (§15.2)")
+	check(StructureData.find(&"volcano").footprint == Vector2i(3, 3), "a volcano covers 3x3 tiles, as today's")
+
+
+## The decoration table (docs/map-model-design.md §5.1 and every map type's decorations): every kind the
+## doc names loads (map files' `decor` layer refers to these ids), their grounds are in data/grounds/,
+## their arts exist, and the rules of §5.1 hold: the boulder on any ground, the stumps where trees may
+## stand, the large stump's squares, only the water lilies on a fluid. Which grounds or art each kind has
+## is the data's (data/decorations/), not copied here.
+func _test_decoration_table() -> void:
+	var kinds: Array[StringName] = [
+		&"boulder", &"pebbles", &"bones", &"animal_skull", &"lava_rock", &"fumarole", &"stump", &"large_stump",
+		&"rubble", &"shells", &"driftwood", &"coconuts", &"starfish", &"wreck_debris", &"fallen_branches",
+		&"mushrooms", &"cairn", &"snowdrift", &"ice_shards", &"icicle_rocks", &"frozen_bones", &"mammoth_tusks",
+		&"water_lilies",
+	]
+	for id in kinds:
+		check(DecorationData.exists(id), "decoration %s (§5.1) is in data/decorations/" % id)
+	check(_orders_unique(DecorationData.table()), "no two decorations share an order (the data sets the list order)")
+	check(DecorationData.index_of("no_such_kind") == -1, "an unknown decoration has no layer index")
+	var indices: Array[int] = []
+	for id in DecorationData.ids():
+		var d := DecorationData.find(id)
+		check(d.display_name != "", "decoration %s: has a display name" % id)
+		check(d.any_ground or d.tree_grounds or not d.grounds.is_empty(), "decoration %s: lists its grounds" % id)
+		var known := d.grounds.all(func(g: StringName) -> bool: return GroundData.exists(g))
+		check(known, "decoration %s: its grounds are in data/grounds/" % id)
+		check(_arts_exist(d.arts), "decoration %s: its arts exist" % id)
+		check(d.on_fluid == (id == &"water_lilies"), "decoration %s: only the water lilies lie on a fluid (§5.1)" % id)
+		check(d.forms_squares == (id == &"large_stump"), "decoration %s: only the large stump forms squares" % id)
+		indices.append(DecorationData.index_of(String(id)))
+	check(_indices_ok(indices, DecorationData.count()), "the decorations' layer indices are 0..count()-1, each once")
+	# A stump lies on any ground a tree may stand on, and nowhere else; a large stump as a stump; a
+	# boulder on any ground (§5.1).
+	var tree_ground: Dictionary[StringName, bool] = {}
+	for id in PlantData.ids():
+		var p := PlantData.find(id)
+		if p.is_tree:
+			for g in p.grounds:
+				tree_ground[g] = true
+	var stump := DecorationData.find(&"stump")
+	var large := DecorationData.find(&"large_stump")
+	var boulder := DecorationData.find(&"boulder")
+	for g in GroundData.ids():
+		check(stump.lies_on(g) == tree_ground.has(g), "a stump lies on %s exactly if a tree may (§5.1)" % g)
+		check(large.lies_on(g) == stump.lies_on(g), "a large stump lies on %s as a stump does (§5.1)" % g)
+		check(boulder.lies_on(g), "a boulder lies on %s, as on any ground (§5.1)" % g)
+	# The §15.2 conversion: boulders, lava rock, charred stumps (ash land) and city rubble become
+	# decorations where they lie today.
+	check(DecorationData.find(&"lava_rock").lies_on(&"ash"), "lava rock lies on ash (§15.2)")
+	check(stump.lies_on(&"ash"), "a stump lies on ash, as today's charred stumps (§15.2)")
+	check(DecorationData.find(&"rubble").lies_on(&"cobbles"), "rubble lies on cobbles, as today's city rubble (§15.2)")
+
+
+## The charred looks (docs/map-model-design.md §4.2, §5 "Burnt", §5.1): some ground chars what stands on it
+## (GroundData.chars), and every kind the doc draws charred can show it: the ruined house and the stumps
+## have charred arts and may stand on a ground that chars, and every tree species that may stand on such
+## a ground has charred arts for each charred stage. Every charred art named exists. Which ground chars
+## and which art is drawn is the data's.
+func _test_charred_looks() -> void:
+	var charring: Array[StringName] = []
+	for id in GroundData.ids():
+		if GroundData.find(id).chars:
+			charring.append(id)
+	check(not charring.is_empty(), "some ground chars what stands on it (§5: ash)")
+	var house := StructureData.find(&"ruined_house")
+	check(_arts_exist(house.charred_arts), "the ruined house has charred arts that exist (§4.2)")
+	check(charring.any(house.stands_on), "a ruined house may stand on a ground that chars (§4.2)")
+	for id: StringName in [&"stump", &"large_stump"]:
+		var d := DecorationData.find(id)
+		check(_arts_exist(d.charred_arts), "decoration %s: has charred arts that exist (§5.1)" % id)
+		check(charring.any(d.lies_on), "decoration %s: may lie on a ground that chars (§5.1)" % id)
+	for id in StructureData.ids():
+		var s := StructureData.find(id)
+		check(s.charred_arts.is_empty() or _arts_exist(s.charred_arts), "structure %s: its charred arts exist" % id)
+	for id in DecorationData.ids():
+		var d := DecorationData.find(id)
+		check(d.charred_arts.is_empty() or _arts_exist(d.charred_arts), "decoration %s: its charred arts exist" % id)
+	for id in PlantData.ids():
+		var p := PlantData.find(id)
+		var on_charring := p.is_tree and charring.any(p.grows_on)
+		check(p.is_tree or p.charred_arts.is_empty(), "plant %s: a low plant has no charred arts (§5)" % id)
+		for stage in PlantData.CHARRED_STAGES:
+			var arts: Array[String] = []
+			arts.assign(p.charred_arts.get(stage, PackedStringArray()))
+			var ok := _arts_exist(arts) if on_charring else arts.is_empty() or _arts_exist(arts)
+			check(ok, "plant %s: charred %s arts exist where it may stand on a ground that chars (§5)" % [id, stage])
+		var stages_ok := p.charred_arts.keys().all(func(st: StringName) -> bool: return st in PlantData.CHARRED_STAGES)
+		check(stages_ok, "plant %s: charred arts only for the charred stages (§5)" % id)
 
 
 func _arts_exist(arts: Array[String]) -> bool:

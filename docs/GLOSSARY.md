@@ -83,6 +83,9 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Fluid**: water, salt water, sulfur water, hot spring, lava or tar, lying on a tile's ground at one of two depths (shallow, deep); **fresh water** is the plain water kind. `FluidData` (`data/fluids/`), `map-model-design.md` §6 (the map does not use it yet).
 - **Plant**: a tree species (oak, pine, ...) with a tree stage, or a low plant (meadow, scrub, cactus, ...), standing only on its listed grounds. `PlantData` (`data/plants/`), `map-model-design.md` §5 (the map does not use it yet).
 - **Tree stage**: sapling, young, grown, ancient, gigantic, felled_gigantic, dead or felled; a sapling doesn't block the way, the giant stages need a species with giant sizes (the oak). `PlantData.STAGES`, `map-model-design.md` §5 (the map does not use it yet).
+- **Structure / landmark**: a fixed piece of scenery on one tile or a block of tiles (a city's house, a volcano), with no HP; neither a building nor a map object. A **landmark** is only a word for a structure of several tiles. `StructureData` (`data/structures/`), `map-model-design.md` §4.2 (the map does not use it yet).
+- **Decoration**: a small, non-living, walkable thing on a tile (a boulder, bones); only a look, cleared by a building. `DecorationData` (`data/decorations/`), `map-model-design.md` §5.1 (the map does not use it yet).
+- **Charred look**: how a ruined house, a stump or a dead or felled tree is drawn on a ground that chars things (ash); a look only, not a kind or a stage. `GroundData.chars`, the kinds' `charred_arts`, `map-model-design.md` §4.2, §5, §5.1 (not drawn yet).
 - **Baked map**: a map saved beforehand for the title backdrop.
 
 ## Hero

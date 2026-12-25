@@ -28,6 +28,9 @@ const GIANT_STAGES: Array[StringName] = [&"gigantic", &"felled_gigantic"]
 ## The stages that don't block the way (a sapling can be built over); every
 ## other stage blocks.
 const OPEN_STAGES: Array[StringName] = [&"sapling"]
+## The tree stages drawn charred on a ground that chars (§5 "Burnt"): a dead
+## or a felled tree.
+const CHARRED_STAGES: Array[StringName] = [&"dead", &"felled"]
 ## The tree groups: a wood is of one group (§11.4, §13.5).
 const GROUPS: Array[StringName] = [&"needle", &"leaf"]
 
@@ -72,6 +75,14 @@ static var _keys: Array[String] = []
 ## The name of each named variant, by variant index; empty when it has none
 ## (the flower field's colours, §13.5). Otherwise as long as its variants.
 @export var variant_names: Array[String] = []
+## A tree's charred look at each of CHARRED_STAGES, keyed by stage, drawn
+## instead of `stage_arts` on a ground that chars (GroundData.chars; §5
+## "Burnt"): wrapping round as `stage_arts` do. Needed only by a species that
+## may stand on such a ground; empty otherwise and for a low plant.
+@export var charred_arts: Dictionary[StringName, PackedStringArray] = {}
+## Its charred arts are stand-ins: the nearest existing art, borrowed until the
+## species has charred art of its own.
+@export var charred_arts_stand_in := false
 ## A low plant's walking speed factor (trees block the way).
 @export var walk := 1.0
 ## Its place in lists and its index in a map's plant layer.
@@ -170,6 +181,16 @@ func art(v: int, stage: int) -> String:
 		return arts[posmod(v, arts.size())]
 	assert(allows_stage(stage), "tree stage %s is not allowed here" % STAGES[stage])
 	var list: PackedStringArray = stage_arts[STAGES[stage]]
+	return list[posmod(v, list.size())]
+
+
+## A tree's charred art of variant `v` (wrapping round) at stage index `stage`,
+## which must be one of CHARRED_STAGES that it has `charred_arts` for: drawn on
+## a ground that chars (GroundData.chars).
+func charred_art(v: int, stage: int) -> String:
+	_check_stage(stage)
+	assert(charred_arts.has(STAGES[stage]), "no charred arts at tree stage %s" % STAGES[stage])
+	var list: PackedStringArray = charred_arts[STAGES[stage]]
 	return list[posmod(v, list.size())]
 
 

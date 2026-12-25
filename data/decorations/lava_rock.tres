@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://cr727kc3hvbt1"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Lava rock"
+grounds = Array[StringName]([&"cooled_lava", &"ash", &"cinder"])
+arts = Array[String](["lava_rock"])
+order = 4

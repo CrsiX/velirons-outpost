@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://diqqu2y1qergr"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Shells"
+grounds = Array[StringName]([&"sand"])
+arts = Array[String](["boulder_1"])
+arts_stand_in = true
+order = 9

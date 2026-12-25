@@ -55,6 +55,15 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   `Config.TREE_CHOP_TIME` goes when the map reads PlantData. The forest floor is a ground
   variant: grassland has today's two forest floors (`tile_forest_oak`, `tile_forest`) as
   variants, painted under woods by the conversion and the generator; PlantData has no floor.
+- **Decided 2026-12-25 (step 1c):** the city wall section's id is `city_wall`. A structure the
+  doc ties to no level stands on any walkable level (-1 to +1). `DataTable.every()` lists the
+  five map-model tables (grounds, fluids, plants, structures, decorations). Non-square
+  structures never turn: one footprint, as written. Charred looks come from a `GroundData` field
+  (`chars`, set for ash); the kinds drawn charred (the ruined house, the stumps, a tree species'
+  dead and felled stages where it may stand on such a ground; a felled giant is not drawn
+  charred) carry charred arts, stand-ins allowed; no code names the ash. A road may share a tile with a one-tile structure only if it
+  doesn't block (market stall, cart), never with a blocking one or one of several tiles (load
+  checks in 2b). A large stump's n×n size is any size some species' giants may have.
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
@@ -180,7 +189,7 @@ Last steps
 
 ## Where the work stands
 
-Next step: **1c**. Start it only when the user says to go on.
+Next step: **1d**. Start it only when the user says to go on.
 
 ## Done so far
 
@@ -190,3 +199,7 @@ Next step: **1c**. Start it only when the user says to go on.
 - 1b Plant table: `PlantData` (`data/plants/`), `Config.TREE_STAGE_WOOD`; grassland's forest-floor
   variants.
 - Tests of the 1a / 1b tables reworked to check rules, not copies (see "Working notes").
+- 1c Structure and decoration tables: `StructureData` (`data/structures/`, footprints, levels,
+  blocking; landmarks are structures), `DecorationData` (`data/decorations/`); charred looks
+  (`GroundData.chars`, `charred_arts` on structures, decorations and trees); the five map-model
+  tables in `DataTable.every()`.

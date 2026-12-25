@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://bplhcrui4loi4"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Water lilies"
+any_ground = true
+on_fluid = true
+arts = Array[String](["reeds"])
+arts_stand_in = true
+order = 22

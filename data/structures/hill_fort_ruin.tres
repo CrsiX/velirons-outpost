@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="StructureData" format=3 uid="uid://b51lik2bqs3s0"]
+
+[ext_resource type="Script" path="res://scripts/world/structure_data.gd" id="1_structure"]
+
+[resource]
+script = ExtResource("1_structure")
+display_name = "Hill-fort ruin"
+footprint = Vector2i(3, 3)
+grounds = Array[StringName]([&"grassland", &"heath", &"bare_rock"])
+levels = Array[int]([1])
+arts = Array[String](["ruins"])
+arts_stand_in = true
+order = 15

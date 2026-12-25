@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StructureData" format=3 uid="uid://djg2onbtdciuq"]
+
+[ext_resource type="Script" path="res://scripts/world/structure_data.gd" id="1_structure"]
+
+[resource]
+script = ExtResource("1_structure")
+display_name = "Ruined stone hut"
+grounds = Array[StringName]([&"snow", &"tundra", &"gravel"])
+arts = Array[String](["granite_hut_ruin"])
+arts_stand_in = true
+order = 10

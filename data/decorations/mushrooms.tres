@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://b7gea012jph3e"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Mushrooms"
+grounds = Array[StringName]([&"grassland", &"peat"])
+arts = Array[String](["stump_charred"])
+arts_stand_in = true
+order = 15

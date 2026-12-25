@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://dsb3y3fyej3hp"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Fallen branches"
+grounds = Array[StringName]([&"grassland", &"heath"])
+arts = Array[String](["driftwood"])
+arts_stand_in = true
+order = 14
