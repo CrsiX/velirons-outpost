@@ -21,8 +21,13 @@ var game: Game
 var wave := 0
 ## Countdown to the next wave; negative while a wave is running.
 var countdown := -1.0
-## Tests / debugging: the countdown stands still (calling a wave still works).
+## The countdown stands still (calling a wave still works): a scenario or the
+## tutorial holding wave 1 back, or a test or debugging.
 var hold := false
+## The countdown stands still while a scenario's cutscene plays (set by
+## ScenarioRunner._play). Its own flag, so the end of a scene leaves `hold` as
+## the scenario set it meanwhile.
+var cutscene_hold := false
 ## The tutorial: the player can't call a wave (the tutorial starts it).
 var call_locked := false
 ## Scripted waves (the tutorial's, a scenario's), used up first:
@@ -500,7 +505,7 @@ func _process(delta: float) -> void:
 	if game.is_client:
 		return
 	if countdown > 0.0:
-		if hold:
+		if hold or cutscene_hold:
 			return
 		countdown -= delta
 		if countdown <= 0.0:
