@@ -89,7 +89,7 @@ def main():
     rubble()
     # Tower levels 1-3 share one canvas so sprites line up when a tower levels up.
     for lvl in (1, 2, 3):
-        suffix = "" if lvl == 1 else "_%d" % lvl
+        suffix = "" if lvl == 1 else f"_{lvl}"
         wt = wall_tower(level=lvl)
         wt.pts = wall_tower(level=3).pts[:]
         wt.save("wall_tower" + suffix, extra={"platform": 78})
@@ -274,7 +274,7 @@ def main():
     riders()  # (after the riders' own sprites: it seats them)
     check_flags()
     write_manifest()
-    print("generated %d sprites" % len(manifest))
+    print(f"generated {len(manifest)} sprites")
 
 
 if __name__ == "__main__":

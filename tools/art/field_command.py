@@ -36,7 +36,8 @@ def _deck_z(level):
 def _mix(c0, c1, f):
     a = [int(c0[i:i + 2], 16) for i in (1, 3, 5)]
     b = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
-    return "#%02x%02x%02x" % tuple(round(x + (y - x) * f) for x, y in zip(a, b))
+    r, g, b = (round(x + (y - x) * f) for x, y in zip(a, b))
+    return f"#{r:02x}{g:02x}{b:02x}"
 
 
 def _outline():
@@ -49,15 +50,17 @@ def _outline():
     out = []
     for k in range(3):  # the front, three sheets
         g0, g1 = xa + (xb - xa) * k / 3, xa + (xb - xa) * (k + 1) / 3
-        out.append(((g0, y1), (g1, y1), (0.0, 1.0), [(g1, ym), (g0, ym)], "front%d" % k))
+        out.append(((g0, y1), (g1, y1), (0.0, 1.0), [(g1, ym), (g0, ym)], f"front{k}"))
     for cx, t0 in ((xb, 90.0), (xa, -90.0)):  # the right end, then the left, each round from front to back
         for k in range(GORES):
             ta, tb = math.radians(t0 - 180.0 * k / GORES), math.radians(t0 - 180.0 * (k + 1) / GORES)
             tm = (ta + tb) / 2
             n = (math.cos(tm) / END, math.sin(tm) / rd)
             ln = math.hypot(*n)
-            out.append(((cx + END * math.cos(ta), ym + rd * math.sin(ta)), (cx + END * math.cos(tb), ym + rd * math.sin(tb)),
-                        (n[0] / ln, n[1] / ln), [(cx, ym)], "%s%d" % ("right" if cx == xb else "left", k)))
+            side = "right" if cx == xb else "left"
+            out.append(((cx + END * math.cos(ta), ym + rd * math.sin(ta)),
+                        (cx + END * math.cos(tb), ym + rd * math.sin(tb)),
+                        (n[0] / ln, n[1] / ln), [(cx, ym)], f"{side}{k}"))
         if cx == xb:
             out.append(((xb, y0), (xa, y0), (0.0, -1.0), [(xa, ym), (xb, ym)], "back"))
     return out
@@ -182,7 +185,8 @@ def _rail(a, front, deck, level):
 def _fire(a, x, y, scale=1.0):
     """Flames in a pot at (x, y), glowing."""
     _glow(a, x, y - 12 * scale, 16 * scale, 11 * scale, GLOW, 0.35)
-    a.poly([(x - 5 * scale, y - 5 * scale), (x + 5 * scale, y - 5 * scale), (x + 3 * scale, y), (x - 3 * scale, y)], IRON, INK, 1)
+    a.poly([(x - 5 * scale, y - 5 * scale), (x + 5 * scale, y - 5 * scale), (x + 3 * scale, y),
+            (x - 3 * scale, y)], IRON, INK, 1)
     a.poly([(x - 3.5 * scale, y - 5 * scale), (x - 1 * scale, y - 13 * scale), (x + 0.5 * scale, y - 9 * scale),
             (x + 2 * scale, y - 16 * scale), (x + 3.5 * scale, y - 5 * scale)], GLOW, "#b8401e", 1)
 
@@ -214,7 +218,8 @@ def _porch(a):
     x, y = P(pm, py1, 0)
     _glow(a, x, y - 12, 12, 10, GLOW, 0.5)
     a.ellipse(x + 3, y - 18, 2.2, 2.6, GLOW, INK, 0.7)  # the lantern
-    a.poly([P(pm - 0.1, py1 + 0.01, 0), P(pm - 0.19, py1 + 0.01, 3), P(pm - 0.05, py1 + 0.01, 25)], CANVAS_D, INK, 1.1)  # the flap, tied back
+    # the flap, tied back
+    a.poly([P(pm - 0.1, py1 + 0.01, 0), P(pm - 0.19, py1 + 0.01, 3), P(pm - 0.05, py1 + 0.01, 25)], CANVAS_D, INK, 1.1)
     fx, fy = P(pm - 0.12, py1 + 0.01, 12)
     a.ellipse(fx, fy, 1.8, 1.4, ROPE, INK, 0.6)
     a.line([P(px0 - 0.02, py1, w - 1), P(pm, py1, pr + 1), P(px1 + 0.02, py1, w - 1)], WOOD_D, 2.4)
@@ -287,20 +292,24 @@ def field_command_ruin():
     a.poly([P(-s, -s), P(s, -s), P(s, s), P(-s, s)], "#2d2a26", INK, 1.0, opacity=0.55)
     c = -HALL_TOWER_BACK
     # the fallen canvas, sagging over what is under it
-    a.poly([P(x0, y0 + 0.1, 0), P(x1 - 0.1, y0, 0), P(x1, -0.1, 6), P(x1 + 0.04, y1, 0), P(x0 + 0.1, y1 + 0.04, 0), P(x0 - 0.04, 0.0, 4)], CANVAS_D)
-    a.poly([P(x0 + 0.05, -0.2, 4), P(c, c, 22), P(x1, -0.1, 6), P(x1 + 0.04, y1, 0), P(x0 + 0.1, y1 + 0.04, 0)], CANVAS_L)
+    a.poly([P(x0, y0 + 0.1, 0), P(x1 - 0.1, y0, 0), P(x1, -0.1, 6), P(x1 + 0.04, y1, 0), P(x0 + 0.1, y1 + 0.04, 0),
+            P(x0 - 0.04, 0.0, 4)], CANVAS_D)
+    a.poly([P(x0 + 0.05, -0.2, 4), P(c, c, 22), P(x1, -0.1, 6), P(x1 + 0.04, y1, 0),
+            P(x0 + 0.1, y1 + 0.04, 0)], CANVAS_L)
     a.poly([P(-0.3, 0.1, 8), P(c, c, 22), P(0.3, -0.2, 10), P(0.4, 0.3, 2)], DYED_D, INK, 1.0)
     for _ in range(9):  # scorch holes
         gx, gy = rng.uniform(x0 + 0.2, x1 - 0.1), rng.uniform(-0.3, y1 - 0.05)
         x, y = P(gx, gy, 5)
         r = rng.uniform(3, 7)
-        a.poly([(x + r * math.cos(k * 1.05) * (0.7 + 0.3 * (k % 2)), y + r * 0.5 * math.sin(k * 1.05)) for k in range(6)], "#1e1813", "#3a2a1c", 0.8)
+        a.poly([(x + r * math.cos(k * 1.05) * (0.7 + 0.3 * (k % 2)),
+                 y + r * 0.5 * math.sin(k * 1.05)) for k in range(6)], "#1e1813", "#3a2a1c", 0.8)
     # the tent poles' charred stumps, the lookout's legs fallen across the canvas
     for gx, gy, h in [(-0.41, -0.15, 30), (0.25, -0.15, 20)]:
         a.box(gx - 0.03, gx + 0.03, gy - 0.03, gy + 0.03, 0, h, "#2a1e15", "#3a2a1c", "#22180f", sw=1.1)
         x, y = P(gx, gy, h)
         a.ellipse(x, y, 2.4, 1.6, "#c04a1e", opacity=0.8)
-    for (ga, gb, za, zb) in [((-0.75, -0.1), (0.0, -0.75), 6, 4), ((-0.6, -0.45), (0.25, 0.15), 10, 3), ((-0.25, 0.3), (0.45, -0.05), 4, 2)]:
+    for (ga, gb, za, zb) in [((-0.75, -0.1), (0.0, -0.75), 6, 4), ((-0.6, -0.45), (0.25, 0.15), 10, 3),
+                             ((-0.25, 0.3), (0.45, -0.05), 4, 2)]:
         p0, p1 = P(ga[0], ga[1], za), P(gb[0], gb[1], zb)
         a.line([p0, p1], INK, 6)
         a.line([p0, p1], "#2a1e15", 4)
@@ -322,14 +331,14 @@ def field_commands():
     """The Field Command's three levels on the hall's one canvas, the deck's
     front rails and the ruin, under the wood hall's names (PieceMaterialData.art_name)."""
     for lvl in (1, 2, 3):
-        name = "wood_town_hall" if lvl == 1 else "wood_town_hall_%d" % lvl
+        name = "wood_town_hall" if lvl == 1 else f"wood_town_hall_{lvl}"
         fc = field_command(lvl)
         fc._track(hall_extent())
         fc.save(name, extra=hall_extra(lvl))
         if lvl >= 2:
             fr = field_command(lvl, front=True)
             fr.pts = fc.pts[:]
-            fr.save("wood_town_hall_front_%d" % lvl)
+            fr.save(f"wood_town_hall_front_{lvl}")
     ru = field_command_ruin()
     ru._track(hall_extent())
     ru.save("wood_town_hall_ruin")

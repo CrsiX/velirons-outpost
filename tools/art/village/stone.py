@@ -27,7 +27,7 @@ def hut(ruin=False):
         a.save("hut_ruin")
         return
     a.shadow(44, 22, cy=4)
-    h, ridge, e = 26, 54, 0.07
+    h, ridge = 26, 54
     a.box(x0, x1, y0, y1, 0, h, "#8c7b62", "#8c7b62", "#6c5e4a")
     # timber framing on the left face
     for t in (0.0, 0.5, 1.0):
@@ -120,7 +120,7 @@ def wall(level=1):
             a.line([P(gx, y1, h + 8), P(gx + 0.16, y1, h + 8), P(gx + 0.16, y0, h + 8)], GOLD, 1.6)
     if level >= 3:
         a.line([P(x0, y1, h), P(x1, y1, h)], GOLD, 1.8)
-    a.save("wall" if level == 1 else "wall_%d" % level)
+    a.save("wall" if level == 1 else f"wall_{level}")
 
 
 def wall_ruin():
@@ -181,7 +181,7 @@ def gate(level=1):
             x, y = P(gx, y1 + 0.02, 28)
             a.ellipse(x, y, 7, 7, GLOW, opacity=0.3)
             a.poly([(x - 2.5, y - 3.5), (x + 2.5, y - 3.5), (x + 2.5, y + 3.5), (x - 2.5, y + 3.5)], GLOW, INK, 0.9)
-    a.save("gate" if level == 1 else "gate_%d" % level)
+    a.save("gate" if level == 1 else f"gate_{level}")
 
 
 def gate_ruin():
@@ -195,7 +195,8 @@ def gate_ruin():
         x, y = P(gx, y1, h)
         a.poly([(x - 6, y), (x - 2, y - 5), (x + 3, y + 1)], "#2a2622", stroke=None)
     # the doors torn out, lying in the opening
-    a.poly([P(-0.2, y1 + 0.02, 0), P(0.12, y1 + 0.05, 0), P(0.16, y1 + 0.32, 0), P(-0.16, y1 + 0.28, 0)], WOOD_D, INK, 1.2)
+    a.poly([P(-0.2, y1 + 0.02, 0), P(0.12, y1 + 0.05, 0), P(0.16, y1 + 0.32, 0),
+            P(-0.16, y1 + 0.28, 0)], WOOD_D, INK, 1.2)
     for t in (0.33, 0.66):
         a.line([P(-0.2 + 0.32 * t, y1 + 0.02, 0), P(-0.16 + 0.32 * t, y1 + 0.29, 0)], "#2b1e14", 1.2)
     a.line([P(0.0, y1, 0), P(0.24, y1 + 0.2, 10)], WOOD, 3)  # a splintered plank
@@ -203,7 +204,9 @@ def gate_ruin():
     for _ in range(7):
         x, y = P(rng.uniform(-0.45, 0.45), rng.uniform(0.2, 0.45))
         _block(a, rng, x, y, rng.uniform(3, 5.5))
-    a.poly([P(-0.36, y1, 24), P(-0.26, y1, 24), P(-0.27, y1, 10), P(-0.32, y1, 15), P(-0.35, y1, 8)], CRIMSON_D, INK, 0.9)  # the torn banner
+    # the torn banner
+    a.poly([P(-0.36, y1, 24), P(-0.26, y1, 24), P(-0.27, y1, 10), P(-0.32, y1, 15),
+            P(-0.35, y1, 8)], CRIMSON_D, INK, 0.9)
     a.save("gate_ruin")
 
 
@@ -265,7 +268,8 @@ def wall_tower(front=False, level=1):
             a.line([P(-s, s, h - 2), P(s, s, h - 2), P(s, -s, h - 2)], "#3a3632", 3)
         if level >= 3:  # second banner, gold trim, a brazier burning on top
             hanging_banner(a, ("right", s), -0.12, 0.08, h - 4, h - 34)
-            a.line([P(-s - 0.03, s + 0.03, h + 4), P(s + 0.03, s + 0.03, h + 4), P(s + 0.03, -s - 0.03, h + 4)], GOLD, 2)
+            a.line([P(-s - 0.03, s + 0.03, h + 4), P(s + 0.03, s + 0.03, h + 4),
+                    P(s + 0.03, -s - 0.03, h + 4)], GOLD, 2)
             for u in (-0.25, 0.0, 0.25):
                 for x, y in (P(u, s, h - 2), P(s, -u, h - 2)):  # studs on both faces' ring
                     a.ellipse(x, y, 1.4, 1.4, GOLD)
@@ -279,7 +283,8 @@ def wall_tower(front=False, level=1):
         merlons(a, s + 0.03, h + 4, True)
         if level >= 3:  # gilded merlon caps
             k = 0.13
-            for gx, gy in [(-s - 0.03, s + 0.03 - k), (-k / 2, s + 0.03 - k), (s + 0.03 - k, s + 0.03 - k), (s + 0.03 - k, -k / 2), (s + 0.03 - k, -s - 0.03)]:
+            for gx, gy in [(-s - 0.03, s + 0.03 - k), (-k / 2, s + 0.03 - k), (s + 0.03 - k, s + 0.03 - k),
+                           (s + 0.03 - k, -k / 2), (s + 0.03 - k, -s - 0.03)]:
                 a.line([P(gx, gy + k, h + 13), P(gx + k, gy + k, h + 13), P(gx + k, gy, h + 13)], GOLD, 1.6)
     return a
 

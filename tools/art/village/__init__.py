@@ -72,10 +72,16 @@ def village_pieces_materials():
     ice_wall_ruin()
     ice_gate_ruin()
     ice_wall_tower_ruin()
-    for prefix, fn, deck in [("wood_", wood_wall_tower, WOOD_DECK), ("sandstone_", sand_wall_tower, 76), ("basalt_", bas_wall_tower, 76),
-                             ("limestone_", lime_wall_tower, 76), ("granite_", gran_wall_tower, 76), ("ice_", ice_wall_tower, 76)]:
+    for prefix, fn, deck in [
+        ("wood_", wood_wall_tower, WOOD_DECK),
+        ("sandstone_", sand_wall_tower, 76),
+        ("basalt_", bas_wall_tower, 76),
+        ("limestone_", lime_wall_tower, 76),
+        ("granite_", gran_wall_tower, 76),
+        ("ice_", ice_wall_tower, 76),
+    ]:
         for lvl in (1, 2, 3):
-            suffix = "" if lvl == 1 else "_%d" % lvl
+            suffix = "" if lvl == 1 else f"_{lvl}"
             wt = fn(level=lvl)
             wt.pts = fn(level=3).pts[:]
             wt.save(prefix + "wall_tower" + suffix, extra={"platform": deck + 2})

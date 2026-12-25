@@ -48,7 +48,8 @@ def _streaks(a, rng, face, at, g0, g1, z_top, n, length=(10, 20)):
         g = rng.uniform(g0 + 0.03, g1 - 0.03)
         w = rng.uniform(0.012, 0.025)
         ln = rng.uniform(*length)
-        a.poly([q(g - w, z_top), q(g + w, z_top), q(g + w * 0.3, z_top - ln), q(g, z_top - ln - 3), q(g - w * 0.5, z_top - ln * 0.7)], LIME_STREAK, stroke=None, opacity=0.28)
+        a.poly([q(g - w, z_top), q(g + w, z_top), q(g + w * 0.3, z_top - ln), q(g, z_top - ln - 3),
+                q(g - w * 0.5, z_top - ln * 0.7)], LIME_STREAK, stroke=None, opacity=0.28)
 
 
 def _lichen(a, rng, face, at, g0, g1, z0, z1, n):
@@ -57,7 +58,8 @@ def _lichen(a, rng, face, at, g0, g1, z0, z1, n):
     for _ in range(n):
         x, y = q(rng.uniform(g0 + 0.03, g1 - 0.03), rng.uniform(z0, z1))
         for _ in range(3):
-            a.ellipse(x + rng.uniform(-2.2, 2.2), y + rng.uniform(-1.2, 1.2), rng.uniform(0.9, 1.6), rng.uniform(0.7, 1.1), rng.choice([LICHEN, LICHEN_L]), opacity=0.9)
+            a.ellipse(x + rng.uniform(-2.2, 2.2), y + rng.uniform(-1.2, 1.2), rng.uniform(0.9, 1.6),
+                      rng.uniform(0.7, 1.1), rng.choice([LICHEN, LICHEN_L]), opacity=0.9)
 
 
 def _battered_foot(a, rng, x0, x1, y0, y1, zb, out=0.06):
@@ -71,7 +73,8 @@ def _battered_foot(a, rng, x0, x1, y0, y1, zb, out=0.06):
         t = k / n
         pts.append(P(fx0 + (fx1 - fx0) * t, fy1 - out * 0.35, 2.4 + (1.6 if k % 2 else 0)))
     a.poly(pts, WEED, stroke=None, opacity=0.7)
-    a.poly([P(fx1, fy1, 0), P(fx1, fy0, 0), P(fx1 - out * 0.35, fy0, 2.6), P(fx1 - out * 0.35, fy1, 3.6)], "#2c4528", stroke=None, opacity=0.7)
+    a.poly([P(fx1, fy1, 0), P(fx1, fy0, 0), P(fx1 - out * 0.35, fy0, 2.6), P(fx1 - out * 0.35, fy1, 3.6)],
+           "#2c4528", stroke=None, opacity=0.7)
     for _ in range(max(2, n // 3)):  # barnacles in little clusters, low on the foot
         t = rng.uniform(0.08, 0.92)
         for _ in range(3):
@@ -85,7 +88,8 @@ def _saddle(a, gx, gy, kx, ky, z, rise=4.0, gold=False):
     """A saddle-backed coping stone on top of a merlon: its ridge along gx."""
     ym = gy + ky / 2
     o = 0.012
-    a.poly([P(gx - o, ym, z + rise), P(gx + kx + o, ym, z + rise), P(gx + kx + o, gy + ky + o, z), P(gx - o, gy + ky + o, z)], LIME_T, INK, 1)
+    a.poly([P(gx - o, ym, z + rise), P(gx + kx + o, ym, z + rise), P(gx + kx + o, gy + ky + o, z),
+            P(gx - o, gy + ky + o, z)], LIME_T, INK, 1)
     a.poly([P(gx + kx + o, gy - o, z), P(gx + kx + o, ym, z + rise), P(gx + kx + o, gy + ky + o, z)], LIME_R, INK, 1)
     if gold:
         a.line([P(gx - o, ym, z + rise), P(gx + kx + o, ym, z + rise)], GOLD, 1.6)
@@ -93,9 +97,12 @@ def _saddle(a, gx, gy, kx, ky, z, rise=4.0, gold=False):
 
 def _ledge(a, x0, x1, y0, y1, z0, z1, o=0.02):
     """A course standing out from a body's two visible faces (no top over the body)."""
-    a.poly([P(x0 - o, y1 + o, z0), P(x1 + o, y1 + o, z0), P(x1 + o, y1 + o, z1), P(x0 - o, y1 + o, z1)], LIME_L, INK, 1.1)
-    a.poly([P(x1 + o, y1 + o, z0), P(x1 + o, y0 - o, z0), P(x1 + o, y0 - o, z1), P(x1 + o, y1 + o, z1)], LIME_R, INK, 1.1)
-    a.poly([P(x0 - o, y1 + o, z1), P(x1 + o, y1 + o, z1), P(x1 + o, y0 - o, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], LIME_T, INK, 0.9)
+    a.poly([P(x0 - o, y1 + o, z0), P(x1 + o, y1 + o, z0), P(x1 + o, y1 + o, z1),
+            P(x0 - o, y1 + o, z1)], LIME_L, INK, 1.1)
+    a.poly([P(x1 + o, y1 + o, z0), P(x1 + o, y0 - o, z0), P(x1 + o, y0 - o, z1),
+            P(x1 + o, y1 + o, z1)], LIME_R, INK, 1.1)
+    a.poly([P(x0 - o, y1 + o, z1), P(x1 + o, y1 + o, z1), P(x1 + o, y0 - o, z1), P(x1, y0, z1), P(x1, y1, z1),
+            P(x0, y1, z1)], LIME_T, INK, 0.9)
 
 
 def _lime_merlon(a, gx, gy, kx, ky, z, hgt=7, gold=False):
@@ -107,7 +114,8 @@ def _arrow_loop(a, face, at, g, z, hgt=12):
     """A cross-shaped arrow loop on a face."""
     q = _lime_q(face, at)
     a.poly([q(g - 0.012, z), q(g + 0.012, z), q(g + 0.012, z + hgt), q(g - 0.012, z + hgt)], "#1c1a16", INK, 0.6)
-    a.poly([q(g - 0.04, z + hgt * 0.55), q(g + 0.04, z + hgt * 0.55), q(g + 0.04, z + hgt * 0.7), q(g - 0.04, z + hgt * 0.7)], "#1c1a16", INK, 0.6)
+    a.poly([q(g - 0.04, z + hgt * 0.55), q(g + 0.04, z + hgt * 0.55), q(g + 0.04, z + hgt * 0.7),
+            q(g - 0.04, z + hgt * 0.7)], "#1c1a16", INK, 0.6)
 
 
 def _ship_lantern(a, x, y):
@@ -139,14 +147,15 @@ def lime_wall(level=1):
         x, y = P(0.15, y1 + 0.05, h - 4)
         a.line([P(0.15, y1, h - 4), (x, y)], IRON, 1.6)
         _ship_lantern(a, x, y)
-    a.save("limestone_wall" if level == 1 else "limestone_wall_%d" % level)
+    a.save("limestone_wall" if level == 1 else f"limestone_wall_{level}")
 
 
 def _lime_rubble(a, rng, n, g0, g1, d0, d1):
     for _ in range(n):
         x, y = P(rng.uniform(g0, g1), rng.uniform(d0, d1))
         w = rng.uniform(3.5, 6)
-        a.poly([(x - w, y), (x - w * 0.6, y - w * 0.75), (x + w * 0.6, y - w * 0.7), (x + w, y)], rng.choice([LIME_T, LIME_L, LIME_R]), INK, 1)
+        a.poly([(x - w, y), (x - w * 0.6, y - w * 0.75), (x + w * 0.6, y - w * 0.7), (x + w, y)],
+               rng.choice([LIME_T, LIME_L, LIME_R]), INK, 1)
         if rng.random() < 0.3:
             a.ellipse(x - w * 0.2, y - w * 0.5, 1.2, 0.8, LICHEN, opacity=0.9)
 
@@ -172,6 +181,7 @@ def lime_gate(level=1):
     rng = random.Random(1520 + level)
     a = Art()
     x0, x1, y0, y1 = -0.5, 0.5, -0.16, 0.16
+
     def tower(g0, g1):
         _battered_foot(a, rng, g0, g1, y0, y1, 10, out=0.05)
         a.box(g0, g1, y0, y1, 10, 50, LIME_T, LIME_L, LIME_R)
@@ -197,7 +207,8 @@ def lime_gate(level=1):
             for gx in (-0.13, -0.05, 0.05, 0.13):
                 x, y = P(gx, y1, z)
                 a.ellipse(x, y, 1.2, 1.2, IRON_L)
-    ring = [P(-(w + 0.025) * math.cos(math.pi * k / 9), y1, spring + (rise + 3) * math.sin(math.pi * k / 9)) for k in range(10)]
+    ring = [P(-(w + 0.025) * math.cos(math.pi * k / 9), y1,
+              spring + (rise + 3) * math.sin(math.pi * k / 9)) for k in range(10)]
     a.line(ring, INK, 6.4)
     a.line(ring, LIME_T, 4.6)  # the voussoirs
     for k in range(1, 9):
@@ -218,7 +229,7 @@ def lime_gate(level=1):
             x, y = P(gx, y1 + 0.05, 32)
             a.line([P(gx, y1, 32), (x, y)], IRON, 1.6)
             _ship_lantern(a, x, y)
-    a.save("limestone_gate" if level == 1 else "limestone_gate_%d" % level)
+    a.save("limestone_gate" if level == 1 else f"limestone_gate_{level}")
 
 
 def lime_gate_ruin():
@@ -234,10 +245,13 @@ def lime_gate_ruin():
     for (gx, h) in [(-0.24, 30), (0.48, 15)]:
         x, y = P(gx, y1, h)
         a.poly([(x - 6, y), (x - 2, y - 5), (x + 3, y + 1)], "#5e5a4e", stroke=None)
-    a.poly([P(-0.2, y1 + 0.04, 0), P(0.14, y1 + 0.06, 0), P(0.18, y1 + 0.32, 0), P(-0.14, y1 + 0.29, 0)], "#3e3226", INK, 1.2)  # a door, burnt
+    # a door, burnt
+    a.poly([P(-0.2, y1 + 0.04, 0), P(0.14, y1 + 0.06, 0), P(0.18, y1 + 0.32, 0),
+            P(-0.14, y1 + 0.29, 0)], "#3e3226", INK, 1.2)
     a.line([P(-0.03, y1 + 0.05, 0), P(0.01, y1 + 0.31, 0)], "#241c14", 1.2)
     _lime_rubble(a, rng, 9, -0.45, 0.45, 0.22, 0.46)
-    a.poly([P(-0.42, y1, 28), P(-0.32, y1, 28), P(-0.33, y1, 14), P(-0.37, y1, 18), P(-0.41, y1, 12)], CRIMSON_D, INK, 0.9)
+    a.poly([P(-0.42, y1, 28), P(-0.32, y1, 28), P(-0.33, y1, 14), P(-0.37, y1, 18),
+            P(-0.41, y1, 12)], CRIMSON_D, INK, 0.9)
     a.save("limestone_gate_ruin")
 
 
@@ -248,7 +262,8 @@ def _beacon(a, x, y):
     a.poly([(x - 7, y - 6), (x + 7, y - 6), (x + 5, y - 12), (x - 5, y - 12)], IRON, INK, 1)
     for d in (-3.5, 0, 3.5):
         a.line([(x + d * 1.3, y - 6), (x + d, y - 12)], IRON_L, 0.6)
-    a.poly([(x - 6, y - 12), (x - 3, y - 22), (x - 0.5, y - 16), (x + 1.5, y - 27), (x + 3.5, y - 17), (x + 6, y - 12)], GLOW, "#b8401e", 1.1)
+    a.poly([(x - 6, y - 12), (x - 3, y - 22), (x - 0.5, y - 16), (x + 1.5, y - 27), (x + 3.5, y - 17),
+            (x + 6, y - 12)], GLOW, "#b8401e", 1.1)
     a.poly([(x - 2.5, y - 12), (x + 0.5, y - 20), (x + 2.5, y - 12)], "#fff1b8", stroke=None)
 
 
@@ -277,7 +292,9 @@ def lime_wall_tower(front=False, level=1):
         _opening(a, "front", s, u, u + 0.06, z, z + 10, "#1c1a16", arch=3, sw=0.8)
     _opening(a, "side", s, 0.03, -0.03, 50, 60, "#1c1a16", arch=3, sw=0.8)
     a.box(-p, p, -p, p, h - 4, h + 4, LIME_T, LIME_L, LIME_R)  # the parapet's course
-    a.poly([P(-p + 0.04, -p + 0.04, h + 4), P(p - 0.04, -p + 0.04, h + 4), P(p - 0.04, p - 0.04, h + 4), P(-p + 0.04, p - 0.04, h + 4)], "#b5af9e", stroke=None)  # flagstones
+    # flagstones
+    a.poly([P(-p + 0.04, -p + 0.04, h + 4), P(p - 0.04, -p + 0.04, h + 4), P(p - 0.04, p - 0.04, h + 4),
+            P(-p + 0.04, p - 0.04, h + 4)], "#b5af9e", stroke=None)
     for t in (-0.12, 0.12):
         a.line([P(-p + 0.04, t, h + 4), P(p - 0.04, t, h + 4)], LIME_J, 0.8, opacity=0.8)
         a.line([P(t, -p + 0.04, h + 4), P(t, p - 0.04, h + 4)], LIME_J, 0.8, opacity=0.8)
@@ -328,7 +345,8 @@ def _pile(a, x, y, top, r=2.6):
 
 
 def _fish(a, x, y, s=1.0):
-    a.poly([(x, y), (x + 1.6 * s, y + 3 * s), (x + 1 * s, y + 7 * s), (x, y + 8 * s), (x - 1 * s, y + 7 * s), (x - 1.6 * s, y + 3 * s)], "#a8a8a0", INK, 0.6)
+    a.poly([(x, y), (x + 1.6 * s, y + 3 * s), (x + 1 * s, y + 7 * s), (x, y + 8 * s), (x - 1 * s, y + 7 * s),
+            (x - 1.6 * s, y + 3 * s)], "#a8a8a0", INK, 0.6)
     a.poly([(x, y + 8 * s), (x + 1.8 * s, y + 10.5 * s), (x - 1.8 * s, y + 10.5 * s)], "#8a8a82", INK, 0.6)
 
 
@@ -349,10 +367,13 @@ def lime_hut(ruin=False):
             a.ellipse(x, y, 4.5, 2.2, LIME_L, INK, 0.9)
             _pile(a, x, y, hh)
             a.ellipse(x, y - hh, 2.6, 1.3, "#1e1810")
-        a.poly([P(-0.3, -0.1, 14), P(0.2, -0.24, 6), P(0.26, 0.08, 0), P(-0.24, 0.24, 6)], "#4e4236", INK, 1.2)  # the deck, slumped
+        # the deck, slumped
+        a.poly([P(-0.3, -0.1, 14), P(0.2, -0.24, 6), P(0.26, 0.08, 0), P(-0.24, 0.24, 6)], "#4e4236", INK, 1.2)
         for t in (0.25, 0.5, 0.75):
-            a.line([P(-0.3 + 0.5 * t, -0.1 - 0.14 * t, 14 - 8 * t), P(-0.24 + 0.5 * t, 0.24 - 0.16 * t, 6 - 6 * t)], "#2e261e", 1)
-        a.poly([P(-0.1, 0.05, 6), P(0.2, -0.05, 3), P(0.24, 0.15, 1), P(-0.04, 0.24, 3)], SHINGLE_D, INK, 1)  # a piece of roof
+            a.line([P(-0.3 + 0.5 * t, -0.1 - 0.14 * t, 14 - 8 * t), P(-0.24 + 0.5 * t,
+                                                                      0.24 - 0.16 * t, 6 - 6 * t)], "#2e261e", 1)
+        # a piece of roof
+        a.poly([P(-0.1, 0.05, 6), P(0.2, -0.05, 3), P(0.24, 0.15, 1), P(-0.04, 0.24, 3)], SHINGLE_D, INK, 1)
         for (g0, dd0, g1, dd1) in [(-0.4, 0.36, -0.05, 0.48), (0.25, 0.3, 0.46, 0.1)]:
             a.line([P(g0, dd0, 1), P(g1, dd1, 1)], INK, 4)
             a.line([P(g0, dd0, 1), P(g1, dd1, 1)], PLANK, 2.4)

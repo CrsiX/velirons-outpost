@@ -64,7 +64,7 @@ def load(paths, flt):
         last[(r["run_id"], r["config_hash"])] = r
     bad = [r for r in last.values() if r["case"].get("map_requested") not in (None, r["case"]["map_type"], "random")]
     if bad:
-        print("note: %d record(s) dropped, their map type was not the one asked for" % len(bad), file=sys.stderr)
+        print(f"note: {len(bad)} record(s) dropped, their map type was not the one asked for", file=sys.stderr)
     return [r for r in last.values() if r not in bad]
 
 
@@ -134,10 +134,22 @@ def survival(runs):
     rows = []
     for k, rs in sorted(groups.items()):
         w = [r["result"]["waves_survived"] for r in rs]
-        rows.append({"label": k[0], "policy": k[1], "map": k[2], "difficulty": k[3], "n": len(rs), "mean": mean(w), "sd": sd(w),
-                     "ci": ci95(w), "median": quantile(w, 0.5), "min": min(w), "max": max(w),
-                     "censored": sum(1 for r in rs if r["result"]["censored"]), "waves": w,
-                     "game_s": mean([r["result"]["game_seconds"] for r in rs])})
+        rows.append({
+            "label": k[0],
+            "policy": k[1],
+            "map": k[2],
+            "difficulty": k[3],
+            "n": len(rs),
+            "mean": mean(w),
+            "sd": sd(w),
+            "ci": ci95(w),
+            "median": quantile(w, 0.5),
+            "min": min(w),
+            "max": max(w),
+            "censored": sum(1 for r in rs if r["result"]["censored"]),
+            "waves": w,
+            "game_s": mean([r["result"]["game_seconds"] for r in rs]),
+        })
     return rows
 
 
@@ -148,8 +160,15 @@ def variant_deltas(rows):
         b = base.get((r["policy"], r["map"], r["difficulty"]))
         if r["label"] != "base" and b:
             d, ci = diff_ci(r["waves"], b["waves"])
-            out.append({"label": r["label"], "policy": r["policy"], "map": r["map"], "difficulty": r["difficulty"], "delta": d, "ci": ci,
-                        "clear": not math.isnan(ci) and abs(d) > ci})
+            out.append({
+                "label": r["label"],
+                "policy": r["policy"],
+                "map": r["map"],
+                "difficulty": r["difficulty"],
+                "delta": d,
+                "ci": ci,
+                "clear": not math.isnan(ci) and abs(d) > ci,
+            })
     return out
 
 
@@ -198,7 +217,11 @@ def scaling(runs):
             if w["hp_total"] > 0:
                 row["hp_per_gold"].append(w["hp_total"] / max(total_gold, 1))
             row["n"].append(1)
-    return {n: {k: mean(v) for k, v in row.items() if k != "n"} | {"runs": len(row["n"])} for n, row in sorted(by.items())}
+    out = {}
+    for n, row in sorted(by.items()):
+        means = {k: mean(v) for k, v in row.items() if k != "n"}
+        out[n] = means | {"runs": len(row["n"])}
+    return out
 
 
 def breaking_point(runs):
@@ -209,9 +232,16 @@ def breaking_point(runs):
         last = r["waves"][-1]
         prev = r["waves"][-2] if len(r["waves"]) > 1 else None
         reached = {k: e.get("reached", 0) for k, e in last["by_kind"].items() if e.get("reached", 0)}
-        out.append({"run": r["run_id"], "wave": last["wave"], "defeat": r["result"]["defeat"], "reached": reached,
-                    "hp_total": last["hp_total"], "dps": last["start"]["army"]["dps"],
-                    "prev_leaks": (prev or {}).get("d", {}).get("huts_burned", 0), "leaks": last.get("d", {}).get("huts_burned", 0)})
+        out.append({
+            "run": r["run_id"],
+            "wave": last["wave"],
+            "defeat": r["result"]["defeat"],
+            "reached": reached,
+            "hp_total": last["hp_total"],
+            "dps": last["start"]["army"]["dps"],
+            "prev_leaks": (prev or {}).get("d", {}).get("huts_burned", 0),
+            "leaks": last.get("d", {}).get("huts_burned", 0),
+        })
     return out
 
 
@@ -251,8 +281,13 @@ def casters(runs):
     to rest."""
     def m(key):
         return mean([float(r["counters"].get(key, 0)) for r in runs]) if runs else 0.0
-    kinds = sorted({k[len("witch.disabled_s."):] for r in runs for k in r["counters"] if k.startswith("witch.disabled_s.")})
-    raised = sorted({k[len("necro.raised."):] for r in runs for k in r["counters"] if k.startswith("necro.raised.")})
+
+    def suffixes(prefix):
+        """The rest of every counter name that starts with prefix."""
+        return sorted({k[len(prefix):] for r in runs for k in r["counters"] if k.startswith(prefix)})
+
+    kinds = suffixes("witch.disabled_s.")
+    raised = suffixes("necro.raised.")
     rows = [
         ["witch: bolts on manned towers", f(m("witch.bewitched"), 0)],
         ["witch: tower-seconds a unit was disabled", f(m("witch.disabled_s"), 0)],
@@ -324,7 +359,10 @@ def hero_rows(runs):
         return []
     modes = sorted({m for h in hs for m in h["seconds"]})
     total = [sum(h["seconds"].values()) or 1.0 for h in hs]
-    rows = [["time in " + m + " %", f(mean([100.0 * h["seconds"].get(m, 0.0) / t for h, t in zip(hs, total)]), 1)] for m in modes]
+    rows = []
+    for m in modes:
+        share = mean([100.0 * h["seconds"].get(m, 0.0) / t for h, t in zip(hs, total)])
+        rows.append(["time in " + m + " %", f(share, 1)])
     sources = sorted({k for h in hs for k in h["xp"]})
     rows += [["xp from " + s, f(mean([h["xp"].get(s, 0.0) for h in hs]), 0)] for s in sources]
     rows += [["kills", f(mean([h["kills"] for h in hs]), 0)], ["times downed", f(mean([h["downed"] for h in hs]), 1)],
@@ -376,13 +414,21 @@ def research_trade_items(runs):
             got = [g for g in got if g]
             amount = sum(g["amount"] for g in got)
             if amount:
-                rows.append([f"{way} {good}: gold per unit (purchases / run)", f"{f(sum(g['gold'] for g in got) / amount, 2)} ({f(sum(g['n'] for g in got) / n, 1)})"])
+                rows.append([
+                    f"{way} {good}: gold per unit (purchases / run)",
+                    f"{f(sum(g['gold'] for g in got) / amount, 2)} ({f(sum(g['n'] for g in got) / n, 1)})",
+                ])
     mk = [r.get("market", {}) for r in rs]
     rows.append(["marketplace built (% of runs)", f(100.0 * sum(1 for m in mk if m.get("built")) / n, 0)])
-    for key, label in (("lots_sold", "lots sold / run"), ("trader_hires", "traders hired / run"), ("trader_retires", "traders let go / run")):
+    for key, label in (
+        ("lots_sold", "lots sold / run"),
+        ("trader_hires", "traders hired / run"),
+        ("trader_retires", "traders let go / run"),
+    ):
         rows.append([label, f(sum(m.get(key, 0) for m in mk) / n, 1)])
     rows.append(["relics bought / run", f(sum(len(m.get("relics", [])) for m in mk) / n, 1)])
-    rows.append(["town hall level at the end (mean)", f(mean([r.get("research", {}).get("hall_level", 0) for r in rs]), 1)])
+    hall_level = mean([r.get("research", {}).get("hall_level", 0) for r in rs])
+    rows.append(["town hall level at the end (mean)", f(hall_level, 1)])
     done = defaultdict(int)
     for r in rs:
         for a in r.get("research", {}).get("done", []):
@@ -435,29 +481,39 @@ def line_chart(title, series, xs, ylabel, logy=False, ymin=None, w=620, h=300):
         hi = 10 ** math.ceil(math.log10(hi))
     ty = (lambda v: math.log10(max(v, lo))) if logy else (lambda v: v)
     y0, y1 = ty(lo), ty(hi)
-    px = lambda x: ml + (w - ml - mr) * (xs.index(x) / max(len(xs) - 1, 1))
-    py = lambda v: mt + (h - mt - mb) * (1 - (ty(v) - y0) / max(y1 - y0, 1e-9))
+
+    def px(x):
+        return ml + (w - ml - mr) * (xs.index(x) / max(len(xs) - 1, 1))
+
+    def py(v):
+        return mt + (h - mt - mb) * (1 - (ty(v) - y0) / max(y1 - y0, 1e-9))
+
     o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{esc(title)}">']
     ticks = [10 ** e for e in range(int(math.log10(lo)), int(math.log10(hi)) + 1)] if logy else nice_ticks(lo, hi)
     for t in ticks:
         if lo <= t <= hi * 1.001:
-            o.append(f'<line class="grid" x1="{ml}" x2="{w - mr}" y1="{py(t):.1f}" y2="{py(t):.1f}"/><text class="tick" x="{ml - 6}" y="{py(t) + 4:.1f}" text-anchor="end">{t:g}</text>')
+            o.append(f'<line class="grid" x1="{ml}" x2="{w - mr}" y1="{py(t):.1f}" y2="{py(t):.1f}"/><text '
+                     f'class="tick" x="{ml - 6}" y="{py(t) + 4:.1f}" text-anchor="end">{t:g}</text>')
     step = max(1, len(xs) // 10)
     for x in xs[::step]:
         o.append(f'<text class="tick" x="{px(x):.1f}" y="{h - mb + 16}" text-anchor="middle">{x}</text>')
-    o.append(f'<text class="tick" x="{ml}" y="{mt - 4}">{esc(ylabel)}{" (log)" if logy else ""}</text><text class="tick" x="{w - mr}" y="{h - 4}" text-anchor="end">wave</text>')
+    o.append(f'<text class="tick" x="{ml}" y="{mt - 4}">{esc(ylabel)}{" (log)" if logy else ""}</text><text '
+             f'class="tick" x="{w - mr}" y="{h - 4}" text-anchor="end">wave</text>')
     for i, (name, ys) in enumerate(series):
         pts = [(x, y) for x, y in zip(xs, ys) if y is not None and (y > 0 or not logy)]
         if len(pts) > 1:
-            o.append(f'<polyline class="s{i % 8}" fill="none" stroke-width="2" stroke-linejoin="round" points="{" ".join(f"{px(x):.1f},{py(y):.1f}" for x, y in pts)}"/>')
+            o.append(f'<polyline class="s{i % 8}" fill="none" stroke-width="2" stroke-linejoin="round" '
+                     f'points="{" ".join(f"{px(x):.1f},{py(y):.1f}" for x, y in pts)}"/>')
         for x, y in pts:
-            o.append(f'<circle class="m{i % 8}" cx="{px(x):.1f}" cy="{py(y):.1f}" r="3"><title>{esc(name)}, wave {x}: {y:.3g}</title></circle>')
+            o.append(f'<circle class="m{i % 8}" cx="{px(x):.1f}" cy="{py(y):.1f}" '
+                     f'r="3"><title>{esc(name)}, wave {x}: {y:.3g}</title></circle>')
     o.append("</svg>")
     return f'<figure><figcaption>{esc(title)}</figcaption>{"".join(o)}{legend([n for n, _ in series])}</figure>'
 
 
 def legend(names):
-    return '<div class="legend">' + "".join(f'<span><i class="k{i % 8}"></i>{esc(n)}</span>' for i, n in enumerate(names)) + "</div>"
+    items = "".join(f'<span><i class="k{i % 8}"></i>{esc(n)}</span>' for i, n in enumerate(names))
+    return '<div class="legend">' + items + "</div>"
 
 
 def strip_chart(title, rows, w=620):
@@ -465,17 +521,23 @@ def strip_chart(title, rows, w=620):
     rh, ml, mr, mt = 26, 190, 20, 14
     h = mt + rh * len(rows) + 30
     hi = max([max(r["waves"]) for r in rows] + [5]) + 1
-    px = lambda v: ml + (w - ml - mr) * v / hi
+
+    def px(v):
+        return ml + (w - ml - mr) * v / hi
+
     o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{esc(title)}">']
     for t in nice_ticks(0, hi):
-        o.append(f'<line class="grid" x1="{px(t):.1f}" x2="{px(t):.1f}" y1="{mt}" y2="{h - 26}"/><text class="tick" x="{px(t):.1f}" y="{h - 10}" text-anchor="middle">{t:g}</text>')
+        o.append(f'<line class="grid" x1="{px(t):.1f}" x2="{px(t):.1f}" y1="{mt}" y2="{h - 26}"/><text class="tick" '
+                 f'x="{px(t):.1f}" y="{h - 10}" text-anchor="middle">{t:g}</text>')
     for i, r in enumerate(rows):
         y = mt + rh * i + rh / 2
         name = f'{r["label"]} {r["policy"]} {r["map"]} {r["difficulty"]}'
         o.append(f'<text class="tick" x="{ml - 8}" y="{y + 4:.1f}" text-anchor="end">{esc(name[:30])}</text>')
-        o.append(f'<rect class="s{i % 8}" x="{ml}" y="{y - 2:.1f}" width="{max(px(r["mean"]) - ml, 1):.1f}" height="4" rx="2"/>')
+        o.append(f'<rect class="s{i % 8}" x="{ml}" y="{y - 2:.1f}" width="{max(px(r["mean"]) - ml, 1):.1f}" height="4" '
+                 'rx="2"/>')
         for v in r["waves"]:
-            o.append(f'<circle class="m{i % 8}" cx="{px(v):.1f}" cy="{y:.1f}" r="4" fill-opacity="0.75"><title>{esc(name)}: {v} waves</title></circle>')
+            o.append(f'<circle class="m{i % 8}" cx="{px(v):.1f}" cy="{y:.1f}" r="4" '
+                     f'fill-opacity="0.75"><title>{esc(name)}: {v} waves</title></circle>')
     o.append("</svg>")
     return f'<figure><figcaption>{esc(title)}</figcaption>{"".join(o)}</figure>'
 
@@ -496,12 +558,16 @@ pre{background:color-mix(in srgb,var(--ink) 6%%,transparent);padding:8px;overflo
 def css():
     def vars_(cols):
         return "".join(f"--c{i}:{c};" for i, c in enumerate(cols))
-    cls = "".join(f".s{i}{{stroke:var(--c{i});fill:var(--c{i})}}.m{i}{{fill:var(--c{i});stroke:var(--bg);stroke-width:2}}.k{i}{{background:var(--c{i})}}" for i in range(8))
+    cls = "".join(f".s{i}{{stroke:var(--c{i});fill:var(--c{i})}}"
+                  f".m{i}{{fill:var(--c{i});stroke:var(--bg);stroke-width:2}}"
+                  f".k{i}{{background:var(--c{i})}}" for i in range(8))
     return CSS % (vars_(SERIES_COLORS), vars_(SERIES_DARK), cls)
 
 
 def table(headers, rows):
-    return "<table><tr>" + "".join(f"<th>{esc(h)}</th>" for h in headers) + "</tr>" + "".join("<tr>" + "".join(f"<td>{esc(c)}</td>" for c in r) + "</tr>" for r in rows) + "</table>"
+    head = "<tr>" + "".join(f"<th>{esc(h)}</th>" for h in headers) + "</tr>"
+    body = "".join("<tr>" + "".join(f"<td>{esc(c)}</td>" for c in r) + "</tr>" for r in rows)
+    return "<table>" + head + body + "</table>"
 
 
 # --- the report -----------------------------------------------------------------------------------------------
@@ -535,21 +601,67 @@ def main():
     for lab, ov in over:
         md.append(f"- variant `{lab}`: {ov}")
     md.append("\n## 1. Survival (waves survived)\n")
-    head = ["variant", "policy", "map", "difficulty", "runs", "mean", "±95%", "sd", "median", "min", "max", "capped", "game min"]
-    body = [[r["label"], r["policy"], r["map"], r["difficulty"], r["n"], f(r["mean"]), f(r["ci"]), f(r["sd"]), f(r["median"], 0), r["min"], r["max"], r["censored"], f(r["game_s"] / 60)] for r in srows]
+    head = [
+        "variant",
+        "policy",
+        "map",
+        "difficulty",
+        "runs",
+        "mean",
+        "±95%",
+        "sd",
+        "median",
+        "min",
+        "max",
+        "capped",
+        "game min",
+    ]
+    body = []
+    for r in srows:
+        body.append([
+            r["label"],
+            r["policy"],
+            r["map"],
+            r["difficulty"],
+            r["n"],
+            f(r["mean"]),
+            f(r["ci"]),
+            f(r["sd"]),
+            f(r["median"], 0),
+            r["min"],
+            r["max"],
+            r["censored"],
+            f(r["game_s"] / 60),
+        ])
     md.append(md_table(head, body))
     deltas = variant_deltas(srows)
+    delta_head = ["variant", "policy", "map", "difficulty", "Δ waves", "±", "verdict"]
+    delta_body = []
+    for d in deltas:
+        delta_body.append([
+            d["label"],
+            d["policy"],
+            d["map"],
+            d["difficulty"],
+            f(d["delta"], 2),
+            f(d["ci"], 2),
+            "clear" if d["clear"] else "within noise",
+        ])
     if deltas:
         md.append("\nVariants against `base` (waves survived, difference of the means, 95 % interval):\n")
-        md.append(md_table(["variant", "policy", "map", "difficulty", "Δ waves", "±", "verdict"], [[d["label"], d["policy"], d["map"], d["difficulty"], f(d["delta"], 2), f(d["ci"], 2), ("clear" if d["clear"] else "within noise")] for d in deltas]))
+        md.append(md_table(delta_head, delta_body))
     md.append("\nCapped runs reached `--max-waves` alive: their count is a lower bound.\n")
     html_parts = [strip_chart("Waves survived (bar: mean, dots: runs)", srows[:24])]
     hist = defaultdict(lambda: defaultdict(int))
     for r in runs:
         hist[r["label"] + " " + r["case"]["policy"]][r["result"]["waves_survived"]] += 1
     hx = list(range(0, max(r["result"]["waves_survived"] for r in runs) + 1))
-    html_parts.append(line_chart("Runs by waves survived", [(k, [v.get(x, 0) or None for x in hx]) for k, v in list(hist.items())[:8]], hx, "runs"))
-    sections.append(("1. Survival", html_parts, [table(head, body)] + ([table(["variant", "policy", "map", "difficulty", "Δ waves", "±", "verdict"], [[d["label"], d["policy"], d["map"], d["difficulty"], f(d["delta"], 2), f(d["ci"], 2), "clear" if d["clear"] else "within noise"] for d in deltas])] if deltas else [])))
+    hist_series = [(k, [v.get(x, 0) or None for x in hx]) for k, v in list(hist.items())[:8]]
+    html_parts.append(line_chart("Runs by waves survived", hist_series, hx, "runs"))
+    html_tables = [table(head, body)]
+    if deltas:
+        html_tables.append(table(delta_head, delta_body))
+    sections.append(("1. Survival", html_parts, html_tables))
 
     # Sections 2-5 describe one variant: `base` if there is one (or --label).
     all_runs = runs
@@ -563,15 +675,35 @@ def main():
     tab = enemy_table(runs, bands)
     kinds = sorted({k for k, _ in tab}, key=lambda k: -tab[(k, "all")]["hp"])
     md.append("\n## 2. Enemies (all runs shown; killed + reached + gone = spawned)\n")
-    head2 = ["kind", "spawned", "avg HP", "killed %", "reached gate %", "avg progress at end", "avg life s", "share of all HP %"]
+    head2 = [
+        "kind",
+        "spawned",
+        "avg HP",
+        "killed %",
+        "reached gate %",
+        "avg progress at end",
+        "avg life s",
+        "share of all HP %",
+    ]
     total_hp = sum(tab[(k, "all")]["hp"] for k in kinds) or 1
     body2 = []
     for k in kinds:
         t = tab[(k, "all")]
         ended = max(t["killed"] + t["reached"] + t["gone"], 1)
-        body2.append([k, int(t["spawned"]), f(t["hp"] / max(t["spawned"], 1)), f(100 * t["killed"] / max(t["spawned"], 1)), f(100 * t["reached"] / max(t["spawned"], 1)), f(t["progress"] / ended, 2), f(t["life"] / ended), f(100 * t["hp"] / total_hp)])
+        body2.append([
+            k,
+            int(t["spawned"]),
+            f(t["hp"] / max(t["spawned"], 1)),
+            f(100 * t["killed"] / max(t["spawned"], 1)),
+            f(100 * t["reached"] / max(t["spawned"], 1)),
+            f(t["progress"] / ended, 2),
+            f(t["life"] / ended),
+            f(100 * t["hp"] / total_hp),
+        ])
     md.append(md_table(head2, body2))
-    md.append("\n*progress at end*: how far along its road an enemy got before it died or arrived (0 spawn, 1 gate; only killed enemies pull it below 1). An enemy that is always killed early and never reaches the gate is not a threat at that stage.\n")
+    md.append("\n*progress at end*: how far along its road an enemy got before it died or arrived (0 spawn, 1 gate; "
+              "only killed enemies pull it below 1). An enemy that is always killed early and never reaches the gate "
+              "is not a threat at that stage.\n")
     head3 = ["kind"] + [f"{b[0]}-{b[1]}: spawned / reached % / progress" for b in bands]
     body3 = []
     for k in kinds:
@@ -582,11 +714,13 @@ def main():
                 row.append("-")
                 continue
             ended = max(t["killed"] + t["reached"] + t["gone"], 1)
-            row.append(f"{int(t['spawned'])} / {f(100 * t['reached'] / t['spawned'], 0)} / {f(t['progress'] / ended, 2)}")
+            row.append(f"{int(t['spawned'])} / {f(100 * t['reached'] / t['spawned'], 0)} / "
+                       f"{f(t['progress'] / ended, 2)}")
         body3.append(row)
     md.append("By wave band:\n")
     md.append(md_table(head3, body3))
-    reach_series, rx = [], list(range(1, max((w["wave"] for r in runs for w in r.get("waves", [])), default=1) + 1))
+    last_wave = max((w["wave"] for r in runs for w in r.get("waves", [])), default=1)
+    reach_series, rx = [], list(range(1, last_wave + 1))
     for k in kinds[:8]:
         ys = []
         for n in rx:
@@ -598,30 +732,103 @@ def main():
                         rc += w["by_kind"][k].get("reached", 0)
             ys.append(100 * rc / sp if sp >= 3 else None)
         reach_series.append((k, ys))
-    sections.append(("2. Enemies", [line_chart("Share of each kind that reached the gate (kinds by total HP, at least 3 spawned)", reach_series, rx, "% reached")], [table(head2, body2), table(head3, body3)]))
+    reach_chart = line_chart(
+        "Share of each kind that reached the gate (kinds by total HP, at least 3 spawned)",
+        reach_series,
+        rx,
+        "% reached",
+    )
+    sections.append(("2. Enemies", [reach_chart], [table(head2, body2), table(head3, body3)]))
 
     # 3 scaling
     sc = scaling(runs)
     md.append("\n## 3. Scaling: enemy HP against army and economy (mean over the runs that reached the wave)\n")
-    head4 = ["wave", "runs", "enemies", "enemy HP", "army dps", "army HP", "units", "unit lvls", "hero lvl", "gold earned", "gold total", "fire-seconds", "wave s", "huts burned"]
-    body4 = [[n, s["runs"], f(s["enemies"], 0), f(s["hp_total"], 0), f(s["dps"], 0), f(s["army_hp"], 0), f(s["units"]), f(s["unit_levels"], 0), f(s["hero_level"]), f(s["gold_earned"], 0), f(s["gold_total"], 0), f(s.get("fire_s", float("nan"))), f(s["duration"], 0), f(s["leaks"], 1)] for n, s in sc.items()]
+    head4 = [
+        "wave",
+        "runs",
+        "enemies",
+        "enemy HP",
+        "army dps",
+        "army HP",
+        "units",
+        "unit lvls",
+        "hero lvl",
+        "gold earned",
+        "gold total",
+        "fire-seconds",
+        "wave s",
+        "huts burned",
+    ]
+    body4 = []
+    for n, s in sc.items():
+        body4.append([
+            n,
+            s["runs"],
+            f(s["enemies"], 0),
+            f(s["hp_total"], 0),
+            f(s["dps"], 0),
+            f(s["army_hp"], 0),
+            f(s["units"]),
+            f(s["unit_levels"], 0),
+            f(s["hero_level"]),
+            f(s["gold_earned"], 0),
+            f(s["gold_total"], 0),
+            f(s.get("fire_s", float("nan"))),
+            f(s["duration"], 0),
+            f(s["leaks"], 1),
+        ])
     md.append(md_table(head4, body4))
-    md.append("\n*fire-seconds* = the wave's total HP / the army's nominal DPS (units' damage / cooldown, summoners' elementals included, hero not): how long everything would have to fire without a miss. Compare with *wave s*, how long the wave really took.\n")
+    md.append("\n*fire-seconds* = the wave's total HP / the army's nominal DPS (units' damage / cooldown, summoners' "
+              "elementals included, hero not): how long everything would have to fire without a miss. Compare "
+              "with *wave s*, how long the wave really took.\n")
     waves_n = [n for n in sc if sc[n]["runs"] >= max(2, len(runs) // 3)]
     growth = {}
-    for name, key in [("enemy HP per wave", "hp_total"), ("enemy count", "enemies"), ("army dps", "dps"), ("army HP", "army_hp"), ("gold earned per wave", "gold_earned"), ("gold total", "gold_total"), ("unit levels", "unit_levels")]:
+    for name, key in [
+        ("enemy HP per wave", "hp_total"),
+        ("enemy count", "enemies"),
+        ("army dps", "dps"),
+        ("army HP", "army_hp"),
+        ("gold earned per wave", "gold_earned"),
+        ("gold total", "gold_total"),
+        ("unit levels", "unit_levels"),
+    ]:
         growth[name] = slope_pct([(n, sc[n][key]) for n in waves_n if n >= 3])
     md.append("\nGrowth per wave (log-linear fit over waves 3+ with enough runs):\n")
     md.append(md_table(["what", "% per wave"], [[k, f(v, 1)] for k, v in growth.items()]))
     eh, gd, dp = growth["enemy HP per wave"], growth["gold earned per wave"], growth["army dps"]
     if not any(math.isnan(x) for x in (eh, gd, dp)):
-        md.append(f"\nEnemy HP grows {f(eh)} %/wave; the army's damage {f(dp)} %/wave and the gold earned {f(gd)} %/wave. " + ("**Enemy HP outgrows both** the army and the income" if eh > max(dp, gd) + 1 else "Enemy HP does not outgrow army and income") + ".\n")
+        if eh > max(dp, gd) + 1:
+            verdict = "**Enemy HP outgrows both** the army and the income"
+        else:
+            verdict = "Enemy HP does not outgrow army and income"
+        md.append(f"\nEnemy HP grows {f(eh)} %/wave; the army's damage {f(dp)} %/wave and the gold earned {f(gd)} "
+                  "%/wave. " + verdict + ".\n")
     base_idx = {k: sc[waves_n[0]][k] for k in ("hp_total", "dps", "army_hp", "gold_earned")} if waves_n else {}
     idx = []
-    for name, key in [("enemy HP", "hp_total"), ("army dps", "dps"), ("army HP", "army_hp"), ("gold earned per wave", "gold_earned")]:
+    for name, key in [
+        ("enemy HP", "hp_total"),
+        ("army dps", "dps"),
+        ("army HP", "army_hp"),
+        ("gold earned per wave", "gold_earned"),
+    ]:
         idx.append((name, [sc[n][key] / base_idx[key] if base_idx.get(key) else None for n in waves_n]))
-    fire = [("fire-seconds", [sc[n].get("fire_s") for n in waves_n]), ("wave duration s", [sc[n]["duration"] for n in waves_n])]
-    sections.append(("3. Scaling", [line_chart(f"Growth, wave {waves_n[0] if waves_n else '?'} = 1", idx, waves_n, "index", logy=True), line_chart("Seconds of full fire the wave's HP needs, and the wave's real length", fire, waves_n, "seconds")] if waves_n else [], [table(head4, body4), table(["what", "% per wave"], [[k, f(v, 1)] for k, v in growth.items()])]))
+    fire = [
+        ("fire-seconds", [sc[n].get("fire_s") for n in waves_n]),
+        ("wave duration s", [sc[n]["duration"] for n in waves_n]),
+    ]
+    scaling_charts = []
+    if waves_n:
+        scaling_charts = [
+            line_chart(f"Growth, wave {waves_n[0]} = 1", idx, waves_n, "index", logy=True),
+            line_chart(
+                "Seconds of full fire the wave's HP needs, and the wave's real length",
+                fire,
+                waves_n,
+                "seconds",
+            ),
+        ]
+    growth_table = table(["what", "% per wave"], [[k, f(v, 1)] for k, v in growth.items()])
+    sections.append(("3. Scaling", scaling_charts, [table(head4, body4), growth_table]))
 
     # 4 breaking point
     bp = breaking_point(runs)
@@ -639,8 +846,13 @@ def main():
         for b in bp:
             for k, v in b["reached"].items():
                 who[k] += v
-        md.append("Enemies that got through in the fatal wave: " + (", ".join(f"{k} {v}" for k, v in sorted(who.items(), key=lambda kv: -kv[1])) or "none") + "\n")
-        md.append(f"Mean fatal wave: {f(mean([b['wave'] for b in bp]))}, its HP {f(mean([b['hp_total'] for b in bp]), 0)} against {f(mean([b['dps'] for b in bp]), 0)} army dps.\n")
+        most_first = sorted(who.items(), key=lambda kv: -kv[1])
+        got_through = ", ".join(f"{k} {v}" for k, v in most_first) or "none"
+        md.append("Enemies that got through in the fatal wave: " + got_through + "\n")
+        fatal_wave = f(mean([b["wave"] for b in bp]))
+        fatal_hp = f(mean([b["hp_total"] for b in bp]), 0)
+        fatal_dps = f(mean([b["dps"] for b in bp]), 0)
+        md.append(f"Mean fatal wave: {fatal_wave}, its HP {fatal_hp} against {fatal_dps} army dps.\n")
     else:
         md.append("No defeats in these runs.\n")
 
@@ -678,7 +890,8 @@ def main():
     if ri:
         md.append("\n## 5h. Research, trade and items\n")
         md.append(md_table(["what", "value"], ri))
-        md.append("\n*Emergency trading must cost more per unit than the marketplace, or the marketplace is pointless.*\n")
+        md.append("\n*Emergency trading must cost more per unit than the marketplace, or the marketplace is "
+                  "pointless.*\n")
         sections.append(("5h. Research, trade and items", [], [table(["what", "value"], ri)]))
     cs = casters(runs)
     md.append("\n## 5d. Witches and necromancers (mean per run)\n")
@@ -690,10 +903,13 @@ def main():
             refused[k] += v
     if refused:
         md.append("\n## Commands the game refused (the bot's mistakes)\n")
-        md.append(md_table(["command: reason", "times"], [[k, v] for k, v in sorted(refused.items(), key=lambda kv: -kv[1])[:15]]))
+        most_first = sorted(refused.items(), key=lambda kv: -kv[1])
+        md.append(md_table(["command: reason", "times"], [[k, v] for k, v in most_first[:15]]))
 
     (out / "report.md").write_text("\n".join(md) + "\n")
-    page = [f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Balance report</title><style>{css()}</style><h1>Balance report: {len(runs)} runs</h1>"]
+    page = ["<!doctype html><meta charset=utf-8>"
+            "<meta name=viewport content='width=device-width,initial-scale=1'><title>Balance report</title>"
+            f"<style>{css()}</style><h1>Balance report: {len(runs)} runs</h1>"]
     for title, charts, tables in sections:
         page.append(f"<h2>{esc(title)}</h2>" + "".join(charts) + "".join(tables))
     page.append("<h2>Full text</h2><pre>" + esc("\n".join(md)) + "</pre>")
@@ -713,38 +929,183 @@ def write_csvs(out, runs, sc):
     counter_keys = sorted({k for r in runs for k in r["counters"]})
     with open(out / "runs.csv", "w", newline="") as fh:
         w = csv.writer(fh)
-        head = ["run_id", "label", "overrides", "config_hash", "map_type", "seed", "difficulty", "policy", "waves_survived", "ended_by", "censored", "defeat", "game_seconds", "real_seconds", "final_units", "final_dps", "hero_level"]
+        head = [
+            "run_id",
+            "label",
+            "overrides",
+            "config_hash",
+            "map_type",
+            "seed",
+            "difficulty",
+            "policy",
+            "waves_survived",
+            "ended_by",
+            "censored",
+            "defeat",
+            "game_seconds",
+            "real_seconds",
+            "final_units",
+            "final_dps",
+            "hero_level",
+        ]
         w.writerow(head + ["c." + k for k in counter_keys])
         for r in runs:
             c, res, fin = r["case"], r["result"], r["final"]
-            w.writerow([r["run_id"], r["label"], r["overrides"], r["config_hash"], c["map_type"], c["seed"], c["difficulty"], c["policy"], res["waves_survived"], res["ended_by"], res["censored"], res["defeat"], res["game_seconds"], res["real_seconds"], fin["army"]["units"], round(fin["army"]["dps"], 1), fin["hero"]["level"]] + [r["counters"].get(k, 0) for k in counter_keys])
+            row = [
+                r["run_id"],
+                r["label"],
+                r["overrides"],
+                r["config_hash"],
+                c["map_type"],
+                c["seed"],
+                c["difficulty"],
+                c["policy"],
+                res["waves_survived"],
+                res["ended_by"],
+                res["censored"],
+                res["defeat"],
+                res["game_seconds"],
+                res["real_seconds"],
+                fin["army"]["units"],
+                round(fin["army"]["dps"], 1),
+                fin["hero"]["level"],
+            ]
+            w.writerow(row + [r["counters"].get(k, 0) for k in counter_keys])
     delta_keys = sorted({k for r in runs for wv in r.get("waves", []) for k in wv.get("d", {})})
     with open(out / "waves.csv", "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["run_id", "label", "policy", "map_type", "seed", "difficulty", "wave", "survived", "enemies", "hp_total", "hp_scale", "duration", "gold", "food", "materials", "villagers", "huts", "units", "unit_levels", "army_hp", "army_dps", "towers", "barracks", "free_posts", "hero_level", "explored"] + ["d." + k for k in delta_keys])
+        wave_columns = [
+            "run_id",
+            "label",
+            "policy",
+            "map_type",
+            "seed",
+            "difficulty",
+            "wave",
+            "survived",
+            "enemies",
+            "hp_total",
+            "hp_scale",
+            "duration",
+            "gold",
+            "food",
+            "materials",
+            "villagers",
+            "huts",
+            "units",
+            "unit_levels",
+            "army_hp",
+            "army_dps",
+            "towers",
+            "barracks",
+            "free_posts",
+            "hero_level",
+            "explored",
+        ]
+        w.writerow(wave_columns + ["d." + k for k in delta_keys])
         for r in runs:
             c = r["case"]
             for wv in r.get("waves", []):
                 s, a = wv["start"], wv["start"]["army"]
-                w.writerow([r["run_id"], r["label"], c["policy"], c["map_type"], c["seed"], c["difficulty"], wv["wave"], wv["survived"], wv["enemies"], wv["hp_total"], wv["hp_scale"], wv.get("duration"), round(s["gold"]), round(s["food"]), round(s["materials"]), sum(s["villagers"].values()), s["huts"], a["units"], a["level_sum"], round(a["hp"]), round(a["dps"], 1), a["towers"], a["barracks"], a["free_posts"], s["hero"]["level"], s["explored"]] + [wv.get("d", {}).get(k, 0) for k in delta_keys])
+                row = [
+                    r["run_id"],
+                    r["label"],
+                    c["policy"],
+                    c["map_type"],
+                    c["seed"],
+                    c["difficulty"],
+                    wv["wave"],
+                    wv["survived"],
+                    wv["enemies"],
+                    wv["hp_total"],
+                    wv["hp_scale"],
+                    wv.get("duration"),
+                    round(s["gold"]),
+                    round(s["food"]),
+                    round(s["materials"]),
+                    sum(s["villagers"].values()),
+                    s["huts"],
+                    a["units"],
+                    a["level_sum"],
+                    round(a["hp"]),
+                    round(a["dps"], 1),
+                    a["towers"],
+                    a["barracks"],
+                    a["free_posts"],
+                    s["hero"]["level"],
+                    s["explored"],
+                ]
+                w.writerow(row + [wv.get("d", {}).get(k, 0) for k in delta_keys])
     with open(out / "kinds.csv", "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["run_id", "label", "policy", "map_type", "seed", "difficulty", "wave", "kind", "spawned", "killed", "reached", "gone", "hp", "progress_sum", "life_sum"])
+        w.writerow([
+            "run_id",
+            "label",
+            "policy",
+            "map_type",
+            "seed",
+            "difficulty",
+            "wave",
+            "kind",
+            "spawned",
+            "killed",
+            "reached",
+            "gone",
+            "hp",
+            "progress_sum",
+            "life_sum",
+        ])
         for r in runs:
             c = r["case"]
             for wv in r.get("waves", []):
                 for kind, e in wv["by_kind"].items():
-                    w.writerow([r["run_id"], r["label"], c["policy"], c["map_type"], c["seed"], c["difficulty"], wv["wave"], kind, e.get("spawned", 0), e.get("killed", 0), e.get("reached", 0), e.get("gone", 0), e.get("hp", 0), e.get("progress", 0), e.get("life", 0)])
+                    w.writerow([
+                        r["run_id"],
+                        r["label"],
+                        c["policy"],
+                        c["map_type"],
+                        c["seed"],
+                        c["difficulty"],
+                        wv["wave"],
+                        kind,
+                        e.get("spawned", 0),
+                        e.get("killed", 0),
+                        e.get("reached", 0),
+                        e.get("gone", 0),
+                        e.get("hp", 0),
+                        e.get("progress", 0),
+                        e.get("life", 0),
+                    ])
     with open(out / "timeline.csv", "w", newline="") as fh:
         w = csv.writer(fh)
-        cols = ["t", "wave", "in_wave", "gold", "food", "materials", "villagers", "huts", "explored", "units", "unit_levels", "army_hp", "army_dps", "towers", "barracks", "hero_level", "hero_xp", "enemies"]
+        cols = [
+            "t",
+            "wave",
+            "in_wave",
+            "gold",
+            "food",
+            "materials",
+            "villagers",
+            "huts",
+            "explored",
+            "units",
+            "unit_levels",
+            "army_hp",
+            "army_dps",
+            "towers",
+            "barracks",
+            "hero_level",
+            "hero_xp",
+            "enemies",
+        ]
         w.writerow(["run_id", "label", "policy", "map_type", "seed", "difficulty"] + cols)
         for r in runs:
             c, tl = r["case"], r.get("timeline")
             if not tl:
                 continue
             for i in range(len(tl["t"])):
-                w.writerow([r["run_id"], r["label"], c["policy"], c["map_type"], c["seed"], c["difficulty"]] + [tl[k][i] for k in cols])
+                case = [r["run_id"], r["label"], c["policy"], c["map_type"], c["seed"], c["difficulty"]]
+                w.writerow(case + [tl[k][i] for k in cols])
 
 
 if __name__ == "__main__":

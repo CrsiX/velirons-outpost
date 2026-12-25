@@ -20,10 +20,12 @@ def camp(cleared=False):
     if not cleared:
         a.poly([P(x0, y0, 0), P(x1, y0, 0), P(x1, ym, ridge), P(x0, ym, ridge)], hide_d)
         a.poly([P(x1, y0, 0), P(x1, ym, ridge), P(x1, y1, 0)], "#5a4c38")
-        a.poly([P(x1, ym - 0.08, 0), P(x1, ym, ridge * 0.7), P(x1, ym + 0.08, 0)], "#140e0a", stroke=None)  # dark opening
+        # dark opening
+        a.poly([P(x1, ym - 0.08, 0), P(x1, ym, ridge * 0.7), P(x1, ym + 0.08, 0)], "#140e0a", stroke=None)
         a.poly([P(x0, ym, ridge), P(x1, ym, ridge), P(x1, y1, 0), P(x0 + 0.04, y1 + 0.02, 2), P(x0, y1, 0)], hide)
         for (gx, gz, w) in [(-0.25, 20, 0.08), (0.0, 10, 0.07)]:  # patches
-            a.poly([P(gx, ym + 0.08, gz + 8), P(gx + w, ym + 0.08, gz + 8), P(gx + w, ym + 0.13, gz), P(gx, ym + 0.13, gz)], patch, INK, 0.8)
+            a.poly([P(gx, ym + 0.08, gz + 8), P(gx + w, ym + 0.08, gz + 8), P(gx + w, ym + 0.13, gz),
+                    P(gx, ym + 0.13, gz)], patch, INK, 0.8)
         # ragged hem
         for k in range(6):
             gx = x0 + (x1 - x0) * (k + 0.5) / 6
@@ -41,9 +43,12 @@ def camp(cleared=False):
         a.ellipse(x - 1.3, y - 28.5, 0.9, 1, INK)
         a.ellipse(x + 1.5, y - 28.5, 0.9, 1, INK)
     else:  # collapsed tent
-        a.poly([P(x0, y0 + 0.02, 0), P(x1 - 0.05, y0, 0), P(x1, ym, 9), P(x1 + 0.02, y1 + 0.04, 0), P(x0 + 0.05, y1 + 0.02, 0), P(x0 - 0.02, ym, 6)], hide_d)
-        a.poly([P(x0 - 0.02, ym, 6), P(-0.1, ym + 0.02, 12), P(x1, ym, 9), P(x1 + 0.02, y1 + 0.04, 0), P(x0 + 0.05, y1 + 0.02, 0)], hide)
-        a.poly([P(-0.2, ym + 0.02, 10), P(-0.12, ym + 0.02, 10), P(-0.12, ym + 0.08, 5), P(-0.2, ym + 0.08, 5)], patch, INK, 0.7)
+        a.poly([P(x0, y0 + 0.02, 0), P(x1 - 0.05, y0, 0), P(x1, ym, 9), P(x1 + 0.02, y1 + 0.04, 0),
+                P(x0 + 0.05, y1 + 0.02, 0), P(x0 - 0.02, ym, 6)], hide_d)
+        a.poly([P(x0 - 0.02, ym, 6), P(-0.1, ym + 0.02, 12), P(x1, ym, 9), P(x1 + 0.02, y1 + 0.04, 0),
+                P(x0 + 0.05, y1 + 0.02, 0)], hide)
+        a.poly([P(-0.2, ym + 0.02, 10), P(-0.12, ym + 0.02, 10), P(-0.12, ym + 0.08, 5),
+                P(-0.2, ym + 0.08, 5)], patch, INK, 0.7)
         a.line([P(x0 - 0.1, ym - 0.05, 0), P(x0 + 0.1, ym + 0.02, 14)], WOOD_D, 2.2)  # broken poles poking out
         a.line([P(x1 + 0.12, ym + 0.1, 0), P(x1 - 0.02, ym, 10)], WOOD_D, 2.2)
         x, y = P(0.2, -0.3)
@@ -55,7 +60,8 @@ def camp(cleared=False):
         a.line([(bx, by), (bx, by - 54)], INK, 3.4)
         a.line([(bx, by), (bx, by - 54)], WOOD, 1.8)
         a.line([(bx - 6, by - 50), (bx + 20, by - 52)], WOOD_D, 2)
-        a.poly([(bx + 1, by - 51), (bx + 19, by - 52), (bx + 17, by - 34), (bx + 14, by - 38), (bx + 11, by - 30), (bx + 7, by - 36), (bx + 2, by - 32)], "#6a1e18", INK, 1.1)
+        a.poly([(bx + 1, by - 51), (bx + 19, by - 52), (bx + 17, by - 34), (bx + 14, by - 38), (bx + 11, by - 30),
+                (bx + 7, by - 36), (bx + 2, by - 32)], "#6a1e18", INK, 1.1)
         a.ellipse(bx + 10, by - 44, 3, 2.8, "#d8d0bc", opacity=0.85)  # daubed skull
         a.line([(bx + 7, by - 39), (bx + 13, by - 39)], "#d8d0bc", 1.2, opacity=0.85)
     else:  # fallen banner
@@ -74,7 +80,8 @@ def camp(cleared=False):
         a.line([(fx - 6, fy + 1), (fx + 5, fy - 2)], WOOD, 1.8)
         a.line([(fx - 5, fy - 2), (fx + 6, fy + 1)], INK, 3.2)
         a.line([(fx - 5, fy - 2), (fx + 6, fy + 1)], WOOD_L, 1.8)
-        a.poly([(fx - 5, fy - 1), (fx - 2, fy - 12), (fx, fy - 6), (fx + 2, fy - 16), (fx + 5, fy - 1)], "#e0702a", "#8a2a10", 1.0)
+        a.poly([(fx - 5, fy - 1), (fx - 2, fy - 12), (fx, fy - 6), (fx + 2, fy - 16),
+                (fx + 5, fy - 1)], "#e0702a", "#8a2a10", 1.0)
         a.poly([(fx - 2.5, fy - 1), (fx, fy - 9), (fx + 2.5, fy - 1)], "#ffd060", stroke=None)
         a.ellipse(fx - 2, fy - 26, 5, 4, "#6a6660", opacity=0.35)
         _bone(a, fx + 12, fy + 8, fx + 20, fy + 5, 1.4)
@@ -105,13 +112,15 @@ def stone_circle(awake=False):
 
     def draw(gx, gy, h, w, lean):
         x, y = P(gx, gy)
-        pts = [(x - w, y), (x - w * 0.8 + lean, y - h * 0.85), (x + lean, y - h), (x + w * 0.8 + lean, y - h * 0.8), (x + w, y), (x, y + 2)]
+        pts = [(x - w, y), (x - w * 0.8 + lean, y - h * 0.85), (x + lean, y - h),
+               (x + w * 0.8 + lean, y - h * 0.8), (x + w, y), (x, y + 2)]
         a.poly(pts, "#56534d")
         a.poly([pts[0], pts[1], pts[2], (x + lean * 0.5, y - h * 0.4), (x, y + 2)], "#77736c", stroke=None)
         a.line(pts + [pts[0]], INK, 1.3)
         a.ellipse(x - w * 0.2 + lean, y - h * 0.9, w * 0.7, 2, "#4d6a34", opacity=0.85)
         a.ellipse(x, y, w * 1.2, 2.2, "#3a5028", opacity=0.8)
-        g = [(x - w * 0.45 + lean * 0.5, y - h * 0.3), (x - w * 0.45 + lean * 0.6, y - h * 0.62), (x - w * 0.1 + lean * 0.6, y - h * 0.5)]
+        g = [(x - w * 0.45 + lean * 0.5, y - h * 0.3), (x - w * 0.45 + lean * 0.6, y - h * 0.62),
+             (x - w * 0.1 + lean * 0.6, y - h * 0.5)]
         if awake:
             a.line(g, rune, 4.5, opacity=0.35)
             a.line(g, rune, 1.3)
@@ -153,8 +162,10 @@ def chapel(awake=False):
         a.line([p(-w, l, z), p(w, l, z), p(w, -l, z)], "#3e3b37", 0.8, opacity=0.7)
     # broken roof: the near slope survives at both ends, a hole with bare rafters between
     rl, rr = "#4a3a30", "#3a2c24"
-    a.poly([p(w + 0.04, l + 0.04, H - 2), p(w + 0.04, 0.12, H - 2), p(0, 0.2, H + R), p(0, l + 0.04, H + R)], rl, INK, 1.2)
-    a.poly([p(w + 0.04, -0.3, H - 2), p(w + 0.04, -l - 0.04, H - 2), p(0, -l - 0.04, H + R), p(0, -0.22, H + R)], rr, INK, 1.2)
+    a.poly([p(w + 0.04, l + 0.04, H - 2), p(w + 0.04, 0.12, H - 2), p(0, 0.2, H + R),
+            p(0, l + 0.04, H + R)], rl, INK, 1.2)
+    a.poly([p(w + 0.04, -0.3, H - 2), p(w + 0.04, -l - 0.04, H - 2), p(0, -l - 0.04, H + R),
+            p(0, -0.22, H + R)], rr, INK, 1.2)
     a.poly([p(w, 0.12, H), p(w, -0.3, H), p(0, -0.22, H + R), p(0, 0.2, H + R)], "#16120f", INK, 1.0)
     for gy in (0.02, -0.14):
         a.line([p(w, gy, H), p(0, gy, H + R)], WOOD_D, 2.4)
@@ -168,23 +179,26 @@ def chapel(awake=False):
         a.poly([(x0 - 4, y0), (x0 + 4, y0), (x1 + 7, y1), (x1 - 7, y1)], "#fffbe6", stroke=None, opacity=0.4)
     # door in the gable end, arched window in the side
     dx, dy = p(0, l)
-    a.raw('<path d="M%s,%s L%s,%s Q%s,%s %s,%s L%s,%s Z" fill="#141110" stroke="%s" stroke-width="1.2"/>'
-          % (fmt(dx - 6), fmt(dy - 1), fmt(dx - 6), fmt(dy - 15), fmt(dx), fmt(dy - 23), fmt(dx + 6), fmt(dy - 15 + 3), fmt(dx + 6), fmt(dy + 2), INK),
+    a.raw(f'<path d="M{fmt(dx - 6)},{fmt(dy - 1)} L{fmt(dx - 6)},{fmt(dy - 15)} '
+          f'Q{fmt(dx)},{fmt(dy - 23)} {fmt(dx + 6)},{fmt(dy - 15 + 3)} L{fmt(dx + 6)},{fmt(dy + 2)} Z" fill="#141110" '
+          f'stroke="{INK}" stroke-width="1.2"/>',
           [(dx - 7, dy - 23), (dx + 7, dy + 2)])
     wx, wy = p(w, 0.22, 14)
     if awake:
         _glow(a, wx, wy - 6, 16, 18, "#ffd970", 0.7)
-    a.raw('<path d="M%s,%s L%s,%s Q%s,%s %s,%s L%s,%s Z" fill="%s" stroke="%s" stroke-width="1.1"/>'
-          % (fmt(wx - 3), fmt(wy + 1), fmt(wx - 3), fmt(wy - 9), fmt(wx), fmt(wy - 15), fmt(wx + 3), fmt(wy - 11), fmt(wx + 3), fmt(wy - 1),
-             "#ffe39a" if awake else "#141110", INK), [(wx - 4, wy - 15), (wx + 4, wy + 2)])
+    window = "#ffe39a" if awake else "#141110"
+    a.raw(f'<path d="M{fmt(wx - 3)},{fmt(wy + 1)} L{fmt(wx - 3)},{fmt(wy - 9)} '
+          f'Q{fmt(wx)},{fmt(wy - 15)} {fmt(wx + 3)},{fmt(wy - 11)} L{fmt(wx + 3)},{fmt(wy - 1)} Z" '
+          f'fill="{window}" stroke="{INK}" stroke-width="1.1"/>', [(wx - 4, wy - 15), (wx + 4, wy + 2)])
     # bell-cote on the gable's peak: two posts, a little roof, the bell
     bx, by = p(0, l, H + R)
     a.poly([(bx - 6, by + 1), (bx - 4, by + 1), (bx - 4, by - 16), (bx - 6, by - 16)], st, INK, 1)
     a.poly([(bx + 4, by + 1), (bx + 6, by + 1), (bx + 6, by - 16), (bx + 4, by - 16)], sr, INK, 1)
     a.poly([(bx - 8, by - 16), (bx, by - 23), (bx + 8, by - 16)], rl, INK, 1.1)
-    a.raw('<path d="M%s,%s Q%s,%s %s,%s Q%s,%s %s,%s Z" fill="%s" stroke="%s" stroke-width="0.9"/>'
-          % (fmt(bx - 3.5), fmt(by - 5), fmt(bx - 3), fmt(by - 14), fmt(bx), fmt(by - 14), fmt(bx + 3), fmt(by - 14), fmt(bx + 3.5), fmt(by - 5),
-             GOLD if awake else GOLD_D, INK), [(bx - 4, by - 15), (bx + 4, by - 4)])
+    bell = GOLD if awake else GOLD_D
+    a.raw(f'<path d="M{fmt(bx - 3.5)},{fmt(by - 5)} Q{fmt(bx - 3)},{fmt(by - 14)} {fmt(bx)},{fmt(by - 14)} '
+          f'Q{fmt(bx + 3)},{fmt(by - 14)} {fmt(bx + 3.5)},{fmt(by - 5)} Z" fill="{bell}" '
+          f'stroke="{INK}" stroke-width="0.9"/>', [(bx - 4, by - 15), (bx + 4, by - 4)])
     # a cross over the cote
     a.line([(bx, by - 23), (bx, by - 31)], INK, 2.4)
     a.line([(bx - 3, by - 28), (bx + 3, by - 28)], INK, 2.4)
@@ -197,7 +211,8 @@ def chapel(awake=False):
         else:
             gx, gy = w, rng.uniform(-l, l)
         x, y = p(gx, gy, rng.uniform(2, 24))
-        a.ellipse(x, y, rng.uniform(2, 3.4), rng.uniform(1.4, 2.2), rng.choice(["#2e4a26", "#3a5a2c", "#28401f"]), opacity=0.95)
+        a.ellipse(x, y, rng.uniform(2, 3.4), rng.uniform(1.4, 2.2),
+                  rng.choice(["#2e4a26", "#3a5a2c", "#28401f"]), opacity=0.95)
     # rubble: fallen roof stones and a slate or two
     for (gx, gy, rr) in [(0.62, 0.1, 4.5), (0.55, -0.42, 3.5), (-0.28, 0.78, 4)]:
         x, y = p(gx, gy)
@@ -219,7 +234,8 @@ def mage_tower(awake=False):
 
     def cyl(r, y_bot, top_fn, n=12, light=sl, dark=sr):
         ry = r * 0.5
-        bot = [(r * math.cos(t), y_bot + ry * math.sin(t)) for t in [k * math.pi / n for k in range(n + 1)]]  # right -> left
+        # right -> left
+        bot = [(r * math.cos(t), y_bot + ry * math.sin(t)) for t in [k * math.pi / n for k in range(n + 1)]]
         topl = [(x, top_fn(x)) for x in [-r + 2 * r * k / n for k in range(n + 1)]]  # left -> right
         a.poly(bot + topl, dark, INK, 1.3)
         a.poly([p for p in topl if p[0] <= 1e-6] + [p for p in bot if p[0] <= 1e-6], light, stroke=None)
@@ -246,24 +262,30 @@ def mage_tower(awake=False):
         if len(pts) > 1:
             a.line(pts, "#3e3b37", 0.9, opacity=0.8)
     # inner wall visible at the broken top
-    a.poly([(-8, top_fn(-8) + 3), (4, top_fn(4) + 4), (4, top_fn(4) + 12), (-8, top_fn(-8) + 10)], "#2a2622", stroke=None, opacity=0.9)
+    a.poly([(-8, top_fn(-8) + 3), (4, top_fn(4) + 4), (4, top_fn(4) + 12), (-8, top_fn(-8) + 10)],
+           "#2a2622", stroke=None, opacity=0.9)
     # door and window
-    a.raw('<path d="M-9,-8 L-9,-24 Q-5,-31 -1,-24 L-1,-6 Z" fill="#141110" stroke="%s" stroke-width="1.2"/>' % INK, [(-10, -31), (0, -6)])
+    a.raw(f'<path d="M-9,-8 L-9,-24 Q-5,-31 -1,-24 L-1,-6 Z" fill="#141110" stroke="{INK}" stroke-width="1.2"/>',
+          [(-10, -31), (0, -6)])
     wy = -100
     if awake:
         _glow(a, -5, wy - 6, 26, 26, "#b070ff", 0.55)
-    a.raw('<path d="M-9,%s L-9,%s Q-5,%s -1,%s L-1,%s Z" fill="%s" stroke="%s" stroke-width="1.2"/>'
-          % (fmt(wy), fmt(wy - 11), fmt(wy - 17), fmt(wy - 11), fmt(wy + 1), "#d8a8ff" if awake else "#141110", INK), [(-10, wy - 17), (0, wy + 1)])
+    top_window = "#d8a8ff" if awake else "#141110"
+    a.raw(f'<path d="M-9,{fmt(wy)} L-9,{fmt(wy - 11)} Q-5,{fmt(wy - 17)} -1,{fmt(wy - 11)} L-1,{fmt(wy + 1)} Z" '
+          f'fill="{top_window}" stroke="{INK}" stroke-width="1.2"/>', [(-10, wy - 17), (0, wy + 1)])
     if awake:
         a.line([(-5, wy - 14), (-5, wy)], "#8a4ad8", 1.0)
-    a.raw('<path d="M5,-62 L5,-70 Q8,-74 11,-70 L11,-60 Z" fill="%s" stroke="%s" stroke-width="1"/>' % ("#b070ff" if awake else "#141110", INK), [(4, -74), (12, -60)])
+    side_window = "#b070ff" if awake else "#141110"
+    a.raw(f'<path d="M5,-62 L5,-70 Q8,-74 11,-70 L11,-60 Z" fill="{side_window}" stroke="{INK}" '
+          'stroke-width="1"/>', [(4, -74), (12, -60)])
     # ivy
     for _ in range(26):
         x = rng.uniform(-r, -2) if rng.random() < 0.7 else rng.uniform(-2, r)
         y = rng.uniform(-80, -12) if rng.random() < 0.7 else rng.uniform(-130, -80)
         if y < top_fn(x) + 4:
             continue
-        a.ellipse(x, y, rng.uniform(2, 3.5), rng.uniform(1.4, 2.4), rng.choice(["#2e4a26", "#3a5a2c", "#28401f"]), opacity=0.95)
+        a.ellipse(x, y, rng.uniform(2, 3.5), rng.uniform(1.4, 2.4),
+                  rng.choice(["#2e4a26", "#3a5a2c", "#28401f"]), opacity=0.95)
     a.line([(-12, -12), (-13, -40), (-10, -66), (-12, -90)], "#2a3a1e", 1.2)
     # rubble at the foot
     for (x, y, rr) in [(24, 4, 5), (30, -6, 4), (-28, 6, 4.5)]:
@@ -281,7 +303,9 @@ def watchtower_ruin():
     s, base_h, post_h, plat = 0.3, 16, 60, 0.38
     a.shadow(46, 23, cy=4)
     a.box(-s, s, -s, s, 0, base_h, STONE_T, STONE_L, STONE_R)
-    a.poly([P(s, 0.1, base_h), P(s, -0.05, base_h), P(s, -0.02, base_h - 6), P(s, 0.06, base_h - 8)], "#2a2622", stroke=None)  # chipped
+    # chipped
+    a.poly([P(s, 0.1, base_h), P(s, -0.05, base_h), P(s, -0.02, base_h - 6),
+            P(s, 0.06, base_h - 8)], "#2a2622", stroke=None)
     for (gx, gy) in [(-0.1, 0.0), (0.12, -0.15), (-0.2, -0.2)]:
         x, y = P(gx, gy, base_h)
         a.ellipse(x, y, 8, 3, "#4a6034", opacity=0.85)
@@ -289,19 +313,23 @@ def watchtower_ruin():
         x, y = P(gx, s, z)
         a.ellipse(x, y, 5, 2.5, "#4a6034", opacity=0.8)
     k = 0.06
-    posts = [(-s + 0.02, -s + 0.02, post_h), (s - 0.08, -s + 0.02, 42), (-s + 0.02, s - 0.08, post_h), (s - 0.08, s - 0.08, 30)]
+    posts = [(-s + 0.02, -s + 0.02, post_h), (s - 0.08, -s + 0.02, 42),
+             (-s + 0.02, s - 0.08, post_h), (s - 0.08, s - 0.08, 30)]
     for (gx, gy, h) in posts:
         a.box(gx, gx + k, gy, gy + k, base_h, h, "#6a6050", "#5a4a38", "#3e3226", sw=1.1)
         if h < post_h:  # splintered top
             x, y = P(gx + k / 2, gy + k / 2, h)
-            a.poly([(x - 3.5, y + 1), (x - 2, y - 5), (x, y - 1), (x + 1.5, y - 6), (x + 3.5, y + 1)], "#6a6050", INK, 0.8)
+            a.poly([(x - 3.5, y + 1), (x - 2, y - 5), (x, y - 1), (x + 1.5, y - 6),
+                    (x + 3.5, y + 1)], "#6a6050", INK, 0.8)
     a.line([P(-s, s - 0.05, base_h + 4), P(0.05, s - 0.05, base_h + 24)], "#3e3226", 2.4)  # broken brace
     # half the platform is left, sagging to the right
     a.box(-plat, 0.02, -plat, plat, post_h, post_h + 6, "#7a6a52", "#5a4a38", "#3e3226")
     for (gy, l) in [(-0.3, 0.14), (-0.1, 0.06), (0.12, 0.18), (0.3, 0.1)]:  # plank stubs
-        a.poly([P(0.02, gy - 0.06, post_h + 6), P(0.02 + l, gy - 0.06, post_h + 4), P(0.02 + l, gy + 0.06, post_h + 4), P(0.02, gy + 0.06, post_h + 6)], "#6a5a44", INK, 0.9)
+        a.poly([P(0.02, gy - 0.06, post_h + 6), P(0.02 + l, gy - 0.06, post_h + 4), P(0.02 + l, gy + 0.06, post_h + 4),
+                P(0.02, gy + 0.06, post_h + 6)], "#6a5a44", INK, 0.9)
     for (gx, gy) in [(-0.2, -0.05), (-0.1, 0.2)]:  # holes
-        a.poly([P(gx, gy, post_h + 6), P(gx + 0.1, gy, post_h + 6), P(gx + 0.1, gy + 0.08, post_h + 6), P(gx, gy + 0.08, post_h + 6)], "#1a1410", stroke=None)
+        a.poly([P(gx, gy, post_h + 6), P(gx + 0.1, gy, post_h + 6), P(gx + 0.1, gy + 0.08, post_h + 6),
+                P(gx, gy + 0.08, post_h + 6)], "#1a1410", stroke=None)
     for t in (-0.2, 0.0, 0.2):
         a.line([P(-plat, t, post_h + 6), P(0.02, t, post_h + 6)], "#43301e", 1)
     # one remaining railing post and a dangling plank
@@ -344,7 +372,8 @@ def mine():
     a.line([left, front, right], INK, 1.2)
     # the mouth on the left face, framed by timber
     mx, my = -24, 18
-    a.poly([(mx - 13, my), (mx - 13, my - 22), (mx - 6, my - 28), (mx + 6, my - 28), (mx + 13, my - 22), (mx + 13, my + 4)], "#0d0a08", INK, 1.2)
+    a.poly([(mx - 13, my), (mx - 13, my - 22), (mx - 6, my - 28), (mx + 6, my - 28), (mx + 13, my - 22),
+            (mx + 13, my + 4)], "#0d0a08", INK, 1.2)
     _glow(a, mx + 2, my - 8, 8, 8, GLOW, 0.2)
     for x in (mx - 13, mx + 13):
         a.line([(x, my + (4 if x > mx else 0)), (x, my - 26)], INK, 4.6)

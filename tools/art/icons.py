@@ -24,7 +24,8 @@ def campaign_icon():
 
 def icon_svg(name, body):
     with open(os.path.join(ART, name + ".svg"), "w") as f:
-        f.write('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64">\n%s\n</svg>\n' % body)
+        f.write('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '
+                f'viewBox="0 0 64 64">\n{body}\n</svg>\n')
 
 
 def title_icons():
@@ -264,9 +265,9 @@ def icons():
   <path d="M2 16 L20 32 L2 48Z" fill="#efe3c8" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>
   <path d="M22 16 L40 32 L22 48Z" fill="#efe3c8" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>
   <path d="M42 16 L60 32 L42 48Z" fill="#efe3c8" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>''')
-    icon_svg("icon_collapse", f'''
+    icon_svg("icon_collapse", '''
   <path d="M24 12 L44 32 L24 52" fill="none" stroke="#efe3c8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>''')
-    icon_svg("icon_expand", f'''
+    icon_svg("icon_expand", '''
   <path d="M40 12 L20 32 L40 52" fill="none" stroke="#efe3c8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>''')
     # Settings: a gear with 6 teeth.
     teeth = 6
@@ -275,13 +276,13 @@ def icons():
         ang = math.pi * 2 * i / (teeth * 4) - math.pi / 2
         r = 27 if i % 4 in (1, 2) else 19
         pts.append((32 + r * math.cos(ang), 32 + r * math.sin(ang)))
-    gear = "M" + " L".join("%.1f %.1f" % p for p in pts) + " Z"
+    gear = "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + " Z"
     icon_svg("icon_settings", f'''
   <path d="{gear} M32 23 A9 9 0 1 0 32.01 23 Z" fill="#c9ccd4" fill-rule="evenodd" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>
   <circle cx="32" cy="32" r="9" fill="none" stroke="#8a8f99" stroke-width="2"/>''')
-    icon_svg("icon_sheet_up", f'''
+    icon_svg("icon_sheet_up", '''
   <path d="M12 40 L32 20 L52 40" fill="none" stroke="#efe3c8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>''')
-    icon_svg("icon_sheet_down", f'''
+    icon_svg("icon_sheet_down", '''
   <path d="M12 24 L32 44 L52 24" fill="none" stroke="#efe3c8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>''')
     # Undo / redo (the map editor): the usual curved arrows, back to the left / on to the right.
     for name, flip in (("icon_undo", False), ("icon_redo", True)):
@@ -443,11 +444,14 @@ def _cart(x=0, y=0):
 def _camouflage_net():
     """A net of leaves and branches draped over the cart (Camouflaged carts)."""
     leaves = "".join(
-        f'\n  <path d="M{x} {y} q{dx * 0.5 - dy * 0.6:.1f} {dy * 0.5 + dx * 0.6:.1f} {dx} {dy} q{-dx * 0.5 + dy * 0.6:.1f} {-dy * 0.5 - dx * 0.6:.1f} {-dx} {-dy}Z" fill="{c}" stroke="{INK}" stroke-width="1.4" stroke-linejoin="round"/>'
+        f'\n  <path d="M{x} {y} q{dx * 0.5 - dy * 0.6:.1f} {dy * 0.5 + dx * 0.6:.1f} {dx} {dy} '
+        f'q{-dx * 0.5 + dy * 0.6:.1f} {-dy * 0.5 - dx * 0.6:.1f} {-dx} {-dy}Z" fill="{c}" stroke="{INK}" '
+        'stroke-width="1.4" stroke-linejoin="round"/>'
         for x, y, dx, dy, c in [
-            (12, 34, -4, 7, "#5a7a3a"), (16, 27, -6, 2, "#6f9a44"), (22, 22, -3, -6, "#5a7a3a"), (28, 20, 2, -7, "#6f9a44"),
-            (35, 20, 5, -5, "#5a7a3a"), (41, 23, 7, -1, "#6f9a44"), (46, 29, 6, 4, "#5a7a3a"), (47, 36, 2, 7, "#6f9a44"),
-            (24, 27, 4, -5, "#7fae4e"), (34, 26, -3, -5, "#7fae4e"), (40, 30, 6, -2, "#7fae4e"), (19, 32, -5, -3, "#7fae4e"),
+            (12, 34, -4, 7, "#5a7a3a"), (16, 27, -6, 2, "#6f9a44"), (22, 22, -3, -6, "#5a7a3a"),
+            (28, 20, 2, -7, "#6f9a44"), (35, 20, 5, -5, "#5a7a3a"), (41, 23, 7, -1, "#6f9a44"),
+            (46, 29, 6, 4, "#5a7a3a"), (47, 36, 2, 7, "#6f9a44"), (24, 27, 4, -5, "#7fae4e"),
+            (34, 26, -3, -5, "#7fae4e"), (40, 30, 6, -2, "#7fae4e"), (19, 32, -5, -3, "#7fae4e"),
         ])
     return f'''
   <path d="M10 40 Q10 18 30 17 Q50 18 49 40" fill="#3e5a2a" fill-opacity="0.55" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/>
@@ -467,6 +471,7 @@ def _plus(x, y):
     return f'''
   <path d="M{x - 6} {y} L{x + 6} {y} M{x} {y - 6} L{x} {y + 6}" stroke="{INK}" stroke-width="5.5" stroke-linecap="round"/>
   <path d="M{x - 6} {y} L{x + 6} {y} M{x} {y - 6} L{x} {y + 6}" stroke="#5cc24a" stroke-width="3" stroke-linecap="round"/>'''
+
 
 ADV_ICONS = {
     "fortifications_4": (_battlement(STONE_T, STONE_L) + _numeral("IV")),
@@ -684,7 +689,8 @@ def advancement_icons():
     specs = _advancement_specs()
     missing = [k for k in specs if k not in ADV_ICONS] + [k for k in ADV_ICONS if k not in specs]
     if missing:
-        raise SystemExit("advancement icons or their tier/category missing for: %s" % ", ".join(missing))
+        names = ", ".join(missing)
+        raise SystemExit(f"advancement icons or their tier/category missing for: {names}")
     for adv_id, symbol in ADV_ICONS.items():
         tier, category = specs[adv_id]
         icon_svg("adv_" + adv_id, _adv_badge(tier, category, symbol))
@@ -759,7 +765,7 @@ def _rays(cx, cy, r0, r1, n, color, sw=2.4, phase=0.0):
     for k in range(n):
         ang = phase + k * 2 * math.pi / n
         c, s = math.cos(ang), math.sin(ang)
-        out += " M%s %s L%s %s" % (fmt(cx + c * r0), fmt(cy + s * r0), fmt(cx + c * r1), fmt(cy + s * r1))
+        out += f" M{fmt(cx + c * r0)} {fmt(cy + s * r0)} L{fmt(cx + c * r1)} {fmt(cy + s * r1)}"
     return f'''
   <path d="{out.strip()}" stroke="{color}" stroke-width="{sw}" stroke-linecap="round"/>'''
 
@@ -788,7 +794,7 @@ def _boot(fill, dark, light, sole="#3a2a1c", cuff=None, toe=52):
 
 
 def _chain(points, color=GOLD):
-    d = "M" + " L".join("%s %s" % (fmt(x), fmt(y)) for x, y in points)
+    d = "M" + " L".join(f"{fmt(x)} {fmt(y)}" for x, y in points)
     return f'''
   <path d="{d}" fill="none" stroke="{INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="{d}" fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.6 1.6"/>'''
@@ -818,7 +824,7 @@ def _net_body():
         col = [pt(i / n, k / 12.0) for k in range(13)]
         row = [pt(k / 12.0, i / n) for k in range(13)]
         for line in (col, row):
-            rope += " M" + " L".join("%s %s" % (fmt(x), fmt(y)) for x, y in line)
+            rope += " M" + " L".join(f"{fmt(x)} {fmt(y)}" for x, y in line)
         for j in range(n + 1):
             x, y = pt(i / n, j / n)
             knots += f'''
@@ -866,11 +872,12 @@ def _bearskin():
 ITEM_ICONS = {
     # ---- weapons
     "longsword": ("weapon", _sword()),
-    "flame_sword": ("weapon", _item_glow("fg", "#ff8a2a", 24) + _sword(blade="#ffd890", edge="#fff6d8", guard="#c83a1a", pommel="#c83a1a", behind=f'''
+    "flame_sword": ("weapon", (_item_glow("fg", "#ff8a2a", 24)
+                               + _sword(blade="#ffd890", edge="#fff6d8", guard="#c83a1a", pommel="#c83a1a", behind=f'''
     <path d="M23 42 Q14 34 21 27 Q16 19 24 15 Q23 7 29 4 Q29 9 32 1 Q35 9 35 4 Q41 7 40 15 Q48 19 43 27 Q50 34 41 42Z" fill="#e8582a" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M26 40 Q20 34 25 29 Q22 22 27 19 Q27 12 32 7 Q37 12 37 19 Q42 22 39 29 Q44 34 38 40Z" fill="#ffc040"/>''')),
+    <path d="M26 40 Q20 34 25 29 Q22 22 27 19 Q27 12 32 7 Q37 12 37 19 Q42 22 39 29 Q44 34 38 40Z" fill="#ffc040"/>'''))),
     "poison_sword": ("weapon", _sword(blade="#b8d8a8", edge="#e8f8d8", guard="#4a6a2a", pommel="#4a6a2a", behind=f'''
-    <path d="M35.8 14 Q39.5 18 37 22 Q40 27 37.2 31 Q39.5 35 36 39 L35.8 14Z" fill="#6ad03a" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>''') + f'''
+    <path d="M35.8 14 Q39.5 18 37 22 Q40 27 37.2 31 Q39.5 35 36 39 L35.8 14Z" fill="#6ad03a" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>''') + '''
   <path d="M28.2 40 L28.2 14 L32 6 L35.8 14 L35.8 40Z" transform="rotate(45 32 32)" fill="#7ae04a" opacity="0.45"/>''' + _drop(41.5, 27, 2.6, "#6ad03a", "#e0ffc0") + _drop(34.5, 34, 3.2, "#6ad03a", "#e0ffc0") + _drop(44, 39, 2.2, "#4ab02a", "#e0ffc0")),
     "cleaver": ("weapon", f'''
   <g transform="rotate(-28 32 32)">
@@ -915,14 +922,19 @@ ITEM_ICONS = {
     <rect x="28.5" y="14" width="7" height="17" rx="1.5" fill="{STEEL_D}" stroke="{INK}" stroke-width="2.2"/>
     <path d="M32 6 L35 10 L32 13 L29 10Z" fill="{STEEL}" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>
   </g>'''),
-    "blessed_blade": ("weapon", _item_glow("bg", "#fff0a0", 23) + _rays(32, 32, 11, 22, 12, "#ffe070", 2.4, 0.26) + _sword(blade="#fff4cc", edge="#ffffff", guard=GOLD, pommel=GOLD) + _sparkle(16, 18, 4.5, "#fff6c0") + _sparkle(48, 46, 3.5, "#fff6c0")),
+    "blessed_blade": ("weapon", (_item_glow("bg", "#fff0a0", 23)
+                                 + _rays(32, 32, 11, 22, 12, "#ffe070", 2.4, 0.26)
+                                 + _sword(blade="#fff4cc", edge="#ffffff", guard=GOLD, pommel=GOLD)
+                                 + _sparkle(16, 18, 4.5, "#fff6c0") + _sparkle(48, 46, 3.5, "#fff6c0"))),
     # ---- campaign items (ItemData.campaign, data/items/): the First King's Hand, upright,
     # ornate, glowing like a coal under ash
-    "first_kings_hand": ("weapon", _item_glow("kh", "#ff8a3a", 24, op=0.6) + _sword(blade="#dfe3ea", edge="#ffffff", guard=GOLD, grip="#7a1c1c", pommel=GOLD, angle=0, behind=f'''
+    "first_kings_hand": ("weapon", (_item_glow("kh", "#ff8a3a", 24, op=0.6)
+                                    + _sword(blade="#dfe3ea", edge="#ffffff", guard=GOLD, grip="#7a1c1c", pommel=GOLD,
+                                             angle=0, behind=f'''
     <path d="M20 41.5 L16 36 L22 39Z M44 41.5 L48 36 L42 39Z" fill="{GOLD}" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/>''') + f'''
   <path d="M30.6 26 L32 21 L33.4 26 L32 31Z" fill="#f4d68a" stroke="{GOLD_D}" stroke-width="0.8"/>
-  <circle cx="32" cy="41.5" r="2.4" fill="#c8202a" stroke="{INK}" stroke-width="1.2"/>''' + _sparkle(17, 16, 4, "#ffe0b0") + _sparkle(47, 22, 3, "#ffe0b0")),
-    "throwing_axes": ("weapon", f'''
+  <circle cx="32" cy="41.5" r="2.4" fill="#c8202a" stroke="{INK}" stroke-width="1.2"/>''' + _sparkle(17, 16, 4, "#ffe0b0") + _sparkle(47, 22, 3, "#ffe0b0"))),
+    "throwing_axes": ("weapon", '''
   <path d="M8 22 L16 22 M6 30 L14 30 M9 38 L15 38" stroke="#e8e0cc" stroke-width="2.4" stroke-linecap="round" opacity="0.75"/>''' + _hatchet(27, 35, -38) + _hatchet(39, 35, 38, flip=True)),
     # ---- armour
     "leather_armour": ("armour", _torso(LEATHER) + f'''
@@ -958,11 +970,12 @@ ITEM_ICONS = {
   <path d="M19 17 L45 17 L45 30 Q45 43 32 50.5 Q19 43 19 30Z" fill="#33285e" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>
   <path d="M32 22 L32 46 M32 32 L24 24 M32 32 L40 24 M26 41 L32 36 L38 41" fill="none" stroke="#b48aff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
   <path d="M32 22 L32 46 M32 32 L24 24 M32 32 L40 24 M26 41 L32 36 L38 41" fill="none" stroke="#efe6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>''' + _sparkle(12, 18, 3.5, "#e0d0ff") + _sparkle(52, 44, 3, "#e0d0ff") + _sparkle(50, 9, 2.6, "#e0d0ff", 1)),
-    "thorn_mail": ("armour", f'''
+    "thorn_mail": ("armour", '''
   <defs><pattern id="mail" width="4" height="3.5" patternUnits="userSpaceOnUse"><rect width="4" height="3.5" fill="#8a929c"/><path d="M0 3 Q2 0 4 3" fill="none" stroke="#4a5058" stroke-width="0.9"/></pattern></defs>''' + "".join(f'''
   <path d="M{x0} {y0} L{x1} {y1} L{x2} {y2}Z" fill="#d8d0b8" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>''' for (x0, y0, x1, y1, x2, y2) in [
         (14, 23, 6, 22, 12, 28), (17, 16, 11, 11, 20, 14), (47, 16, 53, 11, 44, 14), (50, 23, 58, 22, 52, 28),
-        (19, 36, 11, 38, 19, 41), (45, 36, 53, 38, 45, 41), (25, 51, 22, 58, 29, 52), (39, 51, 42, 58, 35, 52)]) + _torso("url(#mail)") + f'''
+        (19, 36, 11, 38, 19, 41), (45, 36, 53, 38, 45, 41), (25, 51, 22, 58, 29, 52),
+        (39, 51, 42, 58, 35, 52)]) + _torso("url(#mail)") + f'''
   <path d="M25 12 Q32 20 39 12" fill="none" stroke="{STEEL_L}" stroke-width="1.8"/>
   <path d="M19 30 Q30 24 36 34 Q41 42 45 38" fill="none" stroke="{INK}" stroke-width="4.6" stroke-linecap="round"/>
   <path d="M19 30 Q30 24 36 34 Q41 42 45 38" fill="none" stroke="#4a6a2a" stroke-width="2.6" stroke-linecap="round"/>''' + "".join(f'''
@@ -1041,7 +1054,7 @@ ITEM_ICONS = {
   <path d="M36 32 L36 38" stroke="{INK}" stroke-width="1.4"/>
   <rect x="17.8" y="27" width="18.6" height="4" fill="{LEATHER_D}" stroke="{INK}" stroke-width="1.6"/>
   <rect x="25" y="26" width="5" height="6" rx="1" fill="none" stroke="{GOLD}" stroke-width="1.6"/>'''),
-    "swift_boots": ("movement", f'''
+    "swift_boots": ("movement", '''
   <path d="M8 26 L15 26 M7 34 L15 34 M9 42 L15 42" stroke="#ffd27a" stroke-width="2.6" stroke-linecap="round"/>''' + _boot("#c08a4a", "#8a5a2a", "#e0b070") + f'''
   <path d="M35 26 Q45 16 54 18 Q49 21 53 24.5 Q46 25 50 28.5 Q43 29 36 33Z" fill="#f4f0e6" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>
   <path d="M38 28 Q45 23 52 22" fill="none" stroke="#b8b0a0" stroke-width="1.3"/>'''),
@@ -1050,7 +1063,7 @@ ITEM_ICONS = {
   <path d="M38 20 Q48 15 48 7 Q41 8 35 18Z" fill="#f4f0e6" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>
   <path d="M29 20 Q26 10 31 5 Q36 10 33 20Z" fill="#cfe4f0" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>
   <path d="M25 19 L17 10 M31 19 L31 8 M37 19 L46 9" stroke="#9a9488" stroke-width="1.2"/>
-  <g transform="translate(32 40) scale(0.82) translate(-32 -40)">''' + _boot("#d8ccb0", "#a8987a", "#f4ecda", sole="#7a6a50") + f'''
+  <g transform="translate(32 40) scale(0.82) translate(-32 -40)">''' + _boot("#d8ccb0", "#a8987a", "#f4ecda", sole="#7a6a50") + '''
   </g>
   <path d="M20 55 Q25 52.5 30 55 Q35 57.5 40 55 Q42.5 53.8 45 55" fill="none" stroke="#9ad8ff" stroke-width="2.2" stroke-linecap="round" opacity="0.9"/>'''),
     "heavy_boots": ("movement", _boot(STEEL, STEEL_D, STEEL_L, sole="#3a3e44", cuff=STEEL_D, toe=54) + f'''
@@ -1058,7 +1071,7 @@ ITEM_ICONS = {
   <path d="M19 26 L36 26 M19 33 L36 33 M18.5 41 L36 41" stroke="{INK}" stroke-width="1.8"/>
   <circle cx="33" cy="23" r="1.3" fill="{INK}"/><circle cx="33" cy="30" r="1.3" fill="{INK}"/><circle cx="33" cy="37" r="1.3" fill="{INK}"/>
   <path d="M40 44 Q46 43 50 46" fill="none" stroke="{STEEL_L}" stroke-width="1.8" stroke-linecap="round"/>'''),
-    "pathfinders_boots": ("movement", f'''
+    "pathfinders_boots": ("movement", '''
   <path d="M14 46 Q10 38 14 32 Q18 26 14 18" fill="none" stroke="#e8d6a8" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="0.5 5"/>
   <g transform="translate(5 3) scale(0.9)">''' + _boot("#6a5a3a", "#4a3e26", "#8a7a54") + f'''
   </g>
@@ -1261,12 +1274,16 @@ def _grave_salt():
 
 def _sun_disc():
     """A golden disc with a sun's face, its rays round it, glowing."""
-    return _item_glow("sd", "#ffd860", 27) + _rays(32, 32, 16, 25, 12, INK, 5.4) + _rays(32, 32, 16, 25, 12, "#ffc838", 3) + _rays(32, 32, 15, 21, 12, INK, 3.6, math.pi / 12) + _rays(32, 32, 15, 21, 12, "#ffe890", 1.8, math.pi / 12) + f'''
+    return (_item_glow("sd", "#ffd860", 27)
+            + _rays(32, 32, 16, 25, 12, INK, 5.4) + _rays(32, 32, 16, 25, 12, "#ffc838", 3)
+            + _rays(32, 32, 15, 21, 12, INK, 3.6, math.pi / 12)
+            + _rays(32, 32, 15, 21, 12, "#ffe890", 1.8, math.pi / 12)
+            + f'''
   <circle cx="32" cy="32" r="14" fill="{GOLD}" stroke="{INK}" stroke-width="2.6"/>
   <circle cx="32" cy="32" r="11" fill="#e8c860" stroke="{GOLD_D}" stroke-width="1.2"/>
   <path d="M26 29 Q27.5 27.5 29 29 M35 29 Q36.5 27.5 38 29" fill="none" stroke="{INK}" stroke-width="1.8" stroke-linecap="round"/>
   <path d="M32 30 L31 34 L33 34" fill="none" stroke="{GOLD_D}" stroke-width="1.3" stroke-linejoin="round"/>
-  <path d="M28 37 Q32 40 36 37" fill="none" stroke="{INK}" stroke-width="1.8" stroke-linecap="round"/>'''
+  <path d="M28 37 Q32 40 36 37" fill="none" stroke="{INK}" stroke-width="1.8" stroke-linecap="round"/>''')
 
 
 def _olive_leaf(x, y, dx, dy):
@@ -1276,8 +1293,9 @@ def _olive_leaf(x, y, dx, dy):
 
 def _peace_ribbon():
     """A white ribbon tied in a bow round an olive sprig."""
-    leaves = "".join(_olive_leaf(*a) for a in [(22, 40, -7, 2), (25, 37, -3, -7), (40, 24, 7, -2), (37, 22, 4, -7), (44, 18, 6, -5), (18, 44, -6, 6)])
-    return f'''
+    leaves = "".join(_olive_leaf(*a) for a in [(22, 40, -7, 2), (25, 37, -3, -7), (40, 24, 7, -2), (37, 22, 4, -7),
+                                               (44, 18, 6, -5), (18, 44, -6, 6)])
+    return '''
   <path d="M14 50 Q30 36 50 12" fill="none" stroke="#5a4a2a" stroke-width="2.4" stroke-linecap="round"/>''' + leaves + f'''
   <circle cx="47" cy="15" r="2.6" fill="#4a5a2a" stroke="{INK}" stroke-width="1.2"/>
   <path d="M30 33 Q20 22 14 26 Q12 34 22 37 Q27 37 30 33Z" fill="#f4f0e6" stroke="{INK}" stroke-width="2.3" stroke-linejoin="round"/>
@@ -1323,7 +1341,8 @@ def relic_icons():
     keys = [n[:-len(".tres")] for n in os.listdir(os.path.join(ROOT, "data", "relics")) if n.endswith(".tres")]
     missing = [k for k in keys if k not in RELIC_ICONS]
     if missing:
-        raise SystemExit("relic icons missing for: %s" % ", ".join(missing))
+        names = ", ".join(missing)
+        raise SystemExit(f"relic icons missing for: {names}")
     for relic_id, symbol in RELIC_ICONS.items():
         icon_svg("relic_" + relic_id, _relic_badge(symbol))
 
@@ -1334,7 +1353,7 @@ def _impact_star(cx, cy, r_out, r_in, n=8):
     for k in range(n * 2):
         r = r_out if k % 2 == 0 else r_in
         ang = k * math.pi / n - math.pi / 2
-        pts.append("%s %s" % (fmt(cx + math.cos(ang) * r), fmt(cy + math.sin(ang) * r)))
+        pts.append(f"{fmt(cx + math.cos(ang) * r)} {fmt(cy + math.sin(ang) * r)}")
     return "M" + " L".join(pts) + "Z"
 
 
@@ -1366,4 +1385,3 @@ def upgrade_icons():
   <rect x="16" y="32" width="32" height="5" rx="2.5" fill="#a8aeb6"/>
   <circle cx="32" cy="42" r="4.5" fill="{INK}"/>
   <path d="M30 44 L29 52 L35 52 L34 44Z" fill="{INK}"/>""")
-

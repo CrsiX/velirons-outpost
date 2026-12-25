@@ -69,29 +69,32 @@ def net_pin():
     knots = ""
     for i in range(n + 1):
         for line in ([pt(i / n, k / 10.0) for k in range(11)], [pt(k / 12.0, i / n) for k in range(13)]):
-            rope += " M" + " L".join("%s %s" % (fmt(x), fmt(y)) for x, y in line)
+            rope += " M" + " L".join(f"{fmt(x)} {fmt(y)}" for x, y in line)
         for j in range(n + 1):
             x, y = pt(i / n, j / n)
-            knots += '<circle cx="%s" cy="%s" r="0.9" fill="#8a6a3a"/>' % (fmt(x), fmt(y))
+            knots += f'<circle cx="{fmt(x)}" cy="{fmt(y)}" r="0.9" fill="#8a6a3a"/>'
     outline = [pt(k / 12.0, 0) for k in range(13)] + [pt(1, k / 10.0) for k in range(11)] + \
               [pt(1 - k / 12.0, 1) for k in range(13)] + [pt(0, 1 - k / 10.0) for k in range(11)]
-    d = " L".join("%s %s" % (fmt(x), fmt(y)) for x, y in outline)
+    d = " L".join(f"{fmt(x)} {fmt(y)}" for x, y in outline)
     weights = ""
     for i in (0, 2, 3, 5):
         x, y = pt(i / n, 1)
-        weights += ('<circle cx="%s" cy="%s" r="2" fill="#5a5e66" stroke="%s" stroke-width="0.8"/>'
-                    % (fmt(x), fmt(y + 1.5), INK))
+        weights += (f'<circle cx="{fmt(x)}" cy="{fmt(y + 1.5)}" r="2" fill="#5a5e66" stroke="{INK}" '
+                    'stroke-width="0.8"/>')
     a = Art()
-    a.raw('<g opacity="0.88"><path d="M%s Z" fill="#c8a870" opacity="0.16"/>'
-          '<path d="%s" fill="none" stroke="%s" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>'
-          '<path d="%s" fill="none" stroke="#d8b878" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>%s%s</g>'
-          % (d, rope.strip(), INK, rope.strip(), knots, weights), [(-15.5, -30), (15.5, 3.5)])
+    a.raw(f'<g opacity="0.88"><path d="M{d} Z" fill="#c8a870" opacity="0.16"/>'
+          f'<path d="{rope.strip()}" fill="none" stroke="{INK}" stroke-width="1.7" stroke-linecap="round" '
+          'stroke-linejoin="round" '
+          'opacity="0.7"/>'
+          f'<path d="{rope.strip()}" fill="none" stroke="#d8b878" stroke-width="0.9" stroke-linecap="round" '
+          f'stroke-linejoin="round"/>{knots}{weights}</g>', [(-15.5, -30), (15.5, 3.5)])
     a.save("net_pin")
 
 
 def sack():
     a = Art()
-    a.raw('<path d="M-6,0 Q-8,-8 -3,-10 L-4,-13 L4,-13 L3,-10 Q8,-8 6,0 Z" fill="#b89a60" stroke="%s" stroke-width="1.2" stroke-linejoin="round"/>' % INK, [(-8, -14), (8, 0)])
+    a.raw(f'<path d="M-6,0 Q-8,-8 -3,-10 L-4,-13 L4,-13 L3,-10 Q8,-8 6,0 Z" fill="#b89a60" stroke="{INK}" '
+          'stroke-width="1.2" stroke-linejoin="round"/>', [(-8, -14), (8, 0)])
     a.line([(-3.5, -10.5), (3.5, -10.5)], "#6a5230", 1.4)
     a.save("sack")
 
@@ -108,7 +111,8 @@ def chest(looted=False):
             a.line([P(u, y0, h), P(u, y0 - 0.05, h + 13)], "#4a4a4a", 1.6)
     a.box(x0, x1, y0, y1, 0, h, "#1a120c" if looted else WOOD_L, WOOD, WOOD_D)
     if looted:
-        a.poly([P(x0 + 0.02, y0 + 0.02, h), P(x1 - 0.02, y0 + 0.02, h), P(x1 - 0.02, y0 + 0.02, h - 5), P(x0 + 0.02, y0 + 0.02, h - 5)], "#2a1c12", stroke=None)
+        a.poly([P(x0 + 0.02, y0 + 0.02, h), P(x1 - 0.02, y0 + 0.02, h), P(x1 - 0.02, y0 + 0.02, h - 5),
+                P(x0 + 0.02, y0 + 0.02, h - 5)], "#2a1c12", stroke=None)
     for u in (-0.1, 0.1):  # iron bands
         a.line([P(u, y1, 0), P(u, y1, h)], "#4a4a4a", 1.8)
     a.line([P(x1, y1 - 0.03, 0), P(x1, y1 - 0.03, h)], "#4a4a4a", 1.6)
@@ -153,20 +157,22 @@ def ruins(looted=False):
                 a.ellipse(x, y, 4.5, 1.8, moss, opacity=0.85)
         hend = prof[-1][1]
         a.poly([W(a1, c1, 0), W(a1, c0, 0), W(a1, c0, hend), W(a1, c1, hend)], end_c, INK, 1.1)
-        return W
-    Wb = wall("x", -0.4, 0.26, -0.38, -0.26, [(-0.4, 32), (-0.3, 38), (-0.2, 35), (-0.12, 22), (-0.02, 25), (0.08, 13), (0.18, 10), (0.26, 5)])
-    Ws = wall("y", -0.26, 0.14, -0.4, -0.28, [(-0.26, 34), (-0.16, 28), (-0.06, 30), (0.04, 14), (0.14, 9)])
+    tall_profile = [(-0.4, 32), (-0.3, 38), (-0.2, 35), (-0.12, 22), (-0.02, 25), (0.08, 13), (0.18, 10), (0.26, 5)]
+    wall("x", -0.4, 0.26, -0.38, -0.26, tall_profile)
+    wall("y", -0.26, 0.14, -0.4, -0.28, [(-0.26, 34), (-0.16, 28), (-0.06, 30), (0.04, 14), (0.14, 9)])
     # a window gap in the tall piece
     a.poly([P(-0.22, -0.26, 13), P(-0.15, -0.26, 13), P(-0.15, -0.26, 23), P(-0.22, -0.26, 23)], "#1a1612")
     # ivy creeping up the walls
     for (gx, zt) in [(-0.36, 26), (-0.14, 16), (0.1, 9)]:
         for _ in range(8):
             x, y = P(gx + rng.uniform(-0.05, 0.05), -0.26, rng.uniform(1, zt))
-            a.ellipse(x, y, rng.uniform(1.8, 3), rng.uniform(1.3, 2.2), rng.choice(["#2e4a26", "#3a5a2c", "#25401f"]), opacity=0.95)
+            a.ellipse(x, y, rng.uniform(1.8, 3), rng.uniform(1.3, 2.2),
+                      rng.choice(["#2e4a26", "#3a5a2c", "#25401f"]), opacity=0.95)
     for gy in (-0.1, 0.08):
         for _ in range(6):
             x, y = P(-0.28, gy + rng.uniform(-0.05, 0.05), rng.uniform(1, 14))
-            a.ellipse(x, y, rng.uniform(1.8, 3), rng.uniform(1.3, 2.2), rng.choice(["#2a4424", "#223a1c"]), opacity=0.95)
+            a.ellipse(x, y, rng.uniform(1.8, 3), rng.uniform(1.3, 2.2),
+                      rng.choice(["#2a4424", "#223a1c"]), opacity=0.95)
     # rubble
     for (gx, gy) in [(0.2, -0.1), (0.3, 0.05), (-0.15, 0.2), (0.05, 0.1)]:
         x, y = P(gx, gy)
@@ -201,13 +207,15 @@ def shrine(looted=False):
         a.line([P(-s + 0.02, -s + 0.02, z), P(s + 0.04, -s + 0.02, z)], "#3e3b37", 0.9)
         a.line([P(-s + 0.02, -s + 0.02, z), P(-s + 0.02, s + 0.04, z)], "#3a3733", 0.9)
     if looted:
-        a.poly([P(s + 0.04, -s + 0.02, top), P(s - 0.06, -s + 0.02, top), P(s - 0.02, -s + 0.02, top - 9), P(s + 0.04, -s + 0.02, top - 13)], "#2a2622", stroke=None)
+        a.poly([P(s + 0.04, -s + 0.02, top), P(s - 0.06, -s + 0.02, top), P(s - 0.02, -s + 0.02, top - 9),
+                P(s + 0.04, -s + 0.02, top - 13)], "#2a2622", stroke=None)
     if not looted:  # golden idol on a small plinth
         a.box(-0.06, 0.06, -0.06, 0.06, 9, 13, st, sl, sr, sw=0.9)
         x, y = P(0, 0, 13)
         _glow(a, x, y - 10, 22, 18, "#f0d070", 0.55)
-        a.raw('<path d="M%s,%s q-5,-6 -2.5,-11 q2.5,-3 0,-5 q2.5,-3.5 5,0 q-2.5,2 0,5 q2.5,5 -2.5,11 Z" fill="%s" stroke="%s" stroke-width="1.1"/>'
-              % (fmt(x), fmt(y), GOLD, INK), [(x - 6, y - 20), (x + 4, y)])
+        a.raw(f'<path d="M{fmt(x)},{fmt(y)} q-5,-6 -2.5,-11 q2.5,-3 0,-5 q2.5,-3.5 5,0 q-2.5,2 0,5 q2.5,5 -2.5,11 Z" '
+              f'fill="{GOLD}" '
+              f'stroke="{INK}" stroke-width="1.1"/>', [(x - 6, y - 20), (x + 4, y)])
         a.ellipse(x, y - 19, 3, 3, GOLD, INK, 1.0)
         a.line([(x - 1.5, y - 14), (x - 1.5, y - 6)], "#f0d890", 1.0)
         a.ellipse(x - 1, y - 20, 1.1, 0.9, "#f8e8a8")
@@ -248,15 +256,18 @@ def standing_stones(looted=False):
         x, y = P(gx, gy)
         w = rng.uniform(8, 10)
         lean = rng.uniform(-3, 3)
-        pts = [(x - w, y), (x - w * 0.8 + lean, y - h * 0.85), (x - w * 0.2 + lean, y - h), (x + w * 0.6 + lean, y - h * 0.92), (x + w, y - 2), (x + w * 0.2, y + 3)]
+        pts = [(x - w, y), (x - w * 0.8 + lean, y - h * 0.85), (x - w * 0.2 + lean, y - h),
+               (x + w * 0.6 + lean, y - h * 0.92), (x + w, y - 2), (x + w * 0.2, y + 3)]
         a.poly(pts, "#5a5751")
-        a.poly([pts[0], pts[1], pts[2], (x - w * 0.1 + lean * 0.6, y - h * 0.5), (x - w * 0.1, y + 2.5)], "#7a766e", stroke=None)
+        a.poly([pts[0], pts[1], pts[2], (x - w * 0.1 + lean * 0.6, y - h * 0.5),
+                (x - w * 0.1, y + 2.5)], "#7a766e", stroke=None)
         a.line(pts + [pts[0]], INK, 1.4)
         a.ellipse(x - w * 0.3 + lean, y - h * 0.92, w * 0.5, 2.2, "#4d6a34", opacity=0.8)  # moss cap
         a.ellipse(x, y, w * 1.1, 2.5, "#3a5028", opacity=0.8)
         # runes on the lit face
         gx0 = x - w * 0.55 + lean * 0.5
-        for k, g in enumerate([[(0, 0), (0, 8), (3, 4)], [(0, 0), (3, 3), (0, 6), (3, 9)], [(1.5, 0), (1.5, 8), (0, 3), (3, 3)]]):
+        for k, g in enumerate([[(0, 0), (0, 8), (3, 4)], [(0, 0), (3, 3), (0, 6), (3, 9)],
+                               [(1.5, 0), (1.5, 8), (0, 3), (3, 3)]]):
             yb = y - h * 0.3 - k * 11
             pts2 = [(gx0 + u, yb - v) for (u, v) in g]
             if not looted:
@@ -326,7 +337,8 @@ def dragon_bones(looted=False):
             t = k / 6
             if broken and t > 0.6:
                 break
-            pts.append(P(gx + 0.05 * t, side * 0.3 * math.sin(t * math.pi / 2) ** 0.8, 30 * math.cos(t * math.pi / 2) + 2))
+            pts.append(P(gx + 0.05 * t, side * 0.3 * math.sin(t * math.pi / 2) ** 0.8,
+                         30 * math.cos(t * math.pi / 2) + 2))
         a.line(pts, INK, 4.4)
         a.line(pts, BONE, 2.6)
         a.line(pts, BONE_D, 0.8, opacity=0.6)
@@ -346,13 +358,16 @@ def dragon_bones(looted=False):
         rib(gx, 1, broken=(gx == 0.38))
     # skull lying at the front-left
     sx, sy = P(-0.28, 0.12)
-    a.raw('<path d="M%s,%s q-4,-12 8,-18 q14,-5 22,2 q5,5 2,12 l-6,2 l-10,4 l-10,2 Z" fill="%s" stroke="%s" stroke-width="1.4" stroke-linejoin="round"/>'
-          % (fmt(sx - 20), fmt(sy), BONE, INK), [(sx - 24, sy - 24), (sx + 14, sy + 2)])
-    a.raw('<path d="M%s,%s q-6,6 -18,4 l2,-4 l3,1 l1,-3 l3,1 l1,-3 l3,1 Z" fill="%s" stroke="%s" stroke-width="1.2" stroke-linejoin="round"/>'
-          % (fmt(sx - 2), fmt(sy - 2), BONE_D, INK), [(sx - 22, sy - 6), (sx, sy + 3)])  # jaw
+    a.raw(f'<path d="M{fmt(sx - 20)},{fmt(sy)} q-4,-12 8,-18 q14,-5 22,2 q5,5 2,12 l-6,2 l-10,4 l-10,2 Z" '
+          f'fill="{BONE}" stroke="{INK}" '
+          'stroke-width="1.4" stroke-linejoin="round"/>', [(sx - 24, sy - 24), (sx + 14, sy + 2)])
+    a.raw(f'<path d="M{fmt(sx - 2)},{fmt(sy - 2)} q-6,6 -18,4 l2,-4 l3,1 l1,-3 l3,1 l1,-3 l3,1 Z" fill="{BONE_D}" '
+          f'stroke="{INK}" stroke-width="1.2" '
+          'stroke-linejoin="round"/>', [(sx - 22, sy - 6), (sx, sy + 3)])  # jaw
     a.ellipse(sx - 4, sy - 12, 3.6, 2.8, "#1a1612")  # eye socket
     a.ellipse(sx - 15, sy - 6, 1.4, 1, "#1a1612")  # nostril
-    for pts in ([(sx + 2, sy - 18), (sx + 10, sy - 30), (sx + 22, sy - 34)], [(sx + 7, sy - 14), (sx + 18, sy - 22), (sx + 28, sy - 22)]):
+    for pts in ([(sx + 2, sy - 18), (sx + 10, sy - 30), (sx + 22, sy - 34)],
+                [(sx + 7, sy - 14), (sx + 18, sy - 22), (sx + 28, sy - 22)]):
         a.line(pts, INK, 4.4)
         a.line(pts, BONE_D, 2.6)
     if not looted:

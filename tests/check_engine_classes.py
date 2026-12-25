@@ -94,8 +94,9 @@ def main():
             hits = ((n, [t for t in RESOURCE_TYPE.findall(l) if t in cut]) for n, l in enumerate(lines, 1))
         for n, names in hits:
             if names:
-                print(f"{rel}:{n}: {', '.join(sorted(set(names)))} is cut from the stripped engine "
-                    "(build_conf/compilation_profile.gdbuild)", file=sys.stderr)
+                cut_names = ", ".join(sorted(set(names)))
+                print(f"{rel}:{n}: {cut_names} is cut from the stripped engine "
+                      "(build_conf/compilation_profile.gdbuild)", file=sys.stderr)
                 found += 1
     return 1 if found else 0
 

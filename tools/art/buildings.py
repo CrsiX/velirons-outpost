@@ -80,7 +80,8 @@ def farm_field(kind):
         for t in [i / 8 for i in range(9)]:
             for p in (P(-s + 2 * s * t, s), P(s, s - 2 * s * t)):
                 a.line([p, (p[0], p[1] - 9)], WOOD_D, 2.2)
-        a.line([(P(-s, s)[0], P(-s, s)[1] - 6), (P(s, s)[0], P(s, s)[1] - 6), (P(s, -s)[0], P(s, -s)[1] - 6)], WOOD, 1.6)
+        a.line([(P(-s, s)[0], P(-s, s)[1] - 6), (P(s, s)[0], P(s, s)[1] - 6),
+                (P(s, -s)[0], P(s, -s)[1] - 6)], WOOD, 1.6)
         a.save("farm_field")
     else:
         gy = -s + 0.25
@@ -90,7 +91,8 @@ def farm_field(kind):
         for gx, gy in [(-s, -s), (s, -s), (-s, s), (s, s), (0, s), (s, 0), (0, -s), (-s, 0)]:
             x, y = P(gx, gy)
             a.line([(x, y), (x, y - 10)], WOOD_L, 2)
-        a.line([(P(-s, s)[0], P(-s, s)[1] - 8), (P(s, s)[0], P(s, s)[1] - 8), (P(s, -s)[0], P(s, -s)[1] - 8)], "#c9b98f", 1)
+        a.line([(P(-s, s)[0], P(-s, s)[1] - 8), (P(s, s)[0], P(s, s)[1] - 8),
+                (P(s, -s)[0], P(s, -s)[1] - 8)], "#c9b98f", 1)
         a.save("farm_site")
 
 
@@ -104,7 +106,8 @@ def farm_shed():
         a.line([P(gx, y1, 0), P(gx, y1, h)], WOOD_D, 1)
     a.poly([P(-0.08, y1, 0), P(0.08, y1, 0), P(0.08, y1, 14), P(-0.08, y1, 14)], "#241911")
     e = 0.06
-    a.poly([P(x0 - e, y0 - e, h + 14), P(x1 + e, y0 - e, h + 14), P(x1 + e, y1 + e, h), P(x0 - e, y1 + e, h)], "#5b4a2e")
+    a.poly([P(x0 - e, y0 - e, h + 14), P(x1 + e, y0 - e, h + 14), P(x1 + e, y1 + e, h),
+            P(x0 - e, y1 + e, h)], "#5b4a2e")
     a.poly([P(x1 + e, y0 - e, h + 14), P(x1 + e, y1 + e, h), P(x1, y1, h), P(x1, y0, h + 14)], "#43351f")
     # hay bale
     a.box(0.3, 0.46, -0.12, 0.06, 0, 9, "#b49a4a", "#9c8440", "#7d6a33", sw=1)
@@ -239,7 +242,8 @@ def _market_goods(a, spots):
 def _market_banner(a, gx, gy, h, col):
     px, py = P(gx, gy, 0)
     a.line([(px, py), (px, py - h)], WOOD_D, 2.4)
-    a.poly([(px, py - h), (px + 16, py - h + 4), (px + 16, py - h + 18), (px + 8, py - h + 14), (px, py - h + 18)], col, INK, 1)
+    a.poly([(px, py - h), (px + 16, py - h + 4), (px + 16, py - h + 18), (px + 8, py - h + 14),
+            (px, py - h + 18)], col, INK, 1)
     a.line([(px + 5, py - h + 7), (px + 11, py - h + 9)], GOLD, 1.2)
 
 
@@ -266,7 +270,9 @@ def _market_well(a, gx, gy):
     a.poly([(x - 13, y - 2), (x - 13, y - 12), (x + 13, y - 12), (x + 13, y - 2)], STONE_L, None)
     a.line([(x - 13, y - 2), (x - 13, y - 12)], INK, 1.2)
     a.line([(x + 13, y - 2), (x + 13, y - 12)], INK, 1.2)
-    a.raw('<path d="M%s,%s A13,6.5 0 0 0 %s,%s" fill="none" stroke="%s" stroke-width="1.2"/>' % (fmt(x - 13), fmt(y - 2), fmt(x + 13), fmt(y - 2), INK), [(x - 13, y - 2), (x + 13, y + 5)])
+    a.raw(f'<path d="M{fmt(x - 13)},{fmt(y - 2)} A13,6.5 0 0 0 {fmt(x + 13)},{fmt(y - 2)}" fill="none" stroke="{INK}" '
+          'stroke-width="1.2"/>',
+          [(x - 13, y - 2), (x + 13, y + 5)])
     a.ellipse(x, y - 12, 13, 6.5, STONE_T, INK, 1.2)
     a.ellipse(x, y - 12, 9, 4.2, "#1e2a30", INK, 0.8)
     for sx in (-10, 10):
@@ -332,7 +338,8 @@ def market(level):
         _market_house(a, -1.35, 0.55, -1.35, -0.55, 40, 74, None, None, "#2e3a44", "#3e4c58", stone=True)
         for t in (0.2, 0.5, 0.8):  # arches
             gx = -1.35 + 1.9 * t
-            a.poly([P(gx - 0.14, -0.55, 0), P(gx + 0.14, -0.55, 0), P(gx + 0.14, -0.55, 18), P(gx, -0.55, 25), P(gx - 0.14, -0.55, 18)], "#22180f", INK, 1)
+            a.poly([P(gx - 0.14, -0.55, 0), P(gx + 0.14, -0.55, 0), P(gx + 0.14, -0.55, 18), P(gx, -0.55, 25),
+                    P(gx - 0.14, -0.55, 18)], "#22180f", INK, 1)
         sx, sy = P(0.55, -0.95, 30)  # the guild's scales on the gable
         a.poly([(sx - 2, sy - 10), (sx + 12, sy - 15), (sx + 12, sy - 1), (sx - 2, sy + 4)], "#2f4a6a", INK, 1)
         a.line([(sx + 5, sy - 10), (sx + 5, sy - 1)], GOLD, 1.4)
@@ -365,7 +372,7 @@ def market(level):
         _awning_stall(a, 1.0, -0.85, 0.28, 0.18, [GOLD_D, "#e8dcc0"])
     _market_lantern(a, 1.35, 1.35, 40)
     _market_lantern(a, -1.35, 1.35, 40)
-    a.save("market" if level == 1 else "market_%d" % level)
+    a.save("market" if level == 1 else f"market_{level}")
 
 
 def barracks_ruin():
@@ -381,7 +388,8 @@ def barracks_ruin():
             a.line([p, (p[0], p[1] - 4 - 5 * ((t * 7) % 1))], WOOD_D, 2.2)
     hx, hy, w = -0.6, -0.6, 0.33
     a.box(hx - w, hx + w, hy - 0.22, hy + 0.22, 0, 11, "#5a4e40", "#5a4e40", "#463c30")
-    a.poly([P(hx - w, hy + 0.22, 11), P(hx - 0.1, hy + 0.22, 17), P(hx + w, hy + 0.22, 9), P(hx + w, hy + 0.22, 11)], "#463c30", INK, 1)
+    a.poly([P(hx - w, hy + 0.22, 11), P(hx - 0.1, hy + 0.22, 17), P(hx + w, hy + 0.22, 9),
+            P(hx + w, hy + 0.22, 11)], "#463c30", INK, 1)
     for (gx, gy, z) in [(hx - 0.1, hy, 11), (hx + 0.15, hy + 0.05, 11)]:  # charred beams
         x, y = P(gx, gy, z)
         a.line([(x - 9, y + 2), (x + 8, y - 6)], "#2a2018", 2.6)
@@ -391,7 +399,8 @@ def barracks_ruin():
         a.ellipse(x, y - 2, 4, 2.6, "#77736c", INK, 0.8)
     px, py = P(0.6, -0.6, 0)  # a torn banner pole
     a.line([(px, py), (px + 3, py - 28)], WOOD_D, 2)
-    a.poly([(px + 3, py - 28), (px + 12, py - 25), (px + 6, py - 22), (px + 9, py - 19), (px + 2, py - 18)], CRIMSON_D, INK, 0.8)
+    a.poly([(px + 3, py - 28), (px + 12, py - 25), (px + 6, py - 22), (px + 9, py - 19),
+            (px + 2, py - 18)], CRIMSON_D, INK, 0.8)
     a.save("barracks_ruin")
 
 
@@ -504,6 +513,7 @@ def graveyard():
         gx, gy = rng.uniform(-s, s), rng.uniform(-s, s)
         x, y = P(gx, gy)
         a.line([(x - 1.5, y), (x, y - 3), (x + 1.5, y)], "#8a8450", 0.8, opacity=0.7)
+
     # the low wall, back edges first, then the near ones with a gap for the gate
     def wall(p0, p1, gap=None):
         steps = 9
@@ -575,7 +585,8 @@ def grove():
         stone(gx, gy, 9)
     # the old oak at the back
     x, y = P(-0.55, -0.55)
-    a.poly([(x - 5, y), (x - 3, y - 26), (x - 9, y - 36), (x + 1, y - 30), (x + 6, y - 38), (x + 4, y - 24), (x + 5, y)], WOOD_D, INK, 1.2)
+    a.poly([(x - 5, y), (x - 3, y - 26), (x - 9, y - 36), (x + 1, y - 30), (x + 6, y - 38), (x + 4, y - 24),
+            (x + 5, y)], WOOD_D, INK, 1.2)
     for (dx, dy, r) in [(-10, -44, 13), (6, -46, 14), (-2, -54, 13), (12, -38, 9), (-14, -34, 9)]:
         a.ellipse(x + dx, y + dy, r, r * 0.8, "#2e4a24", INK, 1.1)
         a.ellipse(x + dx - 2, y + dy - 2, r * 0.6, r * 0.45, "#456a30", opacity=0.8)
@@ -637,12 +648,20 @@ def campaign_houses():
         for t in (0.25, 0.75):
             gx = x0 + (x1 - x0) * t
             a.poly([P(gx - 0.05, y1, 20), P(gx + 0.05, y1, 20), P(gx + 0.05, y1, 30), P(gx - 0.05, y1, 30)], GLOW)
-    _manor("priest_house", ("#b8b0a0", "#b8b0a0", "#948c7e"), ("#e0d8c8", "#e0d8c8", "#bab2a2"), "#4a3b24", "#5b4a2e", bell)
+    _manor(
+        "priest_house",
+        ("#b8b0a0", "#b8b0a0", "#948c7e"),
+        ("#e0d8c8", "#e0d8c8", "#bab2a2"),
+        "#4a3b24",
+        "#5b4a2e",
+        bell,
+    )
 
     def banner(a, x0, x1, y0, y1, h, ridge, ym):
         bx, by = P(x0 + 0.1, y1, h + 4)
         a.line([(bx, by), (bx, by - 26)], WOOD_D, 1.8)
-        a.poly([(bx, by - 26), (bx + 12, by - 24), (bx + 12, by - 8), (bx + 6, by - 11), (bx, by - 8)], "#243a6a", INK, 0.9)
+        a.poly([(bx, by - 26), (bx + 12, by - 24), (bx + 12, by - 8), (bx + 6, by - 11),
+                (bx, by - 8)], "#243a6a", INK, 0.9)
         a.poly([(bx + 4, by - 13), (bx + 8, by - 13), (bx + 8, by - 21), (bx + 4, by - 21)], "#d8dce8", stroke=None)
         a.box(0.14, 0.24, -0.1, 0.0, ridge - 14, ridge + 8, STONE_T, STONE_L, STONE_R)
     _manor("fiona_house", (STONE_T, STONE_L, STONE_R), ("#8e8a84", "#8e8a84", "#6c6862"), "#2e3a44", "#3e4c58", banner)
@@ -676,8 +695,10 @@ def legion_camp(cleared=False):
             a.line([(sx, sy + 2), (sx + 1, sy - 30)], "#6a5a48", 1.1)
             a.poly([(sx - 0.6, sy - 30), (sx + 1, sy - 35), (sx + 2.4, sy - 30)], "#b8bcc4", INK, 0.5)
     else:
-        a.poly([P(x0, y0 + 0.02, 0), P(x1 - 0.05, y0, 0), P(x1, ym, 8), P(x1 + 0.02, y1 + 0.04, 0), P(x0 + 0.05, y1 + 0.02, 0), P(x0 - 0.02, ym, 5)], can_d)
-        a.poly([P(x0 - 0.02, ym, 5), P(-0.1, ym + 0.02, 11), P(x1, ym, 8), P(x1 + 0.02, y1 + 0.04, 0), P(x0 + 0.05, y1 + 0.02, 0)], can)
+        a.poly([P(x0, y0 + 0.02, 0), P(x1 - 0.05, y0, 0), P(x1, ym, 8), P(x1 + 0.02, y1 + 0.04, 0),
+                P(x0 + 0.05, y1 + 0.02, 0), P(x0 - 0.02, ym, 5)], can_d)
+        a.poly([P(x0 - 0.02, ym, 5), P(-0.1, ym + 0.02, 11), P(x1, ym, 8), P(x1 + 0.02, y1 + 0.04, 0),
+                P(x0 + 0.05, y1 + 0.02, 0)], can)
         rx, ry = P(0.22, -0.28)
         for k in range(3):
             a.line([(rx - 12 + k * 4, ry + 2 + k), (rx + 14 + k * 3, ry - 6 + k * 2)], "#6a5a48", 1.4)
@@ -686,8 +707,10 @@ def legion_camp(cleared=False):
         a.line([(bx, by), (bx, by - 58)], INK, 3.4)
         a.line([(bx, by), (bx, by - 58)], WOOD_D, 1.8)
         a.line([(bx - 4, by - 54), (bx + 18, by - 54)], WOOD_D, 2)
-        a.poly([(bx + 1, by - 54), (bx + 17, by - 54), (bx + 17, by - 30), (bx + 9, by - 34), (bx + 1, by - 30)], "#d4d6dc", INK, 1.1)
-        a.poly([(bx + 5, by - 46), (bx + 7, by - 49), (bx + 9, by - 46), (bx + 11, by - 49), (bx + 13, by - 46), (bx + 13, by - 42), (bx + 5, by - 42)], "#8a8e9a", INK, 0.6)
+        a.poly([(bx + 1, by - 54), (bx + 17, by - 54), (bx + 17, by - 30), (bx + 9, by - 34),
+                (bx + 1, by - 30)], "#d4d6dc", INK, 1.1)
+        a.poly([(bx + 5, by - 46), (bx + 7, by - 49), (bx + 9, by - 46), (bx + 11, by - 49), (bx + 13, by - 46),
+                (bx + 13, by - 42), (bx + 5, by - 42)], "#8a8e9a", INK, 0.6)
     else:
         a.line([(bx - 10, by + 4), (bx + 38, by - 10)], INK, 3.4)
         a.line([(bx - 10, by + 4), (bx + 38, by - 10)], WOOD_D, 1.8)
@@ -700,7 +723,8 @@ def legion_camp(cleared=False):
     a.ellipse(fx, fy, 6.5, 3, "#1e1a16")
     if not cleared:
         _glow(a, fx, fy - 6, 30, 18, "#c8d8ff", 0.3)
-        a.poly([(fx - 4, fy - 1), (fx - 1, fy - 11), (fx + 1, fy - 6), (fx + 3, fy - 13), (fx + 5, fy - 1)], "#9ab0e0", "#4a5a8a", 0.9)
+        a.poly([(fx - 4, fy - 1), (fx - 1, fy - 11), (fx + 1, fy - 6), (fx + 3, fy - 13),
+                (fx + 5, fy - 1)], "#9ab0e0", "#4a5a8a", 0.9)
     a.save("legion_camp_cleared" if cleared else "legion_camp")
 
 
@@ -726,15 +750,18 @@ def abbey(looted=False):
     a.poly([p(w, l), p(w, -l), p(w, -l, H), p(w, l, H)], sr, INK, 1.3)
     for z in (10, 20):
         a.line([p(-w, l, z), p(w, l, z), p(w, -l, z)], "#3e3b37", 0.8, opacity=0.7)
-    a.poly([p(w + 0.04, l + 0.04, H - 2), p(w + 0.04, -l - 0.04, H - 2), p(0, -l - 0.04, H + R), p(0, l + 0.04, H + R)], "#3e4650", INK, 1.2)  # slate roof
+    # slate roof
+    a.poly([p(w + 0.04, l + 0.04, H - 2), p(w + 0.04, -l - 0.04, H - 2), p(0, -l - 0.04, H + R),
+            p(0, l + 0.04, H + R)], "#3e4650", INK, 1.2)
     a.poly([p(w, 0.1, H), p(w, -0.22, H), p(0, -0.16, H + R), p(0, 0.16, H + R)], "#15181c", INK, 1.0)  # a hole in it
     for gy in (0.02, -0.12):
         a.line([p(w, gy, H), p(0, gy, H + R)], WOOD_D, 2.2)
     # arched windows on the long side, the water halfway up them
     for gy in (0.38, -0.4):
         wx, wy = p(w, gy, 16)
-        a.raw('<path d="M%s,%s L%s,%s Q%s,%s %s,%s L%s,%s Z" fill="#141110" stroke="%s" stroke-width="1.1"/>'
-              % (fmt(wx - 4), fmt(wy + 2), fmt(wx - 4), fmt(wy - 10), fmt(wx), fmt(wy - 17), fmt(wx + 4), fmt(wy - 12), fmt(wx + 4), fmt(wy), INK),
+        a.raw(f'<path d="M{fmt(wx - 4)},{fmt(wy + 2)} L{fmt(wx - 4)},{fmt(wy - 10)} '
+              f'Q{fmt(wx)},{fmt(wy - 17)} {fmt(wx + 4)},{fmt(wy - 12)} L{fmt(wx + 4)},{fmt(wy)} Z" fill="#141110" '
+              f'stroke="{INK}" stroke-width="1.1"/>',
               [(wx - 5, wy - 17), (wx + 5, wy + 3)])
     # the bell tower at the far end, its spire broken off
     tx0, tx1, ty0, ty1 = -0.3, 0.06, -0.86, -0.5
@@ -742,22 +769,25 @@ def abbey(looted=False):
     a.poly([p(tx0, ty1), p(tx1, ty1), p(tx1, ty1, th), p(tx0, ty1, th)], st, INK, 1.3)
     a.poly([p(tx1, ty1), p(tx1, ty0), p(tx1, ty0, th), p(tx1, ty1, th)], sr, INK, 1.3)
     bx, by = p((tx0 + tx1) / 2, ty1, th - 14)
-    a.raw('<path d="M%s,%s L%s,%s Q%s,%s %s,%s L%s,%s Z" fill="#141110" stroke="%s" stroke-width="1.1"/>'
-          % (fmt(bx - 5), fmt(by + 6), fmt(bx - 5), fmt(by - 6), fmt(bx), fmt(by - 13), fmt(bx + 5), fmt(by - 6), fmt(bx + 5), fmt(by + 6), INK),
+    a.raw(f'<path d="M{fmt(bx - 5)},{fmt(by + 6)} L{fmt(bx - 5)},{fmt(by - 6)} '
+          f'Q{fmt(bx)},{fmt(by - 13)} {fmt(bx + 5)},{fmt(by - 6)} L{fmt(bx + 5)},{fmt(by + 6)} Z" fill="#141110" '
+          f'stroke="{INK}" stroke-width="1.1"/>',
           [(bx - 6, by - 13), (bx + 6, by + 6)])
-    a.raw('<path d="M%s,%s Q%s,%s %s,%s Q%s,%s %s,%s Z" fill="%s" stroke="%s" stroke-width="0.9"/>'
-          % (fmt(bx - 3.5), fmt(by + 4), fmt(bx - 3), fmt(by - 6), fmt(bx), fmt(by - 6), fmt(bx + 3), fmt(by - 6), fmt(bx + 3.5), fmt(by + 4),
-             GOLD_D, INK), [(bx - 4, by - 7), (bx + 4, by + 5)])
+    a.raw(f'<path d="M{fmt(bx - 3.5)},{fmt(by + 4)} Q{fmt(bx - 3)},{fmt(by - 6)} {fmt(bx)},{fmt(by - 6)} '
+          f'Q{fmt(bx + 3)},{fmt(by - 6)} {fmt(bx + 3.5)},{fmt(by + 4)} Z" fill="{GOLD_D}" stroke="{INK}" '
+          'stroke-width="0.9"/>', [(bx - 4, by - 7), (bx + 4, by + 5)])
     sx, sy = p((tx0 + tx1) / 2 + 0.06, (ty0 + ty1) / 2, th)
-    a.poly([(sx - 13, sy + 2), (sx + 12, sy + 4), (sx + 4, sy - 22), (sx - 1, sy - 14), (sx - 5, sy - 18)], "#3e4650", INK, 1.2)  # the broken spire
+    # the broken spire
+    a.poly([(sx - 13, sy + 2), (sx + 12, sy + 4), (sx + 4, sy - 22), (sx - 1, sy - 14),
+            (sx - 5, sy - 18)], "#3e4650", INK, 1.2)
     # the lake over the foot of the walls: they stand in it
-    a.raw('<path d="M%s,%s A%s,%s 0 0 0 %s,%s Z" fill="%s" opacity="0.8"/>'
-          % (fmt(-54 * k), fmt(3 * k), fmt(54 * k), fmt(23 * k), fmt(54 * k), fmt(3 * k), water),
+    a.raw(f'<path d="M{fmt(-54 * k)},{fmt(3 * k)} A{fmt(54 * k)},{fmt(23 * k)} 0 0 0 {fmt(54 * k)},{fmt(3 * k)} Z" '
+          f'fill="{water}" opacity="0.8"/>',
           [(-54 * k, 3 * k), (54 * k, 26 * k)])
     # the water's edge against the walls, with foam
-    a.raw('<path d="M%s,%s Q%s,%s %s,%s Q%s,%s %s,%s" fill="none" stroke="%s" stroke-width="2"/>'
-          % (fmt(p(-w, l)[0] - 6), fmt(p(-w, l)[1] + 2), fmt(p(0, l)[0]), fmt(p(0, l)[1] + 6), fmt(p(w, l)[0] + 2), fmt(p(w, l)[1] + 2),
-             fmt(p(w, 0)[0] + 8), fmt(p(w, 0)[1] + 2), fmt(p(w, -l)[0] + 6), fmt(p(w, -l)[1] + 2), foam),
+    a.raw(f'<path d="M{fmt(p(-w, l)[0] - 6)},{fmt(p(-w, l)[1] + 2)} Q{fmt(p(0, l)[0])},{fmt(p(0, l)[1] + 6)} '
+          f'{fmt(p(w, l)[0] + 2)},{fmt(p(w, l)[1] + 2)} Q{fmt(p(w, 0)[0] + 8)},{fmt(p(w, 0)[1] + 2)} '
+          f'{fmt(p(w, -l)[0] + 6)},{fmt(p(w, -l)[1] + 2)}" fill="none" stroke="{foam}" stroke-width="2"/>',
           [(p(-w, l)[0] - 7, p(-w, -l)[1] - 2), (p(w, -l)[0] + 9, p(0, l)[1] + 8)])
     for (x, y) in [(-40, 14), (36, 18), (10, 30), (-20, 26)]:
         _arc(a, x * k * 0.8, y * k * 0.7, 10 * k, 2.4, foam, 1.0, 0.7)
@@ -787,8 +817,9 @@ def church():
         a.line([P(tx0, ty1, z), P(tx1, ty1, z), P(tx1, ty0, z)], "#6e695f", 1.0, opacity=0.8)
     bx, by = P(0.0, ty1, th - 22)
     _glow(a, bx, by, 16, 16, "#ffe39a", 0.55)
-    a.raw('<path d="M%s,%s L%s,%s Q%s,%s %s,%s L%s,%s Z" fill="#ffd970" stroke="%s" stroke-width="1.1"/>'
-          % (fmt(bx - 5), fmt(by + 6), fmt(bx - 5), fmt(by - 6), fmt(bx), fmt(by - 14), fmt(bx + 5), fmt(by - 6), fmt(bx + 5), fmt(by + 6), INK),
+    a.raw(f'<path d="M{fmt(bx - 5)},{fmt(by + 6)} L{fmt(bx - 5)},{fmt(by - 6)} '
+          f'Q{fmt(bx)},{fmt(by - 14)} {fmt(bx + 5)},{fmt(by - 6)} L{fmt(bx + 5)},{fmt(by + 6)} Z" fill="#ffd970" '
+          f'stroke="{INK}" stroke-width="1.1"/>',
           [(bx - 6, by - 14), (bx + 6, by + 7)])
     ax, ay = P(0.0, (ty0 + ty1) / 2, th)
     left = P(tx0, ty1, th)
@@ -808,23 +839,27 @@ def church():
     for gy in (-0.45, 0.05, 0.55):  # tall lit windows down the side, buttresses between
         wx, wy = P(w, gy + 0.12, 10)
         _glow(a, wx, wy - 14, 14, 20, "#ffd970", 0.45)
-        a.raw('<path d="M%s,%s L%s,%s Q%s,%s %s,%s L%s,%s Z" fill="#ffd970" stroke="%s" stroke-width="1.1"/>'
-              % (fmt(wx - 4), fmt(wy + 2), fmt(wx - 4), fmt(wy - 20), fmt(wx), fmt(wy - 28), fmt(wx + 4), fmt(wy - 22), fmt(wx + 4), fmt(wy), INK),
+        a.raw(f'<path d="M{fmt(wx - 4)},{fmt(wy + 2)} L{fmt(wx - 4)},{fmt(wy - 20)} '
+              f'Q{fmt(wx)},{fmt(wy - 28)} {fmt(wx + 4)},{fmt(wy - 22)} L{fmt(wx + 4)},{fmt(wy)} Z" fill="#ffd970" '
+              f'stroke="{INK}" stroke-width="1.1"/>',
               [(wx - 5, wy - 28), (wx + 5, wy + 3)])
         a.line([P(w, gy + 0.12, 10), P(w, gy + 0.12, 26)], "#c99a40", 0.8)
     for gy in (-0.7, -0.2, 0.3, 0.8):
         a.box(w, w + 0.1, gy - 0.05, gy + 0.05, 0, 34, st, sl, sr, sw=1.1)
     # the roof along y
     ex = 0.08
-    a.poly([P(w + ex, y1 + 0.05, H - 3), P(w + ex, y0 - 0.05, H - 3), P(0, y0 - 0.05, H + R), P(0, y1 + 0.05, H + R)], "#3e4c58", INK, 1.4)
+    a.poly([P(w + ex, y1 + 0.05, H - 3), P(w + ex, y0 - 0.05, H - 3), P(0, y0 - 0.05, H + R),
+            P(0, y1 + 0.05, H + R)], "#3e4c58", INK, 1.4)
     for k in (0.25, 0.5, 0.75):
-        a.line([P(w * (1 - k) + ex * (1 - k), y1 + 0.05, H - 3 + (R + 3) * k), P(w * (1 - k) + ex * (1 - k), y0 - 0.05, H - 3 + (R + 3) * k)], "#2e3a44", 1.0)
+        a.line([P(w * (1 - k) + ex * (1 - k), y1 + 0.05, H - 3 + (R + 3) * k),
+                P(w * (1 - k) + ex * (1 - k), y0 - 0.05, H - 3 + (R + 3) * k)], "#2e3a44", 1.0)
     a.line([P(0, y0 - 0.05, H + R), P(0, y1 + 0.05, H + R)], "#2a2f36", 2.6)
     a.line([P(0, y1 + 0.05, H + R), P(w + ex, y1 + 0.05, H - 3)], "#2a2f36", 3.0)
     # the door and the rose window in the gable, a cross on its peak
     dx, dy = P(0, y1)
-    a.raw('<path d="M%s,%s L%s,%s Q%s,%s %s,%s L%s,%s Z" fill="#2a1d14" stroke="%s" stroke-width="1.3"/>'
-          % (fmt(dx - 9), fmt(dy), fmt(dx - 9), fmt(dy - 20), fmt(dx), fmt(dy - 32), fmt(dx + 9), fmt(dy - 20), fmt(dx + 9), fmt(dy + 1), INK),
+    a.raw(f'<path d="M{fmt(dx - 9)},{fmt(dy)} L{fmt(dx - 9)},{fmt(dy - 20)} '
+          f'Q{fmt(dx)},{fmt(dy - 32)} {fmt(dx + 9)},{fmt(dy - 20)} L{fmt(dx + 9)},{fmt(dy + 1)} Z" fill="#2a1d14" '
+          f'stroke="{INK}" stroke-width="1.3"/>',
           [(dx - 10, dy - 32), (dx + 10, dy + 1)])
     a.line([(dx, dy - 30), (dx, dy)], "#5a3e28", 1.2)
     rx, ry = P(0, y1, H + 12)
@@ -832,7 +867,8 @@ def church():
     a.ellipse(rx, ry, 8, 8, "#ffd970", INK, 1.2)
     for k in range(4):
         ang = k * math.pi / 4
-        a.line([(rx - 8 * math.cos(ang), ry - 8 * math.sin(ang)), (rx + 8 * math.cos(ang), ry + 8 * math.sin(ang))], "#b07a2a", 0.9)
+        a.line([(rx - 8 * math.cos(ang), ry - 8 * math.sin(ang)), (rx + 8 * math.cos(ang),
+                                                                   ry + 8 * math.sin(ang))], "#b07a2a", 0.9)
     cx, cy = P(0, y1 + 0.05, H + R)
     a.line([(cx, cy), (cx, cy - 14)], INK, 3)
     a.line([(cx - 5, cy - 9), (cx + 5, cy - 9)], INK, 3)
@@ -902,9 +938,11 @@ def city_house(name, ruin, seed, wall, roof, roof_front, storeys, timber=False, 
     _opening(a, "front", y1, -0.08, 0.06, 0, 15, "#2b1e14", sw=1)
     ridge = h + 26
     ym = 0.0
-    a.poly([P(x0 - 0.05, y0 - 0.05, h - 2), P(x1 + 0.05, y0 - 0.05, h - 2), P(x1 + 0.05, ym, ridge), P(x0 - 0.05, ym, ridge)], roof, INK, 1.2)
+    a.poly([P(x0 - 0.05, y0 - 0.05, h - 2), P(x1 + 0.05, y0 - 0.05, h - 2), P(x1 + 0.05, ym, ridge),
+            P(x0 - 0.05, ym, ridge)], roof, INK, 1.2)
     a.poly([P(x1, y0, h), P(x1, ym, ridge), P(x1, y1, h)], wr, INK, 1.2)
-    a.poly([P(x0 - 0.05, ym, ridge), P(x1 + 0.05, ym, ridge), P(x1 + 0.05, y1 + 0.05, h - 2), P(x0 - 0.05, y1 + 0.05, h - 2)], roof_front, INK, 1.2)
+    a.poly([P(x0 - 0.05, ym, ridge), P(x1 + 0.05, ym, ridge), P(x1 + 0.05, y1 + 0.05, h - 2),
+            P(x0 - 0.05, y1 + 0.05, h - 2)], roof_front, INK, 1.2)
     a.box(-0.3, -0.18, -0.12, 0.0, ridge - 14, ridge + 8, STONE_T, STONE_L, STONE_R, sw=1.1)  # chimney
     a.save(name)
 
@@ -940,28 +978,33 @@ def throne_hall():
         _opening(a, "side", x1, gy, gy - 0.14, 14, 38, "#6a88b8", arch=10, sw=1.1)
     # the gate and its steps
     for s_ in range(3):
-        a.box(-0.36 - 0.06 * s_, 0.36 + 0.06 * s_, y1, y1 + 0.1 + 0.1 * s_, 0, 6 - 2 * s_, "#9a968e", "#8a867f", "#6e6a64", sw=1.0)
+        a.box(-0.36 - 0.06 * s_, 0.36 + 0.06 * s_, y1, y1 + 0.1 + 0.1 * s_, 0, 6 - 2 * s_,
+              "#9a968e", "#8a867f", "#6e6a64", sw=1.0)
     _opening(a, "front", y1, -0.2, 0.2, 6, 34, "#0e0d10", arch=14, sw=1.4)
     gx, gy = P(0.0, y1, 20)
     _glow(a, gx, gy, 10, 14, "#b8d0ff", 0.35)
     # the roof: a high slate gable along the hall
     ridge = H + 52
-    a.poly([P(x0 - 0.06, y0 - 0.06, H - 3), P(x1 + 0.06, y0 - 0.06, H - 3), P(x1 + 0.06, 0, ridge), P(x0 - 0.06, 0, ridge)], "#2e3640", INK, 1.4)
+    a.poly([P(x0 - 0.06, y0 - 0.06, H - 3), P(x1 + 0.06, y0 - 0.06, H - 3), P(x1 + 0.06, 0, ridge),
+            P(x0 - 0.06, 0, ridge)], "#2e3640", INK, 1.4)
     a.poly([P(x1, y0, H), P(x1, 0, ridge), P(x1, y1, H)], sr, INK, 1.4)
-    a.poly([P(x0 - 0.06, 0, ridge), P(x1 + 0.06, 0, ridge), P(x1 + 0.06, y1 + 0.06, H - 3), P(x0 - 0.06, y1 + 0.06, H - 3)], "#3a4450", INK, 1.4)
+    a.poly([P(x0 - 0.06, 0, ridge), P(x1 + 0.06, 0, ridge), P(x1 + 0.06, y1 + 0.06, H - 3),
+            P(x0 - 0.06, y1 + 0.06, H - 3)], "#3a4450", INK, 1.4)
     a.line([P(x0 - 0.06, 0, ridge), P(x1 + 0.06, 0, ridge)], "#1e242a", 2.6)
     # the tower at the back corner, with the crown's pale banner
     tx0, tx1, ty0, ty1 = -1.15, -0.55, -1.15, -0.55
     th = 150
     a.box(tx0, tx1, ty0, ty1, H, th, st, sl, sr, sw=1.5)
-    a.poly([P(tx0 - 0.04, ty1 + 0.04, th), P(tx1 + 0.04, ty1 + 0.04, th), P(tx1 + 0.04, ty0 - 0.04, th), P((tx0 + tx1) / 2, (ty0 + ty1) / 2, th + 46)], "#2e3640", INK, 1.3)
+    a.poly([P(tx0 - 0.04, ty1 + 0.04, th), P(tx1 + 0.04, ty1 + 0.04, th), P(tx1 + 0.04, ty0 - 0.04, th),
+            P((tx0 + tx1) / 2, (ty0 + ty1) / 2, th + 46)], "#2e3640", INK, 1.3)
     wx, wy = P(tx1, (ty0 + ty1) / 2, th - 30)
     a.poly([(wx - 3, wy + 2), (wx + 3, wy + 4), (wx + 3, wy - 12), (wx - 3, wy - 14)], "#9ac0ff", INK, 0.9)
     bx, by = P((tx0 + tx1) / 2, (ty0 + ty1) / 2, th + 46)
     a.line([(bx, by), (bx, by - 26)], INK, 2)
-    a.poly([(bx, by - 26), (bx + 18, by - 23), (bx + 14, by - 17), (bx + 18, by - 12), (bx, by - 14)], "#d8dce8", INK, 1)
-    a.raw('<path d="M%s,%s L%s,%s L%s,%s L%s,%s L%s,%s Z" fill="#9ab0d8"/>'
-          % (fmt(bx + 4), fmt(by - 17), fmt(bx + 5), fmt(by - 22), fmt(bx + 7), fmt(by - 19), fmt(bx + 9), fmt(by - 22), fmt(bx + 10), fmt(by - 17)),
+    a.poly([(bx, by - 26), (bx + 18, by - 23), (bx + 14, by - 17), (bx + 18, by - 12),
+            (bx, by - 14)], "#d8dce8", INK, 1)
+    a.raw(f'<path d="M{fmt(bx + 4)},{fmt(by - 17)} L{fmt(bx + 5)},{fmt(by - 22)} L{fmt(bx + 7)},{fmt(by - 19)} '
+          f'L{fmt(bx + 9)},{fmt(by - 22)} L{fmt(bx + 10)},{fmt(by - 17)} Z" fill="#9ab0d8"/>',
           [(bx + 3, by - 23), (bx + 11, by - 16)])
     a.save("throne_hall")
 
@@ -978,7 +1021,8 @@ def light_stone(glow_only=False):
         a.box(-0.19, 0.19, -0.19, 0.19, 84, 92, STONE_T, STONE_L, STONE_R)  # cap
         a.poly([P(-0.1, -0.1, 92), P(0.1, -0.1, 92), P(0.1, 0.1, 92), P(-0.1, 0.1, 92)], "#4a4740", stroke=None)
     # runes on both visible faces (drawn in both layers, glow layer adds halos)
-    glyphs = [[(0, 0), (0.6, 1)], [(0.6, 0), (0, 1)], [(0.3, 0), (0.3, 1)], [(0, 0.5), (0.6, 0.5)], [(0, 0), (0.6, 0), (0.3, 1)]]
+    glyphs = [[(0, 0), (0.6, 1)], [(0.6, 0), (0, 1)], [(0.3, 0), (0.3, 1)], [(0, 0.5), (0.6, 0.5)],
+              [(0, 0), (0.6, 0), (0.3, 1)]]
     for face in ("left", "right"):
         for k, g in enumerate(glyphs[:4] if face == "left" else glyphs[1:]):
             z0 = 20 + k * 15
@@ -999,7 +1043,9 @@ def light_stone(glow_only=False):
 def warning_light():
     """Soft red glow shown where hidden enemies will come out of the dark."""
     a = Art()
-    a.raw('<defs><radialGradient id="w"><stop offset="0" stop-color="#ff3b2a" stop-opacity="0.75"/><stop offset="0.45" stop-color="#e02a1c" stop-opacity="0.35"/><stop offset="1" stop-color="#e02a1c" stop-opacity="0"/></radialGradient></defs>', [(0, 0)])
+    a.raw('<defs><radialGradient id="w"><stop offset="0" stop-color="#ff3b2a" stop-opacity="0.75"/><stop offset="0.45" '
+          'stop-color="#e02a1c" stop-opacity="0.35"/><stop offset="1" stop-color="#e02a1c" '
+          'stop-opacity="0"/></radialGradient></defs>', [(0, 0)])
     a.ellipse(0, 0, 52, 26, "url(#w)")
     a.save("warning_light")
 
@@ -1007,7 +1053,8 @@ def warning_light():
 def light_halo():
     """Soft ground glow under the light stone."""
     a = Art()
-    a.raw('<defs><radialGradient id="g"><stop offset="0" stop-color="#f0d070" stop-opacity="0.45"/><stop offset="1" stop-color="#f0d070" stop-opacity="0"/></radialGradient></defs>', [(0, 0)])
+    a.raw('<defs><radialGradient id="g"><stop offset="0" stop-color="#f0d070" stop-opacity="0.45"/><stop offset="1" '
+          'stop-color="#f0d070" stop-opacity="0"/></radialGradient></defs>', [(0, 0)])
     a.ellipse(0, 0, 150, 75, "url(#g)")
     a.save("light_halo")
 
@@ -1028,11 +1075,14 @@ def barracks(level):
     hx, hy = -0.6, -0.6
     w = 0.25 + 0.04 * level
     a.box(hx - w, hx + w, hy - 0.22, hy + 0.22, 0, 18, "#8c7b62", "#8c7b62", "#6c5e4a")
-    a.poly([P(hx - w, hy + 0.22, 0), P(hx - w + 0.15, hy + 0.22, 0), P(hx - w + 0.15, hy + 0.22, 12), P(hx - w, hy + 0.22, 12)], "#2b1e14")
+    a.poly([P(hx - w, hy + 0.22, 0), P(hx - w + 0.15, hy + 0.22, 0), P(hx - w + 0.15, hy + 0.22, 12),
+            P(hx - w, hy + 0.22, 12)], "#2b1e14")
     e = 0.05
     roof = "#6a2a24" if level >= 2 else "#4a3b24"
-    a.poly([P(hx - w - e, hy - 0.22 - e, 18), P(hx + w + e, hy - 0.22 - e, 18), P(hx + w + e, hy, 34), P(hx - w - e, hy, 34)], roof)
-    a.poly([P(hx - w - e, hy, 34), P(hx + w + e, hy, 34), P(hx + w + e, hy + 0.22 + e, 18), P(hx - w - e, hy + 0.22 + e, 18)], "#7a3a30" if level >= 2 else "#5b4a2e")
+    a.poly([P(hx - w - e, hy - 0.22 - e, 18), P(hx + w + e, hy - 0.22 - e, 18), P(hx + w + e, hy, 34),
+            P(hx - w - e, hy, 34)], roof)
+    a.poly([P(hx - w - e, hy, 34), P(hx + w + e, hy, 34), P(hx + w + e, hy + 0.22 + e, 18),
+            P(hx - w - e, hy + 0.22 + e, 18)], "#7a3a30" if level >= 2 else "#5b4a2e")
     # a pennant on the hut, smaller at the lower levels
     k = (0.7, 0.85, 1.0)[min(level, 3) - 1]
     bx, by = P(hx + w, hy - 0.22, 34)
@@ -1067,7 +1117,7 @@ def barracks(level):
         a.line([(ex, ey), (ox, oy)], INK, 1.6)
         a.line([(ex, ey), (ox, oy)], "#b08a58", 0.8)
         a.poly([(ox, oy - 1.3), (ox - 2.6, oy), (ox, oy + 1.3)], CRIMSON)
-    a.save("barracks" if level == 1 else "barracks_%d" % level)
+    a.save("barracks" if level == 1 else f"barracks_{level}")
 
 
 def training_grounds():
@@ -1088,10 +1138,13 @@ def training_grounds():
     # small hut at the back corner
     hx, hy = -0.62, -0.62
     a.box(hx - 0.25, hx + 0.25, hy - 0.22, hy + 0.22, 0, 18, "#8c7b62", "#8c7b62", "#6c5e4a")
-    a.poly([P(hx - 0.25, hy + 0.22, 0), P(hx - 0.1, hy + 0.22, 0), P(hx - 0.1, hy + 0.22, 12), P(hx - 0.25, hy + 0.22, 12)], "#2b1e14")
+    a.poly([P(hx - 0.25, hy + 0.22, 0), P(hx - 0.1, hy + 0.22, 0), P(hx - 0.1, hy + 0.22, 12),
+            P(hx - 0.25, hy + 0.22, 12)], "#2b1e14")
     e = 0.05
-    a.poly([P(hx - 0.25 - e, hy - 0.22 - e, 18), P(hx + 0.25 + e, hy - 0.22 - e, 18), P(hx + 0.25 + e, hy, 34), P(hx - 0.25 - e, hy, 34)], "#4a3b24")
-    a.poly([P(hx - 0.25 - e, hy, 34), P(hx + 0.25 + e, hy, 34), P(hx + 0.25 + e, hy + 0.22 + e, 18), P(hx - 0.25 - e, hy + 0.22 + e, 18)], "#5b4a2e")
+    a.poly([P(hx - 0.25 - e, hy - 0.22 - e, 18), P(hx + 0.25 + e, hy - 0.22 - e, 18), P(hx + 0.25 + e, hy, 34),
+            P(hx - 0.25 - e, hy, 34)], "#4a3b24")
+    a.poly([P(hx - 0.25 - e, hy, 34), P(hx + 0.25 + e, hy, 34), P(hx + 0.25 + e, hy + 0.22 + e, 18),
+            P(hx - 0.25 - e, hy + 0.22 + e, 18)], "#5b4a2e")
     a.poly([P(hx + 0.25, hy - 0.22, 18), P(hx + 0.25, hy, 32), P(hx + 0.25, hy + 0.22, 18)], "#7a6a52")
     # weapon rack (left side) with swords and axes
     rx, ry = -0.55, 0.25
@@ -1143,27 +1196,114 @@ def training_grounds():
 # joints, roof (lit front slope, shaded hip, ridge/eave trim), window light,
 # door, accent (shields, trim; banners are cloth, always crimson: Art.cloth).
 HALL_PALETTES = {
-    "stone": {"t": STONE_T, "l": STONE_L, "r": STONE_R, "j": STONE_D, "roof": "#3e4c58", "roof_r": "#2e3a44", "trim": WOOD_D,
-              "glow": GLOW, "door": "#3b2a1d", "accent": CRIMSON, "accent_d": CRIMSON_D, "metal": GOLD},
-    "sandstone": {"t": SAND_T, "l": SAND_L, "r": SAND_R, "j": SAND_D, "roof": "#b5603f", "roof_r": "#8e4630", "trim": "#6e4a2a",
-                  "glow": GLOW, "door": DOOR_BLUE_D, "accent": TILE_BLUE, "accent_d": TILE_BLUE_D, "metal": BRASS},
-    "basalt": {"t": BAS_T, "l": BAS_L, "r": BAS_R, "j": BAS_D, "roof": "#2a2630", "roof_r": "#1d1a22", "trim": "#121016",
-               "glow": LAVA_GLOW, "door": "#141218", "accent": "#a8361e", "accent_d": "#701f12", "metal": LAVA},
-    "limestone": {"t": LIME_T, "l": LIME_L, "r": LIME_R, "j": LIME_J, "roof": SHINGLE, "roof_r": SHINGLE_D, "trim": PLANK_D,
-                  "glow": GLOW, "door": "#2c4a5a", "accent": "#2f6a7a", "accent_d": "#1f4a56", "metal": LICHEN},
-    "granite": {"t": GRAN_T, "l": GRAN_L, "r": GRAN_R, "j": GRAN_D, "roof": SLATE_L, "roof_r": SLATE_R, "trim": "#2a2522",
-                "glow": GLOW, "door": "#3b2a1d", "accent": TARTAN, "accent_d": "#1f3d27", "metal": GOLD},
-    "ice": {"t": ICE_T, "l": ICE_L, "r": ICE_R, "j": ICE_D, "roof": SNOW_L, "roof_r": SNOW_R, "trim": FROST,
-            "glow": COLD_FIRE, "door": ICE_DEEP, "accent": FROST, "accent_d": "#1f4466", "metal": "#dff4ff"},
-    "wood": {"t": LOG_L, "l": LOG, "r": LOG_D, "j": "#2e1f12", "roof": HIDE, "roof_r": HIDE_D, "trim": "#2e1f12",
-             "glow": GLOW, "door": "#22180f", "accent": CRIMSON, "accent_d": CRIMSON_D, "metal": GOLD},
+    "stone": {
+        "t": STONE_T,
+        "l": STONE_L,
+        "r": STONE_R,
+        "j": STONE_D,
+        "roof": "#3e4c58",
+        "roof_r": "#2e3a44",
+        "trim": WOOD_D,
+        "glow": GLOW,
+        "door": "#3b2a1d",
+        "accent": CRIMSON,
+        "accent_d": CRIMSON_D,
+        "metal": GOLD,
+    },
+    "sandstone": {
+        "t": SAND_T,
+        "l": SAND_L,
+        "r": SAND_R,
+        "j": SAND_D,
+        "roof": "#b5603f",
+        "roof_r": "#8e4630",
+        "trim": "#6e4a2a",
+        "glow": GLOW,
+        "door": DOOR_BLUE_D,
+        "accent": TILE_BLUE,
+        "accent_d": TILE_BLUE_D,
+        "metal": BRASS,
+    },
+    "basalt": {
+        "t": BAS_T,
+        "l": BAS_L,
+        "r": BAS_R,
+        "j": BAS_D,
+        "roof": "#2a2630",
+        "roof_r": "#1d1a22",
+        "trim": "#121016",
+        "glow": LAVA_GLOW,
+        "door": "#141218",
+        "accent": "#a8361e",
+        "accent_d": "#701f12",
+        "metal": LAVA,
+    },
+    "limestone": {
+        "t": LIME_T,
+        "l": LIME_L,
+        "r": LIME_R,
+        "j": LIME_J,
+        "roof": SHINGLE,
+        "roof_r": SHINGLE_D,
+        "trim": PLANK_D,
+        "glow": GLOW,
+        "door": "#2c4a5a",
+        "accent": "#2f6a7a",
+        "accent_d": "#1f4a56",
+        "metal": LICHEN,
+    },
+    "granite": {
+        "t": GRAN_T,
+        "l": GRAN_L,
+        "r": GRAN_R,
+        "j": GRAN_D,
+        "roof": SLATE_L,
+        "roof_r": SLATE_R,
+        "trim": "#2a2522",
+        "glow": GLOW,
+        "door": "#3b2a1d",
+        "accent": TARTAN,
+        "accent_d": "#1f3d27",
+        "metal": GOLD,
+    },
+    "ice": {
+        "t": ICE_T,
+        "l": ICE_L,
+        "r": ICE_R,
+        "j": ICE_D,
+        "roof": SNOW_L,
+        "roof_r": SNOW_R,
+        "trim": FROST,
+        "glow": COLD_FIRE,
+        "door": ICE_DEEP,
+        "accent": FROST,
+        "accent_d": "#1f4466",
+        "metal": "#dff4ff",
+    },
+    "wood": {
+        "t": LOG_L,
+        "l": LOG,
+        "r": LOG_D,
+        "j": "#2e1f12",
+        "roof": HIDE,
+        "roof_r": HIDE_D,
+        "trim": "#2e1f12",
+        "glow": GLOW,
+        "door": "#22180f",
+        "accent": CRIMSON,
+        "accent_d": CRIMSON_D,
+        "metal": GOLD,
+    },
 }
 HALL_BODY = (-0.86, 0.7, -0.8, 0.5)  # x0, x1, y0, y1 of the main block (grid, from the 2x2's middle)
 HALL_H = 52  # its wall height
 HALL_RIDGE = 108  # the hip roof's ridge
 HALL_DECK = {2: 110, 3: 112}  # the tower post's platform height by level: a podium just over the ridge
-HALL_BENCH = (0.86, 0.3)  # level 3's bench (grid, from the 2x2's middle), along the side wall on the front tile: HallBench.BENCH_SPOT seats its unit there
-HALL_TOWER_BACK = 0.12  # the podium stands this far back (both grid axes) from the 2x2's middle: drawn centred, a little behind
+# level 3's bench (grid, from the 2x2's middle), along the side wall on the front tile: HallBench.BENCH_SPOT seats its
+# unit there
+HALL_BENCH = (0.86, 0.3)
+# the podium stands this far back (both grid axes) from the 2x2's middle: drawn centred, a little behind
+HALL_TOWER_BACK = 0.12
 HALL_PODIUM = 0.17  # the podium's half width
 
 
@@ -1315,7 +1455,8 @@ def hall_bench(a, accent, metal):
 def hall_extent():
     """Every town hall picture of a material shares one canvas (the level-3 podium's)."""
     s = 0.98
-    return [P(-s, -s, 0), P(s, -s, 0), P(s, s, 0), P(-s, s, 0), P(-0.3, -0.3, HALL_DECK[3] + 50), P(0.3, 0.3, HALL_DECK[3] + 50),
+    return [P(-s, -s, 0), P(s, -s, 0), P(s, s, 0), P(-s, s, 0), P(-0.3, -0.3, HALL_DECK[3] + 50),
+            P(0.3, 0.3, HALL_DECK[3] + 50),
             (-112, 34), (112, 34)]
 
 
@@ -1331,14 +1472,17 @@ def _hall_porch(a, pal, level, h):
     pm = (px0 + px1) / 2
     gable = [P(px0 - 0.03, py1, ph), P(pm, py1, pr), P(px1 + 0.03, py1, ph)]
     a.poly(gable, pal["l"])
-    a.poly([P(px1 + 0.04, py1 + 0.04, ph - 1), P(pm, py1 + 0.04, pr + 1), P(pm, y1 - 0.12, pr + 1), P(px1 + 0.04, y1 - 0.12, ph - 1)], pal["roof_r"])
-    a.line([P(px0 - 0.04, py1 + 0.04, ph - 1), P(pm, py1 + 0.04, pr + 1), P(px1 + 0.04, py1 + 0.04, ph - 1)], pal["trim"], 3)
+    a.poly([P(px1 + 0.04, py1 + 0.04, ph - 1), P(pm, py1 + 0.04, pr + 1), P(pm, y1 - 0.12, pr + 1),
+            P(px1 + 0.04, y1 - 0.12, ph - 1)], pal["roof_r"])
+    a.line([P(px0 - 0.04, py1 + 0.04, ph - 1), P(pm, py1 + 0.04, pr + 1),
+            P(px1 + 0.04, py1 + 0.04, ph - 1)], pal["trim"], 3)
     cx, cy = P(pm, py1, ph + 11)  # the hall's clock in the gable: what tells it from other halls
     a.ellipse(cx, cy, 7, 7.5, pal["metal"], INK, 1.2)
     a.ellipse(cx, cy, 5, 5.5, "#efe6cf", INK, 0.8)
     for k in range(12):
         ang = math.pi * 2 * k / 12
-        a.line([(cx + math.cos(ang) * 4.0, cy + math.sin(ang) * 4.4), (cx + math.cos(ang) * 4.8, cy + math.sin(ang) * 5.3)], INK, 0.7)
+        a.line([(cx + math.cos(ang) * 4.0, cy + math.sin(ang) * 4.4), (cx + math.cos(ang) * 4.8,
+                                                                       cy + math.sin(ang) * 5.3)], INK, 0.7)
     a.line([(cx, cy), (cx, cy - 4.0)], INK, 1.1)
     a.line([(cx, cy), (cx + 2.6, cy + 1.2)], INK, 1.1)
     # the large front door: double leaves under a round arch, iron bands
@@ -1387,7 +1531,8 @@ def _hall_podium(a, pal, ts, deck, level, roof_z):
     a.line([(bx, by), (bx, by - 36)], INK, 3)
     a.poly([(bx, by - 36), (bx + 18, by - 32), (bx + 12, by - 28), (bx + 18, by - 24), (bx, by - 22)], pal["accent"])
     if level >= 3:  # a gilded rim and a brazier at the back
-        a.line([P(lo - 0.04, hi + 0.04, deck + 4), P(hi + 0.04, hi + 0.04, deck + 4), P(hi + 0.04, lo - 0.04, deck + 4)], pal["metal"], 2)
+        a.line([P(lo - 0.04, hi + 0.04, deck + 4), P(hi + 0.04, hi + 0.04, deck + 4),
+                P(hi + 0.04, lo - 0.04, deck + 4)], pal["metal"], 2)
         bx, by = P(c + 0.12, c - 0.12, deck + 4)
         a.ellipse(bx, by - 14, 14, 10, pal["glow"], opacity=0.35)
         a.poly([(bx - 5, by - 5), (bx + 5, by - 5), (bx + 3, by), (bx - 3, by)], IRON, INK, 1)
@@ -1422,7 +1567,8 @@ def town_hall_ruin(material):
     for (u0, u1, hh) in [(y0 + 0.1, -0.2, 26), (-0.2, y1, 10)]:
         a.box(x0, x0 + 0.1, u0, u1, 6, hh, pal["t"], pal["l"], pal["r"])
     # charred beams fallen across the floor
-    for (ga, gb, za, zb) in [((-0.7, -0.6), (0.3, 0.2), 28, 6), ((-0.2, -0.7), (0.5, 0.3), 22, 8), ((-0.6, 0.2), (0.2, -0.4), 8, 18)]:
+    for (ga, gb, za, zb) in [((-0.7, -0.6), (0.3, 0.2), 28, 6), ((-0.2, -0.7), (0.5, 0.3), 22, 8),
+                             ((-0.6, 0.2), (0.2, -0.4), 8, 18)]:
         p0, p1 = P(ga[0], ga[1], za), P(gb[0], gb[1], zb)
         a.line([p0, p1], INK, 6)
         a.line([p0, p1], "#2a1e15", 4)
@@ -1431,7 +1577,8 @@ def town_hall_ruin(material):
         gx, gy = rng.uniform(x0 + 0.1, x1 - 0.1), rng.uniform(y0 + 0.1, y1)
         x, y = P(gx, gy, 6)
         w = rng.uniform(3, 7)
-        a.poly([(x - w, y), (x - w * 0.4, y - w * 0.7), (x + w * 0.6, y - w * 0.6), (x + w, y)], rng.choice([pal["t"], pal["l"], pal["r"]]), INK, 1)
+        a.poly([(x - w, y), (x - w * 0.4, y - w * 0.7), (x + w * 0.6, y - w * 0.6), (x + w, y)],
+               rng.choice([pal["t"], pal["l"], pal["r"]]), INK, 1)
     # the front walls, low stubs, and the porch arch still standing
     for (u0, u1, hh) in [(x0, -0.5, 18), (-0.5, -0.22, 8), (0.22, 0.45, 12), (0.45, x1, 6)]:
         a.box(u0, u1, y1 - 0.1, y1, 6, hh, pal["t"], pal["l"], pal["r"])
@@ -1466,14 +1613,14 @@ def town_halls():
             continue
         prefix = Config_piece_prefix(mat)
         for lvl in (1, 2, 3):
-            name = prefix + ("town_hall" if lvl == 1 else "town_hall_%d" % lvl)
+            name = prefix + ("town_hall" if lvl == 1 else f"town_hall_{lvl}")
             th = town_hall(mat, lvl)
             th._track(hall_extent())
             th.save(name, extra=hall_extra(lvl))
             if lvl >= 2:
                 fr = town_hall(mat, lvl, front=True)
                 fr.pts = th.pts[:]
-                fr.save(prefix + "town_hall_front_%d" % lvl)
+                fr.save(prefix + f"town_hall_front_{lvl}")
         ru = town_hall_ruin(mat)
         ru._track(hall_extent())
         ru.save(prefix + "town_hall_ruin")
@@ -1481,5 +1628,8 @@ def town_halls():
 
 def Config_piece_prefix(mat):
     """art_prefix in data/piece_materials/<mat>.tres: stone has no prefix."""
-    return "" if mat == "stone" else {"basalt": "basalt_", "sandstone": "sandstone_", "limestone": "limestone_",
-                                       "granite": "granite_", "ice": "ice_", "wood": "wood_"}[mat]
+    prefixes = {
+        "stone": "", "basalt": "basalt_", "sandstone": "sandstone_", "limestone": "limestone_",
+        "granite": "granite_", "ice": "ice_", "wood": "wood_",
+    }
+    return prefixes[mat]

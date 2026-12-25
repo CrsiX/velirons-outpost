@@ -67,7 +67,8 @@ def fort_marks(a, kind, mat, level):
         a.poly([P(r, r, 0), P(r, -r, 0), P(r, -r, 10), P(r, r, 10)], pal["r"], INK, 1.1)
         a.line([P(-r, r, 10), P(r, r, 10), P(r, -r, 10)], pal["t"], 2.2)
         a.line([P(-r, r, 4), P(r, r, 4), P(r, -r, 4)], pal["j"], 1.2)
-        _studs(a, [P(u, r, 5) for u in (-r * 0.6, 0.0, r * 0.6)] + [P(r, u, 5) for u in (-r * 0.6, 0.0, r * 0.6)], IRON_L)
+        _studs(a,
+               [P(u, r, 5) for u in (-r * 0.6, 0.0, r * 0.6)] + [P(r, u, 5) for u in (-r * 0.6, 0.0, r * 0.6)], IRON_L)
         if level >= 5:
             x, y = P(s * 0.55, s, min(h * 0.4, h - 10) if kind == "wall_tower" else h * 0.55)
             _crest(a, x, y, pal)
@@ -77,7 +78,7 @@ def fort_marks(a, kind, mat, level):
 def _fort_levels(kind, mat, fn):
     """Levels 4 and 5 of `fn` (a wall or gate function, which saves itself)."""
     for lvl in (4, 5):
-        FORT["hook"] = lambda a, l=lvl: fort_marks(a, kind, mat, l)
+        FORT["hook"] = lambda a, level=lvl: fort_marks(a, kind, mat, level)
         fn(lvl)
     FORT["hook"] = None
 
@@ -97,20 +98,20 @@ def fortifications():
     for prefix, fn, deck in towers:
         mat = prefix.rstrip("_") or "stone"
         for lvl in (4, 5):
-            FORT["hook"] = lambda a, l=lvl, m=mat: fort_marks(a, "wall_tower", m, l)
+            FORT["hook"] = lambda a, level=lvl, m=mat: fort_marks(a, "wall_tower", m, level)
             wt = fn(level=lvl)
             wt.pts = fn(level=3).pts[:]
-            wt.save(prefix + "wall_tower_%d" % lvl, extra={"platform": deck})
+            wt.save(prefix + f"wall_tower_{lvl}", extra={"platform": deck})
             FORT["hook"] = None
             wtf = fn(front=True, level=lvl)
             wtf.pts = wt.pts[:]
-            wtf.save(prefix + "wall_tower_front_%d" % lvl)
+            wtf.save(prefix + f"wall_tower_front_{lvl}")
     for lvl in (4, 5):
-        FORT["hook"] = lambda a, l=lvl: fort_marks(a, "watchtower", "stone", l)
+        FORT["hook"] = lambda a, level=lvl: fort_marks(a, "watchtower", "stone", level)
         w = watchtower(level=lvl)
         w.pts = watchtower(level=3).pts[:]
-        w.save("watchtower_%d" % lvl, extra={"platform": 66})
+        w.save(f"watchtower_{lvl}", extra={"platform": 66})
         FORT["hook"] = None
         wf = watchtower(front=True, level=lvl)
         wf.pts = w.pts[:]
-        wf.save("watchtower_front_%d" % lvl)
+        wf.save(f"watchtower_front_{lvl}")

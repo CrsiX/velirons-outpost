@@ -7,7 +7,6 @@ import os
 import re
 
 
-
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ART = os.path.join(ROOT, "art")
 MANIFEST = os.path.join(ROOT, "scripts", "core", "art_manifest.gd")
@@ -40,14 +39,14 @@ def P(gx, gy, z=0.0):
 
 
 def fmt(v):
-    return ("%.2f" % v).rstrip("0").rstrip(".")
+    return (f"{v:.2f}").rstrip("0").rstrip(".")
 
 
 # Banner cloth (docs/village-design.md §12): drawn crimson in the sprite; its grey companion
 # `<name>_flag` has the main face white and the folds this share of it, so the game's tint gives
 # the village colour and a darker shade of it (the share the co-op hero's cape uses).
 CLOTH_FOLD = 0.68
-_CLOTH_GREY = {CRIMSON: "#ffffff", CRIMSON_D: "#%02x%02x%02x" % ((round(255 * CLOTH_FOLD),) * 3)}
+_CLOTH_GREY = {CRIMSON: "#ffffff", CRIMSON_D: "#" + f"{round(255 * CLOTH_FOLD):02x}" * 3}
 
 
 class Art:
@@ -67,22 +66,23 @@ class Art:
 
     def poly(self, pts, fill, stroke=INK, sw=1.4, opacity=None, join="round"):
         self._track(pts)
-        d = " ".join("%s,%s" % (fmt(x), fmt(y)) for x, y in pts)
-        op = ' opacity="%s"' % opacity if opacity is not None else ""
-        st = ' stroke="%s" stroke-width="%s" stroke-linejoin="%s"' % (stroke, sw, join) if stroke else ""
-        self.els.append('<polygon points="%s" fill="%s"%s%s/>' % (d, fill, st, op))
+        d = " ".join(f"{fmt(x)},{fmt(y)}" for x, y in pts)
+        op = f' opacity="{opacity}"' if opacity is not None else ""
+        st = f' stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="{join}"' if stroke else ""
+        self.els.append(f'<polygon points="{d}" fill="{fill}"{st}{op}/>')
 
     def line(self, pts, color=INK, sw=1.4, opacity=None, cap="round"):
         self._track(pts)
-        d = " ".join("%s,%s" % (fmt(x), fmt(y)) for x, y in pts)
-        op = ' opacity="%s"' % opacity if opacity is not None else ""
-        self.els.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="%s" stroke-linecap="%s" stroke-linejoin="round"%s/>' % (d, color, sw, cap, op))
+        d = " ".join(f"{fmt(x)},{fmt(y)}" for x, y in pts)
+        op = f' opacity="{opacity}"' if opacity is not None else ""
+        self.els.append(f'<polyline points="{d}" fill="none" stroke="{color}" stroke-width="{sw}" '
+                        f'stroke-linecap="{cap}" stroke-linejoin="round"{op}/>')
 
     def ellipse(self, cx, cy, rx, ry, fill, stroke=None, sw=1.4, opacity=None):
         self._track([(cx - rx, cy - ry), (cx + rx, cy + ry)])
-        op = ' opacity="%s"' % opacity if opacity is not None else ""
-        st = ' stroke="%s" stroke-width="%s"' % (stroke, sw) if stroke else ""
-        self.els.append('<ellipse cx="%s" cy="%s" rx="%s" ry="%s" fill="%s"%s%s/>' % (fmt(cx), fmt(cy), fmt(rx), fmt(ry), fill, st, op))
+        op = f' opacity="{opacity}"' if opacity is not None else ""
+        st = f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ""
+        self.els.append(f'<ellipse cx="{fmt(cx)}" cy="{fmt(cy)}" rx="{fmt(rx)}" ry="{fmt(ry)}" fill="{fill}"{st}{op}/>')
 
     def raw(self, svg, bbox):
         self._track(bbox)
@@ -107,8 +107,9 @@ class Art:
             ys = [p[1] for p in self.pts]
             minx, miny, maxx, maxy = min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
         w, h = maxx - minx, maxy - miny
-        head = ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="%s %s %s %s">\n  '
-                % (math.ceil(w * 2), math.ceil(h * 2), fmt(minx), fmt(miny), fmt(math.ceil(w * 2) / 2), fmt(math.ceil(h * 2) / 2)))
+        head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{math.ceil(w * 2)}" '
+                f'height="{math.ceil(h * 2)}" viewBox="{fmt(minx)} {fmt(miny)} {fmt(math.ceil(w * 2) / 2)} '
+                f'{fmt(math.ceil(h * 2) / 2)}">\n  ')
         svg = head + "\n  ".join(self.els) + "\n</svg>\n"
         with open(os.path.join(ART, name + ".svg"), "w") as f:
             f.write(svg)
@@ -132,7 +133,7 @@ class Art:
             el = self.els[i]
             if i in self.cloth_at:
                 fill = re.search(r' fill="([^"]*)"', el).group(1)
-                grey.append(el.replace(' fill="%s"' % fill, ' fill="%s"' % _CLOTH_GREY[fill], 1))
+                grey.append(el.replace(f' fill="{fill}"', f' fill="{_CLOTH_GREY[fill]}"', 1))
                 mask.append(_recolour(el, "#fff"))
             elif not el.startswith("<defs") and "url(#" not in el:
                 mask.append(_recolour(el, "#000"))
@@ -140,13 +141,16 @@ class Art:
         if not later:
             return "\n  ".join(grey)
         x, y, w, h = view
-        return ('<defs><mask id="cloth" maskUnits="userSpaceOnUse" x="%s" y="%s" width="%s" height="%s">\n    %s\n  </mask></defs>\n'
-                '  <g mask="url(#cloth)">\n    %s\n  </g>' % (fmt(x), fmt(y), fmt(w), fmt(h), "\n    ".join(mask), "\n    ".join(grey)))
+        mask_body = "\n    ".join(mask)
+        grey_body = "\n    ".join(grey)
+        return (f'<defs><mask id="cloth" maskUnits="userSpaceOnUse" x="{fmt(x)}" y="{fmt(y)}" width="{fmt(w)}" '
+                f'height="{fmt(h)}">\n    {mask_body}\n  </mask></defs>\n'
+                f'  <g mask="url(#cloth)">\n    {grey_body}\n  </g>')
 
 
 def _recolour(el, colour):
     """An element with every fill and stroke (but none) in one colour: a mask's black or white."""
-    return re.sub(r' (fill|stroke)="(?!none)[^"]*"', lambda m: ' %s="%s"' % (m.group(1), colour), el)
+    return re.sub(r' (fill|stroke)="(?!none)[^"]*"', lambda m: f' {m.group(1)}="{colour}"', el)
 
 
 def diamond(scale_x=1.0, scale_y=None, cx=0, cy=0):
@@ -161,7 +165,10 @@ def rand_in_diamond(rng, s=0.8):
 
 
 def _block(a, rng, x, y, w):
-    a.poly([(x - w, y), (x - w * 0.4, y - w * 0.7), (x + w * 0.6, y - w * 0.6), (x + w, y)], rng.choice([STONE_L, STONE_R, "#6b665e"]), INK, 1)
+    a.poly([(x - w, y), (x - w * 0.4, y - w * 0.7), (x + w * 0.6, y - w * 0.6), (x + w, y)],
+           rng.choice([STONE_L, STONE_R, "#6b665e"]), INK, 1)
+
+
 ROPE, ROPE_D = "#bda574", "#7d6a45"
 IRON, IRON_L = "#3a3632", "#8a8a8a"
 BRASS = "#b8913a"
@@ -176,7 +183,8 @@ def _merlon_spots(s, front, k=0.13):
 
 def _ring(r, z, t0, t1, n=12):
     """Points round a circle of radius r (tiles) at height z, angles t0..t1 (degrees)."""
-    return [P(r * math.cos(math.radians(t0 + (t1 - t0) * k / n)), r * math.sin(math.radians(t0 + (t1 - t0) * k / n)), z) for k in range(n + 1)]
+    angles = [math.radians(t0 + (t1 - t0) * k / n) for k in range(n + 1)]
+    return [P(r * math.cos(t), r * math.sin(t), z) for t in angles]
 
 
 def hanging_banner(a, face, u0, u1, z_top, z_bot, emblem=GOLD):
@@ -221,7 +229,8 @@ def person(name, body, hood=None, hat=None, prop=None, skin="#d8b08c", robe=Fals
     a.ellipse(0, -33, 6, 6, skin, INK, 1.3)
     a.ellipse(3, -33.5, 0.9, 0.9, INK)
     if hood:
-        a.raw('<path d="M-7,-30 Q-8,-43 0,-43 Q8,-43 7,-34 L4,-36 Q0,-40 -4,-36 Q-5,-33 -5,-28 Z" fill="%s" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % (hood, INK), [(-8, -44), (8, -28)])
+        a.raw(f'<path d="M-7,-30 Q-8,-43 0,-43 Q8,-43 7,-34 L4,-36 Q0,-40 -4,-36 Q-5,-33 -5,-28 Z" fill="{hood}" '
+              f'stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>', [(-8, -44), (8, -28)])
     if hat:
         hat(a)
     if extra:
@@ -248,15 +257,16 @@ BONE, BONE_D = "#d8d0bc", "#a89f88"
 def shade(hex_color, f):
     """`hex_color` with each channel scaled by `f` (below 1 darkens)."""
     r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
-    return "#%02x%02x%02x" % tuple(max(0, min(255, round(c * f))) for c in (r, g, b))
+    r, g, b = (max(0, min(255, round(c * f))) for c in (r, g, b))
+    return f"#{r:02x}{g:02x}{b:02x}"
 
 
 def _glow(a, x, y, rx, ry, col, op=0.6):
     """Soft radial glow (unique gradient id per file)."""
-    gid = "gl%d" % len(a.els)
-    a.raw('<defs><radialGradient id="%s"><stop offset="0" stop-color="%s" stop-opacity="%s"/>'
-          '<stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient></defs>' % (gid, col, op, col), [(x, y)])
-    a.ellipse(x, y, rx, ry, "url(#%s)" % gid)
+    gid = f"gl{len(a.els)}"
+    a.raw(f'<defs><radialGradient id="{gid}"><stop offset="0" stop-color="{col}" stop-opacity="{op}"/>'
+          f'<stop offset="1" stop-color="{col}" stop-opacity="0"/></radialGradient></defs>', [(x, y)])
+    a.ellipse(x, y, rx, ry, f"url(#{gid})")
 
 
 def _tuft(a, x, y, col, sw=1.1, h=5.0):
@@ -266,8 +276,9 @@ def _tuft(a, x, y, col, sw=1.1, h=5.0):
 
 
 def _arc(a, x, y, w, lift, col, sw, op):
-    a.raw('<path d="M%s,%s q%s,%s %s,0" fill="none" stroke="%s" stroke-width="%s" stroke-linecap="round" opacity="%s"/>'
-          % (fmt(x - w / 2), fmt(y), fmt(w / 2), fmt(-lift), fmt(w), col, sw, op), [(x - w / 2, y - lift), (x + w / 2, y)])
+    a.raw(f'<path d="M{fmt(x - w / 2)},{fmt(y)} q{fmt(w / 2)},{fmt(-lift)} {fmt(w)},0" fill="none" stroke="{col}" '
+          f'stroke-width="{sw}" stroke-linecap="round" opacity="{op}"/>',
+          [(x - w / 2, y - lift), (x + w / 2, y)])
 
 
 def _rock(a, rng, cx, cy, r, h=None, light="#77736c", dark="#57534c", top="#8b877f", moss=None, sw=1.3, n=7):
@@ -283,7 +294,8 @@ def _rock(a, rng, cx, cy, r, h=None, light="#77736c", dark="#57534c", top="#8b87
     m = n // 2
     a.poly(sil[m:] + [base[0], base[1]], light, stroke=None)
     tx, ty = sil[m]
-    a.poly([sil[m - 1] if m > 0 else sil[m], sil[m], sil[m + 1], (tx - r * 0.1, ty + h * 0.3)], top, stroke=None, opacity=0.8)
+    a.poly([sil[m - 1] if m > 0 else sil[m], sil[m], sil[m + 1], (tx - r * 0.1, ty + h * 0.3)],
+           top, stroke=None, opacity=0.8)
     if moss:
         a.ellipse(tx - r * 0.15, ty + h * 0.15, r * 0.45, h * 0.18, moss, opacity=0.85)
     a.line(sil + [base[2], base[1], base[0], sil[-1]], INK, sw)
@@ -313,13 +325,13 @@ def check_flags():
             return re.search(r'<svg [^>]*>', f.read()).group(0)
     for name, e in manifest.items():
         if e.get("flag") and view(name + "_flag") != view(name):
-            raise SystemExit("banner companion %s_flag doesn't match its sprite's size and anchor" % name)
+            raise SystemExit(f"banner companion {name}_flag doesn't match its sprite's size and anchor")
     for fn in os.listdir(ART):
         if fn.endswith("_flag.svg") and not manifest.get(fn[:-len("_flag.svg")], {}).get("flag"):
             for stale in (fn, fn + ".import"):
                 if os.path.exists(os.path.join(ART, stale)):
                     os.remove(os.path.join(ART, stale))
-            print("removed stale banner companion %s" % fn)
+            print(f"removed stale banner companion {fn}")
 
 
 def write_manifest():
@@ -328,8 +340,8 @@ def write_manifest():
              "class_name ArtManifest", "extends RefCounted", "", "const SPRITES := {"]
     for name in sorted(manifest):
         e = manifest[name]
-        kv = ", ".join('"%s": %s' % (k, fmt(v)) for k, v in e.items())
-        lines.append('\t"%s": {%s},' % (name, kv))
+        kv = ", ".join(f'"{k}": {fmt(v)}' for k, v in e.items())
+        lines.append(f'\t"{name}": {{{kv}}},')
     lines.append("}")
     with open(MANIFEST, "w") as f:
         f.write("\n".join(lines) + "\n")

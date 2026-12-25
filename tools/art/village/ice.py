@@ -77,7 +77,8 @@ def _ice_merlon(a, rng, gx, gy, kx, ky, z, hgt=8, gold=False):
     x, y = P(gx + kx * 0.5, gy + ky + 0.012, z + hgt + 2.6)
     a.ellipse(x, y - 0.3, kx * 26, 1.3, SNOW, opacity=0.95)
     if gold:
-        a.line([P(gx - 0.012, gy + ky + 0.012, z + hgt + 2.6), P(gx + kx + 0.012, gy + ky + 0.012, z + hgt + 2.6), P(gx + kx + 0.012, gy - 0.012, z + hgt + 2.6)], GOLD, 1.5)
+        a.line([P(gx - 0.012, gy + ky + 0.012, z + hgt + 2.6), P(gx + kx + 0.012, gy + ky + 0.012, z + hgt + 2.6),
+                P(gx + kx + 0.012, gy - 0.012, z + hgt + 2.6)], GOLD, 1.5)
     _icicles(a, rng, "front", gy + ky, gx, gx + kx, z + hgt, 2, 2, 4)
 
 
@@ -95,7 +96,8 @@ def _ice_shards(a, rng, n, g0, g1, d0, d1):
     for _ in range(n):
         x, y = P(rng.uniform(g0, g1), rng.uniform(d0, d1))
         w = rng.uniform(3.2, 6)
-        a.poly([(x - w, y), (x - w * 0.8, y - w * 0.7), (x - w * 0.1, y - w * 1.1), (x + w * 0.7, y - w * 0.8), (x + w, y)], rng.choice(ICE_B), ICE_D, 0.9)
+        a.poly([(x - w, y), (x - w * 0.8, y - w * 0.7), (x - w * 0.1, y - w * 1.1), (x + w * 0.7, y - w * 0.8),
+                (x + w, y)], rng.choice(ICE_B), ICE_D, 0.9)
         a.line([(x - w * 0.5, y - w * 0.6), (x - w * 0.1, y - w * 0.95)], ICE_FL, 0.8)
         if rng.random() < 0.6:
             a.ellipse(x, y - w * 1.0, w * 0.7, w * 0.25, SNOW, opacity=0.95)
@@ -111,7 +113,8 @@ def _crystal(a, gx, gy, k, z, hgt, glow=False):
     a.poly([lo, co, top], cl, ICE_D, 0.9)
     a.poly([co, ro, top], cr, ICE_D, 0.9)
     a.line([co, top], ICE_FL, 1.0, opacity=0.85)
-    a.line([(lo[0] + (top[0] - lo[0]) * 0.25, lo[1] + (top[1] - lo[1]) * 0.25), (co[0] + (top[0] - co[0]) * 0.2, co[1] + (top[1] - co[1]) * 0.2)], ICE_D, 0.6, opacity=0.5)
+    a.line([(lo[0] + (top[0] - lo[0]) * 0.25, lo[1] + (top[1] - lo[1]) * 0.25),
+            (co[0] + (top[0] - co[0]) * 0.2, co[1] + (top[1] - co[1]) * 0.2)], ICE_D, 0.6, opacity=0.5)
 
 
 def _spikes(a, rng, cx, cy, k, z, glow=False, tall=1.0, skip_right=False):
@@ -126,7 +129,9 @@ def _spikes(a, rng, cx, cy, k, z, glow=False, tall=1.0, skip_right=False):
 
 
 def _ice_panels(a, rng, face, at, g0, g1, z0, z1, side_shade=False):
-    """Smooth glacier ice on a face: no courses; a deeper blue toward the foot, glare streaks, a fused seam or two, frozen bubbles."""
+    """Smooth glacier ice on a face: no courses; a deeper blue toward the foot, glare streaks, a fused seam or two,
+    frozen bubbles."""
+
     def q(g, z):
         return P(g, at, z) if face == "front" else P(at, g, z)
     base = ICE_BS[0] if side_shade else ICE_B[1]
@@ -138,7 +143,8 @@ def _ice_panels(a, rng, face, at, g0, g1, z0, z1, side_shade=False):
         u = g0 + (g1 - g0) * (i + rng.uniform(0.15, 0.6)) / n
         w = rng.uniform(0.03, 0.06)
         d = (z1 - z0) * 0.0035
-        a.poly([q(min(g1, u + w), z1 - 1), q(min(g1, u + 2 * w), z1 - 1), q(max(g0, min(g1, u + 2 * w - d)), z0 + 1), q(max(g0, u + w - d), z0 + 1)], ICE_FL, stroke=None, opacity=0.33)
+        a.poly([q(min(g1, u + w), z1 - 1), q(min(g1, u + 2 * w), z1 - 1), q(max(g0, min(g1, u + 2 * w - d)), z0 + 1),
+                q(max(g0, u + w - d), z0 + 1)], ICE_FL, stroke=None, opacity=0.33)
     for _ in range(1 + int((g1 - g0) / 0.35)):
         u = rng.uniform(g0 + 0.05, g1 - 0.05)
         pts = [q(u + rng.uniform(-0.012, 0.012), z0 + (z1 - z0) * t / 5) for t in range(6)]
@@ -165,7 +171,8 @@ def _ice_torch(a, gx, y, z):
     a.line([(x, yy), (x, yy - 9)], INK, 4)
     a.line([(x, yy), (x, yy - 9)], IRON, 2.4)
     a.poly([(x - 3.2, yy - 8), (x + 3.2, yy - 8), (x + 2.4, yy - 11), (x - 2.4, yy - 11)], IRON, INK, 0.8)
-    a.poly([(x - 3, yy - 11), (x - 1, yy - 17), (x + 0.5, yy - 14), (x + 1.8, yy - 20), (x + 3, yy - 11)], GLOW, "#b8401e", 0.9)
+    a.poly([(x - 3, yy - 11), (x - 1, yy - 17), (x + 0.5, yy - 14), (x + 1.8, yy - 20),
+            (x + 3, yy - 11)], GLOW, "#b8401e", 0.9)
     a.poly([(x - 1.2, yy - 11), (x + 0.3, yy - 15.5), (x + 1.4, yy - 11)], "#fff1b8", stroke=None)
 
 
@@ -196,7 +203,7 @@ def ice_wall(level=1):
     if level >= 3:
         _ice_torch(a, 0.3, y1, 8)
     _drifts(a, rng, 3, -0.45, 0.45, 0.17, 0.22, 0.7)
-    a.save("ice_wall" if level == 1 else "ice_wall_%d" % level)
+    a.save("ice_wall" if level == 1 else f"ice_wall_{level}")
 
 
 def ice_wall_ruin():
@@ -226,6 +233,7 @@ def ice_gate(level=1):
         _ice_panels(a, rng, "front", y1, g0, g1, 0, 48)
         _ice_panels(a, rng, "side", g1, y0, y1, 0, 48, side_shade=True)
         _ice_cap(a, rng, g0, g1, y0, y1, 48)
+
     # the pointed arch of a frozen cave and its door of frosted planks
     def arch(w, spring, apex, n=8):
         pts = [P(-w, y1, 0)]
@@ -256,13 +264,14 @@ def ice_gate(level=1):
         _ice_lantern(a, -0.285, y1, 40)
     hanging_banner(a, ("left", y1), -0.43, -0.31, 44, 18, emblem=ICE_T)
     hanging_banner(a, ("left", y1), 0.31, 0.43, 44, 18, emblem=ICE_T)
-    spots = [(-0.4, 0.0, 0.1, False), (-0.28, 0.0, 0.08, level >= 3), (0.28, 0.0, 0.08, level >= 3), (0.4, 0.0, 0.1, False)]
+    spots = [(-0.4, 0.0, 0.1, False), (-0.28, 0.0, 0.08, level >= 3), (0.28, 0.0, 0.08, level >= 3),
+             (0.4, 0.0, 0.1, False)]
     for cx, cy, k, gl in spots:
         _spikes(a, rng, cx, cy, k, 50.4, glow=gl, tall=1.0 if level < 2 else 1.3)
     if level >= 2:
         _spikes(a, rng, 0.0, 0.0, 0.1, 50.4, glow=level >= 3, tall=1.2)  # a crown over the arch
     _drifts(a, rng, 4, -0.45, 0.45, 0.19, 0.29, 0.8)
-    a.save("ice_gate" if level == 1 else "ice_gate_%d" % level)
+    a.save("ice_gate" if level == 1 else f"ice_gate_{level}")
 
 
 def ice_gate_ruin():
@@ -280,11 +289,13 @@ def ice_gate_ruin():
     _crystal(a, 0.26, -0.05, 0.07, 11, 6)
     _crystal(a, 0.4, -0.05, 0.07, 11, 3)
     # the door split and fallen in the opening, the arch's blocks about it
-    a.poly([P(-0.18, y1 + 0.03, 0), P(0.14, y1 + 0.05, 0), P(0.17, y1 + 0.3, 0), P(-0.15, y1 + 0.27, 0)], "#3f4d59", INK, 1.2)
+    a.poly([P(-0.18, y1 + 0.03, 0), P(0.14, y1 + 0.05, 0), P(0.17, y1 + 0.3, 0),
+            P(-0.15, y1 + 0.27, 0)], "#3f4d59", INK, 1.2)
     a.line([P(-0.03, y1 + 0.04, 0), P(0.01, y1 + 0.29, 0)], "#242f38", 1.2)
     _ice_shards(a, rng, 10, -0.45, 0.45, 0.24, 0.46)
     _drifts(a, rng, 5, -0.45, 0.45, 0.2, 0.44)
-    a.poly([P(-0.42, y1, 16), P(-0.32, y1, 16), P(-0.33, y1, 7), P(-0.37, y1, 10), P(-0.41, y1, 6)], CRIMSON_D, INK, 0.9)
+    a.poly([P(-0.42, y1, 16), P(-0.32, y1, 16), P(-0.33, y1, 7), P(-0.37, y1, 10),
+            P(-0.41, y1, 6)], CRIMSON_D, INK, 0.9)
     a.save("ice_gate_ruin")
 
 
@@ -300,7 +311,17 @@ def ice_wall_tower(front=False, level=1):
         for i, (gx, gy) in enumerate(spots):
             if i == 0:  # the left-most cluster sits a little in, so its glow isn't cut off at the sprite's edge
                 gx, gy = gx + 0.06, gy - 0.06
-            _spikes(a, rng, gx + k / 2, gy + k / 2, k * 0.9, h + 4, glow=level >= 3 and i % 2 == 0, tall=1.0 if level < 2 else 1.2, skip_right=gy == -p and gx == p - k)
+            _spikes(
+                a,
+                rng,
+                gx + k / 2,
+                gy + k / 2,
+                k * 0.9,
+                h + 4,
+                glow=level >= 3 and i % 2 == 0,
+                tall=1.0 if level < 2 else 1.2,
+                skip_right=gy == -p and gx == p - k,
+            )
         return a
     a.shadow(52, 26, cy=4)
     a.box(-s - 0.05, s + 0.05, -s - 0.05, s + 0.05, 0, 10, ICE_T, ICE_L, ICE_R)  # the glacier's foot
@@ -324,12 +345,24 @@ def ice_wall_tower(front=False, level=1):
     a.line([P(-p, p, h + 4), P(p, p, h + 4), P(p, -p, h + 4)], INK, 1.4)  # the panels cover the course's top edge
     _icicles(a, rng, "front", p, -p, p, h - 4, 7, 3, 10)
     _icicles(a, rng, "side", p, -p, p, h - 4, 7, 3, 10)
-    a.poly([P(-p + 0.03, -p + 0.03, h + 4), P(p - 0.03, -p + 0.03, h + 4), P(p - 0.03, p - 0.03, h + 4), P(-p + 0.03, p - 0.03, h + 4)], "#e6f4fb", stroke=None)  # the glassy floor
+    # the glassy floor
+    a.poly([P(-p + 0.03, -p + 0.03, h + 4), P(p - 0.03, -p + 0.03, h + 4), P(p - 0.03, p - 0.03, h + 4),
+            P(-p + 0.03, p - 0.03, h + 4)], "#e6f4fb", stroke=None)
     for gx, gy in ((0.0, 0.1), (-0.12, -0.05), (0.14, -0.1)):
         x, y = P(gx, gy, h + 4)
         a.ellipse(x, y, 7, 2.6, SNOW, opacity=0.9)
     for i, (gx, gy) in enumerate(spots):
-        _spikes(a, rng, gx + k / 2, gy + k / 2, k * 0.9, h + 4, glow=level >= 3 and i % 2 == 0, tall=1.0 if level < 2 else 1.2, skip_right=gy == -p and gx == p - k)
+        _spikes(
+            a,
+            rng,
+            gx + k / 2,
+            gy + k / 2,
+            k * 0.9,
+            h + 4,
+            glow=level >= 3 and i % 2 == 0,
+            tall=1.0 if level < 2 else 1.2,
+            skip_right=gy == -p and gx == p - k,
+        )
     if level >= 2:
         hanging_banner(a, ("left", s), -0.24, -0.04, h - 6, h - 34, emblem=ICE_T)
         a.line([P(-s, s, h - 6), P(s, s, h - 6), P(s, -s, h - 6)], "#3a3632", 3)
@@ -380,7 +413,8 @@ def _ice_hut_ruin(a, rng, ring_at):
         ra, za = ring_at(k)
         rb, zb = ring_at(k + 1)
         if inside:
-            a.poly(_ring(ra - wall, za, t0, t1, 10) + _ring(rb - wall, zb, t1, t0, 10), "#5c86a6" if k % 2 == 0 else "#6a94b3", ICE_D, 0.8)
+            a.poly(_ring(ra - wall, za, t0, t1, 10) + _ring(rb - wall, zb, t1, t0, 10),
+                   "#5c86a6" if k % 2 == 0 else "#6a94b3", ICE_D, 0.8)
             return
         if t0 < 45:
             a.poly(_ring(ra, za, t0, min(45, t1), 12) + _ring(rb, zb, min(45, t1), t0, 12), ICE_BS[k % 3], stroke=None)
@@ -388,7 +422,8 @@ def _ice_hut_ruin(a, rng, ring_at):
         a.line(_ring(ra, za, t0, t1, 24), ICE_D, 1.0)
         t = t0 + rng.uniform(4, 12) + (k % 2) * 12
         while t < t1 - 3:
-            a.line([P(ra * math.cos(math.radians(t)), ra * math.sin(math.radians(t)), za), P(rb * math.cos(math.radians(t)), rb * math.sin(math.radians(t)), zb)], ICE_D, 0.8)
+            a.line([P(ra * math.cos(math.radians(t)), ra * math.sin(math.radians(t)), za),
+                    P(rb * math.cos(math.radians(t)), rb * math.sin(math.radians(t)), zb)], ICE_D, 0.8)
             t += rng.uniform(22, 34)
 
     def rim(k, t0, t1):
@@ -422,7 +457,8 @@ def _ice_hut_ruin(a, rng, ring_at):
     for gx, gy in ((0.12, 0.05), (-0.1, -0.02), (0.3, 0.1), (0.2, 0.3), (-0.3, 0.22)):
         x, y = P(gx, gy)
         w = rng.uniform(4, 6)
-        a.poly([(x - w, y), (x - w * 0.8, y - w * 0.8), (x + w * 0.2, y - w), (x + w, y - w * 0.4), (x + w * 0.9, y)], rng.choice(ICE_B), ICE_D, 0.9)
+        a.poly([(x - w, y), (x - w * 0.8, y - w * 0.8), (x + w * 0.2, y - w), (x + w, y - w * 0.4), (x + w * 0.9, y)],
+               rng.choice(ICE_B), ICE_D, 0.9)
         a.ellipse(x, y - w * 0.95, w * 0.7, w * 0.25, SNOW, opacity=0.95)
     _drifts(a, rng, 6, -0.4, 0.4, 0.1, 0.45, 0.8)
     a.save("ice_hut_ruin")
@@ -454,7 +490,8 @@ def ice_hut(ruin=False):
         a.line(_ring(r0, z0 + 0.8, -35, 125, 20), ICE_FL, 0.8, opacity=0.7)
         t = -45 + rng.uniform(4, 12) + (k % 2) * 12
         while t < 132:  # head joints, staggered
-            a.line([P(r0 * math.cos(math.radians(t)), r0 * math.sin(math.radians(t)), z0), P(r1 * math.cos(math.radians(t)), r1 * math.sin(math.radians(t)), z1)], ICE_D, 0.8)
+            a.line([P(r0 * math.cos(math.radians(t)), r0 * math.sin(math.radians(t)), z0),
+                    P(r1 * math.cos(math.radians(t)), r1 * math.sin(math.radians(t)), z1)], ICE_D, 0.8)
             t += rng.uniform(22, 34)
     r4, z4 = ring_at(bands - 1)
     a.poly(_ring(r4, z4, 0, 360, 36), SNOW, ICE_D, 1.0)  # the heap of snow on top

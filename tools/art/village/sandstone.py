@@ -23,7 +23,8 @@ def _sand_merlon(a, gx, gy, kx, ky, z, gold=False):
     ix, iy = kx * 0.22, ky * 0.22
     a.box(gx + ix, gx + kx - ix, gy + iy, gy + ky - iy, z + 6, z + 11, SAND_T, SAND_L, SAND_R)
     if gold:
-        a.line([P(gx + ix, gy + ky - iy, z + 11), P(gx + kx - ix, gy + ky - iy, z + 11), P(gx + kx - ix, gy + iy, z + 11)], GOLD, 1.6)
+        a.line([P(gx + ix, gy + ky - iy, z + 11), P(gx + kx - ix, gy + ky - iy, z + 11),
+                P(gx + kx - ix, gy + iy, z + 11)], GOLD, 1.6)
 
 
 def _sand_ashlar(a, g0, g1, gy, z0, z1, rows=2, seed=0):
@@ -84,14 +85,15 @@ def sand_wall(level=1):
         _sand_merlon(a, gx, y0, 0.2, y1 - y0, h + 3, gold=level >= 3)
     if level >= 3:
         a.line([P(x0, y1 + 0.02, h + 3), P(x1, y1 + 0.02, h + 3)], GOLD, 1.8)
-    a.save("sandstone_wall" if level == 1 else "sandstone_wall_%d" % level)
+    a.save("sandstone_wall" if level == 1 else f"sandstone_wall_{level}")
 
 
 def _sand_rubble(a, rng, n, g0, g1, d0, d1):
     for _ in range(n):
         x, y = P(rng.uniform(g0, g1), rng.uniform(d0, d1))
         w = rng.uniform(3.5, 6)
-        a.poly([(x - w, y), (x - w * 0.5, y - w * 0.75), (x + w * 0.6, y - w * 0.65), (x + w, y)], rng.choice([SAND_L, SAND_R, SAND_B]), INK, 1)
+        a.poly([(x - w, y), (x - w * 0.5, y - w * 0.75), (x + w * 0.6, y - w * 0.65), (x + w, y)],
+               rng.choice([SAND_L, SAND_R, SAND_B]), INK, 1)
 
 
 def _sand_drift(a, rng, n, g0, g1, d0, d1):
@@ -166,7 +168,7 @@ def sand_gate(level=1):
             a.line([(x, y - 9), (x, y - 5)], INK, 1)
             a.poly([(x - 3, y - 5), (x + 3, y - 5), (x + 2, y + 3), (x - 2, y + 3)], GLOW, BRASS, 1.1)
         a.line([P(-0.22, y1, 44), P(0.22, y1, 44)], GOLD, 2)
-    a.save("sandstone_gate" if level == 1 else "sandstone_gate_%d" % level)
+    a.save("sandstone_gate" if level == 1 else f"sandstone_gate_{level}")
 
 
 def sand_gate_ruin():
@@ -179,10 +181,12 @@ def sand_gate_ruin():
     a.box(0.22, 0.5, y0 - 0.03, y1 + 0.03, 0, 6, SAND_B, SAND_L, SAND_R)
     a.box(0.22, 0.5, y0, y1, 6, 16, SAND_T, SAND_L, SAND_R)
     # the arch's keystone and voussoirs fallen in the opening, the doors burnt
-    a.poly([P(-0.18, y1 + 0.04, 0), P(0.14, y1 + 0.06, 0), P(0.18, y1 + 0.32, 0), P(-0.14, y1 + 0.28, 0)], "#3a2818", INK, 1.2)
+    a.poly([P(-0.18, y1 + 0.04, 0), P(0.14, y1 + 0.06, 0), P(0.18, y1 + 0.32, 0),
+            P(-0.14, y1 + 0.28, 0)], "#3a2818", INK, 1.2)
     _sand_drift(a, rng, 3, -0.4, 0.4, 0.2, 0.42)
     _sand_rubble(a, rng, 9, -0.45, 0.45, 0.2, 0.45)
-    a.poly([P(-0.4, y1, 28), P(-0.3, y1, 28), P(-0.31, y1, 14), P(-0.35, y1, 18), P(-0.39, y1, 12)], CRIMSON_D, INK, 0.9)
+    a.poly([P(-0.4, y1, 28), P(-0.3, y1, 28), P(-0.31, y1, 14), P(-0.35, y1, 18),
+            P(-0.39, y1, 12)], CRIMSON_D, INK, 0.9)
     a.save("sandstone_gate_ruin")
 
 
@@ -206,7 +210,8 @@ def sand_wall_tower(front=False, level=1):
     _sand_ashlar_right(a, s, -s, s, 8, 26, 1, 942)
     _sand_ashlar_right(a, s, -s, s, 30, 50, 2, 943)
     for u in (-0.18, 0.12):  # arrow slits
-        a.poly([P(u, s, 36), P(u + 0.04, s, 36), P(u + 0.04, s, 48), P(u + 0.02, s, 50), P(u, s, 48)], "#2a1e12", INK, 0.8)
+        a.poly([P(u, s, 36), P(u + 0.04, s, 36), P(u + 0.04, s, 48), P(u + 0.02, s, 50),
+                P(u, s, 48)], "#2a1e12", INK, 0.8)
     a.poly([P(s, -0.02, 38), P(s, -0.06, 38), P(s, -0.06, 48), P(s, -0.04, 50), P(s, -0.02, 48)], "#2a1e12", INK, 0.8)
     a.box(-s - 0.04, s + 0.04, -s - 0.04, s + 0.04, h, h + 4, SAND_T, SAND_B, SAND_R)
     for gx, gy in _merlon_spots(s + 0.04, False, k):
@@ -247,7 +252,8 @@ def sand_wall_tower_ruin():
             gx, gy = rng.uniform(0.4, 0.55), rng.uniform(-0.5, 0.5)
         x, y = P(gx, gy)
         w = rng.uniform(3.5, 6.5)
-        a.poly([(x - w, y), (x - w * 0.5, y - w * 0.75), (x + w * 0.6, y - w * 0.65), (x + w, y)], rng.choice([SAND_L, SAND_R, SAND_B]), INK, 1)
+        a.poly([(x - w, y), (x - w * 0.5, y - w * 0.75), (x + w * 0.6, y - w * 0.65), (x + w, y)],
+               rng.choice([SAND_L, SAND_R, SAND_B]), INK, 1)
     a.save("sandstone_wall_tower_ruin")
 
 
@@ -281,11 +287,14 @@ def sand_hut(ruin=False):
         pts_r = [P(x1, y1, 0), P(x1, y0, 0)] + [P(x1, y1 + (y0 - y1) * k / 4.0, tops_r[k]) for k in range(4, -1, -1)]
         a.poly(pts_r, SAND_R, INK, 1.3)
         _opening(a, "side", x1, 0.12, -0.04, 6, 16, "#1c1712")
-        a.poly([P(-0.2, y1 + 0.06, 0), P(0.02, y1 + 0.08, 0), P(0.06, y1 + 0.3, 0), P(-0.16, y1 + 0.28, 0)], DOOR_BLUE_D, INK, 1.1)  # the door, fallen
+        # the door, fallen
+        a.poly([P(-0.2, y1 + 0.06, 0), P(0.02, y1 + 0.08, 0), P(0.06, y1 + 0.3, 0),
+                P(-0.16, y1 + 0.28, 0)], DOOR_BLUE_D, INK, 1.1)
         for _ in range(7):
             x, y = P(rng.uniform(-0.3, 0.4), rng.uniform(0.32, 0.55))
             w = rng.uniform(3, 5.5)
-            a.poly([(x - w, y), (x - w * 0.5, y - w * 0.7), (x + w * 0.6, y - w * 0.6), (x + w, y)], rng.choice([SAND_L, SAND_R, SAND_B]), INK, 1)
+            a.poly([(x - w, y), (x - w * 0.5, y - w * 0.7), (x + w * 0.6, y - w * 0.6), (x + w, y)],
+                   rng.choice([SAND_L, SAND_R, SAND_B]), INK, 1)
         a.line([P(-0.1, 0.0, 2), P(0.2, -0.15, 12)], INK, 4.5)
         a.line([P(-0.1, 0.0, 2), P(0.2, -0.15, 12)], "#2a1e15", 2.6)  # a charred roof beam
         a.save("sandstone_hut_ruin")
@@ -304,7 +313,8 @@ def sand_hut(ruin=False):
     cx, cy = P((x0 + 0.04 - 0.02) / 2, (y0 + 0.04 - 0.04) / 2, h + 16)
     dome = [(cx + math.cos(math.pi * k / 12) * 13, cy - math.sin(math.pi * k / 12) * 11) for k in range(13)]
     a.poly(dome, SAND_T, INK, 1.2)
-    a.poly([(cx, cy - 11)] + [(cx + math.cos(math.pi * k / 12) * 13, cy - math.sin(math.pi * k / 12) * 11) for k in range(0, 7)], SAND_R, stroke=None, opacity=0.6)
+    a.poly([(cx, cy - 11)] + [(cx + math.cos(math.pi * k / 12) * 13, cy - math.sin(math.pi * k / 12) * 11)
+                              for k in range(0, 7)], SAND_R, stroke=None, opacity=0.6)
     a.line([(cx, cy - 11), (cx, cy - 16)], INK, 1.4)
     _parapet(a, x0, x1, y0, y1, h, (SAND_T, SAND_B, SAND_R), "front")
     # the blue arched door, blue shutters, a lit window

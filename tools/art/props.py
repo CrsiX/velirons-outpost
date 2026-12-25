@@ -130,10 +130,12 @@ def boat(sail=False):
     W = 0.32 if sail else 0.22
     a.ellipse(0, 4, 52 if sail else 34, 14 if sail else 9, "#cfe6f5", opacity=0.35)
     hull = [P(0, -L, 4), P(W, -L * 0.45, 4), P(W, L * 0.6, 4), P(0, L, 6), P(-W, L * 0.6, 4), P(-W, -L * 0.45, 4)]
-    a.poly([P(0, -L, -2), P(W * 0.8, -L * 0.45, -4), P(W * 0.8, L * 0.6, -4), P(0, L, -2)] + [hull[3], hull[2], hull[1], hull[0]],
+    a.poly([P(0, -L, -2), P(W * 0.8, -L * 0.45, -4), P(W * 0.8, L * 0.6, -4),
+            P(0, L, -2)] + [hull[3], hull[2], hull[1], hull[0]],
            "#5a3e28", INK, 1.2)
     a.poly(hull, "#7a5738" if sail else "#6a4a30", INK, 1.3)
-    inner = [P(0, -L * 0.85, 4), P(W * 0.75, -L * 0.4, 4), P(W * 0.75, L * 0.55, 4), P(0, L * 0.85, 5), P(-W * 0.75, L * 0.55, 4), P(-W * 0.75, -L * 0.4, 4)]
+    inner = [P(0, -L * 0.85, 4), P(W * 0.75, -L * 0.4, 4), P(W * 0.75, L * 0.55, 4), P(0, L * 0.85, 5),
+             P(-W * 0.75, L * 0.55, 4), P(-W * 0.75, -L * 0.4, 4)]
     a.poly(inner, "#3b2a1d", INK, 0.9)
     for k in (-0.2, 0.25):
         a.line([P(-W * 0.75, k, 4), P(W * 0.75, k, 4)], WOOD_L, 2.2)
@@ -178,10 +180,12 @@ def net_rack():
         a.line([(x, y), (x, y - 30)], INK, 3)
         a.line([(x, y), (x, y - 30)], WOOD_L, 1.5)
     a.line([(l[0], l[1] - 28), (r[0], r[1] - 28)], WOOD_D, 2.4)
-    a.poly([(l[0] + 1, l[1] - 27), (r[0] - 1, r[1] - 27), (r[0] - 3, r[1] - 6), (l[0] + 4, l[1] - 4)], "#7a7a68", INK, 1, opacity=0.85)
+    a.poly([(l[0] + 1, l[1] - 27), (r[0] - 1, r[1] - 27), (r[0] - 3, r[1] - 6), (l[0] + 4, l[1] - 4)],
+           "#7a7a68", INK, 1, opacity=0.85)
     for k in range(1, 6):
         t = k / 6.0
-        a.line([(l[0] + (r[0] - l[0]) * t, l[1] - 27 + (r[1] - l[1]) * t), (l[0] + 3 + (r[0] - l[0] - 6) * t, l[1] - 5 + (r[1] - l[1]) * t)], "#4a4a3c", 0.7)
+        a.line([(l[0] + (r[0] - l[0]) * t, l[1] - 27 + (r[1] - l[1]) * t),
+                (l[0] + 3 + (r[0] - l[0] - 6) * t, l[1] - 5 + (r[1] - l[1]) * t)], "#4a4a3c", 0.7)
     for k in range(1, 4):
         t = k / 4.0
         a.line([(l[0] + 1 + 0.5 * t, l[1] - 27 + 22 * t), (r[0] - 1 - 1.5 * t, r[1] - 27 + 22 * t)], "#4a4a3c", 0.7)
@@ -198,10 +202,12 @@ def ferry_bell():
         a.poly([(x - 2.5, y), (x + 2.5, y), (x + 2.5, y - 46), (x - 2.5, y - 46)], WOOD, INK, 1.1)
     a.line([(l[0], l[1] - 40), (r[0], r[1] - 40)], WOOD_D, 3)
     mx, my = (l[0] + r[0]) / 2, (l[1] + r[1]) / 2 - 46
-    a.poly([(mx - 17, my + 2), (mx, my - 11), (mx + 17, my + 2), (mx + 15, my + 6), (mx, my - 5), (mx - 15, my + 6)], "#5a3e28", INK, 1.2)
+    a.poly([(mx - 17, my + 2), (mx, my - 11), (mx + 17, my + 2), (mx + 15, my + 6), (mx, my - 5),
+            (mx - 15, my + 6)], "#5a3e28", INK, 1.2)
     bx, by = mx, my + 8
-    a.raw('<path d="M%s,%s Q%s,%s %s,%s Q%s,%s %s,%s Z" fill="#b08a3a" stroke="%s" stroke-width="1.1"/>'
-          % (fmt(bx - 7), fmt(by + 13), fmt(bx - 6), fmt(by - 2), fmt(bx), fmt(by - 2), fmt(bx + 6), fmt(by - 2), fmt(bx + 7), fmt(by + 13), INK),
+    a.raw(f'<path d="M{fmt(bx - 7)},{fmt(by + 13)} Q{fmt(bx - 6)},{fmt(by - 2)} {fmt(bx)},{fmt(by - 2)} '
+          f'Q{fmt(bx + 6)},{fmt(by - 2)} {fmt(bx + 7)},{fmt(by + 13)} Z" fill="#b08a3a" stroke="{INK}" '
+          'stroke-width="1.1"/>',
           [(bx - 8, by - 3), (bx + 8, by + 14)])
     a.line([(bx - 5, by + 11), (bx + 5, by + 11)], GOLD, 1)
     a.ellipse(bx, by + 14, 2, 1.6, "#6a5228", INK, 0.7)
@@ -224,7 +230,8 @@ def beacon():
     for k, z in enumerate((-30, -54, -78)):  # (stone bands)
         w = r - 3 * (-z) / h
         a.line([(-w, z), (w, z)], "#6e695f", 1.1)
-    a.raw('<path d="M-3,-56 L-3,-66 Q0,-71 3,-66 L3,-56 Z" fill="#ffd970" stroke="%s" stroke-width="1"/>' % INK, [(-4, -71), (4, -55)])
+    a.raw(f'<path d="M-3,-56 L-3,-66 Q0,-71 3,-66 L3,-56 Z" fill="#ffd970" stroke="{INK}" stroke-width="1"/>',
+          [(-4, -71), (4, -55)])
     a.ellipse(0, -h, r, 5, STONE_T, INK, 1.1)
     _glow(a, 0, -h - 14, 40, 30, "#ffb850", 0.6)
     a.poly([(-9, -h - 2), (9, -h - 2), (12, -h - 12), (-12, -h - 12)], "#3a2e26", INK, 1.2)  # (the fire basket)
@@ -241,7 +248,8 @@ def wreck():
     a = Art()
     a.ellipse(0, 4, 44, 14, "#cfe6f5", opacity=0.3)
     a.ellipse(0, 4, 38, 11, "#1d3a52", opacity=0.35)
-    a.poly([P(-0.5, 0.1, 2), P(0.45, -0.25, 2), P(0.42, -0.3, 14), P(-0.45, 0.05, 20)], "#4a3422", INK, 1.3)  # (the hull's side)
+    # the hull's side
+    a.poly([P(-0.5, 0.1, 2), P(0.45, -0.25, 2), P(0.42, -0.3, 14), P(-0.45, 0.05, 20)], "#4a3422", INK, 1.3)
     for k in range(5):
         t = -0.4 + 0.2 * k
         x0, y0 = P(t, -0.08 * k + 0.05, 2)
@@ -266,7 +274,8 @@ def fish_rack():
         t = k / 7.0
         x, y = l[0] + (r[0] - l[0]) * t, l[1] - 29 + (r[1] - l[1]) * t
         a.line([(x, y), (x, y + 3)], "#c8b080", 0.8)
-        a.poly([(x - 2, y + 3), (x + 2, y + 3), (x + 1.5, y + 14), (x, y + 17), (x - 1.5, y + 14)], "#9aa4a8" if k % 2 else "#7a8890", INK, 0.8)
+        a.poly([(x - 2, y + 3), (x + 2, y + 3), (x + 1.5, y + 14), (x, y + 17), (x - 1.5, y + 14)],
+               "#9aa4a8" if k % 2 else "#7a8890", INK, 0.8)
     a.save("fish_rack")
 
 
@@ -274,7 +283,8 @@ def boat_upturned():
     """A rowboat lying upturned on the sand (scenario 9)."""
     a = Art()
     a.shadow(30, 9, cy=3)
-    a.raw('<path d="M-30,2 Q-26,-14 0,-16 Q26,-14 30,2 Q0,8 -30,2 Z" fill="#6a4a30" stroke="%s" stroke-width="1.3"/>' % INK, [(-31, -17), (31, 9)])
+    a.raw(f'<path d="M-30,2 Q-26,-14 0,-16 Q26,-14 30,2 Q0,8 -30,2 Z" fill="#6a4a30" stroke="{INK}" '
+          'stroke-width="1.3"/>', [(-31, -17), (31, 9)])
     a.raw('<path d="M-30,2 Q0,8 30,2" fill="none" stroke="#3b2a1d" stroke-width="2.2"/>', [(-30, 2), (30, 8)])
     for k in (-14, 0, 14):
         a.line([(k, -15 + abs(k) * 0.08), (k * 1.1, 5 - abs(k) * 0.05)], "#4f3722", 1.1)
@@ -306,15 +316,18 @@ def driftwood():
     a.line([(-10, 8), (12, 4)], INK, 4)
     a.line([(-10, 8), (12, 4)], "#a8987a", 2.4)
     for (x, y) in [(-16, 9), (8, 9), (20, -2)]:
-        a.raw('<path d="M%s,%s q3,-4 6,0 q3,-4 6,0" fill="none" stroke="#3e5a2a" stroke-width="1.6"/>' % (fmt(x - 6), fmt(y)), [(x - 6, y - 4), (x + 6, y)])
+        a.raw(f'<path d="M{fmt(x - 6)},{fmt(y)} q3,-4 6,0 q3,-4 6,0" fill="none" stroke="#3e5a2a" '
+              'stroke-width="1.6"/>', [(x - 6, y - 4), (x + 6, y)])
     a.save("driftwood")
 
 
 def gull():
     """A gull in flight, wings up (scenario 9's harbour: they circle the beacon)."""
     a = Art()
-    a.raw('<path d="M-12,-2 Q-6,-8 0,0 Q6,-8 12,-2" fill="none" stroke="%s" stroke-width="3.2" stroke-linecap="round"/>' % INK, [(-13, -9), (13, 2)])
-    a.raw('<path d="M-12,-2 Q-6,-8 0,0 Q6,-8 12,-2" fill="none" stroke="#f2f2ee" stroke-width="1.8" stroke-linecap="round"/>', [(-13, -9), (13, 2)])
+    a.raw(f'<path d="M-12,-2 Q-6,-8 0,0 Q6,-8 12,-2" fill="none" stroke="{INK}" stroke-width="3.2" '
+          'stroke-linecap="round"/>', [(-13, -9), (13, 2)])
+    a.raw('<path d="M-12,-2 Q-6,-8 0,0 Q6,-8 12,-2" fill="none" stroke="#f2f2ee" stroke-width="1.8" '
+          'stroke-linecap="round"/>', [(-13, -9), (13, 2)])
     a.ellipse(0, 0, 2.6, 1.6, "#f2f2ee", INK, 0.8)
     a.save("gull")
 
@@ -424,7 +437,8 @@ def well_dry():
         a.line([(x, -h + 2), (x, -h - 30)], wood, 3.0)
     a.line([(-rx * 0.82 - 2, -h - 27), (rx * 0.82 + 2, -h - 27)], INK, 4.6)
     a.line([(-rx * 0.82 - 2, -h - 27), (rx * 0.82 + 2, -h - 27)], wood_d, 2.6)
-    a.poly([(-rx - 3, -h - 29), (0, -h - 40), (rx + 3, -h - 29), (rx - 1, -h - 27), (0, -h - 36), (-rx + 1, -h - 27)], "#6a4a2e", INK, 1.3)
+    a.poly([(-rx - 3, -h - 29), (0, -h - 40), (rx + 3, -h - 29), (rx - 1, -h - 27), (0, -h - 36),
+            (-rx + 1, -h - 27)], "#6a4a2e", INK, 1.3)
     a.line([(4, -h - 34.5), (8, -h - 32)], "#2a1e14", 1.6)
     # The rope, frayed short of the water that isn't there.
     a.line([(0.5, -h - 27), (0.5, -h - 11)], "#b89a6a", 1.4)
@@ -478,9 +492,11 @@ def lava_rock():
     rng = random.Random(520)
     a = Art()
     a.shadow(22, 8, cy=2)
-    pts = [(-20, 0), (-18, -10), (-12, -14), (-8, -24), (-2, -19), (3, -28), (9, -18), (15, -16), (20, -4), (18, 2), (0, 6)]
+    pts = [(-20, 0), (-18, -10), (-12, -14), (-8, -24), (-2, -19), (3, -28), (9, -18),
+           (15, -16), (20, -4), (18, 2), (0, 6)]
     a.poly(pts, "#221c19", INK, 1.4)
-    a.poly([(-20, 0), (-18, -10), (-12, -14), (-8, -24), (-2, -19), (3, -28), (1, -8), (-2, 5), (-12, 4)], "#342c27", stroke=None)
+    a.poly([(-20, 0), (-18, -10), (-12, -14), (-8, -24), (-2, -19), (3, -28), (1, -8), (-2, 5),
+            (-12, 4)], "#342c27", stroke=None)
     a.line(pts + [pts[0]], INK, 1.4)
     crack = [(-4, 3), (-2, -6), (1, -9), (0, -16), (3, -22)]
     a.line(crack, "#b8360c", 3.6, opacity=0.5)

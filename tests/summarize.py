@@ -41,7 +41,7 @@ MAPGEN_WHY_RE = re.compile(r"^MAPGEN-(FAIL|SOFT) type=(\S+) players=(\d+) seed=(
 MAPGEN_FAULT_RE = re.compile(r"^MAPGEN-FAULT (.*?) \| (.*)$")
 # MapGenerator.run()'s own timings, printed when GEN_PROFILE is set.
 STAGES = ["slices", "fields", "water", "relief", "zones", "villages", "aqua", "roads", "fixes", "objects", "checks"]
-PROFILE_RE = re.compile(r"^" + ", ".join(r"%s (\d+)" % s for s in STAGES) + r"\s*$")
+PROFILE_RE = re.compile(r"^" + ", ".join(rf"{s} (\d+)" for s in STAGES) + r"\s*$")
 # A format placeholder in a GDScript string: %d, %.2f, %s, %%, ...
 FORMAT_RE = re.compile(r"%[-+ #0-9.*]*[a-zA-Z%]")
 # "# --- the generator ------" above a block of functions.
@@ -121,7 +121,7 @@ def parse_log(path):
         if m:
             where = ""
             frames = []
-            for nxt in lines[i + 1 : i + 8]:
+            for nxt in lines[i + 1:i + 8]:
                 at = AT_RE.match(nxt)
                 if at and not where:
                     where = at.group(1).strip()
@@ -204,7 +204,7 @@ class Source:
                     at = line.find("check(")
                     if at < 0:
                         continue
-                    start, rest = n, line[at + len("check(") :]
+                    start, rest = n, line[at + len("check("):]
                     depth = 1
                 # Only what a check() prints, so the maps and tables the bots
                 # also carry around cannot be mistaken for a message.
@@ -246,14 +246,14 @@ class Source:
 
 def locate(failures, source_dir, bot):
     """Each failure with the tests/<bot>_bot.gd line that printed it."""
-    path = os.path.join(source_dir, "%s_bot.gd" % bot)
+    path = os.path.join(source_dir, f"{bot}_bot.gd")
     src = Source(path) if os.path.isfile(path) else None
     out = []
     for message in failures:
         item = {"message": message}
         hit = src.find(message) if src else None
         if hit:
-            item["source"] = "tests/%s_bot.gd:%d" % (bot, hit["line"])
+            item["source"] = f'tests/{bot}_bot.gd:{hit["line"]}'
             item["section"] = hit["section"]
             if hit["others"]:
                 item["others"] = hit["others"]
@@ -292,7 +292,7 @@ def mapgen_report(maps, whys, faults, stages):
     for why in whys:
         key = DIGITS_RE.sub("#", why["why"])
         (hard if why["hard"] else soft)[key] += 1
-        examples.setdefault(key, "%s, %d players, seed %d" % (why["type"], why["players"], why["seed"]))
+        examples.setdefault(key, f'{why["type"]}, {why["players"]} players, seed {why["seed"]}')
     makeup = defaultdict(lambda: defaultdict(list))
     for row in maps:
         for key in ("terrain", "zones", "objects"):
@@ -300,7 +300,7 @@ def mapgen_report(maps, whys, faults, stages):
                 if ":" in bit:
                     name, value = bit.split(":", 1)
                     try:
-                        makeup[row.get("type", "?")]["%s.%s" % (key, name)].append(float(value))
+                        makeup[row.get("type", "?")][f"{key}.{name}"].append(float(value))
                     except ValueError:
                         pass
     return {
@@ -429,17 +429,17 @@ def failure_lines(b):
         section = f.get("section", "")
         tail = ""
         if where:
-            more = " (or %d other line)" % f["others"] if f.get("others") == 1 else (
-                " (or %d other lines)" % f["others"] if f.get("others") else ""
+            more = f' (or {f["others"]} other line)' if f.get("others") == 1 else (
+                f' (or {f["others"]} other lines)' if f.get("others") else ""
             )
-            tail = "  \n  `%s`%s%s" % (where, more, " -- *%s*" % section if section else "")
-        out.append("- %s%s" % (f["message"], tail))
+            tail = f'  \n  `{where}`{more}{f" -- *{section}*" if section else ""}'
+        out.append(f'- {f["message"]}{tail}')
     for e in b["errors"]:
-        out.append("- **%s** %s" % (e["kind"], e["message"]))
+        out.append(f'- **{e["kind"]}** {e["message"]}')
         if e["at"]:
-            out.append("  \n  `%s`" % e["at"])
+            out.append(f'  \n  `{e["at"]}`')
         for frame in e["frames"]:
-            out.append("  - `%s`" % frame)
+            out.append(f"  - `{frame}`")
     return out
 
 
@@ -450,14 +450,14 @@ def markdown(report):
     if not report["bots"]:
         return ":x: **No bot logs were found** -- the bots did not get far enough to say anything.\n"
     out.append(
-        ":%s: **%d of %d bots passed** -- %d checks, %d failed, %d engine errors, %s."
-        % (mark, t["passed"], t["bots"], t["checks"], t["failures"], t["errors"], took(t["seconds"]))
+        f':{mark}: **{t["passed"]} of {t["bots"]} bots passed** -- {t["checks"]} checks, {t["failures"]} '
+        f'failed, {t["errors"]} engine errors, {took(t["seconds"])}.'
     )
     if t["flaky"]:
         out.append("")
+        flaky_names = ", ".join(b["name"] for b in report["bots"] if b["status"] == "flaky")
         out.append(
-            ":warning: **%d passed only on the second try** (flaky): %s -- see *Flaky* below."
-            % (t["flaky"], ", ".join(b["name"] for b in report["bots"] if b["status"] == "flaky"))
+            f":warning: **{t['flaky']} passed only on the second try** (flaky): {flaky_names} -- see *Flaky* below."
         )
     out.append("")
     out.append("## Bots")
@@ -486,33 +486,37 @@ def markdown(report):
     if broken:
         out += ["", "## What failed", ""]
     for b in broken:
-        out.append("### %s" % b["name"])
+        out.append(f'### {b["name"]}')
         out.append("")
         out += failure_lines(b)
         if b["warnings"]:
             out.append("")
-            out.append(
-                "<details><summary>%d kind%s of warning</summary>"
-                % (len(b["warnings"]), "" if len(b["warnings"]) == 1 else "s")
-            )
+            kinds = "kind" if len(b["warnings"]) == 1 else "kinds"
+            out.append(f'<details><summary>{len(b["warnings"])} {kinds} of warning</summary>')
             out.append("")
             for w in b["warnings"]:
-                out.append("- %dx %s" % (w["count"], w["text"]))
+                out.append(f'- {w["count"]}x {w["text"]}')
             out.append("")
             out.append("</details>")
         out.append("")
 
     flaky = [b for b in report["bots"] if b["status"] == "flaky"]
     if flaky:
-        out += ["", "## Flaky", "", "These failed their first run and passed the second. What the first run failed with:", ""]
+        out += [
+            "",
+            "## Flaky",
+            "",
+            "These failed their first run and passed the second. What the first run failed with:",
+            "",
+        ]
     for b in flaky:
         first = b.get("first_run")
-        out.append("### %s" % b["name"])
+        out.append(f'### {b["name"]}')
         out.append("")
         if not first:
             out.append("- (the first run's log was not found)")
         else:
-            out.append("First run's log: `%s`" % first["log"])
+            out.append(f"First run's log: `{first['log']}`")
             out.append("")
             lines = failure_lines(first)
             out += lines or ["- (no failed check or engine error in it: a crash or a timeout; see the log)"]
@@ -522,8 +526,8 @@ def markdown(report):
     if mg:
         out += ["", "## Map generation", ""]
         out.append(
-            "%d maps, one attempt each (no MAP_TRIES retries): **%.0f%% met the generator's own checks first time**."
-            % (mg["maps"], 100 * mg["first_try"])
+            f"{mg['maps']} maps, one attempt each (no MAP_TRIES retries): "
+            f"**{100 * mg['first_try']:.0f}% met the generator's own checks first time**."
         )
         out.append("")
         out += table(
@@ -533,11 +537,11 @@ def markdown(report):
                     c["type"],
                     c["players"],
                     c["maps"],
-                    "%.0f%%" % (100 * c["first_try"]),
+                    f'{100 * c["first_try"]:.0f}%',
                     c["soft"],
                     c["ms_p50"],
                     c["ms_p95"],
-                    "%dx%d" % (c["tiles"], c["tiles"]),
+                    f'{c["tiles"]}x{c["tiles"]}',
                 ]
                 for c in mg["by_case"]
             ],
@@ -547,22 +551,23 @@ def markdown(report):
             out += table(["maps", "what"], [[f["count"], f["what"]] for f in mg["faults"]])
         for title, key in (("First attempt failures", "hard"), ("Soft warnings", "soft")):
             if mg[key]:
-                out += ["", "**%s**" % title, ""]
+                out += ["", f"**{title}**", ""]
                 out += table(
                     ["times", "what", "e.g."],
                     [[w["count"], w["why"], w["example"]] for w in mg[key][:15]],
                 )
         if mg["stages"]:
-            out += ["", "**Where the time goes** (GEN_PROFILE, %d attempts)" % mg["stages"][0]["runs"], ""]
+            out += ["", f'**Where the time goes** (GEN_PROFILE, {mg["stages"][0]["runs"]} attempts)', ""]
             out += table(
                 ["stage", "mean ms", "p95 ms", "share"],
-                [[s["stage"], s["mean_ms"], s["p95_ms"], "%.0f%%" % (100 * s["share"])] for s in mg["stages"]],
+                [[s["stage"], s["mean_ms"], s["p95_ms"], f'{100 * s["share"]:.0f}%'] for s in mg["stages"]],
             )
         if mg["makeup"]:
             out += ["", "<details><summary>What the maps are made of</summary>", ""]
             names = sorted({k for d in mg["makeup"].values() for k in d})
             out += table(
-                ["map type"] + [n.replace("terrain.", "").replace("zones.", "zone ").replace("objects.", "n ") for n in names],
+                ["map type"] + [n.replace("terrain.", "").replace("zones.", "zone ").replace("objects.", "n ")
+                                for n in names],
                 [[t] + [d.get(n, "") for n in names] for t, d in sorted(mg["makeup"].items())],
             )
             out += ["", "</details>"]
@@ -574,8 +579,8 @@ def took(seconds):
     if not seconds:
         return "-"
     if seconds < 90:
-        return "%ds" % seconds
-    return "%dm %02ds" % (seconds // 60, seconds % 60)
+        return f"{seconds}s"
+    return f"{seconds // 60}m {seconds % 60:02d}s"
 
 
 def main():

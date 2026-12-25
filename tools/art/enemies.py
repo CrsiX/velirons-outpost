@@ -29,8 +29,10 @@ def skeleton():
     a.line([(0, -13), (0, -27)], BONE, 1.8)
     for k, y in enumerate((-24, -21, -18)):
         w = 6 - k
-        a.raw('<path d="M%d,%d Q0,%d %d,%d" fill="none" stroke="%s" stroke-width="3.2" stroke-linecap="round"/>' % (-w, y + 2, y - 1, w, y + 2, INK), [(-w, y - 1), (w, y + 2)])
-        a.raw('<path d="M%d,%d Q0,%d %d,%d" fill="none" stroke="%s" stroke-width="1.6" stroke-linecap="round"/>' % (-w, y + 2, y - 1, w, y + 2, BONE), [(-w, y - 1), (w, y + 2)])
+        a.raw(f'<path d="M{-w},{y + 2} Q0,{y - 1} {w},{y + 2}" fill="none" stroke="{INK}" stroke-width="3.2" '
+              'stroke-linecap="round"/>', [(-w, y - 1), (w, y + 2)])
+        a.raw(f'<path d="M{-w},{y + 2} Q0,{y - 1} {w},{y + 2}" fill="none" stroke="{BONE}" stroke-width="1.6" '
+              'stroke-linecap="round"/>', [(-w, y - 1), (w, y + 2)])
     # bony arms reaching forward, empty-handed
     for pts in ([(3, -25), (8, -19), (12, -21)], [(-3, -25), (-6, -18), (-5, -13)]):
         a.line(pts, INK, 3.4)
@@ -87,7 +89,9 @@ def witch():
     """Human-like witch: pale face, long dark hair, black dress, wide-brimmed pointy black hat."""
     def extra(a, layer):
         if layer == "back":
-            a.raw('<path d="M-7,-34 Q-10,-24 -8,-16 L-4,-18 Q-5,-26 -4,-33 Z" fill="#241c20" stroke="%s" stroke-width="1"/>' % INK, [(-10, -35), (-3, -16)])  # hair
+            # hair
+            a.raw(f'<path d="M-7,-34 Q-10,-24 -8,-16 L-4,-18 Q-5,-26 -4,-33 Z" fill="#241c20" stroke="{INK}" '
+                  'stroke-width="1"/>', [(-10, -35), (-3, -16)])
         else:
             a.poly([(-5, -24), (5, -24), (3, -20), (-3, -20)], "#5a2a4a", INK, 0.8)  # collar
             a.line([(4, -21), (11, -26)], INK, 3.8)  # arm raised, casting
@@ -97,7 +101,8 @@ def witch():
 
     def hat(a):
         a.ellipse(0, -37.5, 12, 3.2, "#15121a", INK, 1.2)  # wide brim
-        a.raw('<path d="M-6,-38 L6,-38 L2,-44 L6,-58 L-3,-45 Z" fill="#1c1822" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % INK, [(-7, -59), (7, -37)])
+        a.raw(f'<path d="M-6,-38 L6,-38 L2,-44 L6,-58 L-3,-45 Z" fill="#1c1822" stroke="{INK}" stroke-width="1.3" '
+              'stroke-linejoin="round"/>', [(-7, -59), (7, -37)])
         a.line([(-5.5, -39.5), (5.5, -39.5)], "#7a3a6a", 1.6)  # band
     person("unit_witch", ("#1c1820", "#141118"), hat=hat, robe=True, skin="#e8d8c8", extra=extra)
 
@@ -132,20 +137,25 @@ def corpse_witch():
 def spell_bolt():
     """Whirling, glowing pink ball."""
     a = Art()
-    a.raw('<defs><radialGradient id="sb"><stop offset="0" stop-color="#ffe0f6"/><stop offset="0.45" stop-color="#ff6ad5"/><stop offset="1" stop-color="#ff6ad5" stop-opacity="0"/></radialGradient></defs>', [(0, 0)])
+    a.raw('<defs><radialGradient id="sb"><stop offset="0" stop-color="#ffe0f6"/><stop offset="0.45" '
+          'stop-color="#ff6ad5"/><stop offset="1" stop-color="#ff6ad5" stop-opacity="0"/></radialGradient></defs>',
+          [(0, 0)])
     a.ellipse(0, 0, 14, 14, "url(#sb)")
     for k in range(3):
         ang = k * 2.094
         x0, y0 = math.cos(ang) * 3, math.sin(ang) * 3
         x1, y1 = math.cos(ang + 1.6) * 10, math.sin(ang + 1.6) * 10
-        a.raw('<path d="M%s,%s Q%s,%s %s,%s" fill="none" stroke="#ffd0f0" stroke-width="1.6" stroke-linecap="round"/>' % (fmt(x0), fmt(y0), fmt(math.cos(ang + 0.8) * 9), fmt(math.sin(ang + 0.8) * 9), fmt(x1), fmt(y1)), [(-11, -11), (11, 11)])
+        a.raw(f'<path d="M{fmt(x0)},{fmt(y0)} Q{fmt(math.cos(ang + 0.8) * 9)},{fmt(math.sin(ang + 0.8) * 9)} '
+              f'{fmt(x1)},{fmt(y1)}" fill="none" stroke="#ffd0f0" stroke-width="1.6" '
+              'stroke-linecap="round"/>', [(-11, -11), (11, 11)])
     a.save("spell_bolt")
 
 
 def spell_glow():
     """Soft pink halo around a bewitched unit's head."""
     a = Art()
-    a.raw('<defs><radialGradient id="sg"><stop offset="0" stop-color="#ff6ad5" stop-opacity="0.7"/><stop offset="1" stop-color="#ff6ad5" stop-opacity="0"/></radialGradient></defs>', [(0, 0)])
+    a.raw('<defs><radialGradient id="sg"><stop offset="0" stop-color="#ff6ad5" stop-opacity="0.7"/><stop offset="1" '
+          'stop-color="#ff6ad5" stop-opacity="0"/></radialGradient></defs>', [(0, 0)])
     a.ellipse(0, 0, 14, 12, "url(#sg)")
     for (x, y) in [(-8, -6), (7, -8), (9, 3), (-9, 4)]:
         a.ellipse(x, y, 1.3, 1.3, "#ffd0f0")
@@ -206,7 +216,8 @@ def goblin():
     a.ellipse(3.5, -28, 1.6, 1.3, "#ff3b2a")
     a.line([(-2, -23.5), (4, -23.5)], INK, 1.2)
     a.poly([(-0.5, -23.5), (0.5, -21), (1.5, -23.5)], "#e8e0c8", INK, 0.6)
-    a.raw('<path d="M-7,-30 Q-4,-38 2,-37 Q7,-36 7,-30 Q0,-33 -7,-30Z" fill="#3b3b3b" stroke="%s" stroke-width="1.2"/>' % INK, [(-8, -39), (8, -29)])
+    a.raw(f'<path d="M-7,-30 Q-4,-38 2,-37 Q7,-36 7,-30 Q0,-33 -7,-30Z" fill="#3b3b3b" stroke="{INK}" '
+          'stroke-width="1.2"/>', [(-8, -39), (8, -29)])
     a.save("unit_goblin")
 
 
@@ -270,11 +281,13 @@ def vulture(frame):
     a = Art()
     dark, mid, light = "#3a2a20", "#5a4232", "#7a5a44"
     if frame == 0:  # wings up, wide
-        l = [(-5, -26), (-16, -38), (-28, -42), (-31, -39), (-33, -35), (-30, -33), (-31, -29), (-26, -28), (-18, -26), (-8, -21)]
+        left_wing = [(-5, -26), (-16, -38), (-28, -42), (-31, -39), (-33, -35), (-30, -33), (-31, -29),
+                     (-26, -28), (-18, -26), (-8, -21)]
     else:  # wings down
-        l = [(-5, -24), (-16, -20), (-27, -14), (-30, -10), (-31, -6), (-27, -6), (-26, -2), (-21, -5), (-14, -12), (-7, -18)]
-    r = [(-x, y) for x, y in l]
-    for pts in (l, r):
+        left_wing = [(-5, -24), (-16, -20), (-27, -14), (-30, -10), (-31, -6), (-27, -6), (-26, -2),
+                     (-21, -5), (-14, -12), (-7, -18)]
+    right_wing = [(-x, y) for x, y in left_wing]
+    for pts in (left_wing, right_wing):
         a.poly(pts, dark, INK, 1.3)
         a.line([pts[0], pts[3]], mid, 1.8)  # the wing's leading edge
         for i in (4, 6):  # finger feathers
@@ -412,7 +425,9 @@ def vampire():
             a.poly([(-11, -27), (-9, -42), (-4, -30)], "#15111a", INK, 1)  # high collar, behind the head
             a.poly([(11, -27), (9, -42), (4, -30)], "#15111a", INK, 1)
         else:
-            a.raw('<path d="M-6,-37 Q0,-45 6,-37 L3,-38 L0,-35 L-3,-38 Z" fill="#15111a" stroke="%s" stroke-width="1"/>' % INK, [(-7, -45), (7, -35)])  # hair, widow's peak
+            # hair, widow's peak
+            a.raw(f'<path d="M-6,-37 Q0,-45 6,-37 L3,-38 L0,-35 L-3,-38 Z" fill="#15111a" stroke="{INK}" '
+                  'stroke-width="1"/>', [(-7, -45), (7, -35)])
             a.ellipse(1.5, -33.5, 1.2, 1, "#ff3030")
             a.ellipse(4.5, -33.5, 1.0, 0.9, "#ff3030")
             a.poly([(2, -29.5), (2.6, -28), (3.2, -29.5)], "#ffffff", INK, 0.5)  # fang
@@ -429,11 +444,12 @@ def vampire_bat(frame):
     a = Art()
     body, wing, skin = "#1b1620", "#2a2030", "#6a1a2a"
     if frame == 0:  # wings up, spread
-        l = [(-4, -26), (-14, -40), (-22, -44), (-30, -36), (-24, -32), (-26, -24), (-18, -26), (-14, -20), (-6, -22)]
+        left_wing = [(-4, -26), (-14, -40), (-22, -44), (-30, -36), (-24, -32), (-26, -24),
+                     (-18, -26), (-14, -20), (-6, -22)]
     else:  # wings down
-        l = [(-4, -24), (-14, -16), (-24, -12), (-30, -4), (-22, -6), (-18, 0), (-14, -8), (-8, -6), (-5, -18)]
-    r = [(-x, y) for x, y in l]
-    for pts in (l, r):
+        left_wing = [(-4, -24), (-14, -16), (-24, -12), (-30, -4), (-22, -6), (-18, 0), (-14, -8), (-8, -6), (-5, -18)]
+    right_wing = [(-x, y) for x, y in left_wing]
+    for pts in (left_wing, right_wing):
         a.poly(pts, skin, INK, 1.3)
         a.line([pts[0], pts[2]], wing, 2.4)  # wing bones
         a.line([pts[1], pts[4]], wing, 1.6)
@@ -478,10 +494,10 @@ def slimes():
         for name, (body, under) in colours.items():
             a = Art()
             a.shadow(r * 1.1, r * 0.4, opacity=0.3)
-            d = ("M%s,0 C%s,%s %s,%s 0,%s C%s,%s %s,%s %s,0 Q0,%s %s,0 Z"
-                 % (fmt(-r), fmt(-r), fmt(-h * 0.85), fmt(-r * 0.6), fmt(-h * 1.3), fmt(-h * 1.3),
-                    fmt(r * 0.6), fmt(-h * 1.3), fmt(r), fmt(-h * 0.85), fmt(r), fmt(r * 0.22), fmt(-r)))
-            a.raw('<path d="%s" fill="%s" stroke="%s" stroke-width="%s" stroke-linejoin="round"/>' % (d, body, INK, sw),
+            d = (f"M{fmt(-r)},0 C{fmt(-r)},{fmt(-h * 0.85)} {fmt(-r * 0.6)},{fmt(-h * 1.3)} 0,{fmt(-h * 1.3)} "
+                 f"C{fmt(r * 0.6)},{fmt(-h * 1.3)} {fmt(r)},{fmt(-h * 0.85)} {fmt(r)},0 Q0,{fmt(r * 0.22)} {fmt(-r)},0 "
+                 "Z")
+            a.raw(f'<path d="{d}" fill="{body}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>',
                   [(-r, -h * 1.3), (r, r * 0.12)])
             a.ellipse(0, -h * 0.18, r * 0.78, h * 0.2, under, opacity=0.7)
             a.ellipse(-r * 0.42, -h * 0.92, r * 0.24, h * 0.14, "#ffffff", opacity=0.75)
@@ -490,9 +506,9 @@ def slimes():
                 a.ellipse(ex, -h * 0.62, r * 0.12, h * 0.15, INK)
                 a.ellipse(ex - r * 0.03, -h * 0.67, r * 0.04, h * 0.05, "#ffffff")
             a.line([(r * 0.2, -h * 0.36), (r * 0.32, -h * 0.3), (r * 0.44, -h * 0.36)], INK, 0.9 if level == 1 else 1.1)
-            a.save("unit_slime%d_%s" % (level, name))
+            a.save(f"unit_slime{level}_{name}")
             if name == "green":
-                a.save("unit_slime%d" % level)
+                a.save(f"unit_slime{level}")
 
 
 def rat():
@@ -501,8 +517,10 @@ def rat():
     a.shadow(9, 3, opacity=0.35)
     fur, fur_d, pink = "#6e6258", "#4e443c", "#c98a8a"
     # tail
-    a.raw('<path d="M-7,-4 Q-15,-3 -17,-9 Q-18,-13 -14,-14" fill="none" stroke="%s" stroke-width="2.6" stroke-linecap="round"/>' % INK, [(-18, -15), (-6, -2)])
-    a.raw('<path d="M-7,-4 Q-15,-3 -17,-9 Q-18,-13 -14,-14" fill="none" stroke="%s" stroke-width="1.3" stroke-linecap="round"/>' % pink, [(-18, -15), (-6, -2)])
+    a.raw(f'<path d="M-7,-4 Q-15,-3 -17,-9 Q-18,-13 -14,-14" fill="none" stroke="{INK}" stroke-width="2.6" '
+          'stroke-linecap="round"/>', [(-18, -15), (-6, -2)])
+    a.raw(f'<path d="M-7,-4 Q-15,-3 -17,-9 Q-18,-13 -14,-14" fill="none" stroke="{pink}" stroke-width="1.3" '
+          'stroke-linecap="round"/>', [(-18, -15), (-6, -2)])
     # feet
     for x in (-4, 4):
         a.line([(x, -3), (x + 1, 0)], INK, 2.6)
@@ -570,7 +588,8 @@ def corpse_spider_mother():
     a.ellipse(0, 0, 24, 7, "#000", opacity=0.3)
     a.ellipse(2, 2, 20, 5, "#1e2a14", opacity=0.45)  # dark ichor
     chitin = "#2e2433"
-    for hx, kx, ky, fx, fy in ((-6, -14, -16, -8, -18), (-1, -6, -20, 0, -21), (5, 6, -20, 11, -18), (10, 16, -15, 19, -10)):
+    for hx, kx, ky, fx, fy in ((-6, -14, -16, -8, -18), (-1, -6, -20, 0, -21), (5, 6, -20, 11, -18),
+                               (10, 16, -15, 19, -10)):
         _spider_leg(a, (hx, -6), (kx, ky), (fx, fy), chitin, 1.8)
     a.ellipse(-8, -4, 14, 7.5, chitin, INK, 1.4)
     a.ellipse(-8, -6, 8, 3, "#5a4a62", opacity=0.6)  # pale belly
@@ -618,7 +637,8 @@ def _wrathwood_body(a, grip=False):
         a.ellipse(ex, -42.5, 1.1, 0.9, "#ffb340")
     a.ellipse(4.5, -35, 3, 2.2 if not grip else 3, "#1a120a", INK, 0.9)
     # the crown: oak clumps on its head
-    for cx, cy, r, c in ((-12, -64, 13, leaf[0]), (10, -64, 12, leaf[1]), (-1, -76, 16, leaf[2]), (-6, -82, 8, leaf[3])):
+    for cx, cy, r, c in ((-12, -64, 13, leaf[0]), (10, -64, 12, leaf[1]), (-1, -76, 16, leaf[2]),
+                         (-6, -82, 8, leaf[3])):
         a.ellipse(cx, cy - (2 if grip else 0), r, r * 0.85, c, INK, 1.3)
     a.ellipse(-4, -80, 3.5, 2.6, "#3d6a42", opacity=0.8)
     # the near arm
@@ -698,8 +718,9 @@ def spider_eggs():
     a.shadow(6.5, 2.4, opacity=0.35)
     a.ellipse(0, -6.5, 5.2, 6.5, shell, INK, 1.1)
     a.ellipse(1.5, -4.5, 3.2, 3.6, shell_d, opacity=0.55)
-    a.raw('<path d="M-2,-11 Q-3.5,-7 -1.5,-3" fill="none" stroke="%s" stroke-width="0.8"/>' % vein, [(-4, -11), (-1, -3)])
-    a.raw('<path d="M2,-10 Q3.5,-7 2,-4.5" fill="none" stroke="%s" stroke-width="0.7"/>' % vein, [(1, -10), (4, -4)])
+    a.raw(f'<path d="M-2,-11 Q-3.5,-7 -1.5,-3" fill="none" stroke="{vein}" stroke-width="0.8"/>',
+          [(-4, -11), (-1, -3)])
+    a.raw(f'<path d="M2,-10 Q3.5,-7 2,-4.5" fill="none" stroke="{vein}" stroke-width="0.7"/>', [(1, -10), (4, -4)])
     a.ellipse(-2, -9.5, 1.4, 1.0, "#ffffff", opacity=0.8)
     a.save("unit_spider_egg")
     b = Art()
@@ -739,8 +760,9 @@ def crab():
     for sx in (-1, 1):  # claws
         a.line([(sx * 10, -11), (sx * 15, -18)], INK, 3.4)
         a.line([(sx * 10, -11), (sx * 15, -18)], shell_d, 2)
-        a.raw('<path d="M%s,-18 Q%s,-28 %s,-26 L%s,-21 Q%s,-23 %s,-19 Z" fill="%s" stroke="%s" stroke-width="1.2" stroke-linejoin="round"/>'
-              % (fmt(sx * 13), fmt(sx * 16), fmt(sx * 22), fmt(sx * 18), fmt(sx * 20), fmt(sx * 17), shell, INK), [(-23, -29), (23, -17)])
+        a.raw(f'<path d="M{fmt(sx * 13)},-18 Q{fmt(sx * 16)},-28 {fmt(sx * 22)},-26 L{fmt(sx * 18)},-21 '
+              f'Q{fmt(sx * 20)},-23 {fmt(sx * 17)},-19 Z" fill="{shell}" stroke="{INK}" stroke-width="1.2" '
+              'stroke-linejoin="round"/>', [(-23, -29), (23, -17)])
     for ex in (-3, 3):  # eye stalks
         a.line([(ex, -14), (ex, -19)], INK, 2)
         a.ellipse(ex, -20, 1.8, 1.8, "#15110d")
@@ -767,19 +789,24 @@ def leviathan():
     _waterline(a, 34, 11)
     scale, scale_d, belly = "#1f5b5c", "#123c3e", "#9ec9a8"
     for cx, w, h in ((-22, 9, 10), (-6, 10, 13)):  # coils behind the neck
-        a.raw('<path d="M%s,2 Q%s,%s %s,2 Z" fill="%s" stroke="%s" stroke-width="1.4"/>' % (fmt(cx - w), fmt(cx), fmt(-h * 2), fmt(cx + w), scale, INK),
+        a.raw(f'<path d="M{fmt(cx - w)},2 Q{fmt(cx)},{fmt(-h * 2)} {fmt(cx + w)},2 Z" fill="{scale}" stroke="{INK}" '
+              'stroke-width="1.4"/>',
               [(cx - w, -h * 2), (cx + w, 2)])
-        a.raw('<path d="M%s,1 Q%s,%s %s,1" fill="none" stroke="%s" stroke-width="2"/>' % (fmt(cx - w * 0.6), fmt(cx), fmt(-h * 1.5), fmt(cx + w * 0.6), scale_d),
+        a.raw(f'<path d="M{fmt(cx - w * 0.6)},1 Q{fmt(cx)},{fmt(-h * 1.5)} {fmt(cx + w * 0.6)},1" fill="none" '
+              f'stroke="{scale_d}" '
+              'stroke-width="2"/>',
               [(cx - w, -h * 2), (cx + w, 2)])
     # neck rising to the head
-    a.raw('<path d="M6,3 Q4,-30 16,-52 L28,-48 Q20,-28 22,3 Z" fill="%s" stroke="%s" stroke-width="1.5" stroke-linejoin="round"/>' % (scale, INK), [(4, -53), (28, 3)])
-    a.raw('<path d="M18,2 Q16,-26 25,-46" fill="none" stroke="%s" stroke-width="3"/>' % belly, [(16, -47), (26, 3)])
+    a.raw(f'<path d="M6,3 Q4,-30 16,-52 L28,-48 Q20,-28 22,3 Z" fill="{scale}" stroke="{INK}" stroke-width="1.5" '
+          'stroke-linejoin="round"/>', [(4, -53), (28, 3)])
+    a.raw(f'<path d="M18,2 Q16,-26 25,-46" fill="none" stroke="{belly}" stroke-width="3"/>', [(16, -47), (26, 3)])
     for y in (-10, -22, -34):  # scale rows
         a.line([(8, y), (19, y - 3)], scale_d, 1.2)
     # crest
     a.poly([(12, -46), (6, -62), (16, -54), (14, -68), (22, -56), (24, -66), (27, -52)], "#7a2a3a", INK, 1.2)
     # head
-    a.raw('<path d="M14,-56 Q22,-64 34,-58 L44,-52 Q40,-46 30,-46 Q20,-44 14,-50 Z" fill="%s" stroke="%s" stroke-width="1.5" stroke-linejoin="round"/>' % (scale, INK), [(14, -65), (44, -44)])
+    a.raw(f'<path d="M14,-56 Q22,-64 34,-58 L44,-52 Q40,-46 30,-46 Q20,-44 14,-50 Z" fill="{scale}" stroke="{INK}" '
+          'stroke-width="1.5" stroke-linejoin="round"/>', [(14, -65), (44, -44)])
     a.line([(32, -49), (43, -51)], INK, 1.2)  # jaw
     a.poly([(34, -49), (35, -46), (36, -49)], "#ffffff", INK, 0.5)  # fangs
     a.poly([(39, -50), (40, -47.5), (41, -50)], "#ffffff", INK, 0.5)
@@ -794,8 +821,11 @@ def leviathan():
 def corpse_leviathan():
     a = Art()
     a.ellipse(0, 0, 30, 9, "#1d3a52", opacity=0.45)
-    a.raw('<path d="M-26,0 Q-14,-10 -2,-2 Q10,6 22,-4 L26,-1 Q12,10 -2,3 Q-14,-4 -24,4 Z" fill="#1f5b5c" stroke="%s" stroke-width="1.3"/>' % INK, [(-27, -10), (27, 8)])
-    a.raw('<path d="M-22,1 Q-12,-6 -2,0 Q10,6 22,-2" fill="none" stroke="#9ec9a8" stroke-width="1.6"/>', [(-22, -6), (22, 6)])
+    a.raw('<path d="M-26,0 Q-14,-10 -2,-2 Q10,6 22,-4 L26,-1 Q12,10 -2,3 Q-14,-4 -24,4 Z" fill="#1f5b5c" '
+          f'stroke="{INK}" '
+          'stroke-width="1.3"/>', [(-27, -10), (27, 8)])
+    a.raw('<path d="M-22,1 Q-12,-6 -2,0 Q10,6 22,-2" fill="none" stroke="#9ec9a8" stroke-width="1.6"/>',
+          [(-22, -6), (22, 6)])
     a.ellipse(26, -3, 6, 3.5, "#1f5b5c", INK, 1.2)
     a.line([(24, -5), (28, -2)], INK, 1)
     a.line([(28, -5), (24, -2)], INK, 1)
@@ -808,11 +838,15 @@ def siren():
     a = Art()
     _waterline(a, 14, 5)
     tail, tail_d, hair = "#2f7f7a", "#1f5a57", "#3fae96"
-    a.raw('<path d="M-8,2 Q-10,-14 -5,-24 L6,-24 Q10,-12 7,2 Z" fill="%s" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % (tail, INK), [(-10, -25), (10, 2)])
+    a.raw(f'<path d="M-8,2 Q-10,-14 -5,-24 L6,-24 Q10,-12 7,2 Z" fill="{tail}" stroke="{INK}" stroke-width="1.3" '
+          'stroke-linejoin="round"/>', [(-10, -25), (10, 2)])
     for y in (-4, -10, -16):
-        a.raw('<path d="M-6,%s Q-3,%s 0,%s Q3,%s 6,%s" fill="none" stroke="%s" stroke-width="1"/>' % (fmt(y), fmt(y - 2), fmt(y), fmt(y - 2), fmt(y), tail_d), [(-6, y - 2), (6, y)])
+        a.raw(f'<path d="M-6,{fmt(y)} Q-3,{fmt(y - 2)} 0,{fmt(y)} Q3,{fmt(y - 2)} 6,{fmt(y)}" fill="none" '
+              f'stroke="{tail_d}" '
+              'stroke-width="1"/>', [(-6, y - 2), (6, y)])
     a.poly([(-14, 3), (-8, -2), (-6, 3)], tail_d, INK, 1)  # fin tips in the water
-    a.raw('<path d="M-7,-30 Q-12,-18 -9,-10 L-5,-12 Q-7,-20 -4,-28 Z" fill="%s" stroke="%s" stroke-width="1"/>' % (hair, INK), [(-12, -31), (-4, -10)])
+    a.raw(f'<path d="M-7,-30 Q-12,-18 -9,-10 L-5,-12 Q-7,-20 -4,-28 Z" fill="{hair}" stroke="{INK}" '
+          'stroke-width="1"/>', [(-12, -31), (-4, -10)])
     a.poly([(-6, -24), (6, -24), (5, -31), (-5, -31)], "#e8d8cc", INK, 1.2)  # body
     a.ellipse(0, -27, 2.5, 2, "#e8b8c8", INK, 0.8)  # shell
     a.line([(-5, -29), (-13, -36)], INK, 3.4)  # arms spread
@@ -820,7 +854,8 @@ def siren():
     a.line([(5, -29), (13, -36)], INK, 3.4)
     a.line([(5, -29), (13, -36)], "#e8d8cc", 2)
     a.ellipse(0, -36, 5.5, 5.5, "#e8d8cc", INK, 1.3)  # head
-    a.raw('<path d="M-6,-37 Q-6,-44 0,-44 Q6,-44 6,-37 Q3,-41 0,-41 Q-3,-41 -6,-37 Z" fill="%s" stroke="%s" stroke-width="1"/>' % (hair, INK), [(-7, -45), (7, -36)])
+    a.raw(f'<path d="M-6,-37 Q-6,-44 0,-44 Q6,-44 6,-37 Q3,-41 0,-41 Q-3,-41 -6,-37 Z" fill="{hair}" stroke="{INK}" '
+          'stroke-width="1"/>', [(-7, -45), (7, -36)])
     a.ellipse(2.5, -36.5, 0.9, 0.9, INK)
     a.ellipse(3, -33.5, 1.2, 0.8, "#7a2a3a")  # singing mouth
     a.save("unit_siren")
@@ -829,7 +864,8 @@ def siren():
 def corpse_siren():
     a = Art()
     a.ellipse(0, 0, 18, 6, "#000", opacity=0.3)
-    a.raw('<path d="M-16,2 Q-6,-4 4,0 L4,4 Q-6,2 -14,6 Z" fill="#2f7f7a" stroke="%s" stroke-width="1.2"/>' % INK, [(-17, -4), (5, 7)])
+    a.raw(f'<path d="M-16,2 Q-6,-4 4,0 L4,4 Q-6,2 -14,6 Z" fill="#2f7f7a" stroke="{INK}" stroke-width="1.2"/>',
+          [(-17, -4), (5, 7)])
     a.poly([(-18, 1), (-14, 4), (-19, 7)], "#1f5a57", INK, 1)
     a.poly([(3, -3), (12, -4), (12, 2), (3, 3)], "#e8d8cc", INK, 1.1)
     a.ellipse(15, -2, 4.5, 4, "#e8d8cc", INK, 1.2)
@@ -846,14 +882,21 @@ def octopus():
     skin, skin_d, skin_l, spot = "#8a3a5a", "#5e2238", "#b05a7a", "#d89ab0"
     for sx, h in ((-1, 1), (1, 1), (-1, 0), (1, 0)):  # arm stubs curling on the water
         x0 = sx * (16 if h else 28)
-        a.raw('<path d="M%s,0 Q%s,%s %s,%s Q%s,%s %s,%s" fill="none" stroke="%s" stroke-width="7" stroke-linecap="round"/>'
-              % (fmt(x0), fmt(x0 + sx * 12), fmt(4 - h * 2), fmt(x0 + sx * 18), fmt(-4), fmt(x0 + sx * 22), fmt(-12), fmt(x0 + sx * 16), fmt(-14), INK), [(x0 - 25, -16), (x0 + 25, 6)])
-        a.raw('<path d="M%s,0 Q%s,%s %s,%s Q%s,%s %s,%s" fill="none" stroke="%s" stroke-width="4.5" stroke-linecap="round"/>'
-              % (fmt(x0), fmt(x0 + sx * 12), fmt(4 - h * 2), fmt(x0 + sx * 18), fmt(-4), fmt(x0 + sx * 22), fmt(-12), fmt(x0 + sx * 16), fmt(-14), skin), [(x0 - 25, -16), (x0 + 25, 6)])
+        a.raw(f'<path d="M{fmt(x0)},0 Q{fmt(x0 + sx * 12)},{fmt(4 - h * 2)} {fmt(x0 + sx * 18)},{fmt(-4)} '
+              f'Q{fmt(x0 + sx * 22)},{fmt(-12)} {fmt(x0 + sx * 16)},{fmt(-14)}" fill="none" stroke="{INK}" '
+              'stroke-width="7" '
+              'stroke-linecap="round"/>', [(x0 - 25, -16), (x0 + 25, 6)])
+        a.raw(f'<path d="M{fmt(x0)},0 Q{fmt(x0 + sx * 12)},{fmt(4 - h * 2)} {fmt(x0 + sx * 18)},{fmt(-4)} '
+              f'Q{fmt(x0 + sx * 22)},{fmt(-12)} {fmt(x0 + sx * 16)},{fmt(-14)}" fill="none" stroke="{skin}" '
+              'stroke-width="4.5" '
+              'stroke-linecap="round"/>', [(x0 - 25, -16), (x0 + 25, 6)])
     # the mantle
-    a.raw('<path d="M-24,2 Q-30,-40 -10,-62 Q0,-70 10,-62 Q30,-40 24,2 Z" fill="%s" stroke="%s" stroke-width="1.6" stroke-linejoin="round"/>' % (skin, INK), [(-30, -70), (30, 2)])
-    a.raw('<path d="M6,-62 Q24,-42 20,0 L24,2 Q30,-40 10,-62 Z" fill="%s"/>' % skin_d, [(6, -62), (30, 2)])
-    a.raw('<path d="M-16,-50 Q-8,-62 0,-62" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round" opacity="0.7"/>' % skin_l, [(-17, -63), (1, -49)])
+    a.raw(f'<path d="M-24,2 Q-30,-40 -10,-62 Q0,-70 10,-62 Q30,-40 24,2 Z" fill="{skin}" stroke="{INK}" '
+          'stroke-width="1.6" '
+          'stroke-linejoin="round"/>', [(-30, -70), (30, 2)])
+    a.raw(f'<path d="M6,-62 Q24,-42 20,0 L24,2 Q30,-40 10,-62 Z" fill="{skin_d}"/>', [(6, -62), (30, 2)])
+    a.raw(f'<path d="M-16,-50 Q-8,-62 0,-62" fill="none" stroke="{skin_l}" stroke-width="3" stroke-linecap="round" '
+          'opacity="0.7"/>', [(-17, -63), (1, -49)])
     for x, y, r in ((-12, -30, 2.5), (-4, -46, 2), (8, -40, 2.2), (14, -22, 1.8), (-16, -14, 2), (2, -56, 1.6)):
         a.ellipse(x, y, r, r * 0.8, spot, opacity=0.7)
     for ex in (-10, 10):  # eyes
@@ -869,7 +912,9 @@ def corpse_octopus():
     for sx in (-1, 1):
         for k in (0, 1):
             x0 = sx * (8 + k * 8)
-            a.raw('<path d="M%s,0 Q%s,%s %s,%s" fill="none" stroke="#5e2238" stroke-width="5" stroke-linecap="round"/>' % (fmt(x0), fmt(x0 + sx * 14), fmt(6 - k * 10), fmt(x0 + sx * 24), fmt(2 - k * 6)), [(x0 - 26, -10), (x0 + 26, 8)])
+            a.raw(f'<path d="M{fmt(x0)},0 Q{fmt(x0 + sx * 14)},{fmt(6 - k * 10)} {fmt(x0 + sx * 24)},{fmt(2 - k * 6)}" '
+                  'fill="none" stroke="#5e2238" stroke-width="5" '
+                  'stroke-linecap="round"/>', [(x0 - 26, -10), (x0 + 26, 8)])
     a.ellipse(0, -4, 18, 9, "#8a3a5a", INK, 1.4)
     a.line([(-9, -6), (-5, -3)], INK, 1.2)
     a.line([(-5, -6), (-9, -3)], INK, 1.2)
@@ -882,8 +927,10 @@ def octopus_arm():
     """The tip of an octopus's arm where it holds its catch (the arm itself is
     drawn by the game): a curl with pale suckers."""
     a = Art()
-    a.raw('<path d="M-6,-4 Q-10,-18 0,-22 Q10,-24 9,-14 Q8,-8 2,-10 Q-2,-12 1,-16" fill="none" stroke="%s" stroke-width="7" stroke-linecap="round"/>' % INK, [(-11, -25), (11, -2)])
-    a.raw('<path d="M-6,-4 Q-10,-18 0,-22 Q10,-24 9,-14 Q8,-8 2,-10 Q-2,-12 1,-16" fill="none" stroke="#8a3a5a" stroke-width="4.5" stroke-linecap="round"/>', [(-11, -25), (11, -2)])
+    a.raw(f'<path d="M-6,-4 Q-10,-18 0,-22 Q10,-24 9,-14 Q8,-8 2,-10 Q-2,-12 1,-16" fill="none" stroke="{INK}" '
+          'stroke-width="7" stroke-linecap="round"/>', [(-11, -25), (11, -2)])
+    a.raw('<path d="M-6,-4 Q-10,-18 0,-22 Q10,-24 9,-14 Q8,-8 2,-10 Q-2,-12 1,-16" fill="none" stroke="#8a3a5a" '
+          'stroke-width="4.5" stroke-linecap="round"/>', [(-11, -25), (11, -2)])
     for x, y in ((-7, -10), (-6, -16), (-2, -20), (4, -21)):
         a.ellipse(x, y, 1.1, 1.1, "#e0b8c8")
     a.save("unit_octopus_arm")
@@ -914,9 +961,12 @@ def lair_cave(big=False):
         a.ellipse(x, y, rng.uniform(3, 6) * k, rng.uniform(1.5, 2.5) * k, "#4a6034", opacity=0.7)
     # the mouth
     mx, my, mw, mh = -8 * k, 16 * k, 24 * k, 36 * k
-    mouth = [(mx - mw, my)] + [(mx - mw * math.cos(t), my - mh * math.sin(t) * (0.9 + 0.1 * math.sin(3 * t))) for t in [j * math.pi / 10 for j in range(1, 10)]] + [(mx + mw, my + 3 * k)]
+    lip = [(mx - mw * math.cos(t), my - mh * math.sin(t) * (0.9 + 0.1 * math.sin(3 * t)))
+           for t in [j * math.pi / 10 for j in range(1, 10)]]
+    mouth = [(mx - mw, my)] + lip + [(mx + mw, my + 3 * k)]
     a.poly(mouth + [(mx, my + 6 * k)], "#0c0908", INK, 1.6)
-    a.poly([(mx - mw * 0.7, my - mh * 0.3), (mx - mw * 0.4, my - mh * 0.75), (mx + mw * 0.3, my - mh * 0.8), (mx + mw * 0.6, my - mh * 0.4)], "#1c1714", stroke=None, opacity=0.8)
+    a.poly([(mx - mw * 0.7, my - mh * 0.3), (mx - mw * 0.4, my - mh * 0.75), (mx + mw * 0.3, my - mh * 0.8),
+            (mx + mw * 0.6, my - mh * 0.4)], "#1c1714", stroke=None, opacity=0.8)
     for (dx, dy) in [(-5, -14), (3, -15)]:  # eyes in the dark
         a.ellipse(mx + dx * k, my + dy * k, 1.4, 1.0, "#d83a2a", opacity=0.9)
     # claw marks on the right face
@@ -942,7 +992,8 @@ def lair_tree():
     a.ellipse(0, 4, 120, 50, "#000", opacity=0.3)
     bark, bark_l, bark_d = "#3a3028", "#4c4036", "#241e19"
     # canopy behind
-    for (x, y, r, c) in [(-70, -150, 30, "#1c2619"), (60, -160, 32, "#1a2417"), (-20, -190, 34, "#1f2a1c"), (30, -196, 26, "#1c2619")]:
+    for (x, y, r, c) in [(-70, -150, 30, "#1c2619"), (60, -160, 32, "#1a2417"), (-20, -190, 34, "#1f2a1c"),
+                         (30, -196, 26, "#1c2619")]:
         a.ellipse(x, y, r, r * 0.75, c, INK, 1.3)
     # branches
     for pts in [[(-14, -120), (-44, -140), (-80, -150), (-104, -170)], [(10, -124), (40, -146), (66, -158), (94, -150)],
@@ -956,14 +1007,16 @@ def lair_tree():
         a.line(pts, bark_l, 8.6)
         a.line([(x + 1.5, y + 1.5) for (x, y) in pts], bark_d, 2.4, opacity=0.7)
     # trunk
-    trunk = [(-46, -4), (-36, -40), (-26, -80), (-22, -120), (-14, -136), (12, -138), (22, -118), (26, -80), (38, -40), (50, -2), (0, 8)]
+    trunk = [(-46, -4), (-36, -40), (-26, -80), (-22, -120), (-14, -136), (12, -138), (22, -118),
+             (26, -80), (38, -40), (50, -2), (0, 8)]
     a.poly(trunk, bark_d, INK, 1.6)
     a.poly(trunk[:6] + [(0, -110), (-4, -40), (0, 8)], bark, stroke=None)
     a.line(trunk + [trunk[0]], INK, 1.6)
     for pts in [[(-30, -20), (-22, -70), (-18, -110)], [(18, -30), (14, -80), (10, -120)], [(-8, -60), (-10, -100)]]:
         a.line(pts, bark_d, 1.6)
     # the hollow
-    a.raw('<path d="M-22,6 Q-26,-30 -8,-52 Q2,-60 12,-50 Q28,-28 22,8 Q0,14 -22,6 Z" fill="#080605" stroke="%s" stroke-width="1.6"/>' % INK, [(-26, -60), (28, 14)])
+    a.raw(f'<path d="M-22,6 Q-26,-30 -8,-52 Q2,-60 12,-50 Q28,-28 22,8 Q0,14 -22,6 Z" fill="#080605" stroke="{INK}" '
+          'stroke-width="1.6"/>', [(-26, -60), (28, 14)])
     for (x, y) in [(-5, -30), (5, -30)]:
         a.ellipse(x, y, 1.8, 1.2, "#d8c040", opacity=0.9)
     # moss, ivy, hanging vines
@@ -971,7 +1024,8 @@ def lair_tree():
         x, y = rng.uniform(-40, 30), rng.uniform(-130, -4)
         if -24 < x < 24 and y > -54:
             continue
-        a.ellipse(x, y, rng.uniform(2, 4), rng.uniform(1.4, 2.6), rng.choice(["#2e4a26", "#3a5a2c", "#28401f"]), opacity=0.95)
+        a.ellipse(x, y, rng.uniform(2, 4), rng.uniform(1.4, 2.6),
+                  rng.choice(["#2e4a26", "#3a5a2c", "#28401f"]), opacity=0.95)
     for (x, y, l) in [(-80, -140, 30), (-60, -146, 22), (50, -150, 28), (80, -152, 20), (-24, -180, 24)]:
         a.line([(x, y), (x + 2, y + l * 0.5), (x - 1, y + l)], "#3a4a26", 1.4, opacity=0.9)
     for (x, y, r) in [(-66, -148, 12), (68, -164, 14), (-10, -196, 14)]:
@@ -983,32 +1037,37 @@ def lair_ruin(big=False):
     rng = random.Random(720 + (1 if big else 0))
     k = 2.0 if big else 1.0
     a = Art()
-    sl, sr, st = "#6a675f", "#4e4b46", "#7a766e"
+    sl, sr = "#6a675f", "#4e4b46"
     moss = "#4a6030"
     # the flooded pool
-    pool = [(math.cos(t) * 52 * k * rng.uniform(0.9, 1.05), math.sin(t) * 24 * k * rng.uniform(0.9, 1.05) + 2 * k) for t in [j * math.pi / 8 for j in range(16)]]
+    pool = [(math.cos(t) * 52 * k * rng.uniform(0.9, 1.05),
+             math.sin(t) * 24 * k * rng.uniform(0.9, 1.05) + 2 * k) for t in [j * math.pi / 8 for j in range(16)]]
     a.poly([(x * 1.08, y * 1.1) for (x, y) in pool], "#2e3a24", stroke=None, opacity=0.8)
     a.poly(pool, "#1d3636", "#26301e", 1.4)
     a.ellipse(-8 * k, 0, 30 * k, 11 * k, "#244442", opacity=0.7)
 
     def column(x, y, r, h, top_jag=True):
         ry = r * 0.5
-        a.poly([(x - r, y), (x - r, y - h), (x - r * 0.3, y - h - 3), (x + r * 0.4, y - h + 2), (x + r, y - h - 1), (x + r, y)], sr, INK, 1.2)
+        a.poly([(x - r, y), (x - r, y - h), (x - r * 0.3, y - h - 3), (x + r * 0.4, y - h + 2), (x + r, y - h - 1),
+                (x + r, y)], sr, INK, 1.2)
         a.poly([(x - r, y), (x - r, y - h), (x - r * 0.3, y - h - 3), (x, y - h - 1), (x, y + ry)], sl, stroke=None)
         a.ellipse(x, y - h, r * 0.8, ry * 0.6, moss, opacity=0.85)
         a.ellipse(x, y, r + 2.5, ry + 1.2, "#1d3636", "#4a6a66", 0.9, opacity=0.9)  # water line ripple
     # a broken wall with an arch at the back
     wx, wy = -14 * k, -8 * k
     ww, wh = 26 * k, 34 * k
-    a.poly([(wx - ww, wy), (wx - ww, wy - wh * 0.8), (wx - ww * 0.5, wy - wh), (wx, wy - wh * 0.85), (wx + ww * 0.4, wy - wh * 0.9), (wx + ww, wy - wh * 0.5), (wx + ww, wy)], sl, INK, 1.3)
-    a.raw('<path d="M%s,%s L%s,%s Q%s,%s %s,%s L%s,%s Z" fill="#141a18" stroke="%s" stroke-width="1.2"/>'
-          % (fmt(wx - ww * 0.45), fmt(wy), fmt(wx - ww * 0.45), fmt(wy - wh * 0.45), fmt(wx), fmt(wy - wh * 0.85), fmt(wx + ww * 0.45), fmt(wy - wh * 0.45), fmt(wx + ww * 0.45), fmt(wy), INK),
+    a.poly([(wx - ww, wy), (wx - ww, wy - wh * 0.8), (wx - ww * 0.5, wy - wh), (wx, wy - wh * 0.85),
+            (wx + ww * 0.4, wy - wh * 0.9), (wx + ww, wy - wh * 0.5), (wx + ww, wy)], sl, INK, 1.3)
+    a.raw(f'<path d="M{fmt(wx - ww * 0.45)},{fmt(wy)} L{fmt(wx - ww * 0.45)},{fmt(wy - wh * 0.45)} '
+          f'Q{fmt(wx)},{fmt(wy - wh * 0.85)} {fmt(wx + ww * 0.45)},{fmt(wy - wh * 0.45)} '
+          f'L{fmt(wx + ww * 0.45)},{fmt(wy)} Z" fill="#141a18" stroke="{INK}" stroke-width="1.2"/>',
           [(wx - ww, wy - wh), (wx + ww, wy)])
     for j in range(1, 4):
         a.line([(wx - ww, wy - wh * 0.2 * j), (wx - ww * 0.5, wy - wh * 0.2 * j)], "#4e4b46", 0.9)
         a.line([(wx + ww * 0.5, wy - wh * 0.2 * j), (wx + ww, wy - wh * 0.2 * j)], "#4e4b46", 0.9)
     for _ in range(int(8 * k)):
-        a.ellipse(wx + rng.uniform(-ww, ww), wy - rng.uniform(0.2, 0.9) * wh, rng.uniform(2, 4), rng.uniform(1.4, 2.5), rng.choice(["#2e4a26", "#3a5a2c"]), opacity=0.95)
+        a.ellipse(wx + rng.uniform(-ww, ww), wy - rng.uniform(0.2, 0.9) * wh, rng.uniform(2, 4), rng.uniform(1.4, 2.5),
+                  rng.choice(["#2e4a26", "#3a5a2c"]), opacity=0.95)
     a.line([(wx - ww, wy), (wx + ww, wy)], "#6a8a84", 1.0, opacity=0.7)
     cols = [(24, -6, 7, 26), (-34, 8, 6, 14), (12, 14, 6.5, 8)]
     if big:
@@ -1066,12 +1125,13 @@ def lair_crypt(big=False):
     sand, sand_l, sand_d = "#b3a06c", "#c6b27c", "#9a8658"
     a.ellipse(0, 6 * k, 64 * k, 26 * k, "#bba671", opacity=0.5)
     # the dune
-    a.raw('<path d="M%s,%s Q%s,%s %s,%s Q%s,%s %s,%s Q%s,%s %s,%s Z" fill="%s" stroke="%s" stroke-width="1.3"/>'
-          % (fmt(-62 * k), fmt(8 * k), fmt(-40 * k), fmt(-44 * k), fmt(6 * k), fmt(-40 * k), fmt(52 * k), fmt(-36 * k), fmt(62 * k), fmt(6 * k),
-             fmt(0), fmt(40 * k), fmt(-62 * k), fmt(8 * k), sand_d, INK), [(-62 * k, -44 * k), (62 * k, 30 * k)])
-    a.raw('<path d="M%s,%s Q%s,%s %s,%s Q%s,%s %s,%s Q%s,%s %s,%s Z" fill="%s"/>'
-          % (fmt(-60 * k), fmt(8 * k), fmt(-40 * k), fmt(-42 * k), fmt(6 * k), fmt(-39 * k), fmt(-6 * k), fmt(-10 * k), fmt(2 * k), fmt(26 * k),
-             fmt(-30 * k), fmt(22 * k), fmt(-60 * k), fmt(8 * k), sand), [(-60 * k, -42 * k), (6 * k, 26 * k)])
+    a.raw(f'<path d="M{fmt(-62 * k)},{fmt(8 * k)} Q{fmt(-40 * k)},{fmt(-44 * k)} {fmt(6 * k)},{fmt(-40 * k)} '
+          f'Q{fmt(52 * k)},{fmt(-36 * k)} {fmt(62 * k)},{fmt(6 * k)} Q{fmt(0)},{fmt(40 * k)} '
+          f'{fmt(-62 * k)},{fmt(8 * k)} Z" fill="{sand_d}" stroke="{INK}" stroke-width="1.3"/>',
+          [(-62 * k, -44 * k), (62 * k, 30 * k)])
+    a.raw(f'<path d="M{fmt(-60 * k)},{fmt(8 * k)} Q{fmt(-40 * k)},{fmt(-42 * k)} {fmt(6 * k)},{fmt(-39 * k)} '
+          f'Q{fmt(-6 * k)},{fmt(-10 * k)} {fmt(2 * k)},{fmt(26 * k)} Q{fmt(-30 * k)},{fmt(22 * k)} '
+          f'{fmt(-60 * k)},{fmt(8 * k)} Z" fill="{sand}"/>', [(-60 * k, -42 * k), (6 * k, 26 * k)])
     for _ in range(int(3 * k)):
         x, y = rng.uniform(-40, 40) * k, rng.uniform(-24, 10) * k
         _arc(a, x, y, rng.uniform(14, 22) * k ** 0.7, 4, sand_l, 1.2, 0.7)
@@ -1079,11 +1139,15 @@ def lair_crypt(big=False):
     cx, cy = -6 * k, 14 * k
     pw, ph = 26 * k, 30 * k
     sl, sr, st = "#8a847a", "#6a655d", "#9c968a"
-    a.poly([(cx - pw * 0.7, cy), (cx - pw * 0.7, cy - ph), (cx + pw * 0.7, cy - ph), (cx + pw * 0.7, cy)], "#0b0908", INK, 1.2)
+    a.poly([(cx - pw * 0.7, cy), (cx - pw * 0.7, cy - ph), (cx + pw * 0.7, cy - ph),
+            (cx + pw * 0.7, cy)], "#0b0908", INK, 1.2)
     for x in (cx - pw, cx + pw * 0.7):  # pillars
-        a.poly([(x, cy + 2 * k), (x, cy - ph), (x + pw * 0.3, cy - ph), (x + pw * 0.3, cy + 2 * k)], sl if x < cx else sr, INK, 1.2)
+        a.poly([(x, cy + 2 * k), (x, cy - ph), (x + pw * 0.3, cy - ph), (x + pw * 0.3, cy + 2 * k)],
+               sl if x < cx else sr, INK, 1.2)
         a.line([(x + pw * 0.15, cy - ph + 4), (x + pw * 0.15, cy - 2)], "#5a554e", 0.9)
-    a.poly([(cx - pw * 1.12, cy - ph), (cx - pw * 1.05, cy - ph - 9 * k), (cx + pw * 1.05, cy - ph - 9 * k), (cx + pw * 1.12, cy - ph)], st, INK, 1.3)  # lintel
+    # lintel
+    a.poly([(cx - pw * 1.12, cy - ph), (cx - pw * 1.05, cy - ph - 9 * k), (cx + pw * 1.05, cy - ph - 9 * k),
+            (cx + pw * 1.12, cy - ph)], st, INK, 1.3)
     x, y = cx, cy - ph - 4.5 * k
     a.ellipse(x, y, 3.8 * k, 3.2 * k, "#c8c0a8", INK, 0.9)  # carved skull
     a.ellipse(x - 1.3 * k, y - 0.4 * k, 0.9 * k, 1 * k, INK)
@@ -1091,9 +1155,10 @@ def lair_crypt(big=False):
     for (dx, sgn) in [(-2.2, -1), (2.2, 1)]:  # carved wings
         a.line([(x + dx * 2 * k, y), (x + sgn * 16 * k, y - 1.5 * k), (x + sgn * 12 * k, y + 1.5 * k)], "#6a655d", 1.0)
     # sand drifting over the bottom of the doorway
-    a.raw('<path d="M%s,%s Q%s,%s %s,%s Q%s,%s %s,%s Z" fill="%s" stroke="%s" stroke-width="1.1"/>'
-          % (fmt(cx - pw * 1.3), fmt(cy + 6 * k), fmt(cx - pw * 0.4), fmt(cy - 12 * k), fmt(cx + pw * 0.2), fmt(cy + 2 * k),
-             fmt(cx + pw * 1.0), fmt(cy - 2 * k), fmt(cx + pw * 1.4), fmt(cy + 8 * k), sand, INK), [(cx - pw * 1.3, cy - 12 * k), (cx + pw * 1.4, cy + 8 * k)])
+    a.raw(f'<path d="M{fmt(cx - pw * 1.3)},{fmt(cy + 6 * k)} Q{fmt(cx - pw * 0.4)},{fmt(cy - 12 * k)} '
+          f'{fmt(cx + pw * 0.2)},{fmt(cy + 2 * k)} Q{fmt(cx + pw * 1.0)},{fmt(cy - 2 * k)} '
+          f'{fmt(cx + pw * 1.4)},{fmt(cy + 8 * k)} Z" fill="{sand}" stroke="{INK}" stroke-width="1.1"/>',
+          [(cx - pw * 1.3, cy - 12 * k), (cx + pw * 1.4, cy + 8 * k)])
     # a stone block and a bone sticking out of the sand
     for (x, y) in [(30 * k, -8 * k), (-40 * k, 6 * k)][: (2 if big else 1)]:
         a.poly([(x - 6, y), (x - 6, y - 7), (x + 5, y - 9), (x + 7, y - 2), (x + 3, y + 2)], sl, INK, 1.0)
@@ -1112,7 +1177,9 @@ def _wolf_body(a):
     for hip, foot in (((-12, -11), (-15, 0)), ((11, -11), (13, 0))):  # far legs
         a.line([hip, foot], INK, 4.6)
         a.line([hip, foot], WOLF_FUR_D, 2.8)
-    a.raw('<path d="M-17,-17 Q-26,-16 -30,-8 Q-25,-12 -18,-12Z" fill="%s" stroke="%s" stroke-width="1.2"/>' % (WOLF_FUR, INK), [(-31, -18), (-16, -7)])  # tail
+    # tail
+    a.raw(f'<path d="M-17,-17 Q-26,-16 -30,-8 Q-25,-12 -18,-12Z" fill="{WOLF_FUR}" stroke="{INK}" '
+          'stroke-width="1.2"/>', [(-31, -18), (-16, -7)])
     a.ellipse(-1, -15, 18, 7.5, WOLF_FUR, INK, 1.3)  # body
     a.ellipse(1, -11.5, 12, 3, WOLF_FUR_L, opacity=0.55)  # lighter belly
     for x in (-10, -5, 0):  # hackles
@@ -1142,7 +1209,9 @@ def corpse_wolf():
     a = Art()
     a.ellipse(0, 0, 22, 6, "#000", opacity=0.3)
     a.ellipse(0, 1, 16, 4, "#3a1a14", opacity=0.5)  # dark stain
-    a.raw('<path d="M-16,-2 Q-24,0 -26,4 Q-20,3 -15,2Z" fill="%s" stroke="%s" stroke-width="1.1"/>' % (WOLF_FUR, INK), [(-27, -3), (-14, 5)])  # tail
+    # tail
+    a.raw(f'<path d="M-16,-2 Q-24,0 -26,4 Q-20,3 -15,2Z" fill="{WOLF_FUR}" stroke="{INK}" stroke-width="1.1"/>',
+          [(-27, -3), (-14, 5)])
     a.ellipse(-2, -2, 15, 5, WOLF_FUR, INK, 1.2)  # body on its side
     a.ellipse(-2, -0.5, 10, 2.2, WOLF_FUR_L, opacity=0.5)
     for x0, x1 in ((-8, -12), (-3, -6), (6, 9), (10, 14)):  # legs stretched out
@@ -1182,10 +1251,12 @@ def _snake_tube(a, pts, widths, markings=True):
         a.line([pts[i], pts[i + 1]], SNAKE, widths[i])
     for i in range(n - 1):  # the belly shows a little at the lower edge
         off = widths[i] * 0.28
-        a.line([(pts[i][0], pts[i][1] + off), (pts[i + 1][0], pts[i + 1][1] + off)], SNAKE_BELLY, widths[i] * 0.3, opacity=0.8)
+        a.line([(pts[i][0], pts[i][1] + off), (pts[i + 1][0], pts[i + 1][1] + off)],
+               SNAKE_BELLY, widths[i] * 0.3, opacity=0.8)
     for i in range(n - 1):  # light along the back
         off = widths[i] * 0.22
-        a.line([(pts[i][0], pts[i][1] - off), (pts[i + 1][0], pts[i + 1][1] - off)], SNAKE_L, widths[i] * 0.28, opacity=0.75)
+        a.line([(pts[i][0], pts[i][1] - off), (pts[i + 1][0], pts[i + 1][1] - off)], SNAKE_L,
+               widths[i] * 0.28, opacity=0.75)
     if markings:
         for i in range(3, n - 4, 3):
             w = widths[i]
@@ -1234,7 +1305,10 @@ def snake_slither(frame):
     n = 28
     for i in range(n + 1):
         s = i / n
-        env = 0.35 + 0.65 * math.sin(min(s / 0.75, 1.0) * math.pi) if s < 0.75 else 0.35 * (1 - (s - 0.75) / 0.25) + 0.08
+        if s < 0.75:
+            env = 0.35 + 0.65 * math.sin(min(s / 0.75, 1.0) * math.pi)
+        else:
+            env = 0.35 * (1 - (s - 0.75) / 0.25) + 0.08
         lateral = 7.5 * env * math.sin(2 * math.pi * s / wavelength + phase)
         x = -SNAKE_LEN / 2 + SNAKE_LEN * s - 4
         lift = -2.5 * max(0.0, (s - 0.85) / 0.15)  # the neck lifts the head a little
@@ -1244,7 +1318,7 @@ def snake_slither(frame):
     hx, hy = pts[-1]
     px, py = pts[-4]
     _snake_head(a, hx, hy, math.atan2(hy - py, hx - px) * 0.5, frame in (1, 4))
-    a.save("unit_snake_slither_%d" % frame, fixed=(-34, -16, 34, 8))
+    a.save(f"unit_snake_slither_{frame}", fixed=(-34, -16, 34, 8))
 
 
 def snake():
@@ -1298,7 +1372,8 @@ def corpse_snake():
         widths.append(_snake_width(s) * 0.9)
     _snake_tube(a, pts[:-2], widths[:-2])
     hx, hy = pts[-1]
-    a.poly([(hx - 3, hy - 3.2), (hx + 6, hy - 1), (hx + 6, hy + 1.2), (hx - 3, hy + 3.2)], SNAKE_D, INK, 1.0)  # the head on its side
+    # the head on its side
+    a.poly([(hx - 3, hy - 3.2), (hx + 6, hy - 1), (hx + 6, hy + 1.2), (hx - 3, hy + 3.2)], SNAKE_D, INK, 1.0)
     a.line([(hx + 0.5, hy - 1.6), (hx + 2.5, hy - 0.4)], INK, 0.8)  # a closed eye
     a.save("corpse_snake")
 
@@ -1310,22 +1385,30 @@ def _horse_body(a, coat, coat_d, mane, cloth=None, trim=None):
     for hip, knee, foot in (((-17, -24), (-19, -12), (-18, 0)), ((14, -24), (17, -12), (16, 0))):  # far legs
         a.line([hip, knee, foot], INK, 5.4)
         a.line([hip, knee, foot], coat_d, 3.6)
-    a.raw('<path d="M-23,-36 Q-33,-32 -34,-16 Q-29,-24 -24,-29Z" fill="%s" stroke="%s" stroke-width="1.2"/>' % (mane, INK), [(-35, -37), (-22, -15)])  # tail
+    # tail
+    a.raw(f'<path d="M-23,-36 Q-33,-32 -34,-16 Q-29,-24 -24,-29Z" fill="{mane}" stroke="{INK}" '
+          'stroke-width="1.2"/>', [(-35, -37), (-22, -15)])
     a.ellipse(-2, -32, 24, 10, coat, INK, 1.4)  # barrel
     for hip, knee, foot in (((-13, -24), (-14, -12), (-12, 0)), ((18, -24), (20, -12), (21, 0))):  # near legs
         a.line([hip, knee, foot], INK, 5.6)
         a.line([hip, knee, foot], coat, 3.8)
-        a.poly([(foot[0] - 2.5, -2.5), (foot[0] + 3, -2.5), (foot[0] + 3.5, 0.5), (foot[0] - 2.8, 0.5)], "#2a211a", INK, 0.8)  # hoof
+        # hoof
+        a.poly([(foot[0] - 2.5, -2.5), (foot[0] + 3, -2.5), (foot[0] + 3.5, 0.5),
+                (foot[0] - 2.8, 0.5)], "#2a211a", INK, 0.8)
     a.poly([(14, -36), (22, -52), (29, -50), (24, -32)], coat, INK, 1.3)  # neck
     a.poly([(23, -55), (37, -46), (36, -41), (30, -40), (22, -48)], coat, INK, 1.3)  # head
     a.ellipse(35.5, -43.5, 1.1, 0.9, INK)  # nostril
     a.ellipse(27.5, -50, 1.3, 1.1, "#1a1410")  # eye
     a.poly([(23, -55), (24.5, -60), (26.5, -54)], coat_d, INK, 0.9)  # ear
-    a.raw('<path d="M23,-55 Q16,-48 13,-37 Q18,-44 22,-49Z" fill="%s" stroke="%s" stroke-width="1"/>' % (mane, INK), [(12, -56), (24, -36)])  # mane
+    # mane
+    a.raw(f'<path d="M23,-55 Q16,-48 13,-37 Q18,-44 22,-49Z" fill="{mane}" stroke="{INK}" stroke-width="1"/>',
+          [(12, -56), (24, -36)])
     if cloth:
-        a.raw('<path d="M-22,-40 Q-3,-45 16,-40 L18,-22 Q-3,-17 -24,-22Z" fill="%s" stroke="%s" stroke-width="1.3"/>' % (cloth, INK), [(-25, -46), (19, -16)])
+        a.raw(f'<path d="M-22,-40 Q-3,-45 16,-40 L18,-22 Q-3,-17 -24,-22Z" fill="{cloth}" stroke="{INK}" '
+              'stroke-width="1.3"/>', [(-25, -46), (19, -16)])
         if trim:
-            a.raw('<path d="M18,-22 Q-3,-17 -24,-22" fill="none" stroke="%s" stroke-width="1.8"/>' % trim, [(-25, -23), (19, -17)])
+            a.raw(f'<path d="M18,-22 Q-3,-17 -24,-22" fill="none" stroke="{trim}" stroke-width="1.8"/>',
+                  [(-25, -23), (19, -17)])
         a.line([(26, -50), (30, -40)], "#3a2a1c", 1.4)  # bridle
     a.poly([(-9, -42), (8, -42), (6, -37), (-7, -37)], "#3a2a1c", INK, 1.1)  # saddle
 
@@ -1345,9 +1428,13 @@ def corpse_horse():
     a = Art()
     a.ellipse(0, 0, 32, 8, "#000", opacity=0.3)
     a.ellipse(-2, 1, 24, 5, "#3a1a14", opacity=0.5)
-    a.raw('<path d="M-24,-2 Q-32,0 -36,6 Q-29,4 -23,2Z" fill="%s" stroke="%s" stroke-width="1.1"/>' % (mane, INK), [(-37, -3), (-22, 7)])  # tail
+    # tail
+    a.raw(f'<path d="M-24,-2 Q-32,0 -36,6 Q-29,4 -23,2Z" fill="{mane}" stroke="{INK}" stroke-width="1.1"/>',
+          [(-37, -3), (-22, 7)])
     a.ellipse(-4, -4, 22, 7.5, coat, INK, 1.3)  # barrel on its side
-    a.raw('<path d="M-18,-8 Q-4,-12 10,-8 L11,0 Q-4,3 -19,0Z" fill="#6a6e7a" stroke="%s" stroke-width="1.1"/>' % INK, [(-20, -13), (12, 3)])  # torn caparison
+    # torn caparison
+    a.raw(f'<path d="M-18,-8 Q-4,-12 10,-8 L11,0 Q-4,3 -19,0Z" fill="#6a6e7a" stroke="{INK}" stroke-width="1.1"/>',
+          [(-20, -13), (12, 3)])
     for x0, x1 in ((-14, -18), (-8, -11), (6, 10), (12, 17)):  # legs stretched out
         a.line([(x0, 2), (x1, 9)], INK, 4.2)
         a.line([(x0, 2), (x1, 9)], coat_d, 2.6)
@@ -1364,15 +1451,15 @@ def _seat(a, rider, seat_y, hip_y, leg, boot=INK):
     with open(os.path.join(ART, rider + ".svg")) as f:
         svg = f.read()
     body = svg[svg.index(">", svg.index("<svg")) + 1:svg.rindex("</svg>")].strip()
-    lines = [l for l in body.split("\n") if l.strip()]
+    lines = [line for line in body.split("\n") if line.strip()]
     if lines and 'fill="#000"' in lines[0]:  # (its own shadow: the mount has one)
         lines = lines[1:]
     m = manifest[rider]
     dy = seat_y - hip_y
     cid = "seat_" + rider
-    inner = "\n  ".join(l.strip() for l in lines)
-    a.raw('<clipPath id="%s"><rect x="-80" y="-120" width="160" height="%s"/></clipPath><g transform="translate(0,%s)"><g clip-path="url(#%s)">%s</g></g>'
-          % (cid, fmt(120 + hip_y), fmt(dy), cid, inner),
+    inner = "\n  ".join(line.strip() for line in lines)
+    a.raw(f'<clipPath id="{cid}"><rect x="-80" y="-120" width="160" height="{fmt(120 + hip_y)}"/></clipPath><g '
+          f'transform="translate(0,{fmt(dy)})"><g clip-path="url(#{cid})">{inner}</g></g>',
           [(-m["ax"], -m["ay"] + dy), (-m["ax"] + m["w"], hip_y + dy)])
     a.line([(0, seat_y - 1), (3, seat_y + 9)], INK, 5)  # the near leg down the flank
     a.line([(0, seat_y - 1), (3, seat_y + 9)], leg, 3)
@@ -1401,7 +1488,14 @@ def riders():
     mounted("unit_legion_captain", "unit_legion_captain_mounted", "#3a3a42", "#b8bcc4")
     mounted("unit_legion_captain_lysa", "unit_legion_captain_lysa_mounted", CRIMSON_D, GOLD_D)
     mounted("unit_legion_marshal", "unit_legion_marshal_mounted", "#5e626c", GOLD)
-    mounted("unit_legion_king", "unit_legion_king_mounted", "#c4c8d2", GOLD, coat=("#d8d4cc", "#b4b0a8", "#e8e4dc"), leg="#a4a8b2")
+    mounted(
+        "unit_legion_king",
+        "unit_legion_king_mounted",
+        "#c4c8d2",
+        GOLD,
+        coat=("#d8d4cc", "#b4b0a8", "#e8e4dc"),
+        leg="#a4a8b2",
+    )
 
 
 GHOUL_SKIN, GHOUL_SKIN_D = "#8f9a8a", "#6c776a"

@@ -28,14 +28,14 @@ def _look_counts():
                     tres, re.M)
     if not ext:
         raise SystemExit("gen_art: data/hero/hero.tres has no HeroLookData")
-    at = tres.index('script = ExtResource("%s")' % ext.group(1))
+    at = tres.index(f'script = ExtResource("{ext.group(1)}")')
     block = tres[at:]
     block = block[:block.index("\n\n")] if "\n\n" in block else block
     out = {}
     for key in ("walk_frames", "swing_frames", "strike_frame", "hammer_frames"):
-        m = re.search(r"^%s = (\d+)$" % key, block, re.M)
+        m = re.search(rf"^{key} = (\d+)$", block, re.M)
         if not m:
-            raise SystemExit("gen_art: data/hero/hero.tres's look has no %s" % key)
+            raise SystemExit(f"gen_art: data/hero/hero.tres's look has no {key}")
         out[key] = int(m.group(1))
     return out
 
@@ -65,7 +65,8 @@ def _sword(blade, edge, guard, pommel, length=18.0, width=1.6, extra=None):
         a.line([at(-3.5, 0), at(0, 0)], INK, 2.6)  # grip
         a.line([at(-3.5, 0), at(0, 0)], WOOD_D, 1.3)
         a.ellipse(*at(-4, 0), 1.3, 1.3, pommel, INK, 0.8)
-        a.poly([at(0.5, -width), at(length - 3, -width), at(length, 0), at(length - 3, width), at(0.5, width)], blade, INK, 1)
+        a.poly([at(0.5, -width), at(length - 3, -width), at(length, 0), at(length - 3, width),
+                at(0.5, width)], blade, INK, 1)
         a.line([at(1.5, 0), at(length - 3, 0)], edge, 0.6)
         a.line([at(0, -3.4), at(0, 3.4)], INK, 2.6)  # guard
         a.line([at(0, -3.4), at(0, 3.4)], guard, 1.3)
@@ -121,7 +122,8 @@ def _great_axe(a, at):
     a.line([at(-5, 0), at(21, 0)], INK, 3.2)
     a.line([at(-5, 0), at(21, 0)], WOOD_L, 1.8)
     for side in (1, -1):
-        a.poly([at(15, side * 1.2), at(13.5, side * 7.5), at(17.5, side * 9), at(21.5, side * 7.5), at(20, side * 1.2)], STEEL, INK, 1)
+        a.poly([at(15, side * 1.2), at(13.5, side * 7.5), at(17.5, side * 9), at(21.5, side * 7.5),
+                at(20, side * 1.2)], STEEL, INK, 1)
         a.line([at(14, side * 7.6), at(21, side * 7.6)], STEEL_L, 0.6)
 
 
@@ -173,8 +175,8 @@ POSES = {
     },
     "throw": {
         "walk": [(-30, 60, 0), (-38, 55, 0), (-22, 65, 0)],
-        "swing": [(110, 160, -1), (130, 190, -2), (10, 0, 2), (-20, 0, 1), (-35, 45, 0), (-30, 58, 0)],
-        "empty": [2, 3],
+        "swing": [(110, 160, -1), (130, 190, -2), (10, 0, 2), (-20, 0, 1), (-35, 45, 0),
+                  (-30, 58, 0)], "empty": [2, 3],
     },
 }
 HELD = {"mace": "mace", "lance": "lance", "great_axe": "great_axe", "throwing_axes": "throw"}
@@ -223,7 +225,8 @@ def _streak(a, before, at_strike, reach, thrust):
     a1 = math.atan2(-(t1[1] - sh[1]), t1[0] - sh[0])
     if a1 > a0:
         a1 -= 2 * math.pi
-    pts = [(sh[0] + r * math.cos(a0 + (a1 - a0) * k / 10), sh[1] - r * math.sin(a0 + (a1 - a0) * k / 10)) for k in range(11)]
+    pts = [(sh[0] + r * math.cos(a0 + (a1 - a0) * k / 10),
+            sh[1] - r * math.sin(a0 + (a1 - a0) * k / 10)) for k in range(11)]
     a.line(pts[5:], "#ffffff", 2.2, opacity=0.18)  # (its last half: the blow coming down)
     a.line(pts[7:], "#ffffff", 1.2, opacity=0.4)
 
@@ -252,19 +255,20 @@ def hero_arms():
     n = _look_counts()
     missing = [w for w in _weapons() if w not in WEAPONS]
     if missing:
-        raise SystemExit("gen_art: no hero arm drawn for the weapon(s) %s (tools/art/hero_look.py)" % ", ".join(missing))
+        weapons = ", ".join(missing)
+        raise SystemExit(f"gen_art: no hero arm drawn for the weapon(s) {weapons} (tools/art/hero_look.py)")
     for weapon, draw in WEAPONS.items():
         held = HELD.get(weapon, "sword")
         poses = POSES[held]
         if len(poses["walk"]) != n["walk_frames"] or len(poses["swing"]) != n["swing_frames"]:
-            raise SystemExit("gen_art: %s's arm poses don't match the frame counts in data/hero/hero.tres" % weapon)
+            raise SystemExit(f"gen_art: {weapon}'s arm poses don't match the frame counts in data/hero/hero.tres")
         for i, pose in enumerate(poses["walk"]):
-            _piece("hero_arm_%s_walk_%d" % (weapon, i), pose, draw)
+            _piece(f"hero_arm_{weapon}_walk_{i}", pose, draw)
         s = n["strike_frame"]
         for i, pose in enumerate(poses["swing"]):
             streak = (poses["swing"][s - 1], pose, REACH[held], held == "lance") if i == s and held != "throw" else None
-            _piece("hero_arm_%s_swing_%d" % (weapon, i), pose, None if i in poses.get("empty", []) else draw, streak)
+            _piece(f"hero_arm_{weapon}_swing_{i}", pose, None if i in poses.get("empty", []) else draw, streak)
     if len(HAMMER) != n["hammer_frames"]:
         raise SystemExit("gen_art: the hammer's poses don't match hammer_frames in data/hero/hero.tres")
     for i, pose in enumerate(HAMMER):
-        _piece("hero_arm_hammer_%d" % i, pose, _hammer)
+        _piece(f"hero_arm_hammer_{i}", pose, _hammer)

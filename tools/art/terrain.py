@@ -16,7 +16,8 @@ def tile_grass(i):
     a.poly(diamond(1.03), GRASS[i], stroke=None)
     for _ in range(5):
         x, y = rand_in_diamond(rng, 0.75)
-        a.ellipse(x, y, rng.uniform(8, 16), rng.uniform(4, 7), GRASS_LIGHT if rng.random() < 0.5 else GRASS_DARK, opacity=0.18)
+        a.ellipse(x, y, rng.uniform(8, 16), rng.uniform(4, 7),
+                  GRASS_LIGHT if rng.random() < 0.5 else GRASS_DARK, opacity=0.18)
     for _ in range(7):
         x, y = rand_in_diamond(rng, 0.8)
         a.line([(x - 2, y), (x - 3, y - 4)], GRASS_DARK, 1.1)
@@ -26,7 +27,7 @@ def tile_grass(i):
         for _ in range(2):
             x, y = rand_in_diamond(rng, 0.6)
             a.ellipse(x, y, 1.6, 1.6, "#b9a36a")
-    a.save("tile_grass_%d" % i, pad=0, fixed=(-66, -34, 66, 34))
+    a.save(f"tile_grass_{i}", pad=0, fixed=(-66, -34, 66, 34))
 
 
 def tile_forest():
@@ -50,7 +51,8 @@ def tile_road():
     a.poly(diamond(1.06), DIRT, stroke=None)
     for _ in range(6):
         x, y = rand_in_diamond(rng, 0.8)
-        a.ellipse(x, y, rng.uniform(5, 12), rng.uniform(2, 5), DIRT_DARK if rng.random() < 0.6 else DIRT_LIGHT, opacity=0.5)
+        a.ellipse(x, y, rng.uniform(5, 12), rng.uniform(2, 5),
+                  DIRT_DARK if rng.random() < 0.6 else DIRT_LIGHT, opacity=0.5)
     for _ in range(6):
         x, y = rand_in_diamond(rng, 0.85)
         a.ellipse(x, y, rng.uniform(1.2, 2.4), rng.uniform(1, 1.6), "#9a8866" if rng.random() < 0.5 else "#4b3a26")
@@ -67,12 +69,17 @@ def tile_desert(i):
     for _ in range(4):
         x, y = rand_in_diamond(rng, 0.7)
         w = rng.uniform(16, 30)
-        a.raw('<path d="M%s,%s q%s,-6 %s,0" fill="none" stroke="#6f5d3b" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>' % (fmt(x - w / 2), fmt(y), fmt(w / 2), fmt(w)), [(x - w / 2, y - 6), (x + w / 2, y)])
-        a.raw('<path d="M%s,%s q%s,-5 %s,0" fill="none" stroke="#a08a5c" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>' % (fmt(x - w / 2 + 2), fmt(y - 2), fmt(w / 2 - 2), fmt(w - 4)), [(x - w / 2, y - 7), (x + w / 2, y)])
+        a.raw(f'<path d="M{fmt(x - w / 2)},{fmt(y)} q{fmt(w / 2)},-6 {fmt(w)},0" fill="none" stroke="#6f5d3b" '
+              'stroke-width="1.6" stroke-linecap="round" '
+              'opacity="0.7"/>', [(x - w / 2, y - 6), (x + w / 2, y)])
+        a.raw(f'<path d="M{fmt(x - w / 2 + 2)},{fmt(y - 2)} q{fmt(w / 2 - 2)},-5 {fmt(w - 4)},0" fill="none" '
+              'stroke="#a08a5c" stroke-width="1.2" stroke-linecap="round" '
+              'opacity="0.6"/>',
+              [(x - w / 2, y - 7), (x + w / 2, y)])
     for _ in range(4):
         x, y = rand_in_diamond(rng, 0.8)
         a.ellipse(x, y, rng.uniform(1.2, 2.2), rng.uniform(0.9, 1.5), "#5e4f33")
-    a.save("tile_desert_%d" % i, pad=0, fixed=(-74, -37, 74, 37))
+    a.save(f"tile_desert_{i}", pad=0, fixed=(-74, -37, 74, 37))
 
 
 def tile_rock():
@@ -81,7 +88,8 @@ def tile_rock():
     a.poly(diamond(1.03), "#4a4740", stroke=None)
     for _ in range(8):
         x, y = rand_in_diamond(rng, 0.85)
-        a.ellipse(x, y, rng.uniform(3, 8), rng.uniform(2, 4), "#5c5850" if rng.random() < 0.5 else "#3a3833", opacity=0.8)
+        a.ellipse(x, y, rng.uniform(3, 8), rng.uniform(2, 4),
+                  "#5c5850" if rng.random() < 0.5 else "#3a3833", opacity=0.8)
     a.save("tile_rock", pad=0, fixed=(-66, -34, 66, 34))
 
 
@@ -123,7 +131,7 @@ def mountain(i):
     a.line([front, apex], "#8d887f", 1.6)
     a.line([left, apex, right], INK, 1.6)
     a.line([left, front, right], INK, 1.2)
-    a.save("mountain_%d" % i)
+    a.save(f"mountain_{i}")
 
 
 def tile_cobble(i):
@@ -144,7 +152,7 @@ def tile_cobble(i):
     for _ in range(5):  # soot and ash
         x, y = rand_in_diamond(rng, 0.75)
         a.ellipse(x, y, rng.uniform(6, 13), rng.uniform(3, 6), "#3e3b37", opacity=0.3)
-    a.save("tile_cobble_%d" % i, pad=0, fixed=(-66, -34, 66, 34))
+    a.save(f"tile_cobble_{i}", pad=0, fixed=(-66, -34, 66, 34))
 
 
 # ------------------------------------------------------------ new ground tiles
@@ -155,7 +163,8 @@ def tile_grass_dark(i):
     a.poly(diamond(1.03), ["#35502c", "#334e2b"][i], stroke=None)
     for _ in range(5):
         x, y = rand_in_diamond(rng, 0.75)
-        a.ellipse(x, y, rng.uniform(8, 16), rng.uniform(4, 7), "#41603a" if rng.random() < 0.5 else "#27401f", opacity=0.22)
+        a.ellipse(x, y, rng.uniform(8, 16), rng.uniform(4, 7),
+                  "#41603a" if rng.random() < 0.5 else "#27401f", opacity=0.22)
     for _ in range(7):
         x, y = rand_in_diamond(rng, 0.8)
         _tuft(a, x, y, "#243a1e")
@@ -163,7 +172,7 @@ def tile_grass_dark(i):
         x, y = rand_in_diamond(rng, 0.8)
         d = rng.uniform(-1.5, 1.5)
         a.line([(x - 3, y + d), (x + 3, y - d)], "#5a4630", 0.9, opacity=0.6)
-    a.save("tile_grass_dark_%d" % i, pad=0, fixed=(-66, -34, 66, 34))
+    a.save(f"tile_grass_dark_{i}", pad=0, fixed=(-66, -34, 66, 34))
 
 
 def tile_meadow(i):
@@ -172,7 +181,8 @@ def tile_meadow(i):
     a.poly(diamond(1.03), ["#4b6a31", "#4d6c33", "#4a6930"][i], stroke=None)
     for _ in range(5):
         x, y = rand_in_diamond(rng, 0.75)
-        a.ellipse(x, y, rng.uniform(8, 16), rng.uniform(4, 7), "#5f813d" if rng.random() < 0.6 else "#3d5a28", opacity=0.22)
+        a.ellipse(x, y, rng.uniform(8, 16), rng.uniform(4, 7),
+                  "#5f813d" if rng.random() < 0.6 else "#3d5a28", opacity=0.22)
     for _ in range(7):
         x, y = rand_in_diamond(rng, 0.8)
         _tuft(a, x, y, "#39552a")
@@ -181,7 +191,7 @@ def tile_meadow(i):
         col = rng.choice(["#ece6d0", "#e2c24a", "#9a7ac8", "#ece6d0"])
         a.line([(x, y + 2.5), (x, y)], "#39552a", 0.9)
         a.ellipse(x, y, 1.6, 1.3, col, "#2a3a1c", 0.5)
-    a.save("tile_meadow_%d" % i, pad=0, fixed=(-66, -34, 66, 34))
+    a.save(f"tile_meadow_{i}", pad=0, fixed=(-66, -34, 66, 34))
 
 
 def tile_heath(i):
@@ -190,7 +200,8 @@ def tile_heath(i):
     a.poly(diamond(1.03), ["#4f4b31", "#524d32"][i], stroke=None)
     for _ in range(6):
         x, y = rand_in_diamond(rng, 0.75)
-        a.ellipse(x, y, rng.uniform(8, 15), rng.uniform(4, 7), "#5d5b37" if rng.random() < 0.5 else "#3f3a26", opacity=0.35)
+        a.ellipse(x, y, rng.uniform(8, 15), rng.uniform(4, 7),
+                  "#5d5b37" if rng.random() < 0.5 else "#3f3a26", opacity=0.35)
     for _ in range(4):
         x, y = rand_in_diamond(rng, 0.8)
         _tuft(a, x, y, "#3a3a24")
@@ -205,7 +216,7 @@ def tile_heath(i):
         x, y = rand_in_diamond(rng, 0.7)
         a.ellipse(x, y, 2.8, 1.8, "#86827a", INK, 0.8)
         a.ellipse(x - 0.8, y - 0.6, 1.2, 0.6, "#a8a49a")
-    a.save("tile_heath_%d" % i, pad=0, fixed=(-66, -34, 66, 34))
+    a.save(f"tile_heath_{i}", pad=0, fixed=(-66, -34, 66, 34))
 
 
 def tile_swamp(i):
@@ -214,7 +225,8 @@ def tile_swamp(i):
     a.poly(diamond(1.03), ["#3b4527", "#394326"][i], stroke=None)
     for _ in range(6):
         x, y = rand_in_diamond(rng, 0.75)
-        a.ellipse(x, y, rng.uniform(8, 15), rng.uniform(4, 7), "#2e381f" if rng.random() < 0.6 else "#4a532e", opacity=0.4)
+        a.ellipse(x, y, rng.uniform(8, 15), rng.uniform(4, 7),
+                  "#2e381f" if rng.random() < 0.6 else "#4a532e", opacity=0.4)
     pools = [(-0.12, 0.05)] if i == 0 else [(0.15, -0.12), (-0.2, 0.18)]
     for (gx, gy) in pools:
         x, y = P(gx + rng.uniform(-0.05, 0.05), gy + rng.uniform(-0.05, 0.05))
@@ -231,7 +243,7 @@ def tile_swamp(i):
     for _ in range(5):
         x, y = rand_in_diamond(rng, 0.8)
         _tuft(a, x, y, "#2c381d")
-    a.save("tile_swamp_%d" % i, pad=0, fixed=(-66, -34, 66, 34))
+    a.save(f"tile_swamp_{i}", pad=0, fixed=(-66, -34, 66, 34))
 
 
 def tile_ash(i):
@@ -240,7 +252,8 @@ def tile_ash(i):
     a.poly(diamond(1.03), ["#55524d", "#524f4a"][i], stroke=None)
     for _ in range(7):
         x, y = rand_in_diamond(rng, 0.75)
-        a.ellipse(x, y, rng.uniform(7, 15), rng.uniform(3, 6), "#48453f" if rng.random() < 0.6 else "#63605a", opacity=0.5)
+        a.ellipse(x, y, rng.uniform(7, 15), rng.uniform(3, 6),
+                  "#48453f" if rng.random() < 0.6 else "#63605a", opacity=0.5)
     for _ in range(9):  # cinders
         x, y = rand_in_diamond(rng, 0.82)
         a.ellipse(x, y, rng.uniform(1.2, 2.8), rng.uniform(0.8, 1.6), "#2c2a27", opacity=0.85)
@@ -252,7 +265,7 @@ def tile_ash(i):
         x, y = rand_in_diamond(rng, 0.5)
         a.ellipse(x, y, 4, 2.4, "#e0602a", opacity=0.15)
         a.ellipse(x, y, 0.8, 0.6, "#d8782a", opacity=0.8)
-    a.save("tile_ash_%d" % i, pad=0, fixed=(-66, -34, 66, 34))
+    a.save(f"tile_ash_{i}", pad=0, fixed=(-66, -34, 66, 34))
 
 
 def tile_forest_oak():
@@ -301,12 +314,13 @@ def tile_water(i):
     a.poly(diamond(1.13), "#1f3a4a", stroke=None)  # (overlaps its neighbours: no seams)
     for _ in range(5):
         x, y = rand_in_diamond(rng, 0.7)
-        a.ellipse(x, y, rng.uniform(10, 18), rng.uniform(4, 7), "#1a3140" if rng.random() < 0.6 else "#27465a", opacity=0.5)
+        a.ellipse(x, y, rng.uniform(10, 18), rng.uniform(4, 7),
+                  "#1a3140" if rng.random() < 0.6 else "#27465a", opacity=0.5)
     for _ in range(3 + i):
         x, y = rand_in_diamond(rng, 0.7)
         w = rng.uniform(8, 14)
         _arc(a, x, y, w, 2.5, "#3f6a7c", 1.2, 0.55)
-    a.save("tile_water_%d" % i, pad=0, fixed=(-74, -37, 74, 37))
+    a.save(f"tile_water_{i}", pad=0, fixed=(-74, -37, 74, 37))
 
 
 SHALLOW = "#3b6a6a"
@@ -321,7 +335,8 @@ def tile_shallow():
         a.ellipse(x, y, rng.uniform(9, 16), rng.uniform(4, 7), "#6d8a72", opacity=0.3)
     for _ in range(7):
         x, y = rand_in_diamond(rng, 0.8)
-        a.ellipse(x, y, rng.uniform(1.3, 2.6), rng.uniform(0.9, 1.6), "#58766e" if rng.random() < 0.5 else "#7a9486", opacity=0.75)
+        a.ellipse(x, y, rng.uniform(1.3, 2.6), rng.uniform(0.9, 1.6),
+                  "#58766e" if rng.random() < 0.5 else "#7a9486", opacity=0.75)
     for _ in range(3):
         x, y = rand_in_diamond(rng, 0.7)
         _arc(a, x, y, rng.uniform(8, 13), 2.2, "#8ab8b0", 1.1, 0.45)
@@ -371,7 +386,8 @@ def tile_ford():
         a.ellipse(x, y, rng.uniform(9, 16), rng.uniform(4, 7), "#6d8a72", opacity=0.35)
     for _ in range(26):  # gravel bed
         x, y = rand_in_diamond(rng, 0.9)
-        a.ellipse(x, y, rng.uniform(0.9, 1.9), rng.uniform(0.7, 1.2), rng.choice(["#8a8676", "#6a6a60", "#9c9888"]), opacity=0.85)
+        a.ellipse(x, y, rng.uniform(0.9, 1.9), rng.uniform(0.7, 1.2),
+                  rng.choice(["#8a8676", "#6a6a60", "#9c9888"]), opacity=0.85)
     a.poly(diamond(0.8), "#8a8a74", stroke=None, opacity=0.25)  # a paler gravel bank under the stones
     for gx in (-0.33, 0.0, 0.33):  # flat stepping stones in a grid: reads as a path both ways
         for gy in (-0.33, 0.0, 0.33):
@@ -394,7 +410,8 @@ def tile_road_pass():
     a.poly(diamond(1.06), base, stroke=None)
     for _ in range(6):
         x, y = rand_in_diamond(rng, 0.8)
-        a.ellipse(x, y, rng.uniform(5, 12), rng.uniform(2, 5), "#574f44" if rng.random() < 0.6 else "#7e7667", opacity=0.55)
+        a.ellipse(x, y, rng.uniform(5, 12), rng.uniform(2, 5),
+                  "#574f44" if rng.random() < 0.6 else "#7e7667", opacity=0.55)
     for _ in range(16):
         x, y = rand_in_diamond(rng, 0.88)
         a.ellipse(x, y, rng.uniform(0.9, 2.0), rng.uniform(0.7, 1.3), rng.choice(["#9a9486", "#4a443b", "#857e70"]))
@@ -417,7 +434,8 @@ def tile_foam():
             t = rng.uniform(0, 0.06)
             while t < 1:
                 t1 = min(1, t + rng.uniform(0.1, 0.24))
-                a.line([(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t), (x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1)], "#e6efe8", sw, opacity=op)
+                a.line([(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t), (x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1)],
+                       "#e6efe8", sw, opacity=op)
                 t = t1 + rng.uniform(0.04, 0.1)
     for _ in range(10):
         k = rng.randrange(4)
@@ -460,7 +478,8 @@ def bridge(style, axis):
         return [Q(u, v, ztop(u)) for u in uu] + [Q(u, v, zbot(u)) for u in reversed(uu)]
 
     # shadow on the water
-    a.poly([Q(-0.5, -hw + 0.06, 0), Q(0.5, -hw + 0.06, 0), Q(0.5, hw + 0.12, 0), Q(-0.5, hw + 0.12, 0)], "#000", stroke=None, opacity=0.25)
+    a.poly([Q(-0.5, -hw + 0.06, 0), Q(0.5, -hw + 0.06, 0), Q(0.5, hw + 0.12, 0), Q(-0.5, hw + 0.12, 0)], "#000",
+           stroke=None, opacity=0.25)
 
     if style == "stone":
         sl, sr, st = ("#7a766e", "#5c5953", "#8e8a82")
@@ -489,12 +508,14 @@ def bridge(style, axis):
             a.line([Q(u, hw, -2), Q(u, hw, prof(u) + 6)], "#46433f", 1.0)
         a.line([Q(u, hw, prof(u) + 1) for u in us], "#46433f", 0.9)  # coping course
         a.poly(strip(hw - 0.06, hw, 6, 6), st, INK, 1.1)
-        a.poly([Q(0.5, -hw, prof(0.5)), Q(0.5, hw, prof(0.5)), Q(0.5, hw, -2), Q(0.5, -hw, -2)], sr if lit else sl, INK, 1.1)
-        a.poly([Q(0.5, hw - 0.06, prof(0.5) + 6), Q(0.5, hw, prof(0.5) + 6), Q(0.5, hw, prof(0.5)), Q(0.5, hw - 0.06, prof(0.5))], sr if lit else sl, INK, 1.1)
+        a.poly([Q(0.5, -hw, prof(0.5)), Q(0.5, hw, prof(0.5)), Q(0.5, hw, -2),
+                Q(0.5, -hw, -2)], sr if lit else sl, INK, 1.1)
+        a.poly([Q(0.5, hw - 0.06, prof(0.5) + 6), Q(0.5, hw, prof(0.5) + 6), Q(0.5, hw, prof(0.5)),
+                Q(0.5, hw - 0.06, prof(0.5))], sr if lit else sl, INK, 1.1)
         for (u, v) in [(-0.2, -0.1), (0.15, 0.12), (0.3, -0.15)]:
             x, y = Q(u, v, prof(u))
             a.ellipse(x, y, 3, 1.3, "#5a6a40", opacity=0.6)  # a little moss
-        a.save("bridge_%s_%s" % (style, axis))
+        a.save(f"bridge_{style}_{axis}")
         return
 
     pal = {"timber": (["#6e5a40", "#665236", "#76603f", "#6a6050"], WOOD, WOOD_D, WOOD_L),
@@ -544,12 +565,14 @@ def bridge(style, axis):
             a.line([Q(u, v, z0), Q(u, v, z1)], post_c if near else post_d, 2.0)
             if style == "charred":
                 x, y = Q(u, v, z1)
-                a.poly([(x - 1.6, y + 1), (x - 0.5, y - 2.5), (x + 0.4, y), (x + 1.6, y - 1.5), (x + 1.6, y + 1)], "#1a1512", stroke=None)
+                a.poly([(x - 1.6, y + 1), (x - 0.5, y - 2.5), (x + 0.4, y), (x + 1.6, y - 1.5),
+                        (x + 1.6, y + 1)], "#1a1512", stroke=None)
             tops.append((u, z1))
         if style == "rope":
             for (u0, z0), (u1, z1) in zip(tops, tops[1:]):
                 for dz in (0, -6):
-                    pts = [Q(u0 + (u1 - u0) * t, v, z0 + dz - 1 + (z1 - z0) * t - 3.5 * math.sin(math.pi * t)) for t in [k / 6 for k in range(7)]]
+                    pts = [Q(u0 + (u1 - u0) * t, v, z0 + dz - 1 + (z1 - z0) * t - 3.5 * math.sin(math.pi * t))
+                           for t in [k / 6 for k in range(7)]]
                     a.line(pts, INK, 2.0)
                     a.line(pts, "#d6c89c", 1.0)
             for (u, z) in tops:
@@ -567,7 +590,8 @@ def bridge(style, axis):
         else:
             u0, u1 = tops[0][0], tops[-1][0]
             sag = 2.5 if style == "stilts" else 0
-            pts = [Q(u0 + (u1 - u0) * t, v, prof(u0 + (u1 - u0) * t) + tops[0][1] - prof(u0) - 2 - sag * math.sin(math.pi * t))
+            pts = [Q(u0 + (u1 - u0) * t, v,
+                     prof(u0 + (u1 - u0) * t) + tops[0][1] - prof(u0) - 2 - sag * math.sin(math.pi * t))
                    for t in [k / 8 for k in range(9)]]
             a.line(pts, INK, 3.4)
             a.line(pts, post_l if near else post_c, 1.8)
@@ -589,10 +613,12 @@ def bridge(style, axis):
         if style == "charred" and k in (3, 8):
             vj1 -= rng.uniform(0.08, 0.16)  # burnt off short
         col = rng.choice(planks)
-        pts = [Q(u0, vj0, prof(u0) + dz), Q(u1, vj0, prof(u1) + dz), Q(u1, vj1, prof(u1) + dz), Q(u0, vj1, prof(u0) + dz)]
+        pts = [Q(u0, vj0, prof(u0) + dz), Q(u1, vj0, prof(u1) + dz), Q(u1, vj1, prof(u1) + dz),
+               Q(u0, vj1, prof(u0) + dz)]
         a.poly(pts, col, INK, 0.9)
         # plank edge face on the near side
-        a.poly([Q(u0, vj1, prof(u0) + dz), Q(u1, vj1, prof(u1) + dz), Q(u1, vj1, prof(u1) + dz - 2), Q(u0, vj1, prof(u0) + dz - 2)], front_c, INK, 0.7)
+        a.poly([Q(u0, vj1, prof(u0) + dz), Q(u1, vj1, prof(u1) + dz), Q(u1, vj1, prof(u1) + dz - 2),
+                Q(u0, vj1, prof(u0) + dz - 2)], front_c, INK, 0.7)
         if style == "charred" and rng.random() < 0.6:
             x, y = Q((u0 + u1) / 2, rng.uniform(-0.1, 0.1), prof(u0) + dz)
             a.line([(x - 3, y), (x + 3, y - 1)], "#5a4e44", 0.8, opacity=0.8)
@@ -614,7 +640,7 @@ def bridge(style, axis):
             a.ellipse(x, y, 1.6, 0.8, "#6a655e", opacity=0.7)
 
     railing(hw - 0.02, True)
-    a.save("bridge_%s_%s" % (style, axis))
+    a.save(f"bridge_{style}_{axis}")
 
 
 def tile_village_path():
@@ -626,6 +652,7 @@ def tile_village_path():
     for _ in range(9):
         x, y = rand_in_diamond(rng, 0.7)
         w, hh = rng.uniform(8, 13), rng.uniform(4, 6)
-        a.poly([(x - w, y), (x - w * 0.3, y - hh), (x + w * 0.8, y - hh * 0.8), (x + w, y + 1), (x + w * 0.2, y + hh * 0.7), (x - w * 0.7, y + hh * 0.6)],
+        a.poly([(x - w, y), (x - w * 0.3, y - hh), (x + w * 0.8, y - hh * 0.8), (x + w, y + 1),
+                (x + w * 0.2, y + hh * 0.7), (x - w * 0.7, y + hh * 0.6)],
                rng.choice(["#8d877c", "#7f796f", "#958f83"]), "#4b4438", 1.0)
     a.save("tile_village_path", pad=0, fixed=(-72, -36, 72, 36))

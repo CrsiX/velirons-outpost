@@ -23,7 +23,8 @@ def builder():
             a.poly([(-5, -12), (5, -12), (4, -23), (-4, -23)], "#7a5a38", INK, 1)
 
     def hat(a):
-        a.raw('<path d="M-7,-35 Q-6,-42 0,-42 Q7,-42 7,-35 Z" fill="#5c5448" stroke="%s" stroke-width="1.3"/>' % INK, [(-8, -43), (8, -34)])
+        a.raw(f'<path d="M-7,-35 Q-6,-42 0,-42 Q7,-42 7,-35 Z" fill="#5c5448" stroke="{INK}" stroke-width="1.3"/>',
+              [(-8, -43), (8, -34)])
         a.line([(-8, -35), (9, -35)], INK, 2)
     person("unit_builder", ("#7a6048", "#5f4a37"), hat=hat, extra=extra)
 
@@ -40,7 +41,8 @@ def farmer():
 
     def hat(a):
         a.ellipse(0, -38, 11, 3.2, "#b8a060", INK, 1.2)
-        a.raw('<path d="M-5,-38 Q-4,-45 0,-45 Q4,-45 5,-38 Z" fill="#c9b070" stroke="%s" stroke-width="1.2"/>' % INK, [(-6, -46), (6, -37)])
+        a.raw(f'<path d="M-5,-38 Q-4,-45 0,-45 Q4,-45 5,-38 Z" fill="#c9b070" stroke="{INK}" stroke-width="1.2"/>',
+              [(-6, -46), (6, -37)])
     person("unit_farmer", ("#566a3a", "#43532d"), hat=hat, extra=extra)
 
 
@@ -65,8 +67,10 @@ def archer():
         else:
             a.poly([(-7, -24), (7, -18), (7, -15), (-7, -21)], CRIMSON, INK, 0.8)  # sash
             a.line([(4, -21), (11, -22)], INK, 4)
-            a.raw('<path d="M9,-38 Q19,-22 9,-6" fill="none" stroke="%s" stroke-width="3.4" stroke-linecap="round"/>' % INK, [(8, -39), (18, -5)])
-            a.raw('<path d="M9,-38 Q19,-22 9,-6" fill="none" stroke="%s" stroke-width="1.8" stroke-linecap="round"/>' % "#8a5a30", [(8, -39), (18, -5)])
+            a.raw(f'<path d="M9,-38 Q19,-22 9,-6" fill="none" stroke="{INK}" stroke-width="3.4" '
+                  'stroke-linecap="round"/>', [(8, -39), (18, -5)])
+            a.raw('<path d="M9,-38 Q19,-22 9,-6" fill="none" stroke="#8a5a30" stroke-width="1.8" '
+                  'stroke-linecap="round"/>', [(8, -39), (18, -5)])
             a.line([(9, -38), (9, -6)], "#d8d0b8", 0.8)
     person("unit_archer", ("#33472f", "#263623"), hood="#2c3f29", extra=extra)
 
@@ -75,7 +79,8 @@ def gatherer():
     """Hunter-like villager without a bow: feathered cap, leather jerkin, knife, big sack."""
     def extra(a, layer):
         if layer == "back":
-            a.raw('<path d="M-15,-12 Q-17,-30 -8,-30 L-4,-28 Q-2,-14 -6,-10 Z" fill="#8a7248" stroke="%s" stroke-width="1.2" stroke-linejoin="round"/>' % INK, [(-18, -31), (-2, -10)])
+            a.raw(f'<path d="M-15,-12 Q-17,-30 -8,-30 L-4,-28 Q-2,-14 -6,-10 Z" fill="#8a7248" stroke="{INK}" '
+                  'stroke-width="1.2" stroke-linejoin="round"/>', [(-18, -31), (-2, -10)])
             a.line([(-12, -29), (-6, -27)], "#5a4a30", 1.4)
         else:
             a.poly([(-6, -12), (6, -12), (5, -26), (-5, -26)], "#6a5236", INK, 1)  # leather jerkin
@@ -85,9 +90,11 @@ def gatherer():
             a.line([(9, -15.5), (11, -14.5)], "#3a2c1c", 3)
 
     def hat(a):
-        a.raw('<path d="M-7,-35 Q-5,-43 1,-42 Q8,-41 8,-35 Z" fill="#4a5a36" stroke="%s" stroke-width="1.3"/>' % INK, [(-8, -44), (9, -34)])
+        a.raw(f'<path d="M-7,-35 Q-5,-43 1,-42 Q8,-41 8,-35 Z" fill="#4a5a36" stroke="{INK}" stroke-width="1.3"/>',
+              [(-8, -44), (9, -34)])
         a.line([(-8, -35), (10, -35)], INK, 1.8)
-        a.raw('<path d="M5,-39 Q13,-48 18,-50 Q13,-43 7,-37 Z" fill="#b8402e" stroke="%s" stroke-width="1"/>' % INK, [(4, -51), (19, -36)])
+        a.raw(f'<path d="M5,-39 Q13,-48 18,-50 Q13,-43 7,-37 Z" fill="#b8402e" stroke="{INK}" stroke-width="1"/>',
+              [(4, -51), (19, -36)])
     person("unit_gatherer", ("#56643a", "#434f2d"), hat=hat, extra=extra)
 
 
@@ -106,9 +113,11 @@ def forester():
             a.line([(19, -41), (20, -32)], "#d8d8d8", 1.2)
 
     def hat(a):
-        a.raw('<path d="M-7,-34 Q-7,-43 0,-43 Q7,-43 7,-34 Z" fill="#3a4a2a" stroke="%s" stroke-width="1.3"/>' % INK, [(-8, -44), (8, -33)])
+        a.raw(f'<path d="M-7,-34 Q-7,-43 0,-43 Q7,-43 7,-34 Z" fill="#3a4a2a" stroke="{INK}" stroke-width="1.3"/>',
+              [(-8, -44), (8, -33)])
         a.line([(-7.5, -34.5), (7.5, -34.5)], INK, 2)
-        a.raw('<path d="M-6,-30 Q0,-24 6,-30 Q4,-26 0,-25 Q-4,-26 -6,-30Z" fill="#6a4a2a"/>', [(-6, -31), (6, -24)])  # beard
+        # beard
+        a.raw('<path d="M-6,-30 Q0,-24 6,-30 Q4,-26 0,-25 Q-4,-26 -6,-30Z" fill="#6a4a2a"/>', [(-6, -31), (6, -24)])
     person("unit_forester", ("#4a3a2a", "#3a2c1e"), hat=hat, extra=extra)
 
 
@@ -124,8 +133,10 @@ def trader():
             a.line([(-12.5, -18), (-9.5, -18.5)], "#6a5a40", 0.8)
 
     def hat(a):
-        a.raw('<path d="M-8,-37 Q0,-41 8,-37 Q4,-35.5 0,-35.5 Q-4,-35.5 -8,-37Z" fill="#5a4630" stroke="%s" stroke-width="1.2"/>' % INK, [(-9, -42), (9, -34)])
-        a.raw('<path d="M-5,-37 Q-4,-44 0,-44 Q4,-44 5,-37Z" fill="#6a5238" stroke="%s" stroke-width="1.2"/>' % INK, [(-6, -45), (6, -36)])
+        a.raw(f'<path d="M-8,-37 Q0,-41 8,-37 Q4,-35.5 0,-35.5 Q-4,-35.5 -8,-37Z" fill="#5a4630" stroke="{INK}" '
+              'stroke-width="1.2"/>', [(-9, -42), (9, -34)])
+        a.raw(f'<path d="M-5,-37 Q-4,-44 0,-44 Q4,-44 5,-37Z" fill="#6a5238" stroke="{INK}" stroke-width="1.2"/>',
+              [(-6, -45), (6, -36)])
         a.line([(-4.5, -38.5), (4.5, -38.5)], GOLD, 1.4)
     person("unit_trader", ("#3e5a3a", "#2e4630"), hat=hat, extra=extra)
 
@@ -166,7 +177,7 @@ def trade_carts():
     """The merchants' neutral cart, and one in each village's colour."""
     trade_cart("unit_trade_cart", "#8a7a5a")
     for i, col in enumerate(village_colors()):
-        trade_cart("unit_trade_cart_c%d" % i, col)
+        trade_cart(f"unit_trade_cart_c{i}", col)
 
 
 def merchant():
@@ -181,10 +192,13 @@ def merchant():
             a.ellipse(10, -8.5, 1.5, 2, "#fff4c0")
 
     def hat(a):
-        a.raw('<path d="M-11,-36 Q0,-40 11,-36 Q6,-34 0,-34 Q-6,-34 -11,-36Z" fill="#3a2e22" stroke="%s" stroke-width="1.2"/>' % INK, [(-12, -41), (12, -33)])
-        a.raw('<path d="M-6,-36 Q-5,-44 0,-44 Q5,-44 6,-36Z" fill="#4a3a2a" stroke="%s" stroke-width="1.2"/>' % INK, [(-7, -45), (7, -35)])
+        a.raw(f'<path d="M-11,-36 Q0,-40 11,-36 Q6,-34 0,-34 Q-6,-34 -11,-36Z" fill="#3a2e22" stroke="{INK}" '
+              'stroke-width="1.2"/>', [(-12, -41), (12, -33)])
+        a.raw(f'<path d="M-6,-36 Q-5,-44 0,-44 Q5,-44 6,-36Z" fill="#4a3a2a" stroke="{INK}" stroke-width="1.2"/>',
+              [(-7, -45), (7, -35)])
         a.line([(-5.5, -37.5), (5.5, -37.5)], CRIMSON, 1.6)
-        a.raw('<path d="M-4,-29 Q0,-25 4,-29 Q3,-27 0,-26.5 Q-3,-27 -4,-29Z" fill="#6a4a30"/>', [(-4, -30), (4, -26)])  # beard
+        # beard
+        a.raw('<path d="M-4,-29 Q0,-25 4,-29 Q3,-27 0,-26.5 Q-3,-27 -4,-29Z" fill="#6a4a30"/>', [(-4, -30), (4, -26)])
     person("unit_merchant", ("#5a4630", "#46361f"), hat=hat, extra=extra)
 
 
@@ -198,7 +212,9 @@ def guild_master():
             a.line([(4, -16.5), (10, -17)], "#e8dcc0", 0.8)
 
     def hat(a):
-        a.raw('<path d="M-6,-34 Q-7,-42 0,-41 Q6,-42 6,-35 Q4,-39 0,-39 Q-4,-39 -6,-34Z" fill="#8a8478" stroke="%s" stroke-width="1.1"/>' % INK, [(-7, -43), (7, -33)])
+        a.raw('<path d="M-6,-34 Q-7,-42 0,-41 Q6,-42 6,-35 Q4,-39 0,-39 Q-4,-39 -6,-34Z" fill="#8a8478" '
+              f'stroke="{INK}" '
+              'stroke-width="1.1"/>', [(-7, -43), (7, -33)])
         a.ellipse(-4, -40, 3, 2.6, "#8a8478", INK, 1)  # the bun
     person("unit_guildmaster", ("#2f3e5a", "#243048"), hat=hat, skin="#d8b08c", robe=True, extra=extra)
 
@@ -235,7 +251,8 @@ def priest_person():
             a.line([(-2, -19.5), (2, -19.5)], GOLD, 1.2)
 
     def hat(a):
-        a.raw('<path d="M-6,-31 Q-7,-37 -4,-37 M6,-32 Q7,-37 4,-37" fill="none" stroke="#b8b4ac" stroke-width="2.6"/>', [(-8, -38), (8, -30)])
+        a.raw('<path d="M-6,-31 Q-7,-37 -4,-37 M6,-32 Q7,-37 4,-37" fill="none" stroke="#b8b4ac" stroke-width="2.6"/>',
+              [(-8, -38), (8, -30)])
     person("unit_priest", ("#26242a", "#1a181e"), hat=hat, skin="#d4a888", robe=True, extra=extra)
 
 
@@ -251,8 +268,17 @@ def eldest_priest_person():
             a.line([(-2.5, -19.5), (2.5, -19.5)], GOLD, 1.4)
 
     def hat(a):
-        a.raw('<path d="M-5.5,-36.5 Q0,-39 5.5,-36.5" fill="none" stroke="#f0ece2" stroke-width="2.4"/>', [(-6, -40), (6, -35)])
-    person("unit_eldest_priest", ("#26324a", "#1c2638"), hood="#26324a", hat=hat, skin="#d6ae8e", robe=True, extra=extra)
+        a.raw('<path d="M-5.5,-36.5 Q0,-39 5.5,-36.5" fill="none" stroke="#f0ece2" stroke-width="2.4"/>',
+              [(-6, -40), (6, -35)])
+    person(
+        "unit_eldest_priest",
+        ("#26324a", "#1c2638"),
+        hood="#26324a",
+        hat=hat,
+        skin="#d6ae8e",
+        robe=True,
+        extra=extra,
+    )
 
 
 def princess():
@@ -265,7 +291,9 @@ def princess():
             a.line([(-5, -26), (5, -26)], "#c8ccd8", 1.2)
 
     def hat(a):
-        a.raw('<path d="M-6,-33 Q-7,-41 0,-41 Q7,-41 6,-33 Q5,-38 0,-38 Q-5,-38 -6,-33Z" fill="#b0582a" stroke="%s" stroke-width="1.1"/>' % INK, [(-7, -42), (7, -32)])
+        a.raw('<path d="M-6,-33 Q-7,-41 0,-41 Q7,-41 6,-33 Q5,-38 0,-38 Q-5,-38 -6,-33Z" fill="#b0582a" '
+              f'stroke="{INK}" '
+              'stroke-width="1.1"/>', [(-7, -42), (7, -32)])
         a.line([(-5.5, -37.5), (5.5, -37.5)], "#d8dce8", 1.4)
         a.ellipse(0, -38, 1.2, 1.2, "#7ab0ff")
     person("unit_princess", ("#243a6a", "#1a2c52"), hat=hat, skin="#e0bc9c", robe=True, extra=extra)
@@ -286,7 +314,8 @@ def legion_footman():
             a.ellipse(7, -18, 2, 2.3, "#8a8e96", INK, 0.8)
 
     def hat(a):
-        a.raw('<path d="M-6.5,-31 Q-7,-41 0,-41 Q7,-41 6.5,-31 L4,-31 L4,-34 L-4,-34 L-4,-31Z" fill="#7a7e86" stroke="%s" stroke-width="1.2"/>' % INK, [(-7, -42), (7, -30)])
+        a.raw('<path d="M-6.5,-31 Q-7,-41 0,-41 Q7,-41 6.5,-31 L4,-31 L4,-34 L-4,-34 L-4,-31Z" fill="#7a7e86" '
+              f'stroke="{INK}" stroke-width="1.2"/>', [(-7, -42), (7, -30)])
         a.line([(-1, -34), (-1, -29)], "#5a5e66", 1.4)  # nose guard
         a.ellipse(3, -33, 1.1, 0.8, "#d8e0f0")  # empty, pale eye
     person("unit_legion_footman", ("#4a4c54", "#3a3c44"), hat=hat, skin="#c4c6c8", extra=extra)
@@ -300,7 +329,8 @@ def legion_captain(name, plume, hair=None):
         if layer == "back":
             a.poly([(-7, -27), (-12, -2), (0, -4), (6, -27)], "#2a2a30", INK, 1.2)  # cloak
             if hair:
-                a.raw('<path d="M-5,-33 Q-11,-28 -9,-19 Q-8,-24 -4,-29Z" fill="%s" stroke="%s" stroke-width="1"/>' % (hair, INK), [(-11, -34), (-3, -18)])
+                a.raw(f'<path d="M-5,-33 Q-11,-28 -9,-19 Q-8,-24 -4,-29Z" fill="{hair}" stroke="{INK}" '
+                      'stroke-width="1"/>', [(-11, -34), (-3, -18)])
         else:
             a.poly([(-6, -12), (6, -12), (5, -26), (-5, -26)], "#5a4448", INK, 1)
             a.line([(-5, -24), (5, -24)], GOLD_D, 1.4)  # a captain's sash
@@ -309,22 +339,23 @@ def legion_captain(name, plume, hair=None):
             a.poly([(11, -33), (13, -31), (21, -46), (20, -47)], "#c8ccd4", INK, 0.9)
 
     def hat(a):
-        a.raw('<path d="M-6.5,-31 Q-7,-41 0,-41 Q7,-41 6.5,-31 L4,-31 L4,-34 L-4,-34 L-4,-31Z" fill="#8a8e96" stroke="%s" stroke-width="1.2"/>' % INK, [(-7, -42), (7, -30)])
+        a.raw('<path d="M-6.5,-31 Q-7,-41 0,-41 Q7,-41 6.5,-31 L4,-31 L4,-34 L-4,-34 L-4,-31Z" fill="#8a8e96" '
+              f'stroke="{INK}" stroke-width="1.2"/>', [(-7, -42), (7, -30)])
         a.line([(-1, -34), (-1, -29)], "#5a5e66", 1.4)
-        a.raw('<path d="M0,-41 Q-4,-50 -12,-49 Q-6,-46 -4,-41Z" fill="%s" stroke="%s" stroke-width="1"/>' % (plume, INK), [(-13, -51), (1, -40)])
+        a.raw(f'<path d="M0,-41 Q-4,-50 -12,-49 Q-6,-46 -4,-41Z" fill="{plume}" stroke="{INK}" '
+              'stroke-width="1"/>', [(-13, -51), (1, -40)])
         a.ellipse(3, -33, 1.1, 0.8, "#d8e0f0")
     person(name, ("#3a3a42", "#2c2c34"), hat=hat, skin="#c4c6c8", extra=extra)
 
 
-LEGION_HELM = '<path d="M-6.5,-31 Q-7,-41 0,-41 Q7,-41 6.5,-31 L4,-31 L4,-34 L-4,-34 L-4,-31Z" fill="%s" stroke="%s" stroke-width="1.2"/>'
-
-
 def _legion_hat(steel="#7a7e86", plume=None):
     def hat(a):
-        a.raw(LEGION_HELM % (steel, INK), [(-7, -42), (7, -30)])
+        a.raw(f'<path d="M-6.5,-31 Q-7,-41 0,-41 Q7,-41 6.5,-31 L4,-31 L4,-34 L-4,-34 L-4,-31Z" fill="{steel}" '
+              f'stroke="{INK}" stroke-width="1.2"/>', [(-7, -42), (7, -30)])
         a.line([(-1, -34), (-1, -29)], "#5a5e66", 1.4)  # nose guard
         if plume:
-            a.raw('<path d="M0,-41 Q-4,-50 -12,-49 Q-6,-46 -4,-41Z" fill="%s" stroke="%s" stroke-width="1"/>' % (plume, INK), [(-13, -51), (1, -40)])
+            a.raw(f'<path d="M0,-41 Q-4,-50 -12,-49 Q-6,-46 -4,-41Z" fill="{plume}" stroke="{INK}" '
+                  'stroke-width="1"/>', [(-13, -51), (1, -40)])
         a.ellipse(3, -33, 1.1, 0.8, "#d8e0f0")  # empty, pale eye
     return hat
 
@@ -342,8 +373,10 @@ def legion_archer():
             a.poly([(-6, -12), (6, -12), (5, -26), (-5, -26)], "#6a4e50", INK, 1)  # faded tabard
             a.line([(0, -26), (0, -12)], "#5a4446", 1)
             a.line([(4, -22), (10, -21)], INK, 3.4)  # bow arm
-            a.raw('<path d="M10,-40 Q17,-22 10,-4" fill="none" stroke="%s" stroke-width="3.2"/>' % INK, [(9, -41), (17, -3)])
-            a.raw('<path d="M10,-40 Q17,-22 10,-4" fill="none" stroke="%s" stroke-width="1.8"/>' % "#6a5038", [(9, -41), (17, -3)])
+            a.raw(f'<path d="M10,-40 Q17,-22 10,-4" fill="none" stroke="{INK}" stroke-width="3.2"/>',
+                  [(9, -41), (17, -3)])
+            a.raw('<path d="M10,-40 Q17,-22 10,-4" fill="none" stroke="#6a5038" stroke-width="1.8"/>',
+                  [(9, -41), (17, -3)])
             a.line([(10, -40), (10, -4)], "#d8d4c8", 0.7)  # string
     person("unit_legion_archer", ("#4a4c54", "#3a3c44"), hat=_legion_hat(), skin="#c4c6c8", extra=extra)
 
@@ -377,7 +410,8 @@ def legion_banner():
             a.line([(-12, -62), (6, -62)], WOOD_D, 1.8)  # crossbar
             a.poly([(-11, -62), (5, -62), (5, -36), (-3, -40), (-11, -36)], "#d4d6dc", INK, 1.2)  # the pale banner
             a.poly([(-11, -62), (-3, -62), (-3, -40), (-11, -36)], "#c0c3ca", stroke=None)
-            a.poly([(-7, -54), (-5, -57), (-3, -54), (-1, -57), (1, -54), (1, -50), (-7, -50)], "#8a8e9a", INK, 0.6)  # a faded crown
+            # a faded crown
+            a.poly([(-7, -54), (-5, -57), (-3, -54), (-1, -57), (1, -54), (1, -50), (-7, -50)], "#8a8e9a", INK, 0.6)
             a.line([(-11, -62), (5, -62)], INK, 1.2)
         else:
             a.poly([(-6, -12), (6, -12), (5, -26), (-5, -26)], "#6a4e50", INK, 1)
@@ -402,7 +436,13 @@ def legion_champion():
             a.ellipse(-7, -26, 4.4, 3.2, "#c8ccd4", INK, 1.1)  # pauldrons
             a.ellipse(7, -26, 4.4, 3.2, "#a8acb4", INK, 1.1)
             a.line([(7, -24), (10, -16)], INK, 4)  # arm to the hilt
-    person("unit_legion_champion", ("#9a9ea6", "#7a7e86"), hat=_legion_hat("#b8bcc4", "#eceef2"), skin="#c4c6c8", extra=extra)
+    person(
+        "unit_legion_champion",
+        ("#9a9ea6", "#7a7e86"),
+        hat=_legion_hat("#b8bcc4", "#eceef2"),
+        skin="#c4c6c8",
+        extra=extra,
+    )
 
 
 def herald():
@@ -412,15 +452,18 @@ def herald():
         if layer == "back":
             a.line([(8, -2), (8, -58)], INK, 3)
             a.line([(8, -2), (8, -58)], "#d8d0bc", 1.6)
-            a.raw('<path d="M8,-58 Q16,-60 22,-56 Q18,-50 24,-44 Q16,-46 8,-42 Z" fill="#f2f0ea" stroke="%s" stroke-width="1"/>' % INK, [(7, -61), (25, -41)])
+            a.raw(f'<path d="M8,-58 Q16,-60 22,-56 Q18,-50 24,-44 Q16,-46 8,-42 Z" fill="#f2f0ea" stroke="{INK}" '
+                  'stroke-width="1"/>', [(7, -61), (25, -41)])
         else:
             a.poly([(-6, -10), (6, -10), (5, -27), (-5, -27)], "#d8d6de", INK, 1)  # pale tabard
             a.poly([(-3, -21), (0, -24), (3, -21), (0, -18)], GOLD_D, INK, 0.6)
             a.line([(4, -22), (8, -26)], INK, 3.4)  # hand on the staff
 
     def hat(a):
-        a.raw('<path d="M-7,-35 Q-6,-42 1,-42 Q8,-41 8,-35 Z" fill="#5a5470" stroke="%s" stroke-width="1.2"/>' % INK, [(-8, -43), (9, -34)])
-        a.raw('<path d="M-4,-41 Q-12,-50 -16,-46 Q-10,-45 -6,-39 Z" fill="#eceae4" stroke="%s" stroke-width="0.9"/>' % INK, [(-17, -51), (-3, -38)])
+        a.raw(f'<path d="M-7,-35 Q-6,-42 1,-42 Q8,-41 8,-35 Z" fill="#5a5470" stroke="{INK}" stroke-width="1.2"/>',
+              [(-8, -43), (9, -34)])
+        a.raw(f'<path d="M-4,-41 Q-12,-50 -16,-46 Q-10,-45 -6,-39 Z" fill="#eceae4" stroke="{INK}" '
+              'stroke-width="0.9"/>', [(-17, -51), (-3, -38)])
     person("unit_herald", ("#4a4660", "#3a3650"), hat=hat, skin="#d8ccc4", robe=True, extra=extra)
 
 
@@ -444,7 +487,13 @@ def legion_marshal():
             a.line([(11, -32), (15, -42)], INK, 3.6)
             a.line([(11, -32), (15, -42)], GOLD, 2)
             a.ellipse(15, -42, 1.6, 1.6, GOLD, INK, 0.8)
-    person("unit_legion_marshal", ("#5e626c", "#4a4e58"), hat=_legion_hat("#6e727c", "#e8e4ea"), skin="#c6c6ca", extra=extra)
+    person(
+        "unit_legion_marshal",
+        ("#5e626c", "#4a4e58"),
+        hat=_legion_hat("#6e727c", "#e8e4ea"),
+        skin="#c6c6ca",
+        extra=extra,
+    )
 
 
 def legion_king():
@@ -467,9 +516,11 @@ def legion_king():
             a.line([(7, -24), (10, -15)], INK, 4)
 
     def crown(a):
-        a.raw('<path d="M-7,-37 L-7,-44 L-3.5,-40 L0,-46 L3.5,-40 L7,-44 L7,-37 Z" fill="#c8d8f0" stroke="%s" stroke-width="1.2"/>' % INK, [(-8, -47), (8, -36)])
+        a.raw(f'<path d="M-7,-37 L-7,-44 L-3.5,-40 L0,-46 L3.5,-40 L7,-44 L7,-37 Z" fill="#c8d8f0" stroke="{INK}" '
+              'stroke-width="1.2"/>', [(-8, -47), (8, -36)])
         a.ellipse(0, -40, 1.3, 1.3, "#eaf4ff", INK, 0.6)
-        a.raw('<path d="M-6,-31 Q-7,-38 0,-39 Q7,-38 6,-31 Q5,-35 0,-35 Q-5,-35 -6,-31 Z" fill="#2a2430"/>', [(-7, -40), (7, -30)])
+        a.raw('<path d="M-6,-31 Q-7,-38 0,-39 Q7,-38 6,-31 Q5,-35 0,-35 Q-5,-35 -6,-31 Z" fill="#2a2430"/>',
+              [(-7, -40), (7, -30)])
     person("unit_legion_king", ("#c4c8d2", "#a4a8b2"), hat=crown, skin="#e0e4ec", extra=extra)
 
 
@@ -485,7 +536,8 @@ def summoner():
             a.ellipse(12, -28.2, 1.4, 1.4, "#e8dcff")
 
     def hat(a):
-        a.raw('<path d="M-9,-36 L9,-36 L3,-40 L-1,-57 L-4,-40 Z" fill="#3a2a55" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % INK, [(-10, -58), (10, -35)])
+        a.raw(f'<path d="M-9,-36 L9,-36 L3,-40 L-1,-57 L-4,-40 Z" fill="#3a2a55" stroke="{INK}" stroke-width="1.3" '
+              'stroke-linejoin="round"/>', [(-10, -58), (10, -35)])
         a.line([(-6, -38.5), (6, -38.5)], "#9a6cff", 1.6)
     person("unit_summoner", ("#243a44", "#1a2c34"), hat=hat, robe=True, extra=extra)
 
@@ -522,9 +574,12 @@ def thornling():
         a.line([(x0, -8), (x0 - 1, -3), (x1, 0)], "#6a4a28", 2)
     a.poly([(-11, -8), (-13, -20), (-8, -30), (0, -33), (8, -30), (13, -20), (11, -8), (0, -6)], vine, INK, 1.4)  # body
     a.poly([(0, -33), (8, -30), (13, -20), (11, -8), (0, -6)], vine_d, stroke=None, opacity=0.6)
-    for pts in [[(-10, -12), (-4, -20), (-9, -27)], [(9, -11), (3, -19), (8, -26)], [(-5, -9), (1, -16), (-2, -28)]]:  # twisting vines
+    # twisting vines
+    for pts in [[(-10, -12), (-4, -20), (-9, -27)], [(9, -11), (3, -19), (8, -26)], [(-5, -9), (1, -16), (-2, -28)]]:
         a.line(pts, vine_l, 1.6)
-    for (x, y, dx, dy) in [(-13, -20, -4, -1), (-11, -27, -3, -3), (13, -20, 4, -1), (11, -27, 3, -3), (-12, -12, -4, 1), (12, -12, 4, 1), (-3, -33, -1, -4), (4, -33, 1, -4)]:  # thorns
+    # thorns
+    for (x, y, dx, dy) in [(-13, -20, -4, -1), (-11, -27, -3, -3), (13, -20, 4, -1), (11, -27, 3, -3),
+                           (-12, -12, -4, 1), (12, -12, 4, 1), (-3, -33, -1, -4), (4, -33, 1, -4)]:
         a.poly([(x, y - 1.2), (x + dx, y + dy), (x, y + 1.2)], "#c8b890", INK, 0.6)
     for (x, y, r) in [(-15, -17, 3.8), (15, -18, 3.8)]:  # bramble fists
         a.ellipse(x, y, r, r * 0.9, vine_l if x < 0 else vine, INK, 1.2)
@@ -578,7 +633,7 @@ def caravans():
     """The neutral help wagon (scenes, icons) and one in each village's colour."""
     caravan("unit_caravan", "#d8ccae")
     for i, col in enumerate(village_colors()):
-        caravan("unit_caravan_c%d" % i, col)
+        caravan(f"unit_caravan_c{i}", col)
 
 
 def shield_bearer():
@@ -596,7 +651,8 @@ def shield_bearer():
             a.poly([(5, -30), (8, -34), (11, -30), (8, -26)], CRIMSON, INK, 0.8)  # crest
 
     def hat(a):
-        a.raw('<path d="M-6.5,-33 Q-6,-41 0,-41 Q6,-41 6.5,-33 Z" fill="#8a9098" stroke="%s" stroke-width="1.2"/>' % INK, [(-7, -42), (7, -32)])
+        a.raw(f'<path d="M-6.5,-33 Q-6,-41 0,-41 Q6,-41 6.5,-33 Z" fill="#8a9098" stroke="{INK}" '
+              'stroke-width="1.2"/>', [(-7, -42), (7, -32)])
     person("unit_shield_bearer", ("#5a4a3a", "#463a2c"), hat=hat, extra=extra)
 
 
@@ -620,15 +676,20 @@ def shield_bearer_branches():
             a.line([(7.5, -27.5), (12.5, -26.5)], GOLD, 1.8)  # crossguard
 
     def warrior_helm(a):
-        a.raw('<path d="M-7,-31 Q-7,-42 0,-42 Q7,-42 7,-31 Z" fill="%s" stroke="%s" stroke-width="1.2"/>' % (steel, INK), [(-8, -43), (8, -30)])
+        a.raw(f'<path d="M-7,-31 Q-7,-42 0,-42 Q7,-42 7,-31 Z" fill="{steel}" stroke="{INK}" '
+              'stroke-width="1.2"/>', [(-8, -43), (8, -30)])
         a.line([(0, -42), (0, -31)], steel_d, 1.4)  # nose guard ridge
-        a.raw('<path d="M-6,-39 Q-12,-42 -11,-48 Q-8,-43 -4,-41 Z" fill="#e8dcc0" stroke="%s" stroke-width="0.9"/>' % INK, [(-12, -49), (-4, -38)])
-        a.raw('<path d="M6,-39 Q12,-42 11,-48 Q8,-43 4,-41 Z" fill="#e8dcc0" stroke="%s" stroke-width="0.9"/>' % INK, [(4, -49), (12, -38)])
+        a.raw(f'<path d="M-6,-39 Q-12,-42 -11,-48 Q-8,-43 -4,-41 Z" fill="#e8dcc0" stroke="{INK}" '
+              'stroke-width="0.9"/>', [(-12, -49), (-4, -38)])
+        a.raw(f'<path d="M6,-39 Q12,-42 11,-48 Q8,-43 4,-41 Z" fill="#e8dcc0" stroke="{INK}" stroke-width="0.9"/>',
+              [(4, -49), (12, -38)])
     person("unit_warrior", (steel_d, "#555b62"), hat=warrior_helm, extra=warrior)
 
     def berserker(a, layer):
         if layer == "back":
-            a.raw('<path d="M-4,-29 Q-12,-28 -11,-20 L-12,-12 L-10,-14 L-9,-11 L-7,-13 L-5,-11 Z" fill="#7a5a3a" stroke="%s" stroke-width="1"/>' % INK, [(-12, -30), (-4, -11)])  # shaggy fur cloak
+            # shaggy fur cloak
+            a.raw('<path d="M-4,-29 Q-12,-28 -11,-20 L-12,-12 L-10,-14 L-9,-11 L-7,-13 L-5,-11 Z" fill="#7a5a3a" '
+                  f'stroke="{INK}" stroke-width="1"/>', [(-12, -30), (-4, -11)])
             for (x, y) in ((-9, -24), (-8, -19), (-10, -16)):
                 a.line([(x, y), (x + 1.5, y + 2)], "#a07a52", 1)
         else:
@@ -638,14 +699,19 @@ def shield_bearer_branches():
             a.line([(4, -21), (11, -24)], "#d0a080", 2.6)
             a.line([(9, -6), (13, -44)], INK, 3.4)  # great axe
             a.line([(9, -6), (13, -44)], WOOD_L, 1.8)
-            a.raw('<path d="M12,-44 Q22,-46 22,-36 Q16,-38 12,-36 Z" fill="#b8bec6" stroke="%s" stroke-width="1.1"/>' % INK, [(11, -47), (23, -35)])
-            a.raw('<path d="M12,-44 Q4,-46 5,-38 Q9,-39 12,-37 Z" fill="#b8bec6" stroke="%s" stroke-width="1.1"/>' % INK, [(4, -47), (13, -36)])
+            a.raw(f'<path d="M12,-44 Q22,-46 22,-36 Q16,-38 12,-36 Z" fill="#b8bec6" stroke="{INK}" '
+                  'stroke-width="1.1"/>', [(11, -47), (23, -35)])
+            a.raw(f'<path d="M12,-44 Q4,-46 5,-38 Q9,-39 12,-37 Z" fill="#b8bec6" stroke="{INK}" '
+                  'stroke-width="1.1"/>', [(4, -47), (13, -36)])
 
     def wild_hair(a):
         # a mane over the top and back of the head, spiky, leaving the face free
-        a.raw('<path d="M-7,-30 L-10,-33 L-8,-36 L-10,-40 L-6,-40 L-5,-44 L-1,-41 L1,-45 L3,-40 L7,-41 L5,-37 Q2,-39 -2,-37 Q-5,-35 -5,-30 Z" fill="#b8481e" stroke="%s" stroke-width="1.1" stroke-linejoin="round"/>' % INK, [(-11, -46), (8, -29)])
+        a.raw('<path d="M-7,-30 L-10,-33 L-8,-36 L-10,-40 L-6,-40 L-5,-44 L-1,-41 L1,-45 L3,-40 L7,-41 L5,-37 '
+              f'Q2,-39 -2,-37 Q-5,-35 -5,-30 Z" fill="#b8481e" stroke="{INK}" stroke-width="1.1" '
+              'stroke-linejoin="round"/>', [(-11, -46), (8, -29)])
         # a full beard on the chin (he faces right)
-        a.raw('<path d="M-2,-31 Q0,-28 6,-30 Q7,-27 5,-24 L3,-25 L2,-22 L0,-25 L-2,-23 Q-3,-27 -2,-31 Z" fill="#b8481e" stroke="%s" stroke-width="1" stroke-linejoin="round"/>' % INK, [(-3, -32), (8, -21)])
+        a.raw('<path d="M-2,-31 Q0,-28 6,-30 Q7,-27 5,-24 L3,-25 L2,-22 L0,-25 L-2,-23 Q-3,-27 -2,-31 Z" '
+              f'fill="#b8481e" stroke="{INK}" stroke-width="1" stroke-linejoin="round"/>', [(-3, -32), (8, -21)])
     person("unit_berserker", ("#6a4a2c", "#5a3c22"), hat=wild_hair, skin="#d0a080", extra=berserker)
 
     def halberdier(a, layer):
@@ -655,12 +721,15 @@ def shield_bearer_branches():
             a.line([(4, -20), (9, -21)], INK, 4)  # arm
             a.line([(9, 0), (10, -54)], INK, 3.2)  # the long shaft
             a.line([(9, 0), (10, -54)], WOOD_L, 1.7)
-            a.raw('<path d="M10,-50 Q19,-50 18,-41 Q14,-43 10,-42 Z" fill="#c8ced6" stroke="%s" stroke-width="1.1"/>' % INK, [(9, -51), (19, -40)])  # axe blade
+            # axe blade
+            a.raw(f'<path d="M10,-50 Q19,-50 18,-41 Q14,-43 10,-42 Z" fill="#c8ced6" stroke="{INK}" '
+                  'stroke-width="1.1"/>', [(9, -51), (19, -40)])
             a.poly([(9, -47), (5, -49), (9, -45)], "#c8ced6", INK, 0.9)  # back hook
             a.poly([(9.2, -54), (10.2, -62), (11.2, -54)], "#c8ced6", INK, 1)  # spike
 
     def kettle_hat(a):
-        a.raw('<path d="M-10,-34 L10,-34 L6,-37 Q6,-43 0,-43 Q-6,-43 -6,-37 Z" fill="%s" stroke="%s" stroke-width="1.2" stroke-linejoin="round"/>' % (steel, INK), [(-11, -44), (11, -33)])
+        a.raw(f'<path d="M-10,-34 L10,-34 L6,-37 Q6,-43 0,-43 Q-6,-43 -6,-37 Z" fill="{steel}" stroke="{INK}" '
+              'stroke-width="1.2" stroke-linejoin="round"/>', [(-11, -44), (11, -33)])
     person("unit_halberdier", ("#3a4a6a", "#2c3a54"), hat=kettle_hat, extra=halberdier)
 
 
@@ -670,13 +739,16 @@ def crossbowman():
             a.poly([(-6, -26), (6, -26), (6, -16), (-6, -16)], "#6a5236", INK, 0.8)  # leather jerkin
             a.line([(0, -20), (16, -22)], INK, 4)  # stock
             a.line([(0, -20), (16, -22)], WOOD, 2.2)
-            a.raw('<path d="M13,-31 Q18,-22 13,-13" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % INK, [(12, -32), (18, -12)])
-            a.raw('<path d="M13,-31 Q18,-22 13,-13" fill="none" stroke="#7a7a80" stroke-width="1.6" stroke-linecap="round"/>', [(12, -32), (18, -12)])
+            a.raw(f'<path d="M13,-31 Q18,-22 13,-13" fill="none" stroke="{INK}" stroke-width="3" '
+                  'stroke-linecap="round"/>', [(12, -32), (18, -12)])
+            a.raw('<path d="M13,-31 Q18,-22 13,-13" fill="none" stroke="#7a7a80" stroke-width="1.6" '
+                  'stroke-linecap="round"/>', [(12, -32), (18, -12)])
             a.line([(13, -31), (9, -22), (13, -13)], "#d8d0b8", 0.7)
             a.line([(9, -21), (19, -22.5)], "#b08a58", 1.2)  # bolt
 
     def hat(a):
-        a.raw('<path d="M-8,-35 Q0,-44 8,-35 Z" fill="#5a4630" stroke="%s" stroke-width="1.2"/>' % INK, [(-9, -45), (9, -34)])
+        a.raw(f'<path d="M-8,-35 Q0,-44 8,-35 Z" fill="#5a4630" stroke="{INK}" stroke-width="1.2"/>',
+              [(-9, -45), (9, -34)])
         a.line([(-9, -35), (9, -35)], INK, 1.6)
     person("unit_crossbowman", ("#4a3e2e", "#3a3022"), hat=hat, extra=extra)
 
@@ -691,14 +763,18 @@ def swiftbowman():
         else:
             a.poly([(-7, -24), (7, -18), (7, -15), (-7, -21)], GOLD, INK, 0.8)  # golden sash
             a.line([(4, -21), (11, -22)], INK, 4)
-            a.raw('<path d="M9,-40 Q21,-22 9,-4" fill="none" stroke="%s" stroke-width="3.4" stroke-linecap="round"/>' % INK, [(8, -41), (20, -3)])
-            a.raw('<path d="M9,-40 Q21,-22 9,-4" fill="none" stroke="#c8a050" stroke-width="1.8" stroke-linecap="round"/>', [(8, -41), (20, -3)])
+            a.raw(f'<path d="M9,-40 Q21,-22 9,-4" fill="none" stroke="{INK}" stroke-width="3.4" '
+                  'stroke-linecap="round"/>', [(8, -41), (20, -3)])
+            a.raw('<path d="M9,-40 Q21,-22 9,-4" fill="none" stroke="#c8a050" stroke-width="1.8" '
+                  'stroke-linecap="round"/>', [(8, -41), (20, -3)])
             for dx in (0.0, 1.6, 3.2):  # three strings
                 a.line([(9 + dx * 0.3, -40), (9 - dx, -22), (9 + dx * 0.3, -4)], "#f0ecd8", 0.6)
 
     def hat(a):
-        a.raw('<path d="M-7,-35 Q0,-43 7,-35 L6,-33 L-6,-33 Z" fill="#2f6a3a" stroke="%s" stroke-width="1.2"/>' % INK, [(-8, -44), (8, -32)])
-        a.raw('<path d="M3,-40 Q10,-50 14,-47 Q9,-43 5,-38 Z" fill="%s" stroke="%s" stroke-width="0.8"/>' % (GOLD, INK), [(2, -51), (15, -37)])
+        a.raw(f'<path d="M-7,-35 Q0,-43 7,-35 L6,-33 L-6,-33 Z" fill="#2f6a3a" stroke="{INK}" stroke-width="1.2"/>',
+              [(-8, -44), (8, -32)])
+        a.raw(f'<path d="M3,-40 Q10,-50 14,-47 Q9,-43 5,-38 Z" fill="{GOLD}" stroke="{INK}" stroke-width="0.8"/>',
+              [(2, -51), (15, -37)])
     person("unit_swiftbowman", ("#2f5a36", "#244a2a"), extra=extra, hat=hat)
 
 
@@ -709,11 +785,13 @@ def fire_summoner():
             a.line([(4, -22), (11, -24)], INK, 4.2)
             a.line([(4, -22), (11, -24)], "#5a2418", 2.6)
             a.ellipse(13, -27, 9, 9, "#ff8a30", opacity=0.35)
-            a.raw('<path d="M13,-35 Q18,-28 15,-24 Q13,-21 11,-24 Q8,-28 13,-35 Z" fill="#ffb040" stroke="%s" stroke-width="1"/>' % INK, [(8, -36), (18, -21)])
+            a.raw(f'<path d="M13,-35 Q18,-28 15,-24 Q13,-21 11,-24 Q8,-28 13,-35 Z" fill="#ffb040" stroke="{INK}" '
+                  'stroke-width="1"/>', [(8, -36), (18, -21)])
             a.ellipse(13, -26, 1.6, 1.6, "#fff0b0")
 
     def hat(a):
-        a.raw('<path d="M-9,-36 L9,-36 L3,-40 L-1,-57 L-4,-40 Z" fill="#6a2418" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % INK, [(-10, -58), (10, -35)])
+        a.raw(f'<path d="M-9,-36 L9,-36 L3,-40 L-1,-57 L-4,-40 Z" fill="#6a2418" stroke="{INK}" stroke-width="1.3" '
+              'stroke-linejoin="round"/>', [(-10, -58), (10, -35)])
         a.line([(-6, -38.5), (6, -38.5)], "#ff8a30", 1.6)
     person("unit_fire_summoner", ("#5a2418", "#461a12"), hat=hat, robe=True, extra=extra)
 
@@ -722,8 +800,10 @@ def fire_elemental():
     """A small living flame, hovering (no feet): the game bobs and flickers it."""
     a = Art()
     a.shadow(8, 3.5, opacity=0.3)
-    a.raw('<path d="M0,-40 Q9,-30 10,-20 Q11,-8 0,-6 Q-11,-8 -10,-20 Q-9,-28 -4,-33 Q-3,-26 0,-26 Q1,-33 0,-40 Z" fill="#ff7a20" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % INK, [(-11, -41), (11, -5)])
-    a.raw('<path d="M0,-31 Q6,-24 6,-17 Q6,-10 0,-10 Q-6,-10 -6,-17 Q-5,-22 -2,-25 Q-1,-20 1,-21 Q2,-26 0,-31 Z" fill="#ffc040"/>', [(-7, -32), (7, -9)])
+    a.raw('<path d="M0,-40 Q9,-30 10,-20 Q11,-8 0,-6 Q-11,-8 -10,-20 Q-9,-28 -4,-33 Q-3,-26 0,-26 Q1,-33 0,-40 Z" '
+          f'fill="#ff7a20" stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>', [(-11, -41), (11, -5)])
+    a.raw('<path d="M0,-31 Q6,-24 6,-17 Q6,-10 0,-10 Q-6,-10 -6,-17 Q-5,-22 -2,-25 Q-1,-20 1,-21 Q2,-26 0,-31 Z" '
+          'fill="#ffc040"/>', [(-7, -32), (7, -9)])
     a.ellipse(0, -14, 3.2, 3.6, "#fff4c0")
     a.ellipse(-2.5, -19, 1.2, 1.4, INK)
     a.ellipse(2.5, -19, 1.2, 1.4, INK)
@@ -746,7 +826,9 @@ def mage(name, robe, trim, staff_top, glow, tome, hood=None):
             a.line([(8, -18), (14, -16.5)], "#e8e0c8", 1)
 
     def hair(a):
-        a.raw('<path d="M-6,-34 Q-6,-40 0,-40 Q6,-40 6,-34 Q3,-37 0,-37 Q-3,-37 -6,-34 Z" fill="#3a2a1e" stroke="%s" stroke-width="1"/>' % INK, [(-7, -41), (7, -33)])
+        a.raw('<path d="M-6,-34 Q-6,-40 0,-40 Q6,-40 6,-34 Q3,-37 0,-37 Q-3,-37 -6,-34 Z" fill="#3a2a1e" '
+              f'stroke="{INK}" '
+              'stroke-width="1"/>', [(-7, -41), (7, -33)])
     person(name, robe, hood=hood, hat=None if hood else hair, robe=True, extra=extra)
 
 
@@ -758,14 +840,16 @@ def mages():
         return f
 
     def flame(a):
-        a.raw('<path d="M-9,-54 Q-5,-48 -6,-45 Q-8,-42 -9,-44 Q-12,-47 -9,-54 Z" fill="#ffb040" stroke="%s" stroke-width="1"/>' % INK, [(-13, -55), (-5, -41)])
+        a.raw(f'<path d="M-9,-54 Q-5,-48 -6,-45 Q-8,-42 -9,-44 Q-12,-47 -9,-54 Z" fill="#ffb040" stroke="{INK}" '
+              'stroke-width="1"/>', [(-13, -55), (-5, -41)])
 
     def crystal(a):
         a.poly([(-9, -54), (-6, -47), (-9, -42), (-12, -47)], "#bfe8ff", INK, 1)
         a.line([(-9, -54), (-9, -42)], "#ffffff", 0.6)
 
     def leaf(a):
-        a.raw('<path d="M-9,-53 Q-3,-48 -9,-42 Q-15,-48 -9,-53 Z" fill="#7ad06a" stroke="%s" stroke-width="1"/>' % INK, [(-15, -54), (-3, -41)])
+        a.raw(f'<path d="M-9,-53 Q-3,-48 -9,-42 Q-15,-48 -9,-53 Z" fill="#7ad06a" stroke="{INK}" stroke-width="1"/>',
+              [(-15, -54), (-3, -41)])
         a.line([(-9, -52), (-9, -43)], "#3a7a30", 0.7)
 
     def ring(a):
@@ -786,7 +870,8 @@ def acolytes():
 
     def hood(col):
         def f(a):  # a deep cowl, bowed forward
-            a.raw('<path d="M-7,-29 Q-9,-43 1,-43 Q9,-42 8,-33 L5,-32 Q2,-38 -3,-36 Q-5,-33 -5,-28 Z" fill="%s" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % (col, INK), [(-9, -44), (9, -28)])
+            a.raw(f'<path d="M-7,-29 Q-9,-43 1,-43 Q9,-42 8,-33 L5,-32 Q2,-38 -3,-36 Q-5,-33 -5,-28 Z" fill="{col}" '
+                  f'stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>', [(-9, -44), (9, -28)])
         return f
 
     def praying(a, layer):
@@ -811,7 +896,8 @@ def acolytes():
             a.ellipse(0, -48, 3, 2, "#fffbe6", opacity=0.9)
 
     def raised_hood(a):  # head up while casting
-        a.raw('<path d="M-7,-30 Q-8,-43 0,-43 Q8,-43 7,-34 L4,-36 Q0,-40 -4,-36 Q-5,-33 -5,-28 Z" fill="#d4cab4" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % INK, [(-8, -44), (8, -28)])
+        a.raw('<path d="M-7,-30 Q-8,-43 0,-43 Q8,-43 7,-34 L4,-36 Q0,-40 -4,-36 Q-5,-33 -5,-28 Z" fill="#d4cab4" '
+              f'stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>', [(-8, -44), (8, -28)])
     person("unit_acolyte_cast", robe, hat=raised_hood, robe=True, extra=casting)
 
     def inquisitor(a, layer):
@@ -828,7 +914,8 @@ def acolytes():
             a.line([(12, -41), (12, -39)], GOLD, 1.2)
 
     def helm(a):
-        a.raw('<path d="M-7,-31 Q-7,-42 0,-42 Q7,-42 7,-31 L7,-29 L-7,-29 Z" fill="#6a1a20" stroke="%s" stroke-width="1.2"/>' % INK, [(-8, -43), (8, -28)])
+        a.raw(f'<path d="M-7,-31 Q-7,-42 0,-42 Q7,-42 7,-31 L7,-29 L-7,-29 Z" fill="#6a1a20" stroke="{INK}" '
+              'stroke-width="1.2"/>', [(-8, -43), (8, -28)])
         a.line([(0, -42), (0, -46)], GOLD, 1.6)
         a.line([(-2, -44.5), (2, -44.5)], GOLD, 1.6)
     person("unit_inquisitor", ("#3a2224", "#2c1a1c"), hat=helm, extra=inquisitor)
@@ -841,7 +928,8 @@ def acolytes():
             a.ellipse(-9, -52, 4.2, 4.2, GOLD, INK, 1.1)  # a sun disc
             for k in range(8):
                 ang = k * math.pi / 4
-                a.line([(-9 + math.cos(ang) * 5, -52 + math.sin(ang) * 5), (-9 + math.cos(ang) * 7.5, -52 + math.sin(ang) * 7.5)], GOLD, 1.1)
+                a.line([(-9 + math.cos(ang) * 5, -52 + math.sin(ang) * 5), (-9 + math.cos(ang) * 7.5,
+                                                                            -52 + math.sin(ang) * 7.5)], GOLD, 1.1)
         else:
             a.poly([(-2.5, -27), (2.5, -27), (2, -3), (-2, -3)], GOLD, INK, 0.8)  # broad stole
             a.line([(-1, -14), (1, -14)], "#fffbe6", 1)
@@ -849,7 +937,8 @@ def acolytes():
             a.ellipse(9.5, -17.5, 2.2, 2.2, "#d8b08c", INK, 0.9)
 
     def mitre(a):
-        a.raw('<path d="M-6,-36 L-5,-47 L0,-52 L5,-47 L6,-36 Z" fill="#f2ecdc" stroke="%s" stroke-width="1.2" stroke-linejoin="round"/>' % INK, [(-7, -53), (7, -35)])
+        a.raw(f'<path d="M-6,-36 L-5,-47 L0,-52 L5,-47 L6,-36 Z" fill="#f2ecdc" stroke="{INK}" stroke-width="1.2" '
+              'stroke-linejoin="round"/>', [(-7, -53), (7, -35)])
         a.line([(0, -51), (0, -37)], GOLD, 1.6)
         a.line([(-6, -37.5), (6, -37.5)], GOLD, 1.6)
     person("unit_high_priest", ("#f0ead8", "#d4ccb6"), hat=mitre, robe=True, extra=priest)
@@ -886,7 +975,8 @@ def acolytes():
         a.ellipse(1.8, -33.7, 0.6, 0.6, "#ff3a24")
         a.ellipse(4.7, -33.7, 0.6, 0.6, "#ff3a24")
         a.line([(2, -29.3), (5, -29.5)], "#4a3a34", 0.8)
-        a.raw('<path d="M-7,-27 Q-10,-44 0,-46 Q10,-43 8,-32 L5.6,-36 Q2,-40 -2,-37 Q-4,-33 -3,-27 Z" fill="#171116" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % INK, [(-9, -47), (9, -27)])
+        a.raw('<path d="M-7,-27 Q-10,-44 0,-46 Q10,-43 8,-32 L5.6,-36 Q2,-40 -2,-37 Q-4,-33 -3,-27 Z" fill="#171116" '
+              f'stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>', [(-9, -47), (9, -27)])
     person("unit_death_priest", ("#1e181d", "#130e12"), hat=cowl, robe=True, extra=death, skin="#cfc6b4")
 
 
@@ -907,13 +997,18 @@ def projectiles():
     def orb(name, outer, mid, core, swirl):
         o = Art()
         gid = name.replace("_", "")
-        o.raw('<defs><radialGradient id="%s"><stop offset="0" stop-color="%s"/><stop offset="0.45" stop-color="%s"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient></defs>' % (gid, core, mid, outer), [(0, 0)])
-        o.ellipse(0, 0, 14, 14, "url(#%s)" % gid)
+        o.raw(f'<defs><radialGradient id="{gid}"><stop offset="0" stop-color="{core}"/><stop offset="0.45" '
+              f'stop-color="{mid}"/><stop offset="1" stop-color="{outer}" '
+              'stop-opacity="0"/></radialGradient></defs>', [(0, 0)])
+        o.ellipse(0, 0, 14, 14, f"url(#{gid})")
         for k in range(3):
             ang = k * 2.094
             x0, y0 = math.cos(ang) * 3, math.sin(ang) * 3
             x1, y1 = math.cos(ang + 1.6) * 10, math.sin(ang + 1.6) * 10
-            o.raw('<path d="M%s,%s Q%s,%s %s,%s" fill="none" stroke="%s" stroke-width="1.6" stroke-linecap="round"/>' % (fmt(x0), fmt(y0), fmt(math.cos(ang + 0.8) * 9), fmt(math.sin(ang + 0.8) * 9), fmt(x1), fmt(y1), swirl), [(-11, -11), (11, 11)])
+            o.raw(f'<path d="M{fmt(x0)},{fmt(y0)} Q{fmt(math.cos(ang + 0.8) * 9)},{fmt(math.sin(ang + 0.8) * 9)} '
+                  f'{fmt(x1)},{fmt(y1)}" fill="none" stroke="{swirl}" stroke-width="1.6" '
+                  'stroke-linecap="round"/>',
+                  [(-11, -11), (11, 11)])
         return o
 
     orb("arcane_orb", "#1a2a80", "#3a5ad0", "#d0dcff", "#8aa8ff").save("arcane_orb")
@@ -945,7 +1040,7 @@ def hero():
     shade of it so it reads as cloth among the dark art."""
     hero_art("unit_hero", CRIMSON, CRIMSON)
     for i, col in enumerate(village_colors()):
-        hero_art("unit_hero_c%d" % i, shade(col, 0.68), col)
+        hero_art(f"unit_hero_c{i}", shade(col, 0.68), col)
 
 
 def hero_art(name, cape, plume):
@@ -958,8 +1053,11 @@ def hero_art(name, cape, plume):
             a.poly([(-7, -26), (-3, -27), (-3, -23), (-8, -23)], "#8a96a6", INK, 1)  # pauldron
 
     def hat(a):
-        a.raw('<path d="M-6.5,-32 Q-7,-41 0,-41 Q7,-41 6.5,-32 L4,-31 L4,-34 L-4,-34 L-4,-31 Z" fill="#9aa4b2" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>' % INK, [(-8, -42), (8, -30)])
-        a.raw('<path d="M-1,-41 Q-2,-50 6,-50 Q2,-46 3,-41 Z" fill="%s" stroke="%s" stroke-width="1"/>' % (plume, INK), [(-2, -51), (7, -40)])  # plume
+        a.raw('<path d="M-6.5,-32 Q-7,-41 0,-41 Q7,-41 6.5,-32 L4,-31 L4,-34 L-4,-34 L-4,-31 Z" fill="#9aa4b2" '
+              f'stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>', [(-8, -42), (8, -30)])
+        # plume
+        a.raw(f'<path d="M-1,-41 Q-2,-50 6,-50 Q2,-46 3,-41 Z" fill="{plume}" stroke="{INK}" stroke-width="1"/>',
+              [(-2, -51), (7, -40)])
         a.line([(0, -40), (0, -34)], "#6a7482", 1.2)
     person(name, ("#3a4656", "#2c3644"), hat=hat, extra=extra, shadow=False, fixed=HERO_CANVAS)
 
@@ -972,7 +1070,8 @@ def miner():
         if layer == "back":
             a.line([(8, -14), (-8, -38)], INK, 3.6)  # haft over the shoulder
             a.line([(8, -14), (-8, -38)], WOOD_L, 2)
-            a.raw('<path d="M-17,-31 Q-12,-40 -8,-39 Q-3,-41 2,-46 Q-3,-38 -7,-36 Q-12,-35 -17,-31 Z" fill="#8a8a8a" stroke="%s" stroke-width="1.1" stroke-linejoin="round"/>' % INK,
+            a.raw('<path d="M-17,-31 Q-12,-40 -8,-39 Q-3,-41 2,-46 Q-3,-38 -7,-36 Q-12,-35 -17,-31 Z" fill="#8a8a8a" '
+                  f'stroke="{INK}" stroke-width="1.1" stroke-linejoin="round"/>',
                   [(-18, -47), (3, -30)])
         else:
             for (x, y) in [(-4, -19), (3, -14), (-2, -24)]:  # dust on the clothes
@@ -982,7 +1081,8 @@ def miner():
             a.ellipse(8, -15, 1.8, 1.8, "#d8b08c", INK, 0.8)
 
     def hat(a):
-        a.raw('<path d="M-7,-34 Q-7,-43 0,-43 Q7,-43 7,-34 Z" fill="#5a4030" stroke="%s" stroke-width="1.3"/>' % INK, [(-8, -44), (8, -33)])
+        a.raw(f'<path d="M-7,-34 Q-7,-43 0,-43 Q7,-43 7,-34 Z" fill="#5a4030" stroke="{INK}" stroke-width="1.3"/>',
+              [(-8, -44), (8, -33)])
         a.line([(-7.5, -34.5), (9, -34.5)], INK, 2)
         a.ellipse(6.5, -39, 7, 7, GLOW, opacity=0.25)
         a.poly([(4.5, -41.5), (8.5, -41.5), (8.5, -37), (4.5, -37)], "#6a6a6a", INK, 0.9)

@@ -29,6 +29,16 @@ untouched files just to comply (it buries real changes in the diff).
 - Imports at the top, one per line, standard library first, then third-party, then the project's own.
 - `pathlib` for paths; `if __name__ == "__main__":` around a script's entry point; `argparse` for options.
 - No bare `except:`; catch what you expect.
+- **f-strings** for formatting, not `%` or `.format()`. `%` only where it is needed: a template filled in
+  later whose text is full of braces (`report.py`'s `CSS`). Keep what goes inside the braces simple: a join, a
+  conditional or a nested f-string gets a name on the line above (`names = ", ".join(missing)`).
+- A list, dict, tuple or call that doesn't fit on one line gets **one item per line**: hanging indent, a trailing
+  comma, the closing bracket under the start of the line that opened it. Point and coordinate lists (the art
+  generator's shapes) stay packed instead, wrapped inside the long argument so the last line keeps the call's other
+  arguments (never `WOOD, 1.6)` alone on a line), since one point per line hides the shape. A table of records
+  with the same fields (the art's `CAST`) splits every record at the same fields, so they read as columns. Write
+  dicts as `{}` literals, not `dict(...)`. A comprehension that builds table rows becomes a plain loop that appends
+  one row per item.
 
 ## Shell
 

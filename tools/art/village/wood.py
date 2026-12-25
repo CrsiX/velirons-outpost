@@ -2,7 +2,7 @@
 
 import random
 
-from ..core import Art, CRIMSON, CRIMSON_D, diamond, GLOW, INK, IRON, IRON_L, P, ROPE, ROPE_D
+from ..core import Art, CRIMSON_D, diamond, GLOW, INK, IRON, IRON_L, P, ROPE, ROPE_D
 
 
 # Wood (data/piece_materials/wood.tres): an improvised palisade for forward outposts:
@@ -21,12 +21,14 @@ def _log(a, x, y, h, r, lean=0.0, tip=7.0, charred=False, col=LOG):
     if charred:
         top = [(tx + r, y - h), (tx + r * 0.3, y - h - 3), (tx - r * 0.2, y - h + 1), (tx - r, y - h - 4)]
         a.poly([(x - r, y + r * 0.4), (x + r, y + r * 0.4)] + top, col, INK, 1.2)
-        a.poly([(x - r, y + r * 0.4), (tx - r, y - h - 4), (tx - r * 0.2, y - h + 1), (x - r * 0.25, y)], LOG_L, stroke=None, opacity=0.6)
+        a.poly([(x - r, y + r * 0.4), (tx - r, y - h - 4), (tx - r * 0.2, y - h + 1), (x - r * 0.25, y)],
+               LOG_L, stroke=None, opacity=0.6)
         a.poly(top + [(tx - r, y - h + 3), (tx + r, y - h + 4)], "#1e1610", stroke=None)
         return
     body = [(x - r, y + r * 0.4), (tx - r, y - h), (tx, y - h - tip), (tx + r, y - h), (x + r, y + r * 0.4)]
     a.poly(body, col, INK, 1.2)
-    a.poly([(x - r, y + r * 0.4), (tx - r, y - h), (tx - r * 0.25, y - h - tip * 0.75), (x - r * 0.25, y + r * 0.2)], LOG_L, stroke=None, opacity=0.75)
+    a.poly([(x - r, y + r * 0.4), (tx - r, y - h), (tx - r * 0.25, y - h - tip * 0.75), (x - r * 0.25, y + r * 0.2)],
+           LOG_L, stroke=None, opacity=0.75)
     a.poly([(tx - r, y - h), (tx, y - h - tip), (tx + r * 0.1, y - h + 2)], LOG_CUT, INK, 0.9)  # the cut facet
     a.line([(x + r * 0.35, y - 3), (tx + r * 0.35, y - h * 0.55)], LOG_D, 0.9, opacity=0.8)
 
@@ -66,7 +68,8 @@ def _hides(a, rng, g0, g1, gy, z):
         w = rng.uniform(0.14, 0.22)
         e = min(g1, gx + w)
         drop = rng.uniform(9, 15)
-        pts = [P(gx, gy, z + 3), P(e, gy, z + 3), P(e, gy, z - drop), P((gx + e) / 2, gy, z - drop + rng.uniform(-3, 4)), P(gx, gy, z - drop + 2)]
+        pts = [P(gx, gy, z + 3), P(e, gy, z + 3), P(e, gy, z - drop),
+               P((gx + e) / 2, gy, z - drop + rng.uniform(-3, 4)), P(gx, gy, z - drop + 2)]
         a.poly(pts, rng.choice([HIDE, "#8a6646", "#a88260"]), INK, 1.0)
         a.line([P(gx + 0.03, gy, z), P(e - 0.03, gy, z - drop * 0.6)], HIDE_D, 0.8, opacity=0.7)
         gx = e + rng.uniform(0.03, 0.12)
@@ -109,7 +112,7 @@ def wood_wall(level=1):
         _stakes(a, rng, -0.45, 0.45, 0.12, 4)
         x, y = P(0.38, 0.12)
         _lantern(a, x, y, h + 14)
-    a.save("wood_wall" if level == 1 else "wood_wall_%d" % level)
+    a.save("wood_wall" if level == 1 else f"wood_wall_{level}")
 
 
 def wood_wall_ruin():
@@ -120,7 +123,8 @@ def wood_wall_ruin():
         gx = -0.45 + k * 0.15
         x, y = P(gx, 0.06)
         _log(a, x, y, rng.uniform(4, 18), 4.4, rng.uniform(-1, 1), charred=True)
-    for (g0, d0, g1, d1) in [(-0.4, 0.2, 0.05, 0.42), (0.1, 0.18, 0.45, 0.3), (-0.2, -0.25, 0.25, -0.12)]:  # fallen logs
+    # fallen logs
+    for (g0, d0, g1, d1) in [(-0.4, 0.2, 0.05, 0.42), (0.1, 0.18, 0.45, 0.3), (-0.2, -0.25, 0.25, -0.12)]:
         a.line([P(g0, d0, 3), P(g1, d1, 3)], INK, 8.4)
         a.line([P(g0, d0, 3), P(g1, d1, 3)], LOG, 6)
         a.line([P(g0, d0, 4.5), P(g1, d1, 4.5)], LOG_L, 2, opacity=0.7)
@@ -189,7 +193,7 @@ def wood_gate(level=1):
             x, y = P(gx, y1 + 0.03, h - 2)
             a.ellipse(x, y - 4, 8, 8, GLOW, opacity=0.3)
             a.poly([(x - 2.5, y - 8), (x + 2.5, y - 8), (x + 2.5, y), (x - 2.5, y)], GLOW, INK, 0.9)
-    a.save("wood_gate" if level == 1 else "wood_gate_%d" % level)
+    a.save("wood_gate" if level == 1 else f"wood_gate_{level}")
 
 
 def wood_gate_ruin():
@@ -342,9 +346,14 @@ def wood_hut(ruin=False):
     x0, x1, w, h = -0.32, 0.3, 0.28, 40
     if ruin:
         a.poly(diamond(0.75), "#2a2420", stroke=None, opacity=0.5)
-        a.poly([P(-0.3, -0.2, 0), P(0.25, -0.24, 0), P(0.3, 0.2, 0), P(0.0, 0.3, 4), P(-0.32, 0.18, 0)], TENT_D, INK, 1.3)  # the canvas, collapsed
-        a.poly([P(-0.2, -0.1, 1), P(0.15, -0.14, 1), P(0.18, 0.12, 3), P(-0.18, 0.1, 2)], TENT, stroke=None, opacity=0.8)
-        a.poly([P(0.05, 0.05, 2), P(0.2, 0.0, 1), P(0.24, 0.18, 1), P(0.08, 0.22, 2)], "#2a1e15", stroke=None, opacity=0.9)  # burnt through
+        # the canvas, collapsed
+        a.poly([P(-0.3, -0.2, 0), P(0.25, -0.24, 0), P(0.3, 0.2, 0), P(0.0, 0.3, 4),
+                P(-0.32, 0.18, 0)], TENT_D, INK, 1.3)
+        a.poly([P(-0.2, -0.1, 1), P(0.15, -0.14, 1), P(0.18, 0.12, 3), P(-0.18, 0.1, 2)],
+               TENT, stroke=None, opacity=0.8)
+        # burnt through
+        a.poly([P(0.05, 0.05, 2), P(0.2, 0.0, 1), P(0.24, 0.18, 1), P(0.08, 0.22, 2)],
+               "#2a1e15", stroke=None, opacity=0.9)
         x, y = P(x1, 0.0)
         _log(a, x, y, 18, 2.6, 2, charred=True)  # a broken pole
         a.line([P(-0.4, 0.3, 1), P(-0.05, 0.45, 2)], INK, 3.6)
@@ -363,7 +372,9 @@ def wood_hut(ruin=False):
     a.poly(front, TENT)
     a.poly([P(x0, 0, h), P(x0 + 0.25, 0, h), P(x0 + 0.25, w, 0), P(x0, w, 0)], TENT_L, stroke=None, opacity=0.6)
     a.line(front + [front[0]], INK, 1.4)
-    a.poly([P(-0.08, 0.12, h * 0.57), P(0.06, 0.12, h * 0.57), P(0.06, 0.22, h * 0.21), P(-0.08, 0.22, h * 0.21)], "#9a8462", INK, 0.9)  # a patch
+    # a patch
+    a.poly([P(-0.08, 0.12, h * 0.57), P(0.06, 0.12, h * 0.57), P(0.06, 0.22, h * 0.21),
+            P(-0.08, 0.22, h * 0.21)], "#9a8462", INK, 0.9)
     for t in (0.3, 0.7):
         a.line([P(-0.08 + 0.14 * t, 0.12, h * 0.57), P(-0.08 + 0.14 * t, 0.22, h * 0.21)], "#6e5a3e", 0.6, opacity=0.8)
     end = [P(x1, w, 0), P(x1, 0, h), P(x1, -w, 0)]

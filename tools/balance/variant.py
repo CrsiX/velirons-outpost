@@ -90,10 +90,10 @@ SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
                       "retry_factor, post_from, ...; its levels: building_levels/town_hall.levels[<i>].<property>)",
          # the marketplace: data/buildings/market.tres (MarketData), its levels data/building_levels/market.tres
          "MARKET": "buildings/market.<property> (lot, restock_every, relic_after, ...; hp, speed, load: caravan_hp, "
-                   "caravan_speed, caravan_load; buy and sell: goods[<i>].amount, goods[<i>].gold, goods[<i>].sell_gold, "
-                   "goods[0] food, goods[1] materials; levels: building_levels/market.levels[<i>].<property> (stock, "
-                   "caravans, tax, cost.materials, work_time); price_steps, dialog_items: MARKET_PRICE_STEPS, "
-                   "MARKET_DIALOG_ITEMS)",
+                   "caravan_speed, caravan_load; buy and sell: goods[<i>].amount, goods[<i>].gold, "
+                   "goods[<i>].sell_gold, goods[0] food, goods[1] materials; "
+                   "levels: building_levels/market.levels[<i>].<property> (stock, caravans, tax, cost.materials, "
+                   "work_time); price_steps, dialog_items: MARKET_PRICE_STEPS, MARKET_DIALOG_ITEMS)",
          # enemies: data/enemies/<kind>.tres (EnemyData and its subclasses); the side tables
          # became fields (or sub-resources) of the kind's own file
          "WAVE_MIX": "enemies/<kind>.wave_mix.<property> (from_wave, share, growth, max_share, needs_water, "
@@ -104,12 +104,14 @@ SPLIT = {"START_RESOURCES": "START_GOLD, START_FOOD, START_MATERIALS",
          "VULTURES": "enemies/vulture.<property> (pack, gap: enemies/vulture.birds, enemies/vulture.bird_gap)",
          "WRATHWOOD": "enemies/wrathwood.<property> (the enemy's reach: enemies/wrathwood.strike_reach)",
          "SLIME_COLORS": "enemies/<slime1|slime2|slime3>.colors",
-         "DIFFICULTY_SCALED": "DIFFICULTY_MULTIPLIERS, DIFFICULTY_SPEED_MULTIPLIERS (what scales is the scaled_* getters "
-                              "of EnemyData)"}
+         "DIFFICULTY_SCALED": "DIFFICULTY_MULTIPLIERS, DIFFICULTY_SPEED_MULTIPLIERS (what scales is the scaled_* "
+                              "getters of EnemyData)"}
 # Constants that kept their name but whose keys changed: name -> the paths to use.
-RESHAPED = {"DIFFICULTY_MULTIPLIERS": "DIFFICULTY_MULTIPLIERS.<EASY|NORMAL|HARD> (Settings.Difficulty; speed: "
-                                     "DIFFICULTY_SPEED_MULTIPLIERS.<EASY|NORMAL|HARD>)",
-            "TRAIN_XP_DIFFICULTY": "TRAIN_XP_DIFFICULTY.<EASY|NORMAL|HARD> (Settings.Difficulty)"}
+RESHAPED = {
+    "DIFFICULTY_MULTIPLIERS": "DIFFICULTY_MULTIPLIERS.<EASY|NORMAL|HARD> (Settings.Difficulty; speed: "
+                              "DIFFICULTY_SPEED_MULTIPLIERS.<EASY|NORMAL|HARD>)",
+    "TRAIN_XP_DIFFICULTY": "TRAIN_XP_DIFFICULTY.<EASY|NORMAL|HARD> (Settings.Difficulty)",
+}
 # Former config.gd settings bags, flattened into one constant per key named
 # BAG_KEY (FLEE.clear_radius is now FLEE_CLEAR_RADIUS): old name -> {key: what
 # to use instead, where that isn't BAG_KEY or the value changed shape}.
@@ -125,8 +127,8 @@ FLATTENED = {
     "MOUNTED": {"mounts": "enemies/horse.ridden_hp, enemies/horse.ridden_speed"},
     "TUTORIAL": {"resources": "TUTORIAL_GOLD, TUTORIAL_FOOD, TUTORIAL_MATERIALS"},
     "TITLE_BACKDROP": {"resources": "TITLE_BACKDROP_GOLD, TITLE_BACKDROP_FOOD, TITLE_BACKDROP_MATERIALS",
-                       **{k: TITLE_SCENE for k in ("scenes", "map_type", "seed", "speed", "hero", "civilians",
-                                                   "buildings")}},
+                       **{k: TITLE_SCENE for k in ("scenes", "map_type", "seed", "speed",
+                                                   "hero", "civilians", "buildings")}},
 }
 SKIP = {".git", "balance_runs", "exports", "maps", "venv", "bin"}
 
@@ -222,35 +224,39 @@ def find(text, path):
     script's text."""
     name, *keys = path.split(".")
     if name in MOVED:
-        raise KeyError("%s is no longer in config.gd: use %s" % (name, ".".join([MOVED[name], *keys])))
+        use = ".".join([MOVED[name], *keys])
+        raise KeyError(f"{name} is no longer in config.gd: use {use}")
     if name in SPLIT:
-        raise KeyError("%s is no longer in config.gd: use %s" % (name, SPLIT[name]))
+        raise KeyError(f"{name} is no longer in config.gd: use {SPLIT[name]}")
     if name in FLATTENED:
         if not keys:
-            raise KeyError("%s is no longer in config.gd: it is one constant per key now, %s_<KEY>" % (name, name))
-        new = FLATTENED[name].get(keys[0]) or ".".join(["%s_%s" % (name, keys[0].upper()), *keys[1:]])
-        raise KeyError("%s.%s is no longer in config.gd: use %s" % (name, keys[0], new))
+            raise KeyError(f"{name} is no longer in config.gd: it is one constant per key now, {name}_<KEY>")
+        new = FLATTENED[name].get(keys[0]) or ".".join([f"{name}_{keys[0].upper()}", *keys[1:]])
+        raise KeyError(f"{name}.{keys[0]} is no longer in config.gd: use {new}")
     if name in MIGRATED:
-        new = "%s/%s.%s" % (MIGRATED[name], keys[0], ".".join(keys[1:]) or "<property>") if keys else \
-            "%s/<id>.<property>" % MIGRATED[name]
-        raise KeyError("%s is no longer in config.gd but in data/%s/, one file per kind: use %s "
-                       "(the property names are the data class's fields)" % (name, MIGRATED[name], new))
-    m = re.search(r"^const %s\b[^=\n]*=[ \t]*" % re.escape(name), text, re.M)
+        if keys:
+            prop = ".".join(keys[1:]) or "<property>"
+            new = f"{MIGRATED[name]}/{keys[0]}.{prop}"
+        else:
+            new = f"{MIGRATED[name]}/<id>.<property>"
+        raise KeyError(f"{name} is no longer in config.gd but in data/{MIGRATED[name]}/, one file per kind: use {new} "
+                       "(the property names are the data class's fields)")
+    m = re.search(rf"^const {re.escape(name)}\b[^=\n]*=[ \t]*", text, re.M)
     if not m:
-        raise KeyError("no constant %s" % name)
+        raise KeyError(f"no constant {name}")
     s = m.end()
     e = value_end(text, s, True)
     for k in keys:
         if text[s] not in "{[":
-            raise KeyError("%s: %r is not a dictionary or array" % (path, text[s:e][:30]))
+            raise KeyError(f"{path}: {text[s:e][:30]!r} is not a dictionary or array")
         found = None
         for key, vs, ve in children(text, s, e):
             if str(key) == k or str(key).endswith("." + k):
                 found = (vs, ve)
                 break
         if found is None:
-            hint = ": use %s" % RESHAPED[name] if name in RESHAPED else ""
-            raise KeyError("%s: no key %s%s" % (path, k, hint))
+            hint = f": use {RESHAPED[name]}" if name in RESHAPED else ""
+            raise KeyError(f"{path}: no key {k}{hint}")
         s, e = found
     return s, e
 
@@ -263,15 +269,15 @@ def scale(literal, factor):
         return repr(round(v, 6)) if "." in m.group(0) or v != int(v) else str(int(v))
     typed = re.match(r"^(Array\[\w+\])\((.*)\)$", literal.strip(), re.S)
     if typed:
-        return "%s(%s)" % (typed.group(1), scale(typed.group(2), factor))
+        return f"{typed.group(1)}({scale(typed.group(2), factor)})"
     vec = re.match(r"^(Vector2i?)\((.*)\)$", literal.strip(), re.S)
     if vec:
         inner = scale(vec.group(2), factor)
         if vec.group(1) == "Vector2i":
             inner = re.sub(r"-?\d+\.\d*", lambda m: str(round(float(m.group(0)))), inner)
-        return "%s(%s)" % (vec.group(1), inner)
+        return f"{vec.group(1)}({inner})"
     if re.search(r"[A-Za-z_\"]", literal):
-        raise ValueError("can't scale %r (not just numbers)" % literal)
+        raise ValueError(f"can't scale {literal!r} (not just numbers)")
     return re.sub(r"-?\d+\.?\d*", mul, literal)
 
 
@@ -279,8 +285,8 @@ def class_script(src, text, start, end):
     """The path of the data class script of the section text[start:end] (its
     `script = ExtResource(...)` line)."""
     script = re.compile(r'^script = ExtResource\("([^"]+)"\)', re.M).search(text, start, end)
-    ext = script and re.search(r'^\[ext_resource type="Script"[^\n]*path="res://([^"]+)" id="%s"\]'
-                               % re.escape(script.group(1)), text, re.M)
+    ext = script and re.search(r'^\[ext_resource type="Script"[^\n]*path="res://([^"]+)" '
+                               rf'id="{re.escape(script.group(1))}"\]', text, re.M)
     if not ext:
         raise KeyError("no data class script")
     return src / ext.group(1)
@@ -291,29 +297,29 @@ def class_default(src, script, prop):
     extends; KeyError if no class declares it."""
     while script is not None:
         code = script.read_text()
-        m = re.search(r"^@export\S*(?:\([^)]*\))?\s+var %s\b\s*(?::\s*[\w.\[\]]*\s*)?:?=\s*(.*?)\s*(?:#.*)?$"
-                      % re.escape(prop), code, re.M)
+        m = re.search(r"^@export\S*(?:\([^)]*\))?\s+var "
+                      rf"{re.escape(prop)}\b\s*(?::\s*[\w.\[\]]*\s*)?:?=\s*(.*?)\s*(?:#.*)?$", code, re.M)
         if m:
             return m.group(1)
-        if re.search(r"^@export\S*(?:\([^)]*\))?\s+var %s\b" % re.escape(prop), code, re.M):
-            raise KeyError("%s has no default in %s" % (prop, script.name))
+        if re.search(rf"^@export\S*(?:\([^)]*\))?\s+var {re.escape(prop)}\b", code, re.M):
+            raise KeyError(f"{prop} has no default in {script.name}")
         parent = re.search(r"^extends\s+(\w+)", code, re.M)
         script = None
         if parent and parent.group(1) != "Resource":
             for f in (src / "scripts").rglob("*.gd"):
-                if re.search(r"^class_name\s+%s\b" % parent.group(1), f.read_text(), re.M):
+                if re.search(rf"^class_name\s+{parent.group(1)}\b", f.read_text(), re.M):
                     script = f
                     break
-    raise KeyError("no property %s" % prop)
+    raise KeyError(f"no property {prop}")
 
 
 def section(text, header):
     """The start and end of the section after the line starting with `header`
     ("[resource]", '[sub_resource type="Resource" id="X"]'): from its first
     property to the next section or the end."""
-    h = re.compile(r"^%s" % re.escape(header), re.M).search(text)
+    h = re.compile(rf"^{re.escape(header)}", re.M).search(text)
     if not h:
-        raise KeyError("no %s section" % header)
+        raise KeyError(f"no {header} section")
     s = text.index("\n", h.end()) + 1
     n = re.compile(r"^\[", re.M).search(text, s)
     return s, n.start() if n else len(text)
@@ -322,7 +328,7 @@ def section(text, header):
 def class_file(src, name):
     """The script declaring `class_name name`, or None."""
     for f in (src / "scripts").rglob("*.gd"):
-        if re.search(r"^class_name\s+%s\b" % re.escape(name), f.read_text(), re.M):
+        if re.search(rf"^class_name\s+{re.escape(name)}\b", f.read_text(), re.M):
             return f
     return None
 
@@ -337,25 +343,25 @@ def add_sub_resource(src, text, prop):
     m = re.match(r"^(\w+)\.new\(\)$", default)
     script = m and class_file(src, m.group(1))
     if not script:
-        raise KeyError("%s is not a resource built into the data file (its default is %s)" % (prop, default))
+        raise KeyError(f"{prop} is not a resource built into the data file (its default is {default})")
     res_path = "res://" + script.relative_to(src).as_posix()
-    ext = re.search(r'^\[ext_resource type="Script"[^\n]*path="%s" id="([^"]+)"\]' % re.escape(res_path), text, re.M)
+    ext = re.search(rf'^\[ext_resource type="Script"[^\n]*path="{re.escape(res_path)}" id="([^"]+)"\]', text, re.M)
     if ext:
         ext_id = ext.group(1)
     else:
-        ext_id = "variant_%s" % m.group(1).lower()
+        ext_id = f"variant_{m.group(1).lower()}"
         uid_file = script.with_name(script.name + ".uid")
-        uid = ' uid="%s"' % uid_file.read_text().strip() if uid_file.is_file() else ""
+        uid = f' uid="{uid_file.read_text().strip()}"' if uid_file.is_file() else ""
         last = list(re.finditer(r"^\[ext_resource [^\n]*\]\n", text, re.M))
         at = last[-1].end() if last else text.index("\n\n") + 1
-        line = '[ext_resource type="Script"%s path="%s" id="%s"]\n' % (uid, res_path, ext_id)
+        line = f'[ext_resource type="Script"{uid} path="{res_path}" id="{ext_id}"]\n'
         text = text[:at] + ("" if last else "\n") + line + text[at:]
-    sub_id = "Resource_variant_%s" % prop
+    sub_id = f"Resource_variant_{prop}"
     h = re.compile(r"^\[resource\]", re.M).search(text)
-    text = text[:h.start()] + '[sub_resource type="Resource" id="%s"]\nscript = ExtResource("%s")\n\n' % (sub_id, ext_id) \
-        + text[h.start():]
+    sub_resource = f'[sub_resource type="Resource" id="{sub_id}"]\nscript = ExtResource("{ext_id}")\n\n'
+    text = text[:h.start()] + sub_resource + text[h.start():]
     s, e = section(text, "[resource]")
-    return text[:e].rstrip("\n") + '\n%s = SubResource("%s")\n' % (prop, sub_id) + ("\n" if e < len(text) else "") \
+    return text[:e].rstrip("\n") + f'\n{prop} = SubResource("{sub_id}")\n' + ("\n" if e < len(text) else "") \
         + text[e:]
 
 
@@ -378,57 +384,57 @@ def patch_data(src, files, path, mult, val):
     m = re.match(r"^([a-z0-9_]+)/([a-z0-9_]+)\.(.+)$", path)
     segs = m and [SEGMENT.match(x) for x in m.group(3).split(".")]
     if not m or not all(segs):
-        raise ValueError("bad data path %r (<table>/<id>.<property>[.<property>], a list element as "
-                         "<property>[<index>], e.g. relics/hawkeye.tower_range)" % path)
+        raise ValueError(f"bad data path {path!r} (<table>/<id>.<property>[.<property>], a list element as "
+                         "<property>[<index>], e.g. relics/hawkeye.tower_range)")
     table, kind = m.group(1), m.group(2)
-    rel = "data/%s/%s.tres" % (table, kind)
+    rel = f"data/{table}/{kind}.tres"
     if rel not in files:
         if not (src / rel).is_file():
-            raise KeyError("%s: no %s" % (path, rel))
+            raise KeyError(f"{path}: no {rel}")
         files[rel] = (src / rel).read_text()
     text = files[rel]
     s, e = section(text, "[resource]")
     for depth, seg in enumerate(segs[:-1]):
         prop, idx = seg.group(1), seg.group(2)
-        line = re.compile(r"^%s = " % re.escape(prop), re.M).search(text, s, e)
+        line = re.compile(rf"^{re.escape(prop)} = ", re.M).search(text, s, e)
         if idx is None:
             sub = line and re.match(r'SubResource\("([^"]+)"\)', text[line.end():])
             if not line and depth == 0:
                 try:
                     text = add_sub_resource(src, text, prop)
                 except KeyError as ex:
-                    raise KeyError("%s: %s" % (path, ex.args[0])) from None
+                    raise KeyError(f"{path}: {ex.args[0]}") from None
                 s, e = section(text, "[resource]")
-                line = re.compile(r"^%s = " % re.escape(prop), re.M).search(text, s, e)
+                line = re.compile(rf"^{re.escape(prop)} = ", re.M).search(text, s, e)
                 sub = re.match(r'SubResource\("([^"]+)"\)', text[line.end():])
             if not sub:
-                raise KeyError("%s: %s is not a resource built into %s" % (path, prop, rel))
+                raise KeyError(f"{path}: {prop} is not a resource built into {rel}")
         else:
             if not line:
-                raise KeyError("%s: %s has no list %s" % (path, rel, prop))
+                raise KeyError(f"{path}: {rel} has no list {prop}")
             items = array_items(text, line.end(), value_end(text, line.end(), True))
             if int(idx) >= len(items):
-                raise KeyError("%s: %s has %d entries" % (path, prop, len(items)))
+                raise KeyError(f"{path}: {prop} has {len(items)} entries")
             sub = re.match(r'SubResource\("([^"]+)"\)', text[items[int(idx)][0]:])
             if not sub:
-                raise KeyError("%s: %s[%s] is not a resource built into %s" % (path, prop, idx, rel))
-        s, e = section(text, '[sub_resource type="Resource" id="%s"]' % sub.group(1))
+                raise KeyError(f"{path}: {prop}[{idx}] is not a resource built into {rel}")
+        s, e = section(text, f'[sub_resource type="Resource" id="{sub.group(1)}"]')
     prop, idx = segs[-1].group(1), segs[-1].group(2)
     try:
         script_path = class_script(src, text, s, e)
     except KeyError as ex:
-        raise KeyError("%s: %s" % (path, ex.args[0])) from None
+        raise KeyError(f"{path}: {ex.args[0]}") from None
     try:
         default = class_default(src, script_path, prop)
     except KeyError as ex:
-        raise KeyError("%s: %s" % (path, ex.args[0])) from None
-    line = re.compile(r"^%s = " % re.escape(prop), re.M).search(text, s, e)
+        raise KeyError(f"{path}: {ex.args[0]}") from None
+    line = re.compile(rf"^{re.escape(prop)} = ", re.M).search(text, s, e)
     if idx is not None:
         if not line:
-            raise KeyError("%s: %s has no list %s" % (path, rel, prop))
+            raise KeyError(f"{path}: {rel} has no list {prop}")
         items = array_items(text, line.end(), value_end(text, line.end(), True))
         if int(idx) >= len(items):
-            raise KeyError("%s: %s has %d entries" % (path, prop, len(items)))
+            raise KeyError(f"{path}: {prop} has {len(items)} entries")
         ls, le = items[int(idx)]
         old = text[ls:le]
     elif line:
@@ -441,9 +447,9 @@ def patch_data(src, files, path, mult, val):
     if line:
         text = text[:ls] + new + text[le:]
     else:
-        text = text[:e].rstrip("\n") + "\n%s = %s\n" % (prop, new) + ("\n" if e < len(text) else "") + text[e:]
+        text = text[:e].rstrip("\n") + f"\n{prop} = {new}\n" + ("\n" if e < len(text) else "") + text[e:]
     files[rel] = text
-    return "%s: %s -> %s" % (path, old, new)
+    return f"{path}: {old} -> {new}"
 
 
 def patch(src, files, spec):
@@ -451,7 +457,7 @@ def patch(src, files, spec):
     the line saying what changed."""
     m = re.match(r"^([\w./\[\]]+?)(\*?)=(.*)$", spec)
     if not m:
-        raise ValueError("bad --set %r (PATH=VALUE or PATH*=FACTOR)" % spec)
+        raise ValueError(f"bad --set {spec!r} (PATH=VALUE or PATH*=FACTOR)")
     path, mult, val = m.groups()
     if "/" in path:
         return patch_data(src, files, path, mult, val)
@@ -459,7 +465,7 @@ def patch(src, files, spec):
     head = path.split(".", 1)
     if head[0] in CONST_FILES:
         if len(head) < 2:
-            raise KeyError("%s: no constant named (%s.<CONST>.<key>...)" % (path, head[0]))
+            raise KeyError(f"{path}: no constant named ({head[0]}.<CONST>.<key>...)")
         rel, const_path = CONST_FILES[head[0]], head[1]
         if rel not in files:
             files[rel] = (src / rel).read_text()
@@ -471,11 +477,11 @@ def patch(src, files, spec):
             raise
         msg = ex.args[0]
         msg = path + msg[len(const_path):] if msg.startswith(const_path) else msg
-        raise KeyError("%s (in %s)" % (msg, rel)) from None
+        raise KeyError(f"{msg} (in {rel})") from None
     old = text[s:e]
     new = scale(old, float(val)) if mult else val
     files[rel] = text[:s] + new + text[e:]
-    return "%s: %s -> %s" % (path, old, new)
+    return f"{path}: {old} -> {new}"
 
 
 def main():
@@ -491,7 +497,7 @@ def main():
         try:
             line = patch(src, files, spec)
         except (KeyError, ValueError) as ex:
-            sys.exit("error: %s" % ex)
+            sys.exit(f"error: {ex}")
         print(line)
     if a.dry or not a.dst:
         return

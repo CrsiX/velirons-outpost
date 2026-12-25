@@ -29,7 +29,7 @@ def pack_files(data):
         raise ValueError("not a Godot pack")
     version = struct.unpack_from("<I", data, 4)[0]
     if version < 3:
-        raise ValueError("pack format %d is too old" % version)
+        raise ValueError(f"pack format {version} is too old")
     flags = struct.unpack_from("<I", data, 20)[0]
     if flags & 1:
         raise ValueError("the pack's directory is encrypted")
@@ -70,8 +70,9 @@ def main():
         sys.exit("check_export_data: no files in data/")
     missing = [f for f in wanted if not ({f, f + ".remap", f + ".import"} & have)]
     if missing:
-        sys.exit("check_export_data: %s lacks %d data file(s): %s" % (sys.argv[1], len(missing), ", ".join(missing)))
-    print("check_export_data: all %d data files are in %s" % (len(wanted), sys.argv[1]))
+        names = ", ".join(missing)
+        sys.exit(f"check_export_data: {sys.argv[1]} lacks {len(missing)} data file(s): {names}")
+    print(f"check_export_data: all {len(wanted)} data files are in {sys.argv[1]}")
 
 
 if __name__ == "__main__":

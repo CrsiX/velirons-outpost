@@ -65,29 +65,35 @@ def main():
         if subprocess.run(cmd).returncode != 0:
             sys.exit(1)
         # the copy has to import its scripts once
-        subprocess.run([godot, "--headless", "--path", str(project), "--import"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(
+            [godot, "--headless", "--path", str(project), "--import"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
     out = Path(args.out)
     if not out.is_absolute():
         out = Path.cwd() / out
     out.parent.mkdir(parents=True, exist_ok=True)
 
+    overrides = ";".join(args.sets)
     procs = []
     for i in range(args.jobs):
         cmd = [godot, "--headless", "--fixed-fps", "60", "--path", str(project), "res://tools/balance_bot.tscn", "--",
-               "--out=%s" % out, "--label=%s" % label, "--overrides=%s" % ";".join(args.sets),
-               "--shard=%d/%d" % (i, args.jobs)] + bot_args
-        log = open("%s.job%d.log" % (out, i), "w")
+               f"--out={out}", f"--label={label}", f"--overrides={overrides}",
+               f"--shard={i}/{args.jobs}"] + bot_args
+        log = open(f"{out}.job{i}.log", "w")
         procs.append((subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT), log, i))
     rc = 0
     for p, log, i in procs:
         rc |= p.wait()
         log.close()
-        tail = Path("%s.job%d.log" % (out, i)).read_text().splitlines()
-        done = [l for l in tail if l.startswith("BALANCE DONE")]
-        print("job %d: %s" % (i, done[-1] if done else "no result (see %s.job%d.log)" % (out, i)))
+        tail = Path(f"{out}.job{i}.log").read_text().splitlines()
+        done = [line for line in tail if line.startswith("BALANCE DONE")]
+        result = done[-1] if done else f"no result (see {out}.job{i}.log)"
+        print(f"job {i}: {result}")
     if tmp and not args.keep:
         shutil.rmtree(tmp, ignore_errors=True)
-    print("results: %s" % out)
+    print(f"results: {out}")
     if args.report:
         subprocess.run([sys.executable, str(HERE / "report.py"), str(out), "--out", args.report])
     sys.exit(rc)

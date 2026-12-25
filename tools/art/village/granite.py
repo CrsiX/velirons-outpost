@@ -42,7 +42,8 @@ def _dry_face(a, rng, face, at, g0, g1, z0, z1, rows, side_shade=False):
             ua, ub = u + pad_u, v - pad_u
             zz0, zz1 = za + pad_z, zb - pad_z + rng.uniform(-0.8, 0.8)
             m = (ua + ub) / 2
-            pts = [q(ua + 0.015, zz0), q(m, zz0 - 0.6), q(ub - 0.015, zz0), q(ub, (zz0 + zz1) / 2), q(ub - 0.015, zz1), q(m, zz1 + 0.6), q(ua + 0.015, zz1), q(ua, (zz0 + zz1) / 2)]
+            pts = [q(ua + 0.015, zz0), q(m, zz0 - 0.6), q(ub - 0.015, zz0), q(ub, (zz0 + zz1) / 2), q(ub - 0.015, zz1),
+                   q(m, zz1 + 0.6), q(ua + 0.015, zz1), q(ua, (zz0 + zz1) / 2)]
             a.poly(pts, rng.choice(shades), GRAN_D, 0.8)
             if rng.random() < 0.35:
                 x, y = q(ua + (ub - ua) * rng.uniform(0.2, 0.8), (zz0 + zz1) / 2 + rng.uniform(-1, 1))
@@ -62,9 +63,11 @@ def _gran_merlon(a, rng, gx, gy, kx, ky, z, hgt=8, gold=False):
     a.box(gx, gx + kx, gy, gy + ky, z, z + hgt, GRAN_T, GRAN_L, GRAN_R, sw=1.1)
     zm = z + hgt * rng.uniform(0.4, 0.6)
     a.line([P(gx, gy + ky, zm), P(gx + kx, gy + ky, zm + rng.uniform(-1, 1)), P(gx + kx, gy, zm)], GRAN_D, 0.8)
-    a.box(gx - 0.015, gx + kx + 0.015, gy - 0.015, gy + ky + 0.015, z + hgt, z + hgt + 2.4, SLATE_T, SLATE_L, SLATE_R, sw=1)
+    a.box(gx - 0.015, gx + kx + 0.015, gy - 0.015, gy + ky + 0.015, z + hgt, z + hgt + 2.4,
+          SLATE_T, SLATE_L, SLATE_R, sw=1)
     if gold:
-        a.line([P(gx - 0.015, gy + ky + 0.015, z + hgt + 2.4), P(gx + kx + 0.015, gy + ky + 0.015, z + hgt + 2.4), P(gx + kx + 0.015, gy - 0.015, z + hgt + 2.4)], GOLD, 1.5)
+        a.line([P(gx - 0.015, gy + ky + 0.015, z + hgt + 2.4), P(gx + kx + 0.015, gy + ky + 0.015, z + hgt + 2.4),
+                P(gx + kx + 0.015, gy - 0.015, z + hgt + 2.4)], GOLD, 1.5)
 
 
 def _peat_brazier(a, x, y):
@@ -90,14 +93,15 @@ def gran_wall(level=1):
         a.ellipse(x, y, 4, 1.6, MOSS, opacity=0.85)
     if level >= 3:
         a.line([P(x0 - 0.035, y1 + 0.035, h + 3), P(x1 + 0.035, y1 + 0.035, h + 3)], GOLD, 1.8)
-    a.save("granite_wall" if level == 1 else "granite_wall_%d" % level)
+    a.save("granite_wall" if level == 1 else f"granite_wall_{level}")
 
 
 def _boulders(a, rng, n, g0, g1, d0, d1):
     for _ in range(n):
         x, y = P(rng.uniform(g0, g1), rng.uniform(d0, d1))
         w = rng.uniform(3.5, 6.5)
-        a.poly([(x - w, y), (x - w, y - w * 0.5), (x - w * 0.5, y - w * 0.9), (x + w * 0.5, y - w * 0.85), (x + w, y - w * 0.4), (x + w * 0.8, y)], rng.choice([GRAN_L, GRAN_R, "#948880"]), INK, 1)
+        a.poly([(x - w, y), (x - w, y - w * 0.5), (x - w * 0.5, y - w * 0.9), (x + w * 0.5, y - w * 0.85),
+                (x + w, y - w * 0.4), (x + w * 0.8, y)], rng.choice([GRAN_L, GRAN_R, "#948880"]), INK, 1)
         if rng.random() < 0.4:
             a.ellipse(x - w * 0.2, y - w * 0.8, w * 0.5, w * 0.2, MOSS, opacity=0.85)
 
@@ -162,7 +166,7 @@ def gran_gate(level=1):
             x, y = P(gx, y1 + 0.02, 26)
             a.ellipse(x, y, 7, 7, GLOW, opacity=0.3)
             a.poly([(x - 2.5, y - 3.5), (x + 2.5, y - 3.5), (x + 2.5, y + 3.5), (x - 2.5, y + 3.5)], GLOW, INK, 0.9)
-    a.save("granite_gate" if level == 1 else "granite_gate_%d" % level)
+    a.save("granite_gate" if level == 1 else f"granite_gate_{level}")
 
 
 def gran_gate_ruin():
@@ -175,10 +179,12 @@ def gran_gate_ruin():
     a.box(0.2, 0.5, y0, y1, 0, 14, GRAN_T, GRAN_L, GRAN_R)
     _dry_face(a, rng, "front", y1, 0.2, 0.5, 0, 14, 2)
     # the lintel fallen across the opening, the door burnt under it
-    a.poly([P(-0.18, y1 + 0.03, 0), P(0.14, y1 + 0.05, 0), P(0.17, y1 + 0.3, 0), P(-0.15, y1 + 0.27, 0)], "#3a2818", INK, 1.2)
+    a.poly([P(-0.18, y1 + 0.03, 0), P(0.14, y1 + 0.05, 0), P(0.17, y1 + 0.3, 0),
+            P(-0.15, y1 + 0.27, 0)], "#3a2818", INK, 1.2)
     a.box(-0.22, 0.24, y1 + 0.08, y1 + 0.2, 0, 7, GRAN_T, "#9a8e87", GRAN_R, sw=1.3)
     _boulders(a, rng, 8, -0.45, 0.45, 0.24, 0.46)
-    a.poly([P(-0.42, y1, 26), P(-0.32, y1, 26), P(-0.33, y1, 12), P(-0.37, y1, 16), P(-0.41, y1, 10)], CRIMSON_D, INK, 0.9)
+    a.poly([P(-0.42, y1, 26), P(-0.32, y1, 26), P(-0.33, y1, 12), P(-0.37, y1, 16),
+            P(-0.41, y1, 10)], CRIMSON_D, INK, 0.9)
     a.save("granite_gate_ruin")
 
 
@@ -264,7 +270,9 @@ def gran_wall_tower(front=False, level=1):
         t0, t1 = 70, 100
         z_top, z_bot = h - 4, h - 36
         tm = (t0 + t1) / 2
-        pts = _ring(r + 0.005, z_top, t0, t1, 4) + [_ring(r + 0.005, z_bot, t1, t1, 1)[0], _ring(r + 0.005, z_bot + 6, tm, tm, 1)[0], _ring(r + 0.005, z_bot, t0, t0, 1)[0]]
+        pts = _ring(r + 0.005, z_top, t0, t1, 4) + [_ring(r + 0.005, z_bot, t1, t1, 1)[0],
+                                                    _ring(r + 0.005, z_bot + 6, tm, tm, 1)[0],
+                                                    _ring(r + 0.005, z_bot, t0, t0, 1)[0]]
         a.cloth(pts)
         x, y = _ring(r + 0.006, (z_top + z_bot) / 2 + 2, tm, tm, 1)[0]  # the emblem, as hanging_banner's
         a.ellipse(x, y, 2.6, 2.6, GOLD, INK, 0.8)
@@ -300,7 +308,8 @@ def gran_wall_tower_ruin():
     for _ in range(5):  # fallen stones on the rubble inside
         x, y = P(rng.uniform(-0.2, 0.15), rng.uniform(-0.05, 0.2), h)
         w = rng.uniform(3, 5)
-        a.poly([(x - w, y), (x - w * 0.6, y - w * 0.8), (x + w * 0.5, y - w * 0.8), (x + w, y)], rng.choice([GRAN_L, GRAN_R, "#948880"]), INK, 1)
+        a.poly([(x - w, y), (x - w * 0.6, y - w * 0.8), (x + w * 0.5, y - w * 0.8), (x + w, y)],
+               rng.choice([GRAN_L, GRAN_R, "#948880"]), INK, 1)
     for _ in range(10):
         gx, gy = rng.uniform(-0.5, 0.5), rng.uniform(0.42, 0.56)
         if rng.random() < 0.5:
@@ -326,7 +335,8 @@ def gran_hut(ruin=False):
             _dry_face(a, rng, "front", y1, u0, u1, 0, hh, max(1, int(hh / 6)))
         a.box(x1 - 0.12, x1, y0, y1 - 0.12, 0, 14, GRAN_T, GRAN_L, GRAN_R, sw=1.2)
         a.box(x0, x0 + 0.4, y0, y0 + 0.12, 0, 10, GRAN_T, GRAN_L, GRAN_R, sw=1.2)
-        a.poly([P(-0.28, -0.08, 2), P(0.18, -0.12, 3), P(0.22, 0.08, 5), P(-0.22, 0.12, 3)], TURF_D, INK, 1.1)  # the fallen turf
+        # the fallen turf
+        a.poly([P(-0.28, -0.08, 2), P(0.18, -0.12, 3), P(0.22, 0.08, 5), P(-0.22, 0.12, 3)], TURF_D, INK, 1.1)
         a.poly([P(-0.05, -0.06, 4), P(0.12, -0.08, 4), P(0.14, 0.04, 5)], "#2a1e15", stroke=None, opacity=0.8)
         a.line([P(-0.25, 0.18, 1), P(0.22, -0.02, 10)], INK, 4.5)
         a.line([P(-0.25, 0.18, 1), P(0.22, -0.02, 10)], "#2a1e15", 2.6)
@@ -351,7 +361,9 @@ def gran_hut(ruin=False):
     a.poly([P(rx0 + hip, ym, ridge), P(rx1 - hip, ym, ridge), P(rx1, y0 + i, h), P(rx0, y0 + i, h)], TURF_D)
     a.poly(end, "#4a6430", INK, 1.2)
     a.poly(front, TURF, INK, 1.3)
-    a.poly([P(rx0, y1 - i, h), P(rx1, y1 - i, h), P(rx1, y1 - i + 0.02, h - 3), P(rx0, y1 - i + 0.02, h - 3)], THATCH_D, INK, 1)  # thatch showing at the eave
+    # thatch showing at the eave
+    a.poly([P(rx0, y1 - i, h), P(rx1, y1 - i, h), P(rx1, y1 - i + 0.02, h - 3),
+            P(rx0, y1 - i + 0.02, h - 3)], THATCH_D, INK, 1)
     for k in range(10):  # grass tufts on the turf
         t = rng.uniform(0.15, 0.85)
         gx = rx0 + 0.06 + (rx1 - rx0 - 0.12) * rng.random()

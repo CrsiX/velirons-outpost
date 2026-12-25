@@ -17,24 +17,86 @@ from .faces import (LINE, STEEL, STEEL_D, STEEL_L, body, card, darker, glow, hai
 BOUND_SKIN = "#cfd2d4"  # the pallor of the crown's thralls
 
 CAST = {
-    "brenna": dict(sex="f", age="adult", skin=1, face="oval", hair=("ponytail", "dark"), eyes=("almond", "grey"), nose="straight", expr="firm"),
-    "einar": dict(sex="m", age="old", skin=2, face="square", hair=("short", "grey"), eyes=("almond", "blue"), nose="broad", expr="kind", beard=("full", "grey")),
-    "pell": dict(sex="m", age="adult", skin=3, face="round", hair=("short", "brown"), eyes=("round", "hazel"), nose="button", expr="grin", beard=("trim", "brown")),
-    "wenna": dict(sex="f", age="old", skin=0, face="long", hair=("bun", "grey"), eyes=("narrow", "grey"), nose="hooked", expr="neutral_raised"),
-    "sigmund": dict(sex="m", age="old", skin=3, face="square", hair=("bald", "white"), eyes=("narrow", "brown"), nose="broad", expr="firm", beard=("full", "white")),
-    "lysa": dict(sex="f", age="adult", skin=BOUND_SKIN, face="heart", hair=("braid", "auburn"), eyes=("almond", "bound"), nose="straight", expr="neutral"),
-    "rival": dict(sex="m", age="adult", skin=1, face="oval", hair=("short", "black"), eyes=("narrow", "dark"), nose="straight", expr="smirk", beard=("trim", "black")),
-    "anselm": dict(sex="m", age="old", skin=2, face="round", hair=("bald", "grey"), eyes=("almond", "brown"), nose="broad", expr="kind"),
-    "fiona": dict(sex="f", age="young", skin=0, face="heart", hair=("long", "copper"), eyes=("almond", "blue"), nose="small", expr="neutral"),
-    "elder": dict(sex="m", age="old", skin=4, face="long", hair=("bald", "white"), eyes=("almond", "green"), nose="hooked", expr="kind", beard=("long", "white")),
-    "mage": dict(sex="m", age="adult", skin=5, face="square", hair=("crop", "black"), eyes=("almond", "brown"), nose="broad", expr="calm", beard=("trim", "grey")),
-    "lothar": dict(sex="m", age="adult", skin=0, face="long", hair=("short", "grey"), eyes=("narrow", "grey"), nose="straight", expr="calm", beard=("trim", "white")),
-    "rurik": dict(sex="m", age="adult", skin=BOUND_SKIN, face="square", hair=("crop", "dark"), eyes=("narrow", "bound"), nose="broad", expr="firm"),
-    "rhodri": dict(sex="m", age="young", skin="#e2e5ea", face="long", hair=("long", "black"), eyes=("almond", "bound"), nose="straight", expr="smirk"),
-    "church_priest": dict(sex="m", age="young", skin=4, face="long", hair=("crop", "brown"), eyes=("round", "brown"), nose="straight", expr="nervous"),
-    "eldest_priest": dict(sex="f", age="old", skin=1, face="oval", hair=("bald", "white"), eyes=("narrow", "grey"), nose="hooked", expr="frown"),
-    "halvard": dict(sex="m", age="old", skin=2, face="square", hair=("crop", "grey"), eyes=("narrow", "grey"), nose="broad", expr="angry", beard=("trim", "grey")),
-    "fiona_cursed": dict(sex="f", age="young", skin="#d8ccca", face="heart", hair=("long", "auburn"), eyes=("almond", "void"), nose="small", expr="neutral"),
+    "brenna": {
+        "sex": "f", "age": "adult", "skin": 1, "face": "oval",
+        "hair": ("ponytail", "dark"), "eyes": ("almond", "grey"), "nose": "straight", "expr": "firm",
+    },
+    "einar": {
+        "sex": "m", "age": "old", "skin": 2, "face": "square",
+        "hair": ("short", "grey"), "eyes": ("almond", "blue"), "nose": "broad", "expr": "kind",
+        "beard": ("full", "grey"),
+    },
+    "pell": {
+        "sex": "m", "age": "adult", "skin": 3, "face": "round",
+        "hair": ("short", "brown"), "eyes": ("round", "hazel"), "nose": "button", "expr": "grin",
+        "beard": ("trim", "brown"),
+    },
+    "wenna": {
+        "sex": "f", "age": "old", "skin": 0, "face": "long",
+        "hair": ("bun", "grey"), "eyes": ("narrow", "grey"), "nose": "hooked", "expr": "neutral_raised",
+    },
+    "sigmund": {
+        "sex": "m", "age": "old", "skin": 3, "face": "square",
+        "hair": ("bald", "white"), "eyes": ("narrow", "brown"), "nose": "broad", "expr": "firm",
+        "beard": ("full", "white"),
+    },
+    "lysa": {
+        "sex": "f", "age": "adult", "skin": BOUND_SKIN, "face": "heart",
+        "hair": ("braid", "auburn"), "eyes": ("almond", "bound"), "nose": "straight", "expr": "neutral",
+    },
+    "rival": {
+        "sex": "m", "age": "adult", "skin": 1, "face": "oval",
+        "hair": ("short", "black"), "eyes": ("narrow", "dark"), "nose": "straight", "expr": "smirk",
+        "beard": ("trim", "black"),
+    },
+    "anselm": {
+        "sex": "m", "age": "old", "skin": 2, "face": "round",
+        "hair": ("bald", "grey"), "eyes": ("almond", "brown"), "nose": "broad", "expr": "kind",
+    },
+    "fiona": {
+        "sex": "f", "age": "young", "skin": 0, "face": "heart",
+        "hair": ("long", "copper"), "eyes": ("almond", "blue"), "nose": "small", "expr": "neutral",
+    },
+    "elder": {
+        "sex": "m", "age": "old", "skin": 4, "face": "long",
+        "hair": ("bald", "white"), "eyes": ("almond", "green"), "nose": "hooked", "expr": "kind",
+        "beard": ("long", "white"),
+    },
+    "mage": {
+        "sex": "m", "age": "adult", "skin": 5, "face": "square",
+        "hair": ("crop", "black"), "eyes": ("almond", "brown"), "nose": "broad", "expr": "calm",
+        "beard": ("trim", "grey"),
+    },
+    "lothar": {
+        "sex": "m", "age": "adult", "skin": 0, "face": "long",
+        "hair": ("short", "grey"), "eyes": ("narrow", "grey"), "nose": "straight", "expr": "calm",
+        "beard": ("trim", "white"),
+    },
+    "rurik": {
+        "sex": "m", "age": "adult", "skin": BOUND_SKIN, "face": "square",
+        "hair": ("crop", "dark"), "eyes": ("narrow", "bound"), "nose": "broad", "expr": "firm",
+    },
+    "rhodri": {
+        "sex": "m", "age": "young", "skin": "#e2e5ea", "face": "long",
+        "hair": ("long", "black"), "eyes": ("almond", "bound"), "nose": "straight", "expr": "smirk",
+    },
+    "church_priest": {
+        "sex": "m", "age": "young", "skin": 4, "face": "long",
+        "hair": ("crop", "brown"), "eyes": ("round", "brown"), "nose": "straight", "expr": "nervous",
+    },
+    "eldest_priest": {
+        "sex": "f", "age": "old", "skin": 1, "face": "oval",
+        "hair": ("bald", "white"), "eyes": ("narrow", "grey"), "nose": "hooked", "expr": "frown",
+    },
+    "halvard": {
+        "sex": "m", "age": "old", "skin": 2, "face": "square",
+        "hair": ("crop", "grey"), "eyes": ("narrow", "grey"), "nose": "broad", "expr": "angry",
+        "beard": ("trim", "grey"),
+    },
+    "fiona_cursed": {
+        "sex": "f", "age": "young", "skin": "#d8ccca", "face": "heart",
+        "hair": ("long", "auburn"), "eyes": ("almond", "void"), "nose": "small", "expr": "neutral",
+    },
 }
 
 
@@ -68,14 +130,16 @@ def _pauldrons(left, right):
 def _cross(x, y, col, h=10.0):
     """A cross on the chest, hanging from a cord."""
     return (f'\n    <path d="M{x - 6} 44 Q{x} {y - 1} {x + 6} 44" stroke="#3a2a1a" stroke-width="0.9"/>'
-            + pole(f"M{x} {y} L{x} {y + h} M{x - h * 0.35:.1f} {y + h * 0.32:.1f} L{x + h * 0.35:.1f} {y + h * 0.32:.1f}", col, 1.6))
+            + pole(f"M{x} {y} L{x} {y + h} M{x - h * 0.35:.1f} {y + h * 0.32:.1f} "
+                   f"L{x + h * 0.35:.1f} {y + h * 0.32:.1f}", col, 1.6))
 
 
 def _helm(col, plume):
     """An open-faced helm with cheek guards, a nasal bar and a plume."""
     return (_path("M18 25 Q17 6 32 5 Q47 6 46 25 L43 25 L43 18 Q32 15 21 18 L21 25Z", col)
             + _path("M30.8 17 L33.2 17 L33 27 L31 27Z", darker(col, 0.85), 1.2)
-            + f'\n    <path d="M23 12 Q27 8 32 7.6" stroke="{STEEL_L}" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>'
+            + f'\n    <path d="M23 12 Q27 8 32 7.6" stroke="{STEEL_L}" stroke-width="1.4" stroke-linecap="round" '
+              'opacity="0.8"/>'
             + _path("M38 7 Q50 1 59 13 Q51 9 43 11Z", plume, 1.6))
 
 
@@ -86,7 +150,7 @@ def homecoming():
     p = _who("brenna")
     _portrait("brenna", "#2c3644", "#0e1218", _cloak(CRIMSON) + hair_back(p) + neck(p) + body("#6a7a8e", p)
               + _path("M20 47 Q32 52 44 47 L43 66 L21 66Z", "#7a8a9e")
-              + f'\n    <path d="M32 50 L32 66" stroke="#4a5666" stroke-width="1.4"/>'
+              + '\n    <path d="M32 50 L32 66" stroke="#4a5666" stroke-width="1.4"/>'
               + _pauldrons("#8a96a6", "#6a7686") + head(p))
 
     # Einar: Brenna's father, the village's lumberjack; a grey beard, a green cap, a red check
@@ -95,7 +159,8 @@ def homecoming():
     _portrait("einar", "#2c3428", "#0e120c", pole("M48 66 L58 8", WOOD_L, 2.6)
               + _path("M54 6 L65 3 L65 17 L56 14Z", STEEL, 1.6)
               + neck(p) + body("#7a3a2a", p)
-              + f'\n    <path d="M12 53 L52 53 M10 60 L54 60 M23 46 L21 66 M41 46 L43 66" stroke="#5a2a1e" stroke-width="1.5"/>'
+              + '\n    <path d="M12 53 L52 53 M10 60 L54 60 M23 46 L21 66 M41 46 L43 66" stroke="#5a2a1e" '
+                'stroke-width="1.5"/>'
               + head(p)
               + _path("M18 19 Q19 5 32 5 Q45 5 46 19Z", "#3a4a2a")
               + pole("M16.5 19 L47.5 19", "#2a3a1e", 1.6)
@@ -124,28 +189,32 @@ def away():
     p = _who("wenna")
     _portrait("wenna", "#262f3c", "#0c0f14", hair_back(p) + neck(p) + body("#2f3e5a", p)
               + _path("M21 44 L27 58 L32 50 L37 58 L43 44 Q32 49 21 44Z", "#24304a", 1.4)
-              + f'\n    <path d="M22.4 46 L27.4 56 M41.6 46 L36.6 56" stroke="#c8ccd8" stroke-width="0.9" stroke-dasharray="1.2 0.8"/>'
+              + '\n    <path d="M22.4 46 L27.4 56 M41.6 46 L36.6 56" stroke="#c8ccd8" stroke-width="0.9" '
+                'stroke-dasharray="1.2 0.8"/>'
               + head(p), light="#c8ccd8", light_op=0.1)
 
     # A rival guild's envoy: a fur collar over a plum coat, a trimmed black beard and a smile that
     # does not reach the eyes.
     p = _who("rival")
     _portrait("rival", "#2e2230", "#0e0a10", neck(p) + body("#4a2a3a", p)
-              + _path("M9 52 Q19 40 32 46 Q45 40 55 52 Q50 57 44 53 Q38 57 32 53 Q26 57 20 53 Q14 57 9 52Z", "#8a7458", 1.5)
+              + _path("M9 52 Q19 40 32 46 Q45 40 55 52 Q50 57 44 53 "
+                      "Q38 57 32 53 Q26 57 20 53 Q14 57 9 52Z", "#8a7458", 1.5)
               + head(p))
 
     # Sigmund: the old veteran at Brenna's fort; bald, a white beard, a patch over one eye, worn
     # mail under a brown jerkin.
     p = _who("sigmund")
     _portrait("sigmund", "#2e2a26", "#100e0c", neck(p) + body("#7a7e86", p)
-              + '\n    <defs><clipPath id="mail"><path d="M3 66 Q4 48 21 44 Q32 49 43 44 Q60 48 61 66Z"/></clipPath></defs>\n    <g clip-path="url(#mail)">'
+              + '\n    <defs><clipPath id="mail"><path d="M3 66 Q4 48 21 44 Q32 49 43 44 '
+                'Q60 48 61 66Z"/></clipPath></defs>\n    <g clip-path="url(#mail)">'
               + "".join(f'\n    <path d="M{x} {y} q1.5 1.6 3 0" stroke="#4e545a" stroke-width="0.9"/>'
                         for y in (49, 53, 57, 61, 65) for x in range(0 + (y // 4 % 2) * 2, 64, 4))
               + '\n    </g>'
               + _path("M18 66 L21 46 Q32 50 43 46 L46 66Z", "#5a4630")
               + head(p)
               + f'\n    <path d="M19.5 19 L45 28.5" stroke="{INK}" stroke-width="1.4"/>'
-              + f'\n    <ellipse cx="37" cy="25.8" rx="3.8" ry="3.2" fill="#2a221c" stroke="{INK}" stroke-width="1.2"/>')
+              + f'\n    <ellipse cx="37" cy="25.8" rx="3.8" ry="3.2" fill="#2a221c" stroke="{INK}" '
+                'stroke-width="1.2"/>')
 
     # Lysa: Brenna's old captain, bound to Rhodri; pale, the pale empty eyes, a captain's helm
     # with a crimson plume, a dark-red braid.
@@ -168,7 +237,7 @@ def exile():
     # silver collar, a level, measuring look.
     p = _who("fiona")
     _portrait("fiona", "#1e2638", "#0a0c14", hair_back(p) + neck(p) + body("#243a6a", p)
-              + f'\n    <path d="M21 45 Q32 54 43 45" stroke="#c8ccd8" stroke-width="2.2"/>'
+              + '\n    <path d="M21 45 Q32 54 43 45" stroke="#c8ccd8" stroke-width="2.2"/>'
               + head(p), light="#9ab8f0", light_op=0.12)
 
     # Elder Oren: the druids' elder; a long white beard, a hood of undyed wool over a moss robe.
@@ -182,9 +251,11 @@ def exile():
     p = _who("mage")
     back, rim = hood("#2c2048", p)
     _portrait("mage", "#221c30", "#0b0912", back + neck(p) + body("#3a2a5a", p, robe=True)
-              + f'\n    <path d="M21 45 Q32 51 43 45 L38 52 L32 49 L26 52Z" fill="#b08ae0" stroke="{INK}" stroke-width="1.4" stroke-linejoin="round"/>'
+              + f'\n    <path d="M21 45 Q32 51 43 45 L38 52 L32 49 L26 52Z" fill="#b08ae0" stroke="{INK}" '
+                'stroke-width="1.4" stroke-linejoin="round"/>'
               + head(p, hair=False, ears=False) + rim
-              + sparkles([(19.5, 12), (44.5, 12), (15.5, 34), (48.5, 36)], "#d8dce8", 0.55), light="#b08ae0", light_op=0.1)
+              + sparkles([(19.5, 12), (44.5, 12), (15.5, 34), (48.5, 36)], "#d8dce8",
+                         0.55), light="#b08ae0", light_op=0.1)
 
 
 def court():
@@ -198,23 +269,27 @@ def court():
               + head(p)
               + _path("M16 18 Q18 5 32 5 Q46 5 48 18 Q32 14.5 16 18Z", "#5a5470")
               + _path("M40 9 Q52 0 61 7 Q53 8 46 14Z", "#eceae4", 1.5)
-              + f'\n    <path d="M43 10 Q51 4 58 6" stroke="#b8b6b0" stroke-width="0.8"/>', light="#d8d4e4", light_op=0.1)
+              + '\n    <path d="M43 10 Q51 4 58 6" stroke="#b8b6b0" stroke-width="0.8"/>',
+              light="#d8d4e4", light_op=0.1)
 
     # Rurik: the court's champion, bound; pale, the empty eyes, a pale steel helm with a white
     # plume, broad pauldrons.
     p = _who("rurik")
     _portrait("rurik", "#22242a", "#0a0b0e", neck(p) + body("#b8bcc4", p)
-              + f'\n    <path d="M32 48 L32 66" stroke="#8a8e96" stroke-width="1.4"/>'
-              + _pauldrons("#c8ccd4", "#a8acb4") + head(p) + _helm("#b8bcc4", "#eceef2"), light="#b8d0ff", light_op=0.14)
+              + '\n    <path d="M32 48 L32 66" stroke="#8a8e96" stroke-width="1.4"/>'
+              + _pauldrons("#c8ccd4", "#a8acb4") + head(p) + _helm("#b8bcc4", "#eceef2"),
+              light="#b8d0ff", light_op=0.14)
 
     # Rhodri Aldmoor: the king, paler than anyone; long dark hair, a high collar, a thin smile and
     # the old king's crown reworked, glowing cold.
     p = _who("rhodri")
-    _portrait("rhodri", "#1e1c2a", "#08070c", glow(32, 10, 22, "#b8d0ff", 0.4) + hair_back(p) + neck(p) + body("#1e1a2a", p)
+    _portrait("rhodri", "#1e1c2a", "#08070c",
+              glow(32, 10, 22, "#b8d0ff", 0.4) + hair_back(p) + neck(p) + body("#1e1a2a", p)
               + _path("M17 45 L22 35 L32 47 L42 35 L47 45 Q32 50 17 45Z", "#3a3450")
               + head(p)
               + _path("M19 15 L21 3 L26 9.6 L32 1 L38 9.6 L43 3 L45 15 Q32 12.6 19 15Z", "#c8d8f0")
-              + f'\n    <path d="M20 13 Q32 10.6 44 13" stroke="#eaf4ff" stroke-width="1" opacity="0.8"/>', light="#b8d0ff", light_op=0.16)
+              + '\n    <path d="M20 13 Q32 10.6 44 13" stroke="#eaf4ff" stroke-width="1" opacity="0.8"/>',
+              light="#b8d0ff", light_op=0.16)
 
     # A priest of the church, a survivor in the capital: young and thin, a brown habit with its
     # hood down, a wooden cross on a cord.
@@ -230,7 +305,8 @@ def court():
     _portrait("eldest_priest", "#1e2432", "#0a0c12", back + body("#26324a", p, robe=True)
               + _path("M18.4 38 Q17.6 15 32 14.4 Q46.4 15 45.6 38 Q40 45.5 32 45.5 Q24 45.5 18.4 38Z", "#f0ece2")
               + _cross(32, 51, GOLD) + head(p, hair=False, ears=False) + rim
-              + f'\n    <path d="M19.4 27 Q20 17.6 32 17 Q44 17.6 44.6 27" stroke="#f0ece2" stroke-width="1.6"/>', light="#fff2c0", light_op=0.08)
+              + '\n    <path d="M19.4 27 Q20 17.6 32 17 Q44 17.6 44.6 27" stroke="#f0ece2" stroke-width="1.6"/>',
+              light="#fff2c0", light_op=0.08)
 
     # Halvard: the Dread Legion's marshal; an old soldier's square, weathered face, cropped grey
     # hair and beard under heavy brows, dark plate with a gold-trimmed collar.
@@ -242,11 +318,13 @@ def court():
     # Fiona at the end: as in scenario 7, but pale, the curse dark in her veins, her eyes black.
     p = _who("fiona_cursed")
     vein = darker("#6a1e6e", 0.8)
-    _portrait("fiona_cursed", "#1c0c20", "#060208", glow(32, 30, 30, "#6a1e6e", 0.6) + hair_back(p) + neck(p) + body("#243a6a", p)
-              + f'\n    <path d="M21 45 Q32 54 43 45" stroke="#c8ccd8" stroke-width="2.2"/>'
+    _portrait("fiona_cursed", "#1c0c20", "#060208",
+              glow(32, 30, 30, "#6a1e6e", 0.6) + hair_back(p) + neck(p) + body("#243a6a", p)
+              + '\n    <path d="M21 45 Q32 54 43 45" stroke="#c8ccd8" stroke-width="2.2"/>'
               + f'\n    <path d="M29.6 36 Q31 40 30 46 M34.4 36 Q33.4 41 35 46" stroke="{vein}" stroke-width="0.9"/>'
               + head(p)
-              + f'\n    <path d="M24 35 Q25.4 31.6 24.4 28.6 M24.9 31.8 Q26.6 31 27.2 29.4 M40 35 Q38.6 31.6 39.6 28.6 M39.1 31.8 Q37.4 31 36.8 29.4" stroke="{vein}" stroke-width="0.7"/>',
+              + '\n    <path d="M24 35 Q25.4 31.6 24.4 28.6 M24.9 31.8 Q26.6 31 27.2 29.4 M40 35 Q38.6 31.6 39.6 28.6 '
+                f'M39.1 31.8 Q37.4 31 36.8 29.4" stroke="{vein}" stroke-width="0.7"/>',
               light="#b890c8", light_op=0.1)
 
 
@@ -262,4 +340,5 @@ def portraits():
             used.update(re.findall(r'"portrait_([a-z_]+)"', f.read()))
     missing = sorted(used - DRAWN)
     if missing:
-        raise SystemExit("portraits: no portrait drawn for %s (tools/art/portraits.py)" % ", ".join(missing))
+        names = ", ".join(missing)
+        raise SystemExit(f"portraits: no portrait drawn for {names} (tools/art/portraits.py)")

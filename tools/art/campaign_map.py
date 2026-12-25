@@ -131,7 +131,8 @@ def _fmap_peak(a, x, y, s, rng):
 
 
 def _fmap_hill(a, x, y, s):
-    a.line([(x - s, y), (x - s * 0.5, y - s * 0.55), (x, y - s * 0.7), (x + s * 0.5, y - s * 0.55), (x + s, y)], MAP_INK, 1.0)
+    a.line([(x - s, y), (x - s * 0.5, y - s * 0.55), (x, y - s * 0.7),
+            (x + s * 0.5, y - s * 0.55), (x + s, y)], MAP_INK, 1.0)
     a.line([(x + s * 0.2, y - s * 0.45), (x + s * 0.45, y - s * 0.15)], MAP_INK, 0.7, opacity=0.6)
 
 
@@ -191,16 +192,19 @@ def campaign_map():
         return all(_dist_to(pt, r) > road_room for r in roads)
 
     # --- the sheet ---
-    a.raw('<defs><radialGradient id="vig" cx="50%" cy="50%" r="72%"><stop offset="55%" stop-color="#3a2410" stop-opacity="0"/>'
+    a.raw('<defs><radialGradient id="vig" cx="50%" cy="50%" r="72%"><stop offset="55%" stop-color="#3a2410" '
+          'stop-opacity="0"/>'
           '<stop offset="100%" stop-color="#3a2410" stop-opacity="0.6"/></radialGradient></defs>', [(0, 0), (W, H)])
     a.poly([(0, 0), (W, 0), (W, H), (0, H)], "#e4d3a8", stroke=None)
     for _ in range(60):
-        a.ellipse(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(30, 150), rng.uniform(20, 90), rng.choice(["#d2bd8e", "#ecdfbb", "#cbb488"]), opacity=0.16)
+        a.ellipse(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(30, 150), rng.uniform(20, 90),
+                  rng.choice(["#d2bd8e", "#ecdfbb", "#cbb488"]), opacity=0.16)
 
     # --- the sea in the west, the coast ---
     def coast_x(y):
         x = 116 + 70 * _fbm(y / 170.0, 2.5, 11) + 20 * _fbm(y / 40.0, 9.1, 12) + 6 * _fbm(y / 9.0, 4.2, 13)
-        for (cy, w, dx) in [(150, 34, -42), (240, 26, 30), (520, 40, 46), (610, 22, -34), (700, 30, 24)]:  # headlands and bays
+        # headlands and bays
+        for (cy, w, dx) in [(150, 34, -42), (240, 26, 30), (520, 40, 46), (610, 22, -34), (700, 30, 24)]:
             x += dx * math.exp(-((y - cy) / w) ** 2)
         g = math.exp(-((y - places["guild_town"][1]) / 30.0) ** 2)
         return x * (1 - g) + (places["guild_town"][0] - 18) * g
@@ -212,11 +216,13 @@ def campaign_map():
     for (ix, iy, r) in [(52, 130, 13), (78, 470, 9), (40, 560, 16), (95, 610, 6)]:
         isl = _blob(ix, iy, r, r * 0.7, int(ix + iy))
         for off, op in [(1.6, 0.4), (2.4, 0.2)]:
-            a.line([(ix + (x - ix) * off, iy + (y - iy) * off) for (x, y) in isl] + [(ix + (isl[0][0] - ix) * off, iy + (isl[0][1] - iy) * off)], MAP_INK, 0.7, opacity=op)
+            a.line([(ix + (x - ix) * off, iy + (y - iy) * off) for (x, y) in isl]
+                   + [(ix + (isl[0][0] - ix) * off, iy + (isl[0][1] - iy) * off)], MAP_INK, 0.7, opacity=op)
         a.poly(isl, "#e4d3a8", MAP_INK, 1.4)
     for _ in range(30):
         x, y = rng.uniform(8, 80), rng.uniform(20, H - 20)
-        if all(math.hypot(x - ix, y - iy) > r * 2 for (ix, iy, r) in [(52, 130, 13), (78, 470, 9), (40, 560, 16), (95, 610, 6)]):
+        if all(math.hypot(x - ix, y - iy) > r * 2 for (ix, iy, r) in [(52, 130, 13), (78, 470, 9),
+                                                                      (40, 560, 16), (95, 610, 6)]):
             a.line([(x, y), (x + 4, y - 2.5), (x + 8, y), (x + 12, y - 2.5)], MAP_INK, 0.8, opacity=0.5)
     # A ship, and a sea serpent.
     sx, sy = 66, 268
@@ -227,8 +233,10 @@ def campaign_map():
     a.line([(sx - 18, sy + 9), (sx - 8, sy + 7), (sx + 4, sy + 9), (sx + 18, sy + 7)], MAP_INK, 0.7, opacity=0.6)
     sx, sy = 52, 400
     for k, (hx, hw) in enumerate([(0, 9), (17, 8), (32, 6)]):
-        a.poly([(sx + hx - hw, sy), (sx + hx - hw * 0.8, sy - hw), (sx + hx, sy - hw * 1.3), (sx + hx + hw * 0.8, sy - hw), (sx + hx + hw, sy)], "#6f8a6a", MAP_INK, 1.0)
-    a.poly([(sx - 13, sy), (sx - 16, sy - 13), (sx - 23, sy - 17), (sx - 26, sy - 13), (sx - 18, sy - 10), (sx - 9, sy)], "#6f8a6a", MAP_INK, 1.0)
+        a.poly([(sx + hx - hw, sy), (sx + hx - hw * 0.8, sy - hw), (sx + hx, sy - hw * 1.3),
+                (sx + hx + hw * 0.8, sy - hw), (sx + hx + hw, sy)], "#6f8a6a", MAP_INK, 1.0)
+    a.poly([(sx - 13, sy), (sx - 16, sy - 13), (sx - 23, sy - 17), (sx - 26, sy - 13), (sx - 18, sy - 10),
+            (sx - 9, sy)], "#6f8a6a", MAP_INK, 1.0)
     a.ellipse(sx - 21, sy - 14.5, 1.0, 1.0, MAP_INK)
     a.line([(sx + 36, sy), (sx + 44, sy - 6), (sx + 46, sy - 2)], MAP_INK, 1.4)
     a.line([(sx - 30, sy + 3), (sx + 50, sy + 3)], MAP_INK, 0.7, opacity=0.5)
@@ -270,17 +278,21 @@ def campaign_map():
     # --- the great lake, the rivers ---
     ab = places["abbey"]
     lake = _blob(ab[0], ab[1] - 2, 98, 46, 41, 0.18, 64)
-    rivers = [
-        _meander([(806, 214), (760, 262), (712, 352), (640, 404), (570, 478), (508, 560), (474, 578)], random.Random(51), 26, 5),
-        _meander([(338, 596), (282, 604), (220, 626), (170, 640), (coast_x(650) - 2, 650)], random.Random(52), 20, 5),
-        _meander([(338, 96), (318, 168), (262, 236), (206, 300), (places["guild_town"][0] - 8, places["guild_town"][1] - 4)], random.Random(53), 22, 5),
-        _meander([(1040, 260), (1030, 360), (1010, 450), (1000, 560), (990, 700)], random.Random(54), 22, 5),
+    guild = places["guild_town"]
+    # Each river: its course, the seed of its bends, how far it wanders. The first three are the great rivers.
+    courses = [
+        ([(806, 214), (760, 262), (712, 352), (640, 404), (570, 478), (508, 560), (474, 578)], 51, 26),
+        ([(338, 596), (282, 604), (220, 626), (170, 640), (coast_x(650) - 2, 650)], 52, 20),
+        ([(338, 96), (318, 168), (262, 236), (206, 300), (guild[0] - 8, guild[1] - 4)], 53, 22),
+        ([(1040, 260), (1030, 360), (1010, 450), (1000, 560), (990, 700)], 54, 22),
     ]
+    rivers = [_meander(course, random.Random(seed), amp=amp, depth=5) for course, seed, amp in courses]
     for k, rv in enumerate(rivers):
         a.line(rv, MAP_INK, 4.6 if k < 3 else 3.6)
         a.line(rv, "#a9c0bb", 3.0 if k < 3 else 2.2)
     for off, op in [(1.08, 0.45), (1.17, 0.25), (1.28, 0.12)]:
-        a.line([(ab[0] + (x - ab[0]) * off, ab[1] + (y - ab[1]) * off) for (x, y) in lake + [lake[0]]], MAP_INK, 0.8, opacity=op)
+        a.line([(ab[0] + (x - ab[0]) * off,
+                 ab[1] + (y - ab[1]) * off) for (x, y) in lake + [lake[0]]], MAP_INK, 0.8, opacity=op)
     a.poly(lake, "#b4c4b2", MAP_INK, 1.8)
     a.poly(_blob(ab[0], ab[1] + 3, 22, 12, 42, 0.15), "#e4d3a8", MAP_INK, 1.2)
 
@@ -324,7 +336,8 @@ def campaign_map():
             _fmap_hill(a, pt[0], pt[1], rng.uniform(6, 9))
     for _ in range(320):
         pt = (rng.uniform(140, W - 10), rng.uniform(90, H - 10))
-        if clear(pt, 30, 7) and land(pt) and not wet(pt) and pt[1] > wall_y(pt[0]) + 8 and not any(math.hypot(pt[0] - q[0], pt[1] - q[1]) < q[2] * 1.6 for q in peaks):
+        near_peak = any(math.hypot(pt[0] - q[0], pt[1] - q[1]) < q[2] * 1.6 for q in peaks)
+        if clear(pt, 30, 7) and land(pt) and not wet(pt) and pt[1] > wall_y(pt[0]) + 8 and not near_peak:
             x, y = pt
             a.line([(x - 2.5, y), (x - 3.5, y - 3)], "#8a7a50", 0.7, opacity=0.6)
             a.line([(x, y), (x, y - 3.6)], "#8a7a50", 0.7, opacity=0.6)
@@ -378,11 +391,14 @@ def campaign_map():
         for k in range(7):
             ang = math.pi * 2 * k / 7 + 0.3
             hx, hy = tx + math.cos(ang) * 9, ty + 2 + math.sin(ang) * 5
-            a.poly([(hx - 3, hy), (hx - 3, hy - 3), (hx, hy - 6), (hx + 3, hy - 3), (hx + 3, hy)], "#e8d6aa", MAP_INK, 0.8)
+            a.poly([(hx - 3, hy), (hx - 3, hy - 3), (hx, hy - 6), (hx + 3, hy - 3),
+                    (hx + 3, hy)], "#e8d6aa", MAP_INK, 0.8)
             a.poly([(hx - 3.6, hy - 2.6), (hx, hy - 6.4), (hx + 3.6, hy - 2.6)], "#a0522d", MAP_INK, 0.7)
-        a.poly([(tx - 3, ty + 1), (tx - 3, ty - 9), (tx, ty - 13), (tx + 3, ty - 9), (tx + 3, ty + 1)], "#e8d6aa", MAP_INK, 0.9)
+        a.poly([(tx - 3, ty + 1), (tx - 3, ty - 9), (tx, ty - 13), (tx + 3, ty - 9),
+                (tx + 3, ty + 1)], "#e8d6aa", MAP_INK, 0.9)
         for (wx, wy) in [(-17, 2), (17, 2), (0, -8), (0, 12)]:
-            a.poly([(tx + wx - 2.5, ty + wy + 1), (tx + wx - 2.5, ty + wy - 5), (tx + wx + 2.5, ty + wy - 5), (tx + wx + 2.5, ty + wy + 1)], "#d8c294", MAP_INK, 0.8)
+            a.poly([(tx + wx - 2.5, ty + wy + 1), (tx + wx - 2.5, ty + wy - 5), (tx + wx + 2.5, ty + wy - 5),
+                    (tx + wx + 2.5, ty + wy + 1)], "#d8c294", MAP_INK, 0.8)
 
     # --- the Wardline: a wall with towers along the border ---
     a.line(wall + [], MAP_INK, 3.2)
@@ -394,8 +410,9 @@ def campaign_map():
     for k in range(4, len(wall), 11):
         x, y = wall[k]
         if x < east_x(y) - 4:
-            a.poly([(x - 4, y + 2), (x - 4, y - 9), (x - 5.5, y - 9), (x - 5.5, y - 13), (x - 2, y - 13), (x - 2, y - 11), (x + 2, y - 11),
-                    (x + 2, y - 13), (x + 5.5, y - 13), (x + 5.5, y - 9), (x + 4, y - 9), (x + 4, y + 2)], "#d8c294", MAP_INK, 1.0)
+            a.poly([(x - 4, y + 2), (x - 4, y - 9), (x - 5.5, y - 9), (x - 5.5, y - 13), (x - 2, y - 13),
+                    (x - 2, y - 11), (x + 2, y - 11), (x + 2, y - 13), (x + 5.5, y - 13), (x + 5.5, y - 9),
+                    (x + 4, y - 9), (x + 4, y + 2)], "#d8c294", MAP_INK, 1.0)
 
     # --- the neighbours: washed over, behind hand-drawn borders ---
     east = [(east_x(y), y) for y in range(int(wall_y(990)), int(south_y(990)) + 1, 5)]
@@ -422,7 +439,8 @@ def campaign_map():
 
     # --- age: specks, two folds, the darkened edges ---
     for _ in range(260):
-        a.ellipse(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(0.4, 1.4), rng.uniform(0.4, 1.2), "#6a4a2a", opacity=rng.uniform(0.15, 0.35))
+        a.ellipse(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(0.4, 1.4), rng.uniform(0.4, 1.2), "#6a4a2a",
+                  opacity=rng.uniform(0.15, 0.35))
     for (p0, p1) in [((W / 2, 0), (W / 2, H)), ((0, H / 2), (W, H / 2))]:
         a.line([p0, p1], "#8a6a40", 1.6, opacity=0.18)
         a.line([(p0[0] + 1.6, p0[1] + 1.6), (p1[0] + 1.6, p1[1] + 1.6)], "#fff6dc", 1.2, opacity=0.25)
@@ -438,42 +456,57 @@ def _pin_base(a):
 
 def campaign_pins():
     """The places on the campaign map: a parchment disc with an inked symbol each."""
-    a = Art(); _pin_base(a)  # the outpost: a walled village
+    # the outpost: a walled village
+    a = Art()
+    _pin_base(a)
     a.poly([(-12, 8), (-12, -2), (12, -2), (12, 8)], "#cdb68a", MAP_INK, 1.4)
     for x in (-12, -4, 4):
         a.poly([(x, -2), (x, -5), (x + 3, -5), (x + 3, -2)], "#cdb68a", MAP_INK, 1.0)
     a.poly([(-6, -2), (0, -12), (6, -2)], "#a0522d", MAP_INK, 1.4)
     a.poly([(-2, 8), (-2, 3), (2, 3), (2, 8)], MAP_INK, stroke=None)
     a.save("pin_outpost")
-    a = Art(); _pin_base(a)  # the guild town: an anchor
+    # the guild town: an anchor
+    a = Art()
+    _pin_base(a)
     a.ellipse(0, -11, 3, 3, "none", MAP_INK, 1.8)
     a.line([(0, -8), (0, 11)], MAP_INK, 2.4)
     a.line([(-7, -4), (7, -4)], MAP_INK, 2.2)
     a.line([(-10, 3), (-8, 9), (0, 12), (8, 9), (10, 3)], MAP_INK, 2.2)
     a.save("pin_guild")
-    a = Art(); _pin_base(a)  # the old fort: a tower between peaks
+    # the old fort: a tower between peaks
+    a = Art()
+    _pin_base(a)
     a.poly([(-15, 10), (-8, -4), (-2, 10)], "#b39a6c", MAP_INK, 1.2)
     a.poly([(2, 10), (9, -6), (15, 10)], "#b39a6c", MAP_INK, 1.2)
-    a.poly([(-4, 10), (-4, -6), (-6, -6), (-6, -11), (-2, -11), (-2, -8), (2, -8), (2, -11), (6, -11), (6, -6), (4, -6), (4, 10)], "#cdb68a", MAP_INK, 1.3)
+    a.poly([(-4, 10), (-4, -6), (-6, -6), (-6, -11), (-2, -11), (-2, -8), (2, -8), (2, -11), (6, -11), (6, -6), (4, -6),
+            (4, 10)], "#cdb68a", MAP_INK, 1.3)
     a.save("pin_fort")
-    a = Art(); _pin_base(a)  # the battlefield: crossed swords
+    # the battlefield: crossed swords
+    a = Art()
+    _pin_base(a)
     for sgn in (-1, 1):
         a.line([(-11 * sgn, 11), (10 * sgn, -11)], MAP_INK, 2.6)
         a.line([(-11 * sgn, 11), (10 * sgn, -11)], "#d8d0c0", 1.0)
         a.line([(-9 * sgn, 4), (-3 * sgn, 10)], MAP_INK, 2.4)
     a.save("pin_battlefield")
-    a = Art(); _pin_base(a)  # the refuge: a grove
+    # the refuge: a grove
+    a = Art()
+    _pin_base(a)
     for (x, s) in [(-7, 8), (7, 8), (0, 10)]:
         a.line([(x, 12), (x, 3)], MAP_INK, 1.6)
         a.ellipse(x, -2 if s == 10 else 1, s, s * 0.85, "#7d8a5a", MAP_INK, 1.3)
     a.save("pin_grove")
-    a = Art(); _pin_base(a)  # the capital and the court: a crown
+    # the capital and the court: a crown
+    a = Art()
+    _pin_base(a)
     a.poly([(-12, 8), (-13, -8), (-6, -1), (0, -12), (6, -1), (13, -8), (12, 8)], "#c9a24a", MAP_INK, 1.5)
     for x in (-13, 0, 13):
         a.ellipse(x, -10 if x else -14, 2, 2, "#c94a3a", MAP_INK, 0.8)
     a.line([(-12, 4), (12, 4)], MAP_INK, 1.0)
     a.save("pin_palace")
-    a = Art(); _pin_base(a)  # the abbey: a chapel on water
+    # the abbey: a chapel on water
+    a = Art()
+    _pin_base(a)
     a.line([(-15, 11), (-10, 9), (-5, 11), (0, 9), (5, 11), (10, 9), (15, 11)], "#5f7f7a", 1.6)
     a.poly([(-8, 7), (-8, -3), (0, -9), (8, -3), (8, 7)], "#cdb68a", MAP_INK, 1.4)
     a.line([(0, -9), (0, -17)], MAP_INK, 1.6)

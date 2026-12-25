@@ -45,11 +45,20 @@ def parse(lines):
         try:
             yield json.loads(line)
         except ValueError:
-            print("bad line %d skipped" % (i + 1), file=sys.stderr)
+            print(f"bad line {i + 1} skipped", file=sys.stderr)
 
 
 def kind_family(k):
     return k.split("#")[0]
+
+
+def unit_kind(ep):
+    return kind_family(ep["k"])
+
+
+def last_decision_code(ep):
+    """The code that made the unit's last decision: the first link of its "by" chain."""
+    return ep.get("by", "").split(" < ")[0] or "(none)"
 
 
 def summarise(paths, top, min_seconds):
@@ -87,30 +96,55 @@ def summarise(paths, top, min_seconds):
     episodes.sort(key=lambda ep: -ep["for"])
 
     out = ["# Stuck units in the movement traces", ""]
-    out.append("%d run(s), %d decisions, %d stuck episode(s) of at least %g s (%d still stuck at the end)." % (
-        len(runs), sum(r["decisions"] for r in runs), len(episodes), min_seconds,
-        sum(1 for ep in episodes if ep["how"] == "still stuck at the end")))
-    out += ["", "## Runs", "", "| run | decisions | units | stuck | still stuck | trace |", "|---|---:|---:|---:|---:|---|"]
+    decisions = sum(r["decisions"] for r in runs)
+    still_stuck = sum(1 for ep in episodes if ep["how"] == "still stuck at the end")
+    out.append(f"{len(runs)} run(s), {decisions} decisions, {len(episodes)} stuck episode(s) of at "
+               f"least {min_seconds:g} s ({still_stuck} still stuck at the end).")
+    out += [
+        "",
+        "## Runs",
+        "",
+        "| run | decisions | units | stuck | still stuck | trace |",
+        "|---|---:|---:|---:|---:|---|",
+    ]
     for r in sorted(runs, key=lambda r: (-r["stuck"], r["run"])):
-        out.append("| %s | %d | %d | %d | %d | %s |" % (r["run"], r["decisions"], r["units"], r["stuck"], r["still"],
-                                                       "complete" if r["complete"] else "cut off"))
-    for title, key in (("By unit kind", lambda ep: kind_family(ep["k"])), ("By the code of the last decision", lambda ep: ep.get("by", "").split(" < ")[0] or "(none)")):
+        trace = "complete" if r["complete"] else "cut off"
+        out.append(f'| {r["run"]} | {r["decisions"]} | {r["units"]} | {r["stuck"]} | {r["still"]} | {trace} |')
+    groupings = (
+        ("By unit kind", unit_kind),
+        ("By the code of the last decision", last_decision_code),
+    )
+    for title, key in groupings:
         groups = collections.defaultdict(list)
         for ep in episodes:
             groups[key(ep)].append(ep)
-        out += ["", "## " + title, "", "| | episodes | halted | replanning | total s | longest s |", "|---|---:|---:|---:|---:|---:|"]
+        out += [
+            "",
+            "## " + title,
+            "",
+            "| | episodes | halted | replanning | total s | longest s |",
+            "|---|---:|---:|---:|---:|---:|",
+        ]
         for g, eps in sorted(groups.items(), key=lambda kv: -sum(ep["for"] for ep in kv[1])):
-            out.append("| %s | %d | %d | %d | %.0f | %.0f |" % (g, len(eps), sum(ep["why"] == "halted" for ep in eps),
-                                                            sum(ep["why"] == "replanning" for ep in eps),
-                                                            sum(ep["for"] for ep in eps), max(ep["for"] for ep in eps)))
-    out += ["", "## Longest episodes" + (" (first %d)" % top if len(episodes) > top else ""), "",
-            "`moves.py <traces> --run RUN --unit U` prints a unit's whole history.", "",
-            "| run | unit | kind | state | why | from s | for s | wave | at | going to | paths in window | ended | last decision by |",
-            "|---|---:|---|---|---|---:|---:|---:|---|---|---:|---|---|"]
+            halted = sum(ep["why"] == "halted" for ep in eps)
+            replanning = sum(ep["why"] == "replanning" for ep in eps)
+            total = sum(ep["for"] for ep in eps)
+            longest = max(ep["for"] for ep in eps)
+            out.append(f"| {g} | {len(eps)} | {halted} | {replanning} | {total:.0f} | {longest:.0f} |")
+    out += [
+        "",
+        "## Longest episodes" + (f" (first {top})" if len(episodes) > top else ""),
+        "",
+        "`moves.py <traces> --run RUN --unit U` prints a unit's whole history.",
+        "",
+        "| run | unit | kind | state | why | from s | for s | wave | at | going to | paths in window | ended "
+        "| last decision by |",
+        "|---|---:|---|---|---|---:|---:|---:|---|---|---:|---|---|",
+    ]
     for ep in episodes[:top]:
-        out.append("| %s | %d | %s | %s | %s | %.0f | %.0f | %d | %s | %s | %d | %s | `%s` |" % (
-            ep["run"], ep["u"], ep["k"], ep.get("s", ""), ep["why"], float(ep["since"]), ep["for"], ep.get("w", 0),
-            ep.get("at"), ep.get("to"), ep.get("d", 0), ep["how"], ep.get("by", "")))
+        out.append(f'| {ep["run"]} | {ep["u"]} | {ep["k"]} | {ep.get("s", "")} | {ep["why"]} | '
+                   f'{float(ep["since"]):.0f} | {ep["for"]:.0f} | {ep.get("w", 0)} | {ep.get("at")} | {ep.get("to")} | '
+                   f'{ep.get("d", 0)} | {ep["how"]} | `{ep.get("by", "")}` |')
     return "\n".join(out) + "\n"
 
 
@@ -124,7 +158,7 @@ def history(paths, run, unit):
             if d.get("u") == unit:
                 print(json.dumps(d))
     if not found:
-        sys.exit("no trace for run %s" % run)
+        sys.exit(f"no trace for run {run}")
 
 
 def main():

@@ -64,7 +64,7 @@ def bas_wall(level=1):
             g = -0.5 + k / n
             _seam(a, [P(g, y1, 2), P(g, y1, 12), P(g + 0.01, y1, 20), P(g, y1, 26)])
         _seam(a, [P(-0.2, y1, 18), P(-0.1, y1, 19)])
-    a.save("basalt_wall" if level == 1 else "basalt_wall_%d" % level)
+    a.save("basalt_wall" if level == 1 else f"basalt_wall_{level}")
 
 
 def bas_wall_ruin():
@@ -82,7 +82,8 @@ def bas_wall_ruin():
     for _ in range(5):
         x, y = P(rng.uniform(-0.45, 0.45), rng.uniform(0.18, 0.45))
         w = rng.uniform(3, 5.5)
-        a.poly([(x - w, y), (x - w * 0.3, y - w * 0.9), (x + w * 0.5, y - w * 0.6), (x + w, y)], rng.choice([BAS_L, BAS_R, OBSIDIAN]), INK, 1)
+        a.poly([(x - w, y), (x - w * 0.3, y - w * 0.9), (x + w * 0.5, y - w * 0.6), (x + w, y)],
+               rng.choice([BAS_L, BAS_R, OBSIDIAN]), INK, 1)
     for _ in range(3):
         x, y = P(rng.uniform(-0.4, 0.4), rng.uniform(0.1, 0.4))
         a.ellipse(x, y, 2, 1.3, LAVA, opacity=0.6)
@@ -95,9 +96,11 @@ def bas_gate(level=1):
     y0, y1 = -0.16, 0.16
     a.poly(diamond(0.62, 0.26), "#1a1816", stroke=None, opacity=0.35)
     beside = {}  # the tops of the two columns beside the door
+
     def door():
         """The door, thick iron-bound planks."""
-        a.box(-0.22, 0.22, y1 - 0.13, y1 - 0.04, 0, 34, "#5a4430", "#2e2218", "#1e160e", sw=1.2)  # thick planks: the top edge shows
+        # thick planks: the top edge shows
+        a.box(-0.22, 0.22, y1 - 0.13, y1 - 0.04, 0, 34, "#5a4430", "#2e2218", "#1e160e", sw=1.2)
         for gx in (-0.15, -0.04, 0.07, 0.18):
             a.line([P(gx, y1 - 0.13, 34), P(gx, y1 - 0.04, 34)], "#3a2a1c", 1)
         for gx in (-0.11, 0.0, 0.11):
@@ -135,7 +138,7 @@ def bas_gate(level=1):
             a.ellipse(bx, by - 12, 12, 10, LAVA_GLOW, opacity=0.3)
             a.poly([(bx - 5, by - 5), (bx + 5, by - 5), (bx + 3, by), (bx - 3, by)], "#2a2a2e", INK, 1)
             a.poly([(bx - 3.5, by - 5), (bx, by - 14), (bx + 3.5, by - 5)], LAVA_GLOW, LAVA, 1)
-    a.save("basalt_gate" if level == 1 else "basalt_gate_%d" % level)
+    a.save("basalt_gate" if level == 1 else f"basalt_gate_{level}")
 
 
 def bas_gate_ruin():
@@ -153,7 +156,8 @@ def bas_gate_ruin():
     for _ in range(3):
         x, y = P(rng.uniform(-0.4, 0.4), rng.uniform(0.1, 0.45))
         a.ellipse(x, y, 2, 1.3, LAVA, opacity=0.6)
-    a.poly([P(-0.42, y1, 24), P(-0.32, y1, 24), P(-0.33, y1, 10), P(-0.37, y1, 14), P(-0.41, y1, 8)], CRIMSON_D, INK, 0.9)
+    a.poly([P(-0.42, y1, 24), P(-0.32, y1, 24), P(-0.33, y1, 10), P(-0.37, y1, 14),
+            P(-0.41, y1, 8)], CRIMSON_D, INK, 0.9)
     a.save("basalt_gate_ruin")
 
 
@@ -227,7 +231,8 @@ def bas_wall_tower_ruin():
             gx, gy = rng.uniform(0.4, 0.55), rng.uniform(-0.5, 0.5)
         x, y = P(gx, gy)
         w = rng.uniform(3, 6)
-        a.poly([(x - w, y), (x - w * 0.3, y - w * 0.9), (x + w * 0.5, y - w * 0.6), (x + w, y)], rng.choice([BAS_L, BAS_R, OBSIDIAN]), INK, 1)
+        a.poly([(x - w, y), (x - w * 0.3, y - w * 0.9), (x + w * 0.5, y - w * 0.6), (x + w, y)],
+               rng.choice([BAS_L, BAS_R, OBSIDIAN]), INK, 1)
     for _ in range(4):
         x, y = P(rng.uniform(-0.3, 0.3), rng.uniform(-0.2, 0.45))
         a.ellipse(x, y, 2, 1.3, LAVA, opacity=0.6)
@@ -253,7 +258,8 @@ def bas_hut(ruin=False):
         for _ in range(7):
             x, y = P(rng.uniform(-0.35, 0.4), rng.uniform(0.32, 0.55))
             w = rng.uniform(3, 5.5)
-            a.poly([(x - w, y), (x - w * 0.3, y - w * 0.9), (x + w * 0.5, y - w * 0.6), (x + w, y)], rng.choice([BAS_L, BAS_R, roof_l]), INK, 1)
+            a.poly([(x - w, y), (x - w * 0.3, y - w * 0.9), (x + w * 0.5, y - w * 0.6), (x + w, y)],
+                   rng.choice([BAS_L, BAS_R, roof_l]), INK, 1)
         for _ in range(3):
             x, y = P(rng.uniform(-0.25, 0.25), rng.uniform(-0.2, 0.25))
             a.ellipse(x, y, 2, 1.3, LAVA, opacity=0.6)
