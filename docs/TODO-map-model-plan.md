@@ -64,6 +64,24 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   charred) carry charred arts, stand-ins allowed; no code names the ash. A road may share a tile with a one-tile structure only if it
   doesn't block (market stall, cart), never with a blocking one or one of several tiles (load
   checks in 2b). A large stump's n×n size is any size some species' giants may have.
+- **Decided 2026-12-25 (step 1d):** every object kind's placement is an `ObjectPlacement`
+  (grounds, levels, near): a sub-resource of TreasureData, LairThemeData and UnlockSiteData; the
+  mine, the ruined watchtower and the camp have one `.tres` each in `data/object_placements/`,
+  named by the map format's object kind (`mine.tres`, `ruin.tres`, `camp.tres`). An
+  empty ground list is any ground; unlock sites have a buildable-only flag (`GroundData.buildable`).
+  `near` is `Array[PackedStringArray]`: the outer list AND, each inner list OR, of the fixed
+  `ObjectPlacement.NEARS` (a mapgen_bot test checks every value and that no clause is empty).
+  Preferences ("prefers upland", "deep in woods") are not stored; the hermit's hut is near woods.
+  Where the doc gives no levels or grounds (camps, ruined watchtowers, lair themes' levels): any
+  ground, any walkable level. The mine stays on its mountain tile (+2), as today. Camp rosters
+  are a per-tier field of MapTypeData, today's lists on every map type (`Config.CAMP_MONSTERS`
+  is gone). The new treasure kinds have weight 0; the frozen warrior and the lost weapon hold one
+  item (`holds_item`, `item_slot`), only at tier-2/3 spots (`min_tier`). Art is named by the kind's
+  id and generated, no stand-ins. The ice cave is a lair theme of its own, id `lair_ice_cave`
+  (lair themes are found by their art, which map files require to start with `lair_`): on snow
+  and ice, near a mountain foot or a cliff foot, with the cave's kinds and guards; not in
+  `Config.LAIRS` until the Frozen generates. The editor offers the new kinds unchecked until 2b
+  and 5b.
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
@@ -136,7 +154,10 @@ Model
   noise-painted variants and repainting never pick a named one (grassland's forest floors).
 - 2b MapModel checks; every generated and built-in map must pass (bots assert it). Rules tied
   to one kind come from data, never a quoted id (coral only under shallow salt water: a field
-  on GroundData).
+  on GroundData). A mine stands on +2 (its mountain tile): the "nothing but ground and
+  structures on +2" check allows it (its `ObjectPlacement` levels). Treasures: an item-giving
+  kind (`TreasureData.holds_item`) only at its `min_tier` or above, with nothing but an
+  `equipment` reward.
 - 2c Passability and movement queries (pathing, units, water monsters) read the layers.
   `Config.SHALLOW_WALK` and `ZoneData.walk` go once `MapData.walk_factor` reads the tables.
 - 2d Everything else that reads terrain / zones / props / decor / crossings reads the layers
@@ -160,7 +181,8 @@ One format everywhere
 
 Editor
 - 5a Painting every layer and sub-layer, variants included.
-- 5b Structures of several tiles, spawns, buildings' fields (upgrade, hp, construction), objects' new kinds.
+- 5b Structures of several tiles, spawns, buildings' fields (upgrade, hp, construction), objects' new kinds
+  (the frozen warrior and lost weapon only at their `min_tier`, with an item-only reward).
 - 5c Refusing illegal paints, tidy-up, live checks on the model rules.
 
 Gameplay
@@ -189,7 +211,12 @@ Last steps
 
 ## Where the work stands
 
-Next step: **1d**. Start it only when the user says to go on.
+Next step: **1e**. Start it only when the user says to go on.
+
+Open, waiting for the user: the per-map-type camp rosters of design doc §14.4 as tier lists
+(the doc names only kinds; §13.6 keeps the Temperate's roster while §14.4 adds wolves), and
+whether crabs and a siren can guard a camp on land; until then every map type has today's
+lists. The smugglers' cache's thieves-only camp gets a field when the generator places it.
 
 ## Done so far
 
@@ -203,3 +230,7 @@ Next step: **1d**. Start it only when the user says to go on.
   blocking; landmarks are structures), `DecorationData` (`data/decorations/`); charred looks
   (`GroundData.chars`, `charred_arts` on structures, decorations and trees); the five map-model
   tables in `DataTable.every()`.
+- 1d Object placement: `ObjectPlacement` (grounds, levels, near) on every object kind
+  (`data/object_placements/` for the mine, the ruined watchtower and the camp); the §14.2 treasure
+  kinds (weight 0) and the ice cave lair theme with generated art; camp rosters per tier in
+  `MapTypeData.camp_rosters`.

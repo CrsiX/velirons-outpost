@@ -2,13 +2,18 @@
 
 [ext_resource type="Script" uid="uid://brv7utf1lit4y" path="res://scripts/world/objects/treasure_loot.gd" id="1_asp5c"]
 [ext_resource type="Script" uid="uid://dlo5uk2fll4gt" path="res://scripts/world/objects/treasure_data.gd" id="2_14p3x"]
+[ext_resource type="Script" uid="uid://qqrgseolstsd" path="res://scripts/world/objects/object_placement.gd" id="9_place"]
 
 [sub_resource type="Resource" id="Resource_5r3a5"]
 script = ExtResource("1_asp5c")
 amount = Vector2i(40, 80)
 
+[sub_resource type="Resource" id="Resource_place"]
+script = ExtResource("9_place")
+
 [resource]
 script = ExtResource("2_14p3x")
+placement = SubResource("Resource_place")
 display_name = "Buried chest"
 description = "A chest buried in the wilds, full of gold."
 weight = 3.0

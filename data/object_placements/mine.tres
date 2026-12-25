@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="ObjectPlacement" format=3 uid="uid://bnf732se6cql3"]
+
+[ext_resource type="Script" uid="uid://qqrgseolstsd" path="res://scripts/world/objects/object_placement.gd" id="1_place"]
+
+[resource]
+script = ExtResource("1_place")
+levels = Array[int]([2])

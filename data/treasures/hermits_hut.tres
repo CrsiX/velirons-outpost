@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="TreasureData" format=3 uid="uid://ba3jegiwrtqik"]
+
+[ext_resource type="Script" uid="uid://brv7utf1lit4y" path="res://scripts/world/objects/treasure_loot.gd" id="1_loot"]
+[ext_resource type="Script" uid="uid://dlo5uk2fll4gt" path="res://scripts/world/objects/treasure_data.gd" id="2_data"]
+[ext_resource type="Script" uid="uid://qqrgseolstsd" path="res://scripts/world/objects/object_placement.gd" id="9_place"]
+
+[sub_resource type="Resource" id="Resource_loot0"]
+script = ExtResource("1_loot")
+kind = 2
+amount = Vector2i(30, 60)
+
+[sub_resource type="Resource" id="Resource_loot1"]
+script = ExtResource("1_loot")
+amount = Vector2i(20, 40)
+
+[sub_resource type="Resource" id="Resource_place"]
+script = ExtResource("9_place")
+grounds = Array[StringName]([&"grassland", &"heath"])
+near = Array[PackedStringArray]([PackedStringArray("woods")])
+
+[resource]
+script = ExtResource("2_data")
+placement = SubResource("Resource_place")
+display_name = "Hermit's hut"
+description = "A hermit's hut deep in the woods, long empty: building material and some gold."
+loot_time = 8.0
+loot = Array[ExtResource("1_loot")]([SubResource("Resource_loot0"), SubResource("Resource_loot1")])
+order = 12

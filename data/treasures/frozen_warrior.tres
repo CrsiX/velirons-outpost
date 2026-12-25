@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TreasureData" format=3 uid="uid://dw5g1kyhs6pup"]
+
+[ext_resource type="Script" uid="uid://brv7utf1lit4y" path="res://scripts/world/objects/treasure_loot.gd" id="1_loot"]
+[ext_resource type="Script" uid="uid://dlo5uk2fll4gt" path="res://scripts/world/objects/treasure_data.gd" id="2_data"]
+[ext_resource type="Script" uid="uid://qqrgseolstsd" path="res://scripts/world/objects/object_placement.gd" id="9_place"]
+
+[sub_resource type="Resource" id="Resource_place"]
+script = ExtResource("9_place")
+grounds = Array[StringName]([&"snow", &"ice"])
+
+[resource]
+script = ExtResource("2_data")
+placement = SubResource("Resource_place")
+display_name = "Frozen warrior"
+description = "A warrior frozen in the ice, still in armour: an item for the hero."
+loot_time = 6.0
+min_tier = 2
+holds_item = true
+item_slot = 1
+order = 13

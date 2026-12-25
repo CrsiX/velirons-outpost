@@ -13,4 +13,5 @@ mountains = 1.2
 volcanoes = Vector2i(1, 3)
 lava_rivers = true
 piece_material = &"basalt"
+camp_rosters = Array[PackedStringArray]([PackedStringArray("goblin", "goblin"), PackedStringArray("goblin", "goblin", "orc"), PackedStringArray("goblin", "orc", "orc", "witch")])
 order = 4

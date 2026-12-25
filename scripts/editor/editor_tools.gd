@@ -461,7 +461,7 @@ static func add_object(m: MapData, kind: String, t: Vector2i, size: int = 1) -> 
 			var g := _unguarded_treasure(m, t)
 			if g < 0:
 				return "A camp guards a treasure: place one first (one without a camp)"
-			o.merge({"tier": int(m.objects[g]["tier"]), "guards": g, "monsters": (Config.CAMP_MONSTERS[int(m.objects[g]["tier"]) - 1] as Array).duplicate()})
+			o.merge({"tier": int(m.objects[g]["tier"]), "guards": g, "monsters": MapTypeData.camp_roster(m.map_type, int(m.objects[g]["tier"]))})
 			# The treasure it guards names it: the camp's index once it is added.
 			m.objects[g]["guard"] = m.objects.size()
 		MapJson.UNLOCK:
@@ -533,7 +533,7 @@ static func set_object_field(m: MapData, i: int, key: String, value: Variant) ->
 		o["unlocks"] = String(sd.unlocks)
 		o["wave"] = sd.wave
 	if key == "tier" and o["kind"] == MapJson.CAMP:
-		o["monsters"] = (Config.CAMP_MONSTERS[int(value) - 1] as Array).duplicate()
+		o["monsters"] = MapTypeData.camp_roster(m.map_type, int(value))
 	if o["kind"] != MapJson.LAIR:
 		o["art"] = MapJson.object_art(o)
 

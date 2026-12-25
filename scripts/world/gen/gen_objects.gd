@@ -235,7 +235,7 @@ func _treasure_kind(t: Vector2i) -> String:
 	var weights := {}
 	for id in TreasureData.ids():
 		var spec := TreasureData.find(id)
-		if spec.campaign:
+		if not spec.generated():
 			continue
 		var kind := String(id)
 		var zones := spec.zones
@@ -272,7 +272,7 @@ func _camp_for(idx: int, s: int, vi: int, tier: int) -> void:
 		spot = _camp_ring(at, vi)
 	if spot.x < 0:
 		return
-	var cid := _add({"kind": "camp", "art": "camp", "tile": spot, "size": 1, "slice": s, "tier": tier, "guards": idx, "monsters": (Config.CAMP_MONSTERS[tier - 1] as Array).duplicate()})
+	var cid := _add({"kind": "camp", "art": "camp", "tile": spot, "size": 1, "slice": s, "tier": tier, "guards": idx, "monsters": c.type.camp_roster_of(tier)})
 	m.objects[idx]["guard"] = cid
 
 

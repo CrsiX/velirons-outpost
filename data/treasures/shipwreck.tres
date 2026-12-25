@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://brv7utf1lit4y" path="res://scripts/world/objects/treasure_loot.gd" id="1_dwrpu"]
 [ext_resource type="Script" uid="uid://dlo5uk2fll4gt" path="res://scripts/world/objects/treasure_data.gd" id="2_eguk0"]
+[ext_resource type="Script" uid="uid://qqrgseolstsd" path="res://scripts/world/objects/object_placement.gd" id="9_place"]
 
 [sub_resource type="Resource" id="Resource_s30n2"]
 script = ExtResource("1_dwrpu")
@@ -12,8 +13,14 @@ script = ExtResource("1_dwrpu")
 kind = 1
 amount = Vector2i(20, 40)
 
+[sub_resource type="Resource" id="Resource_place"]
+script = ExtResource("9_place")
+grounds = Array[StringName]([&"sand"])
+near = Array[PackedStringArray]([PackedStringArray("sea")])
+
 [resource]
 script = ExtResource("2_eguk0")
+placement = SubResource("Resource_place")
 display_name = "Shipwreck"
 description = "A wreck washed up on the beach: gold and food."
 zones = Array[StringName]([&"beach"])

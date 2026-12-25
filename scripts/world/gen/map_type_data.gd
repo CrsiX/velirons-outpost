@@ -30,6 +30,9 @@ extends Resource
 ## What the generator builds its villages' pieces of: a material's id
 ## (data/piece_materials/, docs/siege-design.md §2a; mapgen_bot checks it names one).
 @export var piece_material := &""
+## The monsters of its camps, by the tier of the treasure they guard (tier 1
+## first): enemy ids, one per monster (docs/map-model-design.md §14.4).
+@export var camp_rosters: Array[PackedStringArray] = []
 ## Its place in lists (the Map button's cycle, "random" picks by it; the
 ## first is the default type).
 @export var order := 0
@@ -76,7 +79,23 @@ static func first() -> String:
 	return String(ids()[0])
 
 
+## The monsters of a camp guarding a tier-`tier` treasure on map type `id`
+## (the first type's for an unknown one), as plain strings, as the map keeps
+## them (a new list each call).
+static func camp_roster(id: String, tier: int) -> Array:
+	var t := find(StringName(id))
+	if t == null:
+		t = find(StringName(first()))
+	return t.camp_roster_of(tier)
+
+
 ## What map type `id`'s villages are built of; stone for an unknown type.
 static func material_for(id: String) -> String:
 	var t := find(StringName(id))
 	return String(t.piece_material) if t else "stone"
+
+
+## The monsters of a camp guarding a tier-`tier` treasure, as plain strings,
+## as the map keeps them (a new list each call).
+func camp_roster_of(tier: int) -> Array:
+	return Array(camp_rosters[clampi(tier, 1, camp_rosters.size()) - 1])

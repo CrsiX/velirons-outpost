@@ -803,7 +803,7 @@ A crevasse is a chasm whose walls are drawn as ice; its bottom is the void, as e
 - The village's buildings use the **ice** material.
 - Structures: rare **ruined stone huts** half buried in snow; an **ice-locked ship** as a
   landmark in pack ice.
-- Objects follow the ground (§14): caves (the **ice cave** is a variant of the cave lair) and
+- Objects follow the ground (§14): caves (the **ice cave** is a lair theme of its own, §14.3) and
   mines at mountains, the mammoth corpse, standing stones and shrines on tundra, and the new
   **frozen warrior**.
 
@@ -904,6 +904,20 @@ mountain foot, cliff foot, water, sea, chasm rim, lava or woods. Map types then 
 their grounds; nothing is listed per map type. (Today treasures list zones and lairs come from
 a table by zone.)
 
+- **In data** (`ObjectPlacement`): a treasure kind, a lair theme and an unlock site kind carry
+  one in their own data; the mine, the ruined watchtower and the camp, one kind each, have theirs
+  in `data/object_placements/`, each file named by its map object kind (`mine`, `ruin`,
+  `camp`). An empty ground list means any ground; unlock sites add "only on buildable ground"
+  (`GroundData.buildable`). A kind the tables below give no levels stands on
+  any walkable level (-1 to +1); camps and ruined watchtowers, which they give no grounds, on any
+  ground.
+- **Near** is a list of clauses that must all hold, each a list of the fixed values of which any
+  one holds: the cave's "foot of a mountain or a mesa's cliff" is one clause (mountain foot or
+  cliff foot), the smugglers' cache's "cliff or mountain foot near the sea" two (mountain foot
+  or cliff foot; and the sea).
+- **Preferences** ("prefers upland", "deep in woods") are not part of the data: they are the
+  generator's (its spec). The hermit's hut is near woods.
+
 **Reachable:** unlock sites must be reachable on foot from their slice's village, without
 crossing a cliff. Every other object must be reachable on foot once plants are cleared: a
 treasure walled in by trees is fine. Feather boots are never needed. Lairs keep their road.
@@ -927,7 +941,9 @@ treasure walled in by trees is fine. Feather boots are never needed. Lairs keep 
 | Smugglers' cache (new) | sand, bare rock | cliff or mountain foot near the sea | gold, sometimes a relic |
 | Lost weapon (new) | any walkable | | one ordinary weapon for the hero, never a relic; tier 2 and 3 only |
 
-Loot depends on the kind and the tier only, never on the map type. The lost weapon counts
+Loot depends on the kind and the tier only, never on the map type. The frozen warrior and the
+lost weapon hold nothing but their item and stand only at tier-2 and tier-3 spots (a treasure's
+tier is its spot's). The lost weapon counts
 toward the limit of items in treasures per slice, and pays gold where items are off, like other
 treasures holding an item. The frozen warrior counts and pays the same. A smugglers' cache's camp, when it gets one, holds only thieves.
 
@@ -940,12 +956,16 @@ treasures holding an item. The frozen warrior counts and pays the same. A smuggl
 | Sunken ruin | mud | |
 | Smoking pit | ash, cinder, cooled lava | |
 | Crypt | sand, gravel, salt flat | |
+| Ice cave | snow, ice | foot of a mountain or a cliff (the Frozen, §12.6) |
 
-The monster kinds of each theme stay as they are.
+The monster kinds of each theme stay as they are; the ice cave sends and is guarded by the
+cave's.
 
 ### 14.4 Mines, ruined towers, unlock sites, camps
 
-- **Mines** only at the outer foot of mountains (+2), never at mesas, on every map type.
+- **Mines** only at the outer foot of mountains (+2), never at mesas, on every map type. The
+  mine object stands on the mountain tile itself (level +2), its door on the walkable tile in
+  front, as today; the load checks allow it there.
 - **Ruined watchtowers** prefer upland; a restored one gets its level's sight bonus (§3.5).
 - **Unlock sites** on any buildable ground at levels -1 to +1.
 - **Monster camps** look like their ground (a camp on sand differs from one on grassland). Their
@@ -953,7 +973,8 @@ The monster kinds of each theme stay as they are.
   one list: Temperate goblins, orcs, wolves and the witch; Highlands orcs, wolves, gargoyles;
   Coast goblins, crabs, a siren; Desert snakes, goblin raiders, skeletons; Volcanic orcs,
   gargoyles, ghouls; Frozen wolves, ghosts, a vampire. Checked against which enemies can
-  guard when built.
+  guard when built. Until the tier lists of these rosters are set, every map type's data holds
+  today's one list (`MapTypeData.camp_rosters`).
 
 ## 15. Map files and old data
 
@@ -1001,7 +1022,8 @@ and the scenario docs are updated when this is built.
   gate. Objects never stand on a road; a lair's or mine's door joins the road beside it.
 - **Load rules vs generator rules:** loading checks what a file shows tile by tile (kinds on
   their grounds, layers excluding each other, levels, bridges, squares, footprints, spawn
-  tiles, nothing but ground and structures on +2 and -2, no road across a cliff, roads only on
+  tiles, nothing but ground and structures on +2 and -2 (a mine excepted: it stands on its
+  mountain tile, §14.4), no road across a cliff, roads only on
   one-tile structures that don't block). Rules about the world's shape are the generator's alone and the editor may break
   them: "never on a river", "rivers never run uphill", "a lake is level", the rare-feature
   counts. In the editor water lilies may lie on any shallow fluid that isn't hot.

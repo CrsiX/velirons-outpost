@@ -309,8 +309,8 @@ const OBJECT_SPACING := 6.0  # objects at least this far apart
 const RELIC_MAX := 2  # relics per map
 ## Monster camps guard some far treasures: neutral monsters that stay by the
 ## camp and fight whoever comes close. Cleared only on the player's order.
+## Their monsters are the map type's, by tier (MapTypeData.camp_rosters).
 const CAMP_CHANCE: Array[float] = [0.0, 0.5, 1.0]  # a camp guards a treasure of tier 1/2/3 (every slice has one tier-3 camp)
-const CAMP_MONSTERS: Array = [["goblin", "goblin"], ["goblin", "goblin", "orc"], ["goblin", "orc", "orc", "witch"]]
 const CAMP_AGGRO := 3.5  # monsters attack what comes this close to the camp
 const CAMP_LEASH := 5.0  # and never follow it farther from the camp
 const CAMP_REPLAN := 0.4  # seconds between finding a guard's way again (to its foe, or home)

@@ -40,6 +40,9 @@ func _run() -> void:
 	_test_structure_table()
 	_test_decoration_table()
 	_test_charred_looks()
+	_test_object_placements()
+	_test_treasure_and_lair_kinds()
+	_test_camp_rosters()
 	_test_map_data()
 	_test_determinism()
 	_test_pathing()
@@ -341,6 +344,110 @@ func _test_charred_looks() -> void:
 			check(ok, "plant %s: charred %s arts exist where it may stand on a ground that chars (§5)" % [id, stage])
 		var stages_ok := p.charred_arts.keys().all(func(st: StringName) -> bool: return st in PlantData.CHARRED_STAGES)
 		check(stages_ok, "plant %s: charred arts only for the charred stages (§5)" % id)
+
+
+## The map objects' placement (docs/map-model-design.md §14): every object kind has an ObjectPlacement (a
+## treasure kind, a lair theme and an unlock site kind in their data, the mine, the ruined watchtower and
+## the camp in data/object_placements/, by their map object kind), whose grounds are in data/grounds/,
+## whose levels are walkable (the mine stands on its mountain, +2, as today), and whose near clauses are never empty and name only
+## ObjectPlacement.NEARS. Unlock sites stand only on buildable ground (§14.4). Which grounds and what near
+## each kind has is the data's, not copied here.
+func _test_object_placements() -> void:
+	var placements: Dictionary[String, ObjectPlacement] = {}
+	for id in TreasureData.ids():
+		var t := TreasureData.find(id)
+		if not t.campaign:
+			placements["treasure %s" % id] = t.placement
+	for id in LairThemeData.ids():
+		placements["lair theme %s" % id] = LairThemeData.find(id).placement
+	for id in UnlockSiteData.ids():
+		placements["unlock site %s" % id] = UnlockSiteData.find(id).placement
+	for id: StringName in [MapJson.MINE, MapJson.RUIN, MapJson.CAMP]:
+		check(ObjectPlacement.exists(id), "the %s's placement is in data/object_placements/ (§14.1)" % id)
+		placements[String(id)] = ObjectPlacement.find(id)
+	var walkable: Array[int] = [-1, 0, 1]
+	for what in placements:
+		var p := placements[what]
+		check(p != null, "%s: has a placement (§14.1)" % what)
+		if p == null:
+			continue
+		var known := p.grounds.all(func(g: StringName) -> bool: return GroundData.exists(g))
+		check(known, "%s: its grounds are in data/grounds/" % what)
+		check(not p.levels.is_empty(), "%s: stands on some level" % what)
+		var levels_ok := p.levels.all(func(l: int) -> bool: return l in walkable)
+		if what == "mine":
+			levels_ok = p.levels == [2]
+		check(levels_ok, "%s: stands on walkable levels (a mine on its mountain, +2)" % what)
+		var clauses_ok := true
+		for clause in p.near:
+			var values_ok := Array(clause).all(func(v: String) -> bool: return StringName(v) in ObjectPlacement.NEARS)
+			clauses_ok = clauses_ok and not clause.is_empty() and values_ok
+		check(clauses_ok, "%s: every near clause names one or more of ObjectPlacement.NEARS" % what)
+	for id in UnlockSiteData.ids():
+		var p := UnlockSiteData.find(id).placement
+		var only_buildable := true
+		for g in GroundData.ids():
+			if p != null and p.stands_on(g) and not GroundData.find(g).buildable:
+				only_buildable = false
+		check(only_buildable, "unlock site %s: only on buildable ground (§14.4)" % id)
+
+
+## The treasure kinds and lair themes (docs/map-model-design.md §14.2, §14.3, §12.6): every kind the doc
+## names loads (map files name these ids), the kinds §14.2 adds stay inactive (weight 0) while the
+## generator doesn't place them, the item-giving ones hold one item and never a relic, only at tiers 2
+## and 3, and every kind's art exists: a treasure's id and its looted look, a lair theme's id. The ice
+## cave stays out of generation until the Frozen map type generates.
+func _test_treasure_and_lair_kinds() -> void:
+	var old: Array[StringName] = [&"chest", &"ruins", &"shrine", &"standing_stones", &"shipwreck", &"dragon_bones"]
+	var added: Array[StringName] = [
+		&"caravan_wreck", &"ancient_forge", &"buried_gems", &"mammoth_corpse", &"hermits_hut", &"frozen_warrior",
+		&"smugglers_cache", &"lost_weapon",
+	]
+	for id in old + added:
+		check(TreasureData.exists(id), "treasure %s (§14.2) is in data/treasures/" % id)
+	for id in added:
+		var t := TreasureData.find(id)
+		check(t != null and t.weight == 0.0, "treasure %s: inactive (weight 0) until the generator places it" % id)
+	# §14.2: the frozen warrior holds an armour item, the lost weapon a weapon; nothing else holds one.
+	var items: Dictionary[StringName, ItemData.Slot] = {
+		&"frozen_warrior": ItemData.Slot.ARMOUR,
+		&"lost_weapon": ItemData.Slot.WEAPON,
+	}
+	for id in TreasureData.ids():
+		var t := TreasureData.find(id)
+		check(t.holds_item == items.has(id), "treasure %s: holds an item exactly if §14.2 says so" % id)
+		if t.holds_item:
+			check(t.item_slot == items.get(id), "treasure %s: its item is from the slot §14.2 names" % id)
+			var only_item := not t.may_hold_relic and t.loot.is_empty() and t.alt_loot.is_empty()
+			check(only_item, "treasure %s: one item, never a relic (§14.2)" % id)
+			check(t.min_tier == 2, "treasure %s: only at tier 2 and 3 (§14.2)" % id)
+		else:
+			check(t.min_tier == 1, "treasure %s: at every tier" % id)
+		if not t.campaign:
+			var arts: Array[String] = [String(id), String(id) + "_looted"]
+			check(_arts_exist(arts), "treasure %s: its art and its looted art exist" % id)
+	var themes: Array[StringName] = [
+		&"lair_cave", &"lair_tree", &"lair_ruin", &"lair_pit", &"lair_crypt", &"lair_ice_cave",
+	]
+	for id in themes:
+		check(LairThemeData.exists(id), "lair theme %s (§14.3, §12.6) is in data/lair_themes/" % id)
+	for id in LairThemeData.ids():
+		var arts: Array[String] = [String(id)]
+		check(_arts_exist(arts), "lair theme %s: its art exists" % id)
+	var ice_generated := "lair_ice_cave" in Config.LAIRS.values()
+	check(not ice_generated, "the ice cave isn't generated until the Frozen map type is (Config.LAIRS)")
+
+
+## Camp rosters (docs/map-model-design.md §14.4): every map type's data has a camp roster for each tier
+## (Config.CAMP_CHANCE), none empty, naming only enemy kinds in data/enemies/.
+func _test_camp_rosters() -> void:
+	for id in MapTypeData.ids():
+		var t := MapTypeData.find(id)
+		check(t.camp_rosters.size() == Config.CAMP_CHANCE.size(), "map type %s: a camp roster for each tier" % id)
+		for tier in t.camp_rosters.size():
+			var roster := t.camp_rosters[tier]
+			var known := Array(roster).all(func(k: String) -> bool: return EnemyData.exists(StringName(k)))
+			check(not roster.is_empty() and known, "map type %s: its tier-%d camp names enemy kinds" % [id, tier + 1])
 
 
 func _arts_exist(arts: Array[String]) -> bool:

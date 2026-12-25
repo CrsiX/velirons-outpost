@@ -140,7 +140,7 @@ func _pages() -> void:
 	for m: Hero.Mode in Hero.Mode.values():
 		modes.append("Mode: %s" % HeroModeData.of(m).display_name + (" (co-op)" if m == Hero.Mode.SUPPORT else ""))
 	_all_in(_names("hero"), ["Hero", "Earning XP"] + modes, "the hero and her modes")
-	_all_in(_names("places"), TreasureData.ids().map(func(id: StringName) -> TreasureData: return TreasureData.find(id)).filter(func(t: TreasureData) -> bool: return not t.campaign).map(func(t: TreasureData) -> String: return t.display_name) + ["Relics", "Monster camp", "Monster lair", "Mine", "Ruined watchtower"], "treasures and places")
+	_all_in(_names("places"), TreasureData.ids().map(func(id: StringName) -> TreasureData: return TreasureData.find(id)).filter(func(t: TreasureData) -> bool: return t.generated()).map(func(t: TreasureData) -> String: return t.display_name) + ["Relics", "Monster camp", "Monster lair", "Mine", "Ruined watchtower"], "treasures and places")
 	var relic_names: Array = RelicData.ids().map(func(id: StringName) -> String: return RelicData.find(id).display_name)
 	_all_in(_names("relics"), relic_names, "every relic: village-wide and map-wide")
 	check(not _names("relics").any(func(n: String) -> bool: return ItemData.ids().any(func(id: String) -> bool: return ItemData.find(id).display_name == n)), "the Relics page lists no equipment")

@@ -830,7 +830,7 @@ numbers are in `data/enemies/ghoul.tres` (`GhoulData`, its `packs`).
 ## 11. Monster-camp guards
 
 - Every far treasure (and half of the middle ones) has a camp (`CAMP_CHANCE`,
-  docs/world-objects-design.md §9.3) with `CAMP_MONSTERS` by treasure tier: a richer treasure, a harder
+  docs/world-objects-design.md §9.3) with its map type's monsters by treasure tier (`MapTypeData.camp_rosters`): a richer treasure, a harder
   camp.
 - They have extra HP (`CAMP_HP_SCALE`), fixed (not wave-scaled), and use `CampBehavior` instead
   of their kind's behavior.

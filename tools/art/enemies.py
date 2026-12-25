@@ -938,27 +938,32 @@ def octopus_arm():
 
 # ---------------------------------------------------------------- monster lairs
 
-def lair_cave(big=False):
+def lair_cave(big: bool = False, ice: bool = False) -> None:
+    """The cave lair (lair_cave, lair_cave_big); `ice`: the Frozen's ice cave (lair_ice_cave, _big),
+    the same cave in ice and snow."""
     rng = random.Random(700 + (1 if big else 0))
     k = 2.0 if big else 1.0
     a = Art()
+    rock, lit, top, crack, moss, claw = "#57534c", "#77726a", "#8b877f", "#403d38", "#4a6034", "#2a2622"
+    if ice:
+        rock, lit, top, crack, moss, claw = "#7aaec4", "#a9d4e4", "#d6eef6", "#5a8aa0", "#eef6fa", "#4a7a90"
 
     def S(x, y):
         return (x * k, y * k)
     a.ellipse(0, 6 * k, 64 * k, 26 * k, "#000", opacity=0.25)
     left, front, right = S(-62, 6), S(4, 32), S(62, 4)
     ridge = [S(-44, -28), S(-22, -50), S(6, -58), S(30, -44), S(46, -24)]
-    a.poly([left] + ridge + [right, front], "#57534c")
-    a.poly([left] + ridge[:3] + [S(10, -20), front], "#77726a", stroke=None)
-    a.poly([ridge[2], ridge[3], S(20, -30), S(10, -20)], "#8b877f", stroke=None, opacity=0.6)
+    a.poly([left] + ridge + [right, front], rock)
+    a.poly([left] + ridge[:3] + [S(10, -20), front], lit, stroke=None)
+    a.poly([ridge[2], ridge[3], S(20, -30), S(10, -20)], top, stroke=None, opacity=0.6)
     a.line([left] + ridge + [right], INK, 1.6)
     a.line([left, front, right], INK, 1.2)
     for _ in range(int(3 * k)):
         x, y = rng.uniform(-40, 40) * k, rng.uniform(-30, 0) * k
-        a.line([(x, y), (x + rng.uniform(-14, 14) * k, y + rng.uniform(5, 10) * k)], "#403d38", 1.4)
+        a.line([(x, y), (x + rng.uniform(-14, 14) * k, y + rng.uniform(5, 10) * k)], crack, 1.4)
     for _ in range(int(4 * k)):
         x, y = rng.uniform(-40, 10) * k, rng.uniform(-40, -8) * k
-        a.ellipse(x, y, rng.uniform(3, 6) * k, rng.uniform(1.5, 2.5) * k, "#4a6034", opacity=0.7)
+        a.ellipse(x, y, rng.uniform(3, 6) * k, rng.uniform(1.5, 2.5) * k, moss, opacity=0.7)
     # the mouth
     mx, my, mw, mh = -8 * k, 16 * k, 24 * k, 36 * k
     lip = [(mx - mw * math.cos(t), my - mh * math.sin(t) * (0.9 + 0.1 * math.sin(3 * t)))
@@ -972,8 +977,8 @@ def lair_cave(big=False):
     # claw marks on the right face
     for j in range(3):
         x0, y0 = (26 + 5 * j) * k, -30 * k
-        a.line([(x0, y0), (x0 + 6 * k, y0 + 14 * k)], "#2a2622", 1.6 + 0.4 * k)
-        a.line([(x0 + 1, y0 + 1), (x0 + 6 * k + 1, y0 + 14 * k + 1)], "#8b877f", 0.8, opacity=0.6)
+        a.line([(x0, y0), (x0 + 6 * k, y0 + 14 * k)], claw, 1.6 + 0.4 * k)
+        a.line([(x0 + 1, y0 + 1), (x0 + 6 * k + 1, y0 + 14 * k + 1)], top, 0.8, opacity=0.6)
     # bones in front
     for _ in range(int(4 * k + 1)):
         x, y = rng.uniform(-40, 40) * k, rng.uniform(22, 34) * k
@@ -983,7 +988,8 @@ def lair_cave(big=False):
     a.ellipse(x, y, 4.5, 4, BONE, INK, 1.1)
     a.ellipse(x - 1.4, y - 0.5, 1, 1.1, "#1a1612")
     a.ellipse(x + 1.6, y - 0.5, 1, 1.1, "#1a1612")
-    a.save("lair_cave_big" if big else "lair_cave")
+    name = "lair_ice_cave" if ice else "lair_cave"
+    a.save(name + "_big" if big else name)
 
 
 def lair_tree():
