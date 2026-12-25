@@ -1,12 +1,18 @@
 name: Stock Godot
 description: >
   Godot's own editor in ~/godot (and its stock export templates), from the
-  cache that bots.yml and balance.yml share, downloaded on a miss.
+  cache that every workflow shares, downloaded on a miss. Sets GODOT_VERSION
+  in the job's environment for the steps after it.
 
+# The one place that names the stock Godot release CI runs: the bots, the
+# balancing bot and the editor that exports. It is the release of the sandbox's
+# bin/ copy and of build.yml's GODOT_TAG (the source of the stripped
+# templates), so the pack an editor exports runs on a template of its own
+# version. A version change updates every place naming it (.claude/rules/build.md).
 inputs:
   godot-version:
-    description: The Godot release, e.g. 4.7
-    required: true
+    description: The Godot release
+    default: "4.7.2"
 
 runs:
   using: composite
@@ -19,6 +25,10 @@ runs:
           ~/godot
           ~/.local/share/godot/export_templates
         key: godot-${{ inputs.godot-version }}
+
+    - name: Name the version
+      shell: bash
+      run: echo "GODOT_VERSION=${{ inputs.godot-version }}" >> "$GITHUB_ENV"
 
     - name: Download Godot & export templates
       if: steps.cache-godot.outputs.cache-hit != 'true'
