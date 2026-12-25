@@ -21,7 +21,7 @@ untouched files just to comply (it buries real changes in the diff).
 
 ## Python
 
-- **PEP 8**, 4 spaces per indent level (two older files use tabs; leave them unless you rework them).
+- **PEP 8**, 4 spaces per indent level.
 - **Clean under flake8**, with `max-line-length = 120`. No ignore comments without a reason on the line above.
 - Type hints on new functions' parameters and return values. A docstring on every module and on every public
   function whose name doesn't say it all.

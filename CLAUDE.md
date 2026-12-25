@@ -22,18 +22,18 @@ A dark-fantasy isometric village-defense game in Godot 4.7 (GL Compatibility ren
 - The memory directory (`~/.claude/projects/.../memory/`) can't be written (sandbox), so lasting notes go in the matching rules file or doc, only for very new concepts here.
 - No file ever refers to Claude sessions, conversations or interviews with the user, past or ongoing, nor to when something was decided ("as agreed in the session", "decision from 2026-12-18"). A comment states what is true and why; for the reasoning behind a design it points at its doc in `docs/` (`docs/siege-design.md §4`).
 - Changes to the design docs in `docs/` that alter the specified behaviour (an actual design decision) need the user's approval first. Fixing typos, reformatting, reordering, matching a doc to the code, and extending it with what was learned since are fine without asking.
+- Doing the same thing with less code is better: fewer mechanisms, no duplication, dead code removed, not denser lines (the readability rules still apply). Old code is not sacred: remove or rewrite it when that makes the result simpler, as long as the bots still pass.
 - Keep this file under 150 lines; prefer rules or docs over adding here.
 - Warnings are errors in this project (see `.claude/rules/gdscript-gotchas.md`).
 - A change that alters a rule, a control, the code layout, a test or a working fact updates the matching place **in the same change**: this file for global facts, the matching `.claude/rules/*.md` for area rules, the matching doc for design reasoning, `docs/GLOSSARY.md` for terms. Write what is true now, not change history.
 
 ## Where things are documented
 
+Look with `ls` for what is there; this lists only what a name doesn't tell.
+
 - `docs/GLOSSARY.md`: game terms (one line each; read when a term in code or docs is unfamiliar).
-- `.claude/rules/*.md`: area rules, loaded when you touch matching files: gdscript-style (Godot style guide, structure, naming, member order, typing, node communication), gdscript-gotchas, other-code-styles (Python and shell), tests-and-bots, art, scenarios-and-maps, military, enemies, village-hero, ui, multiplayer-save, build.
-- `docs/*-design.md`: the reasoning behind each area. Keep the matching one up to date with a change:
-  - `enemies-design` (waves, difficulty, damage categories, every enemy kind, how an enemy is built), `hero-design`, `village-design` (resources, villagers, buildings, tear-down, warnings), `military-design` (units, barracks, specialising), `acolyte-design` (holy damage), `world-design` (map generator core and an index; split into `world-terrain-design` (zones, water, mountains), `world-roads-design`, `world-objects-design` (special objects, water monsters' spawns); section numbers are kept, so "world-design §9.4" resolves through the index), `multiplayer-design`, `tutorial-design`, `ui-design` (how the UI is built in scenes, title, HUD, dock, placing, dialogs, camera, log), `statistics-design`, `map-editor-design` (editor, JSON map format, maps from files), `aquatic-design` (water monsters), `save-design`, `siege-design` (building HP, repairs, enemies breaking in), `balance-bot-design`, `market-design` (marketplace, trader, trade caravans, salvage, co-op order book), `items-design` (hero equipment and relics), `advancements-design` (research at the town hall). `map-model-design` (the coming map model: levels, layers, ground, plants, decorations, variants, fluids, structures, map objects by ground, every map type, the Desert, the Volcanic, the Coast, the Highlands, the Frozen and the Temperate in full, and the map file format (JSON, also inside saves); agreed, not built). The market, items (equipment, the armoury, where items come from, relics: village-wide and map-wide, selling and trading them) and advancements are built; Pell's stall is not yet folded into the marketplace.
-  - `story-design` (premise, characters, factions) and `scenarios-design` (campaign core and index, with a map from old section numbers to files; the scenarios themselves are in `scenarios-1-3-design`, `scenarios-4-6-design`, `scenarios-7-9-design`, `scenarios-10-11-design`, and how the scenario system is built in `scenario-system-design`).
-- Skills (procedures): run-bots, ui-screenshots, rebake-title-maps, edit-handmade-map, balance-sweep.
+- `.claude/rules/*.md`: area rules, loaded when you touch matching files. Skills (`.claude/skills/`) hold procedures.
+- `docs/<area>-design.md`: the reasoning behind each area, one doc per area; keep the matching one up to date with a change. `*-plan.md` are work plans. Two areas are split, with an index doc: `world-design` (map generator; terrain, roads and objects in their own docs; its section numbers resolve through it) and `scenarios-design` (the campaign; the scenarios in docs of three, how the system is built in `scenario-system-design`). `map-model-design` (the coming map model and file format) is agreed, not built. Pell's stall is not yet folded into the marketplace.
 
 ## Environment
 
@@ -48,36 +48,19 @@ A dark-fantasy isometric village-defense game in Godot 4.7 (GL Compatibility ren
 
 Each bot is a scene: `gd --headless --path . --fixed-fps 60 res://tests/<bot>.tscn`. Run them in a background shell, one at a time, with `CI=true`. The run-bots skill has the exact command and the filter to use.
 
-Bots: `sim_bot` (single player end to end), `military_bot`, `rat_bot`, `hud_bot`, `enemy_bot`, `aqua_bot`, `siege_bot`, `advancement_bot`, `market_bot`, `items_bot`, `world_bot`, `tutorial_bot`, `scenario_bot` (`-- --only=N` for one scenario), `library_bot`, `stats_bot`, `save_bot`, `title_bot`, `build_bot`, `coop_bot`, `mapgen_bot`, `map_format_bot`, `editor_bot`, and the two-process net test `tests/run_net_test.sh <gd>`. `tests/run_all.sh` runs every bot in sequence. Lint: `tests/lint.sh`. Art: `python3 tools/gen_art.py`. Balancing bot: balance-sweep skill.
+Bots: one scene each in `tests/` (`ls tests/*_bot.tscn`); `scenario_bot` takes `-- --only=N` for one scenario; `net_bot` is a two-process test, run through `tests/run_net_test.sh <gd>`. `tests/run_all.sh` runs every bot in sequence. Lint: `tests/lint.sh`. Art: `python3 tools/gen_art.py`. Balancing bot: balance-sweep skill.
 
 **Baseline:** all bots pass and gdlint and shellcheck are clean. flake8 findings are warnings only (printed, annotations in CI; they don't fail lint): the older Python code still has some, and new code adds none. CI allows no failures, so a fix that breaks a bot is fixed in the same change. The one local exception is title_bot's build-frames check (machine-dependent; skipped with `CI` set). Anything else failing is new. Scenario maps may have no town hall (`Scenario.town_hall`, docs/village-design.md §3c); everywhere else a village needs exactly one.
 
-## Code layout (by directory; look inside for the rest)
+## Code layout
 
-```
-scripts/
-  core/       config.gd (single tunable values), groups (the scene-tree group names), data_table (a data/<table>/ folder as a registry), atomic_file (crash-safe file writes: saves, campaign progress, map files, the device settings), settings (autoload), screen_layout ("Layout" autoload), iso, camera_controller, art + generated art_manifest, sfx, build_info
-  world/      map data and generator (gen/), pathing, fog, layers, objects/ (treasure, camp, unlock site, ruined tower, lair, mine)
-  systems/    village (one player's village; economy, population, construction, army, research, hero, event log), commands (every action as a checked command), waves, corpses, stats, siege, aqua, wrathwoods, save_game, game_log
-  buildings/  building base (HP, devastation, repairs) and every kind
-  units/      unit -> civilian -> roles; hero; soldier and military_unit (+ military/ behaviours); enemy (+ enemies/ behaviours, components/); jobs/
-  tutorial/   the guided first game
-  scenarios/  the campaign: scenario base, scenario_<n>, campaign, scenario_runner, scenario helpers
-  net/        Net autoload (ENet session, lobby), lan_discovery, replicator
-  editor/     the map editor (map, tools, overlays, checks, JSON; its panels are in ui/editor/)
-  game.gd     composition root: villages, command entry, entity ids, speed, selection, raids, defeat; `clock`
-ui/           the UI as scenes, by feature, scene and script side by side (hud/hud.tscn composes the game's HUD):
-              common/ (outpost_theme.tres is the project theme; ui_theme; icon_tokens; base dialog, PopupStack autoload, shared pieces, the map picker), hud/, dialogs/ (upgrade, research, market),
-              title/ (title.tscn, backdrop and its scenes' data, start screen ("Loading" autoload), multiplayer menu, save list), library/, stats/, campaign/, tactical_map/,
-              scenarios/ (a scenario's card, cutscene, journal page), tutorial/ (the tutorial's card, its skip question),
-              editor/ (the map editor's panels and dialogs)
-tools/        gen_art.py (art entry point), art/ (the art generator, by kind), balancing bot (balance_bot.*, balance/ with its tunables in balance_config.gd), map tools, title-map baker, ui_shots, export/stamp scripts, explore_trace, cli_args (every tool's command line)
-data/maps/    built-in map files; data/title_maps/ baked backdrop maps; data/<table>/ tables of kinds, one folder each
-tests/        the bots, run_all.sh, lint.sh, run_net_test.sh
-docs/         design docs and the glossary
-scenes/       main.tscn (the game), map_editor.tscn
-.github/      CI
-```
+Look inside with `ls`; what a name doesn't tell:
+
+- `scripts/`: the simulation, by area (`core/`, `world/`, `systems/`, `buildings/`, `units/`, ...). `scripts/game.gd` is the composition root (villages, command entry, entity ids, speed, selection, raids, defeat; `clock`). File writes that must survive a crash (saves, campaign progress, map files, device settings) go through `core/atomic_file.gd`.
+- `ui/`: the UI as scenes, by feature, scene and script side by side; `ui/hud/hud.tscn` composes the game's HUD, `ui/common/outpost_theme.tres` is the project theme.
+- `data/<table>/`: tables of kinds; `data/maps/` the built-in maps, `data/title_maps/` the baked backdrop maps.
+- `tools/`: art generator, balancing bot, map tools, ui_shots, export scripts; every tool's command line goes through `tools/cli_args.gd`.
+- `scenes/main.tscn` is the game, `scenes/map_editor.tscn` the editor.
 
 ## Cross-cutting facts
 
