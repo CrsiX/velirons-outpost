@@ -327,7 +327,8 @@ not decorations. (Today decorations are one list of props, cacti and reeds among
 | Fumarole (steaming vent) | sulfur crust | Volcanic |
 | Stump | any a tree may stand on | where trees were; charred on ash |
 | Large stump | as stump | where a giant was (§5); tiles touching on a side form one n×n stump, n at least 2, of a size its giants may have (2×2 for now); also as scenery |
-| Rubble | cobbles, packed earth, flagstones | city, ruins |
+| Rubble | cobbles, packed earth, flagstones, ash | city, ruins; the burnt city (ash) |
+| Dry well | heath, grassland, cobbles, packed earth, flagstones | old maps (a dried-up well; walkable) |
 | Shells, driftwood | sand | Coast |
 | Coconuts | sand, red earth, grassland | under palms (Coast) |
 | Starfish | sand | by the sea (Coast) |
@@ -1131,12 +1132,17 @@ and the scenario docs are updated when this is built.
   yet). The nine built-in maps are converted once and saved in the new format, without
   regenerating them: hand edits are kept (`.claude/rules/scenarios-and-maps.md`).
 - The conversion: everything goes to level 0, mountains to +2. Zones become ground plus plants
-  (steppe becomes sand, oak woods become grassland with oaks, and so on). A city's houses on
-  mountain tiles become house structures on level-0 cobbles. Old decorations split: cacti and
-  reeds become plants; boulders, lava rock, charred stumps and city rubble become decorations;
-  dead trees in ash land and heath become dead pines, in steppe (sand) dead desert ironwood, in
-  swamp (mud) dead willow. Today's forest floors become grassland variants painted under the
-  woods.
+  (steppe becomes sand, oak woods become grassland with oaks, and so on; heath and swamp get
+  only their ground, the meadow its meadow plant). A beach becomes sand. A city's houses on
+  mountain tiles become house structures on level-0 cobbles; a volcano's tiles get cinder.
+  Old decorations split: cacti and reeds become plants; boulders, lava rock, charred stumps,
+  city rubble and the dry well become decorations. Dead trees in ash land and heath become
+  dead pines, in a pine forest dead pines, in oak woods, meadow and the city dead oaks, in
+  steppe (sand) dead desert ironwood, in swamp (mud) dead willow. A tree on a ground its
+  species can't stand on (on a beach, on old steppe) is dropped and the ground kept. Today's
+  forest floors become grassland variants painted on the old forest tiles. All water becomes
+  fresh water (salt water comes with the new generator and v9 files); lava is shallow on its
+  rim (a lava tile with a non-lava tile on one of its four sides) and deep inside.
 - The file's other parts: a village's `pieces` become `buildings` (finished, full HP, upgrade
   1 unless the old file says otherwise), the villages' spawn lists and `water_spawns` become
   `spawns`, `volcanoes` become volcano structures; `crossings`, `beach`, `village_links` and lagoons

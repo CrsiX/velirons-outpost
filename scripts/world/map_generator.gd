@@ -13,7 +13,8 @@ extends RefCounted
 ##   9. fix steps: fair land, trees for the camp,
 ##   10. special objects (treasures, camps, unlock sites, ruins, lairs, mines),
 ##      and the water monsters' spawns,
-##   11. checks: a map that fails them is made again from the next seed.
+##   11. checks: a map that fails them is made again from the next seed;
+##   12. the map that is kept gets its map model layers (LegacyMap).
 ## Only randomness seeded from `seed_value` is used, so a seed (and map type)
 ## always gives the same map (the co-op host generates, clients receive it).
 
@@ -39,6 +40,7 @@ static func generate(seed_value: int, players: int = 1, map_type: String = "temp
 			break
 		if attempt == Config.MAP_TRIES - 1:
 			_warn(c, seed_value, map_type, players)
+	LegacyMap.fill(best)
 	return best
 
 
@@ -73,12 +75,14 @@ static func generate_async(seed_value: int, players: int, map_type: String, prog
 			best_score = score
 			best = c.m
 		if _accepted(c, attempt):
+			LegacyMap.fill(c.m)
 			progress.call(1.0)
 			return c.m
 		if attempt == Config.MAP_TRIES - 1:
 			_warn(c, seed_value, map_type, players)
 	if best_score >= 100.0:
 		return null  # (hard failures on every try)
+	LegacyMap.fill(best)
 	progress.call(1.0)
 	return best  # (only soft failures left: played, as by generate)
 
@@ -121,8 +125,11 @@ static func stages() -> Array:
 			GenObjects.place(c)
 			GenWater.water_spawns(c)],
 		["checks", func(c: GenContext) -> void:
+			# A beach is sand, where no tree stands: one planted there later goes.
 			for t: Vector2i in c.beaches:
 				if c.is_land(t) and not c.m.is_road(t):
+					if c.m.is_forest(t):
+						GenZones.clear(c, t)
 					c.m.beaches[t] = true
 			GenChecks.run(c)],
 	]

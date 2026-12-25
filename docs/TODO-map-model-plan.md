@@ -92,6 +92,18 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   offers every type. The slip values (speed-up time, drift, push factor) are `GroundData` fields
   (set on ice), the burn share a `FluidData` field (set on lava). `Config.CHASM_BRIDGE_MAX_SPAN`
   is a tunable; a longer chasm bridge is a load error (2b).
+- **Decided 2026-12-25 (step 2a):** the conversion makes all old water fresh water for now
+  (salt water comes with the new generator and v9 files). Old lava is shallow on its rim (a
+  lava tile with a non-lava tile on one of its four sides) and deep inside. old_fort's
+  `well_dry` becomes the new `dry_well` decoration (walkable, as today; on heath, grassland,
+  cobbles, packed earth and flagstones). Beaches become sand;
+  the generator no longer leaves a tree on a beach tile (it is removed when the beaches are
+  marked), and the conversion drops any tree on a ground its species can't stand on (a beach,
+  capital.json's old steppe), keeping the ground. Dead trees: pine forest, heath and ash land
+  give dead pines, oak woods, meadow and the city dead oaks, steppe dead desert ironwood, swamp
+  dead willow. A volcano's tiles get cinder. Rubble may lie on ash. Heath and swamp zones
+  become only their ground (no low plants). Layers go stale when the old fields change: 2c / 2d
+  (and 5a for the editor) make every mutator write the layers.
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config or in their table, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
@@ -99,7 +111,8 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   tar shallow walk 0.4 (`data/fluids/tar.tres`); `Config.SIGHT_STEP_PER_LEVEL` 0.5;
   `Config.FARM_FERTILITY_GOOD` 0.6 and `FARM_FERTILITY_POOR` 0.4; lava's burn share 0.1
   (`data/fluids/lava.tres`); ice's slip speed-up 1.0 s, drift 0.2, push factor 1.5
-  (`data/grounds/ice.tres`).
+  (`data/grounds/ice.tres`); `Config.VARIANT_NOISE_FREQUENCY` 0.15 (the patches variants are
+  painted in).
 
 ## How every step is run
 
@@ -128,6 +141,10 @@ Working notes for each step:
   value back (a plant's ground list, a chop time, an art at a variant index), never re-runs the
   function under test to get the expected value, and never checks a tautology
   (`count() == ids().size()`).
+- **The layers are valid only as made** (generator, map file, `from_bytes`, the editor's blank
+  map) until 2c / 2d: a felled tree, an editor paint or any other change to the old fields
+  doesn't write them yet. `MapData.from_bytes(bytes, false)` skips them where nothing reads
+  them (the editor's undo, `SaveGame.check`).
 - **Known noise, not regressions:** mapgen_bot prints `MAPGEN-FAIL coast p4 seed 40595 village 0
   has only 1 road links` (it predates this work; the bot still passes); some bots now and then
   print an ObjectDB leak warning at exit. If bots hang on parse errors after files were added or
@@ -142,9 +159,21 @@ Working notes for each step:
   hp, construction) and objects (ids in the shared id space). Today's `terrain`, `zones`,
   `props`, `crossings`, `beaches`, `volcanoes`, `water_spawns`, villages' `home_spawns` and
   `village_links` go; what code asked of them comes from queries on the layers.
-- **LegacyMap** (one module) converts the old model into the layers. The generator's last step
-  and the reading of format 1-8 files use it, so a generated map's content is what it is today.
-  It is removed in the last step, only with the user's approval.
+- **LegacyMap** (one module, `scripts/world/legacy_map.gd`) converts the old model into the
+  layers. The generator's last step and the reading of format 1-8 files use it, so a generated
+  map's content is what it is today. Until 2g it also runs in `MapData.from_bytes` (saves, co-op,
+  the baked title maps, `copy()`) and on the editor's blank map, so every map in play has its
+  layers; they are derived, never saved or sent. Its conversion tables (zone to ground, old arts
+  to kinds) are constants in it. It is removed in the last step, only with the user's approval.
+- **Layer storage (2a):** `MapData.levels`, `grounds` / `ground_variants`, `plants` /
+  `plant_stages` / `plant_variants`, `fluids` / `fluid_depths`, `structures` /
+  `structure_variants`, `roads`, `decorations` / `decoration_variants`: one byte per tile, a
+  kind as its table index or `MapData.EMPTY`, the level offset by `MapData.LEVEL_OFFSET`; the
+  slice is `slice_of`. Read through `level_at`, `ground_at`, `plant_at`, `plant_stage_at`,
+  `fluid_at`, `fluid_depth_at`, `structure_at`, `road_at`, `decoration_at`, `slice_at` and the
+  `*_variant_at` queries. Variants are painted in patches (`Config.VARIANT_NOISE_FREQUENCY`),
+  only plain ones (`GroundData.plain_variants`, `PlantData.plain_variants`). The bots' layer
+  checks are in `tests/map_layer_rules.gd`.
 - **MapModel checks** (one module) checks every model rule of §2 / §15.1 on a MapData: MapJson on
   load, the editor after every edit, the bots on every generated map.
 - **MapJson** writes v9 only; it reads v9, and 1-8 through LegacyMap until the last step.
@@ -171,10 +200,11 @@ Model
   structures on +2" check allows it (its `ObjectPlacement` levels). Treasures: an item-giving
   kind (`TreasureData.holds_item`) only at its `min_tier` or above, with nothing but an
   `equipment` reward. A chasm bridge longer than `Config.CHASM_BRIDGE_MAX_SPAN` is a load error.
-- 2c Passability and movement queries (pathing, units, water monsters) read the layers.
+- 2c Passability and movement queries (pathing, units, water monsters) read the layers. Every
+  mutator of the tiles they read writes the layers too (`World.remove_tree`, ...).
   `Config.SHALLOW_WALK` and `ZoneData.walk` go once `MapData.walk_factor` reads the tables.
 - 2d Everything else that reads terrain / zones / props / decor / crossings reads the layers
-  (buildings, jobs, foresters, objects, UI, tools).
+  (buildings, jobs, foresters, objects, UI, tools); every remaining mutator writes the layers.
 - 2e Rendering reads the layers and variants (variants keep today's look). Ask the user first:
   bridge looks from the ground change pine-wood bridges (timber today) to stone, and lava
   bridges are charred today whatever the ground. A road look per ground (`road_art`) comes here.
@@ -193,7 +223,8 @@ One format everywhere
 - 4b Co-op sends v9 JSON; `to_bytes` / `from_bytes` go; network format up.
 
 Editor
-- 5a Painting every layer and sub-layer, variants included.
+- 5a Painting every layer and sub-layer, variants included; every editor tool writes the
+  layers (the editor's undo then fills them too).
 - 5b Structures of several tiles, spawns, buildings' fields (upgrade, hp, construction), objects' new kinds
   (the frozen warrior and lost weapon only at their `min_tier`, with an item-only reward).
 - 5c Refusing illegal paints, tidy-up, live checks on the model rules.
@@ -225,7 +256,10 @@ Last steps
 
 ## Where the work stands
 
-Next step: **2a**. Start it only when the user says to go on.
+Next step: **2b**. Start it only when the user says to go on.
+
+Open, for 5a: what painting or repainting does for a kind whose every variant is named (the
+flower field: `PlantData.plain_variants()` is empty).
 
 Open, waiting for the user: each map type's own tier lists for `MapTypeData.camp_rosters`
 (design doc §14.4 names only kinds; §13.6 keeps the Temperate's roster while §14.4 adds wolves;
@@ -254,3 +288,6 @@ places it.
   `MapTypeData.resolve`; the map model's tunables: `Config.SIGHT_STEP_PER_LEVEL`,
   `FARM_FERTILITY_GOOD` / `_POOR`, `CHASM_BRIDGE_MAX_SPAN`; `FluidData.burn_share`; `GroundData`'s
   slip values.
+- 2a Layer storage in MapData beside the old fields, with typed queries; `LegacyMap` fills it
+  after generation, after reading a map file, in `from_bytes` and on the editor's blank map;
+  `tests/map_layer_rules.gd` (mapgen_bot, map_format_bot).
