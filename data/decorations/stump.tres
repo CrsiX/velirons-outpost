@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://dh3wibj10tbyd"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Stump"
+tree_grounds = true
+arts = Array[String](["stump_charred"])
+arts_stand_in = true
+charred_arts = Array[String](["stump_charred"])
+order = 6

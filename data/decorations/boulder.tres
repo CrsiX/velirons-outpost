@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://cjy261rbtd0pt"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Boulder"
+any_ground = true
+arts = Array[String](["boulder", "boulder_1"])

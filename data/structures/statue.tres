@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StructureData" format=3 uid="uid://bvxy8upke5fu7"]
+
+[ext_resource type="Script" path="res://scripts/world/structure_data.gd" id="1_structure"]
+
+[resource]
+script = ExtResource("1_structure")
+display_name = "Statue"
+grounds = Array[StringName]([&"cobbles", &"packed_earth", &"flagstones", &"grassland"])
+arts = Array[String](["light_stone"])
+arts_stand_in = true
+order = 4

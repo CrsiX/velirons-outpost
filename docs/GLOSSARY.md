@@ -85,6 +85,9 @@ An entry says what the word means, how it differs from the words it could be con
 - **Fluid**: water, salt water, sulfur water, hot spring, lava or tar, lying on a tile's ground at one of two depths (shallow, deep); **fresh water** is the plain water kind. `FluidData` (`data/fluids/`), `map-model-design.md` §6 (the map does not use it yet).
 - **Plant**: a tree species (oak, pine, ...) with a tree stage, or a low plant (meadow, scrub, cactus, ...). `PlantData` (`data/plants/`), `map-model-design.md` §5 (the map does not use it yet).
 - **Tree stage**: sapling, young, grown, ancient, gigantic, felled_gigantic, dead or felled. `PlantData.STAGES`, `map-model-design.md` §5 (the map does not use it yet).
+- **Structure / landmark**: a fixed piece of scenery on one tile or a block of tiles (a city's house, a volcano); neither a building nor a map object. A **landmark** is only a word for a structure of several tiles. `StructureData` (`data/structures/`), `map-model-design.md` §4.2 (the map does not use it yet).
+- **Decoration**: a small, non-living thing on a tile (a boulder, bones); a look only, not a plant or a map object. `DecorationData` (`data/decorations/`), `map-model-design.md` §5.1 (the map does not use it yet).
+- **Charred look**: how a ruined house, a stump or a dead or felled tree is drawn on a ground that chars things (ash); a look only, not a kind or a stage. `GroundData.chars`, the kinds' `charred_arts`, `map-model-design.md` §4.2, §5, §5.1 (not drawn yet).
 - **Baked map**: a map saved beforehand for the title backdrop.
 
 ## Hero

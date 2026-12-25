@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StructureData" format=3 uid="uid://bk7jk7gpb5kyc"]
+
+[ext_resource type="Script" path="res://scripts/world/structure_data.gd" id="1_structure"]
+
+[resource]
+script = ExtResource("1_structure")
+display_name = "Lighthouse ruin"
+footprint = Vector2i(2, 2)
+grounds = Array[StringName]([&"bare_rock", &"gravel", &"sand", &"grassland"])
+arts = Array[String](["watchtower_ruin"])
+arts_stand_in = true
+order = 14

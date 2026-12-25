@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://bd340p7hrg6tu"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Animal skull"
+grounds = Array[StringName]([&"sand", &"salt_flat", &"cracked_clay", &"ash"])
+arts = Array[String](["dragon_bones"])
+arts_stand_in = true
+order = 3

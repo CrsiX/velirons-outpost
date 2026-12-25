@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://d2opa5y2x0e3"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Rubble"
+grounds = Array[StringName]([&"cobbles", &"packed_earth", &"flagstones"])
+arts = Array[String](["city_rubble"])
+order = 8

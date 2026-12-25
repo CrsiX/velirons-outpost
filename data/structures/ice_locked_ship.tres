@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StructureData" format=3 uid="uid://c3y5rivxpp4eu"]
+
+[ext_resource type="Script" path="res://scripts/world/structure_data.gd" id="1_structure"]
+
+[resource]
+script = ExtResource("1_structure")
+display_name = "Ice-locked ship"
+footprint = Vector2i(3, 2)
+grounds = Array[StringName]([&"ice"])
+arts = Array[String](["shipwreck"])
+arts_stand_in = true
+order = 17

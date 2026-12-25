@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StructureData" format=3 uid="uid://n8grsicgbp77"]
+
+[ext_resource type="Script" path="res://scripts/world/structure_data.gd" id="1_structure"]
+
+[resource]
+script = ExtResource("1_structure")
+display_name = "Ruined watermill"
+footprint = Vector2i(2, 2)
+grounds = Array[StringName]([&"grassland", &"heath", &"river_soil"])
+arts = Array[String](["barracks_ruin"])
+arts_stand_in = true
+order = 16

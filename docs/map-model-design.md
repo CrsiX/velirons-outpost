@@ -71,7 +71,9 @@ built on follows from them.
   the road's unbroken run over fluid is a ford only if every tile of it qualifies, otherwise a
   bridge all the way (land, shallow, deep never shows as path, ford, bridge). A bridge may span
   several tiles.
-- **Structures** block the way unless their kind says otherwise.
+- **Structures** block the way unless their kind says otherwise. A road may share a tile only
+  with a one-tile structure that doesn't block (a market stall, a cart); never with a blocking
+  structure, never with a structure of several tiles (§15.1).
 - **Decorations** never lie on a road, a fluid (water lilies excepted, §5.1), a structure or a tree, but may share a tile
   with a low plant (a boulder in scrub).
 - **Variants.** The ground, plants, structure and decoration layers each carry a variant number besides
@@ -87,7 +89,8 @@ loads (a map file, an edited or a converted map), never fixed or loaded with a w
 covers, among others: chasm bridges (§3.4); every fixed piece of several tiles, such as a giant
 oak (§5), a structure or a map object, whose tiles must be complete, fit together
 and stand on one level where the piece requires it; plants, decorations and structures only on
-their listed grounds; plants, fluid and structure excluding each other; no fluid at +2; no
+their listed grounds; plants, fluid and structure excluding each other; a road on a structure
+only if it is a one-tile kind that doesn't block; no fluid at +2; no
 plant, decoration or road on a mountain (+2) or a chasm (-2), except a chasm bridge's road
 (§3.4); no two road tiles sharing a side across a cliff (levels more than one apart), except
 along a chasm bridge. The generator and
@@ -231,7 +234,15 @@ the way, and its number of variants.
   layer; its tiles stand on one level and carry one variant, and two pieces of the same such kind
   never touch on a side, so the pieces are never ambiguous (the giant oak's rule, §5). It is
   drawn as one piece.
-- **Blocking:** structures block the way unless their kind says otherwise.
+- **Blocking:** structures block the way unless their kind says otherwise. A road may cross a
+  tile of a one-tile structure that doesn't block (a market stall, a cart), never one that
+  blocks, never a structure of several tiles.
+- **Levels:** a kind stands on any walkable level (-1 to +1) unless the table ties it to one.
+- **No turning:** a non-square kind (the ice-locked ship) always lies as its footprint is
+  written, never turned.
+- **Charred:** a kind the table draws charred (the ruined house on ash) has a charred look of
+  its own in its data; it is drawn charred on a ground that chars things (ash,
+  `GroundData.chars`), with its plain look everywhere else.
 
 | Structure | Footprint | Blocks | Grounds | Where |
 |---|---|---|---|---|
@@ -292,6 +303,9 @@ A ruined **site** in §7's counts is a cluster of one-tile ruins.
 - **A used-up tree leaves its ground as it was**, with a stump on it (§5.1). (Today the tile
   turns into meadow.)
 - **Burnt** is a look, not a species or a stage: a dead or felled tree on ash is drawn charred.
+  The ground's data says it chars things (ash); a species that may stand on such a ground has
+  charred looks for its dead and felled stages. A felled giant (`felled_gigantic`) is not drawn
+  charred.
 - **A generated map never has saplings**, on any map type: they come only from planting.
 - Planting trees (reforestation, by foresters) comes later. The stages are part of this
   model so that it can.
@@ -325,7 +339,9 @@ not decorations. (Today decorations are one list of props, cacti and reeds among
 | Frozen bones, mammoth tusks | snow, tundra | Frozen |
 | Water lilies | on shallow fluid that isn't hot (no hot spring or lava), never on a river; the one decoration on a fluid, cleared by a road | where the map type has them: Temperate |
 
-More kinds can be added at any time.
+More kinds can be added at any time. A large stump has no species: its size may be any n×n
+that some species' giants may have. A stump or large stump on a ground that chars things (ash)
+is drawn with its charred look, as a burnt tree is (§5).
 
 **A used-up tree leaves a stump**, so cleared woods look cleared. A forester will take stumps for
 a last bit of material, only once no standing or felled tree is left within his reach; the
@@ -985,7 +1001,8 @@ and the scenario docs are updated when this is built.
   gate. Objects never stand on a road; a lair's or mine's door joins the road beside it.
 - **Load rules vs generator rules:** loading checks what a file shows tile by tile (kinds on
   their grounds, layers excluding each other, levels, bridges, squares, footprints, spawn
-  tiles, nothing but ground and structures on +2 and -2, no road across a cliff). Rules about the world's shape are the generator's alone and the editor may break
+  tiles, nothing but ground and structures on +2 and -2, no road across a cliff, roads only on
+  one-tile structures that don't block). Rules about the world's shape are the generator's alone and the editor may break
   them: "never on a river", "rivers never run uphill", "a lake is level", the rare-feature
   counts. In the editor water lilies may lie on any shallow fluid that isn't hot.
 - **Ids:** village ids are their own numbering (0..n-1); buildings and objects share the other;
@@ -1066,7 +1083,9 @@ and the scenario docs are updated when this is built.
     claim is a map object (a ruin, a mine, an unlock site), never an ownerless building.
 - **Structures** of several tiles (§4.2) replace today's `volcanoes`. Their tiles hold their
   level and ground and nothing else of the exclusive layers (no plant or fluid, as for every
-  structure), and no road, decoration, building, object or spawn.
+  structure), and no road, decoration, building, object or spawn. A road may lie on a
+  one-tile structure only if the structure doesn't block (a market stall, a cart), never on a
+  blocking one (§4.2).
 - **One map format, one reader and writer** (`MapJson`). A save carries its map as this JSON
   text in its compressed body (the header stays small for the save list); co-op sends it to
   clients the same way; the baked title maps become such files. `MapData.to_bytes` and

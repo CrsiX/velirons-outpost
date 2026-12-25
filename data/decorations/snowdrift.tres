@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://bngtn6yssg34d"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Snowdrift"
+grounds = Array[StringName]([&"snow", &"ice"])
+arts = Array[String](["boulder"])
+arts_stand_in = true
+order = 17

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://byq1hpcs2h17k"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Fumarole"
+grounds = Array[StringName]([&"sulfur_crust"])
+arts = Array[String](["volcano_smoke"])
+arts_stand_in = true
+order = 5

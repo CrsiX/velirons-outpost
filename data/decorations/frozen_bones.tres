@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DecorationData" format=3 uid="uid://ca076t555ruxs"]
+
+[ext_resource type="Script" path="res://scripts/world/decoration_data.gd" id="1_decoration"]
+
+[resource]
+script = ExtResource("1_decoration")
+display_name = "Frozen bones"
+grounds = Array[StringName]([&"snow", &"tundra"])
+arts = Array[String](["dragon_bones_looted"])
+arts_stand_in = true
+order = 20
