@@ -34,8 +34,8 @@ var amphibian_dist := PackedInt32Array()
 var amphibian_fields: Array[PackedInt32Array] = []
 ## Deep water only (water-bound monsters).
 var water_astar := AStarGrid2D.new()
-## Walkable ground and forest (wrathwoods; docs/enemies-design.md §10.10):
-## made the first time one asks (wood_path).
+## Where wrathwoods walk (wood_open; docs/enemies-design.md §10.10): made the
+## first time one asks (wood_path).
 var _wood: AStarGrid2D = null
 ## The vultures' sky (sky_path), made on first use.
 var _sky: AStarGrid2D = null
@@ -152,7 +152,7 @@ func find_path_outside(from: Vector2i, to: Vector2i, bar: Rect2i) -> PackedVecto
 ## next to it when `to` is solid (a building it means to smash).
 func wood_path(from: Vector2i, to: Vector2i) -> PackedVector2Array:
 	if _wood == null:
-		_wood = _make_grid(_wood_grid_open)
+		_wood = _make_grid(wood_open)
 	if not map.in_bounds(from) or not map.in_bounds(to):
 		return PackedVector2Array()
 	from = _wood_open_near(from, from)
@@ -176,11 +176,6 @@ func _wood_open_near(t: Vector2i, near: Vector2) -> Vector2i:
 				best_d = Vector2(n).distance_squared_to(near)
 				best = n
 	return best
-
-
-## The wood grid's open test: walkable now, or forest (what wood_path walks).
-func _wood_grid_open(t: Vector2i) -> bool:
-	return not astar.is_point_solid(t) or map.is_forest(t)
 
 
 ## Can a vulture fly over `t` (docs/enemies-design.md §10.11)? Any tile a
@@ -337,9 +332,13 @@ func sky_edge(from: Vector2i) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## Can a wrathwood stand on `t` (walkable ground or forest)?
+## Can a wrathwood stand on `t` (walkable ground, or forest with nothing solid
+## on it, as a lair)? Also the open test of wood_path's grid.
 func wood_open(t: Vector2i) -> bool:
-	return map.in_bounds(t) and (is_walkable(t) or (map.is_forest(t) and map.building_at(t) == null))
+	if is_walkable(t):
+		return true
+	var on := map.building_at(t) as Building
+	return map.is_forest(t) and (on == null or not on.is_solid())
 
 
 ## Steps from `from` to every tile (breadth first; 8 ways, a diagonal only

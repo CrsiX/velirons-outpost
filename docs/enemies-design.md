@@ -499,7 +499,8 @@ buildings; weak to fire, strong against projectiles (a tree), so it asks for fir
     checks, the warning lights and the timeline's enemy count).
 - **Strength:** its HP grows with the waves like a wave's enemies; difficulty scales it.
 - **Walking:** its own A* paths (`Pathing.wood_path`) over walkable ground **and forest tiles**
-  (not mountains, water, lava or solid buildings). It never takes a road to a gate and never
+  (not mountains, water, lava, solid buildings or solid map objects such as lairs; a forest tile
+  under a map object that isn't solid stays open). It never takes a road to a gate and never
   breaks into a village (entry `NONE`).
 - **Regrowth:** near trees it heals a share of its max HP per second; back home (see *Guard*) it
   heals faster for a while: it is strongest in the forest and in its own place.

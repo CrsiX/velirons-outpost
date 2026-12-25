@@ -694,6 +694,48 @@ func _test_grids_follow_set_solid(p: Pathing) -> void:
 	p.set_solid(Vector2i(map.size, 0), false)
 	OS.remove_logger(errors)
 	check(errors.seen.is_empty(), "set_solid off the map is ignored (errors: %s)" % [errors.seen])
+	_test_wood_grid_solid_objects(p)
+
+
+## The wrathwood's grid closes a forest tile under something solid (a lair), so
+## its paths go round it and end next to it; under a map object that isn't
+## solid the forest stays open (docs/enemies-design.md §10.10).
+func _test_wood_grid_solid_objects(p: Pathing) -> void:
+	var map := game.map
+	var t := Vector2i(-1, -1)
+	for y in range(1, map.size - 1):
+		for x in range(2, map.size - 2):
+			var open := map.is_forest(Vector2i(x, y))
+			for dy in range(-1, 2):
+				for dx in range(-2, 3):
+					open = open and p.wood_open(Vector2i(x + dx, y + dy))
+			if open:
+				t = Vector2i(x, y)
+				break
+		if t.x >= 0:
+			break
+	check(t.x >= 0, "a patch of forest for the wood grid check")
+	if t.x < 0:
+		return
+	var a := t - Vector2i(2, 0)
+	var b := t + Vector2i(2, 0)
+	var stub := _ObjectStub.new()
+	map.buildings[t] = stub
+	p.set_solid(t, true)
+	var across := p.wood_path(a, b)
+	var to_it := p.wood_path(a, t)
+	var end := Vector2(-9, -9) if to_it.is_empty() else to_it[to_it.size() - 1]
+	var end_next := Vector2i(end) != t and Vector2(t).distance_to(end) < 1.5
+	check(not across.is_empty() and Vector2(t) not in across, "a wrathwood's path goes round a solid object on forest")
+	check(end_next, "a wrathwood's path to a solid object on forest ends next to it (%s)" % [to_it])
+	stub.solid = false
+	p.set_solid(t, false)
+	to_it = p.wood_path(a, t)
+	end = Vector2(-9, -9) if to_it.is_empty() else to_it[to_it.size() - 1]
+	check(p.wood_open(t) and Vector2i(end) == t, "forest under an object that isn't solid stays open to a wrathwood")
+	map.buildings.erase(t)
+	p.set_solid(t, false)
+	stub.free()
 
 
 ## An explorer on a fresh map (Config.EXPLORE_*): it keeps to its targets and
@@ -909,3 +951,13 @@ func _test_map_choice() -> void:
 ## Tweens running now; a killed one stays listed until the tree drops it, but is no longer valid.
 func _live_tweens() -> int:
 	return get_tree().get_processed_tweens().filter(func(t: Tween) -> bool: return t.is_valid()).size()
+
+
+## A stand-in map object for the wood grid check: solid or not, as set.
+class _ObjectStub:
+	extends Building
+
+	var solid := true
+
+	func is_solid() -> bool:
+		return solid
