@@ -4,7 +4,7 @@
 # and a saved co-op game resumed (--resume).
 # Usage: tests/run_net_test.sh [godot binary]
 GODOT="${1:-godot}"
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit
 RC=0
 for MODE in "" "--custom" "--resume"; do
 	PORT="$((47200 + RANDOM % 500 * 2))"  # own ports per run (discovery on PORT - 1)

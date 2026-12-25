@@ -62,28 +62,28 @@ templates=$(cd "$templates" && pwd)
 case "$platform" in
 	linux)
 		flags=(platform=linux arch=x86_64)
-		built=(godot.linuxbsd.$target.x86_64)
-		names=(linux_$kind.x86_64)
+		built=("godot.linuxbsd.$target.x86_64")
+		names=("linux_$kind.x86_64")
 		deps=(accesskit)
 		;;
 	windows)
 		flags=(platform=windows arch=x86_64 use_mingw=yes)
-		built=(godot.windows.$target.x86_64.exe godot.windows.$target.x86_64.console.exe)
-		names=(windows_${kind}_x86_64.exe windows_${kind}_x86_64_console.exe)
+		built=("godot.windows.$target.x86_64.exe" "godot.windows.$target.x86_64.console.exe")
+		names=("windows_${kind}_x86_64.exe" "windows_${kind}_x86_64_console.exe")
 		deps=(accesskit angle)
 		;;
 	android)
 		: "${ANDROID_HOME:?build-stripped-template: set ANDROID_HOME to the Android SDK}"
 		flags=(platform=android arch=arm64 swappy=no generate_android_binaries=yes)
-		built=(android_$kind.apk)
-		names=(android_$kind.apk)
+		built=("android_$kind.apk")
+		names=("android_$kind.apk")
 		deps=()
 		;;
 	web)
 		command -v emcc >/dev/null || { echo "build-stripped-template: emcc not found (activate emsdk)" >&2; exit 1; }
 		flags=(platform=web threads=no)
-		built=(godot.web.$target.wasm32.nothreads.zip)
-		names=(web_nothreads_$kind.zip)
+		built=("godot.web.$target.wasm32.nothreads.zip")
+		names=("web_nothreads_$kind.zip")
 		deps=()
 		;;
 	*)

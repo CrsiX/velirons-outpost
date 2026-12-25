@@ -73,7 +73,7 @@ if [ ! -t 0 ]; then
 fi
 editor=${VISUAL:-${EDITOR:-}}
 if [ -z "$editor" ]; then
-	if command -v nano >/dev/null; then editor=nano; else editor=vi; fi
+	if command -v nano >/dev/null; then editor="nano"; else editor="vi"; fi
 fi
 
 mkdir -p "$(dirname "$changelog")"

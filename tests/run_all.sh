@@ -63,7 +63,7 @@ run_bot() {
 	code=$?
 	status=ok
 	if (( code == 124 )); then
-		status=timeout
+		status="timeout"
 	elif (( code != 0 )); then
 		status=failed
 	elif grep -q -E "SCRIPT ERROR|Parse Error" "$2"; then

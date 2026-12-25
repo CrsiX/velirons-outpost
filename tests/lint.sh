@@ -23,12 +23,12 @@
 # only: GDScript's types are the engine's job, and a type error shows up when
 # the bots run, not here.
 #
-# Exits 0 when nothing was found. flake8's and shellcheck's findings are
-# warnings only (printed, and annotations on GitHub Actions): they don't
-# change the exit code.
+# Exits 0 when nothing was found. flake8's findings are warnings only
+# (printed, and annotations on GitHub Actions): they don't change the exit
+# code.
 set -uo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit
 
 # The pip console script if it is on the PATH, else the module (which works
 # with nothing but PYTHONPATH set).
@@ -83,9 +83,10 @@ rc=$?
 mapfile -t other_files < <(git ls-files --cached --others --exclude-standard -- "${other_paths[@]}")
 mapfile -t py_files < <(printf '%s\n' "${other_files[@]}" | grep '\.py$')
 mapfile -t sh_files < <(printf '%s\n' "${other_files[@]}" | grep '\.sh$')
-# Their findings are warnings, not errors: printed, but they leave the exit
+# flake8's findings are warnings, not errors: printed, but they leave the exit
 # code alone while the older files still have some. On GitHub Actions each
-# finding becomes a warning annotation on its line instead.
+# finding becomes a warning annotation on its line instead. A shellcheck
+# finding fails lint.
 if [ ${#py_files[@]} -gt 0 ]; then
 	echo "flake8: ${#py_files[@]} Python files (warnings only)"
 	flake8_format='%(path)s:%(row)d:%(col)d: warning: %(code)s %(text)s'
@@ -95,15 +96,8 @@ if [ ${#py_files[@]} -gt 0 ]; then
 	$FLAKE8 --format="$flake8_format" "${py_files[@]}" || echo "flake8: findings above are warnings only"
 fi
 if [ ${#sh_files[@]} -gt 0 ]; then
-	echo "shellcheck: ${#sh_files[@]} shell scripts (warnings only)"
-	if [ -n "${GITHUB_ACTIONS:-}" ]; then
-		# gcc format is "file:line:col: level: message [SCnnnn]".
-		$SHELLCHECK -f gcc "${sh_files[@]}" \
-			| sed -E 's/^([^:]+):([0-9]+):([0-9]+): [a-z]+: (.*) \[(SC[0-9]+)\]$/::warning file=\1,line=\2,col=\3,title=shellcheck \5::\4/'
-	else
-		$SHELLCHECK "${sh_files[@]}"
-	fi
-	[ "${PIPESTATUS[0]}" -eq 0 ] || echo "shellcheck: findings above are warnings only"
+	echo "shellcheck: ${#sh_files[@]} shell scripts"
+	$SHELLCHECK "${sh_files[@]}" || rc=1
 fi
 
 # Every scene, resource and script has a fixed UID in the repo, and every
@@ -122,13 +116,13 @@ if ! git ls-files --error-unmatch project.godot >/dev/null 2>&1; then
 	missing=1
 else
 	while IFS= read -r f; do
-		if ! head -1 "$f" | grep -q ' uid="uid://'; then
+		if ! grep -q ' uid="uid://' < <(head -1 "$f"); then
 			echo "$f: no uid= in its header" >&2
 			missing=1
 		fi
 	done < <(git ls-files '*.tscn' '*.tres')
 	while IFS= read -r f; do
-		if grep -q '^\[node' "$f" && grep '^\[node' "$f" | grep -vq ' unique_id=[0-9]*\]$'; then
+		if grep -q '^\[node' "$f" && grep -vq ' unique_id=[0-9]*\]$' < <(grep '^\[node' "$f"); then
 			echo "$f: a [node] without unique_id" >&2
 			missing=1
 		fi
