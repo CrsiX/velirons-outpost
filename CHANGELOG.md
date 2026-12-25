@@ -1,5 +1,17 @@
 # Changelog
 
+## Version v0.2.4
+
+- Last stable release before the new map format implementation (v9)
+- Fixed many small bugs spread over the entire code base
+- Performance improvements in path finding and scanning across all map objects
+- Unify the kill gold payments
+- Share one DataTable per data folder for better reporting
+- Fixed the map JSON reader/writer
+- Tidy enemy behaviour style
+- Save device settings crash-safely and report failures
+- Changes to the network client behavior
+
 ## Version v0.2.3
 
 - Host answers every co-op command, using command seq no, bumped network format
