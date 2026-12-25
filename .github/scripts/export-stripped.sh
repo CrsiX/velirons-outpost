@@ -81,6 +81,9 @@ if [ "$platform" = android ]; then
 			[ -n "${!var:-}" ] || { echo "export-stripped: set $var" >&2; exit 1; }
 		done
 		sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+		# ls over the glob is safe here (build-tools' folders are version numbers), and it prints
+		# nothing when nothing matches, where a bare glob would give back the pattern itself.
+		# shellcheck disable=SC2012
 		apksigner=$(ls -d "$sdk"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)
 		[ -n "$apksigner" ] || { echo "export-stripped: no apksigner in the Android SDK (ANDROID_HOME)" >&2; exit 1; }
 	fi

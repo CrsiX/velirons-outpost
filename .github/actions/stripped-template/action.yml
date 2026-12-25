@@ -3,7 +3,7 @@ description: >
   One Godot export template with the engine cuts in build_conf/, in
   build/stripped/templates under the name the editor looks for. Restored from
   the cache when the Godot tag, build_conf/ and the build script are unchanged;
-  otherwise built from source (.github/scripts/build-stripped-template.sh, an hour or two)
+  otherwise built from source (.github/scripts/build-stripped-template.sh)
   and cached. One cache per template, so a new or failed one rebuilds alone.
 
 inputs:

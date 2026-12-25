@@ -21,7 +21,7 @@ name: Build
 #
 # Other branches run the bots on Godot's stock engine instead (tests.yml).
 # The weekly schedule only touches the seven template caches: GitHub drops a
-# cache nobody used for a week, and building one again takes hours.
+# cache nobody used for a week, and then it would have to be built again.
 
 on:
   push:
