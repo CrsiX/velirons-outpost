@@ -379,9 +379,9 @@ under it.
     co-op) before it greys everything out.
   - **Fast levelling:** after an upgrade the dialog shows the unit as it is now and stays open while
     something more can be bought, so level 4 to 7 is three clicks. It follows the unit (training,
-    revival, a co-op client's news of the upgrade) on its own quarter-second tick and its village's
-    resources as they change; a client's buttons wait for that
-    news, so a double click can't pay twice.
+    revival, a co-op client's news of the upgrade) on its own refresh tick (`Config.UI_REFRESH`)
+    and its village's resources as they change; a client's buttons wait for that news,
+    so a double click can't pay twice.
   - **Landscape:** cards side by side, one fact per line; **portrait:** stacked, the numbers on one
     line beside the picture, split by middle dots (the food on a second line when they don't fit, never split in the
     middle) and the short description under them. No frames: a rule under the title and thin rules

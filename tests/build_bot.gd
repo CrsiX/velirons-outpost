@@ -267,7 +267,7 @@ func _drag() -> void:
 		var t := spot("watchtower", taken)
 		game.camera.focus(Iso.to_world(t))
 		await frames(2)
-		var to := on_screen(t) + (Vector2(0, Game.DRAG_LIFT) if finger else Vector2.ZERO)
+		var to := on_screen(t) + (Vector2(0, Config.DRAG_LIFT) if finger else Vector2.ZERO)
 		var n := count("watchtower")
 		await drag(center(hud.build_page.buttons["watchtower"]), to)
 		var how := "a finger (the building shows above it)" if finger else "a mouse"

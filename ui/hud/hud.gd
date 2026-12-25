@@ -104,6 +104,7 @@ const EndScreenScene := preload("res://ui/hud/end_screen.tscn")
 ## A unit's image under the pointer while it is dragged, "Release to withdraw".
 var drag_feedback: DragFeedback
 const DragFeedbackScene := preload("res://ui/hud/drag_feedback.tscn")
+## Seconds until the event log is placed again.
 var _tick := 0.0
 ## The game's hotkeys (a node of this scene).
 @onready var game_keys: GameKeys = %GameKeys
@@ -917,6 +918,6 @@ func _process(delta: float) -> void:
 		_update_pause_gray()
 	_tick -= delta
 	if _tick <= 0.0:
-		_tick = 0.25
+		_tick = Config.UI_REFRESH
 		_place_log()
 

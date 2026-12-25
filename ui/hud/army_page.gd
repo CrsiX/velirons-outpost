@@ -14,8 +14,6 @@ signal upgrade_requested(unit: MilitaryUnit)
 signal send_requested(unit: MilitaryUnit)
 
 const CardScene := preload("res://ui/hud/reserve_card.tscn")
-## Seconds between refreshes while units lie downed (their countdowns).
-const TICK := 0.25
 
 ## The reserve card picked (a tap), or null.
 var selected_unit: MilitaryUnit
@@ -30,6 +28,7 @@ var entries: Dictionary[StringName, DockEntry] = {}
 var recruit_buttons: Dictionary[StringName, RichButton] = {}
 
 var _signature := ""
+## Seconds until the next refresh while units lie downed (their countdowns).
 var _tick := 0.0
 
 @onready var reserve_label: Label = %ReserveLabel
@@ -72,7 +71,7 @@ func rebuild_cards() -> void:
 func _process(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0.0 and village != null:
-		_tick = TICK
+		_tick = Config.UI_REFRESH
 		if not village.army.downed().is_empty():
 			refresh()  # (downed countdowns)
 

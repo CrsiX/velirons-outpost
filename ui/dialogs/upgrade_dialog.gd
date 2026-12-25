@@ -15,8 +15,6 @@ signal failed(error: String)
 signal upgraded
 
 const CardScene := preload("res://ui/dialogs/upgrade_card.tscn")
-## How often (game seconds) it looks at the unit while open.
-const TICK := 0.25
 
 ## A portrait card's width at most.
 @export var portrait_width := 520.0
@@ -30,6 +28,7 @@ var cards: Array[UpgradeCard] = []
 var _shown := ""  # what the cards were built from (_state)
 ## An upgrade was picked and waits for its answer: the buttons are off.
 var _picked := false
+## Game seconds until it next looks at the unit while open.
 var _tick := 0.0
 var _economy: Economy
 var _refresh_queued := false
@@ -91,7 +90,7 @@ func _process(delta: float) -> void:
 		return
 	_tick -= delta
 	if _tick <= 0.0:
-		_tick = TICK
+		_tick = Config.UI_REFRESH
 		refresh()  # (a unit back on its feet, a co-op client's news of an upgrade)
 
 

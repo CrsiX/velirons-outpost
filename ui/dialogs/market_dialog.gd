@@ -22,8 +22,6 @@ signal acted
 signal armoury_requested(slot: int)
 
 const ShelfScene := preload("res://ui/dialogs/market_shelf.tscn")
-## How often the badges, the state line and the details follow the game (real seconds).
-const TICK := 0.25
 ## Shelves, in order: their labels.
 const SHELVES := ["The guild sells", "You sell", "Other players"]
 
@@ -51,6 +49,7 @@ var _rows := {}  # key -> shelf index
 var _shown := ""  # what the shelves were built from
 var _details_shown := ""  # the details' shape last fitted
 var _details_w := 0.0
+## Real seconds until the badges, the state line and the details next follow the game.
 var _tick := 0.0
 ## The tile whose one-of-a-kind command waits for its answer (its buttons are
 ## off), or "".
@@ -155,7 +154,7 @@ func _process(delta: float) -> void:
 		return
 	_tick -= delta / maxf(Engine.time_scale, 0.001)  # (real time)
 	if _tick <= 0.0:
-		_tick = TICK
+		_tick = Config.UI_REFRESH
 		refresh()
 
 

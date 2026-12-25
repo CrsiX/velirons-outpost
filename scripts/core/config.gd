@@ -799,8 +799,12 @@ const DRAG_THRESHOLD := 12.0
 ## Where a drag's arrow starts on a post whose unit's figure isn't shown
 ## (world px from the post's position; Game.preview_drag).
 const POST_FIGURE_FALLBACK := Vector2(0, -40)
-## Game seconds between refreshes of the selection's info panel.
-const INFO_PANEL_REFRESH := 0.25
+## Seconds between the HUD's and dialogs' looks at what nothing signals (the
+## info panel, the top bar, the dialogs and panels while open, ...), each in its
+## own clock (game seconds; the market dialog's real seconds).
+const UI_REFRESH := 0.25
+## Dragging a building with a finger, it shows this far above it (screen px).
+const DRAG_LIFT := 70.0
 
 ## Picking on the map (docs/ui-design.md §7): a tap selects the front-most
 ## thing whose picture (an opaque pixel of its art) or footprint is under it;

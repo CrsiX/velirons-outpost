@@ -13,8 +13,6 @@ signal failed(error: String)
 signal sell_requested(id: StringName)
 
 const RowScene := preload("res://ui/hud/armoury_row.tscn")
-## Seconds between refreshes while open (whether she can change now).
-const TICK := 0.25
 ## The Relics tab, beside one per ItemData.Slot.
 const RELICS_TAB := -1
 
@@ -33,6 +31,7 @@ var tabs: Dictionary[int, Button] = {}
 var _game: Game
 var _village: Village
 var _shown := ""  # what the list was built from (_state)
+## Seconds until the next refresh while open (whether she can change now).
 var _tick := 0.0
 
 @onready var status_label: Label = %Status
@@ -80,7 +79,7 @@ func close() -> void:
 func _process(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0.0 and visible:
-		_tick = TICK
+		_tick = Config.UI_REFRESH
 		refresh()
 
 
