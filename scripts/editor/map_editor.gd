@@ -701,7 +701,8 @@ func redo() -> void:
 ## `keep_dirty` leaves them as they are (Esc taking back a stroke, which
 ## never changed them).
 func _swap_in(bytes: PackedByteArray, keep_dirty: bool = false) -> void:
-	var m := MapData.from_bytes(bytes)
+	# No layers: the editor reads and writes only the old fields until it paints layers.
+	var m := MapData.from_bytes(bytes, false)
 	var diff: Array[Vector2i] = []
 	for i in m.terrain.size():
 		if m.terrain[i] != map.terrain[i] or m.zones[i] != map.zones[i] or m.slice_of[i] != map.slice_of[i]:

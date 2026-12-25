@@ -173,6 +173,17 @@ func variants() -> int:
 	return arts.size()
 
 
+## Its plain variants (named "", or all when none is named): the only ones
+## painted from noise or picked when a tile is repainted; a named variant (a
+## flower field's colour) is painted only on purpose (§2).
+func plain_variants() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for v in variants():
+		if variant_names.is_empty() or variant_names[v] == "":
+			out.append(v)
+	return out
+
+
 ## The art of variant `v` (wrapping round), at stage index `stage` for a tree,
 ## which must be a stage it may have (`allows_stage`). A low plant has no stage
 ## and ignores it (pass 0).

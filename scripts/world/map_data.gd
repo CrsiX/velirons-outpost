@@ -2,9 +2,17 @@ class_name MapData
 extends RefCounted
 ## Pure tile data: terrain, zones, fog, and which building occupies which tile.
 ## Terrain says what a tile does (walkable, buildable, road, water...); the
-## zone (ZoneData index) how it looks and what grows there.
+## zone (ZoneData index) how it looks and what grows there. Beside them, the
+## map model's layers (level, ground, plants, fluid, structure, road,
+## decoration; docs/map-model-design.md §2), derived from them by LegacyMap.
 
 enum Terrain { GRASS, ROAD, FOREST, DESERT, MOUNTAIN, WATER, SHALLOW, LAVA }
+
+## A kind layer's value on a tile that holds no such kind (no plant, no
+## fluid...). Every other value is the kind's index in its table (its `order`).
+const EMPTY := 255
+## The level layer holds a tile's level plus this, so -2..+2 fit in a byte.
+const LEVEL_OFFSET := 2
 
 var size: int
 var terrain: PackedByteArray
@@ -58,9 +66,45 @@ var abandoned: Array[Dictionary] = []
 ## Deep-water tiles where water monsters come from (docs/aquatic-design.md §9).
 var water_spawns: Array[Vector2i] = []
 
+# The map model's layers (docs/map-model-design.md §2, §15.1), one byte per
+# tile in index() order, beside the old fields above. LegacyMap fills them from
+# the old fields wherever a map is made (generator, map file, packed map), so
+# they are derived, never saved or sent: the old fields stay the game's source
+# of truth until the readers switch to the layers. A kind layer holds the
+# kind's index in its table, or EMPTY; a variant or depth layer means something
+# only where its kind is set and is 0 elsewhere, and a tree stage is EMPTY for a
+# low plant and where there is no plant. A tile's slice is `slice_of`. Read them
+# through the queries below (level_at, ground_at, ...). They are valid as made:
+# what changes the old fields later (a felled tree, an editor's paint) doesn't
+# write them yet (docs/TODO-map-model-plan.md, 2c, 2d, 5a), and the editor's
+# undo leaves them empty (from_bytes(bytes, false)).
+## Each tile's level plus LEVEL_OFFSET.
+var levels: PackedByteArray
+## Each tile's ground (GroundData index; never EMPTY) and its variant.
+var grounds: PackedByteArray
+var ground_variants: PackedByteArray
+## Each tile's plant (PlantData index), its tree stage (index in
+## PlantData.STAGES; EMPTY for a low plant) and its variant.
+var plants: PackedByteArray
+var plant_stages: PackedByteArray
+var plant_variants: PackedByteArray
+## Each tile's fluid (FluidData index) and its depth (index in FluidData.DEPTHS).
+var fluids: PackedByteArray
+var fluid_depths: PackedByteArray
+## Each tile's structure (StructureData index; a structure of several tiles
+## fills its whole footprint) and its variant.
+var structures: PackedByteArray
+var structure_variants: PackedByteArray
+## 1 on a road tile.
+var roads: PackedByteArray
+## Each tile's decoration (DecorationData index) and its variant.
+var decorations: PackedByteArray
+var decoration_variants: PackedByteArray
+
 
 func _init(p_size: int) -> void:
 	size = p_size
+	clear_layers()
 	terrain.resize(size * size)
 	terrain.fill(Terrain.GRASS)
 	explored.resize(size * size)
@@ -228,6 +272,114 @@ func building_at(t: Vector2i) -> Node:
 	return buildings.get(t)
 
 
+## Every layer at its empty value: level 0, ground index 0 with variant 0,
+## no plant, fluid, structure, road or decoration.
+func clear_layers() -> void:
+	levels = filled_layer(LEVEL_OFFSET)
+	grounds = filled_layer(0)
+	ground_variants = filled_layer(0)
+	plants = filled_layer(EMPTY)
+	plant_stages = filled_layer(EMPTY)
+	plant_variants = filled_layer(0)
+	fluids = filled_layer(EMPTY)
+	fluid_depths = filled_layer(0)
+	structures = filled_layer(EMPTY)
+	structure_variants = filled_layer(0)
+	roads = filled_layer(0)
+	decorations = filled_layer(EMPTY)
+	decoration_variants = filled_layer(0)
+
+
+## A new layer of the map's size with `value` on every tile.
+func filled_layer(value: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(size * size)
+	out.fill(value)
+	return out
+
+
+## `t`'s level, -2 (chasm) to +2 (mountain); 0 off the map.
+func level_at(t: Vector2i) -> int:
+	return levels[index(t)] - LEVEL_OFFSET if in_bounds(t) else 0
+
+
+## `t`'s ground; null off the map.
+func ground_at(t: Vector2i) -> GroundData:
+	return GroundData.at(grounds[index(t)]) if in_bounds(t) else null
+
+
+func ground_variant_at(t: Vector2i) -> int:
+	return ground_variants[index(t)] if in_bounds(t) else 0
+
+
+## `t`'s plant (a tree species or a low plant); null for none or off the map.
+func plant_at(t: Vector2i) -> PlantData:
+	if not in_bounds(t) or plants[index(t)] == EMPTY:
+		return null
+	return PlantData.at(plants[index(t)])
+
+
+## `t`'s tree stage (an index in PlantData.STAGES); -1 for a low plant, no
+## plant or off the map.
+func plant_stage_at(t: Vector2i) -> int:
+	if not in_bounds(t) or plant_stages[index(t)] == EMPTY:
+		return -1
+	return plant_stages[index(t)]
+
+
+func plant_variant_at(t: Vector2i) -> int:
+	return plant_variants[index(t)] if in_bounds(t) else 0
+
+
+## `t`'s fluid; null for none or off the map.
+func fluid_at(t: Vector2i) -> FluidData:
+	if not in_bounds(t) or fluids[index(t)] == EMPTY:
+		return null
+	return FluidData.at(fluids[index(t)])
+
+
+## `t`'s fluid depth (an index in FluidData.DEPTHS); -1 for no fluid or off
+## the map.
+func fluid_depth_at(t: Vector2i) -> int:
+	if not in_bounds(t) or fluids[index(t)] == EMPTY:
+		return -1
+	return fluid_depths[index(t)]
+
+
+## `t`'s structure (one tile of it, for a structure of several tiles); null
+## for none or off the map.
+func structure_at(t: Vector2i) -> StructureData:
+	if not in_bounds(t) or structures[index(t)] == EMPTY:
+		return null
+	return StructureData.at(structures[index(t)])
+
+
+func structure_variant_at(t: Vector2i) -> int:
+	return structure_variants[index(t)] if in_bounds(t) else 0
+
+
+## Whether the road layer has road on `t` (a bridge or ford too: road over
+## fluid).
+func road_at(t: Vector2i) -> bool:
+	return in_bounds(t) and roads[index(t)] == 1
+
+
+## `t`'s decoration; null for none or off the map.
+func decoration_at(t: Vector2i) -> DecorationData:
+	if not in_bounds(t) or decorations[index(t)] == EMPTY:
+		return null
+	return DecorationData.at(decorations[index(t)])
+
+
+func decoration_variant_at(t: Vector2i) -> int:
+	return decoration_variants[index(t)] if in_bounds(t) else 0
+
+
+## The slice (village id) `t` belongs to; 0 off the map.
+func slice_at(t: Vector2i) -> int:
+	return slice_of[index(t)] if in_bounds(t) else 0
+
+
 ## The whole map as bytes (the co-op host sends it to everyone; §5.6).
 func to_bytes() -> PackedByteArray:
 	var d := {
@@ -252,10 +404,12 @@ func to_bytes() -> PackedByteArray:
 
 
 ## The map packed by to_bytes(), or null (with an error) when the bytes are
-## broken. Its unpacked size is read from the bytes (a save, the co-op host), so
-## it is checked before anything that size is made: never above
+## broken. Its layers are filled again by LegacyMap unless `fill_layers` is
+## off (a caller that only checks the bytes, or the editor's undo: nothing reads
+## them there yet). Its unpacked size is read from the bytes (a save, the co-op
+## host), so it is checked before anything that size is made: never above
 ## Config.SAVE_BODY_MAX, the most a whole save's body may hold.
-static func from_bytes(bytes: PackedByteArray) -> MapData:
+static func from_bytes(bytes: PackedByteArray, fill_layers: bool = true) -> MapData:
 	var raw_size := bytes.decode_u32(0) if bytes.size() > 4 else 0
 	var raw := PackedByteArray()
 	if 0 < raw_size and raw_size <= Config.SAVE_BODY_MAX:
@@ -287,6 +441,8 @@ static func from_bytes(bytes: PackedByteArray) -> MapData:
 	m.meta = d.get("meta", {})
 	m.abandoned.assign(d.get("abandoned", []))
 	m.water_spawns.assign(d.get("water_spawns", []))
+	if fill_layers:
+		LegacyMap.fill(m)
 	return m
 
 

@@ -116,7 +116,7 @@ static func check(b: Dictionary) -> String:
 	if not _has_all(b, BODY_KEYS) or not (b["game"] as Dictionary).has("unlocks"):
 		return "Broken file"
 	# (the map is unpacked once more when the game is built; only a full load pays)
-	if not (b["map"] is PackedByteArray) or MapData.from_bytes(b["map"]) == null:
+	if not (b["map"] is PackedByteArray) or MapData.from_bytes(b["map"], false) == null:
 		return "Broken file"
 	for d: Dictionary in b["villages"]:
 		if not _has_all(d, VILLAGE_KEYS) or not _has_all(d["hero"], HERO_KEYS):

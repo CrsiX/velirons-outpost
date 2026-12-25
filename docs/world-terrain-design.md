@@ -110,7 +110,9 @@ water (§4.1).
 - One or two neighbouring edges become sea (one with many players, whose
   slices are narrow), with a ragged coastline. Only water connected to the
   chosen edges counts as sea; its rim is shallow and the land along it is
-  beach.
+  beach. A beach holds no tree: one the later stages plant there is removed
+  when the beaches are marked (today's oaks and pines can't stand on the
+  beach's sand).
 - Slices are cut as usual. A slice left with almost no land on its stretch of
   edge gets a land strip cut inwards from the middle of that stretch, so it
   keeps land edge for spawns: waves only come from land edges. Villages keep

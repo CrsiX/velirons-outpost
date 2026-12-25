@@ -7,6 +7,8 @@ extends "res://tests/bot_base.gd"
 ## and a village nobody plays (ownerless ruins). Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/map_format_bot.tscn
 
+const LayerRules := preload("res://tests/map_layer_rules.gd")
+
 ## [map type, size, villages, seed] of the generated maps the conversions run on.
 const MAPS: Array = [
 	["temperate", 75, 1, 38], ["highlands", 75, 1, 5], ["coast", 75, 1, 11], ["desert", 75, 1, 7],
@@ -25,6 +27,7 @@ func _run() -> void:
 		_generated_material(m, str(spec[0]))
 		_conversions(m, "%s %dx%d, %d %s" % [spec[0], spec[1], spec[1], spec[2], "village" if spec[2] == 1 else "villages"])
 	_title_map()
+	_builtin_layers()
 	_tolerant(small)
 	_refusals(small)
 	_packed_refusals(small)
@@ -198,6 +201,48 @@ func _title_map() -> void:
 	var back := MapData.from_bytes(m.to_bytes()) if m else null
 	var diff := differ(baked, back)
 	check(m != null and diff == "", "a title map (packed) -> JSON -> MapData -> packed -> MapData: equal%s" % ("" if diff == "" else " (" + diff + ")"))
+
+
+## Every built-in map file (the campaign's hand-edited maps among them) read
+## gets the map model's layers (LegacyMap) keeping the layout rules, the same
+## each time it is read. What they break of the model's tile rules, and the old
+## arts the conversion has no place for, is printed for MapModel (they are hand
+## made: the ground rules are not asserted on them yet).
+func _builtin_layers() -> void:
+	var files := DirAccess.get_files_at(MapLibrary.builtin_dir())
+	var read := 0
+	for f in files:
+		if not f.ends_with(".json"):
+			continue
+		var path := MapLibrary.builtin_dir().path_join(f)
+		var m: MapData = MapLibrary.load_file(path)["map"]
+		check(m != null, "%s reads" % f)
+		if m == null:
+			continue
+		read += 1
+		var problems := LayerRules.layout_problems(m)
+		var layout := (
+			"%s: its layers have the map's size, valid kinds, at most one of plant, fluid and structure " % f
+			+ "(%s)" % "; ".join(problems)
+		)
+		check(problems.is_empty(), layout)
+		var promises: Array[String] = LayerRules.conversion_problems(m) if problems.is_empty() else []
+		check(promises.is_empty(), "%s: no named variant painted but forest floors on old forest tiles (%s)" % [
+			f, "; ".join(promises)])
+		var again: MapData = MapLibrary.load_file(path)["map"]
+		check(LayerRules.layers_of(again) == LayerRules.layers_of(m), "%s: read twice, the same layers" % f)
+		var packed := MapData.from_bytes(m.to_bytes())
+		check(LayerRules.layers_of(packed) == LayerRules.layers_of(m), "%s: and packed and unpacked too" % f)
+		if problems.is_empty():
+			var breaks := LayerRules.model_breaks(m)
+			var parts: Array[String] = []
+			for rule: String in breaks:
+				parts.append("%s: %d, first at %s" % [rule, breaks[rule][0], str(breaks[rule][1])])
+			var broken := "; ".join(parts) if not parts.is_empty() else "nothing"
+			print("  REPORT %s breaks: %s" % [f, broken])
+		var unconverted := LegacyMap.unconverted_arts(m)
+		check(unconverted.is_empty(), "%s: every old prop and decoration converts (%s)" % [f, str(unconverted)])
+	check(read > 0, "the built-in maps are there (%d read)" % read)
 
 
 # --- tolerant import -------------------------------------------------------------------------

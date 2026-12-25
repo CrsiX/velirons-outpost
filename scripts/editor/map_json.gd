@@ -474,6 +474,7 @@ class Reader:
 			return null
 		m.derive()
 		MapJson.derive_object_slices(m)
+		LegacyMap.fill(m)
 		return m
 
 	# - basic values -

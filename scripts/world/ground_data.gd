@@ -122,3 +122,14 @@ func variants() -> int:
 ## The tile art of variant `v` (wrapping round).
 func art(v: int) -> String:
 	return arts[posmod(v, arts.size())]
+
+
+## Its plain variants (named "", or all when none is named): the only ones
+## painted from noise or picked when a tile is repainted; a named variant (a
+## forest floor, shingle) is painted only where it means something (§2).
+func plain_variants() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for v in arts.size():
+		if variant_names.is_empty() or variant_names[v] == "":
+			out.append(v)
+	return out

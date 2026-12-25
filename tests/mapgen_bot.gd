@@ -18,6 +18,8 @@ extends "res://tests/bot_base.gd"
 ##   GEN_PROFILE=1           the generator prints its own per stage timings
 ## Exits 0 when every check passes.
 
+const LayerRules := preload("res://tests/map_layer_rules.gd")
+
 ## The terrain names of MapData.Terrain, in its order.
 const TERRAIN_NAMES: Array[String] = ["grass", "road", "forest", "desert", "mountain", "water", "shallow", "lava"]
 ## Everything to_bytes()/from_bytes() carries (the co-op host sends it).
@@ -26,6 +28,11 @@ const SAVED_FIELDS: Array[String] = ["size", "terrain", "props", "village_rect",
 	"volcanoes", "beaches", "slice_of", "slices", "objects", "map_type", "seed_value", "meta", "abandoned", "water_spawns"]
 ## ... and the fields that only ever exist in a running game.
 const RUNTIME_FIELDS: Array[String] = ["explored", "watched", "buildings"]
+## ... and the map model's layers, derived from the saved fields (LegacyMap).
+const DERIVED_FIELDS: Array[String] = [
+	"levels", "grounds", "ground_variants", "plants", "plant_stages", "plant_variants", "fluids",
+	"fluid_depths", "structures", "structure_variants", "roads", "decorations", "decoration_variants",
+]
 
 ## Promises the sweep's maps broke: what -> [how many maps, the first one].
 var faults := {}
@@ -46,6 +53,7 @@ func _run() -> void:
 	_test_map_types()
 	_test_map_model_tunables()
 	_test_map_data()
+	_test_layers()
 	_test_determinism()
 	_test_pathing()
 	_test_sizes()
@@ -694,11 +702,147 @@ func _test_map_data() -> void:
 	check(copy.to_bytes() == m.to_bytes(), "and the map that comes back saves to the same bytes again")
 	var known := SAVED_FIELDS.duplicate()
 	known.append_array(RUNTIME_FIELDS)
+	known.append_array(DERIVED_FIELDS)
 	var unknown: Array[String] = []
 	for p in m.get_property_list():
 		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and not known.has(str(p["name"])):
 			unknown.append(str(p["name"]))
-	check(unknown.is_empty(), "every field of MapData is either saved or runtime only (new: %s -- put it in to_bytes()/from_bytes() too, or co-op clients get a different map)" % ", ".join(unknown))
+	check(unknown.is_empty(), (
+		"every field of MapData is either saved, derived or runtime only (new: %s -- put it in "
+		+ "to_bytes()/from_bytes() too, or co-op clients get a different map)"
+	) % ", ".join(unknown))
+
+
+# --- the map model's layers -------------------------------------------------------------------
+
+## LegacyMap fills the map model's layers from the old fields
+## (docs/map-model-design.md §15.2): its tables name only kinds that exist, and
+## every generated map of every type in random gets layers that keep the
+## layout rules and the ground rules, the same from the same map. The other
+## model rules wait for MapModel: what generated maps break of them is printed.
+func _test_layers() -> void:
+	_test_legacy_tables()
+	var breaks := {}
+	for type in MapTypeData.random_keys():
+		for spec: Array in [[1, 75], [2, 100]]:
+			var m := MapGenerator.generate(808 + int(spec[1]), int(spec[0]), type, int(spec[1]))
+			_check_layers(m, "%s %dx%d" % [type, spec[1], spec[1]], breaks)
+	var report := str(breaks) if not breaks.is_empty() else "none"
+	print("  REPORT model rules generated maps break (for MapModel): %s" % report)
+
+
+## LegacyMap's tables name only kinds and arts that exist, and every zone.
+func _test_legacy_tables() -> void:
+	var missing: Array[String] = []
+	for z in ZoneData.keys():
+		if not LegacyMap.ZONE_GROUNDS.has(StringName(z)) or not LegacyMap.ZONE_DEAD_SPECIES.has(StringName(z)):
+			missing.append("zone %s has no ground or dead species" % z)
+	for id: StringName in LegacyMap.ZONE_GROUNDS.values() + [LegacyMap.BEACH_GROUND]:
+		if not GroundData.exists(id):
+			missing.append("ground " + id)
+	var plant_tables: Array[Dictionary] = [
+		LegacyMap.ZONE_LOW_PLANTS, LegacyMap.ZONE_DEAD_SPECIES, LegacyMap.TREE_ARTS, LegacyMap.LOW_PLANT_ARTS,
+	]
+	for table in plant_tables:
+		for id: StringName in table.values():
+			if not PlantData.exists(id):
+				missing.append("plant " + id)
+	for id: StringName in LegacyMap.ZONE_DEAD_SPECIES.values() + LegacyMap.TREE_ARTS.values():
+		if PlantData.exists(id) and not PlantData.find(id).is_tree:
+			missing.append("tree %s is no tree" % id)
+	for id: StringName in LegacyMap.DECORATION_ARTS.values():
+		if not DecorationData.exists(id):
+			missing.append("decoration " + id)
+	for id: StringName in LegacyMap.STRUCTURE_ARTS.values() + [LegacyMap.VOLCANO]:
+		if not StructureData.exists(id):
+			missing.append("structure " + id)
+	for id: StringName in [LegacyMap.WATER, LegacyMap.LAVA]:
+		if not FluidData.exists(id):
+			missing.append("fluid " + id)
+	var tables := "LegacyMap's tables name only kinds that exist, a ground and a dead species for every zone"
+	check(missing.is_empty(), "%s (%s)" % [tables, ", ".join(missing)])
+	var arts: Array[String] = []
+	arts.assign(
+		LegacyMap.TREE_ARTS.keys() + LegacyMap.DEAD_TREE_ARTS + LegacyMap.DECORATION_ARTS.keys()
+		+ LegacyMap.LOW_PLANT_ARTS.keys() + LegacyMap.STRUCTURE_ARTS.keys() + [LegacyMap.VOLCANO_ART]
+	)
+	var unknown_arts := arts.filter(func(a: String) -> bool: return not ArtManifest.SPRITES.has(a))
+	check(unknown_arts.is_empty(), "and only old arts that exist (%s)" % str(unknown_arts))
+
+
+## Generated map `m`'s layers (`what` names it): the layout and ground rules,
+## the conversion's own rules, the same layers again; the other model rules it
+## breaks are counted into `breaks`.
+func _check_layers(m: MapData, what: String, breaks: Dictionary) -> void:
+	var problems := LayerRules.layout_problems(m)
+	var layout := (
+		"%s: its layers have the map's size, valid kinds, at most one of plant, fluid and structure " % what
+		+ "(%s)" % "; ".join(problems)
+	)
+	check(problems.is_empty(), layout)
+	var promises: Array[String] = LayerRules.conversion_problems(m) if problems.is_empty() else []
+	check(promises.is_empty(), "%s: no named variant painted but forest floors on old forest tiles (%s)" % [
+		what, "; ".join(promises)])
+	if not problems.is_empty():
+		return
+	var found := LayerRules.model_breaks(m)
+	var off_ground: Array[String] = []
+	for rule: String in found:
+		if rule in LayerRules.GROUND_RULES:
+			off_ground.append("%s: %d, first at %s" % [rule, found[rule][0], str(found[rule][1])])
+		else:
+			breaks[rule] = int(breaks.get(rule, 0)) + int(found[rule][0])
+	check(off_ground.is_empty(), "%s: every plant, decoration and structure on one of its grounds (%s)" % [
+		what, "; ".join(off_ground)])
+	var unconverted := LegacyMap.unconverted_arts(m)
+	check(unconverted.is_empty(), "%s: every old prop and decoration converts (%s)" % [what, str(unconverted)])
+	var before := LayerRules.layers_of(m)
+	LegacyMap.fill(m)
+	check(LayerRules.layers_of(m) == before, "%s: converting the same map again gives the same layers" % what)
+	var packed := MapData.from_bytes(m.to_bytes())
+	check(LayerRules.layers_of(packed) == before, "%s: and so does the packed map (saves, co-op, title maps)" % what)
+	var forest := 0
+	var trees := 0
+	for k in m.size * m.size:
+		forest += 1 if m.terrain[k] == MapData.Terrain.FOREST else 0
+		trees += 1 if m.plants[k] != MapData.EMPTY and PlantData.at(m.plants[k]).is_tree else 0
+	var stumps := m.props.values().count("stump_charred")
+	check(trees + stumps == forest, "%s: the woods are trees, charred stumps aside (%d trees, %d stumps, %d forest)" % [
+		what, trees, stumps, forest])
+	var mountains := m.count_terrain(MapData.Terrain.MOUNTAIN)
+	var high := m.levels.count(MapData.LEVEL_OFFSET + 2)
+	check(high == mountains, "%s: mountains are +2 (%d of %d)" % [what, high, mountains])
+	var roads := m.count_terrain(MapData.Terrain.ROAD)
+	check(m.roads.count(1) == roads, "%s: road tiles are road (%d of %d)" % [what, m.roads.count(1), roads])
+	_check_lava_rim(m, what)
+
+
+## Old lava (crossings over it too) is lava, shallow exactly where one of the
+## tile's four sides on the map holds no lava, deep elsewhere.
+func _check_lava_rim(m: MapData, what: String) -> void:
+	var old_lava := {}
+	for y in m.size:
+		for x in m.size:
+			var t := Vector2i(x, y)
+			var crossing: Array = m.crossings.get(t, [])
+			var under_lava := not crossing.is_empty() and int(crossing[1]) == MapData.Terrain.LAVA
+			if m.get_terrain(t) == MapData.Terrain.LAVA or under_lava:
+				old_lava[t] = true
+	var lava := FluidData.find(LegacyMap.LAVA)
+	var shallow := FluidData.DEPTHS.find(LegacyMap.SHALLOW)
+	var deep := FluidData.DEPTHS.find(LegacyMap.DEEP)
+	var bad := Vector2i(-1, -1)
+	var rim := 0
+	for t: Vector2i in old_lava:
+		var open := false
+		for nb in MapData.neighbors4(t):
+			open = open or (m.in_bounds(nb) and not old_lava.has(nb))
+		rim += 1 if open else 0
+		var want := shallow if open else deep
+		if (m.fluid_at(t) != lava or m.fluid_depth_at(t) != want) and bad.x < 0:
+			bad = t
+	check(bad.x < 0, "%s: lava is shallow on its rim, deep inside (%d lava tiles, %d rim; first wrong at %s)" % [
+		what, old_lava.size(), rim, str(bad)])
 
 
 # --- determinism --------------------------------------------------------------------------------

@@ -328,6 +328,7 @@ func generate(st: Dictionary) -> void:
 		m.map_type = "temperate"
 		m.meta = {"name": "", "origin": {"generator_seed": null, "edited": true, "game_version": MapJson.game_version()}}
 		m.derive()
+		LegacyMap.fill(m)
 	else:
 		var type := Settings.resolve_map_type(str(st["type"]), seed_value)
 		m = MapGenerator.generate(seed_value, int(st["villages"]), type, int(st["size"]))

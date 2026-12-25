@@ -563,6 +563,10 @@ const TREE_STAGE_WOOD: Dictionary[StringName, float] = {
 ## bridge spans at most this many chasm tiles, end to end; a map with a longer
 ## one is refused on load. Not used yet.
 const CHASM_BRIDGE_MAX_SPAN := 2
+## The map model's variants are painted in patches from noise, not tile by tile
+## (docs/map-model-design.md §2): the noise's frequency, in 1 / tiles, so a
+## patch is some 1 / this tiles across (LegacyMap).
+const VARIANT_NOISE_FREQUENCY := 0.15
 const GATHERER_CAPACITY := 6  # corpses carried per trip
 const GATHERER_LOOT_TIME := 1.0  # seconds per corpse
 const GATHERER_REST := 3.0
