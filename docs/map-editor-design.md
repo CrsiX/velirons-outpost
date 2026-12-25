@@ -90,7 +90,7 @@ Play are base dialogs). Messages, questions and F1 use the game's shared
   F1) are InputMap actions (`editor_*`, `Hotkeys`) handled in `map_editor.gd`;
   F1 lists them in a dialog (`Hotkeys.EDITOR_HELP`), only in the editor. Esc
   closes a dialog, then cancels a pick, a road being drawn or a drag (a
-  stroke keeps what it painted as its undo step: the map already holds it),
+  stroke is cancelled and its tiles restored, with no undo step),
   then clears the selection, then asks to leave.
 - **Views** (the toggle, or Tab), both fully editable:
   - *Isometric:* the game's renderers, with the overlays drawn on top.
@@ -226,10 +226,13 @@ stroke (a drag counts as one).
   leaves none, so leaving or opening another map doesn't ask in vain. A new
   edit always counts as unsaved, even one that happens to restore the file.
 - Undo / redo, or any other edit (Delete), during a drag end it first
-  (`MapEditor._cut_drag`, as Esc): the stroke so far becomes its undo step, so
+  (`MapEditor._cut_drag`): the stroke so far becomes its undo step, so
   undo takes it back (redo then finds nothing to redo: the stroke was a new
   edit) and the rest of the drag paints nothing; a village or object being
-  moved stays where it was. Undo / redo also end a pick waiting for a click
+  moved stays where it was. Esc instead takes a stroke back
+  (`MapEditor._cancel_drag`): it means "cancel", so its tiles return from the
+  bytes kept at the stroke's start and neither stack changes; the rest of the
+  drag paints nothing either. Undo / redo also end a pick waiting for a click
   (`MapEditor.start_pick`, what it picks is a `PickWhat`; an unknown one starts
   no pick rather than failing).
   Each of these names a village or an object by index, or holds the map from

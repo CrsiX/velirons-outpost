@@ -297,7 +297,7 @@ func _key(k: InputEventKey) -> void:
 		elif _road_start != NO_TILE or not _drag.is_empty():
 			_road_start = NO_TILE
 			path_preview.clear()
-			_cut_drag()
+			_cancel_drag()
 			_redraw_pointer()
 		elif not selected.is_empty():
 			select({})
@@ -535,7 +535,7 @@ func _release(t: Vector2i) -> void:
 				edit(func() -> Variant: return EditorTools.move_object(map, i, t), true)
 
 
-## A drag cut short (Esc, undo / redo, another edit): a stroke keeps what it has painted as
+## A drag cut short (undo / redo, another edit): a stroke keeps what it has painted as
 ## its one undo step (the map already holds it); moving a village or an object
 ## is dropped, as nothing has moved yet and its index may name another one
 ## after undo.
@@ -544,6 +544,17 @@ func _cut_drag() -> void:
 	_drag = {}
 	if str(d.get("kind", "")) == "stroke":
 		_end_stroke(d)
+
+
+## A drag taken back (Esc): a stroke's tiles go back to what they were, with
+## no undo step and the redo stack untouched (nothing was pushed for it yet);
+## moving a village or an object is dropped, as nothing has moved yet.
+## Unsaved changes stay as they were: the stroke never changed them.
+func _cancel_drag() -> void:
+	var d := _drag
+	_drag = {}
+	if str(d.get("kind", "")) == "stroke" and not (d["changed"] as Dictionary).is_empty():
+		_swap_in(d["before"], true)
 
 
 ## The stroke `d` is over: one undo step for all of it, then what every edit gets.
@@ -686,8 +697,10 @@ func redo() -> void:
 
 
 ## Another state of the same map (undo / redo; its packed `bytes`): only what
-## differs is drawn again. Unsaved changes: unless it is the saved state.
-func _swap_in(bytes: PackedByteArray) -> void:
+## differs is drawn again. Unsaved changes: unless it is the saved state;
+## `keep_dirty` leaves them as they are (Esc taking back a stroke, which
+## never changed them).
+func _swap_in(bytes: PackedByteArray, keep_dirty: bool = false) -> void:
 	var m := MapData.from_bytes(bytes)
 	var diff: Array[Vector2i] = []
 	for i in m.terrain.size():
@@ -704,7 +717,8 @@ func _swap_in(bytes: PackedByteArray) -> void:
 				diff.append(k)
 	map = m
 	_derive()
-	dirty = bytes != _saved
+	if not keep_dirty:
+		dirty = bytes != _saved
 	if selected.get("type") == "object" and int(selected["index"]) >= map.objects.size():
 		selected = {}
 	if selected.get("type") == "village" and int(selected["index"]) >= map.villages.size():

@@ -579,8 +579,8 @@ func _mouse_buttons() -> void:
 
 ## A drag keeps the map's derived data true while it goes on, and one cut
 ## short (undo, Esc, Delete) leaves nothing out of step: a stroke is its own
-## undo step, a village or object being moved is dropped, a pick waiting for a
-## click ends.
+## undo step (Esc takes it back instead), a village or object being moved is
+## dropped, a pick waiting for a click ends.
 func _drags_cut_short() -> void:
 	Layout.touch = false
 	var brush := int(ed.opts["brush"])
@@ -611,13 +611,32 @@ func _drags_cut_short() -> void:
 	check(painted and ed.map.to_bytes() == before and ed.can_redo(), "undo during a stroke takes back the stroke so far, and the rest of the drag paints nothing")
 	await _mouse(a, true)
 	await _move(a + Vector2i(1, 0))
+	var esc_painted := ed.map.get_terrain(a + Vector2i(1, 0)) == MapData.Terrain.FOREST
 	get_viewport().push_input(_key(KEY_ESCAPE), true)
 	await frames(1)
 	await _move(a + Vector2i(2, 0))
 	await _mouse(a + Vector2i(2, 0), false)
-	var kept := ed.map.get_terrain(a) == MapData.Terrain.FOREST and ed.map.get_terrain(a + Vector2i(2, 0)) == third
-	ed.undo()
-	check(kept and ed.map.to_bytes() == before, "Esc during a stroke ends it, its paint one undo step")
+	check(esc_painted and ed.map.to_bytes() == before and ed.can_redo(), "Esc during a stroke takes it back: the map is as before and no undo step was added (redo, cleared by any new one, is untouched)")
+	# A map back at its saved state by a new edit still counts as unsaved; Esc
+	# taking back a stroke on it leaves that so (the stacks start over here).
+	ed.set_map(ed.map, ed.path, false)
+	ed.view_tile(a + Vector2i(2, 0))
+	await frames(2)
+	var saved := ed.map.to_bytes()
+	var ground := ed.map.get_terrain(a)
+	await _mouse(a, true)
+	await _mouse(a, false)
+	ed.opts["terrain"] = ground
+	await _mouse(a, true)
+	await _mouse(a, false)
+	ed.opts["terrain"] = MapData.Terrain.FOREST
+	var back := ed.map.to_bytes() == saved and ed.dirty
+	await _mouse(a, true)
+	await _move(a + Vector2i(1, 0))
+	get_viewport().push_input(_key(KEY_ESCAPE), true)
+	await frames(1)
+	await _mouse(a + Vector2i(1, 0), false)
+	check(back and ed.map.to_bytes() == saved and ed.dirty, "and Esc leaves unsaved changes as they were, even on a map edited back to its saved state")
 	var objects := ed.map.objects.size()
 	ed.select({"type": "object", "index": 0})
 	await _mouse(a, true)

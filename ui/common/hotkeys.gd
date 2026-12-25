@@ -65,7 +65,7 @@ const EDITOR_HELP: Array[Array] = [
 	["Save", [&"editor_save"]],
 	["Isometric / top-down view", [&"editor_toggle_view"]],
 	["Delete the selected piece", [&"editor_delete"]],
-	["Close the dialog, stop picking or drawing, deselect, or leave", [&"ui_cancel"]],
+	["Close the dialog, cancel picking or drawing, deselect, or leave", [&"ui_cancel"]],
 	["Shortcut help", [&"keys_help"]],
 ]
 
