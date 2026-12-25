@@ -95,6 +95,10 @@ const START_BUILDINGS: Array[StringName] = ["farm", "camp"]
 ## How far from the village centre (tiles, square) a starting building may stand.
 const START_BUILDING_RADIUS := 9
 const START_REVEAL_RADIUS := 7.5
+## How far from the village centre (tiles, square) RoadSpots.near_village
+## looks for a spot to mark (the tutorial's farm field, a scenario's; also
+## RoadSpots.by_road's fallback when its window has no free spot).
+const ROAD_SPOTS_VILLAGE_RADIUS := 9
 
 ## The guided tutorial (docs/tutorial-design.md): its map, the small starting
 ## village (no farm, no farmer, no explorer), enough resources for every step
@@ -114,7 +118,15 @@ const TUTORIAL_TOWER_TILE := Vector2i(-1, -1)
 const TUTORIAL_FARM_TILE := Vector2i(-1, -1)
 const TUTORIAL_BARRACKS_TILE := Vector2i(-1, -1)
 const TUTORIAL_CAMP_TILE := Vector2i(35, 30)  # (north-west of the village, by the forest, in plain view; -1: the usual start spot)
-## Its waves come down that road from this many road tiles before the gate.
+## Where on that road the watchtower and the barracks are picked: lo to hi
+## road tiles before the gate, both inclusive (RoadSpots.by_road), the tower
+## nearer the gate.
+const TUTORIAL_TOWER_ROAD := Vector2i(3, 7)
+const TUTORIAL_BARRACKS_ROAD := Vector2i(8, 13)
+## The gatherers' step's corpses, when wave 1 left none, lie this many road
+## tiles before the gate (by the tower).
+const TUTORIAL_CORPSE_ROAD := 5
+## The tutorial's waves come down that road from this many road tiles before the gate.
 const TUTORIAL_SPAWN_DISTANCE := 18
 ## Its waves, each {enemy kind: count}.
 const TUTORIAL_WAVES: Array[Dictionary] = [{"goblin": 2}, {"goblin": 5, "orc": 1}]

@@ -73,13 +73,15 @@ func by_road(kind: StringName, lo: int, hi: int, taken: Array[Vector2i]) -> Vect
 	return best if best != Vector2i(-1, -1) else near_village(kind, taken)
 
 
-## The free spot for `kind` nearest the village centre (within 9 tiles), clear of `taken`.
+## The free spot for `kind` nearest the village centre (within
+## Config.ROAD_SPOTS_VILLAGE_RADIUS), clear of `taken`.
 func near_village(kind: StringName, taken: Array[Vector2i]) -> Vector2i:
 	var c := game.player_village.center
+	var r := Config.ROAD_SPOTS_VILLAGE_RADIUS
 	var best := Vector2i(-1, -1)
 	var best_d := INF
-	for dy in range(-9, 10):
-		for dx in range(-9, 10):
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
 			var t := c + Vector2i(dx, dy)
 			var d := Vector2(t).distance_to(Vector2(c))
 			if d < best_d and fits(kind, t, taken):

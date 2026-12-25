@@ -108,24 +108,26 @@ func start() -> void:
 # --- the spots ----------------------------------------------------------------------
 
 ## The waves' road: from the edge spawn nearest to the village (by road), the
-## last `spawn_distance` tiles before the gate. The watchtower goes by the
-## road 3 to 7 tiles before the gate, the barracks 8 to 13; the farm on the
-## nearest free spot by the village.
+## last Config.TUTORIAL_SPAWN_DISTANCE tiles before the gate. The watchtower
+## and the barracks go by that road (Config.TUTORIAL_TOWER_ROAD,
+## TUTORIAL_BARRACKS_ROAD), the farm on the nearest free spot by the village.
 func _pick_spots() -> void:
 	spots = RoadSpots.new(game)
 	if not spots.pick_route(Config.TUTORIAL_SPAWN_DISTANCE, Config.TUTORIAL_SEED):
 		return
 	route = spots.route
 	spawn_tile = spots.spawn_tile
-	tower_tile = Config.TUTORIAL_TOWER_TILE if Config.TUTORIAL_TOWER_TILE != Vector2i(-1, -1) else spots.by_road("watchtower", 3, 7, [])
+	var tower_road := Config.TUTORIAL_TOWER_ROAD
+	tower_tile = Config.TUTORIAL_TOWER_TILE if Config.TUTORIAL_TOWER_TILE != Vector2i(-1, -1) else spots.by_road("watchtower", tower_road.x, tower_road.y, [])
 	var taken: Array[Vector2i] = [tower_tile]
 	farm_tile = Config.TUTORIAL_FARM_TILE
 	if farm_tile == Vector2i(-1, -1):
 		farm_tile = spots.near_village("farm", taken)
 	if farm_tile != Vector2i(-1, -1):
 		taken.append_array(Building.footprint(farm_tile, BuildingData.find("farm").size))
+	var barracks_road := Config.TUTORIAL_BARRACKS_ROAD
 	barracks_tile = Config.TUTORIAL_BARRACKS_TILE if Config.TUTORIAL_BARRACKS_TILE != Vector2i(-1, -1) \
-			else spots.by_road("barracks", 8, 13, taken)
+			else spots.by_road("barracks", barracks_road.x, barracks_road.y, taken)
 
 
 ## The spot to mark for `kind` (RoadSpots.spot).
@@ -393,7 +395,7 @@ func _corpse_fallback() -> void:
 	_corpses_placed = true
 	var at := Vector2(tower_tile if not route.is_empty() else game.player_village.center)
 	if not route.is_empty():
-		at = Vector2(route[maxi(0, route.size() - 6)])
+		at = Vector2(route[maxi(0, route.size() - 1 - Config.TUTORIAL_CORPSE_ROAD)])
 	for k in 2:
 		game.corpses.spawn("goblin", w.wave, at + Vector2(0.3 * k, -0.2 * k))
 
