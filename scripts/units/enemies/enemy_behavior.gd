@@ -28,8 +28,8 @@ static func _ours_in(tree: SceneTree) -> Array[Node]:
 
 
 ## A debug line about what `enemy` does now (a change of its behavior's
-## state), for its village's log (Enemy.log_event: every village's without
-## one; not on a co-op client).
+## state), for its village's log (Enemy.log_event: none without one; not on
+## a co-op client).
 static func note(enemy: Enemy, text: String) -> void:
 	enemy.log_event(EventLog.Level.DEBUG, text)
 
