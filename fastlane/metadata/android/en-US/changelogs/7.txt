@@ -1,0 +1,7 @@
+- Host answers every co-op command, using command seq no, bumped network format
+- Bumped the network protocol format, clients are incompatible now
+- Fixed bug that hero was in multiple collections, then counted twice
+- Fixed a large number of bugs in various subsystems
+- Fixed non-atomic save file writes
+- Fix raiders erroring every frame when their raid target building is torn down
+- Give every command a category and make scenario 7's trust rule an allow list of categories
