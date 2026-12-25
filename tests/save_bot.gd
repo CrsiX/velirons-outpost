@@ -11,6 +11,7 @@ extends "res://tests/bot_base.gd"
 ## Exits 0 when every check passes.
 
 const DIR := "user://save_bot"
+const GONE_DIR := DIR + "/gone"
 const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
 
 
@@ -33,10 +34,11 @@ func _run() -> void:
 
 
 func _clear_dir() -> void:
-	if not DirAccess.dir_exists_absolute(DIR):
-		return
-	for f in DirAccess.get_files_at(DIR):
-		DirAccess.remove_absolute(DIR.path_join(f))
+	for d: String in [GONE_DIR, DIR]:  # (a crashed run's _continue_gone folder too)
+		if DirAccess.dir_exists_absolute(d):
+			for f in DirAccess.get_files_at(d):
+				DirAccess.remove_absolute(d.path_join(f))
+	DirAccess.remove_absolute(GONE_DIR)
 
 
 func _new_game(villages: int = 1, seed_value: int = 7) -> void:
@@ -507,15 +509,47 @@ func _files() -> void:
 	await frames(1)
 	title.save_list.load_button.pressed.emit()
 	check(closes[0] == 1 and not title.save_list.visible, "choosing a save closes the list (closed: %d)" % closes[0])
-	check(title.continue_label.text == "Can't open the file" and title.continue_label.get_theme_color("font_color").is_equal_approx(UiTheme.BAD),
-		"a load that fails says why in red (%s)" % title.continue_label.text)
+	check(title.continue_label.text.begins_with("Can't open the file\nWave") and title.continue_label.get_theme_color("font_color").is_equal_approx(UiTheme.BAD)
+		and title.continue_path == good, "a load that fails says why in red, over the save Continue loads now (%s)" % title.continue_label.text)
 	title.save_list.choose(false, func(_p: String) -> void: pass)
 	await frames(1)
 	title.save_list.close()
 	check(title.continue_label.text.begins_with("Wave") and not title.continue_label.get_theme_color("font_color").is_equal_approx(UiTheme.BAD),
 		"and back on the page, the Continue line is the save's again, not red (%s)" % title.continue_label.text)
+	_continue_gone(title, r)
 	title.queue_free()
 	await frames(2)
+
+
+## Continue's save deleted behind the title's back: the failed load names the
+## save Continue loads now, and with none left Continue hides (Enter then
+## starts a new game, as on a page without saves).
+func _continue_gone(title: TitleScreen, r: Dictionary) -> void:
+	SaveGame.dir_override = GONE_DIR
+	DirAccess.make_dir_recursive_absolute(SaveGame.dir())
+	var older := SaveGame.dir().path_join("older.vsave")
+	var newer := SaveGame.dir().path_join("newer.vsave")
+	SaveGame.write(older, r["header"], r["body"])
+	var h: Dictionary = (r["header"] as Dictionary).duplicate()
+	h["saved_at"] = int(h["saved_at"]) + 100
+	h["wave"] = int(h.get("wave", 0)) + 1
+	SaveGame.write(newer, h, r["body"])
+	title.refresh_continue()
+	var older_summary := SaveGame.summary(SaveGame.read(older)["header"])
+	check(title.continue_path == newer and title.continue_label.text == SaveGame.summary(h), "Continue offers the newer save first")
+	SaveGame.delete(newer)
+	title.continue_game()
+	check(title.continue_button.visible and title.continue_path == older
+		and title.continue_label.text == "Can't open the file\n" + older_summary,
+		"a Continue whose save is gone names the save it loads now (%s)" % title.continue_label.text)
+	SaveGame.delete(older)
+	title.continue_game()
+	check(not title.continue_button.visible and title.continue_path == "" and title.continue_label.visible
+		and title.continue_label.text == "Can't open the file" and title.play_button.theme_type_variation == &"TitleMenuPrimaryButton",
+		"with no save left Continue hides and the page says why (%s)" % title.continue_label.text)
+	DirAccess.remove_absolute(SaveGame.dir())
+	SaveGame.dir_override = DIR
+	title.refresh_continue()
 
 
 ## A write cut off between setting the old save aside and renaming the new one
