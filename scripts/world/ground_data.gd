@@ -36,7 +36,8 @@ static var _keys: Array[String] = []
 ## The name of each named variant, by variant index ("" for the plain look);
 ## empty when it has no named variant (§4: gravel's shingle, bare rock's
 ## limestone, mossy rock and sandstone, cooled lava's obsidian; grassland's two
-## forest floors, painted under woods). Otherwise the same length as `arts`.
+## forest floors, painted under woods; a forest floor's name ends in `_floor`).
+## Otherwise the same length as `arts`.
 @export var variant_names: Array[String] = []
 ## Some or all of its arts are stand-ins: the nearest existing art, borrowed
 ## until the kind (or a named variant of it) has art of its own.

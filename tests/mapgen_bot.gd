@@ -50,9 +50,11 @@ func _run() -> void:
 
 # --- the generator's building blocks ------------------------------------------------------------
 
-## The ground and fluid tables (docs/map-model-design.md §4, §6): every kind
-## the doc names loads, every art they name exists, and the layer index finds
-## each kind again.
+## The ground and fluid tables (docs/map-model-design.md §2, §3.1, §4, §6, §12.3): every kind the doc
+## names loads (map files refer to these ids), every art they name exists, the layer indices are
+## 0..count()-1, and the rules the doc states about grounds and fluids hold. Per-kind values (fertility,
+## arts, walk, ...) are the data's to hold (data/ is their one source, CLAUDE.md) and are not copied
+## here; only the variants §4 names are checked by name.
 func _test_ground_and_fluid_tables() -> void:
 	var grounds: Array[StringName] = [
 		&"grassland", &"river_soil", &"dry_soil", &"heath", &"mud", &"peat", &"tundra",
@@ -62,49 +64,66 @@ func _test_ground_and_fluid_tables() -> void:
 	]
 	for id in grounds:
 		check(GroundData.exists(id), "ground %s (§4) is in data/grounds/" % id)
-	check(GroundData.count() == GroundData.ids().size(), "every ground has a layer index")
+	check(_orders_unique(GroundData.table()), "no two grounds share an order (the data sets the list order)")
+	check(GroundData.index_of("no_such_kind") == -1, "an unknown ground has no layer index")
+	var ground_indices: Array[int] = []
+	# Short lists the spec states as rules: a firm bed (fords) exactly on sand, gravel, bare rock (§2);
+	# not buildable exactly on ice and molten rock (§4, §12.3); only ice is slippery (§12.3).
+	var firm: Array[StringName] = [&"sand", &"gravel", &"bare_rock"]
+	var unbuildable: Array[StringName] = [&"ice", &"molten_rock"]
 	for id in GroundData.ids():
 		var g := GroundData.find(id)
 		check(g.display_name != "", "ground %s: has a display name" % id)
 		check(g.fertility >= 0.0 and g.fertility <= 1.0, "ground %s: fertility within 0 to 1" % id)
 		check(_arts_exist(g.arts), "ground %s: its arts exist" % id)
-		check(g.variant_names.is_empty() or g.variant_names.size() == g.arts.size(), "ground %s: a name for each variant, or none" % id)
+		var named := g.variant_names.is_empty() or g.variant_names.size() == g.arts.size()
+		check(named, "ground %s: a name for each variant, or none" % id)
 		for axis in ["x", "y"]:
-			check(ArtManifest.SPRITES.has("bridge_%s_%s" % [g.bridge_style, axis]), "ground %s: its bridge style has %s art" % [id, axis])
-		var i := GroundData.index_of(String(id))
-		check(GroundData.at(i) == g and GroundData.id_at(i) == String(id), "ground %s: found again by its layer index" % id)
-	var named := {
-		&"gravel": ["", "shingle"],
-		&"bare_rock": ["", "limestone", "mossy", "sandstone"],
-		&"cooled_lava": ["", "obsidian"],
-		&"grassland": ["", "", "", "", "", "oak_floor", "pine_floor"],
+			var bridge := "bridge_%s_%s" % [g.bridge_style, axis]
+			check(ArtManifest.SPRITES.has(bridge), "ground %s: its bridge style has %s art" % [id, axis])
+		ground_indices.append(GroundData.index_of(String(id)))
+		check(g.firm_bed == (id in firm), "ground %s: a firm bed exactly on sand, gravel, bare rock (§2)" % id)
+		check(g.buildable != (id in unbuildable), "ground %s: not buildable exactly on ice, molten rock (§4)" % id)
+		check(g.slippery == (id == &"ice"), "ground %s: only ice is slippery (§12.3)" % id)
+	check(_indices_ok(ground_indices, GroundData.count()), "the grounds' layer indices are 0..count()-1, each once")
+	# A mountain on a ground without mountain art of its own is drawn as bare rock (§3.1).
+	check(GroundData.find(&"bare_rock").has_mountain_art, "bare rock has mountain art (§3.1)")
+	# The variants §4 names exist by name; today's forest floors are grassland variants (§4, §15.2).
+	var variants: Dictionary[StringName, Array] = {
+		&"gravel": ["shingle"],
+		&"bare_rock": ["limestone", "mossy", "sandstone"],
+		&"cooled_lava": ["obsidian"],
 	}
-	for id: StringName in named:
-		check(Array(GroundData.find(id).variant_names) == named[id], "ground %s: its named variants of §4" % id)
-	var grass := GroundData.find(&"grassland")
-	var floors := grass.art(5) == "tile_forest_oak" and grass.art(6) == "tile_forest" and grass.art(0) == "tile_grass_0"
-	check(floors, "grassland keeps its looks and has today's two forest floors as variants 5 and 6")
-	check(GroundData.ids().all(func(id: StringName) -> bool: return GroundData.find(id).slippery == (id == &"ice")), "only ice is slippery (§12.3)")
+	for id in variants:
+		var names := GroundData.find(id).variant_names
+		for v: String in variants[id]:
+			check(v in names, "ground %s: has the variant %s (§4)" % [id, v])
+	var floors := Array(GroundData.find(&"grassland").variant_names).filter(
+			func(v: String) -> bool: return v.ends_with("_floor"))
+	check(floors.size() >= 1, "grassland has a named forest-floor variant (§4, §15.2)")
 
 	var fluids: Array[StringName] = [&"water", &"salt_water", &"sulfur_water", &"hot_spring", &"lava", &"tar"]
 	for id in fluids:
 		check(FluidData.exists(id), "fluid %s (§6) is in data/fluids/" % id)
 	check(FluidData.DEPTHS.size() == 2, "every fluid has two depths")
-	check(FluidData.count() == FluidData.ids().size(), "every fluid has a layer index")
+	check(_orders_unique(FluidData.table()), "no two fluids share an order (the data sets the list order)")
+	check(FluidData.index_of("no_such_kind") == -1, "an unknown fluid has no layer index")
+	var fluid_indices: Array[int] = []
 	for id in FluidData.ids():
 		var f := FluidData.find(id)
 		check(f.display_name != "", "fluid %s: has a display name" % id)
 		for depth in FluidData.DEPTHS.size():
 			check(_arts_exist(f.arts(depth)), "fluid %s: its %s arts exist" % [id, FluidData.DEPTHS[depth]])
-		var i := FluidData.index_of(String(id))
-		check(FluidData.at(i) == f and FluidData.id_at(i) == String(id), "fluid %s: found again by its layer index" % id)
+		fluid_indices.append(FluidData.index_of(String(id)))
+	check(_indices_ok(fluid_indices, FluidData.count()), "the fluids' layer indices are 0..count()-1, each once")
 	var lava := FluidData.find(&"lava")
 	check(lava.burns and not lava.passable(0) and not lava.passable(1), "lava burns and is impassable at both depths")
 
 
-## The plant table (docs/map-model-design.md §5 and every map type's plants):
-## every species and low plant the doc names, their grounds in data/grounds/,
-## their arts, the tree stages and what blocks at each.
+## The plant table (docs/map-model-design.md §5 and every map type's plants): every species and low
+## plant the doc names (map files refer to these ids), their grounds are in data/grounds/, their arts
+## exist, and the rules of §5 hold: the tree stages, what blocks at each, giants, where no tree grows.
+## Which grounds, group, chop time or art each kind has is the data's (data/plants/), not copied here.
 func _test_plant_table() -> void:
 	var trees: Array[StringName] = [
 		&"oak", &"beech", &"birch", &"willow", &"wild_apple", &"pine", &"spruce", &"larch", &"rowan", &"fir",
@@ -120,31 +139,37 @@ func _test_plant_table() -> void:
 		check(PlantData.exists(id) and PlantData.find(id).is_tree, "tree %s (§5) is in data/plants/" % id)
 	for id in lows:
 		check(PlantData.exists(id) and not PlantData.find(id).is_tree, "low plant %s (§5) is in data/plants/" % id)
-	check(PlantData.count() == PlantData.ids().size(), "every plant has a layer index")
+	check(_orders_unique(PlantData.table()), "no two plants share an order (the data sets the list order)")
+	check(PlantData.index_of("no_such_kind") == -1, "an unknown plant has no layer index")
 	var stages: Array[StringName] = [
 		&"sapling", &"young", &"grown", &"ancient", &"gigantic", &"felled_gigantic", &"dead", &"felled",
 	]
 	check(PlantData.STAGES == stages, "the tree stages of §1, in order")
 	check(Config.TREE_STAGE_WOOD.keys() == Array(stages), "every tree stage has its wood share in Config")
-	check(Config.TREE_STAGE_WOOD[&"grown"] == 1.0, "a grown tree gives today's wood")
-	var expected_grounds := _plant_grounds()
+	# chop_time is defined as a grown tree's, so a grown tree's share must be whole.
+	check(Config.TREE_STAGE_WOOD[&"grown"] == 1.0, "a grown tree takes its species' chop time")
+	_check_stage_wood()
+	check(2 in PlantData.find(&"oak").giant_sizes, "the oak can be a 2x2 giant (§5's giant oak)")
+	# The §15.2 conversion targets can stand where the conversion puts them.
+	var targets: Dictionary[StringName, Array] = {
+		&"pine": [&"ash", &"heath"], &"desert_ironwood": [&"sand"], &"willow": [&"mud"],
+	}
+	for id in targets:
+		for ground: StringName in targets[id]:
+			check(PlantData.find(id).grows_on(ground), "tree %s: grows on %s (§15.2's conversion)" % [id, ground])
+	var plant_indices: Array[int] = []
 	for id in PlantData.ids():
 		var p := PlantData.find(id)
-		check(expected_grounds.has(id), "plant %s: its grounds are known to this bot" % id)
-		if not expected_grounds.has(id):
-			continue
 		check(p.display_name != "", "plant %s: has a display name" % id)
 		check(not p.grounds.is_empty(), "plant %s: lists its grounds" % id)
 		var known := p.grounds.all(func(g: StringName) -> bool: return GroundData.exists(g))
 		check(known, "plant %s: its grounds are in data/grounds/" % id)
 		var named := p.variant_names.is_empty() or p.variant_names.size() == p.variants()
 		check(named, "plant %s: a name for each variant, or none" % id)
-		var i := PlantData.index_of(String(id))
-		var found := PlantData.at(i) == p and PlantData.id_at(i) == String(id)
-		check(found, "plant %s: found again by its layer index" % id)
-		var want: Array[StringName] = []
-		want.assign(expected_grounds[id])
-		check(p.grounds == want, "plant %s: on exactly its grounds of the doc" % id)
+		plant_indices.append(PlantData.index_of(String(id)))
+		# A 1x1 giant is an error (§5).
+		var giants_ok := p.giant_sizes.all(func(n: int) -> bool: return n >= 2)
+		check(giants_ok, "plant %s: every giant size is 2 or more" % id)
 		if not p.is_tree:
 			check(_arts_exist(p.arts), "low plant %s: its arts exist" % id)
 			var tiles := p.arts.all(func(a: String) -> bool: return a.begins_with("tile_"))
@@ -155,13 +180,18 @@ func _test_plant_table() -> void:
 		check(p.group in PlantData.GROUPS or p.group == &"", "tree %s: its group is one of GROUPS" % id)
 		check(p.chop_time > 0.0, "tree %s: has a chop time" % id)
 		check(not p.drawn_as_tile, "tree %s: drawn as a sprite" % id)
+		# Any species can be dead, and a dead tree never stands on lava, molten rock or bare rock (§5).
+		check(not p.grows_on(&"bare_rock"), "tree %s: never on bare rock (§5)" % id)
+		check(not p.grows_on(&"molten_rock"), "tree %s: never on molten rock (§5)" % id)
 		var own := p.stand_in_stages.all(func(s: StringName) -> bool: return p.stage_arts.has(s))
 		check(own, "tree %s: stand-ins only for its stages" % id)
+		# Any species can be dead (§5); only a species with giant sizes can be gigantic.
+		check(p.allows_stage(PlantData.stage_index(&"dead")), "tree %s: can be dead (§5)" % id)
+		var gigantic := p.allows_stage(PlantData.stage_index(&"gigantic"))
+		var has_sizes := not p.giant_sizes.is_empty()
+		check(gigantic == has_sizes, "tree %s: gigantic exactly when it has giant sizes (§5)" % id)
 		for s in PlantData.STAGES.size():
 			var stage := PlantData.STAGES[s]
-			var giant := stage in PlantData.GIANT_STAGES
-			var allowed := not giant or not p.giant_sizes.is_empty()
-			check(p.allows_stage(s) == allowed, "tree %s: giant stages only with giant sizes (%s)" % [id, stage])
 			check(p.blocks(s) == (stage != &"sapling"), "tree %s: blocks at %s as §5's table says" % [id, stage])
 			if p.allows_stage(s):
 				var arts: Array[String] = []
@@ -169,90 +199,52 @@ func _test_plant_table() -> void:
 				check(_arts_exist(arts), "tree %s: its %s arts exist" % [id, stage])
 			else:
 				check(not p.stage_arts.has(stage), "tree %s: no arts for the %s stage it can't have" % [id, stage])
-	for id in PlantData.ids():
-		var sizes: Array[int] = []
-		if id == &"oak":
-			sizes.append(2)
-		check(PlantData.find(id).giant_sizes == sizes, "plant %s: only the oak has giants, 2x2 (§5)" % id)
-	var groups: Dictionary[StringName, StringName] = {
-		&"oak": &"leaf", &"beech": &"leaf", &"birch": &"leaf", &"willow": &"leaf", &"wild_apple": &"leaf",
-		&"rowan": &"leaf", &"dwarf_birch": &"leaf", &"pine": &"needle", &"spruce": &"needle", &"larch": &"needle",
-		&"fir": &"needle", &"casuarina": &"needle", &"desert_ironwood": &"leaf", &"mangrove": &"leaf",
-		&"date_palm": &"", &"coconut_palm": &"",
-	}
-	for id in groups:
-		var group := PlantData.find(id).group
-		check(group == groups[id], "tree %s: in the group '%s' (§11.4, §12.5, §13.5, by look)" % [id, groups[id]])
-	for id in PlantData.ids():
-		var p := PlantData.find(id)
-		if p.is_tree:
-			var dead := p.stage_chop_time(PlantData.stage_index(&"dead"))
-			check(is_equal_approx(dead, p.chop_time * 0.4), "tree %s: a dead one is 0.4 of its chop time" % id)
-	var chops := PlantData.find(&"pine").chop_time == 24.0 and PlantData.find(&"oak").chop_time == 36.0
-	check(chops, "one chop time per species: pine 24 s, oak 36 s")
-	check(PlantData.find(&"oak").art(0, PlantData.stage_index(&"grown")) == "tree_oak", "a grown oak looks as today")
-	var molten := PlantData.ids().any(func(id: StringName) -> bool: return PlantData.find(id).grows_on(&"molten_rock"))
-	check(not molten, "no plant on molten rock (§5)")
-	# Any species can be dead, and a dead tree never stands on bare rock, lava or molten rock (§5).
-	for id in PlantData.ids():
-		var p := PlantData.find(id)
-		check(not p.is_tree or not p.grows_on(&"bare_rock"), "tree %s: never on bare rock (§5)" % id)
-	check(PlantData.find(&"meadow").arts[0] == "tile_meadow_0", "the meadow keeps today's meadow look")
-
-
-## Every plant's grounds (ids in data/grounds/), in the .tres's order: map-model-design.md §8.5, §9.5,
-## §10.4, §11.4, §12.5, §13.5 merged, with the plan's 2026-12-25 decisions (fir, reeds, sulfur grass, the
-## trees on Volcanic and Frozen grounds).
-func _plant_grounds() -> Dictionary[StringName, Array]:
-	return {
-		&"oak": [&"grassland", &"river_soil", &"ash", &"cooled_lava", &"cinder"],
-		&"beech": [&"grassland"],
-		&"birch": [&"grassland", &"heath", &"peat", &"mud"],
-		&"willow": [&"grassland", &"mud"],
-		&"wild_apple": [&"grassland"],
-		&"pine": [
-			&"grassland", &"heath", &"gravel", &"dry_soil", &"snow", &"tundra", &"ash", &"cooled_lava", &"cinder",
-		],
-		&"spruce": [&"grassland", &"heath", &"peat", &"snow", &"tundra"],
-		&"larch": [&"grassland", &"heath", &"gravel"],
-		&"rowan": [&"grassland", &"heath"],
-		&"fir": [&"snow", &"tundra", &"gravel"],
-		&"dwarf_birch": [&"tundra", &"snow"],
-		&"date_palm": [&"sand", &"river_soil"],
-		&"desert_ironwood": [&"sand", &"gravel", &"dry_soil"],
-		&"coconut_palm": [&"sand", &"red_earth", &"grassland"],
-		&"casuarina": [&"sand", &"gravel"],
-		&"mangrove": [&"mud"],
-		&"meadow": [&"grassland", &"river_soil", &"volcanic_soil", &"red_earth"],
-		&"flower_field": [&"grassland", &"river_soil", &"red_earth"],
-		&"scrub": [&"dry_soil", &"sand", &"gravel", &"heath"],
-		&"cactus": [&"sand", &"gravel", &"dry_soil"],
-		&"reeds": [&"mud", &"peat", &"river_soil", &"sand"],
-		&"desert_grass": [&"dry_soil", &"river_soil"],
-		&"sulfur_grass": [&"sulfur_crust", &"volcanic_soil", &"ash"],
-		&"frost_grass": [&"snow", &"tundra"],
-		&"heather": [&"heath", &"peat"],
-		&"bracken": [&"grassland", &"heath"],
-		&"bilberry": [&"heath"],
-		&"cotton_grass": [&"peat", &"mud", &"tundra", &"river_soil"],
-		&"thistles": [&"grassland", &"dry_soil"],
-		&"moss": [&"bare_rock", &"peat"],
-		&"ferns": [&"volcanic_soil", &"cooled_lava", &"grassland", &"mud", &"red_earth"],
-		&"fireweed": [&"ash", &"volcanic_soil"],
-		&"lava_moss": [&"cooled_lava"],
-		&"sea_purslane": [&"sand"],
-		&"beach_naupaka": [&"sand"],
-		&"beach_morning_glory": [&"sand"],
-		&"dune_grass": [&"sand"],
-		&"lichen": [&"bare_rock", &"tundra"],
-		&"arctic_moss": [&"tundra", &"river_soil"],
-		&"crowberry": [&"tundra"],
-		&"dwarf_willow": [&"tundra", &"gravel"],
-	}
+	check(_indices_ok(plant_indices, PlantData.count()), "the plants' layer indices are 0..count()-1, each once")
 
 
 func _arts_exist(arts: Array[String]) -> bool:
 	return not arts.is_empty() and arts.all(func(a: String) -> bool: return ArtManifest.SPRITES.has(a))
+
+
+## Whether no two kinds of `table` share an `order` (its entries need an `order` field). DataTable breaks
+## a tie in `order` by id, so the layer indices are deterministic either way: this makes sure the list
+## order is the data's choice, not the id tie-break.
+func _orders_unique(table: DataTable) -> bool:
+	var seen: Dictionary[int, bool] = {}
+	var ids := table.ids()
+	for id in ids:
+		seen[int(table.find(id).get(&"order"))] = true
+	return seen.size() == ids.size()
+
+
+## Whether `indices` are exactly 0..count-1, each once.
+func _indices_ok(indices: Array[int], count: int) -> bool:
+	var sorted := indices.duplicate()
+	sorted.sort()
+	var expected: Array[int] = []
+	expected.assign(range(count))
+	return sorted == expected
+
+
+## §5's stage table as relations on the wood shares (Config.TREE_STAGE_WOOD), whatever their values.
+func _check_stage_wood() -> void:
+	var w := Config.TREE_STAGE_WOOD
+	check(w[&"sapling"] == 0.0, "a sapling gives no wood (§5)")
+	check(0.0 < w[&"young"] and w[&"young"] < w[&"grown"], "a young tree gives less than a grown one (§5)")
+	check(0.0 < w[&"dead"] and w[&"dead"] < w[&"grown"], "a dead tree gives less than a grown one (§5)")
+	var one_tile: Array[float] = []
+	for s: StringName in [&"young", &"grown", &"ancient", &"dead"]:
+		one_tile.append(w[s])
+	var most: bool = w[&"ancient"] > w[&"grown"] and w[&"ancient"] == one_tile.max()
+	check(most, "an ancient tree gives the most of the one-tile stages (§5)")
+	for id in PlantData.ids():
+		for n in PlantData.find(id).giant_sizes:
+			var more := w[&"gigantic"] * n * n > w[&"ancient"]
+			check(more, "a %dx%d giant gives more than an ancient tree (§5)" % [n, n])
+	# A felled tree or a fallen log still has wood left (§5).
+	check(0.0 < w[&"felled"], "a felled tree has wood left (§5)")
+	check(0.0 < w[&"felled_gigantic"], "a felled giant has wood left (§5)")
+	check(w[&"felled_gigantic"] < w[&"gigantic"], "a felled giant gives less per tile than a standing one (§5)")
 
 
 ## GenContext's seeded helpers. Every stage draws from them, so a change here
