@@ -253,8 +253,9 @@ func free_path(from: Vector2i, to: Vector2i) -> PackedVector2Array:
 
 
 ## Can a ghost drift over `t` (docs/enemies-design.md §10.13)? Everything a
-## vulture can fly over, and every building (walls, gates, huts): never mountains,
-## lava or solid map objects.
+## vulture can fly over, and every tile with a building or map object on it
+## (walls, gates, huts, lairs, a mine's mountain tile); never bare mountains or
+## lava.
 func ghost_open(t: Vector2i) -> bool:
 	return map.in_bounds(t) and (sky_open(t) or map.building_at(t) != null)
 
@@ -266,8 +267,8 @@ func _ghost_grid() -> AStarGrid2D:
 
 
 ## A ghost's flight from `from` to `to` (near-straight, no roads, through
-## buildings; from and to moved to the nearest open tile next to them). Empty
-## when there's no way.
+## buildings and map objects; from and to moved to the nearest open tile next
+## to them). Empty when there's no way.
 func ghost_path(from: Vector2i, to: Vector2i) -> PackedVector2Array:
 	var g := _ghost_grid()
 	from = _ghost_open_near(from, Vector2(to))
