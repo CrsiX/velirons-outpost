@@ -193,11 +193,10 @@ func on_wave_finished(r: ScenarioRunner, n: int) -> void:
 				]), CONNECT_ONE_SHOT)
 
 
-## Every quarter second: wave 1's countdown once a watchtower by the warehouse
-## is placed (not during a cutscene: it holds the waves and restores them).
+## Every quarter second: wave 1's countdown once a watchtower by the warehouse is placed.
 func on_poll(r: ScenarioRunner) -> void:
 	var g := r.game
-	if r.mark.has("tower_placed") or r.cutscene != null:
+	if r.mark.has("tower_placed"):
 		return
 	if g.waves.wave > 0:
 		r.mark["tower_placed"] = g.clock  # (wave 1 called first: nothing to start)

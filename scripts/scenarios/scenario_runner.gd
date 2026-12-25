@@ -656,8 +656,7 @@ func _play(list: Array[Dictionary], then: Callable) -> void:
 		then.call(false)
 		return
 	var was_card := card != null and card.visible
-	var held := game.waves.hold
-	game.waves.hold = true  # (no countdown runs out during a cutscene)
+	game.waves.cutscene_hold = true  # (no countdown runs out during a cutscene)
 	if card:
 		card.visible = false
 	if highlight:
@@ -666,7 +665,7 @@ func _play(list: Array[Dictionary], then: Callable) -> void:
 	cutscene.finished.connect(func(skipped: bool) -> void:
 		cutscene = null
 		_drop_scene_actors()
-		game.waves.hold = held
+		game.waves.cutscene_hold = false
 		if card:
 			card.visible = was_card
 		game.events.debug("cutscene over%s" % (" (skipped)" if skipped else ""))

@@ -1252,9 +1252,13 @@ func _scenario_4() -> void:
 	print("-- scenario 4: guarding the harbour")
 	var spot := find_spot("watchtower", w.tile)
 	check(game.waves.hold, "(wave 1 still waits)")
-	check(cmd("place_building", {"kind": "watchtower", "tile": spot})["ok"], "a watchtower by the warehouse")
+	sc.play_scene([{"say": "pell", "text": "A word while the tower goes up."}])
+	check(sc.cutscene != null, "(a scene plays)")
+	check(cmd("place_building", {"kind": "watchtower", "tile": spot})["ok"], "a watchtower by the warehouse (during a scene)")
 	var after: float = (sc.spec.get_script() as GDScript).get_script_constant_map()["FIRST_WAVE_AFTER"]
-	check(await wait_until(func() -> bool: return not game.waves.hold, 2.0) and game.waves.countdown > after - 2.0 and game.waves.countdown <= after, "placing it starts wave 1's countdown (%.0f s)" % game.waves.countdown)
+	check(await wait_until(func() -> bool: return not game.waves.hold, 2.0) and game.waves.countdown == after, "placing it releases wave 1, its countdown still while the scene plays (%.0f s)" % game.waves.countdown)
+	await _skip_scene()
+	check(await wait_until(func() -> bool: return game.waves.countdown < after, 2.0) and not game.waves.hold and game.waves.countdown > after - 2.0, "the scene over: the release stands, wave 1's countdown runs (%.0f s)" % game.waves.countdown)
 	game.waves.hold = true  # (the bot calls it itself, once the tower is manned)
 	cmd("recruit_unit", {"kind": "archer"})
 	Engine.time_scale = 4.0
