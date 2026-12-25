@@ -5,6 +5,9 @@ extends RefCounted
 ## (enemies, buildings, units, items, ...) are in data/<table>/, one .tres per
 ## kind, typed by its XxxData class; a cost there is a Cost.
 
+# Grouped by topic on purpose: each lookup sits next to the constants it reads.
+# gdlint: disable=class-definitions-order
+
 ## Map side length (tiles) of a one- or two-village game; map_size(players) grows it.
 const MAP_SIZE := 75
 # The middle tile: a whole tile, so the division rounds down on purpose.

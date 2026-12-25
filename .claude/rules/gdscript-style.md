@@ -35,7 +35,7 @@ The official Godot GDScript style guide and its "Project organization" page, plu
 
 ## Order inside a script
 
-The style guide's order; lint does not enforce it (`.gdlintrc` leaves `class-definitions-order` off for the large older files), so keep it by hand:
+The style guide's [code order](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html#code-order); lint does not enforce it (`.gdlintrc` leaves `class-definitions-order` off for the large older files), so keep it by hand in every new script and in every member you add to an old one. The one file exempt by design is `scripts/core/config.gd`, grouped by topic (each lookup beside the constants it reads), with a `# gdlint: disable=class-definitions-order` at its top for when the check is switched on:
 
 1. `@tool`, `@icon`, `@static_unload`
 2. `class_name`, then `extends`
@@ -47,27 +47,39 @@ The style guide's order; lint does not enforce it (`.gdlintrc` leaves `class-def
 8. `@export` variables
 9. remaining public variables, then private (`_`) ones
 10. `@onready` variables
-11. `_static_init()`, static functions
+11. `_static_init()`, then other static functions
 12. built-in virtuals in lifecycle order: `_init`, `_enter_tree`, `_ready`, `_process`, `_physics_process`, `_input`, `_unhandled_input`, `_unhandled_key_input`, `_notification`, `_exit_tree`, other overrides (`_draw`, `_get_property_list`, ...)
-13. public methods, then private methods
-14. signal handlers (`_on_*`) last
-15. inner classes
+13. overridden methods of a project base class (a `Building` kind's own `tick`, ...)
+14. public methods, then private methods
+15. signal handlers (`_on_*`) last
+16. inner classes
 
-Don't interleave constants with variables (a `preload` beside the `var` that holds its instance is the common slip): group them.
+Inside each group public comes before private. Don't interleave constants with variables (a `preload` beside the `var` that holds its instance is the common slip): group them.
 
 ## Formatting
 
 - **Tabs** for indentation; continuation lines get two indent levels. One statement per line.
 - **Two blank lines** between functions and between top-level blocks; one inside a function to separate steps.
-- `.gdlintrc` turns line length off; still break a line that no longer fits a normal editor (a long `if` into named locals, a long call one argument per line with a trailing comma).
-- Double quotes. `and` / `or` / `not`, not `&&` / `||` / `!`. No parentheses around `if` / `while` conditions. Spaces around operators and after commas, none inside brackets.
+- **At most 120 characters per line**, comments and doc comments included, a tab counted as 4. Written for a human reader: break a line well before the limit when that reads easier. Lint doesn't check it yet (`.gdlintrc` turns `max-line-length` off because of the older code); the plan is to switch it on at 120 later, so new code must already pass. Older lines over the limit are wrapped when you change them anyway, not file-wide.
+- **Wrapping a long condition**: put it in parentheses, one logical group per line, each continuation line indented two levels, the operator (`and` / `or`) leading the line, and the closing `):` on a line of its own at the statement's indentation:
+
+  ```gdscript
+  if (
+  		position.x > 200 and position.x < 400
+  		and position.y > 300 and position.y < 400
+  ):
+  	pass
+  ```
+
+  When the parts have meaning of their own, naming them in locals first (`var inside_x := ...`) is often clearer still. A long call or array/dictionary literal goes one argument or element per line with a trailing comma, the closing bracket on its own line.
+- Double quotes. `and` / `or` / `not`, not `&&` / `||` / `!`. No parentheses around a one-line `if` / `while` condition (they are only for wrapping, above). Spaces around operators and after commas, none inside brackets.
 - Number literals: `0.5` not `.5`, `1.0` not `1.`; underscores in long numbers (`1_000_000`); lowercase hex.
 - `##` doc comments on every `class_name` and every public member whose name doesn't say it all; they show in the editor's help. `#` for notes inside code. Comments say *why*; numbers stay in the code (CLAUDE.md).
-- **Comments go on their own line above the code they explain**, at its indentation. Keep end-of-line comments for a word or two where a line above would be clumsy. Never wrap a comment in parentheses: `# keeps the button's press`, not `# (keeps the button's press)`. Older code still uses `# (...)` at line ends: convert the comments in lines you touch anyway, not whole files.
+- **Comments go on their own line above the code they explain**, at its indentation. An end-of-line comment is only for three words or fewer (`# in tiles`); anything longer goes on the line above. Never wrap a comment in parentheses: `# keeps the button's press`, not `# (keeps the button's press)`. Older code still uses `# (...)` at line ends: convert the comments in lines you touch anyway, not whole files.
 
 ## Static typing (always)
 
-- **Type everything**: variables, parameters, return values (`-> void` too), typed arrays and dictionaries (`Array[Unit]`, `Dictionary[StringName, int]`). `:=` only when the type is obvious from the right-hand side (a literal, a constructor, `preload`); otherwise write it. Warnings are errors here (`gdscript-gotchas.md`).
+- **Type everything**: variables, parameters, return values (`-> void` too), typed arrays and dictionaries (`Array[Unit]`, `Dictionary[StringName, int]`). **Prefer `:=` to an explicit type wherever the type is clear** from the right-hand side: a literal, a constructor (`Foo.new()`, `Vector2i(...)`), `preload`, an `as` cast, a call whose name or well-known return type says what it gives. Write the type out when the right-hand side is a `Variant` (a dictionary lookup, an untyped array element, `get()`, `min`/`max` on mixed values: inferring from it is a warning, and warnings are errors here, `gdscript-gotchas.md`), or when a reader couldn't tell the type from the line. Parameters, return values and member variables without an initialiser are always typed explicitly.
 - Cast with `as` and check for `null` where a value may be another type; prefer `is` checks to duck-typed `has_method`.
 - `StringName` (`&"name"`) for action names, groups (the game's are the `Groups` constants; new code uses them; outside the enemy code most group names are still quoted), animation and meta keys, and for the ids of kinds and of every table's entries, like the registries' ids (`BuildingData.find(kind)`, no conversion): `kind` on `Building`, `Enemy`, `MilitaryUnit` and `Corpse`, `Civilian.role`, `Game.build_kind`, an item, relic or advancement id the game holds (`Armoury.items`, `Village.relics`, `Research.done`), and an id field of a data class (`MilitaryData.branch_of`, `MountedData.mount`). A list of ids is `Array[StringName]` (in data files too: `Array[StringName]([&"orc"])`), a dict keyed by them `Dictionary[StringName, ...]`. The edges hold plain strings and convert where they are read: saves, snapshots, command arguments, map files and the map's own dicts (`MapData`), `Settings` and the lobby (a map type there may be "random"); see `gdscript-gotchas.md`. `NodePath` (`^"path"`) where a path is the parameter type.
 - No `Variant` unless it is truly any value (or the freed-node case in `gdscript-gotchas.md`).
