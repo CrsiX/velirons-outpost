@@ -169,9 +169,9 @@ func take_pending_save() -> Dictionary:
 
 
 ## The Map button's next choice after `key` (the title's and the lobby's): the
-## types in turn, then Random, then the first type again.
+## types in random in turn, then Random, then the first type again.
 static func next_map_type(key: String) -> String:
-	var order := MapTypeData.keys()
+	var order := MapTypeData.random_keys()
 	order.append(MapTypeData.RANDOM)
 	return order[(order.find(key) + 1) % order.size()]
 
@@ -184,12 +184,10 @@ func map_type_name(key: String = "") -> String:
 	return t.display_name if t else k
 
 
-## The actual type for a game: "random" becomes one of the types, by the seed.
+## The actual type for a game (MapTypeData.resolve): a known type as it is,
+## "random" one of the types in random by the seed, an unknown one the default.
 static func resolve_map_type(key: String, seed_value: int) -> String:
-	if MapTypeData.exists(StringName(key)):
-		return key
-	var order := MapTypeData.keys()
-	return order[posmod(seed_value, order.size())]
+	return MapTypeData.resolve(key, seed_value)
 
 
 ## A typed-in seed: digits as they are, any other text hashed; "" = random (0).

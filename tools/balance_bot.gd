@@ -10,7 +10,8 @@ extends Node
 ##       --out=balance_runs/runs.jsonl
 ##
 ## Options (all `--name=value`; lists with commas, seeds also as a range 1-5,
-## `all` for every map type / difficulty / policy):
+## `all` for every map type in random (MapTypeData.in_random) / difficulty /
+## policy):
 ##   --map, --seeds, --difficulty, --policy   the cases: their cross product
 ##   --max-waves, --max-game-seconds, --max-real-seconds, --speed
 ##                                            override BalanceConfig.BOT
@@ -111,7 +112,8 @@ func _help() -> String:
 		"  godot --headless --fixed-fps 60 --path . res://tools/balance_bot.tscn -- [options]",
 		"",
 		"Cases (the cross product of these is played; lists with commas, `all` = every value):",
-		"  --map=LIST         map types: %s, random   (default temperate)" % ", ".join(MapTypeData.keys()),
+		"  --map=LIST         map types: %s, random   (default temperate; all: those in random)"
+			% ", ".join(MapTypeData.keys()),
 		"  --seeds=LIST       map seeds: 1,2,3 or a range 1-10 or both 1-5,9   (default 1)",
 		"  --difficulty=LIST  %s   (default normal)" % ", ".join(_difficulties()),
 		"  --policy=LIST      the playing style (BalanceConfig.PROFILES; default balanced):",
@@ -206,7 +208,7 @@ func _seeds() -> Array:
 
 
 func _cases() -> Array:
-	var maps := _list("map", MapTypeData.keys(), ["temperate"])
+	var maps := _list("map", MapTypeData.random_keys(), ["temperate"])
 	var diffs := _list("difficulty", _difficulties(), ["normal"])
 	var policies := _list("policy", BalanceConfig.PROFILES.keys(), ["balanced"])
 	var cases := []

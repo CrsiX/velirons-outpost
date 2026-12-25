@@ -30,6 +30,18 @@ static var _keys: Array[String] = []
 @export var has_mountain_art := false
 ## Slippery underfoot: units slide on it (only ice, §12.3). Not used yet.
 @export var slippery := false
+## On a slippery ground a unit that doesn't fly has momentum (§12.3): from
+## standing it takes this many seconds to reach its full speed, ...
+@export var slip_speed_up_time := 0.0
+## ... and its drift (swinging wide round corners, not stopping at once) moves
+## it at most this many tiles off its route: a small offset, so it never leaves
+## its tile route.
+@export var slip_drift := 0.0
+## Forced movement (pushes, pulls, knock-backs) carries a unit this many times
+## as far on a slippery ground, fighting or not; still never onto a chasm, a
+## mountain or a fluid. The three slip values are left as they are (0, 0, 1)
+## on a ground that isn't slippery.
+@export var slip_push_factor := 1.0
 ## Chars what stands on it: a kind with a charred look (`charred_arts` of a
 ## structure, a decoration, a tree's dead and felled stages) is drawn charred on
 ## it (§4.2, §5, §5.1: ash). Not drawn yet.

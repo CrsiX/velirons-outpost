@@ -7,6 +7,7 @@ script = ExtResource("1_fluid")
 display_name = "Lava"
 hot = true
 burns = true
+burn_share = 0.1
 shallow_arts = Array[String](["tile_lava"])
 deep_arts = Array[String](["tile_lava"])
 order = 4

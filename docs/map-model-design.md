@@ -156,7 +156,8 @@ the rules (what grows where, what can be built) come from the pieces rather than
 On every map type a road may cross a narrow chasm.
 
 - **Data:** no new layer. A chasm tile with road on it *is* a bridge tile.
-- **Shape:** straight and one tile wide, over **one or two** chasm tiles. The road tiles at
+- **Shape:** straight and one tile wide, over **one or two** chasm tiles (the longest span is a
+  tunable, `Config.CHASM_BRIDGE_MAX_SPAN`; a longer bridge is a load error). The road tiles at
   both ends lie on that straight line, on the **same walkable level** and the **same ground
   type**: `[+1][-2][-2][+1]` is a bridge two tiles long. The bridge is drawn at the ends' level,
   in the bridge look of their ground; the chasm tiles' own ground doesn't matter.
@@ -371,9 +372,9 @@ details are settled once stumps exist.
   branch.
 - The same rules hold for lava and the other fluids.
 - **Lava burns.** Lava is not truly closed: a unit can be on it, but every second there costs it
-  fire damage, a share of its max HP. Path planning treats lava as impassable, so only a unit
-  pushed or knocked onto it, or a future kind that lives in lava and resists fire, is ever
-  there. Molten rock never burns.
+  fire damage, a share of its max HP (the fluid's data: `FluidData.burn_share`). Path planning
+  treats lava as impassable, so only a unit pushed or knocked onto it, or a future kind that lives
+  in lava and resists fire, is ever there. Molten rock never burns.
 - Swamp is mud with reeds and some shallow water.
 
 ## 7. Map types
@@ -759,11 +760,13 @@ A crevasse is a chasm whose walls are drawn as ice; its bottom is the void, as e
   the hero in feather boots don't. No kind is exempt.
   - **Momentum:** on ice a unit speeds up slowly, swings wide round corners and can't stop at
     once. It is kept small: the unit still follows its tile route and never leaves it or gets
-    stuck; the drift is a small offset of its position.
+    stuck; the drift is a small offset of its position. Its speed-up and drift are the
+    ground's data (`GroundData.slip_speed_up_time`, `slip_drift`).
   - **Path planning** treats ice as ordinary ground, with no extra cost.
   - **Fighting:** a unit fighting on ice stands still as usual and fights as well as anywhere.
-  - **Forced movement** (pushes, pulls, knock-backs) carries a unit further on ice, by a factor
-    in data, fighting or not. Still never onto a chasm, a mountain or a fluid.
+  - **Forced movement** (pushes, pulls, knock-backs) carries a unit further on ice, by a factor in
+    the ground's data (`GroundData.slip_push_factor`), fighting or not. Still never onto a chasm,
+    a mountain or a fluid.
 - **Pack ice** is just ice: floes of ice tiles in an icy sea. On some maps such a sea lies along
   one map edge, salt water with water monsters, with no guarantee of deep water by a village.
 

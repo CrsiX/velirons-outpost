@@ -80,7 +80,7 @@ An entry says what the word means, how it differs from the words it could be con
 - **Lair**: a map object that wakes and becomes a spawn point. `world-objects-design.md` §9.6
 - **Spawn / water spawn**: where enemies enter at the map edge or from deep water.
 - **Slice**: a co-op village's part of the map. **Ownerless village**: a village on a map file nobody plays; it is ruins.
-- **Map type / zone**: Temperate, Highlands, Coast, Desert, Volcanic or Random; zones are pine forest, oak woods, meadow, heath, steppe, swamp, ash land, city.
+- **Map type / zone**: Temperate, Highlands, Coast, Desert, Volcanic, Frozen (not in random yet) or Random; zones are pine forest, oak woods, meadow, heath, steppe, swamp, ash land, city.
 - **Ground type**: what a tile is made of (sand, grassland, ...), under whatever covers it; a fluid tile keeps it as its bed. `GroundData` (`data/grounds/`), `map-model-design.md` §4 (the map does not use it yet).
 - **Fertility**: a ground type's factor for farming. `GroundData.fertility` (`data/grounds/`), `map-model-design.md` §4.1 (the map does not use it yet).
 - **Fluid**: water, salt water, sulfur water, hot spring, lava or tar, lying on a tile's ground at one of two depths (shallow, deep); **fresh water** is the plain water kind. `FluidData` (`data/fluids/`), `map-model-design.md` §6 (the map does not use it yet).

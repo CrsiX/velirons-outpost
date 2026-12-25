@@ -933,9 +933,9 @@ func _test_taken_colours() -> void:
 
 
 ## A new lobby starts on the title's map type and seed; what the host picks in
-## it (every type, Random, a seed, back from a map file) stays there.
+## it (every type in random, Random, a seed, back from a map file) stays there.
 func _test_lobby_map() -> void:
-	var order := MapTypeData.keys()
+	var order := MapTypeData.random_keys()
 	order.append(MapTypeData.RANDOM)
 	var own_type := order[1]
 	var own_seed := 77
@@ -959,7 +959,7 @@ func _test_lobby_map() -> void:
 		seen.append(Net.map_type)
 		kept = kept and own_kept.call()
 	check(seen == order.slice(2) + order.slice(0, 2),
-			"the lobby's Map button goes through every type and Random %s" % str(seen))
+			"the lobby's Map button goes through every type in random and Random %s" % str(seen))
 	check(kept, "and the title's map type stays as it was")
 	lobby.seed_edit.text_submitted.emit("5150")
 	check(Net.map_seed == 5150 and own_kept.call(), "a seed typed in the lobby is the lobby's, the title's stays")
@@ -998,7 +998,7 @@ func _test_title_ui() -> void:
 	t.show_page(t.singleplayer_page)
 	await frames(4)
 	var seen: Array[String] = []
-	for i in MapTypeData.ids().size() + 1:
+	for i in MapTypeData.random_ids().size() + 1:
 		t.map_button.pressed.emit()  # (this crashed once: a typed array)
 		await frames(1)
 		if t.picker.visible:  # (after Random: Custom..., a map file; cancelled, back to the first type)
@@ -1129,7 +1129,11 @@ func _test_map_choice() -> void:
 	check("Coast" in game.hud.settings.map_label.text and "5150" in game.hud.settings.map_label.text, "the settings dialog shows the map type and seed")
 	game.hud.close_settings()
 	check(Settings.parse_seed("") == 0 and Settings.parse_seed("123") == 123 and Settings.parse_seed("hello") != 0, "seeds: empty = random, digits, or any text")
-	check(Settings.resolve_map_type("random", 3) in MapTypeData.keys() and Settings.resolve_map_type("desert", 3) == "desert", "Random picks one of the map types")
+	var picked := Settings.resolve_map_type("random", 3)
+	check(
+			picked in MapTypeData.random_keys() and Settings.resolve_map_type("desert", 3) == "desert",
+			"Random picks one of the map types"
+	)
 	Settings.map_type = "temperate"
 	Settings.map_seed = 0
 	game.queue_free()

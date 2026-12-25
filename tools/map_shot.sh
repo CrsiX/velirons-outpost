@@ -11,7 +11,7 @@
 #            iso: image size vs. the game at 100 % zoom (default 0.35)
 #   iso      optional; the isometric picture, drawn like the game, instead of
 #            the top-down plan (maps/iso_<players>_<n>.png); "" or "plan" for the plan
-#   map type optional; temperate (default), highlands, coast, desert, volcanic
+#   map type optional; one of data/map_types/ (default temperate)
 #
 # Examples:  tools/map_shot.sh 4            a plan of a random 4-player map
 #            tools/map_shot.sh 4 12345      the same map again, by its seed
