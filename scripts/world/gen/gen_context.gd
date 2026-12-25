@@ -46,7 +46,8 @@ func _init(p_seed: int, p_players: int, p_type: String, p_size: int = 0) -> void
 	seed_value = p_seed
 	rng.seed = p_seed
 	players = clampi(p_players, 1, Config.MAX_PLAYERS)
-	type_key = p_type if MapTypeData.exists(StringName(p_type)) else "temperate"
+	# One rule with Settings: "random" picks a type by the seed, an unknown type is the default.
+	type_key = MapTypeData.resolve(p_type, p_seed)
 	type = MapTypeData.find(StringName(type_key))
 	var n := p_size if p_size > 0 else Config.map_size(players)
 	area_scale = Config.gen_area_scale(n, players)

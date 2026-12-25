@@ -83,8 +83,11 @@ static func generate_async(seed_value: int, players: int, map_type: String, prog
 	return best  # (only soft failures left: played, as by generate)
 
 
+## Resolves `map_type` by the map's own seed (MapTypeData.resolve), so every try
+## of a "random" map makes the same type.
 static func _context(seed_value: int, attempt: int, players: int, map_type: String, size: int) -> GenContext:
-	return GenContext.new(seed_value + attempt * 7919, players, map_type, size)
+	var type := MapTypeData.resolve(map_type, seed_value)
+	return GenContext.new(seed_value + attempt * 7919, players, type, size)
 
 
 static func _score(c: GenContext) -> float:

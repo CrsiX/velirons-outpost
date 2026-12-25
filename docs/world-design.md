@@ -145,9 +145,15 @@ everything else stays the same.
 - **Desert:** much drier, steppe up to a larger cap; almost no water.
 - **Volcanic:** a little higher and drier; lava rivers instead of water
   rivers; the most volcanoes.
+- **Frozen** (docs/map-model-design.md §12): generated with the Temperate's
+  generator settings until its own generator is built (docs/TODO-map-model-plan.md
+  7a), with its own material (ice) and camp rosters. It is not in random
+  (`MapTypeData.in_random` off): "Random", the Map buttons' cycle and the bots'
+  sweeps skip it; asked for by name (the editor's new map, tools) it generates.
 
 Type and seed are chosen in the single-player menu and the lobby (host);
-"Random" picks a type from the seed. Both are shown in the settings dialog so
+"Random" picks a type in random from the seed (an unknown type plays the default
+type, the first in random). Both are shown in the settings dialog so
 a good map can be played again.
 
 ## 10. Gameplay effects at a glance

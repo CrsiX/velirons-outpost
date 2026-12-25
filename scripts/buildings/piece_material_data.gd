@@ -5,12 +5,12 @@ extends Resource
 ## format 5); the generator gives a village one, by map type (MapTypeData
 ## piece_material): sandstone in the desert, basalt by volcanoes, sea-worn pale
 ## limestone on the coast, rough dry-stone granite (round brochs for towers) in
-## the highlands. Ice (blocks of glacier ice under snow, icicles, igloos for
-## huts) has no map type: only hand-made maps have it. Wood is an improvised
-## palisade with tents for forward outposts: only hand-made maps have it. The
-## id ("sandstone") is what saves, map files and the network name. Values in
-## data/piece_materials/<id>.tres: the numbers of every table are in data/,
-## single tunable values in config.gd. Never written at runtime.
+## the highlands, ice (blocks of glacier ice under snow, icicles, igloos for
+## huts) on the Frozen. Wood is an improvised palisade with tents for forward
+## outposts: only hand-made maps have it. The id ("sandstone") is what saves,
+## map files and the network name. Values in data/piece_materials/<id>.tres:
+## the numbers of every table are in data/, single tunable values in
+## config.gd. Never written at runtime.
 
 ## What the player calls it ("Sandstone").
 @export var display_name := ""

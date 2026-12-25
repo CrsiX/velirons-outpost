@@ -7,6 +7,9 @@ extends Resource
 ## table are in data/, single tunable values in config.gd. Never written at
 ## runtime.
 
+## What Settings and the lobby keep for "pick a type by the seed".
+const RANDOM := "random"
+
 ## What the player calls it ("Highlands").
 @export var display_name := ""
 ## Shifts of the rank-normalised height and moisture fields.
@@ -33,8 +36,14 @@ extends Resource
 ## The monsters of its camps, by the tier of the treasure they guard (tier 1
 ## first): enemy ids, one per monster (docs/map-model-design.md §14.4).
 @export var camp_rosters: Array[PackedStringArray] = []
+## "Random" may pick it, the Map buttons (title, lobby) cycle through it and
+## the bots' sweeps play it. Off for a type whose own generator isn't designed
+## yet (the Frozen until docs/TODO-map-model-plan.md 7a: until then it is
+## generated with the Temperate's generator settings); asked for by name, it
+## still generates.
+@export var in_random := true
 ## Its place in lists (the Map button's cycle, "random" picks by it; the
-## first is the default type).
+## first one in random is the default type).
 @export var order := 0
 
 static var _table: DataTable
@@ -74,9 +83,42 @@ static func keys() -> Array[String]:
 	return out
 
 
-## The default map type (the first).
+## Every map type's id that is in random (`in_random`), in order.
+static func random_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id in ids():
+		if find(id).in_random:
+			out.append(id)
+	return out
+
+
+## Every map type's id that is in random, as a String, in order: what
+## "random" picks from and the Map buttons cycle through.
+static func random_keys() -> Array[String]:
+	var out: Array[String] = []
+	for id in random_ids():
+		out.append(String(id))
+	return out
+
+
+## The default map type (the first one in random).
 static func first() -> String:
-	return String(ids()[0])
+	var keys := random_keys()
+	assert(not keys.is_empty(), "no map type in data/map_types/ is in random")
+	return keys[0]
+
+
+## The map type a game or the generator gets for `key` (a plain string, as
+## Settings and the lobby keep it): a known type as it is, in random or not;
+## "random" one of the types in random, by `seed_value`; an unknown key the
+## default type. Settings and GenContext both go through it.
+static func resolve(key: String, seed_value: int) -> String:
+	if exists(StringName(key)):
+		return key
+	if key != RANDOM:
+		return first()
+	var keys := random_keys()
+	return keys[posmod(seed_value, keys.size())]
 
 
 ## The monsters of a camp guarding a tier-`tier` treasure on map type `id`

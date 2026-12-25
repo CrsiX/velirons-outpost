@@ -11,7 +11,7 @@ extends "res://tests/bot_base.gd"
 ##   godot --headless --fixed-fps 60 --path . res://tests/mapgen_bot.tscn
 ## Env (all optional):
 ##   MAPGEN_SEEDS            seeds per map type and player count (6)
-##   MAPGEN_TYPES            "coast,desert", or empty for all of them
+##   MAPGEN_TYPES            "coast,desert", or empty for every type in random
 ##   MAPGEN_PLAYERS          "1,2,4"
 ##   MAPGEN_BUDGET_MS        stop the sweep after this long (240000)
 ##   MAPGEN_MAX_FAIL_SHARE   seeds that may miss on the first attempt (0.25)
@@ -43,6 +43,8 @@ func _run() -> void:
 	_test_object_placements()
 	_test_treasure_and_lair_kinds()
 	_test_camp_rosters()
+	_test_map_types()
+	_test_map_model_tunables()
 	_test_map_data()
 	_test_determinism()
 	_test_pathing()
@@ -91,6 +93,14 @@ func _test_ground_and_fluid_tables() -> void:
 		check(g.firm_bed == (id in firm), "ground %s: a firm bed exactly on sand, gravel, bare rock (§2)" % id)
 		check(g.buildable != (id in unbuildable), "ground %s: not buildable exactly on ice, molten rock (§4)" % id)
 		check(g.slippery == (id == &"ice"), "ground %s: only ice is slippery (§12.3)" % id)
+		if g.slippery:
+			# §12.3: a unit speeds up slowly, drifts less than half a tile (never leaving its tile route)
+			# and is carried further by forced movement.
+			var slip_ok := g.slip_speed_up_time > 0.0 and g.slip_drift >= 0.0 and g.slip_drift < 0.5
+			check(slip_ok and g.slip_push_factor > 1.0, "ground %s: slippery, with momentum and a push factor" % id)
+		else:
+			var plain := g.slip_speed_up_time == 0.0 and g.slip_drift == 0.0 and g.slip_push_factor == 1.0
+			check(plain, "ground %s: not slippery, its slip values left as they are" % id)
 	check(_indices_ok(ground_indices, GroundData.count()), "the grounds' layer indices are 0..count()-1, each once")
 	# A mountain on a ground without mountain art of its own is drawn as bare rock (§3.1).
 	check(GroundData.find(&"bare_rock").has_mountain_art, "bare rock has mountain art (§3.1)")
@@ -121,6 +131,10 @@ func _test_ground_and_fluid_tables() -> void:
 		var f := FluidData.find(id)
 		check(f.display_name != "", "fluid %s: has a display name" % id)
 		check(f.hot == (id in hot), "fluid %s: hot exactly if a hot spring or lava (§5.1, §6)" % id)
+		var share_ok := f.burn_share == 0.0
+		if f.burns:
+			share_ok = f.burn_share > 0.0 and f.burn_share <= 1.0
+		check(share_ok, "fluid %s: a burn share of max HP per second in (0, 1] exactly if it burns (§6)" % id)
 		for depth in FluidData.DEPTHS.size():
 			check(_arts_exist(f.arts(depth)), "fluid %s: its %s arts exist" % [id, FluidData.DEPTHS[depth]])
 		fluid_indices.append(FluidData.index_of(String(id)))
@@ -450,6 +464,71 @@ func _test_camp_rosters() -> void:
 			check(not roster.is_empty() and known, "map type %s: its tier-%d camp names enemy kinds" % [id, tier + 1])
 
 
+## Map types (docs/world-design.md §8): every type generates when asked for by name, but only those in
+## random (MapTypeData.in_random) are picked by "random", cycled by the Map buttons (the title's and the
+## lobby's, Settings.cycle_map_type) and played by the sweeps; an unknown id makes the default type.
+func _test_map_types() -> void:
+	var in_random := MapTypeData.random_keys()
+	var out := MapTypeData.keys().filter(func(k: String) -> bool: return not k in in_random)
+	check(not in_random.is_empty() and MapTypeData.first() in in_random, "the default map type is in random")
+	var resolved: Dictionary[String, bool] = {}
+	for s in in_random.size() * 4:
+		resolved[Settings.resolve_map_type(MapTypeData.RANDOM, s)] = true
+	var only_random := resolved.keys().all(func(k: String) -> bool: return k in in_random)
+	var every := in_random.all(func(k: String) -> bool: return resolved.has(k))
+	check(only_random and every, "\"random\" picks every type in random, and no other")
+	var known := MapTypeData.keys().all(func(k: String) -> bool: return Settings.resolve_map_type(k, 3) == k)
+	check(known, "a map type asked for by name is played as it is, in random or not")
+	var unknown := "no_such_type"
+	check(Settings.resolve_map_type(unknown, 3) == MapTypeData.first(), "an unknown map type plays the default type")
+	var made := GenContext.new(7, 1, unknown).type_key
+	check(made == MapTypeData.first(), "and the generator makes the default type for it")
+	var picked := GenContext.new(7, 1, MapTypeData.RANDOM).type_key
+	var by_settings := Settings.resolve_map_type(MapTypeData.RANDOM, 7)
+	check(picked == by_settings, "the generator resolves \"random\" as Settings does")
+
+	var was := Settings.map_type
+	Settings.map_type = MapTypeData.first()
+	var cycle: Array[String] = []
+	for n in in_random.size() + 1:
+		Settings.cycle_map_type()
+		cycle.append(Settings.map_type)
+	var cycled_ok := cycle.all(func(k: String) -> bool: return k == MapTypeData.RANDOM or k in in_random)
+	var cycled_all := in_random.all(func(k: String) -> bool: return cycle.has(k)) and cycle.has(MapTypeData.RANDOM)
+	check(
+			cycled_ok and cycled_all and cycle[-1] == MapTypeData.first(),
+			"the Map cycle visits every type in random and Random, no other (%s)" % ", ".join(cycle)
+	)
+	for k: String in out:
+		Settings.map_type = k
+		Settings.cycle_map_type()
+		check(Settings.map_type in in_random, "the Map cycle from %s (not in random) goes to a type in random" % k)
+	Settings.map_type = was
+
+	# A type out of random isn't swept: one small map each, made twice, shows it generates by its seed
+	# (the seed _test_sizes uses at that size).
+	var small: int = Config.MAP_SIZES.min()
+	for k: String in out:
+		var a := MapGenerator.generate(1000 + small, 1, k, small)
+		var b := MapGenerator.generate(1000 + small, 1, k, small)
+		var errs := MapChecks.errors(MapChecks.run(a))
+		check(a.map_type == k and errs.is_empty(), "%s (not in random) generates a playable map of its type" % k)
+		check(a.to_bytes() == b.to_bytes(), "%s: the same seed gives the same map twice" % k)
+
+
+## The map model's tunables (docs/map-model-design.md §3.4, §3.5, §4.1) within what the doc's rules allow.
+## The slip and burn values are the grounds' and fluids' (_test_ground_and_fluid_tables).
+func _test_map_model_tunables() -> void:
+	check(Config.SIGHT_STEP_PER_LEVEL > 0.0, "sight: a watcher sees further looking down, less looking up (§3.5)")
+	var good := Config.FARM_FERTILITY_GOOD
+	var poor := Config.FARM_FERTILITY_POOR
+	check(
+			0.0 < poor and poor < good and good <= 1.0,
+			"farm highlight: 0 < poor < good <= 1, on the fertility scale (§4.1)"
+	)
+	check(Config.CHASM_BRIDGE_MAX_SPAN >= 1, "a chasm bridge spans at least one chasm tile (§3.4)")
+
+
 func _arts_exist(arts: Array[String]) -> bool:
 	return not arts.is_empty() and arts.all(func(a: String) -> bool: return ArtManifest.SPRITES.has(a))
 
@@ -502,7 +581,8 @@ func _test_context() -> void:
 	check(c.m != null and c.m.size == Config.map_size(2), "a 2 player context starts on a %dx%d map" % [Config.map_size(2), Config.map_size(2)])
 	check(c.m.map_type == "temperate" and c.type == MapTypeData.find(&"temperate"), "with its map type's settings")
 	check(GenContext.new(7, 99, "temperate").players == Config.MAX_PLAYERS, "more players than %d are clamped" % Config.MAX_PLAYERS)
-	check(GenContext.new(7, 1, "nonsense").type_key == "temperate", "and an unknown map type falls back to temperate")
+	var fallback := GenContext.new(7, 1, "nonsense").type_key
+	check(fallback == MapTypeData.first(), "and an unknown map type falls back to the default type")
 	check(MapTypeData.ids().all(func(t: StringName) -> bool: return PieceMaterialData.exists(StringName(MapTypeData.find(t).piece_material))), "every map type builds its villages of a material in data/piece_materials/")
 
 	# pick(): weighted, only ever a key it was given, never one weighted 0.
@@ -626,7 +706,7 @@ func _test_map_data() -> void:
 ## A seed has to give the same map every time: the title screen's baked maps
 ## (data/title_maps/) and tools/map_shot.sh both rely on it.
 func _test_determinism() -> void:
-	for type in MapTypeData.keys():
+	for type in MapTypeData.random_keys():
 		var a := MapGenerator.generate(555, 2, type)
 		var b := MapGenerator.generate(555, 2, type)
 		check(a.to_bytes() == b.to_bytes(), "%s: the same seed gives the same map twice" % type)
@@ -699,7 +779,7 @@ func _test_sizes() -> void:
 	var t0 := Time.get_ticks_msec()
 	for n in Config.MAP_SIZES:
 		var specs: Array = []
-		for type in MapTypeData.keys():
+		for type in MapTypeData.random_keys():
 			specs.append([type, 1])
 		var most := int(Config.MAP_SIZE_SLOTS[n])
 		if most > 1:
@@ -728,7 +808,7 @@ func _sweep() -> void:
 		if MapTypeData.exists(StringName(t.strip_edges())):
 			types.append(t.strip_edges())
 	if types.is_empty():
-		types.assign(MapTypeData.keys())
+		types.assign(MapTypeData.random_keys())
 	var counts: Array[int] = []
 	for s in _env("MAPGEN_PLAYERS", "1,2,4").split(",", false):
 		counts.append(clampi(int(s.strip_edges()), 1, Config.MAX_PLAYERS))

@@ -256,7 +256,7 @@ func cycle_map() -> void:
 	if Settings.custom_map:
 		Settings.custom_map = null
 		Settings.map_type = MapTypeData.first()
-	elif Settings.map_type == "random":
+	elif Settings.map_type == MapTypeData.RANDOM:
 		picker.choose(func(m: MapData, _p: String) -> void:
 			Settings.custom_map = m
 			Settings.custom_village = 0

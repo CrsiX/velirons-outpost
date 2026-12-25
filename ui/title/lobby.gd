@@ -169,7 +169,7 @@ func _cycle_map() -> void:
 	if not Net.resume.is_empty() or Net.custom_map:
 		Settings.map_type = MapTypeData.first()
 		Net.set_map(Settings.map_type, Net.map_seed)
-	elif Net.map_type == "random" and _picker:
+	elif Net.map_type == MapTypeData.RANDOM and _picker:
 		_picker.choose(func(m: MapData, _p: String) -> void: Net.set_custom_map(m),
 			func() -> void:
 				Settings.map_type = MapTypeData.first()

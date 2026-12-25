@@ -372,6 +372,11 @@ const UNIT_SIGHT := 4.0  # villagers and soldiers outside the walls
 const UNIT_REVEAL := 1.8
 const BUILDING_SIGHT := 3.0  # every other finished building
 const TOWER_SIGHT_BONUS := 0.7  # manned towers see this far beyond their range
+## The coming map model's levels (docs/map-model-design.md §3.5): a watcher sees
+## this many tiles further for each level it looks down, and this many less for
+## each level it looks up (a tower still sees at least its range). Small, so a
+## watcher on the upland gains a little, not a new view. Not used yet.
+const SIGHT_STEP_PER_LEVEL := 0.5
 
 ## Every building kind, the village's pieces too, is a BuildingData (or a
 ## subclass: TowerData, TownHallData, WarehouseData) in data/buildings/: its
@@ -513,6 +518,12 @@ const HARVEST_TIME := 2.5
 const FARM_RATE := 0.4  # food per second while a farmer is assigned
 const FARM_WATER_BONUS := 0.1  # a farm next to water (meadow: data/zones/meadow.tres farm_bonus)
 const FARM_CAPACITY := 40.0
+## The coming map model's farms (docs/map-model-design.md §4.1): while placing a
+## farm, its highlight by the mean fertility of its nine tiles: good (green) at
+## FARM_FERTILITY_GOOD or more, fair (yellow) below it, poor (orange, still
+## buildable) below FARM_FERTILITY_POOR. Not used yet.
+const FARM_FERTILITY_GOOD := 0.6
+const FARM_FERTILITY_POOR := 0.4
 const EXPLORER_REVEAL := 2.6
 const EVADE_RADIUS := 4.5  # civilians run home when an enemy gets this close
 ## A villager (or the hero) fleeing from a monster camp's guards uncovers the
@@ -548,6 +559,10 @@ const TREE_STAGE_WOOD: Dictionary[StringName, float] = {
 	&"sapling": 0.0, &"young": 0.5, &"grown": 1.0, &"ancient": 2.0,
 	&"gigantic": 2.0, &"felled_gigantic": 1.8, &"dead": 0.4, &"felled": 0.9,
 }
+## The coming map model's chasm bridges (docs/map-model-design.md §3.4): a
+## bridge spans at most this many chasm tiles, end to end; a map with a longer
+## one is refused on load. Not used yet.
+const CHASM_BRIDGE_MAX_SPAN := 2
 const GATHERER_CAPACITY := 6  # corpses carried per trip
 const GATHERER_LOOT_TIME := 1.0  # seconds per corpse
 const GATHERER_REST := 3.0

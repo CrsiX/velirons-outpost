@@ -25,6 +25,11 @@ static var _keys: Array[String] = []
 @export var hot := false
 ## Burns a unit on it: fire damage each second, a share of its max HP (§6).
 @export var burns := false
+## The share of its max HP a unit on it takes as fire damage every second,
+## where it burns (0 where it doesn't). Path planning never leads there, so only
+## a unit pushed or knocked onto it pays this; small enough that it lives to
+## step off. Not used yet.
+@export var burn_share := 0.0
 ## Water monsters may be in it, at each depth.
 @export var shallow_monsters := false
 @export var deep_monsters := false
