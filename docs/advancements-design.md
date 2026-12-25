@@ -137,7 +137,7 @@ switch: **nearest the village centre** (the default), **weakest first**, **stron
 
 ## 6. The list
 
-Everything here was agreed in the design session as a starting list; amounts, costs and
+This is the starting list; amounts, costs and
 conditions are data values (`data/advancements/`), agreed when built.
 
 ### Tier 1 (town hall level 2)

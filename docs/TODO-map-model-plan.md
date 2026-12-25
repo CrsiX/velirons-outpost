@@ -2,9 +2,9 @@
 
 The working plan for building docs/map-model-design.md. Delete this file when every step is
 done and the design doc says "built". The spec is the design doc; this file only records the
-order of work, how each step is run, and the user's decisions on what the spec leaves open.
+order of work, how each step is run, and the decisions on what the spec leaves open.
 
-## Decisions by the user (2026-12-23)
+## Decisions
 
 - **Scope: the whole model, gameplay included.** Layers, kinds, MapJson v9 and its load checks,
   and the gameplay rules the doc states: cliffs and chasm bridges in the pathfinder, diagonal
@@ -37,7 +37,7 @@ order of work, how each step is run, and the user's decisions on what the spec l
   only fresh water. While placing a farm the highlight is green for good fertility (mean >= 0.6),
   yellow below 0.6, orange below 0.4 (still buildable), red where not buildable. Thresholds in
   Config.
-- **Decided 2026-12-25:** tree grounds filled in (fir, pine and oak on Volcanic grounds, spruce and
+- **Kinds and load rules:** tree grounds filled in (fir, pine and oak on Volcanic grounds, spruce and
   pine on snow and tundra, dwarf birch); a building's `material` is optional, written only for
   kinds that have materials; slice 0 is always allowed (a map without villages); structures and
   landmarks are merged into one kind of thing, the structure, in the structure tile layer, with
@@ -46,7 +46,7 @@ order of work, how each step is run, and the user's decisions on what the spec l
   writes the name; the volcano stays 3x3. Objects keep MapJson v8's fields, with `position`
   instead of `tile`. An abandoned stable structure (1x1, grassland). Load rules: no plant,
   decoration or road on +2 or -2 (chasm bridges excepted); no road across a cliff.
-- **Decided 2026-12-25 (step 1b):** fir does not grow on bare rock (§5's "no dead tree on bare
+- **Plants (step 1b):** fir does not grow on bare rock (§5's "no dead tree on bare
   rock" holds). The conversion turns today's dead trees in steppe into dead desert ironwood, in
   swamp into dead willow, in ash land and heath into dead pines.
   Groups by look: casuarina needle, desert ironwood and mangrove leaf, palms no group. Reeds
@@ -58,10 +58,10 @@ order of work, how each step is run, and the user's decisions on what the spec l
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
-  young 0.5, ancient 2.0, gigantic and felled_gigantic 2.0 / 1.8 per tile, felled 0.9 (dead 0.4
-  approved); tar shallow walk 0.4 (`data/fluids/tar.tres`).
+  young 0.5, ancient 2.0, gigantic and felled_gigantic 2.0 / 1.8 per tile, felled 0.9 (dead 0.4);
+  tar shallow walk 0.4 (`data/fluids/tar.tres`).
 
-## How every step is run (decided by the user, 2026-12-25)
+## How every step is run
 
 1. One implementer subagent per step, small tasks.
 2. A reviewer subagent goes over the step's diff; a new fixer subagent fixes what it found; the
@@ -81,8 +81,8 @@ Working notes for each step:
   them instead); no design decisions (stop and report instead); read the design doc's sections
   for the step first. Before starting any bot, run `pgrep -af "run_all.sh|Godot_v4"`, and start
   nothing while another bot runs. A subagent runs only the bots its step touches; the full
-  `tests/run_all.sh` gate is run by the main session.
-- **Tests check rules, not copies (the user's feedback).** A test asserts what the spec states
+  `tests/run_all.sh` gate runs once the step's review is done.
+- **Tests check rules, not copies.** A test asserts what the spec states
   as a rule, references between tables (every named art or ground exists), invariants (indices
   0..count-1 once each, unique `order`) and ids the map format names. It never repeats a data
   value back (a plant's ground list, a chop time, an art at a variant index), never re-runs the

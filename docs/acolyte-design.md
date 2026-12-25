@@ -1,6 +1,6 @@
 # Veliron's Outpost: the acolyte line (design)
 
-Status: **built** (decisions in §9 confirmed with the user). Tested by tests/military_bot.gd.
+Status: **built** (decisions in §9). Tested by tests/military_bot.gd.
 Scope: a recruitable unit, the **Acolyte**, with holy damage, three specialisations (the
 **Inquisitor**, the **High Priest** and the **Death Priest**), unlocked at a site, the **Ruined chapel**.
 Numbers live in `data/military/` (`acolyte.tres`, `inquisitor.tres`, `high_priest.tres`,

@@ -190,7 +190,7 @@ Notes on definitions that would otherwise mislead:
 
 ## 5. The report (`tools/balance/report.py`)
 
-Writes a Markdown report (for reading and for Claude), an HTML one with charts, and CSVs for any
+Writes a Markdown report (plain text, easy to read and to search), an HTML one with charts, and CSVs for any
 tool. What to read, and its traps:
 
 1. **Survival:** mean, 95 % interval, spread and range per variant / policy / map / difficulty, and

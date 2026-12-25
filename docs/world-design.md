@@ -210,5 +210,5 @@ Values are in `config.gd`; this keeps the reasons.
   sends their theme, and are cleared for loot, then quiet for a while.
 - **Hints** (D27): no hover hints or markers; Info log lines only, including
   rumours when an unlock site awakens unfound.
-- **Not built** (as agreed): eruptions, oases, a travelling merchant on the
+- **Not built** (on purpose): eruptions, oases, a travelling merchant on the
   map, ships landing raiders on coasts.

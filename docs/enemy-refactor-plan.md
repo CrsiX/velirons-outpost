@@ -228,7 +228,7 @@ Each of these was found in the code; each would pass a quick reading and break s
    (about 5 minutes; `--out` appends, so start with a new file). Compare line by line by `run_id`,
    leaving out `when`, `rev` and `result.real_seconds` (and, in a step that changes an enemy's
    data, such as 12, `config_hash`). Baseline files
-   live in the scratchpad; a later session makes them again from the commit "Fixed lurking enemies walking through intact
+   live in the scratchpad; if they are gone, make them again from the commit "Fixed lurking enemies walking through intact
    gates" (it changed one of the four games) in a separate
    worktree.
 4. Add checks to `tests/enemy_bot.gd`, written against **today's** code:

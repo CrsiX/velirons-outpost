@@ -1,6 +1,6 @@
 # Map model: levels, layers and map types (design)
 
-**Status: agreed with the user, not built.** Until it is, the map works as
+**Status: agreed, not built.** Until it is, the map works as
 docs/world-design.md and docs/world-terrain-design.md say. This spec says what a map can
 consist of; the generator that makes such maps is a second spec, written after this one.
 Scope: the model for every map type, the **Desert** in full (§8), the **Volcanic** (§9), the **Coast** (§10), the **Highlands** (§11), the **Frozen** (§12), the **Temperate** (§13), the map
@@ -1100,11 +1100,11 @@ and the scenario docs are updated when this is built.
 
 ## 16. Open
 
-- The effect of each low plant, and the farm penalty below nine fertile tiles: a later session,
+- The effect of each low plant, and the farm penalty below nine fertile tiles: open,
   tried in the balancing bot once the model is being built.
 - Line of sight (§3.5): a spec of its own; the step-per-level rule holds until then.
 - The generator spec: the next spec, its own document.
-- **Left on purpose for later specs or sessions:**
+- **Left on purpose for later specs:**
   - When and what spawns from a chasm (§3.3), and falling into one, if ever (§3.4).
   - Replanting trees by foresters (§5); how a forester takes stumps, once they exist (§5.1).
   - Desert scenery such as wells and half-buried ruins (§8.6); jetties and piers on the Coast,
