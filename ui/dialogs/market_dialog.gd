@@ -538,8 +538,9 @@ func _update_head() -> void:
 	if m.worker != null:
 		trader = "[color=#%s]at the stall[/color]" % UiTheme.GOOD.to_html(false) if m.is_open() else "away"
 	var muted := UiTheme.MUTED.to_html(false)
+	var fs := status.get_theme_font_size("normal_font_size")
 	var parts: Array[String] = [
-		"[color=#%s]Guild's stock[/color] %d %s %d %s [color=#%s]/ %d[/color]" % [muted, int(m.stored), _img("icon_food"), int(m.stock_materials), _img("icon_materials"), muted, int(m.capacity())],
+		"[color=#%s]Guild's stock[/color] %d %s %d %s [color=#%s]/ %d[/color]" % [muted, int(m.stored), IconTokens.img("{food}", fs), int(m.stock_materials), IconTokens.img("{materials}", fs), muted, int(m.capacity())],
 		"[color=#%s]Next guild caravan[/color] %s" % [muted, "on its way" if inc else "%d s" % ceili(maxf(m.restock_timer, 0.0))],
 		"[color=#%s]Caravans on the road[/color] %d / %d" % [muted, road, m.caravan_cap()],
 		"[color=#%s]Guild tax[/color] %d%%" % [muted, roundi(m.tax() * 100.0)],
@@ -550,10 +551,6 @@ func _update_head() -> void:
 	var text := "      ".join(parts)
 	if status.text != text:
 		status.text = text
-
-
-func _img(art: String) -> String:
-	return "[img=16x16]res://art/%s.svg[/img]" % art
 
 
 ## Presses the details' button `i` (as built from details(selected) now).

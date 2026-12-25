@@ -4,7 +4,8 @@ extends RefCounted
 ## `{dmg}`, `{lvl}`, and an advancement's, an item's or a relic's icon
 ## (`{adv:<id>}`, `{item:<id>}`, `{relic:<id>}`). Texts hold the tokens; a
 ## RichTextLabel shows them as icons through `bbcode`, a RichButton by itself.
-## `plain_text` gives the words without icons, `text_width` the room they take.
+## `img` gives one token's icon, `plain_text` the words without icons,
+## `text_width` the room they take.
 
 ## The fixed tokens and the art each one draws.
 const ART := {"{gold}": "icon_gold", "{food}": "icon_food", "{materials}": "icon_materials", "{xp}": "icon_xp", "{hp}": "icon_hp", "{dmg}": "icon_dmg", "{lvl}": "icon_lvl"}
@@ -30,9 +31,16 @@ static func icon_size(token: String, font_size: int) -> int:
 static func bbcode(text: String, font_size: int) -> String:
 	var s := text.replace("[", "[lb]")
 	for tok in _tokens_in(s):
-		var px := icon_size(tok, font_size)
-		s = s.replace(tok, "[img=%dx%d]res://art/%s.svg[/img]" % [px, px, _art(tok)])
+		s = s.replace(tok, img(tok, font_size))
 	return s
+
+
+## The `[img]` BBCode of the icon one token draws in text of `font_size`, for
+## text that already holds BBCode of its own (`bbcode` would escape it).
+static func img(token: String, font_size: int) -> String:
+	assert(token in _tokens_in(token), "not an icon token: " + token)
+	var px := icon_size(token, font_size)
+	return "[img=%dx%d]res://art/%s.svg[/img]" % [px, px, _art(token)]
 
 
 ## Text with icon tokens as plain words. An advancement's, an item's or a
