@@ -209,7 +209,10 @@ func _test_dialog() -> void:
 	check(d.tree.nodes.size() == r.offered_in(AdvancementData.Category.ARMS).size(), "a node for each of the tab's advancements")
 	check((d.tree.centres["faster_attacks"] as Vector2).y > (d.tree.centres["more_damage"] as Vector2).y, "tier 1 is the bottom row")
 	check(d.tree.node_state("drill_2") == "not_yet" and (d.tree.nodes["drill_2"].get_node("Icon") as CanvasItem).material != null, "a node whose conditions aren't met is grey")
-	check(game.camera.arrow_filter.call(), "while it is open the arrow keys are the dialog's, not the view's")
+	var arrow_pans := await key_pans(KEY_UP)
+	check(not arrow_pans and AdvancementData.find(d.selected).tier == 2, "while it is open an arrow key is the dialog's, not the view's (%s, %s)" % [arrow_pans, d.selected])
+	check(await key_pans(KEY_A), "WASD still move the view")
+	d.select("better_targeting")
 	d.step(Vector2.UP)
 	check(AdvancementData.find(d.selected).tier == 2, "an arrow up: to the tier above (%s)" % d.selected)
 	d.show_tab(AdvancementData.Category.FRONTIER)
@@ -250,7 +253,7 @@ func _test_dialog() -> void:
 		and not (info["actions"] as Array).any(func(x: Dictionary) -> bool: return str(x["label"]).begins_with("Cancel")),
 		"the hall's panel: the research under way as text, no Cancel there")
 	d.close()
-	check(not game.camera.arrow_filter.call(), "closed: the arrows move the view again")
+	check(await key_pans(KEY_LEFT), "closed: the arrows move the view again")
 	d.last_tab = AdvancementData.Category.STRONGHOLD
 	game.hud.open_research()
 	check(d.tab == AdvancementData.Category.HEARTH and d.selected == "quick_feet", "it opens on the research under way")

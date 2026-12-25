@@ -11,6 +11,11 @@ const MIN_ZOOM := Config.CAMERA_MIN_ZOOM
 const MAX_ZOOM := Config.CAMERA_MAX_ZOOM
 const DRAG_THRESHOLD := Config.DRAG_THRESHOLD
 const WHEEL_BUTTONS: Array[MouseButton] = [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
+## The actions that pan the view (WASD and the arrows) and their directions.
+const PAN_KEYS: Dictionary[StringName, Vector2] = {
+	&"pan_left": Vector2.LEFT, &"pan_right": Vector2.RIGHT, &"pan_up": Vector2.UP, &"pan_down": Vector2.DOWN,
+	&"ui_left": Vector2.LEFT, &"ui_right": Vector2.RIGHT, &"ui_up": Vector2.UP, &"ui_down": Vector2.DOWN,
+}
 
 var bounds := Rect2()
 ## Zoom limits (the map editor zooms out further than the game), at the
@@ -25,9 +30,6 @@ var press_filter: Callable
 ## trackpad zoom / pan; if it returns true the pointer is over the UI (the
 ## dock), which keeps the scroll for itself, so the map neither zooms nor pans.
 var wheel_filter: Callable
-## Optional: while it returns true the arrow keys belong to the UI (the
-## research dialog's tree), so they don't move the view; WASD still do.
-var arrow_filter: Callable
 
 var _pressing := false
 var _dragging := false
@@ -44,6 +46,10 @@ var _last_pos := Vector2.ZERO
 var _repoint := false
 var _touches: Dictionary = {}  # index -> screen position
 var _pinch_dist := 0.0
+## The pan keys held down whose press reached the camera unhandled. A key the
+## UI took (typed into a text field, a dialog's arrows, Godot's focus
+## navigation) never pans the view, not even while it stays held.
+var _pan_keys: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -123,6 +129,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_clamp()
 	elif event is InputEventKey and event.is_action_pressed(&"ui_cancel", true):
 		cancelled.emit()
+	elif event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		# (a gamepad's d-pad and left stick are ui_left ... too)
+		for a: StringName in PAN_KEYS:
+			if event.is_action_pressed(a) and not a in _pan_keys:
+				_pan_keys.append(a)
 
 
 ## Losing focus or being paused (Android) may swallow a release: forget the
@@ -188,18 +199,15 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	var dir := Vector2.ZERO
-	var arrows: bool = not (arrow_filter.is_valid() and arrow_filter.call())
-	if Input.is_action_pressed(&"pan_left") or (arrows and Input.is_action_pressed(&"ui_left")):
-		dir.x -= 1
-	if Input.is_action_pressed(&"pan_right") or (arrows and Input.is_action_pressed(&"ui_right")):
-		dir.x += 1
-	if Input.is_action_pressed(&"pan_up") or (arrows and Input.is_action_pressed(&"ui_up")):
-		dir.y -= 1
-	if Input.is_action_pressed(&"pan_down") or (arrows and Input.is_action_pressed(&"ui_down")):
-		dir.y += 1
+	for i in range(_pan_keys.size() - 1, -1, -1):
+		if Input.is_action_pressed(_pan_keys[i]):
+			dir += PAN_KEYS[_pan_keys[i]]
+		else:
+			_pan_keys.remove_at(i)  # (its release went wherever it went)
 	if dir != Vector2.ZERO:
+		# Sign: A and Left together pan as fast as one of them.
 		# Real delta so panning speed ignores the game-speed setting.
-		position += dir.normalized() * Config.CAMERA_KEY_PAN * delta / Engine.time_scale / zoom.x
+		position += dir.sign().normalized() * Config.CAMERA_KEY_PAN * delta / Engine.time_scale / zoom.x
 		_clamp()
 
 
@@ -214,13 +222,14 @@ func zoom_at(screen_pos: Vector2, factor: float) -> void:
 	_clamp()
 
 
-## Forgets every press, drag and finger: the next press starts afresh.
+## Forgets every press, drag, finger and held pan key: the next press starts afresh.
 func _release_pointers() -> void:
 	_pressing = false
 	_dragging = false
 	_repoint = false
 	_touches.clear()
 	_pinch_dist = 0.0
+	_pan_keys.clear()
 
 
 func _clamp() -> void:

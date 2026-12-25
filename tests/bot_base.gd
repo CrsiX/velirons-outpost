@@ -93,6 +93,25 @@ func wait_until(cond: Callable, timeout: float) -> bool:
 	return true
 
 
+## Holds `key` down for a few frames through Input, as a player would (the
+## event goes through the UI first), then lets go: whether the game's view moved.
+func key_pans(key: Key) -> bool:
+	var cam := game.camera
+	cam.focus(cam.bounds.get_center())
+	var from := cam.position
+	var e := InputEventKey.new()
+	e.keycode = key
+	e.unicode = key + 32 if key >= KEY_A and key <= KEY_Z else 0  # (a letter types itself)
+	e.pressed = true
+	Input.parse_input_event(e)
+	await frames(3)
+	var up := e.duplicate() as InputEventKey
+	up.pressed = false
+	Input.parse_input_event(up)
+	await frames(2)
+	return cam.position != from
+
+
 ## A wait_until condition on `o`, which may be freed meanwhile: true once it is
 ## gone, or once `also` says so of it. (Calling a lambda whose captured object
 ## was freed is an engine error, so never capture `o` itself: this holds only a
