@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://brv7utf1lit4y" path="res://scripts/world/objects/treasure_loot.gd" id="1_2hs4n"]
 [ext_resource type="Script" uid="uid://dlo5uk2fll4gt" path="res://scripts/world/objects/treasure_data.gd" id="2_fv4hb"]
+[ext_resource type="Script" uid="uid://qqrgseolstsd" path="res://scripts/world/objects/object_placement.gd" id="9_place"]
 
 [sub_resource type="Resource" id="Resource_gaf8n"]
 script = ExtResource("1_2hs4n")
@@ -12,8 +13,14 @@ amount = Vector2i(30, 60)
 script = ExtResource("1_2hs4n")
 amount = Vector2i(20, 40)
 
+[sub_resource type="Resource" id="Resource_place"]
+script = ExtResource("9_place")
+grounds = Array[StringName]([&"grassland", &"heath", &"dry_soil"])
+near = Array[PackedStringArray]([PackedStringArray("woods")])
+
 [resource]
 script = ExtResource("2_fv4hb")
+placement = SubResource("Resource_place")
 display_name = "Overgrown ruins"
 description = "Old walls overgrown by the forest: building material and some gold."
 zones = Array[StringName]([&"oak", &"pine", &"heath"])

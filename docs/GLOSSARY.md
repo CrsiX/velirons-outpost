@@ -70,6 +70,7 @@ An entry says what the word means, how it differs from the words it could be con
 ## World
 - **Fog of war**: unexplored (black), explored (darkened), under surveillance (clear).
 - **Map object**: treasure, monster camp, unit-unlock site, ruined watchtower, mine, monster lair; hidden until found. `world-objects-design.md`
+- **Placement, near clause**: where a map object kind may stand: its grounds, levels and near clauses (all must hold, each one of several fixed surroundings such as a mountain foot or the sea), `ObjectPlacement`. `map-model-design.md §14.1`
 - **Item**: a single thing a village has, sells or trades: equipment or a relic, never both. `items-design.md`
 - **Relic**: an item that works just by the village having it, never worn; village-wide or map-wide. `Relics`, `items-design.md` §7
 - **Rumour** (tactical map): a "?" over a place the village hasn't found yet, shown by the Cartographer's chart; also the log line about an unlock site not found yet. `items-design.md` §7

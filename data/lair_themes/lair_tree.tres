@@ -1,9 +1,15 @@
 [gd_resource type="Resource" script_class="LairThemeData" format=3 uid="uid://bjo28eyj1bgbu"]
 
 [ext_resource type="Script" uid="uid://bbyxio34bxs2d" path="res://scripts/world/objects/lair_theme_data.gd" id="1_575id"]
+[ext_resource type="Script" uid="uid://qqrgseolstsd" path="res://scripts/world/objects/object_placement.gd" id="9_place"]
+
+[sub_resource type="Resource" id="Resource_place"]
+script = ExtResource("9_place")
+near = Array[PackedStringArray]([PackedStringArray("woods")])
 
 [resource]
 script = ExtResource("1_575id")
+placement = SubResource("Resource_place")
 display_name = "hollow tree"
 kinds = Array[StringName]([&"goblin", &"rat", &"spider_mother"])
 guards = Array[StringName]([&"goblin", &"goblin", &"goblin"])

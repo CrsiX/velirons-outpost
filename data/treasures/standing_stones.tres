@@ -2,13 +2,19 @@
 
 [ext_resource type="Script" uid="uid://brv7utf1lit4y" path="res://scripts/world/objects/treasure_loot.gd" id="1_lmpnj"]
 [ext_resource type="Script" uid="uid://dlo5uk2fll4gt" path="res://scripts/world/objects/treasure_data.gd" id="2_jy2yo"]
+[ext_resource type="Script" uid="uid://qqrgseolstsd" path="res://scripts/world/objects/object_placement.gd" id="9_place"]
 
 [sub_resource type="Resource" id="Resource_lihve"]
 script = ExtResource("1_lmpnj")
 amount = Vector2i(50, 90)
 
+[sub_resource type="Resource" id="Resource_place"]
+script = ExtResource("9_place")
+grounds = Array[StringName]([&"heath", &"gravel", &"bare_rock", &"tundra"])
+
 [resource]
 script = ExtResource("2_jy2yo")
+placement = SubResource("Resource_place")
 display_name = "Standing stones"
 description = "A ring of old stones. Gold, and sometimes a relic."
 zones = Array[StringName]([&"heath", &"hills"])

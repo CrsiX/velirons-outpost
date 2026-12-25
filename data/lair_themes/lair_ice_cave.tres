@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="LairThemeData" format=3 uid="uid://cg31ib210dgqd"]
+
+[ext_resource type="Script" uid="uid://bbyxio34bxs2d" path="res://scripts/world/objects/lair_theme_data.gd" id="1_6r5uq"]
+[ext_resource type="Script" uid="uid://qqrgseolstsd" path="res://scripts/world/objects/object_placement.gd" id="9_place"]
+
+[sub_resource type="Resource" id="Resource_place"]
+script = ExtResource("9_place")
+grounds = Array[StringName]([&"snow", &"ice"])
+near = Array[PackedStringArray]([PackedStringArray("mountain_foot", "cliff_foot")])
+
+[resource]
+script = ExtResource("1_6r5uq")
+placement = SubResource("Resource_place")
+display_name = "ice cave"
+kinds = Array[StringName]([&"orc", &"gargoyle"])
+guards = Array[StringName]([&"orc", &"orc", &"goblin"])
+order = 5

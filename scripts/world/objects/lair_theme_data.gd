@@ -13,6 +13,10 @@ extends Resource
 @export var kinds: Array[StringName] = []
 ## The enemy kinds standing guard by it when it wakes, one per guard.
 @export var guards: Array[StringName] = []
+## Where it may stand (docs/map-model-design.md §14.1, §14.3). Today's
+## generator still picks a theme by zone (Config.LAIRS), so a theme not named
+## there (the ice cave) is never generated yet.
+@export var placement: ObjectPlacement = null
 ## Its place in lists (the library).
 @export var order := 0
 

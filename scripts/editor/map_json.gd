@@ -837,7 +837,7 @@ class Reader:
 			if t == null or sz == null:
 				continue
 			var d := {"kind": kind, "tile": t, "size": sz}
-			if _object_fields(o, d, where):
+			if _object_fields(o, d, where, m.map_type):
 				by_id[id] = d
 		if not errors.is_empty():
 			return
@@ -867,8 +867,9 @@ class Reader:
 			o["guards"] = index_of[gid]
 			tr["guard"] = k
 
-	## The kind's own fields of object `o` into `d` (with the art); false on an error.
-	func _object_fields(o: Dictionary, d: Dictionary, where: String) -> bool:
+	## The kind's own fields of object `o` into `d` (with the art), on a map of
+	## type `map_type` (a camp's default monsters); false on an error.
+	func _object_fields(o: Dictionary, d: Dictionary, where: String, map_type: String) -> bool:
 		var n := errors.size()
 		match str(d["kind"]):
 			TREASURE:
@@ -882,7 +883,7 @@ class Reader:
 				d["tier"] = _tier(o.get("tier"), where + ".tier")
 				d["guards"] = whole(o.get("guards"), where + ".guards")
 				var tier: int = d["tier"] if d["tier"] != null else 1
-				var mons: Variant = o.get("monsters", Config.CAMP_MONSTERS[clampi(tier, 1, 3) - 1])
+				var mons: Variant = o.get("monsters", MapTypeData.camp_roster(map_type, tier))
 				var list: Array = []
 				if not (mons is Array):
 					err(where + ".monsters", "must be a list of enemy kinds")

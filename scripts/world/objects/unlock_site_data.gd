@@ -19,6 +19,9 @@ extends Resource
 @export var wave := 0
 ## How far from a village the generator puts it, in tiles (from x to y).
 @export var distance := Vector2.ZERO
+## Where it may stand (docs/map-model-design.md §14.1, §14.4); not read by
+## today's generator yet.
+@export var placement: ObjectPlacement = null
 ## How long the hero spends there to unlock the unit, in seconds.
 @export var visit_time := 0.0
 ## The log's line, at its wave, for a player who hasn't found one yet (also

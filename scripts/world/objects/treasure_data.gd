@@ -11,10 +11,18 @@ extends Resource
 ## What the library says of it.
 @export var description := ""
 ## The zones it is found in (none: anywhere); "beach" and "hills" are the
-## generator's beaches and high ground.
+## generator's beaches and high ground. Today's generator places by these
+## until it reads `placement`.
 @export var zones: Array[StringName] = []
-## How often the generator picks it among the kinds that fit a spot.
+## Where it may stand (docs/map-model-design.md §14.1, §14.2); null for a
+## campaign place, which only its map file puts.
+@export var placement: ObjectPlacement = null
+## How often the generator picks it among the kinds that fit a spot; 0: never
+## (a kind the generator doesn't place yet).
 @export var weight := 0.0
+## The lowest tier of the spots it is found at (§14.2: an item-giving kind
+## only at tier 2 and 3).
+@export var min_tier := 1
 ## How long the hero loots it, in seconds.
 @export var loot_time := 0.0
 ## What it holds, rolled in this order (Config.TREASURE_TIER_SCALE scales it).
@@ -23,6 +31,14 @@ extends Resource
 @export var alt_loot: Array[TreasureLoot] = []
 ## A tier-2 or -3 one may hold a relic instead (Config.RELIC_MAX a map).
 @export var may_hold_relic := false
+## It holds one ordinary item for the hero from `item_slot` and nothing else,
+## never a relic (§14.2: the frozen warrior, the lost weapon). That is the rule
+## the generator will follow once it places these kinds: their item then counts
+## toward Config.ITEM_SOURCES_TREASURE_MAX. A placed treasure's `equipment`
+## reward pays gold where items are off (Treasure.setup_object).
+@export var holds_item := false
+## The slot its item is from; only where `holds_item`.
+@export var item_slot := ItemData.Slot.WEAPON
 ## A campaign place, put by its map file: never generated, not in the library.
 @export var campaign := false
 ## What its panel says if it is a landmark, never looted (the throne hall);
@@ -32,6 +48,12 @@ extends Resource
 @export var order := 0
 
 static var _table: DataTable
+
+
+## Whether today's generator places it: not a campaign place, and picked at
+## all (`weight`).
+func generated() -> bool:
+	return not campaign and weight > 0.0
 
 
 ## The range of `kind` in its loot (ZERO if it holds none).

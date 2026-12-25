@@ -421,7 +421,8 @@ static func _enemy(kind: StringName) -> Dictionary:
 	var lairs := PackedStringArray()
 	for id in LairThemeData.ids():
 		var th := LairThemeData.find(id)
-		if kind in th.kinds:
+		# Only the themes today's generator places (Config.LAIRS).
+		if kind in th.kinds and String(id) in Config.LAIRS.values():
 			lairs.append(th.display_name)
 	if not lairs.is_empty():
 		f.append("Comes out of monster lairs: %s" % ", ".join(lairs))
@@ -844,7 +845,7 @@ static func _places() -> Array[Dictionary]:
 	var scale_top: float = Config.TREASURE_TIER_SCALE[-1]
 	for kind in TreasureData.ids():
 		var t := TreasureData.find(kind)
-		if t.campaign:
+		if not t.generated():
 			continue
 		var f := PackedStringArray()
 		f.append("Found %s" % _zones_text(t.zones))
@@ -860,10 +861,13 @@ static func _places() -> Array[Dictionary]:
 		"text": "Rare finds in some treasures and lairs, and at the marketplace. Every relic is on the Relics page.",
 		"facts": PackedStringArray(["At most %d in a map's treasures" % Config.RELIC_MAX, "A cleared lair's loot: a relic %d %% of the time" % roundi(Config.LAIR_RELIC_CHANCE * 100.0)])})
 	var camp := PackedStringArray()
-	for i in Config.CAMP_MONSTERS.size():
+	# Every map type's camps have the same monsters today: the default type's are shown.
+	var default_type := MapTypeData.find(StringName(MapTypeData.first()))
+	for i in Config.CAMP_CHANCE.size():
 		if Config.CAMP_CHANCE[i] <= 0.0:
 			continue
-		camp.append("Tier %d treasures (%d %% of them): %s" % [i + 1, roundi(Config.CAMP_CHANCE[i] * 100.0), _kind_names(Config.CAMP_MONSTERS[i])])
+		var kinds := default_type.camp_roster_of(i + 1)
+		camp.append("Tier %d treasures (%d %% of them): %s" % [i + 1, roundi(Config.CAMP_CHANCE[i] * 100.0), _kind_names(kinds)])
 	camp.append("Its monsters have %d %% more HP than wave enemies" % roundi((Config.CAMP_HP_SCALE - 1.0) * 100.0))
 	camp.append("Killed monsters stay dead, so a failed attack isn't wasted")
 	out.append({"name": "Monster camp", "art": "camp",

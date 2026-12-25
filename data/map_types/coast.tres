@@ -11,4 +11,5 @@ coast_edges = Vector2i(1, 2)
 lakes = 0.7
 mountains = 0.8
 piece_material = &"limestone"
+camp_rosters = Array[PackedStringArray]([PackedStringArray("goblin", "goblin"), PackedStringArray("goblin", "goblin", "orc"), PackedStringArray("goblin", "orc", "orc", "witch")])
 order = 2

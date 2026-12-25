@@ -18,6 +18,7 @@ from .terrain import (
     bridge, tile_ash, tile_foam, tile_ford, tile_forest_oak, tile_grass_dark, tile_heath, tile_lava,
     tile_meadow, tile_road_pass, tile_sand, tile_shallow, tile_swamp, tile_water,
 )
+from .treasures_map_model import map_model_treasures
 from .units import miner
 
 
@@ -418,6 +419,7 @@ def biome_art():
     _save_pair(standing_stones(), standing_stones(True), "standing_stones", "standing_stones_looted")
     _save_pair(shipwreck(), shipwreck(True), "shipwreck", "shipwreck_looted")
     _save_pair(dragon_bones(), dragon_bones(True), "dragon_bones", "dragon_bones_looted")
+    map_model_treasures()
     _save_pair(camp(), camp(True), "camp", "camp_cleared")
     _save_pair(stone_circle(), stone_circle(True), "stone_circle", "stone_circle_awake")
     _save_pair(mage_tower(), mage_tower(True), "mage_tower_ruin", "mage_tower_awake")
@@ -426,6 +428,8 @@ def biome_art():
     mine()
     lair_cave()
     lair_cave(big=True)
+    lair_cave(ice=True)
+    lair_cave(big=True, ice=True)
     lair_tree()
     lair_ruin()
     lair_ruin(big=True)
