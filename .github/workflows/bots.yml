@@ -120,8 +120,10 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-  # gdlint over every GDScript file (tests/lint.sh, rules in .gdlintrc). It
-  # needs no Godot, so it starts at once; a finding fails the run like a bot.
+  # gdlint over every GDScript file, flake8 over every Python file and
+  # shellcheck over every shell script (tests/lint.sh, rules in .gdlintrc and
+  # .flake8). It needs no Godot, so it starts at once. A gdlint finding fails
+  # the run like a bot; flake8's and shellcheck's are warning annotations only.
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -132,8 +134,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install gdtoolkit
-        run: pip install gdtoolkit==4.5.0
+      - name: Install gdtoolkit, flake8 and shellcheck
+        run: pip install gdtoolkit==4.5.0 flake8==7.5.0 shellcheck-py==0.12.0.1
 
       - name: Lint
         run: tests/lint.sh

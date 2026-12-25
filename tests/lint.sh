@@ -1,5 +1,7 @@
 #!/bin/bash
-# Runs gdlint over every GDScript file in the project, checks that every
+# Runs gdlint over every GDScript file in the project, flake8 over every
+# Python file and shellcheck over every shell script (.flake8, the style in
+# .claude/rules/other-code-styles.md), checks that every
 # scene, resource and script has its UID in git and every scene node an ID,
 # that no game or tool script compares a kind or a civilian role with a
 # quoted id, and that
@@ -9,17 +11,21 @@
 #   tests/lint.sh                     # all of scripts/, ui/, tests/ and tools/
 #   tests/lint.sh scripts/buildings   # only this path
 #   GDLINT=~/.local/bin/gdlint tests/lint.sh
+#   FLAKE8=venv/bin/flake8 SHELLCHECK=venv/bin/shellcheck tests/lint.sh
 #
-# gdlint comes from gdtoolkit, which is a Python package:
+# gdlint comes from gdtoolkit, flake8 and shellcheck from Python packages too
+# (shellcheck-py ships the shellcheck binary):
 #
-#   pip install gdtoolkit==4.5.0
+#   pip install gdtoolkit==4.5.0 flake8==7.5.0 shellcheck-py==0.12.0.1
 #
 # It reads .gdlintrc in the project root, so what counts as a problem is the
 # same here as in the editor and in CI. Note that it checks style and shape
 # only: GDScript's types are the engine's job, and a type error shows up when
 # the bots run, not here.
 #
-# Exits 0 when nothing was found.
+# Exits 0 when nothing was found. flake8's and shellcheck's findings are
+# warnings only (printed, and annotations on GitHub Actions): they don't
+# change the exit code.
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
@@ -38,14 +44,67 @@ if [ -z "$GDLINT" ]; then
 	fi
 fi
 
+FLAKE8="${FLAKE8:-}"
+if [ -z "$FLAKE8" ]; then
+	if command -v flake8 >/dev/null 2>&1; then
+		FLAKE8=flake8
+	elif python3 -c "import flake8" >/dev/null 2>&1; then
+		FLAKE8="python3 -m flake8"
+	else
+		echo "flake8 not found. Install it with:  pip install flake8==7.5.0" >&2
+		exit 127
+	fi
+fi
+
+SHELLCHECK="${SHELLCHECK:-}"
+if [ -z "$SHELLCHECK" ]; then
+	if command -v shellcheck >/dev/null 2>&1; then
+		SHELLCHECK=shellcheck
+	else
+		echo "shellcheck not found. Install it with:  pip install shellcheck-py==0.12.0.1" >&2
+		exit 127
+	fi
+fi
+
 paths=("$@")
 if [ ${#paths[@]} -eq 0 ]; then
 	paths=(scripts ui tests tools)
+	# Python and shell files live outside those folders too (.github/scripts, build_conf).
+	other_paths=(.)
+else
+	other_paths=("${paths[@]}")
 fi
 
 echo "linting: ${paths[*]}"
 $GDLINT "${paths[@]}"
 rc=$?
+
+# Python and shell files in git or new and not ignored, under the given paths.
+mapfile -t other_files < <(git ls-files --cached --others --exclude-standard -- "${other_paths[@]}")
+mapfile -t py_files < <(printf '%s\n' "${other_files[@]}" | grep '\.py$')
+mapfile -t sh_files < <(printf '%s\n' "${other_files[@]}" | grep '\.sh$')
+# Their findings are warnings, not errors: printed, but they leave the exit
+# code alone while the older files still have some. On GitHub Actions each
+# finding becomes a warning annotation on its line instead.
+if [ ${#py_files[@]} -gt 0 ]; then
+	echo "flake8: ${#py_files[@]} Python files (warnings only)"
+	flake8_format='%(path)s:%(row)d:%(col)d: warning: %(code)s %(text)s'
+	if [ -n "${GITHUB_ACTIONS:-}" ]; then
+		flake8_format='::warning file=%(path)s,line=%(row)d,col=%(col)d,title=flake8 %(code)s::%(text)s'
+	fi
+	$FLAKE8 --format="$flake8_format" "${py_files[@]}" || echo "flake8: findings above are warnings only"
+fi
+if [ ${#sh_files[@]} -gt 0 ]; then
+	echo "shellcheck: ${#sh_files[@]} shell scripts (warnings only)"
+	if [ -n "${GITHUB_ACTIONS:-}" ]; then
+		# gcc format is "file:line:col: level: message [SCnnnn]".
+		$SHELLCHECK -f gcc "${sh_files[@]}" \
+			| sed -E 's/^([^:]+):([0-9]+):([0-9]+): [a-z]+: (.*) \[(SC[0-9]+)\]$/::warning file=\1,line=\2,col=\3,title=shellcheck \5::\4/'
+	else
+		$SHELLCHECK "${sh_files[@]}"
+	fi
+	[ "${PIPESTATUS[0]}" -eq 0 ] || echo "shellcheck: findings above are warnings only"
+fi
 
 # Every scene, resource and script has a fixed UID in the repo, and every
 # scene node a unique_id: what lacks one gets a random one at each export, so

@@ -1,0 +1,5 @@
+# Settings for flake8, run by tests/lint.sh over every Python file in git.
+# The style these check is in .claude/rules/other-code-styles.md.
+[flake8]
+max-line-length = 120
+exclude = .git,.godot,venv,__pycache__,exports,bin

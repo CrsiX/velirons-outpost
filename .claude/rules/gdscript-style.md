@@ -105,6 +105,7 @@ Inside each group public comes before private. Don't interleave constants with v
 
 ## What review looks for beyond lint
 
+- Readable over clever or short: plain steps and named locals beat a dense one-liner, a long ternary chain or a trick that saves a few lines. If a line needs a second read, split it.
 - One responsibility per script; a script that is really several things is split by architecture (what the player or the simulation sees as one thing), not by line count.
 - Public API is small, typed and documented; everything else is `_`.
 - No hard-coded tunables, colours or font sizes in code (CLAUDE.md, `ui.md`).
