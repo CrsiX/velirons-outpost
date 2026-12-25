@@ -38,9 +38,9 @@ static func every() -> Array[DataTable]:
 	return [
 		AdvancementData.table(), AttackData.table(), BuildingData.table(), CivilianData.table(),
 		DamageCategoryData.table(), DefenseClassData.table(), EnemyData.table(), EnemyFamilyData.table(),
-		HeroModeData.table(), ItemData.table(), LairThemeData.table(), MapTypeData.table(), MilitaryData.table(),
-		PieceMaterialData.table(), RelicData.table(), SummonData.table(), TreasureData.table(),
-		UnlockSiteData.table(), ZoneData.table(),
+		FluidData.table(), GroundData.table(), HeroModeData.table(), ItemData.table(), LairThemeData.table(),
+		MapTypeData.table(), MilitaryData.table(), PieceMaterialData.table(), PlantData.table(), RelicData.table(),
+		SummonData.table(), TreasureData.table(), UnlockSiteData.table(), ZoneData.table(),
 	]
 
 

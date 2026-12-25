@@ -81,7 +81,7 @@ static var _keys: Array[String] = []
 ## The table of every plant kind (data/plants/).
 static func table() -> DataTable:
 	if _table == null:
-		_table = DataTable.new("res://data/plants")
+		_table = DataTable.of("res://data/plants")
 		for id in _table.ids():
 			_keys.append(String(id))
 			_by_index.append(_table.find(id) as PlantData)
