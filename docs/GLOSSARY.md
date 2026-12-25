@@ -79,7 +79,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Slice**: a co-op village's part of the map. **Ownerless village**: a village on a map file nobody plays; it is ruins.
 - **Map type / zone**: Temperate, Highlands, Coast, Desert, Volcanic or Random; zones are meadow, woods, heath, steppe, swamp, ash land, city.
 - **Ground type**: what a tile is made of (sand, grassland, ...), under whatever covers it; a fluid tile keeps it as its bed. `GroundData` (`data/grounds/`), `map-model-design.md` §4 (the map does not use it yet).
-- **Fertility**: a ground type's factor for farming, from 0 to 1 (`GroundData.fertility`). `map-model-design.md` §4.1
+- **Fertility**: a ground type's factor for farming, from 0 to 1. `GroundData.fertility` (`data/grounds/`), `map-model-design.md` §4.1 (the map does not use it yet).
 - **Fluid**: water, salt water, sulfur water, hot spring, lava or tar, lying on a tile's ground at one of two depths (shallow, deep); **fresh water** is the plain water kind. `FluidData` (`data/fluids/`), `map-model-design.md` §6 (the map does not use it yet).
 - **Baked map**: a map saved beforehand for the title backdrop.
 
