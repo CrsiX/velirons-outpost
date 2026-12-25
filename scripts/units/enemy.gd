@@ -957,17 +957,14 @@ func start_lurk() -> void:
 	course = Course.LURK
 
 
-## A line about it for its target village's log, or every village's if it
-## has none. Not on a co-op client: the host logs it, and its log reaches the
+## A line about it for its target village's log; none for an enemy with no
+## target village (a camp or lair guard, a wild monster), as no village is
+## involved. Not on a co-op client: the host logs it, and its log reaches the
 ## clients. New enemy lines go through here (EnemyBehavior.note for a debug
 ## line).
 func log_event(level: EventLog.Level, text: String) -> void:
-	if game.is_client:
-		return
-	if is_instance_valid(target_village):
+	if not game.is_client and is_instance_valid(target_village):
 		target_village.events.add(level, text)
-	else:
-		game.log_all(level, text)
 
 
 ## Gives up (Waves: only enemies that can't get in are left of the wave):
