@@ -27,9 +27,9 @@ is built they move into `data/` and `config.gd` as usual, and this doc keeps onl
   densely covered by scrub looks like: a ground and a plant, not a type of its own.
 - **Tree stage**: sapling, young, grown, ancient, gigantic, felled_gigantic, dead, felled.
 - **Fluid**: water, lava and the like, with a depth. **Fresh water** is the plain water kind.
-- **Structure**: a fixed piece of scenery a map puts on a tile (a city's houses). It has no
-  HP and does nothing. It is not a **building** (players build those) and not a **map object**
-  (those you claim, loot or fight at).
+- **Structure**: a fixed piece of scenery a map puts on one tile or a block of tiles (a city's
+  houses, a volcano). It has no HP and does nothing. It is not a **building** (players build
+  those) and not a **map object** (those you claim, loot or fight at).
 - **Decoration**: a small, non-living, walkable thing on a tile (a boulder, bones). Only a
   look; a building clears it.
 - **Variant**: one of several looks of the same ground, plant or structure kind (sand drawn
@@ -37,7 +37,8 @@ is built they move into `data/` and `config.gd` as usual, and this doc keeps onl
 - **Island**: land connected without crossing any fluid; shallow water separates islands too,
   and a road over fluid doesn't join them. A **home island** is the one a village stands on
   (Coast).
-- **Landmark**: a large fixed feature of several tiles drawn as one piece, such as a volcano.
+- **Landmark**: a structure of several tiles drawn as one piece, such as a volcano. Only a
+  word for the large structures, not a kind of thing of its own (§4.2).
 - **Map type**: Temperate, Highlands, Coast, Desert, Volcanic, Frozen.
 
 These go into docs/GLOSSARY.md when the model is built, since the glossary describes the game
@@ -84,9 +85,12 @@ built on follows from them.
 **Loading checks every rule.** A map whose tiles break any rule of this model is refused when it
 loads (a map file, an edited or a converted map), never fixed or loaded with a warning. That
 covers, among others: chasm bridges (§3.4); every fixed piece of several tiles, such as a giant
-oak (§5), a structure, a landmark or a map object, whose tiles must be complete, fit together
-and stand on one level where the piece requires it; plants and decorations only on their listed
-grounds; plants, fluid and structure excluding each other; no fluid at +2. The generator and
+oak (§5), a structure or a map object, whose tiles must be complete, fit together
+and stand on one level where the piece requires it; plants, decorations and structures only on
+their listed grounds; plants, fluid and structure excluding each other; no fluid at +2; no
+plant, decoration or road on a mountain (+2) or a chasm (-2), except a chasm bridge's road
+(§3.4); no two road tiles sharing a side across a cliff (levels more than one apart), except
+along a chasm bridge. The generator and
 the editor only make maps that pass; the conversion of old maps (§15) must too.
 
 Why layers: today one zone bundles ground, trees and rules, so "scrub on sand" or "a sandy
@@ -217,13 +221,37 @@ For now, and possibly changed later:
 
 ### 4.2 Structures
 
-Scenery for cities first. More kinds can be added at any time.
+All fixed scenery, from a house to a volcano, is one kind of thing: a structure, held in the
+structure layer. More kinds can be added at any time. Each kind's data gives its footprint, the
+grounds it may stand on (checked on load, as for plants), the levels it needs, whether it blocks
+the way, and its number of variants.
 
-- **Houses**, whole and ruined (today's city houses on mountain tiles).
-- **City wall** sections: not a player's wall.
-- **Well, statue, fountain.** A fountain's water is drawn in its own basin: the tile holds no
-  fluid (no farm bonus, no lilies).
-- **Market stall, cart:** small, and walkable.
+- **One tile or a block.** A kind of one tile may stand beside others of its kind (a row of
+  houses, a city wall). A kind of several tiles (a **landmark**) fills its whole footprint in the
+  layer; its tiles stand on one level and carry one variant, and two pieces of the same such kind
+  never touch on a side, so the pieces are never ambiguous (the giant oak's rule, §5). It is
+  drawn as one piece.
+- **Blocking:** structures block the way unless their kind says otherwise.
+
+| Structure | Footprint | Blocks | Grounds | Where |
+|---|---|---|---|---|
+| House, ruined house | 1×1 | yes | cobbles, packed earth, flagstones, grassland; ruined also ash (charred) | city; charred ruins on the Volcanic (§9.6) |
+| City wall section | 1×1 | yes | cobbles, packed earth, flagstones, grassland, bare rock | city; not a player's wall |
+| Well, statue | 1×1 | yes | cobbles, packed earth, flagstones, grassland | city |
+| Fountain | 1×1 | yes | cobbles, flagstones | city; its water is drawn in its own basin: the tile holds no fluid (no farm bonus, no lilies) |
+| Market stall, cart | 1×1 | no | cobbles, packed earth, flagstones (cart also grassland) | city; small and walkable |
+| Ruined fishing hut | 1×1 | yes | sand | Coast (§10.5) |
+| Ruined croft | 1×1 | yes | grassland, heath | Highlands (§11.6) |
+| Ruined stone hut | 1×1 | yes | snow, tundra, gravel | Frozen (§12.6) |
+| Ruined farmstead | 1×1 | yes | grassland | Temperate (§13.6) |
+| Abandoned stable | 1×1 | yes | grassland | open grassland and meadows; its tile itself holds no plant (structures and plants exclude each other) |
+| Volcano | 3×3 | yes | cinder, bare rock; level +2 only | Volcanic (§9.4) |
+| Lighthouse ruin | 2×2 | yes | bare rock, gravel, sand, grassland | Coast, on a headland (§10.5) |
+| Hill-fort ruin | 3×3 | yes | grassland, heath, bare rock; upland only | Highlands (§11.6) |
+| Ruined watermill | 2×2 | yes | grassland, heath, river soil; any walkable level | Temperate, Highlands, on a river bank (§13.6) |
+| Ice-locked ship | 3×2 | yes | ice | Frozen, in pack ice (§12.6) |
+
+A ruined **site** in §7's counts is a cluster of one-tile ruins.
 
 ## 5. Plants
 
@@ -511,7 +539,7 @@ promises water.
 ### 9.5 Plants
 
 - Trees: pine and oak, only **dead** or **felled**, on about 6% of the land; charred on ash,
-  grey elsewhere. No living trees until reforestation exists.
+  grey elsewhere. Pine's and oak's grounds include ash, cooled lava and cinder for this. No living trees until reforestation exists.
 - Low plants: **fireweed** (ash, volcanic soil), **lava moss** (cooled lava, only far from heat:
   the mossy old lava), **ferns** (volcanic soil and cooled lava, only far from heat; grassland and mud on other
   map types), **sulfur grass tufts** (by hot springs), **meadow** (volcanic
@@ -652,12 +680,12 @@ The most slopes and cliffs of any type. Mountain passes are common.
 
 | Tree | Group | Grounds |
 |---|---|---|
-| Pine | needle | grassland, heath, gravel, dry soil |
-| Spruce | needle | grassland, heath, peat |
+| Pine | needle | grassland, heath, gravel, dry soil (on other map types also snow, tundra, ash, cooled lava, cinder: §9.5, §12.5) |
+| Spruce | needle | grassland, heath, peat (on the Frozen also snow, tundra: §12.5) |
 | Larch | needle | grassland, heath, gravel |
 | Birch | leaf | grassland, heath, peat, mud |
 | Rowan (mountain ash: small, red berries) | leaf | grassland, heath |
-| Oak | leaf | grassland, river soil (low glens) |
+| Oak | leaf | grassland, river soil (low glens); on the Volcanic also ash, cooled lava, cinder (§9.5) |
 
 - Low plants: **heather** (heath, peat), **bracken** (grassland, heath), **bilberry**
   (heath), **cotton grass** (peat, mud), **thistles** (grassland, dry soil), **moss** (bare
@@ -744,7 +772,8 @@ A crevasse is a chasm whose walls are drawn as ice; its bottom is the void, as e
 ### 12.5 Plants
 
 - Trees cover about **18%** of the walkable land, as needle woods (fir, spruce, pine) and
-  **dwarf birch** (leaf) on tundra. Every stage but sapling. **Snow-laden** is a look, like
+  **dwarf birch** (leaf) on tundra. Grounds: fir on snow, tundra, gravel, bare rock; spruce and
+  pine also on snow and tundra; dwarf birch on tundra and snow. Every stage but sapling. **Snow-laden** is a look, like
   burnt: a tree on snow is drawn with snow on it.
 - Low plants: **lichen** (bare rock, tundra), **arctic moss** and **cotton grass** (tundra,
   river soil), **crowberry** (tundra), **dwarf willow** scrub (tundra, gravel), **meadow**
@@ -925,7 +954,7 @@ and the scenario docs are updated when this is built.
   a half-finished map, passes the model rules.
 - JSON. Exactly the top-level keys `format` (the fixed string `velirons-outpost-map`),
   `version` (an integer, formerly `format_version`), `metadata`, `layers`, `villages`,
-  `objects`, `landmarks` and `spawns`.
+  `objects` and `spawns`.
 - `version` of this format is **9**, one step after today's 8.
 - `metadata` holds `name`, `map_type`, `origin`, `description` and `author`. `map_type` must
   name a known map type, since camp rosters and other defaults follow from it.
@@ -943,29 +972,30 @@ and the scenario docs are updated when this is built.
   characters mapped to the same value.
 - **Canonical layout:** keys in the order this section lists them, the layers in the order
   `level`, `ground`, `plants`, `fluid`, `structure`, `road`, `decor`, `slices`; one row string per line;
-  each building, object, landmark and spawn on one line; villages, buildings and objects
-  sorted by id, landmarks and spawns by position (row, then column); whole numbers as `1`,
+  each building, object and spawn on one line; villages, buildings and objects
+  sorted by id, spawns by position (row, then column); whole numbers as `1`,
   fractions in their shortest form (`0.4`). A file gets a 2-space indent; inside a save the
   same text is written without indent.
 - **Coordinates** `[x, y]` are grid space: x the column from the left, y the row from the top.
-  Every building, object and landmark is anchored at its top-left tile, its footprint from its
-  kind's data. Each wall, gate and wall-tower tile is a building of its own.
+  Every building and object is anchored at its top-left tile, its footprint from its
+  kind's data. A structure of several tiles is drawn into the structure layer over its whole
+  footprint (§4.2). Each wall, gate and wall-tower tile is a building of its own.
 - **Under buildings and objects:** their tiles keep their level and ground (the ground matters,
   e.g. a farm's fertility) but hold no plant, fluid, structure or decoration; road only under a
   gate. Objects never stand on a road; a lair's or mine's door joins the road beside it.
 - **Load rules vs generator rules:** loading checks what a file shows tile by tile (kinds on
   their grounds, layers excluding each other, levels, bridges, squares, footprints, spawn
-  tiles). Rules about the world's shape are the generator's alone and the editor may break
+  tiles, nothing but ground and structures on +2 and -2, no road across a cliff). Rules about the world's shape are the generator's alone and the editor may break
   them: "never on a river", "rivers never run uphill", "a lake is level", the rare-feature
   counts. In the editor water lilies may lie on any shallow fluid that isn't hot.
 - **Ids:** village ids are their own numbering (0..n-1); buildings and objects share the other;
-  landmarks and spawns have none, since nothing refers to them.
+  structures and spawns have none, since nothing refers to them.
 - **Import is strict:** an unknown key is refused. JSON's own freedoms are accepted (any
   whitespace and layout, keys in any order, a UTF-8 BOM, `\r\n`, whole numbers written as
   `2.0`). Export is canonical (fixed key order; the same map always gives the same bytes) and
   always writes every key. Import accepts these left out, with their default: `metadata`'s
   `description` and `author` (`""`) and `origin` (none: a hand-made map); a `variant`
-  sub-layer (0 where the layer's kind is set, `.` elsewhere); the `structure` and `decor` layers (empty); `objects`, `landmarks` and
+  sub-layer (0 where the layer's kind is set, `.` elsewhere); the `structure` and `decor` layers (empty); `objects` and
   `spawns` (empty); a building's `flip` (false), `upgrade`, `hp` and `construction` (1).
   Everything else is required.
 - A variant number too high for its kind wraps round on load (§2), never refused: a kind's
@@ -993,7 +1023,8 @@ and the scenario docs are updated when this is built.
     (species) has one, `.` where that is `.`; only `stage` is `.` for low plants. Anything else
     is refused.
   - `slices`: one mapping layer, no sub-layers, values are village ids, never `.` (every tile
-    belongs to a slice; slices can be edited by hand).
+    belongs to a slice; slices can be edited by hand). A map without villages has every tile in
+    slice 0: slice values run from 0 to the number of villages minus one, but 0 is always allowed.
 - `objects`: a top-level list, as today plus the new kinds, with `position` instead of `tile`.
   It holds every object still on the map: a looted treasure and a restored ruin (now a building
   of its village) are gone from it; a cleared camp, a lair (asleep or awake), a claimed mine and
@@ -1014,6 +1045,9 @@ and the scenario docs are updated when this is built.
   `{"id", "kind", "position", "flip", "material", "upgrade", "hp", "construction"}`; `flip`,
   `upgrade`, `hp` and `construction` may be left out on import (defaults below), export
   writes them all:
+  - `material`: optional. Written only for a kind that has materials today (walls, gates, wall
+    towers, huts, the town hall), and then required; a kind without materials (a farm) has one
+    look and no `material` key, and import refuses one there. More kinds get materials later.
   - `id`: an integer. **Buildings and objects share one id space**: no id appears twice in a
     file (the loader checks). A new id is the highest in use plus one, so a number freed by
     something removed may be used again later; a save writes its map and its game state
@@ -1030,10 +1064,9 @@ and the scenario docs are updated when this is built.
     the building's `id`. Units are never in the map, a scenario's garrison included.
   - **No building is without an owner**: each nests under one village. Whatever anyone may
     claim is a map object (a ruin, a mine, an unlock site), never an ownerless building.
-- `landmarks`: a top-level list of `{"kind", "position"` (top-left)`, "variant"}`, replacing
-  today's `volcanoes`; the footprint comes from the kind's data. Every layer must agree with
-  it: all its tiles on the same level, with a ground, and nothing else (no plant, fluid,
-  structure, road, decoration, object or spawn).
+- **Structures** of several tiles (§4.2) replace today's `volcanoes`. Their tiles hold their
+  level and ground and nothing else of the exclusive layers (no plant or fluid, as for every
+  structure), and no road, decoration, building, object or spawn.
 - **One map format, one reader and writer** (`MapJson`). A save carries its map as this JSON
   text in its compressed body (the header stays small for the save list); co-op sends it to
   clients the same way; the baked title maps become such files. `MapData.to_bytes` and
@@ -1060,7 +1093,7 @@ and the scenario docs are updated when this is built.
   dead trees in ash land become dead pines.
 - The file's other parts: a village's `pieces` become `buildings` (finished, full HP, upgrade
   1 unless the old file says otherwise), the villages' spawn lists and `water_spawns` become
-  `spawns`, `volcanoes` become `landmarks`; `crossings`, `beach`, `village_links` and lagoons
+  `spawns`, `volcanoes` become volcano structures; `crossings`, `beach`, `village_links` and lagoons
   go (derived or dropped).
 
 ## 16. Open
