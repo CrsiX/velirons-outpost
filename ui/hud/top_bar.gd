@@ -21,8 +21,6 @@ signal failed(error: String)
 
 ## The speed button's icon for each of Game.SPEEDS.
 const SPEED_ICONS: Array[String] = ["icon_play", "icon_fast", "icon_fastest", "icon_pause"]
-## Seconds between refreshes (the countdown, the food rate).
-const TICK := 0.25
 
 ## The rows' separation; on narrow screens tighter, then tighter still (fit).
 @export var roomy_separation := 16
@@ -34,6 +32,7 @@ var ended := false
 
 var _game: Game
 var _village: Village
+## Seconds until the next refresh (the countdown, the food rate).
 var _tick := 0.0
 
 @onready var box: BoxContainer = %Box
@@ -164,7 +163,7 @@ func _process(delta: float) -> void:
 		_shrink()
 	_tick -= delta
 	if _tick <= 0.0:
-		_tick = TICK
+		_tick = Config.UI_REFRESH
 		refresh()
 
 

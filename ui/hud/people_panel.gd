@@ -11,8 +11,6 @@ signal failed(error: String)
 signal retired(who: String)
 
 const RowScene := preload("res://ui/hud/person_row.tscn")
-## Seconds between refreshes while open (what they do and their HP change all the time).
-const TICK := 0.25
 
 ## The list's height: the room below the top bar less this (the panel's own head
 ## and the rebuild button), between these two.
@@ -28,6 +26,8 @@ var _village: Village
 var _confirm: ConfirmDialog
 ## The villagers the rows were made for (instance ids); rebuilt when it changes.
 var _signature := ""
+## Seconds until the next refresh while open (what they do and their HP change
+## all the time).
 var _tick := 0.0
 
 @onready var title: Label = %Title
@@ -80,7 +80,7 @@ func fit(top: float, room: float) -> void:
 func _process(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0.0 and visible:
-		_tick = TICK
+		_tick = Config.UI_REFRESH
 		refresh()
 
 

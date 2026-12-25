@@ -93,8 +93,6 @@ var _through_timer := 0.0
 ## {"unit", "from" (post), "start" (screen pos), "active" (dragging yet)}.
 var _udrag: Dictionary = {}
 const NO_TILE := Vector2i(-1, -1)
-## Dragging a building with a finger, it shows this far above it (px).
-const DRAG_LIFT := 70.0
 var game_over := false
 ## Every village in the game (one in single player).
 var villages: Array[Village] = []
@@ -424,7 +422,7 @@ func _process(delta: float) -> void:
 	clock += delta
 	_info_timer -= delta
 	if _info_timer <= 0.0:
-		_info_timer = Config.INFO_PANEL_REFRESH
+		_info_timer = Config.UI_REFRESH
 		_refresh_info()
 	_through_timer -= delta / maxf(Engine.time_scale, 0.001)
 	if _through_timer <= 0.0 and (selected != null or selected_unit != null):
@@ -520,7 +518,7 @@ func select(b: Building) -> void:
 	else:
 		world.overlay.show_selection(b.tiles())
 	hud.show_info(building_info(b))
-	_info_timer = Config.INFO_PANEL_REFRESH
+	_info_timer = Config.UI_REFRESH
 	_show_through()
 
 
@@ -661,7 +659,7 @@ func pending_screen_pos() -> Vector2:
 ## Over the map while a Build entry is dragged: the building shows where it
 ## would go. A finger hides what's under it, so then it goes a bit above.
 func drag_build_tile(screen_pos: Vector2) -> Vector2i:
-	var lift := Vector2(0, -DRAG_LIFT) if Layout.touch else Vector2.ZERO
+	var lift := Vector2(0, -Config.DRAG_LIFT) if Layout.touch else Vector2.ZERO
 	return Iso.to_tile(camera.screen_to_world(screen_pos + lift))
 
 
@@ -721,7 +719,7 @@ func select_unit(unit: MilitaryUnit) -> void:
 		world.overlay.show_selection(p.tiles())
 	events.debug("select %s on %s" % [unit.label(), p.label()])
 	hud.show_info(unit_info(unit))
-	_info_timer = Config.INFO_PANEL_REFRESH
+	_info_timer = Config.UI_REFRESH
 	_show_through()
 
 

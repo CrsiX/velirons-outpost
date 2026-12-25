@@ -6,10 +6,9 @@ extends RichButton
 
 ## The button's tint while she is down.
 const DOWN_TINT := Color(1, 0.55, 0.5)
-## Seconds between refreshes while shown (XP and health change all the time).
-const TICK := 0.25
 
 var _hero: Hero
+## Seconds until the next refresh while shown (XP and health change all the time).
 var _tick := 0.0
 
 ## Her health, drawn along the bottom of the button.
@@ -41,7 +40,7 @@ func refresh() -> void:
 func _process(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0.0 and is_visible_in_tree():
-		_tick = TICK
+		_tick = Config.UI_REFRESH
 		refresh()
 
 

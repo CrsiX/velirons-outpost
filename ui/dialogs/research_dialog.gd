@@ -16,9 +16,6 @@ signal acted
 
 const TabScene := preload("res://ui/dialogs/research_tab.tscn")
 const DetailsScene := preload("res://ui/dialogs/research_details.tscn")
-## Seconds between looks at what the research shows while open (a hall
-## devastated, a deed done: nothing signals those).
-const TICK := 0.25
 
 ## The details' width beside the tree (landscape), and the dialog's width in
 ## portrait at most.
@@ -39,6 +36,8 @@ var _game: Game
 var _village: Village
 var _confirm: ConfirmDialog
 var _shown := ""  # what the tree and details were built from (_state)
+## Seconds until it next looks at what the research shows while open (a hall
+## devastated, a deed done: nothing signals those).
 var _tick := 0.0
 
 @onready var tabs_box: HBoxContainer = %Tabs
@@ -171,7 +170,7 @@ func _process(delta: float) -> void:
 	details.update_bar(research())
 	_tick -= delta
 	if _tick <= 0.0:
-		_tick = TICK
+		_tick = Config.UI_REFRESH
 		refresh()
 
 

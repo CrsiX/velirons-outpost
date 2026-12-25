@@ -15,9 +15,6 @@ signal failed(error: String)
 ## Go to hero: the view moves to her (Hud.go_to_hero).
 signal go_to_hero_requested
 
-## Seconds between refreshes while open (HP, status and training change all the time).
-const TICK := 0.25
-
 ## Hero.Mode -> its button (keyed, so a new or reordered mode can't pick another's).
 var mode_buttons: Dictionary[Hero.Mode, Button] = {}
 ## ItemData.Slot -> its button.
@@ -25,6 +22,8 @@ var slot_buttons: Dictionary[ItemData.Slot, Button] = {}
 
 var _game: Game
 var _village: Village
+## Seconds until the next refresh while open (HP, status and training change all
+## the time).
 var _tick := 0.0
 
 @onready var name_label: Label = %NameLabel
@@ -91,7 +90,7 @@ func close() -> void:
 func _process(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0.0 and visible:
-		_tick = TICK
+		_tick = Config.UI_REFRESH
 		refresh()
 
 
