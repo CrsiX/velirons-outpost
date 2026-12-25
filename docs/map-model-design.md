@@ -772,7 +772,7 @@ A crevasse is a chasm whose walls are drawn as ice; its bottom is the void, as e
 ### 12.5 Plants
 
 - Trees cover about **18%** of the walkable land, as needle woods (fir, spruce, pine) and
-  **dwarf birch** (leaf) on tundra. Grounds: fir on snow, tundra, gravel, bare rock; spruce and
+  **dwarf birch** (leaf) on tundra. Grounds: fir on snow, tundra, gravel; spruce and
   pine also on snow and tundra; dwarf birch on tundra and snow. Every stage but sapling. **Snow-laden** is a look, like
   burnt: a tree on snow is drawn with snow on it.
 - Low plants: **lichen** (bare rock, tundra), **arctic moss** and **cotton grass** (tundra,
@@ -1090,7 +1090,8 @@ and the scenario docs are updated when this is built.
   (steppe becomes sand, oak woods become grassland with oaks, and so on). A city's houses on
   mountain tiles become house structures on level-0 cobbles. Old decorations split: cacti and
   reeds become plants; boulders, lava rock, charred stumps and city rubble become decorations;
-  dead trees in ash land become dead pines.
+  dead trees in ash land become dead pines, in steppe (sand) dead desert ironwood, in swamp
+  (mud) dead willow.
 - The file's other parts: a village's `pieces` become `buildings` (finished, full HP, upgrade
   1 unless the old file says otherwise), the villages' spawn lists and `water_spawns` become
   `spawns`, `volcanoes` become volcano structures; `crossings`, `beach`, `village_links` and lagoons

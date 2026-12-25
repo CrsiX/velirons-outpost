@@ -35,6 +35,8 @@ var rows: Array[Dictionary] = []
 
 func _run() -> void:
 	_test_context()
+	_test_ground_and_fluid_tables()
+	_test_plant_table()
 	_test_map_data()
 	_test_determinism()
 	_test_pathing()
@@ -47,6 +49,140 @@ func _run() -> void:
 
 
 # --- the generator's building blocks ------------------------------------------------------------
+
+## The ground and fluid tables (docs/map-model-design.md §4, §6): every kind
+## the doc names loads, every art they name exists, and the layer index finds
+## each kind again.
+func _test_ground_and_fluid_tables() -> void:
+	var grounds: Array[StringName] = [
+		&"grassland", &"river_soil", &"dry_soil", &"heath", &"mud", &"peat", &"tundra",
+		&"packed_earth", &"red_earth", &"sand", &"gravel", &"bare_rock", &"coral", &"salt_flat",
+		&"cracked_clay", &"ash", &"cooled_lava", &"molten_rock", &"volcanic_soil", &"cinder",
+		&"sulfur_crust", &"snow", &"ice", &"cobbles", &"flagstones",
+	]
+	for id in grounds:
+		check(GroundData.exists(id), "ground %s (§4) is in data/grounds/" % id)
+	check(GroundData.count() == GroundData.ids().size(), "every ground has a layer index")
+	for id in GroundData.ids():
+		var g := GroundData.find(id)
+		check(g.display_name != "", "ground %s: has a display name" % id)
+		check(g.fertility >= 0.0 and g.fertility <= 1.0, "ground %s: fertility within 0 to 1" % id)
+		check(_arts_exist(g.arts), "ground %s: its arts exist" % id)
+		check(g.variant_names.is_empty() or g.variant_names.size() == g.arts.size(), "ground %s: a name for each variant, or none" % id)
+		for axis in ["x", "y"]:
+			check(ArtManifest.SPRITES.has("bridge_%s_%s" % [g.bridge_style, axis]), "ground %s: its bridge style has %s art" % [id, axis])
+		var i := GroundData.index_of(String(id))
+		check(GroundData.at(i) == g and GroundData.id_at(i) == String(id), "ground %s: found again by its layer index" % id)
+	var named := {&"gravel": ["", "shingle"], &"bare_rock": ["", "limestone", "mossy", "sandstone"], &"cooled_lava": ["", "obsidian"]}
+	for id: StringName in named:
+		check(Array(GroundData.find(id).variant_names) == named[id], "ground %s: its named variants of §4" % id)
+	check(GroundData.ids().all(func(id: StringName) -> bool: return GroundData.find(id).slippery == (id == &"ice")), "only ice is slippery (§12.3)")
+
+	var fluids: Array[StringName] = [&"water", &"salt_water", &"sulfur_water", &"hot_spring", &"lava", &"tar"]
+	for id in fluids:
+		check(FluidData.exists(id), "fluid %s (§6) is in data/fluids/" % id)
+	check(FluidData.DEPTHS.size() == 2, "every fluid has two depths")
+	check(FluidData.count() == FluidData.ids().size(), "every fluid has a layer index")
+	for id in FluidData.ids():
+		var f := FluidData.find(id)
+		check(f.display_name != "", "fluid %s: has a display name" % id)
+		for depth in FluidData.DEPTHS.size():
+			check(_arts_exist(f.arts(depth)), "fluid %s: its %s arts exist" % [id, FluidData.DEPTHS[depth]])
+		var i := FluidData.index_of(String(id))
+		check(FluidData.at(i) == f and FluidData.id_at(i) == String(id), "fluid %s: found again by its layer index" % id)
+	var lava := FluidData.find(&"lava")
+	check(lava.burns and not lava.passable(0) and not lava.passable(1), "lava burns and is impassable at both depths")
+
+
+## The plant table (docs/map-model-design.md §5 and every map type's plants):
+## every species and low plant the doc names, their grounds in data/grounds/,
+## their arts, the tree stages and what blocks at each.
+func _test_plant_table() -> void:
+	var trees: Array[StringName] = [
+		&"oak", &"beech", &"birch", &"willow", &"wild_apple", &"pine", &"spruce", &"larch", &"rowan", &"fir",
+		&"dwarf_birch", &"date_palm", &"desert_ironwood", &"coconut_palm", &"casuarina", &"mangrove",
+	]
+	var lows: Array[StringName] = [
+		&"meadow", &"flower_field", &"scrub", &"cactus", &"reeds", &"desert_grass", &"sulfur_grass",
+		&"frost_grass", &"heather", &"bracken", &"bilberry", &"cotton_grass", &"thistles", &"moss", &"ferns",
+		&"fireweed", &"lava_moss", &"sea_purslane", &"beach_naupaka", &"beach_morning_glory", &"dune_grass",
+		&"lichen", &"arctic_moss", &"crowberry", &"dwarf_willow",
+	]
+	for id in trees:
+		check(PlantData.exists(id) and PlantData.find(id).is_tree, "tree %s (§5) is in data/plants/" % id)
+	for id in lows:
+		check(PlantData.exists(id) and not PlantData.find(id).is_tree, "low plant %s (§5) is in data/plants/" % id)
+	check(PlantData.count() == PlantData.ids().size(), "every plant has a layer index")
+	var stages: Array[StringName] = [
+		&"sapling", &"young", &"grown", &"ancient", &"gigantic", &"felled_gigantic", &"dead", &"felled",
+	]
+	check(PlantData.STAGES == stages, "the tree stages of §1, in order")
+	check(Config.TREE_STAGE_WOOD.keys() == Array(stages), "every tree stage has its wood share in Config")
+	check(Config.TREE_STAGE_WOOD[&"grown"] == 1.0, "a grown tree gives today's wood")
+	for id in PlantData.ids():
+		var p := PlantData.find(id)
+		check(p.display_name != "", "plant %s: has a display name" % id)
+		check(not p.grounds.is_empty(), "plant %s: lists its grounds" % id)
+		var known := p.grounds.all(func(g: StringName) -> bool: return GroundData.exists(g))
+		check(known, "plant %s: its grounds are in data/grounds/" % id)
+		var named := p.variant_names.is_empty() or p.variant_names.size() == p.variants()
+		check(named, "plant %s: a name for each variant, or none" % id)
+		var i := PlantData.index_of(String(id))
+		var found := PlantData.at(i) == p and PlantData.id_at(i) == String(id)
+		check(found, "plant %s: found again by its layer index" % id)
+		if not p.is_tree:
+			check(_arts_exist(p.arts), "low plant %s: its arts exist" % id)
+			check(p.walk > 0.0 and p.walk <= 1.0, "low plant %s: walkable" % id)
+			check(not p.blocks(0), "low plant %s: never blocks" % id)
+			continue
+		check(p.group in PlantData.GROUPS or p.group == &"", "tree %s: its group is one of GROUPS" % id)
+		check(p.chop_time > 0.0, "tree %s: has a chop time" % id)
+		check(ArtManifest.SPRITES.has(p.floor_art), "tree %s: its floor art exists" % id)
+		var own := p.stand_in_stages.all(func(s: StringName) -> bool: return p.stage_arts.has(s))
+		check(own, "tree %s: stand-ins only for its stages" % id)
+		for s in PlantData.STAGES.size():
+			var stage := PlantData.STAGES[s]
+			var giant := stage in PlantData.GIANT_STAGES
+			var allowed := not giant or not p.giant_sizes.is_empty()
+			check(p.allows_stage(s) == allowed, "tree %s: giant stages only with giant sizes (%s)" % [id, stage])
+			check(p.blocks(s) == (stage != &"sapling"), "tree %s: blocks at %s as §5's table says" % [id, stage])
+			if p.allows_stage(s):
+				var arts: Array[String] = []
+				arts.assign(p.stage_arts.get(stage, PackedStringArray()))
+				check(_arts_exist(arts), "tree %s: its %s arts exist" % [id, stage])
+			else:
+				check(not p.stage_arts.has(stage), "tree %s: no arts for the %s stage it can't have" % [id, stage])
+	for id in PlantData.ids():
+		var sizes: Array[int] = []
+		if id == &"oak":
+			sizes.append(2)
+		check(PlantData.find(id).giant_sizes == sizes, "plant %s: only the oak has giants, 2x2 (§5)" % id)
+	var groups: Dictionary[StringName, StringName] = {
+		&"oak": &"leaf", &"beech": &"leaf", &"birch": &"leaf", &"willow": &"leaf", &"wild_apple": &"leaf",
+		&"rowan": &"leaf", &"dwarf_birch": &"leaf", &"pine": &"needle", &"spruce": &"needle", &"larch": &"needle",
+		&"fir": &"needle",
+	}
+	for id in groups:
+		var group := PlantData.find(id).group
+		check(group == groups[id], "tree %s: in the %s group (§11.4, §12.5, §13.5)" % [id, groups[id]])
+	# A few of the doc's decided grounds (the plan's 2026-12-25 decisions).
+	var oak := PlantData.find(&"oak")
+	var pine := PlantData.find(&"pine")
+	var volcanic := oak.grows_on(&"ash") and pine.grows_on(&"cinder") and pine.grows_on(&"cooled_lava")
+	check(volcanic, "oak and pine on the Volcanic's grounds (§9.5)")
+	var frozen := (
+			pine.grows_on(&"snow") and PlantData.find(&"spruce").grows_on(&"tundra")
+			and PlantData.find(&"fir").grows_on(&"bare_rock") and PlantData.find(&"dwarf_birch").grows_on(&"snow")
+	)
+	check(frozen, "pine, spruce, fir and dwarf birch on the Frozen's grounds (§12.5)")
+	var molten := PlantData.ids().any(func(id: StringName) -> bool: return PlantData.find(id).grows_on(&"molten_rock"))
+	check(not molten, "no plant on molten rock (§5)")
+	check(PlantData.find(&"meadow").arts[0] == "tile_meadow_0", "the meadow keeps today's meadow look")
+
+
+func _arts_exist(arts: Array[String]) -> bool:
+	return not arts.is_empty() and arts.all(func(a: String) -> bool: return ArtManifest.SPRITES.has(a))
+
 
 ## GenContext's seeded helpers. Every stage draws from them, so a change here
 ## changes every map: they are worth checking on their own, away from a map.

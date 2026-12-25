@@ -44,6 +44,9 @@ order of work, how each step is run, and the user's decisions on what the spec l
   writes the name; the volcano stays 3x3. Objects keep MapJson v8's fields, with `position`
   instead of `tile`. An abandoned stable structure (1x1, grassland). Load rules: no plant,
   decoration or road on +2 or -2 (chasm bridges excepted); no road across a cliff.
+- **Decided 2026-12-25 (step 1b):** fir does not grow on bare rock (§5's "no dead tree on bare
+  rock" holds). The conversion turns today's dead trees in steppe into dead desert ironwood, in
+  swamp into dead willow, in ash land into dead pines.
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config, listed to the user at the end.
 
@@ -146,3 +149,5 @@ Last steps
 ## Done so far
 
 (Each step adds one line here when its last bot run passes.)
+
+- 1a Ground and fluid tables: `GroundData` (`data/grounds/`), `FluidData` (`data/fluids/`).
