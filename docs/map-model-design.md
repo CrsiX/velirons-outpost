@@ -90,10 +90,11 @@ covers, among others: chasm bridges (§3.4); every fixed piece of several tiles,
 oak (§5), a structure or a map object, whose tiles must be complete, fit together
 and stand on one level where the piece requires it; plants, decorations and structures only on
 their listed grounds; plants, fluid and structure excluding each other; a road on a structure
-only if it is a one-tile kind that doesn't block; no fluid at +2; no
+only if it is a one-tile kind that doesn't block; no fluid at +2 or -2; no
 plant, decoration or road on a mountain (+2) or a chasm (-2), except a chasm bridge's road
 (§3.4); no two road tiles sharing a side across a cliff (levels more than one apart), except
-along a chasm bridge. The generator and
+along a chasm bridge; no fluid on ice (§12.3); buildings and map objects wholly on the map, never
+two on one tile, buildings only on buildable ground. The generator and
 the editor only make maps that pass; the conversion of old maps (§15) must too.
 
 Why layers: today one zone bundles ground, trees and rules, so "scrub on sand" or "a sandy
@@ -294,7 +295,9 @@ A ruined **site** in §7's counts is a cluster of one-tile ruins.
   have as a giant; for now only the **giant oak** (oak, 2×2), other giants later. All its tiles
   lie on one level and are blocked. It is chopped as one plant, by a forester beside any of its
   tiles, and its wood scales with its size. A felled giant is stage **`felled_gigantic`**, with
-  the same square rule (a huge fallen trunk; the wood left is in the save). No dead giants for
+  the same square rule (a huge fallen trunk; the wood left is in the save). A giant's tiles
+  are all of one giant stage, and giants of one species never touch on a side, whatever their
+  giant stage (a gigantic beside a felled one is an error). No dead giants for
   now. Giant oaks: Temperate (a few) and Highlands (rarely).
 - **Felled**: a tree falls at a forester's first stroke and lies there, blocking the way, until
   it is used up. The map stores only "felled". How much wood is left is in the save, as
@@ -362,7 +365,7 @@ details are settled once stumps exist.
 
 - Every fluid has two depths, shallow and deep. A hot spring is its own kind, not water with a
   flag: not fresh, no water monsters, no water lilies; its steam is always the animation.
-- Fluids lie on any level except +2. A lake is level.
+- Fluids lie on any level except +2 and -2. A lake is level.
 - **Animations** are a note for building the game, not map data: bubbles and steam rise over
   hot springs and lava; butterflies and birds flutter over flower fields and woods, wherever
   those grow.
@@ -750,7 +753,8 @@ A crevasse is a chasm whose walls are drawn as ice; its bottom is the void, as e
 ### 12.3 Ice
 
 - **Ice is ground, never fluid**: walkable, not buildable. No water monsters under it, no farm
-  water bonus. A road over ice is an ordinary road: no bridge, no ford.
+  water bonus. A road over ice is an ordinary road: no bridge, no ford. No fluid lies on ice
+  (`GroundData.no_fluid`; a load error).
 - Ice lies where lakes and rivers would, following the lake and river rules (§6). The Frozen
   has more lakes than the Temperate. A frozen river one level down is a walkable ice slope; two
   or more is a **frozen waterfall**, a cliff drawn as an icefall. A frozen lake is level.
@@ -918,7 +922,12 @@ a table by zone.)
 - **Near** is a list of clauses that must all hold, each a list of the fixed values of which any
   one holds: the cave's "foot of a mountain or a mesa's cliff" is one clause (mountain foot or
   cliff foot), the smugglers' cache's "cliff or mountain foot near the sea" two (mountain foot
-  or cliff foot; and the sea).
+  or cliff foot; and the sea). **Near means adjacent**: a value holds where a tile in the
+  8-neighbourhood of the object's footprint (outside it) is of that kind; a cliff foot only in
+  the 4-neighbourhood, since a cliff lies between tiles sharing a side (`MapModelChecks` says how
+  each value is read from the layers). **Sea** is salt water and **water** fresh water; a kind
+  that may stand by any water lists both in one clause (water or sea). **Woods** is a standing
+  tree: any stage but sapling, felled and felled_gigantic.
 - **Preferences** ("prefers upland", "deep in woods") are not part of the data: they are the
   generator's (its spec). The hermit's hut is near woods.
 
@@ -1028,7 +1037,9 @@ and the scenario docs are updated when this is built.
   their grounds, layers excluding each other, levels, bridges, squares, footprints, spawn
   tiles, nothing but ground and structures on +2 and -2 (a mine excepted: it stands on its
   mountain tile, §14.4), no road across a cliff, roads only on
-  one-tile structures that don't block). Rules about the world's shape are the generator's alone and the editor may break
+  one-tile structures that don't block, no fluid on ice, buildings and objects wholly on the
+  map and never two on one tile, buildings only on buildable ground, objects on their kind's
+  placement, §14.1). Rules about the world's shape are the generator's alone and the editor may break
   them: "never on a river", "rivers never run uphill", "a lake is level", the rare-feature
   counts. In the editor water lilies may lie on any shallow fluid that isn't hot.
 - **Ids:** village ids are their own numbering (0..n-1); buildings and objects share the other;

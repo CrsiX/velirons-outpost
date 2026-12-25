@@ -42,6 +42,15 @@ static var _keys: Array[String] = []
 ## mountain or a fluid. The three slip values are left as they are (0, 0, 1)
 ## on a ground that isn't slippery.
 @export var slip_push_factor := 1.0
+## It lies only under this fluid (an id in data/fluids/), at
+## `only_under_depth`: a reef (coral, §4) only under shallow salt water. &"":
+## no such rule. A load check (MapModelChecks).
+@export var only_under_fluid: StringName = &""
+## The depth (one of FluidData.DEPTHS) of `only_under_fluid` it lies under.
+@export var only_under_depth: StringName = &""
+## Never a fluid's bed: no fluid lies on it (ice, §12.3: a frozen lake or
+## river is ground, never fluid). A load check (MapModelChecks).
+@export var no_fluid := false
 ## Chars what stands on it: a kind with a charred look (`charred_arts` of a
 ## structure, a decoration, a tree's dead and felled stages) is drawn charred on
 ## it (§4.2, §5, §5.1: ash). Not drawn yet.

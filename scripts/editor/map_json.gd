@@ -32,7 +32,9 @@ const RUIN := &"ruin"
 const LAIR := &"lair"
 const MINE := &"mine"
 const OBJECT_KINDS: Array[String] = [TREASURE, CAMP, UNLOCK, RUIN, LAIR, MINE]
-const REWARD_KEYS: Array[String] = ["gold", "food", "materials", "hero_xp", "heal_units", "relic", "equipment"]
+## A treasure's reward key for its item for the hero (an item id).
+const EQUIPMENT_REWARD := "equipment"
+const REWARD_KEYS: Array[String] = ["gold", "food", "materials", "hero_xp", "heal_units", "relic", EQUIPMENT_REWARD]
 
 const TOP_KEYS: Array[String] = [
 	"format", "format_version", "name", "author", "description", "size", "map_type", "origin",
@@ -318,7 +320,7 @@ static func _object_of(o: Dictionary, i: int) -> Dictionary:
 			for k in REWARD_KEYS:
 				if not reward.has(k):
 					continue
-				if k in ["relic", "equipment"]:
+				if k in ["relic", EQUIPMENT_REWARD]:
 					written[k] = str(reward[k])
 				else:
 					written[k] = int(reward[k])
@@ -951,7 +953,7 @@ class Reader:
 				if not Relics.is_relic(str(v[k])):
 					err(where + ".relic", "unknown relic \"%s\"" % str(v[k]))
 				out[k] = v[k]
-			elif k == "equipment":
+			elif k == EQUIPMENT_REWARD:
 				if not ItemData.ordinary(str(v[k])):
 					err(where + ".equipment", "unknown item \"%s\"" % str(v[k]))
 				out[k] = v[k]

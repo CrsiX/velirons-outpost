@@ -204,10 +204,10 @@ func _title_map() -> void:
 
 
 ## Every built-in map file (the campaign's hand-edited maps among them) read
-## gets the map model's layers (LegacyMap) keeping the layout rules, the same
-## each time it is read. What they break of the model's tile rules, and the old
-## arts the conversion has no place for, is printed for MapModel (they are hand
-## made: the ground rules are not asserted on them yet).
+## gets the map model's layers (LegacyMap) keeping every model rule
+## (MapModelChecks) and LegacyMap's own promises, the same each time it is
+## read. What they break of the rules only reported for now
+## (LayerRules.REPORTED_RULES) is printed.
 func _builtin_layers() -> void:
 	var files := DirAccess.get_files_at(MapLibrary.builtin_dir())
 	var read := 0
@@ -220,26 +220,20 @@ func _builtin_layers() -> void:
 		if m == null:
 			continue
 		read += 1
-		var problems := LayerRules.layout_problems(m)
-		var layout := (
-			"%s: its layers have the map's size, valid kinds, at most one of plant, fluid and structure " % f
-			+ "(%s)" % "; ".join(problems)
-		)
-		check(problems.is_empty(), layout)
-		var promises: Array[String] = LayerRules.conversion_problems(m) if problems.is_empty() else []
-		check(promises.is_empty(), "%s: no named variant painted but forest floors on old forest tiles (%s)" % [
-			f, "; ".join(promises)])
+		var found := LayerRules.model_problems(m)
+		var broken: Array[String] = found[0]
+		var reported: Array[String] = found[1]
+		check(broken.is_empty(), "%s: keeps every rule of the map model (%s)" % [f, "; ".join(broken)])
+		if broken.is_empty():
+			var promises := LayerRules.conversion_problems(m)
+			check(promises.is_empty(), "%s: variants within their kinds, no named one but forest floors (%s)" % [
+				f, "; ".join(promises)])
+		if not reported.is_empty():
+			print("  REPORT %s breaks, not asserted yet: %s" % [f, "; ".join(reported)])
 		var again: MapData = MapLibrary.load_file(path)["map"]
 		check(LayerRules.layers_of(again) == LayerRules.layers_of(m), "%s: read twice, the same layers" % f)
 		var packed := MapData.from_bytes(m.to_bytes())
 		check(LayerRules.layers_of(packed) == LayerRules.layers_of(m), "%s: and packed and unpacked too" % f)
-		if problems.is_empty():
-			var breaks := LayerRules.model_breaks(m)
-			var parts: Array[String] = []
-			for rule: String in breaks:
-				parts.append("%s: %d, first at %s" % [rule, breaks[rule][0], str(breaks[rule][1])])
-			var broken := "; ".join(parts) if not parts.is_empty() else "nothing"
-			print("  REPORT %s breaks: %s" % [f, broken])
 		var unconverted := LegacyMap.unconverted_arts(m)
 		check(unconverted.is_empty(), "%s: every old prop and decoration converts (%s)" % [f, str(unconverted)])
 	check(read > 0, "the built-in maps are there (%d read)" % read)

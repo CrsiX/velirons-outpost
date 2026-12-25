@@ -28,6 +28,8 @@ const GIANT_STAGES: Array[StringName] = [&"gigantic", &"felled_gigantic"]
 ## The stages that don't block the way (a sapling can be built over); every
 ## other stage blocks.
 const OPEN_STAGES: Array[StringName] = [&"sapling"]
+## The stages of a tree that lies felled (a fallen trunk, not a standing tree).
+const FELLED_STAGES: Array[StringName] = [&"felled_gigantic", &"felled"]
 ## The tree stages drawn charred on a ground that chars (§5 "Burnt"): a dead
 ## or a felled tree.
 const CHARRED_STAGES: Array[StringName] = [&"dead", &"felled"]

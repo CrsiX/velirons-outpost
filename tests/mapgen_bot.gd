@@ -19,6 +19,7 @@ extends "res://tests/bot_base.gd"
 ## Exits 0 when every check passes.
 
 const LayerRules := preload("res://tests/map_layer_rules.gd")
+const ModelCases := preload("res://tests/map_model_cases.gd")
 
 ## The terrain names of MapData.Terrain, in its order.
 const TERRAIN_NAMES: Array[String] = ["grass", "road", "forest", "desert", "mountain", "water", "shallow", "lava"]
@@ -53,6 +54,7 @@ func _run() -> void:
 	_test_map_types()
 	_test_map_model_tunables()
 	_test_map_data()
+	_test_model_checks()
 	_test_layers()
 	_test_determinism()
 	_test_pathing()
@@ -101,6 +103,7 @@ func _test_ground_and_fluid_tables() -> void:
 		check(g.firm_bed == (id in firm), "ground %s: a firm bed exactly on sand, gravel, bare rock (§2)" % id)
 		check(g.buildable != (id in unbuildable), "ground %s: not buildable exactly on ice, molten rock (§4)" % id)
 		check(g.slippery == (id == &"ice"), "ground %s: only ice is slippery (§12.3)" % id)
+		check(g.no_fluid == (id == &"ice"), "ground %s: only ice is never a fluid's bed (§12.3)" % id)
 		if g.slippery:
 			# §12.3: a unit speeds up slowly, drifts less than half a tile (never leaving its tile route)
 			# and is carried further by forced movement.
@@ -715,20 +718,41 @@ func _test_map_data() -> void:
 
 # --- the map model's layers -------------------------------------------------------------------
 
+## MapModelChecks on small hand-built maps (tests/map_model_cases.gd): each
+## breaking one rule gives exactly that rule, one of what the rules allow gives
+## none. And coral lies only under shallow salt water (§4), the one ground the
+## doc ties to a fluid; the fields naming it name a fluid and a depth.
+func _test_model_checks() -> void:
+	for case: Array in ModelCases.run():
+		check(case[0], "MapModelChecks: " + str(case[1]))
+	for id in GroundData.ids():
+		var g := GroundData.find(id)
+		if g.only_under_fluid != &"":
+			var named := FluidData.exists(g.only_under_fluid) and g.only_under_depth in FluidData.DEPTHS
+			check(named, "ground %s: lies only under a fluid and depth that exist" % id)
+	var coral := GroundData.find(&"coral")
+	check(coral.only_under_fluid == &"salt_water" and coral.only_under_depth == &"shallow",
+		"coral lies only under shallow salt water (§4)")
+
+
 ## LegacyMap fills the map model's layers from the old fields
 ## (docs/map-model-design.md §15.2): its tables name only kinds that exist, and
-## every generated map of every type in random gets layers that keep the
-## layout rules and the ground rules, the same from the same map. The other
-## model rules wait for MapModel: what generated maps break of them is printed.
+## every generated map of every map type (by name, the Frozen too, though it is
+## out of random) keeps every model rule (MapModelChecks) and LegacyMap's own
+## promises, with the same layers from the same map. The rules the bots only
+## report for now (LayerRules.REPORTED_RULES) are printed.
 func _test_layers() -> void:
 	_test_legacy_tables()
-	var breaks := {}
-	for type in MapTypeData.random_keys():
+	var reports: Array[String] = []
+	check(MapTypeData.keys().has("frozen"), "the Frozen is among the map types checked")
+	for type in MapTypeData.keys():
 		for spec: Array in [[1, 75], [2, 100]]:
 			var m := MapGenerator.generate(808 + int(spec[1]), int(spec[0]), type, int(spec[1]))
-			_check_layers(m, "%s %dx%d" % [type, spec[1], spec[1]], breaks)
-	var report := str(breaks) if not breaks.is_empty() else "none"
-	print("  REPORT model rules generated maps break (for MapModel): %s" % report)
+			var what := "%s %dx%d" % [type, spec[1], spec[1]]
+			for line: String in _check_layers(m, what):
+				reports.append("%s: %s" % [what, line])
+	var report := "; ".join(reports) if not reports.is_empty() else "none"
+	print("  REPORT model rules generated maps break, not asserted yet: %s" % report)
 
 
 ## LegacyMap's tables name only kinds and arts that exist, and every zone.
@@ -770,30 +794,18 @@ func _test_legacy_tables() -> void:
 	check(unknown_arts.is_empty(), "and only old arts that exist (%s)" % str(unknown_arts))
 
 
-## Generated map `m`'s layers (`what` names it): the layout and ground rules,
-## the conversion's own rules, the same layers again; the other model rules it
-## breaks are counted into `breaks`.
-func _check_layers(m: MapData, what: String, breaks: Dictionary) -> void:
-	var problems := LayerRules.layout_problems(m)
-	var layout := (
-		"%s: its layers have the map's size, valid kinds, at most one of plant, fluid and structure " % what
-		+ "(%s)" % "; ".join(problems)
-	)
-	check(problems.is_empty(), layout)
-	var promises: Array[String] = LayerRules.conversion_problems(m) if problems.is_empty() else []
-	check(promises.is_empty(), "%s: no named variant painted but forest floors on old forest tiles (%s)" % [
-		what, "; ".join(promises)])
-	if not problems.is_empty():
-		return
-	var found := LayerRules.model_breaks(m)
-	var off_ground: Array[String] = []
-	for rule: String in found:
-		if rule in LayerRules.GROUND_RULES:
-			off_ground.append("%s: %d, first at %s" % [rule, found[rule][0], str(found[rule][1])])
-		else:
-			breaks[rule] = int(breaks.get(rule, 0)) + int(found[rule][0])
-	check(off_ground.is_empty(), "%s: every plant, decoration and structure on one of its grounds (%s)" % [
-		what, "; ".join(off_ground)])
+## Generated map `m`'s layers (`what` names it): every model rule but those
+## only reported (returned, one line per rule), LegacyMap's own promises, the
+## same layers again.
+func _check_layers(m: MapData, what: String) -> Array[String]:
+	var found := LayerRules.model_problems(m)
+	var broken: Array[String] = found[0]
+	check(broken.is_empty(), "%s: keeps every rule of the map model (%s)" % [what, "; ".join(broken)])
+	if not broken.is_empty():
+		return found[1]
+	var promises := LayerRules.conversion_problems(m)
+	var kept := "variants within their kinds, no named one but forest floors on old forest tiles"
+	check(promises.is_empty(), "%s: %s (%s)" % [what, kept, "; ".join(promises)])
 	var unconverted := LegacyMap.unconverted_arts(m)
 	check(unconverted.is_empty(), "%s: every old prop and decoration converts (%s)" % [what, str(unconverted)])
 	var before := LayerRules.layers_of(m)
@@ -815,6 +827,7 @@ func _check_layers(m: MapData, what: String, breaks: Dictionary) -> void:
 	var roads := m.count_terrain(MapData.Terrain.ROAD)
 	check(m.roads.count(1) == roads, "%s: road tiles are road (%d of %d)" % [what, m.roads.count(1), roads])
 	_check_lava_rim(m, what)
+	return found[1]
 
 
 ## Old lava (crossings over it too) is lava, shallow exactly where one of the
@@ -1064,7 +1077,8 @@ func _objects(m: MapData) -> Dictionary:
 
 
 ## The promises that hold for every map, whatever the generator's own checks
-## make of it: no broken enum, nothing outside the map, a village per player.
+## make of it: no broken enum, nothing outside the map, a village per player,
+## the map model's rules (but those only reported, LayerRules.REPORTED_RULES).
 ## They are collected over the whole sweep and reported once, by kind.
 func _structure(m: MapData, players: int, type: String, seed_value: int) -> int:
 	var where := "%s, %d players, seed %d" % [type, players, seed_value]
@@ -1106,6 +1120,11 @@ func _structure(m: MapData, players: int, type: String, seed_value: int) -> int:
 		n += _fault(m.is_road(t), "every bridge and ford is a road tile", where)
 		n += _fault(under == MapData.Terrain.WATER or under == MapData.Terrain.SHALLOW or under == MapData.Terrain.LAVA,
 			"and remembers water or lava underneath it", where)
+	# The map model's rules (MapModelChecks), asserted on every attempt (not only
+	# the map that would be kept) on the layers LegacyMap gives it.
+	LegacyMap.fill(m)
+	for line: String in LayerRules.model_problems(m)[0]:
+		n += _fault(false, "the map keeps the map model's rule " + line.get_slice(":", 0), where)
 	return n
 
 

@@ -8,4 +8,6 @@ display_name = "Coral"
 arts = Array[String](["tile_sand"])
 arts_stand_in = true
 bridge_style = "rope"
+only_under_fluid = &"salt_water"
+only_under_depth = &"shallow"
 order = 12
