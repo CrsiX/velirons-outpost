@@ -122,9 +122,8 @@ jobs:
 
   # gdlint over every GDScript file, flake8 over every Python file and
   # shellcheck over every shell script (tests/lint.sh, rules in .gdlintrc and
-  # .flake8). It needs no Godot, so it starts at once. A gdlint finding fails
-  # the run like a bot, and so does a shellcheck one; flake8's are warning
-  # annotations only.
+  # .flake8). It needs no Godot, so it starts at once. A finding of any of
+  # them fails the run like a bot.
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 5

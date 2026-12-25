@@ -23,9 +23,7 @@
 # only: GDScript's types are the engine's job, and a type error shows up when
 # the bots run, not here.
 #
-# Exits 0 when nothing was found. flake8's findings are warnings only
-# (printed, and annotations on GitHub Actions): they don't change the exit
-# code.
+# Exits 0 when nothing was found.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit
@@ -83,17 +81,15 @@ rc=$?
 mapfile -t other_files < <(git ls-files --cached --others --exclude-standard -- "${other_paths[@]}")
 mapfile -t py_files < <(printf '%s\n' "${other_files[@]}" | grep '\.py$')
 mapfile -t sh_files < <(printf '%s\n' "${other_files[@]}" | grep '\.sh$')
-# flake8's findings are warnings, not errors: printed, but they leave the exit
-# code alone while the older files still have some. On GitHub Actions each
-# finding becomes a warning annotation on its line instead. A shellcheck
-# finding fails lint.
+# A flake8 or shellcheck finding fails lint. On GitHub Actions each flake8
+# finding becomes an error annotation on its line.
 if [ ${#py_files[@]} -gt 0 ]; then
-	echo "flake8: ${#py_files[@]} Python files (warnings only)"
-	flake8_format='%(path)s:%(row)d:%(col)d: warning: %(code)s %(text)s'
+	echo "flake8: ${#py_files[@]} Python files"
+	flake8_format='%(path)s:%(row)d:%(col)d: %(code)s %(text)s'
 	if [ -n "${GITHUB_ACTIONS:-}" ]; then
-		flake8_format='::warning file=%(path)s,line=%(row)d,col=%(col)d,title=flake8 %(code)s::%(text)s'
+		flake8_format='::error file=%(path)s,line=%(row)d,col=%(col)d,title=flake8 %(code)s::%(text)s'
 	fi
-	$FLAKE8 --format="$flake8_format" "${py_files[@]}" || echo "flake8: findings above are warnings only"
+	$FLAKE8 --format="$flake8_format" "${py_files[@]}" || rc=1
 fi
 if [ ${#sh_files[@]} -gt 0 ]; then
 	echo "shellcheck: ${#sh_files[@]} shell scripts"

@@ -542,6 +542,7 @@ def strip_chart(title, rows, w=620):
     return f'<figure><figcaption>{esc(title)}</figcaption>{"".join(o)}</figure>'
 
 
+# One CSS rule set per line, however long: wrapping them would change the generated report (noqa below).
 CSS = """
 :root{color-scheme:light;--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--grid:#e3e2de;%s}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--grid:#34332f;%s}}
@@ -552,7 +553,7 @@ figure{margin:16px 0}figcaption{font-weight:600;color:var(--ink2)}svg{width:100%
 .grid{stroke:var(--grid);stroke-width:1}.tick{fill:var(--ink2);font-size:11px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink2)}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 pre{background:color-mix(in srgb,var(--ink) 6%%,transparent);padding:8px;overflow-x:auto;font-size:12px}
-%s"""
+%s"""  # noqa: E501
 
 
 def css():

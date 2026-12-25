@@ -75,6 +75,7 @@ CARD_SIZE = 256  # pixels; the art is drawn on 64x64 units
 def card(name, top, bottom, art, light="#ffffff", light_op=0.12):
     """Writes art/<name>.svg: a backdrop gradient, a soft light behind the head, the bust `art`
     clipped to a round-cornered square, an ink frame."""
+    # One SVG element per line, however long: wrapping them would change the generated files (noqa below).
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{CARD_SIZE}" height="{CARD_SIZE}" viewBox="0 0 64 64">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient>
@@ -87,7 +88,7 @@ def card(name, top, bottom, art, light="#ffffff", light_op=0.12):
   </g>
   <rect x="1.5" y="1.5" width="61" height="61" rx="6.5" fill="none" stroke="{INK}" stroke-width="2"/>
 </svg>
-'''
+'''  # noqa: E501
     # ThorVG can drop a stroked line that keeps the default fill: every stroke-only path says so.
     svg = re.sub(r'<path (?![^>]*fill=)', '<path fill="none" ', svg)
     svg = re.sub(r'<circle (?![^>]*fill=)', '<circle fill="none" ', svg)

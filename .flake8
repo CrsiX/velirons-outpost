@@ -3,3 +3,7 @@
 [flake8]
 max-line-length = 120
 exclude = .git,.godot,venv,__pycache__,exports,bin
+# icons.py is mostly SVG text, one element per line in a multi-line string for each icon: wrapping those
+# lines would change the generated art, and a noqa after each of its 132 strings would only repeat this.
+per-file-ignores =
+    tools/art/icons.py:E501

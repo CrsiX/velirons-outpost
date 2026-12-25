@@ -55,6 +55,5 @@ untouched files just to comply (it buries real changes in the diff).
 ## Linters
 
 `tests/lint.sh` runs flake8 (settings in `.flake8`) over every Python file and shellcheck over every shell script, in
-git or new and not ignored; CI's lint job runs it too. Both are in `venv/` (CLAUDE.md, Environment). A shellcheck finding
-fails lint. flake8's findings are warnings only (printed, and warning annotations in CI), so they don't fail lint while
-the older Python files still have some: fix what you touch, and never add a new finding.
+git or new and not ignored; CI's lint job runs it too. Both are in `venv/` (CLAUDE.md, Environment). A finding of
+either fails lint.
