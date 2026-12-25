@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FluidData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/fluid_data.gd" id="1_fluid"]
+
+[resource]
+script = ExtResource("1_fluid")
+display_name = "Sulfur water"
+deep_monsters = true
+shallow_passable = true
+shallow_walk = 0.5
+shallow_arts = Array[String](["tile_shallow"])
+deep_arts = Array[String](["tile_water_0", "tile_water_1"])
+arts_stand_in = true
+order = 2

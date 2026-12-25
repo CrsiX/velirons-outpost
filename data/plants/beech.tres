@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/plant_data.gd" id="1_plant"]
+
+[resource]
+script = ExtResource("1_plant")
+display_name = "Beech"
+is_tree = true
+group = &"leaf"
+grounds = Array[StringName]([&"grassland"])
+stage_arts = Dictionary[StringName, PackedStringArray]({
+&"sapling": PackedStringArray("tree_oak", "tree_oak_1", "tree_oak_2"),
+&"young": PackedStringArray("tree_oak", "tree_oak_1", "tree_oak_2"),
+&"grown": PackedStringArray("tree_oak", "tree_oak_1", "tree_oak_2"),
+&"ancient": PackedStringArray("tree_oak", "tree_oak_1", "tree_oak_2"),
+&"dead": PackedStringArray("tree_dead", "tree_dead_1"),
+&"felled": PackedStringArray("driftwood")
+})
+stand_in_stages = Array[StringName]([&"sapling", &"young", &"grown", &"ancient", &"dead", &"felled"])
+floor_art = "tile_forest_oak"
+chop_time = 36.0
+order = 1

@@ -1,0 +1,107 @@
+class_name GroundData
+extends Resource
+## One ground type (docs/map-model-design.md §4 Ground types, §3.1 Looks, §4.1
+## Fertility and farms): what a tile is made of, under whatever plant, fluid,
+## structure or road covers it. A fluid tile keeps its ground as its bed. The id
+## ("river_soil") is what map files and code name. Values in
+## data/grounds/<id>.tres: the numbers of every table are in data/, single
+## tunable values in config.gd. Never written at runtime.
+##
+## Not used by the map yet: the map still works through zones (ZoneData) until
+## the layered map model is built (docs/TODO-map-model-plan.md).
+
+## What the player calls it ("River soil").
+@export var display_name := ""
+## Its factor for farming, from 0 to 1 (§4.1).
+@export var fertility := 0.0
+## Buildings may stand on it. Every ground is walkable (the level decides); a
+## few are walkable but not buildable.
+@export var buildable := true
+## Walking speed factor off the road.
+@export var walk := 1.0
+## A firm bed: shallow fluid over it (not lava) can be forded (§2).
+@export var firm_bed := false
+## A mountain on it has mountain art of its own; otherwise a mountain on it is
+## drawn as bare rock (§3.1).
+@export var has_mountain_art := false
+## Slippery underfoot: units slide on it (only ice, §12.3). Not used yet.
+@export var slippery := false
+## The tile art of each variant, in variant order: its length is the number of
+## variants (a higher variant number wraps round, §2).
+@export var arts: Array[String] = []
+## The name of each named variant, by variant index ("" for the plain look);
+## empty when it has no named variant (§4: gravel's shingle, bare rock's
+## limestone, mossy rock and sandstone, cooled lava's obsidian). Otherwise the
+## same length as `arts`.
+@export var variant_names: Array[String] = []
+## Some or all of its arts are stand-ins: the nearest existing art, borrowed
+## until the kind (or a named variant of it) has art of its own.
+@export var arts_stand_in := false
+## Look of a bridge whose ends stand on it ("stone": the bridge_stone_x / _y
+## arts; the look only).
+@export var bridge_style := ""
+## Its place in lists and its index in a map's ground layer.
+@export var order := 0
+
+static var _table: DataTable
+static var _by_index: Array[GroundData] = []
+static var _keys: Array[String] = []
+
+
+## The table of every ground type (data/grounds/).
+static func table() -> DataTable:
+	if _table == null:
+		_table = DataTable.new("res://data/grounds")
+		for id in _table.ids():
+			_keys.append(String(id))
+			_by_index.append(_table.find(id) as GroundData)
+	return _table
+
+
+## Ground `id`'s data, null if there is no such ground.
+static func find(id: StringName) -> GroundData:
+	return table().find(id) as GroundData
+
+
+## Whether there is a ground `id`.
+static func exists(id: StringName) -> bool:
+	return table().has(id)
+
+
+## Every ground's id, in order.
+static func ids() -> Array[StringName]:
+	return table().ids()
+
+
+## How many ground types there are.
+static func count() -> int:
+	table()
+	return _keys.size()
+
+
+## The id of the ground at index `i` of a map's ground layer.
+static func id_at(i: int) -> String:
+	table()
+	return _keys[i]
+
+
+## The data of the ground at index `i` of a map's ground layer.
+static func at(i: int) -> GroundData:
+	table()
+	return _by_index[i]
+
+
+## Ground `id`'s index in a map's ground layer, -1 if there is no such ground.
+static func index_of(id: String) -> int:
+	table()
+	return _keys.find(id)
+
+
+## How many variants it has.
+func variants() -> int:
+	return arts.size()
+
+
+## The tile art of variant `v` (wrapping round).
+func art(v: int) -> String:
+	return arts[posmod(v, arts.size())]

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GroundData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/ground_data.gd" id="1_ground"]
+
+[resource]
+script = ExtResource("1_ground")
+display_name = "Ice"
+buildable = false
+has_mountain_art = true
+slippery = true
+arts = Array[String](["tile_shallow"])
+arts_stand_in = true
+bridge_style = "timber"
+order = 22

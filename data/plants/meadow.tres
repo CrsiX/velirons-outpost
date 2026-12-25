@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PlantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/plant_data.gd" id="1_plant"]
+
+[resource]
+script = ExtResource("1_plant")
+display_name = "Meadow"
+grounds = Array[StringName]([&"grassland", &"river_soil", &"volcanic_soil", &"red_earth"])
+arts = Array[String](["tile_meadow_0", "tile_meadow_1", "tile_meadow_2"])
+order = 16

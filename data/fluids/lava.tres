@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="FluidData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/fluid_data.gd" id="1_fluid"]
+
+[resource]
+script = ExtResource("1_fluid")
+display_name = "Lava"
+hot = true
+burns = true
+shallow_arts = Array[String](["tile_lava"])
+deep_arts = Array[String](["tile_lava"])
+order = 4

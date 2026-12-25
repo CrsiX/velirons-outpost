@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PlantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/plant_data.gd" id="1_plant"]
+
+[resource]
+script = ExtResource("1_plant")
+display_name = "Frost grass"
+grounds = Array[StringName]([&"snow", &"tundra"])
+arts = Array[String](["reeds"])
+arts_stand_in = true
+order = 23

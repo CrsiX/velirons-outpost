@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/plant_data.gd" id="1_plant"]
+
+[resource]
+script = ExtResource("1_plant")
+display_name = "Spruce"
+is_tree = true
+group = &"needle"
+grounds = Array[StringName]([&"grassland", &"heath", &"peat", &"snow", &"tundra"])
+stage_arts = Dictionary[StringName, PackedStringArray]({
+&"sapling": PackedStringArray("tree_pine_0", "tree_pine_1", "tree_pine_2"),
+&"young": PackedStringArray("tree_pine_0", "tree_pine_1", "tree_pine_2"),
+&"grown": PackedStringArray("tree_pine_0", "tree_pine_1", "tree_pine_2"),
+&"ancient": PackedStringArray("tree_pine_0", "tree_pine_1", "tree_pine_2"),
+&"dead": PackedStringArray("tree_dead", "tree_dead_1"),
+&"felled": PackedStringArray("driftwood")
+})
+stand_in_stages = Array[StringName]([&"sapling", &"young", &"grown", &"ancient", &"dead", &"felled"])
+floor_art = "tile_forest"
+chop_time = 24.0
+order = 6

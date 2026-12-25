@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="GroundData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/ground_data.gd" id="1_ground"]
+
+[resource]
+script = ExtResource("1_ground")
+display_name = "Grassland"
+fertility = 1.0
+has_mountain_art = true
+arts = Array[String](["tile_grass_0", "tile_grass_1", "tile_grass_2", "tile_grass_dark_0", "tile_grass_dark_1"])
+bridge_style = "stone"
