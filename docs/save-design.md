@@ -87,7 +87,11 @@ Debug-spawned enemies aren't saved.
   chosen or not), and after a load failed, since the save may have gone
   outside the game (another browser tab, a file deleted by hand): only then
   can the saves have changed, and reading every save's header (IndexedDB on
-  the web) on each Difficulty or Map press would be wasted.
+  the web) on each Difficulty or Map press would be wasted. After a failed
+  load the page is filled in again first, so Continue and Enter never load a
+  save it doesn't name; the red line then shows the reason, with the next
+  save's summary under it, or, with no save left, Continue is hidden and Enter
+  starts a new game.
 - The Singleplayer page also gets **Load...** (the save list, §4.3).
 - The main page has no Continue: continuing is a single-player thing.
 

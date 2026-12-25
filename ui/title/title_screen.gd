@@ -69,7 +69,7 @@ var save_list: SaveList
 ## Picks a map file for Singleplayer and the lobby (docs/map-editor-design.md §8).
 @onready var picker: MapPicker = %MapPicker
 @onready var library: Library = %Library
-## The save Continue loads ("": none); read from disk only by _find_continue.
+## The save Continue loads ("": none); read from disk only by refresh_continue.
 var continue_path := ""
 ## What that save is (its summary line under Continue).
 var _continue_summary := ""
@@ -269,19 +269,14 @@ func cycle_map() -> void:
 	update_sp_buttons()
 
 
-## Finds the newest single-player save again, then fills in the page.
+## Reads the save folder for Continue's save and its summary, then fills in
+## the page: only when the saves may have changed (on opening, when the save
+## list closes, after a load failed), never on a settings button.
 func refresh_continue() -> void:
-	_find_continue()
-	update_sp_buttons()
-
-
-## Reads the save folder for Continue's save and its summary: only when the
-## saves may have changed (on opening, when the save list closes, after a load
-## failed), never on a settings button.
-func _find_continue() -> void:
 	var newest := SaveGame.newest_single_entry()
 	continue_path = str(newest.get("path", ""))
 	_continue_summary = SaveGame.summary(newest["header"]) if continue_path != "" else ""
+	update_sp_buttons()
 
 
 ## Continue (the save found last), Play and the Singleplayer settings as they are now.
@@ -320,9 +315,11 @@ func continue_game() -> void:
 func _start_save(path: String) -> void:
 	var err := SaveGame.start(path, get_tree())
 	if err != "":
-		_find_continue()  # (the save may have gone outside the game; the red line stays until the page is filled in)
+		# The save may have gone outside the game: Continue names the save it
+		# loads now (or hides), and the red line stays until the page is filled in.
+		refresh_continue()
 		continue_label.visible = true
-		continue_label.text = err
+		continue_label.text = err if _continue_summary == "" else "%s\n%s" % [err, _continue_summary]
 		continue_label.theme_type_variation = &"ReasonLabel"
 
 
