@@ -17,8 +17,10 @@ order of work, how each step is run, and the user's decisions on what the spec l
 - **The generator keeps what it makes** (its semantics) for the existing map types: it is
   adapted only in *how* it writes its result (into the layers). Generator rules the doc changes
   (no steppe, no lagoon, no oak planting, no beach rim...) are **not** applied now: they wait
-  for the generator spec. Its output must pass every load check. A seed gives the same map as
-  before (new data such as treasure kinds and the Frozen type must not shift any seed).
+  for the generator spec. Its output must pass every load check.
+- **Seeds may change during this rework.** A seed need not give the same map
+  as before, nor stay the same from one step to the next. Seeds must be reproducible again only
+  once v9 is fully built, the new generator included. No seed fingerprint is kept meanwhile.
 - **All of §15.1:** one format everywhere. Saves carry the map as v9 JSON in their compressed
   body and key building state by the building's map id (`nid` = map id); co-op sends v9 JSON;
   the baked title maps become v9 files; `MapData.to_bytes` / `from_bytes` go. Every building
@@ -72,11 +74,31 @@ order of work, how each step is run, and the user's decisions on what the spec l
    wait for the user.
 6. Finally, commit the changes using a single-line commit message without `Co-authored-by`.
 
+Working notes for each step:
+
+- **Standing instructions for every implementer, fixer and reviewer subagent** (give them in
+  its prompt): no commit and no `git add`; no edits to `.claude/rules/` or CLAUDE.md (propose
+  them instead); no design decisions (stop and report instead); read the design doc's sections
+  for the step first. Before starting any bot, run `pgrep -af "run_all.sh|Godot_v4"`, and start
+  nothing while another bot runs. A subagent runs only the bots its step touches; the full
+  `tests/run_all.sh` gate is run by the main session.
+- **Tests check rules, not copies (the user's feedback).** A test asserts what the spec states
+  as a rule, references between tables (every named art or ground exists), invariants (indices
+  0..count-1 once each, unique `order`) and ids the map format names. It never repeats a data
+  value back (a plant's ground list, a chop time, an art at a variant index), never re-runs the
+  function under test to get the expected value, and never checks a tautology
+  (`count() == ids().size()`).
+- **Known noise, not regressions:** mapgen_bot prints `MAPGEN-FAIL coast p4 seed 40595 village 0
+  has only 1 road links` (it predates this work; the bot still passes); some bots now and then
+  print an ObjectDB leak warning at exit. If bots hang on parse errors after files were added or
+  renamed, the class cache is stale: kill the bot (and its `run_all.sh`), run
+  `gd --headless --path . --import`, then rerun.
+
 ## Architecture
 
 - **MapData** holds the layers as packed arrays (level, ground + variant, plant species + stage +
   variant, fluid kind + depth, structure + variant, road, decor + variant, slice), plus
-  `landmarks`, `spawns`, villages with `buildings` (id, kind, position, flip, material, upgrade,
+  `spawns`, villages with `buildings` (id, kind, position, flip, material, upgrade,
   hp, construction) and objects (ids in the shared id space). Today's `terrain`, `zones`,
   `props`, `crossings`, `beaches`, `volcanoes`, `water_spawns`, villages' `home_spawns` and
   `village_links` go; what code asked of them comes from queries on the layers.
@@ -94,7 +116,8 @@ Data
 - 1b Plant table (species, low plants, stages, groups, grounds, giant sizes); the meadow low
   plant carries `tile_meadow_*`.
 - 1c Structure (footprints included, §4.2) and decoration tables.
-- 1d §14 placement fields on object kinds; new treasure kinds inactive (weight 0) until used;
+- 1d §14 placement fields on object kinds; new treasure kinds inactive (weight 0) until the
+  generator uses them (it keeps what it makes);
   camp rosters per map type.
 - 1e Frozen map type data with the `generatable` flag; the new Config tunables.
 
@@ -155,6 +178,10 @@ Last steps
 - 10 `Scenario.prebuilt` drawn into the converted scenario maps; `Scenario.prebuilt` goes.
 - 11 LegacyMap removed: **only after the user's approval.**
 
+## Where the work stands
+
+Next step: **1c**. Start it only when the user says to go on.
+
 ## Done so far
 
 (Each step adds one line here when its last bot run passes.)
@@ -162,3 +189,4 @@ Last steps
 - 1a Ground and fluid tables: `GroundData` (`data/grounds/`), `FluidData` (`data/fluids/`).
 - 1b Plant table: `PlantData` (`data/plants/`), `Config.TREE_STAGE_WOOD`; grassland's forest-floor
   variants.
+- Tests of the 1a / 1b tables reworked to check rules, not copies (see "Working notes").
