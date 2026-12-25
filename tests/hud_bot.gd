@@ -830,6 +830,16 @@ func _test_hotkeys() -> void:
 	await frames(2)
 	check(not hud.game_keys.follow_hero and cam.position == left_at, "H let go: the view stops following")
 	await _test_unit_keys()
+	# A key typed into a text field is the field's, never the view's.
+	var save_dialog := hud.settings.save_dialog
+	hud.open_settings()
+	hud.settings.save_button.pressed.emit()
+	save_dialog.name_edit.text = ""
+	save_dialog.name_edit.edit()
+	check(not await key_pans(KEY_W) and save_dialog.name_edit.text == "w", "W typed into the save name types it and doesn't pan the view (%s)" % save_dialog.name_edit.text)
+	save_dialog.close()
+	hud.settings.close()
+	check(await key_pans(KEY_W), "the field closed: W pans the view")
 	# Esc: the newest popup first, as its Cancel / Close; then the settings.
 	for i in 10:
 		if PopupStack.top() == null:

@@ -592,6 +592,11 @@ under it.
     pinch, trackpad magnify, and +/- keys (towards the middle of the screen), within
     `Config.CAMERA_MIN_ZOOM` .. `CAMERA_MAX_ZOOM`. Every step, speed and the game's opening zoom
     are the `Config.CAMERA_*` values, so the keys, the wheel and the gestures are tuned in one place.
+  - **Pan keys** (WASD and the arrows) pan only while held after a press that reached the camera
+    unhandled (`_pan_keys`): a key the UI takes first (typed into a text field, a dialog's own
+    arrows, Godot's focus navigation) never moves the view, not even while it stays held. The
+    camera reads them in `_unhandled_input`, after every `_unhandled_key_input`, so it needs no
+    list of the dialogs that use keys.
   - **Over the dock** (open or folded) the wheel and trackpad gestures belong to the dock: they
     scroll its list, and at either end nothing happens. They never zoom or pan the map there
     (`CameraController.wheel_filter`, set by `Game` to `Hud.is_over_dock`), or scrolling a list

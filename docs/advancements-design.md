@@ -370,7 +370,7 @@ the conditions saying what is missing, for planning ahead). A HUD popup: the X o
   researched, else its first node.
 - **Keys:** left and right step through the selected node's tier, up and down go to the other
   tier, to the node nearest across (straight over or under if there is one, else diagonally);
-  the arrows don't move the view while it is open (WASD still do); Tab / Shift+Tab switch tabs (skipping hidden ones), Enter presses the button, Esc closes. The dialog stays open after *Research* or *Cancel*.
+  the arrows are the dialog's, so they don't move the view while it is open (WASD still do; docs/ui-design.md §11); Tab / Shift+Tab switch tabs (skipping hidden ones), Enter presses the button, Esc closes. The dialog stays open after *Research* or *Cancel*.
 - **Town hall panel:** *Research...* always reads so; the research under way is a plain text
   line (its icon and name, no time, not clickable; "paused" while the hall is devastated). The panel has no *Cancel research* any more:
   cancelling is in the dialog. The golden bar over the hall stays.
