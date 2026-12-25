@@ -51,9 +51,6 @@ defaults:
   run:
     shell: bash
 
-env:
-  GODOT_VERSION: "4.7"
-
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -69,27 +66,9 @@ jobs:
   setup:
     runs-on: ubuntu-latest
     steps:
-      - name: Cache Godot
-        id: cache-godot
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/godot
-            ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}
+      - uses: actions/checkout@v7
 
-      - name: Download Godot & export templates
-        if: steps.cache-godot.outputs.cache-hit != 'true'
-        run: |
-          BASE=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
-          wget -q $BASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
-          wget -q $BASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
-          unzip -q Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
-          mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot
-          TPL=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
-          mkdir -p $TPL
-          unzip -q Godot_v${GODOT_VERSION}-stable_export_templates.tpz
-          mv templates/* $TPL/
+      - uses: ./.github/actions/stock-godot
 
   play:
     needs: [plan, setup]
@@ -104,14 +83,7 @@ jobs:
         with:
           lfs: true
 
-      - name: Restore Godot
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/godot
-            ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}
-          fail-on-cache-miss: true
+      - uses: ./.github/actions/stock-godot
 
       - name: Make the variant
         if: ${{ inputs.overrides != '' }}

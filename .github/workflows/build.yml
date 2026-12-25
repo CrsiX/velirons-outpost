@@ -43,10 +43,10 @@ defaults:
     shell: bash
 
 env:
-  # The stock editor that exports: the same release as GODOT_TAG, as fdroid.yaml
-  # exports with an editor built from that tag (not the cache bots.yml uses).
-  GODOT_VERSION: "4.7.2"
-  GODOT_TAG: "4.7.2-stable"   # the Godot source the templates are built from, as in fdroid.yaml
+  # The Godot source the templates are built from, as in fdroid.yaml. The stock
+  # editor that exports (.github/actions/stock-godot) is the same release, as
+  # fdroid.yaml exports with an editor built from that tag.
+  GODOT_TAG: "4.7.2-stable"
 
 jobs:
   # The template the bots run on; handed to bots.yml as an artifact.
@@ -109,8 +109,6 @@ jobs:
 
       - uses: ./.github/actions/stock-godot
         if: env.EXPORT == 'true'
-        with:
-          godot-version: ${{ env.GODOT_VERSION }}
 
       # --- Android only ----------------------------------------------------
       # Exported like fdroid.yaml does (the "F-Droid" preset, unsigned; see
@@ -253,8 +251,6 @@ jobs:
 
       - uses: ./.github/actions/stock-godot
         if: github.event_name != 'schedule'
-        with:
-          godot-version: ${{ env.GODOT_VERSION }}
 
       - name: Export Web (debug)
         if: github.event_name != 'schedule'
