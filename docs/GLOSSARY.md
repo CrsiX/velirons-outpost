@@ -81,6 +81,8 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Ground type**: what a tile is made of (sand, grassland, ...), under whatever covers it; a fluid tile keeps it as its bed. `GroundData` (`data/grounds/`), `map-model-design.md` §4 (the map does not use it yet).
 - **Fertility**: a ground type's factor for farming, from 0 to 1. `GroundData.fertility` (`data/grounds/`), `map-model-design.md` §4.1 (the map does not use it yet).
 - **Fluid**: water, salt water, sulfur water, hot spring, lava or tar, lying on a tile's ground at one of two depths (shallow, deep); **fresh water** is the plain water kind. `FluidData` (`data/fluids/`), `map-model-design.md` §6 (the map does not use it yet).
+- **Plant**: a tree species (oak, pine, ...) with a tree stage, or a low plant (meadow, scrub, cactus, ...), standing only on its listed grounds. `PlantData` (`data/plants/`), `map-model-design.md` §5 (the map does not use it yet).
+- **Tree stage**: sapling, young, grown, ancient, gigantic, felled_gigantic, dead or felled; a sapling doesn't block the way, the giant stages need a species with giant sizes (the oak). `PlantData.STAGES`, `map-model-design.md` §5 (the map does not use it yet).
 - **Baked map**: a map saved beforehand for the title backdrop.
 
 ## Hero

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GroundData" format=3]
+[gd_resource type="Resource" script_class="GroundData" format=3 uid="uid://r1m2hr15ibwq"]
 
 [ext_resource type="Script" path="res://scripts/world/ground_data.gd" id="1_ground"]
 

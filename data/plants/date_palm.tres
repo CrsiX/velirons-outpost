@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PlantData" format=3]
+[gd_resource type="Resource" script_class="PlantData" format=3 uid="uid://dknkf5fhio6ph"]
 
 [ext_resource type="Script" path="res://scripts/world/plant_data.gd" id="1_plant"]
 

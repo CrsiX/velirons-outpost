@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FluidData" format=3]
+[gd_resource type="Resource" script_class="FluidData" format=3 uid="uid://dnmdsxwyi88ur"]
 
 [ext_resource type="Script" path="res://scripts/world/fluid_data.gd" id="1_fluid"]
 
