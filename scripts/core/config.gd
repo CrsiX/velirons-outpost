@@ -809,6 +809,7 @@ const TACTICAL_MAP_OPEN_PAD := 4.0  # tiles round the explored land it opens on
 const TACTICAL_MAP_MIN_ZOOM := 1.0  # times the fitted size
 const TACTICAL_MAP_MAX_ZOOM := 8.0
 const TACTICAL_MAP_KEY_ZOOM := 1.25  # + / - step
+const TACTICAL_MAP_WHEEL_ZOOM := 1.12  # one mouse-wheel notch (towards the pointer)
 const TACTICAL_MAP_KEY_PAN := 700.0  # WASD / arrows, px per real second
 const TACTICAL_MAP_LONG_PRESS := 0.5  # s: a finger held this long centres the view and keeps the map open
 const TACTICAL_MAP_FOG_REFRESH := 0.5  # s between redraws of the fog while open

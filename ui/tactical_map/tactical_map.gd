@@ -276,10 +276,10 @@ func _gui_input(event: InputEvent) -> void:
 						pick(mb.position, mb.shift_pressed)
 			MOUSE_BUTTON_WHEEL_UP:
 				if mb.pressed:
-					zoom_at(mb.position, 1.12)
+					zoom_at(mb.position, Config.TACTICAL_MAP_WHEEL_ZOOM)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if mb.pressed:
-					zoom_at(mb.position, 1.0 / 1.12)
+					zoom_at(mb.position, 1.0 / Config.TACTICAL_MAP_WHEEL_ZOOM)
 	elif event is InputEventMouseMotion and _pressing:
 		var mm := event as InputEventMouseMotion
 		if not _dragged and mm.position.distance_to(_press_pos) > Config.DRAG_THRESHOLD:
