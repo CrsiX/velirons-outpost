@@ -683,11 +683,11 @@ High Priest) and the right damage (holy, magic, fire), not more arrows. Numbers:
   the player, never swapped. It ignores huts, walls, gates and wall towers.
 - **Journey** (`Mode`): it follows its road for `road_share` of it (so it comes from the
   expected side), then flies (`ghost_path`: like the vultures' `sky_path`, but through
-  buildings) towards where the target is now, re-planning as they move, with now and then a
-  detour for flavour. If its road runs within reach of its target (a mine by the road), it leaves
-  the road there, so the rules below apply wherever it meets them. It floats (no ground slows
-  it) but is no flyer (`flies()` false: §6 doesn't apply, its damage table decides). It hovers
-  (`"hover"`: bobbing over a shadow, no walking sway).
+  buildings and map objects such as lairs) towards where the target is now, re-planning as they
+  move, with now and then a detour for flavour. If its road runs within reach of its target (a
+  mine by the road), it leaves the road there, so the rules below apply wherever it meets them.
+  It floats (no ground slows it) but is no flyer (`flies()` false: §6 doesn't apply, its damage
+  table decides). It hovers (`"hover"`: bobbing over a shadow, no walking sway).
 - **A miner as target:** standing by the mine, it drives him out (`Miner.drive_out`): he flees
   home, unassigned, so the ghost can find him. A mine is no hiding place.
 - **Hunt:** within reach it strikes; the villager flees from a solid ghost like from any enemy.
