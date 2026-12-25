@@ -15,9 +15,21 @@ extends Resource
 ## §14.1; the map file's load checks (§15) will check objects against it.
 
 ## What an object may be near (§14.1), the values of `near`'s clauses: the foot
-## of a mountain (+2), the foot of a cliff (a mesa's too), water, the sea, a
-## chasm's rim, lava, woods.
-const NEARS: Array[StringName] = [&"mountain_foot", &"cliff_foot", &"water", &"sea", &"chasm_rim", &"lava", &"woods"]
+## of a mountain (+2), the foot of a cliff (a mesa's too), fresh water, the sea
+## (salt water), a chasm's rim, lava, woods. "Any water" is a clause of both
+## WATER and SEA. How each is read from a map's layers: MapModelChecks.
+const MOUNTAIN_FOOT := &"mountain_foot"
+const CLIFF_FOOT := &"cliff_foot"
+const WATER := &"water"
+const SEA := &"sea"
+const CHASM_RIM := &"chasm_rim"
+const LAVA := &"lava"
+const WOODS := &"woods"
+const NEARS: Array[StringName] = [MOUNTAIN_FOOT, CLIFF_FOOT, WATER, SEA, CHASM_RIM, LAVA, WOODS]
+## The fluid (an id in data/fluids/) WATER means: fresh water.
+const WATER_FLUID := &"water"
+## The fluid SEA means: salt water.
+const SEA_FLUID := &"salt_water"
 
 static var _table: DataTable
 

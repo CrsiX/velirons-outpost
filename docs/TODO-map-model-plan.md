@@ -104,6 +104,22 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   dead willow. A volcano's tiles get cinder. Rubble may lie on ash. Heath and swamp zones
   become only their ground (no low plants). Layers go stale when the old fields change: 2c / 2d
   (and 5a for the editor) make every mutator write the layers.
+- **Decided 2026-12-25 (step 2b):** object placement (grounds, levels, `buildable_only`, `near`;
+  a kind without a placement, as the campaign treasures `abbey` and `throne_hall`) is only
+  reported by the bots until the generator spec: the generator still places objects by zones
+  (treasures on beach sand or grassland "hills", 2x2 lairs reaching into the next zone), and
+  capital, drowned_abbey, guildtown, old_fort, pale_court and wardline break it too; the new
+  generator and v9 files must pass it. `near` means adjacent: a tile in the 8-neighbourhood of
+  the footprint (a cliff foot only in the 4-neighbourhood; `MapModelChecks` defines each value
+  from the layers): `sea` is salt water, `water` fresh water (`ObjectPlacement.SEA_FLUID`,
+  `WATER_FLUID`), a kind by any water lists both in one clause; `woods` is a standing tree, any
+  stage but sapling and the felled ones (`PlantData.OPEN_STAGES`, `FELLED_STAGES`). Asserted now: no fluid on -2 (§15.1 over §2 / §6);
+  giants of one species never touch on a side, whatever their giant stage; a village piece only
+  on buildable ground (`GroundData.buildable`); footprints wholly on the map and no two
+  buildings or objects on one tile (MapChecks keeps its own gameplay messages for these until
+  5c, which must not report them twice); no fluid on ice (`GroundData.no_fluid`); an object on
+  +2 or -2 only where its placement lists the level (the mine). Water lilies' "never on a
+  river" stays a generator rule (§15.1).
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config or in their table, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
@@ -174,8 +190,14 @@ Working notes for each step:
   `*_variant_at` queries. Variants are painted in patches (`Config.VARIANT_NOISE_FREQUENCY`),
   only plain ones (`GroundData.plain_variants`, `PlantData.plain_variants`). The bots' layer
   checks are in `tests/map_layer_rules.gd`.
-- **MapModel checks** (one module) checks every model rule of §2 / §15.1 on a MapData: MapJson on
-  load, the editor after every edit, the bots on every generated map.
+- **MapModel checks** (one module, `MapModelChecks` in `scripts/world/map_model_checks.gd`)
+  checks every model rule of §2 / §15.1 on a MapData and lists every break (`problems`: rule,
+  tile, text), fixing nothing: MapJson on load (3b), the editor after every edit (5c), the bots on
+  every generated map and every built-in map file (mapgen_bot, map_format_bot, through
+  `tests/map_layer_rules.gd`; one hand-built case per rule in `tests/map_model_cases.gd`). A
+  kind's own rule comes from its data (`GroundData.only_under_fluid` / `only_under_depth` for
+  coral, `no_fluid` for ice). Object placement (`OBJECT_PLACE`, `near` included) is printed
+  by the bots, not asserted, until the generator spec (decision 2b).
 - **MapJson** writes v9 only; it reads v9, and 1-8 through LegacyMap until the last step.
 
 ## Steps
@@ -214,7 +236,9 @@ Model
 Format
 - 3a MapJson v9 writer (canonical).
 - 3b MapJson v9 reader with every load check; docs/map-editor-design.md §6 spells out every
-  object kind's fields (the docs-only test files had to guess them).
+  object kind's fields (the docs-only test files had to guess them). Once loading goes through
+  `MapModelChecks`, MapJson's own refusal of a second village piece on a tile goes (its
+  `OVERLAP` rule has it), so nothing is reported twice.
 - 3c Reading format 1-8 through LegacyMap.
 - 3d Baked title maps as v9 files.
 
@@ -256,7 +280,7 @@ Last steps
 
 ## Where the work stands
 
-Next step: **2b**. Start it only when the user says to go on.
+Next step: **2c**. Start it only when the user says to go on.
 
 Open, for 5a: what painting or repainting does for a kind whose every variant is named (the
 flower field: `PlantData.plain_variants()` is empty).
@@ -291,3 +315,7 @@ places it.
 - 2a Layer storage in MapData beside the old fields, with typed queries; `LegacyMap` fills it
   after generation, after reading a map file, in `from_bytes` and on the editor's blank map;
   `tests/map_layer_rules.gd` (mapgen_bot, map_format_bot).
+- 2b `MapModelChecks` (every model rule on a MapData's layers, pieces, objects and spawns);
+  `GroundData.only_under_fluid` / `only_under_depth` (coral), `GroundData.no_fluid` (ice),
+  `MapJson.EQUIPMENT_REWARD`; every generated map (every type, every attempt of the sweep) and
+  every built-in map file passes, object placement only reported.
