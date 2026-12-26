@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/scenarios/scenario_card.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/icon_check.svg" id="2_check"]
+[ext_resource type="Texture2D" path="res://art/icon_sheet_down.svg" id="3_chevron"]
 
 [node name="ScenarioCard" type="PanelContainer" unique_id=358570724]
 process_mode = 3
@@ -23,9 +24,11 @@ layout_mode = 2
 focus_mode = 0
 tooltip_text = "Fold or unfold"
 theme_type_variation = &"CardHeadingButton"
-text = "Scenario 1: Homecoming  ▾"
+text = "Scenario 1: Homecoming"
+icon = ExtResource("3_chevron")
 flat = true
 alignment = 0
+icon_alignment = 2
 
 [node name="Body" type="VBoxContainer" parent="Box" unique_id=2102307292]
 unique_name_in_owner = true

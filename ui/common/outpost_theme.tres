@@ -1215,6 +1215,7 @@ XpBar/styles/background = SubResource("xp_bar_bg")
 XpBar/styles/fill = SubResource("xp_bar_fill")
 CardHeadingButton/base_type = &"Button"
 CardHeadingButton/colors/font_color = Color(0.65882353, 0.6, 0.48627451, 1)
+CardHeadingButton/constants/icon_max_width = 15
 CardHeadingButton/font_sizes/font_size = 15
 CardTitleLabel/base_type = &"Label"
 CardTitleLabel/colors/font_color = Color(0.78823529, 0.63529412, 0.29019608, 1)
