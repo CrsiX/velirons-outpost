@@ -2217,9 +2217,12 @@ func _s9_rescued() -> void:
 	sc.card.set_folded(true)
 	await frames(2)
 	check(sc.card.size.y < tall * 0.5, "folded while paused: the box shrinks at once (%.0f -> %.0f)" % [tall, sc.card.size.y])
+	var heading := sc.card.head.text
+	check(sc.card.head.icon == Art.tex("icon_collapse"), "folded: its heading's chevron points right")
 	sc.card.set_folded(false)
 	await frames(2)
 	check(absf(sc.card.size.y - tall) < 2.0, "unfolded: as tall as before")
+	check(sc.card.head.icon == Art.tex("icon_sheet_down") and sc.card.head.text == heading, "unfolded: the chevron points down; the heading's words stay as they were (\"%s\")" % heading)
 	game.hud.top_bar.hero_button.pressed.emit()
 	cmd("set_speed", {"index": 0})
 	await frames(2)

@@ -52,7 +52,7 @@ func _process(_delta: float) -> void:
 func set_folded(on: bool) -> void:
 	folded = on
 	body.visible = not on
-	head.text = head.text.trim_suffix("  ▸").trim_suffix("  ▾") + ("  ▸" if on else "  ▾")
+	head.icon = Art.tex("icon_collapse" if on else "icon_sheet_down")  # (the chevron points right, or down)
 	if hud != null:
 		place()  # (its height at once: folded to the heading, or unfolded)
 
