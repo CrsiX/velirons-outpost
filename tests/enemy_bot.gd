@@ -1501,6 +1501,19 @@ func _test_vultures() -> void:
 	check(risen != null and risen.is_raised() and risen.behavior is VultureBehavior and (risen.behavior as VultureBehavior).pack != null, "raised, it is a vulture with a pack of its own")
 	kill(risen)
 	await frames(2)
+	# A pack outlives its birds: one freed, the other still counts and keeps its place.
+	var pk := VulturePack.new(game, vc, null)
+	var b1 := spawn("vulture", spot)
+	var b2 := spawn("vulture", spot + Vector2(0.5, 0.0))
+	pk.add(b1)
+	pk.add(b2)
+	kill(b1)
+	var freed := await wait_until(when_gone(b1), 10.0)
+	var left := pk.alive()
+	var kept := freed and left.size() == 1 and left[0] == b2 and pk.index_of(b2) == 1
+	check(kept, "a pack with a freed bird: the other is its one living bird, still number 2")
+	kill(b2)
+	await frames(2)
 	# The campaign's fallen are food too: an eaten one is lost.
 	var fallen := game.corpses.spawn_fallen(spot)
 	var v3 := spawn("vulture", spot)

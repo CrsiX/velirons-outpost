@@ -37,7 +37,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	enemy.self_moved = true
 	if pack == null:
 		pack = VulturePack.new(enemy.game, enemy.data() as VultureData, null)
-		pack.members.append(enemy)
+		pack.add(enemy)
 	if _base_hp <= 0.0:
 		_base_hp = enemy.max_hp
 		_base_power = enemy.power

@@ -664,7 +664,7 @@ func _spawn(spec: Dictionary) -> Enemy:
 		g.give_mount(animal, float(spec.get("mount_hp", EnemyData.find(animal).ridden_hp)))
 	if spec.has("pack") and g.behavior is VultureBehavior:
 		(g.behavior as VultureBehavior).pack = spec["pack"]
-		(spec["pack"] as VulturePack).members.append(g)
+		(spec["pack"] as VulturePack).add(g)
 	if ed.first != "" and not _aqua_logged.has(kind) and not _uncounted_next:
 		_aqua_logged[kind] = true  # (a kind's own first words: the wolf's, the raider's)
 		target.events.info(ed.first)
