@@ -12,7 +12,6 @@ enum Mode { SEEK, SEARCH, LEAVE }
 var game: Game
 ## Its birds' kind's data: what they eat, how long they search.
 var data: VultureData
-var members: Array[Enemy] = []
 var target: Corpse = null
 var mode := Mode.SEEK
 ## Where it leaves the map (LEAVE).
@@ -20,6 +19,9 @@ var exit := Vector2i(-1, -1)
 var _search_left := 0.0
 var _scan := 0.0
 var _frame := -1
+## Its birds' instance ids, in the order they joined: a bird may be freed
+## while the pack lives on.
+var _birds: Array[int] = []
 
 
 func _init(p_game: Game, p_data: VultureData, p_target: Corpse = null) -> void:
@@ -38,11 +40,17 @@ static func edible(c, vc: VultureData) -> bool:
 	return not corpse.sinking and not vc.never_eats.has(corpse.kind) and corpse.game.corpses.corpses.has(corpse)
 
 
+## Takes `e` into the pack (the caller sets its `pack`).
+func add(e: Enemy) -> void:
+	_birds.append(e.get_instance_id())
+
+
 ## Its birds still alive.
 func alive() -> Array[Enemy]:
 	var out: Array[Enemy] = []
-	for e in members:
-		if is_instance_valid(e) and not e.dead:
+	for id in _birds:
+		var e := instance_from_id(id) as Enemy
+		if e != null and not e.dead:
 			out.append(e)
 	return out
 
@@ -60,7 +68,7 @@ func middle() -> Vector2:
 
 ## Its bird number `e` (0 first), for spreading them round a corpse.
 func index_of(e: Enemy) -> int:
-	return maxi(members.find(e), 0)
+	return maxi(_birds.find(e.get_instance_id()), 0)
 
 
 func think(delta: float) -> void:
