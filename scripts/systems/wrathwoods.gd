@@ -41,7 +41,7 @@ func on_felled(v: Village) -> void:
 ## The chance that the tree on `t` wakes when a forester of `v` starts on it.
 func chance(v: Village, t: Vector2i) -> float:
 	var cfg := data()
-	var base: float = cfg.wake_chance.get(str(game.map.props.get(t, "")), 0.0)
+	var base: float = cfg.wake_chance.get(game.map.plant_art_at(t), 0.0)
 	if base <= 0.0:
 		return 0.0
 	return minf(base + cfg.remember * felled[v.id], cfg.max_chance)
@@ -79,7 +79,9 @@ func on_first_blow(f: Forester, t: Vector2i) -> Enemy:
 ## The tree on `t` wakes up as a wrathwood of village `v`, after forester
 ## `f` (null: nobody; it has nobody to chase and goes for no camp).
 func wake(t: Vector2i, v: Village, f: Forester = null) -> Enemy:
-	var art := str(game.map.props.get(t, "tree_oak"))
+	var art := game.map.plant_art_at(t)
+	if art == "":
+		art = "tree_oak"
 	var what := game.world.tree_label(t)
 	game.world.remove_tree(t, false)
 	var e := _make(v, Vector2(t), pow(Config.WAVE_HP_GROWTH, maxi(game.waves.wave, 1) - 1))

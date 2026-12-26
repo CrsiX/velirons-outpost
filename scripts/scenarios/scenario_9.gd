@@ -928,11 +928,11 @@ func _second_quay(r: ScenarioRunner) -> Vector2i:
 	for dy in range(-3, 4):
 		for dx in range(-4, 5):
 			var t := want + Vector2i(dx, dy)
-			if not m.in_bounds(t) or m.is_water(t) or not m.is_passable(t) or m.crossings.has(t):
+			if not m.in_bounds(t) or m.is_water(t) or not m.is_passable(t) or m.is_crossing(t):
 				continue
 			if not (m.is_water(t + Vector2i.DOWN) and m.is_water(t + Vector2i(0, 2))):
 				continue
-			var d := Vector2(t).distance_to(Vector2(want)) - (100.0 if m.is_road(t) else 0.0)
+			var d := Vector2(t).distance_to(Vector2(want)) - (100.0 if m.road_at(t) else 0.0)
 			if d < best_d:
 				best_d = d
 				best = t
@@ -952,7 +952,10 @@ func _free_shore(r: ScenarioRunner, want: Vector2i, taken: Array[Vector2i], wet:
 	for dy in range(-4, 5):
 		for dx in range(-4, 5):
 			var t := want + Vector2i(dx, dy)
-			if not g.map.in_bounds(t) or taken.has(t) or g.map.buildings.has(t) or g.map.is_road(t) or g.map.in_village(t) or objects.has(t):
+			if (
+					not g.map.in_bounds(t) or taken.has(t) or g.map.buildings.has(t)
+					or g.map.road_at(t) or g.map.in_village(t) or objects.has(t)
+			):
 				continue
 			var near_land := false
 			var near_water := false
@@ -960,8 +963,8 @@ func _free_shore(r: ScenarioRunner, want: Vector2i, taken: Array[Vector2i], wet:
 				if g.map.in_bounds(n):
 					near_water = near_water or g.map.is_water(n)
 					near_land = near_land or (not g.map.is_water(n) and g.map.is_passable(n))
-			var ok := (g.map.get_terrain(t) == MapData.Terrain.SHALLOW and near_land) if wet \
-				else (g.map.is_passable(t) and not g.map.is_water(t) and not g.map.is_forest(t) and near_water)
+			var ok := (g.map.is_shallow_water(t) and near_land) if wet \
+				else (g.map.is_passable(t) and not g.map.is_water(t) and not g.map.has_tree(t) and near_water)
 			var d := Vector2(dx, dy).length()
 			if ok and d < best_d:
 				best_d = d
@@ -1152,7 +1155,7 @@ func on_start(r: ScenarioRunner) -> void:
 		if placed >= DROWNED:
 			break
 		var t := ab.tile + Vector2i(rng.randi_range(-4, 4), rng.randi_range(-4, 4))
-		if g.map.is_passable(t) and not g.map.is_road(t) and not g.map.buildings.has(t) and not g.map.is_water(t):
+		if g.map.is_passable(t) and not g.map.road_at(t) and not g.map.buildings.has(t) and not g.map.is_water(t):
 			g.corpses.spawn_fallen(Vector2(t) + Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)))
 			placed += 1
 
@@ -1246,7 +1249,10 @@ func _tent_tile(r: ScenarioRunner) -> Vector2i:
 	for dy in range(-5, 6):
 		for dx in range(-5, 6):
 			var t := want + Vector2i(dx, dy)
-			if not g.map.in_bounds(t) or g.map.in_village(t) or g.map.is_road(t) or not g.world.pathing.is_walkable(t) or g.map.buildings.has(t):
+			if (
+					not g.map.in_bounds(t) or g.map.in_village(t) or g.map.road_at(t)
+					or not g.world.pathing.is_walkable(t) or g.map.buildings.has(t)
+			):
 				continue
 			var d := Vector2(dx, dy).length()
 			if d < best_d and g.world.pathing.can_reach(g.player_village.center, t):

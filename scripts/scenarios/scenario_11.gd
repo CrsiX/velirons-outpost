@@ -336,8 +336,10 @@ func _hall_tile(r: ScenarioRunner) -> Vector2i:
 func _grove_tiles(r: ScenarioRunner) -> Array:
 	var c := Vector2(r.game.player_village.center)
 	var out: Array = []
-	for t: Vector2i in r.game.map.props:
-		if not r.game.map.is_forest(t):
+	var m := r.game.map
+	for k in m.size * m.size:
+		var t := Vector2i(k % m.size, k / m.size)
+		if not m.has_tree(t):
 			continue
 		for n in MapData.neighbors4(t):
 			if r.game.player_village.construction.placement_error("camp", n, true) == "" and not out.has(n):

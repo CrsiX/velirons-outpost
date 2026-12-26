@@ -108,8 +108,8 @@ static func threat_distance(game: Game, center: Vector2i, limit: int) -> PackedI
 	return dist
 
 
-## Open land a tower could go on (grass or sand, nothing on it, not inside
-## any walls nor by a crater) within `r` of `t`?
+## A tile a tower could go on (MapData.buildable_at, no building on it, not
+## inside any walls nor by a crater) within `r` of `t`?
 static func buildable_within(game: Game, t: Vector2i, r: float) -> bool:
 	var map := game.map
 	var ri := ceili(r)
@@ -118,8 +118,7 @@ static func buildable_within(game: Game, t: Vector2i, r: float) -> bool:
 			var p := t + Vector2i(dx, dy)
 			if not map.in_bounds(p) or Vector2(p).distance_to(Vector2(t)) > r:
 				continue
-			var v := map.get_terrain(p)
-			if v != MapData.Terrain.GRASS and v != MapData.Terrain.DESERT:
+			if not map.buildable_at(p):
 				continue
 			if map.in_village(p) or map.near_crater(p) or map.building_at(p) != null:
 				continue

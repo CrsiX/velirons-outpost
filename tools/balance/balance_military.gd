@@ -179,7 +179,7 @@ func _approach_roads() -> Array[Vector2i]:
 	for dy in range(-radius, radius + 1):
 		for dx in range(-radius, radius + 1):
 			var t := village.center + Vector2i(dx, dy)
-			if game.map.in_bounds(t) and game.map.is_road(t) and not game.map.in_village(t):
+			if game.map.in_bounds(t) and game.map.road_at(t) and not game.map.in_village(t):
 				var d := game.world.pathing.enemy_distance(t, village.id)
 				if d <= int(_params["approach_steps"]):
 					_approach.append(t)

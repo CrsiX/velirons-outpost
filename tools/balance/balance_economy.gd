@@ -389,7 +389,7 @@ func _road_within(c: Vector2, r: float) -> bool:
 	for dy in range(-ri, ri + 1):
 		for dx in range(-ri, ri + 1):
 			var t := Vector2i(roundi(c.x) + dx, roundi(c.y) + dy)
-			if Vector2(t).distance_to(c) <= r and game.map.is_road(t):
+			if Vector2(t).distance_to(c) <= r and game.map.road_at(t):
 				return true
 	return false
 
@@ -398,7 +398,7 @@ func _trees_near(t: Vector2i, r: int) -> int:
 	var n := 0
 	for dy in range(-r, r + 1):
 		for dx in range(-r, r + 1):
-			if game.map.get_terrain(t + Vector2i(dx, dy)) == MapData.Terrain.FOREST:
+			if game.map.has_tree(t + Vector2i(dx, dy)):
 				n += 1
 	return n
 

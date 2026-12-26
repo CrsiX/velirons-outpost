@@ -242,6 +242,9 @@ func _builtin_layers() -> void:
 		var stale := LayerRules.refresh_problems(m)
 		var refreshed := "a felled tree or a cleared decoration refreshes its tile as converting does"
 		check(stale.is_empty(), "%s: %s (%s)" % [f, refreshed, ", ".join(stale)])
+		var asked := LayerRules.query_problems(m)
+		var same := "building, trees, roads and crossings read from the layers as from the old fields"
+		check(asked.is_empty(), "%s: %s (%s)" % [f, same, "; ".join(asked)])
 	check(read > 0, "the built-in maps are there (%d read)" % read)
 
 

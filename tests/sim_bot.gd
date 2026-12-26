@@ -750,7 +750,7 @@ func _run() -> void:
 	await wait_until(func() -> bool: return fo.state == Forester.State.CHOPPING, 90.0)
 	var the_tree := fo.tree
 	check(fo.state == Forester.State.CHOPPING and game.world.is_tree(the_tree), "forester walks from the camp to a tree and chops it")
-	check(is_equal_approx(game.world.tree_chop_time(the_tree), Config.TREE_CHOP_TIME[map.props[the_tree]]), "chop time comes from the tree type (%s: %.0fs)" % [map.props[the_tree], game.world.tree_chop_time(the_tree)])
+	_check_chop_times(the_tree)
 	var mats0 := game.economy.amount("materials")
 	await wait_until(func() -> bool: return fo.state == Forester.State.AT_CAMP, 60.0)
 	check(game.economy.amount("materials") >= mats0 + Config.FORESTER_MATERIAL_PER_TRIP, "back at the camp, the forester delivers building material")
@@ -2348,3 +2348,29 @@ func _is_behavior(s: Script) -> bool:
 			return true
 		s = s.get_base_script()
 	return false
+
+
+
+## A tree's chop time is its species' at its stage (§2: a variant never changes
+## behaviour): every tree of one species and stage on the map takes as long as
+## `tree`'s kind, more than 0, a dead tree less than a grown one.
+func _check_chop_times(tree: Vector2i) -> void:
+	var w := game.world
+	var m := game.map
+	var by_kind := {}
+	var same := true
+	for k in m.size * m.size:
+		var t := Vector2i(k % m.size, k / m.size)
+		if not m.has_tree(t):
+			continue
+		var key := "%s %d" % [m.plant_at(t).display_name, m.plant_stage_at(t)]
+		var took: float = by_kind.get(key, w.tree_chop_time(t))
+		same = same and is_equal_approx(took, w.tree_chop_time(t))
+		by_kind[key] = took
+	var what := "%s at stage %s" % [m.plant_at(tree).display_name, PlantData.STAGES[m.plant_stage_at(tree)]]
+	check(w.tree_chop_time(tree) > 0.0 and same, "chop time comes from the tree's species and stage (%s: %.0fs)" % [
+		what, w.tree_chop_time(tree)])
+	var grown := PlantData.stage_index(&"grown")
+	var dead := PlantData.stage_index(&"dead")
+	var plant := m.plant_at(tree)
+	check(plant.stage_chop_time(dead) < plant.stage_chop_time(grown), "a dead tree is chopped sooner than a grown one")

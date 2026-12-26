@@ -544,16 +544,12 @@ const FORESTER_CHOP_SESSION := 4.0  # seconds of chopping per trip
 const FORESTER_REST := 3.0  # rest at the camp between trips
 const FORESTER_MATERIAL_PER_TRIP := 3  # paid every time the forester is back at camp
 const FORESTER_SEARCH_RADIUS := 10.0  # trees farther than this from the camp are ignored
-## Total chopping time (seconds) before a tree falls and its tile turns to
-## meadow, per tree art/flavour.
-const TREE_CHOP_TIME: Dictionary[String, float] = {"tree_pine_0": 20.0, "tree_pine_1": 28.0, "tree_pine_2": 24.0, "tree_oak": 36.0, "tree_oak_1": 36.0, "tree_oak_2": 36.0,
-	"tree_dead": 10.0, "tree_dead_1": 10.0, "stump_charred": 8.0}
-## The coming map model's trees (PlantData, docs/map-model-design.md §5): each
-## tree stage's share of its species' PlantData.chop_time, and so of its wood
-## (grown is today's tree). Giant stages per tile of the giant, so a giant's wood
+## Each tree stage's share of its species' PlantData.chop_time (the seconds of
+## chopping before it falls), and so of its wood (docs/map-model-design.md §5;
+## World.tree_chop_time). Giant stages per tile of the giant, so a giant's wood
 ## scales with its size. The felled stages are what is left after the fall (a
 ## tree falls at the first stroke, which takes a little of it), so a generated
-## map's untouched fallen log holds that much. Not used by the map yet.
+## map's untouched fallen log holds that much.
 const TREE_STAGE_WOOD: Dictionary[StringName, float] = {
 	&"sapling": 0.0, &"young": 0.5, &"grown": 1.0, &"ancient": 2.0,
 	&"gigantic": 2.0, &"felled_gigantic": 1.8, &"dead": 0.4, &"felled": 0.9,

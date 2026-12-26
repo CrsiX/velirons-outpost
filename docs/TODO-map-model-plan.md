@@ -51,8 +51,8 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   swamp into dead willow, in ash land and heath into dead pines.
   Groups by look: casuarina needle, desert ironwood and mangrove leaf, palms no group. Reeds
   on mud, peat, river soil, sand; sulfur grass on sulfur crust, volcanic soil, ash. One chop
-  time per species (§2: variants never change behaviour): pine 24 s, oak 36 s, dead 0.4 of it;
-  `Config.TREE_CHOP_TIME` goes when the map reads PlantData. The forest floor is a ground
+  time per species (§2: variants never change behaviour): pine 24 s, oak 36 s, dead 0.4 of it
+  (`World.tree_chop_time` reads it, step 2d). The forest floor is a ground
   variant: grassland has today's two forest floors (`tile_forest_oak`, `tile_forest`) as
   variants, painted under woods by the conversion and the generator; PlantData has no floor.
 - **Decided 2026-12-25 (step 1c):** the city wall section's id is `city_wall`. A structure the
@@ -135,6 +135,16 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   which stands on sand), so look and play agree; a dead tree is chopped sooner (less wood).
   A dropped loot sack (`World.add_dropped_loot`) covers nothing in the conversion, as it is no
   part of the map.
+- **Decided 2026-12-26 (step 2d):** the game's other readers use the layers (building,
+  foresters, item drops, wrathwoods, the water monsters' tower check, scenarios, the balance
+  bot). A tree's chop time is its species' `PlantData.chop_time` scaled by its stage
+  (`Config.TREE_STAGE_WOOD`): every pine 24 s, dead trees 0.4 of their species (the ash land's
+  dead pines 9.6 s, the charred stumps were 8 s); `Config.TREE_CHOP_TIME` is gone. A farm's soil
+  and its meadow bonus stay on the old zones until fertility (6e), which moves to just before
+  2g, as the zones go there. `MapData.buildable_at` refuses every structure, a non-blocking
+  one too, until 6g decides. What foresters, the item drops' "wooded" fallback and the balance
+  bot's tree count take for a tree (`MapData.has_tree`: any stage, saplings and felled trees
+  too, none of which a map holds yet) is settled with 6c.
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config or in their table, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
@@ -174,10 +184,18 @@ Working notes for each step:
   (`count() == ids().size()`).
 - **The layers are made** by the generator, a map file, `from_bytes` and the editor's blank
   map; the game's own changes to the old fields write them too (`LegacyMap.refresh_tile`:
-  `World.remove_tree`, `World.clear_decor`; 2d adds any other mutator it finds). The map
+  `World.remove_tree`, `World.clear_decor`; the game has no other mutator of them). The map
   editor's paints don't yet (5a): the editor, the generator and the map tools read the old
-  fields through `MapData.terrain_passable`, `terrain_water`, `terrain_deep`,
-  `terrain_deep_water` and `Pathing.label_water(m, true)` until 2g / 5a.
+  fields (`get_terrain`, `is_road`, `is_forest`, `zone`, the props..., and for moving
+  `MapData.terrain_passable`, `terrain_water`, `terrain_deep`, `terrain_deep_water` and
+  `Pathing.label_water(m, true)`) until 2g / 5a. Game code reads the layers, but for what
+  later steps take over: drawing, `MapPlan`'s colours (tactical map, previews) and
+  `tools/map_shot` (2e); `MapData.volcanoes` (`near_crater`) and spawns (2f); a farm's soil
+  (`Construction.placement_error`: desert terrain, `ZoneData.no_farms`) and its meadow bonus
+  (`Farm.rate`, and the balance bot's farm score), which fertility replaces (6e, done before
+  2g). For balance comparisons across 2d: the balance bot's tree count near a spot
+  (`BalanceEconomy._trees_near`) no longer reads a wrapped tile of the map for a tile off its
+  edge, so its camp scores at the map's edge changed slightly.
   `MapData.from_bytes(bytes, false)` skips the layers where nothing reads them (the editor's
   undo, `SaveGame.check`). `MapData.fords` is derived from the road, fluid and ground layers
   (`derive_crossings`, run by `LegacyMap.fill`).
@@ -251,6 +269,8 @@ Model
   bridge looks from the ground change pine-wood bridges (timber today) to stone, and lava
   bridges are charred today whatever the ground. A road look per ground (`road_art`) comes here.
 - 2f Spawns, structures of several tiles, villages' buildings with ids and objects' ids in the new structures.
+- 6e Fertility: farm yield and the placement highlight. Done before 2g, which needs it: a
+  farm's soil and its meadow bonus still read the old zones, which 2g removes.
 - 2g The old fields go; the generator writes them only into LegacyMap's input, never MapData.
 
 Format
@@ -276,12 +296,16 @@ Editor
 Gameplay
 - 6a Pathing: borders blocked at cliffs and chasm bridges, the diagonal rule, flyers.
 - 6b Levels drawn raised; cliffs and chasms drawn; units and buildings at their level.
-- 6c Tree stages, felling, stumps, foresters' preferences, giant oak, saplings.
+- 6c Tree stages, felling, stumps, foresters' preferences, giant oak, saplings. Settles what
+  foresters (`World.is_tree`), the item drops' "wooded" fallback and the balance bot's tree count
+  take for a tree (`MapData.has_tree` counts every stage today).
 - 6d Fluids: lava burning, fresh-only water bonus, water monsters by fluid, tar slowing,
   forced movement never onto a chasm / mountain / fluid.
-- 6e Fertility: farm yield and the placement highlight.
+- 6e (moved before 2g, see Model.)
 - 6f Sight per level; a tower sees at least its range.
 - 6g Buildings on one level (farm excepted), the 7x7 without cliffs, structures blocking.
+  Decides whether a building may stand on a non-blocking structure (market stall, cart):
+  `MapData.buildable_at` refuses every structure until then.
 
 Frozen
 - 7a Frozen generation through today's pipeline (its own settings, no longer the Temperate's);
@@ -300,7 +324,7 @@ Last steps
 
 ## Where the work stands
 
-Next step: **2d**. Start it only when the user says to go on.
+Next step: **2e**. Start it only when the user says to go on.
 
 Open, for 5a: what painting or repainting does for a kind whose every variant is named (the
 flower field: `PlantData.plain_variants()` is empty).
@@ -345,3 +369,9 @@ places it.
   `LegacyMap.refresh_tile` for the game's mutators; old-field `terrain_*` queries for the
   generator, editor and tools; `tests/map_layer_rules.gd` `movement_problems`,
   `refresh_problems`.
+- 2d The game's other readers use the layers (chop time from `PlantData`,
+  `Config.TREE_CHOP_TIME` gone): `MapData.buildable_at` (building, the water
+  monsters' tower check, scenario spots), `has_tree` (foresters, item drops, scenarios, the
+  balance bot), `plant_art_at` (a wrathwood's chance and look), `is_crossing`,
+  `is_shallow_water`, `road_at` everywhere in game code; `tests/map_layer_rules.gd`
+  `query_problems`, `buildable_cases`.

@@ -49,20 +49,14 @@ func placement_error(kind: StringName, tile: Vector2i, free: bool = false) -> St
 			return "Something is already built here"
 		if game.scenario and game.scenario.kept_free.has(t):
 			return "The %s stands here" % game.scenario.kept_free[t]
-		match map.get_terrain(t):
-			MapData.Terrain.ROAD:
-				return "Can't build on the road"
-			MapData.Terrain.FOREST:
-				return "Trees are in the way"
-			MapData.Terrain.MOUNTAIN:
-				return "Mountains are in the way"
-			MapData.Terrain.DESERT:
-				if spec.needs_soil:
-					return "Nothing grows in the desert"
-			MapData.Terrain.WATER, MapData.Terrain.SHALLOW:
-				return "Water is in the way"
-			MapData.Terrain.LAVA:
-				return "Lava is in the way"
+		if not map.buildable_at(t):
+			return _unbuildable_reason(t)
+		# The soil a farm needs is still the old zones' rule (desert terrain,
+		# ZoneData.no_farms) until fertility decides it
+		# (docs/TODO-map-model-plan.md 6e): beaches that farms may use today are
+		# sand, which has no fertility.
+		if spec.needs_soil and map.is_desert(t):
+			return "Nothing grows in the desert"
 		if spec.needs_soil and map.zone_data(t).no_farms:
 			return "Nothing grows in the %s" % map.zone_data(t).display_name.to_lower()
 		if map.near_crater(t):
@@ -78,6 +72,27 @@ func placement_error(kind: StringName, tile: Vector2i, free: bool = false) -> St
 	return ""
 
 
+## Why `t` can't be built on (MapData.buildable_at is false there), for the
+## player: what is in the way. Kept in step with MapData.buildable_at.
+func _unbuildable_reason(t: Vector2i) -> String:
+	var map := game.map
+	if map.road_at(t):
+		return "Can't build on the road"
+	if map.has_blocking_tree(t):
+		return "Trees are in the way"
+	if map.level_at(t) >= 2:
+		return "Mountains are in the way"
+	if map.level_at(t) <= -2:
+		return "A chasm is in the way"
+	var structure := map.structure_at(t)
+	if structure:
+		return "The %s is in the way" % structure.display_name.to_lower()
+	var fluid := map.fluid_at(t)
+	if fluid:
+		return "Water is in the way" if fluid.is_water() else "%s is in the way" % fluid.display_name
+	return "Nothing can be built on %s" % map.ground_at(t).display_name.to_lower()
+
+
 ## The marketplace: one per village (its site counts), and a side of it on a road.
 func _market_error(spec: BuildingData, tile: Vector2i) -> String:
 	for b in village.buildings():
@@ -86,7 +101,7 @@ func _market_error(spec: BuildingData, tile: Vector2i) -> String:
 	var foot := Building.footprint(tile, spec.size)
 	for t in foot:
 		for n in MapData.neighbors4(t):
-			if not foot.has(n) and game.map.in_bounds(n) and game.map.get_terrain(n) == MapData.Terrain.ROAD:
+			if not foot.has(n) and game.map.road_at(n):
 				return ""
 	return "A marketplace must touch a road"
 

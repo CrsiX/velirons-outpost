@@ -727,6 +727,8 @@ func _test_map_data() -> void:
 func _test_model_checks() -> void:
 	for case: Array in ModelCases.run():
 		check(case[0], "MapModelChecks: " + str(case[1]))
+	for case: Array in LayerRules.buildable_cases():
+		check(case[0], "MapData.buildable_at: " + str(case[1]))
 	for id in GroundData.ids():
 		var g := GroundData.find(id)
 		if g.only_under_fluid != &"":
@@ -828,6 +830,9 @@ func _check_layers(m: MapData, what: String) -> Array[String]:
 	var stale := LayerRules.refresh_problems(m)
 	var refreshed := "a felled tree or a cleared decoration refreshes its tile as converting does"
 	check(stale.is_empty(), "%s: %s (%s)" % [what, refreshed, ", ".join(stale)])
+	var asked := LayerRules.query_problems(m)
+	var same := "building, trees, roads and crossings read from the layers as from the old fields"
+	check(asked.is_empty(), "%s: %s (%s)" % [what, same, "; ".join(asked)])
 	var mountains := m.count_terrain(MapData.Terrain.MOUNTAIN)
 	var high := m.levels.count(MapData.LEVEL_OFFSET + 2)
 	check(high == mountains, "%s: mountains are +2 (%d of %d)" % [what, high, mountains])

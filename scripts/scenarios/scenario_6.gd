@@ -431,7 +431,7 @@ func _by_road(r: ScenarioRunner, t: Vector2i) -> bool:
 	for dy in range(-ROAD_NEAR, ROAD_NEAR + 1):
 		for dx in range(-ROAD_NEAR, ROAD_NEAR + 1):
 			var n := t + Vector2i(dx, dy)
-			if r.game.map.in_bounds(n) and r.game.map.is_road(n):
+			if r.game.map.in_bounds(n) and r.game.map.road_at(n):
 				return true
 	return false
 
@@ -448,7 +448,11 @@ func _open_tiles(r: ScenarioRunner) -> Array:
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
-			if m.is_passable(t) and not m.is_road(t) and not m.is_wet(t) and not m.in_village(t) and m.building_at(t) == null and dist[m.index(t)] < Pathing.UNREACHABLE:
+			var reached := dist[m.index(t)] < Pathing.UNREACHABLE
+			if (
+					m.is_passable(t) and not m.road_at(t) and not m.is_wet(t)
+					and not m.in_village(t) and m.building_at(t) == null and reached
+			):
 				out.append(t)
 	r.mark["open"] = out
 	return out.duplicate()

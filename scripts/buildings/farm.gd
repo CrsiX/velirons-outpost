@@ -54,6 +54,9 @@ func _process(delta: float) -> void:
 
 ## Food per second while worked: FARM_RATE, +20 % on meadow (most of its
 ## tiles), +10 % next to water, + a relic's bonus (Harvest idol) and Crop rotation's.
+## The meadow is still the old zone until fertility replaces its bonus
+## (docs/TODO-map-model-plan.md 6e): the layers' meadow plant isn't on every
+## old meadow tile (beaches, tiles once under a map object).
 func rate() -> float:
 	if _ground_bonus < 0.0:
 		var meadow := 0

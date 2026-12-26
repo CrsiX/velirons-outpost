@@ -49,8 +49,8 @@ extends EnemyData
 
 @export_group("Waking")
 ## When a tree wakes up as one (Wrathwoods), rolled once per tree at a
-## forester's first blow on it: the chance by tree kind (a prop in
-## Config.TREE_CHOP_TIME; missing or 0: never), plus `remember` for every tree
+## forester's first blow on it: the chance by the tree's art
+## (MapData.plant_art_at; missing or 0: never), plus `remember` for every tree
 ## that village's foresters felled so far (only for kinds with a chance), never
 ## above max_chance. None before from_wave has begun, nor for quiet_waves
 ## waves after the village's last one died. A village has one at most at a

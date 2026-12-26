@@ -646,16 +646,23 @@ var _chopped: Dictionary = {}
 var _tree_claims: Dictionary = {}
 
 
+## A tree of any stage stands on `t` (MapData.has_tree).
 func is_tree(t: Vector2i) -> bool:
-	return map.is_forest(t) and map.props.has(t)
+	return map.has_tree(t)
 
 
+## Seconds of chopping the tree on `t` takes: its species' chop time at its
+## stage (PlantData.stage_chop_time); 0 where there is no tree.
 func tree_chop_time(t: Vector2i) -> float:
-	return Config.TREE_CHOP_TIME.get(map.props.get(t, ""), 20.0)
+	if not map.has_tree(t):
+		return 0.0
+	return map.plant_at(t).stage_chop_time(map.plant_stage_at(t))
 
 
+## How far the tree on `t` has been chopped, 0 to 1 (0 where there is no tree).
 func tree_progress(t: Vector2i) -> float:
-	return _chopped.get(t, 0.0) / tree_chop_time(t)
+	var total := tree_chop_time(t)
+	return _chopped.get(t, 0.0) / total if total > 0.0 else 0.0
 
 
 func claim_tree(t: Vector2i, who: Node) -> void:

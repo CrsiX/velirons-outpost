@@ -4,8 +4,12 @@ extends RefCounted
 ## Terrain says what a tile does (buildable, road...); the zone (ZoneData
 ## index) how it looks and what grows there. Beside them, the map model's
 ## layers (level, ground, plants, fluid, structure, road, decoration;
-## docs/map-model-design.md §2), derived from them by LegacyMap: moving
-## (is_passable, walk_factor and the water queries) reads the layers already.
+## docs/map-model-design.md §2), derived from them by LegacyMap. The game reads
+## the layers (moving, building, trees, roads; buildable_at, has_tree, ...) but
+## for what the plan leaves to later steps: drawing (2e), spawns and
+## volcanoes (2f), a farm's soil and meadow bonus (6e;
+## docs/TODO-map-model-plan.md). The generator, the map editor and the map tools
+## work on the old fields (get_terrain, is_road, zone, terrain_*...).
 
 enum Terrain { GRASS, ROAD, FOREST, DESERT, MOUNTAIN, WATER, SHALLOW, LAVA }
 
@@ -71,14 +75,14 @@ var water_spawns: Array[Vector2i] = []
 # tile in index() order, beside the old fields above. LegacyMap fills them from
 # the old fields wherever a map is made (generator, map file, packed map), so
 # they are derived, never saved or sent: the old fields stay the game's source
-# of truth until the readers switch to the layers (moving reads them already).
-# A kind layer holds the kind's index in its table, or EMPTY; a variant or depth
-# layer means something only where its kind is set and is 0 elsewhere, and a
-# tree stage is EMPTY for a low plant and where there is no plant. A tile's slice is `slice_of`. Read them
-# through the queries below (level_at, ground_at, ...). The game's changes to
-# the old fields write them too (a felled tree, a building clearing a
-# decoration: LegacyMap.refresh_tile); the map editor's don't yet
-# (docs/TODO-map-model-plan.md 5a), and its undo leaves them empty
+# of truth, and the game reads the layers from them (see the class doc). A kind
+# layer holds the kind's index in its table, or EMPTY; a variant or depth layer
+# means something only where its kind is set and is 0 elsewhere, and a tree
+# stage is EMPTY for a low plant and where there is no plant. A tile's slice is
+# `slice_of`. Read them through the queries below (level_at, ground_at, ...).
+# The game's changes to the old fields write them too (a felled tree, a
+# building clearing a decoration: LegacyMap.refresh_tile); the map editor's
+# don't yet (docs/TODO-map-model-plan.md 5a), and its undo leaves them empty
 # (from_bytes(bytes, false)): the editor reads the old fields (terrain_*).
 ## Each tile's level plus LEVEL_OFFSET.
 var levels: PackedByteArray
@@ -241,6 +245,51 @@ func has_blocking_tree(t: Vector2i) -> bool:
 		return false
 	var k := index(t)
 	return plants[k] != EMPTY and PlantData.at(plants[k]).blocks(plant_stages[k])
+
+
+## A tree of any stage stands on `t` (not a low plant): what foresters fell
+## (World.is_tree). Any stage, unlike §14's woods (MapModelChecks).
+func has_tree(t: Vector2i) -> bool:
+	if not in_bounds(t):
+		return false
+	var k := index(t)
+	return plants[k] != EMPTY and plant_stages[k] != EMPTY
+
+
+## The art `t`'s plant is drawn with in its plain look (its variant at its
+## stage); "" for no plant.
+func plant_art_at(t: Vector2i) -> String:
+	var plant := plant_at(t)
+	if plant == null:
+		return ""
+	return plant.art(plant_variant_at(t), maxi(0, plant_stage_at(t)))
+
+
+## A road over fluid: a bridge or a ford (crossing_is_ford says which).
+func is_crossing(t: Vector2i) -> bool:
+	return in_bounds(t) and roads[index(t)] == 1 and fluids[index(t)] != EMPTY
+
+
+## Shallow water (fresh or salt, is_water) with no road over it.
+func is_shallow_water(t: Vector2i) -> bool:
+	return is_water(t) and fluid_depths[index(t)] == FluidData.SHALLOW
+
+
+## Whether a building may stand on `t` as far as the tile itself goes: a
+## walkable level (-1 to +1), buildable ground (GroundData.buildable), no road,
+## no fluid, no structure, no tree that blocks (a sapling can be built over,
+## §5). The rest (the village's walls, fog, other buildings, the soil a farm
+## needs, a volcano's crater) is Construction.placement_error's.
+## Kept in step with Construction._unbuildable_reason, which names the cause.
+func buildable_at(t: Vector2i) -> bool:
+	if not in_bounds(t):
+		return false
+	var k := index(t)
+	if absi(levels[k] - LEVEL_OFFSET) >= 2 or roads[k] == 1 or fluids[k] != EMPTY or structures[k] != EMPTY:
+		return false
+	if plants[k] != EMPTY and PlantData.at(plants[k]).blocks(plant_stages[k]):
+		return false
+	return GroundData.at(grounds[k]).buildable
 
 
 ## A road tile over fluid that is a ford (§2): its road's unbroken run over
