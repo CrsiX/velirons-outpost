@@ -8,12 +8,11 @@ extends Resource
 ## table are in data/, single tunable values in config.gd. Never written at
 ## runtime.
 ##
-## Moving reads it (MapData.is_passable, walk_factor); the rest of the map
-## still works through zones (ZoneData) and its props until the layered map
-## model is built (docs/TODO-map-model-plan.md).
+## The game reads it through the map's layers (MapData.is_passable,
+## walk_factor, has_tree, buildable_at); the map is drawn from its old props
+## until docs/TODO-map-model-plan.md 2e.
 ## A species has one chop time (`chop_time`; §2: a variant never changes
-## behaviour). Today's per-art Config.TREE_CHOP_TIME goes once the map reads
-## PlantData (a later step), so this table is then the one source.
+## behaviour), scaled per stage (stage_chop_time, World.tree_chop_time).
 ##
 ## How its arts are drawn: a tree's are sprites standing on the tile; a low
 ## plant's are tile overlays on the ground (`drawn_as_tile`) or sprites.
@@ -60,10 +59,9 @@ static var _keys: Array[String] = []
 ## The tree stages whose arts are stand-ins: the nearest existing art,
 ## borrowed until the species has art of its own at that stage.
 @export var stand_in_stages: Array[StringName] = []
-## Seconds of chopping a grown tree of the species takes (today's
-## Config.TREE_CHOP_TIME); its wood follows from it, as today
-## (Config.FORESTER_MATERIAL_PER_TRIP per Config.FORESTER_CHOP_SESSION). Other
-## stages scale it by Config.TREE_STAGE_WOOD.
+## Seconds of chopping a grown tree of the species takes before it falls; its
+## wood follows from it (Config.FORESTER_MATERIAL_PER_TRIP per
+## Config.FORESTER_CHOP_SESSION). Other stages scale it by Config.TREE_STAGE_WOOD.
 @export var chop_time := 0.0
 ## A low plant's art of each variant, in variant order: its length is the
 ## number of variants.

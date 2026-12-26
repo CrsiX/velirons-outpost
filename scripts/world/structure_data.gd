@@ -10,7 +10,8 @@ extends Resource
 ## data/structures/<id>.tres: the numbers of every table are in data/, single
 ## tunable values in config.gd. Never written at runtime.
 ##
-## Moving reads it (MapData.is_passable: `blocks`); the map still draws a
+## Moving and building read it (MapData.is_passable: `blocks`;
+## MapData.buildable_at: any structure); the map still draws a
 ## city's houses and its volcanoes from zones and MapData.volcanoes until the
 ## layered map model is built (docs/TODO-map-model-plan.md).
 ##

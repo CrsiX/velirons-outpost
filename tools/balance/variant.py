@@ -17,7 +17,7 @@ A --set is PATH=VALUE (the literal, put in as written) or PATH*=FACTOR
   class's defaults for the fields not set); an element of a list by its
   index: buildings/gate.hp[1], building_levels/tower.levels[1].cost.materials; or
 - a constant of config.gd, then keys of its dictionaries and indexes of its
-  arrays, with dots: TREE_CHOP_TIME.tree_oak; an enum key by its value's name:
+  arrays, with dots: TREE_STAGE_WOOD.young; an enum key by its value's name:
   EMERGENCY_TRADE_GOLD.FOOD (Economy.Res.FOOD), DIFFICULTY_SPEED_MULTIPLIERS.HARD; or
 - the same in another script that holds constants (CONST_FILES), named by its
   class first: BalanceConfig.PROFILES.balanced.training is the balancing

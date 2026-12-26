@@ -3432,7 +3432,7 @@ func _tactical_map() -> void:
 		for x in g.map.size:
 			var t := Vector2i(x, y)
 			var d := Vector2(t - v.center).length()
-			if g.map.is_road(t) and d >= 6.0 and d <= 9.0 and not v.rect.has_point(t):
+			if g.map.road_at(t) and d >= 6.0 and d <= 9.0 and not v.rect.has_point(t):
 				roads.append(t)
 	for i in mini(roads.size(), 8):
 		g.waves.spawn_at(["goblin", "orc", "gargoyle", "goblin"][i % 4], roads[i * roads.size() / 8], v, 1)
@@ -4028,7 +4028,7 @@ func _siege() -> void:
 	var seen := {road: true}
 	for i in 7:
 		for n in MapData.neighbors4(road):
-			if g.map.is_road(n) and not seen.has(n) and not g.map.in_village(n):
+			if g.map.road_at(n) and not seen.has(n) and not g.map.in_village(n):
 				seen[n] = true
 				road = n
 				break
@@ -4322,7 +4322,7 @@ func _hero_look() -> void:
 			var clear := true
 			for dy in range(0, 4):
 				for dx in range(0, 4):
-					clear = clear and not g.map.is_forest(t + Vector2i(dx, dy))
+					clear = clear and not g.map.has_tree(t + Vector2i(dx, dy))
 			if spot.x < 0 and clear and g.construction.placement_error("watchtower", t) == "":
 				spot = t
 	g.economy.add("materials", 500, "debug")
@@ -5701,7 +5701,7 @@ func _spiders() -> void:
 	var seen := {road: true}
 	for i in 9:
 		for n in MapData.neighbors4(road):
-			if g.map.is_road(n) and not seen.has(n) and not g.map.in_village(n):
+			if g.map.road_at(n) and not seen.has(n) and not g.map.in_village(n):
 				seen[n] = true
 				road = n
 				break
@@ -5763,7 +5763,7 @@ func _spiders() -> void:
 	seen = {near: true}
 	for i in 2:
 		for n in MapData.neighbors4(near):
-			if g.map.is_road(n) and not seen.has(n) and not g.map.in_village(n):
+			if g.map.road_at(n) and not seen.has(n) and not g.map.in_village(n):
 				seen[n] = true
 				near = n
 				break
@@ -5830,7 +5830,7 @@ func _snakes() -> void:
 	var seen := {gate: true}
 	for i in 12:
 		for n in MapData.neighbors4(path.back()):
-			if g.map.is_road(n) and not seen.has(n) and not g.map.in_village(n):
+			if g.map.road_at(n) and not seen.has(n) and not g.map.in_village(n):
 				seen[n] = true
 				path.append(n)
 				break
@@ -5990,7 +5990,7 @@ func _ghouls() -> void:
 	var seen := {gate: true}
 	for i in 14:
 		for n in MapData.neighbors4(path.back()):
-			if g.map.is_road(n) and not seen.has(n) and not g.map.in_village(n):
+			if g.map.road_at(n) and not seen.has(n) and not g.map.in_village(n):
 				seen[n] = true
 				path.append(n)
 				break
@@ -6146,7 +6146,7 @@ func _undead_spiders() -> void:
 	var seen := {gate: true}
 	for i in 12:
 		for n in MapData.neighbors4(path.back()):
-			if g.map.is_road(n) and not seen.has(n) and not g.map.in_village(n):
+			if g.map.road_at(n) and not seen.has(n) and not g.map.in_village(n):
 				seen[n] = true
 				path.append(n)
 				break
@@ -6353,7 +6353,7 @@ func _vultures() -> void:
 	var seen := {road: true}
 	for i in 10:
 		for n in MapData.neighbors4(road):
-			if g.map.is_road(n) and not seen.has(n) and not g.map.in_village(n):
+			if g.map.road_at(n) and not seen.has(n) and not g.map.in_village(n):
 				seen[n] = true
 				road = n
 				break
@@ -6427,7 +6427,7 @@ func _riders() -> void:
 	var seen := {v.gates[0]: true}
 	for i in 24:
 		for n in MapData.neighbors4(road.back()):
-			if g.map.is_road(n) and not seen.has(n) and not g.map.in_village(n):
+			if g.map.road_at(n) and not seen.has(n) and not g.map.in_village(n):
 				seen[n] = true
 				road.append(n)
 				break
@@ -6701,7 +6701,7 @@ func _ghosts() -> void:
 	var seen := {road: true}
 	for i in 9:
 		for n in MapData.neighbors4(road):
-			if g.map.is_road(n) and not seen.has(n) and not g.map.in_village(n):
+			if g.map.road_at(n) and not seen.has(n) and not g.map.in_village(n):
 				seen[n] = true
 				road = n
 				break
@@ -6846,7 +6846,7 @@ func _store_road_out(g: Game, gate: Vector2i, steps: int) -> Array[Vector2i]:
 	for i in steps:
 		var next := at
 		for n in MapData.neighbors4(at):
-			if g.map.is_road(n) and not seen.has(n) and not g.map.in_village(n):
+			if g.map.road_at(n) and not seen.has(n) and not g.map.in_village(n):
 				next = n
 				break
 		if next == at:
@@ -6975,7 +6975,7 @@ func _store_battle() -> void:
 	for d: Vector2i in [Vector2i(2, 0), Vector2i(0, 2), Vector2i(-2, 0), Vector2i(0, -2)]:
 		var ok := true
 		for t: Vector2i in [lair + d, lair + d + d / 2, lair + d * 3 / 2]:
-			ok = ok and g.map.is_passable(t) and not g.map.is_road(t)
+			ok = ok and g.map.is_passable(t) and not g.map.road_at(t)
 		if ok:
 			lair = lair + d
 			break

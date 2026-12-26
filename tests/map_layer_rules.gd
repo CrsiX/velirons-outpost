@@ -146,6 +146,98 @@ static func refresh_problems(m: MapData) -> Array[String]:
 	return out
 
 
+## Where the game's tile queries on the layers answer otherwise than the old
+## fields did, each problem once with its first tile (empty: none), while both
+## models exist: a building's tile (MapData.buildable_at) exactly on old open
+## land (grass or desert terrain), a tree (has_tree) exactly on an old forest
+## tile with its prop, road, crossings and shallow water as the old terrain
+## says, and a wrathwood's chance and look by the tree's art (plant_art_at) as
+## by its old prop.
+static func query_problems(m: MapData) -> Array[String]:
+	var chances := Wrathwoods.data().wake_chance
+	var first := {}
+	for y in m.size:
+		for x in m.size:
+			var t := Vector2i(x, y)
+			var v := m.get_terrain(t)
+			var problems: Array[String] = []
+			var open := v == MapData.Terrain.GRASS or v == MapData.Terrain.DESERT
+			if m.buildable_at(t) != open:
+				problems.append("buildable where the old terrain isn't open land, or the other way round")
+			if m.has_tree(t) != (m.is_forest(t) and m.props.has(t)):
+				problems.append("a tree where the old map has no forest tree, or the other way round")
+			if m.road_at(t) != m.is_road(t):
+				problems.append("road where the old terrain has none, or the other way round")
+			if m.is_crossing(t) != m.crossings.has(t):
+				problems.append("a crossing where the old map has none, or the other way round")
+			if m.is_shallow_water(t) != (v == MapData.Terrain.SHALLOW):
+				problems.append("shallow water where the old terrain has none, or the other way round")
+			var old_art := str(m.props.get(t, ""))
+			var old_chance: float = chances.get(old_art, 0.0)
+			if m.has_tree(t) and not is_equal_approx(chances.get(m.plant_art_at(t), 0.0), old_chance):
+				problems.append("a tree's wrathwood chance not as by its old prop")
+			# A tree that may wake shows its own art while waking: the same as before.
+			if m.has_tree(t) and old_chance > 0.0 and m.plant_art_at(t) != old_art:
+				problems.append("a tree that may wake drawn otherwise than its old prop")
+			for p in problems:
+				if not first.has(p):
+					first[p] = t
+	var out: Array[String] = []
+	for p: String in first:
+		out.append("%s (first at %s)" % [p, str(first[p])])
+	return out
+
+
+## MapData.buildable_at on a small hand-built map, by what each kind's data
+## says: [passed (bool), what it checks]. The ground and kinds are picked by
+## their fields, never by id.
+static func buildable_cases() -> Array[Array]:
+	var out: Array[Array] = []
+	var m := MapData.new(4)
+	var t := Vector2i(1, 1)
+	var plain := GroundData.index_of(_ground_where(true))
+	m.grounds = m.filled_layer(plain)
+	out.append([m.buildable_at(t), "plain buildable ground: buildable"])
+	out.append([not m.buildable_at(Vector2i(-1, 0)), "off the map: not buildable"])
+	var unbuildable := _ground_where(false)
+	if unbuildable != &"":
+		_put_byte(m, &"grounds", t, GroundData.index_of(unbuildable))
+		out.append([not m.buildable_at(t), "ground that isn't buildable (GroundData.buildable)"])
+		_put_byte(m, &"grounds", t, plain)
+	for level in [2, -2]:
+		_put_byte(m, &"levels", t, level + MapData.LEVEL_OFFSET)
+		out.append([not m.buildable_at(t), "level %d: not buildable" % level])
+	_put_byte(m, &"levels", t, 1 + MapData.LEVEL_OFFSET)
+	out.append([m.buildable_at(t), "upland: buildable"])
+	_put_byte(m, &"levels", t, MapData.LEVEL_OFFSET)
+	_put_byte(m, &"roads", t, 1)
+	out.append([not m.buildable_at(t), "road: not buildable"])
+	_put_byte(m, &"roads", t, 0)
+	_put_byte(m, &"fluids", t, 0)
+	out.append([not m.buildable_at(t), "fluid: not buildable"])
+	_put_byte(m, &"fluids", t, MapData.EMPTY)
+	_put_byte(m, &"structures", t, 0)
+	out.append([not m.buildable_at(t), "a structure: not buildable"])
+	_put_byte(m, &"structures", t, MapData.EMPTY)
+	for i in PlantData.count():
+		var plant := PlantData.at(i)
+		_put_byte(m, &"plants", t, i)
+		if not plant.is_tree:
+			_put_byte(m, &"plant_stages", t, MapData.EMPTY)
+			var low_ok := m.buildable_at(t) and not m.has_tree(t)
+			out.append([low_ok, "low plant %s: buildable, no tree" % plant.display_name])
+			continue
+		for stage in PlantData.STAGES.size():
+			if not plant.allows_stage(stage):
+				continue
+			_put_byte(m, &"plant_stages", t, stage)
+			var open := PlantData.STAGES[stage] in PlantData.OPEN_STAGES
+			var what := "%s %s" % [plant.display_name, PlantData.STAGES[stage]]
+			out.append([m.has_tree(t), "%s: a tree" % what])
+			out.append([m.buildable_at(t) == open, "%s: buildable only at a stage that doesn't block" % what])
+	return out
+
+
 ## `t`'s moving problems (movement_problems).
 static func _tile_movement_problems(m: MapData, t: Vector2i) -> Array[String]:
 	var out: Array[String] = []
@@ -179,3 +271,17 @@ static func _tile_movement_problems(m: MapData, t: Vector2i) -> Array[String]:
 ## Road over fluid on `t`.
 static func _crossing(m: MapData, t: Vector2i) -> bool:
 	return m.road_at(t) and m.fluid_at(t) != null
+
+
+## A ground whose `buildable` is `buildable`; &"" if there is none.
+static func _ground_where(buildable: bool) -> StringName:
+	for id in GroundData.ids():
+		if GroundData.find(id).buildable == buildable:
+			return id
+	return &""
+
+
+static func _put_byte(m: MapData, layer: StringName, t: Vector2i, value: int) -> void:
+	var a: PackedByteArray = m.get(layer)
+	a[m.index(t)] = value
+	m.set(layer, a)

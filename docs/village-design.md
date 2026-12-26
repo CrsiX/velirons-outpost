@@ -442,8 +442,9 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
   Crop rotation.
 - **Forester:** camp → nearest tree within `FORESTER_SEARCH_RADIUS` → chops a session → walks back
   and drops a little material (so material trickles in even while a tree takes long) → rests →
-  the same tree again; a tree falls after its total chop time (`TREE_CHOP_TIME`: oaks take longest,
-  dead trees and stumps are quick) and its tile becomes meadow. Fleeing, he keeps his load and
+  the same tree again; a tree falls after its total chop time (its species' `PlantData.chop_time`
+  scaled by its stage, `Config.TREE_STAGE_WOOD`: oaks take longer than pines, dead trees are quick)
+  and its tile becomes meadow. Fleeing, he keeps his load and
   delivers it at home (`Forester._deliver`). Clean woodcutting gives a trip a chance of more
   material; a Woodcutter's axe chops faster, which fells trees sooner but adds little to the
   load.

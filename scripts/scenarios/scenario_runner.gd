@@ -284,7 +284,7 @@ func _spot_around(kind: StringName, center: Vector2i, taken: Array[Vector2i], bl
 	var best_d := INF
 	var radius := Config.PREBUILT_SPOT_RADIUS
 	var refused := func(q: Vector2i) -> bool:
-		if taken.has(q) or not game.map.in_bounds(q) or game.map.is_road(q):
+		if taken.has(q) or not game.map.in_bounds(q) or game.map.road_at(q):
 			return true
 		return blocked.is_valid() and blocked.call(q)
 	for dy in range(-radius, radius + 1):
@@ -320,7 +320,7 @@ func _spot_by_water(kind: StringName, taken: Array[Vector2i]) -> Vector2i:
 		for x in range(band.position.x, band.end.x):
 			var t := Vector2i(x, y)
 			var fp := Building.footprint(t, size)
-			if fp.any(func(q: Vector2i) -> bool: return not band.has_point(q) or taken.has(q) or game.map.is_road(q)):
+			if fp.any(func(q: Vector2i) -> bool: return not band.has_point(q) or taken.has(q) or game.map.road_at(q)):
 				continue
 			if v.construction.placement_error(kind, t, true) != "":
 				continue
@@ -341,7 +341,7 @@ func _spot_by_site(kind: StringName, site_kind: StringName, taken: Array[Vector2
 	if s == null:
 		return Vector2i(-1, -1)
 	return _spot_around(kind, s.tile, taken, func(q: Vector2i) -> bool:
-		return game.map.props.has(q) or Vector2(q).distance_to(Vector2(s.tile)) < 1.5)
+		return not game.map.buildable_at(q) or Vector2(q).distance_to(Vector2(s.tile)) < 1.5)
 
 
 ## The village's piece of `kind` (a corner tower) nearest the gate of `rs`'s road.
@@ -1301,7 +1301,7 @@ func road_to_village(t: Vector2i) -> Array[Vector2i]:
 			end = c
 			break
 		for n in MapData.neighbors4(c):
-			if m.in_bounds(n) and m.is_road(n) and not prev.has(n):
+			if m.in_bounds(n) and m.road_at(n) and not prev.has(n):
 				prev[n] = c
 				q.append(n)
 	if end == Vector2i(-1, -1):
@@ -1314,13 +1314,13 @@ func road_to_village(t: Vector2i) -> Array[Vector2i]:
 
 ## `t` if it is a road tile, else the nearest road tile within 2.
 func _road_near(t: Vector2i) -> Vector2i:
-	if game.map.in_bounds(t) and game.map.is_road(t):
+	if game.map.in_bounds(t) and game.map.road_at(t):
 		return t
 	for r in [1, 2]:
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				var n := t + Vector2i(dx, dy)
-				if game.map.in_bounds(n) and game.map.is_road(n):
+				if game.map.in_bounds(n) and game.map.road_at(n):
 					return n
 	return Vector2i(-1, -1)
 

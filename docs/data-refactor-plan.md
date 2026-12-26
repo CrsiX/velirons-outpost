@@ -57,7 +57,7 @@ These are settled; the steps below follow them.
   by map type, `BRIDGE_STYLES` by zone) becomes a field of that table's data
   class, in the owner's step. A settings bag used by exactly one kind (`GHOST`,
   `VULTURES`, `WRATHWOOD`) folds into that kind's data the same way. A map whose
-  keys don't all belong to one table (`ROAD_COSTS`, `LAIRS`, `TREE_CHOP_TIME`)
+  keys don't all belong to one table (`ROAD_COSTS`, `LAIRS`)
   stays in `config.gd` as a typed dictionary const.
 - **Level arrays** (`TOWER_LEVELS`, `BARRACKS_LEVELS`, `STALL_LEVELS`, the
   `"levels"` inside `MARKET`, `TOWN_HALL`, `PIECE_LEVELS`) become one `.tres` per

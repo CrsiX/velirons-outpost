@@ -127,7 +127,7 @@ static func free_tile(game: Game, at: Vector2i) -> Vector2i:
 					continue
 				var t := at + Vector2i(dx, dy)
 				if game.map.in_bounds(t) and game.map.buildings.get(t) == null and game.world.pathing.is_walkable(t):
-					if not game.map.is_forest(t):
+					if not game.map.has_tree(t):
 						return t
 					if wooded.x < 0:
 						wooded = t
