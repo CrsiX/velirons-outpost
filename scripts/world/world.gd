@@ -348,6 +348,7 @@ func clear_decor(t: Vector2i) -> void:
 		s.queue_free()
 	_decor.erase(t)
 	map.decor.erase(t)
+	LegacyMap.refresh_tile(map, t)
 
 
 func _spawn_village() -> void:
@@ -741,6 +742,7 @@ func remove_tree(t: Vector2i, fall := true) -> void:
 	_chopped.erase(t)
 	_tree_claims.erase(t)
 	map.set_terrain(t, MapData.Terrain.GRASS)
+	LegacyMap.refresh_tile(map, t)
 	pathing.set_solid(t, false)
 	ground.redraw_tile(t)
 	if fall:

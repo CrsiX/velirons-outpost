@@ -436,7 +436,9 @@ func _clearings() -> void:
 			if not m.is_forest(t):
 				continue
 			var by_road := MapData.neighbors4(t).any(func(n: Vector2i) -> bool: return m.in_bounds(n) and m.is_road(n))
-			var by_water := MapData.neighbors4(t).any(func(n: Vector2i) -> bool: return m.in_bounds(n) and m.is_water(n))
+			var by_water := MapData.neighbors4(t).any(
+					func(n: Vector2i) -> bool: return m.in_bounds(n) and m.terrain_water(n)
+			)
 			if by_road or by_water or island_reach(t, LAND + ARM + Vector2(1.5, 1.5)) <= 1.0:
 				m.set_terrain(t, MapTidy.ground(m, t))
 	# The harbour: open meadow, nothing on it.
@@ -444,7 +446,7 @@ func _clearings() -> void:
 	for dy in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var t := Vector2i(C.x + dx, QUAY + dy)
-			if not m.in_bounds(t) or Vector2(dx, dy).length() > QUAY_CLEAR or m.is_water(t):
+			if not m.in_bounds(t) or Vector2(dx, dy).length() > QUAY_CLEAR or m.terrain_water(t):
 				continue
 			m.set_zone(t, "meadow")
 			m.decor.erase(t)
@@ -503,7 +505,7 @@ func _objects(kept: Array[Dictionary]) -> void:
 
 ## An object can stay on `t`: land, off the roads, away from the village, the lake and the other objects.
 func _fits(t: Vector2i) -> bool:
-	if not m.in_bounds(t) or m.is_edge(t) or m.is_water(t) or m.is_road(t) or m.is_mountain(t):
+	if not m.in_bounds(t) or m.is_edge(t) or m.terrain_water(t) or m.is_road(t) or m.is_mountain(t):
 		return false
 	if Vector2(t).distance_to(Vector2(C)) <= OBJECTS_FROM_VILLAGE:
 		return false
@@ -547,7 +549,7 @@ func _trail(t: Vector2i) -> void:
 	for y in SIZE:
 		for x in SIZE:
 			var p := Vector2i(x, y)
-			if m.is_mountain(p) or m.in_village(p) or m.is_water(p):
+			if m.is_mountain(p) or m.in_village(p) or m.terrain_water(p):
 				astar.set_point_solid(p, true)
 			elif m.is_forest(p):
 				astar.set_point_weight_scale(p, 3.0)
@@ -587,7 +589,7 @@ func _beaches() -> void:
 		if dist[t] >= roundi(reach):
 			continue
 		for n in MapData.neighbors4(t):
-			if not m.in_bounds(n) or dist.has(n) or m.is_water(n) or m.is_mountain(n) or m.in_village(n):
+			if not m.in_bounds(n) or dist.has(n) or m.terrain_water(n) or m.is_mountain(n) or m.in_village(n):
 				continue
 			dist[n] = int(dist[t]) + 1
 			todo.append(n)

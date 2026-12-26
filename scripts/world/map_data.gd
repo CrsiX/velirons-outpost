@@ -1,10 +1,11 @@
 class_name MapData
 extends RefCounted
 ## Pure tile data: terrain, zones, fog, and which building occupies which tile.
-## Terrain says what a tile does (walkable, buildable, road, water...); the
-## zone (ZoneData index) how it looks and what grows there. Beside them, the
-## map model's layers (level, ground, plants, fluid, structure, road,
-## decoration; docs/map-model-design.md §2), derived from them by LegacyMap.
+## Terrain says what a tile does (buildable, road...); the zone (ZoneData
+## index) how it looks and what grows there. Beside them, the map model's
+## layers (level, ground, plants, fluid, structure, road, decoration;
+## docs/map-model-design.md §2), derived from them by LegacyMap: moving
+## (is_passable, walk_factor and the water queries) reads the layers already.
 
 enum Terrain { GRASS, ROAD, FOREST, DESERT, MOUNTAIN, WATER, SHALLOW, LAVA }
 
@@ -70,14 +71,15 @@ var water_spawns: Array[Vector2i] = []
 # tile in index() order, beside the old fields above. LegacyMap fills them from
 # the old fields wherever a map is made (generator, map file, packed map), so
 # they are derived, never saved or sent: the old fields stay the game's source
-# of truth until the readers switch to the layers. A kind layer holds the
-# kind's index in its table, or EMPTY; a variant or depth layer means something
-# only where its kind is set and is 0 elsewhere, and a tree stage is EMPTY for a
-# low plant and where there is no plant. A tile's slice is `slice_of`. Read them
-# through the queries below (level_at, ground_at, ...). They are valid as made:
-# what changes the old fields later (a felled tree, an editor's paint) doesn't
-# write them yet (docs/TODO-map-model-plan.md, 2c, 2d, 5a), and the editor's
-# undo leaves them empty (from_bytes(bytes, false)).
+# of truth until the readers switch to the layers (moving reads them already).
+# A kind layer holds the kind's index in its table, or EMPTY; a variant or depth
+# layer means something only where its kind is set and is 0 elsewhere, and a
+# tree stage is EMPTY for a low plant and where there is no plant. A tile's slice is `slice_of`. Read them
+# through the queries below (level_at, ground_at, ...). The game's changes to
+# the old fields write them too (a felled tree, a building clearing a
+# decoration: LegacyMap.refresh_tile); the map editor's don't yet
+# (docs/TODO-map-model-plan.md 5a), and its undo leaves them empty
+# (from_bytes(bytes, false)): the editor reads the old fields (terrain_*).
 ## Each tile's level plus LEVEL_OFFSET.
 var levels: PackedByteArray
 ## Each tile's ground (GroundData index; never EMPTY) and its variant.
@@ -100,6 +102,9 @@ var roads: PackedByteArray
 ## Each tile's decoration (DecorationData index) and its variant.
 var decorations: PackedByteArray
 var decoration_variants: PackedByteArray
+## Derived from the road, fluid and ground layers (derive_crossings): 1 on a
+## road tile over fluid that is a ford, 0 elsewhere (a bridge, no crossing).
+var fords: PackedByteArray
 
 
 func _init(p_size: int) -> void:
@@ -149,50 +154,165 @@ func is_mountain(t: Vector2i) -> bool:
 	return in_bounds(t) and terrain[index(t)] == Terrain.MOUNTAIN
 
 
+## Fresh or salt water (no road on it): a lake, a river, the sea (§6: a hot
+## spring, sulfur water, lava or tar is no water).
 func is_water(t: Vector2i) -> bool:
-	return in_bounds(t) and (terrain[index(t)] == Terrain.WATER or terrain[index(t)] == Terrain.SHALLOW)
+	if not in_bounds(t):
+		return false
+	var k := index(t)
+	return roads[k] == 0 and fluids[k] != EMPTY and FluidData.at(fluids[k]).is_water()
 
 
-## Deep water (not a bridge over it): where water monsters dive.
+## Deep fluid that water monsters may be in, with no road over it: where they
+## dive and come up.
 func is_deep(t: Vector2i) -> bool:
-	return in_bounds(t) and terrain[index(t)] == Terrain.WATER
+	return is_deep_water(t) and roads[index(t)] == 0
 
 
-## A bridge (a road tile over deep or shallow water; not a ford): water
-## monsters pass under it, staying under water there.
+## A bridge with water monsters' fluid under it (a road over fluid that isn't
+## a ford, crossing_is_ford): they pass under it, staying under water there.
 func is_bridge(t: Vector2i) -> bool:
-	return crossings.has(t) and int(crossings[t][1]) != Terrain.LAVA and str(crossings[t][0]).begins_with("bridge_")
+	return road_at(t) and not crossing_is_ford(t) and is_wet(t)
 
 
-## Deep water, or a bridge over deep water: what water-bound monsters swim
-## through (under a bridge they stay under; is_deep is where they may come up).
+## Deep fluid that water monsters may be in, a bridge over it too: what
+## water-bound monsters swim through (under a bridge they stay under; is_deep
+## is where they may come up).
 func is_deep_water(t: Vector2i) -> bool:
-	return is_deep(t) or (crossings.has(t) and int(crossings[t][1]) == Terrain.WATER and str(crossings[t][0]).begins_with("bridge_"))
+	return is_wet(t) and fluid_depths[index(t)] == FluidData.DEEP
 
 
-## Water an amphibian swims through: deep or shallow water, or a bridge or
-## ford over it.
+## Fluid that water monsters may be in at its depth (FluidData.has_monsters),
+## under a bridge or a ford too: what an amphibian swims through.
 func is_wet(t: Vector2i) -> bool:
 	if not in_bounds(t):
 		return false
-	var v := terrain[index(t)]
-	if v == Terrain.WATER or v == Terrain.SHALLOW:
-		return true
-	return crossings.has(t) and int(crossings[t][1]) != Terrain.LAVA
+	var k := index(t)
+	return fluids[k] != EMPTY and FluidData.at(fluids[k]).has_monsters(fluid_depths[k])
 
 
-## Standing in water for a siren's sake: deep or shallow water or a ford (a
-## bridge is land).
+## Standing in water for a siren's sake: in water monsters' fluid or on a ford
+## through it (a bridge is land).
 func in_water(t: Vector2i) -> bool:
-	return is_water(t) or (crossings.has(t) and int(crossings[t][1]) == Terrain.SHALLOW)
+	return is_wet(t) and not is_bridge(t)
 
 
-## Ground units (civilians, soldiers) can't enter forest, mountains, deep water or lava.
+## Whether ground units (civilians, soldiers) may walk `t`: not a mountain or
+## a chasm (a chasm bridge's way is docs/TODO-map-model-plan.md 6a), no tree
+## or structure that blocks, no fluid but one passable at its depth or with a
+## road over it (a bridge or a ford).
 func is_passable(t: Vector2i) -> bool:
+	if not in_bounds(t):
+		return false
+	var k := index(t)
+	if absi(levels[k] - LEVEL_OFFSET) >= 2:
+		return false
+	if plants[k] != EMPTY and PlantData.at(plants[k]).blocks(plant_stages[k]):
+		return false
+	if structures[k] != EMPTY and StructureData.at(structures[k]).blocks:
+		return false
+	if fluids[k] != EMPTY and roads[k] == 0:
+		return FluidData.at(fluids[k]).passable(fluid_depths[k])
+	return true
+
+
+## Walking speed factor on `t`: a ford at its fluid's shallow walk, a bridge
+## or other road at full speed; off the road a passable shallow fluid's
+## shallow walk, else the ground's walk times its low plant's.
+func walk_factor(t: Vector2i) -> float:
+	if not in_bounds(t):
+		return 1.0
+	var k := index(t)
+	var fluid := fluid_at(t)
+	if roads[k] == 1:
+		return fluid.shallow_walk if fords[k] == 1 else 1.0
+	if fluid and fluid_depths[k] == FluidData.SHALLOW and fluid.shallow_passable:
+		return fluid.shallow_walk
+	var w := GroundData.at(grounds[k]).walk
+	if plants[k] != EMPTY and plant_stages[k] == EMPTY:
+		w *= PlantData.at(plants[k]).walk
+	return w
+
+
+## A tree that blocks the way stands on `t` (any stage but a sapling):
+## woods, for what moves through or over them (wrathwoods, flyers).
+func has_blocking_tree(t: Vector2i) -> bool:
+	if not in_bounds(t):
+		return false
+	var k := index(t)
+	return plants[k] != EMPTY and PlantData.at(plants[k]).blocks(plant_stages[k])
+
+
+## A road tile over fluid that is a ford (§2): its road's unbroken run over
+## fluid is all shallow, on a firm bed (GroundData.firm_bed), in fluid that
+## doesn't burn; any other road over fluid is a bridge. From `fords`
+## (derive_crossings).
+func crossing_is_ford(t: Vector2i) -> bool:
+	return in_bounds(t) and fords[index(t)] == 1
+
+
+## Works out `fords` from the road, fluid and ground layers: each road run over
+## fluid (road tiles over fluid joined on a side) at once, a ford only if every
+## tile of it qualifies. Whoever changes those layers calls it again
+## (LegacyMap.fill does).
+func derive_crossings() -> void:
+	var n := size
+	var out := filled_layer(0)
+	var seen := filled_layer(0)
+	var run := PackedInt32Array()
+	for start in n * n:
+		if seen[start] == 1 or roads[start] == 0 or fluids[start] == EMPTY:
+			continue
+		run.resize(0)
+		run.append(start)
+		seen[start] = 1
+		var ford := true
+		var head := 0
+		while head < run.size():
+			var k := run[head]
+			head += 1
+			ford = ford and _fordable(k)
+			var x := k % n
+			for nb: int in [k - 1 if x > 0 else -1, k + 1 if x < n - 1 else -1, k - n, k + n]:
+				if nb < 0 or nb >= n * n or seen[nb] == 1 or roads[nb] == 0 or fluids[nb] == EMPTY:
+					continue
+				seen[nb] = 1
+				run.append(nb)
+		if ford:
+			for k in run:
+				out[k] = 1
+	fords = out
+
+
+## Old-field version of is_passable: forest, mountains, deep water and lava
+## block. For the generator, the map editor and the map tools, which work on
+## the old fields (their layers aren't made yet or aren't kept up to date) until
+## docs/TODO-map-model-plan.md 2g and 5a.
+func terrain_passable(t: Vector2i) -> bool:
 	if not in_bounds(t):
 		return false
 	var v := terrain[index(t)]
 	return v != Terrain.FOREST and v != Terrain.MOUNTAIN and v != Terrain.WATER and v != Terrain.LAVA
+
+
+## Old-field version of is_water (as terrain_passable): deep or shallow water,
+## not a crossing.
+func terrain_water(t: Vector2i) -> bool:
+	return in_bounds(t) and (terrain[index(t)] == Terrain.WATER or terrain[index(t)] == Terrain.SHALLOW)
+
+
+## Old-field version of is_deep (as terrain_passable): deep water, not a
+## crossing.
+func terrain_deep(t: Vector2i) -> bool:
+	return in_bounds(t) and terrain[index(t)] == Terrain.WATER
+
+
+## Old-field version of is_deep_water (as terrain_passable): deep water, or a
+## bridge over deep water.
+func terrain_deep_water(t: Vector2i) -> bool:
+	if terrain_deep(t):
+		return true
+	return crossings.has(t) and int(crossings[t][1]) == Terrain.WATER and str(crossings[t][0]).begins_with("bridge_")
 
 
 func zone(t: Vector2i) -> String:
@@ -213,19 +333,6 @@ func set_zone(t: Vector2i, z: String) -> void:
 		push_error("MapData.set_zone: no zone \"%s\", meadow instead" % z)
 		i = ZoneData.index_of("meadow")
 	zones[index(t)] = i
-
-
-## Walking speed factor on `t`: shallow water and fords x SHALLOW_WALK, swamp
-## off the road x its "walk".
-func walk_factor(t: Vector2i) -> float:
-	if not in_bounds(t):
-		return 1.0
-	var v := terrain[index(t)]
-	if v == Terrain.SHALLOW or (crossings.has(t) and int(crossings[t][1]) == Terrain.SHALLOW):
-		return Config.SHALLOW_WALK
-	if v != Terrain.ROAD:
-		return zone_data(t).walk
-	return 1.0
 
 
 ## Within VOLCANO_NO_BUILD of a volcano's centre tile.
@@ -288,6 +395,7 @@ func clear_layers() -> void:
 	roads = filled_layer(0)
 	decorations = filled_layer(EMPTY)
 	decoration_variants = filled_layer(0)
+	fords = filled_layer(0)
 
 
 ## A new layer of the map's size with `value` on every tile.
@@ -632,3 +740,10 @@ static func rect_tiles(r: Rect2i) -> Array[Vector2i]:
 
 static func neighbors4(t: Vector2i) -> Array[Vector2i]:
 	return [t + Vector2i.RIGHT, t + Vector2i.LEFT, t + Vector2i.DOWN, t + Vector2i.UP]
+
+
+## Whether tile index `k` (a road over fluid) may be part of a ford: shallow,
+## on a firm bed, in a fluid that doesn't burn.
+func _fordable(k: int) -> bool:
+	var fluid := FluidData.at(fluids[k])
+	return fluid_depths[k] == FluidData.SHALLOW and not fluid.burns and GroundData.at(grounds[k]).firm_bed

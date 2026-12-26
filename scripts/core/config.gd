@@ -240,7 +240,6 @@ const ROAD_BESIDE_COST := 2.0  # extra cost next to an existing road: merge or k
 const SP_SPAWNS := Vector2i(3, 5)  # single player: edge spawns
 const COOP_SPAWNS := Vector2i(2, 3)  # co-op: edge spawns per village, on its slice's edge
 ## Water.
-const SHALLOW_WALK := 0.5  # walking speed factor in shallow water and fords
 const LAKE_COUNT := Vector2i(1, 3)  # per 75x75 of map area
 const LAKE_SIZE := Vector2i(12, 60)
 const LAKE_VILLAGE_DIST := 6.0

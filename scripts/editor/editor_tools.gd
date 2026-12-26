@@ -91,7 +91,7 @@ static func paint_decor(m: MapData, tiles: Array, art: String) -> Array[Vector2i
 			if m.decor.erase(t):
 				out.append(t)
 			continue
-		if m.is_road(t) or not m.is_passable(t) or m.get_terrain(t) == MapData.Terrain.SHALLOW:
+		if m.is_road(t) or not m.terrain_passable(t) or m.get_terrain(t) == MapData.Terrain.SHALLOW:
 			continue
 		var want := MapTidy.decor_for(m, t) if art == "auto" else art
 		if m.decor.get(t, "") != want:
@@ -105,7 +105,7 @@ static func paint_beach(m: MapData, tiles: Array, on: bool) -> Array[Vector2i]:
 	for t: Vector2i in tiles:
 		if not m.in_bounds(t):
 			continue
-		if on and not m.beaches.has(t) and not m.is_water(t) and not m.is_road(t):
+		if on and not m.beaches.has(t) and not m.terrain_water(t) and not m.is_road(t):
 			m.beaches[t] = true
 			out.append(t)
 		elif not on and m.beaches.erase(t):
@@ -437,7 +437,7 @@ static func toggle_water_spawn(m: MapData, t: Vector2i) -> Variant:
 	if m.water_spawns.has(t):
 		m.water_spawns.erase(t)
 		return [t] as Array[Vector2i]
-	if not m.is_deep(t):
+	if not m.terrain_deep(t):
 		return "A water spawn goes on deep water"
 	m.water_spawns.append(t)
 	m.water_spawns.sort_custom(MapData.row_order)
@@ -600,7 +600,7 @@ static func _front(m: MapData, t: Vector2i, size: int) -> Vector2i:
 		if m.is_road(n):
 			return n
 	for n in ring:
-		if m.is_passable(n):
+		if m.terrain_passable(n):
 			return n
 	return foot[0] + Vector2i(0, size)
 

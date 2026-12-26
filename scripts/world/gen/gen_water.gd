@@ -180,7 +180,7 @@ static func _lakes(c: GenContext) -> void:
 static func _water_within(c: GenContext, t: Vector2i, r: int) -> bool:
 	for dy in range(-r, r + 1):
 		for dx in range(-r, r + 1):
-			if c.m.is_water(t + Vector2i(dx, dy)):
+			if c.m.terrain_water(t + Vector2i(dx, dy)):
 				return true
 	return false
 
@@ -214,7 +214,7 @@ static func route_river(c: GenContext, src: Vector2i, lava: bool, max_len: int =
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
-			var ok := m.is_water(t) and not c.rivers.has(t) if not lava else false
+			var ok := m.terrain_water(t) and not c.rivers.has(t) if not lava else false
 			if not ok and (x == 0 or y == 0 or x == m.size - 1 or y == m.size - 1):
 				ok = true
 			if ok:
@@ -232,7 +232,8 @@ static func route_river(c: GenContext, src: Vector2i, lava: bool, max_len: int =
 		for y in m.size:
 			for x in m.size:
 				var t := Vector2i(x, y)
-				var ok := (m.is_water(t) and not c.rivers.has(t)) or x == 0 or y == 0 or x == m.size - 1 or y == m.size - 1
+				var edge := x == 0 or y == 0 or x == m.size - 1 or y == m.size - 1
+				var ok := (m.terrain_water(t) and not c.rivers.has(t)) or edge
 				if ok and Vector2(t).distance_to(Vector2(src)) <= best_d * Config.RIVER_GOAL_SLACK:
 					cands.append(t)
 		goal = cands[pick.randi() % cands.size()]
@@ -264,7 +265,7 @@ static func route_river(c: GenContext, src: Vector2i, lava: bool, max_len: int =
 	var path := astar.get_id_path(src, goal)
 	var steps := 0
 	for t in path:
-		if m.is_water(t) and not c.rivers.has(t):
+		if m.terrain_water(t) and not c.rivers.has(t):
 			break  # reached a lake or the sea
 		if m.is_mountain(t) or steps >= max_len:
 			if lava:
@@ -493,7 +494,7 @@ static func landings(c: GenContext) -> void:
 					continue
 				var wet := false
 				for nb in MapData.neighbors4(t):
-					wet = wet or m.is_water(nb)
+					wet = wet or m.terrain_water(nb)
 				if not wet:
 					continue
 				var d := Vector2(t).distance_to(Vector2(tip))
@@ -516,12 +517,12 @@ static func landings(c: GenContext) -> void:
 static func water_spawns(c: GenContext) -> void:
 	var m := c.m
 	m.water_spawns.clear()
-	var lab := Pathing.label_water(m)
+	var lab := Pathing.label_water(m, true)
 	var bodies: Array = lab["bodies"]
 	var near := Config.AQUA_THREAT_RADIUS + 6.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([c.seed_value, "water_spawns"])
-	var land_dist := c.distance_to(func(t: Vector2i) -> bool: return not m.is_deep(t), true)
+	var land_dist := c.distance_to(func(t: Vector2i) -> bool: return not m.terrain_deep(t), true)
 	for b in bodies.size():
 		var body: Dictionary = bodies[b]
 		if Pathing.kinds_fitting(body).is_empty():
@@ -542,7 +543,7 @@ static func water_spawns(c: GenContext) -> void:
 			var best := Vector2i(-1, -1)
 			var best_s := -INF
 			for t: Vector2i in body["tiles"]:
-				if not m.is_deep(t):
+				if not m.terrain_deep(t):
 					continue  # (not under a bridge)
 				var s := float(land_dist[m.index(t)]) + (20.0 if m.is_edge(t) else 0.0) + rng.randf() * 0.5
 				var far_ok := true

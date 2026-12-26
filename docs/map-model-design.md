@@ -1144,10 +1144,13 @@ and the scenario docs are updated when this is built.
   regenerating them: hand edits are kept (`.claude/rules/scenarios-and-maps.md`).
 - The conversion: everything goes to level 0, mountains to +2. Zones become ground plus plants
   (steppe becomes sand, oak woods become grassland with oaks, and so on; heath and swamp get
-  only their ground, the meadow its meadow plant). A beach becomes sand. A city's houses on
+  only their ground, the meadow its meadow plant). A beach becomes sand, except in a swamp,
+  where it stays mud (and slows walking, as today). A city's houses on
   mountain tiles become house structures on level-0 cobbles; a volcano's tiles get cinder.
   Old decorations split: cacti and reeds become plants; boulders, lava rock, charred stumps,
-  city rubble and the dry well become decorations. Dead trees in ash land and heath become
+  city rubble and the dry well become decorations. Charred stumps on old forest tiles (the
+  ash land's woods, which block and are chopped today) become dead pines instead, drawn
+  charred on the ash. Dead trees in ash land and heath become
   dead pines, in a pine forest dead pines, in oak woods, meadow and the city dead oaks, in
   steppe (sand) dead desert ironwood, in swamp (mud) dead willow. A tree on a ground its
   species can't stand on (on a beach, on old steppe) is dropped and the ground kept. Today's

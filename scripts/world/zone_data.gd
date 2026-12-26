@@ -37,8 +37,6 @@ const STAND_IN := &"oak"
 @export var no_farms := false
 ## Its open land is desert terrain, not grass (MapData.Terrain).
 @export var desert_ground := false
-## Walking speed factor off the road.
-@export var walk := 1.0
 ## What stands on its mountain tiles instead of peaks (the city's houses),
 ## drawn on its own ground; empty: peaks.
 @export var peaks: Array[String] = []

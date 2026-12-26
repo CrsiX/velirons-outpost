@@ -33,6 +33,7 @@ const RUNTIME_FIELDS: Array[String] = ["explored", "watched", "buildings"]
 const DERIVED_FIELDS: Array[String] = [
 	"levels", "grounds", "ground_variants", "plants", "plant_stages", "plant_variants", "fluids",
 	"fluid_depths", "structures", "structure_variants", "roads", "decorations", "decoration_variants",
+	"fords",
 ]
 
 ## Promises the sweep's maps broke: what -> [how many maps, the first one].
@@ -56,6 +57,7 @@ func _run() -> void:
 	_test_map_data()
 	_test_model_checks()
 	_test_layers()
+	_test_movement_rules()
 	_test_determinism()
 	_test_pathing()
 	_test_sizes()
@@ -818,9 +820,14 @@ func _check_layers(m: MapData, what: String) -> Array[String]:
 	for k in m.size * m.size:
 		forest += 1 if m.terrain[k] == MapData.Terrain.FOREST else 0
 		trees += 1 if m.plants[k] != MapData.EMPTY and PlantData.at(m.plants[k]).is_tree else 0
-	var stumps := m.props.values().count("stump_charred")
-	check(trees + stumps == forest, "%s: the woods are trees, charred stumps aside (%d trees, %d stumps, %d forest)" % [
-		what, trees, stumps, forest])
+	check(trees == forest, "%s: the woods are trees, the ash land's charred stumps too (%d trees, %d forest)" % [
+		what, trees, forest])
+	var moving := LayerRules.movement_problems(m)
+	check(moving.is_empty(), "%s: walkable as the old terrain, fords and bridges as §2 says (%s)" % [
+		what, "; ".join(moving)])
+	var stale := LayerRules.refresh_problems(m)
+	var refreshed := "a felled tree or a cleared decoration refreshes its tile as converting does"
+	check(stale.is_empty(), "%s: %s (%s)" % [what, refreshed, ", ".join(stale)])
 	var mountains := m.count_terrain(MapData.Terrain.MOUNTAIN)
 	var high := m.levels.count(MapData.LEVEL_OFFSET + 2)
 	check(high == mountains, "%s: mountains are +2 (%d of %d)" % [what, high, mountains])
@@ -856,6 +863,121 @@ func _check_lava_rim(m: MapData, what: String) -> void:
 			bad = t
 	check(bad.x < 0, "%s: lava is shallow on its rim, deep inside (%d lava tiles, %d rim; first wrong at %s)" % [
 		what, old_lava.size(), rim, str(bad)])
+
+
+# --- moving on the layers -------------------------------------------------------------------------
+
+## The moving queries' rules on a small hand-built map (docs/map-model-design.md
+## §2, §5, §6): what blocks, what slows, fords and bridges. Its kinds are picked
+## from the tables by their fields; skipped if a table has none such.
+func _test_movement_rules() -> void:
+	var firm := _first_of(GroundData.count(), func(i: int) -> bool:
+		return GroundData.at(i).firm_bed and is_equal_approx(GroundData.at(i).walk, 1.0))
+	var soft := _first_of(GroundData.count(), func(i: int) -> bool:
+		return not GroundData.at(i).firm_bed and is_equal_approx(GroundData.at(i).walk, 1.0))
+	var slow_ground := _first_of(GroundData.count(), func(i: int) -> bool: return GroundData.at(i).walk < 1.0)
+	var tree := _first_of(PlantData.count(), func(i: int) -> bool: return PlantData.at(i).is_tree)
+	var slow_plant := _first_of(PlantData.count(), func(i: int) -> bool:
+		return not PlantData.at(i).is_tree and PlantData.at(i).walk < 1.0)
+	var blocking := _first_of(StructureData.count(), func(i: int) -> bool: return StructureData.at(i).blocks)
+	var open := _first_of(StructureData.count(), func(i: int) -> bool: return not StructureData.at(i).blocks)
+	var water := _first_of(FluidData.count(), func(i: int) -> bool:
+		var f := FluidData.at(i)
+		var wadable := f.shallow_passable and f.shallow_walk < 1.0 and not f.deep_passable
+		return f.is_water() and wadable and f.has_monsters(FluidData.DEEP))
+	var lava := _first_of(FluidData.count(), func(i: int) -> bool: return FluidData.at(i).burns)
+	var kinds := [firm, soft, slow_ground, tree, slow_plant, blocking, open, water, lava]
+	if kinds.has(-1):
+		print("  skip the moving rules: a table has no kind to show one (%s)" % str(kinds))
+		return
+	var m := MapData.new(12)
+	m.grounds.fill(soft)
+	var tiles := {}
+	var at := func(name: String, x: int, y: int) -> int:
+		tiles[name] = Vector2i(x, y)
+		return m.index(Vector2i(x, y))
+	m.plants[at.call("grown tree", 1, 1)] = tree
+	m.plant_stages[m.index(tiles["grown tree"])] = PlantData.stage_index(&"grown")
+	m.plants[at.call("sapling", 2, 1)] = tree
+	m.plant_stages[m.index(tiles["sapling"])] = PlantData.stage_index(&"sapling")
+	m.plants[at.call("slow plant", 3, 1)] = slow_plant
+	m.structures[at.call("blocking", 4, 1)] = blocking
+	m.structures[at.call("open", 5, 1)] = open
+	m.levels[at.call("mountain", 6, 1)] = MapData.LEVEL_OFFSET + 2
+	m.grounds[at.call("slow ground", 7, 1)] = slow_ground
+	var deep := FluidData.DEEP
+	var shallow := FluidData.SHALLOW
+	m.fluids[at.call("deep water", 1, 3)] = water
+	m.fluid_depths[m.index(tiles["deep water"])] = deep
+	m.fluids[at.call("shallow water", 2, 3)] = water
+	m.fluid_depths[m.index(tiles["shallow water"])] = shallow
+	m.fluids[at.call("shallow lava", 3, 3)] = lava
+	m.fluid_depths[m.index(tiles["shallow lava"])] = shallow
+	# Crossings, each run along a row: a ford on a firm bed; a run of firm and
+	# soft beds (a bridge all the way); a bridge over deep water.
+	for x in [1, 2]:
+		var k: int = at.call("ford %d" % x, x, 5)
+		m.grounds[k] = firm
+		m.fluids[k] = water
+		m.fluid_depths[k] = shallow
+		m.roads[k] = 1
+	for x in [1, 2, 3]:
+		var k: int = at.call("mixed %d" % x, x, 7)
+		m.grounds[k] = firm if x != 2 else soft
+		m.fluids[k] = water
+		m.fluid_depths[k] = shallow
+		m.roads[k] = 1
+	var bk: int = at.call("bridge", 1, 9)
+	m.fluids[bk] = water
+	m.fluid_depths[bk] = deep
+	m.roads[bk] = 1
+	var lk: int = at.call("lava ford?", 3, 9)
+	m.grounds[lk] = firm
+	m.fluids[lk] = lava
+	m.fluid_depths[lk] = shallow
+	m.roads[lk] = 1
+	m.derive_crossings()
+	var t: Dictionary = tiles
+	var p := func(name: String) -> bool: return m.is_passable(t[name])
+	var w := func(name: String) -> float: return m.walk_factor(t[name])
+	check(not p.call("grown tree") and p.call("sapling"), "a grown tree blocks the way, a sapling doesn't (§5)")
+	check(not p.call("blocking") and p.call("open"), "a structure blocks unless its kind says it doesn't (§4.2)")
+	check(not p.call("mountain"), "a mountain (+2) blocks")
+	var plant_walk := PlantData.at(slow_plant).walk
+	var plant_slows: bool = p.call("slow plant") and is_equal_approx(w.call("slow plant"), plant_walk)
+	check(plant_slows, "a low plant slows by its own walk")
+	check(is_equal_approx(w.call("slow ground"), GroundData.at(slow_ground).walk), "a slow ground slows off the road")
+	var wade := FluidData.at(water).shallow_walk
+	var waded: bool = p.call("shallow water") and is_equal_approx(w.call("shallow water"), wade)
+	check(not p.call("deep water") and waded, "deep water blocks; shallow water is waded at its shallow walk")
+	check(not p.call("shallow lava"), "a burning fluid blocks even where shallow (§6)")
+	var ford := func(n: String) -> bool: return m.crossing_is_ford(t[n]) and is_equal_approx(w.call(n), wade)
+	var bridge := func(n: String) -> bool: return not m.crossing_is_ford(t[n]) and is_equal_approx(w.call(n), 1.0)
+	var fords := ["ford 1", "ford 2"].all(ford)
+	check(fords and p.call("ford 1"), "road over shallow water on a firm bed is a ford, waded at its shallow walk")
+	var mixed := ["mixed 1", "mixed 2", "mixed 3"].all(bridge)
+	check(mixed and p.call("mixed 1"), "a run with one soft bed is a bridge all the way, at full speed (§2)")
+	check(p.call("bridge") and bridge.call("bridge"), "road over deep water is a bridge: walkable at full speed")
+	var lava_bridge: bool = p.call("lava ford?") and not m.crossing_is_ford(t["lava ford?"])
+	check(lava_bridge, "road over a burning fluid is a bridge, never a ford, even shallow on a firm bed")
+	var b: Vector2i = t["bridge"]
+	var f: Vector2i = t["ford 1"]
+	var under := m.is_bridge(b) and m.is_wet(b) and m.is_deep_water(b)
+	var land := not m.is_deep(b) and not m.in_water(b)
+	check(under and land, "a bridge: water monsters pass under it, never come up there; on it is land")
+	check(not m.is_bridge(f) and m.in_water(f) and m.is_wet(f) and not m.is_water(f), "a ford: in the water, no bridge")
+	var dw: Vector2i = t["deep water"]
+	var sl: Vector2i = t["shallow lava"]
+	check(m.is_deep(dw) and m.is_water(dw), "deep water is where water monsters dive")
+	check(not m.is_wet(sl) and not m.is_water(sl), "a burning fluid is no water")
+
+
+## The first index below `count` that `pick` takes, -1 if none.
+func _first_of(count: int, pick: Callable) -> int:
+	for i in count:
+		if pick.call(i):
+			return i
+	return -1
 
 
 # --- determinism --------------------------------------------------------------------------------

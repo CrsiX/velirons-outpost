@@ -155,7 +155,7 @@ func _render(m: MapData) -> void:
 					1:
 						if m.beaches.has(t) and v != MapData.Terrain.ROAD:
 							_blit_centered("tile_sand", w)
-						elif m.zone(t) == "steppe" and not m.is_water(t):
+						elif m.zone(t) == "steppe" and not m.terrain_water(t):
 							_blit_centered("tile_desert_%d" % (h % 2), w)
 					2:
 						if v == MapData.Terrain.ROAD and not m.crossings.has(t):
@@ -179,7 +179,7 @@ func _render(m: MapData) -> void:
 							else:
 								_blit_anchored(art, w)
 					5:
-						if not m.is_water(t) and v != MapData.Terrain.LAVA and not m.crossings.has(t):
+						if not m.terrain_water(t) and v != MapData.Terrain.LAVA and not m.crossings.has(t):
 							for e in GroundLayer.foam_edges(m, t):
 								_line(_px(e[0]), _px(e[1]), GroundLayer.FOAM, maxf(1.0, 2.4 * _scale))
 	_tint_villages(m)
@@ -235,7 +235,7 @@ func _plan(m: MapData, px: int) -> void:
 				MapData.Terrain.WATER: c = Color("2f5f8f")
 				MapData.Terrain.SHALLOW: c = Color("6fa3c8")
 				MapData.Terrain.LAVA: c = Color("ff5a1a")
-			if m.beaches.has(t) and not m.is_road(t) and not m.is_water(t):
+			if m.beaches.has(t) and not m.is_road(t) and not m.terrain_water(t):
 				c = Color("efe0a8")
 			if m.crossings.has(t):
 				c = Color("9ad0e8") if m.crossings[t][0] == "tile_ford" else Color("8a5a2b")

@@ -163,10 +163,10 @@ func tile_text(t: Vector2i) -> String:
 ## width and which water monsters fit in it.
 func water_text(t: Vector2i) -> String:
 	var m := editor.map
-	if not m.is_deep(t):
+	if not m.terrain_deep(t):
 		return ""
 	if _water.is_empty() or (_water["of"] as PackedInt32Array).size() != m.size * m.size:
-		_water = Pathing.label_water(m)
+		_water = Pathing.label_water(m, true)
 	var b := int(_water["of"][m.index(t)])
 	if b < 0:
 		return ""

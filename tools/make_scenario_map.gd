@@ -373,7 +373,7 @@ func _near_road(m: MapData, t: Vector2i, steps: int) -> bool:
 		if int(seen[c]) >= steps:
 			continue
 		for n in MapData.neighbors4(c):
-			if m.in_bounds(n) and not seen.has(n) and m.is_passable(n) and not m.props.has(n):
+			if m.in_bounds(n) and not seen.has(n) and m.terrain_passable(n) and not m.props.has(n):
 				seen[n] = int(seen[c]) + 1
 				q.append(n)
 	return false
@@ -447,7 +447,7 @@ func _island(m: MapData, isl: Dictionary) -> String:
 	for dy in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var t := c + Vector2i(dx, dy)
-			if m.is_deep(t) and (far.x < 0 or Vector2(t).distance_to(vc) > Vector2(far).distance_to(vc)):
+			if m.terrain_deep(t) and (far.x < 0 or Vector2(t).distance_to(vc) > Vector2(far).distance_to(vc)):
 				far = t
 	if far.x >= 0:
 		m.water_spawns.append(far)

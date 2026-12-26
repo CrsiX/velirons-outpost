@@ -356,7 +356,7 @@ func _way(m: Enemy, to: Vector2) -> PackedVector2Array:
 	var clear := true
 	for k in range(1, int(d / 0.25) + 1):
 		var t := Vector2i(m.grid_pos.lerp(to, k * 0.25 / d).round())
-		if (game.map.is_deep(t) and not game.map.is_bridge(t)) or game.map.is_mountain(t):
+		if (game.map.is_deep(t) and not game.map.is_bridge(t)) or game.map.level_at(t) >= 2:
 			clear = false
 			break
 	if clear:

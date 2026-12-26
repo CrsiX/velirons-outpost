@@ -200,7 +200,7 @@ func find_way(from: Vector2i, to: Vector2i) -> PackedVector2Array:
 	return game.world.pathing.find_path(from, to)
 
 
-## Shallow water and fords x0.5, swamp off the road x0.7 (MapData.walk_factor).
+## How fast it walks on its tile (MapData.walk_factor: fords, shallow water, slow ground).
 func _walk_factor() -> float:
 	if game == null or game.world == null or game.world.map == null:
 		return 1.0

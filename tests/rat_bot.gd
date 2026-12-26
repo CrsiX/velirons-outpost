@@ -5,6 +5,9 @@ extends "res://tests/bot_base.gd"
 ## Exits 0 when every check passes.
 
 const SEED := 777
+## The old tree art the tests plant (_set_wooded): a dead tree, of the species
+## the tile's zone has (LegacyMap.ZONE_DEAD_SPECIES), so it stands on its ground.
+const TREE_ART := "tree_dead"
 
 var logs: Array[String] = []
 
@@ -578,37 +581,29 @@ func _test_boxed_in_tower() -> void:
 	var trees: Array[Vector2i] = []
 	for d in [Vector2i(toward.x, 0), Vector2i(0, toward.y), toward * 2, Vector2i(toward.x * 2, toward.y), Vector2i(toward.x, toward.y * 2), Vector2i(toward.x * 2, 0), Vector2i(0, toward.y * 2)]:
 		trees.append(t + d)
-	var old := {}
-	for tt in trees + [pocket]:
-		old[tt] = game.map.get_terrain(tt)
+	var old := _keep_tiles(trees + [pocket])
 	for tt in trees:
-		game.map.set_terrain(tt, MapData.Terrain.FOREST)
-		game.world.pathing.set_solid(tt, false)
-	game.map.set_terrain(pocket, MapData.Terrain.GRASS)
-	game.world.pathing.set_solid(pocket, false)
+		_set_wooded(tt, true)
+	_set_wooded(pocket, false)
 	var reach := game.world.pathing.find_path(v.center, tower.work_tile())
 	var u := game.army.recruit("archer")
 	var err := game.army.station_error(u, tower)
 	check(err == "" and not reach.is_empty() and tower.work_tile() != pocket, "a tower whose nearest free side is cut off by trees can still be manned (%s)" % err)
 	# Placing: a tower that nobody could reach once it's built is refused.
 	var spot := find_spot("watchtower", v.center + Vector2i(-7, 6))
-	var ring := {}
+	var ring_tiles: Array[Vector2i] = []
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
-			var n := spot + Vector2i(dx, dy)
-			if n != spot:
-				ring[n] = game.map.get_terrain(n)
-				game.map.set_terrain(n, MapData.Terrain.FOREST)
-				game.world.pathing.set_solid(n, false)
+			if dx != 0 or dy != 0:
+				ring_tiles.append(spot + Vector2i(dx, dy))
+	var ring := _keep_tiles(ring_tiles)
+	for n in ring_tiles:
+		_set_wooded(n, true)
 	var why := game.construction.placement_error("watchtower", spot)
 	check(why.begins_with("Nobody could get to it"), "a tower ringed by trees can't be placed (%s)" % why)
-	for n in ring:
-		game.map.set_terrain(n, ring[n])
-		game.world.pathing.set_solid(n, false)
+	_restore_tiles(ring)
 	check(game.construction.placement_error("watchtower", spot) == "", "with a way next to it, it can")
-	for tt in old:
-		game.map.set_terrain(tt, old[tt])
-		game.world.pathing.set_solid(tt, false)
+	_restore_tiles(old)
 	game.army.units.erase(u)
 
 
@@ -748,14 +743,11 @@ func _test_fog() -> void:
 	var base := reachable_near(v.center + Vector2i(0, 10))
 	for dx in range(-6, 7):
 		wall.append(base + Vector2i(dx, 2))
-	var keep := {}
-	for t in wall:
-		keep[t] = game.map.get_terrain(t)
-		game.map.set_terrain(t, MapData.Terrain.FOREST)
-		game.world.pathing.set_solid(t, false)
 	var beyond := base + Vector2i(0, 4)
-	game.map.set_terrain(beyond, MapData.Terrain.GRASS)
-	game.world.pathing.set_solid(beyond, false)
+	var keep := _keep_tiles(wall + [beyond])
+	for t in wall:
+		_set_wooded(t, true)
+	_set_wooded(beyond, false)
 	var blocked := game.world.pathing.find_path(base, beyond).size()
 	for t in wall.slice(5, 8):
 		game.world.remove_tree(t)
@@ -768,9 +760,7 @@ func _test_fog() -> void:
 	unexplore(cut)
 	var goal2 := ex.job.choose_target(base)
 	check(goal2 != Vector2i(-1, -1) and cut.any(func(t: Vector2i) -> bool: return Vector2(t).distance_to(Vector2(ex.job.stand)) <= ex.job.reveal), "unexplored cleared land is a target too: the explorer goes where it sees it (%s)" % ex.job.stand)
-	for t in keep:
-		game.map.set_terrain(t, keep[t])
-		game.world.pathing.set_solid(t, false)
+	_restore_tiles(keep)
 
 
 # --- inside the walls is safe ----------------------------------------------------------------
@@ -921,3 +911,39 @@ func _note_chase(r: Variant, chased: Array[String]) -> void:
 
 func _names(list: Array[String]) -> String:
 	return ", ".join(list) if not list.is_empty() else "nobody"
+
+
+## Test setup: tile `t` wooded (a tree on it) or `on` false open grass, in the
+## old fields and the layers alike (LegacyMap.refresh_tile, as the game's own
+## changes do), its pathing following.
+func _set_wooded(t: Vector2i, on: bool) -> void:
+	game.map.set_terrain(t, MapData.Terrain.FOREST if on else MapData.Terrain.GRASS)
+	if on:
+		game.map.props[t] = TREE_ART
+	else:
+		game.map.props.erase(t)
+	LegacyMap.refresh_tile(game.map, t)
+	if on and not game.map.has_blocking_tree(t):
+		check(false, "set-up: the tree planted on %s stands (its species grows on that ground)" % str(t))
+	game.world.pathing.set_solid(t, false)
+
+
+## Tiles' terrain and props, to put back with _restore_tiles.
+func _keep_tiles(tiles: Array) -> Dictionary:
+	var out := {}
+	for t: Vector2i in tiles:
+		out[t] = [game.map.get_terrain(t), game.map.props.get(t, "")]
+	return out
+
+
+## Puts back what _keep_tiles kept, the layers made again from it.
+func _restore_tiles(kept: Dictionary) -> void:
+	for t: Vector2i in kept:
+		game.map.set_terrain(t, int(kept[t][0]))
+		if str(kept[t][1]) != "":
+			game.map.props[t] = kept[t][1]
+		else:
+			game.map.props.erase(t)
+	LegacyMap.fill(game.map)
+	for t: Vector2i in kept:
+		game.world.pathing.set_solid(t, false)

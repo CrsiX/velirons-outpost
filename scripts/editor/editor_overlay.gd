@@ -83,7 +83,7 @@ func _draw_passable(m: MapData) -> void:
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
-			if not m.is_passable(t):
+			if not m.terrain_passable(t):
 				draw_colored_polygon(tile_poly(t), Color(1.0, 0.2, 0.15, 0.35))
 			elif m.get_terrain(t) == MapData.Terrain.SHALLOW:
 				draw_colored_polygon(tile_poly(t), Color(0.3, 0.6, 1.0, 0.35))

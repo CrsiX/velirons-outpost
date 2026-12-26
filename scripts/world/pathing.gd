@@ -1,8 +1,10 @@
 class_name Pathing
 extends RefCounted
 ## Navigation for both sides.
-## Ground units (civilians, soldiers): AStarGrid2D; forest, mountains, deep
-## water, lava and solid buildings block; shallow water and swamp cost more. Enemies: flow fields over road tiles: one to the nearest
+## Ground units (civilians, soldiers): AStarGrid2D over the map's layers
+## (MapData.is_passable, walk_factor): trees, mountains, deep water, lava and
+## solid buildings block; fords, shallow water and slow ground cost more.
+## Enemies: flow fields over road tiles: one to the nearest
 ## gate of any village, and one per village to that village's own gates (each
 ## village's wave goes for that village; see Waves). Amphibians (crabs,
 ## sirens) have the same over road and water tiles; water-bound monsters
@@ -180,14 +182,17 @@ func _wood_open_near(t: Vector2i, near: Vector2) -> Vector2i:
 
 ## The wood grid's open test: walkable now, or forest (what wood_path walks).
 func _wood_grid_open(t: Vector2i) -> bool:
-	return not astar.is_point_solid(t) or map.is_forest(t)
+	return not astar.is_point_solid(t) or map.has_blocking_tree(t)
 
 
 ## Can a vulture fly over `t` (docs/enemies-design.md §10.11)? Any tile a
 ## ground unit can walk on, deep water and forest; never mountains, lava,
 ## buildings or solid map objects.
 func sky_open(t: Vector2i) -> bool:
-	return map.in_bounds(t) and (not astar.is_point_solid(t) or ((map.is_deep(t) or map.is_forest(t)) and map.building_at(t) == null))
+	if not map.in_bounds(t):
+		return false
+	var over := (map.is_deep(t) or map.has_blocking_tree(t)) and map.building_at(t) == null
+	return not astar.is_point_solid(t) or over
 
 
 func _sky_grid() -> AStarGrid2D:
@@ -232,7 +237,7 @@ func free_open(t: Vector2i) -> bool:
 		return true
 	var b := map.building_at(t)
 	if b == null:
-		return map.is_deep(t) or map.is_forest(t)
+		return map.is_deep(t) or map.has_blocking_tree(t)
 	return b is Building and (b as Building).barrier != null
 
 
@@ -338,7 +343,7 @@ func sky_edge(from: Vector2i) -> Vector2i:
 
 ## Can a wrathwood stand on `t` (walkable ground or forest)?
 func wood_open(t: Vector2i) -> bool:
-	return map.in_bounds(t) and (is_walkable(t) or (map.is_forest(t) and map.building_at(t) == null))
+	return map.in_bounds(t) and (is_walkable(t) or (map.has_blocking_tree(t) and map.building_at(t) == null))
 
 
 ## Steps from `from` to every tile (breadth first; 8 ways, a diagonal only
@@ -650,7 +655,7 @@ func _road_field(gates: Array) -> PackedInt32Array:
 		var t := queue[head]
 		head += 1
 		for n in MapData.neighbors4(t):
-			if map.is_road(n) and dist[map.index(n)] == UNREACHABLE:
+			if map.road_at(n) and dist[map.index(n)] == UNREACHABLE:
 				dist[map.index(n)] = dist[map.index(t)] + 1
 				queue.append(n)
 	return dist
@@ -671,12 +676,12 @@ func enemy_distance(t: Vector2i, village: int = -1, amphibian := false) -> int:
 
 ## The road tile nearest to `t` (for enemies that have to change course).
 func nearest_road(t: Vector2i) -> Vector2i:
-	if map.is_road(t):
+	if map.road_at(t):
 		return t
 	for r in range(1, 6):
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
-				if map.is_road(t + Vector2i(dx, dy)):
+				if map.road_at(t + Vector2i(dx, dy)):
 					return t + Vector2i(dx, dy)
 	return t
 
@@ -735,8 +740,12 @@ func _build_water() -> void:
 ## "bodies": [{"deep": count of its deep tiles (bridges not counted), "width": its widest point in tiles (2 x
 ## the most Chebyshev steps from a tile that isn't deep water, minus 1: a
 ## one-tile river is 1), "tiles": Array[Vector2i]}]}. Beyond the map's edge
-## counts as water (the sea goes on there). The map editor uses it too.
-static func label_water(map: MapData) -> Dictionary:
+## counts as water (the sea goes on there). The map editor and the generator
+## use it too, `on_terrain` set: they read the old fields (MapData.terrain_*),
+## the game the layers.
+static func label_water(map: MapData, on_terrain := false) -> Dictionary:
+	var deep_water := map.terrain_deep_water if on_terrain else map.is_deep_water
+	var deep := map.terrain_deep if on_terrain else map.is_deep
 	var n := map.size
 	var of := PackedInt32Array()
 	of.resize(n * n)
@@ -749,11 +758,11 @@ static func label_water(map: MapData) -> Dictionary:
 	for y in n:
 		for x in n:
 			var t := Vector2i(x, y)
-			if not map.is_deep_water(t):
+			if not deep_water.call(t):
 				continue
 			for k in 8:
 				var nb := t + Vector2i([-1, 1, 0, 0, -1, 1, -1, 1][k], [0, 0, -1, 1, -1, -1, 1, 1][k])
-				if map.in_bounds(nb) and not map.is_deep_water(nb):
+				if map.in_bounds(nb) and not deep_water.call(nb):
 					depth[y * n + x] = 1
 					queue.append(t)
 					break
@@ -764,13 +773,13 @@ static func label_water(map: MapData) -> Dictionary:
 		var d := depth[map.index(t)] + 1
 		for k in 8:
 			var nb := t + Vector2i([-1, 1, 0, 0, -1, 1, -1, 1][k], [0, 0, -1, 1, -1, -1, 1, 1][k])
-			if map.in_bounds(nb) and map.is_deep_water(nb) and depth[map.index(nb)] == 0:
+			if map.in_bounds(nb) and deep_water.call(nb) and depth[map.index(nb)] == 0:
 				depth[map.index(nb)] = d
 				queue.append(nb)
 	for y in n:
 		for x in n:
 			var start := Vector2i(x, y)
-			if not map.is_deep_water(start) or of[map.index(start)] >= 0:
+			if not deep_water.call(start) or of[map.index(start)] >= 0:
 				continue
 			var id := out.size()
 			var tiles: Array[Vector2i] = [start]
@@ -783,11 +792,11 @@ static func label_water(map: MapData) -> Dictionary:
 				var dt := depth[map.index(t)]
 				deepest = maxi(deepest, dt if dt > 0 else n)
 				for nb in MapData.neighbors4(t):
-					if map.is_deep_water(nb) and of[map.index(nb)] < 0:
+					if deep_water.call(nb) and of[map.index(nb)] < 0:
 						of[map.index(nb)] = id
 						tiles.append(nb)
-			var deep := tiles.filter(func(t: Vector2i) -> bool: return map.is_deep(t)).size()
-			out.append({"deep": deep, "width": 2 * mini(deepest, n) - 1, "tiles": tiles})
+			var deep_tiles := tiles.filter(func(t: Vector2i) -> bool: return deep.call(t)).size()
+			out.append({"deep": deep_tiles, "width": 2 * mini(deepest, n) - 1, "tiles": tiles})
 	return {"of": of, "bodies": out}
 
 
@@ -818,7 +827,7 @@ func _amphibian_field(gates: Array) -> PackedInt32Array:
 		var t := queue[head]
 		head += 1
 		for nb in MapData.neighbors4(t):
-			if map.in_bounds(nb) and dist[map.index(nb)] == UNREACHABLE and (map.is_road(nb) or map.is_wet(nb)):
+			if map.in_bounds(nb) and dist[map.index(nb)] == UNREACHABLE and (map.road_at(nb) or map.is_wet(nb)):
 				dist[map.index(nb)] = dist[map.index(t)] + 1
 				queue.append(nb)
 	return dist

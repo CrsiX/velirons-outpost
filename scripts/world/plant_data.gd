@@ -8,8 +8,9 @@ extends Resource
 ## table are in data/, single tunable values in config.gd. Never written at
 ## runtime.
 ##
-## Not used by the map yet: the map still works through zones (ZoneData) and
-## its props until the layered map model is built (docs/TODO-map-model-plan.md).
+## Moving reads it (MapData.is_passable, walk_factor); the rest of the map
+## still works through zones (ZoneData) and its props until the layered map
+## model is built (docs/TODO-map-model-plan.md).
 ## A species has one chop time (`chop_time`; §2: a variant never changes
 ## behaviour). Today's per-art Config.TREE_CHOP_TIME goes once the map reads
 ## PlantData (a later step), so this table is then the one source.

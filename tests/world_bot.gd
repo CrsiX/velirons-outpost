@@ -8,6 +8,7 @@ extends "res://tests/bot_base.gd"
 ##   godot --headless --fixed-fps 60 --path . res://tests/world_bot.tscn
 ## Exits 0 when every check passes.
 
+const LayerRules := preload("res://tests/map_layer_rules.gd")
 
 
 func _run() -> void:
@@ -510,22 +511,43 @@ func _test_game() -> void:
 
 	# Walking speeds, building rules.
 	var map := game.map
+	# A tile of shallow fluid one may wade and one of slow open ground, found by
+	# their kinds' fields.
 	var shallow := Vector2i(-1, -1)
-	var swamp := Vector2i(-1, -1)
+	var slow_ground := Vector2i(-1, -1)
 	var water_t := Vector2i(-1, -1)
 	for y in map.size:
 		for x in map.size:
 			var t := Vector2i(x, y)
-			if map.get_terrain(t) == MapData.Terrain.SHALLOW and shallow.x < 0:
+			var fluid := map.fluid_at(t)
+			var open := not map.road_at(t) and map.plant_at(t) == null and map.structure_at(t) == null
+			var wade := fluid != null and map.fluid_depth_at(t) == FluidData.SHALLOW and fluid.shallow_passable
+			if open and wade and fluid.shallow_walk < 1.0 and shallow.x < 0:
 				shallow = t
-			if map.get_terrain(t) == MapData.Terrain.GRASS and map.zone(t) == "swamp" and swamp.x < 0:
-				swamp = t
+			if open and fluid == null and map.ground_at(t).walk < 1.0 and slow_ground.x < 0:
+				slow_ground = t
 			if map.is_water(t) and water_t.x < 0:
 				water_t = t
 	if shallow.x >= 0:
-		check(is_equal_approx(map.walk_factor(shallow), 0.5) and w.pathing.is_walkable(shallow), "shallow water: walkable at x0.5")
-	if swamp.x >= 0:
-		check(is_equal_approx(map.walk_factor(swamp), 0.7), "swamp: walking x0.7")
+		var waded := is_equal_approx(map.walk_factor(shallow), map.fluid_at(shallow).shallow_walk)
+		check(waded and w.pathing.is_walkable(shallow), "shallow water: walkable, at its fluid's shallow walk")
+	if slow_ground.x >= 0:
+		var ground_walk := map.ground_at(slow_ground).walk
+		check(is_equal_approx(map.walk_factor(slow_ground), ground_walk), "slow ground (the swamp's mud) slows walking")
+	# A felled tree: the tile walkable, in the old fields and the layers alike.
+	var tree := Vector2i(-1, -1)
+	var home := Vector2(game.player_village.center)
+	for t: Vector2i in map.props:
+		var nearer := tree.x < 0 or Vector2(t).distance_to(home) < Vector2(tree).distance_to(home)
+		if w.is_tree(t) and map.building_at(t) == null and nearer:
+			tree = t
+	if tree.x >= 0:
+		var stood := not map.is_passable(tree) and map.has_blocking_tree(tree) and not w.pathing.is_walkable(tree)
+		w.remove_tree(tree)
+		var open := map.is_passable(tree) and not map.has_blocking_tree(tree) and w.pathing.is_walkable(tree)
+		check(stood and open, "a tree blocks the way; felled, its tile is walkable")
+		var again := LayerRules.layers_of(map.copy())
+		check(LayerRules.layers_of(map) == again, "and its layers are what the old fields make again (saves, clients)")
 	if water_t.x >= 0:
 		check(game.construction.placement_error("watchtower", water_t, true) == "Water is in the way", "nothing is built on water")
 	var road_t := Vector2i(-1, -1)

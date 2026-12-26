@@ -8,7 +8,7 @@ extends RefCounted
 
 static func paint(c: GenContext) -> void:
 	var m := c.m
-	var water_dist := c.distance_to(func(t: Vector2i) -> bool: return m.is_water(t))
+	var water_dist := c.distance_to(func(t: Vector2i) -> bool: return m.terrain_water(t))
 	var dn2 := FastNoiseLite.new()
 	dn2.seed = c.seed_value * 19 + 7
 	dn2.frequency = 0.17

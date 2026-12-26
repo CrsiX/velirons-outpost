@@ -48,7 +48,7 @@ func _reach() -> void:
 			var t := queue[head]
 			head += 1
 			for nb in MapData.neighbors4(t):
-				if m.in_bounds(nb) and reach[c.i(nb)] < 0 and m.is_passable(nb):
+				if m.in_bounds(nb) and reach[c.i(nb)] < 0 and m.terrain_passable(nb):
 					reach[c.i(nb)] = vi
 					queue.append(nb)
 

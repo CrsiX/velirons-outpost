@@ -6,12 +6,16 @@ extends Resource
 ## and code name. Values in data/fluids/<id>.tres: the numbers of every table
 ## are in data/, single tunable values in config.gd. Never written at runtime.
 ##
-## Not used by the map yet: the map still works through its terrain until the
-## layered map model is built (docs/TODO-map-model-plan.md).
+## Moving reads it (MapData.is_passable, walk_factor, the water queries);
+## the rest of the map still works through its terrain until the layered map
+## model is built (docs/TODO-map-model-plan.md).
 
 ## The depths every fluid has, as map files write them. Code passes a depth
 ## as its index here (0 shallow, 1 deep), the way a packed fluid layer holds it.
 const DEPTHS: Array[StringName] = [&"shallow", &"deep"]
+## The two depths' indices in DEPTHS.
+const SHALLOW := 0
+const DEEP := 1
 
 static var _table: DataTable
 static var _by_index: Array[FluidData] = []
@@ -21,6 +25,8 @@ static var _keys: Array[String] = []
 @export var display_name := ""
 ## Fresh water: the small farm bonus beside it, river soil along it (§4.1).
 @export var fresh := false
+## Salt water: the sea (§10). Fresh or salt is water (is_water).
+@export var salt := false
 ## Hot: no water lilies on it; drawn with rising steam (§6).
 @export var hot := false
 ## Burns a unit on it: fire damage each second, a share of its max HP (§6).
@@ -37,7 +43,7 @@ static var _keys: Array[String] = []
 @export var shallow_passable := false
 @export var deep_passable := false
 ## Walking speed factor in its shallow depth, where that is passable; also on
-## a ford (road over its shallow depth), as Config.SHALLOW_WALK is today.
+## a ford (MapData.crossing_is_ford), never on a bridge.
 @export var shallow_walk := 1.0
 ## Its tile arts at each depth (several: picked by the tile, only a look).
 @export var shallow_arts: Array[String] = []
@@ -98,22 +104,27 @@ static func index_of(id: String) -> int:
 	return _keys.find(id)
 
 
+## Water: fresh or salt (§6: a hot spring, sulfur water, lava or tar is none).
+func is_water() -> bool:
+	return fresh or salt
+
+
 ## Path planning may lead through it at depth index `depth` (see DEPTHS).
 func passable(depth: int) -> bool:
 	_check_depth(depth)
-	return shallow_passable if depth == 0 else deep_passable
+	return shallow_passable if depth == SHALLOW else deep_passable
 
 
 ## Water monsters may be in it at depth index `depth` (see DEPTHS).
 func has_monsters(depth: int) -> bool:
 	_check_depth(depth)
-	return shallow_monsters if depth == 0 else deep_monsters
+	return shallow_monsters if depth == SHALLOW else deep_monsters
 
 
 ## Its tile arts at depth index `depth` (see DEPTHS).
 func arts(depth: int) -> Array[String]:
 	_check_depth(depth)
-	return shallow_arts if depth == 0 else deep_arts
+	return shallow_arts if depth == SHALLOW else deep_arts
 
 
 func _check_depth(depth: int) -> void:

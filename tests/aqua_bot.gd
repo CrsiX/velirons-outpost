@@ -73,12 +73,14 @@ func _finish() -> void:
 
 ## A generated map with a 14x14 lake (a shallow rim round 12x12 deep water)
 ## 8 tiles from the village centre, a road to its shore, a water spawn in it,
-## and a river with a bridge on a road.
+## and a river with a bridge on a road. Dug into the old fields, its layers made
+## from them again (LegacyMap).
 func _make_map() -> MapData:
 	for s in SEEDS:
 		var m := MapGenerator.generate(s, 1, "temperate")
 		if _dig_lake(m) and _dig_river(m):
 			m.water_spawns.assign([lake_mid])
+			LegacyMap.fill(m)
 			return m
 	return null
 
@@ -86,7 +88,9 @@ func _make_map() -> MapData:
 func _blocked(m: MapData, t: Vector2i) -> bool:
 	if not m.in_bounds(t) or t.x < 2 or t.y < 2 or t.x > m.size - 3 or t.y > m.size - 3:
 		return true
-	if m.is_road(t) or m.in_village(t) or m.is_water(t) or m.is_mountain(t) or m.get_terrain(t) == MapData.Terrain.LAVA:
+	if m.is_road(t) or m.in_village(t) or m.terrain_water(t) or m.is_mountain(t):
+		return true
+	if m.get_terrain(t) == MapData.Terrain.LAVA:
 		return true
 	for o in m.objects:
 		if Vector2(t).distance_to(Vector2(o["tile"])) < 3.0:
@@ -770,7 +774,7 @@ func _test_generator() -> void:
 			continue
 		lagoons += 1
 		var tip: Vector2i = c.aqua_sites[0]["tip"]
-		var lab := Pathing.label_water(c.m)
+		var lab := Pathing.label_water(c.m, true)
 		var b := int(lab["of"][c.m.index(tip)])
 		lagoon_ok = lagoon_ok and b >= 0 and Pathing.kinds_fitting(lab["bodies"][b]).has("leviathan") and c.failures.is_empty()
 		if lagoons >= 3:

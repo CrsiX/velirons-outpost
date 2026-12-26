@@ -87,10 +87,18 @@ static func _tidy_tile(m: MapData, t: Vector2i, pieces: Dictionary, objects: Dic
 	elif prop != "":
 		m.props.erase(t)
 	# Decor only on open, walkable land, off roads and objects.
-	if m.decor.has(t) and (v == MapData.Terrain.ROAD or not m.is_passable(t) or v == MapData.Terrain.SHALLOW or objects.has(t)):
+	var no_decor := (
+		v == MapData.Terrain.ROAD or not m.terrain_passable(t) or v == MapData.Terrain.SHALLOW
+		or objects.has(t)
+	)
+	if m.decor.has(t) and no_decor:
 		m.decor.erase(t)
 	# Beaches: land by water.
-	if m.beaches.has(t) and (m.is_water(t) or v == MapData.Terrain.ROAD or v == MapData.Terrain.LAVA or not _by_water(m, t)):
+	var no_beach := (
+		m.terrain_water(t) or v == MapData.Terrain.ROAD or v == MapData.Terrain.LAVA
+		or not _by_water(m, t)
+	)
+	if m.beaches.has(t) and no_beach:
 		m.beaches.erase(t)
 
 
@@ -175,7 +183,7 @@ static func _is_tree(art: String) -> bool:
 static func _by_water(m: MapData, t: Vector2i) -> bool:
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
-			if m.is_water(t + Vector2i(dx, dy)):
+			if m.terrain_water(t + Vector2i(dx, dy)):
 				return true
 	return false
 

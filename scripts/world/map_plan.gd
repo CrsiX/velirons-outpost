@@ -37,7 +37,7 @@ static func ground_color(m: MapData, t: Vector2i) -> Color:
 		MapData.Terrain.WATER: c = WATER
 		MapData.Terrain.SHALLOW: c = SHALLOW
 		MapData.Terrain.LAVA: c = LAVA
-	if m.beaches.has(t) and not m.is_road(t) and not m.is_water(t):
+	if m.beaches.has(t) and not m.is_road(t) and not m.terrain_water(t):
 		c = BEACH
 	if m.crossings.has(t):
 		c = FORD if m.crossings[t][0] == "tile_ford" else BRIDGE

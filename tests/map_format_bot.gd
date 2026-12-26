@@ -236,6 +236,12 @@ func _builtin_layers() -> void:
 		check(LayerRules.layers_of(packed) == LayerRules.layers_of(m), "%s: and packed and unpacked too" % f)
 		var unconverted := LegacyMap.unconverted_arts(m)
 		check(unconverted.is_empty(), "%s: every old prop and decoration converts (%s)" % [f, str(unconverted)])
+		var moving := LayerRules.movement_problems(m)
+		check(moving.is_empty(), "%s: walkable as the old terrain, fords and bridges as §2 says (%s)" % [
+			f, "; ".join(moving)])
+		var stale := LayerRules.refresh_problems(m)
+		var refreshed := "a felled tree or a cleared decoration refreshes its tile as converting does"
+		check(stale.is_empty(), "%s: %s (%s)" % [f, refreshed, ", ".join(stale)])
 	check(read > 0, "the built-in maps are there (%d read)" % read)
 
 
