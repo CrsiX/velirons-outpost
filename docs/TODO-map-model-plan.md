@@ -120,6 +120,21 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   5c, which must not report them twice); no fluid on ice (`GroundData.no_fluid`); an object on
   +2 or -2 only where its placement lists the level (the mine). Water lilies' "never on a
   river" stays a generator rule (§15.1).
+- **Decided 2026-12-25 (step 2c):** moving reads the layers with behaviour unchanged but for
+  fords. The conversion turns the ash land's charred stumps on old forest tiles into dead pines
+  of the zone's species (they block and are chopped, as the stumps were; drawn charred on ash);
+  a charred stump elsewhere stays a stump decoration. A beach in a swamp zone stays mud (it
+  walks as slowly as the swamp), other beaches are sand. Fords and bridges follow §2 now: a
+  road's unbroken run over fluid is a ford only if every tile of it is shallow, on a firm bed
+  (`GroundData.firm_bed`) and in a fluid that doesn't burn, otherwise a bridge all the way; a
+  ford walks at its fluid's `shallow_walk`, a bridge at full speed (most of today's fords
+  become bridges in play; their looks change in 2e). "Water" is fresh or salt water
+  (`FluidData.salt` marks the sea); the water monsters' queries go by
+  `FluidData.has_monsters`. capital.json's oaks and pines on its old steppe (every tree on the
+  map, scenario 11's only wood) become dead trees in the file itself (dead desert ironwood,
+  which stands on sand), so look and play agree; a dead tree is chopped sooner (less wood).
+  A dropped loot sack (`World.add_dropped_loot`) covers nothing in the conversion, as it is no
+  part of the map.
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config or in their table, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
@@ -157,10 +172,15 @@ Working notes for each step:
   value back (a plant's ground list, a chop time, an art at a variant index), never re-runs the
   function under test to get the expected value, and never checks a tautology
   (`count() == ids().size()`).
-- **The layers are valid only as made** (generator, map file, `from_bytes`, the editor's blank
-  map) until 2c / 2d: a felled tree, an editor paint or any other change to the old fields
-  doesn't write them yet. `MapData.from_bytes(bytes, false)` skips them where nothing reads
-  them (the editor's undo, `SaveGame.check`).
+- **The layers are made** by the generator, a map file, `from_bytes` and the editor's blank
+  map; the game's own changes to the old fields write them too (`LegacyMap.refresh_tile`:
+  `World.remove_tree`, `World.clear_decor`; 2d adds any other mutator it finds). The map
+  editor's paints don't yet (5a): the editor, the generator and the map tools read the old
+  fields through `MapData.terrain_passable`, `terrain_water`, `terrain_deep`,
+  `terrain_deep_water` and `Pathing.label_water(m, true)` until 2g / 5a.
+  `MapData.from_bytes(bytes, false)` skips the layers where nothing reads them (the editor's
+  undo, `SaveGame.check`). `MapData.fords` is derived from the road, fluid and ground layers
+  (`derive_crossings`, run by `LegacyMap.fill`).
 - **Known noise, not regressions:** mapgen_bot prints `MAPGEN-FAIL coast p4 seed 40595 village 0
   has only 1 road links` (it predates this work; the bot still passes); some bots now and then
   print an ObjectDB leak warning at exit. If bots hang on parse errors after files were added or
@@ -280,7 +300,7 @@ Last steps
 
 ## Where the work stands
 
-Next step: **2c**. Start it only when the user says to go on.
+Next step: **2d**. Start it only when the user says to go on.
 
 Open, for 5a: what painting or repainting does for a kind whose every variant is named (the
 flower field: `PlantData.plain_variants()` is empty).
@@ -319,3 +339,9 @@ places it.
   `GroundData.only_under_fluid` / `only_under_depth` (coral), `GroundData.no_fluid` (ice),
   `MapJson.EQUIPMENT_REWARD`; every generated map (every type, every attempt of the sweep) and
   every built-in map file passes, object placement only reported.
+- 2c Moving reads the layers: `MapData.is_passable`, `walk_factor`, `is_water`, `is_deep`,
+  `is_deep_water`, `is_bridge`, `is_wet`, `in_water`, `has_blocking_tree`, `crossing_is_ford`
+  (fords and bridges as §2); pathing on them; `Config.SHALLOW_WALK` and `ZoneData.walk` gone;
+  `LegacyMap.refresh_tile` for the game's mutators; old-field `terrain_*` queries for the
+  generator, editor and tools; `tests/map_layer_rules.gd` `movement_problems`,
+  `refresh_problems`.

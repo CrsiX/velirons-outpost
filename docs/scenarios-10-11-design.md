@@ -28,7 +28,7 @@ Beats:
 
 **Story and intent.** The end of the war and its cost. The crown breaks, but the curse does not die with it; the spies' origin (the "goldsmith") stays unsolved, and what comes after is left open. There is no branching.
 
-Setting: the capital's throne hall district, a city of cobbles and standing and ruined houses. The vegetation is gone (ash land, a few steppe spots where trees grow), so there are **no farms**: food comes only from caravans and Pell's stall. Brenna's and Fiona's forces hold a final camp with the village's walls half broken; Fiona is at home in her house and not under the player's control (her death is a defeat), and her mages man the towers, bound to them.
+Setting: the capital's throne hall district, a city of cobbles and standing and ruined houses. The vegetation is gone (ash land, a few steppe spots where dead trees stand), so there are **no farms**: food comes only from caravans and Pell's stall. Brenna's and Fiona's forces hold a final camp with the village's walls half broken; Fiona is at home in her house and not under the player's control (her death is a defeat), and her mages man the towers, bound to them.
 
 Beats:
 - Intro: Brenna gives Fiona the First King's Hand; cut to Rhodri on his throne with the crown, a pale court around him, smiling.

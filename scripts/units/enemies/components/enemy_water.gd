@@ -48,7 +48,7 @@ func _under_bridge_at(i: int) -> bool:
 		return true
 	var a := Vector2i((enemy.path[i - 1] - enemy.jitter).round()) if i > 0 else t
 	var b := Vector2i((enemy.path[i + 1] - enemy.jitter).round()) if i + 1 < enemy.path.size() else t
-	return a != t and b != t and not enemy.game.map.is_road(a) and not enemy.game.map.is_road(b)
+	return a != t and b != t and not enemy.game.map.road_at(a) and not enemy.game.map.road_at(b)
 
 
 ## Under a bridge, or about to go under one: it must be under water there (it

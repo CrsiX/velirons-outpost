@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_fluid")
 display_name = "Salt water"
+salt = true
 shallow_monsters = true
 deep_monsters = true
 shallow_passable = true

@@ -76,7 +76,8 @@ Other rules, with their reasons:
 Carving: deep river water or lava gets a **bridge** (look by zone, see
 world-terrain-design.md §6.3; lava always charred), shallow tiles a **ford**,
 mountain tiles become road (a rocky pass where two or more mountains flank
-it). Trees and decor on the road are removed.
+it). Trees and decor on the road are removed. Whether a crossing is a ford or
+a bridge in play follows the map model's rule (world-terrain-design.md §6.3).
 
 ### 5.3 Checks
 

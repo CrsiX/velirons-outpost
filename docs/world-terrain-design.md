@@ -28,8 +28,9 @@ the zone's index in a map's zone layer, so it never changes for a zone). The int
   which is what foresters chop.
 - **Meadow bonus** needs more than half a farm's tiles to be meadow, so
   placement matters.
-- **Swamp** slows walking only off the road, so enemies (who walk only roads)
-  are never slowed. The player pays for the swamp, the enemy doesn't.
+- **Swamp** slows walking only off the road (its ground, mud, slows:
+  `GroundData.walk`), so enemies (who walk only roads) are never slowed.
+  The player pays for the swamp, the enemy doesn't.
 - **Ash land** doesn't come from the noise maps: it is painted around
   volcanoes (§7.2) and on lava, so every patch of it has a volcano.
 
@@ -99,9 +100,15 @@ water (§4.1).
   lines of a ridged noise plus jitter, and keep clear of slice centres. In
   hills the height still leads them along valleys.
 - A road over deep river water gets a **bridge**, over shallow water a
-  **ford** (stepping stones, slowing like any shallow tile). Deep lakes and
-  the sea are never crossed. Bridges and fords are natural choke points, good
-  for towers.
+  **ford** (stepping stones). Deep lakes and the sea are never crossed.
+  Bridges and fords are natural choke points, good for towers. In play a
+  crossing follows the map model (docs/map-model-design.md §2,
+  `MapData.crossing_is_ford`): a road's unbroken run over fluid is a ford,
+  slowing like shallow water, only where every tile of it is shallow on a firm
+  bed (`GroundData.firm_bed`) and the fluid doesn't burn; otherwise it is a
+  bridge all the way, walked at full speed. So most of the generator's fords
+  (river banks on grassland) are bridges in play; they are drawn as fords
+  until rendering reads the layers.
 - Bridges are always man-made; the zone around them changes only the look
   (`ZoneData.bridge_style`), never the behaviour.
 

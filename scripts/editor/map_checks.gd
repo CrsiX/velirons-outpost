@@ -37,9 +37,9 @@ static func run(m: MapData, halls := true) -> Array[Dictionary]:
 static func _water_spawns(out: Array[Dictionary], m: MapData) -> void:
 	if m.water_spawns.is_empty():
 		return
-	var lab := Pathing.label_water(m)
+	var lab := Pathing.label_water(m, true)
 	for t in m.water_spawns:
-		if not m.in_bounds(t) or not m.is_deep(t):
+		if not m.in_bounds(t) or not m.terrain_deep(t):
 			_add(out, "error", "Water spawn [%d, %d] isn't on deep water" % [t.x, t.y], t if m.in_bounds(t) else NO_TILE)
 			continue
 		var body: Dictionary = lab["bodies"][int(lab["of"][m.index(t)])]
@@ -161,7 +161,7 @@ static func _walkable(m: MapData, pieces: Dictionary, objects: Dictionary) -> Pa
 		var t := queue[head]
 		head += 1
 		for n in MapData.neighbors4(t):
-			if not m.in_bounds(n) or reach[m.index(n)] == 1 or not m.is_passable(n):
+			if not m.in_bounds(n) or reach[m.index(n)] == 1 or not m.terrain_passable(n):
 				continue
 			if objects.has(n) and m.objects[objects[n]]["kind"] == MapJson.LAIR:
 				continue

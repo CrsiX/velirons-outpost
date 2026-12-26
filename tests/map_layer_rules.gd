@@ -14,6 +14,14 @@ extends RefCounted
 ## the new generator and v9 files must pass it (docs/TODO-map-model-plan.md,
 ## step 2b).
 const REPORTED_RULES: Array[StringName] = [MapModelChecks.OBJECT_PLACE]
+## The names of layers_of's layers, in its order.
+const LAYER_NAMES: Array[String] = [
+	"levels", "grounds", "ground_variants", "plants", "plant_stages", "plant_variants", "fluids",
+	"fluid_depths", "structures", "structure_variants", "roads", "decorations", "decoration_variants", "fords",
+]
+## How many tiles of each kind of old tree or decoration refresh_problems
+## changes.
+const REFRESHED_PER_KIND := 3
 
 
 ## Every layer of `m`, in a fixed order (to compare two conversions).
@@ -21,6 +29,7 @@ static func layers_of(m: MapData) -> Array[PackedByteArray]:
 	return [
 		m.levels, m.grounds, m.ground_variants, m.plants, m.plant_stages, m.plant_variants, m.fluids,
 		m.fluid_depths, m.structures, m.structure_variants, m.roads, m.decorations, m.decoration_variants,
+		m.fords,
 	]
 
 
@@ -75,3 +84,98 @@ static func conversion_problems(m: MapData) -> Array[String]:
 	for p: String in first:
 		out.append("%s (first at %s)" % [p, str(first[p])])
 	return out
+
+
+## What `m`'s moving queries break (docs/map-model-design.md §2, §6), each
+## problem once with its first tile: walkable exactly where the old terrain is
+## (MapData.terrain_passable, while both models exist); every crossing (road
+## over fluid) walkable, a ford only where it may be one (shallow, a firm bed,
+## a fluid that doesn't burn) at its fluid's shallow walk, a bridge at full
+## speed, and a crossing's tiles that share a side alike (one run is a ford or a
+## bridge all the way); other road at full speed; no ford off a crossing.
+static func movement_problems(m: MapData) -> Array[String]:
+	var first := {}
+	for y in m.size:
+		for x in m.size:
+			var t := Vector2i(x, y)
+			for p in _tile_movement_problems(m, t):
+				if not first.has(p):
+					first[p] = t
+	var out: Array[String] = []
+	for p: String in first:
+		out.append("%s (first at %s)" % [p, str(first[p])])
+	return out
+
+
+## Where LegacyMap.refresh_tile writes other layers than fill() makes from the
+## same old fields: on a copy of `m`, a few trees of every zone and old art
+## felled as World.remove_tree does (the tile grass, its prop gone) and a few
+## decorations of every art cleared as World.clear_decor does, each tile then
+## refreshed, compared with the copy's old fields converted again. The names
+## of the layers that differ (empty: none).
+static func refresh_problems(m: MapData) -> Array[String]:
+	var changed := m.copy()
+	var per_kind := {}
+	var trees: Array[Vector2i] = []
+	for t: Vector2i in m.props:
+		var key := "%s %s" % [m.zone(t), m.props[t]]
+		if m.get_terrain(t) == MapData.Terrain.FOREST and int(per_kind.get(key, 0)) < REFRESHED_PER_KIND:
+			per_kind[key] = int(per_kind.get(key, 0)) + 1
+			trees.append(t)
+	var decor: Array[Vector2i] = []
+	var land := [MapData.Terrain.GRASS, MapData.Terrain.DESERT, MapData.Terrain.FOREST]
+	for t: Vector2i in m.decor:
+		var key := "decor %s" % m.decor[t]
+		var open := m.get_terrain(t) in land and m.structure_at(t) == null
+		if open and int(per_kind.get(key, 0)) < REFRESHED_PER_KIND:
+			per_kind[key] = int(per_kind.get(key, 0)) + 1
+			decor.append(t)
+	for t in trees:
+		changed.props.erase(t)
+		changed.set_terrain(t, MapData.Terrain.GRASS)
+		LegacyMap.refresh_tile(changed, t)
+	for t in decor:
+		changed.decor.erase(t)
+		LegacyMap.refresh_tile(changed, t)
+	var got := layers_of(changed)
+	var want := layers_of(changed.copy())
+	var out: Array[String] = []
+	for i in got.size():
+		if got[i] != want[i]:
+			out.append(LAYER_NAMES[i])
+	return out
+
+
+## `t`'s moving problems (movement_problems).
+static func _tile_movement_problems(m: MapData, t: Vector2i) -> Array[String]:
+	var out: Array[String] = []
+	if m.is_passable(t) != m.terrain_passable(t):
+		out.append("walkable where the old terrain isn't, or the other way round")
+	var walk := m.walk_factor(t)
+	if not _crossing(m, t):
+		if m.crossing_is_ford(t):
+			out.append("a ford off a crossing")
+		if m.road_at(t) and not is_equal_approx(walk, 1.0):
+			out.append("a road not at full speed")
+		return out
+	if not m.is_passable(t):
+		out.append("a crossing that can't be walked")
+	var fluid := m.fluid_at(t)
+	var ford := m.crossing_is_ford(t)
+	if ford:
+		var may := m.fluid_depth_at(t) == FluidData.SHALLOW and m.ground_at(t).firm_bed and not fluid.burns
+		if not may:
+			out.append("a ford that may not be one (deep, a soft bed or burning)")
+		if not is_equal_approx(walk, fluid.shallow_walk):
+			out.append("a ford not at its fluid's shallow walk")
+	elif not is_equal_approx(walk, 1.0):
+		out.append("a bridge not at full speed")
+	for nb in [t + Vector2i.RIGHT, t + Vector2i.DOWN]:
+		if _crossing(m, nb) and m.crossing_is_ford(nb) != ford:
+			out.append("a crossing half ford, half bridge")
+	return out
+
+
+## Road over fluid on `t`.
+static func _crossing(m: MapData, t: Vector2i) -> bool:
+	return m.road_at(t) and m.fluid_at(t) != null

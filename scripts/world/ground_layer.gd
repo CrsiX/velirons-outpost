@@ -261,7 +261,7 @@ const FOAM_MARK := "~"
 
 func _by_open_water(t: Vector2i) -> bool:
 	for nb in MapData.neighbors4(t):
-		if map.is_water(nb) and not map.crossings.has(nb):
+		if map.terrain_water(nb) and not map.crossings.has(nb):
 			return true
 	return false
 
@@ -272,7 +272,7 @@ static func foam_edges(m: MapData, t: Vector2i) -> Array:
 	var out: Array = []
 	for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
 		var nb: Vector2i = t + d
-		if not m.is_water(nb) or m.crossings.has(nb):
+		if not m.terrain_water(nb) or m.crossings.has(nb):
 			continue
 		var dv := Vector2(d)
 		var side := Vector2(-dv.y, dv.x)

@@ -7,8 +7,9 @@ extends Resource
 ## data/grounds/<id>.tres: the numbers of every table are in data/, single
 ## tunable values in config.gd. Never written at runtime.
 ##
-## Not used by the map yet: the map still works through zones (ZoneData) until
-## the layered map model is built (docs/TODO-map-model-plan.md).
+## Moving reads it (MapData.is_passable, walk_factor, fords); the rest of the
+## map still works through zones (ZoneData) until the layered map model is
+## built (docs/TODO-map-model-plan.md).
 
 static var _table: DataTable
 static var _by_index: Array[GroundData] = []

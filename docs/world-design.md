@@ -160,7 +160,7 @@ a good map can be played again.
 
 | Thing | Effect |
 |---|---|
-| Pathing | deep water and lava solid; shallow water and swamp off the road slow; mountains and volcanoes solid |
+| Pathing | read from the map model's layers (`MapData.is_passable`, `walk_factor`): trees, deep water, lava, mountains and volcanoes solid; fords, shallow water and slow ground (the swamp's mud) off the road slow; bridges at full speed |
 | Building | not on water, lava, mountains or near a crater; farms not in steppe, swamp or ash land |
 | Farms | meadow and water bonuses |
 | Foresters | trees depend on the zone (an oak lasts the most trips) |
