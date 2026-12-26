@@ -58,9 +58,14 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
     steps:
       - id: plan
+        env:
+          MACHINES: ${{ inputs.machines }}
         run: |
-          N=${{ inputs.machines }}
-          echo "shards=$(python3 -c "import json; print(json.dumps(list(range($N))))")" >> "$GITHUB_OUTPUT"
+          if ! [[ "$MACHINES" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::machines must be a whole number above 0, not '$MACHINES'"
+            exit 1
+          fi
+          echo "shards=$(python3 -c 'import json, os; print(json.dumps(list(range(int(os.environ["MACHINES"])))))')" >> "$GITHUB_OUTPUT"
 
   # The same Godot cache as bots.yml (this fetches it when nothing has yet).
   setup:
@@ -103,14 +108,21 @@ jobs:
         run: ~/godot --headless --path "${PROJECT:-.}" --import 2>&1 | tail -5
 
       - name: Play
+        env:
+          VARIANT_LABEL: ${{ inputs.label }}
+          MAPS: ${{ inputs.maps }}
+          SEEDS: ${{ inputs.seeds }}
+          DIFFICULTIES: ${{ inputs.difficulties }}
+          POLICIES: ${{ inputs.policies }}
+          MACHINES: ${{ inputs.machines }}
         run: |
           LABEL=base
-          [ -n "${PROJECT:-}" ] && LABEL="${{ inputs.label }}"
+          [ -n "${PROJECT:-}" ] && LABEL="$VARIANT_LABEL"
           mkdir -p out logs moves
           ~/godot --headless --fixed-fps 60 --path "${PROJECT:-.}" res://tools/balance_bot.tscn -- \
-            --map=${{ inputs.maps }} --seeds=${{ inputs.seeds }} --difficulty=${{ inputs.difficulties }} \
-            --policy=${{ inputs.policies }} --max-waves=0 --label="$LABEL" --overrides="${OVERRIDE_TEXT:-}" \
-            --rev=${{ github.sha }} --shard=${{ matrix.shard }}/${{ inputs.machines }} \
+            --map="$MAPS" --seeds="$SEEDS" --difficulty="$DIFFICULTIES" \
+            --policy="$POLICIES" --max-waves=0 --label="$LABEL" --overrides="${OVERRIDE_TEXT:-}" \
+            --rev=${{ github.sha }} --shard=${{ matrix.shard }}/"$MACHINES" \
             --out="$GITHUB_WORKSPACE/out/runs-${{ matrix.shard }}.jsonl" \
             --logs="$GITHUB_WORKSPACE/logs" --moves="$GITHUB_WORKSPACE/moves" 2>&1 | tee out/log-${{ matrix.shard }}.txt
 
