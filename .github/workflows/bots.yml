@@ -118,7 +118,9 @@ jobs:
   # format and pathing, and then a sweep over many seeds that makes one attempt
   # per map, so the numbers are the generator's real first-try hit rate rather
   # than what Config.MAP_TRIES hides. GEN_PROFILE makes it time its own stages.
-  # A failed run gets a second one, as the bots below (the timeout fits both).
+  # A failed run gets a second one, as the bots below. TIMEOUT is half the job's
+  # limit, so run_all.sh, not GitHub, ends a hung first run and keeps its log for
+  # the retry; MAPGEN_BUDGET_MS ends the sweep well before TIMEOUT.
   mapgen:
     needs: [setup, pack]
     if: ${{ !cancelled() && needs.setup.result == 'success' && needs.pack.result != 'failure' }}
@@ -148,8 +150,8 @@ jobs:
           OUT: ${{ github.workspace }}/logs
           GEN_PROFILE: "1"
           MAPGEN_SEEDS: ${{ inputs.mapgen_seeds || '12' }}
-          MAPGEN_BUDGET_MS: "1500000"
-          TIMEOUT: "2100"
+          MAPGEN_BUDGET_MS: "150000"
+          TIMEOUT: "300"
           CI: "true"  # (the bots skip their machine-dependent timing checks)
           RETRY: all  # (a failed run gets a second one, which decides; see tests/run_all.sh)
         run: |
@@ -169,8 +171,9 @@ jobs:
   # One job per bot, so a slow one does not hold up the rest and every log comes
   # back as its own artifact even when the bot fails. A failed run gets one
   # second run (RETRY): failing again fails the job, and with it the run; passing
-  # passes it with a warning that carries the first run's error (flaky). The
-  # timeout fits two runs.
+  # passes it with a warning that carries the first run's error (flaky). TIMEOUT
+  # is half the job's limit, so run_all.sh, not GitHub, ends a hung first run
+  # and keeps its log for the retry.
   bots:
     needs: [setup, pack]
     if: ${{ !cancelled() && needs.setup.result == 'success' && needs.pack.result != 'failure' }}
@@ -203,7 +206,7 @@ jobs:
         if: ${{ inputs.bots == '' || contains(format(' {0} ', inputs.bots), format(' {0} ', matrix.bot)) }}
         env:
           OUT: ${{ github.workspace }}/logs
-          TIMEOUT: "2700"
+          TIMEOUT: "900"
           CI: "true"  # (the bots skip their machine-dependent timing checks)
           RETRY: all  # (a failed run gets a second one, which decides; see tests/run_all.sh)
         run: |
