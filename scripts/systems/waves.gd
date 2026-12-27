@@ -224,7 +224,7 @@ func _vulture_packs(n: int, hp_scale: float) -> Array:
 		var list: Array = by_village[v]
 		for i in range(list.size() - 1, 0, -1):  # (shuffled with the waves' own dice)
 			var j := _rng.randi_range(0, i)
-			var t = list[i]
+			var t: Corpse = list[i]
 			list[i] = list[j]
 			list[j] = t
 		var packs := mini(vc.max_packs, list.size() / vc.per_corpses)
@@ -414,8 +414,11 @@ func _pack_up(out: Array, hp_scale: float, target: Village) -> void:
 
 
 ## A pack of `size` of `kind` (rats, ghouls, wolves) from `at` into `out`, at a
-## random place (never into the middle of another pack), a moment apart.
-func _insert_pack(out: Array, at, size: int, hp_scale: float, target: Village, kind := &"rat") -> void:
+## random place (never into the middle of another pack), a moment apart. `at` is
+## a Variant as for _spec.
+func _insert_pack(
+		out: Array, at: Variant, size: int, hp_scale: float, target: Village, kind := &"rat"
+) -> void:
 	var pack := []
 	var ed := EnemyData.find(kind)
 	var gap := ed.packs.gap if ed.packs != null else ed.pack_gap
@@ -431,8 +434,8 @@ func _insert_pack(out: Array, at, size: int, hp_scale: float, target: Village, k
 		out.insert(pos + k, pack[k])
 
 
-## A queue entry: `at` is a spawn tile or a lair (its door).
-func _spec(kind: StringName, at, hp_scale: float, target: Village) -> Dictionary:
+## A queue entry: `at` is a spawn tile or a lair (its door), so a Variant.
+func _spec(kind: StringName, at: Variant, hp_scale: float, target: Village) -> Dictionary:
 	var spec := {"kind": kind, "spawn": at, "hp_scale": hp_scale, "village": target}
 	if at is MonsterLair:
 		spec["spawn"] = (at as MonsterLair).door()
@@ -449,12 +452,12 @@ func _theme_lairs(out: Array, n: int) -> void:
 		var fits: Array[StringName] = (spec["lair"] as MonsterLair).kinds_for(n)
 		if fits.has(spec["kind"]):
 			continue
-		var swap = null
-		for other in out:
+		var swap: Dictionary = {}
+		for other: Dictionary in out:
 			if not other.has("lair") and fits.has(other["kind"]):
 				swap = other
 				break
-		if swap != null:
+		if not swap.is_empty():
 			var k: StringName = swap["kind"]
 			swap["kind"] = spec["kind"]
 			spec["kind"] = k
@@ -672,7 +675,8 @@ func _spawn(spec: Dictionary) -> Enemy:
 		_aqua_logged[kind] = true
 		target.events.add(ed.aqua_first_level, ed.aqua_first if ed.aqua_first != "" else "A %s comes out of the water!" % ed.display_name.to_lower())
 	g.wave = wave
-	var lair = spec.get("lair")
+	# A Variant: a typed variable can't take a freed lair.
+	var lair: Variant = spec.get("lair")
 	g.from_lair = is_instance_valid(lair) and (lair as MonsterLair).woke_at == wave
 	_add(g, target)
 	g.log_event(EventLog.Level.DEBUG, "%s appears at %s" % [g.label(), str(route[0])])

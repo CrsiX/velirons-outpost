@@ -59,7 +59,7 @@ func walking() -> Array[MilitaryUnit]:
 	return units.filter(func(u: MilitaryUnit) -> bool: return u.state in [MilitaryUnit.State.MARCHING, MilitaryUnit.State.RETURNING, MilitaryUnit.State.TRAVELLING])
 
 
-func _in_state(s: int) -> Array[MilitaryUnit]:
+func _in_state(s: MilitaryUnit.State) -> Array[MilitaryUnit]:
 	return units.filter(func(u: MilitaryUnit) -> bool: return u.state == s)
 
 
@@ -366,8 +366,9 @@ func back_to_bench(unit: MilitaryUnit) -> void:
 # --- downed and back ------------------------------------------------------------------------
 
 ## HP ran out (only possible outside). It vanishes and comes back later: on its
-## bench if it belongs to a bench post, else in the reserve.
-func down(unit: MilitaryUnit, source = null) -> void:
+## bench if it belongs to a bench post, else in the reserve. `source` is a
+## Variant: whoever downed it may be freed already.
+func down(unit: MilitaryUnit, source: Variant = null) -> void:
 	if unit.is_downed():
 		return
 	var at_bench := unit.state == MilitaryUnit.State.STATIONED and unit.post is BenchPost

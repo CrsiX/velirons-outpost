@@ -13,7 +13,7 @@ extends Node
 
 signal changed
 ## Every message as it is logged (the log itself keeps only the recent ones).
-signal logged(level: int, text: String)
+signal logged(level: Level, text: String)
 
 enum Level { DEBUG, INFO, IMPORTANT, NONE }
 const LEVEL_NAMES: Array[String] = ["Debug", "Info", "Important", "None"]

@@ -112,8 +112,8 @@ func _fixed_unit(type: String, args: Dictionary) -> MilitaryUnit:
 	if not type in ["upgrade_unit", "station_unit", "withdraw_unit", "move_unit", "swap_units", "send_unit"]:
 		return null
 	for key in ["unit", "other"]:
-		var u = game.entity(int(args.get(key, 0)))
-		if u is MilitaryUnit and (u as MilitaryUnit).fixed():
+		var u := game.entity(int(args.get(key, 0))) as MilitaryUnit
+		if u != null and u.fixed():
 			return u
 	return null
 
@@ -131,20 +131,20 @@ static func fail(error: String) -> Dictionary:
 # --- argument lookup: entities by id, and they must belong to the village ---------
 
 func _building(village: Village, args: Dictionary, key: String = "building") -> Building:
-	var b = game.entity(int(args.get(key, 0)))
-	return b if b is Building and b.village == village else null
+	var b := game.entity(int(args.get(key, 0))) as Building
+	return b if b != null and b.village == village else null
 
 
 func _unit(village: Village, args: Dictionary, key: String = "unit") -> MilitaryUnit:
-	var u = game.entity(int(args.get(key, 0)))
-	return u if u is MilitaryUnit and u.village == village else null
+	var u := game.entity(int(args.get(key, 0))) as MilitaryUnit
+	return u if u != null and u.village == village else null
 
 
 # --- map objects (docs/world-design.md §9) ---------------------------------------------
 
 func _attack_camp(v: Village, a: Dictionary) -> Dictionary:
-	var camp = game.entity(int(a.get("camp", 0)))
-	if not (camp is MonsterCamp) or not camp.attackable():
+	var camp := game.entity(int(a.get("camp", 0))) as MonsterCamp
+	if camp == null or not camp.attackable():
 		return fail("There's nothing to attack there")
 	if not camp.is_found_by(v):
 		return fail("You haven't found that camp")
@@ -155,10 +155,10 @@ func _attack_camp(v: Village, a: Dictionary) -> Dictionary:
 
 
 func _restore_ruin(v: Village, a: Dictionary) -> Dictionary:
-	var ruin = game.entity(int(a.get("ruin", 0)))
-	if not (ruin is RuinedTower) or ruin.village != v:
+	var ruin := game.entity(int(a.get("ruin", 0))) as RuinedTower
+	if ruin == null or ruin.village != v:
 		return fail("That isn't your ruin")
-	var cost := RuinedTower.restore_cost((ruin as RuinedTower).building())
+	var cost := RuinedTower.restore_cost(ruin.building())
 	if not v.economy.can_afford_cost(cost):
 		return fail("Not enough building material")
 	var site := v.construction.restore_ruin(ruin, cost)
@@ -166,8 +166,8 @@ func _restore_ruin(v: Village, a: Dictionary) -> Dictionary:
 
 
 func _assign_miner(v: Village, a: Dictionary) -> Dictionary:
-	var mine = game.entity(int(a.get("mine", 0)))
-	if not (mine is Mine):
+	var mine := game.entity(int(a.get("mine", 0))) as Mine
+	if mine == null:
 		return fail("That isn't a mine")
 	if not game.is_unlocked("miner"):
 		return fail("Nobody knows how to work a mine yet")
@@ -181,8 +181,8 @@ func _assign_miner(v: Village, a: Dictionary) -> Dictionary:
 
 
 func _unassign_miner(v: Village, a: Dictionary) -> Dictionary:
-	var mine = game.entity(int(a.get("mine", 0)))
-	if not (mine is Mine) or mine.is_free() or mine.worker.village != v:
+	var mine := game.entity(int(a.get("mine", 0))) as Mine
+	if mine == null or mine.is_free() or mine.worker.village != v:
 		return fail("None of your miners works there")
 	mine.worker.unassign()
 	return ok()
@@ -458,8 +458,8 @@ func _recruit_villager(v: Village, a: Dictionary) -> Dictionary:
 
 ## {"civilian": nid}: the villager leaves for good and its hut is free again.
 func _retire_villager(v: Village, a: Dictionary) -> Dictionary:
-	var c = game.entity(int(a.get("civilian", 0)))
-	if not (c is Civilian) or c.village != v:
+	var c := game.entity(int(a.get("civilian", 0))) as Civilian
+	if c == null or c.village != v:
 		return fail("That isn't your villager")
 	var err := v.population.retire_error(c)
 	if err != "":

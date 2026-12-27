@@ -12,7 +12,7 @@ extends Node
 ## (`download`), at most Config.GAME_LOG_WEB_LINES of them. A loaded game's
 ## lines start at the load there.
 
-const LEVEL_LETTERS := ["D", "I", "W"]
+const LEVEL_LETTERS: Array[String] = ["D", "I", "W"]
 
 var game: Game
 var path := ""
@@ -73,12 +73,12 @@ func download() -> void:
 
 func _listen() -> void:
 	for v in game.villages:
-		v.events.logged.connect(func(level: int, text: String) -> void: _on_logged(v, level, text))
+		v.events.logged.connect(func(level: EventLog.Level, text: String) -> void: _on_logged(v, level, text))
 
 
 ## Game.log_all: one line for all villages, then the villages' own copies are
 ## ignored until `end_all`.
-func begin_all(level: int, text: String) -> void:
+func begin_all(level: EventLog.Level, text: String) -> void:
 	_write(level, text)
 	_muted = true
 
@@ -110,7 +110,7 @@ func snapshot(v: Village) -> String:
 	]
 
 
-func _on_logged(v: Village, level: int, text: String) -> void:
+func _on_logged(v: Village, level: EventLog.Level, text: String) -> void:
 	if _muted:
 		return
 	_write(level, text, ("[%s] " % v.village_name) if game.villages.size() > 1 else "")
@@ -140,7 +140,7 @@ func _write_header() -> void:
 		_store("\n".join(lines))
 
 
-func _write(level: int, text: String, prefix := "") -> void:
+func _write(level: EventLog.Level, text: String, prefix := "") -> void:
 	if not active() or level >= LEVEL_LETTERS.size():
 		return
 	var line := "[%s] [%s] [%02d] %s%s" % [_clock(), LEVEL_LETTERS[level], game.waves.wave, prefix, text]

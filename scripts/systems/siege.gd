@@ -205,16 +205,16 @@ func _entry(v: Village, from: Vector2i, layer: int) -> Vector2i:
 
 ## The intact gate, wall or wall tower of `v` on `t`, or null.
 func barrier_at(v: Village, t: Vector2i) -> Building:
-	var b = game.map.building_at(t)
-	if b is Building and b.village == v and b.barrier != null and b.barrier.holds():
+	var b := game.map.building_at(t) as Building
+	if b != null and b.village == v and b.barrier != null and b.barrier.holds():
 		return b
 	return null
 
 
 ## An intact hut of `v` on `t`, or null.
 func hut_at(v: Village, t: Vector2i) -> Hut:
-	var b = game.map.building_at(t)
-	if b is Hut and b.village == v and (b as Hut).is_intact():
+	var b := game.map.building_at(t) as Hut
+	if b != null and b.village == v and b.is_intact():
 		return b
 	return null
 
@@ -279,8 +279,8 @@ func _reaches_outside(v: Village, area: Rect2i, values: PackedInt32Array) -> boo
 
 
 func _ground_cost(v: Village, t: Vector2i) -> int:
-	var b = game.map.building_at(t)
-	if b is Building and b.village == v and b.barrier != null:
+	var b := game.map.building_at(t) as Building
+	if b != null and b.village == v and b.barrier != null:
 		if not b.barrier.holds():
 			return STEP
 		return STEP + ceili(b.hp / Config.SIEGE_HP_PER_STEP * STEP)

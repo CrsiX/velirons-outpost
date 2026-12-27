@@ -98,7 +98,7 @@ func _peers_of(vid: int) -> Array[int]:
 	return out
 
 
-func _on_logged(level: int, text: String, vid: int) -> void:
+func _on_logged(level: EventLog.Level, text: String, vid: int) -> void:
 	for id in _peers_of(vid):
 		_peers[id]["ev"].append([level, text])
 

@@ -873,6 +873,21 @@ func _run() -> void:
 	var bad := game.command("launch_rockets")
 	check(not bad["ok"] and "Unknown" in bad["error"], "an unknown command is refused")
 	check(not game.command("withdraw_unit", {"unit": 999999})["ok"] and not game.command("upgrade_tower", {})["ok"], "commands naming nothing (bad or missing ids) are refused")
+	# Each names a real entity, but of another kind than the command takes.
+	var wrong_kind := {
+		"upgrade_tower": {"building": wa.nid},
+		"withdraw_unit": {"unit": watchtower.nid},
+		"attack_camp": {"camp": watchtower.nid},
+		"restore_ruin": {"ruin": watchtower.nid},
+		"assign_miner": {"mine": watchtower.nid},
+		"unassign_miner": {"mine": watchtower.nid},
+		"retire_villager": {"civilian": wa.nid},
+	}
+	var accepted: Array[String] = []
+	for type: String in wrong_kind:
+		if game.command(type, wrong_kind[type])["ok"]:
+			accepted.append(type)
+	check(accepted.is_empty(), "commands naming an entity of the wrong kind are refused (accepted: %s)" % [accepted])
 	var other: Village = Village.new()
 	other.create(game, 1, "Elsewhere", Color.RED)
 	add_child(other)
