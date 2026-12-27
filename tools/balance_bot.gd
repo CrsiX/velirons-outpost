@@ -61,6 +61,11 @@ func _main() -> void:
 	if cli.stop(get_tree()):
 		return
 	_args = cli.values()
+	for key: String in ["out", "save", "load", "logs", "moves"]:
+		if _args.has(key):
+			_args[key] = ProjectSettings.globalize_path(str(_args[key]))
+	if not ThrowawayUserDir.use(get_tree()):
+		return
 	if _args.has("load"):
 		var err := _read_load()
 		if err != "":

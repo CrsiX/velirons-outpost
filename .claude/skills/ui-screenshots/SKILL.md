@@ -12,5 +12,6 @@ By default on a private virtual display: `xvfb-run -a` picks a free display numb
 - Keep the screen a plain Full HD one: on a desktop `Layout.ui_scale` reads the screen's shorter side, so the screen size changes how big the UI is drawn. A window larger than the screen (portrait, `--portrait=`, the store set's `STORE_SIZE`) still comes out whole: there is no window manager to shrink it and the pictures are read from Godot's viewport, not the screen.
 - `--only` picks one set: the names are in `_sets()` in `tools/ui_shots.gd` (title, editor, lobby, game, swap, saves, siege, scenario, campaign, ... map); an unknown name, like any bad option, is refused with exit code 2. Exit code 1: a picture couldn't be written.
 - `--max` maximises the window to the screen's size: give Xvfb the landscape size wanted. `--cutout` fakes a phone's camera cutout.
+- `ERROR: Condition "f.is_null()" is true` at `_save_to_cache` is harmless: the engine's shader cache has no folder in the tool's throwaway `user://`, so nothing is cached.
 - Use the `gd` wrapper from the run-bots skill. Read the PNGs with the Read tool.
 - Optional, to watch the windows: the machine's real X display (look in `/tmp/.X11-unix` for `:0` or `:1`) with `DISPLAY=:1` in place of `xvfb-run ...`. This needs the sandbox off (the user allowed it for this).

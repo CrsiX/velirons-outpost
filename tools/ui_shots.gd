@@ -176,7 +176,7 @@ var _failed := 0
 
 func _ready() -> void:
 	var cli := CliArgs.parse("res://tools/ui_shots.tscn -- --out=DIR [options]", OPTIONS)
-	out = cli.text("out")
+	out = ProjectSettings.globalize_path(cli.text("out"))
 	only = cli.text("only")
 	maximize = cli.has("max")
 	landscape = _size_option(cli, "size", landscape)
@@ -192,6 +192,8 @@ func _ready() -> void:
 	if only != "" and not _sets().any(func(entry: Array) -> bool: return entry[0] == only):
 		cli.fail("--only: no picture set \"%s\" (see tools/ui_shots.gd)" % only)
 	if cli.stop(get_tree()):
+		return
+	if not ThrowawayUserDir.use(get_tree()):
 		return
 	var err := DirAccess.make_dir_recursive_absolute(out)
 	if err != OK:

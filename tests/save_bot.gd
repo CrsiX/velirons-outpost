@@ -16,6 +16,10 @@ const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
 
 
 func _run() -> void:
+	check(DirAccess.get_files_at("user://").is_empty() and DirAccess.get_directories_at("user://").is_empty(),
+			"a bot starts on an empty user:// (%s)" % OS.get_user_data_dir())
+	check(Settings.player_name == "" and Settings.ui_scale == 1.0 and not Settings.map_layers.values().has(false),
+			"and on the default device settings")
 	SaveGame.dir_override = DIR
 	_clear_dir()
 	await _single()

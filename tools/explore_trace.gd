@@ -32,6 +32,10 @@ func _ready() -> void:
 		cli.fail("--out needs a folder")
 	if cli.stop(get_tree()):
 		return
+	# The trace stays where it was asked for; the game it plays gets a user:// of its own.
+	out_dir = ProjectSettings.globalize_path(out_dir)
+	if not ThrowawayUserDir.use(get_tree()):
+		return
 	_run.call_deferred()
 
 

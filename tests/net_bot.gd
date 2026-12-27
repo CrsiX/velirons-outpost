@@ -71,6 +71,8 @@ func _ready() -> void:
 		cli.fail("--custom and --resume don't go together")
 	if cli.stop(get_tree()):
 		return
+	if not ThrowawayUserDir.use(get_tree()):
+		return
 	# Survive the switch into the level: another node becomes the "current scene".
 	var stand_in := Node.new()
 	stand_in.name = "StandIn"

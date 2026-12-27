@@ -44,6 +44,12 @@ var map_layers := {"rings": true, "hp": true, "units": true, "enemies": true}
 
 
 func _ready() -> void:
+	load_player()
+	_keep_web_storage()
+
+
+## Reads the device's choices from PLAYER_FILE; without the file they are the defaults.
+func load_player() -> void:
 	var cf := ConfigFile.new()
 	if cf.parse(AtomicFile.read_text(PLAYER_FILE)) == OK:
 		player_name = str(cf.get_value("player", "name", ""))
@@ -59,7 +65,6 @@ func _ready() -> void:
 	var lang := str(cf.get_value("ui", "language", OS.get_locale_language()))
 	language = lang if LANGUAGES.has(lang) else LANGUAGES[0]
 	TranslationServer.set_locale(language)
-	_keep_web_storage()
 
 
 ## Web: user:// lives in the site's IndexedDB, which browsers may clear when

@@ -2,7 +2,8 @@ extends Node
 ## Shared harness of the headless test bots (tests/*_bot.gd): each one runs
 ## `_run()`, calls check() for every expectation and finishes with the
 ## CHECKS / FAILURES line and exit code 0 when everything passed. A script error
-## ends the bot at once, as a failure (ScriptErrorWatch).
+## ends the bot at once, as a failure (ScriptErrorWatch). It runs on an empty
+## user:// of its own (ThrowawayUserDir).
 
 var failures: Array[String] = []
 var checks := 0
@@ -11,6 +12,8 @@ var game: Game
 
 func _ready() -> void:
 	OS.add_logger(ScriptErrorWatch.new(_on_script_error))
+	if not ThrowawayUserDir.use(get_tree()):
+		return
 	call_deferred("_run")
 
 
