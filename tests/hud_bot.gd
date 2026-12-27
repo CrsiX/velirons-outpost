@@ -788,7 +788,25 @@ func _test_new_keys() -> void:
 	game.events.cycle_level()
 	hud.log_view.refresh()
 	check(game.events.shown_level == EventLog.Level.NONE and hud.log_view.lines().is_empty(), "log level None: the log field is empty")
+	# An empty log, so that no older line ends meanwhile and moves this one up.
+	game.events.entries.clear()
 	game.events.shown_level = EventLog.Level.INFO
+	game.events.info("fading line")
+	var entry := game.events.entries[-1]
+	await frames(2)
+	var line := hud.log_view.get_child(0) as Label
+	check(
+			line.visible and line.text == "fading line" and is_equal_approx(line.self_modulate.a, 1.0),
+			"back at Info the log shows a new line, unfaded"
+	)
+	var restyled: Array[bool] = []
+	line.theme_changed.connect(func() -> void: restyled.append(true))
+	entry["time"] = game.events.now() - EventLog.LIFETIME + LogView.FADE / 2.0
+	await frames(3)
+	check(
+			line.self_modulate.a > 0.0 and line.self_modulate.a < 0.51 and restyled.is_empty(),
+			"a line fades at the end of its life without its theme being worked out again each frame"
+	)
 	game.waves.call_locked = true
 	hud.top_bar.refresh()
 	hud.game_keys._unhandled_key_input(_press(KEY_PERIOD))

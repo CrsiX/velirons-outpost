@@ -767,7 +767,8 @@ Its chrome (the background, the toggles and Close) is the scene; the map itself 
 ## 13. Event log and floating texts
 
 - **Event log** (`scripts/systems/event_log.gd` for the data; the view is `ui/hud/log_view.tscn`,
-  `LogView`, `Hud.log_view`, its lines of the theme's `LogLabel`, placed by the `Hud`):
+  `LogView`, `Hud.log_view`, its lines of the theme's `LogLabel` and its variations,
+  placed by the `Hud`):
   - **Levels:** Important (deaths, destroyed huts, with the cause), Info (waves, returns, finished
     buildings, training, finds, unlocks) and Debug (every action and event). The game starts at
     Info.
@@ -776,7 +777,8 @@ Its chrome (the background, the toggles and Close) is the scene; the map itself 
     time (`EventLog` constants), so the log stays short and current.
   - **View:** plain, slightly see-through text without a box, coloured by level, bottom left in
     landscape and across the bottom in portrait. It sits above the info panel when one is open,
-    stays clear of the hero panel, and never catches taps.
+    stays clear of the hero panel, and never catches taps. The lines are filled in only when the log
+    changes; each frame only tints them for the fade at the end of their life.
 - **Game log file** (`scripts/systems/game_log.gd`, `Config.GAME_LOG_*`): for debugging, every message
   at every level goes into one file per game in `user://game_logs` (not on the web, in the tutorial,
   the title backdrop or on a co-op client). Each line has fixed fields (in-game time, level, wave)

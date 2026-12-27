@@ -22,7 +22,10 @@ const MAX_SHOWN := 10
 const LIFETIME := 30.0
 
 ## The lowest level displayed; the game starts on INFO.
-var shown_level := Level.INFO
+var shown_level := Level.INFO:
+	set(level):
+		shown_level = level
+		changed.emit()
 ## Entries: {"level": Level, "text": String, "time": float (seconds, real time)}.
 var entries: Array[Dictionary] = []
 var _prune_timer := 0.0
@@ -63,7 +66,6 @@ func visible_entries() -> Array[Dictionary]:
 ## Debug -> Info -> Important -> None -> Debug (the settings' button and F3).
 func cycle_level() -> void:
 	shown_level = ((shown_level + 1) % LEVEL_NAMES.size()) as Level
-	changed.emit()
 
 
 func level_name() -> String:
