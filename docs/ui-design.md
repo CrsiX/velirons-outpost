@@ -259,7 +259,9 @@ under it.
   follows the village it shows and the game itself and refreshes once a frame at most, because the
   same costs and counts change from many places (resources, people, army, buildings, waves,
   corpses, research). The Army page doesn't remake its cards while one is pressed or dragged
-  (`ArmyPage.held`): that would free the card under the finger.
+  (`ArmyPage.held`): that would free the card under the finger. If that unit leaves the reserve
+  meanwhile (a co-op client's order the host answers late), or the game ends, the press or drag ends
+  at once with no tap and no drop (`ArmyPage.held_left`, `Dock.frozen`), and the cards are remade.
 - **Landscape: the sidebar** on the right, with a toggle that folds it to the edge for more map.
 - **Portrait: the bottom sheet.** The tabs always show along the bottom edge, where the thumb is; a
   page slides up above them.

@@ -8,6 +8,8 @@ extends DockPage
 
 ## A reserve card was pressed (the Dock follows it: a tap or a drag).
 signal card_down(unit: MilitaryUnit)
+## The unit whose card is held left the reserve (the Dock ends the press).
+signal held_left
 ## *Upgrade selected* (the Hud opens the upgrade dialog).
 signal upgrade_requested(unit: MilitaryUnit)
 ## *Send...* (the Hud opens the send-unit dialog).
@@ -103,6 +105,8 @@ func _refresh_reserve() -> void:
 	var reserve := army.reserve()
 	if selected_unit and not reserve.has(selected_unit):
 		selected_unit = null
+	if held and not reserve.has(held):
+		held_left.emit()
 	reserve_label.text = "Reserve: %d   Walking: %d   On duty: %d\nDrag a unit onto a tower or the training grounds, or tap it and then tap the building. Units walk there, and walk back when withdrawn." % [reserve.size(), army.walking().size(), army.stationed().size()]
 	upgrade_button.visible = selected_unit != null
 	send_button.visible = selected_unit != null and game.villages.size() > 1

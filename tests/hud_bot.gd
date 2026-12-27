@@ -1,6 +1,6 @@
 extends "res://tests/bot_base.gd"
 ## Headless test of the HUD: costs, XP and HP shown with their icons, the
-## Army tab, the hero's health bar, the villager list (View, Retire, Rebuild
+## Army tab (a card's press ends when its unit leaves), the hero's health bar, the villager list (View, Retire, Rebuild
 ## all huts), picking on the map (pixels, tapping through, see-through),
 ## floating icons, Space, the "no builder" and food-shortage
 ## warnings, every hotkey (docs/ui-design.md §10-11; F1 lists them) and the
@@ -27,6 +27,7 @@ func _run() -> void:
 	check(game.hud.is_processing(), "once set up, the HUD processes")
 	_bench_hero(true)
 	await _test_ui()
+	await _test_held_card()
 	await _test_picking()
 	_test_hero_bar()
 	await _test_hotkeys()  # (while the village is whole: the next ones kill and retire villagers)
@@ -94,6 +95,83 @@ func _test_ui() -> void:
 			grid_i = c.get_index()
 	check(hud.army_page.reserve_grid.get_index() < grid_i, "the Army tab shows the units in stock above the recruiting")
 	check(ResourceLoader.exists("res://art/icon_xp.svg") and ResourceLoader.exists("res://art/unit_rat.svg"), "the XP icon and the rat have their art")
+
+
+## A reserve card's press or drag ends when its unit leaves the reserve or the
+## game ends: no marks, no tap, no drop, and the cards are made again.
+func _test_held_card() -> void:
+	var hud := game.hud
+	var page := hud.army_page
+	hud.set_dock_open(true)
+	hud.show_tab("army")
+	var over_map := get_viewport().get_visible_rect().get_center()
+	var u := game.army.reserve()[0]
+	for how: String in ["tapped", "dragged"]:
+		await _hold_card(u)
+		if how == "dragged":
+			_mouse_motion(over_map)
+		var marked := hud.drag_feedback.ghost.visible
+		check(page.held == u and marked == (how == "dragged"), "a reserve card is held (%s)" % how)
+		# Another village's army takes it: gone from this one.
+		game.army.units.erase(u)
+		game.army.changed.emit()
+		await frames(2)
+		marked = hud.drag_feedback.ghost.visible
+		check(page.held == null and not marked, "its unit left the reserve: the press ends (%s)" % how)
+		check(page.cards.all(func(c: ReserveCard) -> bool: return c.unit != u), "and its card is gone (%s)" % how)
+		_mouse_motion(over_map + Vector2(20, 0))
+		check(not hud.drag_feedback.ghost.visible, "moving on shows no drag (%s)" % how)
+		_mouse_button(over_map, false)
+		await frames(2)
+		check(game.mode == Game.Mode.NONE and page.selected_unit == null, "letting go stations nothing (%s)" % how)
+		game.begin_station(u)
+		check(game.mode == Game.Mode.NONE, "a unit not in the reserve can't be picked to station (%s)" % how)
+		game.cancel_mode()
+		game.army.units.append(u)
+		game.army.changed.emit()
+	await _hold_card(u)
+	_mouse_motion(over_map)
+	hud.dock.frozen = true
+	check(page.held == null and not hud.drag_feedback.ghost.visible, "the game's end ends a drag")
+	hud.dock.frozen = false
+	_mouse_button(over_map, false)
+	await _hold_card(u)
+	_mouse_button(get_viewport().get_mouse_position(), false)
+	await frames(2)
+	check(game.station_unit == u and page.selected_unit == u, "a tap on a card still picks its unit to station")
+	game.cancel_mode()
+	hud.show_tab("build")
+
+
+## Presses the reserve card of `u`.
+func _hold_card(u: MilitaryUnit) -> void:
+	var page := game.hud.army_page
+	page.rebuild_cards()
+	await frames(2)
+	for c in page.cards:
+		if c.unit == u:
+			game.hud.scroll_to(c)
+			await frames(2)
+			var at := c.get_global_rect().get_center()
+			_mouse_motion(at)
+			_mouse_button(at, true)
+	await frames(1)
+
+
+func _mouse_button(pos: Vector2, pressed: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = pressed
+	e.position = pos
+	e.global_position = pos
+	get_viewport().push_input(e, true)
+
+
+func _mouse_motion(pos: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = pos
+	e.global_position = pos
+	get_viewport().push_input(e, true)
 
 
 # --- picking on the map (Config.PICK_*) -------------------------------------------------------

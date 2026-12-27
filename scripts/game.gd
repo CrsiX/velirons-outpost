@@ -480,8 +480,9 @@ func toggle_build(kind: StringName) -> void:
 		begin_build(kind)
 
 
+## Picks reserve `unit` to be sent to the post tapped next.
 func begin_station(unit: MilitaryUnit) -> void:
-	if game_over:
+	if game_over or not army.reserve().has(unit):
 		return
 	deselect()
 	mode = Mode.STATION

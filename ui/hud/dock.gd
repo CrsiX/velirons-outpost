@@ -53,8 +53,13 @@ var sheet_open := false
 var sheet_h := 0.0
 ## Portrait: the dock is a bottom sheet.
 var portrait := false
-## The game is over: the button does nothing (the Hud sets it).
-var frozen := false
+## The game is over: the button does nothing, and a unit's press or drag ends
+## (the Hud sets it).
+var frozen := false:
+	set(on):
+		frozen = on
+		if on:
+			_cancel_unit_press()
 
 var _top_h := 0.0
 var _auto_closed := false  # sheet folded away for a placement / drag, reopen after
@@ -101,6 +106,7 @@ func _ready() -> void:
 	build_page.build_pressed.connect(_on_build_page_build_pressed)
 	build_page.build_down.connect(_on_build_page_build_down)
 	army_page.card_down.connect(_on_army_page_card_down)
+	army_page.held_left.connect(_cancel_unit_press)
 	panel.resized.connect(_place_toggle)
 	%Pages.minimum_size_changed.connect(func() -> void: _fit_sheet.call_deferred())
 	# A finger scrolls the dock from anywhere on it (as in the library):
@@ -481,7 +487,8 @@ func _build_drag_input(event: InputEvent) -> void:
 
 ## A pressed reserve card: dragged off the dock the unit follows the pointer
 ## over the map (Game.preview_drag) and the Hud is told where it is let go;
-## a tap picks the card and starts stationing it (Game.begin_station).
+## a tap picks the card and starts stationing it (Game.begin_station). A unit
+## that leaves the reserve meanwhile ends the press (ArmyPage.held_left).
 func _unit_drag_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var pos: Vector2 = event.position
@@ -493,19 +500,36 @@ func _unit_drag_input(event: InputEvent) -> void:
 			game.preview_drag(_press_unit, pos)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 		var unit := _press_unit
-		_press_unit = null
-		army_page.held = null
-		game.end_drag_preview()
-		army_page.queue_refresh()  # catch up on any reserve change deferred during the press
+		var dragged := _dragging_unit
+		_end_unit_press()
 		# The release is left unhandled on purpose so the card button resets.
-		if _dragging_unit:
-			_dragging_unit = false
+		if dragged:
 			unit_dropped.emit(unit, event.position)
 			auto_restore()
 		else:
 			army_page.selected_unit = unit
 			army_page.queue_refresh()
 			game.begin_station(unit)
+
+
+## Forgets the pressed reserve card and takes the drag's marks away.
+func _end_unit_press() -> void:
+	_press_unit = null
+	_dragging_unit = false
+	army_page.held = null
+	game.end_drag_preview()
+	# Catch up on any reserve change deferred during the press.
+	army_page.queue_refresh()
+
+
+## Ends a press or drag of a reserve card with no tap and no drop.
+func _cancel_unit_press() -> void:
+	if _press_unit == null:
+		return
+	var dragged := _dragging_unit
+	_end_unit_press()
+	if dragged:
+		auto_restore()
 
 
 # --- signal handlers -----------------------------------------------------------------------
