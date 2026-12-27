@@ -1575,7 +1575,9 @@ func _run() -> void:
 		if pair.is_empty() and now.size() >= 2:
 			pair.assign(now.slice(0, 2))
 		return not pair.is_empty()
-	await wait_until(watch, 30.0)
+	# One may be on its way home from the far side of the map (all was explored):
+	# it looks for fog again only once it is there and has rested.
+	await wait_until(watch, 90.0)
 	if ex.size() >= 2 and first_target.all(func(t: Vector2i) -> bool: return t != Vector2i(-1, -1)):
 		var seen: Array[Vector2i] = []
 		seen.assign(first_target if pair.is_empty() else pair)
