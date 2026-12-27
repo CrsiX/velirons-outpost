@@ -168,6 +168,21 @@ jobs:
           path: logs
           retention-days: 14
 
+  # The bots' job list: every tests/*_bot.tscn in run_all.sh's order, without
+  # mapgen, which has its own job above.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      bots: ${{ steps.plan.outputs.bots }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: plan
+        run: |
+          # (assigned first: inside the echo, a failure would go unnoticed)
+          BOTS=$(tests/run_all.sh --list | python3 -c 'import json, sys; print(json.dumps([b for b in sys.stdin.read().split() if b != "mapgen"]))')
+          echo "bots=$BOTS" | tee -a "$GITHUB_OUTPUT"
+
   # One job per bot, so a slow one does not hold up the rest and every log comes
   # back as its own artifact even when the bot fails. A failed run gets one
   # second run (RETRY): failing again fails the job, and with it the run; passing
@@ -175,14 +190,14 @@ jobs:
   # is half the job's limit, so run_all.sh, not GitHub, ends a hung first run
   # and keeps its log for the retry.
   bots:
-    needs: [setup, pack]
-    if: ${{ !cancelled() && needs.setup.result == 'success' && needs.pack.result != 'failure' }}
+    needs: [setup, pack, plan]
+    if: ${{ !cancelled() && needs.setup.result == 'success' && needs.plan.result == 'success' && needs.pack.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        bot: [build, library, stats, save, map_format, editor, world, title, coop, net, tutorial, scenario, military, enemy, aqua, siege, advancement, market, items, rat, hud, sim]
+        bot: ${{ fromJSON(needs.plan.outputs.bots) }}
     steps:
       - uses: actions/checkout@v7
         with:

@@ -3,8 +3,11 @@
 # per bot and turns the whole lot into one summary of what they found.
 #
 #   tests/run_all.sh [bot ...]
+#   tests/run_all.sh --list
 #
-#   bot   the name without "_bot": mapgen, world, sim, ...; all of them by default
+#   bot      the name without "_bot": mapgen, world, sim, ...; all of them by default
+#   --list   only print every bot's name, one per line in running order (needs no
+#            Godot); bots.yml builds its jobs from it
 #
 # Env:
 #   GODOT      the Godot 4 binary (else `godot` or `godot4` from the PATH)
@@ -30,14 +33,25 @@
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# The running order: cheap ones first, so a broken build shows up in seconds and
+# not in an hour. A bot (tests/*_bot.tscn) not named here runs after these.
+all=(build library stats save map_format editor mapgen world title coop net tutorial scenario military enemy aqua siege advancement market items rat hud sim)
+for scene in "$root"/tests/*_bot.tscn; do
+	bot=$(basename "$scene" _bot.tscn)
+	[[ " ${all[*]} " == *" $bot "* ]] || all+=("$bot")
+done
+if [[ "${1:-}" == --list ]]; then
+	printf '%s\n' "${all[@]}"
+	exit 0
+fi
+
 godot=${GODOT:-$(command -v godot || command -v godot4 || true)}
 if [[ -z "$godot" ]]; then
 	echo "Godot not found: set GODOT=/path/to/godot" >&2
 	exit 1
 fi
 
-# Cheap ones first, so a broken build shows up in seconds and not in an hour.
-all=(build library stats save map_format editor mapgen world title coop net tutorial scenario military enemy aqua siege advancement market items rat hud sim)
 bots=("$@")
 if (( ${#bots[@]} == 0 )); then
 	bots=("${all[@]}")
