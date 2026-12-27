@@ -36,7 +36,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # The running order: cheap ones first, so a broken build shows up in seconds and
 # not in an hour. A bot (tests/*_bot.tscn) not named here runs after these.
-all=(build library stats save map_format editor mapgen world title coop net tutorial scenario military enemy aqua siege advancement market items rat hud sim)
+all=(scripts build library stats save map_format editor mapgen world title coop net tutorial scenario military enemy aqua siege advancement market items rat hud sim)
 for scene in "$root"/tests/*_bot.tscn; do
 	bot=$(basename "$scene" _bot.tscn)
 	[[ " ${all[*]} " == *" $bot "* ]] || all+=("$bot")
