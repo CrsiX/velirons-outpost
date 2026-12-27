@@ -10,7 +10,7 @@ signal stepped(step: int)
 const ALL := 1 << 30
 
 ## Step -> its button (-50, -10, 10, 50, and ALL for All).
-var step_buttons := {}
+var step_buttons: Dictionary[int, Button] = {}
 
 @onready var icon: TextureRect = %Icon
 @onready var amount_label: Label = %Amount
@@ -19,7 +19,7 @@ var step_buttons := {}
 func _ready() -> void:
 	step_buttons = {-50: %Minus50, -10: %Minus10, 10: %Plus10, 50: %Plus50, ALL: %All}
 	for step: int in step_buttons:
-		(step_buttons[step] as Button).pressed.connect(func() -> void: stepped.emit(step))
+		step_buttons[step].pressed.connect(func() -> void: stepped.emit(step))
 
 
 ## Shows `res` ("gold", "food", "materials").

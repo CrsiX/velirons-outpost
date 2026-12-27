@@ -7,7 +7,7 @@ extends Control
 
 var map: MapData
 ## Village index -> text drawn by it (e.g. the player who has it).
-var labels: Dictionary = {}
+var labels: Dictionary[int, String] = {}
 var _tex: ImageTexture
 
 
@@ -41,5 +41,5 @@ func _draw() -> void:
 		draw_circle(c, 11.0, col, false, 2.0)
 		draw_string(font, c + Vector2(-5, 6), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 10, 16, Color.WHITE)
 		if labels.has(i):
-			draw_string_outline(font, c + Vector2(14, 6), str(labels[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color.BLACK)
-			draw_string(font, c + Vector2(14, 6), str(labels[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
+			draw_string_outline(font, c + Vector2(14, 6), labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color.BLACK)
+			draw_string(font, c + Vector2(14, 6), labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)

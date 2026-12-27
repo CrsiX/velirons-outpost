@@ -40,10 +40,10 @@ const WITHDRAW_TINT := Color(0.8, 1.2, 0.8)
 const NO_POS := Vector2(-1e9, -1e9)
 
 var game: Game
-## Tab -> its page (DockPage).
-var pages := {}
+## Tab -> its page.
+var pages: Dictionary[String, DockPage] = {}
 ## Tab -> its button.
-var tab_buttons := {}
+var tab_buttons: Dictionary[String, Button] = {}
 var current_tab := "build"
 ## The landscape sidebar is shown.
 var side_open := true
@@ -98,7 +98,7 @@ func _ready() -> void:
 	handle.gui_input.connect(_on_sheet_drag.bind(handle))
 	tabs_row.gui_input.connect(_on_sheet_drag.bind(tabs_row))  # (the gaps between the tabs drag the sheet too)
 	for tab: String in tab_buttons:
-		var b: Button = tab_buttons[tab]
+		var b := tab_buttons[tab]
 		b.pressed.connect(press_tab.bind(tab))
 		b.gui_input.connect(_on_sheet_drag.bind(b))  # (a tap switches the tab, a drag moves the sheet)
 	toggle_button.pressed.connect(toggle)
@@ -308,7 +308,7 @@ func press_tab(tab: String) -> void:
 func select_tab(tab: String) -> void:
 	current_tab = tab
 	for k: String in pages:
-		(pages[k] as Control).visible = k == tab
+		pages[k].visible = k == tab
 		UiTheme.style_selected(tab_buttons[k], k == tab)
 
 

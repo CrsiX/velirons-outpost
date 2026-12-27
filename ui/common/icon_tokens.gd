@@ -8,14 +8,20 @@ extends RefCounted
 ## `text_width` the room they take.
 
 ## The fixed tokens and the art each one draws.
-const ART := {"{gold}": "icon_gold", "{food}": "icon_food", "{materials}": "icon_materials", "{xp}": "icon_xp", "{hp}": "icon_hp", "{dmg}": "icon_dmg", "{lvl}": "icon_lvl"}
+const ART: Dictionary[String, String] = {
+	"{gold}": "icon_gold", "{food}": "icon_food", "{materials}": "icon_materials",
+	"{xp}": "icon_xp", "{hp}": "icon_hp", "{dmg}": "icon_dmg", "{lvl}": "icon_lvl",
+}
 ## The fixed tokens in plain words.
-const WORDS := {"{gold}": "gold", "{food}": "food", "{materials}": "materials", "{xp}": "XP", "{hp}": "HP", "{dmg}": "damage", "{lvl}": "level"}
+const WORDS: Dictionary[String, String] = {
+	"{gold}": "gold", "{food}": "food", "{materials}": "materials",
+	"{xp}": "XP", "{hp}": "HP", "{dmg}": "damage", "{lvl}": "level",
+}
 ## How the tokens that name one thing by its id begin: an advancement's, an
 ## item's, a relic's.
 const ID_TAGS: Array[String] = ["{adv:", "{item:", "{relic:"]
 ## Icons drawn bigger than the others: thin shapes that would be hard to see.
-const SCALE := {"{dmg}": 1.5}
+const SCALE: Dictionary[String, float] = {"{dmg}": 1.5}
 ## An icon's side, times the font size.
 const FONT_RATIO := 1.15
 ## Room left beside an icon when measuring a text (px).

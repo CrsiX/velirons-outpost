@@ -427,7 +427,10 @@ func _test_people() -> void:
 	check(pp.visible and not hud.hero_panel.visible, "tapping it opens the villager list (and closes the hero panel)")
 	check(pp.list.get_child_count() == list.size() and list.size() == game.population.count(), "one row per villager (%d)" % list.size())
 	var c: Civilian = list[0]
-	check((pp.rows[c] as PersonRow).status_text == c.status_text(), "each row says what the villager does (%s: %s)" % [c.label(), c.status_text()])
+	check(
+			pp.rows[c].status_text == c.status_text(),
+			"each row says what the villager does (%s: %s)" % [c.label(), c.status_text()],
+	)
 	var orders := list.map(func(x: Civilian) -> int: return CivilianData.find(x.role).order)
 	var sorted := orders.duplicate()
 	sorted.sort()
@@ -442,7 +445,7 @@ func _test_people() -> void:
 		out.at_home = false
 		out.visible = true
 		out.set_grid_pos(Vector2(game.player_village.center + Vector2i(5, 5)))
-	var go: Button = (pp.rows[out] as PersonRow).view_button
+	var go: Button = pp.rows[out].view_button
 	go.pressed.emit()
 	check(IconTokens.plain(go) == "View" and game.camera.position.distance_to(out.position) < 2.0, "Go to moves the view to %s" % out.label())
 	var home: Civilian = null
@@ -486,7 +489,7 @@ func _test_retire() -> void:
 	var hud := game.hud
 	var pp := hud.people_panel
 	var c: Civilian = pp.people()[-1]
-	var row: PersonRow = pp.rows[c]
+	var row := pp.rows[c]
 	var retire := row.retire_button
 	check(retire != null and retire.get_index() == row.view_button.get_index() + 1, "a Retire button next to View")
 	if retire == null:
@@ -494,7 +497,7 @@ func _test_retire() -> void:
 	await frames(2)
 	var heights := {}
 	for x: Civilian in pp.rows:
-		var rw: PersonRow = pp.rows[x]
+		var rw := pp.rows[x]
 		for b: Button in [rw.view_button, rw.retire_button]:
 			var nm := IconTokens.plain(b)
 			heights[b.size.y] = true

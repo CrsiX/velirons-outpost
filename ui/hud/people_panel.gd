@@ -19,7 +19,7 @@ const RowScene := preload("res://ui/hud/person_row.tscn")
 @export var max_list_height := 460.0
 
 ## Civilian -> their row.
-var rows := {}
+var rows: Dictionary[Civilian, PersonRow] = {}
 
 var _game: Game
 var _village: Village
@@ -122,7 +122,7 @@ func refresh() -> void:
 			rows[c] = row
 		empty_label.visible = people_now.is_empty()
 	for c: Civilian in rows:
-		(rows[c] as PersonRow).refresh()
+		rows[c].refresh()
 
 
 ## Moves the camera to a villager (at home: the village centre).

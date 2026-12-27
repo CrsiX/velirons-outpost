@@ -35,9 +35,9 @@ const NodeScene := preload("res://ui/dialogs/research_node.tscn")
 
 ## The research shown (a village's).
 var research: Research
-## The nodes shown: id -> its ResearchNode; and their centres in the tree.
-var nodes: Dictionary = {}
-var centres: Dictionary = {}
+## The nodes shown, by id; and their centres in the tree.
+var nodes: Dictionary[StringName, ResearchNode] = {}
+var centres: Dictionary[StringName, Vector2] = {}
 ## A slot's width and a badge's side now (fit).
 var slot := 116.0
 var node_side := 72.0
@@ -107,11 +107,11 @@ func node_state(id: StringName) -> String:
 func step_from(from_id: StringName, dir: Vector2) -> StringName:
 	if not centres.has(from_id):
 		return &""
-	var from: Vector2 = centres[from_id]
+	var from := centres[from_id]
 	var best := &""
 	var best_score := INF
 	for id: StringName in centres:
-		var d: Vector2 = (centres[id] as Vector2) - from
+		var d := centres[id] - from
 		var same_row := absf(d.y) < 1.0
 		var score := INF
 		if dir.y == 0.0 and same_row and d.x * dir.x > 0.0:
@@ -145,29 +145,29 @@ func _draw() -> void:
 		# A pair's bar, once for the pair.
 		if paired and not drawn_pairs.has(partner):
 			drawn_pairs[id] = true
-			var p: Vector2 = centres[id]
-			var q: Vector2 = centres[partner]
+			var p := centres[id]
+			var q := centres[partner]
 			var lit := r.has(id) or r.has(partner)
 			draw_line(Vector2(minf(p.x, q.x) + half, p.y), Vector2(maxf(p.x, q.x) - half, p.y), line_on if lit else line_off, 4.0)
 		# Its needs: from each group's top (a pair's: the bar's middle) to its
 		# bottom (a pair's halves needing the same: one stem to their bar).
-		var to: Vector2 = centres[id] + Vector2(0.0, half)
+		var to := centres[id] + Vector2(0.0, half)
 		if paired:
 			if drawn_pairs.has(id) and _same_needs(id, partner):
-				to = ((centres[id] as Vector2) + (centres[partner] as Vector2)) / 2.0
+				to = (centres[id] + centres[partner]) / 2.0
 			elif _same_needs(id, partner):
 				continue  # (the partner drew the stem)
 		for g in Research.needs_groups(AdvancementData.find(id).needs):
 			if not centres.has(g[0]):
 				continue
-			var from: Vector2 = centres[g[0]] - Vector2(0.0, half)
+			var from := centres[g[0]] - Vector2(0.0, half)
 			if g.size() == 2 and centres.has(g[1]):
-				from = ((centres[g[0]] as Vector2) + (centres[g[1]] as Vector2)) / 2.0
+				from = (centres[g[0]] + centres[g[1]]) / 2.0
 			var lit := g.any(func(n: StringName) -> bool: return r.has(n))
 			draw_line(from, to, line_on if lit else line_off, 3.0, true)
 	# The research under way: a golden pulse behind it.
 	if centres.has(r.current):
-		var c: Vector2 = centres[r.current]
+		var c := centres[r.current]
 		var t := fmod(Time.get_ticks_msec() / 1000.0, pulse) / pulse
 		var glow := 0.5 + 0.5 * sin(t * TAU)
 		for i in 8:

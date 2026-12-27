@@ -13,11 +13,11 @@ signal sent(village_name: String)
 const RowScene := preload("res://ui/hud/send_row.tscn")
 
 ## Resource -> amount picked.
-var amounts := {"gold": 0, "food": 0, "materials": 0}
+var amounts: Dictionary[String, int] = {"gold": 0, "food": 0, "materials": 0}
 ## The receiving village's id (-1: none).
 var target := -1
 ## Resource -> its row.
-var rows := {}
+var rows: Dictionary[String, SendRow] = {}
 
 var _game: Game
 var _village: Village
@@ -79,7 +79,7 @@ func refresh() -> void:
 	var got: Array[String] = []
 	for res: String in Economy.RESOURCES:
 		amounts[res] = mini(amounts[res], int(_village.economy.amount(res)))
-		(rows[res] as SendRow).set_amount(amounts[res])
+		rows[res].set_amount(amounts[res])
 		if amounts[res] > 0:
 			got.append("%d %s" % [floori(amounts[res] * (1.0 - tax)), "material" if res == "materials" else res])
 	target_button.text = "To: %s   (tap to change)" % Hud.village_text(_game, target)

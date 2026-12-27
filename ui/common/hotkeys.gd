@@ -12,7 +12,7 @@ extends RefCounted
 ## or more groups of actions; a group's keys are joined by " / ", groups by ", ".
 
 ## The hero's modes by action (Support has none: pick it in her panel).
-const HERO_MODES := {
+const HERO_MODES: Dictionary[StringName, Hero.Mode] = {
 	&"hero_protect": Hero.Mode.PROTECT, &"hero_build": Hero.Mode.BUILD, &"hero_explore": Hero.Mode.EXPLORE,
 	&"hero_gather": Hero.Mode.GATHER, &"hero_train": Hero.Mode.TRAIN, &"hero_rest": Hero.Mode.REST,
 }
@@ -70,7 +70,7 @@ const EDITOR_HELP: Array[Array] = [
 ]
 
 ## Short names where Godot's are words.
-const KEY_NAMES := {
+const KEY_NAMES: Dictionary[Key, String] = {
 	KEY_ESCAPE: "Esc", KEY_PERIOD: ".", KEY_PLUS: "+", KEY_MINUS: "-", KEY_EQUAL: "=",
 }
 

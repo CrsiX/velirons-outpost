@@ -14,8 +14,8 @@ const TileScene := preload("res://ui/dialogs/market_tile.tscn")
 @export var label_width := 120.0
 @export var tile_side := 76.0
 
-## Key -> MarketTile, on this shelf.
-var tiles: Dictionary = {}
+## Key -> its tile, on this shelf.
+var tiles: Dictionary[String, MarketTile] = {}
 
 @onready var label: Label = %Label
 @onready var flow: HFlowContainer = %Flow

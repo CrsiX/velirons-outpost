@@ -36,8 +36,8 @@ const SHELVES := ["The guild sells", "You sell", "Other players"]
 ## The market shown (the player's), and the key of the selected tile ("": none).
 var market: Market
 var selected := ""
-## The tiles shown: key -> MarketTile.
-var tiles: Dictionary = {}
+## The tiles shown, by key.
+var tiles: Dictionary[String, MarketTile] = {}
 ## The asking price being set for the selected item (co-op), and for which key.
 var price := 0
 var price_for := ""
@@ -45,7 +45,8 @@ var price_for := ""
 var _game: Game
 var _village: Village
 var _order: Array[String] = []  # (the tiles' keys in reading order, for the arrows)
-var _rows := {}  # key -> shelf index
+## Key -> shelf index.
+var _rows: Dictionary[String, int] = {}
 var _shown := ""  # what the shelves were built from
 var _details_shown := ""  # the details' shape last fitted
 var _details_w := 0.0
@@ -623,12 +624,12 @@ func _step(by: int) -> void:
 func _step_row(by: int) -> void:
 	if not _rows.has(selected):
 		return
-	var row := int(_rows[selected])
-	var mine := _order.filter(func(k: String) -> bool: return int(_rows[k]) == row)
+	var row := _rows[selected]
+	var mine := _order.filter(func(k: String) -> bool: return _rows[k] == row)
 	var at := mine.find(selected)
 	var r := row + by
 	while r >= 0 and r < SHELVES.size():
-		var there := _order.filter(func(k: String) -> bool: return int(_rows[k]) == r)
+		var there := _order.filter(func(k: String) -> bool: return _rows[k] == r)
 		if not there.is_empty():
 			select(there[mini(at, there.size() - 1)])
 			return

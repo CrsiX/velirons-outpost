@@ -14,9 +14,9 @@ signal build_down(kind: StringName)
 const KINDS: Array[StringName] = ["watchtower", "barracks", "farm", "camp", "lightstone", "training", "market", "stall"]
 
 ## Kind -> its entry.
-var entries := {}
+var entries: Dictionary[StringName, DockEntry] = {}
 ## Kind -> its entry's button.
-var buttons := {}
+var buttons: Dictionary[StringName, RichButton] = {}
 
 @onready var grid: GridContainer = %Grid
 
@@ -39,5 +39,5 @@ func _build() -> void:
 
 func _refresh() -> void:
 	for kind: StringName in entries:
-		(buttons[kind] as Button).disabled = not village.economy.can_afford_cost(BuildingData.find(kind).cost)
-		(entries[kind] as Control).visible = game.allows_building(kind)
+		buttons[kind].disabled = not village.economy.can_afford_cost(BuildingData.find(kind).cost)
+		entries[kind].visible = game.allows_building(kind)

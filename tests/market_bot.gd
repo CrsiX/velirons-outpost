@@ -220,10 +220,13 @@ func _test_dialog() -> void:
 	var n := Config.MARKET_DIALOG_ITEMS
 	var want: Array = ["own:" + many[0], "own:" + many[5], "own:" + many[4]].slice(0, n)
 	check(shown.size() == n and want.all(func(k: String) -> bool: return shown.has(k)), "the most copies first, then the newest: %s" % str(shown))
-	check(d.tiles.has("more") and (d.tiles["more"] as MarketTile).amount_label.text == "+%d" % (many.size() - n), "the rest behind \"...\", how many on its badge")
+	check(
+			d.tiles.has("more") and d.tiles["more"].amount_label.text == "+%d" % (many.size() - n),
+			"the rest behind \"...\", how many on its badge",
+	)
 	d.select("own:" + many[1])
 	check(d.tiles.has("own:" + many[1]), "a selected item is always shown (the armoury's Sell...)")
-	(d.tiles["more"] as Button).pressed.emit()
+	d.tiles["more"].pressed.emit()
 	check(hud.armoury_dialog.visible and PopupStack.top() == hud.armoury_dialog, "\"...\" opens the armoury over the dialog")
 	await _check_armoury_rows(hud.armoury_dialog)
 	hud.armoury_dialog.close()

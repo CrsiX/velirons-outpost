@@ -207,7 +207,7 @@ func _test_dialog() -> void:
 	check(d.visible and d.tab == AdvancementData.Category.ARMS and d.shown_tabs().size() == Config.ADVANCEMENT_CATEGORIES.size(), "it opens on Arms the first time, every category a tab in a free game (%s)" % str(d.shown_tabs()))
 	check(d.selected == "better_targeting", "selected: the tab's first that can be researched (%s)" % d.selected)
 	check(d.tree.nodes.size() == r.offered_in(AdvancementData.Category.ARMS).size(), "a node for each of the tab's advancements")
-	check((d.tree.centres["faster_attacks"] as Vector2).y > (d.tree.centres["more_damage"] as Vector2).y, "tier 1 is the bottom row")
+	check(d.tree.centres["faster_attacks"].y > d.tree.centres["more_damage"].y, "tier 1 is the bottom row")
 	check(d.tree.node_state("drill_2") == "not_yet" and (d.tree.nodes["drill_2"].get_node("Icon") as CanvasItem).material != null, "a node whose conditions aren't met is grey")
 	var arrow_pans := await key_pans(KEY_UP)
 	check(not arrow_pans and AdvancementData.find(d.selected).tier == 2, "while it is open an arrow key is the dialog's, not the view's (%s, %s)" % [arrow_pans, d.selected])

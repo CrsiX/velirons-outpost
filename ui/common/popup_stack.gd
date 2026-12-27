@@ -11,7 +11,7 @@ signal opened(popup: Control)
 ## Instance ids of the shown popups, oldest first.
 var _stack: Array[int] = []
 ## Instance id -> what closes it like its Close / Cancel button.
-var _close: Dictionary = {}
+var _close: Dictionary[int, Callable] = {}
 
 
 ## `c` counts as a popup from now on: shown, it goes on top of the stack;
@@ -41,7 +41,7 @@ func close_top() -> bool:
 	var c := top()
 	if c == null:
 		return false
-	(_close[c.get_instance_id()] as Callable).call()
+	_close[c.get_instance_id()].call()
 	return true
 
 
