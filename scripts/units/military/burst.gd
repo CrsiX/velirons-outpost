@@ -32,12 +32,9 @@ func setup(p_kind: String, p_radius: float, p_angle := 0.0) -> void:
 	angle = p_angle
 	_life = float(LIVES.get(kind, LIFE))
 	z_index = 6
-	# A hero's blow effect rolls its own dice: the game's random sequence (her
-	# blocks, critical hits) stays as it was without it.
-	var rng := RandomNumberGenerator.new() if kind.begins_with("blow_") else null
 	for i in 14:
-		var jitter := rng.randf() if rng else randf()
-		var length := rng.randf_range(0.6, 1.0) if rng else randf_range(0.6, 1.0)
+		var jitter := Art.fx_rng.randf()
+		var length := Art.fx_rng.randf_range(0.6, 1.0)
 		_sparks.append(Vector2.from_angle(TAU * i / 14.0 + jitter * 0.3) * length)
 
 

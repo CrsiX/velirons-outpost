@@ -8,6 +8,9 @@ extends RefCounted
 
 const FLAG_NODE := "Flag"
 
+## The dice for looks alone (sparks, a corpse's twitch): the global random
+## sequence is the game's (critical hits, blocks), and no effect may shift it.
+static var fx_rng := RandomNumberGenerator.new()
 static var _textures: Dictionary = {}
 
 

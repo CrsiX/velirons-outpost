@@ -57,6 +57,7 @@ func _run() -> void:
 	await _test_poison()
 	await _test_snake()
 	await _test_ghouls()
+	await _test_effect_dice()
 	await _test_replication()
 	await _test_camp_guards()
 	Engine.time_scale = 1.0
@@ -2582,6 +2583,34 @@ func _test_ghouls() -> void:
 	tw.garrison = old_garrison
 	check(f > 1.0 and held and later, "in a High Priest's aura it takes %.0f x as long" % f)
 	await clear_enemies()
+	await clear_corpses()
+
+
+## Purely visual dice (a burst's sparks, a corpse's flip, art and twitch) leave
+## the global random sequence, which the game's own rolls come from, as it was.
+func _test_effect_dice() -> void:
+	print("-- effect dice")
+	var at := Vector2(game.player_village.center)
+	seed(1)
+	var expected := randi()
+	seed(1)
+	for kind: String in ["explosion", "dust", "blow_flame"]:
+		Combat.local_burst(game, kind, at, 1.0)
+	check(randi() == expected, "a burst's sparks leave the game's random sequence alone")
+	seed(1)
+	game.corpses.spawn_fallen(at)
+	check(randi() == expected, "so do a corpse's flip and a fallen soldier's look")
+	var c := game.corpses.spawn("ghoul", 0, at)
+	seed(1)
+	c.net_downed(true)
+	var twitched := false
+	# Its own frames only, so nothing else in the game rolls in between.
+	for i in 300:
+		c.notification(Node.NOTIFICATION_PROCESS)
+		twitched = twitched or c.find_children("*", "Sprite2D", false, false).any(
+				func(s: Sprite2D) -> bool: return s.rotation != 0.0)
+	check(twitched and randi() == expected, "so does a downed body's twitch")
+	randomize()
 	await clear_corpses()
 
 

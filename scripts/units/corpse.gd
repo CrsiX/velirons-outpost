@@ -66,7 +66,7 @@ func setup(p_game: Game, p_kind: StringName, p_wave: int, at: Vector2) -> void:
 	position = Iso.to_world(at)
 	revivable = EnemyData.find(kind).revivable
 	var s := Art.sprite("corpse_" + EnemyData.find(kind).art)
-	s.flip_h = randf() < 0.5
+	s.flip_h = Art.fx_rng.randf() < 0.5
 	add_child(s)
 	_sprite = s
 	if game.map and game.map.is_deep(tile()):
@@ -89,7 +89,8 @@ func _salt() -> float:
 ## Makes it one of the battlefield's fallen (raised: a skeleton, its `kind`).
 func make_fallen() -> void:
 	fallen = true
-	Art.apply(_sprite, "corpse_fallen" if randf() < 0.5 else "corpse_fallen_2")  # (Fiona's blue, Rhodri's crimson)
+	# Fiona's blue or Rhodri's crimson.
+	Art.apply(_sprite, "corpse_fallen" if Art.fx_rng.randf() < 0.5 else "corpse_fallen_2")
 
 
 func tile() -> Vector2i:
@@ -169,7 +170,7 @@ func _wake_tick(delta: float) -> void:
 
 func _set_downed(on: bool) -> void:
 	downed = on
-	_twitch_in = randf_range(0.2, 0.8)
+	_twitch_in = Art.fx_rng.randf_range(0.2, 0.8)
 	if not on:
 		_end_twitch()
 
@@ -186,11 +187,11 @@ func _twitch(delta: float) -> void:
 	_twitch_in -= delta
 	if _twitch_in > 0.0:
 		return
-	_twitch_in = randf_range(0.6, 2.0)
-	_twitch_left = randf_range(0.2, 0.4)
+	_twitch_in = Art.fx_rng.randf_range(0.6, 2.0)
+	_twitch_left = Art.fx_rng.randf_range(0.2, 0.4)
 	Art.apply(_sprite, "corpse_%s_twitch" % data().art)
-	_sprite.position = Vector2(randf_range(-1.5, 1.5), -randf_range(0.5, 2.0))
-	_sprite.rotation = randf_range(-0.08, 0.08)
+	_sprite.position = Vector2(Art.fx_rng.randf_range(-1.5, 1.5), -Art.fx_rng.randf_range(0.5, 2.0))
+	_sprite.rotation = Art.fx_rng.randf_range(-0.08, 0.08)
 
 
 func _end_twitch() -> void:
