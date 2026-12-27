@@ -16,6 +16,7 @@ extends Node
 ## `--port=N` (read by Net) gives each run its own ports. Exits 2 on a bad
 ## option.
 
+const BotBase := preload("res://tests/bot_base.gd")
 const HOST_NAME := "Hostwatch"
 const CLIENT_NAME := "Clientvale"
 const TIMEOUT := 60.0
@@ -56,6 +57,7 @@ var checks := 0
 
 
 func _ready() -> void:
+	OS.add_logger(BotBase.ScriptErrorWatch.new(_on_script_error))
 	var cli := CliArgs.parse("res://tests/net_bot.tscn -- --role=host|client [options]", OPTIONS)
 	role = cli.choice("role", ["host", "client"], "")
 	custom = cli.has("custom")
@@ -932,3 +934,8 @@ func _client() -> void:
 	var waiting := Net.pending_count()
 	Net.leave()
 	check(waiting == 1 and Net.pending_count() == 0, "leaving the session forgets the commands still waiting for an answer (%d waited)" % waiting)
+
+
+func _on_script_error() -> void:
+	check(false, "a script error ends the bot here")
+	_finish()

@@ -1,7 +1,8 @@
 extends Node
 ## Shared harness of the headless test bots (tests/*_bot.gd): each one runs
 ## `_run()`, calls check() for every expectation and finishes with the
-## CHECKS / FAILURES line and exit code 0 when everything passed.
+## CHECKS / FAILURES line and exit code 0 when everything passed. A script error
+## ends the bot at once, as a failure (ScriptErrorWatch).
 
 var failures: Array[String] = []
 var checks := 0
@@ -9,6 +10,7 @@ var game: Game
 
 
 func _ready() -> void:
+	OS.add_logger(ScriptErrorWatch.new(_on_script_error))
 	call_deferred("_run")
 
 
@@ -184,6 +186,35 @@ func banner_flags(vs: Array[Village]) -> Dictionary:
 			elif v.banner_tint().a > 0.0 and Art.has_flag(b.sprite.texture.resource_path.get_file().get_basename()):
 				out["missing"] += 1
 	return out
+
+
+func _on_script_error() -> void:
+	check(false, "a script error ends the bot here")
+	print("CHECKS %d  FAILURES %d" % [checks, failures.size()])
+	for f in failures:
+		print("  - " + f)
+	get_tree().quit(1)
+
+
+## Calls `on_first` once, on the main thread, after the first script error while
+## it is added (OS.add_logger). An error stops the function it happens in: a bot's
+## _run() would never reach its quit() and the bot would idle until its timeout.
+class ScriptErrorWatch extends Logger:
+	var _on_first: Callable
+	var _reported := false
+
+	func _init(on_first: Callable) -> void:
+		_on_first = on_first
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String,
+			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			_report.call_deferred()
+
+	func _report() -> void:
+		if not _reported:
+			_reported = true
+			_on_first.call()
 
 
 ## Collects the engine's and scripts' errors while it is added (OS.add_logger;
