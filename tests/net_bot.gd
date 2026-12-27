@@ -242,6 +242,7 @@ func _host() -> void:
 	await _host_rays(game, false)
 	await _host_rays(game, true)
 	await _host_rider(game)
+	await _host_sent_unit(game)
 	# Pause for a moment: the client should notice.
 	game.command("set_speed", {"index": 3})
 	# The HUD turns grey in its own frame, which may come after ours.
@@ -335,6 +336,34 @@ func _host_rider(game: Game) -> void:
 	if is_instance_valid(wild) and not wild.dead:
 		wild.take_damage(1e9, null, Damage.Category.PURE)  # (so the client's hero isn't drawn to it)
 	await seconds(1.0)
+
+
+## The archer the client sends us (_client_sent_unit) joins our army, gains a
+## level and goes on our tower, in the client's sight.
+func _host_sent_unit(game: Game) -> void:
+	var ours := game.villages[0]
+	var theirs := game.villages[1]
+	var sent: Array[MilitaryUnit] = []
+	var left := await wait_until(func() -> bool:
+		sent.assign(theirs.army.units.filter(func(u: MilitaryUnit) -> bool: return u.travel_to == ours))
+		return not sent.is_empty(), 60.0)
+	check(left, "the client's archer sets off to our village")
+	if not left:
+		return
+	var archer := sent[0]
+	# The long way is spared: it is at our centre at once.
+	var body := archer.walker as Soldier
+	body.set_grid_pos(Vector2(ours.center))
+	body.walk_to(ours.center)
+	var joined := await wait_until(func() -> bool: return archer.village == ours, 30.0)
+	check(joined, "it joins our army")
+	if not joined:
+		return
+	var tower := _tower_of(game, ours)
+	ours.economy.add("gold", 500)
+	check(ours.army.upgrade(archer) and ours.army.station(archer, tower), "it gains a level and is sent to our tower")
+	check(await wait_until(func() -> bool: return tower.garrison == archer, 60.0), "it takes up its post there")
+	await seconds(3.0)
 
 
 func _tower_of(game: Game, v: Village) -> Tower:
@@ -724,6 +753,25 @@ func _client_rider() -> void:
 		return r == null or r.dead, 30.0)
 
 
+## An archer sent to the host's village is no unit of ours once it arrives: its
+## id names nothing here, and on the host's tower stands a stand-in, up to date.
+func _client_sent_unit(game: Game, mine: Village) -> void:
+	var answer := {}
+	game.command("recruit_unit", {"kind": "archer"}, func(r: Dictionary) -> void: answer.merge(r))
+	await wait_until(func() -> bool: return not answer.is_empty(), 10.0)
+	var id := int(answer.get("id", 0))
+	var archer := game.entity(id) as MilitaryUnit
+	check(archer != null and mine.army.units.has(archer), "a second archer is recruited")
+	game.command("send_unit", {"unit": id, "target": 0})
+	var gone := await wait_until(func() -> bool: return not mine.army.units.has(archer), 90.0)
+	check(gone and game.entity(id) == null, "sent to the host's village, it left our army and its id names nothing")
+	var stands := func(u: MilitaryUnit) -> bool:
+		return u != null and u != archer and u.kind == &"archer" and u.level == 1 and u.village == game.villages[0]
+	var shown := await wait_until(func() -> bool:
+		return game.world.towers().any(func(t: Tower) -> bool: return stands.call(t.garrison)), 90.0)
+	check(shown, "on the host's tower it is shown as the host's, with the level it gained there")
+
+
 ## Did the strengths `seen` climb from the first of `want` to its last, none but
 ## those, in order? A slow machine may miss a few between two snapshots.
 func _climbs(seen: Array, want: Array) -> bool:
@@ -868,6 +916,7 @@ func _client() -> void:
 	await _client_rays(game, false)
 	await _client_rays(game, true)
 	await _client_rider()
+	await _client_sent_unit(game, mine)
 	var saw_pause := await wait_until(func() -> bool: return game.hud.pause_veil.banner.visible, 150.0)
 	check(saw_pause, "when the host pauses, we see it")
 	await seconds(1.0)

@@ -540,6 +540,8 @@ How the UI uses this, by what the player needs to see:
   host's own player sees it.
 - **Ids:** every entity gets a host-assigned network id. The per-kind labels
   from the event log ("archer 5") stay the readable names.
+  On a client an army unit's id names it only while it is in that player's
+  army: one that has joined another village is shown as that village's.
 
 ### 8.5 Speed, pause, settings
 

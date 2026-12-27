@@ -40,8 +40,6 @@ var _peers: Dictionary = {}
 ## Host: every tree felled since the game began (map indices). A client that
 ## (re)loads gets them all (its map may be older); after that only new ones.
 var _felled := PackedInt32Array()
-## Client: dummy units standing on others' towers, per "building nid:slot".
-var _foreign_units: Dictionary = {}
 
 
 func setup(p_game: Game, p_hosting: bool) -> void:
@@ -724,6 +722,10 @@ func _apply_village(vd: Dictionary) -> void:
 	var units: Array[MilitaryUnit] = []
 	for u in keep:
 		units.append(u)
+	# Units that left the army (sent to another village) are not ours to name any more.
+	for u in v.army.units:
+		if not keep.has(u):
+			game.unregister(u.nid)
 	v.army.units = units
 	v.army.changed.emit()
 	var fallen: Array = vd["fallen"]
@@ -1029,18 +1031,16 @@ func _apply_building(b: Building, st: Dictionary) -> void:
 ## The unit in slot `i` of a post: ours from our army, or a stand-in for
 ## someone else's. `s` = [unit id, kind, level, train xp, out, downed] or [].
 func _garrison_for(b: MilitaryPost, i: int, s: Array) -> MilitaryUnit:
-	var key := "%d:%d" % [b.nid, i]
 	if s.is_empty():
-		_foreign_units.erase(key)
 		return null
 	var u := game.entity(s[0]) as MilitaryUnit
 	if u != null:
 		return u
-	var f: MilitaryUnit = _foreign_units.get(key)
-	if f == null or f.kind != s[1]:
+	# The slot keeps its stand-in (nid 0), so it goes with the building.
+	var f := b.slots[i]
+	if f == null or f.nid != 0 or f.kind != s[1]:
 		f = MilitaryUnit.new(s[1])
 		f.village = b.village
-		_foreign_units[key] = f
 	f.level = s[2]
 	f.train_xp = s[3]
 	f.out = s[4]
