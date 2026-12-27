@@ -120,16 +120,21 @@ func _add(e: Enemy) -> void:
 	game.world.objects.add_child(e)
 
 
-## Killed: gold to the killer's village (else its own), a log of living wood,
-## and quiet for a few waves.
+## Killed: gold to the killer's village (to nobody if no village killed it), a
+## log of living wood, and quiet for a few waves.
 func _on_killed(e: Enemy) -> void:
 	game.stats.on_kill(e, e.killer)
-	var gold := KillRewards.pay(game, e, KillRewards.payee(game, e, e.killer), data().scaled_gold_on_kill(), e.killer, "", TEXT_RISE)
+	var by := game.who(e.killer)
+	var payee := game.village_of(e.killer)
+	if payee != null:
+		by += ", +%d gold" % KillRewards.pay(game, e, payee, data().scaled_gold_on_kill(), e.killer, "", TEXT_RISE)
 	var c := game.corpses.spawn(KIND, e.wave, e.grid_pos)
 	c.hp_scale = e.hp_scale
 	var own := e.target_village
+	if not is_instance_valid(own):
+		return
 	calm_until[own.id] = game.waves.wave + data().quiet_waves
-	own.events.add(EventLog.Level.INFO, "The wrathwood has fallen (%s, +%d gold). Its wood lies there for the taking." % [game.who(e.killer), gold])
+	own.events.add(EventLog.Level.INFO, "The wrathwood has fallen (%s). Its wood lies there for the taking." % by)
 
 
 # --- saving (docs/save-design.md) ---------------------------------------------------------

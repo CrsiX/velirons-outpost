@@ -1356,8 +1356,12 @@ func _test_wrathwood() -> void:
 
 	# Killed: gold, a log, and quiet for a few waves.
 	var gold0 := int(v.economy.amount("gold"))
+	n_logs = logs.size()
 	kill(e, game.hero)
 	await frames(2)
+	var paid_line := "+%d gold" % lt.scaled_gold_on_kill()
+	check(logs.slice(n_logs).any(func(l: String) -> bool: return "wrathwood has fallen" in l and paid_line in l),
+			"logged with its gold")
 	var log_corpse: Corpse = null
 	for c in game.corpses.corpses:
 		if c.kind == "wrathwood":
@@ -1377,8 +1381,12 @@ func _test_wrathwood() -> void:
 	var r: Dictionary = game.command("debug", {"what": "spawn", "kind": "wrathwood"})
 	var e2 := trees.of_village(v)
 	check(r["ok"] and e2 != null, "Debug: Spawn enemy wakes a wrathwood (%s)" % str(r))
-	kill(e2)
-	await frames(2)
+	# Killed by no village: nobody is paid.
+	_check_unpaid_wrathwood(e2, null, "nobody")
+	await clear_corpses()
+	game.command("debug", {"what": "spawn", "kind": "wrathwood"})
+	_check_unpaid_wrathwood(trees.of_village(v), spawn("goblin", Vector2(v.center)), "an enemy")
+	await clear_enemies()
 	await clear_corpses()
 
 	var lib := Library.entries("enemies")
@@ -1388,6 +1396,36 @@ func _test_wrathwood() -> void:
 	trees.calm_until[v.id] = 0
 	trees.allowed = false
 	game.waves.wave = wave0
+
+
+## `killer`, who has no village, kills the wrathwood `e`: no gold, no gold text,
+## no coin, no gold in the log; the log of wood and the quiet waves all the same.
+func _check_unpaid_wrathwood(e: Enemy, killer: Node, who: String) -> void:
+	check(e != null, "a wrathwood for %s to kill" % who)
+	if e == null:
+		return
+	var v := game.player_village
+	var gold0 := v.economy.amount("gold")
+	var n_logs := logs.size()
+	var n_corpses := game.corpses.corpses.size()
+	var texts: Array[Node] = []
+	var on_effect := func(n: Node) -> void:
+		if n is RichTextLabel:
+			texts.append(n)
+	var sounds: Array[String] = []
+	var on_sound := func(sound: String) -> void: sounds.append(sound)
+	game.wrathwoods.calm_until[v.id] = 0
+	game.world.effects.child_entered_tree.connect(on_effect)
+	Sfx.played.connect(on_sound)
+	kill(e, killer)
+	game.world.effects.child_entered_tree.disconnect(on_effect)
+	Sfx.played.disconnect(on_sound)
+	check(e.dead and v.economy.amount("gold") == gold0 and texts.is_empty() and not sounds.has("coin"),
+			"a wrathwood killed by %s pays nobody: no gold, no gold text, no coin" % who)
+	var fallen := logs.slice(n_logs).filter(func(l: String) -> bool: return "wrathwood has fallen" in l)
+	check(fallen.size() == 1 and "gold" not in fallen[0], "its log line names no gold (%s)" % str(fallen))
+	check(game.corpses.corpses.size() == n_corpses + 1 and game.wrathwoods.calm_until[v.id] > game.waves.wave,
+			"it still leaves its log and quiet waves")
 
 
 # --- vultures (docs/enemies-design.md §10.11) ---------------------------------------------------

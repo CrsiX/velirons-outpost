@@ -9,9 +9,11 @@ class_name KillRewards
 const TEXT_RISE := 50.0
 
 
-## The village a kill of `enemy` by `by` pays: whoever made it (tower,
-## elemental, hero); else the village `enemy` attacked (the first village if
-## that one is gone). `by` is a Variant: the killer may be freed already.
+## The village a kill of a wave's `enemy`, or of its mount, by `by` pays:
+## whoever made it (tower, elemental, hero); else the village `enemy` attacked
+## (the first village if that one is gone). A wrathwood has no such fallback: it
+## pays only the killer's village (Wrathwoods). `by` is a Variant: the killer
+## may be freed already.
 static func payee(game: Game, enemy: Enemy, by: Variant) -> Village:
 	var v := game.village_of(by)
 	if v == null:

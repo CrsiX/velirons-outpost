@@ -189,8 +189,8 @@ become a second source of truth with exceptions for the vampire or the necromanc
 ## 7. Corpses
 
 - Killing an enemy pays `gold_on_kill` at once to the killer's village (else the village it
-  attacked), and leaves a corpse unless its kind has `"corpse": false` (rats, slimes, eggs,
-  spiderlings). Raised enemies, camp and lair guards leave none.
+  attacked; a wrathwood that no village killed pays nobody, §10.10), and leaves a corpse unless
+  its kind has `"corpse": false` (rats, slimes, eggs, spiderlings). Raised enemies, camp and lair guards leave none.
 - Every kill that pays this way (a wave's enemy, a fallen mount, a wrathwood) pays through
   one place, `KillRewards` (payee, kill-gold bonuses, income, floating text, coin), so a new
   bonus or counter on kill gold reaches them all at once. Monster-camp guards still pay in
@@ -524,10 +524,10 @@ buildings; weak to fire, strong against projectiles (a tree), so it asks for fir
   reach is held in place with it. The hero in heavy steel boots (`Unit.immovable`) is caught
   too, but the roots only grow on and fall off at once: the player sees the grip and that it
   doesn't hold her.
-- **Killed:** gold to the killer's village, and a corpse: a log of living wood
-  (`corpse_wrathwood`) worth building material and nothing else, which a necromancer can't raise
-  (`"revivable": false`). It belongs to the wave running then (or the last one) and rots like
-  any corpse. `Wrathwoods.calm_until` is set.
+- **Killed:** gold to the village that killed it (to nobody if no village did), and a corpse:
+  a log of living wood (`corpse_wrathwood`) worth building material and nothing else, which a
+  necromancer can't raise (`"revivable": false`). It belongs to the wave running then (or the
+  last one) and rots like any corpse. `Wrathwoods.calm_until` is set.
 - **Explorers** avoid it like camp guards (`ExploreJob._camp_danger`, `Enemy.wild`).
 - **Debug:** *Spawn enemy...* → wrathwood wakes the explored tree nearest to one of the
   village's foresters (else the nearest to the village), whatever the odds and wave.
