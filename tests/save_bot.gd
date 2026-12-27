@@ -736,6 +736,10 @@ func _tutorial() -> void:
 
 # --- two villages ------------------------------------------------------------------------
 
+func _posted_ids(v: Village) -> Array:
+	return v.army.posted().map(func(u: MilitaryUnit) -> int: return u.nid)
+
+
 func _villages() -> void:
 	print("-- two villages")
 	await _new_game(2, 11)
@@ -749,6 +753,18 @@ func _villages() -> void:
 	var u := a.army.recruit("archer")
 	a.army.send(u, b)
 	var unit_nid := u.nid
+	# Two units on one post, the one made first the last to join the army.
+	var barracks := _place_done("barracks", a.center + Vector2i(0, 6))
+	game.construction.order_upgrade(barracks)
+	game.construction.complete(barracks)
+	var early := b.army.recruit("shield_bearer")
+	var late := a.army.recruit("shield_bearer")
+	a.army.adopt(early)
+	for bearer: MilitaryUnit in [early, late]:
+		a.army.station(bearer, barracks)
+		a.army._on_arrived(bearer.walker)
+	var posted_ids := [early.nid, late.nid]
+	check(_posted_ids(a) == posted_ids, "two units on one post are listed in the order they were made")
 	game.commands.submit(a, "hero_mode", {"mode": Hero.Mode.SUPPORT})
 	game.commands.submit(a, "hero_support", {"target": 1})
 	for civ in b.population.civilians.duplicate():
@@ -772,6 +788,7 @@ func _villages() -> void:
 	await _load_game(body)
 	check(game.villages.size() == 2 and game.villages[1].fallen, "both villages are back, the fallen one fallen")
 	_same_body(body, SaveGame.capture(game), "two villages")
+	check(_posted_ids(game.villages[0]) == posted_ids, "and in the same order after loading")
 	var u2 := game.entity(unit_nid) as MilitaryUnit
 	check(u2 != null and u2.state == MilitaryUnit.State.TRAVELLING and u2.travel_to == game.villages[1] and is_instance_valid(u2.walker), "the unit walks on to the other village")
 	check(game.villages[0].hero.mode == Hero.Mode.SUPPORT and game.villages[0].hero.support_target == game.villages[1], "the hero still supports the other village")

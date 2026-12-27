@@ -126,7 +126,9 @@ func _refresh_reserve() -> void:
 			shown.append(u)
 	# Only rebuild the cards when the reserve really changed, and never while a
 	# card is being pressed or dragged.
-	var sig := ",".join(shown.map(func(u: MilitaryUnit) -> String: return "%d:%s:%d:%d:%d" % [u.id, u.kind, u.level, ceili(u.hp), ceili(u.revive_left)])) + "|%s" % (selected_unit.id if selected_unit else -1)
+	var parts := shown.map(func(u: MilitaryUnit) -> String:
+		return "%d:%s:%d:%d:%d" % [u.nid, u.kind, u.level, ceili(u.hp), ceili(u.revive_left)])
+	var sig := "%s|%d" % [",".join(parts), game.id_of(selected_unit)]
 	if sig == _signature or held != null:
 		return
 	_signature = sig

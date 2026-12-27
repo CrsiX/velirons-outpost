@@ -21,9 +21,6 @@ const BEHAVIORS := {
 
 enum State { RESERVE, MARCHING, STATIONED, RETURNING, TRAVELLING, DOWNED }
 
-static var _next_id := 1
-
-var id := 0
 var kind: StringName = &""
 ## Takes no orders (fixed()): set by a scenario (scenario 7's grove druids).
 var bound := false
@@ -63,8 +60,6 @@ var cry_until := -1.0
 
 
 func _init(p_kind: StringName) -> void:
-	id = _next_id
-	_next_id += 1
 	set_kind(p_kind)
 	hp = max_hp()
 

@@ -37,7 +37,7 @@ func stationed() -> Array[MilitaryUnit]:
 
 ## Its units on a post (towers, barracks, training grounds), clockwise round
 ## the village centre (on the screen) from the north; units on one post by
-## their number. Units walking, downed or in the reserve have no post.
+## their id (nid). Units walking, downed or in the reserve have no post.
 func posted() -> Array[MilitaryUnit]:
 	var out: Array[MilitaryUnit] = stationed().filter(func(u: MilitaryUnit) -> bool: return is_instance_valid(u.post))
 	var c := Iso.tile_to_world(village.center)
@@ -47,7 +47,7 @@ func posted() -> Array[MilitaryUnit]:
 	out.sort_custom(func(a: MilitaryUnit, b: MilitaryUnit) -> bool:
 		if a.post != b.post:
 			return angle.call(a) < angle.call(b)
-		return a.id < b.id)
+		return a.nid < b.nid)
 	return out
 
 
