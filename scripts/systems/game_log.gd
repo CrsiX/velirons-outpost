@@ -9,15 +9,21 @@ extends Node
 ## and says so (a line that never shows in the game's own log).
 ## On the web (debug builds only) there is no file: the lines are kept in
 ## memory for this running game and the Debug page downloads them
-## (`download`). A loaded game's lines start at the load there.
+## (`download`), at most Config.GAME_LOG_WEB_LINES of them. A loaded game's
+## lines start at the load there.
 
 const LEVEL_LETTERS := ["D", "I", "W"]
 
 var game: Game
 var path := ""
-## Web debug builds: the lines kept in memory instead of a file.
+## Web debug builds: the newest lines (without the header), kept in memory
+## instead of a file.
 var web_lines := PackedStringArray()
 var _web := false
+var _web_header := PackedStringArray()
+## Stays open for the whole game (opening it for every line is slow) and closes
+## when this node is freed.
+var _file: FileAccess
 ## Game.log_all adds the same message to every village: only one copy is written.
 var _muted := false
 
@@ -42,8 +48,11 @@ func setup(p_game: Game) -> void:
 	if not resumed:
 		path = dir.path_join("%s_%s.log" % [Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_"), game.game_id])
 		_prune(dir)
+	_file = FileAccess.open(path, FileAccess.READ_WRITE if resumed else FileAccess.WRITE)
 	_listen()
 	if resumed:
+		if _file:
+			_file.seek_end()
 		return
 	_write_header()
 
@@ -53,12 +62,13 @@ func active() -> bool:
 	return path != "" or _web
 
 
-## Web: hands the browser the whole log so far as a text file.
+## Web: hands the browser the header and the kept lines as a text file.
 func download() -> void:
 	if not _web:
 		return
 	var file := "game_%s.log" % game.game_id
-	JavaScriptBridge.download_buffer(("\n".join(web_lines) + "\n").to_utf8_buffer(), file, "text/plain")
+	var text := "\n".join(_web_header + web_lines) + "\n"
+	JavaScriptBridge.download_buffer(text.to_utf8_buffer(), file, "text/plain")
 
 
 func _listen() -> void:
@@ -113,7 +123,7 @@ func _write_header() -> void:
 	var map_name := str(game.map.meta.get("name", ""))
 	if game.scenario:
 		map_name = "Scenario %d: %s" % [game.scenario.spec.number, game.scenario.spec.title]
-	var lines: Array[String] = [
+	var lines := PackedStringArray([
 		"Game version: %s" % BuildInfo.game_version(),
 		"Game commit:  %s" % BuildInfo.game_commit(),
 		"Game id:      %s" % game.game_id,
@@ -123,13 +133,11 @@ func _write_header() -> void:
 		"Village:      %s" % ", ".join(names),
 		"Started:      %s" % Time.get_datetime_string_from_system(false, true),
 		"",
-	]
+	])
 	if _web:
-		web_lines.append_array(lines)
-		return
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f:
-		f.store_string("\n".join(lines) + "\n")
+		_web_header = lines
+	else:
+		_store("\n".join(lines))
 
 
 func _write(level: int, text: String, prefix := "") -> void:
@@ -138,14 +146,20 @@ func _write(level: int, text: String, prefix := "") -> void:
 	var line := "[%s] [%s] [%02d] %s%s" % [_clock(), LEVEL_LETTERS[level], game.waves.wave, prefix, text]
 	if _web:
 		web_lines.append(line)
-		return
-	var f := FileAccess.open(path, FileAccess.READ_WRITE)
-	if f == null:
-		f = FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return
-	f.seek_end()
-	f.store_line(line)
+		if web_lines.size() > Config.GAME_LOG_WEB_LINES:
+			# Half at once: dropping one line moves all the others.
+			web_lines = web_lines.slice(web_lines.size() / 2)
+	else:
+		_store(line)
+
+
+## Flushed at once: after a crash or a kill, the last lines before it are the
+## ones that matter, and Godot writes out an open file's buffer only on a normal
+## exit. A flush costs far less than opening the file again.
+func _store(text: String) -> void:
+	if _file:
+		_file.store_line(text)
+		_file.flush()
 
 
 ## The in-game time, HH:MM:SS.

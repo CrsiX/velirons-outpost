@@ -4,7 +4,8 @@ extends "res://tests/bot_base.gd"
 ## game runs on (a wave, the autosave after it); a loaded game's difficulty
 ## doesn't outlive it; saving only between waves,
 ## never in the tutorial; the files (header-only list, refusals, delete,
-## autosaves kept for the newest games only); Continue's pick; two villages
+## autosaves kept for the newest games only); Continue's pick; the game log
+## file, complete at any moment and continued by a loaded game; two villages
 ## (a caravan, a unit on its way, the hero supporting, a fallen village).
 ## Saves go to a folder of their own (SaveGame.dir_override). Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/save_bot.tscn
@@ -308,12 +309,21 @@ func _single() -> void:
 	var guard_hp := guard.hp
 	var stats_time := game.stats.time
 	var nid_before := game._next_nid
+	# Read while the game still holds the file open: what a crash now would leave.
+	game.log_all(EventLog.Level.DEBUG, "the last line before a crash")
+	var log_path := game.game_log.path
+	var log_before := FileAccess.get_file_as_string(log_path)
+	check(log_before.begins_with("Game version: ") and log_before.ends_with("the last line before a crash\n"),
+			"every line is in the game log file at once")
 	await _end_game()
 
 	await _load_game(body)
 	v = game.player_village
 	w = game.world
 	check(game.loaded and game.game_id == id, "the loaded game keeps the game's id")
+	var log_after := FileAccess.get_file_as_string(log_path)
+	check(game.game_log.path == log_path and log_after.begins_with(log_before)
+			and log_after.trim_prefix(log_before).contains("Game resumed"), "and goes on in its game log file")
 	_same_body(body, SaveGame.capture(game), "single player")
 	check(game._next_nid >= nid_before, "new ids don't clash with saved ones")
 	check(absf(v.economy.amount("gold") - gold) < 0.01, "the gold is back (%d)" % int(v.economy.amount("gold")))

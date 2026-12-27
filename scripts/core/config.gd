@@ -190,9 +190,11 @@ const SAVE_BODY_MAX := 64 * 1024 * 1024
 ## ones are deleted when a game starts). No file on the web (user:// is hidden
 ## in the browser's storage): a debug build keeps the lines in memory and the
 ## Debug page downloads them. Not kept for the tutorial, the title backdrop or
-## a co-op client.
+## a co-op client. The lines in memory are at most GAME_LOG_WEB_LINES: past
+## that the older half is dropped.
 const GAME_LOG_DIR := "user://game_logs"
 const GAME_LOG_KEEP := 20
+const GAME_LOG_WEB_LINES := 50_000
 
 ## F2 (Hud, Screenshot): the whole window as a PNG named
 ## <SCREENSHOT_PREFIX>_YYYY-MM-DD_HH-MM-SS.png, saved in the system's pictures

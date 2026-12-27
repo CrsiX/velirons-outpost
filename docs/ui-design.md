@@ -778,9 +778,13 @@ Its chrome (the background, the toggles and Close) is the scene; the map itself 
   the title backdrop or on a co-op client). Each line has fixed fields (in-game time, level, wave)
   so the files can be cut and searched by offset; co-op adds the village. A game loaded from a save
   appends to its own file and writes a "Game resumed" line and a snapshot per village, to the file
-  only. The header and line format are in `GameLog`. On the web there is no file; a debug build keeps
-  the lines in memory instead and the Debug page has *Download game log*, which hands the browser
-  the whole log of the running game (since the load, for a loaded game).
+  only. The header and line format are in `GameLog`. The file stays open for the whole game, since
+  opening it for every line is slow in a busy wave, and every line is flushed at once: Godot writes
+  out an open file's buffer only on a normal exit, and after a crash the last lines matter most.
+  On the web there is no file; a debug build keeps the lines in memory instead, up to a limit past
+  which the oldest go (`Config.GAME_LOG_WEB_LINES`), and the Debug page has *Download game log*,
+  which hands the browser the header and the kept lines of the running game (since the load, for a
+  loaded game).
 - **Floating texts** (`World.float_text`, `Unit.float_text`): a short text rises from a spot and
   fades ("+2 gold +8 food" as icons, "Level 4!", "Hero down!"), to show where a thing happened
   without a log line. The co-op host replicates them to clients.
