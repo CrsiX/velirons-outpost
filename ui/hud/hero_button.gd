@@ -24,8 +24,10 @@ func _ready() -> void:
 func bind_village(v: Village) -> void:
 	if _hero:
 		_hero.changed.disconnect(refresh)
+		_hero.rest_healed.disconnect(health_bar.queue_redraw)
 	_hero = v.hero
 	_hero.changed.connect(refresh)
+	_hero.rest_healed.connect(health_bar.queue_redraw)
 	refresh()
 
 

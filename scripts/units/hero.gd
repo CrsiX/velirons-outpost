@@ -32,7 +32,11 @@ extends Civilian
 ## modifiers (`eq`), multiplied across slots; swaps only while she is idle at
 ## her post at home and the town hall stands (`swap_error`). Kept when downed.
 
+## Something shown about her in words or numbers changed (her HP: a whole point).
 signal changed
+## She got some HP back by resting, every frame while she does: only for what
+## shows her HP as a bar.
+signal rest_healed
 ## Struck down (0 HP).
 signal downed
 
@@ -427,12 +431,16 @@ func _regen(delta: float) -> void:
 	_note_hall_heal(in_hall and _idle_time >= HeroData.instance().rest_delay and hp < max_hp())
 	if _idle_time < HeroData.instance().rest_delay or hp >= max_hp():
 		return
+	var shown_hp := int(hp)
 	hp = minf(max_hp(), hp + (hall_regen() if in_hall else HeroData.instance().rest_regen) * delta)
 	queue_redraw()
 	hp = minf(max_hp(), hp + village.relic_bonus("hero_rest") * delta)  # (a hearth stone)
 	if hp >= max_hp():
 		village.events.debug("the hero is fully rested (%d HP)" % int(max_hp()))
-	changed.emit()
+	rest_healed.emit()
+	# Full HP counts too: her status says so, and her max HP may have a fraction.
+	if int(hp) != shown_hp or hp >= max_hp():
+		changed.emit()
 
 
 ## Logs (Debug) when her fast healing inside the town hall starts and stops, and why it stopped.

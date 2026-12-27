@@ -416,7 +416,9 @@ under it.
   to hero*, which also works while she is down (the view goes to where she fell). It shows
   the hero of the village it is bound to (`bind_village`) and refreshes itself (her and the
   armoury's `changed`, a tick while open); the `Hud` places it under the top
-  bar and keeps one corner panel open at a time.
+  bar and keeps one corner panel open at a time. While she rests, her `changed` comes with each
+  whole HP, since rebuilding the words every frame is costly; only the button's health bar follows
+  every frame (`Hero.rest_healed`).
 - **Villager list** (the people button, V; `ui/hud/people_panel.tscn`, a row each,
   `ui/hud/person_row.tscn`): every villager by role with what they are doing (and their HP when
   hurt), *View* (moves the camera to them) and *Retire* (after a confirmation; frees the hut; the

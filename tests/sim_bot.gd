@@ -1833,8 +1833,29 @@ func _test_hero(far: Vector2i) -> void:
 	var hp_low := hero.hp
 	await wait(HeroData.instance().rest_delay * 0.5)
 	check(is_equal_approx(hero.hp, hp_low), "no healing in the first %.0f s of idling" % HeroData.instance().rest_delay)
-	await wait(HeroData.instance().rest_delay + 4.0)
+	var seen := {"changed": 0, "healed": 0, "drawn": 0, "stale": 0}
+	var on_changed := func() -> void: seen["changed"] += 1
+	var on_healed := func() -> void: seen["healed"] += 1
+	var on_drawn := func() -> void: seen["drawn"] += 1
+	var bar := game.hud.top_bar.hero_button.health_bar
+	hero.changed.connect(on_changed)
+	hero.rest_healed.connect(on_healed)
+	bar.draw.connect(on_drawn)
+	game.hud.hero_panel.visible = true
+	var watch_until := game.clock + HeroData.instance().rest_delay + 4.0
+	while game.clock < watch_until:
+		await get_tree().process_frame
+		if not " %d / %d " % [int(hero.hp), int(hero.max_hp())] in game.hud.hero_panel.stats.get_parsed_text():
+			seen["stale"] += 1
+	game.hud.hero_panel.visible = false
+	hero.changed.disconnect(on_changed)
+	hero.rest_healed.disconnect(on_healed)
+	bar.draw.disconnect(on_drawn)
 	var gained := hero.hp - hp_low
+	check(
+			seen["changed"] > 0 and seen["changed"] <= ceili(gained) and seen["stale"] == 0
+			and seen["healed"] > seen["changed"] and seen["drawn"] >= seen["healed"] - 1,
+			"resting refreshes her panel once per HP, never late, and her health bar every frame (%s)" % seen)
 	check(gained > 0.0 and gained <= HeroData.instance().rest_regen * (HeroData.instance().rest_delay + 4.5), "idle in the village centre she slowly gets HP back (+%.1f)" % gained)
 	hero.hp = hero.max_hp() - 0.3
 	await wait(2.0)
