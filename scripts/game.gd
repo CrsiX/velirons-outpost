@@ -152,7 +152,10 @@ func _ready() -> void:
 	if tutorial_mode:
 		tutorial = Tutorial.new()
 		tutorial.name = "Tutorial"
-		tutorial.prepare(self)  # (the map, the difficulty and the small village)
+		# The map, the difficulty and the small village.
+		tutorial.prepare(self)
+		# In the tree at once: it puts the difficulty back when it leaves, also if the start is given up.
+		add_child(tutorial)
 	var asked := Settings.take_scenario()
 	if backdrop == null and not tutorial_mode and not (Net.in_game and Net.is_online()) and test_villages <= 1:
 		scenario_number = asked if asked > 0 else scenario_number
@@ -305,7 +308,6 @@ func _ready() -> void:
 			Net.host_game_ready(self)
 
 	if tutorial:
-		add_child(tutorial)
 		tutorial.start()
 	if scenario:
 		scenario.start()

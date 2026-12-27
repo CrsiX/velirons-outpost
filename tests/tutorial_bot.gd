@@ -2,8 +2,8 @@ extends "res://tests/bot_base.gd"
 ## Headless test of the guided tutorial (docs/tutorial-design.md, part A): its
 ## setup (map, small village, waiting waves), every one of the 13 steps done
 ## with commands as a player would, the two tutorial waves, Play on / Skip
-## leading to a normal game, the defeat button and the title screen's
-## Tutorial button. Run with:
+## leading to a normal game, the defeat button, a start given up and the title
+## screen's Tutorial button. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/tutorial_bot.tscn
 ## Exits 0 when every check passes.
 
@@ -75,6 +75,7 @@ func _run() -> void:
 	await _play_through()
 	await _skip()
 	await _defeat()
+	await _given_up()
 	await _title()
 	check(Settings.difficulty == Settings.Difficulty.HARD, "the player's difficulty is back once the tutorial game is gone")
 	Settings.difficulty = diff
@@ -336,6 +337,27 @@ func _defeat() -> void:
 	check(game.hud.end_screen.main_button.text == "Try again", "after the tutorial: a plain Try again")
 	game.queue_free()
 	await frames(2)
+
+
+## A start given up before the steps begin (no map after every try) leaves
+## neither the tutorial nor its difficulty behind.
+func _given_up() -> void:
+	print("-- a start given up")
+	var gave_up := [false]
+	MapGenerator.fail_for_test = true
+	Game.give_up_for_test = func() -> void: gave_up[0] = true
+	Loading.begin(true)
+	await _new_game()
+	check(await wait_until(func() -> bool: return gave_up[0], 300.0), "with no map the start gives up")
+	MapGenerator.fail_for_test = false
+	Game.give_up_for_test = Callable()
+	Loading.notice = ""
+	Loading.cancel()
+	check(not tut.active and Settings.difficulty == Settings.Difficulty.EASY, "the tutorial never began, its difficulty was set")
+	game.queue_free()
+	await frames(2)
+	check(not is_instance_valid(tut), "the tutorial goes with its game")
+	check(Settings.difficulty == Settings.Difficulty.HARD, "and the player's difficulty is back")
 
 
 func _title() -> void:

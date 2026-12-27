@@ -49,7 +49,7 @@ Non-goals:
 ### 3.1 Setup
 
 - Started from the title screen's main page. The difficulty chosen before is
-  put back when the tutorial's game ends.
+  put back when the tutorial's game ends, also when its start is given up.
 - **A fixed map** (`Config.TUTORIAL_SEED`, `TUTORIAL_MAP_TYPE`, `TUTORIAL_DIFFICULTY`): the cards point
   at places on it, and a fixed map means nothing surprising (a river across
   the first tower spot) happens in a first game. Easy, because the player is
