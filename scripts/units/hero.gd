@@ -193,6 +193,7 @@ var barred := Rect2i()
 ## Swift aid: [the open hall she walks into, the one she comes out of] on her
 ## way to a post (_walk_home), or empty.
 var _passage: Array[TownHall] = []
+var _glow_tween: Tween
 
 
 func find_way(from: Vector2i, to: Vector2i) -> PackedVector2Array:
@@ -1013,8 +1014,13 @@ func play_level_up_fx() -> void:
 	tw.tween_property(shine, "modulate:a", 0.25, 0.4).set_delay(0.25)
 	tw.chain().tween_property(fx, "modulate:a", 0.0, 0.5)
 	tw.chain().tween_callback(fx.queue_free)
-	# She lights up for a moment as well.
-	flash(Color(1.6, 1.6, 1.2), 0.6)
+	# She lights up for a moment as well: on the rig, so a hit's flash on the
+	# sprite tints the glow instead of ending it.
+	if _glow_tween != null:
+		_glow_tween.kill()
+	rig.modulate = Color(1.6, 1.6, 1.2)
+	_glow_tween = create_tween()
+	_glow_tween.tween_property(rig, "modulate", Color.WHITE, 0.6)
 
 
 # --- monster camps -------------------------------------------------------------------------------

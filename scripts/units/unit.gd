@@ -17,8 +17,8 @@ var moving := false
 var sprite: Sprite2D
 ## The node between the unit and its sprite. Blows and recoils move it
 ## (`rig_tween`), while the walk bob moves the sprite itself, so the two never
-## fight over one property. A water monster's dive fades it (`EnemyWater`),
-## while `flash` tints the sprite.
+## fight over one property. A water monster's dive (`EnemyWater`) and the
+## hero's level-up glow colour it, while `flash` tints the sprite.
 var rig: Node2D
 ## Network id (Game.register); co-op clients get their units by it.
 var nid := 0
@@ -46,9 +46,9 @@ func _init_sprite(art_name: String) -> void:
 	rig.add_child(sprite)
 
 
-## Tints the sprite `color` and fades it back to white over `time` (a hit,
-## the hero's level-up glow). A new flash replaces one still fading, so quick
-## hits (poison ticks, splash) don't stack tweens on the sprite's modulate.
+## Tints the sprite `color` and fades it back to white over `time` (a hit).
+## A new flash replaces one still fading, so quick hits (poison ticks, splash)
+## don't stack tweens on the sprite's modulate.
 func flash(color: Color, time: float) -> void:
 	if _flash_tween != null:
 		_flash_tween.kill()

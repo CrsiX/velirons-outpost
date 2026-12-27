@@ -282,7 +282,8 @@ mode makes her stronger and Explore, Gather and Build are not a sacrifice. The w
   (`HeroData.level_cost`, `level_costs`). Linear, not exponential, so a late level is always within reach and
   the choice between levels and training stays alive. The per-level table is derived from these
   curves; read it off the functions rather than keeping a copy.
-- **The effect:** glowing green chevrons rise over her head, the log and a floating "Level N!" say
+- **The effect:** glowing green chevrons rise over her head and she lights up for a moment (a hit
+  meanwhile still flashes and doesn't cut the glow short), the log and a floating "Level N!" say
   so; co-op clients play it too.
 
 ## 8. The High Priest's blessing

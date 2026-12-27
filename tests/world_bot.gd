@@ -576,6 +576,9 @@ func _test_game() -> void:
 	check(not refused["ok"] and "Not enough XP" in refused["error"], "without enough XP she can't level up (%s)" % refused.get("error", ""))
 	var cost := hero.level_up_cost()
 	hero.xp = cost + 7
+	# At normal speed: the glow and the hit flash during it are short.
+	speed_was = Engine.time_scale
+	Engine.time_scale = 1.0
 	var up := game.command("hero_level_up")
 	check(up["ok"] and hero.level == 1 and hero.xp == 7 and is_equal_approx(hero.max_hp(), HeroData.instance().hp_at(1)) and HeroData.instance().damage_at(1) > HeroData.instance().damage_at(0), "spending %d XP she reaches level 2: %d HP, %.0f damage" % [cost, int(hero.max_hp()), HeroData.instance().damage_at(1)])
 	var fx := hero.get_node_or_null("LevelUpFx")
@@ -583,6 +586,19 @@ func _test_game() -> void:
 	var y0: float = fx.position.y if fx else 0.0
 	await frames(3)
 	check(is_instance_valid(fx) and fx.position.y < y0, "and float upwards")
+	await wait(0.15)
+	live_before = _live_tweens()
+	hero.take_damage(1.0)
+	hero.take_damage(1.0)
+	check(_live_tweens() - live_before == 1, "two hits while she glows leave one flash tween")
+	check(hero.sprite.modulate.g < 0.9 and hero.rig.modulate.r > 1.1, "a hit shows while she glows from the level-up")
+	await wait(0.2)
+	check(
+			hero.sprite.modulate.is_equal_approx(Color.WHITE) and hero.rig.modulate.r > 1.05,
+			"the glow outlasts the hit's flash (%s)" % hero.rig.modulate)
+	await wait(0.3)
+	check(hero.rig.modulate.is_equal_approx(Color.WHITE), "and fades back to white")
+	Engine.time_scale = speed_was
 	var gone := await wait_until(when_gone(fx), 10.0)
 	check(gone, "then fade away")
 	game.hud.hero_panel.visible = true
