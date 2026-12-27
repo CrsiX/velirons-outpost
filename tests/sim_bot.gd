@@ -1065,6 +1065,18 @@ func _run() -> void:
 	rotting.time_left = 0.05
 	await frames(3)
 	check(not is_instance_valid(rotting) or not cs.corpses.has(rotting), "uncollected corpses rot away")
+	cs.rot = false
+	var kept: Corpse = cs.spawn("goblin", 3, Vector2(road_spot))
+	var buried: Corpse = cs.spawn_fallen(Vector2(road_spot))
+	kept.time_left = 0.05
+	await frames(5)
+	check(cs.corpses.has(kept) and not kept.is_processing() and not buried.is_processing(),
+			"corpses that don't rot lie idle, without processing")
+	cs.rot = true
+	await frames(5)
+	check(not is_instance_valid(kept) or not cs.corpses.has(kept), "they rot once corpses rot again")
+	check(cs.corpses.has(buried) and not buried.is_processing(), "but a fallen soldier still lies idle")
+	cs.remove(buried)
 	# Wave cleanup: corpses of wave N vanish when wave N+1 is finished.
 	var old: Corpse = cs.spawn("goblin", 3, Vector2(road_spot))
 	var newer: Corpse = cs.spawn("goblin", 4, Vector2(road_spot))

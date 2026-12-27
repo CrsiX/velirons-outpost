@@ -60,7 +60,8 @@ func _draw() -> void:
 		"heal":
 			_ellipse(rx, Color(0.4, 1.0, 0.5, 0.8 * fade), 4.0)
 			_ellipse(rx * 0.6, Color(0.7, 1.0, 0.7, 0.5 * fade), 3.0)
-			for s in _sparks.slice(0, 6):
+			for i in 6:
+				var s := _sparks[i]
 				draw_string(ThemeDB.fallback_font, Vector2(s.x * rx * 0.8 - 5.0, s.y * rx * 0.4 - 30.0 * k), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 1.0, 0.6, fade))
 		"warp":
 			_ellipse(rx * 0.5 * (1.0 - k) + 6.0, Color(0.75, 0.5, 1.0, 0.9 * fade), 4.0)
@@ -78,7 +79,8 @@ func _draw() -> void:
 			draw_line(top, Vector2.ZERO, Color(1.0, 0.97, 0.8, 0.95 * fade), w)
 			draw_circle(Vector2.ZERO, 10.0 * (1.0 - k) + 4.0, Color(1.0, 0.98, 0.85, 0.9 * fade))
 			_ellipse(rx * 0.6, Color(1.0, 0.85, 0.35, 0.8 * fade), 3.0)
-			for s in _sparks.slice(0, 7):
+			for i in 7:
+				var s := _sparks[i]
 				draw_circle(Vector2(s.x * rx * 0.5, s.y * rx * 0.25 - 26.0 * k), 2.0 * fade + 1.0, Color(1.0, 0.95, 0.6, fade))
 		"holy_flash":  # an Inquisitor's blow: a burst of white-gold light and a cross of rays
 			draw_circle(Vector2(0.0, -14.0), rx * 0.45 * (1.0 - k * 0.4), Color(1.0, 0.97, 0.75, 0.7 * fade))
@@ -89,11 +91,13 @@ func _draw() -> void:
 		"splash":  # a water monster diving or coming up: a white ring and droplets
 			_ellipse(rx, Color(0.85, 0.95, 1.0, 0.8 * fade), 3.0)
 			_ellipse(rx * 0.55, Color(0.6, 0.8, 1.0, 0.6 * fade), 2.0)
-			for s in _sparks.slice(0, 9):
+			for i in 9:
+				var s := _sparks[i]
 				var p := Vector2(s.x * rx * 0.8, s.y * rx * 0.4 - 30.0 * sin(k * PI))
 				draw_circle(p, 2.5 * fade + 0.8, Color(0.8, 0.93, 1.0, fade))
 		"release":  # a Legion soldier falls: a pale breath goes out of it and rises
-			for s in _sparks.slice(0, 5):
+			for i in 5:
+				var s := _sparks[i]
 				var p := Vector2(s.x * rx * 0.35, -26.0 * k - absf(s.y) * 8.0)
 				draw_circle(p, 3.5 + 5.0 * k, Color(0.92, 0.95, 1.0, 0.55 * fade))
 		"leaves":  # a tree waking up: leaves whirl out and drift down
@@ -122,14 +126,16 @@ func _draw() -> void:
 			_ellipse_fill(reach, Color(0.7, 0.88, 1.0, 0.22 * fade))
 			_ellipse(reach, Color(0.75, 0.9, 1.0, 0.85 * fade), 3.5)
 			_ellipse(reach * 0.6, Color(0.55, 0.78, 1.0, 0.5 * fade), 2.0)
-			for s in _sparks.slice(0, 10):
+			for i in 10:
+				var s := _sparks[i]
 				var p := Vector2(s.x * reach * 0.85, s.y * reach * 0.42)
 				draw_line(p, p + Vector2(0.0, -7.0 * (1.0 - k) - 2.0), Color(0.88, 0.96, 1.0, fade), 2.0)
 		"war_cry":  # a warrior's shout: rings rushing out to the cry's reach, short strokes on the way
 			var reach := radius * Iso.HALF_W * (0.15 + 0.85 * sqrt(k))
 			_ellipse(reach, Color(1.0, 0.45, 0.15, 0.85 * fade), 5.0)
 			_ellipse(reach * 0.7, Color(1.0, 0.7, 0.3, 0.6 * fade), 3.0)
-			for s in _sparks.slice(0, 10):
+			for i in 10:
+				var s := _sparks[i]
 				var p := Vector2(s.x * reach, s.y * reach * 0.5)
 				draw_line(p * 0.82 + Vector2(0, -18), p + Vector2(0, -18), Color(1.0, 0.55, 0.2, fade), 2.5)
 		"spikes":  # Murder holes: sharpened stakes of wood shoot up out of the ground, then sink back
@@ -152,7 +158,8 @@ func _draw() -> void:
 		"blow_flame":  # a burning blade's blow: a small flare and a few tongues of flame
 			draw_circle(Vector2.ZERO, 7.0 * (1.0 - k) + 2.0, Color(1.0, 0.6, 0.15, 0.85 * fade))
 			draw_circle(Vector2.ZERO, 3.5 * (1.0 - k) + 1.0, Color(1.0, 0.92, 0.55, fade))
-			for s in _sparks.slice(0, 4):
+			for i in 4:
+				var s := _sparks[i]
 				var p := Vector2(s.x * 7.0, -4.0 - 10.0 * k + s.y * 3.0)
 				draw_line(p, p + Vector2(0.0, -4.0 * fade - 1.0), Color(1.0, 0.5, 0.1, fade), 2.5)
 		"blow_holy":  # a blessed blade's blow: a small spark of light where it strikes
@@ -162,17 +169,20 @@ func _draw() -> void:
 				var d := Vector2.from_angle(PI / 4.0 + i * PI / 2.0)
 				draw_line(d * 2.0, d * l, Color(1.0, 0.9, 0.5, fade), 1.6)
 		"blow_poison":  # a poisoned blade's blow: a few green drops flicked off
-			for s in _sparks.slice(0, 5):
+			for i in 5:
+				var s := _sparks[i]
 				var p := Vector2(s.x * 9.0 * k, -3.0 + 14.0 * k * k + s.y * 3.0)
 				draw_circle(p, 1.8 * fade + 0.6, Color(0.5, 0.85, 0.25, fade))
 		"blow_cleave":  # a cleaver's blow: a dark red spatter
-			for s in _sparks.slice(0, 6):
+			for i in 6:
+				var s := _sparks[i]
 				var p: Vector2 = s * (3.0 + 8.0 * k)
 				draw_line(p * 0.6, p, Color(0.55, 0.05, 0.08, fade), 2.0)
 				draw_circle(p, 1.4 * fade + 0.4, Color(0.62, 0.08, 0.1, fade))
 		"blow_thud":  # a mace's blow: a thud on the ground under the one it hits
 			_ellipse(5.0 + 9.0 * k, Color(0.75, 0.68, 0.55, 0.7 * fade), 2.0)
-			for s in _sparks.slice(0, 4):
+			for i in 4:
+				var s := _sparks[i]
 				draw_circle(Vector2(s.x * 9.0 * (0.4 + k), s.y * 3.0 - 3.0 * k), 2.0 + 2.5 * k, Color(0.52, 0.44, 0.34, 0.5 * fade))
 		"blow_thrust":  # a lance's thrust: a short streak along it, a glint at its point
 			var d := Vector2.from_angle(angle)
@@ -187,11 +197,13 @@ func _draw() -> void:
 			draw_polyline(pts, Color(0.95, 0.95, 1.0, 0.45 * fade), 1.6, true)
 		"blow_chips":  # a thrown axe striking: a few chips and a spark
 			draw_circle(Vector2.ZERO, 3.0 * fade + 0.5, Color(1.0, 0.95, 0.75, fade))
-			for s in _sparks.slice(0, 4):
+			for i in 4:
+				var s := _sparks[i]
 				var p: Vector2 = s * (3.0 + 9.0 * k) + Vector2(0.0, 6.0 * k * k)
 				draw_line(p, p + s * 2.5, Color(0.55, 0.42, 0.28, fade), 1.8)
 		"dust":  # brown-grey puffs low on the ground, drifting out and fading
-			for s in _sparks.slice(0, 8):
+			for i in 8:
+				var s := _sparks[i]
 				var p := Vector2(s.x * rx * 0.9, s.y * rx * 0.4 - 6.0 * k)
 				draw_circle(p, 4.0 + 6.0 * k, Color(0.52, 0.44, 0.34, 0.55 * fade))
 

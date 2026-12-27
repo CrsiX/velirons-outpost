@@ -12,7 +12,12 @@ const CORPSE_SCRIPT := preload("res://scripts/units/corpse.gd")
 var game: Game
 var corpses: Array[Corpse] = []
 ## False while the tutorial runs: corpses lie until a gatherer comes.
-var rot := true
+var rot := true:
+	set(on):
+		rot = on
+		# Each stops again by itself if it has nothing to do.
+		for c in corpses:
+			c.set_process(true)
 
 
 func setup(p_game: Game) -> void:

@@ -105,8 +105,9 @@ func data() -> EnemyData:
 func _process(delta: float) -> void:
 	_twitch(delta)
 	if game.is_client:
+		_idle()
 		return
-	if rise_max > 0.0 and not at_rest and not sinking and not fallen:
+	if _can_rise():
 		_wake_tick(delta)
 		if not is_instance_valid(self) or is_queued_for_deletion():
 			return
@@ -120,6 +121,7 @@ func _process(delta: float) -> void:
 			game.corpses.remove(self)
 		return
 	if not game.corpses.rot or fallen:
+		_idle()
 		return
 	time_left -= delta
 	if time_left < 10.0:
@@ -129,7 +131,19 @@ func _process(delta: float) -> void:
 		game.corpses.remove(self)
 
 
+## Neither sinks nor rots here: stops processing, unless it may rise or twitches.
+## Being downed (_set_downed) or a new Corpses.rot starts it again.
+func _idle() -> void:
+	if not downed and (game.is_client or not _can_rise()):
+		set_process(false)
+
+
 # --- a ghoul's corpse ------------------------------------------------------------------------------
+
+## Whether a living ghoul near it can make it rise.
+func _can_rise() -> bool:
+	return rise_max > 0.0 and not at_rest and not sinking and not fallen
+
 
 ## A living ghoul within wake_range (null: none). `prefer` first, if it still is.
 func waker(prefer: Enemy = null) -> Enemy:
@@ -170,6 +184,7 @@ func _wake_tick(delta: float) -> void:
 
 func _set_downed(on: bool) -> void:
 	downed = on
+	set_process(true)
 	_twitch_in = Art.fx_rng.randf_range(0.2, 0.8)
 	if not on:
 		_end_twitch()

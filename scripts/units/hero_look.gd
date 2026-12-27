@@ -29,6 +29,10 @@ var _abort := false
 var _walked := 0.0
 var _last_pos := Vector2.INF
 var _hammer_t := 0.0
+## What the arm shows now: _show_arm builds the art name only when one changes.
+var _arm_weapon := ""
+var _arm_pose := ""
+var _arm_frame := -1
 
 
 func _init(h: Hero) -> void:
@@ -54,24 +58,32 @@ static func arm_art(weapon: String, pose: String, i: int) -> String:
 
 func update(delta: float) -> void:
 	var look := HeroData.instance().look
-	var art := ""
 	if _t >= 0.0:
-		art = _swing(delta)
-	if art == "" and hero.hammering():
+		_swing(delta)
+	if _t >= 0.0:
+		_show_arm(_weapon, "swing", swing_frame(_t))
+	elif hero.hammering():
 		_hammer_t += delta
-		var n := look.hammer_frames
-		art = arm_art("hammer", "", int(_hammer_t / look.hammer_frame_time) % n)
-	elif art == "":
+		_show_arm("hammer", "", int(_hammer_t / look.hammer_frame_time) % look.hammer_frames)
+	else:
 		_hammer_t = 0.0
-		art = arm_art(hero.worn(ItemData.Slot.WEAPON), "walk", _walk_frame())
-	if arm.texture != Art.tex(art):
-		Art.apply(arm, art)
-		arm.scale = Vector2.ONE
+		_show_arm(hero.worn(ItemData.Slot.WEAPON), "walk", _walk_frame())
 	arm.flip_h = hero.sprite.flip_h
 	if not hero.game.is_client and _t < 0.0 and hero.blow_foreseen():
 		var lead := look.wind_up
 		if hero.blow_in() > 0.0 and hero.blow_in() <= lead:
 			_start(lead - hero.blow_in())
+
+
+## Shows the arm picture arm_art names, unless the arm shows it already.
+func _show_arm(weapon: String, pose: String, frame: int) -> void:
+	if frame == _arm_frame and weapon == _arm_weapon and pose == _arm_pose:
+		return
+	_arm_weapon = weapon
+	_arm_pose = pose
+	_arm_frame = frame
+	Art.apply(arm, arm_art(weapon, pose, frame))
+	arm.scale = Vector2.ONE
 
 
 ## The walking frame: 0 standing; walking, by the distance walked (0, 1, 0, 2, ...).
@@ -99,8 +111,7 @@ func swinging() -> bool:
 func stop() -> void:
 	_t = -1.0
 	_spin(0.0)
-	Art.apply(arm, arm_art(hero.worn(ItemData.Slot.WEAPON), "walk", 0))
-	arm.scale = Vector2.ONE
+	_show_arm(hero.worn(ItemData.Slot.WEAPON), "walk", 0)
 
 
 ## A swing's three parts: before the strike frame, the strike frame, after it.
@@ -145,8 +156,8 @@ func net_swing(d: Array) -> void:
 		_lunge()
 
 
-## One frame of the swing; "" once it is over.
-func _swing(delta: float) -> String:
+## Moves the swing on by one frame; _t is -1 once it is over.
+func _swing(delta: float) -> void:
 	var p := _parts()
 	var rate := _net_rate if hero.game.is_client else hero.blow_rate()
 	var before := _t
@@ -164,9 +175,8 @@ func _swing(delta: float) -> String:
 	if _t < 0.0 or _t >= total:
 		_t = -1.0
 		_spin(0.0)
-		return ""
+		return
 	_spin(_t / total if ItemData.find(_weapon).has_effect(&"circle_radius") else 0.0)
-	return arm_art(_weapon, "swing", swing_frame(_t))
 
 
 ## The swing frame `t` seconds in: the wind-up's frames, the strike frame
