@@ -185,6 +185,7 @@ func _host() -> void:
 	check(loaded, "the client loaded the level")
 	if not loaded:
 		return
+	check(Net.game.replicator.is_tracking(cid), "the host queues news for the client")
 	check(await wait_until(func() -> bool: return not Loading.active and not get_tree().paused, 30.0), "everyone has the level: the host's start screen fades in, the game runs")
 	var game := Net.game
 	_check_game_difficulty(GAME_DIFFICULTY)
@@ -262,6 +263,7 @@ func _host() -> void:
 		return false, 10.0)
 	check(heard_run and ours["missing"] == [CLIENT_NAME] and ours["wave"] == game.waves.wave and ours["players"] == 1, "with a player missing the running game announces itself: running, wave %d, missing %s" % [int(ours.get("wave", -1)), str(ours.get("missing", []))])
 	Net.discovery.stop_listening()
+	check(not game.replicator.is_tracking(cid), "nothing is queued for the client that left while the game runs on")
 
 
 ## Two Death Priests (docs/acolyte-design.md §8), one in each village, both in

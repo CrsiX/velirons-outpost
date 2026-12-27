@@ -75,6 +75,17 @@ func reset_peer(id: int) -> void:
 	}
 
 
+## A client dropped out: nothing more is queued for it. Coming back it has a new
+## peer id, and starts over with reset_peer.
+func forget_peer(id: int) -> void:
+	_peers.erase(id)
+
+
+## Whether the host keeps state and queues news for peer `id`.
+func is_tracking(id: int) -> bool:
+	return _peers.has(id)
+
+
 func _peers_of(vid: int) -> Array[int]:
 	var out: Array[int] = []
 	for id in _peers:

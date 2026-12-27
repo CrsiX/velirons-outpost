@@ -329,6 +329,7 @@ func _on_peer_disconnected(id: int) -> void:
 	if in_game:
 		players[id]["online"] = false
 		if game:
+			game.replicator.forget_peer(id)
 			game.log_all(EventLog.Level.INFO, "%s left the game" % players[id]["name"])
 			game.sound_all("left", 0.0, village_of_peer(id))
 	else:

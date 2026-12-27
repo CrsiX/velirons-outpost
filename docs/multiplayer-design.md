@@ -557,7 +557,8 @@ How the UI uses this, by what the player needs to see:
   refuses new players; it is announced only to let a missing player back in
   (§8.2).
 - **Client drops or leaves:** the village keeps existing and simulating,
-  enemies still come. The same player can **rejoin** by joining with the same
+  enemies still come. The host forgets what it sent that client and queues
+  nothing more for it. The same player can **rejoin** by joining with the same
   village name and gets the village back: the host sends the setup and map
   again, then a full snapshot. This is not a new player, so it isn't late
   joining. Back while the host still builds its level, they wait on the start
