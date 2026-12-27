@@ -40,6 +40,11 @@ var _peers: Dictionary = {}
 ## Host: every tree felled since the game began (map indices). A client that
 ## (re)loads gets them all (its map may be older); after that only new ones.
 var _felled := PackedInt32Array()
+## Client: the heroes (by nid) it has had a state of. A hero out of sight stays
+## in it: she is the same node when she is seen again.
+var _seen_heroes: Dictionary[int, bool] = {}
+## Client: the Death Priests' rays, by the nid of their post (a Tower or a Soldier).
+var _death_rays: Dictionary[int, DeathRay] = {}
 
 
 func setup(p_game: Game, p_hosting: bool) -> void:
@@ -594,6 +599,12 @@ func apply(d: Dictionary) -> void:
 		print("applied snapshot in %d ms (%d spawns)" % [Time.get_ticks_msec() - t0, (d.get("sp", []) as Array).size()])
 
 
+## Client: the ray shown on the post (a Tower or a Soldier) with id `nid`, or null.
+func death_ray_of(nid: int) -> DeathRay:
+	var ray: Variant = _death_rays.get(nid)
+	return ray if is_instance_valid(ray) else null
+
+
 func _apply(d: Dictionary) -> void:
 	if d.has("vd"):
 		_apply_village(d["vd"])
@@ -898,9 +909,10 @@ func _apply_state(o: Object, st: Dictionary, first: bool = false) -> void:
 		var h := o as Hero
 		h.mode = st["m"]
 		h.xp = float(st["xp"])
-		if h.has_meta("lv_seen") and int(st.get("lv", 0)) > h.level and h.visible:
-			h.play_level_up_fx()  # (not for the level she already had when we joined)
-		h.set_meta("lv_seen", true)
+		# Not for the level she already had when we joined.
+		if _seen_heroes.has(h.nid) and int(st.get("lv", 0)) > h.level and h.visible:
+			h.play_level_up_fx()
+		_seen_heroes[h.nid] = true
 		h.level = st.get("lv", 0)
 		h.hp = st["hp"]
 		h.base_max_hp = st["mhp"]
@@ -923,7 +935,7 @@ func _apply_state(o: Object, st: Dictionary, first: bool = false) -> void:
 		if so.sprite.get_meta("unit_kind", so.unit.kind) != so.unit.kind:  # specialised while out
 			so.refresh_kind()
 		so.unit.hp = st.get("hp", so.unit.hp)
-		DeathRay.show_net(game, so, so.unit, st.get("ray", []))
+		_show_ray(so.nid, so, so.unit, st.get("ray", []))
 		so.queue_redraw()
 	if o is Enemy or o is Summon:
 		o.hp = st["hp"]
@@ -1001,7 +1013,7 @@ func _apply_building(b: Building, st: Dictionary) -> void:
 			b.slots[i] = _garrison_for(b, i, sl[i] if i < sl.size() else [])
 			b.incoming_slots[i] = game.entity(inc[i]) as MilitaryUnit if i < inc.size() else null
 	if b is Tower:
-		DeathRay.show_net(game, b, (b as Tower).garrison, st.get("ray", []))
+		_show_ray(b.nid, b, (b as Tower).garrison, st.get("ray", []))
 	if b is TownHall and (b as TownHall).bench != null and st.has("bn"):
 		var be := (b as TownHall).bench
 		if be.nid != int(st["bn"]):
@@ -1026,6 +1038,15 @@ func _apply_building(b: Building, st: Dictionary) -> void:
 	b.queue_redraw()
 	if was_complete != b.complete:
 		game.world.refresh_building(b)
+
+
+## The ray of `unit` on `post`, whose id is `nid`, as the host says.
+func _show_ray(nid: int, post: Node2D, unit: MilitaryUnit, state: Array) -> void:
+	var ray := DeathRay.show_net(death_ray_of(nid), game, post, unit, state)
+	if ray != null:
+		_death_rays[nid] = ray
+	else:
+		_death_rays.erase(nid)
 
 
 ## The unit in slot `i` of a post: ours from our army, or a stand-in for
@@ -1053,6 +1074,8 @@ func _garrison_for(b: MilitaryPost, i: int, s: Array) -> MilitaryUnit:
 func _despawn(nid: int) -> void:
 	var o: Object = game.entity(nid)
 	game.unregister(nid)
+	# The ray itself goes with its post.
+	_death_rays.erase(nid)
 	if o == null:
 		return
 	if o is Building:

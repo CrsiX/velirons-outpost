@@ -629,9 +629,9 @@ func _client_rays(game: Game, out: bool) -> void:
 	var panel := []  # the steps our own priest's panel named
 	await wait_until(func() -> bool:
 		for post in _ray_posts(game, out):
-			var ray: DeathRay = post.get_meta(&"death_ray")
+			var ray := game.replicator.death_ray_of(post.nid)
 			var unit: MilitaryUnit = (post as Soldier).unit if out else (post as Tower).garrison
-			if not is_instance_valid(ray) or unit == null:
+			if ray == null or unit == null:
 				continue
 			var vid := unit.village.id
 			var seen: Array = strengths.get_or_add(vid, [])
@@ -793,7 +793,9 @@ func _climbs(seen: Array, want: Array) -> bool:
 ## The towers, or the soldiers out on a sortie, that show a ray here.
 func _ray_posts(game: Game, out: bool) -> Array:
 	var all: Array = get_tree().get_nodes_in_group(Groups.REPLICATED).filter(func(n: Node) -> bool: return n is Soldier) if out else game.world.towers()
-	return all.filter(func(n: Node) -> bool: return n.has_meta(&"death_ray") and not n.is_queued_for_deletion())
+	return all.filter(func(n: Node2D) -> bool:
+		var nid: int = n.get("nid")
+		return game.replicator.death_ray_of(nid) != null and not n.is_queued_for_deletion())
 
 
 # --- client --------------------------------------------------------------------------------

@@ -4,8 +4,8 @@ extends Node2D
 ## dark red in black from his staff to the enemy he is on, thicker and brighter
 ## with every step, and small red bubbles to the unholy it feeds. Only a look: the
 ## damage is DeathRayBehavior's. The host's behavior owns its ray; a co-op
-## client keeps one per post from the host's news (show_net). A player sees it
-## while their village watches both its ends, host or not.
+## client's Replicator keeps one per post from the host's news (show_net). A
+## player sees it while their village watches both its ends, host or not.
 
 const BLACK := Color(0.05, 0.01, 0.02, 0.92)
 const DARK_RED := Color(0.42, 0.03, 0.05)
@@ -18,8 +18,6 @@ const BUBBLES := 5
 const BUBBLE_SPEED := 0.7
 ## The staff's stone, from the muzzle position, for a figure facing right (art unit_death_priest).
 const STAFF_TIP := Vector2(11.0, -27.0)
-
-const _META := &"death_ray"
 
 ## How far up its steps it is (0 .. 1).
 var strength := 0.0
@@ -38,19 +36,15 @@ var _fed_ids: Array[int] = []
 
 
 ## Co-op client: the ray of `unit` on `post` as the host says (DeathRayBehavior.net_state).
-static func show_net(game: Game, post: Node2D, unit: MilitaryUnit, state: Array) -> void:
-	var held: Variant = post.get_meta(_META) if post.has_meta(_META) else null
-	var ray: DeathRay = held if is_instance_valid(held) else null
+## `ray`: the one shown there so far, or null. Returns the one shown now, or null.
+static func show_net(ray: DeathRay, game: Game, post: Node2D, unit: MilitaryUnit, state: Array) -> DeathRay:
 	if state.is_empty():
 		if ray != null:
 			ray.queue_free()
-		if post.has_meta(_META):
-			post.remove_meta(_META)
-		return
+		return null
 	if ray == null:
 		ray = DeathRay.new()
 		game.world.effects.add_child(ray)
-		post.set_meta(_META, ray)
 	ray._post = post
 	ray._game = game
 	ray._from_host = true
@@ -62,6 +56,7 @@ static func show_net(game: Game, post: Node2D, unit: MilitaryUnit, state: Array)
 	var behavior := unit.behavior as DeathRayBehavior if unit != null else null
 	if behavior != null:
 		behavior.ray = ray
+	return ray
 
 
 ## `post`: a Tower or a Soldier (see MilitaryBehavior).

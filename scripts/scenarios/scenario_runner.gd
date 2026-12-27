@@ -121,6 +121,8 @@ var ruin_sites: Array[Dictionary] = []
 var _scene_queue: Array = []
 ## Figures made during the cutscene playing now (actor): freed when it ends.
 var _scene_actors: Array[Node] = []
+## The figures keep_in_sight has given a Sight, by instance id.
+var _kept_in_sight: Dictionary[int, bool] = {}
 ## The journal shown now (show_journal), or null.
 var journal: Journal = null
 
@@ -1178,9 +1180,10 @@ func add_enemies(kind: StringName, tile: Vector2i, count: int = 1, extra: Dictio
 ## watched for the player's village while it is on the map: a story figure
 ## the player must see wherever it walks, fog or not (scenario 9's Lysa).
 func keep_in_sight(who: Node2D, radius: float) -> void:
-	if who.has_meta("kept_in_sight"):
+	var id := who.get_instance_id()
+	if _kept_in_sight.has(id):
 		return
-	who.set_meta("kept_in_sight", true)
+	_kept_in_sight[id] = true
 	var s := Sight.new()
 	s.village = game.player_village
 	s.who = who

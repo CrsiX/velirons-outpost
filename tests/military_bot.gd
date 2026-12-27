@@ -1179,20 +1179,22 @@ func _test_death_priest() -> void:
 	check(both and orc.visible and not look.visible, "the ray shows while its tower is watched too, not only its target")
 	game.map.watched[ti] = 1
 	check(news.size() == 3 and news[0] == orc.nid and news[1] == 1.0 and (news[2] as Array).size() == 2, "a co-op client learns the target, the strength and whom it feeds %s" % str(news))
-	DeathRay.show_net(game, tw, null, news)
+	var shown := DeathRay.show_net(null, game, tw, null, news)
 	await frames(2)
-	var shown: DeathRay = tw.get_meta(&"death_ray") if tw.has_meta(&"death_ray") else null
 	check(is_instance_valid(shown) and shown.strength == 1.0 and shown.fed_nids() == news[2], "and shows the ray")
 	# The client may not know the enemy yet: the ray waits for it.
-	DeathRay.show_net(game, tw, null, [0, 1.0, []])
+	DeathRay.show_net(shown, game, tw, null, [0, 1.0, []])
 	await frames(2)
 	var blind := not shown.visible
-	DeathRay.show_net(game, tw, null, news)
+	var again := DeathRay.show_net(shown, game, tw, null, news)
 	await frames(2)
-	check(blind and shown.visible, "an enemy the client doesn't know hides the ray, it shows again once it does")
-	DeathRay.show_net(game, tw, null, [])
+	check(
+			blind and again == shown and shown.visible,
+			"an enemy the client doesn't know hides the ray, the same one shows again once it does",
+	)
+	var ended := DeathRay.show_net(shown, game, tw, null, [])
 	await frames(2)
-	check(not tw.has_meta(&"death_ray") and not is_instance_valid(shown), "until it ends")
+	check(ended == null and not is_instance_valid(shown), "until it ends")
 	# A faded ghost is fed as well, but no bubbles give it away.
 	var ghost := spawn_dummy("ghost", orc.grid_pos + Vector2(-1.0, 0.0), 500.0)
 	ghost.set_process(false)

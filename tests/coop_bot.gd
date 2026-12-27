@@ -233,6 +233,7 @@ func _test_villages() -> void:
 	game.waves.countdown = 99999.0
 	game.waves.hold = true
 	_test_visit_tile(vs)
+	_test_net_level_up(vs[1])
 	Engine.time_scale = 4.0
 
 	check(vs.size() == 3 and game.map.size == Config.map_size(3), "3 villages on a %dx%d map" % [game.map.size, game.map.size])
@@ -411,6 +412,42 @@ func _test_visit_tile(vs: Array[Village]) -> void:
 	for t in walls:
 		pathing.set_solid(t, false)
 	game.world.remove_map_object(sack)
+
+
+## A co-op client plays a hero's level-up glow only for a level she gains after
+## its first news of her, one gained out of its sight included.
+func _test_net_level_up(v: Village) -> void:
+	var h := v.hero
+	var was_level := h.level
+	var was_max := h.base_max_hp
+	var was_visible := h.visible
+	var rep := Replicator.new()
+	rep.game = game
+	var state := {
+		"p": h.grid_pos, "fx": h.sprite.flip_h, "vis": true, "h": h.at_home, "m": h.mode, "xp": h.xp,
+		"lv": h.level + 1, "hp": h.hp, "mhp": was_max, "d": h.dead, "st": -1, "ih": h.in_hall,
+		"eq": h.equipped_plain(),
+	}
+	# Whether she glows; the glow is taken away, so the next one shows on its own.
+	var glowed := func() -> bool:
+		var fx := h.get_node_or_null(^"LevelUpFx")
+		if fx == null:
+			return false
+		fx.free()
+		return true
+	rep.apply({"up": {h.nid: state}})
+	check(h.level == was_level + 1 and not glowed.call(), "no glow for the level a joining client first sees")
+	state["lv"] += 1
+	rep.apply({"up": {h.nid: state}})
+	check(glowed.call(), "a level gained in its sight glows")
+	rep.apply({"de": [h.nid]})
+	state["lv"] += 1
+	rep.apply({"sp": [[h.nid, "h", {"v": v.id}, state]]})
+	check(glowed.call(), "so does one gained out of its sight, when she is seen again")
+	rep.free()
+	h.level = was_level
+	h.base_max_hp = was_max
+	h.visible = was_visible
 
 
 ## The middle of 5x5 free tiles that can be walked to, as much between `a` and

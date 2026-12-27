@@ -2374,6 +2374,9 @@ func _s9_rescued() -> void:
 	check(lysa != null and lysa.mount != null and lysa.mount.animal == "horse" and not lysa.mount.charge_ready, "she rode all that way, but never charges")
 	check(await wait_until(func() -> bool: return ab.seal_hp < ab.seal_max, 120.0), "at the abbey they strike its seal (%d HP)" % int(ab.seal_hp))
 	check(lysa != null and lysa.visible, "Lysa is seen there, fog or not")
+	var sights := get_tree().get_nodes_in_group(Groups.OBSERVERS).filter(func(n: Node) -> bool:
+		return n is ScenarioRunner.Sight and (n as ScenarioRunner.Sight).who == lysa)
+	check(sights.size() == 1, "by one observer that follows her (%d)" % sights.size())
 	spare_kinds = ["octopus", "octopus_arm"]
 	await _s9_waves_to(_s9().LEGION_WAVES[0])
 	await _through_scene()
