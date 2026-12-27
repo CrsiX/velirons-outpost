@@ -1408,24 +1408,30 @@ func _check_unpaid_wrathwood(e: Enemy, killer: Node, who: String) -> void:
 	var gold0 := v.economy.amount("gold")
 	var n_logs := logs.size()
 	var n_corpses := game.corpses.corpses.size()
-	var texts: Array[Node] = []
-	var on_effect := func(n: Node) -> void:
-		if n is RichTextLabel:
-			texts.append(n)
-	var sounds: Array[String] = []
-	var on_sound := func(sound: String) -> void: sounds.append(sound)
 	game.wrathwoods.calm_until[v.id] = 0
-	game.world.effects.child_entered_tree.connect(on_effect)
-	Sfx.played.connect(on_sound)
-	kill(e, killer)
-	game.world.effects.child_entered_tree.disconnect(on_effect)
-	Sfx.played.disconnect(on_sound)
-	check(e.dead and v.economy.amount("gold") == gold0 and texts.is_empty() and not sounds.has("coin"),
+	var feedback := _kill_feedback(e, killer)
+	check(e.dead and v.economy.amount("gold") == gold0 and not feedback.has("gold text") and not feedback.has("coin"),
 			"a wrathwood killed by %s pays nobody: no gold, no gold text, no coin" % who)
 	var fallen := logs.slice(n_logs).filter(func(l: String) -> bool: return "wrathwood has fallen" in l)
 	check(fallen.size() == 1 and "gold" not in fallen[0], "its log line names no gold (%s)" % str(fallen))
 	check(game.corpses.corpses.size() == n_corpses + 1 and game.wrathwoods.calm_until[v.id] > game.waves.wave,
 			"it still leaves its log and quiet waves")
+
+
+## Kills `e` by `killer` and gives what the player sees and hears of it at once:
+## the name of every sound, and "gold text" for every floating text with an icon.
+func _kill_feedback(e: Enemy, killer: Node) -> Array[String]:
+	var feedback: Array[String] = []
+	var on_effect := func(n: Node) -> void:
+		if n is RichTextLabel:
+			feedback.append("gold text")
+	var on_sound := func(sound: String) -> void: feedback.append(sound)
+	game.world.effects.child_entered_tree.connect(on_effect)
+	Sfx.played.connect(on_sound)
+	kill(e, killer)
+	game.world.effects.child_entered_tree.disconnect(on_effect)
+	Sfx.played.disconnect(on_sound)
+	return feedback
 
 
 # --- vultures (docs/enemies-design.md §10.11) ---------------------------------------------------
@@ -2787,6 +2793,19 @@ func _test_camp_guards() -> void:
 	var vp2 := _make_camp(road_out(16)).add_guard(&"vampire", 10.0)
 	vp2.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	check(vp2.dead and not _is_bat(vp2), "even the first, at full HP")
+	# A guard's kill gold: to the killer's village, or to nobody.
+	var payers := _make_camp(road_out(16))
+	var paid := payers.add_guard(&"goblin", 1.0)
+	var unpaid := payers.add_guard(&"goblin", 1.0)
+	var gold0 := _kill_gold()
+	var worth := game.player_village.kill_gold(paid.data().scaled_gold_on_kill())
+	var feedback := _kill_feedback(paid, game.hero)
+	var shown_once := feedback.count("gold text") == 1 and feedback.count("coin") == 1
+	check(worth > 0 and _kill_gold() == gold0 + worth and shown_once,
+			"a camp guard the hero kills pays her village, with one gold text and one coin (%s)" % str(feedback))
+	feedback = _kill_feedback(unpaid, null)
+	check(unpaid.dead and _kill_gold() == gold0 + worth and not feedback.has("gold text") and not feedback.has("coin"),
+			"one killed by nobody pays nobody: no gold, no gold text, no coin (%s)" % str(feedback))
 	# Slimes on guard keep their colours through a save.
 	var slimes := _make_camp(road_out(18))
 	var want := {}

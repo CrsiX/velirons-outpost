@@ -1,9 +1,10 @@
 class_name KillRewards
 ## The gold a kill pays, shared by every death that pays it (Waves: a wave's
-## enemies and a fallen mount; Wrathwoods): who is paid, the kill-gold
-## advancements and relics on top (Village.kill_gold), the economy's "kills"
-## income, the floating text and the coin sound. A change to kill rewards
-## belongs here, so every kind of kill gets it.
+## enemies and a fallen mount; Wrathwoods; MonsterCamp: camp and lair guards):
+## who is paid, the kill-gold advancements and relics on top
+## (Village.kill_gold), the economy's "kills" income, the floating text and the
+## coin sound. A change to kill rewards belongs here, so every kind of kill
+## gets it.
 
 ## How high above the enemy the gold text rises, by default.
 const TEXT_RISE := 50.0
@@ -11,9 +12,9 @@ const TEXT_RISE := 50.0
 
 ## The village a kill of a wave's `enemy`, or of its mount, by `by` pays:
 ## whoever made it (tower, elemental, hero); else the village `enemy` attacked
-## (the first village if that one is gone). A wrathwood has no such fallback: it
-## pays only the killer's village (Wrathwoods). `by` is a Variant: the killer
-## may be freed already.
+## (the first village if that one is gone). A wrathwood and a camp's guard have
+## no such fallback: they pay only the killer's village (Wrathwoods,
+## MonsterCamp). `by` is a Variant: the killer may be freed already.
 static func payee(game: Game, enemy: Enemy, by: Variant) -> Village:
 	var v := game.village_of(by)
 	if v == null:

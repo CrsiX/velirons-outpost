@@ -105,12 +105,8 @@ func _on_killed(e: Enemy) -> void:
 	left = monsters.size()
 	game.stats.on_kill(e, e.killer)
 	var v := game.village_of(e.killer)
-	var gold := e.data().scaled_gold_on_kill()
 	if v:
-		gold = v.kill_gold(gold)  # (Skilled looting)
-		v.economy.add("gold", gold, "kills")
-		v.events.debug("killed %s at a camp (by %s, +%d gold)" % [e.label(), game.who(e.killer), gold])
-	game.world.float_text("+%d {gold}" % gold, e.position + Vector2(0, -50), Color("c9a24a"))
+		KillRewards.pay(game, e, v, e.data().scaled_gold_on_kill(), e.killer, "killed %s at a camp" % e.label())
 	ItemDrops.drop_carried(game, e, v)
 	if monsters.is_empty() and not cleared:
 		cleared = true
