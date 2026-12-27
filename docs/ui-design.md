@@ -290,6 +290,10 @@ under it.
   so the Hud is not in the way. It signals the Hud only for what is the HUD's: a card's drag
   starting (`unit_drag_started`: the unit's image under the pointer, `Hud.drag_feedback`) and its
   drop (`unit_dropped`: the Hud stations it unless the pointer is over the HUD, `Hud.is_over_ui`).
+- **What covers the map** (`Hud.is_over_ui`) is every shown control in the HUD that doesn't ignore
+  the mouse, plus the placing hint, which lets taps through but takes no drop. There is no list to
+  keep: a new panel or dialog counts by itself, and whatever only shows something over the map
+  (toasts, warnings, the event log) must have `mouse_filter` *Ignore*.
 - The layout constants are in the dock (`Dock`), not `config.gd`, because they aren't balance
   numbers; the sheet's are constants because the map editor's sheet behaves the same. The
   warning delays are tunables, so they are in config (`NO_BUILDER_DELAY`, `STARVATION_WARNING`).

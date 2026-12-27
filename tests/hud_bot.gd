@@ -1,9 +1,11 @@
 extends "res://tests/bot_base.gd"
 ## Headless test of the HUD: costs, XP and HP shown with their icons, the
-## Army tab (a card's press ends when its unit leaves), the hero's health bar, the villager list (View, Retire, Rebuild
-## all huts), picking on the map (pixels, tapping through, see-through),
-## floating icons, Space, the "no builder" and food-shortage
-## warnings, every hotkey (docs/ui-design.md §10-11; F1 lists them) and the
+## Army tab (a card's press ends when its unit leaves), a building dropped over
+## a panel, the map above the scrolled portrait sheet, the hero's health bar,
+## the villager list (View, Retire, Rebuild all huts), picking on the map
+## (pixels, tapping through, see-through), floating icons, Space, the "no
+## builder" and food-shortage warnings, every hotkey
+## (docs/ui-design.md §10-11; F1 lists them) and the
 ## tactical map (M, §12); a HUD not yet set up doesn't process.
 ## Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/hud_bot.tscn
@@ -28,6 +30,8 @@ func _run() -> void:
 	_bench_hero(true)
 	await _test_ui()
 	await _test_held_card()
+	await _test_drop_over_ui()
+	await _test_scrolled_sheet()
 	await _test_picking()
 	_test_hero_bar()
 	await _test_hotkeys()  # (while the village is whole: the next ones kill and retire villagers)
@@ -141,6 +145,97 @@ func _test_held_card() -> void:
 	check(game.station_unit == u and page.selected_unit == u, "a tap on a card still picks its unit to station")
 	game.cancel_mode()
 	hud.show_tab("build")
+
+
+## Whatever is open in the HUD covers the map: a Build entry let go over it
+## is put away; the same drop with nothing there builds.
+func _test_drop_over_ui() -> void:
+	var hud := game.hud
+	var cam := game.camera
+	var view := cam.position
+	hud.set_dock_open(false)
+	var spot := find_spot("watchtower", game.player_village.center + Vector2i(-6, 6))
+	var card := PanelContainer.new()
+	card.position = Vector2(200, 200)
+	card.custom_minimum_size = Vector2(200, 100)
+	card.visible = false
+	hud.add_layer(card, false)
+	var covers: Dictionary[String, Control] = {
+		"the villager list": hud.people_panel,
+		"the armoury": hud.armoury_dialog,
+		"the hotkeys": hud.keys_dialog,
+		"a guided card": card,
+	}
+	var built := game.player_village.buildings().size()
+	var at := Vector2.ZERO
+	for what: String in covers:
+		var c := covers[what]
+		c.visible = true
+		await frames(2)
+		at = c.get_global_rect().get_center()
+		cam.focus(cam.position + Iso.tile_to_world(spot) - cam.screen_to_world(at))
+		await frames(2)
+		check(game.drag_build_tile(at) == spot, "(a free spot lies under %s)" % what)
+		game.drag_build(&"watchtower", at)
+		game.drop_build(at)
+		var after := game.player_village.buildings().size()
+		check(after == built and game.mode == Game.Mode.NONE, "a building let go over %s is put away" % what)
+		built = after
+		c.visible = false
+	check(not hud.is_over_ui(at), "with it closed the map is free there")
+	# A Build entry's drag closes the tactical map, a unit's doesn't.
+	hud.toggle_map(true)
+	check(hud.is_over_ui(at), "the tactical map covers it")
+	hud.close_map()
+	game.drag_build(&"watchtower", at)
+	var hint_at := hud.mode_controls.hint_panel.get_global_rect().get_center()
+	check(hud.is_over_ui(hint_at), "the placing hint covers the map too")
+	game.drop_build(at)
+	var site := game.map.building_at(spot) as Building
+	check(site != null, "and the same drop builds there")
+	if site != null:
+		game.construction.cancel(site)
+	card.queue_free()
+	cam.focus(view)
+	hud.set_dock_open(true)
+	await frames(2)
+
+
+## Portrait: what is scrolled out of the sheet's view doesn't cover the map above it.
+func _test_scrolled_sheet() -> void:
+	var hud := game.hud
+	var army := game.army
+	var win := get_window()
+	var land_size := win.size
+	var kept := army.units.duplicate()
+	win.size = Vector2i(720, 1280)
+	for i in 20:
+		var u := MilitaryUnit.new(&"archer")
+		u.village = game.player_village
+		army.units.append(u)
+	army.changed.emit()
+	await frames(4)
+	hud.set_dock_open(true)
+	hud.show_tab("army")
+	await frames(4)
+	var scroll := hud.dock.scroll
+	check(scroll.clip_contents, "the dock's scroll area clips its page")
+	scroll.scroll_vertical = ceili(scroll.get_v_scroll_bar().max_value)
+	await frames(2)
+	var sheet := hud.dock.panel.get_global_rect()
+	var at := hud.army_page.cards.back().get_global_rect().get_center() as Vector2
+	check(
+			hud.is_portrait() and at.y < sheet.position.y and at.y > hud.top_bar.get_global_rect().end.y,
+			"(portrait, scrolled to the end: the last reserve card is above the sheet)")
+	check(not hud.is_over_ui(at), "the map above the sheet is free, whatever is scrolled out of view there")
+	check(hud.is_over_ui(sheet.get_center()), "the sheet itself covers it")
+	army.units.assign(kept)
+	army.changed.emit()
+	scroll.scroll_vertical = 0
+	hud.show_tab("build")
+	win.size = land_size
+	await frames(4)
+	check(not hud.is_portrait() and hud.dock_open(), "(back to landscape, the sidebar open)")
 
 
 ## Presses the reserve card of `u`.

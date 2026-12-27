@@ -683,12 +683,12 @@ func open_stats(tab := "") -> void:
 # --- drag feedback -------------------------------------------------------------------------
 
 ## A screen position is over a part of the HUD that is shown (a drop or a
-## tap there is not on the map).
+## tap there is not on the map): whatever catches the mouse, and the placing hint.
 func is_over_ui(screen_pos: Vector2) -> bool:
-	for c: Control in [top_bar, dock.panel, dock.toggle_button, info_panel, mode_controls.hint_panel, mode_controls.cancel_button, mode_controls.place_bar, trade_dialog, end_screen, hero_panel, settings, send_dialog, send_unit_dialog, upgrade_dialog, research_dialog, market_dialog, confirm_dialog, library, stats_screen]:
-		if c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
-			return true
-	return false
+	var hint := mode_controls.hint_panel
+	if hint.is_visible_in_tree() and hint.get_global_rect().has_point(screen_pos):
+		return true
+	return _catches_mouse(_root, screen_pos)
 
 
 func is_over_dock(screen_pos: Vector2) -> bool:
@@ -718,6 +718,22 @@ func _on_dock_unit_drag_started(unit: MilitaryUnit) -> void:
 func _on_dock_unit_dropped(unit: MilitaryUnit, screen_pos: Vector2) -> void:
 	if not is_over_ui(screen_pos):
 		game.drop_unit(unit, screen_pos)
+
+
+## `c`, or something in it, is shown at `screen_pos` and doesn't ignore the mouse.
+func _catches_mouse(c: Control, screen_pos: Vector2) -> bool:
+	if not c.is_visible_in_tree():
+		return false
+	var inside := c.get_global_rect().has_point(screen_pos)
+	if inside and c.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		return true
+	# What is scrolled out of view reaches past its list, but isn't shown there.
+	if c.clip_contents and not inside:
+		return false
+	for child in c.get_children():
+		if child is Control and _catches_mouse(child as Control, screen_pos):
+			return true
+	return false
 
 
 # --- overlays -------------------------------------------------------------------------------
