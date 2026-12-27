@@ -465,6 +465,19 @@ func _item_sacks() -> Array[Treasure]:
 	return out
 
 
+## The hero, gathering, gives up `sack` while a living enemy is near it. The
+## enemy stands on its far side, too far from her to make her run.
+func _test_unsafe_sack(sack: Treasure) -> void:
+	check(await wait_until(func() -> bool: return sack.claimed_by == h, 60.0), "the hero gathering sets off for the sack")
+	var outward := (Vector2(sack.tile) - Vector2(v.center)).normalized()
+	var near := spawn("goblin", Vector2(sack.tile) + outward * (Config.CORPSE_SAFE_RADIUS - 0.5))
+	await frames(3)
+	check(sack.claimed_by == null and not h.evading, "an enemy near the sack: she gives it up")
+	await wait(Config.GATHERER_REST + 5.0)
+	check(sack.claimed_by == null and not sack.looted, "and doesn't go for it while the enemy is there")
+	near.queue_free()
+
+
 func _test_sources() -> void:
 	reset_hero()
 	wear([])
@@ -512,6 +525,7 @@ func _test_sources() -> void:
 	v.armoury.set_items([])
 	_bench_hero(false)
 	game.command("hero_mode", {"mode": Hero.Mode.GATHER})
+	await _test_unsafe_sack(sacks[0])
 	check(await wait_until(func() -> bool: return v.armoury.has("lance"), 120.0), "the hero gathering brings it to the armoury")
 	check(_item_sacks().is_empty(), "and the sack is gone")
 	game.command("hero_mode", {"mode": Hero.Mode.PROTECT})

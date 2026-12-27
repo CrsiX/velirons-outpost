@@ -173,6 +173,7 @@ func _pick_next() -> bool:
 func _pick_sack() -> bool:
 	if not loot.is_empty():
 		return false  # (one sack per trip)
+	var enemies := w.game.corpses.enemy_positions()
 	for o in w.game.world.map_objects:
 		var t := o as Treasure
 		if t == null or not t.data.get("sack", false) or not t.lootable() or not t.is_found_by(w.village):
@@ -183,7 +184,7 @@ func _pick_sack() -> bool:
 			continue  # (salvage goes back to its own village's market only)
 		if not ItemDrops.room_for(w.village, t.reward()):
 			continue  # (an item waits until the armoury has room)
-		if not _safe_at(t.tile):
+		if not w.game.corpses.is_safe_at(t.tile, enemies):
 			continue
 		if w.head_out(t.visit_tile(w.village)):
 			sack = t
@@ -193,15 +194,10 @@ func _pick_sack() -> bool:
 
 
 func _sack_ok() -> bool:
-	return is_instance_valid(sack) and not sack.looted and sack.claimed_by == w and _safe_at(sack.tile)
-
-
-func _safe_at(t: Vector2i) -> bool:
-	for node in w.get_tree().get_nodes_in_group("enemies"):
-		var e := node as Enemy
-		if not e.dead and e.grid_pos.distance_to(Vector2(t)) < Config.CORPSE_SAFE_RADIUS:
-			return false
-	return true
+	return (
+			is_instance_valid(sack) and not sack.looted and sack.claimed_by == w
+			and w.game.corpses.is_safe_at(sack.tile)
+	)
 
 
 func _target_ok() -> bool:

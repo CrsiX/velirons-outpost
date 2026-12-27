@@ -64,13 +64,28 @@ func clear_salvage(n: int) -> void:
 			t.mark_looted()
 
 
-## Safe = no living enemy within CORPSE_SAFE_RADIUS.
+## Whether a gatherer may go for `c` (is_safe_at).
 func is_safe(c: Corpse) -> bool:
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
-		var g := node as Enemy
-		if not g.dead and g.grid_pos.distance_to(c.grid_pos) < Config.CORPSE_SAFE_RADIUS:
+	return is_safe_at(c.grid_pos)
+
+
+## Safe = no living enemy within CORPSE_SAFE_RADIUS of `at`. To test many
+## places at once, take `enemies` (enemy_positions) once and pass it each time.
+func is_safe_at(at: Vector2, enemies: PackedVector2Array = enemy_positions()) -> bool:
+	for p in enemies:
+		if p.distance_to(at) < Config.CORPSE_SAFE_RADIUS:
 			return false
 	return true
+
+
+## Where the living enemies are now.
+func enemy_positions() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+		var g := node as Enemy
+		if not g.dead:
+			out.append(g.grid_pos)
+	return out
 
 
 ## Corpses a gatherer may go for: nobody's, safe, and not sinking in deep water.
@@ -80,8 +95,8 @@ func available() -> Array[Corpse]:
 	var unclaimed := corpses.filter(func(c: Corpse) -> bool: return c.claimed_by == null and not c.sinking)
 	if unclaimed.is_empty():
 		return unclaimed
-	var enemies := _enemy_positions()
-	return unclaimed.filter(func(c: Corpse) -> bool: return _clear_of(c.grid_pos, enemies))
+	var enemies := enemy_positions()
+	return unclaimed.filter(func(c: Corpse) -> bool: return is_safe_at(c.grid_pos, enemies))
 
 
 ## One of a battlefield's fallen at `at` (Corpse.make_fallen): it lies until
@@ -99,20 +114,3 @@ func fallen() -> Array[Corpse]:
 
 func count() -> int:
 	return corpses.size()
-
-
-func _enemy_positions() -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
-		var g := node as Enemy
-		if not g.dead:
-			out.append(g.grid_pos)
-	return out
-
-
-# (the same rule as is_safe, against a snapshot of the enemies' positions)
-func _clear_of(at: Vector2, enemies: PackedVector2Array) -> bool:
-	for p in enemies:
-		if p.distance_to(at) < Config.CORPSE_SAFE_RADIUS:
-			return false
-	return true
