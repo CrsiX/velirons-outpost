@@ -13,7 +13,7 @@ const UNREACHABLE := 1 << 30
 const SQRT2 := 1.4142135
 
 var map: MapData
-var astar := AStarGrid2D.new()
+var astar: AStarGrid2D
 ## 1 per walkable tile (a copy of the A* solidity, for fast searches).
 var _walk := PackedByteArray()
 var enemy_dist := PackedInt32Array()
@@ -33,7 +33,7 @@ var bodies: Array[Dictionary] = []
 var amphibian_dist := PackedInt32Array()
 var amphibian_fields: Array[PackedInt32Array] = []
 ## Deep water only (water-bound monsters).
-var water_astar := AStarGrid2D.new()
+var water_astar: AStarGrid2D
 ## Where wrathwoods walk (wood_open; docs/enemies-design.md §10.10): made the
 ## first time one asks (wood_path).
 var _wood: AStarGrid2D = null
@@ -43,7 +43,7 @@ var _sky: AStarGrid2D = null
 var _ghost: AStarGrid2D = null
 ## The hero's grid in feather boots (free_path), made on first use.
 var _free: AStarGrid2D = null
-## Every grid made so far by _make_grid, and beside it (same index) its "open"
+## Every grid made so far by _make_lazy_grid, and beside it (same index) its "open"
 ## test: set_solid keeps each one in step.
 var _lazy_grids: Array[AStarGrid2D] = []
 var _lazy_open: Array[Callable] = []
@@ -51,25 +51,19 @@ var _lazy_open: Array[Callable] = []
 
 func _init(p_map: MapData) -> void:
 	map = p_map
-	astar.region = Rect2i(0, 0, map.size, map.size)
-	astar.cell_size = Vector2.ONE
-	astar.offset = Vector2.ZERO
-	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	astar.update()
+	astar = _build_grid(map.is_passable)
 	_walk.resize(map.size * map.size)
 	_walk.fill(1)
 	for y in map.size:
 		for x in map.size:
 			var t := Vector2i(x, y)
-			if not map.is_passable(t):
-				astar.set_point_solid(t, true)
+			if astar.is_point_solid(t):
 				_walk[y * map.size + x] = 0
 			else:
 				var f := map.walk_factor(t)
 				if f < 1.0:
-					astar.set_point_weight_scale(t, 1.0 / f)  # (slow ground: go round if it's not far)
+					# slow ground: go round if it's not far
+					astar.set_point_weight_scale(t, 1.0 / f)
 	build_enemy_field()
 	_build_water()
 
@@ -152,7 +146,7 @@ func find_path_outside(from: Vector2i, to: Vector2i, bar: Rect2i) -> PackedVecto
 ## next to it when `to` is solid (a building it means to smash).
 func wood_path(from: Vector2i, to: Vector2i) -> PackedVector2Array:
 	if _wood == null:
-		_wood = _make_grid(wood_open)
+		_wood = _make_lazy_grid(wood_open)
 	if not map.in_bounds(from) or not map.in_bounds(to):
 		return PackedVector2Array()
 	from = _wood_open_near(from, from)
@@ -187,7 +181,7 @@ func sky_open(t: Vector2i) -> bool:
 
 func _sky_grid() -> AStarGrid2D:
 	if _sky == null:
-		_sky = _make_grid(sky_open)
+		_sky = _make_lazy_grid(sky_open)
 	return _sky
 
 
@@ -233,7 +227,7 @@ func free_open(t: Vector2i) -> bool:
 
 func _free_grid() -> AStarGrid2D:
 	if _free == null:
-		_free = _make_grid(free_open)
+		_free = _make_lazy_grid(free_open)
 	return _free
 
 
@@ -257,7 +251,7 @@ func ghost_open(t: Vector2i) -> bool:
 
 func _ghost_grid() -> AStarGrid2D:
 	if _ghost == null:
-		_ghost = _make_grid(ghost_open)
+		_ghost = _make_lazy_grid(ghost_open)
 	return _ghost
 
 
@@ -288,9 +282,9 @@ func _ghost_open_near(t: Vector2i, near: Vector2) -> Vector2i:
 	return best
 
 
-## A grid over the whole map like `astar` (no weights), solid wherever `open`
-## says no; set_solid keeps it in step from then on.
-func _make_grid(open: Callable) -> AStarGrid2D:
+## A grid over the whole map with the settings every grid here shares (no
+## weights), solid wherever `open` says no.
+func _build_grid(open: Callable) -> AStarGrid2D:
 	var g := AStarGrid2D.new()
 	g.region = Rect2i(0, 0, map.size, map.size)
 	g.cell_size = Vector2.ONE
@@ -300,7 +294,15 @@ func _make_grid(open: Callable) -> AStarGrid2D:
 	g.update()
 	for y in map.size:
 		for x in map.size:
-			g.set_point_solid(Vector2i(x, y), not open.call(Vector2i(x, y)))
+			var t := Vector2i(x, y)
+			if not open.call(t):
+				g.set_point_solid(t)
+	return g
+
+
+## A _build_grid that set_solid keeps in step from then on.
+func _make_lazy_grid(open: Callable) -> AStarGrid2D:
+	var g := _build_grid(open)
 	_lazy_grids.append(g)
 	_lazy_open.append(open)
 	return g
@@ -713,19 +715,10 @@ func enemy_route(from: Vector2i, rng: RandomNumberGenerator, village: int = -1, 
 # --- water (docs/aquatic-design.md §3) ----------------------------------------------------
 
 func _build_water() -> void:
-	var n := map.size
 	var lab := label_water(map)
 	water_body = lab["of"]
 	bodies.assign(lab["bodies"])
-	water_astar.region = Rect2i(0, 0, n, n)
-	water_astar.cell_size = Vector2.ONE
-	water_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	water_astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	water_astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	water_astar.update()
-	for y in n:
-		for x in n:
-			water_astar.set_point_solid(Vector2i(x, y), not map.is_deep_water(Vector2i(x, y)))
+	water_astar = _build_grid(map.is_deep_water)
 	amphibian_dist = _amphibian_field(map.gates)
 	amphibian_fields.clear()
 	for v in map.villages:
