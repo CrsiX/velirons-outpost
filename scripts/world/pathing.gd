@@ -345,7 +345,11 @@ func wood_open(t: Vector2i) -> bool:
 ## past two open sides, as units walk), UNREACHABLE where it can't walk. The
 ## tiles reached go into `order`, nearest first. Works on tile indices and the
 ## cached walkability: it runs often (villagers, the village's distances).
-func distance_field(from: Vector2i, order := PackedInt32Array()) -> PackedInt32Array:
+## With `goals` (1 per tile that will do) it stops at the nearest goal: every
+## goal at that distance has its steps, tiles farther off may stay UNREACHABLE.
+func distance_field(
+		from: Vector2i, order := PackedInt32Array(), goals := PackedByteArray()
+) -> PackedInt32Array:
 	var n := map.size
 	var dist := PackedInt32Array()
 	dist.resize(n * n)
@@ -362,8 +366,11 @@ func distance_field(from: Vector2i, order := PackedInt32Array()) -> PackedInt32A
 	var head := 0
 	var tail := 1
 	var walk := _walk
+	var has_goals := not goals.is_empty()
 	while head < tail:
 		var i := queue[head]
+		if has_goals and goals[i] == 1:
+			break
 		head += 1
 		var x := i % n
 		var y := i / n

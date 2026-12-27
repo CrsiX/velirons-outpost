@@ -276,6 +276,7 @@ func _test_game() -> void:
 	check(not (game.hud.army_page.entries["summoner"] as Control).visible and (game.hud.army_page.entries["archer"] as Control).visible and not (game.hud.village_page.entries["miner"] as Control).visible, "locked units and the miner aren't in the tabs")
 
 	_test_freed_tree_claimant(w, v)
+	_test_goal_search_stops_early(w.pathing, v.center)
 
 	# Finding objects: an Info line, and only then does the hero know about them.
 	var free_t: Treasure = null
@@ -658,6 +659,21 @@ func _test_freed_tree_claimant(w: World, v: Village) -> void:
 	seeker.free()
 	check(tree != none and while_claimed != tree and once_freed == tree,
 			"a claimed tree is passed over until its claimant is gone (%s, %s, %s)" % [tree, while_claimed, once_freed])
+
+
+## A search with a goal (World.find_tree) gives the goal the steps the full
+## search gives it and leaves the land beyond alone.
+func _test_goal_search_stops_early(p: Pathing, from: Vector2i) -> void:
+	var order := PackedInt32Array()
+	var steps := p.distance_field(from, order)
+	var goal := order[order.size() / 10]
+	var goals := PackedByteArray()
+	goals.resize(steps.size())
+	goals[goal] = 1
+	var seen := PackedInt32Array()
+	var bounded := p.distance_field(from, seen, goals)
+	check(bounded[goal] == steps[goal] and seen.size() < order.size() / 2,
+			"a search with a goal stops there (%d steps, %d of %d tiles)" % [bounded[goal], seen.size(), order.size()])
 
 
 ## The village's walking distances follow a solid map object that goes: a

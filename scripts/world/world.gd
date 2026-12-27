@@ -670,14 +670,21 @@ func release_tree(t: Vector2i, who: Node) -> void:
 ## Closest explored, unclaimed tree to `from` within `radius` tiles that has a
 ## walkable tile next to it. Returns {tree, stand} or {} if none.
 func find_tree(from: Vector2i, radius: float, who: Node) -> Dictionary:
-	var dist := pathing.distance_field(from)
-	var best := {}
-	var best_d := Pathing.UNREACHABLE
+	var village_id := maxi(0, FogLayer.observer_village(who))
+	# Every tile to chop from (`stands`, marked in `goals`) and, at the same
+	# index, its tree.
+	var trees: Array[Vector2i] = []
+	var stands: Array[Vector2i] = []
+	var goals := PackedByteArray()
+	goals.resize(map.size * map.size)
 	var r := int(ceil(radius))
 	for dy in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var t := from + Vector2i(dx, dy)
-			if not is_tree(t) or not fog.is_explored_by(maxi(0, FogLayer.observer_village(who)), t) or Vector2(t).distance_to(Vector2(from)) > radius:
+			if (
+					not is_tree(t) or not fog.is_explored_by(village_id, t)
+					or Vector2(t).distance_to(Vector2(from)) > radius
+			):
 				continue
 			var claimant_id: int = _tree_claims.get(t, 0)
 			if is_instance_id_valid(claimant_id) and claimant_id != who.get_instance_id():
@@ -687,10 +694,20 @@ func find_tree(from: Vector2i, radius: float, who: Node) -> Dictionary:
 					var st := t + Vector2i(nx, ny)
 					if st == t or not pathing.is_walkable(st):
 						continue
-					var d := dist[map.index(st)]
-					if d < best_d:
-						best_d = d
-						best = {"tree": t, "stand": st}
+					trees.append(t)
+					stands.append(st)
+					goals[map.index(st)] = 1
+	if stands.is_empty():
+		return {}
+	# Walks no farther than the nearest stand, however long the way round to it.
+	var dist := pathing.distance_field(from, PackedInt32Array(), goals)
+	var best := {}
+	var best_d := Pathing.UNREACHABLE
+	for i in stands.size():
+		var d := dist[map.index(stands[i])]
+		if d < best_d:
+			best_d = d
+			best = {"tree": trees[i], "stand": stands[i]}
 	return best
 
 
