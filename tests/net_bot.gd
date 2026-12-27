@@ -175,6 +175,12 @@ func _host() -> void:
 	check(ready and Net.can_start(), "it gets ready: the host can start")
 	check(Net.start_game(), "the host starts the game")
 	check(Net.join_decision(Net.PROTOCOL, "Latecomer") == "The game has already started", "no late joining once started")
+	# The client drops out while we build the level, and comes back at once.
+	var back := await wait_until(func() -> bool: return _client_id() not in [-1, cid])
+	check(back and Net.game == null, "the client is back before our level is built")
+	if not back:
+		return
+	cid = _client_id()
 	var loaded := await wait_until(func() -> bool: return Net.game != null and Net.players[cid]["loaded"])
 	check(loaded, "the client loaded the level")
 	if not loaded:
@@ -766,8 +772,15 @@ func _client() -> void:
 	var watch := func() -> void: bar[0] = maxf(bar[0], Loading.value() if Loading.active else 0.0)
 	get_tree().process_frame.connect(watch)
 	Net.set_ready(true)
+	check(await wait_until(func() -> bool: return Loading.active), "the host starts: our start screen shows")
+	# Out and back in while the host still builds its level.
+	Net.leave()
+	bar[0] = 0.0
+	check(Net.join("%s:%d" % [g["address"], g["port"]], CLIENT_NAME, 0) == "", "dropped out, joining again")
+	var held := await wait_until(func() -> bool: return Loading.active)
+	check(held and Net.game == null and not Net.in_game, "let back in: the start screen again, until the host has the map")
 	var started := await wait_until(func() -> bool: return Net.game != null and Net.game.is_client)
-	check(started, "the host starts: we get the map and the level")
+	check(started, "the host has built its level: we get the map and the level")
 	if not started:
 		return
 	check(await wait_until(func() -> bool: return Net.go_received and not Loading.active, 30.0), "the host says go: our start screen fades in too")

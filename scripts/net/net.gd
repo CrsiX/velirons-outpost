@@ -414,6 +414,11 @@ func _hello(proto: int, p_name: String, color: int) -> void:
 		p["online"] = true
 		p["loaded"] = false
 		players[id] = p
+		if game == null:
+			# The level is still being built: the start screen, as everyone
+			# has it; host_game_ready sends the map.
+			_starting.rpc_id(id, Loading.value() >= 0.0)
+			return
 		game.log_all(EventLog.Level.INFO, "%s is back" % p["name"])
 		game.sound_all("joined", 0.0, village_of_peer(id))
 		_send_start(id)

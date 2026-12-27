@@ -560,7 +560,8 @@ How the UI uses this, by what the player needs to see:
   enemies still come. The same player can **rejoin** by joining with the same
   village name and gets the village back: the host sends the setup and map
   again, then a full snapshot. This is not a new player, so it isn't late
-  joining.
+  joining. Back while the host still builds its level, they wait on the start
+  screen like everyone else (§3.3) and get the setup and map with them.
 - **Host leaves or drops:** the game ends for everyone. No host migration.
   A dedicated server never leaves on its own while a game runs; with nobody
   online it ends only after its idle timeout (docs/server-design.md §5.2).
