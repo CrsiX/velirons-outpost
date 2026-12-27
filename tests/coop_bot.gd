@@ -232,6 +232,7 @@ func _test_villages() -> void:
 	Sfx.played.connect(func(s: String) -> void: heard.append(s))
 	game.waves.countdown = 99999.0
 	game.waves.hold = true
+	_test_visit_tile(vs)
 	Engine.time_scale = 4.0
 
 	check(vs.size() == 3 and game.map.size == Config.map_size(3), "3 villages on a %dx%d map" % [game.map.size, game.map.size])
@@ -372,6 +373,68 @@ func _test_villages() -> void:
 		v2.population.kill(c, "in a test")
 	await frames(2)
 	check(game.game_over, "when the last village falls, the game is lost")
+
+
+## Where a village's people walk to for an object nobody can stand on: the tile
+## around it nearest on foot from their own village, never one closed in.
+func _test_visit_tile(vs: Array[Village]) -> void:
+	var pathing := game.world.pathing
+	var at := _open_spot_between(vs[0].center, vs[2].center)
+	check(at.x >= 0, "open ground for the visit check")
+	if at.x < 0:
+		return
+	var sack := game.world.add_dropped_loot(at, {"gold": 5})
+	check(sack.visit_tile(vs[0]) == at, "a sack one can stand on is walked onto")
+	pathing.set_solid(at, true)
+	var around := _around(at)
+	for v in vs:
+		var dist := game.world.village_distance(v)
+		var nearest := Pathing.UNREACHABLE
+		for t in around:
+			nearest = mini(nearest, dist[game.map.index(t)])
+		var got := sack.visit_tile(v)
+		check(around.has(got) and dist[game.map.index(got)] == nearest,
+				"%s's people walk to its side nearest them (%s, sack at %s)" % [v.village_name, got, at])
+	# The side facing the first village, closed in by solid tiles.
+	var pocket := around[0]
+	var centre := Vector2(vs[0].center)
+	for t in around:
+		if Vector2(t).distance_to(centre) < Vector2(pocket).distance_to(centre):
+			pocket = t
+	var walls := _around(pocket)
+	for t in walls:
+		pathing.set_solid(t, true)
+	for v in vs:
+		var got := sack.visit_tile(v)
+		check(pathing.is_walkable(pocket) and got != pocket and pathing.can_reach(v.center, got),
+				"%s's people don't head for the closed-in side (%s, closed in: %s)" % [v.village_name, got, pocket])
+	for t in walls:
+		pathing.set_solid(t, false)
+	game.world.remove_map_object(sack)
+
+
+## The middle of 5x5 free tiles that can be walked to, as much between `a` and
+## `b` as there is (so their sides of it differ), or (-1, -1).
+func _open_spot_between(a: Vector2i, b: Vector2i) -> Vector2i:
+	var map := game.map
+	var best := Vector2i(-1, -1)
+	var best_d := INF
+	for y in range(2, map.size - 2):
+		for x in range(2, map.size - 2):
+			var t := Vector2i(x, y)
+			var d := Vector2(t).distance_to(Vector2(a)) + Vector2(t).distance_to(Vector2(b))
+			if d < best_d and Building.footprint(t, 5).all(func(p: Vector2i) -> bool:
+					return game.world.pathing.can_reach(a, p) and map.building_at(p) == null and not map.in_village(p)):
+				best_d = d
+				best = t
+	return best
+
+
+## The eight tiles around `t`.
+func _around(t: Vector2i) -> Array[Vector2i]:
+	var out := Building.footprint(t, 3)
+	out.erase(t)
+	return out
 
 
 ## The town hall's last stand in co-op (docs/village-design.md §3b): the others

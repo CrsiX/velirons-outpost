@@ -51,21 +51,21 @@ func is_solid() -> bool:
 	return false
 
 
-## Tile the hero (or a miner) walks to: next to it if the object is solid.
-func visit_tile() -> Vector2i:
-	if not is_solid() and game.world.pathing.is_walkable(tile):
+## Tile the hero (or a villager) of `v` (null: the local player's village) walks
+## to: its own, or, where nobody from the village can walk to that one, the one
+## around it with the shortest way from there. Its own too if none can be reached.
+func visit_tile(v: Village = null) -> Vector2i:
+	var dist := game.world.village_distance(v)
+	if dist[game.map.index(tile)] < Pathing.UNREACHABLE:
 		return tile
 	var best := tile
-	var best_d := INF
+	var best_d := Pathing.UNREACHABLE
 	for t in tiles():
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				var p := t + Vector2i(dx, dy)
-				if tiles().has(p) or not game.world.pathing.is_walkable(p):
-					continue
-				var d := Vector2(p).distance_to(Vector2(game.map.villages[0]["center"]))
-				if d < best_d:
-					best_d = d
+				if game.map.in_bounds(p) and dist[game.map.index(p)] < best_d:
+					best_d = dist[game.map.index(p)]
 					best = p
 	return best
 

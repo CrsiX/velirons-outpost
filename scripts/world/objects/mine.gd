@@ -15,7 +15,7 @@ func display_name() -> String:
 
 
 ## The walkable tile in front of the mine (where the miner goes in).
-func visit_tile() -> Vector2i:
+func visit_tile(_v: Village = null) -> Vector2i:
 	return data.get("front", tile)
 
 

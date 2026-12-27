@@ -185,7 +185,7 @@ func _pick_sack() -> bool:
 			continue  # (an item waits until the armoury has room)
 		if not _safe_at(t.tile):
 			continue
-		if w.head_out(t.visit_tile()):
+		if w.head_out(t.visit_tile(w.village)):
 			sack = t
 			t.claimed_by = w
 			return true

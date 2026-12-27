@@ -80,13 +80,13 @@ func _pick_task() -> bool:
 	# The first one she can walk to (paths only for as many as needed).
 	var best: MapObject = null
 	for c in cands:
-		if not w.find_way(w.current_tile(), (c[2] as MapObject).visit_tile()).is_empty():
+		if not w.find_way(w.current_tile(), (c[2] as MapObject).visit_tile(v)).is_empty():
 			best = c[2]
 			break
 	if best == null:
 		_look = 3.0  # (nothing reachable: look again a bit later)
 		return false
-	if not w.head_out(best.visit_tile()):
+	if not w.head_out(best.visit_tile(v)):
 		return false
 	obj = best
 	obj.set("claimed_by", w)
@@ -120,7 +120,10 @@ func site_blocked(o: MapObject) -> bool:
 	for id in b.enemy_ids:
 		if is_instance_id_valid(id):
 			var e := instance_from_id(id) as Enemy
-			if e != null and not e.dead and e.grid_pos.distance_to(Vector2(o.visit_tile())) < Config.EVADE_RADIUS + 1.0:
+			if (
+					e != null and not e.dead
+					and e.grid_pos.distance_to(Vector2(o.visit_tile(w.village))) < Config.EVADE_RADIUS + 1.0
+			):
 				b.until = w.game.clock + Config.EXPLORE_SITE_RETRY
 				return true
 	_blocked_sites.erase(key)
