@@ -489,7 +489,7 @@ func _play_through() -> void:
 
 ## Every enemy of the waves dies (with `kill_camps`, the camps' guards too).
 func _kill_wave() -> void:
-	for e: Enemy in get_tree().get_nodes_in_group("enemies"):
+	for e: Enemy in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e.given_name != "" and (e.given_name == spare or (unseen.has(e.given_name) and not sc.mark.has(e.given_name))):
 			continue
 		if spare_kinds.has(e.kind) or spare_kinds.any(func(k: String) -> bool: return k.ends_with("*") and e.kind.begins_with(k.trim_suffix("*"))):
@@ -1280,7 +1280,7 @@ func _scenario_4() -> void:
 	var coins := false
 	var t := 0.0
 	while not game.waves.all_done() and not game.game_over and t < 1500.0:
-		for e: Enemy in get_tree().get_nodes_in_group("enemies"):
+		for e: Enemy in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if e.kind == "crab" and game.map.is_water(e.home_tile):
 				crab_water = true
 			if e.kind in ["crab", "siren"] and not (e.behavior is CampBehavior) and not game.map.is_water(e.home_tile) and not from_edge.has(e.label()):  # (a camp's guards come from no edge)
@@ -1512,7 +1512,7 @@ func _scenario_5() -> void:
 	var scenes := 0
 	var t := 0.0
 	while not sc.mark.has("held") and not game.game_over and t < 1500.0:
-		for e: Enemy in get_tree().get_nodes_in_group("enemies"):
+		for e: Enemy in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			legion = legion or e.kind == "legion_footman"
 			if e.given_name != "":
 				captains[e.given_name] = true
@@ -1911,7 +1911,11 @@ func _scenario_8() -> void:
 	await frames(2)
 	var c1 := crypts[0] as MonsterLair
 	check(c1.awake and c1.alive().size() == 4 and c1.alive().any(func(e: Enemy) -> bool: return e.kind == "vampire"), "wave 1 wakes the first crypt, with its guards")
-	check(await wait_until(func() -> bool: return get_tree().get_nodes_in_group("enemies").any(func(e: Node) -> bool: return (e as Enemy).home_tile == c1.door() and not ((e as Enemy).behavior is CampBehavior)), 30.0), "its monsters come out of it with the wave")
+	check(
+			await wait_until(func() -> bool:
+				return get_tree().get_nodes_in_group(Groups.ENEMIES).any(func(e: Node) -> bool:
+					return (e as Enemy).home_tile == c1.door() and not ((e as Enemy).behavior is CampBehavior)), 30.0),
+			"its monsters come out of it with the wave")
 	guard.start()
 	var offer := false
 	var rurik := false
@@ -2079,7 +2083,7 @@ func _s9_why() -> String:
 	var sack = sc.mark.get("sack")
 	var lev := sc.named_enemy("Leviathan")
 	var near := ""
-	for e: Enemy in get_tree().get_nodes_in_group("enemies"):
+	for e: Enemy in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e.grid_pos.distance_to(h.grid_pos) < 8.0:
 			near += " %s%s at %s" % [e.kind, " (camp)" if e.behavior is CampBehavior else "", str(e.current_tile())]
 	return " (processing %s, at_home %s, next %s; hero speed %.2f, paused %s, speed %.1f, scene %s; held by %s; near:%s; forced %s, path %d/%d to %s, home %s; hero at %s, mode %d, %s, evading %s, hp %d; sack %s; leviathan %s)" % [str(h.is_processing()), str(h.at_home), str(h.path.slice(maxi(h.path_index - 1, 0), h.path_index + 2)), h.speed, str(get_tree().paused), Engine.time_scale, ("\"%s\"" % sc.cutscene.line) if sc.cutscene else "-", "%s at %s, dead %s" % [h.held_by.kind, str(h.held_by.current_tile()), str(h.held_by.dead)] if is_instance_valid(h.held_by) else "-", near, str(h.is_forced()), h.path_index, h.path.size(), str(h.path[-1]) if h.path.size() > 0 else "-", str(h.home()), str(h.current_tile()), h.mode, h.status(), str(h.evading), int(h.hp),
@@ -2306,7 +2310,7 @@ func _s9_rescued() -> void:
 	check(not near.is_empty() and near[0].kind == "octopus_arm" and (near[0].behavior as ArmBehavior).holding and p.held_by == near[0],
 		"towers go for the arm holding him first, not the octopus (%s)" % str(near.map(func(e: Enemy) -> String: return e.kind)))
 	var cut_arms := func() -> void:
-		for e in get_tree().get_nodes_in_group("enemies"):
+		for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if (e as Enemy).kind == "octopus_arm":
 				kill(e, h)
 	var first_id: int = p.held_by.get_instance_id()  # (an id: the arm is freed once cut)
@@ -2374,7 +2378,10 @@ func _s9_rescued() -> void:
 	await _s9_waves_to(_s9().LEGION_WAVES[0])
 	await _through_scene()
 	check(sc.mark.has("unsealed") and not ab.sealed and ab.seal_hp > 0.0 and _s9()._relic_at(sc) == "crypt", "the Legion beaten: the priests unseal the crypt")
-	check(not get_tree().get_nodes_in_group("enemies").any(func(e: Node) -> bool: return (e as Enemy).kind.begins_with("legion_")), "no Legion in the waves after")
+	check(
+			not get_tree().get_nodes_in_group(Groups.ENEMIES).any(
+					func(e: Node) -> bool: return (e as Enemy).kind.begins_with("legion_")),
+			"no Legion in the waves after")
 
 	print("-- scenario 9: the crypt and the leviathan")
 	await wait_until(func() -> bool: return not game.waves.in_progress(), 120.0)
@@ -2759,7 +2766,7 @@ func _scenario_10() -> void:
 			if sc.cutscene.steps.any(func(s: Dictionary) -> bool: return s.has("choices")):
 				demand = true
 			await _through_scene(1)
-		for e in get_tree().get_nodes_in_group("enemies"):
+		for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			var en := e as Enemy
 			torben = torben or en.given_name == "Torben"
 			lysa = lysa or en.given_name == "Lysa"
@@ -2796,7 +2803,7 @@ func _scenario_10() -> void:
 				if is_instance_valid(stop):
 					kill(stop)
 				# (a wave enemy that came near meanwhile would hold it too: clear the road of those as well)
-				for e in game.get_tree().get_nodes_in_group("enemies"):
+				for e in game.get_tree().get_nodes_in_group(Groups.ENEMIES):
 					var en := e as Enemy
 					if is_instance_valid(en) and not en.dead and not en.wild() and en.grid_pos.distance_to(cv.grid_pos()) <= ScenarioCaravan.GO + 1.0:
 						kill(en)

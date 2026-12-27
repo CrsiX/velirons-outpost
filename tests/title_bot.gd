@@ -203,7 +203,7 @@ func _scene(i: int) -> void:
 	while t < 10.0:  # (game seconds; the scene lasts duration x speed)
 		await get_tree().process_frame
 		t += get_process_delta_time()
-		for e in get_tree().get_nodes_in_group("enemies"):
+		for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if not ((e as Enemy).behavior is CampBehavior):  # (monster camps' guards stay home)
 				seen[(e as Enemy).kind] = true
 	for k in kinds:

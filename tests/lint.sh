@@ -6,7 +6,7 @@
 # that every uid an [ext_resource] names is its target's own
 # (tests/check_uid_refs.py),
 # that no game or tool script compares a kind or a civilian role with a
-# quoted id, and that
+# quoted id, that no group call passes a quoted group name, and that
 # nothing uses an engine class the stripped engine leaves out
 # (tests/check_engine_classes.py).
 #
@@ -161,6 +161,14 @@ if [ ${#kind_paths[@]} -gt 0 ]; then
 		done <<< "$kind_hits"
 		rc=1
 	fi
+fi
+
+# No quoted name in a group call (`is_in_group("enemies")`): the Groups
+# constants make a misspelt group a parse error (scripts/core/groups.gd).
+group_re='(_in_group|add_to_group|remove_from_group|call_group[a-z_]*)\([[:space:]]*&?"'
+if grep -rnE --include='*.gd' "$group_re" "${paths[@]}" >&2; then
+	echo "a quoted group name in the calls above; use a Groups constant (gdscript-style.md, static typing)" >&2
+	rc=1
 fi
 
 # Engine classes cut from the stripped engine (build_conf/): they fail only

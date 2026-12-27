@@ -64,8 +64,8 @@ func setup(p_game: Game, p_home: Vector2i, spawn_tile: Vector2i, p_hp: float, p_
 	UnitFx.add_halo(sprite, game, func() -> Vector2: return grid_pos)
 	UnitFx.add_cry_mark(sprite, game, func() -> Object: return self)
 	set_grid_pos(Vector2(spawn_tile))
-	add_to_group("summons")
-	add_to_group("melee_defenders")
+	add_to_group(Groups.SUMMONS)
+	add_to_group(Groups.MELEE_DEFENDERS)
 	add_to_group(Groups.OBSERVERS)
 	# Rise out of the ground.
 	sprite.scale = Vector2(0.5, 0.1)
@@ -136,7 +136,7 @@ func _pick_target() -> void:
 		target = held_by as Enemy  # an octopus's arm holds it: it fights the arm
 		return
 	var seen: Array = []
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.dead or not _can_hit(e):
 			continue
@@ -250,7 +250,7 @@ func _explode() -> void:
 	var r := sm.explode_radius
 	var dmg := damage * share * (1.0 + Combat.holy_bonus(game, grid_pos))
 	var hit := 0
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if not e.dead and e.targetable() and e.grid_pos.distance_to(grid_pos) <= r:
 			e.take_damage(dmg, self, category())
@@ -265,8 +265,8 @@ func crumble() -> void:
 	if dead:
 		return
 	dead = true
-	remove_from_group("summons")
-	remove_from_group("melee_defenders")
+	remove_from_group(Groups.SUMMONS)
+	remove_from_group(Groups.MELEE_DEFENDERS)
 	remove_from_group(Groups.OBSERVERS)
 	died.emit(self)
 	var tw := create_tween().set_parallel()

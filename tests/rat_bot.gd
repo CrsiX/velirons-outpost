@@ -48,7 +48,7 @@ func _run() -> void:
 ## A rat (or `kind`) standing on `at`, walking the road from there.
 func spawn(kind: String, at: Vector2, hp_scale: float = 1.0) -> Enemy:
 	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": hp_scale, "village": game.player_village})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	if e.behavior is RatBehavior:
 		(e.behavior as RatBehavior)._to_road(e)
@@ -56,7 +56,7 @@ func spawn(kind: String, at: Vector2, hp_scale: float = 1.0) -> Enemy:
 
 
 func rats() -> Array:
-	return get_tree().get_nodes_in_group("enemies").filter(func(e) -> bool: return e.kind == "rat" and not e.dead)
+	return get_tree().get_nodes_in_group(Groups.ENEMIES).filter(func(e) -> bool: return e.kind == "rat" and not e.dead)
 
 
 # --- config ---------------------------------------------------------------------------------
@@ -298,7 +298,9 @@ func _test_villagers() -> void:
 	check(game.population.count("explorer") == 0, "with the whole map revealed, nobody starts as an explorer")
 	ensure_role("explorer")
 	var ex: Civilian = v.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "explorer")[0]
-	check(is_equal_approx(ex.max_hp(), Config.CIVILIAN_HP) and ex.is_in_group("villagers"), "villagers have %.0f HP" % Config.CIVILIAN_HP)
+	check(
+			is_equal_approx(ex.max_hp(), Config.CIVILIAN_HP) and ex.is_in_group(Groups.VILLAGERS),
+			"villagers have %.0f HP" % Config.CIVILIAN_HP)
 	ex.set_process(false)
 	ex.at_home = false
 	ex.visible = true

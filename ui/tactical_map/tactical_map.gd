@@ -557,7 +557,7 @@ func _ours(n: Node) -> bool:
 ## their own colours.
 func _draw_people() -> void:
 	var r := _dot_radius()
-	for n in get_tree().get_nodes_in_group("villagers"):
+	for n in get_tree().get_nodes_in_group(Groups.VILLAGERS):
 		var c := n as Civilian
 		if c == null or c is Hero or c.dead or not c.visible or c.at_home or c.inside_walls():
 			continue
@@ -565,7 +565,7 @@ func _draw_people() -> void:
 			draw_circle(_grid_screen(c.grid_pos), r * 0.8, Config.TACTICAL_MAP_VILLAGER)
 		elif _watched(c.current_tile()):
 			draw_circle(_grid_screen(c.grid_pos), r * 0.8, Config.TACTICAL_MAP_ALLY_VILLAGER)
-	for group in ["field_units", "summons"]:
+	for group: StringName in [Groups.FIELD_UNITS, Groups.SUMMONS]:
 		for n in get_tree().get_nodes_in_group(group):
 			var u := n as Unit
 			if u == null or not u.visible or ("dead" in u and u.get("dead")):
@@ -574,7 +574,7 @@ func _draw_people() -> void:
 				draw_circle(_grid_screen(u.grid_pos), r, Config.TACTICAL_MAP_UNIT)
 			elif _watched(u.current_tile()):
 				draw_circle(_grid_screen(u.grid_pos), r, Config.TACTICAL_MAP_ALLY_UNIT)
-	for n in get_tree().get_nodes_in_group("heroes"):
+	for n in get_tree().get_nodes_in_group(Groups.HEROES):
 		var h := n as Hero
 		if h == null or h.village == game.player_village or h.dead or not _watched(h.current_tile()):
 			continue
@@ -593,7 +593,7 @@ func _hero_mark(p: Vector2, col: Color) -> void:
 ## The enemies the map shows: alive, in sight, on land the village watches.
 func shown_enemies() -> Array[Enemy]:
 	var out: Array[Enemy] = []
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := n as Enemy
 		if e != null and not e.dead and e.visible and not (e.water != null and e.water.state == EnemyWater.Dive.DOWN) and _watched(e.current_tile()):
 			out.append(e)
@@ -634,7 +634,7 @@ func _draw_hp_bars() -> void:
 				if _seated(post, i) and u.hp < u.max_hp():
 					_hp_bar(_slot_point(post, i), u.hp / u.max_hp(), _dot_radius(0.8) * (SLOT_GAP - 0.6) / _hp_width(), 1.3)
 	if is_on("units"):
-		for n in get_tree().get_nodes_in_group("field_units"):
+		for n in get_tree().get_nodes_in_group(Groups.FIELD_UNITS):
 			var so := n as Soldier
 			if so != null and so.visible and so.unit != null and _ours(so) and so.unit.hp < so.unit.max_hp():
 				_hp_bar(_grid_screen(so.grid_pos), so.unit.hp / so.unit.max_hp())

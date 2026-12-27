@@ -152,13 +152,13 @@ func _bench_hero(on: bool) -> void:
 	var h := game.hero
 	h.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 	if on:
-		h.remove_from_group("melee_defenders")
+		h.remove_from_group(Groups.MELEE_DEFENDERS)
 	else:
-		h.add_to_group("melee_defenders")
+		h.add_to_group(Groups.MELEE_DEFENDERS)
 
 
 func clear_enemies() -> void:
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		kill(e)
 	await frames(3)
 

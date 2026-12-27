@@ -46,7 +46,7 @@ func _process(delta: float) -> void:
 		return
 	var here := grid_pos()
 	var reach := GO if halted else HALT
-	halted = game.get_tree().get_nodes_in_group("enemies").any(func(e: Node) -> bool:
+	halted = game.get_tree().get_nodes_in_group(Groups.ENEMIES).any(func(e: Node) -> bool:
 		return not (e as Enemy).dead and not (e as Enemy).wild() and (e as Enemy).grid_pos.distance_to(here) <= reach)
 	if halted != _was_halted:
 		_was_halted = halted

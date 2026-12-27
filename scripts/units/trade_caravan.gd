@@ -73,8 +73,9 @@ func init_cart(p_game: Game, p_market: Market, p_trip: Trip, p_cargo: Dictionary
 	hp = max_hp
 	speed = MarketData.instance().caravan_speed
 	_init_sprite(art_for(trip, village))
-	add_to_group("trade_caravans")
-	add_to_group("villagers")  # (enemies in reach hit it: is_exposed, take_damage)
+	add_to_group(Groups.TRADE_CARAVANS)
+	# Enemies in reach hit it: is_exposed, take_damage.
+	add_to_group(Groups.VILLAGERS)
 	if trip != Trip.INCOMING:
 		add_to_group(Groups.OBSERVERS)
 
@@ -152,8 +153,8 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 func _destroyed(source) -> void:
 	hp = 0.0
 	dead = true
-	remove_from_group("villagers")
-	remove_from_group("trade_caravans")
+	remove_from_group(Groups.VILLAGERS)
+	remove_from_group(Groups.TRADE_CARAVANS)
 	var what := _cargo_text()
 	_debug("destroyed at %s (%s%s)" % [str(current_tile()), trip_name(), ", returning" if returning else ""])
 	_log_owner(EventLog.Level.IMPORTANT, "%s destroyed by %s%s" % [label().capitalize(), game.who(source), (": %s left as salvage" % what) if what != "" else ""])
@@ -264,7 +265,7 @@ func _process(delta: float) -> void:
 static func first_block(p_game: Game, v: Village, p: PackedVector2Array, from: int, to: int, guild := false) -> int:
 	var r := MarketData.instance().blocked_radius
 	var foes: Array[Vector2] = []
-	for node in p_game.get_tree().get_nodes_in_group("enemies"):
+	for node in p_game.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.dead or not e.scary() or e.behavior is CampBehavior:
 			continue
@@ -402,8 +403,8 @@ func _home_to_nothing() -> void:
 func _vanish() -> void:
 	dead = true
 	set_process(false)
-	remove_from_group("villagers")
-	remove_from_group("trade_caravans")
+	remove_from_group(Groups.VILLAGERS)
+	remove_from_group(Groups.TRADE_CARAVANS)
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(queue_free)

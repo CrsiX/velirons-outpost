@@ -735,7 +735,7 @@ func _pick_enemy() -> Enemy:
 	# what is within her sight on her way back.
 	var out_far := grid_pos.distance_to(centre) > data.leash
 	var found: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.is_faded() or not e.hurt_by(weapon_category()):
 			continue  # (a ghost: faded, or her weapon can't hurt it)
@@ -771,7 +771,7 @@ func _pick_enemy() -> Enemy:
 	# Last priority: rats on her village's farms, however far out (no leash).
 	var rat: Enemy = null
 	var best_d := INF
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if not e.targetable() or not (e.behavior is RatBehavior):
 			continue
@@ -1357,7 +1357,7 @@ func _land_blow(foe: Enemy, dmg: float) -> void:
 	var circle := worn_with(&"circle_radius")
 	if circle != null:
 		hits.clear()
-		for node in get_tree().get_nodes_in_group("enemies"):
+		for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			var e := node as Enemy
 			if e.grid_pos.distance_to(grid_pos) <= circle.circle_radius and e.hurt_by(cat) and can_hit(e) and (reaches_flyers() or not e.flies() or e == foe):
 				hits.append([e, dmg * circle.circle_share])
@@ -1399,7 +1399,7 @@ func _behind(foe: Enemy, reach: float) -> Enemy:
 	var spot := foe.grid_pos + dir
 	var best: Enemy = null
 	var best_d := reach
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e == foe or not e.hurt_by(weapon_category()) or not can_hit(e) or (e.flies() and not reaches_flyers()):
 			continue

@@ -412,7 +412,7 @@ func _foe_spot(game: Game, post: BenchPost) -> Vector2:
 ## An enemy with plenty of HP that does nothing.
 func _still(game: Game, v: Village, kind: String, at: Vector2) -> Enemy:
 	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": 1000.0, "village": v})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_process(false)
 	e.set_grid_pos(at)
 	return e
@@ -720,7 +720,7 @@ func _client_good_drop(game: Game, mine: Village) -> void:
 func _client_rider() -> void:
 	var seen: Array[Enemy] = []
 	var found := await wait_until(func() -> bool:
-		for e: Enemy in get_tree().get_nodes_in_group("enemies"):
+		for e: Enemy in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if e.kind == &"goblin_raider" and e.is_mounted():
 				seen.append(e)
 				return true
@@ -735,7 +735,7 @@ func _client_rider() -> void:
 	var at := rider.grid_pos + WILD_FOE
 	var aims: Array = []
 	var wild := await wait_until(func() -> bool:
-		for e: Enemy in get_tree().get_nodes_in_group("enemies"):
+		for e: Enemy in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if e.kind == WILD_KIND and e.grid_pos.distance_to(at) < 1.0:
 				aims.append(e.target_village.id if e.target_village != null else -1)
 				return true

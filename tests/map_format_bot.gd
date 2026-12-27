@@ -568,7 +568,9 @@ func _play_loaded() -> void:
 	var started := await wait_until(func() -> bool: return game.waves.wave == 1 and game.waves.enemies_left() > 0, 30.0)
 	check(started, "a wave starts on it")
 	Engine.time_scale = 4.0
-	var near := await wait_until(func() -> bool: return get_tree().get_nodes_in_group("enemies").any(func(e: Enemy) -> bool: return not e.dead and e.grid_pos.distance_to(Vector2(game.player_village.center)) < 12.0), 120.0)
+	var near := await wait_until(func() -> bool:
+		return get_tree().get_nodes_in_group(Groups.ENEMIES).any(func(e: Enemy) -> bool:
+			return not e.dead and e.grid_pos.distance_to(Vector2(game.player_village.center)) < 12.0), 120.0)
 	check(near, "its enemies come down the roads to the village")
 	await _end_game()
 
@@ -648,7 +650,10 @@ func _play_ownerless(m: MapData) -> void:
 	game.waves.countdown = 0.5
 	check(await wait_until(func() -> bool: return game.waves.wave == 1 and game.waves.enemies_left() > 0, 30.0), "a wave starts")
 	await frames(5)
-	check(get_tree().get_nodes_in_group("enemies").all(func(e: Enemy) -> bool: return e.target_village == v or e.behavior is CampBehavior), "its enemies all go for the played village")
+	check(
+			get_tree().get_nodes_in_group(Groups.ENEMIES).all(
+					func(e: Enemy) -> bool: return e.target_village == v or e.behavior is CampBehavior),
+			"its enemies all go for the played village")
 	await _end_game()
 
 

@@ -208,7 +208,7 @@ func apply_net_state(st: Dictionary) -> void:
 ## Our trade caravans on the road (to the edge or a buyer, or coming back).
 func caravans_out() -> Array[TradeCaravan]:
 	var out: Array[TradeCaravan] = []
-	for n in get_tree().get_nodes_in_group("trade_caravans"):
+	for n in get_tree().get_nodes_in_group(Groups.TRADE_CARAVANS):
 		var tc := n as TradeCaravan
 		if tc.market == self and not tc.dead and tc.trip != TradeCaravan.Trip.INCOMING:
 			out.append(tc)
@@ -217,7 +217,7 @@ func caravans_out() -> Array[TradeCaravan]:
 
 ## The guild's caravan on its way here, or null.
 func incoming() -> TradeCaravan:
-	for n in get_tree().get_nodes_in_group("trade_caravans"):
+	for n in get_tree().get_nodes_in_group(Groups.TRADE_CARAVANS):
 		var tc := n as TradeCaravan
 		if tc.market == self and not tc.dead and tc.trip == TradeCaravan.Trip.INCOMING:
 			return tc

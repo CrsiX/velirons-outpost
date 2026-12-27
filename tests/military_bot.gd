@@ -49,14 +49,14 @@ func find_spot(kind: String, near: Vector2i) -> Vector2i:
 ## An enemy standing still at `at` (grid), with `hp_scale` x its HP.
 func spawn_dummy(kind: String, at: Vector2, hp_scale: float) -> Enemy:
 	game.waves._spawn({"kind": kind, "spawn": far, "hp_scale": hp_scale})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.speed = 0.0
 	e.set_grid_pos(at)
 	return e
 
 
 func clear_enemies() -> void:
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e.behavior is GhostBehavior:
 			e.vanish()  # (a faded ghost takes no damage)
 		else:
@@ -740,7 +740,10 @@ func _test_effects() -> void:
 	var sbeh: SummonerBehavior = su.behavior
 	var summoned_out := await wait_until(func() -> bool: return su.out and not sbeh.summons.is_empty(), 30.0)
 	check(summoned_out, "an enemy near: it goes out and summons")
-	check(is_instance_valid(su.walker) and su.walker.is_in_group("melee_defenders") and not su.has_stat(MilitaryData.Stat.DAMAGE), "out there enemies can attack it; it has no attack of its own")
+	check(
+			is_instance_valid(su.walker) and su.walker.is_in_group(Groups.MELEE_DEFENDERS)
+			and not su.has_stat(MilitaryData.Stat.DAMAGE),
+			"out there enemies can attack it; it has no attack of its own")
 	# A witch goes for it too, though it never attacks her (no manned tower near).
 	for t in game.world.towers():
 		if t.garrison:

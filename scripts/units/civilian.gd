@@ -70,7 +70,8 @@ func setup(p_game: Game, p_role: StringName) -> void:
 	hp = max_hp()
 	rest_timer = randf_range(0.2, 1.5)
 	add_to_group(Groups.OBSERVERS)
-	add_to_group("villagers")  # (enemies can hurt them; see take_damage)
+	# Enemies can hurt them; see take_damage.
+	add_to_group(Groups.VILLAGERS)
 
 
 func display_name() -> String:
@@ -155,7 +156,7 @@ func _fear() -> float:
 
 
 func _enemy_within(r: float) -> bool:
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var g := node as Enemy
 		if not g.dead and g.scary() and g.grid_pos.distance_to(grid_pos) < r:
 			return true
@@ -203,7 +204,7 @@ func flees_away() -> bool:
 func _away_tile() -> Vector2i:
 	var foes: Array[Vector2] = []
 	var sum := Vector2.ZERO
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var g := node as Enemy
 		if not g.dead and g.scary() and g.grid_pos.distance_to(grid_pos) < 3.0 * Config.FLEE_AWAY_DISTANCE:
 			foes.append(g.grid_pos)
@@ -254,7 +255,7 @@ func _back_to_work() -> void:
 ## our village, so the hero can be sent to attack it even while the fog by it
 ## stays (explorers keep away from camps).
 func _reveal_camps() -> void:
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var g := node as Enemy
 		if g.dead or g.grid_pos.distance_to(grid_pos) >= Config.EVADE_RADIUS or not (g.behavior is CampBehavior):
 			continue

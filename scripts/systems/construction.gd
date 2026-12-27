@@ -307,7 +307,7 @@ func in_danger(site: Building) -> bool:
 	if vid >= 0 and not game.siege.breached(vid):
 		return false
 	var r := Config.BUILD_QUEUE_DANGER_RADIUS
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.dead or not e.scary() or e.grid_pos.distance_to(Vector2(stand)) > r:
 			continue
@@ -347,7 +347,7 @@ func _process(delta: float) -> void:
 
 func _enemy_near(site: Building) -> bool:
 	var r := Config.BUILD_QUEUE_DANGER_RADIUS
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if not e.dead and e.grid_pos.distance_to(Vector2(site.tile)) <= r:
 			return true

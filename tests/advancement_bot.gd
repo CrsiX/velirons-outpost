@@ -657,7 +657,7 @@ func _test_frost_scope(wt: Tower) -> void:
 ## A `kind` (a goblin) standing still at `at` (its process off) that would walk at 1 tile/s.
 func _still_foe(at: Vector2, kind := "goblin") -> Enemy:
 	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	e.process_mode = Node.PROCESS_MODE_DISABLED
 	e.speed = 1.0
@@ -670,7 +670,7 @@ func _two_foes(t: Tower) -> Array:
 	var out: Array = []
 	for kind in ["goblin", "orc"]:
 		game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v})
-		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		var at := Vector2(t.tile) + (Vector2(-1.0, -1.0) if kind == "goblin" else Vector2(-1.5, -1.5))
 		e.set_grid_pos(at)
 		e.speed = 0.0

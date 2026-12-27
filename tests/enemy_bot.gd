@@ -10,6 +10,8 @@ extends "res://tests/bot_base.gd"
 const SEED := 778
 ## Where _test_move_trace writes its trace (removed after).
 const MOVE_TRACE := "user://enemy_bot_moves.jsonl"
+## The group of the enemies _client_copy makes.
+const CLIENT_COPIES := &"client_copies"
 
 var logs: Array[String] = []
 ## Levels of the "raised from the dead" log lines.
@@ -68,7 +70,7 @@ func _run() -> void:
 ## village; else it stands still.
 func spawn(kind: String, at: Vector2, hp_scale: float = 1.0, walk: bool = false) -> Enemy:
 	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": hp_scale, "village": game.player_village})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	if walk:
 		var road := game.world.pathing.nearest_road(Vector2i(at.round()))
@@ -426,7 +428,8 @@ func _test_necromancer() -> void:
 	await wait((EnemyData.find(&"necromancer") as NecromancerData).cast_time * 0.6)
 	check(game.corpses.corpses.has(c), "slowly: nothing rises before its cast time is up")
 	var risen := await wait_until(when_gone(c, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), 10.0)
-	var raised: Array = get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return e.is_raised())
+	var raised: Array = get_tree().get_nodes_in_group(Groups.ENEMIES).filter(func(e: Enemy) -> bool:
+		return e.is_raised())
 	var g: Enemy = raised[0] if not raised.is_empty() else null
 	check(risen and g != null and g.kind == "goblin", "then the corpse rises as a goblin again")
 	if g == null:
@@ -461,14 +464,14 @@ func _test_necromancer() -> void:
 	var again := await wait_until(func() -> bool: return raise_levels.size() >= 2, 30.0)
 	check(again and raise_levels[1] == EventLog.Level.DEBUG, "the next raise is logged at Debug only")
 	var orc: Enemy = null
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e.is_raised() and e.kind == "orc" and not e.dead:
 			orc = e
 	if orc == null:  # (it may have drained away already: raise a fresh one)
 		var c5 := game.corpses.spawn("orc", game.waves.wave, nec.grid_pos + Vector2(0.5, 1.0))
 		nb._cool = 0.0
 		await wait_until(when_gone(c5, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), 20.0)
-		for e in get_tree().get_nodes_in_group("enemies"):
+		for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if e.is_raised() and e.kind == "orc" and not e.dead:
 				orc = e
 	if orc:
@@ -510,7 +513,11 @@ func _test_necromancer() -> void:
 	await wait_until(func() -> bool: return nb.corpse == c4, 5.0)
 	game.corpses.remove(c4)
 	await wait(1.0)
-	check(nb.corpse == null and nb.channel_to == Vector2.INF and not get_tree().get_nodes_in_group("enemies").any(func(e: Enemy) -> bool: return e.is_raised() and not e.dead), "the corpse gone mid-spell: the cast is lost")
+	check(
+			nb.corpse == null and nb.channel_to == Vector2.INF
+			and not get_tree().get_nodes_in_group(Groups.ENEMIES).any(
+					func(e: Enemy) -> bool: return e.is_raised() and not e.dead),
+			"the corpse gone mid-spell: the cast is lost")
 	# One of our fighters near: it stands and waits for its next raise.
 	await clear_corpses()
 	nec.speed = EnemyData.find(&"necromancer").speed
@@ -521,14 +528,15 @@ func _test_necromancer() -> void:
 		pts.append(Vector2(t))
 	nec.follow(pts)
 	var hero := game.hero
-	hero.add_to_group("melee_defenders")  # (benched: she stands there, it doesn't fight)
+	# Benched: she stands there, it doesn't fight.
+	hero.add_to_group(Groups.MELEE_DEFENDERS)
 	hero.set_grid_pos(nec.grid_pos + Vector2(1.5, 0.0))
 	await wait(0.4)  # (it looks for fighters every 0.3 s: until then it may take a step)
 	var p0 := nec.grid_pos
 	await wait(1.6)
 	var held := nec.grid_pos.distance_to(p0) < 0.05
 	hero.set_grid_pos(Vector2(v.center))
-	hero.remove_from_group("melee_defenders")
+	hero.remove_from_group(Groups.MELEE_DEFENDERS)
 	await wait(2.0)
 	check(held and nec.grid_pos.distance_to(p0) > 0.5, "a fighter of ours near: the necromancer stands and waits; gone: it walks on")
 	# A post whose unit can't hurt it (a Healing Mage, a High Priest) doesn't hold it; an archer's does.
@@ -688,7 +696,7 @@ func _test_vampire() -> void:
 	check(bit and is_equal_approx(va.hp, 30.0 + 2.0 * 0.67), "it heals 67 %% of the HP really taken (2 of a 4 blow: +%.2f)" % (va.hp - 30.0))
 	# Never above its max.
 	var hero := game.hero
-	hero.add_to_group("melee_defenders")
+	hero.add_to_group(Groups.MELEE_DEFENDERS)
 	hero.base_max_hp = 5000.0
 	hero.hp = 5000.0
 	hero.set_grid_pos(va.grid_pos + Vector2(0.5, 0.0))
@@ -717,7 +725,7 @@ func _test_vampire() -> void:
 	await wait(1.0)
 	check(landed and vb.bat_used and not _is_bat(va) and va.sprite.texture == Art.tex("unit_vampire") and is_equal_approx(va.speed, 0.0), "after %.0f s it lands as a vampire again, at its old speed" % (EnemyData.find(&"vampire") as VampireData).bat_time)
 	check(not _is_bat(va), "only once: still low on HP, it stays on its feet")
-	hero.remove_from_group("melee_defenders")
+	hero.remove_from_group(Groups.MELEE_DEFENDERS)
 	hero.set_grid_pos(Vector2(v.center))
 	# Raised by a necromancer once.
 	kill(va, hero)
@@ -827,7 +835,7 @@ func _test_lairs() -> void:
 	w._spawn(from_lair[0])
 	await frames(2)
 	var e: Enemy = null
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node.from_lair:
 			e = node
 	var to_gate := e != null and v.gates.has(Vector2i(e.path[e.path.size() - 1].round()))
@@ -861,7 +869,8 @@ func _test_lairs() -> void:
 # --- slimes ------------------------------------------------------------------------------------------
 
 func _slimes(kind: String) -> Array:
-	return get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return e.kind == kind and not e.dead)
+	return get_tree().get_nodes_in_group(Groups.ENEMIES).filter(func(e: Enemy) -> bool:
+		return e.kind == kind and not e.dead)
 
 
 func _test_slimes() -> void:
@@ -968,7 +977,7 @@ func _test_slimes() -> void:
 
 func _of_kind(kind: String) -> Array[Enemy]:
 	var out: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if (node as Enemy).kind == kind and not node.dead:
 			out.append(node)
 	return out
@@ -1067,7 +1076,13 @@ func _test_spiders() -> void:
 	check(wobbled, "eggs wobble before they hatch")
 	await frames(2)
 	var lings := _of_kind("spiderling")
-	check(eggs.all(func(e: Enemy) -> bool: return is_instance_valid(e) and _egg(e).shell and not e.is_in_group("enemies") and e.sprite.texture == Art.tex("unit_spider_egg_shell")), "hatched, each egg is a broken shell nothing can target")
+	check(
+			eggs.all(func(e: Enemy) -> bool:
+				return (
+						is_instance_valid(e) and _egg(e).shell and not e.is_in_group(Groups.ENEMIES)
+						and e.sprite.texture == Art.tex("unit_spider_egg_shell")
+				)),
+			"hatched, each egg is a broken shell nothing can target")
 	check(lings.size() == eggs.size() and lings.all(func(e: Enemy) -> bool: return e.path.size() >= 2 and e.target_village == m.target_village), "a spiderling out of every egg (%d), walking to the village" % lings.size())
 	check(game.waves._alive == alive0 + 1 + lings.size(), "the spiderlings count for the wave instead of the eggs")
 	villager.grid_pos = lings[0].grid_pos + Vector2(0.5, 0.0)
@@ -1330,7 +1345,7 @@ func _test_wrathwood() -> void:
 
 	# Its territory, the root grip, and its leash.
 	var h := game.hero
-	h.add_to_group("melee_defenders")
+	h.add_to_group(Groups.MELEE_DEFENDERS)
 	h.hp = h.max_hp()
 	h.set_grid_pos(Vector2(t0) + Vector2(1.0, 0.5))
 	b._grip = 0.0
@@ -1342,7 +1357,7 @@ func _test_wrathwood() -> void:
 	h.set_grid_pos(Vector2(t0) + Vector2(float(lt.leash) + 3.0, 0.0))
 	await wait(0.5)
 	check(b._foe == null, "it doesn't follow beyond its leash")
-	h.remove_from_group("melee_defenders")
+	h.remove_from_group(Groups.MELEE_DEFENDERS)
 	h.hp = h.max_hp()
 	h.set_grid_pos(Vector2(v.center))
 
@@ -1545,9 +1560,10 @@ func _test_vultures() -> void:
 	vb.on_damaged(v, tw)
 	check(vb._flee_until > game.clock and vb._flee_to.distance_to(tw.act_center()) >= tw.range_tiles(), "shot at by a tower it flees out of its range")
 	vb._flee_until = -INF
-	game.hero.add_to_group("melee_defenders")  # (benched: out of it)
+	# Benched: out of it.
+	game.hero.add_to_group(Groups.MELEE_DEFENDERS)
 	vb.on_damaged(v, game.hero)
-	game.hero.remove_from_group("melee_defenders")
+	game.hero.remove_from_group(Groups.MELEE_DEFENDERS)
 	check(vb.state == VultureBehavior.State.CHASE and vb._foe_hit == game.hero, "hurt by the hero it turns on her")
 	vb.state = VultureBehavior.State.FLY
 	vb._foe_hit = null
@@ -1727,7 +1743,7 @@ func _test_riders() -> void:
 	so2.free()
 	# The charge: after charge_distance tiles ridden without a fight, x charge_x on the first blow.
 	var hero := game.hero
-	hero.add_to_group("melee_defenders")
+	hero.add_to_group(Groups.MELEE_DEFENDERS)
 	hero.base_max_hp = 5000.0
 	hero.hp = 5000.0
 	var spot := Vector2(road_out(16))
@@ -1750,7 +1766,7 @@ func _test_riders() -> void:
 	for c: Civilian in homebound:
 		if is_instance_valid(c):
 			c.set_process(true)
-	hero.remove_from_group("melee_defenders")
+	hero.remove_from_group(Groups.MELEE_DEFENDERS)
 	hero.set_grid_pos(Vector2(v.center))
 	# Who it hunts: the raider anything outside, Legion riders only melee fighters.
 	var vic: Civilian = ensure_role("gatherer")
@@ -1763,7 +1779,7 @@ func _test_riders() -> void:
 	var cav := spawn("legion_cavalry", r3.grid_pos + Vector2(0.0, 1.0))
 	var cb := cav.behavior as MountedBehavior
 	check(cav.is_mounted() and cav.mount.animal == "horse" and cb._find_prey(cav) == null, "Legion cavalry leaves villagers be")
-	hero.add_to_group("melee_defenders")
+	hero.add_to_group(Groups.MELEE_DEFENDERS)
 	hero.set_grid_pos(cav.grid_pos + Vector2(1.0, 0.0))
 	check(cb._find_prey(cav) == hero, "but rides at the hero")
 	# Whom it can't reach it leaves be a while; the skips that ran out, and
@@ -1776,7 +1792,7 @@ func _test_riders() -> void:
 	check(cb.skip_count() == 3, "a rider leaves be whom it can't get at")
 	await wait(0.4)  # A search or two: it thinks every 0.25 s.
 	check(cb.state != MountedBehavior.State.HUNT and cb.skip_count() == 1, "it doesn't ride at the hero it leaves be, and forgets the skips that ran out or whose target is gone (%d kept)" % cb.skip_count())
-	hero.remove_from_group("melee_defenders")
+	hero.remove_from_group(Groups.MELEE_DEFENDERS)
 	hero.set_grid_pos(Vector2(v.center))
 	vic.at_home = true
 	vic.set_process(true)
@@ -1839,7 +1855,7 @@ func _test_riders() -> void:
 	var wf := spawn("wolf", Vector2(v.center))
 	wf.siege.raid_hut = hut
 	wf.dead = true
-	wf.remove_from_group("enemies")
+	wf.remove_from_group(Groups.ENEMIES)
 	game.on_enemy_reached_gate(wf)
 	check(game.population.count() == people - 1 and (victim.dead or not is_instance_valid(victim)) and hut.is_intact(), "a wolf through the gate kills a villager in their hut; the hut stands")
 	w._enemy_gone(wf)
@@ -1875,7 +1891,7 @@ func _test_riders() -> void:
 	await clear_corpses()
 	# A scenario's rider: a captain on a horse rides with its own look, and fights on on foot.
 	w._spawn({"kind": "legion_captain", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v, "name": "Torben", "mount": "horse", "mount_hp": 60.0})
-	var cap: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var cap: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	check(cap.is_mounted() and cap.mount.animal == "horse" and is_equal_approx(cap.mount_hp(), 60.0) and cap.look.unit_art() == "unit_legion_captain_mounted" and cap.speed > EnemyData.find(&"legion_captain").scaled_speed() * 1.2, "a captain a scenario puts on a horse: its HP, the mounted look, faster")
 	logs.clear()
 	cap.take_damage(1e9, null, Damage.Category.PROJECTILE)
@@ -1930,7 +1946,7 @@ func _test_no_village_logs() -> void:
 ## straight at them); none: it roams. `still`: it doesn't move.
 func spawn_ghost(at: Vector2, target: Civilian, still := false, hp_scale := 1.0) -> Enemy:
 	game.waves._spawn({"kind": "ghost", "spawn": game.map.edge_spawns[0], "hp_scale": hp_scale, "village": game.player_village})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	var gb := e.behavior as GhostBehavior
 	gb._picked = true
@@ -2253,7 +2269,7 @@ func _test_ghosts() -> void:
 		check(out2 and rb.mode == GhostBehavior.Mode.SEARCH and miner.visible, "a ghost whose road runs past the mine leaves the road there and drives the miner out (mode %d)" % rb.mode)
 		rg.vanish()
 		miner.set_process(true)
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		(e as Enemy).vanish()
 	await frames(3)
 
@@ -2327,7 +2343,10 @@ func _test_poison() -> void:
 	check(lurks and gate_b.hp == gate_hp and v.intact_huts().size() == huts, "at the walls she lurks: the gate takes nothing, no hut burns")
 	if not (lurks and gate_b.hp == gate_hp and v.intact_huts().size() == huts):
 		print("    mother: lurks %s at %s, gate %.0f/%.0f, huts %d -> %d, open way %s; enemies %s" % [lurks, mother.current_tile(), gate_b.hp, gate_hp, huts, v.intact_huts().size(), game.siege.open_way(v),
-			get_tree().get_nodes_in_group("enemies").map(func(e: Enemy) -> String: return "%s at %s breach %s" % [e.label(), e.current_tile(), e.siege.breach.label() if e.siege != null and is_instance_valid(e.siege.breach) else "-"])])
+			get_tree().get_nodes_in_group(Groups.ENEMIES).map(func(e: Enemy) -> String:
+				return "%s at %s breach %s" % [
+						e.label(), e.current_tile(),
+						e.siege.breach.label() if e.siege != null and is_instance_valid(e.siege.breach) else "-"])])
 	var target := _elemental("earth", mother.grid_pos + Vector2(0.4, 0), 1000.0)
 	var bitten := await wait_until(func() -> bool: return Poison.of(target) != null, 10.0)
 	check(bitten, "her bite poisons whoever it hits")
@@ -2485,7 +2504,7 @@ func _test_ghouls() -> void:
 	var risen := await wait_until(when_gone(c, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), slow_most * 1.5)
 	var took: float = game.clock - t0
 	var up: Enemy = null
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e != waker and e.kind == "ghoul" and not e.dead:
 			up = e
 	check(risen and up != null and took >= quick_least * 0.9 and took <= slow_most * 1.1 + 0.6, "after %.1f-%.1f s it gets up again (%.1f s)" % [quick_least, slow_most, took])
@@ -2514,7 +2533,10 @@ func _test_ghouls() -> void:
 	# Gathered while downed: gone for good.
 	game.corpses.remove(c2)
 	await wait(slow_most * 1.2)
-	check(get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return e.kind == "ghoul" and not e.dead).size() == 1, "a downed body carried away never rises")
+	check(
+			get_tree().get_nodes_in_group(Groups.ENEMIES).filter(
+					func(e: Enemy) -> bool: return e.kind == "ghoul" and not e.dead).size() == 1,
+			"a downed body carried away never rises")
 	# Below min_hp: laid to rest.
 	var weak := spawn("ghoul", at, 1.0)
 	weak.max_hp = float(gs.min_hp) / float(gs.rise_hp) * 0.9
@@ -2582,8 +2604,8 @@ func _test_replication() -> void:
 	_test_replicated_spells(rep)
 	rep.free()
 	# The copies count for no wave and were never hurt: just away with them.
-	for node in get_tree().get_nodes_in_group("client_copies"):
-		node.remove_from_group("enemies")
+	for node in get_tree().get_nodes_in_group(CLIENT_COPIES):
+		node.remove_from_group(Groups.ENEMIES)
 		node.queue_free()
 	await clear_enemies()
 	await clear_corpses()
@@ -2604,7 +2626,7 @@ func _client_copy(rep: Replicator, e: Enemy) -> Enemy:
 	rep._spawn(id, desc[1], desc[2], desc[3])
 	var copy := game.entity(id) as Enemy
 	copy.set_process(false)
-	copy.add_to_group("client_copies")
+	copy.add_to_group(CLIENT_COPIES)
 	return copy
 
 
@@ -2735,7 +2757,7 @@ func _test_replicated_riders(rep: Replicator) -> void:
 	check(r.uid != number_before and r2.uid == r.uid and r2.label() == r.label(), "the goblin has the host's new number there too (%s, the host's %s)" % [r2.label(), r.label()])
 	# A captain a scenario put on a horse: a rider by its state alone.
 	game.waves._spawn({"kind": "legion_captain", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": game.player_village, "mount": "horse", "mount_hp": 60.0})
-	var cap: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var cap: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	cap.set_process(false)
 	var cap2 := _client_copy(rep, cap)
 	check(_in_step(rep, cap, cap2) and cap2.is_mounted() and cap2.mount.animal == &"horse" and cap2.mount_hp() == 60.0 and cap2.sprite.texture == Art.tex("unit_legion_captain_mounted"), "a captain on a horse: mounted, with the mounted look")
@@ -2850,7 +2872,7 @@ func _test_camp_guards() -> void:
 	var saved: Array = bytes_to_var(var_to_bytes(SaveGame.capture(game)["guards"]))
 	var mine := saved.filter(func(d: Dictionary) -> bool: return int(d["camp"]) == slimes.index)
 	for s in slimes.alive():
-		s.remove_from_group("enemies")
+		s.remove_from_group(Groups.ENEMIES)
 		s.queue_free()
 	slimes.monsters.clear()
 	await frames(2)
@@ -2892,7 +2914,7 @@ func _test_camp_guard_walks() -> void:
 	var h := game.hero
 	h.hp = h.max_hp()
 	h.set_grid_pos(foe_at)
-	h.add_to_group("melee_defenders")
+	h.add_to_group(Groups.MELEE_DEFENDERS)
 	var walked := 0
 	var through := 0
 	var t0 := 0.0
@@ -2907,7 +2929,7 @@ func _test_camp_guard_walks() -> void:
 		last = g.grid_pos
 	check(g.grid_pos.distance_to(foe_at) <= Config.SUMMON_ATTACK_RANGE + 0.05 and through == 0, "the guard goes round the wall to the hero, never through it (%d frames inside it)" % through)
 	check(walked > 10, "and its walk shows while it goes (%d frames)" % walked)
-	h.remove_from_group("melee_defenders")
+	h.remove_from_group(Groups.MELEE_DEFENDERS)
 	h.set_grid_pos(Vector2(game.player_village.center))
 	h.hp = h.max_hp()
 	await wait(0.5)
@@ -2931,7 +2953,7 @@ func _test_camp_guard_walks() -> void:
 	var f_tile := Vector2i(foe_at)
 	pathing.set_solid(f_tile, true)
 	h.set_grid_pos(foe_at + Vector2(0.3, 0.2))
-	h.add_to_group("melee_defenders")
+	h.add_to_group(Groups.MELEE_DEFENDERS)
 	var hp0: float = h.hp
 	through = 0
 	t0 = 0.0
@@ -2958,7 +2980,7 @@ func _test_camp_guard_walks() -> void:
 		var d0 := g.grid_pos.distance_to(Vector2(c))
 		await wait(1.5)
 		check(g.grid_pos.distance_to(Vector2(c)) < d0 - 0.5, "beyond its leash it steps back towards the camp after the hero (%.1f -> %.1f tiles)" % [d0, g.grid_pos.distance_to(Vector2(c))])
-	h.remove_from_group("melee_defenders")
+	h.remove_from_group(Groups.MELEE_DEFENDERS)
 	h.set_grid_pos(Vector2(game.player_village.center))
 	h.hp = h.max_hp()
 	for t in wall:

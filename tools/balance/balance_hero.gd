@@ -156,7 +156,7 @@ func _low(h: Hero) -> bool:
 ## out in Protect).
 func _threat() -> bool:
 	var rect := village.rect
-	for node in p.get_tree().get_nodes_in_group("enemies"):
+	for node in p.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.wild():
 			continue

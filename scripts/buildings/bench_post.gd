@@ -110,7 +110,7 @@ func enemy_near() -> bool:
 	var r := activation_range()
 	var no_flyers := not units().any(func(u: MilitaryUnit) -> bool: return u.hits_flyers())
 	var only_melee := units().all(func(u: MilitaryUnit) -> bool: return u.role() == MilitaryData.Role.MELEE)
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if not e.targetable() or (e.flies() and no_flyers):
 			continue  # (only melee on the benches, no halberdier: they can't go for flyers)

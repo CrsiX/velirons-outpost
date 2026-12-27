@@ -1417,7 +1417,7 @@ func nearest_standing_village(t: Vector2i) -> Village:
 func _reroute_from(v: Village) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.dead or e.target_village != v:
 			continue

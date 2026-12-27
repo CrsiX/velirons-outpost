@@ -441,7 +441,7 @@ func _test_game() -> void:
 	hjob.obj = circle
 	hjob.task = HeroExploreJob.Task.TO_OBJECT
 	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v})
-	var gob: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var gob: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	gob.set_grid_pos(hero.grid_pos + Vector2(1.0, 0.0))
 	gob.speed = 0.0
 	hjob.on_evade()
@@ -540,7 +540,7 @@ func _test_game() -> void:
 
 	# Enemies swing at what they fight (a lunge and back).
 	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 50.0})
-	var gb: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var gb: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	# The blow tweens the rig while the walk bob goes on writing the sprite: at
 	# normal speed (at the bot's speed the blow is over within a frame or two),
 	# with the goblin walking. A repeated blow or hit replaces its tween rather

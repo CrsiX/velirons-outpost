@@ -292,7 +292,9 @@ func _test_selling() -> void:
 	var cargo := tc.cargo.duplicate()
 	var value := Market.edge_value(cargo)
 	var expect := floori(value * (1.0 - m.tax()))
-	check(tc.trip == TradeCaravan.Trip.OUTGOING and tc.is_in_group("villagers"), "to the map edge; enemies can hit it like a villager")
+	check(
+			tc.trip == TradeCaravan.Trip.OUTGOING and tc.is_in_group(Groups.VILLAGERS),
+			"to the map edge; enemies can hit it like a villager")
 	check(not AquaBehavior.people(game).has(tc), "water monsters (and other hunters) don't hunt it")
 	check(is_equal_approx(v.economy.amount("gold"), gold), "no gold before the goods arrive")
 	check(await wait_until(func() -> bool: return tc.returning, 120.0), "it reaches the edge")

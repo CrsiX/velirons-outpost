@@ -477,7 +477,8 @@ func _test_last_stand(vs: Array[Village], v2: Village) -> void:
 
 ## Live wave enemies (not the monsters standing by their camps).
 func _enemies() -> Array:
-	return get_tree().get_nodes_in_group("enemies").filter(func(e) -> bool: return is_instance_valid(e) and not e.dead and not e.behavior is CampBehavior)
+	return get_tree().get_nodes_in_group(Groups.ENEMIES).filter(func(e) -> bool:
+		return is_instance_valid(e) and not e.dead and not e.behavior is CampBehavior)
 
 
 func logged_all(part: String) -> bool:
@@ -543,7 +544,9 @@ func _test_help() -> void:
 	var caravans := game.world.objects.get_children().filter(func(n) -> bool: return n is Caravan)
 	check(caravans.size() == 1 and absf(v0.economy.amount("gold") - (g0 - 100)) < 1.0 and absf(v0.economy.amount("food") - (f0 - 10)) < 2.0 and not hud.send_dialog.visible, "Send: the sender pays at once and a caravan sets off (gold %d -> %d)" % [g0, v0.economy.amount("gold")])
 	var cv: Caravan = caravans[0] if not caravans.is_empty() else null
-	check(cv != null and not cv.is_in_group("melee_defenders") and not cv.is_in_group("enemies"), "enemies can't attack caravans (nothing targets them)")
+	check(
+			cv != null and not cv.is_in_group(Groups.MELEE_DEFENDERS) and not cv.is_in_group(Groups.ENEMIES),
+			"enemies can't attack caravans (nothing targets them)")
 	var arrived := await wait_until(when_gone(cv, func(_x: Object) -> bool: return v1.economy.amount("gold") >= g1 + 90), 60.0)
 	var got_line := v1.events.entries.any(func(e: Dictionary) -> bool: return e["text"] == "Caravan from %s arrived: +90 gold, +9 food" % v0.village_name)
 	check(arrived and got_line and v1.economy.amount("gold") >= g1 + 90 - 1.0, "on arrival the receiver gets the cargo minus the tax (+90 gold, +9 food; gold %d -> %d)" % [g1, v1.economy.amount("gold")])

@@ -147,9 +147,9 @@ func bench_hero(benched: bool) -> void:
 	var h := game.hero
 	h.process_mode = Node.PROCESS_MODE_DISABLED if benched else Node.PROCESS_MODE_INHERIT
 	if benched:
-		h.remove_from_group("melee_defenders")
+		h.remove_from_group(Groups.MELEE_DEFENDERS)
 	elif not h.dead:
-		h.add_to_group("melee_defenders")
+		h.add_to_group(Groups.MELEE_DEFENDERS)
 
 
 ## A tile on the road just outside a gate, `dist` tiles out.
@@ -167,7 +167,7 @@ func open_gate() -> Vector2i:
 
 func spawn_dummy(kind: String, at: Vector2, hp_scale: float, far: Vector2i) -> Enemy:
 	game.waves._spawn({"kind": kind, "spawn": far, "hp_scale": hp_scale})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.speed = 0.0
 	e.set_grid_pos(at)
 	return e
@@ -1014,7 +1014,11 @@ func _run() -> void:
 	await wait_until(func() -> bool: return not game.waves.in_progress(), 240.0)
 	var auto := await wait_until(func() -> bool: return game.waves.wave == 3, Config.WAVE_BUFFER + 5.0)
 	check(auto, "wave 3 starts automatically after the buffer")
-	var skel := game.waves._queue.filter(func(q: Dictionary) -> bool: return q["kind"] == "skeleton").size() + get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return e.kind == "skeleton").size()
+	var skel := (
+			game.waves._queue.filter(func(q: Dictionary) -> bool: return q["kind"] == "skeleton").size()
+			+ get_tree().get_nodes_in_group(Groups.ENEMIES).filter(
+					func(e: Enemy) -> bool: return e.kind == "skeleton").size()
+	)
 	check(skel > 0, "skeletons march with the goblins in wave 3 (%d)" % skel)
 	await wait_until(func() -> bool: return not game.waves.in_progress(), 300.0)
 	game.waves.countdown = 99999.0
@@ -1026,7 +1030,7 @@ func _run() -> void:
 	# Kill payout is instant; the corpse stays where the enemy died.
 	var road_spot: Vector2i = map.gates[1] + (map.gates[1] - game.player_village.center).sign() * 2
 	game.waves._spawn({"kind": "goblin", "spawn": road_spot, "hp_scale": 1.0})
-	var victim: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var victim: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	victim.speed = 0.0
 	var g_before := game.economy.amount("gold")
 	var n_before := cs.count()
@@ -1036,7 +1040,7 @@ func _run() -> void:
 	game.waves.countdown = 99999.0  # the test goblin's death re-armed the wave timer
 	# Skeletons: gold only, no food; bones stay behind.
 	game.waves._spawn({"kind": "skeleton", "spawn": road_spot, "hp_scale": 1.0})
-	var bones: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var bones: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	bones.speed = 0.0
 	var gs := game.economy.amount("gold")
 	bones.take_damage(1e9)
@@ -1073,7 +1077,7 @@ func _run() -> void:
 	var far_spot: Vector2i = far_route[far_route.size() / 3]
 	var guarded: Corpse = cs.spawn("goblin", 3, Vector2(far_spot))
 	game.waves._spawn({"kind": "goblin", "spawn": far_spot, "hp_scale": 1000.0})
-	var guard: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var guard: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	guard.speed = 0.0
 	for t in game.world.towers():
 		if t.garrison: game.army.unstation(t.garrison)  # keep the guard alive
@@ -1159,7 +1163,7 @@ func _run() -> void:
 	check(game.construction.order_upgrade(watchtower) and game.economy.amount("materials") == m1 - BuildingData.find(&"watchtower").at_level(2).cost.materials, "tower upgrade ordered for building material")
 	check(watchtower.upgrading and watchtower.complete and watchtower.garrison != null, "tower stays finished and manned while upgrading")
 	game.waves._spawn({"kind": "goblin", "spawn": far_spot, "hp_scale": 1000.0})
-	var dummy: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var dummy: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	dummy.speed = 0.0
 	dummy.set_grid_pos(Vector2(watchtower.tile) + Vector2(2.0, 0.0))
 	var hp_start := dummy.hp
@@ -1195,7 +1199,7 @@ func _run() -> void:
 			if sm_spot == Vector2i(-1, -1) and d >= 2.0 and d <= 3.0 and not map.in_village(t) and game.world.pathing.is_walkable(t):
 				sm_spot = t
 	game.waves._spawn({"kind": "goblin", "spawn": far_spot, "hp_scale": 1000.0})
-	var brute: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var brute: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	brute.speed = 0.0
 	brute.set_grid_pos(Vector2(sm_spot))
 	for t in game.world.towers():
@@ -1236,14 +1240,16 @@ func _run() -> void:
 		check(is_equal_approx(survivor.max_hp, old_hp), "existing summons keep their old stats")
 	game.army.unstation(summoner)
 	await frames(3)
-	check(sb.summons.is_empty() and get_tree().get_nodes_in_group("summons").is_empty(), "withdrawing the summoner dismisses its elementals")
+	check(
+			sb.summons.is_empty() and get_tree().get_nodes_in_group(Groups.SUMMONS).is_empty(),
+			"withdrawing the summoner dismisses its elementals")
 	brute.take_damage(1e9)
 	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 	game.waves.countdown = 99999.0
 
 	# --- orc ---------------------------------------------------------------------------------
 	game.waves._spawn({"kind": "orc", "spawn": far_spot, "hp_scale": 1.0})
-	var brute_orc: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var brute_orc: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	check(brute_orc.kind == "orc" and brute_orc.behavior is MeleeBehavior and brute_orc.max_hp == EnemyData.find(&"orc").scaled_hp(), "orcs spawn with their own stats and melee behavior")
 	var g_orc := game.economy.amount("gold")
 	brute_orc.take_damage(1e9)
@@ -1264,7 +1270,7 @@ func _run() -> void:
 			if wspot2 == Vector2i(-1, -1) and d >= 2.5 and d <= (EnemyData.find(&"witch") as WitchData).spell_range and game.world.pathing.is_walkable(t) and not map.in_village(t):
 				wspot2 = t
 	game.waves._spawn({"kind": "witch", "spawn": far_spot, "hp_scale": 1000.0})
-	var hag: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var hag: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	hag.speed = 0.0
 	hag.set_grid_pos(Vector2(wspot2))
 	check(hag.kind == "witch" and hag.behavior is WitchBehavior, "witch spawned with the witch behavior")
@@ -1301,7 +1307,7 @@ func _run() -> void:
 		await wait_until(func() -> bool: return sm_t.garrison == sm2, 60.0)
 	var sb2: SummonerBehavior = sm2.behavior
 	game.waves._spawn({"kind": "witch", "spawn": far_spot, "hp_scale": 1000.0})
-	var hag2: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var hag2: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	hag2.speed = 0.0
 	hag2.set_grid_pos(Vector2(sm_spot))
 	var wb: WitchBehavior = hag2.behavior
@@ -1352,7 +1358,7 @@ func _run() -> void:
 	var outward := (Vector2(lone.tile) - Vector2(game.player_village.center)).normalized()
 	var stall_pos := Vector2(lone.tile) + outward * (minf(lone.range_tiles(), reach) - 0.6)
 	game.waves._spawn({"kind": "witch", "spawn": far_spot, "hp_scale": 1.0})
-	var w3: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var w3: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	w3.speed = 0.0
 	w3.set_grid_pos(stall_pos)
 	var wb3: WitchBehavior = w3.behavior
@@ -1409,7 +1415,7 @@ func _run() -> void:
 			if not game.map.in_village(t) and Vector2(t).distance_to(Vector2(lone.tile)) < Vector2(by_tower).distance_to(Vector2(lone.tile)):
 				by_tower = t
 		game.waves._spawn({"kind": "witch", "spawn": by_tower, "hp_scale": 1.0})
-		var w4: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		var w4: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		var wb4: WitchBehavior = w4.behavior
 		var saw_summoner := false
 		var t4 := 0.0
@@ -1487,7 +1493,7 @@ func _run() -> void:
 	# Wait until the farmer is well outside the walls, so the evasion is observable.
 	await wait_until(func() -> bool: return not fm.at_home and fm.state == Farmer.State.TO_FARM and fm.grid_pos.distance_to(Vector2(game.player_village.center)) > 3.0, 90.0)
 	game.waves._spawn({"kind": "goblin", "spawn": map.edge_spawns[0], "hp_scale": 100.0})
-	var threat: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var threat: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	threat.speed = 0.0
 	threat.set_grid_pos(fm.grid_pos + Vector2(1.5, 0))
 	var fled := await wait_until(func() -> bool: return fm.evading, 2.0)
@@ -1668,7 +1674,7 @@ func _run() -> void:
 
 	# --- entity registry: freed things drop out ---------------------------------------------
 	game.waves._spawn({"kind": "goblin", "spawn": map.edge_spawns[0], "hp_scale": 1.0})
-	var gone: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var gone: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	var gone_id := gone.nid
 	var had: bool = game.entity(gone_id) == gone
 	gone.take_damage(1e9)
@@ -1851,7 +1857,10 @@ func _test_hero(far: Vector2i) -> void:
 			at_door["min"] = minf(at_door["min"], hero.grid_pos.distance_to(hall.door_spot()))
 		return hero.in_hall, 10.0)
 	check(went_in and at_door["min"] < 0.4 and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.2, "she walks to the town hall's door and in; inside, her place is her post (closest to the door in sight: %.2f)" % at_door["min"])
-	check(hero.in_hall and not hero.visible and not hero.is_in_group("melee_defenders") and not hero.is_in_group("villagers"), "and goes into the town hall: out of sight and out of reach")
+	check(
+			hero.in_hall and not hero.visible
+			and not hero.is_in_group(Groups.MELEE_DEFENDERS) and not hero.is_in_group(Groups.VILLAGERS),
+			"and goes into the town hall: out of sight and out of reach")
 	var near := spawn_dummy("goblin", Vector2(outside_gate(gate, 2)), 50.0, far)
 	await wait(2.0)
 	check(hero.target == null and hero.at_home and near.hp == near.max_hp, "Rest: she ignores enemies near the gate")
@@ -1867,7 +1876,10 @@ func _test_hero(far: Vector2i) -> void:
 	# A devastated hall: out into the centre, the slow rate.
 	hall.devastated = true
 	await frames(3)
-	check(not hero.in_hall and hero.visible and hero.is_in_group("melee_defenders") and hero.grid_pos.distance_to(hall.door_spot()) < 0.5, "its hall devastated: she comes out of its door")
+	check(
+			not hero.in_hall and hero.visible and hero.is_in_group(Groups.MELEE_DEFENDERS)
+			and hero.grid_pos.distance_to(hall.door_spot()) < 0.5,
+			"its hall devastated: she comes out of its door")
 	check(logged("the hero stops healing in the town hall: she left it", EventLog.Level.DEBUG), "and the end of her healing in there is logged, with why")
 	var back := await wait_until(func() -> bool: return hero.at_home and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.2, 10.0)
 	check(back and not hero.in_hall and "in the centre" in hero.status(), "and rests in the centre instead")
@@ -1876,8 +1888,13 @@ func _test_hero(far: Vector2i) -> void:
 	hero.hp = hero.max_hp()
 	hero.set_mode(Hero.Mode.PROTECT)
 	await frames(2)
-	check(not hero.in_hall and hero.visible and hero.is_in_group("melee_defenders") and hero.grid_pos.distance_to(hall.door_spot()) < 0.5, "a new order brings her out of the door")
-	check(not hero.is_in_group("villagers"), "out of the hall she is a melee defender again, never a villager to enemies")
+	check(
+			not hero.in_hall and hero.visible and hero.is_in_group(Groups.MELEE_DEFENDERS)
+			and hero.grid_pos.distance_to(hall.door_spot()) < 0.5,
+			"a new order brings her out of the door")
+	check(
+			not hero.is_in_group(Groups.VILLAGERS),
+			"out of the hall she is a melee defender again, never a villager to enemies")
 	# Enemies merge the melee defenders and the villagers: a cleave beside her takes her once.
 	var champ := spawn_dummy("legion_champion", Vector2(far), 1.0, far)
 	var beside := spawn_dummy("goblin", hero.grid_pos + Vector2(0.5, 0.0), 1.0, far)
@@ -1901,13 +1918,18 @@ func _test_hero(far: Vector2i) -> void:
 	hero.take_damage(1e9)
 	await frames(2)
 	check(hero.dead and not hero.visible and hero.xp == 0 and cs.count() == corpses0, "a downed hero loses all XP, vanishes and leaves no corpse")
-	check(not game.workers().has(hero) and not hero.is_in_group("melee_defenders") and not hero.is_in_group("villagers"), "a downed hero neither works nor fights")
+	check(
+			not game.workers().has(hero)
+			and not hero.is_in_group(Groups.MELEE_DEFENDERS) and not hero.is_in_group(Groups.VILLAGERS),
+			"a downed hero neither works nor fights")
 	check(hud.top_bar.hero_button.modulate != Color.WHITE and "downed" in hero.status(), "the HUD shows the hero is down")
 	game.waves.wave_finished.emit(game.waves.wave)
 	await frames(2)
 	check(not hero.dead and hero.visible and is_equal_approx(hero.hp, hero.max_hp()) and hero.grid_pos.distance_to(Vector2(game.player_village.center)) < 0.5, "she revives in the village centre when the wave is over (dead %s, visible %s, HP %.0f/%.0f, %.2f from the centre, %s)" % [hero.dead, hero.visible, hero.hp, hero.max_hp(), hero.grid_pos.distance_to(Vector2(game.player_village.center)), hero.status()])
 	check(hero.mode == Hero.Mode.GATHER, "her mode survives being downed")
-	check(hero.is_in_group("melee_defenders") and not hero.is_in_group("villagers"), "revived, she is a melee defender again, not a villager")
+	check(
+			hero.is_in_group(Groups.MELEE_DEFENDERS) and not hero.is_in_group(Groups.VILLAGERS),
+			"revived, she is a melee defender again, not a villager")
 	# Downed between waves: back when the next one begins, not only after it.
 	hero.take_damage(1e9)
 	await frames(2)
@@ -2110,7 +2132,7 @@ func _test_hero(far: Vector2i) -> void:
 ## A goblin standing `at`, not walking.
 func still_goblin(at: Vector2) -> Enemy:
 	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": game.player_village})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	e.speed = 0.0
 	e.follow(PackedVector2Array([at, at + Vector2(0.001, 0)]))

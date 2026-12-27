@@ -4031,7 +4031,7 @@ func _siege() -> void:
 				break
 	for k in 4:
 		g.waves._spawn({"kind": "goblin" if k < 3 else "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 50.0, "village": v})
-		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		var at := Vector2(road) + Vector2(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3))
 		e.set_grid_pos(at)
 		var route := g.world.pathing.enemy_route(road, RandomNumberGenerator.new(), -1)
@@ -4240,7 +4240,7 @@ func _items() -> void:
 	await shot("items_library")
 	g.hud.library.close()
 	g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 50.0, "village": v})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(Vector2(v.center) + Vector2(4, 1))
 	e.net(30.0)
 	g.camera.focus(e.position)
@@ -4290,7 +4290,7 @@ func _hero_look() -> void:
 		h.apply_equipment()
 		h.set_mode(Hero.Mode.PROTECT)
 		g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 500.0, "village": v})
-		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(Vector2(v.center) + Vector2(1.6, -1.4))  # (beside her on screen, not in front)
 		e.net(9999.0)
 		for i in 600:  # (until she swings at it)
@@ -4359,7 +4359,7 @@ func _cell(sheet: Image, h: Hero, cell: Vector2i, at: Vector2i) -> void:
 
 
 func clear_enemies_of(_g: Game) -> void:
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := n as Enemy
 		if not e.dead and not (e.behavior is CampBehavior):
 			e.vanish()
@@ -4519,7 +4519,7 @@ func _item_icons(g: Game) -> void:
 	g.hero.set_process(false)  # (stays home: the carrier is the picture)
 	var spot := Vector2(v.center) + Vector2(4, 1)  # (in the village's sight, as the net's picture)
 	g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 50.0, "village": v, "item": "lance"})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(spot)
 	e.speed = 0.0
 	e.follow(PackedVector2Array([spot, spot + Vector2(0.001, 0)]))
@@ -5577,7 +5577,7 @@ func _abbey() -> void:
 	g.camera.zoom = Vector2(1.2, 1.2)
 	await _frames(20)
 	await shot("court_s9_rescue")
-	for e in g.get_tree().get_nodes_in_group("enemies"):
+	for e in g.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if (e as Enemy).kind == OCTOPUS_ARM:
 			(e as Enemy).take_damage(1e9, g.hero)
 	await _cut_to_line(sc, "eldest", "You want to know")
@@ -5705,7 +5705,7 @@ func _spiders() -> void:
 				break
 	var spawn := func(kind: String, at: Vector2, hp_scale: float) -> Enemy:
 		g.waves._spawn({"kind": kind, "spawn": g.map.edge_spawns[0], "hp_scale": hp_scale, "village": v})
-		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(at)
 		var route := g.world.pathing.enemy_route(Vector2i(at.round()), RandomNumberGenerator.new(), -1)
 		var pts := PackedVector2Array([at])
@@ -5730,7 +5730,7 @@ func _spiders() -> void:
 	gob.vanish()
 	# Wobbling just before they hatch, then the shells and the spiderlings.
 	var eggs: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if (node as Enemy).kind == SPIDER_EGG:
 			eggs.append(node)
 	for e in eggs:
@@ -5738,13 +5738,13 @@ func _spiders() -> void:
 	await _frames(12)
 	await shot("spiders_eggs_wobble")
 	await _frames(40)
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if (node as Enemy).kind == SPIDERLING:
 			node.speed = 0.0
 	await _frames(20)
 	await shot("spiders_hatched_shells")
 	# Hurt, with her young gone: she stops and guards a new clutch.
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if (node as Enemy).kind == SPIDERLING:
 			(node as Enemy).vanish()
 	await _frames(30)
@@ -5754,7 +5754,7 @@ func _spiders() -> void:
 	await shot("spiders_mother_guards")
 	# Spiderlings breaking the top gate.
 	m.vanish()
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		(node as Enemy).vanish()
 	await _frames(20)
 	var near := gate
@@ -5774,7 +5774,7 @@ func _spiders() -> void:
 	g.camera.zoom = Vector2(1.4, 1.4)
 	await _frames(10)
 	await shot("spiders_spiderlings_at_gate")
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		(node as Enemy).vanish()
 	await _frames(20)
 	# A raised mother and her undead clutch.
@@ -5790,7 +5790,7 @@ func _spiders() -> void:
 	g.camera.zoom = Vector2(1.6, 1.6)
 	await _frames(10)
 	await shot("spiders_undead_clutch")
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		(node as Enemy).vanish()
 	g.hud.open_library("enemies")
 	await _frames(10)
@@ -5818,7 +5818,7 @@ func _snakes() -> void:
 	var v := g.player_village
 	var h := g.hero  # (out of the way: he'd fight everything)
 	h.process_mode = Node.PROCESS_MODE_DISABLED
-	h.remove_from_group("melee_defenders")
+	h.remove_from_group(Groups.MELEE_DEFENDERS)
 	h.visible = false
 	for t in g.world.towers():
 		if t.garrison:
@@ -5835,7 +5835,7 @@ func _snakes() -> void:
 	var far := path[mini(9, path.size() - 1)]
 	var spawn := func(kind: String, at: Vector2, hp_scale: float) -> Enemy:
 		g.waves._spawn({"kind": kind, "spawn": g.map.edge_spawns[0], "hp_scale": hp_scale, "village": v})
-		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(at)
 		var route := g.world.pathing.enemy_route(Vector2i(at.round()), RandomNumberGenerator.new(), -1)
 		var pts := PackedVector2Array([at])
@@ -5844,7 +5844,7 @@ func _snakes() -> void:
 		e.follow(pts)
 		return e
 	var clear := func() -> void:
-		for node in get_tree().get_nodes_in_group("enemies"):
+		for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			(node as Enemy).vanish()
 	# A snake on the road beside a goblin (for size), slithering in.
 	var s: Enemy = spawn.call("snake", Vector2(far), 50.0)
@@ -5869,7 +5869,7 @@ func _snakes() -> void:
 	await _frames(10)
 	# Poison bubbles on a villager (the snake's dose on her).
 	var vil: Node2D = null
-	for node in get_tree().get_nodes_in_group("villagers"):
+	for node in get_tree().get_nodes_in_group(Groups.VILLAGERS):
 		if node is Civilian and (node as Civilian).visible:
 			vil = node
 			break
@@ -5978,7 +5978,7 @@ func _ghouls() -> void:
 	var v := g.player_village
 	var h := g.hero  # (out of the way: she'd fight everything)
 	h.process_mode = Node.PROCESS_MODE_DISABLED
-	h.remove_from_group("melee_defenders")
+	h.remove_from_group(Groups.MELEE_DEFENDERS)
 	h.visible = false
 	for tw in g.world.towers():
 		if tw.garrison:
@@ -5995,7 +5995,7 @@ func _ghouls() -> void:
 	var far := Vector2(path[mini(10, path.size() - 1)])
 	var spawn := func(kind: String, at: Vector2, hp_scale: float, still: bool) -> Enemy:
 		g.waves._spawn({"kind": kind, "spawn": g.map.edge_spawns[0], "hp_scale": hp_scale, "village": v})
-		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(at)
 		if still:
 			e.speed = 0.0
@@ -6008,7 +6008,7 @@ func _ghouls() -> void:
 			e.follow(pts)
 		return e
 	var clear := func() -> void:
-		for node in get_tree().get_nodes_in_group("enemies"):
+		for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			(node as Enemy).vanish()
 		for c in g.corpses.corpses.duplicate():
 			g.corpses.remove(c)
@@ -6068,7 +6068,7 @@ func _ghouls() -> void:
 	await _frames(4)
 	await shot("ghoul_rising")
 	var up: Enemy = null
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e != waker and e.kind == GHOUL and not e.dead:
 			up = e
 	if up != null:
@@ -6134,7 +6134,7 @@ func _undead_spiders() -> void:
 	var v := g.player_village
 	var h := g.hero  # (out of the way: he'd fight everything)
 	h.process_mode = Node.PROCESS_MODE_DISABLED
-	h.remove_from_group("melee_defenders")
+	h.remove_from_group(Groups.MELEE_DEFENDERS)
 	h.visible = false
 	for t in g.world.towers():
 		if t.garrison:
@@ -6151,7 +6151,7 @@ func _undead_spiders() -> void:
 	var far := path[mini(10, path.size() - 1)]
 	var spawn := func(kind: String, at: Vector2, hp_scale: float) -> Enemy:
 		g.waves._spawn({"kind": kind, "spawn": g.map.edge_spawns[0], "hp_scale": hp_scale, "village": v})
-		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(at)
 		var route := g.world.pathing.enemy_route(Vector2i(at.round()), RandomNumberGenerator.new(), -1)
 		var pts := PackedVector2Array([at])
@@ -6161,7 +6161,7 @@ func _undead_spiders() -> void:
 		return e
 	var count := func(kind: String) -> Array[Enemy]:
 		var out: Array[Enemy] = []
-		for node in get_tree().get_nodes_in_group("enemies"):
+		for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if (node as Enemy).kind == kind:
 				out.append(node)
 		return out
@@ -6240,7 +6240,7 @@ func _undead_spiders() -> void:
 	for e in g.events.entries:
 		if "spider mother" in str(e["text"]) or "necromancer" in str(e["text"]):
 			print("log: %s" % e["text"])
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		(node as Enemy).vanish()
 	g.hud.open_library("enemies")
 	await _frames(10)
@@ -6363,7 +6363,7 @@ func _vultures() -> void:
 	var from := Vector2(road) + Vector2(-5.0, -4.0)
 	for i in 3:
 		g.waves._spawn({"kind": "vulture", "spawn": Vector2i(from.round()), "hp_scale": 1.0, "village": v, "pack": pack})
-		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(from + Vector2(0.5 * i, -0.4 * i))
 		birds.append(e)
 	await _frames(40)
@@ -6420,7 +6420,7 @@ func _riders() -> void:
 		if t.garrison:
 			g.army.unstation(t.garrison)
 	g.hero.process_mode = Node.PROCESS_MODE_DISABLED
-	g.hero.remove_from_group("melee_defenders")
+	g.hero.remove_from_group(Groups.MELEE_DEFENDERS)
 	var road: Array[Vector2i] = [v.gates[0]]
 	var seen := {v.gates[0]: true}
 	for i in 24:
@@ -6433,7 +6433,7 @@ func _riders() -> void:
 		var sp := {"kind": kind, "spawn": g.map.edge_spawns[0], "hp_scale": 1.0, "village": v}
 		sp.merge(extra)
 		g.waves._spawn(sp)
-		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(at)
 		if walk:
 			var route := g.world.pathing.enemy_route(g.world.pathing.nearest_road(Vector2i(at.round())), RandomNumberGenerator.new(), -1)
@@ -6569,7 +6569,7 @@ func _riders() -> void:
 	await _frames(4)
 	print("undead horse: %s raised %s at %s; undead wolf: %s" % [uh.label(), uh.is_raised(), str(uh.grid_pos.snapped(Vector2(0.1, 0.1))), uw.label() + (" raised, unholy %s" % uw.is_unholy()) if uw else "none"])
 	await shot("riders_undead_horse_and_wolf")
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		(node as Enemy).vanish()
 	# The library: the raider and the halberdier.
 	for pair in [["enemies", "Goblin Raider"], ["units", "Halberdier"]]:
@@ -6670,7 +6670,7 @@ func _ray_group(g: Game, at: Vector2, out: Vector2, side: Vector2) -> Array[Enem
 	var foes: Array[Enemy] = []
 	for p: Array in [["orc", Vector2.ZERO], ["skeleton", side * 1.3], ["ghoul", out * 1.5], ["vampire", side * -1.1 + out * 1.0], ["goblin", side * 1.4 + out * 1.2], ["skeleton", side * 3.0 + out * 1.2]]:
 		g.waves._spawn({"kind": p[0], "spawn": g.map.edge_spawns[0], "hp_scale": 1.0, "village": g.player_village})
-		var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_process(false)
 		e.set_grid_pos(at + p[1])
 		e.visible = true
@@ -6710,7 +6710,7 @@ func _ghosts() -> void:
 	prey.set_process(false)
 	# A real spawn: faded, on its road, hunting the forester.
 	g.waves._spawn({"kind": "ghost", "spawn": g.map.edge_spawns[0], "hp_scale": 1.0, "village": v})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	var gb := e.behavior as GhostBehavior
 	gb.target = prey
 	e.set_grid_pos(Vector2(road) + Vector2(-6.0, -3.0))

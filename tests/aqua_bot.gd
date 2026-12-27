@@ -622,7 +622,8 @@ func _test_octopus() -> void:
 	var grabbed := await wait_until(func() -> bool: return is_instance_valid(a.held_by) or is_instance_valid(b.held_by), 10.0)
 	check(grabbed, "an arm grabs someone on the shore")
 	await wait(0.5)
-	var arms := get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return e.kind == "octopus_arm")
+	var arms := get_tree().get_nodes_in_group(Groups.ENEMIES).filter(func(e: Enemy) -> bool:
+		return e.kind == "octopus_arm")
 	check(not arms.is_empty() and oc.fx.has(Enemy.FX_ARMS), "a reaching or holding arm is a target of its own (%d)" % arms.size())
 	var held: Array = [a, b].filter(func(c: Civilian) -> bool: return is_instance_valid(c.held_by))
 	var holders := held.map(func(c: Civilian) -> Object: return c.held_by)
@@ -659,7 +660,10 @@ func _test_octopus() -> void:
 	home(d)
 	kill(oc)
 	await frames(2)
-	check(get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return e.kind == "octopus_arm").is_empty(), "dead, no arm is left")
+	check(
+			get_tree().get_nodes_in_group(Groups.ENEMIES).filter(
+					func(e: Enemy) -> bool: return e.kind == "octopus_arm").is_empty(),
+			"dead, no arm is left")
 	await clear_enemies()
 
 
@@ -694,7 +698,7 @@ func _test_waves() -> void:
 	await wait_until(func() -> bool: return not w._queue.is_empty() or w._alive > 0, 3.0)
 	await wait_until(func() -> bool: return w._queue.is_empty(), 5.0)
 	var lev: Enemy = null
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e.kind == "leviathan":
 			lev = e
 	var leave := Config.AQUA_LEAVE_AFTER
@@ -724,7 +728,7 @@ func _test_waves() -> void:
 	w.start_now()
 	await wait_until(func() -> bool: return w._queue.is_empty() and w._alive > 0, 8.0)
 	var boss: Enemy = null
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e.kind == "leviathan" and not e.dead:
 			boss = e
 	if boss:

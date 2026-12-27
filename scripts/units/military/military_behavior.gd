@@ -63,7 +63,7 @@ static func enemies_near(post: Node, radius: float, unit: MilitaryUnit = null) -
 	var c: Vector2 = post.act_center()
 	var rule := Targeting.rule(post.village, post, unit.data().targeting_better) if unit != null else "default"
 	var beyond := Targeting.reach_beyond(rule, unit)
-	for node in post.get_tree().get_nodes_in_group("enemies"):
+	for node in post.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		var d := e.grid_pos.distance_to(c)
 		if d > radius + maxf(beyond, 0.0) or not e.targetable():

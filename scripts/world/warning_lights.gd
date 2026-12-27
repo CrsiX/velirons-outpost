@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 func compute_spots(vid: int = -1) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var early := _early()
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.dead or e.wild() or e.data().no_warning or e.habitat() == EnemyData.Habitat.WATER or not (early or e.from_lair):
 			continue

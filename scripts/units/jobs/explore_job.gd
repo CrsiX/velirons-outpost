@@ -93,7 +93,7 @@ func resume() -> void:
 func on_evade() -> void:
 	if target != Vector2i(-1, -1):
 		var guards: Array[int] = []
-		for node in w.get_tree().get_nodes_in_group("enemies"):
+		for node in w.get_tree().get_nodes_in_group(Groups.ENEMIES):
 			var g := node as Enemy
 			if not g.dead and g.wild() and g.grid_pos.distance_to(w.grid_pos) < Config.EVADE_RADIUS + 0.5:
 				guards.append(g.get_instance_id())
@@ -342,7 +342,7 @@ func _camp_danger() -> PackedByteArray:
 	var out := PackedByteArray()
 	var map := w.game.map
 	var r := Config.EVADE_RADIUS + 0.5
-	for node in w.get_tree().get_nodes_in_group("enemies"):
+	for node in w.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var g := node as Enemy
 		if g.dead or not g.wild():
 			continue

@@ -338,7 +338,7 @@ func on_poll(r: ScenarioRunner) -> void:
 		r.mark["watch"] = g.clock
 		r.release_waves(FIRST_WAVE_AFTER)
 		g.events.info("A watch by the shore: the first wave is coming")
-	for e in g.get_tree().get_nodes_in_group("enemies"):
+	for e in g.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if (e as Enemy).given_name == "Lysa":
 			r.keep_in_sight(e, LYSA_SIGHT)
 	_poll_rescue(r)
@@ -1257,7 +1257,8 @@ func _tent_tile(r: ScenarioRunner) -> Vector2i:
 
 
 func _legion_about(r: ScenarioRunner) -> bool:
-	return r.game.get_tree().get_nodes_in_group("enemies").any(func(e: Node) -> bool: return str((e as Enemy).kind).begins_with("legion_") and not (e as Enemy).dead)
+	return r.game.get_tree().get_nodes_in_group(Groups.ENEMIES).any(func(e: Node) -> bool:
+		return str((e as Enemy).kind).begins_with("legion_") and not (e as Enemy).dead)
 
 
 ## Deep tiles within `reach` of `t`, nearest first.

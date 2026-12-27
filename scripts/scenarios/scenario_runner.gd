@@ -1190,12 +1190,13 @@ func keep_in_sight(who: Node2D, radius: float) -> void:
 
 ## Whether an enemy of `kind` is about now (not counting wild ones: camp guards, wrathwoods).
 func enemy_about(kind: StringName) -> bool:
-	return game.get_tree().get_nodes_in_group("enemies").any(func(e: Node) -> bool: return (e as Enemy).kind == kind and not (e as Enemy).wild())
+	return game.get_tree().get_nodes_in_group(Groups.ENEMIES).any(func(e: Node) -> bool:
+		return (e as Enemy).kind == kind and not (e as Enemy).wild())
 
 
 ## The living enemy named `who` (a Legion captain), or null.
 func named_enemy(who: String) -> Enemy:
-	for e in game.get_tree().get_nodes_in_group("enemies"):
+	for e in game.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if (e as Enemy).given_name == who and not (e as Enemy).dead:
 			return e
 	return null

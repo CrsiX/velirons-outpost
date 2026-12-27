@@ -260,7 +260,7 @@ func on_evade() -> void:
 		return  # (running home is where she was going anyway)
 	if task in [Task.TO_OBJECT, Task.WORKING] and is_instance_valid(obj):
 		var ids: Array[int] = []
-		for node in w.get_tree().get_nodes_in_group("enemies"):
+		for node in w.get_tree().get_nodes_in_group(Groups.ENEMIES):
 			var e := node as Enemy
 			if not e.dead and e.scary() and e.grid_pos.distance_to(w.grid_pos) < Config.EVADE_RADIUS + 1.0:
 				ids.append(e.get_instance_id())

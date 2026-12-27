@@ -119,7 +119,7 @@ func _sample() -> void:
 	var a := army_snapshot()
 	var h := village.hero
 	var enemies := 0
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if not (n as Enemy).wild():
 			enemies += 1
 	var row := {

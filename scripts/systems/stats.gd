@@ -321,7 +321,7 @@ func _on_wave_finished(n: int) -> void:
 func _sample() -> void:
 	times.append(time)
 	var corpses: Array = game.corpses.corpses
-	var enemies := game.get_tree().get_nodes_in_group("enemies")
+	var enemies := game.get_tree().get_nodes_in_group(Groups.ENEMIES)
 	for v in game.villages:
 		var row := {}
 		row["gold"] = v.economy.amount("gold")

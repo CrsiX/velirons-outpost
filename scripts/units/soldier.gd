@@ -51,8 +51,8 @@ func setup(p_game: Game, p_unit: MilitaryUnit, from: Vector2i) -> void:
 	UnitFx.add_hunger_mark(sprite, game, func() -> MilitaryUnit: return unit)
 	set_grid_pos(Vector2(from))
 	add_to_group(Groups.OBSERVERS)
-	add_to_group("melee_defenders")
-	add_to_group("field_units")
+	add_to_group(Groups.MELEE_DEFENDERS)
+	add_to_group(Groups.FIELD_UNITS)
 
 
 ## Its unit's village (for surveillance, gold for kills, the log).
@@ -221,7 +221,7 @@ func _nearest_foe() -> Enemy:
 	var flyers := unit.hits_flyers()
 	var hunt := unit.data() as InquisitorData
 	var current_d := INF
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if not e.targetable() or e.grid_pos.distance_to(home) > reach:
 			continue
@@ -309,7 +309,7 @@ func _close_in(delta: float, to: Vector2) -> void:
 func _comrades_center() -> Vector2:
 	var sum := Vector2.ZERO
 	var n := 0
-	for s in get_tree().get_nodes_in_group("field_units"):
+	for s in get_tree().get_nodes_in_group(Groups.FIELD_UNITS):
 		var so := s as Soldier
 		if so != self and so.bench_post == bench_post and so.out_fighting() and not so.dead:
 			sum += so.grid_pos
@@ -345,8 +345,8 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 
 ## Downed: gone with a little flash; no corpse.
 func vanish() -> void:
-	remove_from_group("melee_defenders")
-	remove_from_group("field_units")
+	remove_from_group(Groups.MELEE_DEFENDERS)
+	remove_from_group(Groups.FIELD_UNITS)
 	remove_from_group(Groups.OBSERVERS)
 	set_process(false)
 	var tw := create_tween().set_parallel()

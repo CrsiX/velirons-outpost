@@ -87,7 +87,7 @@ static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at:
 		var full := unit.stat(MilitaryData.Stat.SLOW) if slows else 1.0
 		var secs := unit.stat(MilitaryData.Stat.SLOW_TIME) if slows else 0.0
 		var by: Node = source if is_instance_valid(source) else null
-		for node in game.get_tree().get_nodes_in_group("enemies"):
+		for node in game.get_tree().get_nodes_in_group(Groups.ENEMIES):
 			var o := node as Enemy
 			var d := o.grid_pos.distance_to(center)
 			if d > r or o == t or not o.targetable():
@@ -143,14 +143,14 @@ static func local_burst(game: Game, kind: String, at: Vector2, radius: float, an
 ## Returns how many were hurt and got healed.
 static func heal_around(game: Game, center: Vector2, radius: float, amount: float) -> int:
 	var n := 0
-	for s in game.get_tree().get_nodes_in_group("field_units"):
+	for s in game.get_tree().get_nodes_in_group(Groups.FIELD_UNITS):
 		var so := s as Soldier
 		if so.unit.is_downed() or so.grid_pos.distance_to(center) > radius or so.unit.hp >= so.unit.max_hp():
 			continue
 		so.unit.heal(amount)
 		so.queue_redraw()
 		n += 1
-	for h in game.get_tree().get_nodes_in_group("heroes"):
+	for h in game.get_tree().get_nodes_in_group(Groups.HEROES):
 		var hero := h as Hero
 		if hero.dead or hero.grid_pos.distance_to(center) > radius or hero.hp >= hero.max_hp():
 			continue
@@ -202,7 +202,7 @@ static func holy_auras(game: Game) -> Array[Dictionary]:
 			for u in br.units():
 				if u.role() == MilitaryData.Role.SUPPORT and u.state == MilitaryUnit.State.STATIONED and not u.out:
 					_auras.append(_aura(u, br.act_center(), u.field_range()))
-	for node in game.get_tree().get_nodes_in_group("field_units"):
+	for node in game.get_tree().get_nodes_in_group(Groups.FIELD_UNITS):
 		var so := node as Soldier
 		if not so.dead and so.unit.role() == MilitaryData.Role.SUPPORT and so.unit.out:
 			_auras.append(_aura(so.unit, so.grid_pos, so.unit.field_range()))
@@ -279,15 +279,15 @@ static func war_cry(game: Game, village: Village, center: Vector2, radius: float
 		var u := t.garrison
 		if t.working() and u != null and u.state == MilitaryUnit.State.STATIONED and t.act_center().distance_to(center) <= radius:
 			holders.append(u)
-	for node in game.get_tree().get_nodes_in_group("field_units"):
+	for node in game.get_tree().get_nodes_in_group(Groups.FIELD_UNITS):
 		var so := node as Soldier
 		if not so.dead and so.out_fighting() and so.grid_pos.distance_to(center) <= radius:
 			holders.append(so.unit)
-	for node in game.get_tree().get_nodes_in_group("heroes"):
+	for node in game.get_tree().get_nodes_in_group(Groups.HEROES):
 		var h := node as Hero
 		if not h.dead and h.grid_pos.distance_to(center) <= radius:
 			holders.append(h)
-	for node in game.get_tree().get_nodes_in_group("summons"):
+	for node in game.get_tree().get_nodes_in_group(Groups.SUMMONS):
 		var e := node as Summon
 		if not e.dead and e.grid_pos.distance_to(center) <= radius:
 			holders.append(e)
@@ -328,7 +328,7 @@ static func songs(game: Game) -> Array[Dictionary]:
 	_songs_frame = frame
 	_songs_game = game.get_instance_id()
 	_songs = []
-	for node in game.get_tree().get_nodes_in_group("enemies"):
+	for node in game.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e.dead or not e.fx.has(Enemy.FX_SONG):
 			continue

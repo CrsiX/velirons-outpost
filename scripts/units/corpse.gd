@@ -135,7 +135,7 @@ func waker(prefer: Enemy = null) -> Enemy:
 	var r := (data() as GhoulData).wake_range
 	if prefer != null and is_instance_valid(prefer) and _wakes(prefer, r):
 		return prefer
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if n is Enemy and _wakes(n as Enemy, r):
 			return n
 	return null

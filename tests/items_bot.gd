@@ -44,7 +44,7 @@ func _run() -> void:
 
 func spawn(kind: String, at: Vector2, hp_scale: float = 50.0, walk := false) -> Enemy:
 	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": hp_scale, "village": v})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	if walk:
 		var road := game.world.pathing.nearest_road(Vector2i(at.round()))
@@ -505,7 +505,7 @@ func _test_sources() -> void:
 	# A carrier: the glint, the sack where it falls.
 	var at := Vector2(v.center + Vector2i(6, 0))
 	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v, "item": "lance"})
-	var e: Enemy = get_tree().get_nodes_in_group("enemies").back()
+	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	e.speed = 0.0
 	check(e.carried_item == "lance" and e.fx.has(Enemy.FX_GLINT), "a wave entry's \"item\": the enemy carries it, with a glint")

@@ -188,7 +188,7 @@ func _burn(post: Node, unit: MilitaryUnit) -> void:
 ## Every unholy enemy near the target gets an even part of its tithe; returns them.
 func _tithe(d: DeathPriestData, drained: float) -> Array[Enemy]:
 	var out: Array[Enemy] = []
-	for node in target.get_tree().get_nodes_in_group("enemies"):
+	for node in target.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
 		if e != target and not e.dead and e.is_unholy() and e.grid_pos.distance_to(target.grid_pos) <= d.tithe_radius:
 			out.append(e)

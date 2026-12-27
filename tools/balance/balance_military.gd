@@ -102,7 +102,7 @@ func _defence_buildings() -> void:
 ## is left (and out of reach), a watchtower goes up on the shore near the nearest.
 func _water_defence() -> void:
 	var foes: Array[Enemy] = []
-	for n in p.get_tree().get_nodes_in_group("enemies"):
+	for n in p.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := n as Enemy
 		if not e.dead and not e.wild():
 			foes.append(e)
