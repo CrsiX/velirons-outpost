@@ -37,6 +37,7 @@ func _run() -> void:
 	await _save_during_stroke()
 	await _unknown_pick()
 	await _inspector_and_layers()
+	await _panels_scroll_by_finger()
 	await _panels()
 	await _portrait_sheet()
 	await _files()
@@ -887,6 +888,41 @@ func _inspector_and_layers() -> void:
 	var v0: Vector2i = ed.map.villages[0]["center"]
 	ui.show_hover(v0 + Vector2i(0, 4))
 	check(_texts(ui.inspector.tile_box).any(func(t: String) -> bool: return t.begins_with("Road steps to village 1")), "with its road steps to each village")
+
+
+## A finger scrolls the side panels from anywhere: whatever they show, also
+## entries added later, none keeps the drag but the fields that need it. The
+## panels watch their own boxes for new entries, not the whole scene tree.
+func _panels_scroll_by_finger() -> void:
+	var ui := ed.ui
+	var stuck: Array[String] = []
+	for t in MapEditor.TOOLS:
+		ui.set_tool(t)
+		await frames(1)
+		stuck.append_array(_drag_stoppers(ui.tools_panel.content))
+	ui.set_tool("file")
+	var picks: Array[Dictionary] = [{"type": "village", "index": 0}, {"type": "tile", "tile": Vector2i(3, 4)}]
+	for i in ed.map.objects.size():
+		picks.append({"type": "object", "index": i})
+	for pick in picks:
+		ed.select(pick)
+		await frames(1)
+		stuck.append_array(_drag_stoppers(ui.inspector.content))
+	ed.select({})
+	check(stuck.is_empty(), "a finger scrolls the side panels from every entry (stopped by: %s)" % ", ".join(stuck))
+	var watchers := get_tree().node_added.get_connections().filter(func(c: Dictionary) -> bool:
+		return (c["callable"] as Callable).get_object() is EditorSidePanel)
+	check(watchers.is_empty(), "and no side panel is called for every node added to the scene tree")
+
+
+## The controls under `n` that stop a drag though they don't need it themselves.
+func _drag_stoppers(n: Node) -> Array[String]:
+	var out: Array[String] = []
+	for k in n.get_children():
+		if k is Control and not (k is Range or k is LineEdit) and k.mouse_filter == Control.MOUSE_FILTER_STOP:
+			out.append(str(n.get_path_to(k)))
+		out.append_array(_drag_stoppers(k))
+	return out
 
 
 func _texts(n: Node) -> Array[String]:

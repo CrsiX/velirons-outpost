@@ -40,9 +40,6 @@ var _scrolled := false
 
 func _ready() -> void:
 	heading.pressed.connect(heading_pressed.emit)
-	get_tree().node_added.connect(func(n: Node) -> void:
-		if n is Control and scroll.is_ancestor_of(n):
-			_touch_scrollable.call_deferred(n))
 	_touch_scrollable(content)
 
 
@@ -81,8 +78,10 @@ func wanted_height() -> float:
 
 
 ## A finger scrolls the panel from anywhere: its boxes let the touch through,
-## its buttons pass it on.
-func _touch_scrollable(n: Variant) -> void:  # Variant: a deferred call may get a freed node
+## its buttons pass it on. A box does the same for what is added to it later,
+## deferred so that an entry's tooltip and children are set by then.
+## `n` is a Variant because a deferred call may get a freed node.
+func _touch_scrollable(n: Variant) -> void:
 	if not is_instance_valid(n) or not n is Control:
 		return
 	var c := n as Control
@@ -92,6 +91,8 @@ func _touch_scrollable(n: Variant) -> void:  # Variant: a deferred call may get 
 		c.mouse_filter = Control.MOUSE_FILTER_PASS
 	else:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if c is Container and not c.child_entered_tree.is_connected(_touch_scrollable):
+		c.child_entered_tree.connect(_touch_scrollable, CONNECT_DEFERRED)
 	for k in c.get_children():
 		_touch_scrollable(k)
 
