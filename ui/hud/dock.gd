@@ -109,12 +109,7 @@ func _ready() -> void:
 	army_page.held_left.connect(_cancel_unit_press)
 	panel.resized.connect(_place_toggle)
 	%Pages.minimum_size_changed.connect(func() -> void: _fit_sheet.call_deferred())
-	# A finger scrolls the dock from anywhere on it (as in the library):
-	# its boxes let the touch through, its buttons pass it on.
-	_touch_scrollable(%Pages)
-	get_tree().node_added.connect(func(n: Node) -> void:
-		if n is Control and scroll.is_ancestor_of(n):
-			_touch_scrollable.call_deferred(n))
+	TouchScroll.pass_drags(%Pages)
 	select_tab(current_tab)
 
 
@@ -419,23 +414,6 @@ func _slide_sheet(from: float) -> void:
 
 
 # --- scrolling by finger -------------------------------------------------------------------
-
-## Lets drags anywhere on `n` (and below it) reach the scroll container:
-## buttons (and anything with a tooltip) pass them on, the rest ignores the
-## mouse; sliders and text fields keep theirs.
-func _touch_scrollable(n: Variant) -> void:  # Variant: a deferred call may get a freed node
-	if not is_instance_valid(n) or not n is Control:
-		return
-	var c := n as Control
-	if c is Range or c is LineEdit or c is TextEdit or c is ScrollContainer:
-		pass  # (they need the drag themselves)
-	elif c is BaseButton or c.tooltip_text != "":
-		c.mouse_filter = Control.MOUSE_FILTER_PASS
-	else:
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for k in c.get_children():
-		_touch_scrollable(k)
-
 
 ## A press in the dock that turns into a scroll is no tap: its button doesn't
 ## fire on release. Every input event passes here first; `dragging`: an entry

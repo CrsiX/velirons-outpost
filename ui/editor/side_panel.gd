@@ -40,7 +40,7 @@ var _scrolled := false
 
 func _ready() -> void:
 	heading.pressed.connect(heading_pressed.emit)
-	_touch_scrollable(content)
+	TouchScroll.pass_drags(content)
 
 
 ## How many columns a grid of `n` cells gets: `base` in the side panel; in
@@ -75,26 +75,6 @@ func folded_size() -> Vector2:
 ## The height its entries want (the sheet opens that far, at most).
 func wanted_height() -> float:
 	return content.get_combined_minimum_size().y + get_theme_stylebox("panel").get_minimum_size().y + 4.0
-
-
-## A finger scrolls the panel from anywhere: its boxes let the touch through,
-## its buttons pass it on. A box does the same for what is added to it later,
-## deferred so that an entry's tooltip and children are set by then.
-## `n` is a Variant because a deferred call may get a freed node.
-func _touch_scrollable(n: Variant) -> void:
-	if not is_instance_valid(n) or not n is Control:
-		return
-	var c := n as Control
-	if c is Range or c is LineEdit or c is TextEdit or c is ScrollContainer:
-		pass  # (they need the drag themselves)
-	elif c is BaseButton or c.tooltip_text != "":
-		c.mouse_filter = Control.MOUSE_FILTER_PASS
-	else:
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if c is Container and not c.child_entered_tree.is_connected(_touch_scrollable):
-		c.child_entered_tree.connect(_touch_scrollable, CONNECT_DEFERRED)
-	for k in c.get_children():
-		_touch_scrollable(k)
 
 
 ## A press in the entries that turns into a scroll is no tap: its button

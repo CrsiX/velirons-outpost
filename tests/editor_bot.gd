@@ -899,7 +899,7 @@ func _panels_scroll_by_finger() -> void:
 	for t in MapEditor.TOOLS:
 		ui.set_tool(t)
 		await frames(1)
-		stuck.append_array(_drag_stoppers(ui.tools_panel.content))
+		stuck.append_array(drag_stoppers(ui.tools_panel.content))
 	ui.set_tool("file")
 	var picks: Array[Dictionary] = [{"type": "village", "index": 0}, {"type": "tile", "tile": Vector2i(3, 4)}]
 	for i in ed.map.objects.size():
@@ -907,22 +907,12 @@ func _panels_scroll_by_finger() -> void:
 	for pick in picks:
 		ed.select(pick)
 		await frames(1)
-		stuck.append_array(_drag_stoppers(ui.inspector.content))
+		stuck.append_array(drag_stoppers(ui.inspector.content))
 	ed.select({})
 	check(stuck.is_empty(), "a finger scrolls the side panels from every entry (stopped by: %s)" % ", ".join(stuck))
 	var watchers := get_tree().node_added.get_connections().filter(func(c: Dictionary) -> bool:
 		return (c["callable"] as Callable).get_object() is EditorSidePanel)
 	check(watchers.is_empty(), "and no side panel is called for every node added to the scene tree")
-
-
-## The controls under `n` that stop a drag though they don't need it themselves.
-func _drag_stoppers(n: Node) -> Array[String]:
-	var out: Array[String] = []
-	for k in n.get_children():
-		if k is Control and not (k is Range or k is LineEdit) and k.mouse_filter == Control.MOUSE_FILTER_STOP:
-			out.append(str(n.get_path_to(k)))
-		out.append_array(_drag_stoppers(k))
-	return out
 
 
 func _texts(n: Node) -> Array[String]:

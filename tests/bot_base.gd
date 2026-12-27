@@ -98,6 +98,16 @@ func wait_until(cond: Callable, timeout: float) -> bool:
 	return true
 
 
+## The controls under `n` that stop a drag though they don't need it themselves.
+func drag_stoppers(n: Node) -> Array[String]:
+	var out: Array[String] = []
+	for k in n.get_children():
+		if k is Control and not (k is Range or k is LineEdit) and k.mouse_filter == Control.MOUSE_FILTER_STOP:
+			out.append(str(n.get_path_to(k)))
+		out.append_array(drag_stoppers(k))
+	return out
+
+
 ## Holds `key` down for a few frames through Input, as a player would (the
 ## event goes through the UI first), then lets go: whether `cam`'s view moved.
 ## `ctrl` is Cmd on a Mac, as in the shortcuts.

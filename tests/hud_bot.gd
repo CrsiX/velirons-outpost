@@ -233,7 +233,8 @@ func _test_drop_over_ui() -> void:
 	await frames(2)
 
 
-## Portrait: what is scrolled out of the sheet's view doesn't cover the map above it.
+## Portrait: a finger scrolls the sheet from anywhere, also from cards added
+## later, and what is scrolled out of its view doesn't cover the map above it.
 func _test_scrolled_sheet() -> void:
 	var hud := game.hud
 	var army := game.army
@@ -252,6 +253,11 @@ func _test_scrolled_sheet() -> void:
 	await frames(4)
 	var scroll := hud.dock.scroll
 	check(scroll.clip_contents, "the dock's scroll area clips its page")
+	var stuck := drag_stoppers(scroll)
+	check(stuck.is_empty(), "a finger scrolls the dock from every entry (stopped by: %s)" % ", ".join(stuck))
+	var watchers := get_tree().node_added.get_connections().filter(func(c: Dictionary) -> bool:
+		return (c["callable"] as Callable).get_object() is Dock)
+	check(watchers.is_empty(), "and the dock is not called for every node added to the scene tree")
 	scroll.scroll_vertical = ceili(scroll.get_v_scroll_bar().max_value)
 	await frames(2)
 	var sheet := hud.dock.panel.get_global_rect()
