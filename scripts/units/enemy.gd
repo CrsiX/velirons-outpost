@@ -641,8 +641,9 @@ func set_walk_speed(v: float) -> void:
 ## `source` with the kill, pays its gold and lays its corpse) or it got off (at
 ## a gate: the mount runs off). `killer` stays the rider's own, unset here.
 ## A kind with a "rider" turns into that kind here, in place; anyone else
-## goes on on foot. Then its behavior hears of it (on_dismount).
-func dismount(source: Node = null, slain := true) -> void:
+## goes on on foot. Then its behavior hears of it (on_dismount). `source` is a
+## Variant: it may be freed already.
+func dismount(source: Variant = null, slain := true) -> void:
 	if mount == null or dead:
 		return
 	var animal := mount.animal

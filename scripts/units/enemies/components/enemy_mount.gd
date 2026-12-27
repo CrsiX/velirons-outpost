@@ -81,7 +81,8 @@ func charge_look(delta: float) -> void:
 
 ## A hit on the mount (the animal's "resist"; a commander's guard): none of it
 ## reaches the rider, also when it kills the mount (Enemy.dismount frees this).
-func hurt(amount: float, source: Node, category: Damage.Category) -> void:
+## `source` is a Variant: it may be freed already.
+func hurt(amount: float, source: Variant, category: Damage.Category) -> void:
 	amount *= EnemyData.find(animal).resist.factor(category)
 	if category != Damage.Category.PURE:
 		amount *= enemy.guard()
@@ -92,5 +93,5 @@ func hurt(amount: float, source: Node, category: Damage.Category) -> void:
 	if hp <= 0.0:
 		enemy.dismount(source, true)
 		return
-	if source != null:
+	if is_instance_valid(source):
 		enemy.behavior.on_damaged(enemy, source)

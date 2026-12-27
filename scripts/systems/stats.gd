@@ -185,33 +185,41 @@ static func kill_group(e: Enemy) -> String:
 
 ## Enemy `e` died (a wave's, a camp's, a debug one) or lost its mount, killed
 ## by `k` (null if unknown): who killed it, and what. Raised dead that crumbled
-## by themselves count for nobody.
-func on_kill(e: Enemy, k: Node) -> void:
+## by themselves count for nobody. `k` is a Variant: it may be freed already,
+## which counts as unknown.
+func on_kill(e: Enemy, k: Variant) -> void:
 	if not enabled or ended or e.has_decayed():
 		return
-	var v := game.village_of(k)
+	var killer: Node = k if is_instance_valid(k) else null
+	var v := game.village_of(killer)
 	if v == null:
 		v = e.target_village if is_instance_valid(e.target_village) else null
 	if v == null:
 		return
 	var by := "other"
-	if k is Tower:
+	if killer is Tower:
 		by = "tower"
-	elif k is Soldier:
+	elif killer is Soldier:
 		by = "units"
-	elif k is Summon:
+	elif killer is Summon:
 		by = "summons"
-	elif k is Hero:
+	elif killer is Hero:
 		by = "hero"
-	elif k is Building:
+	elif killer is Building:
 		by = "fortifications"  # (Murder holes)
 	count(v, "kills")
 	count(v, "kill." + kill_group(e))
 	count(v, "kill_by." + by)
-	if k is Hero or (k is Soldier and (k as Soldier).unit != null and (k as Soldier).unit.role() == MilitaryData.Role.MELEE):
-		count(v, "kill_by.melee")  # (Eye for vital points' deed: melee units and the hero)
-	if k is Tower:
-		var t := k as Tower
+	var soldier := killer as Soldier
+	var is_melee_unit := (
+			soldier != null and soldier.unit != null
+			and soldier.unit.role() == MilitaryData.Role.MELEE
+	)
+	# Eye for vital points' deed: melee units and the hero.
+	if killer is Hero or is_melee_unit:
+		count(v, "kill_by.melee")
+	if killer is Tower:
+		var t := killer as Tower
 		var towers: Dictionary = villages[v.id]["towers"]
 		var row: Array = towers.get(t.nid, [t.label(), 0, 0, ""])
 		row[1] = int(row[1]) + 1
@@ -219,8 +227,8 @@ func on_kill(e: Enemy, k: Node) -> void:
 		if t.garrison:
 			row[3] = "%s, level %d" % [t.garrison.display_name(), t.garrison.level + 1]
 		towers[t.nid] = row
-	elif k is Hero:
-		var h := k as Hero
+	elif killer is Hero:
+		var h := killer as Hero
 		count(v, "hero.kills")
 		var hw: Dictionary = villages[v.id]["hero_waves"]
 		hw[game.waves.wave] = int(hw.get(game.waves.wave, 0)) + 1

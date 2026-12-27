@@ -1398,6 +1398,36 @@ func _test_wrathwood() -> void:
 	game.waves.wave = wave0
 
 
+## A killer freed before its kill counts (a tower torn down meanwhile): "other"
+## for the village the raider `e` marches on, without an engine error. Each call
+## has its own lambda, since an engine error ends the function it happens in.
+func _check_freed_killer(e: Enemy, v: Village) -> void:
+	var others0 := game.stats.value(v.id, "kill_by.other")
+	var hp0 := e.mount_hp()
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	(func() -> void: game.stats.on_kill(e, _freed_node())).call()
+	var counted := game.stats.value(v.id, "kill_by.other") - others0
+	(func() -> void: e.mount.hurt(1.0, _freed_node(), Damage.Category.PURE)).call()
+	var lost := hp0 - e.mount_hp()
+	(func() -> void: e.dismount(_freed_node(), true)).call()
+	OS.remove_logger(errors)
+	check(
+			errors.seen.is_empty() and counted == 1.0,
+			"a kill by someone freed since counts as 'other' (%s)" % str(errors.seen))
+	check(is_equal_approx(lost, 1.0), "a mount takes a hit from someone freed since (%.1f HP)" % lost)
+	check(
+			not e.is_mounted() and game.stats.value(v.id, "kill_by.other") == others0 + 2.0,
+			"a mount slain by someone freed since falls and counts as 'other'")
+	kill(e)
+
+
+func _freed_node() -> Variant:
+	var node := Node.new()
+	node.free()
+	return node
+
+
 ## `killer`, who has no village, kills the wrathwood `e`: no gold, no gold text,
 ## no coin, no gold in the log; the log of wood and the quiet waves all the same.
 func _check_unpaid_wrathwood(e: Enemy, killer: Node, who: String) -> void:
@@ -1659,6 +1689,9 @@ func _test_riders() -> void:
 	rh.take_damage(1e9, game.hero, Damage.Category.MELEE)
 	check(not rh.dead and not rh.is_mounted() and rh.killer == null and game.stats.value(v.id, "kill_by.hero") == by_hero0 + 1.0 and game.stats.value(v.id, "hero.kills") == hero_kills0 + 1.0, "a mount the hero kills counts as the hero's kill; the rider has no killer yet")
 	kill(rh)
+	await frames(2)
+	await clear_corpses()
+	_check_freed_killer(spawn("goblin_raider", at), v)
 	await frames(2)
 	await clear_corpses()
 	# The halberdier: x vs_mounted on the mount only, it halts the mount and spends its charge.
