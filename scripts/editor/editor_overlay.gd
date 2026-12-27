@@ -211,7 +211,7 @@ func _draw_problems() -> void:
 		var t: Vector2i = p["tile"]
 		if t.x < 0:
 			continue
-		var col := UiTheme.BAD if p["level"] == "error" else Color("f2c230")
+		var col := UiTheme.BAD if p["level"] == "error" else UiTheme.WARN
 		var c := pt(Vector2(t))
 		var r := _sz(10)
 		draw_line(c - Vector2(r, r), c + Vector2(r, r), col, _sz(3))

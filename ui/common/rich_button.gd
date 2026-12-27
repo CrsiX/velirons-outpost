@@ -63,7 +63,7 @@ func set_bad(bad: bool) -> void:
 
 func _dim_rich() -> void:
 	_dimmed = disabled
-	_rich.modulate.a = 0.45 if _dimmed else 1.0
+	_rich.modulate = get_theme_color("rich_disabled_modulate") if _dimmed else Color.WHITE
 
 
 func _apply() -> void:

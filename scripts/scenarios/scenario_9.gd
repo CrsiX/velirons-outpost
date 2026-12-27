@@ -432,7 +432,7 @@ func _poll_rescue(r: ScenarioRunner) -> void:
 	var sec := ceili(ob.hold_left(p))
 	if sec != int(r.mark.get("shown_sec", -1)):
 		r.mark["shown_sec"] = sec
-		p.float_text("%d" % sec if sec > 0 else "Under!", Color("ff7a6a"))
+		p.float_text("%d" % sec if sec > 0 else "Under!", UiTheme.ALARM)
 
 
 ## While the alarm plays nobody may fight the octopus or its arms (towers

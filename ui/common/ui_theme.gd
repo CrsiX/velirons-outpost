@@ -24,6 +24,20 @@ const THREAT := Color("ff9a6a")
 const RELIEF := Color("9fe07a")
 ## News about water (water monsters still in the water).
 const WATER := Color("7ac8ff")
+## A monster lair has woken up: a darker red than ALARM.
+const LAIR := Color("e06a5a")
+## Food a farmer brings in.
+const FOOD := Color("e0b070")
+## Materials a forester brings in.
+const MATERIALS := Color("c9b98f")
+## A blow that did nothing (the hero's shield caught it).
+const BLOCKED := Color("cfd8e0")
+## A critical hit.
+const CRITICAL := Color("ffd27a")
+## HP an enemy drains from its victims (a vampire's bite).
+const DRAIN := Color("e05050")
+## What an enemy is busy with (a legion captain searching for the relic).
+const SEARCH := Color("e0d4b8")
 
 
 static func box(bg: Color, border: Color, border_w: int = 2, radius: int = 8, pad: int = 8) -> StyleBoxFlat:

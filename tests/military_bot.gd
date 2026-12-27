@@ -794,10 +794,13 @@ func _test_branching() -> void:
 	game.economy.spend({"gold": gold_had - (ice_cost - 1)})
 	await frames(2)
 	var ice_btn: Button = ice.buy
-	var poor := ice_btn.disabled and ice.picture.disabled and (ice_btn.get_node("Rich") as RichTextLabel).get_theme_color("default_color") == UiTheme.BAD
+	var ice_words := ice_btn.get_node("Rich") as RichTextLabel
+	var poor := ice_btn.disabled and ice.picture.disabled and ice_words.get_theme_color("default_color") == UiTheme.BAD
+	var dimmed := ice_words.modulate.a < 1.0
 	game.economy.add("gold", 1, "kills")
 	await frames(2)
 	check(poor and not ice_btn.disabled and dlg.visible, "too little gold: the option is greyed out, its price red; gold earned while the dialog is open turns it on")
+	check(dimmed and ice_words.modulate == Color.WHITE, "its words are dimmed only while it is greyed out")
 	var five: int = Config.EMERGENCY_TRADE_GOLD[Economy.Res.MATERIALS] * 5
 	game.economy.spend({"gold": game.economy.amount("gold") - (five - 1)})
 	await frames(2)

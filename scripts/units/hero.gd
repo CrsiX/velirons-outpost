@@ -1135,7 +1135,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 	if category != Damage.Category.PURE:
 		var block := eq_block(category)
 		if block > 0.0 and randf() < block:  # (no roll without a shield: the defaults leave the random sequence alone)
-			float_text("Blocked", Color("cfd8e0"))
+			float_text("Blocked", UiTheme.BLOCKED)
 			return
 		var foe: Enemy = source if is_instance_valid(source) and source is Enemy else null
 		if foe != null and category == Damage.Category.MELEE and eq(&"thorns") > 0.0 and not foe.dead:
@@ -1154,7 +1154,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 ## Out of the fight until the wave ends. XP is lost; the mode is kept.
 func _downed(source = null) -> void:
 	village.events.important("The hero was struck down by %s (%d XP lost); back after the wave" % [game.who(source), xp])
-	float_text("Hero down!", Color("ff7a6a"))
+	float_text("Hero down!", UiTheme.ALARM)
 	game.stats.on_hero_down(village)
 	camp_target = null
 	_drop_work()

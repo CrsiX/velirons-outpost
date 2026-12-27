@@ -90,7 +90,7 @@ func _deliver() -> void:
 		if farm != null:
 			farm.delivered += carrying
 		village.events.debug("%s brings %d food home" % [label(), carrying])
-		float_text("+%d {food}" % carrying, Color("e0b070"))
+		float_text("+%d {food}" % carrying, UiTheme.FOOD)
 	carrying = 0
 	_sack.visible = false
 

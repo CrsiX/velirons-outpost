@@ -79,7 +79,7 @@ func on_path_end(enemy: Enemy) -> bool:
 		enemy.hp += gain
 		enemy.queue_redraw()
 		if gain > 0.0:
-			enemy.game.world.float_text("+%d {hp}" % ceili(gain), enemy.position + Vector2(0, -60), Color("e05050"))
+			enemy.game.world.float_text("+%d {hp}" % ceili(gain), enemy.position + Vector2(0, -60), UiTheme.DRAIN)
 		note(enemy, "%s reaches a gate as a bat and flies off again" % enemy.label())
 		fled = true
 		var back := enemy.path.duplicate()
@@ -116,7 +116,7 @@ func _hit(enemy: Enemy, foe: Node) -> void:
 		if gain > 0.0:
 			enemy.hp += gain
 			enemy.queue_redraw()
-			enemy.game.world.float_text("+%d {hp}" % ceili(gain), enemy.position + Vector2(0, -56), Color("e05050"))
+			enemy.game.world.float_text("+%d {hp}" % ceili(gain), enemy.position + Vector2(0, -56), UiTheme.DRAIN)
 
 
 ## HP of whatever a vampire bites: a soldier's are its unit's.

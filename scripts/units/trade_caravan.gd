@@ -163,7 +163,7 @@ func _destroyed(source) -> void:
 	drop_salvage(game, current_tile(), market, cargo, trip == Trip.INCOMING, item, item_price)
 	cargo = {}
 	item = &""
-	float_text("Caravan lost", Color("ff7a6a"))
+	float_text("Caravan lost", UiTheme.ALARM)
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(queue_free)
@@ -184,7 +184,7 @@ func rob(thief: Enemy) -> Dictionary:
 		_lose_order("was stolen on the road")
 	cargo = {}
 	item = &""
-	float_text("Robbed!", Color("ff7a6a"))
+	float_text("Robbed!", UiTheme.ALARM)
 	_head_back()
 	return taken
 

@@ -781,7 +781,7 @@ func float_text(text: String, at: Vector2, color: Color) -> void:
 		rt.autowrap_mode = TextServer.AUTOWRAP_OFF
 		rt.add_theme_font_size_override("normal_font_size", 20)
 		rt.add_theme_color_override("default_color", color)
-		rt.add_theme_color_override("font_outline_color", Color("15110d"))
+		rt.add_theme_color_override("font_outline_color", UiTheme.INK)
 		rt.add_theme_constant_override("outline_size", 6)
 		rt.text = "[center]%s[/center]" % IconTokens.bbcode(text, 20)
 		rt.custom_minimum_size = Vector2(FLOAT_TEXT_W, 0)
@@ -791,7 +791,7 @@ func float_text(text: String, at: Vector2, color: Color) -> void:
 		lb.text = text
 		lb.add_theme_font_size_override("font_size", 20)
 		lb.add_theme_color_override("font_color", color)
-		lb.add_theme_color_override("font_outline_color", Color("15110d"))
+		lb.add_theme_color_override("font_outline_color", UiTheme.INK)
 		lb.add_theme_constant_override("outline_size", 6)
 		l = lb
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE

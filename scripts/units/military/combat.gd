@@ -45,7 +45,7 @@ static func critical(game: Game, v: Village, target: Node) -> float:
 	if c == null or randf() >= c.crit_chance:
 		return 1.0
 	if is_instance_valid(target) and target is Node2D:
-		game.world.float_text("Critical!", (target as Node2D).position + Vector2(0, -60), Color("ffd27a"))
+		game.world.float_text("Critical!", (target as Node2D).position + Vector2(0, -60), UiTheme.CRITICAL)
 	return c.crit_factor
 
 

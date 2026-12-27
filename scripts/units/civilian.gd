@@ -169,7 +169,7 @@ func _evade() -> void:
 	_flee_check = Config.FLEE_CHECK_EVERY
 	_on_evade()
 	sprite.rotation = 0.0
-	float_text("Enemies!", Color("ff7a6a"))
+	float_text("Enemies!", UiTheme.ALARM)
 	_flee_away_or_home()
 
 
@@ -494,7 +494,7 @@ func kill(note: String = "lost") -> void:
 	_release_jobs()
 	died.emit(self)
 	if visible:
-		float_text("%s %s" % [display_name(), note], Color("ff7a6a") if note == "lost" else UiTheme.MUTED)
+		float_text("%s %s" % [display_name(), note], UiTheme.ALARM if note == "lost" else UiTheme.MUTED)
 		var tw := create_tween()
 		tw.tween_property(self, "modulate:a", 0.0, 0.4)
 		tw.tween_callback(queue_free)

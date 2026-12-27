@@ -107,7 +107,7 @@ func _deliver(where: String) -> void:
 		if camp != null:
 			camp.delivered += carrying
 		village.events.debug("%s delivers %d building material %s" % [label(), carrying, where])
-		float_text("+%d {materials}" % carrying, Color("c9b98f"))
+		float_text("+%d {materials}" % carrying, UiTheme.MATERIALS)
 	carrying = 0
 
 

@@ -277,7 +277,7 @@ func _begin_search(where: String) -> void:
 	_search_left = SEARCH_TIME
 	leader.path = PackedVector2Array()
 	leader.path_index = 0
-	leader.float_text("Searching the %s..." % where, Color("e0d4b8"))
+	leader.float_text("Searching the %s..." % where, UiTheme.SEARCH)
 	game.player_village.events.important("%s searches the %s for the relic!" % [leader.label().capitalize(), where])
 
 
@@ -300,7 +300,7 @@ func _take(from: String, sack: Treasure) -> void:
 	_relic_spr.scale = Vector2(0.32, 0.32)
 	_relic_spr.position = Vector2(0, RELIC_Y)
 	leader.add_child(_relic_spr)
-	leader.float_text("The relic!", Color("ff7a6a"))
+	leader.float_text("The relic!", UiTheme.ALARM)
 	relic_taken.emit(from)
 	leader.follow(CaptainBehavior.way_back(leader))
 
