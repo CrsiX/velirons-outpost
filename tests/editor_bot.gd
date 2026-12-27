@@ -2,7 +2,7 @@ extends "res://tests/bot_base.gd"
 ## Headless test of the map editor (docs/map-editor-design.md): the title
 ## button, a map in both views, every tool's edit with its tidy-up and undo /
 ## redo, the pointer (a drag paints one undo step; one cut short by undo or
-## Esc leaves nothing out of step), selection and the
+## Esc, a dialog or a save leaves nothing out of step), selection and the
 ## inspector, the checks, the layers, files (save, list, open, delete, and
 ## their safe writes), the map picker, Play's way into a game and back (the session), and the web's
 ## big-map warning. Run with:
@@ -33,6 +33,8 @@ func _run() -> void:
 	await _pointer()
 	await _mouse_buttons()
 	await _drags_cut_short()
+	await _dialogs_end_drags()
+	await _save_during_stroke()
 	await _unknown_pick()
 	await _inspector_and_layers()
 	await _panels()
@@ -701,6 +703,114 @@ func _drags_cut_short() -> void:
 	ed.tool = "terrain"
 	ed.opts["terrain"] = MapData.Terrain.FOREST
 	ed.opts["brush"] = brush
+
+
+func _press_key(code: Key, ctrl: bool = false) -> void:
+	var e := _key(code)
+	e.command_or_control_autoremap = ctrl
+	get_viewport().push_input(e, true)
+	await frames(1)
+
+
+## A dialog opened by a key during a drag ends it: a stroke is its own undo
+## step, an object being moved stays, and one Esc leaves only the map.
+func _dialogs_end_drags() -> void:
+	var brush := int(ed.opts["brush"])
+	ed.opts["brush"] = 1
+	var a := _open_spot(ed.map.villages[0]["center"], 2, 8)
+	# Room on the screen beside the dialogs, which open in its middle.
+	ed.view_tile(a + Vector2i(9, 9))
+	await frames(2)
+	var before := ed.map.to_bytes()
+	await _mouse(a, true)
+	await _move(a + Vector2i(1, 0))
+	await _press_key(KEY_F1)
+	await _check_drag_ended(ed.ui.keys_dialog, a, before, "F1 during a stroke")
+	await _mouse(a, true)
+	await _move(a + Vector2i(1, 0))
+	await _press_key(KEY_S, true)
+	await _check_drag_ended(ed.ui.properties_dialog, a, before, "Ctrl+S on a map with no name during a stroke")
+	ed.tool = "object"
+	ed.opts["object"] = "treasure"
+	ed.opts["object_size"] = 1
+	await _mouse(a, true)
+	await _mouse(a, false)
+	var placed := ed.map.to_bytes()
+	await _mouse(a, true)
+	await _move(a + Vector2i(1, 0))
+	await _press_key(KEY_F1)
+	await _press_key(KEY_ESCAPE)
+	await _move(a + Vector2i(2, 0))
+	await _mouse(a + Vector2i(2, 0), false)
+	check(
+			placed != before and not ed.ui.has_popup() and ed.map.to_bytes() == placed,
+			"F1 while an object is moved: the move is dropped")
+	ed.undo()
+	ed.tool = "terrain"
+	ed.opts["brush"] = brush
+
+
+## `dialog` was opened during a stroke from `a` to the tile right of it, on the map `before`.
+func _check_drag_ended(dialog: Dialog, a: Vector2i, before: PackedByteArray, what: String) -> void:
+	var stroke := ed.map.to_bytes()
+	# Beside the dialog, clear of the side panels.
+	var behind := a + Vector2i(4, -2)
+	check(dialog.visible and stroke != before and ed.can_undo(), "%s opens its dialog, the stroke so far stays" % what)
+	await _move(behind)
+	check(
+			not ed.ui.is_over_panel(_screen(behind)) and ed.map.to_bytes() == stroke,
+			"%s: motion behind the dialog paints nothing" % what)
+	await _press_key(KEY_ESCAPE)
+	await _move(a + Vector2i(2, 1))
+	check(
+			not ed.ui.has_popup() and ed.map.to_bytes() == stroke,
+			"%s: one Esc closes the dialog, and motion after it paints nothing" % what)
+	await _mouse(a + Vector2i(2, 1), false)
+	ed.undo()
+	check(ed.map.to_bytes() == before, "%s: the stroke so far is one undo step" % what)
+
+
+## Ctrl+S on a map with a name during a stroke saves what its undo step holds;
+## held, it doesn't pan the view as S alone does.
+func _save_during_stroke() -> void:
+	var brush := int(ed.opts["brush"])
+	ed.opts["brush"] = 1
+	ed.set_properties("Stroke bot map", "", "", ed.map.map_type)
+	var a := _open_spot(ed.map.villages[0]["center"], 2, 8)
+	ed.view_tile(a)
+	await frames(2)
+	var before := ed.map.to_bytes()
+	await _mouse(a, true)
+	await _move(a + Vector2i(1, 0))
+	await _press_key(KEY_S, true)
+	var p := ed.path
+	var stroke := ed.map.to_bytes()
+	await _move(a + Vector2i(2, 0))
+	await _mouse(a + Vector2i(2, 0), false)
+	check(
+			p != "" and stroke != before and ed.map.to_bytes() == stroke and not ed.dirty,
+			"Ctrl+S during a stroke saves it and ends it: no unsaved changes, the rest of the drag paints nothing")
+	ed.undo()
+	var undone := ed.map.to_bytes() == before and ed.dirty
+	ed.redo()
+	var file: MapData = MapLibrary.load_file(p)["map"]
+	check(
+			undone and not ed.dirty and file != null and MapJson.write(file) == MapJson.write(ed.map),
+			"the file holds what the stroke's undo step does")
+	var saves := [0]
+	var count := func() -> void: saves[0] += 1
+	ed.changed.connect(count)
+	var panned := await key_pans(KEY_S, ed.camera, true)
+	ed.changed.disconnect(count)
+	check(not panned and saves[0] == 1, "Ctrl+S held saves once (%d) and doesn't pan the view" % saves[0])
+	check(await key_pans(KEY_S, ed.camera), "S alone pans it")
+	check(await key_pans(KEY_W, ed.camera, false, true), "and so does Shift+W")
+	MapLibrary.delete(p)
+	ed.path = ""
+	ed.undo()
+	ed.undo()
+	ed.opts["brush"] = brush
+
 
 func _screen(t: Vector2i) -> Vector2:
 	return ed.camera.world_to_screen(ed.to_world(Vector2(t)))

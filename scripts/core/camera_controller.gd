@@ -129,6 +129,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_clamp()
 	elif event is InputEventKey and event.is_action_pressed(&"ui_cancel", true):
 		cancelled.emit()
+	elif event is InputEventKey and (event as InputEventKey).is_command_or_control_pressed():
+		# A shortcut (the map editor's Ctrl+S), never a pan key. Shift with a pan key still pans.
+		return
 	elif event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		# (a gamepad's d-pad and left stick are ui_left ... too)
 		for a: StringName in PAN_KEYS:

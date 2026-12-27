@@ -100,6 +100,7 @@ func _ready() -> void:
 	ui.name = "UI"
 	add_child(ui)
 	ui.bind(self)
+	PopupStack.opened.connect(_on_popup_opened)
 	var s := Settings.editor_session
 	if not s.is_empty() and s.get("map") is MapData:
 		_restore(s)
@@ -269,7 +270,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _middle_pan or (_right_from != NO_POS and _right_panned):
 			camera.focus(camera.position - (mm.position - _pan_last) / camera.zoom)
 			_pan_last = mm.position
-		elif not _drag.is_empty():
+		elif not _drag.is_empty() and not ui.has_popup():
 			_drag_to(tile_at(camera.screen_to_world(mm.position)))
 	elif event is InputEventKey and event.pressed and not event.is_echo():
 		_key(event as InputEventKey)
@@ -306,6 +307,12 @@ func _key(k: InputEventKey) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## A dialog may open during a drag (a key such as F1) and take its release:
+## the drag ends here, so Esc only closes the dialog.
+func _on_popup_opened(_popup: Control) -> void:
+	_cut_drag()
 
 
 func _on_hovered(w: Vector2) -> void:
@@ -535,8 +542,9 @@ func _release(t: Vector2i) -> void:
 				edit(func() -> Variant: return EditorTools.move_object(map, i, t), true)
 
 
-## A drag cut short (undo / redo, another edit): a stroke keeps what it has painted as
-## its one undo step (the map already holds it); moving a village or an object
+## A drag cut short (undo / redo, another edit, a save, a dialog opening): a
+## stroke keeps what it has painted as its one undo step (the map already
+## holds it); moving a village or an object
 ## is dropped, as nothing has moved yet and its index may name another one
 ## after undo.
 func _cut_drag() -> void:
@@ -913,6 +921,9 @@ func set_properties(p_name: String, author: String, description: String, map_typ
 ## Writes the map to its file (a new one under your maps if it has none, or
 ## if it's a built-in map). Returns the path or "".
 func save_file() -> String:
+	# A save during a drag ends it first, as an edit does: the file then holds
+	# what the undo stack knows, and `dirty` is right afterwards.
+	_cut_drag()
 	var p := path if path != "" and not MapLibrary.is_builtin(path) else ""
 	var written := MapLibrary.save(map, p)
 	if written != "":

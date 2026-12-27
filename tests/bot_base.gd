@@ -94,14 +94,16 @@ func wait_until(cond: Callable, timeout: float) -> bool:
 
 
 ## Holds `key` down for a few frames through Input, as a player would (the
-## event goes through the UI first), then lets go: whether the game's view moved.
-func key_pans(key: Key) -> bool:
-	var cam := game.camera
+## event goes through the UI first), then lets go: whether `cam`'s view moved.
+## `ctrl` is Cmd on a Mac, as in the shortcuts.
+func key_pans(key: Key, cam: CameraController = game.camera, ctrl: bool = false, shift: bool = false) -> bool:
 	cam.focus(cam.bounds.get_center())
 	var from := cam.position
 	var e := InputEventKey.new()
 	e.keycode = key
 	e.unicode = key + 32 if key >= KEY_A and key <= KEY_Z else 0  # (a letter types itself)
+	e.command_or_control_autoremap = ctrl
+	e.shift_pressed = shift
 	e.pressed = true
 	Input.parse_input_event(e)
 	await frames(3)

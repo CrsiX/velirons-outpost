@@ -91,7 +91,9 @@ Play are base dialogs). Messages, questions and F1 use the game's shared
   F1 lists them in a dialog (`Hotkeys.EDITOR_HELP`), only in the editor. Esc
   closes a dialog, then cancels a pick, a road being drawn or a drag (a
   stroke is cancelled and its tiles restored, with no undo step),
-  then clears the selection, then asks to leave.
+  then clears the selection, then asks to leave. A dialog that opens during a
+  drag has already ended it (§4.4), so one Esc closes the dialog and nothing is
+  left running.
 - **Views** (the toggle, or Tab), both fully editable:
   - *Isometric:* the game's renderers, with the overlays drawn on top.
   - *Top-down 2D:* one square per tile, coloured by terrain and tinted by
@@ -225,14 +227,17 @@ stroke (a drag counts as one).
   packed bytes, which the undo stack holds anyway): undo / redo back to it
   leaves none, so leaving or opening another map doesn't ask in vain. A new
   edit always counts as unsaved, even one that happens to restore the file.
-- Undo / redo, or any other edit (Delete), during a drag end it first
+- Undo / redo, any other edit (Delete), a save, or a dialog opening (F1,
+  Ctrl+S on a map with no name) during a drag end it first
   (`MapEditor._cut_drag`): the stroke so far becomes its undo step, so
   undo takes it back (redo then finds nothing to redo: the stroke was a new
   edit) and the rest of the drag paints nothing; a village or object being
   moved stays where it was. Esc instead takes a stroke back
   (`MapEditor._cancel_drag`): it means "cancel", so its tiles return from the
   bytes kept at the stroke's start and neither stack changes; the rest of the
-  drag paints nothing either. Undo / redo also end a pick waiting for a click
+  drag paints nothing either. So a save writes the stroke so far, the same
+  state its undo step leads back to. A dialog may take the button's release,
+  so a drag can't wait behind it. Undo / redo also end a pick waiting for a click
   (`MapEditor.start_pick`, what it picks is a `PickWhat`; an unknown one starts
   no pick rather than failing).
   Each of these names a village or an object by index, or holds the map from
