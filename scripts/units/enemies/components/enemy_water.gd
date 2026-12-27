@@ -162,7 +162,8 @@ func _show_dive() -> void:
 		Dive.SURFACING:
 			k = clampf(_dive_t / Config.AQUA_SURFACE_TIME, 0.0, 1.0)
 	enemy.sprite.visible = k > 0.01
-	enemy.sprite.modulate.a = k
+	# On the rig: the sprite's own modulate belongs to Unit.flash.
+	enemy.rig.modulate.a = k
 	# Sunk by how far under it is, from the height it had when up.
 	enemy.sprite.offset.y = _rest_y + (1.0 - k) * 24.0
 

@@ -17,7 +17,8 @@ var moving := false
 var sprite: Sprite2D
 ## The node between the unit and its sprite. Blows and recoils move it
 ## (`rig_tween`), while the walk bob moves the sprite itself, so the two never
-## fight over one property.
+## fight over one property. A water monster's dive fades it (`EnemyWater`),
+## while `flash` tints the sprite.
 var rig: Node2D
 ## Network id (Game.register); co-op clients get their units by it.
 var nid := 0

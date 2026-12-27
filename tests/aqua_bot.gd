@@ -54,6 +54,7 @@ func _run() -> void:
 	await _test_leviathan()
 	await _test_siren()
 	_test_dive_offset()
+	await _test_dive_flash()
 	await _test_octopus()
 	await _test_waves()
 	Engine.time_scale = 1.0
@@ -575,6 +576,40 @@ func _test_dive_offset() -> void:
 		check(copy.sprite.offset.is_equal_approx(copy_rest), "and a client's %s after the host's dive and rise (%s, at spawn %s)" % [kind, str(copy.sprite.offset), str(copy_rest)])
 		kill(copy)
 		kill(e)
+
+
+## A hit on a monster halfway down or up tints it and leaves its fade alone.
+func _test_dive_flash() -> void:
+	var e := spawn("siren", lake_mid)
+	e.set_process(false)
+	e.water.dive_down()
+	e.water.tick_dive(Config.AQUA_DIVE_TIME * 0.5)
+	await _check_flash_keeps_fade(e, "diving")
+	e.water.tick_dive(Config.AQUA_DIVE_TIME)
+	e.water.surface()
+	e.water.tick_dive(Config.AQUA_SURFACE_TIME * 0.5)
+	await _check_flash_keeps_fade(e, "surfacing")
+	e.water.tick_dive(Config.AQUA_SURFACE_TIME)
+	check(is_equal_approx(_shown_alpha(e), 1.0), "back up, the siren is fully opaque (%.2f)" % _shown_alpha(e))
+	kill(e)
+
+
+func _check_flash_keeps_fade(e: Enemy, doing: String) -> void:
+	e.take_damage(1.0, null)
+	await frames(1)
+	var tinted := e.sprite.modulate.g < 0.95
+	var during := _shown_alpha(e)
+	await wait(0.5)
+	var after := _shown_alpha(e)
+	check(
+			tinted and is_equal_approx(during, 0.5) and is_equal_approx(after, 0.5),
+			"a siren hit halfway through %s flashes and stays half faded (tinted %s, alpha %.2f, then %.2f)"
+			% [doing, tinted, during, after]
+	)
+
+
+func _shown_alpha(e: Enemy) -> float:
+	return e.rig.modulate.a * e.sprite.modulate.a
 
 
 # --- the octopus --------------------------------------------------------------------------------
