@@ -821,6 +821,24 @@ const PICK_SEE_THROUGH_STEP := 10.0
 ## and seconds between measuring it again while the selection stays.
 const PICK_SEE_THROUGH_REFRESH := 1.0
 
+# --- hit flashes and the level-up glow ----------------------------------------------------
+## What is hit takes on one of these tints and fades back to white: the hero,
+## a villager, a soldier or a trade caravan,
+const HIT_FLASH_UNIT := Color(1.0, 0.5, 0.45)
+## a summoned fighter (Summon),
+const HIT_FLASH_SUMMON := Color(1.0, 0.55, 0.45)
+## an enemy or its mount,
+const HIT_FLASH_ENEMY := Color(1.0, 0.45, 0.45)
+## and a building with its flag.
+const HIT_FLASH_BUILDING := Color(1.0, 0.55, 0.5)
+## Seconds the fade takes, for units and enemies (Unit.flash) and for buildings.
+const HIT_FLASH_TIME := 0.15
+const HIT_FLASH_BUILDING_TIME := 0.2
+## The hero lights up like this (brighter than white) when she levels up, and
+## fades back over this many seconds.
+const LEVEL_UP_GLOW := Color(1.6, 1.6, 1.2)
+const LEVEL_UP_GLOW_TIME := 0.6
+
 # --- the tactical map (M; docs/ui-design.md §12) ------------------------------------------
 const TACTICAL_MAP_MARGIN := 24.0  # px left free round the fitted map
 const TACTICAL_MAP_OPEN_PAD := 4.0  # tiles round the explored land it opens on

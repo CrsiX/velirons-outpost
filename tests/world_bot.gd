@@ -553,8 +553,8 @@ func _test_game() -> void:
 	var live_before := _live_tweens()
 	gb.swing(gb.grid_pos + Vector2(1, 0))
 	gb.swing(gb.grid_pos + Vector2(1, 0))
-	gb.flash(Color(1.0, 0.45, 0.45), 0.15)
-	gb.flash(Color(1.0, 0.45, 0.45), 0.15)
+	gb.flash(Config.HIT_FLASH_ENEMY)
+	gb.flash(Config.HIT_FLASH_ENEMY)
 	check(_live_tweens() - live_before == 2, "a repeated blow and hit flash replace their tweens (%d new live tweens)" % (_live_tweens() - live_before))
 	check(gb.sprite.modulate.g < 0.9, "a hit flashes the sprite")
 	var bob_ys: Array[float] = []

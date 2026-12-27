@@ -338,7 +338,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 		Combat.attack(game, unit, muzzle_position(), source, self)
 		recoil()
 	queue_redraw()
-	flash(Color(1.0, 0.5, 0.45), 0.15)
+	flash(Config.HIT_FLASH_UNIT)
 	if unit.hp <= 0.0:
 		village.army.down(unit, source)
 

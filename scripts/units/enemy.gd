@@ -1012,7 +1012,7 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 	hurt_at = game.clock
 	behavior.on_hurt(self)
 	queue_redraw()
-	flash(Color(1.0, 0.45, 0.45), 0.15)
+	flash(Config.HIT_FLASH_ENEMY)
 	if hp <= 0.0:
 		dead = true
 		killer = source

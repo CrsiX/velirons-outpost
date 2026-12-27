@@ -233,7 +233,7 @@ func take_damage(amount: float, source = null, _category := Damage.Category.PURE
 	hp -= amount
 	_busy_left = Config.SUMMON_REGEN_DELAY
 	queue_redraw()
-	flash(Color(1.0, 0.55, 0.45), 0.15)
+	flash(Config.HIT_FLASH_SUMMON)
 	if hp <= 0.0:
 		village.events.debug("%s destroyed by %s" % [label(), game.who(source)])
 		_explode()

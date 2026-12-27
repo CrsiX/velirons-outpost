@@ -430,7 +430,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 		return
 	hp -= amount
 	queue_redraw()
-	flash(Color(1.0, 0.5, 0.45), 0.15)
+	flash(Config.HIT_FLASH_UNIT)
 	if hp <= 0.0:
 		hp = 0.0
 		var why := "from the attack of %s" % game.who(source)

@@ -46,15 +46,15 @@ func _init_sprite(art_name: String) -> void:
 	rig.add_child(sprite)
 
 
-## Tints the sprite `color` and fades it back to white over `time` (a hit).
-## A new flash replaces one still fading, so quick hits (poison ticks, splash)
-## don't stack tweens on the sprite's modulate.
-func flash(color: Color, time: float) -> void:
+## Tints the sprite `color` and fades it back to white (a hit; the
+## colours are Config.HIT_FLASH_*). A new flash replaces one still fading, so
+## quick hits (poison ticks, splash) don't stack tweens on the sprite's modulate.
+func flash(color: Color) -> void:
 	if _flash_tween != null:
 		_flash_tween.kill()
 	sprite.modulate = color
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, time)
+	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, Config.HIT_FLASH_TIME)
 
 
 ## A new tween for a move of `rig` (a lunge, a recoil), ending at rest. It

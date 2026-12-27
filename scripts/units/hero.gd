@@ -1026,9 +1026,9 @@ func play_level_up_fx() -> void:
 	# sprite tints the glow instead of ending it.
 	if _glow_tween != null:
 		_glow_tween.kill()
-	rig.modulate = Color(1.6, 1.6, 1.2)
+	rig.modulate = Config.LEVEL_UP_GLOW
 	_glow_tween = create_tween()
-	_glow_tween.tween_property(rig, "modulate", Color.WHITE, 0.6)
+	_glow_tween.tween_property(rig, "modulate", Color.WHITE, Config.LEVEL_UP_GLOW_TIME)
 
 
 # --- monster camps -------------------------------------------------------------------------------
@@ -1153,7 +1153,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 			amount *= eq(&"flyer_taken")
 	hp -= amount
 	queue_redraw()
-	flash(Color(1.0, 0.5, 0.45), 0.15)
+	flash(Config.HIT_FLASH_UNIT)
 	changed.emit()
 	if hp <= 0.0:
 		_downed(source)

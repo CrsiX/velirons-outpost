@@ -360,8 +360,8 @@ func take_damage(amount: float, source: Node = null, category := Damage.Category
 		_flash_tween = create_tween().set_parallel()
 		for s: Sprite2D in [sprite, Art.flag_of(sprite)]:
 			if s:
-				s.self_modulate = Color(1.0, 0.55, 0.5)
-				_flash_tween.tween_property(s, "self_modulate", Color.WHITE, 0.2)
+				s.self_modulate = Config.HIT_FLASH_BUILDING
+				_flash_tween.tween_property(s, "self_modulate", Color.WHITE, Config.HIT_FLASH_BUILDING_TIME)
 	if hp <= 0.0:
 		village.construction.on_devastated(self, source)
 
