@@ -275,6 +275,8 @@ func _test_game() -> void:
 	game.hud.village_page.refresh()
 	check(not (game.hud.army_page.entries["summoner"] as Control).visible and (game.hud.army_page.entries["archer"] as Control).visible and not (game.hud.village_page.entries["miner"] as Control).visible, "locked units and the miner aren't in the tabs")
 
+	_test_freed_tree_claimant(w, v)
+
 	# Finding objects: an Info line, and only then does the hero know about them.
 	var free_t: Treasure = null
 	for o in w.map_objects:
@@ -638,6 +640,24 @@ func _test_game() -> void:
 	check(hero.level == 1 and hero.xp == 0, "downed, she loses her XP but keeps her level")
 	game.queue_free()
 	await frames(3)
+
+
+## A tree claimed by someone is passed over; once the claimant is freed without
+## releasing it, the tree is free again, without an engine error.
+func _test_freed_tree_claimant(w: World, v: Village) -> void:
+	var none := Vector2i(-1, -1)
+	var seeker := Node.new()
+	var claimant := Node.new()
+	var nearest := func() -> Vector2i:
+		return w.find_tree(v.center, Config.START_REVEAL_RADIUS, seeker).get("tree", none)
+	var tree: Vector2i = nearest.call()
+	w.claim_tree(tree, claimant)
+	var while_claimed: Vector2i = nearest.call()
+	claimant.free()
+	var once_freed: Vector2i = nearest.call()
+	seeker.free()
+	check(tree != none and while_claimed != tree and once_freed == tree,
+			"a claimed tree is passed over until its claimant is gone (%s, %s, %s)" % [tree, while_claimed, once_freed])
 
 
 ## The village's walking distances follow a solid map object that goes: a

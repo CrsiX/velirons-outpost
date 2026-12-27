@@ -641,8 +641,9 @@ func _occluders(target: Building) -> Array[int]:
 
 ## Seconds a tree has already been chopped: tile -> float.
 var _chopped: Dictionary = {}
-## Tree reservations so two foresters don't work the same tree: tile -> Node.
-var _tree_claims: Dictionary = {}
+## Tree reservations so two foresters don't work the same tree: tile -> the
+## claimant's instance id, as it may be freed while its claim stands.
+var _tree_claims: Dictionary[Vector2i, int] = {}
 
 
 func is_tree(t: Vector2i) -> bool:
@@ -658,11 +659,11 @@ func tree_progress(t: Vector2i) -> float:
 
 
 func claim_tree(t: Vector2i, who: Node) -> void:
-	_tree_claims[t] = who
+	_tree_claims[t] = who.get_instance_id()
 
 
 func release_tree(t: Vector2i, who: Node) -> void:
-	if _tree_claims.get(t) == who:
+	if _tree_claims.get(t, 0) == who.get_instance_id():
 		_tree_claims.erase(t)
 
 
@@ -678,8 +679,8 @@ func find_tree(from: Vector2i, radius: float, who: Node) -> Dictionary:
 			var t := from + Vector2i(dx, dy)
 			if not is_tree(t) or not fog.is_explored_by(maxi(0, FogLayer.observer_village(who)), t) or Vector2(t).distance_to(Vector2(from)) > radius:
 				continue
-			var owner: Node = _tree_claims.get(t)
-			if owner != null and owner != who and is_instance_valid(owner):
+			var claimant_id: int = _tree_claims.get(t, 0)
+			if is_instance_id_valid(claimant_id) and claimant_id != who.get_instance_id():
 				continue
 			for ny in range(-1, 2):
 				for nx in range(-1, 2):
