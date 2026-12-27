@@ -43,7 +43,8 @@ static func road_field(m: MapData, gates: Array) -> PackedInt32Array:
 	while head < queue.size():
 		var t := queue[head]
 		head += 1
-		for n in MapData.neighbors4(t):
+		for step in MapData.NEIGHBORS_4:
+			var n := t + step
 			if m.is_road(n) and dist[m.index(n)] > dist[m.index(t)] + 1:
 				dist[m.index(n)] = dist[m.index(t)] + 1
 				queue.append(n)

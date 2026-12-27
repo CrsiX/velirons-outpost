@@ -54,7 +54,8 @@ static func _coast(c: GenContext) -> void:
 	while head < queue.size():
 		var t := queue[head]
 		head += 1
-		for nb in MapData.neighbors4(t):
+		for step in MapData.NEIGHBORS_4:
+			var nb := t + step
 			if m.in_bounds(nb) and candidate.has(c.i(nb)) and not c.sea.has(nb):
 				c.sea[nb] = true
 				queue.append(nb)

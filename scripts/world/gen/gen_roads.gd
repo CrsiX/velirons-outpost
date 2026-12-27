@@ -156,7 +156,8 @@ func _nearest_road(from: Vector2i) -> Vector2i:
 	while head < queue.size() and goal.x < 0:
 		var t := queue[head]
 		head += 1
-		for nb in MapData.neighbors4(t):
+		for step in MapData.NEIGHBORS_4:
+			var nb := t + step
 			if not m.in_bounds(nb) or seen.has(nb) or m.in_village(nb):
 				continue
 			seen[nb] = true

@@ -430,8 +430,6 @@ func octile_within(from: Vector2i, max_dist: float, reached: PackedInt32Array, d
 	heap.push(0.0, start)
 	var walk := _walk
 	var avoid := not danger.is_empty()
-	var dx := [-1, 1, 0, 0, -1, 1, -1, 1]
-	var dy := [0, 0, -1, 1, -1, -1, 1, 1]
 	while not heap.is_empty():
 		var i := heap.pop()
 		var d := heap.top
@@ -441,8 +439,9 @@ func octile_within(from: Vector2i, max_dist: float, reached: PackedInt32Array, d
 		var x := i % n
 		var y := i / n
 		for k in 8:
-			var nx: int = x + dx[k]
-			var ny: int = y + dy[k]
+			var step := MapData.NEIGHBORS_8[k]
+			var nx := x + step.x
+			var ny := y + step.y
 			if nx < 0 or ny < 0 or nx >= n or ny >= n:
 				continue
 			var j := ny * n + nx
@@ -488,8 +487,6 @@ func scout_path(from: Vector2i, to: Vector2i, explored: PackedByteArray, trail: 
 	var heap := _Heap.new()
 	heap.push(_octile(from, to), start)
 	var has_trail := trail.size() == n * n
-	var dx := [-1, 1, 0, 0, -1, 1, -1, 1]
-	var dy := [0, 0, -1, 1, -1, -1, 1, 1]
 	while not heap.is_empty():
 		var i := heap.pop()
 		if i == goal:
@@ -499,8 +496,9 @@ func scout_path(from: Vector2i, to: Vector2i, explored: PackedByteArray, trail: 
 		if heap.top > g[i] + _octile(Vector2i(x, y), to) + 0.001:
 			continue  # (an old entry)
 		for k in 8:
-			var nx: int = x + dx[k]
-			var ny: int = y + dy[k]
+			var step := MapData.NEIGHBORS_8[k]
+			var nx := x + step.x
+			var ny := y + step.y
 			if nx < 0 or ny < 0 or nx >= n or ny >= n:
 				continue
 			var j := ny * n + nx
@@ -547,8 +545,8 @@ func nearest_frontier(from: Vector2i, explored: PackedByteArray, claims: Array[V
 	var i := map.index(stand)
 	if explored[i] == 0:
 		return [stand, stand]
-	for k in 8:
-		var t := stand + Vector2i([-1, 1, 0, 0, -1, 1, -1, 1][k], [0, 0, -1, 1, -1, -1, 1, 1][k])
+	for step in MapData.NEIGHBORS_8:
+		var t := stand + step
 		if map.in_bounds(t) and explored[map.index(t)] == 0:
 			return [t, stand]
 	return []
@@ -576,7 +574,6 @@ func nearest_unexplored(from: Vector2i, explored: PackedByteArray, claims: Array
 	var walk := _walk
 	var best := -1
 	var best_score := UNREACHABLE
-	var steps := PackedInt32Array([-1, 1, -n, n, -n - 1, -n + 1, n - 1, n + 1])
 	var avoid := not danger.is_empty()
 	while head < tail:
 		var i := queue[head]
@@ -591,12 +588,10 @@ func nearest_unexplored(from: Vector2i, explored: PackedByteArray, claims: Array
 		# Fog here, or fog next to it that can't be walked on (seen from here).
 		var fog := explored[i] == 0
 		if not fog:
-			for k in 8:
-				var ddx := -1 if k in [0, 4, 6] else (1 if k in [1, 5, 7] else 0)
-				var ddy := -1 if k in [2, 4, 5] else (1 if k in [3, 6, 7] else 0)
-				if x + ddx < 0 or x + ddx >= n or y + ddy < 0 or y + ddy >= n:
+			for step in MapData.NEIGHBORS_8:
+				if x + step.x < 0 or x + step.x >= n or y + step.y < 0 or y + step.y >= n:
 					continue
-				var jj := i + steps[k]
+				var jj := i + step.y * n + step.x
 				if walk[jj] == 0 and explored[jj] == 0:
 					fog = true
 					break
@@ -612,14 +607,13 @@ func nearest_unexplored(from: Vector2i, explored: PackedByteArray, claims: Array
 				best_score = score
 				best = i
 		for k in 8:
-			var dx := -1 if k in [0, 4, 6] else (1 if k in [1, 5, 7] else 0)
-			var dy := -1 if k in [2, 4, 5] else (1 if k in [3, 6, 7] else 0)
-			if x + dx < 0 or x + dx >= n or y + dy < 0 or y + dy >= n:
+			var step := MapData.NEIGHBORS_8[k]
+			if x + step.x < 0 or x + step.x >= n or y + step.y < 0 or y + step.y >= n:
 				continue
-			var j := i + steps[k]
+			var j := i + step.y * n + step.x
 			if walk[j] == 0 or dist[j] != UNREACHABLE:
 				continue
-			if dx != 0 and dy != 0 and (walk[i + dx] == 0 or walk[i + dy * n] == 0):
+			if k >= 4 and (walk[i + step.x] == 0 or walk[i + step.y * n] == 0):
 				continue
 			dist[j] = d + 1
 			queue[tail] = j
@@ -649,7 +643,8 @@ func _road_field(gates: Array) -> PackedInt32Array:
 	while head < queue.size():
 		var t := queue[head]
 		head += 1
-		for n in MapData.neighbors4(t):
+		for step in MapData.NEIGHBORS_4:
+			var n := t + step
 			if map.is_road(n) and dist[map.index(n)] == UNREACHABLE:
 				dist[map.index(n)] = dist[map.index(t)] + 1
 				queue.append(n)
@@ -693,7 +688,8 @@ func enemy_route(from: Vector2i, rng: RandomNumberGenerator, village: int = -1, 
 		var best: Array[Vector2i] = []
 		var here := enemy_distance(t, village, amphibian)
 		var best_d := here
-		for n in MapData.neighbors4(t):
+		for step in MapData.NEIGHBORS_4:
+			var n := t + step
 			var d := enemy_distance(n, village, amphibian)
 			if d < best_d:
 				best_d = d
@@ -751,8 +747,8 @@ static func label_water(map: MapData) -> Dictionary:
 			var t := Vector2i(x, y)
 			if not map.is_deep_water(t):
 				continue
-			for k in 8:
-				var nb := t + Vector2i([-1, 1, 0, 0, -1, 1, -1, 1][k], [0, 0, -1, 1, -1, -1, 1, 1][k])
+			for step in MapData.NEIGHBORS_8:
+				var nb := t + step
 				if map.in_bounds(nb) and not map.is_deep_water(nb):
 					depth[y * n + x] = 1
 					queue.append(t)
@@ -762,8 +758,8 @@ static func label_water(map: MapData) -> Dictionary:
 		var t := queue[head]
 		head += 1
 		var d := depth[map.index(t)] + 1
-		for k in 8:
-			var nb := t + Vector2i([-1, 1, 0, 0, -1, 1, -1, 1][k], [0, 0, -1, 1, -1, -1, 1, 1][k])
+		for step in MapData.NEIGHBORS_8:
+			var nb := t + step
 			if map.in_bounds(nb) and map.is_deep_water(nb) and depth[map.index(nb)] == 0:
 				depth[map.index(nb)] = d
 				queue.append(nb)
@@ -782,7 +778,8 @@ static func label_water(map: MapData) -> Dictionary:
 				h += 1
 				var dt := depth[map.index(t)]
 				deepest = maxi(deepest, dt if dt > 0 else n)
-				for nb in MapData.neighbors4(t):
+				for step in MapData.NEIGHBORS_4:
+					var nb := t + step
 					if map.is_deep_water(nb) and of[map.index(nb)] < 0:
 						of[map.index(nb)] = id
 						tiles.append(nb)
@@ -817,7 +814,8 @@ func _amphibian_field(gates: Array) -> PackedInt32Array:
 	while head < queue.size():
 		var t := queue[head]
 		head += 1
-		for nb in MapData.neighbors4(t):
+		for step in MapData.NEIGHBORS_4:
+			var nb := t + step
 			if map.in_bounds(nb) and dist[map.index(nb)] == UNREACHABLE and (map.is_road(nb) or map.is_wet(nb)):
 				dist[map.index(nb)] = dist[map.index(t)] + 1
 				queue.append(nb)
@@ -867,8 +865,8 @@ func stand_near(t: Vector2i, from: Vector2) -> Vector2i:
 		return t
 	var best := Vector2i(-1, -1)
 	var best_d := INF
-	for k in 8:
-		var nb := t + Vector2i([-1, 1, 0, 0, -1, 1, -1, 1][k], [0, 0, -1, 1, -1, -1, 1, 1][k])
+	for step in MapData.NEIGHBORS_8:
+		var nb := t + step
 		if is_walkable(nb):
 			var d := Vector2(nb).distance_squared_to(from)
 			if d < best_d:

@@ -51,7 +51,8 @@ static func _mountains(c: GenContext) -> void:
 			while head < comp.size():
 				var p := comp[head]
 				head += 1
-				for nb in MapData.neighbors4(p):
+				for step in MapData.NEIGHBORS_4:
+					var nb := p + step
 					if m.is_mountain(nb) and not seen.has(nb):
 						seen[nb] = true
 						comp.append(nb)

@@ -11,6 +11,16 @@ enum Terrain { GRASS, ROAD, FOREST, DESERT, MOUNTAIN, WATER, SHALLOW, LAVA }
 const PACKED_FORMAT := 1
 ## The parts of a packed map that may be missing: they are then empty.
 const PACKED_OPTIONAL: Array[String] = ["meta", "abandoned", "water_spawns"]
+## The steps to the 4 tiles around one, in neighbors4()'s order. Searches over
+## many tiles loop over these: neighbors4() makes a new array at every call.
+## The order decides ties, so another one gives other maps and other routes.
+const NEIGHBORS_4: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
+## The steps to the 8 tiles around one: the 4 straight ones, then the diagonal
+## ones. The order decides ties here too.
+const NEIGHBORS_8: Array[Vector2i] = [
+	Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1),
+	Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1),
+]
 
 var size: int
 var terrain: PackedByteArray
