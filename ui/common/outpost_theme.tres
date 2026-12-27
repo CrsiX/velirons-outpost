@@ -1175,6 +1175,7 @@ StatsLoadingLabel/base_type = &"MutedLabel"
 StatsLoadingLabel/font_sizes/font_size = 20
 StatsSectionButton/base_type = &"Button"
 StatsSectionButton/colors/font_color = Color(0.78823529, 0.63529412, 0.29019608, 1)
+StatsSectionButton/constants/icon_max_width = 20
 StatsSectionButton/font_sizes/font_size = 20
 StatsVillageLabel/base_type = &"Label"
 StatsVillageLabel/font_sizes/font_size = 17

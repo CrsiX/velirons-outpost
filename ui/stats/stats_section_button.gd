@@ -8,4 +8,6 @@ var section := ""
 
 func set_data(title: String, folded: bool) -> void:
 	section = title
-	text = ("▸ " if folded else "▾ ") + title
+	text = title
+	# The chevron points right, or down.
+	icon = Art.tex("icon_collapse" if folded else "icon_sheet_down")

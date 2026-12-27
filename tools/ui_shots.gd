@@ -967,10 +967,10 @@ func _stats() -> void:
 		await click.call(_button_exact(scr, "Summary"))
 		await away.call()
 		await shot("stats_%s_summary" % o)
-		await click.call(_button_exact(scr, "▾ Military"))
+		await click.call(_button_exact(scr, "Military"))
 		await away.call()
 		await shot("stats_%s_military_folded" % o)
-		await click.call(_button_exact(scr, "▸ Military"))
+		await click.call(_button_exact(scr, "Military"))
 		await away.call()
 		var mid := _win(Vector2(get_viewport().get_visible_rect().size / 2.0))
 		for i in 6:

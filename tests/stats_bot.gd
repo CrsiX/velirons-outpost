@@ -195,10 +195,13 @@ func _single() -> void:
 	check(_rows(scr, "Gargoyles").is_empty(), "sub-rows only where something happened")
 	check(_sections(scr, "Co-op").is_empty(), "no Co-op section with one village")
 	var mil: Button = _sections(scr, "Military")[0]
+	check(mil.icon == Art.tex("icon_sheet_down") and mil.text == "Military", "an open section: its chevron points down")
 	mil.pressed.emit()
 	await frames(2)
 	check(_rows(scr, "Enemies killed").is_empty(), "a section folds")
-	(_sections(scr, "Military")[0] as Button).pressed.emit()
+	mil = _sections(scr, "Military")[0]
+	check(mil.icon == Art.tex("icon_collapse") and mil.text == "Military", "folded: its chevron points right")
+	mil.pressed.emit()
 	await frames(2)
 	check(not _rows(scr, "Enemies killed").is_empty(), "and opens again")
 	scr.show_tab("timeline")
