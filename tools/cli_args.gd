@@ -91,6 +91,16 @@ func choice(name: String, allowed: Array, default: String) -> String:
 	return v
 
 
+## Checks the option's comma list: each entry must be one of `allowed`, or the whole value "all".
+func check_list(name: String, allowed: Array) -> void:
+	var v := text(name)
+	if v == "all":
+		return
+	for entry in v.split(",", false):
+		if not entry in allowed:
+			fail("--%s: unknown entry \"%s\" (have: %s, or all)" % [name, entry, ", ".join(allowed)])
+
+
 ## The plain words (not options), in order.
 func words() -> Array[String]:
 	return _words.duplicate()

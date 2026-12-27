@@ -57,7 +57,7 @@ func _ready() -> void:
 func _main() -> void:
 	var cli := CliArgs.parse("res://tools/balance_bot.tscn -- [options]", OPTIONS)
 	cli.help = _help()
-	_check_maps(cli)
+	_check_cases(cli)
 	if cli.stop(get_tree()):
 		return
 	_args = cli.values()
@@ -108,7 +108,7 @@ func _help() -> String:
 		"Cases (the cross product of these is played; lists with commas, `all` = every value):",
 		"  --map=LIST         map types: %s, random   (default temperate)" % ", ".join(MapTypeData.keys()),
 		"  --seeds=LIST       map seeds: 1,2,3 or a range 1-10 or both 1-5,9   (default 1)",
-		"  --difficulty=LIST  easy, normal, hard   (default normal)",
+		"  --difficulty=LIST  %s   (default normal)" % ", ".join(_difficulties()),
 		"  --policy=LIST      the playing style (BalanceConfig.PROFILES; default balanced):",
 	]
 	for name: String in BalanceConfig.PROFILES:
@@ -173,17 +173,19 @@ func _list(key: String, all: Array, default: Array) -> Array:
 	return Array(raw.split(",", false))
 
 
-## Refuses a --map entry that is neither a map type (data/map_types/) nor
-## "random": Settings.resolve_map_type would quietly play some other type.
-func _check_maps(cli: CliArgs) -> void:
-	var raw := cli.text("map")
-	if raw == "all":
-		return
-	var known := MapTypeData.keys()
-	known.append("random")
-	for m in raw.split(",", false):
-		if not m in known:
-			cli.fail("--map: unknown map type \"%s\" (have: %s)" % [m, ", ".join(known)])
+## Refuses an unknown map type, difficulty or policy: the game would quietly
+## play some other map type or difficulty under the name asked for.
+func _check_cases(cli: CliArgs) -> void:
+	var maps := MapTypeData.keys()
+	maps.append("random")
+	cli.check_list("map", maps)
+	cli.check_list("difficulty", _difficulties())
+	cli.check_list("policy", BalanceConfig.PROFILES.keys())
+
+
+## Every difficulty as the command line writes it (Settings.difficulty_of reads it back).
+func _difficulties() -> Array:
+	return Settings.NAMES.values().map(func(n: String) -> String: return n.to_lower())
 
 
 func _seeds() -> Array:
@@ -200,7 +202,7 @@ func _seeds() -> Array:
 
 func _cases() -> Array:
 	var maps := _list("map", MapTypeData.keys(), ["temperate"])
-	var diffs := _list("difficulty", ["easy", "normal", "hard"], ["normal"])
+	var diffs := _list("difficulty", _difficulties(), ["normal"])
 	var policies := _list("policy", BalanceConfig.PROFILES.keys(), ["balanced"])
 	var cases := []
 	for p in policies:
@@ -215,8 +217,6 @@ func _cases() -> Array:
 	for i in cases.size():
 		if i % sn == si:
 			mine.append(cases[i])
-	for c in mine:
-		assert(BalanceConfig.PROFILES.has(c["policy"]), "unknown policy %s (have: %s)" % [c["policy"], BalanceConfig.PROFILES.keys()])
 	return mine
 
 

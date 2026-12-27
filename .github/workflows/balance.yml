@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       maps:
-        description: "Map types, comma separated: data/map_types/ file names, random, or all (every type)"
+        description: "Map types: all (every type), or a comma list of data/map_types/ file names and random"
         type: string
-        default: "temperate,highlands,coast,desert,volcanic"
+        default: "all"
       seeds:
         description: "Seeds per map type / difficulty / policy: 1-10, or 1,5,9"
         type: string
