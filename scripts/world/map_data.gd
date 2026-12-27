@@ -6,6 +6,12 @@ extends RefCounted
 
 enum Terrain { GRASS, ROAD, FOREST, DESERT, MOUNTAIN, WATER, SHALLOW, LAVA }
 
+## The version of to_bytes()'s layout, its "format". Bytes without one are
+## version 1. Raise it with every change of the layout.
+const PACKED_FORMAT := 1
+## The parts of a packed map that may be missing: they are then empty.
+const PACKED_OPTIONAL: Array[String] = ["meta", "abandoned", "water_spawns"]
+
 var size: int
 var terrain: PackedByteArray
 ## Fog: 1 = explored (terrain known). "watched" = currently under surveillance.
@@ -230,18 +236,12 @@ func building_at(t: Vector2i) -> Node:
 
 ## The whole map as bytes (the co-op host sends it to everyone; §5.6).
 func to_bytes() -> PackedByteArray:
-	var d := {
-		"size": size, "terrain": terrain, "props": props, "village_rect": village_rect,
-		"gates": gates, "edge_spawns": edge_spawns, "villages": villages,
-		"village_links": village_links, "village_layout": village_layout,
-		"zones": zones, "decor": decor, "crossings": crossings, "volcanoes": volcanoes, "beaches": beaches,
-		"slice_of": slice_of, "slices": slices, "objects": objects, "map_type": map_type, "seed": seed_value,
-		"water_spawns": water_spawns,
-	}
-	if not meta.is_empty():
-		d["meta"] = meta
-	if not abandoned.is_empty():
-		d["abandoned"] = abandoned
+	var d := _packed_parts()
+	d["format"] = PACKED_FORMAT
+	if meta.is_empty():
+		d.erase("meta")
+	if abandoned.is_empty():
+		d.erase("abandoned")
 	var raw := var_to_bytes(d)
 	var packed := raw.compress(FileAccess.COMPRESSION_ZSTD)
 	var out := PackedByteArray()
@@ -252,9 +252,9 @@ func to_bytes() -> PackedByteArray:
 
 
 ## The map packed by to_bytes(), or null (with an error) when the bytes are
-## broken. Its unpacked size is read from the bytes (a save, the co-op host), so
-## it is checked before anything that size is made: never above
-## Config.SAVE_BODY_MAX, the most a whole save's body may hold.
+## broken or of another PACKED_FORMAT. Its unpacked size is read from the bytes
+## (a save, the co-op host), so it is checked before anything that size is made:
+## never above Config.SAVE_BODY_MAX, the most a whole save's body may hold.
 static func from_bytes(bytes: PackedByteArray) -> MapData:
 	var raw_size := bytes.decode_u32(0) if bytes.size() > 4 else 0
 	var raw := PackedByteArray()
@@ -265,7 +265,11 @@ static func from_bytes(bytes: PackedByteArray) -> MapData:
 		push_error("A packed map is broken (%d bytes, claiming %d unpacked)" % [bytes.size(), raw_size])
 		return null
 	var d: Dictionary = v
-	var m := MapData.new(int(d["size"]))
+	var fault := _packed_fault(d)
+	if fault != "":
+		push_error("A packed map is broken: %s" % fault)
+		return null
+	var m := MapData.new(d["size"])
 	m.terrain = d["terrain"]
 	m.props = d["props"]
 	m.village_rect = d["village_rect"]
@@ -476,3 +480,40 @@ static func rect_tiles(r: Rect2i) -> Array[Vector2i]:
 
 static func neighbors4(t: Vector2i) -> Array[Vector2i]:
 	return [t + Vector2i.RIGHT, t + Vector2i.LEFT, t + Vector2i.DOWN, t + Vector2i.UP]
+
+
+## What to_bytes() packs, by name.
+func _packed_parts() -> Dictionary:
+	return {
+		"size": size, "terrain": terrain, "props": props, "village_rect": village_rect,
+		"gates": gates, "edge_spawns": edge_spawns, "villages": villages,
+		"village_links": village_links, "village_layout": village_layout,
+		"zones": zones, "decor": decor, "crossings": crossings, "volcanoes": volcanoes, "beaches": beaches,
+		"slice_of": slice_of, "slices": slices, "objects": objects, "map_type": map_type, "seed": seed_value,
+		"water_spawns": water_spawns, "meta": meta, "abandoned": abandoned,
+	}
+
+
+## Why from_bytes() can't read the unpacked `d`, or "". Every part must be like
+## a blank map's of that size: the same type, a list of the same type of
+## elements, and one byte per tile in the per-tile layers.
+static func _packed_fault(d: Dictionary) -> String:
+	var format: Variant = d.get("format", 1)
+	if not (format is int and format == PACKED_FORMAT):
+		return "its format is %s, not %d" % [var_to_str(format), PACKED_FORMAT]
+	var side: Variant = d.get("size")
+	if not (side is int and Config.MAP_SIZES.has(side)):
+		return "its size is %s, not one of %s" % [var_to_str(side), str(Config.MAP_SIZES)]
+	var blank := MapData.new(side)._packed_parts()
+	for key: String in blank:
+		if not d.has(key):
+			if PACKED_OPTIONAL.has(key):
+				continue
+			return "it has no \"%s\"" % key
+		var part: Variant = d[key]
+		var want: Variant = blank[key]
+		if typeof(part) != typeof(want) or (part is Array and not (part as Array).is_same_typed(want)):
+			return "its \"%s\" is of the wrong type" % key
+		if part is PackedByteArray and (part as PackedByteArray).size() != (want as PackedByteArray).size():
+			return "its \"%s\" doesn't hold one byte per tile" % key
+	return ""

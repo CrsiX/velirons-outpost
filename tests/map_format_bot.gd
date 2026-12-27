@@ -28,6 +28,7 @@ func _run() -> void:
 	_tolerant(small)
 	_refusals(small)
 	_packed_refusals(small)
+	_packed_parts_checked(small)
 	_relics(small)
 	_materials(small)
 	_town_hall(small)
@@ -329,6 +330,61 @@ func _packed_refusals(m: MapData) -> void:
 	var top := OS.get_static_memory_peak_usage()
 	var grew := top - used if top > peak else 0
 	check(grew < Config.SAVE_BODY_MAX, "nothing the size a broken packed map claims is made (%d bytes made at most)" % grew)
+
+
+## What a packed map holds is checked too: a part that is missing or of the
+## wrong type, a size no map has, a layer of another length or another format
+## version is refused (null) with one error saying why, and no script error. One
+## without a version is version 1.
+func _packed_parts_checked(m: MapData) -> void:
+	var good := m.to_bytes()
+	var parts: Dictionary = bytes_to_var(good.slice(4).decompress(good.decode_u32(0), FileAccess.COMPRESSION_ZSTD))
+	# [what is wrong, the change to the parts, what the error says]
+	var cases: Array = [
+		["another format version", func(d: Dictionary) -> void: d["format"] = MapData.PACKED_FORMAT + 1, "format"],
+		["a format version that is text", func(d: Dictionary) -> void: d["format"] = "1", "format"],
+		["a size no map has", func(d: Dictionary) -> void: d["size"] = m.size + 1, "size"],
+		["a size far too big", func(d: Dictionary) -> void: d["size"] = 1 << 40, "size"],
+		["a size that is text", func(d: Dictionary) -> void: d["size"] = str(m.size), "size"],
+		["the size of a bigger map", func(d: Dictionary) -> void: d["size"] = Config.MAP_SIZES[-1], "per tile"],
+		["gates that aren't tiles", func(d: Dictionary) -> void: d["gates"] = d["villages"], "\"gates\""],
+	]
+	for key: String in parts:
+		if key != "format" and not MapData.PACKED_OPTIONAL.has(key):
+			cases.append(["no \"%s\"" % key, func(d: Dictionary) -> void: d.erase(key), key])
+		if key != "format":
+			cases.append(["a wrong type of \"%s\"" % key, func(d: Dictionary) -> void: d[key] = 0.5, key])
+		if parts[key] is PackedByteArray:
+			var short: PackedByteArray = parts[key].slice(1)
+			cases.append(["a short \"%s\"" % key, func(d: Dictionary) -> void: d[key] = short, key])
+	for c: Array in cases:
+		var d := parts.duplicate()
+		(c[1] as Callable).call(d)
+		var errors := ErrorLog.new()
+		OS.add_logger(errors)
+		var back := MapData.from_bytes(_pack(d))
+		OS.remove_logger(errors)
+		var why := errors.seen[0] if errors.seen.size() == 1 else ""
+		var named := "A packed map is broken" in why and str(c[2]) in why
+		check(back == null and named, "a packed map with %s is refused, saying so (%s)" % [c[0], str(errors.seen)])
+	var plain := parts.duplicate()
+	for key: String in ["format"] + MapData.PACKED_OPTIONAL:
+		plain.erase(key)
+	var old := MapData.from_bytes(_pack(plain))
+	check(
+			old != null and old.terrain == m.terrain,
+			"a packed map without a format version or its optional parts is read as version 1"
+	)
+
+
+## `parts` packed as MapData.to_bytes does.
+func _pack(parts: Dictionary) -> PackedByteArray:
+	var raw := var_to_bytes(parts)
+	var out := PackedByteArray()
+	out.resize(4)
+	out.encode_u32(0, raw.size())
+	out.append_array(raw.compress(FileAccess.COMPRESSION_ZSTD))
+	return out
 
 
 ## The file's first treasure.
