@@ -34,7 +34,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_cool -= delta
 	if corpse != null:
 		if not _corpse_ok(enemy):
-			enemy.game.log_all(EventLog.Level.DEBUG, "%s loses its spell" % enemy.label())
+			note(enemy, "%s loses its spell" % enemy.label())
 			enemy.game.stats.count(enemy.target_village, Stats.NECRO_LOST_SPELLS)
 			_stop(enemy)
 			_cool = cast
@@ -79,7 +79,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	c.raising_by = enemy
 	_channel = 0.0
 	channel_to = c.grid_pos
-	enemy.game.log_all(EventLog.Level.DEBUG, "%s starts raising %s (%s)" % [enemy.label(), c.label(), c.kind])
+	note(enemy, "%s starts raising %s (%s)" % [enemy.label(), c.label(), c.kind])
 	return true
 
 

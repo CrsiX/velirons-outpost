@@ -2,7 +2,7 @@ extends "res://tests/bot_base.gd"
 ## Headless test of the co-op groundwork (milestone 3 of docs/multiplayer-design.md):
 ## the multi-village map generator, and a game with several villages on one device (Game.test_villages)
 ## on one device: ownership, switching villages, waves per village, rerouting
-## when a village falls, standing again. Run with:
+## when a village falls, standing again, whose log an enemy's lines go to. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/coop_bot.tscn
 ## Exits 0 when every check passes.
 
@@ -17,6 +17,7 @@ func _run() -> void:
 	_test_generator()
 	await _test_villages()
 	await _test_help()
+	_test_enemy_notes()
 	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
 	for f in failures:
 		print("  - " + f)
@@ -667,3 +668,36 @@ func _test_help() -> void:
 	game.command("hero_mode", {"mode": Hero.Mode.PROTECT})
 	var home := await wait_until(func() -> bool: return hero.at_home and hero.grid_pos.distance_to(Vector2(v0.center)) < 0.3, 90.0)
 	check(home, "back in Protect mode she walks home")
+
+
+# --- one enemy's debug lines ------------------------------------------------------------------
+
+## What a necromancer or a vampire does (EnemyBehavior.note) is logged to its
+## target village only, not to every village. Plays in _test_help's game.
+func _test_enemy_notes() -> void:
+	var lines: Array[PackedStringArray] = [PackedStringArray(), PackedStringArray()]
+	for i in 2:
+		game.villages[i].events.logged.connect(func(_level: int, text: String) -> void: lines[i].append(text))
+	var tile := game.map.edge_spawns[0]
+	var nec := game.waves.spawn_at(&"necromancer", tile, game.villages[1], 1)
+	var c := game.corpses.spawn(&"goblin", 0, nec.grid_pos)
+	nec.behavior.tick(nec, 0.0)
+	game.corpses.remove(c)
+	nec.behavior.tick(nec, 0.0)
+	var vampire := game.waves.spawn_at(&"vampire", tile, game.villages[1], 1)
+	vampire.take_damage(1e9)
+	vampire.behavior.on_path_end(vampire)
+	vampire.behavior.tick(vampire, (vampire.data() as VampireData).bat_time)
+	var notes: Array[String] = [
+		"%s starts raising %s (goblin)" % [nec.label(), c.label()],
+		"%s loses its spell" % nec.label(),
+		"%s turns into a bat" % vampire.label(),
+		"%s reaches a gate as a bat and flies off again" % vampire.label(),
+		"%s lands again" % vampire.label(),
+	]
+	for note in notes:
+		check(
+				lines[1].count(note) == 1 and not lines[0].has(note),
+				"only the target village's log says: %s" % note)
+	nec.queue_free()
+	vampire.queue_free()

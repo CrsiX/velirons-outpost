@@ -50,7 +50,7 @@ func _turn_bat(enemy: Enemy) -> void:
 		enemy.status.end_slow()
 	enemy.set_walk_speed(_vamp(enemy).bat_speed)
 	enemy.set_airborne(true)
-	enemy.game.log_all(EventLog.Level.DEBUG, "%s turns into a bat" % enemy.label())
+	note(enemy, "%s turns into a bat" % enemy.label())
 	if enemy.is_sieging():  # (a bat breaks nothing: back on the road, to the gate and away)
 		enemy.leave_siege()
 		_to_village(enemy)
@@ -63,7 +63,7 @@ func _land(enemy: Enemy) -> void:
 		enemy.status.end_slow()
 	enemy.set_walk_speed(_walk_speed)
 	enemy.set_airborne(false)
-	enemy.game.log_all(EventLog.Level.DEBUG, "%s lands again" % enemy.label())
+	note(enemy, "%s lands again" % enemy.label())
 	if fled:
 		fled = false
 		_to_village(enemy)
@@ -80,7 +80,7 @@ func on_path_end(enemy: Enemy) -> bool:
 		enemy.queue_redraw()
 		if gain > 0.0:
 			enemy.game.world.float_text("+%d {hp}" % ceili(gain), enemy.position + Vector2(0, -60), Color("e05050"))
-		enemy.game.log_all(EventLog.Level.DEBUG, "%s reaches a gate as a bat and flies off again" % enemy.label())
+		note(enemy, "%s reaches a gate as a bat and flies off again" % enemy.label())
 		fled = true
 		var back := enemy.path.duplicate()
 		back.reverse()
