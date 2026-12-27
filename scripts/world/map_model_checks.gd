@@ -2,7 +2,7 @@ class_name MapModelChecks
 extends RefCounted
 ## The map model's rules (docs/map-model-design.md §2, §3.4, §4.2, §5, §5.1,
 ## §12.3, §14, §15.1) checked on a MapData: its layers (MapData.levels, grounds,
-## plants, ...), its villages' pieces, its objects and its spawns. `problems`
+## plants, ...), its villages' buildings, its objects and its spawns. `problems`
 ## lists every break and fixes nothing. A map that breaks one is refused when it
 ## loads (§15.1: model rules are format errors); the generator and the editor
 ## only make maps that pass. Gameplay problems (a spawn that can't reach its
@@ -13,7 +13,7 @@ extends RefCounted
 ## DecorationData.on_fluid for the water lilies, forms_squares for the large
 ## stump, PlantData.giant_sizes, StructureData.footprint, the objects'
 ## ObjectPlacement, TreasureData.holds_item); no rule names a kind's id.
-## Linear in the map's tiles (plus its pieces and objects): it runs on every
+## Linear in the map's tiles (plus its buildings and objects): it runs on every
 ## generated map and, once the editor checks live, after every edit.
 ##
 ## An object's `near` clause (§14.1) holds where a tile beside its footprint
@@ -91,22 +91,30 @@ const BRIDGE_SPAN := &"bridge_span"
 ## A chasm bridge whose ends aren't road tiles on its line, on one walkable
 ## level and one ground (§3.4).
 const BRIDGE_ENDS := &"bridge_ends"
-## A spawn on a tile its kind doesn't fit: a land spawn off a road tile at the
-## map's edge, a water spawn off a deep fluid (§15.1).
+## A spawn of no kind, or on a tile its kind doesn't fit: a land spawn off a
+## road tile at the map's edge, a water spawn off a deep tile of any fluid
+## (§15.1).
 const SPAWN := &"spawn"
-## A village piece or a map object partly or wholly off the map (§2: a piece's
-## tiles complete).
+## A chasm spawn off a lowland road tile beside a chasm, or one touching more
+## than one chasm (a group of chasm tiles joined by their sides; §15.1).
+## Beside and touching mean sharing a side.
+const SPAWN_CHASM := &"spawn_chasm"
+## Two of the villages' buildings and the map objects with one id (§15.1:
+## they share one id space).
+const ID := &"id"
+## A village's building or a map object partly or wholly off the map (§2: a
+## piece's tiles complete).
 const FOOTPRINT := &"footprint"
-## Two of the village pieces and map objects on one tile (§2: pieces fit
+## Two of the villages' buildings and map objects on one tile (§2: pieces fit
 ## together).
 const OVERLAP := &"overlap"
-## A plant, fluid, structure or decoration under a village piece, or road
-## under one that isn't a gate (§15.1).
+## A plant, fluid, structure or decoration under a village's building, or
+## road under one that isn't a gate (§15.1).
 const UNDER_PIECE := &"under_piece"
-## A village piece on a mountain or a chasm (§15.1: nothing but ground and
-## structures there).
+## A village's building on a mountain or a chasm (§15.1: nothing but ground
+## and structures there).
 const PIECE_LEVEL := &"piece_level"
-## A village piece on a ground that isn't buildable (GroundData.buildable).
+## A village's building on a ground that isn't buildable (GroundData.buildable).
 const PIECE_GROUND := &"piece_ground"
 ## A plant, fluid, structure, decoration or road under a map object (§15.1).
 const UNDER_OBJECT := &"under_object"
@@ -355,6 +363,7 @@ class _Run:
 		_stumps()
 		_structure_pieces()
 		_spawns()
+		_ids()
 		_footprints()
 		_pieces()
 		_objects()
@@ -371,7 +380,7 @@ class _Run:
 	## slice) that exists, and depths and variants are 0 where their layer has
 	## no kind; `valid` marks the tiles where all holds.
 	func _kinds() -> void:
-		var slices := maxi(1, m.villages.size() + m.abandoned.size())
+		var slices := maxi(1, m.villages.size())
 		var slice_of := m.slice_of
 		var plant_variants := m.plant_variants
 		var decoration_variants := m.decoration_variants
@@ -647,31 +656,91 @@ class _Run:
 		return found
 
 	## Spawn tiles (§15.1): a land spawn on a road tile at the map's edge, a
-	## water spawn on a deep tile of any fluid.
+	## water spawn on a deep tile of any fluid, a chasm spawn on a lowland road
+	## tile beside exactly one chasm.
 	func _spawns() -> void:
-		for tile in m.edge_spawns:
-			if not m.in_bounds(tile) or not m.is_edge(tile) or not m.road_at(tile):
-				var at := tile if m.in_bounds(tile) else NO_TILE
-				_add(SPAWN, at, "Land spawn [%d, %d] isn't a road tile at the map's edge" % [tile.x, tile.y])
-		for tile in m.water_spawns:
-			if m.fluid_depth_at(tile) != deep:
-				var at := tile if m.in_bounds(tile) else NO_TILE
-				_add(SPAWN, at, "Water spawn [%d, %d] isn't on a deep fluid" % [tile.x, tile.y])
+		var chasms := PackedInt32Array()
+		for sp in m.spawns:
+			var tile: Vector2i = sp["position"]
+			var kind := str(sp["kind"])
+			var at := tile if m.in_bounds(tile) else NO_TILE
+			var where := "%s spawn [%d, %d]" % [kind.capitalize(), tile.x, tile.y]
+			match kind:
+				MapData.SPAWN_LAND:
+					if not m.in_bounds(tile) or not m.is_edge(tile) or not m.road_at(tile):
+						_add(SPAWN, at, where + " isn't a road tile at the map's edge")
+				MapData.SPAWN_WATER:
+					if m.fluid_depth_at(tile) != deep:
+						_add(SPAWN, at, where + " isn't on a deep fluid")
+				MapData.SPAWN_CHASM:
+					if chasms.is_empty():
+						chasms = _chasm_groups()
+					_chasm_spawn(tile, where, chasms)
+				_:
+					_add(SPAWN, at, "A spawn of a kind that isn't one (\"%s\") at [%d, %d]" % [kind, tile.x, tile.y])
 
-	## Every village piece (abandoned villages' too) and map object on the map
-	## and on tiles of its own.
+	func _chasm_spawn(tile: Vector2i, where: String, chasms: PackedInt32Array) -> void:
+		if not m.in_bounds(tile) or not m.road_at(tile) or m.level_at(tile) != -1:
+			_add(SPAWN_CHASM, tile if m.in_bounds(tile) else NO_TILE, where + " isn't on a lowland road tile")
+			return
+		var touched := {}
+		for nb in MapData.neighbors4(tile):
+			if m.in_bounds(nb) and chasms[m.index(nb)] >= 0:
+				touched[chasms[m.index(nb)]] = true
+		if touched.size() != 1:
+			_add(SPAWN_CHASM, tile, where + " touches %d chasms, not one" % touched.size())
+
+	## Per tile, its chasm's number (chasm tiles joined by their sides), -1
+	## off a chasm.
+	func _chasm_groups() -> PackedInt32Array:
+		var out := PackedInt32Array()
+		out.resize(side * side)
+		out.fill(-1)
+		var groups := 0
+		for k in side * side:
+			if levels[k] != CHASM or out[k] >= 0:
+				continue
+			out[k] = groups
+			var queue := PackedInt32Array([k])
+			var head := 0
+			while head < queue.size():
+				var c := queue[head]
+				head += 1
+				var x := c % side
+				for nb: int in [c - 1 if x > 0 else -1, c + 1 if x < side - 1 else -1, c - side, c + side]:
+					if nb >= 0 and nb < side * side and levels[nb] == CHASM and out[nb] < 0:
+						out[nb] = groups
+						queue.append(nb)
+			groups += 1
+		return out
+
+	## No id twice among the villages' buildings and the map objects (§15.1).
+	func _ids() -> void:
+		var seen := {}
+		var things: Array[Dictionary] = _all_buildings()
+		things.append_array(m.objects)
+		for thing in things:
+			var id := int(thing.get("id", 0))
+			var tile: Vector2i = thing["position"]
+			if seen.has(id):
+				_add(ID, tile if m.in_bounds(tile) else NO_TILE, "A %s at [%d, %d] with id %d, which %s has too" % [
+					str(thing["kind"]).replace("_", " "), tile.x, tile.y, id, seen[id]])
+			else:
+				seen[id] = "a %s" % str(thing["kind"]).replace("_", " ")
+
+	## Every village's building and map object on the map and on tiles of its
+	## own.
 	func _footprints() -> void:
 		var taken := {}
-		for p in _all_pieces():
-			var anchor: Vector2i = p["tile"]
-			_footprint("A %s at [%d, %d]" % [str(p["kind"]).replace("_", " "), anchor.x, anchor.y],
-				anchor, MapData.piece_footprint(p), taken)
+		for b in _all_buildings():
+			var at: Vector2i = b["position"]
+			_footprint("A %s at [%d, %d]" % [str(b["kind"]).replace("_", " "), at.x, at.y],
+				at, MapData.building_footprint(b), taken)
 		for o in m.objects:
-			var anchor: Vector2i = o["tile"]
-			_footprint("A %s at [%d, %d]" % [str(o["kind"]), anchor.x, anchor.y], anchor,
-				Building.footprint(anchor, int(o.get("size", 1))), taken)
+			var at: Vector2i = o["position"]
+			_footprint("A %s at [%d, %d]" % [str(o["kind"]), at.x, at.y], at, MapData.object_footprint(o), taken)
 
-	func _footprint(what: String, anchor: Vector2i, tiles: Array[Vector2i], taken: Dictionary) -> void:
+	func _footprint(what: String, at: Vector2i, tiles: Array[Vector2i], taken: Dictionary) -> void:
 		var off := false
 		for tile in tiles:
 			if not m.in_bounds(tile):
@@ -682,20 +751,21 @@ class _Run:
 			else:
 				taken[tile] = what.to_lower()
 		if off:
-			_add(FOOTPRINT, anchor if m.in_bounds(anchor) else NO_TILE, what + " lies partly off the map")
+			_add(FOOTPRINT, at if m.in_bounds(at) else NO_TILE, what + " lies partly off the map")
 
-	func _all_pieces() -> Array[Dictionary]:
-		var all: Array[Dictionary] = m.village_layout.duplicate()
-		for v in m.abandoned:
-			all.append_array(v.get("pieces", []))
+	## Every village's buildings (abandoned villages' too).
+	func _all_buildings() -> Array[Dictionary]:
+		var all: Array[Dictionary] = []
+		for v in m.villages:
+			all.append_array(v.get("buildings", []))
 		return all
 
-	## Under the villages' pieces: level and ground only, road only under a
+	## Under the villages' buildings: level and ground only, road only under a
 	## gate, a buildable ground, never a mountain or a chasm (§15.1).
 	func _pieces() -> void:
-		for p in _all_pieces():
-			var kind := str(p["kind"])
-			for tile in MapData.piece_footprint(p):
+		for b in _all_buildings():
+			var kind := str(b["kind"])
+			for tile in MapData.building_footprint(b):
 				if not m.in_bounds(tile) or valid[m.index(tile)] == 0:
 					continue
 				var k := m.index(tile)
@@ -712,13 +782,13 @@ class _Run:
 	## item-giving treasures only at their min_tier, with only their item (§14).
 	func _objects() -> void:
 		for o in m.objects:
-			var anchor: Vector2i = o["tile"]
+			var anchor: Vector2i = o["position"]
 			var kind := str(o["kind"])
 			var what := "A %s at [%d, %d]" % [kind, anchor.x, anchor.y]
 			var placement := _placement(o)
 			if placement == null:
 				_add(OBJECT_PLACE, anchor, what + " of a kind with no placement")
-			var foot := Building.footprint(anchor, int(o.get("size", 1)))
+			var foot := MapData.object_footprint(o)
 			var place_ok := true
 			for tile in foot:
 				if not m.in_bounds(tile) or valid[m.index(tile)] == 0:
@@ -778,7 +848,7 @@ class _Run:
 		var d := TreasureData.find(StringName(str(o.get("treasure", ""))))
 		if d == null or not d.holds_item:
 			return
-		var anchor: Vector2i = o["tile"]
+		var anchor: Vector2i = o["position"]
 		if int(o.get("tier", 1)) < d.min_tier:
 			_add(ITEM_TREASURE, anchor, "%s below tier %d" % [what, d.min_tier])
 		var reward: Dictionary = o.get("reward", {})

@@ -550,8 +550,8 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
 - **Barracks levels** (`data/building_levels/barracks.tres`): the level adds benches and turn-out range.
 - **Placing** (`Construction.placement_error`, first failing rule wins): every tile must be on the
   map and explored by this village, outside the walls, free of other buildings and objects, and
-  buildable terrain (not road, trees, mountains, water, lava, nor near a crater:
-  `VOLCANO_NO_BUILD`, `MapData.near_crater`; a kind whose data `needs_soil`, the farm, also not on
+  buildable terrain (not road, trees, mountains, water, lava, nor a structure such as a
+  volcano's own tiles: `MapData.buildable_at`; a kind whose data `needs_soil`, the farm, also not on
   desert nor in a `no_farms` zone; inside the walls only a 1x1 kind the player orders, so never
   the hut; the marketplace, a `MarketData`, one per village and touching a road). Towers and
   light stones block their tile (their data's `solid`, `Building.is_solid`), so one neighbouring tile must be walkable and

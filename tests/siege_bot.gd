@@ -73,7 +73,7 @@ func _run() -> void:
 
 ## An enemy of `kind` at `at` (grid), walking the roads to the village from there.
 func spawn(kind: String, at: Vector2) -> Enemy:
-	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": game.player_village})
+	game.waves._spawn({"kind": kind, "spawn": game.map.land_spawns()[0], "hp_scale": 1.0, "village": game.player_village})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	var road := game.world.pathing.nearest_road(Vector2i(at.round()))

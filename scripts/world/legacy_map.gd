@@ -1,9 +1,10 @@
 class_name LegacyMap
 extends RefCounted
 ## Converts a map's old fields (MapData.terrain, zones, props, decor,
-## crossings, beaches, volcanoes) into the map model's layers (MapData.levels,
-## grounds, plants, ...; docs/map-model-design.md §15.2): the one place that
-## knows both models. Called wherever a map is made from old fields: the
+## crossings, beaches, volcanoes, village_layout, home_spawns, water_spawns)
+## into the map model's layers (MapData.levels, grounds, plants, ...) and lists
+## (MapData.spawns, the villages' buildings, ids; docs/map-model-design.md
+## §15.2): the one place that knows both models. Called wherever a map is made from old fields: the
 ## generator's result (MapGenerator), a map file of format 1-8 (MapJson), a
 ## packed map (MapData.from_bytes: saves, co-op, the baked title maps,
 ## copy()) and the editor's blank map; and for one tile where the game changes
@@ -96,10 +97,52 @@ const GROWN := &"grown"
 const DEAD := &"dead"
 
 
-## Fills `m`'s layers from its old fields (every layer, from scratch).
+## Fills `m`'s layers from its old fields (every layer, from scratch), and its
+## lists (fill_lists).
 static func fill(m: MapData) -> void:
 	var c := _Conversion.new(m)
 	c.run()
+	fill_lists(m)
+
+
+## Fills `m`'s spawns, its villages' buildings and the ids of its buildings
+## and objects from the old fields (§15.2): every village's home spawns become
+## land spawns and `water_spawns` water spawns, each tile once, in row order;
+## a village's pieces (`village_layout`) its buildings, finished, unhurt, at
+## upgrade 1, at their top-left tile, with their material where their kind
+## has one (BuildingData.placed_by_map). The objects' ids are their index plus
+## one (as format 8 files number them), the buildings' the ones after, village
+## by village.
+static func fill_lists(m: MapData) -> void:
+	var spawns: Array[Dictionary] = []
+	var seen := {}
+	var lists: Array = []
+	for v in m.villages:
+		lists.append([MapData.SPAWN_LAND, v.get("home_spawns", [])])
+	lists.append([MapData.SPAWN_WATER, m.water_spawns])
+	for entry: Array in lists:
+		for t: Vector2i in entry[1]:
+			var key := [entry[0], t]
+			if not seen.has(key):
+				seen[key] = true
+				spawns.append({"kind": entry[0], "position": t})
+	spawns.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return MapData.row_order(a["position"], b["position"]))
+	m.spawns = spawns
+	for i in m.objects.size():
+		m.objects[i]["id"] = i + 1
+	var next := m.objects.size() + 1
+	for i in m.villages.size():
+		var buildings: Array[Dictionary] = []
+		for p in m.village_pieces(i):
+			var b := {
+				"id": next, "kind": p["kind"], "position": MapData.top_left_of(p["tile"], MapData.piece_size(p["kind"])), "flip": p["flip"],
+				"upgrade": 1, "hp": 1.0, "construction": 1.0,
+			}
+			if BuildingData.placed_by_map(StringName(str(p["kind"]))):
+				b["material"] = p["material"]
+			buildings.append(b)
+			next += 1
+		m.villages[i]["buildings"] = buildings
 
 
 ## Writes tile `t`'s ground, plant and decoration layers (and their variants)
@@ -557,14 +600,11 @@ class _Conversion:
 	## write it either), so the layers under it stay as they were.
 	func _cover_footprints() -> Array[Array]:
 		var out: Array[Array] = []
-		var pieces: Array[Dictionary] = m.village_layout.duplicate()
-		for v in m.abandoned:
-			pieces.append_array(v.get("pieces", []))
-		for p in pieces:
+		for p in m.village_layout:
 			out.append(MapData.piece_footprint(p))
 		for o in m.objects:
 			if not o.get("sack", false):
-				out.append(Building.footprint(o["tile"], int(o.get("size", 1))))
+				out.append(MapData.object_footprint(o))
 		return out
 
 	## The noise on every tile, in index order, as 0-255 (made at once by

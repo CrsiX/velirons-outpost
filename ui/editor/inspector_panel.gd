@@ -224,7 +224,7 @@ func _object_info(i: int) -> void:
 	if i >= m.objects.size():
 		return
 	var o := m.objects[i]
-	var t: Vector2i = o["tile"]
+	var t: Vector2i = o["position"]
 	selection.add_child(make_label("%s %d at %d, %d (%dx%d, slice %d)" % [str(o["kind"]).capitalize(), i + 1, t.x, t.y, int(o.get("size", 1)), int(o.get("size", 1)), int(o.get("slice", 0)) + 1], &"EditorLabel"))
 	var set_field := func(key: String, value: Variant) -> void: editor.set_object_field(key, value)
 	match str(o["kind"]):
@@ -354,7 +354,7 @@ func _village_info(i: int) -> void:
 	var pieces := m.village_pieces(i)
 	var huts := pieces.filter(func(p: Dictionary) -> bool: return p["kind"] == BuildingData.HUT).size()
 	selection.add_child(make_label("%d pieces (%d huts), %d gates, %d spawns, slice %d%s" % [pieces.size(), huts, (v["gates"] as Array).size(),
-		(v["home_spawns"] as Array).size(), int(v.get("slice", 0)) + 1, "" if MapChecks.standard_layout(m, i) else "\nNot the standard layout"], &"EditorSmallLabel"))
+		MapChecks.slice_spawns(m, i).size(), int(v.get("slice", 0)) + 1, "" if MapChecks.standard_layout(m, i) else "\nNot the standard layout"], &"EditorSmallLabel"))
 	var row := HBoxContainer.new()
 	selection.add_child(row)
 	for d in [[-1, "Number -1"], [1, "Number +1"]]:

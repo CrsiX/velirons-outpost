@@ -259,8 +259,13 @@ func _villages() -> void:
 	check(m.villages.size() == 2 and m.village_pieces(1).size() == _pieces() and MapChecks.standard_layout(m, 1), "Village: a second one, the standard pieces")
 	check(ed.selected.get("type") == "village" and int(ed.selected["index"]) == 1, "and it's selected")
 	check(m.village_pieces(1).all(func(p: Dictionary) -> bool: return p.get("material") == "basalt"), "all its pieces are of the material picked (basalt)")
+	# A village's spawns are those in its slice: its centre gets a slice of its own.
+	ed.tool = "slice"
+	ed.opts["slice"] = 1
+	ed._press(t)
+	ed._release(t)
 	ed._run_checks()
-	check(ed.problems.any(func(p: Dictionary) -> bool: return p["level"] == "error" and "Village 2 has no spawn" in p["text"]), "it has no spawn yet: an error")
+	check(ed.problems.any(func(p: Dictionary) -> bool: return p["level"] == "error" and "Village 2 has no spawn" in p["text"]), "it has no spawn yet (none in its slice): an error")
 	ed.tool = "village"
 	ed._press(t)
 	ed._release(t + Vector2i(2, 0))
@@ -306,15 +311,26 @@ func _villages() -> void:
 	ed._press(edge)
 	check(not (ed.map.villages[0]["home_spawns"] as Array).has(edge), "Spawn on an existing one: removed")
 	ed._press(edge)
-	check((ed.map.villages[1]["home_spawns"] as Array).has(edge), "again: it belongs to the selected village")
+	var holder := ed.map.villages.find_custom(func(v: Dictionary) -> bool: return (v["home_spawns"] as Array).has(edge))
+	var edge_slice := int(ed.map.slice_of[ed.map.index(edge)])
+	var holder_slice := int(ed.map.slice_of[ed.map.index(ed.map.villages[holder]["center"])]) if holder >= 0 else -1
+	check(holder >= 0 and holder_slice == edge_slice, "again: it belongs to the village of its slice, not the selected one")
+	ed._press(edge)
+	ed.map.slice_of[ed.map.index(edge)] = ed.map.villages.size()
+	var undo_size := ed._undo.size()
+	ed._press(edge)
+	check(ed._undo.size() == undo_size and ed.ui.status_label.text.begins_with("No village has this tile's slice"), "in a slice no village has: refused, with why")
+	ed.map.slice_of[ed.map.index(edge)] = edge_slice
+	ed._press(edge)
 	ed._press(Vector2i(5, 5))
 	check(ed.ui.status_label.text.begins_with("A spawn goes on a road tile"), "off the edge road: refused, with why")
 	ed.move_village_number(1, -1)
-	check((ed.map.villages[0]["home_spawns"] as Array).has(edge) and ed.map.village_pieces(0).size() == _pieces() - 1, "Number -1: villages 1 and 2 swap")
+	check((ed.map.villages[1 - holder]["home_spawns"] as Array).has(edge) and ed.map.village_pieces(0).size() == _pieces() - 1, "Number -1: villages 1 and 2 swap")
 	ed.select({"type": "village", "index": 0})
 	ed.delete_selected()
 	check(ed.map.villages.size() == 1 and ed.map.village_pieces(0).size() == _pieces() and ed.map.village_layout.size() == _pieces(), "Delete village: one left, its pieces gone")
-	for k in 12:  # (add, move, wall, paint, paint a hut, village material, flip, erase, two spawns, swap, delete)
+	# Add, slices, move, wall, paint, paint a hut, village material, flip, erase, four spawns, swap, delete.
+	for k in 15:
 		ed.undo()
 	check(ed.map.villages.size() == 1 and (ed.map.villages[0]["home_spawns"] as Array).has(edge), "everything undone")
 
@@ -339,7 +355,7 @@ func _objects() -> void:
 	ed.tool = "object"
 	ed._press(t)
 	ed._release(t + Vector2i(1, 0))
-	check(ed.map.objects[n]["tile"] == t + Vector2i(1, 0), "drag an object: it moves")
+	check(ed.map.objects[n]["position"] == t + Vector2i(1, 0), "drag an object: it moves")
 	ed.select({"type": "object", "index": n})
 	ed.delete_selected()
 	check(ed.map.objects.size() == n, "deleting a treasure takes its camp along")
@@ -360,21 +376,21 @@ func _stale_links() -> void:
 		var s := ed.map.copy()
 		s.objects.clear()
 		for k in 3:
-			s.objects.append({"kind": "treasure", "tile": spot.call(k), "size": 1, "tier": 1, "guard": 2 if k == 1 else -1, "reward": {"gold": 50}})
-		s.objects.append({"kind": "camp", "tile": spot.call(3), "size": 1, "tier": 1, "guards": 0, "monsters": []})
-		s.objects.append({"kind": "camp", "tile": spot.call(4), "size": 1, "tier": 1, "guards": 99, "monsters": []})
+			s.objects.append({"kind": "treasure", "position": spot.call(k), "size": 1, "tier": 1, "guard": 2 if k == 1 else -1, "reward": {"gold": 50}})
+		s.objects.append({"kind": "camp", "position": spot.call(3), "size": 1, "tier": 1, "guards": 0, "monsters": []})
+		s.objects.append({"kind": "camp", "position": spot.call(4), "size": 1, "tier": 1, "guards": 99, "monsters": []})
 		return s
 	var m: MapData = stale.call()
 	EditorTools.delete_object(m, 0)
-	check(m.objects.size() == 3 and m.objects.all(func(o: Dictionary) -> bool: return o["tile"] != spot.call(3)), "a stale treasure link: deleting the treasure still takes the camp naming it along")
+	check(m.objects.size() == 3 and m.objects.all(func(o: Dictionary) -> bool: return o["position"] != spot.call(3)), "a stale treasure link: deleting the treasure still takes the camp naming it along")
 	m = stale.call()
 	EditorTools.delete_object(m, 1)
-	check(m.objects.size() == 4 and m.objects.any(func(o: Dictionary) -> bool: return o["tile"] == spot.call(2)), "a treasure naming a non-camp: deleting it leaves that object")
+	check(m.objects.size() == 4 and m.objects.any(func(o: Dictionary) -> bool: return o["position"] == spot.call(2)), "a treasure naming a non-camp: deleting it leaves that object")
 	m = stale.call()
 	EditorTools.delete_object(m, 2)
 	check(m.objects.size() == 4 and int(m.objects[2]["guards"]) == 0 and int(m.objects[0]["guard"]) == 2 and int(m.objects[3]["guards"]) == -1, "delete with stale camp links: no error, the links put right")
 	EditorTools.delete_object(m, 0)
-	check(m.objects.size() == 2 and m.objects.all(func(o: Dictionary) -> bool: return o["tile"] != spot.call(3)), "deleting a treasure its camp named takes that camp along")
+	check(m.objects.size() == 2 and m.objects.all(func(o: Dictionary) -> bool: return o["position"] != spot.call(3)), "deleting a treasure its camp named takes that camp along")
 	EditorTools.set_object_field(m, 1, "guards", 0)
 	check(int(m.objects[1]["guards"]) == 0 and int(m.objects[0]["guard"]) == 1, "a camp picks a treasure")
 	EditorTools.set_object_field(m, 1, "guards", m.objects.size() + 3)

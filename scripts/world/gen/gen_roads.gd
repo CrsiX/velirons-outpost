@@ -347,15 +347,16 @@ func _spawn_road(v: Dictionary, s: Vector2i) -> void:
 
 
 func _collect_spawns() -> void:
+	var spawns: Array[Vector2i] = []
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
 			if m.is_road(t) and m.is_edge(t):
-				m.edge_spawns.append(t)
+				spawns.append(t)
 	if m.villages.size() == 1:
-		m.villages[0]["home_spawns"] = m.edge_spawns.duplicate()
+		m.villages[0]["home_spawns"] = spawns
 		return
-	for t in m.edge_spawns:
+	for t in spawns:
 		var s := m.slice_of[c.i(t)]
 		var owner := 0
 		for i in m.villages.size():

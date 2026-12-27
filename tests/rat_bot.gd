@@ -46,7 +46,7 @@ func _run() -> void:
 
 ## A rat (or `kind`) standing on `at`, walking the road from there.
 func spawn(kind: String, at: Vector2, hp_scale: float = 1.0) -> Enemy:
-	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": hp_scale, "village": game.player_village})
+	game.waves._spawn({"kind": kind, "spawn": game.map.land_spawns()[0], "hp_scale": hp_scale, "village": game.player_village})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	if e.behavior is RatBehavior:
@@ -89,7 +89,7 @@ func _test_ghoul_packs() -> void:
 	var w := game.waves
 	var gp := EnemyData.find(&"ghoul").packs
 	check(EnemyData.find(&"ghoul").wave_mix == null, "ghouls aren't in the wave mix: only in packs")
-	var before: Array = w._share(gp.from_wave - 1, 1.0, game.map.edge_spawns, game.player_village)
+	var before: Array = w._share(gp.from_wave - 1, 1.0, game.map.land_spawns(), game.player_village)
 	check(not before.any(func(sp: Dictionary) -> bool: return sp["kind"] == "ghoul"), "no ghouls before wave %d" % gp.from_wave)
 	var runs: Array[int] = []
 	var same_spawn := true
@@ -97,7 +97,7 @@ func _test_ghoul_packs() -> void:
 	var tries := 0
 	while runs.is_empty() and tries < 60:
 		tries += 1
-		var share: Array = w._share(gp.from_wave + 2, 1.0, game.map.edge_spawns, game.player_village)
+		var share: Array = w._share(gp.from_wave + 2, 1.0, game.map.land_spawns(), game.player_village)
 		var count := share.filter(func(sp: Dictionary) -> bool: return sp["kind"] == "ghoul").size()
 		lone = lone or count == 1
 		var i := 0
@@ -119,11 +119,11 @@ func _test_ghoul_packs() -> void:
 
 func _test_packs() -> void:
 	var w := game.waves
-	var before: Array = w._share(EnemyData.find(&"rat").packs.from_wave - 1, 1.0, game.map.edge_spawns, game.player_village)
+	var before: Array = w._share(EnemyData.find(&"rat").packs.from_wave - 1, 1.0, game.map.land_spawns(), game.player_village)
 	check(not before.any(func(sp: Dictionary) -> bool: return sp["kind"] == "rat"), "no rats before wave %d" % EnemyData.find(&"rat").packs.from_wave)
 	var share: Array = []
 	for tries in 40:
-		share = w._share(6, 1.0, game.map.edge_spawns, game.player_village)
+		share = w._share(6, 1.0, game.map.land_spawns(), game.player_village)
 		if share.any(func(sp: Dictionary) -> bool: return sp["kind"] == "rat"):
 			break
 	# Packs: runs of rats from one spawn, the followers with the short gap.

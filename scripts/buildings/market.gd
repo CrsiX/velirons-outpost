@@ -884,10 +884,10 @@ func _refund_order(o: Dictionary, why: String) -> void:
 	buyer.events.info("Order of %d %s cancelled (%s): %d gold back" % [int(o["amount"]), _good_name(o["good"]), why, int(o["gold"])])
 
 
-## The edge tile nearest the market by road: the village's own spawns in
-## co-op, the map's edge spawns otherwise; (-1, -1) if none can be reached.
+## The edge tile nearest the market by road, of the village's own spawns;
+## (-1, -1) if none can be reached.
 func edge_tile() -> Vector2i:
-	var points: Array[Vector2i] = village.home_spawns if game.villages.size() > 1 and not village.home_spawns.is_empty() else game.map.edge_spawns
+	var points := game.map.land_spawns(village.id)
 	# A load that waits for its route asks every second: the search is kept until the map's walkability changes.
 	var dist := game.world.pathing.reach_from(work_tile())
 	var best := Vector2i(-1, -1)

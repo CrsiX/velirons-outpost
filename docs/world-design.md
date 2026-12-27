@@ -161,7 +161,7 @@ a good map can be played again.
 | Thing | Effect |
 |---|---|
 | Pathing | read from the map model's layers (`MapData.is_passable`, `walk_factor`): trees, deep water, lava, mountains and volcanoes solid; fords, shallow water and slow ground (the swamp's mud) off the road slow; bridges at full speed |
-| Building | not on water, lava, mountains or near a crater; farms not in steppe, swamp or ash land |
+| Building | not on water, lava, mountains or a volcano; farms not in steppe, swamp or ash land |
 | Farms | meadow and water bonuses |
 | Foresters | trees depend on the zone (an oak lasts the most trips) |
 | Enemies | still only walk roads (bridges and fords included; fords slow them, swamp doesn't); camp and lair guards are the exception |

@@ -23,9 +23,10 @@ static func run(m: MapData, halls := true) -> Array[Dictionary]:
 	for i in m.villages.size():
 		_village(out, m, i, objects, walk, halls)
 	_overlaps(out, m)
-	for t in m.edge_spawns:
-		if not m.is_edge(t) or not m.is_road(t):
-			_add(out, "error", "Spawn [%d, %d] isn't a road tile on the map's edge" % [t.x, t.y], t)
+	for v in m.villages:
+		for t: Vector2i in v["home_spawns"]:
+			if not m.is_edge(t) or not m.is_road(t):
+				_add(out, "error", "Spawn [%d, %d] isn't a road tile on the map's edge" % [t.x, t.y], t)
 	_water_spawns(out, m)
 	_objects(out, m, pieces, walk)
 	_warnings(out, m)
@@ -45,6 +46,27 @@ static func _water_spawns(out: Array[Dictionary], m: MapData) -> void:
 		var body: Dictionary = lab["bodies"][int(lab["of"][m.index(t)])]
 		if Pathing.kinds_fitting(body).is_empty():
 			_add(out, "error", "Water spawn [%d, %d]: its water (%d deep tiles, %d wide) is too small for any water monster" % [t.x, t.y, int(body["deep"]), int(body["width"])], t)
+
+
+## The first village of slice `s` (its `slice`), or -1.
+static func village_of_slice(m: MapData, s: int) -> int:
+	for i in m.villages.size():
+		if int(m.villages[i].get("slice", 0)) == s:
+			return i
+	return -1
+
+
+## The spawns village `i`'s waves come from: every village's `home_spawns` in
+## its slice (a land spawn belongs to the village of its slice, as in
+## MapData.land_spawns; docs/map-model-design.md §15.1).
+static func slice_spawns(m: MapData, i: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var s := int(m.villages[i].get("slice", 0))
+	for v in m.villages:
+		for t: Vector2i in v["home_spawns"]:
+			if m.in_bounds(t) and int(m.slice_of[m.index(t)]) == s:
+				out.append(t)
+	return out
 
 
 static func errors(problems: Array[Dictionary]) -> Array[Dictionary]:
@@ -88,7 +110,7 @@ static func _village(out: Array[Dictionary], m: MapData, i: int, objects: Dictio
 	for p in own:
 		if MapData.piece_footprint(p).any(func(t: Vector2i) -> bool: return objects.has(t)):
 			_add(out, "error", "%s: a %s stands on an object" % [name, str(p["kind"]).replace("_", " ")], p["tile"])
-	var spawns: Array = v["home_spawns"]
+	var spawns := slice_spawns(m, i)
 	if spawns.is_empty():
 		_add(out, "error", "%s has no spawn (where its waves come from)" % name, center)
 	elif not (v["gates"] as Array).is_empty():
@@ -177,9 +199,9 @@ static func _objects(out: Array[Dictionary], m: MapData, pieces: Dictionary, wal
 	var road := GenChecks.road_field(m, m.gates) if not m.gates.is_empty() else PackedInt32Array()
 	for i in m.objects.size():
 		var o := m.objects[i]
-		var t: Vector2i = o["tile"]
+		var t: Vector2i = o["position"]
 		var name := "%s %d" % [str(o["kind"]).capitalize(), i + 1]
-		var tiles := Building.footprint(t, int(o.get("size", 1)))
+		var tiles := MapData.object_footprint(o)
 		if tiles.any(func(p: Vector2i) -> bool: return not m.in_bounds(p)):
 			_add(out, "error", "%s doesn't fit on the map" % name, t)
 			continue
@@ -240,4 +262,4 @@ static func _warnings(out: Array[Dictionary], m: MapData) -> void:
 			_add(out, "warning", "No %s: the %s can never be unlocked" % [sd.display_name.to_lower(), sd.unlocks], NO_TILE)
 	for o in m.objects:
 		if o["kind"] == MapJson.TREASURE and int(o.get("tier", 1)) == 3 and int(o.get("guard", -1)) < 0:
-			_add(out, "warning", "A far (tier 3) treasure has no camp", o["tile"])
+			_add(out, "warning", "A far (tier 3) treasure has no camp", o["position"])

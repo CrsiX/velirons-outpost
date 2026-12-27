@@ -195,7 +195,7 @@ func _wander_spot(enemy: Enemy, r: float) -> Vector2i:
 func _dist(enemy: Enemy, n: Node) -> float:
 	if n is Building:
 		var b := n as Building
-		var o := b.tile - Vector2i((b.size - 1) / 2, (b.size - 1) / 2)
+		var o := MapData.top_left_of(b.tile, b.size)
 		return Hero.rect_distance(Rect2i(o, Vector2i(b.size, b.size)), enemy.grid_pos)
 	return (n as Unit).grid_pos.distance_to(enemy.grid_pos)
 

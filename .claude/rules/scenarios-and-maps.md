@@ -39,7 +39,8 @@ The user edits scenario maps in the map editor. **Never regenerate those** (`too
 ## Map editor
 - Maps of every supported size, isometric or top-down; every edit is undoable. Live checks: errors keep a map from being played, some only warn.
 - *Play* tries the map; the settings then offer a way back to the editor.
-- A map file can be played in single player and co-op. `MapData.for_game` turns villages nobody plays into ownerless ruins.
+- A map file can be played in single player and co-op. `MapData.for_game` keeps every village, the played ones first in player order (`MapData.played` counts them); a village at or past `played` is built as ownerless ruins.
+- Map objects and the villages' buildings are anchored at their top-left `position` in memory (format 8 files keep their centre `tile`, converted on read and write).
 - In portrait the panels are a bottom sheet, like the game's dock.
 - Map object kinds are `MapJson`'s constants (`MapJson.TREASURE`, `CAMP`, ...), never quoted ids, though the map's dicts keep plain strings; a new object's and the New dialog's defaults are `Config.EDITOR_NEW_*`. `EditorTools` has one function per piece edit (`place_piece`, `erase_piece`, `flip_piece`, `set_piece_material`): no parameter is both a kind and an edit; the Pieces tool offers `MapJson.PIECE_KINDS` (the building kinds with `BuildingData.placed_by_map`; editor_bot checks they match) and names its edit choices by `MapEditor.PIECE_FLIP`, `PIECE_PAINT_MATERIAL`, `PIECE_ERASE`.
 

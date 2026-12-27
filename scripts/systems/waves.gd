@@ -166,11 +166,11 @@ func _start_wave() -> void:
 	if not scripted.is_empty():
 		_queue.append_array(_scripted_wave(scripted.pop_front(), n, hp_scale))
 	elif game.villages.size() == 1:
-		_queue.append_array(_share(n, hp_scale, game.map.edge_spawns, game.villages[0]))
+		_queue.append_array(_share(n, hp_scale, game.map.land_spawns(), game.villages[0]))
 	else:
 		var shares: Array = []
 		for v in game.villages:
-			shares.append(_share(n, hp_scale, v.home_spawns, v))
+			shares.append(_share(n, hp_scale, game.map.land_spawns(v.id), v))
 		shares.append(_extra(n, hp_scale))
 		# Interleaved, so every village's share arrives at the same time.
 		var i := 0
@@ -261,7 +261,7 @@ func _vulture_packs(n: int, hp_scale: float) -> Array:
 ## kinds arrive mixed, from up to wave_spawn_points(n) of `spawns` plus the
 ## awake lairs of its slice (each one more spawn point, sending its theme).
 func _share(n: int, hp_scale: float, spawns: Array[Vector2i], target: Village) -> Array:
-	var points := spawns.duplicate() if not spawns.is_empty() else game.map.edge_spawns.duplicate()
+	var points := spawns.duplicate()
 	points.shuffle()
 	points = points.slice(0, mini(Config.wave_spawn_points(n), points.size()))
 	var pool: Array = []  # (untyped: edge tiles and lairs)
@@ -303,7 +303,7 @@ func _scripted_wave(sw: Dictionary, n: int, hp_scale: float) -> Array:
 			for i in int(sw["kinds"][kind]):
 				out.append(_spec(kind, sw["spawn"], hp_scale, target))
 		return out
-	var points: Array = game.map.edge_spawns.duplicate()
+	var points: Array = game.map.land_spawns()
 	points.shuffle()
 	var count := clampi(int(sw.get("spawns", Config.wave_spawn_points(n))), 1, maxi(points.size(), 1))
 	var kinds: Array[StringName] = []
@@ -481,7 +481,7 @@ func _theme_lairs(out: Array, n: int) -> void:
 func _extra(n: int, hp_scale: float) -> Array:
 	var count := roundi(Config.wave_size(n) * Config.WAVE_EXTRA_PER_PLAYER * game.villages.size())
 	var kinds := _kinds(n)
-	var spawns := game.map.edge_spawns
+	var spawns := game.map.land_spawns()
 	var out := []
 	for i in count:
 		out.append({"kind": kinds[_rng.randi() % kinds.size()], "spawn": spawns[_rng.randi() % spawns.size()], "hp_scale": hp_scale, "village": null})
@@ -744,7 +744,7 @@ func debug_spawn(kind: StringName, target: Village) -> Enemy:
 	if EnemyData.find(kind).habitat == EnemyData.Habitat.WATER:
 		var water: Array = aqua(target).get(kind, [])
 		if water.is_empty():
-			for t in game.map.water_spawns:
+			for t in game.map.spawn_tiles(MapData.SPAWN_WATER):
 				if game.world.pathing.body_fits(game.world.pathing.body_of(t), kind):
 					water.append(t)
 		if water.is_empty():
@@ -754,7 +754,7 @@ func debug_spawn(kind: StringName, target: Village) -> Enemy:
 		if water.is_empty():
 			return null
 		return spawn_at(kind, water[_rng.randi() % water.size()], target, wave)
-	var points: Array = target.home_spawns if game.villages.size() > 1 and not target.home_spawns.is_empty() else game.map.edge_spawns
+	var points := game.map.land_spawns(target.id)
 	if points.is_empty():
 		return null
 	return spawn_at(kind, points[_rng.randi() % points.size()], target, wave)

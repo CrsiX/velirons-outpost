@@ -57,7 +57,7 @@ static func eligibility(game: Game, vi: int) -> Dictionary:
 				if not coverable[b]:
 					continue
 			var mine: Array[Vector2i] = []
-			for t in map.water_spawns:
+			for t in map.spawn_tiles(MapData.SPAWN_WATER):
 				if pathing.body_of(t) == b and (water_bound or _amph_reaches(game, t, vi)):
 					mine.append(t)
 			if mine.is_empty():
@@ -110,7 +110,7 @@ static func threat_distance(game: Game, center: Vector2i, limit: int) -> PackedI
 
 
 ## A tile a tower could go on (MapData.buildable_at, no building on it, not
-## inside any walls nor by a crater) within `r` of `t`?
+## inside any walls) within `r` of `t`?
 static func buildable_within(game: Game, t: Vector2i, r: float) -> bool:
 	var map := game.map
 	var ri := ceili(r)
@@ -121,7 +121,7 @@ static func buildable_within(game: Game, t: Vector2i, r: float) -> bool:
 				continue
 			if not map.buildable_at(p):
 				continue
-			if map.in_village(p) or map.near_crater(p) or map.building_at(p) != null:
+			if map.in_village(p) or map.building_at(p) != null:
 				continue
 			return true
 	return false
@@ -157,6 +157,4 @@ static func _amph_reaches(game: Game, t: Vector2i, vi: int) -> bool:
 
 ## Does village `vi` have an edge spawn its waves come from?
 static func _edge_reaches(game: Game, vi: int) -> bool:
-	if game.villages.size() > 1:
-		return not (game.map.villages[vi]["home_spawns"] as Array).is_empty()
-	return not game.map.edge_spawns.is_empty()
+	return not game.map.land_spawns(vi if game.villages.size() > 1 else -1).is_empty()

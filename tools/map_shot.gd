@@ -167,7 +167,7 @@ func _render(m: MapData) -> void:
 					var smoke := look.position + Vector2(0, -float(Art.info(look.art)["crater"]))
 					objs.append([look.position.y + 0.02, "volcano_smoke", smoke, false])
 	for o in m.objects:
-		var pos := Building.anchor_world(o["tile"], o.get("size", 1))
+		var pos := Iso.to_world(MapData.object_centre(o))
 		objs.append([pos.y, o["art"], pos, false])
 	for piece in m.village_layout:
 		var kind: String = piece["kind"]
@@ -203,12 +203,12 @@ func _plan(m: MapData, px: int) -> void:
 				c = c.lerp(Color.BLACK, 0.35)
 			_img.fill_rect(Rect2i(x * px, y * px, px, px), c)
 	for o in m.objects:
-		var t: Vector2i = o["tile"]
+		var t: Vector2i = o["position"]
 		var sz: int = o.get("size", 1)
 		var c: Color = OBJECT_COLORS.get(o["kind"], Color.MAGENTA)
 		_img.fill_rect(Rect2i(t.x * px - px / 2, t.y * px - px / 2, px * (sz + 1), px * (sz + 1)), Color.BLACK)
 		_img.fill_rect(Rect2i(t.x * px, t.y * px, px * sz, px * sz), c)
-	for s in m.edge_spawns:
+	for s in m.land_spawns():
 		_img.fill_rect(Rect2i(s.x * px - px, s.y * px - px, px * 3, px * 3), Color("e0303a"))
 
 
@@ -226,7 +226,7 @@ func _tint_villages(m: MapData) -> void:
 
 ## Where the waves come from: red dots on the map edge.
 func _mark_spawns(m: MapData) -> void:
-	for s in m.edge_spawns:
+	for s in m.land_spawns():
 		var c := _px(Iso.tile_to_world(s))
 		var rad := maxf(3.0, 14.0 * _scale)
 		for y in range(int(c.y - rad), int(c.y + rad) + 1):

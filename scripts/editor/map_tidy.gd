@@ -156,16 +156,16 @@ static func piece_tiles(m: MapData) -> Dictionary:
 static func object_tiles(m: MapData) -> Dictionary:
 	var out := {}
 	for i in m.objects.size():
-		for t in Building.footprint(m.objects[i]["tile"], int(m.objects[i].get("size", 1))):
+		for t in MapData.object_footprint(m.objects[i]):
 			out[t] = i
 	return out
 
 
-## Land a player could build on: open, passable, not road, water or near a
-## crater, with no piece or object on it (`pieces` / `objects`: piece_tiles,
+## Land a player could build on: open, passable, not road or water, with no
+## piece or object on it (`pieces` / `objects`: piece_tiles,
 ## object_tiles).
 static func buildable(m: MapData, t: Vector2i, pieces: Dictionary, objects: Dictionary) -> bool:
-	if not m.in_bounds(t) or pieces.has(t) or objects.has(t) or m.near_crater(t):
+	if not m.in_bounds(t) or pieces.has(t) or objects.has(t):
 		return false
 	var v := m.get_terrain(t)
 	return v == MapData.Terrain.GRASS or v == MapData.Terrain.DESERT

@@ -523,8 +523,8 @@ func _files() -> void:
 		elif black:
 			leaked += 1
 	check(hidden > 0 and leaked == 0, "the save list's map shows only the explored land (%d tiles hidden, %d wrong)" % [hidden, leaked])
-	var objs := m.objects.filter(func(o: Dictionary) -> bool: return fog[m.index(o["tile"])] == 0)
-	check(not objs.is_empty() and objs.all(func(o: Dictionary) -> bool: return _is_fog(img.get_pixelv(o["tile"]))), "and no object hidden in the fog is marked (%d of them)" % objs.size())
+	var objs := m.objects.filter(func(o: Dictionary) -> bool: return fog[m.index(o["position"])] == 0)
+	check(not objs.is_empty() and objs.all(func(o: Dictionary) -> bool: return _is_fog(img.get_pixelv(o["position"]))), "and no object hidden in the fog is marked (%d of them)" % objs.size())
 	title.save_list.close()
 	# A save chosen closes the list like Cancel does (`closed`); a load that
 	# fails says why in red, and the page shown again has the plain line back.

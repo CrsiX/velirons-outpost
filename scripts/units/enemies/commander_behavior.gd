@@ -29,8 +29,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 func _send_rally(enemy: Enemy) -> void:
 	var waves := enemy.game.waves
 	var v := enemy.target_village
-	var own_spawns: bool = v and not v.home_spawns.is_empty()
-	var spawns: Array = v.home_spawns if own_spawns else enemy.game.map.edge_spawns
+	var spawns := enemy.game.map.land_spawns(v.id if v else -1)
 	if spawns.is_empty() or not waves.in_progress():
 		return
 	var at: Vector2i = spawns[randi() % spawns.size()]

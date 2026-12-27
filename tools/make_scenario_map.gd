@@ -185,7 +185,7 @@ func _drop_objects(m: MapData, drop: Array, ruins: int) -> void:
 		if m.objects[i]["kind"] == "ruin":
 			ruin_ids.append(i)
 	ruin_ids.sort_custom(func(a: int, b: int) -> bool:
-		return Vector2(m.objects[a]["tile"]).distance_to(Vector2(center)) < Vector2(m.objects[b]["tile"]).distance_to(Vector2(center)))
+		return Vector2(m.objects[a]["position"]).distance_to(Vector2(center)) < Vector2(m.objects[b]["position"]).distance_to(Vector2(center)))
 	var keep: Array[Dictionary] = []
 	var new_index := {}
 	for i in m.objects.size():
@@ -245,17 +245,18 @@ func grow(home: MapData, ring: MapData) -> MapData:
 		q["tile"] = (p["tile"] as Vector2i) + off
 		m.village_layout.append(q)
 	var spawns: Array[Vector2i] = []
-	for sp in home.edge_spawns:
+	var home_spawns := _edge_spawns(home)
+	for sp in home_spawns:
 		spawns.append(_extend_road(m, sp + off, _outward(home, sp)))
 	for i in home.size:  # (roads to the old edge without a spawn run on too, still without one)
 		for t: Vector2i in [Vector2i(i, 0), Vector2i(i, home.size - 1), Vector2i(0, i), Vector2i(home.size - 1, i)]:
-			if home.get_terrain(t) == MapData.Terrain.ROAD and not home.edge_spawns.has(t) and not m.is_road(t + off + _outward(home, t)):
+			if home.get_terrain(t) == MapData.Terrain.ROAD and not home_spawns.has(t) and not m.is_road(t + off + _outward(home, t)):
 				_extend_road(m, t + off, _outward(home, t))
 	for v in home.villages:
 		m.villages.append({"center": (v["center"] as Vector2i) + off, "home_spawns": spawns})
 	for o in home.objects:
 		var q: Dictionary = o.duplicate(true)
-		q["tile"] = (o["tile"] as Vector2i) + off
+		q["position"] = (o["position"] as Vector2i) + off
 		if q.has("front"):
 			q["front"] = (o["front"] as Vector2i) + off
 		m.objects.append(q)
@@ -343,7 +344,7 @@ func _add_camp(m: MapData, ca: Dictionary) -> String:
 
 ## A camp with `monsters` on open land next to treasure `ti`. "" or why not.
 func _camp_by(m: MapData, ti: int, monsters: Array) -> String:
-	var t0: Vector2i = m.objects[ti]["tile"]
+	var t0: Vector2i = m.objects[ti]["position"]
 	var size := int(m.objects[ti].get("size", 1))
 	var free := EditorTools.MapCheckFree.new(m)
 	for r in [2, 3, 4]:
@@ -352,7 +353,7 @@ func _camp_by(m: MapData, ti: int, monsters: Array) -> String:
 				var t := t0 + Vector2i(dx, dy)
 				if not _open(m, free, [t]) or MapData.neighbors4(t).any(func(n: Vector2i) -> bool: return m.is_road(n)) or not _near_road(m, t, 8):
 					continue
-				var o := {"kind": "camp", "tile": t, "size": 1, "tier": 3, "guards": ti, "monsters": monsters.duplicate()}
+				var o := {"kind": "camp", "position": t, "size": 1, "tier": 3, "guards": ti, "monsters": monsters.duplicate()}
 				o["art"] = MapJson.object_art(o)
 				m.objects.append(o)
 				m.objects[ti]["guard"] = m.objects.size() - 1
@@ -502,7 +503,7 @@ func _city(m: MapData, ci: Dictionary) -> String:
 		var sz := int(o.get("size", 1))
 		for dy in range(-2, sz + 2):
 			for dx in range(-2, sz + 2):
-				keep[(o["tile"] as Vector2i) + Vector2i(dx, dy)] = true
+				keep[(o["position"] as Vector2i) + Vector2i(dx, dy)] = true
 	# Every open tile: city or ash, no trees, no decor.
 	var radius := float(ci["radius"])
 	for y in m.size:
@@ -583,7 +584,7 @@ func _city(m: MapData, ci: Dictionary) -> String:
 
 ## The road tiles from the edge spawn on map edge `e` to the village, in order.
 func _road_from(m: MapData, e: String) -> Array[Vector2i]:
-	for t in m.edge_spawns:
+	for t in _edge_spawns(m):
 		if (e == "north" and t.y == 0) or (e == "south" and t.y == m.size - 1) or (e == "west" and t.x == 0) or (e == "east" and t.x == m.size - 1):
 			return _road_to_village(m, t)
 	return [] as Array[Vector2i]
@@ -595,7 +596,7 @@ func _road_from(m: MapData, e: String) -> Array[Vector2i]:
 func _add_by_road(m: MapData, at: Dictionary, kind: String, size: int, touch := false) -> Variant:
 	var sp := Vector2i(-1, -1)
 	var e := str(at["edge"])
-	for t in m.edge_spawns:
+	for t in _edge_spawns(m):
 		if (e == "north" and t.y == 0) or (e == "south" and t.y == m.size - 1) or (e == "west" and t.x == 0) or (e == "east" and t.x == m.size - 1):
 			sp = t
 	if sp == Vector2i(-1, -1):
@@ -652,4 +653,14 @@ func _road_to_village(m: MapData, sp: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = [end]
 	while out[0] != sp:
 		out.push_front(prev[out[0]])
+	return out
+
+
+## Every village's home spawns, in row order (the old field this tool works
+## on, docs/TODO-map-model-plan.md 5a).
+static func _edge_spawns(m: MapData) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for v in m.villages:
+		out.append_array(v["home_spawns"])
+	out.sort_custom(MapData.row_order)
 	return out

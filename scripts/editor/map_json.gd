@@ -307,10 +307,11 @@ static func _objects_of(m: MapData) -> Array[Dictionary]:
 	return out
 
 
-## Object `o` (the map's `i`th) as written: id, kind, tile, size, then its kind's fields.
+## Object `o` (the map's `i`th) as written: id, kind, tile (format 8 anchors
+## it as Building.footprint does), size, then its kind's fields.
 static func _object_of(o: Dictionary, i: int) -> Dictionary:
-	var tile: Vector2i = o["tile"]
-	var d := {"id": i + 1, "kind": str(o["kind"]), "tile": tile, "size": int(o.get("size", 1))}
+	var side := int(o.get("size", 1))
+	var d := {"id": i + 1, "kind": str(o["kind"]), "tile": MapData.anchor_of(o["position"], side), "size": side}
 	match str(o["kind"]):
 		TREASURE:
 			d["treasure"] = str(o["treasure"])
@@ -348,11 +349,12 @@ static func _object_of(o: Dictionary, i: int) -> Dictionary:
 	return d
 
 
-## Each object's slice: its tile's; a camp's is its treasure's (it may stand
+## Each object's slice: its centre tile's (the game's anchor); a camp's is its treasure's (it may stand
 ## just over the border), as the generator makes them.
 static func derive_object_slices(m: MapData) -> void:
 	for o in m.objects:
-		o["slice"] = int(m.slice_of[m.index(o["tile"])]) if m.in_bounds(o["tile"]) else 0
+		var at := MapData.anchor_of(o["position"], int(o.get("size", 1)))
+		o["slice"] = int(m.slice_of[m.index(at)]) if m.in_bounds(at) else 0
 	for o in m.objects:
 		var g := int(o.get("guards", -1))
 		if o["kind"] == CAMP and g >= 0 and g < m.objects.size():
@@ -839,7 +841,8 @@ class Reader:
 				sz = null
 			if t == null or sz == null:
 				continue
-			var d := {"kind": kind, "tile": t, "size": sz}
+			# Format 8's tile is the game's anchor (Building.footprint); in memory the top-left tile.
+			var d := {"kind": kind, "position": MapData.top_left_of(t, sz), "size": sz}
 			if _object_fields(o, d, where, m.map_type):
 				by_id[id] = d
 		if not errors.is_empty():

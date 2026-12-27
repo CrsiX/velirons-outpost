@@ -317,7 +317,7 @@ const WATER_SPAWNS := Vector2i(1, 2)
 ## Mountains and volcanoes.
 const MOUNTAIN_SHARE := Vector2(0.05, 0.08)  # of the map, x the type's "mountains"
 const VOLCANO_ASH_RADIUS := 6.0
-const VOLCANO_NO_BUILD := 3.0  # tiles from the crater's centre tile
+const VOLCANO_CLEARANCE := 3.0  # tiles from the crater's centre tile the generator keeps villages and their water off
 const VOLCANO_SLICE_DIST := 26.0  # from every slice centre (villages keep VILLAGE_VOLCANO_DIST)
 ## Tries with the next seed when a generated map fails its checks.
 const MAP_TRIES := 5

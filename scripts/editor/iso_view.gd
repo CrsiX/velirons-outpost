@@ -81,16 +81,13 @@ func refresh_things() -> void:
 		n.queue_free()
 	_built.clear()
 	for p in map.village_layout:
-		_add_piece(p, false)
-	for a in map.abandoned:
-		for p in a["pieces"]:
-			_add_piece(p, true)
+		_add_piece(p, map.is_abandoned(int(p.get("owner", 0))))
 	for o in map.objects:
 		var art := str(o.get("art", MapJson.object_art(o)))
 		if not Art.is_sprite(art):
 			continue
 		var s := Art.sprite(art)
-		s.position = Building.anchor_world(o["tile"], int(o.get("size", 1)))
+		s.position = Iso.to_world(MapData.object_centre(o))
 		things.add_child(s)
 		_built.append(s)
 

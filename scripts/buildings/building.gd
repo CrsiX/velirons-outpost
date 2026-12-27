@@ -17,7 +17,7 @@ var village: Village:
 		village = v
 		if village != null:
 			village.on_buildings_changed()
-## A piece of a village of the map nobody plays (MapData.abandoned): built
+## A piece of a village of the map nobody plays (MapData.is_abandoned): built
 ## with no owner, never rebuilt (docs/map-editor-design.md). Set before
 ## setup() by World, and on a co-op client by the Replicator; not saved (World
 ## builds those pieces from the map again on a load).

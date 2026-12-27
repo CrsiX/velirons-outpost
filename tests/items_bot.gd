@@ -40,7 +40,7 @@ func _run() -> void:
 
 
 func spawn(kind: String, at: Vector2, hp_scale: float = 50.0, walk := false) -> Enemy:
-	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": hp_scale, "village": v})
+	game.waves._spawn({"kind": kind, "spawn": game.map.land_spawns()[0], "hp_scale": hp_scale, "village": v})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	if walk:
@@ -364,7 +364,7 @@ func _test_accessories() -> void:
 	kill(ghost)
 	# Net: pins her target; never a boss or a water-only kind.
 	wear(["net"])
-	var road := game.map.edge_spawns[0]
+	var road := game.map.land_spawns()[0]
 	h.set_grid_pos(Vector2(road))
 	var walker := spawn("goblin", Vector2(road) + Vector2(0.5, 0.5), 50.0, true)
 	walker.speed = 1.0
@@ -507,7 +507,7 @@ func _test_sources() -> void:
 		sk.mark_looted()
 	# A carrier: the glint, the sack where it falls.
 	var at := Vector2(v.center + Vector2i(6, 0))
-	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v, "item": "lance"})
+	game.waves._spawn({"kind": "goblin", "spawn": game.map.land_spawns()[0], "hp_scale": 1.0, "village": v, "item": "lance"})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	e.speed = 0.0

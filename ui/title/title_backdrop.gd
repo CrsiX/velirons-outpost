@@ -264,7 +264,7 @@ func water_spawn(kind: StringName) -> Vector2i:
 func _pick_route(i: int) -> Array[Vector2i]:
 	var pathing := game.world.pathing
 	var spawns: Array[Vector2i] = []
-	spawns.assign(game.map.edge_spawns.filter(func(sp: Vector2i) -> bool: return pathing.enemy_distance(sp) < Pathing.UNREACHABLE))
+	spawns.assign(game.map.land_spawns().filter(func(sp: Vector2i) -> bool: return pathing.enemy_distance(sp) < Pathing.UNREACHABLE))
 	if spawns.is_empty():
 		return [] as Array[Vector2i]
 	spawns.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return pathing.enemy_distance(a) < pathing.enemy_distance(b))

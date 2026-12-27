@@ -6,7 +6,7 @@ extends RefCounted
 ## is kept fair is the treasure count and tiers per slice. Every object stands
 ## on land reachable from its slice's village. Entries of MapData.objects:
 ##   {"kind": "treasure" | "camp" | "unlock" | "ruin" | "lair" | "mine",
-##    "art", "tile", "size", "slice", ...kind-specific fields}
+##    "art", "position" (the top-left tile), "size", "slice", ...kind-specific fields}
 
 var c: GenContext
 var m: MapData
@@ -54,21 +54,21 @@ func _reach() -> void:
 					queue.append(nb)
 
 
-## Can an object of `size` stand with its anchor on `t` (land, no road, not
+## Can an object of `size` stand with its top-left tile on `t` (land, no road, not
 ## in a village, away from other objects, reachable from village `vi`)?
 func _free(t: Vector2i, size: int, vi: int, spacing: float = Config.OBJECT_SPACING) -> bool:
-	for p in Building.footprint(t, size):
+	for p in MapData.footprint(t, size):
 		if not m.in_bounds(p) or m.is_edge(p) or not c.is_land(p) or m.is_road(p) or m.in_village(p):
 			return false
 		for v in m.villages:
 			if Vector2(p).distance_to(Vector2(v["center"])) < Config.VILLAGE_NEAR_RING + 4:
 				return false
 	for o in m.objects:
-		if Vector2(t).distance_to(Vector2(o["tile"])) < spacing:
+		if Vector2(t).distance_to(Vector2(o["position"])) < spacing:
 			return false
 	# Reachable: the tile itself or a walkable neighbour.
 	var area := _home_area[vi]
-	for p in Building.footprint(t, size):
+	for p in MapData.footprint(t, size):
 		if reach[c.i(p)] == area:
 			return true
 		for nb in MapData.neighbors4(p):
@@ -106,7 +106,7 @@ func _sample(s: int, band: Vector2, ok: Callable, tries: int = 300) -> Vector2i:
 
 
 func _add(o: Dictionary) -> int:
-	for p in Building.footprint(o["tile"], o.get("size", 1)):
+	for p in MapData.object_footprint(o):
 		if o["kind"] != "mine":
 			GenZones.clear(c, p)
 	m.objects.append(o)
@@ -143,13 +143,13 @@ func _mines() -> void:
 
 func _mine_in(s: int, candidates: Array) -> bool:
 	var vi := _village_of_slice(s)
-	var free := candidates.filter(func(t: Vector2i) -> bool: return m.objects.all(func(o: Dictionary) -> bool: return Vector2(t).distance_to(Vector2(o["tile"])) >= 8.0))
+	var free := candidates.filter(func(t: Vector2i) -> bool: return m.objects.all(func(o: Dictionary) -> bool: return Vector2(t).distance_to(Vector2(o["position"])) >= 8.0))
 	if free.is_empty():
 		return false
 	var t: Vector2i = free[c.rng.randi() % free.size()]
 	var front := _front(t, vi)
 	m.props.erase(t)
-	_add({"kind": "mine", "art": "mine", "tile": t, "size": 1, "slice": s, "front": front})
+	_add({"kind": "mine", "art": "mine", "position": t, "size": 1, "slice": s, "front": front})
 	if _router == null:
 		_router = GenRoads.router(c)
 	_router.spur_from(front)
@@ -181,7 +181,7 @@ func _ruins() -> void:
 					best_s = score
 					best = t
 			if best.x >= 0:
-				_add({"kind": "ruin", "building": "watchtower", "art": "watchtower_ruin", "tile": best, "size": 1, "slice": s})
+				_add({"kind": "ruin", "building": "watchtower", "art": "watchtower_ruin", "position": best, "size": 1, "slice": s})
 
 
 func _roads_near(t: Vector2i, r: int) -> int:
@@ -217,7 +217,7 @@ func _treasures() -> void:
 				continue
 			var kind := _treasure_kind(t)
 			var spec := TreasureData.find(StringName(kind))
-			var o := {"kind": "treasure", "treasure": kind, "art": kind, "tile": t, "size": 1, "slice": s, "tier": tier, "guard": -1}
+			var o := {"kind": "treasure", "treasure": kind, "art": kind, "position": t, "size": 1, "slice": s, "tier": tier, "guard": -1}
 			var reward := spec.roll(c.rng, Config.TREASURE_TIER_SCALE[tier - 1])
 			if spec.may_hold_relic and tier >= 2 and relics < Config.RELIC_MAX and c.rng.randf() < 0.5:
 				reward = {"relic": String(relic_keys[c.rng.randi() % relic_keys.size()])}
@@ -261,7 +261,7 @@ func _treasure_spot(s: int, vi: int, tier: int, lo: float, hi: float) -> Vector2
 
 
 func _camp_for(idx: int, s: int, vi: int, tier: int) -> void:
-	var at: Vector2i = m.objects[idx]["tile"]
+	var at: Vector2i = m.objects[idx]["position"]
 	var spot := Vector2i(-1, -1)
 	for tries in 40:
 		var t := at + Vector2i(c.rng.randi_range(-3, 3), c.rng.randi_range(-3, 3))
@@ -273,7 +273,7 @@ func _camp_for(idx: int, s: int, vi: int, tier: int) -> void:
 		spot = _camp_ring(at, vi)
 	if spot.x < 0:
 		return
-	var cid := _add({"kind": "camp", "art": "camp", "tile": spot, "size": 1, "slice": s, "tier": tier, "guards": idx, "monsters": c.type.camp_roster_of(tier)})
+	var cid := _add({"kind": "camp", "art": "camp", "position": spot, "size": 1, "slice": s, "tier": tier, "guards": idx, "monsters": c.type.camp_roster_of(tier)})
 	m.objects[idx]["guard"] = cid
 
 
@@ -308,7 +308,7 @@ func _unlock_sites() -> void:
 				t = _sample(s, band + Vector2(-2, 6), func(p: Vector2i) -> bool: return _free(p, 1, vi, 3.0))
 			if t.x < 0:
 				continue
-			_add({"kind": "unlock", "site": kind, "art": spec.art, "tile": t, "size": 1, "slice": s, "unlocks": String(spec.unlocks), "wave": spec.wave})
+			_add({"kind": "unlock", "site": kind, "art": spec.art, "position": t, "size": 1, "slice": s, "unlocks": String(spec.unlocks), "wave": spec.wave})
 			placed += 1
 		if placed == 0:
 			c.fail("no room for any %s" % kind)
@@ -336,7 +336,7 @@ func _lairs() -> void:
 					continue
 				if size == 2 and art != "lair_tree":
 					art += "_big"
-				_add({"kind": "lair", "art": art, "tile": t, "size": size, "slice": s, "front": front})
+				_add({"kind": "lair", "art": art, "position": t, "size": size, "slice": s, "front": front})
 				found = true
 				break
 			if not found:
@@ -349,10 +349,10 @@ func _lair_road(t: Vector2i, size: int, vi: int) -> Vector2i:
 	if _lair_router == null:
 		_lair_router = GenRoads.router(c)
 		for o in m.objects:  # roads keep off the other objects
-			for p in Building.footprint(o["tile"], o.get("size", 1)):
+			for p in MapData.object_footprint(o):
 				_lair_router.astar.set_point_solid(p, true)
 	var astar := _lair_router.astar
-	var foot := Building.footprint(t, size)
+	var foot := MapData.footprint(t, size)
 	var fronts: Array[Vector2i] = []
 	for p in foot:
 		for nb in MapData.neighbors4(p):

@@ -69,7 +69,7 @@ func _run() -> void:
 ## An enemy of `kind` at `at`. `walk`: it walks the roads from there to the
 ## village; else it stands still.
 func spawn(kind: String, at: Vector2, hp_scale: float = 1.0, walk: bool = false) -> Enemy:
-	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": hp_scale, "village": game.player_village})
+	game.waves._spawn({"kind": kind, "spawn": game.map.land_spawns()[0], "hp_scale": hp_scale, "village": game.player_village})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	if walk:
@@ -868,7 +868,7 @@ func _make_lair(art: String, door: Vector2i) -> MonsterLair:
 	for n in MapData.neighbors4(door):
 		if t.x < 0 and game.map.in_bounds(n) and not game.map.is_road(n) and not game.map.in_village(n) and not game.map.buildings.has(n) and game.world.pathing.is_walkable(n):
 			t = n
-	var d := {"kind": "lair", "art": art, "tile": t, "size": 1, "slice": 0, "front": door}
+	var d := {"kind": "lair", "art": art, "position": t, "size": 1, "slice": 0, "front": door}
 	game.map.objects.append(d)
 	var o := game.world._add_map_object(game.map.objects.size() - 1, d) as MonsterLair
 	o.on_found(game.player_village.id, true)
@@ -908,8 +908,8 @@ func _test_lairs() -> void:
 	check(a._glow != null and a._glow.visible, "awake, it glows red")
 	check(logs.any(func(l: String) -> bool: return "Something stirs in a crypt somewhere to the" in l and "Skeletons will come out" in l), "not found yet: the log says roughly which way it is and what comes out")
 	# One more spawn point: its share of the wave, its theme's kinds only.
-	var share: Array = w._share(10, 1.0, game.map.edge_spawns, v)
-	var pts := mini(Config.wave_spawn_points(10), game.map.edge_spawns.size())
+	var share: Array = w._share(10, 1.0, game.map.land_spawns(), v)
+	var pts := mini(Config.wave_spawn_points(10), game.map.land_spawns().size())
 	var plain := share.filter(func(sp: Dictionary) -> bool: return EnemyData.find(sp["kind"]).packs == null)  # (packs come on top)
 	var from_lair := plain.filter(func(sp: Dictionary) -> bool: return sp.has("lair"))
 	var expect := 0
@@ -946,7 +946,7 @@ func _test_lairs() -> void:
 	check(a.cleared and not a.awake and not a._glow.visible and a.quiet_until == 11 + Config.LAIR_QUIET_WAVES, "cleared, it sleeps (no glow) until wave %d" % (11 + Config.LAIR_QUIET_WAVES))
 	check(not sacks.is_empty() and Vector2(sacks.back().tile).distance_to(Vector2(a.door())) <= 1.5 and not (sacks.back().data["reward"] as Dictionary).is_empty(), "it leaves a sack of loot at its door (%s)" % (str(sacks.back().data["reward"]) if not sacks.is_empty() else "none"))
 	check(logs.any(func(l: String) -> bool: return "cleared a monster lair" in l), "the log says so")
-	check(w._share(11, 1.0, game.map.edge_spawns, v).all(func(sp: Dictionary) -> bool: return not sp.has("lair")), "a cleared lair sends nobody")
+	check(w._share(11, 1.0, game.map.land_spawns(), v).all(func(sp: Dictionary) -> bool: return not sp.has("lair")), "a cleared lair sends nobody")
 	game.world.wake_lairs(13)
 	check(b.awake and not a.awake, "wave 13: the next lair of the slice wakes up; the cleared one still sleeps")
 	logs.clear()
@@ -1742,14 +1742,14 @@ func _test_riders() -> void:
 	check(EnemyData.find(&"goblin_raider").gold_on_kill < EnemyData.find(&"goblin").gold_on_kill and EnemyData.find(&"goblin_raider").gold_on_kill > EnemyData.find(&"rat").gold_on_kill and EnemyData.find(&"legion_cavalry").gold_on_kill == EnemyData.find(&"goblin_raider").gold_on_kill, "a mount's kill gold: below a goblin's, above a rat's")
 	check(EnemyData.find(&"wolf").speed > EnemyData.find(&"goblin").speed and EnemyData.find(&"wolf").speed < EnemyData.find(&"rat").speed and EnemyData.find(&"goblin_raider").speed > EnemyData.find(&"wolf").speed, "speeds: goblin < wolf < raider, wolf < rat")
 	# Packs: a share's wolves come in packs of 2-3 from one spawn, a lone one gets a second.
-	var sp0 := game.map.edge_spawns[0]
+	var sp0 := game.map.land_spawns()[0]
 	var lone: Array = [w._spec("goblin", sp0, 1.0, v), w._spec("wolf", sp0, 1.0, v), w._spec("goblin", sp0, 1.0, v)]
 	w._pack_up(lone, 1.0, v)
 	var wolves := lone.filter(func(e: Dictionary) -> bool: return e["kind"] == "wolf")
 	check(wolves.size() == 2 and lone.size() == 4, "a lone wolf in a share gets a second (%d)" % wolves.size())
 	var many: Array = []
 	for i in 7:
-		many.append(w._spec("wolf", game.map.edge_spawns[i % game.map.edge_spawns.size()], 1.0, v))
+		many.append(w._spec("wolf", game.map.land_spawns()[i % game.map.land_spawns().size()], 1.0, v))
 		many.append(w._spec("goblin", sp0, 1.0, v))
 	w._pack_up(many, 1.0, v)
 	var packs: Array[int] = []
@@ -1986,7 +1986,7 @@ func _test_riders() -> void:
 	await frames(2)
 	await clear_corpses()
 	# A scenario's rider: a captain on a horse rides with its own look, and fights on on foot.
-	w._spawn({"kind": "legion_captain", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v, "name": "Torben", "mount": "horse", "mount_hp": 60.0})
+	w._spawn({"kind": "legion_captain", "spawn": game.map.land_spawns()[0], "hp_scale": 1.0, "village": v, "name": "Torben", "mount": "horse", "mount_hp": 60.0})
 	var cap: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	check(cap.is_mounted() and cap.mount.animal == "horse" and is_equal_approx(cap.mount_hp(), 60.0) and cap.look.unit_art() == "unit_legion_captain_mounted" and cap.speed > EnemyData.find(&"legion_captain").scaled_speed() * 1.2, "a captain a scenario puts on a horse: its HP, the mounted look, faster")
 	logs.clear()
@@ -2020,7 +2020,7 @@ func _test_no_village_logs() -> void:
 	await clear_enemies()
 	var errors := ErrorLog.new()
 	OS.add_logger(errors)
-	var g := game.waves.spawn_at("ghost", game.map.edge_spawns[0], game.player_village, 1)
+	var g := game.waves.spawn_at("ghost", game.map.land_spawns()[0], game.player_village, 1)
 	g.target_village = null  # Before its first tick: it picks nobody, as it has no village.
 	var faded_line := "%s fades away" % g.label()
 	var gone := await wait_until(when_gone(g), (EnemyData.find(&"ghost") as GhostData).roam_time + 6.0)
@@ -2041,7 +2041,7 @@ func _test_no_village_logs() -> void:
 ## A ghost spawned the way a wave does. `target`: the villager it hunts (it flies
 ## straight at them); none: it roams. `still`: it doesn't move.
 func spawn_ghost(at: Vector2, target: Civilian, still := false, hp_scale := 1.0) -> Enemy:
-	game.waves._spawn({"kind": "ghost", "spawn": game.map.edge_spawns[0], "hp_scale": hp_scale, "village": game.player_village})
+	game.waves._spawn({"kind": "ghost", "spawn": game.map.land_spawns()[0], "hp_scale": hp_scale, "village": game.player_village})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	var gb := e.behavior as GhostBehavior
@@ -2880,7 +2880,7 @@ func _test_replicated_riders(rep: Replicator) -> void:
 	check(r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior) and r2.behavior is MountedBehavior, "only the host changes its behaviour: a client's keeps the raider's")
 	check(r.uid != number_before and r2.uid == r.uid and r2.label() == r.label(), "the goblin has the host's new number there too (%s, the host's %s)" % [r2.label(), r.label()])
 	# A captain a scenario put on a horse: a rider by its state alone.
-	game.waves._spawn({"kind": "legion_captain", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": game.player_village, "mount": "horse", "mount_hp": 60.0})
+	game.waves._spawn({"kind": "legion_captain", "spawn": game.map.land_spawns()[0], "hp_scale": 1.0, "village": game.player_village, "mount": "horse", "mount_hp": 60.0})
 	var cap: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	cap.set_process(false)
 	var cap2 := _client_copy(rep, cap)
@@ -2958,7 +2958,7 @@ func _test_replicated_spells(rep: Replicator) -> void:
 
 ## A camp without monsters of its own on the road tile `at`.
 func _make_camp(at: Vector2i) -> MonsterCamp:
-	var d := {"kind": "camp", "tile": at, "size": 1, "slice": 0, "monsters": []}
+	var d := {"kind": "camp", "position": at, "size": 1, "slice": 0, "monsters": []}
 	game.map.objects.append(d)
 	return game.world._add_map_object(game.map.objects.size() - 1, d) as MonsterCamp
 

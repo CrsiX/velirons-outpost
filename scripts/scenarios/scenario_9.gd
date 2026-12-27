@@ -1291,7 +1291,7 @@ func _deep_by(r: ScenarioRunner, t: Vector2i, reach: float) -> Array[Vector2i]:
 ## The Legion's edge spawn: the north road's, on the north edge (west of the
 ## river; the east road's spawn is in the north-east corner, on the east edge).
 func _legion_spawn(r: ScenarioRunner) -> Vector2i:
-	for sp in r.game.map.edge_spawns:
+	for sp in r.game.map.land_spawns():
 		if sp.y == 0:
 			return sp
 	var ab := _abbey(r)

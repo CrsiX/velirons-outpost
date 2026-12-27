@@ -444,7 +444,7 @@ func _run() -> void:
 	var forest := map.count_terrain(MapData.Terrain.FOREST)
 	var desert := map.count_terrain(MapData.Terrain.DESERT)
 	var mountain := map.count_terrain(MapData.Terrain.MOUNTAIN)
-	print("map %dx%d: %d spawns, forest %d%%, desert %d%%, mountain %d%%, road %d tiles" % [map.size, map.size, map.edge_spawns.size(),
+	print("map %dx%d: %d spawns, forest %d%%, desert %d%%, mountain %d%%, road %d tiles" % [map.size, map.size, map.land_spawns().size(),
 		100 * forest / total, 100 * desert / total, 100 * mountain / total, map.count_terrain(MapData.Terrain.ROAD)])
 	check(map.size == 75, "map is 75x75")
 	# Enemy config is complete and readable.
@@ -502,9 +502,9 @@ func _run() -> void:
 	var centre := game.player_village.center
 	check(map.building_at(centre) == null and map.is_village_path(centre) and game.world.pathing.is_walkable(centre), "the village centre is the free middle of the path cross")
 	check(map.gates.size() == 4, "4 gates")
-	check(map.edge_spawns.size() >= Config.SP_SPAWNS.x - 1, "edge spawns around the map (%d)" % map.edge_spawns.size())
+	check(map.land_spawns().size() >= Config.SP_SPAWNS.x - 1, "edge spawns around the map (%d)" % map.land_spawns().size())
 	var all_reach := true
-	for s in map.edge_spawns:
+	for s in map.land_spawns():
 		if game.world.pathing.enemy_distance(s) >= Pathing.UNREACHABLE:
 			all_reach = false
 	check(all_reach, "every edge spawn reaches a gate by road")
@@ -513,7 +513,7 @@ func _run() -> void:
 		for x in range(map.village_rect.position.x + 1, map.village_rect.end.x - 1):
 			road_in_village = road_in_village or map.is_road(Vector2i(x, y))
 	check(not road_in_village, "no road inside the village walls")
-	var route := game.world.pathing.enemy_route(map.edge_spawns[0], RandomNumberGenerator.new())
+	var route := game.world.pathing.enemy_route(map.land_spawns()[0], RandomNumberGenerator.new())
 	check(map.gates.has(route[-1]) and route.all(func(t: Vector2i) -> bool: return map.is_road(t) or map.gates.has(t)), "enemy route stays on roads and ends at a gate")
 
 	# --- start state -----------------------------------------------------------
@@ -1117,7 +1117,7 @@ func _run() -> void:
 	cs.remove(newer)
 	# Unsafe corpse: a living goblin stands guard far out on a road, so the
 	# gatherer must ignore that corpse (but not the safe ones elsewhere).
-	var far_route := game.world.pathing.enemy_route(map.edge_spawns[0], RandomNumberGenerator.new())
+	var far_route := game.world.pathing.enemy_route(map.land_spawns()[0], RandomNumberGenerator.new())
 	var far_spot: Vector2i = far_route[far_route.size() / 3]
 	var guarded: Corpse = cs.spawn("goblin", 3, Vector2(far_spot))
 	game.waves._spawn({"kind": "goblin", "spawn": far_spot, "hp_scale": 1000.0})
@@ -1439,7 +1439,7 @@ func _run() -> void:
 		if Vector2(gt).distance_to(Vector2(lone.tile)) < Vector2(near_gate).distance_to(Vector2(lone.tile)):
 			near_gate = gt
 	var approach: Array[Vector2i] = []
-	for sp in map.edge_spawns:
+	for sp in map.land_spawns():
 		var r := game.world.pathing.enemy_route(sp, RandomNumberGenerator.new())
 		if r[-1] == near_gate:
 			approach = r
@@ -1536,7 +1536,7 @@ func _run() -> void:
 	var fm: Farmer = the_farm.worker
 	# Wait until the farmer is well outside the walls, so the evasion is observable.
 	await require_until(func() -> bool: return not fm.at_home and fm.state == Farmer.State.TO_FARM and fm.grid_pos.distance_to(Vector2(game.player_village.center)) > 3.0, 90.0)
-	game.waves._spawn({"kind": "goblin", "spawn": map.edge_spawns[0], "hp_scale": 100.0})
+	game.waves._spawn({"kind": "goblin", "spawn": map.land_spawns()[0], "hp_scale": 100.0})
 	var threat: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	threat.speed = 0.0
 	threat.set_grid_pos(fm.grid_pos + Vector2(1.5, 0))
@@ -1719,7 +1719,7 @@ func _run() -> void:
 	check(pvil.update_fallen() == false and pvil.is_standing(), "the village still stands before the defeat test")
 
 	# --- entity registry: freed things drop out ---------------------------------------------
-	game.waves._spawn({"kind": "goblin", "spawn": map.edge_spawns[0], "hp_scale": 1.0})
+	game.waves._spawn({"kind": "goblin", "spawn": map.land_spawns()[0], "hp_scale": 1.0})
 	var gone: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	var gone_id := gone.nid
 	var had: bool = game.entity(gone_id) == gone
@@ -2316,7 +2316,7 @@ func _test_hero_leash(far: Vector2i) -> void:
 
 ## A goblin standing `at`, not walking.
 func still_goblin(at: Vector2) -> Enemy:
-	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": game.player_village})
+	game.waves._spawn({"kind": "goblin", "spawn": game.map.land_spawns()[0], "hp_scale": 1.0, "village": game.player_village})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	e.speed = 0.0

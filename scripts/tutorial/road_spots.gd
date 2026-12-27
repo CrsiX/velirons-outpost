@@ -28,15 +28,16 @@ func pick_route(length: int, seed_value: int, which: int = 0) -> bool:
 	var pathing := game.world.pathing
 	var dist: Array[int] = []  # by road, per edge spawn
 	var order: Array[int] = []  # the reachable edge spawns' indices, nearest first: ties keep the map's order
-	for i in game.map.edge_spawns.size():
-		var d := pathing.enemy_distance(game.map.edge_spawns[i])
+	var spawns := game.map.land_spawns()
+	for i in spawns.size():
+		var d := pathing.enemy_distance(spawns[i])
 		dist.append(d)
 		if d < Pathing.UNREACHABLE:
 			order.append(i)
 	order.sort_custom(func(a: int, b: int) -> bool: return dist[a] < dist[b] or (dist[a] == dist[b] and a < b))
 	if which >= order.size():
 		return false
-	var best: Vector2i = game.map.edge_spawns[order[which]]
+	var best: Vector2i = spawns[order[which]]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var full := pathing.enemy_route(best, rng)

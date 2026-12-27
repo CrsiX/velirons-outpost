@@ -293,50 +293,75 @@ static func _bridges(out: Array[Array]) -> void:
 
 static func _spawns_and_footprints(out: Array[Array]) -> void:
 	var m := _blank()
-	m.edge_spawns = [Vector2i(0, 5)]
+	m.spawns = [_spawn(MapData.SPAWN_LAND, Vector2i(0, 5))]
 	_expect(out, m, MapModelChecks.SPAWN, "a land spawn off a road")
 
 	m = _blank()
 	_put(m, &"roads", Vector2i(5, 5), 1)
-	m.edge_spawns = [Vector2i(5, 5)]
+	m.spawns = [_spawn(MapData.SPAWN_LAND, Vector2i(5, 5))]
 	_expect(out, m, MapModelChecks.SPAWN, "a land spawn on a road off the map's edge")
 
 	m = _blank()
-	m.water_spawns = [Vector2i(5, 5)]
+	m.spawns = [_spawn(MapData.SPAWN_WATER, Vector2i(5, 5))]
 	_expect(out, m, MapModelChecks.SPAWN, "a water spawn off a deep fluid")
+
+	m = _blank()
+	_put(m, &"roads", Vector2i(0, 5), 1)
+	m.spawns = [_spawn("flying", Vector2i(0, 5))]
+	_expect(out, m, MapModelChecks.SPAWN, "a spawn of no kind")
+
+	m = _blank()
+	_put(m, &"roads", SPOT, 1)
+	_put_level(m, SPOT + Vector2i.DOWN, -2)
+	m.spawns = [_spawn(MapData.SPAWN_CHASM, SPOT)]
+	_expect(out, m, MapModelChecks.SPAWN_CHASM, "a chasm spawn on a plain road tile beside a chasm")
+
+	m = _blank()
+	_put(m, &"roads", SPOT, 1)
+	_put_level(m, SPOT, -1)
+	_put_level(m, SPOT + Vector2i.LEFT, -2)
+	_put_level(m, SPOT + Vector2i.RIGHT, -2)
+	m.spawns = [_spawn(MapData.SPAWN_CHASM, SPOT)]
+	_expect(out, m, MapModelChecks.SPAWN_CHASM, "a chasm spawn touching two chasms")
+
+	m = _blank()
+	var camp := {"id": 1, "kind": String(MapJson.CAMP), "position": SPOT + Vector2i.RIGHT, "size": 1}
+	m.villages = [_village([_hut(SPOT, 1)])]
+	m.objects = [camp]
+	_expect(out, m, MapModelChecks.ID, "a hut and a camp with one id")
 
 	m = _blank()
 	m.objects = [_lair(m, Vector2i(SIZE - 1, 4))]
 	_expect(out, m, MapModelChecks.FOOTPRINT, "a 2x2 lair partly off the map")
 
 	m = _blank()
-	m.village_layout = [_hut(Vector2i(-1, 4))]
+	m.villages = [_village([_hut(Vector2i(-1, 4))])]
 	_expect(out, m, MapModelChecks.FOOTPRINT, "a hut off the map")
 
 	m = _blank()
-	m.village_layout = [_hut(SPOT)]
-	m.objects = [{"kind": String(MapJson.CAMP), "tile": SPOT, "size": 1}]
+	m.villages = [_village([_hut(SPOT, 1)])]
+	m.objects = [{"id": 2, "kind": String(MapJson.CAMP), "position": SPOT, "size": 1}]
 	_expect(out, m, MapModelChecks.OVERLAP, "a hut and a camp on one tile")
 
 
 static func _pieces(out: Array[Array]) -> void:
 	var m := _blank()
-	m.village_layout = [_hut(SPOT)]
+	m.villages = [_village([_hut(SPOT)])]
 	_put(m, &"plants", SPOT, _low_plant(true))
 	_expect(out, m, MapModelChecks.UNDER_PIECE, "a plant under a hut")
 
 	m = _blank()
-	m.village_layout = [_hut(SPOT)]
+	m.villages = [_village([_hut(SPOT)])]
 	_put(m, &"roads", SPOT, 1)
 	_expect(out, m, MapModelChecks.UNDER_PIECE, "a road under a hut")
 
 	m = _blank()
-	m.village_layout = [_hut(SPOT)]
+	m.villages = [_village([_hut(SPOT)])]
 	_put_level(m, SPOT, 2)
 	_expect(out, m, MapModelChecks.PIECE_LEVEL, "a hut on a mountain")
 
 	m = _blank()
-	m.abandoned = [{"center": SPOT, "rect": Rect2i(SPOT, Vector2i.ONE), "pieces": [_hut(SPOT)]}]
+	m.villages = [_village([_hut(SPOT)])]
 	_put_ground(m, SPOT, _unbuildable_ground())
 	_expect(out, m, MapModelChecks.PIECE_GROUND, "an abandoned village's hut on an unbuildable ground")
 
@@ -344,13 +369,13 @@ static func _pieces(out: Array[Array]) -> void:
 static func _objects(out: Array[Array]) -> void:
 	var camp := ObjectPlacement.find(MapJson.CAMP)
 	var m := _blank()
-	m.objects = [{"kind": String(MapJson.CAMP), "tile": SPOT, "size": 1}]
+	m.objects = [{"id": 1, "kind": String(MapJson.CAMP), "position": SPOT, "size": 1}]
 	_put(m, &"roads", SPOT, 1)
 	_put_level(m, SPOT, camp.levels[0])
 	_expect(out, m, MapModelChecks.UNDER_OBJECT, "a camp on a road")
 
 	m = _blank()
-	m.objects = [{"kind": String(MapJson.CAMP), "tile": SPOT, "size": 1}]
+	m.objects = [{"id": 1, "kind": String(MapJson.CAMP), "position": SPOT, "size": 1}]
 	_put_level(m, SPOT, 2 if not camp.allows_level(2) else -2)
 	_expect(out, m, MapModelChecks.OBJECT_LEVEL, "a camp on a level off the walkable ones")
 
@@ -370,7 +395,7 @@ static func _objects(out: Array[Array]) -> void:
 
 	var unplaced := _treasure_kind(func(d: TreasureData) -> bool: return d.placement == null)
 	m = _blank()
-	m.objects = [{"kind": String(MapJson.TREASURE), "treasure": _id_of(unplaced), "tile": SPOT, "size": 1, "tier": 1}]
+	m.objects = [{"kind": String(MapJson.TREASURE), "treasure": _id_of(unplaced), "position": SPOT, "size": 1, "tier": 1}]
 	_expect(out, m, MapModelChecks.OBJECT_PLACE, "a treasure of a kind with no placement")
 
 	var item := _treasure_kind(func(d: TreasureData) -> bool: return d.holds_item)
@@ -398,8 +423,8 @@ static func _objects(out: Array[Array]) -> void:
 ## and y, giants of one species corner to corner (one felled), a large stump, a
 ## structure of several tiles at the map's edge, a road on a one-tile structure
 ## that doesn't block, a row of blocking one-tile structures, lilies, coral
-## under its fluid, a decoration in a low plant, a road slope, a land and a
-## water spawn, a 2x2 lair, a cave lair at a mountain's foot, a treasure near
+## under its fluid, a decoration in a low plant, a road slope, a land spawn, a
+## chasm spawn, water spawns on deep water and deep lava, a 2x2 lair, a cave lair at a mountain's foot, a treasure near
 ## woods beside a tree, a mine on its mountain, a gate on road, an abandoned
 ## village's hut, an item treasure at its tier with its item.
 static func _passing(out: Array[Array]) -> void:
@@ -408,7 +433,6 @@ static func _passing(out: Array[Array]) -> void:
 	var span := Config.CHASM_BRIDGE_MAX_SPAN
 	_bridge(m, Vector2i(0, 0), Vector2i.RIGHT, span)
 	_bridge(m, Vector2i(last, 0), Vector2i.DOWN, span)
-	m.edge_spawns = [Vector2i(0, 0)]
 	var species := _giant_species()
 	var n: int = PlantData.at(species).giant_sizes[0]
 	_giant(m, species, PlantData.stage_index(PlantData.GIANT_STAGES[0]), Vector2i(0, 3), n)
@@ -446,23 +470,38 @@ static func _passing(out: Array[Array]) -> void:
 	var deep := Vector2i(10, 5)
 	_put(m, &"fluids", deep, _fluid(false))
 	_put(m, &"fluid_depths", deep, FluidData.DEPTHS.find(&"deep"))
-	m.water_spawns = [deep]
+	var lava := Vector2i(10, 7)
+	_put(m, &"fluids", lava, _burning_fluid())
+	_put(m, &"fluid_depths", lava, FluidData.DEPTHS.find(&"deep"))
+	var lowland := Vector2i(8, 1)
+	_put(m, &"roads", lowland, 1)
+	_put_level(m, lowland, -1)
+	_put_level(m, lowland + Vector2i.DOWN, -2)
+	_put_level(m, lowland + Vector2i.DOWN * 2, -2)
+	m.spawns = [
+		_spawn(MapData.SPAWN_LAND, Vector2i(0, 0)), _spawn(MapData.SPAWN_CHASM, lowland),
+		_spawn(MapData.SPAWN_WATER, deep), _spawn(MapData.SPAWN_WATER, lava),
+	]
 	var mine := Vector2i(12, 9)
 	_put_level(m, mine, ObjectPlacement.find(MapJson.MINE).levels[0])
 	var gate := Vector2i(1, 12)
 	_put(m, &"roads", gate, 1)
-	m.village_layout = [{"kind": String(BuildingData.GATE), "tile": gate, "flip": false, "owner": 0}]
-	m.abandoned = [{"center": Vector2i(9, 12), "rect": Rect2i(9, 12, 1, 1), "pieces": [_hut(Vector2i(9, 12))]}]
+	var wall_gate := _hut(gate, 1)
+	wall_gate["kind"] = String(BuildingData.GATE)
+	m.villages = [_village([wall_gate]), _village([_hut(Vector2i(9, 12), 2)])]
+	m.played = 1
 	var item := _treasure_kind(func(d: TreasureData) -> bool: return d.holds_item)
 	var weapon := _item(func(d: ItemData, id: StringName) -> bool:
 		return ItemData.ordinary(id) and d.slot == item.item_slot)
 	m.objects = [
-		{"kind": String(MapJson.MINE), "tile": mine, "size": 1, "front": mine + Vector2i.LEFT},
+		{"kind": String(MapJson.MINE), "position": mine, "size": 1, "front": mine + Vector2i.LEFT},
 		_treasure(m, item, Vector2i(6, 12), item.min_tier, {MapJson.EQUIPMENT_REWARD: String(weapon)}),
 		_lair(m, Vector2i(5, 4)),
 		_cave(m, Vector2i(12, 6), Vector2i(13, 6)),
 		_by_tree(m, Vector2i(3, 12), Vector2i(3, 13)),
 	]
+	for i in m.objects.size():
+		m.objects[i]["id"] = i + 3
 	var found := MapModelChecks.problems(m)
 	out.append([found.is_empty(), "a map of what the rules allow breaks none (%s)" % _texts(found)])
 
@@ -590,15 +629,28 @@ static func _bridge(m: MapData, start: Vector2i, step: Vector2i, span: int) -> v
 			_put_level(m, t, -2)
 
 
-static func _hut(t: Vector2i) -> Dictionary:
-	return {"kind": String(BuildingData.HUT), "tile": t, "flip": false, "owner": 0}
+## A finished hut at `t` with `id`, as a village's `buildings` list it.
+static func _hut(t: Vector2i, id := 1) -> Dictionary:
+	return {
+		"id": id, "kind": String(BuildingData.HUT), "position": t, "flip": false, "material": "stone",
+		"upgrade": 1, "hp": 1.0, "construction": 1.0,
+	}
+
+
+## A village of `buildings` (all MapModelChecks reads of it).
+static func _village(buildings: Array[Dictionary]) -> Dictionary:
+	return {"buildings": buildings}
+
+
+static func _spawn(kind: String, t: Vector2i) -> Dictionary:
+	return {"kind": kind, "position": t}
 
 
 static func _treasure(m: MapData, d: TreasureData, t: Vector2i, tier: int, reward: Dictionary) -> Dictionary:
 	if not d.placement.grounds.is_empty():
 		_put_ground(m, t, d.placement.grounds[0])
 	_put_level(m, t, d.placement.levels[0])
-	var o := {"kind": String(MapJson.TREASURE), "treasure": _id_of(d), "tile": t, "size": 1, "tier": tier}
+	var o := {"id": 1, "kind": String(MapJson.TREASURE), "treasure": _id_of(d), "position": t, "size": 1, "tier": tier}
 	if not reward.is_empty():
 		o["reward"] = reward
 	return o
@@ -613,11 +665,11 @@ static func _lair(m: MapData, t: Vector2i) -> Dictionary:
 			theme = id
 			break
 	var place := LairThemeData.find(theme).placement
-	for tile in Building.footprint(t, 2):
+	for tile in MapData.footprint(t, 2):
 		if m.in_bounds(tile) and not place.grounds.is_empty():
 			_put_ground(m, tile, place.grounds[0])
 	var art := String(theme) + "_big"
-	return {"kind": String(MapJson.LAIR), "art": art, "tile": t, "size": 2, "front": t + Vector2i.UP}
+	return {"id": 1, "kind": String(MapJson.LAIR), "art": art, "position": t, "size": 2, "front": t + Vector2i.UP}
 
 
 ## A cave lair on `t` (a theme near a mountain's foot), with a mountain on
@@ -630,7 +682,7 @@ static func _cave(m: MapData, t: Vector2i, mountain: Vector2i) -> Dictionary:
 			theme = id
 			break
 	_put_level(m, mountain, 2)
-	return {"kind": String(MapJson.LAIR), "art": String(theme), "tile": t, "size": 1, "front": t + Vector2i.LEFT}
+	return {"id": 1, "kind": String(MapJson.LAIR), "art": String(theme), "position": t, "size": 1, "front": t + Vector2i.LEFT}
 
 
 ## A treasure near woods on `t`, with a grown tree on `tree` beside it.

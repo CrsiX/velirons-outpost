@@ -1272,7 +1272,7 @@ func _scenario_4() -> void:
 	await _new_game(4)
 	var v := game.player_village
 	check(sc != null and sc.error == "" and game.map.size == 75 and MapJson.map_name(game.map) == "The Guild Town", "scenario 4 runs on the guild town's map")
-	check(not game.map.water_spawns.is_empty(), "the map has water spawns")
+	check(not game.map.spawn_tiles(MapData.SPAWN_WATER).is_empty(), "the map has water spawns")
 	var wenna: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.given_name == "Wenna")[0] if game.population.count("guildmaster") > 0 else null
 	check(wenna is Resident and wenna.label() == "Wenna", "Wenna, the guild master, is a villager")
 	check(wenna != null and wenna.hut.look == "guild_house" and wenna.hut.display_name() == "Guild House", "her hut is the guild house")
@@ -1309,8 +1309,8 @@ func _scenario_4() -> void:
 	await wait(20.0)
 	check(w.hp == w.max_hp() and is_instance_valid(gob) and not gob.dead, "a goblin by the warehouse leaves it alone (it goes for the huts)")
 	kill(gob)
-	var edge: Vector2i = game.map.edge_spawns[0]
-	for sp: Vector2i in game.map.edge_spawns:
+	var edge: Vector2i = game.map.land_spawns()[0]
+	for sp: Vector2i in game.map.land_spawns():
 		if Vector2(sp).distance_to(Vector2(w.tile)) < Vector2(edge).distance_to(Vector2(w.tile)):
 			edge = sp
 	var thief := game.waves.spawn_at("thief", edge, v, 1)
@@ -1464,8 +1464,8 @@ func _scenario_5() -> void:
 		"the huts a tile apart, and a tile clear of the mountains")
 	check(sc.farms().is_empty(), "no farm")
 	check(sc.stalls().size() == 1 and sc.stalls()[0].tile.y > v.rect.end.y and (sc.stalls()[0] as Stall).worker == sc.merchant(), "Pell's stall outside the south gate, Pell at it")
-	var north := game.map.edge_spawns.filter(func(t: Vector2i) -> bool: return t.y < c.y)
-	check(game.map.edge_spawns.size() == 6 and north.size() == 3, "six roads in, three from each side (%d, %d north)" % [game.map.edge_spawns.size(), north.size()])
+	var north := game.map.land_spawns().filter(func(t: Vector2i) -> bool: return t.y < c.y)
+	check(game.map.land_spawns().size() == 6 and north.size() == 3, "six roads in, three from each side (%d, %d north)" % [game.map.land_spawns().size(), north.size()])
 	var camps := game.world.map_objects.filter(func(o: Node) -> bool: return o is MonsterCamp)
 	check(not camps.is_empty() and camps.all(func(o: MonsterCamp) -> bool: return o.tile.y < c.y), "the monster camps are all in the north")
 	check(["oak", "pine"].has(game.map.zone(Vector2i(c.x, 8))) and ["meadow", "steppe"].has(game.map.zone(Vector2i(c.x + 6, game.map.size - 8))), "forest to the north, meadow and steppe to the south")
@@ -1488,7 +1488,7 @@ func _scenario_5() -> void:
 	for g in shares:
 		named.append_array(g["spawns"])
 	named.sort_custom(MapData.row_order)
-	check(named == Array(game.map.edge_spawns), "the spawn shares name every spawn of the map once (%s)" % str(named))
+	check(named == Array(game.map.land_spawns()), "the spawn shares name every spawn of the map once (%s)" % str(named))
 	check((shares[0]["spawns"] as Array).all(func(t: Vector2i) -> bool: return t.y < c.y) and (shares[1]["spawns"] as Array).all(func(t: Vector2i) -> bool: return t.y > c.y), "75% north of the fort, 25% south")
 	var tally := [0, 0]  # first group, second (from the edge, no rats: rat packs pick a group by chance)
 	for i in 12:
@@ -2954,7 +2954,7 @@ func _scenario_10() -> void:
 	check(said.has("einar") and said.has("pell") and said.has("brenna"), "the intro: torches on the horizon, Einar's greeting (%s)" % str(said))
 
 	print("-- scenario 10: the commander")
-	var at: Vector2i = game.map.edge_spawns[0]
+	var at: Vector2i = game.map.land_spawns()[0]
 	var foot := game.waves.spawn_at("legion_footman", at, v, 1)
 	var marshal := game.waves.spawn_at("legion_marshal", at, v, 1)
 	await frames(2)

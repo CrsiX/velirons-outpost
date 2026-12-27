@@ -163,7 +163,7 @@ func _map_errors(m: MapData, players: int, type: String) -> Array[String]:
 	var reach := _reach(m)
 	var sites := {}
 	for o in m.objects:
-		var t: Vector2i = o["tile"]
+		var t: Vector2i = o["position"]
 		match o["kind"]:
 			"mine":
 				var front: Vector2i = o["front"]
@@ -449,7 +449,7 @@ func _test_game() -> void:
 	var hjob: HeroExploreJob = hero.jobs[Hero.Mode.EXPLORE]
 	hjob.obj = circle
 	hjob.task = HeroExploreJob.Task.TO_OBJECT
-	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v})
+	game.waves._spawn({"kind": "goblin", "spawn": game.map.land_spawns()[0], "hp_scale": 1.0, "village": v})
 	var gob: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	gob.set_grid_pos(hero.grid_pos + Vector2(1.0, 0.0))
 	gob.speed = 0.0
@@ -569,7 +569,7 @@ func _test_game() -> void:
 	_test_village_distance_follows_objects(w, v)
 
 	# Enemies swing at what they fight (a lunge and back).
-	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 50.0})
+	game.waves._spawn({"kind": "goblin", "spawn": game.map.land_spawns()[0], "hp_scale": 50.0})
 	var gb: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	# The blow tweens the rig while the walk bob goes on writing the sprite: at
 	# normal speed (at the bot's speed the blow is over within a frame or two),

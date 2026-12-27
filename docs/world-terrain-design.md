@@ -22,7 +22,7 @@ the zone's index in a map's zone layer, so it never changes for a zone). The int
 | Heath | high ground | sparse, dead trees and boulders |
 | Steppe / desert | very dry | almost no trees, no farms |
 | Swamp | very wet, low, near water | slows the player off the road, no farms |
-| Ash land | only around volcanoes | charred, no farms, no building near the crater |
+| Ash land | only around volcanoes | charred, no farms |
 | City | map files only (the campaign's capital) | cobblestones; houses on its mountain tiles; no farms |
 
 - A tree share is a base value; clumping noise makes patches denser and
@@ -167,7 +167,9 @@ on a range's outer edge (world-objects-design.md §9.6).
 - A volcano is a block of impassable mountain tiles (roads never cut a pass
   through it) with an animated glowing crater and smoke.
 - **Ash land** is painted in a ragged ring round it as a zone; water and
-  mountains under it keep their terrain. Nothing can be built near the crater.
+  mountains under it keep their terrain. Only the volcano's own tiles refuse
+  building; the generator keeps villages and their water a little further off
+  (`Config.VOLCANO_CLEARANCE`).
 - **Lava rivers** (Volcanic only, instead of water rivers) run from each
   volcano toward the nearest edge, stopping at a mountain. Lava is impassable
   and glows, roads cross it on bridges in the look of their ends' ground

@@ -150,6 +150,15 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   a bridge over lava follows its ends' ground too (no lava override). A road's look comes from
   its ground (`GroundData.road_art`), with simple generated road tiles (`tools/gen_art.py`)
   for the grounds whose road should look different from today's.
+- **Decided 2026-12-27 (step 2f):** a building's game `nid` becomes its map id, and buildings
+  placed in play (and `Scenario.prebuilt`) enter the map's village lists, only in 4a; 2f gives
+  the map's own lists ids (buildings and objects in one id space). Buildings and objects are
+  anchored at their top-left tile (`position`) in memory from 2f; readers needing the centre
+  convert. The volcano's no-build ring goes (`Config.VOLCANO_NO_BUILD`, `MapData.near_crater`):
+  only its own tiles refuse building (`buildable_at`); the generator's own distance rule stays.
+  `for_game` keeps every village in `villages`, the played ones first in player order, and
+  `MapData.played` counts them: a village at or past that index is abandoned (no `abandoned`
+  list, no v9 key; who plays is game state, saved in 4a).
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config or in their table, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
@@ -197,8 +206,10 @@ Working notes for each step:
   `MapData.terrain_passable`, `terrain_water`, `terrain_deep`, `terrain_deep_water` and
   `Pathing.label_water(m, true)`) until 2g / 5a; the old crossings' arts are written but no
   longer drawn. Game code and every drawing read the layers (`MapLooks`: the game's and the
-  editor's views, `MapPlan`, `tools/map_shot`), but for what later steps take over:
-  `MapData.volcanoes` (`near_crater`) and spawns (2f); a farm's soil
+  editor's views, `MapPlan`, `tools/map_shot`), and their spawns (`MapData.spawns`:
+  `land_spawns`, a village's by its slice, and `spawn_tiles`) and the villages'
+  `buildings` (`World._spawn_village`, `ScenarioRunner.hall_error`), but for what later steps
+  take over: a farm's soil
   (`Construction.placement_error`: desert terrain, `ZoneData.no_farms`) and its meadow bonus
   (`Farm.rate`, and the balance bot's farm score), which fertility replaces (6e, done before
   2g). For balance comparisons across 2d: the balance bot's tree count near a spot
@@ -207,7 +218,31 @@ Working notes for each step:
   `MapData.from_bytes(bytes, false)` skips the layers where nothing reads them (`SaveGame.check`;
   the editor's undo, which fills them in `_derive`). `MapData.fords` and `bridge_grounds` (a
   bridge's look) are derived from the road, fluid and ground layers (`derive_crossings`, run by
-  `LegacyMap.fill`).
+  `LegacyMap.fill`). `LegacyMap.fill_lists` (run by `fill`, and by `for_game` after it reorders
+  the villages) makes `MapData.spawns`, the villages' `buildings` (anchored at their top-left
+  `position`) and the ids (objects index + 1, buildings after them) from the old fields;
+  objects hold `position` (top-left) in memory, format 8 files keep their `tile` (the game's
+  anchor, `MapData.anchor_of`). `MapData.played` is set where villages are made (the
+  generator's `GenVillages`, `derive`, `for_game`, `from_bytes`); `in_village`, `village_at`,
+  `is_village_path`, `gates`, `land_spawns` and the pathing's village fields count only the
+  played villages. `MapData.edge_spawns` is gone (the generator collects its spawns into the
+  villages' `home_spawns`; the editor's checks and `tools/make_scenario_map` read those), and so
+  are `near_crater` and the ring's building rule; the generator's own distance from a crater
+  is `GenContext.near_crater` (`Config.VOLCANO_CLEARANCE`). The packed map no longer carries
+  `edge_spawns` and its objects hold `position`, so `SaveGame.FORMAT` went up (older saves are
+  refused; they would stop at 4a anyway). Water spawns are read in row order now (a map's
+  `water_spawns` list order before), so a seed may pick another of the same water spawns.
+- **For 4a, ids:** `LegacyMap.fill_lists` numbers every id from scratch on each fill and
+  `for_game`, and the loot sacks sit in `map.objects`, so ids shift after a save and load; a
+  co-op client's `add_dropped_loot` takes `next_map_id()` without appending, so its ids differ
+  from the host's. Harmless while nothing reads the ids, but 4a must read them from the map
+  (saved and sent), never recompute them.
+- **For 4a / 2g, spawns' village:** a land spawn sends to the village of its slice
+  (`land_spawns`, `MapChecks.slice_spawns` and `village_of_slice`, the editor's overlay), but the
+  old field files it under one village's `home_spawns`: the generator under the last village of
+  its slice (village 0 if none), the editor's spawn tool under the first, and MapJson v8 writes
+  each spawn under the village that files it. Nothing reads the filing to send waves, so it is
+  harmless; when `MapData.spawns` replaces `home_spawns`, the filing goes with it.
 - **Known noise, not regressions:** mapgen_bot prints `MAPGEN-FAIL coast p4 seed 40595 village 0
   has only 1 road links` (it predates this work; the bot still passes); some bots now and then
   print an ObjectDB leak warning at exit. If bots hang on parse errors after files were added or
@@ -219,7 +254,8 @@ Working notes for each step:
 - **MapData** holds the layers as packed arrays (level, ground + variant, plant species + stage +
   variant, fluid kind + depth, structure + variant, road, decor + variant, slice), plus
   `spawns`, villages with `buildings` (id, kind, position, flip, material, upgrade,
-  hp, construction) and objects (ids in the shared id space). Today's `terrain`, `zones`,
+  hp, construction) and objects (ids in the shared id space), the played villages first
+  (`played`; the rest abandoned). Today's `terrain`, `zones`,
   `props`, `crossings`, `beaches`, `volcanoes`, `water_spawns`, villages' `home_spawns` and
   `village_links` go; what code asked of them comes from queries on the layers.
 - **LegacyMap** (one module, `scripts/world/legacy_map.gd`) converts the old model into the
@@ -340,7 +376,11 @@ Last steps
 
 ## Where the work stands
 
-Next step: **2f**. Start it only when the user says to go on.
+Next step: **6e** (fertility, done before 2g). Start it only when the user says to go on.
+
+Open, waiting for the user: whether the editor's play checks (`MapChecks`) refuse two village
+centres in one slice (the old fields allow it; both villages then draw on the same spawns and
+`for_game`'s "village i's slice is i" fails; in v9 a slice value is a village id), now or in 5c.
 
 Open, for 5a: what painting or repainting does for a kind whose every variant is named (the
 flower field: `PlantData.plain_variants()` is empty).
@@ -397,3 +437,9 @@ places it.
   `FluidData.glows` and plan colours; bridge looks from their ends' ground
   (`MapData.bridge_ground_at`; `Config.LAVA_BRIDGE_STYLE` gone); `Config.PASS_MOUNTAINS`;
   `tests/map_layer_rules.gd` `look_problems`.
+- 2f Spawns, buildings and object ids: `MapData.spawns` (`land_spawns`, `spawn_tiles`), the
+  villages' `buildings` and the objects with map ids and a top-left `position` (`anchor_of`,
+  `top_left_of`, `object_centre`, `next_map_id`), `MapData.played` (no `abandoned`), filled by
+  `LegacyMap.fill_lists`; `MapModelChecks` `SPAWN_CHASM`, `ID`; spawns belong to their slice's
+  village in the editor too (`MapChecks.village_of_slice`); the volcano's no-build ring gone
+  (`Config.VOLCANO_CLEARANCE` is the generator's); `SaveGame.FORMAT` and `Net.PROTOCOL` up.

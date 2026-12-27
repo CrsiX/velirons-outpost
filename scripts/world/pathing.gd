@@ -640,8 +640,8 @@ func nearest_unexplored(from: Vector2i, explored: PackedByteArray, claims: Array
 func build_enemy_field() -> void:
 	enemy_dist = _road_field(map.gates)
 	village_fields.clear()
-	for v in map.villages:
-		village_fields.append(_road_field(v["gates"]))
+	for i in map.played:
+		village_fields.append(_road_field(map.villages[i]["gates"]))
 
 
 ## Road steps from every road tile to the nearest of `gates`.
@@ -726,8 +726,8 @@ func _build_water() -> void:
 	water_astar = _build_grid(map.is_deep_water)
 	amphibian_dist = _amphibian_field(map.gates)
 	amphibian_fields.clear()
-	for v in map.villages:
-		amphibian_fields.append(_amphibian_field(v["gates"]))
+	for i in map.played:
+		amphibian_fields.append(_amphibian_field(map.villages[i]["gates"]))
 
 
 ## The map's bodies of deep water (4-connected; a bridge over deep water

@@ -401,7 +401,7 @@ func _north_spawn(r: ScenarioRunner) -> Vector2i:
 ## The edge spawn of another road: `i` (1, 2...) of the spawns away from the north one.
 func _road_spawn(r: ScenarioRunner, i: int) -> Vector2i:
 	var north := _north_spawn(r)
-	var others := r.game.map.edge_spawns.filter(func(t: Vector2i) -> bool: return t != north)
+	var others := r.game.map.land_spawns().filter(func(t: Vector2i) -> bool: return t != north)
 	if others.is_empty():
 		return north
 	return others[(i - 1) % others.size()]

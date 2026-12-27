@@ -92,26 +92,31 @@ func _conversions(g: MapData, what: String) -> void:
 ## Villages 2 and 0 of a map played (in that order): the map remapped for them.
 func _for_game(m: MapData, what: String) -> void:
 	var g := m.for_game([2, 0])
-	check(g.villages.size() == 2 and g.villages[0]["center"] == m.villages[2]["center"] and g.villages[1]["center"] == m.villages[0]["center"], "%s, villages 3 and 1 played: they become villages 1 and 2" % what)
-	check(g.abandoned.size() == m.villages.size() - 2 and g.abandoned[0]["center"] == m.villages[1]["center"] and (g.abandoned[0]["pieces"] as Array).size() == MapData.standard_pieces(Vector2i.ZERO).size(), "%s: the other village is abandoned, all its pieces kept" % what)
+	var n := m.villages.size()
+	var rest := range(n).filter(func(k: int) -> bool: return k != 2 and k != 0)
+	check(g.played == 2 and g.villages.size() == n and g.villages[0]["center"] == m.villages[2]["center"] and g.villages[1]["center"] == m.villages[0]["center"], "%s, villages 3 and 1 played: they become villages 1 and 2, of 2 played" % what)
+	check(g.villages[2]["center"] == m.villages[rest[0]]["center"] and g.is_abandoned(2) and not g.is_abandoned(1), "%s: the other villages come after them, abandoned" % what)
 	var s2 := int(m.villages[2]["slice"])
 	var ok := true
 	for i in m.slice_of.size():
 		if (m.slice_of[i] == s2) != (g.slice_of[i] == 0):
 			ok = false
 			break
-	check(ok and int(g.villages[0]["slice"]) == 0 and int(g.villages[1]["slice"]) == 1, "%s: the first played village's slice is slice 0, the second's 1" % what)
+	var slices_ok := range(n).all(func(k: int) -> bool: return int(g.villages[k]["slice"]) == k)
+	check(ok and slices_ok, "%s: the first played village's slice is slice 0, every village's slice its number" % what)
 	var objs_ok := true
 	for i in m.objects.size():
 		if (int(m.objects[i]["slice"]) == s2) != (int(g.objects[i]["slice"]) == 0):
 			objs_ok = false
 	check(objs_ok, "%s: objects keep their slice under its new number" % what)
 	var want: Array = (m.villages[2]["home_spawns"] as Array) + (m.villages[0]["home_spawns"] as Array)
-	check(_sorted(g.edge_spawns) == _sorted(want) and g.gates.size() == 8, "%s: only the played villages' spawns and gates" % what)
-	check(g.village_layout.size() == 2 * MapData.standard_pieces(Vector2i.ZERO).size() and g.village_layout.all(func(p: Dictionary) -> bool: return int(p["owner"]) in [0, 1]), "%s: the played villages' pieces, with their new owners" % what)
-	check(g.village_links.all(func(l: Vector2i) -> bool: return l.x in [0, 1] and l.y in [0, 1]), "%s: road links only between played villages" % what)
+	check(_sorted(g.land_spawns()) == _sorted(want) and g.gates.size() == 8, "%s: only the played villages' spawns and gates send and are sought" % what)
+	var lists := LayerRules.list_problems(g)
+	check(lists.is_empty(), "%s: its spawns and buildings follow the villages' new order and slices (%s)" % [what, "; ".join(lists)])
+	check(g.village_layout.size() == n * MapData.standard_pieces(Vector2i.ZERO).size() and g.village_layout.all(func(p: Dictionary) -> bool: return int(p["owner"]) < n), "%s: every village's pieces, with their new owners" % what)
+	check(g.village_links.size() == m.village_links.size() and g.village_links.all(func(l: Vector2i) -> bool: return l.x >= 0 and l.y >= 0), "%s: road links kept, renumbered" % what)
 	var back := MapData.from_bytes(g.to_bytes())
-	check(back.abandoned.size() == g.abandoned.size() and back.abandoned[0]["center"] == g.abandoned[0]["center"], "%s: the abandoned village travels in the packed map (co-op start)" % what)
+	check(back.played == g.played and back.land_spawns() == g.land_spawns(), "%s: who plays travels in the packed map (co-op start)" % what)
 
 
 ## The first stored field where `a` and `b` differ ("" if none); `meta`
@@ -136,7 +141,7 @@ func differ(a: MapData, b: MapData, with_meta: bool = false) -> String:
 		for k in da:
 			if not db.has(k) or str(da[k]) != str(db[k]):
 				return "%s at %s: %s vs %s" % [f, str(k), str(da[k]), str(db.get(k))]
-	for f in ["volcanoes", "edge_spawns", "gates", "village_links"]:
+	for f in ["volcanoes", "gates", "village_links"]:
 		if _sorted(a.get(f)) != _sorted(b.get(f)):
 			return "%s: %s vs %s" % [f, str(a.get(f)), str(b.get(f))]
 	if a.village_rect != b.village_rect:
@@ -243,6 +248,8 @@ func _builtin_layers() -> void:
 		var asked := LayerRules.query_problems(m)
 		var same := "building, trees, roads and crossings read from the layers as from the old fields"
 		check(asked.is_empty(), "%s: %s (%s)" % [f, same, "; ".join(asked)])
+		var lists := LayerRules.list_problems(m)
+		check(lists.is_empty(), "%s: spawns and buildings as the old fields say (%s)" % [f, "; ".join(lists)])
 		var looks := LayerRules.look_problems(m)
 		check(looks.is_empty(), "%s: drawn from the layers, bridges in their ends' look (%s)" % [f, "; ".join(looks)])
 	check(read > 0, "the built-in maps are there (%d read)" % read)
@@ -608,7 +615,7 @@ func _play_loaded() -> void:
 	Settings.custom_map = m
 	Settings.custom_village = 0
 	await _start_game()
-	check(game.map.meta.get("name") == "Loaded map" and game.map.size == 75 and game.map.abandoned.is_empty(), "a map from JSON is the game's map")
+	check(game.map.meta.get("name") == "Loaded map" and game.map.size == 75 and game.map.played == game.map.villages.size(), "a map from JSON is the game's map")
 	check(game.player_village.center == m.villages[0]["center"] and game.player_village.intact_huts().size() == 9, "the village stands where the file says, all its huts intact")
 	check(game.player_village.buildings().any(func(b: Building) -> bool: return b is Farm), "the starting farm found a spot of its own")
 	game.waves.countdown = 0.5
@@ -678,7 +685,7 @@ func _play_ownerless(m: MapData) -> void:
 	await _start_game()
 	var v := game.player_village
 	check(game.villages.size() == 1 and v.center == m.villages[1]["center"], "single player on village 2: one village, at the second's place")
-	check(game.map.abandoned.size() == 1 and game.map.abandoned[0]["center"] == m.villages[0]["center"], "the other is abandoned")
+	check(game.map.played == 1 and game.map.villages[1]["center"] == m.villages[0]["center"], "the other is abandoned")
 	var ruins: Array = game.world.buildings.filter(func(b: Building) -> bool: return b.abandoned)
 	var huts: Array = ruins.filter(func(b: Building) -> bool: return b is Hut)
 	var halls: Array = ruins.filter(func(b: Building) -> bool: return b is TownHall)
@@ -691,7 +698,7 @@ func _play_ownerless(m: MapData) -> void:
 	var archer := game.army.recruit("archer")
 	r = game.command("station_unit", {"unit": archer.nid if archer else 0, "post": ring[0].nid})
 	check(archer != null and not r["ok"] and "isn't your tower" in str(r.get("error", "")), "its wall towers can't be manned")
-	check(game.map.edge_spawns.all(func(s: Vector2i) -> bool: return (m.villages[1]["home_spawns"] as Array).has(s)) and not game.map.edge_spawns.is_empty(), "only the played village's spawns send waves")
+	check(game.map.land_spawns().all(func(s: Vector2i) -> bool: return (m.villages[1]["home_spawns"] as Array).has(s)) and not game.map.land_spawns().is_empty(), "only the played village's spawns send waves")
 	check(game.map.gates.all(func(t: Vector2i) -> bool: return v.gates.has(t)), "and enemies head only for its gates")
 	check(game.fog.is_explored_by(v.id, m.villages[0]["center"]), "the ruined village is known on the map")
 	game.waves.countdown = 0.5
@@ -809,7 +816,7 @@ func _old_ruin_tower(m: MapData) -> void:
 	d["format_version"] = 7
 	var old: MapData = MapJson.read(JSON.stringify(d))["map"]
 	var ruins: Array = old.objects.filter(func(o: Dictionary) -> bool: return o["kind"] == "ruin") if old else []
-	check(ruins.any(func(o: Dictionary) -> bool: return o["building"] == "watchtower" and o["tile"] == Vector2i(1, 1)), "a format 7 ruin \"tower\" reads as a watchtower")
+	check(ruins.any(func(o: Dictionary) -> bool: return o["building"] == "watchtower" and o["position"] == Vector2i(1, 1)), "a format 7 ruin \"tower\" reads as a watchtower")
 	d["format_version"] = MapJson.VERSION
 	var r: Dictionary = MapJson.read(JSON.stringify(d))
 	check(r["map"] == null and str(r["errors"]).contains("must be one of watchtower"), "a format %d ruin \"tower\" is refused" % MapJson.VERSION)

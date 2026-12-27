@@ -34,7 +34,7 @@ func _draw() -> void:
 	draw_rect(Rect2(origin, Vector2(side, side)), UiTheme.GOLD, false, 2.0)
 	var px := side / map.size
 	var font := ThemeDB.fallback_font
-	for i in map.villages.size():
+	for i in map.played:
 		var c := origin + (Vector2(map.villages[i]["center"]) + Vector2(0.5, 0.5)) * px
 		var col: Color = Config.VILLAGE_COLORS[i % Config.VILLAGE_COLORS.size()]
 		draw_circle(c, 11.0, Color(0, 0, 0, 0.75))

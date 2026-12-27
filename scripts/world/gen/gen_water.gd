@@ -317,7 +317,7 @@ static func _water_ok(c: GenContext, t: Vector2i, vi: int, keep: int) -> bool:
 	if not m.in_bounds(t) or t.x < 1 or t.y < 1 or t.x > m.size - 2 or t.y > m.size - 2:
 		return false
 	var v := m.get_terrain(t)
-	if v == MapData.Terrain.MOUNTAIN or v == MapData.Terrain.LAVA or m.near_crater(t):
+	if v == MapData.Terrain.MOUNTAIN or v == MapData.Terrain.LAVA or c.near_crater(t):
 		return false
 	for i in m.villages.size():
 		var d := _cheb(t, m.villages[i]["center"])

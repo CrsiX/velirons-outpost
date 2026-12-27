@@ -82,7 +82,7 @@ func _escape_to_edge(enemy: Enemy) -> void:
 	var g := enemy.game
 	var best := Vector2i(-1, -1)
 	var best_d := INF
-	for t in g.map.edge_spawns:
+	for t in g.map.land_spawns():
 		var d := Vector2(t).distance_to(enemy.grid_pos)
 		if d < best_d:
 			best_d = d

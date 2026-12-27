@@ -71,7 +71,15 @@ func is_land(t: Vector2i) -> bool:
 	return v != MapData.Terrain.WATER and v != MapData.Terrain.SHALLOW and v != MapData.Terrain.LAVA and v != MapData.Terrain.MOUNTAIN
 
 
-## Weighted pick from {name: weight}.
+## Within Config.VOLCANO_CLEARANCE of a volcano's centre tile: kept free of
+## villages and their water.
+func near_crater(t: Vector2i) -> bool:
+	for c in m.volcanoes:
+		if Vector2(t).distance_to(Vector2(c)) <= Config.VOLCANO_CLEARANCE + 1.0:
+			return true
+	return false
+
+
 ## Within `r` of any slice's centre (where a village goes)?
 func near_slice_centre(t: Vector2i, r: float) -> bool:
 	for s in m.slices:
@@ -103,6 +111,7 @@ func pick_art(mix: Array[ZoneArt]) -> String:
 	return mix[0].art if not mix.is_empty() else ""
 
 
+## Weighted pick from {name: weight}.
 func pick(weights: Dictionary) -> String:
 	var total := 0.0
 	for k in weights:

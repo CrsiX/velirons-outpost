@@ -18,11 +18,10 @@ var color := Color("c9a24a")
 ## Village centre tile: the middle of the path cross (where villagers live,
 ## enemies head for and the hero waits).
 var center := Config.VILLAGE_CENTER
-## Its walled block, gates and the edge road tiles its own wave comes from (all
-## from the map, see apply_map).
+## Its walled block and gates (from the map, see apply_map; the edge road
+## tiles its own wave comes from are MapData.land_spawns(id)).
 var rect := Rect2i(Config.VILLAGE_ORIGIN, Vector2i.ONE * (2 * Config.VILLAGE_HALF + 1))
 var gates: Array[Vector2i] = []
-var home_spawns: Array[Vector2i] = []
 
 var economy: Economy
 var population: Population
@@ -238,7 +237,6 @@ func apply_map(d: Dictionary) -> void:
 	center = d["center"]
 	rect = d["rect"]
 	gates.assign(d["gates"])
-	home_spawns.assign(d["home_spawns"])
 
 
 ## Starting state: resources, the free starting buildings, villagers, the hero.

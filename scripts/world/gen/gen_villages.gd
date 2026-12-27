@@ -40,7 +40,7 @@ static func fits(c: GenContext, t: Vector2i) -> bool:
 	for dy in range(-h, h + 1):
 		for dx in range(-h, h + 1):
 			var p := t + Vector2i(dx, dy)
-			if not c.is_land(p) or c.m.near_crater(p):
+			if not c.is_land(p) or c.near_crater(p):
 				return false
 	for d in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
 		if not c.is_land(t + d * (h + 1)):
@@ -97,6 +97,7 @@ static func _stamp(c: GenContext, center: Vector2i, s: int) -> void:
 	var rect := Rect2i(center - Vector2i(h, h), Vector2i(2 * h + 1, 2 * h + 1))
 	var v := {"center": center, "rect": rect, "gates": [] as Array[Vector2i], "home_spawns": [] as Array[Vector2i], "slice": s}
 	m.villages.append(v)
+	m.played = m.villages.size()
 	for t in MapData.rect_tiles(rect):
 		var z := m.zone(t)
 		GenZones.clear(c, t, "meadow" if z in ["steppe", "swamp", "ash"] else z)

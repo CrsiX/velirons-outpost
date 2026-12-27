@@ -24,14 +24,15 @@ const ModelCases := preload("res://tests/map_model_cases.gd")
 ## The terrain names of MapData.Terrain, in its order.
 const TERRAIN_NAMES: Array[String] = ["grass", "road", "forest", "desert", "mountain", "water", "shallow", "lava"]
 ## Everything to_bytes()/from_bytes() carries (the co-op host sends it).
-const SAVED_FIELDS: Array[String] = ["size", "terrain", "props", "village_rect", "gates", "edge_spawns",
+const SAVED_FIELDS: Array[String] = ["size", "terrain", "props", "village_rect", "gates",
 	"villages", "village_links", "village_layout", "zones", "decor", "crossings",
-	"volcanoes", "beaches", "slice_of", "slices", "objects", "map_type", "seed_value", "meta", "abandoned", "water_spawns"]
+	"volcanoes", "beaches", "slice_of", "slices", "objects", "map_type", "seed_value", "meta", "played", "water_spawns"]
 ## ... and the fields that only ever exist in a running game.
 const RUNTIME_FIELDS: Array[String] = ["explored", "watched", "buildings"]
-## ... and the map model's layers, derived from the saved fields (LegacyMap).
+## ... and the map model's layers and spawns, derived from the saved fields
+## (LegacyMap).
 const DERIVED_FIELDS: Array[String] = [
-	"levels", "grounds", "ground_variants", "plants", "plant_stages", "plant_variants", "fluids",
+	"spawns", "levels", "grounds", "ground_variants", "plants", "plant_stages", "plant_variants", "fluids",
 	"fluid_depths", "structures", "structure_variants", "roads", "decorations", "decoration_variants",
 	"fords", "bridge_grounds",
 ]
@@ -833,6 +834,8 @@ func _check_layers(m: MapData, what: String) -> Array[String]:
 	var asked := LayerRules.query_problems(m)
 	var same := "building, trees, roads and crossings read from the layers as from the old fields"
 	check(asked.is_empty(), "%s: %s (%s)" % [what, same, "; ".join(asked)])
+	var lists := LayerRules.list_problems(m)
+	check(lists.is_empty(), "%s: spawns and buildings as the old fields say (%s)" % [what, "; ".join(lists)])
 	var looks := LayerRules.look_problems(m)
 	check(looks.is_empty(), "%s: drawn from the layers, bridges in their ends' look (%s)" % [what, "; ".join(looks)])
 	var mountains := m.count_terrain(MapData.Terrain.MOUNTAIN)
@@ -1171,7 +1174,7 @@ func _one(seed_value: int, players: int, type: String) -> void:
 	object_bits.sort()
 	print("MAPGEN type=%s players=%d seed=%d size=%d ms=%d hard=%d soft=%d faults=%d villages=%d gates=%d spawns=%d links=%d crossings=%d volcanoes=%d props=%d terrain=%s zones=%s objects=%s" % [
 		type, players, seed_value, m.size, ms, (row["hard"] as Array).size(), (row["soft"] as Array).size(), row["faults"],
-		m.villages.size(), m.gates.size(), m.edge_spawns.size(), m.village_links.size(), m.crossings.size(),
+		m.villages.size(), m.gates.size(), _home_spawns(m).size(), m.village_links.size(), m.crossings.size(),
 		m.volcanoes.size(), m.props.size(), ",".join(terrain_bits), ",".join(zone_bits), ",".join(object_bits)])
 	for why in c.failures:
 		print("MAPGEN-FAIL type=%s players=%d seed=%d | %s" % [type, players, seed_value, why])
@@ -1235,11 +1238,12 @@ func _structure(m: MapData, players: int, type: String, seed_value: int) -> int:
 		n += _fault(not (v["gates"] as Array).is_empty(), "and has at least one gate", where)
 		for g: Vector2i in v["gates"]:
 			n += _fault(m.is_road(g), "every gate is a road tile", where)
-	n += _fault(not m.edge_spawns.is_empty(), "enemies have somewhere to come from", where)
-	for t in m.edge_spawns:
+	var spawns := _home_spawns(m)
+	n += _fault(not spawns.is_empty(), "enemies have somewhere to come from", where)
+	for t in spawns:
 		n += _fault(m.is_edge(t), "and they only ever come in at the map edge", where)
 	for o in m.objects:
-		n += _fault(m.in_bounds(o["tile"]), "every special object sits on a tile of the map", where)
+		n += _fault(m.in_bounds(o["position"]), "every special object sits on a tile of the map", where)
 	for t in m.volcanoes:
 		n += _fault(m.in_bounds(t), "every volcano sits on a tile of the map", where)
 	for t: Vector2i in m.props:
@@ -1390,3 +1394,12 @@ func _count_terrain(m: MapData, v: int) -> int:
 		for x in m.size:
 			n += 1 if m.get_terrain(Vector2i(x, y)) == v else 0
 	return n
+
+
+## Every village's home spawns: the generator's own output (MapGenerator.run
+## leaves the map model's lists to LegacyMap).
+static func _home_spawns(m: MapData) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for v in m.villages:
+		out.append_array(v["home_spawns"])
+	return out

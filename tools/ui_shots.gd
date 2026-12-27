@@ -452,7 +452,7 @@ func _editor() -> void:
 			break
 	ed.ui.set_tool("file")
 	ed.select({"type": "object", "index": oi})
-	ed.view_tile(ed.map.objects[oi]["tile"])
+	ed.view_tile(ed.map.objects[oi]["position"])
 	await _frames(5)
 	await shot("editor_treasure_inspector")
 	ed.select({"type": "village", "index": 0})
@@ -4033,7 +4033,7 @@ func _siege() -> void:
 				road = n
 				break
 	for k in 4:
-		g.waves._spawn({"kind": "goblin" if k < 3 else "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 50.0, "village": v})
+		g.waves._spawn({"kind": "goblin" if k < 3 else "orc", "spawn": g.map.land_spawns()[0], "hp_scale": 50.0, "village": v})
 		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		var at := Vector2(road) + Vector2(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3))
 		e.set_grid_pos(at)
@@ -4181,7 +4181,7 @@ func _research() -> void:
 	var foes: Array[Enemy] = []
 	for i in 3:
 		var w: Building = row[i]
-		var foe := g.waves.spawn_at(["rat", "orc", "legion_cavalry"][i], g.map.edge_spawns[0], v, 1)
+		var foe := g.waves.spawn_at(["rat", "orc", "legion_cavalry"][i], g.map.land_spawns()[0], v, 1)
 		foe.set_grid_pos(Vector2(w.tile) + out_dir * 0.9)
 		foes.append(foe)
 	g.camera.focus((foes[0].position + foes[2].position) * 0.5 + Vector2(40, 10))  # (a little right: the dock covers that side)
@@ -4242,7 +4242,7 @@ func _items() -> void:
 	await _frames(10)
 	await shot("items_library")
 	g.hud.library.close()
-	g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 50.0, "village": v})
+	g.waves._spawn({"kind": "orc", "spawn": g.map.land_spawns()[0], "hp_scale": 50.0, "village": v})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(Vector2(v.center) + Vector2(4, 1))
 	e.net(30.0)
@@ -4292,7 +4292,7 @@ func _hero_look() -> void:
 		var is_default := weapons[row] == ItemData.default_id(ItemData.Slot.WEAPON)
 		h.wear({} if is_default else {ItemData.Slot.WEAPON: weapons[row]})
 		h.set_mode(Hero.Mode.PROTECT)
-		g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 500.0, "village": v})
+		g.waves._spawn({"kind": "orc", "spawn": g.map.land_spawns()[0], "hp_scale": 500.0, "village": v})
 		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(Vector2(v.center) + Vector2(1.6, -1.4))  # (beside her on screen, not in front)
 		e.net(9999.0)
@@ -4520,7 +4520,7 @@ func _item_icons(g: Game) -> void:
 	g.hero.set_grid_pos(Vector2(g.hero.home()))
 	g.hero.set_process(false)  # (stays home: the carrier is the picture)
 	var spot := Vector2(v.center) + Vector2(4, 1)  # (in the village's sight, as the net's picture)
-	g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 50.0, "village": v, "item": "lance"})
+	g.waves._spawn({"kind": "orc", "spawn": g.map.land_spawns()[0], "hp_scale": 50.0, "village": v, "item": "lance"})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(spot)
 	e.speed = 0.0
@@ -5706,7 +5706,7 @@ func _spiders() -> void:
 				road = n
 				break
 	var spawn := func(kind: String, at: Vector2, hp_scale: float) -> Enemy:
-		g.waves._spawn({"kind": kind, "spawn": g.map.edge_spawns[0], "hp_scale": hp_scale, "village": v})
+		g.waves._spawn({"kind": kind, "spawn": g.map.land_spawns()[0], "hp_scale": hp_scale, "village": v})
 		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(at)
 		var route := g.world.pathing.enemy_route(Vector2i(at.round()), RandomNumberGenerator.new(), -1)
@@ -5836,7 +5836,7 @@ func _snakes() -> void:
 				break
 	var far := path[mini(9, path.size() - 1)]
 	var spawn := func(kind: String, at: Vector2, hp_scale: float) -> Enemy:
-		g.waves._spawn({"kind": kind, "spawn": g.map.edge_spawns[0], "hp_scale": hp_scale, "village": v})
+		g.waves._spawn({"kind": kind, "spawn": g.map.land_spawns()[0], "hp_scale": hp_scale, "village": v})
 		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(at)
 		var route := g.world.pathing.enemy_route(Vector2i(at.round()), RandomNumberGenerator.new(), -1)
@@ -5996,7 +5996,7 @@ func _ghouls() -> void:
 				break
 	var far := Vector2(path[mini(10, path.size() - 1)])
 	var spawn := func(kind: String, at: Vector2, hp_scale: float, still: bool) -> Enemy:
-		g.waves._spawn({"kind": kind, "spawn": g.map.edge_spawns[0], "hp_scale": hp_scale, "village": v})
+		g.waves._spawn({"kind": kind, "spawn": g.map.land_spawns()[0], "hp_scale": hp_scale, "village": v})
 		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(at)
 		if still:
@@ -6152,7 +6152,7 @@ func _undead_spiders() -> void:
 				break
 	var far := path[mini(10, path.size() - 1)]
 	var spawn := func(kind: String, at: Vector2, hp_scale: float) -> Enemy:
-		g.waves._spawn({"kind": kind, "spawn": g.map.edge_spawns[0], "hp_scale": hp_scale, "village": v})
+		g.waves._spawn({"kind": kind, "spawn": g.map.land_spawns()[0], "hp_scale": hp_scale, "village": v})
 		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_grid_pos(at)
 		var route := g.world.pathing.enemy_route(Vector2i(at.round()), RandomNumberGenerator.new(), -1)
@@ -6432,7 +6432,7 @@ func _riders() -> void:
 				road.append(n)
 				break
 	var spawn := func(kind: String, at: Vector2, walk: bool, extra := {}) -> Enemy:
-		var sp := {"kind": kind, "spawn": g.map.edge_spawns[0], "hp_scale": 1.0, "village": v}
+		var sp := {"kind": kind, "spawn": g.map.land_spawns()[0], "hp_scale": 1.0, "village": v}
 		sp.merge(extra)
 		g.waves._spawn(sp)
 		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
@@ -6671,7 +6671,7 @@ func _death_priest() -> void:
 func _ray_group(g: Game, at: Vector2, out: Vector2, side: Vector2) -> Array[Enemy]:
 	var foes: Array[Enemy] = []
 	for p: Array in [["orc", Vector2.ZERO], ["skeleton", side * 1.3], ["ghoul", out * 1.5], ["vampire", side * -1.1 + out * 1.0], ["goblin", side * 1.4 + out * 1.2], ["skeleton", side * 3.0 + out * 1.2]]:
-		g.waves._spawn({"kind": p[0], "spawn": g.map.edge_spawns[0], "hp_scale": 1.0, "village": g.player_village})
+		g.waves._spawn({"kind": p[0], "spawn": g.map.land_spawns()[0], "hp_scale": 1.0, "village": g.player_village})
 		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		e.set_process(false)
 		e.set_grid_pos(at + p[1])
@@ -6711,7 +6711,7 @@ func _ghosts() -> void:
 	prey.set_grid_pos(Vector2(road))
 	prey.set_process(false)
 	# A real spawn: faded, on its road, hunting the forester.
-	g.waves._spawn({"kind": "ghost", "spawn": g.map.edge_spawns[0], "hp_scale": 1.0, "village": v})
+	g.waves._spawn({"kind": "ghost", "spawn": g.map.land_spawns()[0], "hp_scale": 1.0, "village": v})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	var gb := e.behavior as GhostBehavior
 	gb.target = prey

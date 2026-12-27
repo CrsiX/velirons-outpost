@@ -63,10 +63,6 @@ static func tile_color(m: MapData, t: Vector2i, pieces: Dictionary) -> Color:
 static func image(m: MapData) -> Image:
 	var img := Image.create(m.size, m.size, false, Image.FORMAT_RGBA8)
 	var pieces := MapTidy.piece_tiles(m)
-	for a in m.abandoned:
-		for p in a["pieces"]:
-			for t in MapData.piece_footprint(p):
-				pieces[t] = p["kind"]
 	for y in m.size:
 		for x in m.size:
 			img.set_pixel(x, y, tile_color(m, Vector2i(x, y), pieces))
@@ -86,13 +82,12 @@ static func preview(m: MapData, px: int, explored: PackedByteArray = PackedByteA
 	var fog := explored.size() == m.size * m.size
 	var seen := func(t: Vector2i) -> bool: return not fog or explored[m.index(t)] == 1
 	for o in m.objects:
-		for t in Building.footprint(o["tile"], int(o.get("size", 1))):
+		for t in MapData.object_footprint(o):
 			if m.in_bounds(t) and seen.call(t):
 				img.set_pixelv(t, OBJECT_COLORS.get(o["kind"], Color.MAGENTA))
-	for v in m.villages:
-		for s: Vector2i in v.get("home_spawns", []):
-			if seen.call(s):
-				img.set_pixelv(s, SPAWN)
+	for s in m.land_spawns():
+		if seen.call(s):
+			img.set_pixelv(s, SPAWN)
 	if fog:
 		for i in explored.size():
 			if explored[i] == 0:

@@ -192,8 +192,9 @@ stroke (a drag counts as one).
     village's inspector lists its materials and makes all its pieces one with
     a click (`MapEditor.set_village_material`).
   - Village ids are 0..n-1; reorder in the inspector.
-- **Spawns:** mark edge road tiles as spawns, each assigned to a village
-  (default: the village of its slice).
+- **Spawns:** mark edge road tiles as spawns, each belonging to the village
+  of its slice (docs/map-model-design.md §15.1; refused in a slice no village
+  has). The checks count a village's spawns by slice the same way.
 - **Slices:** recomputed from the villages (every tile to the nearest village
   in steps, ties to the lower number), or painted by hand (the Slice brush);
   every tile belongs to one slice. The editor numbers them from 1 (the file
@@ -261,9 +262,8 @@ A file that breaks the *format* is a different matter: it is refused on import
 
 ### 5.2 Derived data (never stored, rebuilt on load)
 
-- Per village: its bounding box and its gates; the union of the villages'
-  spawns; the pieces with their owner (`MapData.village_rect`, `gates`,
-  `edge_spawns`, `village_layout`); slice centres; each object's slice (from
+- Per village: its bounding box and its gates; the pieces with their owner
+  (`MapData.village_rect`, `gates`, `village_layout`); slice centres; each object's slice (from
   its tile); the art of objects whose art follows from their fields (§6.2).
   Storing these would only let them disagree with what they derive from.
   The editor derives them again after every edit and undo / redo, and during
@@ -526,10 +526,11 @@ ownerless ones). The point: one map serves any number of players up to its
 village count, and a half-played map has no phantom opponents.
 
 How: `MapData.for_game(played)` makes the game's map: village i is the
-played village of player i, the slices are renumbered to match (objects keep
-theirs under the new numbers), the other villages move to
-`MapData.abandoned` (it travels in the packed map), and gates, spawns and
-links are only the played villages'. `World` builds the abandoned pieces with
+played village of player i, the other villages follow them, the slices are
+renumbered to match (village i's slice is i; objects keep theirs under the new
+numbers), `MapData.played` counts the played villages (it travels in the packed
+map; a village at or past it is abandoned), and the game's gates and spawns are
+only the played villages'. `World` builds the abandoned pieces with
 no owner and `Building.abandoned` set (huts ruined); their rects are explored for
 every village. `Game.building_info` shows them as "An abandoned village"
 without actions, commands refuse them (they aren't the player's), and the
@@ -537,8 +538,7 @@ replicator sends them with owner -1.
 
 ## 9. Code
 
-Invariants worth knowing: `MapData.meta` and `abandoned` are packed only when
-set, so maps made before stay byte-equal. `GenContext` scales per-slice amounts
+Invariants worth knowing: `MapData.meta` is packed only when set. `GenContext` scales per-slice amounts
 and spawn / river lengths so that maps at the default size are unchanged by
 the size work.
 

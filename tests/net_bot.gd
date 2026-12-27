@@ -428,7 +428,7 @@ func _foe_spot(game: Game, post: BenchPost) -> Vector2:
 
 ## An enemy with plenty of HP that does nothing.
 func _still(game: Game, v: Village, kind: String, at: Vector2) -> Enemy:
-	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": 1000.0, "village": v})
+	game.waves._spawn({"kind": kind, "spawn": game.map.land_spawns()[0], "hp_scale": 1000.0, "village": v})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_process(false)
 	e.set_grid_pos(at)
@@ -467,7 +467,7 @@ func _host_custom() -> void:
 		return
 	var game := Net.game
 	check(game.villages.size() == 2 and game.villages[0].center == m.villages[0]["center"] and game.villages[1].center == m.villages[2]["center"], "two villages, on the map's villages 1 and 3")
-	check(game.map.abandoned.size() == 1 and game.map.abandoned[0]["center"] == m.villages[1]["center"], "village 2 is nobody's")
+	check(game.map.played == 2 and game.map.villages[2]["center"] == m.villages[1]["center"], "village 2 is nobody's")
 	var ruins := game.world.buildings.filter(func(b: Building) -> bool: return b.abandoned)
 	var pieces := _pieces()
 	check(ruins.size() == pieces and ruins.all(func(b: Building) -> bool: return b.village == null), "it stands as ruins (%d of %d pieces)" % [ruins.size(), pieces])
@@ -509,7 +509,7 @@ func _client_custom() -> void:
 	var want := custom_map()
 	await require_until(func() -> bool: return mine.buildings().size() >= 26 and mine.buildings().any(func(b: Building) -> bool: return b is WorkerCamp))
 	check(mine.id == 1 and mine.center == want.villages[2]["center"], "we play village 3 of the map")
-	check(game.map.abandoned.size() == 1 and game.map.meta.get("name") == "Net bot map", "we got the host's map, village 2 abandoned")
+	check(game.map.played == 2 and game.map.is_abandoned(2) and game.map.meta.get("name") == "Net bot map", "we got the host's map, village 2 abandoned")
 	var ruins := await wait_until(func() -> bool: return game.world.buildings.filter(func(b: Building) -> bool: return b.abandoned).size() == _pieces(), 30.0)
 	check(ruins, "its ruins reach us, nobody's")
 	var huts := game.world.buildings.filter(func(b: Building) -> bool: return b.abandoned and b is Hut)

@@ -20,7 +20,7 @@ func setup_object(p_game: Game, p_index: int, p_data: Dictionary) -> void:
 	index = p_index
 	data = p_data
 	size = int(data.get("size", 1))
-	setup(p_game, "obj_" + str(data["kind"]), data["tile"], true)
+	setup(p_game, "obj_" + str(data["kind"]), MapData.anchor_of(data["position"], size), true)
 	remove_from_group(Groups.OBSERVERS)  # (objects don't watch anything)
 	visible = false
 

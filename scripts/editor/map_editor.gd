@@ -422,8 +422,7 @@ func _press(t: Vector2i) -> void:
 				_:
 					edit(func() -> Variant: return EditorTools.place_piece(map, t, choice, owner, material), true)
 		"spawn":
-			var owner := int(selected["index"]) if selected.get("type") == "village" else -1
-			edit(func() -> Variant: return EditorTools.toggle_spawn(map, t, owner))
+			edit(func() -> Variant: return EditorTools.toggle_spawn(map, t))
 		"water":
 			edit(func() -> Variant: return EditorTools.toggle_water_spawn(map, t))
 		"object":
@@ -437,7 +436,7 @@ func _press(t: Vector2i) -> void:
 					if added is String:
 						return added
 					selected = {"type": "object", "index": int(added)}
-					return Building.footprint(t, int(opts["object_size"])), true)
+					return MapData.footprint(t, int(opts["object_size"])), true)
 
 
 ## A right-click (no drag) at `t`: the tool's opposite there, once: erase
@@ -484,7 +483,7 @@ func _erase(t: Vector2i) -> void:
 			edit(func() -> Variant: return EditorTools.erase_piece(map, t), true)
 		"spawn":
 			if map.villages.any(func(v: Dictionary) -> bool: return (v["home_spawns"] as Array).has(t)):
-				edit(func() -> Variant: return EditorTools.toggle_spawn(map, t, -1))
+				edit(func() -> Variant: return EditorTools.toggle_spawn(map, t))
 			else:
 				ui.status("No spawn there", true)
 		"water":
@@ -824,7 +823,7 @@ func _picked(t: Vector2i) -> void:
 
 func object_at(t: Vector2i) -> int:
 	for i in map.objects.size():
-		if Building.footprint(map.objects[i]["tile"], int(map.objects[i].get("size", 1))).has(t):
+		if MapData.object_footprint(map.objects[i]).has(t):
 			return i
 	return -1
 
@@ -869,7 +868,7 @@ func set_object_field(key: String, value: Variant) -> void:
 	var i := int(selected["index"])
 	edit(func() -> Variant:
 		EditorTools.set_object_field(map, i, key, value)
-		return Building.footprint(map.objects[i]["tile"], int(map.objects[i].get("size", 1))), true)
+		return MapData.object_footprint(map.objects[i]), true)
 
 
 ## Village `i` and the one before / after it swap numbers.

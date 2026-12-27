@@ -517,7 +517,7 @@ func _test_hall_quarters() -> void:
 func _test_murder_holes() -> void:
 	var wall: StaticPiece = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall" and not b.devastated)[0]
 	var wt: Tower = v.buildings().filter(func(b: Building) -> bool: return b.kind == "wall_tower" and not b.devastated)[0]
-	var g := game.waves.spawn_at("goblin", game.map.edge_spawns[0], v, 1)
+	var g := game.waves.spawn_at("goblin", game.map.land_spawns()[0], v, 1)
 	var share := AdvancementData.find(&"murder_holes").spikes_share
 	var hits := func(b: Building, category: Damage.Category, n: int) -> int:
 		var k := 0
@@ -543,8 +543,8 @@ func _test_murder_holes() -> void:
 	while not g.dead:
 		g.hp = minf(g.hp, 0.01)
 		wall.take_damage(0.01, g, Damage.Category.MELEE)
-	var rat := game.waves.spawn_at("rat", game.map.edge_spawns[0], v, 1)
-	var rider := game.waves.spawn_at("legion_cavalry", game.map.edge_spawns[0], v, 1)
+	var rat := game.waves.spawn_at("rat", game.map.land_spawns()[0], v, 1)
+	var rider := game.waves.spawn_at("legion_cavalry", game.map.land_spawns()[0], v, 1)
 	check(BarrierPart.spikes_radius(rat) < BarrierPart.spikes_radius(g) and BarrierPart.spikes_radius(g) < BarrierPart.spikes_radius(rider)
 		and BarrierPart.spikes_radius(rat) >= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MIN and BarrierPart.spikes_radius(rider) <= Config.SPIKES_FX_RADIUS * Config.SPIKES_FX_MAX,
 		"the stakes fit the enemy: a rat's %.2f < a goblin's %.2f < a rider's %.2f" % [BarrierPart.spikes_radius(rat), BarrierPart.spikes_radius(g), BarrierPart.spikes_radius(rider)])
@@ -674,7 +674,7 @@ func _test_frost_scope(wt: Tower) -> void:
 
 ## A `kind` (a goblin) standing still at `at` (its process off) that would walk at 1 tile/s.
 func _still_foe(at: Vector2, kind := "goblin") -> Enemy:
-	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v})
+	game.waves._spawn({"kind": kind, "spawn": game.map.land_spawns()[0], "hp_scale": 1.0, "village": v})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	e.process_mode = Node.PROCESS_MODE_DISABLED
@@ -687,7 +687,7 @@ func _still_foe(at: Vector2, kind := "goblin") -> Enemy:
 func _two_foes(t: Tower) -> Array:
 	var out: Array = []
 	for kind in ["goblin", "orc"]:
-		game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v})
+		game.waves._spawn({"kind": kind, "spawn": game.map.land_spawns()[0], "hp_scale": 1.0, "village": v})
 		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 		var at := Vector2(t.tile) + (Vector2(-1.0, -1.0) if kind == "goblin" else Vector2(-1.5, -1.5))
 		e.set_grid_pos(at)

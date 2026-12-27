@@ -293,7 +293,7 @@ func _objects() -> Dictionary:
 func _treasure(near: Vector2i, kind: String, tier: int, reward: Dictionary) -> int:
 	var t := _spot(near)
 	_trail(t)
-	var o := {"kind": "treasure", "tile": t, "size": 1, "treasure": kind, "tier": tier, "guard": -1, "reward": reward}
+	var o := {"kind": "treasure", "position": t, "size": 1, "treasure": kind, "tier": tier, "guard": -1, "reward": reward}
 	o["art"] = MapJson.object_art(o)
 	m.objects.append(o)
 	return m.objects.size() - 1
@@ -301,12 +301,12 @@ func _treasure(near: Vector2i, kind: String, tier: int, reward: Dictionary) -> i
 
 ## A camp with `monsters` beside treasure `ti`.
 func _camp(ti: int, monsters: Array) -> void:
-	var t0: Vector2i = m.objects[ti]["tile"]
+	var t0: Vector2i = m.objects[ti]["position"]
 	for d in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(2, 2), Vector2i(-2, -2)]:
 		var t: Vector2i = t0 + d
 		if _free(t):
 			_clear(t, 1)
-			var o := {"kind": "camp", "tile": t, "size": 1, "tier": 3, "guards": ti, "monsters": monsters.duplicate()}
+			var o := {"kind": "camp", "position": t, "size": 1, "tier": 3, "guards": ti, "monsters": monsters.duplicate()}
 			o["art"] = MapJson.object_art(o)
 			m.objects.append(o)
 			m.objects[ti]["guard"] = m.objects.size() - 1
@@ -333,7 +333,7 @@ func _free(t: Vector2i) -> bool:
 		return false
 	if MapData.neighbors4(t).any(func(n: Vector2i) -> bool: return m.is_road(n)):
 		return false
-	return not m.objects.any(func(o: Dictionary) -> bool: return (o["tile"] as Vector2i).distance_to(t) < 1.5)
+	return not m.objects.any(func(o: Dictionary) -> bool: return (o["position"] as Vector2i).distance_to(t) < 1.5)
 
 
 ## Forest within `r` of `t` cleared (never mountains or roads).

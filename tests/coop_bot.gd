@@ -325,7 +325,7 @@ func _check_map(p: int, sd: int) -> void:
 	var m2 := MapGenerator.generate(sd, p)
 	if m2.terrain != m.terrain or m2.props != m.props:
 		errs.append("same seed, different map")
-	check(errs.is_empty(), "%s: %dx%d, %d village(s), %d link(s), %d edge spawns %s" % [tag, m.size, m.size, m.villages.size(), m.village_links.size(), m.edge_spawns.size(), str(errs.slice(0, 4)) if not errs.is_empty() else ""])
+	check(errs.is_empty(), "%s: %dx%d, %d village(s), %d link(s), %d edge spawns %s" % [tag, m.size, m.size, m.villages.size(), m.village_links.size(), m.land_spawns().size(), str(errs.slice(0, 4)) if not errs.is_empty() else ""])
 
 
 # --- several villages on one device (Game.test_villages) --------------------------------
@@ -431,11 +431,12 @@ func _test_villages() -> void:
 	heard.clear()
 	check(game.command("call_wave")["ok"] and game.waves._queue.size() == want, "a wave for 3 villages is 3 shares + the extra: %d enemies (one village's wave: %d)" % [game.waves._queue.size(), ws])
 	var per_village := {}
+	var edge := game.map.spawn_tiles(MapData.SPAWN_LAND)
 	for q in game.waves._queue:
 		var tv = q["village"]
 		var k: int = tv.id if tv else -1
 		per_village[k] = per_village.get(k, 0) + 1
-		if tv and not (tv as Village).home_spawns.has(q["spawn"]):
+		if tv and not (edge.has(q["spawn"]) and game.map.slice_at(q["spawn"]) == int(game.map.villages[k]["slice"])):
 			per_village["bad"] = true
 	check(per_village.get(0, 0) == ws and per_village.get(1, 0) == ws and per_village.get(2, 0) == ws and per_village.get(-1, 0) == want - 3 * ws and not per_village.has("bad"), "each village's share spawns on its own home edge (%s)" % str(per_village))
 	check(logged_all("Wave 1 begins"), "every village's log hears about the wave")
@@ -486,7 +487,7 @@ func _test_villages() -> void:
 	for e in bound_for_2:
 		turned = turned and e.target_village != v2 and not e.target_village.fallen and e.target_village.gates.has(Vector2i(e.path[-1].round()))
 	check(turned, "its %d enemies turn to a standing village, along the roads" % bound_for_2.size())
-	game.waves._spawn({"kind": "goblin", "spawn": v2.home_spawns[0], "hp_scale": 1.0, "village": v2})
+	game.waves._spawn({"kind": "goblin", "spawn": game.map.land_spawns(v2.id)[0], "hp_scale": 1.0, "village": v2})
 	var late: Enemy = _enemies().back()
 	late.speed = 0.0
 	check(late.target_village != v2 and not late.target_village.fallen, "its share of the wave goes to the nearest standing village")
@@ -501,7 +502,7 @@ func _test_villages() -> void:
 	await require_until(func() -> bool: return not v2.fallen, 3.0)
 	check(not v2.fallen and vs[0].events.entries.any(func(e: Dictionary) -> bool: return e["text"] == "%s stands again" % v2.village_name), "with a villager in an intact hut it stands again")
 	check(not labels[2].text.ends_with("(fallen)"), "its label is back to normal")
-	game.waves._spawn({"kind": "goblin", "spawn": v2.home_spawns[0], "hp_scale": 1.0, "village": v2})
+	game.waves._spawn({"kind": "goblin", "spawn": game.map.land_spawns(v2.id)[0], "hp_scale": 1.0, "village": v2})
 	late = _enemies().back()
 	late.speed = 0.0
 	check(late.target_village == v2, "and its wave comes for it again")
@@ -789,7 +790,7 @@ func _test_help() -> void:
 	game.commands.submit(v1, "hero_mode", {"mode": own_mode})
 	var g: Vector2i = v1.gates[0]
 	var foe_at := Vector2(game.world.pathing.nearest_road(g + (g - v1.center).sign() * 3))
-	game.waves._spawn({"kind": "goblin", "spawn": game.map.edge_spawns[0], "hp_scale": 1000.0, "village": v1})
+	game.waves._spawn({"kind": "goblin", "spawn": game.map.land_spawns()[0], "hp_scale": 1000.0, "village": v1})
 	var foe: Enemy = _enemies().back()
 	foe.speed = 0.0
 	foe.set_grid_pos(foe_at)
@@ -871,7 +872,7 @@ func _test_enemy_notes() -> void:
 	var lines: Array[PackedStringArray] = [PackedStringArray(), PackedStringArray()]
 	for i in 2:
 		game.villages[i].events.logged.connect(func(_level: int, text: String) -> void: lines[i].append(text))
-	var tile := game.map.edge_spawns[0]
+	var tile := game.map.land_spawns()[0]
 	var nec := game.waves.spawn_at(&"necromancer", tile, game.villages[1], 1)
 	var c := game.corpses.spawn(&"goblin", 0, nec.grid_pos)
 	nec.behavior.tick(nec, 0.0)

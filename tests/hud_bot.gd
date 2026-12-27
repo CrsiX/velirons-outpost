@@ -1077,7 +1077,7 @@ func _test_map() -> void:
 	m.set_layer("enemies", true)
 	check(m.buttons["enemies"].button_pressed and m.buttons["enemies"].modulate.a == 1.0, "and back on")
 	# Enemies only on watched land.
-	var g := game.waves.spawn_at("goblin", game.player_village.home_spawns[0], game.player_village, 1)
+	var g := game.waves.spawn_at("goblin", game.map.land_spawns(game.player_village.id)[0], game.player_village, 1)
 	await frames(2)
 	var fog := game.fog
 	var i := game.map.index(g.current_tile())

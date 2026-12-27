@@ -143,12 +143,10 @@ func _draw_flow(m: MapData, vi: int) -> void:
 func _draw_objects(m: MapData, rings: bool) -> void:
 	for i in m.objects.size():
 		var o := m.objects[i]
-		var t: Vector2i = o["tile"]
-		var sz := int(o.get("size", 1))
 		var col: Color = MapPlan.OBJECT_COLORS.get(o["kind"], Color.MAGENTA)
-		var centre := Vector2(t) + (Vector2(0.5, 0.5) if sz % 2 == 0 else Vector2.ZERO)
+		var centre := MapData.object_centre(o)
 		if plan:
-			for p in Building.footprint(t, sz):
+			for p in MapData.object_footprint(o):
 				draw_colored_polygon(tile_poly(p, 0.9), col)
 			var art := str(o.get("art", ""))
 			if Art.is_sprite(art):
@@ -159,7 +157,7 @@ func _draw_objects(m: MapData, rings: bool) -> void:
 				_ring(centre, Config.CAMP_AGGRO, col)
 				var g := int(o.get("guards", -1))
 				if g >= 0 and g < m.objects.size():
-					draw_line(pt(centre), pt(Vector2(m.objects[g]["tile"])), col, 2.0)
+					draw_line(pt(centre), pt(MapData.object_centre(m.objects[g])), col, 2.0)
 			if o.has("front"):
 				draw_line(pt(centre), pt(Vector2(o["front"])), col, 3.0)
 				draw_colored_polygon(tile_poly(o["front"], 0.5), col)
@@ -190,13 +188,16 @@ func _draw_villages(m: MapData) -> void:
 		_label(c - Vector2(0, _sz(22)), text, col, 18)
 
 
+## Each spawn in the colour and number of the village it sends to: the one
+## of its slice (MapChecks.village_of_slice), whichever village files it.
 func _draw_spawns(m: MapData) -> void:
-	for i in m.villages.size():
-		var col: Color = Config.VILLAGE_COLORS[i % Config.VILLAGE_COLORS.size()]
-		for s: Vector2i in m.villages[i]["home_spawns"]:
+	for v in m.villages:
+		for s: Vector2i in v["home_spawns"]:
+			var i := MapChecks.village_of_slice(m, int(m.slice_of[m.index(s)])) if m.in_bounds(s) else -1
+			var col: Color = Color.GRAY if i < 0 else Config.VILLAGE_COLORS[i % Config.VILLAGE_COLORS.size()]
 			draw_colored_polygon(tile_poly(s, 0.9), Color(MapPlan.SPAWN, 0.8))
 			draw_polyline(_closed(tile_poly(s, 0.9)), col, 3.0)
-			_label(pt(Vector2(s)), str(i + 1), Color.WHITE, 13)
+			_label(pt(Vector2(s)), "?" if i < 0 else str(i + 1), Color.WHITE, 13)
 
 
 func _draw_water_spawns(m: MapData) -> void:
@@ -225,7 +226,7 @@ func _draw_pointer(m: MapData) -> void:
 		"object":
 			var i := int(sel["index"])
 			if i < m.objects.size():
-				for t in Building.footprint(m.objects[i]["tile"], int(m.objects[i].get("size", 1))):
+				for t in MapData.object_footprint(m.objects[i]):
 					draw_polyline(_closed(tile_poly(t, 1.15)), UiTheme.GOLD, 3.0)
 		"village":
 			var i := int(sel["index"])

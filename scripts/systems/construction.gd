@@ -59,8 +59,6 @@ func placement_error(kind: StringName, tile: Vector2i, free: bool = false) -> St
 			return "Nothing grows in the desert"
 		if spec.needs_soil and map.zone_data(t).no_farms:
 			return "Nothing grows in the %s" % map.zone_data(t).display_name.to_lower()
-		if map.near_crater(t):
-			return "Too close to the volcano"
 	if spec is MarketData:
 		var err := _market_error(spec, tile)
 		if err != "":

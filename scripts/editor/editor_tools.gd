@@ -410,9 +410,10 @@ static func set_piece_material(m: MapData, t: Vector2i, material: String) -> Var
 	return MapData.piece_footprint(p)
 
 
-## Adds or removes a spawn on edge road tile `t` (for village `owner`, or the
-## village of its slice when -1).
-static func toggle_spawn(m: MapData, t: Vector2i, owner: int) -> Variant:
+## Adds or removes a spawn on edge road tile `t`. A land spawn belongs to the
+## village of its slice (docs/map-model-design.md §15.1): refused where no
+## village has the tile's slice.
+static func toggle_spawn(m: MapData, t: Vector2i) -> Variant:
 	for v in m.villages:
 		var hs: Array = v["home_spawns"]
 		if hs.has(t):
@@ -422,12 +423,9 @@ static func toggle_spawn(m: MapData, t: Vector2i, owner: int) -> Variant:
 		return "Place a village first"
 	if not m.is_edge(t) or not m.is_road(t):
 		return "A spawn goes on a road tile at the map's edge"
-	var vi := owner
+	var vi := MapChecks.village_of_slice(m, int(m.slice_of[m.index(t)]))
 	if vi < 0:
-		vi = 0
-		for i in m.villages.size():
-			if int(m.slice_of[m.index(m.villages[i]["center"])]) == int(m.slice_of[m.index(t)]):
-				vi = i
+		return "No village has this tile's slice: a spawn sends to the village of its slice"
 	(m.villages[vi]["home_spawns"] as Array).append(t)
 	return [t] as Array[Vector2i]
 
@@ -449,11 +447,11 @@ static func toggle_water_spawn(m: MapData, t: Vector2i) -> Variant:
 ## A new object of `kind` on `t` with its default fields: its index, or why not.
 static func add_object(m: MapData, kind: String, t: Vector2i, size: int = 1) -> Variant:
 	var free := MapCheckFree.new(m)
-	for p in Building.footprint(t, size):
+	for p in MapData.footprint(t, size):
 		var why := free.why_not(p)
 		if why != "":
 			return why
-	var o := {"kind": kind, "tile": t, "size": size}
+	var o := {"kind": kind, "position": t, "size": size}
 	match kind:
 		MapJson.TREASURE:
 			o.merge({"treasure": String(Config.EDITOR_NEW_TREASURE), "tier": Config.EDITOR_NEW_TREASURE_TIER, "guard": -1, "reward": Config.EDITOR_NEW_TREASURE_REWARD.duplicate()})
@@ -484,16 +482,16 @@ static func add_object(m: MapData, kind: String, t: Vector2i, size: int = 1) -> 
 static func move_object(m: MapData, i: int, t: Vector2i) -> Variant:
 	var o := m.objects[i]
 	var free := MapCheckFree.new(m, -1, i)
-	for p in Building.footprint(t, int(o.get("size", 1))):
+	for p in MapData.footprint(t, int(o.get("size", 1))):
 		var why := free.why_not(p)
 		if why != "":
 			return why
-	var out: Array[Vector2i] = Building.footprint(o["tile"], int(o.get("size", 1)))
-	var d: Vector2i = t - (o["tile"] as Vector2i)
-	o["tile"] = t
+	var out: Array[Vector2i] = MapData.object_footprint(o)
+	var d: Vector2i = t - (o["position"] as Vector2i)
+	o["position"] = t
 	if o.has("front") and m.in_bounds((o["front"] as Vector2i) + d):
 		o["front"] = (o["front"] as Vector2i) + d
-	out.append_array(Building.footprint(t, int(o.get("size", 1))))
+	out.append_array(MapData.footprint(t, int(o.get("size", 1))))
 	return out
 
 
@@ -508,7 +506,7 @@ static func delete_object(m: MapData, i: int) -> Array[Vector2i]:
 	var new_index := {}
 	for k in m.objects.size():
 		if gone.has(k):
-			out.append_array(Building.footprint(m.objects[k]["tile"], int(m.objects[k].get("size", 1))))
+			out.append_array(MapData.object_footprint(m.objects[k]))
 		else:
 			new_index[k] = keep.size()
 			keep.append(m.objects[k])
@@ -580,7 +578,7 @@ static func _unguarded_treasure(m: MapData, t: Vector2i) -> int:
 	for k in m.objects.size():
 		var o := m.objects[k]
 		if o["kind"] == MapJson.TREASURE and int(o.get("guard", -1)) < 0:
-			var d := Vector2(o["tile"]).distance_to(Vector2(t))
+			var d := Vector2(o["position"]).distance_to(Vector2(t))
 			if d < best_d:
 				best_d = d
 				best = k
@@ -590,7 +588,7 @@ static func _unguarded_treasure(m: MapData, t: Vector2i) -> int:
 ## The tile in front of an object at `t`: a road next to it if there is one,
 ## else the first walkable one (the tile below it otherwise).
 static func _front(m: MapData, t: Vector2i, size: int) -> Vector2i:
-	var foot := Building.footprint(t, size)
+	var foot := MapData.footprint(t, size)
 	var ring: Array[Vector2i] = []
 	for p in foot:
 		for n in MapData.neighbors4(p):
@@ -620,7 +618,7 @@ class MapCheckFree:
 					pieces[t] = true
 		for k in m.objects.size():
 			if k != skip_object:
-				for t in Building.footprint(m.objects[k]["tile"], int(m.objects[k].get("size", 1))):
+				for t in MapData.object_footprint(m.objects[k]):
 					objects[t] = true
 
 	func why_not(t: Vector2i) -> String:

@@ -161,7 +161,8 @@ static func hall_error(p_spec: Scenario, m: MapData) -> String:
 	if m.villages.is_empty():
 		return ""  # (MapChecks says so)
 	var i := clampi(p_spec.village, 0, m.villages.size() - 1)
-	var halls := m.village_pieces(i).filter(func(p: Dictionary) -> bool: return p["kind"] == BuildingData.TOWN_HALL).size()
+	var buildings: Array = m.villages[i].get("buildings", [])
+	var halls := buildings.filter(func(b: Dictionary) -> bool: return b["kind"] == BuildingData.TOWN_HALL).size()
 	if p_spec.town_hall and halls != 1:
 		return "Scenario %d has a town hall (Scenario.town_hall), but its map's village has %d" % [p_spec.number, halls]
 	if not p_spec.town_hall and halls != 0:
@@ -751,7 +752,7 @@ func move_actor(n: Node2D, tiles: Array, time: float) -> void:
 func road_in(near: Vector2i, n: int) -> Array[Vector2i]:
 	var best := Vector2i(-1, -1)
 	var best_d := INF
-	for sp in game.map.edge_spawns:
+	for sp in game.map.land_spawns():
 		var d := Vector2(sp).distance_to(Vector2(near))
 		if d < best_d:
 			best_d = d

@@ -103,7 +103,7 @@ func _run() -> void:
 	# (Fed for good: a starving village's units are slower (HUNGER_PENALTY), and
 	# how soon its food runs out depends on how long the checks take.)
 	game.economy.add("food", 100000)
-	far = game.map.edge_spawns[0]
+	far = game.map.land_spawns()[0]
 	Engine.time_scale = 4.0
 	await _test_barracks()
 	await _test_downing()
@@ -834,7 +834,7 @@ func _test_effects() -> void:
 	dfoe.take_damage(1e9)
 	game.army.unstation(dr[0])
 	await clear_enemies()
-	var walker := game.waves.spawn_at("goblin", game.map.edge_spawns[0], game.player_village, 1)
+	var walker := game.waves.spawn_at("goblin", game.map.land_spawns()[0], game.player_village, 1)
 	walker.max_hp = 1e9  # (nothing near may kill it meanwhile)
 	walker.hp = walker.max_hp
 	await wait(0.5)
@@ -849,7 +849,7 @@ func _test_effects() -> void:
 	check(not walker.root(1.0, immunity), "then it is immune for a while")
 	await wait(immunity + 0.2)
 	check(walker.root(0.5, immunity), "and can be rooted again after it")
-	var gar := game.waves.spawn_at("gargoyle", game.map.edge_spawns[0], game.player_village, 1)
+	var gar := game.waves.spawn_at("gargoyle", game.map.land_spawns()[0], game.player_village, 1)
 	check(not gar.root(1.0, immunity), "flyers can't be rooted")
 	await clear_enemies()
 	# A summoner in the barracks steps outside and summons there; it can be hit.

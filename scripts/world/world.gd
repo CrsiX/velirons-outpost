@@ -126,13 +126,12 @@ func setup(p_game: Game, seed_value: int) -> void:
 	# (docs/multiplayer-design.md §6).
 	for i in map.villages.size():
 		var v: Dictionary = map.villages[i]
-		fog.reveal(Vector2(v["center"]), Config.START_REVEAL_RADIUS, i)
-		for j in map.villages.size():
+		if not map.is_abandoned(i):
+			fog.reveal(Vector2(v["center"]), Config.START_REVEAL_RADIUS, i)
+		# Everyone knows where the ruined villages are, too.
+		for j in map.played:
 			fog.explore_tiles(MapData.rect_tiles(v["rect"]), j)
-	for a in map.abandoned:  # (everyone knows where the ruined villages are, too)
-		for j in map.villages.size():
-			fog.explore_tiles(MapData.rect_tiles(a["rect"]), j)
-	if map.villages.size() > 1:
+	if map.played > 1:
 		_spawn_village_labels()
 	if game.disable_fog:
 		fog.set_disabled(true)
@@ -261,7 +260,10 @@ func remove_map_object(o: MapObject) -> void:
 ## a gatherer). The host makes it; co-op clients get it through the snapshots
 ## (add_net_sack).
 func add_dropped_loot(t: Vector2i, reward: Dictionary, index: int = -1) -> Treasure:
-	var d := {"kind": "treasure", "treasure": "chest", "sack": true, "art": "sack", "tile": t, "size": 1, "slice": map.slice_of[map.index(t)], "tier": 1, "guard": -1, "reward": reward}
+	var d := {
+		"id": map.next_map_id(), "kind": "treasure", "treasure": "chest", "sack": true, "art": "sack", "position": t,
+		"size": 1, "slice": map.slice_of[map.index(t)], "tier": 1, "guard": -1, "reward": reward,
+	}
 	if index < 0:
 		map.objects.append(d)
 		index = map.objects.size() - 1
@@ -352,18 +354,21 @@ func clear_decor(t: Vector2i) -> void:
 	LegacyMap.refresh_tile(map, t)
 
 
+## The villages' buildings (MapData.villages' `buildings`). Villages of the
+## map nobody plays: ownerless, every hut and the town hall a ruin for good.
 func _spawn_village() -> void:
-	for piece in map.village_layout:
-		_spawn_piece(piece, game.villages[piece.get("owner", 0)])
-	# Villages of the map nobody plays: ownerless, every hut and the town hall a ruin for good.
-	for a in map.abandoned:
-		for piece in a["pieces"]:
-			_spawn_piece(piece, null)
+	for i in map.villages.size():
+		var owner: Village = null if map.is_abandoned(i) else game.villages[i]
+		for piece: Dictionary in map.villages[i].get("buildings", []):
+			_spawn_piece(piece, owner)
 
 
+## Building `piece` of a village's `buildings` (at its top-left `position`),
+## for `owner` (null: a ruin).
 func _spawn_piece(piece: Dictionary, owner: Village) -> void:
 	var kind := StringName(str(piece["kind"]))
-	var b := BuildingData.find(kind).new_building()
+	var data := BuildingData.find(kind)
+	var b := data.new_building()
 	if b is StaticPiece:
 		b.flip = piece["flip"]
 	b.made_of = StringName(str(piece.get("material", "stone")))
@@ -372,7 +377,7 @@ func _spawn_piece(piece: Dictionary, owner: Village) -> void:
 		b.abandoned = true
 		if b is Hut:
 			(b as Hut).ruined = true
-	b.setup(game, kind, piece["tile"], true)
+	b.setup(game, kind, MapData.anchor_of(piece["position"], data.size), true)
 	if owner == null and b is TownHall:
 		b.set_devastated(true)  # (a ruin too: no last stand runs for it)
 	add_building(b)

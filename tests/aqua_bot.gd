@@ -86,7 +86,7 @@ func _blocked(m: MapData, t: Vector2i) -> bool:
 	if m.get_terrain(t) == MapData.Terrain.LAVA:
 		return true
 	for o in m.objects:
-		if Vector2(t).distance_to(Vector2(o["tile"])) < 3.0:
+		if Vector2(t).distance_to(Vector2(o["position"])) < 3.0:
 			return true
 	return false
 
@@ -696,12 +696,12 @@ func _test_waves() -> void:
 	check(not w._kinds(25, null).has("crab"), "the co-op extra brings no water monsters")
 	var out := []
 	for kind in ["leviathan", "crab", "goblin"]:
-		out.append(w._spec(kind, game.map.edge_spawns[0], 1.0, v))
+		out.append(w._spec(kind, game.map.land_spawns()[0], 1.0, v))
 	w._water_spawns(out, v)
 	# (The river fits a leviathan too, and has no water spawn: a deep tile of it far from the village stands in.)
 	var lev_at: Vector2i = out[0]["spawn"]
 	var from_lake := game.world.pathing.body_of(lev_at) == game.world.pathing.body_of(lake_mid)
-	check((w.aqua(v)["leviathan"] as Array).has(lev_at) and (lev_at == lake_mid or not from_lake) and out[2]["spawn"] == game.map.edge_spawns[0], "a leviathan comes from the water (the lake's water spawn, or deep in the river: %s), a goblin from the edge" % lev_at)
+	check((w.aqua(v)["leviathan"] as Array).has(lev_at) and (lev_at == lake_mid or not from_lake) and out[2]["spawn"] == game.map.land_spawns()[0], "a leviathan comes from the water (the lake's water spawn, or deep in the river: %s), a goblin from the edge" % lev_at)
 	# A wave with a leviathan ends only once it is dead, or once it has been
 	# left alone for AQUA_LEAVE_AFTER s: then it goes back into the deep.
 	w.scripted.append({"kinds": {"leviathan": 1}, "spawn": lake_mid})

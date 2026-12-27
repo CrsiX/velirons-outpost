@@ -189,6 +189,40 @@ static func query_problems(m: MapData) -> Array[String]:
 	return out
 
 
+## Where the map's own lists (MapData.spawns, the villages' buildings;
+## §15.1) disagree with the old fields LegacyMap makes them from: a village's
+## land spawns (those in its slice) are its home spawns, the water spawns
+## `water_spawns`, and every village piece is one building of the village, of
+## its kind, on the same tiles.
+static func list_problems(m: MapData) -> Array[String]:
+	var out: Array[String] = []
+	var water := m.spawn_tiles(MapData.SPAWN_WATER)
+	if not _same_tiles(water, m.water_spawns):
+		out.append("water spawns %s, not the old %s" % [str(water), str(m.water_spawns)])
+	for i in m.villages.size():
+		var v := m.villages[i]
+		var slice := int(v.get("slice", 0))
+		var land: Array[Vector2i] = []
+		land.assign(m.spawn_tiles(MapData.SPAWN_LAND).filter(func(t: Vector2i) -> bool: return m.slice_at(t) == slice))
+		var home: Array[Vector2i] = []
+		home.assign(v.get("home_spawns", []))
+		if not _same_tiles(land, home):
+			out.append("village %d: land spawns in its slice %s, its home spawns %s" % [i, str(land), str(home)])
+		var left: Array[Dictionary] = []
+		left.assign(v.get("buildings", []))
+		for p in m.village_pieces(i):
+			var tiles := MapData.piece_footprint(p)
+			var k := left.find_custom(func(b: Dictionary) -> bool:
+				return b["kind"] == p["kind"] and MapData.building_footprint(b) == tiles)
+			if k < 0:
+				out.append("village %d: no building for its %s at %s" % [i, p["kind"], str(p["tile"])])
+			else:
+				left.remove_at(k)
+		if not left.is_empty():
+			out.append("village %d: %d buildings without a piece" % [i, left.size()])
+	return out
+
+
 ## What `m`'s looks break (MapLooks; docs/map-model-design.md §2, §3.4), each
 ## problem once with its first tile: every art a tile is drawn with exists;
 ## a bridge (road over fluid that is no ford) has one look all along, the
@@ -332,6 +366,15 @@ static func _bridge_problems(m: MapData, start: Vector2i, seen: Dictionary) -> A
 ## Road over fluid on `t`.
 static func _crossing(m: MapData, t: Vector2i) -> bool:
 	return m.road_at(t) and m.fluid_at(t) != null
+
+
+## Whether `a` and `b` hold the same tiles, each as often.
+static func _same_tiles(a: Array[Vector2i], b: Array[Vector2i]) -> bool:
+	var x := a.duplicate()
+	var y := b.duplicate()
+	x.sort_custom(MapData.row_order)
+	y.sort_custom(MapData.row_order)
+	return x == y
 
 
 ## A ground whose `buildable` is `buildable`; &"" if there is none.

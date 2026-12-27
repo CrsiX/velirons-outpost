@@ -361,7 +361,7 @@ func _grove_tiles(r: ScenarioRunner) -> Array:
 func _food_spawn(r: ScenarioRunner) -> Vector2i:
 	var hall := Vector2(_hall_tile(r))
 	var best := Vector2i(-1, -1)
-	for t in r.game.map.edge_spawns:
+	for t in r.game.map.land_spawns():
 		if best.x < 0 or Vector2(t).distance_to(hall) > Vector2(best).distance_to(hall):
 			best = t
 	return best

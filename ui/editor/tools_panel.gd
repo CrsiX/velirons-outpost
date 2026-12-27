@@ -21,7 +21,7 @@ const TOOL_HINTS := {
 	"file": "While this tab is open the map isn't edited: click a tile, object or village to see it in the inspector, drag to pan.",
 	"village": "Click open land: a new village (the standard layout). Drag a village to move it. Delete removes the selected one.",
 	"piece": "Click a tile: the piece below goes there (for the selected or nearest village), of the material below. Flip turns a wall; Paint material gives a piece the material below; Erase removes a piece.",
-	"spawn": "Click a road tile at the map's edge: a spawn (for the selected village, or the one of its slice). Click one again to remove it.",
+	"spawn": "Click a road tile at the map's edge: a spawn (for the village of its slice). Click one again to remove it.",
 	"water": "Click deep water: a water spawn, where water monsters come from (crabs, sirens, leviathans, octopuses). Its body of water must fit one of them. Click one again to remove it.",
 	"object": "Click open land: a new object. Click one to select it, drag it to move it. Delete removes it.",
 	"volcano": "Click: a volcano (3x3) there, or remove the one there.",

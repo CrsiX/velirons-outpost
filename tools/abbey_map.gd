@@ -468,7 +468,7 @@ func _objects(kept: Array[Dictionary]) -> void:
 		var t: Vector2i = ISLAND + (ru[1] as Vector2i)
 		for q in Building.footprint(t, size):
 			m.set_terrain(q, MapTidy.ground(m, q))
-		var o := {"kind": "ruin", "tile": t, "size": size, "building": str(ru[0])}
+		var o := {"kind": "ruin", "position": t, "size": size, "building": str(ru[0])}
 		o["art"] = MapJson.object_art(o)
 		m.objects.append(o)
 	var index := {}
@@ -476,31 +476,31 @@ func _objects(kept: Array[Dictionary]) -> void:
 		var o := kept[i]
 		if o["kind"] == "camp" or not KEEP.has(o["kind"]):
 			continue
-		if not Building.footprint(o["tile"], int(o.get("size", 1))).all(_fits):
+		if not MapData.object_footprint(o).all(_fits):
 			continue
 		o.erase("slice")
 		if o["kind"] == "treasure":
 			o["guard"] = -1
 		index[i] = m.objects.size()
 		m.objects.append(o)
-		_trail(o["tile"])
+		_trail(o["position"])
 	for o in kept:
 		if o["kind"] != "camp" or not index.has(int(o["guards"])):
 			continue
-		if not _fits(o["tile"]):  # (moved next to its treasure)
-			var by: Vector2i = m.objects[int(index[int(o["guards"])])]["tile"]
+		if not _fits(o["position"]):  # (moved next to its treasure)
+			var by: Vector2i = m.objects[int(index[int(o["guards"])])]["position"]
 			var spot := Vector2i(-1, -1)
 			for d in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(2, 2), Vector2i(-2, -2), Vector2i(2, -2), Vector2i(-2, 2)]:
 				if spot.x < 0 and _fits(by + d):
 					spot = by + d
 			if spot.x < 0:
 				continue
-			o["tile"] = spot
+			o["position"] = spot
 		o.erase("slice")
 		o["guards"] = index[int(o["guards"])]
 		m.objects.append(o)
 		m.objects[int(o["guards"])]["guard"] = m.objects.size() - 1
-		_trail(o["tile"])
+		_trail(o["position"])
 
 
 ## An object can stay on `t`: land, off the roads, away from the village, the lake and the other objects.
@@ -511,13 +511,13 @@ func _fits(t: Vector2i) -> bool:
 		return false
 	if island_reach(t, LAND + ARM + Vector2(2.0, 2.0)) <= 1.0 or absf(t.x - river_x(t.y)) <= 4.0:
 		return false  # (round the island, or by the river)
-	return not m.objects.any(func(o: Dictionary) -> bool: return (o["tile"] as Vector2i).distance_to(t) < 2.0)
+	return not m.objects.any(func(o: Dictionary) -> bool: return (o["position"] as Vector2i).distance_to(t) < 2.0)
 
 
 func _treasure_at(t: Vector2i, size: int, kind: String, tier: int, reward: Dictionary) -> int:
 	for q in Building.footprint(t, size):
 		m.set_terrain(q, MapTidy.ground(m, q))
-	var o := {"kind": "treasure", "tile": t, "size": size, "treasure": kind, "tier": tier, "guard": -1, "reward": reward}
+	var o := {"kind": "treasure", "position": t, "size": size, "treasure": kind, "tier": tier, "guard": -1, "reward": reward}
 	o["art"] = MapJson.object_art(o)
 	m.objects.append(o)
 	return m.objects.size() - 1
@@ -525,7 +525,7 @@ func _treasure_at(t: Vector2i, size: int, kind: String, tier: int, reward: Dicti
 
 func _camp_at(ti: int, t: Vector2i, monsters: Array) -> void:
 	m.set_terrain(t, MapTidy.ground(m, t))
-	var o := {"kind": "camp", "tile": t, "size": 1, "tier": 3, "guards": ti, "monsters": monsters.duplicate()}
+	var o := {"kind": "camp", "position": t, "size": 1, "tier": 3, "guards": ti, "monsters": monsters.duplicate()}
 	o["art"] = MapJson.object_art(o)
 	m.objects.append(o)
 	m.objects[ti]["guard"] = m.objects.size() - 1
