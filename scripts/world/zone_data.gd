@@ -40,7 +40,9 @@ const STAND_IN := &"oak"
 ## What stands on its mountain tiles instead of peaks (the city's houses),
 ## drawn on its own ground; empty: peaks.
 @export var peaks: Array[String] = []
-## Look of a bridge in it (the look only; data/piece_materials/ has no say).
+## The bridge style the old crossings name for a bridge in it (MapData.crossings,
+## as map files of format 8 write them); a bridge is drawn in its ends'
+## ground's style (GroundData.bridge_style, MapLooks).
 @export var bridge_style := ""
 ## Its place in lists and its index in a map's zone layer.
 @export var order := 0

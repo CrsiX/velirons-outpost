@@ -5,9 +5,12 @@
 [resource]
 script = ExtResource("1_ground")
 display_name = "Cooled lava"
-has_mountain_art = true
+mountain_arts = Array[String](["mountain_0", "mountain_1", "mountain_2", "mountain_3"])
+mountain_arts_stand_in = true
 arts = Array[String](["tile_rock", "tile_rock"])
 variant_names = Array[String](["", "obsidian"])
 arts_stand_in = true
+road_art = "tile_road_ash"
 bridge_style = "charred"
+plan_color = Color(0.2431, 0.2275, 0.2196, 1)
 order = 16

@@ -6,7 +6,10 @@
 script = ExtResource("1_ground")
 display_name = "Grassland"
 fertility = 1.0
-has_mountain_art = true
+mountain_arts = Array[String](["mountain_0", "mountain_1", "mountain_2", "mountain_3"])
+mountain_arts_stand_in = true
 arts = Array[String](["tile_grass_0", "tile_grass_1", "tile_grass_2", "tile_grass_dark_0", "tile_grass_dark_1", "tile_forest_oak", "tile_forest"])
 variant_names = Array[String](["", "", "", "", "", "oak_floor", "pine_floor"])
+road_art = "tile_road"
 bridge_style = "stone"
+plan_color = Color(0.5608, 0.749, 0.3529, 1)

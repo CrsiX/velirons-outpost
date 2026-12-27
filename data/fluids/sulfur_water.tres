@@ -11,4 +11,6 @@ shallow_walk = 0.5
 shallow_arts = Array[String](["tile_shallow"])
 deep_arts = Array[String](["tile_water_0", "tile_water_1"])
 arts_stand_in = true
+shallow_plan_color = Color(0.6588, 0.7216, 0.4157, 1)
+deep_plan_color = Color(0.4157, 0.4784, 0.2275, 1)
 order = 2

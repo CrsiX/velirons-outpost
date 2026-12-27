@@ -7,5 +7,7 @@ script = ExtResource("1_ground")
 display_name = "Cinder"
 arts = Array[String](["tile_ash_1"])
 arts_stand_in = true
+road_art = "tile_road_ash"
 bridge_style = "charred"
+plan_color = Color(0.2902, 0.2745, 0.2667, 1)
 order = 19

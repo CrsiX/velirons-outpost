@@ -145,6 +145,11 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   one too, until 6g decides. What foresters, the item drops' "wooded" fallback and the balance
   bot's tree count take for a tree (`MapData.has_tree`: any stage, saplings and felled trees
   too, none of which a map holds yet) is settled with 6c.
+- **Decided 2026-12-27 (step 2e):** a bridge's look follows the ground at its ends
+  (`GroundData.bridge_style`), so the old pine woods' timber bridges become stone (grassland);
+  a bridge over lava follows its ends' ground too (no lava override). A road's look comes from
+  its ground (`GroundData.road_art`), with simple generated road tiles (`tools/gen_art.py`)
+  for the grounds whose road should look different from today's.
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config or in their table, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
@@ -185,20 +190,24 @@ Working notes for each step:
 - **The layers are made** by the generator, a map file, `from_bytes` and the editor's blank
   map; the game's own changes to the old fields write them too (`LegacyMap.refresh_tile`:
   `World.remove_tree`, `World.clear_decor`; the game has no other mutator of them). The map
-  editor's paints don't yet (5a): the editor, the generator and the map tools read the old
-  fields (`get_terrain`, `is_road`, `is_forest`, `zone`, the props..., and for moving
+  editor paints the old fields (5a) and fills the layers again from them after every edit,
+  stroke step and undo (`LegacyMap.fill` in `MapEditor._derive` and `_stroke_apply`), since its
+  views draw the layers; the editor's tools and checks, the generator and the map tools read the
+  old fields (`get_terrain`, `is_road`, `is_forest`, `zone`, the props..., and for moving
   `MapData.terrain_passable`, `terrain_water`, `terrain_deep`, `terrain_deep_water` and
-  `Pathing.label_water(m, true)`) until 2g / 5a. Game code reads the layers, but for what
-  later steps take over: drawing, `MapPlan`'s colours (tactical map, previews) and
-  `tools/map_shot` (2e); `MapData.volcanoes` (`near_crater`) and spawns (2f); a farm's soil
+  `Pathing.label_water(m, true)`) until 2g / 5a; the old crossings' arts are written but no
+  longer drawn. Game code and every drawing read the layers (`MapLooks`: the game's and the
+  editor's views, `MapPlan`, `tools/map_shot`), but for what later steps take over:
+  `MapData.volcanoes` (`near_crater`) and spawns (2f); a farm's soil
   (`Construction.placement_error`: desert terrain, `ZoneData.no_farms`) and its meadow bonus
   (`Farm.rate`, and the balance bot's farm score), which fertility replaces (6e, done before
   2g). For balance comparisons across 2d: the balance bot's tree count near a spot
   (`BalanceEconomy._trees_near`) no longer reads a wrapped tile of the map for a tile off its
   edge, so its camp scores at the map's edge changed slightly.
-  `MapData.from_bytes(bytes, false)` skips the layers where nothing reads them (the editor's
-  undo, `SaveGame.check`). `MapData.fords` is derived from the road, fluid and ground layers
-  (`derive_crossings`, run by `LegacyMap.fill`).
+  `MapData.from_bytes(bytes, false)` skips the layers where nothing reads them (`SaveGame.check`;
+  the editor's undo, which fills them in `_derive`). `MapData.fords` and `bridge_grounds` (a
+  bridge's look) are derived from the road, fluid and ground layers (`derive_crossings`, run by
+  `LegacyMap.fill`).
 - **Known noise, not regressions:** mapgen_bot prints `MAPGEN-FAIL coast p4 seed 40595 village 0
   has only 1 road links` (it predates this work; the bot still passes); some bots now and then
   print an ObjectDB leak warning at exit. If bots hang on parse errors after files were added or
@@ -236,6 +245,13 @@ Working notes for each step:
   kind's own rule comes from its data (`GroundData.only_under_fluid` / `only_under_depth` for
   coral, `no_fluid` for ice). Object placement (`OBJECT_PLACE`, `near` included) is printed
   by the bots, not asserted, until the generator spec (decision 2b).
+- **MapLooks** (`scripts/world/map_looks.gd`, step 2e) says how the layers are drawn, for
+  every drawer alike: the ground passes (base, grounds with a soft rim, roads), fluid, ford and
+  bridge arts, shores, and the sprites on a tile (structures, peaks, trees, low plants drawn as
+  sprites, decorations; charred on a ground that chars). A low plant drawn as a tile covers its
+  ground's art (the meadow); a mountain is its ground's mountain arts (or bare rock's,
+  `GroundData.under_mountains`) over bare rock; a road takes `GroundData.road_art` (a pass's
+  art between mountains); plan colours are `GroundData.plan_color` and `FluidData`'s by depth.
 - **MapJson** writes v9 only; it reads v9, and 1-8 through LegacyMap until the last step.
 
 ## Steps
@@ -324,7 +340,7 @@ Last steps
 
 ## Where the work stands
 
-Next step: **2e**. Start it only when the user says to go on.
+Next step: **2f**. Start it only when the user says to go on.
 
 Open, for 5a: what painting or repainting does for a kind whose every variant is named (the
 flower field: `PlantData.plain_variants()` is empty).
@@ -375,3 +391,9 @@ places it.
   balance bot), `plant_art_at` (a wrathwood's chance and look), `is_crossing`,
   `is_shallow_water`, `road_at` everywhere in game code; `tests/map_layer_rules.gd`
   `query_problems`, `buildable_cases`.
+- 2e Drawing reads the layers: `MapLooks` (ground passes, roads, bridges, sprites, the editor's
+  changed-tile diff) for the game, the editor and `tools/map_shot`; `GroundData.road_art` (four
+  generated road tiles), `soft_rim`, `plan_color`, `mountain_arts`, `under_mountains`;
+  `FluidData.glows` and plan colours; bridge looks from their ends' ground
+  (`MapData.bridge_ground_at`; `Config.LAVA_BRIDGE_STYLE` gone); `Config.PASS_MOUNTAINS`;
+  `tests/map_layer_rules.gd` `look_problems`.

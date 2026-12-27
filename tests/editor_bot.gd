@@ -206,10 +206,18 @@ func _roads() -> void:
 		ed._release(water)
 		m = ed.map
 		check(m.is_road(water) and m.crossings.has(water) and int(m.crossings[water][1]) == MapData.Terrain.WATER and str(m.crossings[water][0]).begins_with("bridge_"), "Road over deep water: a bridge")
+		# The views draw the layers: the edit reaches them at once.
+		var drawn := MapLooks.crossing_art(m, water)
+		check(m.is_crossing(water) and drawn.begins_with("bridge_"), "and the layers the views draw show the bridge")
 		ed.opts["road"] = "erase"
 		ed._press(water)
 		ed._release(water)
 		check(ed.map.get_terrain(water) == MapData.Terrain.WATER and not ed.map.crossings.has(water), "Erase: the water is back, no bridge")
+		check(not ed.map.road_at(water) and ed.map.is_water(water), "and in the layers too")
+		ed.undo()
+		check(ed.map.is_crossing(water), "Undo: the bridge is back in the layers")
+		ed.redo()
+		check(not ed.map.road_at(water), "Redo: gone again")
 	else:
 		check(false, "a water tile to bridge")
 	var a := _open_spot(ed.map.villages[0]["center"], 0, 8)

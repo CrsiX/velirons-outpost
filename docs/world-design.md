@@ -187,7 +187,7 @@ Values are in `config.gd`; this keeps the reasons.
   maps get lava rivers instead of water rivers (D6).
 - **Water** (D3, D11): lakes, rivers (scaled by type) and coast. Shallow
   water and swamp slow walking; enemies cross water only at fords and
-  bridges. Bridge looks depend on the zone and are look only.
+  bridges. Bridge looks depend on the ground at their ends and are look only.
 - **Farm bonuses** (D4): meadow (over half the farm on it) and a smaller one
   beside water, so placement matters.
 - **Map type and seed** (D7): choosable, shown in settings, typeable.

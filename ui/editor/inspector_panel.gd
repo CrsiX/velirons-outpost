@@ -170,8 +170,8 @@ func tile_text(t: Vector2i) -> String:
 		parts.append(str(m.props[t]))
 	if m.decor.has(t):
 		parts.append(str(m.decor[t]))
-	if m.crossings.has(t):
-		parts.append(str(m.crossings[t][0]))
+	if m.is_crossing(t):
+		parts.append(MapLooks.crossing_art(m, t))
 	if m.beaches.has(t):
 		parts.append("beach")
 	for p in m.village_layout:

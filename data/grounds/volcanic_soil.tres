@@ -8,5 +8,7 @@ display_name = "Volcanic soil"
 fertility = 0.5
 arts = Array[String](["tile_ash_0"])
 arts_stand_in = true
+road_art = "tile_road_ash"
 bridge_style = "charred"
+plan_color = Color(0.3529, 0.3098, 0.2706, 1)
 order = 18

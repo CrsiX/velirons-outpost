@@ -10,8 +10,8 @@ extends Node
 ## instead: that map is drawn (seed and map type are ignored).
 ##
 ## "plan" (default): a flat top-down plan (one coloured square per tile:
-## roads, forest, desert, mountains, villages, spawns), `scale` pixels per
-## tile. "iso": the isometric picture, `scale` x the game at 100 % zoom.
+## MapPlan's colours, villages, spawns), `scale` pixels per tile. "iso": the
+## isometric picture, `scale` x the game at 100 % zoom.
 ##
 ## (A scene, not a --script: config.gd needs the autoloads.)
 ##
@@ -131,74 +131,41 @@ func _render(m: MapData) -> void:
 	var size := Vector2i((Vector2(right - left, bottom - top) * _scale).ceil())
 	_img = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	_img.fill(Color("1a1410"))
-	# Ground, like GroundLayer: base, then sand, then roads (soft rims overlap);
-	# then water and lava (WaterLayer), then fords, bridges and shore foam.
-	for layer in 6:
+	# Ground, like GroundLayer: its passes (MapLooks.ground_arts); then
+	# fluids (WaterLayer), then fords, bridges and shore foam.
+	for layer in MapLooks.PASSES + 3:
 		for s in range(0, n * 2 - 1):
 			for x in range(maxi(0, s - n + 1), mini(s, n - 1) + 1):
 				var t := Vector2i(x, s - x)
-				var v := m.get_terrain(t)
-				var under := int(m.crossings[t][1]) if m.crossings.has(t) else v
-				var h := posmod(t.x * 7 + t.y * 13 + (t.x * t.y) % 5, 3)
 				var w := Iso.tile_to_world(t)
-				var zone := m.zone_data(t)
-				match layer:
-					0:
-						if v == MapData.Terrain.MOUNTAIN:
-							_blit_centered("tile_rock", w)
-						elif v == MapData.Terrain.FOREST and zone.forest_floor != "":
-							_blit_centered(zone.forest_floor, w)
-						elif m.zone(t) == "steppe" or m.beaches.has(t):
-							_blit_centered("tile_meadow_%d" % h, w)
-						else:
-							_blit_centered(zone.ground[h % zone.ground.size()], w)
-					1:
-						if m.beaches.has(t) and v != MapData.Terrain.ROAD:
-							_blit_centered("tile_sand", w)
-						elif m.zone(t) == "steppe" and not m.terrain_water(t):
-							_blit_centered("tile_desert_%d" % (h % 2), w)
-					2:
-						if v == MapData.Terrain.ROAD and not m.crossings.has(t):
-							var rocky := 0
-							for nb in MapData.neighbors4(t):
-								if m.is_mountain(nb):
-									rocky += 1
-							_blit_centered("tile_road_pass" if rocky >= 2 else "tile_road", w)
-					3:
-						if under == MapData.Terrain.WATER:
-							_blit_centered("tile_water_%d" % ((t.x * 3 + t.y) % 2), w)
-						elif under == MapData.Terrain.SHALLOW:
-							_blit_centered("tile_shallow", w)
-						elif under == MapData.Terrain.LAVA:
-							_blit_centered("tile_lava", w)
-					4:
-						if m.crossings.has(t):
-							var art: String = m.crossings[t][0]
-							if art == "tile_ford":
-								_blit_centered(art, w)
-							else:
-								_blit_anchored(art, w)
-					5:
-						if not m.terrain_water(t) and v != MapData.Terrain.LAVA and not m.crossings.has(t):
-							for e in GroundLayer.foam_edges(m, t):
-								_line(_px(e[0]), _px(e[1]), GroundLayer.FOAM, maxf(1.0, 2.4 * _scale))
+				if layer < MapLooks.PASSES:
+					var art := MapLooks.ground_arts(m, t)[layer]
+					if art != "":
+						_blit_centered(art, w)
+				elif layer == MapLooks.PASSES:
+					var art := MapLooks.fluid_art(m, t)
+					if art != "":
+						_blit_centered(art, w)
+				elif layer == MapLooks.PASSES + 1:
+					var art := MapLooks.crossing_art(m, t)
+					if art == MapLooks.FORD_ART:
+						_blit_centered(art, w)
+					elif art != "":
+						_blit_anchored(art, w)
+				elif MapLooks.is_shore(m, t):
+					for e in GroundLayer.foam_edges(m, t):
+						_line(_px(e[0]), _px(e[1]), GroundLayer.FOAM, maxf(1.0, 2.4 * _scale))
 	_tint_villages(m)
-	# Objects back to front (the game y-sorts them): props, village pieces.
+	# Objects back to front (the game y-sorts them): what stands on the tiles
+	# (MapLooks.sprites), village pieces.
 	var objs: Array = []  # [world y, art, world pos, flip]
-	for t: Vector2i in m.props:
-		var hh := absi(hash(t))
-		var pos := Iso.tile_to_world(t)
-		if m.is_mountain(t):
-			pos += Vector2((hh % 9) - 4, 0)
-		else:
-			pos += Vector2((hh % 11) - 5, ((hh / 11) % 7) - 3)
-		if m.props[t] == "volcano":
-			pos = Iso.tile_to_world(t)
-			objs.append([pos.y + 0.02, "volcano_smoke", pos + Vector2(0, -float(Art.info("volcano").get("crater", 200.0))), false])
-		objs.append([pos.y, m.props[t], pos, false])
-	for t: Vector2i in m.decor:
-		var pos := Iso.tile_to_world(t)
-		objs.append([pos.y, m.decor[t], pos, absi(hash(t)) % 2 == 0])
+	for y in n:
+		for x in n:
+			for look in MapLooks.sprites(m, Vector2i(x, y)):
+				objs.append([look.position.y, look.art, look.position, look.flip])
+				if Art.info(look.art).has("crater"):
+					var smoke := look.position + Vector2(0, -float(Art.info(look.art)["crater"]))
+					objs.append([look.position.y + 0.02, "volcano_smoke", smoke, false])
 	for o in m.objects:
 		var pos := Building.anchor_world(o["tile"], o.get("size", 1))
 		objs.append([pos.y, o["art"], pos, false])
@@ -216,31 +183,17 @@ func _render(m: MapData) -> void:
 	_mark_spawns(m)
 
 
-const ZONE_COLORS := MapPlan.ZONE_COLORS
 const OBJECT_COLORS := MapPlan.OBJECT_COLORS
 
 
-## Top-down plan, `px` pixels per tile: zones (trees darker), water, mountains,
-## roads, bridges and fords, villages, spawns, objects and slice borders.
+## Top-down plan, `px` pixels per tile: the map's plan colours
+## (MapPlan.ground_color), villages, spawns, objects and slice borders.
 func _plan(m: MapData, px: int) -> void:
 	_img = Image.create(m.size * px, m.size * px, false, Image.FORMAT_RGBA8)
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
-			var c: Color = ZONE_COLORS[m.zone(t)]
-			match m.get_terrain(t):
-				MapData.Terrain.FOREST: c = c.darkened(0.45)
-				MapData.Terrain.ROAD: c = Color("f2e2b0")
-				MapData.Terrain.MOUNTAIN: c = Color("8a837c")
-				MapData.Terrain.WATER: c = Color("2f5f8f")
-				MapData.Terrain.SHALLOW: c = Color("6fa3c8")
-				MapData.Terrain.LAVA: c = Color("ff5a1a")
-			if m.beaches.has(t) and not m.is_road(t) and not m.terrain_water(t):
-				c = Color("efe0a8")
-			if m.crossings.has(t):
-				c = Color("9ad0e8") if m.crossings[t][0] == "tile_ford" else Color("8a5a2b")
-			if m.decor.has(t):
-				c = c.darkened(0.15)
+			var c := MapPlan.ground_color(m, t)
 			var vid := m.village_at(t) if m.in_village(t) else -1
 			if vid >= 0:
 				c = Config.VILLAGE_COLORS[vid % Config.VILLAGE_COLORS.size()]
@@ -249,9 +202,6 @@ func _plan(m: MapData, px: int) -> void:
 			if (m.in_bounds(right) and m.slice_of[m.index(right)] != m.slice_of[m.index(t)]) or (m.in_bounds(down) and m.slice_of[m.index(down)] != m.slice_of[m.index(t)]):
 				c = c.lerp(Color.BLACK, 0.35)
 			_img.fill_rect(Rect2i(x * px, y * px, px, px), c)
-	for v in m.volcanoes:
-		_img.fill_rect(Rect2i((v.x - 1) * px, (v.y - 1) * px, px * 3, px * 3), Color("5a1a10"))
-		_img.fill_rect(Rect2i(v.x * px, v.y * px, px, px), Color("ff7a1a"))
 	for o in m.objects:
 		var t: Vector2i = o["tile"]
 		var sz: int = o.get("size", 1)

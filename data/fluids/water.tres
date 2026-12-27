@@ -12,3 +12,5 @@ shallow_passable = true
 shallow_walk = 0.5
 shallow_arts = Array[String](["tile_shallow"])
 deep_arts = Array[String](["tile_water_0", "tile_water_1"])
+shallow_plan_color = Color(0.4353, 0.6392, 0.7843, 1)
+deep_plan_color = Color(0.1843, 0.3725, 0.5608, 1)

@@ -7,11 +7,13 @@ extends Resource
 ## data/grounds/<id>.tres: the numbers of every table are in data/, single
 ## tunable values in config.gd. Never written at runtime.
 ##
-## Moving reads it (MapData.is_passable, walk_factor, fords); the rest of the
-## map still works through zones (ZoneData) until the layered map model is
-## built (docs/TODO-map-model-plan.md).
+## Moving reads it (MapData.is_passable, walk_factor, fords), and the map is
+## drawn from it (MapLooks: its arts, road, bridge and mountain looks, its plan
+## colour); a farm's soil still comes from zones (ZoneData) until fertility
+## (docs/TODO-map-model-plan.md 6e).
 
 static var _table: DataTable
+static var _mountain_rock: GroundData
 static var _by_index: Array[GroundData] = []
 static var _keys: Array[String] = []
 
@@ -26,9 +28,17 @@ static var _keys: Array[String] = []
 @export var walk := 1.0
 ## A firm bed: shallow fluid over it (not lava) can be forded (§2).
 @export var firm_bed := false
-## A mountain on it has mountain art of its own; otherwise a mountain on it is
-## drawn as bare rock (§3.1).
-@export var has_mountain_art := false
+## The peaks a mountain on it is drawn with (sprites, one picked per tile);
+## empty when it has no mountain art of its own: a mountain on it is then drawn
+## as the mountain rock's (§3.1, mountain_rock).
+@export var mountain_arts: Array[String] = []
+## Its mountain arts are stand-ins: the nearest existing art, borrowed until it
+## has mountain art of its own.
+@export var mountain_arts_stand_in := false
+## The mountain rock (exactly one ground, bare rock): drawn under every
+## mountain's peaks, and its peaks stand in for a ground without mountain art
+## of its own (§3.1, mountain_rock).
+@export var under_mountains := false
 ## Slippery underfoot: units slide on it (only ice, §12.3). Not used yet.
 @export var slippery := false
 ## On a slippery ground a unit that doesn't fly has momentum (§12.3): from
@@ -54,7 +64,7 @@ static var _keys: Array[String] = []
 @export var no_fluid := false
 ## Chars what stands on it: a kind with a charred look (`charred_arts` of a
 ## structure, a decoration, a tree's dead and felled stages) is drawn charred on
-## it (§4.2, §5, §5.1: ash). Not drawn yet.
+## it (§4.2, §5, §5.1: ash).
 @export var chars := false
 ## The tile art of each variant, in variant order: its length is the number of
 ## variants (a higher variant number wraps round, §2).
@@ -68,9 +78,19 @@ static var _keys: Array[String] = []
 ## Some or all of its arts are stand-ins: the nearest existing art, borrowed
 ## until the kind (or a named variant of it) has art of its own.
 @export var arts_stand_in := false
+## Its arts have a soft rim that reaches over the neighbouring tiles (sand into
+## grassland): drawn after the grounds without one, so the rim lies on them.
+@export var soft_rim := false
+## The art a road on it is drawn with (a sand track, a cobbled street); a road
+## through a mountain pass is drawn as one (MapLooks).
+@export var road_art := ""
 ## Look of a bridge whose ends stand on it ("stone": the bridge_stone_x / _y
-## arts; the look only).
+## arts; the look only; MapData.bridge_grounds says which ground a bridge's
+## ends give it).
 @export var bridge_style := ""
+## Its colour in the map's plan (the editor's 2D view, the tactical map, map
+## previews; MapPlan).
+@export var plan_color := Color.TRANSPARENT
 ## Its place in lists and its index in a map's ground layer.
 @export var order := 0
 
@@ -122,6 +142,20 @@ static func at(i: int) -> GroundData:
 static func index_of(id: String) -> int:
 	table()
 	return _keys.find(id)
+
+
+## The mountain rock (`under_mountains`).
+static func mountain_rock() -> GroundData:
+	if _mountain_rock == null:
+		for id in ids():
+			if find(id).under_mountains:
+				_mountain_rock = find(id)
+	return _mountain_rock
+
+
+## A mountain on it has mountain art of its own (§3.1).
+func has_mountain_art() -> bool:
+	return not mountain_arts.is_empty()
 
 
 ## How many variants it has.

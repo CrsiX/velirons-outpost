@@ -9,8 +9,7 @@ extends Resource
 ## runtime.
 ##
 ## The game reads it through the map's layers (MapData.is_passable,
-## walk_factor, has_tree, buildable_at); the map is drawn from its old props
-## until docs/TODO-map-model-plan.md 2e.
+## walk_factor, has_tree, buildable_at) and draws it (MapLooks).
 ## A species has one chop time (`chop_time`; §2: a variant never changes
 ## behaviour), scaled per stage (stage_chop_time, World.tree_chop_time).
 ##

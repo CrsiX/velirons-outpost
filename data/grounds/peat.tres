@@ -8,5 +8,7 @@ display_name = "Peat"
 fertility = 0.3
 arts = Array[String](["tile_swamp_1", "tile_swamp_0"])
 arts_stand_in = true
+road_art = "tile_road"
 bridge_style = "stilts"
+plan_color = Color(0.3059, 0.2902, 0.2, 1)
 order = 5

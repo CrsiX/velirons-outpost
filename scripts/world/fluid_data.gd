@@ -6,9 +6,8 @@ extends Resource
 ## and code name. Values in data/fluids/<id>.tres: the numbers of every table
 ## are in data/, single tunable values in config.gd. Never written at runtime.
 ##
-## Moving reads it (MapData.is_passable, walk_factor, the water queries);
-## the rest of the map still works through its terrain until the layered map
-## model is built (docs/TODO-map-model-plan.md).
+## Moving reads it (MapData.is_passable, walk_factor, the water queries), and
+## the map is drawn from it (WaterLayer, MapPlan).
 
 ## The depths every fluid has, as map files write them. Code passes a depth
 ## as its index here (0 shallow, 1 deep), the way a packed fluid layer holds it.
@@ -51,6 +50,12 @@ static var _keys: Array[String] = []
 ## Its arts are stand-ins: the nearest existing art, borrowed until the kind
 ## has art of its own.
 @export var arts_stand_in := false
+## Drawn glowing (lava's slow glow, lava_material) instead of with the water's
+## shimmer (WaterLayer).
+@export var glows := false
+## Its colour in the map's plan at each depth (MapPlan).
+@export var shallow_plan_color := Color.TRANSPARENT
+@export var deep_plan_color := Color.TRANSPARENT
 ## Its place in lists and its index in a map's fluid layer.
 @export var order := 0
 
@@ -125,6 +130,12 @@ func has_monsters(depth: int) -> bool:
 func arts(depth: int) -> Array[String]:
 	_check_depth(depth)
 	return shallow_arts if depth == SHALLOW else deep_arts
+
+
+## Its colour in the map's plan at depth index `depth` (see DEPTHS).
+func plan_color(depth: int) -> Color:
+	_check_depth(depth)
+	return shallow_plan_color if depth == SHALLOW else deep_plan_color
 
 
 func _check_depth(depth: int) -> void:

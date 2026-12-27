@@ -243,6 +243,8 @@ func _builtin_layers() -> void:
 		var asked := LayerRules.query_problems(m)
 		var same := "building, trees, roads and crossings read from the layers as from the old fields"
 		check(asked.is_empty(), "%s: %s (%s)" % [f, same, "; ".join(asked)])
+		var looks := LayerRules.look_problems(m)
+		check(looks.is_empty(), "%s: drawn from the layers, bridges in their ends' look (%s)" % [f, "; ".join(looks)])
 	check(read > 0, "the built-in maps are there (%d read)" % read)
 
 

@@ -18,6 +18,7 @@ const REPORTED_RULES: Array[StringName] = [MapModelChecks.OBJECT_PLACE]
 const LAYER_NAMES: Array[String] = [
 	"levels", "grounds", "ground_variants", "plants", "plant_stages", "plant_variants", "fluids",
 	"fluid_depths", "structures", "structure_variants", "roads", "decorations", "decoration_variants", "fords",
+	"bridge_grounds",
 ]
 ## How many tiles of each kind of old tree or decoration refresh_problems
 ## changes.
@@ -29,7 +30,7 @@ static func layers_of(m: MapData) -> Array[PackedByteArray]:
 	return [
 		m.levels, m.grounds, m.ground_variants, m.plants, m.plant_stages, m.plant_variants, m.fluids,
 		m.fluid_depths, m.structures, m.structure_variants, m.roads, m.decorations, m.decoration_variants,
-		m.fords,
+		m.fords, m.bridge_grounds,
 	]
 
 
@@ -188,6 +189,41 @@ static func query_problems(m: MapData) -> Array[String]:
 	return out
 
 
+## What `m`'s looks break (MapLooks; docs/map-model-design.md §2, §3.4), each
+## problem once with its first tile: every art a tile is drawn with exists;
+## a bridge (road over fluid that is no ford) has one look all along, the
+## bridge style of the ground at one of its ends (a road tile off the fluid
+## beside it), and nothing else has a bridge look.
+static func look_problems(m: MapData) -> Array[String]:
+	var first := {}
+	var seen := {}
+	for y in m.size:
+		for x in m.size:
+			var t := Vector2i(x, y)
+			var problems: Array[String] = []
+			var arts: Array[String] = []
+			arts.assign(MapLooks.ground_arts(m, t))
+			arts.append(MapLooks.fluid_art(m, t))
+			arts.append(MapLooks.crossing_art(m, t))
+			for look in MapLooks.sprites(m, t):
+				arts.append(look.art)
+			for art in arts:
+				if art != "" and not ArtManifest.SPRITES.has(art):
+					problems.append("drawn with an art that doesn't exist (%s)" % art)
+			var bridge := _crossing(m, t) and not m.crossing_is_ford(t)
+			if (m.bridge_ground_at(t) != null) != bridge:
+				problems.append("a bridge look off a bridge, or a bridge without one")
+			elif bridge and not seen.has(t):
+				problems.append_array(_bridge_problems(m, t, seen))
+			for p in problems:
+				if not first.has(p):
+					first[p] = t
+	var out: Array[String] = []
+	for p: String in first:
+		out.append("%s (first at %s)" % [p, str(first[p])])
+	return out
+
+
 ## MapData.buildable_at on a small hand-built map, by what each kind's data
 ## says: [passed (bool), what it checks]. The ground and kinds are picked by
 ## their fields, never by id.
@@ -265,6 +301,31 @@ static func _tile_movement_problems(m: MapData, t: Vector2i) -> Array[String]:
 	for nb in [t + Vector2i.RIGHT, t + Vector2i.DOWN]:
 		if _crossing(m, nb) and m.crossing_is_ford(nb) != ford:
 			out.append("a crossing half ford, half bridge")
+	return out
+
+
+## The bridge through `start`'s problems (look_problems); its tiles go into
+## `seen`.
+static func _bridge_problems(m: MapData, start: Vector2i, seen: Dictionary) -> Array[String]:
+	var look := m.bridge_ground_at(start)
+	var ends: Array[GroundData] = []
+	var run: Array[Vector2i] = [start]
+	seen[start] = true
+	var out: Array[String] = []
+	while not run.is_empty():
+		var t: Vector2i = run.pop_back()
+		if m.bridge_ground_at(t) != look:
+			out.append("a bridge with two looks")
+		for nb in MapData.neighbors4(t):
+			if not m.road_at(nb) or seen.has(nb):
+				continue
+			if m.fluid_at(nb) == null:
+				ends.append(m.ground_at(nb))
+			else:
+				seen[nb] = true
+				run.append(nb)
+	if not ends.is_empty() and look not in ends:
+		out.append("a bridge not in the look of its ends' ground")
 	return out
 
 

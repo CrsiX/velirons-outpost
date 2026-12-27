@@ -10,8 +10,8 @@ extends Resource
 ## Values in data/decorations/<id>.tres: the numbers of every table are in
 ## data/, single tunable values in config.gd. Never written at runtime.
 ##
-## Not used by the map yet: the map still works through zones (ZoneData) and
-## its props until the layered map model is built (docs/TODO-map-model-plan.md).
+## The map is drawn from it (MapLooks.sprites: a sprite on its tile, its
+## charred look on a ground that chars).
 
 static var _table: DataTable
 static var _by_index: Array[DecorationData] = []

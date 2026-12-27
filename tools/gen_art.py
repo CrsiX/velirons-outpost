@@ -39,7 +39,7 @@ from art.props import (
     tent_small, wreck,
 )
 from art.terrain import (
-    mountain, tile_cobble, tile_desert, tile_forest, tile_grass, tile_road, tile_rock,
+    mountain, road_tiles, tile_cobble, tile_desert, tile_forest, tile_grass, tile_road, tile_rock,
     tile_village_path,
 )
 from art.trees import tree_dead, tree_oak, tree_pine, tree_spruce
@@ -66,6 +66,7 @@ def main():
         tile_grass(i)
     tile_forest()
     tile_road()
+    road_tiles()
     tile_desert(0)
     tile_desert(1)
     tile_rock()

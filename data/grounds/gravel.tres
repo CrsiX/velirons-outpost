@@ -9,5 +9,7 @@ firm_bed = true
 arts = Array[String](["tile_rock", "tile_rock"])
 variant_names = Array[String](["", "shingle"])
 arts_stand_in = true
+road_art = "tile_road"
 bridge_style = "timber"
+plan_color = Color(0.6039, 0.5843, 0.549, 1)
 order = 10

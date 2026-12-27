@@ -9,7 +9,9 @@ Part of the world design; index in world-design.md.
 
 The zone is a per-tile value next to the terrain. **Terrain** says what a
 tile does (walkable, buildable, road, water, mountain); **zone** says how it
-looks and what grows there. Values live in `data/zones/` (`ZoneData`, one file per zone; its `order` is
+looks and what grows there. The map is drawn from the map model's layers
+(`MapLooks`), which `LegacyMap` makes from terrain and zones, so a zone's look
+is its ground's and plants' (docs/map-model-design.md §15.2). Values live in `data/zones/` (`ZoneData`, one file per zone; its `order` is
 the zone's index in a map's zone layer, so it never changes for a zone). The intent of each:
 
 | Zone | Where | What it is for |
@@ -107,10 +109,12 @@ water (§4.1).
   slowing like shallow water, only where every tile of it is shallow on a firm
   bed (`GroundData.firm_bed`) and the fluid doesn't burn; otherwise it is a
   bridge all the way, walked at full speed. So most of the generator's fords
-  (river banks on grassland) are bridges in play; they are drawn as fords
-  until rendering reads the layers.
-- Bridges are always man-made; the zone around them changes only the look
-  (`ZoneData.bridge_style`), never the behaviour.
+  (river banks on grassland) are bridges, in play and on screen.
+- Bridges are always man-made; the ground at a bridge's ends gives its look
+  (`GroundData.bridge_style`, through `MapData.bridge_grounds`; one look along
+  the whole bridge, over lava too), never the behaviour. A road's own look
+  comes from its ground too (`GroundData.road_art`: a sand track on sand, a
+  cobbled street on cobbles), a rocky pass between mountains (`MapLooks`).
 
 ### 6.4 Coast (map type Coast)
 
@@ -166,5 +170,6 @@ on a range's outer edge (world-objects-design.md §9.6).
   mountains under it keep their terrain. Nothing can be built near the crater.
 - **Lava rivers** (Volcanic only, instead of water rivers) run from each
   volcano toward the nearest edge, stopping at a mountain. Lava is impassable
-  and glows, roads cross it on charred bridges, and it counts as ash land.
+  and glows, roads cross it on bridges in the look of their ends' ground
+  (charred in ash land), and it counts as ash land.
 - **No eruptions:** volcanoes are scenery and obstacles.

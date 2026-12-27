@@ -7,5 +7,7 @@ script = ExtResource("1_ground")
 display_name = "Flagstones"
 arts = Array[String](["tile_cobble_2", "tile_cobble_1", "tile_cobble_0"])
 arts_stand_in = true
+road_art = "tile_road_cobbles"
 bridge_style = "stone"
+plan_color = Color(0.6431, 0.6118, 0.5569, 1)
 order = 24

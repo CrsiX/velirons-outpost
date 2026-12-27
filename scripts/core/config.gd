@@ -319,8 +319,6 @@ const MOUNTAIN_SHARE := Vector2(0.05, 0.08)  # of the map, x the type's "mountai
 const VOLCANO_ASH_RADIUS := 6.0
 const VOLCANO_NO_BUILD := 3.0  # tiles from the crater's centre tile
 const VOLCANO_SLICE_DIST := 26.0  # from every slice centre (villages keep VILLAGE_VOLCANO_DIST)
-## Look of a bridge over lava, whatever the zone (a zone's own is ZoneData.bridge_style).
-const LAVA_BRIDGE_STYLE := "charred"
 ## Tries with the next seed when a generated map fails its checks.
 const MAP_TRIES := 5
 ## The start screen (docs/ui-design.md §2a, LoadingScreen), in real seconds:
@@ -608,6 +606,9 @@ const CHASM_BRIDGE_MAX_SPAN := 2
 ## (docs/map-model-design.md §2): the noise's frequency, in 1 / tiles, so a
 ## patch is some 1 / this tiles across (LegacyMap).
 const VARIANT_NOISE_FREQUENCY := 0.15
+## A road with at least this many of its four sides on mountains is drawn as a
+## pass between them (MapLooks.PASS_ART).
+const PASS_MOUNTAINS := 2
 const GATHERER_CAPACITY := 6  # corpses carried per trip
 const GATHERER_LOOT_TIME := 1.0  # seconds per corpse
 const GATHERER_REST := 3.0

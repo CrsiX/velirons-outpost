@@ -281,7 +281,7 @@ func _extend_road(m: MapData, t: Vector2i, dir: Vector2i) -> Vector2i:
 		at += dir
 		var v := m.get_terrain(at)
 		if v == MapData.Terrain.WATER or v == MapData.Terrain.LAVA:
-			var style := "charred" if v == MapData.Terrain.LAVA else m.zone_data(at).bridge_style
+			var style := m.zone_data(at).bridge_style
 			m.crossings[at] = ["bridge_%s_%s" % [style, "x" if dir.x != 0 else "y"], v]
 		elif v == MapData.Terrain.SHALLOW:
 			m.crossings[at] = ["tile_ford", v]

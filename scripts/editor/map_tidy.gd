@@ -109,8 +109,6 @@ static func set_crossing(m: MapData, t: Vector2i, under: int) -> void:
 		m.crossings[t] = ["tile_ford", under]
 		return
 	var style := m.zone_data(t).bridge_style
-	if under == MapData.Terrain.LAVA:
-		style = Config.LAVA_BRIDGE_STYLE
 	var along_x := m.is_road(t + Vector2i.LEFT) or m.is_road(t + Vector2i.RIGHT)
 	var along_y := m.is_road(t + Vector2i.UP) or m.is_road(t + Vector2i.DOWN)
 	m.crossings[t] = ["bridge_%s_%s" % [style, "y" if along_y and not along_x else "x"], under]

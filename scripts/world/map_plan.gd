@@ -1,10 +1,14 @@
 class_name MapPlan
 extends RefCounted
-## The top-down plan of a map: one colour per tile (zone, trees darker, water,
-## mountains, lava, roads, bridges and fords, beaches, village pieces), as an
-## Image with one pixel per tile. Used by the map editor's 2D view, the map
-## previews (map picker, lobby) and tools/map_shot's plans.
+## The top-down plan of a map, from its layers: one colour per tile (its
+## ground's, GroundData.plan_color; trees darker; fluids at their depth,
+## FluidData's plan colours; mountains, structures, a volcano's crater, roads,
+## bridges and fords, village pieces), as an Image with one pixel per tile.
+## Used by the map editor's 2D view, the tactical map, the map previews (map
+## picker, lobby) and tools/map_shot's plans.
 
+## The map editor's zone overlay (it paints zones until
+## docs/TODO-map-model-plan.md 5a).
 const ZONE_COLORS := {
 	"meadow": Color("8fbf5a"), "oak": Color("6f9a48"), "pine": Color("4f7a3a"), "heath": Color("8a7a52"),
 	"steppe": Color("cdb27a"), "swamp": Color("5d6b3c"), "ash": Color("77736d"),
@@ -15,11 +19,8 @@ const OBJECT_COLORS := {
 	"lair": Color("1b1411"), "mine": Color("ff8a1f"),
 }
 const ROAD := Color("f2e2b0")
+## A mountain's tiles, and any structure's (a city's houses, a volcano's flanks).
 const MOUNTAIN := Color("8a837c")
-const WATER := Color("2f5f8f")
-const SHALLOW := Color("6fa3c8")
-const LAVA := Color("ff5a1a")
-const BEACH := Color("efe0a8")
 const FORD := Color("9ad0e8")
 const BRIDGE := Color("8a5a2b")
 const CRATER := Color("ff7a1a")
@@ -28,22 +29,23 @@ const SPAWN := Color("e0303a")
 
 ## The ground colour of tile `t` (no pieces, objects or spawns).
 static func ground_color(m: MapData, t: Vector2i) -> Color:
-	var c: Color = ZONE_COLORS[m.zone(t)]
-	match m.get_terrain(t):
-		MapData.Terrain.FOREST: c = c.darkened(0.45)
-		MapData.Terrain.DESERT: c = c.lightened(0.12)
-		MapData.Terrain.ROAD: c = ROAD
-		MapData.Terrain.MOUNTAIN: c = MOUNTAIN
-		MapData.Terrain.WATER: c = WATER
-		MapData.Terrain.SHALLOW: c = SHALLOW
-		MapData.Terrain.LAVA: c = LAVA
-	if m.beaches.has(t) and not m.is_road(t) and not m.terrain_water(t):
-		c = BEACH
-	if m.crossings.has(t):
-		c = FORD if m.crossings[t][0] == "tile_ford" else BRIDGE
-	if m.props.get(t, "") == "volcano":
-		c = CRATER
-	if m.decor.has(t):
+	var c := m.ground_at(t).plan_color
+	var fluid := m.fluid_at(t)
+	var structure := m.structure_at(t)
+	if m.has_blocking_tree(t):
+		c = c.darkened(0.45)
+	if m.road_at(t):
+		c = ROAD
+	if m.level_at(t) >= 2:
+		c = MOUNTAIN
+	if fluid:
+		c = fluid.plan_color(m.fluid_depth_at(t))
+	if m.is_crossing(t):
+		c = FORD if m.crossing_is_ford(t) else BRIDGE
+	if structure:
+		c = CRATER if _is_crater(m, t, structure) else MOUNTAIN
+	var plant := m.plant_at(t)
+	if m.decoration_at(t) or (plant and not plant.is_tree and not plant.drawn_as_tile):
 		c = c.darkened(0.15)
 	return c
 
@@ -98,3 +100,10 @@ static func preview(m: MapData, px: int, explored: PackedByteArray = PackedByteA
 	if px > 1:
 		img.resize(m.size * px, m.size * px, Image.INTERPOLATE_NEAREST)
 	return img
+
+
+## Whether `t` is the centre tile of a structure whose art has a crater (a
+## volcano's, its manifest's `crater`).
+static func _is_crater(m: MapData, t: Vector2i, structure: StructureData) -> bool:
+	var centre := MapLooks.structure_origin(m, t) + (structure.footprint - Vector2i.ONE) / 2
+	return t == centre and Art.info(structure.art(m.structure_variant_at(t))).has("crater")

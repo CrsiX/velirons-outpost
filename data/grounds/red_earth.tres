@@ -6,8 +6,12 @@
 script = ExtResource("1_ground")
 display_name = "Red earth"
 fertility = 0.7
-has_mountain_art = true
+mountain_arts = Array[String](["mountain_0", "mountain_1", "mountain_2", "mountain_3"])
+mountain_arts_stand_in = true
 arts = Array[String](["tile_desert_1", "tile_desert_0"])
 arts_stand_in = true
+soft_rim = true
+road_art = "tile_road"
 bridge_style = "rope"
+plan_color = Color(0.6902, 0.3922, 0.2353, 1)
 order = 8

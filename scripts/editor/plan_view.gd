@@ -26,14 +26,12 @@ func setup(m: MapData, overlays: Array) -> void:
 	queue_redraw()
 
 
-func refresh_tiles(tiles: Array) -> void:
+## `tiles` (MapLooks.changed_tiles: where the looks may differ after an edit)
+## coloured again.
+func refresh_tiles(tiles: Array[Vector2i]) -> void:
 	var pieces := MapTidy.piece_tiles(map)
-	for t: Vector2i in tiles:
-		for dy in range(-1, 2):
-			for dx in range(-1, 2):
-				var p := t + Vector2i(dx, dy)
-				if map.in_bounds(p):
-					_img.set_pixelv(p, MapPlan.tile_color(map, p, pieces))
+	for t in tiles:
+		_img.set_pixelv(t, MapPlan.tile_color(map, t, pieces))
 	_tex.update(_img)
 
 

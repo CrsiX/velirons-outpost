@@ -10,4 +10,7 @@ burns = true
 burn_share = 0.1
 shallow_arts = Array[String](["tile_lava"])
 deep_arts = Array[String](["tile_lava"])
+glows = true
+shallow_plan_color = Color(1, 0.3529, 0.102, 1)
+deep_plan_color = Color(1, 0.3529, 0.102, 1)
 order = 4

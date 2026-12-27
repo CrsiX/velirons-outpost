@@ -43,20 +43,54 @@ def tile_forest():
     a.save("tile_forest", pad=0, fixed=(-66, -34, 66, 34))
 
 
-def tile_road():
-    rng = random.Random(5)
+def _road_track(seed, base, dark, light, grit, grit_dark):
+    """A trodden track: a soft semi-transparent outer rim so neighbouring road
+    tiles blend together, patches of darker and lighter ground, bits of grit."""
+    rng = random.Random(seed)
     a = Art()
-    # soft semi-transparent outer rim so neighbouring road tiles blend together
-    a.poly(diamond(1.16), DIRT, stroke=None, opacity=0.45)
-    a.poly(diamond(1.06), DIRT, stroke=None)
+    a.poly(diamond(1.16), base, stroke=None, opacity=0.45)
+    a.poly(diamond(1.06), base, stroke=None)
     for _ in range(6):
         x, y = rand_in_diamond(rng, 0.8)
         a.ellipse(x, y, rng.uniform(5, 12), rng.uniform(2, 5),
-                  DIRT_DARK if rng.random() < 0.6 else DIRT_LIGHT, opacity=0.5)
+                  dark if rng.random() < 0.6 else light, opacity=0.5)
     for _ in range(6):
         x, y = rand_in_diamond(rng, 0.85)
-        a.ellipse(x, y, rng.uniform(1.2, 2.4), rng.uniform(1, 1.6), "#9a8866" if rng.random() < 0.5 else "#4b3a26")
-    a.save("tile_road", pad=0, fixed=(-76, -38, 76, 38))
+        a.ellipse(x, y, rng.uniform(1.2, 2.4), rng.uniform(1, 1.6), grit if rng.random() < 0.5 else grit_dark)
+    return a
+
+
+def tile_road():
+    """The dirt road (grassland and the other plain grounds)."""
+    _road_track(5, DIRT, DIRT_DARK, DIRT_LIGHT, "#9a8866", "#4b3a26").save(
+        "tile_road", pad=0, fixed=(-76, -38, 76, 38))
+
+
+def road_tiles():
+    """The roads of the grounds whose road isn't the dirt road
+    (GroundData.road_art): a sand track, a cobbled street, a snow track and a
+    track through ash."""
+    _road_track(6, "#9c8656", "#85704a", "#b39f6e", "#6f5d3b", "#c4b385").save(
+        "tile_road_sand", pad=0, fixed=(-76, -38, 76, 38))
+    _road_track(7, "#c3cad0", "#a9b2ba", "#e2e7eb", "#8e979e", "#f2f4f6").save(
+        "tile_road_snow", pad=0, fixed=(-76, -38, 76, 38))
+    _road_track(8, "#3d3a37", "#2d2b29", "#4d4945", "#5f5a54", "#1f1d1b").save(
+        "tile_road_ash", pad=0, fixed=(-76, -38, 76, 38))
+    # The cobbled street: setts in rows on dark joints, the same soft rim.
+    rng = random.Random(9)
+    a = Art()
+    a.poly(diamond(1.16), "#4e4a45", stroke=None, opacity=0.45)
+    a.poly(diamond(1.06), "#4e4a45", stroke=None)
+    for row in range(-6, 7):
+        for col in range(-6, 7):
+            gx, gy = (col + (0.5 if row % 2 else 0.0)) * 0.085, row * 0.085
+            if max(abs(gx), abs(gy)) > 0.48 or rng.random() < 0.05:
+                continue
+            x, y = P(gx, gy)
+            w = rng.uniform(3.6, 4.6)
+            shade = rng.choice(["#8a847a", "#7e786f", "#938d82", "#77726a"])
+            a.poly([(x - w, y), (x, y - w * 0.5), (x + w, y), (x, y + w * 0.5)], shade, "#3e3a36", 0.7)
+    a.save("tile_road_cobbles", pad=0, fixed=(-76, -38, 76, 38))
 
 
 def tile_desert(i):

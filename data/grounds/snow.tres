@@ -5,8 +5,12 @@
 [resource]
 script = ExtResource("1_ground")
 display_name = "Snow"
-has_mountain_art = true
+mountain_arts = Array[String](["mountain_0", "mountain_1", "mountain_2", "mountain_3"])
+mountain_arts_stand_in = true
 arts = Array[String](["tile_sand"])
 arts_stand_in = true
+soft_rim = true
+road_art = "tile_road_snow"
 bridge_style = "timber"
+plan_color = Color(0.9333, 0.949, 0.9608, 1)
 order = 21

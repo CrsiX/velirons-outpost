@@ -6,7 +6,10 @@
 script = ExtResource("1_ground")
 display_name = "Heath"
 fertility = 0.3
-has_mountain_art = true
+mountain_arts = Array[String](["mountain_0", "mountain_1", "mountain_2", "mountain_3"])
+mountain_arts_stand_in = true
 arts = Array[String](["tile_heath_0", "tile_heath_1"])
+road_art = "tile_road"
 bridge_style = "timber"
+plan_color = Color(0.5412, 0.4784, 0.3216, 1)
 order = 3

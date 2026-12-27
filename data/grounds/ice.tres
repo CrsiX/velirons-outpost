@@ -6,7 +6,8 @@
 script = ExtResource("1_ground")
 display_name = "Ice"
 buildable = false
-has_mountain_art = true
+mountain_arts = Array[String](["mountain_0", "mountain_1", "mountain_2", "mountain_3"])
+mountain_arts_stand_in = true
 slippery = true
 slip_speed_up_time = 1.0
 slip_drift = 0.2
@@ -14,5 +15,7 @@ slip_push_factor = 1.5
 no_fluid = true
 arts = Array[String](["tile_shallow"])
 arts_stand_in = true
+road_art = "tile_road_snow"
 bridge_style = "timber"
+plan_color = Color(0.7373, 0.8471, 0.902, 1)
 order = 22

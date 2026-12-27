@@ -607,10 +607,14 @@ func _stroke_apply(tiles: Array[Vector2i]) -> void:
 	# A stroke paints tiles only: of the derived data just the slices' share
 	# follows from them (slice centres, villages' and objects' slices), and only
 	# the Slice tool paints that. Deriving after every step for it keeps the
-	# overlays' slice labels true while the drag goes on.
+	# overlays' slice labels true while the drag goes on. The layers the views
+	# draw follow every step.
+	var before := MapLooks.snapshot(map)
 	if tool == "slice":
 		_derive()
-	_refresh(done, false)
+	else:
+		LegacyMap.fill(map)
+	_refresh(MapLooks.changed_tiles(map, before), false)
 
 
 ## Tiles on the straight line from `a` to `b` (both included).
@@ -647,24 +651,31 @@ func edit(fn: Callable, things: bool = false) -> bool:
 
 func _after_edit(tiles: Array, things: bool) -> void:
 	MapTidy.tidy(map, tiles)
+	var before := MapLooks.snapshot(map)
 	_derive()
 	(map.meta["origin"] as Dictionary)["edited"] = true
 	dirty = true
-	_refresh(tiles, things)
+	_refresh(MapLooks.changed_tiles(map, before), things)
 	_checks_in = 0.3
 	changed.emit()
 
 
-## The map's derived data again (docs/map-editor-design.md §5.2).
+## The map's derived data again (docs/map-editor-design.md §5.2), and its
+## layers, which the views draw, from the old fields the editor paints
+## (LegacyMap.fill; until it paints the layers, docs/TODO-map-model-plan.md 5a).
 func _derive() -> void:
 	map.derive()
 	MapJson.derive_object_slices(map)
+	LegacyMap.fill(map)
 
 
-func _refresh(tiles: Array, things: bool) -> void:
+## The views again where the looks may have changed (`tiles`:
+## MapLooks.changed_tiles); `things`: village pieces or objects changed too.
+func _refresh(tiles: Array[Vector2i], things: bool) -> void:
 	iso.refresh_tiles(tiles)
 	plan.refresh_tiles(tiles)
 	if things:
+		iso.refresh_ground()
 		iso.refresh_things()
 		plan.refresh_things()
 	redraw_layers()
@@ -711,21 +722,9 @@ func redo() -> void:
 ## `keep_dirty` leaves them as they are (Esc taking back a stroke, which
 ## never changed them).
 func _swap_in(bytes: PackedByteArray, keep_dirty: bool = false) -> void:
-	# No layers: the editor reads and writes only the old fields until it paints layers.
+	# Its layers come with _derive below.
 	var m := MapData.from_bytes(bytes, false)
-	var diff: Array[Vector2i] = []
-	for i in m.terrain.size():
-		if m.terrain[i] != map.terrain[i] or m.zones[i] != map.zones[i] or m.slice_of[i] != map.slice_of[i]:
-			diff.append(Vector2i(i % m.size, i / m.size))
-	for f in ["props", "decor", "crossings", "beaches"]:
-		var a: Dictionary = map.get(f)
-		var b: Dictionary = m.get(f)
-		for k in a:
-			if not b.has(k) or str(a[k]) != str(b[k]):
-				diff.append(k)
-		for k in b:
-			if not a.has(k):
-				diff.append(k)
+	var before := MapLooks.snapshot(map)
 	map = m
 	_derive()
 	if not keep_dirty:
@@ -738,7 +737,7 @@ func _swap_in(bytes: PackedByteArray, keep_dirty: bool = false) -> void:
 	if not pick_mode.is_empty():
 		pick_mode = {}
 		ui.status("")
-	iso.set_map(map, diff)
+	iso.set_map(map, MapLooks.changed_tiles(map, before))
 	plan.set_map(map)
 	redraw_layers()
 	_redraw_pointer()

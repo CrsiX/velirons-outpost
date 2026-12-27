@@ -11,9 +11,8 @@ extends Resource
 ## tunable values in config.gd. Never written at runtime.
 ##
 ## Moving and building read it (MapData.is_passable: `blocks`;
-## MapData.buildable_at: any structure); the map still draws a
-## city's houses and its volcanoes from zones and MapData.volcanoes until the
-## layered map model is built (docs/TODO-map-model-plan.md).
+## MapData.buildable_at: any structure), and the map is drawn from it
+## (MapLooks.sprites).
 ##
 ## A kind of several tiles fills its whole footprint in a map's structure
 ## layer; its tiles stand on one level and carry one variant, and two pieces of

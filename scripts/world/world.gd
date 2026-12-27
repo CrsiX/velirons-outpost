@@ -41,8 +41,12 @@ var buildings: Array[Building] = []
 ## Instance ids of what is drawn see-through now (show_through).
 var _see_through: Array[int] = []
 
-var _props: Dictionary = {}  # tile -> Sprite2D (trees, mountain peaks, volcanoes)
-var _decor: Dictionary = {}  # tile -> Sprite2D (reeds, boulders, cacti...)
+## Tile -> Sprite2D: trees, peaks and structures (MapLooks.Sprite.Kind TREE,
+## SCENERY; a landmark at its centre tile).
+var _props: Dictionary = {}
+## Tile -> Array of Sprite2D: what a building clears (decorations, low plants
+## drawn as sprites: reeds, cacti; MapLooks.Sprite.Kind.SMALL).
+var _decor: Dictionary = {}
 ## Water, lava and the layer over them (fords, bridges, foam); after Ground.
 var water: WaterLayer
 var lava: WaterLayer
@@ -134,34 +138,23 @@ func setup(p_game: Game, seed_value: int) -> void:
 		fog.set_disabled(true)
 
 
+## Every sprite standing on the map (MapLooks.sprites), hidden until explored.
 func _spawn_props() -> void:
-	for t: Vector2i in map.props:
-		var s := Art.sprite(map.props[t])
-		var h := absi(hash(t))
-		if map.props[t] == "volcano":
-			s.position = Iso.tile_to_world(t)
-			_add_smoke(s)
-		elif map.is_mountain(t):
-			s.position = Iso.tile_to_world(t) + Vector2((h % 9) - 4, 0)
-			s.scale *= 0.95 + ((h / 9) % 4) * 0.08
-		else:
-			# Slight random offset/scale so the forest doesn't look like a grid.
-			s.position = Iso.tile_to_world(t) + Vector2((h % 11) - 5, ((h / 11) % 7) - 3)
-			s.scale *= 0.9 + ((h / 77) % 5) * 0.05
-		s.visible = false
-		objects.add_child(s)
-		_props[t] = s
-		await game.build_step()
-	for t: Vector2i in map.decor:
-		var s := Art.sprite(map.decor[t])
-		var h := absi(hash(t))
-		s.position = Iso.tile_to_world(t) + Vector2((h % 13) - 6, ((h / 13) % 9) - 4)
-		s.scale *= 0.85 + ((h / 117) % 4) * 0.08
-		s.flip_h = h % 2 == 0
-		s.visible = false
-		objects.add_child(s)
-		_decor[t] = s
-		await game.build_step()
+	for y in map.size:
+		for x in map.size:
+			for look in MapLooks.sprites(map, Vector2i(x, y)):
+				var s := look.node()
+				if Art.info(look.art).has("crater"):
+					_add_smoke(s, look.art)
+				s.visible = false
+				objects.add_child(s)
+				if look.kind == MapLooks.Sprite.Kind.SMALL:
+					if not _decor.has(look.tile):
+						_decor[look.tile] = []
+					(_decor[look.tile] as Array).append(s)
+				else:
+					_props[look.tile] = s
+				await game.build_step()
 
 
 # --- special objects (docs/world-design.md §9) -------------------------------------------
@@ -334,9 +327,10 @@ func _process(delta: float) -> void:
 				return
 
 
-## Smoke puffs rising from a volcano's crater, looping.
-func _add_smoke(volcano: Sprite2D) -> void:
-	var crater: float = Art.info("volcano").get("crater", 200.0)
+## Smoke puffs rising from the crater of `volcano` (drawn with `art`, whose
+## manifest entry says where its crater is), looping.
+func _add_smoke(volcano: Sprite2D, art: String) -> void:
+	var crater: float = Art.info(art)["crater"]
 	for k in 2:
 		var puff := Art.sprite("volcano_smoke")
 		puff.position = Vector2(0, -crater * 2.0)  # (in the volcano's unscaled space)
@@ -348,10 +342,10 @@ func _add_smoke(volcano: Sprite2D) -> void:
 		tw.parallel().tween_property(puff, "modulate:a", 0.0, 4.4).from(0.9)
 
 
-## Removes the decoration on `t` (a building goes there).
+## Removes the decoration and the low plant drawn as a sprite on `t` (a
+## building goes there).
 func clear_decor(t: Vector2i) -> void:
-	var s: Sprite2D = _decor.get(t)
-	if s:
+	for s: Sprite2D in _decor.get(t, []):
 		s.queue_free()
 	_decor.erase(t)
 	map.decor.erase(t)
@@ -391,7 +385,8 @@ func refresh_props() -> void:
 	for t: Vector2i in _props:
 		_props[t].visible = map.is_explored(t)
 	for t: Vector2i in _decor:
-		_decor[t].visible = map.is_explored(t)
+		for s: Sprite2D in _decor[t]:
+			s.visible = map.is_explored(t)
 
 
 func _on_revealed(tiles: Array[Vector2i]) -> void:
@@ -401,8 +396,8 @@ func _on_revealed(tiles: Array[Vector2i]) -> void:
 			(b as MapObject).update_visibility()
 		if _props.has(t):
 			_props[t].visible = true
-		if _decor.has(t):
-			_decor[t].visible = true
+		for s: Sprite2D in _decor.get(t, []):
+			s.visible = true
 
 
 # --- building registry -------------------------------------------------------------

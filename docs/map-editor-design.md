@@ -167,7 +167,8 @@ stroke (a drag counts as one).
   dried-up well). **Beach** on / off.
 - **Roads:** draw a road from tile to tile (a straight / A* path between two
   taps, or freehand). Water or lava under it becomes a crossing
-  automatically (bridge style by zone, ford on shallow), as in `GenRoads`.
+  automatically (a bridge, or a ford on shallow), as in `GenRoads`; it is drawn
+  in the look of its ends' ground (world-terrain-design.md §6.3).
   Erase removes road back to the zone's ground.
 - **Volcano:** place / remove (mountain block, crater prop, ash around on
   request).

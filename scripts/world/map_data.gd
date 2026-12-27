@@ -5,11 +5,12 @@ extends RefCounted
 ## index) how it looks and what grows there. Beside them, the map model's
 ## layers (level, ground, plants, fluid, structure, road, decoration;
 ## docs/map-model-design.md §2), derived from them by LegacyMap. The game reads
-## the layers (moving, building, trees, roads; buildable_at, has_tree, ...) but
-## for what the plan leaves to later steps: drawing (2e), spawns and
-## volcanoes (2f), a farm's soil and meadow bonus (6e;
+## the layers (moving, building, trees, roads; buildable_at, has_tree, ...; the
+## map is drawn from them, MapLooks) but for what the plan leaves to later
+## steps: spawns and volcanoes (2f), a farm's soil and meadow bonus (6e;
 ## docs/TODO-map-model-plan.md). The generator, the map editor and the map tools
-## work on the old fields (get_terrain, is_road, zone, terrain_*...).
+## work on the old fields (get_terrain, is_road, zone, terrain_*...); the
+## editor's views draw the layers, which it fills again after every edit.
 
 enum Terrain { GRASS, ROAD, FOREST, DESERT, MOUNTAIN, WATER, SHALLOW, LAVA }
 
@@ -96,9 +97,10 @@ var water_spawns: Array[Vector2i] = []
 # stage is EMPTY for a low plant and where there is no plant. A tile's slice is
 # `slice_of`. Read them through the queries below (level_at, ground_at, ...).
 # The game's changes to the old fields write them too (a felled tree, a
-# building clearing a decoration: LegacyMap.refresh_tile); the map editor's
-# don't yet (docs/TODO-map-model-plan.md 5a), and its undo leaves them empty
-# (from_bytes(bytes, false)): the editor reads the old fields (terrain_*).
+# building clearing a decoration: LegacyMap.refresh_tile); the map editor
+# paints the old fields and fills the layers again from them after every edit
+# and undo (LegacyMap.fill), until it paints the layers
+# (docs/TODO-map-model-plan.md 5a).
 ## Each tile's level plus LEVEL_OFFSET.
 var levels: PackedByteArray
 ## Each tile's ground (GroundData index; never EMPTY) and its variant.
@@ -124,6 +126,10 @@ var decoration_variants: PackedByteArray
 ## Derived from the road, fluid and ground layers (derive_crossings): 1 on a
 ## road tile over fluid that is a ford, 0 elsewhere (a bridge, no crossing).
 var fords: PackedByteArray
+## Derived with `fords`: on a bridge tile, the ground (GroundData index) whose
+## bridge look (GroundData.bridge_style) the whole bridge has, that of its ends
+## (§2, §3.4); EMPTY elsewhere.
+var bridge_grounds: PackedByteArray
 
 
 func _init(p_size: int) -> void:
@@ -315,13 +321,24 @@ func crossing_is_ford(t: Vector2i) -> bool:
 	return in_bounds(t) and fords[index(t)] == 1
 
 
-## Works out `fords` from the road, fluid and ground layers: each road run over
-## fluid (road tiles over fluid joined on a side) at once, a ford only if every
-## tile of it qualifies. Whoever changes those layers calls it again
-## (LegacyMap.fill does).
+## The ground whose bridge look the bridge on `t` has (`bridge_grounds`);
+## null where there is no bridge.
+func bridge_ground_at(t: Vector2i) -> GroundData:
+	if not in_bounds(t) or bridge_grounds[index(t)] == EMPTY:
+		return null
+	return GroundData.at(bridge_grounds[index(t)])
+
+
+## Works out `fords` and `bridge_grounds` from the road, fluid and ground
+## layers: each road run over fluid (road tiles over fluid joined on a side) at
+## once, a ford only if every tile of it qualifies. A bridge takes the ground of
+## its end (a road tile off the fluid beside the run) first in index order, its
+## first tile's bed when it has no end on the map. Whoever changes those layers
+## calls it again (LegacyMap.fill does).
 func derive_crossings() -> void:
 	var n := size
 	var out := filled_layer(0)
+	var looks := filled_layer(EMPTY)
 	var seen := filled_layer(0)
 	var run := PackedInt32Array()
 	for start in n * n:
@@ -331,6 +348,7 @@ func derive_crossings() -> void:
 		run.append(start)
 		seen[start] = 1
 		var ford := true
+		var end := -1
 		var head := 0
 		while head < run.size():
 			var k := run[head]
@@ -338,14 +356,21 @@ func derive_crossings() -> void:
 			ford = ford and _fordable(k)
 			var x := k % n
 			for nb: int in [k - 1 if x > 0 else -1, k + 1 if x < n - 1 else -1, k - n, k + n]:
-				if nb < 0 or nb >= n * n or seen[nb] == 1 or roads[nb] == 0 or fluids[nb] == EMPTY:
+				if nb < 0 or nb >= n * n or seen[nb] == 1 or roads[nb] == 0:
+					continue
+				if fluids[nb] == EMPTY:
+					end = nb if end < 0 else mini(end, nb)
 					continue
 				seen[nb] = 1
 				run.append(nb)
-		if ford:
-			for k in run:
+		var look := grounds[end if end >= 0 else start]
+		for k in run:
+			if ford:
 				out[k] = 1
+			else:
+				looks[k] = look
 	fords = out
+	bridge_grounds = looks
 
 
 ## Old-field version of is_passable: forest, mountains, deep water and lava
@@ -460,6 +485,7 @@ func clear_layers() -> void:
 	decorations = filled_layer(EMPTY)
 	decoration_variants = filled_layer(0)
 	fords = filled_layer(0)
+	bridge_grounds = filled_layer(EMPTY)
 
 
 ## A new layer of the map's size with `value` on every tile.
@@ -572,10 +598,10 @@ func to_bytes() -> PackedByteArray:
 ## The map packed by to_bytes(), or null (with an error) when the bytes are
 ## broken or of another PACKED_FORMAT. Its layers are filled again by LegacyMap
 ## unless `fill_layers` is off (a caller that only checks the bytes, or the
-## editor's undo: nothing reads them there yet). Its unpacked size is read from
-## the bytes (a save, the co-op host), so it is checked before anything that
-## size is made: never above Config.SAVE_BODY_MAX, the most a whole save's body
-## may hold.
+## editor's undo, which fills them itself once the map's derived data is made
+## again). Its unpacked size is read from the bytes (a save, the co-op host), so
+## it is checked before anything that size is made: never above
+## Config.SAVE_BODY_MAX, the most a whole save's body may hold.
 static func from_bytes(bytes: PackedByteArray, fill_layers: bool = true) -> MapData:
 	var raw_size := bytes.decode_u32(0) if bytes.size() > 4 else 0
 	var raw := PackedByteArray()

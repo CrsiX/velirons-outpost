@@ -33,7 +33,7 @@ const RUNTIME_FIELDS: Array[String] = ["explored", "watched", "buildings"]
 const DERIVED_FIELDS: Array[String] = [
 	"levels", "grounds", "ground_variants", "plants", "plant_stages", "plant_variants", "fluids",
 	"fluid_depths", "structures", "structure_variants", "roads", "decorations", "decoration_variants",
-	"fords",
+	"fords", "bridge_grounds",
 ]
 
 ## Promises the sweep's maps broke: what -> [how many maps, the first one].
@@ -93,6 +93,9 @@ func _test_ground_and_fluid_tables() -> void:
 		check(g.display_name != "", "ground %s: has a display name" % id)
 		check(g.fertility >= 0.0 and g.fertility <= 1.0, "ground %s: fertility within 0 to 1" % id)
 		check(_arts_exist(g.arts), "ground %s: its arts exist" % id)
+		check(_arts_exist([g.road_art]), "ground %s: its road art exists (a road's look comes from its ground)" % id)
+		check(g.mountain_arts.is_empty() or _arts_exist(g.mountain_arts), "ground %s: its mountain arts exist" % id)
+		check(g.plan_color.a == 1.0, "ground %s: has a plan colour" % id)
 		var named := g.variant_names.is_empty() or g.variant_names.size() == g.arts.size()
 		check(named, "ground %s: a name for each variant, or none" % id)
 		for axis in ["x", "y"]:
@@ -113,7 +116,9 @@ func _test_ground_and_fluid_tables() -> void:
 			check(plain, "ground %s: not slippery, its slip values left as they are" % id)
 	check(_indices_ok(ground_indices, GroundData.count()), "the grounds' layer indices are 0..count()-1, each once")
 	# A mountain on a ground without mountain art of its own is drawn as bare rock (§3.1).
-	check(GroundData.find(&"bare_rock").has_mountain_art, "bare rock has mountain art (§3.1)")
+	var rocks := GroundData.ids().filter(func(id: StringName) -> bool: return GroundData.find(id).under_mountains)
+	check(rocks == [&"bare_rock"], "exactly one ground, bare rock, is the mountain rock: %s" % [rocks])
+	check(GroundData.mountain_rock().has_mountain_art(), "the mountain rock (bare rock) has mountain art (§3.1)")
 	# The variants §4 names exist by name; today's forest floors are grassland variants (§4, §15.2).
 	var variants: Dictionary[StringName, Array] = {
 		&"gravel": ["shingle"],
@@ -147,6 +152,7 @@ func _test_ground_and_fluid_tables() -> void:
 		check(share_ok, "fluid %s: a burn share of max HP per second in (0, 1] exactly if it burns (§6)" % id)
 		for depth in FluidData.DEPTHS.size():
 			check(_arts_exist(f.arts(depth)), "fluid %s: its %s arts exist" % [id, FluidData.DEPTHS[depth]])
+			check(f.plan_color(depth).a == 1.0, "fluid %s: has a %s plan colour" % [id, FluidData.DEPTHS[depth]])
 		fluid_indices.append(FluidData.index_of(String(id)))
 	check(_indices_ok(fluid_indices, FluidData.count()), "the fluids' layer indices are 0..count()-1, each once")
 	var lava := FluidData.find(&"lava")
@@ -827,6 +833,8 @@ func _check_layers(m: MapData, what: String) -> Array[String]:
 	var asked := LayerRules.query_problems(m)
 	var same := "building, trees, roads and crossings read from the layers as from the old fields"
 	check(asked.is_empty(), "%s: %s (%s)" % [what, same, "; ".join(asked)])
+	var looks := LayerRules.look_problems(m)
+	check(looks.is_empty(), "%s: drawn from the layers, bridges in their ends' look (%s)" % [what, "; ".join(looks)])
 	var mountains := m.count_terrain(MapData.Terrain.MOUNTAIN)
 	var high := m.levels.count(MapData.LEVEL_OFFSET + 2)
 	check(high == mountains, "%s: mountains are +2 (%d of %d)" % [what, high, mountains])
