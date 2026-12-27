@@ -18,6 +18,11 @@ const OBJECT_SCRIPTS := {
 }
 ## Map objects' ids: this + their index in MapData.objects (the same on every side).
 const OBJECT_NID_BASE := 1 << 24
+## Font size of a floating text, and what its icons are sized from. Fixed: the
+## text lies in the world and scales with the camera, not with the UI.
+const FLOAT_TEXT_SIZE := 20
+## Width of a floating text with icons (centred in it).
+const FLOAT_TEXT_W := 320.0
 
 var game: Game
 var map: MapData
@@ -779,17 +784,17 @@ func float_text(text: String, at: Vector2, color: Color) -> void:
 		rt.scroll_active = false
 		rt.fit_content = true
 		rt.autowrap_mode = TextServer.AUTOWRAP_OFF
-		rt.add_theme_font_size_override("normal_font_size", 20)
+		rt.add_theme_font_size_override("normal_font_size", FLOAT_TEXT_SIZE)
 		rt.add_theme_color_override("default_color", color)
 		rt.add_theme_color_override("font_outline_color", UiTheme.INK)
 		rt.add_theme_constant_override("outline_size", 6)
-		rt.text = "[center]%s[/center]" % IconTokens.bbcode(text, 20)
+		rt.text = "[center]%s[/center]" % IconTokens.bbcode(text, FLOAT_TEXT_SIZE)
 		rt.custom_minimum_size = Vector2(FLOAT_TEXT_W, 0)
 		l = rt
 	else:
 		var lb := Label.new()
 		lb.text = text
-		lb.add_theme_font_size_override("font_size", 20)
+		lb.add_theme_font_size_override("font_size", FLOAT_TEXT_SIZE)
 		lb.add_theme_color_override("font_color", color)
 		lb.add_theme_color_override("font_outline_color", UiTheme.INK)
 		lb.add_theme_constant_override("outline_size", 6)
@@ -804,10 +809,6 @@ func float_text(text: String, at: Vector2, color: Color) -> void:
 	tw.tween_property(l, "position:y", l.position.y - 36.0, 1.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(l, "modulate:a", 0.0, 1.0).set_delay(0.4)
 	tw.chain().tween_callback(l.queue_free)
-
-
-## Width of a floating text with icons (centred in it).
-const FLOAT_TEXT_W := 320.0
 
 
 func world_rect() -> Rect2:

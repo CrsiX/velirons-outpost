@@ -111,6 +111,13 @@ func _test_ui() -> void:
 	hud.hero_panel.visible = true
 	hud.hero_panel.refresh()
 	check("icon_hp.svg" in hud.hero_panel.stats.text and not "HP" in hud.hero_panel.stats.text, "the hero panel shows her HP with a heart")
+	var stats: RichTextLabel = hud.hero_panel.stats
+	var stats_size := stats.get_theme_font_size("normal_font_size")
+	stats.add_theme_font_size_override("normal_font_size", stats_size * 2)
+	hud.hero_panel.refresh()
+	check(IconTokens.img("{hp}", stats_size * 2) in stats.text, "the hero panel's icons follow its text's font size")
+	stats.add_theme_font_size_override("normal_font_size", stats_size)
+	hud.hero_panel.refresh()
 	hud.hero_panel.visible = false
 	var hurt := game.army.recruit("archer")
 	hurt.hp = hurt.max_hp() * 0.5
