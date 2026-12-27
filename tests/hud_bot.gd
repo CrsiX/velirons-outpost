@@ -836,6 +836,7 @@ func _test_map() -> void:
 	hud.game_keys._unhandled_key_input(_press(KEY_PLUS))
 	check(m._zoom > z and cam.zoom == cam_zoom, "+ zooms the map, not the game's view")
 	hud.game_keys._unhandled_key_input(_press(KEY_MINUS))
+	await _check_map_pan_keys()
 	# A drag pans and doesn't pick.
 	var c0 := m._center
 	var e := InputEventMouseButton.new()
@@ -960,6 +961,50 @@ func _test_map() -> void:
 	hud.close_map()
 	Settings.map_layers = layers
 	Settings.save_player()
+
+
+## The open tactical map pans while a pan key is held, but not for one a text
+## field took or one already held when the map opened. Leaves the map open.
+func _check_map_pan_keys() -> void:
+	var m := game.hud.tactical_map
+	var moves: Array[Vector2] = []
+	for key: Key in [KEY_D, KEY_RIGHT, KEY_W, KEY_UP]:
+		moves.append(await _map_pan(key))
+	check(
+			moves[0].x > 0.0 and moves[1].x > 0.0 and moves[2].y < 0.0 and moves[3].y < 0.0,
+			"D, Right, W and Up pan the open map their way (%s)" % [moves],
+	)
+	var field := LineEdit.new()
+	game.hud.add_child(field)
+	field.edit()
+	var typed := await _map_pan(KEY_W)
+	check(typed == Vector2.ZERO and field.text == "w", "W typed into a text field doesn't pan the map (%s)" % typed)
+	field.free()
+	game.hud.toggle_map(false)
+	var held := await _map_pan(KEY_D, true)
+	check(m.visible and held == Vector2.ZERO, "D held since before the map opened doesn't pan it (%s)" % held)
+
+
+## Holds `key` for a few frames through Input: how far the tactical map moved.
+## With `open_after` the map is opened once the key is down.
+func _map_pan(key: Key, open_after := false) -> Vector2:
+	var m := game.hud.tactical_map
+	var down := _press(key)
+	# A letter types itself.
+	down.unicode = key + 32 if key >= KEY_A and key <= KEY_Z else 0
+	Input.parse_input_event(down)
+	if open_after:
+		await frames(2)
+		game.hud.toggle_map(true)
+	var middle := m.size / 2.0
+	var from := m.to_world(middle)
+	await frames(3)
+	var moved := m.to_world(middle) - from
+	var up := down.duplicate() as InputEventKey
+	up.pressed = false
+	Input.parse_input_event(up)
+	await frames(2)
+	return moved
 
 
 func _test_hotkeys() -> void:

@@ -11,11 +11,6 @@ const MIN_ZOOM := Config.CAMERA_MIN_ZOOM
 const MAX_ZOOM := Config.CAMERA_MAX_ZOOM
 const DRAG_THRESHOLD := Config.DRAG_THRESHOLD
 const WHEEL_BUTTONS: Array[MouseButton] = [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
-## The actions that pan the view (WASD and the arrows) and their directions.
-const PAN_KEYS: Dictionary[StringName, Vector2] = {
-	&"pan_left": Vector2.LEFT, &"pan_right": Vector2.RIGHT, &"pan_up": Vector2.UP, &"pan_down": Vector2.DOWN,
-	&"ui_left": Vector2.LEFT, &"ui_right": Vector2.RIGHT, &"ui_up": Vector2.UP, &"ui_down": Vector2.DOWN,
-}
 
 var bounds := Rect2()
 ## Zoom limits (the map editor zooms out further than the game), at the
@@ -46,10 +41,7 @@ var _last_pos := Vector2.ZERO
 var _repoint := false
 var _touches: Dictionary = {}  # index -> screen position
 var _pinch_dist := 0.0
-## The pan keys held down whose press reached the camera unhandled. A key the
-## UI took (typed into a text field, a dialog's arrows, Godot's focus
-## navigation) never pans the view, not even while it stays held.
-var _pan_keys: Array[StringName] = []
+var _pan_keys := PanKeys.new()
 
 
 func _ready() -> void:
@@ -129,14 +121,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_clamp()
 	elif event is InputEventKey and event.is_action_pressed(&"ui_cancel", true):
 		cancelled.emit()
-	elif event is InputEventKey and (event as InputEventKey).is_command_or_control_pressed():
-		# A shortcut (the map editor's Ctrl+S), never a pan key. Shift with a pan key still pans.
-		return
-	elif event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion:
-		# (a gamepad's d-pad and left stick are ui_left ... too)
-		for a: StringName in PAN_KEYS:
-			if event.is_action_pressed(a) and not a in _pan_keys:
-				_pan_keys.append(a)
+	else:
+		_pan_keys.press(event)
 
 
 ## Losing focus or being paused (Android) may swallow a release: forget the
@@ -201,16 +187,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	var dir := Vector2.ZERO
-	for i in range(_pan_keys.size() - 1, -1, -1):
-		if Input.is_action_pressed(_pan_keys[i]):
-			dir += PAN_KEYS[_pan_keys[i]]
-		else:
-			_pan_keys.remove_at(i)  # (its release went wherever it went)
+	var dir := _pan_keys.direction()
 	if dir != Vector2.ZERO:
-		# Sign: A and Left together pan as fast as one of them.
 		# Real delta so panning speed ignores the game-speed setting.
-		position += dir.sign().normalized() * Config.CAMERA_KEY_PAN * delta / Engine.time_scale / zoom.x
+		position += dir * Config.CAMERA_KEY_PAN * delta / Engine.time_scale / zoom.x
 		_clamp()
 
 

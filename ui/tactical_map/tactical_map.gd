@@ -45,6 +45,7 @@ var _last_pos := Vector2.ZERO
 var _held := 0.0
 var _touches: Dictionary = {}  # index -> screen position
 var _pinch := 0.0
+var _pan_keys := PanKeys.new()
 
 @onready var close_button: Button = %CloseButton
 @onready var _bar: HBoxContainer = %Bar
@@ -91,6 +92,7 @@ func close() -> void:
 	visible = false
 	_pressing = false
 	_touches.clear()
+	_pan_keys.clear()
 	game.events.debug("close map")
 	closed.emit()
 
@@ -314,17 +316,9 @@ func _process(delta: float) -> void:
 		if _held >= Config.TACTICAL_MAP_LONG_PRESS:
 			_pressing = false
 			pick(_press_pos, true)
-	var dir := Vector2.ZERO
-	if Input.is_action_pressed(&"pan_left") or Input.is_action_pressed(&"ui_left"):
-		dir.x -= 1
-	if Input.is_action_pressed(&"pan_right") or Input.is_action_pressed(&"ui_right"):
-		dir.x += 1
-	if Input.is_action_pressed(&"pan_up") or Input.is_action_pressed(&"ui_up"):
-		dir.y -= 1
-	if Input.is_action_pressed(&"pan_down") or Input.is_action_pressed(&"ui_down"):
-		dir.y += 1
+	var dir := _pan_keys.direction()
 	if dir != Vector2.ZERO:
-		pan(-dir.normalized() * Config.TACTICAL_MAP_KEY_PAN * real)
+		pan(-dir * Config.TACTICAL_MAP_KEY_PAN * real)
 	if _ground_dirty:
 		_ground_dirty = false
 		_ground.update(_ground_image)
@@ -332,6 +326,11 @@ func _process(delta: float) -> void:
 	if _fog_in <= 0.0:
 		_redraw_fog()
 	queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible:
+		_pan_keys.press(event)
 
 
 # --- drawing --------------------------------------------------------------------------

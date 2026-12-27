@@ -599,12 +599,13 @@ under it.
     `Config.CAMERA_MIN_ZOOM` .. `CAMERA_MAX_ZOOM`. Every step, speed and the game's opening zoom
     are the `Config.CAMERA_*` values, so the keys, the wheel and the gestures are tuned in one place.
   - **Pan keys** (WASD and the arrows) pan only while held after a press that reached the camera
-    unhandled (`_pan_keys`): a key the UI takes first (typed into a text field, a dialog's own
-    arrows, Godot's focus navigation) never moves the view, not even while it stays held. The
-    camera reads them in `_unhandled_input`, after every `_unhandled_key_input`, so it needs no
-    list of the dialogs that use keys. A dialog with arrows of its own keeps them while another
-    popup (a question, F1) covers it too (`Dialog.swallow_arrows`). A press with Ctrl (Cmd on a
-    Mac) held is a shortcut (the map editor's Ctrl+S) and doesn't pan; one with Shift does.
+    unhandled (`PanKeys`, which the tactical map uses too): a key the UI takes first (typed into a
+    text field, a dialog's own arrows, Godot's focus navigation) never moves the view, not even
+    while it stays held. The camera reads them in `_unhandled_input`, after every
+    `_unhandled_key_input`, so it needs no list of the dialogs that use keys. A dialog with arrows
+    of its own keeps them while another popup (a question, F1) covers it too
+    (`Dialog.swallow_arrows`). A press with Ctrl (Cmd on a Mac) held is a shortcut (the map
+    editor's Ctrl+S) and doesn't pan; one with Shift does.
   - **Over the dock** (open or folded) the wheel and trackpad gestures belong to the dock: they
     scroll its list, and at either end nothing happens. They never zoom or pan the map there
     (`CameraController.wheel_filter`, set by `Game` to `Hud.is_over_dock`), or scrolling a list
@@ -756,7 +757,8 @@ Its chrome (the background, the toggles and Close) is the scene; the map itself 
   (`Settings.map_layers`).
 - **Keys while it is open:** the game's hotkeys keep working where they don't need the view (speed,
   Space, hero modes, withdraw, call wave, F1 to F3, F11, Esc). +/- and WASD act on the map, not the
-  game's camera (`CameraController.set_active`). The keys that move the view or open something
+  game's camera (`CameraController.set_active`). A pan key already held when the map opens or closes
+  pans neither view until it is pressed again. The keys that move the view or open something
   close the map first (`Hotkeys.MAP_CLOSING` plus H, T).
 - **Numbers:** `Config.TACTICAL_MAP_*` (colours, sizes, refresh times, zoom limits).
 
