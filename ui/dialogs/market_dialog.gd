@@ -530,8 +530,7 @@ func _update_head() -> void:
 		upgrade_button.tooltip_text = "Level %d: stock %d, %d caravans on the road at once, a lower guild tax" % [m.level + 1, nxt.stock, nxt.caravans + m.village.extra_caravans()]
 	else:
 		upgrade_button.visible = false
-	if upgrade_button.visible and upgrade_button.rich_text != label:
-		upgrade_button.rich_text = label
+	upgrade_button.rich_text = label
 	var road := m.road_count()
 	var inc := m.guild_coming()
 	var trader := "[color=#%s]none: recruit one in the Village tab[/color]" % UiTheme.BAD.to_html(false)

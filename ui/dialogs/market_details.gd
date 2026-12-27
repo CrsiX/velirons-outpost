@@ -68,8 +68,7 @@ func set_data(spec: Dictionary, price: int, w: float) -> void:
 		if not b.visible:
 			continue
 		var bs: Dictionary = specs[i]
-		if b.rich_text != str(bs["text"]):
-			b.rich_text = str(bs["text"])
+		b.rich_text = str(bs["text"])
 		match str(bs["style"]):
 			"primary":
 				b.theme_type_variation = &"PrimaryButton"

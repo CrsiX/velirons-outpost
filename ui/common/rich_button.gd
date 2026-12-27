@@ -4,7 +4,7 @@ extends Button
 ## IconTokens): its `Rich` label draws them as icons, and the button sizes
 ## itself as its own text would have, icons instead of words. Without tokens
 ## it shows plain button text and the label is hidden. It measures again when
-## the words or its theme change (a later `theme_type_variation` too).
+## the words, its icon or its theme change (a later `theme_type_variation` too).
 
 ## The words, with icon tokens.
 @export var rich_text := "":
@@ -21,6 +21,8 @@ var plain_text := ""
 var _base_min := Vector2.ZERO
 var _bad := false
 var _dimmed := false
+## The icon `_apply` last measured with.
+var _measured_icon: Texture2D
 
 @onready var _rich: RichTextLabel = %Rich
 
@@ -35,12 +37,15 @@ func _notification(what: int) -> void:
 		_apply()
 
 
-# A Button has no signal or overridable setter for `disabled`, but redraws when
-# it changes: the label's dimming is checked here and set after the draw (the
-# same frame's deferred calls, before anything is shown), not during it.
+# A Button has no signal or overridable setter for `disabled` and `icon`, but
+# redraws when they change: the label's dimming and the icon's room are checked
+# here and set after the draw (the same frame's deferred calls, before anything
+# is shown), not during it.
 func _draw() -> void:
 	if disabled != _dimmed:
 		_dim_rich.call_deferred()
+	if icon != _measured_icon:
+		_apply.call_deferred()
 
 
 ## The words red (a price the village can't pay) or back to normal.
@@ -62,6 +67,7 @@ func _dim_rich() -> void:
 
 
 func _apply() -> void:
+	_measured_icon = icon
 	plain_text = IconTokens.plain_text(rich_text)
 	if not "{" in rich_text:
 		text = rich_text

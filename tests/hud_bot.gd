@@ -69,6 +69,30 @@ func _test_icon_tokens() -> void:
 		check("[img=%dx%d]" % [px, px] in IconTokens.bbcode("5 " + tok, 16) and is_equal_approx(IconTokens.text_width("5 " + tok, font, 16), words + px + IconTokens.ICON_GAP), "%s is measured as wide as it is drawn (%d px)" % [tok, px])
 
 
+## A RichButton given only an icon makes room for it, and gives it back.
+func _test_button_icon() -> void:
+	var b: RichButton = (load("res://ui/common/rich_button.tscn") as PackedScene).instantiate()
+	b.rich_text = "{gold} 5"
+	add_child(b)
+	await frames(2)
+	var words: RichTextLabel = b.get_node("Rich")
+	var width := b.custom_minimum_size.x
+	var left := words.offset_left
+	var room := float(b.get_theme_constant("icon_max_width") + b.get_theme_constant("h_separation"))
+	b.icon = Art.tex("icon_hero")
+	await frames(2)
+	check(
+			is_equal_approx(b.custom_minimum_size.x, width + room) and is_equal_approx(words.offset_left, left + room),
+			"given an icon, a button with icon tokens grows by its room and its words move right (%.0f px, %.0f px)"
+			% [b.custom_minimum_size.x - width, words.offset_left - left])
+	b.icon = null
+	await frames(2)
+	check(
+			is_equal_approx(b.custom_minimum_size.x, width) and is_equal_approx(words.offset_left, left),
+			"its icon cleared, it shrinks back")
+	b.free()
+
+
 
 func _test_ui() -> void:
 	var hud := game.hud
@@ -81,6 +105,7 @@ func _test_ui() -> void:
 	var recruit: Button = hud.army_page.recruit_buttons["archer"]
 	check(recruit.get_node_or_null("Rich") != null and "icon_gold.svg" in (recruit.get_node("Rich") as RichTextLabel).text, "gold costs show the gold icon")
 	_test_icon_tokens()
+	await _test_button_icon()
 	hud.top_bar.hero_button.refresh()
 	check(hud.top_bar.hero_button.get_node_or_null("Rich") != null and "icon_xp.svg" in (hud.top_bar.hero_button.get_node("Rich") as RichTextLabel).text and IconTokens.plain(hud.top_bar.hero_button).begins_with("XP "), "the hero's XP shows the XP icon")
 	hud.hero_panel.visible = true
