@@ -11,6 +11,8 @@ extends Node
 ## With `--resume` the host resumes a saved co-op game of two villages
 ## (docs/save-design.md §6): exactly two players, who swap villages; each
 ## plays its village under their own name in the saved colour.
+## Both sides have a single-player difficulty of their own (OWN_DIFFICULTY),
+## which the lobby and the game leave as it was.
 ## `--port=N` (read by Net) gives each run its own ports. Exits 2 on a bad
 ## option.
 
@@ -20,6 +22,10 @@ const TIMEOUT := 60.0
 ## The lobby's map settings for this test (a coast map with a camp, a ruin, treasures).
 const MAP_TYPE := "coast"
 const MAP_SEED := 4240
+## The title's single-player difficulty on both sides, and the one the host
+## picks in the lobby (or its save has): both differ from a new lobby's Normal.
+const OWN_DIFFICULTY := Settings.Difficulty.HARD
+const GAME_DIFFICULTY := Settings.Difficulty.EASY
 ## Where the Death Priests' orcs stand, from their towers, and the skeletons.
 const RAY_FOE := Vector2(1.5, 0.0)
 ## From the orc.
@@ -70,6 +76,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	get_tree().current_scene = stand_in
+	Settings.difficulty = OWN_DIFFICULTY
 	if role == "host" and resume:
 		await _host_resume()
 	elif role == "client" and resume:
@@ -82,6 +89,7 @@ func _ready() -> void:
 		await _client_custom()
 	else:
 		await _client()
+	await _check_own_difficulty()
 	_finish()
 
 
@@ -113,6 +121,34 @@ func _finish() -> void:
 	get_tree().quit(1 if failures.size() > 0 else 0)
 
 
+## In the lobby: its difficulty is `want`, the player's own is untouched.
+func _check_lobby_difficulty(want: Settings.Difficulty) -> void:
+	check(Net.difficulty == want and Settings.difficulty == OWN_DIFFICULTY,
+			"the lobby is on %s, our own difficulty stays %s (%s, %s)" % [
+				Settings.NAMES[want], Settings.NAMES[OWN_DIFFICULTY],
+				Settings.NAMES[Net.difficulty], Settings.difficulty_name(),
+			])
+
+
+## In the game: it plays, and would be saved, on `want`.
+func _check_game_difficulty(want: Settings.Difficulty) -> void:
+	var saved := int(SaveGame.header(Net.game, "", false)["difficulty"])
+	check(Settings.difficulty == want and saved == want,
+			"the game plays and saves on the lobby's %s (%s, %d)" % [
+				Settings.NAMES[want], Settings.difficulty_name(), saved,
+			])
+
+
+## Leaves the session and the game: the player's own difficulty is back.
+func _check_own_difficulty() -> void:
+	Net.leave()
+	get_tree().current_scene.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(Settings.difficulty == OWN_DIFFICULTY,
+			"out of the game our own difficulty is as it was (%s)" % Settings.difficulty_name())
+
+
 func _client_id() -> int:
 	for id in Net.players:
 		if id != 1:
@@ -124,6 +160,9 @@ func _client_id() -> int:
 
 func _host() -> void:
 	check(Net.host(HOST_NAME, 0) == "" and Net.is_host(), "hosting a lobby")
+	_check_lobby_difficulty(Settings.Difficulty.NORMAL)
+	Net.set_difficulty(GAME_DIFFICULTY)
+	_check_lobby_difficulty(GAME_DIFFICULTY)
 	check(Net.join_decision(Net.PROTOCOL + 1, "Other") != "" and Net.join_decision(Net.PROTOCOL, HOST_NAME) != "", "the host turns away another version and a taken name")
 	var joined := await wait_until(func() -> bool: return _client_id() > 0)
 	check(joined, "a client joins the lobby")
@@ -142,6 +181,7 @@ func _host() -> void:
 		return
 	check(await wait_until(func() -> bool: return not Loading.active and not get_tree().paused, 30.0), "everyone has the level: the host's start screen fades in, the game runs")
 	var game := Net.game
+	_check_game_difficulty(GAME_DIFFICULTY)
 	var v0 := game.villages[0]
 	var v1 := game.villages[1]
 	check(Net._announcement().is_empty(), "while everyone is in, the running game isn't announced")
@@ -425,6 +465,7 @@ func _client_custom() -> void:
 ## extra watchtower, village 2 a farm more. Returns the save's path.
 func _make_save() -> String:
 	SaveGame.dir_override = SAVE_DIR
+	Settings.difficulty = GAME_DIFFICULTY
 	var game: Game = load("res://scenes/main.tscn").instantiate()
 	game.map_seed = 5
 	game.test_villages = 2
@@ -445,6 +486,7 @@ func _make_save() -> String:
 	check(err == "" and h["coop"], "a co-op game of two villages is saved (%s)" % err)
 	game.queue_free()
 	await get_tree().process_frame
+	Settings.difficulty = OWN_DIFFICULTY
 	return path
 
 
@@ -453,6 +495,7 @@ func _host_resume() -> void:
 	var saved: Array = SaveGame.read(path, false)["header"]["villages"]
 	check(Net.host(HOST_NAME, 0) == "" and Net.is_host(), "resume: hosting a lobby")
 	check(Net.set_resume(path) == "" and Net.resume_villages() == 2 and Net.max_players() == 2, "the host picks the save: two villages, two players at most")
+	_check_lobby_difficulty(GAME_DIFFICULTY)
 	check(not Net.can_start(), "alone it can't start: the save needs two players")
 	var joined := await wait_until(func() -> bool: return _client_id() > 0)
 	check(joined, "a client joins")
@@ -470,6 +513,7 @@ func _host_resume() -> void:
 	if not loaded:
 		return
 	var game := Net.game
+	_check_game_difficulty(GAME_DIFFICULTY)
 	var mine := game.player_village
 	check(game.loaded and mine.id == 1 and game.host_village() == mine and game.is_host_player(), "the host plays saved village 2 and runs the game")
 	check(mine.village_name == HOST_NAME and game.villages[0].village_name == CLIENT_NAME, "each village takes its new player's name")
@@ -500,12 +544,14 @@ func _client_resume() -> void:
 	var me := Net.my_id()
 	var mine_slot := await wait_until(func() -> bool: return int(Net.players[me].get("slot", -1)) == 0, 20.0)
 	check(mine_slot, "the host gives us the save's village 1")
+	_check_lobby_difficulty(GAME_DIFFICULTY)
 	Net.set_ready(true)
 	var started := await wait_until(func() -> bool: return Net.game != null and Net.game.is_client)
 	check(started, "the host starts")
 	if not started:
 		return
 	var game := Net.game
+	_check_game_difficulty(GAME_DIFFICULTY)
 	var mine := game.player_village
 	check(mine.id == 0 and mine.village_name == CLIENT_NAME and mine.color == Color(str(saved[0]["color"])), "we play village 1 under our name, in its saved colour")
 	var tower := await wait_until(func() -> bool: return mine.buildings().filter(func(b: Building) -> bool: return b.kind == "watchtower").size() == 1, 30.0)
@@ -715,6 +761,7 @@ func _client() -> void:
 	check(told and Net.players[me]["name"] == CLIENT_NAME, "the host's village name can't be taken")
 	var lobby_map := await wait_until(func() -> bool: return Net.map_type == MAP_TYPE and Net.map_seed == MAP_SEED, 20.0)
 	check(lobby_map, "the host's map settings show in our lobby (%s, %d)" % [Net.map_type, Net.map_seed])
+	_check_lobby_difficulty(GAME_DIFFICULTY)
 	var bar := [0.0]
 	var watch := func() -> void: bar[0] = maxf(bar[0], Loading.value() if Loading.active else 0.0)
 	get_tree().process_frame.connect(watch)
@@ -727,6 +774,7 @@ func _client() -> void:
 	get_tree().process_frame.disconnect(watch)
 	check(bar[0] >= 0.5, "our bar showed the host's generator (up to %.2f)" % bar[0])
 	var game := Net.game
+	_check_game_difficulty(GAME_DIFFICULTY)
 	var mine := game.player_village
 	# (the village's pieces and the starting camp; the starting farm only where it fits)
 	var synced := await wait_until(func() -> bool: return mine.buildings().size() >= 26 and mine.buildings().any(func(b: Building) -> bool: return b is WorkerCamp) and mine.population.count() == Config.START_CIVILIANS.size() and mine.hero.nid > 0)

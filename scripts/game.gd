@@ -65,9 +65,10 @@ var restoring: Dictionary = {}
 ## This game was loaded from a save (or resumed in the lobby).
 var loaded := false
 var _slice_from := 0
-## The player's own difficulty while a loaded game plays on the save's (put back
-## in _exit_tree, as the tutorial and a scenario do), or null.
-var _old_difficulty = null  # (Settings.Difficulty)
+## The player's own difficulty (Settings.Difficulty) while a loaded game plays on
+## the save's or a co-op game on the lobby's (put back in _exit_tree, as the
+## tutorial and a scenario do), or null.
+var _old_difficulty = null
 ## How the villages start (Config.START_*; the tutorial's: Config.TUTORIAL_*).
 var start_resources: Cost = Config.start_resources()
 var start_civilians: Array[StringName] = Config.START_CIVILIANS.duplicate()
@@ -186,12 +187,14 @@ func _ready() -> void:
 		loaded = true
 		var g: Dictionary = restoring["game"]
 		game_id = str(g["game_id"])
-		_old_difficulty = Settings.difficulty
-		Settings.difficulty = clampi(int(g["difficulty"]), 0, Settings.Difficulty.size() - 1) as Settings.Difficulty
 		preset_map = SaveGame.saved_map(restoring)
 		map_type = preset_map.map_type
 		map_seed = preset_map.seed_value
 		s = map_seed
+	if networked or loaded:
+		var game_difficulty := int(Net.setup["difficulty"] if networked else restoring["game"]["difficulty"])
+		_old_difficulty = Settings.difficulty
+		Settings.difficulty = clampi(game_difficulty, 0, Settings.Difficulty.size() - 1) as Settings.Difficulty
 	var names: Array = []
 	var colors: Array = []
 	if not restoring.is_empty() and not networked:

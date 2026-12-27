@@ -91,6 +91,9 @@ other page's name field (the lobby's) shows the current name.
   glance; a banner would add art and uniqueness rules for little gain.
 - Only an operator (§1) changes the difficulty, map type and seed; only an
   operator starts, once everyone is ready (alone is fine too).
+- **The difficulty belongs to the lobby and its game**, not to anyone's
+  single-player choice: a new lobby starts at Normal whatever the host's title
+  screen says, and after the game every player's own choice is as it was.
 - **A map file** (docs/map-editor-design.md §8): after Random the host's Map
   button offers *Custom...*. Everyone gets a copy of the map in the lobby, so
   all see its name, village count and a preview with each player's name by

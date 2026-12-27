@@ -46,6 +46,8 @@ var discovery_port := DISCOVERY_PORT
 var role := Role.NONE
 ## peer id -> {"name", "color", "ready", "village", "slot", "online", "loaded"}
 var players: Dictionary = {}
+## The lobby's difficulty (the host's choice, or the save's), not the player's
+## own (Settings.difficulty): Game plays on it from `setup`.
 var difficulty := Settings.Difficulty.NORMAL
 ## The host's choice of map type (or "random") and seed (0: random).
 var map_type := "temperate"
@@ -138,7 +140,7 @@ func host(p_name: String, color: int) -> String:
 	multiplayer.multiplayer_peer = peer
 	role = Role.HOST
 	in_game = false
-	difficulty = Settings.difficulty
+	difficulty = Settings.Difficulty.NORMAL
 	map_type = Settings.map_type
 	map_seed = Settings.map_seed
 	players = {
@@ -490,7 +492,6 @@ func _set_ready(v: bool) -> void:
 func set_difficulty(d: int) -> void:
 	if is_host() and not in_game:
 		difficulty = d as Settings.Difficulty
-		Settings.difficulty = difficulty
 		_broadcast_lobby()
 
 
@@ -570,7 +571,6 @@ func set_resume(path: String) -> String:
 	_resume_path = path
 	var saved_difficulty := clampi(int(h.get("difficulty", difficulty)), 0, Settings.Difficulty.size() - 1)
 	difficulty = saved_difficulty as Settings.Difficulty
-	Settings.difficulty = difficulty
 	# Villages by name first (the same players as before), then in join order.
 	var ids := players.keys()
 	ids.sort()
@@ -661,7 +661,6 @@ func _broadcast_lobby() -> void:
 func _lobby_state(p_players: Dictionary, p_difficulty: int, p_map_type: String, p_seed: int) -> void:
 	players = p_players
 	difficulty = p_difficulty as Settings.Difficulty
-	Settings.difficulty = difficulty
 	map_type = p_map_type
 	map_seed = p_seed
 	lobby_changed.emit()
@@ -713,7 +712,6 @@ func start_game() -> bool:
 		setup["seed"] = custom_map.seed_value
 		setup["map_type"] = custom_map.map_type
 		setup["map_name"] = MapJson.map_name(custom_map)
-	Settings.difficulty = difficulty
 	_begin_start(custom_map == null)
 	return true
 
@@ -821,7 +819,6 @@ func _start_resumed() -> bool:
 	}
 	if resume.has("map_name"):
 		setup["map_name"] = resume["map_name"]
-	Settings.difficulty = difficulty
 	_begin_start(false)
 	return true
 
@@ -850,7 +847,6 @@ func _start(p_setup: Dictionary, map_bytes: PackedByteArray) -> void:
 		lobby_message.emit("The host's map arrived broken")
 		return
 	in_game = true
-	Settings.difficulty = int(setup.get("difficulty", 1)) as Settings.Difficulty
 	if not Loading.active:
 		# A client rejoining a running game: no _starting came.
 		Loading.begin(false)
