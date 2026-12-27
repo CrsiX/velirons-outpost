@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://raigf7vqhta1e"]
+[gd_scene format=3 uid="uid://bsux2y7p70r0c"]
 
 [ext_resource type="Script" path="res://ui/hud/pause_veil.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://ui/common/grayscale.tscn" id="2_gray"]

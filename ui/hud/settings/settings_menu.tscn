@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://0bkb6ff07lxlg"]
+[gd_scene format=3 uid="uid://b333m2witeo1u"]
 
 [ext_resource type="Script" path="res://ui/hud/settings/settings_menu.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://ui/common/grayscale.tscn" id="2_gray"]

@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://omfholuq5hhtb"]
+[gd_scene format=3 uid="uid://c06uwf30guuj0"]
 
 [ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
 [ext_resource type="Script" path="res://ui/title/save_list.gd" id="2_script"]

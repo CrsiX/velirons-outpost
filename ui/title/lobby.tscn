@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://pvqvndblxwpvi"]
+[gd_scene format=3 uid="uid://f4fa4mlo37ug"]
 
 [ext_resource type="Script" path="res://ui/title/lobby.gd" id="1_script"]
 [ext_resource type="Script" path="res://ui/common/orientation_box.gd" id="2_orientation"]

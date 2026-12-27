@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://shvszrq3m4yv"]
+[gd_scene format=3 uid="uid://shvs0rq3m4yv"]
 
 [ext_resource type="Script" path="res://ui/stats/stats_value.gd" id="1_script"]
 

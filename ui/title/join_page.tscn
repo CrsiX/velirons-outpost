@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://nrppoq2xljraf"]
+[gd_scene format=3 uid="uid://b6h3wlb6vw4y4"]
 
 [ext_resource type="Script" path="res://ui/title/join_page.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://ui/title/village_identity.tscn" id="2_identity"]

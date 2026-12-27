@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://ipi3d884a5wzr"]
+[gd_scene format=3 uid="uid://ypc65fl5q6h8"]
 
 [ext_resource type="Script" path="res://ui/hud/drag_feedback.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/unit_archer.svg" id="2_unit"]

@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://dn5b329f9avm6"]
+[gd_scene format=3 uid="uid://dn5b33agaavm6"]
 
 [ext_resource type="Script" path="res://ui/editor/problem_button.gd" id="1_script"]
 

@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://c9x2klgbapqp0"]
+[gd_scene format=3 uid="uid://dax2klgbapqp0"]
 
 [ext_resource type="Script" path="res://ui/hud/top_bar.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="2_rich"]

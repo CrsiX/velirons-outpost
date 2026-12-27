@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fails when a scene or resource refers to a file by a uid that isn't that file's.
+"""Fails on a uid reference that isn't its target's, or a header uid Godot would respell.
 
 An [ext_resource] line in a .tscn or .tres may carry both uid="uid://..." and
 path="res://...". Godot loads by the uid and falls back to the path, logging
@@ -15,8 +15,13 @@ It compares numbers, not text: Godot reads uid text as a base-34 number
 different texts can be the same id. A reference without a uid is allowed, and
 so is one in a non-standard spelling of the right id.
 
+A scene's or resource's own header uid must be in the standard spelling, the one
+ResourceUID::id_to_text writes: the editor rewrites any other on its next save,
+an unrelated change in the diff.
+
 It reads the files git tracks as text and never runs Godot. It can't see uids
-outside [ext_resource] lines (project.godot's settings, a uid in a script).
+outside headers and [ext_resource] lines (project.godot's settings, a uid in a
+script).
 
   tests/check_uid_refs.py   # exits 0 when nothing was found
 """
@@ -49,6 +54,15 @@ def text_to_id(text: str) -> int | None:
     return n & (2**63 - 1)
 
 
+def id_to_text(uid: int) -> str:
+    """ResourceUID::id_to_text, the one standard spelling of an id."""
+    text = ""
+    while uid or not text:
+        uid, digit = divmod(uid, 34)
+        text = "abcdefghijklmnopqrstuvwxy012345678"[digit] + text
+    return "uid://" + text
+
+
 def read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8", errors="replace")
 
@@ -72,6 +86,12 @@ def main() -> int:
                              capture_output=True, text=True, check=True).stdout.split("\0")
     found = 0
     for rel in filter(None, tracked):
+        header = target_uid(rel)
+        header_id = text_to_id(header) if header else None
+        if header_id is not None and header != id_to_text(header_id):
+            print(f"{rel}:1: {header} is not in Godot's spelling, write {id_to_text(header_id)}",
+                  file=sys.stderr)
+            found += 1
         for n, line in enumerate(read(rel).splitlines(), 1):
             if not EXT_RESOURCE.match(line):
                 continue

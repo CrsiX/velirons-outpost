@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://4bwjtf8mf4a44"]
+[gd_scene format=3 uid="uid://b82go1suho5tr"]
 
 [ext_resource type="Script" path="res://ui/library/library_entry.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/unit_goblin.svg" id="2_pic"]

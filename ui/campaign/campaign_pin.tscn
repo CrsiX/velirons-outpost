@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://37sopu3w1hp16"]
+[gd_scene format=3 uid="uid://b5xllhn522lqt"]
 
 [ext_resource type="Script" path="res://ui/campaign/campaign_pin.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/pin_outpost.svg" id="2_pin"]

@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://b3ef85atczc7f"]
+[gd_scene format=3 uid="uid://b3ef85atc0c7f"]
 
 [ext_resource type="Script" path="res://ui/stats/stats_row_name.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/icon_enemies.svg" id="2_icon"]

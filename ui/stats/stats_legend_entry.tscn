@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://c7q2m9tlegd4e"]
+[gd_scene format=3 uid="uid://c7q2natlegd4e"]
 
 [ext_resource type="Script" path="res://ui/stats/stats_legend_entry.gd" id="1_script"]
 

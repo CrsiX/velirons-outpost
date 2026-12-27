@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://0yfjhubzn7uzt"]
+[gd_scene format=3 uid="uid://crybxisia0mg8"]
 
 [ext_resource type="Script" path="res://ui/tutorial/tutorial_card.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/icon_check.svg" id="2_check"]

@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://6m9eb3ngipp3"]
+[gd_scene format=3 uid="uid://6naeb3ngipp3"]
 
 [ext_resource type="Script" path="res://ui/stats/stats_timeline.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://ui/stats/metric_button.tscn" id="2_button"]

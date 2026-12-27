@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://c4hrpnl2x7k9q"]
+[gd_scene format=3 uid="uid://c4hrpnl2x7laq"]
 
 [ext_resource type="Script" path="res://ui/hud/hero_panel.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://ui/common/rich_button.tscn" id="2_rich"]

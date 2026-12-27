@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://4ytzs4ym7tj7v"]
+[gd_scene format=3 uid="uid://cwywoqjvaffwj"]
 
 [ext_resource type="Script" uid="uid://cvhfjfulfesel" path="res://ui/hud/hud.gd" id="1_hud"]
 [ext_resource type="Script" uid="uid://c4n55s75at5km" path="res://ui/hud/game_keys.gd" id="2_keys"]

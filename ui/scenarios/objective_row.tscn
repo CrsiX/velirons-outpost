@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://4k8shgbypoj7z"]
+[gd_scene format=3 uid="uid://cjepc1u7rafwn"]
 
 [ext_resource type="Script" path="res://ui/scenarios/objective_row.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/icon_check.svg" id="2_check"]

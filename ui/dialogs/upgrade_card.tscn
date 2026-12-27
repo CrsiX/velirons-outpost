@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://mwspzfoev8am3"]
+[gd_scene format=3 uid="uid://bck378wm7mnds"]
 
 [ext_resource type="Script" path="res://ui/dialogs/upgrade_card.gd" id="1_script"]
 [ext_resource type="Script" path="res://ui/common/orientation_box.gd" id="2_obox"]

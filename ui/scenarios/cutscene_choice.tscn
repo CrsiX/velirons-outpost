@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://qzm5f8c415q94"]
+[gd_scene format=3 uid="uid://bj0n20n4sc882"]
 
 [node name="CutsceneChoice" type="Button" unique_id=884370626]
 custom_minimum_size = Vector2(0, 46)

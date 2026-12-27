@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://ob1tuis4sycxc"]
+[gd_scene format=3 uid="uid://cps73c2d4dpn1"]
 
 [ext_resource type="Script" path="res://ui/campaign/campaign_map.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/campaign_map.svg" id="2_map"]

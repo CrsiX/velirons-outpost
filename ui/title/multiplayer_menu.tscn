@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://u77fcgjw74xi4"]
+[gd_scene format=3 uid="uid://bv52d5xoe4kqb"]
 
 [ext_resource type="Script" path="res://ui/title/multiplayer_menu.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://ui/title/join_page.tscn" id="2_join"]

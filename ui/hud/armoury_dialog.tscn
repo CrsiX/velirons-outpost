@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://8dnq39clht6bz"]
+[gd_scene format=3 uid="uid://cgesesykx758v"]
 
 [ext_resource type="PackedScene" path="res://ui/common/dialog.tscn" id="1_base"]
 [ext_resource type="Script" path="res://ui/hud/armoury_dialog.gd" id="2_script"]

@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://avygb02x4o4fm"]
+[gd_scene format=3 uid="uid://vygb02x4o4fm"]
 
 [ext_resource type="Script" path="res://ui/tactical_map/tactical_map.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/icon_range.svg" id="2_range"]

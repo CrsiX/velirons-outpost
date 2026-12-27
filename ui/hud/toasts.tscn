@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://5a6rou9ckvll3"]
+[gd_scene format=3 uid="uid://c8cokhtkmhhbq"]
 
 [ext_resource type="Script" path="res://ui/hud/toasts.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://ui/hud/toast.tscn" id="2_toast"]

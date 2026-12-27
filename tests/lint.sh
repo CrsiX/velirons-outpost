@@ -3,8 +3,8 @@
 # Python file and shellcheck over every shell script (.flake8, the style in
 # .claude/rules/other-code-styles.md), checks that every
 # scene, resource and script has its UID in git and every scene node an ID,
-# that every uid an [ext_resource] names is its target's own
-# (tests/check_uid_refs.py),
+# that every uid an [ext_resource] names is its target's own and every header
+# uid in Godot's standard spelling (tests/check_uid_refs.py),
 # that no game or tool script compares a kind or a civilian role with a
 # quoted id, that no group call passes a quoted group name, and that
 # nothing uses an engine class the stripped engine leaves out
@@ -102,10 +102,12 @@ fi
 # scene node a unique_id: what lacks one gets a random one at each export, so
 # no two APKs would match (reproducible builds, .claude/rules/build.md).
 # Godot's editor writes them on save; a hand-written scene needs them (a UID
-# from ResourceUID.create_id(), any positive 31-bit number per node).
+# from ResourceUID.id_to_text(ResourceUID.create_id()), any positive 31-bit
+# number per node).
 # A uid an [ext_resource] line names must be its target's own, compared as
 # numbers since different uid texts can be the same id
-# (tests/check_uid_refs.py); a reference without a uid is fine.
+# (tests/check_uid_refs.py); a reference without a uid is fine. The same script
+# wants a header's uid in the spelling Godot writes, so a save doesn't change it.
 # The file lists come from git, so outside a git checkout of this project (a
 # source tarball, one unpacked inside another repo, no git) these checks
 # can't run: that fails rather than passing with nothing checked. A find

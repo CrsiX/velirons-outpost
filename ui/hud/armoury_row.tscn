@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://66lnq8moquwna"]
+[gd_scene format=3 uid="uid://baco1san78wk5"]
 
 [ext_resource type="Script" path="res://ui/hud/armoury_row.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/item_lance.svg" id="2_icon"]

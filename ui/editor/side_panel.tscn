@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://4v08jl4kie8yb"]
+[gd_scene format=3 uid="uid://ct55e7osjy4nx"]
 
 [ext_resource type="Script" path="res://ui/editor/side_panel.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/icon_expand.svg" id="2_chevron"]
