@@ -339,13 +339,22 @@ func after_evade() -> void:
 	state = State.RESTING
 
 
-func release() -> void:
+func reset() -> void:
 	_release_target()
+	state = State.RESTING
+
+
+func release() -> void:
 	carried.clear()
 	carried_fallen = 0
 	carried_gold = 0
 	loot = {}
 	_sack.visible = false
+	super.release()
+
+
+func is_idle() -> bool:
+	return state == State.RESTING
 
 
 func status() -> String:

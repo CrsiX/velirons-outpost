@@ -7,7 +7,7 @@ extends Civilian
 const State = GatherJob.State
 
 var job := GatherJob.new()
-var state: int:
+var state: State:
 	get: return job.state
 var target: Corpse:
 	get: return job.target

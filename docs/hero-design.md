@@ -83,7 +83,7 @@ mode button is always an immediate command:
   switching modes back and forth must never give an extra blow (an exploit that would otherwise
   be the best way to fight).
 - **Build / Explore / Gather out in the field** with nothing to do yet: she walks back to the centre
-  and starts work as soon as there is some (`Hero._job_idle`).
+  and starts work as soon as there is some (`CivilianJob.is_idle`).
 
 ### 4.1 Protect (default)
 
@@ -174,6 +174,9 @@ she can do and what is most valuable first:
   hero needs the order).
 - Explore's task is dropped but carried loot is kept; once the camp is cleared she heads home with
   it first.
+- Her Build and Gather jobs start over when the order ends (`CivilianJob.reset`): the site or
+  corpse she had claimed is free again, for her too. Corpses she carries stay with her and are
+  paid when she next comes home from gathering.
 - A mode button is a new order: any mode (her current one too) cancels the camp order at once.
   The player is never trapped in an order.
 - She gives the order up by herself when she can't get at any monster for a short time

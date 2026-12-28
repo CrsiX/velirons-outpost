@@ -6,7 +6,7 @@ extends Civilian
 const State = ExploreJob.State
 
 var job := ExploreJob.new()
-var state: int:
+var state: State:
 	get: return job.state
 var target: Vector2i:
 	get: return job.target

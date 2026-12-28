@@ -33,9 +33,20 @@ func resume() -> void:
 	pass
 
 
-## Drop any claims (the worker died or switched jobs).
-func release() -> void:
+## Back to resting where the worker stands: gives back its claims and forgets
+## its target, but keeps what it carries.
+func reset() -> void:
 	pass
+
+
+## The worker died or switched jobs: a reset that lets go of its load too.
+func release() -> void:
+	reset()
+
+
+## Resting, waiting for something to do.
+func is_idle() -> bool:
+	return true
 
 
 func status() -> String:

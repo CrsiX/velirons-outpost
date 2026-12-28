@@ -103,8 +103,13 @@ func on_evade() -> void:
 	target = Vector2i(-1, -1)
 
 
-func release() -> void:
+func reset() -> void:
+	state = State.RESTING
 	target = Vector2i(-1, -1)
+
+
+func is_idle() -> bool:
+	return state == State.RESTING
 
 
 func exploring_target() -> Vector2i:

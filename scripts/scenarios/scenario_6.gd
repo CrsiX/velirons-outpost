@@ -392,9 +392,9 @@ func _still_to_bury(r: ScenarioRunner) -> int:
 	for c in r.game.population.civilians:
 		if c is Gatherer:
 			n += (c as Gatherer).job.carried_fallen
-	var hj = r.game.hero.jobs.get(Hero.Mode.GATHER)
-	if hj is GatherJob:
-		n += (hj as GatherJob).carried_fallen
+	var hj := r.game.hero.jobs.get(Hero.Mode.GATHER) as GatherJob
+	if hj != null:
+		n += hj.carried_fallen
 	return n
 
 

@@ -116,12 +116,16 @@ func on_evade() -> void:
 	# Fled from too often, it drops a bucket (Construction.release).
 	if is_instance_valid(site) and site.builder_crew.has(w.get_instance_id()):
 		w.village.construction.release(site, w, false, true)
-	release()
-	state = State.RESTING
+	reset()
 
 
-func release() -> void:
+func reset() -> void:
 	if is_instance_valid(site) and site.builder_crew.has(w.get_instance_id()):
 		w.village.construction.release(site, w, false)
 	site = null
+	state = State.RESTING
 	w.sprite.rotation = 0.0
+
+
+func is_idle() -> bool:
+	return state == State.RESTING

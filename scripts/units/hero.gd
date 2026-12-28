@@ -57,7 +57,8 @@ var xp := 0.0
 var level := 0
 var target: Enemy = null
 var training_at: TrainingGrounds = null
-var jobs := {}  # Mode -> CivilianJob
+## Her villager jobs, one per mode that has one.
+var jobs: Dictionary[Mode, CivilianJob] = {}
 
 var _attack_timer := 0.0
 var _think_timer := 0.0
@@ -119,7 +120,7 @@ func setup_hero(p_game: Game, p_village: Village) -> void:
 	jobs[Mode.BUILD] = BuildJob.new(spec.build_efficiency)
 	jobs[Mode.EXPLORE] = HeroExploreJob.new(spec.explore_reveal)
 	jobs[Mode.GATHER] = GatherJob.new(spec.gather_capacity)
-	for j in jobs.values():
+	for j: CivilianJob in jobs.values():
 		j.bind(self)
 	# Back when a wave is over, or (downed between waves) when the next one begins.
 	for sig: Signal in [game.waves.wave_finished, game.waves.wave_started]:
@@ -298,7 +299,6 @@ func _drop_work() -> void:
 	_passage.clear()
 	if jobs.has(mode):
 		jobs[mode].release()
-		jobs[mode].state = 0
 	_stop_training()
 	target = null
 	_returning = false
@@ -395,8 +395,9 @@ func _tick(delta: float) -> void:
 			_protect(delta)
 		Mode.BUILD, Mode.EXPLORE, Mode.GATHER:
 			jobs[mode].tick(delta)
-			if _job_idle() and not at_home:
-				_return_home(delta)  # switched to it out in the field, nothing to do yet: home
+			if jobs[mode].is_idle() and not at_home:
+				# Switched to it out in the field, nothing to do yet: home.
+				_return_home(delta)
 			else:
 				_returning = false
 		Mode.TRAIN:
@@ -413,14 +414,6 @@ func _tick(delta: float) -> void:
 			_protect(delta)  # relative to base(): the village she supports
 	_update_hall()
 	_regen(delta)
-
-
-## Her villager job waits for work (resting), with no task of its own.
-func _job_idle() -> bool:
-	var job = jobs[mode]
-	if job is HeroExploreJob and (job as HeroExploreJob).task != HeroExploreJob.Task.NONE:
-		return false
-	return job.state == 0
 
 
 ## Idle in the village centre: after a short while the HP comes back, slowly
@@ -1037,9 +1030,9 @@ func play_level_up_fx() -> void:
 func attack_camp(camp: MonsterCamp) -> void:
 	if dead:
 		return
-	var job = jobs.get(mode)
-	if job is HeroExploreJob:
-		(job as HeroExploreJob)._drop_task()  # (keeps any loot she's carrying)
+	var job := jobs.get(mode) as HeroExploreJob
+	if job != null:
+		job._drop_task()  # keeps her loot
 	camp_target = camp
 	target = null
 	_returning = false
@@ -1076,11 +1069,12 @@ func _end_camp() -> void:
 	target = null
 	_returning = false
 	sprite.rotation = 0.0
-	var job = jobs.get(mode)
+	var job: CivilianJob = jobs.get(mode)
 	if job is HeroExploreJob and (job as HeroExploreJob).task == HeroExploreJob.Task.CARRYING:
 		head_home()
 	elif job != null:
-		job.state = 0  # (the job picks up from where she stands)
+		# The job picks up from where she stands, its old claims given back.
+		job.reset()
 	changed.emit()
 
 

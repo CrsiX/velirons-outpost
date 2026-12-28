@@ -275,9 +275,18 @@ func after_evade() -> void:
 		_pay()
 
 
+func reset() -> void:
+	_drop_task()
+	super.reset()
+
+
 func release() -> void:
 	drop_loot()
 	super.release()
+
+
+func is_idle() -> bool:
+	return task == Task.NONE and super.is_idle()
 
 
 func status() -> String:

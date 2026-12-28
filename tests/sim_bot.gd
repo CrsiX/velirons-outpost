@@ -1792,6 +1792,17 @@ func _test_tables() -> void:
 	check(missing.is_empty() and unique_dirs.size() == dirs.size(), "every table of data/ is in DataTable.every() (%d tables) %s" % [tables.size(), str(missing)])
 
 
+## Sends the hero to a monster camp and calls her back with her mode's button.
+func _order_camp_and_back(hero: Hero) -> void:
+	for o in game.world.map_objects:
+		if o is MonsterCamp:
+			hero.attack_camp(o as MonsterCamp)
+			break
+	check(hero.camp_target != null, "the hero is sent to a camp")
+	await frames(2)
+	hero.set_mode(hero.mode)
+
+
 ## The hero: protect, downed and revival, villager jobs, training grounds.
 func _test_hero(far: Vector2i) -> void:
 	var map := game.map
@@ -1895,7 +1906,10 @@ func _test_hero(far: Vector2i) -> void:
 		rest_walk["ok"] = rest_walk["ok"] and hero.grid_pos.distance_to(rest_walk["last"]) < 1.0
 		rest_walk["last"] = hero.grid_pos
 		return hero.at_home, 60.0)
-	check(rested and rest_walk["ok"] and hero.jobs[Hero.Mode.EXPLORE].target == Vector2i(-1, -1), "Rest: the hero drops her job and walks back to the centre")
+	var explore_job := hero.jobs[Hero.Mode.EXPLORE] as HeroExploreJob
+	check(
+			rested and rest_walk["ok"] and explore_job.target == Vector2i(-1, -1),
+			"Rest: the hero drops her job and walks back to the centre")
 	var hall := game.player_village.town_hall()
 	var at_door := {"min": 99.0}
 	var went_in := await wait_until(func() -> bool:
@@ -1995,6 +2009,12 @@ func _test_hero(far: Vector2i) -> void:
 	var max_carried := 0
 	var t_run := 0.0
 	var gj: GatherJob = hero.jobs[Hero.Mode.GATHER]
+	await wait_until(func() -> bool: return gj.target != null, 10.0)
+	var fetched := gj.target
+	await _order_camp_and_back(hero)
+	check(
+			fetched != null and fetched.claimed_by == null and gj.is_idle(),
+			"a camp order taken back: she gives back the corpse she was after")
 	while t_run < 90.0 and not (gj.state == GatherJob.State.RESTING and max_carried > 0):
 		await get_tree().process_frame
 		t_run += get_process_delta_time()
@@ -2098,8 +2118,13 @@ func _test_hero(far: Vector2i) -> void:
 	check(game.economy.amount("materials") == m0 - cost["materials"] and game.economy.amount("gold") == g0 - cost["gold"], "training grounds cost %d materials and %d gold" % [cost["materials"], cost["gold"]])
 	check(grounds.tiles().size() == 4 and grounds.tiles().all(func(t: Vector2i) -> bool: return map.building_at(t) == grounds), "training grounds take 2x2 tiles")
 	var xp_b := hero.xp
-	var building := await wait_until(func() -> bool: return hero.jobs[Hero.Mode.BUILD].site == grounds and grounds.progress > 0.0, 60.0)
+	var bj := hero.jobs[Hero.Mode.BUILD] as BuildJob
+	var building := await wait_until(func() -> bool: return bj.site == grounds and grounds.progress > 0.0, 60.0)
 	check(building, "Build: the hero builds with no builder around")
+	await _order_camp_and_back(hero)
+	check(not grounds.has_builder() and bj.is_idle(), "a camp order taken back: she gives back her building site")
+	var again := await wait_until(func() -> bool: return bj.state == BuildJob.State.BUILDING, 30.0)
+	check(again and bj.site == grounds, "and claims it again to build on")
 	var built := await wait_until(func() -> bool: return grounds.complete, 120.0)
 	check(built and hero.xp > xp_b, "she finishes the training grounds and earns XP while building (+%d)" % (hero.xp - xp_b))
 

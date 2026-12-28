@@ -6,7 +6,7 @@ extends Civilian
 const State = BuildJob.State
 
 var job := BuildJob.new()
-var state: int:
+var state: State:
 	get: return job.state
 var site: Building:
 	get: return job.site
