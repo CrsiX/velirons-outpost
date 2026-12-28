@@ -99,6 +99,9 @@ const START_REVEAL_RADIUS := 7.5
 ## looks for a spot to mark (the tutorial's farm field, a scenario's; also
 ## RoadSpots.by_road's fallback when its window has no free spot).
 const ROAD_SPOTS_VILLAGE_RADIUS := 9
+## How far (tiles, square) a scenario's prebuilt building may stand from the
+## place it is meant for (Scenario.prebuilt's "offset" and "near_site").
+const PREBUILT_SPOT_RADIUS := 6
 
 ## The guided tutorial (docs/tutorial-design.md): its map, the small starting
 ## village (no farm, no farmer, no explorer), enough resources for every step

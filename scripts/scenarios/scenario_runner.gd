@@ -226,7 +226,7 @@ func _prebuild() -> void:
 		else:
 			var t: Vector2i = p.get("tile", Vector2i(-1, -1))
 			if p.has("offset"):
-				t = _spot_near(kind, v.center + (p["offset"] as Vector2i), taken)
+				t = _spot_around(kind, v.center + (p["offset"] as Vector2i), taken)
 			elif p.get("near_water", false):
 				t = _spot_by_water(kind, taken)
 			elif p.has("near_site"):
@@ -272,18 +272,26 @@ func _restore_ruin(kind: StringName, i: int) -> Building:
 	return b
 
 
-## Where a `kind` goes near `want`: there, else the free spot nearest it
-## (off the roads, within 6 tiles); (-1, -1) if there is none.
-func _spot_near(kind: StringName, want: Vector2i, taken: Array[Vector2i]) -> Vector2i:
+## Where a `kind` goes near `center`: there, else the free spot nearest it, off
+## the roads and with no tile that `blocked` (Vector2i -> bool, if given) names,
+## within Config.PREBUILT_SPOT_RADIUS; (-1, -1) if there is none.
+func _spot_around(kind: StringName, center: Vector2i, taken: Array[Vector2i], blocked := Callable()) -> Vector2i:
 	var v := game.player_village
 	var size := BuildingData.find(kind).size
 	var best := Vector2i(-1, -1)
 	var best_d := INF
-	for dy in range(-6, 7):
-		for dx in range(-6, 7):
-			var t := want + Vector2i(dx, dy)
+	var radius := Config.PREBUILT_SPOT_RADIUS
+	var refused := func(q: Vector2i) -> bool:
+		if taken.has(q) or not game.map.in_bounds(q) or game.map.is_road(q):
+			return true
+		return blocked.is_valid() and blocked.call(q)
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
 			var d := Vector2(dx, dy).length()
-			if d >= best_d or Building.footprint(t, size).any(func(q: Vector2i) -> bool: return taken.has(q) or not game.map.in_bounds(q) or game.map.is_road(q)):
+			if d >= best_d:
+				continue
+			var t := center + Vector2i(dx, dy)
+			if Building.footprint(t, size).any(refused):
 				continue
 			if v.construction.placement_error(kind, t, true) == "":
 				best_d = d
@@ -324,28 +332,14 @@ func _spot_by_water(kind: StringName, taken: Array[Vector2i]) -> Vector2i:
 
 
 ## Where a `kind` goes by the map's unlock site of `site_kind`: the free spot
-## nearest it (off the roads, within 6 tiles); (-1, -1) if there is none.
+## nearest it (_spot_around), off the props and not touching the site;
+## (-1, -1) if there is none.
 func _spot_by_site(kind: StringName, site_kind: StringName, taken: Array[Vector2i]) -> Vector2i:
 	var s := site(site_kind)
 	if s == null:
 		return Vector2i(-1, -1)
-	var v := game.player_village
-	var size := BuildingData.find(kind).size
-	var best := Vector2i(-1, -1)
-	var best_d := INF
-	for dy in range(-6, 7):
-		for dx in range(-6, 7):
-			var t := s.tile + Vector2i(dx, dy)
-			var fp := Building.footprint(t, size)
-			if fp.any(func(q: Vector2i) -> bool: return taken.has(q) or not game.map.in_bounds(q) or game.map.is_road(q) or game.map.props.has(q) or Vector2(q).distance_to(Vector2(s.tile)) < 1.5):
-				continue
-			if v.construction.placement_error(kind, t, true) != "":
-				continue
-			var d := Vector2(t).distance_to(Vector2(s.tile))
-			if d < best_d:
-				best_d = d
-				best = t
-	return best
+	return _spot_around(kind, s.tile, taken, func(q: Vector2i) -> bool:
+		return game.map.props.has(q) or Vector2(q).distance_to(Vector2(s.tile)) < 1.5)
 
 
 ## The village's piece of `kind` (a corner tower) nearest the gate of `rs`'s road.
@@ -370,7 +364,6 @@ func _piece_at(kind: StringName, tile: Vector2i) -> Building:
 
 ## The prebuilt posts' units, on their posts (no walking there, no gold).
 func _man_prebuilt() -> void:
-	var army := game.army
 	for pair in _prebuilt:
 		var post := pair[0] as MilitaryPost
 		if post == null:
@@ -378,20 +371,13 @@ func _man_prebuilt() -> void:
 		var list: Array = pair[1]
 		for i in mini(list.size(), post.capacity()):
 			var u: Dictionary = list[i]
-			var unit := MilitaryUnit.new(str(u["kind"]))
-			unit.village = game.player_village
-			unit.original_owner = game.player_village
-			unit.nid = game.register(unit)
-			unit.uid = game.next_id(unit.kind)
-			unit.level = clampi(int(u.get("level", 1)) - 1, 0, Config.MAX_UNIT_LEVEL - 1)
-			unit.hp = unit.max_hp()
+			var unit := _add_unit(u)
 			unit.bound = bool(u.get("fixed", false))
-			army.units.append(unit)
 			unit.post = post
 			unit.slot = i
 			unit.state = MilitaryUnit.State.STATIONED
 			post.set_slot(i, unit)
-	army.changed.emit()
+	game.army.changed.emit()
 
 
 ## The scenario's units in the reserve at the start (Scenario.reserve), and
@@ -408,18 +394,24 @@ func _fill_reserve() -> void:
 func give_units(list: Array[Dictionary]) -> Array[MilitaryUnit]:
 	var out: Array[MilitaryUnit] = []
 	for u in list:
-		var unit := MilitaryUnit.new(str(u["kind"]))
-		unit.village = game.player_village
-		unit.original_owner = game.player_village
-		unit.nid = game.register(unit)
-		unit.uid = game.next_id(unit.kind)
-		unit.level = clampi(int(u.get("level", 1)) - 1, 0, Config.MAX_UNIT_LEVEL - 1)
-		unit.hp = unit.max_hp()
-		game.army.units.append(unit)
-		out.append(unit)
+		out.append(_add_unit(u))
 	if not list.is_empty():
 		game.army.changed.emit()
 	return out
+
+
+## A new unit of the player's army at full HP, in the reserve: {"kind",
+## "level" (from 1)}. The caller emits the army's `changed`.
+func _add_unit(u: Dictionary) -> MilitaryUnit:
+	var unit := MilitaryUnit.new(str(u["kind"]))
+	unit.village = game.player_village
+	unit.original_owner = game.player_village
+	unit.nid = game.register(unit)
+	unit.uid = game.next_id(unit.kind)
+	unit.level = clampi(int(u.get("level", 1)) - 1, 0, Config.MAX_UNIT_LEVEL - 1)
+	unit.hp = unit.max_hp()
+	game.army.units.append(unit)
+	return unit
 
 
 ## The map's lairs as the scenario has them (Scenario.lairs), nearest first.
@@ -1271,34 +1263,6 @@ func restored(site: Dictionary) -> Building:
 func claimed(site: Dictionary) -> bool:
 	var b = on_site(site)
 	return (b is RuinedTower and (b as RuinedTower).village == game.player_village) or (b is Building and not (b is MapObject) and b.village == game.player_village)
-
-
-## The road tiles from `a` to `b` (both on or next to a road), along the roads
-## only, in order; [] if the roads don't join them.
-func road_between(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
-	var m := game.map
-	var from := _road_near(a)
-	var to := _road_near(b)
-	if from == Vector2i(-1, -1) or to == Vector2i(-1, -1):
-		return [] as Array[Vector2i]
-	var prev := {from: from}
-	var q: Array[Vector2i] = [from]
-	var i := 0
-	while i < q.size():
-		var t := q[i]
-		i += 1
-		if t == to:
-			break
-		for n in MapData.neighbors4(t):
-			if m.in_bounds(n) and m.is_road(n) and not prev.has(n):
-				prev[n] = t
-				q.append(n)
-	if not prev.has(to):
-		return [] as Array[Vector2i]
-	var out: Array[Vector2i] = [to]
-	while out[0] != from:
-		out.push_front(prev[out[0]])
-	return out
 
 
 ## The road tiles from (next to) `t` to the village's walls, along the roads
