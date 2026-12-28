@@ -103,6 +103,19 @@ func follow(p_path: PackedVector2Array) -> void:
 		follow_watch.call(self)
 
 
+## Forgets its path, so it has none to walk. Its walking look stays (`Enemy.stand_still`
+## stops an enemy's), and `follow_watch` hears nothing: no new path was chosen.
+func clear_path() -> void:
+	path = PackedVector2Array()
+	path_index = 0
+
+
+## Swaps the path under it for `p_path` and keeps `path_index`, unlike `follow`,
+## which starts at the new path's beginning.
+func swap_path(p_path: PackedVector2Array) -> void:
+	path = p_path
+
+
 ## Advance along the path; returns true when the end is reached. While a
 ## forced movement holds it, it doesn't get on (and never "arrives").
 func step_path(delta: float) -> bool:

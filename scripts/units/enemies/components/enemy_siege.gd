@@ -54,8 +54,7 @@ func tick(delta: float) -> bool:
 		if enemy.game.siege.value(v, enemy.current_tile(), enemy.flies()) >= Siege.BLOCKED:
 			return false
 		enemy.start_siege()
-		enemy.path = PackedVector2Array()
-		enemy.path_index = 0
+		enemy.clear_path()
 		v.events.debug("%s leaves the road to break into %s" % [enemy.label(), v.village_name])
 	elif not may_siege():
 		enemy.leave_siege()
@@ -231,8 +230,7 @@ func push_back(tiles: float) -> void:
 			break
 		t = best
 	breach = null
-	enemy.path = PackedVector2Array()
-	enemy.path_index = 0
+	enemy.clear_path()
 	enemy.set_grid_pos(Vector2(t) + enemy.jitter)
 	Combat.burst(enemy.game, "warp", enemy.position + Vector2(0, -16), 0.8)
 
@@ -244,8 +242,7 @@ func _lurk_tick(v: Village, delta: float) -> bool:
 	if enemy.game.siege.open_way(v):
 		if enemy.is_lurking():
 			enemy.start_siege()
-			enemy.path = PackedVector2Array()
-			enemy.path_index = 0
+			enemy.clear_path()
 			v.events.debug("%s goes in through the breach" % enemy.label())
 		if enemy.path_index < enemy.path.size():
 			enemy.step_path(delta)
@@ -268,8 +265,7 @@ func _lurk_tick(v: Village, delta: float) -> bool:
 		return true
 	if not enemy.is_lurking():
 		enemy.start_lurk()
-		enemy.path = PackedVector2Array()
-		enemy.path_index = 0
+		enemy.clear_path()
 		_lurk_rest = 0.0
 		v.events.debug("%s can't break in and lurks outside the walls" % enemy.label())
 	lurked += delta
@@ -371,8 +367,7 @@ func _raid_tick(v: Village, delta: float, how: String) -> bool:
 			return true
 	if not _raid_target_ok(v, raid_target):
 		raid_target = _pick_raid_target(v)
-		enemy.path = PackedVector2Array()
-		enemy.path_index = 0
+		enemy.clear_path()
 		if raid_target != null:
 			v.events.debug("%s goes for %s" % [enemy.label(), raid_target.label()])
 	if raid_target == null:

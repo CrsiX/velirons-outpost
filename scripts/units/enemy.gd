@@ -860,6 +860,14 @@ func walk_own(delta: float) -> bool:
 	return step_path(delta)
 
 
+## Takes back the `walk_own` of this frame: it stands at `pos` again, on its way to
+## point `index` of its path, and doesn't count as having moved itself.
+func undo_walk(pos: Vector2, index: int) -> void:
+	set_grid_pos(pos)
+	path_index = index
+	self_moved = false
+
+
 ## Leaves the map without a fight: no corpse, no gold.
 func vanish() -> void:
 	if dead:

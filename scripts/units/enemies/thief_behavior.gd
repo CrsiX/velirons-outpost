@@ -179,7 +179,7 @@ func _route_to_store(enemy: Enemy) -> void:
 			return  # (that way leads through the village: the gate, then)
 	var way := enemy.path.slice(0, best + 1)
 	way.append_array(across.slice(1))
-	enemy.path = way
+	enemy.swap_path(way)
 	store = w
 	note(enemy, "%s goes for %s instead of the gate" % [enemy.label(), w.label()])
 

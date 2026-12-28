@@ -111,6 +111,4 @@ func _walk_to(enemy: Enemy, delta: float, pace: float, to: Vector2, centre: Vect
 	enemy.walk_own(delta * pace)
 	var now := enemy.grid_pos.distance_to(centre)
 	if now > leash and now > before.distance_to(centre):
-		enemy.set_grid_pos(before)
-		enemy.path_index = before_index
-		enemy.self_moved = false
+		enemy.undo_walk(before, before_index)

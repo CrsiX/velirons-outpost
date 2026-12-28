@@ -60,6 +60,7 @@ func _run() -> void:
 	await _test_effect_dice()
 	await _test_replication()
 	await _test_camp_guards()
+	_test_path_changes()
 	finish()
 
 
@@ -3019,3 +3020,32 @@ func _test_camp_guard_walks() -> void:
 		pathing.set_solid(t, false)
 	kill(g)
 	await frames(3)
+
+
+# --- changing the path under an enemy -------------------------------------------------------------------
+
+## What the behaviours do to a path besides `follow`: forget it, swap it, take a step back.
+func _test_path_changes() -> void:
+	print("-- path changes")
+	var at := Vector2(road_out(8))
+	var e := _still("goblin", at)
+	var way := PackedVector2Array([at, at + Vector2(1.0, 0.0), at + Vector2(2.0, 0.0)])
+	e.set_walk_speed(1.0)
+	e.follow(way)
+	var index := e.path_index
+	e.self_moved = false
+	e.walk_own(10.0)
+	check(e.path_index == way.size() and e.self_moved, "a goblin walks its path to the end")
+	e.undo_walk(at, index)
+	check(
+		e.grid_pos == at and e.path_index == index and not e.self_moved,
+		"a walk taken back: where it was, on its way to the same point",
+	)
+	var longer := way.duplicate()
+	longer.append(at + Vector2(3.0, 0.0))
+	e.set_grid_pos(at + Vector2(0.5, 0.0))
+	e.swap_path(longer)
+	check(e.path == longer and e.path_index == index, "a path swapped under it: it goes on, not back to the start")
+	e.clear_path()
+	check(e.path.is_empty() and e.path_index == 0 and e.moving, "a path forgotten: none left, its walking look stays")
+	kill(e)

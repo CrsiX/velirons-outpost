@@ -130,8 +130,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 func _next(enemy: Enemy, s: State) -> void:
 	state = s
 	_goal = Vector2i(-1, -1)
-	enemy.path = PackedVector2Array()
-	enemy.path_index = 0
+	enemy.clear_path()
 	var spec := _wood(enemy)
 	var what := ""
 	match s:
@@ -162,7 +161,8 @@ func _go(enemy: Enemy, delta: float, goal: Vector2i, replan: float) -> void:
 		var p := enemy.game.world.pathing.wood_path(enemy.current_tile(), goal)
 		if p.size() < 2:
 			if enemy.current_tile() != goal:
-				enemy.path = PackedVector2Array()
+				# Its place on the path stays: `Enemy.remaining` counts from it.
+				enemy.swap_path(PackedVector2Array())
 				return
 			# On the goal's tile but off its middle (a wander cut short between
 			# tiles): the last bit, or HOME never gets within reach of GUARD.
@@ -358,8 +358,7 @@ func _try_grip(enemy: Enemy, spec: WrathwoodData) -> bool:
 	_grip = spec.grip_every
 	_cast = spec.grip_cast
 	enemy.fx[Enemy.FX_CAST] = true
-	enemy.path = PackedVector2Array()
-	enemy.path_index = 0
+	enemy.clear_path()
 	var names := PackedStringArray()
 	for n in caught:
 		_held[n] = spec.grip_time
