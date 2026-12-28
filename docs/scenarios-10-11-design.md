@@ -49,7 +49,7 @@ Beats:
 - Commanders (`CommanderBehavior`): an aura for Legion soldiers, a rally, and the king's `"downed"` retreat (he keeps 1 HP, is untargetable, falls back faster than he came and vanishes at the road's end with no release). The strongest banner or commander counts, with no stacking.
 - A restored ruin as a prebuilt post; reinforcement units into the reserve.
 - Items handed over in the setup (`Scenario.campaign_items`): both start with the First King's Hand from scenario 9, since nothing carries over.
-- Scripted caravans (`ScenarioCaravan`): they halt when an enemy comes near and go on only once it is farther off (hysteresis), so a cart does not stutter at the edge.
+- Scripted caravans (`ScenarioCaravan`): they halt when an enemy comes near and go on only once it is farther off (hysteresis), so a cart does not stutter at the edge. They look for enemies a few times a second (`LOOK_EVERY`), not every frame, which a walking cart does not show.
 - The city zone with its own `"peaks"` houses, and landmark treasures.
 - The `curse` burst and the portraits of Halvard and the cursed Fiona.
 - `tools/make_scenario_map.gd` builds the city. Scenario 10's map is scenario 3's file, hand-edited: see `.claude/rules/scenarios-and-maps.md` and the edit-handmade-map skill before touching it.

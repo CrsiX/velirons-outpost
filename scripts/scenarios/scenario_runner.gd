@@ -123,6 +123,8 @@ var _scene_queue: Array = []
 var _scene_actors: Array[Node] = []
 ## The figures keep_in_sight has given a Sight, by instance id.
 var _kept_in_sight: Dictionary[int, bool] = {}
+## The guild caravans on the map (caravan).
+var _caravans: Array[ScenarioCaravan] = []
 ## The journal shown now (show_journal), or null.
 var journal: Journal = null
 
@@ -770,8 +772,15 @@ func caravan(near: Vector2i, cargo: Dictionary) -> ScenarioCaravan:
 	var c := ScenarioCaravan.new()
 	c.setup(game, road, cargo)
 	game.world.objects.add_child(c)
+	_caravans.append(c)
+	c.tree_exiting.connect(func() -> void: _caravans.erase(c))
 	game.events.info("A guild caravan is on the road with %s" % Cost.dict_text(cargo))
 	return c
+
+
+## Whether a guild caravan (caravan) stands halted now.
+func caravan_halted() -> bool:
+	return _caravans.any(func(c: ScenarioCaravan) -> bool: return c.halted)
 
 
 ## The map darkens to dusk over `time` seconds (a cutscene's evening, or a

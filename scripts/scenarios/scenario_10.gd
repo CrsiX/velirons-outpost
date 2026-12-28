@@ -343,7 +343,7 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"when": func() -> bool: return r.enemy_about("legion_captain"),
 			"text": "A Legion captain falls back when it is beaten. It can't be killed here."},
 		{"id": "halted",
-			"when": func() -> bool: return g.world.objects.get_children().any(func(n: Node) -> bool: return n is ScenarioCaravan and (n as ScenarioCaravan).halted),
+			"when": func() -> bool: return r.caravan_halted(),
 			"text": "The guild caravan has halted: enemies on the Wardline road. Clear them and it goes on."},
 		{"id": "marshal",
 			"when": func() -> bool: return r.enemy_about("legion_marshal"),

@@ -2800,6 +2800,7 @@ func _scenario_10() -> void:
 				spare = "Roadblock"  # (nor the guard)
 				await wait(1.0)
 				check(cv.halted, "a caravan halts with an enemy on the road ahead")
+				check(sc.caravan_halted(), "and the runner knows it, for the hint")
 				var p0 := cv.progress
 				await wait(0.5)
 				check(is_equal_approx(cv.progress, p0), "and doesn't move")
@@ -2827,6 +2828,9 @@ func _scenario_10() -> void:
 	check((torben or named.get("Torben", "") == "legion_captain") and (lysa or named.get("Lysa", "") == "legion_captain"), "Torben and Lysa led attacks")
 	check(halvard and rallied and sc.mark.has("halvard down"), "Halvard came, rallied the Legion and fell")
 	check(int(sc.mark.get("caravans in", 0)) >= 4, "the guild's caravans came in (%d)" % int(sc.mark.get("caravans in", 0)))
+	var halted_now := game.world.objects.get_children().any(func(n: Node) -> bool:
+		return n is ScenarioCaravan and (n as ScenarioCaravan).halted)
+	check(sc.caravan_halted() == halted_now, "and the runner has forgotten those that are gone")
 	while sc.cutscene != null and not sc._outro_started:
 		await _through_scene()
 	check(await wait_until(func() -> bool: return sc.cutscene != null and sc._outro_started, 120.0), "the outro plays")
