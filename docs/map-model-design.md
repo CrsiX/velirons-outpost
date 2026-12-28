@@ -218,8 +218,8 @@ For now, and possibly changed later:
 
 - Fertility is a factor of the ground type. It replaces today's meadow bonus. The small bonus
   for a farm beside water stays on every map type, but only beside **fresh** water.
-- A farm is to need at least five fertile tiles out of its nine, with a heavy penalty below
-  nine. The size of the penalty is still to be specified.
+- A farm needs at least five fertile tiles out of its nine (`Config.FARM_FERTILE_TILES_MIN`),
+  with a heavy penalty below nine. The size of the penalty is still to be specified (§16).
 - River soil is the only fertility in barren land. Only fresh water makes it: no river soil
   beside tar, salt water, sulfur water or hot springs, except on the Frozen, where hot springs
   thaw the ground (§12.4).

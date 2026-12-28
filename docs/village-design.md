@@ -333,11 +333,14 @@ leave out anyway.
   waiting on foundations.
   - They are placed on the finished map, which keeps no room for them: each goes on the
     nearest free spot within `START_BUILDING_RADIUS` of the centre that keeps clear of the gates,
-    isn't hidden behind walls or trees on screen and is reachable on foot. A farm needs farmland;
-    a camp needs trees nearby and prefers the forest's edge (its data's `by_forest`,
-    `START_FOREST_*`; the tutorial pins it: `TUTORIAL_CAMP_TILE`).
+    isn't hidden behind walls or trees on screen and is reachable on foot
+    (`Construction.start_spot`). A farm needs fertile ground and takes the best soil band
+    (`Farm.soil_band`, the placing highlight's good / fair / poor) before the nearest spot, so a
+    poor free farm by the gate never wins over good soil a little farther out; a camp needs trees
+    nearby and prefers the forest's edge (its data's `by_forest`, `START_FOREST_*`; the tutorial
+    pins it: `TUTORIAL_CAMP_TILE`).
   - Where no spot fits, the village starts without that building (logged). On a harsh map (ash,
-    desert, swamp, dense forest) that is a harder start on purpose: the farmer waits for a farm.
+    desert, dense forest) that is a harder start on purpose: the farmer waits for a farm.
   - The starting farmer and forester take them at once (§6).
 - `START_REVEAL_RADIUS` around the centre starts explored, and each starting building reveals a
   little around it (`START_BUILDING_REVEAL`).
@@ -539,25 +542,32 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
   druids' grove) are placed by their scenario or only where it lists them; they are prebuilt or
   not torn down: docs/scenario-system-design.md and docs/military-design.md §6.
 
-- **Farm output** (`Farm.rate`, `FARM_RATE`): while it has a farmer and no rats. A bonus when
-  more than half its tiles are meadow (`farm_bonus` in `data/zones/meadow.tres`) and when a tile borders water
-  (`FARM_WATER_BONUS`), so *where* the player puts a farm matters. Relics can add more
-  (`relic_bonus("food")`). It stores up to `FARM_CAPACITY`, which is what rats eat and what a
-  farmer lost to a raid costs. One plain farm feeds fewer villagers than the village has huts,
-  so a full village needs a bonus or a second farm.
+- **Farm output** (`Farm.rate`, `FARM_RATE`): while it has a farmer and no rats. `FARM_RATE`
+  times the mean fertility of its nine tiles (`Farm.fertility`, `GroundData.fertility`;
+  docs/map-model-design.md §4.1), so grassland grows the full rate and poorer soil less, plus a
+  bonus when a tile borders fresh water (`Farm.water_bonus`, `FARM_WATER_BONUS`; only
+  `FluidData.fresh` water, a bridge or ford over it included), so *where* the player puts a farm
+  matters. Relics and Crop rotation can add more (`relic_bonus("food")`, `adv_bonus("food")`).
+  Its panel shows the soil's fertility. It stores up to `FARM_CAPACITY`, which is what rats eat
+  and what a farmer lost to a raid costs. One farm on grassland feeds fewer villagers than the
+  village has huts, so a full village needs a bonus or a second farm.
 - **Watchtower and wall-tower levels** (`data/building_levels/tower.tres`): a builder does the work while the tower
   keeps fighting. Levels add range (and HP, decorations), not new abilities.
 - **Barracks levels** (`data/building_levels/barracks.tres`): the level adds benches and turn-out range.
 - **Placing** (`Construction.placement_error`, first failing rule wins): every tile must be on the
   map and explored by this village, outside the walls, free of other buildings and objects, and
   buildable terrain (not road, trees, mountains, water, lava, nor a structure such as a
-  volcano's own tiles: `MapData.buildable_at`; a kind whose data `needs_soil`, the farm, also not on
-  desert nor in a `no_farms` zone; inside the walls only a 1x1 kind the player orders, so never
+  volcano's own tiles: `MapData.buildable_at`; a kind whose data `needs_soil`, the farm, also
+  needs at least `FARM_FERTILE_TILES_MIN` of its tiles on fertile ground, `Farm.soil_error`;
+  inside the walls only a 1x1 kind the player orders, so never
   the hut; the marketplace, a `MarketData`, one per village and touching a road). Towers and
   light stones block their tile (their data's `solid`, `Building.is_solid`), so one neighbouring tile must be walkable and
   reachable from the village ("Nobody could get to it"): else a unit could never take its
   post. The price must be affordable. The player can't place a building for free; only the
-  start's buildings and ruin restorations skip the checks.
+  start's buildings and ruin restorations skip the checks. The preview is red where the
+  building can't go; a farm that can is green, yellow or orange by its soil band
+  (`Farm.soil_band`: `FARM_FERTILITY_GOOD`, `FARM_FERTILITY_POOR`; `WorldOverlay.farm_color`),
+  so the player sees the yield before building.
 - **Cancelling** (command `cancel_site`, `Construction.cancel`): a site's panel has *Cancel*, an
   ordered upgrade *Cancel upgrade*, an ordered repair *Cancel repair*.
   - The refund is the price paid × the share of work still undone, rounded down per resource

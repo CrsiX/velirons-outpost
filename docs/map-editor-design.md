@@ -295,10 +295,12 @@ Errors (block Play and the lobby), the things the game can't run without:
 - every village: inside the map, its pieces not overlapping another village or
   objects, a gate, a hut, a spawn, every spawn reaching one of its gates by
   road;
+- two villages in one slice (both would draw on its spawns, and the map
+  format names a slice by its village: docs/map-model-design.md §15.1);
 - spawns on an edge road tile;
 - every object on passable land reachable from its slice's village; a lair or
   mine whose `front` is a road tile linked to the network; a camp's
-  treasure exists; nothing on a crater's neighbours;
+  treasure exists; no object on a volcano;
 - village count within the size's slots.
 - every village has exactly one **town hall** (docs/village-design.md §3a). A
   map without one is **refused for play** with a clear message (a campaign

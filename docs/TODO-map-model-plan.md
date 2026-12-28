@@ -139,9 +139,8 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   foresters, item drops, wrathwoods, the water monsters' tower check, scenarios, the balance
   bot). A tree's chop time is its species' `PlantData.chop_time` scaled by its stage
   (`Config.TREE_STAGE_WOOD`): every pine 24 s, dead trees 0.4 of their species (the ash land's
-  dead pines 9.6 s, the charred stumps were 8 s); `Config.TREE_CHOP_TIME` is gone. A farm's soil
-  and its meadow bonus stay on the old zones until fertility (6e), which moves to just before
-  2g, as the zones go there. `MapData.buildable_at` refuses every structure, a non-blocking
+  dead pines 9.6 s, the charred stumps were 8 s); `Config.TREE_CHOP_TIME` is gone. Fertility (6e)
+  moves to just before 2g, as the zones go there. `MapData.buildable_at` refuses every structure, a non-blocking
   one too, until 6g decides. What foresters, the item drops' "wooded" fallback and the balance
   bot's tree count take for a tree (`MapData.has_tree`: any stage, saplings and felled trees
   too, none of which a map holds yet) is settled with 6c.
@@ -159,6 +158,17 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   `for_game` keeps every village in `villages`, the played ones first in player order, and
   `MapData.played` counts them: a village at or past that index is abandoned (no `abandoned`
   list, no v9 key; who plays is game state, saved in 4a).
+- **Decided (step 6e):** a farm yields `Config.FARM_RATE` × the mean fertility of its nine tiles
+  (`Farm.fertility`), so grassland gives the old base rate; the meadow bonus
+  (`ZoneData.farm_bonus`) goes. A farm is refused below `Config.FARM_FERTILE_TILES_MIN` fertile
+  tiles (`Farm.soil_error`), which replaces the desert terrain and `ZoneData.no_farms` rules
+  (`MapData.is_desert` goes): mud allows poor farms, and heath farms yield heath's fertility. No
+  extra penalty below nine (§16 keeps it open). The water bonus counts water by `FluidData.fresh`
+  (`Farm.water_bonus`; bridges and fords over fresh water count). The free start farm
+  (`Construction.start_spot`) takes the best soil band (`Farm.soil_band`), then the nearest
+  spot. The balance bot scores a farm spot by fertility and fresh water (`farm_yield_weight`)
+  and adds farms while its farms' `Farm.rate()` × `farm_efficiency` falls short of the upkeep.
+  `MapChecks` refuses two village centres in one slice (an error, now rather than in 5c).
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config or in their table, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
@@ -208,11 +218,8 @@ Working notes for each step:
   longer drawn. Game code and every drawing read the layers (`MapLooks`: the game's and the
   editor's views, `MapPlan`, `tools/map_shot`), and their spawns (`MapData.spawns`:
   `land_spawns`, a village's by its slice, and `spawn_tiles`) and the villages'
-  `buildings` (`World._spawn_village`, `ScenarioRunner.hall_error`), but for what later steps
-  take over: a farm's soil
-  (`Construction.placement_error`: desert terrain, `ZoneData.no_farms`) and its meadow bonus
-  (`Farm.rate`, and the balance bot's farm score), which fertility replaces (6e, done before
-  2g). For balance comparisons across 2d: the balance bot's tree count near a spot
+  `buildings` (`World._spawn_village`, `ScenarioRunner.hall_error`), and a farm's soil and
+  yield (`Farm.fertility`, `soil_error`, `water_bonus`). For balance comparisons across 2d: the balance bot's tree count near a spot
   (`BalanceEconomy._trees_near`) no longer reads a wrapped tile of the map for a tile off its
   edge, so its camp scores at the map's edge changed slightly.
   `MapData.from_bytes(bytes, false)` skips the layers where nothing reads them (`SaveGame.check`;
@@ -321,8 +328,8 @@ Model
   bridge looks from the ground change pine-wood bridges (timber today) to stone, and lava
   bridges are charred today whatever the ground. A road look per ground (`road_art`) comes here.
 - 2f Spawns, structures of several tiles, villages' buildings with ids and objects' ids in the new structures.
-- 6e Fertility: farm yield and the placement highlight. Done before 2g, which needs it: a
-  farm's soil and its meadow bonus still read the old zones, which 2g removes.
+- 6e Fertility: farm yield and the placement highlight. Done before 2g, which needs it: it
+  moves a farm's soil and yield off the old zones, which 2g removes.
 - 2g The old fields go; the generator writes them only into LegacyMap's input, never MapData.
 
 Format
@@ -376,11 +383,7 @@ Last steps
 
 ## Where the work stands
 
-Next step: **6e** (fertility, done before 2g). Start it only when the user says to go on.
-
-Open, waiting for the user: whether the editor's play checks (`MapChecks`) refuse two village
-centres in one slice (the old fields allow it; both villages then draw on the same spawns and
-`for_game`'s "village i's slice is i" fails; in v9 a slice value is a village id), now or in 5c.
+Next step: **2g** (the old fields go). Start it only when the user says to go on.
 
 Open, for 5a: what painting or repainting does for a kind whose every variant is named (the
 flower field: `PlantData.plain_variants()` is empty).
@@ -443,3 +446,10 @@ places it.
   `LegacyMap.fill_lists`; `MapModelChecks` `SPAWN_CHASM`, `ID`; spawns belong to their slice's
   village in the editor too (`MapChecks.village_of_slice`); the volcano's no-build ring gone
   (`Config.VOLCANO_CLEARANCE` is the generator's); `SaveGame.FORMAT` and `Net.PROTOCOL` up.
+- 6e Fertility: farm yield `Config.FARM_RATE` × mean fertility (`Farm.fertility`), refusal
+  below `Config.FARM_FERTILE_TILES_MIN` fertile tiles (`Farm.soil_error`), the fresh-water bonus
+  (`Farm.water_bonus`), the placement highlight by soil band (`Farm.soil_band`,
+  `WorldOverlay.farm_color`), the start farm by soil band (`Construction.start_spot`), the soil's
+  fertility in the farm's panel; `ZoneData.farm_bonus` / `no_farms` and `MapData.is_desert`
+  gone; the balance bot's farm score and farm count by yield (`farm_yield_weight`);
+  `MapChecks` refuses two villages in one slice.

@@ -18,18 +18,18 @@ the zone's index in a map's zone layer, so it never changes for a zone). The int
 |---|---|---|
 | Pine forest | wet | dense, dark; lots of wood, hard to see through |
 | Oak woods | middling moisture, or higher ground | fewer trees, but an oak takes longest to chop, so it lasts the most trips |
-| Meadow | drier, low ground | open farm land with a food bonus |
-| Heath | high ground | sparse, dead trees and boulders |
-| Steppe / desert | very dry | almost no trees, no farms |
-| Swamp | very wet, low, near water | slows the player off the road, no farms |
-| Ash land | only around volcanoes | charred, no farms |
-| City | map files only (the campaign's capital) | cobblestones; houses on its mountain tiles; no farms |
+| Meadow | drier, low ground | open farm land (grassland, the most fertile ground) |
+| Heath | high ground | sparse, dead trees and boulders; heath, poor farm land |
+| Steppe / desert | very dry | almost no trees; sand, so no farms |
+| Swamp | very wet, low, near water | slows the player off the road; mud, so only poor farms |
+| Ash land | only around volcanoes | charred; ash, so no farms |
+| City | map files only (the campaign's capital) | cobblestones, so no farms; houses on its mountain tiles |
 
 - A tree share is a base value; clumping noise makes patches denser and
   others thinner, so woods look like woods. Tree tiles are forest terrain,
   which is what foresters chop.
-- **Meadow bonus** needs more than half a farm's tiles to be meadow, so
-  placement matters.
+- **Farms** go by their ground's fertility (`GroundData.fertility`, docs/map-model-design.md
+  §4.1), not by the zone: a zone matters to farming through the ground it lays.
 - **Swamp** slows walking only off the road (its ground, mud, slows:
   `GroundData.walk`), so enemies (who walk only roads) are never slowed.
   The player pays for the swamp, the enemy doesn't.
@@ -135,8 +135,8 @@ water (§4.1).
 ### 6.5 In the game
 
 - Deep water and lava are solid; shallow water and swamp off the road are
-  walkable at a cost. Farms can't stand on water; a farm beside water gets a
-  small food bonus.
+  walkable at a cost. Farms can't stand on water; a farm beside fresh water
+  gets a small food bonus (`Farm.water_bonus`).
 - Fog and sight are unchanged (water is terrain like any other).
 - Art: a light shimmer shader on the water layer and a foam rim at the shore.
   Water and lava share the one shader (`scripts/world/water.gdshader`); each is

@@ -161,8 +161,8 @@ a good map can be played again.
 | Thing | Effect |
 |---|---|
 | Pathing | read from the map model's layers (`MapData.is_passable`, `walk_factor`): trees, deep water, lava, mountains and volcanoes solid; fords, shallow water and slow ground (the swamp's mud) off the road slow; bridges at full speed |
-| Building | not on water, lava, mountains or a volcano; farms not in steppe, swamp or ash land |
-| Farms | meadow and water bonuses |
+| Building | not on water, lava, mountains or a volcano; farms only on fertile ground (`Farm.soil_error`), so not on the steppe's sand, ash or the city's cobbles |
+| Farms | yield by the ground's fertility, a bonus beside fresh water (docs/map-model-design.md §4.1) |
 | Foresters | trees depend on the zone (an oak lasts the most trips) |
 | Enemies | still only walk roads (bridges and fords included; fords slow them, swamp doesn't); camp and lair guards are the exception |
 | Hero | Explore: claims first, then loots unguarded treasures and dropped loot, then explores |
@@ -188,8 +188,8 @@ Values are in `config.gd`; this keeps the reasons.
 - **Water** (D3, D11): lakes, rivers (scaled by type) and coast. Shallow
   water and swamp slow walking; enemies cross water only at fords and
   bridges. Bridge looks depend on the ground at their ends and are look only.
-- **Farm bonuses** (D4): meadow (over half the farm on it) and a smaller one
-  beside water, so placement matters.
+- **Farm yield** (D4): by the fertility of the farm's ground (grassland best), plus a small
+  bonus beside fresh water, so placement matters (docs/map-model-design.md §4.1).
 - **Map type and seed** (D7): choosable, shown in settings, typeable.
 - **Objects per slice, not everywhere** (D8, D22): not every kind appears in
   every slice; treasures per slice are kept fair. Loot is first come, first

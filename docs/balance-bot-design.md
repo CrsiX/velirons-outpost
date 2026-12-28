@@ -87,14 +87,16 @@ reasoning:
   rather than replaced; with no spot for one the bot keeps looking for a while before giving up
   (`farm_patience`). Idle farmers and foresters are sent to vacant workplaces.
 - **Economy by schedule.** Farms and camps by wave, one more camp while the foresters bring in
-  too little, more farms while upkeep outgrows what the farms really make (`farm_efficiency`:
-  farmers walk, so nominal rates overstate it). A full village retires its explorer, else a
+  too little, one more farm while what its farms really make falls short of the upkeep (the sum
+  of their `Farm.rate()`, so their soil and water count, times `farm_efficiency`: farmers walk,
+  so nominal rates overstate it). A full village retires its explorer, else a
   second gatherer, to make room.
 - **Where it builds.** Towers and barracks go where they cover road near a gate that no post of
   their own sort covers yet. With `barracks_support` the two cooperate (a barracks where towers
   shoot over its fighting ground, towers over a barracks upgraded first), because that is how a
   good player uses them; switched off, each covers the road alone, to measure the difference.
-  Farms go on meadow and by water, away from roads (rats), camps by trees. No defence building
+  Farms go where they would yield most (fertile ground, fresh water beside them), traded
+  against the walk home (`farm_yield_weight`), and away from roads (rats); camps by trees. No defence building
   goes up while no farm stands, and no new post while two stand empty.
 - **The hero** explores in the early waves (during one only while no enemy is near the walls),
   protects during waves, and between waves gathers corpses or rests when there is nothing else to
