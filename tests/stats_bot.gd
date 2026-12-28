@@ -39,7 +39,11 @@ func _tower() -> Tower:
 func _metric_picker(scr: StatsScreen) -> void:
 	var pick: MetricButton = scr.timeline.pick_button
 	var name_label: Label = scr.timeline.metric_label
-	check(pick.text == "" and name_label.text == StatsScreen.METRICS[StatsScreen.last_metric][0], "the picker shows only an icon, the metric's name beside it (%s)" % name_label.text)
+	var metric_name: String = StatsFormat.METRICS[StatsScreen.last_metric][0]
+	check(
+			pick.text == "" and name_label.text == metric_name,
+			"the picker shows only an icon, the metric's name beside it (%s)" % name_label.text,
+	)
 	var sizes := [get_window().size]
 	for sz in [Vector2i(400, 700), Vector2i(1280, 720)]:
 		get_window().size = sz
@@ -52,7 +56,10 @@ func _metric_picker(scr: StatsScreen) -> void:
 		var vp := scr.get_viewport_rect()
 		var box := scr.picker.box.get_global_rect()
 		var small := icons.all(func(b: Button) -> bool: return b.size.x <= 80.0 and b.size.y <= 80.0 and b.text == "")
-		check(scr.picker.visible and icons.size() == StatsScreen.METRICS.size() and small, "%dx%d: the picker opens: every metric as a small icon, no text" % [sz.x, sz.y])
+		check(
+				scr.picker.visible and icons.size() == StatsFormat.METRICS.size() and small,
+				"%dx%d: the picker opens: every metric as a small icon, no text" % [sz.x, sz.y],
+		)
 		check(vp.encloses(box), "%dx%d: and the whole picker is on the screen (%s in %s)" % [sz.x, sz.y, box, vp])
 		if sz.x == 400:
 			icons[1].pressed.emit()  # Food
@@ -211,6 +218,10 @@ func _single() -> void:
 	var graph: StatsGraph = graphs[0]
 	graph.hover_at(graph.size.x - 20.0)
 	check(graph.hover == st.times.size() - 1, "hovering shows the newest sample at the right end")
+	graph.add_theme_constant_override(&"margin_left", int(graph.size.x) - 14)
+	graph.hover_at(graph.size.x - 20.0)
+	check(st.times.size() > 1 and graph.hover == 0, "the graph's margins are the theme's: a wide one moves the plot")
+	graph.remove_theme_constant_override(&"margin_left")
 	await _metric_picker(scr)
 	scr.show_tab("awards")
 	await frames(2)

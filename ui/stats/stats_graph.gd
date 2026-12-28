@@ -3,12 +3,13 @@ extends Control
 ## The Timeline's line graph (StatsTimeline's %Graph): time along the bottom,
 ## a faint line at each wave start with its number, one line per village in
 ## its colour. Hovering or tapping shows the values at that time. It draws
-## itself (_draw); it clips what it draws.
+## itself (_draw); it clips what it draws. Its colours, font sizes and spacing
+## are the theme's StatsGraph variation.
 
-const PAD_LEFT := 56.0
-const PAD_RIGHT := 12.0
-const PAD_TOP := 22.0
-const PAD_BOTTOM := 26.0
+## A village's line; its dot while it has a single sample; the dot under the pointer.
+@export var line_width := 2.5
+@export var point_radius := 3.0
+@export var hover_radius := 4.0
 
 ## {"name", "times", "marks", "lines": [{"name", "color", "values"}]} (StatsScreen.timeline_data).
 var data: Dictionary = {}
@@ -73,7 +74,11 @@ static func nice_ceiling(v: float) -> float:
 
 
 func _plot() -> Rect2:
-	return Rect2(PAD_LEFT, PAD_TOP, maxf(size.x - PAD_LEFT - PAD_RIGHT, 1.0), maxf(size.y - PAD_TOP - PAD_BOTTOM, 1.0))
+	var left := get_theme_constant(&"margin_left")
+	var top := get_theme_constant(&"margin_top")
+	var w := size.x - left - get_theme_constant(&"margin_right")
+	var h := size.y - top - get_theme_constant(&"margin_bottom")
+	return Rect2(left, top, maxf(w, 1.0), maxf(h, 1.0))
 
 
 func _time_at(x: float) -> float:
@@ -89,27 +94,42 @@ func _point(t: float, v: float, top: float) -> Vector2:
 func _draw() -> void:
 	var font := get_theme_default_font()
 	var r := _plot()
-	draw_rect(r, Color(0, 0, 0, 0.25))
+	draw_rect(r, get_theme_color(&"plot_color"))
 	var times: PackedFloat32Array = data.get("times", PackedFloat32Array())
 	if times.size() < 1:
 		return
 	var top := _top_value()
+	var axis_size := get_theme_font_size(&"axis_font_size")
+	var axis_color := get_theme_color(&"axis_color")
 	# Grid: 0, half and top.
+	var value_x := get_theme_constant(&"value_left")
+	var value_w := r.position.x - value_x - get_theme_constant(&"value_gap")
 	for f in [0.0, 0.5, 1.0]:
 		var y: float = r.end.y - f * r.size.y
-		draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Color(1, 1, 1, 0.12))
-		draw_string(font, Vector2(2, y + 5), StatsScreen.format_number(top * f), HORIZONTAL_ALIGNMENT_RIGHT, PAD_LEFT - 8, 13, UiTheme.MUTED)
+		draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), get_theme_color(&"grid_color"))
+		var value_pos := Vector2(value_x, y + get_theme_constant(&"value_baseline"))
+		var value := StatsFormat.number(top * f)
+		draw_string(font, value_pos, value, HORIZONTAL_ALIGNMENT_RIGHT, value_w, axis_size, axis_color)
 	# Waves.
 	var marks: Array = data.get("marks", [])
-	var step := maxi(1, ceili(marks.size() / maxf(r.size.x / 34.0, 1.0)))
+	var wave_size := get_theme_font_size(&"wave_font_size")
+	var wave_color := get_theme_color(&"wave_font_color")
+	var wave_w := get_theme_constant(&"wave_width")
+	var step := maxi(1, ceili(marks.size() / maxf(r.size.x / get_theme_constant(&"wave_spacing"), 1.0)))
 	for i in marks.size():
 		var x := _point(float(marks[i][0]), 0.0, top).x
-		draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), Color(UiTheme.GOLD, 0.22))
+		draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), get_theme_color(&"wave_line_color"))
 		if i % step == 0:
-			draw_string(font, Vector2(x - 20, r.position.y - 5), str(int(marks[i][1])), HORIZONTAL_ALIGNMENT_CENTER, 40, 12, Color(UiTheme.GOLD, 0.8))
+			var wave_pos := Vector2(x - wave_w / 2.0, r.position.y - get_theme_constant(&"wave_gap"))
+			var wave := str(int(marks[i][1]))
+			draw_string(font, wave_pos, wave, HORIZONTAL_ALIGNMENT_CENTER, wave_w, wave_size, wave_color)
 	# Time along the bottom.
-	draw_string(font, Vector2(r.position.x, r.end.y + 18), "0:00", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiTheme.MUTED)
-	draw_string(font, Vector2(r.end.x - 80, r.end.y + 18), StatsScreen.format_time(_span()), HORIZONTAL_ALIGNMENT_RIGHT, 80, 13, UiTheme.MUTED)
+	var time_y := r.end.y + get_theme_constant(&"time_baseline")
+	var time_w := get_theme_constant(&"time_width")
+	var end_pos := Vector2(r.end.x - time_w, time_y)
+	var end_time := StatsFormat.time(_span())
+	draw_string(font, Vector2(r.position.x, time_y), "0:00", HORIZONTAL_ALIGNMENT_LEFT, -1, axis_size, axis_color)
+	draw_string(font, end_pos, end_time, HORIZONTAL_ALIGNMENT_RIGHT, time_w, axis_size, axis_color)
 	# The lines.
 	for l in data.get("lines", []):
 		var vals: PackedFloat32Array = l["values"]
@@ -117,28 +137,34 @@ func _draw() -> void:
 		for i in mini(vals.size(), times.size()):
 			pts.append(_point(times[i], vals[i], top))
 		if pts.size() >= 2:
-			draw_polyline(pts, l["color"], 2.5, true)
+			draw_polyline(pts, l["color"], line_width, true)
 		elif pts.size() == 1:
-			draw_circle(pts[0], 3.0, l["color"])
+			draw_circle(pts[0], point_radius, l["color"])
 	# The values under the pointer.
 	if hover >= 0 and hover < times.size():
 		var x := _point(times[hover], 0.0, top).x
-		draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), Color(1, 1, 1, 0.5))
-		var lines: Array = ["%s at %s" % [data.get("name", ""), StatsScreen.format_time(times[hover])]]
-		var cols: Array = [UiTheme.TEXT]
+		draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), get_theme_color(&"hover_line_color"))
+		var lines: Array = ["%s at %s" % [data.get("name", ""), StatsFormat.time(times[hover])]]
+		var cols: Array = [get_theme_color(&"tooltip_font_color")]
 		for l in data.get("lines", []):
 			var vals: PackedFloat32Array = l["values"]
 			if hover < vals.size():
-				draw_circle(_point(times[hover], vals[hover], top), 4.0, l["color"])
+				draw_circle(_point(times[hover], vals[hover], top), hover_radius, l["color"])
 				var prefix := (str(l["name"]) + ": ") if data["lines"].size() > 1 else ""
-				lines.append(prefix + StatsScreen.format_number(vals[hover]))
+				lines.append(prefix + StatsFormat.number(vals[hover]))
 				cols.append(l["color"])
+		var tip_size := get_theme_font_size(&"tooltip_font_size")
+		var line_h := get_theme_constant(&"tooltip_line_height")
+		var pad := get_theme_constant(&"tooltip_padding")
+		var gap := get_theme_constant(&"tooltip_gap")
 		var w := 0.0
 		for s: String in lines:
-			w = maxf(w, font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
-		var box := Rect2(x + 8, r.position.y + 6, w + 16, lines.size() * 18 + 8)
+			w = maxf(w, font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, tip_size).x)
+		var box_y := r.position.y + get_theme_constant(&"tooltip_top")
+		var box := Rect2(x + gap, box_y, w + 2 * pad, lines.size() * line_h + pad)
 		if box.end.x > r.end.x:
-			box.position.x = x - 8 - box.size.x
-		draw_rect(box, Color(0.08, 0.06, 0.05, 0.92))
+			box.position.x = x - gap - box.size.x
+		draw_rect(box, get_theme_color(&"tooltip_color"))
 		for i in lines.size():
-			draw_string(font, box.position + Vector2(8, 19 + i * 18), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, cols[i])
+			var line_pos := box.position + Vector2(pad, get_theme_constant(&"tooltip_baseline") + i * line_h)
+			draw_string(font, line_pos, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, tip_size, cols[i])

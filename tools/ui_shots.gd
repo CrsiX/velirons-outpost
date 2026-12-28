@@ -1003,7 +1003,7 @@ func _stats() -> void:
 		await _frames(6)
 		await shot("stats_%s_graph_hover" % o)
 		var pick: Button = null
-		for m: Array in StatsScreen.METRICS:
+		for m: Array in StatsFormat.METRICS:
 			if pick == null:
 				pick = tip.call(scr, str(m[0]))
 		var target := "Food" if pick.tooltip_text != "Food" else "Gold"

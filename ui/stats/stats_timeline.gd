@@ -23,7 +23,7 @@ func _ready() -> void:
 ## village in `villages` ({"name", "color"}) when there are several.
 func set_data(i: int, data: Dictionary, villages: Array[Dictionary]) -> void:
 	pick_button.set_data(i, true)
-	metric_label.text = StatsScreen.METRICS[i][0]
+	metric_label.text = StatsFormat.METRICS[i][0]
 	graph.set_data(data)
 	for c in legend.get_children():
 		legend.remove_child(c)

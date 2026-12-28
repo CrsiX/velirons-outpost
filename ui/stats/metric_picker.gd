@@ -5,7 +5,7 @@ extends Control
 ## (no scrolling), shown under (or above) the button that opened it. It covers
 ## the screen: a tap outside the icons closes it.
 
-## The player picked metric `i` (an index into StatsScreen.METRICS); the picker is closed.
+## The player picked metric `i` (an index into StatsFormat.METRICS); the picker is closed.
 signal picked(i: int)
 
 const ButtonScene := preload("res://ui/stats/metric_button.tscn")
@@ -26,7 +26,7 @@ var buttons: Array[MetricButton] = []
 
 func _ready() -> void:
 	visible = false  # (shown in the editor; closed until opened)
-	for i in StatsScreen.METRICS.size():
+	for i in StatsFormat.METRICS.size():
 		var b: MetricButton = ButtonScene.instantiate()
 		grid.add_child(b)
 		b.set_data(i)

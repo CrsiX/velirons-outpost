@@ -19,14 +19,6 @@ const VillageLabelScene := preload("res://ui/stats/stats_village_label.tscn")
 const AwardScene := preload("res://ui/stats/award_card.tscn")
 
 const TABS: Array[String] = ["summary", "timeline", "awards"]
-## Timeline metrics: [name, series key ("army_hp" is computed), icon].
-const METRICS: Array = [
-	["Gold", "gold", "icon_gold"], ["Food", "food", "icon_food"], ["Material", "materials", "icon_materials"],
-	["Villagers", "villagers", "icon_population"], ["Huts", "huts", "hut"], ["Army", "units", "icon_army"],
-	["Army HP %", "army_hp", "icon_hp_army"], ["Buildings", "buildings", "watchtower"], ["Explored", "explored", "mode_explore"],
-	["Enemies", "enemies", "icon_enemies"], ["Corpses", "corpses", "mode_gather"],
-	["Hero XP", "hero_xp", "icon_xp"], ["Hero level", "hero_level", "icon_hero"], ["Hero HP", "hero_hp", "icon_hp"],
-]
 const SOURCE_NAMES := {
 	"kills": "kills", "corpses": "corpses", "mines": "mines", "treasure": "treasure", "call": "calling waves early",
 	"caravans": "caravans received", "farms": "farms", "foresters": "foresters", "trade": "trade",
@@ -46,7 +38,7 @@ const FOUND_NAMES := {
 const LOST_NAMES := {"enemies": "killed by enemies", "starved": "starved", "hut": "hut burned", "hall": "town hall devastated", "other": "other causes"}
 
 static var _last_tab := "summary"
-## The Timeline's metric (an index into METRICS), kept while the game runs.
+## The Timeline's metric (an index into StatsFormat.METRICS), kept while the game runs.
 static var last_metric := 0
 ## Folded Summary sections (by title), kept while the game runs.
 static var _folded := {}
@@ -409,27 +401,13 @@ func _format(r: Dictionary, vid: int, v: float) -> String:
 		return "–"
 	match r["fmt"]:
 		"time":
-			var s := format_time(v)
+			var s := StatsFormat.time(v)
 			if r.has("wave_key"):
 				s += "  (wave %d)" % int(game.stats.value(vid, r["wave_key"]))
 			return s
 		"wave":
 			return "%d  (wave %d)" % [int(v), int(game.stats.value(vid, r["wave_key"]))]
-	return format_number(v)
-
-
-static func format_number(v: float) -> String:
-	if absf(v - roundf(v)) < 0.05 or absf(v) >= 100.0:
-		return str(int(roundf(v)))
-	return "%.1f" % v
-
-
-## "1:05", "1:02:03".
-static func format_time(seconds: float) -> String:
-	var s := int(seconds)
-	if s >= 3600:
-		return "%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]
-	return "%d:%02d" % [s / 60, s % 60]
+	return StatsFormat.number(v)
 
 
 # --- Timeline -----------------------------------------------------------------------------
@@ -443,7 +421,7 @@ func select_metric(i: int) -> void:
 
 ## What the graph shows for metric `i`: {"name", "times", "marks", "lines": [{"name", "color", "values"}]}.
 func timeline_data(i: int) -> Dictionary:
-	var key: String = METRICS[i][1]
+	var key: String = StatsFormat.METRICS[i][1]
 	var lines: Array = []
 	for vid in game.stats.villages.size():
 		var vals := PackedFloat32Array()
@@ -455,7 +433,12 @@ func timeline_data(i: int) -> Dictionary:
 		else:
 			vals = game.stats.series(vid, key)
 		lines.append({"name": game.stats.villages[vid]["name"], "color": game.stats.villages[vid]["color"], "values": vals})
-	return {"name": METRICS[i][0], "times": game.stats.times, "marks": game.stats.wave_marks, "lines": lines}
+	return {
+		"name": StatsFormat.METRICS[i][0],
+		"times": game.stats.times,
+		"marks": game.stats.wave_marks,
+		"lines": lines,
+	}
 
 
 # --- Awards -------------------------------------------------------------------------------

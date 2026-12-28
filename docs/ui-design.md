@@ -561,7 +561,9 @@ under it.
   `StatsRowName`, `StatsValue`, `StatsVillageLabel`, `StatsLegendEntry`, `AwardCard`), so are the Timeline
   (`StatsTimeline`) and the metric picker (`MetricPicker`, icons `MetricButton`); what the
   Summary and the Awards say stays code in `StatsScreen` (`summary_sections`, `awards`), and the
-  graph (`StatsGraph`) still draws itself.
+  graph (`StatsGraph`) still draws itself, with the colours, font sizes and spacing of the theme's
+  `StatsGraph` variation. The Timeline's metrics and the number and time formats are in
+  `StatsFormat`, so the screen's pieces don't depend on the screen.
   - Greyed out before `Config.STATS_FROM_WAVE` (the tooltip says so, a tap only toasts).
   - The game-over screen (`ui/hud/end_screen.tscn`, also the co-op "session ended" screen) stacks the retry / continue actions and *Statistics* under each other (a
     won scenario's offers *Next scenario*, or after the campaign's last one *Show campaign map*;

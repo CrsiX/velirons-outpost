@@ -35,6 +35,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 1
+theme_type_variation = &"StatsGraph"
 script = ExtResource("3_graph")
 
 [node name="Legend" type="HFlowContainer" parent="." unique_id=1902067029]
