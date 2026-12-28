@@ -2178,11 +2178,11 @@ func _test_hero(far: Vector2i) -> void:
 	check(hero.xp == 25 and hero.train_pause == 0.0, "changing her mode then keeps her XP")
 	hero.set_mode(Hero.Mode.TRAIN)
 	check(archer.train_xp_needed() > need0, "the next level needs more XP (%d > %d)" % [int(archer.train_xp_needed()), int(need0)])
-	Settings.difficulty = Settings.Difficulty.HARD
+	game.difficulty = Settings.Difficulty.HARD
 	var need_hard := archer.train_xp_needed()
-	Settings.difficulty = Settings.Difficulty.EASY
+	game.difficulty = Settings.Difficulty.EASY
 	var need_easy := archer.train_xp_needed()
-	Settings.difficulty = Settings.Difficulty.NORMAL
+	game.difficulty = Settings.Difficulty.NORMAL
 	check(need_hard > archer.train_xp_needed() and need_easy < archer.train_xp_needed(), "XP needed grows with difficulty (easy %d, normal %d, hard %d)" % [int(need_easy), int(archer.train_xp_needed()), int(need_hard)])
 	hero.xp = 0
 	await wait(1.0)

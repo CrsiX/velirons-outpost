@@ -64,6 +64,9 @@ var game_id := ""
 var restoring: Dictionary = {}
 ## This game was loaded from a save (or resumed in the lobby).
 var loaded := false
+## The difficulty this game plays on, set once as it starts: the save's, the
+## lobby's, the tutorial's or scenario's, else the player's own.
+var difficulty := Settings.Difficulty.NORMAL
 var _slice_from := 0
 ## The player's own difficulty (Settings.Difficulty) while a loaded game plays on
 ## the save's or a co-op game on the lobby's (put back in _exit_tree, as the
@@ -198,6 +201,7 @@ func _ready() -> void:
 		var game_difficulty := int(Net.setup["difficulty"] if networked else restoring["game"]["difficulty"])
 		_old_difficulty = Settings.difficulty
 		Settings.difficulty = clampi(game_difficulty, 0, Settings.Difficulty.size() - 1) as Settings.Difficulty
+	difficulty = Settings.difficulty
 	var names: Array = []
 	var colors: Array = []
 	if not restoring.is_empty() and not networked:

@@ -205,12 +205,13 @@ order; villagers; military units; earth elementals of summoners on duty; the
 hero; caravans; all of the statistics.
 
 The saved difficulty is the game's while it plays, not the player's choice: the
-difficulty is still one global setting (`Settings.difficulty`, read all over the
-simulation), so `Game` sets it when a loaded game starts and puts the player's
-own back when that game ends, as the tutorial and a scenario do. Leaving a Hard
-save for the title doesn't make the next new game Hard, and restarting a loaded
-game starts a new one on the player's own difficulty (as its map falls back to
-the title's choice). A co-op resume works the same way: the save's difficulty
+difficulty is still one global setting (`Settings.difficulty`, read by most of
+the simulation), so `Game` sets it when a loaded game starts and puts the
+player's own back when that game ends, as the tutorial and a scenario do. Each
+game also notes its difficulty as it starts (`Game.difficulty`), which units
+read for their training. Leaving a Hard save for the title doesn't make the next
+new game Hard, and restarting a loaded game starts a new one on the player's own
+difficulty (as its map falls back to the title's choice). A co-op resume works the same way: the save's difficulty
 becomes the lobby's (`Net.difficulty`), and every player's `Game` plays on that
 (docs/multiplayer-design.md §3.2). A saved value out of range is clamped, not
 trusted.

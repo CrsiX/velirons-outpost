@@ -115,7 +115,10 @@ func _play_through() -> void:
 	check(tut != null and tut.active, "the tutorial runs (from Settings.tutorial_next)")
 	check(not Settings.tutorial_next, "the request is used up")
 	check(game.map.seed_value == 1337 and game.map.map_type == "highlands", "map: Highlands, seed 1337")
-	check(Settings.difficulty == Settings.Difficulty.EASY, "difficulty: Easy")
+	check(
+			game.difficulty == Settings.Difficulty.EASY and Settings.difficulty == game.difficulty,
+			"difficulty: Easy",
+	)
 	var roles := v.population.civilians.map(func(c: Civilian) -> String: return c.role)
 	roles.sort()
 	check(roles == ["builder", "forester"], "only a builder and a forester (%s)" % str(roles))

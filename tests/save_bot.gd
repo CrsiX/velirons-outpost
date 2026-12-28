@@ -436,7 +436,10 @@ func _difficulty() -> void:
 	await _end_game()
 	Settings.difficulty = Settings.Difficulty.EASY
 	await _load_game(body)
-	check(Settings.difficulty == Settings.Difficulty.HARD, "a Hard save loads on Hard (%s)" % Settings.difficulty_name())
+	check(
+			game.difficulty == Settings.Difficulty.HARD and Settings.difficulty == game.difficulty,
+			"a Hard save loads on Hard (%s, %s)" % [Settings.NAMES[game.difficulty], Settings.difficulty_name()],
+	)
 	await _end_game()
 	check(Settings.difficulty == Settings.Difficulty.EASY, "once the loaded game is gone, the player's Easy is back (%s)" % Settings.difficulty_name())
 	body["game"]["difficulty"] = 99

@@ -189,7 +189,7 @@ she can do and what is most valuable first:
   selecting Train never leaves her idle and defenceless.
 - **At the grounds** she walks to their work tile and passes on XP at a steady rate, never past
   what the unit's next level needs. XP needed is the kind's `train_xp` curve (`data/military/<kind>.tres`),
-  scaled by difficulty (`TRAIN_XP_DIFFICULTY`).
+  scaled by the game's difficulty (`Game.difficulty`, `TRAIN_XP_DIFFICULTY`).
 - When the progress is full the unit **levels up for free** (no gold).
 - **The pause:** after each level-up, if she still has XP, she stops for `HeroData.train_pause` in
   **real** time, whatever the game speed, so the player has time to switch her mode and keep the

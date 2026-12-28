@@ -135,9 +135,9 @@ func _check_lobby_difficulty(want: Settings.Difficulty) -> void:
 ## In the game: it plays, and would be saved, on `want`.
 func _check_game_difficulty(want: Settings.Difficulty) -> void:
 	var saved := int(SaveGame.header(Net.game, "", false)["difficulty"])
-	check(Settings.difficulty == want and saved == want,
-			"the game plays and saves on the lobby's %s (%s, %d)" % [
-				Settings.NAMES[want], Settings.difficulty_name(), saved,
+	check(Net.game.difficulty == want and Settings.difficulty == want and saved == want,
+			"the game plays and saves on the lobby's %s (%s, %s, %d)" % [
+				Settings.NAMES[want], Settings.NAMES[Net.game.difficulty], Settings.difficulty_name(), saved,
 			])
 
 

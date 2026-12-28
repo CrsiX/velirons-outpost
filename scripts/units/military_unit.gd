@@ -249,11 +249,12 @@ func can_train() -> bool:
 	return level < Config.MAX_UNIT_LEVEL - 1 and not is_downed()
 
 
-## XP needed for the next level via training (grows by level and difficulty).
+## XP needed for the next level via training (grows by level and its game's difficulty).
 func train_xp_needed() -> float:
 	if level >= Config.MAX_UNIT_LEVEL - 1:
 		return 0.0
-	return data().train_xp_at(level) * Config.TRAIN_XP_DIFFICULTY[Settings.difficulty] * drill_factor()
+	var difficulty_factor: float = Config.TRAIN_XP_DIFFICULTY[village.game.difficulty]
+	return data().train_xp_at(level) * difficulty_factor * drill_factor()
 
 
 ## What its village's Drill advancements leave of a level-up's gold and XP (1: all).

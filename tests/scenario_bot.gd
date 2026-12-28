@@ -326,6 +326,7 @@ func _play_through() -> void:
 	check(sc.error == "" and MapJson.map_name(game.map) == "Brenna's Home", "its map comes from its file (%s)" % sc.error)
 	check(sc.refusal == "", "its start isn't refused (%s)" % sc.refusal)
 	_no_hall(v)
+	check(game.difficulty == Settings.Difficulty.EASY, "the game's own difficulty is the scenario's")
 	check(Settings.difficulty == Settings.Difficulty.EASY and is_equal_approx(EnemyData.find(&"goblin").scaled_hp(), 10.0), "Easy, with goblins at half HP (weaker than Easy)")
 	check(is_equal_approx(EnemyData.find(&"goblin").scaled_speed(), 1.1 * 0.67), "speed as on Easy")
 	var roles := v.population.civilians.map(func(c: Civilian) -> String: return c.role)
