@@ -16,7 +16,6 @@ signal safe_area_changed
 ## cameras multiply their zoom by `ratio` so the map keeps its size.
 signal ui_rescaled(ratio: float)
 
-
 const LANDSCAPE_BASE := Vector2i(1280, 720)
 const PORTRAIT_BASE := Vector2i(720, 1280)
 
@@ -24,20 +23,21 @@ var portrait := false
 ## The last press came from a finger (no hover then: building shows a preview
 ## to confirm, see Game). A real mouse click sets it back.
 var touch := false
-## The last full screen request was for this landscape spell (one per turn
-## to landscape: a player who leaves full screen isn't asked again until then).
-var _fullscreen_asked := false
 ## The screen's unusable edges in canvas units: a camera cutout or notch on
 ## a phone (Android, iOS; Godot's safe area), else none. x left, y top,
 ## z right, w bottom. The HUD and the map editor keep their controls inside
 ## (`inset`); the map and full-screen backgrounds still go edge to edge (`bleed`).
 var insets := Vector4.ZERO
-var _forced := false
 ## How much smaller the UI is drawn than the plain stretch would (1 / the
 ## window's content_scale_factor). The map's cameras zoom by it (and take
 ## their limits times it), so the map's look and zoom range don't depend on
 ## the UI size.
 var world_scale := 1.0
+
+## The last full screen request was for this landscape spell (one per turn
+## to landscape: a player who leaves full screen isn't asked again until then).
+var _fullscreen_asked := false
+var _forced := false
 var _poll := 0.0
 ## Controls kept inside the safe area / spread over the whole screen, by
 ## instance id: the registered screens come and go (end screen, pause veil,
@@ -216,7 +216,8 @@ func _landscape_fullscreen() -> void:
 					if (!fs.armed || window.innerHeight > window.innerWidth) return;
 					fs.armed = false;
 					var el = document.documentElement;
-					if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(function () {});
+					if (document.fullscreenElement || !el.requestFullscreen) return;
+					el.requestFullscreen().catch(function () {});
 				};
 				document.addEventListener('touchend', go, true);
 				document.addEventListener('click', go, true);

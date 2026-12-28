@@ -41,7 +41,8 @@ func _ready() -> void:
 	# A Death Priest's ray catches: a low, rough swell.
 	_streams["ray"] = _synth(0.7, func(t: float) -> float:
 		var f := lerpf(62.0, 94.0, t / 0.7)
-		return (sin(TAU * f * t) * 0.6 + sin(TAU * f * 1.5 * t) * 0.25 + randf_range(-0.22, 0.22)) * minf(t * 8.0, 1.0) * (1.0 - t / 0.7))
+		var tone := sin(TAU * f * t) * 0.6 + sin(TAU * f * 1.5 * t) * 0.25 + randf_range(-0.22, 0.22)
+		return tone * minf(t * 8.0, 1.0) * (1.0 - t / 0.7))
 	_streams["place"] = _synth(0.1, func(t: float) -> float:
 		return (sin(TAU * 520.0 * t) * 0.4 + randf_range(-0.2, 0.2)) * exp(-t * 40.0))
 	_streams["recruit"] = _synth(0.3, func(t: float) -> float:
@@ -55,7 +56,11 @@ func _ready() -> void:
 		return (ph * 2.0 - 1.0) * 0.35 * env)
 	_streams["fallen"] = _synth(2.0, func(t: float) -> float:  # (another co-op village has fallen: a tolling bell)
 		var f := 110.0
-		var bell := sin(TAU * f * t) + 0.6 * sin(TAU * 2.76 * f * t) * exp(-t * 3.0) + 0.3 * sin(TAU * 5.4 * f * t) * exp(-t * 6.0)
+		var bell := (
+				sin(TAU * f * t)
+				+ 0.6 * sin(TAU * 2.76 * f * t) * exp(-t * 3.0)
+				+ 0.3 * sin(TAU * 5.4 * f * t) * exp(-t * 6.0)
+		)
 		return bell * 0.3 * minf(t * 200.0, 1.0) * exp(-t * 1.6))
 	_streams["joined"] = _synth(0.4, func(t: float) -> float:  # (a co-op player is back)
 		var f := 523.0 if t < 0.15 else 784.0

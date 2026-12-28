@@ -11,6 +11,13 @@ const NAMES: Dictionary[Difficulty, String] = {
 const CYCLE: Dictionary[Difficulty, Difficulty] = {
 	Difficulty.NORMAL: Difficulty.HARD, Difficulty.HARD: Difficulty.EASY, Difficulty.EASY: Difficulty.NORMAL,
 }
+## The device's own choices (name, colour, UI size, map layers, language),
+## written crash-safe (AtomicFile).
+const PLAYER_FILE := "user://player.cfg"
+## Supported languages (English only so far; locale codes for
+## TranslationServer); the settings button shows the flag.
+const LANGUAGES: Array[String] = ["en"]
+const LANGUAGE_INFO: Dictionary[String, Dictionary] = {"en": {"name": "English", "flag": "flag_gb"}}
 
 ## What a village name may hold (name_error), compiled once.
 static var _name_chars := RegEx.create_from_string("^[\\p{L}\\p{N} '\\-]+$")
@@ -31,16 +38,31 @@ var campaign_next := false
 ## While a scenario runs: its own enemy strength (Scenario.enemy_scale;
 ## null: the difficulty's multipliers for everything).
 var enemy_scale: EnemyScale = null
-
-## The device's own choices (name, colour, UI size, map layers, language),
-## written crash-safe (AtomicFile).
-const PLAYER_FILE := "user://player.cfg"
 ## The player's UI size (one of Config.UI_SCALE_CHOICES; 1 = auto), saved
 ## with the name and colour. Layout applies it.
 var ui_scale := 1.0
 ## The tactical map's layers that are on (docs/ui-design.md §12), saved with
 ## the name and colour.
 var map_layers := {"rings": true, "hp": true, "units": true, "enemies": true}
+## The UI's language (one of LANGUAGES; at first the device's, if supported,
+## else the first), saved with the name and colour and set as
+## TranslationServer's locale.
+var language := "en"
+## Map type for the next game (data/map_types/, or MapTypeData.RANDOM) and seed (0: random).
+var map_type := "temperate"
+var map_seed := 0
+## A map from a file for the next single-player games instead of a generated
+## one (docs/map-editor-design.md §8), and which of its villages is played.
+var custom_map: MapData = null
+var custom_village := 0
+## The map editor's state while a game runs from its Play (or after leaving
+## it): {"map", "path", "dirty", ...}; the editor picks it up again. Empty: none.
+var editor_session: Dictionary = {}
+## The game was started by the editor's Play: its settings offer Back to editor.
+var editor_play := false
+## A saved game to load as the next game (SaveGame's body; docs/save-design.md),
+## taken by Game.
+var pending_save: Dictionary = {}
 
 
 func _ready() -> void:
@@ -137,23 +159,6 @@ static func name_error(n: String) -> String:
 	return ""
 
 
-## Map type for the next game (data/map_types/, or MapTypeData.RANDOM) and seed (0: random).
-var map_type := "temperate"
-var map_seed := 0
-## A map from a file for the next single-player games instead of a generated
-## one (docs/map-editor-design.md §8), and which of its villages is played.
-var custom_map: MapData = null
-var custom_village := 0
-## The map editor's state while a game runs from its Play (or after leaving
-## it): {"map", "path", "dirty", ...}; the editor picks it up again. Empty: none.
-var editor_session: Dictionary = {}
-## The game was started by the editor's Play: its settings offer Back to editor.
-var editor_play := false
-## A saved game to load as the next game (SaveGame's body; docs/save-design.md),
-## taken by Game.
-var pending_save: Dictionary = {}
-
-
 ## The save the next game loads (then it's cleared); empty: a new game.
 func take_pending_save() -> Dictionary:
 	var d := pending_save
@@ -199,16 +204,6 @@ func cycle_difficulty() -> void:
 
 func difficulty_name() -> String:
 	return NAMES[difficulty]
-
-
-## Supported languages (English only so far; locale codes for
-## TranslationServer); the settings button shows the flag.
-const LANGUAGES: Array[String] = ["en"]
-const LANGUAGE_INFO: Dictionary[String, Dictionary] = {"en": {"name": "English", "flag": "flag_gb"}}
-## The UI's language (one of LANGUAGES; at first the device's, if supported,
-## else the first), saved with the name and colour and set as
-## TranslationServer's locale.
-var language := "en"
 
 
 ## Steps the UI size on (wrapping round), saves it and applies it at once.

@@ -9,6 +9,8 @@ extends Node2D
 ## the local player's village, for the HUD and input handling; game logic uses
 ## the owning village of whatever it works on.
 
+signal speed_changed(index: int)
+
 enum Mode { NONE, BUILD, STATION }
 ## Why the game can't be saved now (`save_block`).
 enum SaveBlock {
@@ -18,10 +20,12 @@ enum SaveBlock {
 	WAVE,  ## A wave is running (it saves between waves).
 }
 
-signal speed_changed(index: int)
-
 ## Game speeds the speed button cycles through; 0 = paused.
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0, 0.0]
+const NO_TILE := Vector2i(-1, -1)
+
+## Tests: called instead of going back to the title when a start gives up.
+static var give_up_for_test := Callable()
 
 ## Map type (data/map_types/) and seed; 0 = random seed.
 @export var map_seed := 0  # 0 = random every game
@@ -67,11 +71,6 @@ var loaded := false
 ## The difficulty this game plays on, set once as it starts: the save's, the
 ## lobby's, the tutorial's or scenario's, else the player's own.
 var difficulty := Settings.Difficulty.NORMAL
-var _slice_from := 0
-## The player's own difficulty (Settings.Difficulty) while a loaded game plays on
-## the save's or a co-op game on the lobby's (put back in _exit_tree, as the
-## tutorial and a scenario do), or null.
-var _old_difficulty = null
 ## How the villages start (Config.START_*; the tutorial's: Config.TUTORIAL_*).
 var start_resources: Cost = Config.start_resources()
 var start_civilians: Array[StringName] = Config.START_CIVILIANS.duplicate()
@@ -87,16 +86,6 @@ var station_unit: MilitaryUnit = null
 var selected: Building = null
 ## A stationed military unit selected by tapping it on its post.
 var selected_unit: MilitaryUnit = null
-## The selection was tapped among several things at one spot (_tap_select):
-## {"node", "at" (1: the front-most), "of", "list" (them in the order tapped
-## through)}; its panel says so.
-var _stack: Dictionary = {}
-## Seconds until World.show_through measures again what hides the selection.
-var _through_timer := 0.0
-## Stationed unit being pressed / dragged off its post:
-## {"unit", "from" (post), "start" (screen pos), "active" (dragging yet)}.
-var _udrag: Dictionary = {}
-const NO_TILE := Vector2i(-1, -1)
 var game_over := false
 ## Every village in the game (one in single player).
 var villages: Array[Village] = []
@@ -120,7 +109,6 @@ var map: MapData:
 var fog: FogLayer:
 	get: return world.fog
 
-var _info_timer := 0.0
 ## All player actions go through here (see Commands and command()).
 var commands: Commands
 ## Index into SPEEDS (set by the host only, see apply_speed).
@@ -128,6 +116,31 @@ var speed_index := 0
 ## The speed to go back to when toggle_pause ends a pause it started (-1: the
 ## pause was set otherwise, so toggle_pause goes to 1x).
 var resume_index := -1
+## The in-game statistics (docs/statistics-design.md).
+var game_log: GameLog
+var stats: Stats
+## Enemies breaking into villages (docs/siege-design.md).
+var siege: Siege
+## Trees waking up as wrathwoods (docs/enemies-design.md §10.10).
+var wrathwoods: Wrathwoods
+## Unlocked unit kinds / villager roles (of locked_kinds()).
+var unlocks: Dictionary[StringName, bool] = {}
+
+var _slice_from := 0
+## The player's own difficulty (Settings.Difficulty) while a loaded game plays on
+## the save's or a co-op game on the lobby's (put back in _exit_tree, as the
+## tutorial and a scenario do), or null.
+var _old_difficulty = null
+## The selection was tapped among several things at one spot (_tap_select):
+## {"node", "at" (1: the front-most), "of", "list" (them in the order tapped
+## through)}; its panel says so.
+var _stack: Dictionary = {}
+## Seconds until World.show_through measures again what hides the selection.
+var _through_timer := 0.0
+## Stationed unit being pressed / dragged off its post:
+## {"unit", "from" (post), "start" (screen pos), "active" (dragging yet)}.
+var _udrag: Dictionary = {}
+var _info_timer := 0.0
 ## Entities commands can name: id -> Building / MilitaryUnit (see register).
 var _entities: Dictionary = {}
 var _next_nid := 1
@@ -139,19 +152,17 @@ var _ids: Dictionary = {}
 @onready var waves: Waves = $Systems/Waves
 @onready var corpses: Corpses = $Systems/Corpses
 @onready var hud: Hud = $HUD
-## The in-game statistics (docs/statistics-design.md).
-var game_log: GameLog
-var stats: Stats
-## Enemies breaking into villages (docs/siege-design.md).
-var siege: Siege
-## Trees waking up as wrathwoods (docs/enemies-design.md §10.10).
-var wrathwoods: Wrathwoods
 
 
 func _ready() -> void:
 	if backdrop == null:
 		DataTable.every()  # (every table read now, behind the loading bar, never mid-game; the backdrop reads lazily)
-	tutorial_mode = backdrop == null and (Settings.take_tutorial() or tutorial_mode) and not (Net.in_game and Net.is_online()) and test_villages <= 1
+	tutorial_mode = (
+			backdrop == null
+			and (Settings.take_tutorial() or tutorial_mode)
+			and not (Net.in_game and Net.is_online())
+			and test_villages <= 1
+	)
 	if tutorial_mode:
 		tutorial = Tutorial.new()
 		tutorial.name = "Tutorial"
@@ -292,7 +303,8 @@ func _ready() -> void:
 		_log_loaded(restoring["villages"], waves.wave)
 		game_log.note_resumed()
 		restoring = {}
-	elif is_client and bool(Net.setup.get("resumed", false)) and not Net.resume.is_empty():  # (not when rejoining later)
+	# Not when rejoining later.
+	elif is_client and bool(Net.setup.get("resumed", false)) and not Net.resume.is_empty():
 		_log_loaded(Net.resume.get("villages", []), int(Net.resume.get("wave", 0)))
 	else:
 		stats.start()
@@ -334,10 +346,6 @@ func _ready() -> void:
 
 
 # --- the start screen (docs/ui-design.md §2a) ------------------------------------------
-
-## Tests: called instead of going back to the title when a start gives up.
-static var give_up_for_test := Callable()
-
 
 ## Whether this game's map is generated under the start screen's bar.
 func start_bar() -> bool:
@@ -405,7 +413,8 @@ func _use_custom_map() -> void:
 			played.append(int(pv.get("slot", played.size())))
 		preset_map = Net.custom_map.for_game(played)
 	elif Settings.custom_map != null and test_villages <= 1:
-		preset_map = Settings.custom_map.for_game([clampi(Settings.custom_village, 0, Settings.custom_map.villages.size() - 1)])
+		var last := Settings.custom_map.villages.size() - 1
+		preset_map = Settings.custom_map.for_game([clampi(Settings.custom_village, 0, last)])
 	if preset_map:
 		map_type = preset_map.map_type
 		map_seed = preset_map.seed_value
@@ -621,7 +630,11 @@ func _on_hovered(world_pos: Vector2) -> void:
 ## on a co-op client too; a refusal only the host sees comes back as a toast.
 func _try_place(tile: Vector2i) -> bool:
 	var err := construction.placement_error(build_kind, tile)
-	var r := Commands.fail(err) if err != "" else command("place_building", {"kind": String(build_kind), "tile": tile}, _on_place_answered)
+	var r: Dictionary
+	if err != "":
+		r = Commands.fail(err)
+	else:
+		r = command("place_building", {"kind": String(build_kind), "tile": tile}, _on_place_answered)
 	_preview(tile)
 	if not r["ok"]:
 		if err != "":
@@ -647,7 +660,11 @@ func show_pending(tile: Vector2i) -> void:
 	_preview(tile)
 	var err := construction.placement_error(build_kind, tile)
 	hud.show_place_confirm(err)
-	hud.set_mode_hint(err if err != "" else "Tap Build (or the %s) to build it here, or tap elsewhere to move it" % BuildingData.find(build_kind).display_name.to_lower())
+	if err != "":
+		hud.set_mode_hint(err)
+	else:
+		var building_name := BuildingData.find(build_kind).display_name.to_lower()
+		hud.set_mode_hint("Tap Build (or the %s) to build it here, or tap elsewhere to move it" % building_name)
 
 
 ## The Build button beside the previewed building.
@@ -701,7 +718,8 @@ func _preview(tile: Vector2i) -> void:
 	var tiles := Building.footprint(tile, size)
 	var art := bd.art
 	var rng := (bd as TowerData).base_range if bd is TowerData else bd.sight
-	world.overlay.show_ghost(art, Building.anchor_world(tile, size), tiles, ok, Vector2(tile), rng, player_village.banner_tint())
+	var anchor := Building.anchor_world(tile, size)
+	world.overlay.show_ghost(art, anchor, tiles, ok, Vector2(tile), rng, player_village.banner_tint())
 
 
 func _highlight_towers() -> void:
@@ -737,7 +755,11 @@ func unit_info(unit: MilitaryUnit) -> Dictionary:
 		lines.append("{hp} %d / %d" % [ceili(unit.hp), ceili(unit.max_hp())])
 	lines.append_array(unit.behavior.info_lines(unit))
 	lines.append_array(unit.food_lines())
-	lines.append("Drag it onto another tower or barracks to move it there, onto another unit to swap places, or onto the %s to withdraw it." % ("panel below" if Layout.portrait else "sidebar"))
+	var dock_name := "panel below" if Layout.portrait else "sidebar"
+	lines.append(
+			"Drag it onto another tower or barracks to move it there, onto another unit to swap places, "
+			+ "or onto the %s to withdraw it." % dock_name
+	)
 	var actions: Array[Dictionary] = []
 	if not unit.upgrade_options().is_empty():
 		actions.append({"label": "Upgrade...", "action": func() -> void: hud.open_upgrade(unit)})
@@ -822,8 +844,12 @@ func _drop_stationed(unit: MilitaryUnit, screen_pos: Vector2) -> void:
 	var drop := _drop_at(unit, screen_pos)
 	var partner := drop.partner
 	if partner != null:
-		events.debug("drag %s from %s onto %s on %s (swap)" % [unit.label(), from.label(), partner.label(), partner.post.label()])
-		var swapped := "The %s and the %s swap places" % [unit.display_name().to_lower(), partner.display_name().to_lower()]
+		events.debug("drag %s from %s onto %s on %s (swap)" % [
+			unit.label(), from.label(), partner.label(), partner.post.label(),
+		])
+		var swapped := "The %s and the %s swap places" % [
+			unit.display_name().to_lower(), partner.display_name().to_lower(),
+		]
 		deselect()
 		command("swap_units", {"unit": unit.nid, "other": partner.nid}, func(r: Dictionary) -> void:
 			hud.toast(swapped if r["ok"] else str(r["error"]), UiTheme.GOLD if r["ok"] else UiTheme.BAD))
@@ -1111,7 +1137,9 @@ func check_defeat() -> void:
 	if scenario:
 		scenario.lose(why.trim_suffix("."))
 		return
-	end_game("Veliron's Outpost has fallen", "%s\nYou held out for %d wave%s." % [why, maxi(waves.wave - 1, 0), "" if waves.wave == 2 else "s"])
+	var held_waves := maxi(waves.wave - 1, 0)
+	var plural := "" if waves.wave == 2 else "s"
+	end_game("Veliron's Outpost has fallen", "%s\nYou held out for %d wave%s." % [why, held_waves, plural])
 
 
 ## The game is over: lost, or (a scenario) `won`. The overlay says `title`
@@ -1267,7 +1295,11 @@ static func speed_name(speed: float) -> String:
 func building_info(b: Building) -> Dictionary:
 	if b.abandoned:  # (a village of the map nobody plays: its fixed panel; Hut.info() needs a village)
 		var title := "Ruined Hut" if b is Hut else ("Ruined " + b.display_name() if b is TownHall else b.display_name())
-		return {"title": title, "lines": ["An abandoned village: nobody lives here,", "and its ruins can't be rebuilt."], "actions": [] as Array[Dictionary]}
+		return {
+			"title": title,
+			"lines": ["An abandoned village: nobody lives here,", "and its ruins can't be rebuilt."],
+			"actions": [] as Array[Dictionary],
+		}
 	var d := b.info()
 	if not (b is Hut) and not b.tearing_down:
 		var lines: Array[String] = d["lines"]
@@ -1283,10 +1315,6 @@ func building_info(b: Building) -> Dictionary:
 
 
 # --- unlocks (docs/world-design.md §9.4): global, for every village --------------------
-
-## Unlocked unit kinds / villager roles (of locked_kinds()).
-var unlocks: Dictionary[StringName, bool] = {}
-
 
 ## Every unit kind and villager role that has to be unlocked first
 ## (MilitaryData.locked, CivilianData.locked).
@@ -1341,7 +1369,11 @@ func market_enabled() -> bool:
 ## title backdrop or the tutorial; in the campaign only where the scenario
 ## switches it on (Scenario.items) and has a town hall (Scenario.town_hall).
 func items_enabled() -> bool:
-	return backdrop == null and not tutorial_mode and (scenario == null or (scenario.spec.items and scenario.spec.town_hall))
+	return (
+			backdrop == null
+			and not tutorial_mode
+			and (scenario == null or (scenario.spec.items and scenario.spec.town_hall))
+	)
 
 
 ## Can `kind` be built (a scenario may allow only some buildings; the
@@ -1371,10 +1403,12 @@ func unlock(key: StringName, v: Village = null, by_node: Node = null) -> void:
 			by = "%s's %s" % [v.village_name, by_node.label() if by_node else "people"]
 		else:
 			by = by_node.label().capitalize() if by_node else "Your people"
+	var finder := by if by != "" else "Someone"
 	if key == "miner":
-		log_all(EventLog.Level.INFO, "%s reached a mine: every village can recruit miners now." % (by if by != "" else "Someone"))
+		log_all(EventLog.Level.INFO, "%s reached a mine: every village can recruit miners now." % finder)
 	else:
-		log_all(EventLog.Level.INFO, "%s unlocked the %s: every village can recruit it now." % [by if by != "" else "Someone", what.to_lower()])
+		var unlocked := what.to_lower()
+		log_all(EventLog.Level.INFO, "%s unlocked the %s: every village can recruit it now." % [finder, unlocked])
 	for vil in villages:
 		vil.toast("%s unlocked!" % what, UiTheme.GOLD)
 	world.on_unlocked(key)
