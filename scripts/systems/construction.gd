@@ -33,7 +33,8 @@ func enqueue(b: Building) -> void:
 func placement_error(kind: StringName, tile: Vector2i, free: bool = false) -> String:
 	var spec := BuildingData.find(kind)
 	var map := game.map
-	for t in Building.footprint(tile, spec.size):
+	var foot := Building.footprint(tile, spec.size)
+	for t in foot:
 		if not map.in_bounds(t):
 			return "Outside the map"
 		if not free and not game.fog.is_explored_by(village.id, t):
@@ -51,19 +52,15 @@ func placement_error(kind: StringName, tile: Vector2i, free: bool = false) -> St
 			return "The %s stands here" % game.scenario.kept_free[t]
 		if not map.buildable_at(t):
 			return _unbuildable_reason(t)
-		# The soil a farm needs is still the old zones' rule (desert terrain,
-		# ZoneData.no_farms) until fertility decides it
-		# (docs/TODO-map-model-plan.md 6e): beaches that farms may use today are
-		# sand, which has no fertility.
-		if spec.needs_soil and map.is_desert(t):
-			return "Nothing grows in the desert"
-		if spec.needs_soil and map.zone_data(t).no_farms:
-			return "Nothing grows in the %s" % map.zone_data(t).display_name.to_lower()
+	if spec.needs_soil:
+		var err := Farm.soil_error(map, foot)
+		if err != "":
+			return err
 	if spec is MarketData:
 		var err := _market_error(spec, tile)
 		if err != "":
 			return err
-	if spec.solid and not _reachable_side(Building.footprint(tile, spec.size)):
+	if spec.solid and not _reachable_side(foot):
 		return "Nobody could get to it: keep a way free next to it"
 	if not free and not village.economy.can_afford_cost(spec.cost):
 		return "Not enough building material" if spec.cost.to_dict().keys() == ["materials"] else "Not enough resources"
@@ -532,12 +529,13 @@ func notify_restored() -> void:
 
 ## The free, finished buildings the level starts with (Game.start_buildings,
 ## normally Config.START_BUILDINGS):
-## the farm and the worker camp (by the forest) on the nearest free spots
-## near the village, or not at all where none fits (no room is kept for them
-## on the map). Run before the villagers move in, who then take them.
+## the farm (on the best soil) and the worker camp (by the forest) on the
+## nearest free spots near the village, or not at all where none fits (no room
+## is kept for them on the map). Run before the villagers move in, who then
+## take them.
 func build_starting() -> void:
 	for kind in game.start_buildings:
-		var spot := _start_spot(kind)
+		var spot := start_spot(kind)
 		if spot == Vector2i(-1, -1):
 			village.events.info("No room for a %s near the village: it starts without one" % BuildingData.find(kind).display_name.to_lower())
 			continue
@@ -546,11 +544,15 @@ func build_starting() -> void:
 		game.fog.reveal(Vector2(spot), Config.START_BUILDING_REVEAL, village.id)
 
 
-func _start_spot(kind: StringName) -> Vector2i:
+## Where build_starting puts a free `kind` (its best free spot near the
+## village), (-1, -1) where none fits.
+func start_spot(kind: StringName) -> Vector2i:
 	var fixed := Config.TUTORIAL_CAMP_TILE
 	if kind == BuildingData.CAMP and game.tutorial_mode and fixed != Vector2i(-1, -1) and placement_error(kind, fixed, true) == "":
 		return fixed
-	# Anywhere near the village, not crowding a gate; a camp wants trees close by.
+	# Anywhere near the village, not crowding a gate; a camp wants trees close
+	# by, a farm the best soil band (Farm.soil_band) before the nearest spot.
+	var spec := BuildingData.find(kind)
 	var centre := village.center
 	var candidates: Array = []
 	var r := Config.START_BUILDING_RADIUS
@@ -560,7 +562,7 @@ func _start_spot(kind: StringName) -> Vector2i:
 			if placement_error(kind, t, true) != "" or _next_to_gate(t) or _hidden(t):
 				continue
 			var score := Vector2(t).distance_to(Vector2(centre))
-			if BuildingData.find(kind).by_forest:
+			if spec.by_forest:
 				var trees := _trees_near(t, Config.START_FOREST_RADIUS)
 				if trees < Config.START_FOREST_MIN_TREES:
 					continue
@@ -569,8 +571,11 @@ func _start_spot(kind: StringName) -> Vector2i:
 					minf(trees, Config.START_FOREST_MAX_TREES) * Config.START_FOREST_TREE_BONUS
 					+ edge_trees * Config.START_FOREST_EDGE_BONUS
 				)
-			candidates.append([score, t])
-	candidates.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+			var soil := Farm.Soil.GOOD
+			if spec.needs_soil:
+				soil = Farm.soil_band(Farm.fertility(game.map, Building.footprint(t, spec.size)))
+			candidates.append([score, t, soil])
+	candidates.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2] or (a[2] == b[2] and a[0] < b[0]))
 	for c in candidates:  # (farms and camps don't block walking; just be reachable)
 		if not game.world.pathing.find_path(centre, c[1]).is_empty():
 			return c[1]

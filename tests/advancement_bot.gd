@@ -567,7 +567,11 @@ func _test_hearth() -> void:
 	check(extra > 1100 and extra < 1300 and r.locked.has("crop_rotation"), "Clean woodcutting: 1 more material on about 60 %% of trips (%d of 2000); Crop rotation locked" % extra)
 	r.done.erase("clean_woodcutting")
 	grant("crop_rotation")
-	check(is_equal_approx(farm.rate(), rate0 + Config.FARM_RATE * 0.2), "Crop rotation: farms +20 %% of the base rate (%.3f -> %.3f)" % [rate0, farm.rate()])
+	var base := Config.FARM_RATE * Farm.fertility(game.map, farm.tiles())
+	check(
+			is_equal_approx(farm.rate(), rate0 + base * 0.2),
+			"Crop rotation: farms +20 %% of their ground's rate (%.3f -> %.3f)" % [rate0, farm.rate()]
+	)
 	r.done.erase("crop_rotation")
 	var farmer: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "farmer")[0]
 	check(is_equal_approx(farmer.flee_radius(), Config.EVADE_RADIUS), "villagers flee at EVADE_RADIUS")

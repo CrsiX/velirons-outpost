@@ -13,7 +13,6 @@ display_name = "City"
 ground = Array[String](["tile_cobble_0", "tile_cobble_1", "tile_cobble_2"])
 decor = 0.05
 decor_mix = Array[ExtResource("1_enq4w")]([SubResource("Resource_xkj8f")])
-no_farms = true
 peaks = Array[String](["house_0", "house_1", "house_2", "house_3", "house_ruin_0", "house_ruin_1", "house_ruin_2"])
 bridge_style = "stone"
 order = 7

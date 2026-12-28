@@ -23,7 +23,6 @@ trees = 0.03
 tree_mix = Array[ExtResource("1_chjb2")]([SubResource("Resource_5mu1w"), SubResource("Resource_najd2")])
 decor = 0.03
 decor_mix = Array[ExtResource("1_chjb2")]([SubResource("Resource_hnfr4")])
-no_farms = true
 desert_ground = true
 bridge_style = "rope"
 order = 4

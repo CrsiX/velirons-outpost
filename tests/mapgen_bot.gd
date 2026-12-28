@@ -59,6 +59,7 @@ func _run() -> void:
 	_test_model_checks()
 	_test_layers()
 	_test_movement_rules()
+	_test_farm_rules()
 	_test_determinism()
 	_test_pathing()
 	_test_sizes()
@@ -980,6 +981,67 @@ func _test_movement_rules() -> void:
 	var sl: Vector2i = t["shallow lava"]
 	check(m.is_deep(dw) and m.is_water(dw), "deep water is where water monsters dive")
 	check(not m.is_wet(sl) and not m.is_water(sl), "a burning fluid is no water")
+
+
+## A farm's soil (docs/map-model-design.md §4.1): it yields by the mean fertility of its tiles, needs
+## Config.FARM_FERTILE_TILES_MIN fertile ones, gets the water bonus only beside fresh water, and its
+## placement highlight goes by Config.FARM_FERTILITY_GOOD / POOR.
+func _test_farm_rules() -> void:
+	var fertile := func(i: int) -> bool: return GroundData.at(i).buildable and GroundData.at(i).fertility > 0.0
+	var rich := _first_of(GroundData.count(), fertile)
+	var poorer := _first_of(GroundData.count(), func(i: int) -> bool:
+		return fertile.call(i) and GroundData.at(i).fertility < GroundData.at(rich).fertility)
+	var barren := _first_of(GroundData.count(), func(i: int) -> bool:
+		return GroundData.at(i).buildable and GroundData.at(i).fertility == 0.0)
+	var fresh := _first_of(FluidData.count(), func(i: int) -> bool: return FluidData.at(i).fresh)
+	var salt := _first_of(FluidData.count(), func(i: int) -> bool:
+		return FluidData.at(i).is_water() and not FluidData.at(i).fresh)
+	var other := _first_of(FluidData.count(), func(i: int) -> bool: return not FluidData.at(i).is_water())
+	var kinds := [rich, poorer, barren, fresh, salt, other]
+	if kinds.has(-1):
+		print("  skip the farm rules: a table has no kind to show one (%s)" % str(kinds))
+		return
+	var m := MapData.new(10)
+	var foot := Building.footprint(Vector2i(4, 4), BuildingData.find(&"farm").size)
+	var f_rich := GroundData.at(rich).fertility
+	var refused_right := true
+	var mean_right := true
+	for k in foot.size() + 1:
+		m.grounds.fill(rich)
+		for j in k:
+			m.grounds[m.index(foot[j])] = barren
+		var fertile_tiles := foot.size() - k
+		var allowed := Farm.soil_error(m, foot) == ""
+		refused_right = refused_right and allowed == (fertile_tiles >= Config.FARM_FERTILE_TILES_MIN)
+		mean_right = mean_right and is_equal_approx(Farm.fertility(m, foot), f_rich * fertile_tiles / foot.size())
+	check(refused_right, "a farm is refused with fewer than FARM_FERTILE_TILES_MIN fertile tiles, never with as many")
+	check(mean_right, "a farm's fertility is the mean of its tiles' grounds, barren ones counting 0")
+	m.grounds.fill(rich)
+	m.grounds[m.index(foot[0])] = poorer
+	var mixed := (f_rich * (foot.size() - 1) + GroundData.at(poorer).fertility) / foot.size()
+	check(is_equal_approx(Farm.fertility(m, foot), mixed), "a poorer ground lowers the mean by its own fertility")
+	var bonus := func(fluid: int) -> float:
+		m.fluids.fill(MapData.EMPTY)
+		var beside := foot[0] + Vector2i(-1, 0)
+		if fluid >= 0:
+			m.fluids[m.index(beside)] = fluid
+			m.fluid_depths[m.index(beside)] = FluidData.SHALLOW
+		return Farm.water_bonus(m, foot)
+	check(is_equal_approx(bonus.call(fresh), Config.FARM_WATER_BONUS), "fresh water beside a farm: FARM_WATER_BONUS")
+	var dry: bool = bonus.call(-1) == 0.0 and bonus.call(salt) == 0.0 and bonus.call(other) == 0.0
+	check(dry, "no water bonus without fresh water: none for salt water or any other fluid (§4.1)")
+	var good := Config.FARM_FERTILITY_GOOD
+	var poor := Config.FARM_FERTILITY_POOR
+	var colours := [
+		WorldOverlay.farm_color(good), WorldOverlay.farm_color(good - 0.01),
+		WorldOverlay.farm_color(poor), WorldOverlay.farm_color(poor - 0.01),
+	]
+	var expected := [WorldOverlay.OK_COLOR, WorldOverlay.FAIR_COLOR, WorldOverlay.FAIR_COLOR, WorldOverlay.POOR_COLOR]
+	check(colours == expected, "farm highlight: good from FARM_FERTILITY_GOOD, fair below, poor below the POOR one")
+	var distinct := {}
+	for c: Color in [WorldOverlay.OK_COLOR, WorldOverlay.FAIR_COLOR, WorldOverlay.POOR_COLOR, WorldOverlay.BAD_COLOR]:
+		distinct[c] = true
+	check(distinct.size() == 4, "the highlight's good, fair, poor and refused colours differ")
 
 
 ## The first index below `count` that `pick` takes, -1 if none.

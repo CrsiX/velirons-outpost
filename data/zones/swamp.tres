@@ -23,6 +23,5 @@ trees = 0.2
 tree_mix = Array[ExtResource("1_aeb10")]([SubResource("Resource_rr5k8"), SubResource("Resource_h7ksb")])
 decor = 0.18
 decor_mix = Array[ExtResource("1_aeb10")]([SubResource("Resource_levom")])
-no_farms = true
 bridge_style = "stilts"
 order = 5

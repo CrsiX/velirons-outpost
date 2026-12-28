@@ -7,10 +7,9 @@ extends Resource
 ## data/grounds/<id>.tres: the numbers of every table are in data/, single
 ## tunable values in config.gd. Never written at runtime.
 ##
-## Moving reads it (MapData.is_passable, walk_factor, fords), and the map is
-## drawn from it (MapLooks: its arts, road, bridge and mountain looks, its plan
-## colour); a farm's soil still comes from zones (ZoneData) until fertility
-## (docs/TODO-map-model-plan.md 6e).
+## Moving reads it (MapData.is_passable, walk_factor, fords), farms their soil
+## (Farm.fertility, soil_error), and the map is drawn from it (MapLooks: its
+## arts, road, bridge and mountain looks, its plan colour).
 
 static var _table: DataTable
 static var _mountain_rock: GroundData

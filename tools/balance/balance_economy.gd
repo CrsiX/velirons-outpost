@@ -300,8 +300,12 @@ func _economy_buildings() -> void:
 	var mine := free_mine()
 	if mine != null and not village.population.free_workers("miner").is_empty():
 		_cmd("assign_miner", {"mine": mine.nid})
-	# At least the schedule's farms, and enough to feed the villagers and the army.
-	var farms := maxi(_scheduled(_eco["farms"]), ceili(village.population.upkeep() / (Config.FARM_RATE * float(_params["farm_efficiency"]))))
+	# At least the schedule's farms, and one more while those standing or
+	# under way grow too little to feed the villagers and the army.
+	var grown := 0.0
+	for f in _farms():
+		grown += (f as Farm).rate() * float(_params["farm_efficiency"])
+	var farms := maxi(_scheduled(_eco["farms"]), _farms().size() + (1 if grown < village.population.upkeep() else 0))
 	if village.economy.amount("food") < 40.0 and village.population.food_per_second() < 0.0:
 		farms += 1  # the food is running out
 	if p.repair_wanted:
@@ -371,16 +375,11 @@ func _score(kind: StringName, t: Vector2i, size: int, ctx: Dictionary) -> float:
 	var dist := c.distance_to(Vector2(village.center))
 	match kind:
 		FARM:
-			var meadow := 0
-			var wet := false
-			for f in Building.footprint(t, size):
-				if game.map.zone(f) == "meadow":
-					meadow += 1
-				for nb in MapData.neighbors4(f):
-					wet = wet or game.map.is_water(nb)
-			# (Near a road only where nothing else fits: the rats.)
+			var foot := Building.footprint(t, size)
+			var crop := Farm.fertility(game.map, foot) * (1.0 + Farm.water_bonus(game.map, foot))
+			# Near a road only where nothing else fits: the rats.
 			var road := float(_params["farm_road_penalty"]) if _road_within(c, float(size) / 2.0 + float(_params["farm_road_gap"])) else 0.0
-			return -dist - road + (4.0 if meadow * 2 > size * size else 0.0) + (2.0 if wet else 0.0)
+			return -dist - road + crop * float(_params["farm_yield_weight"])
 		BuildingData.CAMP:
 			var trees := _trees_near(t, 7)
 			return -INF if trees < 4 else float(trees) * 0.3 - dist * 0.5

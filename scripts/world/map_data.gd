@@ -5,14 +5,12 @@ extends RefCounted
 ## index) how it looks and what grows there. Beside them, the map model's
 ## layers (level, ground, plants, fluid, structure, road, decoration;
 ## docs/map-model-design.md §2), derived from them by LegacyMap. The game reads
-## the layers (moving, building, trees, roads; buildable_at, has_tree, ...; the
-## map is drawn from them, MapLooks) but for what the plan leaves to later
-## steps: a farm's soil and meadow bonus (6e; docs/TODO-map-model-plan.md).
-## Its spawns and villages' buildings come from `spawns` and the villages'
-## `buildings` lists. The generator, the map editor and the map tools work on
-## the old fields (get_terrain, is_road, zone, terrain_*, home_spawns,
-## village_layout...); the editor's views draw the layers, which it fills
-## again after every edit.
+## the layers (moving, building, trees, roads, a farm's soil; buildable_at,
+## has_tree, ...; the map is drawn from them, MapLooks). Its spawns and
+## villages' buildings come from `spawns` and the villages' `buildings` lists.
+## The generator, the map editor and the map tools work on the old fields
+## (get_terrain, is_road, zone, terrain_*, home_spawns, village_layout...); the
+## editor's views draw the layers, which it fills again after every edit.
 
 enum Terrain { GRASS, ROAD, FOREST, DESERT, MOUNTAIN, WATER, SHALLOW, LAVA }
 
@@ -190,10 +188,6 @@ func is_road(t: Vector2i) -> bool:
 
 func is_forest(t: Vector2i) -> bool:
 	return in_bounds(t) and terrain[index(t)] == Terrain.FOREST
-
-
-func is_desert(t: Vector2i) -> bool:
-	return in_bounds(t) and terrain[index(t)] == Terrain.DESERT
 
 
 func is_mountain(t: Vector2i) -> bool:

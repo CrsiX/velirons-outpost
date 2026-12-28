@@ -30,11 +30,6 @@ const STAND_IN := &"oak"
 ## its open land, and the decorations and their weights.
 @export var decor := 0.0
 @export var decor_mix: Array[ZoneArt] = []
-## Added to a farm's yield when more than half its tiles are this zone (only
-## meadow has one; docs/village-design.md).
-@export var farm_bonus := 0.0
-## Nothing grows here: no farms.
-@export var no_farms := false
 ## Its open land is desert terrain, not grass (MapData.Terrain).
 @export var desert_ground := false
 ## What stands on its mountain tiles instead of peaks (the city's houses),

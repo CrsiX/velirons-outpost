@@ -712,14 +712,18 @@ func drop_build(screen_pos: Vector2) -> void:
 
 
 func _preview(tile: Vector2i) -> void:
-	var ok := construction.placement_error(build_kind, tile) == ""
 	var bd := BuildingData.find(build_kind)
 	var size := bd.size
 	var tiles := Building.footprint(tile, size)
+	var color := WorldOverlay.OK_COLOR
+	if construction.placement_error(build_kind, tile) != "":
+		color = WorldOverlay.BAD_COLOR
+	elif bd.needs_soil:
+		color = WorldOverlay.farm_color(Farm.fertility(map, tiles))
 	var art := bd.art
 	var rng := (bd as TowerData).base_range if bd is TowerData else bd.sight
 	var anchor := Building.anchor_world(tile, size)
-	world.overlay.show_ghost(art, anchor, tiles, ok, Vector2(tile), rng, player_village.banner_tint())
+	world.overlay.show_ghost(art, anchor, tiles, color, Vector2(tile), rng, player_village.banner_tint())
 
 
 func _highlight_towers() -> void:

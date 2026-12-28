@@ -711,8 +711,8 @@ func _play_ownerless(m: MapData) -> void:
 	await _end_game()
 
 
-## A village partly outside the map, and two villages on top of each other,
-## are errors (docs/map-editor-design.md §5.4).
+## A village partly outside the map, two villages on top of each other, and
+## two in one slice are errors (docs/map-editor-design.md §5.4).
 func _village_bounds(two: MapData) -> void:
 	check(MapChecks.errors(MapChecks.run(two)).is_empty(), "two generated villages pass the checks")
 	var over: MapData = MapJson.read(MapJson.write(two))["map"]
@@ -721,6 +721,11 @@ func _village_bounds(two: MapData) -> void:
 		if int(q.get("owner", 0)) == 1:
 			q["tile"] += shift
 	check(MapChecks.play_error(over).contains("overlap"), "two villages overlapping are refused: %s" % MapChecks.play_error(over))
+	var shared: MapData = MapJson.read(MapJson.write(two))["map"]
+	shared.villages[1]["slice"] = shared.villages[0].get("slice", 0)
+	var shared_errs := MapChecks.errors(MapChecks.run(shared)).map(func(e: Dictionary) -> String: return e["text"])
+	var one_slice := shared_errs.any(func(t: String) -> bool: return t.contains("in one slice"))
+	check(one_slice, "two villages in one slice are refused: %s" % str(shared_errs))
 	var out: MapData = MapJson.read(MapJson.write(two))["map"]
 	var left := out.size
 	for q in out.village_pieces(0):

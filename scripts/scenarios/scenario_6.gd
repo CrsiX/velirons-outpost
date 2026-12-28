@@ -295,7 +295,8 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"text": "Brenna is badly hurt, and here nobody can bring her back. Send her home to rest (her panel: Rest) until she has healed."},
 		{"id": "food",
 			"when": func() -> bool: return g.economy.amount("food") < FOOD_LOW,
-			"text": "Food is short on this dry land. Pell sells food, and farms do better on what little meadow there is."},
+			"text": "Food is short on this dry land. Pell sells food, and farms grow only on"
+				+ " what little meadow there is."},
 	]
 
 

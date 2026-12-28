@@ -559,12 +559,19 @@ const TEARDOWN_REFUND := 0.33
 const FARMER_REST := 4.0
 const HARVEST_TIME := 2.5
 const FARM_RATE := 0.4  # food per second while a farmer is assigned
-const FARM_WATER_BONUS := 0.1  # a farm next to water (meadow: data/zones/meadow.tres farm_bonus)
+## Added to a farm's yield beside fresh water (Farm.water_bonus;
+## docs/map-model-design.md §4.1).
+const FARM_WATER_BONUS := 0.1
 const FARM_CAPACITY := 40.0
-## The coming map model's farms (docs/map-model-design.md §4.1): while placing a
-## farm, its highlight by the mean fertility of its nine tiles: good (green) at
+## A farm needs at least this many of its tiles on fertile ground (fertility
+## above 0; Farm.soil_error, §4.1). With fewer than all of them fertile, only
+## their lower mean lowers its yield (the doc's penalty is open, §16).
+const FARM_FERTILE_TILES_MIN := 5
+## A farm's soil band by the mean fertility of its tiles (Farm.soil_band,
+## §4.1), shown by its highlight while placing it (WorldOverlay.farm_color) and
+## preferred by the start farm (Construction.start_spot): good (green) at
 ## FARM_FERTILITY_GOOD or more, fair (yellow) below it, poor (orange, still
-## buildable) below FARM_FERTILITY_POOR. Not used yet.
+## buildable) below FARM_FERTILITY_POOR.
 const FARM_FERTILITY_GOOD := 0.6
 const FARM_FERTILITY_POOR := 0.4
 const EXPLORER_REVEAL := 2.6

@@ -28,6 +28,10 @@ extends RefCounted
 ##                      where it can: a spot closer to one scores
 ##                      "farm_road_penalty" less (the same as that many tiles
 ##                      farther from home), so it is used only when no other fits;
+##   "farm_yield_weight": tiles farther from home a farm spot may lie per unit
+##                      of its yield's share of Config.FARM_RATE (mean fertility
+##                      times the fresh-water bonus: Farm.fertility,
+##                      Farm.water_bonus);
 ##   "min_food":        villagers are only recruited while this much food is left;
 ##   "gold_reserve":    gold it keeps back from upgrades (it still buys
 ##                      units for empty posts);
@@ -41,10 +45,10 @@ extends RefCounted
 ##                      devastated) is repaired, before anything else;
 ##   "material_window": game seconds over which the foresters' material rate
 ##                      is measured (a profile's "material_rate");
-##   "farm_efficiency": the share of a farm's nominal food rate (Config.FARM_RATE) it
-##                      really brings in (harvest and carrying time): farms
-##                      are built until they feed the villagers and the army
-##                      at this share;
+##   "farm_efficiency": the share of a farm's food rate (Farm.rate: its soil,
+##                      water and bonuses) it really brings in (harvest and
+##                      carrying time): farms are built until their rates at
+##                      this share feed the villagers and the army;
 ##   "economy_site_patience": game seconds a farm or camp site that is not built
 ##                      yet holds back the military's new buildings and upgrades
 ##                      (the game's build queue builds economy sites last);
@@ -72,6 +76,7 @@ const BOT := {
 	"queue_slack": 2,
 	"farm_road_gap": 2,
 	"farm_road_penalty": 30.0,
+	"farm_yield_weight": 20.0,
 	"repair_below": 0.9,
 	"material_window": 180.0,
 	"min_food": 20.0,

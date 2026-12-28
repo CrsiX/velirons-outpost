@@ -486,7 +486,8 @@ func _run() -> void:
 	for y in map.size:
 		for x in map.size:
 			var t := Vector2i(x, y)
-			if map.is_desert(t) and Vector2(t).distance_to(Vector2(game.player_village.center)) < Config.ZONE_FAIR_CLEAR:
+			var near := Vector2(t).distance_to(Vector2(game.player_village.center)) < Config.ZONE_FAIR_CLEAR
+			if map.get_terrain(t) == MapData.Terrain.DESERT and near:
 				desert_near = true
 	check(not desert_near, "no steppe next to the village")
 	check(mountain > 20, "mountain ranges")
@@ -525,6 +526,7 @@ func _run() -> void:
 	check(start_farm != null and start_farm.complete and start_camps.size() == 1 and start_camps[0].complete, "a farm and a worker camp stand near the village from the start")
 	var start_camp: WorkerCamp = start_camps[0] if not start_camps.is_empty() else null
 	check(start_camp != null and Vector2(start_camp.tile).distance_to(Vector2(game.player_village.center)) < 10.0 and game.construction._trees_near(start_camp.tile, 5) >= 6, "the starting camp is close to the village, by the trees")
+	_check_start_farm_soil()
 	check(game.economy.amount("materials") == Config.START_MATERIALS and game.economy.amount("gold") == Config.START_GOLD, "the starting buildings were free")
 	check(start_farm != null and start_farm.worker == civs("farmer")[0] and start_camp != null and start_camp.worker == civs("forester")[0], "the starting farmer and forester work there")
 	# Keep material income out of the exact economy checks below; the camp
@@ -582,19 +584,19 @@ func _run() -> void:
 	check(game.world.pathing.astar.is_point_solid(some_forest) and game.world.pathing.astar.is_point_solid(some_mountain), "forest and mountains block villagers")
 	var vc := game.player_village.center
 	check(start_farm != null and maxi(absi(start_farm.tile.x - vc.x), absi(start_farm.tile.y - vc.y)) <= Config.START_BUILDING_RADIUS, "the starting farm stands within START_BUILDING_RADIUS of the centre")
-	var desert_tile: Vector2i = Vector2i(-1, -1)
+	# A farm's nine tiles on buildable ground that has no fertility (§4.1).
+	var barren_tile: Vector2i = Vector2i(-1, -1)
 	for i in total:
-		var dt := Vector2i(i % map.size, i / map.size)
-		var all_desert := true
-		for dy in range(-1, 2):
-			for dx in range(-1, 2):
-				all_desert = all_desert and map.is_desert(dt + Vector2i(dx, dy))
-		if all_desert:
-			desert_tile = dt
+		var bt := Vector2i(i % map.size, i / map.size)
+		var barren := Building.footprint(bt, BuildingData.find("farm").size).all(func(f: Vector2i) -> bool:
+			return map.buildable_at(f) and map.ground_at(f).fertility == 0.0)
+		if barren:
+			barren_tile = bt
 			break
-	game.fog.reveal(Vector2(desert_tile), 2.0)
+	game.fog.reveal(Vector2(barren_tile), 2.0)
 	game.economy.add("materials", 1000)
-	check(game.construction.placement_error("farm", desert_tile) == "Nothing grows in the desert", "no farms in the desert")
+	var barren_err := game.construction.placement_error("farm", barren_tile)
+	check(barren_err == "Too little fertile ground here", "no farms on barren ground (%s)" % barren_err)
 	check(game.construction.placement_error("watchtower", some_mountain) != "", "nothing on mountains")
 	game.economy.add("materials", -1000)
 	var explored0 := game.fog.explored_count()
@@ -2581,3 +2583,66 @@ func _check_chop_times(tree: Vector2i) -> void:
 	var dead := PlantData.stage_index(&"dead")
 	var plant := m.plant_at(tree)
 	check(plant.stage_chop_time(dead) < plant.stage_chop_time(grown), "a dead tree is chopped sooner than a grown one")
+
+
+## The start farm takes a spot in a better soil band (Farm.soil_band) before a
+## nearer one (Construction.start_spot): every buildable tile near the village,
+## outside its walls, gets the fertile buildable ground of the lowest band, then
+## one farm's tiles farther out the ground of the highest. The grounds are put
+## back after.
+func _check_start_farm_soil() -> void:
+	var map := game.map
+	var worse := -1
+	var better := -1
+	for i in GroundData.count():
+		var g := GroundData.at(i)
+		if not g.buildable or g.fertility <= 0.0:
+			continue
+		if worse == -1 or g.fertility < GroundData.at(worse).fertility:
+			worse = i
+		if better == -1 or g.fertility > GroundData.at(better).fertility:
+			better = i
+	var better_band := Farm.soil_band(GroundData.at(better).fertility)
+	if Farm.soil_band(GroundData.at(worse).fertility) == better_band:
+		print("  (skipped: every fertile buildable ground is in one soil band)")
+		return
+	var saved := map.grounds.duplicate()
+	var painted := map.grounds.duplicate()
+	var centre := game.player_village.center
+	var size := BuildingData.find(&"farm").size
+	# Past the start's radius too, so no spot at its edge keeps a tile of the old ground.
+	var r := Config.START_BUILDING_RADIUS + size
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var t := centre + Vector2i(dx, dy)
+			if not game.player_village.rect.has_point(t) and map.buildable_at(t):
+				painted[map.index(t)] = worse
+	map.grounds = painted
+	var nearest := game.construction.start_spot(&"farm")
+	if nearest == Vector2i(-1, -1):
+		map.grounds = saved
+		print("  (skipped: no room for a farm near the village)")
+		return
+	# A spot farther out, clear of the nearest one's tiles; one the start skips
+	# (by a gate, hidden behind the walls or a tree) leaves the nearest: then try another.
+	var far_from := Vector2(nearest).distance_to(Vector2(centre))
+	var got := nearest
+	var tries := 0
+	for dy in range(-Config.START_BUILDING_RADIUS, Config.START_BUILDING_RADIUS + 1):
+		for dx in range(-Config.START_BUILDING_RADIUS, Config.START_BUILDING_RADIUS + 1):
+			var t := centre + Vector2i(dx, dy)
+			var apart := maxi(absi(t.x - nearest.x), absi(t.y - nearest.y)) >= size
+			var far := apart and Vector2(t).distance_to(Vector2(centre)) > far_from
+			if got != nearest or tries >= 10 or not far or game.construction.placement_error(&"farm", t, true) != "":
+				continue
+			tries += 1
+			var trial := painted.duplicate()
+			for f in Building.footprint(t, size):
+				trial[map.index(f)] = better
+			map.grounds = trial
+			got = game.construction.start_spot(&"farm")
+	var got_band := Farm.soil_band(Farm.fertility(map, Building.footprint(got, size)))
+	map.grounds = saved
+	var band_name: String = Farm.Soil.keys()[got_band]
+	var text := "the start farm takes better soil before a nearer spot (%s, tried %d)" % [band_name, tries]
+	check(tries > 0 and got_band == better_band, text)

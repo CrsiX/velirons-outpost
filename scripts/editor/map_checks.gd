@@ -23,6 +23,7 @@ static func run(m: MapData, halls := true) -> Array[Dictionary]:
 	for i in m.villages.size():
 		_village(out, m, i, objects, walk, halls)
 	_overlaps(out, m)
+	_shared_slices(out, m)
 	for v in m.villages:
 		for t: Vector2i in v["home_spawns"]:
 			if not m.is_edge(t) or not m.is_road(t):
@@ -143,6 +144,21 @@ static func _overlaps(out: Array[Dictionary], m: MapData) -> void:
 		for j in range(i + 1, boxes.size()):
 			if boxes[i].has_area() and boxes[j].has_area() and boxes[i].intersects(boxes[j]):
 				_add(out, "error", "Village %d and village %d overlap" % [i + 1, j + 1], m.villages[j]["center"])
+
+
+## Two villages in one slice (their `slice`): both would draw on its spawns,
+## and the map format names a slice by its village (docs/map-model-design.md
+## §15.1). An error for each village after the slice's first.
+static func _shared_slices(out: Array[Dictionary], m: MapData) -> void:
+	var first: Dictionary[int, int] = {}
+	for i in m.villages.size():
+		var s := int(m.villages[i].get("slice", 0))
+		if first.has(s):
+			var numbers := [first[s] + 1, i + 1, s + 1]
+			var text := "Village %d and village %d are in one slice (%d): paint a slice for each" % numbers
+			_add(out, "error", text, m.villages[i]["center"])
+		else:
+			first[s] = i
 
 
 ## Whether village `i`'s pieces are exactly Config.VILLAGE_LAYOUT around its centre.

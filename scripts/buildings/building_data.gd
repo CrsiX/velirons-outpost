@@ -87,8 +87,8 @@ const WATCHTOWER := &"watchtower"
 ## Burnt down, it is rebuilt on its lot (Hut.rebuild_cost), never repaired:
 ## the hut.
 @export var rebuilt := false
-## It needs ground where things grow: not on desert, nor in a zone with
-## `no_farms` (the farm).
+## It needs fertile ground, and grows by it (Farm.soil_error, Farm.fertility;
+## the farm).
 @export var needs_soil := false
 ## Its free starting spot (Config.START_BUILDINGS) is by the forest's edge,
 ## with trees close by (the worker camp).

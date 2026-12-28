@@ -21,5 +21,4 @@ display_name = "Meadow"
 ground = Array[String](["tile_meadow_0", "tile_meadow_1", "tile_meadow_2"])
 trees = 0.06
 tree_mix = Array[ExtResource("1_6l5md")]([SubResource("Resource_lr86s"), SubResource("Resource_xh5f0"), SubResource("Resource_jdadm")])
-farm_bonus = 0.2
 bridge_style = "stone"

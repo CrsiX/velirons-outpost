@@ -7,6 +7,9 @@ extends Node2D
 
 const OK_COLOR := Color(0.55, 1.0, 0.55)
 const BAD_COLOR := Color(1.0, 0.4, 0.35)
+## A farm's placement ghost on fair and on poor ground (farm_color).
+const FAIR_COLOR := Color(1.0, 0.9, 0.35)
+const POOR_COLOR := Color(1.0, 0.6, 0.25)
 const SHADE := Color(0.05, 0.08, 0.04, 0.55)
 
 var _footprint: Array[Vector2i] = []
@@ -23,6 +26,17 @@ var _arrow := false
 var _swap := false
 ## The arrows, drawn over the buildings (the rest of the overlay is on the ground).
 var _arrows: Node2D
+
+
+## A buildable farm's ghost colour by the mean fertility of its tiles
+## (Farm.fertility), in its soil band (Farm.soil_band).
+static func farm_color(fertility: float) -> Color:
+	match Farm.soil_band(fertility):
+		Farm.Soil.GOOD:
+			return OK_COLOR
+		Farm.Soil.FAIR:
+			return FAIR_COLOR
+	return POOR_COLOR
 
 
 func _ready() -> void:
@@ -83,15 +97,24 @@ func show_selection(tiles: Array[Vector2i], range_center: Vector2 = Vector2.ZERO
 
 
 ## Placement preview for `art_name` anchored on `anchor_world`, its banner cloth
-## in `tint` (Village.banner_tint).
-func show_ghost(art_name: String, anchor_world: Vector2, tiles: Array[Vector2i], ok: bool, range_center: Vector2 = Vector2.ZERO, range_tiles: float = 0.0, tint := Color.TRANSPARENT) -> void:
+## in `tint` (Village.banner_tint), its footprint and ghost in `color`:
+## BAD_COLOR where it can't be built, else OK_COLOR (a farm: farm_color).
+func show_ghost(
+		art_name: String,
+		anchor_world: Vector2,
+		tiles: Array[Vector2i],
+		color: Color,
+		range_center: Vector2 = Vector2.ZERO,
+		range_tiles: float = 0.0,
+		tint := Color.TRANSPARENT,
+) -> void:
 	_footprint = tiles
-	_footprint_color = OK_COLOR if ok else BAD_COLOR
+	_footprint_color = color
 	_range_center = range_center
 	_range = range_tiles
 	Art.apply(_ghost, art_name, tint)
 	_ghost.position = anchor_world
-	_ghost.modulate = Color(OK_COLOR, 0.7) if ok else Color(BAD_COLOR, 0.6)
+	_ghost.modulate = Color(color, 0.6 if color == BAD_COLOR else 0.7)
 	_ghost.visible = true
 	queue_redraw()
 

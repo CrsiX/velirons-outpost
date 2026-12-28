@@ -3,10 +3,60 @@ extends Larder
 ## 3x3 field outside the walls. Grows food while a farmer is assigned; the
 ## farmer carries the stored food home. Its stock is a Larder's: rats eat it.
 
-var _ground_bonus := -1.0  # (computed once: the ground doesn't change)
+## How good a farm's soil is, by its mean fertility (soil_band): what its
+## placement highlight shows (WorldOverlay.farm_color) and the start farm prefers.
+enum Soil { POOR, FAIR, GOOD }
+
+## Its ground's share of FARM_RATE and its fresh-water bonus (fertility,
+## water_bonus), read once in setup: a farm never moves and the ground doesn't change.
+var _fertility := 0.0
+var _water_bonus := 0.0
 var _field: Sprite2D
 var _shed: Sprite2D
 var _site_sprite: Sprite2D
+
+
+## The mean fertility of the grounds under `foot`, tiles on the map
+## (GroundData.fertility; docs/map-model-design.md §4.1): the share of
+## FARM_RATE a farm there grows.
+static func fertility(map: MapData, foot: Array[Vector2i]) -> float:
+	var sum := 0.0
+	for t in foot:
+		sum += map.ground_at(t).fertility
+	return sum / foot.size()
+
+
+## The Soil band of a farm whose tiles' mean fertility is `mean` (fertility):
+## GOOD from Config.FARM_FERTILITY_GOOD, FAIR from FARM_FERTILITY_POOR, else POOR.
+static func soil_band(mean: float) -> Soil:
+	if mean >= Config.FARM_FERTILITY_GOOD:
+		return Soil.GOOD
+	return Soil.FAIR if mean >= Config.FARM_FERTILITY_POOR else Soil.POOR
+
+
+## Why a farm can't stand on `foot` (tiles on the map) for its soil, "" if
+## it can: fewer than Config.FARM_FERTILE_TILES_MIN of its tiles have
+## fertile ground (§4.1).
+static func soil_error(map: MapData, foot: Array[Vector2i]) -> String:
+	var fertile := foot.filter(func(t: Vector2i) -> bool: return map.ground_at(t).fertility > 0.0).size()
+	return "" if fertile >= Config.FARM_FERTILE_TILES_MIN else "Too little fertile ground here"
+
+
+## Config.FARM_WATER_BONUS where fresh water (FluidData.fresh) lies beside
+## `foot`, else 0 (§4.1: salt water, hot springs and the like give none).
+static func water_bonus(map: MapData, foot: Array[Vector2i]) -> float:
+	for t in foot:
+		for nb in MapData.neighbors4(t):
+			var fluid := map.fluid_at(nb)
+			if fluid and fluid.fresh:
+				return Config.FARM_WATER_BONUS
+	return 0.0
+
+
+func setup(p_game: Game, p_kind: StringName, p_tile: Vector2i, p_complete: bool) -> void:
+	super(p_game, p_kind, p_tile, p_complete)
+	_fertility = fertility(game.map, tiles())
+	_water_bonus = water_bonus(game.map, tiles())
 
 
 func _build_visuals() -> void:
@@ -52,22 +102,16 @@ func _process(delta: float) -> void:
 	since_gain = 0.0 if stored > before else since_gain + delta
 
 
-## Food per second while worked: FARM_RATE, +20 % on meadow (most of its
-## tiles), +10 % next to water, + a relic's bonus (Harvest idol) and Crop rotation's.
-## The meadow is still the old zone until fertility replaces its bonus
-## (docs/TODO-map-model-plan.md 6e): the layers' meadow plant isn't on every
-## old meadow tile (beaches, tiles once under a map object).
+## Food per second while worked: FARM_RATE times the mean fertility of its
+## tiles, + its bonuses (_bonus).
 func rate() -> float:
-	if _ground_bonus < 0.0:
-		var meadow := 0
-		var wet := false
-		for t in tiles():
-			if game.map.zone(t) == "meadow":
-				meadow += 1
-			for nb in MapData.neighbors4(t):
-				wet = wet or game.map.is_water(nb)
-		_ground_bonus = (ZoneData.find(&"meadow").farm_bonus if meadow * 2 > tiles().size() else 0.0) + (Config.FARM_WATER_BONUS if wet else 0.0)
-	return Config.FARM_RATE * (1.0 + _ground_bonus + (village.relic_bonus("food") + village.adv_bonus("food") if village else 0.0))
+	return Config.FARM_RATE * _fertility * (1.0 + _bonus())
+
+
+## The share added to its yield: fresh water beside it, a relic's (Harvest
+## idol) and Crop rotation's.
+func _bonus() -> float:
+	return _water_bonus + (village.relic_bonus("food") + village.adv_bonus("food") if village else 0.0)
 
 
 ## A working farm's own lines and actions in its panel.
@@ -75,12 +119,13 @@ func _work_info(d: Dictionary) -> void:
 	var lines: Array[String] = d["lines"]
 	var actions: Array[Dictionary] = d["actions"]
 	lines.append("Stored food: %d / %d" % [int(stored), int(Config.FARM_CAPACITY)])
+	lines.append("Soil fertility: %d %%" % roundi(_fertility * 100.0))
 	if has_rats():
 		lines.append("%d rat%s eating the crops: nothing grows!" % [rats.size(), "" if rats.size() == 1 else "s"])
 	if worker:
 		lines.append("Worked by a farmer (+%.2f food/s)" % rate())
-		if rate() > Config.FARM_RATE + 0.001:
-			lines.append("Food bonus: +%d %%" % roundi((rate() / Config.FARM_RATE - 1.0) * 100.0))
+		if _bonus() > 0.001:
+			lines.append("Food bonus: +%d %%" % roundi(_bonus() * 100.0))
 		actions.append({"label": "Unassign farmer", "action": func() -> void: game.command("unassign_worker", {"building": nid})})
 	else:
 		lines.append("Idle: assign a farmer to grow food.")

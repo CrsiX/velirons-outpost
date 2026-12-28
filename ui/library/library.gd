@@ -663,8 +663,12 @@ static func _buildings() -> Array[Dictionary]:
 			"watchtower":
 				f.append_array(_tower_facts("watchtower"))
 			"farm":
-				f.append("%s food per second while a farmer works it; stores up to %d" % [_n(Config.FARM_RATE), int(Config.FARM_CAPACITY)])
-				f.append("Next to water: +%s %%" % _n(Config.FARM_WATER_BONUS * 100.0))
+				var crop := _n(Config.FARM_RATE)
+				f.append("%s food per second while a farmer works it, times its ground's mean fertility" % crop)
+				f.append("Stores up to %d food" % int(Config.FARM_CAPACITY))
+				var fertile := [Config.FARM_FERTILE_TILES_MIN, b.size * b.size]
+				f.append("Needs fertile ground on at least %d of its %d tiles" % fertile)
+				f.append("Next to fresh water: +%s %%" % _n(Config.FARM_WATER_BONUS * 100.0))
 			"camp":
 				f.append("A forester brings %d building material per trip" % Config.FORESTER_MATERIAL_PER_TRIP)
 			"barracks":
@@ -793,7 +797,7 @@ static func _villagers() -> Array[Dictionary]:
 		f.append("Eats %s food per minute" % _n(Config.FOOD_UPKEEP * 60.0))
 		match role:
 			"farmer":
-				f.append("A farm makes %s food per second while worked" % _n(Config.FARM_RATE))
+				f.append("A farm makes up to %s food per second while worked" % _n(Config.FARM_RATE))
 			"forester":
 				f.append("%d building material per trip" % Config.FORESTER_MATERIAL_PER_TRIP)
 			"gatherer":
