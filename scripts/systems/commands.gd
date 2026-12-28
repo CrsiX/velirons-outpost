@@ -25,7 +25,7 @@ signal applied(village: Village, type: String, args: Dictionary, result: Diction
 ## and debug.
 enum Category { BUILD, WORK, CALL_OFF, ARMY, TRADE, RESEARCH, HERO, GAME }
 
-## Every command type and its Category. A type's handler is "_" + type.
+## Every command type and its Category.
 const CATEGORIES: Dictionary[String, Category] = {
 	"place_building": Category.BUILD,
 	"cancel_site": Category.CALL_OFF,
@@ -133,6 +133,57 @@ const ARGS: Dictionary[String, Dictionary] = {
 const CARAVAN_SCRIPT := preload("res://scripts/units/caravan.gd")
 
 var game: Game
+## The method that carries out each command type, "_" + type: it takes the
+## village and the arguments and gives the result. Named here as methods, not
+## as strings, so a misspelt or removed method is a parse error. Read-only.
+var handlers: Dictionary[String, Callable] = {
+	"place_building": _place_building,
+	"cancel_site": _cancel_site,
+	"tear_down": _tear_down,
+	"stop_tear_down": _stop_tear_down,
+	"rebuild_hut": _rebuild_hut,
+	"rebuild_all_huts": _rebuild_all_huts,
+	"upgrade_tower": _upgrade_tower,
+	"repair": _repair,
+	"repair_all": _repair_all,
+	"research": _research,
+	"cancel_research": _cancel_research,
+	"set_targeting": _set_targeting,
+	"recruit_villager": _recruit_villager,
+	"retire_villager": _retire_villager,
+	"assign_worker": _assign_worker,
+	"unassign_worker": _unassign_worker,
+	"recruit_unit": _recruit_unit,
+	"upgrade_unit": _upgrade_unit,
+	"station_unit": _station_unit,
+	"withdraw_unit": _withdraw_unit,
+	"move_unit": _move_unit,
+	"swap_units": _swap_units,
+	"emergency_buy": _emergency_buy,
+	"trade": _trade,
+	"market_buy": _market_buy,
+	"market_buy_item": _market_buy_item,
+	"market_sell": _market_sell,
+	"market_take_back": _market_take_back,
+	"market_sell_item": _market_sell_item,
+	"market_take_back_item": _market_take_back_item,
+	"market_buy_sale": _market_buy_sale,
+	"post_demand": _post_demand,
+	"hero_mode": _hero_mode,
+	"hero_level_up": _hero_level_up,
+	"equip": _equip,
+	"unequip": _unequip,
+	"call_wave": _call_wave,
+	"set_speed": _set_speed,
+	"send_caravan": _send_caravan,
+	"send_unit": _send_unit,
+	"hero_support": _hero_support,
+	"attack_camp": _attack_camp,
+	"restore_ruin": _restore_ruin,
+	"assign_miner": _assign_miner,
+	"unassign_miner": _unassign_miner,
+	"debug": _debug,
+}
 
 
 func setup(p_game: Game) -> void:
@@ -153,7 +204,7 @@ func submit(village: Village, type: String, args: Dictionary = {}) -> Dictionary
 	elif _fixed_unit(type, args) != null:
 		result = fail("The %s takes no orders" % _fixed_unit(type, args).display_name().to_lower())
 	else:
-		result = call("_" + type, village, args)
+		result = handlers[type].call(village, args)
 	applied.emit(village, type, args, result)
 	return result
 

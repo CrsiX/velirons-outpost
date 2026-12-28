@@ -690,16 +690,22 @@ func _test_help() -> void:
 
 # --- what a client may send as a command's arguments -------------------------------------------
 
-## Every command says which arguments it takes (Commands.ARGS), and one of
-## another type is refused before anything looks at it, whoever sent it.
-## Honest callers' other forms of a number or an id pass. Plays in
-## _test_help's game.
+## Every command has its own handler (Commands.handlers) and says which
+## arguments it takes (Commands.ARGS), and one of another type is refused
+## before anything looks at it, whoever sent it. Honest callers' other forms
+## of a number or an id pass. Plays in _test_help's game.
 func _test_command_args() -> void:
 	var types: Array = Commands.CATEGORIES.keys()
 	var described: Array = Commands.ARGS.keys()
 	types.sort()
 	described.sort()
 	check(types == described, "every command says which arguments it takes")
+	var handled: Array = game.commands.handlers.keys()
+	handled.sort()
+	check(types == handled, "every command has a handler")
+	var crossed := handled.filter(
+			func(type: String) -> bool: return game.commands.handlers[type].get_method() != "_" + type)
+	check(crossed.is_empty(), "and it is the command's own (not: %s)" % str(crossed))
 	check(
 			Commands.ARGS["send_caravan"].keys() == ["target"] + Economy.RESOURCES,
 			"a caravan takes an amount of every resource")
