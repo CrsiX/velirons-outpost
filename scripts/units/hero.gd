@@ -67,8 +67,18 @@ var train_pause := 0.0
 var camp_target: MonsterCamp = null
 ## A warrior's war cry (Combat.war_cry): her sword is faster.
 var cry := Haste.new()
-## What she wears: ItemData.Slot -> item id (data/items/); a slot not in it holds its default.
-var equipped: Dictionary[ItemData.Slot, StringName] = {}
+## What she wears: ItemData.Slot -> item id (data/items/); a slot not in it holds
+## its default. Read-only: it changes only as a whole (equip, unequip, wear), so
+## what is worked out from it (_factors and the like) is never out of date.
+var equipped: Dictionary[ItemData.Slot, StringName] = {}:
+	set(items):
+		equipped = items
+		equipped.make_read_only()
+		_factors.clear()
+		_flags.clear()
+		_effect_items.clear()
+		var attack := worn_item(ItemData.Slot.WEAPON).attack
+		_weapon_attack = AttackData.find(attack) if attack != &"" else null
 ## Seconds until her net (an accessory) can be thrown again.
 var net_cooldown := 0.0
 ## Her figure in pieces, the arm that walks, swings and hammers (only a picture).
@@ -83,6 +93,13 @@ var in_hall := false
 ## enemies in it alone.
 var barred := Rect2i()
 
+## The answers of eq, eq_flag and worn_with by field name, each worked out when
+## first asked after `equipped` changed: she asks for every enemy she weighs.
+var _factors: Dictionary[StringName, float] = {}
+var _flags: Dictionary[StringName, bool] = {}
+var _effect_items: Dictionary[StringName, ItemData] = {}
+## Her weapon's attack (weapon_attack).
+var _weapon_attack: AttackData = null
 var _attack_timer := 0.0
 var _think_timer := 0.0
 ## Where her target stood when she planned her chase path (_fight plans
@@ -124,6 +141,8 @@ func setup_hero(p_game: Game, p_village: Village) -> void:
 	village = p_village
 	role = "hero"
 	var spec := HeroData.instance()
+	# (The initialiser alone doesn't run the setter.)
+	equipped = {}
 	speed = walk_speed()
 	base_max_hp = spec.hp_at(0)
 	hp = max_hp()
@@ -1258,6 +1277,12 @@ func worn_item(slot: ItemData.Slot) -> ItemData:
 ## default) multiply across the slots; a share (0 by default) is 0 unless a
 ## worn item has it (several multiply).
 func eq(field: StringName) -> float:
+	if not _factors.has(field):
+		_factors[field] = _worked_out_factor(field)
+	return _factors[field]
+
+
+func _worked_out_factor(field: StringName) -> float:
 	var none: float = ItemData.neutral(field)
 	var f := 1.0
 	var any := false
@@ -1271,6 +1296,12 @@ func eq(field: StringName) -> float:
 
 ## Does a worn item have flag `field` (an ItemData bool)?
 func eq_flag(field: StringName) -> bool:
+	if not _flags.has(field):
+		_flags[field] = _worked_out_flag(field)
+	return _flags[field]
+
+
+func _worked_out_flag(field: StringName) -> bool:
 	assert(ItemData.neutral(field) is bool, "Hero.eq_flag: %s is no flag" % field)
 	for slot: ItemData.Slot in equipped:
 		if worn_item(slot).get(field):
@@ -1280,8 +1311,16 @@ func eq_flag(field: StringName) -> bool:
 
 ## The first worn item (in slot order) with effect `field`, or null.
 func worn_with(field: StringName) -> ItemData:
+	if not _effect_items.has(field):
+		_effect_items[field] = _first_worn_with(field)
+	return _effect_items[field]
+
+
+func _first_worn_with(field: StringName) -> ItemData:
+	# Asked first, so a misspelled name fails with nothing worn too.
+	var none: Variant = ItemData.neutral(field)
 	for slot: ItemData.Slot in ItemData.Slot.values():
-		if equipped.has(slot) and worn_item(slot).has_effect(field):
+		if equipped.has(slot) and worn_item(slot).get(field) != none:
 			return worn_item(slot)
 	return null
 
@@ -1308,8 +1347,7 @@ func eq_block(category: Damage.Category) -> float:
 
 ## Her weapon's attack, or null for her plain sword.
 func weapon_attack() -> AttackData:
-	var a := worn_item(ItemData.Slot.WEAPON).attack
-	return AttackData.find(a) if a != &"" else null
+	return _weapon_attack
 
 
 ## What her blows do: her weapon's attack's category, else her sword's.
@@ -1490,25 +1528,38 @@ func equip(id: StringName) -> void:
 	var it := ItemData.find(id)
 	village.armoury.take(id)
 	var old := worn(it.slot)
-	equipped[it.slot] = id
+	var items := equipped.duplicate()
+	items[it.slot] = id
+	equipped = items
 	if old != ItemData.default_id(it.slot):
 		village.armoury.items.append(old)  # (the place `id` left: never over the cap)
 		village.armoury.changed.emit()
 	village.events.info("The hero puts on the %s" % it.display_name.to_lower())
-	apply_equipment()
+	_apply_equipment()
 
 
 ## Takes off what is in `slot` (back to its default); it goes to the armoury.
 func unequip(slot: ItemData.Slot) -> void:
 	var old := worn(slot)
-	equipped.erase(slot)
+	var items := equipped.duplicate()
+	items.erase(slot)
+	equipped = items
 	village.armoury.add(old)
 	village.events.info("The hero takes off the %s" % ItemData.find(old).display_name.to_lower())
-	apply_equipment()
+	_apply_equipment()
+
+
+## She wears exactly `items` (slot -> item id) from now on, whatever she wore
+## before; the armoury is left alone (a load, a snapshot, a test).
+func wear(items: Dictionary) -> void:
+	var worn_now: Dictionary[ItemData.Slot, StringName] = {}
+	worn_now.assign(items)
+	equipped = worn_now
+	_apply_equipment()
 
 
 ## What she wears applies to what is set up front: walking speed, her jobs.
-func apply_equipment() -> void:
+func _apply_equipment() -> void:
 	var spec := HeroData.instance()
 	speed = walk_speed()
 	(jobs[Mode.BUILD] as BuildJob).efficiency = spec.build_efficiency * eq(&"build")

@@ -4289,8 +4289,8 @@ func _hero_look() -> void:
 	g.camera.zoom = Vector2(2.4, 2.4)
 	for row in weapons.size():
 		clear_enemies_of(g)
-		h.equipped.assign({} if weapons[row] == ItemData.default_id(ItemData.Slot.WEAPON) else {ItemData.Slot.WEAPON: weapons[row]})
-		h.apply_equipment()
+		var is_default := weapons[row] == ItemData.default_id(ItemData.Slot.WEAPON)
+		h.wear({} if is_default else {ItemData.Slot.WEAPON: weapons[row]})
 		h.set_mode(Hero.Mode.PROTECT)
 		g.waves._spawn({"kind": "orc", "spawn": g.map.edge_spawns[0], "hp_scale": 500.0, "village": v})
 		var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
@@ -4313,8 +4313,7 @@ func _hero_look() -> void:
 			await _frames(6)
 		Engine.time_scale = 1.0
 	clear_enemies_of(g)
-	h.equipped.clear()
-	h.apply_equipment()
+	h.wear({})
 	# Hammering: a watchtower site with no forest in front of her.
 	var spot := Vector2i(-1, -1)
 	for r in range(4, 12):

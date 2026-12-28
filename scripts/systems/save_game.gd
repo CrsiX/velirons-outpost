@@ -837,12 +837,12 @@ static func _restore_hero(game: Game, h: Hero, d: Dictionary, field: Array[Civil
 	var camp := game.world.map_object(int(d["camp"])) as MonsterCamp
 	h.camp_target = camp if camp and not camp.cleared else null
 	h.cry.restore(d["cry"])
-	h.equipped.clear()
+	var items := {}
 	var eqd: Dictionary = d["eq"]
 	for slot: Variant in eqd:
 		if typeof(slot) == TYPE_INT and slot in ItemData.Slot.values() and ItemData.exists(str(eqd[slot])):
-			h.equipped[slot] = StringName(str(eqd[slot]))
-	h.apply_equipment()
+			items[slot] = StringName(str(eqd[slot]))
+	h.wear(items)
 	var eqt: Dictionary = d.get("eqt", {})  # (her items' timers: the net's cooldown)
 	h.net_cooldown = float(eqt.get("net", 0.0))
 	if bool(d["dead"]):

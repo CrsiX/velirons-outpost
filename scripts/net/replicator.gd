@@ -922,8 +922,7 @@ func _apply_state(o: Object, st: Dictionary, first: bool = false) -> void:
 		h.look.net_hammering = st.get("hm", false)
 		var eqd: Dictionary = st.get("eq", {})
 		if eqd != h.equipped_plain():
-			h.equipped.assign(eqd)
-			h.apply_equipment()
+			h.wear(eqd)
 		h.queue_redraw()
 		h.changed.emit()
 	if o is Soldier:

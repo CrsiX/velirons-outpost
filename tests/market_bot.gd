@@ -270,8 +270,8 @@ func _check_armoury_rows(ad: ArmouryDialog) -> void:
 		if ItemData.find(k).slot == slot and ItemData.ordinary(k):
 			weapon = k
 			break
-	var had: Variant = h.equipped.get(slot)
-	h.equipped[slot] = weapon
+	var had := h.equipped
+	h.wear({slot: weapon})
 	var added := v.armoury.add(weapon)
 	ad.open(slot)
 	await frames(1)
@@ -280,10 +280,7 @@ func _check_armoury_rows(ad: ArmouryDialog) -> void:
 	check(weapon != &"" and added and w != null and a != null and w != a, "the armoury's rows by section: Worn_%s and Item_%s side by side" % [weapon, weapon])
 	if added:
 		v.armoury.take(weapon)
-	if had == null:
-		h.equipped.erase(slot)
-	else:
-		h.equipped[slot] = had
+	h.wear(had)
 	v.relics.append("grave_salt")
 	ad.open(ArmouryDialog.RELICS_TAB)
 	await frames(1)

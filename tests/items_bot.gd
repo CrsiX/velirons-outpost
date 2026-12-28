@@ -59,10 +59,10 @@ func spawn(kind: String, at: Vector2, hp_scale: float = 50.0, walk := false) -> 
 ## Puts `ids` on her straight away (through the armoury, as the command does);
 ## every other slot back to its default.
 func wear(ids: Array) -> void:
-	h.equipped.clear()
+	var items := {}
 	for id: String in ids:
-		h.equipped[ItemData.find(id).slot] = id
-	h.apply_equipment()
+		items[ItemData.find(id).slot] = id
+	h.wear(items)
 
 
 func give(id: String) -> Dictionary:
@@ -117,6 +117,12 @@ func _test_defaults() -> void:
 	check(is_equal_approx(h.blow_damage(), spec.damage_at(h.level)) and h.weapon_category() == spec.category and h.has_melee_weapon() and not h.throws() and not h.reaches_flyers(), "defaults: her sword's damage and category, melee, no flyers")
 	var e := spawn("goblin", Vector2(h.home()) + Vector2(4, 0))
 	check(is_equal_approx(h.reach_to(e), spec.attack_range), "defaults: her reach")
+	var frozen := h.equipped.is_read_only()
+	wear(["lance"])
+	check(frozen and h.equipped.is_read_only(), "what she wears can't be changed past the hero")
+	check(h.reach_to(e) > spec.attack_range, "a lance: her reach changes at once, though asked before")
+	wear([])
+	check(is_equal_approx(h.reach_to(e), spec.attack_range), "and is the plain sword's again without it")
 	check(is_equal_approx((h.jobs[Hero.Mode.BUILD] as BuildJob).efficiency, spec.build_efficiency)
 		and is_equal_approx((h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).reveal, spec.explore_reveal)
 		and (h.jobs[Hero.Mode.GATHER] as GatherJob).capacity == spec.gather_capacity, "defaults: her jobs as before")
