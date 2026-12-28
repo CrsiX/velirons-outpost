@@ -1,6 +1,6 @@
 # Veliron's Outpost: co-op multiplayer design
 
-Status: built, open questions resolved (§13) · Scope: LAN co-op · Engine: Godot 4.7
+Status: built, open questions resolved (§13); the dedicated server and operators agreed, not built (docs/server-design.md) · Scope: LAN co-op · Engine: Godot 4.7
 
 All numbers (player cap, tax, sizes, intervals, ports, spawn counts) live in
 `scripts/core/config.gd` and `scripts/net/`; this document gives the reasons.
@@ -16,13 +16,17 @@ sending military units, and sending the hero to defend another village.
   a shared extra.
 - The game is lost only when **the last village has fallen**. Waves never slow
   down, so a fallen village puts more pressure on the others.
-- One player **hosts**: generates the map, runs the simulation, controls game
-  speed and pause.
+- The **host**, the game's server process, generates the map and runs the
+  simulation. In LAN play it is one player's app, and that player is the
+  **operator**: they choose the lobby settings, start the game and control its
+  speed and pause. A **dedicated server** is a host with no player
+  (docs/server-design.md).
 - Players find each other by **LAN discovery**. Internet play and browser
   clients are out of scope for now, but the transport is kept replaceable so a
   web version can be added later (§8.2).
 - It is a co-op game: players are expected to be nice to each other, so there
-  are no anti-griefing rules (votes, cooldowns, kicks).
+  are no anti-griefing rules (votes, cooldowns, kicks). Kicking is planned,
+  far in the future.
 
 Single player stays a 1-player game on the same code path: no network, no tax,
 the rules unchanged.
@@ -38,7 +42,8 @@ the rules unchanged.
   plus a few public signals.
 
 **Non-goals (for now)**
-- Internet play, NAT traversal, relay servers, accounts, matchmaking.
+- Internet play, NAT traversal, relay servers, accounts, matchmaking: the
+  management server's side (docs/server-design.md §1).
 - Browser clients. Browsers can't do LAN discovery or UDP; they come later
   through a server-based transport (§8.2). Nothing in this design may rule
   that out.
@@ -84,18 +89,19 @@ other page's name field (the lobby's) shows the current name.
   which is also what the name label over the village (§6) and every UI mention
   of a village uses. Colour is what lets players tell villages apart at a
   glance; a banner would add art and uniqueness rules for little gain.
-- Only the host changes the difficulty, map type and seed; only the host
-  starts, once everyone is ready (alone is fine too).
+- Only an operator (§1) changes the difficulty, map type and seed; only an
+  operator starts, once everyone is ready (alone is fine too).
 - **A map file** (docs/map-editor-design.md §8): after Random the host's Map
   button offers *Custom...*. Everyone gets a copy of the map in the lobby, so
   all see its name, village count and a preview with each player's name by
-  their village. Every player is assigned a village (the host cycles them;
+  their village. Every player is assigned a village (an operator cycles them;
   taking someone's swaps the two). The map's villages cap the players. Villages
   nobody plays stand as ownerless ruins: no owner, no waves from their spawns,
   enemies never go there, so an unplayed village is neither a free target nor
   a free spawn.
 - **A saved co-op game** (docs/save-design.md §6): *Saved game...* picks one
-  of the host's co-op saves. The lobby then needs exactly as many players as
+  of the host's co-op saves (a dedicated server takes it from its command
+  line instead). The lobby then needs exactly as many players as
   the save has villages, the host assigns each player a saved village, and each
   village takes its new player's name and keeps its colour. Difficulty and map
   come from the save.
@@ -107,7 +113,8 @@ other page's name field (the lobby's) shows the current name.
 ### 3.3 Start
 
 1. The host fixes the seed and map type, assigns the villages in join order
-   (the host's is village 0), generates the map for the player count (§5) and
+   (in LAN play the host's player joined first, so theirs is village 0),
+   generates the map for the player count (§5) and
    builds its own level. With a map file it takes that map, made for the
    players' villages (`MapData.for_game`).
 2. The host sends every client the **game setup** (what it needs to build the
@@ -121,6 +128,9 @@ other page's name field (the lobby's) shows the current name.
    timeout is generous so nobody drops while a level is being built.
 4. A map that fails every try sends everyone back to the lobby, told why,
    to press Ready again.
+
+A dedicated server reports steps 1–3 as its `starting` phase
+(docs/server-design.md §5).
 
 ## 4. Game rules in multiplayer
 
@@ -385,7 +395,9 @@ food") is an Info log line for every player, for now; that may change.
   villages, waves, pathing). Clients send **commands** and draw **snapshots**;
   they don't simulate (`Game.is_client`). One simulation means no desyncs, and
   a client can't cheat by what it holds, because it only holds what it may see.
-- **Transport:** `ENetMultiplayerPeer` (UDP) on the LAN. Everything is a
+- **Transport:** `ENetMultiplayerPeer` (UDP) on the LAN; a dedicated server
+  uses WebSocket instead (docs/server-design.md §6.2), which a client picks by
+  a `ws://` or `wss://` address. Everything is a
   reliable RPC on the `Net` autoload. Reliable-only keeps the protocol
   simple; LAN latency and snapshot sizes make it cheap enough.
 - **The lobby is sent whole.** The host keeps the lobby (players, difficulty,
@@ -429,16 +441,17 @@ food") is an Info log line for every player, for now; that may change.
   the usual one. Only interfaces useful for other devices on the same LAN are
   shown.
 - **Later expansion, the web:** browsers can't do UDP or broadcasts. A web
-  version needs a server (a WebSocket relay or dedicated host, or WebRTC with a
-  signaling server). To keep that possible without touching game code:
-  - All networking goes through Godot's `MultiplayerPeer` interface; ENet is
-    only created in `Net.host` / `Net.join`.
+  version needs a server: the dedicated server, over WebSocket
+  (docs/server-design.md §6.2). To keep that possible without touching game code:
+  - All networking goes through Godot's `MultiplayerPeer` interface; ENet or
+    WebSocket is only created in `Net.host` / `Net.join`.
   - Discovery is its own node with a small interface (`games()`,
     `games_changed`); a lobby-server finder can offer the same.
   - Messages are plain dictionaries / packed arrays, with no ENet-specific
     features.
-  - The host logic doesn't depend on running in a player's app, so it can
-    later run as a headless dedicated server.
+  - The host logic doesn't depend on running in a player's app, so it also
+    runs as a dedicated server with no player, over WebSocket behind a TLS
+    proxy and with no discovery at all (docs/server-design.md §6).
 
 ### 8.3 Commands (client → host)
 
@@ -448,7 +461,7 @@ exactly as in single player, then applies it for the sender's village. The
 full list is the command table in `scripts/systems/commands.gd`
 (`Commands.CATEGORIES`: each type's category, `Commands.Category`, which a
 scenario's rule can lock by; a type's handler is `_` plus the type). A few are
-special: `set_speed` is host only, `debug` works only on a debug-build host.
+special: `set_speed` is for operators only, `debug` works only on a debug-build host.
 UI-only actions (selection, camera, dock, log level, panels) never go to the
 host.
 
@@ -527,8 +540,8 @@ How the UI uses this, by what the player needs to see:
 
 ### 8.5 Speed, pause, settings
 
-- **Speed and pause:** only the host; on clients the speed button shows the
-  speed and is disabled.
+- **Speed and pause:** only an operator; for other players the speed button
+  shows the speed and is disabled.
 - **Host settings dialog** pauses the game for everyone; every player's game
   turns grey below the top bar and clients see a "Paused by the host" banner.
 - **Client settings dialog** opens **without pausing**, with a note that the
@@ -546,8 +559,14 @@ How the UI uses this, by what the player needs to see:
   again, then a full snapshot. This is not a new player, so it isn't late
   joining.
 - **Host leaves or drops:** the game ends for everyone. No host migration.
+  A dedicated server never leaves on its own while a game runs; with nobody
+  online it ends only after its idle timeout (docs/server-design.md §5.2).
   A client first leaves the session, then says why (`Net.session_ended`), so
   whatever reacts to the end already sees it offline and out of the game.
+- **Ping:** the host pings every client continuously; the pongs measure
+  latency and keep connections alive, and a client that stops answering for
+  long is dropped and its connection closed (docs/server-design.md §6.3).
+  Every refusal and close carries a code from one list (§6.4 there).
 - **Latency:** LAN is assumed fast enough that commands feel instant without
   prediction.
 
@@ -588,7 +607,7 @@ How the UI uses this, by what the player needs to see:
    only draws its own. Public hut tiles are sent with the building states;
    buildings out of sight carry only their look.
 6. **Networking** (`scripts/net/`): `Net` (autoload: host / client, lobby,
-   setup and map transfer, commands up, snapshots down; it only sees a
+   setup and map transfer, commands up, snapshots down, who is an operator; it only sees a
    `MultiplayerPeer` outside `host` / `join`, §8.2), `LanDiscovery`,
    `Replicator` (per-client snapshots with interest management). Clients run a
    **presentation world**: the same scenes and art, driven by snapshots, with
@@ -610,6 +629,6 @@ How the UI uses this, by what the player needs to see:
 | 5 | Public information about other villages | **Only the inner huts**, plus the name label. Tower state is not public (§6). |
 | 6 | Late joining | **No late joining.** Only rejoining one's own village after a drop (§8.6). |
 | 7 | Village identity | **Name and colour**, both chosen by the player on the multiplayer screen / lobby, from a fixed set of colours, unique per game. **No banner** (§3.1, §3.2). |
-| 8 | Web version | **LAN play now.** Keep the design open for a web version later: transport behind `MultiplayerPeer`, discovery in its own node with a small interface, host logic able to run headless (§8.2). |
+| 8 | Web version | **LAN play now.** Keep the design open for a web version later: transport behind `MultiplayerPeer`, discovery in its own node with a small interface, host logic able to run headless, as a dedicated server (§8.2, docs/server-design.md). |
 
 Not done: a balance pass with simulations for 2, 4 and 8 villages (does one early fall cascade into a total loss?). Tests run several villages in one game as village 0 (`Game.test_villages`, tests only); several players only play through LAN.

@@ -33,7 +33,7 @@ Look with `ls` for what is there; this lists only what a name doesn't tell.
 
 - `docs/GLOSSARY.md`: game terms (one line each; read when a term in code or docs is unfamiliar).
 - `.claude/rules/*.md`: area rules, loaded when you touch matching files. Skills (`.claude/skills/`) hold procedures.
-- `docs/<area>-design.md`: the reasoning behind each area, one doc per area; keep the matching one up to date with a change. `*-plan.md` are work plans. Two areas are split, with an index doc: `world-design` (map generator; terrain, roads and objects in their own docs; its section numbers resolve through it) and `scenarios-design` (the campaign; the scenarios in docs of three, how the system is built in `scenario-system-design`). `map-model-design` (the coming map model and file format) is agreed, not built. Pell's stall is not yet folded into the marketplace.
+- `docs/<area>-design.md`: the reasoning behind each area, one doc per area; keep the matching one up to date with a change. `*-plan.md` are work plans. Two areas are split, with an index doc: `world-design` (map generator; terrain, roads and objects in their own docs; its section numbers resolve through it) and `scenarios-design` (the campaign; the scenarios in docs of three, how the system is built in `scenario-system-design`). `map-model-design` (the coming map model and file format) and `server-design` (the dedicated server, operators) are agreed, not built. Pell's stall is not yet folded into the marketplace.
 
 ## Environment
 

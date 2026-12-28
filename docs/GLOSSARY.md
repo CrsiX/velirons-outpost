@@ -112,5 +112,12 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Library**: in-game reference pages built from `Config`.
 - **Tactical map**: the overview map opened with M.
 - **Command category**: what kind of order a command is (`Commands.Category`: build, the villagers' work, calling work off, army, trade, research, hero, game); every command declares one in `Commands.CATEGORIES`, and a rule such as scenario 7's trust allow-lists categories. `scenarios-7-9-design.md`
-- **Co-op / host / client**: LAN multiplayer; the host simulates, clients send commands. `multiplayer-design.md`
+- **Co-op / host / client**: LAN multiplayer; the host is the game's server process, which runs the only simulation; clients send commands. `multiplayer-design.md`
+- **Player**: anyone taking part in a game, playing one village, whether at the host or at a client; the host is not necessarily a player. `multiplayer-design.md`
+- **Operator**: a player allowed to run the game itself (lobby settings, start, speed and pause); in LAN play the player at the host, on a dedicated server whoever its start-up gives the role. `server-design.md`
+- **Dedicated server**: a host with no player, started from the command line without a screen. `server-design.md`
+- **Management server / control channel**: the service outside the game that starts dedicated servers, and the WebSocket over which each server reports to it and takes its commands. `server-design.md`
+- **Server phase**: where a dedicated server is: setup, lobby, starting, game, ended. `server-design.md` §5
+- **Ticket**: a player's one-time, short-lived pass to a dedicated server's game, issued by the management server and shown when joining. `server-design.md` §8
+- **Close code**: why a connection was refused or ended, from one fixed list shared by every transport. `server-design.md` §6.4
 - **Autosave**: written after every wave; saves only happen between waves. `save-design.md`
