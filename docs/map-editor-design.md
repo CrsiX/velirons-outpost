@@ -64,6 +64,9 @@ layout and the File tab's actions; the two side panels inherit one scene,
 Play are base dialogs). Messages, questions and F1 use the game's shared
 `MessageDialog`, `ConfirmDialog` and `KeysDialog`. The map editor itself
 (`scripts/editor/`) stays the simulation side: the map, tools, undo, checks.
+One change is one signal, so the panels show it once: `changed` for an edit,
+undo, a save or another map (with whatever that did to the selection),
+`selection_changed` for the selection alone.
 
 - No top bar: the tools panel (`EditorToolsPanel`, its `width`) starts with undo and
   redo and the view toggle, then the tools. The first, **File**, holds the

@@ -11,14 +11,13 @@ extends VBoxContainer
 ## by the host (docs/save-design.md §6). Under the players the host sees the
 ## addresses others can join at. In portrait the panes are stacked.
 
-## Leave was pressed (the menu shows the join page).
-signal left
-
 const PlayerRowScene := preload("res://ui/title/lobby_player_row.tscn")
 
 ## The title screen's map picker (Custom...) and save list (Saved game...).
 var _picker: MapPicker
 var _save_list: SaveList
+## The session was in a lobby at the last refresh.
+var _was_open := false
 
 @onready var panes: OrientationBox = %Panes
 @onready var players_pane: VBoxContainer = %PlayersPane
@@ -51,9 +50,7 @@ func _ready() -> void:
 		Net.set_ready(on)
 		_show_ready(on))
 	start_button.pressed.connect(func() -> void: Net.start_game())
-	leave_button.pressed.connect(func() -> void:
-		Net.leave()
-		left.emit())
+	leave_button.pressed.connect(func() -> void: Net.leave())
 	Net.lobby_changed.connect(refresh)
 	Net.lobby_message.connect(func(t: String) -> void: status_label.text = t)
 	refresh()
@@ -70,9 +67,13 @@ static func is_open() -> bool:
 	return Net.is_online() and (Net.is_host() or not Net.players.is_empty())
 
 
-## Everyone's village and the game's settings as the session has them now.
+## Everyone's village and the game's settings as the session has them now. On
+## entering a lobby your name and colour start as the ones last used.
 func refresh() -> void:
 	var in_lobby := is_open()
+	if in_lobby and not _was_open:
+		identity.show_settings()
+	_was_open = in_lobby
 	for c in players_box.get_children():
 		players_box.remove_child(c)
 		c.queue_free()

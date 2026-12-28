@@ -68,7 +68,6 @@ func bind(p_editor: MapEditor) -> void:
 	inspector.bind(editor)
 	editor.changed.connect(refresh)
 	relayout()
-	refresh()
 
 
 # --- the tools -------------------------------------------------------------------------------
@@ -88,7 +87,7 @@ func refresh() -> void:
 	if editor == null or editor.map == null:
 		return
 	tools_panel.refresh()
-	inspector.build_layers()
+	inspector.refresh_layers()
 	inspector.show_selection()
 	inspector.show_tile(editor.hover)
 	_refresh_status()
@@ -156,7 +155,7 @@ func relayout() -> void:
 		# (the grids' columns follow the width)
 		_built_w = cw
 		tools_panel.build()
-		inspector.rebuild()
+		inspector.build_layers()
 		refresh()
 	sheet.visible = portrait
 	if portrait:
@@ -346,7 +345,6 @@ func _on_properties(map_name: String, author: String, description: String, map_t
 	if save_after:
 		editor.path = ""
 		_save_now()
-	refresh()
 
 
 func save() -> void:
@@ -363,7 +361,6 @@ func _save_now() -> void:
 		status("Couldn't write the file" + (": " + why if why != "" else ""), true)
 	else:
 		status("Saved as %s" % p.get_file())
-	refresh()
 
 
 func _on_opened(m: MapData, p: String) -> void:

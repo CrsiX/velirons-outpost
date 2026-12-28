@@ -3,8 +3,8 @@ extends EditorSidePanel
 ## The map editor's inspector (docs/map-editor-design.md §4.1), the right side
 ## panel: the selection (a tile, an object with its fields, a village), the
 ## tile under the pointer (with a finger: the last one tapped), the layer
-## switches and the map's problems. It follows the editor's selection and
-## changes itself.
+## switches and the map's problems. It follows the editor's selection
+## itself; when the map changes, EditorUi has it show everything again.
 
 ## Something the player typed can't be used (a camp's monsters): the status line says why.
 signal failed(text: String)
@@ -21,6 +21,9 @@ var editor: MapEditor
 var _road_fields: Array[PackedInt32Array] = []
 ## The map's bodies of deep water (Pathing.label_water), made when needed.
 var _water: Dictionary = {}
+## The layer switches by their key in MapEditor.layers.
+var _layer_toggles: Dictionary[String, CheckBox] = {}
+var _flow_button: Button
 
 ## The selection: what it is and its fields.
 @onready var selection: VBoxContainer = %Selection
@@ -39,34 +42,34 @@ func bind(p_editor: MapEditor) -> void:
 	editor.selection_changed.connect(show_selection)
 
 
-## Everything again (the map or the width changed).
-func rebuild() -> void:
-	build_layers()
-	show_selection()
-
-
 # --- layers and problems ---------------------------------------------------------------------
 
+## Makes the layer switches (their columns follow the width).
 func build_layers() -> void:
 	clear(layers)
 	layers.columns = cols(1, LAYERS.size() + 1, 210.0)
 	for n: Array in LAYERS:
 		var key: String = n[0]
-		var c := make_toggle(n[1], bool(editor.layers.get(key, false)), func(on: bool) -> void:
+		var c := make_toggle(n[1], false, func(on: bool) -> void:
 			editor.layers[key] = on
 			editor.redraw_layers())
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		layers.add_child(c)
+		_layer_toggles[key] = c
+	_flow_button = make_button("")
+	_flow_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_flow_button.tooltip_text = "How many road tiles from each road tile to a village's gates"
+	_flow_button.pressed.connect(_on_flow_button_pressed)
+	layers.add_child(_flow_button)
+	refresh_layers()
+
+
+## The layer switches as MapEditor.layers has them now.
+func refresh_layers() -> void:
+	for key in _layer_toggles:
+		_layer_toggles[key].set_pressed_no_signal(bool(editor.layers.get(key, false)))
 	var flow := int(editor.layers["flow"])
-	var b := make_button("Road steps: %s" % ("off" if flow < 0 else "village %d" % (flow + 1)))
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.tooltip_text = "How many road tiles from each road tile to a village's gates"
-	b.pressed.connect(func() -> void:
-		var n := editor.map.villages.size()
-		editor.layers["flow"] = -1 if flow + 1 >= n else flow + 1
-		editor.redraw_layers()
-		build_layers())
-	layers.add_child(b)
+	_flow_button.text = "Road steps: %s" % ("off" if flow < 0 else "village %d" % (flow + 1))
 
 
 func show_problems() -> void:
@@ -362,3 +365,11 @@ func _village_info(i: int) -> void:
 	del.theme_type_variation = &"EditorDangerButton"
 	del.pressed.connect(func() -> void: editor.delete_selected())
 	selection.add_child(del)
+
+
+## The next village's road steps; after the last one, off.
+func _on_flow_button_pressed() -> void:
+	var next := int(editor.layers["flow"]) + 1
+	editor.layers["flow"] = next if next < editor.map.villages.size() else -1
+	editor.redraw_layers()
+	refresh_layers()

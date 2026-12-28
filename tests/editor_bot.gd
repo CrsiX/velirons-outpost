@@ -37,6 +37,7 @@ func _run() -> void:
 	await _save_during_stroke()
 	await _unknown_pick()
 	await _inspector_and_layers()
+	_one_refresh_per_change()
 	await _panels_scroll_by_finger()
 	await _panels()
 	await _portrait_sheet()
@@ -885,6 +886,64 @@ func _inspector_and_layers() -> void:
 	var v0: Vector2i = ed.map.villages[0]["center"]
 	ui.show_hover(v0 + Vector2i(0, 4))
 	check(_texts(ui.inspector.tile_box).any(func(t: String) -> bool: return t.begins_with("Road steps to village 1")), "with its road steps to each village")
+
+
+## One change shows the selection's entries once, right away, and leaves the
+## layer switches standing (they follow in place).
+func _one_refresh_per_change() -> void:
+	var inspector := ed.ui.inspector
+	var before := ed.map.to_bytes()
+	var switches := inspector.layers.get_children()
+	ed.select({"type": "village", "index": 0})
+	check(
+			_shown_once(ed.set_village_material.bind(0, "wood")) and _shown_once(ed.undo) and _shown_once(ed.redo),
+			"an edit, undo and redo each show the selection once")
+	var spot := _open_spot(ed.map.villages[0]["center"], 2, 12)
+	ed.tool = "object"
+	ed.opts["object"] = String(MapJson.CAMP)
+	ed.opts["object_size"] = 1
+	check(
+			_shown_once(ed._press.bind(spot)) and ed.selected == {"type": "object", "index": ed.object_at(spot)},
+			"placing an object shows it once, selected")
+	ed.select({})
+	check(_shown_once(ed._erase.bind(spot)) and ed.object_at(spot) < 0, "a right-click takes it away in one go too")
+	ed.undo()
+	var camp := ed.object_at(spot)
+	ed.select({"type": "object", "index": camp})
+	check(_shown_once(ed.set_object_field.bind("tier", 2)), "so does a field of an object")
+	check(
+			_shown_once(ed.delete_selected) and _texts(inspector.selection)[-1].begins_with("Nothing selected"),
+			"deleting it shows once that nothing is selected")
+	check(inspector.layers.get_children() == switches, "the layer switches stay through all of it")
+	var grid: CheckBox = switches[2]
+	var flow: Button = switches[-1]
+	ed.layers["grid"] = true
+	ed.ui.refresh()
+	var on := grid.button_pressed
+	grid.button_pressed = false
+	flow.pressed.emit()
+	var shown := flow.text
+	for i in ed.map.villages.size():
+		flow.pressed.emit()
+	check(
+			on and not ed.layers["grid"] and shown == "Road steps: village 1"
+			and flow.text == "Road steps: off" and int(ed.layers["flow"]) == -1,
+			"they show the layers as they are, and Road steps goes through the villages to off")
+	while ed.can_undo() and ed.map.to_bytes() != before:
+		ed.undo()
+	check(ed.map.to_bytes() == before, "undone, the map is as it was")
+	ed.select({})
+
+
+## Whether `change` filled the inspector's selection exactly once: every entry added is still there after it.
+func _shown_once(change: Callable) -> bool:
+	var box := ed.ui.inspector.selection
+	var added: Array[int] = [0]
+	var count := func(_n: Node) -> void: added[0] += 1
+	box.child_entered_tree.connect(count)
+	change.call()
+	box.child_entered_tree.disconnect(count)
+	return added[0] > 0 and added[0] == box.get_child_count()
 
 
 ## A finger scrolls the side panels from anywhere: whatever they show, also

@@ -6,7 +6,10 @@ extends Node2D
 ## isometric view (IsoView) or the top-down one (PlanView), with overlays;
 ## routes the pointer to the tools (EditorTools); the panels are EditorUi (ui/editor/editor_ui.tscn).
 
+## The map, its file or its undo steps changed, and with them maybe the
+## selection or what is known of it: the panels show everything again.
 signal changed
+## The selection alone changed (an edit that changes it too emits only `changed`).
 signal selection_changed
 
 ## What a pick (start_pick) waits for a click to set: a camp's treasure, a
@@ -159,7 +162,6 @@ func set_map(m: MapData, p_path: String, p_dirty: bool) -> void:
 	camera.focus(to_world(Vector2(map.villages[0]["center"]) if not map.villages.is_empty() else Vector2(map.size, map.size) / 2.0))
 	_run_checks()
 	changed.emit()
-	selection_changed.emit()
 
 
 ## The map's view changed (layers, problems): the layer overlays again.
@@ -399,11 +401,12 @@ func _press(t: Vector2i) -> void:
 				select({"type": "village", "index": vi})
 				_drag = {"kind": "village", "index": vi, "from": t, "last": t}
 			else:
-				var r := []  # (a lambda can't assign the caller's locals; it can fill this)
-				if edit(func() -> Variant:
-						r.append(EditorTools.add_village(map, t, str(opts["material"])))
-						return r[0] if r[0] is String else MapChecks.standard_pieces(t).map(func(p: Dictionary) -> Vector2i: return p["tile"]), true):
-					select({"type": "village", "index": int(r[0])})
+				edit(func() -> Variant:
+					var added: Variant = EditorTools.add_village(map, t, str(opts["material"]))
+					if added is String:
+						return added
+					selected = {"type": "village", "index": int(added)}
+					return MapChecks.standard_pieces(t).map(func(p: Dictionary) -> Vector2i: return p["tile"]), true)
 		"piece":
 			var owner := village_at(t)
 			if owner < 0:
@@ -431,11 +434,12 @@ func _press(t: Vector2i) -> void:
 				select({"type": "object", "index": oi})
 				_drag = {"kind": "object", "index": oi, "from": t, "last": t}
 			else:
-				var r := []
-				if edit(func() -> Variant:
-						r.append(EditorTools.add_object(map, str(opts["object"]), t, int(opts["object_size"])))
-						return r[0] if r[0] is String else Building.footprint(t, int(opts["object_size"])), true):
-					select({"type": "object", "index": int(r[0])})
+				edit(func() -> Variant:
+					var added: Variant = EditorTools.add_object(map, str(opts["object"]), t, int(opts["object_size"]))
+					if added is String:
+						return added
+					selected = {"type": "object", "index": int(added)}
+					return Building.footprint(t, int(opts["object_size"])), true)
 
 
 ## A right-click (no drag) at `t`: the tool's opposite there, once: erase
@@ -493,12 +497,12 @@ func _erase(t: Vector2i) -> void:
 		"village":
 			var vi := village_at(t)
 			if vi >= 0:
-				select({"type": "village", "index": vi})
+				selected = {"type": "village", "index": vi}
 				delete_selected()
 		"object":
 			var oi := object_at(t)
 			if oi >= 0:
-				select({"type": "object", "index": oi})
+				selected = {"type": "object", "index": oi}
 				delete_selected()
 
 
@@ -741,7 +745,6 @@ func _swap_in(bytes: PackedByteArray, keep_dirty: bool = false) -> void:
 	_redraw_pointer()
 	_run_checks()
 	changed.emit()
-	selection_changed.emit()
 
 
 func _process(delta: float) -> void:
@@ -851,12 +854,14 @@ func delete_selected() -> void:
 	match str(selected.get("type", "")):
 		"object":
 			var i := int(selected["index"])
-			select({})
-			edit(func() -> Variant: return EditorTools.delete_object(map, i), true)
+			edit(func() -> Variant:
+				selected = {}
+				return EditorTools.delete_object(map, i), true)
 		"village":
 			var i := int(selected["index"])
-			select({})
-			edit(func() -> Variant: return EditorTools.delete_village(map, i), true)
+			edit(func() -> Variant:
+				selected = {}
+				return EditorTools.delete_village(map, i), true)
 
 
 ## A field of the selected object changed in the inspector.
@@ -867,7 +872,6 @@ func set_object_field(key: String, value: Variant) -> void:
 	edit(func() -> Variant:
 		EditorTools.set_object_field(map, i, key, value)
 		return Building.footprint(map.objects[i]["tile"], int(map.objects[i].get("size", 1))), true)
-	selection_changed.emit()
 
 
 ## Village `i` and the one before / after it swap numbers.
@@ -877,8 +881,8 @@ func move_village_number(i: int, by: int) -> void:
 		return
 	edit(func() -> Variant:
 		EditorTools.swap_villages(map, i, j)
+		selected = {"type": "village", "index": j}
 		return [] as Array[Vector2i], true)
-	select({"type": "village", "index": j})
 
 
 ## Every piece of village `i` becomes `material`.
@@ -887,8 +891,8 @@ func set_village_material(i: int, material: String) -> void:
 		for p in map.village_layout:
 			if int(p.get("owner", 0)) == i:
 				p["material"] = material
+		selected = {"type": "village", "index": i}
 		return [] as Array[Vector2i], true)
-	select({"type": "village", "index": i})
 
 
 func set_village_center(i: int, t: Vector2i) -> void:

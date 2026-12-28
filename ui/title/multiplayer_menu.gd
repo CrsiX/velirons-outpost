@@ -15,8 +15,6 @@ signal back_pressed
 
 func _ready() -> void:
 	join_page.back_pressed.connect(back_pressed.emit)
-	join_page.hosted.connect(refresh)
-	lobby.left.connect(refresh)
 	Net.lobby_changed.connect(refresh)
 	visibility_changed.connect(_on_shown)
 	refresh()
@@ -33,16 +31,15 @@ func bind(picker: MapPicker, save_list: SaveList) -> void:
 	lobby.bind(picker, save_list)
 
 
-## Shows the join page or the lobby, whichever fits the session. The page
-## shown takes the name and colour last used.
+## Shows the join page or the lobby, whichever fits the session. The join page
+## takes the name and colour last used; the lobby follows the session itself.
 func refresh() -> void:
 	var in_lobby := Lobby.is_open()
-	var switched := lobby.visible != in_lobby
+	var left_lobby := lobby.visible and not in_lobby
 	join_page.visible = not in_lobby
 	lobby.visible = in_lobby
-	if switched:
-		(lobby.identity if in_lobby else join_page.identity).show_settings()
-	lobby.refresh()
+	if left_lobby:
+		join_page.identity.show_settings()
 
 
 func _on_shown() -> void:

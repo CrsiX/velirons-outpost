@@ -851,7 +851,35 @@ func _off_screen(root: Control) -> Array:
 	return out
 
 
+## A lobby change fills the lobby's player rows once, right away, in the menu
+## and with the lobby's scene open on its own; your colour is the session's.
+func _test_lobby_refresh() -> void:
+	for path: String in ["res://ui/title/multiplayer_menu.tscn", "res://ui/title/lobby.tscn"]:
+		var page: Control = load(path).instantiate()
+		add_child(page)
+		var lobby: Lobby = page.lobby if page is MultiplayerMenu else page
+		var file := path.get_file()
+		var color := (Settings.player_color + 2) % Config.VILLAGE_COLORS.size()
+		Net.host("Tester", color)
+		check(
+				lobby.visible and lobby.players_box.get_child_count() == 1 and lobby.identity.color == color
+				and lobby.identity.name_edit.text == Settings.player_name,
+				"%s: hosting shows the lobby with our row, name and colour" % file)
+		var added: Array[int] = [0]
+		lobby.players_box.child_entered_tree.connect(func(_n: Node) -> void: added[0] += 1)
+		lobby.seed_edit.grab_focus()
+		Net.lobby_changed.emit()
+		check(added[0] == 1, "%s: a lobby change makes each player's row once (%d)" % [file, added[0]])
+		check(lobby.seed_edit.has_focus(), "%s: and the field typed in keeps the focus" % file)
+		lobby.leave_button.pressed.emit()
+		check(lobby.players_box.get_child_count() == 0 and not Net.is_online(), "%s: Leave empties it" % file)
+		if page is MultiplayerMenu:
+			check(page.join_page.visible and not lobby.visible, "%s: and shows the join page" % file)
+		page.free()
+
+
 func _test_title_ui() -> void:
+	_test_lobby_refresh()
 	var t = load("res://ui/title/title.tscn").instantiate()
 	add_child(t)
 	await frames(3)

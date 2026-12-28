@@ -7,8 +7,6 @@ extends VBoxContainer
 
 ## Back: to the title's main page.
 signal back_pressed
-## Hosting began (the menu shows the lobby).
-signal hosted
 
 const GameButtonScene := preload("res://ui/title/network_game_button.tscn")
 
@@ -24,8 +22,7 @@ const GameButtonScene := preload("res://ui/title/network_game_button.tscn")
 
 func _ready() -> void:
 	host_button.pressed.connect(func() -> void:
-		status_label.text = Net.host(identity.name_edit.text, identity.color)
-		hosted.emit())
+		status_label.text = Net.host(identity.name_edit.text, identity.color))
 	join_button.pressed.connect(func() -> void: join(address_edit.text))
 	back_button.pressed.connect(func() -> void:
 		Net.leave()
