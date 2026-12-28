@@ -262,9 +262,9 @@ func message(title_text: String, text: String) -> void:
 
 ## Asks `question`; `yes_text` runs `cb`.
 func confirm(title_text: String, question: String, yes_text: String, cb: Callable) -> void:
-	confirm_dialog.ask(title_text, UiTheme.GOLD, question, yes_text, false, func() -> void:
+	confirm_dialog.ask(ConfirmRequest.new(title_text, question, yes_text, func() -> void:
 		confirm_dialog.close()
-		cb.call())
+		cb.call()))
 
 
 ## F1: the editor's hotkeys (Hotkeys.EDITOR_HELP); F1 again, its X or Esc close them.

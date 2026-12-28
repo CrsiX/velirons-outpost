@@ -120,11 +120,15 @@ func close() -> void:
 
 ## "Back to title" / "Leave game": are you sure? (Esc: no, Enter: yes).
 func ask_back_to_title() -> void:
-	_confirm.ask("Leave game?" if _game.networked else "Back to title?", UiTheme.BAD, "Are you sure?",
-		"Yes", true, func() -> void:
-			_confirm.close()
-			_game.go_to_title(),
-		Callable(), "No", true)
+	var title_text := "Leave game?" if _game.networked else "Back to title?"
+	var request := ConfirmRequest.new(title_text, "Are you sure?", "Yes", func() -> void:
+		_confirm.close()
+		_game.go_to_title())
+	request.title_color = UiTheme.BAD
+	request.danger = true
+	request.no_text = "No"
+	request.enter_confirms = true
+	_confirm.ask(request)
 
 
 ## The buttons' words and which of them show, as the game is now.

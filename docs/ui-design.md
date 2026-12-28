@@ -402,7 +402,9 @@ under it.
   the same thing would be one too many. Its frame is the opaque one (`OpaquePanel`): it often opens
   over another dialog, whose words would show through the usual see-through frame. It shows over every other menu, the settings too, since it
   answers something asked there. The caller's action closes it when it went through, so a refusal
-  (a toast) leaves the question open.
+  (a toast) leaves the question open. What is behind it stays in reach, so a second question can be
+  asked while one is open (*Retire* on another villager): it takes the first one's place, and the
+  first counts as cancelled.
 - **Buttons that cost something follow the resources while their popup is open:** what can't be paid
   is greyed out and turns on as soon as enough is earned. A dialog that only checked the money when
   it opened would make the player close and reopen it. Each dialog checks itself: its village's

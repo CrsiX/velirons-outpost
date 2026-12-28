@@ -141,17 +141,24 @@ func ask_retire(c: Civilian) -> void:
 	if err != "":
 		failed.emit(err)
 		return
-	_confirm.ask("Retire %s?" % c.label(), UiTheme.GOLD, "%s will leave the village for good, and their hut is free for a new villager. This can't be undone." % c.label().capitalize(),
-		"Retire %s" % c.label(), true, _retire.bind(c.nid, c.label().capitalize()))
+	var who := c.label().capitalize()
+	var question := (
+			"%s will leave the village for good, and their hut is free for a new villager. This can't be undone."
+			% who
+	)
+	var request := ConfirmRequest.new(
+			"Retire %s?" % c.label(), question, "Retire %s" % c.label(), _retire.bind(c.nid, who))
+	request.danger = true
+	_confirm.ask(request)
 
 
 ## The retire question's yes: the confirm button waits for the answer, which
 ## closes it (or, refused, says why). Takes the villager's id and name, as it
 ## may be gone by the time a co-op host answers.
 func _retire(nid: int, who: String) -> void:
-	var ticket := _confirm.wait()
+	var request := _confirm.request
 	_game.command("retire_villager", {"civilian": nid}, func(r: Dictionary) -> void:
-		_confirm.answered(ticket, r["ok"])
+		_confirm.answered(request, r["ok"])
 		if r["ok"]:
 			retired.emit(who)
 		else:

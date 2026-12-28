@@ -510,9 +510,13 @@ func _test_retire() -> void:
 		if b is Button and IconTokens.plain(b) == "Cancel":
 			b.pressed.emit()
 	check(not hud.confirm_dialog.visible and game.population.count() == n and not c.dead, "Cancel: they stay")
+	await _test_second_question(c)
 	retire.pressed.emit()
+	var cancels: Array[bool] = []
+	hud.confirm_dialog.request.cancelled = func() -> void: cancels.append(true)
 	hud.confirm_dialog.yes_button.pressed.emit()
 	await frames(2)
+	check(cancels.is_empty(), "a confirmed question isn't cancelled")
 	check(not hud.confirm_dialog.visible and game.population.count() == n - 1 and game.population.civilians.all(func(x: Civilian) -> bool: return x.label() != label), "confirmed: %s leaves the village" % label)
 	check(is_instance_valid(hut) and hut.resident == null and game.population.free_homes().has(hut), "and their hut is free again")
 	check(game.player_village.events.entries.any(func(e: Dictionary) -> bool: return e["text"] == "%s retired and left the village" % label), "and it's logged")
@@ -535,6 +539,66 @@ func _test_retire() -> void:
 	for role in roles:
 		game.population.recruit(role)
 	pp.refresh()
+
+
+## The list stays in reach beside the retire question for `first`: a click on
+## another villager's Retire asks about them instead, and the first question is
+## told it was cancelled.
+func _test_second_question(first: Civilian) -> void:
+	var dialog := game.hud.confirm_dialog
+	var pp := game.hud.people_panel
+	check(not dialog.is_processing(), "the closed confirmation doesn't process")
+	pp.ask_retire(first)
+	var cancels: Array[bool] = []
+	dialog.request.cancelled = func() -> void: cancels.append(true)
+	await frames(2)
+	check(dialog.is_processing(), "the open one does")
+	var other: Civilian = null
+	var at := Vector2.ZERO
+	for x: Civilian in pp.rows:
+		at = pp.rows[x].retire_button.get_global_rect().get_center()
+		if (
+				x != first and game.population.retire_error(x) == ""
+				and pp.scroll.get_global_rect().has_point(at) and not dialog.get_global_rect().has_point(at)
+		):
+			other = x
+			break
+	check(other != null, "another villager's Retire is in reach beside the question")
+	if other == null:
+		dialog.close()
+		return
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at
+		get_viewport().push_input(click, true)
+	await frames(2)
+	check(
+			dialog.visible and dialog.title.text == "Retire %s?" % other.label(),
+			"a click on it asks about them instead (%s)" % dialog.title.text)
+	check(cancels.size() == 1, "the first question is told it was cancelled, once")
+	dialog.request.cancelled = func() -> void: cancels.append(true)
+	dialog.close()
+	check(
+			cancels.size() == 2 and not dialog.visible and not first.dead and not other.dead,
+			"Cancel tells the second; both stay")
+	# A yes whose command is answered later, as on a co-op client.
+	var pending := ConfirmRequest.new("First?", "", "Yes", func() -> void: pass)
+	pending.cancelled = func() -> void: cancels.append(true)
+	dialog.ask(pending)
+	dialog.yes_button.pressed.emit()
+	check(dialog.visible and dialog.yes_button.disabled, "waiting for the answer: the confirm button is greyed out")
+	dialog.answered(pending, false)
+	check(dialog.visible and not dialog.yes_button.disabled, "refused: it can be pressed again")
+	dialog.yes_button.pressed.emit()
+	dialog.ask(ConfirmRequest.new("Second?", "", "Yes", func() -> void: pass))
+	dialog.answered(pending, true)
+	check(
+			dialog.visible and dialog.title.text == "Second?" and not dialog.yes_button.disabled,
+			"a late answer to the first question leaves the second open")
+	check(cancels.size() == 2, "a question already confirmed isn't cancelled by the next")
+	dialog.close()
 
 
 func _test_hud_extras() -> void:

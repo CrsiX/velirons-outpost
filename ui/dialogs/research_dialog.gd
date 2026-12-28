@@ -298,11 +298,16 @@ func _start(id: StringName) -> void:
 		_command("research", {"id": String(id)})
 		return
 	var other := AdvancementData.find(a.excludes).display_name
-	_confirm.ask("A final choice", UiTheme.GOLD, "Researching %s locks %s for the rest of this game. This can't be undone. Research it?" % [a.display_name, other],
-		"Research %s  (%s)" % [a.display_name, a.cost.icons()], false, func() -> void:
-			var ticket := _confirm.wait()
-			_command("research", {"id": String(id)}, func(ok: bool) -> void: _confirm.answered(ticket, ok)),
-		func() -> bool: return research().error(id) == "")
+	var question := (
+			"Researching %s locks %s for the rest of this game. This can't be undone. Research it?"
+			% [a.display_name, other]
+	)
+	var yes_text := "Research %s  (%s)" % [a.display_name, a.cost.icons()]
+	var request := ConfirmRequest.new("A final choice", question, yes_text, func() -> void:
+		var asked := _confirm.request
+		_command("research", {"id": String(id)}, func(ok: bool) -> void: _confirm.answered(asked, ok)))
+	request.can_confirm = func() -> bool: return research().error(id) == ""
+	_confirm.ask(request)
 
 
 ## Runs a command; when it is answered (a co-op client waits for the host),

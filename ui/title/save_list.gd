@@ -191,6 +191,9 @@ func _ask(title_text: String, question: String, yes_text: String, yes: Callable)
 	if _confirm == null:
 		yes.call()
 		return
-	_confirm.ask(title_text, UiTheme.BAD, question, yes_text, true, func() -> void:
+	var request := ConfirmRequest.new(title_text, question, yes_text, func() -> void:
 		_confirm.close()
 		yes.call())
+	request.title_color = UiTheme.BAD
+	request.danger = true
+	_confirm.ask(request)

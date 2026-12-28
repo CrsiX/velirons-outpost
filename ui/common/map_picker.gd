@@ -268,6 +268,9 @@ func _ask(title_text: String, question: String, yes_text: String, danger: bool, 
 	if _confirm == null:
 		push_error("MapPicker: not bound to a ConfirmDialog (bind()); \"%s\" refused" % title_text)
 		return
-	_confirm.ask(title_text, UiTheme.BAD if danger else UiTheme.GOLD, question, yes_text, danger, func() -> void:
+	var request := ConfirmRequest.new(title_text, question, yes_text, func() -> void:
 		_confirm.close()
 		yes.call())
+	request.title_color = UiTheme.BAD if danger else UiTheme.GOLD
+	request.danger = danger
+	_confirm.ask(request)
