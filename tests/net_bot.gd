@@ -634,14 +634,13 @@ func _tree_near(map: MapData, c: Vector2i) -> Vector2i:
 
 
 ## `map`'s layers (tests/map_layer_rules.gd), tile `t` blanked in those a
-## felled tree changes: its plant's and the ground's variant (made again for
-## the tile while the game still rewrites it from the old fields).
+## felled tree changes: its plant's.
 func _layers_but(map: MapData, t: Vector2i) -> Array[PackedByteArray]:
 	var out: Array[PackedByteArray] = []
 	var layers := LayerRules.layers_of(map)
 	for i in layers.size():
 		var kept := layers[i].duplicate()
-		if LayerRules.LAYER_NAMES[i] in ["plants", "plant_stages", "plant_variants", "ground_variants"]:
+		if LayerRules.LAYER_NAMES[i] in ["plants", "plant_stages", "plant_variants"]:
 			kept[map.index(t)] = 0
 		out.append(kept)
 	return out

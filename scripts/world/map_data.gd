@@ -1,24 +1,19 @@
 class_name MapData
 extends RefCounted
-## Pure tile data: terrain, zones, fog, and which building occupies which tile.
-## Terrain says what a tile does (buildable, road...); the zone (ZoneData
-## index) how it looks and what grows there. Beside them, the map model's
-## layers (level, ground, plants, fluid, structure, road, decoration;
-## docs/map-model-design.md §2), derived from them by LegacyMap. The game reads
-## the layers (moving, building, trees, roads, a farm's soil; buildable_at,
-## has_tree, ...; the map is drawn from them, MapLooks). Its spawns and
-## villages' buildings come from `spawns` and the villages' `buildings` lists.
-## The generator, the map editor and the map tools work on the old fields
-## (get_terrain, is_road, zone, terrain_*, home_spawns, village_layout...); the
-## editor's views draw the layers, which it fills again after every edit.
+## Pure tile data: the map model's layers (level, ground, plants, fluid,
+## structure, road, decoration; docs/map-model-design.md §2), spawns, villages
+## with their buildings and objects, fog, and which building occupies which
+## tile. The game reads the layers (moving, building, trees, roads, a farm's
+## soil; buildable_at, has_tree, ...; the map is drawn from them, MapLooks);
+## the packed map (to_bytes: saves, co-op, the baked title maps, copy()) holds
+## them. Beside them the old fields (terrain, zones, props, ...: get_terrain,
+## is_road, zone, terrain_*, home_spawns, village_layout...), which the
+## generator, a map file, the map editor and the map tools work on and
+## LegacyMap turns into the layers; the editor's views draw the layers, which it
+## fills again after every edit.
 
 enum Terrain { GRASS, ROAD, FOREST, DESERT, MOUNTAIN, WATER, SHALLOW, LAVA }
 
-## The version of to_bytes()'s layout, its "format". Bytes without one are
-## version 1. Raise it with every change of the layout.
-const PACKED_FORMAT := 2
-## The parts of a packed map that may be missing: they are then empty.
-const PACKED_OPTIONAL: Array[String] = ["meta", "water_spawns"]
 ## The steps to the 4 tiles around one, in neighbors4()'s order. Searches over
 ## many tiles loop over these: neighbors4() makes a new array at every call.
 ## The order decides ties, so another one gives other maps and other routes.
@@ -38,6 +33,20 @@ const LEVEL_OFFSET := 2
 const SPAWN_LAND := "land"
 const SPAWN_WATER := "water"
 const SPAWN_CHASM := "chasm"
+## The layers the packed map (to_bytes) holds, by their member's name: every
+## layer but those derive_crossings makes, and the slices.
+const PACKED_LAYERS: Array[String] = [
+	"levels", "grounds", "ground_variants", "plants", "plant_stages", "plant_variants", "fluids",
+	"fluid_depths", "structures", "structure_variants", "roads", "decorations", "decoration_variants",
+	"slice_of",
+]
+## The packed map's other keys (to_bytes; packed_lists) and their types, which
+## from_bytes checks.
+const PACKED_KEYS: Dictionary[String, int] = {
+	"size": TYPE_INT, "village_rect": TYPE_RECT2I, "gates": TYPE_ARRAY, "villages": TYPE_ARRAY,
+	"slices": TYPE_ARRAY, "spawns": TYPE_ARRAY, "objects": TYPE_ARRAY, "map_type": TYPE_STRING,
+	"seed": TYPE_INT, "meta": TYPE_DICTIONARY, "played": TYPE_INT,
+}
 
 var size: int
 var terrain: PackedByteArray
@@ -52,11 +61,12 @@ var village_rect: Rect2i
 var gates: Array[Vector2i] = []
 ## One entry per village, the played ones first (`played`): {"center":
 ## Vector2i, "rect": Rect2i, "gates": Array[Vector2i], "slice": int,
-## "home_spawns": Array[Vector2i] (edge road tiles its own wave comes from;
-## LegacyMap's input for `spawns`), "buildings": [{"id", "kind", "position"
-## (the footprint's top-left tile), "flip", "material" (only for a kind the
-## map places, BuildingData.placed_by_map), "upgrade", "hp", "construction"}]
-## (§15.1; LegacyMap makes them from `village_layout`)}.
+## "buildings": [{"id", "kind", "position" (the footprint's top-left tile),
+## "flip", "material" (only for a kind the map places,
+## BuildingData.placed_by_map), "upgrade", "hp", "construction"}] (§15.1;
+## LegacyMap makes them from `village_layout`)}. A map made from old fields
+## also has "home_spawns": Array[Vector2i] (edge road tiles its own wave comes
+## from; LegacyMap's input for `spawns`), which the packed map leaves out.
 var villages: Array[Dictionary] = []
 ## Pairs of village ids joined by a road (co-op maps).
 var village_links: Array[Vector2i] = []
@@ -107,18 +117,16 @@ var water_spawns: Array[Vector2i] = []
 var spawns: Array[Dictionary] = []
 
 # The map model's layers (docs/map-model-design.md §2, §15.1), one byte per
-# tile in index() order, beside the old fields above. LegacyMap fills them from
-# the old fields wherever a map is made (generator, map file, packed map), so
-# they are derived, never saved or sent: the old fields stay the game's source
-# of truth, and the game reads the layers from them (see the class doc). A kind
-# layer holds the kind's index in its table, or EMPTY; a variant or depth layer
-# means something only where its kind is set and is 0 elsewhere, and a tree
-# stage is EMPTY for a low plant and where there is no plant. A tile's slice is
-# `slice_of`. Read them through the queries below (level_at, ground_at, ...).
-# The game's changes to the old fields write them too (a felled tree, a
-# building clearing a decoration: LegacyMap.refresh_tile); the map editor
-# paints the old fields and fills the layers again from them after every edit
-# and undo (LegacyMap.fill), until it paints the layers
+# tile in index() order. LegacyMap fills them from the old fields where a map
+# is made from them (generator, map file, the editor's map); the packed map
+# carries them. A kind layer holds the kind's index in its table, or EMPTY; a
+# variant or depth layer means something only where its kind is set and is 0
+# elsewhere, and a tree stage is EMPTY for a low plant and where there is no
+# plant. A tile's slice is `slice_of`. Read them through the queries below
+# (level_at, ground_at, ...). The game changes them itself (a felled tree, a
+# building clearing a decoration: World.remove_tree, clear_decor); the map
+# editor paints the old fields and fills the layers again from them after every
+# edit and undo (LegacyMap.fill), until it paints the layers
 # (docs/TODO-map-model-plan.md 5a).
 ## Each tile's level plus LEVEL_OFFSET.
 var levels: PackedByteArray
@@ -349,7 +357,7 @@ func bridge_ground_at(t: Vector2i) -> GroundData:
 ## once, a ford only if every tile of it qualifies. A bridge takes the ground of
 ## its end (a road tile off the fluid beside the run) first in index order, its
 ## first tile's bed when it has no end on the map. Whoever changes those layers
-## calls it again (LegacyMap.fill does).
+## calls it again (LegacyMap.fill and from_bytes do).
 func derive_crossings() -> void:
 	var n := size
 	var out := filled_layer(0)
@@ -628,29 +636,126 @@ func slice_at(t: Vector2i) -> int:
 	return slice_of[index(t)] if in_bounds(t) else 0
 
 
-## The whole map as bytes (the co-op host sends it to everyone; §5.6).
+## The whole map model as bytes (the co-op host sends it to everyone, §5.6; a
+## save holds it): its size, layers (PACKED_LAYERS) and lists (packed_lists;
+## of a village only what `villages` lists for every map, not home_spawns). Not the old fields, nor fog, nor
+## what is derived from the layers (fords, bridge_grounds: derive_crossings).
 func to_bytes() -> PackedByteArray:
-	var d := _packed_parts()
-	d["format"] = PACKED_FORMAT
-	if meta.is_empty():
-		d.erase("meta")
-	var raw := var_to_bytes(d)
-	var packed := raw.compress(FileAccess.COMPRESSION_ZSTD)
-	var out := PackedByteArray()
-	out.resize(4)
-	out.encode_u32(0, raw.size())
-	out.append_array(packed)
-	return out
+	var d := packed_lists()
+	var packed_villages: Array[Dictionary] = []
+	for v in villages:
+		packed_villages.append({
+			"center": v["center"], "rect": v["rect"], "gates": v["gates"], "slice": v.get("slice", 0),
+			"buildings": v.get("buildings", []),
+		})
+	d["villages"] = packed_villages
+	d["size"] = size
+	for layer in PACKED_LAYERS:
+		d[layer] = get(layer)
+	return pack(d)
 
 
 ## The map packed by to_bytes(), or null (with an error) when the bytes are
-## broken or of another PACKED_FORMAT. Its layers, spawns, buildings and ids
-## are filled again by LegacyMap unless `fill_layers` is off (a caller that only checks the bytes, or the
-## editor's undo, which fills them itself once the map's derived data is made
-## again). Its unpacked size is read from the bytes (a save, the co-op host), so
-## it is checked before anything that size is made: never above
+## broken (unpack), a key (PACKED_KEYS, PACKED_LAYERS) is missing or of the
+## wrong type (a list of other elements too), the size is no map's
+## (Config.MAP_SIZES), a layer is not of the map's size, a kind layer holds
+## an index past its table, or a tile has no ground.
+static func from_bytes(bytes: PackedByteArray) -> MapData:
+	var d := unpack(bytes)
+	if d.is_empty():
+		return null
+	var types := PACKED_KEYS.duplicate()
+	for layer in PACKED_LAYERS:
+		types[layer] = TYPE_PACKED_BYTE_ARRAY
+	for key: String in types:
+		if typeof(d.get(key)) != types[key]:
+			push_error("A packed map is broken (its key \"%s\")" % key)
+			return null
+	var n: int = d["size"]
+	if not Config.MAP_SIZES.has(n):
+		push_error("A packed map is broken (its size %d)" % n)
+		return null
+	var m := MapData.new(n)
+	# The blank map's lists are typed: a packed list must hold the same elements.
+	var blank := m.packed_lists()
+	for key: String in blank:
+		if blank[key] is Array and not (d[key] as Array).is_same_typed(blank[key]):
+			push_error("A packed map is broken (its key \"%s\" holds the wrong elements)" % key)
+			return null
+	var kinds := _kind_counts()
+	for layer in PACKED_LAYERS:
+		var layer_bytes: PackedByteArray = d[layer]
+		if layer_bytes.size() != n * n or (kinds.has(layer) and not _kinds_known(layer, layer_bytes, kinds[layer])):
+			push_error("A packed map is broken (its layer \"%s\")" % layer)
+			return null
+	for layer in PACKED_LAYERS:
+		m.set(layer, d[layer])
+	m.derive_crossings()
+	m.unpack_lists(d)
+	return m
+
+
+## The lists and values the packed map holds beside the layers (to_bytes, and
+## LegacyMap.pack_old with the old fields), by their key (PACKED_KEYS).
+func packed_lists() -> Dictionary:
+	return {
+		"village_rect": village_rect, "gates": gates, "villages": villages, "slices": slices,
+		"spawns": spawns, "objects": objects, "map_type": map_type, "seed": seed_value, "meta": meta,
+		"played": played,
+	}
+
+
+## Sets the lists and values packed_lists() gives from `d`.
+func unpack_lists(d: Dictionary) -> void:
+	village_rect = d["village_rect"]
+	gates.assign(d["gates"])
+	villages.assign(d["villages"])
+	slices.assign(d["slices"])
+	spawns.assign(d["spawns"])
+	objects.assign(d["objects"])
+	map_type = d["map_type"]
+	seed_value = d["seed"]
+	meta = d["meta"]
+	played = d["played"]
+
+
+## Each kind layer's table size: its values are indices in that table, or
+## EMPTY (but on the ground layer, which is never empty).
+static func _kind_counts() -> Dictionary[String, int]:
+	return {
+		"grounds": GroundData.count(), "plants": PlantData.count(), "fluids": FluidData.count(),
+		"structures": StructureData.count(), "decorations": DecorationData.count(),
+	}
+
+
+## Whether every value of the kind layer `layer` is below `count` or EMPTY
+## (where the layer may be empty): sorted, the value before the first EMPTY is
+## the largest.
+static func _kinds_known(layer: String, layer_bytes: PackedByteArray, count: int) -> bool:
+	var sorted := layer_bytes.duplicate()
+	sorted.sort()
+	var first_empty := sorted.bsearch(EMPTY)
+	if layer == "grounds" and first_empty < sorted.size():
+		return false
+	return first_empty == 0 or sorted[first_empty - 1] < count
+
+
+## `d` as bytes: its unpacked size (u32), then `d` compressed (to_bytes, and
+## LegacyMap.pack_old for the editor's undo).
+static func pack(d: Dictionary) -> PackedByteArray:
+	var raw := var_to_bytes(d)
+	var out := PackedByteArray()
+	out.resize(4)
+	out.encode_u32(0, raw.size())
+	out.append_array(raw.compress(FileAccess.COMPRESSION_ZSTD))
+	return out
+
+
+## The dictionary packed by pack(), or an empty one (with an error) when the
+## bytes are broken. Its unpacked size is read from the bytes (a save, the co-op
+## host), so it is checked before anything that size is made: never above
 ## Config.SAVE_BODY_MAX, the most a whole save's body may hold.
-static func from_bytes(bytes: PackedByteArray, fill_layers: bool = true) -> MapData:
+static func unpack(bytes: PackedByteArray) -> Dictionary:
 	var raw_size := bytes.decode_u32(0) if bytes.size() > 4 else 0
 	var raw := PackedByteArray()
 	if 0 < raw_size and raw_size <= Config.SAVE_BODY_MAX:
@@ -658,39 +763,11 @@ static func from_bytes(bytes: PackedByteArray, fill_layers: bool = true) -> MapD
 	var v = bytes_to_var(raw) if raw.size() == raw_size and raw_size > 0 else null
 	if not (v is Dictionary):
 		push_error("A packed map is broken (%d bytes, claiming %d unpacked)" % [bytes.size(), raw_size])
-		return null
-	var d: Dictionary = v
-	var fault := _packed_fault(d)
-	if fault != "":
-		push_error("A packed map is broken: %s" % fault)
-		return null
-	var m := MapData.new(d["size"])
-	m.terrain = d["terrain"]
-	m.props = d["props"]
-	m.village_rect = d["village_rect"]
-	m.gates.assign(d["gates"])
-	m.villages.assign(d["villages"])
-	m.village_links.assign(d["village_links"])
-	m.village_layout.assign(d["village_layout"])
-	m.zones = d["zones"]
-	m.decor = d["decor"]
-	m.crossings = d["crossings"]
-	m.beaches = d["beaches"]
-	m.volcanoes.assign(d["volcanoes"])
-	m.slice_of = d["slice_of"]
-	m.slices.assign(d["slices"])
-	m.objects.assign(d["objects"])
-	m.map_type = d["map_type"]
-	m.seed_value = d["seed"]
-	m.meta = d.get("meta", {})
-	m.water_spawns.assign(d.get("water_spawns", []))
-	m.played = d["played"]
-	if fill_layers:
-		LegacyMap.fill(m)
-	return m
+		return {}
+	return v as Dictionary
 
 
-## A deep copy (through the packed form).
+## A deep copy of the map model (through the packed form).
 func copy() -> MapData:
 	return MapData.from_bytes(to_bytes())
 
@@ -849,7 +926,8 @@ static func row_order(a: Vector2i, b: Vector2i) -> bool:
 ## player order) are played: a copy whose village i is chosen[i] and whose
 ## `played` counts them, the other villages after them (abandoned: built as
 ## ownerless ruins, their spawns send nothing), with the slices numbered to
-## match (village i's slice is i). (docs/map-editor-design.md §8)
+## match (village i's slice is i). Every village keeps its buildings, and
+## every building and object its id. (docs/map-editor-design.md §8)
 func for_game(chosen: Array) -> MapData:
 	var m := copy()
 	var order: Array[int] = []
@@ -872,27 +950,20 @@ func for_game(chosen: Array) -> MapData:
 	for s in all_slices:
 		if not slice_map.has(s):
 			slice_map[s] = slice_map.size()
-	for i in m.slice_of.size():
-		m.slice_of[i] = slice_map[int(slice_of[i])]
+	var new_slices := m.slice_of
+	for i in new_slices.size():
+		new_slices[i] = slice_map[int(slice_of[i])]
+	m.slice_of = new_slices
 	for o in m.objects:
 		o["slice"] = slice_map.get(int(o.get("slice", 0)), 0)
 	var new_villages: Array[Dictionary] = []
-	var new_layout: Array[Dictionary] = []
-	for n in order.size():
-		new_villages.append(m.villages[order[n]])
-		for p in village_pieces(order[n]):
-			p["owner"] = n
-			new_layout.append(p)
+	for k in order:
+		var v := m.villages[k]
+		v["slice"] = slice_map[int(v.get("slice", 0))]
+		new_villages.append(v)
 	m.villages = new_villages
-	m.village_layout = new_layout
-	var links: Array[Vector2i] = []
-	for l in village_links:
-		links.append(Vector2i(order.find(l.x), order.find(l.y)))
-	m.village_links = links
-	m.derive()
 	m.played = chosen.size()
 	m._gather_played()
-	LegacyMap.fill_lists(m)
 	return m
 
 
@@ -922,43 +993,6 @@ static func rect_tiles(r: Rect2i) -> Array[Vector2i]:
 
 static func neighbors4(t: Vector2i) -> Array[Vector2i]:
 	return [t + Vector2i.RIGHT, t + Vector2i.LEFT, t + Vector2i.DOWN, t + Vector2i.UP]
-
-
-## What to_bytes() packs, by name.
-func _packed_parts() -> Dictionary:
-	return {
-		"size": size, "terrain": terrain, "props": props, "village_rect": village_rect,
-		"gates": gates, "villages": villages,
-		"village_links": village_links, "village_layout": village_layout,
-		"zones": zones, "decor": decor, "crossings": crossings, "volcanoes": volcanoes, "beaches": beaches,
-		"slice_of": slice_of, "slices": slices, "objects": objects, "map_type": map_type, "seed": seed_value,
-		"water_spawns": water_spawns, "meta": meta, "played": played,
-	}
-
-
-## Why from_bytes() can't read the unpacked `d`, or "". Every part must be like
-## a blank map's of that size: the same type, a list of the same type of
-## elements, and one byte per tile in the per-tile layers.
-static func _packed_fault(d: Dictionary) -> String:
-	var format: Variant = d.get("format", 1)
-	if not (format is int and format == PACKED_FORMAT):
-		return "its format is %s, not %d" % [var_to_str(format), PACKED_FORMAT]
-	var side: Variant = d.get("size")
-	if not (side is int and Config.MAP_SIZES.has(side)):
-		return "its size is %s, not one of %s" % [var_to_str(side), str(Config.MAP_SIZES)]
-	var blank := MapData.new(side)._packed_parts()
-	for key: String in blank:
-		if not d.has(key):
-			if PACKED_OPTIONAL.has(key):
-				continue
-			return "it has no \"%s\"" % key
-		var part: Variant = d[key]
-		var want: Variant = blank[key]
-		if typeof(part) != typeof(want) or (part is Array and not (part as Array).is_same_typed(want)):
-			return "its \"%s\" is of the wrong type" % key
-		if part is PackedByteArray and (part as PackedByteArray).size() != (want as PackedByteArray).size():
-			return "its \"%s\" doesn't hold one byte per tile" % key
-	return ""
 
 
 ## Whether tile index `k` (a road over fluid) may be part of a ford: shallow,

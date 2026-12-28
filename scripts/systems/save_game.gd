@@ -11,7 +11,7 @@ extends RefCounted
 ## length (u32) and the body (var_to_bytes, zstd). Plain values only: entities
 ## refer to each other by nid, villages by index, map objects by index.
 
-const FORMAT := 14
+const FORMAT := 15
 const MAGIC := "VOSV"
 const EXT := "vsave"
 const AUTO_PREFIX := "auto-"
@@ -113,8 +113,7 @@ static func check(b: Dictionary) -> String:
 	var bad := "Made with another version of the game"
 	if not _has_all(b, BODY_KEYS) or not (b["game"] as Dictionary).has("unlocks"):
 		return "Broken file"
-	# (the map is unpacked once more when the game is built; only a full load pays)
-	if not (b["map"] is PackedByteArray) or MapData.from_bytes(b["map"], false) == null:
+	if not (b["map"] is PackedByteArray) or MapData.from_bytes(b["map"]) == null:
 		return "Broken file"
 	for d: Dictionary in b["villages"]:
 		if not _has_all(d, VILLAGE_KEYS) or not _has_all(d["hero"], HERO_KEYS):

@@ -37,7 +37,9 @@ func _test_generator() -> void:
 	var b := MapGenerator.generate(4242, 3, "coast")
 	check(a.to_bytes() == b.to_bytes(), "the same seed and map type give the same map")
 	var c := MapData.from_bytes(a.to_bytes())
-	check(c.to_bytes() == a.to_bytes() and c.zones == a.zones and c.objects.size() == a.objects.size() and c.map_type == "coast" and c.seed_value == 4242, "a map survives to_bytes / from_bytes (zones, objects, type, seed)")
+	var crossings_again := c.fords == a.fords and c.bridge_grounds == a.bridge_grounds
+	check(c.to_bytes() == a.to_bytes() and LayerRules.layers_of(c) == LayerRules.layers_of(a) and crossings_again,
+		"a map survives to_bytes / from_bytes (its layers, the crossings derived again)")
 	var other := MapGenerator.generate(4243, 3, "coast")
 	check(other.to_bytes() != a.to_bytes(), "another seed gives another map")
 
@@ -544,9 +546,8 @@ func _test_game() -> void:
 	if slow_ground.x >= 0:
 		var ground_walk := map.ground_at(slow_ground).walk
 		check(is_equal_approx(map.walk_factor(slow_ground), ground_walk), "slow ground (the swamp's mud) slows walking")
-	# A felled tree: the tile walkable. The layers hold the change; the packed
-	# copy makes them again from the old fields until the packing moves to the
-	# layers, so the two must agree.
+	# A felled tree: the tile walkable, only the plant gone (the ground and its
+	# variant stay); a packed copy (saves, clients) holds the change.
 	var tree := Vector2i(-1, -1)
 	var home := Vector2(game.player_village.center)
 	for t in map.all_tiles():
@@ -555,16 +556,21 @@ func _test_game() -> void:
 			tree = t
 	if tree.x >= 0:
 		var stood := not map.is_passable(tree) and map.has_blocking_tree(tree) and not w.pathing.is_walkable(tree)
+		var ground := [map.ground_at(tree), map.ground_variant_at(tree)]
 		w.remove_tree(tree)
 		var open := map.is_passable(tree) and not map.has_blocking_tree(tree) and w.pathing.is_walkable(tree)
 		check(stood and open, "a tree blocks the way; felled, its tile is walkable")
-		var again := LayerRules.layers_of(map.copy())
-		check(LayerRules.layers_of(map) == again, "and a packed copy (saves, clients) has the same layers")
+		check(map.plant_at(tree) == null and ground == [map.ground_at(tree), map.ground_variant_at(tree)],
+			"and nothing grows there, its ground and variant as they were")
+		var again := map.copy()
+		check(again.plant_at(tree) == null and LayerRules.layers_of(map) == LayerRules.layers_of(again),
+			"and a packed copy (saves, clients) has the same layers")
 	if water_t.x >= 0:
 		check(game.construction.placement_error("watchtower", water_t, true) == "Water is in the way", "nothing is built on water")
 	var crossings := map.all_tiles().filter(map.is_crossing)
 	if not crossings.is_empty():
 		check(w.pathing.enemy_distance(crossings[-1]) < Pathing.UNREACHABLE, "bridges and fords are road")
+	_test_clear_decor(w)
 	_test_grids_follow_set_solid(w.pathing)
 	_test_village_distance_follows_objects(w, v)
 
@@ -716,6 +722,47 @@ func _test_goal_search_stops_early(p: Pathing, from: Vector2i) -> void:
 	var bounded := p.distance_field(from, seen, goals)
 	check(bounded[goal] == steps[goal] and seen.size() < order.size() / 2,
 			"a search with a goal stops there (%d steps, %d of %d tiles)" % [bounded[goal], seen.size(), order.size()])
+
+
+## A building clearing its tiles (World.clear_decor), on open tiles of the
+## running map given a decoration, a low plant drawn as a sprite (cactus, reeds)
+## and one drawn as a tile (the meadow): the decoration and the sprite plant go,
+## the tile plant stays, the ground and its variant stay as they were.
+func _test_clear_decor(w: World) -> void:
+	var map := w.map
+	var open := map.all_tiles().filter(func(t: Vector2i) -> bool:
+		var bare := map.plant_at(t) == null and map.decoration_at(t) == null
+		return bare and map.buildable_at(t) and map.building_at(t) == null)
+	var sprite_plant := -1
+	var tile_plant := -1
+	for i in PlantData.count():
+		var plant := PlantData.at(i)
+		if not plant.is_tree and plant.drawn_as_tile:
+			tile_plant = i
+		elif not plant.is_tree and sprite_plant < 0:
+			sprite_plant = i
+	check(open.size() >= 3 and sprite_plant >= 0 and tile_plant >= 0, "open tiles and both kinds of low plant to clear")
+	if open.size() < 3 or sprite_plant < 0 or tile_plant < 0:
+		return
+	var decorated: Vector2i = open[0]
+	var sprite_t: Vector2i = open[1]
+	var tile_t: Vector2i = open[2]
+	map.decorations[map.index(decorated)] = 0
+	map.decoration_variants[map.index(decorated)] = 1
+	for pair: Array in [[sprite_t, sprite_plant], [tile_t, tile_plant]]:
+		map.plants[map.index(pair[0])] = pair[1]
+		map.plant_stages[map.index(pair[0])] = MapData.EMPTY
+	var grounds := [decorated, sprite_t, tile_t].map(func(t: Vector2i) -> Array:
+		return [map.ground_at(t), map.ground_variant_at(t)])
+	for t: Vector2i in [decorated, sprite_t, tile_t]:
+		w.clear_decor(t)
+	var grounds_after := [decorated, sprite_t, tile_t].map(func(t: Vector2i) -> Array:
+		return [map.ground_at(t), map.ground_variant_at(t)])
+	check(map.decoration_at(decorated) == null and map.decoration_variant_at(decorated) == 0,
+		"a building clears a decoration")
+	check(map.plant_at(sprite_t) == null, "and a low plant drawn as a sprite")
+	check(map.plant_at(tile_t) == PlantData.at(tile_plant), "but not one drawn as a tile")
+	check(grounds == grounds_after, "and leaves the ground and its variant")
 
 
 ## The village's walking distances follow a solid map object that goes: a

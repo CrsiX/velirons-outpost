@@ -142,7 +142,7 @@ func set_map(m: MapData, p_path: String, p_dirty: bool) -> void:
 	_derive()
 	path = p_path
 	dirty = p_dirty
-	_saved = PackedByteArray() if p_dirty else map.to_bytes()
+	_saved = PackedByteArray() if p_dirty else LegacyMap.pack_old(map)
 	_undo.clear()
 	_redo.clear()
 	selected = {}
@@ -575,7 +575,7 @@ func _end_stroke(d: Dictionary) -> void:
 
 ## `erase`: the tool's erase (a right-click) instead of its paint.
 func _begin_stroke(t: Vector2i, erase: bool = false) -> void:
-	_drag = {"kind": "stroke", "before": map.to_bytes(), "last": t, "changed": {}, "erase": erase}
+	_drag = {"kind": "stroke", "before": LegacyMap.pack_old(map), "last": t, "changed": {}, "erase": erase}
 	_stroke_apply(EditorTools.brush(t, int(opts["brush"]), bool(opts["round"])))
 
 
@@ -635,7 +635,7 @@ static func _line(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 func edit(fn: Callable, things: bool = false) -> bool:
 	# An edit during a drag (a key such as Delete) ends it first, as undo does.
 	_cut_drag()
-	var before := map.to_bytes()
+	var before := LegacyMap.pack_old(map)
 	var r = fn.call()
 	if r is String:
 		ui.status(r, true)
@@ -703,7 +703,7 @@ func undo() -> void:
 	if _undo.is_empty():
 		return
 	var bytes: PackedByteArray = _undo.pop_back()
-	_redo.append(map.to_bytes())
+	_redo.append(LegacyMap.pack_old(map))
 	_swap_in(bytes)
 
 
@@ -712,7 +712,7 @@ func redo() -> void:
 	if _redo.is_empty():
 		return
 	var bytes: PackedByteArray = _redo.pop_back()
-	_undo.append(map.to_bytes())
+	_undo.append(LegacyMap.pack_old(map))
 	_swap_in(bytes)
 
 
@@ -722,7 +722,7 @@ func redo() -> void:
 ## never changed them).
 func _swap_in(bytes: PackedByteArray, keep_dirty: bool = false) -> void:
 	# Its layers come with _derive below.
-	var m := MapData.from_bytes(bytes, false)
+	var m := LegacyMap.unpack_old(bytes)
 	var before := MapLooks.snapshot(map)
 	map = m
 	_derive()
@@ -930,7 +930,7 @@ func save_file() -> String:
 	if written != "":
 		path = written
 		dirty = false
-		_saved = map.to_bytes()
+		_saved = LegacyMap.pack_old(map)
 		changed.emit()
 	return written
 

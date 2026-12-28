@@ -1087,9 +1087,8 @@ func _names(list: Array[String]) -> String:
 
 
 ## Test setup: tile `t` wooded (a grown tree of the first species that grows
-## on its ground) or `on` false open land, written into the layers (what the
-## game reads), its pathing following. The old fields are left as they are, so
-## nothing in a test using it may make the layers again from them.
+## on its ground) or `on` false open land, written into the layers, its
+## pathing following.
 func _set_wooded(t: Vector2i, on: bool) -> void:
 	var m := game.map
 	var k := m.index(t)

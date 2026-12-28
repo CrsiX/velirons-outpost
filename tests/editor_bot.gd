@@ -373,7 +373,7 @@ func _stale_links() -> void:
 	# doesn't name it; treasure 1 names treasure 2 as its camp; camp 4 names
 	# an object past the end.
 	var stale := func() -> MapData:
-		var s := ed.map.copy()
+		var s := LegacyMap.copy_old(ed.map)
 		s.objects.clear()
 		for k in 3:
 			s.objects.append({"kind": "treasure", "position": spot.call(k), "size": 1, "tier": 1, "guard": 2 if k == 1 else -1, "reward": {"gold": 50}})
@@ -425,7 +425,7 @@ func _tables_match() -> void:
 ## its kind, a new object of every kind and size gets its defaults, and each
 ## zone's open ground is what its data says.
 func _edit_tools() -> void:
-	var m := ed.map.copy()
+	var m := LegacyMap.copy_old(ed.map)
 	var t := _open_spot(m.villages[0]["center"], 1, 6)
 	var refused: Array = [EditorTools.erase_piece(m, t), EditorTools.flip_piece(m, t), EditorTools.set_piece_material(m, t, "wood")]
 	check(refused.all(func(r: Variant) -> bool: return r is String and r == "No village piece there"), "Erase, Flip and Paint material where no piece is: refused %s" % str(refused))
@@ -1172,7 +1172,7 @@ func _list_reads(p: String) -> void:
 		var before := MapLibrary.files_read
 		MapLibrary.list()
 		again = MapLibrary.files_read - before
-		var renamed := ed.map.copy()
+		var renamed := LegacyMap.copy_old(ed.map)
 		renamed.meta["name"] = "Editor bot MAP"
 		MapLibrary.save(renamed, p)
 		same = stamp == [FileAccess.get_modified_time(p), FileAccess.get_size(p)]
@@ -1217,7 +1217,7 @@ func _web_import_cancel() -> void:
 ## takes the side files too. `p` is a saved map, left as it was.
 func _safe_writes(p: String) -> void:
 	var before := FileAccess.get_file_as_string(p)
-	var edited := ed.map.copy()
+	var edited := LegacyMap.copy_old(ed.map)
 	edited.meta["name"] = "Edited by the editor bot"
 	var why := error_string(ERR_FILE_CANT_OPEN)
 	# A folder in the temporary file's place makes the write fail.

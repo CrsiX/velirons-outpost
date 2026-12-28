@@ -345,13 +345,17 @@ func _add_smoke(volcano: Sprite2D, art: String) -> void:
 
 
 ## Removes the decoration and the low plant drawn as a sprite on `t` (a
-## building goes there).
+## building goes there); a low plant drawn as a tile (the meadow) stays.
 func clear_decor(t: Vector2i) -> void:
 	for s: Sprite2D in _decor.get(t, []):
 		s.queue_free()
 	_decor.erase(t)
-	map.decor.erase(t)
-	LegacyMap.refresh_tile(map, t)
+	var k := map.index(t)
+	map.decorations[k] = MapData.EMPTY
+	map.decoration_variants[k] = 0
+	var plant := map.plant_at(t)
+	if plant and not plant.is_tree and not plant.drawn_as_tile:
+		_clear_plant(k)
 
 
 ## The villages' buildings (MapData.villages' `buildings`). Villages of the
@@ -766,17 +770,23 @@ func remove_tree(t: Vector2i, fall := true) -> void:
 		tw.parallel().tween_property(s, "modulate:a", 0.0, 0.6)
 		tw.tween_callback(s.queue_free)
 	_props.erase(t)
-	map.props.erase(t)
 	_chopped.erase(t)
 	_tree_claims.erase(t)
-	map.set_terrain(t, MapData.Terrain.GRASS)
-	LegacyMap.refresh_tile(map, t)
+	_clear_plant(map.index(t))
 	pathing.set_solid(t, false)
 	ground.redraw_tile(t)
 	if fall:
 		tree_felled.emit(t)
 	else:
 		tree_woke.emit(t)
+
+
+## Nothing grows on tile index `k` any more: its plant layers emptied (the
+## ground and its variant stay).
+func _clear_plant(k: int) -> void:
+	map.plants[k] = MapData.EMPTY
+	map.plant_stages[k] = MapData.EMPTY
+	map.plant_variants[k] = 0
 
 
 ## A short text rising from `at` (world position) and fading. Icon tokens

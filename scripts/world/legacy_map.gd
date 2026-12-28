@@ -4,13 +4,11 @@ extends RefCounted
 ## crossings, beaches, volcanoes, village_layout, home_spawns, water_spawns)
 ## into the map model's layers (MapData.levels, grounds, plants, ...) and lists
 ## (MapData.spawns, the villages' buildings, ids; docs/map-model-design.md
-## §15.2): the one place that knows both models. Called wherever a map is made from old fields: the
-## generator's result (MapGenerator), a map file of format 1-8 (MapJson), a
-## packed map (MapData.from_bytes: saves, co-op, the baked title maps,
-## copy()) and the editor's blank map; and for one tile where the game changes
-## the old fields (refresh_tile: a felled tree, a building clearing a
-## decoration). It goes with the old fields, in the last step of
-## docs/TODO-map-model-plan.md.
+## §15.2): the one place that knows both models. Called wherever a map is made
+## from old fields: the generator's result (MapGenerator), a map file of format
+## 1-8 (MapJson) and the map editor's map (after every edit and undo). It
+## packs the old fields for the editor's undo (pack_old, unpack_old). It goes
+## with the old fields, in the last step of docs/TODO-map-model-plan.md.
 ##
 ## The conversion: every tile goes to level 0, mountains to +2. A zone gives
 ## the ground (ZONE_GROUNDS) and on its open land maybe a low plant
@@ -145,18 +143,47 @@ static func fill_lists(m: MapData) -> void:
 		m.villages[i]["buildings"] = buildings
 
 
-## Writes tile `t`'s ground, plant and decoration layers (and their variants)
-## from the old fields as fill() makes them: where the game changed them on
-## open land (World.remove_tree: a felled tree, the tile meadow; World.clear_decor).
-## Only for a tile of old land (terrain GRASS, DESERT or FOREST) without a
-## structure, whose change leaves its neighbours as they are; any other tile
-## is left as it is (the game's changes never reach one: a road, water or a
-## city's house has no tree, and decorations lie only on open land).
-static func refresh_tile(m: MapData, t: Vector2i) -> void:
-	if not m.in_bounds(t):
-		return
-	var c := _Conversion.new(m, m.index(t))
-	c.refresh()
+## `m`'s old fields as bytes (MapData.pack), with its lists and values beside
+## the layers (MapData.packed_lists): what the map editor's undo keeps. Not the
+## layers (fill makes them).
+static func pack_old(m: MapData) -> PackedByteArray:
+	var d := m.packed_lists()
+	d.merge({
+		"size": m.size, "terrain": m.terrain, "props": m.props, "village_links": m.village_links,
+		"village_layout": m.village_layout, "zones": m.zones, "decor": m.decor, "crossings": m.crossings,
+		"volcanoes": m.volcanoes, "beaches": m.beaches, "slice_of": m.slice_of, "water_spawns": m.water_spawns,
+	})
+	return MapData.pack(d)
+
+
+## The map packed by pack_old(), its layers not filled (fill), or null (with an
+## error) when the bytes are broken.
+static func unpack_old(bytes: PackedByteArray) -> MapData:
+	var d := MapData.unpack(bytes)
+	if d.is_empty():
+		return null
+	var m := MapData.new(int(d["size"]))
+	m.unpack_lists(d)
+	m.terrain = d["terrain"]
+	m.props = d["props"]
+	m.village_links.assign(d["village_links"])
+	m.village_layout.assign(d["village_layout"])
+	m.zones = d["zones"]
+	m.decor = d["decor"]
+	m.crossings = d["crossings"]
+	m.beaches = d["beaches"]
+	m.volcanoes.assign(d["volcanoes"])
+	m.slice_of = d["slice_of"]
+	m.water_spawns.assign(d["water_spawns"])
+	return m
+
+
+## A deep copy of `m`'s old fields and lists, its layers filled from them: a
+## map the editor's tools and MapJson's writer work on as on `m`.
+static func copy_old(m: MapData) -> MapData:
+	var out := unpack_old(pack_old(m))
+	fill(out)
+	return out
 
 
 ## The old props and decor arts on `m` that the conversion has no place for,
@@ -182,12 +209,9 @@ static func unconverted_arts(m: MapData) -> Array[String]:
 
 
 ## One conversion: the layers built in local arrays (a write into a member
-## packed array of another object would copy it), stored at the end. Of the
-## whole map (run), or of one tile (refresh), starting from the map's layers.
+## packed array of another object would copy it), stored at the end.
 class _Conversion:
 	var m: MapData
-	## The one tile refreshed (its index), or -1: the whole map.
-	var only := -1
 	## The map's old terrain and zones (read tile by tile).
 	var terrain: PackedByteArray
 	var zones: PackedByteArray
@@ -254,41 +278,23 @@ class _Conversion:
 			return MapData.EMPTY
 		return i
 
-	## A conversion of `p_map`: of the whole map, or of tile index `p_only`
-	## alone (its noise sampled for it alone, the other layers the map's own).
-	func _init(p_map: MapData, p_only := -1) -> void:
+	func _init(p_map: MapData) -> void:
 		m = p_map
-		only = p_only
 		terrain = m.terrain
 		zones = m.zones
-		if only < 0:
-			levels = m.filled_layer(MapData.LEVEL_OFFSET)
-			grounds = m.filled_layer(0)
-			ground_variants = m.filled_layer(0)
-			plants = m.filled_layer(MapData.EMPTY)
-			plant_stages = m.filled_layer(MapData.EMPTY)
-			plant_variants = m.filled_layer(0)
-			fluids = m.filled_layer(MapData.EMPTY)
-			fluid_depths = m.filled_layer(0)
-			structures = m.filled_layer(MapData.EMPTY)
-			structure_variants = m.filled_layer(0)
-			roads = m.filled_layer(0)
-			decorations = m.filled_layer(MapData.EMPTY)
-			decoration_variants = m.filled_layer(0)
-		else:
-			levels = m.levels
-			grounds = m.grounds
-			ground_variants = m.ground_variants
-			plants = m.plants
-			plant_stages = m.plant_stages
-			plant_variants = m.plant_variants
-			fluids = m.fluids
-			fluid_depths = m.fluid_depths
-			structures = m.structures
-			structure_variants = m.structure_variants
-			roads = m.roads
-			decorations = m.decorations
-			decoration_variants = m.decoration_variants
+		levels = m.filled_layer(MapData.LEVEL_OFFSET)
+		grounds = m.filled_layer(0)
+		ground_variants = m.filled_layer(0)
+		plants = m.filled_layer(MapData.EMPTY)
+		plant_stages = m.filled_layer(MapData.EMPTY)
+		plant_variants = m.filled_layer(0)
+		fluids = m.filled_layer(MapData.EMPTY)
+		fluid_depths = m.filled_layer(0)
+		structures = m.filled_layer(MapData.EMPTY)
+		structure_variants = m.filled_layer(0)
+		roads = m.filled_layer(0)
+		decorations = m.filled_layer(MapData.EMPTY)
+		decoration_variants = m.filled_layer(0)
 		# Cell values: every patch one random value, so one variant.
 		var noise := FastNoiseLite.new()
 		noise.seed = m.seed_value
@@ -313,29 +319,6 @@ class _Conversion:
 		_structure_grounds()
 		_store()
 		m.derive_crossings()
-
-	## One tile (`only`) again from the old fields, as run() makes it: its
-	## ground, low plant, tree, decoration and their variants.
-	func refresh() -> void:
-		var k := only
-		var land := [MapData.Terrain.GRASS, MapData.Terrain.DESERT, MapData.Terrain.FOREST]
-		if terrain[k] not in land or structures[k] != MapData.EMPTY:
-			return
-		var t := Vector2i(k % m.size, k / m.size)
-		plants[k] = MapData.EMPTY
-		plant_stages[k] = MapData.EMPTY
-		plant_variants[k] = 0
-		decorations[k] = MapData.EMPTY
-		decoration_variants[k] = 0
-		var beach_low := _beach_low_plants()
-		_tile(k, m.beaches.has(t), beach_low, _covered_tile(t))
-		if m.props.has(t):
-			_prop(k, m.props[t])
-		_forest_floor(k)
-		if m.decor.has(t):
-			_decor_at(k, m.decor[t])
-		_drop_if_misplaced(k)
-		_store()
 
 	func _store() -> void:
 		m.levels = levels
@@ -589,11 +572,6 @@ class _Conversion:
 					out[m.index(t)] = 1
 		return out
 
-	## Whether tile `t` lies under a village piece or a map object, as
-	## _covered() says.
-	func _covered_tile(t: Vector2i) -> bool:
-		return _cover_footprints().any(func(footprint: Array) -> bool: return t in footprint)
-
 	## The footprint of every village piece (abandoned villages' too) and map
 	## object. Not a dropped loot sack's: the game puts it among the objects in
 	## play (World.add_dropped_loot), it is no part of the map (MapJson doesn't
@@ -608,19 +586,8 @@ class _Conversion:
 		return out
 
 	## The noise on every tile, in index order, as 0-255 (made at once by
-	## the engine: much faster than tile by tile). For one tile (`only`), only
-	## its own value is sampled (the same way: a one-pixel image of the noise
-	## moved to it), 0 elsewhere.
+	## the engine: much faster than tile by tile).
 	func _noise_bytes(noise: FastNoiseLite) -> PackedByteArray:
-		if only >= 0:
-			var out := m.filled_layer(0)
-			var at := noise.offset
-			noise.offset = at + Vector3(only % m.size, only / m.size, 0)
-			var pixel := noise.get_image(1, 1, false, false, false)
-			pixel.convert(Image.FORMAT_L8)
-			out[only] = pixel.get_data()[0]
-			noise.offset = at
-			return out
 		var image := noise.get_image(m.size, m.size, false, false, false)
 		image.convert(Image.FORMAT_L8)
 		return image.get_data()

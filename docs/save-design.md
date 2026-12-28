@@ -298,11 +298,10 @@ is made, and a damaged file fails as broken instead of asking for gigabytes. The
 inside a body, which the co-op host also sends to clients, is bounded the same way
 (`MapData.from_bytes` gives null): a body whose map doesn't unpack is a broken file, and a
 client whose map from the host arrives broken leaves the session rather than make up a map of
-its own. What it holds is checked as well: every part there and of its type, a size of
-`Config.MAP_SIZES`, one byte per tile in the per-tile layers. The packed map has a version of
-its own (`MapData.PACKED_FORMAT`), since the baked title maps are read without a save's or the
-protocol's guard: another version is refused by name, not misread. One without a version counts
-as the first, so the saves holding such maps load. `FORMAT` goes up
+its own. What it holds is checked as well, so a broken one is refused with an error naming
+the part, never a script error: every key there and of its type (a list holding its own type
+of elements), a size of `Config.MAP_SIZES`, every layer of the map's size, a kind layer's
+values in its table and a ground on every tile. `FORMAT` goes up
 whenever the body's layout changes; old saves are then listed but refused. A migration layer
 would cost more than losing old saves is worth (§2). Balance numbers in `Config` are not part
 of the format: a save plays on with the new numbers (a unit's HP is clamped to its new

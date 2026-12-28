@@ -23,18 +23,24 @@ const ModelCases := preload("res://tests/map_model_cases.gd")
 
 ## The terrain names of MapData.Terrain, in its order.
 const TERRAIN_NAMES: Array[String] = ["grass", "road", "forest", "desert", "mountain", "water", "shallow", "lava"]
-## Everything to_bytes()/from_bytes() carries (the co-op host sends it).
-const SAVED_FIELDS: Array[String] = ["size", "terrain", "props", "village_rect", "gates",
-	"villages", "village_links", "village_layout", "zones", "decor", "crossings",
-	"volcanoes", "beaches", "slice_of", "slices", "objects", "map_type", "seed_value", "meta", "played", "water_spawns"]
+## Everything to_bytes()/from_bytes() carries (the co-op host sends it), the
+## villages apart (VILLAGE_KEYS).
+const SAVED_FIELDS: Array[String] = [
+	"size", "village_rect", "gates", "slice_of", "slices", "spawns", "objects", "map_type", "seed_value",
+	"meta", "played", "levels", "grounds", "ground_variants", "plants", "plant_stages", "plant_variants",
+	"fluids", "fluid_depths", "structures", "structure_variants", "roads", "decorations", "decoration_variants",
+]
+## What it carries of each village (not its old home_spawns).
+const VILLAGE_KEYS: Array[String] = ["center", "rect", "gates", "slice", "buildings"]
 ## ... and the fields that only ever exist in a running game.
 const RUNTIME_FIELDS: Array[String] = ["explored", "watched", "buildings"]
-## ... and the map model's layers and spawns, derived from the saved fields
-## (LegacyMap).
-const DERIVED_FIELDS: Array[String] = [
-	"spawns", "levels", "grounds", "ground_variants", "plants", "plant_stages", "plant_variants", "fluids",
-	"fluid_depths", "structures", "structure_variants", "roads", "decorations", "decoration_variants",
-	"fords", "bridge_grounds",
+## ... the fields derived from the layers (MapData.derive_crossings) ...
+const DERIVED_FIELDS: Array[String] = ["fords", "bridge_grounds"]
+## ... and the old fields, which only the generator, map files, the editor and
+## the map tools have (LegacyMap turns them into the layers).
+const OLD_FIELDS: Array[String] = [
+	"terrain", "props", "village_links", "village_layout", "zones", "decor", "crossings", "volcanoes",
+	"beaches", "water_spawns",
 ]
 
 ## Promises the sweep's maps broke: what -> [how many maps, the first one].
@@ -705,11 +711,18 @@ func _test_map_data() -> void:
 	for f in SAVED_FIELDS:
 		if var_to_bytes(copy.get(f)) != var_to_bytes(m.get(f)):
 			lost.append(f)
+	for i in m.villages.size():
+		for key in VILLAGE_KEYS:
+			if var_to_bytes(copy.villages[i].get(key)) != var_to_bytes(m.villages[i].get(key)):
+				lost.append("village %d's %s" % [i, key])
 	check(lost.is_empty(), "every saved field survives to_bytes()/from_bytes() (lost: %s)" % ", ".join(lost))
+	check(copy.fords == m.fords and copy.bridge_grounds == m.bridge_grounds, "and the crossings are derived again")
 	check(copy.to_bytes() == m.to_bytes(), "and the map that comes back saves to the same bytes again")
 	var known := SAVED_FIELDS.duplicate()
 	known.append_array(RUNTIME_FIELDS)
 	known.append_array(DERIVED_FIELDS)
+	known.append_array(OLD_FIELDS)
+	known.append("villages")
 	var unknown: Array[String] = []
 	for p in m.get_property_list():
 		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and not known.has(str(p["name"])):
@@ -829,9 +842,6 @@ func _check_layers(m: MapData, what: String) -> Array[String]:
 	var moving := LayerRules.movement_problems(m)
 	check(moving.is_empty(), "%s: walkable as the old terrain, fords and bridges as §2 says (%s)" % [
 		what, "; ".join(moving)])
-	var stale := LayerRules.refresh_problems(m)
-	var refreshed := "a felled tree or a cleared decoration refreshes its tile as converting does"
-	check(stale.is_empty(), "%s: %s (%s)" % [what, refreshed, ", ".join(stale)])
 	var asked := LayerRules.query_problems(m)
 	var same := "building, trees, roads and crossings read from the layers as from the old fields"
 	check(asked.is_empty(), "%s: %s (%s)" % [what, same, "; ".join(asked)])

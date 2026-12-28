@@ -26,7 +26,6 @@ func _run() -> void:
 			small = m
 		_generated_material(m, str(spec[0]))
 		_conversions(m, "%s %dx%d, %d %s" % [spec[0], spec[1], spec[1], spec[2], "village" if spec[2] == 1 else "villages"])
-	_title_map()
 	_builtin_layers()
 	_tolerant(small)
 	_refusals(small)
@@ -75,9 +74,10 @@ func _conversions(g: MapData, what: String) -> void:
 	check(diff == "", "%s: MapData -> JSON -> MapData: equal in every stored field%s" % [what, "" if diff == "" else " (" + diff + ")"])
 	check(MapJson.write(m1) == j1, "%s: JSON -> MapData -> JSON: byte-identical" % what)
 	var m2 := MapData.from_bytes(m1.to_bytes())
-	check(MapJson.write(m2) == j1 and differ(m1, m2, true) == "", "%s: MapData -> packed -> MapData -> JSON: the same text" % what)
-	var gp := MapData.from_bytes(g.to_bytes())
-	check(MapJson.write(gp) == j1, "%s: the generated map packed and unpacked exports the same" % what)
+	check(m2.to_bytes() == m1.to_bytes() and LayerRules.layers_of(m2) == LayerRules.layers_of(m1),
+		"%s: MapData -> packed -> MapData: the same layers, packed the same again" % what)
+	check(LayerRules.layers_of(g) == LayerRules.layers_of(m1),
+		"%s: the export read back has the generated map's layers" % what)
 	check(j1.begins_with("{\n  \"format\": \"velirons-outpost-map\",\n  \"format_version\": %d,\n" % MapJson.VERSION) and j1.ends_with("}\n") and not "\t" in j1 and not "\r" in j1, "%s: canonical layout (2-space indent, \\n, a final newline)" % what)
 	var lines := j1.split("\n")
 	check(lines.size() > g.size * 6 and lines.size() < g.size * 7 + 200 + g.objects.size() + g.crossings.size() + g.village_layout.size(), "%s: one line per row, object, crossing and piece (%d lines)" % [what, lines.size()])
@@ -111,10 +111,12 @@ func _for_game(m: MapData, what: String) -> void:
 	check(objs_ok, "%s: objects keep their slice under its new number" % what)
 	var want: Array = (m.villages[2]["home_spawns"] as Array) + (m.villages[0]["home_spawns"] as Array)
 	check(_sorted(g.land_spawns()) == _sorted(want) and g.gates.size() == 8, "%s: only the played villages' spawns and gates send and are sought" % what)
-	var lists := LayerRules.list_problems(g)
-	check(lists.is_empty(), "%s: its spawns and buildings follow the villages' new order and slices (%s)" % [what, "; ".join(lists)])
-	check(g.village_layout.size() == n * MapData.standard_pieces(Vector2i.ZERO).size() and g.village_layout.all(func(p: Dictionary) -> bool: return int(p["owner"]) < n), "%s: every village's pieces, with their new owners" % what)
-	check(g.village_links.size() == m.village_links.size() and g.village_links.all(func(l: Vector2i) -> bool: return l.x >= 0 and l.y >= 0), "%s: road links kept, renumbered" % what)
+	var order: Array = [2, 0] + rest
+	var kept := range(n).all(func(k: int) -> bool:
+		return g.villages[k]["buildings"] == m.villages[order[k]]["buildings"])
+	var ids := func(map: MapData) -> Array: return map.objects.map(func(o: Dictionary) -> int: return int(o["id"]))
+	check(kept and ids.call(g) == ids.call(m),
+		"%s: every village keeps its buildings, every building and object its id" % what)
 	var back := MapData.from_bytes(g.to_bytes())
 	check(back.played == g.played and back.land_spawns() == g.land_spawns(), "%s: who plays travels in the packed map (co-op start)" % what)
 
@@ -193,19 +195,6 @@ func _sorted(list) -> Array:
 	return out
 
 
-## A title map (baked, packed) -> JSON -> MapData -> packed -> MapData.
-func _title_map() -> void:
-	var first := TitleSceneData.find(TitleSceneData.ids()[0])
-	var baked := BakedMap.load_map(first.map_type, first.map_seed)
-	check(baked != null, "a title map is baked")
-	if baked == null:
-		return
-	var m := MapJson.read(MapJson.write(baked))["map"] as MapData
-	var back := MapData.from_bytes(m.to_bytes()) if m else null
-	var diff := differ(baked, back)
-	check(m != null and diff == "", "a title map (packed) -> JSON -> MapData -> packed -> MapData: equal%s" % ("" if diff == "" else " (" + diff + ")"))
-
-
 ## Every built-in map file (the campaign's hand-edited maps among them) read
 ## gets the map model's layers (LegacyMap) keeping every model rule
 ## (MapModelChecks) and LegacyMap's own promises, the same each time it is
@@ -242,9 +231,6 @@ func _builtin_layers() -> void:
 		var moving := LayerRules.movement_problems(m)
 		check(moving.is_empty(), "%s: walkable as the old terrain, fords and bridges as §2 says (%s)" % [
 			f, "; ".join(moving)])
-		var stale := LayerRules.refresh_problems(m)
-		var refreshed := "a felled tree or a cleared decoration refreshes its tile as converting does"
-		check(stale.is_empty(), "%s: %s (%s)" % [f, refreshed, ", ".join(stale)])
 		var asked := LayerRules.query_problems(m)
 		var same := "building, trees, roads and crossings read from the layers as from the old fields"
 		check(asked.is_empty(), "%s: %s (%s)" % [f, same, "; ".join(asked)])
@@ -380,34 +366,38 @@ func _packed_refusals(m: MapData) -> void:
 		bad.encode_u32(0, claimed)
 		check(MapData.from_bytes(bad) == null, "a packed map claiming %d bytes is refused" % claimed)
 	check(MapData.from_bytes(PackedByteArray([1, 2])) == null, "a packed map cut short is refused")
+	var unknown := MapData.unpack(good)
+	var plants: PackedByteArray = unknown["plants"]
+	plants[0] = PlantData.count()
+	unknown["plants"] = plants
+	check(MapData.from_bytes(MapData.pack(unknown)) == null, "a packed map with a kind past its table is refused")
+	var no_ground := MapData.unpack(good)
+	var grounds: PackedByteArray = no_ground["grounds"]
+	grounds[0] = MapData.EMPTY
+	no_ground["grounds"] = grounds
+	check(MapData.from_bytes(MapData.pack(no_ground)) == null, "a packed map with a tile of no ground is refused")
 	# The peak only moves past its old mark: it did if what was made reached the cap.
 	var top := OS.get_static_memory_peak_usage()
 	var grew := top - used if top > peak else 0
 	check(grew < Config.SAVE_BODY_MAX, "nothing the size a broken packed map claims is made (%d bytes made at most)" % grew)
 
 
-## What a packed map holds is checked too: a part that is missing or of the
-## wrong type, a size no map has, a layer of another length or another format
-## version is refused (null) with one error saying why, and no script error. One
-## without a version is version 1.
+## What a packed map holds is checked too: a key that is missing or of the
+## wrong type, a list of other elements, a size no map has or a layer of
+## another length is refused (null) with one error naming it, and no script
+## error.
 func _packed_parts_checked(m: MapData) -> void:
-	var good := m.to_bytes()
-	var parts: Dictionary = bytes_to_var(good.slice(4).decompress(good.decode_u32(0), FileAccess.COMPRESSION_ZSTD))
+	var parts := MapData.unpack(m.to_bytes())
 	# [what is wrong, the change to the parts, what the error says]
 	var cases: Array = [
-		["another format version", func(d: Dictionary) -> void: d["format"] = MapData.PACKED_FORMAT + 1, "format"],
-		["a format version that is text", func(d: Dictionary) -> void: d["format"] = "1", "format"],
 		["a size no map has", func(d: Dictionary) -> void: d["size"] = m.size + 1, "size"],
 		["a size far too big", func(d: Dictionary) -> void: d["size"] = 1 << 40, "size"],
-		["a size that is text", func(d: Dictionary) -> void: d["size"] = str(m.size), "size"],
-		["the size of a bigger map", func(d: Dictionary) -> void: d["size"] = Config.MAP_SIZES[-1], "per tile"],
+		["the size of a bigger map", func(d: Dictionary) -> void: d["size"] = Config.MAP_SIZES[-1], "layer"],
 		["gates that aren't tiles", func(d: Dictionary) -> void: d["gates"] = d["villages"], "\"gates\""],
 	]
 	for key: String in parts:
-		if key != "format" and not MapData.PACKED_OPTIONAL.has(key):
-			cases.append(["no \"%s\"" % key, func(d: Dictionary) -> void: d.erase(key), key])
-		if key != "format":
-			cases.append(["a wrong type of \"%s\"" % key, func(d: Dictionary) -> void: d[key] = 0.5, key])
+		cases.append(["no \"%s\"" % key, func(d: Dictionary) -> void: d.erase(key), key])
+		cases.append(["a wrong type of \"%s\"" % key, func(d: Dictionary) -> void: d[key] = 0.5, key])
 		if parts[key] is PackedByteArray:
 			var short: PackedByteArray = parts[key].slice(1)
 			cases.append(["a short \"%s\"" % key, func(d: Dictionary) -> void: d[key] = short, key])
@@ -416,29 +406,11 @@ func _packed_parts_checked(m: MapData) -> void:
 		(c[1] as Callable).call(d)
 		var errors := ErrorLog.new()
 		OS.add_logger(errors)
-		var back := MapData.from_bytes(_pack(d))
+		var back := MapData.from_bytes(MapData.pack(d))
 		OS.remove_logger(errors)
 		var why := errors.seen[0] if errors.seen.size() == 1 else ""
 		var named := "A packed map is broken" in why and str(c[2]) in why
 		check(back == null and named, "a packed map with %s is refused, saying so (%s)" % [c[0], str(errors.seen)])
-	var plain := parts.duplicate()
-	for key: String in ["format"] + MapData.PACKED_OPTIONAL:
-		plain.erase(key)
-	var old := MapData.from_bytes(_pack(plain))
-	check(
-			old != null and old.terrain == m.terrain,
-			"a packed map without a format version or its optional parts is read as version 1"
-	)
-
-
-## `parts` packed as MapData.to_bytes does.
-func _pack(parts: Dictionary) -> PackedByteArray:
-	var raw := var_to_bytes(parts)
-	var out := PackedByteArray()
-	out.resize(4)
-	out.encode_u32(0, raw.size())
-	out.append_array(raw.compress(FileAccess.COMPRESSION_ZSTD))
-	return out
 
 
 ## The file's first treasure.
@@ -498,7 +470,7 @@ func _generated_material(m: MapData, map_type: String) -> void:
 
 ## Mixed materials come back from a file; a file without them (format 4) gets its map type's.
 func _materials(m: MapData) -> void:
-	var mixed := m.copy()
+	var mixed := LegacyMap.copy_old(m)
 	var k := 0
 	for p in mixed.village_layout:
 		p["material"] = PieceMaterialData.keys()[k % PieceMaterialData.keys().size()] if p["kind"] != "hut" else "basalt"
@@ -768,7 +740,7 @@ func _palette_overflow(base: MapData) -> void:
 	arts.sort()
 	check(arts.size() > limit, "there are more arts (%d) than palette letters (%d) to test with" % [arts.size(), limit])
 	for layer in ["props", "decor"]:
-		var m := base.copy()
+		var m := LegacyMap.copy_old(base)
 		m.meta = {"name": "Palette %s" % layer}
 		var tiles: Dictionary = m.props if layer == "props" else m.decor
 		tiles.clear()
@@ -795,7 +767,7 @@ func _palette_overflow(base: MapData) -> void:
 ## A value a map file can't hold (here a crossing over grass) is an engine
 ## error when written, and the file it gives is refused on reading.
 func _bad_crossing(base: MapData) -> void:
-	var m := base.copy()
+	var m := LegacyMap.copy_old(base)
 	var t := Vector2i(1, 1)
 	m.set_terrain(t, MapData.Terrain.ROAD)
 	m.crossings[t] = ["bridge_charred_x", MapData.Terrain.GRASS]

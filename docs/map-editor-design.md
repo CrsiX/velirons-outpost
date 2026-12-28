@@ -222,8 +222,7 @@ stroke (a drag counts as one).
 ### 4.4 Undo / redo
 
 - A stack of the map's packed bytes (`MapData.to_bytes`, compressed) from
-  before each edit (a whole stroke is one), which carry the layout's version
-  (`MapData.PACKED_FORMAT`, docs/save-design.md §8.3); undo / redo swap them in and only
+  before each edit (a whole stroke is one); undo / redo swap them in and only
   the tiles that differ are drawn again. Limit: `EDITOR_UNDO_STEPS`. Undo
   survives Play and back (the session, §8.1).
 - Every change to the map goes through `MapEditor.edit` (a stroke's end

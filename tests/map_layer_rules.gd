@@ -20,9 +20,6 @@ const LAYER_NAMES: Array[String] = [
 	"fluid_depths", "structures", "structure_variants", "roads", "decorations", "decoration_variants", "fords",
 	"bridge_grounds",
 ]
-## How many tiles of each kind of old tree or decoration refresh_problems
-## changes.
-const REFRESHED_PER_KIND := 3
 
 
 ## Every layer of `m`, in a fixed order (to compare two conversions).
@@ -105,45 +102,6 @@ static func movement_problems(m: MapData) -> Array[String]:
 	var out: Array[String] = []
 	for p: String in first:
 		out.append("%s (first at %s)" % [p, str(first[p])])
-	return out
-
-
-## Where LegacyMap.refresh_tile writes other layers than fill() makes from the
-## same old fields: on a copy of `m`, a few trees of every zone and old art
-## felled as World.remove_tree does (the tile grass, its prop gone) and a few
-## decorations of every art cleared as World.clear_decor does, each tile then
-## refreshed, compared with the copy's old fields converted again. The names
-## of the layers that differ (empty: none).
-static func refresh_problems(m: MapData) -> Array[String]:
-	var changed := m.copy()
-	var per_kind := {}
-	var trees: Array[Vector2i] = []
-	for t: Vector2i in m.props:
-		var key := "%s %s" % [m.zone(t), m.props[t]]
-		if m.get_terrain(t) == MapData.Terrain.FOREST and int(per_kind.get(key, 0)) < REFRESHED_PER_KIND:
-			per_kind[key] = int(per_kind.get(key, 0)) + 1
-			trees.append(t)
-	var decor: Array[Vector2i] = []
-	var land := [MapData.Terrain.GRASS, MapData.Terrain.DESERT, MapData.Terrain.FOREST]
-	for t: Vector2i in m.decor:
-		var key := "decor %s" % m.decor[t]
-		var open := m.get_terrain(t) in land and m.structure_at(t) == null
-		if open and int(per_kind.get(key, 0)) < REFRESHED_PER_KIND:
-			per_kind[key] = int(per_kind.get(key, 0)) + 1
-			decor.append(t)
-	for t in trees:
-		changed.props.erase(t)
-		changed.set_terrain(t, MapData.Terrain.GRASS)
-		LegacyMap.refresh_tile(changed, t)
-	for t in decor:
-		changed.decor.erase(t)
-		LegacyMap.refresh_tile(changed, t)
-	var got := layers_of(changed)
-	var want := layers_of(changed.copy())
-	var out: Array[String] = []
-	for i in got.size():
-		if got[i] != want[i]:
-			out.append(LAYER_NAMES[i])
 	return out
 
 

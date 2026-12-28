@@ -755,7 +755,8 @@ func _test_waves() -> void:
 # --- maps, files, the editor --------------------------------------------------------------------
 
 func _test_map_files(m: MapData) -> void:
-	check(MapData.from_bytes(m.to_bytes()).water_spawns == m.water_spawns, "water spawns survive the packed map (saves, co-op)")
+	var packed := MapData.from_bytes(m.to_bytes()).spawn_tiles(MapData.SPAWN_WATER)
+	check(packed == m.spawn_tiles(MapData.SPAWN_WATER) and packed == m.water_spawns, "water spawns survive the packed map (saves, co-op)")
 	var text := MapJson.write(m)
 	check("\"water_spawns\": [[%d, %d]]" % [lake_mid.x, lake_mid.y] in text and "\"format_version\": %d" % MapJson.VERSION in text, "map files list them (format %d)" % MapJson.VERSION)
 	var back = MapJson.read(text)["map"]
@@ -764,7 +765,7 @@ func _test_map_files(m: MapData) -> void:
 	var lines := Array(old.split("\n")).filter(func(l: String) -> bool: return not l.begins_with("  \"water_spawns\""))
 	var older = MapJson.read("\n".join(lines))["map"]
 	check(older != null and (older as MapData).water_spawns.is_empty(), "a format 1 file (no water spawns) still reads")
-	var e := m.copy()
+	var e := LegacyMap.copy_old(m)
 	check(MapChecks.errors(MapChecks.run(e)).is_empty(), "the map passes the checks")
 	check(EditorTools.toggle_water_spawn(e, shore) is String, "the editor puts no water spawn on land")
 	check(EditorTools.toggle_water_spawn(e, lake_near) is Array and e.water_spawns.has(lake_near), "it does on deep water")
@@ -774,7 +775,7 @@ func _test_map_files(m: MapData) -> void:
 	var probs := MapChecks.errors(MapChecks.run(e))
 	check(probs.any(func(p: Dictionary) -> bool: return "isn't on deep water" in str(p["text"])), "a water spawn on land is an error")
 	check(not probs.any(func(p: Dictionary) -> bool: return str(p["text"]).begins_with("Water spawn [%d, %d]" % [river_a[0].x, river_a[0].y])), "one in a river is fine (crabs and sirens live there)")
-	var pond := m.copy()
+	var pond := LegacyMap.copy_old(m)
 	var p0 := lake_block.position + Vector2i(1, 1)
 	for t in MapData.rect_tiles(lake_block):
 		pond.set_terrain(t, MapData.Terrain.GRASS)
