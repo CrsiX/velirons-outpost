@@ -26,6 +26,10 @@ var _web_header := PackedStringArray()
 var _file: FileAccess
 ## Game.log_all adds the same message to every village: only one copy is written.
 var _muted := false
+## Refused co-op commands (note_refused), by village id (-1: a sender without
+## one): from when the next may be written (ms), and how many were left out.
+var _refused_next: Dictionary[int, int] = {}
+var _refused_left_out: Dictionary[int, int] = {}
 
 
 ## Opens (or, for a loaded game, reopens) the file and listens to every
@@ -98,6 +102,24 @@ func note_resumed() -> void:
 		_write(EventLog.Level.DEBUG, snapshot(v))
 
 
+## Co-op host: network peer `peer`, playing `v` (null: nobody's), sent a
+## command that was refused. In the file only, not in the village's log. At most
+## one line per village (a rejoining client has a new peer id) every
+## Config.GAME_LOG_REFUSED_PAUSE; the next one tells how many were left out.
+func note_refused(peer: int, v: Village, type: String, error: String) -> void:
+	var key := v.id if v != null else -1
+	var now := Time.get_ticks_msec()
+	if now < _refused_next.get(key, 0):
+		_refused_left_out[key] = _refused_left_out.get(key, 0) + 1
+		return
+	_refused_next[key] = now + int(Config.GAME_LOG_REFUSED_PAUSE * 1000.0)
+	var text := "Refused %s from peer %d: %s" % [_one_line(type), peer, _one_line(error)]
+	if _refused_left_out.get(key, 0) > 0:
+		text += " (%d more left out)" % _refused_left_out[key]
+		_refused_left_out[key] = 0
+	_write(EventLog.Level.DEBUG, text, ("[%s] " % v.village_name) if v != null else "")
+
+
 ## The most important numbers of a village in one line.
 func snapshot(v: Village) -> String:
 	var buildings := v.buildings().filter(func(b: Building) -> bool: return b.complete and not (b is Hut or b is StaticPiece))
@@ -151,6 +173,11 @@ func _write(level: EventLog.Level, text: String, prefix := "") -> void:
 			web_lines = web_lines.slice(web_lines.size() / 2)
 	else:
 		_store(line)
+
+
+## A client's text as a short piece of one line, whatever is in it.
+func _one_line(text: String) -> String:
+	return text.left(Config.GAME_LOG_REFUSED_TEXT).json_escape()
 
 
 ## Flushed at once: after a crash or a kill, the last lines before it are the

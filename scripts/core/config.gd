@@ -195,10 +195,15 @@ const SAVE_BODY_MAX := 64 * 1024 * 1024
 ## in the browser's storage): a debug build keeps the lines in memory and the
 ## Debug page downloads them. Not kept for the tutorial, the title backdrop or
 ## a co-op client. The lines in memory are at most GAME_LOG_WEB_LINES: past
-## that the older half is dropped.
+## that the older half is dropped. A co-op host also writes down the commands it
+## refused other players, for each village at most one every
+## GAME_LOG_REFUSED_PAUSE seconds (real time) and at most GAME_LOG_REFUSED_TEXT
+## characters of its type and of the reason, so nobody can flood the file.
 const GAME_LOG_DIR := "user://game_logs"
 const GAME_LOG_KEEP := 20
 const GAME_LOG_WEB_LINES := 50_000
+const GAME_LOG_REFUSED_PAUSE := 2.0
+const GAME_LOG_REFUSED_TEXT := 80
 
 ## F2 (Hud, Screenshot): the whole window as a PNG named
 ## <SCREENSHOT_PREFIX>_YYYY-MM-DD_HH-MM-SS.png, saved in the system's pictures

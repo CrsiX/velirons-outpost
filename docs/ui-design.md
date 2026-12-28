@@ -789,7 +789,8 @@ Its chrome (the background, the toggles and Close) is the scene; the map itself 
 - **Game log file** (`scripts/systems/game_log.gd`, `Config.GAME_LOG_*`): for debugging, every message
   at every level goes into one file per game in `user://game_logs` (not on the web, in the tutorial,
   the title backdrop or on a co-op client). Each line has fixed fields (in-game time, level, wave)
-  so the files can be cut and searched by offset; co-op adds the village. A game loaded from a save
+  so the files can be cut and searched by offset; co-op adds the village, and the host notes other
+  players' refused commands (`multiplayer-design.md` §8.3), to the file only. A game loaded from a save
   appends to its own file and writes a "Game resumed" line and a snapshot per village, to the file
   only. The header and line format are in `GameLog`. The file stays open for the whole game, since
   opening it for every line is slow in a busy wave, and every line is flushed at once: Godot writes

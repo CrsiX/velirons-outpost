@@ -41,6 +41,8 @@ const RIDER_WAIT := 6.0
 ## monster heads for no village there either (its kind is in no other check).
 const WILD_KIND := &"witch"
 const WILD_FOE := Vector2(0.0, 1.0)
+## How many commands of wrong-typed arguments the client sends at once.
+const MALFORMED := 30
 const OPTIONS := {
 	"--role=host|client": "which side this process plays (needed)",
 	"--custom": "the host picks a map file (three villages)",
@@ -241,6 +243,7 @@ func _host() -> void:
 	var caravan := await wait_until(func() -> bool: return v0.events.entries.any(func(e: Dictionary) -> bool: return str(e["text"]).begins_with("Caravan from %s arrived" % CLIENT_NAME)), 120.0)
 	check(caravan, "the client's caravan arrives at the host's village")
 	check(game.speed_index == 0, "the client couldn't change the speed")
+	_check_refusals_logged(game, cid)
 	await _host_rays(game, false)
 	await _host_rays(game, true)
 	await _host_rider(game)
@@ -755,6 +758,37 @@ func _client_rider() -> void:
 		return r == null or r.dead, 30.0)
 
 
+## Commands with arguments of the wrong type, as a broken client may send them:
+## the host answers each like any refusal. Paused before, so that the first is
+## written down in the host's log, and before the last, which then tells how
+## many were left out (_check_refusals_logged).
+func _client_malformed(game: Game) -> void:
+	var answers: Array[Dictionary] = []
+	var done := func(r: Dictionary) -> void: answers.append(r)
+	await seconds(Config.GAME_LOG_REFUSED_PAUSE + 0.5)
+	for i in MALFORMED:
+		game.command("place_building", {"kind": "farm", "tile": "here"}, done)
+	await seconds(Config.GAME_LOG_REFUSED_PAUSE + 0.5)
+	game.command("upgrade_unit", {"unit": [1]}, done)
+	await wait_until(func() -> bool: return answers.size() > MALFORMED, 10.0)
+	check(
+			answers.size() == MALFORMED + 1
+			and answers.all(func(r: Dictionary) -> bool: return not r["ok"] and str(r["error"]) != ""),
+			"arguments of the wrong type are refused, each with an answer (%d)" % answers.size())
+
+
+## The host's log file names the client whose malformed commands it refused
+## (_client_malformed), in few lines however many there were.
+func _check_refusals_logged(game: Game, cid: int) -> void:
+	var lines := Array(FileAccess.get_file_as_string(game.game_log.path).split("\n")).filter(
+			func(l: String) -> bool: return "from peer %d" % cid in l and "Can't read" in l)
+	check(
+			lines.any(func(l: String) -> bool: return "place_building" in l)
+			and lines.any(func(l: String) -> bool: return "upgrade_unit" in l and "left out" in l),
+			"the log names the client whose malformed commands were refused %s" % str(lines))
+	check(lines.size() < MALFORMED / 2, "a flood of them leaves only a few lines (%d)" % lines.size())
+
+
 ## An archer sent to the host's village is no unit of ours once it arrives: its
 ## id names nothing here, and on the host's tower stands a stand-in, up to date.
 func _client_sent_unit(game: Game, mine: Village) -> void:
@@ -905,6 +939,7 @@ func _client() -> void:
 	var speed_told := await wait_until(func() -> bool: return not speed_answer.is_empty(), 10.0)
 	await seconds(0.5)
 	check(speed_told and not speed_answer[0]["ok"] and speed_answer[0]["error"] == "The host sets the speed" and refused.size() == refusals, "a refusal goes to done, and no second toast comes %s" % str(speed_answer))
+	await _client_malformed(game)
 	game.command("send_caravan", {"target": 0, "gold": 50})
 	var paid := await wait_until(func() -> bool: return mine.economy.amount("gold") <= Config.START_GOLD - MilitaryData.find(&"archer").cost.gold - 50 + 0.5, 10.0)
 	check(paid, "sending a caravan to the host's village")

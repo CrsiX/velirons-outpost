@@ -11,7 +11,7 @@ extends Node
 ## same dictionaries to the host, which applies them for the client's village
 ## (docs/multiplayer-design.md §8.3), so nothing in `args` may be an object.
 
-## Emitted after every command, applied or refused.
+## Emitted after every command, applied or refused (then `args` may hold anything).
 signal applied(village: Village, type: String, args: Dictionary, result: Dictionary)
 
 ## What kind of order a command is, so a rule can lock whole kinds at once
@@ -75,6 +75,61 @@ const CATEGORIES: Dictionary[String, Category] = {
 	"debug": Category.GAME,
 }
 
+## The arguments each command takes and their types, checked before anything
+## else looks at them (args_error), as a co-op client may send anything. An
+## argument may be missing: the handler then names nothing and refuses. A
+## number (TYPE_INT) may come as a finite float, an id (TYPE_STRING) as a
+## StringName; nothing takes a list or a dictionary.
+const ARGS: Dictionary[String, Dictionary] = {
+	"place_building": {"kind": TYPE_STRING, "tile": TYPE_VECTOR2I},
+	"cancel_site": {"building": TYPE_INT},
+	"tear_down": {"building": TYPE_INT},
+	"stop_tear_down": {"building": TYPE_INT},
+	"rebuild_hut": {"building": TYPE_INT},
+	"rebuild_all_huts": {},
+	"upgrade_tower": {"building": TYPE_INT},
+	"repair": {"building": TYPE_INT},
+	"repair_all": {},
+	"research": {"id": TYPE_STRING},
+	"cancel_research": {},
+	"set_targeting": {"building": TYPE_INT, "mode": TYPE_STRING},
+	"recruit_villager": {"role": TYPE_STRING},
+	"retire_villager": {"civilian": TYPE_INT},
+	"assign_worker": {"building": TYPE_INT},
+	"unassign_worker": {"building": TYPE_INT},
+	"recruit_unit": {"kind": TYPE_STRING},
+	"upgrade_unit": {"unit": TYPE_INT, "to": TYPE_STRING},
+	"station_unit": {"unit": TYPE_INT, "post": TYPE_INT},
+	"withdraw_unit": {"unit": TYPE_INT},
+	"move_unit": {"unit": TYPE_INT, "post": TYPE_INT},
+	"swap_units": {"unit": TYPE_INT, "other": TYPE_INT},
+	"emergency_buy": {"good": TYPE_STRING, "bundles": TYPE_INT},
+	"trade": {"building": TYPE_INT, "good": TYPE_STRING},
+	"market_buy": {"building": TYPE_INT, "good": TYPE_STRING},
+	"market_buy_item": {"building": TYPE_INT, "item": TYPE_STRING},
+	"market_sell": {"building": TYPE_INT, "good": TYPE_STRING, "amount": TYPE_INT},
+	"market_take_back": {"building": TYPE_INT, "good": TYPE_STRING, "amount": TYPE_INT},
+	"market_sell_item": {"building": TYPE_INT, "item": TYPE_STRING, "price": TYPE_INT},
+	"market_take_back_item": {"building": TYPE_INT, "sale": TYPE_INT},
+	"market_buy_sale": {"building": TYPE_INT, "seller": TYPE_INT, "sale": TYPE_INT},
+	"post_demand": {"good": TYPE_STRING, "amount": TYPE_INT},
+	"hero_mode": {"mode": TYPE_INT},
+	"hero_level_up": {},
+	"equip": {"item": TYPE_STRING},
+	"unequip": {"slot": TYPE_INT},
+	"call_wave": {},
+	"set_speed": {"index": TYPE_INT},
+	# The amounts: one for each of Economy.RESOURCES.
+	"send_caravan": {"target": TYPE_INT, "gold": TYPE_INT, "food": TYPE_INT, "materials": TYPE_INT},
+	"send_unit": {"unit": TYPE_INT, "target": TYPE_INT},
+	"hero_support": {"target": TYPE_INT},
+	"attack_camp": {"camp": TYPE_INT},
+	"restore_ruin": {"ruin": TYPE_INT},
+	"assign_miner": {"mine": TYPE_INT},
+	"unassign_miner": {"mine": TYPE_INT},
+	"debug": {"what": TYPE_STRING, "kind": TYPE_STRING},
+}
+
 const CARAVAN_SCRIPT := preload("res://scripts/units/caravan.gd")
 
 var game: Game
@@ -89,6 +144,8 @@ func submit(village: Village, type: String, args: Dictionary = {}) -> Dictionary
 	var result: Dictionary
 	if not CATEGORIES.has(type):
 		result = fail("Unknown command '%s'" % type)
+	elif args_error(type, args) != "":
+		result = fail(args_error(type, args))
 	elif game.game_over and type != "set_speed":
 		result = fail("The game is over")
 	elif game.scenario and game.scenario.command_error(type, args) != "":
@@ -104,6 +161,25 @@ func submit(village: Village, type: String, args: Dictionary = {}) -> Dictionary
 ## The Category of a known command `type` (Commands.CATEGORIES).
 static func category(type: String) -> Category:
 	return CATEGORIES[type]
+
+
+## Why `args` can't be a known command `type`'s (ARGS), or "": one of the
+## wrong type, or one it doesn't take.
+static func args_error(type: String, args: Dictionary) -> String:
+	var takes: Dictionary = ARGS.get(type, {})
+	for key: Variant in args:
+		if not takes.has(key) or not _fits(args[key], takes[key]):
+			return "Can't read that order's %s" % str(key)
+	return ""
+
+
+static func _fits(value: Variant, type: Variant.Type) -> bool:
+	match type:
+		TYPE_INT:
+			return value is int or (value is float and is_finite(value))
+		TYPE_STRING:
+			return value is String or value is StringName
+	return typeof(value) == type
 
 
 ## A unit that takes no orders (MilitaryUnit.fixed: a grove's druid) that

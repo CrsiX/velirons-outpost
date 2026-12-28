@@ -468,6 +468,17 @@ special: `set_speed` is for operators only, `debug` works only on a debug-build 
 UI-only actions (selection, camera, dock, log level, panels) never go to the
 host.
 
+**A client's arguments are checked before use.** Each command lists the
+arguments it takes and their types (`Commands.ARGS`); one of another type, or
+one the command doesn't take, is refused like any order that can't be carried
+out, before a handler or a scenario's rule reads it: a wrong type would
+otherwise stop the host's script in the middle of a handler, and no answer
+would go back. The check sits in `Commands.submit`, not at the RPC, so that the
+bots and single player hold every caller to the same list. The host notes
+refused commands in its game log file with the sender's peer id, to find a
+broken client; a pause between the lines of one village keeps a client from
+filling the disk (`GameLog.note_refused`, `Config.GAME_LOG_REFUSED_PAUSE`).
+
 **Every command gets an answer.** The client numbers each command it sends;
 the host answers every one, success or refusal, with the full result (the
 same dictionary `Commands.submit` returns, extras such as a new building's

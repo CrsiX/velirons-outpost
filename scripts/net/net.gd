@@ -917,6 +917,8 @@ func _command(seq: int, type: String, args: Dictionary) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	var v := village_of_peer(id)
 	var r := game.commands.submit(v, type, args) if v != null else Commands.fail("You have no village")
+	if not r["ok"]:
+		game.game_log.note_refused(id, v, type, str(r["error"]))
 	_command_result.rpc_id(id, seq, type, r)
 
 

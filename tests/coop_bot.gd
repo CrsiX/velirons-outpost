@@ -17,6 +17,7 @@ func _run() -> void:
 	_test_generator()
 	await _test_villages()
 	await _test_help()
+	_test_command_args()
 	_test_enemy_notes()
 	finish()
 
@@ -685,6 +686,49 @@ func _test_help() -> void:
 	game.command("hero_mode", {"mode": Hero.Mode.PROTECT})
 	var home := await wait_until(func() -> bool: return hero.at_home and hero.grid_pos.distance_to(Vector2(v0.center)) < 0.3, 90.0)
 	check(home, "back in Protect mode she walks home")
+
+
+# --- what a client may send as a command's arguments -------------------------------------------
+
+## Every command says which arguments it takes (Commands.ARGS), and one of
+## another type is refused before anything looks at it, whoever sent it.
+## Honest callers' other forms of a number or an id pass. Plays in
+## _test_help's game.
+func _test_command_args() -> void:
+	var types: Array = Commands.CATEGORIES.keys()
+	var described: Array = Commands.ARGS.keys()
+	types.sort()
+	described.sort()
+	check(types == described, "every command says which arguments it takes")
+	check(
+			Commands.ARGS["send_caravan"].keys() == ["target"] + Economy.RESOURCES,
+			"a caravan takes an amount of every resource")
+	# Never right, not even inside a list or a dictionary.
+	var never: Array = [null, true, NAN, INF, Vector2(1, 1), [1], ["farm"], {"gold": 1}, PackedByteArray([1])]
+	var wrong := {
+		TYPE_INT: never + ["1"],
+		TYPE_STRING: never + [1, Vector2i.ONE],
+		TYPE_VECTOR2I: never + [1, "here"],
+	}
+	var village := game.villages[1]
+	var stock := village.economy.amount("gold")
+	var accepted: Array[String] = []
+	for type: String in Commands.ARGS:
+		var takes: Dictionary = Commands.ARGS[type]
+		for key: String in takes:
+			for value: Variant in wrong[takes[key]]:
+				var r := game.commands.submit(village, type, {key: value})
+				if r.get("error", "") != "Can't read that order's %s" % key:
+					accepted.append("%s %s = %s" % [type, key, str(value)])
+		for key: Variant in ["nonsense", 1, [1]]:
+			if game.commands.submit(village, type, {key: 1}).get("ok", true):
+				accepted.append("%s with %s" % [type, str(key)])
+	check(accepted.is_empty(), "arguments of the wrong type are refused (not: %s)" % str(accepted))
+	check(village.economy.amount("gold") == stock, "and nothing was spent on them")
+	check(
+			Commands.args_error("market_sell", {&"building": 1, "good": &"food", "amount": 5.0}) == ""
+			and Commands.args_error("market_sell", {}) == "",
+			"a whole number as a float, an id as a StringName and missing arguments are no mistake")
 
 
 # --- one enemy's debug lines ------------------------------------------------------------------
