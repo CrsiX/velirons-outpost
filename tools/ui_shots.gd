@@ -379,7 +379,7 @@ func _title() -> void:
 	await _frames(10)
 	await shot("title_singleplayer_custom")
 	Settings.custom_map = null
-	Settings.map_type = "random"
+	Settings.map_type = MapTypeData.RANDOM
 	t.update_sp_buttons()
 	t.cycle_map()
 	t.picker.refresh(MapLibrary.user_dir().path_join("shot-map.json"))

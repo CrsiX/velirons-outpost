@@ -44,9 +44,15 @@ func _ready() -> void:
 	cancel_button.pressed.connect(close)
 
 
-## Opens it with the defaults: 75x75, temperate, one village, a random seed.
+## Opens it with the defaults (Config.EDITOR_NEW_MAP_*), one village and a random seed.
 func open() -> void:
-	choice = {"size": 75, "type": "temperate", "seed": "", "villages": 1, "blank": false}
+	choice = {
+		"size": Config.EDITOR_NEW_MAP_SIZE,
+		"type": Config.EDITOR_NEW_MAP_TYPE,
+		"seed": "",
+		"villages": 1,
+		"blank": false,
+	}
 	seed_edit.text = ""
 	blank_toggle.set_pressed_no_signal(false)
 	_show()
@@ -60,7 +66,7 @@ func _show() -> void:
 	sizes.set_items(size_items, choice["size"], 4)
 	generated.visible = not choice["blank"]
 	var type_items := []
-	for k in MapTypeData.keys() + ["random"]:
+	for k in MapTypeData.keys() + [MapTypeData.RANDOM]:
 		type_items.append([k, Settings.map_type_name(k)])
 	types.set_items(type_items, choice["type"], 3)
 	var village_items := []

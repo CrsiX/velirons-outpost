@@ -137,7 +137,7 @@ static func name_error(n: String) -> String:
 	return ""
 
 
-## Map type for the next game (data/map_types/, or "random") and seed (0: random).
+## Map type for the next game (data/map_types/, or MapTypeData.RANDOM) and seed (0: random).
 var map_type := "temperate"
 var map_seed := 0
 ## A map from a file for the next single-player games instead of a generated
@@ -163,13 +163,13 @@ func take_pending_save() -> Dictionary:
 
 func cycle_map_type() -> void:
 	var order := MapTypeData.keys()
-	order.append("random")
+	order.append(MapTypeData.RANDOM)
 	map_type = order[(order.find(map_type) + 1) % order.size()]
 
 
 func map_type_name(key: String = "") -> String:
 	var k := map_type if key == "" else key
-	if k == "random":
+	if k == MapTypeData.RANDOM:
 		return "Random"
 	var t := MapTypeData.find(StringName(k))
 	return t.display_name if t else k

@@ -321,10 +321,10 @@ func generate(st: Dictionary) -> void:
 	var m: MapData
 	var seed_value := Settings.parse_seed(str(st["seed"]))
 	if seed_value == 0:
-		seed_value = randi() % 1000000 + 1
+		seed_value = randi() % Config.EDITOR_NEW_SEED_MAX + 1
 	if st["blank"]:
 		m = MapData.new(int(st["size"]))
-		m.map_type = "temperate"
+		m.map_type = Config.EDITOR_NEW_MAP_TYPE
 		m.meta = {"name": "", "origin": {"generator_seed": null, "edited": true, "game_version": MapJson.game_version()}}
 		m.derive()
 	else:

@@ -379,6 +379,23 @@ func _stale_links() -> void:
 	check(piece.get("flip") == true, "Flip on a piece without \"flip\": it turns")
 
 
+## The Terrain and Pieces tools offer every terrain and every piece a map can hold.
+func _tables_match() -> void:
+	var terrains := EditorToolsPanel.TERRAIN_NAMES.keys()
+	check(terrains == MapData.Terrain.values(), "every terrain has its words, in the enum's order %s" % str(terrains))
+	var placed := DataTable.plain(BuildingData.ids().filter(BuildingData.placed_by_map))
+	var kinds := MapJson.PIECE_KINDS.duplicate()
+	placed.sort()
+	kinds.sort()
+	check(kinds == placed, "a map file's pieces are the building kinds a map places %s" % str(placed))
+	ed.ui.set_tool("piece")
+	var words := _texts(ed.ui.tools_panel.options)
+	var first := words.find("Wall")
+	var want := ["Wall", "Gate", "Wall tower", "Hut", "Town hall", "Flip", "Paint material", "Erase"]
+	var shown := words.slice(maxi(first, 0), first + want.size())
+	check(shown == want, "the Pieces tool offers each piece, then its edits %s" % str(shown))
+
+
 ## The edit functions by themselves, on a copy of the map: the piece edits
 ## refuse a tile without a piece, a piece placed on one of its size changes
 ## its kind, a new object of every kind and size gets its defaults, and each
@@ -877,6 +894,7 @@ func _inspector_and_layers() -> void:
 		ui.set_tool(t)
 		await frames(1)
 	check(ed.tool == MapEditor.TOOLS[-1] and ui.tools_panel.options.get_child_count() > 1, "every tool has its options")
+	_tables_match()
 	ui.set_tool("file")
 	ed.select({})
 	ed.hover = Vector2i(5, 6)

@@ -118,7 +118,8 @@ undo, a save or another map (with whatever that did to the selection),
 ### 4.2 Stage 1: inspect
 
 - **New / Generate:** size, map type (Temperate ... Random), seed (empty:
-  random), village count (up to the size's slots). Runs the full generator,
+  random), village count (up to the size's slots); it opens with
+  `Config.EDITOR_NEW_MAP_SIZE` and `EDITOR_NEW_MAP_TYPE`. Runs the full generator,
   with its retries on other seeds (`Config.MAP_TRIES`), while the status line
   says "Making the map..." (big maps take seconds). The result has the
   standard village layout. The map checks (`MapChecks`) then fill the problems

@@ -14,7 +14,7 @@ static func run(c: GenContext) -> void:
 			continue
 		var field := road_field(m, v["gates"])
 		for s in spawns:
-			if field[m.index(s)] >= 1 << 29:
+			if field[m.index(s)] >= Pathing.UNREACHABLE:
 				c.fail("spawn %s can't reach village %d by road" % [str(s), vi])
 		if GenRoads.approaches(m, v) < 2:
 			c.fail("village %d has fewer than 2 approaches" % vi)
@@ -30,11 +30,12 @@ static func run(c: GenContext) -> void:
 				c.warn("%s shares differ by %d points between slices" % [z, roundi((hi - lo) * 100)])
 
 
-## Road steps from every road tile to the nearest of `gates`.
+## Road steps from every road tile to the nearest of `gates`;
+## Pathing.UNREACHABLE where no road leads there.
 static func road_field(m: MapData, gates: Array) -> PackedInt32Array:
 	var dist := PackedInt32Array()
 	dist.resize(m.size * m.size)
-	dist.fill(1 << 30)
+	dist.fill(Pathing.UNREACHABLE)
 	var queue: Array[Vector2i] = []
 	for g in gates:
 		dist[m.index(g)] = 0

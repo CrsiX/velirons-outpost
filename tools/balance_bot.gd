@@ -182,7 +182,7 @@ func _list(key: String, all: Array, default: Array) -> Array:
 ## play some other map type or difficulty under the name asked for.
 func _check_cases(cli: CliArgs) -> void:
 	var maps := MapTypeData.keys()
-	maps.append("random")
+	maps.append(MapTypeData.RANDOM)
 	cli.check_list("map", maps)
 	cli.check_list("difficulty", _difficulties())
 	cli.check_list("policy", BalanceConfig.PROFILES.keys())

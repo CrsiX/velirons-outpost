@@ -7,6 +7,10 @@ extends Resource
 ## table are in data/, single tunable values in config.gd. Never written at
 ## runtime.
 
+## Chosen instead of a map type's id: one of them, by the seed
+## (Settings.resolve_map_type). A String, as Settings and the lobby keep it.
+const RANDOM := "random"
+
 ## What the player calls it ("Highlands").
 @export var display_name := ""
 ## Shifts of the rank-normalised height and moisture fields.

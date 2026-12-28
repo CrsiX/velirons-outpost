@@ -94,7 +94,7 @@ static func _village(out: Array[Dictionary], m: MapData, i: int, objects: Dictio
 	elif not (v["gates"] as Array).is_empty():
 		var field := GenChecks.road_field(m, v["gates"])
 		for s: Vector2i in spawns:
-			if m.in_bounds(s) and field[m.index(s)] >= 1 << 29:
+			if m.in_bounds(s) and field[m.index(s)] >= Pathing.UNREACHABLE:
 				_add(out, "error", "%s: spawn [%d, %d] can't reach its gates by road" % [name, s.x, s.y], s)
 	if not walk.is_empty() and walk[m.index(center)] == 0:
 		_add(out, "error", "%s: its centre is blocked" % name, center)
@@ -191,7 +191,7 @@ static func _objects(out: Array[Dictionary], m: MapData, pieces: Dictionary, wal
 			var front: Vector2i = o["front"]
 			if not m.is_road(front):
 				_add(out, "error", "%s: its front [%d, %d] isn't road" % [name, front.x, front.y], front)
-			elif not road.is_empty() and road[m.index(front)] >= 1 << 29:
+			elif not road.is_empty() and road[m.index(front)] >= Pathing.UNREACHABLE:
 				_add(out, "error", "%s: its road doesn't lead to a village" % name, front)
 		elif not walk.is_empty() and not _reachable(m, tiles, walk):
 			_add(out, "error", "%s can't be reached from a village" % name, t)

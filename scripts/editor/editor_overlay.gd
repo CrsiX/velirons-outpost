@@ -136,7 +136,7 @@ func _draw_flow(m: MapData, vi: int) -> void:
 	for y in m.size:
 		for x in m.size:
 			var d := field[y * m.size + x]
-			if d < 1 << 29:
+			if d < Pathing.UNREACHABLE:
 				_label(pt(Vector2(x, y)), str(d), Color(1, 1, 0.6), 11)
 
 

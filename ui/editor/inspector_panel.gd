@@ -135,7 +135,7 @@ func _tile_details(box: Control, t: Vector2i) -> void:
 		if _road_fields[i].is_empty():
 			continue
 		var d := _road_fields[i][m.index(t)]
-		if d < 1 << 29:
+		if d < Pathing.UNREACHABLE:
 			box.add_child(make_label("Road steps to village %d: %d" % [i + 1, d], &"SmallMutedLabel"))
 	var w := water_text(t)
 	if w != "":

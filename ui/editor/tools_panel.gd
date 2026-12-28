@@ -33,7 +33,17 @@ const RIGHT_HINTS := {
 	"village": "Right-click: delete a village.", "piece": "Right-click: remove a piece.", "spawn": "Right-click: remove a spawn.", "water": "Right-click: remove a water spawn.",
 	"slice": "Right-click: take the tile's slice.", "object": "Right-click: delete an object.",
 }
-const TERRAIN_NAMES := ["Grass", "Road", "Forest", "Desert", "Mountain", "Deep water", "Shallow water", "Lava"]
+## The words for each terrain (the Terrain tool's choices in this order, the inspector).
+const TERRAIN_NAMES: Dictionary[MapData.Terrain, String] = {
+	MapData.Terrain.GRASS: "Grass",
+	MapData.Terrain.ROAD: "Road",
+	MapData.Terrain.FOREST: "Forest",
+	MapData.Terrain.DESERT: "Desert",
+	MapData.Terrain.MOUNTAIN: "Mountain",
+	MapData.Terrain.WATER: "Deep water",
+	MapData.Terrain.SHALLOW: "Shallow water",
+	MapData.Terrain.LAVA: "Lava",
+}
 ## The File tab: [action, words, tooltip].
 const FILE_ACTIONS := [
 	["new", "New", "Generate a map, or start a blank one"],
@@ -122,7 +132,7 @@ func _build_options() -> void:
 			_file_actions()
 		"terrain":
 			var items := []
-			for k in TERRAIN_NAMES.size():
+			for k in TERRAIN_NAMES:
 				items.append([k, TERRAIN_NAMES[k]])
 			_choices(items, int(o["terrain"]), "terrain")
 			_toggle("Fill an area", "fill")
@@ -150,7 +160,14 @@ func _build_options() -> void:
 			_choices([["add", "Add"], ["remove", "Remove"]], o["volcano"], "volcano")
 			_toggle("Ash land around it", "ash")
 		"piece":
-			_choices([["wall", "Wall"], ["gate", "Gate"], ["wall_tower", "Wall tower"], ["hut", "Hut"], ["town_hall", "Town hall"], [MapEditor.PIECE_FLIP, "Flip"], [MapEditor.PIECE_PAINT_MATERIAL, "Paint material"], [MapEditor.PIECE_ERASE, "Erase"]], o["piece"], "piece")
+			var items := []
+			for k in MapJson.PIECE_KINDS:
+				# "wall_tower": "Wall tower"
+				items.append([k, k.left(1).to_upper() + k.substr(1).replace("_", " ")])
+			items.append([MapEditor.PIECE_FLIP, "Flip"])
+			items.append([MapEditor.PIECE_PAINT_MATERIAL, "Paint material"])
+			items.append([MapEditor.PIECE_ERASE, "Erase"])
+			_choices(items, o["piece"], "piece")
 			_material_choices()
 		"village":
 			options.add_child(make_label("A new village is made of:", &"SmallMutedLabel"))

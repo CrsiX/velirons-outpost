@@ -900,6 +900,12 @@ const EDITOR_DESCRIPTION_MAX := 1000
 const EDITOR_MAP_TYPE_MAX := 40
 const EDITOR_LIBRARY_DIR := "user://maps"  # your maps
 const EDITOR_BUILTIN_DIR := "res://data/maps"  # maps shipped with the game
+## What the New dialog starts with: the map's side length (one of MAP_SIZES) and
+## its type (data/map_types/), which a blank map gets too.
+const EDITOR_NEW_MAP_SIZE := MAP_SIZE
+const EDITOR_NEW_MAP_TYPE := "temperate"
+## Without a typed-in seed, a new map's is picked from 1 to this.
+const EDITOR_NEW_SEED_MAX := 1_000_000
 ## A new object's fields (EditorTools.add_object) until they are changed: a
 ## treasure's kind (data/treasures/), tier and reward (MapJson.REWARD_KEYS),
 ## an unlock site's kind (data/unlock_sites/) and a lair's theme
