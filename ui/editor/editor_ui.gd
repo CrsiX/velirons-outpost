@@ -89,7 +89,7 @@ func refresh() -> void:
 	tools_panel.refresh()
 	inspector.refresh_layers()
 	inspector.show_selection()
-	inspector.show_tile(editor.hover)
+	inspector.show_tile(editor.hover, tile_text(editor.hover))
 	_refresh_status()
 
 
@@ -102,7 +102,7 @@ func show_problems() -> void:
 func show_hover(t: Vector2i) -> void:
 	_hover_text = inspector.tile_text(t)
 	_refresh_status()
-	inspector.show_tile(t)
+	inspector.show_tile(t, _hover_text)
 
 
 ## What tile `t` is, in words.

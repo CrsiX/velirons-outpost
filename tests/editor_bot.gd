@@ -900,10 +900,24 @@ func _inspector_and_layers() -> void:
 	ed.hover = Vector2i(5, 6)
 	ui.show_hover(ed.hover)
 	await frames(1)
-	check(ui.inspector.tile_box.get_child_count() >= 2 and (ui.inspector.tile_box.get_child(1) as Label).text.begins_with("Tile 5, 6"), "the inspector shows the tile under the pointer")
+	check(
+			ui.inspector.tile_words.is_visible_in_tree() and ui.inspector.tile_words.text.begins_with("Tile 5, 6"),
+			"the inspector shows the tile under the pointer")
 	var v0: Vector2i = ed.map.villages[0]["center"]
 	ui.show_hover(v0 + Vector2i(0, 4))
 	check(_texts(ui.inspector.tile_box).any(func(t: String) -> bool: return t.begins_with("Road steps to village 1")), "with its road steps to each village")
+	var labels := ui.inspector.tile_box.get_children()
+	ui.show_hover(ed.hover)
+	ui.show_hover(Vector2i(-1, -1))
+	check(
+			ui.inspector.tile_box.get_children() == labels
+			and labels.all(func(l: Label) -> bool: return not l.visible),
+			"off the map it shows nothing, and the labels stay for the next tile")
+	ui.show_hover(v0 + Vector2i(0, 4))
+	check(
+			ui.inspector.tile_box.get_children() == labels
+			and labels.all(func(l: Label) -> bool: return l.visible and l.text != ""),
+			"back on the road, the same labels show it again")
 
 
 ## One change shows the selection's entries once, right away, and leaves the

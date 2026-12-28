@@ -24,11 +24,15 @@ var _water: Dictionary = {}
 ## The layer switches by their key in MapEditor.layers.
 var _layer_toggles: Dictionary[String, CheckBox] = {}
 var _flow_button: Button
+## The notes' labels under the hovered tile's words, reused from tile to tile (hidden: not needed for this one).
+var _note_labels: Array[Label] = []
 
 ## The selection: what it is and its fields.
 @onready var selection: VBoxContainer = %Selection
 ## The tile under the pointer.
 @onready var tile_box: VBoxContainer = %TileBox
+@onready var tile_title: Label = %TileTitle
+@onready var tile_words: Label = %TileWords
 @onready var layers: GridContainer = %Layers
 @onready var problems_title: Label = %ProblemsTitle
 @onready var problems: VBoxContainer = %Problems
@@ -103,7 +107,10 @@ func show_selection() -> void:
 	var sel := editor.selected
 	match str(sel.get("type", "")):
 		"tile":
-			_tile_details(selection, sel["tile"])
+			var t: Vector2i = sel["tile"]
+			selection.add_child(make_label(tile_text(t), &"EditorSmallLabel"))
+			for note in _tile_notes(t):
+				selection.add_child(make_label(note, &"SmallMutedLabel"))
 		"object":
 			_object_info(int(sel["index"]))
 		"village":
@@ -114,18 +121,28 @@ func show_selection() -> void:
 			selection.add_child(make_label("Nothing selected: open the File tab and click a tile, object or village.", &"SmallMutedLabel"))
 
 
-## The tile under the pointer (with a finger: the last one tapped).
-func show_tile(t: Vector2i) -> void:
-	clear(tile_box)
-	if editor.map == null or not editor.map.in_bounds(t):
-		return
-	tile_box.add_child(make_label("Last tapped" if Layout.touch else "Under the pointer", &"EditorGoldLabel"))
-	_tile_details(tile_box, t)
+## The tile under the pointer (with a finger: the last one tapped); `words`:
+## its tile_text (off the map: "", nothing is shown). Runs on every tile the
+## pointer crosses, so it fills the labels that are there.
+func show_tile(t: Vector2i, words: String) -> void:
+	var on_map := words != ""
+	tile_title.visible = on_map
+	tile_title.text = "Last tapped" if Layout.touch else "Under the pointer"
+	tile_words.visible = on_map
+	tile_words.text = words
+	var notes := _tile_notes(t) if on_map else PackedStringArray()
+	while _note_labels.size() < notes.size():
+		var l := make_label("", &"SmallMutedLabel")
+		tile_box.add_child(l)
+		_note_labels.append(l)
+	for i in _note_labels.size():
+		_note_labels[i].visible = i < notes.size()
+		_note_labels[i].text = notes[i] if i < notes.size() else ""
 
 
-## Tile `t` in words, and its road steps to each village's gates, into `box`.
-func _tile_details(box: Control, t: Vector2i) -> void:
-	box.add_child(make_label(tile_text(t), &"EditorSmallLabel"))
+## The lines under tile `t`'s words: its road steps to each village's gates and its body of water.
+func _tile_notes(t: Vector2i) -> PackedStringArray:
+	var notes := PackedStringArray()
 	var m := editor.map
 	if _road_fields.size() != m.villages.size():
 		_road_fields.clear()
@@ -136,10 +153,11 @@ func _tile_details(box: Control, t: Vector2i) -> void:
 			continue
 		var d := _road_fields[i][m.index(t)]
 		if d < Pathing.UNREACHABLE:
-			box.add_child(make_label("Road steps to village %d: %d" % [i + 1, d], &"SmallMutedLabel"))
+			notes.append("Road steps to village %d: %d" % [i + 1, d])
 	var w := water_text(t)
 	if w != "":
-		box.add_child(make_label(w, &"SmallMutedLabel"))
+		notes.append(w)
+	return notes
 
 
 ## What tile `t` is, in words (the inspector, the status line).
