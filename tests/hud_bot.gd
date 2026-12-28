@@ -6,7 +6,8 @@ extends "res://tests/bot_base.gd"
 ## (pixels, tapping through, see-through), floating icons, Space, the "no
 ## builder" and food-shortage warnings, every hotkey
 ## (docs/ui-design.md §10-11; F1 lists them) and the
-## tactical map (M, §12); a HUD not yet set up doesn't process.
+## tactical map (M, §12); a HUD not yet set up doesn't process; a popup that
+## leaves the tree and comes back is on the popup stack again.
 ## Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/hud_bot.tscn
 ## Exits 0 when every check passes.
@@ -16,6 +17,7 @@ const SEED := 777
 
 func _run() -> void:
 	_test_unset_hud()
+	_test_popup_stack()
 	game = load("res://scenes/main.tscn").instantiate()
 	game.map_seed = SEED
 	game.disable_fog = true
@@ -50,6 +52,32 @@ func _test_unset_hud() -> void:
 	add_child(bare)
 	check(not bare.is_processing(), "a HUD not yet set up doesn't process")
 	bare.free()
+
+
+## A registered popup that leaves the tree is off the stack, whatever happens
+## to it out there, and one that comes back is a popup again.
+func _test_popup_stack() -> void:
+	var first := Control.new()
+	var second := Control.new()
+	for c: Control in [first, second]:
+		add_child(c)
+		PopupStack.register(c, c.hide)
+	check(PopupStack.top() == second, "the popup registered last is the newest")
+	remove_child(second)
+	second.hide()
+	second.show()
+	check(PopupStack.top() == first, "a popup out of the tree is not on the stack")
+	add_child(second)
+	check(PopupStack.top() == second, "back in the tree, it is the newest popup again")
+	check(PopupStack.close_top() and not second.visible, "and the stack closes it")
+	second.show()
+	check(PopupStack.close_top() and not second.visible, "shown again, the stack closes it again")
+	check(PopupStack.close_top() and not first.visible, "then the one under it")
+	check(not PopupStack.close_top(), "no popup open: nothing to close")
+	second.show()
+	second.free()
+	first.free()
+	check(PopupStack.top() == null, "a freed popup is off the stack")
 
 
 # --- icons and the Army tab ---------------------------------------------------------------------

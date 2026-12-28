@@ -14,24 +14,24 @@ var _stack: Array[int] = []
 var _close: Dictionary[int, Callable] = {}
 
 
-## `c` counts as a popup from now on: shown, it goes on top of the stack;
-## close_top() calls `close` while it is the newest one open.
+## `c` counts as a popup from now on, whenever it is in the tree: shown, it
+## goes on top of the stack; close_top() calls `close` while it is the newest
+## one open. Call it once per control: one that leaves the tree and comes back
+## joins again by itself.
 func register(c: Control, close: Callable) -> void:
 	var id := c.get_instance_id()
-	_close[id] = close
 	c.visibility_changed.connect(_on_visibility_changed.bind(id))
-	c.tree_exiting.connect(_forget.bind(id), CONNECT_ONE_SHOT)
-	if c.visible:
-		_stack.append(id)
+	c.tree_entered.connect(_join.bind(c, close))
+	c.tree_exiting.connect(_forget.bind(id))
+	if c.is_inside_tree():
+		_join(c, close)
 
 
 ## The newest open popup, or null.
 func top() -> Control:
 	for i in range(_stack.size() - 1, -1, -1):
 		var c := instance_from_id(_stack[i]) as Control
-		if c == null:
-			_stack.remove_at(i)
-		elif c.is_visible_in_tree():
+		if c and c.is_visible_in_tree():
 			return c
 	return null
 
@@ -45,14 +45,24 @@ func close_top() -> bool:
 	return true
 
 
-func _on_visibility_changed(id: int) -> void:
-	_stack.erase(id)
-	var c := instance_from_id(id) as Control
-	if c and c.visible:
+func _join(c: Control, close: Callable) -> void:
+	var id := c.get_instance_id()
+	_close[id] = close
+	if c.visible:
 		_stack.append(id)
-		opened.emit(c)
 
 
 func _forget(id: int) -> void:
 	_stack.erase(id)
 	_close.erase(id)
+
+
+func _on_visibility_changed(id: int) -> void:
+	# out of the tree: _join looks at it when it comes back
+	if not _close.has(id):
+		return
+	_stack.erase(id)
+	var c := instance_from_id(id) as Control
+	if c and c.visible:
+		_stack.append(id)
+		opened.emit(c)
