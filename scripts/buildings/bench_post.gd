@@ -28,6 +28,8 @@ func _process(delta: float) -> void:
 	if _scan > 0.0:
 		return
 	_scan = 0.3
+	if units().is_empty():
+		return
 	var farm: Larder = null
 	if not enemy_near():
 		farm = _farm_with_rats()
@@ -106,19 +108,24 @@ func bench_point(unit: MilitaryUnit) -> Vector2:
 ## An enemy the bench can fight within the activation range? (Soldiers
 ## guarding a farm drop it for this.)
 func enemy_near() -> bool:
+	var here := units()
+	if here.is_empty():
+		return false
 	var c := act_center()
 	var r := activation_range()
-	var no_flyers := not units().any(func(u: MilitaryUnit) -> bool: return u.hits_flyers())
-	var only_melee := units().all(func(u: MilitaryUnit) -> bool: return u.role() == MilitaryData.Role.MELEE)
+	var no_flyers := not here.any(func(u: MilitaryUnit) -> bool: return u.hits_flyers())
+	var only_melee := here.all(func(u: MilitaryUnit) -> bool: return u.role() == MilitaryData.Role.MELEE)
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
+		# The cheapest test, and the one most enemies fail, comes first.
+		if e.grid_pos.distance_to(c) > r:
+			continue
 		if not e.targetable() or (e.flies() and no_flyers):
 			continue  # (only melee on the benches, no halberdier: they can't go for flyers)
-		if not units().any(func(u: MilitaryUnit) -> bool: return u.can_face(e)):
+		if not here.any(func(u: MilitaryUnit) -> bool: return u.can_face(e)):
 			continue  # (a ghost: nothing on the benches can hurt it)
-		if only_melee and not e.melee_ok(c):
-			continue  # (out in deep water, or a siren in the water: blades can't reach it)
-		if e.grid_pos.distance_to(c) <= r:
+		# Out in deep water, or a siren in the water: blades can't reach it.
+		if not only_melee or e.melee_ok(c):
 			return true
 	return false
 

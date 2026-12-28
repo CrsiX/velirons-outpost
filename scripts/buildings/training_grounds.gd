@@ -8,6 +8,8 @@ extends MilitaryPost
 ## The hero currently training here (null if none).
 var trainee_hero: Hero = null
 var _site_sprite: Sprite2D
+## The training bar's fill at the last redraw for it (_training_share).
+var _share_shown := -1.0
 
 
 func _build_visuals() -> void:
@@ -56,7 +58,11 @@ func is_ready_for_training() -> bool:
 func _process(_delta: float) -> void:
 	if trainee_hero != null and not is_instance_valid(trainee_hero):
 		trainee_hero = null
-	queue_redraw()
+	# Compared, not signalled: level, difficulty, Drill and a co-op snapshot move it too.
+	var share := _training_share()
+	if share != _share_shown:
+		_share_shown = share
+		queue_redraw()
 
 
 func info() -> Dictionary:
@@ -91,12 +97,23 @@ func _bar_y() -> float:
 
 func _draw() -> void:
 	super._draw()
-	var u := trainable_unit()
-	if u == null:
+	var share := _training_share()
+	if share < 0.0:
 		return
 	# Purple bar: the unit's progress towards its next level through training.
 	var w := 90.0
 	var r := Rect2(-w / 2.0, -74.0, w, 7.0)
 	draw_rect(r.grow(2.0), Color("15110d"))
 	draw_rect(r, Color("2a1e3a"))
-	draw_rect(Rect2(r.position, Vector2(w * clampf(u.train_xp / maxf(u.train_xp_needed(), 1.0), 0.0, 1.0), r.size.y)), Color("b07cff"))
+	draw_rect(Rect2(r.position, Vector2(w * share, r.size.y)), Color("b07cff"))
+
+
+## The unit's progress towards its next level (0..1), or below 0 with nobody to train.
+func _training_share() -> float:
+	var u := trainable_unit()
+	if u == null:
+		return -1.0
+	# Without XP the need, a sum over the advancements, doesn't matter.
+	if u.train_xp <= 0.0:
+		return 0.0
+	return clampf(u.train_xp / maxf(u.train_xp_needed(), 1.0), 0.0, 1.0)

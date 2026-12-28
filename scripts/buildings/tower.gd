@@ -21,6 +21,11 @@ var targeting: StringName = &"default"
 var _recoil_tween: Tween
 
 
+## Only a manned tower processes; from then on refresh() keeps it so.
+func _ready() -> void:
+	set_process(garrison != null)
+
+
 func _art() -> String:
 	var base := building_data().art
 	return material_art(base if level == 1 else "%s_%d" % [base, level])
@@ -126,6 +131,10 @@ func refresh() -> void:
 		UnitFx.show_unit(_unit_sprite, garrison.kind)
 		_unit_sprite.position = _unit_spot()
 		_spell_glow.position = _unit_sprite.position + Vector2(0, -36)
+	else:
+		_spell_glow.visible = false
+	# Whatever changes who mans it (set_slot, a co-op client's snapshot) refreshes it.
+	set_process(garrison != null)
 	queue_redraw()
 
 
@@ -168,9 +177,9 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	if game.is_client:  # the host runs the unit; we only show the witch's glow
-		_glow_t += delta
-		_spell_glow.visible = enchanted > 0.0 and garrison != null
-		_spell_glow.modulate.a = 0.6 + 0.3 * sin(_glow_t * 10.0)
+		_spell_glow.visible = is_enchanted()
+		if _spell_glow.visible:
+			_pulse_glow(delta)
 		return
 	if enchanted > 0.0:
 		if garrison != null:
@@ -178,9 +187,8 @@ func _process(delta: float) -> void:
 			game.stats.count(village, Stats.WITCH_DISABLED_S, off)
 			game.stats.count(village, Stats.WITCH_DISABLED_S + "." + garrison.kind, off)
 		enchanted -= delta
-		_glow_t += delta
-		_spell_glow.modulate.a = 0.6 + 0.3 * sin(_glow_t * 10.0)
-		_spell_glow.visible = enchanted > 0.0 and garrison != null
+		_pulse_glow(delta)
+		_spell_glow.visible = is_enchanted()
 		return  # an enchanted unit neither shoots nor summons
 	if working() and garrison != null:
 		garrison.behavior.tick(self, garrison, delta)
@@ -199,6 +207,11 @@ func enchant(seconds: float) -> void:
 
 func is_enchanted() -> bool:
 	return enchanted > 0.0 and garrison != null
+
+
+func _pulse_glow(delta: float) -> void:
+	_glow_t += delta
+	_spell_glow.modulate.a = 0.6 + 0.3 * sin(_glow_t * 10.0)
 
 
 # --- helpers for behaviors -------------------------------------------------------

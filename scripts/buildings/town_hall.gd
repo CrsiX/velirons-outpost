@@ -24,12 +24,13 @@ const RESEARCH_COLOR := Color("f2c53d")
 var bench: HallBench
 ## The villager living here (Hall quarters), or null.
 var resident: Civilian = null
-## Whether the research bar was drawn last frame (one redraw more to clear it).
-var _research_shown := false
+## The research bar's fill at the last redraw for it (own_bar_fraction).
+var _research_shown := -1.0
 
 
 ## Its bench, on the front (bottom-right) tile. An ownerless hall has none.
 ## A co-op client's gets its id from the host (Replicator), never its own.
+## Unlike other towers the hall always processes, for its research bar.
 func _ready() -> void:
 	if bench != null or village == null:
 		return
@@ -266,14 +267,14 @@ func own_bar_color() -> Color:
 	return RESEARCH_COLOR
 
 
-## Redrawn every frame while research runs (on a co-op client too, from the
-## host's snapshots), and once more when it stops, so the bar goes.
+## Redrawn whenever the research bar's fill changes (on a co-op client too, from
+## the host's snapshots), and once more when it stops, so the bar goes.
 func _process(delta: float) -> void:
 	super._process(delta)
-	var researching := own_bar_fraction() >= 0.0
-	if researching or _research_shown:
+	var fraction := own_bar_fraction()
+	if fraction != _research_shown:
+		_research_shown = fraction
 		queue_redraw()
-	_research_shown = researching
 
 
 func _bar_y() -> float:

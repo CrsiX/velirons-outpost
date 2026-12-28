@@ -2185,6 +2185,20 @@ func _test_hero(far: Vector2i) -> void:
 	hero.xp = 0
 	await wait(1.0)
 	check("no XP left" in hero.status() and hero.training_at == grounds, "with no XP left she waits at the grounds")
+	# Its bar is redrawn when it moves, not every frame.
+	var draws: Array[int] = [0]
+	var count_draw := func() -> void: draws[0] += 1
+	grounds.draw.connect(count_draw)
+	await frames(10)
+	var idle_draws := draws[0]
+	archer.train_xp += 1.0
+	await frames(3)
+	check(
+			idle_draws == 0 and draws[0] == 1,
+			"the grounds redraw once for new XP, not while nothing changes (%d, %d)" % [idle_draws, draws[0]],
+	)
+	archer.train_xp -= 1.0
+	grounds.draw.disconnect(count_draw)
 	while archer.can_train():
 		archer.level += 1
 	await wait(0.5)

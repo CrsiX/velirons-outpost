@@ -321,9 +321,12 @@ func _test_barracks() -> void:
 	ar.out = false
 	check(game.command("swap_units", {"unit": tw_ar.nid, "other": ar.nid})["ok"], "an archer on a tower and one in the barracks swap posts")
 	check(tw_ar.state == MilitaryUnit.State.MARCHING and ar.state == MilitaryUnit.State.MARCHING and tower.garrison == null and barracks.slots[1] == null, "both leave their posts at once")
+	check(not tower.is_processing(), "the tower left unmanned doesn't process")
 	check(tower.incoming == ar and barracks.incoming_slots[1] == tw_ar and tw_ar.slot == 1 and ar.slot == 0, "each heads for the other's slot")
 	var swapped := await wait_until(func() -> bool: return tower.garrison == ar and barracks.slots[1] == tw_ar, 60.0)
 	check(swapped and ar.state == MilitaryUnit.State.STATIONED and tw_ar.state == MilitaryUnit.State.STATIONED and barracks.slots[0] == sb, "they take up each other's posts")
+	check(tower.is_processing(), "manned again, the tower processes")
+	await _test_client_glow(tower)
 	check(game.army.swap(ar, tw_ar), "and swap back")
 	await wait_until(func() -> bool: return tower.garrison == tw_ar and barracks.slots[1] == ar, 60.0)
 	# Out of range: nobody moves.
@@ -335,6 +338,32 @@ func _test_barracks() -> void:
 	game.army.unstation(ar)
 	check(barracks.slots[1] == null and barracks.slots[0] == sb, "withdrawing frees just that bench")
 	await wait_until(func() -> bool: return ar.state == MilitaryUnit.State.RESERVE, 60.0)
+
+
+## On a co-op client, where snapshots write the tower's state and refresh it:
+## the witch's glow shows while its unit is bewitched, and goes when that leaves.
+func _test_client_glow(tower: Tower) -> void:
+	var unit := tower.garrison
+	var plain := tower.pick_sprites().size()
+	game.is_client = true
+	tower.enchanted = 1.0
+	tower.refresh()
+	await frames(2)
+	var lit := tower.pick_sprites().size()
+	tower.enchanted = 0.0
+	tower.garrison = null
+	tower.refresh()
+	await frames(2)
+	# Its unit's figure is gone too.
+	var left := tower.pick_sprites().size()
+	tower.garrison = unit
+	tower.refresh()
+	game.is_client = false
+	await frames(2)
+	check(
+			lit == plain + 1 and left == plain - 1 and tower.pick_sprites().size() == plain,
+			"a co-op client's tower glows while bewitched, not once its unit left (%d, %d, %d)" % [plain, lit, left],
+	)
 
 
 # --- HP, downing, reviving, healing -------------------------------------------------------
