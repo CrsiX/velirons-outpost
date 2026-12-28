@@ -169,6 +169,15 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   spot. The balance bot scores a farm spot by fertility and fresh water (`farm_yield_weight`)
   and adds farms while its farms' `Farm.rate()` × `farm_efficiency` falls short of the upkeep.
   `MapChecks` refuses two village centres in one slice (an error, now rather than in 5c).
+- **Decided (step 2g):** the old fields (terrain, zones, props, decor, crossings, beaches,
+  volcanoes, `village_layout`, `water_spawns`, the villages' `home_spawns`, `village_links`) and
+  their queries leave MapData for `LegacyMap`, a MapData subclass: the generator, MapJson's
+  format 1-8 reader and format 8 writer, the editor (until 5a), `MapChecks` and `MapTidy` (until
+  5c) and the map tools work on one; the game only ever holds a plain MapData. The game's checks
+  of a map file run on that file's LegacyMap. A felled tree removes only the plant (ground and
+  variant stay). The packed map carries the model, so `SaveGame.FORMAT` and `Net.PROTOCOL` went
+  up (older saves refused) and the title maps were rebaked. `for_game` keeps the map's ids. So
+  step 11 (LegacyMap removed) can't come before the new generator writes the layers itself.
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config or in their table, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
@@ -206,50 +215,56 @@ Working notes for each step:
   value back (a plant's ground list, a chop time, an art at a variant index), never re-runs the
   function under test to get the expected value, and never checks a tautology
   (`count() == ids().size()`).
-- **The layers are made** by the generator, a map file, `from_bytes` and the editor's blank
-  map; the game's own changes to the old fields write them too (`LegacyMap.refresh_tile`:
-  `World.remove_tree`, `World.clear_decor`; the game has no other mutator of them). The map
-  editor paints the old fields (5a) and fills the layers again from them after every edit,
-  stroke step and undo (`LegacyMap.fill` in `MapEditor._derive` and `_stroke_apply`), since its
-  views draw the layers; the editor's tools and checks, the generator and the map tools read the
-  old fields (`get_terrain`, `is_road`, `is_forest`, `zone`, the props..., and for moving
-  `MapData.terrain_passable`, `terrain_water`, `terrain_deep`, `terrain_deep_water` and
-  `Pathing.label_water(m, true)`) until 2g / 5a; the old crossings' arts are written but no
-  longer drawn. Game code and every drawing read the layers (`MapLooks`: the game's and the
-  editor's views, `MapPlan`, `tools/map_shot`), and their spawns (`MapData.spawns`:
-  `land_spawns`, a village's by its slice, and `spawn_tiles`) and the villages'
-  `buildings` (`World._spawn_village`, `ScenarioRunner.hall_error`), and a farm's soil and
-  yield (`Farm.fertility`, `soil_error`, `water_bonus`). For balance comparisons across 2d: the balance bot's tree count near a spot
+- **The layers are made** by a LegacyMap (`fill`: the generator's map, a map file of format 1-8,
+  the editor's map) and carried by the packed map (`to_bytes` / `from_bytes`: saves, co-op, the
+  baked title maps, `LegacyMap.to_map` and `for_game`, which give the game a plain MapData).
+  The game changes only the layers: a felled tree loses its plant (`World.remove_tree`; ground
+  and variant stay), a cleared decoration its decoration and a low plant drawn as a sprite
+  (`World.clear_decor`). The map editor paints a LegacyMap's old fields (5a) and fills the
+  layers again from them after every edit, stroke step and undo (`LegacyMap.fill` in
+  `MapEditor._derive` and `_stroke_apply`; its undo keeps `LegacyMap.pack_old`, read back by
+  `unpack_old`), since its views draw the layers; the editor's tools, `MapChecks`, `MapTidy`, the
+  generator and the map tools read the old fields (`get_terrain`, `is_road`, `zone`, the
+  props..., and for moving `terrain_passable`, `terrain_water`, `terrain_deep`,
+  `terrain_deep_water` and `LegacyMap.label_water`) until 5a / 5c; the old crossings' arts are
+  written but not drawn. Game code, the bots' reads of a running game and every drawing read
+  the layers (`MapLooks`: the game's and the editor's views, `MapPlan`, `tools/map_shot`; the
+  plan and map_shot take the pieces' tiles from the villages' `buildings`, `MapPlan.piece_tiles`),
+  and their spawns (`MapData.spawns`: `land_spawns`, a village's by its slice, and
+  `spawn_tiles`) and the villages' `buildings` (`World._spawn_village`,
+  `ScenarioRunner.hall_error`), and a farm's soil and yield (`Farm.fertility`, `soil_error`,
+  `water_bonus`). For balance comparisons across 2d: the balance bot's tree count near a spot
   (`BalanceEconomy._trees_near`) no longer reads a wrapped tile of the map for a tile off its
   edge, so its camp scores at the map's edge changed slightly.
-  `MapData.from_bytes(bytes, false)` skips the layers where nothing reads them (`SaveGame.check`;
-  the editor's undo, which fills them in `_derive`). `MapData.fords` and `bridge_grounds` (a
-  bridge's look) are derived from the road, fluid and ground layers (`derive_crossings`, run by
-  `LegacyMap.fill`). `LegacyMap.fill_lists` (run by `fill`, and by `for_game` after it reorders
-  the villages) makes `MapData.spawns`, the villages' `buildings` (anchored at their top-left
-  `position`) and the ids (objects index + 1, buildings after them) from the old fields;
-  objects hold `position` (top-left) in memory, format 8 files keep their `tile` (the game's
-  anchor, `MapData.anchor_of`). `MapData.played` is set where villages are made (the
-  generator's `GenVillages`, `derive`, `for_game`, `from_bytes`); `in_village`, `village_at`,
-  `is_village_path`, `gates`, `land_spawns` and the pathing's village fields count only the
-  played villages. `MapData.edge_spawns` is gone (the generator collects its spawns into the
-  villages' `home_spawns`; the editor's checks and `tools/make_scenario_map` read those), and so
-  are `near_crater` and the ring's building rule; the generator's own distance from a crater
-  is `GenContext.near_crater` (`Config.VOLCANO_CLEARANCE`). The packed map no longer carries
-  `edge_spawns` and its objects hold `position`, so `SaveGame.FORMAT` went up (older saves are
-  refused; they would stop at 4a anyway). Water spawns are read in row order now (a map's
-  `water_spawns` list order before), so a seed may pick another of the same water spawns.
-- **For 4a, ids:** `LegacyMap.fill_lists` numbers every id from scratch on each fill and
-  `for_game`, and the loot sacks sit in `map.objects`, so ids shift after a save and load; a
-  co-op client's `add_dropped_loot` takes `next_map_id()` without appending, so its ids differ
+  The packed map holds the layers (`MapData.PACKED_LAYERS`) and the lists (`PACKED_KEYS`;
+  `meta` always); `from_bytes` refuses broken bytes, a missing or mistyped key, a size past the
+  largest `Config.MAP_SIZES`, a layer not of the map's size and a kind index past its table.
+  `MapData.fords` and `bridge_grounds` (a bridge's look) are derived from the road, fluid and
+  ground layers (`derive_crossings`, run by `LegacyMap.fill` and `from_bytes`).
+  `LegacyMap.fill_lists` (run by `fill`) makes `MapData.spawns`, the villages' `buildings`
+  (anchored at their top-left `position`) and the ids (objects index + 1, buildings after them)
+  from the old fields; objects hold `position` (top-left) in memory, format 8 files keep their
+  `tile` (the game's anchor, `MapData.anchor_of`). `for_game` keeps every id and building and
+  renumbers the slices to the villages' new order. `MapData.played` is set where villages are
+  made (the generator's `GenVillages`, `derive`, `for_game`, `from_bytes`); `in_village`,
+  `village_at`, `is_village_path`, `gates`, `land_spawns` and the pathing's village fields count
+  only the played villages. `MapData.edge_spawns` is gone (the generator collects its spawns into
+  the villages' `home_spawns`; the editor's checks and `tools/make_scenario_map` read those), and
+  so are `near_crater` and the ring's building rule; the generator's own distance from a crater
+  is `GenContext.near_crater` (`Config.VOLCANO_CLEARANCE`). Water spawns are read in row order
+  (a map's `water_spawns` list order before 2f), so a seed may pick another of the same water
+  spawns.
+- **For 4a, ids:** ids are kept on save and load and in `for_game` (the packed map carries
+  them; only `LegacyMap.fill_lists` numbers them, from scratch on each fill). A co-op client's
+  `add_dropped_loot` still takes `next_map_id()` without appending, so its sacks' ids differ
   from the host's. Harmless while nothing reads the ids, but 4a must read them from the map
   (saved and sent), never recompute them.
-- **For 4a / 2g, spawns' village:** a land spawn sends to the village of its slice
-  (`land_spawns`, `MapChecks.slice_spawns` and `village_of_slice`, the editor's overlay), but the
-  old field files it under one village's `home_spawns`: the generator under the last village of
+- **Spawns' village:** a land spawn sends to the village of its slice
+  (`land_spawns`, `MapChecks.slice_spawns` and `village_of_slice`, the editor's overlay), but a
+  LegacyMap files it under one village's `home_spawns`: the generator under the last village of
   its slice (village 0 if none), the editor's spawn tool under the first, and MapJson v8 writes
-  each spawn under the village that files it. Nothing reads the filing to send waves, so it is
-  harmless; when `MapData.spawns` replaces `home_spawns`, the filing goes with it.
+  each spawn under the village that files it. Nothing reads the filing to send waves (the
+  packed map leaves `home_spawns` out), so it is harmless; it goes with LegacyMap.
 - **Known noise, not regressions:** mapgen_bot prints `MAPGEN-FAIL coast p4 seed 40595 village 0
   has only 1 road links` (it predates this work; the bot still passes); some bots now and then
   print an ObjectDB leak warning at exit. If bots hang on parse errors after files were added or
@@ -262,15 +277,22 @@ Working notes for each step:
   variant, fluid kind + depth, structure + variant, road, decor + variant, slice), plus
   `spawns`, villages with `buildings` (id, kind, position, flip, material, upgrade,
   hp, construction) and objects (ids in the shared id space), the played villages first
-  (`played`; the rest abandoned). Today's `terrain`, `zones`,
-  `props`, `crossings`, `beaches`, `volcanoes`, `water_spawns`, villages' `home_spawns` and
-  `village_links` go; what code asked of them comes from queries on the layers.
-- **LegacyMap** (one module, `scripts/world/legacy_map.gd`) converts the old model into the
-  layers. The generator's last step and the reading of format 1-8 files use it, so a generated
-  map's content is what it is today. Until 2g it also runs in `MapData.from_bytes` (saves, co-op,
-  the baked title maps, `copy()`) and on the editor's blank map, so every map in play has its
-  layers; they are derived, never saved or sent. Its conversion tables (zone to ground, old arts
-  to kinds) are constants in it. It is removed in the last step, only with the user's approval.
+  (`played`; the rest abandoned). Its packed form (`to_bytes` / `from_bytes` until 4a / 4b:
+  saves, co-op, the baked title maps, a plain map's copy) holds the layers and lists, never the
+  old fields. The old fields are not MapData's; what game code asked of them comes from queries
+  on the layers.
+- **LegacyMap** (`class_name LegacyMap extends MapData`, `scripts/world/legacy_map.gd`) holds
+  the old fields (`terrain`, `zones`, `props`, `decor`, `crossings`, `beaches`, `volcanoes`,
+  `village_layout`, `water_spawns`, villages' `home_spawns`, `village_links`), the `Terrain`
+  enum and their queries (`get_terrain`, `zone`, `terrain_passable`, `village_pieces`, `derive`,
+  `label_water`, ...), and converts them into the layers and lists (`fill`, `fill_lists`;
+  §15.2). `MapGenerator.generate` returns one, filled (`generate_async` a plain MapData);
+  MapJson reads format 1-8 into one and writes format 8 from one; the editor, `MapChecks`,
+  `MapTidy` and the map tools work on one (`copy()`; the editor's undo `pack_old` /
+  `unpack_old`). The game gets `to_map()` (or `for_game`), a plain MapData, and never holds a
+  LegacyMap. Its conversion tables (zone to ground, old arts to kinds) are constants in it. It
+  is removed in the last step, only with the user's approval, after the new generator writes
+  the layers itself.
 - **Layer storage (2a):** `MapData.levels`, `grounds` / `ground_variants`, `plants` /
   `plant_stages` / `plant_variants`, `fluids` / `fluid_depths`, `structures` /
   `structure_variants`, `roads`, `decorations` / `decoration_variants`: one byte per tile, a
@@ -295,7 +317,8 @@ Working notes for each step:
   ground's art (the meadow); a mountain is its ground's mountain arts (or bare rock's,
   `GroundData.under_mountains`) over bare rock; a road takes `GroundData.road_art` (a pass's
   art between mountains); plan colours are `GroundData.plan_color` and `FluidData`'s by depth.
-- **MapJson** writes v9 only; it reads v9, and 1-8 through LegacyMap until the last step.
+- **MapJson** reads format 1-8 into a LegacyMap (filled) and writes format 8 from one, until 3a
+  / 3c; then it writes v9 only, and reads v9, and 1-8 through LegacyMap until the last step.
 
 ## Steps
 
@@ -330,7 +353,8 @@ Model
 - 2f Spawns, structures of several tiles, villages' buildings with ids and objects' ids in the new structures.
 - 6e Fertility: farm yield and the placement highlight. Done before 2g, which needs it: it
   moves a farm's soil and yield off the old zones, which 2g removes.
-- 2g The old fields go; the generator writes them only into LegacyMap's input, never MapData.
+- 2g The old fields leave MapData for LegacyMap (a MapData subclass), which the generator, map
+  files of format 1-8, the editor and the map tools work on; the game holds a plain MapData.
 
 Format
 - 3a MapJson v9 writer (canonical).
@@ -383,7 +407,7 @@ Last steps
 
 ## Where the work stands
 
-Next step: **2g** (the old fields go). Start it only when the user says to go on.
+Next step: **3a** (MapJson v9 writer). Start it only when the user says to go on.
 
 Open, for 5a: what painting or repainting does for a kind whose every variant is named (the
 flower field: `PlantData.plain_variants()` is empty).
@@ -453,3 +477,11 @@ places it.
   fertility in the farm's panel; `ZoneData.farm_bonus` / `no_farms` and `MapData.is_desert`
   gone; the balance bot's farm score and farm count by yield (`farm_yield_weight`);
   `MapChecks` refuses two villages in one slice.
+- 2g The old fields leave MapData: bots read a running game's map through the layers
+  (`MapData.all_buildings`, `all_tiles`; `MapPlan.piece_tiles`); the packed map carries the
+  model (`MapData.PACKED_LAYERS`, `PACKED_KEYS`, `packed_lists` / `unpack_lists`, `pack` /
+  `unpack`, with its refusals), `for_game` keeps ids and buildings; a felled tree removes only
+  its plant, `refresh_tile` gone; `LegacyMap extends MapData` with the old fields, `Terrain`,
+  their queries, `to_map`, `copy`, `pack_old` / `unpack_old`, `label_water`
+  (`Pathing.label_water_by`); `MapData.copy` gone; `SaveGame.FORMAT` 15, `Net.PROTOCOL` 7; title
+  maps rebaked.

@@ -168,7 +168,7 @@ a good map can be played again.
 | Hero | Explore: claims first, then loots unguarded treasures and dropped loot, then explores |
 | Villagers / units | miner and the three locked units are unlocked globally |
 | Fog, HUD | objects stay hidden until explored; no markers or hover hints; each object has a tap panel |
-| Net | `MapData.to_bytes` carries zones and objects; object states, unlocks, relics, dropped loot and mine assignments are replicated |
+| Net | `MapData.to_bytes` carries the layers, the villages with their buildings, the spawns and the objects; object states, unlocks, relics, dropped loot and mine assignments are replicated |
 
 ## 16. Decisions
 

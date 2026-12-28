@@ -295,7 +295,9 @@ unit names a village the body doesn't have (each is restored into its village by
 so is a file whose header length runs past its end or whose body claims more than `Config.SAVE_BODY_MAX`
 unpacked: both lengths are read from the file, so they are checked before anything that size
 is made, and a damaged file fails as broken instead of asking for gigabytes. The packed map
-inside a body, which the co-op host also sends to clients, is bounded the same way
+inside a body (the map model's layers and lists), which the co-op host also sends to clients,
+is bounded the same way and refused when a part is missing or of the wrong type, its size is
+past the largest map, a layer is not of the map's size or a kind is past its table
 (`MapData.from_bytes` gives null): a body whose map doesn't unpack is a broken file, and a
 client whose map from the host arrives broken leaves the session rather than make up a map of
 its own. What it holds is checked as well, so a broken one is refused with an error naming

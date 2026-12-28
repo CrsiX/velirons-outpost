@@ -221,9 +221,11 @@ stroke (a drag counts as one).
 
 ### 4.4 Undo / redo
 
-- A stack of the map's packed bytes (`MapData.to_bytes`, compressed) from
-  before each edit (a whole stroke is one); undo / redo swap them in and only
-  the tiles that differ are drawn again. Limit: `EDITOR_UNDO_STEPS`. Undo
+- A stack of the map's packed bytes (its old fields and lists,
+  `LegacyMap.pack_old`, compressed) from before each edit (a whole stroke is
+  one); undo / redo swap them in (`LegacyMap.unpack_old`, then what is
+  derived, §5.2, and the layers, `LegacyMap.fill`) and only the tiles that
+  differ are drawn again. Limit: `EDITOR_UNDO_STEPS`. Undo
   survives Play and back (the session, §8.1).
 - Every change to the map goes through `MapEditor.edit` (a stroke's end
   through its `_after_edit`), the properties dialog's too: one path for undo,
@@ -262,7 +264,7 @@ A file that breaks the *format* is a different matter: it is refused on import
 ### 5.2 Derived data (never stored, rebuilt on load)
 
 - Per village: its bounding box and its gates; the pieces with their owner
-  (`MapData.village_rect`, `gates`, `village_layout`); slice centres; each object's slice (from
+  (`MapData.village_rect`, `gates`, `LegacyMap.village_layout`); slice centres; each object's slice (from
   its tile); the art of objects whose art follows from their fields (§6.2).
   Storing these would only let them disagree with what they derive from.
   The editor derives them again after every edit and undo / redo, and during
