@@ -818,7 +818,8 @@ func _drop_stationed(unit: MilitaryUnit, screen_pos: Vector2) -> void:
 		command("withdraw_unit", {"unit": unit.nid})
 		deselect()
 		return
-	var partner := swap_partner(unit, screen_pos)
+	var drop := _drop_at(unit, screen_pos)
+	var partner := drop.partner
 	if partner != null:
 		events.debug("drag %s from %s onto %s on %s (swap)" % [unit.label(), from.label(), partner.label(), partner.post.label()])
 		var swapped := "The %s and the %s swap places" % [unit.display_name().to_lower(), partner.display_name().to_lower()]
@@ -826,7 +827,7 @@ func _drop_stationed(unit: MilitaryUnit, screen_pos: Vector2) -> void:
 		command("swap_units", {"unit": unit.nid, "other": partner.nid}, func(r: Dictionary) -> void:
 			hud.toast(swapped if r["ok"] else str(r["error"]), UiTheme.GOLD if r["ok"] else UiTheme.BAD))
 		return
-	var target := drop_target(unit, screen_pos)
+	var target := drop.target
 	if target != null:
 		events.debug("drag %s from %s to %s" % [unit.label(), from.label(), target.label()])
 		var moving := "The %s is on the move" % unit.display_name().to_lower()
@@ -842,42 +843,46 @@ func _drop_stationed(unit: MilitaryUnit, screen_pos: Vector2) -> void:
 		events.debug("drag %s from %s dropped on nothing: stays put" % [unit.label(), from.label()])
 
 
-## The post under `screen_pos` that `unit` could go to right now, or null.
-## Works for reserve units (station) and stationed ones (transfer).
-func drop_target(unit: MilitaryUnit, screen_pos: Vector2) -> MilitaryPost:
+## What dropping `unit` at `screen_pos` would do right now. A stationed unit swaps
+## with the one whose figure is under the pointer; else `unit` goes to the post
+## there (a reserve unit is stationed, a stationed one transferred); else, with
+## no free slot for it there, a stationed unit swaps with one on that post.
+func _drop_at(unit: MilitaryUnit, screen_pos: Vector2) -> DropResult:
+	var drop := DropResult.new()
 	if hud.is_over_ui(screen_pos):
-		return null
-	var p := world.pick_post(camera.screen_to_world(screen_pos)) as MilitaryPost
+		return drop
+	var stationed := unit.state == MilitaryUnit.State.STATIONED
+	var wp := camera.screen_to_world(screen_pos)
+	if stationed:
+		var under := world.pick_unit(wp)
+		if under != null and army.swap_error(unit, under) == "":
+			drop.partner = under
+			return drop
+	var p := world.pick_post(wp) as MilitaryPost
 	if p == null:
-		return null
-	p = post_for(unit, p) as MilitaryPost  # (the town hall: its tower post, else its bench)
-	return p if _drop_error(unit, p) == "" else null
+		return drop
+	# The town hall: its tower post, else its bench.
+	var target := post_for(unit, p) as MilitaryPost
+	if _drop_error(unit, target) == "":
+		drop.target = target
+	elif stationed:
+		drop.partner = _nearest_partner(unit, p, wp)
+	return drop
 
 
 func _drop_error(unit: MilitaryUnit, p: MilitaryPost) -> String:
 	return army.transfer_error(unit, p) if unit.state == MilitaryUnit.State.STATIONED else army.station_error(unit, p)
 
 
-## The stationed unit that the stationed `unit`, dropped at `screen_pos`,
-## would swap posts with, or null: the one whose figure is under the pointer;
-## else, on a post under the pointer with no free slot for `unit`, the one
-## there whose figure is nearest the pointer.
-func swap_partner(unit: MilitaryUnit, screen_pos: Vector2) -> MilitaryUnit:
-	if unit.state != MilitaryUnit.State.STATIONED or hud.is_over_ui(screen_pos):
-		return null
-	var wp := camera.screen_to_world(screen_pos)
-	var b := world.pick_unit(wp)
-	if b != null and b != unit and army.swap_error(unit, b) == "":
-		return b
-	var p := world.pick_post(wp) as MilitaryPost
-	if p == null or p == unit.post or drop_target(unit, screen_pos) != null:
-		return null
+## The unit on `p` that the stationed `unit` could swap posts with whose figure
+## is nearest `world_pos`, or null.
+func _nearest_partner(unit: MilitaryUnit, p: MilitaryPost, world_pos: Vector2) -> MilitaryUnit:
 	var best: MilitaryUnit = null
 	var best_d := INF
 	for o in p.units():
 		var r := p.unit_rect(o)
 		if r.has_area() and army.swap_error(unit, o) == "":
-			var d := (p.position + r.get_center()).distance_to(wp)
+			var d := (p.position + r.get_center()).distance_to(world_pos)
 			if d < best_d:
 				best = o
 				best_d = d
@@ -915,12 +920,15 @@ func _figure_pos(unit: MilitaryUnit) -> Vector2:
 func preview_drag(unit: MilitaryUnit, screen_pos: Vector2) -> void:
 	var stationed := unit.state == MilitaryUnit.State.STATIONED
 	var targets: Array[Vector2i] = []
+	var can_swap := func(o: MilitaryUnit) -> bool: return army.swap_error(unit, o) == ""
+	# Worked out anew each time: slots, sorties, buildings and paths all change during a drag.
 	for p in world.military_posts():
-		if _drop_error(unit, p) == "" or (stationed and p.units().any(func(o: MilitaryUnit) -> bool: return army.swap_error(unit, o) == "")):
+		if _drop_error(unit, p) == "" or (stationed and p.units().any(can_swap)):
 			targets.append_array(post_tiles(p))
 	var hover: Array[Vector2i] = []
-	var partner := swap_partner(unit, screen_pos)
-	var t := drop_target(unit, screen_pos) if partner == null else null
+	var drop := _drop_at(unit, screen_pos)
+	var partner := drop.partner
+	var t := drop.target
 	if partner:
 		hover = post_tiles(partner.post)
 	elif t:
@@ -1550,3 +1558,10 @@ func load_save(path: String) -> String:
 func _on_place_answered(r: Dictionary) -> void:
 	if not r["ok"]:
 		hud.toast(str(r["error"]), UiTheme.BAD)
+
+
+## What letting a dragged unit go would do (_drop_at): swap posts with
+## `partner`, or go to `target`; with neither, nothing.
+class DropResult:
+	var partner: MilitaryUnit
+	var target: MilitaryPost

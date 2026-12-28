@@ -343,7 +343,7 @@ under it.
     other's post (an archer on a tower and an acolyte in barracks can; a shield bearer in barracks
     and a healing mage on a tower can't), they are on different posts, neither is out on a sortie
     (its figure isn't on the bench then, so it can't be grabbed or dropped on) and a path joins
-    them. The partner (`Game.swap_partner`) is the unit whose figure is under the pointer; on a post
+    them. The partner (`Game._drop_at`) is the unit whose figure is under the pointer; on a post
     with no free slot, the nearest figure there. While a drop would swap, the single arrow becomes
     two curved arrows, one each way (`WorldOverlay._curved_arrow`), so swap and move look different
     before the drop. Arrows are drawn over the buildings with a dark rim so they read on stone.
