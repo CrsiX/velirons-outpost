@@ -5,7 +5,7 @@ extends RefCounted
 ## with their buildings and objects, fog, and which building occupies which
 ## tile. The game reads the layers (moving, building, trees, roads, a farm's
 ## soil; buildable_at, has_tree, ...; the map is drawn from them, MapLooks);
-## the packed map (to_bytes: saves, co-op, the baked title maps, copy()) holds
+## the packed map (to_bytes: saves, co-op, the baked title maps, copies) holds
 ## them. Every map the game plays is a plain MapData. The old fields (terrain,
 ## zones, props, ...), which the generator, a map file, the map editor and the
 ## map tools work on, are LegacyMap's, a MapData that fills its layers from
