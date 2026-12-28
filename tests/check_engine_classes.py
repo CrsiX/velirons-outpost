@@ -57,8 +57,8 @@ SKIP = {".godot", "__pycache__"}
 RESOURCE_TYPE = re.compile(r'\b(?:type|base_type)\s*=\s*&?"(\w+)"')
 
 
-def strip_gd(lines):
-    """Yields (line number, the line's code) with comments and strings blanked."""
+def strip_gd(lines, keep_strings=False):
+    """Yields (line number, the line's code) with comments and, unless kept, strings blanked."""
     quote = None  # the open string's delimiter, carried across lines for """
     for n, line in enumerate(lines, 1):
         out = []
@@ -67,6 +67,8 @@ def strip_gd(lines):
             c = line[i]
             if quote:
                 if c == "\\":
+                    if keep_strings:
+                        out.append(line[i:i + 2])
                     i += 2
                     continue
                 if line.startswith(quote, i):
@@ -74,6 +76,8 @@ def strip_gd(lines):
                     quote = None
                     out.append(" ")
                     continue
+                if keep_strings:
+                    out.append(c)
                 i += 1
                 continue
             if c == "#":

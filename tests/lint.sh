@@ -6,7 +6,8 @@
 # that every uid an [ext_resource] names is its target's own and every header
 # uid in Godot's standard spelling (tests/check_uid_refs.py),
 # that no game or tool script compares a kind or a civilian role with a
-# quoted id, that no group call passes a quoted group name, and that
+# quoted id, that no group call passes a quoted group name, that the game
+# refers to nothing in tools/ or tests/ (tests/check_shipped_refs.py), and that
 # nothing uses an engine class the stripped engine leaves out and the two files
 # in build_conf/ agree on what that is (tests/check_engine_classes.py).
 #
@@ -172,6 +173,11 @@ if grep -rnE --include='*.gd' "$group_re" "${paths[@]}" >&2; then
 	echo "a quoted group name in the calls above; use a Groups constant (gdscript-style.md, static typing)" >&2
 	rc=1
 fi
+
+# Classes and files of tools/ and tests/, which every export but Linux
+# leaves out: game code using one fails only there. (-B: the script imports the
+# other two checks, and would leave a __pycache__ in tests/.)
+python3 -B tests/check_shipped_refs.py || rc=1
 
 # Engine classes cut from the stripped engine (build_conf/): they fail only
 # there, so the local bots on the stock binary never see them. The same script
