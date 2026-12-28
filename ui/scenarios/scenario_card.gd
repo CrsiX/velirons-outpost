@@ -3,8 +3,8 @@ extends PanelContainer
 ## A scenario's card (top left, under the top bar): the teaching card's title
 ## and text (a tick when it is done), a hint that comes up once when something
 ## goes wrong, and the scenario's objectives (ObjectiveRow) with a tick each.
-## The heading folds it to a single line. It keeps its place (beside a panel
-## open in its corner) itself, every frame, also while the game is paused.
+## The heading folds it to a single line. The runner places it (`place`)
+## whenever the HUD's corner changes; its height follows its content by itself.
 
 const RowScene := preload("res://ui/scenarios/objective_row.tscn")
 
@@ -16,10 +16,12 @@ const RowScene := preload("res://ui/scenarios/objective_row.tscn")
 ## Under the top bar, a panel above it (portrait) or the placing hint.
 @export var gap := 6.0
 
-var hud: Hud
 var folded := false
 ## Objective id -> its ObjectiveRow, in order.
 var rows := {}
+
+## The width it was last placed with.
+var _width := landscape_width
 
 @onready var head: Button = %Head
 @onready var body: VBoxContainer = %Body
@@ -35,26 +37,24 @@ var rows := {}
 func _ready() -> void:
 	visible = false  # (shown in the editor; the runner shows it)
 	head.pressed.connect(func() -> void: set_folded(not folded))
+	minimum_size_changed.connect(_fit)
+	# A hidden control's minimum size changes without the signal.
+	visibility_changed.connect(_fit)
 
 
-## Places it under `p_hud` with `heading` (call after adding it to the HUD).
-func bind(p_hud: Hud, heading: String) -> void:
-	hud = p_hud
-	head.text = heading
-	set_folded(folded)
-
-
-func _process(_delta: float) -> void:
-	if visible and hud != null:
-		place()
+## Moves it to `at`, as wide as `room` (the HUD's width) allows.
+func place(at: Vector2, room: float, portrait: bool) -> void:
+	_width = minf(room - 2.0 * margin, portrait_max_width) if portrait else landscape_width
+	_fit()
+	position = at
 
 
 func set_folded(on: bool) -> void:
 	folded = on
 	body.visible = not on
 	head.icon = Art.tex("icon_collapse" if on else "icon_sheet_down")  # (the chevron points right, or down)
-	if hud != null:
-		place()  # (its height at once: folded to the heading, or unfolded)
+	# Its height at once: folded to the heading, or unfolded.
+	_fit()
 
 
 ## The teaching card shown now; an empty title hides it (no card).
@@ -126,9 +126,7 @@ func set_objective(id: String, done: bool, detail: String, failed := false) -> v
 		(rows[id] as ObjectiveRow).set_state(done, detail, failed)
 
 
-## Top left under the top bar, beside a panel open in that corner.
-func place() -> void:
-	var w := minf(hud.ui_size().x - 2.0 * margin, portrait_max_width) if hud.is_portrait() else landscape_width
-	custom_minimum_size.x = w
-	size = Vector2(w, 0.0)
-	position = hud.corner_card_position(margin, gap)
+## As wide as it was placed, and only as tall as its content.
+func _fit() -> void:
+	custom_minimum_size.x = _width
+	size = Vector2(_width, 0.0)

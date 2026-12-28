@@ -500,8 +500,10 @@ func start() -> void:
 	Layout.bleed(highlight)
 	card = CardScene.instantiate()
 	game.hud.add_layer(card, false)
-	card.bind(game.hud, "Scenario %d: %s" % [spec.number, spec.title])
+	card.head.text = "Scenario %d: %s" % [spec.number, spec.title]
 	card.set_folded(false)
+	game.hud.corner_changed.connect(_place_card)
+	_place_card()
 	steps = spec.steps(self)
 	hints = spec.hints(self)
 	objectives = spec.objectives(self)
@@ -513,6 +515,12 @@ func start() -> void:
 	if error != "":
 		v.toast(error, UiTheme.BAD)
 	_play(spec.intro(self), _after_intro)
+
+
+## The card keeps its place in the HUD's top-left corner.
+func _place_card() -> void:
+	var hud := game.hud
+	card.place(hud.corner_card_position(card.margin, card.gap), hud.ui_size().x, hud.is_portrait())
 
 
 # --- the start: the hero's tent, her walk, the ruins' smoke ----------------------------------

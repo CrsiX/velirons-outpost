@@ -14,6 +14,10 @@ extends CanvasLayer
 ##               or tap a tab). It gets out of the way while you place a
 ##               building, station or drag a unit, or look at a selection.
 
+## Something a card in the top-left corner is placed by changed
+## (corner_card_position, ui_size, is_portrait).
+signal corner_changed
+
 var game: Game
 
 var _root: Control
@@ -190,6 +194,9 @@ func setup(p_game: Game) -> void:
 	get_viewport().size_changed.connect(_queue_relayout)
 	Layout.changed.connect(func(_p: bool) -> void: _queue_relayout())
 	Layout.safe_area_changed.connect(_queue_relayout)
+	for c: Control in [_root, hero_panel, people_panel, mode_controls.hint_panel]:
+		c.item_rect_changed.connect(corner_changed.emit)
+		c.visibility_changed.connect(corner_changed.emit)
 	_relayout()
 	process_mode = Node.PROCESS_MODE_ALWAYS  # (only once it's made)
 	set_process(true)
@@ -385,6 +392,7 @@ func _relayout() -> void:
 	warnings.fit(_top_h, side)
 	_fit_overlays()
 	_place_log()
+	corner_changed.emit()
 
 
 ## The info panel and the placing controls keep clear of the top bar and the dock.

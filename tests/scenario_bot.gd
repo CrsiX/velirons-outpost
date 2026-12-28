@@ -31,6 +31,8 @@ var sc: ScenarioRunner
 var named := {}
 ## Scenes skipped by a wait through scenes (_past_scenes): each scene's instance id.
 var scenes_past := {}
+## The first frames the card was shown somewhere else than _card_rect says.
+var card_off: Array[String] = []
 
 
 func _run() -> void:
@@ -39,6 +41,7 @@ func _run() -> void:
 			(func() -> void:
 				if is_instance_valid(n) and (n as Enemy).given_name != "":
 					named[(n as Enemy).given_name] = (n as Enemy).kind).call_deferred())
+	get_tree().process_frame.connect(_watch_card)
 	var diff := Settings.difficulty
 	Settings.difficulty = Settings.Difficulty.HARD
 	var only := PackedStringArray()  # (empty: everything)
@@ -77,6 +80,8 @@ func _run() -> void:
 		await _scenario_10()
 	if only.is_empty() or "11" in only:
 		await _scenario_11()
+	get_tree().process_frame.disconnect(_watch_card)
+	check(card_off.is_empty(), "the card was in its place in every frame %s" % [card_off])
 	if is_instance_valid(game):
 		game.queue_free()
 		await frames(2)
@@ -2043,6 +2048,109 @@ func _scenario_9() -> void:
 		await _s9_eldest_dies()
 
 
+## Where the card belongs, worked out afresh from the HUD as it is now.
+func _card_rect() -> Rect2:
+	var hud := game.hud
+	var card := sc.card
+	var w := card.landscape_width
+	if hud.is_portrait():
+		w = minf(hud.ui_size().x - 2.0 * card.margin, card.portrait_max_width)
+	var least := card.get_combined_minimum_size()
+	return Rect2(hud.corner_card_position(card.margin, card.gap), Vector2(maxf(w, least.x), least.y))
+
+
+## Each frame: the card is where _card_rect says (the first few misses are kept).
+func _watch_card() -> void:
+	if not is_instance_valid(game) or not is_instance_valid(sc) or not is_instance_valid(sc.card):
+		return
+	if not sc.card.is_visible_in_tree() or card_off.size() >= 5:
+		return
+	if not sc.card.get_rect().is_equal_approx(_card_rect()):
+		card_off.append("%s, not %s" % [sc.card.get_rect(), _card_rect()])
+
+
+## The card's place follows everything it depends on, still paused.
+func _card_place() -> void:
+	print("-- scenario 9: the card's place follows the HUD")
+	var hud := game.hud
+	var card := sc.card
+	var win := get_window()
+	var old_size := win.size
+	var old_scale := Settings.ui_scale
+	var text := card.lesson_text()
+	var dragged := [0]
+	hud.dock.sheet_dragged.connect(func() -> void: dragged[0] += 1)
+	var pull := func(dy: float) -> void:
+		var from := hud.dock.handle.get_global_rect().get_center()
+		for i in 8:
+			var at := from + Vector2(0.0, dy * mini(i, 6) / 6.0)
+			var e: InputEventMouse = _mouse(i == 0, at) if i in [0, 7] else _motion(at)
+			if i < 7:
+				e.button_mask = MOUSE_BUTTON_MASK_LEFT
+			e.position = at
+			get_viewport().push_input(e, true)
+			await frames(1)
+	var steps: Array[Array] = [
+		["the hero panel opens", func() -> void: hud.toggle_hero_panel(true)],
+		["it grows", func() -> void: hud.hero_panel.custom_minimum_size = Vector2(450, 520)],
+		["it shrinks", func() -> void:
+			hud.hero_panel.custom_minimum_size = Vector2.ZERO
+			hud.hero_panel.reset_size()],
+		["it slides", func() -> void: hud.hero_panel.position += Vector2(25, 15)],
+		["it slides back", func() -> void: hud.hero_panel.position -= Vector2(25, 15)],
+		["the villager list takes its place", func() -> void: hud.toggle_people(true)],
+		["it closes", func() -> void: hud.toggle_people(false)],
+		["the placing hint shows", func() -> void: hud.set_mode_hint("Tap where it goes. ".repeat(9))],
+		["the hint gets shorter", func() -> void: hud.set_mode_hint("Tap")],
+		["the hint goes", func() -> void: hud.set_mode_hint("")],
+		["the dock opens", func() -> void: hud.set_dock_open(true)],
+		["the dock is dragged", func() -> void: await pull.call(150.0)],
+		["the dock folds", func() -> void: hud.set_dock_open(false)],
+		["a longer text", func() -> void: card.set_lesson_text("A longer text for the card. ".repeat(12))],
+		["a shorter text", func() -> void: card.set_lesson_text("Short.")],
+		["a hint", func() -> void: card.show_hint("A hint on the card. ".repeat(6))],
+		["no hint", func() -> void: card.show_hint("")],
+		["folded", func() -> void: card.set_folded(true)],
+		["unfolded", func() -> void: card.set_folded(false)],
+		["changed while hidden", func() -> void:
+			card.visible = false
+			card.set_lesson_text("A longer text for the card. ".repeat(12))
+			hud.toggle_hero_panel(true)
+			await frames(2)
+			card.set_lesson_text("Short.")
+			card.visible = true],
+		["the panel closes", func() -> void: hud.toggle_hero_panel(false)],
+		["another UI size", func() -> void:
+			Settings.ui_scale = 0.75
+			Layout.refresh()],
+		["a camera cutout", func() -> void: Layout.force_insets(Vector4(60, 40, 0, 0))],
+		["no cutout", func() -> void: Layout.clear_forced_insets()],
+		["the UI size as before", func() -> void:
+			Settings.ui_scale = old_scale
+			Layout.refresh()],
+	]
+	for screen: Vector2i in [Vector2i(1280, 720), Vector2i(720, 1280), Vector2i(480, 1100), Vector2i(1600, 720)]:
+		win.size = screen
+		await frames(3)
+		var off: Array[String] = []
+		if not card.get_rect().is_equal_approx(_card_rect()):
+			off.append("resized")
+		var places := {card.position: true}
+		for step in steps:
+			await (step[1] as Callable).call()
+			await frames(3)
+			places[card.position] = true
+			if not card.get_rect().is_equal_approx(_card_rect()):
+				off.append("%s: %s, not %s" % [step[0], card.get_rect(), _card_rect()])
+		check(off.is_empty() and places.size() > 3, "%s: the card is in its place after each change (%d places) %s" % [
+			screen, places.size(), off])
+	check(dragged[0] > 0, "the sheet was dragged meanwhile (%d moves)" % dragged[0])
+	win.size = old_size
+	card.set_lesson_text(text)
+	await frames(3)
+	check(not card.is_processing(), "and the card does nothing while nothing changes")
+
+
 func _s9() -> Scenario:
 	return sc.spec
 
@@ -2232,6 +2340,7 @@ func _s9_rescued() -> void:
 	check(absf(sc.card.size.y - tall) < 2.0, "unfolded: as tall as before")
 	check(sc.card.head.icon == Art.tex("icon_sheet_down") and sc.card.head.text == heading, "unfolded: the chevron points down; the heading's words stay as they were (\"%s\")" % heading)
 	game.hud.top_bar.hero_button.pressed.emit()
+	await _card_place()
 	cmd("set_speed", {"index": 0})
 	await frames(2)
 
