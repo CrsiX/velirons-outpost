@@ -743,6 +743,7 @@ func _test_swift_aid() -> void:
 	game.disable_fog = true
 	add_child(game)
 	await frames(5)
+	Engine.time_scale = 6.0
 	game.waves.countdown = 99999.0
 	game.waves.hold = true
 	await clear_enemies()

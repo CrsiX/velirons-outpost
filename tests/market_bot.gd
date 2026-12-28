@@ -555,6 +555,7 @@ func _test_order_book() -> void:
 	game.disable_fog = true
 	add_child(game)
 	await frames(5)
+	Engine.time_scale = 8.0
 	game.waves.countdown = 99999.0
 	game.waves.hold = true
 	_bench_hero(true)

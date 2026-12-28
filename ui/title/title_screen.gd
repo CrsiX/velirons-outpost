@@ -1,7 +1,6 @@
 class_name TitleScreen
 extends Control
 
-const EDITOR_SCENE := "res://scenes/map_editor.tscn"
 const SaveListScene := preload("res://ui/title/save_list.tscn")
 ## Title screen: a game playing itself behind (TitleBackdrop), game name and a menu in pages:
 ##   main         - Campaign, Singleplayer, Multiplayer, Tutorial, Library, Map Editor, Exit;
@@ -76,8 +75,6 @@ var _continue_summary := ""
 
 
 func _ready() -> void:
-	get_tree().paused = false
-	Engine.time_scale = 1.0
 	if Settings.editor_play:  # (back from a game the map editor started: its map isn't the menu's)
 		Settings.editor_play = false
 		Settings.custom_map = null
@@ -91,7 +88,7 @@ func _ready() -> void:
 	multiplayer_button.pressed.connect(func() -> void: show_page(mp_menu))
 	tutorial_button.pressed.connect(play_tutorial)
 	library_button.pressed.connect(func() -> void: library.open())
-	editor_button.pressed.connect(func() -> void: get_tree().change_scene_to_file(EDITOR_SCENE))
+	editor_button.pressed.connect(func() -> void: SceneRouter.to_editor(get_tree()))
 	exit_button.pressed.connect(func() -> void: get_tree().quit())
 	exit_button.visible = not OS.has_feature("web")  # browsers can't close the tab
 	continue_button.pressed.connect(continue_game)
@@ -298,12 +295,12 @@ func update_sp_buttons() -> void:
 ## Free play: the start screen first (docs/ui-design.md §2a), with its bar
 ## unless the map comes from a file.
 func _play() -> void:
-	Loading.change_scene(Net.GAME_SCENE, Settings.custom_map == null)
+	Loading.start_game(Settings.custom_map == null)
 
 
 ## A scenario or the tutorial (their own start).
 func _play_story() -> void:
-	get_tree().change_scene_to_file(Net.GAME_SCENE)
+	SceneRouter.to_game(get_tree())
 
 
 ## The newest single-player save, autosave or manual (never a co-op save).
@@ -313,7 +310,7 @@ func continue_game() -> void:
 
 
 func _start_save(path: String) -> void:
-	var err := SaveGame.start(path, get_tree())
+	var err := SaveGame.start(path)
 	if err != "":
 		# The save may have gone outside the game: Continue names the save it
 		# loads now (or hides), and the red line stays until the page is filled in.

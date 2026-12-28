@@ -58,7 +58,7 @@ func _title_button() -> void:
 	var b := title.editor_button
 	check(b != null and b.text == "Map Editor" and b.visible and b.icon != null, "the title screen has a Map Editor button with an icon")
 	check(b.get_index() == title.library_button.get_index() + 1, "right below Library")
-	check(ResourceLoader.exists(TitleScreen.EDITOR_SCENE), "and the editor's scene is there")
+	check(ResourceLoader.exists(SceneRouter.EDITOR_SCENE), "and the editor's scene is there")
 	title.queue_free()
 	await frames(2)
 

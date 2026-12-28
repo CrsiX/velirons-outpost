@@ -99,7 +99,7 @@ func _start_screen() -> void:
 	get_tree().process_frame.connect(watch)
 	Loading.begin(true)
 	check(Loading.covering() and Loading.value() == 0.0, "Play: black at once, the bar empty")
-	var g: Game = load(Net.GAME_SCENE).instantiate()
+	var g: Game = load(SceneRouter.GAME_SCENE).instantiate()
 	add_child(g)
 	check(await wait_until(func() -> bool: return not Loading.active, 300.0), "the game is made, then it fades in")
 	get_tree().process_frame.disconnect(watch)
@@ -109,8 +109,11 @@ func _start_screen() -> void:
 	check(Loading.value() < 0.0, "with the bar gone (plain black, then the fade)")
 	await wait(Config.LOADING_BLACK + Config.LOADING_FADE + 0.5)
 	check(not Loading.covering(), "then the black is gone")
+	g.apply_speed(Game.SPEEDS.find(Game.SPEEDS.max()))
+	g.apply_speed(Game.SPEEDS.find(0.0))
 	g.queue_free()
 	await frames(2)
+	check(Engine.time_scale == 1.0 and not get_tree().paused, "a game that goes takes its speed and pause with it")
 	# Every try fails: no game, the title says why.
 	seen.clear()
 	get_tree().process_frame.connect(watch)
@@ -118,7 +121,7 @@ func _start_screen() -> void:
 	var gave_up := [false]
 	Game.give_up_for_test = func() -> void: gave_up[0] = true
 	Loading.begin(true)
-	g = load(Net.GAME_SCENE).instantiate()
+	g = load(SceneRouter.GAME_SCENE).instantiate()
 	add_child(g)
 	check(await wait_until(func() -> bool: return gave_up[0], 300.0), "a map that fails every try gives the start up")
 	get_tree().process_frame.disconnect(watch)

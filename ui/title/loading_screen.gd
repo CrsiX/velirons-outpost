@@ -36,12 +36,12 @@ func begin(bar: bool) -> void:
 	_waiting.visible = false
 
 
-## Black at once, then `path` from the next frame on (so the black is drawn
+## Black at once, then the game from the next frame on (so the black is drawn
 ## before the scene loads).
-func change_scene(path: String, bar: bool) -> void:
+func start_game(bar: bool) -> void:
 	begin(bar)
 	var tree := get_tree()
-	tree.process_frame.connect(func() -> void: tree.change_scene_to_file(path), CONNECT_ONE_SHOT)
+	tree.process_frame.connect(func() -> void: SceneRouter.to_game(tree), CONNECT_ONE_SHOT)
 
 
 ## The bar's share (0..1); it never goes back.

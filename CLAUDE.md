@@ -60,7 +60,7 @@ Look inside with `ls`; what a name doesn't tell:
 - `ui/`: the UI as scenes, by feature, scene and script side by side; `ui/hud/hud.tscn` composes the game's HUD, `ui/common/outpost_theme.tres` is the project theme.
 - `data/<table>/`: tables of kinds; `data/maps/` the built-in maps, `data/title_maps/` the baked backdrop maps.
 - `tools/`: art generator, balancing bot, map tools, ui_shots, export scripts; every tool's command line goes through `tools/cli_args.gd`.
-- `scenes/main.tscn` is the game, `scenes/map_editor.tscn` the editor.
+- `scenes/main.tscn` is the game, `scenes/map_editor.tscn` the editor; every change between them and the title goes through `scripts/core/scene_router.gd`.
 
 ## Cross-cutting facts
 

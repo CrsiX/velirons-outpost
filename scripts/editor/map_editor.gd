@@ -81,8 +81,6 @@ var _pan_last := Vector2.ZERO
 
 
 func _ready() -> void:
-	get_tree().paused = false
-	Engine.time_scale = 1.0
 	camera = CameraController.new()
 	camera.name = "Camera"
 	add_child(camera)
@@ -945,9 +943,9 @@ func play(village: int) -> void:
 	Settings.custom_village = village
 	Settings.editor_session = session()
 	Settings.editor_play = true
-	get_tree().change_scene_to_file(Net.GAME_SCENE)
+	SceneRouter.to_game(get_tree())
 
 
 func leave() -> void:
 	Settings.editor_session = {}
-	get_tree().change_scene_to_file(Net.TITLE_SCENE)
+	SceneRouter.to_title(get_tree())

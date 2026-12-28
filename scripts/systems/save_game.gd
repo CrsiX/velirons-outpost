@@ -93,16 +93,15 @@ static func read(path: String, body: bool = true) -> Dictionary:
 
 
 ## Starts the single-player game saved at `path` (Continue, Load...); "" or why not.
-static func start(path: String, tree: SceneTree) -> String:
+static func start(path: String) -> String:
 	var r := read(path)
 	if r["error"] != "":
 		return str(r["error"])
 	Settings.pending_save = r["body"]
 	Settings.custom_map = null
 	Settings.editor_play = false
-	Engine.time_scale = 1.0
-	tree.paused = false
-	Loading.change_scene(Net.GAME_SCENE, false)  # (black, then the fade in: docs/ui-design.md §2a)
+	# Black, then the fade in (docs/ui-design.md §2a).
+	Loading.start_game(false)
 	return ""
 
 

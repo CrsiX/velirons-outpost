@@ -33,12 +33,10 @@ const DISCOVERY_PORT := 47110
 ## The valid UDP port numbers (a join address's port must be one).
 const PORT_FIRST := 1
 const PORT_LAST := 65535
-const GAME_SCENE := "res://scenes/main.tscn"
 ## ENet peer timeout (ms): generous, because host and clients each stop
 ## answering for a few seconds while the level is built / loaded.
 const TIMEOUT_MIN := 15000
 const TIMEOUT_MAX := 60000
-const TITLE_SCENE := "res://ui/title/title.tscn"
 
 ## The ports in use (tests pick their own: --port=N, discovery on N - 1).
 var game_port := GAME_PORT
@@ -727,7 +725,7 @@ func start_game() -> bool:
 func _begin_start(bar: bool) -> void:
 	_gone = false
 	_starting.rpc(bar)
-	Loading.change_scene(GAME_SCENE, bar)
+	Loading.start_game(bar)
 
 
 @rpc("authority", "reliable")
@@ -779,7 +777,7 @@ func back_to_lobby(text: String) -> void:
 		players[id]["loaded"] = id == 1
 	_back.rpc(text)
 	_broadcast_lobby()
-	get_tree().change_scene_to_file(TITLE_SCENE)
+	SceneRouter.to_title(get_tree())
 
 
 @rpc("authority", "reliable")
@@ -856,7 +854,7 @@ func _start(p_setup: Dictionary, map_bytes: PackedByteArray) -> void:
 	if not Loading.active:
 		# A client rejoining a running game: no _starting came.
 		Loading.begin(false)
-	get_tree().change_scene_to_file(GAME_SCENE)
+	SceneRouter.to_game(get_tree())
 
 
 ## Client: the level is built; ask the host for the full picture.

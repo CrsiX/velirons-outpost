@@ -355,15 +355,13 @@ func give_up_start(seed_value: int) -> void:
 ## The game can't start: back to the title (or a co-op lobby) with `text`.
 func refuse_start(text: String) -> void:
 	game_over = true
-	Engine.time_scale = 1.0
-	get_tree().paused = false
 	Loading.notice = text
 	if networked:
 		Net.back_to_lobby(text)
 	elif give_up_for_test.is_valid():
 		give_up_for_test.call()
 	else:
-		get_tree().change_scene_to_file(Net.TITLE_SCENE)
+		SceneRouter.to_title(get_tree())
 
 
 ## The level is built: fade into it once its first frame is drawn. A co-op
@@ -769,6 +767,10 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	get_tree().quit_on_go_back = true
+	# However the game ends, its speed and pause end with it. The scene that replaces it enters the
+	# tree only after this. The title backdrop sets the speed of its own games.
+	if backdrop == null:
+		SceneRouter.reset_time(get_tree())
 	if _old_difficulty != null:
 		Settings.difficulty = _old_difficulty
 
@@ -1110,17 +1112,13 @@ func end_game(title: String, sub: String, won := false) -> void:
 func go_to_editor() -> void:
 	Settings.editor_play = false
 	Settings.custom_map = null
-	Engine.time_scale = 1.0
-	get_tree().paused = false
-	get_tree().change_scene_to_file(TitleScreen.EDITOR_SCENE)
+	SceneRouter.to_editor(get_tree())
 
 
 func go_to_title() -> void:
 	if Net.is_online():
 		Net.leave()
-	Engine.time_scale = 1.0
-	get_tree().paused = false
-	get_tree().change_scene_to_file(Net.TITLE_SCENE)
+	SceneRouter.to_title(get_tree())
 
 
 ## A won scenario's next step: the next scenario of the campaign (completed
@@ -1131,9 +1129,7 @@ func play_next_scenario() -> void:
 		go_to_title()
 		return
 	Settings.scenario_next = scenario_number + 1
-	Engine.time_scale = 1.0
-	get_tree().paused = false
-	get_tree().reload_current_scene()
+	SceneRouter.to_game(get_tree())
 
 
 # --- commands, entity ids, speed ---------------------------------------------------------
@@ -1461,9 +1457,7 @@ func log_for(about, level: EventLog.Level, text: String) -> void:
 func restart(again_tutorial := false) -> void:
 	Settings.tutorial_next = again_tutorial
 	Settings.scenario_next = scenario_number if scenario else 0
-	Engine.time_scale = 1.0
-	get_tree().paused = false
-	get_tree().reload_current_scene()
+	SceneRouter.to_game(get_tree())
 
 
 # --- saving and loading (docs/save-design.md) ----------------------------------------------
@@ -1539,7 +1533,7 @@ func _tell_clients_saved() -> void:
 func load_save(path: String) -> String:
 	if networked:
 		return "A co-op game is resumed from the lobby"
-	return SaveGame.start(path, get_tree())
+	return SaveGame.start(path)
 
 
 ## The host's answer to placing a building (_try_place): a refusal is told.
