@@ -23,7 +23,7 @@ In all three, Brenna is away from home: **no revive** (`hero_revives` false), so
 **What it added to the engine, and why.**
 - **`Warehouse`** (campaign-only, prebuilt) with the thieves' special behaviour (`ThiefBehavior`): they take their road to where it passes nearest, cross over, plunder and run back. Its numbers are in `data/buildings/warehouse.tres` (`WarehouseData`).
 - **`must_stand`** on `Scenario`: kinds that must not fall.
-- **`GuildMaster`**, the first resident who never leaves her hut (safe while it stands, dies with it), and `Scenario.homes` / `Hut.look` so a named villager's hut can look like a guild house.
+- **The guild master** (a `Resident`), the first villager who never leaves her hut (safe while it stands, dies with it), and `Scenario.homes` / `Hut.look` so a named villager's hut can look like a guild house.
 
 ## Scenario 5: The Betrayal
 

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dqsgbwkmrx6ph" path="res://scripts/core/cost.gd" id="1_wa5j2"]
 [ext_resource type="Script" uid="uid://cmfd0lb1a3hkp" path="res://scripts/units/civilian_data.gd" id="2_dgkut"]
+[ext_resource type="Script" uid="uid://6arpu33q3k4l" path="res://scripts/units/explorer.gd" id="3_script"]
 
 [sub_resource type="Resource" id="Resource_xew2f"]
 script = ExtResource("1_wa5j2")
@@ -11,6 +12,7 @@ food = 25
 script = ExtResource("2_dgkut")
 display_name = "Explorer"
 description = "Scouts the fog on their own. Flees from enemies."
+script_class = ExtResource("3_script")
 cost = SubResource("Resource_xew2f")
 speed = 2.0
 recruitable = true

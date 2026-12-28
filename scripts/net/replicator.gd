@@ -792,7 +792,7 @@ func _spawn(nid: int, type: String, s: Dictionary, st: Dictionary) -> void:
 		"c":
 			var cv := game.villages[s["v"]]
 			var role := StringName(str(s["r"]))
-			var c: Civilian = Population.ROLE_SCRIPTS[role].new()
+			var c := CivilianData.find(role).new_civilian()
 			c.village = cv
 			c.uid = s["u"]
 			c.setup(game, role)

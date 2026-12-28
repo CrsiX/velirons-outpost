@@ -6,6 +6,8 @@ extends Resource
 ## Values in data/civilians/<id>.tres: the numbers of every table are in
 ## data/, single tunable values in config.gd (the role's rests and work times,
 ## CIVILIAN_HP). Never written at runtime.
+## Each role names the script its villager is made of (`script_class`), so
+## adding a role is adding a file.
 
 ## The role code means as that one: it works a mine, a map
 ## object and not a building, so its `works_at` is empty.
@@ -15,6 +17,10 @@ const MINER := &"miner"
 @export var display_name := ""
 ## The line in the dock and the library.
 @export_multiline var description := ""
+## The script its villager is made of (a Civilian subclass; farmer.tres names
+## farmer.gd). Roles that only live at home share Resident. world_bot checks
+## every role's.
+@export var script_class: Script = null
 ## What recruiting one costs.
 @export var cost: Cost = Cost.new()
 ## Walking speed, in tiles per second.
@@ -72,3 +78,8 @@ static func worker_role(kind: StringName) -> StringName:
 		if find(id).works_at == kind and kind != &"":
 			return id
 	return &""
+
+
+## A new villager of this role (not yet set up).
+func new_civilian() -> Civilian:
+	return script_class.new() as Civilian

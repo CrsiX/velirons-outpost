@@ -269,6 +269,10 @@ func _test_game() -> void:
 	check(game.army.recruit("summoner") == null and game.command("recruit_unit", {"kind": "apprentice"})["error"] == "Not unlocked yet", "locked units can't be recruited")
 	for role in CivilianData.ids():
 		var data := CivilianData.find(role)
+		var villager := data.new_civilian() if data.script_class != null else null
+		check(villager != null, "%s's script_class extends Civilian" % role)
+		if villager != null:
+			villager.free()
 		if data.locked:
 			check(
 					data.locked_hint != "" and game.population.recruit_error(role) == data.locked_hint,

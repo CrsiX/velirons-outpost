@@ -13,20 +13,6 @@ signal civilian_lost(civ: Civilian)
 ## A villager died (not retired): `reason` as in kill(), `cause` for the statistics.
 signal civilian_died(civ: Civilian, reason: String, cause: String)
 
-const ROLE_SCRIPTS: Dictionary[StringName, GDScript] = {
-	&"builder": preload("res://scripts/units/builder.gd"),
-	&"farmer": preload("res://scripts/units/farmer.gd"),
-	&"explorer": preload("res://scripts/units/explorer.gd"),
-	&"gatherer": preload("res://scripts/units/gatherer.gd"),
-	&"forester": preload("res://scripts/units/forester.gd"),
-	&"miner": preload("res://scripts/units/miner.gd"),
-	&"merchant": preload("res://scripts/units/merchant.gd"),
-	&"trader": preload("res://scripts/units/trader.gd"),
-	&"guildmaster": preload("res://scripts/units/guild_master.gd"),
-	&"priest": preload("res://scripts/units/resident.gd"),
-	&"princess": preload("res://scripts/units/resident.gd"),
-}
-
 var game: Game
 ## The village these villagers belong to.
 var village: Village
@@ -136,7 +122,7 @@ func spawn(role: StringName) -> Civilian:
 	var homes := free_homes()
 	if homes.is_empty():
 		return null
-	var civ: Civilian = ROLE_SCRIPTS[role].new()
+	var civ := CivilianData.find(role).new_civilian()
 	civ.village = village
 	civ.setup(game, role)
 	civ.nid = game.register(civ)

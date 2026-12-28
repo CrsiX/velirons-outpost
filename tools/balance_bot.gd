@@ -521,8 +521,12 @@ static func _props(r: Resource) -> Dictionary:
 	return out
 
 
-## `v` as plain data: a resource by its properties, an array of them each so.
+## `v` as plain data: a script by its path (its properties hold its source, no
+## number of the balance), another resource by its properties, an array of them
+## each so.
 static func _value(v: Variant) -> Variant:
+	if v is Script:
+		return (v as Script).resource_path
 	if v is Resource:
 		return _props(v)
 	if v is Array:

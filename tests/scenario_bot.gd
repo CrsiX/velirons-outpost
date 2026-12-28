@@ -1238,7 +1238,7 @@ func _scenario_4() -> void:
 	check(sc != null and sc.error == "" and game.map.size == 75 and MapJson.map_name(game.map) == "The Guild Town", "scenario 4 runs on the guild town's map")
 	check(not game.map.water_spawns.is_empty(), "the map has water spawns")
 	var wenna: Civilian = game.population.civilians.filter(func(c: Civilian) -> bool: return c.given_name == "Wenna")[0] if game.population.count("guildmaster") > 0 else null
-	check(wenna is GuildMaster and wenna.label() == "Wenna", "Wenna, the guild master, is a villager")
+	check(wenna is Resident and wenna.label() == "Wenna", "Wenna, the guild master, is a villager")
 	check(wenna != null and wenna.hut.look == "guild_house" and wenna.hut.display_name() == "Guild House", "her hut is the guild house")
 	check(not game.population.recruit_error("guildmaster").is_empty() and not game.hud.village_page.entries.has("guildmaster"), "guild masters can't be recruited")
 	check(sc.merchant() != null and sc.merchant().label() == "Pell", "Pell is there")

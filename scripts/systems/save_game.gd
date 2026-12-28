@@ -138,7 +138,7 @@ static func check(b: Dictionary) -> String:
 		if not _village_ids_known(d):
 			return bad
 	for d: Dictionary in b["civilians"]:
-		if not Population.ROLE_SCRIPTS.has(d["r"]):
+		if not CivilianData.exists(StringName(str(d["r"]))):
 			return bad
 		if d.has("job") and not (_all_known(d["job"]["carried"], EnemyData.exists) and _loot_known(d["job"]["loot"])):
 			return bad
@@ -753,7 +753,7 @@ static func apply_building(bd: Building, d: Dictionary) -> void:
 static func _restore_civilian(game: Game, d: Dictionary, field: Array[Civilian]) -> void:
 	var v := game.villages[int(d["v"])]
 	var role := StringName(str(d["r"]))
-	var civ: Civilian = Population.ROLE_SCRIPTS[role].new()
+	var civ := CivilianData.find(role).new_civilian()
 	civ.village = v
 	civ.setup(game, role)
 	civ.uid = int(d["u"])

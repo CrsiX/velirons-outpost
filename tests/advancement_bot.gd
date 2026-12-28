@@ -469,7 +469,7 @@ func _test_effects() -> void:
 	check(is_equal_approx(farmer.base_max_hp, own * 0.5) and is_equal_approx(farmer.max_hp(), tough * 0.5),
 		"a villager's own max HP reads back as written; Thick-skinned is added on top (%.0f of %.0f)" % [farmer.max_hp(), farmer.base_max_hp])
 	farmer.base_max_hp = own
-	var newborn: Civilian = Population.ROLE_SCRIPTS["gatherer"].new()
+	var newborn := CivilianData.find(&"gatherer").new_civilian()
 	newborn.village = v
 	newborn.setup(game, "gatherer")
 	check(is_equal_approx(newborn.hp, tough), "a new villager starts with the doubled HP (%.0f)" % newborn.hp)
