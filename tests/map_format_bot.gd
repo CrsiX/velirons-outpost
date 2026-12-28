@@ -1,6 +1,6 @@
 extends "res://tests/bot_base.gd"
 ## End-to-end tests of the map file format (docs/map-editor-design.md §6, §10)
-## on generated maps: MapData (in memory) <-> JSON (text) <-> packed bytes
+## on generated maps: LegacyMap (in memory) <-> JSON (text) <-> packed bytes
 ## (MapData.to_bytes, as in BakedMap and the co-op start), the canonical
 ## export, the tolerant import and every kind of refusal; then maps from JSON
 ## played: a wave on a loaded map, a non-standard village with one approach,
@@ -18,8 +18,8 @@ const MAPS: Array = [
 
 func _run() -> void:
 	Engine.time_scale = 1.0
-	var small: MapData = null
-	var two: MapData = null
+	var small: LegacyMap = null
+	var two: LegacyMap = null
 	for spec in MAPS:
 		var m := await _generated(spec)
 		if spec[1] == 50:
@@ -50,7 +50,7 @@ func _run() -> void:
 	finish()
 
 
-func _generated(spec: Array) -> MapData:
+func _generated(spec: Array) -> LegacyMap:
 	await frames(1)
 	var t0 := Time.get_ticks_msec()
 	var m := MapGenerator.generate(int(spec[3]), int(spec[2]), str(spec[0]), int(spec[1]))
@@ -62,20 +62,21 @@ func _generated(spec: Array) -> MapData:
 
 # --- conversions -----------------------------------------------------------------------------
 
-func _conversions(g: MapData, what: String) -> void:
+func _conversions(g: LegacyMap, what: String) -> void:
 	var j1 := MapJson.write(g)
 	check(j1 == MapJson.write(g), "%s: exporting twice gives the same bytes" % what)
 	var r := MapJson.read(j1)
-	var m1: MapData = r["map"]
+	var m1: LegacyMap = r["map"]
 	check(m1 != null and (r["errors"] as Array).is_empty(), "%s: the export reads back without errors %s" % [what, str((r["errors"] as Array).slice(0, 3))])
 	if m1 == null:
 		return
 	var diff := differ(g, m1)
-	check(diff == "", "%s: MapData -> JSON -> MapData: equal in every stored field%s" % [what, "" if diff == "" else " (" + diff + ")"])
-	check(MapJson.write(m1) == j1, "%s: JSON -> MapData -> JSON: byte-identical" % what)
+	var why := "" if diff == "" else " (" + diff + ")"
+	check(diff == "", "%s: LegacyMap -> JSON -> LegacyMap: equal in every stored field%s" % [what, why])
+	check(MapJson.write(m1) == j1, "%s: JSON -> LegacyMap -> JSON: byte-identical" % what)
 	var m2 := MapData.from_bytes(m1.to_bytes())
 	check(m2.to_bytes() == m1.to_bytes() and LayerRules.layers_of(m2) == LayerRules.layers_of(m1),
-		"%s: MapData -> packed -> MapData: the same layers, packed the same again" % what)
+		"%s: LegacyMap -> packed -> LegacyMap: the same layers, packed the same again" % what)
 	check(LayerRules.layers_of(g) == LayerRules.layers_of(m1),
 		"%s: the export read back has the generated map's layers" % what)
 	check(j1.begins_with("{\n  \"format\": \"velirons-outpost-map\",\n  \"format_version\": %d,\n" % MapJson.VERSION) and j1.ends_with("}\n") and not "\t" in j1 and not "\r" in j1, "%s: canonical layout (2-space indent, \\n, a final newline)" % what)
@@ -90,7 +91,7 @@ func _conversions(g: MapData, what: String) -> void:
 
 
 ## Villages 2 and 0 of a map played (in that order): the map remapped for them.
-func _for_game(m: MapData, what: String) -> void:
+func _for_game(m: LegacyMap, what: String) -> void:
 	var g := m.for_game([2, 0])
 	var n := m.villages.size()
 	var rest := range(n).filter(func(k: int) -> bool: return k != 2 and k != 0)
@@ -123,7 +124,7 @@ func _for_game(m: MapData, what: String) -> void:
 
 ## The first stored field where `a` and `b` differ ("" if none); `meta`
 ## only counts with `with_meta`.
-func differ(a: MapData, b: MapData, with_meta: bool = false) -> String:
+func differ(a: LegacyMap, b: LegacyMap, with_meta: bool = false) -> String:
 	if a == null or b == null:
 		return "a map is missing"
 	if a.size != b.size:
@@ -207,7 +208,7 @@ func _builtin_layers() -> void:
 		if not f.ends_with(".json"):
 			continue
 		var path := MapLibrary.builtin_dir().path_join(f)
-		var m: MapData = MapLibrary.load_file(path)["map"]
+		var m: LegacyMap = MapLibrary.load_file(path)["map"]
 		check(m != null, "%s reads" % f)
 		if m == null:
 			continue
@@ -222,11 +223,11 @@ func _builtin_layers() -> void:
 				f, "; ".join(promises)])
 		if not reported.is_empty():
 			print("  REPORT %s breaks, not asserted yet: %s" % [f, "; ".join(reported)])
-		var again: MapData = MapLibrary.load_file(path)["map"]
+		var again: LegacyMap = MapLibrary.load_file(path)["map"]
 		check(LayerRules.layers_of(again) == LayerRules.layers_of(m), "%s: read twice, the same layers" % f)
 		var packed := MapData.from_bytes(m.to_bytes())
 		check(LayerRules.layers_of(packed) == LayerRules.layers_of(m), "%s: and packed and unpacked too" % f)
-		var unconverted := LegacyMap.unconverted_arts(m)
+		var unconverted := m.unconverted_arts()
 		check(unconverted.is_empty(), "%s: every old prop and decoration converts (%s)" % [f, str(unconverted)])
 		var moving := LayerRules.movement_problems(m)
 		check(moving.is_empty(), "%s: walkable as the old terrain, fords and bridges as §2 says (%s)" % [
@@ -243,9 +244,9 @@ func _builtin_layers() -> void:
 
 # --- tolerant import -------------------------------------------------------------------------
 
-func _tolerant(m: MapData) -> void:
+func _tolerant(m: LegacyMap) -> void:
 	var text := MapJson.write(m)
-	var want: MapData = MapJson.read(text)["map"]
+	var want: LegacyMap = MapJson.read(text)["map"]
 	var d: Dictionary = JSON.parse_string(text)
 	# Keys in another order (sorted), minified, CRLF and a BOM.
 	var variants := {
@@ -275,7 +276,7 @@ func _tolerant(m: MapData) -> void:
 	for k in ["legend", "author", "description"]:
 		e.erase(k)
 	var r2 := MapJson.read(JSON.stringify(e, "  ", false))
-	var got: MapData = r2["map"]
+	var got: LegacyMap = r2["map"]
 	if got:
 		got.meta["author"] = want.meta["author"]
 		got.meta["description"] = want.meta["description"]
@@ -283,7 +284,7 @@ func _tolerant(m: MapData) -> void:
 	# Origin left out: no seed (0), nothing else changes.
 	var f: Dictionary = JSON.parse_string(text)
 	f.erase("origin")
-	var r3: MapData = MapJson.read(JSON.stringify(f))["map"]
+	var r3: LegacyMap = MapJson.read(JSON.stringify(f))["map"]
 	check(r3 != null and r3.seed_value == 0 and r3.meta["origin"]["generator_seed"] == null, "without \"origin\" the map has no generator seed")
 	# Seeds beyond 10^9 (random ones reach 2^32) are read back as they were.
 	var big_ok := r3 != null
@@ -291,14 +292,14 @@ func _tolerant(m: MapData) -> void:
 		if r3 == null:
 			break
 		r3.meta["origin"]["generator_seed"] = big
-		var rb: MapData = MapJson.read(MapJson.write(r3))["map"]
+		var rb: LegacyMap = MapJson.read(MapJson.write(r3))["map"]
 		big_ok = big_ok and rb != null and rb.seed_value == big
 	check(big_ok, "a generator seed up to 2^53 (2^32 - 1, 2^53 - 1) comes back unchanged")
 
 
 # --- refusals --------------------------------------------------------------------------------
 
-func _refusals(m: MapData) -> void:
+func _refusals(m: LegacyMap) -> void:
 	var text := MapJson.write(m)
 	var cases: Array = [
 		["not JSON at all", func(_d: Dictionary) -> String: return "this is { not json", "not valid JSON"],
@@ -356,7 +357,7 @@ func _refusals(m: MapData) -> void:
 ## A packed map (a save's, or one the co-op host sends) gives its unpacked size
 ## itself: a broken one, or one claiming more than Config.SAVE_BODY_MAX, is
 ## refused (null) before anything that size is made.
-func _packed_refusals(m: MapData) -> void:
+func _packed_refusals(m: LegacyMap) -> void:
 	var good := m.to_bytes()
 	var used := OS.get_static_memory_usage()
 	var peak := OS.get_static_memory_peak_usage()
@@ -423,7 +424,7 @@ func _treasure(d: Dictionary) -> Dictionary:
 
 ## Every relic (village-wide, map-wide) in a treasure reads and writes back
 ## unchanged, and the editor's picker offers each, saying what kind it is.
-func _relics(m: MapData) -> void:
+func _relics(m: LegacyMap) -> void:
 	var text := MapJson.write(m)
 	var ok := true
 	for id in Relics.pool_for(Config.MAX_PLAYERS):
@@ -463,14 +464,14 @@ func _with_camp(d: Dictionary, monsters: Array, guards: int = -1) -> Dictionary:
 # --- materials (docs/siege-design.md §2a) ----------------------------------------------------
 
 ## The generator gives a village one material, by map type.
-func _generated_material(m: MapData, map_type: String) -> void:
+func _generated_material(m: LegacyMap, map_type: String) -> void:
 	var want := MapTypeData.material_for(map_type)
 	check(m.village_layout.all(func(p: Dictionary) -> bool: return p["material"] == want), "%s: every piece, huts too, is %s" % [map_type, want])
 
 
 ## Mixed materials come back from a file; a file without them (format 4) gets its map type's.
-func _materials(m: MapData) -> void:
-	var mixed := LegacyMap.copy_old(m)
+func _materials(m: LegacyMap) -> void:
+	var mixed := m.copy()
 	var k := 0
 	for p in mixed.village_layout:
 		p["material"] = PieceMaterialData.keys()[k % PieceMaterialData.keys().size()] if p["kind"] != "hut" else "basalt"
@@ -478,17 +479,17 @@ func _materials(m: MapData) -> void:
 	var text := MapJson.write(mixed)
 	var hut_lines := Array(text.split("\n")).filter(func(l: String) -> bool: return '"kind": "hut"' in l)
 	check('"material": "wood"' in text and not hut_lines.is_empty() and hut_lines.all(func(l: String) -> bool: return '"material": "basalt"' in l), "the export writes each piece's material, huts too")
-	var back: MapData = MapJson.read(text)["map"]
+	var back: LegacyMap = MapJson.read(text)["map"]
 	check(back != null and differ(back, mixed) == "", "every piece keeps its material through a file (%s)" % (differ(back, mixed) if back else "not read"))
 	var d: Dictionary = JSON.parse_string(text)
 	d["format_version"] = 4
 	for p in d["villages"][0]["pieces"]:
 		p.erase("material")
 	d["map_type"] = "temperate"
-	var old: MapData = MapJson.read(JSON.stringify(d))["map"]
+	var old: LegacyMap = MapJson.read(JSON.stringify(d))["map"]
 	check(old != null and old.village_layout.all(func(p: Dictionary) -> bool: return p["material"] == "stone"), "a format 4 temperate file (no materials) reads as all stone")
 	d["map_type"] = "desert"
-	var dry: MapData = MapJson.read(JSON.stringify(d))["map"]
+	var dry: LegacyMap = MapJson.read(JSON.stringify(d))["map"]
 	check(dry != null and dry.village_layout.all(func(p: Dictionary) -> bool: return p["material"] == "sandstone"), "a format 4 desert file (no materials) reads as all sandstone, the map type's")
 
 
@@ -502,7 +503,7 @@ func _play_materials() -> void:
 		if p["kind"] == "wall" and odd.x < 0:
 			odd = p["tile"]
 			p["material"] = "sandstone"
-	Settings.custom_map = MapJson.read(MapJson.write(g))["map"]
+	Settings.custom_map = (MapJson.read(MapJson.write(g))["map"] as LegacyMap).to_map()
 	Settings.custom_village = 0
 	await _start_game()
 	var wood := PieceMaterialData.find(&"wood")
@@ -553,11 +554,11 @@ func _sizes() -> void:
 	check(a.to_bytes() == b.to_bytes(), "asking for the usual size gives the very same map")
 
 
-## MapData.set_zone with an id no zone has (a caller's bug): it pushes an
+## LegacyMap.set_zone with an id no zone has (a caller's bug): it pushes an
 ## error (an expected "ERROR:" line in the log) and paints meadow instead of
 ## an index past the zone table, which crashed the next zone(t).
 func _unknown_zone() -> void:
-	var m := MapData.new(Config.MAP_SIZES[0])
+	var m := LegacyMap.new(Config.MAP_SIZES[0])
 	var t := Vector2i(2, 3)
 	m.set_zone(t, "oak")
 	m.set_zone(t, "no_such_zone")
@@ -583,11 +584,19 @@ func _end_game() -> void:
 func _play_loaded() -> void:
 	var g := MapGenerator.generate(38, 1, "temperate")
 	g.meta = {"name": "Loaded map", "origin": {"generator_seed": 38, "edited": false, "game_version": ""}}
-	var m: MapData = MapJson.read(MapJson.write(g))["map"]
-	Settings.custom_map = m
+	var m: LegacyMap = MapJson.read(MapJson.write(g))["map"]
+	Settings.custom_map = m.to_map()
 	Settings.custom_village = 0
 	await _start_game()
-	check(game.map.meta.get("name") == "Loaded map" and game.map.size == 75 and game.map.played == game.map.villages.size(), "a map from JSON is the game's map")
+	check(
+			(
+				game.map.meta.get("name") == "Loaded map"
+				and game.map.size == 75
+				and game.map.played == game.map.villages.size()
+				and game.map is not LegacyMap
+			),
+			"a map from JSON is the game's map, a plain MapData",
+	)
 	check(game.player_village.center == m.villages[0]["center"] and game.player_village.intact_huts().size() == 9, "the village stands where the file says, all its huts intact")
 	check(game.player_village.buildings().any(func(b: Building) -> bool: return b is Farm), "the starting farm found a spot of its own")
 	game.waves.countdown = 0.5
@@ -605,7 +614,7 @@ func _play_loaded() -> void:
 func _play_odd_village() -> void:
 	var g := MapGenerator.generate(38, 1, "temperate")
 	g.meta = {"name": "Odd village"}
-	var m: MapData = MapJson.read(MapJson.write(g))["map"]
+	var m: LegacyMap = MapJson.read(MapJson.write(g))["map"]
 	# Keep the gate most spawns reach by road; the other spawns go.
 	var keep := Vector2i(-1, -1)
 	var reach: Array = []
@@ -636,9 +645,9 @@ func _play_odd_village() -> void:
 	var warns: Array = problems.filter(func(p: Dictionary) -> bool: return p["level"] == "warning").map(func(p: Dictionary) -> String: return p["text"])
 	check(MapChecks.errors(problems).is_empty(), "one gate and 8 huts: no errors %s" % str(MapChecks.errors(problems).map(func(p: Dictionary) -> String: return p["text"])))
 	check(warns.any(func(w: String) -> bool: return "fewer than 2 approaches" in w) and warns.any(func(w: String) -> bool: return "standard layout" in w), "but warnings: one approach, not the standard layout")
-	var back: MapData = MapJson.read(MapJson.write(m))["map"]
+	var back: LegacyMap = MapJson.read(MapJson.write(m))["map"]
 	check(back != null and back.village_pieces(0).size() == MapData.standard_pieces(Vector2i.ZERO).size() - 1 and differ(back, m) == "", "the odd village survives the file as it is")
-	Settings.custom_map = back
+	Settings.custom_map = back.to_map()
 	Settings.custom_village = 0
 	await _start_game()
 	check(game.player_village.intact_huts().size() == 8 and game.player_village.gates.size() == 1, "the game builds it as the file says: 8 huts, 1 gate")
@@ -648,11 +657,11 @@ func _play_odd_village() -> void:
 
 
 ## Village 1 of a two-village map played alone: village 0 is an ownerless ruin.
-func _play_ownerless(m: MapData) -> void:
+func _play_ownerless(m: LegacyMap) -> void:
 	check(m != null and m.villages.size() == 2, "a two-village map from JSON")
 	if m == null:
 		return
-	Settings.custom_map = m
+	Settings.custom_map = m.to_map()
 	Settings.custom_village = 1
 	await _start_game()
 	var v := game.player_village
@@ -685,20 +694,20 @@ func _play_ownerless(m: MapData) -> void:
 
 ## A village partly outside the map, two villages on top of each other, and
 ## two in one slice are errors (docs/map-editor-design.md §5.4).
-func _village_bounds(two: MapData) -> void:
+func _village_bounds(two: LegacyMap) -> void:
 	check(MapChecks.errors(MapChecks.run(two)).is_empty(), "two generated villages pass the checks")
-	var over: MapData = MapJson.read(MapJson.write(two))["map"]
+	var over: LegacyMap = MapJson.read(MapJson.write(two))["map"]
 	var shift: Vector2i = over.villages[0]["center"] - over.villages[1]["center"] + Vector2i(3, 2)
 	for q in over.village_layout:
 		if int(q.get("owner", 0)) == 1:
 			q["tile"] += shift
 	check(MapChecks.play_error(over).contains("overlap"), "two villages overlapping are refused: %s" % MapChecks.play_error(over))
-	var shared: MapData = MapJson.read(MapJson.write(two))["map"]
+	var shared: LegacyMap = MapJson.read(MapJson.write(two))["map"]
 	shared.villages[1]["slice"] = shared.villages[0].get("slice", 0)
 	var shared_errs := MapChecks.errors(MapChecks.run(shared)).map(func(e: Dictionary) -> String: return e["text"])
 	var one_slice := shared_errs.any(func(t: String) -> bool: return t.contains("in one slice"))
 	check(one_slice, "two villages in one slice are refused: %s" % str(shared_errs))
-	var out: MapData = MapJson.read(MapJson.write(two))["map"]
+	var out: LegacyMap = MapJson.read(MapJson.write(two))["map"]
 	var left := out.size
 	for q in out.village_pieces(0):
 		left = mini(left, (q["tile"] as Vector2i).x)
@@ -711,10 +720,10 @@ func _village_bounds(two: MapData) -> void:
 
 ## Format 6's town hall: written and read back as one 2x2 piece; a village
 ## without one (an older file) reads, but can't be played.
-func _town_hall(m: MapData) -> void:
+func _town_hall(m: LegacyMap) -> void:
 	var text := MapJson.write(m)
 	check('"kind": "town_hall"' in text and '"format_version": %d' % MapJson.VERSION in text, "the town hall is written as a piece (format %d)" % MapJson.VERSION)
-	var back: MapData = MapJson.read(text)["map"]
+	var back: LegacyMap = MapJson.read(text)["map"]
 	check(back != null and back.village_pieces(0).filter(func(p: Dictionary) -> bool: return p["kind"] == "town_hall").size() == 1, "and read back")
 	var d: Dictionary = JSON.parse_string(text)
 	var pieces: Array = d["villages"][0]["pieces"]
@@ -725,7 +734,7 @@ func _town_hall(m: MapData) -> void:
 	pieces.pop_back()
 	pieces.erase(hall)
 	d["format_version"] = 5
-	var old: MapData = MapJson.read(JSON.stringify(d))["map"]
+	var old: LegacyMap = MapJson.read(JSON.stringify(d))["map"]
 	check(old != null, "a format 5 file (no town hall) still reads")
 	check(old != null and MapChecks.play_error(old).contains("has no town hall"), "but it is refused for play: %s" % (MapChecks.play_error(old) if old else "-"))
 
@@ -734,20 +743,20 @@ func _town_hall(m: MapData) -> void:
 ## many different arts as letters write and read back exactly; one more is
 ## refused (write gives "" and an error, save writes nothing, the checks warn)
 ## instead of giving the extra arts the last letter and losing them.
-func _palette_overflow(base: MapData) -> void:
+func _palette_overflow(base: LegacyMap) -> void:
 	var limit := MapJson.PALETTE_LETTERS.length()
 	var arts: Array = ArtManifest.SPRITES.keys()
 	arts.sort()
 	check(arts.size() > limit, "there are more arts (%d) than palette letters (%d) to test with" % [arts.size(), limit])
 	for layer in ["props", "decor"]:
-		var m := LegacyMap.copy_old(base)
+		var m := base.copy()
 		m.meta = {"name": "Palette %s" % layer}
 		var tiles: Dictionary = m.props if layer == "props" else m.decor
 		tiles.clear()
 		for i in limit:
 			tiles[Vector2i(i % m.size, i / m.size)] = arts[i]
 		var r := MapJson.read(MapJson.write(m))
-		var back: MapData = r["map"]
+		var back: LegacyMap = r["map"]
 		var got: Dictionary = {} if back == null else (back.props if layer == "props" else back.decor)
 		check(MapJson.palette_error(m) == "" and got == tiles, "%s: %d different arts (every palette letter) write and read back exactly %s" % [layer, limit, r["errors"]])
 		tiles[Vector2i(limit % m.size, limit / m.size)] = arts[limit]
@@ -766,11 +775,11 @@ func _palette_overflow(base: MapData) -> void:
 
 ## A value a map file can't hold (here a crossing over grass) is an engine
 ## error when written, and the file it gives is refused on reading.
-func _bad_crossing(base: MapData) -> void:
-	var m := LegacyMap.copy_old(base)
+func _bad_crossing(base: LegacyMap) -> void:
+	var m := base.copy()
 	var t := Vector2i(1, 1)
-	m.set_terrain(t, MapData.Terrain.ROAD)
-	m.crossings[t] = ["bridge_charred_x", MapData.Terrain.GRASS]
+	m.set_terrain(t, LegacyMap.Terrain.ROAD)
+	m.crossings[t] = ["bridge_charred_x", LegacyMap.Terrain.GRASS]
 	var errors := ErrorLog.new()
 	OS.add_logger(errors)
 	var text := MapJson.write(m)
@@ -783,7 +792,7 @@ func _bad_crossing(base: MapData) -> void:
 
 ## Format 8 renamed a ruin's "tower" to "watchtower": an older file's still
 ## reads as one, a newer file's is refused.
-func _old_ruin_tower(m: MapData) -> void:
+func _old_ruin_tower(m: LegacyMap) -> void:
 	var d: Dictionary = JSON.parse_string(MapJson.write(m))
 	var objects: Array = d["objects"]
 	var next_id := 1
@@ -791,7 +800,7 @@ func _old_ruin_tower(m: MapData) -> void:
 		next_id = maxi(next_id, int(o["id"]) + 1)
 	objects.append({"id": next_id, "kind": "ruin", "tile": [1, 1], "size": 1, "building": "tower"})
 	d["format_version"] = 7
-	var old: MapData = MapJson.read(JSON.stringify(d))["map"]
+	var old: LegacyMap = MapJson.read(JSON.stringify(d))["map"]
 	var ruins: Array = old.objects.filter(func(o: Dictionary) -> bool: return o["kind"] == "ruin") if old else []
 	check(ruins.any(func(o: Dictionary) -> bool: return o["building"] == "watchtower" and o["position"] == Vector2i(1, 1)), "a format 7 ruin \"tower\" reads as a watchtower")
 	d["format_version"] = MapJson.VERSION

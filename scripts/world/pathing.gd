@@ -731,17 +731,20 @@ func _build_water() -> void:
 
 
 ## The map's bodies of deep water (4-connected; a bridge over deep water
-## joins the water on either side, Mapdata.is_deep_water):
+## joins the water on either side, MapData.is_deep_water):
 ## {"of": PackedInt32Array (per tile: its body, -1: not deep water),
 ## "bodies": [{"deep": count of its deep tiles (bridges not counted), "width": its widest point in tiles (2 x
 ## the most Chebyshev steps from a tile that isn't deep water, minus 1: a
 ## one-tile river is 1), "tiles": Array[Vector2i]}]}. Beyond the map's edge
-## counts as water (the sea goes on there). The map editor and the generator
-## use it too, `on_terrain` set: they read the old fields (MapData.terrain_*),
-## the game the layers.
-static func label_water(map: MapData, on_terrain := false) -> Dictionary:
-	var deep_water := map.terrain_deep_water if on_terrain else map.is_deep_water
-	var deep := map.terrain_deep if on_terrain else map.is_deep
+## counts as water (the sea goes on there). By the layers; a LegacyMap's by its
+## old fields is LegacyMap.label_water.
+static func label_water(map: MapData) -> Dictionary:
+	return label_water_by(map, map.is_deep_water, map.is_deep)
+
+
+## label_water with `deep_water` (deep water or a bridge over it) and `deep`
+## (deep water, not counting bridges) as Callable(tile) -> bool.
+static func label_water_by(map: MapData, deep_water: Callable, deep: Callable) -> Dictionary:
 	var n := map.size
 	var of := PackedInt32Array()
 	of.resize(n * n)

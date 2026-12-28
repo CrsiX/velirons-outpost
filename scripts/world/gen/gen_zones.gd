@@ -60,12 +60,12 @@ static func _vegetate(c: GenContext) -> void:
 				continue
 			var z := m.zone(t)
 			var spec := ZoneData.find(z)
-			m.set_terrain(t, MapData.Terrain.DESERT if spec.desert_ground else MapData.Terrain.GRASS)
+			m.set_terrain(t, LegacyMap.Terrain.DESERT if spec.desert_ground else LegacyMap.Terrain.GRASS)
 			if c.beaches.has(t):
 				continue
 			var p := spec.trees * (0.45 + 1.1 * (clump.get_noise_2d(x, y) * 0.5 + 0.5))
 			if c.rng.randf() < p:
-				m.set_terrain(t, MapData.Terrain.FOREST)
+				m.set_terrain(t, LegacyMap.Terrain.FOREST)
 				m.props[t] = c.pick_art(spec.tree_mix)
 			elif c.rng.randf() < spec.decor:
 				m.decor[t] = c.pick_art(spec.decor_mix)
@@ -78,8 +78,8 @@ static func clear(c: GenContext, t: Vector2i, z: String = "") -> void:
 		return
 	if z != "":
 		m.set_zone(t, z)
-	if m.get_terrain(t) != MapData.Terrain.ROAD:
-		m.set_terrain(t, MapData.Terrain.DESERT if m.zone_data(t).desert_ground else MapData.Terrain.GRASS)
+	if m.get_terrain(t) != LegacyMap.Terrain.ROAD:
+		m.set_terrain(t, LegacyMap.Terrain.DESERT if m.zone_data(t).desert_ground else LegacyMap.Terrain.GRASS)
 	m.props.erase(t)
 	m.decor.erase(t)
 	c.sea.erase(t)

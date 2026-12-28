@@ -60,14 +60,14 @@ static func _coast(c: GenContext) -> void:
 				c.sea[nb] = true
 				queue.append(nb)
 	for t: Vector2i in c.sea:
-		m.set_terrain(t, MapData.Terrain.WATER)
+		m.set_terrain(t, LegacyMap.Terrain.WATER)
 	_keep_land_edges(c)
 	for t: Vector2i in c.sea:
-		if m.get_terrain(t) != MapData.Terrain.WATER:
+		if m.get_terrain(t) != LegacyMap.Terrain.WATER:
 			continue
 		for nb in MapData.neighbors4(t):
 			if m.in_bounds(nb) and not c.sea.has(nb):
-				m.set_terrain(t, MapData.Terrain.SHALLOW)
+				m.set_terrain(t, LegacyMap.Terrain.SHALLOW)
 				break
 	for t: Vector2i in c.sea:
 		for dy in range(-1, 2):
@@ -77,7 +77,7 @@ static func _coast(c: GenContext) -> void:
 					c.beaches[nb] = true
 
 
-static func _edge_dist(m: MapData, t: Vector2i, e: int) -> float:
+static func _edge_dist(m: LegacyMap, t: Vector2i, e: int) -> float:
 	match e:
 		0: return float(t.y)
 		1: return float(m.size - 1 - t.x)
@@ -110,7 +110,7 @@ static func _keep_land_edges(c: GenContext) -> void:
 				var t := Vector2i((p + off).round())
 				if c.sea.has(t):
 					c.sea.erase(t)
-					m.set_terrain(t, MapData.Terrain.GRASS)
+					m.set_terrain(t, LegacyMap.Terrain.GRASS)
 					any_sea = true
 			dry = 0 if any_sea else dry + 1
 			if dry >= 3:
@@ -118,7 +118,7 @@ static func _keep_land_edges(c: GenContext) -> void:
 			p += dir
 
 
-static func _edge_tiles(m: MapData) -> Array[Vector2i]:
+static func _edge_tiles(m: LegacyMap) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for k in m.size:
 		out.append(Vector2i(k, 0))
@@ -170,11 +170,11 @@ static func _lakes(c: GenContext) -> void:
 				if not tiles.has(nb) and not frontier.has(nb) and c.is_land(nb) and nb.x > 1 and nb.y > 1 and nb.x < m.size - 2 and nb.y < m.size - 2 and not c.near_slice_centre(nb, keep_off - 2.0):
 					frontier.append(nb)
 		for t: Vector2i in tiles:
-			m.set_terrain(t, MapData.Terrain.WATER)
+			m.set_terrain(t, LegacyMap.Terrain.WATER)
 		for t: Vector2i in tiles:
 			for nb in MapData.neighbors4(t):
 				if not tiles.has(nb):
-					m.set_terrain(t, MapData.Terrain.SHALLOW)
+					m.set_terrain(t, LegacyMap.Terrain.SHALLOW)
 					break
 
 
@@ -272,7 +272,7 @@ static func route_river(c: GenContext, src: Vector2i, lava: bool, max_len: int =
 			if lava:
 				break
 			continue
-		m.set_terrain(t, MapData.Terrain.LAVA if lava else MapData.Terrain.WATER)
+		m.set_terrain(t, LegacyMap.Terrain.LAVA if lava else LegacyMap.Terrain.WATER)
 		m.props.erase(t)
 		c.rivers[t] = true
 		steps += 1
@@ -282,11 +282,11 @@ static func route_river(c: GenContext, src: Vector2i, lava: bool, max_len: int =
 		return
 	# Shallow banks here and there (the river is 1-2 tiles wide).
 	for t: Vector2i in c.rivers:
-		if m.get_terrain(t) != MapData.Terrain.WATER:
+		if m.get_terrain(t) != LegacyMap.Terrain.WATER:
 			continue
 		for nb in MapData.neighbors4(t):
 			if c.is_land(nb) and not c.rivers.has(nb) and c.rng.randf() < 0.3:
-				m.set_terrain(nb, MapData.Terrain.SHALLOW)
+				m.set_terrain(nb, LegacyMap.Terrain.SHALLOW)
 
 
 # --- water for the water monsters (docs/world-design.md §9.8) -------------------------------
@@ -317,7 +317,7 @@ static func _water_ok(c: GenContext, t: Vector2i, vi: int, keep: int) -> bool:
 	if not m.in_bounds(t) or t.x < 1 or t.y < 1 or t.x > m.size - 2 or t.y > m.size - 2:
 		return false
 	var v := m.get_terrain(t)
-	if v == MapData.Terrain.MOUNTAIN or v == MapData.Terrain.LAVA or c.near_crater(t):
+	if v == LegacyMap.Terrain.MOUNTAIN or v == LegacyMap.Terrain.LAVA or c.near_crater(t):
 		return false
 	for i in m.villages.size():
 		var d := _cheb(t, m.villages[i]["center"])
@@ -335,7 +335,7 @@ static func _inlet(c: GenContext, vi: int) -> void:
 	var half := Config.COAST_INLET_WIDTH / 2
 	var tip_d := 2 + int(Config.COAST_INLET_DIST) + half  # (the rim comes within COAST_INLET_DIST of the walls)
 	for t: Vector2i in c.sea:
-		if m.get_terrain(t) == MapData.Terrain.WATER and _cheb(t, centre) <= tip_d + 1:
+		if m.get_terrain(t) == LegacyMap.Terrain.WATER and _cheb(t, centre) <= tip_d + 1:
 			c.aqua_sites.append({"village": vi, "tip": t})
 			return  # (the sea is close enough already)
 	# The sea's deep water nearest the village, and the tip on the ring
@@ -344,7 +344,7 @@ static func _inlet(c: GenContext, vi: int) -> void:
 	var sea_d := INF
 	for t: Vector2i in c.sea:
 		var d := Vector2(t).distance_squared_to(Vector2(centre))
-		if m.get_terrain(t) == MapData.Terrain.WATER and d < sea_d:
+		if m.get_terrain(t) == LegacyMap.Terrain.WATER and d < sea_d:
 			sea_d = d
 			sea_t = t
 	var tip := Vector2i(-1, -1)
@@ -405,9 +405,9 @@ static func _carve_channel(c: GenContext, path: Array[Vector2i], half: int, vi: 
 					rim[q] = true
 	for q: Vector2i in rim:
 		if not deep.has(q) and c.is_land(q):
-			_make_water(c, q, MapData.Terrain.SHALLOW)
+			_make_water(c, q, LegacyMap.Terrain.SHALLOW)
 	for q: Vector2i in deep:
-		_make_water(c, q, MapData.Terrain.WATER)
+		_make_water(c, q, LegacyMap.Terrain.WATER)
 
 
 static func _make_water(c: GenContext, t: Vector2i, terrain: int) -> void:
@@ -467,7 +467,7 @@ static func _lagoon(c: GenContext, vi: int, rng: RandomNumberGenerator) -> void:
 			for dx in range(-1, 2):
 				if not tiles.has(t + Vector2i(dx, dy)):
 					edge = true
-		_make_water(c, t, MapData.Terrain.SHALLOW if edge else MapData.Terrain.WATER)
+		_make_water(c, t, LegacyMap.Terrain.SHALLOW if edge else LegacyMap.Terrain.WATER)
 		if not edge and Vector2(t).distance_to(Vector2(centre)) < tip_d:
 			tip_d = Vector2(t).distance_to(Vector2(centre))
 			tip = t
@@ -517,7 +517,7 @@ static func landings(c: GenContext) -> void:
 static func water_spawns(c: GenContext) -> void:
 	var m := c.m
 	m.water_spawns.clear()
-	var lab := Pathing.label_water(m, true)
+	var lab := m.label_water()
 	var bodies: Array = lab["bodies"]
 	var near := Config.AQUA_THREAT_RADIUS + 6.0
 	var rng := RandomNumberGenerator.new()

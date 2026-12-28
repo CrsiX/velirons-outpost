@@ -125,7 +125,9 @@ func _new_maps() -> void:
 	await ed.ui.generate({"size": 100, "type": "temperate", "seed": "", "villages": 3, "blank": false})
 	check(ed.map.size == 100 and ed.map.villages.size() == 3, "New: 100x100 with three villages")
 	await ed.ui.generate({"size": 75, "type": "temperate", "seed": "", "villages": 1, "blank": true})
-	check(ed.map.size == 75 and ed.map.villages.is_empty() and ed.map.objects.is_empty() and ed.map.count_terrain(MapData.Terrain.GRASS) == 75 * 75, "New, blank: all meadow, nothing on it")
+	var meadow := ed.map.count_terrain(LegacyMap.Terrain.GRASS) == 75 * 75
+	check(ed.map.size == 75 and ed.map.villages.is_empty() and ed.map.objects.is_empty() and meadow,
+			"New, blank: all meadow, nothing on it")
 	check(ed.problems.any(func(p: Dictionary) -> bool: return p["text"] == "The map has no village"), "a blank map: 'no village' is an error")
 	await ed.ui.generate({"size": 75, "type": "temperate", "seed": "38", "villages": 1, "blank": false})
 	check(ed.map.size == 75 and not ed.can_undo(), "back to a 75x75 map; undo starts over")
@@ -142,7 +144,7 @@ func _terrain_and_undo() -> void:
 	var m := ed.map
 	var t := _open_spot(m.villages[0]["center"], 1)
 	ed.tool = "terrain"
-	ed.opts["terrain"] = MapData.Terrain.FOREST
+	ed.opts["terrain"] = LegacyMap.Terrain.FOREST
 	ed.opts["brush"] = 3
 	ed.opts["round"] = false
 	ed.opts["fill"] = false
@@ -156,7 +158,7 @@ func _terrain_and_undo() -> void:
 	ed.redo()
 	m = ed.map
 	check(m.is_forest(t) and m.props.has(t), "Redo: the forest again")
-	ed.opts["terrain"] = MapData.Terrain.GRASS
+	ed.opts["terrain"] = LegacyMap.Terrain.GRASS
 	ed.opts["fill"] = true
 	ed._press(t)
 	check(not ed.map.is_forest(t) and not ed.map.props.has(t), "Fill: the whole forest patch back to grass, its trees gone")
@@ -173,7 +175,7 @@ func _terrain_and_undo() -> void:
 	ed._release(t)
 	check(ed.map.decor.get(t, "") == "reeds", "Decor, auto: the swamp's reeds")
 	ed.tool = "terrain"
-	ed.opts["terrain"] = MapData.Terrain.MOUNTAIN
+	ed.opts["terrain"] = LegacyMap.Terrain.MOUNTAIN
 	ed._press(t)
 	ed._release(t)
 	check(ed.map.is_mountain(t) and not ed.map.decor.has(t) and MapTidy.PEAK_ARTS.has(ed.map.props.get(t, "")), "Mountain: a peak, the decor gone")
@@ -196,7 +198,8 @@ func _roads() -> void:
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
-			if water.x < 0 and m.get_terrain(t) == MapData.Terrain.WATER and not m.crossings.has(t) and not m.is_edge(t):
+			var open_water := m.get_terrain(t) == LegacyMap.Terrain.WATER and not m.crossings.has(t)
+			if water.x < 0 and open_water and not m.is_edge(t):
 				water = t
 	ed.tool = "road"
 	ed.opts["road"] = "free"
@@ -205,14 +208,20 @@ func _roads() -> void:
 		ed._press(water)
 		ed._release(water)
 		m = ed.map
-		check(m.is_road(water) and m.crossings.has(water) and int(m.crossings[water][1]) == MapData.Terrain.WATER and str(m.crossings[water][0]).begins_with("bridge_"), "Road over deep water: a bridge")
+		var bridged: bool = (
+				m.crossings.has(water)
+				and int(m.crossings[water][1]) == LegacyMap.Terrain.WATER
+				and str(m.crossings[water][0]).begins_with("bridge_")
+		)
+		check(m.is_road(water) and bridged, "Road over deep water: a bridge")
 		# The views draw the layers: the edit reaches them at once.
 		var drawn := MapLooks.crossing_art(m, water)
 		check(m.is_crossing(water) and drawn.begins_with("bridge_"), "and the layers the views draw show the bridge")
 		ed.opts["road"] = "erase"
 		ed._press(water)
 		ed._release(water)
-		check(ed.map.get_terrain(water) == MapData.Terrain.WATER and not ed.map.crossings.has(water), "Erase: the water is back, no bridge")
+		check(ed.map.get_terrain(water) == LegacyMap.Terrain.WATER and not ed.map.crossings.has(water),
+				"Erase: the water is back, no bridge")
 		check(not ed.map.road_at(water) and ed.map.is_water(water), "and in the layers too")
 		ed.undo()
 		check(ed.map.is_crossing(water), "Undo: the bridge is back in the layers")
@@ -372,8 +381,8 @@ func _stale_links() -> void:
 	# Treasures 0-2 and two camps: camp 3 guards treasure 0, but the treasure
 	# doesn't name it; treasure 1 names treasure 2 as its camp; camp 4 names
 	# an object past the end.
-	var stale := func() -> MapData:
-		var s := LegacyMap.copy_old(ed.map)
+	var stale := func() -> LegacyMap:
+		var s := ed.map.copy()
 		s.objects.clear()
 		for k in 3:
 			s.objects.append({"kind": "treasure", "position": spot.call(k), "size": 1, "tier": 1, "guard": 2 if k == 1 else -1, "reward": {"gold": 50}})
@@ -406,7 +415,7 @@ func _stale_links() -> void:
 ## The Terrain and Pieces tools offer every terrain and every piece a map can hold.
 func _tables_match() -> void:
 	var terrains := EditorToolsPanel.TERRAIN_NAMES.keys()
-	check(terrains == MapData.Terrain.values(), "every terrain has its words, in the enum's order %s" % str(terrains))
+	check(terrains == LegacyMap.Terrain.values(), "every terrain has its words, in the enum's order %s" % str(terrains))
 	var placed := DataTable.plain(BuildingData.ids().filter(BuildingData.placed_by_map))
 	var kinds := MapJson.PIECE_KINDS.duplicate()
 	placed.sort()
@@ -425,7 +434,7 @@ func _tables_match() -> void:
 ## its kind, a new object of every kind and size gets its defaults, and each
 ## zone's open ground is what its data says.
 func _edit_tools() -> void:
-	var m := LegacyMap.copy_old(ed.map)
+	var m := ed.map.copy()
 	var t := _open_spot(m.villages[0]["center"], 1, 6)
 	var refused: Array = [EditorTools.erase_piece(m, t), EditorTools.flip_piece(m, t), EditorTools.set_piece_material(m, t, "wood")]
 	check(refused.all(func(r: Variant) -> bool: return r is String and r == "No village piece there"), "Erase, Flip and Paint material where no piece is: refused %s" % str(refused))
@@ -457,7 +466,7 @@ func _edit_tools() -> void:
 	var wrong: Array[String] = []
 	for z in ZoneData.ids():
 		m.set_zone(t, z)
-		var desert := MapTidy.ground(m, t) == MapData.Terrain.DESERT
+		var desert := MapTidy.ground(m, t) == LegacyMap.Terrain.DESERT
 		if desert != (z == &"steppe"):
 			wrong.append(String(z))
 	check(wrong.is_empty(), "the steppe's open ground is desert, every other zone's grass %s" % str(wrong))
@@ -494,7 +503,7 @@ func _slices() -> void:
 ## The pointer: a press, a drag over tiles and a release paint one undo step.
 func _pointer() -> void:
 	ed.tool = "terrain"
-	ed.opts["terrain"] = MapData.Terrain.DESERT
+	ed.opts["terrain"] = LegacyMap.Terrain.DESERT
 	ed.opts["brush"] = 1
 	ed.opts["fill"] = false
 	var a := _open_spot(ed.map.villages[0]["center"], 1, 8)
@@ -509,7 +518,7 @@ func _pointer() -> void:
 	await _mouse(b, false)
 	var all_desert := true
 	for k in 5:
-		all_desert = all_desert and ed.map.get_terrain(a + Vector2i(k, 0)) == MapData.Terrain.DESERT
+		all_desert = all_desert and ed.map.get_terrain(a + Vector2i(k, 0)) == LegacyMap.Terrain.DESERT
 	check(all_desert, "a drag paints every tile along it")
 	check(ed._undo.size() == undo0 + 1, "one undo step for the whole stroke")
 	var cam := ed.camera.position
@@ -532,7 +541,7 @@ func _mouse_buttons() -> void:
 	Layout.touch = false
 	var m := ed.map
 	ed.tool = "terrain"
-	ed.opts["terrain"] = MapData.Terrain.DESERT
+	ed.opts["terrain"] = LegacyMap.Terrain.DESERT
 	ed.opts["brush"] = 1
 	ed.opts["fill"] = false
 	var a := _open_spot(m.villages[0]["center"], 1, 8)
@@ -540,11 +549,12 @@ func _mouse_buttons() -> void:
 	await frames(2)
 	await _mouse(a, true)
 	await _mouse(a, false)
-	check(m.get_terrain(a) == MapData.Terrain.DESERT, "Terrain: a left click paints")
+	check(m.get_terrain(a) == LegacyMap.Terrain.DESERT, "Terrain: a left click paints")
 	var undo0 := ed._undo.size()
 	await _mouse(a, true, MOUSE_BUTTON_RIGHT)
 	await _mouse(a, false, MOUSE_BUTTON_RIGHT)
-	check(m.get_terrain(a) == MapData.Terrain.GRASS and ed._undo.size() == undo0 + 1, "a right-click puts grass back (one undo step)")
+	check(m.get_terrain(a) == LegacyMap.Terrain.GRASS and ed._undo.size() == undo0 + 1,
+			"a right-click puts grass back (one undo step)")
 	var cam := ed.camera.position
 	var before := m.to_bytes()
 	await _mouse(a, true, MOUSE_BUTTON_RIGHT)
@@ -582,13 +592,14 @@ func _mouse_buttons() -> void:
 	check(int(ed.opts["slice"]) == int(m.slice_of[m.index(a)]), "Slice: and its slice")
 	var forest := -1
 	for i in m.terrain.size():
-		if m.terrain[i] == MapData.Terrain.FOREST:
+		if m.terrain[i] == LegacyMap.Terrain.FOREST:
 			forest = i
 			break
 	ed.tool = "props"
 	var n := ed._undo.size()
 	ed._erase(Vector2i(forest % m.size, forest / m.size))
-	check(ed._undo.size() == n and m.terrain[forest] == MapData.Terrain.FOREST, "Trees, peaks: a right-click does nothing")
+	check(ed._undo.size() == n and m.terrain[forest] == LegacyMap.Terrain.FOREST,
+			"Trees, peaks: a right-click does nothing")
 	ed.tool = "volcano"
 	ed._erase(a)
 	check(ed._undo.size() == n and ed.ui.status_label.text == "No volcano there", "Volcano: nothing to remove, it says so")
@@ -620,7 +631,7 @@ func _mouse_buttons() -> void:
 	ed._erase(a)
 	check(ed.map.objects.size() == objects and ed.selected.is_empty(), "Objects: a right-click deletes the one there")
 	ed.tool = "terrain"
-	ed.opts["terrain"] = MapData.Terrain.FOREST
+	ed.opts["terrain"] = LegacyMap.Terrain.FOREST
 
 
 ## A drag keeps the map's derived data true while it goes on, and one cut
@@ -643,21 +654,21 @@ func _drags_cut_short() -> void:
 	await _mouse(a + Vector2i(1, 0), false)
 	ed.undo()
 	ed.tool = "terrain"
-	ed.opts["terrain"] = MapData.Terrain.FOREST
+	ed.opts["terrain"] = LegacyMap.Terrain.FOREST
 	ed.opts["fill"] = false
 	var before := ed.map.to_bytes()
 	check(ed.map.slices.size() == s, "and its undo takes the new slice away")
 	var third := ed.map.get_terrain(a + Vector2i(2, 0))
 	await _mouse(a, true)
 	await _move(a + Vector2i(1, 0))
-	var painted := ed.map.get_terrain(a + Vector2i(1, 0)) == MapData.Terrain.FOREST
+	var painted := ed.map.get_terrain(a + Vector2i(1, 0)) == LegacyMap.Terrain.FOREST
 	ed.undo()
 	await _move(a + Vector2i(2, 0))
 	await _mouse(a + Vector2i(2, 0), false)
 	check(painted and ed.map.to_bytes() == before and ed.can_redo(), "undo during a stroke takes back the stroke so far, and the rest of the drag paints nothing")
 	await _mouse(a, true)
 	await _move(a + Vector2i(1, 0))
-	var esc_painted := ed.map.get_terrain(a + Vector2i(1, 0)) == MapData.Terrain.FOREST
+	var esc_painted := ed.map.get_terrain(a + Vector2i(1, 0)) == LegacyMap.Terrain.FOREST
 	get_viewport().push_input(_key(KEY_ESCAPE), true)
 	await frames(1)
 	await _move(a + Vector2i(2, 0))
@@ -675,7 +686,7 @@ func _drags_cut_short() -> void:
 	ed.opts["terrain"] = ground
 	await _mouse(a, true)
 	await _mouse(a, false)
-	ed.opts["terrain"] = MapData.Terrain.FOREST
+	ed.opts["terrain"] = LegacyMap.Terrain.FOREST
 	var back := ed.map.to_bytes() == saved and ed.dirty
 	await _mouse(a, true)
 	await _move(a + Vector2i(1, 0))
@@ -693,7 +704,11 @@ func _drags_cut_short() -> void:
 	await _mouse(a + Vector2i(2, 0), false)
 	var deleted := ed.map.objects.size() == objects - 1
 	ed.undo()
-	var stroke_kept := ed.map.objects.size() == objects and ed.map.get_terrain(a) == MapData.Terrain.FOREST and ed.map.get_terrain(a + Vector2i(2, 0)) == third
+	var stroke_kept := (
+			ed.map.objects.size() == objects
+			and ed.map.get_terrain(a) == LegacyMap.Terrain.FOREST
+			and ed.map.get_terrain(a + Vector2i(2, 0)) == third
+	)
 	ed.undo()
 	check(deleted and stroke_kept and ed.map.to_bytes() == before, "Delete during a stroke: the stroke so far is one undo step, the delete the next")
 	ed.tool = "object"
@@ -745,7 +760,7 @@ func _drags_cut_short() -> void:
 	ed.undo()
 	check(picked and gone and errors.seen.is_empty() and ed.map.to_bytes() == before, "a village being moved when Delete takes it away: the move is dropped (%s)" % str(errors.seen))
 	ed.tool = "terrain"
-	ed.opts["terrain"] = MapData.Terrain.FOREST
+	ed.opts["terrain"] = LegacyMap.Terrain.FOREST
 	ed.opts["brush"] = brush
 
 
@@ -1172,7 +1187,7 @@ func _list_reads(p: String) -> void:
 		var before := MapLibrary.files_read
 		MapLibrary.list()
 		again = MapLibrary.files_read - before
-		var renamed := LegacyMap.copy_old(ed.map)
+		var renamed := ed.map.copy()
 		renamed.meta["name"] = "Editor bot MAP"
 		MapLibrary.save(renamed, p)
 		same = stamp == [FileAccess.get_modified_time(p), FileAccess.get_size(p)]
@@ -1217,7 +1232,7 @@ func _web_import_cancel() -> void:
 ## takes the side files too. `p` is a saved map, left as it was.
 func _safe_writes(p: String) -> void:
 	var before := FileAccess.get_file_as_string(p)
-	var edited := LegacyMap.copy_old(ed.map)
+	var edited := ed.map.copy()
 	edited.meta["name"] = "Edited by the editor bot"
 	var why := error_string(ERR_FILE_CANT_OPEN)
 	# A folder in the temporary file's place makes the write fail.
@@ -1310,7 +1325,7 @@ func _files() -> void:
 ## Unsaved changes follow undo / redo: back to the saved state, there are none.
 func _dirty_after_undo() -> void:
 	var t := _open_spot(ed.map.villages[0]["center"], 0, 6)
-	ed.edit(func() -> Variant: return EditorTools.paint_terrain(ed.map, [t], MapData.Terrain.FOREST))
+	ed.edit(func() -> Variant: return EditorTools.paint_terrain(ed.map, [t], LegacyMap.Terrain.FOREST))
 	check(ed.dirty, "an edit after saving: unsaved changes")
 	ed.undo()
 	check(not ed.dirty, "undo back to the saved map: no unsaved changes")
@@ -1350,7 +1365,7 @@ func _singleplayer_custom(p: String) -> void:
 func _session() -> void:
 	var t := _open_spot(ed.map.villages[0]["center"], 0, 6)
 	ed.tool = "terrain"
-	ed.opts["terrain"] = MapData.Terrain.FOREST
+	ed.opts["terrain"] = LegacyMap.Terrain.FOREST
 	ed.opts["brush"] = 1
 	ed._press(t)
 	ed._release(t)
@@ -1372,7 +1387,7 @@ func _session() -> void:
 
 
 func _play_flow() -> void:
-	Settings.custom_map = ed.map.copy()
+	Settings.custom_map = ed.map.to_map()
 	Settings.custom_village = 0
 	Settings.editor_play = true
 	Settings.editor_session = ed.session()

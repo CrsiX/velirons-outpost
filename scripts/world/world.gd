@@ -84,7 +84,7 @@ func setup(p_game: Game, seed_value: int) -> void:
 		if map == null:
 			return
 	else:
-		map = MapGenerator.generate(seed_value, game.villages.size(), game.map_type)
+		map = MapGenerator.generate(seed_value, game.villages.size(), game.map_type).to_map()
 	await game.build_step()
 	pathing = Pathing.new(map)
 	await game.build_step()

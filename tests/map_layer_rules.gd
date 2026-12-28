@@ -52,7 +52,7 @@ static func model_problems(m: MapData) -> Array[Array]:
 ## one), no named plant variant, and no named ground variant but a forest floor
 ## on an old forest tile. Each problem once, with its first tile. Assumes
 ## MapModelChecks found no `KIND` or `LAYERS` problem.
-static func conversion_problems(m: MapData) -> Array[String]:
+static func conversion_problems(m: LegacyMap) -> Array[String]:
 	var first := {}
 	var e := MapData.EMPTY
 	for k in m.size * m.size:
@@ -61,7 +61,7 @@ static func conversion_problems(m: MapData) -> Array[String]:
 		if m.ground_variants[k] >= ground.variants():
 			problems.append("a ground variant past its kind's")
 		var names := ground.variant_names
-		var forest := m.terrain[k] == MapData.Terrain.FOREST
+		var forest := m.terrain[k] == LegacyMap.Terrain.FOREST
 		if not names.is_empty() and m.ground_variants[k] < names.size():
 			if names[m.ground_variants[k]] != "" and not forest:
 				problems.append("a named ground variant off an old forest tile")
@@ -86,12 +86,12 @@ static func conversion_problems(m: MapData) -> Array[String]:
 
 ## What `m`'s moving queries break (docs/map-model-design.md §2, §6), each
 ## problem once with its first tile: walkable exactly where the old terrain is
-## (MapData.terrain_passable, while both models exist); every crossing (road
+## (LegacyMap.terrain_passable, while both models exist); every crossing (road
 ## over fluid) walkable, a ford only where it may be one (shallow, a firm bed,
 ## a fluid that doesn't burn) at its fluid's shallow walk, a bridge at full
 ## speed, and a crossing's tiles that share a side alike (one run is a ford or a
 ## bridge all the way); other road at full speed; no ford off a crossing.
-static func movement_problems(m: MapData) -> Array[String]:
+static func movement_problems(m: LegacyMap) -> Array[String]:
 	var first := {}
 	for y in m.size:
 		for x in m.size:
@@ -112,7 +112,7 @@ static func movement_problems(m: MapData) -> Array[String]:
 ## tile with its prop, road, crossings and shallow water as the old terrain
 ## says, and a wrathwood's chance and look by the tree's art (plant_art_at) as
 ## by its old prop.
-static func query_problems(m: MapData) -> Array[String]:
+static func query_problems(m: LegacyMap) -> Array[String]:
 	var chances := Wrathwoods.data().wake_chance
 	var first := {}
 	for y in m.size:
@@ -120,7 +120,7 @@ static func query_problems(m: MapData) -> Array[String]:
 			var t := Vector2i(x, y)
 			var v := m.get_terrain(t)
 			var problems: Array[String] = []
-			var open := v == MapData.Terrain.GRASS or v == MapData.Terrain.DESERT
+			var open := v == LegacyMap.Terrain.GRASS or v == LegacyMap.Terrain.DESERT
 			if m.buildable_at(t) != open:
 				problems.append("buildable where the old terrain isn't open land, or the other way round")
 			if m.has_tree(t) != (m.is_forest(t) and m.props.has(t)):
@@ -129,7 +129,7 @@ static func query_problems(m: MapData) -> Array[String]:
 				problems.append("road where the old terrain has none, or the other way round")
 			if m.is_crossing(t) != m.crossings.has(t):
 				problems.append("a crossing where the old map has none, or the other way round")
-			if m.is_shallow_water(t) != (v == MapData.Terrain.SHALLOW):
+			if m.is_shallow_water(t) != (v == LegacyMap.Terrain.SHALLOW):
 				problems.append("shallow water where the old terrain has none, or the other way round")
 			var old_art := str(m.props.get(t, ""))
 			var old_chance: float = chances.get(old_art, 0.0)
@@ -152,7 +152,7 @@ static func query_problems(m: MapData) -> Array[String]:
 ## land spawns (those in its slice) are its home spawns, the water spawns
 ## `water_spawns`, and every village piece is one building of the village, of
 ## its kind, on the same tiles.
-static func list_problems(m: MapData) -> Array[String]:
+static func list_problems(m: LegacyMap) -> Array[String]:
 	var out: Array[String] = []
 	var water := m.spawn_tiles(MapData.SPAWN_WATER)
 	if not _same_tiles(water, m.water_spawns):
@@ -267,7 +267,7 @@ static func buildable_cases() -> Array[Array]:
 
 
 ## `t`'s moving problems (movement_problems).
-static func _tile_movement_problems(m: MapData, t: Vector2i) -> Array[String]:
+static func _tile_movement_problems(m: LegacyMap, t: Vector2i) -> Array[String]:
 	var out: Array[String] = []
 	if m.is_passable(t) != m.terrain_passable(t):
 		out.append("walkable where the old terrain isn't, or the other way round")

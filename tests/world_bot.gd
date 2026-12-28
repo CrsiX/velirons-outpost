@@ -45,7 +45,7 @@ func _test_generator() -> void:
 
 
 ## Every promise of docs/world-design.md that can be checked on the data.
-func _map_errors(m: MapData, players: int, type: String) -> Array[String]:
+func _map_errors(m: LegacyMap, players: int, type: String) -> Array[String]:
 	var e: Array[String] = []
 	var n := m.size * m.size
 	# Slices: equal tile counts, every slice reaches the edge.
@@ -106,7 +106,7 @@ func _map_errors(m: MapData, players: int, type: String) -> Array[String]:
 				var ok := false
 				for vc in m.volcanoes:
 					ok = ok or Vector2(t).distance_to(Vector2(vc)) <= Config.VOLCANO_ASH_RADIUS + 3.0
-				if not ok and m.get_terrain(t) != MapData.Terrain.LAVA and not m.crossings.has(t):
+				if not ok and m.get_terrain(t) != LegacyMap.Terrain.LAVA and not m.crossings.has(t):
 					e.append("ash land at %s without a volcano" % str(t))
 					return e
 	if steppe > MapTypeData.find(StringName(type)).steppe_cap() * n + 1:
@@ -122,7 +122,10 @@ func _map_errors(m: MapData, players: int, type: String) -> Array[String]:
 		"volcanic":
 			if m.volcanoes.is_empty():
 				e.append("volcanic map without a volcano")
-			elif m.count_terrain(MapData.Terrain.LAVA) == 0 and m.crossings.values().filter(func(x: Array) -> bool: return int(x[1]) == MapData.Terrain.LAVA).is_empty():
+			elif (
+					m.count_terrain(LegacyMap.Terrain.LAVA) == 0
+					and not m.crossings.values().any(func(x: Array) -> bool: return int(x[1]) == LegacyMap.Terrain.LAVA)
+			):
 				e.append("volcanic map without lava")
 	for vc in m.volcanoes:
 		for v in m.villages:
@@ -137,7 +140,7 @@ func _map_errors(m: MapData, players: int, type: String) -> Array[String]:
 			if m.crossings.has(t):
 				var under := int(m.crossings[t][1])
 				var art: String = m.crossings[t][0]
-				if (art == "tile_ford") != (under == MapData.Terrain.SHALLOW) or not m.is_road(t):
+				if (art == "tile_ford") != (under == LegacyMap.Terrain.SHALLOW) or not m.is_road(t):
 					e.append("crossing %s: %s over %d" % [str(t), art, under])
 	for i in m.villages.size():
 		var v := m.villages[i]
@@ -562,7 +565,7 @@ func _test_game() -> void:
 		check(stood and open, "a tree blocks the way; felled, its tile is walkable")
 		check(map.plant_at(tree) == null and ground == [map.ground_at(tree), map.ground_variant_at(tree)],
 			"and nothing grows there, its ground and variant as they were")
-		var again := map.copy()
+		var again := MapData.from_bytes(map.to_bytes())
 		check(again.plant_at(tree) == null and LayerRules.layers_of(map) == LayerRules.layers_of(again),
 			"and a packed copy (saves, clients) has the same layers")
 	if water_t.x >= 0:

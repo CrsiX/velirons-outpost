@@ -109,7 +109,7 @@ func _ready() -> void:
 				spec[k]["seed"] = new_seed
 		if spec.has("seed"):
 			spec["seed"] = new_seed
-	var m: MapData
+	var m: LegacyMap
 	var gen_seed = null
 	if spec.has("citadel"):
 		var made := CitadelMap.make(int(spec["citadel"]["seed"]))
@@ -178,7 +178,7 @@ func _ready() -> void:
 
 ## Takes out every object of the kinds in `drop`, and all but the `ruins`
 ## ruined watchtowers nearest the village; camps keep pointing at their treasure.
-func _drop_objects(m: MapData, drop: Array, ruins: int) -> void:
+func _drop_objects(m: LegacyMap, drop: Array, ruins: int) -> void:
 	var center: Vector2i = m.villages[0]["center"]
 	var ruin_ids: Array = []
 	for i in m.objects.size():
@@ -207,10 +207,10 @@ func _drop_objects(m: MapData, drop: Array, ruins: int) -> void:
 ## `home` in the middle of a map of `ring`'s size; `ring` (generated) around
 ## it without its roads, villages and objects; the home roads that ended at
 ## the old edge run on straight to the new one (bridges, fords).
-func grow(home: MapData, ring: MapData) -> MapData:
+func grow(home: LegacyMap, ring: LegacyMap) -> LegacyMap:
 	var size := ring.size
 	var off := Vector2i((size - home.size) / 2, (size - home.size) / 2)
-	var m := MapData.new(size)
+	var m := LegacyMap.new(size)
 	m.map_type = home.map_type
 	for y in size:
 		for x in size:
@@ -226,8 +226,8 @@ func grow(home: MapData, ring: MapData) -> MapData:
 						pair[1][t] = pair[0][h]
 				continue
 			var v := ring.terrain[i]
-			if v == MapData.Terrain.ROAD:
-				v = int(ring.crossings[t][1]) if ring.crossings.has(t) else MapData.Terrain.GRASS
+			if v == LegacyMap.Terrain.ROAD:
+				v = int(ring.crossings[t][1]) if ring.crossings.has(t) else LegacyMap.Terrain.GRASS
 			m.terrain[i] = v
 			m.zones[i] = ring.zones[i]
 			for pair in [[ring.props, m.props], [ring.decor, m.decor], [ring.beaches, m.beaches]]:
@@ -250,7 +250,11 @@ func grow(home: MapData, ring: MapData) -> MapData:
 		spawns.append(_extend_road(m, sp + off, _outward(home, sp)))
 	for i in home.size:  # (roads to the old edge without a spawn run on too, still without one)
 		for t: Vector2i in [Vector2i(i, 0), Vector2i(i, home.size - 1), Vector2i(0, i), Vector2i(home.size - 1, i)]:
-			if home.get_terrain(t) == MapData.Terrain.ROAD and not home_spawns.has(t) and not m.is_road(t + off + _outward(home, t)):
+			if (
+					home.get_terrain(t) == LegacyMap.Terrain.ROAD
+					and not home_spawns.has(t)
+					and not m.is_road(t + off + _outward(home, t))
+			):
 				_extend_road(m, t + off, _outward(home, t))
 	for v in home.villages:
 		m.villages.append({"center": (v["center"] as Vector2i) + off, "home_spawns": spawns})
@@ -265,7 +269,7 @@ func grow(home: MapData, ring: MapData) -> MapData:
 
 
 ## The way out of `home` from its edge tile `t`.
-func _outward(home: MapData, t: Vector2i) -> Vector2i:
+func _outward(home: LegacyMap, t: Vector2i) -> Vector2i:
 	if t.y == 0:
 		return Vector2i(0, -1)
 	if t.y == home.size - 1:
@@ -276,17 +280,17 @@ func _outward(home: MapData, t: Vector2i) -> Vector2i:
 
 
 ## Road from `t` straight along `dir` to the map's edge; returns the edge tile.
-func _extend_road(m: MapData, t: Vector2i, dir: Vector2i) -> Vector2i:
+func _extend_road(m: LegacyMap, t: Vector2i, dir: Vector2i) -> Vector2i:
 	var at := t
 	while m.in_bounds(at + dir):
 		at += dir
 		var v := m.get_terrain(at)
-		if v == MapData.Terrain.WATER or v == MapData.Terrain.LAVA:
+		if v == LegacyMap.Terrain.WATER or v == LegacyMap.Terrain.LAVA:
 			var style := m.zone_data(at).bridge_style
 			m.crossings[at] = ["bridge_%s_%s" % [style, "x" if dir.x != 0 else "y"], v]
-		elif v == MapData.Terrain.SHALLOW:
+		elif v == LegacyMap.Terrain.SHALLOW:
 			m.crossings[at] = ["tile_ford", v]
-		m.set_terrain(at, MapData.Terrain.ROAD)
+		m.set_terrain(at, LegacyMap.Terrain.ROAD)
 		m.props.erase(at)
 		m.decor.erase(at)
 	return at
@@ -294,7 +298,7 @@ func _extend_road(m: MapData, t: Vector2i, dir: Vector2i) -> Vector2i:
 
 ## A ruin by the road from map edge `ru.edge`, `ru.at` road tiles from the
 ## village's gate: on the nearest open land next to that road tile. "" or why not.
-func _add_ruin(m: MapData, ru: Dictionary) -> String:
+func _add_ruin(m: LegacyMap, ru: Dictionary) -> String:
 	var size := MapData.piece_size(str(ru["building"]))
 	var res = _add_by_road(m, ru, "ruin", size)
 	if res is String:
@@ -305,7 +309,7 @@ func _add_ruin(m: MapData, ru: Dictionary) -> String:
 
 
 ## A unit-unlock site by a road, as a ruin (_add_ruin). "" or why not.
-func _add_site(m: MapData, si: Dictionary) -> String:
+func _add_site(m: LegacyMap, si: Dictionary) -> String:
 	var res = _add_by_road(m, si, "unlock", 1)
 	if res is String:
 		return res
@@ -320,7 +324,7 @@ func _add_site(m: MapData, si: Dictionary) -> String:
 
 
 ## A monster lair by a road, its door on the road. "" or why not.
-func _add_lair(m: MapData, la: Dictionary) -> String:
+func _add_lair(m: LegacyMap, la: Dictionary) -> String:
 	var art := str(la["art"])
 	var res = _add_by_road(m, la, "lair", 2 if art.ends_with("_big") else 1, true)
 	if res is String:
@@ -330,7 +334,7 @@ func _add_lair(m: MapData, la: Dictionary) -> String:
 
 
 ## A treasure by a road and a camp guarding it, beside it. "" or why not.
-func _add_camp(m: MapData, ca: Dictionary) -> String:
+func _add_camp(m: LegacyMap, ca: Dictionary) -> String:
 	var res = _add_by_road(m, ca, "treasure", 1)
 	if res is String:
 		return res
@@ -343,7 +347,7 @@ func _add_camp(m: MapData, ca: Dictionary) -> String:
 
 
 ## A camp with `monsters` on open land next to treasure `ti`. "" or why not.
-func _camp_by(m: MapData, ti: int, monsters: Array) -> String:
+func _camp_by(m: LegacyMap, ti: int, monsters: Array) -> String:
 	var t0: Vector2i = m.objects[ti]["position"]
 	var size := int(m.objects[ti].get("size", 1))
 	var free := EditorTools.MapCheckFree.new(m)
@@ -362,7 +366,7 @@ func _camp_by(m: MapData, ti: int, monsters: Array) -> String:
 
 
 ## A road within `steps` walking steps of `t` (over open land).
-func _near_road(m: MapData, t: Vector2i, steps: int) -> bool:
+func _near_road(m: LegacyMap, t: Vector2i, steps: int) -> bool:
 	var seen := {t: 0}
 	var q: Array[Vector2i] = [t]
 	var i := 0
@@ -384,7 +388,7 @@ func _near_road(m: MapData, t: Vector2i, steps: int) -> bool:
 ## from the gate: open land within `land` of that road tile, deep water out to
 ## `water` (bridges where the roads cross it, a shallow rim round the land),
 ## a treasure on the island guarded by a camp, a water spawn on the lake. "" or why not.
-func _island(m: MapData, isl: Dictionary) -> String:
+func _island(m: LegacyMap, isl: Dictionary) -> String:
 	var road := _road_from(m, str(isl["edge"]))
 	if road.is_empty():
 		return "no road from that edge"
@@ -403,13 +407,14 @@ func _island(m: MapData, isl: Dictionary) -> String:
 			m.beaches.erase(t)
 			if d <= land:
 				if not m.is_road(t):
-					m.set_terrain(t, MapData.Terrain.GRASS)
+					m.set_terrain(t, LegacyMap.Terrain.GRASS)
 					m.set_zone(t, "meadow")
 				continue
-			var under := MapData.Terrain.SHALLOW if d <= land + 0.9 else MapData.Terrain.WATER
+			var under := LegacyMap.Terrain.SHALLOW if d <= land + 0.9 else LegacyMap.Terrain.WATER
 			if m.is_road(t):
 				var along_x := m.is_road(t + Vector2i(1, 0)) or m.is_road(t - Vector2i(1, 0))
-				m.crossings[t] = ["bridge_stone_%s" % ("x" if along_x else "y"), under] if under == MapData.Terrain.WATER else ["tile_ford", under]
+				var bridge := "bridge_stone_%s" % ("x" if along_x else "y")
+				m.crossings[t] = [bridge if under == LegacyMap.Terrain.WATER else "tile_ford", under]
 			else:
 				m.set_terrain(t, under)
 	m.derive()
@@ -456,7 +461,7 @@ func _island(m: MapData, isl: Dictionary) -> String:
 
 
 ## The capital (MAPS' "city"). "" or why not.
-func _city(m: MapData, ci: Dictionary) -> String:
+func _city(m: LegacyMap, ci: Dictionary) -> String:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1111
 	var vc := Vector2(m.villages[0]["center"])
@@ -468,6 +473,11 @@ func _city(m: MapData, ci: Dictionary) -> String:
 		return "no road from the throne hall's edge"
 	var hall := Vector2i(-1, -1)
 	var k := int(th["from_edge"])
+	var open_ground := [LegacyMap.Terrain.GRASS, LegacyMap.Terrain.FOREST, LegacyMap.Terrain.DESERT]
+	var blocked := func(q: Vector2i) -> bool:
+		if not m.in_bounds(q) or m.is_road(q) or m.in_village(q):
+			return true
+		return not (m.get_terrain(q) in open_ground)
 	for r in [2, 3, 4, 5]:
 		if hall.x >= 0:
 			break
@@ -475,7 +485,7 @@ func _city(m: MapData, ci: Dictionary) -> String:
 			for dx in range(-r - 2, r + 1):
 				var t: Vector2i = road[k] + Vector2i(dx, dy)
 				var fp := Building.footprint(t, 3)
-				if fp.any(func(q: Vector2i) -> bool: return not m.in_bounds(q) or m.is_road(q) or m.in_village(q) or not (m.get_terrain(q) in [MapData.Terrain.GRASS, MapData.Terrain.FOREST, MapData.Terrain.DESERT])):
+				if fp.any(blocked):
 					continue
 				if not fp.any(func(q: Vector2i) -> bool: return MapData.neighbors4(q).any(func(n: Vector2i) -> bool: return m.is_road(n))):
 					continue
@@ -486,7 +496,7 @@ func _city(m: MapData, ci: Dictionary) -> String:
 	if hall.x < 0:
 		return "no room for the throne hall"
 	for q in Building.footprint(hall, 3):
-		m.set_terrain(q, MapData.Terrain.GRASS)
+		m.set_terrain(q, LegacyMap.Terrain.GRASS)
 		m.props.erase(q)
 	var res = EditorTools.add_object(m, "treasure", hall, 3)
 	if res is String:
@@ -513,12 +523,12 @@ func _city(m: MapData, ci: Dictionary) -> String:
 				continue
 			var v := m.get_terrain(t)
 			var city := Vector2(t).distance_to(vc) <= radius or Vector2(t).distance_to(hc) <= 9.0
-			if v == MapData.Terrain.MOUNTAIN and city and not MapTidy.in_volcano(m, t):
-				v = MapData.Terrain.GRASS  # (the city's ground is level: its houses stand there)
-			if v != MapData.Terrain.GRASS and v != MapData.Terrain.FOREST and v != MapData.Terrain.DESERT:
+			if v == LegacyMap.Terrain.MOUNTAIN and city and not MapTidy.in_volcano(m, t):
+				v = LegacyMap.Terrain.GRASS  # (the city's ground is level: its houses stand there)
+			if v != LegacyMap.Terrain.GRASS and v != LegacyMap.Terrain.FOREST and v != LegacyMap.Terrain.DESERT:
 				continue
 			m.set_zone(t, "city" if city else "ash")
-			m.set_terrain(t, MapData.Terrain.GRASS)
+			m.set_terrain(t, LegacyMap.Terrain.GRASS)
 			m.props.erase(t)
 			m.decor.erase(t)
 			m.beaches.erase(t)
@@ -529,19 +539,24 @@ func _city(m: MapData, ci: Dictionary) -> String:
 			break
 		var c := Vector2i(rng.randi_range(4, m.size - 5), rng.randi_range(4, m.size - 5))
 		var d := Vector2(c).distance_to(vc)
-		if d < 11.0 or d > 30.0 or m.get_terrain(c) != MapData.Terrain.GRASS or keep.has(c) or _near_road(m, c, 2):
+		if d < 11.0 or d > 30.0 or m.get_terrain(c) != LegacyMap.Terrain.GRASS or keep.has(c) or _near_road(m, c, 2):
 			continue
 		spots += 1
 		for dy in range(-3, 4):
 			for dx in range(-3, 4):
 				var t := c + Vector2i(dx, dy)
-				if Vector2(dx, dy).length() > 2.7 or not m.in_bounds(t) or m.get_terrain(t) != MapData.Terrain.GRASS or m.in_village(t):
+				if (
+						Vector2(dx, dy).length() > 2.7
+						or not m.in_bounds(t)
+						or m.get_terrain(t) != LegacyMap.Terrain.GRASS
+						or m.in_village(t)
+				):
 					continue
 				m.set_zone(t, "steppe")
-				m.set_terrain(t, MapData.Terrain.DESERT)
+				m.set_terrain(t, LegacyMap.Terrain.DESERT)
 				keep[t] = true
 				if rng.randf() < 0.55 and not MapData.neighbors4(t).any(func(n: Vector2i) -> bool: return m.is_road(n)):
-					m.set_terrain(t, MapData.Terrain.FOREST)
+					m.set_terrain(t, LegacyMap.Terrain.FOREST)
 					m.props[t] = "tree_oak" if rng.randf() < 0.7 else "tree_pine_0"
 	# The houses: blocks of 3x3 between lanes every fourth row and column.
 	var walls := vrect.grow(4)
@@ -552,7 +567,7 @@ func _city(m: MapData, ci: Dictionary) -> String:
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
-			if m.zone(t) != "city" or m.get_terrain(t) != MapData.Terrain.GRASS or keep.has(t) or walls.has_point(t):
+			if m.zone(t) != "city" or m.get_terrain(t) != LegacyMap.Terrain.GRASS or keep.has(t) or walls.has_point(t):
 				continue
 			if x % 4 == 0 or y % 4 == 0:
 				var art := "city_rubble" if rng.randf() < 0.05 else ""
@@ -570,20 +585,21 @@ func _city(m: MapData, ci: Dictionary) -> String:
 				blocks[b] = rng.randf() < float(ci["houses"])
 			if not blocks[b] or rng.randf() < 0.12:
 				continue
-			m.set_terrain(t, MapData.Terrain.MOUNTAIN)
+			m.set_terrain(t, LegacyMap.Terrain.MOUNTAIN)
 			m.props[t] = ruins[rng.randi() % ruins.size()] if rng.randf() < float(ci["ruined"]) else standing[rng.randi() % standing.size()]
 	# Ash land's own bits.
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
-			if m.zone(t) == "ash" and m.get_terrain(t) == MapData.Terrain.GRASS and not keep.has(t) and rng.randf() < 0.04:
+			var ash_meadow := m.zone(t) == "ash" and m.get_terrain(t) == LegacyMap.Terrain.GRASS
+			if ash_meadow and not keep.has(t) and rng.randf() < 0.04:
 				m.decor[t] = "lava_rock" if rng.randf() < 0.5 else "city_rubble"
 	m.derive()
 	return ""
 
 
 ## The road tiles from the edge spawn on map edge `e` to the village, in order.
-func _road_from(m: MapData, e: String) -> Array[Vector2i]:
+func _road_from(m: LegacyMap, e: String) -> Array[Vector2i]:
 	for t in _edge_spawns(m):
 		if (e == "north" and t.y == 0) or (e == "south" and t.y == m.size - 1) or (e == "west" and t.x == 0) or (e == "east" and t.x == m.size - 1):
 			return _road_to_village(m, t)
@@ -593,7 +609,7 @@ func _road_from(m: MapData, e: String) -> Array[Vector2i]:
 ## An object of `kind` and `size` by the road from map edge `at.edge`,
 ## `at.at` road tiles from the gate (`touch`: right beside the road, its door
 ## on it): its index, or why not.
-func _add_by_road(m: MapData, at: Dictionary, kind: String, size: int, touch := false) -> Variant:
+func _add_by_road(m: LegacyMap, at: Dictionary, kind: String, size: int, touch := false) -> Variant:
 	var sp := Vector2i(-1, -1)
 	var e := str(at["edge"])
 	for t in _edge_spawns(m):
@@ -621,18 +637,18 @@ func _add_by_road(m: MapData, at: Dictionary, kind: String, size: int, touch := 
 
 
 ## Grass or desert, no road, prop, village piece or object, not in the village.
-func _open(m: MapData, free: EditorTools.MapCheckFree, tiles: Array[Vector2i]) -> bool:
+func _open(m: LegacyMap, free: EditorTools.MapCheckFree, tiles: Array[Vector2i]) -> bool:
 	for t in tiles:
 		if free.why_not(t) != "" or m.props.has(t) or m.in_village(t):
 			return false
 		var v := m.get_terrain(t)
-		if v != MapData.Terrain.GRASS and v != MapData.Terrain.DESERT:
+		if v != LegacyMap.Terrain.GRASS and v != LegacyMap.Terrain.DESERT:
 			return false
 	return true
 
 
 ## The road tiles from edge spawn `sp` to the village, in order (BFS over roads).
-func _road_to_village(m: MapData, sp: Vector2i) -> Array[Vector2i]:
+func _road_to_village(m: LegacyMap, sp: Vector2i) -> Array[Vector2i]:
 	var near: Rect2i = (m.villages[0]["rect"] as Rect2i).grow(1)
 	var prev := {sp: sp}
 	var q: Array[Vector2i] = [sp]
@@ -658,7 +674,7 @@ func _road_to_village(m: MapData, sp: Vector2i) -> Array[Vector2i]:
 
 ## Every village's home spawns, in row order (the old field this tool works
 ## on, docs/TODO-map-model-plan.md 5a).
-static func _edge_spawns(m: MapData) -> Array[Vector2i]:
+static func _edge_spawns(m: LegacyMap) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for v in m.villages:
 		out.append_array(v["home_spawns"])

@@ -5,7 +5,7 @@ extends RefCounted
 ## fields and bookkeeping between stages. Only `rng` and noise seeded from
 ## `seed_value` are used, so a seed always gives the same map.
 
-var m: MapData
+var m: LegacyMap
 var rng := RandomNumberGenerator.new()
 var seed_value := 0
 var players := 1
@@ -52,7 +52,7 @@ func _init(p_seed: int, p_players: int, p_type: String, p_size: int = 0) -> void
 	var n := p_size if p_size > 0 else Config.map_size(players)
 	area_scale = Config.gen_area_scale(n, players)
 	length_scale = Config.gen_length_scale(n, players)
-	m = MapData.new(n)
+	m = LegacyMap.new(n)
 	m.map_type = type_key
 
 
@@ -68,7 +68,10 @@ func is_land(t: Vector2i) -> bool:
 	if not m.in_bounds(t):
 		return false
 	var v := m.get_terrain(t)
-	return v != MapData.Terrain.WATER and v != MapData.Terrain.SHALLOW and v != MapData.Terrain.LAVA and v != MapData.Terrain.MOUNTAIN
+	return (
+			v != LegacyMap.Terrain.WATER and v != LegacyMap.Terrain.SHALLOW
+			and v != LegacyMap.Terrain.LAVA and v != LegacyMap.Terrain.MOUNTAIN
+	)
 
 
 ## Within Config.VOLCANO_CLEARANCE of a volcano's centre tile: kept free of

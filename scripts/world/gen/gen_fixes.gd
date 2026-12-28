@@ -79,12 +79,12 @@ static func _grow_woods(c: GenContext, centre: Vector2i, open: Array, count: int
 		var t: Vector2i = open[best]
 		open.remove_at(best)
 		m.set_zone(t, zone)
-		m.set_terrain(t, MapData.Terrain.FOREST)
+		m.set_terrain(t, LegacyMap.Terrain.FOREST)
 		m.props[t] = c.pick_art(ZoneData.find(zone).tree_mix)
 		m.decor.erase(t)
 
 
-static func _next_to_road(m: MapData, t: Vector2i) -> bool:
+static func _next_to_road(m: LegacyMap, t: Vector2i) -> bool:
 	for nb in MapData.neighbors4(t):
 		if m.is_road(nb):
 			return true
@@ -92,10 +92,10 @@ static func _next_to_road(m: MapData, t: Vector2i) -> bool:
 
 
 ## `t` becomes meadow: grass instead of sand, no decor.
-static func _to_meadow(m: MapData, t: Vector2i) -> void:
+static func _to_meadow(m: LegacyMap, t: Vector2i) -> void:
 	m.set_zone(t, "meadow")
-	if m.get_terrain(t) == MapData.Terrain.DESERT:
-		m.set_terrain(t, MapData.Terrain.GRASS)
+	if m.get_terrain(t) == LegacyMap.Terrain.DESERT:
+		m.set_terrain(t, LegacyMap.Terrain.GRASS)
 	m.decor.erase(t)
 
 

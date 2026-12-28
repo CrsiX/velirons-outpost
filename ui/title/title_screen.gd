@@ -255,8 +255,8 @@ func cycle_map() -> void:
 		Settings.custom_map = null
 		Settings.map_type = MapTypeData.first()
 	elif Settings.map_type == MapTypeData.RANDOM:
-		picker.choose(func(m: MapData, _p: String) -> void:
-			Settings.custom_map = m
+		picker.choose(func(m: LegacyMap, _p: String) -> void:
+			Settings.custom_map = m.to_map()
 			Settings.custom_village = 0
 			update_sp_buttons(),
 		func() -> void:

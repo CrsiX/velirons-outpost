@@ -32,7 +32,7 @@ static func run(c: GenContext) -> void:
 
 ## Road steps from every road tile to the nearest of `gates`;
 ## Pathing.UNREACHABLE where no road leads there.
-static func road_field(m: MapData, gates: Array) -> PackedInt32Array:
+static func road_field(m: LegacyMap, gates: Array) -> PackedInt32Array:
 	var dist := PackedInt32Array()
 	dist.resize(m.size * m.size)
 	dist.fill(Pathing.UNREACHABLE)
@@ -53,7 +53,7 @@ static func road_field(m: MapData, gates: Array) -> PackedInt32Array:
 
 
 ## Per slice: {zone: share of that slice's land tiles}.
-static func zone_shares(m: MapData) -> Array[Dictionary]:
+static func zone_shares(m: LegacyMap) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var totals: Array[int] = []
 	for s in m.slices.size():
@@ -63,7 +63,10 @@ static func zone_shares(m: MapData) -> Array[Dictionary]:
 		for x in m.size:
 			var t := Vector2i(x, y)
 			var v := m.get_terrain(t)
-			if v == MapData.Terrain.WATER or v == MapData.Terrain.SHALLOW or v == MapData.Terrain.LAVA or v == MapData.Terrain.MOUNTAIN:
+			if (
+					v == LegacyMap.Terrain.WATER or v == LegacyMap.Terrain.SHALLOW
+					or v == LegacyMap.Terrain.LAVA or v == LegacyMap.Terrain.MOUNTAIN
+			):
 				continue
 			var s := m.slice_of[m.index(t)]
 			var z := m.zone(t)

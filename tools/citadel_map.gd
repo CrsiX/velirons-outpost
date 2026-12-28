@@ -30,7 +30,7 @@ const HUTS: Array[Vector2i] = [Vector2i(0, -3), Vector2i(2, -3), Vector2i(0, -1)
 const WELL := Vector2i(-2, -1)
 const TREE := Vector2i(-3, 0)
 
-var m: MapData
+var m: LegacyMap
 var c: Vector2i
 var rng := RandomNumberGenerator.new()
 var _edge_noise := FastNoiseLite.new()
@@ -43,7 +43,7 @@ var _bottom := PackedInt32Array()
 var _spawns: Array[Vector2i] = []
 
 
-## The map, and where Sigmund's tent goes: {"map": MapData, "tent": Vector2i}.
+## The map, and where Sigmund's tent goes: {"map": LegacyMap, "tent": Vector2i}.
 static func make(seed_value: int) -> Dictionary:
 	var b := new()
 	return b._make(seed_value)
@@ -56,7 +56,7 @@ func _make(seed_value: int) -> Dictionary:
 	_edge_noise.frequency = 0.09
 	_zone_noise.frequency = 0.05
 	_wood_noise.frequency = 0.11
-	m = MapData.new(SIZE)
+	m = LegacyMap.new(SIZE)
 	m.map_type = "highlands"
 	m.seed_value = seed_value
 	c = Vector2i(SIZE / 2, SIZE / 2)
@@ -90,7 +90,7 @@ func _land() -> void:
 			var t := Vector2i(x, y)
 			if y >= _top[x] and y <= _bottom[x]:
 				m.set_zone(t, "heath")
-				m.set_terrain(t, MapData.Terrain.GRASS if _in_pass(t) else MapData.Terrain.MOUNTAIN)
+				m.set_terrain(t, LegacyMap.Terrain.GRASS if _in_pass(t) else LegacyMap.Terrain.MOUNTAIN)
 			elif y < _top[x]:
 				_north(t)
 			else:
@@ -98,7 +98,7 @@ func _land() -> void:
 			# Foothills: rocks just outside the range.
 			var off := _top[x] - y if y < _top[x] else y - _bottom[x]
 			if off > 0 and off <= 3 and _edge_noise.get_noise_2d(x * 3.0, y * 3.0) > 0.25 + 0.1 * off and absi(x - c.x) > HALF + 6:
-				m.set_terrain(t, MapData.Terrain.MOUNTAIN)
+				m.set_terrain(t, LegacyMap.Terrain.MOUNTAIN)
 
 
 ## Open ground in the pass: 7 tiles wide by the fort, wider beyond the walls.
@@ -114,7 +114,7 @@ func _north(t: Vector2i) -> void:
 	var pine := _zone_noise.get_noise_2d(t.x, t.y) > 0.15
 	m.set_zone(t, "pine" if pine else "oak")
 	var wood := _wood_noise.get_noise_2d(t.x, t.y)
-	m.set_terrain(t, MapData.Terrain.FOREST if wood > (-0.3 if pine else -0.05) else MapData.Terrain.GRASS)
+	m.set_terrain(t, LegacyMap.Terrain.FOREST if wood > (-0.3 if pine else -0.05) else LegacyMap.Terrain.GRASS)
 
 
 ## The kingdom's side: meadow with steppe spots and a few trees.
@@ -122,7 +122,8 @@ func _south(t: Vector2i) -> void:
 	var steppe := _zone_noise.get_noise_2d(t.x + 300.0, t.y) > 0.3
 	m.set_zone(t, "steppe" if steppe else "meadow")
 	var tree := rng.randf() < (0.03 if steppe else 0.07)
-	m.set_terrain(t, MapData.Terrain.FOREST if tree else (MapData.Terrain.DESERT if steppe else MapData.Terrain.GRASS))
+	var ground := LegacyMap.Terrain.DESERT if steppe else LegacyMap.Terrain.GRASS
+	m.set_terrain(t, LegacyMap.Terrain.FOREST if tree else ground)
 
 
 # --- the fort ----------------------------------------------------------------------------------
@@ -132,14 +133,14 @@ func _fort() -> void:
 		for x in range(c.x - HALF - 1, c.x + HALF + 2):
 			var t := Vector2i(x, y)
 			m.set_zone(t, "heath")
-			m.set_terrain(t, MapData.Terrain.MOUNTAIN if absi(x - c.x) > HALF else MapData.Terrain.GRASS)
+			m.set_terrain(t, LegacyMap.Terrain.MOUNTAIN if absi(x - c.x) > HALF else LegacyMap.Terrain.GRASS)
 	for gate: Vector2i in [NORTH_GATE, SOUTH_GATE]:
 		for x in range(-HALF, HALF + 1):
 			var kind := "wall_tower" if absi(x) == HALF else ("gate" if x == gate.x else "wall")
 			m.village_layout.append({"kind": kind, "tile": c + Vector2i(x, gate.y), "flip": false, "owner": 0})
 	for h in HUTS:
 		m.village_layout.append({"kind": "hut", "tile": c + h, "flip": false, "owner": 0})
-	m.set_terrain(c + TREE, MapData.Terrain.FOREST)
+	m.set_terrain(c + TREE, LegacyMap.Terrain.FOREST)
 
 
 # --- the roads ---------------------------------------------------------------------------------
@@ -196,7 +197,7 @@ func _prune() -> void:
 				if _joined():
 					again = true
 				else:
-					m.set_terrain(t, MapData.Terrain.ROAD)
+					m.set_terrain(t, LegacyMap.Terrain.ROAD)
 
 
 ## Road tile `t` is one corner of a 2x2 block of road.
@@ -376,5 +377,10 @@ func _decor() -> void:
 		for x in SIZE:
 			var t := Vector2i(x, y)
 			var v := m.get_terrain(t)
-			if (v == MapData.Terrain.GRASS or v == MapData.Terrain.DESERT) and not m.in_village(t) and not objects.has(t) and rng.randf() < m.zone_data(t).decor:
+			if (
+					v in [LegacyMap.Terrain.GRASS, LegacyMap.Terrain.DESERT]
+					and not m.in_village(t)
+					and not objects.has(t)
+					and rng.randf() < m.zone_data(t).decor
+			):
 				m.decor[t] = MapTidy.decor_for(m, t)

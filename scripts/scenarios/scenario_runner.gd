@@ -139,7 +139,7 @@ func prepare(p_game: Game, p_spec: Scenario) -> void:
 		error = "The scenario's map couldn't be read: %s" % "; ".join(r["errors"])
 		push_error(error)
 	else:
-		var m: MapData = r["map"]
+		var m: LegacyMap = r["map"]
 		refusal = hall_error(spec, m)
 		if refusal != "":
 			push_error(refusal)

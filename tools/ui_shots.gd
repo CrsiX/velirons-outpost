@@ -364,7 +364,7 @@ func _sample_map() -> MapData:
 	m.meta = {"name": "Shot map", "author": "ui_shots", "description": "Two villages for the pictures.", "origin": {"generator_seed": 4242, "edited": false, "game_version": ""}}
 	m = MapJson.read(MapJson.write(m))["map"]
 	MapLibrary.save(m, MapLibrary.user_dir().path_join("shot-map.json"))
-	return m
+	return m.to_map()
 
 
 func _title() -> void:

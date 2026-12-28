@@ -72,24 +72,24 @@ func _draw() -> void:
 		_draw_problems()
 
 
-func _draw_zones(m: MapData) -> void:
+func _draw_zones(m: LegacyMap) -> void:
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
 			draw_colored_polygon(tile_poly(t), Color(MapPlan.ZONE_COLORS[m.zone(t)], 0.45))
 
 
-func _draw_passable(m: MapData) -> void:
+func _draw_passable(m: LegacyMap) -> void:
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
 			if not m.terrain_passable(t):
 				draw_colored_polygon(tile_poly(t), Color(1.0, 0.2, 0.15, 0.35))
-			elif m.get_terrain(t) == MapData.Terrain.SHALLOW:
+			elif m.get_terrain(t) == LegacyMap.Terrain.SHALLOW:
 				draw_colored_polygon(tile_poly(t), Color(0.3, 0.6, 1.0, 0.35))
 
 
-func _draw_buildable(m: MapData) -> void:
+func _draw_buildable(m: LegacyMap) -> void:
 	var pieces := MapTidy.piece_tiles(m)
 	var objects := MapTidy.object_tiles(m)
 	for y in m.size:
@@ -99,7 +99,7 @@ func _draw_buildable(m: MapData) -> void:
 				draw_colored_polygon(tile_poly(t, 0.8), Color(0.4, 1.0, 0.4, 0.3))
 
 
-func _draw_grid(m: MapData) -> void:
+func _draw_grid(m: LegacyMap) -> void:
 	var col := Color(0, 0, 0, 0.35)
 	for k in m.size + 1:
 		var a := float(k) - 0.5
@@ -109,7 +109,7 @@ func _draw_grid(m: MapData) -> void:
 
 ## Every slice tinted in its colour (the lobby's village colours, as the
 ## Slice tool's buttons), white lines between them, their numbers (1-8).
-func _draw_slices(m: MapData) -> void:
+func _draw_slices(m: LegacyMap) -> void:
 	var w := 3.0
 	for y in m.size:
 		for x in m.size:
@@ -129,7 +129,7 @@ func _draw_slices(m: MapData) -> void:
 		_label(pt(c), "Slice %d" % (i + 1), EditorToolsPanel.slice_color(i), 17)
 
 
-func _draw_flow(m: MapData, vi: int) -> void:
+func _draw_flow(m: LegacyMap, vi: int) -> void:
 	if vi >= m.villages.size() or (m.villages[vi]["gates"] as Array).is_empty():
 		return
 	var field := GenChecks.road_field(m, m.villages[vi]["gates"])
@@ -140,7 +140,7 @@ func _draw_flow(m: MapData, vi: int) -> void:
 				_label(pt(Vector2(x, y)), str(d), Color(1, 1, 0.6), 11)
 
 
-func _draw_objects(m: MapData, rings: bool) -> void:
+func _draw_objects(m: LegacyMap, rings: bool) -> void:
 	for i in m.objects.size():
 		var o := m.objects[i]
 		var col: Color = MapPlan.OBJECT_COLORS.get(o["kind"], Color.MAGENTA)
@@ -170,7 +170,7 @@ func _ring(c: Vector2, r: float, col: Color) -> void:
 	draw_polyline(pts, col, 2.0)
 
 
-func _draw_villages(m: MapData) -> void:
+func _draw_villages(m: LegacyMap) -> void:
 	for i in m.villages.size():
 		var v: Dictionary = m.villages[i]
 		var col: Color = Config.VILLAGE_COLORS[i % Config.VILLAGE_COLORS.size()]
@@ -190,7 +190,7 @@ func _draw_villages(m: MapData) -> void:
 
 ## Each spawn in the colour and number of the village it sends to: the one
 ## of its slice (MapChecks.village_of_slice), whichever village files it.
-func _draw_spawns(m: MapData) -> void:
+func _draw_spawns(m: LegacyMap) -> void:
 	for v in m.villages:
 		for s: Vector2i in v["home_spawns"]:
 			var i := MapChecks.village_of_slice(m, int(m.slice_of[m.index(s)])) if m.in_bounds(s) else -1
@@ -200,7 +200,7 @@ func _draw_spawns(m: MapData) -> void:
 			_label(pt(Vector2(s)), "?" if i < 0 else str(i + 1), Color.WHITE, 13)
 
 
-func _draw_water_spawns(m: MapData) -> void:
+func _draw_water_spawns(m: LegacyMap) -> void:
 	for s: Vector2i in m.water_spawns:
 		draw_colored_polygon(tile_poly(s, 0.9), Color(0.25, 0.55, 0.95, 0.8))
 		draw_polyline(_closed(tile_poly(s, 0.9)), Color.WHITE, 2.0)
@@ -219,7 +219,7 @@ func _draw_problems() -> void:
 		draw_line(c + Vector2(-r, r), c + Vector2(r, -r), col, _sz(3))
 
 
-func _draw_pointer(m: MapData) -> void:
+func _draw_pointer(m: LegacyMap) -> void:
 	# The selection.
 	var sel := editor.selected
 	match str(sel.get("type", "")):

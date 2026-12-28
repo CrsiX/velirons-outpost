@@ -46,7 +46,7 @@ static func cut(c: GenContext) -> void:
 		c.border_dist = c.distance_to(func(t: Vector2i) -> bool: return _on_border(m, t))
 
 
-static func _on_border(m: MapData, t: Vector2i) -> bool:
+static func _on_border(m: LegacyMap, t: Vector2i) -> bool:
 	var s := m.slice_of[m.index(t)]
 	for nb in MapData.neighbors4(t):
 		if m.in_bounds(nb) and m.slice_of[m.index(nb)] != s:

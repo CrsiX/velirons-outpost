@@ -1,10 +1,10 @@
 class_name ZoneData
 extends Resource
-## One zone of the land (docs/world-terrain-design.md; MapData.zone, GenZones):
+## One zone of the land (docs/world-terrain-design.md; LegacyMap.zone, GenZones):
 ## its ground art, its trees and decoration, and its rules. The city is never
 ## generated: only map files (the campaign's capital) have it. The id
 ## ("meadow") is what map code, saves and the network name; a map stores each
-## tile's zone as the zone's index in `order` (MapData.zones, MapJson's
+## tile's zone as the zone's index in `order` (LegacyMap.zones, MapJson's
 ## ZONE_CODES). Values in data/zones/<id>.tres: the numbers of every table are
 ## in data/, single tunable values in config.gd. Never written at runtime.
 
@@ -30,12 +30,12 @@ const STAND_IN := &"oak"
 ## its open land, and the decorations and their weights.
 @export var decor := 0.0
 @export var decor_mix: Array[ZoneArt] = []
-## Its open land is desert terrain, not grass (MapData.Terrain).
+## Its open land is desert terrain, not grass (LegacyMap.Terrain).
 @export var desert_ground := false
 ## What stands on its mountain tiles instead of peaks (the city's houses),
 ## drawn on its own ground; empty: peaks.
 @export var peaks: Array[String] = []
-## The bridge style the old crossings name for a bridge in it (MapData.crossings,
+## The bridge style the old crossings name for a bridge in it (LegacyMap.crossings,
 ## as map files of format 8 write them); a bridge is drawn in its ends'
 ## ground's style (GroundData.bridge_style, MapLooks).
 @export var bridge_style := ""

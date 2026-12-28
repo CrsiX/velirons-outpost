@@ -111,4 +111,4 @@ static func _stamp(c: GenContext, center: Vector2i, s: int) -> void:
 			var t: Vector2i = p["tile"]
 			m.gates.append(t)
 			(v["gates"] as Array[Vector2i]).append(t)
-			m.set_terrain(t, MapData.Terrain.ROAD)
+			m.set_terrain(t, LegacyMap.Terrain.ROAD)

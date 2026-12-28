@@ -31,13 +31,13 @@ const NO_POS := Vector2(-1e9, -1e9)
 ## The panels' scene (loaded, not preloaded: its scripts name MapEditor).
 const EDITOR_UI_SCENE := "res://ui/editor/editor_ui.tscn"
 
-var map: MapData
+var map: LegacyMap
 ## The file it came from / is saved to ("" = not saved yet; a built-in map: saved as a copy).
 var path := ""
 var dirty := false
 var tool := "file"
 var opts := {
-	"terrain": MapData.Terrain.FOREST, "zone": "meadow", "brush": 3, "round": true, "fill": false,
+	"terrain": LegacyMap.Terrain.FOREST, "zone": "meadow", "brush": 3, "round": true, "fill": false,
 	"prop": "auto", "decor": "auto", "beach": true, "road": "free", "volcano": "add", "ash": true,
 	"piece": "wall", "material": "stone", "slice": 0, "object": String(MapJson.TREASURE), "object_size": 1, "paint": false,
 }
@@ -103,7 +103,7 @@ func _ready() -> void:
 	ui.bind(self)
 	PopupStack.opened.connect(_on_popup_opened)
 	var s := Settings.editor_session
-	if not s.is_empty() and s.get("map") is MapData:
+	if not s.is_empty() and s.get("map") is LegacyMap:
 		_restore(s)
 	else:
 		var m := MapGenerator.generate(randi() % 100000, 1, "temperate")
@@ -135,14 +135,14 @@ func session() -> Dictionary:
 # --- the map ---------------------------------------------------------------------------------
 
 ## Shows `m` (a new map: the views are made again, undo starts over).
-func set_map(m: MapData, p_path: String, p_dirty: bool) -> void:
+func set_map(m: LegacyMap, p_path: String, p_dirty: bool) -> void:
 	map = m
 	if not map.meta.has("origin"):
 		map.meta["origin"] = {"generator_seed": map.seed_value if map.seed_value != 0 else null, "edited": false, "game_version": MapJson.game_version()}
 	_derive()
 	path = p_path
 	dirty = p_dirty
-	_saved = PackedByteArray() if p_dirty else LegacyMap.pack_old(map)
+	_saved = PackedByteArray() if p_dirty else map.pack_old()
 	_undo.clear()
 	_redo.clear()
 	selected = {}
@@ -458,7 +458,7 @@ func _erase(t: Vector2i) -> void:
 	match tool:
 		"terrain":
 			if opts["fill"]:
-				edit(func() -> Variant: return EditorTools.fill_terrain(map, t, MapData.Terrain.GRASS))
+				edit(func() -> Variant: return EditorTools.fill_terrain(map, t, LegacyMap.Terrain.GRASS))
 			else:
 				_stamp(t)
 		"decor", "beach":
@@ -575,7 +575,7 @@ func _end_stroke(d: Dictionary) -> void:
 
 ## `erase`: the tool's erase (a right-click) instead of its paint.
 func _begin_stroke(t: Vector2i, erase: bool = false) -> void:
-	_drag = {"kind": "stroke", "before": LegacyMap.pack_old(map), "last": t, "changed": {}, "erase": erase}
+	_drag = {"kind": "stroke", "before": map.pack_old(), "last": t, "changed": {}, "erase": erase}
 	_stroke_apply(EditorTools.brush(t, int(opts["brush"]), bool(opts["round"])))
 
 
@@ -585,7 +585,7 @@ func _stroke_apply(tiles: Array[Vector2i]) -> void:
 	var erase := bool(_drag.get("erase", false))
 	match tool:
 		"terrain":
-			done = EditorTools.paint_terrain(map, tiles, MapData.Terrain.GRASS if erase else int(opts["terrain"]))
+			done = EditorTools.paint_terrain(map, tiles, LegacyMap.Terrain.GRASS if erase else int(opts["terrain"]))
 		"zone":
 			done = EditorTools.paint_zone(map, tiles, str(opts["zone"]))
 		"props":
@@ -612,7 +612,7 @@ func _stroke_apply(tiles: Array[Vector2i]) -> void:
 	if tool == "slice":
 		_derive()
 	else:
-		LegacyMap.fill(map)
+		map.fill()
 	_refresh(MapLooks.changed_tiles(map, before), false)
 
 
@@ -635,7 +635,7 @@ static func _line(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 func edit(fn: Callable, things: bool = false) -> bool:
 	# An edit during a drag (a key such as Delete) ends it first, as undo does.
 	_cut_drag()
-	var before := LegacyMap.pack_old(map)
+	var before := map.pack_old()
 	var r = fn.call()
 	if r is String:
 		ui.status(r, true)
@@ -665,7 +665,7 @@ func _after_edit(tiles: Array, things: bool) -> void:
 func _derive() -> void:
 	map.derive()
 	MapJson.derive_object_slices(map)
-	LegacyMap.fill(map)
+	map.fill()
 
 
 ## The views again where the looks may have changed (`tiles`:
@@ -703,7 +703,7 @@ func undo() -> void:
 	if _undo.is_empty():
 		return
 	var bytes: PackedByteArray = _undo.pop_back()
-	_redo.append(LegacyMap.pack_old(map))
+	_redo.append(map.pack_old())
 	_swap_in(bytes)
 
 
@@ -712,7 +712,7 @@ func redo() -> void:
 	if _redo.is_empty():
 		return
 	var bytes: PackedByteArray = _redo.pop_back()
-	_undo.append(LegacyMap.pack_old(map))
+	_undo.append(map.pack_old())
 	_swap_in(bytes)
 
 
@@ -930,7 +930,7 @@ func save_file() -> String:
 	if written != "":
 		path = written
 		dirty = false
-		_saved = LegacyMap.pack_old(map)
+		_saved = map.pack_old()
 		changed.emit()
 	return written
 
@@ -938,7 +938,7 @@ func save_file() -> String:
 ## Plays the map (single player, village `village`): the editor's state waits
 ## in Settings.editor_session; the game offers Back to editor.
 func play(village: int) -> void:
-	Settings.custom_map = map.copy()
+	Settings.custom_map = map.to_map()
 	Settings.custom_village = village
 	Settings.editor_session = session()
 	Settings.editor_play = true

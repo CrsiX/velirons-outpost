@@ -9,12 +9,12 @@ extends RefCounted
 
 const FORMAT := "velirons-outpost-map"
 const VERSION := 8
-## One character per tile; the index is the MapData.Terrain value.
+## One character per tile; the index is the LegacyMap.Terrain value.
 const TERRAIN_CODES := ".RFDMWSL"
 ## One character per tile; the index is the zone's (ZoneData.index_of, its order).
 const ZONE_CODES := "mophswac"
 const PALETTE_LETTERS := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-const UNDER := {"water": MapData.Terrain.WATER, "shallow": MapData.Terrain.SHALLOW, "lava": MapData.Terrain.LAVA}
+const UNDER := {"water": LegacyMap.Terrain.WATER, "shallow": LegacyMap.Terrain.SHALLOW, "lava": LegacyMap.Terrain.LAVA}
 ## (format 6 added the town hall: one per village, 2x2, "tile" its top-left;
 ## older files have none, which MapChecks refuses outside a campaign scenario; format 7
 ## added a treasure's "equipment" reward, an item id (data/items/) that isn't a
@@ -79,7 +79,7 @@ const LEGEND := {
 ## (`palette_error`): such a file would give two arts one letter and lose one.
 ## The text is built as values in key order and laid out by `_json`: a `Block`
 ## one entry per line, anything else on one line.
-static func write(m: MapData) -> String:
+static func write(m: LegacyMap) -> String:
 	var overflow := palette_error(m)
 	if overflow != "":
 		push_error("MapJson: can't write \"%s\": %s" % [map_name(m), overflow])
@@ -119,7 +119,7 @@ static func write(m: MapData) -> String:
 ## Why `m` can't be written ("" when it can): a palette layer (props,
 ## decor) holds one letter per art, so at most PALETTE_LETTERS' count of
 ## different arts each.
-static func palette_error(m: MapData) -> String:
+static func palette_error(m: LegacyMap) -> String:
 	var too_many := PackedStringArray()
 	for problem: String in [_palette_overflow("Trees and peaks use", m, m.props), _palette_overflow("Decor uses", m, m.decor)]:
 		if problem != "":
@@ -131,7 +131,7 @@ static func palette_error(m: MapData) -> String:
 
 ## "<label> <n> different arts" when the layer `arts` has more arts on the
 ## map's tiles than palette letters (as _palette_layer counts them), else "".
-static func _palette_overflow(label: String, m: MapData, arts: Dictionary) -> String:
+static func _palette_overflow(label: String, m: LegacyMap, arts: Dictionary) -> String:
 	var seen := {}
 	for t: Vector2i in arts:
 		if m.in_bounds(t):
@@ -210,7 +210,7 @@ static func _sorted_tiles(tiles: Array) -> Array[Vector2i]:
 	return out
 
 
-static func _layers_of(m: MapData) -> Dictionary:
+static func _layers_of(m: LegacyMap) -> Dictionary:
 	return {
 		"terrain": Block.new(_code_rows(m, func(i: int) -> String: return TERRAIN_CODES[m.terrain[i]])),
 		"zone": Block.new(_code_rows(m, func(i: int) -> String: return ZONE_CODES[m.zones[i]])),
@@ -221,7 +221,7 @@ static func _layers_of(m: MapData) -> Dictionary:
 	}
 
 
-static func _code_rows(m: MapData, code: Callable) -> PackedStringArray:
+static func _code_rows(m: LegacyMap, code: Callable) -> PackedStringArray:
 	var rows := PackedStringArray()
 	for y in m.size:
 		var row := PackedStringArray()
@@ -232,7 +232,7 @@ static func _code_rows(m: MapData, code: Callable) -> PackedStringArray:
 
 
 ## A layer of art names: a palette (letters in order of first use) and rows.
-static func _palette_layer(m: MapData, arts: Dictionary) -> Block:
+static func _palette_layer(m: LegacyMap, arts: Dictionary) -> Block:
 	var letters := {}
 	var rows := PackedStringArray()
 	for y in m.size:
@@ -254,7 +254,7 @@ static func _palette_layer(m: MapData, arts: Dictionary) -> Block:
 	return Block.new({"palette": Block.new(palette), "rows": Block.new(rows)})
 
 
-static func _crossings_of(m: MapData) -> Array[Dictionary]:
+static func _crossings_of(m: LegacyMap) -> Array[Dictionary]:
 	var tiles: Array = m.crossings.keys()
 	tiles.sort_custom(MapData.row_order)
 	var out: Array[Dictionary] = []
@@ -268,7 +268,7 @@ static func _crossings_of(m: MapData) -> Array[Dictionary]:
 	return out
 
 
-static func _villages_of(m: MapData) -> Array[Block]:
+static func _villages_of(m: LegacyMap) -> Array[Block]:
 	var out: Array[Block] = []
 	for i in m.villages.size():
 		var v: Dictionary = m.villages[i]
@@ -289,7 +289,7 @@ static func _villages_of(m: MapData) -> Array[Block]:
 
 
 ## Each link once, the lower village id first.
-static func _links_of(m: MapData) -> Array[Vector2i]:
+static func _links_of(m: LegacyMap) -> Array[Vector2i]:
 	var links: Array[Vector2i] = []
 	for l in m.village_links:
 		links.append(Vector2i(mini(l.x, l.y), maxi(l.x, l.y)))
@@ -297,7 +297,7 @@ static func _links_of(m: MapData) -> Array[Vector2i]:
 	return links
 
 
-static func _objects_of(m: MapData) -> Array[Dictionary]:
+static func _objects_of(m: LegacyMap) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for i in m.objects.size():
 		# Dropped loot only exists in a running game.
@@ -351,7 +351,7 @@ static func _object_of(o: Dictionary, i: int) -> Dictionary:
 
 ## Each object's slice: its centre tile's (the game's anchor); a camp's is its treasure's (it may stand
 ## just over the border), as the generator makes them.
-static func derive_object_slices(m: MapData) -> void:
+static func derive_object_slices(m: LegacyMap) -> void:
 	for o in m.objects:
 		var at := MapData.anchor_of(o["position"], int(o.get("size", 1)))
 		o["slice"] = int(m.slice_of[m.index(at)]) if m.in_bounds(at) else 0
@@ -389,7 +389,7 @@ static func without_bom(text: String) -> String:
 	return text.substr(1) if not text.is_empty() and text.unicode_at(0) == 0xFEFF else text
 
 
-## Reads a map file's text. Returns {"map": MapData, "errors": []} or, when the
+## Reads a map file's text. Returns {"map": LegacyMap, "errors": []} or, when the
 ## file breaks the format, {"map": null, "errors": [every problem, with where]}.
 static func read(text: String) -> Dictionary:
 	var r := Reader.new()
@@ -419,7 +419,7 @@ class Reader:
 		if errors.size() < 200:
 			errors.append("%s: %s" % [where, what] if where != "" else what)
 
-	func run(text: String) -> MapData:
+	func run(text: String) -> LegacyMap:
 		text = MapJson.without_bom(text)
 		var json := JSON.new()
 		if json.parse(text) != OK:
@@ -451,7 +451,7 @@ class Reader:
 			err("size", "must be one of %s" % str(Config.MAP_SIZES))
 			return null
 		size = sz
-		var m := MapData.new(size)
+		var m := LegacyMap.new(size)
 		var meta := {
 			"name": text_field(d, "name", 1, Config.EDITOR_NAME_MAX, ""),
 			"author": text_field(d, "author", 0, Config.EDITOR_AUTHOR_MAX, ""),
@@ -478,7 +478,7 @@ class Reader:
 			return null
 		m.derive()
 		MapJson.derive_object_slices(m)
-		LegacyMap.fill(m)
+		m.fill()
 		return m
 
 	# - basic values -
@@ -572,7 +572,7 @@ class Reader:
 
 	# - layers -
 
-	func _layers(v: Variant, m: MapData) -> void:
+	func _layers(v: Variant, m: LegacyMap) -> void:
 		if not (v is Dictionary):
 			err("layers", "must be an object")
 			return
@@ -678,7 +678,7 @@ class Reader:
 
 	# - crossings, villages, objects -
 
-	func _crossings(v: Variant, m: MapData) -> void:
+	func _crossings(v: Variant, m: LegacyMap) -> void:
 		if not (v is Array):
 			err("crossings", "must be a list")
 			return
@@ -702,12 +702,12 @@ class Reader:
 			if m.crossings.has(t):
 				err(where, "a second crossing on [%d, %d]" % [t.x, t.y])
 				continue
-			if not m.terrain.is_empty() and m.get_terrain(t) != MapData.Terrain.ROAD:
+			if not m.terrain.is_empty() and m.get_terrain(t) != LegacyMap.Terrain.ROAD:
 				err(where, "[%d, %d] isn't road in layers.terrain" % [t.x, t.y])
 				continue
 			m.crossings[t] = [art, int(UNDER[c["under"]])]
 
-	func _villages(v: Variant, m: MapData) -> void:
+	func _villages(v: Variant, m: LegacyMap) -> void:
 		if not (v is Array):
 			err("villages", "must be a list")
 			return
@@ -783,7 +783,7 @@ class Reader:
 				p["owner"] = id
 				m.village_layout.append(p)
 
-	func _links(v: Variant, m: MapData) -> void:
+	func _links(v: Variant, m: LegacyMap) -> void:
 		if not (v is Array):
 			err("village_links", "must be a list")
 			return
@@ -807,7 +807,7 @@ class Reader:
 				m.village_links.append(key)
 		m.village_links.sort_custom(MapData.row_order)
 
-	func _objects(v: Variant, m: MapData) -> void:
+	func _objects(v: Variant, m: LegacyMap) -> void:
 		if not (v is Array):
 			err("objects", "must be a list")
 			return

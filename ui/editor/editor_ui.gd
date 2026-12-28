@@ -318,16 +318,16 @@ func generate(st: Dictionary) -> void:
 	status("Making the map...")
 	await root.get_tree().process_frame
 	await root.get_tree().process_frame
-	var m: MapData
+	var m: LegacyMap
 	var seed_value := Settings.parse_seed(str(st["seed"]))
 	if seed_value == 0:
 		seed_value = randi() % Config.EDITOR_NEW_SEED_MAX + 1
 	if st["blank"]:
-		m = MapData.new(int(st["size"]))
+		m = LegacyMap.new(int(st["size"]))
 		m.map_type = Config.EDITOR_NEW_MAP_TYPE
 		m.meta = {"name": "", "origin": {"generator_seed": null, "edited": true, "game_version": MapJson.game_version()}}
 		m.derive()
-		LegacyMap.fill(m)
+		m.fill()
 	else:
 		var type := Settings.resolve_map_type(str(st["type"]), seed_value)
 		m = MapGenerator.generate(seed_value, int(st["villages"]), type, int(st["size"]))
@@ -364,7 +364,7 @@ func _save_now() -> void:
 		status("Saved as %s" % p.get_file())
 
 
-func _on_opened(m: MapData, p: String) -> void:
+func _on_opened(m: LegacyMap, p: String) -> void:
 	var go := func() -> void:
 		editor.set_map(m, "" if MapLibrary.is_builtin(p) else p, false)
 		status("Opened %s" % MapJson.map_name(m))
@@ -383,7 +383,7 @@ func import_file() -> void:
 			var errs: Array = r["errors"]
 			message("%s can't be read" % file_name, "\n".join(errs.slice(0, 12)) + ("\n... (%d problems)" % errs.size() if errs.size() > 12 else ""))
 			return
-		var m: MapData = r["map"]
+		var m: LegacyMap = r["map"]
 		var go := func() -> void:
 			editor.set_map(m, "", true)
 			status("Imported %s" % file_name)

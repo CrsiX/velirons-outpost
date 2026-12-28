@@ -24,9 +24,10 @@ static var fail_for_test := false
 
 
 ## `size` 0: the usual size for the player count (Config.map_size); any of
-## Config.MAP_SIZES otherwise (the map editor).
-static func generate(seed_value: int, players: int = 1, map_type: String = "temperate", size: int = 0) -> MapData:
-	var best: MapData = null
+## Config.MAP_SIZES otherwise (the map editor). A LegacyMap, its layers filled:
+## a game plays its to_map().
+static func generate(seed_value: int, players: int = 1, map_type: String = "temperate", size: int = 0) -> LegacyMap:
+	var best: LegacyMap = null
 	var best_score := INF
 	for attempt in Config.MAP_TRIES:
 		var c := _context(seed_value, attempt, players, map_type, size)
@@ -40,21 +41,22 @@ static func generate(seed_value: int, players: int = 1, map_type: String = "temp
 			break
 		if attempt == Config.MAP_TRIES - 1:
 			_warn(c, seed_value, map_type, players)
-	LegacyMap.fill(best)
+	best.fill()
 	return best
 
 
 ## The same, over several frames (the start screen, docs/ui-design.md §2a):
 ## a frame after each stage, so the screen can show `progress` (0..1, never
 ## backwards). Try n (from 1) fills the bar to n / (n + 1), weighted by
-## Config.MAP_STAGE_WEIGHTS; a map that passes jumps it to 1. Null when every
-## try fails its hard checks (no map worth playing).
+## Config.MAP_STAGE_WEIGHTS; a map that passes jumps it to 1. The game's map:
+## a plain MapData (LegacyMap.to_map). Null when every try fails its hard
+## checks (no map worth playing).
 static func generate_async(seed_value: int, players: int, map_type: String, progress: Callable) -> MapData:
 	var tree := Engine.get_main_loop() as SceneTree
 	var total := 0.0
 	for w: float in Config.MAP_STAGE_WEIGHTS.values():
 		total += w
-	var best: MapData = null
+	var best: LegacyMap = null
 	var best_score := INF
 	var shown := 0.0
 	for attempt in Config.MAP_TRIES:
@@ -75,16 +77,16 @@ static func generate_async(seed_value: int, players: int, map_type: String, prog
 			best_score = score
 			best = c.m
 		if _accepted(c, attempt):
-			LegacyMap.fill(c.m)
+			c.m.fill()
 			progress.call(1.0)
-			return c.m
+			return c.m.to_map()
 		if attempt == Config.MAP_TRIES - 1:
 			_warn(c, seed_value, map_type, players)
 	if best_score >= 100.0:
 		return null  # (hard failures on every try)
-	LegacyMap.fill(best)
+	best.fill()
 	progress.call(1.0)
-	return best  # (only soft failures left: played, as by generate)
+	return best.to_map()  # (only soft failures left: played, as by generate)
 
 
 ## Resolves `map_type` by the map's own seed (MapTypeData.resolve), so every try

@@ -90,7 +90,7 @@ const BEACON_OFFSET: Vector2i = preload("res://scripts/scenarios/scenario_9.gd")
 ## Generated objects of these kinds stay (if their tile still fits).
 const KEEP := ["treasure", "camp", "mine"]
 
-var m: MapData
+var m: LegacyMap
 var rng := RandomNumberGenerator.new()
 var _shore_noise := FastNoiseLite.new()
 var _spawns: Array[Vector2i] = []
@@ -101,7 +101,7 @@ var _deep := {}
 var _sea_tiles := {}
 
 
-## The map: {"map": MapData, "church": its centre tile, "quay": the quay's end by the water}.
+## The map: {"map": LegacyMap, "church": its centre tile, "quay": the quay's end by the water}.
 static func make(seed_value: int) -> Dictionary:
 	var b := new()
 	return b._make(seed_value)
@@ -227,12 +227,12 @@ func _water() -> void:
 			var t := Vector2i(x, y)
 			if _deep.has(t):
 				m.set_zone(t, "meadow")
-				m.set_terrain(t, MapData.Terrain.WATER)
+				m.set_terrain(t, LegacyMap.Terrain.WATER)
 				continue
 			if on_island(t):
 				m.set_zone(t, "meadow")
 				var edge := island_reach(t, LAND) > 0.8
-				m.set_terrain(t, MapData.Terrain.FOREST if edge and rng.randf() < 0.1 else MapData.Terrain.GRASS)
+				m.set_terrain(t, LegacyMap.Terrain.FOREST if edge and rng.randf() < 0.1 else LegacyMap.Terrain.GRASS)
 				continue
 			var by_deep := false
 			for dy in range(-1, 2):
@@ -240,8 +240,8 @@ func _water() -> void:
 					if _deep.has(t + Vector2i(dx, dy)):
 						by_deep = true
 			if by_deep:
-				if m.get_terrain(t) != MapData.Terrain.WATER:
-					m.set_terrain(t, MapData.Terrain.SHALLOW)
+				if m.get_terrain(t) != LegacyMap.Terrain.WATER:
+					m.set_terrain(t, LegacyMap.Terrain.SHALLOW)
 				if _sea_tiles.has(t + Vector2i.DOWN) or _sea_tiles.has(t + Vector2i(0, 2)):
 					_sea_tiles[t] = true
 
@@ -269,7 +269,7 @@ func _sandbanks() -> void:
 					_deep.erase(t)
 					_sea_tiles.erase(t)
 					m.set_zone(t, "meadow")
-					m.set_terrain(t, MapData.Terrain.GRASS)
+					m.set_terrain(t, LegacyMap.Terrain.GRASS)
 				elif rim <= 1.0:
 					_shallow(t)
 		for y in range(shore, c.y):
@@ -281,7 +281,7 @@ func _sandbanks() -> void:
 func _shallow(t: Vector2i) -> void:
 	if m.in_bounds(t) and _sea_tiles.has(t):
 		_deep.erase(t)
-		m.set_terrain(t, MapData.Terrain.SHALLOW)
+		m.set_terrain(t, LegacyMap.Terrain.SHALLOW)
 
 
 # --- the village -------------------------------------------------------------------------------
@@ -295,7 +295,7 @@ func _village() -> void:
 			if _deep.has(t):
 				continue
 			m.set_zone(t, "meadow")
-			m.set_terrain(t, MapData.Terrain.GRASS)
+			m.set_terrain(t, LegacyMap.Terrain.GRASS)
 			m.props.erase(t)
 			m.decor.erase(t)
 	for dy in range(-HY, HY + 1):
@@ -365,7 +365,11 @@ func _roads() -> void:
 	# The harbour: from the south gate down to the quay at the water's edge.
 	var down: Array[Vector2i] = []
 	var y := C.y + HY + 1
-	while y < SIZE - 1 and not _deep.has(Vector2i(C.x, y + 1)) and m.get_terrain(Vector2i(C.x, y + 1)) != MapData.Terrain.SHALLOW:
+	while (
+			y < SIZE - 1
+			and not _deep.has(Vector2i(C.x, y + 1))
+			and m.get_terrain(Vector2i(C.x, y + 1)) != LegacyMap.Terrain.SHALLOW
+	):
 		down.append(Vector2i(C.x, y))
 		y += 1
 	down.append(Vector2i(C.x, y))
@@ -409,7 +413,7 @@ func _straight_crossings() -> void:
 				continue
 			m.crossings.erase(t)
 			m.set_zone(t, "meadow")
-			m.set_terrain(t, MapData.Terrain.ROAD)
+			m.set_terrain(t, LegacyMap.Terrain.ROAD)
 			_deep.erase(t)
 			again = true
 	# A crossing over deep water is a bridge from bank to bank (no ford at its ends).
@@ -417,12 +421,12 @@ func _straight_crossings() -> void:
 	for t: Vector2i in m.crossings.keys():
 		under[t] = int(m.crossings[t][1])
 	for t: Vector2i in under:
-		if under[t] != MapData.Terrain.WATER:
+		if under[t] != LegacyMap.Terrain.WATER:
 			continue
 		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var q: Vector2i = t + d
 			while under.has(q) and m.is_road(q):
-				under[q] = MapData.Terrain.WATER
+				under[q] = LegacyMap.Terrain.WATER
 				q += d
 	for t: Vector2i in under:
 		MapTidy.set_crossing(m, t, int(under[t]))
@@ -450,8 +454,8 @@ func _clearings() -> void:
 				continue
 			m.set_zone(t, "meadow")
 			m.decor.erase(t)
-			if m.is_forest(t) or m.is_mountain(t) or m.get_terrain(t) == MapData.Terrain.DESERT:
-				m.set_terrain(t, MapData.Terrain.GRASS)
+			if m.is_forest(t) or m.is_mountain(t) or m.get_terrain(t) == LegacyMap.Terrain.DESERT:
+				m.set_terrain(t, LegacyMap.Terrain.GRASS)
 
 
 # --- the objects -------------------------------------------------------------------------------

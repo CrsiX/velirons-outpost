@@ -170,7 +170,7 @@ func _cycle_map() -> void:
 	if not Net.resume.is_empty() or Net.custom_map:
 		Net.set_map(MapTypeData.first(), Net.map_seed)
 	elif Net.map_type == MapTypeData.RANDOM and _picker:
-		_picker.choose(func(m: MapData, _p: String) -> void: Net.set_custom_map(m),
+		_picker.choose(func(m: LegacyMap, _p: String) -> void: Net.set_custom_map(m.to_map()),
 			func() -> void: Net.set_map(MapTypeData.first(), Net.map_seed),
 			"A map for this game", "Use this map")
 	else:

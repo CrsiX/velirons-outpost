@@ -10,7 +10,7 @@ const NO_TILE := Vector2i(-1, -1)
 
 ## `halls` off: the one-town-hall-per-village rule is left out (a campaign
 ## scenario's map, checked against its own switch instead: ScenarioRunner.hall_error).
-static func run(m: MapData, halls := true) -> Array[Dictionary]:
+static func run(m: LegacyMap, halls := true) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var slots := int(Config.MAP_SIZE_SLOTS.get(m.size, Config.MAX_PLAYERS))
 	if m.villages.is_empty():
@@ -36,10 +36,10 @@ static func run(m: MapData, halls := true) -> Array[Dictionary]:
 
 ## Water spawns (docs/aquatic-design.md §9): on deep water, in a body of
 ## water at least one water monster fits.
-static func _water_spawns(out: Array[Dictionary], m: MapData) -> void:
+static func _water_spawns(out: Array[Dictionary], m: LegacyMap) -> void:
 	if m.water_spawns.is_empty():
 		return
-	var lab := Pathing.label_water(m, true)
+	var lab := m.label_water()
 	for t in m.water_spawns:
 		if not m.in_bounds(t) or not m.terrain_deep(t):
 			_add(out, "error", "Water spawn [%d, %d] isn't on deep water" % [t.x, t.y], t if m.in_bounds(t) else NO_TILE)
@@ -50,7 +50,7 @@ static func _water_spawns(out: Array[Dictionary], m: MapData) -> void:
 
 
 ## The first village of slice `s` (its `slice`), or -1.
-static func village_of_slice(m: MapData, s: int) -> int:
+static func village_of_slice(m: LegacyMap, s: int) -> int:
 	for i in m.villages.size():
 		if int(m.villages[i].get("slice", 0)) == s:
 			return i
@@ -60,7 +60,7 @@ static func village_of_slice(m: MapData, s: int) -> int:
 ## The spawns village `i`'s waves come from: every village's `home_spawns` in
 ## its slice (a land spawn belongs to the village of its slice, as in
 ## MapData.land_spawns; docs/map-model-design.md §15.1).
-static func slice_spawns(m: MapData, i: int) -> Array[Vector2i]:
+static func slice_spawns(m: LegacyMap, i: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var s := int(m.villages[i].get("slice", 0))
 	for v in m.villages:
@@ -77,7 +77,7 @@ static func errors(problems: Array[Dictionary]) -> Array[Dictionary]:
 
 
 ## The first error's text ("" when the map can be played).
-static func play_error(m: MapData) -> String:
+static func play_error(m: LegacyMap) -> String:
 	var e := errors(run(m))
 	return "" if e.is_empty() else str(e[0]["text"]) + ("" if e.size() == 1 else " (and %d more)" % (e.size() - 1))
 
@@ -86,7 +86,9 @@ static func _add(out: Array[Dictionary], level: String, text: String, tile: Vect
 	out.append({"level": level, "text": text, "tile": tile})
 
 
-static func _village(out: Array[Dictionary], m: MapData, i: int, objects: Dictionary, walk: PackedByteArray, halls: bool) -> void:
+static func _village(
+		out: Array[Dictionary], m: LegacyMap, i: int, objects: Dictionary, walk: PackedByteArray, halls: bool
+) -> void:
 	var v: Dictionary = m.villages[i]
 	var center: Vector2i = v["center"]
 	var name := "Village %d" % (i + 1)
@@ -130,7 +132,7 @@ static func _village(out: Array[Dictionary], m: MapData, i: int, objects: Dictio
 
 ## Two villages whose pieces' bounding boxes share a tile (one built into the
 ## other's walls, or on top of it): an error for each such pair.
-static func _overlaps(out: Array[Dictionary], m: MapData) -> void:
+static func _overlaps(out: Array[Dictionary], m: LegacyMap) -> void:
 	var boxes: Array[Rect2i] = []
 	for i in m.villages.size():
 		var box := Rect2i()
@@ -149,7 +151,7 @@ static func _overlaps(out: Array[Dictionary], m: MapData) -> void:
 ## Two villages in one slice (their `slice`): both would draw on its spawns,
 ## and the map format names a slice by its village (docs/map-model-design.md
 ## §15.1). An error for each village after the slice's first.
-static func _shared_slices(out: Array[Dictionary], m: MapData) -> void:
+static func _shared_slices(out: Array[Dictionary], m: LegacyMap) -> void:
 	var first: Dictionary[int, int] = {}
 	for i in m.villages.size():
 		var s := int(m.villages[i].get("slice", 0))
@@ -162,7 +164,7 @@ static func _shared_slices(out: Array[Dictionary], m: MapData) -> void:
 
 
 ## Whether village `i`'s pieces are exactly Config.VILLAGE_LAYOUT around its centre.
-static func standard_layout(m: MapData, i: int) -> bool:
+static func standard_layout(m: LegacyMap, i: int) -> bool:
 	var want := standard_pieces(m.villages[i]["center"])
 	var have := m.village_pieces(i)
 	if have.size() != want.size():
@@ -185,7 +187,7 @@ static func standard_pieces(center: Vector2i, material := "stone") -> Array[Dict
 ## 1 where a villager could walk from some village centre (passable land,
 ## not walls, towers or lairs; huts, gates, town halls and the other objects
 ## are open), else 0.
-static func _walkable(m: MapData, pieces: Dictionary, objects: Dictionary) -> PackedByteArray:
+static func _walkable(m: LegacyMap, pieces: Dictionary, objects: Dictionary) -> PackedByteArray:
 	var reach := PackedByteArray()
 	reach.resize(m.size * m.size)
 	var queue: Array[Vector2i] = []
@@ -211,7 +213,7 @@ static func _walkable(m: MapData, pieces: Dictionary, objects: Dictionary) -> Pa
 	return reach
 
 
-static func _objects(out: Array[Dictionary], m: MapData, pieces: Dictionary, walk: PackedByteArray) -> void:
+static func _objects(out: Array[Dictionary], m: LegacyMap, pieces: Dictionary, walk: PackedByteArray) -> void:
 	var road := GenChecks.road_field(m, m.gates) if not m.gates.is_empty() else PackedInt32Array()
 	for i in m.objects.size():
 		var o := m.objects[i]
@@ -238,7 +240,7 @@ static func _objects(out: Array[Dictionary], m: MapData, pieces: Dictionary, wal
 
 
 ## Some tile of `tiles` or next to them can be walked to.
-static func _reachable(m: MapData, tiles: Array[Vector2i], walk: PackedByteArray) -> bool:
+static func _reachable(m: LegacyMap, tiles: Array[Vector2i], walk: PackedByteArray) -> bool:
 	for t in tiles:
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
@@ -248,7 +250,7 @@ static func _reachable(m: MapData, tiles: Array[Vector2i], walk: PackedByteArray
 	return false
 
 
-static func _warnings(out: Array[Dictionary], m: MapData) -> void:
+static func _warnings(out: Array[Dictionary], m: LegacyMap) -> void:
 	var overflow := MapJson.palette_error(m)
 	if overflow != "":
 		_add(out, "warning", "It can't be saved: %s" % overflow, NO_TILE)

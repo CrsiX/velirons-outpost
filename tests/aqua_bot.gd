@@ -33,7 +33,7 @@ func _run() -> void:
 		return
 	_test_map_files(m)
 	game = load("res://scenes/main.tscn").instantiate()
-	game.preset_map = m
+	game.preset_map = m.to_map()
 	game.disable_fog = true
 	add_child(game)
 	await frames(3)
@@ -68,22 +68,22 @@ func _run() -> void:
 ## 8 tiles from the village centre, a road to its shore, a water spawn in it,
 ## and a river with a bridge on a road. Dug into the old fields, its layers made
 ## from them again (LegacyMap).
-func _make_map() -> MapData:
+func _make_map() -> LegacyMap:
 	for s in SEEDS:
 		var m := MapGenerator.generate(s, 1, "temperate")
 		if _dig_lake(m) and _dig_river(m):
 			m.water_spawns.assign([lake_mid])
-			LegacyMap.fill(m)
+			m.fill()
 			return m
 	return null
 
 
-func _blocked(m: MapData, t: Vector2i) -> bool:
+func _blocked(m: LegacyMap, t: Vector2i) -> bool:
 	if not m.in_bounds(t) or t.x < 2 or t.y < 2 or t.x > m.size - 3 or t.y > m.size - 3:
 		return true
 	if m.is_road(t) or m.in_village(t) or m.terrain_water(t) or m.is_mountain(t):
 		return true
-	if m.get_terrain(t) == MapData.Terrain.LAVA:
+	if m.get_terrain(t) == LegacyMap.Terrain.LAVA:
 		return true
 	for o in m.objects:
 		if Vector2(t).distance_to(Vector2(o["position"])) < 3.0:
@@ -91,7 +91,7 @@ func _blocked(m: MapData, t: Vector2i) -> bool:
 	return false
 
 
-func _dig_lake(m: MapData) -> bool:
+func _dig_lake(m: LegacyMap) -> bool:
 	var c: Vector2i = m.villages[0]["center"]
 	for side in [Vector2i(9, -7), Vector2i(-22, -7), Vector2i(-7, 9), Vector2i(-7, -22)]:
 		for shift in [0, -3, 3, -5, 5]:
@@ -108,7 +108,7 @@ func _dig_lake(m: MapData) -> bool:
 			lake.clear()
 			for t in MapData.rect_tiles(block):
 				var rim := t.x == block.position.x or t.y == block.position.y or t.x == block.end.x - 1 or t.y == block.end.y - 1
-				m.set_terrain(t, MapData.Terrain.SHALLOW if rim else MapData.Terrain.WATER)
+				m.set_terrain(t, LegacyMap.Terrain.SHALLOW if rim else LegacyMap.Terrain.WATER)
 				m.props.erase(t)
 				m.decor.erase(t)
 				if not rim:
@@ -125,7 +125,7 @@ func _dig_lake(m: MapData) -> bool:
 			shore = Vector2i((Vector2(lake_near) + dir * 2.4).round())
 			for t in MapData.rect_tiles(Rect2i(shore - Vector2i(1, 1), Vector2i(3, 3))):
 				if m.is_forest(t):
-					m.set_terrain(t, MapData.Terrain.GRASS)
+					m.set_terrain(t, LegacyMap.Terrain.GRASS)
 					m.props.erase(t)
 			# A road from that shore to the network, so crabs and sirens can climb out.
 			var road := Vector2i(-1, -1)
@@ -146,7 +146,7 @@ func _dig_lake(m: MapData) -> bool:
 
 ## A one-tile river across a straight stretch of road away from the village,
 ## with a bridge where the road crosses it.
-func _dig_river(m: MapData) -> bool:
+func _dig_river(m: LegacyMap) -> bool:
 	var c: Vector2i = m.villages[0]["center"]
 	for y in m.size:
 		for x in m.size:
@@ -175,11 +175,11 @@ func _dig_river(m: MapData) -> bool:
 			river_a.clear()
 			river_b.clear()
 			for r in tiles:
-				m.set_terrain(r, MapData.Terrain.WATER)
+				m.set_terrain(r, LegacyMap.Terrain.WATER)
 				m.props.erase(r)
 				m.decor.erase(r)
 				(river_a if r.y < t.y else river_b).append(r)
-			m.crossings[t] = ["bridge_stone_y", MapData.Terrain.WATER]
+			m.crossings[t] = ["bridge_stone_y", LegacyMap.Terrain.WATER]
 			bridge = t
 			return true
 	return false
@@ -754,18 +754,19 @@ func _test_waves() -> void:
 
 # --- maps, files, the editor --------------------------------------------------------------------
 
-func _test_map_files(m: MapData) -> void:
+func _test_map_files(m: LegacyMap) -> void:
 	var packed := MapData.from_bytes(m.to_bytes()).spawn_tiles(MapData.SPAWN_WATER)
 	check(packed == m.spawn_tiles(MapData.SPAWN_WATER) and packed == m.water_spawns, "water spawns survive the packed map (saves, co-op)")
 	var text := MapJson.write(m)
 	check("\"water_spawns\": [[%d, %d]]" % [lake_mid.x, lake_mid.y] in text and "\"format_version\": %d" % MapJson.VERSION in text, "map files list them (format %d)" % MapJson.VERSION)
 	var back = MapJson.read(text)["map"]
-	check(back != null and (back as MapData).water_spawns == m.water_spawns, "and read them back")
+	check(back != null and (back as LegacyMap).water_spawns == m.water_spawns, "and read them back")
 	var old := text.replace("\"format_version\": %d" % MapJson.VERSION, "\"format_version\": 1")
 	var lines := Array(old.split("\n")).filter(func(l: String) -> bool: return not l.begins_with("  \"water_spawns\""))
 	var older = MapJson.read("\n".join(lines))["map"]
-	check(older != null and (older as MapData).water_spawns.is_empty(), "a format 1 file (no water spawns) still reads")
-	var e := LegacyMap.copy_old(m)
+	check(older != null and (older as LegacyMap).water_spawns.is_empty(),
+			"a format 1 file (no water spawns) still reads")
+	var e := m.copy()
 	check(MapChecks.errors(MapChecks.run(e)).is_empty(), "the map passes the checks")
 	check(EditorTools.toggle_water_spawn(e, shore) is String, "the editor puts no water spawn on land")
 	check(EditorTools.toggle_water_spawn(e, lake_near) is Array and e.water_spawns.has(lake_near), "it does on deep water")
@@ -775,11 +776,11 @@ func _test_map_files(m: MapData) -> void:
 	var probs := MapChecks.errors(MapChecks.run(e))
 	check(probs.any(func(p: Dictionary) -> bool: return "isn't on deep water" in str(p["text"])), "a water spawn on land is an error")
 	check(not probs.any(func(p: Dictionary) -> bool: return str(p["text"]).begins_with("Water spawn [%d, %d]" % [river_a[0].x, river_a[0].y])), "one in a river is fine (crabs and sirens live there)")
-	var pond := LegacyMap.copy_old(m)
+	var pond := m.copy()
 	var p0 := lake_block.position + Vector2i(1, 1)
 	for t in MapData.rect_tiles(lake_block):
-		pond.set_terrain(t, MapData.Terrain.GRASS)
-	pond.set_terrain(p0, MapData.Terrain.WATER)
+		pond.set_terrain(t, LegacyMap.Terrain.GRASS)
+	pond.set_terrain(p0, LegacyMap.Terrain.WATER)
 	pond.water_spawns.assign([p0])
 	check(MapChecks.errors(MapChecks.run(pond)).any(func(p: Dictionary) -> bool: return "too small" in str(p["text"])), "one in a pond too small for any of them is an error")
 	check(MapEditor.TOOLS.has("water"), "the editor has a Water spawn tool")
@@ -821,7 +822,7 @@ func _test_generator() -> void:
 			continue
 		lagoons += 1
 		var tip: Vector2i = c.aqua_sites[0]["tip"]
-		var lab := Pathing.label_water(c.m, true)
+		var lab := c.m.label_water()
 		var b := int(lab["of"][c.m.index(tip)])
 		lagoon_ok = lagoon_ok and b >= 0 and Pathing.kinds_fitting(lab["bodies"][b]).has("leviathan") and c.failures.is_empty()
 		if lagoons >= 3:

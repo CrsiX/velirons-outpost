@@ -187,7 +187,7 @@ func _town_halls() -> void:
 		if r["map"] == null:
 			check(false, "scenario %d: its map file reads %s" % [n, str(r["errors"])])
 			continue
-		var m: MapData = r["map"]
+		var m: LegacyMap = r["map"]
 		var why := ScenarioRunner.hall_error(spec, m)
 		check(why == "", "scenario %d: its town hall switch (%s) matches its map %s" % [n, spec.town_hall, why])
 		spec.town_hall = not spec.town_hall

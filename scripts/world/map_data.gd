@@ -6,13 +6,10 @@ extends RefCounted
 ## tile. The game reads the layers (moving, building, trees, roads, a farm's
 ## soil; buildable_at, has_tree, ...; the map is drawn from them, MapLooks);
 ## the packed map (to_bytes: saves, co-op, the baked title maps, copy()) holds
-## them. Beside them the old fields (terrain, zones, props, ...: get_terrain,
-## is_road, zone, terrain_*, home_spawns, village_layout...), which the
-## generator, a map file, the map editor and the map tools work on and
-## LegacyMap turns into the layers; the editor's views draw the layers, which it
-## fills again after every edit.
-
-enum Terrain { GRASS, ROAD, FOREST, DESERT, MOUNTAIN, WATER, SHALLOW, LAVA }
+## them. Every map the game plays is a plain MapData. The old fields (terrain,
+## zones, props, ...), which the generator, a map file, the map editor and the
+## map tools work on, are LegacyMap's, a MapData that fills its layers from
+## them.
 
 ## The steps to the 4 tiles around one, in neighbors4()'s order. Searches over
 ## many tiles loop over these: neighbors4() makes a new array at every call.
@@ -49,7 +46,6 @@ const PACKED_KEYS: Dictionary[String, int] = {
 }
 
 var size: int
-var terrain: PackedByteArray
 ## Fog: 1 = explored (terrain known). "watched" = currently under surveillance.
 var explored: PackedByteArray
 var watched: PackedByteArray
@@ -64,29 +60,9 @@ var gates: Array[Vector2i] = []
 ## "buildings": [{"id", "kind", "position" (the footprint's top-left tile),
 ## "flip", "material" (only for a kind the map places,
 ## BuildingData.placed_by_map), "upgrade", "hp", "construction"}] (§15.1;
-## LegacyMap makes them from `village_layout`)}. A map made from old fields
-## also has "home_spawns": Array[Vector2i] (edge road tiles its own wave comes
-## from; LegacyMap's input for `spawns`), which the packed map leaves out.
+## LegacyMap makes them from its pieces)}. A LegacyMap's villages also have
+## "home_spawns" (LegacyMap.village_layout), which the packed map leaves out.
 var villages: Array[Dictionary] = []
-## Pairs of village ids joined by a road (co-op maps).
-var village_links: Array[Vector2i] = []
-## Planned village pieces: [{kind, tile (Building.footprint's anchor), flip,
-## material, owner (village id)}], LegacyMap's input for the villages'
-## `buildings`.
-var village_layout: Array[Dictionary] = []
-## Tall terrain props (trees on forest, peaks on mountains): tile -> art name.
-var props: Dictionary = {}
-## Zone per tile (ZoneData index: the zone's place in order).
-var zones: PackedByteArray
-## Small walkable props (reeds, boulders, cacti): tile -> art. Cleared by buildings.
-var decor: Dictionary = {}
-## Road tiles over water or lava: tile -> [art ("bridge_<style>_x" / "_y" or
-## "tile_ford"), the terrain under it (WATER, SHALLOW or LAVA)].
-var crossings: Dictionary = {}
-## Land tiles by the sea, drawn as sand.
-var beaches: Dictionary = {}
-## Centre tiles of volcanoes (each covers 3x3 mountain tiles).
-var volcanoes: Array[Vector2i] = []
 ## Which player's slice each tile is in (docs/world-design.md §3.1).
 var slice_of: PackedByteArray
 ## Per slice: {"center": Vector2 (its tiles' centre of mass)}.
@@ -107,26 +83,22 @@ var meta: Dictionary = {}
 ## at this index or past it is abandoned (is_abandoned): built as ownerless
 ## ruins (docs/map-editor-design.md §8.2), its spawns send nothing.
 var played := 0
-## Deep-water tiles where water monsters come from (docs/aquatic-design.md §9):
-## LegacyMap's input for `spawns`.
-var water_spawns: Array[Vector2i] = []
 ## The map's spawns (§15.1): [{"kind": SPAWN_LAND, SPAWN_WATER or SPAWN_CHASM,
 ## "position": Vector2i}], in row order of position. A land or chasm spawn
-## belongs to the village of its slice, a water spawn to none. LegacyMap makes
-## them from `villages`' home_spawns and `water_spawns`.
+## belongs to the village of its slice, a water spawn to none.
 var spawns: Array[Dictionary] = []
 
 # The map model's layers (docs/map-model-design.md §2, §15.1), one byte per
-# tile in index() order. LegacyMap fills them from the old fields where a map
-# is made from them (generator, map file, the editor's map); the packed map
-# carries them. A kind layer holds the kind's index in its table, or EMPTY; a
-# variant or depth layer means something only where its kind is set and is 0
-# elsewhere, and a tree stage is EMPTY for a low plant and where there is no
-# plant. A tile's slice is `slice_of`. Read them through the queries below
-# (level_at, ground_at, ...). The game changes them itself (a felled tree, a
+# tile in index() order. A LegacyMap fills them from its old fields (the
+# generator's map, a map file, the editor's map); the packed map carries them.
+# A kind layer holds the kind's index in its table, or EMPTY; a variant or
+# depth layer means something only where its kind is set and is 0 elsewhere,
+# and a tree stage is EMPTY for a low plant and where there is no plant. A
+# tile's slice is `slice_of`. Read them through the queries below (level_at,
+# ground_at, ...). The game changes them itself (a felled tree, a
 # building clearing a decoration: World.remove_tree, clear_decor); the map
-# editor paints the old fields and fills the layers again from them after every
-# edit and undo (LegacyMap.fill), until it paints the layers
+# editor paints a LegacyMap's old fields and fills the layers again from them
+# after every edit and undo (LegacyMap.fill), until it paints the layers
 # (docs/TODO-map-model-plan.md 5a).
 ## Each tile's level plus LEVEL_OFFSET.
 var levels: PackedByteArray
@@ -162,14 +134,10 @@ var bridge_grounds: PackedByteArray
 func _init(p_size: int) -> void:
 	size = p_size
 	clear_layers()
-	terrain.resize(size * size)
-	terrain.fill(Terrain.GRASS)
 	explored.resize(size * size)
 	explored.fill(0)
 	watched.resize(size * size)
 	watched.fill(0)
-	zones.resize(size * size)
-	zones.fill(0)
 	slice_of.resize(size * size)
 	slice_of.fill(0)
 
@@ -180,26 +148,6 @@ func in_bounds(t: Vector2i) -> bool:
 
 func index(t: Vector2i) -> int:
 	return t.y * size + t.x
-
-
-func get_terrain(t: Vector2i) -> int:
-	return terrain[index(t)]
-
-
-func set_terrain(t: Vector2i, v: int) -> void:
-	terrain[index(t)] = v
-
-
-func is_road(t: Vector2i) -> bool:
-	return in_bounds(t) and terrain[index(t)] == Terrain.ROAD
-
-
-func is_forest(t: Vector2i) -> bool:
-	return in_bounds(t) and terrain[index(t)] == Terrain.FOREST
-
-
-func is_mountain(t: Vector2i) -> bool:
-	return in_bounds(t) and terrain[index(t)] == Terrain.MOUNTAIN
 
 
 ## Fresh or salt water (no road on it): a lake, a river, the sea (§6: a hot
@@ -396,61 +344,6 @@ func derive_crossings() -> void:
 	bridge_grounds = looks
 
 
-## Old-field version of is_passable: forest, mountains, deep water and lava
-## block. For the generator, the map editor and the map tools, which work on
-## the old fields (their layers aren't made yet or aren't kept up to date) until
-## docs/TODO-map-model-plan.md 2g and 5a.
-func terrain_passable(t: Vector2i) -> bool:
-	if not in_bounds(t):
-		return false
-	var v := terrain[index(t)]
-	return v != Terrain.FOREST and v != Terrain.MOUNTAIN and v != Terrain.WATER and v != Terrain.LAVA
-
-
-## Old-field version of is_water (as terrain_passable): deep or shallow water,
-## not a crossing.
-func terrain_water(t: Vector2i) -> bool:
-	return in_bounds(t) and (terrain[index(t)] == Terrain.WATER or terrain[index(t)] == Terrain.SHALLOW)
-
-
-## Old-field version of is_deep (as terrain_passable): deep water, not a
-## crossing.
-func terrain_deep(t: Vector2i) -> bool:
-	return in_bounds(t) and terrain[index(t)] == Terrain.WATER
-
-
-## Old-field version of is_deep_water (as terrain_passable): deep water, or a
-## bridge over deep water.
-func terrain_deep_water(t: Vector2i) -> bool:
-	if terrain_deep(t):
-		return true
-	return crossings.has(t) and int(crossings[t][1]) == Terrain.WATER and str(crossings[t][0]).begins_with("bridge_")
-
-
-func zone(t: Vector2i) -> String:
-	return ZoneData.id_at(zones[index(t)]) if in_bounds(t) else "meadow"
-
-
-## The data of `t`'s zone (meadow's off the map).
-func zone_data(t: Vector2i) -> ZoneData:
-	return ZoneData.at(zones[index(t)]) if in_bounds(t) else ZoneData.find(&"meadow")
-
-
-## Paints zone `z` on `t`. An unknown id is a caller's bug (map files are
-## checked when read, MapJson): it pushes an error and paints meadow, so the
-## layer never holds an index past the zone table.
-func set_zone(t: Vector2i, z: String) -> void:
-	var i := ZoneData.index_of(z)
-	if i < 0:
-		push_error("MapData.set_zone: no zone \"%s\", meadow instead" % z)
-		i = ZoneData.index_of("meadow")
-	zones[index(t)] = i
-
-
-func count_terrain(v: int) -> int:
-	return terrain.count(v)
-
-
 func is_explored(t: Vector2i) -> bool:
 	return in_bounds(t) and explored[index(t)] == 1
 
@@ -638,8 +531,9 @@ func slice_at(t: Vector2i) -> int:
 
 ## The whole map model as bytes (the co-op host sends it to everyone, §5.6; a
 ## save holds it): its size, layers (PACKED_LAYERS) and lists (packed_lists;
-## of a village only what `villages` lists for every map, not home_spawns). Not the old fields, nor fog, nor
-## what is derived from the layers (fords, bridge_grounds: derive_crossings).
+## of a village only what `villages` lists, not a LegacyMap's home_spawns).
+## Not a LegacyMap's old fields, nor fog, nor what is derived from the layers
+## (fords, bridge_grounds: derive_crossings).
 func to_bytes() -> PackedByteArray:
 	var d := packed_lists()
 	var packed_villages: Array[Dictionary] = []
@@ -767,11 +661,6 @@ static func unpack(bytes: PackedByteArray) -> Dictionary:
 	return v as Dictionary
 
 
-## A deep copy of the map model (through the packed form).
-func copy() -> MapData:
-	return MapData.from_bytes(to_bytes())
-
-
 ## The standard village (Config.VILLAGE_LAYOUT) around `center`: [{kind, tile,
 ## flip, material}], all of `material`, in row order. A piece bigger than a
 ## tile (the town hall) is one piece on its anchor, from its first letter.
@@ -857,45 +746,6 @@ func is_village_path(t: Vector2i) -> bool:
 	return false
 
 
-## The pieces (walls, gates, wall towers, huts, the town hall) of village `i`: [{kind, tile, flip, material}].
-func village_pieces(i: int) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for p in village_layout:
-		if int(p.get("owner", 0)) == i:
-			out.append({"kind": p["kind"], "tile": p["tile"], "flip": p["flip"], "material": p.get("material", "stone")})
-	return out
-
-
-## Rebuilds what follows from the villages' pieces, centres and spawns (a map
-## made or changed outside the generator): each village's rect (its pieces'
-## bounding box), gates and slice, every village played (`played`), `gates`,
-## `village_rect`, and the slices' centres. Home spawns and gates stay in row
-## order, as the generator makes them.
-func derive() -> void:
-	for i in villages.size():
-		var v := villages[i]
-		var rect := Rect2i()
-		var vg: Array[Vector2i] = []
-		var first := true
-		for p in village_pieces(i):
-			var t: Vector2i = p["tile"]
-			var pr := Rect2i(t, Vector2i.ONE * MapData.piece_size(p["kind"]))
-			rect = pr if first else rect.merge(pr)
-			first = false
-			if p["kind"] == BuildingData.GATE:
-				vg.append(t)
-		vg.sort_custom(MapData.row_order)
-		v["rect"] = rect
-		v["gates"] = vg
-		v["slice"] = int(slice_of[index(v["center"])]) if in_bounds(v["center"]) else 0
-		var hs: Array[Vector2i] = []
-		hs.assign(v.get("home_spawns", []))
-		hs.sort_custom(MapData.row_order)
-		v["home_spawns"] = hs
-	played = villages.size()
-	_gather_played()
-
-
 ## The slices' centres and tile counts from `slice_of` (as GenSlices makes them).
 func derive_slices() -> void:
 	var n := 1
@@ -923,13 +773,13 @@ static func row_order(a: Vector2i, b: Vector2i) -> bool:
 
 
 ## The map for a game in which villages `chosen` (indices into `villages`, in
-## player order) are played: a copy whose village i is chosen[i] and whose
-## `played` counts them, the other villages after them (abandoned: built as
-## ownerless ruins, their spawns send nothing), with the slices numbered to
-## match (village i's slice is i). Every village keeps its buildings, and
+## player order) are played: a plain MapData copy (of a LegacyMap too) whose
+## village i is chosen[i] and whose `played` counts them, the other villages
+## after them (abandoned: built as ownerless ruins, their spawns send nothing),
+## with the slices numbered to match (village i's slice is i). Every village keeps its buildings, and
 ## every building and object its id. (docs/map-editor-design.md §8)
 func for_game(chosen: Array) -> MapData:
-	var m := copy()
+	var m := MapData.from_bytes(to_bytes())
 	var order: Array[int] = []
 	for k in chosen:
 		order.append(int(k))
@@ -963,13 +813,13 @@ func for_game(chosen: Array) -> MapData:
 		new_villages.append(v)
 	m.villages = new_villages
 	m.played = chosen.size()
-	m._gather_played()
+	m.gather_played()
 	return m
 
 
 ## `gates` and `village_rect` from the played villages (`played`), and the
 ## slices' centres.
-func _gather_played() -> void:
+func gather_played() -> void:
 	gates.clear()
 	for i in played:
 		gates.append_array(villages[i]["gates"])

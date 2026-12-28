@@ -21,7 +21,7 @@ extends "res://tests/bot_base.gd"
 const LayerRules := preload("res://tests/map_layer_rules.gd")
 const ModelCases := preload("res://tests/map_model_cases.gd")
 
-## The terrain names of MapData.Terrain, in its order.
+## The terrain names of LegacyMap.Terrain, in its order.
 const TERRAIN_NAMES: Array[String] = ["grass", "road", "forest", "desert", "mountain", "water", "shallow", "lava"]
 ## Everything to_bytes()/from_bytes() carries (the co-op host sends it), the
 ## villages apart (VILLAGE_KEYS).
@@ -32,16 +32,10 @@ const SAVED_FIELDS: Array[String] = [
 ]
 ## What it carries of each village (not its old home_spawns).
 const VILLAGE_KEYS: Array[String] = ["center", "rect", "gates", "slice", "buildings"]
-## ... and the fields that only ever exist in a running game.
+## ... the fields that only ever exist in a running game.
 const RUNTIME_FIELDS: Array[String] = ["explored", "watched", "buildings"]
-## ... the fields derived from the layers (MapData.derive_crossings) ...
+## ... and the fields derived from the layers (MapData.derive_crossings).
 const DERIVED_FIELDS: Array[String] = ["fords", "bridge_grounds"]
-## ... and the old fields, which only the generator, map files, the editor and
-## the map tools have (LegacyMap turns them into the layers).
-const OLD_FIELDS: Array[String] = [
-	"terrain", "props", "village_links", "village_layout", "zones", "decor", "crossings", "volcanoes",
-	"beaches", "water_spawns",
-]
 
 ## Promises the sweep's maps broke: what -> [how many maps, the first one].
 var faults := {}
@@ -291,7 +285,7 @@ func _test_structure_table() -> void:
 		indices.append(StructureData.index_of(String(id)))
 	check(_indices_ok(indices, StructureData.count()), "the structures' layer indices are 0..count()-1, each once")
 	# The §15.2 conversion: a city's houses become houses on level-0 cobbles; today's volcanoes, each
-	# covering 3x3 tiles (MapData.volcanoes), become volcano structures.
+	# covering 3x3 tiles (LegacyMap.volcanoes), become volcano structures.
 	var house := StructureData.find(&"house")
 	check(house.stands_on(&"cobbles") and house.allows_level(0), "a house can stand on level-0 cobbles (§15.2)")
 	check(StructureData.find(&"volcano").footprint == Vector2i(3, 3), "a volcano covers 3x3 tiles, as today's")
@@ -676,8 +670,8 @@ func _test_map_data() -> void:
 			if m.index(t) != y * m.size + x and bad_index.x < 0:
 				bad_index = t
 			var v := m.get_terrain(t)
-			var passable := v != MapData.Terrain.FOREST and v != MapData.Terrain.MOUNTAIN \
-				and v != MapData.Terrain.WATER and v != MapData.Terrain.LAVA
+			var passable := v != LegacyMap.Terrain.FOREST and v != LegacyMap.Terrain.MOUNTAIN \
+				and v != LegacyMap.Terrain.WATER and v != LegacyMap.Terrain.LAVA
 			if m.is_passable(t) != passable and bad_pass.x < 0:
 				bad_pass = t
 			if not ZoneData.exists(m.zone(t)) and bad_zone.x < 0:
@@ -690,7 +684,8 @@ func _test_map_data() -> void:
 	check(not m.in_bounds(Vector2i(-1, 0)) and not m.in_bounds(Vector2i(m.size, 0)) and not m.in_bounds(Vector2i(0, m.size)), "in_bounds() stops at the edges")
 	check(not m.is_passable(Vector2i(-1, 0)) and not m.is_road(Vector2i(-1, 0)) and not m.is_water(Vector2i(-1, 0)) and not m.is_mountain(Vector2i(-1, 0)), "and the tile helpers all say no outside the map")
 	check(m.is_edge(Vector2i(0, 5)) and m.is_edge(Vector2i(m.size - 1, 5)) and not m.is_edge(Vector2i(1, 5)), "is_edge() is the outermost ring")
-	check(m.count_terrain(MapData.Terrain.ROAD) == _count_terrain(m, MapData.Terrain.ROAD), "count_terrain() counts what is on the map")
+	check(m.count_terrain(LegacyMap.Terrain.ROAD) == _count_terrain(m, LegacyMap.Terrain.ROAD),
+			"count_terrain() counts what is on the map")
 	var rect := MapData.rect_tiles(Rect2i(2, 3, 4, 5))
 	check(rect.size() == 20 and rect[0] == Vector2i(2, 3) and rect[19] == Vector2i(5, 7), "rect_tiles() walks the whole rect, row by row")
 	var nb := MapData.neighbors4(Vector2i(5, 5))
@@ -721,10 +716,9 @@ func _test_map_data() -> void:
 	var known := SAVED_FIELDS.duplicate()
 	known.append_array(RUNTIME_FIELDS)
 	known.append_array(DERIVED_FIELDS)
-	known.append_array(OLD_FIELDS)
 	known.append("villages")
 	var unknown: Array[String] = []
-	for p in m.get_property_list():
+	for p in copy.get_property_list():
 		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and not known.has(str(p["name"])):
 			unknown.append(str(p["name"]))
 	check(unknown.is_empty(), (
@@ -816,7 +810,7 @@ func _test_legacy_tables() -> void:
 ## Generated map `m`'s layers (`what` names it): every model rule but those
 ## only reported (returned, one line per rule), LegacyMap's own promises, the
 ## same layers again.
-func _check_layers(m: MapData, what: String) -> Array[String]:
+func _check_layers(m: LegacyMap, what: String) -> Array[String]:
 	var found := LayerRules.model_problems(m)
 	var broken: Array[String] = found[0]
 	check(broken.is_empty(), "%s: keeps every rule of the map model (%s)" % [what, "; ".join(broken)])
@@ -825,17 +819,17 @@ func _check_layers(m: MapData, what: String) -> Array[String]:
 	var promises := LayerRules.conversion_problems(m)
 	var kept := "variants within their kinds, no named one but forest floors on old forest tiles"
 	check(promises.is_empty(), "%s: %s (%s)" % [what, kept, "; ".join(promises)])
-	var unconverted := LegacyMap.unconverted_arts(m)
+	var unconverted := m.unconverted_arts()
 	check(unconverted.is_empty(), "%s: every old prop and decoration converts (%s)" % [what, str(unconverted)])
 	var before := LayerRules.layers_of(m)
-	LegacyMap.fill(m)
+	m.fill()
 	check(LayerRules.layers_of(m) == before, "%s: converting the same map again gives the same layers" % what)
 	var packed := MapData.from_bytes(m.to_bytes())
 	check(LayerRules.layers_of(packed) == before, "%s: and so does the packed map (saves, co-op, title maps)" % what)
 	var forest := 0
 	var trees := 0
 	for k in m.size * m.size:
-		forest += 1 if m.terrain[k] == MapData.Terrain.FOREST else 0
+		forest += 1 if m.terrain[k] == LegacyMap.Terrain.FOREST else 0
 		trees += 1 if m.plants[k] != MapData.EMPTY and PlantData.at(m.plants[k]).is_tree else 0
 	check(trees == forest, "%s: the woods are trees, the ash land's charred stumps too (%d trees, %d forest)" % [
 		what, trees, forest])
@@ -849,10 +843,10 @@ func _check_layers(m: MapData, what: String) -> Array[String]:
 	check(lists.is_empty(), "%s: spawns and buildings as the old fields say (%s)" % [what, "; ".join(lists)])
 	var looks := LayerRules.look_problems(m)
 	check(looks.is_empty(), "%s: drawn from the layers, bridges in their ends' look (%s)" % [what, "; ".join(looks)])
-	var mountains := m.count_terrain(MapData.Terrain.MOUNTAIN)
+	var mountains := m.count_terrain(LegacyMap.Terrain.MOUNTAIN)
 	var high := m.levels.count(MapData.LEVEL_OFFSET + 2)
 	check(high == mountains, "%s: mountains are +2 (%d of %d)" % [what, high, mountains])
-	var roads := m.count_terrain(MapData.Terrain.ROAD)
+	var roads := m.count_terrain(LegacyMap.Terrain.ROAD)
 	check(m.roads.count(1) == roads, "%s: road tiles are road (%d of %d)" % [what, m.roads.count(1), roads])
 	_check_lava_rim(m, what)
 	return found[1]
@@ -860,14 +854,14 @@ func _check_layers(m: MapData, what: String) -> Array[String]:
 
 ## Old lava (crossings over it too) is lava, shallow exactly where one of the
 ## tile's four sides on the map holds no lava, deep elsewhere.
-func _check_lava_rim(m: MapData, what: String) -> void:
+func _check_lava_rim(m: LegacyMap, what: String) -> void:
 	var old_lava := {}
 	for y in m.size:
 		for x in m.size:
 			var t := Vector2i(x, y)
 			var crossing: Array = m.crossings.get(t, [])
-			var under_lava := not crossing.is_empty() and int(crossing[1]) == MapData.Terrain.LAVA
-			if m.get_terrain(t) == MapData.Terrain.LAVA or under_lava:
+			var under_lava := not crossing.is_empty() and int(crossing[1]) == LegacyMap.Terrain.LAVA
+			if m.get_terrain(t) == LegacyMap.Terrain.LAVA or under_lava:
 				old_lava[t] = true
 	var lava := FluidData.find(LegacyMap.LAVA)
 	var shallow := FluidData.DEPTHS.find(LegacyMap.SHALLOW)
@@ -1255,7 +1249,7 @@ func _one(seed_value: int, players: int, type: String) -> void:
 
 
 ## Terrain and zone shares of `m`, by tile.
-func _shares(m: MapData) -> Dictionary:
+func _shares(m: LegacyMap) -> Dictionary:
 	var area := float(maxi(1, m.size * m.size))
 	var out := {}
 	for v in TERRAIN_NAMES.size():
@@ -1272,7 +1266,7 @@ func _shares(m: MapData) -> Dictionary:
 
 
 ## How many of each kind of special object `m` has.
-func _objects(m: MapData) -> Dictionary:
+func _objects(m: LegacyMap) -> Dictionary:
 	var out := {}
 	for o in m.objects:
 		var kind := str(o.get("kind", "?"))
@@ -1284,7 +1278,7 @@ func _objects(m: MapData) -> Dictionary:
 ## make of it: no broken enum, nothing outside the map, a village per player,
 ## the map model's rules (but those only reported, LayerRules.REPORTED_RULES).
 ## They are collected over the whole sweep and reported once, by kind.
-func _structure(m: MapData, players: int, type: String, seed_value: int) -> int:
+func _structure(m: LegacyMap, players: int, type: String, seed_value: int) -> int:
 	var where := "%s, %d players, seed %d" % [type, players, seed_value]
 	var n := 0
 	var tiles := m.size * m.size
@@ -1323,11 +1317,11 @@ func _structure(m: MapData, players: int, type: String, seed_value: int) -> int:
 	for t: Vector2i in m.crossings:
 		var under := int((m.crossings[t] as Array)[1])
 		n += _fault(m.is_road(t), "every bridge and ford is a road tile", where)
-		n += _fault(under == MapData.Terrain.WATER or under == MapData.Terrain.SHALLOW or under == MapData.Terrain.LAVA,
+		n += _fault(under in [LegacyMap.Terrain.WATER, LegacyMap.Terrain.SHALLOW, LegacyMap.Terrain.LAVA],
 			"and remembers water or lava underneath it", where)
 	# The map model's rules (MapModelChecks), asserted on every attempt (not only
 	# the map that would be kept) on the layers LegacyMap gives it.
-	LegacyMap.fill(m)
+	m.fill()
 	for line: String in LayerRules.model_problems(m)[0]:
 		n += _fault(false, "the map keeps the map model's rule " + line.get_slice(":", 0), where)
 	return n
@@ -1460,7 +1454,7 @@ func _pct(values: Array, q: float) -> int:
 	return int(v[clampi(roundi(q * (v.size() - 1)), 0, v.size() - 1)])
 
 
-func _count_terrain(m: MapData, v: int) -> int:
+func _count_terrain(m: LegacyMap, v: int) -> int:
 	var n := 0
 	for y in m.size:
 		for x in m.size:
@@ -1470,7 +1464,7 @@ func _count_terrain(m: MapData, v: int) -> int:
 
 ## Every village's home spawns: the generator's own output (MapGenerator.run
 ## leaves the map model's lists to LegacyMap).
-static func _home_spawns(m: MapData) -> Array[Vector2i]:
+static func _home_spawns(m: LegacyMap) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for v in m.villages:
 		out.append_array(v["home_spawns"])

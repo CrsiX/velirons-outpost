@@ -1,14 +1,17 @@
 class_name LegacyMap
-extends RefCounted
-## Converts a map's old fields (MapData.terrain, zones, props, decor,
-## crossings, beaches, volcanoes, village_layout, home_spawns, water_spawns)
-## into the map model's layers (MapData.levels, grounds, plants, ...) and lists
-## (MapData.spawns, the villages' buildings, ids; docs/map-model-design.md
-## §15.2): the one place that knows both models. Called wherever a map is made
-## from old fields: the generator's result (MapGenerator), a map file of format
-## 1-8 (MapJson) and the map editor's map (after every edit and undo). It
-## packs the old fields for the editor's undo (pack_old, unpack_old). It goes
-## with the old fields, in the last step of docs/TODO-map-model-plan.md.
+extends MapData
+## A map in the old fields (terrain, zones, props, decor, crossings, beaches,
+## volcanoes, village_layout, the villages' home_spawns, water_spawns,
+## village_links) with their queries (get_terrain, is_road, zone,
+## terrain_passable, ...), and their conversion into the map model's layers
+## (levels, grounds, plants, ...) and lists (spawns, the villages' buildings,
+## ids; docs/map-model-design.md §15.2): the one place that knows both models.
+## The generator makes one (MapGenerator), a map file of format 1-8 is read
+## into one and format 8 written from one (MapJson), and the map editor, its
+## checks and tidy-up (MapChecks, MapTidy) and the map tools work on one,
+## filling its layers again after every edit and undo (fill). A game never
+## holds one: it plays a plain MapData (to_map, for_game). It goes with the old
+## fields, in the last step of docs/TODO-map-model-plan.md.
 ##
 ## The conversion: every tile goes to level 0, mountains to +2. A zone gives
 ## the ground (ZONE_GROUNDS) and on its open land maybe a low plant
@@ -33,6 +36,8 @@ extends RefCounted
 ## patches from noise seeded by the map's seed, so a map always converts the
 ## same; only plain variants (named "") are painted, among those drawn with the
 ## zone's own ground arts where there are such. Linear in the map's tiles.
+
+enum Terrain { GRASS, ROAD, FOREST, DESERT, MOUNTAIN, WATER, SHALLOW, LAVA }
 
 ## Per old zone: the ground its tiles become.
 const ZONE_GROUNDS: Dictionary[StringName, StringName] = {
@@ -77,7 +82,7 @@ const STRUCTURE_ARTS: Dictionary[String, StringName] = {
 	"house_ruin_0": &"ruined_house", "house_ruin_1": &"ruined_house", "house_ruin_2": &"ruined_house",
 }
 ## The old volcano prop on its centre tile (the volcano comes from
-## MapData.volcanoes); with the peaks (GenRelief.PEAK_ARTS) the old props that
+## `volcanoes`); with the peaks (GenRelief.PEAK_ARTS) the old props that
 ## leave nothing in the layers.
 const VOLCANO_ART := "volcano"
 ## The structure an old volcano becomes.
@@ -94,75 +99,40 @@ const DEEP := &"deep"
 const GROWN := &"grown"
 const DEAD := &"dead"
 
-
-## Fills `m`'s layers from its old fields (every layer, from scratch), and its
-## lists (fill_lists).
-static func fill(m: MapData) -> void:
-	var c := _Conversion.new(m)
-	c.run()
-	fill_lists(m)
-
-
-## Fills `m`'s spawns, its villages' buildings and the ids of its buildings
-## and objects from the old fields (§15.2): every village's home spawns become
-## land spawns and `water_spawns` water spawns, each tile once, in row order;
-## a village's pieces (`village_layout`) its buildings, finished, unhurt, at
-## upgrade 1, at their top-left tile, with their material where their kind
-## has one (BuildingData.placed_by_map). The objects' ids are their index plus
-## one (as format 8 files number them), the buildings' the ones after, village
-## by village.
-static func fill_lists(m: MapData) -> void:
-	var spawns: Array[Dictionary] = []
-	var seen := {}
-	var lists: Array = []
-	for v in m.villages:
-		lists.append([MapData.SPAWN_LAND, v.get("home_spawns", [])])
-	lists.append([MapData.SPAWN_WATER, m.water_spawns])
-	for entry: Array in lists:
-		for t: Vector2i in entry[1]:
-			var key := [entry[0], t]
-			if not seen.has(key):
-				seen[key] = true
-				spawns.append({"kind": entry[0], "position": t})
-	spawns.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return MapData.row_order(a["position"], b["position"]))
-	m.spawns = spawns
-	for i in m.objects.size():
-		m.objects[i]["id"] = i + 1
-	var next := m.objects.size() + 1
-	for i in m.villages.size():
-		var buildings: Array[Dictionary] = []
-		for p in m.village_pieces(i):
-			var b := {
-				"id": next, "kind": p["kind"], "position": MapData.top_left_of(p["tile"], MapData.piece_size(p["kind"])), "flip": p["flip"],
-				"upgrade": 1, "hp": 1.0, "construction": 1.0,
-			}
-			if BuildingData.placed_by_map(StringName(str(p["kind"]))):
-				b["material"] = p["material"]
-			buildings.append(b)
-			next += 1
-		m.villages[i]["buildings"] = buildings
+## Terrain per tile (Terrain).
+var terrain: PackedByteArray
+## Zone per tile (ZoneData index: the zone's place in order).
+var zones: PackedByteArray
+## Tall terrain props (trees on forest, peaks on mountains): tile -> art name.
+var props: Dictionary = {}
+## Small walkable props (reeds, boulders, cacti): tile -> art. Cleared by buildings.
+var decor: Dictionary = {}
+## Road tiles over water or lava: tile -> [art ("bridge_<style>_x" / "_y" or
+## "tile_ford"), the terrain under it (WATER, SHALLOW or LAVA)].
+var crossings: Dictionary = {}
+## Land tiles by the sea, drawn as sand.
+var beaches: Dictionary = {}
+## Centre tiles of volcanoes (each covers 3x3 mountain tiles).
+var volcanoes: Array[Vector2i] = []
+## Planned village pieces: [{kind, tile (Building.footprint's anchor), flip,
+## material, owner (village id)}], the input for the villages' `buildings`.
+## Each village (`villages`) also has "home_spawns": Array[Vector2i] (edge road
+## tiles its own wave comes from), the input for the land spawns.
+var village_layout: Array[Dictionary] = []
+## Deep-water tiles where water monsters come from (docs/aquatic-design.md §9):
+## the input for the water spawns.
+var water_spawns: Array[Vector2i] = []
+## Pairs of village ids joined by a road (co-op maps).
+var village_links: Array[Vector2i] = []
 
 
-## `m`'s old fields as bytes (MapData.pack), with its lists and values beside
-## the layers (MapData.packed_lists): what the map editor's undo keeps. Not the
-## layers (fill makes them).
-static func pack_old(m: MapData) -> PackedByteArray:
-	var d := m.packed_lists()
-	d.merge({
-		"size": m.size, "terrain": m.terrain, "props": m.props, "village_links": m.village_links,
-		"village_layout": m.village_layout, "zones": m.zones, "decor": m.decor, "crossings": m.crossings,
-		"volcanoes": m.volcanoes, "beaches": m.beaches, "slice_of": m.slice_of, "water_spawns": m.water_spawns,
-	})
-	return MapData.pack(d)
-
-
-## The map packed by pack_old(), its layers not filled (fill), or null (with an
+## The map pack_old() packed, its layers not filled (fill), or null (with an
 ## error) when the bytes are broken.
-static func unpack_old(bytes: PackedByteArray) -> MapData:
+static func unpack_old(bytes: PackedByteArray) -> LegacyMap:
 	var d := MapData.unpack(bytes)
 	if d.is_empty():
 		return null
-	var m := MapData.new(int(d["size"]))
+	var m := LegacyMap.new(int(d["size"]))
 	m.unpack_lists(d)
 	m.terrain = d["terrain"]
 	m.props = d["props"]
@@ -178,31 +148,220 @@ static func unpack_old(bytes: PackedByteArray) -> MapData:
 	return m
 
 
-## A deep copy of `m`'s old fields and lists, its layers filled from them: a
-## map the editor's tools and MapJson's writer work on as on `m`.
-static func copy_old(m: MapData) -> MapData:
-	var out := unpack_old(pack_old(m))
-	fill(out)
+func _init(p_size: int) -> void:
+	super(p_size)
+	terrain = filled_layer(Terrain.GRASS)
+	zones = filled_layer(0)
+
+
+## A deep copy of the old fields and lists, its layers filled from them.
+func copy() -> LegacyMap:
+	var out := unpack_old(pack_old())
+	out.fill()
 	return out
 
 
-## The old props and decor arts on `m` that the conversion has no place for,
-## each once: what a map file may hold besides what the generator makes. Peaks
-## and the volcano prop are not among them: they are dropped on purpose.
-static func unconverted_arts(m: MapData) -> Array[String]:
+## A plain MapData of the map model as it is (its layers as last filled): what
+## a game plays.
+func to_map() -> MapData:
+	return MapData.from_bytes(to_bytes())
+
+
+func get_terrain(t: Vector2i) -> int:
+	return terrain[index(t)]
+
+
+func set_terrain(t: Vector2i, v: int) -> void:
+	terrain[index(t)] = v
+
+
+func is_road(t: Vector2i) -> bool:
+	return in_bounds(t) and terrain[index(t)] == Terrain.ROAD
+
+
+func is_forest(t: Vector2i) -> bool:
+	return in_bounds(t) and terrain[index(t)] == Terrain.FOREST
+
+
+func is_mountain(t: Vector2i) -> bool:
+	return in_bounds(t) and terrain[index(t)] == Terrain.MOUNTAIN
+
+
+## Old-field version of is_passable: forest, mountains, deep water and lava
+## block.
+func terrain_passable(t: Vector2i) -> bool:
+	if not in_bounds(t):
+		return false
+	var v := terrain[index(t)]
+	return v != Terrain.FOREST and v != Terrain.MOUNTAIN and v != Terrain.WATER and v != Terrain.LAVA
+
+
+## Old-field version of is_water: deep or shallow water, not a crossing.
+func terrain_water(t: Vector2i) -> bool:
+	return in_bounds(t) and (terrain[index(t)] == Terrain.WATER or terrain[index(t)] == Terrain.SHALLOW)
+
+
+## Old-field version of is_deep: deep water, not a crossing.
+func terrain_deep(t: Vector2i) -> bool:
+	return in_bounds(t) and terrain[index(t)] == Terrain.WATER
+
+
+## Old-field version of is_deep_water: deep water, or a bridge over deep water.
+func terrain_deep_water(t: Vector2i) -> bool:
+	if terrain_deep(t):
+		return true
+	return crossings.has(t) and int(crossings[t][1]) == Terrain.WATER and str(crossings[t][0]).begins_with("bridge_")
+
+
+## The map's bodies of deep water by the old fields (Pathing.label_water's,
+## by terrain_deep_water and terrain_deep).
+func label_water() -> Dictionary:
+	return Pathing.label_water_by(self, terrain_deep_water, terrain_deep)
+
+
+func zone(t: Vector2i) -> String:
+	return ZoneData.id_at(zones[index(t)]) if in_bounds(t) else "meadow"
+
+
+## The data of `t`'s zone (meadow's off the map).
+func zone_data(t: Vector2i) -> ZoneData:
+	return ZoneData.at(zones[index(t)]) if in_bounds(t) else ZoneData.find(&"meadow")
+
+
+## Paints zone `z` on `t`. An unknown id is a caller's bug (map files are
+## checked when read, MapJson): it pushes an error and paints meadow, so the
+## layer never holds an index past the zone table.
+func set_zone(t: Vector2i, z: String) -> void:
+	var i := ZoneData.index_of(z)
+	if i < 0:
+		push_error("LegacyMap.set_zone: no zone \"%s\", meadow instead" % z)
+		i = ZoneData.index_of("meadow")
+	zones[index(t)] = i
+
+
+func count_terrain(v: int) -> int:
+	return terrain.count(v)
+
+
+## The pieces (walls, gates, wall towers, huts, the town hall) of village `i`:
+## [{kind, tile, flip, material}].
+func village_pieces(i: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in village_layout:
+		if int(p.get("owner", 0)) == i:
+			var material: String = p.get("material", "stone")
+			out.append({"kind": p["kind"], "tile": p["tile"], "flip": p["flip"], "material": material})
+	return out
+
+
+## Rebuilds what follows from the villages' pieces, centres and spawns (a map
+## made or changed outside the generator): each village's rect (its pieces'
+## bounding box), gates and slice, every village played (`played`), `gates`,
+## `village_rect`, and the slices' centres. Home spawns and gates stay in row
+## order, as the generator makes them.
+func derive() -> void:
+	for i in villages.size():
+		var v := villages[i]
+		var rect := Rect2i()
+		var vg: Array[Vector2i] = []
+		var first := true
+		for p in village_pieces(i):
+			var t: Vector2i = p["tile"]
+			var pr := Rect2i(t, Vector2i.ONE * MapData.piece_size(p["kind"]))
+			rect = pr if first else rect.merge(pr)
+			first = false
+			if p["kind"] == BuildingData.GATE:
+				vg.append(t)
+		vg.sort_custom(MapData.row_order)
+		v["rect"] = rect
+		v["gates"] = vg
+		v["slice"] = int(slice_of[index(v["center"])]) if in_bounds(v["center"]) else 0
+		var hs: Array[Vector2i] = []
+		hs.assign(v.get("home_spawns", []))
+		hs.sort_custom(MapData.row_order)
+		v["home_spawns"] = hs
+	played = villages.size()
+	gather_played()
+
+
+## Fills the layers from the old fields (every layer, from scratch), and the
+## lists (fill_lists).
+func fill() -> void:
+	_Conversion.new(self).run()
+	fill_lists()
+
+
+## Fills the spawns, the villages' buildings and the ids of the buildings and
+## objects from the old fields (§15.2): every village's home spawns become
+## land spawns and `water_spawns` water spawns, each tile once, in row order;
+## a village's pieces (`village_layout`) its buildings, finished, unhurt, at
+## upgrade 1, at their top-left tile, with their material where their kind
+## has one (BuildingData.placed_by_map). The objects' ids are their index plus
+## one (as format 8 files number them), the buildings' the ones after, village
+## by village.
+func fill_lists() -> void:
+	var out: Array[Dictionary] = []
+	var seen := {}
+	var lists: Array = []
+	for v in villages:
+		lists.append([MapData.SPAWN_LAND, v.get("home_spawns", [])])
+	lists.append([MapData.SPAWN_WATER, water_spawns])
+	for entry: Array in lists:
+		for t: Vector2i in entry[1]:
+			var key := [entry[0], t]
+			if not seen.has(key):
+				seen[key] = true
+				out.append({"kind": entry[0], "position": t})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return MapData.row_order(a["position"], b["position"]))
+	spawns = out
+	for i in objects.size():
+		objects[i]["id"] = i + 1
+	var next := objects.size() + 1
+	for i in villages.size():
+		var built: Array[Dictionary] = []
+		for p in village_pieces(i):
+			var side := MapData.piece_size(p["kind"])
+			var b := {
+				"id": next, "kind": p["kind"], "position": MapData.top_left_of(p["tile"], side), "flip": p["flip"],
+				"upgrade": 1, "hp": 1.0, "construction": 1.0,
+			}
+			if BuildingData.placed_by_map(StringName(str(p["kind"]))):
+				b["material"] = p["material"]
+			built.append(b)
+			next += 1
+		villages[i]["buildings"] = built
+
+
+## The old fields as bytes (MapData.pack), with the lists and values beside
+## the layers (MapData.packed_lists): what the map editor's undo keeps. Not the
+## layers (fill makes them).
+func pack_old() -> PackedByteArray:
+	var d := packed_lists()
+	d.merge({
+		"size": size, "terrain": terrain, "props": props, "village_links": village_links,
+		"village_layout": village_layout, "zones": zones, "decor": decor, "crossings": crossings,
+		"volcanoes": volcanoes, "beaches": beaches, "slice_of": slice_of, "water_spawns": water_spawns,
+	})
+	return MapData.pack(d)
+
+
+## The old props and decor arts that the conversion has no place for, each
+## once: what a map file may hold besides what the generator makes. Peaks and
+## the volcano prop are not among them: they are dropped on purpose.
+func unconverted_arts() -> Array[String]:
 	var out: Array[String] = []
-	for t: Vector2i in m.props:
-		var art: String = m.props[t]
+	for t: Vector2i in props:
+		var art: String = props[t]
 		var dead := art in DEAD_TREE_ARTS
 		var known := (
 			TREE_ARTS.has(art) or DECORATION_ARTS.has(art) or STRUCTURE_ARTS.has(art)
 			or art == VOLCANO_ART or art in GenRelief.PEAK_ARTS
-			or (dead and ZONE_DEAD_SPECIES.has(StringName(m.zone(t))))
+			or (dead and ZONE_DEAD_SPECIES.has(StringName(zone(t))))
 		)
 		if not known and not out.has(art):
 			out.append(art)
-	for t: Vector2i in m.decor:
-		var art: String = m.decor[t]
+	for t: Vector2i in decor:
+		var art: String = decor[t]
 		if not DECORATION_ARTS.has(art) and not LOW_PLANT_ARTS.has(art) and not out.has(art):
 			out.append(art)
 	return out
@@ -211,7 +370,7 @@ static func unconverted_arts(m: MapData) -> Array[String]:
 ## One conversion: the layers built in local arrays (a write into a member
 ## packed array of another object would copy it), stored at the end.
 class _Conversion:
-	var m: MapData
+	var m: LegacyMap
 	## The map's old terrain and zones (read tile by tile).
 	var terrain: PackedByteArray
 	var zones: PackedByteArray
@@ -278,7 +437,7 @@ class _Conversion:
 			return MapData.EMPTY
 		return i
 
-	func _init(p_map: MapData) -> void:
+	func _init(p_map: LegacyMap) -> void:
 		m = p_map
 		terrain = m.terrain
 		zones = m.zones
@@ -391,20 +550,20 @@ class _Conversion:
 		grounds[k] = g
 		ground_variants[k] = _pick(variants, ground_noise[k])
 		match terrain[k]:
-			MapData.Terrain.MOUNTAIN:
+			LegacyMap.Terrain.MOUNTAIN:
 				levels[k] = MapData.LEVEL_OFFSET + 2
-			MapData.Terrain.ROAD:
+			LegacyMap.Terrain.ROAD:
 				roads[k] = 1
-			MapData.Terrain.WATER:
+			LegacyMap.Terrain.WATER:
 				fluids[k] = water
 				fluid_depths[k] = deep
-			MapData.Terrain.SHALLOW:
+			LegacyMap.Terrain.SHALLOW:
 				fluids[k] = water
 				fluid_depths[k] = shallow
-			MapData.Terrain.LAVA:
+			LegacyMap.Terrain.LAVA:
 				fluids[k] = lava
 				fluid_depths[k] = deep
-			MapData.Terrain.GRASS, MapData.Terrain.DESERT:
+			LegacyMap.Terrain.GRASS, LegacyMap.Terrain.DESERT:
 				if low != MapData.EMPTY and not covered:
 					plants[k] = low
 					plant_variants[k] = _pick(zone_low_variants[z], plant_noise[k])
@@ -414,13 +573,13 @@ class _Conversion:
 		for t: Vector2i in m.crossings:
 			var k := m.index(t)
 			match int(m.crossings[t][1]):
-				MapData.Terrain.WATER:
+				LegacyMap.Terrain.WATER:
 					fluids[k] = water
 					fluid_depths[k] = deep
-				MapData.Terrain.SHALLOW:
+				LegacyMap.Terrain.SHALLOW:
 					fluids[k] = water
 					fluid_depths[k] = shallow
-				MapData.Terrain.LAVA:
+				LegacyMap.Terrain.LAVA:
 					fluids[k] = lava
 					fluid_depths[k] = deep
 
@@ -450,7 +609,7 @@ class _Conversion:
 
 	## The old prop `art` on tile index `k`.
 	func _prop(k: int, art: String) -> void:
-		var woods := terrain[k] == MapData.Terrain.FOREST
+		var woods := terrain[k] == LegacyMap.Terrain.FOREST
 		if TREE_ARTS.has(art):
 			_set_tree(k, _plant_index(TREE_ARTS[art]), grown, art)
 		elif art in DEAD_TREE_ARTS or (art == CHARRED_STUMP_ART and woods):
@@ -470,7 +629,7 @@ class _Conversion:
 			_forest_floor(k)
 
 	func _forest_floor(k: int) -> void:
-		if terrain[k] != MapData.Terrain.FOREST:
+		if terrain[k] != LegacyMap.Terrain.FOREST:
 			return
 		var z := zones[k]
 		if zone_floor[z] >= 0 and grounds[k] == zone_ground[z]:

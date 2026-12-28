@@ -34,15 +34,15 @@ const RIGHT_HINTS := {
 	"slice": "Right-click: take the tile's slice.", "object": "Right-click: delete an object.",
 }
 ## The words for each terrain (the Terrain tool's choices in this order, the inspector).
-const TERRAIN_NAMES: Dictionary[MapData.Terrain, String] = {
-	MapData.Terrain.GRASS: "Grass",
-	MapData.Terrain.ROAD: "Road",
-	MapData.Terrain.FOREST: "Forest",
-	MapData.Terrain.DESERT: "Desert",
-	MapData.Terrain.MOUNTAIN: "Mountain",
-	MapData.Terrain.WATER: "Deep water",
-	MapData.Terrain.SHALLOW: "Shallow water",
-	MapData.Terrain.LAVA: "Lava",
+const TERRAIN_NAMES: Dictionary[LegacyMap.Terrain, String] = {
+	LegacyMap.Terrain.GRASS: "Grass",
+	LegacyMap.Terrain.ROAD: "Road",
+	LegacyMap.Terrain.FOREST: "Forest",
+	LegacyMap.Terrain.DESERT: "Desert",
+	LegacyMap.Terrain.MOUNTAIN: "Mountain",
+	LegacyMap.Terrain.WATER: "Deep water",
+	LegacyMap.Terrain.SHALLOW: "Shallow water",
+	LegacyMap.Terrain.LAVA: "Lava",
 }
 ## The File tab: [action, words, tooltip].
 const FILE_ACTIONS := [

@@ -20,7 +20,7 @@ static func brush(t: Vector2i, width: int, round_brush: bool) -> Array[Vector2i]
 
 # --- ground ----------------------------------------------------------------------------------
 
-static func paint_terrain(m: MapData, tiles: Array, terrain: int) -> Array[Vector2i]:
+static func paint_terrain(m: LegacyMap, tiles: Array, terrain: int) -> Array[Vector2i]:
 	var pieces := MapTidy.piece_tiles(m)
 	var out: Array[Vector2i] = []
 	for t: Vector2i in tiles:
@@ -35,7 +35,7 @@ static func paint_terrain(m: MapData, tiles: Array, terrain: int) -> Array[Vecto
 
 
 ## Flood-fills the area of `t`'s terrain (4 directions) with `terrain`.
-static func fill_terrain(m: MapData, t: Vector2i, terrain: int) -> Array[Vector2i]:
+static func fill_terrain(m: LegacyMap, t: Vector2i, terrain: int) -> Array[Vector2i]:
 	if not m.in_bounds(t):
 		return []
 	var from := m.get_terrain(t)
@@ -54,7 +54,7 @@ static func fill_terrain(m: MapData, t: Vector2i, terrain: int) -> Array[Vector2
 	return paint_terrain(m, area, terrain)
 
 
-static func paint_zone(m: MapData, tiles: Array, zone: String) -> Array[Vector2i]:
+static func paint_zone(m: LegacyMap, tiles: Array, zone: String) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for t: Vector2i in tiles:
 		if m.in_bounds(t) and m.zone(t) != zone:
@@ -64,7 +64,7 @@ static func paint_zone(m: MapData, tiles: Array, zone: String) -> Array[Vector2i
 
 
 ## Trees on forest, peaks on mountains: `art`, or "auto" (the zone's mix).
-static func paint_prop(m: MapData, tiles: Array, art: String) -> Array[Vector2i]:
+static func paint_prop(m: LegacyMap, tiles: Array, art: String) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for t: Vector2i in tiles:
 		if not m.in_bounds(t) or MapTidy.in_volcano(m, t):
@@ -82,7 +82,7 @@ static func paint_prop(m: MapData, tiles: Array, art: String) -> Array[Vector2i]
 
 
 ## Decor on open land: `art`, "auto" (the zone's), or "" to clear it.
-static func paint_decor(m: MapData, tiles: Array, art: String) -> Array[Vector2i]:
+static func paint_decor(m: LegacyMap, tiles: Array, art: String) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for t: Vector2i in tiles:
 		if not m.in_bounds(t):
@@ -91,7 +91,7 @@ static func paint_decor(m: MapData, tiles: Array, art: String) -> Array[Vector2i
 			if m.decor.erase(t):
 				out.append(t)
 			continue
-		if m.is_road(t) or not m.terrain_passable(t) or m.get_terrain(t) == MapData.Terrain.SHALLOW:
+		if m.is_road(t) or not m.terrain_passable(t) or m.get_terrain(t) == LegacyMap.Terrain.SHALLOW:
 			continue
 		var want := MapTidy.decor_for(m, t) if art == "auto" else art
 		if m.decor.get(t, "") != want:
@@ -100,7 +100,7 @@ static func paint_decor(m: MapData, tiles: Array, art: String) -> Array[Vector2i
 	return out
 
 
-static func paint_beach(m: MapData, tiles: Array, on: bool) -> Array[Vector2i]:
+static func paint_beach(m: LegacyMap, tiles: Array, on: bool) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for t: Vector2i in tiles:
 		if not m.in_bounds(t):
@@ -113,7 +113,7 @@ static func paint_beach(m: MapData, tiles: Array, on: bool) -> Array[Vector2i]:
 	return out
 
 
-static func paint_slice(m: MapData, tiles: Array, s: int) -> Array[Vector2i]:
+static func paint_slice(m: LegacyMap, tiles: Array, s: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for t: Vector2i in tiles:
 		if m.in_bounds(t) and m.slice_of[m.index(t)] != s:
@@ -124,7 +124,7 @@ static func paint_slice(m: MapData, tiles: Array, s: int) -> Array[Vector2i]:
 
 ## Every tile to its nearest village (in steps; ties to the lower id). No
 ## village: slice 0 everywhere.
-static func recompute_slices(m: MapData) -> Array[Vector2i]:
+static func recompute_slices(m: LegacyMap) -> Array[Vector2i]:
 	var n := m.size * m.size
 	var owner := PackedInt32Array()
 	owner.resize(n)
@@ -158,7 +158,7 @@ static func recompute_slices(m: MapData) -> Array[Vector2i]:
 
 ## Road on `tiles` (over water and lava: a crossing), or back to the zone's
 ## ground with `erase` (a crossing: back to its water or lava).
-static func paint_road(m: MapData, tiles: Array, erase: bool) -> Array[Vector2i]:
+static func paint_road(m: LegacyMap, tiles: Array, erase: bool) -> Array[Vector2i]:
 	var pieces := MapTidy.piece_tiles(m)
 	var out: Array[Vector2i] = []
 	for t: Vector2i in tiles:
@@ -166,7 +166,7 @@ static func paint_road(m: MapData, tiles: Array, erase: bool) -> Array[Vector2i]
 			continue
 		var v := m.get_terrain(t)
 		if erase:
-			if v != MapData.Terrain.ROAD or pieces.has(t):
+			if v != LegacyMap.Terrain.ROAD or pieces.has(t):
 				continue
 			if m.crossings.has(t):
 				m.set_terrain(t, int(m.crossings[t][1]))
@@ -175,11 +175,11 @@ static func paint_road(m: MapData, tiles: Array, erase: bool) -> Array[Vector2i]
 				m.set_terrain(t, MapTidy.ground(m, t))
 			out.append(t)
 			continue
-		if v == MapData.Terrain.ROAD or MapTidy.in_volcano(m, t):
+		if v == LegacyMap.Terrain.ROAD or MapTidy.in_volcano(m, t):
 			continue
-		if v in [MapData.Terrain.WATER, MapData.Terrain.SHALLOW, MapData.Terrain.LAVA]:
+		if v in [LegacyMap.Terrain.WATER, LegacyMap.Terrain.SHALLOW, LegacyMap.Terrain.LAVA]:
 			MapTidy.set_crossing(m, t, v)
-		m.set_terrain(t, MapData.Terrain.ROAD)
+		m.set_terrain(t, LegacyMap.Terrain.ROAD)
 		m.props.erase(t)
 		m.decor.erase(t)
 		out.append(t)
@@ -193,7 +193,7 @@ static func paint_road(m: MapData, tiles: Array, erase: bool) -> Array[Vector2i]
 
 ## The cheapest way for a road from `a` to `b` (over open land first, then
 ## forest, water, mountains; never through walls, huts or objects).
-static func road_path(m: MapData, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+static func road_path(m: LegacyMap, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	if not m.in_bounds(a) or not m.in_bounds(b):
 		return out
@@ -211,11 +211,11 @@ static func road_path(m: MapData, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 				continue
 			var cost := 1.0
 			match m.get_terrain(t):
-				MapData.Terrain.ROAD: cost = 0.4
-				MapData.Terrain.FOREST: cost = 3.0
-				MapData.Terrain.MOUNTAIN: cost = 6.0
-				MapData.Terrain.WATER, MapData.Terrain.LAVA: cost = 5.0
-				MapData.Terrain.SHALLOW: cost = 3.0
+				LegacyMap.Terrain.ROAD: cost = 0.4
+				LegacyMap.Terrain.FOREST: cost = 3.0
+				LegacyMap.Terrain.MOUNTAIN: cost = 6.0
+				LegacyMap.Terrain.WATER, LegacyMap.Terrain.LAVA: cost = 5.0
+				LegacyMap.Terrain.SHALLOW: cost = 3.0
 			astar.set_point_weight_scale(t, cost)
 	if astar.is_point_solid(a) or astar.is_point_solid(b):
 		return out
@@ -227,7 +227,7 @@ static func road_path(m: MapData, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 
 ## A volcano on `t` (3x3 mountain, its crater in the middle) and, with `ash`,
 ## ash land around it.
-static func add_volcano(m: MapData, t: Vector2i, ash: bool) -> Variant:
+static func add_volcano(m: LegacyMap, t: Vector2i, ash: bool) -> Variant:
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
 			var p := t + Vector2i(dx, dy)
@@ -239,7 +239,7 @@ static func add_volcano(m: MapData, t: Vector2i, ash: bool) -> Variant:
 		for dx in range(-1, 2):
 			var p := t + Vector2i(dx, dy)
 			m.crossings.erase(p)
-			m.set_terrain(p, MapData.Terrain.MOUNTAIN)
+			m.set_terrain(p, LegacyMap.Terrain.MOUNTAIN)
 			m.props.erase(p)
 			out.append(p)
 	m.props[t] = "volcano"
@@ -255,7 +255,7 @@ static func add_volcano(m: MapData, t: Vector2i, ash: bool) -> Variant:
 
 
 ## Removes the volcano covering `t` (its tiles stay mountains).
-static func remove_volcano(m: MapData, t: Vector2i) -> Array[Vector2i]:
+static func remove_volcano(m: LegacyMap, t: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for c in m.volcanoes.duplicate():
 		if absi(t.x - c.x) <= 1 and absi(t.y - c.y) <= 1:
@@ -271,7 +271,7 @@ static func remove_volcano(m: MapData, t: Vector2i) -> Array[Vector2i]:
 
 ## A standard village (Config.VILLAGE_LAYOUT) around `center`, its walls, gates
 ## and wall towers of `material`: its index, or why not.
-static func add_village(m: MapData, center: Vector2i, material := "stone") -> Variant:
+static func add_village(m: LegacyMap, center: Vector2i, material := "stone") -> Variant:
 	var slots := int(Config.MAP_SIZE_SLOTS.get(m.size, Config.MAX_PLAYERS))
 	if m.villages.size() >= slots:
 		return "A %dx%d map holds at most %d villages" % [m.size, m.size, slots]
@@ -291,7 +291,7 @@ static func add_village(m: MapData, center: Vector2i, material := "stone") -> Va
 
 
 ## Moves village `i` so its centre is on `center` (pieces, centre; not its spawns).
-static func move_village(m: MapData, i: int, center: Vector2i) -> Variant:
+static func move_village(m: LegacyMap, i: int, center: Vector2i) -> Variant:
 	var d: Vector2i = center - (m.villages[i]["center"] as Vector2i)
 	if d == Vector2i.ZERO:
 		return [] as Array[Vector2i]
@@ -311,7 +311,7 @@ static func move_village(m: MapData, i: int, center: Vector2i) -> Variant:
 	return out
 
 
-static func delete_village(m: MapData, i: int) -> Array[Vector2i]:
+static func delete_village(m: LegacyMap, i: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var keep: Array[Dictionary] = []
 	for p in m.village_layout:
@@ -333,7 +333,7 @@ static func delete_village(m: MapData, i: int) -> Array[Vector2i]:
 
 
 ## Swaps villages `i` and `j` (their numbers; slots in co-op).
-static func swap_villages(m: MapData, i: int, j: int) -> void:
+static func swap_villages(m: LegacyMap, i: int, j: int) -> void:
 	if i == j or i < 0 or j < 0 or i >= m.villages.size() or j >= m.villages.size():
 		return
 	var tmp := m.villages[i]
@@ -355,7 +355,7 @@ static func swap_villages(m: MapData, i: int, j: int) -> void:
 ## "hut", "town_hall": 2x2, `t` its top-left, one per village), for village
 ## `owner` and of `material`; on a piece of the same size it changes that
 ## piece's kind (its owner and material stay).
-static func place_piece(m: MapData, t: Vector2i, kind: String, owner: int, material: String) -> Variant:
+static func place_piece(m: LegacyMap, t: Vector2i, kind: String, owner: int, material: String) -> Variant:
 	if not m.in_bounds(t):
 		return "Outside the map"
 	var k := _piece_at(m, t)
@@ -381,7 +381,7 @@ static func place_piece(m: MapData, t: Vector2i, kind: String, owner: int, mater
 
 
 ## Erases the village piece covering `t`.
-static func erase_piece(m: MapData, t: Vector2i) -> Variant:
+static func erase_piece(m: LegacyMap, t: Vector2i) -> Variant:
 	var k := _piece_at(m, t)
 	if k < 0:
 		return _no_piece(m, t)
@@ -391,7 +391,7 @@ static func erase_piece(m: MapData, t: Vector2i) -> Variant:
 
 
 ## Turns the village piece covering `t` to its other side (a wall's side).
-static func flip_piece(m: MapData, t: Vector2i) -> Variant:
+static func flip_piece(m: LegacyMap, t: Vector2i) -> Variant:
 	var k := _piece_at(m, t)
 	if k < 0:
 		return _no_piece(m, t)
@@ -401,7 +401,7 @@ static func flip_piece(m: MapData, t: Vector2i) -> Variant:
 
 
 ## Makes the village piece covering `t` of `material` (data/piece_materials/).
-static func set_piece_material(m: MapData, t: Vector2i, material: String) -> Variant:
+static func set_piece_material(m: LegacyMap, t: Vector2i, material: String) -> Variant:
 	var k := _piece_at(m, t)
 	if k < 0:
 		return _no_piece(m, t)
@@ -413,7 +413,7 @@ static func set_piece_material(m: MapData, t: Vector2i, material: String) -> Var
 ## Adds or removes a spawn on edge road tile `t`. A land spawn belongs to the
 ## village of its slice (docs/map-model-design.md §15.1): refused where no
 ## village has the tile's slice.
-static func toggle_spawn(m: MapData, t: Vector2i) -> Variant:
+static func toggle_spawn(m: LegacyMap, t: Vector2i) -> Variant:
 	for v in m.villages:
 		var hs: Array = v["home_spawns"]
 		if hs.has(t):
@@ -431,7 +431,7 @@ static func toggle_spawn(m: MapData, t: Vector2i) -> Variant:
 
 
 ## Adds or removes a water spawn (docs/aquatic-design.md §9) on deep-water tile `t`.
-static func toggle_water_spawn(m: MapData, t: Vector2i) -> Variant:
+static func toggle_water_spawn(m: LegacyMap, t: Vector2i) -> Variant:
 	if m.water_spawns.has(t):
 		m.water_spawns.erase(t)
 		return [t] as Array[Vector2i]
@@ -445,7 +445,7 @@ static func toggle_water_spawn(m: MapData, t: Vector2i) -> Variant:
 # --- objects ---------------------------------------------------------------------------------
 
 ## A new object of `kind` on `t` with its default fields: its index, or why not.
-static func add_object(m: MapData, kind: String, t: Vector2i, size: int = 1) -> Variant:
+static func add_object(m: LegacyMap, kind: String, t: Vector2i, size: int = 1) -> Variant:
 	var free := MapCheckFree.new(m)
 	for p in MapData.footprint(t, size):
 		var why := free.why_not(p)
@@ -479,7 +479,7 @@ static func add_object(m: MapData, kind: String, t: Vector2i, size: int = 1) -> 
 
 
 ## Moves object `i` to `t`.
-static func move_object(m: MapData, i: int, t: Vector2i) -> Variant:
+static func move_object(m: LegacyMap, i: int, t: Vector2i) -> Variant:
 	var o := m.objects[i]
 	var free := MapCheckFree.new(m, -1, i)
 	for p in MapData.footprint(t, int(o.get("size", 1))):
@@ -496,7 +496,7 @@ static func move_object(m: MapData, i: int, t: Vector2i) -> Variant:
 
 
 ## Deletes object `i` (a treasure's camp goes with it; a camp's treasure stays).
-static func delete_object(m: MapData, i: int) -> Array[Vector2i]:
+static func delete_object(m: LegacyMap, i: int) -> Array[Vector2i]:
 	relink_camps(m)
 	var gone := {i: true}
 	if m.objects[i]["kind"] == MapJson.TREASURE and int(m.objects[i]["guard"]) >= 0:
@@ -519,7 +519,7 @@ static func delete_object(m: MapData, i: int) -> Array[Vector2i]:
 
 
 ## Changes field `key` of object `i` to `value` (keeps the art and the camp link right).
-static func set_object_field(m: MapData, i: int, key: String, value: Variant) -> void:
+static func set_object_field(m: LegacyMap, i: int, key: String, value: Variant) -> void:
 	var o := m.objects[i]
 	if key == "guards":
 		o["guards"] = int(value)
@@ -540,7 +540,7 @@ static func set_object_field(m: MapData, i: int, key: String, value: Variant) ->
 ## camp whose `guards` names it. A camp naming no treasure (out of range, not a
 ## treasure, or one an earlier camp guards already) gets -1, which the checks
 ## report (MapChecks).
-static func relink_camps(m: MapData) -> void:
+static func relink_camps(m: LegacyMap) -> void:
 	for o in m.objects:
 		if o["kind"] == MapJson.TREASURE:
 			o["guard"] = -1
@@ -557,7 +557,7 @@ static func relink_camps(m: MapData) -> void:
 
 ## The index in `m.village_layout` of the piece covering `t` (-1: none, or
 ## `t` is outside the map).
-static func _piece_at(m: MapData, t: Vector2i) -> int:
+static func _piece_at(m: LegacyMap, t: Vector2i) -> int:
 	if not m.in_bounds(t):
 		return -1
 	for k in m.village_layout.size():
@@ -567,12 +567,12 @@ static func _piece_at(m: MapData, t: Vector2i) -> int:
 
 
 ## Why an edit of the piece on `t` can't be done when there is none.
-static func _no_piece(m: MapData, t: Vector2i) -> String:
+static func _no_piece(m: LegacyMap, t: Vector2i) -> String:
 	return "No village piece there" if m.in_bounds(t) else "Outside the map"
 
 
 ## The nearest treasure to `t` that no camp guards yet (-1: none).
-static func _unguarded_treasure(m: MapData, t: Vector2i) -> int:
+static func _unguarded_treasure(m: LegacyMap, t: Vector2i) -> int:
 	var best := -1
 	var best_d := INF
 	for k in m.objects.size():
@@ -587,7 +587,7 @@ static func _unguarded_treasure(m: MapData, t: Vector2i) -> int:
 
 ## The tile in front of an object at `t`: a road next to it if there is one,
 ## else the first walkable one (the tile below it otherwise).
-static func _front(m: MapData, t: Vector2i, size: int) -> Vector2i:
+static func _front(m: LegacyMap, t: Vector2i, size: int) -> Vector2i:
 	var foot := MapData.footprint(t, size)
 	var ring: Array[Vector2i] = []
 	for p in foot:
@@ -606,11 +606,11 @@ static func _front(m: MapData, t: Vector2i, size: int) -> Vector2i:
 ## Which tiles can take a new piece or object (`skip_village` / `skip_object`:
 ## the one being moved doesn't count).
 class MapCheckFree:
-	var m: MapData
+	var m: LegacyMap
 	var pieces := {}
 	var objects := {}
 
-	func _init(p_m: MapData, skip_village: int = -1, skip_object: int = -1) -> void:
+	func _init(p_m: LegacyMap, skip_village: int = -1, skip_object: int = -1) -> void:
 		m = p_m
 		for p in m.village_layout:
 			if int(p["owner"]) != skip_village:

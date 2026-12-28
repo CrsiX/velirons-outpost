@@ -13,7 +13,7 @@ const PEAK_ARTS: Array[String] = ["mountain_0", "mountain_1", "mountain_2", "mou
 
 
 ## What stands on mountain tile `t`: its zone's peaks (the city's houses), else PEAK_ARTS.
-static func peaks(m: MapData, t: Vector2i) -> Array[String]:
+static func peaks(m: LegacyMap, t: Vector2i) -> Array[String]:
 	var own := m.zone_data(t).peaks
 	return own if not own.is_empty() else PEAK_ARTS
 
@@ -29,12 +29,12 @@ static func all_peaks() -> Array[String]:
 
 
 ## The ground a zone's open tiles have (ZoneData.desert_ground: desert, else grass).
-static func ground(m: MapData, t: Vector2i) -> int:
-	return MapData.Terrain.DESERT if m.zone_data(t).desert_ground else MapData.Terrain.GRASS
+static func ground(m: LegacyMap, t: Vector2i) -> int:
+	return LegacyMap.Terrain.DESERT if m.zone_data(t).desert_ground else LegacyMap.Terrain.GRASS
 
 
 ## Tidies `tiles` and the ring around them.
-static func tidy(m: MapData, tiles: Array) -> void:
+static func tidy(m: LegacyMap, tiles: Array) -> void:
 	var seen := {}
 	var pieces := piece_tiles(m)
 	var objects := object_tiles(m)
@@ -48,7 +48,7 @@ static func tidy(m: MapData, tiles: Array) -> void:
 
 
 ## Tidies every tile (after loading or a big change).
-static func tidy_all(m: MapData) -> void:
+static func tidy_all(m: LegacyMap) -> void:
 	var pieces := piece_tiles(m)
 	var objects := object_tiles(m)
 	for y in m.size:
@@ -56,13 +56,13 @@ static func tidy_all(m: MapData) -> void:
 			_tidy_tile(m, Vector2i(x, y), pieces, objects)
 
 
-static func _tidy_tile(m: MapData, t: Vector2i, pieces: Dictionary, objects: Dictionary) -> void:
+static func _tidy_tile(m: LegacyMap, t: Vector2i, pieces: Dictionary, objects: Dictionary) -> void:
 	var v := m.get_terrain(t)
 	# Under a village piece: ground, a gate on road; nothing grows there.
 	if pieces.has(t):
 		if pieces[t] == BuildingData.GATE:
-			m.set_terrain(t, MapData.Terrain.ROAD)
-		elif v != MapData.Terrain.GRASS and v != MapData.Terrain.DESERT:
+			m.set_terrain(t, LegacyMap.Terrain.ROAD)
+		elif v != LegacyMap.Terrain.GRASS and v != LegacyMap.Terrain.DESERT:
 			m.set_terrain(t, ground(m, t))
 		m.crossings.erase(t)
 		m.props.erase(t)
@@ -70,14 +70,14 @@ static func _tidy_tile(m: MapData, t: Vector2i, pieces: Dictionary, objects: Dic
 		m.beaches.erase(t)
 		return
 	# Crossings only on road; road over water / lava keeps a crossing.
-	if m.crossings.has(t) and v != MapData.Terrain.ROAD:
+	if m.crossings.has(t) and v != LegacyMap.Terrain.ROAD:
 		m.crossings.erase(t)
 	# Trees on forest, peaks on mountains (a volcano's tiles have only its crater).
 	var prop: String = m.props.get(t, "")
-	if v == MapData.Terrain.FOREST:
+	if v == LegacyMap.Terrain.FOREST:
 		if prop == "" or not _is_tree(prop):
 			m.props[t] = tree_for(m, t)
-	elif v == MapData.Terrain.MOUNTAIN:
+	elif v == LegacyMap.Terrain.MOUNTAIN:
 		if in_volcano(m, t):
 			if prop != "volcano":
 				m.props.erase(t)
@@ -88,14 +88,14 @@ static func _tidy_tile(m: MapData, t: Vector2i, pieces: Dictionary, objects: Dic
 		m.props.erase(t)
 	# Decor only on open, walkable land, off roads and objects.
 	var no_decor := (
-		v == MapData.Terrain.ROAD or not m.terrain_passable(t) or v == MapData.Terrain.SHALLOW
+		v == LegacyMap.Terrain.ROAD or not m.terrain_passable(t) or v == LegacyMap.Terrain.SHALLOW
 		or objects.has(t)
 	)
 	if m.decor.has(t) and no_decor:
 		m.decor.erase(t)
 	# Beaches: land by water.
 	var no_beach := (
-		m.terrain_water(t) or v == MapData.Terrain.ROAD or v == MapData.Terrain.LAVA
+		m.terrain_water(t) or v == LegacyMap.Terrain.ROAD or v == LegacyMap.Terrain.LAVA
 		or not _by_water(m, t)
 	)
 	if m.beaches.has(t) and no_beach:
@@ -104,8 +104,8 @@ static func _tidy_tile(m: MapData, t: Vector2i, pieces: Dictionary, objects: Dic
 
 ## A crossing for road tile `t` if it lies on water or lava `under` (bridge
 ## style by zone, a ford on shallow water), as the generator makes them.
-static func set_crossing(m: MapData, t: Vector2i, under: int) -> void:
-	if under == MapData.Terrain.SHALLOW:
+static func set_crossing(m: LegacyMap, t: Vector2i, under: int) -> void:
+	if under == LegacyMap.Terrain.SHALLOW:
 		m.crossings[t] = ["tile_ford", under]
 		return
 	var style := m.zone_data(t).bridge_style
@@ -114,7 +114,7 @@ static func set_crossing(m: MapData, t: Vector2i, under: int) -> void:
 	m.crossings[t] = ["bridge_%s_%s" % [style, "y" if along_y and not along_x else "x"], under]
 
 
-static func tree_for(m: MapData, t: Vector2i) -> String:
+static func tree_for(m: LegacyMap, t: Vector2i) -> String:
 	var mix := m.zone_data(t).tree_mix
 	if mix.is_empty():
 		return ZoneData.find(ZoneData.STAND_IN).tree_arts()[0]
@@ -129,14 +129,14 @@ static func tree_for(m: MapData, t: Vector2i) -> String:
 	return mix[0].art
 
 
-static func decor_for(m: MapData, t: Vector2i) -> String:
+static func decor_for(m: LegacyMap, t: Vector2i) -> String:
 	var arts := m.zone_data(t).decor_arts()
 	if arts.is_empty():
 		return ZoneData.find(ZoneData.STAND_IN).decor_arts()[_hash(t) % 2]  # a boulder
 	return arts[_hash(t) % arts.size()]
 
 
-static func in_volcano(m: MapData, t: Vector2i) -> bool:
+static func in_volcano(m: LegacyMap, t: Vector2i) -> bool:
 	for c in m.volcanoes:
 		if absi(t.x - c.x) <= 1 and absi(t.y - c.y) <= 1:
 			return true
@@ -144,7 +144,7 @@ static func in_volcano(m: MapData, t: Vector2i) -> bool:
 
 
 ## Village piece kinds by tile (every village).
-static func piece_tiles(m: MapData) -> Dictionary:
+static func piece_tiles(m: LegacyMap) -> Dictionary:
 	var out := {}
 	for p in m.village_layout:
 		for t in MapData.piece_footprint(p):
@@ -153,7 +153,7 @@ static func piece_tiles(m: MapData) -> Dictionary:
 
 
 ## Tiles covered by map objects.
-static func object_tiles(m: MapData) -> Dictionary:
+static func object_tiles(m: LegacyMap) -> Dictionary:
 	var out := {}
 	for i in m.objects.size():
 		for t in MapData.object_footprint(m.objects[i]):
@@ -164,11 +164,11 @@ static func object_tiles(m: MapData) -> Dictionary:
 ## Land a player could build on: open, passable, not road or water, with no
 ## piece or object on it (`pieces` / `objects`: piece_tiles,
 ## object_tiles).
-static func buildable(m: MapData, t: Vector2i, pieces: Dictionary, objects: Dictionary) -> bool:
+static func buildable(m: LegacyMap, t: Vector2i, pieces: Dictionary, objects: Dictionary) -> bool:
 	if not m.in_bounds(t) or pieces.has(t) or objects.has(t):
 		return false
 	var v := m.get_terrain(t)
-	return v == MapData.Terrain.GRASS or v == MapData.Terrain.DESERT
+	return v == LegacyMap.Terrain.GRASS or v == LegacyMap.Terrain.DESERT
 
 
 static func _is_tree(art: String) -> bool:
@@ -178,7 +178,7 @@ static func _is_tree(art: String) -> bool:
 	return art.begins_with("tree_") or art.begins_with("stump")
 
 
-static func _by_water(m: MapData, t: Vector2i) -> bool:
+static func _by_water(m: LegacyMap, t: Vector2i) -> bool:
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
 			if m.terrain_water(t + Vector2i(dx, dy)):

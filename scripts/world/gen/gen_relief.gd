@@ -37,7 +37,7 @@ static func _mountains(c: GenContext) -> void:
 	var share := c.rng.randf_range(Config.MOUNTAIN_SHARE.x, Config.MOUNTAIN_SHARE.y) * c.type.mountains
 	var n := mini(int(share * m.size * m.size), scored.size())
 	for r in n:
-		m.terrain[int(scored[r].y)] = MapData.Terrain.MOUNTAIN
+		m.terrain[int(scored[r].y)] = LegacyMap.Terrain.MOUNTAIN
 	# Lone specks aren't ranges.
 	var seen := {}
 	for y in m.size:
@@ -58,7 +58,7 @@ static func _mountains(c: GenContext) -> void:
 						comp.append(nb)
 			if comp.size() < 5:
 				for p in comp:
-					m.set_terrain(p, MapData.Terrain.GRASS)
+					m.set_terrain(p, LegacyMap.Terrain.GRASS)
 
 
 static func _volcano_tile(c: GenContext, t: Vector2i) -> bool:
@@ -105,7 +105,7 @@ static func _volcanoes(c: GenContext) -> void:
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				var p := best + Vector2i(dx, dy)
-				m.set_terrain(p, MapData.Terrain.MOUNTAIN)
+				m.set_terrain(p, LegacyMap.Terrain.MOUNTAIN)
 				m.props.erase(p)
 		m.props[best] = "volcano"
 		# Ash land: a ragged ring around the crater (painted in the zone stage).

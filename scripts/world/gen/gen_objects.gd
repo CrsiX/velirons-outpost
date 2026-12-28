@@ -9,7 +9,7 @@ extends RefCounted
 ##    "art", "position" (the top-left tile), "size", "slice", ...kind-specific fields}
 
 var c: GenContext
-var m: MapData
+var m: LegacyMap
 var reach := PackedInt32Array()  # per tile: walking-connected area id, or -1
 var _home_area: Array[int] = []  # per village: the area id of its centre
 var _router: GenRoads = null  # (for mine spurs, set up once)

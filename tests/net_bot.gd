@@ -440,7 +440,7 @@ func _still(game: Game, v: Village, kind: String, at: Vector2) -> Enemy:
 static func custom_map() -> MapData:
 	var g := MapGenerator.generate(77, 3, "temperate", 100)
 	g.meta = {"name": "Net bot map", "origin": {"generator_seed": 77, "edited": false, "game_version": ""}}
-	return MapJson.read(MapJson.write(g))["map"]
+	return (MapJson.read(MapJson.write(g))["map"] as LegacyMap).to_map()
 
 
 func _host_custom() -> void:

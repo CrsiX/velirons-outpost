@@ -115,7 +115,7 @@ static func summary(path: String, builtin: bool = false) -> Dictionary:
 	return e
 
 
-## Reads and checks a map file: {"map": MapData or null, "errors": [...]}.
+## Reads and checks a map file: {"map": LegacyMap or null, "errors": [...]}.
 static func load_file(path: String) -> Dictionary:
 	if AtomicFile.on_disk(path) == "":
 		return {"map": null, "errors": ["%s: no such file" % path]}
@@ -126,7 +126,7 @@ static func load_file(path: String) -> Dictionary:
 ## name). Returns the path, or "" when it couldn't be written; through
 ## AtomicFile, so a failed write keeps the file that was there. A map
 ## MapJson can't write (MapJson.palette_error) isn't written at all.
-static func save(m: MapData, path: String = "") -> String:
+static func save(m: LegacyMap, path: String = "") -> String:
 	if path == "":
 		path = free_path(MapJson.map_name(m))
 	var text := MapJson.write(m)
@@ -176,7 +176,7 @@ static func delete(path: String) -> bool:
 ## Exports `m` as a file the person chooses: a download on the web, a save
 ## dialog elsewhere (`host` holds the dialog). `done` gets (the path, "") once
 ## written, ("", why) when it couldn't be, or ("", "") if cancelled.
-static func export_map(m: MapData, host: Node, done: Callable) -> void:
+static func export_map(m: LegacyMap, host: Node, done: Callable) -> void:
 	var text := MapJson.write(m)
 	if text == "":
 		done.call("", MapJson.palette_error(m))

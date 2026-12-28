@@ -187,7 +187,7 @@ func water_text(t: Vector2i) -> String:
 	if not m.terrain_deep(t):
 		return ""
 	if _water.is_empty() or (_water["of"] as PackedInt32Array).size() != m.size * m.size:
-		_water = Pathing.label_water(m, true)
+		_water = m.label_water()
 	var b := int(_water["of"][m.index(t)])
 	if b < 0:
 		return ""

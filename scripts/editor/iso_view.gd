@@ -9,7 +9,7 @@ extends Node2D
 ## pieces and objects are rebuilt (`refresh_things`), and when pieces change
 ## the whole ground is looked over (`refresh_ground`: a village's path cross).
 
-var map: MapData
+var map: LegacyMap
 var ground: GroundLayer
 var water: WaterLayer
 var lava: WaterLayer
@@ -22,7 +22,7 @@ var _sprites: Dictionary = {}
 var _built: Array[Node] = []  # pieces and objects
 
 
-func setup(m: MapData, overlays: Array) -> void:
+func setup(m: LegacyMap, overlays: Array) -> void:
 	map = m
 	for c in get_children():
 		remove_child(c)
@@ -140,7 +140,7 @@ func _refresh_sprites(t: Vector2i) -> void:
 ## (MapLooks.changed_tiles) drawn again, and the whole ground where it differs
 ## (the village pieces may differ too). Every layer that reads the map gets the
 ## new one; the edge fade keeps no map, only its size, which undo never changes.
-func set_map(m: MapData, changed: Array[Vector2i]) -> void:
+func set_map(m: LegacyMap, changed: Array[Vector2i]) -> void:
 	map = m
 	for layer in [ground, ground_top, water, lava]:
 		layer.map = m

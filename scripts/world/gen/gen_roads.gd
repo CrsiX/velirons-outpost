@@ -14,7 +14,7 @@ extends RefCounted
 ##   its slice's stretch of the map edge.
 
 var c: GenContext
-var m: MapData
+var m: LegacyMap
 var astar := AStarGrid2D.new()
 var base_cost := PackedFloat32Array()
 var used := {}  # gate -> true once a road leaves it
@@ -46,15 +46,15 @@ func _setup() -> void:
 			var k := c.i(t)
 			var cost := float(Config.ROAD_COSTS.get(m.zone(t), 1.0))
 			var v := m.get_terrain(t)
-			if v == MapData.Terrain.SHALLOW or c.rivers.has(t):
+			if v == LegacyMap.Terrain.SHALLOW or c.rivers.has(t):
 				cost = float(Config.ROAD_COSTS["crossing"])
 			cost *= 1.0 + Config.ROAD_COST_NOISE * noise.get_noise_2d(x, y)
 			base_cost[k] = cost
 			astar.set_point_weight_scale(t, cost)
 			var solid := false
-			if v == MapData.Terrain.MOUNTAIN:
+			if v == LegacyMap.Terrain.MOUNTAIN:
 				solid = true
-			elif (v == MapData.Terrain.WATER or v == MapData.Terrain.LAVA) and not c.rivers.has(t):
+			elif (v == LegacyMap.Terrain.WATER or v == LegacyMap.Terrain.LAVA) and not c.rivers.has(t):
 				solid = true
 			elif x == 0 or y == 0 or x == m.size - 1 or y == m.size - 1:
 				solid = true  # the edge only where a spawn is (opened per route)
@@ -413,13 +413,13 @@ func _carve(path: Array[Vector2i]) -> void:
 	for k in path.size():
 		var t := path[k]
 		var v := m.get_terrain(t)
-		if v == MapData.Terrain.ROAD:
+		if v == LegacyMap.Terrain.ROAD:
 			continue
 		var along := path[mini(k + 1, path.size() - 1)] - path[maxi(k - 1, 0)]
-		if v == MapData.Terrain.WATER or v == MapData.Terrain.LAVA:
+		if v == LegacyMap.Terrain.WATER or v == LegacyMap.Terrain.LAVA:
 			var style := m.zone_data(t).bridge_style
 			m.crossings[t] = ["bridge_%s_%s" % [style, "x" if absi(along.x) >= absi(along.y) else "y"], v]
-		elif v == MapData.Terrain.SHALLOW:
+		elif v == LegacyMap.Terrain.SHALLOW:
 			m.crossings[t] = ["tile_ford", v]
 		_set_road(t)
 
@@ -427,7 +427,7 @@ func _carve(path: Array[Vector2i]) -> void:
 func _set_road(t: Vector2i) -> void:
 	if not m.in_bounds(t):
 		return
-	m.set_terrain(t, MapData.Terrain.ROAD)
+	m.set_terrain(t, LegacyMap.Terrain.ROAD)
 	m.props.erase(t)
 	m.decor.erase(t)
 	if not m.in_village(t):
@@ -467,7 +467,7 @@ func _approaches(v: Dictionary) -> int:
 	return approaches(m, v)
 
 
-static func approaches(map: MapData, v: Dictionary) -> int:
+static func approaches(map: LegacyMap, v: Dictionary) -> int:
 	var n := 0
 	for g in v["gates"]:
 		var off: Vector2i = g - (v["center"] as Vector2i)

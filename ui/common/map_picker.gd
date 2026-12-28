@@ -11,7 +11,7 @@ extends Dialog
 ## then `picked`. While open, each file is read and checked once while it is
 ## unchanged, so clicking through the list doesn't parse it again.
 
-signal picked(map: MapData, path: String)
+signal picked(map: LegacyMap, path: String)
 
 const EntryScene := preload("res://ui/common/map_picker_entry.tscn")
 
@@ -25,7 +25,7 @@ static var pretend_web := false
 var for_play := true
 var _entries: Array[Dictionary] = []
 var _selected := -1
-var _map: MapData = null
+var _map: LegacyMap = null
 ## Called with (map, path) when one is chosen (see choose); besides `picked`.
 var _callback := Callable()
 var _on_cancel := Callable()
@@ -180,7 +180,7 @@ func import_file(file_name: String, text: String) -> String:
 		var errs: Array = r["errors"]
 		problems_label.text = "%s can't be read:\n%s%s" % [file_name, "\n".join(errs.slice(0, 6)), "\n..." if errs.size() > 6 else ""]
 		return ""
-	var m: MapData = r["map"]
+	var m: LegacyMap = r["map"]
 	var p := MapLibrary.save(m, MapLibrary.free_path(MapJson.map_name(m)))
 	if p == "":
 		problems_label.text = "%s couldn't be added to your maps: the file can't be written." % file_name
@@ -238,7 +238,7 @@ func _choose() -> void:
 
 ## Closes (`closed` fires, not `_on_cancel`; the files read are forgotten, so
 ## its new owner may change `m`), then hands `m` to the callback and `picked`.
-func _emit(m: MapData, p: String) -> void:
+func _emit(m: LegacyMap, p: String) -> void:
 	var cb := _callback
 	_on_cancel = Callable()
 	close()
