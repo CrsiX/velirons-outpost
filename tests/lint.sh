@@ -7,8 +7,8 @@
 # uid in Godot's standard spelling (tests/check_uid_refs.py),
 # that no game or tool script compares a kind or a civilian role with a
 # quoted id, that no group call passes a quoted group name, and that
-# nothing uses an engine class the stripped engine leaves out
-# (tests/check_engine_classes.py).
+# nothing uses an engine class the stripped engine leaves out and the two files
+# in build_conf/ agree on what that is (tests/check_engine_classes.py).
 #
 #   tests/lint.sh                     # all of scripts/, ui/, tests/ and tools/
 #   tests/lint.sh scripts/buildings   # only this path
@@ -174,6 +174,7 @@ if grep -rnE --include='*.gd' "$group_re" "${paths[@]}" >&2; then
 fi
 
 # Engine classes cut from the stripped engine (build_conf/): they fail only
-# there, so the local bots on the stock binary never see them.
+# there, so the local bots on the stock binary never see them. The same script
+# checks that build_conf/'s two files agree.
 python3 tests/check_engine_classes.py || rc=1
 exit $rc

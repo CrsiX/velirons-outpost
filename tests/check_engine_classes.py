@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fails when the game uses an engine class that the stripped engine leaves out.
+"""Fails when the game uses an engine class that the stripped engine leaves out,
+or when the two files that say what is left out disagree.
 
 CI's main, pull-request and tag runs, and every export, use Godot built with the
 cuts in build_conf/compilation_profile.gdbuild (.claude/rules/build.md). A class
@@ -8,7 +9,7 @@ only there: as a script type it is a parse error that breaks every script that
 depends on it, as a node or resource type a placeholder or a failed load. This
 catches it before CI does.
 
-It reads the files as text and never runs Godot:
+It reads the game's files as text and never runs Godot:
   .gd             a cut class's name as a whole word outside comments and strings
                   (type annotations, .new(), is / as, extends, static calls), not
                   after %, $ or . (node paths such as %MenuButton, members);
@@ -18,15 +19,39 @@ It reads the files as text and never runs Godot:
 It can't see a class made from a name in a string (ClassDB.instantiate) or one
 we use that is based on a cut class; CI on the stripped engine stays the test.
 
+The engine parts to leave out are in build_conf/godot-build-options.py, and those
+the editor's build profile knows also in the .gdbuild's "disabled_build_options".
+SCons reads the .py first and then sets the .gdbuild's values over it, so an edit
+of the .py alone would do nothing; and the editor drops an option it turns back on
+from the .gdbuild, which leaves the .py's cut in place. So every option the editor
+knows, except the renderer parts in PROFILE_ONLY, must be in both files, with the
+same value, or in neither. A part only SCons knows (most modules) is in the .py
+alone.
+
   tests/check_engine_classes.py   # exits 0 when nothing was found
 """
 import json
 import os
 import re
+import runpy
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PROFILE = os.path.join(ROOT, "build_conf", "compilation_profile.gdbuild")
+OPTIONS = os.path.join(ROOT, "build_conf", "godot-build-options.py")
+# The renderer parts only the .gdbuild names. Three are no SCons options at all;
+# Godot's platform flags would override d3d12 in the .py on Windows, and metal is
+# for Apple's platforms only.
+PROFILE_ONLY = {"d3d12", "forward_mobile_renderer", "forward_plus_renderer", "metal", "rendering_device"}
+# What the editor's build profile can name (build_option_identifiers in Godot's
+# editor/settings/editor_build_profile.cpp, 4.7.2).
+EDITOR_OPTIONS = PROFILE_ONLY | {
+    "accesskit", "alsa", "brotli", "disable_3d", "disable_navigation_2d", "disable_navigation_3d",
+    "disable_physics_2d", "disable_physics_3d", "disable_xr", "graphite", "module_freetype_enabled",
+    "module_godot_physics_2d_enabled", "module_godot_physics_3d_enabled", "module_jolt_physics_enabled",
+    "module_msdfgen_enabled", "module_openxr_enabled", "module_text_server_adv_enabled",
+    "module_text_server_fb_enabled", "opengl3", "pulseaudio", "sdl", "vulkan", "wayland", "x11",
+}
 FOLDERS = ("scripts", "ui", "scenes", "data", "tests", "tools", "addons")
 SKIP = {".godot", "__pycache__"}
 RESOURCE_TYPE = re.compile(r'\b(?:type|base_type)\s*=\s*&?"(\w+)"')
@@ -74,14 +99,36 @@ def files():
                     yield os.path.join(dirpath, f)
 
 
+def check_build_options(profile_options):
+    """Prints each option the .gdbuild and the .py disagree on; returns how many."""
+    # Run like SCons does: the file is plain Python assignments.
+    options = runpy.run_path(OPTIONS)
+    found = 0
+    for name, value in profile_options.items():
+        if name in PROFILE_ONLY:
+            continue
+        expected = "yes" if value else "no"
+        actual = options.get(name)
+        if actual != expected:
+            print(f"build_conf/godot-build-options.py: {name} is {actual!r}, but compilation_profile.gdbuild "
+                  f"sets it to {expected!r} and wins; make the two agree", file=sys.stderr)
+            found += 1
+    for name in sorted(EDITOR_OPTIONS & options.keys() - profile_options.keys()):
+        print(f"build_conf/godot-build-options.py: {name} is {options[name]!r}, but compilation_profile.gdbuild "
+              "doesn't name it; make the two agree", file=sys.stderr)
+        found += 1
+    return found
+
+
 def main():
     with open(PROFILE, encoding="utf-8") as fh:
-        cut = set(json.load(fh).get("disabled_classes", []))
+        profile = json.load(fh)
+    found = check_build_options(profile.get("disabled_build_options", {}))
+    cut = set(profile.get("disabled_classes", []))
     if not cut:
-        return 0
+        return 1 if found else 0
     # (not after % $ or .: a node path such as %MenuButton, or a member)
     word = re.compile(r"(?<![%$.\w])(" + "|".join(sorted(cut, key=len, reverse=True)) + r")\b")
-    found = 0
     for path in files():
         if not os.path.isfile(path):
             continue
