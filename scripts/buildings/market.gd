@@ -255,7 +255,7 @@ func buy_error(good: String) -> String:
 		return "The market is closed" if complete else "The market isn't built yet"
 	if source(good) == null:
 		return "Sold out: wait for the guild's next caravan"
-	if not village.economy.can_afford({"gold": lot.gold}):
+	if not village.economy.can_afford_cost(Cost.make(lot.gold)):
 		return "Not enough gold"
 	return ""
 
@@ -270,7 +270,7 @@ func buy(good: String) -> int:
 	var amount := lot.amount
 	var gold := lot.gold
 	var from := source(good)
-	village.economy.spend({"gold": gold}, "trade")
+	village.economy.spend_cost(Cost.make(gold), "trade")
 	bought += 1
 	game.stats.count(village, "trade.bought")
 	village.sound("coin")
@@ -340,7 +340,7 @@ func item_buy_error(id: StringName) -> String:
 		return "The market is closed" if complete else "The market isn't built yet"
 	if village.armoury.full():
 		return "The armoury is full (%d)" % village.armoury.cap()
-	if not village.economy.can_afford({"gold": offer_price(id)}):
+	if not village.economy.can_afford_cost(Cost.make(offer_price(id))):
 		return "Not enough gold"
 	return ""
 
@@ -350,7 +350,7 @@ func buy_item(id: StringName) -> bool:
 	if item_buy_error(id) != "":
 		return false
 	var gold := offer_price(id)
-	village.economy.spend({"gold": gold}, "trade")
+	village.economy.spend_cost(Cost.make(gold), "trade")
 	village.sound("coin")
 	if relic_offer.has(id):
 		relic_offer.erase(id)
@@ -527,7 +527,7 @@ func buy_sale_error(seller: int, u: int) -> String:
 		return "There is no equipment here"
 	if village.armoury.full():
 		return "The armoury is full (%d)" % village.armoury.cap()
-	if not village.economy.can_afford({"gold": int(s["price"])}):
+	if not village.economy.can_afford_cost(Cost.make(int(s["price"]))):
 		return "Not enough gold"
 	return ""
 
@@ -542,7 +542,7 @@ func buy_sale(seller_id: int, u: int) -> bool:
 	var s := seller.sale(u)
 	var price := int(s["price"])
 	if price > 0:
-		village.economy.spend({"gold": price}, "trade")
+		village.economy.spend_cost(Cost.make(price), "trade")
 	s["buyer"] = village.id
 	s["gold"] = price
 	s["wait"] = -1.0
@@ -582,7 +582,7 @@ static func refund_item_order(buyer: Village, gold: int, id: StringName, why: St
 	if buyer == null:
 		return
 	if gold > 0:
-		buyer.economy.refund({"gold": gold}, "trade")
+		buyer.economy.refund_cost(Cost.make(gold), "trade")
 	buyer.armoury.release()
 	buyer.events.info("The %s won't come (%s): %d gold back" % [item_name(id), why, gold])
 
@@ -646,7 +646,7 @@ func sell_error(good: String, amount: int) -> String:
 func put_up(good: String, amount: int) -> bool:
 	if sell_error(good, amount) != "":
 		return false
-	village.economy.spend({good: amount}, "trade")
+	village.economy.spend_cost(Cost.from_dict({good: amount}), "trade")
 	pile[good] = int(pile[good]) + amount
 	village.events.debug("put %d %s up for sale at %s" % [amount, good, label()])
 	village.sound("place")
@@ -668,7 +668,7 @@ func take_back(good: String, amount: int) -> int:
 		return 0
 	var n := mini(amount, int(pile[good]))
 	pile[good] = int(pile[good]) - n
-	village.economy.refund({good: n}, "trade")
+	village.economy.refund_cost(Cost.from_dict({good: n}), "trade")
 	village.events.debug("took %d %s back from %s" % [n, good, label()])
 	return n
 
@@ -883,7 +883,7 @@ func _send(trip: TradeCaravan.Trip, cargo: Dictionary, to: Vector2i, item := &""
 ## A refused or lost order: the buyer gets the gold back.
 func _refund_order(o: Dictionary, why: String) -> void:
 	var buyer := game.villages[int(o["buyer"])]
-	buyer.economy.refund({"gold": int(o["gold"])}, "trade")
+	buyer.economy.refund_cost(Cost.make(int(o["gold"])), "trade")
 	buyer.events.info("Order of %d %s cancelled (%s): %d gold back" % [int(o["amount"]), _good_name(o["good"]), why, int(o["gold"])])
 
 
@@ -978,15 +978,15 @@ func materials_spent() -> int:
 func clear_out() -> void:
 	for good in pile:
 		if int(pile[good]) > 0:
-			village.economy.refund({good: int(pile[good])}, "trade")
+			village.economy.refund_cost(Cost.from_dict({good: int(pile[good])}), "trade")
 			pile[good] = 0
 	for good in packed:
 		if int(packed[good]) > 0:
-			village.economy.refund({good: int(packed[good])}, "trade")
+			village.economy.refund_cost(Cost.from_dict({good: int(packed[good])}), "trade")
 		packed[good] = 0
 	for o in orders:  # (the buyer's gold back to them, the goods back to us)
 		_refund_order(o, "the seller's market is gone")
-		village.economy.refund({o["good"]: int(o["amount"])}, "trade")
+		village.economy.refund_cost(Cost.from_dict({o["good"]: int(o["amount"])}), "trade")
 	orders.clear()
 	for it in sales:
 		if int(it["buyer"]) >= 0:

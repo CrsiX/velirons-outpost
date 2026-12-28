@@ -383,7 +383,13 @@ static func capture(game: Game) -> Dictionary:
 			queue.append(site.nid)
 		vs.append({"name": v.village_name, "color": v.color.to_html(false), "fallen": v.fallen, "relics": DataTable.plain(v.relics),
 			"stand": [v.last_stand, v.stand_retry, v.hall_lost, v.no_more_stands, v.stand_emptied],
-			"res": {"done": DataTable.plain(v.research.done), "cur": String(v.research.current), "p": v.research.progress, "paid": v.research.paid, "locked": DataTable.plain(v.research.locked)},
+			"res": {
+				"done": DataTable.plain(v.research.done),
+				"cur": String(v.research.current),
+				"p": v.research.progress,
+				"paid": v.research.paid.to_dict(),
+				"locked": DataTable.plain(v.research.locked),
+			},
 			"cd": v.corpses_delivered, "log": int(v.events.shown_level), "queue": queue, "arm": DataTable.plain(v.armoury.items), "armr": v.armoury.reserved,
 			"eco": {"gold": v.economy.amount("gold"), "food": v.economy.amount("food"), "materials": v.economy.amount("materials")},
 			"hero": _hero_state(v.hero)})
@@ -596,7 +602,7 @@ static func restore_entities(game: Game, b: Dictionary) -> void:
 		v.research.done.assign(Research.renamed(res["done"]))
 		v.research.current = StringName(str(Research.RENAMED.get(str(res["cur"]), str(res["cur"]))))
 		v.research.progress = float(res["p"])
-		v.research.paid = (res["paid"] as Dictionary).duplicate()
+		v.research.paid = Cost.from_dict(res["paid"])
 		v.research.locked.assign(Research.renamed(res["locked"]))
 		v.research.reapply()
 		v.relics.assign(d["relics"])

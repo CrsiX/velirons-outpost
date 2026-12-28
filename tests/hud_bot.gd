@@ -1199,7 +1199,7 @@ func _repair_all_short(tower: Building, shift_q: InputEventKey) -> void:
 	var stock := game.economy.amount("materials")
 	hut.destroy()
 	wall.hp = wall.max_hp() * 0.5
-	var wall_cost := int(wall.repair_cost()["materials"])
+	var wall_cost := wall.repair_cost().materials
 	game.economy.add("materials", wall_cost - game.economy.amount("materials"))
 	check(Vector2(hut.tile).distance_to(centre) < Vector2(wall.tile).distance_to(centre), "the destroyed hut is nearer the centre than the wall")
 	hud.game_keys._unhandled_key_input(shift_q)
@@ -1211,9 +1211,9 @@ func _repair_all_short(tower: Building, shift_q: InputEventKey) -> void:
 	hut.refresh()
 	wall.hp = wall.max_hp() * 0.05
 	tower.hp = tower.max_hp() * 0.95
-	var tower_cost := int(tower.repair_cost()["materials"])
+	var tower_cost := tower.repair_cost().materials
 	game.economy.add("materials", tower_cost - game.economy.amount("materials"))
-	check(tower_cost < int(wall.repair_cost()["materials"]), "the badly damaged wall costs more to mend than the wall tower")
+	check(tower_cost < wall.repair_cost().materials, "the badly damaged wall costs more to mend than the wall tower")
 	hud.game_keys._unhandled_key_input(shift_q)
 	check(not wall.repairing and tower.repairing, "a repair it can't afford is skipped: the cheaper wall tower after it is still repaired")
 	game.command("cancel_site", {"building": tower.nid})

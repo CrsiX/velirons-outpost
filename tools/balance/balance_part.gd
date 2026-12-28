@@ -67,19 +67,19 @@ func _site_room() -> bool:
 	return _open_sites() < village.population.count("builder") + int(_params["queue_slack"])
 
 
-func _can_afford(cost: Dictionary) -> bool:
-	return village.economy.can_afford(cost)
+func _can_afford(cost: Cost) -> bool:
+	return village.economy.can_afford_cost(cost)
 
 
 ## Notes what's missing when only material is: anything essential holds the
 ## upgrades back (want_materials); only what is critical (a repair, a hut,
 ## the farm) makes the economy's trade buy material with gold (want_critical):
 ## the foresters' material comes in by itself, gold is for the army.
-func _note_missing(cost: Dictionary, essential := true, critical := false) -> void:
+func _note_missing(cost: Cost, essential := true, critical := false) -> void:
 	if not essential:
 		return
-	var lack := int(cost.get("materials", 0)) - int(_materials())
-	if lack > 0 and int(cost.get("gold", 0)) <= int(_gold()):
+	var lack := cost.materials - int(_materials())
+	if lack > 0 and cost.gold <= int(_gold()):
 		p.want_materials = maxi(p.want_materials, lack)
 		if critical:
 			p.want_critical = true
@@ -90,14 +90,14 @@ func _note_missing(cost: Dictionary, essential := true, critical := false) -> vo
 ## `cost`: its material holds the military's buildings and upgrades back
 ## (want_materials), its gold the military's recruits and unit upgrades
 ## (claim_gold), so it isn't spent away every round before it is complete.
-func _claim(cost: Dictionary) -> void:
-	p.want_materials = maxi(p.want_materials, maxi(0, int(cost.get("materials", 0)) - int(_materials())))
-	p.claim_gold = maxi(p.claim_gold, int(cost.get("gold", 0)))
+func _claim(cost: Cost) -> void:
+	p.want_materials = maxi(p.want_materials, maxi(0, cost.materials - int(_materials())))
+	p.claim_gold = maxi(p.claim_gold, cost.gold)
 
 
 ## Whether `cost` is affordable with the claimed gold left alone.
-func _can_afford_after_claims(cost: Dictionary) -> bool:
-	if p.claim_gold > 0 and _gold() - float(p.claim_gold) < float(cost.get("gold", 0)):
+func _can_afford_after_claims(cost: Cost) -> bool:
+	if p.claim_gold > 0 and _gold() - float(p.claim_gold) < float(cost.gold):
 		return false
 	return _can_afford(cost)
 
@@ -127,7 +127,7 @@ func _train_need(u: MilitaryUnit, levels: int) -> float:
 func _place(kind: StringName) -> void:
 	if not _site_room():
 		return
-	var cost := BuildingData.find(kind).cost.to_dict()
+	var cost := BuildingData.find(kind).cost
 	if not _can_afford(cost):
 		_note_missing(cost, true, _critical_kind(kind))
 		return

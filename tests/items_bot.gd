@@ -623,9 +623,9 @@ func _test_relics() -> void:
 	# Mason's seal: repairs.
 	var hall := v.town_hall()
 	hall.hp = hall.max_hp() * 0.5
-	var plain := int(hall.repair_cost().get("materials", 0))
+	var plain := hall.repair_cost().materials
 	v.relics.assign(["masons_seal"])
-	var sealed := int(hall.repair_cost().get("materials", 0))
+	var sealed := hall.repair_cost().materials
 	check(plain > 0 and sealed < plain, "a mason's seal: repairs cost less (%d, not %d)" % [sealed, plain])
 	hall.hp = hall.max_hp()
 	# Old kings' banner: units in towers.

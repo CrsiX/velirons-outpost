@@ -282,9 +282,9 @@ func _test_research() -> void:
 	var res := game.command("research", {"id": "quick_feet"})
 	check(res["ok"] and r.current == "quick_feet" and v.economy.amount("gold") == gold - 100, "research starts and is paid in gold")
 	check(not game.command("research", {"id": "drill_1"})["ok"], "one research at a time")
-	check(r.cancel_refund() == {"gold": 100}, "cancelled before any research: all of it back")
+	check(r.cancel_refund().to_dict() == {"gold": 100}, "cancelled before any research: all of it back")
 	r.progress = AdvancementData.find(&"quick_feet").time * 0.5
-	check(r.cancel_refund() == {"gold": 50}, "half done: half back")
+	check(r.cancel_refund().to_dict() == {"gold": 50}, "half done: half back")
 	game.command("cancel_research")
 	check(r.current == "" and v.economy.amount("gold") == gold - 50, "cancelled: the rest comes back")
 	# A price in food too (Thick-skinned): paid together, the same share of each back.
@@ -297,11 +297,11 @@ func _test_research() -> void:
 		"a research paid in gold and food (%s)" % Cost.dict_text(price))
 	r.progress = AdvancementData.find(&"thick_skinned").time * 0.5
 	var half := {"gold": floori(float(price["gold"]) * 0.5), "food": floori(float(price["food"]) * 0.5)}
-	check(r.cancel_refund() == half, "half done: half of each back (%s)" % str(r.cancel_refund()))
+	check(r.cancel_refund().to_dict() == half, "half done: half of each back (%s)" % r.cancel_refund().text())
 	game.command("cancel_research")
 	check(is_equal_approx(v.economy.amount("gold"), gold - float(price["gold"]) + half["gold"]) and is_equal_approx(v.economy.amount("food"), food - float(price["food"]) + half["food"]),
 		"cancelled: gold and food come back")
-	v.economy.spend({"food": v.economy.amount("food") - 1.0})
+	v.economy.set_amounts({"food": 1})
 	check(r.error("thick_skinned") == "Not enough food", "too little food: it can't start (%s)" % r.error("thick_skinned"))
 	check(r.possible_errors("thick_skinned").any(func(t: String) -> bool: return t.length() >= r.error("thick_skinned").length()),
 		"the dialog keeps room for the price refusal (%s)" % str(r.possible_errors("thick_skinned")))
@@ -396,7 +396,8 @@ func _test_effects() -> void:
 	var full := wall.repair_cost()
 	r.done.erase("master_builders")
 	r.done.append("cheaper_repairs")
-	check(int(wall.repair_cost()["materials"]) < int(full["materials"]), "Cheaper repairs: less material (%s vs %s)" % [str(wall.repair_cost()), str(full)])
+	check(wall.repair_cost().materials < full.materials,
+		"Cheaper repairs: less material (%s vs %s)" % [wall.repair_cost().text(), full.text()])
 	r.done.erase("cheaper_repairs")
 	grant("cheaper_recruits")
 	check(v.recruit_cost("archer").gold == roundi(40 * 0.75), "cheaper base units: recruiting 25 % less")
@@ -690,7 +691,7 @@ func _test_save() -> void:
 	var civ: Civilian = v.population.civilians[0]
 	civ.hp = Config.CIVILIAN_HP * 1.5
 	r.current = "shared_vision"
-	r.paid = {"gold": 7, "food": 3}
+	r.paid = Cost.make(7, 3)
 	var civ_id := civ.nid
 	body = SaveGame.capture(game)
 	(body["villages"][0]["res"]["locked"] as Array).append("extra_caravan")  # (an old save: it was renamed)
@@ -705,7 +706,8 @@ func _test_save() -> void:
 	check(loaded != null and is_equal_approx(loaded.hp, Config.CIVILIAN_HP * 1.5), "loaded: Thick-skinned's villager keeps its HP (%s)" % (str(loaded.hp) if loaded else "missing"))
 	var lhall := game.player_village.town_hall()
 	check(lhall != null and is_instance_valid(lhall.resident) and lhall.resident.home_building() == lhall, "loaded: the hall's resident lives there still")
-	check(game.player_village.research.paid == {"gold": 7, "food": 3}, "loaded: what the research under way was paid with (%s)" % str(game.player_village.research.paid))
+	check(game.player_village.research.paid.to_dict() == {"gold": 7, "food": 3},
+		"loaded: what the research under way was paid with (%s)" % game.player_village.research.paid.text())
 	check(game.player_village.research.locked.has("camouflaged_carts") and not game.player_village.research.locked.has("extra_caravan"), "an old save's One more caravan loads as Camouflaged carts")
 	get_tree().paused = false
 	game.queue_free()

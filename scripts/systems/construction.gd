@@ -372,10 +372,10 @@ func order_repair(b: Building) -> bool:
 	if not b.can_repair():
 		return false
 	var cost := b.repair_cost()
-	if not village.economy.spend(cost, "repairs"):
+	if not village.economy.spend_cost(cost, "repairs"):
 		return false
-	village.events.debug("order repair of %s for %s" % [b.label(), Cost.dict_text(cost)])
-	b.start_repair(Cost.from_dict(cost))
+	village.events.debug("order repair of %s for %s" % [b.label(), cost.text()])
+	b.start_repair(cost)
 	enqueue(b)
 	village.sound("place")
 	changed.emit()
@@ -391,7 +391,7 @@ func on_devastated(b: Building, source: Node) -> void:
 	if b.upgrading:
 		var back := b.cancel_refund()
 		queue.erase(b)
-		village.economy.refund(back, "upgrades")
+		village.economy.refund_cost(back, "upgrades")
 		b.builder_crew.clear()
 		b.cancel_upgrade()
 	b.set_devastated(true)
@@ -589,7 +589,7 @@ func cancel(site: Building) -> void:
 	if site.complete and site.repairing:
 		var repair_back := site.cancel_refund()  # (before cancel_repair clears the progress)
 		queue.erase(site)
-		village.economy.refund(repair_back, "repairs")
+		village.economy.refund_cost(repair_back, "repairs")
 		site.builder_crew.clear()
 		site.cancel_repair()
 		village.events.info("Repair of %s called off: %s" % [site.label(), _back_text(repair_back)])
@@ -598,7 +598,7 @@ func cancel(site: Building) -> void:
 	if site.complete and site.upgrading:
 		var upgrade_back := site.cancel_refund()  # (before cancel_upgrade clears the progress)
 		queue.erase(site)
-		village.economy.refund(upgrade_back, "upgrades")
+		village.economy.refund_cost(upgrade_back, "upgrades")
 		site.builder_crew.clear()
 		site.cancel_upgrade()
 		village.events.info("Upgrade of %s called off: %s" % [site.label(), _back_text(upgrade_back)])
@@ -609,7 +609,7 @@ func cancel(site: Building) -> void:
 	queue.erase(site)
 	site.builder_crew.clear()  # (a cancelled hut stays on the map: it must be claimable again)
 	var back := site.cancel_refund()
-	village.economy.refund(back, "buildings")
+	village.economy.refund_cost(back, "buildings")
 	village.events.info("%s cancelled: %s" % [site.label().capitalize(), _back_text(back)])
 	if site is Hut:
 		(site as Hut).cancel_rebuild()
@@ -621,8 +621,8 @@ func cancel(site: Building) -> void:
 
 
 ## What a cancel gave back, for the log.
-func _back_text(back: Dictionary) -> String:
-	return "%s back" % Cost.dict_text(back) if not back.is_empty() else "too far along, nothing back"
+func _back_text(back: Cost) -> String:
+	return "%s back" % back.text() if not back.is_zero() else "too far along, nothing back"
 
 
 ## The first bucket that takes `job` on a building of `kind` (the last one,

@@ -76,7 +76,7 @@ func buy_error(good: String) -> String:
 		return "The merchant isn't at his stall" if working() else "The stall is closed"
 	if stored < float(lot.amount):
 		return "Sold out: wait for new goods"
-	if not village.economy.can_afford({"gold": lot.gold}):
+	if not village.economy.can_afford_cost(Cost.make(lot.gold)):
 		return "Not enough gold"
 	return ""
 
@@ -87,7 +87,7 @@ func buy(good: String) -> int:
 		return 0
 	var lot := spec_level().lot(good)
 	var amount := lot.amount
-	village.economy.spend({"gold": lot.gold}, "trade")
+	village.economy.spend_cost(Cost.make(lot.gold), "trade")
 	village.economy.add(good, amount, "trade")
 	stored -= amount
 	sold += 1

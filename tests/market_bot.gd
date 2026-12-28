@@ -95,6 +95,18 @@ func _test_config() -> void:
 	var messy := {"gold": 60, "food": 0, "materials": 30, "mana": 5}
 	check(Cost.from_dict(amounts).to_dict() == amounts and Cost.from_dict(messy).to_dict() == amounts and Cost.from_dict({}).is_zero(),
 		"Cost.from_dict / to_dict round trip: %s" % str(Cost.from_dict(messy).to_dict()))
+	# An unknown resource id is refused, not taken for another one (one engine error each time, meant).
+	var eco := Economy.new()
+	eco.setup(Cost.make(1000))
+	check(Economy.res_of("mana") == -1 and not eco.emergency_buy("mana", 1) and not eco.emergency_buy("gold", 1)
+		and eco.amount("gold") == 1000.0, "no resource \"mana\", and no emergency trading for it or for gold")
+	# What a cost takes comes back by the same amounts; only the resources in it are reported.
+	var seen: Array[Array] = []
+	eco.spent.connect(func(res: String, amount: float, what: String) -> void: seen.append([res, amount, what]))
+	eco.refund_cost(Cost.make(5, 0, 7), "trade")
+	check(eco.amount("gold") == 1005.0 and eco.amount("food") == 0.0 and eco.amount("materials") == 7.0
+		and seen == [["gold", -5.0, "trade"], ["materials", -7.0, "trade"]], "a refund: %s" % str(seen))
+	eco.free()
 	check(CivilianData.find(&"trader").works_at == "market" and CivilianData.find(&"trader").max_count == 1, "the trader works at the market, one per village")
 	for art in ["market", "market_2", "market_3", "unit_trader", "unit_trade_cart", "unit_trade_cart_c0", "salvage"]:
 		check(ResourceLoader.exists("res://art/%s.svg" % art), "art: %s" % art)

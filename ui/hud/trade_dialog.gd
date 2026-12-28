@@ -48,8 +48,11 @@ func bind_village(v: Village) -> void:
 	refresh()
 
 
-## Opens it for `good`, or closes it when it already shows that good.
+## Opens it for `good`, or closes it when it already shows that good. A good
+## there is no emergency trading for does nothing.
 func toggle(p_good: String) -> void:
+	if not Config.EMERGENCY_TRADE_GOLD.has(Economy.res_of(p_good)):
+		return
 	if visible and good == p_good:
 		close()
 		return
@@ -64,7 +67,8 @@ func refresh() -> void:
 		return
 	var gold: int = Config.EMERGENCY_TRADE_GOLD[Economy.res_of(good)]
 	for i in bundle_buttons.size():
-		bundle_buttons[i].disabled = not _village.economy.can_afford({"gold": gold * Config.EMERGENCY_TRADE_BUNDLES[i]})
+		var price := Cost.make(gold * Config.EMERGENCY_TRADE_BUNDLES[i])
+		bundle_buttons[i].disabled = not _village.economy.can_afford_cost(price)
 
 
 func _show(p_good: String) -> void:

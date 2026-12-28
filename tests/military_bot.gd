@@ -787,7 +787,7 @@ func _test_branching() -> void:
 	# Too poor while it's open: greyed out, the price red; gold earned meanwhile turns it on (also the trade dialog's buttons).
 	var gold_had := game.economy.amount("gold")
 	var ice_cost := ice.cost.gold
-	game.economy.spend({"gold": gold_had - (ice_cost - 1)})
+	game.economy.set_amounts({"gold": ice_cost - 1})
 	await frames(2)
 	var ice_btn: Button = ice.buy
 	var ice_words := ice_btn.get_node("Rich") as RichTextLabel
@@ -798,7 +798,7 @@ func _test_branching() -> void:
 	check(poor and not ice_btn.disabled and dlg.visible, "too little gold: the option is greyed out, its price red; gold earned while the dialog is open turns it on")
 	check(dimmed and ice_words.modulate == Color.WHITE, "its words are dimmed only while it is greyed out")
 	var five: int = Config.EMERGENCY_TRADE_GOLD[Economy.Res.MATERIALS] * 5
-	game.economy.spend({"gold": game.economy.amount("gold") - (five - 1)})
+	game.economy.set_amounts({"gold": five - 1})
 	await frames(2)
 	var trade_off := not hud.trade_dialog.bundle_buttons[0].disabled and hud.trade_dialog.bundle_buttons[1].disabled
 	game.economy.add("gold", 1, "kills")
@@ -821,7 +821,7 @@ func _test_branching() -> void:
 	await frames(2)
 	check(ap.kind == "ice_mage" and ap.level == 0 and dlg.visible and dlg.cards.size() == 1 and dlg.title.text == "Ice Mage 1", "its picture upgrades too: an ice mage 1, and the dialog offers its level 2")
 	# Only enough for one: it closes after it.
-	game.economy.spend({"gold": game.economy.amount("gold") - ap.upgrade_cost().gold})
+	game.economy.set_amounts({"gold": ap.upgrade_cost().gold})
 	await tap(dlg.cards[0].picture)
 	await frames(2)
 	check(ap.level == 1 and not dlg.visible, "with no gold left for another, it closes after the upgrade")

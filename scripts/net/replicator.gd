@@ -335,7 +335,7 @@ func _village_data(v: Village) -> Dictionary:
 			String(v.research.current),
 			snappedf(v.research.progress, 0.1),
 			DataTable.plain(v.research.locked),
-			v.research.paid.duplicate(),
+			v.research.paid.to_dict(),
 		],
 		"army": army,
 		"fallen": game.villages.map(func(o: Village) -> bool: return o.fallen),
@@ -703,7 +703,7 @@ func _apply_village(vd: Dictionary) -> void:
 	r.current = StringName(str(res[1]))
 	r.progress = res[2]
 	r.locked.assign(res[3])
-	r.paid = res[4]
+	r.paid = Cost.from_dict(res[4])
 	if newly:
 		r.reapply()  # (what is already in play: walking speeds, shared vision)
 		r.changed.emit()

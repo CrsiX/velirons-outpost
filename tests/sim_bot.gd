@@ -1174,7 +1174,7 @@ func _run() -> void:
 				return b
 		return null
 	var tm: int = BuildingData.find(&"watchtower").at_level(2).cost.materials
-	game.economy.spend({"materials": game.economy.amount("materials")})  # (none: still too few after a forester's delivery or two)
+	game.economy.set_amounts({"materials": 0})  # (none: still too few after a forester's delivery or two)
 	game.select(watchtower)
 	await wait(0.6)
 	var up_b: Button = tower_up.call()

@@ -394,7 +394,7 @@ func _repair(v: Village, a: Dictionary) -> Dictionary:
 		return fail("The warehouse can't be repaired")
 	if not b.can_repair():
 		return fail("Nothing to repair there now")
-	if not v.economy.can_afford(b.repair_cost()):
+	if not v.economy.can_afford_cost(b.repair_cost()):
 		return fail("Not enough building material")
 	return ok() if v.construction.order_repair(b) else fail("Can't repair that now")
 
@@ -669,11 +669,12 @@ func _send_caravan(v: Village, a: Dictionary) -> Dictionary:
 			cargo[res] = n
 	if cargo.is_empty():
 		return fail("Pick something to send")
-	if not v.economy.can_afford(cargo):
+	var price := Cost.from_dict(cargo)
+	if not v.economy.can_afford_cost(price):
 		return fail("You don't have that much")
 	if game.world.pathing.find_path(v.center, t.center).is_empty():
 		return fail("No road to that village")
-	v.economy.spend(cargo, "caravans")
+	v.economy.spend_cost(price, "caravans")
 	game.stats.count(v, "caravans_sent")
 	for res in cargo:
 		game.stats.count(v, "caravan_sent." + res, cargo[res])

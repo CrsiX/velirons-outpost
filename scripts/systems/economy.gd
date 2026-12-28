@@ -1,9 +1,9 @@
 class_name Economy
 extends Node
 ## The three resources (Res). The economy names a resource by its id ("gold",
-## Economy.id), as do saves, commands and the statistics. A cost from a table
-## moved to data/ is a Cost (can_afford_cost, spend_cost); the other tables'
-## costs are still dictionaries ({"gold": 40, "food": 10, ...}).
+## Economy.id), as do saves, commands and the statistics. What is paid or given
+## back is a Cost (can_afford_cost, spend_cost, refund_cost); amounts kept by
+## resource id (a cargo) go through Cost.from_dict.
 
 signal changed
 ## Income with a source ("kills", "farms", ...; see add), for the statistics.
@@ -26,10 +26,12 @@ static func id(res: Res) -> String:
 	return RESOURCES[res]
 
 
-## The resource whose id is `res_id` ("gold" is GOLD).
+## The resource whose id is `res_id` ("gold" is GOLD), or -1, which is no
+## resource, for an unknown id (reported): the caller checks for it.
 static func res_of(res_id: String) -> Res:
 	var i := RESOURCES.find(res_id)
-	assert(i >= 0, "no resource %s" % res_id)
+	if i < 0:
+		push_error("Economy: no resource \"%s\"" % res_id)
 	return i as Res
 
 
@@ -44,27 +46,6 @@ func amount(res: String) -> float:
 	return _amounts[res]
 
 
-func can_afford(cost: Dictionary) -> bool:
-	for res in cost:
-		if _amounts[res] + 0.0001 < cost[res]:
-			return false
-	return true
-
-
-## `what` it is spent on ("buildings", "upgrades", "units", "villagers",
-## "trade", "caravans") is counted by the statistics.
-func spend(cost: Dictionary, what: String = "") -> bool:
-	if not can_afford(cost):
-		return false
-	for res in cost:
-		_amounts[res] -= cost[res]
-		if what != "":
-			spent.emit(res, float(cost[res]), what)
-	changed.emit()
-	return true
-
-
-## can_afford for a Cost.
 func can_afford_cost(cost: Cost) -> bool:
 	for i in RESOURCES.size():
 		if _amounts[RESOURCES[i]] + 0.0001 < cost.amount(i as Res):
@@ -72,7 +53,8 @@ func can_afford_cost(cost: Cost) -> bool:
 	return true
 
 
-## spend for a Cost (the statistics count only the resources it takes).
+## `what` it is spent on ("buildings", "upgrades", "units", "villagers",
+## "trade", "caravans") is counted by the statistics, for the resources it takes.
 func spend_cost(cost: Cost, what: String = "") -> bool:
 	if not can_afford_cost(cost):
 		return false
@@ -87,12 +69,15 @@ func spend_cost(cost: Cost, what: String = "") -> bool:
 	return true
 
 
-## Gives back what `spend(cost, what)` took (the statistics count it off again).
-func refund(cost: Dictionary, what: String = "") -> void:
-	for res in cost:
-		_amounts[res] += cost[res]
+## Gives back what `spend_cost(cost, what)` took (the statistics count it off again).
+func refund_cost(cost: Cost, what: String = "") -> void:
+	for i in RESOURCES.size():
+		var value := cost.amount(i as Res)
+		if value == 0:
+			continue
+		_amounts[RESOURCES[i]] += value
 		if what != "":
-			spent.emit(res, -float(cost[res]), what)
+			spent.emit(RESOURCES[i], -float(value), what)
 	changed.emit()
 
 
@@ -124,9 +109,12 @@ func consume_food(value: float) -> bool:
 
 ## Emergency trading: gold -> `good` (food or materials), `bundles` of
 ## Config.EMERGENCY_TRADE_AMOUNT for Config.EMERGENCY_TRADE_GOLD at a time.
+## Returns whether it did (not for too little gold, or a good it doesn't trade).
 func emergency_buy(good: String, bundles: int) -> bool:
 	var res := res_of(good)
-	if not spend({"gold": Config.EMERGENCY_TRADE_GOLD[res] * bundles}, "trade"):
+	if not Config.EMERGENCY_TRADE_GOLD.has(res):
+		return false
+	if not spend_cost(Cost.make(Config.EMERGENCY_TRADE_GOLD[res] * bundles), "trade"):
 		return false
 	add(good, Config.EMERGENCY_TRADE_AMOUNT[res] * bundles, "trade")
 	return true

@@ -105,7 +105,7 @@ func _repair(wanted: Callable) -> void:
 func _rebuild_huts() -> void:
 	if village.construction.ruined_huts().is_empty():
 		return
-	var rebuild := Hut.rebuild_cost().to_dict()
+	var rebuild := Hut.rebuild_cost()
 	if _can_afford(rebuild):
 		_cmd("rebuild_all_huts")
 	else:
@@ -115,7 +115,10 @@ func _rebuild_huts() -> void:
 
 func _restore_ruins() -> void:
 	for o in game.world.map_objects:  # claimed ruins become watchtowers
-		if o is RuinedTower and o.village == village and not p.repair_wanted and _site_room() and _can_afford(RuinedTower.restore_cost().to_dict()):
+		if (
+				o is RuinedTower and o.village == village
+				and not p.repair_wanted and _site_room() and _can_afford(RuinedTower.restore_cost())
+		):
 			_cmd("restore_ruin", {"ruin": o.nid})
 
 

@@ -215,7 +215,8 @@ func _test_repair() -> void:
 	var labels: Array = info["actions"].map(func(a: Dictionary) -> String: return a["label"])
 	check(info["lines"].any(func(l: String) -> bool: return "{hp} 50 / 80" in l) and labels.any(func(l: String) -> bool: return l.begins_with("Repair")), "its panel shows its HP and offers a repair")
 	# 40 (its repair price) x 50 % x 30 / 80 missing = 7.5 -> 8
-	check(g.repair_cost() == {"materials": 8}, "the repair costs half the price times the missing share, rounded up (%s)" % str(g.repair_cost()))
+	check(g.repair_cost().to_dict() == {"materials": 8},
+		"the repair costs half the price times the missing share, rounded up (%s)" % g.repair_cost().text())
 	await wait(1.0)
 	check(g.hp == 50.0, "it doesn't heal by itself")
 	var mat := int(game.economy.amount("materials"))
@@ -250,7 +251,8 @@ func _test_devastated_tower() -> void:
 	check(game.building_info(tw)["title"].begins_with("Devastated"), "its panel says so")
 	check(game.army.station_error(ar, tw) != "", "nobody can be stationed on it")
 	check(not tw.can_upgrade(), "it can't be upgraded")
-	check(tw.repair_cost() == {"materials": 15}, "repairing it costs half its price (%s)" % str(tw.repair_cost()))
+	check(tw.repair_cost().to_dict() == {"materials": 15},
+		"repairing it costs half its price (%s)" % tw.repair_cost().text())
 	game.command("repair", {"building": tw.nid})
 	await finish_work()
 	check(not tw.devastated and tw.hp == 100.0 and tw.working() and tw.is_solid(), "repaired, it works again")
@@ -259,7 +261,8 @@ func _test_devastated_tower() -> void:
 	await finish_work()
 	check(tw.level == 2 and tw.hp == 200.0, "a level 2 watchtower has 200 HP")
 	tw.take_damage(1000.0)
-	check(tw.repair_cost() == {"materials": 30}, "devastated after an upgrade: half of price and upgrade (%s)" % str(tw.repair_cost()))
+	check(tw.repair_cost().to_dict() == {"materials": 30},
+		"devastated after an upgrade: half of price and upgrade (%s)" % tw.repair_cost().text())
 	game.command("repair", {"building": tw.nid})
 	await finish_work()
 	var top := tw.building_data().level_count()
@@ -298,7 +301,8 @@ func _test_levels() -> void:
 	check(g.sprite.texture == Art.tex("gate_2"), "it looks it")
 	g.take_damage(1000.0)
 	check(g.devastated and not g.can_upgrade() and g.sprite.texture == Art.tex("gate_ruin"), "a devastated gate: its ruin, no upgrade")
-	check(g.repair_cost() == {"materials": 35}, "its repair: half of price and upgrade (%s)" % str(g.repair_cost()))
+	check(g.repair_cost().to_dict() == {"materials": 35},
+		"its repair: half of price and upgrade (%s)" % g.repair_cost().text())
 	var w := walls_beside(g.tile)[0]
 	check(w.upgrade_cost().to_dict() == {"materials": 35}, "a wall upgrades for 35")
 	reset_village()
@@ -834,7 +838,8 @@ func _test_town_hall() -> void:
 	var h := hall()
 	check(h != null and h.tiles().size() == 4 and h.tile == v.center - Vector2i(2, 2), "the town hall: 2x2 in the back quarter")
 	check(h.hp == BuildingData.find(&"town_hall").hp[0] and not h.is_solid() and h.defense() == "stone_defense", "full HP, stone defence; walkable like a hut")
-	check(not h.can_tear_down() and not h.can_garrison() and h.repair_cost().is_empty(), "never torn down; no post at level 1")
+	check(not h.can_tear_down() and not h.can_garrison() and h.repair_cost().is_zero(),
+		"never torn down; no post at level 1")
 	check(v.center == v.rect.position + Vector2i(3, 3) and game.map.building_at(v.center) == null, "the centre is the free middle of the path cross")
 	check(game.hero.home() == v.center, "the hero's post is the centre")
 

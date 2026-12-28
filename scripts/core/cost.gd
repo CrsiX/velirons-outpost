@@ -22,9 +22,9 @@ static func make(p_gold := 0, p_food := 0, p_materials := 0) -> Cost:
 	return c
 
 
-## As text, for amounts kept by resource id as the economy takes them (a
-## refund, a cargo, a repair): "60 gold, 30 materials". Every resource the
-## dictionary holds is shown, 0 too, in Economy.RESOURCES order.
+## As text, for amounts kept by resource id (a cargo): "60 gold, 30 materials".
+## Every resource the dictionary holds is shown, 0 too, in Economy.RESOURCES
+## order.
 static func dict_text(amounts: Dictionary) -> String:
 	return ", ".join(_parts(amounts, "%d %s"))
 
@@ -61,6 +61,12 @@ func share_up(share: float) -> Cost:
 	return Cost.make(ceili(gold * share), ceili(food * share), ceili(materials * share))
 
 
+## This cost times `share` (what a cancel gives back), each amount rounded
+## down. A new Cost.
+func share_down(share: float) -> Cost:
+	return Cost.make(floori(gold * share), floori(food * share), floori(materials * share))
+
+
 ## Nothing at all (a unit's upgrade at the top level).
 func is_zero() -> bool:
 	return gold == 0 and food == 0 and materials == 0
@@ -76,9 +82,9 @@ func to_dict() -> Dictionary:
 	return out
 
 
-## The inverse of to_dict, where saves and the economy hand over amounts by
-## resource id (a repair's price, what a repair was paid); a missing resource
-## is 0 and other keys are ignored. Not a bridge for tables: they hold Costs.
+## The inverse of to_dict, for amounts kept by resource id (in saves and
+## snapshots, a cargo, a good traded by its id); a missing resource is 0 and
+## other keys are ignored. Not a bridge for tables: they hold Costs.
 static func from_dict(amounts: Dictionary) -> Cost:
 	return Cost.make(
 			int(amounts.get(Economy.id(Economy.Res.GOLD), 0)),

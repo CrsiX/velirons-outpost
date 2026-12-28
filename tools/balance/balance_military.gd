@@ -113,7 +113,7 @@ func _water_defence() -> void:
 		_water_only_since = game.clock
 	if game.clock - _water_only_since < 15.0 or float(p.no_spot.get("water", -1.0)) > game.clock:
 		return
-	var cost := BuildingData.find(WATCHTOWER).cost.to_dict()
+	var cost := BuildingData.find(WATCHTOWER).cost
 	if not _can_afford(cost):
 		_note_missing(cost)
 		return
@@ -235,7 +235,7 @@ func _fill_posts() -> void:
 		var u := _reserve_unit_for(post)
 		if u == null:
 			var kind := _next_kind(cls)
-			if kind == "" or not _can_afford_after_claims(MilitaryData.find(kind).cost.to_dict()):
+			if kind == "" or not _can_afford_after_claims(MilitaryData.find(kind).cost):
 				continue
 			var r := _cmd("recruit_unit", {"kind": kind})
 			if not r["ok"]:
@@ -405,7 +405,7 @@ func _tower_upgrades() -> void:
 		var want := want_barracks if b is Barracks else want_tower
 		if b.level >= want:
 			continue
-		var cost: Dictionary = (b.upgrade_cost() as Cost).to_dict()
+		var cost: Cost = b.upgrade_cost()
 		if not _can_afford(cost):
 			_note_missing(cost, false)
 			continue

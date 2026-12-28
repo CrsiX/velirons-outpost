@@ -16,11 +16,10 @@ var game: Game
 ## Researched, in order.
 var done: Array[StringName] = []
 ## Under research ("": nothing), its seconds of research so far and what was paid
-## for it (as saves and snapshots keep it: {"gold": n, "food": n, ...}, only
-## what is more than 0).
+## for it.
 var current := &""
 var progress := 0.0
-var paid := {}
+var paid := Cost.new()
 ## Exclusive halves locked for good by the choice of the other half.
 var locked: Array[StringName] = []
 
@@ -195,7 +194,7 @@ func start(id: StringName) -> bool:
 	if error(id) != "":
 		return false
 	var a := AdvancementData.find(id)
-	paid = a.cost.to_dict()
+	paid = a.cost
 	village.economy.spend_cost(a.cost, "research")
 	current = id
 	progress = 0.0
@@ -205,31 +204,26 @@ func start(id: StringName) -> bool:
 	return true
 
 
-## What cancelling now gives back (a cost, only what is more than 0): all of
-## the price before any research, then less of each part as the research goes
-## on (as for a construction site).
-func cancel_refund() -> Dictionary:
-	var out := {}
+## What cancelling now gives back: all of the price before any research, then
+## less of each part as the research goes on (as for a construction site).
+func cancel_refund() -> Cost:
 	if current == &"":
-		return out
+		return Cost.new()
 	var share := 1.0 - clampf(progress / AdvancementData.find(current).time, 0.0, 1.0)
-	for res in paid:
-		var back := floori(float(paid[res]) * share)
-		if back > 0:
-			out[res] = back
-	return out
+	return paid.share_down(share)
 
 
 func cancel() -> void:
 	if current == &"":
 		return
 	var back := cancel_refund()
-	if not back.is_empty():
-		village.economy.refund(back, "research")
-	village.events.info("Research of %s called off: %s back" % [AdvancementData.find(current).display_name, Cost.dict_text(back) if not back.is_empty() else "nothing"])
+	if not back.is_zero():
+		village.economy.refund_cost(back, "research")
+	village.events.info("Research of %s called off: %s back" % [
+			AdvancementData.find(current).display_name, back.text() if not back.is_zero() else "nothing"])
 	current = &""
 	progress = 0.0
-	paid = {}
+	paid = Cost.new()
 	changed.emit()
 
 
@@ -256,7 +250,7 @@ func _finish() -> void:
 	done.append(id)
 	current = &""
 	progress = 0.0
-	paid = {}
+	paid = Cost.new()
 	if a.excludes != &"" and not locked.has(a.excludes):
 		locked.append(a.excludes)
 	game.stats.count(village, "advancements")

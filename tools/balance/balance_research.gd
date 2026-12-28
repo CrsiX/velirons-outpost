@@ -47,21 +47,23 @@ func think() -> void:
 			return
 		pick = can[randi() % can.size()]
 		picks.append({"t": snappedf(game.clock, 0.1), "wave": _wave(), "id": pick, "from": can})
-		p.decide("research", "picked %s (%s) out of %s" % [pick, Cost.dict_text(_cost_of(pick)), ", ".join(can)])
+		p.decide("research", "picked %s (%s) out of %s" % [pick, _cost_of(pick).text(), ", ".join(can)])
 	var cost := _cost_of(pick)
-	var gold := int(cost.get("gold", 0))
+	var gold := cost.gold
 	var need := float(gold) + float(_spec.get("reserve", 0.0)) + float(_params["gold_reserve"]) + float(p.military.reserved_gold())
 	if _gold() < need:
 		p.save_gold = maxi(p.save_gold, gold + int(_spec.get("reserve", 0.0)))  # (unit upgrades wait for it)
 		return
-	if village.economy.amount("food") < float(cost.get("food", 0)) + float(_params["min_food"]):
+	if village.economy.amount("food") < float(cost.food) + float(_params["min_food"]):
 		return
-	if _materials() < float(cost.get("materials", 0)):
-		_claim({"materials": cost["materials"]})
+	if _materials() < float(cost.materials):
+		_claim(Cost.make(0, 0, cost.materials))
 		return
 	if _cmd("research", {"id": pick})["ok"]:
-		started.append({"t": snappedf(game.clock, 0.1), "wave": _wave(), "id": pick, "gold": gold, "cost": cost})
-		p.decide("research", "researching %s for %s" % [pick, Cost.dict_text(cost)])
+		started.append({
+			"t": snappedf(game.clock, 0.1), "wave": _wave(), "id": pick, "gold": gold, "cost": cost.to_dict(),
+		})
+		p.decide("research", "researching %s for %s" % [pick, cost.text()])
 		pick = ""  # (the dice again once it is done: research is one at a time)
 
 
@@ -78,8 +80,8 @@ func candidates() -> Array[String]:
 	return out
 
 
-func _cost_of(id: String) -> Dictionary:
-	return AdvancementData.find(id).cost.to_dict()
+func _cost_of(id: String) -> Cost:
+	return AdvancementData.find(id).cost
 
 
 ## The town hall up to the policy's level for this wave, once the economy is
@@ -89,7 +91,7 @@ func _upgrade_hall(hall: TownHall) -> void:
 		return
 	if not p.market.steady() or not _site_room():
 		return
-	var cost := hall.upgrade_cost().to_dict()
+	var cost := hall.upgrade_cost()
 	if not _can_afford(cost):
 		_claim(cost)  # (the military waits: the hall is the way to the tiers)
 		return

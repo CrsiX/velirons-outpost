@@ -423,11 +423,12 @@ func can_repair() -> bool:
 
 ## Building material for a repair: REPAIR_SHARE of what was spent on it,
 ## times the missing share of its HP (rounded up, at least 1).
-func repair_cost() -> Dictionary:
+func repair_cost() -> Cost:
 	if missing_share() <= 0.0:
-		return {}
+		return Cost.new()
 	var off := minf(0.9, village.adv_bonus("repair_cost") + village.relic_bonus("repair_cost")) if village else 0.0  # (Cheaper repairs, a Mason's seal)
-	return {"materials": maxi(1, ceili(materials_spent() * Config.REPAIR_SHARE * missing_share() * (1.0 - off) - 0.0001))}
+	var full := materials_spent() * Config.REPAIR_SHARE * missing_share()
+	return Cost.make(0, 0, maxi(1, ceili(full * (1.0 - off) - 0.0001)))
 
 
 func start_repair(cost: Cost) -> void:
@@ -482,14 +483,10 @@ func free_for_work() -> bool:
 # --- cancelling a site or an ordered upgrade ----------------------------------------------
 
 ## What was paid for the construction under way.
-func paid_cost() -> Dictionary:
-	var out := {}
+func paid_cost() -> Cost:
 	if not BuildingData.is_building(kind):
-		return out
-	var cost := building_data().cost.to_dict()
-	for res in cost:
-		out[res] = ceili(cost[res] * paid_share)
-	return out
+		return Cost.new()
+	return building_data().cost.share_up(paid_share)
 
 
 ## Share of what was paid that cancelling gives back, for a site and for an
@@ -503,17 +500,11 @@ func refund_share() -> float:
 
 ## Resources cancelling gives back right now: what is left of the site's
 ## price, or of the ordered upgrade's.
-func cancel_refund() -> Dictionary:
-	var out := {}
-	var share := refund_share()
+func cancel_refund() -> Cost:
 	var paid := paid_cost()
 	if complete:
-		paid = (repair_paid if repairing else pending_upgrade_cost()).to_dict()
-	for res in paid:
-		var n := floori(paid[res] * share)
-		if n > 0:
-			out[res] = n
-	return out
+		paid = repair_paid if repairing else pending_upgrade_cost()
+	return paid.share_down(refund_share())
 
 
 # --- tear-down ---------------------------------------------------------------------------
@@ -625,8 +616,8 @@ func add_hp_info(lines: Array[String], actions: Array[Dictionary]) -> void:
 	elif can_repair() and not tearing_down:
 		var cost := repair_cost()
 		actions.append({
-			"label": "Repair (%s)" % Cost.dict_icons(cost),
-			"disabled": not village.economy.can_afford(cost),
+			"label": "Repair (%s)" % cost.icons(),
+			"disabled": not village.economy.can_afford_cost(cost),
 			"action": func() -> void: game.command("repair", {"building": nid}),
 		})
 	for i in top.size():
@@ -646,12 +637,12 @@ func _builder_crew_text() -> String:
 func add_cancel_action(lines: Array[String], actions: Array[Dictionary], what: String) -> void:
 	var back := cancel_refund()
 	var press := func() -> void: game.command("cancel_site", {"building": nid})
-	if back.is_empty():
+	if back.is_zero():
 		lines.append("Too far along to get anything back")
 		actions.append({"label": what, "action": press})
 		return
-	lines.append("%s back if you cancel now" % Cost.dict_icons(back))
-	actions.append({"label": "%s (+%s)" % [what, Cost.dict_icons(back)], "action": press})
+	lines.append("%s back if you cancel now" % back.icons())
+	actions.append({"label": "%s (+%s)" % [what, back.icons()], "action": press})
 
 
 ## The panel's last action: tearing it down (after the building's own ones).

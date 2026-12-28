@@ -195,7 +195,7 @@ func _lose_order(how: String) -> void:
 	if item != &"":
 		Market.refund_item_order(buyer, escrow, item, "it %s" % how)
 	elif escrow > 0:
-		buyer.economy.refund({"gold": escrow}, "trade")
+		buyer.economy.refund_cost(Cost.make(escrow), "trade")
 		buyer.events.info("Your order from %s %s: %d gold back" % [village.village_name, how, escrow])
 	escrow = 0
 
@@ -393,8 +393,7 @@ func _home_to_nothing() -> void:
 		_lose_order("can't come: the seller's market is gone")
 	if village == null:
 		return
-	for good in cargo:
-		village.economy.refund({good: int(cargo[good])}, "trade")
+	village.economy.refund_cost(Cost.from_dict(cargo), "trade")
 	if item != &"":
 		Market._put_in(village, item)
 	village.events.info("%s came home to no market: %s back to the village" % [label().capitalize(), _cargo_text()])

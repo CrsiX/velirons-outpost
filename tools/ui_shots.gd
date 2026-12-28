@@ -1309,7 +1309,7 @@ func _upgrade() -> void:
 	await shot("upgrade_locked")
 	ap.level = Config.BRANCH_MIN_LEVEL - 1
 	ap.train_xp = 0.0
-	g.economy.spend({"gold": g.economy.amount("gold") - 110})
+	g.economy.set_amounts({"gold": 110})
 	await _frames(30)
 	await shot("upgrade_mage_some_too_dear")
 	var sb := v.army.recruit("shield_bearer")
@@ -1391,7 +1391,7 @@ func _upgrade_dialog() -> void:
 			_mmove(Vector2(4, 4))
 		ap.level = Config.BRANCH_MIN_LEVEL - 1
 		ap.train_xp = 0.0
-		g.economy.spend({"gold": g.economy.amount("gold") - 110})
+		g.economy.set_amounts({"gold": 110})
 		await _frames(30)
 		await shot("ud_%s_too_dear" % o)
 		g.economy.add("gold", 2000)
@@ -1578,7 +1578,7 @@ func _confirm_dialog() -> void:
 		d.press_button()
 		await _frames(10)
 		await shot("cd_%s_final_choice" % o)
-		g.economy.spend({"gold": g.economy.amount("gold")})
+		g.economy.set_amounts({"gold": 0})
 		await _frames(20)
 		await shot("cd_%s_final_choice_too_dear" % o)
 		g.economy.add("gold", 1000)
@@ -2498,7 +2498,7 @@ func _research_dialog() -> void:
 		await key.call(KEY_ESCAPE)
 		await shot("rd_%s_final_choice_esc" % o)
 		var gold := g.economy.amount("gold")
-		g.economy.spend({"gold": gold})
+		g.economy.set_amounts({"gold": 0})
 		await _frames(20)
 		await shot("rd_%s_too_dear" % o)
 		g.economy.add("gold", gold)
@@ -2615,7 +2615,7 @@ func _market_dialog() -> void:
 		await hover.call(by_text.call("Upgrade"))
 		await shot("md_%s_hover_upgrade" % o)
 		var gold := g.economy.amount("gold")
-		g.economy.spend({"gold": gold})
+		g.economy.set_amounts({"gold": 0})
 		await _frames(20)
 		await shot("md_%s_too_dear" % o)
 		g.economy.add("gold", gold)
