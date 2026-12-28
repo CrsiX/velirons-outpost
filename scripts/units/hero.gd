@@ -59,6 +59,29 @@ var target: Enemy = null
 var training_at: TrainingGrounds = null
 ## Her villager jobs, one per mode that has one.
 var jobs: Dictionary[Mode, CivilianJob] = {}
+## Support mode: the village she goes to protect.
+var support_target: Village = null
+## Real seconds left of her pause after a unit levelled up (Train).
+var train_pause := 0.0
+## The monster camp she was ordered to clear (docs/world-design.md §9.3).
+var camp_target: MonsterCamp = null
+## A warrior's war cry (Combat.war_cry): her sword is faster.
+var cry := Haste.new()
+## What she wears: ItemData.Slot -> item id (data/items/); a slot not in it holds its default.
+var equipped: Dictionary[ItemData.Slot, StringName] = {}
+## Seconds until her net (an accessory) can be thrown again.
+var net_cooldown := 0.0
+## Her figure in pieces, the arm that walks, swings and hammers (only a picture).
+var look: HeroLook
+## Where she lives instead of her village's centre (scenario 7: her tent
+## outside the walls until Fiona lets her in); (-1, -1): the centre.
+var home_override := Vector2i(-1, -1)
+## Resting inside her town hall (Rest mode; _update_hall): hidden, out of reach.
+var in_hall := false
+## Tiles she may not walk into (scenario 9: the village, while the priests
+## shut her out; an empty rect: none). Her ways go round it, and she leaves
+## enemies in it alone.
+var barred := Rect2i()
 
 var _attack_timer := 0.0
 var _think_timer := 0.0
@@ -76,27 +99,24 @@ var _no_way: Dictionary[int, Vector2i] = {}
 var _train_acc := 0.0
 ## Walking back to the village centre after a fight (Protect).
 var _returning := false
-## Support mode: the village she goes to protect.
-var support_target: Village = null
 ## Seconds she has been idling in the village centre (see _regen).
 var _idle_time := 0.0
 ## Resting: the next snore's Z in ... s.
 var _snore_in := 0.0
 var _snores := 0
-## Real seconds left of her pause after a unit levelled up (Train).
-var train_pause := 0.0
-## The monster camp she was ordered to clear (docs/world-design.md §9.3).
-var camp_target: MonsterCamp = null
-## Seconds she has had none of its monsters she could get to (HeroData camp_give_up).
+## Seconds she has had none of `camp_target`'s monsters she could get to (HeroData camp_give_up).
 var _camp_stuck := 0.0
-## A warrior's war cry (Combat.war_cry): her sword is faster.
-var cry := Haste.new()
-## What she wears: ItemData.Slot -> item id (data/items/); a slot not in it holds its default.
-var equipped: Dictionary[ItemData.Slot, StringName] = {}
-## Seconds until her net (an accessory) can be thrown again.
-var net_cooldown := 0.0
-## Her figure in pieces, the arm that walks, swings and hammers (only a picture).
-var look: HeroLook
+## Her few steps between her post and the hall's door (TownHall.door_spot),
+## the mode's own walking paused meanwhile: 1 going in, -1 coming out, 0 none.
+var _door_walk := 0
+## The hall was looked at once: a new or loaded game starts her inside at once.
+var _hall_checked := false
+## Her fast healing inside the hall is under way (for the log: _note_hall_heal).
+var _hall_healing := false
+## Swift aid: [the open hall she walks into, the one she comes out of] on her
+## way to a post (_walk_home), or empty.
+var _passage: Array[TownHall] = []
+var _glow_tween: Tween
 
 
 func setup_hero(p_game: Game, p_village: Village) -> void:
@@ -176,28 +196,6 @@ func effective_mode() -> Mode:
 	if mode == Mode.TRAIN and ready_grounds() == null:
 		return Mode.PROTECT
 	return mode
-
-
-## Where she lives instead of her village's centre (scenario 7: her tent
-## outside the walls until Fiona lets her in); (-1, -1): the centre.
-var home_override := Vector2i(-1, -1)
-## Tiles she may not walk into (scenario 9: the village, while the priests
-## shut her out; an empty rect: none). Her ways go round it, and she leaves
-## enemies in it alone.
-## Resting inside her town hall (Rest mode; _update_hall): hidden, out of reach.
-var in_hall := false
-## Her few steps between her post and the hall's door (TownHall.door_spot),
-## the mode's own walking paused meanwhile: 1 going in, -1 coming out, 0 none.
-var _door_walk := 0
-## The hall was looked at once: a new or loaded game starts her inside at once.
-var _hall_checked := false
-## Her fast healing in there is under way (for the log: _note_hall_heal).
-var _hall_healing := false
-var barred := Rect2i()
-## Swift aid: [the open hall she walks into, the one she comes out of] on her
-## way to a post (_walk_home), or empty.
-var _passage: Array[TownHall] = []
-var _glow_tween: Tween
 
 
 func find_way(from: Vector2i, to: Vector2i) -> PackedVector2Array:
@@ -713,7 +711,6 @@ static func path_length(p: PackedVector2Array) -> float:
 	return total
 
 
-## Distance from `p` (grid) to the nearest tile of `r` (0 inside).
 ## The hero's art: crimson cape and plume (unit_hero) when she is the only
 ## hero, else her village's colour (unit_hero_c<i>, i the colour's index in
 ## Config.VILLAGE_COLORS), so each player tells their own apart and every peer
@@ -727,6 +724,7 @@ static func art_name(color: Color, village_count: int) -> String:
 	return "unit_hero"
 
 
+## Distance from `p` (grid) to the nearest tile of `r` (0 inside).
 static func rect_distance(r: Rect2i, p: Vector2) -> float:
 	var cx := clampf(p.x, r.position.x, r.end.x - 1)
 	var cy := clampf(p.y, r.position.y, r.end.y - 1)

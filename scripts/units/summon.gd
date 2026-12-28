@@ -28,10 +28,10 @@ var summon := "earth"
 var tower: Node = null
 ## Seconds each blow roots its enemy for (thornlings: their druid's "root"; 0: none).
 var root_time := 0.0
-var _flicker := 0.0
-var _attack_timer := 0.0
 ## A warrior's war cry (Combat.war_cry): faster blows.
 var cry := Haste.new()
+var _flicker := 0.0
+var _attack_timer := 0.0
 var _think_timer := 0.0
 var _idle_timer := 0.0
 var _chase_tile := Vector2i(-9999, -9999)
@@ -190,12 +190,12 @@ func _wander(delta: float) -> void:
 				return
 
 
-## Fire elementals fly (they hover): they fight flyers like anyone.
 ## What its blows do.
 func category() -> Damage.Category:
 	return data().category
 
 
+## Fire elementals fly (they hover): they fight flyers like anyone.
 func flies() -> bool:
 	return data().hover
 

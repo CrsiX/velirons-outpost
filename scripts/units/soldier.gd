@@ -33,6 +33,10 @@ var bench_post: BenchPost = null
 ## around its bench post).
 var farm: Larder = null
 var target: Enemy = null
+## Its unit's village (for surveillance, gold for kills, the log).
+var village: Village:
+	get: return unit.village if unit else null
+
 var _think := 0.0
 var _strike_cd := 0.0
 var _cry_cd := 0.0
@@ -53,11 +57,6 @@ func setup(p_game: Game, p_unit: MilitaryUnit, from: Vector2i) -> void:
 	add_to_group(Groups.OBSERVERS)
 	add_to_group(Groups.MELEE_DEFENDERS)
 	add_to_group(Groups.FIELD_UNITS)
-
-
-## Its unit's village (for surveillance, gold for kills, the log).
-var village: Village:
-	get: return unit.village if unit else null
 
 
 func label() -> String:
@@ -364,7 +363,6 @@ func act_center() -> Vector2:
 
 func act_range() -> float:
 	return unit.field_range()
-
 
 
 func recoil() -> void:

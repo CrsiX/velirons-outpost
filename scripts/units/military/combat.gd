@@ -11,6 +11,20 @@ extends RefCounted
 const SHOT_SCRIPT := preload("res://scripts/units/shot.gd")
 const BURST_SCRIPT := preload("res://scripts/units/military/burst.gd")
 
+## Every High Priest's aura right now: on a tower (as far as the tower
+## reaches), on a bench (BenchPost; its own range from the post's act_center) or out
+## on a sortie (its own range). Not on the training grounds or walking.
+## [{"c": grid centre, "r": radius, "bonus": damage share, "slow": necromancer
+## factor, "revive": how many times as fast units downed on a bench in it
+## revive}], made once per frame.
+static var _auras: Array[Dictionary] = []
+static var _auras_frame := -1
+static var _auras_game := 0
+## Every song being sung right now, made once per frame.
+static var _songs: Array[Song] = []
+static var _songs_frame := -1
+static var _songs_game := 0
+
 
 ## `unit` attacks `target` from world position `from`. `source` is who the
 ## enemy sees as the attacker (a tower, or the unit's body outside).
@@ -173,17 +187,6 @@ static func burst(game: Game, kind: String, at: Vector2, radius: float, angle :=
 
 # --- holy auras (High Priests) -------------------------------------------------------
 
-## Every High Priest's aura right now: on a tower (as far as the tower
-## reaches), on a bench (BenchPost; its own range from the post's act_center) or out
-## on a sortie (its own range). Not on the training grounds or walking.
-## [{"c": grid centre, "r": radius, "bonus": damage share, "slow": necromancer
-## factor, "revive": how many times as fast units downed on a bench in it
-## revive}], made once per frame.
-static var _auras: Array[Dictionary] = []
-static var _auras_frame := -1
-static var _auras_game := 0
-
-
 static func holy_auras(game: Game) -> Array[Dictionary]:
 	var frame := Engine.get_process_frames()
 	if frame == _auras_frame and _auras_game == game.get_instance_id():
@@ -298,12 +301,6 @@ static func war_cry(game: Game, village: Village, center: Vector2, radius: float
 
 
 # --- siren songs (docs/aquatic-design.md §6) ---------------------------------------------
-
-## Every song being sung right now, made once per frame.
-static var _songs: Array[Song] = []
-static var _songs_frame := -1
-static var _songs_game := 0
-
 
 static func songs(game: Game) -> Array[Song]:
 	var frame := Engine.get_process_frames()

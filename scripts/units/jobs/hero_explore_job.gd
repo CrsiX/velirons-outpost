@@ -97,8 +97,6 @@ func _pick_task() -> bool:
 	return true
 
 
-## A site she fled from, while the monsters she fled from are still at it
-## (looked at again every Config.EXPLORE_SITE_RETRY seconds).
 ## Her ways keep out of the area she is shut out of.
 func _bar() -> Rect2i:
 	return (w as Hero).barred
@@ -110,6 +108,8 @@ func set_aside_count() -> int:
 	return _blocked_sites.size()
 
 
+## A site she fled from, while the monsters she fled from are still at it
+## (looked at again every Config.EXPLORE_SITE_RETRY seconds).
 func site_blocked(o: MapObject) -> bool:
 	var key := o.get_instance_id()
 	if not _blocked_sites.has(key):

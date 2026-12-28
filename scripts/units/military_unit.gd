@@ -11,6 +11,8 @@ extends RefCounted
 ## if they belong to barracks, otherwise in the reserve. While downed nothing
 ## can be done with them. They heal on benches and unused in the reserve.
 
+enum State { RESERVE, MARCHING, STATIONED, RETURNING, TRAVELLING, DOWNED }
+
 const BEHAVIORS := {
 	MilitaryData.Role.RANGED: preload("res://scripts/units/military/ranged_behavior.gd"),
 	MilitaryData.Role.SUMMONER: preload("res://scripts/units/military/summoner_behavior.gd"),
@@ -18,8 +20,10 @@ const BEHAVIORS := {
 	MilitaryData.Role.MELEE: preload("res://scripts/units/military/military_behavior.gd"),
 	MilitaryData.Role.SUPPORT: preload("res://scripts/units/military/support_behavior.gd"),
 }
-
-enum State { RESERVE, MARCHING, STATIONED, RETURNING, TRAVELLING, DOWNED }
+## The stats More damage raises (its own blows or ray, and its summons').
+const DAMAGE_STATS: Array[MilitaryData.Stat] = [
+	MilitaryData.Stat.DAMAGE, MilitaryData.Stat.SUMMON_DAMAGE, MilitaryData.Stat.RAY_START, MilitaryData.Stat.RAY_TOP,
+]
 
 var kind: StringName = &""
 ## Takes no orders (fixed()): set by a scenario (scenario 7's grove druids).
@@ -120,12 +124,6 @@ func stat(s: MilitaryData.Stat) -> float:
 	if s in DAMAGE_STATS and village != null:
 		v *= 1.0 + village.adv_bonus("damage")
 	return v
-
-
-## The stats More damage raises (its own blows or ray, and its summons').
-const DAMAGE_STATS: Array[MilitaryData.Stat] = [
-	MilitaryData.Stat.DAMAGE, MilitaryData.Stat.SUMMON_DAMAGE, MilitaryData.Stat.RAY_START, MilitaryData.Stat.RAY_TOP,
-]
 
 
 func has_stat(s: MilitaryData.Stat) -> bool:

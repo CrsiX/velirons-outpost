@@ -295,7 +295,6 @@ func tending() -> bool:
 	return false
 
 
-## Override: called for every action worth experience (only the hero learns).
 ## One frame of building on a site: a builder wobbles as it hammers (the
 ## hero only swings her arm, Hero.build_motion).
 func build_motion(delta: float) -> void:
@@ -303,6 +302,7 @@ func build_motion(delta: float) -> void:
 	sprite.rotation = sin(_bob) * 0.15
 
 
+## Override: called for every action worth experience (only the hero learns).
 func on_action(_action: HeroData.XpAction) -> void:
 	pass
 

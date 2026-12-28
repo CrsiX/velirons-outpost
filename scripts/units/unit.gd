@@ -22,6 +22,12 @@ var sprite: Sprite2D
 var rig: Node2D
 ## Network id (Game.register); co-op clients get their units by it.
 var nid := 0
+## Forced movement (docs/aquatic-design.md §7): a siren's song or an
+## octopus's arm moves the unit itself; meanwhile its own walking (path,
+## leash, flee, work) stands still. `forced_by` is the source.
+var forced_by: Object = null
+## The octopus arm holding it (its attacks go at the arm), or null.
+var held_by: Node = null
 ## Out of the fight for good, or until it is revived. A kind that works it out
 ## from something else overrides `_is_dead` (Soldier).
 var dead := false:
@@ -30,14 +36,8 @@ var dead := false:
 var _bob := 0.0
 var _net_to := Vector2.ZERO
 var _net_has := false
-## Forced movement (docs/aquatic-design.md §7): a siren's song or an
-## octopus's arm moves the unit itself; meanwhile its own walking (path,
-## leash, flee, work) stands still. `forced_by` is the source.
-var forced_by: Object = null
 var _forced_frame := -10
 var _was_forced := false
-## The octopus arm holding it (its attacks go at the arm), or null.
-var held_by: Node = null
 var _flash_tween: Tween
 var _rig_tween: Tween
 
