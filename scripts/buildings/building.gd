@@ -10,7 +10,13 @@ const TEARDOWN_COLOR := Color("a8553a")
 var uid := 0
 var game: Game
 ## Owner. Set before setup(); the village's systems handle everything for it.
-var village: Village
+var village: Village:
+	set(v):
+		if village != null:
+			village.on_buildings_changed()
+		village = v
+		if village != null:
+			village.on_buildings_changed()
 ## A piece of a village of the map nobody plays (MapData.abandoned): built
 ## with no owner, never rebuilt (docs/map-editor-design.md). Set before
 ## setup() by World, and on a co-op client by the Replicator; not saved (World

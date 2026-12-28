@@ -213,6 +213,27 @@ func _play_as(v: Village) -> void:
 	game.world.refresh_village_labels()
 
 
+## Village.buildings follows every building that comes, goes or changes owner.
+func _test_building_lists(vs: Array[Village]) -> void:
+	var v := vs[0]
+	var n := v.buildings().size()
+	check(village_lists_right(), "every village lists its own buildings, in the world's order")
+	var site := v.construction.place("watchtower", find_spot("watchtower", v.center))
+	check(site != null and v.buildings().size() == n + 1 and village_lists_right(),
+			"a new site is in its village's list")
+	var held := v.buildings()
+	site.village = vs[1]
+	check(vs[1].buildings().has(site) and village_lists_right(), "a building that changes owner changes lists")
+	site.village = v
+	check(village_lists_right(), "and back, at its old place in the list")
+	v.construction.cancel(site)
+	check(v.buildings().size() == n and village_lists_right(), "a cancelled site is gone from it")
+	check(held.size() == n + 1, "a list taken before stays as it was")
+	held.clear()
+	v.buildings().clear()
+	check(village_lists_right(), "and emptying it changes nothing for the village")
+
+
 func _test_villages() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
 	game.map_seed = SEEDS[0]
@@ -244,6 +265,7 @@ func _test_villages() -> void:
 		var start := v.buildings().filter(func(b: Building) -> bool: return b is Workplace)
 		own_ok = own_ok and start.size() == 2 and start.all(func(b: Building) -> bool: return b.complete and b.worker != null and Vector2(b.tile).distance_to(Vector2(v.center)) < 10.0)
 	check(own_ok, "every village has its own walls, villagers, hero, and a staffed farm and camp nearby")
+	_test_building_lists(vs)
 	var flags := banner_flags(vs)
 	check(flags["shown"] > 0 and flags["wrong"] == 0 and flags["missing"] == 0, "every piece with banner cloth flies its village's colour (%s)" % str(flags))
 	game.build_kind = "watchtower"

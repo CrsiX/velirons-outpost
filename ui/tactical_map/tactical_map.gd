@@ -618,8 +618,8 @@ func _draw_enemies() -> void:
 
 
 func _draw_hp_bars() -> void:
-	for b in game.world.buildings:
-		if not is_instance_valid(b) or b is MapObject or b is Hut or b.village != game.player_village or not b.complete:
+	for b in game.player_village.buildings():
+		if not is_instance_valid(b) or b is MapObject or b is Hut or not b.complete:
 			continue
 		var share := 0.0 if b.devastated else b.hp_share()
 		if share < 1.0:

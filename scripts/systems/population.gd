@@ -64,8 +64,8 @@ func cap() -> int:
 ## and the army's upkeep.
 func food_per_second() -> float:
 	var food := 0.0
-	for b in game.world.buildings:
-		if b is Farm and b.village == village and b.complete and b.worker != null:
+	for b in village.buildings():
+		if b is Farm and b.complete and b.worker != null:
 			food += (b as Farm).rate()
 	return food - upkeep()
 
@@ -299,7 +299,8 @@ func vacant_workplaces(role: StringName) -> Array[Building]:
 	var kind := CivilianData.find(role).works_at
 	if kind == "":
 		return []
-	var out: Array[Building] = game.world.buildings.filter(func(b: Building) -> bool: return b is Workplace and b.village == village and b.kind == kind and b.working() and b.worker == null)
+	var out: Array[Building] = village.buildings().filter(
+			func(b: Building) -> bool: return b is Workplace and b.kind == kind and b.working() and b.worker == null)
 	var c := Vector2(village.center)
 	out.sort_custom(func(a: Building, b: Building) -> bool: return Vector2(a.tile).distance_to(c) < Vector2(b.tile).distance_to(c))
 	return out

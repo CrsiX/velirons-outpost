@@ -173,8 +173,8 @@ func _refresh_benches(shown: bool) -> void:
 func _farm_with_rats() -> Larder:
 	var c := act_center()
 	var r := activation_range() * Config.BARRACKS_FARM_RANGE_FACTOR
-	for b in game.world.buildings:
-		if b is Larder and b.village == village and b.has_rats() and Vector2(b.tile).distance_to(c) <= r:
+	for b in village.buildings():
+		if b is Larder and b.has_rats() and Vector2(b.tile).distance_to(c) <= r:
 			return b
 	return null
 

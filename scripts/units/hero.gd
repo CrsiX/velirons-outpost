@@ -162,8 +162,8 @@ func mode_name() -> String:
 func ready_grounds() -> TrainingGrounds:
 	var best: TrainingGrounds = null
 	var best_d := INF
-	for b in game.world.buildings:
-		if b is TrainingGrounds and b.village == village and b.is_ready_for_training():
+	for b in village.buildings():
+		if b is TrainingGrounds and b.is_ready_for_training():
 			var d := Vector2(b.tile).distance_to(grid_pos)
 			if d < best_d:
 				best_d = d

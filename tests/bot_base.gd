@@ -92,6 +92,12 @@ func _data_same(a: Variant, b: Variant) -> bool:
 	return a == b
 
 
+## Does every village list exactly its buildings of the world, in the world's order?
+func village_lists_right() -> bool:
+	return game.villages.all(func(v: Village) -> bool:
+		return v.buildings() == game.world.buildings.filter(func(b: Building) -> bool: return b.village == v))
+
+
 func frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame

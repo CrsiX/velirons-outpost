@@ -35,6 +35,8 @@ var _mine_timer := 0.0
 var pathing: Pathing
 ## Every building in the world. Never holds a freed one: remove_building is
 ## the only way a building leaves the world, and it takes it out of here first.
+## Changed only by add_building and remove_building, which tell its village
+## (Village.buildings keeps its share of this list).
 var buildings: Array[Building] = []
 ## Instance ids of what is drawn see-through now (show_through).
 var _see_through: Array[int] = []
@@ -412,6 +414,8 @@ func add_building(b: Building) -> void:
 	if b.get_parent() == null:
 		objects.add_child(b)
 	buildings.append(b)
+	if b.village != null:
+		b.village.on_buildings_changed()
 	for t in b.tiles():
 		map.buildings[t] = b
 		if _decor.has(t):
@@ -422,6 +426,8 @@ func add_building(b: Building) -> void:
 func remove_building(b: Building) -> void:
 	game.unregister(b.nid)
 	buildings.erase(b)
+	if b.village != null:
+		b.village.on_buildings_changed()
 	for t in b.tiles():
 		if map.buildings.get(t) == b:
 			map.buildings.erase(t)
@@ -450,14 +456,6 @@ func refresh_building(b: Building) -> void:
 func _siege_tiles_changed(tiles: Array[Vector2i]) -> void:
 	if game.siege:
 		game.siege.tiles_changed(tiles)
-
-
-func huts() -> Array[Building]:
-	return buildings.filter(func(b: Building) -> bool: return b is Hut)
-
-
-func intact_huts() -> Array[Building]:
-	return buildings.filter(func(b: Building) -> bool: return b is Hut and b.is_intact())
 
 
 func towers() -> Array[Building]:

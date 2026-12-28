@@ -135,7 +135,7 @@ func residency_ok() -> bool:
 		if not is_instance_valid(c.hut) or c.hut.resident != c or not c.hut.is_intact() or seen.has(c.hut):
 			return false
 		seen[c.hut] = true
-	for h in game.world.huts():
+	for h in game.player_village.huts():
 		if h.resident != null and not game.population.civilians.has(h.resident):
 			return false
 	return true
@@ -525,7 +525,9 @@ func _run() -> void:
 	check(game.economy == pvil.economy and game.population == pvil.population and game.army == pvil.army and game.construction == pvil.construction and game.hero == pvil.hero and game.events == pvil.events, "the game's economy, population, army, construction, hero and log are the village's")
 	check(game.world.buildings.all(func(b: Building) -> bool: return b.village == pvil) and game.workers().all(func(c: Civilian) -> bool: return c.village == pvil), "every building, villager and the hero belong to the village")
 	check(pvil.is_standing() and not pvil.fallen and pvil.intact_huts().size() == game.population.cap(), "the village is standing")
-	check(civs("farmer")[0].label() == "farmer 1" and game.world.towers()[0].label() == "wall tower 1" and game.world.huts()[0].label() == "hut 1", "entities are numbered per kind for the log (farmer 1, wall tower 1, hut 1)")
+	check(civs("farmer")[0].label() == "farmer 1" and game.world.towers()[0].label() == "wall tower 1"
+			and game.player_village.huts()[0].label() == "hut 1",
+			"entities are numbered per kind for the log (farmer 1, wall tower 1, hut 1)")
 	check(game.events.shown_level == EventLog.Level.INFO and hud.log_view.lines().all(func(t: String) -> bool: return not logged(t, EventLog.Level.DEBUG)), "the log shows Info and up at the start")
 	check(logged("assign farmer 1 to farm 1 (automatic)", EventLog.Level.DEBUG) and logged("farmer 1 moves into hut", EventLog.Level.DEBUG), "debug log: villagers moving in and being assigned")
 	# --- hero at the start ---------------------------------------------------------
@@ -606,7 +608,7 @@ func _run() -> void:
 			var t := Vector2i(x, y)
 			if not map.is_explored(t):
 				continue
-			for h in game.world.intact_huts():
+			for h in game.player_village.intact_huts():
 				if Vector2(t).distance_to(Vector2(h.tile)) <= hut_sight and not map.is_watched(t):
 					hut_ok = false
 			for g in map.gates:
@@ -1465,7 +1467,7 @@ func _run() -> void:
 	var huts0 := game.population.cap()
 	var pop0 := game.population.count()
 	var homes := {}
-	for h in game.world.intact_huts():
+	for h in game.player_village.intact_huts():
 		homes[h] = h.resident != null  # a bool: a dead resident's object would read as null later
 	var gate: Vector2i = open_gate()
 	var outside := gate + (gate - game.player_village.center).sign()
@@ -1493,19 +1495,19 @@ func _run() -> void:
 	gate_b.hp = gate_b.max_hp()
 	game.waves.countdown = 99999.0
 	# Direct checks for both cases.
-	var empty_huts := game.world.intact_huts().filter(func(h: Hut) -> bool: return h.resident == null)
+	var empty_huts := game.player_village.intact_huts().filter(func(h: Hut) -> bool: return h.resident == null)
 	if not empty_huts.is_empty():
 		var p1 := game.population.count()
 		(empty_huts[0] as Hut).destroy()
 		check(game.population.count() == p1, "destroying an empty hut kills nobody")
-	var lived := game.world.intact_huts().filter(func(h: Hut) -> bool: return h.resident != null)
+	var lived := game.player_village.intact_huts().filter(func(h: Hut) -> bool: return h.resident != null)
 	if not lived.is_empty():
 		var victim_civ: Civilian = (lived[0] as Hut).resident
 		var p2 := game.population.count()
 		(lived[0] as Hut).destroy()
 		check(game.population.count() == p2 - 1 and not game.population.civilians.has(victim_civ), "destroying an occupied hut kills exactly its resident")
-	huts0 = game.population.cap() + game.world.huts().filter(func(h: Hut) -> bool: return h.ruined).size()
-	for h in game.world.huts().filter(func(h: Hut) -> bool: return h.ruined).slice(1):
+	huts0 = game.population.cap() + game.player_village.huts().filter(func(h: Hut) -> bool: return h.ruined).size()
+	for h in game.player_village.huts().filter(func(h: Hut) -> bool: return h.ruined).slice(1):
 		(h as Hut).finish()  # keep one ruin for the rebuild test
 	huts0 = game.population.cap() + 1
 	game.waves.countdown = 99999.0  # that goblin's end re-armed the wave timer
@@ -1531,7 +1533,7 @@ func _run() -> void:
 	await wait(1.0)
 
 	# --- rebuild the ruin ----------------------------------------------------------------
-	var ruin: Hut = game.world.huts().filter(func(h: Hut) -> bool: return h.ruined)[0]
+	var ruin: Hut = game.player_village.huts().filter(func(h: Hut) -> bool: return h.ruined)[0]
 	game.economy.add("materials", 100)
 	if civs("builder").is_empty():
 		game.population.spawn("builder")

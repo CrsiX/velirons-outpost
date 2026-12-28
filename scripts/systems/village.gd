@@ -66,6 +66,10 @@ var demand_at := -INF
 var items: Array[StringName] = []
 ## Corpses brought home so far (by gatherers or the hero).
 var corpses_delivered := 0
+## Its part of World.buildings, kept for buildings() until one comes, goes or
+## changes owner.
+var _buildings: Array[Building] = []
+var _buildings_stale := true
 
 
 ## Creates the (not yet set up) systems as child nodes. Call before the world
@@ -300,16 +304,26 @@ func toast(text: String, col: Color = UiTheme.TEXT) -> void:
 		game.replicator.toast(id, text, col)
 
 
+## Its buildings, in the order they were added to the world. The list is the
+## caller's own: it may be sorted, and stays as it is when a building comes or goes.
 func buildings() -> Array[Building]:
-	return game.world.buildings.filter(func(b: Building) -> bool: return b.village == self)
+	if _buildings_stale:
+		_buildings = game.world.buildings.filter(func(b: Building) -> bool: return b.village == self)
+		_buildings_stale = false
+	return _buildings.duplicate()
+
+
+## One of its buildings came, went or changed owner: buildings() lists them anew.
+func on_buildings_changed() -> void:
+	_buildings_stale = true
 
 
 func huts() -> Array[Building]:
-	return game.world.huts().filter(func(b: Building) -> bool: return b.village == self)
+	return buildings().filter(func(b: Building) -> bool: return b is Hut)
 
 
 func intact_huts() -> Array[Building]:
-	return game.world.intact_huts().filter(func(b: Building) -> bool: return b.village == self)
+	return buildings().filter(func(b: Building) -> bool: return b is Hut and b.is_intact())
 
 
 ## Its workplaces without their worker, nearest the centre first: finished,

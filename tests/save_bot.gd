@@ -325,6 +325,7 @@ func _single() -> void:
 	check(game.game_log.path == log_path and log_after.begins_with(log_before)
 			and log_after.trim_prefix(log_before).contains("Game resumed"), "and goes on in its game log file")
 	_same_body(body, SaveGame.capture(game), "single player")
+	check(village_lists_right(), "the village lists its restored buildings")
 	check(game._next_nid >= nid_before, "new ids don't clash with saved ones")
 	check(absf(v.economy.amount("gold") - gold) < 0.01, "the gold is back (%d)" % int(v.economy.amount("gold")))
 	var site2 := game.entity(ids["site"]) as Building
