@@ -717,7 +717,7 @@ class _Run:
 	## No id twice among the villages' buildings and the map objects (§15.1).
 	func _ids() -> void:
 		var seen := {}
-		var things: Array[Dictionary] = _all_buildings()
+		var things: Array[Dictionary] = m.all_buildings()
 		things.append_array(m.objects)
 		for thing in things:
 			var id := int(thing.get("id", 0))
@@ -732,7 +732,7 @@ class _Run:
 	## own.
 	func _footprints() -> void:
 		var taken := {}
-		for b in _all_buildings():
+		for b in m.all_buildings():
 			var at: Vector2i = b["position"]
 			_footprint("A %s at [%d, %d]" % [str(b["kind"]).replace("_", " "), at.x, at.y],
 				at, MapData.building_footprint(b), taken)
@@ -753,17 +753,10 @@ class _Run:
 		if off:
 			_add(FOOTPRINT, at if m.in_bounds(at) else NO_TILE, what + " lies partly off the map")
 
-	## Every village's buildings (abandoned villages' too).
-	func _all_buildings() -> Array[Dictionary]:
-		var all: Array[Dictionary] = []
-		for v in m.villages:
-			all.append_array(v.get("buildings", []))
-		return all
-
 	## Under the villages' buildings: level and ground only, road only under a
 	## gate, a buildable ground, never a mountain or a chasm (§15.1).
 	func _pieces() -> void:
-		for b in _all_buildings():
+		for b in m.all_buildings():
 			var kind := str(b["kind"])
 			for tile in MapData.building_footprint(b):
 				if not m.in_bounds(tile) or valid[m.index(tile)] == 0:

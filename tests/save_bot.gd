@@ -225,7 +225,7 @@ func _single() -> void:
 			guard.hp -= 3.0
 			break
 	var trees: Array[Vector2i] = []
-	for t: Vector2i in game.map.props:
+	for t in game.map.all_tiles():
 		if w.is_tree(t) and Vector2(t).distance_to(Vector2(c)) < 14.0 and trees.size() < 2 and _reachable_tree(t):
 			trees.append(t)
 	w.remove_tree(trees[0])
@@ -268,7 +268,7 @@ func _single() -> void:
 	scout._set_home(false)
 	# A wrathwood out wandering, hurt, after the forester (docs/enemies-design.md §10.10).
 	var lt_tile := Vector2i(-1, -1)
-	for t: Vector2i in game.map.props:
+	for t in game.map.all_tiles():
 		if w.is_tree(t) and not trees.has(t) and Vector2(t).distance_to(Vector2(c)) < 16.0:
 			lt_tile = t
 			break

@@ -501,10 +501,17 @@ func next_map_id() -> int:
 	var top := 0
 	for o in objects:
 		top = maxi(top, int(o.get("id", 0)))
-	for v in villages:
-		for b: Dictionary in v.get("buildings", []):
-			top = maxi(top, int(b["id"]))
+	for b in all_buildings():
+		top = maxi(top, int(b["id"]))
 	return top + 1
+
+
+## Every village's `buildings`, the abandoned villages' too.
+func all_buildings() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for v in villages:
+		out.append_array(v.get("buildings", []))
+	return out
 
 
 func building_at(t: Vector2i) -> Node:
@@ -897,6 +904,11 @@ func _gather_played() -> void:
 		gates.append_array(villages[i]["gates"])
 	village_rect = villages[0]["rect"] if not villages.is_empty() else Rect2i()
 	derive_slices()
+
+
+## Every tile of the map, row by row.
+func all_tiles() -> Array[Vector2i]:
+	return rect_tiles(Rect2i(0, 0, size, size))
 
 
 ## Every tile of `r`, row by row.

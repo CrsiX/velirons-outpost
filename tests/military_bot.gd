@@ -357,7 +357,7 @@ var barracks: Barracks
 
 
 func _test_barracks() -> void:
-	var gate: Vector2i = game.player_village.gates.filter(func(g: Vector2i) -> bool: return game.map.is_road(g + (g - game.player_village.center).sign() * 2))[0]
+	var gate: Vector2i = game.player_village.gates.filter(func(g: Vector2i) -> bool: return game.map.road_at(g + (g - game.player_village.center).sign() * 2))[0]
 	var out_dir := (gate - game.player_village.center).sign()
 	barracks = await build("barracks", gate + out_dir * 3)
 	check(barracks is Barracks and barracks.tiles().size() == 4, "barracks: a 2x2 building")

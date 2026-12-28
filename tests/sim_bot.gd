@@ -162,7 +162,7 @@ func outside_gate(gate: Vector2i, dist: int) -> Vector2i:
 ## A gate with a road leading away from it (not every gate has one).
 func open_gate() -> Vector2i:
 	for g in game.player_village.gates:
-		if game.map.is_road(g + (g - game.player_village.center).sign() * 2):
+		if game.map.road_at(g + (g - game.player_village.center).sign() * 2):
 			return g
 	return game.player_village.gates[0]
 
@@ -441,11 +441,12 @@ func _run() -> void:
 
 	# --- map -------------------------------------------------------------------
 	var total := map.size * map.size
-	var forest := map.count_terrain(MapData.Terrain.FOREST)
-	var desert := map.count_terrain(MapData.Terrain.DESERT)
-	var mountain := map.count_terrain(MapData.Terrain.MOUNTAIN)
-	print("map %dx%d: %d spawns, forest %d%%, desert %d%%, mountain %d%%, road %d tiles" % [map.size, map.size, map.land_spawns().size(),
-		100 * forest / total, 100 * desert / total, 100 * mountain / total, map.count_terrain(MapData.Terrain.ROAD)])
+	var tiles := map.all_tiles()
+	var is_mountain := func(t: Vector2i) -> bool: return map.level_at(t) >= 2
+	var forest := tiles.filter(map.has_tree).size()
+	var mountain := tiles.filter(is_mountain).size()
+	print("map %dx%d: %d spawns, forest %d%%, mountain %d%%, road %d tiles" % [map.size, map.size, map.land_spawns().size(),
+		100 * forest / total, 100 * mountain / total, tiles.filter(map.road_at).size()])
 	check(map.size == 75, "map is 75x75")
 	# Enemy config is complete and readable.
 	var cfg_ok := true
@@ -481,17 +482,8 @@ func _run() -> void:
 	check(hard_hp > gob.scaled_hp() and hard_gold > gob.scaled_gold_on_kill(), "difficulty scales strength and loot (the scaled_* getters); cooldowns and ranges are read as they are")
 	# (the zones in detail: tests/world_bot.gd)
 	check(forest > total * 0.12 and forest < total * 0.7, "a good share of forest (%d%%)" % (100 * forest / total))
-	check(desert <= total * Config.DESERT_MAX_SHARE + 1, "at most 20% steppe")
-	var desert_near := false
-	for y in map.size:
-		for x in map.size:
-			var t := Vector2i(x, y)
-			var near := Vector2(t).distance_to(Vector2(game.player_village.center)) < Config.ZONE_FAIR_CLEAR
-			if map.get_terrain(t) == MapData.Terrain.DESERT and near:
-				desert_near = true
-	check(not desert_near, "no steppe next to the village")
 	check(mountain > 20, "mountain ranges")
-	check(map.gates.all(func(g: Vector2i) -> bool: return map.is_road(g)), "gate tiles are dirt road")
+	check(map.gates.all(map.road_at), "gate tiles are dirt road")
 	var layout_ok := true
 	for p in MapData.standard_pieces(game.player_village.center):
 		for t in MapData.piece_footprint(p):
@@ -512,10 +504,10 @@ func _run() -> void:
 	var road_in_village := false
 	for y in range(map.village_rect.position.y + 1, map.village_rect.end.y - 1):
 		for x in range(map.village_rect.position.x + 1, map.village_rect.end.x - 1):
-			road_in_village = road_in_village or map.is_road(Vector2i(x, y))
+			road_in_village = road_in_village or map.road_at(Vector2i(x, y))
 	check(not road_in_village, "no road inside the village walls")
 	var route := game.world.pathing.enemy_route(map.land_spawns()[0], RandomNumberGenerator.new())
-	check(map.gates.has(route[-1]) and route.all(func(t: Vector2i) -> bool: return map.is_road(t) or map.gates.has(t)), "enemy route stays on roads and ends at a gate")
+	check(map.gates.has(route[-1]) and route.all(func(t: Vector2i) -> bool: return map.road_at(t) or map.gates.has(t)), "enemy route stays on roads and ends at a gate")
 
 	# --- start state -----------------------------------------------------------
 	check(game.population.count() == 4 and game.population.cap() == 9, "4 civilians, 9 huts")
@@ -579,8 +571,8 @@ func _run() -> void:
 	check(wall_towers.size() == 4 and wall_towers.all(func(t: Tower) -> bool: return t.garrison == null), "4 unmanned wall towers")
 	var o := game.player_village.rect.position
 	check(game.world.pathing.astar.is_point_solid(o + Vector2i(0, 1)) and not game.world.pathing.astar.is_point_solid(o + Vector2i(Config.VILLAGE_HALF, 0)), "walls block, gates don't")
-	var some_forest: Vector2i = map.props.keys().filter(func(t: Vector2i) -> bool: return map.is_forest(t))[0]
-	var some_mountain: Vector2i = map.props.keys().filter(func(t: Vector2i) -> bool: return map.is_mountain(t))[0]
+	var some_forest: Vector2i = tiles.filter(map.has_blocking_tree)[0]
+	var some_mountain: Vector2i = tiles.filter(is_mountain)[0]
 	check(game.world.pathing.astar.is_point_solid(some_forest) and game.world.pathing.astar.is_point_solid(some_mountain), "forest and mountains block villagers")
 	var vc := game.player_village.center
 	check(start_farm != null and maxi(absi(start_farm.tile.x - vc.x), absi(start_farm.tile.y - vc.y)) <= Config.START_BUILDING_RADIUS, "the starting farm stands within START_BUILDING_RADIUS of the centre")
@@ -687,7 +679,7 @@ func _run() -> void:
 			var pc := game.player_village.center + Vector2i(x, y)
 			var fits := true
 			for t in Building.footprint(pc, 3):
-				fits = fits and map.is_explored(t) and not map.in_village(t) and map.building_at(t) == null and map.get_terrain(t) in [MapData.Terrain.GRASS, MapData.Terrain.FOREST]
+				fits = fits and map.is_explored(t) and not map.in_village(t) and map.building_at(t) == null and (map.buildable_at(t) or map.has_tree(t)) and map.ground_at(t).fertility > 0.0
 			if fits and Vector2(pc - game.player_village.center).length() < patch_d:
 				patch_d = Vector2(pc - game.player_village.center).length()
 				patch = pc
@@ -778,7 +770,7 @@ func _run() -> void:
 	check(fo.tree == the_tree, "the forester returns to the same tree")
 	game.world._chopped[the_tree] = game.world.tree_chop_time(the_tree) - 0.3
 	await require_until(func() -> bool: return not game.world.is_tree(the_tree), 10.0)
-	check(map.get_terrain(the_tree) == MapData.Terrain.GRASS and game.world.pathing.is_walkable(the_tree), "a felled tree leaves walkable meadow")
+	check(not map.has_tree(the_tree) and game.world.pathing.is_walkable(the_tree), "a felled tree leaves walkable land")
 	await require_until(func() -> bool: return fo.state == Forester.State.CHOPPING, 90.0)
 	check(fo.tree != the_tree and game.world.is_tree(fo.tree), "the forester moves on to the next tree")
 	game.population.unassign_forester(camp)

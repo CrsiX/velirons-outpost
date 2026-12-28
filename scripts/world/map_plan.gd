@@ -51,7 +51,7 @@ static func ground_color(m: MapData, t: Vector2i) -> Color:
 
 
 ## The colour of tile `t` in the plan: its ground, or the village piece on it
-## (`pieces`: MapTidy.piece_tiles; a piece's BuildingData.plan_color).
+## (`pieces`: piece_tiles; a piece's BuildingData.plan_color).
 static func tile_color(m: MapData, t: Vector2i, pieces: Dictionary) -> Color:
 	if pieces.has(t):
 		var d := BuildingData.find(StringName(str(pieces[t])))
@@ -62,11 +62,21 @@ static func tile_color(m: MapData, t: Vector2i, pieces: Dictionary) -> Color:
 ## The whole plan, one pixel per tile.
 static func image(m: MapData) -> Image:
 	var img := Image.create(m.size, m.size, false, Image.FORMAT_RGBA8)
-	var pieces := MapTidy.piece_tiles(m)
+	var pieces := piece_tiles(m)
 	for y in m.size:
 		for x in m.size:
 			img.set_pixel(x, y, tile_color(m, Vector2i(x, y), pieces))
 	return img
+
+
+## The villages' buildings' kinds by tile (MapData.all_buildings, every tile
+## of each footprint).
+static func piece_tiles(m: MapData) -> Dictionary:
+	var out := {}
+	for b in m.all_buildings():
+		for t in MapData.building_footprint(b):
+			out[t] = b["kind"]
+	return out
 
 
 ## Tiles nobody has explored, in a preview with fog (a saved game's).

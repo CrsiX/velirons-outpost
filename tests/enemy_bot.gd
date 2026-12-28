@@ -212,7 +212,7 @@ func road_out(steps: int) -> Vector2i:
 	for i in steps:
 		var nxt := t
 		for n in MapData.neighbors4(t):
-			if game.map.is_road(n) and not seen.has(n) and not game.map.in_village(n):
+			if game.map.road_at(n) and not seen.has(n) and not game.map.in_village(n):
 				nxt = n
 				break
 		if nxt == t:
@@ -866,7 +866,7 @@ func _test_vampire() -> void:
 func _make_lair(art: String, door: Vector2i) -> MonsterLair:
 	var t := Vector2i(-1, -1)
 	for n in MapData.neighbors4(door):
-		if t.x < 0 and game.map.in_bounds(n) and not game.map.is_road(n) and not game.map.in_village(n) and not game.map.buildings.has(n) and game.world.pathing.is_walkable(n):
+		if t.x < 0 and game.map.in_bounds(n) and not game.map.road_at(n) and not game.map.in_village(n) and not game.map.buildings.has(n) and game.world.pathing.is_walkable(n):
 			t = n
 	var d := {"kind": "lair", "art": art, "position": t, "size": 1, "slice": 0, "front": door}
 	game.map.objects.append(d)
@@ -1300,7 +1300,7 @@ func _test_spiders() -> void:
 func _wakeable_trees(f: Forester) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var w := game.world
-	for t: Vector2i in game.map.props:
+	for t in game.map.all_tiles():
 		if w.is_tree(t) and game.wrathwoods.chance(f.village, t) > 0.0 and w.tree_progress(t) == 0.0 \
 				and Vector2(t).distance_to(Vector2(f.camp.tile)) <= Config.FORESTER_SEARCH_RADIUS:
 			for n in MapData.neighbors4(t):
@@ -1346,19 +1346,20 @@ func _test_wrathwood() -> void:
 
 	# The odds.
 	var kinds := {}
-	for t: Vector2i in game.map.props:
-		kinds[game.map.props[t]] = t
+	for t in game.map.all_tiles():
+		if game.map.has_tree(t):
+			kinds[game.map.plant_art_at(t)] = t
 	trees.felled[v.id] = 0
-	if kinds.has("tree_oak"):
-		check(is_equal_approx(trees.chance(v, kinds["tree_oak"]), 0.015), "an oak wakes with 1.5 %")
-	if kinds.has("tree_pine_0"):
-		check(is_equal_approx(trees.chance(v, kinds["tree_pine_0"]), 0.003), "a pine with 0.3 %")
+	for art: String in ["tree_oak", "tree_pine_0"]:
+		if kinds.has(art):
+			var odds := float(cfg.wake_chance[art])
+			check(is_equal_approx(trees.chance(v, kinds[art]), odds), "%s wakes with %s %%, its wake chance" % [art, Library._n(odds * 100.0)])
 	if kinds.has("tree_dead"):
 		trees.felled[v.id] = 50
 		check(trees.chance(v, kinds["tree_dead"]) == 0.0, "a dead tree never, whatever was felled")
 	if kinds.has("tree_oak"):
 		trees.felled[v.id] = 20
-		check(is_equal_approx(trees.chance(v, kinds["tree_oak"]), 0.015 + 20 * float(cfg.remember)), "the forest remembers: +%s %% for each tree felled" % Library._n(float(cfg.remember) * 100.0))
+		check(is_equal_approx(trees.chance(v, kinds["tree_oak"]), float(cfg.wake_chance["tree_oak"]) + 20 * float(cfg.remember)), "the forest remembers: +%s %% for each tree felled" % Library._n(float(cfg.remember) * 100.0))
 		trees.felled[v.id] = 1000
 		check(is_equal_approx(trees.chance(v, kinds["tree_oak"]), float(cfg.max_chance)), "at most %s %%" % Library._n(float(cfg.max_chance) * 100.0))
 	trees.felled[v.id] = 0
@@ -1385,14 +1386,14 @@ func _test_wrathwood() -> void:
 
 	# The first blow on a fresh tree: it wakes.
 	var t0 := cands[0]
-	var art := str(game.map.props[t0])
+	var art := game.map.plant_art_at(t0)
 	var alive0: int = game.waves._alive
 	var n_logs := logs.size()
 	_chop(f, t0)
 	await frames(3)
 	var e := trees.of_village(v)
 	var b := e.behavior as WrathwoodBehavior if e else null
-	check(e != null and e.grid_pos.distance_to(Vector2(t0)) < 0.01 and not game.world.is_tree(t0) and game.map.terrain[game.map.index(t0)] == MapData.Terrain.GRASS, "at the first blow the tree wakes: meadow where it stood, a wrathwood on it")
+	check(e != null and e.grid_pos.distance_to(Vector2(t0)) < 0.01 and not game.world.is_tree(t0) and game.map.is_passable(t0), "at the first blow the tree wakes: open land where it stood, a wrathwood on it")
 	if e == null:
 		trees.always = false
 		return
@@ -1621,15 +1622,15 @@ func _test_vultures() -> void:
 			var t := Vector2i(x, y)
 			if deep.x < 0 and game.map.is_deep(t) and game.map.building_at(t) == null:
 				deep = t
-			if wood.x < 0 and game.map.is_forest(t):
+			if wood.x < 0 and game.map.has_blocking_tree(t):
 				wood = t
-			if rock.x < 0 and game.map.get_terrain(t) == MapData.Terrain.MOUNTAIN:
+			if rock.x < 0 and game.map.level_at(t) >= 2:
 				rock = t
 	var edge := pathing.sky_edge(Vector2i(spot.round()))
 	var way := pathing.sky_path(edge, Vector2i(spot.round()))
 	var way_ok := way.size() > 1
 	for p in way:
-		way_ok = way_ok and pathing.sky_open(Vector2i(p.round())) and game.map.get_terrain(Vector2i(p.round())) != MapData.Terrain.MOUNTAIN
+		way_ok = way_ok and pathing.sky_open(Vector2i(p.round())) and game.map.level_at(Vector2i(p.round())) < 2
 	check((deep.x < 0 or pathing.sky_open(deep)) and (wood.x < 0 or pathing.sky_open(wood)) and (rock.x < 0 or not pathing.sky_open(rock)) and way_ok, "vultures fly over open land, forest and deep water, never mountains (a way of %d tiles from the edge)" % way.size())
 	# Flying in, landing, eating.
 	var meal := game.corpses.spawn("goblin", w.wave, spot)

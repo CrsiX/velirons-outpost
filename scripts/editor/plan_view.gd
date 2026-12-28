@@ -29,7 +29,7 @@ func setup(m: MapData, overlays: Array) -> void:
 ## `tiles` (MapLooks.changed_tiles: where the looks may differ after an edit)
 ## coloured again.
 func refresh_tiles(tiles: Array[Vector2i]) -> void:
-	var pieces := MapTidy.piece_tiles(map)
+	var pieces := MapPlan.piece_tiles(map)
 	for t in tiles:
 		_img.set_pixelv(t, MapPlan.tile_color(map, t, pieces))
 	_tex.update(_img)

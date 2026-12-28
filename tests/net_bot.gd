@@ -17,6 +17,7 @@ extends Node
 ## option.
 
 const BotBase := preload("res://tests/bot_base.gd")
+const LayerRules := preload("res://tests/map_layer_rules.gd")
 const HOST_NAME := "Hostwatch"
 const CLIENT_NAME := "Clientvale"
 const TIMEOUT := 60.0
@@ -624,12 +625,26 @@ func _client_resume() -> void:
 func _tree_near(map: MapData, c: Vector2i) -> Vector2i:
 	var best := Vector2i(-1, -1)
 	var best_d := INF
-	for t: Vector2i in map.props:
+	for t in map.all_tiles():
 		var d := Vector2(t).distance_squared_to(Vector2(c)) + map.index(t) * 1e-6
-		if map.is_forest(t) and d < best_d:
+		if map.has_tree(t) and d < best_d:
 			best_d = d
 			best = t
 	return best
+
+
+## `map`'s layers (tests/map_layer_rules.gd), tile `t` blanked in those a
+## felled tree changes: its plant's and the ground's variant (made again for
+## the tile while the game still rewrites it from the old fields).
+func _layers_but(map: MapData, t: Vector2i) -> Array[PackedByteArray]:
+	var out: Array[PackedByteArray] = []
+	var layers := LayerRules.layers_of(map)
+	for i in layers.size():
+		var kept := layers[i].duplicate()
+		if LayerRules.LAYER_NAMES[i] in ["plants", "plant_stages", "plant_variants", "ground_variants"]:
+			kept[map.index(t)] = 0
+		out.append(kept)
+	return out
 
 
 ## Both Death Priests' rays, ours and the host's, look here as they do on the
@@ -900,9 +915,9 @@ func _client() -> void:
 	# The world: the host's map exactly, its objects' states, the unlocks.
 	var same := MapGenerator.generate(MAP_SEED, 2, MAP_TYPE)
 	var felled := _tree_near(same, mine.center)
-	var expect := same.terrain.duplicate()
-	expect[game.map.index(felled)] = game.map.terrain[game.map.index(felled)]  # (the host fells it: checked below)
-	check(game.map.map_type == MAP_TYPE and game.map.terrain == expect and game.map.zones == same.zones and game.map.objects.size() == same.objects.size() and game.world.map_objects.size() == same.objects.size(), "we get the host's map: %s, seed %d, the same terrain, zones and %d objects" % [game.map.map_type, game.map.seed_value, game.world.map_objects.size()])
+	# (the host fells it: checked below)
+	var same_layers := _layers_but(game.map, felled) == _layers_but(same, felled)
+	check(game.map.map_type == MAP_TYPE and same_layers and game.map.objects.size() == same.objects.size() and game.world.map_objects.size() == same.objects.size(), "we get the host's map: %s, seed %d, the same layers and %d objects" % [game.map.map_type, game.map.seed_value, game.world.map_objects.size()])
 	var unl := await wait_until(func() -> bool: return game.is_unlocked("summoner"), 30.0)
 	check(unl, "an unlock on the host reaches us (the summoner)")
 	var states := await wait_until(func() -> bool:

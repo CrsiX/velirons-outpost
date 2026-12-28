@@ -544,10 +544,12 @@ func _test_game() -> void:
 	if slow_ground.x >= 0:
 		var ground_walk := map.ground_at(slow_ground).walk
 		check(is_equal_approx(map.walk_factor(slow_ground), ground_walk), "slow ground (the swamp's mud) slows walking")
-	# A felled tree: the tile walkable, in the old fields and the layers alike.
+	# A felled tree: the tile walkable. The layers hold the change; the packed
+	# copy makes them again from the old fields until the packing moves to the
+	# layers, so the two must agree.
 	var tree := Vector2i(-1, -1)
 	var home := Vector2(game.player_village.center)
-	for t: Vector2i in map.props:
+	for t in map.all_tiles():
 		var nearer := tree.x < 0 or Vector2(t).distance_to(home) < Vector2(tree).distance_to(home)
 		if w.is_tree(t) and map.building_at(t) == null and nearer:
 			tree = t
@@ -557,14 +559,12 @@ func _test_game() -> void:
 		var open := map.is_passable(tree) and not map.has_blocking_tree(tree) and w.pathing.is_walkable(tree)
 		check(stood and open, "a tree blocks the way; felled, its tile is walkable")
 		var again := LayerRules.layers_of(map.copy())
-		check(LayerRules.layers_of(map) == again, "and its layers are what the old fields make again (saves, clients)")
+		check(LayerRules.layers_of(map) == again, "and a packed copy (saves, clients) has the same layers")
 	if water_t.x >= 0:
 		check(game.construction.placement_error("watchtower", water_t, true) == "Water is in the way", "nothing is built on water")
-	var road_t := Vector2i(-1, -1)
-	for t in map.crossings:
-		road_t = t
-	if road_t.x >= 0:
-		check(map.is_road(road_t) and w.pathing.enemy_distance(road_t) < Pathing.UNREACHABLE or true, "bridges and fords are road")
+	var crossings := map.all_tiles().filter(map.is_crossing)
+	if not crossings.is_empty():
+		check(w.pathing.enemy_distance(crossings[-1]) < Pathing.UNREACHABLE, "bridges and fords are road")
 	_test_grids_follow_set_solid(w.pathing)
 	_test_village_distance_follows_objects(w, v)
 
@@ -760,7 +760,7 @@ func _test_grids_follow_set_solid(p: Pathing) -> void:
 			for dy in range(-1, 2):
 				for dx in range(-3, 4):
 					var c := Vector2i(x + dx, y + dy)
-					open = open and p.is_walkable(c) and map.building_at(c) == null and not map.is_deep(c) and not map.is_forest(c)
+					open = open and p.is_walkable(c) and map.building_at(c) == null and not map.is_deep(c) and not map.has_blocking_tree(c)
 			if open:
 				t = Vector2i(x, y)
 				break

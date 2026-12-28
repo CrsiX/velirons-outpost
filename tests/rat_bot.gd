@@ -5,9 +5,7 @@ extends "res://tests/bot_base.gd"
 ## Exits 0 when every check passes.
 
 const SEED := 777
-## The old tree art the tests plant (_set_wooded): a dead tree, of the species
-## the tile's zone has (LegacyMap.ZONE_DEAD_SPECIES), so it stands on its ground.
-const TREE_ART := "tree_dead"
+const LayerRules := preload("res://tests/map_layer_rules.gd")
 
 var logs: Array[String] = []
 
@@ -261,7 +259,7 @@ func _test_gate() -> void:
 	var huts := v.intact_huts().size()
 	var g: Vector2i = v.gates[0]
 	for gg in v.gates:
-		if game.map.is_road(gg + (gg - v.center).sign() * 2):
+		if game.map.road_at(gg + (gg - v.center).sign() * 2):
 			g = gg
 	var r := spawn("rat", Vector2(g + (g - v.center).sign() * 2))
 	# (no farm near this gate for the test)
@@ -900,11 +898,11 @@ func _test_fog() -> void:
 	for y in game.map.size:
 		for x in game.map.size:
 			var t := Vector2i(x, y)
-			if edge == Vector2i(-1, -1) and game.map.get_terrain(t) == MapData.Terrain.FOREST and Vector2(t).distance_to(Vector2(v.center)) < 20.0:
+			if edge == Vector2i(-1, -1) and game.map.has_blocking_tree(t) and Vector2(t).distance_to(Vector2(v.center)) < 20.0:
 				for nb in [t + Vector2i(1, 0), t + Vector2i(-1, 0), t + Vector2i(0, 1), t + Vector2i(0, -1)]:
 					if game.world.pathing.is_walkable(nb) and game.world.pathing.can_reach(v.center, nb):
 						edge = t
-	var woods: Array[Vector2i] = around(edge, 1.5).filter(func(t: Vector2i) -> bool: return game.map.get_terrain(t) == MapData.Terrain.FOREST)
+	var woods: Array[Vector2i] = around(edge, 1.5).filter(game.map.has_blocking_tree)
 	unexplore(woods)
 	ensure_role("explorer")
 	var ex: Explorer = game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "explorer")[0]
@@ -1088,37 +1086,50 @@ func _names(list: Array[String]) -> String:
 	return ", ".join(list) if not list.is_empty() else "nobody"
 
 
-## Test setup: tile `t` wooded (a tree on it) or `on` false open grass, in the
-## old fields and the layers alike (LegacyMap.refresh_tile, as the game's own
-## changes do), its pathing following.
+## Test setup: tile `t` wooded (a grown tree of the first species that grows
+## on its ground) or `on` false open land, written into the layers (what the
+## game reads), its pathing following. The old fields are left as they are, so
+## nothing in a test using it may make the layers again from them.
 func _set_wooded(t: Vector2i, on: bool) -> void:
-	game.map.set_terrain(t, MapData.Terrain.FOREST if on else MapData.Terrain.GRASS)
+	var m := game.map
+	var k := m.index(t)
+	m.levels[k] = MapData.LEVEL_OFFSET
+	m.roads[k] = 0
+	m.fluids[k] = MapData.EMPTY
+	m.structures[k] = MapData.EMPTY
+	m.decorations[k] = MapData.EMPTY
+	m.plants[k] = MapData.EMPTY
+	m.plant_stages[k] = MapData.EMPTY
+	m.plant_variants[k] = 0
 	if on:
-		game.map.props[t] = TREE_ART
-	else:
-		game.map.props.erase(t)
-	LegacyMap.refresh_tile(game.map, t)
-	if on and not game.map.has_blocking_tree(t):
-		check(false, "set-up: the tree planted on %s stands (its species grows on that ground)" % str(t))
+		var ground := StringName(GroundData.id_at(m.grounds[k]))
+		var species := PlantData.ids().filter(func(id: StringName) -> bool: return PlantData.find(id).is_tree and PlantData.find(id).grows_on(ground))
+		if not species.is_empty():
+			m.plants[k] = PlantData.index_of(species[0])
+			m.plant_stages[k] = PlantData.stage_index(&"grown")
+	m.derive_crossings()
+	if on and not m.has_blocking_tree(t):
+		check(false, "set-up: a tree planted on %s stands (a species grows on its ground)" % str(t))
 	game.world.pathing.set_solid(t, false)
 
 
-## Tiles' terrain and props, to put back with _restore_tiles.
+## Every layer's byte on `tiles` (tests/map_layer_rules.gd), to put back with
+## _restore_tiles.
 func _keep_tiles(tiles: Array) -> Dictionary:
 	var out := {}
 	for t: Vector2i in tiles:
-		out[t] = [game.map.get_terrain(t), game.map.props.get(t, "")]
+		out[t] = LayerRules.layers_of(game.map).map(func(layer: PackedByteArray) -> int: return layer[game.map.index(t)])
 	return out
 
 
-## Puts back what _keep_tiles kept, the layers made again from it.
+## Puts back what _keep_tiles kept, its pathing following.
 func _restore_tiles(kept: Dictionary) -> void:
 	for t: Vector2i in kept:
-		game.map.set_terrain(t, int(kept[t][0]))
-		if str(kept[t][1]) != "":
-			game.map.props[t] = kept[t][1]
-		else:
-			game.map.props.erase(t)
-	LegacyMap.fill(game.map)
+		for i in LayerRules.LAYER_NAMES.size():
+			var layer: PackedByteArray = game.map.get(LayerRules.LAYER_NAMES[i])
+			layer[game.map.index(t)] = kept[t][i]
+			game.map.set(LayerRules.LAYER_NAMES[i], layer)
+	# (_set_wooded's derive_crossings may have changed other tiles of a road run)
+	game.map.derive_crossings()
 	for t: Vector2i in kept:
 		game.world.pathing.set_solid(t, false)

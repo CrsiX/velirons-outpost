@@ -169,9 +169,10 @@ func _render(m: MapData) -> void:
 	for o in m.objects:
 		var pos := Iso.to_world(MapData.object_centre(o))
 		objs.append([pos.y, o["art"], pos, false])
-	for piece in m.village_layout:
+	for piece in m.all_buildings():
 		var kind: String = piece["kind"]
-		var pos := Building.anchor_world(piece["tile"], MapData.piece_size(kind))
+		var side := MapData.piece_size(kind)
+		var pos := Building.anchor_world(MapData.anchor_of(piece["position"], side), side)
 		var pm := PieceMaterialData.find(StringName(str(piece.get("material", "stone"))))
 		objs.append([pos.y, pm.art_name(kind), pos, piece["flip"]])
 		var data := BuildingData.find(StringName(kind))

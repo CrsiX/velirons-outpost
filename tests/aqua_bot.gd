@@ -285,7 +285,7 @@ func _test_bodies() -> void:
 	check(p.enemy_distance(lake_mid, -1, true) < Pathing.UNREACHABLE and p.enemy_distance(lake_mid) >= Pathing.UNREACHABLE, "an amphibian gets from the lake to the gates over water and road; a land enemy can't")
 	var route := p.enemy_route(lake_mid, RandomNumberGenerator.new(), -1, true)
 	var g := game.map.gates
-	check(not route.is_empty() and g.has(route[-1]) and route.all(func(t: Vector2i) -> bool: return game.map.is_road(t) or game.map.is_wet(t)), "its route keeps to water and roads and ends at a gate")
+	check(not route.is_empty() and g.has(route[-1]) and route.all(func(t: Vector2i) -> bool: return game.map.road_at(t) or game.map.is_wet(t)), "its route keeps to water and roads and ends at a gate")
 	check(p.enemy_distance(bridge, -1, true) < Pathing.UNREACHABLE and game.map.is_wet(bridge) and not game.map.is_deep(bridge), "a bridge is road and water at once, but not deep")
 	var lab := Pathing.label_water(game.map)
 	check((lab["bodies"] as Array).size() == p.bodies.size(), "the editor's labelling gives the same bodies")

@@ -130,7 +130,7 @@ func road_out(steps: int) -> Vector2i:
 	for i in steps:
 		var nxt := t
 		for n in MapData.neighbors4(t):
-			if game.map.is_road(n) and not seen.has(n) and not game.map.in_village(n):
+			if game.map.road_at(n) and not seen.has(n) and not game.map.in_village(n):
 				nxt = n
 				break
 		if nxt == t:

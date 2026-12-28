@@ -408,7 +408,7 @@ func _test_movement() -> void:
 	for y in map.size:
 		for x in map.size:
 			var t := Vector2i(x, y)
-			if forest == Vector2i(-1, -1) and map.is_forest(t) and map.building_at(t) == null and not p.is_walkable(t):
+			if forest == Vector2i(-1, -1) and map.has_blocking_tree(t) and map.building_at(t) == null and not p.is_walkable(t):
 				forest = t
 			if deep == Vector2i(-1, -1) and map.is_deep(t) and map.building_at(t) == null:
 				deep = t
@@ -421,7 +421,7 @@ func _test_movement() -> void:
 	for y in map.size:
 		for x in map.size:
 			var t := Vector2i(x, y)
-			if rock == Vector2i(-1, -1) and not map.is_passable(t) and not map.is_deep(t) and not map.is_forest(t) and map.building_at(t) == null:
+			if rock == Vector2i(-1, -1) and not map.is_passable(t) and not map.is_deep(t) and not map.has_blocking_tree(t) and map.building_at(t) == null:
 				rock = t
 	check(rock != Vector2i(-1, -1) and not p.free_open(rock), "feather boots: never over mountains or other impassable ground")
 	var e := spawn("gargoyle", Vector2(h.home()) + Vector2(2, 0))

@@ -311,7 +311,7 @@ func _map_file() -> void:
 	check(m.villages.size() == 1 and m.size == 50, "one village on a 50x50 map")
 	check(m.objects.filter(func(o: Dictionary) -> bool: return o["kind"] == "ruin").size() == 1, "one ruined watchtower")
 	check(not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] in ["unlock", "lair"]), "no unlock sites, no lairs")
-	check(m.is_passable(spec.hero_start) and m.is_passable(spec.tent_tile) and not m.is_road(spec.tent_tile), "Brenna's start and her tent are on open land by the road")
+	check(m.is_passable(spec.hero_start) and m.is_passable(spec.tent_tile) and not m.road_at(spec.tent_tile), "Brenna's start and her tent are on open land by the road")
 
 
 ## A scenario without a town hall: no hall, no research, no armoury, even
@@ -1446,7 +1446,7 @@ func _scenario_5() -> void:
 	var v := game.player_village
 	var c := v.center
 	check(sc != null and sc.error == "" and MapJson.map_name(game.map) == "The Old Fort", "scenario 5 runs on the old fort's map")
-	check(game.map.is_mountain(c + Vector2i(-4, 0)) and game.map.is_mountain(c + Vector2i(4, 0)) and game.map.is_mountain(Vector2i(4, c.y)) and game.map.is_mountain(Vector2i(game.map.size - 5, c.y)),
+	check([c + Vector2i(-4, 0), c + Vector2i(4, 0), Vector2i(4, c.y), Vector2i(game.map.size - 5, c.y)].all(func(t: Vector2i) -> bool: return game.map.level_at(t) >= 2),
 		"the fort fills a pass through a range across the map")
 	var towers: Array = sc.pieces("wall_tower").map(func(b: Building) -> Vector2i: return b.tile)
 	var north_gate: Array = sc.pieces("gate").filter(func(b: Building) -> bool: return b.tile.y < c.y)
@@ -1459,7 +1459,7 @@ func _scenario_5() -> void:
 	check(game.population.count() == 1 and game.population.civilians[0] is Merchant and game.population.civilians[0].given_name == "Pell", "only Pell lives there")
 	var inside := v.buildings().filter(func(b: Building) -> bool: return (b.kind == "barracks" or b.kind == "training") and v.rect.has_point(b.tile))
 	check(inside.size() == 3 and inside.all(func(b: Building) -> bool: return b.complete and (b as MilitaryPost).units().is_empty()), "two barracks and training grounds inside, empty")
-	check(game.map.decor.get(c + Vector2i(-2, -1), "") == "well_dry" and game.world.is_tree(c + Vector2i(-3, 0)), "a dried-up well and one dead tree inside")
+	check(game.map.decoration_at(c + Vector2i(-2, -1)) == DecorationData.find(&"dry_well") and game.world.is_tree(c + Vector2i(-3, 0)), "a dried-up well and one dead tree inside")
 	check(v.huts().all(func(h: Building) -> bool: return game.world.pathing.is_walkable(h.tile + Vector2i(1, 0)) and v.huts().all(func(o: Building) -> bool: return o == h or Vector2(o.tile).distance_to(Vector2(h.tile)) >= 2.0)),
 		"the huts a tile apart, and a tile clear of the mountains")
 	check(sc.farms().is_empty(), "no farm")
@@ -1468,7 +1468,11 @@ func _scenario_5() -> void:
 	check(game.map.land_spawns().size() == 6 and north.size() == 3, "six roads in, three from each side (%d, %d north)" % [game.map.land_spawns().size(), north.size()])
 	var camps := game.world.map_objects.filter(func(o: Node) -> bool: return o is MonsterCamp)
 	check(not camps.is_empty() and camps.all(func(o: MonsterCamp) -> bool: return o.tile.y < c.y), "the monster camps are all in the north")
-	check(["oak", "pine"].has(game.map.zone(Vector2i(c.x, 8))) and ["meadow", "steppe"].has(game.map.zone(Vector2i(c.x + 6, game.map.size - 8))), "forest to the north, meadow and steppe to the south")
+	var meadow := PlantData.find(&"meadow")
+	var woods := MapData.rect_tiles(Rect2i(c.x - 3, 6, 7, 5))
+	var forest := woods.any(game.map.has_tree) and not woods.any(func(t: Vector2i) -> bool: return game.map.plant_at(t) == meadow)
+	var south := Vector2i(c.x + 6, game.map.size - 8)
+	check(forest and (game.map.plant_at(south) == meadow or game.map.ground_at(south) == GroundData.find(&"sand")), "forest to the north, meadow and steppe to the south")
 	check(v.construction.placement_error("watchtower", c + Vector2i(3, 0), true) == "", "buildings may go inside the fort")
 	check(game.population.retire_error(game.population.civilians[0]) != "", "Pell can't retire")
 	check(game.hero.level == sc.spec.hero_level - 1 and not sc.spec.hero_revives, "Brenna at the scenario's level (%d), no revive" % sc.spec.hero_level)
@@ -1974,7 +1978,7 @@ func _scenario_8() -> void:
 	check(game.is_unlocked("apprentice") and game.is_unlocked("summoner") and game.is_unlocked("acolyte"), "the band's kinds are unlocked")
 	var crypts := sc.lairs()
 	check(crypts.size() == 3 and crypts.all(func(o: Node) -> bool: return str((o as MonsterLair).data["art"]).begins_with("lair_crypt") and not (o as MonsterLair).awake), "three crypts, asleep")
-	check(crypts.all(func(o: Node) -> bool: return game.map.is_road((o as MonsterLair).door())), "their doors on the roads")
+	check(crypts.all(func(o: Node) -> bool: return game.map.road_at((o as MonsterLair).door())), "their doors on the roads")
 	check([1, 4, 7] == crypts.map(func(o: Node) -> int: return (o as MonsterLair).wake_wave), "they wake at waves 1, 4 and 7")
 	var camps: Array = sc.spec._legion_camps(sc)
 	check(camps.size() == 2 and camps.all(func(o: MonsterCamp) -> bool: return o.art() == "legion_camp" and o.alive().all(func(e: Enemy) -> bool: return e.kind.begins_with("legion_"))), "two Legion camps at the court's gates")
@@ -2307,7 +2311,7 @@ func _s9_routes_repeat() -> void:
 	for y in n:
 		for x in n:
 			var t := Vector2i(x, y)
-			if not game.map.is_road(t):
+			if not game.map.road_at(t):
 				continue
 			var seen := {}
 			for s in 8:
@@ -2383,7 +2387,7 @@ func _s9_rescued() -> void:
 	check(_s9_scenery() >= 10, "the harbour's scenery stands past the intro (%d pieces)" % _s9_scenery())
 	_s9_routes_repeat()
 	var bridge: Array[Vector2i] = []
-	for t: Vector2i in game.map.crossings:
+	for t in game.map.all_tiles():
 		if game.map.is_bridge(t) and Vector2(t).distance_to(Vector2(ab.tile)) < 13.0:
 			bridge.append(t)
 	check(bridge.size() >= 3 and bridge.all(func(t: Vector2i) -> bool: return t.y == bridge[0].y),
@@ -2515,7 +2519,7 @@ func _s9_rescued() -> void:
 	check(is_instance_valid(p.held_by) and (p.held_by as Enemy).targetable(), "and now its arm can be cut")
 	check(_s9_scenery() >= 10, "the harbour's scenery stands past the octopus's scene (%d pieces)" % _s9_scenery())
 	await wait(3.0)
-	check(p != null and not p.dead and game.map.get_terrain(p.current_tile()) == MapData.Terrain.SHALLOW, "he is held in the shallows")
+	check(p != null and not p.dead and game.map.is_shallow_water(p.current_tile()), "he is held in the shallows")
 	var post: Building = sc.towers()[0]
 	var near := MilitaryBehavior.enemies_near(post, 200.0)
 	check(not near.is_empty() and near[0].kind == "octopus_arm" and (near[0].behavior as ArmBehavior).holding and p.held_by == near[0],
@@ -2536,7 +2540,7 @@ func _s9_rescued() -> void:
 	check(await wait_until(func() -> bool: return is_instance_valid(p.held_by) and p.held_by.get_instance_id() != first_id, 5.0)
 		and ob.hold_left(p) > _s9().RESCUE_HOLD - 2.0, "an arm catches him again on its own: a new %d s (%.0f s)" % [int(_s9().RESCUE_HOLD), ob.hold_left(p)])
 	await wait(3.0)
-	check(not p.dead and is_instance_valid(p.held_by) and game.map.get_terrain(p.current_tile()) == MapData.Terrain.SHALLOW and int(sc.mark.get("catches", 1)) == 2,
+	check(not p.dead and is_instance_valid(p.held_by) and game.map.is_shallow_water(p.current_tile()) and int(sc.mark.get("catches", 1)) == 2,
 		"held in the shallows, not dragged under (catches %d)" % int(sc.mark.get("catches", 1)))
 	cut_arms.call()
 	check(await wait_until(func() -> bool: return sc.mark.has("fleeing") or is_instance_valid(p.held_by), 3.0) and not p.dead, "cut free again: he runs for the church")
@@ -3097,9 +3101,9 @@ func _scenario_11() -> void:
 	for y in game.map.size:
 		for x in game.map.size:
 			var tt := Vector2i(x, y)
-			if game.map.zone(tt) == "city":
+			if game.map.ground_at(tt) == GroundData.find(&"cobbles"):
 				city += 1
-				if game.map.is_mountain(tt) and str(game.map.props.get(tt, "")).begins_with("house"):
+				if game.map.structure_at(tt) in [StructureData.find(&"house"), StructureData.find(&"ruined_house")]:
 					houses += 1
 			if game.map.is_passable(tt) and game.map.ground_at(tt).fertility > 0.0:
 				farmable += 1
