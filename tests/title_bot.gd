@@ -83,10 +83,7 @@ func _run() -> void:
 	await frames(2)
 	check(Engine.time_scale == 1.0 and not Sfx.muted, "leaving the title screen: normal speed and sound again")
 	await _start_screen()
-	print("CHECKS %d  FAILURES %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(0 if failures.is_empty() else 1)
+	finish()
 
 
 ## The start screen (docs/ui-design.md §2a): free play's game is made under

@@ -99,9 +99,10 @@ func _ready() -> void:
 
 func check(cond: bool, msg: String) -> void:
 	checks += 1
-	print(("  ok   " if cond else "  FAIL ") + "[%s] %s" % [role, msg])
+	var line := "[%s] %s" % [role, msg]
+	print(("  ok   " if cond else "  FAIL ") + line)
 	if not cond:
-		failures.append(msg)
+		failures.append(line)
 
 
 func wait_until(cond: Callable, timeout: float = TIMEOUT) -> bool:
@@ -118,11 +119,8 @@ func seconds(s: float) -> void:
 
 
 func _finish() -> void:
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - [%s] %s" % [role, f])
+	BotBase.end_bot(get_tree(), checks, failures)
 	Net.leave()
-	get_tree().quit(1 if failures.size() > 0 else 0)
 
 
 ## In the lobby: its difficulty is `want`, the player's own is untouched.

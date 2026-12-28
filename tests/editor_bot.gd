@@ -47,10 +47,7 @@ func _run() -> void:
 	MapPicker.pretend_web = false
 	Settings.editor_session = {}
 	Settings.custom_map = null
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 func _title_button() -> void:

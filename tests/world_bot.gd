@@ -15,11 +15,7 @@ func _run() -> void:
 	await _test_game()
 	await _test_explore_moves()
 	await _test_map_choice()
-	Engine.time_scale = 1.0
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 # --- the generator ----------------------------------------------------------------------------

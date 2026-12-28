@@ -60,11 +60,7 @@ func _run() -> void:
 	await _test_effect_dice()
 	await _test_replication()
 	await _test_camp_guards()
-	Engine.time_scale = 1.0
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 ## An enemy of `kind` at `at`. `walk`: it walks the roads from there to the

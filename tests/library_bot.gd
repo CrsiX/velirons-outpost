@@ -14,11 +14,7 @@ func _run() -> void:
 	await _in_game()
 	await _title()
 	await _first_open()
-	Engine.time_scale = 1.0
-	print("CHECKS %d  FAILURES %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(0 if failures.is_empty() else 1)
+	finish()
 
 
 ## An art name that doesn't exist is reported by name at every lookup (never

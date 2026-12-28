@@ -42,11 +42,7 @@ func _run() -> void:
 	await frames(3)
 	await _test_shared_vision()
 	await _test_swift_aid()
-	Engine.time_scale = 1.0
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 ## Researched at once (for the effect tests): what _finish does, without the wait.

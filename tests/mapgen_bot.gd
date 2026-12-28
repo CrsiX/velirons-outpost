@@ -42,10 +42,7 @@ func _run() -> void:
 	_test_pathing()
 	_test_sizes()
 	_sweep()
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 # --- the generator's building blocks ------------------------------------------------------------

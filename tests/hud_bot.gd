@@ -39,11 +39,7 @@ func _run() -> void:
 	await _test_map()
 	await _test_people()
 	await _test_hud_extras()
-	Engine.time_scale = 1.0
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 ## A HUD in the tree but not yet set up (the title backdrop makes its game

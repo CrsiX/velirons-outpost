@@ -10,10 +10,7 @@ func _run() -> void:
 	for dir: String in ["res://tools", "res://tests"]:
 		var found := _compile(dir)
 		check(found > 0, "%s has scripts (%d)" % [dir, found])
-	print("CHECKS %d  FAILURES %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(0 if failures.is_empty() else 1)
+	finish()
 
 
 ## Loads every script under `dir` (Godot logs what is wrong in one that doesn't

@@ -12,12 +12,7 @@ extends "res://tests/bot_base.gd"
 func _run() -> void:
 	await _single()
 	await _villages()
-	Engine.time_scale = 1.0
-	get_tree().paused = false
-	print("CHECKS %d  FAILURES %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(0 if failures.is_empty() else 1)
+	finish()
 
 
 func _key(code: Key) -> InputEventKey:

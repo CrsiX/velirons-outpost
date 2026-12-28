@@ -113,11 +113,7 @@ func _run() -> void:
 	await _test_holy()
 	await _test_death_priest()
 	await _test_shield_branches()
-	Engine.time_scale = 1.0
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 # --- config ------------------------------------------------------------------------------

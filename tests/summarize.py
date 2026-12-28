@@ -30,8 +30,8 @@ from collections import Counter, defaultdict
 
 # "  ok   the hero heals" / "  FAIL the hero heals"
 CHECK_RE = re.compile(r"^  (ok  |FAIL) (.*)$")
-# Both spellings are in use: "CHECKS: 12  FAILURES: 0" and without the colons.
-COUNT_RE = re.compile(r"^CHECKS:?\s+(\d+)\s+FAILURES:?\s+(\d+)")
+# "CHECKS: 12  FAILURES: 0", as bot_base.gd's end_bot() prints it.
+COUNT_RE = re.compile(r"^CHECKS: (\d+)  FAILURES: (\d+)$")
 ERROR_RE = re.compile(r"^(?:USER )?(SCRIPT ERROR|ERROR):\s*(.*)$")
 WARNING_RE = re.compile(r"^(?:USER )?WARNING:\s*(.*)$")
 AT_RE = re.compile(r"^\s+at: (.*)$")

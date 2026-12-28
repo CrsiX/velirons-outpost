@@ -38,11 +38,7 @@ func _run() -> void:
 	await _test_fog()
 	await _test_safe_walls()
 	await _test_rats_give_up()
-	Engine.time_scale = 1.0
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 ## A rat (or `kind`) standing on `at`, walking the road from there.

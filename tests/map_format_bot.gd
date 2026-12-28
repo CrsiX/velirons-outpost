@@ -45,10 +45,7 @@ func _run() -> void:
 	_village_bounds(two)
 	await _play_ownerless(MapJson.read(MapJson.write(two))["map"])
 	Settings.custom_map = null
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 func _generated(spec: Array) -> MapData:

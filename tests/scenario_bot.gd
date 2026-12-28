@@ -84,11 +84,7 @@ func _run() -> void:
 	if only.is_empty() or "1" in only or "title" in only:
 		await _title()
 	Settings.difficulty = diff
-	Engine.time_scale = 1.0
-	print("CHECKS %d  FAILURES %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(0 if failures.is_empty() else 1)
+	finish()
 
 
 func cmd(type: String, args: Dictionary = {}) -> Dictionary:

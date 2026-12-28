@@ -1,13 +1,24 @@
 extends Node
 ## Shared harness of the headless test bots (tests/*_bot.gd): each one runs
-## `_run()`, calls check() for every expectation and finishes with the
-## CHECKS / FAILURES line and exit code 0 when everything passed. A script error
-## ends the bot at once, as a failure (ScriptErrorWatch). It runs on an empty
-## user:// of its own (ThrowawayUserDir).
+## `_run()`, calls check() for every expectation and ends with finish(). A script
+## error ends the bot at once, as a failure (ScriptErrorWatch). It runs on an
+## empty user:// of its own (ThrowawayUserDir).
 
 var failures: Array[String] = []
 var checks := 0
 var game: Game
+
+
+## Ends a bot: normal speed, not paused, the CHECKS / FAILURES line (read by
+## tests/summarize.py) with every failure below it, and exit code 0 when
+## everything passed, else 1. Static for net_bot, which isn't a bot_base.
+static func end_bot(tree: SceneTree, check_count: int, failed: Array[String]) -> void:
+	Engine.time_scale = 1.0
+	tree.paused = false
+	print("CHECKS: %d  FAILURES: %d" % [check_count, failed.size()])
+	for f in failed:
+		print("  - " + f)
+	tree.quit(0 if failed.is_empty() else 1)
 
 
 func _ready() -> void:
@@ -15,6 +26,11 @@ func _ready() -> void:
 	if not ThrowawayUserDir.use(get_tree()):
 		return
 	call_deferred("_run")
+
+
+## The last call of every `_run()`.
+func finish() -> void:
+	end_bot(get_tree(), checks, failures)
 
 
 func check(cond: bool, msg: String) -> void:
@@ -203,15 +219,12 @@ func banner_flags(vs: Array[Village]) -> Dictionary:
 
 func _on_script_error() -> void:
 	check(false, "a script error ends the bot here")
-	print("CHECKS %d  FAILURES %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1)
+	finish()
 
 
 ## Calls `on_first` once, on the main thread, after the first script error while
 ## it is added (OS.add_logger). An error stops the function it happens in: a bot's
-## _run() would never reach its quit() and the bot would idle until its timeout.
+## _run() would never reach its finish() and the bot would idle until its timeout.
 class ScriptErrorWatch extends Logger:
 	var _on_first: Callable
 	var _reported := false

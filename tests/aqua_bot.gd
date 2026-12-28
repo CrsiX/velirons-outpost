@@ -29,7 +29,7 @@ func _run() -> void:
 	var m := _make_map()
 	check(m != null, "a map with a lake next to the village and a river with a bridge")
 	if m == null:
-		_finish()
+		finish()
 		return
 	_test_map_files(m)
 	game = load("res://scenes/main.tscn").instantiate()
@@ -59,15 +59,7 @@ func _run() -> void:
 	await _test_waves()
 	Engine.time_scale = 1.0
 	_test_generator()
-	_finish()
-
-
-func _finish() -> void:
-	Engine.time_scale = 1.0
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 # --- the map ------------------------------------------------------------------------------------

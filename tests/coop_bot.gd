@@ -18,11 +18,7 @@ func _run() -> void:
 	await _test_villages()
 	await _test_help()
 	_test_enemy_notes()
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	Engine.time_scale = 1.0
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 # --- join addresses --------------------------------------------------------------------------

@@ -37,7 +37,7 @@ func _run() -> void:
 	Engine.time_scale = 8.0
 	_test_placing()
 	if m == null:
-		_finish()
+		finish()
 		return
 	await _test_trader()
 	_test_buying()
@@ -55,15 +55,7 @@ func _run() -> void:
 	game.queue_free()
 	await frames(3)
 	await _test_order_book()
-	_finish()
-
-
-func _finish() -> void:
-	Engine.time_scale = 1.0
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 func _test_config() -> void:

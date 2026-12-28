@@ -1748,11 +1748,7 @@ func _run() -> void:
 	var changed := data_changed()
 	check(changed.is_empty(), "every data resource is unchanged after a game %s" % str(changed))
 
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	Engine.time_scale = 1.0
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 ## The tables of kinds (DataTable): every folder of data/ that is one is in

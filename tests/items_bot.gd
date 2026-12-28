@@ -36,10 +36,7 @@ func _run() -> void:
 	await _test_sources()
 	await _test_relics()
 	await _test_save()
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 func spawn(kind: String, at: Vector2, hp_scale: float = 50.0, walk := false) -> Enemy:

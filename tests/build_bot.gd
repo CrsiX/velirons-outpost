@@ -44,10 +44,7 @@ func _run() -> void:
 	await _game_over_toggle()
 	_barrier_parts()
 	Layout.touch = false
-	print("CHECKS %d  FAILURES %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(0 if failures.is_empty() else 1)
+	finish()
 
 
 ## Every kind's script_class loads and extends Building, and its building is of that kind's class.

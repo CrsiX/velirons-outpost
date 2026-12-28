@@ -64,11 +64,7 @@ func _run() -> void:
 	_test_save()
 	_test_stats()
 	await _test_stand_lost()
-	Engine.time_scale = 1.0
-	print("CHECKS: %d  FAILURES: %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(1 if failures.size() > 0 else 0)
+	finish()
 
 
 # --- helpers --------------------------------------------------------------------------------------

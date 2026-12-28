@@ -79,11 +79,7 @@ func _run() -> void:
 	await _title()
 	check(Settings.difficulty == Settings.Difficulty.HARD, "the player's difficulty is back once the tutorial game is gone")
 	Settings.difficulty = diff
-	Engine.time_scale = 1.0
-	print("CHECKS %d  FAILURES %d" % [checks, failures.size()])
-	for f in failures:
-		print("  - " + f)
-	get_tree().quit(0 if failures.is_empty() else 1)
+	finish()
 
 
 func _new_game() -> void:
