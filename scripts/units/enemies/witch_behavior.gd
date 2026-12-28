@@ -111,15 +111,21 @@ func _choose_target(enemy: Enemy) -> Node:
 		return attacker
 	var best: Node = null
 	var best_d := INF
-	var candidates: Array = []
-	candidates.append_array(enemy.game.world.towers())
-	candidates.append_array(enemy.get_tree().get_nodes_in_group(Groups.FIELD_UNITS))
-	candidates.append_array(enemy.get_tree().get_nodes_in_group(Groups.VILLAGERS))
-	for t in candidates:
-		if not _valid(t) or is_ignoring(t, enemy) or _unseen(enemy, t):
-			continue
-		var d := _target_grid(t).distance_to(enemy.grid_pos)
-		if d <= reach and d < best_d:
+	var tree := enemy.get_tree()
+	for list: Array in [
+		enemy.game.world.buildings,
+		tree.get_nodes_in_group(Groups.FIELD_UNITS),
+		tree.get_nodes_in_group(Groups.VILLAGERS),
+	]:
+		for t: Node in list:
+			if t is Building and not t is Tower:
+				continue
+			# Every frame: the distance first, it is the cheapest check.
+			var d := _target_grid(t).distance_to(enemy.grid_pos)
+			if d > reach or d >= best_d:
+				continue
+			if not _valid(t) or is_ignoring(t, enemy) or _unseen(enemy, t):
+				continue
 			best_d = d
 			best = t
 	return best

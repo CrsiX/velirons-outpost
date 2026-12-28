@@ -79,13 +79,18 @@ func _start(enemy: Enemy) -> void:
 
 func _tick_arms(enemy: Enemy, delta: float) -> void:
 	var up := enemy.water.state == EnemyWater.Dive.UP
-	var folk: Array[Node] = []
-	if up:
-		folk = people(enemy.game, true)
 	var taken := {}
+	# Whether an arm may still find someone this frame: one is free to reach, and
+	# none has looked in vain (whoever an arm finds only ever leaves less to find).
+	var search := false
 	for a in arms:
 		if a.is_out():
 			taken[a.target] = true
+		elif up and a.state == Arm.IDLE and a.cd <= delta:
+			search = true
+	var folk: Array[Node] = []
+	if search:
+		folk = people(enemy.game, true)
 	for p in folk:
 		if is_instance_valid(p.held_by) or (p is Unit and (p as Unit).immovable()):
 			taken[p] = true  # (another octopus holds it already; heavy boots: it can't)
@@ -101,13 +106,15 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 					home_village(enemy).events.debug("%s grows its arm back" % enemy.label())
 			Arm.IDLE:
 				a.cd -= delta
-				if up and a.cd <= 0.0 and not is_instance_valid(focus):
+				if search and a.cd <= 0.0 and not is_instance_valid(focus):
 					var t := nearest_within(enemy, folk, _octo(enemy).arm_range, taken)
 					if t == null:
 						t = _building_in_reach(enemy, taken)
 					if t != null:
 						taken[t] = true
 						_reach(enemy, a, t)
+					else:
+						search = false
 			Arm.REACH:
 				var t: Variant = a.target
 				var arm_reach := _octo(enemy).arm_range + 1.0
@@ -167,6 +174,9 @@ func _building_in_reach(enemy: Enemy, taken: Dictionary) -> Node:
 	var best: Node = null
 	var best_d := _octo(enemy).arm_range
 	for b in enemy.game.world.buildings:
+		# Too far for any of its tiles, however they lie round its anchor.
+		if Vector2(b.tile).distance_to(enemy.grid_pos) - b.size > best_d:
+			continue
 		if b is Hut or taken.has(b) or not b.can_be_hurt():
 			continue
 		var d := _target_pos(enemy, b).distance_to(enemy.grid_pos)
