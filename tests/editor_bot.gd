@@ -1043,6 +1043,11 @@ func _panels() -> void:
 	var c0 := (sb[0].get_theme_stylebox("normal") as StyleBoxFlat).bg_color
 	var c1 := (sb[1].get_theme_stylebox("normal") as StyleBoxFlat).bg_color
 	check(c0 != c1 and sb[2].get_theme_color("font_color").is_equal_approx(EditorToolsPanel.slice_color(2).lightened(0.45)), "each in its village colour")
+	var slice_box := sb[0].get_theme_stylebox("normal")
+	ui.set_tool("slice")
+	var again := _buttons(ui.tools_panel.options).filter(
+			func(b: Button) -> bool: return b.tooltip_text.begins_with("Slice"))
+	check((again[0] as Button).get_theme_stylebox("normal") == slice_box, "showing them again makes no new style boxes")
 	ui.set_tool("file")
 
 

@@ -1,8 +1,8 @@
 class_name UiTheme
 extends RefCounted
-## The colours code needs for states (good / bad, ...) and a style-box maker for
-## the boxes still built in code. The theme itself (dark iron and leather) is the
-## project theme, ui/common/outpost_theme.tres (gui/theme/custom).
+## The colours code needs for states (good / bad, ...) and the theme's boxes in
+## colours from the data (`tint`). The theme itself (dark iron and leather) is
+## the project theme, ui/common/outpost_theme.tres (gui/theme/custom).
 
 const INK := Color("15110d")
 const TEXT := Color("efe3c8")
@@ -39,18 +39,24 @@ const DRAIN := Color("e05050")
 ## What an enemy is busy with (a legion captain searching for the relic).
 const SEARCH := Color("e0d4b8")
 
+# The boxes `tint` has made: [variation, state, background, border] -> box.
+static var _tinted: Dictionary[Array, StyleBoxFlat] = {}
 
-static func box(bg: Color, border: Color, border_w: int = 2, radius: int = 8, pad: int = 8) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(border_w)
-	sb.set_corner_radius_all(radius)
-	sb.set_content_margin_all(pad)
-	sb.shadow_color = Color(0, 0, 0, 0.35)
-	sb.shadow_size = 4
-	sb.shadow_offset = Vector2(0, 2)
-	return sb
+
+## Shows `b`'s `state` box, as its theme variation shapes it, in a colour that
+## comes from the data: the background `bg` and, unless it is transparent, the
+## border `border` (else the theme's). The variation itself has a box for that
+## state. Each colour's box is made once and shared.
+static func tint(b: Button, state: StringName, bg: Color, border := Color.TRANSPARENT) -> void:
+	var key := [b.theme_type_variation, state, bg, border]
+	if not _tinted.has(key):
+		var themed := ThemeDB.get_project_theme().get_stylebox(state, b.theme_type_variation)
+		var sb := themed.duplicate() as StyleBoxFlat
+		sb.bg_color = bg
+		if border != Color.TRANSPARENT:
+			sb.border_color = border
+		_tinted[key] = sb
+	b.add_theme_stylebox_override(state, _tinted[key])
 
 
 ## Selection is a state that comes and goes: the theme's `SelectedButton` look

@@ -259,11 +259,12 @@ func _slice_choices(current: int) -> void:
 			if int(editor.map.villages[i].get("slice", -1)) == s:
 				vi = i
 		b.tooltip_text = "Slice %d%s" % [s + 1, (": village %d's area" % (vi + 1)) if vi >= 0 else ""]
-		# (the colours are the slices' own, from the data: set here)
+		# The colours are the slices' own, from the data; the theme has the boxes' shape.
 		var col := slice_color(s)
 		var on := s == current
-		b.add_theme_stylebox_override("normal", UiTheme.box(col.darkened(0.35 if on else 0.62), UiTheme.GOLD if on else col.darkened(0.15), 3 if on else 2, 8, 8))
-		b.add_theme_stylebox_override("hover", UiTheme.box(col.darkened(0.45), col, 2, 8, 8))
+		b.theme_type_variation = &"SliceButtonPicked" if on else &"SliceButton"
+		UiTheme.tint(b, &"normal", col.darkened(0.35 if on else 0.62), UiTheme.GOLD if on else col.darkened(0.15))
+		UiTheme.tint(b, &"hover", col.darkened(0.45), col)
 		b.add_theme_color_override("font_color", Color.WHITE if on else col.lightened(0.45))
 
 

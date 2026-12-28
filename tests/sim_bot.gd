@@ -34,6 +34,12 @@ func _test_title() -> void:
 	check(Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).encloses(mp.get_global_rect()), "the multiplayer page fits the screen")
 	await tap(center(mp.join_page.identity.swatches[3]))
 	check(Settings.player_color == 3, "picking a colour")
+	var swatch := mp.join_page.identity.swatches[3]
+	var swatch_box := swatch.get_theme_stylebox("normal") as StyleBoxFlat
+	check(swatch_box.bg_color == Config.VILLAGE_COLORS[3] and swatch_box.border_color == Color.WHITE,
+			"the picked colour's swatch has a white border")
+	mp.join_page.identity.refresh_swatches()
+	check(swatch.get_theme_stylebox("normal") == swatch_box, "a refresh makes no new style boxes for the swatches")
 	await tap(center(mp.join_page.back_button))
 	check(title.singleplayer_button.is_visible_in_tree() and not mp.is_visible_in_tree() and not Net.is_online(), "Back returns to the main menu")
 	await tap(center(title.singleplayer_button))

@@ -22,8 +22,8 @@ editor, and change without reading the rest. It used to be built in code, which 
 invisible outside a running game, left nothing to tweak in the inspector, and grew `hud.gd` into
 one file that owned every panel. What stays code is drawing that follows the view or the data (the
 tactical map, the campaign route, the research tree's lines, the statistics graph, the tutorial's
-highlight) and the few style boxes made from data (`UiTheme.box`: a village's colour swatch, the
-map editor's slices).
+highlight) and the colours that come from data (`UiTheme.tint`: a village's colour swatch, the map
+editor's slices; the boxes' shape is the theme's).
 
 - **A project theme resource with type variations** instead of a theme built at run time: scenes
   only look right in the editor if the editor can see the theme, and a variation set in the
@@ -79,8 +79,9 @@ map editor's slices).
   Control and the editor see it without a `theme =` anywhere. Its type variations name the looks that
   recur (buttons for go-ahead / leave / selected, gold headings, muted hints, dialog and card panels)
   so a scene picks one in the inspector instead of setting sizes and colours. `UiTheme`
-  (`ui/common/ui_theme.gd`) keeps the colours code needs for states and `box()` for the one-off
-  style boxes still built in code; its `style_*` helpers set a variation (or, for selection, the
+  (`ui/common/ui_theme.gd`) keeps the colours code needs for states and `tint()`, which
+  shows a variation's box in a colour from the data (each colour's box is made once and shared, as
+  a lobby change refreshes every swatch); `style_selected` sets the selected look (the
   theme's `SelectedButton` box as an override, so it doesn't clobber another variation).
 
 ## 2. Title screen (`title.tscn`, `title_backdrop.gd`)
