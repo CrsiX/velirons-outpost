@@ -31,6 +31,7 @@ func _run() -> void:
 	game.economy.add("gold", 5000)
 	game.economy.add("materials", 2000)
 	Engine.time_scale = 6.0
+	_test_unknown_names()
 	_test_conditions()
 	await _test_dialog()
 	await _test_research()
@@ -74,6 +75,17 @@ func _test_config() -> void:
 		and AdvancementData.is_field(&"camouflage") and not AdvancementData.is_field(&"no_such") and not blank.has_effect(&"walk") and AdvancementData.find(&"quick_feet").has_effect(&"walk"),
 		"effects are read by field name: shares summed, the rest set or not")
 	_test_tree_rules()
+
+
+## A misspelt effect name is reported, not a silent 0 (nor a script error).
+func _test_unknown_names() -> void:
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	var share := r.bonus(&"no_such")
+	var found := r.first_with(&"no_such")
+	OS.remove_logger(errors)
+	check(share == 0.0 and found == null and errors.seen.size() == 2,
+			"an unknown effect name is reported and gives nothing (%s)" % str(errors.seen))
 
 
 ## The tree's rules (docs/advancements-design.md §8.2), so every category's tree can be drawn.

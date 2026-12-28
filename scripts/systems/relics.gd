@@ -88,9 +88,12 @@ static func has_relic(v: Village, id: StringName) -> bool:
 
 
 ## The sum of effect `effect` (a RelicData effect field) over `v`'s
-## village-wide relics, each kind once.
+## village-wide relics, each kind once. A name that is no effect is reported and
+## gives 0.
 static func bonus(v: Village, effect: StringName) -> float:
-	assert(RelicData.is_effect(effect), "no relic effect %s" % effect)
+	if not RelicData.is_effect(effect):
+		push_error("Relics: no relic effect \"%s\"" % effect)
+		return 0.0
 	var sum := 0.0
 	var seen := {}
 	for id in v.relics:
@@ -104,8 +107,11 @@ static func bonus(v: Village, effect: StringName) -> float:
 
 ## The sum of map-wide effect `effect` (a RelicData effect field) over the
 ## map-wide relics any standing village has, each kind once however many have it.
+## A name that is no effect is reported and gives 0.
 static func map_bonus(game: Game, effect: StringName) -> float:
-	assert(RelicData.is_effect(effect), "no relic effect %s" % effect)
+	if not RelicData.is_effect(effect):
+		push_error("Relics: no relic effect \"%s\"" % effect)
+		return 0.0
 	if game == null:
 		return 0.0
 	var sum := 0.0

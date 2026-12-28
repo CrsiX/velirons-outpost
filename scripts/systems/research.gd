@@ -40,9 +40,12 @@ func has(id: StringName) -> bool:
 
 
 ## The sum of share `effect` (an AdvancementData effect field: "food",
-## "drill"...) over what was researched.
+## "drill"...) over what was researched. A name that is no share is reported and
+## gives 0.
 func bonus(effect: StringName) -> float:
-	assert(AdvancementData.is_effect(effect), "no advancement share %s" % effect)
+	if not AdvancementData.is_effect(effect):
+		push_error("Research: no advancement share \"%s\"" % effect)
+		return 0.0
 	var sum := 0.0
 	for a in researched():
 		sum += float(a.get(effect))
@@ -50,9 +53,11 @@ func bonus(effect: StringName) -> float:
 
 
 ## The first researched advancement that has effect `effect` (an AdvancementData
-## field set), else null.
+## field set), else null. A name that is no field is reported and gives null.
 func first_with(effect: StringName) -> AdvancementData:
-	assert(AdvancementData.is_field(effect), "no advancement effect %s" % effect)
+	if not AdvancementData.is_field(effect):
+		push_error("Research: no advancement effect \"%s\"" % effect)
+		return null
 	for a in researched():
 		if a.has_effect(effect):
 			return a

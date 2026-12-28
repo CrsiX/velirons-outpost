@@ -669,6 +669,12 @@ func _test_relics() -> void:
 	v.relics.assign(["stormglass", "peace_ribbon"])
 	check(is_equal_approx(Relics.dive_time(game, 6.0), 6.0 * (1.0 - RelicData.find(&"stormglass").dive)), "stormglass: a hurt water monster's dive is shorter")
 	check(is_equal_approx(Relics.map_bonus(game, "help_tax"), RelicData.find(&"peace_ribbon").help_tax), "peace ribbon: the help tax is lower")
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	var unknown := v.relic_bonus(&"no_such") + Relics.map_bonus(game, &"no_such")
+	OS.remove_logger(errors)
+	check(unknown == 0.0 and errors.seen.size() == 2,
+			"an unknown relic effect name is reported and gives nothing (%s)" % str(errors.seen))
 	v.relics.clear()
 	# A full armoury: looters leave it, and one brought home waits by the hall.
 	var full: Array[String] = []
