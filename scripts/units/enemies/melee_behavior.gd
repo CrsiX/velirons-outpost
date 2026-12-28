@@ -8,7 +8,8 @@ extends EnemyBehavior
 
 var _attack_timer := 0.0
 var _scan_timer := 0.0
-var _foe: Node = null  # a melee defender
+## A melee defender, or a villager in reach.
+var _foe: Unit = null
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
@@ -18,14 +19,15 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	_scan_timer -= delta
 	if _scan_timer <= 0.0:
 		_scan_timer = Config.MELEE_SCAN_EVERY
-		var before = _foe
+		# A Variant: it may be freed by now.
+		var before: Variant = _foe
 		_foe = null
-		for node in enemy.get_tree().get_nodes_in_group(Groups.MELEE_DEFENDERS):
+		for node: Unit in enemy.get_tree().get_nodes_in_group(Groups.MELEE_DEFENDERS):
 			if not node.dead and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE:
 				_foe = node
 				break
 		if _foe == null:  # villagers in reach get hit too (they flee)
-			for node in enemy.get_tree().get_nodes_in_group(Groups.VILLAGERS):
+			for node: Unit in enemy.get_tree().get_nodes_in_group(Groups.VILLAGERS):
 				if (
 						node.is_exposed() and not _unseen(enemy, node)
 						and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE
@@ -47,11 +49,11 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		cleave(enemy, _foe)
 		_hit(enemy, _foe)
 		# A flyer out of a ground fighter's reach still gets hit back.
-		if enemy.flies() and is_instance_valid(_foe) and not _foe.dead and _foe.has_method("counter_strike"):
+		if enemy.flies() and is_instance_valid(_foe) and not _foe.dead:
 			_foe.counter_strike(enemy)
 	return true
 
 
 ## One blow at `foe` (a vampire drains from it, see VampireBehavior).
-func _hit(enemy: Enemy, foe: Node) -> void:
+func _hit(enemy: Enemy, foe: Unit) -> void:
 	enemy.blow(foe, enemy.hit_damage())

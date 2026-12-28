@@ -197,7 +197,7 @@ func _dist(enemy: Enemy, n: Node) -> float:
 		var b := n as Building
 		var o := b.tile - Vector2i((b.size - 1) / 2, (b.size - 1) / 2)
 		return Hero.rect_distance(Rect2i(o, Vector2i(b.size, b.size)), enemy.grid_pos)
-	return (n as Node2D).get("grid_pos").distance_to(enemy.grid_pos)
+	return (n as Unit).grid_pos.distance_to(enemy.grid_pos)
 
 
 ## Within `reach` of `n` (of a building's footprint from the tile next to it,
@@ -207,7 +207,7 @@ func _in_reach(enemy: Enemy, n: Node, reach: float) -> bool:
 
 
 func _where(n: Node) -> Vector2:
-	return Vector2((n as Building).tile) if n is Building else n.get("grid_pos")
+	return Vector2((n as Building).tile) if n is Building else (n as Unit).grid_pos
 
 
 ## One blow at `n`: a building takes damage x siege.
@@ -229,12 +229,8 @@ func _can_hit(n: Variant) -> bool:
 	if n is Building:
 		var b := n as Building
 		return b.can_be_hurt() and not (b is Hut)
-	var node := n as Node
-	return not node.get("dead") and not _sheltered(node)
-
-
-static func _flies(n: Node) -> bool:
-	return n.has_method("flies") and n.flies()
+	var u := n as Unit
+	return not u.dead and not _sheltered(u)
 
 
 ## Passing by: a ready blow goes at `target` if it is in reach, else at one of
@@ -247,25 +243,25 @@ func _swing_by(enemy: Enemy, target: Node, spec: WrathwoodData) -> void:
 		_hit(enemy, target, spec)
 		return
 	for node in _ours(enemy):
-		if not _flies(node) and node.grid_pos.distance_to(enemy.grid_pos) <= reach:
+		if not node.flies() and node.grid_pos.distance_to(enemy.grid_pos) <= reach:
 			_hit(enemy, node, spec)
 			return
 	var t := enemy.current_tile()
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
-			var b = enemy.game.map.building_at(t + Vector2i(dx, dy))
-			if b is Building and _can_hit(b) and _in_reach(enemy, b, reach):
+			var b := enemy.game.map.building_at(t + Vector2i(dx, dy)) as Building
+			if b != null and _can_hit(b) and _in_reach(enemy, b, reach):
 				_hit(enemy, b, spec)
 				return
 
 
 ## Everyone of ours it could go for: exposed villagers, the hero, soldiers
 ## outside, elementals (alive, not sheltered).
-func _ours(enemy: Enemy) -> Array:
-	var out := []
+func _ours(enemy: Enemy) -> Array[Unit]:
+	var out: Array[Unit] = []
 	var seen := {}
 	var tree := enemy.get_tree()
-	for node in tree.get_nodes_in_group(Groups.MELEE_DEFENDERS) + tree.get_nodes_in_group(Groups.VILLAGERS):
+	for node: Unit in tree.get_nodes_in_group(Groups.MELEE_DEFENDERS) + tree.get_nodes_in_group(Groups.VILLAGERS):
 		if seen.has(node) or node.dead or _unseen(enemy, node):
 			continue
 		seen[node] = true
@@ -298,7 +294,7 @@ func _defend(enemy: Enemy, delta: float, spec: WrathwoodData) -> bool:
 			_foe = null
 			var best := INF
 			for node in _ours(enemy):
-				var d: float = node.grid_pos.distance_to(Vector2(home))
+				var d := node.grid_pos.distance_to(Vector2(home))
 				if d <= spec.territory and d < best:
 					best = d
 					_foe = node
@@ -352,9 +348,9 @@ static func _trees_near(enemy: Enemy, r: float) -> bool:
 ## Roots out of the ground: everyone of ours on the ground within grip_radius
 ## is held in place grip_time s; it stops for grip_cast s.
 func _try_grip(enemy: Enemy, spec: WrathwoodData) -> bool:
-	var caught := []
+	var caught: Array[Unit] = []
 	for node in _ours(enemy):
-		if not _flies(node) and node is Unit and node.grid_pos.distance_to(enemy.grid_pos) <= spec.grip_radius:
+		if not node.flies() and node.grid_pos.distance_to(enemy.grid_pos) <= spec.grip_radius:
 			caught.append(node)
 	if caught.is_empty():
 		_grip = spec.grip_retry

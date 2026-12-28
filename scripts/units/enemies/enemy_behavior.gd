@@ -5,23 +5,24 @@ extends RefCounted
 
 ## A villager enemies can't get at (at home, in a mine, inside the walls).
 ## The hero is a Civilian too, but never counts as sheltered.
-static func _sheltered(node) -> bool:
+static func _sheltered(node: Node) -> bool:
 	return node is Civilian and not (node is Hero) and not (node as Civilian).is_exposed()
 
 
 ## Nothing `enemy` goes for or fights: a sheltered villager, or a trade
 ## caravan it doesn't notice (Camouflaged carts: TradeCaravan.noticed_by).
 ## Accidental harm (cleave, splash, blasts) checks `_sheltered` only.
-static func _unseen(enemy: Enemy, node) -> bool:
+static func _unseen(enemy: Enemy, node: Node) -> bool:
 	return _sheltered(node) or (node is TradeCaravan and not (node as TradeCaravan).noticed_by(enemy.kind))
 
 
 ## Everyone of ours an enemy may go for or hit: the melee defenders, then the
 ## villagers, each node once even if it is in both groups (a blow or a count
 ## must not take anyone twice).
-static func _ours_in(tree: SceneTree) -> Array[Node]:
-	var out: Array[Node] = tree.get_nodes_in_group(Groups.MELEE_DEFENDERS)
-	for node in tree.get_nodes_in_group(Groups.VILLAGERS):
+static func _ours_in(tree: SceneTree) -> Array[Unit]:
+	var out: Array[Unit] = []
+	out.assign(tree.get_nodes_in_group(Groups.MELEE_DEFENDERS))
+	for node: Unit in tree.get_nodes_in_group(Groups.VILLAGERS):
 		if not node.is_in_group(Groups.MELEE_DEFENDERS):
 			out.append(node)
 	return out
@@ -51,7 +52,7 @@ static func cleave(enemy: Enemy, foe: Node) -> void:
 	var at: Vector2 = foe.grid_pos
 	var tree := enemy.get_tree()
 	for node in _ours_in(tree):
-		if node == foe or node.dead or _sheltered(node) or (node.grid_pos as Vector2).distance_to(at) > r:
+		if node == foe or node.dead or _sheltered(node) or node.grid_pos.distance_to(at) > r:
 			continue
 		enemy.blow(node, enemy.hit_damage() * share)
 
@@ -144,10 +145,10 @@ func look_scale(_enemy: Enemy) -> float:
 ## within `r` tiles, or a manned tower that has it in range. Units that can't
 ## hurt it (a Healing Mage, a High Priest, a Death Priest against the unholy) don't count.
 static func _fighter_near(enemy: Enemy, r: float) -> bool:
-	for node in enemy.get_tree().get_nodes_in_group(Groups.MELEE_DEFENDERS):
+	for node: Unit in enemy.get_tree().get_nodes_in_group(Groups.MELEE_DEFENDERS):
 		if (
 				not node.dead
-				and not (node is Soldier and not node.unit.can_hurt(enemy))
+				and not (node is Soldier and not (node as Soldier).unit.can_hurt(enemy))
 				and node.grid_pos.distance_to(enemy.grid_pos) <= r
 		):
 			return true

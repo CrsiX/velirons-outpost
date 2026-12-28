@@ -484,9 +484,10 @@ save format bump was needed.
 
 ## Phase 4: no duck typing (outline)
 
-The `has_method` calls (`flies`, `tending`, `label`, `holds`,
-`counter_strike`, `act_center`) become virtual methods on the shared base class
-(`flies()` returning false on `Unit`) or typed `is` checks (`worker is Trader`).
+What enemies ask of one of ours is typed: virtual methods on `Unit` (`label`,
+`flies`, `is_exposed`, `counter_strike`), and a scenario's `Errand` base class.
+The `has_method` calls left (`tending`, `label` in `Game.who`, `act_center`) become
+virtual methods on a shared base class or typed `is` checks (`worker is Trader`).
 A lint step fails on any new `has_method` in `scripts/`.
 
 ## Not decided

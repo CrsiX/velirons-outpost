@@ -334,8 +334,8 @@ func _ride_to(enemy: Enemy, delta: float, to: Vector2) -> bool:
 ## Does the way `p` cross no intact gate, wall or wall tower (any village's)?
 static func open_way(enemy: Enemy, p: PackedVector2Array) -> bool:
 	for q in p:
-		var b = enemy.game.map.building_at(Vector2i(q.round()))
-		if b is Building and b.barrier != null and b.barrier.holds():
+		var b := enemy.game.map.building_at(Vector2i(q.round())) as Building
+		if b != null and b.barrier != null and b.barrier.holds():
 			return false
 	return true
 

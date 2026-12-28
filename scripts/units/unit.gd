@@ -250,6 +250,26 @@ func net_follow(delta: float) -> void:
 	_animate(delta)
 
 
+## Its name in the log ("goblin 4").
+func label() -> String:
+	return String(name)
+
+
+## In the air: out of a ground fighter's reach, and no deep water drowns it.
+func flies() -> bool:
+	return false
+
+
+## Out where enemies can get at it.
+func is_exposed() -> bool:
+	return not dead
+
+
+## The flyer `_e` hit it: a melee fighter whose blow is ready strikes back.
+func counter_strike(_e: Enemy) -> void:
+	pass
+
+
 ## Hurt for `amount` by `source` (whoever dealt it, or null). A kind that can be
 ## hurt overrides it; by default nothing happens (the co-op help caravan).
 func take_damage(_amount: float, _source: Node = null, _category := Damage.Category.PURE) -> void:

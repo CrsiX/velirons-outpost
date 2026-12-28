@@ -1,5 +1,5 @@
 class_name LegionCompany
-extends Node
+extends Errand
 ## A Dread Legion company after the First King's Hand (scenario 9,
 ## docs/scenarios-design.md §9a): its captain (Lysa) and the soldiers with
 ## her. The scenario says where the relic is (`relic`); the company goes for

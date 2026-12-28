@@ -248,7 +248,8 @@ func _hold(enemy: Enemy, a: ArmSlot, delta: float) -> void:
 	if not reachable(t):
 		_retract(a, _octo(enemy).arm_cooldown)
 		return
-	var flies: bool = (u.has_method("flies") and u.flies()) or u.drown_proof()  # (feather boots)
+	# Drown-proof: feather boots.
+	var flies := u.flies() or u.drown_proof()
 	if enemy.game.map.is_deep(u.current_tile()) and not flies:
 		_drown(enemy, u)
 		_retract(a, _octo(enemy).arm_cooldown)

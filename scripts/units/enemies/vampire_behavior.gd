@@ -107,7 +107,7 @@ static func _to_village(enemy: Enemy) -> void:
 
 
 ## A blow that drains: back `drain` x the HP the foe really lost.
-func _hit(enemy: Enemy, foe: Node) -> void:
+func _hit(enemy: Enemy, foe: Unit) -> void:
 	var before := _hp_of(foe)
 	super._hit(enemy, foe)
 	var lost := before - maxf(_hp_of(foe), 0.0) if is_instance_valid(foe) else before
@@ -120,12 +120,16 @@ func _hit(enemy: Enemy, foe: Node) -> void:
 
 
 ## HP of whatever a vampire bites: a soldier's are its unit's.
-static func _hp_of(n: Node) -> float:
-	if not is_instance_valid(n):
+static func _hp_of(u: Unit) -> float:
+	if not is_instance_valid(u):
 		return 0.0
-	if n is Soldier:
-		return (n as Soldier).unit.hp
-	return float(n.get("hp"))
+	if u is Soldier:
+		return (u as Soldier).unit.hp
+	if u is Civilian:
+		return (u as Civilian).hp
+	if u is Summon:
+		return (u as Summon).hp
+	return (u as TradeCaravan).hp
 
 
 ## Its kind's data.

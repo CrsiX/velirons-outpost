@@ -146,10 +146,8 @@ var water: EnemyWater = null
 ## on the rider. Made by give_mount, freed by dismount.
 var mount: EnemyMount = null
 ## A scenario's errand for it, or null (scenario 9's Legion company,
-## LegionCompany): asked first when its walk ends (on_path_end(enemy) -> bool:
-## true when it took care of it), so the end of a path it was given isn't a gate;
-## while its holds(enemy) is true the siege leaves it alone (it goes its own way inside).
-var errand: Object = null
+## LegionCompany): asked first when its walk ends, and whether the siege leaves it alone.
+var errand: Errand = null
 ## Its damage and spell damage x this (a scenario's boss: the leviathan).
 var power := 1.0
 ## Game.clock when it last took damage (-INF: never).
@@ -1222,9 +1220,9 @@ func _unbroken_entry_details() -> String:
 		game.siege.value(v, here, false),
 		game.siege.best_way(v, here, false),
 	])
-	var b = game.map.building_at(here)
+	var b := game.map.building_at(here) as Building
 	var on_tile := "nothing"
-	if b is Building:
+	if b != null:
 		on_tile = "%s (complete %s, devastated %s, hp %.0f)" % [b.label(), b.complete, b.devastated, b.hp]
 	parts.append("on tile: %s" % on_tile)
 	parts.append("village huts intact %d, clock %.1f" % [v.intact_huts().size(), game.clock])

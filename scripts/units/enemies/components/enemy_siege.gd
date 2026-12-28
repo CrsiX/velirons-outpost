@@ -118,7 +118,7 @@ func may_siege() -> bool:
 			and is_instance_valid(enemy.target_village)
 			and not enemy.target_village.fallen
 			and not enemy.wild()
-			and not (enemy.errand != null and enemy.errand.has_method("holds") and enemy.errand.holds(enemy))
+			and not (enemy.errand != null and enemy.errand.holds(enemy))
 	)
 
 
@@ -126,8 +126,8 @@ func may_siege() -> bool:
 func held_at_gate(delta: float) -> bool:
 	if enemy.entry() != EnemyData.Entry.SLIP:
 		return false
-	var b = enemy.game.map.building_at(enemy.current_tile())
-	if not (b is Gate and b.barrier.holds()):
+	var b := enemy.game.map.building_at(enemy.current_tile()) as Gate
+	if b == null or not b.barrier.holds():
 		return false
 	if slip_time == 0.0 and b.village:
 		b.village.events.debug("%s is held up at %s" % [enemy.label(), b.label()])
