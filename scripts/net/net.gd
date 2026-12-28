@@ -318,7 +318,10 @@ func _end_session(reason: String) -> void:
 
 func _on_peer_connected(id: int) -> void:
 	if is_host():
-		_patient(id)  # (the peer introduces itself with _hello)
+		_patient(id)
+		# An honest client says _hello as soon as it is connected.
+		@warning_ignore("missing_await")
+		_kick_later(id, Config.HELLO_TIMEOUT)
 
 
 func _on_peer_disconnected(id: int) -> void:
@@ -405,7 +408,7 @@ func _hello(proto: int, p_name: String, color: int) -> void:
 	if why != "":
 		_refused.rpc_id(id, why)
 		@warning_ignore("missing_await")
-		_kick_later(id)
+		_kick_later(id, Config.REFUSED_KICK_DELAY)
 		return
 	var old := _player_named(p_name)
 	if in_game and old >= 0:  # a dropped player comes back
@@ -442,9 +445,11 @@ func _hello(proto: int, p_name: String, color: int) -> void:
 	_broadcast_lobby()
 
 
-func _kick_later(id: int) -> void:
-	await get_tree().create_timer(0.3, true, false, true).timeout
-	if _peer is ENetMultiplayerPeer and is_host():
+## Host: disconnects peer `id` after `wait` real seconds, unless it is a player
+## by then or has left by itself.
+func _kick_later(id: int, wait: float) -> void:
+	await get_tree().create_timer(wait, true, false, true).timeout
+	if _peer is ENetMultiplayerPeer and is_host() and not players.has(id) and id in multiplayer.get_peers():
 		(_peer as ENetMultiplayerPeer).disconnect_peer(id)
 
 
@@ -531,7 +536,9 @@ func set_custom_map(m: MapData) -> void:
 	ids.sort()
 	for i in ids.size():
 		players[ids[i]]["slot"] = i
-	_lobby_map.rpc(m.to_bytes())
+	var bytes := m.to_bytes()
+	for id in player_peers():
+		_lobby_map.rpc_id(id, bytes)
 	_broadcast_lobby()
 
 
@@ -541,7 +548,8 @@ func _clear_custom_map() -> void:
 	if custom_map == null:
 		return
 	custom_map = null
-	_lobby_map.rpc(PackedByteArray())
+	for id in player_peers():
+		_lobby_map.rpc_id(id, PackedByteArray())
 
 
 @rpc("authority", "reliable")
@@ -588,7 +596,9 @@ func set_resume(path: String) -> String:
 	for id in ids:
 		if int(players[id]["slot"]) < 0:
 			players[id]["slot"] = _free_slot()
-	_lobby_resume.rpc(resume, resume_map.to_bytes(), resume_seen)
+	var map_bytes := resume_map.to_bytes()
+	for id in player_peers():
+		_lobby_resume.rpc_id(id, resume, map_bytes, resume_seen)
 	_broadcast_lobby()
 	return ""
 
@@ -602,7 +612,8 @@ func _clear_resume() -> void:
 	resume_map = null
 	resume_seen = PackedByteArray()
 	_resume_path = ""
-	_lobby_resume.rpc({}, PackedByteArray(), PackedByteArray())
+	for id in player_peers():
+		_lobby_resume.rpc_id(id, {}, PackedByteArray(), PackedByteArray())
 
 
 @rpc("authority", "reliable")
@@ -659,7 +670,8 @@ func _tell(id: int, text: String) -> void:
 func _broadcast_lobby() -> void:
 	lobby_changed.emit()
 	if is_host():
-		_lobby_state.rpc(players, difficulty, map_type, map_seed)
+		for id in player_peers():
+			_lobby_state.rpc_id(id, players, difficulty, map_type, map_seed)
 
 
 @rpc("authority", "reliable")
@@ -725,7 +737,8 @@ func start_game() -> bool:
 ## generator's bar when a map is made; then the level scene.
 func _begin_start(bar: bool) -> void:
 	_gone = false
-	_starting.rpc(bar)
+	for id in player_peers():
+		_starting.rpc_id(id, bar)
 	Loading.start_game(bar)
 
 
@@ -737,7 +750,8 @@ func _starting(bar: bool) -> void:
 
 ## Host: the generator's progress, for the clients' bars.
 func send_progress(f: float) -> void:
-	_progress.rpc(f)
+	for id in player_peers():
+		_progress.rpc_id(id, f)
 
 
 @rpc("authority", "unreliable_ordered")
@@ -756,7 +770,8 @@ func clients_loaded() -> bool:
 ## Host: everyone starts (clients still loading get it when they are done).
 func send_go() -> void:
 	_gone = true
-	_go.rpc()
+	for id in player_peers():
+		_go.rpc_id(id)
 
 
 @rpc("authority", "reliable")
@@ -776,7 +791,8 @@ func back_to_lobby(text: String) -> void:
 			continue
 		players[id]["ready"] = id == 1
 		players[id]["loaded"] = id == 1
-	_back.rpc(text)
+	for id in player_peers():
+		_back.rpc_id(id, text)
 	_broadcast_lobby()
 	SceneRouter.to_title(get_tree())
 
@@ -831,9 +847,8 @@ func _start_resumed() -> bool:
 ## Host: the level is built (called by Game). Sends everyone the map.
 func host_game_ready(p_game: Game) -> void:
 	game = p_game
-	for id in players:
-		if id != 1 and players[id]["online"]:
-			_send_start(id)
+	for id in player_peers():
+		_send_start(id)
 
 
 func _send_start(id: int) -> void:
@@ -882,11 +897,22 @@ func village_of_peer(id: int) -> Village:
 	return game.villages[vid] if vid >= 0 and vid < game.villages.size() else null
 
 
-## Loaded, connected clients (host side).
-func client_peers() -> Array[int]:
+## The connected clients that are players, still loading or not (host side).
+## Whatever goes to everyone goes to these, never to every connected peer: one
+## that hasn't said _hello, or was refused, must hear nothing of the game.
+func player_peers() -> Array[int]:
 	var out: Array[int] = []
 	for id in players:
-		if id != 1 and players[id]["online"] and players[id]["loaded"]:
+		if id != 1 and players[id]["online"]:
+			out.append(id)
+	return out
+
+
+## Those that have built the level (host side).
+func client_peers() -> Array[int]:
+	var out: Array[int] = []
+	for id in player_peers():
+		if players[id]["loaded"]:
 			out.append(id)
 	return out
 
@@ -915,6 +941,8 @@ func _command(seq: int, type: String, args: Dictionary) -> void:
 	if not is_host() or game == null:
 		return
 	var id := multiplayer.get_remote_sender_id()
+	if not players.has(id):
+		return
 	var v := village_of_peer(id)
 	var r := game.commands.submit(v, type, args) if v != null else Commands.fail("You have no village")
 	if not r["ok"]:
@@ -965,9 +993,9 @@ func request_stats() -> void:
 
 @rpc("any_peer", "reliable")
 func _stats_request() -> void:
-	if not is_host() or game == null or game.stats == null:
-		return
-	_stats_data.rpc_id(multiplayer.get_remote_sender_id(), game.stats.to_net())
+	var id := multiplayer.get_remote_sender_id()
+	if is_host() and players.has(id) and game != null and game.stats != null:
+		_stats_data.rpc_id(id, game.stats.to_net())
 
 
 ## Host -> every client: the final numbers at game over.

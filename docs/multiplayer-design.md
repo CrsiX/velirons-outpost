@@ -411,6 +411,11 @@ food") is an Info log line for every player, for now; that may change.
   changes nothing (the seed field losing focus) sends nothing. The map or save
   can reach a client just before the players' new villages do, so the lobby
   draws a village number the save doesn't have as a plain number.
+- **Only players hear anything.** Whatever goes to everyone goes to each
+  registered player (`Net.player_peers`, those still loading included), never
+  to every connected device: one that hasn't introduced itself, or was refused,
+  has no business with the players' names, the map or the save, and gets no
+  statistics either. A refused one hears only why.
 - **RPCs have no default arguments.** Host and client always run the same
   protocol (`Net.PROTOCOL`, checked on joining), so a default would only hide
   a caller that left an argument out, and repeat a default kept elsewhere.
@@ -566,6 +571,14 @@ How the UI uses this, by what the player needs to see:
 
 ### 8.6 Connections
 
+- **A connection is not yet a player:** the device introduces itself first
+  (protocol version, village name, colour), which an honest client does the
+  moment it is connected, on a rejoin too, before it loads anything. One that
+  stays silent holds a place that a missing player may need, so the host
+  disconnects it after `Config.HELLO_TIMEOUT`, real time and generous for a
+  slow phone. A refused one is disconnected as soon as the reason had time to
+  reach it (`Config.REFUSED_KICK_DELAY`). This is no kick in the sense of §1:
+  neither ever was a player.
 - **No late joining:** the player list is fixed at *Start*. A running game
   refuses new players; it is announced only to let a missing player back in
   (§8.2).

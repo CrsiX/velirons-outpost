@@ -18,6 +18,12 @@ const VILLAGE_ORIGIN := VILLAGE_CENTER - Vector2i(VILLAGE_HALF, VILLAGE_HALF)  #
 
 # --- co-op (docs/multiplayer-design.md) ---------------------------------------------------
 const MAX_PLAYERS := 8
+## Real seconds a device that connected to the host has to introduce itself
+## (Net._hello) before it is disconnected: it holds a player's place. An honest
+## client does it at once, so this only has to outlast a slow phone's stutter.
+const HELLO_TIMEOUT := 20.0
+## Real seconds a refused device stays connected, for the reason to reach it.
+const REFUSED_KICK_DELAY := 0.3
 const WAVE_EXTRA_PER_PLAYER := 0.25  # extra enemies: this x one village's wave, per player
 const CARAVAN_SPEED := 1.4  # tiles per second
 const VILLAGE_NAMES: Array[String] = ["Veliron's Outpost", "Rivermoor", "Eastwatch", "Ashford", "Greyholt", "Thornvale", "Kestrel Keep", "Mirefield"]

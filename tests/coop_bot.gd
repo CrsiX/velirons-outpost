@@ -7,13 +7,16 @@ extends "res://tests/bot_base.gd"
 ## Exits 0 when every check passes.
 
 const SEEDS: Array[int] = [20260926, 777]
-
+const NetScript := preload("res://scripts/net/net.gd")
+## Where _test_silent_peers hosts: not the game's own port, which may be in use.
+const TEST_PORT := 47311
 
 
 func _run() -> void:
 	_test_join_address()
 	await _test_session_end()
 	await _test_lobby_broadcasts()
+	await _test_silent_peers()
 	_test_generator()
 	await _test_villages()
 	await _test_help()
@@ -124,6 +127,106 @@ func _test_row_before_slots() -> void:
 	check(row.village_button.text == "Brennan", "a slot of the save shows its saved village (%s)" % row.village_button.text)
 	row.queue_free()
 	Net.leave()
+
+
+# --- peers that aren't players ---------------------------------------------------------------
+
+## Devices that connect and never say hello hear nothing of the lobby or the
+## game and are dropped after Config.HELLO_TIMEOUT, which frees their places;
+## an honest client beside them hears everything and stays; a refused one is
+## told why before it is dropped. The other devices are more Nets in this
+## process, each with a multiplayer API of its own.
+func _test_silent_peers() -> void:
+	var was_port := Net.game_port
+	var was_discovery_port := Net.discovery_port
+	Net.game_port = TEST_PORT
+	Net.discovery_port = TEST_PORT - 1
+	# ENet runs on the wall clock, which these frames outrun.
+	var pace := func() -> void: OS.delay_msec(10)
+	get_tree().process_frame.connect(pace)
+	check(Net.host("Tester", 0) == "", "hosting a lobby for silent and honest devices")
+	var honest := _device(NetScript.new(), "Honest")
+	check(await wait_until(func() -> bool: return honest.players.size() == 2, 5.0), "an honest client joins")
+	var silent: Array[NetScript] = []
+	for i in Config.MAX_PLAYERS - 2:
+		silent.append(_device(SilentNet.new(), "Silent %d" % i))
+		# Dropped in one frame, they make the engine tell one that is gone of another.
+		await wait(0.1)
+	var full := await wait_until(func() -> bool:
+		return Net.multiplayer.get_peers().size() == Config.MAX_PLAYERS - 1, 5.0)
+	check(full and Net.players.size() == 2, "silent devices take every place left, and are no players")
+	# Everything the host tells everyone, with the honest client still loading.
+	# The bar's progress, the start and the way back would stir this process's
+	# own start screen; they go to the same Net.player_peers.
+	Net.set_custom_map(MapGenerator.generate(SEEDS[0], 3))
+	Net.set_difficulty(Settings.Difficulty.EASY)
+	Net.send_go()
+	Net.game = _bare_game()
+	for device: NetScript in silent + [honest]:
+		device.game = _bare_game()
+		device.request_stats()
+	var told := await wait_until(func() -> bool:
+		return honest.go_received and honest.custom_map != null and honest.game.stats.received, 12.0)
+	check(told and honest.difficulty == Settings.Difficulty.EASY and not Net.players[honest.my_id()]["loaded"],
+			"the honest client hears it all, though it hasn't loaded (go %s, map %s, statistics %s, %s)" % [
+				honest.go_received, honest.custom_map != null, honest.game.stats.received,
+				Settings.NAMES[honest.difficulty],
+			])
+	await wait(0.5)
+	check(silent.all(func(d: NetScript) -> bool: return d.players.is_empty() and d.custom_map == null),
+			"a silent device gets no lobby state and no map")
+	check(silent.all(func(d: NetScript) -> bool: return not d.go_received and not d.game.stats.received),
+			"nor the go, nor the statistics it asks for")
+	for device: NetScript in silent + [honest, Net]:
+		device.game.stats.free()
+		device.game.free()
+		device.game = null
+	var dropped := await wait_until(func() -> bool:
+		return Array(Net.multiplayer.get_peers()) == [honest.my_id()], Config.HELLO_TIMEOUT + 2.0)
+	check(dropped and silent.all(func(d: NetScript) -> bool: return not d.is_online()),
+			"the silent devices are dropped, the honest client stays (%s)" % str(Net.multiplayer.get_peers()))
+	var refused := _device(NetScript.new(), "Tester")
+	var why: Array[String] = []
+	refused.lobby_message.connect(func(text: String) -> void: why.append(text))
+	var out := await wait_until(func() -> bool: return not refused.is_online(), 5.0)
+	check(out and why.size() == 1 and "taken" in why[0],
+			"a client with a taken name is told so before it is out %s" % str(why))
+	var late := _device(NetScript.new(), "Late")
+	check(await wait_until(func() -> bool: return late.players.size() == 3, 5.0),
+			"a freed place lets another client in")
+	get_tree().process_frame.disconnect(pace)
+	await wait(Config.HELLO_TIMEOUT + 1.0)
+	check(Net.players.size() == 3 and honest.is_online() and late.is_online(),
+			"and both are still in after the time limit")
+	for device: NetScript in silent + [honest, refused, late]:
+		device.leave()
+		var root := device.get_parent()
+		get_tree().set_multiplayer(null, root.get_path())
+		root.queue_free()
+	Net.leave()
+	Net.game_port = was_port
+	Net.discovery_port = was_discovery_port
+	await frames(2)
+
+
+## Another device: `net` with a multiplayer API of its own, joining our lobby as `p_name`.
+func _device(net: NetScript, p_name: String) -> NetScript:
+	var root := Node.new()
+	add_child(root)
+	get_tree().set_multiplayer(SceneMultiplayer.new(), root.get_path())
+	# The path the host's RPCs name, from this API's root.
+	net.name = "Net"
+	root.add_child(net)
+	var err := net.join("127.0.0.1:%d" % TEST_PORT, p_name, 1)
+	check(err == "", "%s connects %s" % [p_name, err])
+	return net
+
+
+## A game that isn't running, with only its statistics.
+func _bare_game() -> Game:
+	var g := Game.new()
+	g.stats = Stats.new()
+	return g
 
 
 # --- map generator --------------------------------------------------------------------------
@@ -768,3 +871,9 @@ func _test_enemy_notes() -> void:
 				"only the target village's log says: %s" % note)
 	nec.queue_free()
 	vampire.queue_free()
+
+
+## A device that connects but never introduces itself.
+class SilentNet extends NetScript:
+	func _on_connected() -> void:
+		pass

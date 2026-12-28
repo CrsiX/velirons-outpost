@@ -1193,8 +1193,11 @@ func _multiplayer_menu() -> void:
 		_mmove(Vector2(4, 4))
 		await _frames(10)
 		await shot("mp_%s_lobby_alone" % o)
-		Net.players[2] = {"name": "Bram", "color": 3, "ready": true, "slot": -1}
-		Net.players[3] = {"name": "A very long village name", "color": 5, "ready": false, "slot": -1}
+		# Players without a device, so offline: nothing is sent to them.
+		Net.players[2] = {"name": "Bram", "color": 3, "ready": true, "slot": -1, "online": false}
+		Net.players[3] = {
+			"name": "A very long village name", "color": 5, "ready": false, "slot": -1, "online": false,
+		}
 		Net.lobby_changed.emit()
 		_mmove(at.call(_mp_button(t.mp_menu, "Leave")))
 		await _frames(10)
