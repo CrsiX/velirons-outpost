@@ -1011,7 +1011,9 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 				var tiles: Array = [ab.tile] if ab else []
 				if ab and ab.guard() != null:
 					tiles.append(ab.guard().tile)
-				return {"tiles": tiles} if g.hero.mode == Hero.Mode.EXPLORE or (ab and ab.guard() != null) else {"hud": ["hero_mode:%d" % Hero.Mode.EXPLORE, "hero"], "tiles": tiles}},
+				if g.hero.mode == Hero.Mode.EXPLORE or (ab and ab.guard() != null):
+					return {"tiles": tiles}
+				return {"hud": ControlRef.in_hero_panel(Hero.Mode.EXPLORE), "tiles": tiles}},
 	]
 
 

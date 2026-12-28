@@ -259,7 +259,12 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "The last camp",
 			"text": "Your army waits in the reserve. Station it: towers on the streets, the barracks, the wall towers. Fiona's mages hold their own towers and take no orders.",
 			"done": func() -> bool: return g.army.stationed().size() >= 10,
-			"point": func() -> Dictionary: return {"hud": ["reserve", "tab:army", "dock"], "tab": "army", "tiles": r.first_tiles(r.towers(true))}},
+			"point": func() -> Dictionary:
+				return {
+					"hud": ControlRef.in_dock(Dock.Tab.ARMY, ControlRef.new(ControlRef.Kind.RESERVE)),
+					"tab": Dock.Tab.ARMY,
+					"tiles": r.first_tiles(r.towers(true)),
+				}},
 		{"title": "Timber",
 			"text": "Trees grow only in a few patches of steppe out in the city. Build a worker camp beside one, and your foresters will cut there.",
 			"done": func() -> bool: return g.player_village.buildings().any(func(b: Building) -> bool: return b is WorkerCamp),

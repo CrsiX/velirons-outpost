@@ -86,19 +86,18 @@ func build(r: Research, ids: Array[StringName], slots: float, selected: StringNa
 	queue_redraw()
 
 
-## How node `id` looks: "researched", "locked" (for good), "current" (under
-## way), "ready" (can be researched, or only lacks the price), "not_yet".
-func node_state(id: StringName) -> String:
+## How far node `id` is, for its look.
+func node_state(id: StringName) -> ResearchNode.State:
 	if research.has(id):
-		return "researched"
+		return ResearchNode.State.RESEARCHED
 	if research.locked.has(id):
-		return "locked"
+		return ResearchNode.State.LOCKED
 	if research.current == id:
-		return "current"
+		return ResearchNode.State.CURRENT
 	for c in research.conditions(id):
 		if not c[1]:
-			return "not_yet"
-	return "ready"
+			return ResearchNode.State.NOT_YET
+	return ResearchNode.State.READY
 
 
 ## The arrows from `from_id`: left and right step through its tier (the next

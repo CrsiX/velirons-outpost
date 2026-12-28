@@ -183,7 +183,10 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "Brenna explores",
 			"text": "The stall stands, and the first wave is on its way. Tap Brenna in the top bar and send her exploring. She uncovers the land, earns XP, and claims the broken watchtower out by the road.",
 			"done": func() -> bool: return ruin.is_empty() or r.claimed(ruin),
-			"point": func() -> Dictionary: return {} if g.hero.mode == Hero.Mode.EXPLORE else {"hud": ["hero_mode:%d" % Hero.Mode.EXPLORE, "hero"]}},
+			"point": func() -> Dictionary:
+				if g.hero.mode == Hero.Mode.EXPLORE:
+					return {}
+				return {"hud": ControlRef.in_hero_panel(Hero.Mode.EXPLORE)}},
 		{"title": "Restore the watchtower",
 			"text": "The ruin is yours. Tap it and restore it: a builder repairs it for half a watchtower's price. It has a part to play later.",
 			"done": func() -> bool: return ruin.is_empty() or r.on_site(ruin) is Watchtower,
@@ -203,7 +206,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"done": func() -> bool: return g.hero.level > int(r.mark["hero_level"]),
 			"point": func() -> Dictionary:
 				_top_up_xp(r)
-				return {"hud": ["hero_level", "hero"]}},
+				return {"hud": [ControlRef.new(ControlRef.Kind.HERO_LEVEL), ControlRef.new(ControlRef.Kind.HERO)]}},
 		{"title": "Barracks",
 			"text": "Barracks send their units out to fight what comes near: rats on the farm, too. Build one by the road and station a shield bearer on its bench.",
 			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.post is Barracks and u.state == MilitaryUnit.State.STATIONED),

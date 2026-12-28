@@ -343,7 +343,14 @@ func _run() -> void:
 	check(hud.top_bar.box.vertical and hud.top_bar.get_global_rect().end.x <= pv.x + 0.5 and hud.top_bar.get_combined_minimum_size().x <= pv.x, "portrait: the top bar takes two rows and fits the width")
 	var sr := hud.dock.panel.get_global_rect()
 	check(absf(sr.end.y - pv.y) < 1.0 and absf(sr.size.x - pv.x) < 1.0 and sr.position.x < 0.5, "portrait: the sidebar is now a bar along the bottom")
-	check(not hud.dock.scroll.visible and hud.dock.tab_buttons["build"].is_visible_in_tree() and sr.size.y < 120.0, "it starts folded: just the handle and the tabs (%.0f px)" % sr.size.y)
+	check(
+			(
+					not hud.dock.scroll.visible
+					and hud.dock.tab_buttons[Dock.Tab.BUILD].is_visible_in_tree()
+					and sr.size.y < 120.0
+			),
+			"it starts folded: just the handle and the tabs (%.0f px)" % sr.size.y,
+	)
 	var off := hud_buttons_on_screen(hud)
 	check(off == "", "portrait: every button is on screen %s" % off)
 	await tap(center(hud.dock.toggle_button))
@@ -352,9 +359,12 @@ func _run() -> void:
 	check(open_r.position.y > hud.top_bar.get_global_rect().end.y + 200.0, "the open sheet leaves the map visible above it")
 	await tap(center(hud.dock.toggle_button))
 	check(not hud.dock.scroll.visible, "the chevron folds it again")
-	await tap(center(hud.dock.tab_buttons["village"]))
-	check(hud.dock.scroll.visible and hud.dock.pages["village"].visible, "tapping a tab opens the sheet on that page")
-	await tap(center(hud.dock.tab_buttons["village"]))
+	await tap(center(hud.dock.tab_buttons[Dock.Tab.VILLAGE]))
+	check(
+			hud.dock.scroll.visible and hud.dock.pages[Dock.Tab.VILLAGE].visible,
+			"tapping a tab opens the sheet on that page",
+	)
+	await tap(center(hud.dock.tab_buttons[Dock.Tab.VILLAGE]))
 	check(not hud.dock.scroll.visible, "tapping the open tab folds the sheet")
 	# Swipe the handle up to open, down to close.
 	var hc := center(hud.dock.handle)
@@ -374,7 +384,7 @@ func _run() -> void:
 	# Every button of every page can be scrolled into view inside the open sheet.
 	hud.dock.set_sheet_open(true)
 	var unreachable: Array[String] = []
-	for tab in ["build", "village", "army"]:
+	for tab: Dock.Tab in hud.dock.pages:
 		if hud.dock.current_tab != tab:
 			hud.dock.press_tab(tab)
 		await frames(3)
@@ -383,10 +393,10 @@ func _run() -> void:
 			await frames(2)
 			var clip := hud.dock.scroll.get_global_rect().grow(0.5)
 			if not clip.encloses(b.get_global_rect()) or not Rect2(Vector2.ZERO, pv).encloses(b.get_global_rect()):
-				unreachable.append("%s:%s" % [tab, IconTokens.plain(b)])
+				unreachable.append("%s:%s" % [Dock.Tab.find_key(tab), IconTokens.plain(b)])
 	check(unreachable.is_empty() and hud.build_page.grid.columns == 2, "portrait: all dock buttons are reachable (two columns of entries) %s" % str(unreachable))
 	# Placing a building folds the sheet out of the way; Cancel brings it back.
-	hud.dock.press_tab("build")
+	hud.dock.press_tab(Dock.Tab.BUILD)
 	await frames(3)
 	check(hud.dock.scroll.visible, "back on the Build page")
 	await tap(center(hud.build_page.buttons["watchtower"]))
@@ -424,7 +434,7 @@ func _run() -> void:
 	check(not Layout.portrait and not hud.top_bar.box.vertical and not hud.dock.handle.visible, "turning back gives the landscape layout")
 	check(hud.dock.panel.visible and hud.dock.scroll.visible and absf(hud.dock.panel.get_global_rect().end.x - vp.x) < 1.0 and hud.dock.toggle_button.get_parent() == hud.dock, "the sidebar is back on the right with its toggle")
 	check(hud.dock.toggle_button.get_global_rect().end.x <= hud.dock.panel.get_global_rect().position.x and hud_buttons_on_screen(hud) == "", "landscape: toggle beside the sidebar, every button on screen")
-	hud.dock.select_tab("build")
+	hud.dock.select_tab(Dock.Tab.BUILD)
 	game.waves.countdown = 99999.0
 
 	# --- map -------------------------------------------------------------------
@@ -650,12 +660,15 @@ func _run() -> void:
 	var f_amount: int = Config.EMERGENCY_TRADE_AMOUNT[Economy.Res.FOOD]
 	var f_gold: int = Config.EMERGENCY_TRADE_GOLD[Economy.Res.FOOD]
 	await tap(center(hud.top_bar.materials_button))
-	check(hud.trade_dialog.visible and hud.trade_dialog.good == "materials", "tapping materials opens emergency trading for material")
+	check(
+			hud.trade_dialog.visible and hud.trade_dialog.good == Economy.Res.MATERIALS,
+			"tapping materials opens emergency trading for material",
+	)
 	await tap(center(hud.trade_dialog.bundle_buttons[0]))
 	check(game.economy.amount("gold") == gold - m_gold and game.economy.amount("materials") == mats - 30 + m_amount, "bought %d materials for %d gold" % [m_amount, m_gold])
 	var food_had := game.economy.amount("food")
 	await tap(center(hud.top_bar.food_button))
-	check(hud.trade_dialog.visible and hud.trade_dialog.good == "food", "tapping food switches it to food")
+	check(hud.trade_dialog.visible and hud.trade_dialog.good == Economy.Res.FOOD, "tapping food switches it to food")
 	await tap(center(hud.trade_dialog.bundle_buttons[0]))
 	check(game.economy.amount("gold") == gold - m_gold - f_gold and game.economy.amount("food") >= food_had + f_amount - 1.0, "bought %d food for %d gold" % [f_amount, f_gold])
 	await tap(center(hud.top_bar.food_button))
@@ -768,7 +781,7 @@ func _run() -> void:
 
 	# --- army: recruit + drag & drop onto a wall tower ------------------------------
 	game.economy.add("gold", 500)
-	hud.dock.select_tab("army")
+	hud.dock.select_tab(Dock.Tab.ARMY)
 	await frames(2)
 	var gold2 := game.economy.amount("gold")
 	await tap(center(hud.army_page.recruit_buttons["archer"]))

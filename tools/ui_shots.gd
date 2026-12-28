@@ -1736,7 +1736,7 @@ func _settings() -> void:
 
 
 ## The hero button and her panel, through the Hud's entry points
-## (control_named, toggle_hero_panel), buttons found by their words, real mouse and key events.
+## (control_for, toggle_hero_panel), buttons found by their words, real mouse and key events.
 func _hero_panel() -> void:
 	var g: Game = load("res://scenes/main.tscn").instantiate()
 	g.map_seed = 777
@@ -1762,7 +1762,7 @@ func _hero_panel() -> void:
 		var o := "land" if size == landscape else "port"
 		await _size(size)
 		await _frames(10)
-		var hb := g.hud.control_named("hero")
+		var hb := g.hud.control_for(ControlRef.new(ControlRef.Kind.HERO))
 		for share: float in [1.0, 0.4, 0.1]:
 			h.hp = h.max_hp() * share
 			await _frames(20)
@@ -1776,7 +1776,7 @@ func _hero_panel() -> void:
 		await _frames(6)
 		await shot("hp_%s_open" % o)
 		for i: int in [Hero.Mode.BUILD, Hero.Mode.EXPLORE, Hero.Mode.GATHER, Hero.Mode.TRAIN, Hero.Mode.REST, Hero.Mode.PROTECT]:
-			var mb := g.hud.control_named("hero_mode:%d" % i)
+			var mb := g.hud.control_for(ControlRef.hero_mode(i))
 			await click.call(mb)
 			await _frames(6)
 			await shot("hp_%s_mode_%s" % [o, h.mode_name().to_lower()])
@@ -1785,7 +1785,7 @@ func _hero_panel() -> void:
 		h.xp = h.level_up_cost()
 		await _frames(20)
 		await shot("hp_%s_level_ready" % o)
-		var lb := g.hud.control_named("hero_level")
+		var lb := g.hud.control_for(ControlRef.new(ControlRef.Kind.HERO_LEVEL))
 		var lat := _win(lb.get_global_transform_with_canvas() * (lb.size / 2.0))
 		_mmove(lat)
 		await _frames(6)
@@ -1919,7 +1919,7 @@ func _people_panel() -> void:
 			await shot("pp_%s_rebuilt" % o)
 		_mmove(Vector2(4, 4))
 		# It shares the corner with the hero panel.
-		await click.call(g.hud.control_named("hero"))
+		await click.call(g.hud.control_for(ControlRef.new(ControlRef.Kind.HERO)))
 		await _frames(6)
 		await shot("pp_%s_hero_closes_it" % o)
 		await click.call(pop)
@@ -1984,7 +1984,7 @@ func _top_bar() -> void:
 				continue
 			await hover.call(b)
 			await shot("tb_%s_hover_%s" % [o, tip.get_slice("|", 0).to_lower().replace(" ", "_").replace(":", "").replace("/", "")])
-		var call: Control = g.hud.control_named("call")
+		var call: Control = g.hud.control_for(ControlRef.new(ControlRef.Kind.CALL))
 		await hover.call(call)
 		await shot("tb_%s_hover_call" % o)
 		var at := _win(call.get_global_transform_with_canvas() * (call.size / 2.0))
@@ -2198,7 +2198,7 @@ func _trade_send() -> void:
 		await click.call(g.hud.top_bar.food_button)
 		await shot("ts_%s_trade_closed_by_counter" % o)
 		await click.call(g.hud.top_bar.materials_button)
-		await click.call(g.hud.control_named("hero"))
+		await click.call(g.hud.control_for(ControlRef.new(ControlRef.Kind.HERO)))
 		await shot("ts_%s_trade_hero_closes_it" % o)
 		await click.call(g.hud.top_bar.materials_button)
 		await shot("ts_%s_trade_closes_hero" % o)
@@ -2215,7 +2215,7 @@ func _trade_send() -> void:
 		await shot("ts_%s_trade_close" % o)
 		_mmove(Vector2(4, 4))
 		# Send resources, from the Village tab.
-		g.hud.show_tab("village")
+		g.hud.show_tab(Dock.Tab.VILLAGE)
 		await _frames(6)
 		var entry: Button = by_text.call("Send resources...")
 		g.hud.scroll_to(entry)
@@ -2253,15 +2253,15 @@ func _trade_send() -> void:
 		g.economy.add("gold", 1000)
 		g.economy.add("food", 1000)
 		g.command("recruit_unit", {"kind": "archer"})
-		g.hud.show_tab("army")
+		g.hud.show_tab(Dock.Tab.ARMY)
 		await _frames(10)
-		var reserve := g.hud.control_named("reserve")
+		var reserve := g.hud.control_for(ControlRef.new(ControlRef.Kind.RESERVE))
 		g.hud.scroll_to(reserve)
 		await _frames(4)
 		await click.call(reserve.get_child(0))
 		await _frames(4)
 		g.cancel_mode()
-		g.hud.show_tab("army")
+		g.hud.show_tab(Dock.Tab.ARMY)
 		await _frames(6)
 		var send: Button = by_text.call("Send...")
 		g.hud.scroll_to(send)
@@ -2280,7 +2280,7 @@ func _trade_send() -> void:
 		await _frames(6)
 		await shot("ts_%s_unit_sent" % o)
 		_mmove(Vector2(4, 4))
-		g.hud.show_tab("build")
+		g.hud.show_tab(Dock.Tab.BUILD)
 		await _frames(4)
 	await _landscape()
 	g.queue_free()
@@ -2323,7 +2323,7 @@ func _armoury() -> void:
 		await _frames(10)
 		_mmove(Vector2(4, 4))
 		if not g.hud.hero_panel.visible:
-			await click.call(g.hud.control_named("hero"))
+			await click.call(g.hud.control_for(ControlRef.new(ControlRef.Kind.HERO)))
 		var slot: Button = g.hud.hero_panel.slot_buttons[ItemData.Slot.WEAPON]
 		await click.call(slot)
 		await shot("ar_%s_weapon" % o)
@@ -2853,26 +2853,27 @@ func _dock() -> void:
 		await _size(size)
 		await _frames(10)
 		_mmove(Vector2(4, 4))
-		g.hud.show_tab("build")
+		g.hud.show_tab(Dock.Tab.BUILD)
 		await _frames(8)
 		await shot("dk_%s_start" % o)
-		var toggle := g.hud.control_named("dock")
+		var toggle := g.hud.control_for(ControlRef.new(ControlRef.Kind.DOCK_BUTTON))
 		_mmove(center.call(toggle))
 		await _frames(6)
 		await shot("dk_%s_hover_toggle" % o)
 		await tap.call(toggle)
 		await shot("dk_%s_toggled" % o)
-		await tap.call(g.hud.control_named("dock"))
+		await tap.call(g.hud.control_for(ControlRef.new(ControlRef.Kind.DOCK_BUTTON)))
 		await shot("dk_%s_toggled_back" % o)
-		await tap.call(g.hud.control_named("tab:village"))
+		await tap.call(g.hud.control_for(ControlRef.dock_tab(Dock.Tab.VILLAGE)))
 		await shot("dk_%s_tab_village" % o)
-		await tap.call(g.hud.control_named("tab:army"))
+		await tap.call(g.hud.control_for(ControlRef.dock_tab(Dock.Tab.ARMY)))
 		await shot("dk_%s_tab_army" % o)
 		if size == portrait:
-			await tap.call(g.hud.control_named("tab:army"))  # (the open tab folds it)
+			# Tapping the open tab folds the dock.
+			await tap.call(g.hud.control_for(ControlRef.dock_tab(Dock.Tab.ARMY)))
 			await shot("dk_port_tab_again")
 			# Pull the folded sheet up by its handle, half-way: a shot mid-drag.
-			var tab_rect := g.hud.control_named("tab:build").get_global_rect()
+			var tab_rect := g.hud.control_for(ControlRef.dock_tab(Dock.Tab.BUILD)).get_global_rect()
 			var from := _win(Vector2(tab_rect.end.x + 40.0, tab_rect.position.y - 22.0))  # (the handle, over the tabs)
 			_mouse(from, true)
 			await _frames(2)
@@ -2884,15 +2885,15 @@ func _dock() -> void:
 			_mouse(from + Vector2(0, -160.0), false)
 			await _frames(20)
 			await shot("dk_port_handle_let_go")
-		g.hud.show_tab("build")
+		g.hud.show_tab(Dock.Tab.BUILD)
 		await _frames(6)
-		g.hud.scroll_to(g.hud.control_named("build:market"))
+		g.hud.scroll_to(g.hud.control_for(ControlRef.new(ControlRef.Kind.BUILDING, &"market")))
 		await _frames(8)
 		await shot("dk_%s_scrolled" % o)
 		# A unit card dragged out onto the map and back over the dock.
-		g.hud.show_tab("army")
+		g.hud.show_tab(Dock.Tab.ARMY)
 		await _frames(8)
-		var card: Control = g.hud.control_named("reserve").get_child(0)
+		var card: Control = g.hud.control_for(ControlRef.new(ControlRef.Kind.RESERVE)).get_child(0)
 		var at: Vector2 = center.call(card)
 		_mmove(at)
 		await _frames(2)
@@ -2904,7 +2905,7 @@ func _dock() -> void:
 			await _frames(2)
 		await _frames(6)
 		await shot("dk_%s_card_on_map" % o)
-		var back: Vector2 = center.call(g.hud.control_named("tab:army"))
+		var back: Vector2 = center.call(g.hud.control_for(ControlRef.dock_tab(Dock.Tab.ARMY)))
 		for i in range(1, 7):
 			press_move.call(out.lerp(back, i / 6.0))
 			await _frames(2)
@@ -2914,7 +2915,7 @@ func _dock() -> void:
 		await _frames(20)
 		await shot("dk_%s_card_dropped" % o)
 		_mmove(Vector2(4, 4))
-		g.hud.show_tab("build")
+		g.hud.show_tab(Dock.Tab.BUILD)
 		await _frames(6)
 	await _landscape()
 	g.queue_free()
@@ -2950,7 +2951,7 @@ func _dock_drag() -> void:
 		_mmove(Vector2(4, 4))
 		# A Build entry (a light stone) dragged onto the map by mouse, to a free
 		# spot in the map's upper middle (clear of the dock, the log and the edges).
-		g.hud.show_tab("build")
+		g.hud.show_tab(Dock.Tab.BUILD)
 		await _frames(8)
 		var vp := g.get_viewport().get_visible_rect().size
 		var spot := Vector2i(-1, -1)
@@ -2975,7 +2976,7 @@ func _dock_drag() -> void:
 		_mmove(Vector2(4, 4))
 		await _frames(6)
 		# A tap on a Build entry picks the building to place.
-		g.hud.show_tab("build")
+		g.hud.show_tab(Dock.Tab.BUILD)
 		await _frames(8)
 		var b: Control = g.hud.build_page.buttons["tower"]
 		var at: Vector2 = center.call(b)
@@ -2990,7 +2991,7 @@ func _dock_drag() -> void:
 		await _frames(6)
 		# A reserve card dragged onto a tower.
 		var unit := g.army.recruit("archer")
-		g.hud.show_tab("army")
+		g.hud.show_tab(Dock.Tab.ARMY)
 		await _frames(10)
 		var card: Control = g.hud.army_page.cards.filter(func(c: ReserveCard) -> bool: return c.unit == unit)[0]
 		at = center.call(card)
@@ -3007,7 +3008,7 @@ func _dock_drag() -> void:
 		await _frames(6)
 		if size == portrait:
 			# A Build entry dragged by finger.
-			g.hud.show_tab("build")
+			g.hud.show_tab(Dock.Tab.BUILD)
 			await _frames(8)
 			g.hud.scroll_to(g.hud.build_page.buttons["lightstone"])
 			await _frames(6)
@@ -3051,10 +3052,10 @@ func _dock_pages() -> void:
 		await _size(size)
 		await _frames(10)
 		_mmove(Vector2(4, 4))
-		g.hud.show_tab("build")
+		g.hud.show_tab(Dock.Tab.BUILD)
 		await _frames(8)
 		await shot("dp_%s_build" % o)
-		var tower := g.hud.control_named("build:watchtower")
+		var tower := g.hud.control_for(ControlRef.new(ControlRef.Kind.BUILDING, &"watchtower"))
 		await hover.call(tower)
 		await shot("dp_%s_build_hover" % o)
 		var mats := g.economy.amount("materials")
@@ -3063,32 +3064,32 @@ func _dock_pages() -> void:
 		await shot("dp_%s_build_poor" % o)
 		g.economy.add("materials", mats + 500)
 		await _frames(4)
-		var market := g.hud.control_named("build:market")
+		var market := g.hud.control_for(ControlRef.new(ControlRef.Kind.BUILDING, &"market"))
 		g.hud.scroll_to(market)
 		await _frames(6)
 		await shot("dp_%s_build_scrolled" % o)
 		_mmove(Vector2(4, 4))
-		g.hud.show_tab("village")
+		g.hud.show_tab(Dock.Tab.VILLAGE)
 		await _frames(8)
 		await shot("dp_%s_village" % o)
-		var farmer := g.hud.control_named("village:farmer")
+		var farmer := g.hud.control_for(ControlRef.new(ControlRef.Kind.VILLAGER, &"farmer"))
 		await hover.call(farmer)
 		await click.call(farmer)
 		await shot("dp_%s_village_recruited" % o)
-		var gatherer := g.hud.control_named("village:gatherer")
+		var gatherer := g.hud.control_for(ControlRef.new(ControlRef.Kind.VILLAGER, &"gatherer"))
 		g.hud.scroll_to(gatherer)
 		await _frames(6)
 		await shot("dp_%s_village_scrolled" % o)
 		_mmove(Vector2(4, 4))
-		g.hud.show_tab("army")
+		g.hud.show_tab(Dock.Tab.ARMY)
 		await _frames(8)
 		await shot("dp_%s_army_start" % o)
 		g.economy.add("gold", 1000)
 		g.economy.add("food", 500)
-		var archer := g.hud.control_named("army:archer")
+		var archer := g.hud.control_for(ControlRef.new(ControlRef.Kind.RECRUIT, &"archer"))
 		await click.call(archer)
 		await click.call(archer)
-		await click.call(g.hud.control_named("army:shield_bearer"))
+		await click.call(g.hud.control_for(ControlRef.new(ControlRef.Kind.RECRUIT, &"shield_bearer")))
 		var hurt: MilitaryUnit = g.army.reserve()[1]
 		hurt.hp = hurt.max_hp() * 0.4
 		var downed: MilitaryUnit = g.army.reserve()[2]
@@ -3100,7 +3101,7 @@ func _dock_pages() -> void:
 		await _frames(12)
 		_mmove(Vector2(4, 4))
 		await shot("dp_%s_army_units" % o)
-		var reserve := g.hud.control_named("reserve")
+		var reserve := g.hud.control_for(ControlRef.new(ControlRef.Kind.RESERVE))
 		var card := reserve.get_child(0) as Control
 		await hover.call(card)
 		await shot("dp_%s_army_hover_card" % o)
@@ -3114,11 +3115,11 @@ func _dock_pages() -> void:
 		if up:
 			await hover.call(up)
 			await shot("dp_%s_army_hover_upgrade" % o)
-		g.hud.scroll_to(g.hud.control_named("army:shield_bearer"))
+		g.hud.scroll_to(g.hud.control_for(ControlRef.new(ControlRef.Kind.RECRUIT, &"shield_bearer")))
 		await _frames(6)
 		await shot("dp_%s_army_recruit" % o)
 		_mmove(Vector2(4, 4))
-		g.hud.show_tab("build")
+		g.hud.show_tab(Dock.Tab.BUILD)
 		await _frames(6)
 	await _landscape()
 	g.queue_free()
@@ -3224,9 +3225,9 @@ func _info_placing() -> void:
 		await shot("ip_%s_esc" % o)
 		_mmove(Vector2(4, 4))
 		# Placing with a mouse: the hint, Cancel, the preview under the pointer.
-		g.hud.show_tab("build")
+		g.hud.show_tab(Dock.Tab.BUILD)
 		await _frames(10)
-		var entry: Control = g.hud.control_named("build:farm")
+		var entry: Control = g.hud.control_for(ControlRef.new(ControlRef.Kind.BUILDING, &"farm"))
 		await click.call(entry)
 		await _frames(6)
 		var free := _free_spot_in(g, "farm", v.center + Vector2i(6, 6))
@@ -3242,9 +3243,9 @@ func _info_placing() -> void:
 			await click.call(cancel)
 			await shot("ip_%s_cancelled" % o)
 		# Placing by touch: Build / Cancel under the building; a spot it can't go.
-		g.hud.show_tab("build")
+		g.hud.show_tab(Dock.Tab.BUILD)
 		await _frames(10)
-		await click.call(g.hud.control_named("build:farm"))
+		await click.call(g.hud.control_for(ControlRef.new(ControlRef.Kind.BUILDING, &"farm")))
 		Layout.touch = true
 		g.camera.focus(Iso.tile_to_world(free))
 		await _frames(6)
@@ -4893,7 +4894,7 @@ func _scenario() -> void:
 	await _frames(20)
 	await shot("scenario_card_portrait")
 	await _landscape()
-	g.hud.show_tab("army")
+	g.hud.show_tab(Dock.Tab.ARMY)
 	await _frames(10)
 	await shot("scenario_army_tab")
 	sc._hints_shown["hurt"] = true

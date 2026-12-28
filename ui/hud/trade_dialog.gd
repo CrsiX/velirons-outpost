@@ -11,8 +11,8 @@ signal failed(error: String)
 
 const BundleScene := preload("res://ui/common/rich_button.tscn")
 
-## The good it trades: "food" or "materials".
-var good := "materials"
+## The good it trades: food or materials.
+var good := Economy.Res.MATERIALS
 ## One per bundle in Config.EMERGENCY_TRADE_BUNDLES, in order.
 var bundle_buttons: Array[RichButton] = []
 
@@ -50,8 +50,8 @@ func bind_village(v: Village) -> void:
 
 ## Opens it for `good`, or closes it when it already shows that good. A good
 ## there is no emergency trading for does nothing.
-func toggle(p_good: String) -> void:
-	if not Config.EMERGENCY_TRADE_GOLD.has(Economy.res_of(p_good)):
+func toggle(p_good: Economy.Res) -> void:
+	if not Config.EMERGENCY_TRADE_GOLD.has(p_good):
 		return
 	if visible and good == p_good:
 		close()
@@ -65,27 +65,28 @@ func toggle(p_good: String) -> void:
 func refresh() -> void:
 	if _village == null:
 		return
-	var gold: int = Config.EMERGENCY_TRADE_GOLD[Economy.res_of(good)]
+	var gold: int = Config.EMERGENCY_TRADE_GOLD[good]
 	for i in bundle_buttons.size():
 		var price := Cost.make(gold * Config.EMERGENCY_TRADE_BUNDLES[i])
 		bundle_buttons[i].disabled = not _village.economy.can_afford_cost(price)
 
 
-func _show(p_good: String) -> void:
+func _show(p_good: Economy.Res) -> void:
 	good = p_good
-	var res := Economy.res_of(good)
-	var amount: int = Config.EMERGENCY_TRADE_AMOUNT[res]
-	var gold: int = Config.EMERGENCY_TRADE_GOLD[res]
-	var what := "food" if good == "food" else "building material"
+	var amount: int = Config.EMERGENCY_TRADE_AMOUNT[good]
+	var gold: int = Config.EMERGENCY_TRADE_GOLD[good]
+	var what := "food" if good == Economy.Res.FOOD else "building material"
 	title.text = "Emergency trading: %s" % what
 	rate_label.text = "%d %s for %d gold" % [amount, what, gold]
 	var sizes := Config.EMERGENCY_TRADE_BUNDLES
 	for i in bundle_buttons.size():
-		bundle_buttons[i].rich_text = "+%d {%s}  (%d {gold})" % [amount * sizes[i], good, gold * sizes[i]]
+		bundle_buttons[i].rich_text = (
+				"+%d {%s}  (%d {gold})" % [amount * sizes[i], Economy.id(good), gold * sizes[i]]
+		)
 	refit()
 
 
 func _buy(n: int) -> void:
-	var r := _game.command("emergency_buy", {"good": good, "bundles": n})
+	var r := _game.command("emergency_buy", {"good": Economy.id(good), "bundles": n})
 	if not r["ok"]:
 		failed.emit(str(r["error"]))

@@ -84,7 +84,8 @@ Non-goals:
   belong to the map. Only the outline around a HUD control is drawn over
   the HUD. The dock turns to the tab a step needs;
   folded, the outline is on its open button first, because that is the
-  first thing to tap.
+  first thing to tap. A step names what it points at with `ControlRef`s
+  (`ui/hud/control_ref.gd`), which `Hud.control_for` turns into the control.
 - When a step is done: a tick and "Well done!" on the card, a chime, and a
   short pause before the next, so the player registers the success.
 - Steps poll the game state rather than hook events, so a goal reached in

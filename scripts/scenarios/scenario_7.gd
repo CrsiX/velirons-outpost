@@ -288,7 +288,9 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary:
 				var s := r.site("mage_tower")
 				var tiles: Array = [s.tile] if s else []
-				return {"tiles": tiles} if g.hero.mode == Hero.Mode.EXPLORE else {"hud": ["hero_mode:%d" % Hero.Mode.EXPLORE, "hero"], "tiles": tiles}},
+				if g.hero.mode == Hero.Mode.EXPLORE:
+					return {"tiles": tiles}
+				return {"hud": ControlRef.in_hero_panel(Hero.Mode.EXPLORE), "tiles": tiles}},
 		{"title": "Mend the refuge",
 			"text": "Now you may mend what is broken: rebuild the ruined hut, and repair the broken walls and towers (tap one: Repair).",
 			"done": func() -> bool: return r.pieces("hut").all(func(h: Building) -> bool: return (h as Hut).is_intact()),
@@ -303,7 +305,9 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary:
 				var s := r.site("stone_circle")
 				var tiles: Array = [s.tile] if s else []
-				return {"tiles": tiles} if g.hero.mode == Hero.Mode.EXPLORE else {"hud": ["hero_mode:%d" % Hero.Mode.EXPLORE, "hero"], "tiles": tiles}},
+				if g.hero.mode == Hero.Mode.EXPLORE:
+					return {"tiles": tiles}
+				return {"hud": ControlRef.in_hero_panel(Hero.Mode.EXPLORE), "tiles": tiles}},
 	]
 
 

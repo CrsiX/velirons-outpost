@@ -234,7 +234,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "Call the first wave",
 			"text": "The first wave is on its way; call it sooner when you are ready. Brenna fights too, but here she can't be brought back: keep her out of the worst of it.",
 			"done": func() -> bool: return g.waves.wave >= 1,
-			"point": func() -> Dictionary: return {"hud": ["call"]}},
+			"point": func() -> Dictionary: return {"hud": [ControlRef.new(ControlRef.Kind.CALL)]}},
 	]
 
 

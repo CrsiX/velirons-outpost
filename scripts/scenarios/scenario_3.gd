@@ -190,7 +190,10 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "Claim the ruins",
 			"text": "Send Brenna exploring: before new land she claims the ruins she finds. The old Wardline runs along the border road in the north, from the west edge to the east.",
 			"done": func() -> bool: return r.ruin_sites.any(r.claimed),
-			"point": func() -> Dictionary: return {} if g.hero.mode == Hero.Mode.EXPLORE else {"hud": ["hero_mode:%d" % Hero.Mode.EXPLORE, "hero"]}},
+			"point": func() -> Dictionary:
+				if g.hero.mode == Hero.Mode.EXPLORE:
+					return {}
+				return {"hud": ControlRef.in_hero_panel(Hero.Mode.EXPLORE)}},
 		{"title": "Restore a tower",
 			"text": "Tap a claimed ruin and restore it: a builder repairs it for half its price. Then station a unit on it.",
 			"done": func() -> bool: return r.ruin_sites.any(func(s: Dictionary) -> bool: return r.on_site(s) is Building and not (r.on_site(s) is MapObject)),
@@ -211,7 +214,10 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"text": "Set Brenna to Train: she walks to the grounds and passes her XP on until the unit levels up.",
 			"start": r.mark_units,
 			"done": func() -> bool: return _trained_on_grounds(r),
-			"point": func() -> Dictionary: return {} if g.hero.mode == Hero.Mode.TRAIN else {"hud": ["hero_mode:%d" % Hero.Mode.TRAIN, "hero"]}},
+			"point": func() -> Dictionary:
+				if g.hero.mode == Hero.Mode.TRAIN:
+					return {}
+				return {"hud": ControlRef.in_hero_panel(Hero.Mode.TRAIN)}},
 		{"title": "Light the road",
 			"ready": func() -> bool: return not _known_dark_road(r).is_empty() or g.player_village.buildings().any(func(b: Building) -> bool: return b is LightStone),
 			"wait_title": "Explore the line",

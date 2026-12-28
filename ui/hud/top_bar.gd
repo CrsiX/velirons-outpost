@@ -9,7 +9,7 @@ extends PanelContainer
 ## is signalled up to the Hud.
 
 ## The food or material button: buy that good with gold (the trade panel).
-signal trade_requested(good: String)
+signal trade_requested(good: Economy.Res)
 signal people_requested
 signal hero_requested
 signal map_requested
@@ -63,8 +63,8 @@ var _tick := 0.0
 
 
 func _ready() -> void:
-	food_button.pressed.connect(func() -> void: trade_requested.emit("food"))
-	materials_button.pressed.connect(func() -> void: trade_requested.emit("materials"))
+	food_button.pressed.connect(func() -> void: trade_requested.emit(Economy.Res.FOOD))
+	materials_button.pressed.connect(func() -> void: trade_requested.emit(Economy.Res.MATERIALS))
 	people_button.pressed.connect(people_requested.emit)
 	hero_button.pressed.connect(hero_requested.emit)
 	call_button.pressed.connect(call_wave)

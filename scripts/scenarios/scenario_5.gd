@@ -330,16 +330,19 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "An empty fort",
 			"text": "The fort holds four civilians: Pell has a hut, three are free. Recruit who you need in the Village tab, a builder to mend, a farmer (there is no farm yet: the meadows lie south). Choose well: there is no room for more.",
 			"done": func() -> bool: return g.population.count() >= 2,
-			"point": func() -> Dictionary: return {"hud": ["tab:village", "dock"], "tab": "village"}},
+			"point": func() -> Dictionary:
+				return {"hud": ControlRef.in_dock(Dock.Tab.VILLAGE), "tab": Dock.Tab.VILLAGE}},
 		{"title": "Man the fort",
 			"text": "The barracks and training grounds stand empty, and the beasts will come from both sides of the pass. Buy shield bearers in the Army tab for the barracks' benches, and archers for the wall towers.",
 			"done": func() -> bool: return g.army.units.any(func(u: MilitaryUnit) -> bool: return u.post != null),
-			"point": func() -> Dictionary: return {"hud": ["tab:army", "dock"], "tab": "army"}},
+			"point": func() -> Dictionary: return {"hud": ControlRef.in_dock(Dock.Tab.ARMY), "tab": Dock.Tab.ARMY}},
 		{"title": "The evidence",
 			"text": "Three pieces of evidence lie hidden on both sides of the mountains: two in the wild forest to the north, one in the meadows to the south. Send Brenna exploring: she loots what isn't guarded, and goes for a camp's treasure only once you order her to attack the camp.",
 			"done": func() -> bool: return int(r.mark.get("found", 0)) >= 1,
 			"point": func() -> Dictionary:
-				return {} if g.hero.mode == Hero.Mode.EXPLORE else {"hud": ["hero_mode:%d" % Hero.Mode.EXPLORE, "hero"]}},
+				if g.hero.mode == Hero.Mode.EXPLORE:
+					return {}
+				return {"hud": ControlRef.in_hero_panel(Hero.Mode.EXPLORE)}},
 		{"title": "Guarded",
 			"text": "The pieces in the north lie by monster camps. Tap a camp and send Brenna to attack it, but mind her HP: if she falls here, it is over. Towers built near a camp wear it down first.",
 			"done": func() -> bool: return int(r.mark.get("found", 0)) >= EVIDENCE.size()},

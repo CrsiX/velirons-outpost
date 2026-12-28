@@ -39,7 +39,7 @@ func _out_of_view() -> void:
 		check(hud.map_rect().end.x > side.position.x and h.tiles_in_view(), "the sidebar folded: the same spot is in view")
 		hud.set_dock_open(true)
 		await frames(3)
-		hud.show_tab("build")
+		hud.show_tab(Dock.Tab.BUILD)
 	else:
 		check(false, "the camera can put the spot under the sidebar (%s)" % str(at))
 	at = await put_tile_at(tut.tower_tile, Vector2(area.get_center().x, hud.top_height() / 2.0))
@@ -146,11 +146,21 @@ func _play_through() -> void:
 	tut.card.go_button.pressed.emit()
 	check(tut.step == 1 and tut.card.title_label.text == "Build a watchtower" and not tut.card.go_button.visible, "Let's go: step 2")
 	await wait(0.5)
-	check(not game.hud.dock_open() and tut.highlight.target == game.hud.control_named("dock"), "step 2 points at the folded dock's button first")
+	check(
+			(
+					not game.hud.dock_open()
+					and tut.highlight.target == game.hud.control_for(ControlRef.new(ControlRef.Kind.DOCK_BUTTON))
+			),
+			"step 2 points at the folded dock's button first",
+	)
 	game.hud.dock.toggle_button.pressed.emit()
 	await wait(0.5)
-	check(game.hud.dock_open() and game.hud.dock.current_tab == "build", "opened, it shows the Build tab")
-	check(tut.highlight.target == game.hud.control_named("build:watchtower") and tut.highlight.tiles == [tut.tower_tile], "then the Watchtower entry and the spot")
+	check(game.hud.dock_open() and game.hud.dock.current_tab == Dock.Tab.BUILD, "opened, it shows the Build tab")
+	var tower_entry := game.hud.control_for(ControlRef.new(ControlRef.Kind.BUILDING, &"watchtower"))
+	check(
+			tut.highlight.target == tower_entry and tut.highlight.tiles == [tut.tower_tile],
+			"then the Watchtower entry and the spot",
+	)
 	await _out_of_view()
 	check(game.waves.countdown == Config.FIRST_WAVE_DELAY, "no countdown")
 	Engine.time_scale = 8.0
@@ -166,25 +176,43 @@ func _play_through() -> void:
 	var tower: Tower = tut._towers()[0]
 
 	print("-- step 4: an archer")
-	check(tut.highlight.target == game.hud.control_named("army:archer"), "points at the archer entry (Army tab)")
-	check(game.hud.dock.current_tab == "army", "the Army tab opened")
+	check(
+			tut.highlight.target == game.hud.control_for(ControlRef.new(ControlRef.Kind.RECRUIT, &"archer")),
+			"points at the archer entry (Army tab)",
+	)
+	check(game.hud.dock.current_tab == Dock.Tab.ARMY, "the Army tab opened")
 	var u: MilitaryUnit = game.entity(int(cmd("recruit_unit", {"kind": "archer"})["id"]))
 	cmd("station_unit", {"unit": u.nid, "post": tower.nid})
 	await frames(20)
-	check(game.army.reserve().is_empty() and tut.highlight.target != game.hud.control_named("reserve"), "the reserve is empty: not outlined")
+	check(
+			(
+					game.army.reserve().is_empty()
+					and tut.highlight.target != game.hud.control_for(ControlRef.new(ControlRef.Kind.RESERVE))
+			),
+			"the reserve is empty: not outlined",
+	)
 	check(await at_step(4, 60.0), "step 5 once the archer is on the tower")
 
 	print("-- step 5: a farm")
-	check(game.hud.dock.current_tab == "build" and tut.highlight.target == game.hud.control_named("build:farm"), "points at the farm entry")
+	check(
+			(
+					game.hud.dock.current_tab == Dock.Tab.BUILD
+					and tut.highlight.target == game.hud.control_for(ControlRef.new(ControlRef.Kind.BUILDING, &"farm"))
+			),
+			"points at the farm entry",
+	)
 	check(tut.highlight.tiles.size() == 9, "and marks the 3x3 field")
 	cmd("place_building", {"kind": "farm", "tile": tut.farm_tile})
 	await wait(1.0)
-	check(tut.highlight.target == game.hud.control_named("village:farmer"), "then at the farmer entry")
+	check(
+			tut.highlight.target == game.hud.control_for(ControlRef.new(ControlRef.Kind.VILLAGER, &"farmer")),
+			"then at the farmer entry",
+	)
 	cmd("recruit_villager", {"role": "farmer"})
 	check(await at_step(5, 90.0), "step 6 once the farm is worked")
 
 	print("-- step 6: wave 1")
-	check(tut.highlight.target == game.hud.control_named("call"), "points at Call now")
+	check(tut.highlight.target == game.hud.control_for(ControlRef.new(ControlRef.Kind.CALL)), "points at Call now")
 	var gold := int(v.economy.amount("gold"))
 	cmd("call_wave")
 	check(int(v.economy.amount("gold")) > gold, "calling early pays")
@@ -211,10 +239,16 @@ func _play_through() -> void:
 	check(await at_step(7, 120.0), "step 8 once a corpse is home (%d delivered)" % v.corpses_delivered)
 
 	print("-- step 8: the hero explores")
-	check(tut.highlight.target == game.hud.control_named("hero"), "points at the hero button")
+	check(
+			tut.highlight.target == game.hud.control_for(ControlRef.new(ControlRef.Kind.HERO)),
+			"points at the hero button",
+	)
 	game.hud.top_bar.hero_button.pressed.emit()
 	await wait(0.5)
-	check(tut.highlight.target == game.hud.control_named("hero_mode:%d" % Hero.Mode.EXPLORE), "then at the Explore mode")
+	check(
+			tut.highlight.target == game.hud.control_for(ControlRef.hero_mode(Hero.Mode.EXPLORE)),
+			"then at the Explore mode",
+	)
 	check(tut.card.position.x >= game.hud.corner_panel_rect().end.x, "the card moves beside the hero panel")
 	# The villager list opens in that corner too; the material dialog in the middle.
 	game.hud.top_bar.people_button.pressed.emit()
@@ -270,11 +304,17 @@ func _play_through() -> void:
 	for x in real_stationed:
 		x.state = MilitaryUnit.State.RESERVE
 	var p1: Dictionary = tut._promote_point()
-	check(p1.get("hud", []).has("reserve") and not p1.has("units"), "no manned post, a unit in the reserve: the reserve")
+	check(
+			(p1["hud"][0] as ControlRef).kind == ControlRef.Kind.RESERVE and not p1.has("units"),
+			"no manned post, a unit in the reserve: the reserve",
+	)
 	for x in real_stationed:
 		x.state = MilitaryUnit.State.DOWNED
 	var p2: Dictionary = tut._promote_point()
-	check(p2.get("hud", [""])[0] == "tab:army" and not p2.has("units"), "no unit to promote at all: the Army tab")
+	check(
+			game.hud.control_for(p2["hud"][0]) == game.hud.dock.tab_buttons[Dock.Tab.ARMY] and not p2.has("units"),
+			"no unit to promote at all: the Army tab",
+	)
 	for x in real_stationed:
 		x.state = MilitaryUnit.State.STATIONED
 	check(cmd("upgrade_unit", {"unit": u.nid})["ok"], "the archer goes up a level")

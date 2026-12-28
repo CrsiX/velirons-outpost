@@ -577,7 +577,7 @@ func _test_help() -> void:
 	var tax := Config.help_tax(2)
 
 	# Resources by caravan, through the Village tab.
-	hud.dock.select_tab("village")
+	hud.dock.select_tab(Dock.Tab.VILLAGE)
 	hud.dock.set_sheet_open(true)
 	await frames(3)
 	var entry: Button = hud.village_page.send_entry.button
@@ -610,7 +610,7 @@ func _test_help() -> void:
 	check(not game.command("send_caravan", {"target": 1, "gold": 999999})["ok"] and not game.command("send_caravan", {"target": 0, "gold": 1})["ok"] and not game.command("send_caravan", {"target": 1})["ok"], "can't send more than you have, to yourself, or nothing")
 
 	# A reserve unit to the other village.
-	hud.dock.select_tab("army")
+	hud.dock.select_tab(Dock.Tab.ARMY)
 	await frames(2)
 	var r := game.command("recruit_unit", {"kind": "archer"})
 	var u: MilitaryUnit = game.entity(r["id"])

@@ -167,13 +167,19 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 		{"title": "The first wave",
 			"text": "Ready? Start the first wave with Call now: calling early pays bonus gold. Your villagers run home when they see an enemy, but outside the walls they can be caught.",
 			"done": func() -> bool: return g.waves.wave >= 1,
-			"point": func() -> Dictionary: return {"hud": ["call"]}},
+			"point": func() -> Dictionary: return {"hud": [ControlRef.new(ControlRef.Kind.CALL)]}},
 		{"title": "Gatherers", "id": "gatherers",
 			"ready": func() -> bool: return g.corpses.count() > 0 or g.player_village.corpses_delivered > 0,
 			"wait_text": "Here they come! Watch your archer on the tower.",
 			"text": "Enemies leave corpses. A gatherer brings them home for gold and food. Recruit one in the Village tab (it needs a free hut).",
 			"done": func() -> bool: return g.population.count("gatherer") > 0 and g.player_village.corpses_delivered > 0,
-			"point": func() -> Dictionary: return {} if g.population.count("gatherer") > 0 else {"hud": ["village:gatherer", "tab:village", "dock"], "tab": "village"}},
+			"point": func() -> Dictionary:
+				if g.population.count("gatherer") > 0:
+					return {}
+				return {
+					"hud": ControlRef.in_dock(Dock.Tab.VILLAGE, ControlRef.new(ControlRef.Kind.VILLAGER, &"gatherer")),
+					"tab": Dock.Tab.VILLAGE,
+				}},
 		{"title": "Unit levels",
 			"text": "Units get better with levels. Tap your archer on its tower and upgrade it: Upgrade, paid with gold.",
 			"start": r.mark_units,

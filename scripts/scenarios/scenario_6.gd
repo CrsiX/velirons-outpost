@@ -258,7 +258,9 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"point": func() -> Dictionary:
 				var ch := r.site("chapel")
 				var tiles: Array = [ch.tile] if ch else []
-				return {"tiles": tiles} if g.hero.mode == Hero.Mode.EXPLORE else {"hud": ["hero_mode:%d" % Hero.Mode.EXPLORE, "hero"], "tiles": tiles}},
+				if g.hero.mode == Hero.Mode.EXPLORE:
+					return {"tiles": tiles}
+				return {"hud": ControlRef.in_hero_panel(Hero.Mode.EXPLORE), "tiles": tiles}},
 		{"title": "The fallen",
 			"text": "The dead of the battle lie on the plain, by the roads (marked). Whoever is brought to the graveyard by the chapel, Anselm buries; once buried, nobody can raise them.",
 			"done": func() -> bool: return _buried(r) >= 3,
@@ -282,7 +284,11 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 		{"id": "gravediggers",
 			"when": func() -> bool: return (g.waves.wave > 2 or (g.waves.wave == 2 and not g.waves.in_progress())) and not r.mark.has("gatherer") and not g.population.free_homes().is_empty(),
 			"text": "The fallen won't walk to their graves. Gatherers carry them to the graveyard: recruit one in the Village tab (a free hut is waiting).",
-			"point": func() -> Dictionary: return {"hud": ["village:gatherer", "tab:village", "dock"], "tab": "village"},
+			"point": func() -> Dictionary:
+				return {
+					"hud": ControlRef.in_dock(Dock.Tab.VILLAGE, ControlRef.new(ControlRef.Kind.VILLAGER, &"gatherer")),
+					"tab": Dock.Tab.VILLAGE,
+				},
 			"until": func() -> bool: return r.mark.has("gatherer") or g.population.free_homes().is_empty()},
 		{"id": "hurt",
 			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp() * HERO_LOW_HP,

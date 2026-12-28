@@ -43,7 +43,7 @@ var _mark_level := 0
 ## What step 11 noted when it began: every unit's kind and level, by instance
 ## id (a unit may die and be freed meanwhile).
 var _unit_marks: Dictionary[int, _UnitMark] = {}
-var _tab := ""
+var _tab := Dock.NO_TAB
 var _corpses_placed := false
 ## The player's difficulty, put back when the tutorial goes (once prepare set its own).
 var _old_difficulty := Settings.Difficulty.NORMAL
@@ -139,8 +139,8 @@ func _spot(kind: StringName, picked: Vector2i) -> Vector2i:
 
 ## Each step: "title", "text", "start" (optional), "ready" (optional: the
 ## card waits for it, showing "wait_text"), "done" -> bool and "point"
-## -> {"hud": [control names, the first visible one is outlined], "tab": dock
-## tab to open, "tiles": map tiles to mark}. See docs/tutorial-design.md §3.3.
+## -> {"hud": [ControlRefs, the first visible one is outlined], "tab": the
+## Dock.Tab to open, "tiles": map tiles to mark}. See docs/tutorial-design.md §3.3.
 func _build_steps() -> void:
 	steps = [
 		{"title": "Welcome!",
@@ -167,18 +167,27 @@ func _build_steps() -> void:
 		{"title": "The first wave",
 			"text": "Ready? Start the first wave now with Call now: calling early pays bonus gold.",
 			"done": func() -> bool: return game.waves.wave >= 1,
-			"point": func() -> Dictionary: return {"hud": ["call"]}},
+			"point": func() -> Dictionary: return {"hud": [ControlRef.new(ControlRef.Kind.CALL)]}},
 		{"title": "Gatherers", "id": "gatherers",
 			"ready": func() -> bool: return game.corpses.count() > 0 or game.player_village.corpses_delivered > 0,
 			"wait_text": "Here they come! Watch your archer on the tower.",
 			"text": "Enemies leave corpses. A gatherer brings them home for gold and food. Recruit one in the Village tab.",
 			"done": func() -> bool: return game.population.count("gatherer") > 0 and game.player_village.corpses_delivered > 0,
-			"point": func() -> Dictionary: return {} if game.population.count("gatherer") > 0 else {"hud": ["village:gatherer", "tab:village", "dock"], "tab": "village"}},
+			"point": func() -> Dictionary:
+				if game.population.count("gatherer") > 0:
+					return {}
+				return {
+					"hud": ControlRef.in_dock(Dock.Tab.VILLAGE, ControlRef.new(ControlRef.Kind.VILLAGER, &"gatherer")),
+					"tab": Dock.Tab.VILLAGE,
+				}},
 		{"title": "Your hero",
 			"text": "This is your hero. Tap her in the top bar and send her exploring: she uncovers the fog and earns XP.",
 			"start": _mark_hero,
 			"done": func() -> bool: return game.hero.mode == Hero.Mode.EXPLORE and (game.hero.xp > _mark_xp or game.hero.level > _mark_level),
-			"point": func() -> Dictionary: return {} if game.hero.mode == Hero.Mode.EXPLORE else {"hud": ["hero_mode:%d" % Hero.Mode.EXPLORE, "hero"]}},
+			"point": func() -> Dictionary:
+				if game.hero.mode == Hero.Mode.EXPLORE:
+					return {}
+				return {"hud": ControlRef.in_hero_panel(Hero.Mode.EXPLORE)}},
 		{"title": "Hero levels",
 			"text": "She has enough XP for a level: more HP and a harder sword. Level her up.",
 			"start": _top_up_xp,
@@ -212,7 +221,11 @@ func _place_point(kind: StringName, anchor: Vector2i) -> Dictionary:
 		tiles = Building.footprint(anchor, BuildingData.find(kind).size)
 	RoadSpots.reveal(game, tiles)
 	var placing := game.mode == Game.Mode.BUILD and game.build_kind == kind
-	return {"hud": [] if placing else ["build:" + kind, "tab:build", "dock"], "tab": "build", "tiles": tiles}
+	return {
+		"hud": [] if placing else ControlRef.in_dock(Dock.Tab.BUILD, ControlRef.new(ControlRef.Kind.BUILDING, kind)),
+		"tab": Dock.Tab.BUILD,
+		"tiles": tiles,
+	}
 
 
 ## Manning `posts`: the recruit entry for `kind`, the reserve while a unit
@@ -220,10 +233,18 @@ func _place_point(kind: StringName, anchor: Vector2i) -> Dictionary:
 func _unit_point(kind: StringName, posts: Array) -> Dictionary:
 	var tiles := _first_tiles(posts)
 	if not game.army.reserve().is_empty():
-		return {"hud": ["reserve", "tab:army", "dock"], "tab": "army", "tiles": tiles}
+		return {
+			"hud": ControlRef.in_dock(Dock.Tab.ARMY, ControlRef.new(ControlRef.Kind.RESERVE)),
+			"tab": Dock.Tab.ARMY,
+			"tiles": tiles,
+		}
 	if not game.army.walking().is_empty():
 		return {"tiles": tiles}
-	return {"hud": ["army:" + kind, "tab:army", "dock"], "tab": "army", "tiles": tiles}
+	return {
+		"hud": ControlRef.in_dock(Dock.Tab.ARMY, ControlRef.new(ControlRef.Kind.RECRUIT, kind)),
+		"tab": Dock.Tab.ARMY,
+		"tiles": tiles,
+	}
 
 
 func _farm_point() -> Dictionary:
@@ -231,13 +252,17 @@ func _farm_point() -> Dictionary:
 	if farms.is_empty():
 		return _place_point("farm", _spot("farm", farm_tile))
 	if game.population.count("farmer") == 0:
-		return {"hud": ["village:farmer", "tab:village", "dock"], "tab": "village", "tiles": _first_tiles(farms)}
+		return {
+			"hud": ControlRef.in_dock(Dock.Tab.VILLAGE, ControlRef.new(ControlRef.Kind.VILLAGER, &"farmer")),
+			"tab": Dock.Tab.VILLAGE,
+			"tiles": _first_tiles(farms),
+		}
 	return {"tiles": _first_tiles(farms)}
 
 
 func _level_point() -> Dictionary:
 	_top_up_xp()
-	return {"hud": ["hero_level", "hero"]}
+	return {"hud": [ControlRef.new(ControlRef.Kind.HERO_LEVEL), ControlRef.new(ControlRef.Kind.HERO)]}
 
 
 func _barracks_point() -> Dictionary:
@@ -255,8 +280,8 @@ func _promote_point() -> Dictionary:
 	if not on_posts.is_empty():
 		return {"units": on_posts}
 	if not game.army.reserve().is_empty():
-		return {"hud": ["reserve", "tab:army", "dock"], "tab": "army"}
-	return {"hud": ["tab:army", "dock"]}
+		return {"hud": ControlRef.in_dock(Dock.Tab.ARMY, ControlRef.new(ControlRef.Kind.RESERVE)), "tab": Dock.Tab.ARMY}
+	return {"hud": ControlRef.in_dock(Dock.Tab.ARMY)}
 
 
 ## Step 11: every unit's kind and level now; done when one has gone up.
@@ -309,7 +334,7 @@ func _top_up_xp() -> void:
 func _begin(i: int) -> void:
 	step = i
 	_next_in = -1.0
-	_tab = ""
+	_tab = Dock.NO_TAB
 	var s: Dictionary = steps[i]
 	if s.has("start"):
 		(s["start"] as Callable).call()
@@ -367,13 +392,13 @@ func _step_done() -> void:
 ## (folded, the tab is picked and the highlight points at the dock's button).
 func _point() -> void:
 	var p: Dictionary = (steps[step]["point"] as Callable).call()
-	var tab := str(p.get("tab", ""))
-	if tab != "" and tab != _tab:
-		game.hud.show_tab(tab, game.hud.dock_open())
+	var tab: int = p.get("tab", Dock.NO_TAB)
+	if tab != Dock.NO_TAB and tab != _tab:
+		game.hud.show_tab(tab as Dock.Tab, game.hud.dock_open())
 	_tab = tab
 	var target: Control = null
-	for n in p.get("hud", []):
-		var c := game.hud.control_named(n)
+	for ref: ControlRef in p.get("hud", []):
+		var c := game.hud.control_for(ref)
 		if c and c.is_visible_in_tree():
 			target = c
 			break

@@ -166,7 +166,7 @@ func count(kind: String) -> int:
 
 
 func open_build_tab() -> void:
-	hud.show_tab("build")
+	hud.show_tab(Dock.Tab.BUILD)
 	await frames(2)
 	hud.scroll_to(hud.build_page.buttons["watchtower"])
 	await frames(2)
@@ -415,14 +415,27 @@ func _sheet() -> void:
 		get_viewport().size = sz
 		await frames(4)
 		hud.set_dock_open(true)
-		for tab in ["build", "village", "army"]:
+		for tab: Dock.Tab in hud.dock.pages:
+			var tab_name: String = Dock.Tab.find_key(tab)
 			hud.show_tab(tab)
 			await frames(3)
 			var vh := get_viewport().get_visible_rect().size.y
-			check(hud.is_portrait() and sheet_h() <= vh * Dock.SHEET_MAX + 0.5, "%dx%d %s: the open sheet takes at most half the screen (%.0f of %.0f px)" % [sz.x, sz.y, tab, sheet_h(), vh])
+			check(
+					hud.is_portrait() and sheet_h() <= vh * Dock.SHEET_MAX + 0.5,
+					(
+							"%dx%d %s: the open sheet takes at most half the screen (%.0f of %.0f px)"
+							% [sz.x, sz.y, tab_name, sheet_h(), vh]
+					),
+			)
 			var blocking := _blockers(hud.dock.scroll, [] as Array[String])
-			check(blocking.is_empty(), "%s: a finger scrolls it from anywhere (nothing stops the drag: %s)" % [tab, ", ".join(blocking)])
-	hud.show_tab("build")
+			check(
+					blocking.is_empty(),
+					(
+							"%s: a finger scrolls it from anywhere (nothing stops the drag: %s)"
+							% [tab_name, ", ".join(blocking)]
+					),
+			)
+	hud.show_tab(Dock.Tab.BUILD)
 	await _wheel_over_dock("portrait, the sheet open")
 	hud.set_dock_open(false)
 	await frames(12)
@@ -432,7 +445,7 @@ func _sheet() -> void:
 	# A page longer than the screen (e.g. many units in the reserve): capped, it scrolls.
 	var filler := Control.new()
 	filler.custom_minimum_size = Vector2(0, 1500)
-	hud.dock.pages["build"].add_child(filler)
+	hud.dock.pages[Dock.Tab.BUILD].add_child(filler)
 	await frames(4)
 	var vh := get_viewport().get_visible_rect().size.y
 	var sc := hud.dock.scroll
@@ -497,21 +510,32 @@ func _sheet() -> void:
 	await tap(center(hud.dock.toggle_button))
 	check(hud.dock_open(), "and the button beside the tabs still opens it")
 	# The tabs, the gaps between them and that button drag it too; a tap stays a tap.
-	hud.show_tab("build")
+	hud.show_tab(Dock.Tab.BUILD)
 	await frames(2)
-	var village: Button = hud.dock.tab_buttons["village"]
+	var village: Button = hud.dock.tab_buttons[Dock.Tab.VILLAGE]
 	await drag_handle(hud.dock.sheet_open_height(), 30, center(village))
-	check(not hud.dock_open() and hud.dock.current_tab == "build", "a tab dragged down closes it, and doesn't switch to Village")
+	check(
+			not hud.dock_open() and hud.dock.current_tab == Dock.Tab.BUILD,
+			"a tab dragged down closes it, and doesn't switch to Village",
+	)
 	await drag_handle(-hud.dock.sheet_open_height() * 0.7, 30, center(village))
-	check(hud.dock_open() and hud.dock.current_tab == "build" and absf(sheet_h() - hud.dock.sheet_open_height()) < 1.0, "dragged up: it opens, still on Build")
+	check(
+			(
+					hud.dock_open()
+					and hud.dock.current_tab == Dock.Tab.BUILD
+					and absf(sheet_h() - hud.dock.sheet_open_height()) < 1.0
+			),
+			"dragged up: it opens, still on Build",
+	)
 	await tap(center(village))
-	check(hud.dock.current_tab == "village" and hud.dock_open(), "a tap on a tab switches it")
-	var b_rect := hud.dock.tab_buttons["build"].get_global_rect()
+	check(hud.dock.current_tab == Dock.Tab.VILLAGE and hud.dock_open(), "a tap on a tab switches it")
+	var b_rect := hud.dock.tab_buttons[Dock.Tab.BUILD].get_global_rect()
 	var gap := Vector2(b_rect.end.x + 3.0, b_rect.get_center().y)
 	check(not b_rect.has_point(gap) and not village.get_global_rect().has_point(gap) and hud.dock.tabs_row.get_global_rect().has_point(gap), "(a spot between two tabs)")
 	await drag_handle(60.0, 3, gap)
 	check(not hud.dock_open(), "the gap between the tabs: a flick down closes it")
-	b_rect = hud.dock.tab_buttons["build"].get_global_rect()  # (closed, the tabs sit lower)
+	# Closed, the tabs sit lower.
+	b_rect = hud.dock.tab_buttons[Dock.Tab.BUILD].get_global_rect()
 	await drag_handle(-60.0, 3, Vector2(b_rect.end.x + 3.0, b_rect.get_center().y))
 	check(hud.dock_open(), "and a flick up opens it")
 	var toggle := center(hud.dock.toggle_button)

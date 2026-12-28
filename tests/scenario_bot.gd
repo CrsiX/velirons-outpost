@@ -1697,7 +1697,14 @@ func _scenario_6() -> void:
 	game.waves.wave = 2
 	check(await wait_until(func() -> bool: return sc.card.hint().contains("Gatherers carry them"), 3.0), "wave 2 over and no gatherer: a hint says gatherers carry the fallen (%s)" % sc.card.hint())
 	await frames(2)
-	check(sc.highlight.target == game.hud.control_named("village:gatherer") or sc.highlight.target == game.hud.control_named("tab:village") or sc.highlight.target == game.hud.control_named("dock"), "and points at recruiting one")
+	check(
+			(
+					sc.highlight.target == game.hud.control_for(ControlRef.new(ControlRef.Kind.VILLAGER, &"gatherer"))
+					or sc.highlight.target == game.hud.control_for(ControlRef.dock_tab(Dock.Tab.VILLAGE))
+					or sc.highlight.target == game.hud.control_for(ControlRef.new(ControlRef.Kind.DOCK_BUTTON))
+			),
+			"and points at recruiting one",
+	)
 	check(str(sc._hint_on.get("id", "")) == "gravediggers", "it stays until one is recruited")
 	check(cmd("recruit_villager", {"role": "gatherer"})["ok"], "one is recruited")
 	check(await wait_until(func() -> bool: return sc._hint_on.is_empty() and sc.card.hint() == "", 3.0), "the hint is gone")
@@ -2245,7 +2252,10 @@ func _s9_rescued() -> void:
 	await wait(0.6)
 	check(game.waves.hold and game.waves.wave == 0, "placed: wave 1 still waits")
 	var pt: Dictionary = sc.steps[0]["point"].call()
-	check(not (pt.get("hud", []) as Array).has("build:watchtower") and (pt.get("tiles", []) as Array).has(shore), "the card now points at the tower being built, not at the Build tab")
+	check(
+			(pt.get("hud", []) as Array).is_empty() and (pt.get("tiles", []) as Array).has(shore),
+			"the card now points at the tower being built, not at the Build tab",
+	)
 	var placed: Building = game.map.building_at(shore)
 	check(await wait_until(func() -> bool: return placed.complete, 240.0), "it is built")
 	await wait(0.6)

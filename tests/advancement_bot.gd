@@ -204,7 +204,13 @@ func _test_dialog() -> void:
 	check(d.selected == "better_targeting", "selected: the tab's first that can be researched (%s)" % d.selected)
 	check(d.tree.nodes.size() == r.offered_in(AdvancementData.Category.ARMS).size(), "a node for each of the tab's advancements")
 	check(d.tree.centres["faster_attacks"].y > d.tree.centres["more_damage"].y, "tier 1 is the bottom row")
-	check(d.tree.node_state("drill_2") == "not_yet" and (d.tree.nodes["drill_2"].get_node("Icon") as CanvasItem).material != null, "a node whose conditions aren't met is grey")
+	check(
+			(
+					d.tree.node_state("drill_2") == ResearchNode.State.NOT_YET
+					and (d.tree.nodes["drill_2"].get_node("Icon") as CanvasItem).material != null
+			),
+			"a node whose conditions aren't met is grey",
+	)
 	var arrow_pans := await key_pans(KEY_UP)
 	check(not arrow_pans and AdvancementData.find(d.selected).tier == 2, "while it is open an arrow key is the dialog's, not the view's (%s, %s)" % [arrow_pans, d.selected])
 	check(await key_pans(KEY_A), "WASD still move the view")
@@ -250,7 +256,10 @@ func _test_dialog() -> void:
 	d.select("quick_feet")
 	d.press_button()
 	await frames(2)
-	check(r.current == "quick_feet" and d.tree.node_state("quick_feet") == "current" and d.visible, "Research starts it; the dialog stays open")
+	check(
+			r.current == "quick_feet" and d.tree.node_state("quick_feet") == ResearchNode.State.CURRENT and d.visible,
+			"Research starts it; the dialog stays open",
+	)
 	check(d.details.progress.visible and d.details.action_button.plain_text.begins_with("Cancel"),
 		"under way: its progress bar above Cancel")
 	var info: Dictionary = v.town_hall().info()

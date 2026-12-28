@@ -304,7 +304,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"text": "The Wardline and every road are manned already. Make them stronger: upgrade a unit (tap it on its post, or the Army tab: Upgrade).",
 			"start": func() -> void: r.mark_units(),
 			"done": func() -> bool: return r.unit_promoted(),
-			"point": func() -> Dictionary: return {"hud": ["tab:army", "dock"], "tab": "army"}},
+			"point": func() -> Dictionary: return {"hud": ControlRef.in_dock(Dock.Tab.ARMY), "tab": Dock.Tab.ARMY}},
 		{"title": "The guild's caravans",
 			"text": "A guild caravan comes down the Wardline road. It halts while enemies are near it and goes on once the road is clear. Keep the road clear and it brings gold, food and material.",
 			"ready": func() -> bool: return r.mark.has("caravans out"),
@@ -315,7 +315,12 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 			"ready": func() -> bool: return r.mark.has("mages"),
 			"wait_text": "Fiona's mages are on their way.",
 			"done": func() -> bool: return (r.mark["mages"] as Array).filter(func(u: MilitaryUnit) -> bool: return u.state == MilitaryUnit.State.STATIONED).size() >= 2,
-			"point": func() -> Dictionary: return {"hud": ["reserve", "tab:army", "dock"], "tab": "army", "tiles": r.first_tiles(r.towers(true))}},
+			"point": func() -> Dictionary:
+				return {
+					"hud": ControlRef.in_dock(Dock.Tab.ARMY, ControlRef.new(ControlRef.Kind.RESERVE)),
+					"tab": Dock.Tab.ARMY,
+					"tiles": r.first_tiles(r.towers(true)),
+				}},
 		{"title": "The marshal",
 			"text": "Halvard leads the last attack. The Legion near him strikes harder and takes less harm (the gold ring), and while he lives he rallies fresh soldiers down the roads. Bring him down.",
 			"ready": func() -> bool: return r.mark.has("halvard sent"),

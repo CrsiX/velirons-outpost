@@ -135,7 +135,7 @@ func _test_held_card() -> void:
 	var hud := game.hud
 	var page := hud.army_page
 	hud.set_dock_open(true)
-	hud.show_tab("army")
+	hud.show_tab(Dock.Tab.ARMY)
 	var over_map := get_viewport().get_visible_rect().get_center()
 	var u := game.army.reserve()[0]
 	for how: String in ["tapped", "dragged"]:
@@ -172,7 +172,7 @@ func _test_held_card() -> void:
 	await frames(2)
 	check(game.station_unit == u and page.selected_unit == u, "a tap on a card still picks its unit to station")
 	game.cancel_mode()
-	hud.show_tab("build")
+	hud.show_tab(Dock.Tab.BUILD)
 
 
 ## Whatever is open in the HUD covers the map: a Build entry let go over it
@@ -245,7 +245,7 @@ func _test_scrolled_sheet() -> void:
 	army.changed.emit()
 	await frames(4)
 	hud.set_dock_open(true)
-	hud.show_tab("army")
+	hud.show_tab(Dock.Tab.ARMY)
 	await frames(4)
 	var scroll := hud.dock.scroll
 	check(scroll.clip_contents, "the dock's scroll area clips its page")
@@ -266,7 +266,7 @@ func _test_scrolled_sheet() -> void:
 	army.units.assign(kept)
 	army.changed.emit()
 	scroll.scroll_vertical = 0
-	hud.show_tab("build")
+	hud.show_tab(Dock.Tab.BUILD)
 	win.size = land_size
 	await frames(4)
 	check(not hud.is_portrait() and hud.dock_open(), "(back to landscape, the sidebar open)")

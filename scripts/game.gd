@@ -929,7 +929,13 @@ func preview_drag(unit: MilitaryUnit, screen_pos: Vector2) -> void:
 	var to := _figure_pos(partner) if partner else camera.screen_to_world(screen_pos)
 	world.overlay.show_drag(targets, hover, from, to, stationed, partner != null)
 	var tex := Art.tex("unit_" + unit.kind)
-	var state := "swap" if partner else ("move" if t else ("withdraw" if stationed and hud.is_over_dock(screen_pos) else "none"))
+	var state := DragFeedback.State.NONE
+	if partner:
+		state = DragFeedback.State.SWAP
+	elif t:
+		state = DragFeedback.State.MOVE
+	elif stationed and hud.is_over_dock(screen_pos):
+		state = DragFeedback.State.WITHDRAW
 	hud.show_drag_feedback(tex, screen_pos, state)
 
 

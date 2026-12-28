@@ -4,6 +4,11 @@ extends Button
 ## (grey while not yet within reach or locked for good), a tick once
 ## researched, a lock once locked, the gold frame while selected.
 
+## How far the advancement is: NOT_YET (a condition isn't met), READY (can be
+## researched, or only lacks the price), CURRENT (under way), RESEARCHED,
+## LOCKED (for good).
+enum State { NOT_YET, READY, CURRENT, RESEARCHED, LOCKED }
+
 const CHECK := preload("res://art/icon_check.svg")
 const LOCK := preload("res://art/icon_lock.svg")
 const GREY := preload("res://ui/dialogs/research_grey.gdshader")
@@ -23,7 +28,7 @@ static var _grey: ShaderMaterial
 
 
 ## Shows advancement `p_id` at badge size `side`; `state` is ResearchTree.node_state's.
-func set_data(p_id: StringName, state: String, selected: bool, side: float) -> void:
+func set_data(p_id: StringName, state: State, selected: bool, side: float) -> void:
 	id = p_id
 	name = "Adv_" + String(id)
 	tooltip_text = AdvancementData.find(id).display_name
@@ -35,15 +40,15 @@ func set_data(p_id: StringName, state: String, selected: bool, side: float) -> v
 	icon_rect.offset_top = icon_inset
 	icon_rect.offset_right = -icon_inset
 	icon_rect.offset_bottom = -icon_inset
-	if state == "not_yet" or state == "locked":
+	if state == State.NOT_YET or state == State.LOCKED:
 		if _grey == null:
 			_grey = ShaderMaterial.new()
 			_grey.shader = GREY
 		icon_rect.material = _grey
 	else:
 		icon_rect.material = null
-	mark.visible = state == "researched" or state == "locked"
-	mark.texture = CHECK if state == "researched" else LOCK
+	mark.visible = state == State.RESEARCHED or state == State.LOCKED
+	mark.texture = CHECK if state == State.RESEARCHED else LOCK
 	var m_side := roundf(side * mark_share)
 	mark.offset_left = -m_side
 	mark.offset_top = -m_side

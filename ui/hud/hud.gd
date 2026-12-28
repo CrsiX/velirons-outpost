@@ -186,7 +186,7 @@ func setup(p_game: Game) -> void:
 
 	end_screen.visibility_changed.connect(func() -> void: dock.frozen = end_screen.visible)
 	bind_village(game.player_village)
-	dock.select_tab("build")
+	dock.select_tab(Dock.Tab.BUILD)
 	get_viewport().size_changed.connect(_queue_relayout)
 	Layout.changed.connect(func(_p: bool) -> void: _queue_relayout())
 	Layout.safe_area_changed.connect(_queue_relayout)
@@ -432,10 +432,10 @@ func toast(text: String, color: Color = UiTheme.TEXT) -> void:
 	toasts.add(text, color)
 
 
-## Emergency trading for `good` ("food" or "materials"; TradeDialog.toggle):
+## Emergency trading for `good` (food or materials; TradeDialog.toggle):
 ## opens it, or closes it when it already shows that good. The hero panel and
 ## the villager list close.
-func toggle_trade(good: String) -> void:
+func toggle_trade(good: Economy.Res) -> void:
 	trade_dialog.toggle(good)
 	if trade_dialog.visible:
 		hero_panel.visible = false
@@ -695,12 +695,11 @@ func is_over_dock(screen_pos: Vector2) -> bool:
 	return dock != null and dock.is_over(screen_pos)
 
 
-## The unit's image under the pointer while it is dragged. `state`: "move" (over
-## a free post), "swap" (over a unit it would swap posts with), "withdraw" (over
-## the dock), "none" (nothing would happen here).
-func show_drag_feedback(tex: Texture2D, screen_pos: Vector2, state: String) -> void:
+## The unit's image under the pointer while it is dragged; `state`: what letting
+## go there would do.
+func show_drag_feedback(tex: Texture2D, screen_pos: Vector2, state: DragFeedback.State) -> void:
 	drag_feedback.show_at(tex, to_ui(screen_pos), state, dock.panel.get_rect())
-	dock.show_withdraw(state == "withdraw")
+	dock.show_withdraw(state == DragFeedback.State.WITHDRAW)
 
 
 func hide_drag_feedback() -> void:
@@ -790,39 +789,36 @@ func show_game_over(title: String, subtitle: String, won := false) -> void:
 
 # --- tutorial hooks (Tutorial) ---------------------------------------------------------------
 
-## A control the tutorial points at: "build:watchtower", "army:archer",
-## "village:farmer", "tab:army", "dock" (the sidebar / sheet toggle), "call",
-## "hero", "hero_mode:<Hero.Mode>", "hero_level", "reserve". null if unknown.
-func control_named(n: String) -> Control:
-	var parts := n.split(":")
-	var key := parts[1] if parts.size() > 1 else ""
-	match parts[0]:
-		"build":
-			return build_page.buttons.get(key)
-		"army":
-			return army_page.recruit_buttons.get(key)
-		"village":
-			return (village_page.entries[key] as DockEntry).button if village_page.entries.has(key) else null
-		"tab":
-			return dock.tab_buttons.get(key)
-		"dock":
+## The control the tutorial or a scenario card points at; null if there is none
+## (an entry this game doesn't offer).
+func control_for(ref: ControlRef) -> Control:
+	match ref.kind:
+		ControlRef.Kind.BUILDING:
+			return build_page.buttons.get(ref.id)
+		ControlRef.Kind.RECRUIT:
+			return army_page.recruit_buttons.get(ref.id)
+		ControlRef.Kind.VILLAGER:
+			return village_page.entries[ref.id].button if village_page.entries.has(ref.id) else null
+		ControlRef.Kind.DOCK_TAB:
+			return dock.tab_buttons[ref.tab]
+		ControlRef.Kind.DOCK_BUTTON:
 			return dock.toggle_button
-		"call":
-			return top_bar.call_button
-		"hero":
-			return top_bar.hero_button
-		"hero_mode":
-			return hero_panel.mode_buttons.get(int(key))
-		"hero_level":
-			return hero_panel.level_button
-		"reserve":
+		ControlRef.Kind.RESERVE:
 			return army_page.reserve_grid
+		ControlRef.Kind.CALL:
+			return top_bar.call_button
+		ControlRef.Kind.HERO:
+			return top_bar.hero_button
+		ControlRef.Kind.HERO_MODE:
+			return hero_panel.mode_buttons.get(ref.mode)
+		ControlRef.Kind.HERO_LEVEL:
+			return hero_panel.level_button
 	return null
 
 
 ## Opens the dock on `tab` (portrait: the bottom sheet; landscape: the
 ## sidebar); `open` false: only picks the tab, the dock stays as it is.
-func show_tab(tab: String, open := true) -> void:
+func show_tab(tab: Dock.Tab, open := true) -> void:
 	dock.show_tab(tab, open)
 
 

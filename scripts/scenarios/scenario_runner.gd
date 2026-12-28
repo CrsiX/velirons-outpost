@@ -102,7 +102,7 @@ var _hint_on := {}
 var _hints_waiting: Array[Dictionary] = []
 var _poll := 0.0
 var _next_in := -1.0
-var _tab := ""
+var _tab := Dock.NO_TAB
 ## The player's own difficulty, put back on exit (once _restore_difficulty).
 var _old_difficulty := Settings.Difficulty.NORMAL
 var _restore_difficulty := false
@@ -804,7 +804,7 @@ func dusk(time: float) -> void:
 func _begin(i: int) -> void:
 	step = i
 	_next_in = -1.0
-	_tab = ""
+	_tab = Dock.NO_TAB
 	var s: Dictionary = steps[i]
 	if s.has("start"):
 		(s["start"] as Callable).call()
@@ -857,13 +857,13 @@ func _point() -> void:
 		p = (_hint_on["point"] as Callable).call()
 	elif step >= 0 and step < steps.size() and steps[step].has("point"):
 		p = (steps[step]["point"] as Callable).call()
-	var tab := str(p.get("tab", ""))
-	if tab != "" and tab != _tab:
-		game.hud.show_tab(tab, game.hud.dock_open())
+	var tab: int = p.get("tab", Dock.NO_TAB)
+	if tab != Dock.NO_TAB and tab != _tab:
+		game.hud.show_tab(tab as Dock.Tab, game.hud.dock_open())
 	_tab = tab
 	var target: Control = null
-	for n in p.get("hud", []):
-		var c := game.hud.control_named(n)
+	for ref: ControlRef in p.get("hud", []):
+		var c := game.hud.control_for(ref)
 		if c and c.is_visible_in_tree():
 			target = c
 			break
@@ -989,7 +989,7 @@ func _end_pointing_hint() -> void:
 	if _hint_on.is_empty():
 		return
 	_hint_on = {}
-	_tab = ""
+	_tab = Dock.NO_TAB
 	highlight.clear()
 
 
@@ -1353,7 +1353,11 @@ func first_tiles(list: Array) -> Array[Vector2i]:
 func place_point(kind: StringName, tiles: Array) -> Dictionary:
 	RoadSpots.reveal(game, tiles)
 	var placing := game.mode == Game.Mode.BUILD and game.build_kind == kind
-	return {"hud": [] if placing else ["build:" + kind, "tab:build", "dock"], "tab": "build", "tiles": tiles}
+	return {
+		"hud": [] if placing else ControlRef.in_dock(Dock.Tab.BUILD, ControlRef.new(ControlRef.Kind.BUILDING, kind)),
+		"tab": Dock.Tab.BUILD,
+		"tiles": tiles,
+	}
 
 
 ## Manning `posts`: the recruit entry for `kind`, the reserve while a unit
@@ -1361,10 +1365,18 @@ func place_point(kind: StringName, tiles: Array) -> Dictionary:
 func unit_point(kind: StringName, posts: Array) -> Dictionary:
 	var tiles := first_tiles(posts)
 	if not game.army.reserve().is_empty():
-		return {"hud": ["reserve", "tab:army", "dock"], "tab": "army", "tiles": tiles}
+		return {
+			"hud": ControlRef.in_dock(Dock.Tab.ARMY, ControlRef.new(ControlRef.Kind.RESERVE)),
+			"tab": Dock.Tab.ARMY,
+			"tiles": tiles,
+		}
 	if not game.army.walking().is_empty():
 		return {"tiles": tiles}
-	return {"hud": ["army:" + kind, "tab:army", "dock"], "tab": "army", "tiles": tiles}
+	return {
+		"hud": ControlRef.in_dock(Dock.Tab.ARMY, ControlRef.new(ControlRef.Kind.RECRUIT, kind)),
+		"tab": Dock.Tab.ARMY,
+		"tiles": tiles,
+	}
 
 
 ## Every unit's kind and level now, in mark["units"] (a card that waits for a promotion).

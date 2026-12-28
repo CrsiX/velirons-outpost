@@ -25,6 +25,9 @@ signal unit_drag_started(unit: MilitaryUnit)
 ## stations the unit there unless the pointer is over the HUD.
 signal unit_dropped(unit: MilitaryUnit, screen_pos: Vector2)
 
+## The pages, each under its tab.
+enum Tab { BUILD, VILLAGE, ARMY }
+
 ## Width of the landscape sidebar.
 @export var sidebar_width := 320.0
 ## The open sheet is at most this share of the screen (its entries scroll)...
@@ -38,13 +41,15 @@ const SHEET_FLICK := 600.0
 ## Tint of the dock while a unit dragged over it would be withdrawn.
 const WITHDRAW_TINT := Color(0.8, 1.2, 0.8)
 const NO_POS := Vector2(-1e9, -1e9)
+## Where a Tab may be missing: none.
+const NO_TAB := -1
 
 var game: Game
 ## Tab -> its page.
-var pages: Dictionary[String, DockPage] = {}
+var pages: Dictionary[Tab, DockPage] = {}
 ## Tab -> its button.
-var tab_buttons: Dictionary[String, Button] = {}
-var current_tab := "build"
+var tab_buttons: Dictionary[Tab, Button] = {}
+var current_tab := Tab.BUILD
 ## The landscape sidebar is shown.
 var side_open := true
 ## The portrait sheet is open.
@@ -93,11 +98,11 @@ var _press_pos := Vector2.ZERO
 
 
 func _ready() -> void:
-	pages = {"build": build_page, "village": village_page, "army": army_page}
-	tab_buttons = {"build": %BuildTab, "village": %VillageTab, "army": %ArmyTab}
+	pages = {Tab.BUILD: build_page, Tab.VILLAGE: village_page, Tab.ARMY: army_page}
+	tab_buttons = {Tab.BUILD: %BuildTab, Tab.VILLAGE: %VillageTab, Tab.ARMY: %ArmyTab}
 	handle.gui_input.connect(_on_sheet_drag.bind(handle))
 	tabs_row.gui_input.connect(_on_sheet_drag.bind(tabs_row))  # (the gaps between the tabs drag the sheet too)
-	for tab: String in tab_buttons:
+	for tab: Tab in tab_buttons:
 		var b := tab_buttons[tab]
 		b.pressed.connect(press_tab.bind(tab))
 		b.gui_input.connect(_on_sheet_drag.bind(b))  # (a tap switches the tab, a drag moves the sheet)
@@ -280,7 +285,7 @@ func set_open(open: bool) -> void:
 
 
 ## Opens the dock on `tab`; `open` false: only picks the tab.
-func show_tab(tab: String, open := true) -> void:
+func show_tab(tab: Tab, open := true) -> void:
 	select_tab(tab)
 	if not open:
 		return
@@ -294,7 +299,7 @@ func show_tab(tab: String, open := true) -> void:
 
 ## A tab tapped: in portrait it also opens the sheet, or folds it if it is
 ## the open tab.
-func press_tab(tab: String) -> void:
+func press_tab(tab: Tab) -> void:
 	if portrait:
 		if not sheet_open:
 			set_sheet_open(true)
@@ -305,9 +310,9 @@ func press_tab(tab: String) -> void:
 		layout_changed.emit()  # the sheet fits the new page's height
 
 
-func select_tab(tab: String) -> void:
+func select_tab(tab: Tab) -> void:
 	current_tab = tab
-	for k: String in pages:
+	for k: Tab in pages:
 		pages[k].visible = k == tab
 		UiTheme.style_selected(tab_buttons[k], k == tab)
 
