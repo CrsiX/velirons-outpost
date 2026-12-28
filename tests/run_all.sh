@@ -5,9 +5,12 @@
 #   tests/run_all.sh [bot ...]
 #   tests/run_all.sh --list
 #
-#   bot      the name without "_bot": mapgen, world, sim, ...; all of them by default
-#   --list   only print every bot's name, one per line in running order (needs no
-#            Godot); bots.yml builds its jobs from it
+#   bot      the name without "_bot": mapgen, world, sim, ...; all of them by default.
+#            scenario plays the whole campaign in one run, scenario-<n> only scenario n,
+#            with a log and a result of its own
+#   --list   only print the names of CI's jobs, one per line in running order (needs no
+#            Godot; bots.yml builds its jobs from it): every bot, but scenario as one
+#            scenario-<n> per entry of Campaign.SCENARIOS
 #
 # Env:
 #   GODOT      the Godot 4 binary (else `godot` or `godot4` from the PATH)
@@ -26,6 +29,7 @@
 #
 # Examples:  tests/run_all.sh              every bot
 #            tests/run_all.sh mapgen world just those two
+#            tests/run_all.sh scenario-3   just scenario 3
 #            STOP=1 tests/run_all.sh       stop at the first failure
 #
 # Exits 0 only when every bot passed (a flaky one on its second run): exit code 0
@@ -42,7 +46,19 @@ for scene in "$root"/tests/*_bot.tscn; do
 	[[ " ${all[*]} " == *" $bot "* ]] || all+=("$bot")
 done
 if [[ "${1:-}" == --list ]]; then
-	printf '%s\n' "${all[@]}"
+	campaign="$root/scripts/scenarios/campaign.gd"
+	scenarios=$(sed -n '/^const SCENARIOS/,/^]/p' "$campaign" | grep -o 'preload(' | wc -l)
+	if (( scenarios == 0 )); then
+		echo "no scenarios found in SCENARIOS of $campaign" >&2
+		exit 1
+	fi
+	for bot in "${all[@]}"; do
+		if [[ "$bot" == scenario ]]; then
+			seq -f 'scenario-%g' "$scenarios"
+		else
+			echo "$bot"
+		fi
+	done
 	exit 0
 fi
 
@@ -65,14 +81,29 @@ mkdir -p "$out"
 rm -f "$out"/*.log "$out"/*.first.txt "$out/results.tsv"
 printf 'bot\tstatus\texit\tseconds\n' > "$out/results.tsv"
 
+# The bot whose scene runs $1: scenario for scenario-<n>, else $1 itself.
+scene_bot() {
+	if [[ "$1" =~ ^scenario-[0-9]+$ ]]; then
+		echo scenario
+	else
+		echo "$1"
+	fi
+}
+
 # Runs bot $1 into log $2; sets code and status.
 run_bot() {
+	local scene_name
+	scene_name=$(scene_bot "$1")
+	local options=()
+	if [[ "$scene_name" != "$1" ]]; then
+		options=(-- "--only=${1#scenario-}")
+	fi
 	if [[ "$1" == net ]]; then
 		# Two processes, one host and one client; its own script knows how.
 		timeout "$timeout_s" "$root/tests/run_net_test.sh" "$godot" > "$2" 2>&1
 	else
 		timeout "$timeout_s" "$godot" --headless --fixed-fps 60 --path "$root" \
-			"res://tests/$1_bot.tscn" > "$2" 2>&1
+			"res://tests/${scene_name}_bot.tscn" "${options[@]}" > "$2" 2>&1
 	fi
 	code=$?
 	status=ok
@@ -119,7 +150,7 @@ gh_warning() {
 rc=0
 flaky=()
 for bot in "${bots[@]}"; do
-	scene="$root/tests/${bot}_bot.tscn"
+	scene="$root/tests/$(scene_bot "$bot")_bot.tscn"
 	log="$out/$bot.log"
 	if [[ ! -f "$scene" ]]; then
 		echo "=== $bot: there is no tests/${bot}_bot.tscn ==="

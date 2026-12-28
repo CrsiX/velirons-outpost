@@ -1,30 +1,19 @@
 extends "res://tests/bot_base.gd"
-## Headless test of the campaign's scenarios (docs/scenarios-design.md),
-## each played through with commands. Scenario 1, Homecoming: its baseline
-## (map file, ruins, villagers, Einar, Brenna at her tent), its rules, the
-## intro cutscene and the walk home, the arrival, every card, the waves, the
-## objectives, the outro and the win; a villager's death as a defeat; the
-## hints, held through a scene; the title screen's Campaign page; the
-## progress file's safe writes. Scenario 2, The Old Friend: Pell, the stall
-## and trade, the waves waiting for it, rats at the stall, the hero claiming
-## the ruin, the cards, the talks between waves, Pell's death as a
-## defeat, the win. Scenario 3, The Wardline: the grown map, the ruins (a
-## barracks too), restoring, journals and the logbook, specialising and
-## training, the lit road, the waves that keep coming, the win. Scenario 4,
-## The Split: the guild town, Wenna and her guild house, the warehouse by the
-## harbour plundered and its fall as a defeat, the rival's offer (a choice),
-## the coins, crabs out of the sea, Brenna downed as a defeat, the win.
-## Scenario 5, The Betrayal: the ruined fort, Sigmund, the evidence and its
-## pages, the Dread Legion (a footman's release, a captain falling back),
-## the last wave's Legion and gargoyles, the win. Scenario 6, The Dead: Anselm,
-## the graveyard by the chapel, the fallen (never rotting, buried by the
-## gatherers, raised as skeletons), the chapel woken, an acolyte, the waves
-## until enough are buried, the win, too many risen as a defeat. Scenario 7,
-## The Exile: Fiona, the druids in their grove (no orders), Brenna at her tent,
-## Fiona's trust in steps (what is refused when), the mages' tower, wave 5's
-## band at the grove, the circle, the win, a druid falling in wave 5.
-##   -- --only=1|2|...|11  one scenario only (the title screen with 1); several: --only=9,11
-##   -- --s9=rescued|drowned|escape|more  scenario 9: just that part
+## Headless test of the campaign's scenarios (docs/scenarios-design.md), each
+## played through with commands: `_scenario_<n>` tests scenario n, and what it
+## covers stands above it. Each run also checks the data of the scenarios it
+## plays (the ids they name, the town hall switch). The title screen's Campaign
+## page goes with scenario 1.
+##   -- --only=N    one scenario; several: --only=9,11; "title": just the Campaign page
+##   -- --s9=PART   scenario 9: just that part (rescued, drowned, escape or more)
+## CI runs every scenario as a job of its own (tests/run_all.sh's scenario-<n>).
+
+const OPTIONS := {
+	"--only=LIST": "only these scenarios (numbers), or \"title\", comma separated",
+	"--s9=PART": "of scenario 9 only rescued, drowned, escape or more",
+}
+## `--only`'s name for the title screen's Campaign page.
+const TITLE_PART := "title"
 
 var sc: ScenarioRunner
 ## Every named enemy that came on the map (name -> kind), however soon it was gone.
@@ -33,9 +22,31 @@ var named := {}
 var scenes_past := {}
 ## The first frames the card was shown somewhere else than _card_rect says.
 var card_off: Array[String] = []
+## The numbers of the scenarios this run plays.
+var chosen: Array[int] = []
+## The part of scenario 9 to play; empty: all of it.
+var s9_part := ""
+## Scenario n's test at n - 1, in the order of Campaign.SCENARIOS.
+var scenario_tests: Array[Callable] = [
+	_scenario_1,
+	_scenario_2,
+	_scenario_3,
+	_scenario_4,
+	_scenario_5,
+	_scenario_6,
+	_scenario_7,
+	_scenario_8,
+	_scenario_9,
+	_scenario_10,
+	_scenario_11,
+]
 
 
 func _run() -> void:
+	var cli := CliArgs.parse("res://tests/scenario_bot.tscn -- [options]", OPTIONS)
+	var with_title := _read_options(cli)
+	if cli.stop(get_tree()):
+		return
 	get_tree().node_added.connect(func(n: Node) -> void:
 		if n is Enemy:
 			(func() -> void:
@@ -44,52 +55,44 @@ func _run() -> void:
 	get_tree().process_frame.connect(_watch_card)
 	var diff := Settings.difficulty
 	Settings.difficulty = Settings.Difficulty.HARD
-	var only := PackedStringArray()  # (empty: everything)
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--only="):
-			only = a.trim_prefix("--only=").split(",")
 	_town_halls()
 	_site_ids()
 	_enemy_ids()
 	_item_ids()
 	_building_ids()
 	_command_rules()
-	if only.is_empty() or "1" in only:
-		_map_file()
-		await _play_through()
-		await _defeat()
-		await _hints()
-	if only.is_empty() or "2" in only:
-		await _scenario_2()
-	if only.is_empty() or "3" in only:
-		await _scenario_3()
-	if only.is_empty() or "4" in only:
-		await _cutscene_choice()
-		await _scenario_4()
-	if only.is_empty() or "5" in only:
-		await _scenario_5()
-	if only.is_empty() or "6" in only:
-		await _scenario_6()
-	if only.is_empty() or "7" in only:
-		await _scenario_7()
-	if only.is_empty() or "8" in only:
-		await _scenario_8()
-	if only.is_empty() or "9" in only:
-		await _scenario_9()
-	if only.is_empty() or "10" in only:
-		await _scenario_10()
-	if only.is_empty() or "11" in only:
-		await _scenario_11()
+	for n in chosen:
+		if n > scenario_tests.size():
+			check(false, "scenario %d has a test in scenario_tests" % n)
+			continue
+		await scenario_tests[n - 1].call()
 	get_tree().process_frame.disconnect(_watch_card)
 	check(card_off.is_empty(), "the card was in its place in every frame %s" % [card_off])
 	if is_instance_valid(game):
 		game.queue_free()
 		await frames(2)
 	check(Settings.difficulty == Settings.Difficulty.HARD and Settings.enemy_scale == null, "the player's difficulty is back, no scenario scale left, once the game is gone")
-	if only.is_empty() or "1" in only or "title" in only:
+	if with_title:
 		await _title()
 	Settings.difficulty = diff
 	finish()
+
+
+## Reads what to play from `cli` into `chosen` and `s9_part`, everything by
+## default. Returns whether the title screen's Campaign page is tested too.
+func _read_options(cli: CliArgs) -> bool:
+	s9_part = cli.choice("s9", ["rescued", "drowned", "escape", "more"], "")
+	var all_numbers := range(1, Campaign.count() + 1)
+	if not cli.has("only"):
+		chosen.assign(all_numbers)
+		return true
+	var only := cli.text("only").split(",")
+	var known: Array = all_numbers.map(func(n: int) -> String: return str(n)) + [TITLE_PART]
+	for part in only:
+		if not part in known:
+			cli.fail("--only: unknown entry \"%s\" (have: %s)" % [part, ", ".join(known)])
+	chosen.assign(all_numbers.filter(func(n: int) -> bool: return str(n) in only))
+	return 1 in chosen or TITLE_PART in only
 
 
 func cmd(type: String, args: Dictionary = {}) -> Dictionary:
@@ -171,28 +174,14 @@ func _at_card(i: int, timeout: float) -> bool:
 	return await wait_until(func() -> bool: return sc.step == i and sc._next_in < 0.0, timeout)
 
 
-func _map_file() -> void:
-	print("-- the map file")
-	var spec := Campaign.scenario(1)
-	check(spec != null and spec.number == 1 and spec.title == "Homecoming", "scenario 1 is Homecoming")
-	check(Campaign.scenario(0) == null and Campaign.scenario(Campaign.count() + 1) == null, "no scenario 0 or past the last")
-	var r := MapLibrary.load_file(spec.map_path)
-	check(r["map"] != null, "its map file reads without errors %s" % str(r["errors"]))
-	if r["map"] == null:
-		return
-	var m: MapData = r["map"]
-	check(m.villages.size() == 1 and m.size == 50, "one village on a 50x50 map")
-	check(m.objects.filter(func(o: Dictionary) -> bool: return o["kind"] == "ruin").size() == 1, "one ruined watchtower")
-	check(not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] in ["unlock", "lair"]), "no unlock sites, no lairs")
-	check(m.is_passable(spec.hero_start) and m.is_passable(spec.tent_tile) and not m.is_road(spec.tent_tile), "Brenna's start and her tent are on open land by the road")
+# --- what every scenario's data has to keep ------------------------------------------------------
 
-
-## Every scenario's town hall switch matches its map (docs/village-design.md
+## Every chosen scenario's town hall switch matches its map (docs/village-design.md
 ## §3c): a mismatch would refuse the scenario's start. The other map checks
 ## only go to the Debug log, so they aren't counted here.
 func _town_halls() -> void:
 	print("-- town halls")
-	for n in range(1, Campaign.count() + 1):
+	for n in chosen:
 		var spec := Campaign.scenario(n)
 		var r := MapLibrary.load_file(spec.map_path)
 		if r["map"] == null:
@@ -214,7 +203,7 @@ func _town_halls() -> void:
 ## data/unlock_sites/, and every unit it unlocks from the start (`unlocked`)
 ## is one a site or a mine unlocks (Game.locked_kinds()).
 func _site_ids() -> void:
-	for n in range(1, Campaign.count() + 1):
+	for n in chosen:
 		var spec := Campaign.scenario(n)
 		var bad: Array[String] = []
 		for k: String in spec.sites:
@@ -230,7 +219,7 @@ func _site_ids() -> void:
 ## kinds, what more each wave brings (`more_each_wave`, `rotate_kinds`,
 ## `repeat_steps`) and its lairs' guards and kinds.
 func _enemy_ids() -> void:
-	for n in range(1, Campaign.count() + 1):
+	for n in chosen:
 		var spec := Campaign.scenario(n)
 		var named: Array = []
 		for wd in spec.waves:
@@ -253,7 +242,7 @@ func _enemy_ids() -> void:
 ## setup (`campaign_items`) is a campaign item, what its random sources may
 ## give (`item_pool`) an ordinary one.
 func _item_ids() -> void:
-	for n in range(1, Campaign.count() + 1):
+	for n in chosen:
 		var spec := Campaign.scenario(n)
 		var bad: Array[String] = []
 		for id in spec.campaign_items:
@@ -281,7 +270,7 @@ func _command_rules() -> void:
 ## the player build (`build`: kinds that can be ordered), what stands at the
 ## start (`prebuilt`), its pieces' levels and the pieces left standing.
 func _building_ids() -> void:
-	for n in range(1, Campaign.count() + 1):
+	for n in chosen:
 		var spec := Campaign.scenario(n)
 		var bad: Array[String] = []
 		for k in spec.build:
@@ -294,6 +283,35 @@ func _building_ids() -> void:
 			if not BuildingData.exists(StringName(k)):
 				bad.append(k)
 		check(bad.is_empty(), "scenario %d: every building kind it names exists (unknown: %s)" % [n, str(bad)])
+
+
+# --- scenario 1: Homecoming --------------------------------------------------------------------
+
+## Homecoming: its baseline (map file, ruins, villagers, Einar, Brenna at her
+## tent), its rules, the intro cutscene and the walk home, the arrival, every
+## card, the waves, the objectives, the outro and the win; a villager's death as
+## a defeat; the hints, held through a scene.
+func _scenario_1() -> void:
+	_map_file()
+	await _play_through()
+	await _defeat()
+	await _hints()
+
+
+func _map_file() -> void:
+	print("-- the map file")
+	var spec := Campaign.scenario(1)
+	check(spec != null and spec.number == 1 and spec.title == "Homecoming", "scenario 1 is Homecoming")
+	check(Campaign.scenario(0) == null and Campaign.scenario(Campaign.count() + 1) == null, "no scenario 0 or past the last")
+	var r := MapLibrary.load_file(spec.map_path)
+	check(r["map"] != null, "its map file reads without errors %s" % str(r["errors"]))
+	if r["map"] == null:
+		return
+	var m: MapData = r["map"]
+	check(m.villages.size() == 1 and m.size == 50, "one village on a 50x50 map")
+	check(m.objects.filter(func(o: Dictionary) -> bool: return o["kind"] == "ruin").size() == 1, "one ruined watchtower")
+	check(not m.objects.any(func(o: Dictionary) -> bool: return o["kind"] in ["unlock", "lair"]), "no unlock sites, no lairs")
+	check(m.is_passable(spec.hero_start) and m.is_passable(spec.tent_tile) and not m.is_road(spec.tent_tile), "Brenna's start and her tent are on open land by the road")
 
 
 ## A scenario without a town hall: no hall, no research, no armoury, even
@@ -824,6 +842,9 @@ func _skip_scene() -> void:
 		await frames(2)
 
 
+## The Old Friend: Pell, the stall and trade, the waves waiting for it, rats at
+## the stall, the hero claiming the ruin, the cards, the talks between waves,
+## Pell's death as a defeat, the win.
 func _scenario_2() -> void:
 	print("-- scenario 2: setup")
 	await _new_game(2)
@@ -997,6 +1018,9 @@ func _close_journal() -> void:
 	Engine.time_scale = 4.0
 
 
+## The Wardline: the grown map, the ruins (a barracks too), restoring, journals
+## and the logbook, specialising and training, the lit road, the waves that
+## keep coming, the win.
 func _scenario_3() -> void:
 	print("-- scenario 3: setup")
 	await _new_game(3)
@@ -1202,7 +1226,12 @@ func _warehouse() -> Warehouse:
 	return list[0] if not list.is_empty() else null
 
 
+## The Split: a choice in a cutscene, the guild town, Wenna and her guild house,
+## the warehouse by the harbour plundered and its fall as a defeat, the rival's
+## offer (a choice), the coins, crabs out of the sea, Brenna downed as a defeat,
+## the win.
 func _scenario_4() -> void:
+	await _cutscene_choice()
 	print("-- scenario 4: setup")
 	await _new_game(4)
 	var v := game.player_village
@@ -1372,6 +1401,9 @@ func _scenario_4() -> void:
 
 # --- scenario 5: The Betrayal ------------------------------------------------------------------
 
+## The Betrayal: the ruined fort, Sigmund, the evidence and its pages, the Dread
+## Legion (a footman's release, a captain falling back), the last wave's Legion
+## and gargoyles, the win.
 func _scenario_5() -> void:
 	print("-- scenario 5: setup")
 	await _new_game(5)
@@ -1592,6 +1624,9 @@ func _graveyard() -> Graveyard:
 	return list[0] if not list.is_empty() else null
 
 
+## The Dead: Anselm, the graveyard by the chapel, the fallen (never rotting,
+## buried by the gatherers, raised as skeletons), the chapel woken, an acolyte,
+## the waves until enough are buried, the win, too many risen as a defeat.
 func _scenario_6() -> void:
 	print("-- scenario 6: a skipped intro")
 	await _new_game(6)
@@ -1769,6 +1804,9 @@ func _check_trust_locks() -> void:
 	check(sc.spec.category_error(0, unlisted) != "" and sc.spec.category_error(1, unlisted) != "" and sc.spec.category_error(2, unlisted) == "", "a category the trust rule doesn't list is refused until she trusts Brenna")
 
 
+## The Exile: Fiona, the druids in their grove (no orders), Brenna at her tent,
+## Fiona's trust in steps (what is refused when), the mages' tower, wave 5's band
+## at the grove, the circle, the win, a druid falling in wave 5.
 func _scenario_7() -> void:
 	print("-- scenario 7: setup")
 	await _new_game(7)
@@ -1886,6 +1924,9 @@ func _through_scene(pick := 1) -> void:
 		await frames(2)
 
 
+## The Pale Court: the band (nobody to recruit), the crypts waking and cleared,
+## Lothar's offer refused, the talks between waves, the win, taking the offer as
+## a defeat, the night after a skipped intro, the Legion's kinds.
 func _scenario_8() -> void:
 	print("-- scenario 8: setup")
 	await _new_game(8)
@@ -2048,18 +2089,18 @@ func _scenario_8() -> void:
 
 # --- scenario 9: The Drowned Abbey -------------------------------------------------------------
 
+## The Drowned Abbey, in parts (`--s9`): "rescued" and "drowned" are its two
+## branches, each won; "escape" is Lysa getting away with the relic, a defeat;
+## "more" the relic searched for and picked up, the priests told yes, and the
+## eldest priest's death as a defeat.
 func _scenario_9() -> void:
-	var part := ""  # (-- --only=9 --s9=rescued|drowned|escape|more: just that part)
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--s9="):
-			part = a.trim_prefix("--s9=")
-	if part in ["", "rescued"]:
+	if s9_part in ["", "rescued"]:
 		await _s9_rescued()
-	if part in ["", "drowned"]:
+	if s9_part in ["", "drowned"]:
 		await _s9_drowned()
-	if part in ["", "escape"]:
+	if s9_part in ["", "escape"]:
 		await _s9_escape()
-	if part in ["", "more"]:
+	if s9_part in ["", "more"]:
 		await _s9_church()
 		await _s9_ground()
 		await _s9_yes()
@@ -2853,6 +2894,10 @@ func _s9_escape() -> void:
 
 # --- scenario 10: The Last Wardline ------------------------------------------------------------
 
+## The Last Wardline: the village at its strongest, the marshal's command, the
+## guild's caravans, Lothar's demand refused, Fiona's mages, the waves and their
+## leaders, the win, opening the gates as a defeat, the dusk after a skipped
+## intro.
 func _scenario_10() -> void:
 	print("-- scenario 10: setup")
 	await _new_game(10)
@@ -3000,6 +3045,9 @@ func _scenario_10() -> void:
 
 # --- scenario 11: The Crown --------------------------------------------------------------------
 
+## The Crown: the capital, Fiona and her mages, the king (downed, never killed),
+## the waves, food by the guild's carts, Rhodri beaten, the outro and the win,
+## the night after a skipped intro.
 func _scenario_11() -> void:
 	print("-- scenario 11: setup")
 	await _new_game(11)

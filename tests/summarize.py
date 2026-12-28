@@ -3,7 +3,7 @@
 
     tests/summarize.py <log dir> [--markdown FILE] [--json FILE] [--source-dir DIR]
 
-<log dir> is searched for *.log files (one per bot, named after it) and for the
+<log dir> is searched for *.log files (one per bot, or per scenario, named after it) and for the
 results.tsv that tests/run_all.sh writes, so it works both on one machine and on
 a pile of artifacts downloaded from a CI matrix. A bot that passed only on its
 second run (status "flaky") counts as passed, with a warning and what its first
@@ -49,6 +49,8 @@ SECTION_RE = re.compile(r"^#\s*-{2,}\s*(.*?)\s*-{2,}\s*$")
 # A plain double quoted GDScript string on one line.
 STRING_RE = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 DIGITS_RE = re.compile(r"[0-9]+(?:[.,][0-9]+)?")
+# A run of one scenario ("scenario-3"), as run_all.sh names it: the scenario bot's.
+ONE_SCENARIO_RE = re.compile(r"^(scenario)-(\d+)$")
 
 
 # --- reading the logs -----------------------------------------------------------------------
@@ -244,8 +246,15 @@ class Source:
         return {"line": best[0], "section": best[1], "score": best_score, "others": ties}
 
 
-def locate(failures, source_dir, bot):
-    """Each failure with the tests/<bot>_bot.gd line that printed it."""
+def run_order(name: str) -> tuple[str, int]:
+    """Sorts the runs by name, one bot's scenarios by number."""
+    m = ONE_SCENARIO_RE.match(name)
+    return (m.group(1), int(m.group(2))) if m else (name, 0)
+
+
+def locate(failures, source_dir, name):
+    """Each failure of run `name` with the tests/<bot>_bot.gd line that printed it."""
+    bot = ONE_SCENARIO_RE.sub(r"\1", name)
     path = os.path.join(source_dir, f"{bot}_bot.gd")
     src = Source(path) if os.path.isfile(path) else None
     out = []
@@ -354,7 +363,7 @@ def build(log_dir, source_dir):
     results = read_results(log_dir)
     bots = []
     maps, whys, faults, stages = [], [], [], []
-    for name in sorted(set(logs) | set(results)):
+    for name in sorted(set(logs) | set(results), key=run_order):
         parsed = parse_log(logs[name]) if name in logs else parse_log(os.devnull)
         row = results.get(name, {})
         status = row.get("status")

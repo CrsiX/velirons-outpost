@@ -2,7 +2,8 @@
 # Runs the test bots on the stripped Godot (the engine cuts in build_conf/, on
 # Linux), one after another, through tests/run_all.sh. The game comes from an
 # exported pack, not the project folder, so the bots see what an export sees.
-# bots.yml runs it with engine "stripped", one bot per job.
+# bots.yml runs it with engine "stripped", one bot (or one
+# scenario) per job.
 #
 # usage:
 #   .github/scripts/run_stripped_bots.sh [bot ...]     (as tests/run_all.sh; all by default)

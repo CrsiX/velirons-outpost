@@ -15,7 +15,7 @@ on:
         type: string
         default: "12"
       bots:
-        description: "Which bots to run, space separated; empty for all of them"
+        description: "Which bots to run, space separated (scenario: every scenario, scenario-3: one); empty for all"
         type: string
         default: ""
       engine:
@@ -29,7 +29,7 @@ on:
         type: string
         default: "12"
       bots:
-        description: "Which bots to run, space separated; empty for all of them"
+        description: "Which bots to run, space separated (scenario: every scenario, scenario-3: one); empty for all"
         type: string
         default: ""
 
@@ -168,8 +168,8 @@ jobs:
           path: logs
           retention-days: 14
 
-  # The bots' job list: every tests/*_bot.tscn in run_all.sh's order, without
-  # mapgen, which has its own job above.
+  # The bots' job list: every tests/*_bot.tscn in run_all.sh's order, the scenario
+  # bot once per scenario (scenario-1, ...), without mapgen, which has its own job above.
   plan:
     runs-on: ubuntu-latest
     outputs:
@@ -183,8 +183,8 @@ jobs:
           BOTS=$(tests/run_all.sh --list | python3 -c 'import json, sys; print(json.dumps([b for b in sys.stdin.read().split() if b != "mapgen"]))')
           echo "bots=$BOTS" | tee -a "$GITHUB_OUTPUT"
 
-  # One job per bot, so a slow one does not hold up the rest and every log comes
-  # back as its own artifact even when the bot fails. A failed run gets one
+  # One job per bot (and per scenario), so a slow one does not hold up the rest and every
+  # log comes back as its own artifact even when the bot fails. A failed run gets one
   # second run (RETRY): failing again fails the job, and with it the run; passing
   # passes it with a warning that carries the first run's error (flaky). TIMEOUT
   # is half the job's limit, so run_all.sh, not GitHub, ends a hung first run
@@ -218,7 +218,11 @@ jobs:
           path: build/stripped
 
       - name: Run the ${{ matrix.bot }} bot
-        if: ${{ inputs.bots == '' || contains(format(' {0} ', inputs.bots), format(' {0} ', matrix.bot)) }}
+        # "scenario" in the input means each of its jobs.
+        if: >-
+          ${{ inputs.bots == ''
+          || contains(format(' {0} ', inputs.bots), format(' {0} ', matrix.bot))
+          || (startsWith(matrix.bot, 'scenario-') && contains(format(' {0} ', inputs.bots), ' scenario ')) }}
         env:
           OUT: ${{ github.workspace }}/logs
           TIMEOUT: "900"

@@ -48,7 +48,7 @@ Look with `ls` for what is there; this lists only what a name doesn't tell.
 
 Each bot is a scene: `gd --headless --path . --fixed-fps 60 res://tests/<bot>.tscn`. Run them in a background shell, one at a time, with `CI=true`. The run-bots skill has the exact command and the filter to use.
 
-Bots: one scene each in `tests/` (`ls tests/*_bot.tscn`); `scenario_bot` takes `-- --only=N` for one scenario; `net_bot` is a two-process test, run through `tests/run_net_test.sh <gd>`. `tests/run_all.sh` runs every bot in sequence. Lint: `tests/lint.sh`. Art: `python3 tools/gen_art.py`. Balancing bot: balance-sweep skill.
+Bots: one scene each in `tests/` (`ls tests/*_bot.tscn`); `scenario_bot` takes `-- --only=N` for one scenario; `net_bot` is a two-process test, run through `tests/run_net_test.sh <gd>`. `tests/run_all.sh` runs every bot in sequence (`scenario-<n>` there: one scenario). Lint: `tests/lint.sh`. Art: `python3 tools/gen_art.py`. Balancing bot: balance-sweep skill.
 
 **Baseline:** all bots pass and gdlint, flake8 and shellcheck are clean. CI allows no failures, so a fix that breaks a bot is fixed in the same change. The one local exception is title_bot's build-frames check (machine-dependent; skipped with `CI` set). Anything else failing is new. Scenario maps may have no town hall (`Scenario.town_hall`, docs/village-design.md §3c); everywhere else a village needs exactly one.
 
