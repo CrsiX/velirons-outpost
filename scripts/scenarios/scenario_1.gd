@@ -9,6 +9,8 @@ extends Scenario
 
 ## Where the south road (Brenna's, and Pell's at the end) leaves the map.
 const SOUTH_ROAD := Vector2i(47, 49)
+## Food below this brings the hint on food.
+const FOOD_LOW := 60.0
 
 
 func _init() -> void:
@@ -201,8 +203,10 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"when": func() -> bool: return g.population.civilians.any(func(c: Civilian) -> bool: return c.hp < c.max_hp() and not c.dead),
 			"text": "A villager is hurt! They heal at home. One more blow may be the last, and here a single death ends everything."},
 		{"id": "food",
-			"when": func() -> bool: return g.population.food_per_second() < 0.0 and g.economy.amount("food") < 60.0,
-			"text": "Food is falling. At 0 food a villager starves every 15 seconds. Make sure every farm has its farmer, or build another farm."},
+			"when": func() -> bool: return g.population.food_per_second() < 0.0 and g.economy.amount("food") < FOOD_LOW,
+			"text": "Food is falling. "
+					+ "At 0 food a villager starves every %d seconds. " % roundi(Config.STARVATION_INTERVAL)
+					+ "Make sure every farm has its farmer, or build another farm."},
 		{"id": "breach",
 			"when": func() -> bool: return g.siege.breached(g.player_village.id),
 			"text": "Enemies are inside the walls! They burn the huts, and whoever lives there dies. Repair the gates, walls and wall towers to keep them out."},

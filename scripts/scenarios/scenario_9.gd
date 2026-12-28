@@ -68,10 +68,10 @@ const SEAL_HP := 600.0
 ## The guard octopus: its HP x this, and how far from its post it keeps.
 const GUARD_HP := 1.5
 const GUARD_LEASH := 6.0
-## The leviathan: HP and damage x these (its blast: 30 x 1.15 (the
-## scenario's enemy scale) = 34.5 HP/s while it lasts, no boss bonus); how far from the crypt it keeps while the relic is in it, and
-## from the pier while a boat comes in; else it haunts the harbour's shore,
-## this far round the pier.
+## The leviathan: HP and damage x these (its blast takes the
+## scenario's enemy scale on top, no boss bonus); how far from the crypt it keeps
+## while the relic is in it, and from the pier while a boat comes in; else it
+## haunts the harbour's shore, this far round the pier.
 const LEVIATHAN_HP := 5.0
 const LEVIATHAN_POWER := 1.0
 ## Lysa rides (docs/enemies-design.md §10.12): her horse's HP.
@@ -1017,6 +1017,7 @@ func steps(r: ScenarioRunner) -> Array[Dictionary]:
 
 func hints(r: ScenarioRunner) -> Array[Dictionary]:
 	var g := r.game
+	var leviathan := EnemyData.find(&"leviathan") as LeviathanData
 	return [
 		{"id": "crab",
 			"when": func() -> bool: return r.enemy_about("crab"),
@@ -1047,9 +1048,11 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"text": "A siren sings from the water: our people are drawn to her and fight slower. Towers and ranged units reach her."},
 		{"id": "leviathan",
 			"when": func() -> bool: return r.mark.has("woken"),
-			"text": "The leviathan blasts whoever is near the water from 4.6 tiles: only level 3 watchtowers and wall towers outrange it. While it lives it sinks Pell's boats."},
+			"text": "The leviathan blasts whoever is near the water "
+					+ "from %s tiles: " % String.num(leviathan.blast_range, 2)
+					+ "only level 3 watchtowers and wall towers outrange it. While it lives it sinks Pell's boats."},
 		{"id": "hurt",
-			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp() * 0.35,
+			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp() * HERO_LOW_HP,
 			"text": "Brenna is badly hurt, and here nobody can bring her back. Send her to rest (her panel: Rest) until she has healed."},
 	]
 

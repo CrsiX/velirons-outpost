@@ -347,12 +347,13 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"text": "The guild caravan has halted: enemies on the Wardline road. Clear them and it goes on."},
 		{"id": "marshal",
 			"when": func() -> bool: return r.enemy_about("legion_marshal"),
-			"text": "Halvard rallies the Legion: every half minute while he lives, more soldiers come down the roads."},
+			"text": "Halvard rallies the Legion: every %s while he lives, " % _rally_pace()
+					+ "more soldiers come down the roads."},
 		{"id": "spider",
 			"when": func() -> bool: return r.enemy_about("spider_mother"),
 			"text": "A spider mother lays eggs on her way. Smash the eggs before they hatch."},
 		{"id": "hurt",
-			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp() * 0.35,
+			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp() * HERO_LOW_HP,
 			"text": "Brenna is badly hurt, and nobody can bring her back. Send her to rest (her panel: Rest) until she has healed."},
 	]
 
@@ -376,6 +377,12 @@ func death_text(civ: Civilian, reason: String) -> String:
 
 
 # --- helpers -----------------------------------------------------------------------------
+
+## How often the marshal rallies soldiers, in words ("half minute", "40 seconds").
+func _rally_pace() -> String:
+	var every := roundi((EnemyData.find(&"legion_marshal") as CommanderData).rally_every)
+	return "half minute" if every == 30 else "%d seconds" % every
+
 
 ## The Wardline road, from the map edge to the gate.
 func _north_road(r: ScenarioRunner) -> Array[Vector2i]:

@@ -23,6 +23,10 @@ const RHODRI_HP := 1.0
 const RHODRI_HORSE_HP := 350.0
 const LOTHAR_HP := 0.8
 const COURT := {"legion_guard": 3, "legion_banner": 1}
+## Food below this brings the hint on food.
+const FOOD_LOW := 40.0
+## Building material below this brings the hint on trees.
+const MATERIALS_LOW := 60.0
 
 
 func _init() -> void:
@@ -282,7 +286,7 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"when": func() -> bool: return r.enemy_about("legion_cavalry"),
 			"text": "Legion cavalry: fast riders that keep with their soldiers and run down our fighters. A charge hits twice as hard; halberdiers break it and hurt horses most. Unhorsed, the rider fights on as a footman."},
 		{"id": "starving",
-			"when": func() -> bool: return g.economy.amount("food") < 40.0,
+			"when": func() -> bool: return g.economy.amount("food") < FOOD_LOW,
 			"text": "Food is short, and no farms can grow here. Buy food at Pell's stall, or recruit nobody new until the next cart comes."},
 		{"id": "legion_banner",
 			"when": func() -> bool: return r.enemy_about("legion_banner"),
@@ -294,10 +298,10 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"when": func() -> bool: return r.enemy_about("spider_mother"),
 			"text": "A spider mother lays eggs on her way. Smash the eggs before they hatch."},
 		{"id": "trees",
-			"when": func() -> bool: return g.economy.amount("materials") < 60.0,
+			"when": func() -> bool: return g.economy.amount("materials") < MATERIALS_LOW,
 			"text": "Material is short. The few trees in the city grow in the steppe patches: a worker camp near them lets the foresters reach them."},
 		{"id": "hurt",
-			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp() * 0.35,
+			"when": func() -> bool: return not g.hero.dead and g.hero.hp < g.hero.max_hp() * HERO_LOW_HP,
 			"text": "Brenna is badly hurt, and nobody can bring her back. Send her to rest (her panel: Rest) until she has healed."},
 	]
 

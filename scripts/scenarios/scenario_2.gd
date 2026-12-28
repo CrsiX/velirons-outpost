@@ -15,6 +15,8 @@ extends Scenario
 ## stranger's) leave the map.
 const SOUTH_ROAD := Vector2i(47, 49)
 const LAKE_ROAD := Vector2i(26, 49)
+## Food below this brings the hint on food.
+const FOOD_LOW := 40.0
 
 
 func _init() -> void:
@@ -246,7 +248,7 @@ func hints(r: ScenarioRunner) -> Array[Dictionary]:
 			"when": func() -> bool: return g.player_village.buildings().any(func(b: Building) -> bool: return b is Larder and (b as Larder).has_rats()),
 			"text": "Rats on the farm or the stall: they eat the food and Pell's goods. Barracks units and Brenna go after rats."},
 		{"id": "food",
-			"when": func() -> bool: return g.population.food_per_second() < 0.0 and g.economy.amount("food") < 40.0,
+			"when": func() -> bool: return g.population.food_per_second() < 0.0 and g.economy.amount("food") < FOOD_LOW,
 			"text": "Food is running low. A second farm, or food from Pell's stall, keeps everyone fed."},
 	]
 

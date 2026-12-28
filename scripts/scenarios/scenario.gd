@@ -10,6 +10,10 @@ extends RefCounted
 ## cards, the hints, the objectives and scripted events. Numbers that belong to
 ## one scenario live in its file, not in config.gd.
 
+## Below this share of her HP a scenario where nobody can bring the hero back
+## hints to send her to rest.
+const HERO_LOW_HP := 0.35
+
 # --- what it is ---------------------------------------------------------------------------
 
 var number := 0
