@@ -351,7 +351,7 @@ at most one per village (`max_count`), and without a marketplace he idles like a
 farm (docs/market-design.md). Roles that don't work from a recruit button: the **merchant**, **guild master**,
 **priest** and **princess** exist only in the campaign (docs/scenarios-4-6-design.md, scenarios-7-9-design.md; the last
 three are `Resident`s who stay home), and the **miner** is locked until anyone walks up to a mine
-(`CivilianData.locked`).
+(`CivilianData.locked`; its `locked_hint` tells the player what to do first).
 
 - **Every villager** has HP (`CIVILIAN_HP`) and regens at home (`CIVILIAN_REGEN`; see Recovering below). The advancement
   Thick-skinned raises every villager's max HP, never the hero's (docs/advancements-design.md §6).

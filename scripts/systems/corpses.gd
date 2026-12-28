@@ -107,7 +107,7 @@ func available() -> Array[Corpse]:
 ## One of a battlefield's fallen at `at` (Corpse.make_fallen): it lies until
 ## it is buried or raised.
 func spawn_fallen(at: Vector2) -> Corpse:
-	var c := spawn("skeleton", 0, at)
+	var c := spawn(EnemyData.SKELETON, 0, at)
 	c.make_fallen()
 	return c
 

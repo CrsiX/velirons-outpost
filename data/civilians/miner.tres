@@ -16,3 +16,4 @@ speed = 1.5
 recruitable = true
 order = 5
 locked = true
+locked_hint = "Walk up to a mine first"

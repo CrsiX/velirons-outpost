@@ -169,11 +169,11 @@ func _assign_miner(v: Village, a: Dictionary) -> Dictionary:
 	var mine := game.entity(int(a.get("mine", 0))) as Mine
 	if mine == null:
 		return fail("That isn't a mine")
-	if not game.is_unlocked("miner"):
+	if not game.is_unlocked(CivilianData.MINER):
 		return fail("Nobody knows how to work a mine yet")
 	if not mine.is_free():
 		return fail("That mine is taken")
-	var idle := v.population.free_workers("miner")
+	var idle := v.population.free_workers(CivilianData.MINER)
 	if idle.is_empty():
 		return fail("No idle miner")
 	idle[0].assign(mine)

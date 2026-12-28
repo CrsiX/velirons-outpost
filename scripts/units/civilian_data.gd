@@ -7,6 +7,10 @@ extends Resource
 ## data/, single tunable values in config.gd (the role's rests and work times,
 ## CIVILIAN_HP). Never written at runtime.
 
+## The role code means as that one: it works a mine, a map
+## object and not a building, so its `works_at` is empty.
+const MINER := &"miner"
+
 ## What the player calls it ("Farmer").
 @export var display_name := ""
 ## The line in the dock and the library.
@@ -28,6 +32,10 @@ extends Resource
 ## It has to be found first (docs/village-design.md): the miner, unlocked
 ## for every village when someone first walks up to a mine.
 @export var locked := false
+## Why a locked role can't be recruited yet: what the player has to do first.
+## Never empty for a locked role (world_bot checks it): "" means no refusal
+## (Population.recruit_error).
+@export var locked_hint := ""
 ## Its work needs the fog (the explorer): a game without fog
 ## (Game.disable_fog) starts without this role's starting villagers.
 @export var needs_fog := false

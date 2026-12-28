@@ -45,6 +45,12 @@ enum Habitat {
 	WATER,
 }
 
+## Ids that code means as that one kind: a battlefield's fallen are skeletons,
+## a scripted wave's `rat_packs` are rats, and vultures come on top of a wave.
+const RAT := &"rat"
+const SKELETON := &"skeleton"
+const VULTURE := &"vulture"
+
 ## What it does besides walking to a gate: the script of its behaviour
 ## (scripts/units/enemies/*_behavior.gd, an EnemyBehavior subclass: melee
 ## fights defenders in its way and villagers in reach, the rest are the

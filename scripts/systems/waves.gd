@@ -44,7 +44,7 @@ var last_wave := 0
 ## A scenario's rule: amphibians come from the water spawns only, never the edge.
 var amphibians_from_water := false
 ## Vultures come for the corpses from this wave (VultureData.from_wave; a scenario's own).
-var vultures_from: int = (EnemyData.find(&"vulture") as VultureData).from_wave
+var vultures_from := 0
 ## Co-op client: [wave, countdown, in progress, enemies left, can call].
 var _net: Array = [0, 0.0, false, 0, true]
 var _queue: Array[Dictionary] = []
@@ -77,6 +77,7 @@ func setup(p_game: Game) -> void:
 	game = p_game
 	_rng.randomize()
 	countdown = Config.FIRST_WAVE_DELAY
+	vultures_from = (EnemyData.find(EnemyData.VULTURE) as VultureData).from_wave
 
 
 func in_progress() -> bool:
@@ -206,7 +207,7 @@ func _wave_carrier(n: int) -> void:
 ## by flight, its birds `gap` s apart.
 func _vulture_packs(n: int, hp_scale: float) -> Array:
 	var out: Array = []
-	var vc := EnemyData.find(&"vulture") as VultureData
+	var vc := EnemyData.find(EnemyData.VULTURE) as VultureData
 	if n < vultures_from:
 		return out
 	var by_village := {}
@@ -236,7 +237,7 @@ func _vulture_packs(n: int, hp_scale: float) -> Array:
 				continue
 			var pack := VulturePack.new(game, vc, target)
 			for j in _rng.randi_range(vc.birds.x, vc.birds.y):
-				var sp := _spec("vulture", edge, hp_scale, v)
+				var sp := _spec(EnemyData.VULTURE, edge, hp_scale, v)
 				sp["pack"] = pack
 				sp["gap"] = vc.bird_gap
 				out.append(sp)
@@ -417,7 +418,7 @@ func _pack_up(out: Array, hp_scale: float, target: Village) -> void:
 ## random place (never into the middle of another pack), a moment apart. `at` is
 ## a Variant as for _spec.
 func _insert_pack(
-		out: Array, at: Variant, size: int, hp_scale: float, target: Village, kind := &"rat"
+		out: Array, at: Variant, size: int, hp_scale: float, target: Village, kind := EnemyData.RAT
 ) -> void:
 	var pack := []
 	var ed := EnemyData.find(kind)

@@ -18,12 +18,14 @@ extends Resource
 ## (docs/data-refactor-plan.md, phase 6).
 
 ## Ids that code means as that one kind: the map's own rules (a village has a
-## gate, huts and one town hall; the map's gates are its roads' ends) and the
-## tutorial's fixed camp tile.
+## gate, huts and one town hall; the map's gates are its roads' ends), the
+## tutorial's fixed camp tile and the tower whose range says which water is
+## covered (Aqua).
 const CAMP := &"camp"
 const GATE := &"gate"
 const HUT := &"hut"
 const TOWN_HALL := &"town_hall"
+const WATCHTOWER := &"watchtower"
 
 ## What the player calls it ("Watchtower").
 @export var display_name := ""

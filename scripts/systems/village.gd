@@ -334,7 +334,7 @@ func idle_workplaces() -> Array[Building]:
 	for b in buildings():
 		if b is Workplace and b.complete and b.working() and not b.tearing_down and (b as Workplace).worker_role() != &"" and not is_instance_valid((b as Workplace).worker):
 			list.append(b)
-	if game.is_unlocked("miner"):
+	if game.is_unlocked(CivilianData.MINER):
 		for o in game.world.map_objects:
 			if o is Mine and (o as Mine).is_free() and o.is_found_by(self):
 				list.append(o)

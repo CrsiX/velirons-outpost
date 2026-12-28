@@ -105,7 +105,7 @@ func recruit_error(role: StringName) -> String:
 	if not data.recruitable:
 		return "Can't be recruited"
 	if not game.is_unlocked(role):
-		return "Walk up to a mine first"
+		return data.locked_hint
 	if not game.available(role):
 		return "Not here"
 	if data.max_count > 0 and count(role) >= data.max_count:

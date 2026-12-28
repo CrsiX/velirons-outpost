@@ -267,6 +267,13 @@ func _test_game() -> void:
 	check(w.water != null and w.lava != null and w.ground_top != null, "water, lava and the layer over them are drawn")
 	check(not game.is_unlocked("summoner") and not game.is_unlocked("apprentice") and not game.is_unlocked("miner") and game.is_unlocked("archer") and game.is_unlocked("shield_bearer"), "summoner, apprentice and miner start locked; archer and shield bearer don't")
 	check(game.army.recruit("summoner") == null and game.command("recruit_unit", {"kind": "apprentice"})["error"] == "Not unlocked yet", "locked units can't be recruited")
+	for role in CivilianData.ids():
+		var data := CivilianData.find(role)
+		if data.locked:
+			check(
+					data.locked_hint != "" and game.population.recruit_error(role) == data.locked_hint,
+					"a locked role says what has to be done first (%s: %s)" % [role, data.locked_hint],
+			)
 	game.hud.army_page.refresh()
 	game.hud.village_page.refresh()
 	check(not (game.hud.army_page.entries["summoner"] as Control).visible and (game.hud.army_page.entries["archer"] as Control).visible and not (game.hud.village_page.entries["miner"] as Control).visible, "locked units and the miner aren't in the tabs")
