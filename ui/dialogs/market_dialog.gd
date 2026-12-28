@@ -592,7 +592,10 @@ func _command(type: String, args: Dictionary = {}, one_of_a_kind := false) -> vo
 # --- keys --------------------------------------------------------------------------------------
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not visible or not event.is_pressed() or PopupStack.top() != self:
+	if not visible or not event.is_pressed():
+		return
+	if PopupStack.top() != self:
+		swallow_arrows(event)  # (a question or F1 over it: they still don't pan the map)
 		return
 	if event.is_action_pressed(&"ui_left", true):
 		_step(-1)

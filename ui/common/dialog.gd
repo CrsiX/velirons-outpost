@@ -49,6 +49,16 @@ func close() -> void:
 		closed.emit()
 
 
+## For a dialog that uses the arrow keys, while another popup covers it: takes
+## an arrow's press all the same, so it doesn't reach the camera and pan the
+## map behind them. (The popup on top comes later in the tree: it had it first.)
+func swallow_arrows(event: InputEvent) -> void:
+	for a: StringName in [&"ui_left", &"ui_right", &"ui_up", &"ui_down"]:
+		if event.is_action(a):
+			get_viewport().set_input_as_handled()
+			return
+
+
 ## The dim (dims_screen) under it while it is shown, made the first time.
 func _show_dim() -> void:
 	if not dims_screen:
