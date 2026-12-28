@@ -1,7 +1,5 @@
 class_name TitleScreen
 extends Control
-
-const SaveListScene := preload("res://ui/title/save_list.tscn")
 ## Title screen: a game playing itself behind (TitleBackdrop), game name and a menu in pages:
 ##   main         - Campaign, Singleplayer, Multiplayer, Tutorial, Library, Map Editor, Exit;
 ##   Campaign     - the campaign's map of Veliron (CampaignMap, over the whole screen);
@@ -11,6 +9,8 @@ const SaveListScene := preload("res://ui/title/save_list.tscn")
 ##   Multiplayer  - village name and colour, host / join, lobby (MultiplayerMenu).
 ## The save list (Load..., the lobby's Saved game...) and the map picker (Custom...) ask
 ## through the scene's ConfirmDialog.
+
+const SaveListScene := preload("res://ui/title/save_list.tscn")
 
 ## Sizes that follow the orientation and the window's height (the rest is in the scene).
 @export var title_size_landscape := 84
@@ -27,6 +27,12 @@ const SaveListScene := preload("res://ui/title/save_list.tscn")
 @export var short_button_height := 52.0
 @export var page_separation := 14
 @export var short_page_separation := 8
+
+var save_list: SaveList
+## The save Continue loads ("": none); read from disk only by refresh_continue.
+var continue_path := ""
+## What that save is (its summary line under Continue).
+var _continue_summary := ""
 
 @onready var campaign_button: Button = %CampaignButton
 @onready var singleplayer_button: Button = %SingleplayerButton
@@ -64,14 +70,9 @@ const SaveListScene := preload("res://ui/title/save_list.tscn")
 @onready var mp_menu: MultiplayerMenu = %MultiplayerMenu
 ## Asks before the save list deletes a save.
 @onready var confirm_dialog: ConfirmDialog = %ConfirmDialog
-var save_list: SaveList
 ## Picks a map file for Singleplayer and the lobby (docs/map-editor-design.md §8).
 @onready var picker: MapPicker = %MapPicker
 @onready var library: Library = %Library
-## The save Continue loads ("": none); read from disk only by refresh_continue.
-var continue_path := ""
-## What that save is (its summary line under Continue).
-var _continue_summary := ""
 
 
 func _ready() -> void:

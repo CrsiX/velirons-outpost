@@ -71,11 +71,11 @@ var running := false
 var index := -1
 ## The line shown now: "" while none ("say" steps only).
 var line := ""
+## The choice made at each choice step so far (step index -> choice index).
+var chosen := {}
 var _skipped := false
 ## Skipping towards the choice at this step (-1: not skipping).
 var _skip_to := -1
-## The choice made at each choice step so far (step index -> choice index).
-var chosen := {}
 var _tap_wait := false
 var _typing: Tween
 var _cam_tween: Tween
@@ -99,6 +99,38 @@ var _follow_rate := 0.0
 @onready var _sub: Label = %Sub
 
 
+func _ready() -> void:
+	_box.visible = false  # (shown in the editor; a line shows it)
+	_root.gui_input.connect(_on_gui_input)
+	skip_button.pressed.connect(skip)
+	Layout.inset(%Safe)  # (clear of a phone's camera cutout)
+	_root.resized.connect(_layout)
+	_layout()
+
+
+## Keeps the camera on the followed node (real time: whatever the game speed).
+func _process(delta: float) -> void:
+	if not running or _follow == null:
+		return
+	if not is_instance_valid(_follow) or _follow.is_queued_for_deletion():
+		_follow = null
+		return
+	var real := delta / maxf(Engine.time_scale, 0.001)
+	_follow_rate = minf(_follow_rate + real * 2.0, 8.0)  # (a glide at first, then it keeps up)
+	var cam := game.camera
+	cam.position = cam.position.lerp(_follow.position + _follow_offset, 1.0 - exp(-_follow_rate * real))
+
+
+func _input(event: InputEvent) -> void:
+	if not running or not (event is InputEventKey) or not event.is_pressed():
+		return
+	if event.is_action_pressed(&"cutscene_next"):
+		advance()
+	elif event.is_action_pressed(&"ui_cancel", true):
+		skip()
+	get_viewport().set_input_as_handled()  # (no other key while it plays: the HUD's are off)
+
+
 ## Plays `p_steps` over `p_game` (call once on a new instance of the scene;
 ## it frees itself when done).
 func play(p_game: Game, p_steps: Array[Dictionary], p_speakers: Dictionary) -> void:
@@ -110,15 +142,6 @@ func play(p_game: Game, p_steps: Array[Dictionary], p_speakers: Dictionary) -> v
 	_hold_game(true)
 	@warning_ignore("missing_await")
 	_run()
-
-
-func _ready() -> void:
-	_box.visible = false  # (shown in the editor; a line shows it)
-	_root.gui_input.connect(_on_gui_input)
-	skip_button.pressed.connect(skip)
-	Layout.inset(%Safe)  # (clear of a phone's camera cutout)
-	_root.resized.connect(_layout)
-	_layout()
 
 
 ## The box: at most max_box_width wide, above the bottom bar.
@@ -345,19 +368,6 @@ func advance() -> void:
 	tapped.emit()
 
 
-## Keeps the camera on the followed node (real time: whatever the game speed).
-func _process(delta: float) -> void:
-	if not running or _follow == null:
-		return
-	if not is_instance_valid(_follow) or _follow.is_queued_for_deletion():
-		_follow = null
-		return
-	var real := delta / maxf(Engine.time_scale, 0.001)
-	_follow_rate = minf(_follow_rate + real * 2.0, 8.0)  # (a glide at first, then it keeps up)
-	var cam := game.camera
-	cam.position = cam.position.lerp(_follow.position + _follow_offset, 1.0 - exp(-_follow_rate * real))
-
-
 func skip() -> void:
 	if not running or choosing():
 		return
@@ -414,13 +424,3 @@ func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		advance()
 		_root.accept_event()
-
-
-func _input(event: InputEvent) -> void:
-	if not running or not (event is InputEventKey) or not event.is_pressed():
-		return
-	if event.is_action_pressed(&"cutscene_next"):
-		advance()
-	elif event.is_action_pressed(&"ui_cancel", true):
-		skip()
-	get_viewport().set_input_as_handled()  # (no other key while it plays: the HUD's are off)

@@ -8,6 +8,9 @@ extends Control
 ## The travelled route (a red dotted trail) and the way ahead (red dashes).
 const TRAIL := Color("8a2a1c")
 
+## The free length left at each end, in px (half a pin: the pins stand there).
+@export var gap := 24.0
+
 ## The map it is drawn over (CampaignMap sets it).
 var map: CampaignMap
 ## The stretches shown: `points` (map units), `done` (the later scenario completed), `next`
@@ -15,8 +18,6 @@ var map: CampaignMap
 var stretches: Array[Dictionary] = []
 ## 0..1: how much of the stretch to the next scenario is drawn.
 var draw_in := 1.0
-## The free length left at each end, in px (half a pin: the pins stand there).
-@export var gap := 24.0
 
 
 func _process(_delta: float) -> void:

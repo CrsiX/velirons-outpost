@@ -9,6 +9,8 @@ extends Resource
 ## rerun tools/bake_title_maps.tscn after changing them or the map generator
 ## (tests/title_bot.gd says when they are stale; a missing one is generated).
 
+static var _table: DataTable
+
 ## For the log and the tests.
 @export var display_name := ""
 ## Its place in the list (TITLE_BACKDROP_RANDOM off: the order they play in).
@@ -34,8 +36,6 @@ extends Resource
 @export var camera_from: TitleCameraSpot
 @export var camera_to: TitleCameraSpot
 @export var camera_zoom := 1.0
-
-static var _table: DataTable
 
 
 ## The table of every scene (data/title_scenes/).

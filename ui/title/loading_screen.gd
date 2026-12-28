@@ -14,10 +14,11 @@ extends CanvasLayer
 var active := false
 ## What the next title screen tells the player (a start that gave up): "" for nothing.
 var notice := ""
+var _fade: Tween
+
 @onready var _black: ColorRect = %Black
 @onready var _bar: ProgressBar = %Bar
 @onready var _waiting: Label = %Waiting
-var _fade: Tween
 
 
 func _ready() -> void:

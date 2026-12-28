@@ -51,6 +51,14 @@ var _pan_keys := PanKeys.new()
 @onready var _bar: HBoxContainer = %Bar
 
 
+## Does a chart show `o` as a rumour (a place to find, not a sack or a landmark)?
+static func is_rumour(o: MapObject) -> bool:
+	if o is Treasure:
+		var t := o as Treasure
+		return not t.data.get("sack", false) and not t.looted and t.landmark() == ""
+	return true
+
+
 func _ready() -> void:
 	visible = false
 	Layout.bleed(%Background)
@@ -347,13 +355,6 @@ func _redraw_ground() -> void:
 	_ground_dirty = false
 
 
-## A felled tree: its tile is meadow now (uploaded with the next frame the map shows).
-func _on_tree_felled(t: Vector2i) -> void:
-	if _ground_image != null:
-		_ground_image.set_pixelv(t, MapPlan.ground_color(game.map, t))
-		_ground_dirty = true
-
-
 func _redraw_fog() -> void:
 	_fog_in = Config.TACTICAL_MAP_FOG_REFRESH
 	var fog := game.fog
@@ -518,14 +519,6 @@ func _draw_rumours() -> void:
 		draw_string(font, at, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, size, Config.TACTICAL_MAP_RUMOUR)
 
 
-## Does a chart show `o` as a rumour (a place to find, not a sack or a landmark)?
-static func is_rumour(o: MapObject) -> bool:
-	if o is Treasure:
-		var t := o as Treasure
-		return not t.data.get("sack", false) and not t.looted and t.landmark() == ""
-	return true
-
-
 func _draw_rings() -> void:
 	for b in game.world.military_posts():
 		if b.village != game.player_village or not b.working() or (b as MilitaryPost).units().is_empty():
@@ -655,3 +648,10 @@ func _hp_bar(p: Vector2, share: float, width := 1.0, lift := 2.6) -> void:
 	draw_rect(rect.grow(1.0), Color("15110d"))
 	if share > 0.0:
 		draw_rect(Rect2(rect.position, Vector2(rect.size.x * share, rect.size.y)), HeroButton.hp_color(share))
+
+
+## A felled tree: its tile is meadow now (uploaded with the next frame the map shows).
+func _on_tree_felled(t: Vector2i) -> void:
+	if _ground_image != null:
+		_ground_image.set_pixelv(t, MapPlan.ground_color(game.map, t))
+		_ground_dirty = true
