@@ -40,20 +40,17 @@ func _refresh() -> void:
 	for role: StringName in entries:
 		var e := entries[role]
 		var spec := CivilianData.find(role)
-		var desc := spec.description
 		e.title_label.text = "%s  ×%d" % [spec.display_name, pop.count(role)]
 		e.button.disabled = pop.recruit_error(role) != ""
 		e.visible = game.available(role)
-		match role:
-			"farmer":
-				e.desc_label.text = "%s\nWithout a farm: %d" % [desc, pop.free_farmers().size()]
-			"forester":
-				e.desc_label.text = "%s\nWithout a camp: %d" % [desc, pop.free_foresters().size()]
-			"miner":
-				var idle := pop.free_workers("miner").size()
-				e.desc_label.text = "%s\nIdle: %d, working: %d" % [desc, idle, pop.count("miner") - idle]
-			"gatherer":
-				e.desc_label.text = "%s\nCorpses lying around: %d" % [desc, game.corpses.count()]
+		if spec.dock_status != "":
+			var idle := pop.free_workers(role).size()
+			var status := spec.dock_status.format({
+				"idle": idle,
+				"working": pop.count(role) - idle,
+				"corpses": game.corpses.count(),
+			})
+			e.desc_label.text = spec.description + "\n" + status
 
 
 func _recruit(role: StringName) -> void:

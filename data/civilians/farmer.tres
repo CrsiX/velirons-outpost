@@ -12,6 +12,7 @@ food = 25
 script = ExtResource("2_365xk")
 display_name = "Farmer"
 description = "Works one farm and carries its food home."
+dock_status = "Without a farm: {idle}"
 script_class = ExtResource("3_script")
 cost = SubResource("Resource_5y6k8")
 speed = 1.5

@@ -69,7 +69,7 @@ func fit(top: float, right: float) -> void:
 ## Work waiting, but nobody to do it?
 func nobody_builds() -> bool:
 	var h: Hero = _game.hero
-	if _game.construction.queue.is_empty() or _game.population.count("builder") > 0:
+	if _game.construction.queue.is_empty() or _game.population.count(CivilianData.BUILDER) > 0:
 		return false
 	return h != null and not h.dead and h.effective_mode() != Hero.Mode.BUILD
 
@@ -91,7 +91,7 @@ func food_warning_text() -> String:
 	var tip := ""
 	if farms.is_empty():
 		tip = "Build a farm (Build tab)."
-	elif _game.population.count("farmer") == 0:
+	elif _game.population.count(CivilianData.FARMER) == 0:
 		tip = "Recruit a farmer (Village tab)."
 	elif farms.any(func(f: Farm) -> bool: return f.worker == null) and not _game.population.free_farmers().is_empty():
 		tip = "Assign a farmer to a farm (tap the farm)."

@@ -654,6 +654,7 @@ func _test_hud_extras() -> void:
 	hud.toggle_pause()
 	check(Game.SPEEDS[hud.game.speed_index] == 1.0, "paused with the speed button, Space goes to 1x")
 	Engine.time_scale = scale
+	_villager_texts_check()
 	# No builder, the hero not building, something queued: after 5 s a warning.
 	for c in game.population.civilians.duplicate():
 		if c.role == "builder":
@@ -674,6 +675,24 @@ func _test_hud_extras() -> void:
 	hud.warnings.refresh(0.25)
 	check(not hud.warnings.builder_warning.visible, "nothing queued: no warning")
 	await _food_warning_check()
+
+
+## The Village tab's entries say what their role's villagers are doing.
+func _villager_texts_check() -> void:
+	var page := game.hud.village_page
+	var pop := game.population
+	page.refresh()
+	var miners_idle := pop.free_workers("miner").size()
+	var expected: Dictionary[StringName, String] = {
+		&"farmer": "\nWithout a farm: %d" % pop.free_workers("farmer").size(),
+		&"forester": "\nWithout a camp: %d" % pop.free_workers("forester").size(),
+		&"miner": "\nIdle: %d, working: %d" % [miners_idle, pop.count("miner") - miners_idle],
+		&"gatherer": "\nCorpses lying around: %d" % game.corpses.count(),
+	}
+	for role: StringName in page.entries:
+		var text: String = CivilianData.find(role).description + expected.get(role, "")
+		var shown := page.entries[role].desc_label.text
+		check(shown == text, "the Village tab says what the %s is doing (%s)" % [role, shown])
 
 
 ## Food at 0: a countdown over the last STARVATION_WARNING s before a villager

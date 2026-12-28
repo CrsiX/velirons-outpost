@@ -9,14 +9,22 @@ extends Resource
 ## Each role names the script its villager is made of (`script_class`), so
 ## adding a role is adding a file.
 
-## The role code means as that one: it works a mine, a map
-## object and not a building, so its `works_at` is empty.
+## The roles code means as that one: the HUD warns when nobody is there to
+## build or to farm, and the miner works a mine, a map object and not a
+## building, so its `works_at` is empty.
+const BUILDER := &"builder"
+const FARMER := &"farmer"
 const MINER := &"miner"
 
 ## What the player calls it ("Farmer").
 @export var display_name := ""
 ## The line in the dock and the library.
 @export_multiline var description := ""
+## The line under it in the dock: what the village's villagers of this role
+## are doing ("": none). {idle} and {working} are how many of them are
+## without and with a workplace, {corpses} how many corpses lie around
+## (VillagePage fills them in).
+@export var dock_status := ""
 ## The script its villager is made of (a Civilian subclass; farmer.tres names
 ## farmer.gd). Roles that only live at home share Resident. world_bot checks
 ## every role's.

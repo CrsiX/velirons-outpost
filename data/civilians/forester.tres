@@ -12,6 +12,7 @@ food = 25
 script = ExtResource("2_6foys")
 display_name = "Forester"
 description = "Works from a worker camp, chopping nearby trees for building material."
+dock_status = "Without a camp: {idle}"
 script_class = ExtResource("3_script")
 cost = SubResource("Resource_cujpq")
 speed = 1.5

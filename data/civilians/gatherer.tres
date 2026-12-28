@@ -12,6 +12,7 @@ food = 30
 script = ExtResource("2_eenvh")
 display_name = "Gatherer"
 description = "Collects enemy corpses once it's safe, for gold and a little food."
+dock_status = "Corpses lying around: {corpses}"
 script_class = ExtResource("3_script")
 cost = SubResource("Resource_2egwl")
 speed = 1.6

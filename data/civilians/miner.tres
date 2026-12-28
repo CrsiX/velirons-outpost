@@ -12,6 +12,7 @@ food = 30
 script = ExtResource("2_qfed6")
 display_name = "Miner"
 description = "Works a mine in the mountains for gold. Stays at the mine, safe inside; one miner per mine."
+dock_status = "Idle: {idle}, working: {working}"
 script_class = ExtResource("3_script")
 cost = SubResource("Resource_mwj5g")
 speed = 1.5
