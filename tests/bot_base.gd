@@ -21,6 +21,18 @@ static func end_bot(tree: SceneTree, check_count: int, failed: Array[String]) ->
 	tree.quit(0 if failed.is_empty() else 1)
 
 
+## What require_until reports: how long it waited and the lines that called it.
+## Taken before its first await, since only the innermost function is on the
+## stack after one. The last line may be of a helper that had just ended.
+static func timeout_text(timeout: float) -> String:
+	var lines: Array[String] = []
+	for f in get_stack():
+		if f["function"] not in ["timeout_text", "require_until", "wait_until"]:
+			lines.append("%s:%d %s" % [str(f["source"]).get_file(), f["line"], f["function"]])
+	var where := ", at " + " < ".join(lines) if lines else ""
+	return "a wait timed out after %.1f s%s" % [timeout, where]
+
+
 func _ready() -> void:
 	OS.add_logger(ScriptErrorWatch.new(_on_script_error))
 	if not ThrowawayUserDir.use(get_tree()):
@@ -110,6 +122,8 @@ func wait(seconds: float) -> void:
 		t += get_process_delta_time()
 
 
+## Waits until `cond` holds: false if it didn't within `timeout` seconds. The
+## caller has to use the answer (lint checks it); else see the next two.
 func wait_until(cond: Callable, timeout: float) -> bool:
 	var t := 0.0
 	while not cond.call():
@@ -118,6 +132,21 @@ func wait_until(cond: Callable, timeout: float) -> bool:
 		if t > timeout:
 			return false
 	return true
+
+
+## wait_until for what the next steps rely on: a timeout is a failure of its
+## own, which names the calling line.
+func require_until(cond: Callable, timeout: float) -> void:
+	var text := timeout_text(timeout)
+	var done := await wait_until(cond, timeout)
+	if not done:
+		check(false, text)
+
+
+## wait_until for a wait that only paces the bot or watches something: running
+## out of time is fine.
+func try_until(cond: Callable, timeout: float) -> void:
+	await wait_until(cond, timeout)
 
 
 ## The controls under `n` that stop a drag though they don't need it themselves.

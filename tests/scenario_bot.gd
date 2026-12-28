@@ -434,7 +434,7 @@ func _play_through() -> void:
 
 	print("-- card 7: gatherers")
 	check(await _at_card(6, 120.0), "card 7 once wave 1 left a corpse")
-	await wait_until(func() -> bool: return not game.population.free_homes().is_empty(), 120.0)
+	await require_until(func() -> bool: return not game.population.free_homes().is_empty(), 120.0)
 	check(cmd("recruit_villager", {"role": "gatherer"})["ok"], "a gatherer is recruited")
 	check(await _at_card(7, 240.0), "card 8 once a corpse is home")
 	check(game.corpses.rot, "corpses rot again")
@@ -470,7 +470,7 @@ func _play_through() -> void:
 	check(await wait_until(func() -> bool: return (sc.pieces("gate") + sc.pieces("wall") + sc.pieces("wall_tower")).all(sc.whole), 600.0), "every gate, wall and wall tower repaired")
 	game.hero.set_mode(Hero.Mode.PROTECT)
 	for n in range(game.waves.wave + 1, 6):
-		await wait_until(func() -> bool: return game.waves.can_call(), 300.0)
+		await require_until(func() -> bool: return game.waves.can_call(), 300.0)
 		check(cmd("call_wave")["ok"], "wave %d is called" % n)
 		await wait(0.2)
 		var kinds := {}
@@ -483,7 +483,7 @@ func _play_through() -> void:
 		if rats > 0:
 			want["rat"] = rats
 		check(_total(kinds) == _total(want) and want.keys().all(func(k: String) -> bool: return int(kinds.get(k, 0)) == int(want[k])), "wave %d: %s (%s)" % [n, str(want), str(kinds)])
-		await wait_until(func() -> bool: return not game.waves.in_progress(), 300.0)
+		await require_until(func() -> bool: return not game.waves.in_progress(), 300.0)
 	check(game.waves.all_done() and not game.waves.can_call(), "after wave 5 no more waves come")
 	await frames(2)
 	check(game.hud.top_bar.wave_label.text == "All 5 waves survived", "the top bar says so (%s)" % game.hud.top_bar.wave_label.text)
@@ -1640,7 +1640,7 @@ func _scenario_5() -> void:
 	for role in ["builder", "farmer", "forester"]:
 		cmd("recruit_villager", {"role": role})
 	game.fog.reveal(Vector2(sc.spec.SIGMUND_TENT), 2.0, game.player_village.id)
-	await wait_until(func() -> bool: return sc.cutscene != null, 3.0)
+	await require_until(func() -> bool: return sc.cutscene != null, 3.0)
 	check(not sc.mark.has("sigmund in"), "found: he waits by his tent while he talks")
 	await _skip_scene()
 	check(await wait_until(func() -> bool: return sc.mark.has("sigmund in"), 5.0), "then, the huts full: he moves in at once")
@@ -2476,7 +2476,7 @@ func _s9_rescued() -> void:
 	Engine.time_scale = 4.0
 	var gold0 := game.economy.amount("gold")
 	await _s9_waves_to(2)
-	await wait_until(func() -> bool: return game.events.entries.any(func(en) -> bool: return str(en["text"]).begins_with("The guild caravan is in")), 60.0)
+	await require_until(func() -> bool: return game.events.entries.any(func(en) -> bool: return str(en["text"]).begins_with("The guild caravan is in")), 60.0)
 	check(game.economy.amount("gold") > gold0, "after wave 2 a guild boat comes in, and a cart takes its goods to Pell's stall")
 	# His boost must stack on what he has, not on a constant: an advancement
 	# share and a base of his own (not CIVILIAN_HP), both undone after.
@@ -2564,7 +2564,7 @@ func _s9_rescued() -> void:
 	check(await wait_until(func() -> bool: return game.waves.in_progress() and sc.named_enemy("Lysa") != null, 120.0), "wave 6: Lysa comes")
 	var ts := Engine.time_scale
 	Engine.time_scale = 1.0
-	await wait_until(func() -> bool: return sc.cutscene != null and sc.cutscene.line != "", 20.0)
+	await require_until(func() -> bool: return sc.cutscene != null and sc.cutscene.line != "", 20.0)
 	var ly := sc.named_enemy("Lysa")
 	var off := game.camera.position.distance_to(ly.position + Vector2(0, -40)) if ly else INF
 	var at0 := ly.grid_pos if ly else Vector2.ZERO
@@ -2574,7 +2574,7 @@ func _s9_rescued() -> void:
 	Engine.time_scale = ts
 	await _through_scene()
 	var co: LegionCompany = sc.mark.get("company")
-	await wait_until(func() -> bool: return co.members.size() >= 9, 20.0)
+	await require_until(func() -> bool: return co.members.size() >= 9, 20.0)
 	check(co != null and co.leader == sc.named_enemy("Lysa") and co.members.size() >= 9, "her soldiers march with her as a company (%d)" % (co.members.size() if co else 0))
 	var lysa := sc.named_enemy("Lysa")
 	check(lysa != null and lysa.mount != null and lysa.mount.animal == "horse" and lysa.mount.max_hp >= _s9().LYSA_HORSE_HP and lysa.base_speed <= lysa.data().scaled_speed() + 0.01,
@@ -2598,7 +2598,7 @@ func _s9_rescued() -> void:
 			"no Legion in the waves after")
 
 	print("-- scenario 9: the crypt and the leviathan")
-	await wait_until(func() -> bool: return not game.waves.in_progress(), 120.0)
+	await require_until(func() -> bool: return not game.waves.in_progress(), 120.0)
 	kill(octo as Enemy, h)  # (the guard by the island: Brenna exploring would run from it)
 	kill_camps = true
 	await wait(1.0)
@@ -2661,7 +2661,7 @@ func _s9_drowned() -> void:
 	Engine.time_scale = 1.0
 	check(await wait_until(func() -> bool: return sc.mark.has("grabbed"), 90.0), "the octopus grabs the priest")
 	await _through_scene()
-	await wait_until(func() -> bool: return sc.mark.has("countdown"), 3.0)
+	await require_until(func() -> bool: return sc.mark.has("countdown"), 3.0)
 	for a in (octo.behavior as OctopusBehavior).arms:
 		a.wait = 0.0
 	check(await wait_until(func() -> bool: return sc.mark.has("drowned"), 30.0), "nobody cuts him free: he drowns")
@@ -2775,7 +2775,7 @@ func _s9_drowned() -> void:
 	check(await wait_until(func() -> bool: return sc.phase in [ScenarioRunner.Phase.OUTRO, ScenarioRunner.Phase.OVER], 300.0), "slain: done")
 	while sc.cutscene != null and not sc._outro_started:
 		await _through_scene()
-	await wait_until(func() -> bool: return sc.cutscene != null and sc._outro_started, 300.0)
+	await require_until(func() -> bool: return sc.cutscene != null and sc._outro_started, 300.0)
 	guard.queue_free()
 	Engine.time_scale = 1.0
 	var rider := [false]
@@ -2794,7 +2794,7 @@ func _s9_legion_now() -> Enemy:
 	cmd("hero_mode", {"mode": Hero.Mode.REST})
 	game.waves.start_now()
 	_s9()._send_legion(sc, _s9().LEGION_COLUMNS[0], _s9()._legion_spawn(sc))
-	await wait_until(func() -> bool: return sc.named_enemy("Lysa") != null, 30.0)
+	await require_until(func() -> bool: return sc.named_enemy("Lysa") != null, 30.0)
 	var l := sc.named_enemy("Lysa")
 	if l:
 		l.max_hp *= 30.0  # (nobody stops her in these tests)
@@ -2910,7 +2910,7 @@ func _s9_escape() -> void:
 	var guard := _s9_guard()  # (the wave's crabs and goblins: Pell must not die meanwhile)
 	game.waves.start_now()
 	_s9()._send_legion(sc, _s9().LEGION_COLUMNS[0], _s9()._legion_spawn(sc))
-	await wait_until(func() -> bool: return sc.named_enemy("Lysa") != null, 30.0)
+	await require_until(func() -> bool: return sc.named_enemy("Lysa") != null, 30.0)
 	var l := sc.named_enemy("Lysa")
 	if l:
 		l.max_hp *= 30.0  # (nobody stops her in this test)

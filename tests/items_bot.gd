@@ -281,7 +281,7 @@ func _test_weapons() -> void:
 	check(is_equal_approx(h.blow_damage(), base * ItemData.find(&"throwing_axes").damage), "throwing axes: their damage share")
 	before = g.hp
 	h._strike(g)
-	await wait_until(func() -> bool: return g.hp < before, 3.0)
+	await require_until(func() -> bool: return g.hp < before, 3.0)
 	check(g.hp < before, "a thrown axe lands and hurts")
 	kill(g)
 	# Ring of might and bearskin: damage factors multiply.
@@ -376,7 +376,7 @@ func _test_accessories() -> void:
 	await wait(1.0)
 	check(walker.grid_pos.distance_to(at) < 0.01 and walker.is_netted(), "net: it doesn't move while held")
 	check(not walker.can_be_netted(), "net: not again while it is held")
-	await wait_until(func() -> bool: return not walker.is_netted(), ItemData.find(&"net").net_time + 2.0)
+	await require_until(func() -> bool: return not walker.is_netted(), ItemData.find(&"net").net_time + 2.0)
 	check(not walker.is_netted() and not walker.fx.has(Enemy.FX_NET), "net: it wears off")
 	kill(walker)
 	var boss := spawn("legion_captain", home + Vector2(2, 0))

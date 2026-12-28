@@ -439,7 +439,7 @@ func _test_villages() -> void:
 	check(logged_all("Wave 1 begins"), "every village's log hears about the wave")
 	check(heard.has("horn"), "everyone hears the horn when a wave begins %s" % str(heard))
 	# Let them all spawn, frozen in place.
-	await wait_until(func() -> bool: return game.waves._queue.is_empty(), 60.0)
+	await require_until(func() -> bool: return game.waves._queue.is_empty(), 60.0)
 	await frames(2)
 	var enemies := _enemies()
 	for e in enemies:
@@ -496,7 +496,7 @@ func _test_villages() -> void:
 	check(not v2.hero.dead and v2.hero.grid_pos.distance_to(Vector2(v2.center)) < 0.1, "the fallen village's hero revives in its centre after the wave")
 	# Standing again with one villager in an intact hut.
 	check(v2.population.spawn("builder") != null, "(a new villager moves in)")
-	await wait_until(func() -> bool: return not v2.fallen, 3.0)
+	await require_until(func() -> bool: return not v2.fallen, 3.0)
 	check(not v2.fallen and vs[0].events.entries.any(func(e: Dictionary) -> bool: return e["text"] == "%s stands again" % v2.village_name), "with a villager in an intact hut it stands again")
 	check(not labels[2].text.ends_with("(fallen)"), "its label is back to normal")
 	game.waves._spawn({"kind": "goblin", "spawn": v2.home_spawns[0], "hp_scale": 1.0, "village": v2})
@@ -631,7 +631,7 @@ func _test_last_stand(vs: Array[Village], v2: Village) -> void:
 	check(h.devastated and is_equal_approx(v2.last_stand_left(), normal) and not v2.fallen, "a devastated town hall: the last stand starts, the village still stands")
 	check(vs[0].events.entries.any(func(e: Dictionary) -> bool: return e["text"].begins_with("Town %s falls in" % v2.village_name) and e["level"] == EventLog.Level.IMPORTANT), "the other players hear: Town %s falls in x s" % v2.village_name)
 	v2.last_stand = 0.2
-	await wait_until(func() -> bool: return v2.fallen, 5.0)
+	await require_until(func() -> bool: return v2.fallen, 5.0)
 	await wait(0.5)
 	check(v2.fallen and v2.hall_lost and v2.last_stand_left() < 0.0 and not game.game_over, "run out: it has fallen, with no new countdown while its people live")
 	for c in v2.population.civilians.duplicate():
@@ -651,7 +651,7 @@ func _test_last_stand(vs: Array[Village], v2: Village) -> void:
 	check(v2.fallen and v2.no_more_stands and v2.last_stand_left() < 0.0, "that one failed too: no new countdown, even with a villager again")
 	h.set_devastated(false)
 	h.hp = h.max_hp()
-	await wait_until(func() -> bool: return not v2.fallen, 3.0)
+	await require_until(func() -> bool: return not v2.fallen, 3.0)
 	check(not v2.fallen and not v2.hall_lost, "its hall whole again (and a villager): it stands")
 	v2.economy.add("materials", mat)
 
@@ -798,14 +798,14 @@ func _test_help() -> void:
 	hero.hp = hero.max_hp() * 0.5
 	var back := await wait_until(func() -> bool: return hero.at_home and hero.grid_pos.distance_to(Vector2(v1.center)) < 0.3, 60.0)
 	var hp_b := hero.hp
-	await wait_until(func() -> bool: return hero.hp > hp_b + 1.0, HeroData.instance().rest_delay + 6.0)
+	await require_until(func() -> bool: return hero.hp > hp_b + 1.0, HeroData.instance().rest_delay + 6.0)
 	check(back and hero.hp > hp_b, "back at %s's centre she rests and heals there" % v1.village_name)
 	hero.take_damage(1e9)
 	game.waves.wave_finished.emit(game.waves.wave)
 	await frames(3)
 	check(not hero.dead and hero.mode == Hero.Mode.SUPPORT and hero.grid_pos.distance_to(Vector2(v0.center)) < 3.0, "downed, she revives at home, still in Support mode")
 	var d0 := hero.grid_pos.distance_to(Vector2(v1.center))
-	await wait_until(func() -> bool: return hero.grid_pos.distance_to(Vector2(v1.center)) < d0 - 3.0, 20.0)
+	await require_until(func() -> bool: return hero.grid_pos.distance_to(Vector2(v1.center)) < d0 - 3.0, 20.0)
 	check(hero.grid_pos.distance_to(Vector2(v1.center)) < d0 - 3.0, "and heads back to %s" % v1.village_name)
 	game.command("hero_mode", {"mode": Hero.Mode.PROTECT})
 	var home := await wait_until(func() -> bool: return hero.at_home and hero.grid_pos.distance_to(Vector2(v0.center)) < 0.3, 90.0)

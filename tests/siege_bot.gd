@@ -174,8 +174,8 @@ func intact() -> int:
 
 
 ## Lets the builders finish everything queued.
-func finish_work() -> bool:
-	return await wait_until(func() -> bool: return game.construction.queue.is_empty(), 90.0)
+func finish_work() -> void:
+	await require_until(func() -> bool: return game.construction.queue.is_empty(), 90.0)
 
 
 # --- config ---------------------------------------------------------------------------------------
@@ -223,8 +223,8 @@ func _test_repair() -> void:
 	var mat := int(game.economy.amount("materials"))
 	var r := game.command("repair", {"building": g.nid})
 	check(r["ok"] and mat - int(game.economy.amount("materials")) == 8 and g.repairing, "the repair is ordered and paid")
-	var done := await finish_work()
-	check(done and g.hp == 80.0 and not g.repairing and logs.any(func(l: String) -> bool: return "repaired" in l), "a builder repairs it to full HP")
+	await finish_work()
+	check(g.hp == 80.0 and not g.repairing and logs.any(func(l: String) -> bool: return "repaired" in l), "a builder repairs it to full HP")
 	check(not game.command("repair", {"building": g.nid})["ok"], "nothing to repair at full HP")
 	# Cancelling before any work refunds it all.
 	g.take_damage(40.0)
@@ -244,7 +244,7 @@ func _test_devastated_tower() -> void:
 	check(tw != null and tw.complete and tw.hp == 100.0 and tw.is_solid(), "a new watchtower: 100 HP")
 	var ar := game.army.recruit("archer")
 	game.army.station(ar, tw)
-	await wait_until(func() -> bool: return tw.garrison == ar, 60.0)
+	await require_until(func() -> bool: return tw.garrison == ar, 60.0)
 	tw.take_damage(1000.0)
 	check(tw.devastated and tw.hp == 0.0 and not tw.working() and not tw.is_solid() and tw.sight_radius() == 0.0, "at 0 HP it is devastated: it does nothing, blocks nothing, sees nothing")
 	check(tw.garrison == null and (ar.state == MilitaryUnit.State.RETURNING or ar.state == MilitaryUnit.State.RESERVE), "its archer walks back home")
@@ -546,7 +546,7 @@ func _test_fight_first() -> void:
 	var gob := spawn("goblin", Vector2(road_out(7)))
 	gob.max_hp = 1e6
 	gob.hp = 1e6
-	await wait_until(func() -> bool: return gob.siege.breach == g, 40.0)
+	await require_until(func() -> bool: return gob.siege.breach == g, 40.0)
 	var hero := game.hero
 	hero.base_max_hp = 1e6
 	hero.hp = 1e6
@@ -799,7 +799,7 @@ func _test_push() -> void:
 	var gob := spawn("goblin", Vector2(road_out(7)))
 	gob.max_hp = 1e6
 	gob.hp = 1e6
-	await wait_until(func() -> bool: return gob.siege.breach == g, 40.0)
+	await require_until(func() -> bool: return gob.siege.breach == g, 40.0)
 	var v0 := game.siege.value(game.player_village, gob.current_tile(), false)
 	var moved := gob.push_back(2.0, 1.0)
 	check(moved and game.siege.value(game.player_village, gob.current_tile(), false) > v0 and gob.siege.breach == null, "spatial magic throws a besieger back, away from the huts")
@@ -946,7 +946,7 @@ func _test_hall_levels() -> void:
 	check(h.act_center() == mid and h.sight_center() == mid, "its post is the middle of the 2x2: ranges and targeting count from there")
 	check(is_zero_approx(h._unit_sprite.position.x) and h.position == Iso.to_world(mid) and h._unit_sprite.position.y < -100.0, "its unit is drawn centred over the middle, up on the roof podium (%s)" % str(h._unit_sprite.position))
 	game.army.unstation(ar)
-	await wait_until(func() -> bool: return h.garrison == null and h.incoming == null, 30.0)
+	await require_until(func() -> bool: return h.garrison == null and h.incoming == null, 30.0)
 	await _test_hall_bench(h)
 	h.level = 1
 	h.hp = h.max_hp()
@@ -988,9 +988,9 @@ func _test_hall_bench(h: TownHall) -> void:
 	var out := await wait_until(func() -> bool: return sb.out, 10.0)
 	check(out, "an enemy within its range: the bench's unit turns out")
 	await clear_enemies()
-	await wait_until(func() -> bool: return not sb.out, 30.0)
+	await require_until(func() -> bool: return not sb.out, 30.0)
 	game.army.unstation(sb)
-	await wait_until(func() -> bool: return b.slots[0] == null and b.incoming_slots[0] == null, 30.0)
+	await require_until(func() -> bool: return b.slots[0] == null and b.incoming_slots[0] == null, 30.0)
 
 
 ## Several builders on one site: their work adds up; a far builder joins only

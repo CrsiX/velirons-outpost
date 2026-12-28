@@ -344,7 +344,7 @@ func _test_research() -> void:
 		print("    research: current '%s', progress %.2f, hall working %s, processing %s, client %s, over %s" % [r.current, r.progress, hall.working(), r.is_processing(), game.is_client, game.game_over])
 	# Exclusive: the other half locked for good.
 	game.command("research", {"id": "manual_targeting"})
-	await wait_until(func() -> bool: return r.has("manual_targeting"), 120.0)
+	await require_until(func() -> bool: return r.has("manual_targeting"), 120.0)
 	check(r.locked.has("better_targeting") and r.error("better_targeting").begins_with("Locked"), "an exclusive choice locks the other for good")
 
 

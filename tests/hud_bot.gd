@@ -938,7 +938,7 @@ func _test_new_keys() -> void:
 	check(held and game.waves.in_progress(), ". calls the next wave like Call now, only while that button is on")
 	game.waves._queue.clear()  # (and that wave is over again, for the tests after this one)
 	await clear_enemies()
-	await wait_until(func() -> bool: return not game.waves.in_progress(), 5.0)
+	await require_until(func() -> bool: return not game.waves.in_progress(), 5.0)
 	game.waves.countdown = 99999.0
 	game.waves.hold = true
 
@@ -1101,7 +1101,7 @@ func _test_map() -> void:
 			break
 	var archer := game.army.recruit("archer")
 	game.army.station(archer, post)
-	await wait_until(func() -> bool: return archer.state == MilitaryUnit.State.STATIONED, 20.0)
+	await require_until(func() -> bool: return archer.state == MilitaryUnit.State.STATIONED, 20.0)
 	var sat := m._seated(post, 0)
 	archer.out = true  # (as if out on a sortie)
 	var away := not m._seated(post, 0)

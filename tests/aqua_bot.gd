@@ -317,7 +317,7 @@ func _test_dive() -> void:
 	var up := await wait_until(func() -> bool: return crab.water.state == EnemyWater.Dive.UP, 5.0)
 	check(up and crab.targetable(), "on shallow water it comes up again")
 	crab.set_grid_pos(Vector2(lake_mid))
-	await wait_until(func() -> bool: return crab.water.state == EnemyWater.Dive.DOWN, 5.0)
+	await require_until(func() -> bool: return crab.water.state == EnemyWater.Dive.DOWN, 5.0)
 	crab.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 1.0, 1000.0)
 	var raised_up := await wait_until(func() -> bool: return crab.water.state == EnemyWater.Dive.UP, 3.0)
 	check(raised_up and not crab.water.can_submerge(), "a raised crab never dives")
@@ -357,7 +357,7 @@ func _test_bridge() -> void:
 	walker.set_grid_pos(Vector2(road))
 	walker.follow(PackedVector2Array([Vector2(road), Vector2(bridge) + walker.jitter, Vector2(bridge + Vector2i.RIGHT) + walker.jitter, Vector2(bridge + Vector2i.RIGHT * 2) + walker.jitter]))
 	var stayed := {"up": true}
-	await wait_until(func() -> bool:
+	await require_until(func() -> bool:
 		if not is_instance_valid(walker) or walker.dead:
 			return true
 		if walker.current_tile() == bridge:
@@ -441,7 +441,7 @@ func _test_leviathan() -> void:
 	check(hurt, "the blast hurts whoever stands there (%.1f -> %.1f HP)" % [hp0, victim.hp])
 	home(victim)
 	# Hurt badly while up, it dives early.
-	await wait_until(func() -> bool: return lev.water.state == EnemyWater.Dive.UP, 25.0)
+	await require_until(func() -> bool: return lev.water.state == EnemyWater.Dive.UP, 25.0)
 	if lev.water.state == EnemyWater.Dive.UP:
 		lev.take_damage(lev.max_hp * 0.3, null, Damage.Category.PROJECTILE)
 		var fled := await wait_until(func() -> bool: return lev.water.state != EnemyWater.Dive.UP, 2.0)
@@ -649,7 +649,7 @@ func _test_octopus() -> void:
 	check(ob.hp_log_span() <= window + 0.4, "an octopus keeps its HP log to its dive window (%.1f s of samples)" % ob.hp_log_span())
 	# Hurt badly in a short time it dives and lets go.
 	var d := outside(Vector2(shore))
-	await wait_until(func() -> bool: return is_instance_valid(d.held_by), 10.0)
+	await require_until(func() -> bool: return is_instance_valid(d.held_by), 10.0)
 	var ended: Array[String] = []
 	var slot: OctopusBehavior.ArmSlot = null
 	for x in ob.arms:
@@ -702,8 +702,8 @@ func _test_waves() -> void:
 	# left alone for AQUA_LEAVE_AFTER s: then it goes back into the deep.
 	w.scripted.append({"kinds": {"leviathan": 1}, "spawn": lake_mid})
 	w.start_now()
-	await wait_until(func() -> bool: return not w._queue.is_empty() or w._alive > 0, 3.0)
-	await wait_until(func() -> bool: return w._queue.is_empty(), 5.0)
+	await require_until(func() -> bool: return not w._queue.is_empty() or w._alive > 0, 3.0)
+	await require_until(func() -> bool: return w._queue.is_empty(), 5.0)
 	var lev: Enemy = null
 	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e.kind == "leviathan":
@@ -715,7 +715,7 @@ func _test_waves() -> void:
 		if is_instance_valid(lev) and not lev.dead:
 			lev.take_damage(0.001, null)
 		return false
-	await wait_until(poke, leave + 3.0)
+	await try_until(poke, leave + 3.0)
 	check(is_instance_valid(lev) and not lev.dead and w.in_progress() and w.enemies_left() == 1, "the wave goes on while the leviathan lives and fights (it counts in the top bar)")
 	check(logs.any(func(l: String) -> bool: return l == EnemyData.find(&"leviathan").aqua_first), "the first leviathan of the game is logged")
 	check(not logs.any(func(l: String) -> bool: return l.begins_with("Water monsters are still out there")), "no warning straight away")
@@ -723,7 +723,7 @@ func _test_waves() -> void:
 		poke.call()
 		return logs.any(func(l: String) -> bool: return l.begins_with("Water monsters are still out there (leviathan)")), Config.AQUA_WARN_AFTER + 5.0)
 	check(warned, "with only water monsters left, still fighting, after %d s the log says so (and a toast)" % int(Config.AQUA_WARN_AFTER))
-	await wait_until(poke, 2.0)
+	await try_until(poke, 2.0)
 	check(logs.filter(func(l: String) -> bool: return l.begins_with("Water monsters are still out there")).size() == 1, "once per wave")
 	# Left alone, it goes after leave_after s; no corpse, the wave is over.
 	var corpses0: int = game.corpses.corpses.size()
@@ -733,7 +733,7 @@ func _test_waves() -> void:
 	# A named one (a scenario's boss) never leaves.
 	w.scripted.append({"kinds": {"leviathan": 1}, "spawn": lake_mid})
 	w.start_now()
-	await wait_until(func() -> bool: return w._queue.is_empty() and w._alive > 0, 8.0)
+	await require_until(func() -> bool: return w._queue.is_empty() and w._alive > 0, 8.0)
 	var boss: Enemy = null
 	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e.kind == "leviathan" and not e.dead:

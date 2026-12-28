@@ -317,7 +317,7 @@ func _test_game() -> void:
 		if o is Treasure and not o.looted and (o as Treasure).guard() == null:
 			loot2 = o
 	hero.set_mode(Hero.Mode.PROTECT)
-	await wait_until(func() -> bool: return hero.at_home, 60.0)
+	await require_until(func() -> bool: return hero.at_home, 60.0)
 	logs.clear()
 	game.fog.reveal(Vector2(ruin.tile), 1.5, v.id)
 	if loot2:
@@ -357,7 +357,7 @@ func _test_game() -> void:
 		check(fled and far_camp.is_found_by(v) and game.map.is_explored(far_camp.tile), "a villager fleeing from a camp's guards uncovers the camp (fled %s)" % fled)
 		# (an explorer runs away, not home, and explores on: Civilian.flees_away; for the
 		# checks below it starts from home again)
-		await wait_until(func() -> bool: return runner.at_home or not runner.evading, 60.0)
+		await require_until(func() -> bool: return runner.at_home or not runner.evading, 60.0)
 		runner.evading = false
 		if runner is Explorer:
 			(runner as Explorer).job.release()
@@ -379,7 +379,7 @@ func _test_game() -> void:
 			check(Vector2(again).distance_to(Vector2(fog)) <= Config.EXPLORER_BLOCKED_RADIUS and scout._blocked.is_empty(), "with them gone, that fog is next again (%s for %s)" % [again, fog])
 			runner.arrive_home()
 	hero.set_mode(Hero.Mode.PROTECT)
-	await wait_until(func() -> bool: return hero.at_home, 60.0)
+	await require_until(func() -> bool: return hero.at_home, 60.0)
 	logs.clear()
 	game.fog.reveal(Vector2(camp.tile), 2.5, v.id)
 	game.fog.reveal(Vector2(guarded.tile), 1.5, v.id)
@@ -414,7 +414,7 @@ func _test_game() -> void:
 	for i in camp.alive().size():
 		camp.alive()[i].set_grid_pos(spots[i])
 		camp.alive()[i].set_process(true)
-	await wait_until(func() -> bool: return hero.at_home, 60.0)
+	await require_until(func() -> bool: return hero.at_home, 60.0)
 	check(game.command("attack_camp", {"camp": camp.nid})["ok"] and hero.camp_target == camp, "ordered: the hero sets off to clear it")
 	var cleared := await wait_until(func() -> bool: return camp.cleared, 180.0)
 	await frames(3)
@@ -482,7 +482,7 @@ func _test_game() -> void:
 	# Mines: walking up to one unlocks the miner for everyone; one miner per mine.
 	var mine: Mine = w.map_objects.filter(func(o: MapObject) -> bool: return o is Mine)[0]
 	hero.set_mode(Hero.Mode.REST)
-	await wait_until(func() -> bool: return hero.at_home, 60.0)
+	await require_until(func() -> bool: return hero.at_home, 60.0)
 	game.fog.reveal(Vector2(mine.tile), 2.5, v.id)
 	game.unlocks.erase("miner")  # (someone may have passed a mine while exploring)
 	logs.clear()
@@ -555,7 +555,7 @@ func _test_game() -> void:
 	# than adding one: two swings and two flashes leave exactly two live tweens.
 	var speed_was := Engine.time_scale
 	Engine.time_scale = 1.0
-	await wait_until(func() -> bool: return gb.moving, 5.0)
+	await require_until(func() -> bool: return gb.moving, 5.0)
 	check(gb.moving, "the goblin walks (so its walk bob runs during the blow)")
 	var live_before := _live_tweens()
 	gb.swing(gb.grid_pos + Vector2(1, 0))

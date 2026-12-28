@@ -273,7 +273,7 @@ func _test_barracks() -> void:
 	check(sb != null, "shield bearer recruited")
 	check(game.army.station_error(sb, tower) == "A shield bearer can't serve on towers", "shield bearers are refused on towers")
 	check(game.army.station(sb, barracks), "a shield bearer is sent to the barracks")
-	await wait_until(func() -> bool: return barracks.slots[0] == sb, 60.0)
+	await require_until(func() -> bool: return barracks.slots[0] == sb, 60.0)
 	check(barracks.slots[0] == sb and barracks._bench_sprites[0].visible, "it sits on the bench")
 	var ar := game.army.recruit("archer")
 	check(game.army.station_error(ar, barracks) == "Already manned: withdraw its unit first", "a full barracks takes no one else")
@@ -289,7 +289,7 @@ func _test_barracks() -> void:
 	await frames(2)
 	check(barracks.level == 2 and barracks.capacity() == 2 and barracks.slots.size() == 2 and barracks.activation_range() > r0, "level 2: two benches and more range")
 	check(game.army.station(ar, barracks), "an archer takes the second bench")
-	await wait_until(func() -> bool: return barracks.slots[1] == ar, 60.0)
+	await require_until(func() -> bool: return barracks.slots[1] == ar, 60.0)
 	check(barracks.units().size() == 2, "both benches are taken")
 	# Sortie: an enemy in range brings everyone out; they come back after.
 	var c := barracks.act_center()
@@ -313,7 +313,7 @@ func _test_barracks() -> void:
 	if tw_ar == null:
 		tw_ar = game.army.recruit("archer")
 		game.army.station(tw_ar, tower)
-		await wait_until(func() -> bool: return tower.garrison == tw_ar, 60.0)
+		await require_until(func() -> bool: return tower.garrison == tw_ar, 60.0)
 	check(game.army.swap_error(sb, tw_ar) == "A shield bearer can't serve on towers", "a shield bearer in barracks and an archer on a tower can't swap")
 	check(game.army.swap_error(ar, sb) == "They're on the same post" and not game.command("swap_units", {"unit": sb.nid, "other": tw_ar.nid})["ok"], "nor can two units on the same post, and the command refuses what doesn't fit")
 	ar.out = true
@@ -328,7 +328,7 @@ func _test_barracks() -> void:
 	check(tower.is_processing(), "manned again, the tower processes")
 	await _test_client_glow(tower)
 	check(game.army.swap(ar, tw_ar), "and swap back")
-	await wait_until(func() -> bool: return tower.garrison == tw_ar and barracks.slots[1] == ar, 60.0)
+	await require_until(func() -> bool: return tower.garrison == tw_ar and barracks.slots[1] == ar, 60.0)
 	# Out of range: nobody moves.
 	var distant := spawn_dummy("goblin", c + Vector2(out_dir) * (barracks.activation_range() + Config.SORTIE_LEASH + 3.0), 1.0)
 	await wait(2.0)
@@ -337,7 +337,7 @@ func _test_barracks() -> void:
 	# Withdraw one bench; the other stays.
 	game.army.unstation(ar)
 	check(barracks.slots[1] == null and barracks.slots[0] == sb, "withdrawing frees just that bench")
-	await wait_until(func() -> bool: return ar.state == MilitaryUnit.State.RESERVE, 60.0)
+	await require_until(func() -> bool: return ar.state == MilitaryUnit.State.RESERVE, 60.0)
 
 
 ## On a co-op client, where snapshots write the tower's state and refresh it:
@@ -384,7 +384,7 @@ func _test_downing() -> void:
 	sb.hp = sb.max_hp()
 	var c := barracks.act_center()
 	var foe := spawn_dummy("orc", c + Vector2(1.5, 0), 50.0)
-	await wait_until(func() -> bool: return sb.out, 5.0)
+	await require_until(func() -> bool: return sb.out, 5.0)
 	(sb.walker as Soldier).take_damage(1e9, foe)
 	check(sb.is_downed() and sb.revive_at_post and barracks.slots[0] == sb and sb.walker == null, "0 HP: downed, keeps its bench")
 	check(is_equal_approx(sb.revive_left, Config.unit_revive_time(sb.level)), "revives after its level's revive time")
@@ -426,9 +426,9 @@ func _test_downing() -> void:
 	body.take_damage(1e9)
 	check(body.dead and not Poison.can_poison(body), "downed, he counts as dead: no more poison")
 	check(ar.is_downed() and not ar.revive_at_post and ar.post == null and tower.incoming == null, "downed on the way: the tower is free again")
-	await wait_until(when_gone(walker), 2.0)
+	await require_until(when_gone(walker), 2.0)
 	var in_flight := is_instance_valid(arrow)
-	await wait_until(when_gone(arrow), 3.0)
+	await require_until(when_gone(arrow), 3.0)
 	OS.remove_logger(errors)
 	check(in_flight and not is_instance_valid(arrow) and hurt.size() == 2 and hurt[1] < hurt[0] and errors.seen.is_empty(),
 			"an arrow still flying when its archer's body is gone lands (in flight: %s, hp before and after it %s, errors: %s)"
@@ -449,7 +449,7 @@ func _test_downing() -> void:
 	check(ar.hp > 1.0, "unused units heal in the reserve too")
 	# Tower units can't be hurt (no body outside).
 	check(game.army.station(ar, tower), "back to the tower")
-	await wait_until(func() -> bool: return tower.garrison == ar, 60.0)
+	await require_until(func() -> bool: return tower.garrison == ar, 60.0)
 	check(ar.walker == null, "on a tower it has no body to hit")
 
 
@@ -466,7 +466,7 @@ func _manned(kind: String, near_gate := false) -> Array:
 		for u in [tower.garrison, tower.incoming]:
 			if u != null:
 				game.army.unstation(u)
-		await wait_until(func() -> bool: return tower.garrison == null and tower.incoming == null, 30.0)
+		await require_until(func() -> bool: return tower.garrison == null and tower.incoming == null, 30.0)
 	for b in game.world.buildings:
 		if tower != null:
 			break
@@ -482,7 +482,7 @@ func _manned(kind: String, near_gate := false) -> Array:
 		u.level = Config.BRANCH_MIN_LEVEL - 1
 		check(game.army.upgrade(u, kind), "a level %d %s becomes a %s" % [Config.BRANCH_MIN_LEVEL, base, kind])
 	game.army.station(u, tower)
-	await wait_until(func() -> bool: return tower.garrison == u, 60.0)
+	await require_until(func() -> bool: return tower.garrison == u, 60.0)
 	return [u, tower]
 
 
@@ -719,7 +719,7 @@ func _test_effects() -> void:
 		var full := fe2.max_hp
 		var burned := await wait_until(when_gone(fe2, func(x: Object) -> bool: return x.dead or x.hp < full), 20.0)
 		check(burned, "hitting burns the fire elemental itself")
-	await wait_until(func() -> bool: return not beh.summons.is_empty(), 20.0)
+	await require_until(func() -> bool: return not beh.summons.is_empty(), 20.0)
 	var left := foe.hp
 	game.army.unstation(fs[0])
 	await frames(2)
@@ -764,7 +764,7 @@ func _test_effects() -> void:
 		game.army.unstation(u)
 	await frames(2)
 	check(game.army.station(su, barracks), "a summoner can sit in the barracks")
-	await wait_until(func() -> bool: return barracks.slots[0] == su, 60.0)
+	await require_until(func() -> bool: return barracks.slots[0] == su, 60.0)
 	var sfoe := spawn_dummy("goblin", Vector2(game.world.pathing.nearest_walkable(Vector2i((barracks.act_center() + Vector2(2.5, 0)).round()))), 50.0)
 	var sbeh: SummonerBehavior = su.behavior
 	var summoned_out := await wait_until(func() -> bool: return su.out and not sbeh.summons.is_empty(), 30.0)
@@ -813,7 +813,7 @@ func _test_branching() -> void:
 	ap.level = Config.BRANCH_MIN_LEVEL - 1
 	var kinds: Array = ap.upgrade_options().map(func(o: Dictionary) -> String: return o["to"])
 	check(kinds == ["apprentice", "fire_mage", "ice_mage", "healing_mage", "spatial_mage"], "from level %d: level up or one of four mages" % Config.BRANCH_MIN_LEVEL)
-	await wait_until(func() -> bool: return not dlg.cards[1].locked, 2.0)  # (it follows the unit every quarter second)
+	await require_until(func() -> bool: return not dlg.cards[1].locked, 2.0)  # (it follows the unit every quarter second)
 	check(dlg.cards.size() == 5 and dlg.cards.all(func(c: UpgradeCard) -> bool: return not c.locked) and dlg.title.text == "Apprentice %d" % Config.BRANCH_MIN_LEVEL, "reaching level %d while it's open unlocks them" % Config.BRANCH_MIN_LEVEL)
 	check(on_screen(dlg), "the dialog fits on screen (%s)" % dlg.get_global_rect())
 	var ice: UpgradeCard = (dlg.cards.filter(func(c: UpgradeCard) -> bool: return c.to == "ice_mage")[0] as UpgradeCard)
@@ -862,13 +862,13 @@ func _test_branching() -> void:
 	# Downed: everything greyed out, the title says why.
 	hud.open_upgrade(ap)
 	game.army.down(ap)
-	await wait_until(func() -> bool: return dlg.title.text.begins_with("Downed"), 2.0)
+	await require_until(func() -> bool: return dlg.title.text.begins_with("Downed"), 2.0)
 	check(dlg.title.text == "Downed: Ice Mage 2" and dlg.cards.all(func(c: UpgradeCard) -> bool: return c.buy.disabled), "downed: \"%s\", and nothing can be bought" % dlg.title.text)
 	ap.revive_left = 0.0
-	await wait_until(func() -> bool: return not dlg.title.text.begins_with("Downed"), 2.0)
+	await require_until(func() -> bool: return not dlg.title.text.begins_with("Downed"), 2.0)
 	check(dlg.title.text == "Ice Mage 2" and not dlg.cards[0].buy.disabled, "back on its feet: it can be upgraded again")
 	ap.train_xp = ap.train_xp_needed() * 0.5
-	await wait_until(func() -> bool: return dlg.cards[0].bar.visible, 2.0)
+	await require_until(func() -> bool: return dlg.cards[0].bar.visible, 2.0)
 	var bar: ProgressBar = dlg.cards[0].bar
 	check(bar.visible and is_equal_approx(bar.value, 0.5), "a unit trained halfway: a bar under its level-up")
 	# Portrait: the cards stacked; too many for the screen, they scroll.
@@ -969,7 +969,7 @@ func _test_holy() -> void:
 	await clear_enemies()
 	# Turning into an inquisitor on a tower: it walks back into the reserve.
 	var acu: MilitaryUnit = ac[0]
-	await wait_until(func() -> bool: return acu.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return acu.state == MilitaryUnit.State.STATIONED, 60.0)
 	acu.level = Config.BRANCH_MIN_LEVEL - 1
 	game.economy.add("gold", 500)
 	check(game.army.upgrade(acu, "inquisitor"), "an acolyte on a tower can still become an inquisitor")
@@ -986,7 +986,7 @@ func _test_holy() -> void:
 	await clear_enemies()
 	# In the barracks it goes for the witch first.
 	game.army.station(acu, barracks)
-	await wait_until(func() -> bool: return barracks.slots[0] == acu, 60.0)
+	await require_until(func() -> bool: return barracks.slots[0] == acu, 60.0)
 	var bc := barracks.act_center()
 	var near_gob := spawn_dummy("goblin", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(1.5, 0)).round()))), 200.0)
 	var far_witch := spawn_dummy("witch", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(-3.5, 0)).round()))), 200.0)
@@ -994,7 +994,7 @@ func _test_holy() -> void:
 	check(went, "out on a sortie the inquisitor goes for the witch, not the nearer goblin")
 	near_gob.take_damage(1e9)
 	far_witch.take_damage(1e9)
-	await wait_until(func() -> bool: return not acu.out, 60.0)
+	await require_until(func() -> bool: return not acu.out, 60.0)
 	game.army.unstation(acu)
 	await clear_enemies()
 	# An acolyte out of the barracks becomes an inquisitor: the one out there looks (and walks) like one.
@@ -1002,7 +1002,7 @@ func _test_holy() -> void:
 	var ac2 := game.army.recruit("acolyte")
 	ac2.level = Config.BRANCH_MIN_LEVEL - 1
 	game.army.station(ac2, barracks)
-	await wait_until(func() -> bool: return ac2.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return ac2.state == MilitaryUnit.State.STATIONED, 60.0)
 	var bait := spawn_dummy("goblin", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(1.5, 0)).round()))), 200.0)
 	var ac2_out := await wait_until(func() -> bool: return ac2.out and is_instance_valid(ac2.walker), 20.0)
 	var body := ac2.walker as Soldier
@@ -1011,14 +1011,14 @@ func _test_holy() -> void:
 	check(glowed and body.sprite.get_meta("unit_kind", "") == "inquisitor" and body.sprite.get_node_or_null("Glow") == null and is_equal_approx(body.speed, MilitaryData.find(&"inquisitor").speed),
 		"the one out there turns into an inquisitor at once: its look (no acolyte glow) and its speed")
 	bait.take_damage(1e9)
-	await wait_until(func() -> bool: return not ac2.out, 60.0)
+	await require_until(func() -> bool: return not ac2.out, 60.0)
 	game.army.unstation(ac2)
 	await clear_enemies()
 	# The High Priest's aura.
 	var hp1: Array = await _manned("high_priest")
 	var pt: Tower = hp1[1]
 	var pu: MilitaryUnit = hp1[0]
-	await wait_until(func() -> bool: return pu.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return pu.state == MilitaryUnit.State.STATIONED, 60.0)
 	await frames(2)
 	var edge := pt.act_center() + Vector2(pt.act_range() - 0.1, 0.0)
 	var out := pt.act_center() + Vector2(pt.act_range() + 0.3, 0.0)
@@ -1037,7 +1037,7 @@ func _test_holy() -> void:
 	pu2.level = Config.BRANCH_MIN_LEVEL - 1
 	game.army.upgrade(pu2, "high_priest")
 	game.army.station(pu2, t2)
-	await wait_until(func() -> bool: return pu2.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return pu2.state == MilitaryUnit.State.STATIONED, 60.0)
 	await frames(1)
 	check(is_equal_approx(Combat.holy_bonus(game, pt.act_center()), 0.2), "two auras don't stack: the strongest counts")
 	# Who it boosts: tower units' attacks, the hero (with a halo), summons.
@@ -1072,9 +1072,9 @@ func _test_holy() -> void:
 	game.army.unstation(pu2)
 	await frames(2)
 	# From the barracks only while out on a sortie, and it strikes back in melee.
-	await wait_until(func() -> bool: return pu.state == MilitaryUnit.State.RESERVE, 90.0)
+	await require_until(func() -> bool: return pu.state == MilitaryUnit.State.RESERVE, 90.0)
 	check(game.army.station(pu, barracks), "a High Priest can sit in the barracks (%s)" % game.army.station_error(pu, barracks))
-	await wait_until(func() -> bool: return barracks.slots[0] == pu, 60.0)
+	await require_until(func() -> bool: return barracks.slots[0] == pu, 60.0)
 	await frames(1)
 	var reach := pu.field_range()
 	check(is_equal_approx(Combat.holy_bonus(game, barracks.act_center()), 0.2) and Combat.holy_bonus(game, barracks.act_center() + Vector2(reach + 0.3, 0.0)) == 0.0, "on its bench its aura works too, within its own %.1f tiles" % reach)
@@ -1088,7 +1088,7 @@ func _test_holy() -> void:
 	if mate == null:
 		mate = game.army.recruit("shield_bearer")
 		game.army.station(mate, barracks)
-		await wait_until(func() -> bool: return barracks.slots[1] == mate and mate.state == MilitaryUnit.State.STATIONED, 60.0)
+		await require_until(func() -> bool: return barracks.slots[1] == mate and mate.state == MilitaryUnit.State.STATIONED, 60.0)
 	game.army.down(mate)
 	var rl0 := mate.revive_left
 	await wait(1.0)
@@ -1114,7 +1114,7 @@ func _test_holy() -> void:
 		pu.walker.take_damage(1.0, bg, Damage.Category.MELEE)
 		check(bg.hp < bh, "hit in melee, it strikes back")
 	bg.take_damage(1e9)
-	await wait_until(func() -> bool: return not pu.out, 60.0)
+	await require_until(func() -> bool: return not pu.out, 60.0)
 	game.army.unstation(pu)
 	await frames(2)
 	check(Combat.revive_rate(game, barracks) == 1.0, "without a priest: the normal revive time")
@@ -1153,7 +1153,7 @@ func _test_death_priest() -> void:
 	var m: Array = await _manned("death_priest")
 	var u: MilitaryUnit = m[0]
 	var tw: Tower = m[1]
-	await wait_until(func() -> bool: return u.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return u.state == MilitaryUnit.State.STATIONED, 60.0)
 	tw.set_process(false)
 	var ray := u.behavior as DeathRayBehavior
 	check(ray != null and tw._unit_sprite.get_node_or_null("Glow") != null, "a Death Priest stands on its tower, in a dark red glow")
@@ -1298,7 +1298,7 @@ func _test_death_priest() -> void:
 	tw.set_process(true)
 	var hp: Array = await _manned("high_priest")
 	var pu: MilitaryUnit = hp[0]
-	await wait_until(func() -> bool: return pu.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return pu.state == MilitaryUnit.State.STATIONED, 60.0)
 	pu.level = Config.MAX_UNIT_LEVEL - 1
 	tw.set_process(false)
 	var hpt: Tower = hp[1]
@@ -1325,15 +1325,15 @@ func _test_death_priest() -> void:
 	await clear_enemies()
 	tw.set_process(true)
 	game.army.unstation(u)
-	await wait_until(func() -> bool: return u.state == MilitaryUnit.State.RESERVE, 90.0)
+	await require_until(func() -> bool: return u.state == MilitaryUnit.State.RESERVE, 90.0)
 	game.army.unstation(pu)
-	await wait_until(func() -> bool: return pu.state == MilitaryUnit.State.RESERVE, 90.0)
+	await require_until(func() -> bool: return pu.state == MilitaryUnit.State.RESERVE, 90.0)
 	for x in barracks.units():
 		game.army.unstation(x)
 	await frames(2)
 	# Out on a sortie: it goes for the goblin, stands still and keeps its ray on it.
 	check(game.army.station(u, barracks), "a Death Priest can sit in the barracks")
-	await wait_until(func() -> bool: return barracks.slots.has(u) and u.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return barracks.slots.has(u) and u.state == MilitaryUnit.State.STATIONED, 60.0)
 	var bc := barracks.act_center()
 	var dead_foe := spawn_dummy("skeleton", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(2.0, 0)).round()))), 200.0)
 	await wait(1.5)
@@ -1354,7 +1354,7 @@ func _test_death_priest() -> void:
 		check(is_instance_valid(u.walker) and (u.behavior as DeathRayBehavior).target == foe and body.grid_pos.distance_to(stood) < 0.05, "a nearer goblin doesn't draw it off, and it stands its ground")
 		kill(nearer)
 	kill(foe)
-	await wait_until(func() -> bool: return not u.out, 60.0)
+	await require_until(func() -> bool: return not u.out, 60.0)
 	check(not u.behavior.is_focused(), "back on its bench the ray is gone")
 	# An octopus's arm grabs it: the ray goes to the arm. Downed, it ends.
 	foe = spawn_dummy("goblin", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(3.0, 0)).round()))), 2000.0)
@@ -1375,7 +1375,7 @@ func _test_death_priest() -> void:
 	kill(foe)
 	# In the barracks a High Priest's aura speeds up everyone's reviving but its own.
 	check(game.army.station(pu, barracks), "a High Priest joins the barracks")
-	await wait_until(func() -> bool: return barracks.slots.has(pu) and pu.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return barracks.slots.has(pu) and pu.state == MilitaryUnit.State.STATIONED, 60.0)
 	await frames(2)
 	check(Combat.revive_rate(game, barracks) > 1.0 and Combat.revive_rate(game, barracks, u) == 1.0, "a High Priest's aura doesn't speed up its reviving")
 	game.army.unstation(pu)
@@ -1396,7 +1396,7 @@ func _benched(kind: String) -> MilitaryUnit:
 	u.level = Config.BRANCH_MIN_LEVEL - 1
 	check(game.army.upgrade(u, kind), "a level %d shield bearer becomes a %s" % [Config.BRANCH_MIN_LEVEL, kind])
 	game.army.station(u, barracks)
-	await wait_until(func() -> bool: return barracks.slots[0] == u and u.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return barracks.slots[0] == u and u.state == MilitaryUnit.State.STATIONED, 60.0)
 	return u
 
 
@@ -1507,7 +1507,7 @@ func _test_shield_branches() -> void:
 					% roundi(wr.stat(MilitaryData.Stat.CRY) * 100.0),
 	)
 	foe.take_damage(1e9)
-	await wait_until(func() -> bool: return not wr.out, 60.0)
+	await require_until(func() -> bool: return not wr.out, 60.0)
 
 	# The halberdier: barracks with him turn out for a gargoyle, and he goes for it.
 	var hb_unit: MilitaryUnit = await _benched("halberdier")
@@ -1518,14 +1518,14 @@ func _test_shield_branches() -> void:
 	var hits := await wait_until(func() -> bool: return hb_unit.out and is_instance_valid(hb_unit.walker) and hb_unit.walker.target == garg and garg.hp < g0, 30.0)
 	check(hits, "barracks with a halberdier turn out for a gargoyle, and he strikes it")
 	garg.take_damage(1e9)
-	await wait_until(func() -> bool: return not hb_unit.out, 60.0)
+	await require_until(func() -> bool: return not hb_unit.out, 60.0)
 	# A shield bearer alone doesn't.
 	game.army.unstation(hb_unit)
 	await frames(2)
 	game.economy.add("gold", 500)
 	var sb2 := game.army.recruit("shield_bearer")
 	game.army.station(sb2, barracks)
-	await wait_until(func() -> bool: return barracks.slots[0] == sb2 and sb2.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return barracks.slots[0] == sb2 and sb2.state == MilitaryUnit.State.STATIONED, 60.0)
 	var garg2 := spawn_dummy("gargoyle", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(2.0, 0)).round()))), 200.0)
 	await wait(2.0)
 	check(not sb2.out, "a bench of only shield bearers doesn't turn out for it")

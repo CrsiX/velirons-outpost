@@ -198,7 +198,7 @@ func _test_farm() -> void:
 	check(went and (rs[0].behavior as RatBehavior).farm == farm, "a rat near a farm leaves the road and goes for it")
 	# The farmer is away, so nothing but the rats changes the stock.
 	game.population.unassign_farmer(farm)
-	await wait_until(func() -> bool: return farm.rats.size() == 3, 10.0)
+	await require_until(func() -> bool: return farm.rats.size() == 3, 10.0)
 	var s0 := farm.stored
 	await wait(3.0)
 	check(farm.stored < s0 - 0.5, "they eat the stored food (%.1f -> %.1f)" % [s0, farm.stored])
@@ -280,7 +280,7 @@ func _test_gate() -> void:
 	for f in game.world.buildings:
 		if f is Farm:
 			f.complete = false
-	await wait_until(when_gone(r3, func(x: Object) -> bool: return x.dead), 20.0)
+	await require_until(when_gone(r3, func(x: Object) -> bool: return x.dead), 20.0)
 	for f in game.world.buildings:
 		if f is Farm:
 			f.complete = true
@@ -338,7 +338,7 @@ func _test_defence() -> void:
 	hero.hp = 5000.0
 	var road := game.world.pathing.nearest_road(farm.tile)
 	var r := spawn("rat", Vector2(road), 30.0)
-	await wait_until(func() -> bool: return farm.has_rats(), 20.0)
+	await require_until(func() -> bool: return farm.has_rats(), 20.0)
 	var goes := await wait_until(func() -> bool: return hero.target == r, 10.0)
 	check(goes, "Protect: with nothing near the gates, the hero goes for rats on her farm")
 	# A real threat at a gate comes first.
@@ -370,11 +370,11 @@ func _test_defence() -> void:
 	await frames(2)
 	var u := game.army.recruit("shield_bearer")
 	game.army.station(u, b)
-	await wait_until(func() -> bool: return b.slots[0] == u, 60.0)
+	await require_until(func() -> bool: return b.slots[0] == u, 60.0)
 	var dist := Vector2(farm.tile).distance_to(b.act_center())
 	check(dist > b.activation_range() and dist <= b.activation_range() * Config.BARRACKS_FARM_RANGE_FACTOR, "(a farm beyond the barracks' range, within twice it: %.1f)" % dist)
 	spawn("rat", Vector2(road), 30.0)
-	await wait_until(func() -> bool: return farm.has_rats(), 20.0)
+	await require_until(func() -> bool: return farm.has_rats(), 20.0)
 	var out := await wait_until(func() -> bool: return u.out and is_instance_valid(u.walker) and (u.walker as Soldier).farm == farm, 10.0)
 	check(out, "the barracks send their unit out to the farm with rats")
 	# A real threat near the barracks comes first.
@@ -387,10 +387,10 @@ func _test_defence() -> void:
 		return x != null and x.farm == null and x.target == gob2, 10.0)
 	check(turned2, "an enemy at the barracks calls it back from the farm")
 	await clear_enemies()
-	await wait_until(func() -> bool: return not u.out, 30.0)
+	await require_until(func() -> bool: return not u.out, 30.0)
 	# A plain rat: dealt with quickly.
 	var r3 := spawn("rat", Vector2(road))
-	await wait_until(func() -> bool: return farm.has_rats(), 20.0)
+	await require_until(func() -> bool: return farm.has_rats(), 20.0)
 	var killed := await wait_until(when_gone(r3, func(x: Object) -> bool: return x.dead), 30.0)
 	var back := await wait_until(func() -> bool: return not u.out, 30.0)
 	check(killed and back, "it deals with the rats and goes back to its bench")
@@ -479,7 +479,7 @@ func _test_teardown() -> void:
 	var tower := built("watchtower") as Tower
 	var u := game.army.recruit("archer")
 	game.army.station(u, tower)
-	await wait_until(func() -> bool: return u.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return u.state == MilitaryUnit.State.STATIONED, 60.0)
 	var d := game.building_info(tower)
 	var acts: Array = d["actions"]
 	check(not acts.is_empty() and str(acts.back()["label"]).begins_with("Tear down"), "a finished building's panel ends with \"Tear down\" (%s)" % IconTokens.plain_text(str(acts.back()["label"])))
@@ -648,8 +648,8 @@ func _test_building_fog() -> void:
 	check(a != null and s != null, "(an archer and a shield bearer recruited)")
 	game.army.station(a, tower)
 	game.army.station(s, barracks)
-	await wait_until(func() -> bool: return tower.garrison == a and barracks.slots[0] == s, 60.0)
-	await wait_until(func() -> bool: return a.walker == null and s.walker == null, 10.0)
+	await require_until(func() -> bool: return tower.garrison == a and barracks.slots[0] == s, 60.0)
+	await require_until(func() -> bool: return a.walker == null and s.walker == null, 10.0)
 	var tpatch := around(tower.tile, tower.sight_radius())
 	var bpatch: Array[Vector2i] = []
 	bpatch.assign(around(barracks.tile, barracks.activation_range() + 1.0).filter(func(t: Vector2i) -> bool: return Vector2(t).distance_to(barracks.act_center()) <= barracks.activation_range()))
@@ -667,7 +667,7 @@ func _test_building_fog() -> void:
 	check(not far.is_empty() and bad.is_empty(), "it doesn't watch that area beyond its own building sight (%d of %d tiles watched)" % [bad.size(), far.size()])
 	game.army.eject(tower)
 	game.army.eject(barracks)
-	await wait_until(func() -> bool: return a.state == MilitaryUnit.State.RESERVE and s.state == MilitaryUnit.State.RESERVE, 60.0)
+	await require_until(func() -> bool: return a.state == MilitaryUnit.State.RESERVE and s.state == MilitaryUnit.State.RESERVE, 60.0)
 	for b: Building in [tower, grounds, stone, barracks]:
 		game.world.remove_building(b)
 	await frames(2)
@@ -882,7 +882,7 @@ func _test_rats_give_up() -> void:
 		var e := spawn("rat", Vector2(road) + Vector2(0.3 * k, 0.0))
 		pack.append(e)
 		pack_ids.append(e.get_instance_id())
-	await wait_until(func() -> bool: return pack_ids.all(func(id: int) -> bool: return decoy.rats.has(id)), 20.0)
+	await require_until(func() -> bool: return pack_ids.all(func(id: int) -> bool: return decoy.rats.has(id)), 20.0)
 	check(decoy.barren(0.0) == false, "(it has food at first: %.1f stored, worked by %s)" % [decoy.stored, decoy.worker.label() if is_instance_valid(decoy.worker) else "nobody"])
 	var t := 0.0
 	var gone := false

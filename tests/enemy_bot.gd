@@ -400,7 +400,7 @@ func _test_gargoyle() -> void:
 	game.construction.complete(b)
 	var sb := game.army.recruit("shield_bearer")
 	game.army.station(sb, b)
-	await wait_until(func() -> bool: return sb.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return sb.state == MilitaryUnit.State.STATIONED, 60.0)
 	spawn("gargoyle", b.act_center() + Vector2(1.5, 1.5), 5.0)
 	await wait(2.0)
 	check(not sb.out, "a barracks with only melee units doesn't turn out for a gargoyle")
@@ -467,7 +467,7 @@ func _test_necromancer() -> void:
 	if orc == null:  # (it may have drained away already: raise a fresh one)
 		var c5 := game.corpses.spawn("orc", game.waves.wave, nec.grid_pos + Vector2(0.5, 1.0))
 		nb._cool = 0.0
-		await wait_until(when_gone(c5, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), 20.0)
+		await require_until(when_gone(c5, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), 20.0)
 		for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if e.is_raised() and e.kind == "orc" and not e.dead:
 				orc = e
@@ -507,7 +507,7 @@ func _test_necromancer() -> void:
 	await wait(0.3)
 	var c4 := game.corpses.spawn("goblin", game.waves.wave, nec.grid_pos + Vector2(1.0, 0.0))
 	nb._cool = 0.0
-	await wait_until(func() -> bool: return nb.corpse == c4, 5.0)
+	await require_until(func() -> bool: return nb.corpse == c4, 5.0)
 	game.corpses.remove(c4)
 	await wait(1.0)
 	check(
@@ -698,7 +698,7 @@ func _test_vampire() -> void:
 	hero.hp = 5000.0
 	hero.set_grid_pos(va.grid_pos + Vector2(0.5, 0.0))
 	va.hp = va.max_hp - 0.5
-	await wait_until(func() -> bool: return hero.hp < 4990.0, 10.0)
+	await require_until(func() -> bool: return hero.hp < 4990.0, 10.0)
 	check(is_equal_approx(va.hp, va.max_hp), "and never above its max HP")
 	# Below a third of its HP, once, a bat for 10 s: it flies and doesn't bite.
 	# (Its road leads out and back, so the bat's flight never reaches a gate.)
@@ -1021,7 +1021,7 @@ func _test_spiders() -> void:
 	var tw := towers[0] as Tower  # (the one farthest from her)
 	var ar := game.army.recruit("archer")
 	game.army.station(ar, tw)
-	await wait_until(func() -> bool: return ar.state == MilitaryUnit.State.STATIONED, 60.0)
+	await require_until(func() -> bool: return ar.state == MilitaryUnit.State.STATIONED, 60.0)
 	var road_pos := m.grid_pos
 	m.grid_pos = Vector2(tw.tile) + Vector2(lay_r - 0.3, 0.0)
 	var by_manned := SpiderMotherBehavior.post_near(m, lay_r)
@@ -1109,7 +1109,7 @@ func _test_spiders() -> void:
 	m.take_damage(1.0, game.hero)
 	await frames(3)
 	check(_of_kind("spider_egg").size() == n_eggs, "no new clutch while she waits / cools down")
-	await wait_until(func() -> bool: return not mb.waiting(), hatch_t + 2.0)
+	await require_until(func() -> bool: return not mb.waiting(), hatch_t + 2.0)
 	await wait(1.0)
 	check(m.grid_pos.distance_to(pos) > 0.1, "hatched: she walks on")
 	for e in _of_kind("spiderling"):
@@ -1171,7 +1171,7 @@ func _test_spiders() -> void:
 	var hp0 := eggs[0].hp
 	eggs[0].take_damage(0.1, null, Damage.Category.HOLY)
 	check(absf((hp0 - eggs[0].hp) - 0.1 * 0.75 * float((EnemyData.find(&"necromancer") as NecromancerData).raised_holy)) < 0.001, "holy damage hurts undead eggs x%s more" % (EnemyData.find(&"necromancer") as NecromancerData).raised_holy)
-	await wait_until(func() -> bool: return eggs.all(func(e: Enemy) -> bool: return not is_instance_valid(e) or _egg(e).shell), hatch_t + 2.0)
+	await require_until(func() -> bool: return eggs.all(func(e: Enemy) -> bool: return not is_instance_valid(e) or _egg(e).shell), hatch_t + 2.0)
 	await frames(2)
 	lings = _of_kind("spiderling")
 	check(not lings.is_empty() and lings.all(func(e: Enemy) -> bool: return e.is_undead() and not e.is_raised() and e.decay == null and Soldier.hunt_class(e) == "unholy"), "their spiderlings are undead (unholy, no drain)")
@@ -1187,7 +1187,7 @@ func _test_spiders() -> void:
 	var n_logs := logs.size()
 	var ling := spawn("spiderling", Vector2(road_out(2)), 1.0, true)
 	(game.map.building_at(game.player_village.gates[0]) as Building).take_damage(1e6)
-	await wait_until(when_gone(ling, func(x: Object) -> bool: return x.dead), 20.0)
+	await require_until(when_gone(ling, func(x: Object) -> bool: return x.dead), 20.0)
 	await frames(2)
 	check(game.player_village.intact_huts().size() == huts and logs.slice(n_logs).any(func(l: String) -> bool: return "scuttled off" in l), "a spiderling that gets in burns no hut: it scuttles off")
 
@@ -1310,21 +1310,21 @@ func _test_wrathwood() -> void:
 	var still := e.grid_pos
 	await wait(float(lt.wake_time) * 0.6)
 	check(e.grid_pos == still and absf(e.sprite.rotation) > 0.0, "it shudders where it stands while it wakes")
-	await wait_until(func() -> bool: return b.state != WrathwoodBehavior.State.WAKING, 5.0)
+	await require_until(func() -> bool: return b.state != WrathwoodBehavior.State.WAKING, 5.0)
 	await frames(2)
 	check(not e.fx.has(Enemy.FX_WAKE) and e.sprite.texture == Art.tex("unit_wrathwood"), "awake: out of its tree")
 	check(b.state == WrathwoodBehavior.State.CHASE or (b.state == WrathwoodBehavior.State.CAMP and not f.is_exposed()), "after the forester (or, him home already, his camp: state %d)" % b.state)
 
 	# Chase, then the camp.
 	var camp := b.camp
-	await wait_until(func() -> bool: return b.state != WrathwoodBehavior.State.CHASE, 90.0)
+	await require_until(func() -> bool: return b.state != WrathwoodBehavior.State.CHASE, 90.0)
 	check(b.state == WrathwoodBehavior.State.CAMP and (not f.is_exposed() or f.dead), "the forester is home (or dead): it turns to his camp")
-	await wait_until(func() -> bool: return camp.devastated, 120.0)
+	await require_until(func() -> bool: return camp.devastated, 120.0)
 	check(camp.devastated, "it smashes the camp (devastated)")
 	await frames(3)
 	check(b.state == WrathwoodBehavior.State.WANDER, "then it wanders about")
 	b.wander_left = 0.05
-	await wait_until(func() -> bool: return b.state == WrathwoodBehavior.State.GUARD, 120.0)
+	await require_until(func() -> bool: return b.state == WrathwoodBehavior.State.GUARD, 120.0)
 	check(b.state == WrathwoodBehavior.State.GUARD and e.grid_pos.distance_to(Vector2(t0)) < 0.1 and b.boost_left > 0.0, "back on its old tile it guards it, healing faster for a while")
 
 	# Regrowth.
@@ -1758,7 +1758,7 @@ func _test_riders() -> void:
 	var hit := await wait_until(func() -> bool: return hero.hp < 5000.0, 20.0)
 	check(hunted and hit and is_equal_approx(5000.0 - hero.hp, EnemyData.find(&"goblin_raider").scaled_damage() * Config.MOUNTED_CHARGE_X), "it rides at the hero and charges: x%s on the first blow (%.1f)" % [str(Config.MOUNTED_CHARGE_X), 5000.0 - hero.hp])
 	var hp1 := hero.hp
-	await wait_until(func() -> bool: return hero.hp < hp1, 5.0)
+	await require_until(func() -> bool: return hero.hp < hp1, 5.0)
 	check(is_equal_approx(hp1 - hero.hp, EnemyData.find(&"goblin_raider").scaled_damage()), "the next blow, standing: no charge (%.1f)" % (hp1 - hero.hp))
 	for c: Civilian in homebound:
 		if is_instance_valid(c):
@@ -2157,7 +2157,7 @@ func _test_ghosts() -> void:
 				# (it strolls there and on to the next place, which may lead back: the
 				# farthest it got from where it stood, not where it is after 6 s)
 				var farthest := [0.0]
-				await wait_until(func() -> bool:
+				await try_until(func() -> bool:
 					farthest[0] = maxf(farthest[0], lurker.grid_pos.distance_to(from))
 					return false, 6.0)
 				check(good >= 36 and farthest[0] > 1.0 and lb.mode == GhostBehavior.Mode.LURK and lb.faded, "lurking: it strolls to places %s-%s tiles away (%d of 40 picks; %.1f tiles from where it stood at most), faded, with no clear goal" % [step[0], step[1], good, farthest[0]])
@@ -2405,12 +2405,12 @@ func _test_snake() -> void:
 	if cut_off != Vector2i(-1, -1):
 		var seen_it := [false, false]  # [went for them, moved]
 		var prey_id := prey.get_instance_id()  # (not the prey itself: a lambda mustn't hold what may be freed)
-		await wait_until(func() -> bool:
+		await try_until(func() -> bool:
 			seen_it[0] = seen_it[0] or (s.behavior as SnakeBehavior)._quarry_id == prey_id
 			seen_it[1] = seen_it[1] or s.moving
 			return false, 8.0)
 		# A roam pick it has no way to costs it a further rest: in a tight spot several can fail in a row.
-		await wait_until(func() -> bool:
+		await require_until(func() -> bool:
 			seen_it[0] = seen_it[0] or (s.behavior as SnakeBehavior)._quarry_id == prey_id
 			seen_it[1] = seen_it[1] or s.moving
 			return seen_it[1], 22.0)
@@ -2420,7 +2420,7 @@ func _test_snake() -> void:
 	# Someone it can get to: it goes for them and poisons them.
 	if not is_instance_valid(prey) or prey.dead:
 		prey = stand_villager("forester", s.grid_pos)
-	await wait_until(func() -> bool: return not s.moving, 20.0)  # (it picks whom to go for between stretches: next to it, not where a stretch it is on ends)
+	await require_until(func() -> bool: return not s.moving, 20.0)  # (it picks whom to go for between stretches: next to it, not where a stretch it is on ends)
 	here = s.current_tile()
 	var spot := Vector2i(-1, -1)
 	for d in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
@@ -2519,12 +2519,12 @@ func _test_ghouls() -> void:
 	var c2: Corpse = game.corpses.corpses.back()
 	check(c2.kind == "ghoul" and c2.rises == 1 and is_equal_approx(c2.rise_max, up.max_hp * float(gs.rise_hp)), "the next life: half of that again")
 	# The waker walks off: the body lies still, and the timer starts afresh.
-	await wait_until(func() -> bool: return c2.downed, 2.0)
+	await require_until(func() -> bool: return c2.downed, 2.0)
 	await wait(quick_least * 0.6)
 	waker.set_grid_pos(at + Vector2(float(gs.wake_range) + 3.0, 0.0))
 	var stilled := await wait_until(func() -> bool: return not c2.downed, 1.0)
 	waker.set_grid_pos(at + Vector2(1.2, 0.0))
-	await wait_until(func() -> bool: return c2.downed, 2.0)
+	await require_until(func() -> bool: return c2.downed, 2.0)
 	await wait(quick_least * 0.6)
 	check(stilled and game.corpses.corpses.has(c2), "the waker gone out of range: still again; back, the timer starts afresh")
 	# Gathered while downed: gone for good.

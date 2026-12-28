@@ -94,7 +94,7 @@ func _unexplored_spot() -> void:
 ## A finished step's card stays for the pause in real seconds, at any game speed.
 func _pause_in_real_time() -> void:
 	var at := tut.step
-	await wait_until(func() -> bool: return tut.card.progress_label.text == "Well done!", 10.0)
+	await require_until(func() -> bool: return tut.card.progress_label.text == "Well done!", 10.0)
 	var real := 0.0
 	while tut.step == at and real < 10.0:
 		await frames(1)
@@ -364,7 +364,7 @@ func _play_through() -> void:
 	check(await wait_until(func() -> bool: return tut.step == 10, 60.0), "and step 11")
 
 	print("-- step 11: a unit level")
-	await at_step(10, 5.0)
+	check(await at_step(10, 5.0), "the card shows it")
 	await frames(2)
 	check(tut.highlight.units.has(u) and tut.highlight.tiles.is_empty() and tut.highlight.target == null, "the stationed units are outlined (on their figures, not the towers)")
 	check(tut.highlight.units.all(func(x: MilitaryUnit) -> bool: return x.state == MilitaryUnit.State.STATIONED and x.post.unit_rect(x).has_area()), "only units shown on a post")

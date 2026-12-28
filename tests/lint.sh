@@ -6,8 +6,9 @@
 # that every uid an [ext_resource] names is its target's own and every header
 # uid in Godot's standard spelling (tests/check_uid_refs.py),
 # that no game or tool script compares a kind or a civilian role with a
-# quoted id, that no group call passes a quoted group name, that the game
-# refers to nothing in tools/ or tests/ (tests/check_shipped_refs.py), and that
+# quoted id, that no group call passes a quoted group name, that no bot drops
+# the answer of a wait_until, that the game refers to nothing in tools/ or
+# tests/ (tests/check_shipped_refs.py), and that
 # nothing uses an engine class the stripped engine leaves out and the two files
 # in build_conf/ agree on what that is (tests/check_engine_classes.py).
 #
@@ -171,6 +172,35 @@ fi
 group_re='(_in_group|add_to_group|remove_from_group|call_group[a-z_]*)\([[:space:]]*&?"'
 if grep -rnE --include='*.gd' "$group_re" "${paths[@]}" >&2; then
 	echo "a quoted group name in the calls above; use a Groups constant (gdscript-style.md, static typing)" >&2
+	rc=1
+fi
+
+# No bot drops the answer of wait_until, or of a helper in its file that returns
+# it (`return await wait_until(...)`): a timeout would pass unseen. The file is
+# read twice, first for the helpers. A call that goes on from a line ending in
+# an opening bracket, a comma or an operator is an argument, so it is used.
+# bot_base.gd's try_until is the one place that drops it on purpose.
+wait_hits=$(
+	while IFS= read -r f; do
+		awk '
+			NR == FNR {
+				if (match($0, /^(static )?func [A-Za-z0-9_]+/)) {
+					name = substr($0, RSTART, RLENGTH)
+					sub(/^.* /, "", name)
+				}
+				if (/return await wait_until\(/) answers = answers "|" name
+				next
+			}
+			$0 ~ "(^|:)[ \t]*await (wait_until" answers ")\\(" && last !~ /([[(,=\\]|(^|[ \t])(and|or|not))[ \t]*$/ {
+				print FILENAME ":" FNR ": the answer of a wait is dropped, so a timeout would pass unseen;" \
+						" use require_until, or try_until if it may time out (tests-and-bots.md)"
+			}
+			!/^[ \t]*#/ { last = $0 }
+		' "$f" "$f"
+	done < <(grep -rl --include='*.gd' --exclude=bot_base.gd 'wait_until(' "${paths[@]}")
+)
+if [ -n "$wait_hits" ]; then
+	echo "$wait_hits" >&2
 	rc=1
 fi
 

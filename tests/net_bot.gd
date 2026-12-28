@@ -116,6 +116,14 @@ func wait_until(cond: Callable, timeout: float = TIMEOUT) -> bool:
 	return true
 
 
+## As in bot_base: a timeout is a failure of its own.
+func require_until(cond: Callable, timeout: float = TIMEOUT) -> void:
+	var text := BotBase.timeout_text(timeout)
+	var done := await wait_until(cond, timeout)
+	if not done:
+		check(false, text)
+
+
 func seconds(s: float) -> void:
 	await get_tree().create_timer(s, true, false, true).timeout
 
@@ -251,7 +259,7 @@ func _host() -> void:
 	# Pause for a moment: the client should notice.
 	game.command("set_speed", {"index": 3})
 	# The HUD turns grey in its own frame, which may come after ours.
-	await wait_until(func() -> bool: return game.hud.pause_veil.gray.visible, 2.0)
+	await require_until(func() -> bool: return game.hud.pause_veil.gray.visible, 2.0)
 	check(game.hud.pause_veil.gray.visible and game.hud.pause_veil.gray.offset_top >= game.hud.top_bar.get_global_rect().end.y - 0.5, "paused: our game turns grey, except the top bar")
 	await seconds(3.0)
 	game.command("set_speed", {"index": 0})
@@ -491,7 +499,7 @@ func _client_custom() -> void:
 	var game := Net.game
 	var mine := game.player_village
 	var want := custom_map()
-	await wait_until(func() -> bool: return mine.buildings().size() >= 26 and mine.buildings().any(func(b: Building) -> bool: return b is WorkerCamp))
+	await require_until(func() -> bool: return mine.buildings().size() >= 26 and mine.buildings().any(func(b: Building) -> bool: return b is WorkerCamp))
 	check(mine.id == 1 and mine.center == want.villages[2]["center"], "we play village 3 of the map")
 	check(game.map.abandoned.size() == 1 and game.map.meta.get("name") == "Net bot map", "we got the host's map, village 2 abandoned")
 	var ruins := await wait_until(func() -> bool: return game.world.buildings.filter(func(b: Building) -> bool: return b.abandoned).size() == _pieces(), 30.0)
@@ -628,7 +636,7 @@ func _client_rays(game: Game, out: bool) -> void:
 	var fed := {}
 	var shown := {}
 	var panel := []  # the steps our own priest's panel named
-	await wait_until(func() -> bool:
+	await require_until(func() -> bool:
 		for post in _ray_posts(game, out):
 			var ray := game.replicator.death_ray_of(post.nid)
 			var unit: MilitaryUnit = (post as Soldier).unit if out else (post as Tower).garrison
@@ -753,7 +761,7 @@ func _client_rider() -> void:
 		return r != null and r.uid != number, 5.0)
 	var now := ref.get_ref() as Enemy
 	check(foot and renumbered and now != null and now.nid == id and now.label() == "goblin %d" % now.uid, "the goblin has the host's new number, not the raider's %d (%s)" % [number, now.label() if now != null else "gone"])
-	await wait_until(func() -> bool:
+	await require_until(func() -> bool:
 		var r := ref.get_ref() as Enemy
 		return r == null or r.dead, 30.0)
 
@@ -770,7 +778,7 @@ func _client_malformed(game: Game) -> void:
 		game.command("place_building", {"kind": "farm", "tile": "here"}, done)
 	await seconds(Config.GAME_LOG_REFUSED_PAUSE + 0.5)
 	game.command("upgrade_unit", {"unit": [1]}, done)
-	await wait_until(func() -> bool: return answers.size() > MALFORMED, 10.0)
+	await require_until(func() -> bool: return answers.size() > MALFORMED, 10.0)
 	check(
 			answers.size() == MALFORMED + 1
 			and answers.all(func(r: Dictionary) -> bool: return not r["ok"] and str(r["error"]) != ""),
@@ -794,7 +802,7 @@ func _check_refusals_logged(game: Game, cid: int) -> void:
 func _client_sent_unit(game: Game, mine: Village) -> void:
 	var answer := {}
 	game.command("recruit_unit", {"kind": "archer"}, func(r: Dictionary) -> void: answer.merge(r))
-	await wait_until(func() -> bool: return not answer.is_empty(), 10.0)
+	await require_until(func() -> bool: return not answer.is_empty(), 10.0)
 	var id := int(answer.get("id", 0))
 	var archer := game.entity(id) as MilitaryUnit
 	check(archer != null and mine.army.units.has(archer), "a second archer is recruited")

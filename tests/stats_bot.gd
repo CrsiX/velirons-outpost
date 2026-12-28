@@ -104,7 +104,7 @@ func _single() -> void:
 
 	# Sampling in game time.
 	Engine.time_scale = 4.0
-	await wait_until(func() -> bool: return st.time > 15.5, 30.0)
+	await require_until(func() -> bool: return st.time > 15.5, 30.0)
 	Engine.time_scale = 1.0
 	check(st.times.size() == 2 and absf(st.times[1] - 15.0) < 0.5, "the next sample after 15 game seconds, at 4x too (%s)" % str(st.times))
 	hud.set_speed_index(Game.SPEEDS.find(0.0))

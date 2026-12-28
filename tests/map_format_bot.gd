@@ -540,7 +540,7 @@ func _unknown_zone() -> void:
 func _start_game() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
 	add_child(game)
-	await wait_until(func() -> bool: return game.hud != null and game.stats != null and game.player_village.hero != null, 60.0)
+	await require_until(func() -> bool: return game.hud != null and game.stats != null and game.player_village.hero != null, 60.0)
 	await frames(3)
 
 

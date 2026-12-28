@@ -347,7 +347,7 @@ func _test_departure_rule() -> void:
 	await frames(3)
 	check(await wait_until(func() -> bool: return not m.caravans_out().is_empty(), 10.0), "it's gone: the caravan sets off")
 	var tc := m.caravans_out()[0]
-	await wait_until(when_gone(tc, func(x: TradeCaravan) -> bool: return x.dead), 200.0)
+	await require_until(when_gone(tc, func(x: TradeCaravan) -> bool: return x.dead), 200.0)
 
 
 func _test_turn_back() -> void:
@@ -406,7 +406,7 @@ func _test_robbery() -> void:
 	game.command("hero_mode", {"mode": Hero.Mode.PROTECT})
 	_bench_hero(true)
 	m.pile["materials"] = 0
-	await wait_until(func() -> bool: return m.caravans_out().is_empty(), 120.0)
+	await require_until(func() -> bool: return m.caravans_out().is_empty(), 120.0)
 
 
 func _salvage() -> Treasure:
@@ -444,7 +444,7 @@ func _test_destroyed() -> void:
 ## Camouflaged carts (docs/advancements-design.md): enemies but a thief don't
 ## notice our own carts; the guild's still count; accidental harm still hits.
 func _test_camouflage() -> void:
-	await wait_until(func() -> bool: return m.caravans_out().is_empty(), 120.0)
+	await require_until(func() -> bool: return m.caravans_out().is_empty(), 120.0)
 	v.research.done.append("camouflaged_carts")
 	var way := game.world.pathing.find_path(m.work_tile(), m.edge_tile())
 	var gob := _foe("goblin", way[way.size() / 2])
@@ -471,7 +471,7 @@ func _test_camouflage() -> void:
 	kill(gob)
 	v.research.done.erase("camouflaged_carts")
 	await frames(3)
-	await wait_until(when_gone(tc, func(x: TradeCaravan) -> bool: return x.dead), 200.0)
+	await require_until(when_gone(tc, func(x: TradeCaravan) -> bool: return x.dead), 200.0)
 
 
 func _test_restock() -> void:
@@ -506,7 +506,7 @@ func _test_item_sales() -> void:
 	for good in m.pile:  # (the save test's goods: none of their gold in the way)
 		m.pile[good] = 0
 		m.packed[good] = 0
-	await wait_until(func() -> bool: return m.caravans_out().is_empty(), 200.0)
+	await require_until(func() -> bool: return m.caravans_out().is_empty(), 200.0)
 	var id := ItemDrops.pool(game)[0]
 	v.armoury.add(id)
 	check(not m.others_can_buy(), "alone on the map: nobody else could buy")
@@ -534,7 +534,7 @@ func _test_item_sales() -> void:
 	r = game.command("market_sell_item", {"building": m.nid, "item": "harvest", "price": -1})
 	check(r["ok"] and not Relics.has_relic(v, "harvest") and v.relic_bonus("food") == 0.0, "a relic sold: its effect stops at once")
 	check(not game.command("market_sell_item", {"building": m.nid, "item": "harvest", "price": -1})["ok"], "one the village doesn't hold can't be sold")
-	await wait_until(func() -> bool: return m.sales.is_empty() and m.caravans_out().is_empty(), 200.0)
+	await require_until(func() -> bool: return m.sales.is_empty() and m.caravans_out().is_empty(), 200.0)
 
 
 ## Carts that come home to a market torn down meanwhile lose nothing: goods
@@ -591,7 +591,7 @@ func _test_order_book() -> void:
 	if ms[0] == null or ms[1] == null:
 		return
 	b.population.recruit("trader")
-	await wait_until(func() -> bool: return ms[1].is_open(), 30.0)
+	await require_until(func() -> bool: return ms[1].is_open(), 30.0)
 	ms[1].put_up("food", 60)  # (and a buys at once, before b's trader packs any of it for the edge)
 	var lot := MarketData.instance().good_of("food")
 	check(ms[0].source("food") == ms[1], "a's purchase is filled from b's pile first")
@@ -650,7 +650,7 @@ func _test_coop_items(a: Village, b: Village, ma: Market, mb: Market) -> void:
 	check(r["ok"] and float(it.get("wait", -1.0)) > 0.0, "asking 0 (a gift): the countdown runs")
 	it["wait"] = 1.0
 	check(await wait_until(func() -> bool: return bool(it["guild"]), 10.0), "nobody took it: the guild buys it, at its own price")
-	await wait_until(func() -> bool: return not mb.sales.has(it), 60.0)
+	await require_until(func() -> bool: return not mb.sales.has(it), 60.0)
 	# Above the guild's price: it waits for a player; taken back.
 	b.armoury.add(id)
 	r = game.commands.submit(b, "market_sell_item", {"building": mb.nid, "item": id, "price": guild + 100})

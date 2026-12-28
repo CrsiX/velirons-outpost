@@ -1354,7 +1354,7 @@ func _play_flow() -> void:
 	Settings.editor_session = ed.session()
 	game = load("res://scenes/main.tscn").instantiate()
 	add_child(game)
-	await wait_until(func() -> bool: return game.hud != null and game.stats != null and game.player_village.hero != null, 60.0)
+	await require_until(func() -> bool: return game.hud != null and game.stats != null and game.player_village.hero != null, 60.0)
 	await frames(3)
 	check(game.map.meta.get("name") == "Editor bot map", "Play: the game runs on the editor's map")
 	game.hud.open_settings()

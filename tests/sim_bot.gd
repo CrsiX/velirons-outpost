@@ -68,10 +68,6 @@ func _test_title() -> void:
 	await frames(2)
 
 
-func wait(seconds: float) -> void:
-	await wait_until(func() -> bool: return false, seconds)
-
-
 # --- input helpers -----------------------------------------------------------------
 
 func mouse(pos: Vector2, pressed: bool) -> void:
@@ -651,12 +647,12 @@ func _run() -> void:
 	check(game.economy.amount("materials") == mats - 30, "watchtower cost 30 materials")
 	game.cancel_mode()
 	var builder: Builder = civs("builder")[0]
-	await wait_until(func() -> bool: return builder.state == Builder.State.TO_SITE or builder.state == Builder.State.BUILDING, 10.0)
+	await require_until(func() -> bool: return builder.state == Builder.State.TO_SITE or builder.state == Builder.State.BUILDING, 10.0)
 	check(builder.visible and builder.site == watchtower, "builder leaves the village for the site")
 	var done := await wait_until(func() -> bool: return watchtower.complete, 60.0)
 	check(done, "builder completes the watchtower")
 	check(game.world.pathing.astar.is_point_solid(spot), "finished tower blocks walking")
-	await wait_until(func() -> bool: return builder.at_home, 30.0)
+	await require_until(func() -> bool: return builder.at_home, 30.0)
 	check(builder.at_home, "builder walks back home")
 
 	# --- trade + farm -------------------------------------------------------------
@@ -718,7 +714,7 @@ func _run() -> void:
 	check(got_food, "farmer harvests food at the farm")
 	var carried := farmer.carrying
 	var f0 := game.economy.amount("food")
-	await wait_until(func() -> bool: return farmer.at_home, 60.0)
+	await require_until(func() -> bool: return farmer.at_home, 60.0)
 	check(logged("%s brings %d food home" % [farmer.label(), carried], EventLog.Level.DEBUG) and game.economy.amount("food") > f0 - 5.0, "farmer delivers food home (+%d)" % carried)
 	check(food_before > 0.0, "upkeep leaves food positive so far")
 
@@ -727,7 +723,7 @@ func _run() -> void:
 	var ls_spot := find_spot("lightstone", game.player_village.center + Vector2i(0, 7))
 	var ls: LightStone = game.construction.place("lightstone", ls_spot)
 	check(ls != null, "light stone placed")
-	await wait_until(func() -> bool: return ls.complete, 90.0)
+	await require_until(func() -> bool: return ls.complete, 90.0)
 	check(ls.complete and game.world.pathing.astar.is_point_solid(ls_spot), "builder raises the light stone (it blocks walking)")
 	await wait(0.5)
 	var lit := true
@@ -760,7 +756,7 @@ func _run() -> void:
 	check(camp != null, "worker camp placed near the forest (%d trees around)" % best_trees)
 	var idle_fo: Forester = civs("forester")[0]
 	check(idle_fo.camp == null and start_camp.worker == null, "the starting forester is idle (unassigned earlier)")
-	await wait_until(func() -> bool: return camp.complete, 90.0)
+	await require_until(func() -> bool: return camp.complete, 90.0)
 	check(camp.complete, "builder puts up the worker camp")
 	check(camp.worker == idle_fo, "a finished camp takes the idle forester right away")
 	game.economy.add("food", 100)
@@ -768,20 +764,20 @@ func _run() -> void:
 	check(new_fo != null and start_camp.worker == new_fo, "a forester bought now goes to the empty starting camp")
 	var fo: Forester = camp.worker
 	check(not game.population.assign_forester(camp), "a camp holds only one forester")
-	await wait_until(func() -> bool: return fo.state == Forester.State.CHOPPING, 90.0)
+	await require_until(func() -> bool: return fo.state == Forester.State.CHOPPING, 90.0)
 	var the_tree := fo.tree
 	check(fo.state == Forester.State.CHOPPING and game.world.is_tree(the_tree), "forester walks from the camp to a tree and chops it")
 	check(is_equal_approx(game.world.tree_chop_time(the_tree), Config.TREE_CHOP_TIME[map.props[the_tree]]), "chop time comes from the tree type (%s: %.0fs)" % [map.props[the_tree], game.world.tree_chop_time(the_tree)])
 	var mats0 := game.economy.amount("materials")
-	await wait_until(func() -> bool: return fo.state == Forester.State.AT_CAMP, 60.0)
+	await require_until(func() -> bool: return fo.state == Forester.State.AT_CAMP, 60.0)
 	check(game.economy.amount("materials") >= mats0 + Config.FORESTER_MATERIAL_PER_TRIP, "back at the camp, the forester delivers building material")
 	check(game.world.is_tree(the_tree) and game.world.tree_progress(the_tree) > 0.0, "the tree is partly chopped (%d%%)" % int(100 * game.world.tree_progress(the_tree)))
-	await wait_until(func() -> bool: return fo.state == Forester.State.CHOPPING, 60.0)
+	await require_until(func() -> bool: return fo.state == Forester.State.CHOPPING, 60.0)
 	check(fo.tree == the_tree, "the forester returns to the same tree")
 	game.world._chopped[the_tree] = game.world.tree_chop_time(the_tree) - 0.3
-	await wait_until(func() -> bool: return not game.world.is_tree(the_tree), 10.0)
+	await require_until(func() -> bool: return not game.world.is_tree(the_tree), 10.0)
 	check(map.get_terrain(the_tree) == MapData.Terrain.GRASS and game.world.pathing.is_walkable(the_tree), "a felled tree leaves walkable meadow")
-	await wait_until(func() -> bool: return fo.state == Forester.State.CHOPPING, 90.0)
+	await require_until(func() -> bool: return fo.state == Forester.State.CHOPPING, 90.0)
 	check(fo.tree != the_tree and game.world.is_tree(fo.tree), "the forester moves on to the next tree")
 	game.population.unassign_forester(camp)
 
@@ -820,16 +816,16 @@ func _run() -> void:
 	check(game.mode == Game.Mode.STATION, "tapping a reserve card enters station mode")
 	await tap(screen(watchtower.position + Vector2(0, -40)))
 	check(watchtower.incoming != null, "tap-to-station sends an archer to the watchtower")
-	await wait_until(func() -> bool: return watchtower.garrison != null, 60.0)
+	await require_until(func() -> bool: return watchtower.garrison != null, 60.0)
 	check(watchtower.garrison != null, "archer arrives at the watchtower")
 	var unit := watchtower.garrison
 	# Withdraw: the archer walks home before it's back in the reserve.
 	game.army.unstation(unit)
 	check(watchtower.garrison == null and unit.state == MilitaryUnit.State.RETURNING and not game.army.reserve().has(unit), "withdrawn archer walks home first")
-	await wait_until(func() -> bool: return unit.state == MilitaryUnit.State.RESERVE, 60.0)
+	await require_until(func() -> bool: return unit.state == MilitaryUnit.State.RESERVE, 60.0)
 	check(game.army.reserve().has(unit), "withdrawn archer is back in the reserve")
 	game.army.station(unit, watchtower)
-	await wait_until(func() -> bool: return watchtower.garrison != null, 60.0)
+	await require_until(func() -> bool: return watchtower.garrison != null, 60.0)
 	check(game.army.upgrade(unit) and unit.level == 1, "archer upgraded with gold")
 
 	# --- stationed units: tap to select, drag & drop to move or withdraw ----------
@@ -854,7 +850,7 @@ func _run() -> void:
 	await frames(2)
 	check(wa.state == MilitaryUnit.State.MARCHING and wa.post == t2 and wt.garrison == null and t2.incoming == wa, "dropped on a free tower, the unit walks over from its old post")
 	check(not hud.drag_feedback.ghost.visible and game.world.overlay._targets.is_empty() and wt._unit_sprite.modulate.a == 1.0, "the drag preview is gone after the drop")
-	await wait_until(func() -> bool: return t2.garrison == wa, 60.0)
+	await require_until(func() -> bool: return t2.garrison == wa, 60.0)
 	check(t2.garrison == wa and wa.state == MilitaryUnit.State.STATIONED, "it takes up the new post")
 	check(logged("drag %s from %s to %s" % [wa.label(), wt.label(), t2.label()], EventLog.Level.DEBUG), "debug log: the drag & drop move")
 	# Onto a unit on another post that fits both: they swap, two curved arrows back and forth.
@@ -866,11 +862,11 @@ func _run() -> void:
 	await frames(2)
 	check(wa.state == MilitaryUnit.State.MARCHING and wa.post == watchtower and unit.state == MilitaryUnit.State.MARCHING and unit.post == t2, "dropped on a manned tower: the two units swap posts")
 	check(not ov._swap and not ov._arrow, "the swap arrows are gone after the drop")
-	await wait_until(func() -> bool: return t2.garrison == unit and watchtower.garrison == wa, 60.0)
+	await require_until(func() -> bool: return t2.garrison == unit and watchtower.garrison == wa, 60.0)
 	check(t2.garrison == unit and watchtower.garrison == wa, "each takes up the other's post")
 	check(logged("drag %s from %s onto %s on %s (swap)" % [wa.label(), t2.label(), unit.label(), watchtower.label()], EventLog.Level.DEBUG), "debug log: the drag & drop swap")
 	game.command("swap_units", {"unit": wa.nid, "other": unit.nid})
-	await wait_until(func() -> bool: return t2.garrison == wa and watchtower.garrison == unit, 60.0)
+	await require_until(func() -> bool: return t2.garrison == wa and watchtower.garrison == unit, 60.0)
 	# Onto bare ground: nothing happens.
 	var bare := Vector2i(-1, -1)
 	for dy in range(-4, 5):
@@ -887,9 +883,9 @@ func _run() -> void:
 	mouse(dock_at, false)
 	await frames(2)
 	check(wa.state == MilitaryUnit.State.RETURNING and t2.garrison == null, "dropped on the sidebar, the unit is withdrawn")
-	await wait_until(func() -> bool: return wa.state == MilitaryUnit.State.RESERVE, 60.0)
+	await require_until(func() -> bool: return wa.state == MilitaryUnit.State.RESERVE, 60.0)
 	game.army.station(wa, wt)
-	await wait_until(func() -> bool: return wt.garrison == wa, 60.0)
+	await require_until(func() -> bool: return wt.garrison == wa, 60.0)
 	# --- commands: every player action is a checked, serialisable command -----------
 	var bad := game.command("launch_rockets")
 	check(not bad["ok"] and "Unknown" in bad["error"], "an unknown command is refused")
@@ -931,7 +927,7 @@ func _run() -> void:
 	# Man the other wall towers too.
 	for t in wall_towers.slice(1):
 		game.army.station(game.army.recruit("archer"), t)
-	await wait_until(func() -> bool: return wall_towers.all(func(t: Tower) -> bool: return t.garrison != null), 60.0)
+	await require_until(func() -> bool: return wall_towers.all(func(t: Tower) -> bool: return t.garrison != null), 60.0)
 	check(wall_towers.all(func(t: Tower) -> bool: return t.garrison != null), "all wall towers manned")
 	# Balance comes later: make the defence sturdy so the rest of the run is deterministic.
 	game.economy.add("gold", 20000)
@@ -1047,7 +1043,7 @@ func _run() -> void:
 	var gold4 := game.economy.amount("gold")
 	await tap(center(hud.top_bar.call_button))
 	check(game.waves.wave == 2 and game.economy.amount("gold") == gold4 + bonus and bonus > 0, "calling early starts wave 2 with +%d gold" % bonus)
-	await wait_until(func() -> bool: return not game.waves.in_progress(), 240.0)
+	await require_until(func() -> bool: return not game.waves.in_progress(), 240.0)
 	var auto := await wait_until(func() -> bool: return game.waves.wave == 3, Config.WAVE_BUFFER + 5.0)
 	check(auto, "wave 3 starts automatically after the buffer")
 	var skel := (
@@ -1056,7 +1052,7 @@ func _run() -> void:
 					func(e: Enemy) -> bool: return e.kind == "skeleton").size()
 	)
 	check(skel > 0, "skeletons march with the goblins in wave 3 (%d)" % skel)
-	await wait_until(func() -> bool: return not game.waves.in_progress(), 300.0)
+	await require_until(func() -> bool: return not game.waves.in_progress(), 300.0)
 	game.waves.countdown = 99999.0
 	game.waves.hold = true  # no more real waves: later sections spawn their own enemies
 
@@ -1157,7 +1153,7 @@ func _run() -> void:
 		check_silent_guard(gatherer, guarded)
 		if gatherer.state == Gatherer.State.RETURNING and gatherer.carried.size() > 0:
 			delivered = gatherer.carried.size()
-			await wait_until(func() -> bool: return gatherer.at_home, 60.0)
+			await require_until(func() -> bool: return gatherer.at_home, 60.0)
 			trip_done = true
 			break
 	check(trip_done, "gatherer fetches corpses and walks home")
@@ -1173,7 +1169,7 @@ func _run() -> void:
 	for t in game.world.towers():
 		if t.garrison == null and t.incoming == null and not game.army.reserve().is_empty():
 			game.army.station(game.army.reserve()[0], t)
-	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
+	await require_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 
 	# --- tower panel, tower levels -------------------------------------------------------
 	game.waves.countdown = 99999.0
@@ -1229,11 +1225,11 @@ func _run() -> void:
 	var sm_tower: Tower = wall_towers[1]
 	if sm_tower.garrison:
 		game.army.unstation(sm_tower.garrison)
-	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
+	await require_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 	var summoner := game.army.recruit("summoner")
 	check(summoner != null and summoner.kind == "summoner", "summoner recruited with gold")
 	game.army.station(summoner, sm_tower)
-	await wait_until(func() -> bool: return sm_tower.garrison == summoner, 60.0)
+	await require_until(func() -> bool: return sm_tower.garrison == summoner, 60.0)
 	check(sm_tower.garrison == summoner and sm_tower._unit_sprite.texture == Art.tex("unit_summoner"), "summoner stands on the tower")
 	var sb: SummonerBehavior = summoner.behavior
 	await wait(8.0)
@@ -1281,7 +1277,7 @@ func _run() -> void:
 	check(game.army.upgrade(summoner), "summoner upgraded with gold")
 	check(summoner.stat(MilitaryData.Stat.INTERVAL) < old_interval and roundi(summoner.stat(MilitaryData.Stat.MAX_SUMMONS)) > old_cap, "upgrade: faster summoning and a higher cap")
 	var is_new := func(e) -> bool: return is_instance_valid(e) and not e.dead and e != survivor and is_equal_approx(e.max_hp, summoner.stat(MilitaryData.Stat.SUMMON_HP))
-	await wait_until(func() -> bool: return sb.summons.any(is_new), 30.0)
+	await require_until(func() -> bool: return sb.summons.any(is_new), 30.0)
 	var newest: Array = sb.summons.filter(is_new)
 	check(not newest.is_empty(), "new summons get the upgraded stats")
 	if survivor and is_instance_valid(survivor):
@@ -1292,7 +1288,7 @@ func _run() -> void:
 			sb.summons.is_empty() and get_tree().get_nodes_in_group(Groups.SUMMONS).is_empty(),
 			"withdrawing the summoner dismisses its elementals")
 	brute.take_damage(1e9)
-	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
+	await require_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 	game.waves.countdown = 99999.0
 
 	# --- orc ---------------------------------------------------------------------------------
@@ -1309,7 +1305,7 @@ func _run() -> void:
 	var wt_tower: Tower = watchtower
 	if wt_tower.garrison == null:
 		game.army.station(game.army.recruit("archer"), wt_tower)
-		await wait_until(func() -> bool: return wt_tower.garrison != null, 60.0)
+		await require_until(func() -> bool: return wt_tower.garrison != null, 60.0)
 	var wspot2 := Vector2i(-1, -1)
 	for dy in range(-5, 6):
 		for dx in range(-5, 6):
@@ -1350,9 +1346,9 @@ func _run() -> void:
 	var sm2 := summoner
 	var sm_t: Tower = wall_towers[1]
 	if sm2.state != MilitaryUnit.State.STATIONED:
-		await wait_until(func() -> bool: return sm2.state == MilitaryUnit.State.RESERVE, 60.0)
+		await require_until(func() -> bool: return sm2.state == MilitaryUnit.State.RESERVE, 60.0)
 		game.army.station(sm2, sm_t)
-		await wait_until(func() -> bool: return sm_t.garrison == sm2, 60.0)
+		await require_until(func() -> bool: return sm_t.garrison == sm2, 60.0)
 	var sb2: SummonerBehavior = sm2.behavior
 	game.waves._spawn({"kind": "witch", "spawn": far_spot, "hp_scale": 1000.0})
 	var hag2: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
@@ -1381,26 +1377,26 @@ func _run() -> void:
 	check(resumed, "summoner keeps summoning after its elementals died while it was bewitched")
 	hag2.take_damage(1e9)
 	game.army.unstation(sm2)
-	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
+	await require_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 	game.waves.countdown = 99999.0
 
 	# --- witch anti-stall tracker ----------------------------------------------------------
 	for t in game.world.towers():
 		if t.garrison:
 			game.army.unstation(t.garrison)
-	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
+	await require_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 	var reach: float = (EnemyData.find(&"witch") as WitchData).spell_range
 	# A tower whose unit can't hurt her (a healing mage): a fresh watchtower.
 	var lone: Tower = null
 	if lone == null:
 		game.economy.add("materials", 100)
 		lone = game.construction.place("watchtower", find_spot("watchtower", game.player_village.center + Vector2i(-7, 0)))
-		await wait_until(func() -> bool: return lone.complete, 90.0)
+		await require_until(func() -> bool: return lone.complete, 90.0)
 	game.economy.add("gold", 100)
 	var healer := game.army.recruit("apprentice")
 	healer.set_kind("healing_mage")
 	game.army.station(healer, lone)
-	await wait_until(func() -> bool: return lone.garrison != null, 60.0)
+	await require_until(func() -> bool: return lone.garrison != null, 60.0)
 	var limit := (EnemyData.find(&"witch") as WitchData).spell_ignore_after
 	var cast_cd: float = (EnemyData.find(&"witch") as WitchData).spell_cooldown
 	var outward := (Vector2(lone.tile) - Vector2(game.player_village.center)).normalized()
@@ -1434,10 +1430,10 @@ func _run() -> void:
 	game.waves.countdown = 99999.0
 	# A walking witch next to a tower manned only by a summoner must not stall.
 	game.army.unstation(lone.garrison)
-	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
-	await wait_until(func() -> bool: return summoner.state == MilitaryUnit.State.RESERVE, 60.0)
+	await require_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
+	await require_until(func() -> bool: return summoner.state == MilitaryUnit.State.RESERVE, 60.0)
 	game.army.station(summoner, lone)
-	await wait_until(func() -> bool: return lone.garrison == summoner, 60.0)
+	await require_until(func() -> bool: return lone.garrison == summoner, 60.0)
 	var near_gate: Vector2i = open_gate()
 	for gt in map.gates:
 		if Vector2(gt).distance_to(Vector2(lone.tile)) < Vector2(near_gate).distance_to(Vector2(lone.tile)):
@@ -1474,7 +1470,7 @@ func _run() -> void:
 		check(saw_summoner, "the witch bewitches the summoner's tower on her way")
 		check(not is_instance_valid(w4) or w4.dead, "but she never stalls there: she is killed or walks on (after %.0fs)" % t4)
 	game.army.unstation(summoner)
-	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
+	await require_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 	game.waves.countdown = 99999.0
 
 	# --- demolition at the gate -------------------------------------------------------
@@ -1482,7 +1478,7 @@ func _run() -> void:
 	for t in game.world.towers():
 		if t.garrison:
 			game.army.unstation(t.garrison)
-	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
+	await require_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 	var huts0 := game.population.cap()
 	var pop0 := game.population.count()
 	var homes := {}
@@ -1494,7 +1490,7 @@ func _run() -> void:
 	var gate_b: Building = game.map.building_at(gate)
 	gate_b.take_damage(1e6)
 	game.waves._spawn({"kind": "goblin", "spawn": outside, "hp_scale": 1.0})
-	await wait_until(func() -> bool: return game.population.cap() < huts0, 20.0)
+	await require_until(func() -> bool: return game.population.cap() < huts0, 20.0)
 	var burned: Array = homes.keys().filter(func(h: Hut) -> bool: return not h.is_intact())
 	check(burned.size() == 1, "an enemy that gets in destroys exactly one hut")
 	var had_resident: bool = burned.size() == 1 and homes[burned[0]]
@@ -1505,7 +1501,7 @@ func _run() -> void:
 	Settings.difficulty = Settings.Difficulty.HARD
 	var huts_h := game.population.cap()
 	game.waves._spawn({"kind": "orc", "spawn": outside, "hp_scale": 1.0})
-	await wait_until(func() -> bool: return game.population.cap() < huts_h, 20.0)
+	await require_until(func() -> bool: return game.population.cap() < huts_h, 20.0)
 	await wait(1.0)
 	check(game.population.cap() == huts_h - 1, "on hard, an enemy at the gate still destroys exactly one hut")
 	Settings.difficulty = Settings.Difficulty.NORMAL
@@ -1539,7 +1535,7 @@ func _run() -> void:
 		game.population.assign_farmer(the_farm)
 	var fm: Farmer = the_farm.worker
 	# Wait until the farmer is well outside the walls, so the evasion is observable.
-	await wait_until(func() -> bool: return not fm.at_home and fm.state == Farmer.State.TO_FARM and fm.grid_pos.distance_to(Vector2(game.player_village.center)) > 3.0, 90.0)
+	await require_until(func() -> bool: return not fm.at_home and fm.state == Farmer.State.TO_FARM and fm.grid_pos.distance_to(Vector2(game.player_village.center)) > 3.0, 90.0)
 	game.waves._spawn({"kind": "goblin", "spawn": map.edge_spawns[0], "hp_scale": 100.0})
 	var threat: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	threat.speed = 0.0
@@ -1598,7 +1594,7 @@ func _run() -> void:
 		return not pair.is_empty()
 	# One may be on its way home from the far side of the map (all was explored):
 	# it looks for fog again only once it is there and has rested.
-	await wait_until(watch, 90.0)
+	await try_until(watch, 90.0)
 	if ex.size() >= 2 and first_target.all(func(t: Vector2i) -> bool: return t != Vector2i(-1, -1)):
 		var seen: Array[Vector2i] = []
 		seen.assign(first_target if pair.is_empty() else pair)
@@ -1834,7 +1830,7 @@ func _test_hero(far: Vector2i) -> void:
 	for t in game.world.towers():
 		if t.garrison:
 			game.army.unstation(t.garrison)  # the hero should do the fighting
-	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
+	await require_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 	bench_hero(false)
 	game.waves.countdown = 99999.0
 	var military_xp0 := {}
@@ -1918,7 +1914,7 @@ func _test_hero(far: Vector2i) -> void:
 	check(is_equal_approx(hero.hp, hero.max_hp()) and logged("the hero is fully rested", EventLog.Level.DEBUG), "healing stops at her max HP")
 	# Rest mode: back to the centre, no fighting, heals there.
 	hero.set_mode(Hero.Mode.EXPLORE)
-	await wait_until(func() -> bool: return not hero.at_home and hero.grid_pos.distance_to(Vector2(game.player_village.center)) > 4.0, 60.0)
+	await require_until(func() -> bool: return not hero.at_home and hero.grid_pos.distance_to(Vector2(game.player_village.center)) > 4.0, 60.0)
 	hero.hp = hero.max_hp() * 0.6
 	hero.set_mode(Hero.Mode.REST)
 	var rest_walk := {"ok": true, "last": hero.grid_pos}
@@ -1948,7 +1944,7 @@ func _test_hero(far: Vector2i) -> void:
 	game.waves.countdown = 99999.0
 	hero.hp = 1.0
 	var hp_r := hero.hp
-	await wait_until(func() -> bool: return hero._idle_time >= HeroData.instance().rest_delay + 2.0, 30.0)
+	await require_until(func() -> bool: return hero._idle_time >= HeroData.instance().rest_delay + 2.0, 30.0)
 	var rate := hero.hall_regen()
 	check(rate == maxf(hero.max_hp() * HeroData.instance().hall_regen_share, HeroData.instance().hall_regen_min) and rate > HeroData.instance().rest_regen, "in the hall she heals max(max HP x %s, %s) per second (%.1f), faster than in the centre" % [str(HeroData.instance().hall_regen_share), str(HeroData.instance().hall_regen_min), rate])
 	check(hero.hp > hp_r + HeroData.instance().rest_regen * 2.5 and "in the town hall" in hero.status(), "Rest: she heals there, fast (%s, +%.1f)" % [hero.status(), hero.hp - hp_r])
@@ -2029,7 +2025,7 @@ func _test_hero(far: Vector2i) -> void:
 	var max_carried := 0
 	var t_run := 0.0
 	var gj: GatherJob = hero.jobs[Hero.Mode.GATHER]
-	await wait_until(func() -> bool: return gj.target != null, 10.0)
+	await require_until(func() -> bool: return gj.target != null, 10.0)
 	var fetched := gj.target
 	await _order_camp_and_back(hero)
 	check(
@@ -2079,7 +2075,7 @@ func _test_hero(far: Vector2i) -> void:
 	hero.grid_pos = pos0
 	check(fresh_xp == [true, true], "new tiles she uncovers pay XP in any mode, not just while exploring (gather, explore: %s)" % str(fresh_xp))
 	# A new mode while she flees takes effect at once, out where she is.
-	await wait_until(func() -> bool: return not hero.at_home and hero.grid_pos.distance_to(Vector2(game.player_village.center)) > 5.0, 60.0)
+	await require_until(func() -> bool: return not hero.at_home and hero.grid_pos.distance_to(Vector2(game.player_village.center)) > 5.0, 60.0)
 	# A tile next to her she can walk to (not a tree or water).
 	var by: Vector2i = hero.current_tile()
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
@@ -2156,7 +2152,7 @@ func _test_hero(far: Vector2i) -> void:
 	hud.hero_panel.refresh()
 	check("No unit ready" in hud.hero_panel.train_label.text and not hud.hero_panel.train_bar.visible, "the panel says no unit is ready")
 	var foe := spawn_dummy("goblin", Vector2(outside_gate(gate, 3)), 1000.0, far)
-	await wait_until(func() -> bool: return hero.target == foe, 10.0)
+	await require_until(func() -> bool: return hero.target == foe, 10.0)
 	var archer := game.army.recruit("archer")
 	check(archer != null and game.army.station(archer, grounds), "an archer is sent to the training grounds")
 	var arrived := await wait_until(func() -> bool: return grounds.garrison == archer and archer.state == MilitaryUnit.State.STATIONED, 60.0)
@@ -2231,7 +2227,7 @@ func _test_hero(far: Vector2i) -> void:
 	game.army.unstation(archer)
 	hero.set_mode(Hero.Mode.PROTECT)
 	hud.hero_panel.visible = false
-	await wait_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
+	await require_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
 
 
 ## A goblin standing `at`, not walking.
