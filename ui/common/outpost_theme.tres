@@ -115,6 +115,8 @@ shadow_size = 4
 shadow_offset = Vector2(0, 2)
 
 [sub_resource type="StyleBoxFlat" id="scroll_track"]
+content_margin_left = 4.0
+content_margin_right = 4.0
 bg_color = Color(1, 1, 1, 0.05)
 
 [sub_resource type="StyleBoxFlat" id="finger_scroll_track_v"]
@@ -125,11 +127,6 @@ bg_color = Color(1, 1, 1, 0.05)
 [sub_resource type="StyleBoxFlat" id="finger_scroll_track_h"]
 content_margin_top = 8.0
 content_margin_bottom = 8.0
-bg_color = Color(1, 1, 1, 0.05)
-
-[sub_resource type="StyleBoxFlat" id="slim_scroll_track_v"]
-content_margin_left = 4.0
-content_margin_right = 4.0
 bg_color = Color(1, 1, 1, 0.05)
 
 [sub_resource type="StyleBoxFlat" id="primary_hover"]
@@ -1267,8 +1264,6 @@ SliceButton/styles/normal = SubResource("slice_normal")
 SliceButtonPicked/base_type = &"EditorButton"
 SliceButtonPicked/styles/hover = SubResource("slice_normal")
 SliceButtonPicked/styles/normal = SubResource("slice_picked")
-SlimVScrollBar/base_type = &"VScrollBar"
-SlimVScrollBar/styles/scroll = SubResource("slim_scroll_track_v")
 SmallButton/base_type = &"Button"
 SmallButton/font_sizes/font_size = 14
 SmallIconText/base_type = &"RichTextLabel"

@@ -16,7 +16,7 @@ const NO_POS := Vector2(-1e9, -1e9)
 const SHEET_CELL := 150.0
 
 ## Its width when open in landscape.
-@export var width := 330.0
+@export var width := 338.0
 ## The left panel (its chevron points left to fold), else the right one.
 @export var left := true
 ## The heading's tooltip while open and while folded.

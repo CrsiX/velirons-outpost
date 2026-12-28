@@ -858,6 +858,17 @@ func _test_unit_keys() -> void:
 	# F1: the list of hotkeys.
 	hud.game_keys._unhandled_key_input(_press(KEY_F1))
 	var shown := hud.keys_dialog.visible and PopupStack.top() == hud.keys_dialog
+	var win := get_window()
+	var old_size := win.size
+	win.size = Vector2i(1280, 720)
+	await frames(3)
+	var keys := hud.keys_dialog.scroll
+	var bar := keys.get_v_scroll_bar()
+	check(
+			bar.visible and bar.size.x > 0.0 and hud.keys_dialog.grid.size.x <= keys.size.x - bar.size.x,
+			"a list too tall for the screen shows its scroll bar (%.0f px wide), beside its text" % bar.size.x)
+	win.size = old_size
+	await frames(3)
 	hud.game_keys._unhandled_key_input(_press(KEY_ESCAPE))
 	check(shown and not hud.keys_dialog.visible, "F1 shows the hotkeys; Esc closes them")
 

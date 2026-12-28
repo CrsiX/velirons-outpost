@@ -36,5 +36,8 @@ func _fit() -> void:
 	var want := grid.get_combined_minimum_size()
 	var head := size.y - scroll.size.y if scroll.size.y > 0.0 else 80.0
 	var r := room()
-	scroll.custom_minimum_size = Vector2(minf(want.x, r.x - 40.0), minf(want.y, r.y - head))
+	var height := minf(want.y, r.y - head)
+	if want.y > height:
+		want.x += scroll.get_v_scroll_bar().get_combined_minimum_size().x + 4.0
+	scroll.custom_minimum_size = Vector2(minf(want.x, r.x - 40.0), height)
 	super()

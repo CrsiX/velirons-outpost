@@ -36,7 +36,6 @@ var _bottom := 0.0
 
 func _ready() -> void:
 	visible = false  # (shown in the editor, with a sample line and action; closed until something is selected)
-	scroll.get_v_scroll_bar().theme_type_variation = &"SlimVScrollBar"  # (the scroll container's own bar)
 	PopupStack.register(self, close)
 	close_button.pressed.connect(close)
 	visibility_changed.connect(func() -> void:

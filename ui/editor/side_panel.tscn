@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://art/icon_expand.svg" id="2_chevron"]
 
 [node name="SidePanel" type="PanelContainer" unique_id=54911319]
-offset_right = 330.0
+offset_right = 338.0
 offset_bottom = 600.0
 theme_type_variation = &"EditorPanel"
 script = ExtResource("1_script")

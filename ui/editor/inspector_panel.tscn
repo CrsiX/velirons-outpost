@@ -4,9 +4,9 @@
 [ext_resource type="Script" path="res://ui/editor/inspector_panel.gd" id="2_script"]
 
 [node name="Inspector" instance=ExtResource("1_base") unique_id=446777366]
-offset_right = 310.0
+offset_right = 318.0
 script = ExtResource("2_script")
-width = 310.0
+width = 318.0
 left = false
 fold_tip = "Fold the inspector away"
 show_tip = "Show the inspector"
