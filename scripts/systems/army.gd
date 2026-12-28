@@ -79,6 +79,11 @@ func recruit(kind: StringName) -> MilitaryUnit:
 	return u
 
 
+## After a load: everything it shows is back in place (SaveGame).
+func notify_restored() -> void:
+	changed.emit()
+
+
 # --- time: reviving and healing -------------------------------------------------------
 
 func _process(delta: float) -> void:
@@ -274,12 +279,17 @@ func send(unit: MilitaryUnit, target: Village) -> bool:
 	return true
 
 
+## `unit` belongs to another village's army from now on.
+func remove_unit(unit: MilitaryUnit) -> void:
+	units.erase(unit)
+	changed.emit()
+
+
 ## Takes in a unit sent here by another village: from now on it's ours.
 func adopt(unit: MilitaryUnit) -> void:
 	var from := unit.village
 	if from and from.army != self:
-		from.army.units.erase(unit)
-		from.army.changed.emit()
+		from.army.remove_unit(unit)
 	unit.village = village
 	unit.travel_to = null
 	unit.state = MilitaryUnit.State.RESERVE

@@ -646,9 +646,9 @@ static func restore_entities(game: Game, b: Dictionary) -> void:
 			c.resume_work()
 	game._ids = (g["ids"] as Dictionary).duplicate()  # (last: restoring some of the above counted)
 	for v in game.villages:
-		v.population.changed.emit()
-		v.army.changed.emit()
-		v.construction.changed.emit()
+		v.population.notify_restored()
+		v.army.notify_restored()
+		v.construction.notify_restored()
 	game.world.refresh_village_labels()
 
 
@@ -865,7 +865,7 @@ static func _restore_hero(game: Game, h: Hero, d: Dictionary, field: Array[Civil
 		ex.task = HeroExploreJob.Task.CARRYING
 	if not h.at_home:
 		field.append(h)
-	h.changed.emit()
+	h.notify_restored()
 
 
 static func _restore_unit(game: Game, d: Dictionary) -> void:

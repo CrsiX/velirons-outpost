@@ -136,10 +136,8 @@ static func dive_time(game: Game, base: float) -> float:
 ## armoury leaves it in a sack by the town hall. Returns the floating text's
 ## part ("" if it waits).
 static func bring_home(v: Village, id: StringName) -> String:
-	if not v.armoury.full():
-		var dup := v.relics.has(id)
-		v.relics.append(id)
-		v.armoury.changed.emit()
+	var dup := v.relics.has(id)
+	if v.armoury.add_relic(id):
 		if dup:
 			v.events.important("Found another %s: a second one does nothing more." % name_of(id))
 		else:

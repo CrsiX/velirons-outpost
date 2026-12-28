@@ -610,8 +610,7 @@ static func _take_out(v: Village, id: StringName) -> void:
 static func _put_in(v: Village, id: StringName) -> void:
 	if not v.armoury.full():
 		if Relics.is_relic(id):
-			v.relics.append(id)
-			v.armoury.changed.emit()
+			v.armoury.add_relic(id)
 		else:
 			v.armoury.items.append(id)
 			v.armoury.changed.emit()

@@ -500,6 +500,11 @@ func complete(site: Building) -> void:
 	changed.emit()
 
 
+## After a load: everything it shows is back in place (SaveGame).
+func notify_restored() -> void:
+	changed.emit()
+
+
 # --- starting buildings -----------------------------------------------------------------
 
 ## The free, finished buildings the level starts with (Game.start_buildings,

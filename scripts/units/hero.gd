@@ -335,6 +335,12 @@ func wants_to_evade() -> bool:
 	return camp_target == null and effective_mode() in [Mode.BUILD, Mode.EXPLORE, Mode.GATHER]
 
 
+## Gives her `amount` XP that no action of hers earned (on_action pays those).
+func add_xp(amount: float) -> void:
+	xp += amount
+	changed.emit()
+
+
 ## Pays the XP for one `action`, times `factor` (combat_xp_factor).
 func on_action(action: HeroData.XpAction, factor: float = 1.0) -> void:
 	var n := HeroData.instance().xp_for(action) * eq(&"xp") * factor  # (a scholar's tome)
@@ -356,6 +362,11 @@ func combat_xp_factor() -> float:
 
 func exploring_target() -> Vector2i:
 	return jobs[Mode.EXPLORE].exploring_target() if mode == Mode.EXPLORE else Vector2i(-1, -1)
+
+
+## After a load: everything about her is back in place (SaveGame).
+func notify_restored() -> void:
+	changed.emit()
 
 
 ## After a load: her mode's villager job asks what to do from where she

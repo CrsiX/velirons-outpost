@@ -156,6 +156,11 @@ func spawn(role: StringName) -> Civilian:
 	return civ
 
 
+## After a load: everything it shows is back in place (SaveGame).
+func notify_restored() -> void:
+	changed.emit()
+
+
 ## `civ` lives in `home` from now on: a hut or the town hall (Hall quarters).
 static func move_in(civ: Civilian, home: Building) -> void:
 	if home is Hut:

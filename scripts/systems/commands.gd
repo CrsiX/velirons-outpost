@@ -737,8 +737,7 @@ func _debug(v: Village, a: Dictionary) -> Dictionary:
 		"xp":
 			if v.hero == null:
 				return fail("No hero")
-			v.hero.xp += DEBUG_AMOUNT
-			v.hero.changed.emit()
+			v.hero.add_xp(DEBUG_AMOUNT)
 		"reveal":
 			var all: Array[Vector2i] = []
 			for i in game.map.size * game.map.size:

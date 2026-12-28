@@ -87,6 +87,15 @@ func add(id: StringName) -> bool:
 	return true
 
 
+## Puts relic `id` among the village's relics (false when full).
+func add_relic(id: StringName) -> bool:
+	if full():
+		return false
+	village.relics.append(id)
+	changed.emit()
+	return true
+
+
 ## Takes one `id` out (false if there is none).
 func take(id: StringName) -> bool:
 	var i := items.find(id)
