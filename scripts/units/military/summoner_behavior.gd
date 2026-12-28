@@ -9,13 +9,13 @@ extends MilitaryBehavior
 const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
 
 var summons: Array[Summon] = []
-var _timer := 1.0
+var _timer := Cooldown.new(1.0)
 
 
 func tick(post: Node, unit: MilitaryUnit, delta: float) -> void:
 	_prune()
-	_timer -= delta * unit.rate(post.game, post.act_center())
-	if _timer > 0.0:
+	_timer.tick(delta * unit.rate(post.game, post.act_center()))
+	if not _timer.is_ready():
 		return
 	if summons.size() >= roundi(unit.stat(MilitaryData.Stat.MAX_SUMMONS)):
 		return
@@ -23,7 +23,7 @@ func tick(post: Node, unit: MilitaryUnit, delta: float) -> void:
 	var threats := enemies_near(post, sight, unit)
 	if threats.is_empty():
 		return
-	_timer = unit.stat(MilitaryData.Stat.INTERVAL)
+	_timer.restart(unit.stat(MilitaryData.Stat.INTERVAL))
 	post.face(threats[0].grid_pos)
 	var kind := String((unit.data() as SummonerData).summon)
 	var sm := SummonData.find(StringName(kind))
@@ -59,7 +59,7 @@ func on_leave(post: Node, unit: MilitaryUnit) -> void:
 				post.village.events.debug("%s crumbles: %s left %s" % [s.label(), unit.label(), post.label()])
 			s.crumble()
 	summons.clear()
-	_timer = 1.0
+	_timer = Cooldown.new(1.0)
 
 
 func info_lines(unit: MilitaryUnit) -> Array[String]:

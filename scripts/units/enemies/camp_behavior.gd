@@ -9,7 +9,7 @@ extends EnemyBehavior
 
 var camp: Node
 var home := Vector2.ZERO
-var _attack_timer := 0.0
+var _attack_timer := Cooldown.new()
 var _scan_timer := 0.0
 var _foe: Node = null
 ## The tile its way was found to, and the time until it finds it again.
@@ -28,7 +28,7 @@ func wild() -> bool:
 
 ## Always holds the enemy (it has no road to walk); moves it by hand.
 func tick(enemy: Enemy, delta: float) -> bool:
-	_attack_timer -= delta
+	_attack_timer.tick(delta)
 	_scan_timer -= delta
 	var centre := Vector2(camp.tile) if is_instance_valid(camp) else home
 	if _scan_timer <= 0.0:
@@ -53,8 +53,8 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		enemy.face(_foe.grid_pos)
 		if not _in_reach(enemy, _foe):
 			_walk_to(enemy, delta, 1.0, _foe.grid_pos, centre, Config.CAMP_LEASH)
-		elif _attack_timer <= 0.0:
-			_attack_timer = enemy.data().attack_cooldown / enemy.haste()
+		elif _attack_timer.is_ready():
+			_attack_timer.restart(enemy.data().attack_cooldown / enemy.haste())
 			var dmg := enemy.hit_damage() if enemy.data().damage > 0.0 else 0.0
 			if dmg <= 0.0:  # (a witch at a camp hits with her spell)
 				dmg = enemy.spell_damage()

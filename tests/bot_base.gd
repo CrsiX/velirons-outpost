@@ -4,6 +4,9 @@ extends Node
 ## error ends the bot at once, as a failure (ScriptErrorWatch). It runs on an
 ## empty user:// of its own (ThrowawayUserDir).
 
+## Game time a frame covers: at 1x and 4x game speed, at 60 and 30 fps each.
+const FRAME_STEPS: Array[float] = [1.0 / 60.0, 1.0 / 30.0, 4.0 / 60.0, 4.0 / 30.0]
+
 var failures: Array[String] = []
 var checks := 0
 var game: Game
@@ -178,6 +181,22 @@ func key_pans(key: Key, cam: CameraController = game.camera, ctrl: bool = false,
 	Input.parse_input_event(up)
 	await frames(2)
 	return cam.position != from
+
+
+## Seconds between two attacks, on average over a minute of frames of `step` s:
+## `attacks` runs one frame's tick and says whether an attack came in it.
+func mean_interval(attacks: Callable, step: float) -> float:
+	var first := -1.0
+	var last := -1.0
+	var count := 0
+	for i in roundi(60.0 / step):
+		if not attacks.call(step):
+			continue
+		last = i * step
+		if count == 0:
+			first = last
+		count += 1
+	return (last - first) / (count - 1) if count > 1 else INF
 
 
 ## A wait_until condition on `o`, which may be freed meanwhile: true once it is

@@ -28,6 +28,7 @@ Design reasoning: `docs/military-design.md`, `docs/acolyte-design.md`, `docs/her
 - **A tower processes only while manned** (`Tower.refresh` switches it; the town hall always does, for its research bar): whatever writes a post's `slots` calls `refresh()` after it, as `set_slot` and the `Replicator` do.
 - Summons crumble when their summoner is withdrawn, downed, specialised or back on its bench.
 - **A unit that stays on one enemy** (the Death Priest's focus) says so with `MilitaryBehavior.is_focused`: its soldier then stands and only ticks it. Anything that stops a unit at its post calls the behavior's `interrupt`. Holy effects on allies ask `MilitaryData.blessable`; "can it hurt this enemy" is `MilitaryUnit.can_hurt`.
+- **An attack's cooldown is a `Cooldown`** (`scripts/units/cooldown.gd`; enemies too): `tick`, `is_ready`, `restart`, never a float set back to the full time, which loses up to a frame per attack (docs/military-design.md §6b).
 - **A war cry's haste** is a `Haste`, the `cry` of each `MilitaryUnit`, `Hero` and `Summon`; timers read it through `Combat.haste`. A new kind that a cry can reach owns one too, with a `SaveGame` line.
 - **Who can be hurt** is asked of a `Unit`: `dead` and `take_damage` are declared there. A kind that works `dead` out from something else overrides `_is_dead` (`Soldier`), never the property.
 - Buffs and auras follow the "strongest counts, no stacking" principle where the docs say so; keep new ones consistent (`Combat` helpers).

@@ -61,7 +61,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	if enemy.errand != null:
 		_on_errand(enemy, delta)
 		return super.tick(enemy, delta)
-	_attack_timer -= delta
+	_attack_timer.tick(delta)
 	if state == State.CIRCLE or state == State.GATE or _at_village(enemy):
 		_calm += delta
 	_think -= delta
@@ -289,7 +289,7 @@ func _hunt(enemy: Enemy, delta: float) -> bool:
 	var to: Vector2 = _prey.grid_pos
 	if to.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE:
 		enemy.face(to)
-		if _attack_timer <= 0.0:
+		if _attack_timer.is_ready():
 			_strike(enemy, _prey)
 		return true
 	if not _ride_to(enemy, delta, to):
@@ -343,7 +343,7 @@ static func open_way(enemy: Enemy, p: PackedVector2Array) -> bool:
 ## One blow: a charge does charge_x x its damage, except on a foe that breaks
 ## charges (a halberdier: it is spent for nothing).
 func _strike(enemy: Enemy, foe: Node) -> void:
-	_attack_timer = enemy.data().attack_cooldown / enemy.haste()
+	_attack_timer.restart(enemy.data().attack_cooldown / enemy.haste())
 	_calm = 0.0
 	enemy.swing(foe.grid_pos)
 	var dmg := enemy.hit_damage()
@@ -447,7 +447,7 @@ func _gate(enemy: Enemy, delta: float) -> bool:
 	for node in enemy.get_tree().get_nodes_in_group(Groups.MELEE_DEFENDERS):
 		if not node.dead and node.grid_pos.distance_to(enemy.grid_pos) <= Config.SUMMON_ATTACK_RANGE:
 			enemy.face(node.grid_pos)
-			if _attack_timer <= 0.0:
+			if _attack_timer.is_ready():
 				_strike(enemy, node)
 			return true
 	if enemy.walk_own(delta) or _gate_t >= Config.MOUNTED_GATE_TIMEOUT:

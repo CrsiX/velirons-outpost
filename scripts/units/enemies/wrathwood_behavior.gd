@@ -30,7 +30,7 @@ var boost_left := 0.0
 ## Someone (a unit, the hero, a tower) it fights back, and where its leash counts from.
 var _foe: Node = null
 var _foe_from := Vector2.ZERO
-var _attack := 0.0
+var _attack := Cooldown.new()
 ## Until the next root grip; the grip's pose left; who is held, for how long.
 var _grip := 0.0
 var _cast := 0.0
@@ -76,7 +76,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 			state = State.CHASE
 			note(enemy, "%s is awake" % enemy.label())
 		return true
-	_attack -= delta
+	_attack.tick(delta)
 	_grip -= delta
 	if _cast > 0.0:
 		_cast -= delta
@@ -100,7 +100,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 				return true
 			if _in_reach(enemy, camp, spec.strike_reach):
 				enemy.face(Vector2(camp.tile))
-				if _attack <= 0.0:
+				if _attack.is_ready():
 					_hit(enemy, camp, spec)
 			else:
 				_go(enemy, delta, camp.tile, spec.camp_replan)
@@ -212,7 +212,7 @@ func _where(n: Node) -> Vector2:
 
 ## One blow at `n`: a building takes damage x siege.
 func _hit(enemy: Enemy, n: Node, spec: WrathwoodData) -> void:
-	_attack = enemy.data().attack_cooldown
+	_attack.restart(enemy.data().attack_cooldown)
 	enemy.swing(_where(n))
 	if n is Building:
 		(n as Building).take_damage(enemy.hit_damage() * spec.siege, enemy, enemy.attack_category())
@@ -236,7 +236,7 @@ func _can_hit(n: Variant) -> bool:
 ## Passing by: a ready blow goes at `target` if it is in reach, else at one of
 ## ours on the ground in reach, else at a building in reach (not a hut).
 func _swing_by(enemy: Enemy, target: Node, spec: WrathwoodData) -> void:
-	if _attack > 0.0:
+	if not _attack.is_ready():
 		return
 	var reach := spec.strike_reach
 	if target != null and _can_hit(target) and _in_reach(enemy, target, reach):
@@ -305,7 +305,7 @@ func _defend(enemy: Enemy, delta: float, spec: WrathwoodData) -> bool:
 	var reach := spec.strike_reach
 	if _in_reach(enemy, _foe, reach):
 		enemy.face(_where(_foe))
-		if _attack <= 0.0:
+		if _attack.is_ready():
 			_hit(enemy, _foe, spec)
 		return true
 	if _where(_foe).distance_to(_foe_from) > spec.leash + reach:

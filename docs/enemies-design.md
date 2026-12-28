@@ -284,6 +284,7 @@ front of a gate is dull and gives the player nothing to answer, so a lurker keep
 ## 10. Enemy kinds
 
 Every enemy kind in its own section; one sharing a behaviour with others is grouped with them.
+How a blow's cooldown keeps its rate at any frame rate: docs/military-design.md §6b.
 
 ### 10.1 Melee kinds: goblin, skeleton, orc
 

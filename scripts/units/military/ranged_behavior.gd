@@ -4,15 +4,15 @@ extends MilitaryBehavior
 ## enemy in range that is closest to reaching its gate, with the unit's attack
 ## (AttackData: arrows, bolts, orbs, fireballs, frost, warp).
 
-var _cooldown := 0.3
+var _cooldown := Cooldown.new(0.3)
 ## The enemy it last shot at: under a rule that picks only when it shoots
 ## (Targeting.picks_on_shot), it keeps facing it in between.
 var _aim: Enemy = null
 
 
 func tick(post: Node, unit: MilitaryUnit, delta: float) -> void:
-	_cooldown -= delta * unit.rate(post.game, post.act_center())
-	if _cooldown > 0.0 and Targeting.picks_on_shot(Targeting.rule(post.village, post, unit.data().targeting_better)):
+	_cooldown.tick(delta * unit.rate(post.game, post.act_center()))
+	if not _cooldown.is_ready() and Targeting.picks_on_shot(Targeting.rule(post.village, post, unit.data().targeting_better)):
 		if is_instance_valid(_aim) and _aim.targetable():
 			post.face(_aim.grid_pos)
 		return
@@ -22,8 +22,8 @@ func tick(post: Node, unit: MilitaryUnit, delta: float) -> void:
 	var target := targets[0]
 	_aim = target
 	post.face(target.grid_pos)
-	if _cooldown <= 0.0:
-		_cooldown = unit.stat(MilitaryData.Stat.COOLDOWN)
+	if _cooldown.is_ready():
+		_cooldown.restart(unit.stat(MilitaryData.Stat.COOLDOWN))
 		Combat.attack(post.game, unit, post.muzzle_position(), target, post)
 		post.recoil()
 

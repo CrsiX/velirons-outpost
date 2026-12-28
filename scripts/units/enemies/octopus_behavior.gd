@@ -130,7 +130,7 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 				if tip.distance_to(to) < 0.15:
 					if t is Building:
 						a.state = Arm.SMASH
-						a.hit = 0.0
+						a.hit = Cooldown.new()
 						var msg := "%s smashes %s" % [enemy.label(), (t as Building).label()]
 						enemy.game.log_for(t, EventLog.Level.DEBUG, msg)
 					else:
@@ -147,13 +147,13 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 				if not up or not _target_ok(b):
 					_retract(a, _octo(enemy).arm_cooldown * _octo(enemy).arm_retract)
 					continue
-				a.hit -= delta
+				a.hit.tick(delta)
 				var spot := _target_pos(enemy, b)
 				# The tip rises and slams down.
-				var lift := clampf(a.hit / _octo(enemy).smash_cooldown, 0.0, 1.0)
+				var lift := clampf(a.hit.left / _octo(enemy).smash_cooldown, 0.0, 1.0)
 				_set_tip(a, spot.move_toward(enemy.grid_pos, 0.35 * lift))
-				if a.hit <= 0.0:
-					a.hit = _octo(enemy).smash_cooldown
+				if a.hit.is_ready():
+					a.hit.restart(_octo(enemy).smash_cooldown)
 					(b as Building).take_damage(_octo(enemy).arm_smash, enemy, Damage.Category.MELEE)
 			Arm.HOLD:
 				if not up:
@@ -414,8 +414,8 @@ class ArmSlot:
 	var target: Variant = null
 	## Where its tip is (grid).
 	var tip := Vector2.ZERO
-	## SMASH: seconds until its next blow.
-	var hit := 0.0
+	## SMASH: the wait until its next blow.
+	var hit := Cooldown.new()
 	## Seconds it still holds its catch in the shallows (a scenario's hold), or 0.
 	var wait := 0.0
 	## A scenario's grab: it reaches for its target however far away.

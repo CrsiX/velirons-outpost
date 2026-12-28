@@ -27,7 +27,7 @@ var me: Enemy = null
 var farm: Larder = null
 var foe: Node = null
 var _scan := 0.0
-var _bite := 0.0
+var _bite := Cooldown.new()
 var _idle := 0.0
 var _nibble := 0.0
 var _repath := 0.0
@@ -45,7 +45,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_leave_farm()
 		enemy.vanish()
 		return true
-	_bite -= delta
+	_bite.tick(delta)
 	_scan -= delta
 	if _scan <= 0.0:
 		_scan = _rat(enemy).think_every
@@ -149,8 +149,8 @@ func _chase(enemy: Enemy, delta: float) -> bool:
 	var d: float = foe.grid_pos.distance_to(enemy.grid_pos)
 	if d <= Config.SUMMON_ATTACK_RANGE:
 		enemy.face(foe.grid_pos)
-		if _bite <= 0.0:
-			_bite = enemy.data().attack_cooldown
+		if _bite.is_ready():
+			_bite.restart(enemy.data().attack_cooldown)
 			enemy.swing(foe.grid_pos)
 			enemy.blow(foe, enemy.hit_damage())
 		return true

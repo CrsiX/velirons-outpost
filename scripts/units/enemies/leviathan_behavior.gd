@@ -20,7 +20,7 @@ var _up_for := 0.0
 var _hp_up := 0.0
 var _min_up := 0.0
 var _idle := 0.0
-var _cooldown := 0.0
+var _cooldown := Cooldown.new()
 var _blast_t := -1.0
 var _victim: Node = null
 var _plan := 0.0
@@ -68,7 +68,7 @@ func _come_up(enemy: Enemy) -> void:
 
 
 func _tick_up(enemy: Enemy, delta: float) -> void:
-	_cooldown -= delta
+	_cooldown.tick(delta)
 	if enemy.water.state != EnemyWater.Dive.UP:
 		return  # (still coming up)
 	_up_t += delta
@@ -82,13 +82,13 @@ func _tick_up(enemy: Enemy, delta: float) -> void:
 func _blast(enemy: Enemy, delta: float) -> void:
 	var blast_r := _levi(enemy).blast_range
 	if _blast_t < 0.0:
-		if _cooldown > 0.0:
+		if not _cooldown.is_ready():
 			return
 		_victim = nearest_within(enemy, people(enemy.game), blast_r)
 		if _victim == null:
 			return
 		_blast_t = 0.0
-		_cooldown = _levi(enemy).blast_cooldown
+		_cooldown.restart(_levi(enemy).blast_cooldown)
 		var msg := "%s blasts water at %s" % [enemy.label(), enemy.game.who(_victim)]
 		enemy.game.log_for(_victim, EventLog.Level.DEBUG, msg)
 	if not reachable(_victim) or (_victim.grid_pos as Vector2).distance_to(enemy.grid_pos) > blast_r + 0.5:

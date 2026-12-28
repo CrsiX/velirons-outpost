@@ -38,8 +38,8 @@ var village: Village:
 	get: return unit.village if unit else null
 
 var _think := 0.0
-var _strike_cd := 0.0
-var _cry_cd := 0.0
+var _strike_cd := Cooldown.new()
+var _cry_cd := Cooldown.new()
 var _calm := 0.0
 var _chase_tile := Vector2i(-9999, -9999)
 
@@ -86,7 +86,8 @@ func start_sortie(b: BenchPost, p_farm: Larder = null) -> void:
 	farm = p_farm
 	mode = Mode.SORTIE
 	_calm = 0.0
-	_cry_cd = 0.0  # (a warrior shouts as soon as he is out)
+	# A warrior shouts as soon as he is out.
+	_cry_cd = Cooldown.new()
 	UnitFx.show_unit(sprite, unit.kind)
 	var bench := b.bench_point(unit)
 	if bench.is_finite():
@@ -146,7 +147,7 @@ func _sortie(delta: float) -> void:
 		arrived.emit(self)
 		return
 	_think -= delta
-	_strike_cd -= delta * unit.rate(game, grid_pos)
+	_strike_cd.tick(delta * unit.rate(game, grid_pos))
 	if unit.has_stat(MilitaryData.Stat.CRY):
 		_war_cry(delta)
 	if unit.behavior.is_focused():
@@ -177,8 +178,8 @@ func _sortie(delta: float) -> void:
 			else:
 				_set_moving(false)
 				face(target.grid_pos)
-				if _strike_cd <= 0.0:
-					_strike_cd = unit.stat(MilitaryData.Stat.COOLDOWN)
+				if _strike_cd.is_ready():
+					_strike_cd.restart(unit.stat(MilitaryData.Stat.COOLDOWN))
 					Combat.attack(game, unit, muzzle_position(), target, self)
 					recoil()
 		MilitaryData.Role.RANGED:
@@ -263,10 +264,10 @@ static func _hunt_distance(e: Enemy, d: float, hunt: InquisitorData) -> float:
 ## A warrior out on a sortie: at once, and then every cry_interval seconds,
 ## his war cry hastes every ally around him (Combat.war_cry).
 func _war_cry(delta: float) -> void:
-	_cry_cd -= delta * unit.hunger_rate()
-	if _cry_cd > 0.0:
+	_cry_cd.tick(delta * unit.hunger_rate())
+	if not _cry_cd.is_ready():
 		return
-	_cry_cd = (unit.data() as WarriorData).cry_interval
+	_cry_cd.restart((unit.data() as WarriorData).cry_interval)
 	Combat.war_cry(game, village, grid_pos, (unit.data() as WarriorData).cry_radius, unit.stat(MilitaryData.Stat.CRY), unit.stat(MilitaryData.Stat.CRY_TIME))
 	village.events.debug("%s shouts a war cry" % label())
 	recoil()
@@ -274,9 +275,9 @@ func _war_cry(delta: float) -> void:
 
 ## A flyer hit it: a melee unit whose blow is ready strikes back at once.
 func counter_strike(e: Enemy) -> void:
-	if dead or not out_fighting() or unit.role() != MilitaryData.Role.MELEE or _strike_cd > 0.0 or e.dead:
+	if dead or not out_fighting() or unit.role() != MilitaryData.Role.MELEE or not _strike_cd.is_ready() or e.dead:
 		return
-	_strike_cd = unit.stat(MilitaryData.Stat.COOLDOWN)
+	_strike_cd.restart(unit.stat(MilitaryData.Stat.COOLDOWN))
 	face(e.grid_pos)
 	Combat.attack(game, unit, muzzle_position(), e, self)
 	recoil()
@@ -332,8 +333,8 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 	unit.hp -= amount
 	# A High Priest hit in melee on a sortie strikes back once its blow is ready.
 	if unit.role() == MilitaryData.Role.SUPPORT and category == Damage.Category.MELEE and source is Enemy and out_fighting() \
-			and _strike_cd <= 0.0 and unit.hp > 0.0 and not source.dead:
-		_strike_cd = unit.stat(MilitaryData.Stat.COOLDOWN)
+			and _strike_cd.is_ready() and unit.hp > 0.0 and not source.dead:
+		_strike_cd.restart(unit.stat(MilitaryData.Stat.COOLDOWN))
 		face(source.grid_pos)
 		Combat.attack(game, unit, muzzle_position(), source, self)
 		recoil()

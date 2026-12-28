@@ -729,6 +729,9 @@ func _test_road_end() -> void:
 ## they give up and walk away; the wave can end.
 func _test_lurkers_leave() -> void:
 	var huts := intact()
+	# None to raise: a raised goblin could break the gate for it.
+	for c in game.corpses.corpses.duplicate():
+		game.corpses.remove(c)
 	game.waves.wave = 3
 	game.waves.countdown = 0.0
 	game.waves.hold = false

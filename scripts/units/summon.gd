@@ -31,7 +31,7 @@ var root_time := 0.0
 ## A warrior's war cry (Combat.war_cry): faster blows.
 var cry := Haste.new()
 var _flicker := 0.0
-var _attack_timer := 0.0
+var _attack_timer := Cooldown.new()
 var _think_timer := 0.0
 var _idle_timer := 0.0
 var _chase_tile := Vector2i(-9999, -9999)
@@ -81,7 +81,7 @@ func _process(delta: float) -> void:
 	if dead:
 		return
 	_think_timer -= delta
-	_attack_timer -= delta * Combat.haste(game, cry, grid_pos)
+	_attack_timer.tick(delta * Combat.haste(game, cry, grid_pos))
 	if _think_timer <= 0.0:
 		_think_timer = 0.3
 		_pick_target()
@@ -93,8 +93,8 @@ func _process(delta: float) -> void:
 		if dist <= target.melee_reach(Config.SUMMON_ATTACK_RANGE):
 			_set_moving(false)
 			face(target.grid_pos)
-			if _attack_timer <= 0.0:
-				_attack_timer = Config.SUMMON_ATTACK_COOLDOWN
+			if _attack_timer.is_ready():
+				_attack_timer.restart(Config.SUMMON_ATTACK_COOLDOWN)
 				_strike(target)
 		else:
 			if path_index >= path.size() or target.current_tile() != _chase_tile:
@@ -202,9 +202,9 @@ func flies() -> bool:
 
 ## A flyer hit it: if its blow is ready it strikes back at once.
 func counter_strike(e: Enemy) -> void:
-	if dead or _attack_timer > 0.0 or e.dead:
+	if dead or not _attack_timer.is_ready() or e.dead:
 		return
-	_attack_timer = Config.SUMMON_ATTACK_COOLDOWN
+	_attack_timer.restart(Config.SUMMON_ATTACK_COOLDOWN)
 	_busy_left = Config.SUMMON_REGEN_DELAY
 	_strike(e)
 

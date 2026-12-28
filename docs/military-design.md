@@ -351,6 +351,20 @@ host runs the slows and clients see the burst, as with every burst.
   per unit kind for every tower, or a switch per tower (`Targeting`, docs/advancements-design.md
   §5); barracks sorties keep the default.
 
+### 6b. Attack rate
+
+Everyone who attacks, on either side, does so as often as the data says, at any game speed and
+frame rate. An attack can only come on a frame, so it comes up to a frame late. `Cooldown` takes
+that time off the next wait. Without it every wait would be rounded up to whole frames, and with
+long frames (4x speed, a slow device) fights would slow down against the walking and the waves,
+the fastest attackers most.
+
+- **No catching up:** the late time counts only if the wait ended in that very frame. Whoever
+  stood ready with nobody to attack gets one attack at once and then waits in full.
+- **At most one attack a frame.** A cooldown shorter than a frame is held back by the frame rate.
+- **Only for attacks** (and a summoner's elementals, a warrior's cry): timers that decide when
+  someone looks around or rests may be a frame late.
+
 ## 7. Upgrading
 
 - **Upgrade dialog.** *Upgrade* opens a dialog with one card per option, from the reserve or from a

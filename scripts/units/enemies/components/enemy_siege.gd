@@ -35,7 +35,7 @@ var raid := Raid.UNDECIDED
 var broke_through := ""
 ## When it last stopped breaking in (game.clock; -INF: never), for the log.
 var left_at := -INF
-var _blow_cd := 0.0
+var _blow_cd := Cooldown.new()
 var _scan := 0.0
 var _lurk_rest := 0.0
 
@@ -62,7 +62,7 @@ func tick(delta: float) -> bool:
 	var air := enemy.flies()
 	if enemy.lurker():
 		return _lurk_tick(v, delta)
-	_blow_cd -= delta
+	_blow_cd.tick(delta)
 	_scan -= delta
 	if air:
 		breach = null
@@ -342,11 +342,11 @@ func _at_barrier(v: Village) -> void:
 		if best < Siege.BLOCKED and best + Config.SIEGE_SWITCH_MARGIN * Siege.STEP < now:
 			breach = null
 			return
-	if _blow_cd > 0.0:
+	if not _blow_cd.is_ready():
 		return
 	var cd := enemy.behavior.siege_attack(enemy, breach)
 	if cd > 0.0:
-		_blow_cd = cd
+		_blow_cd.restart(cd)
 
 
 # --- inside the walls (docs/siege-design.md §5.3) ---------------------------------------
@@ -383,11 +383,11 @@ func _raid_tick(v: Village, delta: float, how: String) -> bool:
 	if raid_target.neighbour_tiles().has(here):
 		enemy.stand_still()
 		enemy.face(Vector2(raid_target.tile))
-		_blow_cd -= delta
-		if _blow_cd <= 0.0:
+		_blow_cd.tick(delta)
+		if _blow_cd.is_ready():
 			var cd := enemy.behavior.siege_attack(enemy, raid_target)
 			if cd > 0.0:
-				_blow_cd = cd
+				_blow_cd.restart(cd)
 		return true
 	var stand := _stand_by(raid_target)
 	if stand.x < 0:

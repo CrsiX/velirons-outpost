@@ -60,6 +60,7 @@ func _run() -> void:
 	await _test_effect_dice()
 	await _test_replication()
 	await _test_camp_guards()
+	await _test_attack_rate()
 	_test_path_changes()
 	finish()
 
@@ -81,6 +82,27 @@ func spawn(kind: String, at: Vector2, hp_scale: float = 1.0, walk: bool = false)
 		e.speed = 0.0
 		e.follow(PackedVector2Array([at, at + Vector2(0.001, 0)]))
 	return e
+
+
+## An enemy strikes as often as its cooldown says at any game speed and frame
+## rate (docs/military-design.md §6b).
+func _test_attack_rate() -> void:
+	var h := game.hero
+	h.add_to_group(Groups.MELEE_DEFENDERS)
+	h.hp = 1e6
+	var gob := _still("goblin", h.grid_pos + Vector2(0.4, 0.0))
+	var strikes := func(step: float) -> bool:
+		var before := h.hp
+		gob.behavior.tick(gob, step)
+		return h.hp < before
+	var cooldown := gob.data().attack_cooldown
+	for s in FRAME_STEPS:
+		var every := mean_interval(strikes, s)
+		check(absf(every / cooldown - 1.0) < 0.01, "frames of %.3f s: a goblin's blow every %.4f s (cooldown %.2f)" % [s, every, cooldown])
+	h.remove_from_group(Groups.MELEE_DEFENDERS)
+	h.hp = h.max_hp()
+	kill(gob)
+	await clear_corpses()
 
 
 ## The hero's blow that kills an enemy earns HeroData xp_kill on top of its xp_hit.

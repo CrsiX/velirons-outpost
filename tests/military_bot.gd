@@ -113,7 +113,46 @@ func _run() -> void:
 	await _test_holy()
 	await _test_death_priest()
 	await _test_shield_branches()
+	await _test_attack_rate()
 	finish()
+
+
+# --- attack rate (docs/military-design.md §6b) ---------------------------------------------
+
+## A unit shoots as often as its cooldown says at any game speed and frame rate,
+## and gets no extra shots for the time it had nobody to shoot at.
+func _test_attack_rate() -> void:
+	await clear_enemies()
+	var m: Array = await _manned("swiftbowman")
+	var u: MilitaryUnit = m[0]
+	var tw: Tower = m[1]
+	await require_until(func() -> bool: return u.state == MilitaryUnit.State.STATIONED, 60.0)
+	tw.set_process(false)
+	var effects := game.world.effects
+	var shoots := func(step: float) -> bool:
+		var before := effects.get_child_count()
+		u.behavior.tick(tw, u, step)
+		return effects.get_child_count() > before
+	var cooldown := u.stat(MilitaryData.Stat.COOLDOWN)
+	# Nobody there for a while.
+	for i in 100:
+		shoots.call(0.1)
+	spawn_dummy("orc", _near_tower(tw, 1.0), 10000.0)
+	var step := 0.01
+	var shots: Array[int] = []
+	for i in ceili(cooldown * 2.5 / step):
+		if shoots.call(step):
+			shots.append(i)
+	check(shots.size() == 3 and shots[0] == 0 and absf(shots[1] * step - cooldown) < step * 1.5,
+		"after 10 s with nobody to shoot at: one shot at once, then a full cooldown (at %s x %.2f s)" % [shots, step])
+	for s in FRAME_STEPS:
+		var every := mean_interval(shoots, s)
+		check(absf(every / cooldown - 1.0) < 0.01, "frames of %.3f s: a shot every %.4f s (cooldown %.2f)" % [s, every, cooldown])
+	u.cry.refresh(game.clock, 0.5, 1000.0)
+	var hasted := mean_interval(shoots, FRAME_STEPS[2])
+	check(absf(hasted * 1.5 / cooldown - 1.0) < 0.01, "half as fast again by a war cry: a shot every %.4f s" % hasted)
+	tw.set_process(true)
+	await clear_enemies()
 
 
 # --- config ------------------------------------------------------------------------------
@@ -1110,7 +1149,7 @@ func _test_holy() -> void:
 		check(near_ok and far_ok, "out on a sortie he reveals a ghost within his own %.1f tiles, not beyond" % out_reach)
 	if sortie:
 		var bh := bg.hp
-		pu.walker._strike_cd = 0.0
+		pu.walker._strike_cd = Cooldown.new()
 		pu.walker.take_damage(1.0, bg, Damage.Category.MELEE)
 		check(bg.hp < bh, "hit in melee, it strikes back")
 	bg.take_damage(1e9)

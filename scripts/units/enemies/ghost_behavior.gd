@@ -39,7 +39,7 @@ var _picked := false
 var _roam_left := 0.0
 var _lit := false
 var _scan := 0.0
-var _attack_timer := 0.0
+var _attack_timer := Cooldown.new()
 var _hurt_by: Node = null
 var _goal := Vector2.INF
 var _replan := 0.0
@@ -54,7 +54,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 	var gc := _ghost(enemy)
 	if not _picked:
 		_pick(enemy)
-	_attack_timer -= delta
+	_attack_timer.tick(delta)
 	_scan -= delta
 	if _scan <= 0.0:
 		_scan = gc.light_scan
@@ -250,9 +250,9 @@ func _fight(enemy: Enemy, reach: float) -> bool:
 func _strike(enemy: Enemy, foe: Node) -> void:
 	enemy.face(foe.grid_pos)
 	enemy.stand_still()
-	if _attack_timer > 0.0:
+	if not _attack_timer.is_ready():
 		return
-	_attack_timer = enemy.data().attack_cooldown / enemy.haste()
+	_attack_timer.restart(enemy.data().attack_cooldown / enemy.haste())
 	enemy.swing(foe.grid_pos)
 	enemy.blow(foe, enemy.hit_damage())
 

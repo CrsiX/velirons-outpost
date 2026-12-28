@@ -22,20 +22,20 @@ const BOLT_SCRIPT := preload("res://scripts/units/enemies/spell_bolt.gd")
 
 var attacker: Node = null
 var target: Node = null
-var _cooldown := 0.4
+var _cooldown := Cooldown.new(0.4)
 ## Casts per target, keyed by instance id (targets may be freed meanwhile;
 ## their counts are dropped when she starts on a new one).
 var _casts: Dictionary = {}
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
-	_cooldown -= delta
+	_cooldown.tick(delta)
 	target = _choose_target(enemy)
 	if target == null:
 		return false
 	enemy.face(_target_grid(target))
-	if _cooldown <= 0.0:
-		_cooldown = _witch(enemy).spell_cooldown
+	if _cooldown.is_ready():
+		_cooldown.restart(_witch(enemy).spell_cooldown)
 		var bolt: SpellBolt = BOLT_SCRIPT.new()
 		enemy.game.world.effects.add_child(bolt)
 		bolt.launch(enemy, target)

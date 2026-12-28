@@ -100,7 +100,7 @@ var _flags: Dictionary[StringName, bool] = {}
 var _effect_items: Dictionary[StringName, ItemData] = {}
 ## Her weapon's attack (weapon_attack).
 var _weapon_attack: AttackData = null
-var _attack_timer := 0.0
+var _attack_timer := Cooldown.new()
 var _think_timer := 0.0
 ## Where her target stood when she planned her chase path (_fight plans
 ## again once it has moved well away from there).
@@ -609,8 +609,8 @@ func _fight(delta: float) -> void:
 	if dist <= reach_to(target):
 		_set_moving(false)
 		face(target.grid_pos)
-		if _attack_timer <= 0.0:
-			_attack_timer = attack_cooldown()
+		if _attack_timer.is_ready():
+			_attack_timer.restart(attack_cooldown())
 			_strike(target)
 	else:
 		# A new path only when the old one is walked, the target is another,
@@ -880,9 +880,9 @@ func _chase() -> void:
 
 ## A flyer hit her: if her blow is ready she strikes back at once.
 func counter_strike(e: Enemy) -> void:
-	if dead or _attack_timer > 0.0 or e.dead or not e.hurt_by(weapon_category()):
+	if dead or not _attack_timer.is_ready() or e.dead or not e.hurt_by(weapon_category()):
 		return
-	_attack_timer = attack_cooldown()
+	_attack_timer.restart(attack_cooldown())
 	_strike(e)
 
 
@@ -906,7 +906,7 @@ func blow_rate() -> float:
 
 ## Seconds (at blow_rate) until her blow is ready again; 0 or less: ready.
 func blow_in() -> float:
-	return _attack_timer
+	return _attack_timer.left
 
 
 ## Her next blow will land on her target as soon as it is ready: she has one
@@ -965,7 +965,7 @@ func _process(delta: float) -> void:
 	if not dead and not game.is_client:
 		# Her blow's cooldown runs in every mode, also while she flees, and no
 		# mode change resets it: switching modes never gives her an extra blow.
-		_attack_timer -= delta * blow_rate()
+		_attack_timer.tick(delta * blow_rate())
 		_tick_net(delta)
 		if is_instance_valid(held_by) and not held_by.dead:
 			# An octopus's arm holds her: she fights it, whatever her mode, even fleeing.

@@ -70,6 +70,8 @@ var _search_at := ""
 var _trail := PackedVector2Array()
 var _replan := 0.0
 var _goal := ""
+## Each one's Cooldown until the next blow at the abbey's seal. Untyped, since a
+## typed one refuses a freed soldier (_drop_fallen).
 var _hit_cd := {}
 var _relic_spr: Sprite2D
 ## Lysa is inside the walls, on her way to the church (the siege leaves her alone).
@@ -275,13 +277,15 @@ func _tick_break(delta: float) -> void:
 	for e: Enemy in [leader] + members:
 		if not is_instance_valid(e) or e.dead or e.grid_pos.distance_to(Vector2(abbey.tile)) > AT_ABBEY + 0.6:
 			continue
-		var cd := float(_hit_cd.get(e, 0.0)) - delta
-		if cd <= 0.0:
-			cd = e.data().attack_cooldown / e.haste()
+		if not _hit_cd.has(e):
+			_hit_cd[e] = Cooldown.new()
+		var cd: Cooldown = _hit_cd[e]
+		cd.tick(delta)
+		if cd.is_ready():
+			cd.restart(e.data().attack_cooldown / e.haste())
 			e.swing(Vector2(abbey.tile))
 			abbey.seal_hp = maxf(0.0, abbey.seal_hp - e.hit_damage() * SEAL_SHARE)
 			abbey.queue_redraw()
-		_hit_cd[e] = cd
 	if abbey.seal_hp <= 0.0:
 		abbey.sealed = false
 		abbey.refresh()

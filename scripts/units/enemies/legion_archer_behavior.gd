@@ -9,13 +9,13 @@ extends EnemyBehavior
 
 const ARROW_SCRIPT := preload("res://scripts/units/enemies/enemy_arrow.gd")
 
-var _cooldown := 0.3
+var _cooldown := Cooldown.new(0.3)
 var _scan := 0.0
 var _target: Node = null
 
 
 func tick(enemy: Enemy, delta: float) -> bool:
-	_cooldown -= delta
+	_cooldown.tick(delta)
 	_scan -= delta
 	var reach := _archer(enemy).shoot_range
 	if _scan <= 0.0:
@@ -25,8 +25,8 @@ func tick(enemy: Enemy, delta: float) -> bool:
 		_target = null
 		return false
 	enemy.face(_target.grid_pos)
-	if _cooldown <= 0.0:
-		_cooldown = enemy.data().attack_cooldown / enemy.haste()
+	if _cooldown.is_ready():
+		_cooldown.restart(enemy.data().attack_cooldown / enemy.haste())
 		_shoot(enemy, _target, enemy.hit_damage())
 		enemy.game.log_for(_target, EventLog.Level.DEBUG, "%s shoots at %s" % [enemy.label(), enemy.game.who(_target)])
 	return true
