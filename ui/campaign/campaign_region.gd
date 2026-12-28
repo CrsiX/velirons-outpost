@@ -7,6 +7,9 @@ extends Label
 var at := Vector2.ZERO
 var font_size := 0
 
+## The font size it is shaped at now (0: not yet placed).
+var _shaped_size := 0
+
 
 func set_data(region: Dictionary) -> void:
 	text = str(region["text"])
@@ -14,8 +17,13 @@ func set_data(region: Dictionary) -> void:
 	font_size = int(region["size"])
 
 
-## Sized and placed for `map`'s view.
+## Sized and placed for `map`'s view. The text is shaped again only when the zoom reaches another
+## whole font size, so a drag just moves it; scaling the label instead would blur it.
 func place(map: CampaignMap) -> void:
-	add_theme_font_size_override("font_size", maxi(10, roundi(float(font_size) * map.zoom)))
-	reset_size()
+	var wanted := maxi(10, roundi(float(font_size) * map.zoom))
+	if wanted != _shaped_size:
+		_shaped_size = wanted
+		add_theme_font_size_override("font_size", wanted)
+		# reset_size() would still use the old font's size here.
+		size = get_minimum_size()
 	position = map.to_screen(at * Campaign.map_size()) - size / 2.0

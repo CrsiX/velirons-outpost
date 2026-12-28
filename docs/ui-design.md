@@ -126,7 +126,8 @@ orientation and the window's height.
     lacks simply has no pin, so a slip in hand-edited data never turns into a script error in the
     menu. The places and the road graph are worked out once with it.
   - *The picture has no writing.* Region names are labels laid over it (`Campaign.REGIONS`), so they
-    stay sharp at any zoom and can be translated.
+    stay sharp at any zoom and can be translated. A name is set in the font size the zoom asks for,
+    not scaled (that blurs it), and shaped again only when that size changes, so a drag only moves it.
   - *The view* always covers the screen, so no edge ever shows. Choosing a place glides the map to
     it, a drag pans it (by position differences, as the game's camera), a tap on the map rolls the
     scroll up, and a turned or resized screen keeps the chosen place in view.

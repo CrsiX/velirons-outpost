@@ -686,10 +686,28 @@ func _title() -> void:
 	check(cm.card_open() and cm.selected == 3, "the card opens on the next to play (3)")
 	check(cm.scroll.rows.has(1) and cm.scroll.rows[1].icon == Art.tex("icon_check") and cm.scroll.rows[3].icon == null and not cm.scroll.play_button.disabled, "its place's scenarios: completed ones carry a check")
 	check(Campaign.places().keys().all(func(id: String) -> bool: return not cm.unknown(id)), "a debug build: every place shown")
+	var names := cm.find_children("*", "CampaignRegion", true, false)
+	var centred := func(l: CampaignRegion) -> bool:
+		var middle := l.position + l.size / 2.0
+		var spot := cm.to_screen(l.at * Campaign.map_size())
+		return middle.distance_to(spot) < 0.1 and l.size.distance_to(l.get_minimum_size()) < 0.1
+	var placed := func(at_zoom: float) -> bool:
+		cm.zoom = at_zoom
+		for l: CampaignRegion in names:
+			l.place(cm)
+		return names.all(centred)
+	var glided := cm.zoom
+	check(placed.call(glided * 2.0) and placed.call(glided), "the region names fit their text at once at either zoom")
+	var reshaped := [0]
+	for l: CampaignRegion in names:
+		l.theme_changed.connect(func() -> void: reshaped[0] += 1)
 	var before := cm.center
 	for ev: InputEvent in [_mouse(true, Vector2(500, 400)), _motion(Vector2(560, 430)), _motion(Vector2(620, 460)), _mouse(false, Vector2(620, 460))]:
 		cm.map_rect.gui_input.emit(ev)
 	check(cm.center != before and cm.card_open(), "dragging the map pans it (the scroll stays)")
+	check(
+			names.size() == Campaign.REGIONS.size() and names.all(centred) and reshaped[0] == 0,
+			"the region names move with it, centred on their spots, not shaped again (%d times)" % reshaped[0])
 	cm.map_rect.gui_input.emit(_mouse(true, Vector2(500, 400)))
 	cm.map_rect.gui_input.emit(_mouse(false, Vector2(502, 401)))
 	check(not cm.card_open(), "a tap on the map rolls the scroll up")
