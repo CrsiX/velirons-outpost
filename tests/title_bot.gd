@@ -83,7 +83,21 @@ func _run() -> void:
 	await frames(2)
 	check(Engine.time_scale == 1.0 and not Sfx.muted, "leaving the title screen: normal speed and sound again")
 	await _start_screen()
+	_one_start()
 	finish()
+
+
+## Asked twice in one frame, the start screen changes to the game once; called
+## off before the next frame, not at all.
+func _one_start() -> void:
+	var waiting := get_tree().process_frame.get_connections().size()
+	Loading.start_game(true)
+	Loading.start_game(true)
+	var now := get_tree().process_frame.get_connections().size()
+	check(now == waiting + 1, "two starts in one frame: one scene change waits")
+	Loading.cancel()
+	now = get_tree().process_frame.get_connections().size()
+	check(now == waiting, "a start called off at once: no scene change waits")
 
 
 ## The start screen (docs/ui-design.md §2a): free play's game is made under

@@ -38,11 +38,12 @@ func begin(bar: bool) -> void:
 
 
 ## Black at once, then the game from the next frame on (so the black is drawn
-## before the scene loads).
+## before the scene loads). Asked again before that frame, it is still one start;
+## cancel() calls it off.
 func start_game(bar: bool) -> void:
 	begin(bar)
-	var tree := get_tree()
-	tree.process_frame.connect(func() -> void: SceneRouter.to_game(tree), CONNECT_ONE_SHOT)
+	if not get_tree().process_frame.is_connected(_on_tree_process_frame):
+		get_tree().process_frame.connect(_on_tree_process_frame, CONNECT_ONE_SHOT)
 
 
 ## The bar's share (0..1); it never goes back.
@@ -78,6 +79,8 @@ func finish() -> void:
 func cancel() -> void:
 	if _fade:
 		_fade.kill()
+	if get_tree().process_frame.is_connected(_on_tree_process_frame):
+		get_tree().process_frame.disconnect(_on_tree_process_frame)
 	active = false
 	_hide()
 
@@ -96,3 +99,7 @@ func _hide() -> void:
 func _input(event: InputEvent) -> void:
 	if visible and (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch):
 		get_viewport().set_input_as_handled()
+
+
+func _on_tree_process_frame() -> void:
+	SceneRouter.to_game(get_tree())
