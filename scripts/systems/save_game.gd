@@ -16,7 +16,6 @@ const MAGIC := "VOSV"
 const EXT := "vsave"
 const AUTO_PREFIX := "auto-"
 const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
-const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
 const CORPSE_SCRIPT := preload("res://scripts/units/corpse.gd")
 const CARAVAN_SCRIPT := preload("res://scripts/units/caravan.gd")
 const TRADE_CARAVAN_SCRIPT := preload("res://scripts/units/trade_caravan.gd")

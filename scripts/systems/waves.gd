@@ -15,8 +15,6 @@ signal wave_started(n: int)
 ## Emitted when the last enemy of wave `n` is gone.
 signal wave_finished(n: int)
 
-const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
-
 var game: Game
 var wave := 0
 ## Countdown to the next wave; negative while a wave is running.
@@ -667,8 +665,7 @@ func _spawn(spec: Dictionary) -> Enemy:
 		# Single player: the nearest gate, as ever. Co-op: the target village's gates.
 		var field := target.id if coop and game.world.pathing.enemy_distance(spec["spawn"], target.id, amph) < Pathing.UNREACHABLE else -1
 		route = game.world.pathing.enemy_route(spec["spawn"], _rng, field, amph)
-	var g: Enemy = ENEMY_SCRIPT.new()
-	g.setup(game, route, spec["hp_scale"], kind)
+	var g := Enemy.create(game, route, spec["hp_scale"], kind)
 	if spec.has("name") or spec.has("art"):
 		g.set_identity(str(spec.get("name", "")), str(spec.get("art", "")))
 	if spec.has("hp_x"):  # (a scenario's boss)
@@ -702,13 +699,11 @@ func _spawn(spec: Dictionary) -> Enemy:
 
 
 func _add(g: Enemy, target: Village) -> void:
-	g.uid = game.next_id(g.kind)
-	g.nid = game.register(g)
 	g.target_village = target
 	g.killed.connect(_on_enemy_killed)
 	g.reached_gate.connect(_on_enemy_reached_gate)
 	g.vanished.connect(func(e: Enemy) -> void: _enemy_gone(e))
-	game.world.objects.add_child(g)
+	g.enter_map()
 	_alive += 1
 
 
@@ -870,8 +865,7 @@ func _walker(kind: StringName, pos: Vector2, hp_scale: float, target: Village) -
 	var road := tile if amph and game.map.is_wet(tile) else pathing.nearest_road(tile)
 	var field := target.id if game.villages.size() > 1 and pathing.enemy_distance(road, target.id, amph) < Pathing.UNREACHABLE else -1
 	var route := pathing.enemy_route(road, _rng, field, amph)
-	var g: Enemy = ENEMY_SCRIPT.new()
-	g.setup(game, route, hp_scale, kind)
+	var g := Enemy.create(game, route, hp_scale, kind)
 	var pts := PackedVector2Array([pos])
 	pts.append_array(g.path)
 	g.set_grid_pos(pos)
@@ -895,8 +889,7 @@ func lay_eggs(m: Enemy) -> Array[Enemy]:
 		var pos := m.grid_pos + Vector2(cos(a), sin(a)) * spec.lay_spread * _rng.randf_range(0.5, 1.0)
 		if not game.world.pathing.is_walkable(Vector2i(pos.round())):
 			pos = m.grid_pos + Vector2(cos(a), sin(a)) * 0.15
-		var e: Enemy = ENEMY_SCRIPT.new()
-		e.setup(game, [Vector2i(pos.round())] as Array[Vector2i], m.hp_scale, kind)
+		var e := Enemy.create(game, [Vector2i(pos.round())] as Array[Vector2i], m.hp_scale, kind)
 		e.set_grid_pos(pos)
 		e.follow(PackedVector2Array([pos]))
 		e.wave = m.wave
@@ -999,8 +992,7 @@ func _split(g: Enemy) -> void:
 	var n := sd.split_count
 	var names := PackedStringArray()
 	for i in n:
-		var c: Enemy = ENEMY_SCRIPT.new()
-		c.setup(game, [g.current_tile()] as Array[Vector2i], g.hp_scale, into)
+		var c := Enemy.create(game, [g.current_tile()] as Array[Vector2i], g.hp_scale, into)
 		c.wave = g.wave
 		c.look.set_color(g.look.color)
 		var start := g.grid_pos + side * 0.25 * (float(i) - (n - 1) / 2.0) * 2.0

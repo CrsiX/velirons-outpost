@@ -6,7 +6,6 @@ extends MapObject
 ## panel has "Attack with the hero". Killed monsters stay dead and hurt ones
 ## don't heal, so a failed attack isn't wasted.
 
-const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
 const CAMP_BEHAVIOR := preload("res://scripts/units/enemies/camp_behavior.gd")
 
 var monsters: Array[Enemy] = []
@@ -63,15 +62,12 @@ func add_guard(kind: StringName, hp_scale: float) -> Enemy:
 			if t != tile and game.world.pathing.is_walkable(t):
 				spots.append(t)
 	var home: Vector2i = spots[monsters.size() % spots.size()] if not spots.is_empty() else tile
-	var e: Enemy = ENEMY_SCRIPT.new()
 	var route: Array[Vector2i] = [home]
-	e.setup(game, route, hp_scale, kind)
+	var e := Enemy.create(game, route, hp_scale, kind)
 	e.behavior = CAMP_BEHAVIOR.new()
 	(e.behavior as CampBehavior).setup(self, Vector2(home))
-	e.uid = game.next_id(e.kind)
-	e.nid = game.register(e)
 	e.killed.connect(_on_killed)
-	game.world.objects.add_child(e)
+	e.enter_map()
 	monsters.append(e)
 	left = monsters.size()
 	return e
@@ -81,21 +77,17 @@ func add_guard(kind: StringName, hp_scale: float) -> Enemy:
 ## (SaveGame: kind, HP, position, home spot, ids).
 func restore_guard(d: Dictionary) -> void:
 	var home: Vector2 = d["home"]
-	var e: Enemy = ENEMY_SCRIPT.new()
 	var route: Array[Vector2i] = [Vector2i(home.round())]
-	e.setup(game, route, float(d["hs"]), str(d["k"]))
+	var e := Enemy.create(game, route, float(d["hs"]), str(d["k"]))
 	e.look.set_color(str(d.get("c", "")))
 	e.wave = int(d["w"])
 	e.hp = clampf(float(d["hp"]), 1.0, e.max_hp)
 	e.set_grid_pos(d["pos"])
 	e.behavior = CAMP_BEHAVIOR.new()
 	(e.behavior as CampBehavior).setup(self, home)
-	e.uid = int(d["u"])
-	e.nid = int(d["n"])
 	ItemDrops.give(e, StringName(str(d.get("it", ""))))
-	game.register_as(e, e.nid)
 	e.killed.connect(_on_killed)
-	game.world.objects.add_child(e)
+	e.enter_map_as(int(d["u"]), int(d["n"]))
 	monsters.append(e)
 	left = monsters.size()
 

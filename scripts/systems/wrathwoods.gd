@@ -6,7 +6,6 @@ extends Node
 ## a log of living wood), and what a save keeps of them. The fight itself is
 ## WrathwoodBehavior. Wrathwoods count for no wave (Enemy.wild).
 
-const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
 const KIND := &"wrathwood"
 ## How high above it the kill gold rises (a tree is tall).
 const TEXT_RISE := 60.0
@@ -86,7 +85,7 @@ func wake(t: Vector2i, v: Village, f: Forester = null) -> Enemy:
 	game.world.remove_tree(t, false)
 	var e := _make(v, Vector2(t), pow(Config.WAVE_HP_GROWTH, maxi(game.waves.wave, 1) - 1))
 	(e.behavior as WrathwoodBehavior).start(e, t, art, f, f.camp if f and is_instance_valid(f.camp) else null)
-	_register(e)
+	e.enter_map()
 	v.events.add(EventLog.Level.IMPORTANT, "%s woke up as a wrathwood!%s" % [what.capitalize(), " It is after %s." % f.label() if f else ""])
 	v.sound("hit")
 	return e
@@ -108,18 +107,13 @@ func debug_wake(v: Village) -> Enemy:
 
 
 func _make(v: Village, pos: Vector2, hp_scale: float) -> Enemy:
-	var e: Enemy = ENEMY_SCRIPT.new()
-	e.setup(game, [Vector2i(pos.round())] as Array[Vector2i], hp_scale, KIND)
+	var e := Enemy.create(game, [Vector2i(pos.round())] as Array[Vector2i], hp_scale, KIND)
 	e.set_grid_pos(pos)
 	e.path = PackedVector2Array()
 	e.wave = maxi(game.waves.wave, 1)
 	e.target_village = v
 	e.killed.connect(_on_killed)
 	return e
-
-
-func _add(e: Enemy) -> void:
-	game.world.objects.add_child(e)
 
 
 ## Killed: gold to the killer's village (to nobody if no village killed it), a
@@ -168,9 +162,6 @@ func load_state(d: Dictionary) -> void:
 		var e := _make(game.villages[vid], t["pos"], float(t["hs"]))
 		e.wave = int(t["w"])
 		e.hp = clampf(float(t["hp"]), 1.0, e.max_hp)
-		e.uid = int(t["u"])
-		e.nid = int(t["n"])
-		game.register_as(e, e.nid)
 		var b := e.behavior as WrathwoodBehavior
 		b.start(e, t["home"], str(t["art"]), game.entity(int(t["f"])) as Civilian, game.entity(int(t["c"])) as Building)
 		b.state = int(t["st"]) as WrathwoodBehavior.State
@@ -181,11 +172,4 @@ func load_state(d: Dictionary) -> void:
 			e.fx.erase(Enemy.FX_WAKE)
 		if b.state == WrathwoodBehavior.State.WANDER:
 			b.wander_from(e.grid_pos)
-		_add(e)
-
-
-## Adds a wrathwood made by _make for good (registered, on the map).
-func _register(e: Enemy) -> void:
-	e.uid = game.next_id(KIND)
-	e.nid = game.register(e)
-	_add(e)
+		e.enter_map_as(int(t["u"]), int(t["n"]))

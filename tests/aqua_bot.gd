@@ -650,9 +650,20 @@ func _test_octopus() -> void:
 	# Hurt badly in a short time it dives and lets go.
 	var d := outside(Vector2(shore))
 	await wait_until(func() -> bool: return is_instance_valid(d.held_by), 10.0)
+	var ended: Array[String] = []
+	var slot: OctopusBehavior.ArmSlot = null
+	for x in ob.arms:
+		if is_instance_valid(x.node) and x.node == d.held_by:
+			slot = x
+			x.node.killed.connect(func(_e: Enemy) -> void: ended.append("killed"))
+			x.node.vanished.connect(func(_e: Enemy) -> void: ended.append("vanished"))
 	oc.take_damage(oc.max_hp * 0.2, null, Damage.Category.PROJECTILE)
 	await frames(2)
 	check(oc.water.state != EnemyWater.Dive.UP and d.held_by == null, "losing 15 %% of its HP fast it dives, and every arm lets go")
+	check(
+			slot != null and slot.state == OctopusBehavior.Arm.IDLE and slot.hp > 0.0 and ended.is_empty(),
+			"an arm that lets go is drawn back, neither lost nor counted as killed or vanished (%s)" % str(ended),
+	)
 	home(d)
 	kill(oc)
 	await frames(2)

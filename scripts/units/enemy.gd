@@ -157,6 +157,15 @@ var hurt_at := -INF
 var _data: EnemyData = null
 
 
+## A new enemy of `p_kind`, set up (see setup) but not on the map yet: whoever
+## makes it gives it what is its own (wave, village, signals, ...), then calls
+## enter_map. Every enemy of the game is made here.
+static func create(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: StringName) -> Enemy:
+	var e := Enemy.new()
+	e.setup(p_game, route, p_hp_scale, p_kind)
+	return e
+
+
 func _init() -> void:
 	look = EnemyLook.new(self)
 
@@ -341,6 +350,22 @@ func setup(p_game: Game, route: Array[Vector2i], p_hp_scale: float, p_kind: Stri
 		add_child(legion)
 	add_to_group(Groups.ENEMIES)
 	_update_visibility()
+
+
+## Onto the map as a new enemy: numbered within its kind, registered with the
+## game and added to the world.
+func enter_map() -> void:
+	uid = game.next_id(kind)
+	nid = game.register(self)
+	game.world.objects.add_child(self)
+
+
+## Onto the map with the ids it already has (a loaded game, or the co-op host's).
+func enter_map_as(p_uid: int, p_nid: int) -> void:
+	uid = p_uid
+	nid = p_nid
+	game.register_as(self, nid)
+	game.world.objects.add_child(self)
 
 
 ## Co-op: turns towards `v` (its target fell), along the roads from where it
@@ -880,6 +905,16 @@ func vanish() -> void:
 	tw.tween_property(self, "modulate:a", 0.0, 0.5)
 	tw.tween_property(self, "scale", Vector2(0.6, 0.6), 0.5)
 	tw.chain().tween_callback(queue_free)
+
+
+## Off the map at once, for one that only stops being out (an octopus's arm
+## drawn back): no reward, and it neither died nor left, so its behavior's
+## on_death is not called and no signal is emitted. One that leaves the fight
+## for good goes through vanish.
+func despawn() -> void:
+	dead = true
+	remove_from_group(Groups.ENEMIES)
+	queue_free()
 
 
 ## A melee blow: a quick lunge towards the foe and back, swaying left and

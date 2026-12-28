@@ -68,7 +68,7 @@ func tick(enemy: Enemy, delta: float) -> bool:
 
 func _start(enemy: Enemy) -> void:
 	_started = true
-	var hp := EnemyData.find(_octo(enemy).arm_kind).scaled_hp() * enemy.hp_scale
+	var hp := _arm_hp(enemy)
 	for i in _octo(enemy).arms:
 		var a := ArmSlot.new()
 		a.hp = hp
@@ -101,7 +101,7 @@ func _tick_arms(enemy: Enemy, delta: float) -> void:
 				a.respawn -= delta
 				if a.respawn <= 0.0:
 					a.state = Arm.IDLE
-					a.hp = EnemyData.find(_octo(enemy).arm_kind).scaled_hp() * enemy.hp_scale
+					a.hp = _arm_hp(enemy)
 					a.cd = 0.0
 					home_village(enemy).events.debug("%s grows its arm back" % enemy.label())
 			Arm.IDLE:
@@ -205,17 +205,14 @@ static func _target_ok(t) -> bool:
 
 
 func _reach(enemy: Enemy, a: ArmSlot, t: Node) -> void:
-	var node: Enemy = load("res://scripts/units/enemy.gd").new()
-	node.setup(enemy.game, [enemy.current_tile()] as Array[Vector2i], enemy.hp_scale, _octo(enemy).arm_kind)
-	node.max_hp = EnemyData.find(_octo(enemy).arm_kind).scaled_hp() * enemy.hp_scale
+	var route: Array[Vector2i] = [enemy.current_tile()]
+	var node := Enemy.create(enemy.game, route, enemy.hp_scale, _octo(enemy).arm_kind)
 	node.hp = a.hp
 	node.wave = enemy.wave
 	node.target_village = enemy.target_village
 	node.set_grid_pos(enemy.grid_pos)
 	(node.behavior as ArmBehavior).octopus = enemy
-	node.uid = enemy.game.next_id(_octo(enemy).arm_kind)
-	node.nid = enemy.game.register(node)
-	enemy.game.world.objects.add_child(node)
+	node.enter_map()
 	a.node = node
 	a.target = t
 	a.tip = enemy.grid_pos
@@ -288,9 +285,7 @@ func _retract(a: ArmSlot, cooldown: float) -> void:
 	if is_instance_valid(a.node):
 		if not a.node.dead:
 			a.hp = a.node.hp
-		a.node.dead = true
-		a.node.remove_from_group(Groups.ENEMIES)
-		a.node.queue_free()
+		a.node.despawn()
 	a.clear(Arm.IDLE)
 	a.cd = cooldown
 	if is_instance_valid(t) and t == focus:
@@ -395,6 +390,11 @@ func on_death(enemy: Enemy) -> void:
 ## Its kind's data.
 static func _octo(e: Enemy) -> OctopusData:
 	return e.data() as OctopusData
+
+
+## An unhurt arm's HP: as Enemy.setup gives it to the arm on the map.
+static func _arm_hp(enemy: Enemy) -> float:
+	return EnemyData.find(_octo(enemy).arm_kind).scaled_hp() * enemy.hp_scale
 
 
 ## One of its arms.

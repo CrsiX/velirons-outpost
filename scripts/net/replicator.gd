@@ -19,7 +19,6 @@ extends Node
 ## simulate (Game.is_client); units glide to their new positions.
 
 const SEND_INTERVAL := 0.1
-const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
 const SOLDIER_SCRIPT := preload("res://scripts/units/soldier.gd")
 const SUMMON_SCRIPT := preload("res://scripts/units/summon.gd")
 const CORPSE_SCRIPT := preload("res://scripts/units/corpse.gd")
@@ -804,15 +803,12 @@ func _spawn(nid: int, type: String, s: Dictionary, st: Dictionary) -> void:
 				cv.population.changed.emit()
 			o = c
 		"e":
-			var e: Enemy = ENEMY_SCRIPT.new()
-			e.setup(game, [Vector2i(Vector2(st["p"]).round())] as Array[Vector2i], 1.0, s["k"])
+			var at: Array[Vector2i] = [Vector2i(Vector2(st["p"]).round())]
+			var e := Enemy.create(game, at, 1.0, s["k"])
 			e.look.set_color(s.get("c", ""))
-			e.uid = s["u"]
 			# -1: a wild one, no village.
 			e.target_village = game.villages[s["v"]] if int(s["v"]) >= 0 else null
-			e.nid = nid
-			game.register_as(e, nid)
-			game.world.objects.add_child(e)
+			e.enter_map_as(s["u"], nid)
 			o = e
 		"s":
 			var u := game.entity(s["n"]) as MilitaryUnit
