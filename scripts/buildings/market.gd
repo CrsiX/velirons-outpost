@@ -888,7 +888,8 @@ func _refund_order(o: Dictionary, why: String) -> void:
 ## co-op, the map's edge spawns otherwise; (-1, -1) if none can be reached.
 func edge_tile() -> Vector2i:
 	var points: Array[Vector2i] = village.home_spawns if game.villages.size() > 1 and not village.home_spawns.is_empty() else game.map.edge_spawns
-	var dist := game.world.pathing.distance_field(work_tile())
+	# A load that waits for its route asks every second: the search is kept until the map's walkability changes.
+	var dist := game.world.pathing.reach_from(work_tile())
 	var best := Vector2i(-1, -1)
 	var best_d := float(Pathing.UNREACHABLE)
 	for p in points:

@@ -334,7 +334,13 @@ func _test_departure_rule() -> void:
 	m.pile["food"] = 0
 	m.pile["materials"] = 0
 	m.packed["food"] = 30
-	var way := game.world.pathing.find_path(m.work_tile(), m.edge_tile())
+	var pathing := game.world.pathing
+	var edge := m.edge_tile()
+	pathing.set_solid(edge, true)
+	check(m.edge_tile() != edge, "the nearest edge tile blocked: the market no longer picks it")
+	pathing.set_solid(edge, false)
+	check(m.edge_tile() == edge, "open again: it does at once")
+	var way := pathing.find_path(m.work_tile(), edge)
 	var e := _foe("goblin", way[way.size() / 2])
 	game.fog.update_surveillance()
 	check(not m.route_clear(way), "a visible enemy on the way: the route isn't clear")
