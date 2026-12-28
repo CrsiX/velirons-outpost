@@ -628,7 +628,11 @@ func _test_octopus() -> void:
 	if is_instance_valid(arm):
 		kill(arm)
 		await frames(2)
-		check(who.held_by == null and ob.arms.any(func(x: Dictionary) -> bool: return x["state"] == OctopusBehavior.Arm.GONE), "cutting the arm frees whoever it held; the arm is gone for a while")
+		var gone := ob.arms.any(func(x: OctopusBehavior.ArmSlot) -> bool: return x.state == OctopusBehavior.Arm.GONE)
+		check(
+				who.held_by == null and gone,
+				"cutting the arm frees whoever it held; the arm is gone for a while",
+		)
 	home(a)
 	home(b)
 	# A grabbed villager dragged under drowns.

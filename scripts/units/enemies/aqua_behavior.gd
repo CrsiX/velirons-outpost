@@ -177,27 +177,39 @@ static func nearest_within(enemy: Enemy, folk: Array[Node], r: float, exclude: D
 	return best
 
 
-## Adds a sample to `samples` ([[clock, hp], ...]) and drops those older than
+## Adds a sample to `samples` and drops those older than
 ## `window` s, so a monster that is never hurt keeps a short log.
-static func log_hp(samples: Array, now: float, window: float, hp: float) -> void:
-	samples.append([now, hp])
+static func log_hp(samples: Array[HpSample], now: float, window: float, hp: float) -> void:
+	samples.append(HpSample.new(now, hp))
 	_trim_log(samples, now, window)
 
 
-## HP lost within the last `window` seconds (from `samples`: [[clock, hp], ...]).
-static func recent_loss(samples: Array, now: float, window: float, hp: float) -> float:
+## HP lost within the last `window` seconds, from `samples`.
+static func recent_loss(samples: Array[HpSample], now: float, window: float, hp: float) -> float:
 	_trim_log(samples, now, window)
 	var top := hp
-	for entry in samples:
-		top = maxf(top, float(entry[1]))
+	for sample in samples:
+		top = maxf(top, sample.hp)
 	return top - hp
 
 
-## Seconds from the oldest sample in `samples` ([[clock, hp], ...]) to `now`; 0 with none.
-static func log_span(samples: Array, now: float) -> float:
-	return 0.0 if samples.is_empty() else now - float(samples[0][0])
+## Seconds from the oldest sample in `samples` to `now`; 0 with none.
+static func log_span(samples: Array[HpSample], now: float) -> float:
+	return 0.0 if samples.is_empty() else now - samples[0].at
 
 
-static func _trim_log(samples: Array, now: float, window: float) -> void:
-	while not samples.is_empty() and float(samples[0][0]) < now - window:
+static func _trim_log(samples: Array[HpSample], now: float, window: float) -> void:
+	while not samples.is_empty() and samples[0].at < now - window:
 		samples.pop_front()
+
+
+## A monster's HP at one moment, for its dive when hurt fast (log_hp).
+class HpSample:
+	extends RefCounted
+	## On the behaviour's own clock.
+	var at: float
+	var hp: float
+
+	func _init(p_at: float, p_hp: float) -> void:
+		at = p_at
+		hp = p_hp

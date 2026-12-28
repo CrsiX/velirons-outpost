@@ -487,7 +487,7 @@ func _describe(n: Node) -> Array:
 				"hp": snappedf(e.hp, 0.5),
 				"mhp": e.max_hp,
 				"lg": thief.loot_gold if thief != null else 0,
-				"lc": thief != null and not thief.loot_cargo.is_empty(),
+				"lc": thief != null and thief.loot_cargo != null,
 				"rz": e.is_raised(),
 				"ud": e.is_undead(),
 				"sh": egg != null and egg.shell,
@@ -945,8 +945,9 @@ func _apply_state(o: Object, st: Dictionary, first: bool = false) -> void:
 		var en := o as Enemy
 		var thief := en.behavior as ThiefBehavior
 		if thief != null:
-			if bool(st.get("lc", false)) == thief.loot_cargo.is_empty():
-				thief.set_cargo(en, {"goods": {}} if st.get("lc", false) else {})
+			if bool(st.get("lc", false)) == (thief.loot_cargo == null):
+				# Only whether it carries one is sent: an empty haul shows the sack.
+				thief.set_cargo(en, TradeCaravan.Haul.new() if st.get("lc", false) else null)
 			if int(st.get("lg", 0)) != thief.loot_gold:
 				thief.set_loot(en, int(st.get("lg", 0)))
 		if st.get("rz", false) and not en.is_raised():

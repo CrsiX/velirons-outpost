@@ -169,14 +169,17 @@ func _destroyed(source) -> void:
 
 
 ## A thief takes the whole cargo (and the buyer of an order gets their gold
-## back); the empty cart drives home unharmed. Returns the salvage the thief
-## carries: {"goods", "market": its id, "merchants": the guild's goods,
-## "item", "price"}.
-func rob(thief: Enemy) -> Dictionary:
+## back); the empty cart drives home unharmed. Returns what the thief carries
+## off, or null with nothing to take.
+func rob(thief: Enemy) -> Haul:
 	if dead or not loaded():
-		return {}
-	var taken := {"goods": cargo.duplicate(), "market": market.nid if is_instance_valid(market) else 0, "merchants": trip == Trip.INCOMING,
-		"item": String(item), "price": item_price}
+		return null
+	var taken := Haul.new()
+	taken.goods = cargo.duplicate()
+	taken.market_id = market.nid if is_instance_valid(market) else 0
+	taken.guild = trip == Trip.INCOMING
+	taken.item = item
+	taken.price = item_price
 	_log_owner(EventLog.Level.IMPORTANT, "%s robbed %s of %s" % [thief.label().capitalize(), label(), _cargo_text()])
 	_debug("robbed at %s by %s (%s%s)" % [str(current_tile()), thief.label(), trip_name(), ", returning" if returning else ""])
 	if trip == Trip.ORDER and buyer != null:
@@ -219,9 +222,14 @@ static func drop_salvage(p_game: Game, at: Vector2i, p_market: Market, goods: Di
 
 ## What salvage `s` holds, for the log: "40 food" or "the longsword".
 static func salvage_text(s: Dictionary) -> String:
-	if str(s.get("item", "")) != "":
-		return "the %s" % Market.item_name(str(s["item"]))
-	return Market._goods_text(s.get("goods", {}))
+	return load_text(s.get("goods", {}), str(s.get("item", "")))
+
+
+## A load for the log: "40 food" or "the longsword" (`p_item`, if it has one).
+static func load_text(goods: Dictionary, p_item: StringName) -> String:
+	if p_item != &"":
+		return "the %s" % Market.item_name(p_item)
+	return Market._goods_text(goods)
 
 
 static func _free_tile(p_game: Game, at: Vector2i) -> Vector2i:
@@ -422,9 +430,7 @@ func _log_owner(level: EventLog.Level, text: String) -> void:
 
 
 func _cargo_text() -> String:
-	if item != &"":
-		return "the %s" % Market.item_name(item)
-	return Market._goods_text(cargo)
+	return load_text(cargo, item)
 
 
 func sight_radius() -> float:
@@ -439,3 +445,21 @@ func _draw() -> void:
 	if dead or hp >= max_hp:
 		return
 	_draw_hp_bar(30.0, -44.0, 4.0, hp / max_hp, Color("3a2a10"), Color("8fd05a"))
+
+
+## A robbed caravan's load, as the thief carries it (ThiefBehavior.loot_cargo).
+class Haul:
+	extends RefCounted
+	## {good: amount}, like `cargo`.
+	var goods: Dictionary = {}
+	## The entity id of the market it came from or was bound for (0: that market is gone).
+	var market_id := 0
+	## The guild's goods, not a village's.
+	var guild := false
+	## An item or relic instead of goods, and its asking price (see `item_price`).
+	var item := &""
+	var price := -1
+
+	## For the log, like salvage_text.
+	func text() -> String:
+		return TradeCaravan.load_text(goods, item)

@@ -935,9 +935,11 @@ func _on_enemy_killed(g: Enemy) -> void:
 			_ghoul_corpse(g, c, v)
 	ItemDrops.drop_carried(game, g, v)
 	# A thief's haul from a trade caravan.
-	if thief != null and not thief.loot_cargo.is_empty():
-		TradeCaravan.drop_salvage(game, g.current_tile(), game.entity(int(thief.loot_cargo["market"])) as Market, thief.loot_cargo["goods"], bool(thief.loot_cargo["merchants"]), str(thief.loot_cargo.get("item", "")), int(thief.loot_cargo.get("price", -1)))
-		thief.loot_cargo = {}
+	if thief != null and thief.loot_cargo != null:
+		var haul := thief.loot_cargo
+		var market := game.entity(haul.market_id) as Market
+		TradeCaravan.drop_salvage(game, g.current_tile(), market, haul.goods, haul.guild, haul.item, haul.price)
+		thief.loot_cargo = null
 	_split(g)
 	_enemy_gone(g)
 

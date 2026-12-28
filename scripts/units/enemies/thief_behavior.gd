@@ -18,9 +18,8 @@ var store: Warehouse = null
 var prey: TradeCaravan = null
 ## Gold it stole; its corpse holds it too.
 var loot_gold := 0
-## A trade caravan's cargo it took (TradeCaravan.rob): {"goods",
-## "market", "merchants": the guild's goods, "item", "price"}; killed, it leaves it as salvage.
-var loot_cargo: Dictionary = {}
+## A trade caravan's cargo it took (TradeCaravan.rob), or null; killed, it leaves it as salvage.
+var loot_cargo: TradeCaravan.Haul = null
 ## The sack its loot shows as (set_loot, set_cargo), a child of the enemy; null until it first has some.
 var sack: Sprite2D
 var _routed := false
@@ -104,14 +103,14 @@ func on_path_end(enemy: Enemy) -> bool:
 		var v := enemy.target_village
 		if v and loot_gold > 0:
 			v.events.info("%s got away with %d gold" % [enemy.label().capitalize(), loot_gold])
-		if not loot_cargo.is_empty():
-			var m := enemy.game.entity(int(loot_cargo["market"])) as Market
+		if loot_cargo != null:
+			var m := enemy.game.entity(loot_cargo.market_id) as Market
 			if m != null:
 				m.village.events.info("%s got away with %s" % [
 					enemy.label().capitalize(),
-					TradeCaravan.salvage_text(loot_cargo),
+					loot_cargo.text(),
 				])
-			loot_cargo = {}
+			loot_cargo = null
 		enemy.vanish()
 		return true
 	if prey != null:
@@ -135,17 +134,17 @@ func on_path_end(enemy: Enemy) -> bool:
 ## A thief with stolen gold: it shows a coin sack.
 func set_loot(enemy: Enemy, gold: int) -> void:
 	loot_gold = gold
-	if (gold > 0 or not loot_cargo.is_empty()) and sack == null:
+	if (gold > 0 or loot_cargo != null) and sack == null:
 		sack = Art.sprite("sack")
 		sack.position = Vector2(8, -22)
 		sack.scale = Vector2.ONE * 0.8
 		enemy.add_child(sack)
 	if sack:
-		sack.visible = gold > 0 or not loot_cargo.is_empty()
+		sack.visible = gold > 0 or loot_cargo != null
 
 
-## A thief with a trade caravan's cargo (TradeCaravan.rob): it shows a sack too.
-func set_cargo(enemy: Enemy, taken: Dictionary) -> void:
+## A thief with a trade caravan's cargo (TradeCaravan.rob; null: none): it shows a sack too.
+func set_cargo(enemy: Enemy, taken: TradeCaravan.Haul) -> void:
 	loot_cargo = taken
 	set_loot(enemy, loot_gold)
 

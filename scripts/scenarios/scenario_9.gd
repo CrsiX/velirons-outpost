@@ -440,8 +440,8 @@ func _poll_rescue(r: ScenarioRunner) -> void:
 func _spare_octopus(oct: Enemy, on: bool) -> void:
 	oct.spared = on
 	for a in (oct.behavior as OctopusBehavior).arms:
-		if is_instance_valid(a["node"]):
-			(a["node"] as Enemy).spared = on
+		if is_instance_valid(a.node):
+			a.node.spared = on
 
 
 ## The priest at the quay: the octopus comes up by the pier and grabs him.

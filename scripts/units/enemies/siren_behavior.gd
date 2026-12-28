@@ -21,7 +21,7 @@ var _hold := false
 var _near_song := false
 var _dive_left := 0.0
 var _clock := 0.0
-var _hp_log: Array = []
+var _hp_log: Array[HpSample] = []
 var _lured: Array[Node] = []
 
 
@@ -106,10 +106,12 @@ func _sing(enemy: Enemy, delta: float, radius: float) -> void:
 		if d > radius or d < 0.6:
 			continue
 		var soldier := u as Soldier
-		var s := Combat.song_at(game, u.grid_pos, soldier == null or soldier.unit.data().blessable)
-		if float(s[0]) <= 0.0 or (s[1] as Dictionary).get("e") != enemy:
-			continue  # (a High Priest shields it, or another siren's song is stronger)
-		var step := (enemy.grid_pos - u.grid_pos).normalized() * _siren(enemy).song_pull * float(s[0]) * delta
+		var song := Combat.song_at(game, u.grid_pos, soldier == null or soldier.unit.data().blessable)
+		# A High Priest shields it, or another siren's song is stronger.
+		if song == null or song.siren_id != enemy.get_instance_id():
+			continue
+		var strength := song.strength_at(u.grid_pos)
+		var step := (enemy.grid_pos - u.grid_pos).normalized() * _siren(enemy).song_pull * strength * delta
 		u.force_move(step, enemy)
 		_lured.append(u)
 

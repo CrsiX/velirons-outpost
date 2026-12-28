@@ -2286,8 +2286,8 @@ func _s9_rescued() -> void:
 	check((octo as Enemy).grid_pos.distance_to(Vector2(quay)) < 7.5 and piers.all(func(q: Vector2i) -> bool: return (octo as Enemy).grid_pos.distance_to(Vector2(q)) >= _s9().OCTOPUS_OFF_PIER - 0.01),
 		"it comes up in the deep water by the harbour, at least %d tiles off the piers" % int(_s9().OCTOPUS_OFF_PIER))
 	await wait(1.0)
-	var busy := ob.arms.filter(func(a: Dictionary) -> bool: return a["state"] != OctopusBehavior.Arm.IDLE and a["state"] != OctopusBehavior.Arm.GONE)
-	check(busy.size() == 1 and busy[0]["target"] == p, "one arm holds him; the others keep still (no towers smashed)")
+	var busy := ob.arms.filter(func(a: OctopusBehavior.ArmSlot) -> bool: return a.is_out())
+	check(busy.size() == 1 and busy[0].target == p, "one arm holds him; the others keep still (no towers smashed)")
 	check(sc.cutscene != null and not sc.mark.has("countdown"), "a scene: the alarm, and no time running yet")
 	var hp0 := p.hp
 	await wait(5.0)  # (the scene left on screen a while, nobody clicking on)
@@ -2317,8 +2317,8 @@ func _s9_rescued() -> void:
 	# Its other arms are free at once (no cooldown): one of them catches him again,
 	# by itself (the bug: it dragged him straight under).
 	for a in ob.arms:
-		if a["state"] == OctopusBehavior.Arm.IDLE:
-			a["cd"] = 0.0
+		if a.state == OctopusBehavior.Arm.IDLE:
+			a.cd = 0.0
 	check(await wait_until(func() -> bool: return is_instance_valid(p.held_by) and p.held_by.get_instance_id() != first_id, 5.0)
 		and ob.hold_left(p) > _s9().RESCUE_HOLD - 2.0, "an arm catches him again on its own: a new %d s (%.0f s)" % [int(_s9().RESCUE_HOLD), ob.hold_left(p)])
 	await wait(3.0)
@@ -2449,8 +2449,7 @@ func _s9_drowned() -> void:
 	await _through_scene()
 	await wait_until(func() -> bool: return sc.mark.has("countdown"), 3.0)
 	for a in (octo.behavior as OctopusBehavior).arms:
-		if a.has("wait"):
-			a["wait"] = 0.0
+		a.wait = 0.0
 	check(await wait_until(func() -> bool: return sc.mark.has("drowned"), 30.0), "nobody cuts him free: he drowns")
 	await wait(0.6)
 	var goal: ObjectiveRow = sc.card.rows.get("rescue")

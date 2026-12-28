@@ -1316,7 +1316,11 @@ func _test_death_priest() -> void:
 	siren.set_process(false)
 	siren.fx[Enemy.FX_SONG] = 4.0
 	await frames(2)
-	check(float(Combat.song_at(game, tw.act_center())[0]) == 0.0 and float(Combat.song_at(game, tw.act_center(), false)[0]) > 0.0 and u.rate(game, tw.act_center()) < 1.0, "the aura doesn't shield it from a siren's song")
+	var at := tw.act_center()
+	check(
+			Combat.song_at(game, at) == null and Combat.song_at(game, at, false) != null and u.rate(game, at) < 1.0,
+			"the aura doesn't shield it from a siren's song",
+	)
 	siren.fx.erase(Enemy.FX_SONG)
 	await clear_enemies()
 	tw.set_process(true)

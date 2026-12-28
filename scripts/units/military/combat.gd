@@ -299,14 +299,13 @@ static func war_cry(game: Game, village: Village, center: Vector2, radius: float
 
 # --- siren songs (docs/aquatic-design.md §6) ---------------------------------------------
 
-## Every singing siren right now: [{"e": the siren, "c": grid centre, "r":
-## radius, "slow", "pull"}], made once per frame.
-static var _songs: Array[Dictionary] = []
+## Every song being sung right now, made once per frame.
+static var _songs: Array[Song] = []
 static var _songs_frame := -1
 static var _songs_game := 0
 
 
-static func songs(game: Game) -> Array[Dictionary]:
+static func songs(game: Game) -> Array[Song]:
 	var frame := Engine.get_process_frames()
 	if frame == _songs_frame and _songs_game == game.get_instance_id():
 		return _songs
@@ -318,31 +317,51 @@ static func songs(game: Game) -> Array[Dictionary]:
 		if e.dead or not e.fx.has(Enemy.FX_SONG):
 			continue
 		var sp := e.data() as SirenData
-		_songs.append({"e": e, "c": e.grid_pos, "r": float(e.fx[Enemy.FX_SONG]), "slow": sp.song_slow if sp else 0.0, "pull": sp.song_pull if sp else 0.0})
+		var song := Song.new()
+		song.siren_id = e.get_instance_id()
+		song.center = e.grid_pos
+		song.radius = float(e.fx[Enemy.FX_SONG])
+		song.slow = sp.song_slow if sp else 0.0
+		_songs.append(song)
 	return _songs
 
 
-## The strongest song over `pos` (grid): [strength 0..1 (1 - d / radius), its
-## song entry]; [0, {}] outside every song or inside a High Priest's aura
-## (which shields no one who isn't `blessable`).
-static func song_at(game: Game, pos: Vector2, blessable := true) -> Array:
+## The strongest song over `pos` (grid), or null outside every song or inside
+## a High Priest's aura (which shields no one who isn't `blessable`).
+static func song_at(game: Game, pos: Vector2, blessable := true) -> Song:
 	var best := 0.0
-	var which := {}
-	for s in songs(game):
-		var k := 1.0 - pos.distance_to(s["c"]) / maxf(s["r"], 0.01)
-		if k > best:
-			best = k
-			which = s
-	if best > 0.0 and blessable and in_holy_aura(game, pos):
-		return [0.0, {}]
-	return [best, which]
+	var strongest: Song = null
+	for song in songs(game):
+		var strength := song.strength_at(pos)
+		if strength > best:
+			best = strength
+			strongest = song
+	if strongest != null and blessable and in_holy_aura(game, pos):
+		return null
+	return strongest
 
 
 ## How fast timers run at `pos` under the strongest song: 1 - slow x strength.
 static func song_rate(game: Game, pos: Vector2, blessable := true) -> float:
 	if not is_instance_valid(game) or game.world == null:
 		return 1.0
-	var s := song_at(game, pos, blessable)
-	if float(s[0]) <= 0.0:
+	var song := song_at(game, pos, blessable)
+	if song == null:
 		return 1.0
-	return maxf(1.0 - float(s[1]["slow"]) * float(s[0]), 0.05)
+	return maxf(1.0 - song.slow * song.strength_at(pos), 0.05)
+
+
+## A siren's song as it is this frame.
+class Song:
+	extends RefCounted
+	## The singing siren's instance id: she may be freed while the song is still listed.
+	var siren_id := 0
+	## Where she is (grid).
+	var center := Vector2.ZERO
+	var radius := 0.0
+	## Her SirenData.song_slow.
+	var slow := 0.0
+
+	## 1 beside her, falling to 0 at the radius and below 0 past it.
+	func strength_at(pos: Vector2) -> float:
+		return 1.0 - pos.distance_to(center) / maxf(radius, 0.01)

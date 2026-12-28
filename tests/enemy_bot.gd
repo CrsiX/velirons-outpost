@@ -2800,16 +2800,24 @@ func _test_replicated_thief(rep: Replicator) -> void:
 	var robber := _client_copy(rep, th)
 	_send(rep, th, th2)
 	for c: Enemy in [robber, th2]:
-		check(_in_step(rep, th, c) and _loot(c).loot_gold == 20 and _loot(c).loot_cargo.is_empty() and _sack_shown(c), "with 20 stolen gold: a sack (%s)" % ("just met" if c == robber else "known before"))
+		check(
+				_in_step(rep, th, c) and _loot(c).loot_gold == 20 and _loot(c).loot_cargo == null and _sack_shown(c),
+				"with 20 stolen gold: a sack (%s)" % ("just met" if c == robber else "known before"),
+		)
 	tb.set_loot(th, 0)
 	_send(rep, th, th2)
 	check(_in_step(rep, th, th2) and _loot(th2).loot_gold == 0 and not _sack_shown(th2), "the gold gone: no sack")
-	tb.set_cargo(th, {"goods": {"food": 5}, "market": 0, "merchants": false})
+	var haul := TradeCaravan.Haul.new()
+	haul.goods = {"food": 5}
+	tb.set_cargo(th, haul)
 	_send(rep, th, th2)
-	check(_in_step(rep, th, th2) and not _loot(th2).loot_cargo.is_empty() and _loot(th2).loot_gold == 0 and _sack_shown(th2), "with a caravan's cargo: a sack too")
-	tb.set_cargo(th, {})
+	check(
+			_in_step(rep, th, th2) and _loot(th2).loot_cargo != null and _loot(th2).loot_gold == 0 and _sack_shown(th2),
+			"with a caravan's cargo: a sack too",
+	)
+	tb.set_cargo(th, null)
 	_send(rep, th, th2)
-	check(_in_step(rep, th, th2) and _loot(th2).loot_cargo.is_empty() and not _sack_shown(th2), "the cargo gone: no sack")
+	check(_in_step(rep, th, th2) and _loot(th2).loot_cargo == null and not _sack_shown(th2), "the cargo gone: no sack")
 
 
 ## A spider egg's shell (its EggBehavior).
