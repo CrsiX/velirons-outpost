@@ -47,7 +47,7 @@ func setup(p_game: Game, p_unit: MilitaryUnit, from: Vector2i) -> void:
 	_init_sprite("unit_" + unit.kind)
 	UnitFx.show_unit(sprite, unit.kind)
 	UnitFx.add_halo(sprite, game, func() -> Vector2: return grid_pos if unit.data().blessable else Vector2.INF)
-	UnitFx.add_cry_mark(sprite, game, func() -> Object: return unit)
+	UnitFx.add_cry_mark(sprite, game, func() -> Haste: return unit.cry)
 	UnitFx.add_hunger_mark(sprite, game, func() -> MilitaryUnit: return unit)
 	set_grid_pos(Vector2(from))
 	add_to_group(Groups.OBSERVERS)
@@ -58,9 +58,6 @@ func setup(p_game: Game, p_unit: MilitaryUnit, from: Vector2i) -> void:
 ## Its unit's village (for surveillance, gold for kills, the log).
 var village: Village:
 	get: return unit.village if unit else null
-
-var dead: bool:
-	get: return unit == null or unit.is_downed() or is_queued_for_deletion()
 
 
 func label() -> String:
@@ -323,6 +320,10 @@ func _walk_factor() -> float:
 
 
 # --- taking hits ---------------------------------------------------------------------------
+
+func _is_dead() -> bool:
+	return unit == null or unit.is_downed() or is_queued_for_deletion()
+
 
 func take_damage(amount: float, source = null, category := Damage.Category.PURE) -> void:
 	if dead:

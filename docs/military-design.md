@@ -172,7 +172,7 @@ branch price. Their level 1 is above the shield bearer's level 3 (the rule in §
   interval is divided by it. That is attacks (ranged, melee, holy), summoning, healing, the High
   Priest's counter-strike, the hero's sword and the elementals' blows. Moving speed doesn't
   change.
-- **Strict refresh, no stacking** (`Combat.war_cry`): a unit holds one haste. A cry at least as
+- **Strict refresh, no stacking** (`Haste.refresh`): a unit holds one haste. A cry at least as
   strong as the one it has refills it (the stronger value, the later end); a weaker cry counts
   only once the stronger one has run out. So two warriors shouting in turns keep it up, but never
   above one cry; stacking would make several warriors an exploit.

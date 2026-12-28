@@ -89,7 +89,7 @@ func _pick_task() -> bool:
 	if not w.head_out(best.visit_tile(v)):
 		return false
 	obj = best
-	obj.set("claimed_by", w)
+	obj.claimed_by = w
 	task = Task.TO_OBJECT
 	target = Vector2i(-1, -1)  # (not exploring meanwhile)
 	state = State.RESTING
@@ -238,8 +238,8 @@ func _prune_blocked_sites() -> void:
 ## Lets go of the site she heads for or works at; loot she carries is kept
 ## (a camp order: she carries it home once the camp is done).
 func _drop_task() -> void:
-	if is_instance_valid(obj) and obj.get("claimed_by") == w:
-		obj.set("claimed_by", null)
+	if is_instance_valid(obj) and obj.claimed_by == w:
+		obj.claimed_by = null
 	obj = null
 	if task != Task.CARRYING:
 		task = Task.NONE

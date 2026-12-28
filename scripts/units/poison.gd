@@ -45,7 +45,7 @@ static func total(first: float, p_decay: float, p_cutoff: float) -> float:
 
 
 ## The dose on `u`, or null.
-static func of(u: Node) -> Poison:
+static func of(u: Unit) -> Poison:
 	if not is_instance_valid(u):
 		return null
 	for c in u.get_children():
@@ -55,8 +55,8 @@ static func of(u: Node) -> Poison:
 
 
 ## Can `u` take poison at all? (The undead, the raised and the unnatural can't.)
-static func can_poison(u: Node) -> bool:
-	if not is_instance_valid(u) or u.get("dead"):
+static func can_poison(u: Unit) -> bool:
+	if not is_instance_valid(u) or u.dead:
 		return false
 	if u is Enemy:
 		return (u as Enemy).hurt_by(Damage.Category.POISON)
@@ -65,7 +65,7 @@ static func can_poison(u: Node) -> bool:
 
 ## `source` poisons `u` with a first tick of `first`: a new dose, or one that
 ## replaces the running dose if it deals more in total than that one has left.
-static func give(u: Node, first: float, source: Node) -> void:
+static func give(u: Unit, first: float, source: Node) -> void:
 	if first <= 0.0 or not can_poison(u):
 		return
 	var p := params((source as Enemy).data() if source is Enemy else null)
@@ -85,7 +85,7 @@ static func give(u: Node, first: float, source: Node) -> void:
 
 
 ## A co-op client's look: bubbles on `u` while its host says it is poisoned.
-static func show_on(u: Node, on: bool) -> void:
+static func show_on(u: Unit, on: bool) -> void:
 	var cur := of(u)
 	if on and cur == null:
 		cur = Poison.new()
@@ -96,7 +96,7 @@ static func show_on(u: Node, on: bool) -> void:
 
 
 ## For a save: the dose on `u` ({} for none).
-static func capture(u: Node) -> Dictionary:
+static func capture(u: Unit) -> Dictionary:
 	var cur := of(u)
 	if cur == null or cur.look_only:
 		return {}
@@ -104,7 +104,7 @@ static func capture(u: Node) -> Dictionary:
 
 
 ## From a save: puts the dose `d` (from capture) back on `u`, without a tick.
-static func restore(u: Node, d: Dictionary) -> void:
+static func restore(u: Unit, d: Dictionary) -> void:
 	if d.is_empty() or not can_poison(u):
 		return
 	var cur := Poison.new()
@@ -128,8 +128,8 @@ func _process(delta: float) -> void:
 
 ## One tick: a poison hit on the unit, then the next one is weaker.
 func _tick() -> void:
-	var u := get_parent()
-	if not is_instance_valid(u) or u.get("dead") or dose < cutoff:
+	var u := get_parent() as Unit
+	if not is_instance_valid(u) or u.dead or dose < cutoff:
 		queue_free()
 		return
 	var hit := dose

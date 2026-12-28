@@ -391,7 +391,11 @@ func _test_downing() -> void:
 			hurt.append(mark.hp)
 			lands.call(t, at)
 			hurt.append(mark.hp)
-	walker.take_damage(1e9)
+	var body: Unit = walker
+	Poison.give(body, 1.0, null)
+	check(not body.dead and Poison.of(body) != null, "a soldier on his way can be poisoned")
+	body.take_damage(1e9)
+	check(body.dead and not Poison.can_poison(body), "downed, he counts as dead: no more poison")
 	check(ar.is_downed() and not ar.revive_at_post and ar.post == null and tower.incoming == null, "downed on the way: the tower is free again")
 	await wait_until(when_gone(walker), 2.0)
 	var in_flight := is_instance_valid(arrow)
@@ -1148,13 +1152,13 @@ func _test_death_priest() -> void:
 	var big := spawn_dummy("orc", _near_tower(tw, 1.4), 900.0)
 	_nearly_there(big)
 	check(MilitaryBehavior.enemies_near(tw, tw.act_range(), u)[0] == big, "a second orc, nearer the village, would be its pick now")
-	u.cry_bonus = 1.0
-	u.cry_until = game.clock + 1000.0
+	u.cry.bonus = 1.0
+	u.cry.until = game.clock + 1000.0
 	_drive(tw, u, 12.0)
 	h0 = orc.hp
 	_drive(tw, u, 1.0)
 	check(ray.target == orc and ray.step(u) == d.steps and absf(h0 - orc.hp - 110.0) < 0.5, "it stays on its enemy, up to the cap; a war cry doesn't speed the ray up (%.1f)" % (h0 - orc.hp))
-	u.cry_until = -1.0
+	u.cry.until = -1.0
 	# The tithe: half of what it takes, split among all the unholy near the target.
 	sk = spawn_dummy("skeleton", orc.grid_pos + Vector2(1.0, 0.0), 500.0)
 	var sk2 := spawn_dummy("skeleton", orc.grid_pos + Vector2(0.0, 1.0), 500.0)
@@ -1224,8 +1228,8 @@ func _test_death_priest() -> void:
 	check(not early and ray.target == big and ray.step(u) == 0, "after its cooldown of %.1f s, not before, it takes the next one, from the first step" % cd)
 	# Leaving its post costs the cooldown too; a war cry shortens it.
 	ray.on_leave(tw, u)
-	u.cry_bonus = 1.0
-	u.cry_until = game.clock + 1000.0
+	u.cry.bonus = 1.0
+	u.cry.until = game.clock + 1000.0
 	var fast := cd / u.rate(game, tw.act_center())
 	await wait(fast * 0.8)
 	_drive(tw, u, 0.1)
@@ -1233,7 +1237,7 @@ func _test_death_priest() -> void:
 	await wait(fast * 0.3)
 	_drive(tw, u, 0.1)
 	check(fast < cd * 0.9 and not early and ray.is_focused(), "a war cry shortens the cooldown to %.1f s, also after it left its post" % fast)
-	u.cry_until = -1.0
+	u.cry.until = -1.0
 	# A witch's spell.
 	tw.enchant(0.1)
 	check(not ray.is_focused(), "bewitched, it loses its focus")
@@ -1384,19 +1388,31 @@ func _test_shield_branches() -> void:
 	# Haste: one per unit, refilled by an equal or stronger cry, never stacked.
 	var probe := game.army.recruit("archer")
 	var now := game.clock
-	Combat._hasten(game, probe, 0.3, 3.0)
-	check(is_equal_approx(Combat.haste(game, probe), 1.3) and is_equal_approx(probe.rate(game), 1.3), "a war cry of +30 %: its timers run 1.3x as fast")
-	Combat._hasten(game, probe, 0.1, 10.0)
-	check(is_equal_approx(probe.cry_bonus, 0.3) and is_equal_approx(probe.cry_until, now + 3.0), "a weaker cry meanwhile changes nothing")
-	Combat._hasten(game, probe, 0.3, 5.0)
-	check(is_equal_approx(probe.cry_bonus, 0.3) and is_equal_approx(probe.cry_until, now + 5.0), "an equal cry refills it (no stacking: still +30 %)")
-	Combat._hasten(game, probe, 0.5, 1.0)
-	check(is_equal_approx(probe.cry_bonus, 0.5) and is_equal_approx(probe.cry_until, now + 1.0), "a stronger one takes over")
+	probe.cry.refresh(game.clock, 0.3, 3.0)
+	check(
+			is_equal_approx(Combat.haste(game, probe.cry), 1.3) and is_equal_approx(probe.rate(game), 1.3),
+			"a war cry of +30 %: its timers run 1.3x as fast",
+	)
+	probe.cry.refresh(game.clock, 0.1, 10.0)
+	check(
+			is_equal_approx(probe.cry.bonus, 0.3) and is_equal_approx(probe.cry.until, now + 3.0),
+			"a weaker cry meanwhile changes nothing",
+	)
+	probe.cry.refresh(game.clock, 0.3, 5.0)
+	check(
+			is_equal_approx(probe.cry.bonus, 0.3) and is_equal_approx(probe.cry.until, now + 5.0),
+			"an equal cry refills it (no stacking: still +30 %)",
+	)
+	probe.cry.refresh(game.clock, 0.5, 1.0)
+	check(
+			is_equal_approx(probe.cry.bonus, 0.5) and is_equal_approx(probe.cry.until, now + 1.0),
+			"a stronger one takes over",
+	)
 	game.clock = now + 2.0
-	check(is_equal_approx(Combat.haste(game, probe), 1.0), "and when it runs out the timers are back to normal")
-	Combat._hasten(game, probe, 0.1, 3.0)
-	check(is_equal_approx(probe.cry_bonus, 0.1), "then a weaker cry counts again")
-	probe.cry_until = -1.0
+	check(is_equal_approx(Combat.haste(game, probe.cry), 1.0), "and when it runs out the timers are back to normal")
+	probe.cry.refresh(game.clock, 0.1, 3.0)
+	check(is_equal_approx(probe.cry.bonus, 0.1), "then a weaker cry counts again")
+	probe.cry.until = -1.0
 	game.army.units.erase(probe)
 
 	# Rage and lifesteal.
@@ -1433,13 +1449,16 @@ func _test_shield_branches() -> void:
 	var spot := tt.act_center() + Vector2(2.0, 0.0)
 	hero.set_grid_pos(spot + Vector2(0.0, 0.5))
 	var n := Combat.war_cry(game, game.player_village, spot, (MilitaryData.find(&"warrior") as WarriorData).cry_radius, 0.4, 4.0)
-	check(n >= 2 and Combat.haste(game, tu) > 1.0 and Combat.haste(game, hero) > 1.0, "a war cry reaches the unit on a tower 2 tiles away and the hero (%d hasted)" % n)
+	check(
+			n >= 2 and Combat.haste(game, tu.cry) > 1.0 and Combat.haste(game, hero.cry) > 1.0,
+			"a war cry reaches the unit on a tower 2 tiles away and the hero (%d hasted)" % n,
+	)
 	var mark := tt._unit_sprite.get_node("CryMark") as CanvasItem
 	check(await wait_until(func() -> bool: return mark.visible, 1.0), "the tower's unit shows the war cry's chevrons")
-	tu.cry_until = -1.0
-	hero.cry_until = -1.0
+	tu.cry.until = -1.0
+	hero.cry.until = -1.0
 	Combat.war_cry(game, game.player_village, tt.act_center() + Vector2(3.0, 0.0), (MilitaryData.find(&"warrior") as WarriorData).cry_radius, 0.4, 4.0)
-	check(is_equal_approx(Combat.haste(game, tu), 1.0), "not from 3 tiles away")
+	check(is_equal_approx(Combat.haste(game, tu.cry), 1.0), "not from 3 tiles away")
 	check(await wait_until(func() -> bool: return not mark.visible, 1.0), "the chevrons go when the haste is over")
 	hero.set_grid_pos(hero_home)
 	game.army.unstation(tu)
@@ -1448,8 +1467,12 @@ func _test_shield_branches() -> void:
 	var wr: MilitaryUnit = await _benched("warrior")
 	var bc := barracks.act_center()
 	var foe := spawn_dummy("goblin", Vector2(game.world.pathing.nearest_walkable(Vector2i((bc + Vector2(2.0, 0)).round()))), 200.0)
-	var cried := await wait_until(func() -> bool: return wr.out and Combat.haste(game, wr) > 1.0, 20.0)
-	check(cried and is_equal_approx(Combat.haste(game, wr), 1.0 + wr.stat(MilitaryData.Stat.CRY)), "out on a sortie the warrior shouts at once: +%d %% attack speed, himself included" % roundi(wr.stat(MilitaryData.Stat.CRY) * 100.0))
+	var cried := await wait_until(func() -> bool: return wr.out and Combat.haste(game, wr.cry) > 1.0, 20.0)
+	check(
+			cried and is_equal_approx(Combat.haste(game, wr.cry), 1.0 + wr.stat(MilitaryData.Stat.CRY)),
+			"out on a sortie the warrior shouts at once: +%d %% attack speed, himself included"
+					% roundi(wr.stat(MilitaryData.Stat.CRY) * 100.0),
+	)
 	foe.take_damage(1e9)
 	await wait_until(func() -> bool: return not wr.out, 60.0)
 

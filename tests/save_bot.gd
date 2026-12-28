@@ -281,6 +281,11 @@ func _single() -> void:
 	living.fx.erase(Enemy.FX_WAKE)
 	living.hp = living.max_hp * 0.6
 	living.set_grid_pos(Vector2(lt_tile) + Vector2(0.4, 0.2))
+	# A war cry on each kind of holder (docs/military-design.md §3a).
+	var cry_ends := game.clock + 500.0
+	var holders: Array[Haste] = [archer.cry, el.cry, h.cry]
+	for i in holders.size():
+		holders[i].refresh(game.clock, 0.25 * (i + 1), 500.0)
 	get_tree().paused = true
 	var err := game.save_named("Bot game")
 	check(err == "", "Save: written (%s)" % err)
@@ -329,6 +334,7 @@ func _single() -> void:
 	var barracks2 := game.entity(ids["barracks"]) as Barracks
 	check(barracks2 != null and barracks2.level == 2 and barracks2.slots[0] != null and barracks2.slots[0].kind == "shield_bearer", "the barracks: level 2, the shield bearer on its bench")
 	var archer2 := game.entity(ids["archer"]) as MilitaryUnit
+	check(body["villages"][0]["hero"]["cry"] == [0.75, cry_ends], "a save holds a war cry as its strength and its end")
 	check(archer2 != null and archer2.state == MilitaryUnit.State.STATIONED and archer2.level == 4 and absf(archer2.hp - 20.0) < 0.01
 		and archer2.post == game.entity(ids["wall0"]) and archer2.post.garrison == archer2, "the archer is on its wall tower, level 5, hurt")
 	var march2 := game.entity(ids["marching"]) as MilitaryUnit
@@ -341,6 +347,9 @@ func _single() -> void:
 	# (idle, it heals its SummonData.regen per second from the load on)
 	check(summons.size() == 1 and (summons[0] as Summon).hp >= 16.99 and (summons[0] as Summon).hp < 20.0, "the summoner's elemental is back, as hurt as it was")
 	h = game.hero
+	holders = [archer2.cry, (summons[0] as Summon).cry, h.cry]
+	for i in holders.size():
+		check(holders[i].bonus == 0.25 * (i + 1) and holders[i].until == cry_ends, "war cry %d of 3 is back" % (i + 1))
 	check(h.level == 1 and h.xp == 33 and not h.at_home and (h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).task == HeroExploreJob.Task.CARRYING and not h.path.is_empty(),
 		"the hero: level 2, her XP, out in the field carrying her loot home (%d, %d, %s, %d)" % [h.level, h.xp, h.at_home, (h.jobs[Hero.Mode.EXPLORE] as HeroExploreJob).task])
 	var gath2 := game.entity(ids["gath"]) as Gatherer

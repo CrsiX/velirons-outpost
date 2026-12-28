@@ -89,9 +89,8 @@ var train_pause := 0.0
 var camp_target: MonsterCamp = null
 ## Seconds she has had none of its monsters she could get to (HeroData camp_give_up).
 var _camp_stuck := 0.0
-## A warrior's war cry (Combat.war_cry): her sword is faster until Game.clock reaches cry_until.
-var cry_bonus := 0.0
-var cry_until := -1.0
+## A warrior's war cry (Combat.war_cry): her sword is faster.
+var cry := Haste.new()
 ## What she wears: ItemData.Slot -> item id (data/items/); a slot not in it holds its default.
 var equipped: Dictionary[ItemData.Slot, StringName] = {}
 ## Seconds until her net (an accessory) can be thrown again.
@@ -111,7 +110,7 @@ func setup_hero(p_game: Game, p_village: Village) -> void:
 	_init_sprite(art_name(village.color, game.villages.size()))
 	look = HeroLook.new(self)
 	UnitFx.add_halo(sprite, game, func() -> Vector2: return grid_pos)
-	UnitFx.add_cry_mark(sprite, game, func() -> Object: return self)
+	UnitFx.add_cry_mark(sprite, game, func() -> Haste: return cry)
 	set_grid_pos(Vector2(village.center))
 	at_home = true
 	for group in GROUPS:
@@ -873,7 +872,8 @@ func _strike(foe: Enemy) -> void:
 ## How fast her blow's cooldown runs right now (a war cry, a song): her
 ## swing's frames run as fast (HeroLook).
 func blow_rate() -> float:
-	return Combat.haste(game, self, Vector2.INF if immovable() else grid_pos)  # (heavy boots: no song slows her)
+	# In heavy boots no song slows her.
+	return Combat.haste(game, cry, Vector2.INF if immovable() else grid_pos)
 
 
 ## Seconds (at blow_rate) until her blow is ready again; 0 or less: ready.

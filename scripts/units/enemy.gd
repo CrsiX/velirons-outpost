@@ -71,7 +71,6 @@ var kind: StringName = &"":
 var max_hp := 10.0
 var hp := 10.0
 var wave := 0
-var dead := false
 var behavior: EnemyBehavior
 ## Number within its kind (see label()).
 var uid := 0

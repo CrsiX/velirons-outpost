@@ -11,6 +11,9 @@ var index := -1
 var data: Dictionary = {}
 ## Village ids that have found (explored) it.
 var found_by: Dictionary = {}
+## Who is on the way to it or at it right now (a hero, or a gatherer fetching
+## salvage or a dropped find), so two don't go for the same one.
+var claimed_by: Node = null
 
 
 func setup_object(p_game: Game, p_index: int, p_data: Dictionary) -> void:

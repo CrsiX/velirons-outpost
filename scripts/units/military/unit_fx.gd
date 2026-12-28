@@ -19,7 +19,7 @@ const HUNGER_COLOR := Color(0.78, 0.74, 0.68)
 var kind := Kind.GLOW
 var color := Color.WHITE
 ## HALO: whose blessing to check, and where it stands (grid). CRY: `where`
-## gives the holder (MilitaryUnit, Hero, Summon, or null). HUNGER:
+## gives the Haste to show (or null). HUNGER:
 ## `where` gives the MilitaryUnit (or null).
 var game: Game
 var where: Callable
@@ -75,14 +75,14 @@ static func add_halo(s: Sprite2D, p_game: Game, p_where: Callable) -> UnitFx:
 	return h
 
 
-## A double chevron on `s` that shows while `p_holder` (a Callable giving the
-## MilitaryUnit, Hero or Summon) is hasted by a war cry.
-static func add_cry_mark(s: Sprite2D, p_game: Game, p_holder: Callable) -> UnitFx:
+## A double chevron on `s` that shows while `p_cry` (a Callable giving the
+## `cry` of a MilitaryUnit, Hero or Summon, or null) hastes it.
+static func add_cry_mark(s: Sprite2D, p_game: Game, p_cry: Callable) -> UnitFx:
 	var m := UnitFx.new()
 	m.name = "CryMark"
 	m.kind = Kind.CRY
 	m.game = p_game
-	m.where = p_holder
+	m.where = p_cry
 	m.visible = false
 	s.add_child(m)
 	return m

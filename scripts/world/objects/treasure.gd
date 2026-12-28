@@ -6,8 +6,6 @@ extends MapObject
 ## treasure appears where she fell, anyone can pick it up).
 
 var looted := false
-## The hero looting it right now (so two don't pick the same one).
-var claimed_by: Node = null
 ## Can't be looted yet (a scenario opens it: the drowned abbey's crypt).
 var sealed := false
 ## A seal enemies can break (scenario 9: the Legion at the crypt): its HP and

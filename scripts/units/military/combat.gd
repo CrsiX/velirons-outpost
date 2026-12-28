@@ -257,59 +257,44 @@ static func necro_slow(game: Game, pos: Vector2) -> float:
 
 # --- war cries (warriors) ------------------------------------------------------------
 
-## How fast `holder`'s attack, summon and heal timers run (1 = normal): 1 + its
+## How fast a unit's attack, summon and heal timers run (1 = normal): 1 + its
 ## war-cry haste while that lasts, times a siren's slow at `pos` (grid; INF:
-## none). `holder`: a MilitaryUnit, Hero or Summon (each has
-## cry_bonus / cry_until), or null.
-static func haste(game: Game, holder: Object, pos := Vector2.INF) -> float:
-	var unit := holder as MilitaryUnit
-	var song := song_rate(game, pos, unit == null or unit.data().blessable) if pos != Vector2.INF else 1.0
-	if holder == null or not is_instance_valid(game) or game.clock >= float(holder.get("cry_until")):
+## none). `cry`: the `cry` of a MilitaryUnit, Hero or Summon, or null.
+## `blessable`: its MilitaryData.blessable (song_rate).
+static func haste(game: Game, cry: Haste, pos := Vector2.INF, blessable := true) -> float:
+	var song := song_rate(game, pos, blessable) if pos != Vector2.INF else 1.0
+	if cry == null or not is_instance_valid(game):
 		return song
-	return (1.0 + float(holder.get("cry_bonus"))) * song
+	return cry.rate(game.clock) * song
 
 
 ## A warrior's war cry at `center` (grid): every ally within `radius` tiles,
 ## of any village (units out on a sortie, tower units by their tower's tile,
 ## summons, heroes) is hasted by `bonus` for `duration` s. Returns how many.
 static func war_cry(game: Game, village: Village, center: Vector2, radius: float, bonus: float, duration: float) -> int:
-	var holders: Array[Object] = []
+	var cries: Array[Haste] = []
 	for b in game.world.towers():
 		var t := b as Tower
 		var u := t.garrison
 		if t.working() and u != null and u.state == MilitaryUnit.State.STATIONED and t.act_center().distance_to(center) <= radius:
-			holders.append(u)
+			cries.append(u.cry)
 	for node in game.get_tree().get_nodes_in_group(Groups.FIELD_UNITS):
 		var so := node as Soldier
 		if not so.dead and so.out_fighting() and so.grid_pos.distance_to(center) <= radius:
-			holders.append(so.unit)
+			cries.append(so.unit.cry)
 	for node in game.get_tree().get_nodes_in_group(Groups.HEROES):
 		var h := node as Hero
 		if not h.dead and h.grid_pos.distance_to(center) <= radius:
-			holders.append(h)
+			cries.append(h.cry)
 	for node in game.get_tree().get_nodes_in_group(Groups.SUMMONS):
 		var e := node as Summon
 		if not e.dead and e.grid_pos.distance_to(center) <= radius:
-			holders.append(e)
-	for h in holders:
-		_hasten(game, h, bonus, duration)
+			cries.append(e.cry)
+	for cry in cries:
+		cry.refresh(game.clock, bonus, duration)
 	burst(game, "war_cry", Iso.to_world(center), radius)
 	village.sound("recruit", 0.15)
-	return holders.size()
-
-
-## One haste per holder, never stacked: a cry at least as strong as the one it
-## has refills it (the stronger value, the later end); a weaker cry counts only
-## once the stronger one has run out.
-static func _hasten(game: Game, h: Object, bonus: float, duration: float) -> void:
-	var now := game.clock
-	var until: float = h.get("cry_until")
-	var cur: float = h.get("cry_bonus")
-	if now >= until or bonus > cur + 0.0001:
-		h.set("cry_bonus", bonus)
-		h.set("cry_until", now + duration)
-	elif bonus >= cur - 0.0001:
-		h.set("cry_until", maxf(until, now + duration))
+	return cries.size()
 
 
 # --- siren songs (docs/aquatic-design.md §6) ---------------------------------------------

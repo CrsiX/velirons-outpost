@@ -39,7 +39,6 @@ var origin := Vector2i.ZERO
 var returning := false
 var hp := 1.0
 var max_hp := 1.0
-var dead := false
 var uid := 0
 var _look := 0.0
 ## Who hit it last (debug log: a line when the attacker changes).

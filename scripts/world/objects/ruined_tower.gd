@@ -8,9 +8,6 @@ extends MapObject
 ## ("Restore (half cost)"): it becomes a devastated building of that kind of
 ## that village, and a builder repairs it like any other (docs/siege-design.md §4).
 
-## The hero on her way to claim it.
-var claimed_by: Node = null
-
 
 ## What it was, and becomes again: "watchtower" or "barracks".
 func building() -> StringName:

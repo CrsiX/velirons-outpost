@@ -13,7 +13,6 @@ signal died(elemental: Summon)
 var max_hp := 20.0
 var hp := 20.0
 var damage := 4.0
-var dead := false
 var target: Enemy = null
 ## The summoner's post (its tower's tile, or where it stood); the elemental
 ## stays within its leash of this tile.
@@ -31,9 +30,8 @@ var tower: Node = null
 var root_time := 0.0
 var _flicker := 0.0
 var _attack_timer := 0.0
-## A warrior's war cry (Combat.war_cry): faster blows until Game.clock reaches cry_until.
-var cry_bonus := 0.0
-var cry_until := -1.0
+## A warrior's war cry (Combat.war_cry): faster blows.
+var cry := Haste.new()
 var _think_timer := 0.0
 var _idle_timer := 0.0
 var _chase_tile := Vector2i(-9999, -9999)
@@ -62,7 +60,7 @@ func setup(p_game: Game, p_home: Vector2i, spawn_tile: Vector2i, p_hp: float, p_
 	speed = sm.speed
 	_init_sprite(sm.art)
 	UnitFx.add_halo(sprite, game, func() -> Vector2: return grid_pos)
-	UnitFx.add_cry_mark(sprite, game, func() -> Object: return self)
+	UnitFx.add_cry_mark(sprite, game, func() -> Haste: return cry)
 	set_grid_pos(Vector2(spawn_tile))
 	add_to_group(Groups.SUMMONS)
 	add_to_group(Groups.MELEE_DEFENDERS)
@@ -83,7 +81,7 @@ func _process(delta: float) -> void:
 	if dead:
 		return
 	_think_timer -= delta
-	_attack_timer -= delta * Combat.haste(game, self, grid_pos)
+	_attack_timer -= delta * Combat.haste(game, cry, grid_pos)
 	if _think_timer <= 0.0:
 		_think_timer = 0.3
 		_pick_target()

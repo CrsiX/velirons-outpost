@@ -20,7 +20,6 @@ var village: Village
 ## town hall with Hall quarters, then this is null; home_building).
 var hut: Hut = null
 var at_home := true
-var dead := false
 ## Its own max HP, before any boost (the hero's comes from her level). What it
 ## really has is max_hp(); a boost goes into hp_boost, never into this.
 var base_max_hp := Config.CIVILIAN_HP

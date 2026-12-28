@@ -10,8 +10,6 @@ extends MapObject
 var awake := false
 ## Someone unlocked the unit (here or at another copy): nothing more to get.
 var used := false
-## The hero on her way to / at it right now.
-var claimed_by: Node = null
 
 
 func spec() -> UnlockSiteData:

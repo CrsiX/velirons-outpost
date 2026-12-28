@@ -497,7 +497,7 @@ static func _hero_state(h: Hero) -> Dictionary:
 	return {"n": h.nid, "mode": int(h.mode), "xp": h.xp, "lvl": h.level, "hp": h.hp, "dead": h.dead, "pos": h.grid_pos, "po": Poison.capture(h),
 		"home": h.at_home, "sup": h.support_target.id if h.support_target else -1,
 		"camp": h.camp_target.index if is_instance_valid(h.camp_target) else -1,
-		"cry": [h.cry_bonus, h.cry_until], "eq": h.equipped_plain(),
+		"cry": h.cry.capture(), "eq": h.equipped_plain(),
 		"eqt": {"net": h.net_cooldown}, "gather": _gather_state(h.jobs[Hero.Mode.GATHER] as GatherJob),
 		"carry": carry, "from": ex.carrying_from if not carry.is_empty() else ""}
 
@@ -506,7 +506,7 @@ static func _unit_state(u: MilitaryUnit) -> Dictionary:
 	var d := {"k": String(u.kind), "lvl": u.level, "st": int(u.state), "post": u.post.nid if is_instance_valid(u.post) else 0, "slot": u.slot,
 		"hp": u.hp, "rl": u.revive_left, "rap": u.revive_at_post, "txp": u.train_xp, "u": u.uid, "v": u.village.id, "n": u.nid,
 		"oo": u.original_owner.id if u.original_owner else -1, "tt": u.travel_to.id if u.travel_to else -1,
-		"cry": [u.cry_bonus, u.cry_until]}
+		"cry": u.cry.capture()}
 	if is_instance_valid(u.walker) and not u.out:
 		d["pos"] = (u.walker as Soldier).grid_pos
 	return d
@@ -522,7 +522,7 @@ static func _elementals(game: Game) -> Array:
 			for e in (u.behavior as SummonerBehavior).summons:
 				if is_instance_valid(e) and not e.dead:
 					out.append({"by": u.nid, "n": e.nid, "u": e.uid, "sm": e.summon, "hp": e.hp, "mhp": e.max_hp, "dmg": e.damage,
-						"home": e.home, "pos": e.grid_pos, "cry": [e.cry_bonus, e.cry_until], "po": Poison.capture(e)})
+						"home": e.home, "pos": e.grid_pos, "cry": e.cry.capture(), "po": Poison.capture(e)})
 	return out
 
 
@@ -837,8 +837,7 @@ static func _restore_hero(game: Game, h: Hero, d: Dictionary, field: Array[Civil
 	h.support_target = game.villages[sup] if sup >= 0 and sup < game.villages.size() else null
 	var camp := game.world.map_object(int(d["camp"])) as MonsterCamp
 	h.camp_target = camp if camp and not camp.cleared else null
-	h.cry_bonus = float(d["cry"][0])
-	h.cry_until = float(d["cry"][1])
+	h.cry.restore(d["cry"])
 	h.equipped.clear()
 	var eqd: Dictionary = d["eq"]
 	for slot: Variant in eqd:
@@ -883,8 +882,7 @@ static func _restore_unit(game: Game, d: Dictionary) -> void:
 	u.hp = minf(float(d["hp"]), u.max_hp())
 	u.train_xp = float(d["txp"])
 	u.revive_left = float(d["rl"])
-	u.cry_bonus = float(d["cry"][0])
-	u.cry_until = float(d["cry"][1])
+	u.cry.restore(d["cry"])
 	var tt := int(d["tt"])
 	u.travel_to = game.villages[tt] if tt >= 0 and tt < game.villages.size() else null
 	u.state = int(d["st"]) as MilitaryUnit.State
@@ -939,8 +937,7 @@ static func _restore_elemental(game: Game, d: Dictionary) -> void:
 	e.set_grid_pos(pos)
 	e.hp = clampf(float(d["hp"]), 1.0, e.max_hp)
 	Poison.restore(e, d["po"])
-	e.cry_bonus = float(d["cry"][0])
-	e.cry_until = float(d["cry"][1])
+	e.cry.restore(d["cry"])
 	e.uid = int(d["u"])
 	e.nid = int(d["n"])
 	game.register_as(e, e.nid)

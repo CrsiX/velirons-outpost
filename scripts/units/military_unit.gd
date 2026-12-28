@@ -53,10 +53,8 @@ var nid := 0
 var original_owner: Village
 ## TRAVELLING: the village it walks to, which becomes its owner on arrival.
 var travel_to: Village
-## A warrior's war cry: how much faster its timers run, until Game.clock
-## reaches cry_until (Combat.war_cry).
-var cry_bonus := 0.0
-var cry_until := -1.0
+## A warrior's war cry on it: its timers run faster (Combat.war_cry).
+var cry := Haste.new()
 
 
 func _init(p_kind: StringName) -> void:
@@ -175,7 +173,7 @@ func hunger_rate() -> float:
 ## haste, a siren's song at `pos` (grid; where it acts from), hunger, and a
 ## berserker's rage (the more HP it has lost, the faster).
 func rate(game: Game, pos := Vector2.INF) -> float:
-	var r := Combat.haste(game, self, pos) * hunger_rate()
+	var r := Combat.haste(game, cry, pos, data().blessable) * hunger_rate()
 	if village != null:
 		r *= 1.0 + village.adv_bonus("attack_rate")  # (Faster attacks)
 		if post is Tower and state == State.STATIONED:

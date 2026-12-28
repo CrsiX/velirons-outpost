@@ -100,7 +100,8 @@ func _build_visuals() -> void:
 	add_child(_unit_sprite)
 	# A High Priest's blessing.
 	UnitFx.add_halo(_unit_sprite, game, func() -> Vector2: return act_center() if garrison == null or garrison.data().blessable else Vector2.INF)
-	UnitFx.add_cry_mark(_unit_sprite, game, func() -> Object: return garrison)  # (a warrior's war cry)
+	# A warrior's war cry.
+	UnitFx.add_cry_mark(_unit_sprite, game, func() -> Haste: return garrison.cry if garrison != null else null)
 	UnitFx.add_hunger_mark(_unit_sprite, game, func() -> MilitaryUnit: return garrison)  # (out of food)
 	_spell_glow = Art.sprite("spell_glow")
 	_spell_glow.show_behind_parent = true

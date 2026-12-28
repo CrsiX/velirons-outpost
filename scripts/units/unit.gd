@@ -22,6 +22,10 @@ var sprite: Sprite2D
 var rig: Node2D
 ## Network id (Game.register); co-op clients get their units by it.
 var nid := 0
+## Out of the fight for good, or until it is revived. A kind that works it out
+## from something else overrides `_is_dead` (Soldier).
+var dead := false:
+	get = _is_dead
 
 var _bob := 0.0
 var _net_to := Vector2.ZERO
@@ -246,5 +250,15 @@ func net_follow(delta: float) -> void:
 	_animate(delta)
 
 
+## Hurt for `amount` by `source` (whoever dealt it, or null). A kind that can be
+## hurt overrides it; by default nothing happens (the co-op help caravan).
+func take_damage(_amount: float, _source: Node = null, _category := Damage.Category.PURE) -> void:
+	pass
+
+
 func float_text(text: String, color: Color) -> void:
 	game.world.float_text(text, position + Vector2(0, -50), color)
+
+
+func _is_dead() -> bool:
+	return dead
