@@ -236,23 +236,15 @@ func _bench_info(lines: Array[String], actions: Array[Dictionary]) -> void:
 		lines.append("Bench: free. Drag a unit that fights in barracks onto the %s." % name_in_text())
 
 
-## Its HP line and repair; devastated, it says what that costs the village,
-## and the last stand's repair can't be called off (it would be ordered again
-## at once: Village._order_hall_repair).
-func add_hp_info(lines: Array[String], actions: Array[Dictionary]) -> void:
-	super.add_hp_info(lines, actions)
-	if not devastated:
-		return
-	var i := lines.find("Devastated: it does nothing until it is repaired.")
-	if i >= 0:
-		lines[i] = "Devastated: the hero can't rest inside and its post is empty until it is repaired."
-	if village != null and village.last_stand_left() >= 0.0:
-		for k in range(actions.size() - 1, -1, -1):
-			if str(actions[k]["label"]).begins_with("Cancel repair"):
-				actions.remove_at(k)
-		for k in range(lines.size() - 1, -1, -1):
-			if lines[k].ends_with("back if you cancel now") or lines[k] == "Too far along to get anything back":
-				lines.remove_at(k)
+## Devastated, it says what that costs the village.
+func _devastated_line() -> String:
+	return "Devastated: the hero can't rest inside and its post is empty until it is repaired."
+
+
+## The last stand's repair can't be called off: it would be ordered again at
+## once (Village._order_hall_repair).
+func can_cancel_repair() -> bool:
+	return not devastated or village.last_stand_left() < 0.0
 
 
 ## Its research bar (golden, between the work bar and the HP bar): while an

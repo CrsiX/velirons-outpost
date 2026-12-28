@@ -31,6 +31,7 @@ func _run() -> void:
 	Engine.time_scale = 6.0
 	_test_hp()
 	_test_town_hall()
+	_test_hp_panels()
 	_test_inside()
 	await _test_hall_levels()
 	await _test_builder_crew()
@@ -841,6 +842,81 @@ func _test_town_hall() -> void:
 		"never torn down; no post at level 1")
 	check(v.center == v.rect.position + Vector2i(3, 3) and game.map.building_at(v.center) == null, "the centre is the free middle of the path cross")
 	check(game.hero.home() == v.center, "the hero's post is the centre")
+
+
+## The HP line and the repair in a building's panel, in each state: its lines
+## come first and its actions last. The town hall says what its devastation
+## costs, and its last stand's repair can't be called off; other repairs can,
+## during a last stand too.
+func _test_hp_panels() -> void:
+	var v := game.player_village
+	var h := hall()
+	var g := gate()
+	var hall_down := "Devastated: the hero can't rest inside and its post is empty until it is repaired."
+	var piece_down := "Devastated: it does nothing until it is repaired."
+	_check_hp_panel(h, ["{hp} %d / %d" % [roundi(h.max_hp()), roundi(h.max_hp())]], [], "a whole town hall")
+	for b: Building in [h, g]:
+		var down := hall_down if b == h else piece_down
+		var text := "town hall" if b == h else "gate"
+		b.hp = b.max_hp() * 0.5
+		var hurt := "{hp} %d / %d" % [ceili(b.hp), roundi(b.max_hp())]
+		_check_hp_panel(b, [hurt], [_repair_label(b)], "a hurt %s" % text)
+		b.start_repair(b.repair_cost())
+		_check_cancellable(b, hurt, "a hurt %s under repair" % text)
+		b.cancel_repair()
+		b.set_devastated(true)
+		_check_hp_panel(b, [down], [_repair_label(b)], "a devastated %s" % text)
+		b.start_repair(b.repair_cost())
+		_check_cancellable(b, down, "a devastated %s under repair" % text)
+		v.last_stand = 60.0
+		if b == h:
+			for share: float in [0.0, 1.0]:
+				b.repair_progress = b.repair_time * share
+				var progress := "Repairing: %d%% (waiting for a builder)" % roundi(100.0 * share)
+				_check_hp_panel(b, [down, progress], [], "the last stand's repair at %d%%" % roundi(100.0 * share))
+			b.cancel_repair()
+			_check_hp_panel(b, [down], [_repair_label(b)], "the last stand's repair not yet paid")
+		else:
+			_check_cancellable(b, down, "a devastated %s under repair in a last stand" % text)
+			b.cancel_repair()
+		reset_village()
+
+
+func _repair_label(b: Building) -> String:
+	return "Repair (%s)" % b.repair_cost().icons()
+
+
+## Its repair can be called off: for all of its price at the start, for nothing at the end.
+func _check_cancellable(b: Building, first: String, text: String) -> void:
+	b.repair_progress = 0.0
+	var back := b.repair_paid.icons()
+	_check_hp_panel(
+			b, [first, "Repairing: 0% (waiting for a builder)", "%s back if you cancel now" % back],
+			["Cancel repair (+%s)" % back], text)
+	b.repair_progress = b.repair_time
+	_check_hp_panel(
+			b, [first, "Repairing: 100% (waiting for a builder)", "Too far along to get anything back"],
+			["Cancel repair"], "%s, nearly done" % text)
+
+
+## `add_hp_info` puts `lines` above the panel's own and `labels`' actions below its own.
+func _check_hp_panel(b: Building, lines: Array[String], labels: Array[String], text: String) -> void:
+	var d := b.info()
+	var shown: Array[String] = d["lines"]
+	var actions: Array[Dictionary] = d["actions"]
+	var want_lines := lines + shown
+	var want_labels := _labels(actions) + labels
+	b.add_hp_info(shown, actions)
+	check(
+			shown == want_lines and _labels(actions) == want_labels,
+			"the panel of %s: %s, %s" % [text, shown, _labels(actions)])
+
+
+func _labels(actions: Array[Dictionary]) -> Array[String]:
+	var out: Array[String] = []
+	for a in actions:
+		out.append(a["label"])
+	return out
 
 
 ## Free tiles inside take 1x1 buildings; the path cross and big ones are refused.

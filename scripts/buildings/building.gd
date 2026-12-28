@@ -607,18 +607,19 @@ func info() -> Dictionary:
 
 
 ## The HP line and the repair (or its progress) for a finished building's
-## panel, at the top of its lines; a devastated one says it does nothing.
+## panel, at the top of its lines; a devastated one says so instead of its HP.
 func add_hp_info(lines: Array[String], actions: Array[Dictionary]) -> void:
 	if not complete or village == null:
 		return
 	var top: Array[String] = []
 	if devastated:
-		top.append("Devastated: it does nothing until it is repaired.")
+		top.append(_devastated_line())
 	else:
 		top.append("{hp} %d / %d" % [ceili(hp), roundi(max_hp())])
 	if repairing:
 		top.append("Repairing: %d%% (%s)" % [int(100.0 * work_fraction()), _builder_crew_text().to_lower()])
-		add_cancel_action(top, actions, "Cancel repair")
+		if can_cancel_repair():
+			add_cancel_action(top, actions, "Cancel repair")
 	elif can_repair() and not tearing_down:
 		var cost := repair_cost()
 		actions.append({
@@ -628,6 +629,16 @@ func add_hp_info(lines: Array[String], actions: Array[Dictionary]) -> void:
 		})
 	for i in top.size():
 		lines.insert(i, top[i])
+
+
+## Override: what its panel says in place of the HP while it is devastated.
+func _devastated_line() -> String:
+	return "Devastated: it does nothing until it is repaired."
+
+
+## Override: whether its panel offers to call off a repair under way.
+func can_cancel_repair() -> bool:
+	return true
 
 
 ## Who works on its job: "Builder at work", "3 builders at work", "Waiting for a builder".
