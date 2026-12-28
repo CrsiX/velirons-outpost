@@ -702,6 +702,7 @@ func _title() -> void:
 	var free := cm.free_rect()
 	check(free.has_point(cm.place_point("outpost")) and cm.zoom > Campaign.map_size().x / 1e4, "the map glides to the chosen place, beside the scroll")
 	check(cm.card_open() and cm.selected == 3, "the card opens on the next to play (3)")
+	await _check_campaign_motion(cm)
 	check(cm.scroll.rows.has(1) and cm.scroll.rows[1].icon == Art.tex("icon_check") and cm.scroll.rows[3].icon == null and not cm.scroll.play_button.disabled, "its place's scenarios: completed ones carry a check")
 	check(Campaign.places().keys().all(func(id: String) -> bool: return not cm.unknown(id)), "a debug build: every place shown")
 	var names := cm.find_children("*", "CampaignRegion", true, false)
@@ -759,9 +760,36 @@ func _title() -> void:
 	Input.parse_input_event(esc)
 	await frames(2)
 	check(not cm.visible and t.menu.visible and t.main_page.visible, "then the map, back to the menu")
+	check(cm.pin("old_fort").button.scale == Vector2.ONE, "closed: the next place's pin rests")
 	t.queue_free()
 	Campaign.reset_progress()
 	await frames(1)
+
+
+## The next place's pin (the outpost) pulses, the others rest; the route is
+## drawn again when more of it shows, and only then.
+func _check_campaign_motion(cm: CampaignMap) -> void:
+	var small := INF
+	var big := 0.0
+	var others_rest := true
+	for _frame in 130:
+		await frames(1)
+		small = minf(small, cm.pin("outpost").button.scale.x)
+		big = maxf(big, cm.pin("outpost").button.scale.x)
+		others_rest = others_rest and cm.pin("old_fort").button.scale == Vector2.ONE
+	check(
+			absf(small - 0.9) < 0.005 and absf(big - 1.1) < 0.005 and others_rest,
+			"the next place's pin pulses (%.3f to %.3f), the others rest" % [small, big])
+	check(cm.route.draw_in == 1.0, "the stretch to the next scenario has drawn itself in")
+	var draws := [0]
+	var count_draw := func() -> void: draws[0] += 1
+	cm.route.draw.connect(count_draw)
+	cm.route.draw_in = 0.5
+	await frames(10)
+	check(draws[0] == 1, "more or less of the route shown: drawn again once (%d)" % draws[0])
+	cm.route.draw_in = 1.0
+	await frames(2)
+	cm.route.draw.disconnect(count_draw)
 
 
 ## The campaign map's layout file is checked when read (Campaign.read_layout):

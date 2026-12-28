@@ -231,6 +231,11 @@ func _single() -> void:
 	game.networked = true  # (as in co-op)
 	hud.open_stats()
 	check(scr.visible and not get_tree().paused and not hud.stats_screen.gray.visible, "co-op: it doesn't pause, nor turn grey")
+	var fetched := [0]
+	var count_fetch := func() -> void: fetched[0] += 1
+	st.updated.connect(count_fetch)
+	await wait(Config.STATS_CLIENT_REFRESH + 0.1)
+	check(fetched[0] == 1, "co-op: the open screen fetches the numbers again now and then (%d)" % fetched[0])
 	scr._unhandled_key_input(_key(KEY_T))
 	await frames(1)
 	check(not scr.visible, "T closes it too")
@@ -238,6 +243,10 @@ func _single() -> void:
 	hud.set_speed_index(Game.SPEEDS.find(0.0))
 	hud.open_stats()
 	check(scr.visible and hud.stats_screen.gray.visible, "opened while paused, the game behind it turns grey too")
+	fetched[0] = 0
+	await wait(Config.STATS_CLIENT_REFRESH + 0.1)
+	check(fetched[0] == 0, "paused: nothing new to fetch")
+	st.updated.disconnect(count_fetch)
 	scr.close()
 	await frames(1)
 	check(get_tree().paused and Game.SPEEDS[hud.game.speed_index] == 0.0, "paused before: still paused after")

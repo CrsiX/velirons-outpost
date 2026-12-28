@@ -52,7 +52,6 @@ var tab := ""
 ## Its tabs by key (TABS).
 var tab_buttons := {}
 var _pause := GamePause.new()
-var _next_refresh := 0
 
 ## Greys the game behind it while it pauses it.
 @onready var gray: ColorRect = %Gray
@@ -69,6 +68,8 @@ var _next_refresh := 0
 ## The Awards tab: an AwardCard per award.
 @onready var awards_box: HFlowContainer = %Awards
 @onready var picker: MetricPicker = %Picker
+## Runs while the screen is open; it stands still while the game is paused.
+@onready var _refresh_timer: Timer = %RefreshTimer
 
 
 func _ready() -> void:
@@ -81,6 +82,7 @@ func _ready() -> void:
 		(tab_buttons[key] as Button).pressed.connect(show_tab.bind(key))
 	timeline.pick_pressed.connect(func() -> void: picker.open(timeline.pick_button.get_global_rect(), last_metric))
 	picker.picked.connect(select_metric)
+	_refresh_timer.timeout.connect(_on_refresh_timer_timeout)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
@@ -103,7 +105,7 @@ func open(p_tab := "") -> void:
 	visible = true
 	tab = p_tab if p_tab in TABS else _last_tab
 	_rebuild()
-	_next_refresh = Time.get_ticks_msec() + int(Config.STATS_CLIENT_REFRESH * 1000.0)
+	_refresh_timer.start(Config.STATS_CLIENT_REFRESH)
 	game.stats.request()
 	_fit()
 
@@ -113,6 +115,7 @@ func close() -> void:
 		return
 	picker.close()
 	visible = false
+	_refresh_timer.stop()
 	game.events.debug("close statistics")
 	_pause.release()
 	closed.emit()
@@ -124,16 +127,6 @@ func show_tab(key: String) -> void:
 	scroll.scroll_vertical = 0
 	scroll.scroll_horizontal = 0
 	_rebuild()
-
-
-## While it's open and the game goes on (co-op, or after a resume), the
-## numbers are fetched again now and then (a client asks the host).
-func _process(_delta: float) -> void:
-	if not visible or game.stats.ended or get_tree().paused:
-		return
-	if Time.get_ticks_msec() >= _next_refresh:
-		_next_refresh = Time.get_ticks_msec() + int(Config.STATS_CLIENT_REFRESH * 1000.0)
-		game.stats.request()
 
 
 func _rebuild() -> void:
@@ -536,3 +529,10 @@ func _build_awards() -> void:
 		var card: AwardCard = AwardScene.instantiate()
 		awards_box.add_child(card)
 		card.set_data(a)
+
+
+## While it's open and the game goes on (co-op), the numbers are fetched again
+## now and then (a client asks the host).
+func _on_refresh_timer_timeout() -> void:
+	if not game.stats.ended:
+		game.stats.request()

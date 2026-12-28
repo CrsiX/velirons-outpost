@@ -571,6 +571,10 @@ func _mouse_buttons() -> void:
 	ed.tool = "spawn"
 	ed._erase(a)
 	check(ed._undo.size() == n and ed.ui.status_label.text == "No spawn there", "Spawn: nothing to remove, it says so")
+	await wait(ed.ui.status_time - 0.5)
+	var kept := ed.ui.status_label.text == "No spawn there"
+	await wait(0.6)
+	check(kept and ed.ui.status_label.text.begins_with(MapJson.map_name(m)), "the message goes after its time")
 	var spawns: Array = m.villages[0]["home_spawns"]
 	var sp: Vector2i = spawns[0]
 	var count := spawns.size()

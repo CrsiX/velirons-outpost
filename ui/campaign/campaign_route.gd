@@ -17,12 +17,11 @@ var map: CampaignMap
 ## (the stretch to the next scenario to play).
 var stretches: Array[Dictionary] = []
 ## 0..1: how much of the stretch to the next scenario is drawn.
-var draw_in := 1.0
-
-
-func _process(_delta: float) -> void:
-	if draw_in < 1.0 and is_visible_in_tree():
-		queue_redraw()
+var draw_in := 1.0:
+	set(value):
+		if value != draw_in:
+			draw_in = value
+			queue_redraw()
 
 
 func _draw() -> void:

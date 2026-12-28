@@ -7,8 +7,15 @@ extends Control
 ## The pin was tapped.
 signal chosen(id: String)
 
+## How far a pulse grows and shrinks the pin (a share of its size).
+const PULSE_SWING := 0.1
+## Seconds from one pulse to the next.
+const PULSE_TIME := TAU / 4.0
+
 ## Its place (a key of Campaign.places()).
 var place_id := ""
+
+var _pulse: Tween
 
 @onready var button: TextureButton = %Button
 @onready var seal: TextureRect = %Seal
@@ -33,6 +40,17 @@ func show_progress(place_name: String, numbers: Array, sealed: bool) -> void:
 	label.text = "%s\n%s" % [place_name, " · ".join(numbers)]
 
 
-## The pin's size, 1 at rest (the next place to play pulses).
-func pulse(s: float) -> void:
-	button.scale = Vector2.ONE * s
+## Lets the pin pulse (the next place to play), or puts it at rest at its plain size.
+func set_pulsing(on: bool) -> void:
+	if _pulse:
+		_pulse.kill()
+	button.scale = Vector2.ONE
+	if on:
+		# Real time: the title's backdrop may run slower.
+		_pulse = create_tween().set_ignore_time_scale(true).set_loops()
+		_pulse.tween_method(_swing, 0.0, TAU, PULSE_TIME)
+
+
+## The pin's size at `phase` (0..TAU) of a pulse.
+func _swing(phase: float) -> void:
+	button.scale = Vector2.ONE * (1.0 + PULSE_SWING * sin(phase))

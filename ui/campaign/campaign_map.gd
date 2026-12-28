@@ -44,7 +44,6 @@ var _routes := {}
 var _pins := {}  # place id -> CampaignPin
 var _regions: Array[CampaignRegion] = []
 var _glide: Tween
-var _pulse := 0.0
 ## A press on the map: where it started and was last, and whether it became a drag.
 var _press := Vector2.ZERO
 var _last := Vector2.ZERO
@@ -104,7 +103,13 @@ func open() -> void:
 	for id: String in _places:
 		var list := scenarios_at(id)
 		var nums: Array = list.filter(func(n: int) -> bool: return is_open(n)).map(func(n: int) -> String: return str(n))
-		(_pins[id] as CampaignPin).show_progress(str(_places[id]["name"]), nums, list.all(func(n: int) -> bool: return Campaign.is_completed(n, _done)))
+		var p := pin(id)
+		p.show_progress(
+				str(_places[id]["name"]),
+				nums,
+				list.all(func(n: int) -> bool: return Campaign.is_completed(n, _done)),
+		)
+		p.set_pulsing(_next in list)
 	var stretches: Array[Dictionary] = []
 	for n: int in _routes:
 		if not unknown(_specs[n - 2].place) and not unknown(_specs[n - 1].place):
@@ -124,6 +129,8 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
+	for id: String in _pins:
+		pin(id).set_pulsing(false)
 	closed.emit()
 
 
@@ -268,15 +275,6 @@ func _layout(snap := true) -> void:
 		(_pins[id] as CampaignPin).position = place_point(id)
 	route.queue_redraw()
 	scroll.fit(bar_height)
-
-
-func _process(delta: float) -> void:
-	if not visible:
-		return
-	_pulse += delta / maxf(Engine.time_scale, 0.001)  # (real time: the backdrop may run slower)
-	for id: String in _pins:
-		var on := _next > 0 and _specs[_next - 1].place == id
-		(_pins[id] as CampaignPin).pulse(1.0 + 0.1 * sin(_pulse * 4.0) if on else 1.0)
 
 
 # --- input --------------------------------------------------------------------------------------

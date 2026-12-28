@@ -15,11 +15,12 @@ extends CanvasLayer
 @export var status_height := 26.0
 ## Room between the panels and the screen's edges.
 @export var margin := 6.0
+## Seconds a message stays on the status line.
+@export var status_time := 3.5
 
 var editor: MapEditor
 ## The side panels share the bottom sheet (portrait or narrow).
 var portrait := false
-var _status_until := 0.0
 var _hover_text := ""
 ## The content width the grids were last built for (their columns follow it).
 var _built_w := -1.0
@@ -37,6 +38,8 @@ var _refit_queued := false
 @onready var message_dialog: MessageDialog = %MessageDialog
 @onready var picker: MapPicker = %MapPicker
 @onready var confirm_dialog: ConfirmDialog = %ConfirmDialog
+## Runs while a message is on the status line.
+@onready var _status_timer: Timer = %StatusTimer
 
 
 func _ready() -> void:
@@ -48,6 +51,7 @@ func _ready() -> void:
 	tools_panel.tool_changed.connect(refresh)
 	tools_panel.file_action.connect(_on_file_action)
 	inspector.failed.connect(status.bind(true))
+	_status_timer.timeout.connect(_refresh_status)
 	for p: EditorSidePanel in [tools_panel, inspector]:
 		p.content.minimum_size_changed.connect(_queue_refit)
 	sheet.open_height = open_height
@@ -113,7 +117,7 @@ func tile_text(t: Vector2i) -> String:
 # --- status ----------------------------------------------------------------------------------
 
 func _refresh_status() -> void:
-	if Time.get_ticks_msec() < _status_until:
+	if not _status_timer.is_stopped():
 		return
 	var m := editor.map
 	if m == null:
@@ -126,17 +130,11 @@ func _refresh_status() -> void:
 		("   |   " + _hover_text) if _hover_text != "" else ""]
 
 
-## A message on the status line for a few seconds (red with `bad`).
+## A message on the status line for `status_time` (red with `bad`).
 func status(text: String, bad: bool = false) -> void:
 	status_label.text = text
 	status_label.add_theme_color_override("font_color", UiTheme.BAD if bad else UiTheme.GOLD)
-	_status_until = Time.get_ticks_msec() + 3500
-
-
-func _process(_delta: float) -> void:
-	if _status_until > 0 and Time.get_ticks_msec() >= _status_until:
-		_status_until = 0
-		_refresh_status()
+	_status_timer.start(status_time)
 
 
 # --- layout ----------------------------------------------------------------------------------

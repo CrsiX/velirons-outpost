@@ -141,3 +141,8 @@ theme_override_constants/v_separation = 10
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
+
+[node name="RefreshTimer" type="Timer" parent="." unique_id=1607373463]
+unique_name_in_owner = true
+process_mode = 1
+ignore_time_scale = true
