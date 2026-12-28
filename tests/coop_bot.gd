@@ -2,7 +2,8 @@ extends "res://tests/bot_base.gd"
 ## Headless test of the co-op groundwork (milestone 3 of docs/multiplayer-design.md):
 ## the multi-village map generator, and a game with several villages on one device (Game.test_villages)
 ## on one device: ownership, switching villages, waves per village, rerouting
-## when a village falls, standing again, whose log an enemy's lines go to. Run with:
+## when a village falls, standing again, whose log an enemy's lines go to,
+## the commands the host refuses, a miner's orders. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/coop_bot.tscn
 ## Exits 0 when every check passes.
 
@@ -10,6 +11,21 @@ const SEEDS: Array[int] = [20260926, 777]
 const NetScript := preload("res://scripts/net/net.gd")
 ## Where _test_silent_peers hosts: not the game's own port, which may be in use.
 const TEST_PORT := 47311
+## The number arguments of commands that name something a village owns (a
+## market's `seller` is the other way round: never the buyer itself).
+const OWNED_ARGS: Array[String] = ["building", "civilian", "unit", "other", "post", "seller", "ruin"]
+## The rest: amounts, choices, villages and what nobody owns (a mine is its
+## miner's: _test_miner_orders).
+const PLAIN_ARGS: Array[String] = [
+	"amount", "bundles", "camp", "food", "gold", "index", "materials", "mine", "mode", "price", "sale", "slot",
+	"target",
+]
+## The arguments a command does without.
+const OPTIONAL_ARGS: Dictionary[String, Array] = {
+	"upgrade_unit": ["to"],
+	"send_caravan": ["food", "materials"],
+	"debug": ["kind"],
+}
 
 
 func _run() -> void:
@@ -22,6 +38,7 @@ func _run() -> void:
 	await _test_help()
 	_test_command_args()
 	_test_enemy_notes()
+	await _test_refused_commands()
 	finish()
 
 
@@ -820,7 +837,7 @@ func _test_command_args() -> void:
 		TYPE_VECTOR2I: never + [1, "here"],
 	}
 	var village := game.villages[1]
-	var stock := village.economy.amount("gold")
+	var before := _game_state()
 	var accepted: Array[String] = []
 	for type: String in Commands.ARGS:
 		var takes: Dictionary = Commands.ARGS[type]
@@ -833,7 +850,7 @@ func _test_command_args() -> void:
 			if game.commands.submit(village, type, {key: 1}).get("ok", true):
 				accepted.append("%s with %s" % [type, str(key)])
 	check(accepted.is_empty(), "arguments of the wrong type are refused (not: %s)" % str(accepted))
-	check(village.economy.amount("gold") == stock, "and nothing was spent on them")
+	check(_game_state() == before, "and they change nothing")
 	check(
 			Commands.args_error("market_sell", {&"building": 1, "good": &"food", "amount": 5.0}) == ""
 			and Commands.args_error("market_sell", {}) == "",
@@ -871,6 +888,351 @@ func _test_enemy_notes() -> void:
 				"only the target village's log says: %s" % note)
 	nec.queue_free()
 	vampire.queue_free()
+
+
+# --- refused commands change nothing ------------------------------------------------------------
+
+## Every command, with arguments that work: refused, and nothing in the game
+## changed, with one of them missing or naming the other village's own; then
+## it is carried out as it is, so that none was refused for another reason.
+func _test_refused_commands() -> void:
+	game.queue_free()
+	await frames(2)
+	game = load("res://scenes/main.tscn").instantiate()
+	game.map_seed = SEEDS[1]
+	game.test_villages = 2
+	game.disable_fog = true
+	add_child(game)
+	for kind in Game.locked_kinds():
+		game.unlocks[kind] = true
+	await frames(3)
+	game.waves.countdown = 99999.0
+	game.waves.hold = true
+	Engine.time_scale = 8.0
+	var own := game.villages[0]
+	var foreign := game.villages[1]
+	await _test_miner_orders(own, foreign)
+	for v: Village in [own, foreign]:
+		_furnish(v)
+	var tended := await wait_until(func() -> bool:
+		return [own, foreign].all(func(v: Village) -> bool: return v.market().is_open() and _stall(v).is_open()), 60.0)
+	check(tended, "both villages' markets and stalls are open")
+
+	var before := _game_state()
+	check(not game.commands.submit(own, "launch_rockets", {"building": own.town_hall().nid})["ok"]
+			and _game_state() == before, "an unknown command is refused and changes nothing")
+	var unsorted: Array[String] = []
+	var untold: Array[String] = []
+	var accepted: Array[String] = []
+	var changed: Array[String] = []
+	var failed: Array[String] = []
+	var unseen: Array[String] = []
+	for type: String in Commands.ARGS:
+		# The own one last: both may need the same mine.
+		var theirs := _order(type, foreign)
+		var args := _order(type, own)
+		var bad: Dictionary[String, Dictionary] = {}
+		for key: String in Commands.ARGS[type]:
+			if Commands.ARGS[type][key] == TYPE_INT and OWNED_ARGS.has(key) == PLAIN_ARGS.has(key):
+				unsorted.append("%s %s" % [type, key])
+			if (OPTIONAL_ARGS.get(type, []) as Array).has(key):
+				continue
+			if not args.has(key):
+				untold.append("%s %s" % [type, key])
+				continue
+			bad["%s without %s" % [type, key]] = args.duplicate()
+			bad["%s without %s" % [type, key]].erase(key)
+			if OWNED_ARGS.has(key):
+				bad["%s with a foreign %s" % [type, key]] = args.merged({key: theirs[key]}, true)
+		before = _game_state()
+		for what in bad:
+			if game.commands.submit(own, type, bad[what])["ok"]:
+				accepted.append(what)
+			var after := _game_state()
+			if after != before:
+				changed.append(what)
+				before = after
+		var r := game.commands.submit(own, type, args)
+		if not r["ok"]:
+			failed.append("%s: %s" % [type, r["error"]])
+		elif _game_state() == before:
+			unseen.append(type)
+	check(unsorted.is_empty(), "every number a command takes is in OWNED_ARGS or PLAIN_ARGS (not: %s)" % str(unsorted))
+	check(untold.is_empty(), "every command has an order that works, with all its arguments (not: %s)" % str(untold))
+	check(accepted.is_empty(), "missing arguments and foreign ids are refused (not: %s)" % str(accepted))
+	check(changed.is_empty(), "and change nothing (but: %s)" % str(changed))
+	check(failed.is_empty(), "the same orders, whole and the village's own, are carried out (not: %s)" % str(failed))
+	check(unseen.is_empty(), "and each changes the game (not: %s)" % str(unseen))
+
+
+## A mine is worked by order: only one the village has found, by one miner at a
+## time, whom only his own village calls home.
+func _test_miner_orders(own: Village, foreign: Village) -> void:
+	var mine: Mine = null
+	for o in game.world.map_objects:
+		if o is Mine:
+			mine = o
+			o.found_by.clear()
+	check(mine != null, "a mine for the miners")
+	if mine == null:
+		return
+	for v: Village in [own, foreign]:
+		_villager(v, &"miner")
+	var args := {"mine": mine.nid}
+	_refused(own, "assign_miner", args, "to a mine the village hasn't found")
+	for v: Village in [own, foreign]:
+		mine.on_found(v.id, true)
+	_refused(own, "unassign_miner", args, "from a mine nobody works")
+	var r := game.commands.submit(own, "assign_miner", args)
+	var miner := _villager(own, &"miner") as Miner
+	check(r["ok"] and miner.mine == mine, "an idle miner is sent to the mine (%s)" % r.get("error", ""))
+	check(await wait_until(func() -> bool: return mine.worker == miner, 120.0), "he works it")
+	_refused(foreign, "assign_miner", args, "to a mine that is taken")
+	_refused(foreign, "unassign_miner", args, "from another village's mine")
+	r = game.commands.submit(own, "unassign_miner", args)
+	check(r["ok"] and mine.is_free() and miner.mine == null and miner.state == Miner.State.RETURNING,
+			"called home, he leaves the mine free (%s)" % r.get("error", ""))
+
+
+## Checks that `type` with `args` is refused and changes nothing.
+func _refused(v: Village, type: String, args: Dictionary, what: String) -> void:
+	var before := _game_state()
+	var r := game.commands.submit(v, type, args)
+	check(not r["ok"] and _game_state() == before, "%s %s is refused (%s)" % [type, what, r.get("error", "accepted")])
+
+
+## All that a save keeps, and what a command may change beside it.
+func _game_state() -> PackedByteArray:
+	var asked := game.villages.map(func(v: Village) -> float: return v.demand_at)
+	return var_to_bytes([SaveGame.capture(game), game.speed_index, asked])
+
+
+## Gives `v` what the orders of _order need and that takes time.
+func _furnish(v: Village) -> void:
+	v.economy.set_amounts({"gold": 20000.0, "food": 20000.0, "materials": 20000.0})
+	v.town_hall().restore_level(Config.ADVANCEMENT_TIERS[2])
+	v.research.done.append(&"manual_targeting")
+	for kind: StringName in [&"market", &"stall"]:
+		var b := v.construction.place(kind, _spot_near(v, kind))
+		b.finish()
+		v.construction.queue.erase(b)
+	(_stall(v) as Stall).stored = _stall(v).capacity()
+	_villager(v, &"trader")
+	_villager(v, &"merchant")
+	for o in game.world.map_objects:
+		if o is MonsterCamp:
+			o.on_found(v.id, true)
+
+
+## Arguments with which `v` can give the order `type` now, made possible first.
+func _order(type: String, v: Village) -> Dictionary:
+	match type:
+		"place_building":
+			return {"kind": "farm", "tile": _spot_near(v, &"farm")}
+		"cancel_site":
+			return {"building": v.construction.place(&"watchtower", _spot_near(v, &"watchtower")).nid}
+		"tear_down":
+			return {"building": _workplace(v).nid}
+		"stop_tear_down":
+			var place := _workplace(v)
+			if not place.tearing_down:
+				v.construction.order_tear_down(place)
+			return {"building": place.nid}
+		"rebuild_hut", "rebuild_all_huts":
+			var hut := v.intact_huts().back() as Hut
+			hut.destroy("a test")
+			return {"building": hut.nid} if type == "rebuild_hut" else {}
+		"upgrade_tower":
+			return {"building": _tower(v).nid}
+		"repair", "repair_all":
+			var piece: StaticPiece = v.buildings().filter(
+					func(b: Building) -> bool: return b is StaticPiece and not b.repairing)[0]
+			piece.hp = piece.max_hp() * 0.5
+			return {"building": piece.nid} if type == "repair" else {}
+		"research", "cancel_research":
+			var ids := v.research.offered().filter(func(id: StringName) -> bool: return v.research.error(id) == "")
+			if type == "research":
+				return {"id": String(ids[0])}
+			if v.research.current == &"":
+				v.research.start(ids[0])
+			return {}
+		"set_targeting":
+			return {"building": _tower(v).nid, "mode": "weakest"}
+		"recruit_villager":
+			_make_home(v)
+			return {"role": "gatherer"}
+		"retire_villager":
+			return {"civilian": _villager(v, &"gatherer").nid}
+		"assign_worker", "unassign_worker":
+			var place := _workplace(v)
+			if type == "assign_worker":
+				v.population.unassign_worker(place)
+			elif place.worker == null:
+				v.population.assign_worker(place)
+			return {"building": place.nid}
+		"debug":
+			return {"what": "gold"}
+		"assign_miner", "unassign_miner":
+			return _mine_order(type, v)
+	if Commands.category(type) == Commands.Category.TRADE:
+		return _trade_order(type, v)
+	if Commands.category(type) == Commands.Category.ARMY:
+		return _army_order(type, v)
+	return _hero_order(type, v)
+
+
+func _mine_order(type: String, v: Village) -> Dictionary:
+	var mine: Mine = game.world.map_objects.filter(
+			func(o: MapObject) -> bool: return o is Mine and o.is_found_by(v))[0]
+	if type == "unassign_miner":
+		mine.worker = _villager(v, &"miner")
+	return {"mine": mine.nid}
+
+
+func _army_order(type: String, v: Village) -> Dictionary:
+	# The towers are free again.
+	for unit in v.army.posted() + v.army.walking():
+		v.army.unstation(unit)
+	match type:
+		"recruit_unit":
+			return {"kind": "archer"}
+		"upgrade_unit":
+			return {"unit": v.army.recruit(&"archer").nid}
+		"station_unit":
+			return {"unit": v.army.recruit(&"archer").nid, "post": _tower(v).nid}
+		"withdraw_unit":
+			return {"unit": _stationed(v).nid}
+		"move_unit":
+			return {"unit": _stationed(v).nid, "post": _tower(v).nid}
+		"swap_units":
+			return {"unit": _stationed(v).nid, "other": _stationed(v).nid}
+		"send_unit":
+			return {"unit": v.army.recruit(&"archer").nid, "target": 1 - v.id}
+	return {}
+
+
+func _trade_order(type: String, v: Village) -> Dictionary:
+	var market := v.market()
+	var item := ItemDrops.pool(game)[0]
+	match type:
+		"emergency_buy":
+			return {"good": "food", "bundles": 1}
+		"trade":
+			return {"building": _stall(v).nid, "good": "food"}
+		"market_buy":
+			return {"building": market.nid, "good": "food"}
+		"market_buy_item":
+			market.item_offer.assign([item])
+			return {"building": market.nid, "item": String(item)}
+		"market_sell":
+			return {"building": market.nid, "good": "food", "amount": 5}
+		"market_take_back":
+			market.put_up("food", 5)
+			return {"building": market.nid, "good": "food", "amount": 5}
+		"market_sell_item":
+			v.armoury.add(item)
+			return {"building": market.nid, "item": String(item), "price": 5}
+		"market_take_back_item":
+			v.armoury.add(item)
+			return {"building": market.nid, "sale": market.sell_item(item, 5)}
+		"market_buy_sale":
+			var seller := game.villages[1 - v.id]
+			seller.armoury.add(item)
+			return {
+				"building": market.nid,
+				"seller": seller.market().nid,
+				"sale": seller.market().sell_item(item, 5),
+			}
+		"post_demand":
+			return {"good": "food", "amount": 5}
+		"send_caravan":
+			return {"target": 1 - v.id, "gold": 10}
+	return {}
+
+
+func _hero_order(type: String, v: Village) -> Dictionary:
+	var item := ItemDrops.pool(game)[0]
+	match type:
+		"hero_mode":
+			return {"mode": Hero.Mode.REST}
+		"hero_level_up":
+			v.hero.add_xp(v.hero.level_up_cost())
+		"equip":
+			v.armoury.add(item)
+			return {"item": String(item)}
+		"unequip":
+			v.armoury.add(item)
+			v.hero.equip(item)
+			return {"slot": ItemData.find(item).slot}
+		"hero_support":
+			return {"target": 1 - v.id}
+		"attack_camp":
+			var camp: MonsterCamp = game.world.map_objects.filter(
+					func(o: MapObject) -> bool: return o is MonsterCamp and o.attackable())[0]
+			return {"camp": camp.nid}
+		"restore_ruin":
+			var ruin: RuinedTower = game.world.map_objects.filter(
+					func(o: MapObject) -> bool: return o is RuinedTower and o.village == null)[0]
+			ruin.claim(v)
+			return {"ruin": ruin.nid}
+		"set_speed":
+			return {"index": 1}
+	return {}
+
+
+## The free tile nearest to `v` for a `kind`.
+func _spot_near(v: Village, kind: StringName) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_d := 16.0
+	for y in game.map.size:
+		for x in game.map.size:
+			var t := Vector2i(x, y)
+			var d := Vector2(t).distance_to(Vector2(v.center))
+			if d < best_d and v.construction.placement_error(kind, t) == "":
+				best_d = d
+				best = t
+	return best
+
+
+func _stall(v: Village) -> Stall:
+	return v.buildings().filter(func(b: Building) -> bool: return b is Stall)[0]
+
+
+## The camp `v` started with (not every village has room for a farm).
+func _workplace(v: Village) -> Workplace:
+	return v.buildings().filter(func(b: Building) -> bool: return b is WorkerCamp)[0]
+
+
+## A wall tower of `v` with nobody on it and nothing under way.
+func _tower(v: Village) -> Tower:
+	return v.buildings().filter(func(b: Building) -> bool:
+		return b is Tower and not b is TownHall and b.free_for_work() and b.free_slot() >= 0)[0]
+
+
+## A new archer of `v` on a tower.
+func _stationed(v: Village) -> MilitaryUnit:
+	var unit := v.army.recruit(&"archer")
+	var tower := _tower(v)
+	unit.post = tower
+	unit.state = MilitaryUnit.State.STATIONED
+	tower.set_garrison(unit)
+	return unit
+
+
+## A villager of `v` with that role, a new one if there is none.
+func _villager(v: Village, role: StringName) -> Civilian:
+	for c in v.population.civilians:
+		if c.role == role:
+			return c
+	_make_home(v)
+	return v.population.spawn(role)
+
+
+## A free home in `v`: someone no order needs leaves if there is none.
+func _make_home(v: Village) -> void:
+	while v.population.free_homes().is_empty():
+		v.population.retire(v.population.civilians.filter(
+				func(c: Civilian) -> bool: return c.role in [&"explorer", &"builder", &"gatherer"])[0])
 
 
 ## A device that connects but never introduces itself.
