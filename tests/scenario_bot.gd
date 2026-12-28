@@ -2522,17 +2522,26 @@ func _s9_drowned() -> void:
 	game.waves.hold = false
 
 	print("-- scenario 9: three Legion waves, the priests' trust")
-	var seen := {sc.mark.get("company"): true}
+	# The columns so far, the one of wave 6 among them. An Array: a lambda can't assign a local.
+	var columns := [1]
+	var count_column := func(n: Node) -> void:
+		if n is LegionCompany:
+			columns[0] += 1
+	game.child_entered_tree.connect(count_column)
 	var t := 0.0
 	while not sc.mark.has("trust") and not game.game_over and t < 1500.0:
 		if sc.cutscene != null:
 			await _through_scene()
-		seen[sc.mark.get("company")] = true
 		if game.waves.can_call():
 			cmd("call_wave")
 		await wait(0.5)
 		t += 0.5
-	check(seen.size() == 3, "the Legion comes in waves 6, 7 and 8 (%d columns)" % seen.size())
+	game.child_entered_tree.disconnect(count_column)
+	check(columns[0] == 3, "the Legion comes in waves 6, 7 and 8 (%d columns)" % columns[0])
+	var companies := func() -> int:
+		return game.get_children().filter(func(n: Node) -> bool: return n is LegionCompany).size()
+	check(await wait_until(func() -> bool: return companies.call() == 0, 5.0),
+		"beaten, none of their companies is left in the game (%d)" % companies.call())
 	watch.queue_free()
 	check(not inside[0], "all that time, she never set foot in the village")
 	check(not h.barred.has_area(), "trusted: the village is open to her again")

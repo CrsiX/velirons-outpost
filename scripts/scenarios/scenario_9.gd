@@ -652,9 +652,12 @@ func _send_legion(r: ScenarioRunner, band: Dictionary, at: Vector2i) -> void:
 	co.escaped.connect(func() -> void:
 		r.mark["lost_relic"] = true
 		r.lose("Lysa got away with the First King's Hand."))
+	# Only ever asked with has(): the company frees itself once it is over.
 	r.mark["company"] = co
+	co.to_come = 1
 	var join := func(e: Enemy) -> void: co.join(e)
 	for kind: String in band:
+		co.to_come += int(band[kind])
 		r.add_enemies(kind, at, int(band[kind]), {"on_spawn": join, "gap": COLUMN_GAP}, true)
 	r.add_enemies("legion_captain", at, 1, {"name": "Lysa", "art": "legion_captain_lysa", "mount": "horse", "mount_hp": LYSA_HORSE_HP, "on_spawn": join, "gap": COLUMN_GAP}, true)
 

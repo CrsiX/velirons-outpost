@@ -13,7 +13,8 @@ extends Node
 ## With the relic Lysa walks back to the map edge she came from: there she is
 ## gone with it (escaped). Beaten (a captain falls back below 30 % HP) she
 ## drops it where she stands; her soldiers then stand round it and fight on
-## until someone takes it, and go for the village after that.
+## until someone takes it, and go for the village after that. With the last of
+## them gone the company frees itself.
 ##
 ## Lysa rides (a scenario's "mount", MountedBehavior led by this errand): she
 ## keeps her soldiers' pace on her horse; falling back she rides off at its
@@ -54,6 +55,9 @@ const RELIC_MOUNTED := 18.0
 var game: Game
 var leader: Enemy = null
 var members: Array[Enemy] = []
+## Of the company, still waiting in the wave's queue (the scenario counts them
+## in as it queues them): it is not over before they are out.
+var to_come := 0
 var abbey: Treasure = null
 ## Callable() -> {"at": "crypt" | "ground" | "church" | "hero" | "lysa" | "home",
 ## "sack": the relic lying on the ground (a Treasure), "church": the Church}.
@@ -86,6 +90,7 @@ func setup(p_game: Game, p_abbey: Treasure, p_relic: Callable) -> void:
 
 ## A company member on the map (Waves "on_spawn"); the captain leads.
 func join(e: Enemy) -> void:
+	to_come -= 1
 	e.errand = self
 	if e.data() is CaptainData:
 		leader = e
@@ -100,8 +105,11 @@ func join(e: Enemy) -> void:
 func _process(delta: float) -> void:
 	if game == null or game.is_client or game.game_over:
 		return
-	members = members.filter(func(m: Enemy) -> bool: return is_instance_valid(m) and not m.dead)
+	_drop_fallen()
 	if state == State.BROKEN:
+		if members.is_empty() and to_come <= 0:
+			queue_free()
+			return
 		_tick_broken()
 		return
 	if leader == null:
@@ -126,6 +134,16 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_relic_spr):
 		_relic_spr.visible = leader.visible
 		_relic_spr.position.y = RELIC_Y - (RELIC_MOUNTED if leader.is_mounted() else 0.0)
+
+
+## The soldiers who are dead or off the map leave the company.
+func _drop_fallen() -> void:
+	for i in range(members.size() - 1, -1, -1):
+		# A Variant: a typed variable can't take a freed enemy.
+		var m: Variant = members[i]
+		if not is_instance_valid(m) or (m as Enemy).dead:
+			members.remove_at(i)
+			_hit_cd.erase(m)
 
 
 # --- the captain -------------------------------------------------------------------------------
