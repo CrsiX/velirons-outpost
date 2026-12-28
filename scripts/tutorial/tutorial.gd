@@ -3,8 +3,8 @@ extends Node
 ## The guided tutorial (docs/tutorial-design.md, part A): a first game on a
 ## fixed map, one instruction at a time. A card (top left) says what to do, a
 ## highlight points at it, and a step ends when the player has done it (checked
-## every 0.25 s; nothing is blocked meanwhile). Afterwards the same map goes
-## on as a normal endless game.
+## every POLL real seconds; nothing is blocked meanwhile). Afterwards the same
+## map goes on as a normal endless game.
 ##
 ## While it runs: waves wait to be called (wave 1 by the player in step 6,
 ## wave 2 by the tutorial after step 10, both from Config.TUTORIAL_WAVES), corpses
@@ -14,6 +14,7 @@ signal step_started(index: int)
 ## The tutorial is over: `played_on` (a normal game goes on) or back to the title.
 signal finished(played_on: bool)
 
+## Real seconds between two looks at the step's goal.
 const POLL := 0.25
 const CardScene := preload("res://ui/tutorial/tutorial_card.tscn")
 const SkipScene := preload("res://ui/tutorial/skip_dialog.tscn")
@@ -35,7 +36,7 @@ var spawn_tile := Vector2i(-1, -1)
 var route: Array[Vector2i] = []
 
 var _poll := 0.0
-## Counting down to the next card after a step is done (< 0: not done yet).
+## Real seconds to the next card after a step is done (< 0: not done yet).
 var _next_in := -1.0
 ## What step 8 noted when it began: the hero's XP and level.
 var _mark_xp := 0.0
@@ -52,6 +53,11 @@ var _restore_difficulty := false
 var highlight: TutorialHighlight
 var card: TutorialCard
 var skip_dialog: TutorialSkipDialog
+
+
+## Idle until start.
+func _ready() -> void:
+	set_process(false)
 
 
 ## Before the world is made: the map, the difficulty, the small village.
@@ -76,6 +82,7 @@ func _exit_tree() -> void:
 ## Once the game is set up (villages, HUD): waves wait, the hero rests, the card shows.
 func start() -> void:
 	active = true
+	set_process(true)
 	game.waves.hold = true
 	game.corpses.rot = false
 	game.hero.set_mode(Hero.Mode.REST)
@@ -140,7 +147,9 @@ func _spot(kind: StringName, picked: Vector2i) -> Vector2i:
 ## Each step: "title", "text", "start" (optional), "ready" (optional: the
 ## card waits for it, showing "wait_text"), "done" -> bool and "point"
 ## -> {"hud": [ControlRefs, the first visible one is outlined], "tab": the
-## Dock.Tab to open, "tiles": map tiles to mark}. See docs/tutorial-design.md §3.3.
+## Dock.Tab to open, "tiles": map tiles to mark, "explore": true to explore
+## them (a spot to build on)}. "point" is polled and changes nothing itself
+## (_point does). See docs/tutorial-design.md §3.3.
 func _build_steps() -> void:
 	steps = [
 		{"title": "Welcome!",
@@ -190,9 +199,10 @@ func _build_steps() -> void:
 				return {"hud": ControlRef.in_hero_panel(Hero.Mode.EXPLORE)}},
 		{"title": "Hero levels",
 			"text": "She has enough XP for a level: more HP and a harder sword. Level her up.",
-			"start": _top_up_xp,
+			"start": _keep_xp_topped_up,
 			"done": func() -> bool: return game.hero.level >= 1,
-			"point": _level_point},
+			"point": func() -> Dictionary:
+				return {"hud": [ControlRef.new(ControlRef.Kind.HERO_LEVEL), ControlRef.new(ControlRef.Kind.HERO)]}},
 		{"title": "Barracks", "id": "barracks",
 			"text": "Barracks send their units out to fight what comes near. Build one by the road and station a shield bearer.",
 			"done": func() -> bool: return game.army.units.any(func(u: MilitaryUnit) -> bool: return u.post is Barracks and u.state == MilitaryUnit.State.STATIONED),
@@ -214,17 +224,17 @@ func _build_steps() -> void:
 
 
 ## Placing a `kind`: its Build entry (until placing), and the footprint at
-## `anchor` marked (explored, RoadSpots.reveal); none when no spot was picked.
+## `anchor` marked and explored; none when no spot was picked.
 func _place_point(kind: StringName, anchor: Vector2i) -> Dictionary:
 	var tiles: Array[Vector2i] = []
 	if anchor != Vector2i(-1, -1):
 		tiles = Building.footprint(anchor, BuildingData.find(kind).size)
-	RoadSpots.reveal(game, tiles)
 	var placing := game.mode == Game.Mode.BUILD and game.build_kind == kind
 	return {
 		"hud": [] if placing else ControlRef.in_dock(Dock.Tab.BUILD, ControlRef.new(ControlRef.Kind.BUILDING, kind)),
 		"tab": Dock.Tab.BUILD,
 		"tiles": tiles,
+		"explore": true,
 	}
 
 
@@ -258,11 +268,6 @@ func _farm_point() -> Dictionary:
 			"tiles": _first_tiles(farms),
 		}
 	return {"tiles": _first_tiles(farms)}
-
-
-func _level_point() -> Dictionary:
-	_top_up_xp()
-	return {"hud": [ControlRef.new(ControlRef.Kind.HERO_LEVEL), ControlRef.new(ControlRef.Kind.HERO)]}
 
 
 func _barracks_point() -> Dictionary:
@@ -323,10 +328,17 @@ func _mark_hero() -> void:
 	_mark_level = game.hero.level
 
 
-## Step 9: the hero gets the XP her next level costs, if she has less.
+## Step 9: tops her XP up now and again whenever she changes: she may be down
+## when the step begins, or lose or spend her XP before she levels up.
+func _keep_xp_topped_up() -> void:
+	game.hero.changed.connect(_top_up_xp)
+	_top_up_xp()
+
+
+## The hero gets the XP her first level costs, if she has less.
 func _top_up_xp() -> void:
 	var h := game.hero
-	if h.level == 0 and not h.dead and h.xp < h.level_up_cost():
+	if active and h.level == 0 and not h.dead and h.xp < h.level_up_cost():
 		h.xp = h.level_up_cost()
 		h.changed.emit()
 
@@ -346,16 +358,15 @@ func _begin(i: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if not active:
-		return
 	var over := game.game_over
 	card.visible = not over
 	highlight.visible = not over
 	if over:
 		return
 	game.waves.call_locked = game.waves.wave >= 1  # (the tutorial starts wave 2)
+	var real := delta / maxf(Engine.time_scale, 0.001)
 	if _next_in >= 0.0:
-		_next_in -= delta
+		_next_in -= real
 		if _next_in < 0.0:
 			var next: Dictionary = steps[step + 1]
 			if next.has("ready") and not (next["ready"] as Callable).call():
@@ -366,7 +377,7 @@ func _process(delta: float) -> void:
 			else:
 				_begin(step + 1)
 		return
-	_poll -= delta
+	_poll -= real
 	if _poll > 0.0:
 		return
 	_poll = POLL
@@ -389,7 +400,8 @@ func _step_done() -> void:
 
 
 ## Updates the highlight; opens the dock on the step's tab when that changes
-## (folded, the tab is picked and the highlight points at the dock's button).
+## (folded, the tab is picked and the highlight points at the dock's button);
+## explores a spot to build on once, when its mark appears or moves there.
 func _point() -> void:
 	var p: Dictionary = (steps[step]["point"] as Callable).call()
 	var tab: int = p.get("tab", Dock.NO_TAB)
@@ -406,6 +418,8 @@ func _point() -> void:
 		game.hud.scroll_to(target)  # (once: the player may scroll away)
 	var tiles: Array[Vector2i] = []
 	tiles.assign(p.get("tiles", []))
+	if p.get("explore", false) and tiles != highlight.tiles:
+		RoadSpots.reveal(game, tiles)
 	var units: Array[MilitaryUnit] = []
 	units.assign(p.get("units", []))
 	highlight.point_at(target, game.hud.dock_clip(target), tiles, units)
@@ -445,6 +459,7 @@ func finish(play_on: bool) -> void:
 	if not active:
 		return
 	active = false
+	set_process(false)
 	game.tutorial_mode = false
 	game.waves.hold = false
 	game.waves.call_locked = false

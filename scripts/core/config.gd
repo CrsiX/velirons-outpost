@@ -133,7 +133,8 @@ const TUTORIAL_CORPSE_ROAD := 5
 const TUTORIAL_SPAWN_DISTANCE := 18
 ## Its waves, each {enemy kind: count}.
 const TUTORIAL_WAVES: Array[Dictionary] = [{"goblin": 2}, {"goblin": 5, "orc": 1}]
-const TUTORIAL_STEP_PAUSE := 1.0  # seconds between a finished step and the next card
+## Real seconds between a finished step and the next card.
+const TUTORIAL_STEP_PAUSE := 1.0
 
 ## The title screen's background (ui/title/title_backdrop.gd): real games
 ## that play themselves behind the menu in slow motion, one scene after the

@@ -69,6 +69,56 @@ func _unpicked_spots() -> void:
 	tut.barracks_tile = picked[2]
 
 
+## A marked spot in the fog is explored when its mark appears, by the poll:
+## asking the step what it points at changes nothing.
+func _unexplored_spot() -> void:
+	var dark := Vector2i(-1, -1)
+	for i in game.map.size * game.map.size:
+		var t := Vector2i(i % game.map.size, i / game.map.size)
+		if not game.map.is_explored(t) and game.construction.placement_error("watchtower", t, true) == "":
+			dark = t
+			break
+	var picked := tut.tower_tile
+	tut.tower_tile = dark
+	var p: Dictionary = (tut.steps[tut.step]["point"] as Callable).call()
+	check(
+			p["tiles"] == [dark] and not game.map.is_explored(dark),
+			"a spot in the fog (%s): asking for it explores nothing" % dark,
+	)
+	await a_poll()
+	check(tut.highlight.tiles == [dark] and game.map.is_explored(dark), "marked, it is explored")
+	tut.tower_tile = picked
+	await a_poll()
+
+
+## A finished step's card stays for the pause in real seconds, at any game speed.
+func _pause_in_real_time() -> void:
+	var at := tut.step
+	await wait_until(func() -> bool: return tut.card.progress_label.text == "Well done!", 10.0)
+	var real := 0.0
+	while tut.step == at and real < 10.0:
+		await frames(1)
+		real += get_process_delta_time() / Engine.time_scale
+	check(
+			absf(real - Config.TUTORIAL_STEP_PAUSE) < 0.1,
+			"the next card after %.2f real seconds at %dx" % [real, int(Engine.time_scale)],
+	)
+
+
+## The hero has the XP for her level however she loses it before she levels up.
+func _xp_kept() -> void:
+	var h := game.hero
+	h.xp = 0.0
+	(tut.steps[tut.step]["point"] as Callable).call()
+	check(h.xp == 0.0, "asking the step what it points at gives her no XP")
+	h.add_xp(1.0)
+	check(h.xp >= h.level_up_cost(), "her XP spent: topped up again")
+	h.take_damage(h.max_hp() * 100.0)
+	check(h.dead and h.xp == 0.0, "struck down: her XP is lost")
+	h.revive()
+	check(h.xp >= h.level_up_cost(), "back again: topped up")
+
+
 func _run() -> void:
 	var diff := Settings.difficulty
 	Settings.difficulty = Settings.Difficulty.HARD
@@ -94,7 +144,17 @@ func _new_game() -> void:
 
 
 func at_step(i: int, timeout: float) -> bool:
-	return await wait_until(func() -> bool: return tut.step == i and tut._next_in < 0.0, timeout)
+	# The tutorial's poll and its pause between steps run in real time.
+	var real := 2.0 * (Tutorial.POLL + Config.TUTORIAL_STEP_PAUSE)
+	return await wait_until(
+			func() -> bool: return tut.step == i and tut._next_in < 0.0,
+			timeout + real * Engine.time_scale,
+	)
+
+
+## Waits until the tutorial has looked at its step again.
+func a_poll() -> void:
+	await wait((Tutorial.POLL + 0.05) * Engine.time_scale)
 
 
 func steps_wait_text() -> String:
@@ -162,15 +222,17 @@ func _play_through() -> void:
 			"then the Watchtower entry and the spot",
 	)
 	await _out_of_view()
+	await _unexplored_spot()
 	check(game.waves.countdown == Config.FIRST_WAVE_DELAY, "no countdown")
 	Engine.time_scale = 8.0
 
 	print("-- steps 2-3: the watchtower")
 	game.begin_build("watchtower")
-	await wait(Tutorial.POLL + 0.05)
+	await a_poll()
 	check(tut.highlight.target == null, "placing: only the spot is marked")
 	game._try_place(tut.tower_tile)
 	check(game.mode == Game.Mode.NONE and game.build_kind == "", "placed: build mode ends by itself")
+	await _pause_in_real_time()
 	check(await at_step(2, 5.0), "step 3 once the site is placed")
 	check(await at_step(3, 60.0), "step 4 once the tower is finished")
 	var tower: Tower = tut._towers()[0]
@@ -203,7 +265,7 @@ func _play_through() -> void:
 	)
 	check(tut.highlight.tiles.size() == 9, "and marks the 3x3 field")
 	cmd("place_building", {"kind": "farm", "tile": tut.farm_tile})
-	await wait(1.0)
+	await a_poll()
 	check(
 			tut.highlight.target == game.hud.control_for(ControlRef.new(ControlRef.Kind.VILLAGER, &"farmer")),
 			"then at the farmer entry",
@@ -214,6 +276,7 @@ func _play_through() -> void:
 	print("-- step 6: wave 1")
 	check(tut.highlight.target == game.hud.control_for(ControlRef.new(ControlRef.Kind.CALL)), "points at Call now")
 	var gold := int(v.economy.amount("gold"))
+	Engine.time_scale = 1.0
 	cmd("call_wave")
 	check(int(v.economy.amount("gold")) > gold, "calling early pays")
 	await wait(0.5)
@@ -224,6 +287,7 @@ func _play_through() -> void:
 	await wait(2.0)
 	check(tut.step == 5 and game.corpses.count() == 0, "step 6 done, but step 7 waits for the wave")
 	check(tut.card.text_label.text == steps_wait_text(), "the card: here they come")
+	Engine.time_scale = 8.0
 	check(await wait_until(func() -> bool: return tut.step == 6, 120.0), "step 7 comes...")
 	check(game.corpses.count() > 0, "...with the first corpse")
 
@@ -244,7 +308,7 @@ func _play_through() -> void:
 			"points at the hero button",
 	)
 	game.hud.top_bar.hero_button.pressed.emit()
-	await wait(0.5)
+	await a_poll()
 	check(
 			tut.highlight.target == game.hud.control_for(ControlRef.hero_mode(Hero.Mode.EXPLORE)),
 			"then at the Explore mode",
@@ -267,6 +331,7 @@ func _play_through() -> void:
 
 	print("-- step 9: a hero level")
 	check(game.hero.xp >= game.hero.level_up_cost(), "she has the XP for it (%d)" % game.hero.xp)
+	_xp_kept()
 	cmd("hero_level_up")
 	check(await at_step(9, 5.0), "step 10 at level 2")
 
@@ -285,13 +350,18 @@ func _play_through() -> void:
 	var barracks: Barracks = tut._barracks()[0]
 	var sb: MilitaryUnit = game.entity(int(cmd("recruit_unit", {"kind": "shield_bearer"})["id"]))
 	cmd("station_unit", {"unit": sb.nid, "post": barracks.nid})
-	check(await wait_until(func() -> bool: return tut.step == 10, 60.0), "step 11 once a shield bearer is on a bench")
-	await wait(0.5)
+	# Counted as it starts: the step pause lasts several game seconds at this speed.
+	var before := get_tree().get_nodes_in_group(Groups.ENEMIES).map(func(e: Enemy) -> int: return e.get_instance_id())
+	check(await wait_until(func() -> bool: return game.waves.wave == 2, 60.0), "wave 2 starts once a shield bearer is on a bench")
 	var w2 := {}
 	for sp in game.waves._queue:
 		w2[sp["kind"]] = w2.get(sp["kind"], 0) + 1
-	check(game.waves.wave == 2 and game.waves.enemies_left() == 6, "wave 2 started: 6 enemies (%d)" % game.waves.enemies_left())
-	check(w2.get("orc", 0) + (0 if game.waves._queue.size() == 6 else 1) >= 1, "with an orc (%s)" % str(w2))
+	for e: Enemy in get_tree().get_nodes_in_group(Groups.ENEMIES):
+		if e.get_instance_id() not in before:
+			w2[e.kind] = w2.get(e.kind, 0) + 1
+	check(game.waves.enemies_left() == 6, "with 6 enemies (%d)" % game.waves.enemies_left())
+	check(w2.get(&"orc", 0) >= 1, "with an orc (%s)" % str(w2))
+	check(await wait_until(func() -> bool: return tut.step == 10, 60.0), "and step 11")
 
 	print("-- step 11: a unit level")
 	await at_step(10, 5.0)
@@ -332,6 +402,7 @@ func _play_through() -> void:
 	tut.finish(true)
 	await frames(2)
 	check(not tut.active and not is_instance_valid(tut.card) and not is_instance_valid(tut.highlight), "Play on: the card is gone")
+	check(not tut.is_processing(), "and the tutorial idles")
 	check(not game.waves.hold and not game.waves.call_locked and game.corpses.rot and game.waves.scripted.is_empty(), "a normal game: waves and corpses as ever")
 	cd = game.waves.countdown
 	await wait(1.0)

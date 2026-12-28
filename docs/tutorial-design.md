@@ -87,7 +87,8 @@ Non-goals:
   first thing to tap. A step names what it points at with `ControlRef`s
   (`ui/hud/control_ref.gd`), which `Hud.control_for` turns into the control.
 - When a step is done: a tick and "Well done!" on the card, a chime, and a
-  short pause before the next, so the player registers the success.
+  short pause before the next, so the player registers the success. The pause
+  is in real time, whatever the game speed; a paused game holds it.
 - Steps poll the game state rather than hook events, so a goal reached in
   any way counts. No input is blocked: the player may do other things in
   between. A step only waits for its own goal.
@@ -117,7 +118,9 @@ this order and are worded as they are:
   introduced. If the goblins got through and left none, two corpses are put
   by the road so the step can't get stuck.
 - **The hero level step** tops her XP up to what one level needs, so a player
-  who explored little isn't stuck.
+  who explored little isn't stuck; and again whenever she has less before
+  levelling up (back after being struck down, or her XP passed on in
+  training).
 - **The end card** offers *Play on* or *Back to title*.
 
 ### 3.4 The two tutorial waves
@@ -179,8 +182,8 @@ this order and are worded as they are:
     nearby instead, and if there's none, the original anyway.
   - Spots are picked ignoring fog, so a step that asks the player to build on one explores its
     tiles (`RoadSpots.reveal`): where the scouts happen to have been never decides whether the
-    marked spot can be built on. Only spots to build on: other marks (a crypt, a clue) keep
-    their fog.
+    marked spot can be built on. It does so when the mark appears or moves.
+    Only spots to build on: other marks (a crypt, a clue) keep their fog.
   - A spot that couldn't be picked (no road the waves take, no free place) is never marked:
     the step still points at the Build entry, and the player builds where they like.
   - The forester's camp has a fixed tile, west of the village in plain view, where no wall or
