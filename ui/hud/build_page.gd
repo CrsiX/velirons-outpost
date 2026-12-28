@@ -1,17 +1,15 @@
 class_name BuildPage
 extends DockPage
-## The dock's Build tab: an entry per building the player can place, with its
-## cost (greyed out while the village can't pay; hidden where the game doesn't
-## allow it, Game.allows_building). A tap picks the building to place; a drag
-## off the dock places it where it is let go (the Dock follows the press).
+## The dock's Build tab: an entry per building the player can place
+## (BuildingData.dock_order), with its cost (greyed out while the
+## village can't pay; hidden where the game doesn't allow it,
+## Game.allows_building). A tap picks the building to place; a drag off the
+## dock places it where it is let go (the Dock follows the press).
 
 ## An entry's button was tapped (Game.toggle_build, unless it was a drag).
 signal build_pressed(kind: StringName)
 ## An entry's button went down: it may become a drag onto the map.
 signal build_down(kind: StringName)
-
-## The buildings offered, in order.
-const KINDS: Array[StringName] = ["watchtower", "barracks", "farm", "camp", "lightstone", "training", "market", "stall"]
 
 ## Kind -> its entry.
 var entries: Dictionary[StringName, DockEntry] = {}
@@ -26,7 +24,7 @@ func set_columns(n: int) -> void:
 
 
 func _build() -> void:
-	for kind in KINDS:
+	for kind in BuildingData.dock_ids():
 		var spec := BuildingData.find(kind)
 		var e := _entry(grid)
 		e.set_data(Art.tex(spec.art), spec.display_name, spec.description, "Place  (%s)" % spec.cost.icons(), spec.art, game.player_village.banner_tint())

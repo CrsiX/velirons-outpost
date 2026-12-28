@@ -14,6 +14,7 @@ script = ExtResource("3_dnchk")
 display_name = "Trade Stall"
 description = "2x2. The merchant's stall: while he tends it, gold buys building material and food from his stock. Rats eat his goods."
 order = 8
+dock_order = 8
 cost = SubResource("Resource_voexh")
 build_time = 12.0
 size = 2

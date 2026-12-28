@@ -50,6 +50,7 @@ demand_cooldown = 3.0
 display_name = "Marketplace"
 description = "3x3, by a road; one per village. Buy food and material for gold; a trader sells your surplus by trade caravan. Rats eat its food."
 order = 7
+dock_order = 7
 cost = SubResource("Resource_xd4gl")
 build_time = 20.0
 size = 3

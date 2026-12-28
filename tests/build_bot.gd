@@ -12,7 +12,8 @@ extends "res://tests/bot_base.gd"
 ## And a phone's camera cutout: the HUD keeps clear of it (Layout.insets), and
 ## a freed registered control drops out of Layout's lists.
 ## And every building kind's data names a script that makes a Building
-## (BuildingData.script_class), and only a kind that can't be ordered is placed by the map.
+## (BuildingData.script_class), and only a kind that can't be ordered is placed by the map;
+## the Build tab's kinds and places (BuildingData.dock_order) fit.
 ## And the village's barriers (gates, walls, wall towers) carry a BarrierPart, nothing else does.
 ## Exits 0 when every check passes.
 
@@ -48,7 +49,10 @@ func _run() -> void:
 
 
 ## Every kind's script_class loads and extends Building, and its building is of that kind's class.
+## The Build tab offers only kinds the player can order, every one of a normal
+## game among them, each at a place of its own.
 func _script_classes() -> void:
+	var places: Dictionary[int, StringName] = {}
 	for id in BuildingData.ids():
 		var d := BuildingData.find(id)
 		check(d.script_class != null, "%s names no script_class" % id)
@@ -60,6 +64,12 @@ func _script_classes() -> void:
 			b.free()
 		check(not (d.buyable and d.piece), "%s is a village piece the player can buy" % id)
 		check(not d.barrier or d.piece, "%s is a barrier but no village piece" % id)
+		check(d.buyable or d.dock_order == 0, "%s is in the Build tab but can't be ordered" % id)
+		check(not d.buyable or d.campaign or d.dock_order > 0, "%s can be ordered but isn't in the Build tab" % id)
+		if d.dock_order > 0:
+			var other: StringName = places.get(d.dock_order, &"")
+			check(other == &"", "%s and %s have the same place in the Build tab" % [id, other])
+			places[d.dock_order] = id
 
 
 ## Every building whose data says `barrier` has its BarrierPart, the rest none;

@@ -13,6 +13,7 @@ script = ExtResource("2_l7qmp")
 display_name = "Worker Camp"
 description = "Base for one forester, who cuts nearby trees for building material."
 order = 3
+dock_order = 4
 cost = SubResource("Resource_ot0br")
 build_time = 6.0
 art = "worker_camp"

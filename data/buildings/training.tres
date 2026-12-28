@@ -14,6 +14,7 @@ script = ExtResource("2_fn3n3")
 display_name = "Training Grounds"
 description = "2x2. Station a military unit here; the hero (in Train mode) passes on her XP to level it up for free."
 order = 5
+dock_order = 6
 cost = SubResource("Resource_8atxh")
 build_time = 14.0
 size = 2

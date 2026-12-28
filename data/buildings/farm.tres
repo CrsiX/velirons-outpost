@@ -13,6 +13,7 @@ script = ExtResource("2_tigsq")
 display_name = "Farm"
 description = "3x3, outside the walls. Produces food while a farmer works it."
 order = 1
+dock_order = 3
 cost = SubResource("Resource_iyd7s")
 build_time = 12.0
 size = 3

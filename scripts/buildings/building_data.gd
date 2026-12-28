@@ -33,6 +33,9 @@ const WATCHTOWER := &"watchtower"
 @export_multiline var description := ""
 ## Its place in lists (the library; the pieces after the rest).
 @export var order := 0
+## Its place in the dock's Build tab, from 1; 0: not offered there (the
+## village's pieces, the hut, the campaign's prebuilt kinds).
+@export var dock_order := 0
 ## What it costs to build; for a village piece (never bought) the price repairs
 ## and tear-down shares count.
 @export var cost: Cost = Cost.new()
@@ -66,9 +69,10 @@ const WATCHTOWER := &"watchtower"
 ## gate.gd). One .tscn per kind, the data naming its scene, is the
 ## wanted form for later (see the header). build_bot checks every kind's.
 @export var script_class: Script = null
-## The player can order it: the Build tab and the place command take it (not
-## the hut, rebuilt only on its lot, nor the village's pieces). A kind that is
-## not buyable is placed by the map (`placed_by_map`).
+## The player can order it: the place command takes it (not the hut, rebuilt
+## only on its lot, nor the village's pieces); the Build tab offers those with a
+## `dock_order`. A kind that is not buyable is placed by the map
+## (`placed_by_map`).
 @export var buyable := false
 ## A finished one can be torn down (Building.can_tear_down).
 @export var can_tear_down := false
@@ -154,6 +158,14 @@ static func ids() -> Array[StringName]:
 static func buildings() -> Array[StringName]:
 	var out: Array[StringName] = []
 	out.assign(ids().filter(func(id: StringName) -> bool: return not find(id).piece))
+	return out
+
+
+## The kinds the Build tab offers, in its order (dock_order).
+static func dock_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(ids().filter(func(id: StringName) -> bool: return find(id).dock_order > 0))
+	out.sort_custom(func(a: StringName, b: StringName) -> bool: return find(a).dock_order < find(b).dock_order)
 	return out
 
 

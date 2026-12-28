@@ -13,6 +13,7 @@ script = ExtResource("2_w8t1c")
 display_name = "Light Stone"
 description = "Rune pillar that lights up the land around it. Needs no one to man it."
 order = 6
+dock_order = 5
 cost = SubResource("Resource_ys2ad")
 build_time = 10.0
 art = "light_stone"

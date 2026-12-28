@@ -15,6 +15,7 @@ script = ExtResource("3_rpj2y")
 display_name = "Barracks"
 description = "2x2. Units wait on its benches (1 per level, up to 3) and turn out when enemies come near. Upgrade for more benches and range."
 order = 4
+dock_order = 2
 cost = SubResource("Resource_8t6yb")
 build_time = 16.0
 size = 2
