@@ -290,6 +290,11 @@ func wants_to_evade() -> bool:
 	return true
 
 
+## Override: true while at its workplace, tending it (the trader, the merchant).
+func tending() -> bool:
+	return false
+
+
 ## Override: called for every action worth experience (only the hero learns).
 ## One frame of building on a site: a builder wobbles as it hammers (the
 ## hero only swings her arm, Hero.build_motion).

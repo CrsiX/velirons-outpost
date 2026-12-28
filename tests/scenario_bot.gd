@@ -876,6 +876,11 @@ func _scenario_2() -> void:
 	check(stall.size == 2 and stall.display_name() == "Peddler's Stall" and stall.worker == pell, "a 2x2 peddler's stall, Pell's")
 	check(not game.waves.hold and not game.waves.call_locked and game.waves.countdown > 30.0, "the first wave's countdown runs (%.0f s)" % game.waves.countdown)
 	check(await wait_until(func() -> bool: return stall.is_open(), 60.0), "Pell walks over and opens it")
+	check(stall.sprite.modulate == Color.WHITE, "open, the stall is drawn bright")
+	stall.sprite.modulate = Color.DIM_GRAY
+	await frames(2)
+	check(stall.sprite.modulate == Color.DIM_GRAY, "a tint on it is not taken for Pell being away")
+	stall.refresh()
 	check(game.population.food_per_second() < Config.FARM_RATE, "it grows no food")
 	stall.stored = 30.0
 	var gold := v.economy.amount("gold")
@@ -891,6 +896,8 @@ func _scenario_2() -> void:
 	print("-- scenario 2: rats at the stall")
 	var road_t := sc.road_to_village(stall.tile)
 	var near: Vector2i = road_t[0] if not road_t.is_empty() else stall.tile
+	pell.run_home()
+	check(not stall.is_open() and stall.sprite.modulate.v < 1.0, "Pell runs home: the stall is dimmed at once")
 	game.population.unassign_worker(stall)  # (Pell goes home: a rat would go for him first)
 	cmd("hero_mode", {"mode": Hero.Mode.REST})  # (so does Brenna, who hunts rats and whom a rat would go for)
 	check(await wait_until(func() -> bool: return pell.at_home and game.hero.at_home, 60.0) and not stall.is_open(), "Pell away: the stall is closed")
@@ -907,6 +914,7 @@ func _scenario_2() -> void:
 	cmd("hero_mode", {"mode": Hero.Mode.EXPLORE})
 	game.population.assign_worker(stall)
 	check(await wait_until(func() -> bool: return stall.is_open(), 60.0), "Pell back at his stall")
+	check(stall.sprite.modulate == Color.WHITE, "and it is bright again")
 	stall.stored = 0.0
 
 	print("-- scenario 2: the ruin, trade after wave 2, levels, barracks, a tower upgrade")

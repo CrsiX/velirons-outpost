@@ -144,6 +144,17 @@ func _test_trader() -> void:
 	check(not game.command("recruit_villager", {"role": "trader"})["ok"], "only one trader per village (%s)" % v.population.recruit_error("trader"))
 	check(m.worker is Trader, "the trader goes to work at the market")
 	check(await wait_until(func() -> bool: return m.is_open(), 30.0), "he walks there and tends it")
+	var bright := m.sprite.modulate
+	v.population.unassign_worker(m)
+	var dim := m.sprite.modulate
+	v.population.assign_worker(m)
+	check(bright == Color.WHITE and dim.v < 1.0 and m.sprite.modulate == Color.WHITE,
+			"the market is dimmed while no trader works there (%s, %s)" % [bright, dim])
+	m.sprite.modulate = Color.DIM_GRAY
+	await frames(2)
+	check(m.sprite.modulate == Color.DIM_GRAY, "a tint on it is not taken for the trader being away")
+	m.refresh()
+	check(await wait_until(func() -> bool: return m.is_open(), 60.0), "assigned again, he tends it again")
 	# His time at the market finds a relic for sale (docs/market-design.md §8).
 	m.relic_offer.clear()
 	m.stationed = 0.0

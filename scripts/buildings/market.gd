@@ -80,6 +80,7 @@ func _build_visuals() -> void:
 	add_child(_site_sprite)
 
 
+## Dimmed while no trader works here. Whoever sets `worker` calls this.
 func refresh() -> void:
 	Art.apply(sprite, "market" if level <= 1 else "market_%d" % level)
 	sprite.visible = complete
@@ -144,7 +145,7 @@ func add_stock(good: String, amount: float) -> void:
 
 ## The trader is at the market (packing goes on only then).
 func is_open() -> bool:
-	return working() and worker != null and worker.has_method("tending") and worker.tending()
+	return working() and worker != null and worker.tending()
 
 
 func pile_total() -> int:
@@ -689,9 +690,6 @@ func _process(delta: float) -> void:
 		return
 	since_gain = 0.0 if stored > _last_stored else since_gain + delta
 	_last_stored = stored
-	var dimmed := sprite.modulate.r < 0.9
-	if complete and dimmed == (worker != null):
-		refresh()
 	if not working():
 		return
 	if not has_rats():

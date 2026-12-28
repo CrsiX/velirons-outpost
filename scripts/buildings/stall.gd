@@ -22,6 +22,9 @@ func _build_visuals() -> void:
 	add_child(_site_spr)
 
 
+## Dimmed while it isn't open. Whatever opens or closes it calls this: the
+## merchant as he comes or runs, Population as he is assigned, the building
+## as it is finished, devastated, repaired or torn down.
 func refresh() -> void:
 	Art.apply(sprite, "stall" if level < 3 else "stall_3")
 	sprite.visible = complete
@@ -52,7 +55,7 @@ func capacity() -> float:
 
 ## Open for trade: finished, standing, and the merchant is there.
 func is_open() -> bool:
-	return working() and worker != null and worker.has_method("tending") and worker.tending()
+	return working() and worker != null and worker.tending()
 
 
 func _process(delta: float) -> void:
@@ -62,9 +65,6 @@ func _process(delta: float) -> void:
 	if is_open() and not has_rats():
 		stored = minf(stored + spec_level().refill / 60.0 * delta, capacity())
 	since_gain = 0.0 if stored > before else since_gain + delta
-	var dimmed := sprite.modulate.r < 0.9
-	if complete and dimmed == is_open():
-		refresh()  # (the merchant came or went)
 
 
 ## Why a lot of `good` can't be bought now, or "".
