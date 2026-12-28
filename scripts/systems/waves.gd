@@ -173,7 +173,7 @@ func _start_wave() -> void:
 	vultures.append_array(_queue)
 	_queue.assign(vultures)
 	_wave_carrier(n)
-	_spawn_timer = 0.5
+	_spawn_timer = Config.WAVE_FIRST_SPAWN_DELAY
 	game.log_all(EventLog.Level.INFO, "Wave %d begins: %d enemies" % [n, _queue.size()])
 	game.sound_all("horn", 0.0)
 	wave_started.emit(wave)
@@ -775,7 +775,7 @@ func aqua(v: Village) -> Dictionary:
 
 
 ## Water monsters in a share come from the village's water spawns (water-bound
-## ones always; amphibians half of the time, else from the edge, as rolled;
+## ones always; amphibians unless AQUA_AMPHIBIAN_EDGE_CHANCE sends them from the edge;
 ## always with `amphibians_from_water`, a scenario's rule).
 func _water_spawns(out: Array, target: Village) -> void:
 	var elig := aqua(target)
@@ -785,7 +785,9 @@ func _water_spawns(out: Array, target: Village) -> void:
 			continue
 		var spawns: Array = elig[kind]
 		var water_bound := EnemyData.find(kind).habitat == EnemyData.Habitat.WATER
-		if spawns.is_empty() or (not water_bound and not amphibians_from_water and _rng.randf() < 0.5):
+		if spawns.is_empty():
+			continue
+		if not water_bound and not amphibians_from_water and _rng.randf() < Config.AQUA_AMPHIBIAN_EDGE_CHANCE:
 			continue
 		spec["spawn"] = spawns[_rng.randi() % spawns.size()]
 		spec.erase("lair")

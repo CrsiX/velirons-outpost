@@ -409,7 +409,8 @@ func down(unit: MilitaryUnit, source: Variant = null) -> void:
 ## Seconds a downed `unit` needs to come back (its level's, relics applied;
 ## a High Priest's aura makes them pass faster on a barracks bench).
 func revive_time(unit: MilitaryUnit) -> float:
-	return Config.unit_revive_time(unit.level) * maxf(0.2, 1.0 + village.relic_bonus("revive"))
+	var share := maxf(Config.UNIT_REVIVE_MIN_SHARE, 1.0 + village.relic_bonus("revive"))
+	return Config.unit_revive_time(unit.level) * share
 
 
 func revive(unit: MilitaryUnit) -> void:

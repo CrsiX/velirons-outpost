@@ -95,11 +95,27 @@ const START_CIVILIANS: Array[StringName] = [&"builder", &"farmer", &"forester", 
 ## Built for free near the village at the start (the camp close to the
 ## forest); the starting farmer and forester work them. Each goes on the
 ## nearest free spot within START_BUILDING_RADIUS of the centre that isn't
-## next to a gate; where none fits (a farm among ash, sand, swamp or trees),
-## the village simply starts without it. The map makes no room for them.
+## within START_BUILDING_GATE_CLEARANCE of a gate; where none fits (a farm
+## among ash, sand, swamp or trees), the village simply starts without it. The
+## map makes no room for them.
 const START_BUILDINGS: Array[StringName] = ["farm", "camp"]
 ## How far from the village centre (tiles, square) a starting building may stand.
 const START_BUILDING_RADIUS := 9
+## No starting building stands this close to a gate (tiles, square).
+const START_BUILDING_GATE_CLEARANCE := 2
+## What a starting building reveals around it, in tiles.
+const START_BUILDING_REVEAL := 2.5
+## A starting building by the forest (BuildingData.by_forest) needs
+## START_FOREST_MIN_TREES trees within START_FOREST_RADIUS tiles (square). Of
+## such spots it takes the one with the lowest score: tiles to the centre, less
+## START_FOREST_TREE_BONUS for each of those trees (START_FOREST_MAX_TREES at
+## most) and START_FOREST_EDGE_BONUS for each within START_FOREST_EDGE_RADIUS.
+const START_FOREST_RADIUS := 5
+const START_FOREST_MIN_TREES := 6
+const START_FOREST_MAX_TREES := 20
+const START_FOREST_TREE_BONUS := 0.25
+const START_FOREST_EDGE_RADIUS := 2
+const START_FOREST_EDGE_BONUS := 0.3
 const START_REVEAL_RADIUS := 7.5
 ## How far from the village centre (tiles, square) RoadSpots.near_village
 ## looks for a spot to mark (the tutorial's farm field, a scenario's; also
@@ -434,6 +450,7 @@ const PIECE_BASE_MAX_LEVEL := 3
 const REPAIR_SHARE := 0.5
 const REPAIR_TIME_SHARE := 1.0
 ## Enemies at the village (docs/siege-design.md §5).
+const SIEGE_BREACH_SCAN := 0.25  # s between the looks for enemies inside a village's walls
 const SIEGE_APPROACH := 3  # tiles around the village's pieces where enemies leave their road
 const SIEGE_HP_PER_STEP := 10.0  # an intact barrier counts one step's detour per this much HP
 const SIEGE_SWITCH_MARGIN := 3.0  # steps cheaper before an enemy leaves the barrier it hits
@@ -682,6 +699,8 @@ const MAX_UNIT_LEVEL := 10
 const BRANCH_MIN_LEVEL := 3
 ## Seconds a downed unit needs to come back: level 1 / level 10 (linear between).
 const UNIT_REVIVE_TIME := [30.0, 45.0]
+## Relics never cut that below this share of it.
+const UNIT_REVIVE_MIN_SHARE := 0.2
 ## HP per second a unit heals on a barracks bench, or unused in the reserve.
 const UNIT_REGEN := 1.0
 ## Field combat (barracks sorties): melee reach, and how far beyond the
@@ -776,6 +795,8 @@ const SUMMON_REGEN_DELAY := 2.0
 const EMERGENCY_TRADE_AMOUNT: Dictionary[Economy.Res, int] = {Economy.Res.FOOD: 10, Economy.Res.MATERIALS: 10}
 const EMERGENCY_TRADE_GOLD: Dictionary[Economy.Res, int] = {Economy.Res.FOOD: 17, Economy.Res.MATERIALS: 20}
 const EMERGENCY_TRADE_BUNDLES: Array[int] = [1, 5]
+## The most bundles one emergency_buy command may ask for.
+const EMERGENCY_TRADE_MAX_BUNDLES := 100
 
 ## Phones: how often (seconds) the screen's safe area (a camera cutout or
 ## notch the UI keeps clear of, see Layout.insets) is read again.
@@ -994,6 +1015,9 @@ const AQUA_SINK_TIME := 6.0
 const AQUA_THREAT_RADIUS := 12.0
 ## A water spawn picked by the game keeps this far from the threatened tiles.
 const AQUA_SPAWN_SHORE := 8.0
+## The chance that a wave's amphibian comes from the map edge like the rest of
+## the wave, though its village has water spawns for it (Waves).
+const AQUA_AMPHIBIAN_EDGE_CHANCE := 0.5
 ## Melee reaches a mob on deep water from the tile next to it.
 const AQUA_MELEE_REACH := 1.5
 ## Once only water monsters are left in a wave (the rest of it dead, nothing
@@ -1081,6 +1105,7 @@ static func wave_max_count(kind: StringName, n: int) -> int:
 const WARNING_LIGHT_WAVES := 5  # only during the first N waves
 const FIRST_WAVE_DELAY := 90.0  # seconds from game start to the first wave
 const WAVE_BUFFER := 30.0  # seconds after the previous wave is gone
+const WAVE_FIRST_SPAWN_DELAY := 0.5  # seconds from a wave's start to its first enemy
 const WAVE_SPAWN_GAP := 1.1
 const WAVE_HP_GROWTH := 1.12
 const EARLY_CALL_GOLD_PER_SECOND := 0.5

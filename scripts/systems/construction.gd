@@ -520,7 +520,7 @@ func build_starting() -> void:
 			continue
 		var b := _new_building(kind, spot, true)
 		village.events.debug("%s stands ready at %s (free at the start)" % [b.label(), str(spot)])
-		game.fog.reveal(Vector2(spot), 2.5, village.id)
+		game.fog.reveal(Vector2(spot), Config.START_BUILDING_REVEAL, village.id)
 
 
 func _start_spot(kind: StringName) -> Vector2i:
@@ -538,10 +538,14 @@ func _start_spot(kind: StringName) -> Vector2i:
 				continue
 			var score := Vector2(t).distance_to(Vector2(centre))
 			if BuildingData.find(kind).by_forest:
-				var trees := _trees_near(t, 5)
-				if trees < 6:
+				var trees := _trees_near(t, Config.START_FOREST_RADIUS)
+				if trees < Config.START_FOREST_MIN_TREES:
 					continue
-				score -= minf(trees, 20) * 0.25 + _trees_near(t, 2) * 0.3  # (by the forest's edge)
+				var edge_trees := _trees_near(t, Config.START_FOREST_EDGE_RADIUS)
+				score -= (
+					minf(trees, Config.START_FOREST_MAX_TREES) * Config.START_FOREST_TREE_BONUS
+					+ edge_trees * Config.START_FOREST_EDGE_BONUS
+				)
 			candidates.append([score, t])
 	candidates.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for c in candidates:  # (farms and camps don't block walking; just be reachable)
@@ -568,7 +572,7 @@ func _hidden(t: Vector2i) -> bool:
 
 func _next_to_gate(t: Vector2i) -> bool:
 	for g in game.map.gates:
-		if maxi(absi(g.x - t.x), absi(g.y - t.y)) <= 2:
+		if maxi(absi(g.x - t.x), absi(g.y - t.y)) <= Config.START_BUILDING_GATE_CLEARANCE:
 			return true
 	return false
 

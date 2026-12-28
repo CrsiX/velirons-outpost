@@ -694,7 +694,7 @@ func _emergency_buy(v: Village, a: Dictionary) -> Dictionary:
 	var n := int(a.get("bundles", 0))
 	if good != "food" and good != "materials":
 		return fail("Pick food or building material")
-	if n < 1 or n > 100:
+	if n < 1 or n > Config.EMERGENCY_TRADE_MAX_BUNDLES:
 		return fail("Pick how much to buy")
 	if not v.economy.emergency_buy(good, n):
 		return fail("Not enough gold")

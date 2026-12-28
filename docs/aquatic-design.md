@@ -268,10 +268,10 @@ sink time, threat radius, spawn distance from the shore, melee reach, the wave's
   amphibians are thrown back along their route like anyone.
 - *Ice* slows them like anyone (the leviathan doesn't move while up, so it doesn't matter there).
 - *Spawning:* water-bound monsters always come from the village's water spawns (or §9's picked
-  deep tile); an amphibian half of the time, else from the edge like the rest of the wave (a
-  scenario may send them from the water only: `Scenario.amphibians_from_water`,
-  `Waves.amphibians_from_water`). A co-op wave's shared extra brings no water monsters. Lairs
-  never send them.
+  deep tile); an amphibian comes from there or, by chance (`AQUA_AMPHIBIAN_EDGE_CHANCE`), from
+  the edge like the rest of the wave (a scenario may send them from the water only:
+  `Scenario.amphibians_from_water`, `Waves.amphibians_from_water`). A co-op wave's shared extra
+  brings no water monsters. Lairs never send them.
 - *The leviathan* arrives under water; with nobody about it goes to the deep tile nearest the
   village and comes up there every `idle_surface`. After an early dive the next surfacing must
   last `flee_min_up` before it can dive early again (after a normal dive: no minimum).

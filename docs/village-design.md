@@ -334,13 +334,13 @@ leave out anyway.
   - They are placed on the finished map, which keeps no room for them: each goes on the
     nearest free spot within `START_BUILDING_RADIUS` of the centre that keeps clear of the gates,
     isn't hidden behind walls or trees on screen and is reachable on foot. A farm needs farmland;
-    a camp needs trees nearby and prefers the forest's edge (its data's `by_forest`; the
-    tutorial pins it: `TUTORIAL_CAMP_TILE`).
+    a camp needs trees nearby and prefers the forest's edge (its data's `by_forest`,
+    `START_FOREST_*`; the tutorial pins it: `TUTORIAL_CAMP_TILE`).
   - Where no spot fits, the village starts without that building (logged). On a harsh map (ash,
     desert, swamp, dense forest) that is a harder start on purpose: the farmer waits for a farm.
   - The starting farmer and forester take them at once (§6).
 - `START_REVEAL_RADIUS` around the centre starts explored, and each starting building reveals a
-  little around it.
+  little around it (`START_BUILDING_REVEAL`).
 - The tutorial starts smaller (docs/tutorial-design.md).
 
 ## 5. Villagers

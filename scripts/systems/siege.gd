@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 	_scan -= delta
 	if _scan > 0.0:
 		return
-	_scan = 0.25
+	_scan = Config.SIEGE_BREACH_SCAN
 	_inside.clear()
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy

@@ -10,6 +10,8 @@ const ENEMY_SCRIPT := preload("res://scripts/units/enemy.gd")
 const KIND := &"wrathwood"
 ## How high above it the kill gold rises (a tree is tall).
 const TEXT_RISE := 60.0
+## How far (tiles) debug_wake looks for a tree.
+const DEBUG_WAKE_RADIUS := 30.0
 
 var game: Game
 ## Trees can wake up in this game (not the tutorial or the title backdrop;
@@ -99,7 +101,7 @@ func debug_wake(v: Village) -> Enemy:
 			f = c
 			break
 	var from := f.current_tile() if f else v.center
-	var found := game.world.find_tree(from, 30.0, f if f else v.hero)
+	var found := game.world.find_tree(from, DEBUG_WAKE_RADIUS, f if f else v.hero)
 	if found.is_empty():
 		return null
 	return wake(found["tree"], v, f)
