@@ -596,7 +596,8 @@ under it.
     unhandled (`_pan_keys`): a key the UI takes first (typed into a text field, a dialog's own
     arrows, Godot's focus navigation) never moves the view, not even while it stays held. The
     camera reads them in `_unhandled_input`, after every `_unhandled_key_input`, so it needs no
-    list of the dialogs that use keys.
+    list of the dialogs that use keys. A dialog with arrows of its own keeps them while another
+    popup (a question, F1) covers it too (`Dialog.swallow_arrows`).
   - **Over the dock** (open or folded) the wheel and trackpad gestures belong to the dock: they
     scroll its list, and at either end nothing happens. They never zoom or pan the map there
     (`CameraController.wheel_filter`, set by `Game` to `Hud.is_over_dock`), or scrolling a list

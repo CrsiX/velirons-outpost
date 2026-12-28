@@ -187,6 +187,10 @@ func _test_dialog() -> void:
 	var gold := v.economy.amount("gold")
 	d.press_button()
 	check(is_equal_approx(v.economy.amount("food"), food + lot.amount) and is_equal_approx(v.economy.amount("gold"), gold - lot.gold), "its details' button buys a lot at once")
+	hud.toggle_keys_help(true)
+	var arrow_pans := await key_pans(KEY_RIGHT)
+	check(not arrow_pans and d.selected == "buy:food", "with F1's keys over it an arrow key neither moves the view nor the selection (%s, %s)" % [arrow_pans, d.selected])
+	hud.toggle_keys_help(false)
 	var id := ItemDrops.pool(game)[1]
 	v.armoury.add(id)
 	hud.toggle_market()
