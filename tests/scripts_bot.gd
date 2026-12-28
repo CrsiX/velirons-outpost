@@ -1,13 +1,13 @@
 extends "res://tests/bot_base.gd"
-## Headless test that every script under res://tools and res://tests compiles, most
-## of all the tools no other bot loads: gdlint doesn't check types, so a rename in
-## scripts/ would break them unseen. Run with:
+## Headless test that every script of the project compiles, also those no other bot
+## loads: gdlint doesn't check types, so a rename would break them unseen. In the
+## editor's binary that includes the warnings project.godot makes errors. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/scripts_bot.tscn
 ## Exits 0 when every check passes.
 
 
 func _run() -> void:
-	for dir: String in ["res://tools", "res://tests"]:
+	for dir: String in ["res://scripts", "res://ui", "res://tools", "res://tests"]:
 		var found := _compile(dir)
 		check(found > 0, "%s has scripts (%d)" % [dir, found])
 	finish()

@@ -404,6 +404,7 @@ func _hello(proto: int, p_name: String, color: int) -> void:
 	var why := join_decision(proto, p_name)
 	if why != "":
 		_refused.rpc_id(id, why)
+		@warning_ignore("missing_await")
 		_kick_later(id)
 		return
 	var old := _player_named(p_name)

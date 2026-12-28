@@ -373,7 +373,7 @@ func _test_defence() -> void:
 	await wait_until(func() -> bool: return b.slots[0] == u, 60.0)
 	var dist := Vector2(farm.tile).distance_to(b.act_center())
 	check(dist > b.activation_range() and dist <= b.activation_range() * Config.BARRACKS_FARM_RANGE_FACTOR, "(a farm beyond the barracks' range, within twice it: %.1f)" % dist)
-	var r2 := spawn("rat", Vector2(road), 30.0)
+	spawn("rat", Vector2(road), 30.0)
 	await wait_until(func() -> bool: return farm.has_rats(), 20.0)
 	var out := await wait_until(func() -> bool: return u.out and is_instance_valid(u.walker) and (u.walker as Soldier).farm == farm, 10.0)
 	check(out, "the barracks send their unit out to the farm with rats")

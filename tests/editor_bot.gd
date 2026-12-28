@@ -1240,7 +1240,7 @@ func _files() -> void:
 	check(ed.ui.picker.files_read == reads and ed.ui.picker.selected_path() == p, "the picker shows an unchanged file again without reading it again (%d read)" % (ed.ui.picker.files_read - reads))
 	var opened := []
 	var closes := [0]
-	ed.ui.picker.picked.connect(func(m: MapData, path: String) -> void: opened.append(path), CONNECT_ONE_SHOT)
+	ed.ui.picker.picked.connect(func(_m: MapData, path: String) -> void: opened.append(path), CONNECT_ONE_SHOT)
 	ed.ui.picker.closed.connect(func() -> void: closes[0] += 1, CONNECT_ONE_SHOT)
 	ed.ui.picker.ok_button.pressed.emit()
 	await frames(2)

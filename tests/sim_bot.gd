@@ -1850,7 +1850,6 @@ func _test_hero(far: Vector2i) -> void:
 	var fought := await wait_until(func() -> bool: return brute.hp < hp_b and hero.hp < hero.max_hp(), 40.0)
 	check(fought, "the hero fights it with her sword, and it fights back")
 	check(hero.xp > 0 and IconTokens.plain(hud.top_bar.hero_button) == "XP %d" % hero.xp, "each hit earns the hero XP, shown in the top bar (XP %d)" % hero.xp)
-	var xp_fight := hero.xp
 	# Re-targeting: the nearest next, at once (an orc's max HP doesn't draw her).
 	# Both on ground she can walk to (by the gate much is wall, and she skips
 	# what she can't reach): the goblin nearer than the orc.

@@ -5,7 +5,8 @@ extends VBoxContainer
 ## waves, corpses: what its entries' costs, counts and locks depend on) and
 ## refreshes once per frame at most.
 
-## A command was refused (the Hud shows a toast).
+## A command was refused (the Hud shows a toast); the pages emit it.
+@warning_ignore("unused_signal")
 signal failed(error: String)
 
 const EntryScene := preload("res://ui/hud/dock_entry.tscn")

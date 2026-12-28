@@ -3035,7 +3035,6 @@ func _dock_pages() -> void:
 	await _frames(60)
 	g.waves.countdown = 99999.0
 	g.waves.hold = true
-	var v := g.player_village
 	var hover := func(b: Control) -> void:
 		_mmove(_win(b.get_global_transform_with_canvas() * (b.size / 2.0)))
 		await _frames(6)

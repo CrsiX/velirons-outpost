@@ -94,6 +94,45 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  # Stripped engine only: the warnings project.godot makes errors are errors only
+  # in the editor's binary, so the stripped engine's bots don't see them. The
+  # scripts bot compiles every script once more on the stock editor here, in a
+  # job of its own: a warning fails the run, but the bots below still play. Its
+  # log is no logs-* artifact: the summary would take it for the stripped
+  # engine's scripts bot. It prints where each warning is instead.
+  warnings:
+    if: inputs.engine == 'stripped'
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+
+      - uses: ./.github/actions/stock-godot
+
+      - name: Import assets
+        run: ~/godot --headless --import 2>&1 | tail -5
+
+      - name: Compile every script with warnings as errors
+        env:
+          OUT: ${{ github.workspace }}/logs
+          TIMEOUT: "120"
+          CI: "true"
+        run: |
+          GODOT=~/godot tests/run_all.sh scripts && exit 0
+          grep -A2 "Parse Error" "$OUT/scripts.log" || true
+          exit 1
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: warnings-log
+          path: logs
+          if-no-files-found: ignore
+          retention-days: 14
+
   # gdlint over every GDScript file, flake8 over every Python file and
   # shellcheck over every shell script (tests/lint.sh, rules in .gdlintrc and
   # .flake8). It needs no Godot, so it starts at once. A finding of any of

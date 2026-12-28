@@ -327,6 +327,7 @@ func _ready() -> void:
 	camera.cancelled.connect(cancel_mode)
 	if backdrop:
 		await build_step(true)  # (the last first draws, before it shows)
+		@warning_ignore("missing_await")
 		backdrop.start(self)
 	elif Loading.active:
 		await _fade_in()
@@ -1358,15 +1359,18 @@ func allows_branches() -> bool:
 	return scenario == null or scenario.allows_branches()
 
 
-## Unlocks `key` for everyone; `v` / `who` did it (for the log).
-func unlock(key: StringName, v: Village = null, who: Node = null) -> void:
+## Unlocks `key` for everyone; `v` / `by_node` did it (for the log).
+func unlock(key: StringName, v: Village = null, by_node: Node = null) -> void:
 	if is_unlocked(key):
 		return
 	unlocks[key] = true
 	var what := kind_name(key)
 	var by := ""
 	if v:
-		by = "%s's %s" % [v.village_name, (who.label() if who else "people")] if villages.size() > 1 else (who.label().capitalize() if who else "Your people")
+		if villages.size() > 1:
+			by = "%s's %s" % [v.village_name, by_node.label() if by_node else "people"]
+		else:
+			by = by_node.label().capitalize() if by_node else "Your people"
 	if key == "miner":
 		log_all(EventLog.Level.INFO, "%s reached a mine: every village can recruit miners now." % (by if by != "" else "Someone"))
 	else:

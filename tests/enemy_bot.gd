@@ -343,7 +343,6 @@ func _test_gargoyle() -> void:
 	check(arts.size() == 2 and offs.size() > 3 and _shadow_shown(ga, true), "it flaps its wings (2 poses), bobs up and down, and casts a shadow")
 	await clear_enemies()
 	# Ground melee can't go for it; ranged can.
-	var gate: Vector2i = v.gates[0]
 	var near := Vector2(road_out(2))
 	var g2 := spawn("gargoyle", near, 5.0)
 	_bench_hero(false)
@@ -401,7 +400,7 @@ func _test_gargoyle() -> void:
 	var sb := game.army.recruit("shield_bearer")
 	game.army.station(sb, b)
 	await wait_until(func() -> bool: return sb.state == MilitaryUnit.State.STATIONED, 60.0)
-	var g4 := spawn("gargoyle", b.act_center() + Vector2(1.5, 1.5), 5.0)
+	spawn("gargoyle", b.act_center() + Vector2(1.5, 1.5), 5.0)
 	await wait(2.0)
 	check(not sb.out, "a barracks with only melee units doesn't turn out for a gargoyle")
 	game.army.unstation(sb)
@@ -2621,7 +2620,7 @@ func _test_replication() -> void:
 	await clear_corpses()
 	var rep := Replicator.new()
 	rep.game = game
-	await _test_replicated_undead(rep)
+	_test_replicated_undead(rep)
 	await _test_replicated_flyers(rep)
 	await _test_replicated_ghost(rep)
 	await _test_replicated_riders(rep)

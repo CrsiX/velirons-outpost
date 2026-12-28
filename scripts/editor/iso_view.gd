@@ -31,6 +31,7 @@ func setup(m: MapData, overlays: Array) -> void:
 	ground = GroundLayer.new()
 	ground.name = "Ground"
 	add_child(ground)
+	@warning_ignore("missing_await")
 	ground.setup(map, false)
 	water = WaterLayer.new()
 	lava = WaterLayer.new()
@@ -39,6 +40,7 @@ func setup(m: MapData, overlays: Array) -> void:
 		add_child(layer)
 	water.setup(map, false)
 	lava.setup(map, true)
+	@warning_ignore("missing_await")
 	ground_top.setup(map, true)
 	edge = MapEdgeFade.new()
 	add_child(edge)

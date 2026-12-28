@@ -594,7 +594,6 @@ func _test_help() -> void:
 	var g0 := v0.economy.amount("gold")
 	var f0 := v0.economy.amount("food")
 	var g1 := v1.economy.amount("gold")
-	var f1 := v1.economy.amount("food")
 	await _tap(hud.send_dialog.send_button)
 	await frames(2)
 	var caravans := game.world.objects.get_children().filter(func(n) -> bool: return n is Caravan)

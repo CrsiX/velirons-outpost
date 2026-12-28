@@ -495,7 +495,6 @@ func _test_field() -> void:
 
 
 func _test_break_in() -> void:
-	var v := game.player_village
 	var g := gate()
 	var huts := intact()
 	var gob := spawn("goblin", Vector2(road_out(7)))

@@ -24,7 +24,7 @@ A dark-fantasy isometric village-defense game in Godot 4.7 (GL Compatibility ren
 - Changes to the design docs in `docs/` that alter the specified behaviour (an actual design decision) need the user's approval first. Fixing typos, reformatting, reordering, matching a doc to the code, and extending it with what was learned since are fine without asking.
 - Doing the same thing with less code is better: fewer mechanisms, no duplication, dead code removed, not denser lines (the readability rules still apply). Old code is not sacred: remove or rewrite it when that makes the result simpler, as long as the bots still pass.
 - Keep this file under 150 lines; prefer rules or docs over adding here.
-- Warnings are errors in this project (see `.claude/rules/gdscript-gotchas.md`).
+- Warnings are errors in this project: `project.godot` lists which, and `scripts_bot` fails on them (see `.claude/rules/gdscript-gotchas.md`).
 - A change that alters a rule, a control, the code layout, a test or a working fact updates the matching place **in the same change**: this file for global facts, the matching `.claude/rules/*.md` for area rules, the matching doc for design reasoning, `docs/GLOSSARY.md` for terms. Write what is true now, not change history.
 
 ## Where things are documented

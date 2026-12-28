@@ -22,8 +22,8 @@
 #
 # It reads .gdlintrc in the project root, so what counts as a problem is the
 # same here as in the editor and in CI. Note that it checks style and shape
-# only: GDScript's types are the engine's job, and a type error shows up when
-# the bots run, not here.
+# only: GDScript's types and warnings are the engine's job, and an error there
+# shows up when the bots run (scripts_bot loads every script), not here.
 #
 # Exits 0 when nothing was found.
 set -uo pipefail

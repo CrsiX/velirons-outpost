@@ -390,7 +390,6 @@ static func _inlet(c: GenContext, vi: int) -> void:
 
 ## Water along `path`: deep within `half` - 1 of it, shallow at `half`.
 static func _carve_channel(c: GenContext, path: Array[Vector2i], half: int, vi: int) -> void:
-	var m := c.m
 	var deep := {}
 	var rim := {}
 	for t in path:

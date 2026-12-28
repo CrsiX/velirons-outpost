@@ -303,7 +303,9 @@ func show_new() -> void:
 
 
 func _on_make(st: Dictionary) -> void:
-	var go := func() -> void: generate(st)
+	var go := func() -> void:
+		@warning_ignore("missing_await")
+		generate(st)
 	if MapPicker.warns_large(int(st["size"])):
 		confirm("A big map", MapPicker.large_text(int(st["size"])), "Continue", go)
 	elif editor.dirty:

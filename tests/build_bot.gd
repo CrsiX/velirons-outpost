@@ -35,7 +35,7 @@ func _run() -> void:
 	await _mouse()
 	await _touch_preview()
 	await _drag()
-	await _back_button()
+	_back_button()
 	await _camera_lost_pointers()
 	hud.set_dock_open(true)
 	await frames(12)

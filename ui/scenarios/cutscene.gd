@@ -108,6 +108,7 @@ func play(p_game: Game, p_steps: Array[Dictionary], p_speakers: Dictionary) -> v
 	game.add_child(self)
 	running = true
 	_hold_game(true)
+	@warning_ignore("missing_await")
 	_run()
 
 
