@@ -144,9 +144,19 @@ func place(kind: StringName, tile: Vector2i) -> Building:
 	return b
 
 
+## "" if the rebuilding of `hut` can be ordered now, else why not.
+func rebuild_error(hut: Hut) -> String:
+	if not hut.ruined or not hut.complete:
+		return "Can't rebuild that now"
+	if not village.economy.can_afford_cost(Hut.rebuild_cost()):
+		return "Not enough building material"
+	return ""
+
+
 func order_rebuild(hut: Hut) -> bool:
-	if not hut.ruined or not hut.complete or not village.economy.spend_cost(Hut.rebuild_cost(), "buildings"):
+	if rebuild_error(hut) != "":
 		return false
+	village.economy.spend_cost(Hut.rebuild_cost(), "buildings")
 	hut.paid_share = Config.REPAIR_SHARE  # (a cancel refunds from what was paid)
 	hut.start_rebuild()
 	enqueue(hut)
@@ -586,12 +596,23 @@ func _trees_near(t: Vector2i, r: int) -> int:
 	return n
 
 
-## Calls off a site, an ordered upgrade or a tear-down. Both a site and an
-## upgrade give back what is left of what they cost: all of it while no builder
-## has worked on it, nothing once it is nearly done (Building.refund_share).
-func cancel(site: Building) -> void:
+## "" if the work on `site` can be called off, else why not.
+func cancel_error(site: Building) -> String:
+	if not site.has_work():
+		return "Nothing to cancel"
+	# It would be ordered again at once (Village._order_hall_repair).
 	if last_stand_job(site):
-		return  # (the last stand's repair: it would be ordered again at once)
+		return "The last stand's repair can't be called off"
+	return ""
+
+
+## Calls off a site, an ordered upgrade, a repair or a tear-down. Both a site
+## and an upgrade give back what is left of what they cost: all of it while no
+## builder has worked on it, nothing once it is nearly done
+## (Building.refund_share).
+func cancel(site: Building) -> void:
+	if cancel_error(site) != "":
+		return
 	if site.tearing_down:
 		stop_tear_down(site)
 		return
@@ -612,8 +633,6 @@ func cancel(site: Building) -> void:
 		site.cancel_upgrade()
 		village.events.info("Upgrade of %s called off: %s" % [site.label(), _back_text(upgrade_back)])
 		changed.emit()
-		return
-	if site.complete:
 		return
 	queue.erase(site)
 	site.builder_crew.clear()  # (a cancelled hut stays on the map: it must be claimable again)

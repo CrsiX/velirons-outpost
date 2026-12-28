@@ -1035,6 +1035,10 @@ func _test_last_stand() -> void:
 	v.economy.add("materials", mat)
 	await frames(3)
 	check(h.repairing and game.construction.bucket(h) == 0, "with material it is ordered by itself, in the top bucket")
+	var r := game.command("cancel_site", {"building": h.nid})
+	check(
+			h.repairing and r == Commands.fail("The last stand's repair can't be called off"),
+			"calling that repair off is refused (%s)" % r.get("error", "accepted"))
 	var before := v.last_stand_left()
 	await wait(1.0)
 	check(v.last_stand_left() < before, "the countdown runs")

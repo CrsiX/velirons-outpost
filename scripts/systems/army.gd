@@ -63,9 +63,22 @@ func _in_state(s: MilitaryUnit.State) -> Array[MilitaryUnit]:
 	return units.filter(func(u: MilitaryUnit) -> bool: return u.state == s)
 
 
+## "" if a unit of `kind` can be recruited now, else why not.
+func recruit_error(kind: StringName) -> String:
+	if not game.is_unlocked(kind):
+		return "Not unlocked yet"
+	if not MilitaryData.find(kind).recruit:
+		return "Can't be recruited"
+	if not village.economy.can_afford_cost(village.recruit_cost(kind)):
+		return "Not enough gold"
+	return ""
+
+
+## A new unit of `kind` in the reserve, paid for; null if recruit_error says no.
 func recruit(kind: StringName) -> MilitaryUnit:
-	if not game.is_unlocked(kind) or not MilitaryData.find(kind).recruit or not village.economy.spend_cost(village.recruit_cost(kind), "units"):
+	if recruit_error(kind) != "":
 		return null
+	village.economy.spend_cost(village.recruit_cost(kind), "units")
 	var u := MilitaryUnit.new(kind)
 	u.village = village
 	u.original_owner = village

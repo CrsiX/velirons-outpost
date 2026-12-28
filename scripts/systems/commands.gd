@@ -5,7 +5,8 @@ extends Node
 ## their id, see Game.register). A command is checked first (does the village
 ## own what it names? is the action allowed right now?) and then applied
 ## through that village's systems. The result says whether it worked:
-## {"ok": true, ...} or {"ok": false, "error": "why"}.
+## {"ok": true, ...} or {"ok": false, "error": "why"}. A command that makes a
+## building, a unit, a villager or a caravan gives its id (Game.entity) as "id".
 ##
 ## Single player applies commands at once. In co-op a client sends the
 ## same dictionaries to the host, which applies them for the client's village
@@ -192,21 +193,29 @@ func setup(p_game: Game) -> void:
 
 ## Checks and applies one command for `village`.
 func submit(village: Village, type: String, args: Dictionary = {}) -> Dictionary:
-	var result: Dictionary
-	if not CATEGORIES.has(type):
-		result = fail("Unknown command '%s'" % type)
-	elif args_error(type, args) != "":
-		result = fail(args_error(type, args))
-	elif game.game_over and type != "set_speed":
-		result = fail("The game is over")
-	elif game.scenario and game.scenario.command_error(type, args) != "":
-		result = fail(game.scenario.command_error(type, args))
-	elif _fixed_unit(type, args) != null:
-		result = fail("The %s takes no orders" % _fixed_unit(type, args).display_name().to_lower())
-	else:
-		result = handlers[type].call(village, args)
+	var err := _submit_error(type, args)
+	var result: Dictionary = fail(err) if err != "" else handlers[type].call(village, args)
 	applied.emit(village, type, args, result)
 	return result
+
+
+## Why no village may give this command now, before its handler looks at it, or "".
+func _submit_error(type: String, args: Dictionary) -> String:
+	if not CATEGORIES.has(type):
+		return "Unknown command '%s'" % type
+	var err := args_error(type, args)
+	if err != "":
+		return err
+	if game.game_over and type != "set_speed":
+		return "The game is over"
+	if game.scenario:
+		err = game.scenario.command_error(type, args)
+		if err != "":
+			return err
+	var fixed := _fixed_unit(type, args)
+	if fixed != null:
+		return "The %s takes no orders" % fixed.display_name().to_lower()
+	return ""
 
 
 ## The Category of a known command `type` (Commands.CATEGORIES).
@@ -289,7 +298,7 @@ func _restore_ruin(v: Village, a: Dictionary) -> Dictionary:
 	if not v.economy.can_afford_cost(cost):
 		return fail("Not enough building material")
 	var site := v.construction.restore_ruin(ruin, cost)
-	return ok({"site": site.nid}) if site else fail("Can't restore it now")
+	return ok({"id": site.nid}) if site else fail("Can't restore it now")
 
 
 func _assign_miner(v: Village, a: Dictionary) -> Dictionary:
@@ -456,8 +465,11 @@ func _post_demand(v: Village, a: Dictionary) -> Dictionary:
 
 func _cancel_site(v: Village, a: Dictionary) -> Dictionary:
 	var b := _building(v, a)
-	if b == null or not b.has_work():
+	if b == null:
 		return fail("Nothing to cancel")
+	var err := v.construction.cancel_error(b)
+	if err != "":
+		return fail(err)
 	v.construction.cancel(b)
 	return ok()
 
@@ -481,7 +493,11 @@ func _rebuild_hut(v: Village, a: Dictionary) -> Dictionary:
 	var h := _building(v, a) as Hut
 	if h == null:
 		return fail("That isn't your hut")
-	return ok() if v.construction.order_rebuild(h) else fail("Can't rebuild that now")
+	var err := v.construction.rebuild_error(h)
+	if err != "":
+		return fail(err)
+	v.construction.order_rebuild(h)
+	return ok()
 
 
 func _rebuild_all_huts(v: Village, _a: Dictionary) -> Dictionary:
@@ -582,7 +598,7 @@ func _recruit_villager(v: Village, a: Dictionary) -> Dictionary:
 	if err != "":
 		return fail(err)
 	var civ := v.population.recruit(role)
-	return ok({"uid": civ.uid}) if civ else fail("Can't recruit now")
+	return ok({"id": civ.nid}) if civ else fail("Can't recruit now")
 
 
 ## {"civilian": nid}: the villager leaves for good and its hut is free again.
@@ -618,10 +634,10 @@ func _recruit_unit(v: Village, a: Dictionary) -> Dictionary:
 	var kind := StringName(str(a.get("kind", "")))
 	if not MilitaryData.exists(kind):
 		return fail("Unknown unit")
-	if not game.is_unlocked(kind):
-		return fail("Not unlocked yet")
-	var u := v.army.recruit(kind)
-	return ok({"id": u.nid}) if u else fail("Not enough gold")
+	var err := v.army.recruit_error(kind)
+	if err != "":
+		return fail(err)
+	return ok({"id": v.army.recruit(kind).nid})
 
 
 func _upgrade_unit(v: Village, a: Dictionary) -> Dictionary:
@@ -812,7 +828,7 @@ func _send_caravan(v: Village, a: Dictionary) -> Dictionary:
 	c.nid = game.register(c)
 	game.world.objects.add_child(c)
 	v.events.debug("send %s to %s: %s" % [c.label(), t.village_name, Cost.dict_text(cargo)])
-	return ok({"caravan": c.uid})
+	return ok({"id": c.nid})
 
 
 ## A reserve unit walks to another village and joins it there.
@@ -829,8 +845,9 @@ func _send_unit(v: Village, a: Dictionary) -> Dictionary:
 
 
 func _call_wave(v: Village, _a: Dictionary) -> Dictionary:
-	if not game.waves.can_call():
-		return fail("A wave is still on")
+	var err := game.waves.call_error()
+	if err != "":
+		return fail(err)
 	game.waves.call_next(v)
 	return ok()
 

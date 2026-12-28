@@ -89,7 +89,19 @@ func in_progress() -> bool:
 func can_call() -> bool:
 	if game and game.is_client:
 		return _net[4]
-	return not in_progress() and not call_locked and not all_done()
+	return call_error() == ""
+
+
+## "" if the next wave can be called now, else why not (host only: a client
+## knows only whether it can).
+func call_error() -> String:
+	if in_progress():
+		return "A wave is still on"
+	if all_done():
+		return "No more waves"
+	if call_locked:
+		return "Not yet"
+	return ""
 
 
 ## A scenario's last wave is over: no more come.

@@ -112,7 +112,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Library**: in-game reference pages built from `Config`.
 - **Tactical map**: the overview map opened with M.
 - **Command category**: what kind of order a command is (`Commands.Category`: build, the villagers' work, calling work off, army, trade, research, hero, game); every command declares one in `Commands.CATEGORIES`, and a rule such as scenario 7's trust allow-lists categories. `scenarios-7-9-design.md`
-- **Command reply**: the host's answer to a client's numbered command, applied or refused, with what the command returned (a new building's `id`...); it reaches the `done` callback given to `Game.command`, or, refused and without one, a toast. `multiplayer-design.md` §8.3
+- **Command reply**: the host's answer to a client's numbered command, applied or refused, with what the command returned (the `id` of what it made...); it reaches the `done` callback given to `Game.command`, or, refused and without one, a toast. `multiplayer-design.md` §8.3
 - **Co-op / host / client**: LAN multiplayer; the host is the game's server process, which runs the only simulation; clients send commands. `multiplayer-design.md`
 - **Player**: anyone taking part in a game, playing one village, whether at the host or at a client; the host is not necessarily a player. `multiplayer-design.md`
 - **Operator**: a player allowed to run the game itself (lobby settings, start, speed and pause); in LAN play the player at the host, on a dedicated server whoever its start-up gives the role. `server-design.md`

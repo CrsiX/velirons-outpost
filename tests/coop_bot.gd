@@ -26,6 +26,10 @@ const OPTIONAL_ARGS: Dictionary[String, Array] = {
 	"send_caravan": ["food", "materials"],
 	"debug": ["kind"],
 }
+## The commands whose result gives the id of what they made.
+const MAKES_SOMETHING: Array[String] = [
+	"place_building", "recruit_unit", "recruit_villager", "restore_ruin", "send_caravan",
+]
 
 
 func _run() -> void:
@@ -918,6 +922,7 @@ func _test_refused_commands() -> void:
 		return [own, foreign].all(func(v: Village) -> bool: return v.market().is_open() and _stall(v).is_open()), 60.0)
 	check(tended, "both villages' markets and stalls are open")
 
+	_test_refusal_reasons(own)
 	var before := _game_state()
 	check(not game.commands.submit(own, "launch_rockets", {"building": own.town_hall().nid})["ok"]
 			and _game_state() == before, "an unknown command is refused and changes nothing")
@@ -927,6 +932,7 @@ func _test_refused_commands() -> void:
 	var changed: Array[String] = []
 	var failed: Array[String] = []
 	var unseen: Array[String] = []
+	var nameless: Array[String] = []
 	for type: String in Commands.ARGS:
 		# The own one last: both may need the same mine.
 		var theirs := _order(type, foreign)
@@ -957,12 +963,15 @@ func _test_refused_commands() -> void:
 			failed.append("%s: %s" % [type, r["error"]])
 		elif _game_state() == before:
 			unseen.append(type)
+		if type in MAKES_SOMETHING and game.entity(int(r.get("id", 0))) == null:
+			nameless.append(type)
 	check(unsorted.is_empty(), "every number a command takes is in OWNED_ARGS or PLAIN_ARGS (not: %s)" % str(unsorted))
 	check(untold.is_empty(), "every command has an order that works, with all its arguments (not: %s)" % str(untold))
 	check(accepted.is_empty(), "missing arguments and foreign ids are refused (not: %s)" % str(accepted))
 	check(changed.is_empty(), "and change nothing (but: %s)" % str(changed))
 	check(failed.is_empty(), "the same orders, whole and the village's own, are carried out (not: %s)" % str(failed))
 	check(unseen.is_empty(), "and each changes the game (not: %s)" % str(unseen))
+	check(nameless.is_empty(), "what an order makes is found by the id in its result (not: %s)" % str(nameless))
 
 
 ## A mine is worked by order: only one the village has found, by one miner at a
@@ -994,11 +1003,36 @@ func _test_miner_orders(own: Village, foreign: Village) -> void:
 			"called home, he leaves the mine free (%s)" % r.get("error", ""))
 
 
-## Checks that `type` with `args` is refused and changes nothing.
-func _refused(v: Village, type: String, args: Dictionary, what: String) -> void:
+## A refusal names what is really in the way.
+func _test_refusal_reasons(v: Village) -> void:
+	_refused(v, "recruit_unit", {"kind": "crossbowman"}, "of a specialisation", "Can't be recruited")
+	var hut := v.intact_huts().back() as Hut
+	_refused(v, "rebuild_hut", {"building": hut.nid}, "of an intact hut", "Can't rebuild that now")
+	hut.destroy("a test")
+	v.economy.set_amounts({"gold": 0.0, "food": 0.0, "materials": 0.0})
+	_refused(v, "recruit_unit", {"kind": "archer"}, "without gold", "Not enough gold")
+	_refused(v, "rebuild_hut", {"building": hut.nid}, "without material", "Not enough building material")
+	v.economy.set_amounts({"gold": 20000.0, "food": 20000.0, "materials": 20000.0})
+	_refused(v, "cancel_site", {"building": v.town_hall().nid}, "of a building nobody works on", "Nothing to cancel")
+	var waves := game.waves
+	waves.call_locked = true
+	_refused(v, "call_wave", {}, "while the next one is locked", "Not yet")
+	waves.call_locked = false
+	var wave := waves.wave
+	waves.wave = 1
+	waves.last_wave = 1
+	_refused(v, "call_wave", {}, "after the last one", "No more waves")
+	waves.wave = wave
+	waves.last_wave = 0
+
+
+## Checks that `type` with `args` is refused, for the reason `why` if given,
+## and changes nothing.
+func _refused(v: Village, type: String, args: Dictionary, what: String, why: String = "") -> void:
 	var before := _game_state()
 	var r := game.commands.submit(v, type, args)
-	check(not r["ok"] and _game_state() == before, "%s %s is refused (%s)" % [type, what, r.get("error", "accepted")])
+	var refused: bool = not r["ok"] and (why == "" or r["error"] == why)
+	check(refused and _game_state() == before, "%s %s is refused (%s)" % [type, what, r.get("error", "accepted")])
 
 
 ## All that a save keeps, and what a command may change beside it.

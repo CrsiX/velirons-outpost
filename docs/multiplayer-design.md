@@ -486,10 +486,10 @@ filling the disk (`GameLog.note_refused`, `Config.GAME_LOG_REFUSED_PAUSE`).
 
 **Every command gets an answer.** The client numbers each command it sends;
 the host answers every one, success or refusal, with the full result (the
-same dictionary `Commands.submit` returns, extras such as a new building's
-`id` included), tied to that number. Request and answer, not a stream of
-guesses, because the result is the host's to decide, and the same shape fits a
-later WAN host or a central server.
+same dictionary `Commands.submit` returns, extras such as the `id`
+of what it made included), tied to that number. Request and answer, not a
+stream of guesses, because the result is the host's to decide, and the same
+shape fits a later WAN host or a central server.
 
 The answer comes before the snapshot that shows the command's effect (one
 reliable channel, in order), so the client holds it until it has applied the
