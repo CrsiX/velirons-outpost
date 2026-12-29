@@ -114,6 +114,7 @@ func _run() -> void:
 	await _test_death_priest()
 	await _test_shield_branches()
 	await _test_attack_rate()
+	await _test_gone_shooters()
 	finish()
 
 
@@ -152,6 +153,60 @@ func _test_attack_rate() -> void:
 	var hasted := mean_interval(shoots, FRAME_STEPS[2])
 	check(absf(hasted * 1.5 / cooldown - 1.0) < 0.01, "half as fast again by a war cry: a shot every %.4f s" % hasted)
 	tw.set_process(true)
+	await clear_enemies()
+
+
+# --- shots whose shooter is gone ----------------------------------------------------------
+
+## A shot that kills after its shooter was freed pays the shooter's village,
+## once, and counts the kill for it.
+func _test_gone_shooters() -> void:
+	await clear_enemies()
+	# A tower gone while its mage's fireball flies: the splash's kill counts too.
+	var near := game.player_village.center + Vector2i(0, -6)
+	var tower := await build("watchtower", near) as Tower
+	var mage := MilitaryUnit.new(&"fire_mage")
+	mage.village = game.player_village
+	# Finished by its builder too, so the queue lets go of it.
+	game.construction.complete(tower)
+	var tower_gone := func() -> void:
+		game.construction.order_tear_down(tower)
+		game.construction.complete(tower)
+	await _check_paid_when_gone(mage, tower, tower_gone, 2, "a tower torn down")
+	# A soldier downed on the way to its post.
+	var post := await build("watchtower", near) as Tower
+	var archer := game.army.recruit("archer")
+	game.army.station(archer, post)
+	await frames(3)
+	var body := archer.walker as Soldier
+	await _check_paid_when_gone(archer, body, func() -> void: body.take_damage(1e9), 1, "a downed archer")
+
+
+## `unit` shoots from `source` at the first of `n` weak goblins side by side,
+## and `goes` has `source` freed while the shot flies.
+func _check_paid_when_gone(unit: MilitaryUnit, source: Node2D, goes: Callable, n: int, what: String) -> void:
+	var goblins: Array[Enemy] = []
+	for i in n:
+		goblins.append(spawn_dummy("goblin", Vector2(far) + Vector2(0.3 * i, 0.0), 0.01))
+	var stats := game.stats
+	var v := unit.village
+	var worth := v.kill_gold(goblins[0].data().scaled_gold_on_kill()) * n
+	var gold0 := stats.value(v.id, "earn.gold.kills")
+	var kills0 := stats.value(v.id, "kills")
+	var others0 := stats.value(v.id, "kill_by.other")
+	Combat.attack(game, unit, source.position, goblins[0], source)
+	var shot := game.world.effects.get_children().back() as Shot
+	goes.call()
+	await require_until(when_gone(source), 2.0)
+	check(is_instance_valid(shot) and not goblins[0].dead, "%s is gone while its shot still flies" % what)
+	await require_until(when_gone(shot), 3.0)
+	var paid := stats.value(v.id, "earn.gold.kills") - gold0
+	check(
+			worth > 0 and paid == worth,
+			"%s: the shot's kills pay its village once (%d of %d gold)" % [what, paid, worth])
+	check(
+			stats.value(v.id, "kills") == kills0 + n and stats.value(v.id, "kill_by.other") == others0 + n,
+			"%s: they count for its village, by 'other'" % what)
 	await clear_enemies()
 
 

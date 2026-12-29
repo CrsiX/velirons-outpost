@@ -2993,6 +2993,22 @@ func _test_camp_guards() -> void:
 	feedback = _kill_feedback(unpaid, null)
 	check(unpaid.dead and _kill_gold() == gold0 + worth and not feedback.has("gold text") and not feedback.has("coin"),
 			"one killed by nobody pays nobody: no gold, no gold text, no coin (%s)" % str(feedback))
+	# One a shot kills whose shooter is gone: its unit's village is paid.
+	var v := game.player_village
+	var shooter := MilitaryUnit.new(&"archer")
+	shooter.village = v
+	var last_camp := _make_camp(road_out(16))
+	var last := last_camp.add_guard(&"goblin", 1.0)
+	gold0 = _kill_gold()
+	var kills0 := game.stats.value(v.id, "kills")
+	var n_logs := logs.size()
+	Combat.hit(game, shooter, last, 1e9, null, last.hit_point())
+	var told := logs.slice(n_logs).filter(func(l: String) -> bool: return v.village_name in l)
+	check(last.dead and _kill_gold() == gold0 + worth, "a guard shot by a unit gone since pays the unit's village")
+	check(game.stats.value(v.id, "kills") == kills0 + 1, "and counts as that village's kill")
+	check(
+			last_camp.cleared and told.size() == 2,
+			"the log names the village for the kill and for the cleared camp (%s)" % str(told))
 	# Slimes on guard keep their colours through a save.
 	var slimes := _make_camp(road_out(18))
 	var want := {}

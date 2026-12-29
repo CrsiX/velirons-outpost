@@ -82,7 +82,8 @@ func lurk_goal(_enemy: Enemy) -> Vector2:
 	return Vector2.INF
 
 
-## Called when the enemy is hurt by `source` (a Tower, or a melee defender).
+## Called when the enemy is hurt by `source` (a Tower, a melee defender, or the
+## Village of a shooter gone since).
 func on_damaged(_enemy: Enemy, _source: Node) -> void:
 	pass
 

@@ -191,7 +191,8 @@ become a second source of truth with exceptions for the vampire or the necromanc
 
 ## 7. Corpses
 
-- Killing an enemy pays `gold_on_kill` at once to the killer's village; a kill that no village
+- Killing an enemy pays `gold_on_kill` at once to the killer's village, also when the shooter is
+  gone (downed, back on its bench, its tower torn down) as its shot lands; a kill that no village
   made pays nobody, whatever was killed. It leaves a corpse either way, unless its kind has
   `"corpse": false` (rats, slimes, eggs, spiderlings). Raised enemies, camp and lair guards leave
   none.

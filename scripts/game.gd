@@ -1422,7 +1422,7 @@ func next_id(key: String) -> int:
 
 
 ## Log name of whoever caused something: "archer 5 on watchtower 2",
-## "earth elemental 3", "the hero", "goblin 4".
+## "earth elemental 3", "the hero", "goblin 4"; a village by its name.
 func who(n: Variant) -> String:
 	if not is_instance_valid(n):
 		return "something"
@@ -1430,6 +1430,8 @@ func who(n: Variant) -> String:
 		return "%s on %s" % [n.garrison.label(), n.label()] if n.garrison else n.label()
 	if n is Soldier:
 		return n.unit.label()
+	if n is Village:
+		return n.village_name
 	if n.has_method("label"):
 		return n.label()
 	return str(n.name)
@@ -1441,10 +1443,13 @@ func workers() -> Array[Civilian]:
 
 
 ## The village something belongs to (buildings, villagers, the hero, military
-## units, elementals), or null for enemies, corpses and the like.
+## units, elementals), or null for enemies, corpses and the like. A village is
+## its own: it stands in for a shooter that is gone (Combat.hit).
 func village_of(n: Variant) -> Village:
 	if not is_instance_valid(n):
 		return null
+	if n is Village:
+		return n
 	if n is MilitaryUnit:
 		return n.village
 	if n is Tower and n.garrison:

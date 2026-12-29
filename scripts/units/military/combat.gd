@@ -64,11 +64,13 @@ static func critical(game: Game, v: Village, target: Node) -> float:
 
 
 ## The hit: damage, then the unit's effect. `t` is untyped: the target may
-## have been freed while the shot was flying. `source` is null if it was.
+## have been freed while the shot was flying. `source` is null if the shooter
+## was: then the unit's village stands in for it, so a kill still counts for it.
 static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at: Vector2) -> void:
 	var a := unit.attack_data()
 	if is_instance_valid(t) and not t.dead and not (t as Enemy).targetable():
 		return  # it dived meanwhile: the shot fizzles
+	var by: Node = source if is_instance_valid(source) else unit.village
 	var center := Iso.to_grid(at)
 	if is_instance_valid(t) and not t.dead:
 		var e := t as Enemy
@@ -77,7 +79,7 @@ static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at:
 		var rider := e.is_mounted()
 		if rider:  # (a halberdier's blow on a mount: docs/enemies-design.md §10.12)
 			dmg *= unit.data().vs_mounted
-		e.take_damage(dmg, source if is_instance_valid(source) else null, a.category)
+		e.take_damage(dmg, by, a.category)
 		if unit.has_stat(MilitaryData.Stat.LIFESTEAL):
 			_lifesteal(unit, before - maxf(e.hp, 0.0) - maxf(e.mount_hp(), 0.0))
 		# the mount may be gone after the blow: ask again
@@ -100,7 +102,6 @@ static func hit(game: Game, unit: MilitaryUnit, t, dmg: float, source: Node, at:
 		var slows := unit.has_stat(MilitaryData.Stat.SLOW)
 		var full := unit.stat(MilitaryData.Stat.SLOW) if slows else 1.0
 		var secs := unit.stat(MilitaryData.Stat.SLOW_TIME) if slows else 0.0
-		var by: Node = source if is_instance_valid(source) else null
 		for node in game.get_tree().get_nodes_in_group(Groups.ENEMIES):
 			var o := node as Enemy
 			var d := o.grid_pos.distance_to(center)

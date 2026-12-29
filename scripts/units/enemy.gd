@@ -74,7 +74,8 @@ var wave := 0
 var behavior: EnemyBehavior
 ## Number within its kind (see label()).
 var uid := 0
-## Whoever dealt the killing blow (for the log, and who gets the gold).
+## Whoever dealt the killing blow (for the log, and who gets the gold); a
+## Village if the shooter was gone when its shot landed (Combat.hit).
 var killer: Node = null
 ## The killing blow's damage category (a ghoul slain by holy damage is laid to
 ## rest); PURE until it is killed.
@@ -1036,9 +1037,9 @@ func lurker() -> bool:
 	return data().is_lurker() and not flies()
 
 
-## `source` is whoever dealt the damage (a Tower, or a melee defender);
-## behaviors may react to it. `category` is scaled by the kind's "resist"
-## table (a vampire takes less from magic).
+## `source` is whoever dealt the damage (a Tower, or a melee defender; the
+## Village of a shooter gone since); behaviors may react to it. `category` is
+## scaled by the kind's "resist" table (a vampire takes less from magic).
 func take_damage(amount: float, source: Node = null, category := Damage.Category.PURE) -> void:
 	if dead or spared or is_faded():
 		return

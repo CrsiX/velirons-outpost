@@ -107,9 +107,10 @@ holds samples and counters per village. Earnings and spending arrive through
 the `Economy.earned` / `spent` signals. Counter keys are dotted strings.
 Rules worth knowing:
 - Kills are credited to the killer's village (a tower, a soldier, a summon,
-  the hero), else to the village the enemy marched on (though a kill no
-  village made pays nobody, enemies-design §7); a wrathwood no village killed
-  and raised dead that crumbled count for nobody.
+  the hero; one gone before its shot landed counts as "other"), else to the
+  village the enemy marched on (though a kill no village made pays nobody,
+  enemies-design §7); a wrathwood no village killed and raised dead that
+  crumbled count for nobody.
 - The title backdrop counts nothing; counting begins once the villages are
   set up (`Stats.start`, so the start isn't counted) and stops at game over
   (one last sample).

@@ -68,7 +68,8 @@ stored. What may still be there, and is saved:
   earth elementals, caravans, the hero (also downed, also carrying loot);
 - a poison dose still running on the hero, a villager or an elemental after its
   poisoner died (docs/enemies-design.md §4): it outlasts the wave, so it is
-  kept (a soldier's ends when it takes its post again).
+  kept (a soldier's ends when it takes its post again). One on a camp guard or
+  a wrathwood isn't.
 
 Debug-spawned enemies aren't saved.
 
