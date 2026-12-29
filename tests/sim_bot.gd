@@ -2076,12 +2076,17 @@ func _test_hero(far: Vector2i) -> void:
 	check(fresh_xp == [true, true], "new tiles she uncovers pay XP in any mode, not just while exploring (gather, explore: %s)" % str(fresh_xp))
 	# A new mode while she flees takes effect at once, out where she is.
 	await require_until(func() -> bool: return not hero.at_home and hero.grid_pos.distance_to(Vector2(game.player_village.center)) > 5.0, 60.0)
-	# A tile next to her she can walk to (not a tree or water).
+	# A tile next to her she can walk to (not a tree or water), the one nearest the
+	# centre: she explores about as far out as her leash, and from inside it she
+	# would ignore a chaser past it and out of her reach.
 	var by: Vector2i = hero.current_tile()
+	var by_d := INF
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
-		if game.world.pathing.find_path(hero.current_tile(), hero.current_tile() + d).size() > 0:
-			by = hero.current_tile() + d
-			break
+		var nb: Vector2i = hero.current_tile() + d
+		var nb_d := Vector2(nb).distance_to(Vector2(game.player_village.center))
+		if nb_d < by_d and game.world.pathing.find_path(hero.current_tile(), nb).size() > 0:
+			by = nb
+			by_d = nb_d
 	var chaser := spawn_dummy("goblin", Vector2(by), 50.0, far)
 	var fled_e := await wait_until(func() -> bool: return hero.evading, 3.0)
 	hero.set_mode(Hero.Mode.GATHER)
@@ -2228,6 +2233,86 @@ func _test_hero(far: Vector2i) -> void:
 	hero.set_mode(Hero.Mode.PROTECT)
 	hud.hero_panel.visible = false
 	await require_until(func() -> bool: return game.army.walking().is_empty(), 60.0)
+	await _test_hero_leash(far)
+
+
+## A direction from the centre in which the ground around her leash's edge is
+## open, so that only the leash decides whom she goes for; ZERO if there is none.
+func _open_way_out() -> Vector2:
+	var centre := Vector2(game.player_village.center)
+	var leash := HeroData.instance().leash
+	for i in 64:
+		var dir := Vector2.from_angle(TAU * i / 64.0)
+		var open := true
+		for step in 12:
+			var t := Vector2i((centre + dir * (leash - 2.0 + step * 0.5)).round())
+			open = open and game.world.pathing.is_walkable(t)
+		if open and game.world.pathing.can_reach(game.player_village.center, Vector2i((centre + dir * leash).round())):
+			return dir
+	return Vector2.ZERO
+
+
+## Protect by the edge of her leash, she just inside it: an enemy past it is
+## struck within her reach, ignored out of it, and never followed over the line.
+func _test_hero_leash(far: Vector2i) -> void:
+	var hero := game.hero
+	var worn := hero.equipped.duplicate()
+	var centre := Vector2(game.player_village.center)
+	var leash := HeroData.instance().leash
+	var dir := _open_way_out()
+	check(dir != Vector2.ZERO, "(open ground by the edge of her leash)")
+	if dir == Vector2.ZERO:
+		return
+	var post := centre + dir * (leash - 0.1)
+	var beside := centre + dir * (leash + 0.4)
+	var beyond := centre + dir * (leash + 1.5)
+	await clear_enemies()
+	hero.hp = hero.max_hp()
+	# A new mode each time: she looks for an enemy at once.
+	hero.set_mode(Hero.Mode.REST)
+	hero.set_grid_pos(post)
+	var foe := spawn_dummy("goblin", beyond, 1000.0, far)
+	hero.set_mode(Hero.Mode.PROTECT)
+	var went_for := await wait_until(func() -> bool: return hero.target != null, 1.5)
+	check(
+			not went_for and is_equal_approx(foe.hp, foe.max_hp) and hero.grid_pos.distance_to(centre) < leash - 0.5,
+			"an enemy past her leash and out of her reach is ignored: she walks home")
+
+	hero.set_mode(Hero.Mode.REST)
+	hero.set_grid_pos(post)
+	foe.set_grid_pos(beside)
+	hero.set_mode(Hero.Mode.PROTECT)
+	var struck := await wait_until(func() -> bool: return foe.hp < foe.max_hp, 3.0)
+	check(struck and hero.target == foe, "an enemy just past her leash and within her reach is struck")
+
+	# Thrown axes reach that far: she throws from where she stands.
+	hero.wear({ItemData.Slot.WEAPON: &"throwing_axes"})
+	hero.set_mode(Hero.Mode.REST)
+	hero.set_grid_pos(post)
+	var hp0 := foe.hp
+	hero.set_mode(Hero.Mode.PROTECT)
+	var thrown := await wait_until(func() -> bool: return foe.hp < hp0, 4.0)
+	check(thrown and hero.grid_pos.distance_to(post) < 0.1, "with throwing axes she strikes it there without a step")
+	hero.wear(worn)
+	await clear_enemies()
+
+	# One steps out of reach right after she picked it, long before she thinks
+	# again. The rat is after no farm (it does nothing at all), so it is no exception.
+	for kind: String in ["goblin", "rat"]:
+		foe = spawn_dummy(kind, beside, 1000.0, far)
+		foe.process_mode = Node.PROCESS_MODE_DISABLED
+		hero.set_mode(Hero.Mode.REST)
+		hero.set_grid_pos(post)
+		hero.set_mode(Hero.Mode.PROTECT)
+		var picked := await wait_until(func() -> bool: return hero.target == foe, 1.0)
+		foe.set_grid_pos(beyond)
+		var over := await wait_until(func() -> bool: return hero.grid_pos.distance_to(centre) > leash, 1.5)
+		check(
+				picked and not over and hero.target == null,
+				"a %s steps out of her reach: she doesn't follow it past her leash" % kind)
+		await clear_enemies()
+	game.waves.countdown = 99999.0
+	hero.hp = hero.max_hp()
 
 
 ## A goblin standing `at`, not walking.

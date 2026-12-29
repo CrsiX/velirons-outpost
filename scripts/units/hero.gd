@@ -572,7 +572,7 @@ func _set_in_play(on: bool) -> void:
 
 func _protect(delta: float) -> void:
 	_think_timer -= delta
-	var lost := target != null and (not is_instance_valid(target) or target.dead)
+	var lost := target != null and (not is_instance_valid(target) or target.dead or _slipped_away())
 	if _think_timer <= 0.0 or lost:
 		_think_timer = 0.3
 		_retarget()
@@ -586,6 +586,17 @@ func _protect(delta: float) -> void:
 			return
 	target = null
 	_return_home(delta)
+
+
+## Her target is out of reach and past her leash while she is inside it: she lets
+## it go at once, since a step over the line after it would lift the leash
+## (_pick_enemy, out_far) and lead her on. Rats on her farms are held to no leash.
+func _slipped_away() -> bool:
+	if _on_her_farm(target) or target.grid_pos.distance_to(grid_pos) <= reach_to(target):
+		return false
+	var centre := Vector2(home())
+	var leash := HeroData.instance().leash
+	return target.grid_pos.distance_to(centre) > leash and grid_pos.distance_to(centre) <= leash
 
 
 ## Picks her target (_pick_enemy keeps the one she has unless another is clearly better).
@@ -750,12 +761,12 @@ static func rect_distance(r: Rect2i, p: Vector2) -> float:
 	return p.distance_to(Vector2(cx, cy))
 
 
-## Enemies near the walls (or near her, within her leash), by _target_cost:
-## inside the walls first, then close and in a group; spider eggs
-## last; rats on her farms when there is nothing else. She keeps the target
-## she has unless another is clearly better (HeroData.switch_margin), and
-## never leaves one she can strike. Enemies she can't get within reach of (a
-## wrathwood in the forest) aren't picked.
+## Enemies within her reach wherever they stand, and those near the walls (or
+## near her) within her leash, by _target_cost: inside the walls first, then
+## close and in a group; spider eggs last; rats on her farms when there is
+## nothing else. She keeps the target she has unless another is clearly better
+## (HeroData.switch_margin), and never leaves one she can strike. Enemies she
+## can't get within reach of (a wrathwood in the forest) aren't picked.
 func _pick_enemy() -> Enemy:
 	var data := HeroData.instance()
 	var centre := Vector2(home())
@@ -771,6 +782,10 @@ func _pick_enemy() -> Enemy:
 			continue  # (flyers: out of a blade's reach, she only hits back; under water or out at sea: none)
 		if barred.has_area() and barred.has_point(e.current_tile()):
 			continue  # (where she may not go)
+		# She can strike it from where she stands: no leash, no way to it needed.
+		if e.grid_pos.distance_to(grid_pos) <= reach_to(e):
+			found.append(e)
+			continue
 		var near_me := not at_home and e.grid_pos.distance_to(grid_pos) <= data.sight
 		if e.grid_pos.distance_to(centre) > data.leash and not (out_far and near_me):
 			continue
@@ -801,10 +816,7 @@ func _pick_enemy() -> Enemy:
 	var best_d := INF
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var e := node as Enemy
-		if not e.targetable() or not (e.behavior is RatBehavior):
-			continue
-		var f: Larder = (e.behavior as RatBehavior).farm
-		if not is_instance_valid(f) or f.village != base():
+		if not e.targetable() or not _on_her_farm(e):
 			continue
 		if e == keep:
 			return keep
@@ -813,6 +825,12 @@ func _pick_enemy() -> Enemy:
 			best_d = d
 			rat = e
 	return rat
+
+
+## A rat on (or on its way to) a farm of the village she protects.
+func _on_her_farm(e: Enemy) -> bool:
+	var rat := e.behavior as RatBehavior
+	return rat != null and is_instance_valid(rat.farm) and rat.farm.village == base()
 
 
 ## How little she wants to go for `e` (lower first), in tiles of walking:

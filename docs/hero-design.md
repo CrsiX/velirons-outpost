@@ -88,7 +88,9 @@ with no rest first, so a mode button is always an immediate command:
 ### 4.1 Protect (default)
 
 - She waits in the village centre. The choice of enemy is rethought often (`Hero._pick_enemy`).
-- **Who counts:** ground enemies within the leash of the centre that are inside the walls, near
+- **Who counts:** any enemy her weapon can hit that is within her reach, wherever it stands (even
+  past the leash or where she can't walk): she strikes it from where she is, so it can't lure
+  her. Further off, ground enemies within the leash of the centre that are inside the walls, near
   the wall ring (docs/siege-design.md §6) or within her sight while she is outside. Beyond the
   leash herself (another mode took her out there) enemies in sight count wherever they are, so
   she fights her way back instead of standing helpless.
@@ -103,14 +105,17 @@ with no rest first, so a mode button is always an immediate command:
   only for one clearly better (`switch_margin`; an enemy inside the walls always is), and never
   for anything while she can strike it. Without that, near-equal enemies won in turn at every
   rethink and she turned back and forth between them without landing a blow.
+- **A target that gets out of her reach past the leash** while she is inside it is let go at once
+  (`Hero._slipped_away`): she doesn't step over the line after it. Rats on her
+  village's farms are the exception.
 - **When her target falls** she looks for the next one at once, and only walks home when there is
   none: otherwise she would turn towards home for a moment after every kill.
 - **She chases on a path planned for where the enemy is**, and plans again only once it has moved
   well away from there (`chase_drift`, at most every `chase_replan_every`), when the path is
   walked or when the target is a new one: each plan turns her a little, and an enemy steps onto a
   new tile all the time.
-- **Enemies she can't get within reach of are not picked** (a wrathwood in the forest, a monster
-  in deep water with no shore close enough): she would stand at the edge forever.
+- **Enemies out of her reach that she can't get to are not picked** (a wrathwood in the
+  forest, a monster in deep water with no shore close enough): she would stand at the edge forever.
 - **Last priority: rats on farms.** With nothing else to fight she goes for rats on her village's
   farms, however far out, because nobody else would and they eat the food the village lives on.
 - **Flyers** are never chosen while her weapon can't reach them (the default sword can't; the lance
