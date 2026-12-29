@@ -590,7 +590,7 @@ How the UI uses this, by what the player needs to see:
   screen like everyone else (§3.3) and get the setup and map with them.
 - **Host leaves or drops:** the game ends for everyone. No host migration.
   A dedicated server never leaves on its own while a game runs; with nobody
-  online it ends only after its idle timeout (docs/server-design.md §5.2).
+  online it ends only after its idle timeout (docs/server-design.md §5.3).
   A client first leaves the session, then says why (`Net.session_ended`), so
   whatever reacts to the end already sees it offline and out of the game.
 - **Ping:** the host pings every client continuously; the pongs measure

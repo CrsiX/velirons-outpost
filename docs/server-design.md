@@ -68,13 +68,29 @@ outpost --headless --log-file DIR/godot.log -- --server --name=NAME --data-dir=D
 - Optional: `--shared-secret` (§8), `--port` (the game's WebSocket port, §6),
   `--bind` (the addresses it listens on: the loopback ones, `127.0.0.1` and
   `::1`, unless given; a container passes `0.0.0.0`), `--max-players`,
-  `--idle-timeout` (§5.2), and the lobby's first settings:
+  `--idle-timeout` (§5.3), and the lobby's first settings:
   `--difficulty`, `--map-type`, `--seed`, `--map` (a map file), `--resume`
-  (a co-op save).
+  (a co-op save). `--map` and `--resume` are paths relative to
+  `--data-dir`; one that leads outside it is refused (§4).
 - The switch is read at boot, before the title screen loads, through
   `CliArgs` like every tool's command line. A refused command line happens
   before any control connection exists, so it is plain text on stderr and
   exit code `CliArgs.EXIT_USAGE`.
+- **Exit codes:** 0 when the server ends as planned (`server_stopped`'s
+  reasons `game_over`, `idle`, `stopped`), 1 on `error` (a first control
+  connection that fails included), `CliArgs.EXIT_USAGE` for a refused command
+  line. They are one enum in `CliArgs`, whose comments are the reference.
+- **Frame cap:** Godot's main loop turns as fast as it can when nothing is
+  drawn, and the simulation steps once per turn (`_process`), so the server
+  caps it (`Engine.max_fps = Config.SERVER_MAX_FPS`). The cap matches what the
+  bots and players' devices run, so the host steps as every tested setup
+  does; snapshots go out on their own real-time interval, so the cap doesn't
+  change what clients get.
+- **Signals are not handled:** SIGTERM or SIGINT ends the process at once, as
+  Godot does by default, with no `server_stopped` and no exit code of ours. A
+  manager stops a server with `stop` (§7.4); a killed one resumes from its
+  latest autosave (§5.3), as after a crash. Godot gives scripts no signal
+  hook, and a launcher or native code to add one isn't worth it.
 - Operators can change the lobby settings afterwards (§5.1); the command line
   only gives the first values. Resuming is server-only (`--resume`): the
   saves are on the server's disk.
@@ -109,6 +125,10 @@ A server goes through five **phases**, reported to the manager (§7.3):
 | `game` | Every client loaded, or the loading wait ran out: "go" is sent and the game runs at normal speed | Only to rejoin |
 | `ended` | The game is over, or the server is stopping | No |
 
+- A lost game sends `game_ended` (§7.3), then stays in `ended` until every
+  client has left, at most a grace period (`Config`), so players can read
+  the defeat screen and the statistics; then the server stops (`game_over`).
+
 - `starting` → `lobby` when the map fails every try (§3.3 step 4).
 - `starting` is a phase of its own, not part of `game`, because the game is
   not running yet and the manager may see a slow or stuck load.
@@ -119,16 +139,32 @@ Clients that are operators get the lobby controls only the host's player has
 in LAN play: difficulty, map type, seed, map file, village assignment and
 *Start*. They become client → host lobby requests, which the host checks for
 the operator role. When two operators change the same setting, the last change
-wins: in a co-op game that needs no locking. If every player leaves the lobby
-before the start, the server ends.
+wins: in a co-op game that needs no locking.
 
-### 5.2 Nobody online
+The lobby takes at most min(`--max-players`, the map's villages,
+`Config.MAX_PLAYERS`) players: every player plays one village, and there are
+no spectators. A map change that leaves fewer villages than players already
+in is refused.
+
+### 5.2 Pause and settings
+
+- Any operator pauses and unpauses; the last command wins, as for lobby
+  settings. The banner names who paused ("Paused by NAME").
+- The settings dialog never pauses on a server, for operators too: it opens
+  as a client's does (docs/multiplayer-design.md §8.5), with the note that the
+  game keeps running. With every player an operator, a dialog that paused
+  would let anyone opening it freeze the game for all; a pause is the pause
+  button's, on purpose.
+
+### 5.3 Nobody online
 
 - With nobody online the game goes on (a paused game stays paused): the
   villages keep simulating, and when every village has fallen the game ends.
 - After the **idle timeout** (`Config`, overridable with `--idle-timeout` so a
-  test needn't wait) with nobody online, counted whether paused or not and
-  reset when anyone comes back, the server ends.
+  test needn't wait) with nobody online, the server ends. It counts in every
+  phase from `lobby` on (a lobby nobody ever joins, or everyone left,
+  included), whether paused or not, and resets when anyone joins or comes
+  back: one rule for an empty server, whatever its phase.
 - Saves are only written between waves (docs/save-design.md), so an idle
   server doesn't save in the middle of a wave: the **latest autosave** is the
   resume point, and `server_stopped` names it. Nobody was playing, so the
@@ -237,7 +273,13 @@ connecting out.
   needs no latency figure for this channel, so its own ping would only add a
   mechanism.
 - If the connection drops later, the game goes on; the server reconnects with
-  backoff and sends the events it held meanwhile, in order.
+  backoff (capped, `Config`) for as long as it runs, and sends the events it
+  held meanwhile, all of them, in order. About to exit while disconnected, it
+  waits a grace period (`Config`) for a reconnect to deliver `server_stopped`,
+  then exits anyway; the exit code (§3) and its log still say why.
+- The manager is assumed online while a server runs, but once started the
+  game needs nothing from it. Features that will (kicking and banning,
+  admitting a player) may be disabled while it is away.
 
 ### 7.2 Messages
 
@@ -268,6 +310,11 @@ One JSON object per message, easy to read back in a statically typed language:
   command's `id`, whether it worked, why not (null when it did), and its
   result (`status`'s snapshot; null for a command without one). A `stop`
   is answered before the `server_stopped` it leads to.
+- `game_ended` whenever a started game ends, whatever the reason: the
+  outcome (`lost`, `stopped`, `idle`) and the full statistics, the same
+  numbers every player's statistics screen gets (docs/statistics-design.md),
+  so the manager always has them at once without asking. Never from the
+  lobby.
 - `server_stopped`, always last: why (`game_over`, `idle`, `stopped`,
   `error`) and the save, where there is one.
 
@@ -279,7 +326,7 @@ One JSON object per message, easy to read back in a statically typed language:
   part that gets big or expensive becomes its own command later; adding one
   breaks nothing.
 - `stop`: in the lobby the server simply quits; in a game it ends as an idle
-  server does (§5.2), with reason `stopped`.
+  server does (§5.3), with reason `stopped`.
 
 What `status` holds: the phase, the name, the port, the version and commit,
 `started_at`, a game seed (0 until there is such a thing) and the map seed
@@ -368,7 +415,8 @@ join. They check:
   gives `connection_refused`;
 - a client leaves, rejoins a few seconds later with the same name and a
   command on its old village succeeds;
-- `status` answers; `stop` gives `server_stopped` with reason `stopped`;
+- `status` answers; `stop` in a game gives `game_ended` (outcome `stopped`,
+  with the statistics), then `server_stopped` with reason `stopped`, exit 0;
 - in a run of its own, with a short `--idle-timeout`, both clients leave and
   the server ends with reason `idle` and exit code 0.
 
@@ -381,10 +429,3 @@ join. They check:
 - A game seed separate from the map seed (raids
   roll from the map seed today, `Game.raid_rng`, the likely first user).
 - The dedicated-server export preset (§3).
-
-## 11. Open
-
-- **An operator's settings dialog on a client.** In LAN play the host's
-  settings dialog pauses the game for everyone ("Paused by the host"). On a
-  server every player is an operator: should an operator's dialog pause the
-  game, and what does the banner say?
