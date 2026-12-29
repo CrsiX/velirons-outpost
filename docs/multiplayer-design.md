@@ -83,7 +83,7 @@ other page's name field (the lobby's) shows the current name.
 - Every player's village is shown by name in its colour. Name and colour can
   be changed until *Ready* is ticked.
 - **Names and colours must be unique.** The host rejects a duplicate name
-  (case-insensitive) and the player retries. Taken colours are greyed out; a
+  (case-insensitive) and the player retries. Taken colours are darkened; a
   player joining with a taken colour gets the first free one and is told.
 - There is no banner or emblem: a village is identified by **name and colour**,
   which is also what the name label over the village (§6) and every UI mention
@@ -94,6 +94,9 @@ other page's name field (the lobby's) shows the current name.
 - **The difficulty belongs to the lobby and its game**, not to anyone's
   single-player choice: a new lobby starts at Normal whatever the host's title
   screen says, and after the game every player's own choice is as it was.
+- **The map type and seed belong to the lobby** too: a new lobby starts on the
+  ones on the host's title screen (not on a map file picked there), and what
+  the host picks in it changes nothing there.
 - **A map file** (docs/map-editor-design.md §8): after Random the host's Map
   button offers *Custom...*. Everyone gets a copy of the map in the lobby, so
   all see its name, village count and a preview with each player's name by

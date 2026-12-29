@@ -263,7 +263,7 @@ func cycle_map() -> void:
 			Settings.map_type = MapTypeData.first()
 			update_sp_buttons())
 	else:
-		Settings.cycle_map_type()
+		Settings.map_type = Settings.next_map_type(Settings.map_type)
 	update_sp_buttons()
 
 

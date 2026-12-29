@@ -47,7 +47,9 @@ var players: Dictionary = {}
 ## The lobby's difficulty (the host's choice, or the save's), not the player's
 ## own (Settings.difficulty): Game plays on it from `setup`.
 var difficulty := Settings.Difficulty.NORMAL
-## The host's choice of map type (or "random") and seed (0: random).
+## The lobby's map type (or "random") and seed (0: random), the host's choice.
+## A new lobby starts on the title's (Settings.map_type, map_seed), which stay
+## as they are; Game gets the lobby's from `setup`.
 var map_type := "temperate"
 var map_seed := 0
 ## A map from a file instead of a generated one (docs/map-editor-design.md §8):
@@ -513,8 +515,6 @@ func set_map(p_type: String, p_seed: int) -> void:
 		_clear_custom_map()
 		map_type = p_type
 		map_seed = p_seed
-		Settings.map_type = p_type
-		Settings.map_seed = p_seed
 		_broadcast_lobby()
 
 

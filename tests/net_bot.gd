@@ -27,6 +27,9 @@ const MAP_SEED := 4240
 ## picks in the lobby (or its save has): both differ from a new lobby's Normal.
 const OWN_DIFFICULTY := Settings.Difficulty.HARD
 const GAME_DIFFICULTY := Settings.Difficulty.EASY
+## The title's map type and seed on both sides: neither is what a game here is played on.
+const OWN_MAP_TYPE := "desert"
+const OWN_MAP_SEED := 99
 ## Where the Death Priests' orcs stand, from their towers, and the skeletons.
 const RAY_FOE := Vector2(1.5, 0.0)
 ## From the orc.
@@ -83,6 +86,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = stand_in
 	Settings.difficulty = OWN_DIFFICULTY
+	Settings.map_type = OWN_MAP_TYPE
+	Settings.map_seed = OWN_MAP_SEED
 	if role == "host" and resume:
 		await _host_resume()
 	elif role == "client" and resume:
@@ -95,7 +100,7 @@ func _ready() -> void:
 		await _client_custom()
 	else:
 		await _client()
-	await _check_own_difficulty()
+	await _check_own_choices()
 	_finish()
 
 
@@ -151,14 +156,17 @@ func _check_game_difficulty(want: Settings.Difficulty) -> void:
 			])
 
 
-## Leaves the session and the game: the player's own difficulty is back.
-func _check_own_difficulty() -> void:
+## Leaves the session and the game: the player's own difficulty is back, and
+## the title's map type and seed were never changed.
+func _check_own_choices() -> void:
 	Net.leave()
 	get_tree().current_scene.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	check(Settings.difficulty == OWN_DIFFICULTY,
 			"out of the game our own difficulty is as it was (%s)" % Settings.difficulty_name())
+	check(Settings.map_type == OWN_MAP_TYPE and Settings.map_seed == OWN_MAP_SEED,
+			"and so are the title's map type and seed (%s, %d)" % [Settings.map_type, Settings.map_seed])
 
 
 func _client_id() -> int:

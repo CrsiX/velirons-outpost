@@ -889,8 +889,96 @@ func _test_lobby_refresh() -> void:
 		page.free()
 
 
+## A colour another player has shows darkened, in its own hue, and can't be
+## picked; once they leave, it shows as it is again.
+func _test_taken_colours() -> void:
+	var lobby: Lobby = load("res://ui/title/lobby.tscn").instantiate()
+	add_child(lobby)
+	Net.host("Tester", 0)
+	var colors := Config.VILLAGE_COLORS
+	# Players without a device: nothing is sent to them.
+	for i in range(1, colors.size()):
+		Net.players[i + 1] = {"name": "Player %d" % i, "color": i, "ready": true, "slot": -1, "online": false}
+	Net.lobby_changed.emit()
+	var wrong: Array[String] = []
+	for i in range(1, colors.size()):
+		var swatch := lobby.identity.swatches[i]
+		var shown := (swatch.get_theme_stylebox("disabled") as StyleBoxFlat).bg_color
+		var darker := shown.get_luminance() < colors[i].get_luminance()
+		if not swatch.disabled or not darker or absf(shown.h - colors[i].h) > 0.01:
+			wrong.append("%d: %s for %s" % [i, shown.to_html(false), colors[i].to_html(false)])
+	check(wrong.is_empty(), "colours other players have show darkened and can't be picked %s" % str(wrong))
+	for i in range(1, colors.size()):
+		Net.players.erase(i + 1)
+	Net.lobby_changed.emit()
+	var free_again := range(1, colors.size()).all(func(i: int) -> bool:
+		var swatch := lobby.identity.swatches[i]
+		return not swatch.disabled and (swatch.get_theme_stylebox("normal") as StyleBoxFlat).bg_color == colors[i])
+	check(free_again, "once those players leave, their colours show as they are and can be picked")
+	Net.leave()
+	lobby.free()
+
+
+## A new lobby starts on the title's map type and seed; what the host picks in
+## it (every type, Random, a seed, back from a map file) stays there.
+func _test_lobby_map() -> void:
+	var order := MapTypeData.keys()
+	order.append(MapTypeData.RANDOM)
+	var own_type := order[1]
+	var own_seed := 77
+	Settings.map_type = own_type
+	Settings.map_seed = own_seed
+	var own_kept := func() -> bool: return Settings.map_type == own_type and Settings.map_seed == own_seed
+	var title: TitleScreen = load("res://ui/title/title.tscn").instantiate()
+	add_child(title)
+	await frames(3)
+	title.show_page(title.mp_menu)
+	Net.host("Tester", 0)
+	check(Net.map_type == own_type and Net.map_seed == own_seed, "a new lobby starts on the title's map type and seed")
+	var lobby := title.mp_menu.lobby
+	var seen: Array[String] = []
+	var kept := true
+	for i in order.size():
+		lobby.map_button.pressed.emit()
+		# After Random: Custom..., cancelled.
+		if title.picker.visible:
+			title.picker.close()
+		seen.append(Net.map_type)
+		kept = kept and own_kept.call()
+	check(seen == order.slice(2) + order.slice(0, 2),
+			"the lobby's Map button goes through every type and Random %s" % str(seen))
+	check(kept, "and the title's map type stays as it was")
+	lobby.seed_edit.text_submitted.emit("5150")
+	check(Net.map_seed == 5150 and own_kept.call(), "a seed typed in the lobby is the lobby's, the title's stays")
+	Net.set_custom_map(MapLibrary.load_file("res://data/maps/capital.json")["map"])
+	lobby.map_button.pressed.emit()
+	check(Net.custom_map == null and Net.map_type == order[0] and own_kept.call(),
+			"Map after a map file: the first type, in the lobby only")
+	Net.leave()
+	# As after a co-op game: the title screen is made anew.
+	title.queue_free()
+	await frames(2)
+	title = load("res://ui/title/title.tscn").instantiate()
+	add_child(title)
+	await frames(3)
+	title.show_page(title.singleplayer_page)
+	var map_text := title.map_button.text
+	var seed_text := title.seed_edit.text
+	check(map_text == "Map: %s" % Settings.map_type_name(own_type) and seed_text == str(own_seed),
+			"the Singleplayer page still shows its own map and seed (%s, %s)" % [map_text, seed_text])
+	Net.host("Tester", 0)
+	check(Net.map_type == own_type and Net.map_seed == own_seed, "and the next lobby starts on them again")
+	Net.leave()
+	title.queue_free()
+	await frames(2)
+	Settings.map_type = MapTypeData.first()
+	Settings.map_seed = 0
+
+
 func _test_title_ui() -> void:
 	_test_lobby_refresh()
+	_test_taken_colours()
+	await _test_lobby_map()
 	var t = load("res://ui/title/title.tscn").instantiate()
 	add_child(t)
 	await frames(3)

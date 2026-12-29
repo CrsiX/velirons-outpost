@@ -124,6 +124,8 @@ func _test_lobby_broadcasts() -> void:
 	heard[0] = 0
 	Net.set_map("temperate", 4243)
 	check(heard[0] == 0, "the same map and seed again is no lobby change (%d)" % heard[0])
+	check(Settings.map_type == was_type and Settings.map_seed == was_seed,
+			"the lobby's map leaves the title's as it was (%s, %d)" % [Settings.map_type, Settings.map_seed])
 	Net.lobby_changed.disconnect(hear)
 	Net.leave()
 	Settings.map_type = was_type

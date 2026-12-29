@@ -11,4 +11,5 @@ func set_data(col: Color, picked: bool, taken: bool) -> void:
 	UiTheme.tint(self, &"normal", c)
 	UiTheme.tint(self, &"hover", c.lightened(0.15))
 	UiTheme.tint(self, &"pressed", c)
+	UiTheme.tint(self, &"disabled", c)
 	disabled = taken

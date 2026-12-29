@@ -48,7 +48,9 @@ var map_layers := {"rings": true, "hp": true, "units": true, "enemies": true}
 ## else the first), saved with the name and colour and set as
 ## TranslationServer's locale.
 var language := "en"
-## Map type for the next game (data/map_types/, or MapTypeData.RANDOM) and seed (0: random).
+## The title's map type (data/map_types/, or MapTypeData.RANDOM) and seed (0:
+## random): the next single-player game's, and what a new lobby starts with
+## (Net.map_type, Net.map_seed: what is picked there stays there).
 var map_type := "temperate"
 var map_seed := 0
 ## A map from a file for the next single-player games instead of a generated
@@ -166,10 +168,12 @@ func take_pending_save() -> Dictionary:
 	return d
 
 
-func cycle_map_type() -> void:
+## The Map button's next choice after `key` (the title's and the lobby's): the
+## types in turn, then Random, then the first type again.
+static func next_map_type(key: String) -> String:
 	var order := MapTypeData.keys()
 	order.append(MapTypeData.RANDOM)
-	map_type = order[(order.find(map_type) + 1) % order.size()]
+	return order[(order.find(key) + 1) % order.size()]
 
 
 func map_type_name(key: String = "") -> String:
