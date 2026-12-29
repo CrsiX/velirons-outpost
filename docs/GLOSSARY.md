@@ -120,6 +120,8 @@ An entry says what the word means, how it differs from the words it could be con
 - **Operator**: a player allowed to run the game itself (lobby settings, start, speed and pause). `server-design.md`
 - **Dedicated server**: a host with no player, started from the command line without a screen. `server-design.md`
 - **Management server / control channel**: the service outside the game that starts dedicated servers, and the WebSocket over which each server reports to it and takes its commands. `server-design.md`
+- **Control protocol**: the version of the control channel's messages, apart from the game's version and the host–client protocol. `server-design.md` §7.5
+- **Server run**: one dedicated-server process; a resumed game is the same game, in a new run. `server-design.md` §7.7
 - **Server phase**: where a dedicated server is: setup, lobby, starting, game, ended. `server-design.md` §5
 - **Ticket**: a player's one-time, short-lived pass to a dedicated server's game. `server-design.md` §8
 - **Close code**: why a connection was refused or ended, from one fixed list shared by every transport. `server-design.md` §6.4

@@ -3,11 +3,11 @@
 Status: agreed, not built · Scope: the game server; the management server is
 out of scope · Builds on docs/multiplayer-design.md
 
-The numbers (timeouts, intervals, ports) will live in `scripts/core/config.gd` and
-`scripts/net/`; the messages' exact fields in the one script that declares
-them (§7.5), the close codes in their enum (§6.4). Until then §6.4 and §7
-list what was agreed; once built, this document keeps only the reasons and
-points at the code.
+The numbers (timeouts, intervals, ports) will live in `scripts/core/config.gd`
+and `scripts/net/`; the messages' exact fields in the one script that declares
+them (§7.5), the close codes in their enum (§6.4). Until then §6.4 and §7 list
+what was agreed; once built, this document keeps only the reasons and points
+at the code.
 
 ## 1. Summary
 
@@ -266,6 +266,22 @@ join over `WebSocketMultiplayerPeer` with the server accepting connections
 (docs/multiplayer-design.md §8.2); the control channel is the server
 connecting out.
 
+- **The manager chooses the URL:** it puts its own UUID for the game in the
+  path (`ws://HOST/game-server/<uuid>`), so it can tell which server a
+  connection comes from. The server never reads the URL's parts; it only
+  connects to it, and reconnects to the same URL, so after a reconnect the
+  manager knows the server again without the server saying who it is. The
+  UUID identifies the server but is no password: it is in the command line
+  and in logs, and logging it is fine.
+- **Authentication:** with a shared secret (§8), the server sends
+  `Authorization: Bearer <secret>` in the handshake, on every reconnect too
+  (`WebSocketPeer.handshake_headers`), and the manager checks it against the
+  secret it made for that UUID, refusing a mismatch with HTTP 401 before any
+  message. The manager knows the secret already, so sending it reveals
+  nothing; one secret per server keeps a leak to one game. The manager is
+  authenticated by TLS: `wss://` wherever the manager isn't on loopback or the
+  container network, plain `ws://` only on a trusted one, as for the game
+  transport (§6.2). Without a shared secret there is no authentication.
 - If the first connection fails, the server exits with an error code: a
   server nobody can control or stop must not run.
 - It stays alive through proxies by `WebSocketPeer`'s own heartbeat
@@ -285,8 +301,9 @@ connecting out.
 
 One JSON object per message, easy to read back in a statically typed language:
 
-- Server → manager, every event: `{"event": NAME, "timestamp": UNIX_SECONDS, "data": {...}}`.
-  `data`'s shape depends on `event` alone.
+- Server → manager, every event:
+  `{"event": NAME, "timestamp": UNIX_SECONDS, "data": {...}}`. `data`'s shape
+  depends on `event` alone.
 - Manager → server, a command: `{"command": NAME, "id": ID, "data": {...}}`,
   answered with the event `command_result`, whose data holds that `id`,
   whether it worked and, if not, why.
@@ -295,9 +312,9 @@ One JSON object per message, easy to read back in a statically typed language:
 
 ### 7.3 Events
 
-- `server_started`, always first: the version and commit (`BuildInfo`), the
-  name, the bind address, the port and `started_at`. The phase is `setup`
-  from here.
+- `server_started`, always first: the control protocol (§7.5), the version and
+  commit (`BuildInfo`), the name, the bind address, the port and `started_at`.
+  The phase is `setup` from here.
 - `phase_changed` on every phase change (§5): the new phase and a full
   status (§7.4) taken at that moment, so the manager never needs a second
   call to see the new state (it replaces a separate "game started" event).
@@ -310,13 +327,13 @@ One JSON object per message, easy to read back in a statically typed language:
   command's `id`, whether it worked, why not (null when it did), and its
   result (`status`'s snapshot; null for a command without one). A `stop`
   is answered before the `server_stopped` it leads to.
-- `game_ended` whenever a started game ends, whatever the reason: the
-  outcome (`lost`, `stopped`, `idle`) and the full statistics, the same
-  numbers every player's statistics screen gets (docs/statistics-design.md),
-  so the manager always has them at once without asking. Never from the
-  lobby.
+- `game_ended` whenever a started game ends, whatever the reason: the outcome
+  (`lost`, `stopped`, `idle`) and the full statistics, the same numbers every
+  player's statistics screen gets (docs/statistics-design.md), so the manager
+  always has them at once without asking; and `game_id`. Never from the lobby.
 - `server_stopped`, always last: why (`game_over`, `idle`, `stopped`,
-  `error`) and the save, where there is one.
+  `error`), the save, where there is one, and `game_id` (null if no game
+  started).
 
 ### 7.4 Commands
 
@@ -328,16 +345,18 @@ One JSON object per message, easy to read back in a statically typed language:
 - `stop`: in the lobby the server simply quits; in a game it ends as an idle
   server does (§5.3), with reason `stopped`.
 
-What `status` holds: the phase, the name, the port, the version and commit,
-`started_at`, a game seed (0 until there is such a thing) and the map seed
-(null for a map without one), the wave, paused, the speed, and the number of
-enemies alive on the whole map; then two lists, since villages and players
-aren't one to one (an unplayed village on a map file, a dropped player still
-owning one, players in the lobby before there are villages):
+What `status` holds: the phase, the name, the port, the control protocol, the
+version and commit, `started_at`, `game_id` (null in the lobby), a game seed
+(0 until there is such a thing) and the map seed (null for a map without one),
+the wave, paused, the speed, and the number of enemies alive on the whole map;
+then two lists, since villages and players aren't one to one (an unplayed
+village on a map file, a dropped player still owning one, players in the lobby
+before there are villages):
 
 - **players**: id, name, online, village (null before the start), operator,
   `last_command` (seconds since their last command, null before the first),
-  `latency` (the mean of the last round trips, §6.3; null before the first pong);
+  `latency` (the mean of the last round trips, §6.3; null before the first
+  pong);
 - **villages** (null before the map exists): index, name, the player's id
   (null if unplayed), alive, `hero` (an object with xp, hp, max_hp and level,
   or null), gold, food, materials (named as the economy names them),
@@ -350,18 +369,45 @@ Every event and command and its `data` fields are declared in one script under
 `scripts/net/`, whose header is the reference for the manager's side. Nothing
 else (this doc, a test, the manager's code) is the source of truth for them.
 
+The same script holds the **control protocol**, an integer raised on every
+change to its events, commands or their fields, additions included, so a
+manager knows a server's exact messages from one number. It is separate from
+the game's version, which changes with every release, and from `Net.PROTOCOL`,
+which is between host and clients: the manager runs servers of several game
+versions at once (a rollout) and needs to know only what each one says to it.
+
 ### 7.6 stdout
 
 stdout is for debugging and has no fixed format: it starts with the version,
 repeats every event sent over the control channel, and carries the game's
 debug output. Godot's banner may stay.
 
+### 7.7 Game id and the manager's UUID
+
+The manager keys a game by its own UUID; the server never needs it and never
+stores it (it is in the control URL, §7.1, and nowhere else). Bans, chats,
+cross-game statistics and player histories are the manager's alone.
+
+The game's own id (`Game.game_id`, docs/save-design.md) is made when the
+game starts, kept in every save and through resuming. The server reports it
+(`status`, `game_ended`, `server_stopped`) so the manager can store it beside
+its UUID: it links the manager's record to the game log and the autosave on
+the server's disk. A resumed game is the same game for the manager: its UUID
+covers every **server run** (one process) of one `game_id`, so a resume
+starts a new run under the same UUID.
+
 ## 8. Authentication (later)
 
-`--shared-secret` is a secret only the manager and the server know. Without
-it, no authentication is used. For now it is read and kept, never logged, put
-in an event or saved, and nothing checks it. Only servers have it: LAN play
-has no authentication.
+The **shared secret** is a secret only the manager and one server know: the
+manager makes one per server. Without it, no authentication is used. It is
+never logged, put in an event or saved. Only servers have it: LAN play has no
+authentication. It authenticates the server on the control channel (§7.1)
+now, and will sign players' tickets later.
+
+It comes on the command line (`--shared-secret`), where other users of the
+machine (`ps`) and container inspection can read it. That is accepted: a
+server runs on a machine and in containers its operator controls, and one
+secret per server keeps a leak to one game.
 
 **Why tickets.** A single token every player of a game presents would be the
 simplest scheme, but it says nothing about *who* someone is (rejoining goes
@@ -407,6 +453,7 @@ join. They check:
 
 - a missing required option or an unknown one is refused with exit code
   `CliArgs.EXIT_USAGE`;
+- with a shared secret, the control handshake carries it as a bearer token;
 - the lobby starts with the command line's settings, both players are
   operators (either can pause), the host has no village;
 - the events arrive in order with their phases, players' comings and goings
@@ -426,6 +473,6 @@ join. They check:
 - Signed player tickets (§8).
 - Lobbies served apart from the game server (§6.2).
 - Kicking players: planned, far in the future (docs/multiplayer-design.md §1).
-- A game seed separate from the map seed (raids
-  roll from the map seed today, `Game.raid_rng`, the likely first user).
+- A game seed separate from the map seed (raids roll from the map seed today,
+  `Game.raid_rng`, the likely first user).
 - The dedicated-server export preset (§3).
