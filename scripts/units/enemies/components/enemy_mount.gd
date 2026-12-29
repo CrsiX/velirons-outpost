@@ -89,7 +89,7 @@ func hurt(amount: float, source: Variant, category: Damage.Category) -> void:
 	hp -= amount
 	enemy.hurt_at = enemy.game.clock
 	enemy.queue_redraw()
-	enemy.flash(Config.HIT_FLASH_ENEMY)
+	enemy.flash()
 	if hp <= 0.0:
 		enemy.dismount(source, true)
 		return

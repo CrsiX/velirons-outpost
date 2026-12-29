@@ -858,15 +858,9 @@ const PICK_SEE_THROUGH_STEP := 10.0
 const PICK_SEE_THROUGH_REFRESH := 1.0
 
 # --- hit flashes and the level-up glow ----------------------------------------------------
-## What is hit takes on one of these tints and fades back to white: the hero,
-## a villager, a soldier or a trade caravan,
-const HIT_FLASH_UNIT := Color(1.0, 0.5, 0.45)
-## a summoned fighter (Summon),
-const HIT_FLASH_SUMMON := Color(1.0, 0.55, 0.45)
-## an enemy or its mount,
-const HIT_FLASH_ENEMY := Color(1.0, 0.45, 0.45)
-## and a building with its flag.
-const HIT_FLASH_BUILDING := Color(1.0, 0.55, 0.5)
+## Whatever is hit (a unit, an enemy or its mount, a building with its flag)
+## takes on this tint and fades back to white.
+const HIT_FLASH := Color(1.0, 0.5, 0.45)
 ## Seconds the fade takes, for units and enemies (Unit.flash) and for buildings.
 const HIT_FLASH_TIME := 0.15
 const HIT_FLASH_BUILDING_TIME := 0.2

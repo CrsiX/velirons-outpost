@@ -1191,7 +1191,7 @@ func take_damage(amount: float, source = null, category := Damage.Category.PURE)
 			amount *= eq(&"flyer_taken")
 	hp -= amount
 	queue_redraw()
-	flash(Config.HIT_FLASH_UNIT)
+	flash()
 	changed.emit()
 	if hp <= 0.0:
 		_downed(source)
