@@ -62,6 +62,7 @@ func _run() -> void:
 	await _test_push()
 	await _test_raid_targets()
 	await _test_raid_target_gone()
+	await _test_blow_rate()
 	_test_save()
 	_test_stats()
 	await _test_stand_lost()
@@ -1123,6 +1124,47 @@ func _test_raid_target_gone() -> void:
 	reset_village()
 
 
+## A barrier or a building inside the walls is hit as often as the enemy's
+## cooldown says at any game speed and frame rate, whichever way it came in.
+func _test_blow_rate() -> void:
+	var g := gate()
+	var h := hall()
+	var gob := spawn("goblin", Vector2(road_out(6)))
+	await _check_blow_rate(gob, g, "a goblin at the gate")
+	await clear_enemies()
+	g.take_damage(1e6)
+	gob = spawn("goblin", Vector2(road_out(6)))
+	gob.siege.raid_target = h
+	await _check_blow_rate(gob, h, "a goblin inside the walls")
+	await clear_enemies()
+	var ne := spawn("necromancer", Vector2(road_out(6)))
+	ne.behavior = _HittingLurker.new()
+	ne.siege.raid_target = h
+	await _check_blow_rate(ne, h, "a lurker in through a breach")
+	await clear_enemies()
+	reset_village()
+
+
+## Once `e` has left its road, leads it to `b` by its siege's ticks alone (no
+## frame runs meanwhile) and measures its blows there. `b` is mended before each
+## tick, so that it stands.
+func _check_blow_rate(e: Enemy, b: Building, who: String) -> void:
+	await require_until(func() -> bool: return e.is_sieging(), 40.0)
+	var strikes := func(step: float) -> bool:
+		b.hp = b.max_hp()
+		e.siege.tick(step)
+		return b.hp < b.max_hp()
+	var arrived := false
+	for i in 600:
+		arrived = arrived or strikes.call(0.1)
+	check(arrived and not e.dead, "(%s gets to %s and hits it)" % [who, b.label()])
+	var cooldown := e.data().attack_cooldown
+	for s in FRAME_STEPS:
+		var every := mean_interval(strikes, s)
+		var text := "frames of %.3f s: %s strikes every %.4f s (cooldown %.2f)" % [s, who, every, cooldown]
+		check(absf(every / cooldown - 1.0) < 0.01, text)
+
+
 ## The countdown runs out: the hall has fallen, and so has the village.
 func _test_stand_lost() -> void:
 	var v := game.player_village
@@ -1135,3 +1177,13 @@ func _test_stand_lost() -> void:
 	check(fell and v.hall_lost and not v.is_standing() and game.game_over, "not repaired in time: the village falls (single player: the game is lost)")
 	if not fell:
 		print("    stand %.1f, lost %s, fallen %s, over %s, pop %d" % [v.last_stand_left(), v.hall_lost, v.fallen, game.game_over, game.population.count()])
+
+
+## No kind that lurks can hurt a building, so this gives one a blow, to
+## measure the rate on a lurker's way in.
+class _HittingLurker:
+	extends EnemyBehavior
+
+	func siege_attack(enemy: Enemy, b: Building) -> float:
+		b.take_damage(1.0, enemy)
+		return enemy.data().attack_cooldown

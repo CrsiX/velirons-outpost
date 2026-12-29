@@ -227,7 +227,7 @@ func _test_dialog() -> void:
 	check(not arrow_pans and AdvancementData.find(d.selected).tier == 2, "while it is open an arrow key is the dialog's, not the view's (%s, %s)" % [arrow_pans, d.selected])
 	check(await key_pans(KEY_A), "WASD still move the view")
 	var before := d.selected
-	game.hud.confirm_dialog.ask("A question", UiTheme.GOLD, "Over the dialog?", "Yes", false, func() -> void: pass)
+	game.hud.confirm_dialog.ask(ConfirmRequest.new("A question", "Over the dialog?", "Yes", func() -> void: pass))
 	arrow_pans = await key_pans(KEY_DOWN)
 	check(not arrow_pans and d.selected == before, "with a question over it an arrow key neither moves the view nor the selection (%s, %s)" % [arrow_pans, d.selected])
 	game.hud.confirm_dialog.close()

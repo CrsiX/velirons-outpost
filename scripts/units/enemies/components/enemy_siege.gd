@@ -59,10 +59,11 @@ func tick(delta: float) -> bool:
 	elif not may_siege():
 		enemy.leave_siege()
 		return false
+	# Only here, once a frame for every way in.
+	_blow_cd.tick(delta)
 	var air := enemy.flies()
 	if enemy.lurker():
 		return _lurk_tick(v, delta)
-	_blow_cd.tick(delta)
 	_scan -= delta
 	if air:
 		breach = null
@@ -383,7 +384,6 @@ func _raid_tick(v: Village, delta: float, how: String) -> bool:
 	if raid_target.neighbour_tiles().has(here):
 		enemy.stand_still()
 		enemy.face(Vector2(raid_target.tile))
-		_blow_cd.tick(delta)
 		if _blow_cd.is_ready():
 			var cd := enemy.behavior.siege_attack(enemy, raid_target)
 			if cd > 0.0:
