@@ -178,6 +178,11 @@ order of work, how each step is run, and the decisions on what the spec leaves o
   variant stay). The packed map carries the model, so `SaveGame.FORMAT` and `Net.PROTOCOL` went
   up (older saves refused) and the title maps were rebaked. `for_game` keeps the map's ids. So
   step 11 (LegacyMap removed) can't come before the new generator writes the layers itself.
+- **Decided (steps 3a / 3b):** a camp may guard no treasure; format 9 writes that as
+  `"guards": null` (any other value names a treasure's id in the file). Inside a save the map
+  text is fully minified; a map file is pretty-printed with a 2-space indent. Object placement
+  (`OBJECT_PLACE`) is not refused on load until the generator spec (decision 2b); every other
+  model rule is.
 - **Unstated numbers** (lava burn share per second, ice momentum, ice push factor, sight step
   per level, ...) are cautious defaults in Config or in their table, listed to the user at the end.
   Picked so far: scrub walk 0.9 (`data/plants/scrub.tres`); `Config.TREE_STAGE_WOOD` shares
@@ -407,7 +412,8 @@ Last steps
 
 ## Where the work stands
 
-Next step: **3a** (MapJson v9 writer). Start it only when the user says to go on.
+Next step: **3b** (MapJson v9 reader with every load check). Start it only when the user says
+to go on.
 
 Open, for 5a: what painting or repainting does for a kind whose every variant is named (the
 flower field: `PlantData.plain_variants()` is empty).
@@ -485,3 +491,8 @@ places it.
   their queries, `to_map`, `copy`, `pack_old` / `unpack_old`, `label_water`
   (`Pathing.label_water_by`); `MapData.copy` gone; `SaveGame.FORMAT` 15, `Net.PROTOCOL` 7; title
   maps rebaked.
+- 3a MapJson v9 writer: `MapJson.write_v9` (canonical, from any MapData's model, never the old
+  fields) and `mapping_error`; format 8's writer shares its layout helpers
+  (`_origin_of`, `_object_of`); `tests/map_v9_rules.gd` (map_format_bot) checks the canonical
+  rules on every built-in and generated map, every size, and renumbered ids. No caller writes v9
+  yet (3c).
