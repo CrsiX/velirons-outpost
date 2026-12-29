@@ -157,8 +157,9 @@ A dedicated server reports steps 1–3 as its `starting` phase
   - The player keeps playing: the hero still revives at the end of each wave
     in the player's own village centre, with no extra resources, and the
     player can rebuild with what is left (the hero in Build mode rebuilds a
-    hut, a villager is recruited). With one villager and one intact hut the
-    village **stands again** and enemies come for it again. Not eliminating
+    hut, a villager is recruited). With a villager again the village
+    **stands again**, through a last stand if its hall is devastated
+    (docs/village-design.md §3b), and enemies come for it again. Not eliminating
     a player keeps them in the game and gives a comeback path.
 - **The game is lost** when every village has fallen at the same moment. All
   players see the defeat screen, with the statistics as one column per village
@@ -235,9 +236,8 @@ formula keeps working past it if the cap is raised.
 ### 5.4 Roads and connections
 
 - **Ring road:** a road runs round every village just outside its walls and
-  joins its four gates. Enemies still stop at a gate (nothing walks through a
-  village), but enemies whose target fell can walk on round it to the next
-  village.
+  joins its four gates. No road runs through a village; enemies whose target
+  fell walk on round it to the next village.
 - **Village links** (`gen_roads.gd`): two players get one link, three a
   triangle, more a ring ordered by angle around the map centre, with a few
   chords across for five or more. Every village needs a minimum number of
@@ -257,8 +257,7 @@ formula keeps working past it if the cap is raised.
 
 ### 5.5 Per-village features
 
-Everything the generator does around a village is done once per village: the
-clearing ring, fair land (no steppe, swamp or ash nearby, enough meadow and
+Everything the generator does around a village is done once per village: fair land (no steppe, swamp or ash nearby, enough meadow and
 trees), trees within reach of the worker camp (a grove is planted if not), and
 the starting farm and camp (`START_BUILDINGS`), placed by the game on the
 finished map, each only where it fits.
@@ -654,7 +653,7 @@ How the UI uses this, by what the player needs to see:
 | # | Question | Decision |
 |---|---|---|
 | 1 | Calling waves early | Every player can call early, with no vote or cooldown. **Every player gets the gold bonus.** Every player's log says who called. It's a co-op game; players are expected to be nice to each other (§4.2). |
-| 2 | Can enemies attack caravans? | **No.** Caravans can't be attacked or stopped (§7.1). |
+| 2 | Can enemies attack caravans? | **No**, not help caravans: they can't be attacked or stopped (§7.1). Trade caravans can (docs/market-design.md §5). |
 | 3 | Recalling units in transit | **No.** Once a unit starts walking to another village it can't be recalled (§7.2). |
 | 4 | Receiver control over a supporting hero | **None.** The receiver can't interact with the hero at all (§7.3). |
 | 5 | Public information about other villages | **Only the inner huts**, plus the name label. Tower state is not public (§6). |

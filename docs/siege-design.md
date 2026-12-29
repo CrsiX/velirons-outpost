@@ -121,8 +121,9 @@ and a toast says so.
 - **The ruined watchtower** (docs/world-objects-design.md §9.5) is claimed by the hero; *Restore*
   turns it into a devastated watchtower of the claimer and orders its repair at once, for
   half a watchtower's price: cheaper than building new, as the reward for claiming it.
-- **Gate and wall levels** (`data/building_levels/gate.tres`, `wall.tres`): up to level 3 for material and a builder's time,
-  like towers. They only add HP and look. Wall towers use the towers' levels (`data/building_levels/tower.tres`) and also gain HP.
+- **Gate and wall levels** (`data/building_levels/gate.tres`, `wall.tres`): for material and a builder's time,
+  like towers; the levels above the first few need the Fortifications advancements
+  (docs/advancements-design.md §6, `Village.max_piece_level`). They only add HP and look. Wall towers use the towers' levels (`data/building_levels/tower.tres`) and also gain HP.
 
 ## 5. Enemies at the village
 
@@ -247,13 +248,14 @@ enemies hack them like the walls beside them. An octopus smashing a wall with an
 
 Farms, camps, light stones, barracks, training grounds and watchtowers can be devastated the
 same way, but no enemy goes for them yet (thieves and the guild warehouse aside), except the
-octopus: an arm with nobody in reach smashes a building within reach. This is the hook for
+octopus (an arm with nobody in reach smashes a building within reach) and the wrathwood (its camp,
+a tower that shot it, and swing-by blows: docs/enemies-design.md §10.10). This is the hook for
 scenario tactics later.
 
 ### 5.6 The town hall
 
-- **HP and defence:** HP per level (`data/buildings/town_hall.tres`), stone defence, following
-  the village's piece material like the walls (§2a, `material_scaled`, docs/village-design.md
+- **HP and defence:** HP per level (`data/buildings/town_hall.tres`); its defence class and HP
+  follow the village's piece material like the walls' (stone, wood for the Field Command) (§2a, `material_scaled`, docs/village-design.md
   §3a). Its repair price and time are its data's `cost` and `build_time` (it was never bought). Like a hut it never
   blocks its tiles: villagers go in and out, and the corner tower behind it can always be
   reached across it, even with trees right outside the walls.
@@ -271,7 +273,8 @@ scenario tactics later.
 ## 6. The hero
 
 In Protect mode she watches the whole wall ring, not just the gates, so a breach anywhere
-draws her. Enemies inside the walls come first, then the nearest, then the strongest. In
+draws her. Enemies inside the walls come first, then the nearest, a group a little before a lone
+one (docs/hero-design.md §4.1). In
 Build mode she repairs like a builder.
 
 ## 7. UI

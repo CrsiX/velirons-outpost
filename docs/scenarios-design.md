@@ -58,8 +58,9 @@ open. The story it tells is in `story-design.md` (read that first: names, places
   It is a campaign item (`ItemData.campaign`, `data/items/`): only a scenario gives it; it is never sold, traded, dropped, worn or kept in
   the armoury (docs/items-design.md §5).
 - **Scenario maps are drawn by hand**, never regenerated: the 7×7 village or the old 5×5 one. A scenario has a town hall only if it
-  switches it on (`Scenario.town_hall`) and its map has one; some early scenarios and scenario 5 have none (docs/village-design.md §3c).
-- **Monsters arrive by category** (`story-design.md`), so the campaign also introduces the library's categories one after another: Wilderness
+  switches it on (`Scenario.town_hall`) and its map has one; for now every scenario switches it off (docs/village-design.md §3c).
+- **Monsters arrive by category** (`story-design.md` §5: a kind's faction in the story, not the library's families), so the campaign introduces
+  the categories one after another: Wilderness
   (1, 2), with sea monsters (crabs in 4, octopus and leviathan in 9), Renegades (3, 4), Arcane (the siren in 4, witches and gargoyles in 5), the
   Dread Legion (first patrol in 5), Undead (6, with the first necromancers, an Evil kind) and Evil (vampires from 8). The Dread Legion is
   Rhodri's organised army; it leads scenarios 10 and 11 and every other category joins it there.

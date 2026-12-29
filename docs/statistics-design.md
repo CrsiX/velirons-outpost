@@ -154,7 +154,7 @@ Rules worth knowing:
   - An award nobody has earned yet isn't shown.
   - "Closest call" is the fewest intact huts left after a burn (`Stats.closest_call`
     from `hut_waves`). The wave in which a village fell doesn't count
-    (`fell_waves`): it always ends at 0 huts or no villagers and would make
+    (`fell_waves`): it ends with no villagers or a fallen hall and would make
     every lost game's card the same. A hut counts as burned before its
     resident dies, so the last one counts although that death ends the game.
 - Fits portrait and landscape like the other dialogs; scrolls.

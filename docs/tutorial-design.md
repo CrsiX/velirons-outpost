@@ -147,8 +147,7 @@ this order and are worded as they are:
 
 ## 4. Part B: the library
 
-- **A sub-menu with tabs** (`Library.TAB_NAMES`: enemies, units, buildings,
-  villagers, hero, places, damage). No Basics tab: the tutorial teaches the
+- **A sub-menu with tabs** (`Library.TAB_NAMES`). No Basics tab: the tutorial teaches the
   basics, the library is for looking things up.
 - **Opened by an open-book icon** (`icon_book`) in the game's top bar and from
   the title screen's main page. It opens on the tab shown last.
@@ -165,7 +164,7 @@ this order and are worded as they are:
     `library.gd`.
   - The damage tab is built from the damage data (who deals a category, who
     resists it), so a changed attack, resistance or category shows up by
-    itself; see the standing rule in CLAUDE.md.
+    itself.
 - It scrolls, and fits portrait and landscape like the other dialogs.
 - **Everything is shown, always** (for now): units and villagers that have
   to be found first and every kind of place, whether the player has met it

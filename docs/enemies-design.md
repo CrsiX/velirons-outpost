@@ -133,7 +133,7 @@ soldiers and healing, not with stone.
   than what the running one has left. Otherwise many weak poisoners (and later the snake's
   packs) would kill anything by sheer count.
 - **Immune:** a factor of 0 means no dose is put on at all (no bubbles, no ticks;
-  `Poison.can_poison`). The undead (skeleton, ghost, vampire, necromancer, and anything raised
+  `Poison.can_poison`). The undead (skeleton, ghoul, ghost, vampire, necromancer, and anything raised
   or undead whatever its kind: `raised_poison`) and the Aberrations (slimes, gargoyle) are
   immune: there is no blood to poison. Our units, the hero and villagers take ×1 (they have no
   resist tables).
@@ -163,6 +163,9 @@ become a second source of truth with exceptions for the vampire or the necromanc
 - A raised enemy keeps its kind's family; that it is undead now is shown by its look and by
   the holy and poison rules, not by the family.
 - The necromancer is a living sorcerer, but for the player it belongs with what it raises.
+- **Not the story's categories.** docs/story-design.md §5 sorts kinds by faction, why each came
+  (Wilderness, Renegades, Undead, Evil, Arcane, the Dread Legion), and scenario texts use those
+  names. A family says what a kind is; a category says why it is here. They need not match.
 - **In code:** one `family` field per kind (`EnemyData.family`) and a table of the families' names and
   "expect..." texts, one file per family in `data/enemy_families/` (`EnemyFamilyData`; its
   `order` is the library's). Nothing in the simulation reads them; the library groups
@@ -181,7 +184,7 @@ become a second source of truth with exceptions for the vampire or the necromanc
 - It is drawn bobbing with beating wings (`unit_<art>_flap`) over a shadow.
 - Only ranged attacks (towers, archers, mages, with their slows and pushes) and fire elementals
   can go for it; the hero, ground soldiers and earth elementals can't (the halberdier is the
-  melee exception). Barracks with only melee units don't turn out for one. This is the reason
+  melee exception, and the hero with a weapon that reaches flyers: docs/items-design.md §6). Barracks with only melee units don't turn out for one. This is the reason
   flyers exist: they force the player to keep ranged units, not just a melee wall.
 - When a flyer hits a ground melee unit whose blow is ready, that unit strikes back
   (`counter_strike`), so melee isn't helpless, only unable to hunt.
@@ -216,15 +219,17 @@ become a second source of truth with exceptions for the vampire or the necromanc
   - `SLIP` (rats, thieves): an intact gate holds them `SIEGE_SLIP_TIME`, then they get
     through unharmed: they are sneaks, not breakers.
   - Flyers fly over walls and gates to the nearest hut.
-- Inside, an enemy walks to the nearest intact hut and burns it (huts have 1 HP), on every
-  difficulty. Only the villager living there dies; empty huts cost no lives.
+- Inside, an enemy picks the nearest intact hut or the nearest other target (the town hall, a
+  building inside) by a coin flip (docs/siege-design.md §5.3), on every difficulty. A hut it
+  reaches burns: only the villager living there dies; empty huts cost no lives.
 - A campaign scenario's guild warehouse (scenario 4) is no target for breaking in: only thieves
   go for it (§10.4).
 - Exceptions, each explained under its kind: small slimes roll `raid_chance` and else melt away
   (`"gone"`: the log's word for it; spiderlings never raid, they scuttle off); rats eat food
   (§10.3); thieves steal gold and run (§10.4); a vampire bat heals at a gate and turns back (§10.8);
-  wolves maul a villager (§10.12).
-- Then the defeat check runs: a village falls with no villagers or no intact huts. While an
+  wolves and snakes maul a villager (§10.12, §10.14).
+- Then the defeat check runs: a village falls with no villagers or once its town hall has
+  fallen (docs/village-design.md §3b). While an
   enemy is inside a village's walls, villagers walking in there are exposed.
 - Enemies are only visible on watched tiles.
 - An enemy whose road ends short of the village starts its siege (or lurks) from there

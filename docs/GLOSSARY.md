@@ -77,7 +77,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Lair**: wakes late and adds a spawn point; the hero can clear it.
 - **Spawn / water spawn**: where enemies enter at the map edge or from deep water.
 - **Slice**: a co-op village's part of the map. **Ownerless village**: a village on a map file nobody plays; it is ruins.
-- **Map type / zone**: Temperate, Highlands, Coast, Desert, Volcanic or Random; zones are meadow, woods, heath, steppe, swamp, ash land, city.
+- **Map type / zone**: Temperate, Highlands, Coast, Desert, Volcanic or Random; zones are pine forest, oak woods, meadow, heath, steppe, swamp, ash land, city.
 - **Ground type**: what a tile is made of (sand, grassland, ...), under whatever covers it; a fluid tile keeps it as its bed. `GroundData` (`data/grounds/`), `map-model-design.md` §4 (the map does not use it yet).
 - **Fertility**: a ground type's factor for farming, from 0 to 1. `GroundData.fertility` (`data/grounds/`), `map-model-design.md` §4.1 (the map does not use it yet).
 - **Fluid**: water, salt water, sulfur water, hot spring, lava or tar, lying on a tile's ground at one of two depths (shallow, deep); **fresh water** is the plain water kind. `FluidData` (`data/fluids/`), `map-model-design.md` §6 (the map does not use it yet).
@@ -115,7 +115,7 @@ Game terms as used in code, docs and tests. One line each, no numbers (the code 
 - **Command reply**: the host's answer to a client's numbered command, applied or refused, with what the command returned (the `id` of what it made...); it reaches the `done` callback given to `Game.command`, or, refused and without one, a toast. `multiplayer-design.md` §8.3
 - **Co-op / host / client**: LAN multiplayer; the host is the game's server process, which runs the only simulation; clients send commands. `multiplayer-design.md`
 - **Player**: anyone taking part in a game, playing one village, whether at the host or at a client; the host is not necessarily a player. `multiplayer-design.md`
-- **Operator**: a player allowed to run the game itself (lobby settings, start, speed and pause); in LAN play the player at the host, on a dedicated server whoever its start-up gives the role. `server-design.md`
+- **Operator**: a player allowed to run the game itself (lobby settings, start, speed and pause); in LAN play the player at the host, on a dedicated server every player for now. `server-design.md`
 - **Dedicated server**: a host with no player, started from the command line without a screen. `server-design.md`
 - **Management server / control channel**: the service outside the game that starts dedicated servers, and the WebSocket over which each server reports to it and takes its commands. `server-design.md`
 - **Server phase**: where a dedicated server is: setup, lobby, starting, game, ended. `server-design.md` §5

@@ -17,7 +17,7 @@ cut off.
 - **Single player:** a few edge spawns spread around the map edge, each with
   a road from the gate facing it. Existing road is cheap to follow, so later
   roads join earlier ones and branch and merge on the way in. A village with
-  fewer than 2 approaches gets a free gate a road straight out to the edge.
+  fewer than 2 approaches gets a road from a free gate straight out to the edge.
 - **Co-op:**
   - A **ring road** round every village, just outside the walls, joins its
     four gates.

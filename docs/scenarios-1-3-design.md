@@ -28,7 +28,7 @@ A defeat is quick to retry and its screen names the cause. One-time hints fire a
 - One broken watchtower lies on a road. It is unused here and exists for scenario 2's claim and restore cards.
 - The outro (Pell's cart on the south road) hands over to scenario 2.
 
-**Map.** `data/maps/homecoming.json`, hand-made and deliberately small. The code is tied to it (Brenna's start and tent, the south road's end, the lake road's end for scenario 2's stranger, the single ruin); the list is in CLAUDE.md.
+**Map.** `data/maps/homecoming.json`, hand-made and deliberately small. The code is tied to it (Brenna's start and tent, the south road's end, the lake road's end for scenario 2's stranger, the single ruin); the list is in the edit-handmade-map skill (`.claude/rules/scenarios-and-maps.md`).
 
 ## Scenario 2: The Old Friend
 
@@ -58,4 +58,4 @@ A defeat is quick to retry and its screen names the cause. One-time hints fire a
 - **Ruined barracks.** A ruin can have been a watchtower or a barracks (`"building"` in the map file, format version 3; `RuinedTower.building()`). Claiming and restoring work the same, and no new object kind was needed.
 - Hints: thieves, a monster camp found (its guards keep explorers and Brenna away, while towers and barracks in range fight them unaided), and no explorer once wave 3 is over.
 
-**Map.** `data/maps/wardline.json`: the home map grown larger, then hand-edited. It holds the home map tile for tile in its middle, and the border road runs across the north with the ruins. Code ties (ruin count and place, journal pages, talks, the checks in `scenario_bot`) are listed in CLAUDE.md.
+**Map.** `data/maps/wardline.json`: the home map grown larger, then hand-edited. It holds the home map tile for tile in its middle, and the border road runs across the north with the ruins. Code ties (ruin count and place, journal pages, talks, the checks in `scenario_bot`) are listed in the edit-handmade-map skill (`.claude/rules/scenarios-and-maps.md`).

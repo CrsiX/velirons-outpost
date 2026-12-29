@@ -65,8 +65,8 @@ repaired: repairing whole slices would flatten the map.
 Missing trees grow as **oak woods** (its ground and tree mix, so no green
 trees on sand), one tile at a time on the best-scoring open tile: forest
 next to it (woods grow on), noise (patches, not an even spread), a little
-distance from the village, meadow last (kept for farms). Not in the clearing
-ring plus one, nor on or beside a road. If no spot near the village has
+distance from the village, meadow last (kept for farms). Not within
+`VILLAGE_NEAR_RING` plus one of the centre, nor on or beside a road. If no spot near the village has
 enough trees, the worker camp gets a round grove beside the village, so the
 forester always has something to chop.
 

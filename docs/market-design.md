@@ -32,8 +32,8 @@ the *merchant*, Pell.
 ## 2. The marketplace building
 
 - **One per village**, 3×3, buildable from wave 1, with a noticeable cost (`data/buildings/market.tres`). One per village keeps its upgrades meaningful and means one trader at most.
-- **Placement:** it must touch a road tile. It is **not** forced outside the walls: in a
-  hand-made map, or a later generator, a road may run inside. In practice it stands outside,
+- **Placement:** it must touch a road tile, outside the walls like every building bigger than a
+  tile (docs/village-design.md §7; only a scenario's `build_inside` lifts that), so it stands
   exposed to raids and sieges; that exposure is part of the price.
 - **Rats go for it like a farm** (its stock is food they can eat), as they go for Pell's stall:
   deliberately, so barracks and the hero must guard it as they guard a farm. All three are

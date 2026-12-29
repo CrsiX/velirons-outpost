@@ -5,7 +5,7 @@ Part of the world design; index in world-design.md. Numbers live in `config.gd`,
 
 Neutral things on the map, **hidden in the fog** until explored. Finding one is logged at Info level and says who can use it (the hero claims, loots, unlocks; everyone for a mine). There are no hover hints or markers: the log is the only guide, so the player has to explore.
 
-**Placement** is per slice (world-design.md §3), but not every kind has to appear in every slice: mines need mountains, lairs and ruins are spread over the map, unlock-site copies are fewer than slices. Every object stands on open land (not on a road, in a village, on the map edge or right next to a village centre), keeps its distance from other objects, and is reachable on foot from its slice's village. What is kept fair is the **treasures** (same count and tiers at the same distances from each village). Objects stand on open land, apart from each other, and are reachable on foot from their slice's village (so nothing is unreachable by design).
+**Placement** is per slice (world-design.md §3), but not every kind has to appear in every slice: mines need mountains, lairs and ruins are spread over the map, unlock-site copies are fewer than slices. Every object stands on open land (not on a road, in a village, on the map edge or right next to a village centre), keeps its distance from other objects, and is reachable on foot from its slice's village. What is kept fair is the **treasures** (same count and tiers at the same distances from each village).
 
 ### 9.1 The hero in Explore mode
 

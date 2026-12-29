@@ -14,8 +14,9 @@ how they join waves, and what the map and the world generator must provide.
 
 Every enemy kind has a `habitat` (`EnemyData.Habitat`): `LAND` (default), `AMPHIBIAN` (crab, siren:
 road tiles and water tiles, leaving the water only onto a road) or `WATER` (leviathan, octopus: deep
-water only, never shallow, never land). Enemies are never slowed by terrain, so shallow water and
-fords cost an amphibian no speed.
+water only, never shallow, never land). Water monsters are never slowed by terrain (land enemies
+are, on a ford: docs/world-terrain-design.md §6.1), so shallow water and fords cost an amphibian no
+speed.
 
 ## 2. Submerging (all aquatic kinds)
 
@@ -80,8 +81,8 @@ necromancer's own corpse already used). A raised crab or siren never submerges.
 
 A goblin that can swim: the melee behaviour (`MeleeBehavior`) with the amphibian field and goblin-like stats
 (`data/enemies/crab.tres`). It exists to make rivers and the sea a second front without a new mechanic.
-It submerges by itself while on deep tiles, never by choice, and at a gate burns a hut like a
-goblin.
+It submerges by itself while on deep tiles, never by choice, and breaks in and raids like a
+goblin (docs/siege-design.md §5).
 
 ## 5. Leviathan (water)
 
@@ -175,8 +176,8 @@ rare: late, only where the conditions are right (§9), and only now and then (`c
   while it is reaching or holding (an idle arm is part of the body); damage to an arm never
   hurts the octopus's own HP, and arms don't count as enemies for the wave.
 - **Drowning.** A grappled unit whose tile becomes deep water dies; the hero is downed instead
-  (loses her XP as always) and revives at the village centre *(decided)*. Fliers and amphibians
-  (a fire elemental) can be pulled but don't drown.
+  (loses her XP as always) and revives at the village centre *(decided)*. Fliers (a fire
+  elemental) and amphibians can be pulled but don't drown.
 - **Diving.** It dives when it loses a share of its max HP quickly: all arms retract, hooks
   release (a unit released over deep water has drowned already; the others stand free), it
   stays under a while, and can't dive again for a while.
@@ -260,7 +261,7 @@ sink time, threat radius, spawn distance from the shore, melee reach, the wave's
 - *Who engages* (§2.1a): towers through `MilitaryBehavior.enemies_near` (targetable only); the
   hero, soldiers and earth elementals through `melee_ok`; barracks with only melee units on the
   benches don't turn out for what their blades can't reach.
-- *Fire elementals* strike with magic: a siren in the water doesn't keep them off (they still
+- *Fire elementals* strike with fire, not melee: a siren in the water doesn't keep them off (they still
   need the tile next to a monster on deep water).
 - *A lured unit fights what is in its reach, except her* (§6) is read as: the song doesn't
   change who it fights; she is out of melee's reach only while in water.

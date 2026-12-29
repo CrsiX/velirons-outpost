@@ -182,21 +182,23 @@ Where things lie (the campaign map on the title screen, `ui-design.md`; `Campaig
 - **The battlefield** (6): the plain in the middle of the kingdom, where the armies met; the way east crosses it.
 - **Fiona's refuge** (7): in the eastern forest, near the border with Lyrenne.
 - **The capital and the Pale Court** (8, 11): in the heart of the kingdom, south of the middle.
-- **The drowned abbey** (9): on an island in the great lake in the south, near the Dominion's border.
+- **The drowned abbey** (9): on an island where a river's delta meets the great lake in the south, near the Dominion's border.
 
 - **The roads:** the outpost is remote: its one road runs south to a walled town (unnamed, no scenario yet), from which the roads go on
   to the guild town, the old fort and the heart of the kingdom. Fiona's refuge, hidden, lies at the end of one road. The roads leave
   Veliron for its neighbours: to Karmere through the old fort's pass, to Lyrenne east past the battlefield (not through the refuge), and
-  two into Aurelith, one over the drowned abbey's causeway and one south from the capital.
+  two into Aurelith, one over the drowned abbey's bridge and one south from the capital.
 
 The places leave room between them for more later. Brenna's road: the outpost, the guild town, the old fort, the battlefield, the refuge,
 the court, the abbey, home again, the capital.
 
 ## 5. Monster categories
 
-There is **no single source** of monsters. Categories exist because each arrived for its own reason, and the library can group by them. The
-**monster** categories (Wilderness, Undead, Evil, Arcane) are not people who were changed. **Renegades** and the **Dread Legion** are people, and
-the library marks them as such.
+There is **no single source** of monsters. Categories exist because each arrived for its own reason: a category is a kind's faction in the
+story, *why* it is here. It is not the game's grouping: the library groups enemies by **family**, *what* they are (`enemies-design.md` §5),
+and a kind's category and family need not match (the vampire is Evil by category, Undead by family). Scenario texts speak in categories. The
+**monster** categories (Wilderness, Undead, Evil, Arcane) are not people who were changed. **Renegades** and the **Dread Legion** are people
+(in the library's families both are Humans).
 
 | Category | Members now | Planned or open | Why they came |
 |---|---|---|---|
@@ -275,7 +277,7 @@ takes precedence. The table below is a short summary:
 | 6 | The Dead | A battlefield village | The war's scale. Bury the dead before they are raised. | Undead, the first necromancers (Evil) |
 | 7 | The Exile | Fiona's refuge | Fiona's side, and earning her trust. | none new |
 | 8 | The Pale Court | The capital's outskirts | Rhodri's court, his offer, the crown. | Vampires (Evil), Dread Legion camps |
-| 9 | The Drowned Abbey | A drowned abbey on a delta shore | The First King's Hand. The Legion hunts it too. | Leviathan, giant octopus (a guard) |
+| 9 | The Drowned Abbey | A drowned abbey in a delta on the great lake | The First King's Hand. The Legion hunts it too. | Leviathan, giant octopus (a guard) |
 | 10 | The Last Wardline | Home | The Legion attacks the home village. The mid-boss Halvard. | All, led by the Dread Legion |
 | 11 | The Crown | The capital | The final fight. Fiona beheads Rhodri, the crown breaks and the curse passes to her. An open end. | All, the Dread Legion in force |
 
@@ -304,10 +306,11 @@ The rest of the telling is in places the game already has.
   speaking in dialogue boxes with their portraits (`scenario-system-design.md`). Whether they can be watched again from the title screen or the
   library is *open*.
 - **Title screen:** a one-line intro (draft below).
-- **Library:** category groupings on the Enemies tab (the Renegades and the Dread Legion marked as people), a short lore line per entry, lore on
-  the Places tab for unlock sites and ruined towers.
+- **Library:** the Enemies tab groups by family (`enemies-design.md` §5), with a short lore line per entry; lore on the Places tab for unlock
+  sites and ruined towers.
 - **Treasures and relics:** journal fragments and evidence from the war (scenario 5's three finds, the logbook in scenario 3), and the First
-  King's Hand as the one named relic (scenario 9).
+  King's Hand as the one named story item (scenario 9; in the game a campaign item, not a relic:
+  `items-design.md` §5).
 - **Event log:** a line when a Wardline tower is restored, the first time a category appears, the merchant's arrival.
 - **Tutorial:** merged into scenarios 1 to 3.
 

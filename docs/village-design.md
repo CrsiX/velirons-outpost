@@ -303,8 +303,8 @@ just the villager: §3c).
 
 ## 3c. Villages without a town hall (campaign only)
 
-**Why:** some early scenarios tell of an outpost that hasn't grown a hall yet (scenario 5's fort
-has none either), and their maps are drawn by hand, some in the old 5×5 layout. Forcing a hall
+**Why:** the scenarios tell of outposts and forts that have no hall (for now every scenario
+switches it off), and their maps are drawn by hand, some in the old 5×5 layout. Forcing a hall
 into them would change the story and the maps; the hall's jobs are all ones those scenarios
 leave out anyway.
 
@@ -565,7 +565,7 @@ Costs, sizes and build times are in `data/buildings/` (`BuildingData`). What eac
   - A cancelled site disappears; a cancelled hut rebuild turns back into a ruin; a cancelled
     upgrade leaves the building at its level.
 - **Placing controls** (one building per pick, mouse / touch preview / dragging from the Build
-  tab) are in CLAUDE.md "Controls" and tested by build_bot.
+  tab) are in docs/ui-design.md §5 and tested by build_bot.
 - **Code:** `Building` (site / complete base, tear-down); `Workplace` → `Larder` (a stock rats
   eat) → `Farm`, `Stall`, `Market`, and `Workplace` → `WorkerCamp`;
   `MilitaryPost` → `Tower` (the wall tower; → `Watchtower`, `TownHall`), `BenchPost` (→ `Barracks` → `Grove`, and `HallBench`), `TrainingGrounds`; `LightStone`, `Hut`, `StaticPiece` (the wall) → `Gate`, all

@@ -113,8 +113,9 @@ mode button is always an immediate command:
   in deep water with no shore close enough): she would stand at the edge forever.
 - **Last priority: rats on farms.** With nothing else to fight she goes for rats on her village's
   farms, however far out, because nobody else would and they eat the food the village lives on.
-- **Flyers** are never chosen: her sword can't reach them. When one hits her and her blow is
-  ready she strikes back once (`counter_strike`), so she isn't a punching bag but is no anti-air.
+- **Flyers** are never chosen while her weapon can't reach them (the default sword can't; the lance
+  and throwing axes can, `Hero.reaches_flyers`, docs/items-design.md §6). When one hits her and her
+  blow is ready she strikes back once (`counter_strike`), so she isn't a punching bag but is no anti-air.
 - With no target she walks back on a real path from where she stands (never teleports, never a
   step back to her tile's centre first) and keeps looking on the way.
 - She doesn't flee in this mode: Protect is the mode where she is meant to be in danger.
@@ -244,8 +245,8 @@ she can do and what is most valuable first:
   healing in the middle of a fight she merely paused. Relics add to both
   (`data/relics/hearth.tres`, `hero_rest`).
 - **Healing mages** heal her (every village's hero), by their tower's range or their own radius.
-- Nothing else heals her; she doesn't use the villagers' home healing, so the village centre is
-  the place that matters.
+- Beyond that only a shrine's blessing (§6) and the Cleaver (docs/items-design.md §6) heal her;
+  she doesn't use the villagers' home healing, so the village centre is the place that matters.
 
 ## 6. XP (`HeroData.XpAction`)
 
