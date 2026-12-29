@@ -183,6 +183,16 @@ static func kill_group(e: Enemy) -> String:
 	return String(e.kind) if Config.STATS_KILL_KINDS.has(e.kind) else "other"
 
 
+## The village a kill of `e` by `k` counts for: the killer's, else the one `e`
+## marched on; null if neither is known, and for a wrathwood no village killed.
+## `k` is a Variant: it may be freed already, which counts as unknown.
+func credited(e: Enemy, k: Variant) -> Village:
+	var v := game.village_of(k)
+	if v == null and is_instance_valid(e.target_village) and not e.data() is WrathwoodData:
+		return e.target_village
+	return v
+
+
 ## Enemy `e` died (a wave's, a camp's, a debug one) or lost its mount, killed
 ## by `k` (null if unknown): who killed it, and what. Raised dead that crumbled
 ## by themselves count for nobody. `k` is a Variant: it may be freed already,
@@ -191,9 +201,7 @@ func on_kill(e: Enemy, k: Variant) -> void:
 	if not enabled or ended or e.has_decayed():
 		return
 	var killer: Node = k if is_instance_valid(k) else null
-	var v := game.village_of(killer)
-	if v == null:
-		v = e.target_village if is_instance_valid(e.target_village) else null
+	var v := credited(e, killer)
 	if v == null:
 		return
 	var by := "other"

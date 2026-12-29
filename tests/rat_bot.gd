@@ -170,12 +170,14 @@ func _test_packs() -> void:
 	var corpses0 := game.corpses.count()
 	var fm := MilitaryUnit.new("fire_mage")
 	fm.village = game.player_village
-	Combat.hit(game, fm, rs[0], fm.stat(MilitaryData.Stat.DAMAGE), null, rs[0].hit_point())
+	Combat.hit(game, fm, rs[0], fm.stat(MilitaryData.Stat.DAMAGE), game.hero, rs[0].hit_point())
 	var hurt := 0
 	for k in rs.size():
 		if not is_instance_valid(rs[k]) or rs[k].dead or rs[k].hp < pack_hp[k]:
 			hurt += 1
 	check(hurt >= 2, "a fireball's splash hits several rats of a pack (%d)" % hurt)
+	for r: Enemy in rats():
+		kill(r, game.hero)
 	await clear_enemies()
 	check(game.economy.amount("gold") > gold0 and game.corpses.count() == corpses0, "killed rats pay a little gold and leave no corpse")
 	w._queue.clear()

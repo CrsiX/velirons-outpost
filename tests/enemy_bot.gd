@@ -42,6 +42,7 @@ func _run() -> void:
 	await _test_kill_xp()
 	await _test_move_trace()
 	await _test_thief()
+	await _test_unpaid_kills()
 	await _test_gargoyle()
 	await _test_necromancer()
 	await _test_fog_corpses()
@@ -298,7 +299,7 @@ func _test_thief() -> void:
 	check(not th.dead and th.grid_pos.distance_to(start) < th.path[th.path_index - 1].distance_to(Vector2(v.gates[0])) + 50.0 and (th.behavior as ThiefBehavior).escaping, "it runs back the way it came")
 	# Killed on the way: its gold at once, the loot in its corpse; a gatherer brings it all home.
 	var gold0 := int(v.economy.amount("gold"))
-	th.take_damage(1e9)
+	th.take_damage(1e9, game.hero)
 	await frames(2)
 	var paid := int(v.economy.amount("gold")) - gold0
 	var c: Corpse = game.corpses.corpses.back() if not game.corpses.corpses.is_empty() else null
@@ -314,6 +315,78 @@ func _test_thief() -> void:
 	check(away and int(v.economy.amount("gold")) < 300 and logs.any(func(l: String) -> bool: return "got away with" in l), "one that makes it back is gone with the gold")
 	await clear_enemies()
 	await _test_thief_repath()
+
+
+## A wave's enemy, or a mount, that no village killed pays nobody; all the rest
+## of its death happens as usual.
+func _test_unpaid_kills() -> void:
+	print("-- kills no village made")
+	var v := game.player_village
+	var at := Vector2(road_out(8))
+	await clear_corpses()
+	_check_unpaid_kill(spawn("goblin", at), null, "nobody")
+	_check_unpaid_kill(spawn("goblin", at), spawn("orc", at + Vector2(1.0, 0.0)), "an enemy")
+	await clear_enemies()
+	# What it carries is left behind.
+	var thief := spawn("thief", at)
+	(thief.behavior as ThiefBehavior).loot_gold = 20
+	ItemDrops.give(thief, &"feather_boots")
+	var objects := game.world.map_objects.duplicate()
+	_check_unpaid_kill(thief, null, "nobody")
+	var dropped := game.world.map_objects.filter(func(o: MapObject) -> bool: return not objects.has(o))
+	check(
+			(game.corpses.corpses.back() as Corpse).extra_gold == 20 and dropped.size() == 1,
+			"its corpse holds the stolen gold, and its item lies in a sack (%d)" % dropped.size())
+	for o: MapObject in dropped:
+		game.world.remove_map_object(o)
+	# A ghoul slain by holy light is still laid to rest, and counted.
+	var rest0 := game.stats.value(v.id, "ghoul.laid_to_rest")
+	var gold0 := v.economy.amount("gold")
+	spawn("ghoul", at).take_damage(1e9, null, Damage.Category.HOLY)
+	check(
+			(game.corpses.corpses.back() as Corpse).at_rest and v.economy.amount("gold") == gold0
+			and game.stats.value(v.id, "ghoul.laid_to_rest") == rest0 + 1.0,
+			"a ghoul nobody killed with holy light pays nobody, but is laid to rest and counted")
+	# A mount: its animal's corpse, but no gold.
+	var raider := spawn("goblin_raider", at)
+	var animal := raider.mount.animal
+	gold0 = v.economy.amount("gold")
+	var n_corpses := game.corpses.count()
+	var n_logs := logs.size()
+	raider.take_damage(1e9, null, Damage.Category.PROJECTILE)
+	var falls := logs.slice(n_logs).filter(func(l: String) -> bool: return " falls (by something" in l)
+	check(
+			not raider.dead and not raider.is_mounted() and v.economy.amount("gold") == gold0,
+			"a mount nobody killed pays nobody (%s)" % [v.economy.amount("gold") - gold0])
+	check(
+			game.corpses.count() == n_corpses + 1 and (game.corpses.corpses.back() as Corpse).kind == animal
+			and falls.size() == 1 and "gold" not in falls[0],
+			"it leaves its corpse, and its log line names no gold (%s)" % str(falls))
+	await clear_enemies()
+	await clear_corpses()
+
+
+## `killer`, who has no village, kills the wave's enemy `e`: no gold, no gold
+## text, no coin, no gold in the log; it counts, leaves its corpse and is gone
+## from the wave all the same.
+func _check_unpaid_kill(e: Enemy, killer: Node, who: String) -> void:
+	var v := game.player_village
+	var gold0 := v.economy.amount("gold")
+	var kills0 := game.stats.value(v.id, "kills")
+	var left0 := game.waves.enemies_left()
+	var n_corpses := game.corpses.count()
+	var n_logs := logs.size()
+	var feedback := _kill_feedback(e, killer)
+	check(
+			e.dead and v.economy.amount("gold") == gold0
+			and not feedback.has("gold text") and not feedback.has("coin"),
+			"a %s killed by %s pays nobody: no gold, no gold text, no coin (%s)" % [e.kind, who, str(feedback)])
+	var killed := logs.slice(n_logs).filter(func(l: String) -> bool: return l.begins_with("killed %s" % e.label()))
+	check(killed.size() == 1 and "gold" not in killed[0], "its log line names no gold (%s)" % str(killed))
+	check(
+			game.corpses.count() == n_corpses + 1 and game.waves.enemies_left() == left0 - 1
+			and game.stats.value(v.id, "kills") == kills0 + 1.0,
+			"it leaves its corpse, the wave has one enemy less, and it counts as a kill")
 
 
 ## Chasing a trade caravan, a thief finds its way to it again every
@@ -1391,8 +1464,10 @@ func _test_wrathwood() -> void:
 	# Killed: gold, a log, and quiet for a few waves.
 	var gold0 := int(v.economy.amount("gold"))
 	n_logs = logs.size()
+	var kills0 := game.stats.value(v.id, "kills")
 	kill(e, game.hero)
 	await frames(2)
+	check(game.stats.value(v.id, "kills") == kills0 + 1.0, "a wrathwood the hero kills counts for her village")
 	var paid_line := "+%d gold" % lt.scaled_gold_on_kill()
 	check(logs.slice(n_logs).any(func(l: String) -> bool: return "wrathwood has fallen" in l and paid_line in l),
 			"logged with its gold")
@@ -1470,12 +1545,14 @@ func _check_unpaid_wrathwood(e: Enemy, killer: Node, who: String) -> void:
 		return
 	var v := game.player_village
 	var gold0 := v.economy.amount("gold")
+	var kills0 := game.stats.value(v.id, "kills")
 	var n_logs := logs.size()
 	var n_corpses := game.corpses.corpses.size()
 	game.wrathwoods.calm_until[v.id] = 0
 	var feedback := _kill_feedback(e, killer)
 	check(e.dead and v.economy.amount("gold") == gold0 and not feedback.has("gold text") and not feedback.has("coin"),
 			"a wrathwood killed by %s pays nobody: no gold, no gold text, no coin" % who)
+	check(game.stats.value(v.id, "kills") == kills0, "and counts for no village's kills")
 	var fallen := logs.slice(n_logs).filter(func(l: String) -> bool: return "wrathwood has fallen" in l)
 	check(fallen.size() == 1 and "gold" not in fallen[0], "its log line names no gold (%s)" % str(fallen))
 	check(game.corpses.corpses.size() == n_corpses + 1 and game.wrathwoods.calm_until[v.id] > game.waves.wave,
@@ -1704,7 +1781,7 @@ func _test_riders() -> void:
 	check(is_equal_approx(mh - r.mount_hp(), 4.0), "holy damage x1 on the wolf (%.2f of 4)" % (mh - r.mount_hp()))
 	var gold0 := game.economy.amount("gold")
 	var kills0 := game.stats.value(v.id, "kill.goblin_raider")
-	r.take_damage(1e9, null, Damage.Category.PROJECTILE)
+	r.take_damage(1e9, game.hero, Damage.Category.PROJECTILE)
 	var kill_gold := int(game.economy.amount("gold") - gold0)  # (paid at once, with any kill-gold relic or advancement; read before other income comes in)
 	check(not r.dead and r.kind == "goblin" and not r.is_mounted() and r.hp == r.max_hp and r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior), "a deadly blow kills only the wolf: the goblin fights on, unhurt (%s)" % r.label())
 	check(is_equal_approx(r.speed / EnemyData.find(&"goblin").scaled_speed(), clampf(r.speed / EnemyData.find(&"goblin").scaled_speed(), 0.9, 1.1)), "on foot it walks at a goblin's speed (%.2f)" % r.speed)

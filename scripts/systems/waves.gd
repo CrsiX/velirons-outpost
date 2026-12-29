@@ -928,11 +928,10 @@ func _on_enemy_killed(g: Enemy) -> void:
 	if g.is_raised():
 		# Its gold was paid once already; drained away: nothing.
 		gold = 0 if g.has_decayed() else floori(gold * g.raiser.raise_gold)
-	var v := KillRewards.payee(game, g, g.killer)
 	if g.has_decayed():
-		v.events.debug("%s crumbles to dust" % g.label())
+		g.log_event(EventLog.Level.DEBUG, "%s crumbles to dust" % g.label())
 	else:
-		KillRewards.pay(game, g, v, gold, g.killer, "killed %s" % g.label())
+		KillRewards.pay(game, g, gold, g.killer, "killed %s" % g.label())
 	var thief := g.behavior as ThiefBehavior
 	# The raised leave none.
 	if g.data().corpse and not g.is_raised():
@@ -940,8 +939,8 @@ func _on_enemy_killed(g: Enemy) -> void:
 		c.extra_gold = thief.loot_gold if thief != null else 0
 		c.hp_scale = g.hp_scale
 		if g.data() is GhoulData:
-			_ghoul_corpse(g, c, v)
-	ItemDrops.drop_carried(game, g, v)
+			_ghoul_corpse(g, c)
+	ItemDrops.drop_carried(game, g, game.village_of(g.killer))
 	# A thief's haul from a trade caravan.
 	if thief != null and thief.loot_cargo != null:
 		var haul := thief.loot_cargo
@@ -953,16 +952,18 @@ func _on_enemy_killed(g: Enemy) -> void:
 
 
 ## A slain ghoul's corpse `c`: its next life (rise_hp x its max HP), or laid
-## to rest (a holy kill, or a next life below min_hp; counted for `v`, the payee).
-func _ghoul_corpse(g: Enemy, c: Corpse, v: Village) -> void:
+## to rest (a holy kill, which is counted, or a next life below min_hp).
+func _ghoul_corpse(g: Enemy, c: Corpse) -> void:
 	c.rises = g.rises
 	var gd := g.data() as GhoulData
 	c.rise_max = g.max_hp * gd.rise_hp
 	if g.killed_by == Damage.Category.HOLY or c.rise_max < gd.min_hp:
 		c.at_rest = true
 		if g.killed_by == Damage.Category.HOLY:
+			var v := game.stats.credited(g, g.killer)
 			game.stats.count(v, "ghoul.laid_to_rest")
-			v.events.debug("%s is laid to rest by holy light" % g.label())
+			if v != null:
+				v.events.debug("%s is laid to rest by holy light" % g.label())
 
 
 ## `g`'s mount (`animal`) was slain by `by` (Enemy.dismount; docs/enemies-design.md
@@ -971,7 +972,8 @@ func _ghoul_corpse(g: Enemy, c: Corpse, v: Village) -> void:
 ## may be freed already.
 func mount_fell(g: Enemy, animal: StringName, by: Variant) -> void:
 	game.stats.on_kill(g, by)
-	KillRewards.pay(game, g, KillRewards.payee(game, g, by), 0 if g.is_raised() else g.data().scaled_gold_on_kill(), by, "%s's %s falls" % [g.label(), animal])
+	var gold := 0 if g.is_raised() else g.data().scaled_gold_on_kill()
+	KillRewards.pay(game, g, gold, by, "%s's %s falls" % [g.label(), animal])
 	if not g.is_raised():
 		var c := game.corpses.spawn(animal, g.wave, g.grid_pos)
 		c.hp_scale = g.hp_scale

@@ -10,24 +10,19 @@ class_name KillRewards
 const TEXT_RISE := 50.0
 
 
-## The village a kill of a wave's `enemy`, or of its mount, by `by` pays:
-## whoever made it (tower, elemental, hero); else the village `enemy` attacked
-## (the first village if that one is gone). A wrathwood and a camp's guard have
-## no such fallback: they pay only the killer's village (Wrathwoods,
-## MonsterCamp). `by` is a Variant: the killer may be freed already.
-static func payee(game: Game, enemy: Enemy, by: Variant) -> Village:
+## Pays the gold for killing `enemy` (worth `base` before the kill-gold
+## bonuses) to the village of `by`, who killed it (a tower, an elemental, the
+## hero); a kill no village made pays nobody. `by` is a Variant: the killer may
+## be freed already, which counts as no village. The gold is shown `rise` above
+## `enemy`. `what` starts the debug log line, in the paid village's log, else
+## in that of the village `enemy` marched on; an empty `what` writes none, for
+## a caller that logs the kill itself (Wrathwoods). Returns the gold paid.
+static func pay(game: Game, enemy: Enemy, base: int, by: Variant, what := "", rise := TEXT_RISE) -> int:
 	var v := game.village_of(by)
 	if v == null:
-		v = enemy.target_village if is_instance_valid(enemy.target_village) else game.villages[0]
-	return v
-
-
-## Pays village `v` the gold for killing `enemy` (worth `base` before the
-## kill-gold bonuses) by `by` (a Variant: the killer may be freed already),
-## shown `rise` above `enemy`. `what` starts the debug log line; an empty
-## `what` writes none, for a caller that logs the kill itself (Wrathwoods).
-## Returns the gold paid.
-static func pay(game: Game, enemy: Enemy, v: Village, base: int, by: Variant, what := "", rise := TEXT_RISE) -> int:
+		if what != "":
+			enemy.log_event(EventLog.Level.DEBUG, "%s (by %s)" % [what, game.who(by)])
+		return 0
 	var gold := v.kill_gold(base)  # (Skilled looting, a Tithe box)
 	v.economy.add("gold", gold, "kills")
 	if what != "":

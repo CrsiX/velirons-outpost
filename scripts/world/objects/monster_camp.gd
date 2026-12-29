@@ -96,9 +96,8 @@ func _on_killed(e: Enemy) -> void:
 	monsters.erase(e)
 	left = monsters.size()
 	game.stats.on_kill(e, e.killer)
+	KillRewards.pay(game, e, e.data().scaled_gold_on_kill(), e.killer, "killed %s at a camp" % e.label())
 	var v := game.village_of(e.killer)
-	if v:
-		KillRewards.pay(game, e, v, e.data().scaled_gold_on_kill(), e.killer, "killed %s at a camp" % e.label())
 	ItemDrops.drop_carried(game, e, v)
 	if monsters.is_empty() and not cleared:
 		cleared = true

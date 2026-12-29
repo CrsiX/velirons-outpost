@@ -140,9 +140,11 @@ func _single() -> void:
 	await frames(2)
 	check(st.value(0, "kill.raised") == 1.0 and st.value(0, "kills") == 3.0, "raised dead count as such; one that crumbled counts for nobody")
 	var w := game.waves.debug_spawn("witch", v)
+	var gold1 := st.value(0, "earn.gold.kills")
 	kill(w)
 	await frames(2)
 	check(st.value(0, "kill.witch") == 1.0 and st.value(0, "kill_by.other") == 1.0, "no killer known: 'other'")
+	check(st.value(0, "earn.gold.kills") == gold1, "and nobody is paid for it")
 	_bench_hero(false)
 
 	# Economy and the village.

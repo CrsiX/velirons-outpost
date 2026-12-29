@@ -121,9 +121,9 @@ func _make(v: Village, pos: Vector2, hp_scale: float) -> Enemy:
 func _on_killed(e: Enemy) -> void:
 	game.stats.on_kill(e, e.killer)
 	var by := game.who(e.killer)
-	var payee := game.village_of(e.killer)
-	if payee != null:
-		by += ", +%d gold" % KillRewards.pay(game, e, payee, data().scaled_gold_on_kill(), e.killer, "", TEXT_RISE)
+	var gold := KillRewards.pay(game, e, data().scaled_gold_on_kill(), e.killer, "", TEXT_RISE)
+	if gold > 0:
+		by += ", +%d gold" % gold
 	var c := game.corpses.spawn(KIND, e.wave, e.grid_pos)
 	c.hp_scale = e.hp_scale
 	var own := e.target_village

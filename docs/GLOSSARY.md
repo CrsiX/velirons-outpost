@@ -64,7 +64,7 @@ An entry says what the word means, how it differs from the words it could be con
 - **Course**: what an enemy is doing about its road and village (`Enemy.Course`): on its road, breaking in, lurking, retreating or leaving. **Undeath**: whether it is raised, undead from the start or neither (`Enemy.Undeath`). `enemies-design.md` §9, §13
 - **Wave**: a batch of enemies. **Wild** enemies (camp guards, wrathwood) belong to no wave. `enemies-design.md`
 - **Wrathwood**: a tree that wakes up when a forester chops it. **Vulture**: carrion birds drawn by corpses left lying. **Fallen**: the campaign's corpses on the battlefield. `enemies-design.md`
-- **Kill gold / corpse gold**: the two payments for a kill: kill gold the moment the enemy dies, corpse gold (with food) when its corpse is brought home. `advancements-design.md`
+- **Kill gold / corpse gold**: the two payments for a kill: kill gold the moment the enemy dies, to the village that killed it; corpse gold (with food) when its corpse is brought home. `advancements-design.md`
 - **Ghost**: a spirit hunting one villager. **Faded / solid**: unseen and untouchable, or targetable; **revealed**: made solid. **Lurk**: waiting faded while its target hides at home. `enemies-design.md`
 
 ## World

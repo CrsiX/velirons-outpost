@@ -1066,7 +1066,7 @@ func _run() -> void:
 	victim.speed = 0.0
 	var g_before := game.economy.amount("gold")
 	var n_before := cs.count()
-	victim.take_damage(1e9)
+	victim.take_damage(1e9, game.hero)
 	check(game.economy.amount("gold") == g_before + EnemyData.find(&"goblin").gold_on_kill, "killing pays gold_on_kill instantly")
 	check(cs.count() == n_before + 1 and cs.corpses.back().tile() == victim.current_tile(), "a corpse is left where the enemy died")
 	game.waves.countdown = 99999.0  # the test goblin's death re-armed the wave timer
@@ -1075,7 +1075,7 @@ func _run() -> void:
 	var bones: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	bones.speed = 0.0
 	var gs := game.economy.amount("gold")
-	bones.take_damage(1e9)
+	bones.take_damage(1e9, game.hero)
 	check(bones.kind == "skeleton" and game.economy.amount("gold") == gs + EnemyData.find(&"skeleton").scaled_gold_on_kill(), "a killed skeleton pays gold")
 	check(cs.corpses.back().kind == "skeleton", "and leaves its bones")
 	var no_food := true
@@ -1296,7 +1296,7 @@ func _run() -> void:
 	var brute_orc: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	check(brute_orc.kind == "orc" and brute_orc.behavior is MeleeBehavior and brute_orc.max_hp == EnemyData.find(&"orc").scaled_hp(), "orcs spawn with their own stats and melee behavior")
 	var g_orc := game.economy.amount("gold")
-	brute_orc.take_damage(1e9)
+	brute_orc.take_damage(1e9, game.hero)
 	check(game.economy.amount("gold") == g_orc + EnemyData.find(&"orc").scaled_gold_on_kill() and cs.corpses.back().kind == "orc", "a killed orc pays gold and leaves a corpse")
 	cs.remove(cs.corpses.back())
 	game.waves.countdown = 99999.0
