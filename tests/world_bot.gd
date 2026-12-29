@@ -849,7 +849,7 @@ func _test_wood_grid_solid_objects(p: Pathing) -> void:
 	var t := Vector2i(-1, -1)
 	for y in range(1, map.size - 1):
 		for x in range(2, map.size - 2):
-			var open := map.is_forest(Vector2i(x, y))
+			var open := map.has_blocking_tree(Vector2i(x, y))
 			for dy in range(-1, 2):
 				for dx in range(-2, 3):
 					open = open and p.wood_open(Vector2i(x + dx, y + dy))
