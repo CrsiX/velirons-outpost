@@ -183,11 +183,13 @@ she can do and what is most valuable first:
   doesn't flee meanwhile. Hurt monsters don't heal, so retreating is not punished (the player can
   wear a camp down in steps; towers and barracks do it on their own once in range, so only the
   hero needs the order).
-- Explore's task is dropped but carried loot is kept; once the camp is cleared she heads home with
-  it first.
-- Her Build and Gather jobs start over when the order ends (`CivilianJob.reset`): the site or
-  corpse she had claimed is free again, for her too. Corpses and loot she carries
-  stay with her and are paid when she next comes home from gathering.
+- Her mode's job lets go of its task as the order starts (`CivilianJob.reset`): the site, corpse
+  or treasure she had claimed is free at once, so nobody waits for her while she is away. What
+  she carries stays with her. Leaving a site for a camp doesn't count as fleeing from it.
+- When the order ends, her job starts over from where she stands. If she carries something, she
+  goes on as in a loaded game (`CivilianJob.resume`): exploring, she carries her loot home first;
+  gathering, she collects more if there is room and something safe to fetch, else takes the
+  fallen to the graveyard or salvage to the market and the rest home, and is paid as she arrives.
 - A mode button is a new order: any mode (her current one too) cancels the camp order at once.
   The player is never trapped in an order.
 - She gives the order up by herself when she can't get at any monster for a short time

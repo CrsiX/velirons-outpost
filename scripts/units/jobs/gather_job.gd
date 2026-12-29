@@ -140,7 +140,7 @@ func tick(delta: float) -> void:
 					carried_fallen = 0
 				state = State.RETURNING
 				w.head_home()
-	_sack.visible = _load() + loot.size() > 0 and not w.at_home
+	_sack.visible = has_load() and not w.at_home
 	_sack.scale = Vector2.ONE * (0.5 + 0.08 * mini(_load(), 6))
 
 
@@ -366,6 +366,10 @@ func release() -> void:
 	super.release()
 
 
+func has_load() -> bool:
+	return _load() > 0 or not loot.is_empty()
+
+
 func is_idle() -> bool:
 	return state == State.RESTING
 
@@ -374,7 +378,10 @@ func status() -> String:
 	match state:
 		State.TO_CORPSE: return "fetching dropped loot" if sack != null else "fetching a corpse"
 		State.LOOTING: return "collecting"
-		State.RETURNING: return "carrying %d corpses home" % carried.size()
+		State.RETURNING:
+			if carried.is_empty() and has_load():
+				return "carrying loot home"
+			return "carrying %d corpses home" % carried.size()
 		State.TO_GRAVE: return "carrying %d of the fallen to the graveyard" % carried_fallen
 		State.BURYING: return "burying the fallen"
 		State.TO_MARKET: return "carrying salvage to the marketplace"

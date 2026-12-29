@@ -285,6 +285,10 @@ func release() -> void:
 	super.release()
 
 
+func has_load() -> bool:
+	return task == Task.CARRYING
+
+
 func is_idle() -> bool:
 	return task == Task.NONE and super.is_idle()
 

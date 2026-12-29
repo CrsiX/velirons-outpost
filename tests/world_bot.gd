@@ -635,6 +635,19 @@ func _test_game() -> void:
 	var dropped: MapObject = w.map_objects.back() if w.map_objects.size() > n0 else null
 	check(dropped is Treasure and (dropped as Treasure).reward().get("gold", 0) == 40, "a mode change while carrying drops the loot")
 	check(job.task == HeroExploreJob.Task.NONE and job.carrying.is_empty() and job.status() != "carrying loot home", "and her explore job carries nothing home any more (task %d, %s)" % [job.task, job.status()])
+	# A camp order while carrying: she keeps the loot and takes it home afterwards.
+	hero.set_mode(Hero.Mode.EXPLORE)
+	job.carrying = {"gold": 45}
+	job.carrying_from = "chest"
+	job.task = HeroExploreJob.Task.CARRYING
+	var ordered := order_camp()
+	check(ordered != null and job.task == HeroExploreJob.Task.CARRYING, "a camp order leaves her the loot she carries")
+	var before_pay := game.economy.amount("gold")
+	await end_camp_order(ordered)
+	var brought := await wait_until(func() -> bool: return job.task != HeroExploreJob.Task.CARRYING, 120.0)
+	check(
+			brought and job.carrying.is_empty() and game.economy.amount("gold") >= before_pay + 45,
+			"the order over, she takes it home and is paid (%+d gold)" % (game.economy.amount("gold") - before_pay))
 	# Downed while carrying: the loot is dropped for anyone.
 	n0 = w.map_objects.size()
 	hero.set_mode(Hero.Mode.EXPLORE)

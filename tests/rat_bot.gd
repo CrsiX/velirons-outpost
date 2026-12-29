@@ -439,7 +439,6 @@ func _test_loot() -> void:
 func _test_gather_loot() -> void:
 	var v := game.player_village
 	var hero := game.hero
-	var w := game.world
 	for g: Civilian in game.population.civilians.duplicate():
 		if g is Gatherer:
 			game.population.kill(g)
@@ -489,10 +488,7 @@ func _test_gather_loot() -> void:
 	_clear_sacks()
 	# A camp order keeps the load.
 	_gather_with({"gold": 40}, out)
-	for o in w.map_objects:
-		if o is MonsterCamp:
-			hero.attack_camp(o as MonsterCamp)
-			break
+	order_camp()
 	var ordered := hero.camp_target != null
 	hero.set_mode(Hero.Mode.GATHER)
 	var kept: GatherJob = hero.jobs[Hero.Mode.GATHER]
@@ -509,6 +505,7 @@ func _test_gather_loot() -> void:
 	check(
 			again and paid and _sacks().is_empty() and game.economy.amount("gold") == gold0 + 40,
 			"the hero gathering again fetches the loot she dropped and is paid for it at home")
+	await _test_load_after_camp(out)
 	_bench_hero(true)
 	# A gatherer killed on the way, and one who retires.
 	for killed: bool in [true, false]:
@@ -527,6 +524,60 @@ func _test_gather_loot() -> void:
 				left.size() == 1 and left[0].tile == out and left[0].reward() == {"equipment": "flame_sword"},
 				"a gatherer %s on the way leaves the loot on the spot" % ("killed" if killed else "retired"))
 		_clear_sacks()
+
+
+## A camp order over while the hero carries a load: she goes on as a gatherer
+## with that load does, and is paid when she gets home, once.
+func _test_load_after_camp(out: Vector2i) -> void:
+	var v := game.player_village
+	var hero := game.hero
+	var job: GatherJob = hero.jobs[Hero.Mode.GATHER]
+	var per_corpse := v.corpse_yield("corpse_gold", EnemyData.find(&"goblin").scaled_collect().gold)
+	game.corpses.clear_wave(99)
+
+	# Nothing left to collect: home.
+	_gather_with({"gold": 40}, out)
+	job.carried_fallen = 0
+	var gold := game.economy.amount("gold")
+	await end_camp_order(order_camp())
+	check(
+			hero.camp_target == null and job.state == GatherJob.State.RETURNING,
+			"the camp done and nothing left to collect: she carries her load home (%s)" % hero.status())
+	await require_until(func() -> bool: return hero.at_home, 60.0)
+	check(
+			not job.has_load() and game.economy.amount("gold") == gold + 40 + 7 + per_corpse,
+			"and is paid as she gets there (+%d gold)" % (game.economy.amount("gold") - gold))
+	await wait(3.0)
+	check(game.economy.amount("gold") == gold + 40 + 7 + per_corpse, "only once")
+
+	# Room for more and a safe corpse near by: that one first.
+	var corpse := game.corpses.spawn(&"goblin", 1, Vector2(reachable_near(out + Vector2i(1, 0))))
+	_gather_with({}, out)
+	job.carried_fallen = 0
+	gold = game.economy.amount("gold")
+	await end_camp_order(order_camp())
+	check(job.target == corpse and corpse.claimed_by == hero, "with room for more she goes for the next corpse")
+	await require_until(func() -> bool: return hero.at_home, 60.0)
+	check(
+			not job.has_load() and game.economy.amount("gold") == gold + 7 + 2 * per_corpse,
+			"and brings both home (+%d gold)" % (game.economy.amount("gold") - gold))
+
+	# The fallen go to the graveyard before the rest goes home.
+	var graveyard := game.construction.place("graveyard", find_spot("graveyard", out)) as Graveyard
+	check(graveyard != null, "(a graveyard)")
+	if graveyard == null:
+		return
+	game.construction.complete(graveyard)
+	_gather_with({"gold": 40}, out)
+	gold = game.economy.amount("gold")
+	await end_camp_order(order_camp())
+	check(job.state == GatherJob.State.TO_GRAVE, "with one of the fallen she heads for the graveyard first")
+	await require_until(func() -> bool: return hero.at_home, 90.0)
+	check(
+			graveyard.buried == 1 and not job.has_load()
+			and game.economy.amount("gold") == gold + 40 + 7 + per_corpse,
+			"buries it there, then is paid at home (+%d gold)" % (game.economy.amount("gold") - gold))
+	game.world.remove_building(graveyard)
 
 
 ## The hero gathering, out at `at` with `loot`, a corpse, one of the fallen

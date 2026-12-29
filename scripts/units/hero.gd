@@ -1076,9 +1076,10 @@ func play_level_up_fx() -> void:
 func attack_camp(camp: MonsterCamp) -> void:
 	if dead:
 		return
-	var job := jobs.get(mode) as HeroExploreJob
+	var job: CivilianJob = jobs.get(mode)
 	if job != null:
-		job._drop_task()  # keeps her loot
+		# Others may take what she was after; what she carries stays with her.
+		job.reset()
 	camp_target = camp
 	target = null
 	_returning = false
@@ -1116,11 +1117,8 @@ func _end_camp() -> void:
 	_returning = false
 	sprite.rotation = 0.0
 	var job: CivilianJob = jobs.get(mode)
-	if job is HeroExploreJob and (job as HeroExploreJob).task == HeroExploreJob.Task.CARRYING:
-		head_home()
-	elif job != null:
-		# The job picks up from where she stands, its old claims given back.
-		job.reset()
+	if job != null and job.has_load():
+		job.resume()
 	changed.emit()
 
 
@@ -1239,6 +1237,8 @@ func status() -> String:
 		return "downed - revives when the wave is over" if game.waves.in_progress() else "downed - revives when the next wave begins"
 	if evading:
 		return "fleeing from enemies"
+	if is_instance_valid(camp_target):
+		return "clearing a %s" % camp_target.display_name().to_lower()
 	match effective_mode():
 		Mode.PROTECT:
 			if mode == Mode.TRAIN:

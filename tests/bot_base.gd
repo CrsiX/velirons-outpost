@@ -237,6 +237,23 @@ func _bench_hero(on: bool) -> void:
 		h.add_to_group(Groups.MELEE_DEFENDERS)
 
 
+## Orders the hero to attack the map's first monster camp; null if there is none.
+func order_camp() -> MonsterCamp:
+	for o in game.world.map_objects:
+		if o is MonsterCamp:
+			game.hero.attack_camp(o as MonsterCamp)
+			return o
+	return null
+
+
+## Ends the hero's order against `camp` as clearing it does; the camp stays as it was.
+func end_camp_order(camp: MonsterCamp) -> void:
+	var was := camp.cleared
+	camp.cleared = true
+	await frames(2)
+	camp.cleared = was
+
+
 func clear_enemies() -> void:
 	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		kill(e)

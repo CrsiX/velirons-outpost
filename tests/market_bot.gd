@@ -411,6 +411,11 @@ func _test_robbery() -> void:
 			again != null and again.reward() == {"salvage": cargo},
 			"a new mode on the way: she leaves the salvage there, whole")
 	game.command("hero_mode", {"mode": Hero.Mode.GATHER})
+	await require_until(func() -> bool: return gj.loot.has("salvage"), 120.0)
+	# No corpse (the thief's) to fetch on the way.
+	game.corpses.clear_wave(99)
+	await end_camp_order(order_camp())
+	check(gj.state == GatherJob.State.TO_MARKET, "after a camp order she goes on to the market with it")
 	check(await wait_until(func() -> bool: return int(m.pile["materials"]) >= pile + 40, 120.0), "the hero gathering carries it back: onto the for-sale pile")
 	check(game.hero.xp >= xp + HeroData.instance().xp_salvage, "and earns XP for it")
 	game.command("hero_mode", {"mode": Hero.Mode.PROTECT})

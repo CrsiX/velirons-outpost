@@ -28,7 +28,8 @@ func after_evade() -> void:
 
 ## A loaded game (docs/save-design.md): the worker stands out in the field
 ## with its job's state as it was saved (what it carries, its claims) and
-## asks once what to do from here.
+## asks once what to do from here. The same after a flee cut short, and for the
+## hero with a load once her camp order is over.
 func resume() -> void:
 	pass
 
@@ -42,6 +43,11 @@ func reset() -> void:
 ## The worker died or switched jobs: a reset that lets go of its load too.
 func release() -> void:
 	reset()
+
+
+## Carrying something to bring home (or to the market, the graveyard).
+func has_load() -> bool:
+	return false
 
 
 ## Resting, waiting for something to do.

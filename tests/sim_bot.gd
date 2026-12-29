@@ -1809,17 +1809,6 @@ func _test_tables() -> void:
 	check(missing.is_empty() and unique_dirs.size() == dirs.size(), "every table of data/ is in DataTable.every() (%d tables) %s" % [tables.size(), str(missing)])
 
 
-## Sends the hero to a monster camp and calls her back with her mode's button.
-func _order_camp_and_back(hero: Hero) -> void:
-	for o in game.world.map_objects:
-		if o is MonsterCamp:
-			hero.attack_camp(o as MonsterCamp)
-			break
-	check(hero.camp_target != null, "the hero is sent to a camp")
-	await frames(2)
-	hero.set_mode(hero.mode)
-
-
 ## The hero: protect, downed and revival, villager jobs, training grounds.
 func _test_hero(far: Vector2i) -> void:
 	var map := game.map
@@ -2027,10 +2016,13 @@ func _test_hero(far: Vector2i) -> void:
 	var gj: GatherJob = hero.jobs[Hero.Mode.GATHER]
 	await require_until(func() -> bool: return gj.target != null, 10.0)
 	var fetched := gj.target
-	await _order_camp_and_back(hero)
+	check(order_camp() != null and hero.camp_target != null, "the hero is sent to a camp")
 	check(
-			fetched != null and fetched.claimed_by == null and gj.is_idle(),
-			"a camp order taken back: she gives back the corpse she was after")
+			fetched != null and cs.available().has(fetched) and gj.is_idle(),
+			"a camp order: the corpse she was after is free at once")
+	check("clearing a" in hero.status(), "her panel says what she is doing (%s)" % hero.status())
+	await frames(2)
+	hero.set_mode(hero.mode)
 	while t_run < 90.0 and not (gj.state == GatherJob.State.RESTING and max_carried > 0):
 		await get_tree().process_frame
 		t_run += get_process_delta_time()
@@ -2142,8 +2134,14 @@ func _test_hero(far: Vector2i) -> void:
 	var bj := hero.jobs[Hero.Mode.BUILD] as BuildJob
 	var building := await wait_until(func() -> bool: return bj.site == grounds and grounds.progress > 0.0, 60.0)
 	check(building, "Build: the hero builds with no builder around")
-	await _order_camp_and_back(hero)
-	check(not grounds.has_builder() and bj.is_idle(), "a camp order taken back: she gives back her building site")
+	var interrupts := grounds.interrupts
+	order_camp()
+	check(
+			hero.camp_target != null and not grounds.has_builder() and bj.is_idle()
+			and grounds.interrupts == interrupts,
+			"a camp order: her building site is free at once, and doesn't count as fled from")
+	await frames(2)
+	hero.set_mode(hero.mode)
 	var again := await wait_until(func() -> bool: return bj.state == BuildJob.State.BUILDING, 30.0)
 	check(again and bj.site == grounds, "and claims it again to build on")
 	var built := await wait_until(func() -> bool: return grounds.complete, 120.0)
@@ -2310,6 +2308,7 @@ func _test_hero_leash(far: Vector2i) -> void:
 		check(
 				picked and not over and hero.target == null,
 				"a %s steps out of her reach: she doesn't follow it past her leash" % kind)
+		foe.process_mode = Node.PROCESS_MODE_INHERIT
 		await clear_enemies()
 	game.waves.countdown = 99999.0
 	hero.hp = hero.max_hp()
