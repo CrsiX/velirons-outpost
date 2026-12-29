@@ -2,12 +2,14 @@ extends "res://tests/bot_base.gd"
 ## End-to-end tests of the map file format (docs/map-editor-design.md §6, §10)
 ## on generated maps: LegacyMap (in memory) <-> JSON (text) <-> packed bytes
 ## (MapData.to_bytes, as in BakedMap and the co-op start), the canonical
-## export, the tolerant import and every kind of refusal; then maps from JSON
+## export, the tolerant import and every kind of refusal; the canonical format 9
+## export (MapJson.write_v9, tests/map_v9_rules.gd); then maps from JSON
 ## played: a wave on a loaded map, a non-standard village with one approach,
 ## and a village nobody plays (ownerless ruins). Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/map_format_bot.tscn
 
 const LayerRules := preload("res://tests/map_layer_rules.gd")
+const V9Rules := preload("res://tests/map_v9_rules.gd")
 
 ## [map type, size, villages, seed] of the generated maps the conversions run on.
 const MAPS: Array = [
@@ -38,6 +40,10 @@ func _run() -> void:
 	_palette_overflow(small)
 	_bad_crossing(small)
 	_sizes()
+	_v9_sizes(small)
+	_v9_numbers(small)
+	_v9_overflow(small)
+	_v9_ids(small)
 	_unknown_zone()
 	await _play_loaded()
 	await _play_odd_village()
@@ -82,6 +88,8 @@ func _conversions(g: LegacyMap, what: String) -> void:
 	check(j1.begins_with("{\n  \"format\": \"velirons-outpost-map\",\n  \"format_version\": %d,\n" % MapJson.VERSION) and j1.ends_with("}\n") and not "\t" in j1 and not "\r" in j1, "%s: canonical layout (2-space indent, \\n, a final newline)" % what)
 	var lines := j1.split("\n")
 	check(lines.size() > g.size * 6 and lines.size() < g.size * 7 + 200 + g.objects.size() + g.crossings.size() + g.village_layout.size(), "%s: one line per row, object, crossing and piece (%d lines)" % [what, lines.size()])
+	var v9 := V9Rules.problems(g)
+	check(v9.is_empty(), "%s: written in format 9, canonical and saying what the map holds (%s)" % [what, "; ".join(v9)])
 	var errs := MapChecks.errors(MapChecks.run(m1)).map(func(p: Dictionary) -> String: return p["text"])
 	check(errs.is_empty(), "%s: a generated map passes the custom map checks %s" % [what, str(errs.slice(0, 3))])
 	if m1.villages.size() >= 3:
@@ -237,6 +245,9 @@ func _builtin_layers() -> void:
 		check(asked.is_empty(), "%s: %s (%s)" % [f, same, "; ".join(asked)])
 		var lists := LayerRules.list_problems(m)
 		check(lists.is_empty(), "%s: spawns and buildings as the old fields say (%s)" % [f, "; ".join(lists)])
+		var v9 := V9Rules.problems(m)
+		check(v9.is_empty(), "%s: written in format 9, canonical and saying what the map holds (%s)" % [
+			f, "; ".join(v9)])
 		var looks := LayerRules.look_problems(m)
 		check(looks.is_empty(), "%s: drawn from the layers, bridges in their ends' look (%s)" % [f, "; ".join(looks)])
 	check(read > 0, "the built-in maps are there (%d read)" % read)
@@ -563,6 +574,96 @@ func _unknown_zone() -> void:
 	m.set_zone(t, "oak")
 	m.set_zone(t, "no_such_zone")
 	check(m.zones[m.index(t)] < ZoneData.count() and m.zone(t) == "meadow" and m.zone_data(t) == ZoneData.find(&"meadow"), "an unknown zone id paints meadow, not an index past the zone table (%d)" % m.zones[m.index(t)])
+
+
+# --- format 9 --------------------------------------------------------------------------------
+
+## A map of every size (`m`'s layers repeated over it) writes canonically.
+## These are layout fixtures, not maps the model allows: the seams cut
+## structures of several tiles and giants. Without villages they keep every
+## tile in slice 0.
+func _v9_sizes(m: LegacyMap) -> void:
+	var layers: Array[String] = []
+	layers.assign(MapData.PACKED_LAYERS)
+	for n in Config.MAP_SIZES:
+		var big := MapData.new(n)
+		big.map_type = m.map_type
+		for layer in layers:
+			if layer == "slice_of":
+				continue
+			var from: PackedByteArray = m.get(layer)
+			var to := PackedByteArray()
+			to.resize(n * n)
+			for i in n * n:
+				to[i] = from[m.index(Vector2i(i % n % m.size, i / n % m.size))]
+			big.set(layer, to)
+		var found := V9Rules.problems(big)
+		check(found.is_empty(), "format 9: a %dx%d map writes canonically (%s)" % [n, n, "; ".join(found)])
+
+
+## Hit points and construction are written as `1` when whole and a fraction
+## in its shortest form.
+func _v9_numbers(base: LegacyMap) -> void:
+	var m := base.to_map()
+	var b: Dictionary = m.villages[0]["buildings"][0]
+	b["hp"] = 0.4
+	b["construction"] = 0.25
+	var text := MapJson.write_v9(m)
+	var line := "\"hp\": 0.4, \"construction\": 0.25}"
+	var whole := "\"upgrade\": 1, \"hp\": 1, \"construction\": 1}"
+	check(line in text and whole in text,
+		"format 9: a building's hp 0.4 and construction 0.25 as written, whole ones as 1")
+	var found := V9Rules.problems(m)
+	check(found.is_empty(), "format 9: such a map writes canonically (%s)" % "; ".join(found))
+
+
+## A sub-layer's mapping holds one character per value: as many values as
+## characters write; one more is refused (write_v9 gives "" and an error,
+## mapping_error says why) instead of giving two values one character.
+func _v9_overflow(base: LegacyMap) -> void:
+	var limit := MapJson.PALETTE_LETTERS.length()
+	var m := base.to_map()
+	for i in limit:
+		m.ground_variants[i] = i
+	var found := V9Rules.problems(m)
+	check(MapJson.mapping_error(m) == "" and found.is_empty(),
+		"format 9: %d different ground variants (every mapping character) write (%s)" % [limit, "; ".join(found)])
+	m.ground_variants[limit] = limit
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
+	var text := MapJson.write_v9(m)
+	OS.remove_logger(errors)
+	var why := MapJson.mapping_error(m)
+	check(text == "" and errors.seen.size() == 1 and "layers.ground.variant" in why,
+		"format 9: %d aren't written, with an error and the sub-layer named (%s; %s)" % [limit + 1, why, errors.seen])
+
+
+## Object ids that aren't index + 1 (as every map the bot writes numbers
+## them), in an order other than the list's, a camp guarding a treasure and an
+## object 3 tiles wide: the objects sorted by id, a camp's `guards` its
+## treasure's id, a position the top-left tile, not the anchor. A layout
+## fixture, not a map the model allows (the wide object covers what it covers).
+func _v9_ids(base: LegacyMap) -> void:
+	var m := base.to_map()
+	var camp := -1
+	var treasure := -1
+	for i in m.objects.size():
+		m.objects[i]["id"] = 1000 - i
+		var kind := StringName(str(m.objects[i]["kind"]))
+		if kind == MapJson.CAMP and camp == -1:
+			camp = i
+		elif kind == MapJson.TREASURE and treasure == -1:
+			treasure = i
+	var taken := m.villages.any(func(v: Dictionary) -> bool: return (v["buildings"] as Array).any(
+			func(b: Dictionary) -> bool: return int(b["id"]) > 1000 - m.objects.size()))
+	check(camp != -1 and treasure != -1 and not taken,
+		"format 9: the small map has a camp and a treasure, no building with an object's new id")
+	if camp == -1 or treasure == -1:
+		return
+	m.objects[camp]["guards"] = treasure
+	m.objects[treasure]["size"] = 3
+	var found := V9Rules.problems(m)
+	check(found.is_empty(), "format 9: ids not in list order, a guarded treasure 3 wide write (%s)" % "; ".join(found))
 
 
 # --- playing maps from files -----------------------------------------------------------------

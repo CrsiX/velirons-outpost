@@ -5,7 +5,9 @@ extends RefCounted
 ## object per line), so the same map always gives the same bytes; `read` takes
 ## any valid JSON of the format (minified, keys in any order, whole floats,
 ## missing optional keys, a BOM, CRLF) and refuses anything else with a list
-## of every problem and where it is.
+## of every problem and where it is. Both are format 8, on a LegacyMap's old
+## fields; `write_v9` writes format 9 (docs/map-model-design.md §15.1) from any
+## MapData's model, canonical in the same way.
 
 const FORMAT := "velirons-outpost-map"
 const VERSION := 8
@@ -14,6 +16,14 @@ const TERRAIN_CODES := ".RFDMWSL"
 ## One character per tile; the index is the zone's (ZoneData.index_of, its order).
 const ZONE_CODES := "mophswac"
 const PALETTE_LETTERS := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+## Format 9, the map model's (docs/map-model-design.md §15.1), written by
+## write_v9 (not yet read: docs/TODO-map-model-plan.md 3b, 3c).
+const VERSION_9 := 9
+## Format 9's level codes, one character per tile; the index is the level
+## plus MapData.LEVEL_OFFSET (chasm to mountain).
+const LEVEL_CODES := "_-.+^"
+## Format 9's road codes; the index is MapData.roads' value (none, road).
+const ROAD_CODES := ".R"
 const UNDER := {"water": LegacyMap.Terrain.WATER, "shallow": LegacyMap.Terrain.SHALLOW, "lava": LegacyMap.Terrain.LAVA}
 ## (format 6 added the town hall: one per village, 2x2, "tile" its top-left;
 ## older files have none, which MapChecks refuses outside a campaign scenario; format 7
@@ -85,12 +95,6 @@ static func write(m: LegacyMap) -> String:
 		push_error("MapJson: can't write \"%s\": %s" % [map_name(m), overflow])
 		return ""
 	var meta := m.meta
-	# A map without a file behind it (generated, baked): its seed is where it came from.
-	var origin: Dictionary = meta.get("origin", {"generator_seed": m.seed_value if m.seed_value != 0 else null})
-	var seed_value: Variant = origin.get("generator_seed", null)
-	var generator_seed: Variant = null
-	if seed_value != null:
-		generator_seed = int(seed_value)
 	var doc := {
 		"format": FORMAT,
 		"format_version": VERSION,
@@ -99,11 +103,7 @@ static func write(m: LegacyMap) -> String:
 		"description": str(meta.get("description", "")),
 		"size": m.size,
 		"map_type": m.map_type,
-		"origin": Block.new({
-			"generator_seed": generator_seed,
-			"edited": bool(origin.get("edited", false)),
-			"game_version": str(origin.get("game_version", game_version())),
-		}),
+		"origin": Block.new(_origin_of(m)),
 		"legend": Block.new(LEGEND),
 		"layers": Block.new(_layers_of(m)),
 		"crossings": Block.new(_crossings_of(m)),
@@ -149,26 +149,41 @@ static func game_version() -> String:
 	return str(ProjectSettings.get_setting("application/config/version", ""))
 
 
+## The map's `origin` as written: its meta's, or for a map without a file
+## behind it (generated, baked) its seed, not edited, this game's version.
+static func _origin_of(m: MapData) -> Dictionary:
+	var origin: Dictionary = m.meta.get("origin", {"generator_seed": m.seed_value if m.seed_value != 0 else null})
+	var seed_value: Variant = origin.get("generator_seed", null)
+	var generator_seed: Variant = null
+	if seed_value != null:
+		generator_seed = int(seed_value)
+	return {
+		"generator_seed": generator_seed,
+		"edited": bool(origin.get("edited", false)),
+		"game_version": str(origin.get("game_version", game_version())),
+	}
+
+
 static func _q(s: String) -> String:
 	return JSON.stringify(s)
 
 
 ## `value` as JSON text: a Block one entry per line (the entries at `indent`
-## and two spaces, the closing bracket at `indent`; an empty one as `[]` or
-## `{}`), anything else on one line (`_inline`).
-static func _json(value: Variant, indent: String) -> String:
+## and `step`, the closing bracket at `indent`; an empty one as `[]` or `{}`),
+## anything else on one line (`_inline`).
+static func _json(value: Variant, indent: String, step := "  ") -> String:
 	if not (value is Block):
 		return _inline(value)
 	var entries_of: Variant = (value as Block).value
 	var is_object := entries_of is Dictionary
-	var inner := indent + "  "
+	var inner := indent + step
 	var entries := PackedStringArray()
 	if is_object:
 		for key: String in entries_of:
-			entries.append("%s%s: %s" % [inner, _q(key), _json(entries_of[key], inner)])
+			entries.append("%s%s: %s" % [inner, _q(key), _json(entries_of[key], inner, step)])
 	else:
 		for entry: Variant in entries_of:
-			entries.append(inner + _json(entry, inner))
+			entries.append(inner + _json(entry, inner, step))
 	var brackets := "{}" if is_object else "[]"
 	if entries.is_empty():
 		return brackets
@@ -176,10 +191,11 @@ static func _json(value: Variant, indent: String) -> String:
 
 
 ## `value` as JSON text on one line, a space after each comma and colon; a
-## tile (Vector2i) as [x, y]. Keys keep the dictionary's order. A value of
-## any other type than these and text, a whole number, true / false and null
-## is a bug in the caller: an engine error, and written as null (which the
-## reader refuses where a value is required).
+## tile (Vector2i) as [x, y]; a float whole as `1`, else in its shortest form
+## that reads back the same (`0.4`). Keys keep the dictionary's order. A value
+## of any other type than these and text, a whole number, true / false and
+## null is a bug in the caller: an engine error, and written as null (which
+## the reader refuses where a value is required).
 static func _inline(value: Variant) -> String:
 	var parts := PackedStringArray()
 	if value is Dictionary:
@@ -199,6 +215,10 @@ static func _inline(value: Variant) -> String:
 			return _q(str(value))
 		TYPE_INT, TYPE_BOOL, TYPE_NIL:
 			return JSON.stringify(value)
+		TYPE_FLOAT:
+			var f: float = value
+			if is_finite(f):
+				return str(int(f)) if f == floorf(f) and absf(f) < SEED_LIMIT else var_to_str(f)
 	push_error("MapJson: can't write %s (a %s) into a map file" % [str(value), type_string(typeof(value))])
 	return "null"
 
@@ -221,7 +241,7 @@ static func _layers_of(m: LegacyMap) -> Dictionary:
 	}
 
 
-static func _code_rows(m: LegacyMap, code: Callable) -> PackedStringArray:
+static func _code_rows(m: MapData, code: Callable) -> PackedStringArray:
 	var rows := PackedStringArray()
 	for y in m.size:
 		var row := PackedStringArray()
@@ -303,15 +323,19 @@ static func _objects_of(m: LegacyMap) -> Array[Dictionary]:
 		# Dropped loot only exists in a running game.
 		if m.objects[i].get("sack", false):
 			continue
-		out.append(_object_of(m.objects[i], i))
+		var o := m.objects[i]
+		var side := int(o.get("size", 1))
+		# Format 8 anchors an object as Building.footprint does; its id is its index plus 1.
+		var head := {"id": i + 1, "kind": str(o["kind"]), "tile": MapData.anchor_of(o["position"], side), "size": side}
+		out.append(_object_of(o, head, int(o.get("guards", -1)) + 1))
 	return out
 
 
-## Object `o` (the map's `i`th) as written: id, kind, tile (format 8 anchors
-## it as Building.footprint does), size, then its kind's fields.
-static func _object_of(o: Dictionary, i: int) -> Dictionary:
-	var side := int(o.get("size", 1))
-	var d := {"id": i + 1, "kind": str(o["kind"]), "tile": MapData.anchor_of(o["position"], side), "size": side}
+## Object `o` as written: `head` (id, kind, where, size), then its kind's
+## fields (OBJECT_FIELDS), a camp's `guards` being `guards`, the id of the
+## treasure it guards.
+static func _object_of(o: Dictionary, head: Dictionary, guards: int) -> Dictionary:
+	var d := head.duplicate()
 	match str(o["kind"]):
 		TREASURE:
 			d["treasure"] = str(o["treasure"])
@@ -328,7 +352,7 @@ static func _object_of(o: Dictionary, i: int) -> Dictionary:
 			d["reward"] = written
 		CAMP:
 			d["tier"] = int(o["tier"])
-			d["guards"] = int(o["guards"]) + 1
+			d["guards"] = guards
 			var monsters: Array[String] = []
 			for k: Variant in o.get("monsters", []):
 				monsters.append(str(k))
@@ -379,6 +403,191 @@ static func ruin_building(size: int) -> String:
 		if BuildingData.find(StringName(b)).size == size:
 			return b
 	return RUIN_BUILDINGS[0]
+
+
+# --- writing format 9 ------------------------------------------------------------------------
+
+## The canonical format 9 text of `m`'s model (docs/map-model-design.md §15.1):
+## its layers, villages with their buildings, objects and spawns, never a
+## LegacyMap's old fields, so any MapData writes. The same map always gives the
+## same bytes: keys in the order §15.1 lists them, mapping characters in order of
+## first appearance, every key written, lists sorted, one row, building, object
+## or spawn per line, indented by two spaces, or by nothing (`indented` false:
+## inside a save). Returns "" (and an error) when a sub-layer has more values than
+## mapping characters (`mapping_error`).
+static func write_v9(m: MapData, indented := true) -> String:
+	var too_many: Array[String] = []
+	var layers := _layers_v9(m, too_many)
+	if not too_many.is_empty():
+		push_error("MapJson: can't write \"%s\": %s" % [map_name(m), _mapping_overflow(too_many)])
+		return ""
+	var doc := {
+		"format": FORMAT,
+		"version": VERSION_9,
+		"metadata": Block.new({
+			"name": map_name(m),
+			"map_type": m.map_type,
+			"origin": _origin_of(m),
+			"description": str(m.meta.get("description", "")),
+			"author": str(m.meta.get("author", "")),
+		}),
+		"layers": Block.new(layers),
+		"villages": Block.new(_villages_v9(m)),
+		"objects": Block.new(_objects_v9(m)),
+		"spawns": Block.new(_spawns_v9(m)),
+	}
+	return _json(Block.new(doc), "", "  " if indented else "") + "\n"
+
+
+## Why `m` can't be written in format 9 ("" when it can): a sub-layer's
+## mapping holds one character per value, so at most PALETTE_LETTERS' count of
+## different values each.
+static func mapping_error(m: MapData) -> String:
+	var too_many: Array[String] = []
+	_layers_v9(m, too_many)
+	return "" if too_many.is_empty() else _mapping_overflow(too_many)
+
+
+static func _mapping_overflow(too_many: Array[String]) -> String:
+	var listed := " and ".join(PackedStringArray(too_many))
+	return "%s; a map file holds at most %d per sub-layer" % [listed, PALETTE_LETTERS.length()]
+
+
+## The layers in file order: level and road in fixed codes, the others as
+## sub-layers of a mapping and rows (`_mapped`), the slices one mapped layer.
+## A sub-layer with more values than mapping characters is added to `too_many`.
+static func _layers_v9(m: MapData, too_many: Array[String]) -> Dictionary:
+	var none: Array = []
+	return {
+		"level": Block.new({"rows": Block.new(_code_rows(m, func(i: int) -> String: return LEVEL_CODES[m.levels[i]]))}),
+		"ground": _sub_layers(m, "ground", {
+			"kind": [m.grounds, DataTable.plain(GroundData.ids()), m.grounds],
+			"variant": [m.ground_variants, none, m.grounds],
+		}, too_many),
+		"plants": _sub_layers(m, "plants", {
+			"species": [m.plants, DataTable.plain(PlantData.ids()), m.plants],
+			"stage": [m.plant_stages, DataTable.plain(PlantData.STAGES), m.plant_stages],
+			"variant": [m.plant_variants, none, m.plants],
+		}, too_many),
+		"fluid": _sub_layers(m, "fluid", {
+			"kind": [m.fluids, DataTable.plain(FluidData.ids()), m.fluids],
+			"depth": [m.fluid_depths, DataTable.plain(FluidData.DEPTHS), m.fluids],
+		}, too_many),
+		"structure": _sub_layers(m, "structure", {
+			"kind": [m.structures, DataTable.plain(StructureData.ids()), m.structures],
+			"variant": [m.structure_variants, none, m.structures],
+		}, too_many),
+		"road": Block.new({"rows": Block.new(_code_rows(m, func(i: int) -> String: return ROAD_CODES[m.roads[i]]))}),
+		"decor": _sub_layers(m, "decor", {
+			"kind": [m.decorations, DataTable.plain(DecorationData.ids()), m.decorations],
+			"variant": [m.decoration_variants, none, m.decorations],
+		}, too_many),
+		# Every tile is in a slice: none is `.`.
+		"slices": _mapped(m, m.slice_of, none, PackedByteArray(), "layers.slices", too_many),
+	}
+
+
+## Layer `layer` as its sub-layers, each [codes, names, present] of `_mapped`.
+static func _sub_layers(m: MapData, layer: String, sub_layers: Dictionary, too_many: Array[String]) -> Block:
+	var out := {}
+	for sub: String in sub_layers:
+		var spec: Array = sub_layers[sub]
+		out[sub] = _mapped(m, spec[0], spec[1], spec[2], "layers.%s.%s" % [layer, sub], too_many)
+	return Block.new(out)
+
+
+## A mapped (sub-)layer: {"mapping": character -> value, "rows"}. A tile's
+## value is `names[codes[i]]`, or the number `codes[i]` itself where `names`
+## is empty; `.` where `present[i]` is MapData.EMPTY (nowhere for an empty
+## `present`). Characters go to the values in order of first appearance (row
+## by row, PALETTE_LETTERS' order); more values than characters are added to
+## `too_many` as `where`'s.
+static func _mapped(
+		m: MapData, codes: PackedByteArray, names: Array, present: PackedByteArray, where: String,
+		too_many: Array[String],
+) -> Block:
+	var index_of := {}
+	var rows := PackedStringArray()
+	for y in m.size:
+		var row := PackedStringArray()
+		for x in m.size:
+			var i := y * m.size + x
+			if not present.is_empty() and present[i] == MapData.EMPTY:
+				row.append(".")
+				continue
+			var value: Variant = codes[i] if names.is_empty() else names[codes[i]]
+			if not index_of.has(value):
+				index_of[value] = index_of.size()
+			var k: int = index_of[value]
+			# past the last character: refused below
+			row.append(PALETTE_LETTERS[k] if k < PALETTE_LETTERS.length() else "?")
+		rows.append("".join(row))
+	if index_of.size() > PALETTE_LETTERS.length():
+		too_many.append("%s uses %d different values" % [where, index_of.size()])
+	var mapping := {}
+	for value: Variant in index_of:
+		var k: int = index_of[value]
+		if k < PALETTE_LETTERS.length():
+			mapping[PALETTE_LETTERS[k]] = value
+	return Block.new({"mapping": mapping, "rows": Block.new(rows)})
+
+
+## Each village (its index its id) with its buildings sorted by id, each
+## with every key; `material` only for a kind that has materials
+## (BuildingData.placed_by_map).
+static func _villages_v9(m: MapData) -> Array[Block]:
+	var out: Array[Block] = []
+	for i in m.villages.size():
+		var v := m.villages[i]
+		var center: Vector2i = v["center"]
+		var buildings: Array = v["buildings"].duplicate()
+		buildings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
+		var written: Array[Dictionary] = []
+		for b: Dictionary in buildings:
+			var position: Vector2i = b["position"]
+			var d := {"id": int(b["id"]), "kind": str(b["kind"]), "position": position, "flip": bool(b["flip"])}
+			if BuildingData.placed_by_map(StringName(str(b["kind"]))):
+				d["material"] = str(b["material"])
+			d["upgrade"] = int(b["upgrade"])
+			d["hp"] = float(b["hp"])
+			d["construction"] = float(b["construction"])
+			written.append(d)
+		out.append(Block.new({"id": i, "center": center, "buildings": Block.new(written)}))
+	return out
+
+
+## The objects sorted by id, each with its map id and top-left `position`, a
+## camp's `guards` the id of its treasure (-1 when it guards none). Not a
+## dropped loot sack: it exists only in a running game.
+static func _objects_v9(m: MapData) -> Array[Dictionary]:
+	var objects: Array[Dictionary] = []
+	for o in m.objects:
+		if not o.get("sack", false):
+			objects.append(o)
+	objects.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
+	var out: Array[Dictionary] = []
+	for o in objects:
+		var position: Vector2i = o["position"]
+		var head := {"id": int(o["id"]), "kind": str(o["kind"]), "position": position, "size": int(o.get("size", 1))}
+		var g := int(o.get("guards", -1))
+		var guards := -1 if g == -1 else int(m.objects[g]["id"])
+		out.append(_object_of(o, head, guards))
+	return out
+
+
+## The spawns by position (row, then column). Two kinds of spawn on one tile
+## go by kind, only so that the order is total and the bytes the same.
+static func _spawns_v9(m: MapData) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s in m.spawns:
+		var position: Vector2i = s["position"]
+		out.append({"kind": str(s["kind"]), "position": position})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["position"] != b["position"]:
+			return MapData.row_order(a["position"], b["position"])
+		return str(a["kind"]) < str(b["kind"])
+	)
+	return out
 
 
 # --- reading ---------------------------------------------------------------------------------
