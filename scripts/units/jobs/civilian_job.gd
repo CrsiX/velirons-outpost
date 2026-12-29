@@ -56,3 +56,11 @@ func status() -> String:
 ## Unexplored tile this job is heading for (explorers avoid each other's).
 func exploring_target() -> Vector2i:
 	return Vector2i(-1, -1)
+
+
+## Puts `reward`, loot the worker carried, down where it stands: a sack to pick
+## up again, on the nearest free tile (a sack on a building's tile would take
+## that building's place on the map), on its own if there is none near.
+func _put_down(reward: Dictionary) -> void:
+	var at := ItemDrops.free_tile(w.game, w.current_tile())
+	w.game.world.add_dropped_loot(at if at != Vector2i(-1, -1) else w.current_tile(), reward)

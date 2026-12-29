@@ -401,6 +401,16 @@ func _test_robbery() -> void:
 	_bench_hero(false)
 	game.command("hero_mode", {"mode": Hero.Mode.GATHER})
 	var xp := game.hero.xp
+	# A new order on the way back: the salvage lies there again, as it was, for her to fetch.
+	var cargo: Dictionary = sack.reward()["salvage"].duplicate(true)
+	var gj: GatherJob = game.hero.jobs[Hero.Mode.GATHER]
+	check(await wait_until(func() -> bool: return gj.loot.has("salvage"), 120.0), "the hero gathering picks it up")
+	game.command("hero_mode", {"mode": Hero.Mode.PROTECT})
+	var again := _salvage()
+	check(
+			again != null and again.reward() == {"salvage": cargo},
+			"a new mode on the way: she leaves the salvage there, whole")
+	game.command("hero_mode", {"mode": Hero.Mode.GATHER})
 	check(await wait_until(func() -> bool: return int(m.pile["materials"]) >= pile + 40, 120.0), "the hero gathering carries it back: onto the for-sale pile")
 	check(game.hero.xp >= xp + HeroData.instance().xp_salvage, "and earns XP for it")
 	game.command("hero_mode", {"mode": Hero.Mode.PROTECT})

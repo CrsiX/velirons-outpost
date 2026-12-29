@@ -429,6 +429,130 @@ func _test_loot() -> void:
 	var picked := await wait_until(when_gone(sack, func(x: Object) -> bool: return x.looted), 60.0)
 	var paid := await wait_until(func() -> bool: return game.economy.amount("gold") >= gold0 + 40, 60.0)
 	check(ga != null and picked and paid, "a gatherer picks up the dropped loot and brings it home (+40 gold)")
+	await _test_gather_loot()
+
+
+## What someone gathering carries when they are stopped: loot stays on the map
+## whole, the corpses and the gold found on them are lost.
+func _test_gather_loot() -> void:
+	var v := game.player_village
+	var hero := game.hero
+	var w := game.world
+	for g: Civilian in game.population.civilians.duplicate():
+		if g is Gatherer:
+			game.population.kill(g)
+	_bench_hero(false)
+	var out := reachable_near(v.center + Vector2i(6, 3))
+	var salvage := {"goods": {"food": 5}, "market": 0, "merchants": true, "wave": 0, "item": "longsword", "price": 9}
+	var rewards: Array[Dictionary] = [
+		{"gold": 40, "food": 3}, {"relic": "hawkeye"}, {"equipment": "flame_sword"}, {"salvage": salvage},
+	]
+	for reward in rewards:
+		for downed: bool in [true, false]:
+			var how := "%s %s" % ["downed with" if downed else "a new mode with", str(reward.keys())]
+			_gather_with(reward, out)
+			if downed:
+				hero.take_damage(1e9)
+			else:
+				hero.set_mode(Hero.Mode.PROTECT)
+			var sacks := _sacks()
+			check(
+					sacks.size() == 1 and sacks[0].tile == out and sacks[0].reward() == reward,
+					"%s: she leaves it whole on her tile" % how)
+			var job: GatherJob = hero.jobs[Hero.Mode.GATHER]
+			check(
+					job.loot.is_empty() and job.carried.is_empty()
+					and job.carried_fallen == 0 and job.carried_gold == 0,
+					"%s: she carries nothing any more, corpses and their gold are lost" % how)
+			if sacks.size() == 1:
+				var saved := MapData.from_bytes(game.map.to_bytes()).objects[sacks[0].index]
+				check(saved["reward"] == reward, "%s: the sack is saved whole" % how)
+			if downed:
+				hero.revive()
+			_clear_sacks()
+	# Nothing but corpses: no sack.
+	_gather_with({}, out)
+	hero.set_mode(Hero.Mode.PROTECT)
+	check(_sacks().is_empty(), "with corpses alone a new mode leaves no sack")
+	# In a gateway: the gate keeps its place on the map.
+	var gate := v.gates[0]
+	var gate_building := game.map.building_at(gate)
+	_gather_with({"gold": 40}, gate)
+	hero.set_mode(Hero.Mode.PROTECT)
+	var by_gate := _sacks()
+	check(
+			gate_building != null and game.map.building_at(gate) == gate_building
+			and by_gate.size() == 1 and Vector2(by_gate[0].tile).distance_to(Vector2(gate)) < 2.0,
+			"in a gateway the loot lands beside the gate")
+	_clear_sacks()
+	# A camp order keeps the load.
+	_gather_with({"gold": 40}, out)
+	for o in w.map_objects:
+		if o is MonsterCamp:
+			hero.attack_camp(o as MonsterCamp)
+			break
+	var ordered := hero.camp_target != null
+	hero.set_mode(Hero.Mode.GATHER)
+	var kept: GatherJob = hero.jobs[Hero.Mode.GATHER]
+	check(
+			ordered and hero.camp_target == null and _sacks().is_empty()
+			and kept.loot == {"gold": 40} and kept.carried.size() == 1,
+			"a camp order, taken back too, leaves her load with her")
+	# Dropped and fetched again it pays the same, once.
+	hero.set_mode(Hero.Mode.PROTECT)
+	var gold0 := game.economy.amount("gold")
+	hero.set_mode(Hero.Mode.GATHER)
+	var again := await wait_until(func() -> bool: return kept.loot == {"gold": 40}, 60.0)
+	var paid := await wait_until(func() -> bool: return kept.loot.is_empty() and hero.at_home, 60.0)
+	check(
+			again and paid and _sacks().is_empty() and game.economy.amount("gold") == gold0 + 40,
+			"the hero gathering again fetches the loot she dropped and is paid for it at home")
+	_bench_hero(true)
+	# A gatherer killed on the way, and one who retires.
+	for killed: bool in [true, false]:
+		ensure_role("gatherer")
+		var ga: Gatherer = game.population.civilians.filter(func(c: Civilian) -> bool: return c is Gatherer)[0]
+		ga.at_home = false
+		ga.set_grid_pos(Vector2(out))
+		ga.job.loot = {"equipment": "flame_sword"}
+		ga.job.carried.assign(["goblin"])
+		if killed:
+			game.population.kill(ga)
+		else:
+			game.population.retire(ga)
+		var left := _sacks()
+		check(
+				left.size() == 1 and left[0].tile == out and left[0].reward() == {"equipment": "flame_sword"},
+				"a gatherer %s on the way leaves the loot on the spot" % ("killed" if killed else "retired"))
+		_clear_sacks()
+
+
+## The hero gathering, out at `at` with `loot`, a corpse, one of the fallen
+## and stolen gold.
+func _gather_with(loot: Dictionary, at: Vector2i) -> void:
+	var hero := game.hero
+	hero.set_mode(Hero.Mode.GATHER)
+	hero.at_home = false
+	hero.set_grid_pos(Vector2(at))
+	var job: GatherJob = hero.jobs[Hero.Mode.GATHER]
+	job.loot = loot.duplicate(true)
+	job.carried.assign(["goblin"])
+	job.carried_fallen = 1
+	job.carried_gold = 7
+
+
+## The dropped-loot sacks on the map.
+func _sacks() -> Array[Treasure]:
+	var out: Array[Treasure] = []
+	for o in game.world.map_objects:
+		if o is Treasure and o.data.get("sack", false):
+			out.append(o)
+	return out
+
+
+func _clear_sacks() -> void:
+	for s in _sacks():
+		game.world.remove_map_object(s)
 
 
 # --- tear-down ---------------------------------------------------------------------------------

@@ -219,7 +219,7 @@ func _pay() -> void:
 ## and nothing is carried home any more.
 func drop_loot() -> void:
 	if task == Task.CARRYING and not carrying.is_empty():
-		w.game.world.add_dropped_loot(w.current_tile(), carrying)
+		_put_down(carrying)
 		w.village.events.info("The hero dropped the loot from %s. Anyone can pick it up." % _a(carrying_from))
 	carrying = {}
 	carrying_from = ""

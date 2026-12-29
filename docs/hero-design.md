@@ -70,9 +70,9 @@ regeneration). The design points behind them:
 
 ## 4. Modes
 
-Changing the mode drops whatever she was doing: the old job, any training, any fight. Explore drops
-loot she is carrying (§4.3). The new mode starts at once, wherever she is, with no rest first, so a
-mode button is always an immediate command:
+Changing the mode drops whatever she was doing: the old job, any training, any fight. Explore and
+Gather put down loot she is carrying (§4.3, §4.4). The new mode starts at once, wherever she is,
+with no rest first, so a mode button is always an immediate command:
 
 - **While she flees** (Build / Explore / Gather) she stops running and takes up the new mode
   out there. Protect fights the enemy she ran from if it is in sight, else she walks back and takes
@@ -142,8 +142,9 @@ she can do and what is most valuable first:
    message.
    - Dropped loot counts as a treasure too, without paying XP again (no farming a drop).
    - **Dropping:** downed on the way, or a changed mode, leaves it on her tile for the hero or a
-     gatherer to pick up. A camp order keeps it. Fleeing doesn't drop it: running home is where
-     she was going anyway.
+     gatherer to pick up; on the nearest free one if hers has a building on it or nobody can walk
+     there (`CivilianJob._put_down`). A camp order keeps it. Fleeing doesn't drop it: running
+     home is where she was going anyway.
 3. **Exploring** unknown land like an explorer (the shared `ExploreJob`), with a smaller reveal
    radius.
 - **Sites she fled from** (`HeroExploreJob._blocked_sites`): she sets a site aside together with
@@ -163,6 +164,10 @@ she can do and what is most valuable first:
 - She also carries **salvage** (a robbed or destroyed trade caravan's cargo) back to her
   village's marketplace like a gatherer, and earns extra XP for it (`HeroData.xp_salvage`,
   docs/market-design.md). Only Gather does this; exploring leaves salvage alone.
+- **Dropping:** downed or with her mode changed she puts down the dropped loot, item or salvage she
+  carries, as in Explore (§4.3), to be picked up again. Corpses, the fallen and the stolen gold
+  found on corpses are lost. The same holds for a gatherer who is killed or retires. A camp order
+  keeps her whole load (§4.5).
 
 ### 4.5 Attack a camp (an order, not a mode)
 
@@ -176,8 +181,8 @@ she can do and what is most valuable first:
 - Explore's task is dropped but carried loot is kept; once the camp is cleared she heads home with
   it first.
 - Her Build and Gather jobs start over when the order ends (`CivilianJob.reset`): the site or
-  corpse she had claimed is free again, for her too. Corpses she carries stay with her and are
-  paid when she next comes home from gathering.
+  corpse she had claimed is free again, for her too. Corpses and loot she carries
+  stay with her and are paid when she next comes home from gathering.
 - A mode button is a new order: any mode (her current one too) cancels the camp order at once.
   The player is never trapped in an order.
 - She gives the order up by herself when she can't get at any monster for a short time
@@ -301,8 +306,8 @@ mode makes her stronger and Explore, Gather and Build are not a sacrifice. The w
 
 - **At 0 HP** she is downed: the log says who struck her down and how much XP was lost
   (Important); all unspent XP is gone, her levels stay (the penalty stings without erasing long
-  progress); she drops any camp order and her mode's work, loot she carries is left on the spot;
-  she leaves no corpse.
+  progress); she drops any camp order and her mode's work, loot she carries is left on the spot
+  (§4.3, §4.4); she leaves no corpse.
 - **Revival:** when the wave is finished, or when the next begins (so one downed between waves,
   say at a camp, doesn't sit out a whole wave), she is back in her own village's centre at full
   HP, in the same mode. The panel says which. Campaign scenarios can turn revival off

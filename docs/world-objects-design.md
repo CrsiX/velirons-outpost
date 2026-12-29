@@ -12,7 +12,7 @@ Neutral things on the map, **hidden in the fog** until explored. Finding one is 
 She takes the nearest target of the highest priority her village has found and she can walk to: first **claims** (awakened unlock sites, ruined watchtowers), then **looting** (unguarded treasures, dropped loot), then **exploring** unknown land.
 
 - No range limit, in any slice: simplest rule, and slices are only about fairness of generation.
-- An object on a tile her village can't walk to (loot dropped in a wood by a hero in feather boots, a map file's treasure among trees) is visited from the tile around it with the shortest way from **her own** village, never from a closed-in one (`MapObject.visit_tile`). The gatherers fetch dropped loot the same way.
+- An object on a tile her village can't walk to (a map file's treasure among trees) is visited from the tile around it with the shortest way from **her own** village, never from a closed-in one (`MapObject.visit_tile`). The gatherers fetch dropped loot the same way.
 - She never loots a guarded treasure before its camp is cleared and never attacks a camp on her own: a camp is a real fight, so it is the player's call (§9.3).
 - The explorer villager only reveals. Claiming, unlocking and looting are the hero's job, which keeps her Explore mode worth having. Gatherers pick up dropped loot, nothing more.
 

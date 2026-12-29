@@ -322,6 +322,17 @@ func _deliver() -> void:
 	_sack.visible = false
 
 
+## The loot carried stays where the worker is, for anyone who may fetch such a
+## sack (`_pick_sack`).
+func _drop_loot() -> void:
+	if loot.is_empty():
+		return
+	var what := "the salvage" if loot.has("salvage") else "the loot"
+	_put_down(loot)
+	loot = {}
+	w.village.events.info("%s dropped %s. It can be picked up again." % [w.label().capitalize(), what])
+
+
 ## Out in the field after a load: more corpses (or dropped loot) if there
 ## is room and something safe to fetch, else home with what it carries.
 func resume() -> void:
@@ -344,11 +355,13 @@ func reset() -> void:
 	state = State.RESTING
 
 
+## Corpses, the fallen and stolen gold are lost with the worker; loot is left
+## where it stands.
 func release() -> void:
+	_drop_loot()
 	carried.clear()
 	carried_fallen = 0
 	carried_gold = 0
-	loot = {}
 	_sack.visible = false
 	super.release()
 

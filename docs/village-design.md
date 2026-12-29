@@ -488,7 +488,9 @@ three are `Resident`s who stay home), and the **miner** is locked until anyone w
   - carries up to `GATHERER_CAPACITY` per trip; at home each corpse pays its kind's `collect`
     (gold and food) (a thief's also pays what it stole; more with Tanning or Butchery,
     docs/advancements-design.md §6);
-  - a sack the hero dropped is picked up first;
+  - a sack of dropped loot is picked up first;
+  - killed or retired on the way, they leave the loot from such a sack on the spot, to be picked
+    up again, while corpses and the stolen gold found on them are lost (docs/hero-design.md §4.4);
   - corpses rot after `CORPSE_LIFETIME`, and a wave's corpses go once the next wave is over, so
     gathering is a race against the clock and the next wave.
 - **Miner** (docs/world-design.md): walks to the nearest free mine their village has found and
