@@ -67,6 +67,9 @@ editor's slices; the boxes' shape is the theme's).
   `Config.DRAG_THRESHOLD` (`Game`, `CameraController` and so the map editor, `Dock` and
   `TacticalMap` all use it), so a tap is a tap everywhere. A press that turns into a scroll or a
   drag never fires a button.
+- **Scroll bars** show wherever a list doesn't fit, so the player sees that there is more. Vertical
+  ones are thin (8 px, the theme's `VScrollBar`). The upgrade dialog and the research tree have
+  finger-thick ones (`FingerVScrollBar`, `FingerHScrollBar`).
 - **Two layouts, chosen by shape, not device** (§11): landscape and portrait. A narrow desktop
   window should behave like a phone, and a tablet like a desktop. Every screen listens to
   `Layout.changed` or the viewport's `size_changed` and rearranges.
@@ -227,6 +230,9 @@ under it.
   `LOADING_WAIT_CLIENTS` real seconds, with *Waiting for clients...* under the bar on every screen that
   waits. Then one "go" makes everyone fade in together. A client that is later still gets "go"
   as soon as it is ready.
+- **One start at a time:** asked for again before the level scene loads, it is still one start.
+  Called off before then (`Loading.cancel`: a co-op game that ends or goes back to the lobby), the
+  game doesn't open at all.
 
 ## 3. The top bar
 

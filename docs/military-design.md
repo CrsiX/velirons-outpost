@@ -364,6 +364,8 @@ the fastest attackers most.
 - **At most one attack a frame.** A cooldown shorter than a frame is held back by the frame rate.
 - **Only for attacks** (and a summoner's elementals, a warrior's cry): timers that decide when
   someone looks around or rests may be a frame late.
+- **Except the Death Priest:** the wait between two of his rays (docs/acolyte-design.md §8) may end
+  up to a frame late. He waits only once per enemy, so it hardly matters.
 
 ## 7. Upgrading
 

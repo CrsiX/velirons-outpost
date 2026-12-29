@@ -69,7 +69,7 @@ Each lair has its **own road** to the network, deliberately winding (bent waypoi
 **Mines** sit on the outer edge of a mountain range, far from villages and objects, each with a road spur to the nearest road. A map with mountains has at least one (one more is tried anywhere if none was placed); a slice without mountains gets none.
 
 - **The miner** is unlocked for every player once anyone first walks up to a mine, a discovery reward like the unit sites. He lives in a hut (dies with it) but works at the mine, safe inside, producing gold passively.
-- **One miner per mine**, first to arrive; a second is told it's taken and walks home unassigned. A mine can't be claimed, only worked. Unassigned or dead, the mine is free again.
+- **One miner per mine**, first to arrive; a second is told it's taken and walks home unassigned. A mine can't be claimed, only worked. Unassigned or dead, the mine is free again. The player can only send a miner to a mine their village has found.
 
 ### 9.7 Later (not in this scope)
 
