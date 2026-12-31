@@ -316,7 +316,7 @@ static func refusal_problems(m: MapData) -> Array[String]:
 		["an unknown metadata key", ["metadata", "seed"], 1, "metadata.seed: unknown key"],
 		["an origin key missing", ["metadata", "origin", "edited"], ERASE, "metadata.origin.edited: missing"],
 		["an unknown map type", ["metadata", "map_type"], "moon", "metadata.map_type: must be one of"],
-		["a name too long", ["metadata", "name"], "x".repeat(Config.EDITOR_NAME_MAX + 1), "metadata.name: must be"],
+		["a name too long", ["metadata", "name"], "x".repeat(MapJson.NAME_MAX + 1), "metadata.name: must be"],
 		["an unknown layer", ["layers", "terrain"], {}, "layers.terrain: unknown key"],
 		["a layer missing", ["layers", "plants"], ERASE, "layers.plants: missing"],
 		["an unknown key in a fixed layer", ["layers", "road", "mapping"], {}, "layers.road.mapping: unknown key"],

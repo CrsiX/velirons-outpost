@@ -26,6 +26,13 @@ const VERSION_9 := 9
 const LEVEL_CODES := "_-.+^"
 ## Format 9's road codes; the index is MapData.roads' value (none, road).
 const ROAD_CODES := ".R"
+## The longest texts a map file holds: part of the map format
+## (docs/map-model-design.md §15.1), never tunables. A map type has no length
+## of its own: it must name a known one.
+const NAME_MAX := 64
+const AUTHOR_MAX := 64
+const DESCRIPTION_MAX := 1024
+const GAME_VERSION_MAX := 64
 ## Format 9's top-level keys in file order, and those a file may leave out.
 const TOP_KEYS_9: Array[String] = ["format", "version", "metadata", "layers", "villages", "objects", "spawns"]
 const TOP_OPTIONAL_9: Array[String] = ["objects", "spawns"]
@@ -727,14 +734,15 @@ class Reader:
 		size = sz
 		var m := LegacyMap.new(size)
 		var meta := {
-			"name": text_field(d, "name", 1, Config.EDITOR_NAME_MAX, ""),
-			"author": text_field(d, "author", 0, Config.EDITOR_AUTHOR_MAX, ""),
-			"description": text_field(d, "description", 0, Config.EDITOR_DESCRIPTION_MAX, ""),
+			"name": text_field(d, "name", 1, NAME_MAX, ""),
+			"author": text_field(d, "author", 0, AUTHOR_MAX, ""),
+			"description": text_field(d, "description", 0, DESCRIPTION_MAX, ""),
 		}
-		var mt: Variant = text_field(d, "map_type", 1, Config.EDITOR_MAP_TYPE_MAX, "temperate")
-		if mt != null and RegEx.create_from_string("^[A-Za-z0-9 _\\-]+$").search(mt) == null:
-			err("map_type", "only letters, digits, spaces, _ and - please")
-		m.map_type = str(mt) if mt != null else "temperate"
+		var mt: Variant = d.get("map_type", "temperate")
+		if mt is String and MapTypeData.exists(StringName(mt)):
+			m.map_type = mt
+		else:
+			err("map_type", "must be one of %s" % ", ".join(MapTypeData.keys()))
 		meta["origin"] = _origin(d.get("origin", {}))
 		m.seed_value = int(meta["origin"]["generator_seed"]) if meta["origin"]["generator_seed"] != null else 0
 		m.meta = meta
@@ -922,10 +930,10 @@ class Reader:
 			else:
 				err(where + ".edited", "must be true or false")
 		if v.has("game_version"):
-			if v["game_version"] is String and (v["game_version"] as String).length() <= 40:
+			if v["game_version"] is String and (v["game_version"] as String).length() <= GAME_VERSION_MAX:
 				o["game_version"] = v["game_version"]
 			else:
-				err(where + ".game_version", "must be text of at most 40 characters")
+				err(where + ".game_version", "must be text of at most %d characters" % GAME_VERSION_MAX)
 		return o
 
 	## Format 9's metadata into `m` (its meta, map_type and seed). Without an
@@ -937,9 +945,9 @@ class Reader:
 		var md: Dictionary = v
 		_keys(md, METADATA_KEYS, _required(METADATA_KEYS, METADATA_OPTIONAL), "metadata")
 		var meta := {
-			"name": text_field(md, "name", 1, Config.EDITOR_NAME_MAX, "", "metadata"),
-			"author": text_field(md, "author", 0, Config.EDITOR_AUTHOR_MAX, "", "metadata"),
-			"description": text_field(md, "description", 0, Config.EDITOR_DESCRIPTION_MAX, "", "metadata"),
+			"name": text_field(md, "name", 1, NAME_MAX, "", "metadata"),
+			"author": text_field(md, "author", 0, AUTHOR_MAX, "", "metadata"),
+			"description": text_field(md, "description", 0, DESCRIPTION_MAX, "", "metadata"),
 		}
 		var map_type: Variant = md.get("map_type")
 		if map_type is String and MapTypeData.exists(StringName(map_type)):

@@ -942,11 +942,6 @@ const EDITOR_PLAN_TILE_PX := 16.0  # top-down view: pixels per tile at zoom 1
 const EDITOR_PLAN_MIN_ZOOM := 0.15
 const EDITOR_PLAN_MAX_ZOOM := 6.0
 const EDITOR_WEB_LARGE_SIZE := 150  # web build: maps this big or bigger warn when opened
-# File text limits:
-const EDITOR_NAME_MAX := 60
-const EDITOR_AUTHOR_MAX := 60
-const EDITOR_DESCRIPTION_MAX := 1000
-const EDITOR_MAP_TYPE_MAX := 40
 const EDITOR_LIBRARY_DIR := "user://maps"  # your maps
 const EDITOR_BUILTIN_DIR := "res://data/maps"  # maps shipped with the game
 ## What the New dialog starts with: the map's side length (one of MAP_SIZES) and

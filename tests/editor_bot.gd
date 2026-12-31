@@ -132,8 +132,8 @@ func _new_maps() -> void:
 	await ed.ui.generate({"size": 75, "type": "temperate", "seed": "38", "villages": 1, "blank": false})
 	check(ed.map.size == 75 and not ed.can_undo(), "back to a 75x75 map; undo starts over")
 	var type := ed.map.map_type
-	ed.set_properties("Props bot", "", "", "bot type")
-	check(ed.map.map_type == "bot type" and ed.map.meta["name"] == "Props bot" and ed.map.meta["origin"]["edited"] and ed.can_undo(), "Properties: an edit like any other (the map counts as edited, one undo step)")
+	ed.set_properties("Props bot", "", "", "desert")
+	check(ed.map.map_type == "desert" and ed.map.meta["name"] == "Props bot" and ed.map.meta["origin"]["edited"] and ed.can_undo(), "Properties: an edit like any other (the map counts as edited, one undo step)")
 	ed.undo()
 	check(ed.map.map_type == type and ed.map.meta["name"] == "" and not ed.map.meta["origin"]["edited"] and not ed.can_undo(), "undo: the old name and type are back")
 	ed.set_properties("", "", "", type)
@@ -1277,12 +1277,12 @@ func _safe_writes(p: String) -> void:
 
 
 func _files() -> void:
-	ed.set_properties("Editor bot map", "bot", "Made by the editor bot.", "bot type")
+	ed.set_properties("Editor bot map", "bot", "Made by the editor bot.", "desert")
 	var p := ed.save_file()
 	check(p != "" and FileAccess.file_exists(p) and p.begins_with(MapLibrary.user_dir()) and not ed.dirty, "Save: a file under your maps (%s)" % p)
 	_dirty_after_undo()
 	var listed := MapLibrary.list().filter(func(e: Dictionary) -> bool: return e["path"] == p)
-	check(listed.size() == 1 and listed[0]["name"] == "Editor bot map" and listed[0]["size"] == 75 and listed[0]["map_type"] == "bot type", "the map list shows it with its name, size and type")
+	check(listed.size() == 1 and listed[0]["name"] == "Editor bot map" and listed[0]["size"] == 75 and listed[0]["map_type"] == "desert", "the map list shows it with its name, size and type")
 	var r := MapLibrary.load_file(p)
 	check(r["map"] != null and MapJson.write(r["map"]) == MapJson.write(ed.map), "it reads back as it was saved")
 	_list_reads(p)
@@ -1333,7 +1333,7 @@ func _dirty_after_undo() -> void:
 	check(ed.dirty, "redo: unsaved changes again")
 	ed.undo()
 	check(not ed.dirty, "and undo once more: none")
-	ed.set_properties("Renamed by the bot", "bot", "Made by the editor bot.", "bot type")
+	ed.set_properties("Renamed by the bot", "bot", "Made by the editor bot.", "desert")
 	check(ed.dirty, "a new name: unsaved changes")
 	ed.undo()
 	check(not ed.dirty and MapJson.map_name(ed.map) == "Editor bot map", "its undo: the saved name, no unsaved changes")

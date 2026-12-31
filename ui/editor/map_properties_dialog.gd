@@ -34,9 +34,8 @@ func open(m: MapData, save_after: bool) -> void:
 	_save_after = save_after
 	title.text = "Save as" if save_after else "Map properties"
 	ok_button.text = "Save" if save_after else "OK"
-	name_edit.max_length = Config.EDITOR_NAME_MAX
-	author_edit.max_length = Config.EDITOR_AUTHOR_MAX
-	type_edit.max_length = Config.EDITOR_MAP_TYPE_MAX
+	name_edit.max_length = MapJson.NAME_MAX
+	author_edit.max_length = MapJson.AUTHOR_MAX
 	name_edit.text = str(m.meta.get("name", ""))
 	author_edit.text = str(m.meta.get("author", ""))
 	description_edit.text = str(m.meta.get("description", ""))
@@ -50,10 +49,10 @@ func _on_ok() -> void:
 	if n == "":
 		failed.emit("The map needs a name")
 		return
-	if mt == "" or RegEx.create_from_string("^[A-Za-z0-9 _\\-]+$").search(mt) == null:
-		failed.emit("The map type: letters, digits, spaces, _ and - only")
+	if not MapTypeData.exists(StringName(mt)):
+		failed.emit("The map type must be one of %s" % ", ".join(MapTypeData.keys()))
 		return
-	if description_edit.text.length() > Config.EDITOR_DESCRIPTION_MAX:
+	if description_edit.text.length() > MapJson.DESCRIPTION_MAX:
 		failed.emit("The description is too long")
 		return
 	close()
