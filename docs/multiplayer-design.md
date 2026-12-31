@@ -566,7 +566,8 @@ How the UI uses this, by what the player needs to see:
 - **Speed and pause:** only an operator; for other players the speed button
   shows the speed and is disabled.
 - **Host settings dialog** pauses the game for everyone; every player's game
-  turns grey below the top bar and clients see a "Paused by the host" banner.
+  turns grey below the top bar and clients see a "Paused by the host" banner (a
+  dedicated server: docs/server-design.md §5.2).
 - **Client settings dialog** opens **without pausing**, with a note that the
   game keeps running (a client cannot stop the shared simulation); *Back to
   title* becomes **Leave game**: the village stays in the game, untended.
@@ -593,7 +594,8 @@ How the UI uses this, by what the player needs to see:
   screen like everyone else (§3.3) and get the setup and map with them.
 - **Host leaves or drops:** the game ends for everyone. No host migration.
   A dedicated server never leaves on its own while a game runs; with nobody
-  online it ends only after its idle timeout (docs/server-design.md §5.3).
+  online it keeps simulating and ends after its idle timeout, or when the
+  game is lost (docs/server-design.md §5.3).
   A client first leaves the session, then says why (`Net.session_ended`), so
   whatever reacts to the end already sees it offline and out of the game.
 - **Ping:** the host pings every client continuously; the pongs measure

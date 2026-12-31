@@ -117,7 +117,7 @@ An entry says what the word means, how it differs from the words it could be con
 - **Command reply**: the host's answer to a client's numbered command: applied or refused, with what the command returned (the `id` of what it made...). `multiplayer-design.md` §8.3
 - **Co-op / host / client**: LAN multiplayer; the host is the game's server process, which runs the only simulation; clients send commands. `multiplayer-design.md`
 - **Player**: anyone taking part in a game, playing one village, whether at the host or at a client; the host is not necessarily a player. `multiplayer-design.md`
-- **Operator**: a player allowed to run the game itself (lobby settings, start, speed and pause). `server-design.md`
+- **Operator**: a player allowed to run the game itself (lobby settings, start, speed and pause, debug commands on a debug build). `server-design.md`
 - **Dedicated server**: a host with no player, started from the command line without a screen. `server-design.md`
 - **Management server / control channel**: the service outside the game that starts dedicated servers, and the WebSocket over which each server reports to it and takes its commands. `server-design.md`
 - **Control protocol**: the version of the control channel's messages, apart from the game's version and the host–client protocol. `server-design.md` §7.5

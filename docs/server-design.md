@@ -23,9 +23,7 @@ app, and that player keeps every power the host's player has now.
 
 ## 2. Host, player, operator
 
-The co-op design used to mean two things by "host": the process that runs
-the simulation, and the person at it. They are separate now
-(docs/GLOSSARY.md):
+"Host" names the process, never the person at it (docs/GLOSSARY.md):
 
 - **Host**: the game's server process. It runs the only simulation, owns the
   session and answers commands (docs/multiplayer-design.md §8.1). It may or
@@ -46,7 +44,7 @@ Who is an operator:
 Powers follow the role, never a village: the speed command checks that its
 sender is an operator, not that it comes from "the host's village". A host
 without a player has no village, so nothing may assume the host has one
-(`Game.player_village` is empty there; the HUD, camera, fog view and sounds
+(`Game.player_village` is null there; the HUD, camera, fog view and sounds
 don't exist).
 
 The map's **first village** (`villages[0]` in the generator, lairs and map
@@ -77,9 +75,16 @@ outpost --headless --log-file DIR/godot.log -- --server --name=NAME --data-dir=D
   before any control connection exists, so it is plain text on stderr and
   exit code `CliArgs.EXIT_USAGE`.
 - **Exit codes:** 0 when the server ends as planned (`server_stopped`'s
-  reasons `game_over`, `idle`, `stopped`), 1 on `error` (a first control
-  connection that fails included), `CliArgs.EXIT_USAGE` for a refused command
-  line. They are one enum in `CliArgs`, whose comments are the reference.
+  reasons `game_over`, `idle`, `stopped`), 1 when it fails,
+  `CliArgs.EXIT_USAGE` for a refused command line. They are one enum in
+  `CliArgs`, whose comments are the reference.
+- **Failing:** what stops a server before it can run (the first control
+  connection fails, the port can't be opened, a map file or save can't be
+  read) is printed to stderr and ends it with exit code 1, with no message on
+  the control channel: the manager sees a server that exited without
+  `server_stopped`, as after a crash, and the logs say why. A running game
+  never fails this way: a script error aborts only the function it happens
+  in, and a crash runs no code at all.
 - **Frame cap:** Godot's main loop turns as fast as it can when nothing is
   drawn, and the simulation steps once per turn (`_process`), so the server
   caps it (`Engine.max_fps = Config.SERVER_MAX_FPS`). The cap matches what the
@@ -125,11 +130,22 @@ A server goes through five **phases**, reported to the manager (§7.3):
 | `game` | Every client loaded, or the loading wait ran out: "go" is sent and the game runs at normal speed | Only to rejoin |
 | `ended` | The game is over, or the server is stopping | No |
 
-- A lost game sends `game_ended` (§7.3), then stays in `ended` until every
-  client has left, at most a grace period (`Config`), so players can read
-  the defeat screen and the statistics; then the server stops (`game_over`).
+The transitions:
 
-- `starting` → `lobby` when the map fails every try (§3.3 step 4).
+- `setup` → `lobby` once the port is open and the map file or save loaded.
+- `lobby` → `starting` when an operator's *Start* is accepted.
+- `starting` → `lobby` when the map fails every try
+  (docs/multiplayer-design.md §3.3 step 4).
+- `starting` → `game` when every client has loaded or the wait ran out.
+- Any phase → `ended`: the game is lost, `stop`, or the idle timeout. Every
+  ending goes through `ended` (`phase_changed`), then
+  `server_stopped`. `stop` and the idle timeout work alike in every phase.
+- `game_ended` (§7.3) is sent only for a game that reached `game`.
+- Only a lost game waits in `ended`: until every client has left, at most a
+  grace period (`Config`), so players can read the defeat screen and the
+  statistics; then the server stops (`game_over`). Any other ending stops at
+  once.
+
 - `starting` is a phase of its own, not part of `game`, because the game is
   not running yet and the manager may see a slow or stuck load.
 
@@ -213,10 +229,11 @@ game port, so servers on one machine need nothing but different `--port`s.
   Same on ENet, so LAN games get latency too: one mechanism for both.
 - The pings are also the **keepalive**: proxies close a quiet WebSocket, and a
   lobby sends nothing between changes.
-- `latency` (§7.4) is the mean round trip of the client's last few pongs
-  (how many: `Config`), in milliseconds; before that many have come, the mean
-  of those there are. A mean of a few smooths out one slow answer without
-  hiding a lasting change for long.
+- `latency` (§7.4) holds the minimum (`min`), maximum (`max`) and mean (`avg`)
+  round trip of the client's last few pongs (how many: `Config`), in
+  milliseconds; before that many have come, of those there are. A mean of a
+  few smooths out one slow answer without hiding a lasting change for long;
+  minimum and maximum show how much it varies.
 - **Dropping:** a client without a pong for a timeout (`Config`) is dropped,
   and the host closes the connection (code `TIMED_OUT`, §6.4). The timeout is
   generous, one for every phase, because a client building its level in
@@ -230,12 +247,16 @@ game port, so servers on one machine need nothing but different `--port`s.
 ### 6.4 Close codes
 
 Why a connection was refused or ended is one enum in `Net`, shared by every
-transport; its comments are the reference. A code is 4000 plus the HTTP
-status it resembles (4401 unauthorised, 4403 game already started, 4408
-timed out, 4409 name taken, 4426 wrong protocol version, 4429 game full, 4400
-a join request that can't be read), so it reads without a lookup; a stopping
-server closes with WebSocket's standard "going away", a client leaving with
-"normal closure".
+transport; its comments are the reference. Each value is its number, so the
+enum is the one typed mapping between the two: the control channel names a
+code by its key in snake_case (`timed_out`), the WebSocket close frame carries
+its number. A code is 4000 plus the HTTP status it resembles (4401
+unauthorised, 4403 game already started, 4408 timed out, 4409 name taken, 4426
+wrong protocol version, 4429 game full, 4400 a join request that can't be
+read), so it reads without a lookup. The enum also holds WebSocket's standard
+codes for the ordinary endings, a client leaving (`LEFT`, "normal closure",
+1000) and a server stopping (`GOING_AWAY`, 1001), so every disconnection
+carries a value from it, on every transport.
 
 - ENet can't carry a close code (Godot's ENet peer doesn't expose one), so
   the code goes in the refusal itself, `_refused(code, reason)`: every
@@ -260,11 +281,10 @@ host. Of the ways to send commands to a server:
 - **A WebSocket** works across all three, is bidirectional, and is built into
   Godot (`WebSocketPeer`).
 
-So the server is a **WebSocket client** of the manager (`--control=URL`, on
-localhost for now). This is not the game transport: web players would later
-join over `WebSocketMultiplayerPeer` with the server accepting connections
-(docs/multiplayer-design.md §8.2); the control channel is the server
-connecting out.
+So the server is a **WebSocket client** of the manager (`--control=URL`).
+This is not the game transport: players join over `WebSocketMultiplayerPeer`
+with the server accepting connections (§6.2); the control channel is the
+server connecting out.
 
 - **The manager chooses the URL:** it puts its own UUID for the game in the
   path (`ws://HOST/game-server/<uuid>`), so it can tell which server a
@@ -282,8 +302,8 @@ connecting out.
   authenticated by TLS: `wss://` wherever the manager isn't on loopback or the
   container network, plain `ws://` only on a trusted one, as for the game
   transport (§6.2). Without a shared secret there is no authentication.
-- If the first connection fails, the server exits with an error code: a
-  server nobody can control or stop must not run.
+- If the first connection fails, the server fails (§3): a server nobody can
+  control or stop must not run.
 - It stays alive through proxies by `WebSocketPeer`'s own heartbeat
   (interval in `Config`), which any WebSocket library answers: the manager
   needs no latency figure for this channel, so its own ping would only add a
@@ -304,36 +324,43 @@ One JSON object per message, easy to read back in a statically typed language:
 - Server → manager, every event:
   `{"event": NAME, "timestamp": UNIX_SECONDS, "data": {...}}`. `data`'s shape
   depends on `event` alone.
-- Manager → server, a command: `{"command": NAME, "id": ID, "data": {...}}`,
-  answered with the event `command_result`, whose data holds that `id`,
-  whether it worked and, if not, why.
+- Manager → server, a command: `{"command": NAME, "id": ID, "data": {...}}`;
+  `id` is an integer (64-bit, signed) the manager chooses as it likes, echoed
+  back as it came: the server only uses it to pair a `command_result` with its
+  command. It is answered with the event `command_result`, whose data holds
+  that `id`, whether it worked and, if not, why.
 - Event names are snake_case, in the past tense. `timestamp` is integer Unix
   seconds (UTC).
 
 ### 7.3 Events
 
 - `server_started`, always first: the control protocol (§7.5), the version and
-  commit (`BuildInfo`), the name, the bind address, the port and `started_at`.
+  commit (`BuildInfo`), the name, `bind` (the addresses it listens on, a list
+of IP addresses), the port and `started_at`.
   The phase is `setup` from here.
 - `phase_changed` on every phase change (§5): the new phase and a full
   status (§7.4) taken at that moment, so the manager never needs a second
-  call to see the new state (it replaces a separate "game started" event).
+  call to see the new state.
 - `player_connected` (id, name, whether it is a rejoin) and
   `player_disconnected` (id and close code, §6.4), so the manager needn't poll
   `status` to follow who is in.
-- `connection_refused`: the close code, the reason, and the name given, if
-  any; never the ticket.
+- `connection_refused`: the close code, the reason, and the name as the join
+  request gave it (possibly empty); never the ticket.
 - `command_result`: the answer to every command (§7.4), once each: the
-  command's `id`, whether it worked, why not (null when it did), and its
-  result (`status`'s snapshot; null for a command without one). A `stop`
-  is answered before the `server_stopped` it leads to.
+  command's `id`, `error` (an object with the reason; null when it worked) and
+  `status` (the snapshot, for the `status` command only; null otherwise). A
+  `stop` is answered before the `server_stopped` it leads to.
 - `game_ended` whenever a started game ends, whatever the reason: the outcome
-  (`lost`, `stopped`, `idle`) and the full statistics, the same numbers every
-  player's statistics screen gets (docs/statistics-design.md), so the manager
-  always has them at once without asking; and `game_id`. Never from the lobby.
-- `server_stopped`, always last: why (`game_over`, `idle`, `stopped`,
-  `error`), the save, where there is one, and `game_id` (null if no game
-  started).
+  (`lost`, `stopped`, `idle`), `game_id` and the statistics, so the manager
+  has them at once without asking. Never from the lobby. For now the
+  statistics are the samples over time, the part of the statistics that is
+  already typed (`StatsSample`, one typed property per series, which
+  `StatsSample.keys()` names; docs/statistics-design.md): the sample times,
+  and per village (the index of `status`'s `game.villages`) one list of values
+  per series. Every ending takes the final sample first, as a lost game does.
+- `server_stopped`, always last: why (`game_over`, `idle`, `stopped`),
+  `save` (an object with its path; null without one) and `game` (an
+  object with `game_id`; null if no game started).
 
 ### 7.4 Commands
 
@@ -342,32 +369,64 @@ One JSON object per message, easy to read back in a statically typed language:
   small, and two calls could disagree (a village falling between them). A
   part that gets big or expensive becomes its own command later; adding one
   breaks nothing.
-- `stop`: in the lobby the server simply quits; in a game it ends as an idle
-  server does (§5.3), with reason `stopped`.
+- `stop`: the server ends at once from any phase (§5), with reason
+  `stopped`; in a game, as an idle server does (§5.3).
 
-What `status` holds: the phase, the name, the port, the control protocol, the
-version and commit, `started_at`, `game_id` (null in the lobby), a game seed
-(0 until there is such a thing) and the map seed (null for a map without one),
-the wave, paused, the speed, and the number of enemies alive on the whole map;
-then two lists, since villages and players aren't one to one (an unplayed
-village on a map file, a dropped player still owning one, players in the lobby
-before there are villages):
+What `status` holds: the phase, the name, `bind`, the port, the control
+protocol, the version and commit, `started_at`, and two parts, since villages
+and players aren't one to one (an unplayed village on a map file, a dropped
+player still owning one, players in the lobby before there are villages):
 
-- **players**: id, name, online, village (null before the start), operator,
-  `last_command` (seconds since their last command, null before the first),
-  `latency` (the mean of the last round trips, §6.3; null before the first
-  pong);
-- **villages** (null before the map exists): index, name, the player's id
-  (null if unplayed), alive, `hero` (an object with xp, hp, max_hp and level,
-  or null), gold, food, materials (named as the economy names them),
-  `army_count` (all military units), `town_hall_hp` (null without a hall) and
+- **players**: id, name, online, operator, `last_command` (seconds since
+  their last command, or since they last connected if that was later: a
+  rejoin starts it again) and `latency` (§6.3: `min`, `max` and `avg` in
+  milliseconds; null before the first pong);
+- **game** (null until the game exists): `game_id`, `game_time` (game seconds
+  since the start, `Game.clock`: faster at a higher speed, standing while
+  paused; the statistics' sample times count at the same rate), the wave, the
+  speed (a `Game.SPEEDS` value, 0 while paused), the number of enemies alive
+  on the whole map, `generator` (`map_type` and seed; null for a map file) and
+  **villages**: index, name, `player` (an object with the player's id; null if
+  unplayed), alive, `hero` (xp, hp, max_hp and level; null without one), gold,
+  food, materials (named as the economy names them), `army_count` (all
+  military units), `town_hall` (level, hp and max_hp; null without a hall) and
   `huts` (intact huts).
+
+A player's village is found through `villages[].player`, so a player names
+none of their own.
 
 ### 7.5 One declaration
 
 Every event and command and its `data` fields are declared in one script under
-`scripts/net/`, whose header is the reference for the manager's side. Nothing
-else (this doc, a test, the manager's code) is the source of truth for them.
+`scripts/net/`. Nothing else (this doc, a test, the manager's code) is the
+source of truth for them; the manager's side reads them from the schema
+exported from it (below).
+
+- **Enums, not strings:** the events are one GDScript enum, the commands
+  another; a message's name on the wire is its enum key in snake_case
+  (`PLAYER_CONNECTED` → `player_connected`). The game sends an event and
+  dispatches a command by its enum value; a command name that matches no
+  value gets a failed `command_result`.
+- **A message is a typed class:** each event and command is one class in the
+  declaration script, whose typed properties are its `data` object's fields;
+  nested objects and lists of them are classes too, shared parts declared once
+  (`latency`, the `{game_id}` object). Serialising, checking and the schema
+  all walk those properties, so the types are written once. The rules a type
+  can't say (length, pattern, range) are added per class, each read from the
+  code that enforces it in the game (`Config`, `Net`, `Settings`), never
+  written a second time. The values of a string enum come from a GDScript enum
+  (the phases, the close codes). The statistics in `game_ended` are typed too,
+  never an opaque object.
+- **Only objects are nullable,** never a number or a string: a value that may
+  be missing is an object (`latency`, `town_hall`, `game`) or null. A
+  class-typed property keeps its type in GDScript and is an `Option` of a
+  struct on the manager's side; a nullable number would be neither.
+- **Checked on the way out:** in a debug build every message the server sends
+  is checked against the declaration, so a bot catches one that doesn't match.
+- **Exported, committed:** a tool writes the declaration as JSON Schema to
+  `docs/control-protocol.json`, which is committed, so the manager's repo can
+  take it for any release without running Godot and generate its types from
+  it. A bot fails when the committed file differs from a fresh export.
 
 The same script holds the **control protocol**, an integer raised on every
 change to its events, commands or their fields, additions included, so a
@@ -375,6 +434,10 @@ manager knows a server's exact messages from one number. It is separate from
 the game's version, which changes with every release, and from `Net.PROTOCOL`,
 which is between host and clients: the manager runs servers of several game
 versions at once (a rollout) and needs to know only what each one says to it.
+
+Every release that changes the control protocol is a major or minor release,
+never a patch release, so a manager can tell from the version alone that a
+release may speak differently to it.
 
 ### 7.6 stdout
 
@@ -396,7 +459,7 @@ the server's disk. A resumed game is the same game for the manager: its UUID
 covers every **server run** (one process) of one `game_id`, so a resume
 starts a new run under the same UUID.
 
-## 8. Authentication (later)
+## 8. Authentication
 
 The **shared secret** is a secret only the manager and one server know: the
 manager makes one per server. Without it, no authentication is used. It is
@@ -409,14 +472,14 @@ machine (`ps`) and container inspection can read it. That is accepted: a
 server runs on a machine and in containers its operator controls, and one
 secret per server keeps a leak to one game.
 
-**Why tickets.** A single token every player of a game presents would be the
-simplest scheme, but it says nothing about *who* someone is (rejoining goes
-by player id, so any holder could take over an offline player's village) and
-can't be withdrawn from one player. So the plan is **signed per-player
-tickets**: the manager gives each player a ticket (player id, game, expiry,
-an HMAC made with the shared secret, which Godot's `HMACContext` can check);
-the server checks it without asking the manager; the ticket's player id
-becomes the rejoin key.
+**Tickets (later).** **Why tickets.** A single token every player of a game
+presents would be the simplest scheme, but it says nothing about *who* someone
+is (rejoining goes by player id, so any holder could take over an offline
+player's village) and can't be withdrawn from one player. So the plan is
+**signed per-player tickets**: the manager gives each player a ticket (player
+id, game, expiry, an HMAC made with the shared secret, which Godot's
+`HMACContext` can check); the server checks it without asking the manager; the
+ticket's player id becomes the rejoin key.
 
 - **One-time and short-lived.** The server remembers used tickets until they
   expire, so a leaked or captured ticket can't be used twice; a rejoin takes a
@@ -469,6 +532,9 @@ join. They check:
 
 ## 10. Later
 
+- The rest of the statistics in `game_ended` (counters, awards): first the
+  statistics need one declared list of what they count; today the counter
+  keys are strings built where they are counted.
 - Operators assigned by the start-up instead of every player.
 - Signed player tickets (§8).
 - Lobbies served apart from the game server (§6.2).
