@@ -392,6 +392,9 @@ instead of list positions, so reordering never breaks a link), `kind`,
 - A ruin's `building` says what it was and becomes again when restored
   (tower or barracks); the editor sets it by the size placed.
 - Lairs and mines store a `front`: the road tile their door joins.
+- A lair stores its `art`: its theme's id (`data/lair_themes/`), with `_big` for the theme's
+  larger size. The reader turns it into theme and size (the file's `size`, refused if the theme
+  doesn't come in it) and the writer back into the art for that size (`LairThemeData.art_of`).
 
 In format 9 (docs/map-model-design.md §15.1) an object has `position` (its
 top-left tile) instead of `tile`, and **every field is required**; the
@@ -405,7 +408,7 @@ kind comes in: §15.1), then its kind's fields:
 | `camp` | `tier` (1 to 3), `guards` (a treasure's id, or `null`), `monsters` (enemy ids) |
 | `unlock` | `site` (a `data/unlock_sites/` id), `unlocks`, `wave` |
 | `ruin` | `building` (what it becomes again; its size is the building's) |
-| `lair` | `art` (a lair art), `front` |
+| `lair` | `theme` (a `data/lair_themes/` id, coming in the object's `size`), `front` |
 | `mine` | `front` |
 
 The throne hall and the abbey of the campaign are written as treasures of 3x3
@@ -597,7 +600,8 @@ reading so older files still read.
 - Slices are recomputed by steps to the nearest village, not walking distance.
 - *Regenerate parts* (objects, roads, "fill the rest") isn't built.
 - Treasures carry their `reward` in the file (the draft forgot it).
-- Lairs can be the 2x2 `_big` arts; objects are 1x1 or 2x2 in the editor.
+- A lair is any theme in a size it comes in (the inspector lists only those; the hollow tree is
+  2x2 only); objects are 1x1 or 2x2 in the editor.
 - For the checks, only walls, wall towers and lairs block walking (as in the
   game: huts, gates, treasures and camps don't).
 - Problems name villages from 1 (as the editor shows them), slices from 0

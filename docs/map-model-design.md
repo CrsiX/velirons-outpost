@@ -974,6 +974,10 @@ treasures holding an item. The frozen warrior counts and pays the same. A smuggl
 The monster kinds of each theme stay as they are; the ice cave sends and is guarded by the
 cave's.
 
+A theme comes in the sizes its data lists (`LairThemeData.sizes`; the hollow tree only 2x2), each
+drawn with its own art (`LairThemeData.art_of`); a lair object names its theme and size, never an
+art.
+
 ### 14.4 Mines, ruined towers, unlock sites, camps
 
 - **Mines** only at the outer foot of mountains (+2), never at mesas, on every map type. The
@@ -1084,9 +1088,10 @@ and the scenario docs are updated when this is built.
 - `objects`: a top-level list, as today plus the new kinds, with `position` instead of `tile`.
   Every field of an object is required (docs/map-editor-design.md §6.2 lists them by kind). Ids
   are whole numbers of 1 or more. A `size` must be one the kind comes in: a camp, an unlock site
-  and a mine are one tile, a ruin is its building's size; treasures and lairs are 1 to 3 for
-  now. A camp's `guards` is the id of the treasure it guards, or `null` for none; no treasure
-  is guarded by two camps.
+  and a mine are one tile, a ruin is its building's size, a lair one its theme comes in
+  (`LairThemeData.sizes`); treasures are 1 to 3 for now. A lair names its `theme` (a
+  `data/lair_themes/` id), never an art; its art follows from theme and size. A camp's `guards`
+  is the id of the treasure it guards, or `null` for none; no treasure is guarded by two camps.
   It holds every object still on the map: a looted treasure and a restored ruin (now a building
   of its village) are gone from it; a cleared camp, a lair (asleep or awake), a claimed mine and
   a used unlock site stay. Their state (guards and their items, a lair's sleep, a mine's owner,

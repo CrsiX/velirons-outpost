@@ -296,14 +296,12 @@ so is a file whose header length runs past its end or whose body claims more tha
 unpacked: both lengths are read from the file, so they are checked before anything that size
 is made, and a damaged file fails as broken instead of asking for gigabytes. The packed map
 inside a body (the map model's layers and lists), which the co-op host also sends to clients,
-is bounded the same way and refused when a part is missing or of the wrong type, its size is
-past the largest map, a layer is not of the map's size or a kind is past its table
-(`MapData.from_bytes` gives null): a body whose map doesn't unpack is a broken file, and a
-client whose map from the host arrives broken leaves the session rather than make up a map of
-its own. What it holds is checked as well, so a broken one is refused with an error naming
-the part, never a script error: every key there and of its type (a list holding its own type
-of elements), a size of `Config.MAP_SIZES`, every layer of the map's size, a kind layer's
-values in its table and a ground on every tile. `FORMAT` goes up
+is bounded the same way and refused, with one error naming the part and never a script
+error, when a part is missing or of the wrong type (a list holding other elements), its size
+is no map's (`Config.MAP_SIZES`), a layer is not of the map's size, a kind is past its table
+or a tile has no ground (`MapData.from_bytes` gives null): a body whose map doesn't unpack is
+a broken file, and a client whose map from the host arrives broken leaves the session rather
+than make up a map of its own. `FORMAT` goes up
 whenever the body's layout changes; old saves are then listed but refused. A migration layer
 would cost more than losing old saves is worth (§2). Balance numbers in `Config` are not part
 of the format: a save plays on with the new numbers (a unit's HP is clamped to its new

@@ -198,8 +198,9 @@ order of work, how each step is run, and the decisions on what the spec leaves o
 1. One implementer subagent per step, small tasks.
 2. A reviewer subagent goes over the step's diff; a new fixer subagent fixes what it found; the
    reviewer looks again. Repeat until the reviewer finds nothing major.
-3. Then lint is clean and **every bot passes** (`tests/run_all.sh`, one bot at a time), before
-   the next step starts.
+3. Then lint is clean and the bots pass before the next step starts: the step's affected bots
+   every step, and **every bot** (`tests/run_all.sh`, one bot at a time) every other step (3b2
+   ran only its affected bots, so 3b3 runs the full gate).
 4. Changes to `.claude/rules/` need the user's approval: subagents propose them, never write
    them. Docs may be updated for implementation details, never for design choices.
 5. Anything open (a design question, a conflict with the spec, a failing baseline): stop and
@@ -329,7 +330,10 @@ Working notes for each step:
   then, so a broken file shows its format errors), every rule but
   `MapModelChecks.REPORTED_ONLY` (object placement); it derives what `from_bytes` derives
   (`derive_crossings`, `MapData.derive_villages`, `derive_object_slices`). Format 8 keeps its own
-  refusal of a second village piece on a tile until 3c loads it through `MapModelChecks`.
+  refusal of a second village piece on a tile until 3c loads it through `MapModelChecks`. A lair
+  is `theme` and `size` in memory; format 8 reads its old `art` into them (`_big` stripped, the
+  file's size kept even where the art was the other size's) and writes the art back
+  (`LairThemeData.art_of`).
 
 ## Steps
 
@@ -445,8 +449,9 @@ Last steps
 
 ## Where the work stands
 
-Next step: **3b2** (a lair's size in the data, not in its art's name). Start it only when the
-user says to go on.
+Next step: **3b3** (the lair arts named by their size). Start it only when the user says to go
+on. `ui/library/library.gd` names the `lair_cave` art for the library's lair entry: it is renamed
+with the art files.
 
 Open, for later: the throne hall (capital) and the abbey (drowned_abbey) are campaign
 treasures of 3x3 and 2x2, but conceptually not treasures; a treasure's size stays 1 to 3 in
@@ -540,3 +545,9 @@ places it.
   8 reads an unguarded camp's `0` as none; `tests/map_v9_reading.gd` (round trips, tolerance,
   refusals, fords). The format's text limits are `MapJson`'s (`NAME_MAX`, ...), not Config's;
   a map type must be a known one in both formats and in the editor.
+- 3b2 A lair's size in the data: `LairThemeData.sizes`, `art_of` (the smallest size the plain
+  art, a larger one `_big`) and `size_refusal`; lair objects hold `theme` and `size`, no `art`
+  (memory, packed map, v9's `theme`); format 8 reads and writes the old art
+  (`MapJson.OLD_LAIR_FIELDS`); the readers, the editor and `tools/make_scenario_map` refuse a
+  size the theme doesn't list; the generator's sizes from the data; `SaveGame.FORMAT` 16,
+  `Net.PROTOCOL` 8; title maps rebaked.
