@@ -1,13 +1,17 @@
 class_name LairThemeData
 extends Resource
 ## One monster lair theme (docs/world-objects-design.md §9.6; MonsterLair): its
-## look's name, the kinds it sends and its guards. The id is the lair's art
-## without "_big" (lair_cave); Config.LAIRS picks one by zone. Values in
+## look's name, the sizes it comes in, the kinds it sends and its guards. A lair
+## object names its theme by id (lair_cave) and has a size; its art comes from
+## both (art_of). Config.LAIRS picks a theme by zone. Values in
 ## data/lair_themes/<id>.tres: the numbers of every table are in data/, single
 ## tunable values in config.gd. Never written at runtime.
 
 ## What the player calls it ("hollow tree"), lower case.
 @export var display_name := ""
+## The footprint sides it comes in (1: 1x1, 2: 2x2), each with its own art
+## (art_of); a lair of another size is refused.
+@export var sizes: Array[int] = []
 ## The enemy kinds it sends with a wave (those whose wave has come; goblins
 ## otherwise).
 @export var kinds: Array[StringName] = []
@@ -42,3 +46,22 @@ static func exists(id: StringName) -> bool:
 ## Every theme's id, in order.
 static func ids() -> Array[StringName]:
 	return table().ids()
+
+
+## The art a lair of theme `theme`, `size` tiles wide, is drawn with; "" if
+## there is no such theme or it doesn't come in that size. Its smallest size
+## has the theme's own id as its art (lair_cave, the hollow tree's 2x2
+## lair_tree), a larger one the id with "_big" (lair_cave_big).
+static func art_of(theme: StringName, size: int) -> String:
+	var t := find(theme)
+	if t == null or not t.sizes.has(size):
+		return ""
+	return String(theme) if size == t.sizes.min() else String(theme) + "_big"
+
+
+## Why a lair of this theme can't be `size` tiles wide ("no cave is 3 tiles
+## wide"), "" if it comes in that size.
+func size_refusal(size: int) -> String:
+	if sizes.has(size):
+		return ""
+	return "no %s is %d tile%s wide" % [display_name, size, "" if size == 1 else "s"]

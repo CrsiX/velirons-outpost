@@ -29,8 +29,9 @@ var stays_cleared := false
 var _glow: Polygon2D = null
 
 
+## Its theme's art at its size (LairThemeData.art_of).
 func art() -> String:
-	return data["art"]
+	return LairThemeData.art_of(StringName(str(data["theme"])), int(data["size"]))
 
 
 func display_name() -> String:
@@ -54,9 +55,9 @@ func attackable() -> bool:
 	return awake and not cleared
 
 
-## Its theme (data/lair_themes/, by its art): name, kinds it sends, guards.
+## Its theme (data/lair_themes/): name, kinds it sends, guards.
 func theme() -> LairThemeData:
-	return LairThemeData.find(StringName(str(data["art"]).trim_suffix("_big")))
+	return LairThemeData.find(StringName(str(data["theme"])))
 
 
 ## Where its enemies come out: the road at its door.

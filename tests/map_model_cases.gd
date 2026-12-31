@@ -668,8 +668,10 @@ static func _lair(m: MapData, t: Vector2i) -> Dictionary:
 	for tile in MapData.footprint(t, 2):
 		if m.in_bounds(tile) and not place.grounds.is_empty():
 			_put_ground(m, tile, place.grounds[0])
-	var art := String(theme) + "_big"
-	return {"id": 1, "kind": String(MapJson.LAIR), "art": art, "position": t, "size": 2, "front": t + Vector2i.UP}
+	return {
+		"id": 1, "kind": String(MapJson.LAIR), "theme": String(theme), "position": t, "size": 2,
+		"front": t + Vector2i.UP,
+	}
 
 
 ## A cave lair on `t` (a theme near a mountain's foot), with a mountain on
@@ -682,7 +684,10 @@ static func _cave(m: MapData, t: Vector2i, mountain: Vector2i) -> Dictionary:
 			theme = id
 			break
 	_put_level(m, mountain, 2)
-	return {"id": 1, "kind": String(MapJson.LAIR), "art": String(theme), "position": t, "size": 1, "front": t + Vector2i.LEFT}
+	return {
+		"id": 1, "kind": String(MapJson.LAIR), "theme": String(theme), "position": t, "size": 1,
+		"front": t + Vector2i.LEFT,
+	}
 
 
 ## A treasure near woods on `t`, with a grown tree on `tree` beside it.

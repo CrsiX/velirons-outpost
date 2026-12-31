@@ -6,7 +6,8 @@ extends RefCounted
 ## is kept fair is the treasure count and tiers per slice. Every object stands
 ## on land reachable from its slice's village. Entries of MapData.objects:
 ##   {"kind": "treasure" | "camp" | "unlock" | "ruin" | "lair" | "mine",
-##    "art", "position" (the top-left tile), "size", "slice", ...kind-specific fields}
+##    "art" (a lair: "theme", its art LairThemeData.art_of), "position" (the
+##    top-left tile), "size", "slice", ...kind-specific fields}
 
 var c: GenContext
 var m: LegacyMap
@@ -322,21 +323,26 @@ func _lairs() -> void:
 		for k in c.count_in(Config.LAIRS_PER_SLICE, c.area_scale):
 			var found := false
 			for tries in 60:
-				var t := _sample(s, Vector2(Config.LAIR_DISTANCE, Config.LAIR_DISTANCE + 25.0), func(p: Vector2i) -> bool: return _lair_art(p) != "", 20)
+				var dist := Vector2(Config.LAIR_DISTANCE, Config.LAIR_DISTANCE + 25.0)
+				var t := _sample(s, dist, func(p: Vector2i) -> bool: return _lair_theme(p) != "", 20)
 				if t.x < 0:
 					continue
-				var art := _lair_art(t)
-				var size := 2 if art == "lair_tree" or c.rng.randf() < 0.5 else 1
+				var theme := _lair_theme(t)
+				# A theme's one size, else its largest or smallest at even odds; the smallest where the other
+				# doesn't fit.
+				var sizes := LairThemeData.find(StringName(theme)).sizes
+				var smallest: int = sizes.min()
+				var size := smallest
+				if sizes.size() > 1 and c.rng.randf() < 0.5:
+					size = sizes.max()
 				if not _free(t, size, vi):
-					size = 1
-					if art == "lair_tree" or not _free(t, 1, vi):
+					if size == smallest or not _free(t, smallest, vi):
 						continue
+					size = smallest
 				var front := _lair_road(t, size, vi)
 				if front.x < 0:
 					continue
-				if size == 2 and art != "lair_tree":
-					art += "_big"
-				_add({"kind": "lair", "art": art, "position": t, "size": size, "slice": s, "front": front})
+				_add({"kind": "lair", "theme": theme, "position": t, "size": size, "slice": s, "front": front})
 				found = true
 				break
 			if not found:
@@ -376,8 +382,8 @@ func _lair_road(t: Vector2i, size: int, vi: int) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## The lair art that fits the surroundings of `t` ("" if none).
-func _lair_art(t: Vector2i) -> String:
+## The lair theme that fits the surroundings of `t` ("" if none).
+func _lair_theme(t: Vector2i) -> String:
 	for nb in MapData.neighbors4(t):
 		if m.is_mountain(nb) and not GenRelief._volcano_tile(c, nb):
 			return Config.LAIRS["mountain"]

@@ -288,11 +288,12 @@ func _object_info(i: int) -> void:
 			_choices(sites, o["site"], func(v: Variant) -> void: set_field.call("site", v), 1)
 			_spin_row("Awakens at wave", 1, 200, int(o.get("wave", 1)), func(v: float) -> void: set_field.call("wave", int(v)), false)
 		MapJson.LAIR:
-			var arts := []
-			for a in ArtManifest.SPRITES:
-				if str(a).begins_with("lair_"):
-					arts.append([a, str(a).trim_prefix("lair_").replace("_", " ")])
-			_choices(arts, o["art"], func(v: Variant) -> void: set_field.call("art", v))
+			var themes := []
+			for k in LairThemeData.ids():
+				var th := LairThemeData.find(k)
+				if th.sizes.has(int(o["size"])):
+					themes.append([String(k), th.display_name])
+			_choices(themes, o["theme"], func(v: Variant) -> void: set_field.call("theme", v))
 		MapJson.RUIN:
 			var bk := str(o.get("building", "watchtower"))
 			selection.add_child(make_label("A ruined %s: restored, it becomes one again (placed as 1x1: a watchtower, 2x2: barracks)" % BuildingData.find(StringName(bk)).display_name.to_lower(), &"EditorSmallLabel"))

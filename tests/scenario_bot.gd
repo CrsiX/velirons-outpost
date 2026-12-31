@@ -1977,7 +1977,9 @@ func _scenario_8() -> void:
 	check(not game.available("archer") and not cmd("recruit_unit", {"kind": "archer"})["ok"], "nobody can be recruited")
 	check(game.is_unlocked("apprentice") and game.is_unlocked("summoner") and game.is_unlocked("acolyte"), "the band's kinds are unlocked")
 	var crypts := sc.lairs()
-	check(crypts.size() == 3 and crypts.all(func(o: Node) -> bool: return str((o as MonsterLair).data["art"]).begins_with("lair_crypt") and not (o as MonsterLair).awake), "three crypts, asleep")
+	var asleep := crypts.all(func(o: Node) -> bool:
+		return (o as MonsterLair).data["theme"] == "lair_crypt" and not (o as MonsterLair).awake)
+	check(crypts.size() == 3 and asleep, "three crypts, asleep")
 	check(crypts.all(func(o: Node) -> bool: return game.map.road_at((o as MonsterLair).door())), "their doors on the roads")
 	check([1, 4, 7] == crypts.map(func(o: Node) -> int: return (o as MonsterLair).wake_wave), "they wake at waves 1, 4 and 7")
 	var camps: Array = sc.spec._legion_camps(sc)

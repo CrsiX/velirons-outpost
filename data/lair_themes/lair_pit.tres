@@ -10,6 +10,7 @@ grounds = Array[StringName]([&"ash", &"cinder", &"cooled_lava"])
 [resource]
 script = ExtResource("1_0f0et")
 placement = SubResource("Resource_place")
+sizes = Array[int]([1, 2])
 display_name = "smoking pit"
 kinds = Array[StringName]([&"orc", &"gargoyle"])
 guards = Array[StringName]([&"orc", &"orc", &"goblin"])

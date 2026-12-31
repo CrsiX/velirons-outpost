@@ -10,6 +10,7 @@ grounds = Array[StringName]([&"sand", &"gravel", &"salt_flat"])
 [resource]
 script = ExtResource("1_nqwko")
 placement = SubResource("Resource_place")
+sizes = Array[int]([1, 2])
 display_name = "crypt"
 kinds = Array[StringName]([&"skeleton", &"necromancer", &"vampire"])
 guards = Array[StringName]([&"skeleton", &"skeleton", &"skeleton"])

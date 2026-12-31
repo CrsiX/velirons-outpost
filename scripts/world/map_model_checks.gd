@@ -812,7 +812,7 @@ class _Run:
 				_item_treasure(o, what)
 
 	## The placement of object `o`'s kind (ObjectPlacement): a treasure's, a
-	## lair theme's (by its art) or an unlock site's own, else its map object
+	## lair theme's or an unlock site's own, else its map object
 	## kind's (data/object_placements/); null if none.
 	func _placement(o: Dictionary) -> ObjectPlacement:
 		var kind := str(o["kind"])
@@ -820,7 +820,7 @@ class _Run:
 			var treasure := TreasureData.find(StringName(str(o.get("treasure", ""))))
 			return treasure.placement if treasure else null
 		if kind == MapJson.LAIR:
-			var theme := LairThemeData.find(StringName(str(o.get("art", "")).trim_suffix("_big")))
+			var theme := LairThemeData.find(StringName(str(o.get("theme", ""))))
 			return theme.placement if theme else null
 		if kind == MapJson.UNLOCK:
 			var site := UnlockSiteData.find(StringName(str(o.get("site", ""))))

@@ -427,8 +427,9 @@ func _test_object_placements() -> void:
 ## The treasure kinds and lair themes (docs/map-model-design.md §14.2, §14.3, §12.6): every kind the doc
 ## names loads (map files name these ids), the kinds §14.2 adds stay inactive (weight 0) while the
 ## generator doesn't place them, the item-giving ones hold one item and never a relic, only at tiers 2
-## and 3, and every kind's art exists: a treasure's id and its looted look, a lair theme's id. The ice
-## cave stays out of generation until the Frozen map type generates.
+## and 3, and every kind's art exists: a treasure's id and its looted look, a lair theme's at every size it
+## lists (and no lair art at a size no theme lists). The ice cave stays out of generation until the
+## Frozen map type generates.
 func _test_treasure_and_lair_kinds() -> void:
 	var old: Array[StringName] = [&"chest", &"ruins", &"shrine", &"standing_stones", &"shipwreck", &"dragon_bones"]
 	var added: Array[StringName] = [
@@ -463,9 +464,17 @@ func _test_treasure_and_lair_kinds() -> void:
 	]
 	for id in themes:
 		check(LairThemeData.exists(id), "lair theme %s (§14.3, §12.6) is in data/lair_themes/" % id)
+	var lair_arts: Array[String] = []
 	for id in LairThemeData.ids():
-		var arts: Array[String] = [String(id)]
-		check(_arts_exist(arts), "lair theme %s: its art exists" % id)
+		var arts: Array[String] = []
+		for size in LairThemeData.find(id).sizes:
+			arts.append(LairThemeData.art_of(id, size))
+		check(_arts_exist(arts), "lair theme %s: comes in a size, and has its art at every size it lists %s"
+				% [id, str(arts)])
+		lair_arts.append_array(arts)
+	var unlisted: Array = ArtManifest.SPRITES.keys().filter(
+			func(a: String) -> bool: return a.begins_with("lair_") and not a in lair_arts)
+	check(unlisted.is_empty(), "every lair art is a theme's at a size it lists (unlisted: %s)" % str(unlisted))
 	var ice_generated := "lair_ice_cave" in Config.LAIRS.values()
 	check(not ice_generated, "the ice cave isn't generated until the Frozen map type is (Config.LAIRS)")
 

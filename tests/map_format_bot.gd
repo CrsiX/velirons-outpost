@@ -261,6 +261,11 @@ func _builtin_layers() -> void:
 				f, "; ".join(promises)])
 		if not reported.is_empty():
 			print("  REPORT %s breaks, not asserted yet: %s" % [f, "; ".join(reported)])
+		var written := MapJson.write(m)
+		var lairs_kept := _lairs_of(AtomicFile.read_text(path)) == _lairs_of(written)
+		check(lairs_kept and MapJson.write(MapJson.read(written)["map"]) == written,
+				"%s: written in format 8, its lairs as the file has them (theme and size back to their art)," % f
+				+ " and read and written again byte-identical")
 		var again: LegacyMap = MapLibrary.load_file(path)["map"]
 		check(LayerRules.layers_of(again) == LayerRules.layers_of(m), "%s: read twice, the same layers" % f)
 		var packed := MapData.from_bytes(m.to_bytes())
@@ -325,6 +330,29 @@ func _tolerant(m: LegacyMap) -> void:
 		got.meta["author"] = want.meta["author"]
 		got.meta["description"] = want.meta["description"]
 	check(got != null and differ(got, want, true) == "", "import accepts reordered lists and missing optional keys (flip, size, legend, author, description) %s" % str((r2["errors"] as Array).slice(0, 2)))
+	# A format 8 lair whose art isn't its size's (the old editor let any art be
+	# picked): its theme from the art, the file's size, written back with that
+	# size's art. Size left out is 1.
+	var odd: Dictionary = JSON.parse_string(text)
+	var odd_lairs := [["lair_cave_big", 1, [1, 1]], ["lair_cave", 2, [1, 4]], ["lair_cave_big", null, [1, 8]]]
+	for l in odd_lairs:
+		_with_lair(odd, l[0], 1 if l[1] == null else l[1], l[2])
+		if l[1] == null:
+			(odd["objects"].back() as Dictionary).erase("size")
+	var ro := MapJson.read(JSON.stringify(odd))
+	var back: Array = []
+	var arts: Array = []
+	if ro["map"] != null:
+		back = _lairs_of(MapJson.write(ro["map"])).slice(-odd_lairs.size())
+		var lairs := (ro["map"] as LegacyMap).objects.filter(func(o: Dictionary) -> bool: return o["kind"] == "lair")
+		arts = lairs.slice(-odd_lairs.size()).map(func(o: Dictionary) -> Array: return [o["theme"], o["size"]])
+	var arts_ok := arts == [["lair_cave", 1], ["lair_cave", 2], ["lair_cave", 1]]
+	var back_ok := back.map(func(l: Array) -> Array: return [int(l[1]), l[2]]) == [
+		[1, "lair_cave"], [2, "lair_cave_big"], [1, "lair_cave"],
+	]
+	check(arts_ok and back_ok, "import accepts a format 8 lair whose art isn't its size's: the art's theme at the"
+			+ " file's size, written back with that size's art %s %s %s" % [str(arts), str(back),
+			str((ro["errors"] as Array).slice(0, 2))])
 	# Origin left out: no seed (0), nothing else changes.
 	var f: Dictionary = JSON.parse_string(text)
 	f.erase("origin")
@@ -345,6 +373,9 @@ func _tolerant(m: LegacyMap) -> void:
 
 func _refusals(m: LegacyMap) -> void:
 	var text := MapJson.write(m)
+	# A lair theme and a size it doesn't list, named by an art of that theme.
+	var lair: Array = V9Reading.unlisted_lair()
+	var lair_art := LairThemeData.art_of(lair[0], LairThemeData.find(lair[0]).sizes.min())
 	var cases: Array = [
 		["not JSON at all", func(_d: Dictionary) -> String: return "this is { not json", "not valid JSON"],
 		["a list at the top", func(_d: Dictionary) -> String: return "[1, 2]", "must hold a JSON object"],
@@ -378,6 +409,13 @@ func _refusals(m: LegacyMap) -> void:
 		["an item as a relic", func(d: Dictionary) -> Variant: _treasure(d)["reward"] = {"relic": "net"}; return d, "unknown relic \"net\""],
 		["a relic as an item", func(d: Dictionary) -> Variant: _treasure(d)["reward"] = {"equipment": "hawkeye"}; return d, "unknown item \"hawkeye\""],
 		["a campaign item", func(d: Dictionary) -> Variant: _treasure(d)["reward"] = {"equipment": "first_kings_hand"}; return d, "unknown item \"first_kings_hand\""],
+		["an unknown lair art", func(d: Dictionary) -> Variant: return _with_lair(d, "lair_dragon_nest", 1),
+				"art: unknown lair art \"lair_dragon_nest\""],
+		["a lair art no theme has", func(d: Dictionary) -> Variant: return _with_lair(d, "chest", 1),
+				"art: unknown lair art \"chest\""],
+		["a lair of a size its theme doesn't list",
+				func(d: Dictionary) -> Variant: return _with_lair(d, lair_art, int(lair[1])),
+				"size: " + LairThemeData.find(lair[0]).size_refusal(lair[1])],
 	]
 	for c in cases:
 		var d: Dictionary = JSON.parse_string(text)
@@ -491,6 +529,24 @@ func _piece(d: Dictionary, kind: String) -> Dictionary:
 		if p["kind"] == kind:
 			return p
 	return {}
+
+
+## The lairs of format 8 text `text`, as written: [tile, size, art, front] each, in order.
+func _lairs_of(text: String) -> Array:
+	var objects: Array = JSON.parse_string(text)["objects"]
+	return objects.filter(func(o: Dictionary) -> bool: return o["kind"] == "lair").map(
+			func(o: Dictionary) -> Array: return [o["tile"], o["size"], o["art"], o["front"]])
+
+
+## A lair (format 8: named by its art) of `art`, `size` wide, on `tile`, its
+## door east of it.
+func _with_lair(d: Dictionary, art: String, size: int, tile := [1, 1]) -> Dictionary:
+	var top := 0
+	for o in d["objects"]:
+		top = maxi(top, int(o["id"]))
+	var front := [int(tile[0]) + size, tile[1]]
+	d["objects"].append({"id": top + 1, "kind": "lair", "tile": tile, "size": size, "art": art, "front": front})
+	return d
 
 
 ## A camp guarding treasure `guards` (default: the first treasure) with `monsters`.

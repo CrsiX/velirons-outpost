@@ -10,6 +10,7 @@ near = Array[PackedStringArray]([PackedStringArray("woods")])
 [resource]
 script = ExtResource("1_575id")
 placement = SubResource("Resource_place")
+sizes = Array[int]([2])
 display_name = "hollow tree"
 kinds = Array[StringName]([&"goblin", &"rat", &"spider_mother"])
 guards = Array[StringName]([&"goblin", &"goblin", &"goblin"])

@@ -368,8 +368,8 @@ const UNLOCK_SITE_SHARE := 0.5
 const RUINED_TOWERS := Vector2i(0, 2)  # per slice
 const RUIN_DISTANCE := Vector2(12.0, 40.0)
 const RUIN_CLAIM_TIME := 5.0
-## Monster lairs: their look by zone (1x1 or 2x2), which is also their theme
-## (data/lair_themes/<look>.tres: name, kinds it sends, guards).
+## Monster lairs: their theme by zone (data/lair_themes/<id>.tres: name, sizes,
+## kinds it sends, guards).
 const LAIRS: Dictionary[String, String] = {"mountain": "lair_cave", "pine": "lair_tree", "swamp": "lair_ruin", "ash": "lair_pit", "steppe": "lair_crypt"}
 const LAIRS_PER_SLICE := Vector2i(0, 2)
 const LAIR_DISTANCE := 25.0
@@ -953,7 +953,7 @@ const EDITOR_NEW_SEED_MAX := 1_000_000
 ## A new object's fields (EditorTools.add_object) until they are changed: a
 ## treasure's kind (data/treasures/), tier and reward (MapJson.REWARD_KEYS),
 ## an unlock site's kind (data/unlock_sites/) and a lair's theme
-## (data/lair_themes/; a 2x2 lair has its "_big" art).
+## (data/lair_themes/; it must come in the size placed).
 const EDITOR_NEW_TREASURE := &"chest"
 const EDITOR_NEW_TREASURE_TIER := 1
 const EDITOR_NEW_TREASURE_REWARD := {"gold": 50}

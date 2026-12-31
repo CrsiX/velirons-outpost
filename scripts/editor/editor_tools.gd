@@ -466,13 +466,16 @@ static func add_object(m: LegacyMap, kind: String, t: Vector2i, size: int = 1) -
 			var sd := UnlockSiteData.find(Config.EDITOR_NEW_UNLOCK_SITE)
 			o.merge({"site": String(Config.EDITOR_NEW_UNLOCK_SITE), "unlocks": String(sd.unlocks), "wave": sd.wave})
 		MapJson.LAIR:
-			o["art"] = String(Config.EDITOR_NEW_LAIR) + ("" if size == 1 else "_big")
+			var why := LairThemeData.find(Config.EDITOR_NEW_LAIR).size_refusal(size)
+			if why != "":
+				return why.left(1).to_upper() + why.substr(1)
+			o["theme"] = String(Config.EDITOR_NEW_LAIR)
 			o["front"] = _front(m, t, size)
 		MapJson.MINE:
 			o["front"] = _front(m, t, size)
 		MapJson.RUIN:
 			o["building"] = MapJson.ruin_building(size)
-	if not o.has("art"):
+	if kind != MapJson.LAIR:
 		o["art"] = MapJson.object_art(o)
 	m.objects.append(o)
 	return m.objects.size() - 1
@@ -518,7 +521,8 @@ static func delete_object(m: LegacyMap, i: int) -> Array[Vector2i]:
 	return out
 
 
-## Changes field `key` of object `i` to `value` (keeps the art and the camp link right).
+## Changes field `key` of object `i` to `value` (keeps the art and the camp
+## link right; a lair has no art of its own, MapJson.object_art).
 static func set_object_field(m: LegacyMap, i: int, key: String, value: Variant) -> void:
 	var o := m.objects[i]
 	if key == "guards":

@@ -862,13 +862,13 @@ func _test_vampire() -> void:
 
 # --- monster lairs -------------------------------------------------------------------------------
 
-## A lair of `art` beside the road tile `door`, found by us.
-func _make_lair(art: String, door: Vector2i) -> MonsterLair:
+## A 1x1 lair of theme `theme` beside the road tile `door`, found by us.
+func _make_lair(theme: String, door: Vector2i) -> MonsterLair:
 	var t := Vector2i(-1, -1)
 	for n in MapData.neighbors4(door):
 		if t.x < 0 and game.map.in_bounds(n) and not game.map.road_at(n) and not game.map.in_village(n) and not game.map.buildings.has(n) and game.world.pathing.is_walkable(n):
 			t = n
-	var d := {"kind": "lair", "art": art, "position": t, "size": 1, "slice": 0, "front": door}
+	var d := {"kind": "lair", "theme": theme, "position": t, "size": 1, "slice": 0, "front": door}
 	game.map.objects.append(d)
 	var o := game.world._add_map_object(game.map.objects.size() - 1, d) as MonsterLair
 	o.on_found(game.player_village.id, true)

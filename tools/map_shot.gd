@@ -168,7 +168,7 @@ func _render(m: MapData) -> void:
 					objs.append([look.position.y + 0.02, "volcano_smoke", smoke, false])
 	for o in m.objects:
 		var pos := Iso.to_world(MapData.object_centre(o))
-		objs.append([pos.y, o["art"], pos, false])
+		objs.append([pos.y, o.get("art", MapJson.object_art(o)), pos, false])
 	for piece in m.all_buildings():
 		var kind: String = piece["kind"]
 		var side := MapData.piece_size(kind)

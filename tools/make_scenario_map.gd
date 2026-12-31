@@ -17,9 +17,10 @@ extends Node
 ## from ("north", "south", "west", "east"), "at": road tiles from the gate,
 ## "building": "watchtower" or "barracks"}. "add_sites": unit-unlock sites placed
 ## the same way, {"edge", "at", "site": a data/unlock_sites/ id}.
-## "add_lairs": monster lairs by a road, {"edge", "at", "art": a lair art},
-## their door on the road. "add_camps": a treasure by a road with a camp
-## beside it, {"edge", "at", "treasure", "reward", "monsters": [kinds]}.
+## "add_lairs": monster lairs by a road, {"edge", "at", "theme": a
+## data/lair_themes/ id, "size": one it comes in}, their door on the road.
+## "add_camps": a treasure by a road with a camp beside it, {"edge", "at",
+## "treasure", "reward", "monsters": [kinds]}.
 ## "island": a road's stretch turned into an island in a lake ("abbey"),
 ## {"edge", "at": its middle, road tiles from the gate, "land": its radius,
 ## "water": the lake's, "treasure", "monsters": the camp beside it}: the road
@@ -69,7 +70,11 @@ const MAPS := {
 	8: {"map_type": "volcanic", "seed": 808, "name": "The Pale Court",
 		"description": "Scenario 8: a camp in the burned capital's outskirts. Three crypts lie under the old court, and the Legion holds its gates.",
 		"drop": ["unlock", "lair", "camp"], "ruins": 0,
-		"add_lairs": [{"edge": "north", "at": 11, "art": "lair_crypt"}, {"edge": "south", "at": 17, "art": "lair_crypt_big"}, {"edge": "west", "at": 24, "art": "lair_crypt_big"}],
+		"add_lairs": [
+			{"edge": "north", "at": 11, "theme": "lair_crypt", "size": 1},
+			{"edge": "south", "at": 17, "theme": "lair_crypt", "size": 2},
+			{"edge": "west", "at": 24, "theme": "lair_crypt", "size": 2},
+		],
 		"add_camps": [{"edge": "west", "at": 12, "treasure": "chest", "reward": {"gold": 140}, "monsters": ["legion_footman", "legion_footman", "legion_archer", "legion_banner"]},
 			{"edge": "south", "at": 28, "treasure": "chest", "reward": {"gold": 180, "materials": 60}, "monsters": ["legion_footman", "legion_guard", "legion_archer", "legion_archer", "legion_banner"]}]},
 	9: {"abbey": {"seed": 937167274}, "name": "The Drowned Abbey",
@@ -325,11 +330,17 @@ func _add_site(m: LegacyMap, si: Dictionary) -> String:
 
 ## A monster lair by a road, its door on the road. "" or why not.
 func _add_lair(m: LegacyMap, la: Dictionary) -> String:
-	var art := str(la["art"])
-	var res = _add_by_road(m, la, "lair", 2 if art.ends_with("_big") else 1, true)
+	var theme := LairThemeData.find(StringName(str(la["theme"])))
+	if theme == null:
+		return "no lair theme \"%s\"" % str(la["theme"])
+	var size := int(la["size"])
+	var why := theme.size_refusal(size)
+	if why != "":
+		return why
+	var res = _add_by_road(m, la, "lair", size, true)
 	if res is String:
 		return res
-	m.objects[res]["art"] = art
+	m.objects[res]["theme"] = str(la["theme"])
 	return ""
 
 

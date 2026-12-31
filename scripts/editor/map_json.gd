@@ -119,9 +119,12 @@ const OBJECT_FIELDS := {
 	CAMP: {"fields": ["tier", "guards", "monsters"], "required": ["tier", "guards"]},
 	UNLOCK: {"fields": ["site", "unlocks", "wave"], "required": ["site"]},
 	RUIN: {"fields": ["building"], "required": []},
-	LAIR: {"fields": ["art", "front"], "required": ["art", "front"]},
+	LAIR: {"fields": ["theme", "front"], "required": ["theme", "front"]},
 	MINE: {"fields": ["front"], "required": ["front"]},
 }
+## Format 8's lair names its art (LairThemeData.art_of of its theme and size)
+## instead of its theme.
+const OLD_LAIR_FIELDS := {"fields": ["art", "front"], "required": ["art", "front"]}
 
 ## What a ruin ("ruin" object) can have been: a watchtower or (2x2) barracks.
 const RUIN_BUILDINGS: Array[String] = ["watchtower", "barracks"]
@@ -391,14 +394,15 @@ static func _objects_of(m: LegacyMap) -> Array[Dictionary]:
 		var side := int(o.get("size", 1))
 		# Format 8 anchors an object as Building.footprint does; its id is its index plus 1.
 		var head := {"id": i + 1, "kind": str(o["kind"]), "tile": MapData.anchor_of(o["position"], side), "size": side}
-		out.append(_object_of(o, head, int(o.get("guards", -1)) + 1))
+		out.append(_object_of(o, head, int(o.get("guards", -1)) + 1, false))
 	return out
 
 
 ## Object `o` as written: `head` (id, kind, where, size), then its kind's
 ## fields (OBJECT_FIELDS), a camp's `guards` being `guards`, the id of the
-## treasure it guards (format 9: null for none).
-static func _object_of(o: Dictionary, head: Dictionary, guards: Variant) -> Dictionary:
+## treasure it guards (format 9: null for none). A lair is written with its
+## theme in format 9 (`v9`), with its theme's art at its size in format 8.
+static func _object_of(o: Dictionary, head: Dictionary, guards: Variant, v9: bool) -> Dictionary:
 	var d := head.duplicate()
 	match str(o["kind"]):
 		TREASURE:
@@ -427,7 +431,11 @@ static func _object_of(o: Dictionary, head: Dictionary, guards: Variant) -> Dict
 			d["wave"] = int(o["wave"])
 		LAIR:
 			var front: Vector2i = o["front"]
-			d["art"] = str(o["art"])
+			var theme := str(o["theme"])
+			if v9:
+				d["theme"] = theme
+			else:
+				d["art"] = LairThemeData.art_of(StringName(theme), int(o["size"]))
 			d["front"] = front
 		RUIN:
 			d["building"] = str(o.get("building", "watchtower"))
@@ -449,7 +457,8 @@ static func derive_object_slices(m: MapData) -> void:
 			o["slice"] = m.objects[g]["slice"]
 
 
-## An object's art where it follows from its fields (all but a lair's).
+## An object's art, from its fields. Every kind but a lair keeps it as its
+## `art` too; a lair's is its theme's at its size (LairThemeData.art_of).
 static func object_art(o: Dictionary) -> String:
 	match str(o["kind"]):
 		TREASURE: return str(o["treasure"])
@@ -457,7 +466,8 @@ static func object_art(o: Dictionary) -> String:
 		UNLOCK: return UnlockSite.dormant_art(StringName(str(o["site"])))
 		RUIN: return RuinedTower.art_of(StringName(str(o.get("building", "watchtower"))))
 		MINE: return "mine"
-	return str(o.get("art", ""))
+		LAIR: return LairThemeData.art_of(StringName(str(o["theme"])), int(o["size"]))
+	return ""
 
 
 ## What a ruin of `size` was (RUIN_BUILDINGS): the one of that footprint,
@@ -638,7 +648,7 @@ static func _objects_v9(m: MapData) -> Array[Dictionary]:
 		var head := {"id": int(o["id"]), "kind": str(o["kind"]), "position": position, "size": int(o.get("size", 1))}
 		var g := int(o.get("guards", -1))
 		var guards: Variant = null if g == -1 else int(m.objects[g]["id"])
-		out.append(_object_of(o, head, guards))
+		out.append(_object_of(o, head, guards, true))
 	return out
 
 
@@ -1220,7 +1230,7 @@ class Reader:
 			if not OBJECT_KINDS.has(kind):
 				err(where + ".kind", "must be one of %s" % ", ".join(OBJECT_KINDS))
 				continue
-			var spec: Dictionary = OBJECT_FIELDS[kind]
+			var spec: Dictionary = OBJECT_FIELDS[kind] if v9 or kind != LAIR else OLD_LAIR_FIELDS
 			var head: Array = ["id", "kind", place_key, "size"]
 			var allowed: Array = head + spec["fields"]
 			var required: Array = allowed if v9 else head.slice(0, 3) + spec["required"]
@@ -1251,14 +1261,14 @@ class Reader:
 		_link_guards(m.objects)
 
 	## A map object's size, else null (and an error): a whole number 1 to 3;
-	## in format 9 1 for ONE_TILE_KINDS, and a ruin's 1 or more (its
-	## building's footprint, checked with its fields).
+	## in format 9 1 for ONE_TILE_KINDS, and a ruin's or a lair's 1 or more
+	## (its building's footprint, its theme's sizes: checked with its fields).
 	func _object_size(v: Variant, kind: String, where: String) -> Variant:
 		var sz: Variant = whole(v, where)
 		if sz == null:
 			return null
-		if format_version >= VERSION_9 and kind == RUIN:
-			# Its building's footprint (_object_fields): any side 1 or more here.
+		if format_version >= VERSION_9 and kind in [RUIN, LAIR]:
+			# Its building's footprint or its theme's sizes (_object_fields): any side 1 or more here.
 			if sz < 1:
 				err(where, "must be 1 or more")
 				return null
@@ -1302,8 +1312,9 @@ class Reader:
 			o["guards"] = index_of[gid]
 			tr["guard"] = k
 
-	## The kind's own fields of object `o` into `d` (with the art), on a map of
-	## type `map_type` (a camp's default monsters); false on an error.
+	## The kind's own fields of object `o` into `d` and its art (a lair has
+	## none: its theme's at its size), on a map of type `map_type` (a camp's
+	## default monsters); false on an error.
 	func _object_fields(o: Dictionary, d: Dictionary, where: String, map_type: String) -> bool:
 		var n := errors.size()
 		match str(d["kind"]):
@@ -1351,10 +1362,22 @@ class Reader:
 					err(where + ".wave", "must be 1 or more")
 				d["wave"] = wave
 			LAIR:
-				var art: Variant = o.get("art")
-				if not (art is String) or not (art as String).begins_with("lair_") or not ArtManifest.SPRITES.has(art):
-					err(where + ".art", "unknown lair art \"%s\"" % str(art))
-				d["art"] = art
+				# Format 8 names the lair's art, its theme with or without "_big"
+				# (LairThemeData.art_of). An art that doesn't match the lair's size
+				# (lair_cave_big at 1x1, the old editor let any art be picked) is
+				# tolerated: the theme and the file's size are kept, and the lair is
+				# written back with art_of's art for that size.
+				var key := "theme" if format_version >= VERSION_9 else "art"
+				var named: Variant = o.get(key)
+				var theme: Variant = named
+				if key == "art" and named is String and ArtManifest.SPRITES.has(named):
+					theme = (named as String).trim_suffix("_big")
+				var th: LairThemeData = LairThemeData.find(StringName(theme)) if theme is String else null
+				if th == null:
+					err("%s.%s" % [where, key], "unknown lair %s \"%s\"" % [key, str(named)])
+				elif th.size_refusal(d["size"]) != "":
+					err(where + ".size", th.size_refusal(d["size"]))
+				d["theme"] = theme
 				d["front"] = tile(o.get("front"), where + ".front")
 			MINE:
 				d["front"] = tile(o.get("front"), where + ".front")
@@ -1372,7 +1395,7 @@ class Reader:
 				d["building"] = bk
 		if errors.size() > n:
 			return false
-		if not d.has("art"):
+		if d["kind"] != LAIR:
 			d["art"] = MapJson.object_art(d)
 		return true
 

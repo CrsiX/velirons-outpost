@@ -17,7 +17,7 @@ const FORMAT_KEPT := &"<format kept>"
 ## `m` written (indented and minified) and read back: a plain MapData without
 ## errors that writes the same bytes, with `m`'s layers (fords and bridges
 ## derived), every village played with `m`'s rect, gates and slice, each
-## object's slice and art those of `m`'s with its id, each camp guarding the
+## object's slice and art (a lair's theme) those of `m`'s with its id, each camp guarding the
 ## treasure (by id) `m`'s guards and that treasure naming it as its guard.
 static func round_trip_problems(m: MapData, what: String) -> Array[String]:
 	var out: Array[String] = []
@@ -97,8 +97,8 @@ static func _derived_problems(m: MapData, back: MapData, what: String) -> Array[
 		var o := back.objects[i]
 		var held: Dictionary = held_by_id.get(int(o["id"]), {})
 		var same := not held.is_empty() and int(o.get("slice", -1)) == int(held["slice"])
-		if not same or str(o.get("art", "")) != str(held["art"]):
-			out.append("%s: object %d's slice or art isn't the map's" % [what, int(o["id"])])
+		if not same or [o.get("art"), o.get("theme")] != [held.get("art"), held.get("theme")]:
+			out.append("%s: object %d's slice, art or theme isn't the map's" % [what, int(o["id"])])
 			continue
 		if str(o["kind"]) == MapJson.CAMP:
 			var g := int(o["guards"])
@@ -300,6 +300,7 @@ static func refusal_problems(m: MapData) -> Array[String]:
 	var guarded: Variant = probe["objects"][camp]["guards"] if camp >= 0 else null
 	var guarded_id := 0 if guarded == null else int(guarded)
 	var top := (probe["objects"] as Array).size()
+	var odd_lair := unlisted_lair()
 	var wide_ruin := ""
 	for b in MapJson.RUIN_BUILDINGS:
 		if BuildingData.find(StringName(b)).size > 1:
@@ -421,6 +422,10 @@ static func refusal_problems(m: MapData) -> Array[String]:
 				"objects[%d].size: 7, but a ruined %s is" % [top, MapJson.RUIN_BUILDINGS[0]]],
 		["a ruin not as wide as its building", _with_objects.bind([_ruin_of(wide_ruin, 1)]),
 				"objects[%d].size: 1, but a ruined %s is" % [top, wide_ruin]],
+		["a lair of a size its theme doesn't list", _with_objects.bind([_lair_of(odd_lair[0], odd_lair[1])]),
+				"objects[%d].size: %s" % [top, LairThemeData.find(odd_lair[0]).size_refusal(odd_lair[1])]],
+		["an unknown lair theme", _with_objects.bind([_lair_of(&"dragon_nest", 1)]),
+				"objects[%d].theme: unknown lair theme \"dragon_nest\"" % top],
 	]
 	var kinds := _one_of_each()
 	for o in kinds:
@@ -662,6 +667,8 @@ static func _with_objects(d: Dictionary, objects: Array) -> Dictionary:
 static func _one_of_each() -> Array[Dictionary]:
 	var site := UnlockSiteData.find(UnlockSiteData.ids()[0])
 	var at := [1, 1]
+	var one_tile_lairs := LairThemeData.ids().filter(
+			func(id: StringName) -> bool: return LairThemeData.find(id).sizes.has(1))
 	var out: Array[Dictionary] = [
 		{"id": 100001, "kind": MapJson.TREASURE, "position": at, "size": 1,
 				"treasure": String(TreasureData.ids()[0]), "tier": 1, "reward": {"gold": 1}},
@@ -670,11 +677,28 @@ static func _one_of_each() -> Array[Dictionary]:
 		{"id": 100003, "kind": MapJson.UNLOCK, "position": at, "size": 1, "site": String(UnlockSiteData.ids()[0]),
 				"unlocks": String(site.unlocks), "wave": site.wave},
 		_ruin_of(MapJson.RUIN_BUILDINGS[0]),
-		{"id": 100005, "kind": MapJson.LAIR, "position": at, "size": 1, "art": String(LairThemeData.ids()[0]),
-				"front": [2, 1]},
+		_lair_of(one_tile_lairs[0], 1),
 		{"id": 100006, "kind": MapJson.MINE, "position": at, "size": 1, "front": [2, 1]},
 	]
 	return out
+
+
+## A lair (id 100005) of `theme`, `size` wide.
+static func _lair_of(theme: StringName, size: int) -> Dictionary:
+	return {
+		"id": 100005, "kind": MapJson.LAIR, "position": [1, 1], "size": size, "theme": String(theme),
+		"front": [2, 1],
+	}
+
+
+## [a lair theme, a size 1 to 3 it doesn't list]: the smallest such size, its
+## first theme in the table.
+static func unlisted_lair() -> Array:
+	for size in [1, 2, 3]:
+		for id in LairThemeData.ids():
+			if not LairThemeData.find(id).sizes.has(size):
+				return [id, size]
+	return []
 
 
 ## A ruin (id 100004) of `building`, `size` wide (-1: as wide as the building).

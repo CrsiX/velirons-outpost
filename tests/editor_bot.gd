@@ -459,8 +459,24 @@ func _edit_tools() -> void:
 	check(tr.get("treasure") is String and tr.get("treasure") == Config.EDITOR_NEW_TREASURE and tr.get("tier") == Config.EDITOR_NEW_TREASURE_TIER and tr.get("reward") == Config.EDITOR_NEW_TREASURE_REWARD, "a new treasure: the editor's default kind, tier and reward %s" % str(tr))
 	check(int(made["camp 1"].get("guards", -1)) >= 0 and int(made["camp 2"].get("guards", -1)) >= 0, "a new camp guards a treasure")
 	check(made["unlock 1"].get("site") == Config.EDITOR_NEW_UNLOCK_SITE, "a new unlock site: the editor's default site")
-	var big_lair := str(made["lair 2"].get("art", ""))
-	check(made["lair 1"].get("art") == Config.EDITOR_NEW_LAIR and big_lair == String(Config.EDITOR_NEW_LAIR) + "_big" and ArtManifest.SPRITES.has(big_lair), "a new lair: the default theme's art, \"_big\" for 2x2")
+	var lairs: Array[Dictionary] = [made["lair 1"], made["lair 2"]]
+	var lairs_ok := lairs.all(func(o: Dictionary) -> bool:
+		return (
+				o.get("theme") == Config.EDITOR_NEW_LAIR and not o.has("art")
+				and ArtManifest.SPRITES.has(MapJson.object_art(o))
+		))
+	check(lairs_ok and made["lair 1"]["size"] == 1 and made["lair 2"]["size"] == 2,
+			"a new lair: the default theme at the size placed, drawn with its art at that size")
+	var unlisted := 1
+	while LairThemeData.find(Config.EDITOR_NEW_LAIR).sizes.has(unlisted):
+		unlisted += 1
+	# Where a treasure of that size fits, taken away again.
+	var spot := int(_add_somewhere(m, MapJson.TREASURE, unlisted))
+	var at: Vector2i = m.objects[spot]["position"]
+	EditorTools.delete_object(m, spot)
+	var why: Variant = EditorTools.add_object(m, MapJson.LAIR, at, unlisted)
+	var named: bool = why is String and LairThemeData.find(Config.EDITOR_NEW_LAIR).display_name in why
+	check(named, "a lair of a size its theme doesn't come in: refused, with why (%s)" % str(why))
 	check(made["ruin 1"].get("building") == "watchtower" and made["ruin 2"].get("building") == "barracks", "a new ruin: a watchtower, a barracks for 2x2")
 	check(MapJson.read(MapJson.write(m))["map"] != null, "a map with new objects of every kind writes and reads back")
 	var wrong: Array[String] = []

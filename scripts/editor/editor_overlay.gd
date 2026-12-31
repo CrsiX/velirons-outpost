@@ -148,7 +148,7 @@ func _draw_objects(m: LegacyMap, rings: bool) -> void:
 		if plan:
 			for p in MapData.object_footprint(o):
 				draw_colored_polygon(tile_poly(p, 0.9), col)
-			var art := str(o.get("art", ""))
+			var art := str(o.get("art", MapJson.object_art(o)))
 			if Art.is_sprite(art):
 				var r := _px() * 1.6
 				draw_texture_rect(Art.tex(art), Rect2(pt(centre) - Vector2(r, r) / 2.0, Vector2(r, r)), false)
