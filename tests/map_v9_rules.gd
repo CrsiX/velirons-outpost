@@ -28,8 +28,8 @@ const MAPPING_CHARS := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123
 ## of the map, the keys and layers in order, rows of the map's size, mappings in
 ## order of first appearance with `.` exactly where the tile has no such kind,
 ## every tile saying what the map holds, lists sorted, each entry on one line
-## with every key, whole numbers as `1`, the indent, and the unindented text
-## the same JSON.
+## with every key, whole numbers as `1`, the indent, and the minified text
+## (inside a save) the same JSON.
 static func problems(m: MapData) -> Array[String]:
 	var out: Array[String] = []
 	var text := MapJson.write_v9(m)
@@ -58,8 +58,8 @@ static func problems(m: MapData) -> Array[String]:
 
 ## The text's lines: no tab or CR, a final newline, a 2-space indent, one row
 ## string per line, each building, object and spawn on one line, no whole
-## number written as `1.0` (outside strings); without indent no line starts with a space and the
-## JSON is the same.
+## number written as `1.0` (outside strings); minified (`indented` false) one
+## line without whitespace outside strings, and the same JSON.
 static func _layout_problems(m: MapData, text: String, doc: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	if "\t" in text or "\r" in text or not text.ends_with("}\n"):
@@ -95,10 +95,10 @@ static func _layout_problems(m: MapData, text: String, doc: Dictionary) -> Array
 	if RegEx.create_from_string("[0-9]\\.0(?![0-9])").search(numbers) != null:
 		out.append("a whole number written with a fraction")
 	var flat := MapJson.write_v9(m, false)
-	if Array(flat.split("\n")).any(func(line: String) -> bool: return line.begins_with(" ")):
-		out.append("unindented, a line still starts with a space")
+	if RegEx.create_from_string("\\s").search(strings.sub(flat, "\"\"", true)) != null:
+		out.append("minified, whitespace outside strings")
 	if JSON.parse_string(flat) != doc:
-		out.append("unindented, not the same JSON")
+		out.append("minified, not the same JSON")
 	return out
 
 
@@ -309,7 +309,7 @@ static func _building_problems(b: Dictionary, held: Dictionary, where: String, o
 
 ## Where written object `o` isn't the map's `held` (the one with its id): its
 ## kind, top-left position and size, and a camp's `guards` the id of the
-## object the map's camp guards (by index), -1 for none.
+## object the map's camp guards (by index), null for none.
 static func _object_problems(m: MapData, o: Dictionary, held: Dictionary, where: String, out: Array[String]) -> void:
 	if held.is_empty():
 		out.append("%s: no object of the map has its id" % where)
@@ -323,9 +323,9 @@ static func _object_problems(m: MapData, o: Dictionary, held: Dictionary, where:
 		out.append("%s is %s, the map's %s" % [where, str(o), str(held)])
 	if o.has("guards"):
 		var g := int(held.get("guards", -1))
-		var guards := -1 if g == -1 else int(m.objects[g]["id"])
-		if int(o["guards"]) != guards:
-			out.append("%s guards %s, the map's camp guards id %d" % [where, str(o["guards"]), guards])
+		var guards: Variant = null if g == -1 else float(m.objects[g]["id"])
+		if o["guards"] != guards:
+			out.append("%s guards %s, the map's camp guards id %s" % [where, str(o["guards"]), str(guards)])
 
 
 ## The entries' ids rise; none was seen before (in `ids`, which gets them).

@@ -305,7 +305,7 @@ func bridge_ground_at(t: Vector2i) -> GroundData:
 ## once, a ford only if every tile of it qualifies. A bridge takes the ground of
 ## its end (a road tile off the fluid beside the run) first in index order, its
 ## first tile's bed when it has no end on the map. Whoever changes those layers
-## calls it again (LegacyMap.fill and from_bytes do).
+## calls it again (LegacyMap.fill, from_bytes and MapJson.read_v9 do).
 func derive_crossings() -> void:
 	var n := size
 	var out := filled_layer(0)
@@ -815,6 +815,38 @@ func for_game(chosen: Array) -> MapData:
 	m.played = chosen.size()
 	m.gather_played()
 	return m
+
+
+## Rebuilds what follows from the villages' centres and buildings (a map read
+## from a file): each village's rect, gates and slice (derive_village), every
+## village played (`played`), `gates`, `village_rect` and the slices' centres.
+func derive_villages() -> void:
+	for v in villages:
+		derive_village(v, v["buildings"])
+	played = villages.size()
+	gather_played()
+
+
+## Village `v`'s rect (the bounding box of the `buildings`, [{kind,
+## position}], that the map places, BuildingData.placed_by_map: its pieces and
+## huts), its gates in row order and its slice (its centre's).
+func derive_village(v: Dictionary, village_buildings: Array) -> void:
+	var rect := Rect2i()
+	var first := true
+	var village_gates: Array[Vector2i] = []
+	for b: Dictionary in village_buildings:
+		var kind := StringName(str(b["kind"]))
+		if not BuildingData.placed_by_map(kind):
+			continue
+		var r := Rect2i(b["position"], Vector2i.ONE * piece_size(kind))
+		rect = r if first else rect.merge(r)
+		first = false
+		if kind == BuildingData.GATE:
+			village_gates.append(b["position"])
+	village_gates.sort_custom(row_order)
+	v["rect"] = rect
+	v["gates"] = village_gates
+	v["slice"] = int(slice_of[index(v["center"])]) if in_bounds(v["center"]) else 0
 
 
 ## `gates` and `village_rect` from the played villages (`played`), and the

@@ -753,7 +753,7 @@ func _test_model_checks() -> void:
 ## every generated map of every map type (by name, the Frozen too, though it is
 ## out of random) keeps every model rule (MapModelChecks) and LegacyMap's own
 ## promises, with the same layers from the same map. The rules the bots only
-## report for now (LayerRules.REPORTED_RULES) are printed.
+## report for now (MapModelChecks.REPORTED_ONLY) are printed.
 func _test_layers() -> void:
 	_test_legacy_tables()
 	var reports: Array[String] = []
@@ -1276,7 +1276,7 @@ func _objects(m: LegacyMap) -> Dictionary:
 
 ## The promises that hold for every map, whatever the generator's own checks
 ## make of it: no broken enum, nothing outside the map, a village per player,
-## the map model's rules (but those only reported, LayerRules.REPORTED_RULES).
+## the map model's rules (but those only reported, MapModelChecks.REPORTED_ONLY).
 ## They are collected over the whole sweep and reported once, by kind.
 func _structure(m: LegacyMap, players: int, type: String, seed_value: int) -> int:
 	var where := "%s, %d players, seed %d" % [type, players, seed_value]

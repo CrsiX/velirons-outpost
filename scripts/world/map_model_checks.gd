@@ -129,6 +129,10 @@ const OBJECT_PLACE := &"object_place"
 ## A treasure that holds an item (TreasureData.holds_item) below its min_tier,
 ## or with a reward other than one ordinary item of its slot (§14.2).
 const ITEM_TREASURE := &"item_treasure"
+## The rules a map file is not refused on yet, only reported (MapJson.read_v9
+## and the bots): object placement, until the generator places objects by
+## ObjectPlacement (docs/TODO-map-model-plan.md, decision 2b).
+const REPORTED_ONLY: Array[StringName] = [OBJECT_PLACE]
 
 const NO_TILE := Vector2i(-1, -1)
 const EMPTY := MapData.EMPTY

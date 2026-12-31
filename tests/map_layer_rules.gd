@@ -3,17 +3,11 @@ extends RefCounted
 ## mapgen_bot (generated maps) and map_format_bot (map files): `model_problems`
 ## asks MapModelChecks, the one home of the model's rules
 ## (docs/map-model-design.md §2, §15.1), and splits off the rules the bots only
-## report for now (REPORTED_RULES); `conversion_problems` checks what LegacyMap
+## report for now (MapModelChecks.REPORTED_ONLY); `conversion_problems` checks what LegacyMap
 ## promises beyond the model (variants within their kind, no named variant
 ## painted but a forest floor on an old forest tile), so MapModelChecks doesn't
 ## take them for model rules.
 
-## The model rules the bots print instead of asserting: object placement,
-## until the generator places objects by ObjectPlacement (it still places them
-## by zones, so some of its objects stand on grounds their kind doesn't list);
-## the new generator and v9 files must pass it (docs/TODO-map-model-plan.md,
-## step 2b).
-const REPORTED_RULES: Array[StringName] = [MapModelChecks.OBJECT_PLACE]
 ## The names of layers_of's layers, in its order.
 const LAYER_NAMES: Array[String] = [
 	"levels", "grounds", "ground_variants", "plants", "plant_stages", "plant_variants", "fluids",
@@ -33,14 +27,14 @@ static func layers_of(m: MapData) -> Array[PackedByteArray]:
 
 ## The model rules `m` breaks, one line per rule ("rule: how many, first at
 ## [x, y]: the first problem's text"): [asserted, reported], the second for the
-## rules of REPORTED_RULES.
+## rules of MapModelChecks.REPORTED_ONLY.
 static func model_problems(m: MapData) -> Array[Array]:
 	var asserted: Array[String] = []
 	var reported: Array[String] = []
 	var summary := MapModelChecks.summary(MapModelChecks.problems(m))
 	for rule in summary:
 		var line := "%s: %d, first: %s" % [rule, summary[rule]["count"], summary[rule]["first"]["text"]]
-		if rule in REPORTED_RULES:
+		if rule in MapModelChecks.REPORTED_ONLY:
 			reported.append(line)
 		else:
 			asserted.append(line)

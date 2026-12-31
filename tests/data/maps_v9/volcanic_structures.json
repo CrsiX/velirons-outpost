@@ -370,8 +370,8 @@
   },
   "villages": [],
   "objects": [
-    {"id": 0, "kind": "lair", "position": [14, 12], "size": 1, "theme": "smoking_pit", "front": [15, 12]},
-    {"id": 1, "kind": "mine", "position": [16, 15], "size": 1, "front": [15, 15]}
+    {"id": 1, "kind": "lair", "position": [14, 12], "size": 1, "theme": "smoking_pit", "front": [15, 12]},
+    {"id": 2, "kind": "mine", "position": [16, 15], "size": 1, "front": [15, 15]}
   ],
   "spawns": [
     {"kind": "water", "position": [8, 15]}

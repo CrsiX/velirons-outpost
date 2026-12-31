@@ -3,19 +3,27 @@ extends "res://tests/bot_base.gd"
 ## on generated maps: LegacyMap (in memory) <-> JSON (text) <-> packed bytes
 ## (MapData.to_bytes, as in BakedMap and the co-op start), the canonical
 ## export, the tolerant import and every kind of refusal; the canonical format 9
-## export (MapJson.write_v9, tests/map_v9_rules.gd); then maps from JSON
+## export (MapJson.write_v9, tests/map_v9_rules.gd) and its reader with every
+## refusal (MapJson.read_v9, tests/map_v9_reading.gd); then maps from JSON
 ## played: a wave on a loaded map, a non-standard village with one approach,
 ## and a village nobody plays (ownerless ruins). Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/map_format_bot.tscn
 
 const LayerRules := preload("res://tests/map_layer_rules.gd")
 const V9Rules := preload("res://tests/map_v9_rules.gd")
+const V9Reading := preload("res://tests/map_v9_reading.gd")
 
 ## [map type, size, villages, seed] of the generated maps the conversions run on.
 const MAPS: Array = [
 	["temperate", 75, 1, 38], ["highlands", 75, 1, 5], ["coast", 75, 1, 11], ["desert", 75, 1, 7],
 	["volcanic", 75, 1, 3], ["temperate", 50, 1, 21], ["coast", 100, 3, 4], ["temperate", 200, 1, 9],
 ]
+
+
+## Whether a map read back in format 9 had a ford, and a bridge: only then do
+## the round trips compare derived crossings rather than empty layers.
+var _v9_fords := false
+var _v9_bridges := false
 
 
 func _run() -> void:
@@ -29,6 +37,8 @@ func _run() -> void:
 		_generated_material(m, str(spec[0]))
 		_conversions(m, "%s %dx%d, %d %s" % [spec[0], spec[1], spec[1], spec[2], "village" if spec[2] == 1 else "villages"])
 	_builtin_layers()
+	var crossed := "fords %s, bridges %s" % [_v9_fords, _v9_bridges]
+	check(_v9_fords and _v9_bridges, "format 9: a map with fords and one with bridges were read back (%s)" % crossed)
 	_tolerant(small)
 	_refusals(small)
 	_packed_refusals(small)
@@ -37,6 +47,7 @@ func _run() -> void:
 	_materials(small)
 	_town_hall(small)
 	_old_ruin_tower(small)
+	_unguarded_camp(small)
 	_palette_overflow(small)
 	_bad_crossing(small)
 	_sizes()
@@ -44,6 +55,7 @@ func _run() -> void:
 	_v9_numbers(small)
 	_v9_overflow(small)
 	_v9_ids(small)
+	_v9_reading(small)
 	_unknown_zone()
 	await _play_loaded()
 	await _play_odd_village()
@@ -90,12 +102,30 @@ func _conversions(g: LegacyMap, what: String) -> void:
 	check(lines.size() > g.size * 6 and lines.size() < g.size * 7 + 200 + g.objects.size() + g.crossings.size() + g.village_layout.size(), "%s: one line per row, object, crossing and piece (%d lines)" % [what, lines.size()])
 	var v9 := V9Rules.problems(g)
 	check(v9.is_empty(), "%s: written in format 9, canonical and saying what the map holds (%s)" % [what, "; ".join(v9)])
+	var v9_back := V9Reading.round_trip_problems(g, what)
+	check(v9_back.is_empty(), "%s: format 9 read back is the same map (%s)" % [what, "; ".join(v9_back)])
+	_note_crossings(g)
+	if not _v9_fords and g.bridge_grounds.count(MapData.EMPTY) < g.bridge_grounds.size():
+		var fords := V9Reading.ford_problems(g)
+		check(fords.is_empty(), "%s: format 9 reads fords back (%s)" % [what, "; ".join(fords)])
+		_v9_fords = true
+	if g.villages.size() >= 2:
+		var village_ids := V9Reading.village_id_problems(g)
+		check(village_ids.is_empty(), "%s: format 9 refuses a village id twice (%s)" % [what, "; ".join(village_ids)])
+		var once := V9Reading.missing_once_problems(g)
+		check(once.is_empty(), "%s: format 9 reports metadata and villages missing once (%s)" % [what, "; ".join(once)])
 	var errs := MapChecks.errors(MapChecks.run(m1)).map(func(p: Dictionary) -> String: return p["text"])
 	check(errs.is_empty(), "%s: a generated map passes the custom map checks %s" % [what, str(errs.slice(0, 3))])
 	if m1.villages.size() >= 3:
 		_for_game(m1, what)
 	var mini_diff := differ(MapJson.read(JSON.stringify(JSON.parse_string(j1)))["map"], m1, true)
 	check(mini_diff == "", "%s: minified JSON (keys sorted) reads the same%s" % [what, "" if mini_diff == "" else " (" + mini_diff + ")"])
+
+
+## Notes whether `m`, read back in format 9, has a ford or a bridge.
+func _note_crossings(m: MapData) -> void:
+	_v9_fords = _v9_fords or m.fords.has(1)
+	_v9_bridges = _v9_bridges or m.bridge_grounds.count(MapData.EMPTY) < m.bridge_grounds.size()
 
 
 ## Villages 2 and 0 of a map played (in that order): the map remapped for them.
@@ -208,7 +238,7 @@ func _sorted(list) -> Array:
 ## gets the map model's layers (LegacyMap) keeping every model rule
 ## (MapModelChecks) and LegacyMap's own promises, the same each time it is
 ## read. What they break of the rules only reported for now
-## (LayerRules.REPORTED_RULES) is printed.
+## (MapModelChecks.REPORTED_ONLY) is printed.
 func _builtin_layers() -> void:
 	var files := DirAccess.get_files_at(MapLibrary.builtin_dir())
 	var read := 0
@@ -248,6 +278,9 @@ func _builtin_layers() -> void:
 		var v9 := V9Rules.problems(m)
 		check(v9.is_empty(), "%s: written in format 9, canonical and saying what the map holds (%s)" % [
 			f, "; ".join(v9)])
+		var v9_back := V9Reading.round_trip_problems(m, f)
+		check(v9_back.is_empty(), "%s: format 9 read back is the same map (%s)" % [f, "; ".join(v9_back)])
+		_note_crossings(m)
 		var looks := LayerRules.look_problems(m)
 		check(looks.is_empty(), "%s: drawn from the layers, bridges in their ends' look (%s)" % [f, "; ".join(looks)])
 	check(read > 0, "the built-in maps are there (%d read)" % read)
@@ -660,10 +693,22 @@ func _v9_ids(base: LegacyMap) -> void:
 		"format 9: the small map has a camp and a treasure, no building with an object's new id")
 	if camp == -1 or treasure == -1:
 		return
+	var back := V9Reading.round_trip_problems(m, "ids not in list order")
+	check(back.is_empty(), "format 9: ids not in list order read back the same (%s)" % "; ".join(back))
 	m.objects[camp]["guards"] = treasure
 	m.objects[treasure]["size"] = 3
 	var found := V9Rules.problems(m)
 	check(found.is_empty(), "format 9: ids not in list order, a guarded treasure 3 wide write (%s)" % "; ".join(found))
+
+
+## The format 9 reader on the small map: JSON's freedoms and the optional
+## keys accepted, every format rule refused with its place (model rules
+## through MapModelChecks), object placement not refused.
+func _v9_reading(m: LegacyMap) -> void:
+	var tolerated := V9Reading.tolerance_problems(m)
+	check(tolerated.is_empty(), "format 9: import accepts what JSON and §15.1 allow (%s)" % "; ".join(tolerated))
+	var refused := V9Reading.refusal_problems(m)
+	check(refused.is_empty(), "format 9: import refuses every broken rule, naming the place (%s)" % "; ".join(refused))
 
 
 # --- playing maps from files -----------------------------------------------------------------
@@ -889,6 +934,32 @@ func _bad_crossing(base: LegacyMap) -> void:
 	check(errors.seen.size() == 1 and spans, "writing a crossing over grass is an engine error (%s)" % [errors.seen])
 	var r := MapJson.read(text)
 	check(r["map"] == null and str(r["errors"]).contains("].under: must be"), "and the file it gives is refused on reading (%s)" % [r["errors"]])
+
+
+## A camp that guards no treasure is written in format 8 as `"guards": 0` (its
+## ids start at 1) and reads back as guarding none, so an editor map with one
+## saves and opens again unchanged.
+func _unguarded_camp(base: LegacyMap) -> void:
+	var m := base.copy()
+	var camp := m.objects.find_custom(func(o: Dictionary) -> bool: return o["kind"] == MapJson.CAMP)
+	if camp < 0:
+		check(false, "format 8: the small map has a camp")
+		return
+	var g := int(m.objects[camp]["guards"])
+	if g >= 0:
+		m.objects[g]["guard"] = -1
+	m.objects[camp]["guards"] = -1
+	var text := MapJson.write(m)
+	var written: Dictionary = JSON.parse_string(text)
+	var camps: Array = written["objects"].filter(func(o: Dictionary) -> bool: return o["kind"] == MapJson.CAMP)
+	var zero := camps.any(func(o: Dictionary) -> bool: return o["guards"] == 0.0)
+	var r := MapJson.read(text)
+	var back: LegacyMap = r["map"]
+	var none := back != null and back.objects.any(
+			func(o: Dictionary) -> bool: return o["kind"] == MapJson.CAMP and int(o["guards"]) == -1)
+	var same := back != null and MapJson.write(back) == text
+	var what := "format 8: a camp guarding nothing is written as \"guards\": 0, read back as none, written the same"
+	check(zero and none and same, "%s (%s)" % [what, str((r["errors"] as Array).slice(0, 2))])
 
 
 ## Format 8 renamed a ruin's "tower" to "watchtower": an older file's still

@@ -256,26 +256,17 @@ func village_pieces(i: int) -> Array[Dictionary]:
 
 ## Rebuilds what follows from the villages' pieces, centres and spawns (a map
 ## made or changed outside the generator): each village's rect (its pieces'
-## bounding box), gates and slice, every village played (`played`), `gates`,
-## `village_rect`, and the slices' centres. Home spawns and gates stay in row
-## order, as the generator makes them.
+## bounding box), gates and slice (MapData.derive_village), every village
+## played (`played`), `gates`, `village_rect`, and the slices' centres. Home
+## spawns and gates stay in row order, as the generator makes them.
 func derive() -> void:
 	for i in villages.size():
 		var v := villages[i]
-		var rect := Rect2i()
-		var vg: Array[Vector2i] = []
-		var first := true
+		var pieces: Array[Dictionary] = []
 		for p in village_pieces(i):
-			var t: Vector2i = p["tile"]
-			var pr := Rect2i(t, Vector2i.ONE * MapData.piece_size(p["kind"]))
-			rect = pr if first else rect.merge(pr)
-			first = false
-			if p["kind"] == BuildingData.GATE:
-				vg.append(t)
-		vg.sort_custom(MapData.row_order)
-		v["rect"] = rect
-		v["gates"] = vg
-		v["slice"] = int(slice_of[index(v["center"])]) if in_bounds(v["center"]) else 0
+			var side := MapData.piece_size(p["kind"])
+			pieces.append({"kind": p["kind"], "position": MapData.top_left_of(p["tile"], side)})
+		derive_village(v, pieces)
 		var hs: Array[Vector2i] = []
 		hs.assign(v.get("home_spawns", []))
 		hs.sort_custom(MapData.row_order)

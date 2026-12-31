@@ -469,7 +469,7 @@
   ],
   "objects": [
     {"id": 40, "kind": "treasure", "position": [2, 11], "size": 1, "treasure": "buried_chest", "tier": 2, "reward": {"gold": 60}},
-    {"id": 41, "kind": "camp", "position": [2, 13], "size": 1, "tier": 2, "treasure": 40, "monsters": ["goblin", "goblin", "wolf"]}
+    {"id": 41, "kind": "camp", "position": [2, 13], "size": 1, "tier": 2, "guards": 40, "monsters": ["goblin", "goblin", "wolf"]}
   ],
   "spawns": [
     {"kind": "land", "position": [11, 0]}
