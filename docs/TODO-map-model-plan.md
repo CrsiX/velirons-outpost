@@ -367,6 +367,33 @@ Format
   object kind's fields (the docs-only test files had to guess them). Once loading goes through
   `MapModelChecks`, MapJson's own refusal of a second village piece on a tile goes (its
   `OVERLAP` rule has it), so nothing is reported twice.
+- 3b2 A lair's size in the data, not in its art's name.
+  - Data: `LairThemeData.sizes` (the footprint sides the theme comes in), from today's arts and
+    the generator: every theme 1 and 2, the hollow tree 2 only (no 1x1 art; the generator always
+    makes it 2x2). A data test: every listed size has its art, no art is unlisted.
+  - Model: a lair object holds its `theme` (a `data/lair_themes/` id) and its `size`; no `art` in
+    memory, in the packed map or in v9. Its drawn art comes from one helper on `LairThemeData`
+    (theme and size, today's `lair_x` / `lair_x_big`). The `trim_suffix("_big")` in
+    `MonsterLair`, `MapModelChecks` and the editor go; `MonsterLair`, the editor's iso view and
+    overlay and `MapLooks` take the art from the helper. The generator (`gen_objects.gd`) and the
+    editor's lair tool (`Config.EDITOR_NEW_LAIR` a theme id) write theme and size, never a
+    `_big` art.
+  - Format 9: a lair's fields are `theme` and `front`; the reader refuses an unknown theme and
+    a size the theme doesn't list ("no hollow tree is 1 tile wide"), so lairs leave the 1-3
+    range. Format 8: reading turns the old `art` into theme and size (`_big` stripped; a size
+    the theme doesn't list is refused); writing turns them back into the old art, so format 8
+    bytes stay the same until 3c.
+  - The packed map's objects change (`theme` for `art`): `SaveGame.FORMAT` and `Net.PROTOCOL`
+    up, title maps rebaked.
+  - Docs: a lair's `theme` replaces its `art` in docs/map-model-design.md §15.1 and
+    docs/map-editor-design.md §6 (§14.3 where it names lair arts).
+  - Tests: a theme at a size it doesn't list, an unknown theme; format 8 files with `_big` and
+    `lair_tree` lairs (old_fort, wardline) read and write back byte-identical; round trips as
+    before.
+- 3b3 The lair arts named by their size: `lair_x` / `lair_x_big` become `lair_x_1` /
+  `lair_x_2` (the hollow tree `lair_tree_2`): the art files, `ArtManifest`, `tools/gen_art.py`
+  and 3b2's helper. No map file names a lair art after 3b2, so no map changes; format 8
+  reading and writing map the old names.
 - 3c Reading format 1-8 through LegacyMap.
 - 3d Baked title maps as v9 files.
 
@@ -414,6 +441,10 @@ Last steps
 
 Next step: **3b** (MapJson v9 reader with every load check). Start it only when the user says
 to go on.
+
+Open, for later: the throne hall (capital) and the abbey (drowned_abbey) are campaign
+treasures of 3x3 and 2x2, but conceptually not treasures; a treasure's size stays 1 to 3 in
+format 9 until they are something else.
 
 Open, for 5a: what painting or repainting does for a kind whose every variant is named (the
 flower field: `PlantData.plain_variants()` is empty).
