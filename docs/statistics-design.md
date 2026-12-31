@@ -39,7 +39,8 @@ Non-goals:
 The host samples every village at a fixed interval of game time
 (`STATS_SAMPLE_INTERVAL`; game speed counts, nothing is sampled while
 paused), plus once at game start and once at game over. The series are
-`Stats.SERIES`: the resource stocks, villagers and huts, army size and army
+the properties of `StatsSample` (`StatsSample.keys()` lists their names, in that
+order): the resource stocks, villagers and huts, army size and army
 health (HP and max HP, so the graph can show "how healthy is the army" as a
 share), buildings, explored tiles, the hero's XP, level and HP, the wave
 number (for the wave marks on the graphs), enemies on the march and

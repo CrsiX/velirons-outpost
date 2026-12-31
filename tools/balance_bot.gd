@@ -422,7 +422,7 @@ func _record(c: Dictionary, game: Game, player: BalancePlayer, rec: BalanceRecor
 		out["waves"] = rec.waves
 		out["timeline"] = rec.timeline
 		var series := {}
-		for k: String in Stats.SERIES:
+		for k: String in StatsSample.keys():
 			series[k] = Array(game.stats.series(0, k))
 		series["t"] = Array(game.stats.times)
 		out["stats_series"] = series

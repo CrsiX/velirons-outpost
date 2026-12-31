@@ -10,11 +10,6 @@ extends Node
 ## The numbers changed (a client got them from the host, or the game ended).
 signal updated
 
-## Sampled per village, in this order (see _sample).
-const SERIES: Array[String] = [
-	"gold", "food", "materials", "villagers", "huts", "units", "units_hp", "units_max_hp",
-	"buildings", "explored", "hero_xp", "hero_level", "hero_hp", "wave", "enemies", "corpses",
-]
 ## Counter keys of what enemies do (count). Plain Strings like every counter
 ## key: they go into saves and co-op messages as they are, and the balancing
 ## bot's report (tools/balance/report.py) matches the same strings.
@@ -51,7 +46,7 @@ var times := PackedFloat32Array()
 ## [time, wave number] for every wave that started.
 var wave_marks: Array = []
 ## Per village id: {"name", "color", "c": counters (key -> number),
-## "s": samples (SERIES key -> PackedFloat32Array, one value per `times`),
+## "s": samples (StatsSample.keys() key -> PackedFloat32Array, one value per `times`),
 ## "towers": nid -> [label, kills, tower level, unit], "gatherers" / "explorers":
 ## label -> corpses / tiles, "hero_waves": wave -> the hero's kills,
 ## "hut_waves": wave -> the fewest intact huts after a burn in it, "fell_waves":
@@ -80,7 +75,7 @@ func setup(p_game: Game) -> void:
 
 func _empty_series() -> Dictionary:
 	var s := {}
-	for k in SERIES:
+	for k in StatsSample.keys():
 		s[k] = PackedFloat32Array()
 	return s
 
@@ -331,50 +326,42 @@ func _sample() -> void:
 	var corpses: Array = game.corpses.corpses
 	var enemies := game.get_tree().get_nodes_in_group(Groups.ENEMIES)
 	for v in game.villages:
-		var row := {}
-		row["gold"] = v.economy.amount("gold")
-		row["food"] = v.economy.amount("food")
-		row["materials"] = v.economy.amount("materials")
-		row["villagers"] = v.population.count()
-		row["huts"] = v.intact_huts().size()
-		var hp := 0.0
-		var max_hp := 0.0
+		var row := StatsSample.new()
+		row.gold = v.economy.amount("gold")
+		row.food = v.economy.amount("food")
+		row.materials = v.economy.amount("materials")
+		row.villagers = v.population.count()
+		row.huts = v.intact_huts().size()
 		for u in v.army.units:
-			hp += maxf(u.hp, 0.0)
-			max_hp += u.max_hp()
-		row["units"] = v.army.units.size()
-		row["units_hp"] = hp
-		row["units_max_hp"] = max_hp
-		var built := 0
+			row.units_hp += maxf(u.hp, 0.0)
+			row.units_max_hp += u.max_hp()
+		row.units = v.army.units.size()
 		for b in v.buildings():
 			if b.complete and not v.rect.has_point(b.tile) and not (b is Hut) and not (b is StaticPiece):
-				built += 1
-		row["buildings"] = built
-		row["explored"] = game.fog.explored_of[v.id].count(1)
+				row.buildings += 1
+		row.explored = game.fog.explored_of[v.id].count(1)
 		var h := v.hero
-		row["hero_xp"] = h.xp if is_instance_valid(h) else 0
-		row["hero_level"] = h.level + 1 if is_instance_valid(h) else 0
-		row["hero_hp"] = maxf(h.hp, 0.0) if is_instance_valid(h) and not h.dead else 0.0
-		row["wave"] = game.waves.wave
-		var near := 0
+		if is_instance_valid(h):
+			row.hero_xp = h.xp
+			row.hero_level = h.level + 1
+			if not h.dead:
+				row.hero_hp = maxf(h.hp, 0.0)
+		row.wave = game.waves.wave
 		for node in enemies:
 			var e := node as Enemy
 			if not e.dead and e.target_village == v and not e.wild():
-				near += 1
-		row["enemies"] = near
-		var lying := 0
+				row.enemies += 1
 		for c in corpses:
 			if is_instance_valid(c) and game.fog.is_explored_by(v.id, (c as Corpse).tile()):
-				lying += 1
-		row["corpses"] = lying
+				row.corpses += 1
 		var s: Dictionary = villages[v.id]["s"]
-		for k in SERIES:
+		for k in StatsSample.keys():
 			var arr: PackedFloat32Array = s[k]
-			arr.append(float(row[k]))
+			arr.append(float(row.get(k)))
 			s[k] = arr
 		var c: Dictionary = villages[v.id]["c"]
-		c["explored"] = float(row["explored"])
-		set_max(v, "hero.level", float(row["hero_level"]))
+		c["explored"] = float(row.explored)
+		set_max(v, "hero.level", float(row.hero_level))
 		if _hero_up_since[v.id] >= 0.0:
 			set_max(v, "hero.streak", time - _hero_up_since[v.id])
 
