@@ -1007,10 +1007,12 @@ and the scenario docs are updated when this is built.
   `objects` and `spawns`.
 - `version` of this format is **9**, one step after today's 8.
 - `metadata` holds `name`, `map_type`, `origin`, `description` and `author`. `map_type` must
-  name a known map type, since camp rosters and other defaults follow from it.
+  name a known map type, since camp rosters and other defaults follow from it. The texts have
+  limits that are part of the format (`MapJson.NAME_MAX`, `AUTHOR_MAX`, `DESCRIPTION_MAX`,
+  `GAME_VERSION_MAX`); a name is never empty. A map type has no limit of its own.
 - **The size comes from the rows**: every layer has the same number of rows, each that many
-  characters long, so every map is a square; anything else is refused. Any side of 10 or more
-  is valid; the generator and the editor stick to the well-defined sizes (`Config.MAP_SIZES`),
+  characters long, so every map is a square; anything else is refused. A side of 10 up to the largest of
+  `Config.MAP_SIZES` is valid; the generator and the editor stick to the well-defined sizes (`Config.MAP_SIZES`),
   and the rare-feature counts (§7) exist only for the sizes the game generates.
 - `origin` is `{"generator_seed": int | null, "edited": bool, "game_version": string}`; left
   out, it is `{"generator_seed": null, "edited": true, "game_version": ""}` (a hand-made map).
@@ -1025,7 +1027,7 @@ and the scenario docs are updated when this is built.
   each building, object and spawn on one line; villages, buildings and objects
   sorted by id, spawns by position (row, then column); whole numbers as `1`,
   fractions in their shortest form (`0.4`). A file gets a 2-space indent; inside a save the
-  same text is written without indent.
+  same JSON is written fully minified (one line, no whitespace).
 - **Coordinates** `[x, y]` are grid space: x the column from the left, y the row from the top.
   Every building and object is anchored at its top-left tile, its footprint from its
   kind's data. A structure of several tiles is drawn into the structure layer over its whole
@@ -1080,6 +1082,11 @@ and the scenario docs are updated when this is built.
     belongs to a slice; slices can be edited by hand). A map without villages has every tile in
     slice 0: slice values run from 0 to the number of villages minus one, but 0 is always allowed.
 - `objects`: a top-level list, as today plus the new kinds, with `position` instead of `tile`.
+  Every field of an object is required (docs/map-editor-design.md §6.2 lists them by kind). Ids
+  are whole numbers of 1 or more. A `size` must be one the kind comes in: a camp, an unlock site
+  and a mine are one tile, a ruin is its building's size; treasures and lairs are 1 to 3 for
+  now. A camp's `guards` is the id of the treasure it guards, or `null` for none; no treasure
+  is guarded by two camps.
   It holds every object still on the map: a looted treasure and a restored ruin (now a building
   of its village) are gone from it; a cleared camp, a lair (asleep or awake), a claimed mine and
   a used unlock site stay. Their state (guards and their items, a lair's sleep, a mine's owner,
@@ -1092,7 +1099,8 @@ and the scenario docs are updated when this is built.
   water on a deep tile of any fluid (lava too: lava monsters may come later). A chasm spawn
   touches exactly one chasm (one group of chasm tiles joined by their sides); otherwise it is
   refused.
-- `villages`: entries `{"id", "center", "buildings"}`, ids exactly 0..n-1. **Every building
+- `villages`: entries `{"id", "center", "buildings"}`, ids exactly 0..n-1, at most as many as
+  the size holds (`Config.MAP_SIZE_SLOTS`). **Every building
   kind** is listed under its village (walls, gates, the town hall, huts, and farms, markets,
   barracks, the worker camp, towers...), so scenarios draw their prebuilt buildings into their
   maps and `Scenario.prebuilt` with its placement rules goes. Each building is

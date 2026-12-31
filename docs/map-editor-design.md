@@ -352,8 +352,8 @@ in `data/maps/` are living examples. This section keeps the reasons.
 - Export is **strict and canonical** (§6.3): the same map always gives the
   same bytes (so files diff cleanly and the tests compare bytes). Import is
   **tolerant within strict bounds** (§6.3).
-- `map_type` is a free name: nothing in the game depends on it but its
-  display. `random` is never stored (a generated map stores the type it
+- `map_type` names a known map type (`data/map_types/`); anything else is
+  refused, since camp rosters and other defaults follow from it. `random` is never stored (a generated map stores the type it
   resolved to). `origin` is information only (the seed the generator used,
   whether it was edited, the game version).
 - A road over water is `road` in the terrain layer; what is under it lives in
@@ -392,6 +392,24 @@ instead of list positions, so reordering never breaks a link), `kind`,
 - A ruin's `building` says what it was and becomes again when restored
   (tower or barracks); the editor sets it by the size placed.
 - Lairs and mines store a `front`: the road tile their door joins.
+
+In format 9 (docs/map-model-design.md §15.1) an object has `position` (its
+top-left tile) instead of `tile`, and **every field is required**; the
+reader refuses a missing one. Each object has `id` (1 or more, in the id
+space it shares with buildings), `kind`, `position` and `size` (one the
+kind comes in: §15.1), then its kind's fields:
+
+| kind | fields |
+|---|---|
+| `treasure` | `treasure` (a `data/treasures/` id), `tier` (1 to 3), `reward` (`{}` for the treasure's own loot) |
+| `camp` | `tier` (1 to 3), `guards` (a treasure's id, or `null`), `monsters` (enemy ids) |
+| `unlock` | `site` (a `data/unlock_sites/` id), `unlocks`, `wave` |
+| `ruin` | `building` (what it becomes again; its size is the building's) |
+| `lair` | `art` (a lair art), `front` |
+| `mine` | `front` |
+
+The throne hall and the abbey of the campaign are written as treasures of 3x3
+and 2x2, though they are not really treasures; that stays open.
 
 ### 6.3 Export (strict) and import (tolerant within bounds)
 

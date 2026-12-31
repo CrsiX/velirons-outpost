@@ -322,8 +322,14 @@ Working notes for each step:
   ground's art (the meadow); a mountain is its ground's mountain arts (or bare rock's,
   `GroundData.under_mountains`) over bare rock; a road takes `GroundData.road_art` (a pass's
   art between mountains); plan colours are `GroundData.plan_color` and `FluidData`'s by depth.
-- **MapJson** reads format 1-8 into a LegacyMap (filled) and writes format 8 from one, until 3a
-  / 3c; then it writes v9 only, and reads v9, and 1-8 through LegacyMap until the last step.
+- **MapJson** reads format 1-8 into a LegacyMap (filled) and writes format 8 from one; it also
+  writes v9 (`write_v9`, 3a) and reads it into a plain MapData (`read_v9`, 3b), which no caller
+  uses until 3c. Then it writes v9 only, and reads v9, and 1-8 through LegacyMap until the last
+  step. `read_v9` checks the format, then `MapModelChecks.problems` on the map it built (only
+  then, so a broken file shows its format errors), every rule but
+  `MapModelChecks.REPORTED_ONLY` (object placement); it derives what `from_bytes` derives
+  (`derive_crossings`, `MapData.derive_villages`, `derive_object_slices`). Format 8 keeps its own
+  refusal of a second village piece on a tile until 3c loads it through `MapModelChecks`.
 
 ## Steps
 
@@ -439,8 +445,8 @@ Last steps
 
 ## Where the work stands
 
-Next step: **3b** (MapJson v9 reader with every load check). Start it only when the user says
-to go on.
+Next step: **3b2** (a lair's size in the data, not in its art's name). Start it only when the
+user says to go on.
 
 Open, for later: the throne hall (capital) and the abbey (drowned_abbey) are campaign
 treasures of 3x3 and 2x2, but conceptually not treasures; a treasure's size stays 1 to 3 in
@@ -527,3 +533,10 @@ places it.
   (`_origin_of`, `_object_of`); `tests/map_v9_rules.gd` (map_format_bot) checks the canonical
   rules on every built-in and generated map, every size, and renumbered ids. No caller writes v9
   yet (3c).
+- 3b MapJson v9 reader: `MapJson.read_v9` (a plain MapData; every format rule of §15.1, then
+  every model rule but object placement); every object field required in v9, sizes by kind
+  (`ONE_TILE_KINDS`, a ruin its building's), a camp guarding nothing `null`; minified text for
+  saves (`write_v9(m, false)`); `MapData.derive_villages`; `MapModelChecks.REPORTED_ONLY`; format
+  8 reads an unguarded camp's `0` as none; `tests/map_v9_reading.gd` (round trips, tolerance,
+  refusals, fords). The format's text limits are `MapJson`'s (`NAME_MAX`, ...), not Config's;
+  a map type must be a known one in both formats and in the editor.
