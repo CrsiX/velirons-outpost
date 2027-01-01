@@ -58,7 +58,7 @@ Inside each group public comes before private. Don't interleave constants with v
 
 ## Formatting
 
-- **Tabs** for indentation; continuation lines get two indent levels. One statement per line.
+- **Tabs** for indentation; continuation lines get two indent levels, except a call's arguments and a literal's elements (one level, below). One statement per line.
 - **Two blank lines** between functions and between top-level blocks; one inside a function to separate steps.
 - **At most 120 characters per line**, comments and doc comments included, a tab counted as 4. Written for a human reader: break a line well before the limit when that reads easier. Lint doesn't check it yet (`.gdlintrc` turns `max-line-length` off because of the older code); the plan is to switch it on at 120 later, so new code must already pass. Older lines over the limit are wrapped when you change them anyway, not file-wide.
 - **Wrapping a long condition**: put it in parentheses, one logical group per line, each continuation line indented two levels, the operator (`and` / `or`) leading the line, and the closing `):` on a line of its own at the statement's indentation:
@@ -71,7 +71,14 @@ Inside each group public comes before private. Don't interleave constants with v
   	pass
   ```
 
-  When the parts have meaning of their own, naming them in locals first (`var inside_x := ...`) is often clearer still. A long call or array/dictionary literal goes one argument or element per line with a trailing comma, the closing bracket on its own line.
+  When the parts have meaning of their own, naming them in locals first (`var inside_x := ...`) is often clearer still. A long call or array/dictionary literal goes one argument or element per line with a trailing comma, the closing bracket on its own line. Both indent their arguments or elements one level (older code indents a call's two):
+
+  ```gdscript
+  check(
+  	g.dead and hero.xp - xp0 == per_hit + bonus,
+  	"the last hit: %d + %d XP" % [per_hit, bonus],
+  )
+  ```
 - Double quotes. `and` / `or` / `not`, not `&&` / `||` / `!`. No parentheses around a one-line `if` / `while` condition (they are only for wrapping, above). Spaces around operators and after commas, none inside brackets.
 - Number literals: `0.5` not `.5`, `1.0` not `1.`; underscores in long numbers (`1_000_000`); lowercase hex.
 - `##` doc comments on every `class_name` and every public member whose name doesn't say it all; they show in the editor's help. `#` for notes inside code. Comments say *why*; numbers stay in the code (CLAUDE.md).
